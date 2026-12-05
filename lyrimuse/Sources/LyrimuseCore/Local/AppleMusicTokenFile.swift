@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Apple Music 连接记录文件(`lyrimuse-applemusic-token.json`):App 的登录窗口写、连接卡片读,引擎只读
 /// (`applemusicUserTokenFile`,applemusic.go)。令牌本身在钥匙串的保险箱里(`CredentialVault.mediaUserTokenKey`),

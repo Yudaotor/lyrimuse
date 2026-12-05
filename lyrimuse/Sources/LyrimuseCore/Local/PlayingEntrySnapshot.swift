@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 引擎给正在播的那首写的单条快照(引擎 playingentry.go,`{"key": …, "entry": {…}}`,条目是完整的、带正文)。
 /// 整份缓存最多攒 30 秒才落盘(引擎 enrichsave.go),新歌首次解析出的歌词在那之前只在这份里;只读整份缓存的

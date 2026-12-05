@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口各行景深(不透明度 / 模糊)的过渡曲线与取值。窗口那边按显示刷新逐帧来取,不挂 SwiftUI 动画。
 public enum LyricsDepthMotion {

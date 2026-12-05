@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「发现新播放器」的判据 —— 纯函数,这件事唯一的真相来源。
 ///

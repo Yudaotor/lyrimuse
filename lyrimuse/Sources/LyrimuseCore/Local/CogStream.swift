@@ -1,6 +1,8 @@
 import ApplicationServices
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Cog 放网络流(系统那份时长报 0)时这一首是什么、放到哪。三种标题:
 ///

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// MP4 / QuickTime 文件里有没有画面轨:在顶层找 `moov`,在它里面按 `trak › mdia › hdlr` 读每条轨的处理类型,有 `vide` 就是。
 /// 只读顶层盒子头和 `moov` 本身(`mdat` 跳过);`moov` 超过 `moovLimit` 不读、当没有。读不出(不是这种格式、截断)为 false。

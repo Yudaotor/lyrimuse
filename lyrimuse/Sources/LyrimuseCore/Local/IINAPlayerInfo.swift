@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// IINA 报给系统的媒体类型:音频报 Audio,视频报 Video(视频只报标题,不报歌手、专辑)。
 ///

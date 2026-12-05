@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// App 侧 Last.fm 限速队列(LastfmRateLimiter)的放行决策:谁先走、放行前要等多久、前台安静了没有。
 ///

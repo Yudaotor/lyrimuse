@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 // 本机播放器的播放控制。正常焦点保留现有脚本或 media-control 通路;失焦时只用实际回退目标的定向通路。
 // Apple Music / Spotify / Kaset / VOX 用 AppleScript,QQ / 网易云只用已验证的三个 AX 菜单动作。

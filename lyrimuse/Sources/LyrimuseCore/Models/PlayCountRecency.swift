@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「每个 key 最新一条收听是什么时候」—— 「第 N 次听」缓存作废判据的输入。
 ///

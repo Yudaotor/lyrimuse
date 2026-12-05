@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词判决记录的**候选明细旁路文件**(引擎侧 `decisionstore.go`,两边逐字节同一套约定)。
 ///

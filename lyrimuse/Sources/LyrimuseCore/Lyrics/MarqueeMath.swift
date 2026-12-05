@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 跑马灯(MarqueeText)的纯几何判定。
 ///

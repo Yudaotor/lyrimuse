@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 设置页那一行时间轴偏移的「作用于哪个播放器」下拉框,候选集怎么算。
 ///

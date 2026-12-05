@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import LyrimuseCoreBase
 
 /// 逐词歌词行(图层行)的长图按字体的上下沿和量出来的字宽开;字形会画出这个框:泰文叠起来的元音符号 + 声调符号、
 /// 阿拉伯文的元音符号、藏文和高棉文的下加字往上下出,天城文、亚美尼亚文的末字往右出,用户换了字体时拉丁字母的

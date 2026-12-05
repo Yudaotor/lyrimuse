@@ -1,3 +1,5 @@
+import LyrimuseCoreBase
+
 /// 耳朵里的歌词模块:「歌词」(`alternating`)/「当前句」/「下一句」。耳朵模块枚举在 App 里,这里只放判据。
 public enum NotchEarLyricModule: Sendable {
     case alternating

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 到 Discord 的连接:连上、握手、发状态,断了下次再连;要发给的应用换了(换了播放器)就换那个应用重连。连接和读写全在
 /// 自己的串行队列上,调用方只把「这一份」交进来。

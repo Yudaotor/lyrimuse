@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「最近记录」每行尾部的相对时间(「4分钟前」/ `4 min. ago`)在某种语言下能写成的每一种样子。
 ///

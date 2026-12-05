@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 逐字卡拉OK填色的**纯数值部分**:当前播放位置落在一个字内部的百分比,以及由它推出的
 /// 渐变分段。不认识 SwiftUI —— 把这些数值变成 `LinearGradient` 是 UI 层那几行的事

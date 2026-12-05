@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Last.fm 账号在 Last.fm 网站上连没连 Spotify。连着时 Spotify 自己把收听记到 Last.fm;Spotify 大约每 6 个月断一次第三方
 /// 连接,断了不提示。判据是 `user.getinfo` 的 `spotify_expiry_estimate`:连着才有,值是连接的预计到期时间,过期后字段还在、

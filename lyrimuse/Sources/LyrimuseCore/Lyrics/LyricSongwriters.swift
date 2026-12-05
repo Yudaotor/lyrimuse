@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 完整歌词窗口末尾那行「创作者：…」的名单。
 ///

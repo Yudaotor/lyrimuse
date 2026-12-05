@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 同一种语言、同一种切法的系统分词器,借出去用、用完收回。新建一个分词器要加载词典,比切一行歌词贵得多。
 ///

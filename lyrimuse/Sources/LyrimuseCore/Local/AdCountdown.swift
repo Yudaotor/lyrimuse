@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「广告中」那一行的倒计时从哪来(灵动岛 `adCountdown`)。
 public enum AdCountdown: Equatable, Sendable {

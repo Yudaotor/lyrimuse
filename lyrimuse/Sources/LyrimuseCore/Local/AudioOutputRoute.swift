@@ -1,5 +1,7 @@
 import CoreAudio
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 系统默认音频输出设备的身份与传输类型,外加"默认输出换了"的监听。
 ///

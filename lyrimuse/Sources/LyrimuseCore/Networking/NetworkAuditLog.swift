@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import LyrimuseCoreBase
 
 /// 「所有对外请求」审计日志的统一出口——"所有软件发出的对外
 /// 请求全部都给我记录下日志"。App 侧真正发起网络请求的地方只有 7 处、分布在 6 个

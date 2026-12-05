@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 与引擎的「客户端缓存被系统挡住了」状态通道(见 lyrimuse-engine/localcachefs.go 头注)。
 ///

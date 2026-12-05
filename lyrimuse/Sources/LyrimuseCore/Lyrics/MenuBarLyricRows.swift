@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 菜单栏歌词双排(副行开着)时两行的几何(用户在五档 HTML 对比里选了 B 方案)。
 ///

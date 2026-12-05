@@ -1,5 +1,7 @@
 import AudioToolbox
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 读本机音频文件的编码、采样率、位深、码率(声音面板顶行的文件格式,见 05 章决策 199)。AudioToolbox 打不开的(DSD 等)、
 /// 编码不认识的为 nil。只读文件头,会读盘,别在主线程调。

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 电台(Apple Music Radio / 直播流)的**曲内**播放时钟。
 ///

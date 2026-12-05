@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 副屏网页的诊断浮层:网页发 `{"stats":1}` / `{"stats":0}` 开关,开着时 App 每秒给它发一条这一尺寸的出帧、码率、提前量
 /// `{"type":"stats",…}`,跟网页自己算的到帧、上屏、余量、解码拼在一起显示。推画面的那台的日志看副屏的人拿不到,浮层截一张图

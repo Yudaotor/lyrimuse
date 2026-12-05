@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Apple Music「动态封面」(motion artwork)的 HLS 清单解析(「帮我看看怎么把我们的
 /// 封面搞成 applemusic 里面的那种会动的效果」)。

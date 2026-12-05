@@ -498,7 +498,7 @@ func runMainThreadIOTests() {
         let install = sourceBody("public static func install()", in: core("Diagnostics/SwallowedExceptionGuard.swift"))
         expectEqual(sourceHas(install, "WindowFrameLimit.noteThrown(name: exception.name.rawValue, reason: exception.reason)"), true,
                     "帧越界(契约): 异常预处理器里认这句断言")
-        expectEqual(sourceHas(sourceBody("public static func noteThrown(", in: core("Diagnostics/WindowFrameLimit.swift")), "MainActor"), false,
+        expectEqual(sourceHas(sourceBody("public static func noteThrown(", in: core("Telemetry/WindowFrameLimit.swift")), "MainActor"), false,
                     "帧越界(契约): 预处理器里那一步不带主线程隔离")
         expectEqual(sourceHas(sourceBody("func applicationWillFinishLaunching(_ notification: Notification)", in: app("AppDelegate.swift")),
                               "WindowFrameLimit.notesDirectory = LogFiles.crashNotes"), true,

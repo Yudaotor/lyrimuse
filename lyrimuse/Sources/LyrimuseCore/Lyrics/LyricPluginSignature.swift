@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 // 自定义歌词来源的更新签名:清单的 publicKey 和脚本最后那一行签名怎么认、怎么验,以及一份脚本对着这个来源第一次安装时
 // 记下的公钥过不过得去。签名是 Ed25519,签的是签名行之前的全部字节。规则见 14 章「自定义歌词来源」、14 章决策 269;

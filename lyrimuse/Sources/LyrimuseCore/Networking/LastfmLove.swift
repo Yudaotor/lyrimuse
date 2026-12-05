@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// Last.fm「喜欢」(track.love / track.unlove / track.getInfo 的 userloved)里不碰网络的那部分:
 /// 打在哪个写法上、表单怎么编、响应怎么读。网络与状态在 App 的 `LastfmLoveModel`(12 章 §8)。

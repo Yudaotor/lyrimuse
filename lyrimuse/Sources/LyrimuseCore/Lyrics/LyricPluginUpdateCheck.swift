@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 // 自定义歌词来源的自动检查更新:查完得出什么结论、记在哪、什么时候轮到哪个来源。下载和比对跟手动「检查更新」是同一条路
 // (LyricPluginFetcher、LyricPluginUpdate.outcome);这里只有结果的记账和日程,都不碰网络。见 14 章决策 270。

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 崩溃报告的发送记账:发过哪些(`Telemetry.reportID`)、哪天发了几条、排在最前面的那份连着几次碰上服务器出错。
 /// App 的 `TelemetryService` 按 `Keys` 存在 UserDefaults(都是机器专属键),一轮发送走 `send`。见 14 章决策 230。

@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 /// 一份主歌词正文的指纹:按播放器存的那份(`PlayerLyricsVersion`)记着比对时的主歌词指纹,对得上才换用。
 public enum LyricsBodyFingerprint {

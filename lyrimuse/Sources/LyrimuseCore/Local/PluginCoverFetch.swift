@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 哪些封面地址是自定义歌词来源交的。读缓存条目(封面来源)、判决候选、搜索候选时按它们的来源名记下;取图的地方先问这里,
 /// 是的话交给 `PluginCoverFetch` 请引擎代取,App 自己不连这个地址。同一个地址先记的算数。见 09 章决策 501。

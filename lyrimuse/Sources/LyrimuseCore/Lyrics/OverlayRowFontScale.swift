@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 悬浮歌词卡片里读音 / 译文 / 下一句的字号,按主句字号的比例(「字体」那一组「副行」三根滑杆)。
 ///

@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 /// 网页歌词本地服务的协议层:HTTP 请求解析与响应、WebSocket 握手与分帧、访问控制、副屏尺寸。
 /// 只处理字节,不碰网络;连接与收发在 App 的 `WebLyricsServer`。见 19 章。

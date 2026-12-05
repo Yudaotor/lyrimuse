@@ -1,6 +1,8 @@
 import ApplicationServices
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// IINA 的位置。它报给系统的锚点取的是界面定时器缓存的位置,不是当场读 mpv 的:
 ///

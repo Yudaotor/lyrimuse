@@ -1,4 +1,6 @@
 import Darwin
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 一个进程此刻打开着的文件路径(libproc,同一用户的进程不需要额外权限,跟 `lsof` 同一来源)。
 /// 用处:放本地文件、又不往系统里报歌手专辑的播放器(reAMP),按它的进程号找到正在放的那个文件读标签(`PlayerTitleSplit`)。

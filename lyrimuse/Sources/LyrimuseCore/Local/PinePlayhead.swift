@@ -1,6 +1,8 @@
 import ApplicationServices
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Pine Player 的位置。系统那份的锚点只到整秒(下取整,真位置在报的值和它 + 1 之间),这里换成准的:
 ///

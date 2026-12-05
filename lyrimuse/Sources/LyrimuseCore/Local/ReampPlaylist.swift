@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// reAMP 的播放列表,给引擎预解析(`PlayerQueryServer` 的 `reamp_queue`,引擎侧 `reampqueue.go`)。reAMP 把列表存在
 /// `~/Library/Application Support/Reamp/playlist.m3u`(不在沙盒容器里,不要权限),但只在退出时写:文件是上次退出时的列表,

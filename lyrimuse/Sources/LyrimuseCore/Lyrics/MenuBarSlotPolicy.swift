@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 菜单栏这一项**值不值得为这一句改槽宽**的判据。
 ///

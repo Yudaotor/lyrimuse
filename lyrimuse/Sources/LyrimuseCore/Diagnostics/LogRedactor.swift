@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 诊断包里日志正文的脱敏。诊断导出设计给贴进**公开** GitHub issue,任何 token / secret 的原文都不能进去。
 ///

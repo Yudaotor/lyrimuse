@@ -1,5 +1,7 @@
 import Foundation
 import zlib
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 缓存索引的增量刷新(见 15 章决策 25):按字节切出顶层对象的每一条 key / value,每条记 CRC32 + 长度,
 /// 跟已解码那一版记下的比,只解码变了 / 新增的几条,删掉不见了的 key。没变的条目字节完全相同,所以结果跟对这一版整份

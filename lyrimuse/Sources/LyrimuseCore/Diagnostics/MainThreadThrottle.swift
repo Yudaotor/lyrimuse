@@ -1,6 +1,8 @@
 import CoreGraphics
 import Darwin
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 主线程这会儿是不是被系统压着跑:屏幕锁着,或者主线程的调度优先级落到了后台档(App Nap、后台节流把整个进程压到 4)。
 /// 这时主线程空着也要隔好几秒才轮到一次,看门狗量到的停顿不是 App 自己卡住的,遥测照报但打上标记。见 14 章决策 202。

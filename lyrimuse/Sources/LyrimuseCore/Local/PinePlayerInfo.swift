@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Pine Player(DigiPine)系统 Now Playing 那份的曲目解读。它没有脚本字典,曲目和位置都只从系统那份来:曲目在这里按它开着的
 /// 文件换,位置换成 `PinePlayhead` 那块表。

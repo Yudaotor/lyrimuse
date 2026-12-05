@@ -1,5 +1,7 @@
 import CoreText
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 字体选择器列出来的系统字体族。这一趟要等 fontd(冷读几百毫秒到几秒),只在后台调;用的全是 Core Text 函数,
 /// 可以在任意线程上调。结果跟 `NSFontManager.availableFontFamilies` + `localizedName(forFamily:face: nil)` 逐项一致

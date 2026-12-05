@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 主线程卡顿探针。后台队列每 `probeInterval` 秒往主线程投一个空任务:超过 `stallThreshold` 秒才被执行到,恢复时记一行卡了多久;
 /// 卡满 `hangAfter` 秒还没被执行到算一次卡顿,记一行、记遥测。播放状态的保活挂在主线程上(PlaybackStatePublisher),

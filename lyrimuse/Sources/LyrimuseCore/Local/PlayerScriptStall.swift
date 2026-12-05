@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 问播放器的脚本读数卡住后的退避:问一家等满超时(它主线程卡住、或者被系统压着不调度)之后,这一家隔一段再问。
 /// 不退避的话每一拍都等满超时,那一家的常驻 osascript 每拍被杀掉重开,杀掉之前发出去的那条还留在它的队列里。

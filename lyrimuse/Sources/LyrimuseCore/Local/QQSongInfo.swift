@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 歌曲简介的一个来源:QQ 音乐歌曲详情里的「简介」—— 客户端网关 `musicu.fcg` 的 `music.pf_song_detail_svr` /
 /// `get_song_detail_yqq`,不用登录(引擎取 QQ 的歌词、搜歌也走这个网关)。Apple Music 不给单曲写介绍(Apple Music API

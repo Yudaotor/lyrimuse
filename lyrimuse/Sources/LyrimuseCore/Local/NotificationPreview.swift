@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 渠道编辑弹窗「预览」里那条示例报告:一份固定的假数据(不读真实听歌记录,打开就能看),标题、正文按引擎真推出去的
 /// 逐字拼 —— 标题见 daily.go 的 dailyDigestTarget、weekly.go 的 weeklyDigestTitle,正文见 digest.go 的 digestBody。

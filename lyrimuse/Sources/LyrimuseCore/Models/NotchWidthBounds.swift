@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 灵动岛卡片「稳态宽 / 展开宽」这一对宽度的纯算术。
 ///

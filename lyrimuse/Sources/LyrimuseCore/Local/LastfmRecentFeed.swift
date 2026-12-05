@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 引擎落盘的 Last.fm「最近记录」feed(`lyrimuse-lastfm-recent-feed.json`)。
 ///

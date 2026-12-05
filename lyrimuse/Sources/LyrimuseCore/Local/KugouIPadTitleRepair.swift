@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// iPad 版酷狗自然连播时偶尔只报下一首的第一份锚点:还是上一首的歌名、歌手、专辑,时长换成新的、进度归零,新歌名一直等到
 /// 下一次暂停才报。正常的两步式新歌名 0.6~0.9 秒后就到。不管的话 Lyrimuse 当成上一首从头放,拿上一首的歌词往下走。

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 // 镜像 `media-control get` 的 JSON 输出,只取本地播放数据源需要的那几个字段。
 public struct MediaControlSnapshot: Decodable {

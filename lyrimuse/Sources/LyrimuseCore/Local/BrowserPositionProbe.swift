@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 浏览器播放位置的地面真值探针:用 AppleScript 让浏览器执行一小段 JavaScript,读页面自己渲染的播放进度。
 ///

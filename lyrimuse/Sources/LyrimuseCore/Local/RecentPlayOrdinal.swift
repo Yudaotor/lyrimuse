@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「最近记录里这一行是这首歌的第几次听」的换算。从 LastfmStatsSection 的
 /// private `recentRows` **下沉**到 Core —— 停播页的「最近听过」是第二个消费方。

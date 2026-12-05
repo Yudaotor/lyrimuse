@@ -1,3 +1,5 @@
+import LyrimuseCoreBase
+
 /// `debug/checkpoint` 记下的歌词窗口形态。迷你是面板、没有场景 id,按场景 id 只认得完整那扇,形态得单独记
 /// (14 章决策 216)。
 public enum DebugLyricsWindowForm: Equatable, Sendable {

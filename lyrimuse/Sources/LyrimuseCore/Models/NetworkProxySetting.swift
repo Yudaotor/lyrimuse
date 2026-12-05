@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 设置 › 通用 › 网络 › 代理:直连失败时经哪个代理重试。rawValue 跟引擎 networkproxy.go 的 networkProxyAuto / Manual / Off
 /// 逐字相同,两侧经 features.json 的 network_proxy 交换,引擎不认识的值按 auto。见 09 章决策 321。

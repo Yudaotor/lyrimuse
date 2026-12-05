@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// media-control 的 `--micros`:把 `duration` / `elapsedTime` / `elapsedTimeNow` / `timestamp` **替换**成
 /// `durationMicros` / `elapsedTimeMicros` / `elapsedTimeNowMicros` / `timestampEpochMicros`(epoch 微秒)。

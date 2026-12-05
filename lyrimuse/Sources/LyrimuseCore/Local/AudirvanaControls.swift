@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Audirvana 的随机、循环、音量:脚本字典里都没有,读写它主窗口(AXIdentifier `MainWindow`)播放条上的三个控件,要辅助功能权限。
 /// - 随机:勾选框,描述「Shuffle Playback Button: Active / Not active」。

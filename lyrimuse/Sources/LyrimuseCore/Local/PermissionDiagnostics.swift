@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 诊断包里的两段权限诊断,只读、只出诊断,不碰权限申请流程(见 02 章决策 256):
 /// - `automationLines`:要查的播放器里靠脚本接口取数的那几家,各自的「自动化」授权状态;在跑且已授权的再用脚本只读问一次

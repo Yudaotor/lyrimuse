@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 停播页「收听总览」那三个参照数字的派生算术。
 ///

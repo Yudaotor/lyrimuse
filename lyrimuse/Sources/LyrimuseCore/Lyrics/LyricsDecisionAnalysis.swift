@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 // 「解析决策」面板的三件分析:判词 / 差值分解 / 共有项 —— 全是纯函数,不碰 IO、不认 SwiftUI,因此 selftest 直接覆盖得到。
 //

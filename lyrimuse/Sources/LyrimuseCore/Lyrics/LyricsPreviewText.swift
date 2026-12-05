@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「搜索候选歌词」右侧那只预览框里显示的文本。
 ///

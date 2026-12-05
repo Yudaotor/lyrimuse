@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「歌手来自哪里」卡的数据:引擎后台汇总好的缓存(`lyrimuse-artist-regions.json`,引擎 artistregions.go 写)。
 /// 每个时段是歌手榜前若干位按 MusicBrainz 登记的所属国家或地区(不是出生地)加权汇总的结果。只读,不联网。

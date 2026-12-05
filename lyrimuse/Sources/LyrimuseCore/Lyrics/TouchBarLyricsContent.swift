@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 触控栏歌词那一格此刻显示什么。判据只此一份:`TouchBarLyricsController` 照着摆,selftest 钉着。
 ///

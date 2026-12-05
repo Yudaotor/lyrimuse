@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词来源处的链接。只有要链回的源有(Megalobiz 条款要求;AMLL 链回 amll-ttml-db 仓库里那份 TTML):条目存着它的 https 页面
 /// (引擎写的 `lyrics_source_url`)、

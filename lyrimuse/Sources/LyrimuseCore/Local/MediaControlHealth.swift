@@ -1,5 +1,7 @@
 import Foundation
 import OSLog
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 // 启动时自检一次:media-control 赖以工作的私有 MediaRemote 通道在这台机器的这个系统版本
 // 上还能不能用。

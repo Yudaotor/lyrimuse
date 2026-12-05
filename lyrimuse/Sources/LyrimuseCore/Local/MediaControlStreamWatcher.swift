@@ -1,5 +1,7 @@
 import Foundation
 import OSLog
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 // 常驻订阅 media-control 的 Now Playing 变化事件,让"歌换了/暂停了"这类状态不必等下一次
 // 2 秒轮询才被发现。

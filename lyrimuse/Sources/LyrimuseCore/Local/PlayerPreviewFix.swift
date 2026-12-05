@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 汽水音乐非会员「试听」的换算通道(引擎发布、App 只读)。
 ///

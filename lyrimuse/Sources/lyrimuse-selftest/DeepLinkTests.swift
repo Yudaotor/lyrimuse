@@ -1828,7 +1828,7 @@ func runDeepLinkTests() {
         let sections = SettingsDeepLink.sectionTable.values.flatMap { $0.values.keys }
             .filter { !["web-lyrics", "obs"].contains($0) }.map { "/" + $0 }
         // 不带路径就能开的链接(lyrics-share、whats-new 这类),从解析的 switch 里 `case ("<host>", "")` 那几行取。
-        let parser = (try? String(contentsOf: repo.appendingPathComponent("lyrimuse/Sources/LyrimuseCore/Models/LyrimuseDeepLink.swift"),
+        let parser = (try? String(contentsOf: repo.appendingPathComponent("lyrimuse/Sources/LyrimuseCore/Integrations/LyrimuseDeepLink.swift"),
                                   encoding: .utf8)) ?? ""
         let hostPattern = try! NSRegularExpression(pattern: #"case \("([a-z-]+)", ""\)"#)
         let hosts = hostPattern.matches(in: parser, range: NSRange(parser.startIndex..., in: parser)).compactMap {

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 从整份歌词里挑「摆得出来的一句话」——停播页 hero 下面那条静默字幕带用。
 ///

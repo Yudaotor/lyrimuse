@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 专辑简介、歌手简介的一个来源:YouTube Music 专辑页 / 歌手页上的介绍。那其实是维基百科条目,按请求的界面语言给
 /// (`descriptionHL`:简体界面 zh-CN、繁体界面 zh-TW、英文界面 en),结尾带一段「来自 Wikipedia(链接)按 CC BY-SA 授权」。

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「多人合 credit」歌手串的拆分,以及由它派生的两条列表口径(播放次数合并 / 同专辑封面共识)。
 ///

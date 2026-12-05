@@ -37,7 +37,7 @@ func TestCatalogNoiseSubtitlesMatchSharedSamples(t *testing.T) {
 
 // `(with …)` 后面不是人的头词:两边是同一张表(App 侧 PlayCountVariants.nonCreditHeadWords),逐词对账。
 func TestCatalogNonCreditHeadWordsMatchTheApp(t *testing.T) {
-	src, err := os.ReadFile("../lyrimuse/Sources/LyrimuseCore/Local/HanScript.swift")
+	src, err := os.ReadFile("../lyrimuse/Sources/LyrimuseCore/Lyrics/HanScript.swift")
 	if err != nil {
 		t.Fatal(err)
 	}

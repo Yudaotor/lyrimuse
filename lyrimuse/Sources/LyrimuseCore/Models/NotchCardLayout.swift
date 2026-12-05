@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 灵动岛卡片此刻的形态:哪几块画不画、卡片多宽多高、收没收起。
 ///

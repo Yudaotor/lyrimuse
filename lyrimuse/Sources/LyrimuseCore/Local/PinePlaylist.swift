@@ -1,6 +1,8 @@
 import ApplicationServices
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Pine Player 的播放列表,给引擎预解析(`PlayerQueryServer` 的 `pine_queue`,引擎侧 `pinequeue.go`)。它没有脚本接口、列表不落盘,
 /// 只有主窗口里那张表:每行一格,格里依次是歌名(`AXHelp` 是文件名)、「歌手 ∙ 专辑」、封面、时长。看不见的行辅助功能树里照样有、

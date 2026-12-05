@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 与引擎的「补空扫描」通道(见 lyrimuse-engine/lyricsfillsweep.go 头注)。
 ///

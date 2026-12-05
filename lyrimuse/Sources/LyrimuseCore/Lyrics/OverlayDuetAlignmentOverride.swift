@@ -1,3 +1,5 @@
+import LyrimuseCoreBase
+
 /// 经典桌面悬浮歌词的「对齐方式」覆盖。
 ///
 /// 默认(`automatic`)是既有行为:歌词按对唱声部标记(`LyricDuet.Side`)自动在左/右/居中

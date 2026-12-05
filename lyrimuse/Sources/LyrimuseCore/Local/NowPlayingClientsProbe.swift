@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 按 bundle id **直接问系统**"那个播放器自己在报什么" —— 绕开「系统级 Now Playing 只有一个焦点」。
 ///

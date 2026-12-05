@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词源塞进歌词里的声明行(版权 / 授权 / 译文版权 / 来源说明)。规则本体在 shared/lyric-notices.json,
 /// 由 scripts/gen-lyric-notices.py 生成 `LyricNotices+Generated.swift`,引擎读同一份

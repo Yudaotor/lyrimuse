@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Serato DJ 开播那一刻的两个读数,`SeratoPlayerInfo` 拿它们定位置:
 /// - **起播点**:载上台时播放头停在节拍网格的第一个标记(分析出的第一拍),不在 0,开头的静音和第一拍之前的声音都跳过。

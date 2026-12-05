@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 歌手写法归并(罗马字艺名 与 中文本名、乐队别名)的**通用推断**,取代此前手写的
 /// `romanizedArtistAliases` 静态表 —— 「尽可能去掉手工表,一切由通用逻辑覆盖,不要特殊化」。

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词文件夹里逐字歌词写成的格式。值和文件后缀跟引擎 `lyrimuse-engine/lyricswordformat.go` 的 `lyricsWordFormat`
 /// 一一对应;features.json 的 `lyrics_word_formats` 存这几个值,第一个是主格式(文件夹里以它为准),其余是另外多存的副本。

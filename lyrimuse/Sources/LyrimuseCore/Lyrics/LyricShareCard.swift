@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词分享卡片(歌词窗口「⋯ › 分享歌词…」):能选哪几句、怎么选、卡片上写什么。画卡片和出图在 App 侧
 /// (`LyricShareWindow`)。见 07 章决策 180。

@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// any-listen 自己存下的状态,只读:设置在 `AnyListenDatas/config.json`(`setting` 里的播放顺序、音量、静音、速度),播放队列、列表和
 /// 「我喜欢」在 `anylisten.data.db`(SQLite,WAL)。它没有脚本接口、不让系统开着在放的本机文件,模式、音量、喜欢、正在放的本机文件都从

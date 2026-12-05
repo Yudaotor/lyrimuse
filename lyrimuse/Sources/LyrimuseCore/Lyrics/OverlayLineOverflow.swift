@@ -1,3 +1,5 @@
+import LyrimuseCoreBase
+
 /// 经典桌面悬浮歌词「一行放不下时」怎么办。
 ///
 /// - `wrap`(默认,既有行为):交给 `WrapLayout` 折到下一行,窗口按内容增高(顶边固定

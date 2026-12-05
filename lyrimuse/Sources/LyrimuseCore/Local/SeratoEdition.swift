@@ -1,4 +1,6 @@
 import AppKit
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Serato DJ 的 Lite、Pro 两版:同一个 bundle id(`com.serato.seratodj`)、图标不同,只能按可执行文件名(也是进程名)分。
 /// 按 bundle id 问 LaunchServices 只给其中一个,两版都装时给哪个不定。界面上的图标一律用 Pro 的,名字一律是「Serato DJ」,

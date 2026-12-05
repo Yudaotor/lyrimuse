@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import NaturalLanguage
+import LyrimuseCoreBase
 
 /// 匿名遥测的纯逻辑:发什么、什么时候发、崩溃摘要怎么脱敏。发请求在 App 侧 `TelemetryService`。
 ///

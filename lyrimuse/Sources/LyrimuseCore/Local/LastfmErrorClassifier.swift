@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Last.fm 错误归类:「key 被拒」(Last.fm 只接受订阅了 Last.fm Pro 的账号持有的 API key,重新连接没用)和
 /// 「授权失效」(重新连接就好)分开,两者给用户的出路不同。

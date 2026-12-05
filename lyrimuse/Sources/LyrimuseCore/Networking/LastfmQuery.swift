@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// Last.fm 2.0 端点的 GET query 编码。
 ///

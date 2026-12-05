@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// MyGo Music 在开始出声的那一刻(新起一首、自然连播、跳转、恢复)就报锚点,声音要等它自己的混音缓冲(`mixAheadSecs`)
 /// 和输出设备的延迟走完才出来,播放中又不再补报,不挪的话整首都比声音早这么多。在放的锚点按这两截把时刻往后挪;

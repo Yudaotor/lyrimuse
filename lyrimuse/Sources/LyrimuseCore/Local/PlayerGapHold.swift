@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 播放器切歌时先撤掉 Now Playing、隔几秒才发下一首(`PlaybackPlayer.dropsSessionBetweenTracks`,空档长短见 02 章
 /// 决策 60):这几秒里系统焦点落到别的播放器暂停着的旧会话上,或者谁都没有。

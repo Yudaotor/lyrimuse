@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 把字幕装在系统会话歌手栏里的播放器(听书,`PlaybackPlayer.subtitlesInArtist`,目前只有微信读书)。
 ///

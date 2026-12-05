@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// iTunes Search API 解析当前曲目的目录页链接(歌词窗口「前往专辑/前往
 /// 艺人/分享」一族的地基)。为什么走这条路:AppleScript 拿不到流媒体曲目的任何目录

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 桌面版 Spotify 遥控别的设备(Spotify Connect)时,本机不出声,却照样报自己在播,曲目和进度跟着那台设备走。
 /// 那台设备是配对浏览器里的 Spotify 网页版时,系统「正在播放」的焦点会被桌面版抢走:歌手只剩第一位,曲目身份跟着变。

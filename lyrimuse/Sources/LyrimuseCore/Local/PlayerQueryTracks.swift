@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 代引擎跑的播放器查询里,交回「一串曲目」的那几种 —— Music.app 的系统待播队列、当前列表往后几首、资料库里
 /// 一张专辑的曲目,浏览器里 YouTube Music / Spotify 网页版的待播队列 —— 统一整理成这一份,`PlayerQueryServer` 把它的

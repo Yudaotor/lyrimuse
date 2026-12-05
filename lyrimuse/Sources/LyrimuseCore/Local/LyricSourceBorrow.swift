@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 这一侧借歌词来源的接口做找歌词以外的事:QQ 音乐的歌曲简介、网易云的专辑介绍和歌手介绍、Apple Music 曲库里歌手的
 /// 出生日期与类型。来源在「设置 → 歌词 → 歌词来源」里关着时这些也不向它发请求:记着的结论(内存里的、落盘的)照用,

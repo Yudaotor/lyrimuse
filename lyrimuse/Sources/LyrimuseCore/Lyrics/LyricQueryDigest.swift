@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 把「这一轮实际问过哪些查询词」压成可读的分组。
 ///

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 一次 `track.getinfo` 之后,「第 N 次听」这一格该怎么记账。
 ///

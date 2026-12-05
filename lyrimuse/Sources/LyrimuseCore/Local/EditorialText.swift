@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 简介正文的排版收拾,网易云、QQ 音乐几个来源共用。
 enum EditorialText {

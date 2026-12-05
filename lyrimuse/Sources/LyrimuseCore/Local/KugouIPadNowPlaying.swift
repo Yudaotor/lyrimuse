@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// iPad 版酷狗(iOS 应用跑在 Apple 芯片 Mac 上,bundle id `com.kugou.kugou1002`)报给系统的 Now Playing,在按酷狗 Mac 版认
 /// (`PlayerBundleAliases`)之前补上它漏报、晚报的恢复播放。

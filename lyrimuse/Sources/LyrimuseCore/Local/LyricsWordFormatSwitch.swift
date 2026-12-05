@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 换逐字歌词格式的进度:引擎换格式时(lyricsdirswitch.go 的 `switchLyricsWordFormats`)写
 /// `lyrimuse-lyrics-word-format-status.json`,设置页「逐字歌词格式」那一行按它显示进度和「已改存」。

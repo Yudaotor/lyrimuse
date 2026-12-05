@@ -2,6 +2,8 @@ import AppKit
 import ApplicationServices
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// any-listen 网页界面上的键:焦点被别的 App 占着时的上一首 / 播放暂停 / 下一首、「收藏」、播放顺序。它没有脚本接口,菜单栏只有窗口、
 /// 编辑;托盘菜单默认关着。它是 Electron 应用,网页树要对 App 元素设 `AXManualAccessibility` 才建,设上之后约 2.1 秒建好,关掉就拆。

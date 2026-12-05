@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 诊断导出里健康检查那一段:怎么调引擎的 `healthcheck`,跑完怎么写进报告。
 public enum DiagnosticsHealthCheck {

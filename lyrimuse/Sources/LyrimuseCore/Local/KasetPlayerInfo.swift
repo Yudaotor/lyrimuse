@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Kaset(YouTube Music 的原生客户端)AppleScript `get player info` 的解读:一段 JSON → 一份快照。纯函数,selftest 覆盖。
 ///

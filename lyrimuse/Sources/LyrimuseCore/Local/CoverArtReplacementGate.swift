@@ -1,5 +1,7 @@
 import Foundation
 import ImageIO
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 系统 Now Playing 那份封面「像不像一张封面」的判定,两处用它,判据只在这里:
 /// - 展示:要不要换成引擎缓存里的高清替代(`reason` / `accepts`,`PlaybackCoordinator.refreshHighResCover`);

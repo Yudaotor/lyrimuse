@@ -1,5 +1,7 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 挂在灵动岛卡片下沿下面的几块面板(声音面板、「+」列表、简介浮框):上沿贴卡片下沿下面 `gap`。卡片开着面板时也会变高变矮
 /// (歌词晚到、换歌后这首有没有词 / 时长、进出广告),窗口按最大形态留高、不会挪,所以由控制器在卡片下沿变了时叫面板跟上。

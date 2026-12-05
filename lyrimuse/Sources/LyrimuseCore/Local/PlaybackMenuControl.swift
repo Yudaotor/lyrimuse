@@ -1,6 +1,8 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// QQ / 网易云 / 酷狗 / 酷我 / Pine Player / reAMP / foobar2000 / MyGo Music / Cog 失去系统媒体焦点时,只按目标进程菜单栏里的播放 / 暂停、上一首、下一首;汽水的菜单栏里没有这几项,
 /// 按它底部播放条上的键(`SodaMusicControl.press`);IINA 的这几项在它不在前台时灰着,按它音乐模式窗口上的键(`IINAControls.press`);

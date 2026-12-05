@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 // 自定义歌词来源的设置项:清单声明要用户填什么(引擎 pluginmanifest.go 的 settings),用户填的值写进插件目录里的
 // `settings.json`(引擎 pluginsettings.go 读),其中凭据类的值存进钥匙串、文件里只记它填没填(引擎 pluginsecrets.go 读)。

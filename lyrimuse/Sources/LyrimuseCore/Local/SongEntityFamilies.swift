@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 歌曲实体并进「第 N 次收听」的写法族(18 章决策 9)。引擎给每条写法记了所在实体的 id(缓存条目的 `song`);
 /// 同一个实体里各写法按现有规则算出的族键(`PlayCountFold.baseFamilyKey`)并成一组,组里的键都指向同一个代表键。

@@ -1,5 +1,7 @@
 import Darwin
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 不起子进程地看一眼歌词引擎的常驻进程在不在,决定要不要再问 launchd(`launchctl print` 要起一个子进程)。
 ///

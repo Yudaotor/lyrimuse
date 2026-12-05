@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 盯着 Amazon Music 的日志,把里面的播放事件实时喂给 `AmazonMusicPlayhead`,并在两层之间给出这一拍的位置。
 ///

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 悬浮歌词一帧里各行怎么排:每一行显示什么、动不动、怎么动。视图(`LyricsOverlayView`)只照着
 /// 结果画,判据都收在这里,由 selftest 的真值表钉住。

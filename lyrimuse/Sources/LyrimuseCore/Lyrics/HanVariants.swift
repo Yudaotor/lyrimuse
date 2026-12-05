@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 繁简转换之外的异体字规范化。「妳」「祂」「牠」这类字是大陆《第一批异体字整理表》淘汰、港台仍在用的异体字,
 /// 不是「你」「他」「它」的繁体,ICU 的 Traditional-Simplified 和 OpenCC 的繁简字典都不处理它们,开了简体显示,

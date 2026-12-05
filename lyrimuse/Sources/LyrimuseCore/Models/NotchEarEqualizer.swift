@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 音浪贴在一只耳朵外沿时,这只耳朵画不画音浪、模块那一格还剩多宽。耳朵模块枚举在 App 里(`NotchEarModule`),这里只放判据和算术。
 ///

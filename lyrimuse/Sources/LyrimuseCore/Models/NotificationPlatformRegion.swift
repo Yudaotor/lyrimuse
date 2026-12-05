@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 添加渠道时平台的排列:不分组,一排铺开。中文用户国内平台在前,其余用户国外平台在前,判据跟「歌词来源」同一条
 /// (`LyricsSourceRegion.prefersChineseSources`)。通用 Webhook 不在这里:它不是一个消息平台,表单里永远排在最后。

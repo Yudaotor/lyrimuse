@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 动态封面从哪几处找(设置 › 歌词显示 › 歌词窗口 › 封面,「动态封面」下面那两项,可多选,至少留一个):Apple Music 一支,
 /// 其余几支(QQ 音乐、网易云、酷狗本机)合成一项。rawValue 跟引擎 `motionCoverSourceApple` / `motionCoverSourceOther` 逐字相同,

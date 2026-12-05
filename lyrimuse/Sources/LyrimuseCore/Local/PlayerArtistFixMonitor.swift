@@ -1,5 +1,7 @@
 import Combine
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 extension PlayerArtistFix {
     /// 纠正文件换了一版就在主线程发一次。盯配置目录的目录事件(引擎原子写会改名,目录项一变就叫醒),事件来了 stat

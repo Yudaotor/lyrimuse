@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 引擎预解析要的那几样播放器查询,由 App 代跑。引擎自己不发 AppleEvent,系统设置「自动化」里只剩
 /// Lyrimuse 一条,授权框也只可能来自 App。

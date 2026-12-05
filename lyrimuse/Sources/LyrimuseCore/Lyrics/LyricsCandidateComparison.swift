@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「搜索候选歌词」里一条候选跟当前使用那份对照:逐字找两边对得上的字,再把字连着的行归成一块,标出改了的字、
 /// 只有一边有的句子、分行方式不同、时间差得多的地方。放在 LyrimuseCore 是为了可测:面板在 app target 里,

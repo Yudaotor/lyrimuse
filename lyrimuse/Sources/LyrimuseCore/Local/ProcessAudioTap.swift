@@ -1,6 +1,8 @@
 import CoreAudio
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 读某个播放器此刻送出的声音(Core Audio 进程级 tap,macOS 14.2+):单声道 mixdown 的私有 tap 挂在一个私有聚合设备上,
 /// IO 回调只把最近 `RealAudioSpectrum.fftSize` 个采样留在内存里的环形缓冲,给音浪算频段能量。

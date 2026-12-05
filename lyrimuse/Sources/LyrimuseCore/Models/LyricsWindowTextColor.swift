@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口的文字色怎么定。
 ///

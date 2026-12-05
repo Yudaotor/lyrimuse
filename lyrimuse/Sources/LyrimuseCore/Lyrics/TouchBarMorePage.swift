@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 触控栏的「更多」页:点歌词旁边的「⋯」键,整条换成这一页;左端收起键照旧(见 17 章决策 47)。
 ///

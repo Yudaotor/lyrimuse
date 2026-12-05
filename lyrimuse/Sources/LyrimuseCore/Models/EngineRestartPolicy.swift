@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 共享配置的键差分,给保存时的日志用。
 ///

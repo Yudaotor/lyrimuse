@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 整份重解歌词缓存索引的节奏(见 15 章决策 23):引擎存一次盘,App 就要把整份索引重读重解一遍,一次 1 秒上下的
 /// CPU。正在播的那首先读单条快照,不靠整份;别的歌晚一点更新没人等着看。

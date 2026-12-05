@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 本机文件的一个标签存了几份值、读出来是「;」连着的一串时收成一份。老转码工具(Lavf56)把 ID3v1 那份(GBK 字节被当 Latin-1 存的乱码)
 /// 和 v2 那份并进同一个文本帧,AudioToolbox、FFmpeg 和各家播放器自己的读法都原样读出「³ÂÞÈÑ¸;陈奕迅」。

@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Pine Player 的音量:主窗口里那根取值 0~1 的 `AXSlider`(另一根是进度条,最大值是这首的整秒时长,`PinePlayhead.ProgressBar`)。
 /// 读它的值、写它的值都直接改到 Pine 的音量(写 0.5 之后按一下菜单「提高音量」读回 0.505);菜单「提高 / 减小音量」一档只差

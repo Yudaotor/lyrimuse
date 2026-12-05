@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 修回被歌词源「简化」过的日文汉字。
 ///

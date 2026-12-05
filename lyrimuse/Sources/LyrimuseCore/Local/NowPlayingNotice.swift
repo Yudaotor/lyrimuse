@@ -1,6 +1,8 @@
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「换歌时显示通知」的判据、文案和封面文件,纯函数。投递、授权、等封面在 App 侧 `NowPlayingNotifier`。
 public enum NowPlayingNotice {

@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import LyrimuseCoreBase
 
 /// 网页歌词 OBS 那条推给网页的 JSON(19 章)。四种消息:`style`(悬浮歌词的字体、颜色与排版)、`track`(整首歌词,
 /// 换歌或歌词变了才发)、`pos`(播放位置,锚点变了才发,外加定时心跳)、`song`(歌名卡的歌名、歌手、专辑、封面)。

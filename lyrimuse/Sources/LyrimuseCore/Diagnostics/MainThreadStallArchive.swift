@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 主线程卡顿采样留往期:新的一份挪成 `LogFiles.mainThreadStall` 之前,把原来那份改名成 `<名>-<yyyyMMdd-HHmmss><扩展名>`
 /// (时刻取它的修改时间,本地时区),往期最多留 `keepArchives` 份,多出来的从最旧的删起。最新那份的文件名不变;诊断导出带最新那份

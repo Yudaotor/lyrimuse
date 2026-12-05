@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 播放轮询的单飞状态机:同一时刻只有一轮在飞,在飞时来的请求合并成「回来后补跑一次」。纯值类型,selftest 覆盖。
 ///

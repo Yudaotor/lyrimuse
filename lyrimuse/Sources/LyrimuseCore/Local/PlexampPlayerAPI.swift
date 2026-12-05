@@ -1,5 +1,7 @@
 import AppKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Plexamp 在本机开着的 Plex 播放器接口(优先 32500,被占时换端口;不要令牌):读它的时间线(状态、曲目、循环、随机、音量),
 /// 发播放 / 暂停、上下首、循环档、音量。随机读得到、写不进(它报的可控项里没有 shuffle)。

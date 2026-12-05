@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 public struct LyricWord: Equatable {
     public let startMs: Int

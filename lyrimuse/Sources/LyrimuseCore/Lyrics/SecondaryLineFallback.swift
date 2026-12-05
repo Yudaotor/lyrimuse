@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 译文 / 罗马音按原文内容配不上的那几行,「就近兜底」怎么处理。`LyricsSyncEngine.load` 对整首各算一次。
 ///

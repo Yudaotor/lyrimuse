@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 封面、三键各自摆在歌词哪一边(「显示封面」「显示播放控制」旁边那颗设置键里的「位置」,两项各管各的)。
 ///

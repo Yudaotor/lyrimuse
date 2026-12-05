@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 调试深链 `debug/crash` 故意造的崩溃。崩之前在崩溃说明目录(`WindowFrameLimit.notesDirectory` 那个)写下本进程号的说明文件,
 /// 内容一行 `noteLine`;扫崩溃报告时同一进程号、修改时间跟报告差在 `WindowFrameLimit.noteMatchWindow` 以内的那份标成

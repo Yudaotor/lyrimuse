@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 智能档上送的写法并进「第 N 次收听」的写法族(12 章决策 73)。引擎上送前按 Last.fm 编目条目改写歌手和曲名,之后这首歌的
 /// 收听记在改写后的写法下;改写后的写法跟本机写法按歌手、歌名两张别名表和实体那一层折不到一族时(别名表不认得改写后的

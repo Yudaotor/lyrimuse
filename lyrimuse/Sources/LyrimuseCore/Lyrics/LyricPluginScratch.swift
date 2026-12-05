@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 添加 / 更新面板和自动检查给 plugin-validate 读的临时脚本:`<临时目录>/lyrimuse-plugin-<UUID>/plugin.js`。
 /// 用完各自 `discard`;App 退出时 `discardAll` 收掉还开着的;被强杀、崩溃漏下的由下次启动的 `sweep` 收。见 14 章决策 301。

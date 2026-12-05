@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 悬浮歌词文字的不透明度(「颜色」那一组「文字不透明度」滑杆)。
 ///

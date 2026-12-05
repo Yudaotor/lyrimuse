@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「歌词来源」卡里勾选框的排列:中文用户把中文源排前面,其余用户把国外源排前面。
 ///

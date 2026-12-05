@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Last.fm 榜单里的一行:所属歌手(歌手榜为空)、名称、次数。
 public struct ChartRow: Equatable, Codable, Sendable {

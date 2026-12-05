@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 酷狗音乐本机缓存的专辑动态封面。引擎把它记成 `kgmv:<酷狗专辑 id>`(见引擎 `motioncoverkg.go`),并把酷狗容器里那份
 /// (`KGDynamicArtwork/<专辑 id>.mp4`)拷进缓存目录的 `stageDirName`:App 不读别的 App 的容器(会弹「想访问其他 App 的数据」),

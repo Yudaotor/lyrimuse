@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 // 「在某个浏览器里,找到匹配某个域名的标签页,在它上面跑一段 JS,把返回值拿回来」——
 // 这件事的**唯一一份**实现(抽出来)。

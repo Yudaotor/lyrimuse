@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 触控栏「歌词颜色 › 彩虹」的配色和流动时钟。见 17 章决策 54。
 ///

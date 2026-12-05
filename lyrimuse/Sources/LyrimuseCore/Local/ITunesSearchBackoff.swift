@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 侧 iTunes Search(`itunes.apple.com/search`)的限流退避,口径同引擎 `apple.go` 的
 /// `noteITunesSearchStatus`:429 按 Retry-After(没给默认 60 秒、封顶 300 秒),403 与网络层失败(状态码记 0:连接被掐、

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 酷我在放时报给系统的进度比它实际出声早一截(`leadSecs`):开播、恢复、跳转之后都一样,播放中每 0.5 秒重发的锚点也带着这一截;
 /// 暂停那一帧报的是停声的位置,不动。在放的锚点按这一截把时刻往后挪。它暂停时速率仍报 1,在不在放只认 `playing`。

@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Swinsian 的分布式通知和脚本读数。曲目走系统会话(歌名、歌手、专辑、精确时长都齐),这里只给位置表(`SwinsianPlayhead`)
 /// 和当前文件补料:

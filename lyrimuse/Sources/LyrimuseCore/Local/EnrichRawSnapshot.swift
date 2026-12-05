@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「歌词管理」内存里的整份快照(`EnrichCacheStore`):每条存一份 JSON 字节,读哪条现解哪条(一条约 2 KB)。本机一万条去掉主歌词后,
 /// 留成字典对象占 61 MB,存字节占 27 MB。下标读写跟 `[String: [String: Any]]` 一样;

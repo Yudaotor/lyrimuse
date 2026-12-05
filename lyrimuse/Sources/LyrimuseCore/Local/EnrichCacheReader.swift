@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 // 读引擎自己维护的那份磁盘缓存(lyrimuse-engine/enrich.go 的 enrichEntry,路径由 lyrimuse-engine/main.go 拼出来)。
 // key 是"歌手|歌名|专辑"(跟引擎 enrichKey 的拼法一致),value 里已经有解析好的歌词 —— 本地数据源靠这个拿歌词,

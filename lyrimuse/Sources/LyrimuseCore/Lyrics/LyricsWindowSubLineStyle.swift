@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口完整尺寸(和照它画的网页歌词)读音行、译文行其中一行的字体、粗细、颜色,每项都能「跟随正文」。
 /// 迷你「多行」共用同一份列表,一律按 `follow` 画。

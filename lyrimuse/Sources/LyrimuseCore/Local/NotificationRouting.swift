@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 每档听歌报告推到哪些渠道:config.json 的 `notification_routes`(事件 → 渠道 id 列表,引擎 notifychannel.go 的
 /// routedNotifyChannels)。**没有这个事件的键 = 推到全部启用、填齐的渠道**;列出来的渠道还得启用、填齐才推,列表里

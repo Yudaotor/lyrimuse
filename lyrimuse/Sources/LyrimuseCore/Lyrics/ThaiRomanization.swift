@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 泰文读音:皇家学术院转写(RTGS,泰国 2000 年官方体系,联合国 2002 年 VIII/13 决议推荐)。
 ///

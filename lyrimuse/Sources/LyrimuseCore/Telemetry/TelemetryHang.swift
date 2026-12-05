@@ -1,5 +1,6 @@
 import Foundation
 import MachO
+import LyrimuseCoreBase
 
 /// 一次主线程卡顿(`MainThreadWatchdog` 报「unresponsive」)的概况,跟着那一天的活动随心跳发出。
 /// 只有分档、枚举值、换页次数、主线程 CPU 时间和调用栈帧(系统库符号、Lyrimuse 自己的偏移),不带歌名、路径和账号。见 14 章决策 183。

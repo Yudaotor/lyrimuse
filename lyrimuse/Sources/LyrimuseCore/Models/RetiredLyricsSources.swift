@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 已经下线的歌词源名。老版本写的设置文件(`lyrics_sources` / `lyrics_source_order`)里还带着它们,读的时候先剔掉:
 /// 设置读取对不认识的源名是原样保留、写回时带上的(留给更新的版本加的源),下线的源不剔掉就会一直留在文件里。

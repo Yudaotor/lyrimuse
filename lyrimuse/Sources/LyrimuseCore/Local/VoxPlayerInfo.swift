@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// VOX(Coppertino)的 AppleScript 读数。VOX 这条路上曲目与位置的主来源:media-control 认出在放的是它之后,
 /// `MediaControlClient.adaptedSnapshot` 整份换成这一份;焦点被别的 App 占走时 `snapshotAfterFocusLost` 也问它。

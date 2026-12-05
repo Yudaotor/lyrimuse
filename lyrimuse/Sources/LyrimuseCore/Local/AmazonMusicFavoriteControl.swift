@@ -1,6 +1,8 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Amazon Music 的「喜欢」= 当前这首在不在它的资料库(它对点播的歌没有赞;正在播放页上那颗「+」)。见 07 章决策 150。
 ///

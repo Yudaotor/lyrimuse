@@ -1,5 +1,6 @@
 import Foundation
 import NaturalLanguage
+import LyrimuseCoreBase
 
 /// 用西里尔字母写的几种语言。各用各的罗马化体系,所以要先认出是哪一种(整首歌认一次)。
 public enum CyrillicLanguage: String, Sendable, CaseIterable {

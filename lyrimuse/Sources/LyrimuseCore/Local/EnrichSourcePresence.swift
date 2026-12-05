@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// "歌词源的曲库里有这首歌"的判据(见 EnrichCacheStore.Summary.knownOnSources)。
 ///

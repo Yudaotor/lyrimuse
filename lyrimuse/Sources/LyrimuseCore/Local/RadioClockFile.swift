@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 电台曲内表的落盘副本。那块表(`RadioTrackClock`)只活在进程内存里,App 一重启就从 0 起,整首歌的歌词都对不上;
 /// 电台没有任何单曲级位置可查(系统报的 duration/elapsedTime 都是整档节目的,见 RadioTrackClock 头注),重启之后

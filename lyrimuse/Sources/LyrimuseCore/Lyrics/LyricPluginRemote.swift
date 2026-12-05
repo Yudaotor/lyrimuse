@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 // 自定义歌词来源的脚本从网上取的那一段:用户粘贴的地址、检查更新用的地址怎么认,怎么下载,取到的新内容跟装着的那份
 // 差在哪。规则见 14 章「自定义歌词来源」和 14 章决策 259;下载到的内容之后跟本机文件走同一条路(plugin-validate、确认面板)。

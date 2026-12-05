@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 一个展示面给断句用的宽度预算:这个面每一行最多多宽、按它的字体量一段文字多宽。`key` 描述宽度、字体和
 /// 显示哪几行,相同就不重新断句(量宽函数本身没法比较)。

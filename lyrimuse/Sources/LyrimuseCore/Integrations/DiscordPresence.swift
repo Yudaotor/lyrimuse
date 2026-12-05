@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Discord activity 对象里用到的字段(`SET_ACTIVITY` 的 `args.activity`)。可选字段为 nil 时不编码。
 public struct DiscordActivity: Equatable, Sendable, Encodable {

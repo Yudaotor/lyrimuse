@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 导出用的最终读音:按屏上同一套逐行规则(`LyricsSyncEngine`,读音语言全开、日文用罗马字)算出每一行显示的读音,
 /// 写成 `.roma.lrc`。缓存里的 `lyrics_roma` 是歌词源给的原样或预生成的那份,屏上那几道修正(源读音覆盖不到八成整份

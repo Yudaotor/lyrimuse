@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "ytmusic-skip")
 

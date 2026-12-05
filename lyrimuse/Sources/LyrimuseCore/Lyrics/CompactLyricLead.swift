@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 单行展示面(灵动岛 / 菜单栏)「这一刻该显示哪一句」的规则。
 ///

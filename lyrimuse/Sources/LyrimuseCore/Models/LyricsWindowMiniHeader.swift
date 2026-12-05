@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 迷你尺寸歌词窗口顶部那一行要显示哪几样。
 ///

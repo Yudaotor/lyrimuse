@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 悬浮歌词卡片里主行下面几行各自离上一行多远:读音 / 译文 / 下一句各一项(「排版」浮层那三根滑杆,单位 pt)。
 ///

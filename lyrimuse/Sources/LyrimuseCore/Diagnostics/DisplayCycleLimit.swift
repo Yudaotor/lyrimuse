@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// AppKit 一轮显示周期里窗口被要求重做「更新约束 / 布局」的次数有上限(窗口里的视图数 + 1)。超了 AppKit 先抛
 /// `NSGenericException`(「…already had more Update Constraints in Window passes than there are views in the window」),

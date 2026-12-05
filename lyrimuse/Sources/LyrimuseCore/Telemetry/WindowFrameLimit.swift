@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// AppKit 设窗口帧时的上限断言:`-[NSWindow _reallySetFrame:]` 要求帧落在 ±2^31 之内(开关 `NSWindowAssertFrameLimits`,
 /// 新 SDK 默认开),越界(无穷、NaN、超大)由断言处理器抛 `NSInternalInconsistencyException`,进程中止。系统崩溃报告里

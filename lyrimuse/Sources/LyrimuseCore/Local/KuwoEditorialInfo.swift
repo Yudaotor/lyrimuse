@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 专辑简介、歌手简介的一个来源:酷我音乐的专辑介绍、歌手介绍。**只在用洛雪放来自酷我的歌时有**:曲目 id 是洛雪本地库给的
 /// (`PlatformLinks.kuwoSong`,酷我歌曲页 `www.kuwo.cn/play_detail/<id>`),精确对上、不用搜。

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「收听时段」卡:把「每天每个钟点几次」按范围汇总成一天 24 小时、一周 7 天两组分布。
 ///

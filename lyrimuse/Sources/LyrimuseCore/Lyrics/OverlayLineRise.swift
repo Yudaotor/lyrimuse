@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 悬浮歌词换句动画的时序与起步几何。时长和缓动照抄 LyricsX `KaraokeLyricsView.displayLrc`。
 public enum OverlayLineRise {

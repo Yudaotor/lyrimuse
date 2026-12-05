@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 public struct SyncedLyricWord: Equatable {
     public let text: String

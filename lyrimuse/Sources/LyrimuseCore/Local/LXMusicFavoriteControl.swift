@@ -1,5 +1,7 @@
 import AppKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 洛雪音乐的「喜欢」= 当前这首在不在它的「我的收藏」(本地库 `lx.data.db` 里 listId 为 `love` 的那个列表)。见 07 章决策 158。
 ///

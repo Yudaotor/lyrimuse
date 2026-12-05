@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 洛雪配置里的播放速度(`config_v2.json` 的 `setting["player.playbackRate"]`)和改它的时刻。洛雪播放中途改速度只改音频元素、
 /// 不重报系统会话,只有这里读得到新速度。改完 `saveDelaySecs` 秒才整份写盘(先写临时文件再改名),改的时刻按文件修改时间往前推;

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 逐字歌词「只改字」(11 章决策 52)。
 ///

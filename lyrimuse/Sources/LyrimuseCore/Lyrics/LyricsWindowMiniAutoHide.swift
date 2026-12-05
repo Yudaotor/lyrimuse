@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 迷你窗「暂停时隐藏」「纯音乐/无歌词时隐藏」「广告时隐藏」「全屏时隐藏」的判据,App 侧执行在 `LyricsMiniPanelAutoHide`。
 /// 见 07 章决策 142、190、209。

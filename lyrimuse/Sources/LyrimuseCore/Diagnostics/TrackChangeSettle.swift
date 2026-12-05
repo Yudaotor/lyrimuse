@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 换歌之后主线程多久落定,每次换歌记一行日志:没卡满 3 秒、卡顿探针不报的换歌也有数。
 ///

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 // 歌词窗口里不依赖视图的判定与公式。视图只负责把状态喂进来、把结果画出去;
 // 放在 Core 是为了 selftest 能直接调(App target 里的逻辑只能扫源码文本)。

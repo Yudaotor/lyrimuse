@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import OSLog
+import LyrimuseCoreBase
 
 // 「已校准」名单的变动留痕:钉住的歌引擎不再自动重选歌词源,所以"这首歌为什么
 // 一直不升级"和"我调好的怎么又被换了"两头都要靠它回答。

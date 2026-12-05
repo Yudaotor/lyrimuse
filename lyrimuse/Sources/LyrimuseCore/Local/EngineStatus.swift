@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 读引擎落盘的状态文件(lyrimuse-collector-status.json)。
 ///

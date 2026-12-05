@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 /// 任意 JSON 值。`lyric_plugins` 这一项整段按它存,App 不认识的子键、不是对象的写法都原样写回。
 public enum JSONValue: Codable, Equatable, Sendable {

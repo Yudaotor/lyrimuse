@@ -1,5 +1,7 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 把一批对象的重算攒到最外层 `run` 结束时各算一次:批量期间调用方先 `deferIfBatching`,返回 true 就只登记、这次不算。
 /// 嵌套的 `run` 只在最外层进入时跑一次 `prepare`(在 `body` 之前),最外层退出时对登记过的每个对象调一次 `flush`,

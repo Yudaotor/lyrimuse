@@ -1,5 +1,7 @@
 import AppKit
 import Darwin
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 按 bundle id 找 App 的进程号、判它在不在跑。`NSRunningApplication` 两头都不可靠:后台线程上偶尔返回空(16 章「通用
 /// 教训」第 8 条),刚退出的那一份又可能还留在表里(02 章决策 194)。所以它给出的进程号先滤掉已结束的、再问内核还在不在;

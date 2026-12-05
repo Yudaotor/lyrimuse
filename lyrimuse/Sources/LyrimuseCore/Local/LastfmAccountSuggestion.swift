@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「Last.fm 账号建议」里的一条:侧栏那一行的计数、建议页的每一行(仿系统设置「Apple 账户建议」)。纯值,单测见 LastfmTests。
 public enum LastfmAccountSuggestion: Equatable, Sendable, Identifiable {

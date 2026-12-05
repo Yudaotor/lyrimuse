@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Spotify 原生客户端的一次性「地面真值」探针,兼图床封面地址的取回口。
 ///

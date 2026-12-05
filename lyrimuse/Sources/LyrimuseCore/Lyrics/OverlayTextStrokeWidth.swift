@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 悬浮歌词文字描边的粗细(「颜色」那一组「描边粗细」),三档。
 ///

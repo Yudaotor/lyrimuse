@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 韩文按读音的罗马字:照韩国《国语的罗马字标记法》,连读、鼻音化、流音化、腭化、送气这些音变按变化后的音写,
 /// 紧音不写(있는 → inneun、같이 → gachi、멀리 → meolli)。

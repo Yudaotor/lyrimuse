@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 悬浮窗里**卡片内容块**和它上方那排**控制按钮**的横向落点 —— 两者必须贴同一条边。
 ///

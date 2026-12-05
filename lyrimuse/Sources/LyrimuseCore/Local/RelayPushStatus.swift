@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 引擎落盘的网页推送健康度(`lyrimuse-relay-status.json`,引擎 relaystatus.go 写):只在推不出去时存在,推成功一次、
 /// 引擎启动、中继地址或令牌改了都会删(没到期的「额度用完」启动时留着)。形状两边一起改,样例在 shared/testdata/relay-status/,

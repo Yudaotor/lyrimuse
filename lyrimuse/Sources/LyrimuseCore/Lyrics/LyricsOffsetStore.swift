@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import CryptoKit
 import OSLog
+import LyrimuseCoreBase
 
 // 用户亲手改动时间轴校正的留痕。歌词不同步类的报障里,第一个要排除的就是"这首歌被
 // 调过" —— 而校正值存在 UserDefaults 里,不看日志根本不知道它什么时候被谁改成了多少。

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 引擎 `toSimplifiedT2S`(t2s.go)的 Swift 移植:OpenCC 词组表最长匹配,词组没命中查单字表,
 /// 单字表也没有再查异体字表(HanVariants),都没有原样保留。

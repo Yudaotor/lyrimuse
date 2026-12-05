@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 // 菜单栏歌词的跑马灯取窗算法(加,点子来自 FlowX/Kadxy/FlowX——它的菜单栏
 // 歌词超宽时会横向滚动,而不是像我们原来那样直接截断成"前 N 个字…")。

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 逐字歌词那个自动换行容器的**几何计算**。不认识 SwiftUI —— 把结果喂给
 /// `subviews[i].place(...)` 是 UI 层那个 Layout 壳子的事(见 WrapLayout)。

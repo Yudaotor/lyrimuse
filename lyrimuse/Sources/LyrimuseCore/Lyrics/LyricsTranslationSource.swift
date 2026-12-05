@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 一份译文是**歌词源自带的社区翻译**还是 **引擎机翻补的**。
 ///

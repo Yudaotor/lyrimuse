@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 推送提醒的渠道(config.json 的 `notification_channels`,引擎 notifychannel.go 的 notifyChannel)。
 /// 想推到几个地方就配几个,各自启用 / 停用。`secret` 按平台是不同的东西:钉钉加签密钥、飞书签名密钥、

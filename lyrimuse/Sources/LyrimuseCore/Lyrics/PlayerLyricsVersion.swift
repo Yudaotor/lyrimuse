@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 此刻显示的是哪个播放器自家那份(`LocalPlaybackSource.currentPlayerLyricsShown`)。
 public struct PlayerLyricsShown: Equatable, Sendable {

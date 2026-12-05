@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 引擎落盘的 ListenBrainz 令牌被拒状态(`lyrimuse-lb-status.json`,引擎 lbstatus.go 写):只在令牌被拒时存在,
 /// 提交成功一次、引擎启动都会删。形状两边一起改,样例在 shared/testdata/lb-status/,两边测试各读一遍。

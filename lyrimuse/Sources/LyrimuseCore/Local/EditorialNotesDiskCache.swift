@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 简介各来源的结论落盘:`lyrimuse-editorial-cache.json`,App 写、App 读,纯缓存(删了只是重新联网问)。
 ///

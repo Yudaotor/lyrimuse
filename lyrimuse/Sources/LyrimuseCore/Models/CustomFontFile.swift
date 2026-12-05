@@ -1,5 +1,6 @@
 import CoreText
 import Foundation
+import LyrimuseCoreBase
 
 /// 导入自定义字体(`CustomFontStore`)里不碰进程级注册的那部分:收不收这个文件、它是不是一份认得出的字体、
 /// 一批里失败了几个该怎么跟用户说。

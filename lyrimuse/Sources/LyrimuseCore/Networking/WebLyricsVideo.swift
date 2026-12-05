@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 副屏的 H.264 视频流:网页能硬解(`VideoDecoder`)时连接带 `codec=avc`,App 推视频帧,不推逐帧 JPEG。画面大部分时间
 /// 几乎不变,视频只发跟上一帧的差别:同样 1512×900@2x、60 帧,JPEG 每秒 16MB,H.264 4Mbps 时每秒 0.33MB,画质

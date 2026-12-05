@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 拖长的词的强调效果(放大 + 辉光 + 额外上浮),参数照 Apple Music「正在播放」界面实测,
 /// 见 07 章决策 61。只作用于拉丁字母这类词:中日韩文字的长音不做(Apple 也不做)。

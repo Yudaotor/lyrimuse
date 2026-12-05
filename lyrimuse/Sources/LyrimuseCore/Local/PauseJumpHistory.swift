@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 暂停那一拍屏上位置跳了多少(`pause transition` 的 delta = 冻结值 − 暂停那一刻屏上位置),按播放器记最近几次。
 ///

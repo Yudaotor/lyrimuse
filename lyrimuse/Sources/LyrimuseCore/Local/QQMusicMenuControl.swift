@@ -1,6 +1,8 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// QQ 音乐的随机 / 循环和「喜欢」。它没有脚本接口(无 .sdef),系统媒体遥控的随机 / 循环命令也不接;唯一的通道是它自己菜单栏
 /// 「播放控制」:「播放模式」那三项(顺序播放 / 随机播放 / 单曲循环)读当前档看哪一项打了勾、切换对那一项 `AXPress`;

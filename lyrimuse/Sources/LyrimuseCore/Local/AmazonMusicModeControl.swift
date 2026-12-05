@@ -1,6 +1,8 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Amazon Music 的随机 / 循环。它没有脚本接口,菜单栏里也没有播放控制;播放条(放起来才出现)上那两颗键
 /// (`button repeat …` / `button shuffle …`,没有文字)能 `AXPress`,但它的网页树不跟着界面刷新,每次按之前都要切一次

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「歌词管理」详情页时间轴偏移输入框里敲的秒数。
 public enum LyricsOffsetInput {

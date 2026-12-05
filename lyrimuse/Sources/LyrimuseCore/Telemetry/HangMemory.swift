@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import LyrimuseCoreBase
 
 /// 卡顿期间的内存情况:系统内存压力的档位(停顿期间看到的最紧的一档),和 App 进程在这段时间里的换页次数
 /// (page-in:从磁盘或交换文件把内存页读回来)。栈顶只要几微秒的计算却卡了十几秒时,用它分辨是在等换页、机器内存紧,

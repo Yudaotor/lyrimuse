@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreImage
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口「封面」背景:照 Apple Music 播放页背景的做法(07 章决策 186)。
 ///

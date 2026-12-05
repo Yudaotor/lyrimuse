@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 灵动岛歌词行的颜色:跟着灵动岛那一套强调色走、用户自己挑的一个颜色,或沿歌词流动的彩虹(`RainbowLyrics`)。
 /// 只管歌词字,歌名、状态文字、音浪、进度线照旧跟强调色。见 05 章决策 120、153。

@@ -1,5 +1,7 @@
 import AudioToolbox
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 本地音频文件里的标签(AudioToolbox 的信息字典:MP3 的 ID3v1 / ID3v2、M4A、AIFF、FLAC 等它认得的格式都在这一处)。
 /// 字符串是 AudioToolbox 原样给的:老 MP3 按 GBK 存、它按 Latin-1 解出来的乱码不在这里还原,由调用方决定(`PlayerTitleSplit`)。

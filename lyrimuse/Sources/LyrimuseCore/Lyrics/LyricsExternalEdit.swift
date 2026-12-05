@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口「用外部编辑器改歌词」的判据(07 章决策 112):工作副本里摊开什么、编辑器存回来的文本怎么套回这首歌、
 /// 打开时盘上已有的工作副本能不能覆盖。写文件、开编辑器、盯文件、交给引擎存在 App 侧(LyricsExternalEditor)。

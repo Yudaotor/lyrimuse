@@ -1,5 +1,7 @@
 import Foundation
 import ServiceManagement
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 歌词引擎的 LaunchAgent 有没有被「系统设置 › 通用 › 登录项与扩展 › 允许在后台」关掉(15 章决策 116)。
 /// 状态由 `SMAppService.statusForLegacyPlist(at:)` 给,launchctl 的报错和 `launchctl print` 都认不出这个原因。

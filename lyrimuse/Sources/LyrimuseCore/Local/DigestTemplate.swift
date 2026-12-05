@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 听歌报告的自定义内容:标题、正文各一段模板,四档共用,用 `{占位符}` 取这一期的数。渠道「报告内容」选了自定义时用
 /// 那个渠道的(`NotificationChannel.digestTemplate`);features.json 的 `digest_template` 是渠道还没选过时沿用的那份

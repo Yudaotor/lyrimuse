@@ -116,7 +116,7 @@ FIELDS = (
 
 OPTIONAL_FIELDS = ("otherProcessNames",)
 
-CORE_SWIFT = "lyrimuse/Sources/LyrimuseCore/Local/PlaybackPlayer+Generated.swift"
+CORE_SWIFT = "lyrimuse/Sources/LyrimuseCore/Playback/PlaybackPlayer+Generated.swift"
 APP_SWIFT = "lyrimuse/Sources/lyrimuse/Settings/PlaybackPlayerMeta+Generated.swift"
 GO_FILE = "lyrimuse-engine/players_generated.go"
 

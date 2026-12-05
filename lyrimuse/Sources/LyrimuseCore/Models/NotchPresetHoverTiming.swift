@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 编辑台「预设」卡悬停预览什么时候切(App `NotchPresetHoverPreview` 按它排):进一张卡先等 `enterDelay` 再切,指针只是划过不切;
 /// 离开立刻恢复;刚从一张预览过的卡离开、`warmWindow` 之内又进了另一张,直接切,挨张看不用每张再等。见 05 章决策 192。

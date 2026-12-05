@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 日 / 韩 / 中以外几种文字的读音:泰文(RTGS)、西里尔字母(各国官方体系)、希腊字母(ELOT 743)、
 /// 天城文 / 孟加拉文 / 古木基文 / 古吉拉特文 / 泰米尔文 / 泰卢固文 / 卡纳达文 / 马拉雅拉姆文(ISO 15919)、

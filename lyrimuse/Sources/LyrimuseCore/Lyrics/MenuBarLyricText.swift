@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 菜单栏那一格主行显示什么字:原文、只显示译文,还是原文后面接着译文排成一行。见 06 章决策 70。
 public enum MenuBarLyricText {

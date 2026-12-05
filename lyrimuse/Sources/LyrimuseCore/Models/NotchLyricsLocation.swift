@@ -1,3 +1,5 @@
+import LyrimuseCoreBase
+
 /// 灵动岛「歌词放在」四档:歌词行 / 耳朵 / 顶行 / 不显示。见 05 章决策 172。
 ///
 /// 不单独存,由两样现有设置合成:有一只耳朵在画当前句(`NotchEarLyricLines.showsCurrentLine`,「歌词」「当前句」都算)就是「耳朵」,

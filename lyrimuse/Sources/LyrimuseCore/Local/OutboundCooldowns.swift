@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 与引擎共享的限流窗口,引擎侧 `sharedcooldown.go` 的镜像。
 ///

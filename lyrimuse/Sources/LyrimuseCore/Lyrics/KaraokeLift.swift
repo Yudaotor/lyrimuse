@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口里正在唱的词往上浮的曲线和高度(07 章决策 82)。参数照 Apple Music 实测拟合:不管词唱多长,
 /// 都是同一条阻尼弹簧(固有频率 3.65 rad/s、阻尼比 0.9)从开唱那一刻起浮 —— 起步慢慢加速,

@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 切歌补偿补过的那份锚点:App 重启后同一个锚点接着补(见 `MediaControlClient.restoredStartCorrection`、
 /// 02 章决策 104)。只留最近一份,整份原子重写。

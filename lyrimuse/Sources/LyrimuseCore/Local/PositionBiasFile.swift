@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 自己的「位置偏置」记录:`LocalPlaybackSource` 给 Spotify 量出的偏置(`posReportedBiasSecs`)一变就整份
 /// 原子重写这个小 JSON,App 重启后第一拍读回来接着用(见 `LocalPlaybackSource.restorablePlayerClockBias`)。

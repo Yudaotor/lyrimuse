@@ -6368,7 +6368,7 @@ func runSourceContractIdentityTests() {
         expectEqual(exporter.contains("CrashReportSummary.parse("), true, "崩溃报告段: 解析走 Core,不在 App 里另写一份")
         expectEqual(exporter.contains("CrashReportSummary.select("), true, "崩溃报告段: 每进程限量走 Core 的 select")
         expectEqual(exporter.contains("belongsToApp("), true, "崩溃报告段: 正文按 bundle id / 包路径确认归属")
-        let core = read("lyrimuse/Sources/LyrimuseCore/Diagnostics/CrashReportSummary.swift")
+        let core = read("lyrimuse/Sources/LyrimuseCore/Telemetry/CrashReportSummary.swift")
         expectEqual(core.isEmpty, false, "崩溃报告段: 读得到 CrashReportSummary.swift")
         expectEqual(core.contains("import AppKit"), false, "崩溃报告段: Core 侧纯 Foundation")
         expectEqual(core.contains("FileManager"), false, "崩溃报告段: Core 侧不碰文件系统(目录扫描在 App 侧)")

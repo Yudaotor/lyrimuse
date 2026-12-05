@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 逐字词的边界对齐到字素簇(用户看到的一个字,Swift 的 `Character`)。
 ///

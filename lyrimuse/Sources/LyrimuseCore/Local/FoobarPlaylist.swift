@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// foobar2000 的播放列表,给引擎预解析(`PlayerQueryServer` 的 `foobar_queue`,引擎侧 `foobarqueue.go`)。列表存在
 /// `~/Library/foobar2000-v2/playlists-v2.0/playlist-<GUID>.fplite`(不带沙盒,不要权限):带 BOM 的 UTF-8,一行一个

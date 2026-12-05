@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 浏览器里 YouTube Music 网页版的随机、循环、点赞、音量。都读写它自己页面上的东西,跟界面语言无关:
 /// - 循环:播放条 `ytmusic-player-bar` 的 `repeat-mode` 属性(NONE / ALL / ONE);写入用脚本点它那颗循环键

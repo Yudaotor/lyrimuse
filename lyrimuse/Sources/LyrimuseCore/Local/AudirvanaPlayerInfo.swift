@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Audirvana(订阅版 Studio、买断版 Origin)的 AppleScript 读数。它不往系统 Now Playing 报,曲目、播放状态、位置都只能从它的脚本字典
 /// (`Audirvana.sdef`)读:系统那边没人在放时 `MediaControlClient.preferringPlayingAudirvana` 直接问它一次,读数合成一份快照。

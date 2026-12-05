@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 浏览器页面探针「这一下没读到」(超时、自动化授权被拒、休眠标签页被 6 秒超时踢掉)之后的退避。按曲目 key 记连续失败
 /// 次数,第 n 次失败后等 `min(base · 2^(n-1), cap)` 再探;成功、NOTFOUND(另有自己的免探期)、换了曲目都清零。纯值类型,

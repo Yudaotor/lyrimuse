@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 位置状态机(`LocalPlaybackSource.applyPosition`)碰到的外部世界:学习表存哪、偏置文件怎么读写、
 /// 两个一次性真值探针、此刻的输出设备。线上用 `.live`;selftest 换成内存里的假实现,

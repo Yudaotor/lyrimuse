@@ -3,6 +3,8 @@ import Foundation
 import Network
 import dnssd
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Serato DJ 的遥控协议(Serato Remote,原本给 iPad 遥控 App 用):Lyrimuse 在本机发布 `_SeratoIOSRemote._tcp`、只听回环,
 /// Serato 自己连上来,认证、配对后按台推送歌名、歌手、文件路径、播放头(位置、倍率)和推子。有它时按台知道在不在放、实际位置,

@@ -2,6 +2,8 @@ import AppKit
 import ApplicationServices
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// IINA 没有脚本接口(mpv 的 IPC 默认关),菜单栏里的播放项在它不在前台时都灰着、按不动。失焦时的三项播放控制和循环档都走
 /// 音乐模式窗口里的键(不激活 IINA、不发按键),循环档和待播列表读菜单栏(灰着也读得到,内容是此刻的):

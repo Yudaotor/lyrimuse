@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 按宽度重新断句(`LineBreakOptions`,见 08 章决策 25)的一个展示面:悬浮歌词、灵动岛、菜单栏这三个形态,加上触控栏。
 /// 各面报各自的宽度预算、各断各的(`LyricsSyncEngine.surfaceTick`)。

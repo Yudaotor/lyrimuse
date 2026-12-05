@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「歌词管理」逐句编辑用的一份正文:按行拆成「行首时间戳 + 文字」,改一句只换那一句的文字或时间戳。
 ///

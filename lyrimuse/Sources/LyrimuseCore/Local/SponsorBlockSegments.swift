@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 查 SponsorBlock 标注的 MV「非音乐片段」(`music_offtopic`),给 `MusicVideoTimeline` 用。
 ///

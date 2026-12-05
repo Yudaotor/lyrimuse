@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 一条歌词缓存记录最近一次搜歌词的时刻(`EnrichCacheStore.Summary.resolvedAt`)。
 ///

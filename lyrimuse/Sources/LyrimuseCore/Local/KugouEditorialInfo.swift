@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 专辑简介、歌手简介的一个来源:酷狗音乐的专辑介绍、歌手介绍。**只在用酷狗放过这首时有**:专辑 id 是引擎按酷狗正在放的
 /// 那个文件记下的(缓存里的 `player_album_ids`,`PlatformLinks.kugouAlbum` 就是它的专辑页),精确对上、不用搜。

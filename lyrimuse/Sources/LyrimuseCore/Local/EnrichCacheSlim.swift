@@ -1,5 +1,7 @@
 import Foundation
 import zlib
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「歌词管理」内存里的**精简条目**:主缓存的一条去掉四块大正文(`lyrics_yrc` / `lyrics_tr` /
 /// `lyrics_roma` / `plain_lyrics`),记上校验值和「有哪几块正文」。形状跟引擎给播放那一侧写的

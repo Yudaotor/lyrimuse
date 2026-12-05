@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 出帧的一档:节拍间隔、JPEG 质量、编码前缩到渲染尺寸的几分之几。
 public struct WebLyricsFrameStep: Equatable, Sendable {

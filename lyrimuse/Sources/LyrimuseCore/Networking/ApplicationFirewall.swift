@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// macOS 应用防火墙会不会挡住这个程序的传入连接。网页歌词、OBS 输出开了「允许局域网访问」以后,防火墙挡着时别的设备
 /// 连得上端口、却收不到任何回应(连接被直接掐掉),设置页要把这件事说出来。读 `socketfilterfw` 的输出,不要管理员权限。

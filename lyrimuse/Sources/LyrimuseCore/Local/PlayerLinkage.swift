@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「与播放器联动」三件事(打开 Lyrimuse 时启动 / 跟随播放器启动 / 跟随播放器退出)共用的纯判定。
 ///

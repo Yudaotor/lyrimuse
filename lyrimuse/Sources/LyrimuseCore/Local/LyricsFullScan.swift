@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App 与引擎的「重新匹配整个歌词库」状态通道(见 lyrimuse-engine/lyricsfullscan.go 头注)。
 ///

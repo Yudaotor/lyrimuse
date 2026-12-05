@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 同一段汉字文本的「另一种写法」(繁与简孪生)。放在 LyrimuseCore,selftest 才能对它写断言。
 ///

@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 酷我音乐的「喜欢」= 当前这首在不在当前账号的「我喜欢听」。见 02 章决策 267。
 /// - 读:状态在酷我容器的 `cloud.db`,App 不读别的 App 的容器,交给引擎子命令 `kuwo-favorite`(`kuwofavorite.go`,

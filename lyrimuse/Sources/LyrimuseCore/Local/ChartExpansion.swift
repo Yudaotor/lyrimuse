@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Last.fm 统计页「听得最多」卡片露出几行:标题旁的「Top 10 / Top 25 / Top 50」,选了就记住。
 /// 榜单一次取 `fetchLimit` 条,档位只决定画几行。

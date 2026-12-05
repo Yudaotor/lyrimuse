@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 引擎发布的「这个播放器报的署名不可信,真署名是这个」通道
 /// (见 lyrimuse-engine/playerartistfix.go 与 kugoulyricartist.go 的头注)。

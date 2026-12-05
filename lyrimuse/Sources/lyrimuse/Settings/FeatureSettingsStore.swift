@@ -102,7 +102,7 @@ public enum LyricsTranslationLanguage: String, CaseIterable, Identifiable, Codab
 }
 
 // PlaybackPlayer 定义在 LyrimuseCore(见 Local/PlaybackPlayer.swift 与生成的
-// Local/PlaybackPlayer+Generated.swift)——MediaControlClient/LocalPlaybackSource 也需要
+// Playback/PlaybackPlayer+Generated.swift)——MediaControlClient/LocalPlaybackSource 也需要
 // 认这个类型,而它们在 LyrimuseCore、不能反向依赖这个(lyrimuse 主 App target)文件,所以
 // 类型本身放在被依赖的下层,这里只是引用。
 //

@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Cog 的随机 / 循环。系统媒体遥控的随机 / 循环命令它不接,通道是菜单栏「Playlist」里的 Repeat、Shuffle 两个子菜单:
 /// Repeat 依次是 All、Album、One、None,Shuffle 依次是 All、Albums、Off,各恰好一项打勾,对那一项 `AXPress` 切过去。

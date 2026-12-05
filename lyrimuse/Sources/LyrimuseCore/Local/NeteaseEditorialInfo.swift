@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 歌手简介、专辑简介的第三个来源:网易云音乐的歌手介绍(`/api/artist/introduction`)和专辑介绍(`/api/v1/album/<id>`),
 /// 不用登录、不加密,跟引擎问网易云的那些接口同一类。Apple Music 明确没有时才问,排在 Last.fm 前面;**只在中文界面问**

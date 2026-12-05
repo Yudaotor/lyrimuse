@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口换句时的逐行错开(照 Apple Music 歌词页录屏,07 章决策 94):页面一次滚到位,每一行先被垫回
 /// 原处,再各自走一条弹簧回去 —— 从视口顶往下,越靠下起步越晚,看上去是一道从上往下传的波。

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 灵动岛音浪的**人声包络**:给定播放位置和当前行的逐字数据,算出此刻的振幅(0…1.25)。
 /// 纯函数、纯数值,`lyrimuse-selftest` 钉住形状;UI 层(`EqualizerBars`)只拿它去缩放双正弦曲线。

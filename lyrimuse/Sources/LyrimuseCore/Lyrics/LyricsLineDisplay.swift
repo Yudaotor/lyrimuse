@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「这一行歌词位现在该显示什么」——歌词展示面共用的那条判定链。
 ///

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 专辑简介、歌手简介的一个来源:汽水音乐的专辑介绍、歌手介绍。**只在用汽水放过这首时有**:专辑、歌手 ID 是汽水自己给的
 /// (缓存里的 `soda_album_id` / `soda_artist_id`,`PlatformLinks.sodaAlbum` / `sodaArtist` 就是下面这两个分享页的地址),精确对上、

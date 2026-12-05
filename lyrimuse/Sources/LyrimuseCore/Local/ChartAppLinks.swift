@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「听得最多」榜单一行右键菜单里能直接进 App 打开的目标。只收进 App 的:Apple Music(`music://`)、
 /// Spotify(`spotify:track:`)、KKBOX(`kkbox://song/…#view`)、Kaset(`kaset://play?v=`,打开就从这首开始放,菜单写成

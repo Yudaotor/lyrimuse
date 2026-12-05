@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 测试期开关的租约表(数据目录下 `lyrimuse-scrobble-hold.json`),`debug/scrobble-hold` 写,引擎 scrobblehold.go 读:
 /// 任一条没到期,测试播放就不发 Last.fm / ListenBrainz、不记本地收听日志、不推网页中继。字段名、`since` 封顶的算法跟引擎那边一致,

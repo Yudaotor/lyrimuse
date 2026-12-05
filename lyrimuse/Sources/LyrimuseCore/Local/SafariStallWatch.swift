@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Safari 里的网页播放器(YouTube Music、Spotify 网页版)缓冲卡住时,系统「正在播放」那份什么都不报:速率照报 1、不重打锚点,
 /// 屏上照锚点一路外推(Chromium 系改报速率 0,另走 `MediaControlClient.webStallPosition`)。这里在 Safari 放着配对的网页平台时,

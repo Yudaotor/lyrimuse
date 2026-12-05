@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// VLC 的位置。它往系统会话报的 `elapsedTime` 是下取整的整秒,放着时每 0.56~1.7 秒整份重报一次(间隔随文件格式不同),
 /// 每份都是报的那一刻的整秒读数。位置换成这块表:

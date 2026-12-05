@@ -19,7 +19,7 @@ import sys
 CATALOG = "shared/settings-catalog.json"
 LEDGER = "shared/quick-controls-ledger.json"
 TILES = "lyrimuse/Sources/LyrimuseCore/Util/MenuBarPanelLayout.swift"
-NOTCH = "lyrimuse/Sources/LyrimuseCore/Models/NotchQuickAction.swift"
+NOTCH = "lyrimuse/Sources/LyrimuseCore/Local/NotchQuickAction.swift"
 QUICK = "lyrimuse/Sources/lyrimuse/MenuBar/MenuBarPanelQuickSettings.swift"
 
 

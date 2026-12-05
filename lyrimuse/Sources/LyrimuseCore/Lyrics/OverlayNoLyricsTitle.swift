@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 悬浮歌词「无歌词时显示歌名」:这首没有能同步显示的歌词(纯音乐、搜完确认没有、只有纯文本,同
 /// `NoLyricsAutoHide.lacksLyrics`)时,主行不写「纯音乐」「暂无歌词」「仅有纯文本，无时间戳」,改写「歌名 — 歌手」

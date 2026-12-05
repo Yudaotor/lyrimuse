@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 前奏/间奏「•••」三颗呼吸圆点的曲线。悬浮歌词 / 灵动岛 / 菜单栏共用上半部分 —— 前两面走
 /// SwiftUI 的 `LyricsGapDotsView`,菜单栏那一面是 CALayer 手排(状态栏项里没有活的 SwiftUI 视图

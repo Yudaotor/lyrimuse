@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 // Lyrimuse 读取"本地正在播放"状态的目标 App——rawValue 跟引擎侧的 playerXxx 常量
 // 逐字对应(两侧现在都由 shared/players.json 生成,不再靠人守),这是两侧通过共享 json

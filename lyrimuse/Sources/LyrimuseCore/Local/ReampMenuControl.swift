@@ -1,6 +1,8 @@
 import ApplicationServices
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// reAMP 的随机 / 循环。系统媒体遥控的随机 / 循环命令它不接,唯一的通道是菜单栏 Play 里的 Shuffle / Repeat 两项:两个互相
 /// 独立的开关,开着时那一项打勾,对那一项 `AXPress` 翻转。按标题认(英文、俄文两套界面),不认上级菜单的名字和位置。

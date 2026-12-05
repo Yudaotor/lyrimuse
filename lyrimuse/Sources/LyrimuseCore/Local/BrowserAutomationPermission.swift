@@ -1,5 +1,7 @@
 import AppKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 浏览器"允许来自 Apple 事件的 JavaScript"开关的**检测**(去掉了
 /// 一键开启)。

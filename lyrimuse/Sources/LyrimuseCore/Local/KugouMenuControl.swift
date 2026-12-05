@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 酷狗音乐的「喜欢」。它没有脚本接口(无 .sdef);菜单栏「播放控制」里「喜欢歌曲」(⌘L)按一下翻转当前这首,标题却一直不变,
 /// 状态读主窗口播放条上那颗心(辅助功能描述「取消收藏」= 喜欢了,「收藏」= 没喜欢)。窗口隐藏、最小化时照样读得到;主窗口关掉

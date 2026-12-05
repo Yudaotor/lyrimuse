@@ -1,6 +1,8 @@
 import Foundation
 import ObjectiveC
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 主线程上被 AppKit 吞掉的 Objective-C 异常的守卫。
 ///

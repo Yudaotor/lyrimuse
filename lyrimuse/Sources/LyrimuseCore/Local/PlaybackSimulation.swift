@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 本机验证用的模拟播放(`lyrimuse://debug/simulate`,见 14 章决策 98)。开着时 `LocalPlaybackSource` 不读播放器,
 /// 每拍按这一份造快照,走跟真实播放同一条 apply 路径,界面拿到的就是一首「正在播放」的歌。

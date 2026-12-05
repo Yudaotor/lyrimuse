@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// MyGo Music 本机曲目的「喜欢」。
 /// - 读:当前这首对上的文件(`PlayerOpenFile`)算出曲目 ID(`sha256("track" + NUL + 路径)` 前 8 字节的十六进制),

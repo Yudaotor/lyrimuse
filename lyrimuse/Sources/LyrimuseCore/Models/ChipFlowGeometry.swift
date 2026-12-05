@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 一排图标芯片在限定宽度内怎么换行(设置页 Last.fm 卡「Scrobble 的播放器」那一行)。
 ///

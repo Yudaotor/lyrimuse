@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 灵动岛歌词的三档存法:顶行下面的歌词行 / 顶行两只耳朵之间 / 不显示。设置页上是「歌词放在」四档里除「耳朵」以外的三档
 /// (`NotchLyricsLocation`,「耳朵」由左右耳模块合成、不改这三档)。

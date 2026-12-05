@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口迷你尺寸逐字填色时「已唱」那一端的颜色(`np:lyricsWindowMiniKaraokeFill`,见 07 章决策 117)。
 ///

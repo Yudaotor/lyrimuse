@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 一个 ListenBrainz Token 的校验结论(`GET /1/validate-token`,App 侧 `ListenBrainzTokenCheck` 发)。
 public enum ListenBrainzTokenState: Equatable, Sendable {

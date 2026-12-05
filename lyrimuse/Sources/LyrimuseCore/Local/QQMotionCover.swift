@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// QQ 音乐专辑动态封面的视频地址。引擎把它记成 `qqmv:<vid>`(地址带签名、约 6 小时过期,只能记 vid,见引擎
 /// `motioncoverqq.go`);下载时经客户端网关 `musicu.fcg` 的 `music.stream.MvUrlProxy` / `GetMvUrls` 换成 mp4 地址,不用登录。

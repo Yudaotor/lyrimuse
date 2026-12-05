@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Apple Music 正在放资料库里的曲目时,这首是什么。系统那份会话对资料库里的曲目只给资料库 persistent ID(正负都有,不是目录 ID),
 /// 不给本地文件的路径,也不说是不是 Apple Music 的目录音频。换到一首没有目录 ID 的曲目时在后台问一次脚本,结论按这首记下:

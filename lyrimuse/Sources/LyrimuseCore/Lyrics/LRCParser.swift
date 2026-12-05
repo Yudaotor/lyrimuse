@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 public struct LyricLine: Equatable {
     public let timeMs: Int

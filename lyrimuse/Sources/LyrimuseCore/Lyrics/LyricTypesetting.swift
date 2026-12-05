@@ -1,5 +1,6 @@
 import CoreText
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词文字按哪种语言排字。
 ///

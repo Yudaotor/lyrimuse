@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「连接 Last.fm」授权成功之后,桥接 / 统计读的用户名(config.json 的 lastfm_user)要不要换成这次授权的账号。
 ///

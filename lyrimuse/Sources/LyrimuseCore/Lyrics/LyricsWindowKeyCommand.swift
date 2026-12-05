@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口获得焦点时接的三个按键:空格播放 / 暂停,← 上一首,→ 下一首。
 public enum LyricsWindowKeyCommand: Equatable, Sendable {

@@ -1,4 +1,6 @@
 import AppKit
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 同一个内置播放器的其他版本:另一个 bundle id、同一个开发者,按本体同一套行为认,没有逐个实测。系统报上来的这些 bundle id
 /// 一进来就换成本体的(`canonical`:`MediaControlClient.reportingPlayerBundleID`、取封面的载荷、单问到的那份),下游按 bundle id

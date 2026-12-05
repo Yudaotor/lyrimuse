@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 灵动岛歌词那几项设置此刻在哪一态画得出来。预设判等(`NotchStylePreset.VisibleSignature`)比不比某一项,设置页「歌词行」组、
 /// 工具栏「歌词行」摘要、面板快捷设置露不露那一行,都按这一份判:控件出现的条件就是判等比这一项的条件。

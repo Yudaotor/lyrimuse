@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// JXA 读数脚本找播放器的开头:按 bundle id 找在跑的进程,之后的 Apple Event 按进程号发;没在跑时 `return <notRunning>`。
 /// 别写成 `Application("名字")` 先判 `running()` 再发:两步之间播放器退掉,按名字发的事件会把它重新启动,按进程号发的只报错。

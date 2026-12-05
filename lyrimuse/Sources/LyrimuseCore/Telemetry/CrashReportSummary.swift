@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 一份 macOS 崩溃报告(`~/Library/Logs/DiagnosticReports/*.ips`)的摘要,诊断导出的「Recent Crash Reports」段用
 ///。

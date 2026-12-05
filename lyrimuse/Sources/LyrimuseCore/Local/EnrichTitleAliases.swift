@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 从本机 enrich 缓存推「英文/罗马字歌名 → 中文歌名」别名。纯函数;读缓存、灌进
 /// PlayCountFold 的那两步在 EnrichCacheReader / LastfmStatsService。背景见

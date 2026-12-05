@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词的简繁转换：按行抽出看得见的文字，整段交给 ICU 转一次，再在 ICU 的结果上按原文逐字修几类 ICU 写错的字，
 /// 写回原位置。只由 `ChineseVariant.converted` 调用；规则、全库回放和刻意不收的写法见 08 章决策 35。

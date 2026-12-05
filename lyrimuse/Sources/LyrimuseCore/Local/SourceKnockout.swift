@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 验证「一条来源断了另一条撑不撑得住」用的开关:关掉某一条来源,代码按它断了走退路。只经 `debug/knockout` 深链改
 /// (本机偏好 `debug:deepLinks` 打开时才认),不落盘,App 重启全部复原。见 16 章「来源冗余与拔腿测试」。

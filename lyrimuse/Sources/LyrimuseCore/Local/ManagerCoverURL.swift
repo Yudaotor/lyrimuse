@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「歌词管理」里一条的缩略图地址:封面(`cover_url`);没有封面时用播放这首时 App 交给引擎的视频帧(`video_frame_url`,
 /// 见 03 章决策 39)。都没有为 nil。封面是自定义歌词来源交的时记进 `PluginCoverOrigins`,显示时请引擎代取。

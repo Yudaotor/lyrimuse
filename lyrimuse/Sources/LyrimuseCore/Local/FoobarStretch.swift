@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// foobar2000 的播放速度。菜单里没有倍速,只有 DSP 里的 Audio-Stretch 能变速;开着时系统那份照报速率 1、播放中不再发锚点,
 /// 按 1 倍外推越走越偏,到暂停、跳转它报回正确位置才纠回(锚点本身是准的)。在放时每拍读一次主窗口的进度条

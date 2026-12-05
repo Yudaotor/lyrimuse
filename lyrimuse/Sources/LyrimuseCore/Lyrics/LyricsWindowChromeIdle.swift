@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口完整布局的按钮组(左上窗口控件、右上音量、右下那一排)、红绿灯和右侧滚动指示条:指针在窗里静止
 /// `idleSeconds`,或者离开窗口,就淡出;一动鼠标、滚一下、按一下就回来。见 07 章决策 129。

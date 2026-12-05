@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 洛雪音乐的「搜索并播放」链接(`lxmusic://music/searchPlay?data=<JSON>`):按歌名、歌手(专辑、时长可选)让洛雪在它配的
 /// 音源里搜到就放;`playLater` 为真时加进它的「稍后播放」,不打断正在放的。只要歌名和歌手,不依赖本机缓存里的链接。

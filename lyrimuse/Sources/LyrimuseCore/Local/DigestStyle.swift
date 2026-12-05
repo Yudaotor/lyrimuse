@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 听歌报告推到一个渠道时用哪一套内容(渠道的 `digest_style`,引擎 digeststyle.go):完整、精简、概况三套预设,
 /// 各平台照旧按自己的格式排版;自定义按这个渠道自己的模板(`digest_template`)出标题正文、按纯文本推。

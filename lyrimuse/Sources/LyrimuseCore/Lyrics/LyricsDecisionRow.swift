@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「解析决策」面板里一条候选**是不是一条真候选** —— 纯判定,不碰 IO。
 ///

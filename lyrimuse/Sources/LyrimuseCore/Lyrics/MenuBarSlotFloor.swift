@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 自适应宽度模式下,槽宽在**同一首歌内基本只涨不缩**:小幅回缩吸收掉,换歌重置。
 ///

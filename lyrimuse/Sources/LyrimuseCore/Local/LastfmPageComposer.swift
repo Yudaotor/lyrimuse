@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 按**绝对位置**把「最近记录」的第 N 页从已知行里拼出来。
 ///

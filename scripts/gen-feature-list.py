@@ -592,7 +592,7 @@ def coverage_problems(root: Path = ROOT) -> list[str]:
 
 
 QUICK_ACTION_ENUMS = {
-    "notch": ("lyrimuse/Sources/LyrimuseCore/Models/NotchQuickAction.swift", "NotchQuickAction"),
+    "notch": ("lyrimuse/Sources/LyrimuseCore/Local/NotchQuickAction.swift", "NotchQuickAction"),
     "panel": ("lyrimuse/Sources/LyrimuseCore/Util/MenuBarPanelLayout.swift", "Tile"),
 }
 

@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// `lyrimuse://…` 链接的路由表:整条 URL 解析成一个值,App 只按这个值分派(`DeepLinkRouter`)。认不出的返回 nil,
 /// App 闪一句「无法识别的链接」,不再落进 Last.fm 授权回调。见 docs/proposals/deep-links.md 与 14 章「深链」。

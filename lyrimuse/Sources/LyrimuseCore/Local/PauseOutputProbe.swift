@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 暂停那一拍要记的送声状态(见 `LocalPlaybackSource.learnOutputFlagReliability`):冷恢复要看的进程(洛雪、foobar2000)
 /// 哪些在送声、默认输出设备在不在转。问 CoreAudio 是跟 coreaudiod 的同步往返,它忙时一等几十秒,所以整段排在后台串行队列上,

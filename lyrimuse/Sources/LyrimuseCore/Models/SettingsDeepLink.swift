@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// `lyrimuse://settings/<路径>` 指向的设置页。路径是对外契约:发版说明、支持回复、本机不点界面
 /// 核对某一页外观都用它;改名要同步 14 章「深链」那条与 lyrimuse-verify-ui skill。

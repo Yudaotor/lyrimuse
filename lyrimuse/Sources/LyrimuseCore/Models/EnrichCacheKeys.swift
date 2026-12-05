@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 // 缓存 key 与 lyrics/ 导出文件名之间的换算,以及"这批选中的 key 里哪些真的该删"这类纯逻辑。
 //

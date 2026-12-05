@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Last.fm 统计页「听得最多」榜单跟上一期比的名次升降。
 ///

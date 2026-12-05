@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Pear Desktop 的本机接口:它「插件」菜单里的 API 服务器(默认关着),本机 HTTP,默认端口 26538。开着时补上系统会话给不了的几样:
 /// 这首的 videoId(引擎按它取 YouTube Music 自己那版歌词、拼歌曲页、判播客,同 Kaset)、类型(MV / 播客)、播放队列。

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「搜索候选歌词」列表里的跨源同词标注。
 ///

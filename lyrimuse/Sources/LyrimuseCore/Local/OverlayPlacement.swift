@@ -1,4 +1,6 @@
 import CoreGraphics
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 悬浮窗的位置模式。
 ///

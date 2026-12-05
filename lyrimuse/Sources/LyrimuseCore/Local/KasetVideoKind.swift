@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Kaset 放的这一条是不是播客单集。Kaset 自己知道视频类型,脚本接口不报,所以按 videoId 问一次 YouTube Music 的 `next`
 /// (不登录,跟引擎取登记署名同一种问法),看它给这一条标的类型;结论按 videoId 记下,待播队列里的提前问好(`prefetch`,

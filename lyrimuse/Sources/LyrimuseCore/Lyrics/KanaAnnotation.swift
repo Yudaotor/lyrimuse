@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 酷狗歌词自带的**假名标注**(furigana)——汉字该怎么读,由歌词源直接给出,不用再让
 /// 形态分析器在多个合法读音里挑。

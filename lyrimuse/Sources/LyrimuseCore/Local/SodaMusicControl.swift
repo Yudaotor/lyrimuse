@@ -1,6 +1,8 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 汽水音乐的「喜欢」与失焦时的三项播放控制。它没有脚本接口,菜单栏里也没有这些项;是 Electron 应用,网页树要对它设
 /// `AXManualAccessibility` 才建。两样都靠普通页面底部的播放条(`bottom-player`):

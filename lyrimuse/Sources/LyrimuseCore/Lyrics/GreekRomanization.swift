@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 希腊字母读音:ELOT 743 转写版(transcription),联合国 1987 年 V/19 决议推荐,同 ISO 843:1997 第 2 类。
 /// 表与规则逐条照 UNGEGN 罗马化工作组《联合国罗马化体系现状报告》希腊语那一份(4.0 版):

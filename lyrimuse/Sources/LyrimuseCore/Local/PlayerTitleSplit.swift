@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 系统会话里不报歌手和专辑、把「歌手 - 歌名」拼在标题里的播放器(reAMP),在快照的公开出口换回歌手、歌名、专辑和时长。
 /// 见 02 章决策 126。

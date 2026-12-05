@@ -1,6 +1,8 @@
 import CryptoKit
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// App → 引擎的播放状态文件:「此刻在放什么、放到哪」由 App 整份写出,引擎只读、从不删改。
 ///

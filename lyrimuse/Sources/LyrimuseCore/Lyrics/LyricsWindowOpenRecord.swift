@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口跨重启要接着的「开着没有、是不是迷你」两个键,以及隐身开窗(`invisible=1`)留下的标记。
 /// 隐身开的那扇用户看不见,不算用户开着的窗口:重启后不重开,形态还回隐身开之前那样。

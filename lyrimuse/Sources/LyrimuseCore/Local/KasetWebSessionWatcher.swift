@@ -1,5 +1,7 @@
 import Foundation
 import OSLog
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 常驻盯着 Kaset 内嵌网页那份系统会话(WebKit 媒体进程替它报的那份,见 `KasetPlayerInfo.webMedia`)在不在放。Kaset 不发
 /// 分布式通知,系统里它自己那份会话又常停在旧状态,暂停、恢复只能等轮询(播放档 2 秒、暂停档 6 秒)发现。

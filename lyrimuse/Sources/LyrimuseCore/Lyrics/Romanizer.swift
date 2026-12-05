@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词正文的简繁偏好。只影响**显示**,不动缓存里存的原文 —— 随时切回来都是无损的。
 public enum ChineseVariant: String, CaseIterable, Sendable {

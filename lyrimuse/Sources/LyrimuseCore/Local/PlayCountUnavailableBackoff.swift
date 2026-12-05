@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「第 N 次听」里"那边没有这一项"结论的**退避重探**日程。
 ///

@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 播放器自己推给 MediaRemote 的**内置占位图**登记表。
 ///

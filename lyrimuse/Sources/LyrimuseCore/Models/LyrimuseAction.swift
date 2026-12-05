@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 全局快捷键能做的每一件事,也是 `lyrimuse://action/<名字>` 能触发的那一套。rawValue 就是快捷键的内部名
 /// (`KeyboardShortcuts.Name`,存在用户偏好里,不能改);链接里用 `linkName`(小写加连字符)。两边执行同一份逻辑

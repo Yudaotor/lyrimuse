@@ -1,5 +1,7 @@
 import CoreAudio
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 某个 App 此刻有没有在往输出设备送音频。问的是 CoreAudio 的进程对象,不起子进程,几微秒。
 ///

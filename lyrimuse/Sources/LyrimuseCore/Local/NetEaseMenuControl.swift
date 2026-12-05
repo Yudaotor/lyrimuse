@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 网易云音乐的「喜欢」。它没有脚本接口(无 .sdef);唯一的通道是它自己菜单栏「控制」里「喜欢歌曲」那一项(快捷键 ⌘L):
 /// 标题就是当前这首的状态,跟着当前曲目走,按一下翻转(读写约定见 `MenuTitleFavorite`)。它只有简体和英文两套界面,标题取自

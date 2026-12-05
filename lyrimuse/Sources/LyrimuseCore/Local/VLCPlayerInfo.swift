@@ -1,5 +1,7 @@
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// VLC 报给系统的那份不带媒体类型,视频、音频都照它读到的标签报:写了标签的 MV 有歌名有歌手,跟歌一样。
 ///

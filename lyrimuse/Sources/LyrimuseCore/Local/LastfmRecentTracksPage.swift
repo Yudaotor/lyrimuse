@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 解析一页 `user.getrecenttracks` 响应:抽出 totalPages 和这一页的曲目行。
 ///

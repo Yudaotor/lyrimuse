@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词管理列表那张表格(App 侧 `LyricsManagerSongTable`)里选中、右键菜单按行号和 key 互换的规则。行号是表格里的第几行,
 /// `key(row)` 给这一行的歌的 key,组头和越界给 nil。见 11 章决策 170。

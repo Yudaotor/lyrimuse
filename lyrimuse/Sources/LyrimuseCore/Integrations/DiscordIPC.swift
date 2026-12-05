@@ -1,5 +1,7 @@
 import Darwin
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Discord 桌面版的本地 RPC 线路:Unix 套接字 `discord-ipc-0`…`9`,每帧是操作码、载荷长度(各 4 字节小端)加 UTF-8 JSON。
 /// 这里是帧的编解码和几种消息的构造 / 解读;连接在 `DiscordIPCConnection`。

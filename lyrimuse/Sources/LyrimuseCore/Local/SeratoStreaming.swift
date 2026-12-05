@@ -1,6 +1,8 @@
 import Foundation
 import SQLite3
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Serato DJ 里放的流媒体曲目(Apple Music、TIDAL、Beatport、Beatsource、SoundCloud)。这类曲目没有文件:遥控协议推来的
 /// `Filepath` 和库里的 `portable_id` 都是 `streaming://<服务>/<曲目 id>`,不能拼成文件路径;时长、专辑、封面地址只在

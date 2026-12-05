@@ -1,6 +1,8 @@
 import AudioToolbox
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 本地音频文件里嵌着的封面。三种格式自己解:MP3 的 ID3v2(v2.3 / v2.4 的 APIC、v2.2 的 PIC;文件开头连着的几个标签、只在文件尾的
 /// v2.4 标签、FLAC 前面挂着的都读)、FLAC 的 PICTURE 块、MP4 / M4A 的 `moov › udta › meta › ilst › covr`;别的格式问 AudioToolbox

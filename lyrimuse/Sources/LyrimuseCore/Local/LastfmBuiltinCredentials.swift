@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 发版构建放进 .app 的内置 Last.fm API key(`Contents/Resources/lastfm-app.dat`,lyrimuse/scripts/lastfm-app-blob.py 写)。
 /// 文件是轻度混淆、不是加密:base64 的「v1\n<key>\n<secret>[\n<account>]」异或一段 SHA-256 密钥流,`account` 是这把 key

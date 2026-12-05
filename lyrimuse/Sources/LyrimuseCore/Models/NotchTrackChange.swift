@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 换歌翻牌里从刘海掉出来的那一条:新歌的歌名 + 歌手。`id` 每次揭晓递增。
 public struct NotchTrackDrop: Equatable, Sendable {

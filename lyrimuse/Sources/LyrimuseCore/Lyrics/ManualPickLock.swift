@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 /// 「手动选定歌词后锁定」这个开关追溯生效时用到的两段纯逻辑。
 ///

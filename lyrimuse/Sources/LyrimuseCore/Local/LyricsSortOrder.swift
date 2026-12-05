@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「歌词管理」列表排序的**纯逻辑**部分。
 ///

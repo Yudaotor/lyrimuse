@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 歌词窗口进 / 出迷你变形动画的参数与几何(App 侧 `LyricsWindowFormMorph`),纯函数。见 07 章决策 125。
 public enum LyricsWindowFormMorphPlan {

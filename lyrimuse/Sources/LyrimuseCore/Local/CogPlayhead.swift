@@ -1,6 +1,8 @@
 import ApplicationServices
 import Foundation
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Cog 的位置。系统那份的锚点带小数,自然连播、循环回到开头、跳转都准(差 0.1 秒以内),这几种不准:
 ///

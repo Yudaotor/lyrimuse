@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// reAMP 的音量:它窗口里那根取值 0~100 的 `AXSlider`(没有描述;均衡器那十一根是 0~63,左右声道那根是 −100~100)。
 /// 读它的值、写它的值都直接改到 reAMP 的音量;窗口被「Hide Reamp」藏起来时照样读写。窗口在辅助功能树里的序号每次启动都不一样,

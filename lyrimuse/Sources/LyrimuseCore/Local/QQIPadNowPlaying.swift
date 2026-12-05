@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// iPad 版 QQ 音乐(iOS 应用跑在 Apple 芯片 Mac 上,bundle id `com.tencent.QQMusic`)报给系统的 Now Playing,在按 QQ 音乐 Mac 版认
 /// (`PlayerBundleAliases`)之前整理成真名。

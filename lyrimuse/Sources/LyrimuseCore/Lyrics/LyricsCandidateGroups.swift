@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「搜索候选歌词」侧栏把搜索结果分成三组:正常的摆在列表里,跟别的候选一样又不多带东西的、评分时被排除的
 /// 各收进一个默认折叠的组。放在 LyrimuseCore 是为了可测:面板在 app target 里,selftest 够不着。见 11 章决策 102。

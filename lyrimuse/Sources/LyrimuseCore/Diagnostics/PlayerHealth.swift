@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 设置侧栏「播放器」项的健康判定:采集服务没在跑,以及选了的播放器要的权限没开(自动化、完全磁盘访问、
 /// 辅助功能)。权限只替「选了 ∩ 本机装了」的播放器报;查不出结论的(播放器没在运行时的自动化、引擎还没探过的

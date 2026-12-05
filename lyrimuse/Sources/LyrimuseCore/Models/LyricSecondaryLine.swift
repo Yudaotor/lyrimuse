@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词「副行」:主歌词下面再放一行,内容四选一。
 ///

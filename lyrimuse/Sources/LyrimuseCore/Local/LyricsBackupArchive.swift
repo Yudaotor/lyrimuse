@@ -1,5 +1,7 @@
 import Compression
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「歌词库备份」这份 sidecar 归档的纯逻辑:文件名怎么起、收进来的名字哪些能落盘、恢复一遍各类各多少条。
 ///

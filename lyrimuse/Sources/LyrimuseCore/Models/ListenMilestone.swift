@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 一次收听里程碑:这首歌第 N 次,或累计第 N 次收听。灵动岛报喜时画的就是它。
 public struct ListenMilestone: Hashable, Sendable {

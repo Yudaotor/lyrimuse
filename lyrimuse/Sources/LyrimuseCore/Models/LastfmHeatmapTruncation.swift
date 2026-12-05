@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 「收听热力图」那份按天计数是不是截断的(`LastfmStatsService.syncHistoryIfNeeded` 据此自愈重扫)。
 ///

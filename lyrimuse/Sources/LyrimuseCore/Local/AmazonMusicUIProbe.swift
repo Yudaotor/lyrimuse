@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 读 Amazon Music 界面上的播放时间,拿它校准自动连播的提前量(见 `AmazonMusicPlayhead` 头注)。
 ///

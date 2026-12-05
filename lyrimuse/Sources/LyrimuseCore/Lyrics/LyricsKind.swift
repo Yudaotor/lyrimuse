@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 一条缓存歌词的**成色**。「歌词管理」窗口的列表/详情页和设置页的歌词库统计面板都按它分类。
 ///

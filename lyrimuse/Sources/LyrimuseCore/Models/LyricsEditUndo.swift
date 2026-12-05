@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词改动之后的撤销:引擎在那一笔里留下改之前的完整状态、回一个 undo_id,`undo_edit` 原样放回(lyrimuse-engine/enrichundo.go)。
 /// 接了的入口:「搜索歌词…」采纳、歌词管理「保存修改」、外部编辑器存回、「重新自动匹配」、标 / 撤纯音乐(歌词管理详情页)、

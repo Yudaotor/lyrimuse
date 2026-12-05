@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「重新自动匹配」的 App ↔ 引擎通道(见 lyrimuse-engine/lyricsrematch.go 头注)。
 ///

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 设置页「歌词 › 语言 › 文字」卡顶上那几句示例:日 / 韩 / 中三句样句,按此刻的读音语言、日语读音样式、繁简设置
 /// 现算。读音走播放时同一套函数(`Romanizer.lineReading` / `Romanizer.kanaReading`),繁简走 `ChineseVariant.converted`。

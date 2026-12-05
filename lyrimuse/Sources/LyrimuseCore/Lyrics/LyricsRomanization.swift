@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 把一整份逐行 LRC 转成一份**罗马音 LRC**(时间戳原样保留,正文换成读音)。
 ///

@@ -1,5 +1,7 @@
 import Darwin
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 一次停顿里主线程用掉的 CPU 时间:接近停顿时长是主线程在忙着算,接近 0 是它在等(等 WindowServer、等锁、等回复),
 /// 或者轮不到 CPU。看门狗投探测时记一次累计值,报卡顿时、恢复时取差值。见 14 章决策 238。

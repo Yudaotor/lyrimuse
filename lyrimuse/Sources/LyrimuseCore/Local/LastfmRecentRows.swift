@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 最近记录列表那一页 `user.getrecenttracks` 响应的逐行解析(LastfmStatsService.parseRecent 用)。
 ///

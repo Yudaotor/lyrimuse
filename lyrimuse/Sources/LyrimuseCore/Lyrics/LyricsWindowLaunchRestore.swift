@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 启动时把上次开着的歌词窗口重新开出来:开一次,隔一会儿核对窗口上没上屏,没上屏再开,最多开
 /// `checkDelays.count` 次。只管时序和判定,开窗、核对、记日志在 App 侧(`LyricsWindowLaunchRestorer`)。

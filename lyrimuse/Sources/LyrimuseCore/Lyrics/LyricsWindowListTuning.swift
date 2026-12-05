@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词窗口完整尺寸(和照它画的网页歌词)歌词列表的排版与景深调节:字号缩放、读音 / 译文大小、行间距、读音 / 译文间距、
 /// 未唱 / 已唱变暗、模糊。迷你「多行」共用同一份列表,一律按 `standard` 画。

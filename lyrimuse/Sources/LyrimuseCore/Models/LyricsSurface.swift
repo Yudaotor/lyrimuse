@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 三种「歌词展示形态」:桌面悬浮歌词 / 灵动岛 / 菜单栏歌词。
 ///

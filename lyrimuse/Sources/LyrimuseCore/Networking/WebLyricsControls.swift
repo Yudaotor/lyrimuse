@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LyrimuseCoreBase
 
 /// 副屏网页发回来的一次指针事件:`{"ptr":["d",u,v]}`,阶段是按下 `d` / 移动 `m` / 抬起 `u` / 取消 `c`,位置是画面上的
 /// 相对位置(左上为原点)。拖到画面外面的位置夹回 0…1;离得太远或不是数就不认。见 19 章决策 4。

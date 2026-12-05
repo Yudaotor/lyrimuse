@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「第 N 次听」点开后的合并明细:这一族由哪几种写法(= 几个 Last.fm 条目)凑成、
 /// 各自几次、合并后逐次的时刻。纯数据 + 纯函数,网络取数在 App 侧(PlayCountBreakdownLoader,

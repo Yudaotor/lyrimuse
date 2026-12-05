@@ -1,5 +1,7 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 网易云歌曲动态封面的视频地址。引擎把它记成 `ncmv:<歌曲 id>`(地址带签名、约半小时过期,只能记 id,见引擎
 /// `motioncoverne.go`);下载时问 `/api/songplay/dynamic-cover` 换成 mp4 地址。这个接口要登录,用网易云的游客身份

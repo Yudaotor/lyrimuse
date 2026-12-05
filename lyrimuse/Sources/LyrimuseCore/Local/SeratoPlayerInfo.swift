@@ -2,6 +2,8 @@ import AppKit
 import Foundation
 import SQLite3
 import os
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Serato DJ 的历史库读数。它不往系统 Now Playing 报,没有脚本字典,界面是 Qt 自绘、辅助功能树里没有控件,
 /// 唯一能读的是它自己写的历史库 `master.sqlite`(WAL 模式,只读打开)。系统那边没人在放时

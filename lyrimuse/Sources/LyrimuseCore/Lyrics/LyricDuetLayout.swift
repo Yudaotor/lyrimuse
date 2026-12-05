@@ -1,4 +1,5 @@
 import CoreGraphics
+import LyrimuseCoreBase
 
 /// 对唱行的**两侧内缩** —— 让左右两栏真的读成两栏。
 ///

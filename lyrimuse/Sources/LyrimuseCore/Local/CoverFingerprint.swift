@@ -1,6 +1,8 @@
 import CoreGraphics
 import CoreImage
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 封面「感知指纹」(aHash):判断两张图像感知上是不是同一张封面。
 ///

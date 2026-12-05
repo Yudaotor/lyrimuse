@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 播放器报的专辑名是占位、不是一张专辑:咪咕把没归进专辑的歌记在「单曲发行」名下(洛雪列表里那一条的 albumId 是 1),播放器
 /// 给这些歌的图是歌手照片,不当封面用(`LXMusicOpenAPI.ownCoverURL`、`EnrichCacheReader.playerCovers`)。跟引擎

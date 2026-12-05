@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「跟随当前窗口」的换屏判据:焦点屏换了先记下,新的那块稳定 `delay` 之后才跟;已经跟着的那块不再触发。
 /// 按「焦点屏换了」触发,不按「宿主不在焦点屏上」:用户把窗口拖到另一块屏,下一拍不会被拽回焦点屏。

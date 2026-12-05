@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词写回(把一首歌的歌词写进它的本地音频文件)在 App 一侧的判据:能不能写、Apple Music 的曲目写什么、引擎的错误码
 /// 对应哪句文案。写入本身在引擎(lyricswriteback.go),见 11 章决策 162、163、173。

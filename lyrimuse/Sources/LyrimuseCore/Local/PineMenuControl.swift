@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Pine Player 的循环。系统媒体遥控的循环命令它不接,通道是菜单栏「控制」里「重复模式」的子菜单:四项恰好一项打勾,依次是列表循环、
 /// 列表放一遍就停(简体界面误译成「选中的列表」,内部名 `repeat_mode_list_once`)、单曲循环、放完当前这首就停(「无」),对那一项 `AXPress` 切过去,勾 0.2 秒内跟上。它的菜单标题有十种语言、不在它的语言包里,所以按

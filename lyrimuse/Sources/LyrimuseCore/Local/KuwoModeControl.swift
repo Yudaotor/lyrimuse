@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 酷我音乐的播放模式。它没有脚本接口,菜单里没有模式项,偏好里的 `keyPlayMode` 运行中不更新;只能读、按主窗口或迷你窗口
 /// 播放条上那颗模式键(窗口的直接子元素 `AXButton`),它的 AXHelp 就是当前档名。按一下进一档,四档轮转

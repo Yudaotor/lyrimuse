@@ -1,4 +1,6 @@
 import AppKit
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「选择播放器」网格(设置页「播放器」卡 + 引导页「选择播放器」那一步)的具体播放器摆哪几张卡。
 /// 画法在 App 侧的 `PlayerPicker`,这里只放纯判断。

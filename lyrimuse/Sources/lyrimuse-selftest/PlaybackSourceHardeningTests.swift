@@ -545,7 +545,7 @@ private func wiringContracts() {
         expectEqual(true, false, "深页缓存(契约): 读不到回填成功那段(改名了?)")
     }
 
-    let trusted = code("LyrimuseCore/Local/TrustedPlayers.swift")
+    let trusted = code("LyrimuseCore/Playback/TrustedPlayers.swift")
     let accepted = sourceBody("public static func isAccepted(_ bundleID: String?) -> Bool {", in: trusted)
     expectEqual(before("PlaybackPlayer.allCases.contains(", "trusted: current)", in: accepted), true,
                 "信任名单: 内置播放器先判掉,不在轮询热路径上每次读盘解码 features.json")

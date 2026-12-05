@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Apple Music 没有专辑简介 / 歌手简介时的兜底:Last.fm 官方接口 `album.getInfo` 的 `wiki`、`artist.getInfo` 的 `bio`;
 /// 歌曲简介(Apple Music 不给单曲写介绍)用 `track.getInfo` 的 `wiki`

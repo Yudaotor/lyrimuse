@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 设置侧栏身份区 Last.fm 那一行行尾的提示:此刻最要紧的一种异常。纯值,单测见 LastfmTests。见 14 章决策 308。
 public enum LastfmAccountAlert: Equatable, Sendable {

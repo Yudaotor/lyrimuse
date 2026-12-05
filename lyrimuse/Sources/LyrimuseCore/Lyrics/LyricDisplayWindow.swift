@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 一行歌词的显示窗口:从本句时间戳到下一句时间戳,最后一句到曲末。
 ///

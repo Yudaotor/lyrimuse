@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// MV 的时间轴换算:把 MV 里「不是音乐」的片段(SponsorBlock 的 `music_offtopic`)扣掉,
 /// MV 播到第 t 秒对应歌曲版的第几秒。歌词源只有歌曲版的时间轴,这个换算让歌词跟上画面。

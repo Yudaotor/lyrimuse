@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 /// Last.fm 写接口的 `api_sig`:参数(不含 `format` / `callback`)按键名的字节序排序,拼成
 /// key+value,末尾接 shared secret,取 MD5 十六进制。

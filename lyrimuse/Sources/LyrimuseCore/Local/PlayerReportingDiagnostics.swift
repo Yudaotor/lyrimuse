@@ -1,5 +1,7 @@
 import Darwin
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「播放器在放、却识别不到」时分清是播放器自己没往系统 Now Playing 报会话,还是读取这一侧出了问题。只读、只出诊断,
 /// 不改识别:诊断包里给每个要查的播放器列进程在不在跑、在不在出声、按 bundle id 单问到什么(`reportLines`);运行时没有任何

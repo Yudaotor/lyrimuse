@@ -6,7 +6,7 @@
 新加一个测试歌手就会只有一边认得,所以名单只放在那份 JSON 里,这里生成两个文件:
 
 - lyrimuse-engine/testtracks_generated.go                     名单(引擎)
-- lyrimuse/Sources/LyrimuseCore/Models/TestTracks+Generated.swift  名单(App)
+- lyrimuse/Sources/LyrimuseCore/Diagnostics/TestTracks+Generated.swift  名单(App)
 
 比对逻辑手写在 scrobblehold.go `isTestTrack` / ScrobbleHold.swift `isTestTrack`;JSON 里的 match / keep / match_untagged /
 keep_tracks 例句由两侧测试在测试时直接读这份 JSON 去跑,不生成。
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "shared" / "test-tracks.json"
 
 GO_FILE = "lyrimuse-engine/testtracks_generated.go"
-CORE_SWIFT = "lyrimuse/Sources/LyrimuseCore/Models/TestTracks+Generated.swift"
+CORE_SWIFT = "lyrimuse/Sources/LyrimuseCore/Diagnostics/TestTracks+Generated.swift"
 
 BANNER_SWIFT = (
     "// 由 scripts/gen-test-tracks.py 从 shared/test-tracks.json 生成,请勿手改。\n"

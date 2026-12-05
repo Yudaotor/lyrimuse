@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 歌词管理「同一首歌的其它写法」(18 章决策 28):同一首歌(缓存条目的 `song` 相同)的其它写法、它们跟这条之间的证据、
 /// 是不是同一个共享组,以及用户拆开过的写法。拆开、恢复合并走引擎的请求通道(`split_song` / `unsplit_song`),这里只读:

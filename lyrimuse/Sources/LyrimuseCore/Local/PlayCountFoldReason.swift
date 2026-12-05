@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 「第 N 次听」合并明细里,一种写法**为什么**被并进同一族的可读原因。
 ///

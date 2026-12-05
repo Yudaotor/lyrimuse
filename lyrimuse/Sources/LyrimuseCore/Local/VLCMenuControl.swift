@@ -1,5 +1,7 @@
 import ApplicationServices
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// VLC 的随机 / 循环。脚本字典里没有,系统媒体遥控的随机 / 循环命令它也没订阅;通道是菜单栏「播放」里的三项:随机(开关)、
 /// 单曲循环、全部循环(这两项互斥:按没勾的那项切过去、另一项自己清掉,按打勾的那项关掉)。勾跟着它的状态走,按下后 0.06 秒内跟上,

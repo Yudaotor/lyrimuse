@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// 歌词管理列表里没有 `canonical_artist` 的条目,借同一张专辑、同一个原始歌手写法下别的条目认出来的那个名字:同一张专辑里
 /// 有的曲目外围补全补完了、有的还没补(或没补上),不借的话这张专辑按官方名和原始写法拆成两组。

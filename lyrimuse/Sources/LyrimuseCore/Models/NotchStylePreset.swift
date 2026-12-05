@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 灵动岛「预设」:一套外观、内容和「怎么收起」的设置值。内置四套(`builtIns`)+ 用户存的「我的预设」,点一下整套套用。
 ///

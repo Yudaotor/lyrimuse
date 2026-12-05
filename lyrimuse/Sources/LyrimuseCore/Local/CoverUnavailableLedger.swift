@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Last.fm 统计里「那边没有封面」的结论:`track.getinfo` 成功返回却没带图,或 Apple Music 目录挑不出对得上的那一条。
 /// 每个键记下判「没有」的时刻和连续次数,按 `delays` 到期才再问;拿到图就整条清掉。随最近记录的翻页缓存落盘

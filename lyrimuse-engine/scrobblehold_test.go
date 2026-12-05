@@ -352,11 +352,11 @@ func TestExitFlushSkipsHeldListen(t *testing.T) {
 
 // App 写、引擎读:文件名、上限两侧一致;App 写出的样子引擎读得懂。
 func TestScrobbleHoldMatchesSwift(t *testing.T) {
-	hold, err := os.ReadFile("../lyrimuse/Sources/LyrimuseCore/Models/ScrobbleHold.swift")
+	hold, err := os.ReadFile("../lyrimuse/Sources/LyrimuseCore/Integrations/ScrobbleHold.swift")
 	if err != nil {
 		t.Fatal(err)
 	}
-	link, err := os.ReadFile("../lyrimuse/Sources/LyrimuseCore/Models/LyrimuseDeepLink.swift")
+	link, err := os.ReadFile("../lyrimuse/Sources/LyrimuseCore/Integrations/LyrimuseDeepLink.swift")
 	if err != nil {
 		t.Fatal(err)
 	}

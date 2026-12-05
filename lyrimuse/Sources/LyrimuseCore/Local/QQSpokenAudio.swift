@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// QQ 音乐的这一条是不是有声书 / 有声节目。QQ 放它们时系统那份读数跟歌一模一样(主播报成歌手、这一集报成歌名、节目名报成
 /// 专辑),本地曲库里也没有能分开的列,只能拿 songmid 问歌曲详情(`QQSongInfo.isSpokenAudio`,跟歌曲简介同一个接口)。

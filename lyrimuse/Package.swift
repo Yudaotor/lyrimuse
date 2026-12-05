@@ -3,7 +3,7 @@ import Foundation
 import PackageDescription
 
 // 这台机器只装了 Command Line Tools、没有完整 Xcode——XCTest/Testing 两个测试框架都
-// 用不了(swift test 会报 "no such module")。LyrimuseCore 拆成独立 library target
+// 用不了(swift test 会报 "no such module")。LyrimuseCore 拆成独立 library target(内分三层,见 targets)
 // 装纯逻辑(歌词解析/数据模型/网络/进度外推),lyrimuse-selftest 是个普通可执行
 // target,用 assert 风格的手写小断言跑合成字符串测试,不依赖任何测试框架。
 let package = Package(
@@ -47,9 +47,24 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],
     targets: [
+        // LyrimuseCore 按目录分三层,单向依赖 Base ← Lyrics ← Core:下层 import 不到上层,反向引用编译不过。
+        // 新文件放进它依赖的最高那一层的目录里;下游只写 `import LyrimuseCore`(Integrations/LyrimuseCoreExports.swift 重导出两层)。
+        .target(
+            name: "LyrimuseCoreBase",
+            path: "Sources/LyrimuseCore",
+            sources: ["Playback", "Util"]
+        ),
+        .target(
+            name: "LyrimuseCoreLyrics",
+            dependencies: ["LyrimuseCoreBase"],
+            path: "Sources/LyrimuseCore",
+            sources: ["Lyrics", "Models", "Networking", "Telemetry"]
+        ),
         .target(
             name: "LyrimuseCore",
-            path: "Sources/LyrimuseCore"
+            dependencies: ["LyrimuseCoreBase", "LyrimuseCoreLyrics"],
+            path: "Sources/LyrimuseCore",
+            sources: ["Diagnostics", "Integrations", "Local"]
         ),
         .executableTarget(
             name: "lyrimuse",

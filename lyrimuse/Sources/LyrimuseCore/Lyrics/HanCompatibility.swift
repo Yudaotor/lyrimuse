@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 歌词里跟标准汉字同形、编码不同的字换回标准字:CJK 部首补充(U+2E80–2EFF)、康熙部首
 /// (U+2F00–2FDF)、CJK 兼容表意文字(U+F900–FAFF)。

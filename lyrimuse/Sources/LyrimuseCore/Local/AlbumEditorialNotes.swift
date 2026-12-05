@@ -1,4 +1,6 @@
 import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
 
 /// Apple Music 专辑页上那段编辑撰写的专辑简介(网页 / Music.app 专辑页里点「更多」弹出来的那段)。
 ///

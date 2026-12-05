@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 触控栏歌词句的颜色从哪来:白色、封面主色(取不到时白色)、用户自选的颜色、沿歌词流动的彩虹(`RainbowLyrics`)。
 /// 见 17 章决策 51、17 章决策 54。

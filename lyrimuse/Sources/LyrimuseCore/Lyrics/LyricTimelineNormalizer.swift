@@ -1,5 +1,6 @@
 import Foundation
 import os
+import LyrimuseCoreBase
 
 private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "lyrics-timeline")
 

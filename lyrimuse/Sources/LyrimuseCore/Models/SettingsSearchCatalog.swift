@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 // 设置搜索的目录。
 //

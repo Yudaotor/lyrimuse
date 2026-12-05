@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 // 对唱歌词的左右分栏 —— Apple Music 歌词页上那种"男声靠左、女声靠右"的排版。
 //
