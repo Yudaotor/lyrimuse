@@ -1494,7 +1494,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 354. Bir ayara 
 - **Tanıları Dışa Aktar**: Günlükler, çökme raporları ve uygulama durumu tek dosyada; hesap kimlik bilgileri çıkarılmıştır. Parça adları ve yerel yollar içinde kalır, herkese açık paylaşmadan önce gözden geçirin
 - **Etkinlik Günlüğü**: Şarkı sözü motorunun ham günlüğü, kendi sorun gidermeniz için
 - **Veri Klasörü**: Düz metin. Hesap kimlik bilgileri, görünüş ve kestirmeler dahil değildir; her şeyi taşımak için “Yedekleme ve Taşıma” bölümünü kullanın
-- **Anonim Kullanım Verilerini Paylaş**: Lyrimuse’u geliştirmeye yardımcı olur: sürüm, sistem, kullanılan özellikler ve çökme raporları. Parça adları ve hesaplar asla gönderilmez
+- **Anonim Kullanım Verilerini Paylaş**: Lyrimuse’u geliştirmeye yardımcı olur: sürüm, sistem, kullanılan özellikler, performans ve çökme raporları. Parça adları ve hesaplar asla gönderilmez
 - **Önbellek**: Yeniden alınabilen kapaklar ve sorgu sonuçları
 
 ### Deneysel › ListenBrainz

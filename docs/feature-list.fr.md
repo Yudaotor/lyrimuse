@@ -1494,7 +1494,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 354 au 
 - **Exporter le diagnostic** : Journaux, rapports de plantage et état de l’app en un fichier, sans identifiants de compte. Les noms de morceaux et chemins locaux restent : relisez-le avant de le publier
 - **Journal d’activité** : Le journal brut du moteur de paroles, pour vos propres diagnostics
 - **Dossier de données** : Texte brut. Sans identifiants de compte, apparence ni raccourcis ; pour tout migrer, utilisez « Sauvegarde et migration »
-- **Partager des données d’utilisation anonymes** : Aide à améliorer Lyrimuse : version, système, fonctions utilisées et rapports de plantage. Jamais de titres ni de comptes
+- **Partager des données d’utilisation anonymes** : Aide à améliorer Lyrimuse : version, système, fonctions utilisées, performances et rapports de plantage. Jamais de titres ni de comptes
 - **Cache** : Illustrations et recherches récupérables à nouveau
 
 ### Labo › ListenBrainz

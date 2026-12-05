@@ -601,14 +601,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // (restoreIfPristine),不补这一次就会把那几项改动回滚成旧值。
         AppSettingsMirror.write()
         let saveConfig = ConfigStore.shared.isDirty
-        guard saveConfig || TelemetryActivity.shared.hasPendingWrites else { return .terminateNow }
+        // 新装机器装机当天第一次退出:当天小结按 quit 发一次,最多等 2 秒(14 章决策 310)。
+        let firstDay = QuitGate()
+        let sendingFirstDay = TelemetryService.shared.sendFirstDayAtQuit { firstDay.finish() }
+        guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay else { return .terminateNow }
         TelemetryActivity.shared.flushPendingWrites(timeout: 1) {
             Task { @MainActor in
                 if saveConfig { _ = await ConfigStore.shared.save() }
+                if sendingFirstDay { await firstDay.wait() }
                 NSApp.reply(toApplicationShouldTerminate: true)
             }
         }
         return .terminateLater
+    }
+
+    /// 退出时等一件在主线程上收尾的事:`finish()` 之后 `wait()` 立刻返回,之前就等到 `finish()`。
+    @MainActor private final class QuitGate {
+        private var finished = false
+        private var waiter: CheckedContinuation<Void, Never>?
+
+        func finish() {
+            finished = true
+            waiter?.resume()
+            waiter = nil
+        }
+
+        func wait() async {
+            guard !finished else { return }
+            await withCheckedContinuation { waiter = $0 }
+        }
     }
 
     // MARK: - 滚轮兜底转发

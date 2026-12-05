@@ -1494,7 +1494,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 354. Gib einen N
 - **Diagnose exportieren**: Protokolle, Absturzberichte und App-Status in einer Datei, ohne Accountdaten. Titelnamen und lokale Pfade bleiben enthalten – prüfe sie vor dem Veröffentlichen
 - **Aktivitätsprotokoll**: Das Rohprotokoll der Liedtext-Engine, zur eigenen Fehlersuche
 - **Datenordner**: Reiner Text. Accountdaten, Erscheinungsbild und Kurzbefehle sind nicht enthalten; für eine vollständige Migration nutze „Backup & Migration“
-- **Anonyme Nutzungsdaten senden**: Hilft, Lyrimuse zu verbessern: Version, System, genutzte Funktionen und Absturzberichte. Nie Titel oder Accounts
+- **Anonyme Nutzungsdaten senden**: Hilft, Lyrimuse zu verbessern: Version, System, genutzte Funktionen, Leistung und Absturzberichte. Nie Titel oder Accounts
 - **Cache**: Cover und Abfragen, die erneut geladen werden können
 
 ### Labor › ListenBrainz

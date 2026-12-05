@@ -332,6 +332,7 @@ enum LyricsWindowSession {
         let invisibly = MainActor.assumeIsolated { opensInvisibly }
         guard LyricsWindowOpenRecord.markOpen(.standard, invisibly: invisibly) else { return }
         TelemetryActivity.shared.noteAction(.lyricsWindow)
+        TelemetryFirstDay.shared.noteLyricsWindow()
     }
     /// 用户关窗、静默启动这次没重开窗口:把「开着」记成没开,「切换迷你」快捷键和下次启动才按实情判断(`LaunchWindowPlan`)。
     static func forgetOpen() { LyricsWindowOpenRecord.forget(.standard) }

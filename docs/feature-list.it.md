@@ -1494,7 +1494,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 354 in tutto. 
 - **Esporta diagnosi**: Log, report dei crash e stato dell’app in un unico file, senza credenziali degli account. Nomi dei brani e percorsi locali restano: controllalo prima di pubblicarlo
 - **Log attività**: Il log grezzo del motore dei testi, per risolvere i problemi da te
 - **Cartella dati**: Solo testo. Credenziali degli account, aspetto e scorciatoie non sono inclusi; per migrare tutto, usa “Backup e migrazione”
-- **Condividi dati di utilizzo anonimi**: Aiuta a migliorare Lyrimuse: versione, sistema, funzioni usate e resoconti dei blocchi. Mai titoli dei brani o account
+- **Condividi dati di utilizzo anonimi**: Aiuta a migliorare Lyrimuse: versione, sistema, funzioni usate, prestazioni e resoconti dei blocchi. Mai titoli dei brani o account
 - **Cache**: Illustrazioni e ricerche che si possono recuperare di nuovo
 
 ### Lab › ListenBrainz

@@ -473,7 +473,8 @@ public final class MainThreadWatchdog: @unchecked Sendable {
                       appVersion: TelemetryHang.currentAppVersion,
                       binaryUUID: TelemetryHang.currentBinaryUUID,
                       simulated: isSimulated(probeSentAt: probeSentAt) ? true : nil,
-                      settingsPage: SettingsPageSnapshot.shared.current)
+                      settingsPage: SettingsPageSnapshot.shared.current,
+                      appMemory: TelemetryPerformance.currentFootprint().map(TelemetryPerformance.memoryBucket(bytes:)))
     }
 
     /// 此刻报卡顿的话概况是什么样(单测读):在看门狗队列上算,跟真报卡顿同一条路。

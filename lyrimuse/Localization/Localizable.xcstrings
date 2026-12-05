@@ -279151,103 +279151,103 @@
         }
       }
     },
-    "用于改进 Lyrimuse：版本、系统、用了哪些功能和崩溃报告，不含歌名和账号" : {
+    "用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hilft, Lyrimuse zu verbessern: Version, System, genutzte Funktionen und Absturzberichte. Nie Titel oder Accounts"
+            "value" : "Hilft, Lyrimuse zu verbessern: Version, System, genutzte Funktionen, Leistung und Absturzberichte. Nie Titel oder Accounts"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Helps improve Lyrimuse: version, system, features in use and crash reports. Never song titles or accounts"
+            "value" : "Helps improve Lyrimuse: version, system, features in use, performance and crash reports. Never song titles or accounts"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ayuda a mejorar Lyrimuse: versión, sistema, funciones usadas e informes de fallos. Nunca títulos de canciones ni cuentas"
+            "value" : "Ayuda a mejorar Lyrimuse: versión, sistema, funciones usadas, rendimiento e informes de fallos. Nunca títulos de canciones ni cuentas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aide à améliorer Lyrimuse : version, système, fonctions utilisées et rapports de plantage. Jamais de titres ni de comptes"
+            "value" : "Aide à améliorer Lyrimuse : version, système, fonctions utilisées, performances et rapports de plantage. Jamais de titres ni de comptes"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse को बेहतर बनाने के लिए : संस्करण, सिस्टम, इस्तेमाल हो रहे फ़ीचर और क्रैश रिपोर्ट। गीतों के शीर्षक या खाते कभी नहीं"
+            "value" : "Lyrimuse को बेहतर बनाने के लिए : संस्करण, सिस्टम, इस्तेमाल हो रहे फ़ीचर, परफ़ॉर्मेंस और क्रैश रिपोर्ट। गीतों के शीर्षक या खाते कभी नहीं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aiuta a migliorare Lyrimuse: versione, sistema, funzioni usate e resoconti dei blocchi. Mai titoli dei brani o account"
+            "value" : "Aiuta a migliorare Lyrimuse: versione, sistema, funzioni usate, prestazioni e resoconti dei blocchi. Mai titoli dei brani o account"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse の改善に使います。バージョン、システム、使用中の機能、クラッシュレポート。曲名やアカウントは含みません"
+            "value" : "Lyrimuse の改善に使います。バージョン、システム、使用中の機能、パフォーマンス、クラッシュレポート。曲名やアカウントは含みません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse 개선에 쓰입니다. 버전, 시스템, 사용 중인 기능과 충돌 기록이며 곡명과 계정은 포함하지 않습니다"
+            "value" : "Lyrimuse 개선에 쓰입니다. 버전, 시스템, 사용 중인 기능, 성능과 충돌 기록이며 곡명과 계정은 포함하지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajuda a melhorar o Lyrimuse: versão, sistema, recursos usados e relatórios de falhas. Nunca títulos de músicas ou contas"
+            "value" : "Ajuda a melhorar o Lyrimuse: versão, sistema, recursos usados, desempenho e relatórios de falhas. Nunca títulos de músicas ou contas"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Помогает улучшать Lyrimuse: версия, система, используемые функции и отчеты о сбоях. Без названий треков и учетных записей"
+            "value" : "Помогает улучшать Lyrimuse: версия, система, используемые функции, производительность и отчеты о сбоях. Без названий треков и учетных записей"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ช่วยปรับปรุง Lyrimuse: เวอร์ชั่น ระบบ คุณสมบัติที่ใช้ และรายงานการปิดตัวลงโดยไม่ทราบสาเหตุ ไม่รวมชื่อเพลงและบัญชี"
+            "value" : "ช่วยปรับปรุง Lyrimuse: เวอร์ชั่น ระบบ คุณสมบัติที่ใช้ ประสิทธิภาพ และรายงานการปิดตัวลงโดยไม่ทราบสาเหตุ ไม่รวมชื่อเพลงและบัญชี"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse’u geliştirmeye yardımcı olur: sürüm, sistem, kullanılan özellikler ve çökme raporları. Parça adları ve hesaplar asla gönderilmez"
+            "value" : "Lyrimuse’u geliştirmeye yardımcı olur: sürüm, sistem, kullanılan özellikler, performans ve çökme raporları. Parça adları ve hesaplar asla gönderilmez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Допомагає покращити Lyrimuse: версія, система, використані функції та звіти про збої. Без назв пісень і облікових записів"
+            "value" : "Допомагає покращити Lyrimuse: версія, система, використані функції, продуктивність і звіти про збої. Без назв пісень і облікових записів"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giúp cải thiện Lyrimuse: phiên bản, hệ thống, tính năng đã dùng và báo cáo sự cố, không gồm tên bài và tài khoản"
+            "value" : "Giúp cải thiện Lyrimuse: phiên bản, hệ thống, tính năng đã dùng, hiệu năng và báo cáo sự cố, không gồm tên bài và tài khoản"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用于改进 Lyrimuse：版本、系统、用了哪些功能和崩溃报告，不含歌名和账号"
+            "value" : "用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用於改進 Lyrimuse：版本、系統、用了哪些功能和當機報告，不含歌名和帳號"
+            "value" : "用於改進 Lyrimuse：版本、系統、用了哪些功能、效能和當機報告，不含歌名和帳號"
           }
         }
       }

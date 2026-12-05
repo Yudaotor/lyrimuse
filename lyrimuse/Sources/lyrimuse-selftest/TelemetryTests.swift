@@ -369,7 +369,9 @@ func runTelemetryTests() {
         let src = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("LyrimuseCore/Telemetry/TelemetryActivity.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceCount(src, "defaults.set(") == 1 && sourceCount(src, "defaults.removeObject(") == 1
-                    && sourceHas(sourceBody("private func store(", in: src), "writeQueue.async {"), true,
+                    && sourceHas(sourceBody("private func enqueueWrite(", in: src), "writeQueue.async {")
+                    && sourceHas(sourceBody("private func store(", in: src), "enqueueWrite(")
+                    && sourceHas(sourceBody("private func storeTallies(", in: src), "enqueueWrite("), true,
                     "写盘: 只在 writeQueue 里写 UserDefaults,不持锁写(持锁写会跟主线程互相等死)")
     }
 
@@ -1256,7 +1258,7 @@ func runTelemetryTests() {
                               "DisplayCycleLimit.onLimitReached = { event in"), true, "超限(契约): App 启动时接上记账")
         let terminate = sourceBody("func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {",
                                    in: text("lyrimuse/AppDelegate.swift"))
-        expectEqual(sourceHas(terminate, "guard saveConfig || TelemetryActivity.shared.hasPendingWrites else { return .terminateNow }")
+        expectEqual(sourceHas(terminate, "guard saveConfig || TelemetryActivity.shared.hasPendingWrites || sendingFirstDay else { return .terminateNow }")
                     && sourceHas(terminate, "TelemetryActivity.shared.flushPendingWrites(timeout: 1) {")
                     && !terminate.contains("waitForPendingWrites"), true,
                     "超限(契约): 退出前把遥测攒着的写盘写掉,主线程只异步等、最多 1 秒(同步等会跟写盘互相等死)")
@@ -1389,12 +1391,12 @@ func runTelemetryTests() {
         expectEqual(Set(keys(pagedHang)).subtracting(keys(hang)).sorted(), ["settings_page"],
                     "卡顿概况: 设置窗口开着时带 settings_page,关着不带")
         expectEqual(sourceHas(worker, "settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),")
-                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid)));")
+                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory)));")
                         && sourceHas(worker, "settings_page: countBy(parsed, (h) => settingsPageBucket(h)),"),
                     true, "Worker: 设置页按名单收、入库,统计带分布")
         expectEqual(sourceHas(worker, "simulated: h.simulated === true ? 1 : null,")
                         && sourceHas(worker, "FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid)));")
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory)));")
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
@@ -1403,7 +1405,7 @@ func runTelemetryTests() {
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(h.binary_uuid),")
-                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
+                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
                         && sourceHas(sourceBody("function hangSummary(parsed) {", in: worker), "...binaryUUIDCounts(list),"),
                     true, "Worker: 卡顿概况收主程序 UUID,卡在哪的表按类列出 UUID 各几次(行为单测在 telemetry-worker/test/hangs.test.mjs)")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
@@ -1439,7 +1441,7 @@ func runTelemetryTests() {
                     true, "Worker: 内存压力档位(从松到紧)、换页次数上限跟 Core 一致")
         expectEqual(worker.contains("const MAX_HANG_MAIN_CPU_MS = \(MainThreadCPU.maxMilliseconds);")
                         && sourceHas(worker, "main_cpu_ms: int(h.main_cpu_ms, 0, MAX_HANG_MAIN_CPU_MS),")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid)));"),
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory)));"),
                     true, "Worker: 主线程 CPU 时间按毫秒收 0~上限的整数(上限跟 Core 一致),入库")
         expectEqual(worker.contains("const MAX_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxHangDetailsPerDay);")
                         && worker.contains("const MAX_THROTTLED_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxThrottledHangDetailsPerDay);"),
@@ -1544,7 +1546,7 @@ func runTelemetryTests() {
         expectEqual(sourceHas(sourceText("lyrimuse/AppDelegate.swift"), "TelemetryService.shared.start()"), true,
                     "接线: 启动时开始")
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"),
-                              "if trackChanged || bundleID != lastAppliedBundleID { TelemetryActivity.shared.notePlayer(bundleID: bundleID) }"),
+                              "if trackChanged || bundleID != lastAppliedBundleID { TelemetryActivity.shared.notePlayer(bundleID: bundleID) TelemetryFirstDay.shared.notePlayerDetected() }"),
                     true, "接线: 换歌、换播放器都记一笔(连着几天用同一个播放器也每天记到)")
         let playbackText = sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift")
         expectEqual(sourceHas(playbackText, "origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource)")
@@ -1672,7 +1674,7 @@ func runTelemetryTests() {
                         && pathLiterals.allSatisfy(TelemetryHang.settingsPages.contains)
                         && SettingsDeepLink.Account.allCases.allSatisfy { sourceHas(pathBody, "SettingsDeepLink.Account.\($0.rawValue).rawValue") },
                     true, "接线: 侧栏目的地换成深链路径,每个都在设置页名单里")
-        expectEqual(sourceHas(sourceBody("private func hangContext(", in: watchdog), "settingsPage: SettingsPageSnapshot.shared.current)")
+        expectEqual(sourceHas(sourceBody("private func hangContext(", in: watchdog), "settingsPage: SettingsPageSnapshot.shared.current, appMemory:")
                         && sourceHas(handleBody, "+ Self.settingsPageLogNote(context.settingsPage)"),
                     true, "接线: 报卡顿时从快照读设置页(不问主线程),unresponsive 那行日志带页名")
         // 偏好变更的观察者不能让后台线程写偏好时同步等主线程(14 章决策 175、231):全仓只有 UserDefaultsChangeRelay 直接登记。
@@ -2112,4 +2114,5 @@ func runTelemetryTests() {
                         && sourceHas(record, "} else if let version { defaults.set(version, forKey: UpdateKeys.lastCheckAvailableVersion)"),
                     true, "接线: 记「有新版」时带上查到的版本、别的结果清掉;心跳拿它跟现在的版本比,装上之后不再报有新版")
     }
+    telemetryFirstDayChecks()
 }

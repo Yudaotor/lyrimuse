@@ -30,6 +30,8 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     /// 停顿期间主线程用掉的 CPU 时间(毫秒,`MainThreadCPU`):先记到报卡顿那一刻为止的,恢复时补成整段的;
     /// 读不到为 nil,编码时不带这个键。
     public var mainCPUMilliseconds: Int?
+    /// 报卡顿那一刻 App 进程的内存占用分档(`TelemetryPerformance.memoryBuckets`);读不到为 nil,编码时不带这个键。见 14 章决策 310。
+    public var appMemory: String?
     /// 记这一条时的 App 版本(`CFBundleShortVersionString`)。心跳带的是发出时的版本,升级当天旧版记的卡顿要按这一项归版本;
     /// 取不到为 nil,编码时不带这个键,接收端退回心跳的版本。
     public var appVersion: String?
@@ -44,7 +46,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     public init(duration: String = TelemetryHang.unrecovered, sinceLaunch: String, sinceWake: String?, player: String? = nil,
                 windows: [String], thermal: String, stack: [TelemetryCrash.Frame] = [], throttled: [String]? = nil,
                 memoryPressure: String? = nil, pageins: Int? = nil, mainCPUMilliseconds: Int? = nil, appVersion: String? = nil,
-                binaryUUID: String? = nil, simulated: Bool? = nil, settingsPage: String? = nil) {
+                binaryUUID: String? = nil, simulated: Bool? = nil, settingsPage: String? = nil, appMemory: String? = nil) {
         self.duration = duration
         self.sinceLaunch = sinceLaunch
         self.sinceWake = sinceWake
@@ -60,12 +62,13 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
         self.binaryUUID = binaryUUID
         self.simulated = simulated
         self.settingsPage = settingsPage
+        self.appMemory = appMemory
     }
 
     enum CodingKeys: String, CodingKey {
         case duration, sinceLaunch = "since_launch", sinceWake = "since_wake", player, windows, thermal, stack, throttled
         case memoryPressure = "memory_pressure", pageins, mainCPUMilliseconds = "main_cpu_ms", appVersion = "app_version"
-        case binaryUUID = "binary_uuid", simulated, settingsPage = "settings_page"
+        case binaryUUID = "binary_uuid", simulated, settingsPage = "settings_page", appMemory = "app_memory"
     }
 
     public static let unrecovered = "unrecovered"

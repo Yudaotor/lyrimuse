@@ -1494,7 +1494,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 354 en total. Esc
 - **Exportar diagnóstico**: Registros, informes de fallos y estado de la app en un solo archivo, sin credenciales de cuentas. Incluye nombres de pistas y rutas locales, así que revísalo antes de publicarlo
 - **Registro de actividad**: El registro sin procesar del motor de letras, para resolver problemas por tu cuenta
 - **Carpeta de datos**: Texto sin formato. No incluye credenciales de cuentas, aspecto ni atajos; para migrarlo todo, usa «Copia de seguridad y migración»
-- **Compartir datos de uso anónimos**: Ayuda a mejorar Lyrimuse: versión, sistema, funciones usadas e informes de fallos. Nunca títulos de canciones ni cuentas
+- **Compartir datos de uso anónimos**: Ayuda a mejorar Lyrimuse: versión, sistema, funciones usadas, rendimiento e informes de fallos. Nunca títulos de canciones ni cuentas
 - **Caché**: Ilustraciones y consultas que se pueden volver a obtener
 
 ### Laboratorio › ListenBrainz

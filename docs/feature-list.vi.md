@@ -1494,7 +1494,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 354
 - **Xuất chẩn đoán**: Gói nhật ký, báo cáo sự cố và trạng thái chạy vào một tệp, đã loại bỏ thông tin đăng nhập tài khoản; vẫn chứa tên bài hát và đường dẫn trên máy, hãy kiểm tra trước khi đăng công khai
 - **Nhật ký hoạt động**: Nhật ký gốc của công cụ lời bài hát, để bạn tự kiểm tra lỗi
 - **Thư mục dữ liệu**: Văn bản thuần túy, không gồm thông tin đăng nhập tài khoản, giao diện và phím tắt; để chuyển toàn bộ, hãy dùng “Sao lưu & di chuyển”
-- **Gửi dữ liệu sử dụng ẩn danh**: Giúp cải thiện Lyrimuse: phiên bản, hệ thống, tính năng đã dùng và báo cáo sự cố, không gồm tên bài và tài khoản
+- **Gửi dữ liệu sử dụng ẩn danh**: Giúp cải thiện Lyrimuse: phiên bản, hệ thống, tính năng đã dùng, hiệu năng và báo cáo sự cố, không gồm tên bài và tài khoản
 - **Bộ nhớ đệm**: Ảnh bìa và kết quả tra cứu có thể lấy lại
 
 ### Thử nghiệm › ListenBrainz

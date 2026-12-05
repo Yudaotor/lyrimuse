@@ -24,6 +24,8 @@ public final class TelemetryActivity: @unchecked Sendable {
     }
 
     public static let storageKey = "np:telemetryActivity"
+    /// 性能累计的原始读数(`TelemetryPerformanceTally`,只在本机、不随心跳发出),跟活动按同一套日子留、同一次清空。
+    public static let performanceKey = "np:telemetryPerformance"
     public static let maxStoredDays = 3
     /// 每天最多记几次卡顿的概况(次数照记);心跳带最多 `maxStoredDays` 天,负载要在 Worker 的 MAX_BODY 以内。
     /// 停顿期间主线程被系统压着的(`TelemetryHang.throttled`)另算名额,不挤掉没被压着的。Worker 的两个同名常量一起改。
@@ -36,6 +38,10 @@ public final class TelemetryActivity: @unchecked Sendable {
 
     private let defaults: UserDefaults
     private let key: String
+    private let performanceKey: String
+    /// 性能累计的内存副本;nil = 还没从磁盘读过。
+    private var tallies: [TelemetryPerformanceTally]?
+    private var sampler = TelemetryPerformanceSampler()
     private let lock = NSLock()
     /// 写盘走这条串行队列,不持 `lock`:UserDefaults 写入会同步等主线程上的观察者处理完,持着 `lock` 写的话,主线程这时来拿
     /// `lock`(读 `isRecording`)就互相等死,主线程看门狗记卡顿时就是这样卡死的(14 章决策 175)。别把写盘挪回锁里。
@@ -85,6 +91,7 @@ public final class TelemetryActivity: @unchecked Sendable {
                 clock: @escaping @Sendable () -> Date = { Date() }) {
         self.defaults = defaults
         self.key = key
+        performanceKey = key == Self.storageKey ? Self.performanceKey : key + ".performance"
         self.recording = recording
         self.clock = clock
     }
@@ -228,6 +235,28 @@ public final class TelemetryActivity: @unchecked Sendable {
             && details.count < maxHangDetailsPerDay + maxThrottledHangDetailsPerDay
     }
 
+    /// App 与引擎各一次读数(`TelemetryPerformance.read`;引擎没在跑为 nil),折进读数那一天的累计,当天活动的 `performance`
+    /// 换成新的分档。累计照写盘(App 重启后接着加),活动只在分档变了时写盘。遥测关着不记。见 14 章决策 310。
+    public func notePerformance(app: TelemetryPerformance.Reading?, engine: TelemetryPerformance.Reading?, now: Date = Date()) {
+        let day = Telemetry.day(now)
+        lock.withLock {
+            guard recording == .on, acceptsDay()(day) else { return }
+            var all = loadTallies()
+            var tally = all.first { $0.day == day } ?? TelemetryPerformanceTally(day: day)
+            sampler.fold(app: app, engine: engine, into: &tally)
+            all.removeAll { $0.day == day }
+            all.append(tally)
+            storeTallies(all)
+            let report = tally.report
+            update(day: day) { $0.performance = report }
+        }
+    }
+
+    /// 本机存着的性能累计(selftest、`debug/telemetry-first-day` 之外别处不读)。
+    public var performanceTallies: [TelemetryPerformanceTally] {
+        lock.withLock { loadTallies() }
+    }
+
     /// `hang` 那次卡顿记下之后才看到主线程被系统压着(`reasons` 是并起来的全部):这一次补进被压着的次数(只补一次),
     /// 概况补上标记。那一天已经随心跳发出、删掉了的不补。
     public func markHangThrottled(_ reasons: [String], for hang: HangTicket) {
@@ -315,6 +344,8 @@ public final class TelemetryActivity: @unchecked Sendable {
             lastPlayer = nil
             openHangs = [:]
             lyricsNoted = ("", [:])
+            sampler = TelemetryPerformanceSampler()
+            storeTallies([])
             store([])
         }
     }
@@ -353,6 +384,7 @@ public final class TelemetryActivity: @unchecked Sendable {
             if held { store(load()) }
         } else {
             cache = nil
+            tallies = nil
             openHangs = [:]
         }
     }
@@ -389,6 +421,23 @@ public final class TelemetryActivity: @unchecked Sendable {
         return days
     }
 
+    private func loadTallies() -> [TelemetryPerformanceTally] {
+        if let tallies { return tallies }
+        let loaded = defaults.data(forKey: performanceKey)
+            .flatMap { try? JSONDecoder().decode([TelemetryPerformanceTally].self, from: $0) } ?? []
+        tallies = loaded
+        return loaded
+    }
+
+    /// 跟活动同一套留法(`acceptsDay`、最多 `maxStoredDays` 天),写盘同样交给 `writeQueue`。
+    private func storeTallies(_ all: [TelemetryPerformanceTally]) {
+        let accepts = acceptsDay()
+        let kept = Array(all.filter { accepts($0.day) }.sorted { $0.day < $1.day }.suffix(Self.maxStoredDays))
+        tallies = kept
+        guard recording != .undecided else { return }
+        enqueueWrite(kept.isEmpty ? nil : try? JSONEncoder().encode(kept), forKey: performanceKey)
+    }
+
     /// 改内存副本,写盘交给 `writeQueue`(见它的注释)。`deferred`:过 `deferredWriteDelay` 再写当时的副本,
     /// 已经排着一次就不再排;这期间有一次当场写就把延后的那次一起带走。
     private func store(_ days: [TelemetryActivityDay], deferred: Bool = false) {
@@ -409,9 +458,13 @@ public final class TelemetryActivity: @unchecked Sendable {
             return
         }
         deferredWritePending = false
+        enqueueWrite(kept.isEmpty ? nil : try? JSONEncoder().encode(kept), forKey: key)
+    }
+
+    /// 写盘的唯一出口:排进 `writeQueue`,不在锁里写(见它的注释);nil 删键。
+    private func enqueueWrite(_ data: Data?, forKey key: String) {
         queuedWriteCount += 1
-        let data = kept.isEmpty ? nil : try? JSONEncoder().encode(kept)
-        let defaults = self.defaults, key = self.key
+        let defaults = self.defaults
         writeQueue.async { [weak self] in
             if let data {
                 defaults.set(data, forKey: key)

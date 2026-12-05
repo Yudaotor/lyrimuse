@@ -161,6 +161,22 @@ const HANG_DAY_CAP = 3;
 const LAYOUT_PASSES = ["update-constraints", "layout", "display", "other"];
 const LAYOUT_CLASS_RE = /^[A-Za-z0-9_.$]{1,80}$/;
 const MAX_LAYOUT_LIMITS_PER_DAY = 5;
+// 每天的性能分档:App 与引擎各自的内存峰值(MB)、每醒着运行一小时的 CPU 秒数。跟 Core TelemetryPerformance 的
+// memoryBuckets / cpuBuckets 同一份,两处一起改(14 章决策 310)。卡顿概况的 app_memory 用同一份内存分档。
+const PERF_MEMORY = ["<100", "100-200", "200-400", "400-800", "800+"];
+const PERF_CPU = ["<30", "30-60", "60-120", "120-240", "240-480", "480-960", "960+"];
+const PERF_FIELDS = { app_memory: PERF_MEMORY, app_cpu: PERF_CPU, engine_memory: PERF_MEMORY, engine_cpu: PERF_CPU };
+// 新装机器装机当天的小结(/v1/first-day,每个安装 ID 只收第一份)。名单跟 Core TelemetryFirstDay 同一份,两处一起改。
+const FIRST_DAY_STEPS = ["welcome", "players", "browser", "background", "display", "notch-style", "done"];
+const FIRST_DAY_TRIGGERS = ["30m", "quit", "later"];
+const FIRST_DAY_PERMISSION_STATES = ["granted", "denied", "skipped"];
+const FIRST_DAY_PERMISSIONS = ["automation", "full-disk", "accessibility"];
+const FIRST_DAY_FLAGS = ["onboarding_completed", "player_detected", "played", "lyrics_shown", "lyrics_window"];
+// 收装机那天之后多少天以内的小结(App 发不出去会留着下次再发)。
+const FIRST_DAY_MAX_DAYS_BACK = 30;
+const FIRST_DAY_PER_IP_PER_MINUTE = 5;
+// 装机后满这么多天还没再来心跳,才算「只活一天」;不到的另算一组(可能还会回来)。
+const FIRST_DAY_SETTLE_DAYS = 2;
 const MAX_HANG_FRAMES = 6;
 const MAX_CRASHES_PER_INSTALL_DAY = 20;
 const DAY_MS = 86_400_000;
@@ -181,7 +197,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     try {
-      if (request.method === "POST" && (url.pathname === "/v1/heartbeat" || url.pathname === "/v1/crash")) {
+      if (request.method === "POST" && (url.pathname === "/v1/heartbeat" || url.pathname === "/v1/crash" || url.pathname === "/v1/first-day")) {
         // 按来源 IP 限流,防有人刷请求灌假数据、耗光 D1 写额度。超了回 503:App 只把 400 / 413 当作这一份永久拒收,
         // 其余 4xx、503 和连不上都下次重发;同一份连续 3 次 5xx(503 除外)才跳过,所以限流不会让崩溃报告被跳过。
         // 正常一台机器一天只发一条心跳、最多 5 份崩溃。这个绑定拦不住连发,
@@ -195,6 +211,7 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/v1/heartbeat") return await heartbeat(request, env);
       if (request.method === "POST" && url.pathname === "/v1/crash") return await crash(request, env);
+      if (request.method === "POST" && url.pathname === "/v1/first-day") return await firstDay(request, env);
       if (request.method === "GET" && url.pathname === "/v1/stats") return await stats(request, env, url);
       if (request.method === "GET" && url.pathname === "/v1/stats/bundle") return await statsBundle(request, env, url);
       if (request.method === "GET" && url.pathname === "/") {
@@ -437,18 +454,21 @@ async function heartbeat(request, env) {
     const throttledHangs = int(a.throttled_hangs, 0, 10_000);
     statements.push(env.DB.prepare(
       `INSERT INTO activity (day, install_id, players_played, hangs, actions, lyrics, languages, layout_limits, throttled_hangs,
-                             lyric_sources)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+                             lyric_sources, performance)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
        ON CONFLICT (day, install_id) DO UPDATE SET players_played = excluded.players_played, hangs = excluded.hangs,
                                                    actions = excluded.actions, lyrics = excluded.lyrics,
                                                    languages = excluded.languages, layout_limits = excluded.layout_limits,
-                                                   throttled_hangs = excluded.throttled_hangs, lyric_sources = excluded.lyric_sources`
+                                                   throttled_hangs = excluded.throttled_hangs, lyric_sources = excluded.lyric_sources,
+                                                   performance = excluded.performance`
     ).bind(a.day, installID, JSON.stringify(ids(a.players_played)), hangs,
            JSON.stringify(counts(a.actions, ACTIONS)), JSON.stringify(counts(a.lyrics, LYRICS_RESULTS)),
            JSON.stringify(counts(a.languages, SONG_LANGUAGES)), JSON.stringify(cleanLayoutLimits(a.layout_limits)),
            throttledHangs == null ? null : Math.min(throttledHangs, hangs),
            // 旧版 App 不发 lyric_sources,存空,统计里跟「报了但一首都没有」分得开。
-           a.lyric_sources === undefined ? null : JSON.stringify(lyricSourceCounts(a.lyric_sources))));
+           a.lyric_sources === undefined ? null : JSON.stringify(lyricSourceCounts(a.lyric_sources)),
+           // 旧版 App 不发、或四项都不在名单里,存空。
+           cleanPerformance(a.performance)));
     // 那一天的卡顿概况整批替换(同一天重发时以新的为准)。版本取概况自己带的(记卡顿时的版本),旧版 App 不带时取这条
     // 心跳的,那样升级当天旧版记的卡顿会算到新版上;系统、芯片取心跳的。
     statements.push(env.DB.prepare(`DELETE FROM hang_events WHERE day = ?1 AND install_id = ?2`).bind(a.day, installID));
@@ -460,12 +480,12 @@ async function heartbeat(request, env) {
     details.map(cleanHang).filter(Boolean).forEach((h, seq) => statements.push(env.DB.prepare(
       `INSERT INTO hang_events (day, install_id, seq, received_at, app_version, os_version, arch, duration, since_launch,
                                 since_wake, player, windows, thermal, stack, signature, throttled, memory_pressure, pageins,
-                                main_cpu_ms, simulated, settings_page, binary_uuid)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)`
+                                main_cpu_ms, simulated, settings_page, binary_uuid, app_memory)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)`
     ).bind(a.day, installID, seq, now, h.app_version ?? e.app_version, e.os_version, e.arch, h.duration, h.since_launch, h.since_wake,
            h.player, JSON.stringify(h.windows), h.thermal, JSON.stringify(h.stack), hangSignature(h.stack),
            h.throttled.length ? JSON.stringify(h.throttled) : null, h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page,
-           h.binary_uuid)));
+           h.binary_uuid, h.app_memory)));
   }
   await env.DB.batch(statements);
   return json({ ok: true });
@@ -548,7 +568,48 @@ function cleanHang(h) {
     app_version: str(h.app_version, 32),
     // 记卡顿那个进程主程序的 UUID;1.15 之前的 App 不发、格式不对的记空(14 章决策 255)。
     binary_uuid: machoUUID(h.binary_uuid),
+    // 报卡顿那一刻 App 的内存分档;旧版 App 不发、名单外的记空。
+    app_memory: oneOf(h.app_memory, PERF_MEMORY),
   };
+}
+
+// 活动里的性能分档 → 存进 activity.performance 的 JSON;只留名单里的档位,一项都没有为 null。
+function cleanPerformance(p) {
+  if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+  const out = {};
+  for (const [k, list] of Object.entries(PERF_FIELDS)) {
+    const v = oneOf(p[k], list);
+    if (v) out[k] = v;
+  }
+  return Object.keys(out).length ? JSON.stringify(out) : null;
+}
+
+// 装机当天小结:格式不合格回 400,同一个安装 ID 只收第一份(后来的回 200、不改)。不碰 installs 表:
+// 「新增安装」照旧按心跳算,这份只用来看新装机器卡在哪一步(14 章决策 310)。
+async function firstDay(request, env) {
+  const body = await readBody(request);
+  if (!body || body === TOO_LARGE || body.v !== 1) return badBody(body);
+  const installID = body.install_id;
+  const now = Date.now();
+  if (typeof installID !== "string" || !UUID_RE.test(installID)) return json({ error: "bad install_id" }, 400);
+  const back = validDay(body.day) ? dayDistance(utcDay(now), body.day) : NaN;
+  if (!(back >= -2 && back <= FIRST_DAY_MAX_DAYS_BACK)) return json({ error: "bad day" }, 400);
+  const trigger = oneOf(body.trigger, FIRST_DAY_TRIGGERS);
+  if (!trigger) return json({ error: "bad trigger" }, 400);
+  const ip = clientIP(request);
+  if (!(await quota(env, "first_day", ip, now, MINUTE_MS, FIRST_DAY_PER_IP_PER_MINUTE))) return rateLimited(429);
+  const permissions = body.permissions && typeof body.permissions === "object" && !Array.isArray(body.permissions) ? body.permissions : {};
+  const permission = (k) => oneOf(permissions[k], FIRST_DAY_PERMISSION_STATES);
+  const flag = (k) => (typeof body[k] === "boolean" ? (body[k] ? 1 : 0) : null);
+  await env.DB.prepare(
+    `INSERT INTO first_day (install_id, day, received_at, app_version, trigger, onboarding_step, onboarding_completed,
+                            player_detected, played, lyrics_shown, lyrics_window, automation, full_disk, accessibility)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+     ON CONFLICT (install_id) DO NOTHING`
+  ).bind(installID, body.day, now, str(body.app_version, 32), trigger, oneOf(body.onboarding_step, FIRST_DAY_STEPS),
+         flag("onboarding_completed"), flag("player_detected"), flag("played"), flag("lyrics_shown"), flag("lyrics_window"),
+         permission("automation"), permission("full-disk"), permission("accessibility")).run();
+  return json({ ok: true });
 }
 
 // 卡顿的归并键:最深那一帧(卡在什么上:等锁、等跨进程回复、画图……)+ 栈里前两个自家帧(谁在那儿等)。没采样的单独一组。
@@ -697,10 +758,10 @@ function earliestDay(now, list) {
 // 每张表按 since 只读一遍,各窗口、含不含自己的机器都在内存里从这一份算。D1 按扫过的行数计读取额度,
 // 别改回每个数字各写一条 SQL:那样每份统计要把心跳表扫好几遍(见 14 章决策 187)。
 async function loadStatsRows(db, since) {
-  const [heartbeats, installs, activity, crashes, hangEvents, excluded] = await Promise.all([
+  const [heartbeats, installs, activity, crashes, hangEvents, excluded, firstDays] = await Promise.all([
     db.prepare(`SELECT * FROM heartbeats WHERE day >= ?1`).bind(since).all(),
-    db.prepare(`SELECT install_id, first_day, origin FROM installs`).all(),
-    db.prepare(`SELECT day, install_id, players_played, hangs, throttled_hangs, actions, lyrics, languages, lyric_sources
+    db.prepare(`SELECT install_id, first_day, last_day, origin FROM installs`).all(),
+    db.prepare(`SELECT day, install_id, players_played, hangs, throttled_hangs, actions, lyrics, languages, lyric_sources, performance
                 FROM activity WHERE day >= ?1`)
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, received_at, signature, process, exception_type, termination_indicator,
@@ -708,9 +769,10 @@ async function loadStatsRows(db, since) {
                        termination_reasons, exception_frames, binary_uuid FROM crashes WHERE day >= ?1 AND simulated IS NOT 1`)
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, app_version, duration, since_launch, since_wake, player, windows, thermal, stack, signature, received_at,
-                       throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid
+                       throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid, app_memory
                 FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1`).bind(since).all(),
     db.prepare(`SELECT install_id FROM excluded_installs`).all(),
+    db.prepare(`SELECT * FROM first_day WHERE day >= ?1`).bind(since).all(),
   ]);
   // 每行标上安装的序号(ix,去重计数用)和是不是自己的机器(own),各份统计不再按字符串查集合。
   const excludedIDs = new Set(excluded.results.map((r) => r.install_id));
@@ -741,11 +803,15 @@ async function loadStatsRows(db, since) {
     players_played: safeJSON(a.players_played, []),
     actions: safeJSON(a.actions, {}), lyrics: safeJSON(a.lyrics, {}), languages: safeJSON(a.languages, {}),
     lyric_sources: a.lyric_sources == null ? null : safeJSON(a.lyric_sources, {}),
+    performance: a.performance == null ? null : safeJSON(a.performance, null),
   }));
   const parsedHangs = hangEvents.results.map(mark).map((h) => ({ ...h, windows: safeJSON(h.windows, []), stack: safeJSON(h.stack, []),
                                                                     throttled: safeJSON(h.throttled, []) }));
+  const lastDayByIx = new Map(installs.results.map((r) => [r.ix, r.last_day ?? null]));
+  const parsedFirstDays = firstDays.results.map(mark).map((r) => ({ ...r, last_day: lastDayByIx.get(r.ix) ?? null }));
   return { heartbeats: heartbeats.results, latest, installs: installs.results, activity: parsedActivity,
-           crashes: crashes.results, hangEvents: parsedHangs, excluded: excludedIDs, installCount: index.size, originByIx, lastBeatDay };
+           crashes: crashes.results, hangEvents: parsedHangs, excluded: excludedIDs, installCount: index.size, originByIx, lastBeatDay,
+           firstDays: parsedFirstDays };
 }
 
 function countRows(rows, key) {
@@ -917,6 +983,10 @@ function computeStats(raw, { days, now, includeExcluded }) {
                  ...hangSummary(hangEvents.results) },
     // 有卡顿的机器日占比,整体和按版本、按芯片、按版本再分芯片各一份,口径见 hangDayStats。
     hang_days: hangDayStats(beats, activity.results, raw.lastBeatDay),
+    // App 与引擎每天的内存峰值、每小时 CPU 秒数的分档,口径见 performanceStats。
+    performance: performanceStats(beats, activity.results),
+    // 新装机器装机当天的小结,按后来有没有再来分组,口径见 firstDayStats。
+    first_day: firstDayStats(raw.firstDays.filter(inWindow), now),
     // 每个动作:窗口内一共几次、几台机器做过。
     actions: ACTIONS.map((k) => ({ action: k, total: actionTotals[k] || 0, installs: actionInstalls[k] ? actionInstalls[k].size : 0 })),
     // 放过的歌各拿到哪档歌词、各是什么语言(窗口内首数之和;同一首一台机器一天只算一次)。lyrics_daily 每天一行,installs 是报了的机器数。
@@ -1027,6 +1097,65 @@ function hangDayStats(beats, activity, lastBeatDay) {
   };
 }
 
+// 性能分档(14 章决策 310):窗口内报了 performance 的机器日,每项按名单顺序列出各档的机器日数(0 也列),
+// 整体、按那天心跳的版本、按芯片各一份。days 是报了这一项的机器日数(旧版 App 不报,不算进来;某一项还没有,如当天醒着
+// 不到 10 分钟没有 CPU 分档,那一项不计)。
+function performanceStats(beats, activity) {
+  const beatOf = new Map(beats.map((h) => [h.ix + "|" + h.day, h]));
+  const group = () => ({ days: 0, ...Object.fromEntries(Object.entries(PERF_FIELDS).map(([k, list]) => [k, new Map(list.map((b) => [b, 0]))])) });
+  const total = group(), versions = new Map(), arches = new Map();
+  for (const a of activity) {
+    const p = a.performance;
+    if (!p || typeof p !== "object") continue;
+    const h = beatOf.get(a.ix + "|" + a.day);
+    const version = (h && h.app_version) || "(unknown)", arch = (h && h.arch) || "(unknown)";
+    if (!versions.has(version)) versions.set(version, group());
+    if (!arches.has(arch)) arches.set(arch, group());
+    for (const g of [total, versions.get(version), arches.get(arch)]) {
+      g.days += 1;
+      for (const k of Object.keys(PERF_FIELDS)) if (g[k].has(p[k])) g[k].set(p[k], g[k].get(p[k]) + 1);
+    }
+  }
+  const row = ({ days, ...fields }) => ({ days, ...Object.fromEntries(Object.entries(fields).map(([k, m]) => [k, [...m.entries()]])) });
+  return {
+    ...row(total),
+    by_version: [...versions].sort((x, y) => compareVersions(y[0], x[0])).map(([version, g]) => ({ version, ...row(g) })),
+    by_arch: [...arches].sort((x, y) => y[1].days - x[1].days || byText(x[0], y[0])).map(([arch, g]) => ({ arch, ...row(g) })),
+  };
+}
+
+// 装机当天小结(14 章决策 310):窗口内(按装机那天)收到的,分三组:returned = 后来又来过心跳(installs.last_day 晚于装机那天),
+// one_day = 装机满 FIRST_DAY_SETTLE_DAYS 天还没再来,recent = 装机不久、还没再来(可能还会回来)。每组:n 台;step 走到的最远一步
+// (按引导顺序,没开过引导记 (none));flags 各项为真的台数;permissions 每项权限三档各几台(那一页没要这一项的不计);trigger 怎么发出来的。
+function firstDayStats(rows, now) {
+  const settled = bjDay(now - FIRST_DAY_SETTLE_DAYS * DAY_MS);
+  const group = () => ({
+    n: 0, step: new Map([...FIRST_DAY_STEPS, "(none)"].map((s) => [s, 0])), flags: new Map(FIRST_DAY_FLAGS.map((f) => [f, 0])),
+    permissions: Object.fromEntries(FIRST_DAY_PERMISSIONS.map((k) => [k, new Map(FIRST_DAY_PERMISSION_STATES.map((s) => [s, 0]))])),
+    trigger: new Map(FIRST_DAY_TRIGGERS.map((t) => [t, 0])),
+  });
+  const groups = { all: group(), returned: group(), one_day: group(), recent: group() };
+  const column = { "full-disk": "full_disk" };
+  for (const r of rows) {
+    const which = r.last_day && r.last_day > r.day ? "returned" : r.day <= settled ? "one_day" : "recent";
+    for (const g of [groups.all, groups[which]]) {
+      g.n += 1;
+      const step = r.onboarding_step || "(none)";
+      if (g.step.has(step)) g.step.set(step, g.step.get(step) + 1);
+      for (const f of FIRST_DAY_FLAGS) if (r[f] === 1) g.flags.set(f, g.flags.get(f) + 1);
+      for (const k of FIRST_DAY_PERMISSIONS) {
+        const v = r[column[k] || k];
+        if (g.permissions[k].has(v)) g.permissions[k].set(v, g.permissions[k].get(v) + 1);
+      }
+      if (g.trigger.has(r.trigger)) g.trigger.set(r.trigger, g.trigger.get(r.trigger) + 1);
+    }
+  }
+  const out = (g) => ({ n: g.n, step: [...g.step.entries()], flags: [...g.flags.entries()],
+                        permissions: Object.fromEntries(Object.entries(g.permissions).map(([k, m]) => [k, [...m.entries()]])),
+                        trigger: [...g.trigger.entries()] });
+  return { settle_days: FIRST_DAY_SETTLE_DAYS, ...Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, out(g)])) };
+}
+
 function hangDayGroup() {
   return { days: 0, reported: 0, unsplit: 0, hang_days: 0, throttled_days: 0, any_days: 0, hangs: 0, throttled: 0, hangs_all: 0,
            m: new Set(), hm: new Set(), tm: new Set(), am: new Set() };
@@ -1064,6 +1193,7 @@ function hangSummary(parsed) {
     pageins: countBy(parsed, (h) => pageinsBucket(h.pageins)),
     main_cpu: countBy(parsed, (h) => mainCPUBucket(h.main_cpu_ms)),
     settings_page: countBy(parsed, (h) => settingsPageBucket(h)),
+    app_memory: countBy(parsed, (h) => h.app_memory || "(not reported)"),
   };
   const groups = {};
   for (const h of parsed) (groups[h.signature] ||= []).push(h);
@@ -1080,6 +1210,7 @@ function hangSummary(parsed) {
       pageins: countBy(list, (h) => pageinsBucket(h.pageins)),
       main_cpu: countBy(list, (h) => mainCPUBucket(h.main_cpu_ms)),
       settings_page: countBy(list, (h) => settingsPageBucket(h)),
+      app_memory: countBy(list, (h) => h.app_memory || "(not reported)"),
       ...binaryUUIDCounts(list),
     };
   }).sort((a, b) => b.n - a.n || b.last_at - a.last_at);

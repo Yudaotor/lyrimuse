@@ -354,6 +354,8 @@ struct OnboardingView: View {
         // 这一步"才是要庆祝的那件事。`onChange` 只在值真变了时触发,所以停在这一页不会反复
         // 重放;退回去再翻回来会再撒一阵(那是用户主动重新走到终点)。
         .onChange(of: currentStep) { _, new in
+            TelemetryFirstDay.shared.noteStep(new)
+            reportFirstDayPermissions()
             // 开场还在放就翻走了(回车键按的是「开始」):直接收掉。
             if new != .welcome, introStart != nil { skipIntro() }
             askedForPermissionOnThisPage = false
@@ -382,6 +384,7 @@ struct OnboardingView: View {
             }
         }
         // 在系统设置里授权完、窗口还在后面时,把引导带回前台(只在已授权的项多了一项的那一刻)。
+        .onChange(of: firstDayPermissions) { _, _ in reportFirstDayPermissions() }
         .onChange(of: grantedPermissionCount) { before, now in
             if OnboardingFlow.bringsBackAfterGrant(grantedBefore: before, grantedNow: now,
                                                    appIsActive: NSApp.isActive,
@@ -397,6 +400,7 @@ struct OnboardingView: View {
             goTo(index)
         }
         .onAppear {
+            TelemetryFirstDay.shared.noteStep(currentStep)
             startIntroIfNeeded()
             automation.refresh(automationTargets)
             Task { await refreshEngineRunning() }
@@ -432,7 +436,32 @@ struct OnboardingView: View {
         // "重新运行引导…"随时再来一遍。
         // 见 AuxiliaryWindowActivation 注释——只记账,不碰 Dock 图标。
         .onAppear { AuxiliaryWindowActivation.windowDidAppear("onboarding") }
-        .onDisappear { AuxiliaryWindowActivation.windowDidDisappear("onboarding") }
+        .onDisappear {
+            AuxiliaryWindowActivation.windowDidDisappear("onboarding")
+            TelemetryService.shared.onboardingEnded(completed: false)
+        }
+    }
+
+    /// 装机当天小结要的权限样子:只在走到「启用歌词引擎与权限」那一页及以后才算,没要的项不带(14 章决策 310)。
+    private var firstDayPermissions: [TelemetryPermissionKind: TelemetryFirstDay.PermissionSeen] {
+        var seen: [TelemetryPermissionKind: TelemetryFirstDay.PermissionSeen] = [:]
+        let targets = automationTargets
+        if !targets.isEmpty {
+            let statuses = targets.map { automation.status($0) }
+            seen[.automation] = statuses.allSatisfy { $0 == .authorized } ? .granted
+                : statuses.contains { $0 == .denied } ? .denied : .missing
+        }
+        let fdaTargets = fullDiskAccessTargets
+        if !fdaTargets.isEmpty { seen[.fullDisk] = fullDiskAccess.grant(fdaTargets) == .granted ? .granted : .missing }
+        if !accessibilityTargets.isEmpty { seen[.accessibility] = accessibility.trusted ? .granted : .missing }
+        return seen
+    }
+
+    private func reportFirstDayPermissions() {
+        guard let here = TelemetryFirstDay.stepNames.firstIndex(where: { $0.step == currentStep }),
+              let background = TelemetryFirstDay.stepNames.firstIndex(where: { $0.step == .background }),
+              here >= background else { return }
+        TelemetryFirstDay.shared.notePermissions(firstDayPermissions)
     }
 
     /// 进度指示。补了三件事:
@@ -562,7 +591,7 @@ struct OnboardingView: View {
                     .toggleStyle(.switch)
                     .controlSize(.mini)
             }
-            .help(L10n.t("用于改进 Lyrimuse：版本、系统、用了哪些功能和崩溃报告，不含歌名和账号"))
+            .help(L10n.t("用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号"))
             .padding(.leading, 14)
             .padding(.trailing, 10)
             .padding(.vertical, 7)
@@ -804,6 +833,7 @@ struct OnboardingView: View {
                         } else if automation.status(player) != .authorized {
                             Button(automation.actionTitle(player)) {
                                 askedForPermissionOnThisPage = true
+                                TelemetryFirstDay.shared.notePermissionAsked(.automation)
                                 automation.handleAction(player)
                             }
                                 .controlSize(.small)
@@ -886,6 +916,7 @@ struct OnboardingView: View {
             } else if !granted {
                 Button(L10n.t("打开系统设置")) {
                     askedForPermissionOnThisPage = true
+                    TelemetryFirstDay.shared.notePermissionAsked(.fullDisk)
                     fullDiskAccess.openSystemSettings()
                 }
                 .controlSize(.small)
@@ -928,6 +959,7 @@ struct OnboardingView: View {
             if !accessibility.trusted {
                 Button(accessibility.actionTitle) {
                     askedForPermissionOnThisPage = true
+                    TelemetryFirstDay.shared.notePermissionAsked(.accessibility)
                     accessibility.handleAction()
                 }
                 .controlSize(.small)
@@ -1927,6 +1959,7 @@ struct OnboardingView: View {
         if OnboardingFlow.marksCompleted(engineRunning: engineRunning) {
             settings.hasCompletedOnboarding = true
         }
+        TelemetryService.shared.onboardingEnded(completed: OnboardingFlow.marksCompleted(engineRunning: engineRunning))
         dismissWindow(id: "onboarding")
     }
 }

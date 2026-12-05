@@ -36,12 +36,21 @@ final class TelemetryService {
 
     static let firstCheckDelay: Duration = .seconds(60)
     static let checkInterval: TimeInterval = 3 * 3600
+    /// 性能分档隔多久读一次 App 和引擎(第一次在启动后 `performanceFirstSample`)。见 14 章决策 310。
+    static let performanceInterval: TimeInterval = 600
+    static let performanceFirstSample: TimeInterval = 30
+    /// 退出时发装机当天小结最多等多久;没发出去的留到下次启动再发。
+    static let firstDayQuitTimeout: TimeInterval = 2
 
     private let defaults = UserDefaults.standard
     private var timer: Timer?
     private var trustedSubscription: AnyCancellable?
+    private var playingSubscription: AnyCancellable?
+    private var firstDayTask: Task<Void, Never>?
+    private var performanceTimer: DispatchSourceTimer?
     private var started = false
     private var checking = false
+    private var sendingFirstDay = false
 
     private init() {}
 
@@ -54,12 +63,17 @@ final class TelemetryService {
     func start() {
         guard !started, Bundle.main.bundleIdentifier == LyrimuseIdentity.bundleIdentifier else { return }
         started = true
-        decideInstallOrigin()
+        if decideInstallOrigin() == .new { TelemetryFirstDay.shared.begin(day: Telemetry.day(Date())) }
         TelemetryActivity.shared.sentBefore = defaults.string(forKey: Keys.lastHeartbeatDay)
         apply(enabled: AppSettings.shared.telemetryEnabled)
         trustedSubscription = FeatureSettingsStore.shared.$trustedPlayers.sink { trusted in
             TelemetryActivity.shared.trustedBundleIDs = Set(trusted.keys)
         }
+        playingSubscription = PlaybackCoordinator.shared.$isPlayingNow.removeDuplicates().filter { $0 }.sink { _ in
+            TelemetryFirstDay.shared.notePlayed()
+        }
+        startPerformanceSampling()
+        scheduleFirstDay()
         let timer = Timer(timeInterval: Self.checkInterval, repeats: true) { _ in
             Task { @MainActor in await TelemetryService.shared.checkNow() }
         }
@@ -81,12 +95,103 @@ final class TelemetryService {
 
     private func apply(enabled: Bool) {
         TelemetryActivity.shared.isRecording = enabled
+        TelemetryFirstDay.shared.enabled = enabled
         if enabled {
             if defaults.object(forKey: Keys.enabledSince) == nil { defaults.set(Date(), forKey: Keys.enabledSince) }
         } else {
             TelemetryActivity.shared.clear()
+            TelemetryFirstDay.shared.discard()
             defaults.removeObject(forKey: Keys.enabledSince)
         }
+    }
+
+    /// 读一次 App 和引擎(引擎常驻进程按进程名找,`EngineDaemonProbe`),折进当天的性能累计。在后台队列上跑,遥测关着时记账那边不记。
+    private func startPerformanceSampling() {
+        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        timer.schedule(deadline: .now() + Self.performanceFirstSample, repeating: Self.performanceInterval, leeway: .seconds(60))
+        timer.setEventHandler {
+            let app = TelemetryPerformance.read(pid: getpid())
+            let engine = EngineDaemonProbe.daemonPID().flatMap(TelemetryPerformance.read(pid:))
+            TelemetryActivity.shared.notePerformance(app: app, engine: engine)
+        }
+        timer.resume()
+        performanceTimer = timer
+    }
+
+    /// 引导结束(走完或关掉引导窗口):记下,排上 `TelemetryFirstDay.delayAfterOnboarding` 后发装机当天小结。
+    func onboardingEnded(completed: Bool) {
+        TelemetryFirstDay.shared.noteOnboardingEnded(completed: completed)
+        scheduleFirstDay()
+    }
+
+    /// 按引导结束的时刻排一次发小结(重启后接着排剩下的时间);没到引导结束、或已经冻结 / 结束的不排。
+    private func scheduleFirstDay() {
+        firstDayTask?.cancel()
+        guard started, let at = TelemetryFirstDay.shared.scheduledAt else { return }
+        let wait = max(at.timeIntervalSinceNow, 0)
+        firstDayTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            await self.sendFirstDayIfDue()
+        }
+    }
+
+    /// 到点的冻结成小结,再把等着发的那份发一次(演练份不发)。
+    private func sendFirstDayIfDue() async {
+        guard started, AppSettings.shared.telemetryEnabled, !sendingFirstDay else { return }
+        let now = Date()
+        if let trigger = TelemetryFirstDay.shared.dueTrigger(now: now) {
+            _ = TelemetryFirstDay.shared.freeze(installID: installID(), appVersion: Self.appVersion, trigger: trigger)
+        }
+        guard let summary = TelemetryFirstDay.shared.sendable(today: Telemetry.day(now)) else { return }
+        sendingFirstDay = true
+        defer { sendingFirstDay = false }
+        let status = await post(summary, to: Telemetry.firstDayURL, operation: "first-day")
+        TelemetryFirstDay.shared.record(TelemetryFirstDay.outcome(status: status))
+    }
+
+    /// 退出时:还在记的装机当天小结按 `quit` 冻结,发一次,最多等 `firstDayQuitTimeout`;发完或超时都调 `done`。
+    /// 没有要发的返回 false、不调 `done`。发不出去的留着,下次启动的检查再发。
+    func sendFirstDayAtQuit(_ done: @escaping @MainActor () -> Void) -> Bool {
+        guard started, AppSettings.shared.telemetryEnabled, !sendingFirstDay else { return false }
+        let now = Date()
+        _ = TelemetryFirstDay.shared.freeze(installID: installID(), appVersion: Self.appVersion, trigger: TelemetryFirstDay.atQuit)
+        guard let summary = TelemetryFirstDay.shared.sendable(today: Telemetry.day(now)) else { return false }
+        sendingFirstDay = true
+        Task { @MainActor in
+            let status = await post(summary, to: Telemetry.firstDayURL, operation: "first-day", timeout: Self.firstDayQuitTimeout)
+            TelemetryFirstDay.shared.record(TelemetryFirstDay.outcome(status: status))
+            sendingFirstDay = false
+            done()
+        }
+        return true
+    }
+
+    /// 装机当天小结此刻的样子,给 `debug/telemetry-first-day` 用:记账原样、按此刻生成的小结(没冻结的按 `preview` 生成)、
+    /// 已冻结的那份,外加本机的性能累计和当天的分档。不发、不改记账。
+    func previewFirstDay() throws -> Data {
+        let state = TelemetryFirstDay.shared.state
+        let preview = state.map {
+            TelemetryFirstDay.summary(of: $0, installID: defaults.string(forKey: Keys.installID) ?? "(no install id yet)",
+                                      appVersion: Self.appVersion, trigger: "preview")
+        }
+        struct Preview: Encodable {
+            var state: TelemetryFirstDay.State?
+            var summary: TelemetryFirstDaySummary?
+            var performanceTallies: [TelemetryPerformanceTally]
+            var performanceReports: [String: TelemetryPerformanceDay]
+        }
+        let tallies = TelemetryActivity.shared.performanceTallies
+        let body = Preview(state: state, summary: preview, performanceTallies: tallies,
+                           performanceReports: Dictionary(uniqueKeysWithValues: tallies.compactMap { t in t.report.map { (t.day, $0) } }))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(body)
+    }
+
+    private static var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
     func checkNow() async {
@@ -107,6 +212,7 @@ final class TelemetryService {
                 TelemetryActivity.shared.remove(days: activity.map(\.day))
             }
         }
+        await sendFirstDayIfDue()
         await sendNewCrashes(installID: installID, env: env, today: today)
     }
 
@@ -148,14 +254,17 @@ final class TelemetryService {
     }
 
     /// 读的是上次启动留下的版本记录,所以 `start()` 必须排在 `WhatsNewCenter.shared.start()` 前面。
-    private func decideInstallOrigin() {
-        guard defaults.string(forKey: Keys.installOrigin) == nil else { return }
+    /// 返回这一次刚判出来的结论;以前判过的返回 nil(装机当天小结只给这一次判成新装的机器开)。
+    @discardableResult
+    private func decideInstallOrigin() -> TelemetryInstallOrigin? {
+        guard defaults.string(forKey: Keys.installOrigin) == nil else { return nil }
         let origin = TelemetryInstallOrigin.infer(
             hasInstallID: !(defaults.string(forKey: Keys.installID) ?? "").isEmpty,
             lastLaunched: defaults.string(forKey: WhatsNewCenter.Keys.lastLaunchedVersion),
             hasCompletedOnboarding: AppSettings.shared.hasCompletedOnboarding,
             storedBaseline: defaults.string(forKey: WhatsNewCenter.Keys.baseline))
         defaults.set(origin?.rawValue ?? "unknown", forKey: Keys.installOrigin)
+        return origin
     }
 
     private func installID() -> String {
@@ -223,14 +332,14 @@ final class TelemetryService {
 
     /// 发一条,返回 HTTP 状态码;没发(关着、编码失败)或连不上为 nil。等回应的这段时间里用户关掉了遥测,这一条照样发完,
     /// 之后不再发。
-    private func post<T: Encodable>(_ payload: T, to url: URL, operation: String) async -> Int? {
+    private func post<T: Encodable>(_ payload: T, to url: URL, operation: String, timeout: TimeInterval = 15) async -> Int? {
         guard AppSettings.shared.telemetryEnabled else { return nil }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         guard let body = try? encoder.encode(payload) else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 15
+        request.timeoutInterval = timeout
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"

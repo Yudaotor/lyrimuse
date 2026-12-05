@@ -1494,7 +1494,7 @@ Todos os ajustes da janela Ajustes, por local: 354 no total. Digite um nome no c
 - **Exportar diagnóstico**: Registros, relatórios de falhas e estado do app em um só arquivo, sem credenciais de contas. Nomes de músicas e caminhos locais continuam nele, então revise antes de publicar
 - **Registro de atividade**: O registro bruto do motor de letras, para você mesmo investigar problemas
 - **Pasta de dados**: Texto simples. Credenciais de contas, aparência e atalhos não são incluídos; para migrar tudo, use “Backup e migração”
-- **Compartilhar dados de uso anônimos**: Ajuda a melhorar o Lyrimuse: versão, sistema, recursos usados e relatórios de falhas. Nunca títulos de músicas ou contas
+- **Compartilhar dados de uso anônimos**: Ajuda a melhorar o Lyrimuse: versão, sistema, recursos usados, desempenho e relatórios de falhas. Nunca títulos de músicas ou contas
 - **Cache**: Capas e consultas que podem ser obtidas de novo
 
 ### Labs › ListenBrainz

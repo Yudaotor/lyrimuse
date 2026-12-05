@@ -2608,7 +2608,7 @@
 "现场版场次不符" = "Enregistrement live d’un autre concert";
 "玻璃浓淡" = "Densité du verre";
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Utilisez « Importer un dossier de paroles… » ou définissez un dossier surveillé ci-dessous";
-"用于改进 Lyrimuse：版本、系统、用了哪些功能和崩溃报告，不含歌名和账号" = "Aide à améliorer Lyrimuse : version, système, fonctions utilisées et rapports de plantage. Jamais de titres ni de comptes";
+"用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号" = "Aide à améliorer Lyrimuse : version, système, fonctions utilisées, performances et rapports de plantage. Jamais de titres ni de comptes";
 "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹" = "Permet de lire les morceaux locaux que vous écoutez et les fichiers de paroles et d’illustration qui les accompagnent, d’écrire les paroles dans les fichiers des morceaux et de lire le dossier que vous choisissez pour une source de paroles personnalisée";
 "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度" = "Permet de se connecter à Serato DJ sur ce Mac pour lire le morceau en cours et sa position";
 "用当前设置覆盖" = "Remplacer par les réglages actuels";

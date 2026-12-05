@@ -17,6 +17,8 @@ public enum Telemetry {
     public static let endpoint = URL(string: "https://telemetry.yudaotor.me")!
     public static let heartbeatURL = endpoint.appendingPathComponent("v1/heartbeat")
     public static let crashURL = endpoint.appendingPathComponent("v1/crash")
+    /// 装机当天小结(`TelemetryFirstDay`)。
+    public static let firstDayURL = endpoint.appendingPathComponent("v1/first-day")
     /// 负载格式版本,Worker 按它认字段。
     public static let schemaVersion = 1
     public static let maxCrashesPerDay = 5
@@ -586,10 +588,12 @@ public struct TelemetryActivityDay: Codable, Equatable, Sendable {
     public var lyricSources: [String: Int]
     /// 窗口布局轮数超限被 AppKit 接住的次数,按窗口 + pass 分,最多 `TelemetryActivity.maxLayoutLimitsPerDay` 种。
     public var layoutLimits: [TelemetryLayoutLimit]
+    /// App 与引擎当天的内存峰值、每小时 CPU 秒数的分档(`TelemetryPerformanceTally.report`);一次都没读到为 nil,编码时不带这个键。
+    public var performance: TelemetryPerformanceDay?
 
     public init(day: String, playersPlayed: [String] = [], hangs: Int = 0, throttledHangs: Int = 0, hangDetails: [TelemetryHang] = [],
                 actions: [String: Int] = [:], lyrics: [String: Int] = [:], languages: [String: Int] = [:],
-                lyricSources: [String: Int] = [:], layoutLimits: [TelemetryLayoutLimit] = []) {
+                lyricSources: [String: Int] = [:], layoutLimits: [TelemetryLayoutLimit] = [], performance: TelemetryPerformanceDay? = nil) {
         self.day = day
         self.playersPlayed = playersPlayed
         self.hangs = hangs
@@ -600,9 +604,11 @@ public struct TelemetryActivityDay: Codable, Equatable, Sendable {
         self.languages = languages
         self.lyricSources = lyricSources
         self.layoutLimits = layoutLimits
+        self.performance = performance
     }
 
-    /// 旧版本存下的活动没有 `actions`、`lyrics`、`languages`、`lyric_sources`、`hang_details`、`layout_limits`、`throttled_hangs`。
+    /// 旧版本存下的活动没有 `actions`、`lyrics`、`languages`、`lyric_sources`、`hang_details`、`layout_limits`、`throttled_hangs`、
+    /// `performance`。
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         day = try c.decode(String.self, forKey: .day)
@@ -615,11 +621,12 @@ public struct TelemetryActivityDay: Codable, Equatable, Sendable {
         languages = try c.decodeIfPresent([String: Int].self, forKey: .languages) ?? [:]
         lyricSources = try c.decodeIfPresent([String: Int].self, forKey: .lyricSources) ?? [:]
         layoutLimits = try c.decodeIfPresent([TelemetryLayoutLimit].self, forKey: .layoutLimits) ?? []
+        performance = try c.decodeIfPresent(TelemetryPerformanceDay.self, forKey: .performance)
     }
 
     enum CodingKeys: String, CodingKey {
         case day, playersPlayed = "players_played", hangs, throttledHangs = "throttled_hangs", hangDetails = "hang_details", actions, lyrics, languages
-        case lyricSources = "lyric_sources", layoutLimits = "layout_limits"
+        case lyricSources = "lyric_sources", layoutLimits = "layout_limits", performance
     }
 }
 

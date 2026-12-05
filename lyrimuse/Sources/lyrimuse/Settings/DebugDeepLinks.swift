@@ -103,6 +103,7 @@ enum DebugDeepLinks {
         case let .dragRegion(window): writeDragRegion(window)
         case .state: writeState()
         case .telemetryPreview: writeTelemetryPreview()
+        case let .telemetryFirstDay(rehearsal): writeTelemetryFirstDay(rehearsal: rehearsal)
         case .crash:
             logger.notice("debug crash: terminating on purpose")
             SimulatedCrash.record(in: LogFiles.crashNotes)
@@ -1185,6 +1186,25 @@ enum DebugDeepLinks {
                 logger.notice("debug telemetry preview written: \(url.path, privacy: .public)")
             } catch {
                 logger.error("debug telemetry preview failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// 写 `telemetry-first-day.json`;`rehearsal` 先开 / 去掉演练记账(见 `DebugCommand.telemetryFirstDay`)。
+    private static func writeTelemetryFirstDay(rehearsal: Bool?) {
+        switch rehearsal {
+        case true?: TelemetryFirstDay.shared.begin(day: Telemetry.day(Date()), rehearsal: true)
+        case false?: TelemetryFirstDay.shared.removeRehearsal()
+        case nil: break
+        }
+        let url = outputDir.appendingPathComponent("telemetry-first-day.json")
+        Task { @MainActor in
+            do {
+                try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+                try TelemetryService.shared.previewFirstDay().write(to: url, options: .atomic)
+                logger.notice("debug telemetry first-day written: \(url.path, privacy: .public)")
+            } catch {
+                logger.error("debug telemetry first-day failed: \(error.localizedDescription, privacy: .public)")
             }
         }
     }

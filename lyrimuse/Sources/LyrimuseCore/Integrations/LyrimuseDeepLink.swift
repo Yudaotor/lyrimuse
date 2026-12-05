@@ -112,6 +112,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case state
         /// 把此刻会发的那条遥测心跳写成 JSON(`telemetry-preview.json`),不发出去、不动记账。
         case telemetryPreview
+        /// 把装机当天小结的记账、此刻生成的小结和本机的性能累计写成 JSON(`telemetry-first-day.json`),不发出去
+        /// (`debug/telemetry-first-day`)。`rehearsal` 为 true(`begin=1`)时先开一份演练记账:照样记、照样到点冻结,但从不发出去,
+        /// 本机已经有真的那份时不动;false(`off=1`)去掉演练份。见 14 章决策 310。
+        case telemetryFirstDay(rehearsal: Bool?)
         /// 让 App 当场崩一次(`debug/crash`):崩之前记下这是故意的(`SimulatedCrash`),下次启动这份崩溃报告照常走诊断导出和
         /// 遥测上报,带 `simulated`,接收端统计不算。验崩溃上报整条链(主程序 UUID 等)用。
         case crash
@@ -736,6 +740,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.state)
         case ("debug", "/telemetry-preview"):
             self = .debug(.telemetryPreview)
+        case ("debug", "/telemetry-first-day"):
+            let begin = value("begin").flatMap(Self.parseBool) == true
+            let off = value("off").flatMap(Self.parseBool) == true
+            self = .debug(.telemetryFirstDay(rehearsal: begin ? true : off ? false : nil))
         case ("debug", "/crash"):
             self = .debug(.crash)
         case ("debug", "/playcount-family"):
@@ -1659,6 +1667,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [URLQueryItem(name: "window", value: window)]
             case .state: components.path = "/state"
             case .telemetryPreview: components.path = "/telemetry-preview"
+            case let .telemetryFirstDay(rehearsal):
+                components.path = "/telemetry-first-day"
+                if let rehearsal { components.queryItems = [URLQueryItem(name: rehearsal ? "begin" : "off", value: "1")] }
             case .crash: components.path = "/crash"
             case let .playCountFamily(artist, title, counts):
                 components.path = "/playcount-family"
@@ -2346,7 +2357,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     }
 
     /// `debug/onboarding-step` 的步骤名。
-    static let onboardingStepNames: [String: OnboardingStep] = [
+    public static let onboardingStepNames: [String: OnboardingStep] = [
         "welcome": .welcome, "players": .playerChoice, "browser": .browserPairing,
         "background": .background, "display": .displayMode, "notch-style": .notchStyle, "done": .done,
     ]

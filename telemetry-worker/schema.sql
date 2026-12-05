@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS activity (
                             -- 旧库:ALTER TABLE activity ADD COLUMN throttled_hangs INTEGER
   lyric_sources  TEXT,  -- {"netease:line": 47, "qq:word": 12, …},逐字 / 逐行 / 纯文本的歌显示的那份各来自哪个源,见 index.js 的 lyricSourceCounts;
                         -- 旧版 App 不报为空。旧库:ALTER TABLE activity ADD COLUMN lyric_sources TEXT
+  performance    TEXT,  -- {"app_memory": "200-400", "app_cpu": "30-60", "engine_memory": "<100", "engine_cpu": "<30"},当天的性能分档,
+                        -- 见 index.js 的 PERF_FIELDS;旧版 App 不报为空。旧库:ALTER TABLE activity ADD COLUMN performance TEXT
   PRIMARY KEY (day, install_id)
 );
 
@@ -99,11 +101,33 @@ CREATE TABLE IF NOT EXISTS hang_events (
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN settings_page TEXT
   binary_uuid  TEXT,     -- 记卡顿那个进程主程序的 Mach-O UUID(大写),比官方发版包清单分官方 / 自编构建;旧版 App 为空。
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN binary_uuid TEXT
+  app_memory   TEXT,     -- 报卡顿那一刻 App 的内存分档(index.js 的 PERF_MEMORY);旧版 App 为空。
+                         -- 旧库:ALTER TABLE hang_events ADD COLUMN app_memory TEXT
   PRIMARY KEY (day, install_id, seq)
 );
 CREATE INDEX IF NOT EXISTS hang_events_day ON hang_events(day);
 
 -- 不进统计的安装(作者自己的机器、测试机):/v1/stats 的每条查询都跳过它们,原始数据照存;删掉一行即恢复统计。
+-- 新装机器装机当天的小结(/v1/first-day),每个安装 ID 一行、只收第一份。是否类的列 1 / 0,没报为空;
+-- 权限三列是 granted / denied / skipped,引导那一页没要这一项为空。名单见 index.js 的 FIRST_DAY_*。
+CREATE TABLE IF NOT EXISTS first_day (
+  install_id           TEXT PRIMARY KEY,
+  day                  TEXT NOT NULL,     -- 装机那天(App 的本地自然日)
+  received_at          INTEGER NOT NULL,
+  app_version          TEXT,
+  trigger              TEXT,              -- 30m / quit / later
+  onboarding_step      TEXT,              -- 引导走到的最远一步;没开过引导为空
+  onboarding_completed INTEGER,
+  player_detected      INTEGER,
+  played               INTEGER,
+  lyrics_shown         INTEGER,
+  lyrics_window        INTEGER,
+  automation           TEXT,
+  full_disk            TEXT,
+  accessibility        TEXT
+);
+CREATE INDEX IF NOT EXISTS first_day_day ON first_day(day);
+
 CREATE TABLE IF NOT EXISTS excluded_installs (
   install_id TEXT PRIMARY KEY,
   note       TEXT,
