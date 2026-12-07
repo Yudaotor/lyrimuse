@@ -1070,6 +1070,7 @@
 "对唱" = "Song ca";
 "对应多首歌曲，请选择 %@" = "Khớp nhiều bài, hãy chọn %@";
 "对应歌词库中的歌曲" = "Khớp với bài trong thư viện lời";
+"对照中…" = "Đang so sánh…";
 "对齐方式" = "Căn chỉnh";
 "导入" = "Nhập";
 "导入 %@ 首" = "Nhập %@ bài";
@@ -1701,6 +1702,8 @@
 "数据来源：%@" = "Nguồn dữ liệu: %@";
 "整体延后 %@ 秒" = "Toàn bộ trễ %@ giây";
 "整体提前 %@ 秒" = "Toàn bộ sớm %@ giây";
+"整体早 %@ 秒" = "Sớm %@ giây toàn bài";
+"整体晚 %@ 秒" = "Trễ %@ giây toàn bài";
 "整句标注罗马字" = "Romaji cho cả dòng";
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Sửa toàn bộ để dán thay thế, thêm hoặc xóa dòng; đầu mỗi dòng là dấu thời gian của dòng đó";
 "整行" = "Theo dòng";
@@ -2206,6 +2209,7 @@
 "歌词在两耳" = "Lời ở hai bên";
 "歌词在中间" = "Lời ở giữa";
 "歌词在灵动岛下面另起一行，卡片变高" = "Lời hiện ở một dòng riêng bên dưới, thẻ cao hơn";
+"歌词大部分不同" = "Lời khác phần lớn";
 "歌词导入" = "Nhập lời";
 "歌词已同步显示" = "Lời bài hát đang hiển thị đồng bộ";
 "歌词布局" = "Bố cục lời";
@@ -3176,6 +3180,7 @@
 "选择要分享的句子" = "Chọn dòng để chia sẻ";
 "选择要监视的歌词文件夹" = "Chọn thư mục lời để theo dõi";
 "透明" = "Trong suốt";
+"逐句一致" = "Khớp từng dòng";
 "逐字" = "Từng chữ";
 "逐字填色时已唱部分使用此颜色" = "Màu của phần đã hát khi tô từng chữ";
 "逐字时间轴" = "Thời gian từng chữ";

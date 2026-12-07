@@ -471,6 +471,39 @@ func runLyricsManagerTests() {
             current: [l(1000, "一二三"), l(6000, "我爱我中国"), l(9000, "七八九")]))
         expectEqual(summary, LyricsCandidateComparison.Summary(changed: 1, onlyCandidate: 1, onlyCurrent: 0, retimed: 1),
                     "对照: 小结按种类计数")
+
+        // 候选列表每一行的结论(rowDigest):整体错开、扣掉错开之后还差多少、是不是大部分对不上。
+        func digest(_ candidate: [LyricsCandidateComparison.Line], _ current: [LyricsCandidateComparison.Line])
+            -> LyricsCandidateComparison.RowDigest {
+            LyricsCandidateComparison.rowDigest(LyricsCandidateComparison.align(candidate: candidate, current: current),
+                                                candidate: candidate, current: current)
+        }
+        let base = [l(1000, "第一句歌词"), l(5000, "第二句歌词"), l(9000, "第三句歌词"), l(13000, "第四句歌词")]
+        func shifted(_ ms: Int, extra: [Int: Int] = [:]) -> [LyricsCandidateComparison.Line] {
+            base.enumerated().map { i, line in l(line.timeMs.map { $0 + ms + (extra[i] ?? 0) }, line.text) }
+        }
+        let identical = digest(base, base)
+        expectEqual([identical.overallShiftMs == nil, identical.residualRetimed == 0, !identical.mostlyDifferent,
+                     identical.summary.isIdentical], [true, true, true, true], "行结论: 一样时没有整体差、没有时间差、不算大部分不同")
+        let late = digest(shifted(800), base)
+        expectEqual([late.overallShiftMs, late.residualRetimed, late.summary.retimed], [800, 0, 4],
+                    "行结论: 每句都晚 0.8 秒记成整体晚 800ms,不再各算一处时间差")
+        let lateOneOff = digest(shifted(800, extra: [2: 1500]), base)
+        expectEqual([lateOneOff.overallShiftMs, lateOneOff.residualRetimed], [800, 1],
+                    "行结论: 扣掉整体差之后仍差 0.5 秒以上的块单独计数")
+        let early = digest(shifted(-420), base)
+        expectEqual(early.overallShiftMs, -420, "行结论: 整体早记负数,不到 0.5 秒的整体差也写")
+        expectEqual(digest(shifted(200), base).overallShiftMs, nil, "行结论: 整体差不到 0.3 秒不写")
+        let twoBlocks = Array(base.prefix(2))
+        expectEqual(digest(twoBlocks.map { l($0.timeMs.map { $0 + 800 }, $0.text) }, twoBlocks).overallShiftMs, nil,
+                    "行结论: 带时间的块不到 3 块不判整体差")
+        let scattered = digest(shifted(0, extra: [0: 800, 1: -900, 2: 2000]), base)
+        expectEqual([scattered.overallShiftMs == nil, scattered.residualRetimed == scattered.summary.retimed], [true, true],
+                    "行结论: 各块差得东一个西一个时不算整体错开,时间差按原样计数")
+        let other = digest([l(1000, "完全不同的一首歌"), l(5000, "另外一些词句")], base)
+        expectEqual(other.mostlyDifferent, true, "行结论: 一半以上的字对不上算大部分不同")
+        let oneWord = digest([l(1000, "第一句歌词"), l(5000, "第二句歌曲"), l(9000, "第三句歌词"), l(13000, "第四句歌词")], base)
+        expectEqual([oneWord.mostlyDifferent, oneWord.summary.changed == 1], [false, true], "行结论: 改了一个字不算大部分不同")
     }
 
     // ---- 搜索候选歌词:「内容相同」按显示出来的行比,跟对照同一个标准 ----
@@ -2418,6 +2451,27 @@ func runLyricsManagerTests() {
                      sourceBody("private func characteristicIcon(", in: sheet).contains(".hoverNote(")],
                     [true, true, true, true, true, true],
                     "搜索候选歌词: 候选行歌名 / 歌手 / 专辑不截断,标签只画图标、悬停看名字,跟预览那排同一组")
+        // 候选行上的「跟当前使用差在哪」:对齐只在后台算、按内容缓存,面板不观察结果,只有行上那句小字跟着重画(11 章决策 193)。
+        let rowDiffStore = sourceBody("final class CandidateRowDiffStore: ObservableObject", in: sheet)
+        let rowDiffRefresh = sourceBody("func refresh(_ candidates: [LyricsSearchService.Candidate], current:", in: rowDiffStore)
+        let rowDiffWorker = sourceBody("let out = await Task.detached(priority: .utility)", in: rowDiffRefresh)
+        let rowDiffLabel = sourceBody("private struct CandidateRowDiffLabel: View", in: sheet)
+        expectEqual([sourceCount(sheet, "LyricsCandidateComparison.align(") == 2
+                         && rowDiffWorker.contains("LyricsCandidateComparison.align(")
+                         && sourceBody("private func comparison(_ c: LyricsSearchService.Candidate", in: sheet)
+                             .contains("comparisonMemo.pairs("),
+                     sourceCount(sheet, "LyricsCandidateComparison.rowDigest(") == 1 && rowDiffWorker.contains("rowDigest(")
+                         && rowDiffWorker.contains("Self.lines(input)") && rowDiffWorker.contains("Self.lines(cur)"),
+                     sourceHas(rowDiffStore, "nonisolated private static func lines(_ input: Input)"),
+                     sourceHas(sheet, "@State private var rowDiffs = CandidateRowDiffStore()")
+                         && !sheet.contains("@StateObject private var rowDiffs") && !sheet.contains("@ObservedObject private var rowDiffs"),
+                     sourceHas(rowDiffLabel, "@ObservedObject var store: LyricsSearchSheet.CandidateRowDiffStore"),
+                     sourceHas(rowDiffRefresh, "guard let current, !candidates.isEmpty else { return }")
+                         && sourceHas(rowDiffRefresh, "let todo = inputs.filter { results[Self.resultKey($0.key, cur.key)] == nil }"),
+                     sourceHas(sheet, ".task(id: rowDiffInputs) {")
+                         && candidateRowBody.contains("rowDiffLabel(c)")],
+                    [true, true, true, true, true, true, true],
+                    "搜索候选歌词: 行上的差别后台对齐(主线程只剩预览那一对)、面板不观察结果只重画那句小字、重搜开头列表空时不清缓存、只算没算过的")
         expectEqual(sheet.contains(".keyboardShortcut(.return, modifiers: .command)"), true, "搜索候选歌词: ⌘↩ 采用选中的候选")
         let service = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/LyricsManager/LyricsSearchService.swift"),

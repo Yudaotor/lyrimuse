@@ -162,6 +162,9 @@ struct LyricsSearchSheet: View {
     @State private var previewIsWide = false
     /// 对照结果按两边内容缓存(`comparison`)。
     @State private var comparisonMemo = ComparisonMemo()
+    /// 候选列表每一行跟当前使用的对照结论,后台算、按两边内容缓存(`CandidateRowDiffStore`)。用 @State 拿着、面板本身
+    /// 不观察它:结果陆续交回时只重画各行那句小字(`CandidateRowDiffLabel` 自己观察),整张面板不跟着重算。
+    @State private var rowDiffs = CandidateRowDiffStore()
     @StateObject private var nowPlaying = LyricsSearchNowPlaying()
     /// 这首在窗口开着期间放过(打开时正在放也算)。换歌后的「正在播放」那一行只在它为 true 时出。
     @State private var playedWhileOpen = false
@@ -1062,6 +1065,15 @@ struct LyricsSearchSheet: View {
                 .onAppear { takeListFocus() }
             }
         }
+        .task(id: rowDiffInputs) {
+            await rowDiffs.refresh((importedCandidate.map { [$0] } ?? []) + candidates, current: currentShown)
+        }
+    }
+
+    /// 行上的对照要重算的时机:这一批候选换了、导入了一份、当前使用换了内容。
+    private var rowDiffInputs: String {
+        [String(candidatesRevision), importedCandidate?.id ?? "",
+         currentShown.map { CandidateRowDiffStore.Input($0).key } ?? ""].joined(separator: "#")
     }
 
     /// 开窗、每轮搜索之后,候选列表一出来就把焦点交给它:↑ / ↓ 直接换候选,不用先点一下列表。查询词在这一轮发出之后
@@ -1462,6 +1474,7 @@ struct LyricsSearchSheet: View {
                                         duplicate: c.isStored || c.isImported ? nil : duplicates[c.source])
                 }
                 .padding(.top, 1)
+                rowDiffLabel(c)
             }
         }
         .padding(.horizontal, 9)
@@ -1588,6 +1601,14 @@ struct LyricsSearchSheet: View {
                 rows, embeddedOffsetMs: embedded != 0 ? embedded : LRCParser.parseOffsetMs(c.lyricsYRC))
             cache[key] = signature
             return signature
+        }
+    }
+
+    /// 这一行跟当前使用的对照结论。这一行就是当前使用、没有当前使用时不画。
+    @ViewBuilder
+    private func rowDiffLabel(_ c: LyricsSearchService.Candidate) -> some View {
+        if !isCurrentCandidate(c), let current = currentShown {
+            CandidateRowDiffLabel(store: rowDiffs, key: CandidateRowDiffStore.resultKey(c, current: current))
         }
     }
 
@@ -2124,6 +2145,96 @@ struct LyricsSearchSheet: View {
         }
     }
 
+    /// 候选列表每一行跟当前使用的对照结论(`LyricsCandidateComparison.rowDigest`)。对齐一对要几毫秒到几十毫秒(11 章决策 109),
+    /// 不能在主线程算:放到后台一条接一条算,结果攒满 `flushInterval` 再一起交回(每交回一次各行那句小字重画一遍)。
+    /// 按两边内容记:搜索结果陆续到时只算新来的;每份歌词解析出的句子也按内容记,当前使用换了只重做对齐。
+    /// 只留这一批候选用得着的,面板开着跨很多首歌也不会一直涨。见 11 章决策 193。
+    @MainActor
+    final class CandidateRowDiffStore: ObservableObject {
+        enum Result: Equatable, Sendable {
+            case digest(LyricsCandidateComparison.RowDigest)
+            case unavailable
+        }
+
+        /// 参与对照的一份歌词。`key` 只由决定对照结果的内容拼成(正文、译文影响挂靠、逐字轨影响自带偏移、歌名歌手影响署名过滤)。
+        struct Input: Sendable {
+            let key: String
+            let lyrics: String
+            let translation: String
+            let yrc: String
+            let title: String
+            let artist: String
+
+            init(_ c: LyricsSearchService.Candidate) {
+                lyrics = c.lyrics
+                translation = c.lyricsTr
+                yrc = c.lyricsYRC
+                title = c.title
+                artist = c.artist
+                key = "\(c.lyrics.hashValue)|\(c.lyricsTr.hashValue)|\(c.lyricsYRC.hashValue)|\(c.title)|\(c.artist)"
+            }
+        }
+
+        @Published private(set) var results: [String: Result] = [:]
+        /// 每份歌词参与对照的句子;不带时间戳的记空数组。
+        private var lines: [String: [LyricsCandidateComparison.Line]] = [:]
+        private static let flushInterval: Duration = .milliseconds(100)
+
+        static func resultKey(_ c: LyricsSearchService.Candidate, current: LyricsSearchService.Candidate) -> String {
+            resultKey(Input(c).key, Input(current).key)
+        }
+
+        /// 两份的 key 用单元分隔符连起来:歌名里可能有「#」「|」这类字。
+        private static func resultKey(_ candidate: String, _ current: String) -> String { candidate + "\u{1F}" + current }
+
+        func refresh(_ candidates: [LyricsSearchService.Candidate], current: LyricsSearchService.Candidate?) async {
+            // 重新搜索那一轮刚开始列表是空的:这时不清,结果陆续回来时同一份内容直接用记下的。
+            guard let current, !candidates.isEmpty else { return }
+            let cur = Input(current)
+            var seen = Set<String>()
+            let inputs = candidates.map(Input.init).filter { seen.insert($0.key).inserted }
+            let todo = inputs.filter { results[Self.resultKey($0.key, cur.key)] == nil }
+            var pending: [String: Result] = [:]
+            var lastFlush = ContinuousClock.now
+            for input in todo {
+                if Task.isCancelled { break }
+                let known = (lines[input.key], lines[cur.key])
+                let out = await Task.detached(priority: .utility) {
+                    let a = known.0 ?? Self.lines(input)
+                    let b = known.1 ?? Self.lines(cur)
+                    let result: Result = a.isEmpty || b.isEmpty ? .unavailable
+                        : .digest(LyricsCandidateComparison.rowDigest(
+                            LyricsCandidateComparison.align(candidate: a, current: b), candidate: a, current: b))
+                    return (a, b, result)
+                }.value
+                lines[input.key] = out.0
+                lines[cur.key] = out.1
+                pending[Self.resultKey(input.key, cur.key)] = out.2
+                if ContinuousClock.now - lastFlush >= Self.flushInterval {
+                    results.merge(pending) { $1 }
+                    pending = [:]
+                    lastFlush = .now
+                }
+            }
+            if !pending.isEmpty { results.merge(pending) { $1 } }
+            let keep = Set(inputs.map(\.key) + [cur.key])
+            // 没删掉什么就不写回:每次写回各行的小字都要重画一遍。
+            let kept = results.filter { keep.contains(String($0.key.prefix { $0 != "\u{1F}" })) }
+            if kept.count != results.count { results = kept }
+            lines = lines.filter { keep.contains($0.key) }
+        }
+
+        /// 同预览的 `PreviewRowsMemo`:走播放引擎取显示出来的行,自带偏移先看整行歌词、为 0 再看逐字。
+        nonisolated private static func lines(_ input: Input) -> [LyricsCandidateComparison.Line] {
+            let rows = LyricsPreviewText.rows(lyrics: input.lyrics, translation: input.translation,
+                                              title: input.title, artist: input.artist)
+            guard rows.contains(where: { $0.timeMs != nil }) else { return [] }
+            let embedded = LRCParser.parseOffsetMs(input.lyrics)
+            return LyricsCandidateComparison.lines(
+                rows, embeddedOffsetMs: embedded != 0 ? embedded : LRCParser.parseOffsetMs(input.yrc))
+        }
+    }
+
     /// 「与当前使用相比：3 处文字不同、多 2 句和 1 处时间相差超过 0.5 秒」;词和时间都一样时说一致,只是分行不同时
     /// 也说一致、补一句分行不同。分行不同不算差别,有别的差别时不提。繁简写法不同也不算差别(不标字),但采用后
     /// 显示的字会变,一律提一句。
@@ -2626,5 +2737,77 @@ struct WindowSurfaceCapture: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {
         // 推到下一拍:attach 会改 @Published 的 isVisible,不能在视图更新当中改。
         if let window = nsView.window { DispatchQueue.main.async { surface.attach(window) } }
+    }
+}
+
+/// 候选行上那句「跟当前使用差在哪」。自己观察 `CandidateRowDiffStore`:结果交回时只重画这一小块。
+private struct CandidateRowDiffLabel: View {
+    @ObservedObject var store: LyricsSearchSheet.CandidateRowDiffStore
+    let key: String
+
+    var body: some View {
+        switch store.results[key] {
+        case .digest(let d)?:
+            // 分数那一行下面一行灰色小字,前面一颗带颜色的小图标;悬停给整句。
+            let t = Self.text(d)
+            Label {
+                Text(t.short).foregroundStyle(.secondary)
+            } icon: {
+                Image(systemName: t.icon).foregroundStyle(t.tint)
+            }
+            .font(.caption2)
+            .fixedSize(horizontal: false, vertical: true)
+            .hoverNote(t.full)
+            .accessibilityLabel(t.full)
+        case .unavailable?:
+            EmptyView()
+        case nil:
+            Text(L10n.t("对照中…"))
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+        }
+    }
+
+    struct Texts {
+        let short: String
+        let full: String
+        let icon: String
+        let tint: Color
+    }
+
+    /// 行上的短句和悬停的整句。计数口径同预览里的 `comparisonSummary`(改字、时间差按块,只一边有的按句);时间轴整体错开时
+    /// 写「整体晚 0.42 秒」,不再把错开的每一块各算一处时间差。
+    static func text(_ d: LyricsCandidateComparison.RowDigest) -> Texts {
+        let s = d.summary
+        var parts: [String] = []
+        if s.changed > 0 { parts.append(String(format: L10n.plural("%@ 处文字不同", count: s.changed), "\(s.changed)")) }
+        if s.onlyCandidate > 0 { parts.append(String(format: L10n.plural("多 %@ 句", count: s.onlyCandidate), "\(s.onlyCandidate)")) }
+        if s.onlyCurrent > 0 { parts.append(String(format: L10n.plural("少 %@ 句", count: s.onlyCurrent), "\(s.onlyCurrent)")) }
+        let textSame = parts.isEmpty
+        if let shift = d.overallShiftMs {
+            parts.append(String(format: shift < 0 ? L10n.t("整体早 %@ 秒") : L10n.t("整体晚 %@ 秒"),
+                                LyricsCompareLayout.secondsText(shift)))
+        }
+        if d.residualRetimed > 0 {
+            parts.append(String(format: L10n.plural("%@ 处时间相差超过 0.5 秒", count: d.residualRetimed), "\(d.residualRetimed)"))
+        }
+        if d.mostlyDifferent {
+            return Texts(short: L10n.t("歌词大部分不同"), full: String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts)),
+                         icon: "xmark.circle", tint: .red)
+        }
+        if parts.isEmpty {
+            let full = s.scriptVariants > 0 ? L10n.t("与当前使用的歌词文字一致，仅繁简写法不同")
+                : s.resegmented > 0 ? L10n.t("与当前使用的歌词文字一致，仅分行不同")
+                : L10n.t("与当前使用的歌词逐句一致")
+            let short = s.scriptVariants > 0 ? L10n.t("文字一致") + " · " + L10n.t("繁简写法不同")
+                : s.resegmented > 0 ? L10n.t("文字一致") + " · " + L10n.t("分行不同")
+                : L10n.t("逐句一致")
+            return Texts(short: short, full: full, icon: "checkmark.circle", tint: .green)
+        }
+        let full = String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts))
+        if textSame {
+            return Texts(short: ([L10n.t("文字一致")] + parts).joined(separator: " · "), full: full, icon: "clock", tint: .blue)
+        }
+        return Texts(short: parts.joined(separator: " · "), full: full, icon: "arrow.left.arrow.right.circle", tint: .orange)
     }
 }

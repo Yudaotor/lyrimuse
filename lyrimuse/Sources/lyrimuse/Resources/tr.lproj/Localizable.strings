@@ -1070,6 +1070,7 @@
 "对唱" = "Düetler";
 "对应多首歌曲，请选择 %@" = "Birden çok parçayla eşleşiyor, birini seçin %@";
 "对应歌词库中的歌曲" = "Arşivdeki bir parçayla eşleşti";
+"对照中…" = "Karşılaştırılıyor…";
 "对齐方式" = "Hizalama";
 "导入" = "İçe Aktar";
 "导入 %@ 首" = "%@ Parçayı İçe Aktar";
@@ -1701,6 +1702,8 @@
 "数据来源：%@" = "Veri kaynağı: %@";
 "整体延后 %@ 秒" = "Tümüyle %@ sn geç";
 "整体提前 %@ 秒" = "Tümüyle %@ sn erken";
+"整体早 %@ 秒" = "Genel olarak %@ sn erken";
+"整体晚 %@ 秒" = "Genel olarak %@ sn geç";
 "整句标注罗马字" = "Satırın tamamı için romaji";
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Yapıştırmak, satır eklemek veya silmek için metnin tamamını düzenleyin; her satır kendi zaman damgasıyla başlar";
 "整行" = "Satır satır";
@@ -2206,6 +2209,7 @@
 "歌词在两耳" = "Yanlarda Sözler";
 "歌词在中间" = "Ortada Sözler";
 "歌词在灵动岛下面另起一行，卡片变高" = "Sözler altta ayrı bir satırda görünür, kart uzar";
+"歌词大部分不同" = "Şarkı sözleri büyük ölçüde farklı";
 "歌词导入" = "Şarkı Sözü İçe Aktarma";
 "歌词已同步显示" = "Şarkı sözleri gösteriliyor";
 "歌词布局" = "Şarkı Sözü Yerleşimi";
@@ -3176,6 +3180,7 @@
 "选择要分享的句子" = "Paylaşılacak satırları seçin";
 "选择要监视的歌词文件夹" = "İzlenecek şarkı sözü klasörünü seçin";
 "透明" = "Saydam";
+"逐句一致" = "Satır satır aynı";
 "逐字" = "Kelime kelime";
 "逐字填色时已唱部分使用此颜色" = "Sözler kelime kelime dolarken söylenmiş kısmın rengi";
 "逐字时间轴" = "Kelime zamanlaması";

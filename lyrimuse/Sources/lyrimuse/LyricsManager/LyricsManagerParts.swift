@@ -1269,9 +1269,13 @@ enum LyricsCompareLayout {
     /// 「早 0.52 秒」「晚 1.2 秒」:这条候选比当前使用早 / 晚多少。不到 1 秒写两位小数:门槛是 0.5 秒,一位小数会把
     /// 0.52 写成「0.5」,跟小结里的「超过 0.5 秒」对不上。
     static func deltaText(_ deltaMs: Int) -> String {
+        String(format: deltaMs < 0 ? L10n.t("早 %@ 秒") : L10n.t("晚 %@ 秒"), secondsText(deltaMs))
+    }
+
+    /// 时间差的秒数(不带正负):不到 1 秒写两位小数,否则一位。
+    static func secondsText(_ deltaMs: Int) -> String {
         let value = Double(abs(deltaMs)) / 1000
-        let seconds = String(format: value < 1 ? "%.2f" : "%.1f", value)
-        return String(format: deltaMs < 0 ? L10n.t("早 %@ 秒") : L10n.t("晚 %@ 秒"), seconds)
+        return String(format: value < 1 ? "%.2f" : "%.1f", value)
     }
 
     /// 行首那道竖线的颜色:改了字橙、只有候选有绿、只有当前有红;字全对得上的(含只是分行不同)不画,不跟真差别抢眼。

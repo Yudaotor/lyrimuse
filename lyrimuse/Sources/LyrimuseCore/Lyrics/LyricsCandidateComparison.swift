@@ -56,7 +56,7 @@ public enum LyricsCandidateComparison {
     }
 
     /// 对照下来各种差别有几处:改了字和分行不同按块数,只一边有的按句数,时间差按块数。
-    public struct Summary: Equatable {
+    public struct Summary: Equatable, Sendable {
         public var changed = 0
         public var onlyCandidate = 0
         public var onlyCurrent = 0
@@ -80,7 +80,7 @@ public enum LyricsCandidateComparison {
     }
 
     /// 参与对照的一句:时间是这份歌词实际生效的时间(LRC 时间戳减去它自带的 `[offset:]`),没有时间戳为 nil。
-    public struct Line: Equatable {
+    public struct Line: Equatable, Sendable {
         public let timeMs: Int?
         public let text: String
 
@@ -303,5 +303,69 @@ public enum LyricsCandidateComparison {
         let matchedB = Set(matches.map(\.1))
         return (Set(ta.indices.filter { !matchedA.contains($0) }.map { ta[$0].offset }),
                 Set(tb.indices.filter { !matchedB.contains($0) }.map { tb[$0].offset }))
+    }
+}
+
+extension LyricsCandidateComparison {
+    /// 候选列表每一行上那句「跟当前使用差在哪」要的结论:`summary` 之外再看时间轴是不是整体错开、是不是大部分都对不上。
+    /// 只读 `align` 的结果,不改对齐本身。
+    public struct RowDigest: Equatable, Sendable {
+        public let summary: Summary
+        /// 整体时间差(候选减当前,毫秒,正数是候选晚):各块开头那句的时间差取中位数;至少 `shiftMinBlocks` 块带时间、
+        /// 七成以上的块离中位数不超过 `shiftSpreadMs`、中位数的绝对值至少 `shiftMinMs` 时才有。
+        public let overallShiftMs: Int?
+        /// 扣掉整体时间差之后仍差超过 `retimeThresholdMs` 的块数;没有整体时间差时等于 `summary.retimed`。
+        public let residualRetimed: Int
+        /// 两边对不上的字(改了的字、只一边有的句子里的字)占两边全部字数的一半以上:多半不是同一份词。
+        public let mostlyDifferent: Bool
+
+        public init(summary: Summary, overallShiftMs: Int?, residualRetimed: Int, mostlyDifferent: Bool) {
+            self.summary = summary
+            self.overallShiftMs = overallShiftMs
+            self.residualRetimed = residualRetimed
+            self.mostlyDifferent = mostlyDifferent
+        }
+    }
+
+    static let shiftMinMs = 300
+    static let shiftSpreadMs = 300
+    static let shiftMinBlocks = 3
+
+    /// `pairs` 是 `align(candidate:current:)` 对这两份的结果。见 11 章决策 193。
+    public static func rowDigest(_ pairs: [Pair], candidate: [Line], current: [Line]) -> RowDigest {
+        let summary = summary(pairs)
+        var deltas: [Int] = []
+        var totalChars = 0
+        var diffChars = 0
+        func letterCount(_ text: String) -> Int { text.reduce(0) { $0 + ($1.isLetter || $1.isNumber ? 1 : 0) } }
+        for line in candidate { totalChars += letterCount(line.text) }
+        for line in current { totalChars += letterCount(line.text) }
+        for pair in pairs {
+            switch pair.kind {
+            case .onlyCandidate:
+                if let i = pair.candidate { diffChars += letterCount(candidate[i].text) }
+            case .onlyCurrent:
+                for j in pair.current { diffChars += letterCount(current[j].text) }
+            case .same, .resegmented, .changed:
+                diffChars += pair.candidateMarks.count + pair.currentMarks.reduce(0) { $0 + $1.count }
+                if !pair.continuation, let i = pair.candidate, let j = pair.current.first,
+                   let ti = candidate[i].timeMs, let tj = current[j].timeMs {
+                    deltas.append(ti - tj)
+                }
+            }
+        }
+        var shift: Int?
+        var residual = summary.retimed
+        if deltas.count >= shiftMinBlocks {
+            let sorted = deltas.sorted()
+            let median = sorted[sorted.count / 2]
+            let near = deltas.filter { abs($0 - median) <= shiftSpreadMs }.count
+            if abs(median) >= shiftMinMs, near * 10 >= deltas.count * 7 {
+                shift = median
+                residual = deltas.filter { abs($0 - median) > retimeThresholdMs }.count
+            }
+        }
+        return RowDigest(summary: summary, overallShiftMs: shift, residualRetimed: residual,
+                         mostlyDifferent: totalChars > 0 && diffChars * 2 >= totalChars)
     }
 }

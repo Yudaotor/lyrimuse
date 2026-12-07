@@ -1131,6 +1131,7 @@
 "对唱" = "Duette";
 "对应多首歌曲，请选择 %@" = "Passt zu mehreren Titeln, bitte wählen %@";
 "对应歌词库中的歌曲" = "Einem Titel der Bibliothek zugeordnet";
+"对照中…" = "Wird verglichen …";
 "对齐方式" = "Ausrichtung";
 "导入" = "Importieren";
 "导入 %@ 首" = "%@ Titel importieren";
@@ -1787,6 +1788,8 @@
 "数据来源：%@" = "Datenquelle: %@";
 "整体延后 %@ 秒" = "Insgesamt %@ s später";
 "整体提前 %@ 秒" = "Insgesamt %@ s früher";
+"整体早 %@ 秒" = "Insgesamt %@ s früher";
+"整体晚 %@ 秒" = "Insgesamt %@ s später";
 "整句标注罗马字" = "Romaji für die ganze Zeile";
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Bearbeite den ganzen Text, um Zeilen einzufügen, hinzuzufügen oder zu entfernen; jede Zeile beginnt mit ihrem Zeitstempel";
 "整行" = "Zeilenweise";
@@ -2300,6 +2303,7 @@
 "歌词在两耳" = "Liedtext in Ohren";
 "歌词在中间" = "Liedtext mittig";
 "歌词在灵动岛下面另起一行，卡片变高" = "Der Liedtext bekommt darunter eine eigene Zeile, die Karte wird höher";
+"歌词大部分不同" = "Liedtext größtenteils anders";
 "歌词导入" = "Liedtext-Import";
 "歌词已同步显示" = "Liedtext wird angezeigt";
 "歌词布局" = "Liedtext-Layout";
@@ -3282,6 +3286,7 @@
 "选择要分享的句子" = "Wähle die Zeilen zum Teilen";
 "选择要监视的歌词文件夹" = "Wähle den Liedtext-Ordner, der überwacht werden soll";
 "透明" = "Transparent";
+"逐句一致" = "Stimmt Zeile für Zeile überein";
 "逐字" = "Wort für Wort";
 "逐字填色时已唱部分使用此颜色" = "Farbe des gesungenen Teils beim wortweisen Füllen";
 "逐字时间轴" = "Wort-Timing";
