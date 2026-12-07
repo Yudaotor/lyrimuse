@@ -1702,8 +1702,8 @@
 "数据来源：%@" = "Veri kaynağı: %@";
 "整体延后 %@ 秒" = "Tümüyle %@ sn geç";
 "整体提前 %@ 秒" = "Tümüyle %@ sn erken";
-"整体早 %@ 秒" = "Genel olarak %@ sn erken";
-"整体晚 %@ 秒" = "Genel olarak %@ sn geç";
+"整体早 %@ 秒" = "genel olarak %@ sn erken";
+"整体晚 %@ 秒" = "genel olarak %@ sn geç";
 "整句标注罗马字" = "Satırın tamamı için romaji";
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Yapıştırmak, satır eklemek veya silmek için metnin tamamını düzenleyin; her satır kendi zaman damgasıyla başlar";
 "整行" = "Satır satır";
@@ -1727,6 +1727,9 @@
 "文件过大，无法导入" = "Dosya içe aktarılamayacak kadar büyük";
 "文字" = "Metin";
 "文字一致" = "Metni Aynı";
+"文字一致 · %@" = "Metin aynı · %@";
+"文字一致 · 分行不同" = "Metin aynı · satırlara bölünüşü farklı";
+"文字一致 · 繁简写法不同" = "Metin aynı · Basitleştirilmiş/Geleneksel Çince yazımı farklı";
 "文字不透明度" = "Metin Opaklığı";
 "文字描边" = "Metin Konturu";
 "文字颜色" = "Metin Rengi";

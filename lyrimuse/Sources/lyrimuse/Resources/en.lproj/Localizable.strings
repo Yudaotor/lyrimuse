@@ -1813,6 +1813,9 @@
 "文件过大，无法导入" = "The file is too large to import";
 "文字" = "Text";
 "文字一致" = "Same Wording";
+"文字一致 · %@" = "Same words · %@";
+"文字一致 · 分行不同" = "Same words · different line breaks";
+"文字一致 · 繁简写法不同" = "Same words · other Chinese script";
 "文字不透明度" = "Text Opacity";
 "文字描边" = "Text Outline";
 "文字颜色" = "Text Color";

@@ -29,6 +29,47 @@ final class LyricsSearchService {
     /// `debug/lyrics-search-mute?stored=0`:「搜索歌词…」当作缓存里存着的那一版读不到。
     @MainActor static var debugHidesStored = false
 
+    /// 设定 `debug/lyrics-search-mute` 的两样状态;`?off=1` 和 `debug/restore` 都传空,一起收掉。
+    @MainActor static func setDebugMute(sources: [String], hidesStored: Bool) {
+        debugMutedSources.withLock { $0 = Set(sources) }
+        debugHidesStored = hidesStored
+    }
+
+    /// `debug/lyrics-search-pad`:候选不到这么多条时拿已有的做变体补满,0 = 不补。在读子进程输出的队列上读。
+    nonisolated static let debugPadCount = OSAllocatedUnfairLock(initialState: 0)
+    /// `debug/lyrics-search-pad?row-diff=0`:候选行上不算、不画跟当前使用的对照。
+    @MainActor static var debugRowDiffOff = false
+
+    /// 设定 `debug/lyrics-search-pad` 的两样状态;`?off=1` 和 `debug/restore` 都传 0 / true,一起收掉。
+    @MainActor static func setDebugPad(count: Int, rowDiff: Bool) {
+        debugPadCount.withLock { $0 = count }
+        debugRowDiffOff = !rowDiff
+    }
+
+    /// 补满到 `count` 条:按轮数 r = 1, 2, … 给每条原有候选各做一个变体(`LyricsSearchDebugPadding.variant`,来源名后缀
+    /// `-pad<r>`),凑够为止。变体只由原候选和 r 定:结果陆续到、排序变了,已经补上的内容不变,行上对照不用重算。
+    nonisolated static func debugPadded(_ candidates: [Candidate], to count: Int) -> [Candidate] {
+        guard !candidates.isEmpty, candidates.count < count else { return candidates }
+        var out = candidates
+        var round = 1
+        while out.count < count {
+            for c in candidates where out.count < count { out.append(debugVariant(c, round: round)) }
+            round += 1
+        }
+        return out
+    }
+
+    nonisolated private static func debugVariant(_ c: Candidate, round: Int) -> Candidate {
+        let lyrics = LyricsSearchDebugPadding.variant(c.lyrics, round: round)
+        return Candidate(source: c.source + "-pad\(round)", lyrics: lyrics, lyricsTr: c.lyricsTr, lyricsRoma: c.lyricsRoma,
+                         lyricsYRC: c.lyricsYRC, lyricsBG: c.lyricsBG, lyricsTrLang: c.lyricsTrLang, lyricsTrFrom: c.lyricsTrFrom,
+                         hasWordTiming: c.hasWordTiming, score: c.score, scoreTerms: c.scoreTerms, title: c.title,
+                         artist: c.artist, album: c.album, coverURL: c.coverURL, isPlainTextOnly: c.isPlainTextOnly,
+                         lineCount: Candidate.countLines(of: lyrics), fingerprint: ManualPickLock.fingerprint(lyrics: lyrics),
+                         timeline: LyricsCandidateDuplicates.lineTimestamps(lyrics),
+                         sourceDurationSecs: c.sourceDurationSecs, durationBorrowedFrom: c.durationBorrowedFrom)
+    }
+
     /// 一个发起方:一个搜索面板(「搜索歌词…」窗口里的那一个)。调用方各自在 @State 里持有一个。
     ///
     /// 在跑的子进程按发起方分开记:同一个发起方起新一轮时把自己上一轮杀掉(「重新搜索」在搜索途中也放开,
@@ -650,8 +691,10 @@ final class LyricsSearchService {
                     }
                     box.lastUpdate = raw
                     let muted = Self.debugMutedSources.withLock { $0 }
+                    let padCount = Self.debugPadCount.withLock { $0 }
                     let update = SearchUpdate(
-                        candidates: raw.candidates.map(Candidate.init).filter { !muted.contains($0.source) },
+                        candidates: Self.debugPadded(raw.candidates.map(Candidate.init).filter { !muted.contains($0.source) },
+                                                     to: padCount),
                         networkLooksDown: raw.networkLooksDown,
                         // 可选 + 兜底 0:字段缺失不该让整行解码失败、把这一批候选整批丢掉。
                         sourcesDone: raw.sourcesDone ?? 0,

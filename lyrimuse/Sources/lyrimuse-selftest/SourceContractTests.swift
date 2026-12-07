@@ -5403,7 +5403,7 @@ func runSourceContractSettingsTests() {
         expectEqual(sheet.contains("private var effectiveCurrentSource: String? { appliedSource ?? host.source }")
                     && sourceHas(sheet, ".onChange(of: markedInstrumental) { _, _ in\n            storedCandidate = makeStoredCandidate()")
                     && sheet.contains("[originalArtist, originalTitle, originalAlbum, songKey, String(durationSecs)]")
-                    && sheet.contains("String(c.lyrics.hashValue), String(current.lyrics.hashValue)"), true,
+                    && sheet.contains("String(Self.byteHash(c.lyrics)), String(Self.byteHash(current.lyrics))"), true,
                     "搜索候选歌词: 逐批回调读宿主的最新值、撤标后重建「当前使用」、同名另一份录音也重搜、对照缓存看时间轴")
         expectEqual((read("LyricsManager/LyricsSearchService.swift") ?? "").contains("if handle.isCancelled { process.terminate() }"), true,
                     "搜索候选歌词: 取消落在登记和起进程之间时,进程起来之后马上停")

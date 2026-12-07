@@ -3,6 +3,7 @@ import Combine
 import LyrimuseCore
 import SwiftUI
 import UniformTypeIdentifiers
+import os
 
 // "联网搜索候选歌词"弹窗。左边一块浮起来的侧栏:查询词(歌名 / 歌手 / 专辑)、「重新搜索」和搜出来的
 // 候选(来源 + 分数 + 是否逐字);右边是选中候选的预览,"采用此候选"把内容交回调用方
@@ -1073,8 +1074,18 @@ struct LyricsSearchSheet: View {
             }
         }
         .task(id: rowDiffInputs) {
+            guard !LyricsSearchService.debugRowDiffOff else { return }
             await rowDiffs.refresh((importedCandidate.map { [$0] } ?? []) + candidates, current: currentShown)
         }
+    }
+
+    /// 整份歌词当缓存 key 用的哈希,按 UTF-8 字节算。这些 key 在主线程上每批结果、每次重画都要算,`String.hashValue`
+    /// 逐个字符做 Unicode 规范化,整份歌词慢一两个数量级;写法不同、规范化后相同的两份记成两个 key,只是多算一次。
+    static func byteHash(_ text: String) -> Int {
+        var hasher = Hasher()
+        var copy = text
+        copy.withUTF8 { hasher.combine(bytes: UnsafeRawBufferPointer($0)) }
+        return hasher.finalize()
     }
 
     /// 行上的对照要重算的时机:这一批候选换了、导入了一份、当前使用换了内容。
@@ -1603,7 +1614,7 @@ struct LyricsSearchSheet: View {
         }
 
         private static func key(_ c: LyricsSearchService.Candidate) -> String {
-            "\(c.id)|\(c.title)|\(c.artist)|\(c.lyrics.hashValue)|\(c.lyricsYRC.hashValue)"
+            "\(c.id)|\(c.title)|\(c.artist)|\(LyricsSearchSheet.byteHash(c.lyrics))|\(LyricsSearchSheet.byteHash(c.lyricsYRC))"
         }
 
         private func signature(_ c: LyricsSearchService.Candidate, key: String) -> (fingerprint: String, timeline: [[Int]]) {
@@ -1620,7 +1631,7 @@ struct LyricsSearchSheet: View {
     /// 这一行跟当前使用的对照结论。这一行就是当前使用、没有当前使用时不画。
     @ViewBuilder
     private func rowDiffLabel(_ c: LyricsSearchService.Candidate) -> some View {
-        if !isCurrentCandidate(c), let current = currentShown {
+        if !isCurrentCandidate(c), !LyricsSearchService.debugRowDiffOff, let current = currentShown {
             CandidateRowDiffLabel(store: rowDiffs, key: CandidateRowDiffStore.resultKey(c, current: current))
         }
     }
@@ -2137,7 +2148,7 @@ struct LyricsSearchSheet: View {
             // 指纹只看词不看时间:词和行数不变、只是时间轴变了(引擎重挂时间轴、同一个源换了一条录音)时,
             // 两份正文的哈希也要并进来,不然「时间相差」的计数和对齐还是旧的。
             key: [c.id, c.fingerprint, current.id, current.fingerprint,
-                  String(c.lyrics.hashValue), String(current.lyrics.hashValue),
+                  String(Self.byteHash(c.lyrics)), String(Self.byteHash(current.lyrics)),
                   String(rows.embeddedOffsetMs), String(currentRows.embeddedOffsetMs),
                   String(rows.plain.count), String(currentRows.plain.count)].joined(separator: "|")
         ) {
@@ -2188,7 +2199,8 @@ struct LyricsSearchSheet: View {
                 yrc = c.lyricsYRC
                 title = c.title
                 artist = c.artist
-                key = "\(c.lyrics.hashValue)|\(c.lyricsTr.hashValue)|\(c.lyricsYRC.hashValue)|\(c.title)|\(c.artist)"
+                key = "\(LyricsSearchSheet.byteHash(c.lyrics))|\(LyricsSearchSheet.byteHash(c.lyricsTr))|"
+                    + "\(LyricsSearchSheet.byteHash(c.lyricsYRC))|\(c.title)|\(c.artist)"
             }
         }
 
@@ -2196,6 +2208,12 @@ struct LyricsSearchSheet: View {
         /// 每份歌词参与对照的句子;不带时间戳的记空数组。
         private var lines: [String: [LyricsCandidateComparison.Line]] = [:]
         private static let flushInterval: Duration = .milliseconds(100)
+        /// 每轮算完记一行用了多久(`row diffs: 算了几条/要算几条 of 这一批几条 in 墙钟 ms`),量候选多时的耗时用。
+        private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "lyrics-search-rows")
+
+        private static func ms(_ d: Duration) -> Int {
+            Int(d.components.seconds * 1000 + d.components.attoseconds / 1_000_000_000_000_000)
+        }
 
         static func resultKey(_ c: LyricsSearchService.Candidate, current: LyricsSearchService.Candidate) -> String {
             resultKey(Input(c).key, Input(current).key)
@@ -2212,21 +2230,29 @@ struct LyricsSearchSheet: View {
             let inputs = candidates.map(Input.init).filter { seen.insert($0.key).inserted }
             let todo = inputs.filter { results[Self.resultKey($0.key, cur.key)] == nil }
             var pending: [String: Result] = [:]
-            var lastFlush = ContinuousClock.now
+            let started = ContinuousClock.now
+            var lastFlush = started
+            var done = 0
+            var workerTotal: Duration = .zero
+            var workerMax: Duration = .zero
             for input in todo {
                 if Task.isCancelled { break }
                 let known = (lines[input.key], lines[cur.key])
                 let out = await Task.detached(priority: .utility) {
+                    let t0 = ContinuousClock.now
                     let a = known.0 ?? Self.lines(input)
                     let b = known.1 ?? Self.lines(cur)
                     let result: Result = a.isEmpty || b.isEmpty ? .unavailable
                         : .digest(LyricsCandidateComparison.rowDigest(
                             LyricsCandidateComparison.align(candidate: a, current: b), candidate: a, current: b))
-                    return (a, b, result)
+                    return (a, b, result, ContinuousClock.now - t0)
                 }.value
                 lines[input.key] = out.0
                 lines[cur.key] = out.1
                 pending[Self.resultKey(input.key, cur.key)] = out.2
+                done += 1
+                workerTotal += out.3
+                workerMax = max(workerMax, out.3)
                 if ContinuousClock.now - lastFlush >= Self.flushInterval {
                     results.merge(pending) { $1 }
                     pending = [:]
@@ -2234,6 +2260,9 @@ struct LyricsSearchSheet: View {
                 }
             }
             if !pending.isEmpty { results.merge(pending) { $1 } }
+            if !todo.isEmpty {
+                Self.logger.notice("row diffs: \(done, privacy: .public)/\(todo.count, privacy: .public) of \(inputs.count, privacy: .public) in \(Self.ms(ContinuousClock.now - started), privacy: .public) ms, worker total \(Self.ms(workerTotal), privacy: .public) ms, slowest \(Self.ms(workerMax), privacy: .public) ms")
+            }
             let keep = Set(inputs.map(\.key) + [cur.key])
             // 没删掉什么就不写回:每次写回各行的小字都要重画一遍。
             let kept = results.filter { keep.contains(String($0.key.prefix { $0 != "\u{1F}" })) }
@@ -2794,7 +2823,8 @@ private struct CandidateRowDiffLabel: View {
     }
 
     /// 行上的短句和悬停的整句。计数口径同预览里的 `comparisonSummary`(改字、时间差按块,只一边有的按句);时间轴整体错开时
-    /// 写「整体晚 0.42 秒」,不再把错开的每一块各算一处时间差。
+    /// 写「整体晚 0.42 秒」,不再把错开的每一块各算一处时间差。「文字一致 · …」用整句键,别拿「文字一致」跟别的片段拼:
+    /// 它在别处是标签,有的语言首字母大写、跟后面的片段性数不搭。
     static func text(_ d: LyricsCandidateComparison.RowDigest) -> Texts {
         let s = d.summary
         var parts: [String] = []
@@ -2817,14 +2847,14 @@ private struct CandidateRowDiffLabel: View {
             let full = s.scriptVariants > 0 ? L10n.t("与当前使用的歌词文字一致，仅繁简写法不同")
                 : s.resegmented > 0 ? L10n.t("与当前使用的歌词文字一致，仅分行不同")
                 : L10n.t("与当前使用的歌词逐句一致")
-            let short = s.scriptVariants > 0 ? L10n.t("文字一致") + " · " + L10n.t("繁简写法不同")
-                : s.resegmented > 0 ? L10n.t("文字一致") + " · " + L10n.t("分行不同")
+            let short = s.scriptVariants > 0 ? L10n.t("文字一致 · 繁简写法不同")
+                : s.resegmented > 0 ? L10n.t("文字一致 · 分行不同")
                 : L10n.t("逐句一致")
             return Texts(short: short, full: full, icon: "checkmark.circle", tint: .green)
         }
         let full = String(format: L10n.t("与当前使用相比：%@"), L10n.list(parts))
         if textSame {
-            return Texts(short: ([L10n.t("文字一致")] + parts).joined(separator: " · "), full: full, icon: "clock", tint: .blue)
+            return Texts(short: String(format: L10n.t("文字一致 · %@"), parts.joined(separator: " · ")), full: full, icon: "clock", tint: .blue)
         }
         return Texts(short: parts.joined(separator: " · "), full: full, icon: "arrow.left.arrow.right.circle", tint: .orange)
     }

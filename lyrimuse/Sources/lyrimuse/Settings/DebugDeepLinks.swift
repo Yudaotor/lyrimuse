@@ -519,9 +519,11 @@ enum DebugDeepLinks {
             openLyricsSearch(key: key, background: WindowActivation.isBackground, invisible: WindowActivation.isInvisible,
                              generation: lyricsSearchGeneration, attempt: 0)
         case let .lyricsSearchMute(sources, hidesStored):
-            LyricsSearchService.debugMutedSources.withLock { $0 = Set(sources) }
-            LyricsSearchService.debugHidesStored = hidesStored
+            LyricsSearchService.setDebugMute(sources: sources, hidesStored: hidesStored)
             logger.notice("debug lyrics search mute sources=\(sources.joined(separator: ","), privacy: .public) hidesStored=\(hidesStored, privacy: .public)")
+        case let .lyricsSearchPad(count, rowDiff):
+            LyricsSearchService.setDebugPad(count: count, rowDiff: rowDiff)
+            logger.notice("debug lyrics search pad count=\(count, privacy: .public) rowDiff=\(rowDiff, privacy: .public)")
         case let .lyricsWriteback(step):
             NotificationCenter.default.post(name: lyricsWritebackNotification, object: step)
             logger.notice("debug lyrics writeback step=\(step, privacy: .public)")
@@ -1437,6 +1439,8 @@ enum DebugDeepLinks {
         }
         if LocalPlaybackSource.shared.hasPlaybackControlsWithheldOverride { LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(nil) }
         lyricsSearchGeneration += 1
+        LyricsSearchService.setDebugMute(sources: [], hidesStored: false)
+        LyricsSearchService.setDebugPad(count: 0, rowDiff: true)
         if NotchLyricsWindowController.ignoresNotchForDebug {
             NotchLyricsWindowController.ignoresNotchForDebug = false
             NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)

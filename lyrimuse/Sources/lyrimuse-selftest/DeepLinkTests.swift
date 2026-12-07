@@ -1265,6 +1265,38 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/lyrics-search-mute"), link("lyrimuse://debug/lyrics-search-mute?source="),
                      link("lyrimuse://debug/lyrics-search-mute?stored=1")],
                     [nil, nil, nil], "debug: 搜索歌词拿掉候选,不带源也不带 stored=0、源为空不认")
+        expectEqual([link("lyrimuse://debug/lyrics-search-pad?count=30"), link("lyrimuse://debug/lyrics-search-pad?count=30&row-diff=0"),
+                     link("lyrimuse://debug/lyrics-search-pad?off=1"), link("lyrimuse://debug/lyrics-search-pad"),
+                     link("lyrimuse://debug/lyrics-search-pad?count=0"), link("lyrimuse://debug/lyrics-search-pad?count=61"),
+                     link("lyrimuse://debug/lyrics-search-pad?count=x")],
+                    [.debug(.lyricsSearchPad(count: 30, rowDiff: true)), .debug(.lyricsSearchPad(count: 30, rowDiff: false)),
+                     .debug(.lyricsSearchPad(count: 0, rowDiff: true)), nil, nil, nil, nil],
+                    "debug: 搜索歌词候选补满到 count 条、row-diff=0 关行上对照,off=1 收掉;没带、0、超过 60、不是数不认")
+        let padLRC = "[ti:歌名]\n[00:01.00]第一句\n[00:05.00][00:20.00]第二句\n[00:09.00]第三句"
+        let reversedPad = "[ti:歌名]\n[00:01.00]第三句\n[00:05.00][00:20.00]第二句\n[00:09.00]第一句"
+        expectEqual([LyricsSearchDebugPadding.variant(padLRC, round: 2), LyricsSearchDebugPadding.variant(padLRC, round: 4),
+                     LyricsSearchDebugPadding.variant(padLRC, round: 1), LyricsSearchDebugPadding.variant(padLRC, round: 3)],
+                    ["[offset:400]\n" + padLRC, "[offset:500]\n" + padLRC,
+                     "[re:lyrimuse-pad-1]\n" + reversedPad, "[re:lyrimuse-pad-3]\n" + reversedPad],
+                    "debug/lyrics-search-pad: 双数加 [offset:] 整体错开,单数各句的字倒过来排、时间戳和 [ti:] 不动,各轮不重样")
+        let muteDebugLinks = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
+        let muteService = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/LyricsManager/LyricsSearchService.swift"), encoding: .utf8)) ?? ""
+        let setMute = sourceBody("@MainActor static func setDebugMute(sources: [String], hidesStored: Bool)", in: muteService)
+        expectEqual([sourceHas(sourceBody("private static func restore()", in: muteDebugLinks),
+                               "LyricsSearchService.setDebugPad(count: 0, rowDiff: true)")
+                         && sourceHas(muteDebugLinks, "case let .lyricsSearchPad(count, rowDiff):\nLyricsSearchService.setDebugPad(count: count, rowDiff: rowDiff)")
+                         && sourceHas(sourceBody("@MainActor static func setDebugPad(count: Int, rowDiff: Bool)", in: muteService),
+                                      "debugPadCount.withLock { $0 = count }\ndebugRowDiffOff = !rowDiff"),
+                     sourceHas(sourceBody("private static func restore()", in: muteDebugLinks),
+                               "LyricsSearchService.setDebugMute(sources: [], hidesStored: false)"),
+                     sourceHas(muteDebugLinks, "case let .lyricsSearchMute(sources, hidesStored):\nLyricsSearchService.setDebugMute(sources: sources, hidesStored: hidesStored)"),
+                     sourceHas(setMute, "debugMutedSources.withLock { $0 = Set(sources) }\ndebugHidesStored = hidesStored"),
+                     sourceCount(muteService, "debugMutedSources.withLock { $0 = ") + sourceCount(muteDebugLinks, "debugMutedSources.withLock { $0 = ") == 1,
+                     sourceCount(muteService, "debugHidesStored = hidesStored") == 1 && !sourceHas(muteDebugLinks, "debugHidesStored =")],
+                    [true, true, true, true, true, true],
+                    "debug/restore: 跟 ?off=1 一样经 setDebugPad / setDebugMute 清掉补满和关对照、拿掉的源和 stored=0,两组状态各只在一处写(11 章决策 193、194)")
         expectEqual(link("lyrimuse://debug/import-lyrics"), .debug(.importLyrics(paths: [])),
                     "debug: 导入歌词文件不带 path 是空列表(窗口弹选文件框)")
         expectEqual(link("lyrimuse://debug/import-lyrics?path=x.lrc") == nil, true,
@@ -1826,6 +1858,8 @@ func runDeepLinkTests() {
             .debug(.lyricsSearchMute(sources: ["qq", "lrclib"], hidesStored: false)),
             .debug(.lyricsSearchMute(sources: ["qq"], hidesStored: true)), .debug(.lyricsSearchMute(sources: [], hidesStored: true)),
             .debug(.lyricsSearchMute(sources: [], hidesStored: false)),
+            .debug(.lyricsSearchPad(count: 30, rowDiff: true)), .debug(.lyricsSearchPad(count: 25, rowDiff: false)),
+            .debug(.lyricsSearchPad(count: 0, rowDiff: true)),
             .debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: "Legacy-1")),
             .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
             .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),

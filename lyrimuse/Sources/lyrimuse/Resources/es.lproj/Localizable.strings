@@ -58,8 +58,8 @@
 "%@ 句为新增或修改了时间戳，已按字数分配逐字时间" = "%@ líneas nuevas o con la marca de tiempo modificada recibieron tiempos por palabra repartidos según su longitud";
 "%@ 处文字不同" = "%@ diferencias de texto";
 "%@ 处文字不同#one" = "%@ diferencia de texto";
-"%@ 处时间相差超过 0.5 秒" = "%@ puntos desfasados más de 0.5 s";
-"%@ 处时间相差超过 0.5 秒#one" = "%@ punto desfasado más de 0.5 s";
+"%@ 处时间相差超过 0.5 秒" = "%@ puntos desfasados más de 0,5 s";
+"%@ 处时间相差超过 0.5 秒#one" = "%@ punto desfasado más de 0,5 s";
 "%@ 天" = "%@ días";
 "%@ 天#one" = "%@ día";
 "%@ 导出的备份" = "Copia de seguridad exportada el %@";
@@ -1813,6 +1813,9 @@
 "文件过大，无法导入" = "El archivo es demasiado grande para importarlo";
 "文字" = "Texto";
 "文字一致" = "Mismo texto";
+"文字一致 · %@" = "Mismo texto · %@";
+"文字一致 · 分行不同" = "Mismo texto · otra división en líneas";
+"文字一致 · 繁简写法不同" = "Mismo texto · otra grafía china";
 "文字不透明度" = "Opacidad del texto";
 "文字描边" = "Contorno del texto";
 "文字颜色" = "Color del texto";
@@ -2909,7 +2912,7 @@
 "自适应" = "Adaptable";
 "至少 %@ 次" = "Al menos %@";
 "至少两个时长与本地一致的歌词源显示此段为间奏、无歌词，而这份歌词在此处填入了其他段落的歌词，时间轴有误，播放至中段时将错位" = "Al menos dos fuentes cuya duración coincide con esta pista muestran esta sección como un interludio instrumental sin letra, pero esta letra coloca aquí líneas de otra sección. Los tiempos son incorrectos, así que la letra se desincronizará a mitad de la canción";
-"至少两个曲长与本地一致、时间轴相互吻合的歌词源显示，这份歌词整体提前或延后 2.5 秒以上，可能是基于前奏长度不同的另一个母带制作，与当前播放会整首错位" = "Al menos dos fuentes cuya duración coincide con esta pista, y cuyos tiempos coinciden entre sí, indican que esta letra va más de 2.5 segundos adelantada o retrasada en toda la canción. Probablemente se sincronizó con otro máster con una intro de distinta duración, así que aquí irá desfasada de principio a fin";
+"至少两个曲长与本地一致、时间轴相互吻合的歌词源显示，这份歌词整体提前或延后 2.5 秒以上，可能是基于前奏长度不同的另一个母带制作，与当前播放会整首错位" = "Al menos dos fuentes cuya duración coincide con esta pista, y cuyos tiempos coinciden entre sí, indican que esta letra va más de 2,5 segundos adelantada o retrasada en toda la canción. Probablemente se sincronizó con otro máster con una intro de distinta duración, así que aquí irá desfasada de principio a fin";
 "舍弃损坏的文件并重建" = "Descartar y recrear";
 "艺人" = "Artista";
 "艺人、曲名一致，时长相差 %@ 秒" = "Mismo artista y título; %@ s de diferencia de duración";

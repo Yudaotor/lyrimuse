@@ -641,6 +641,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `stored=0` 再当作缓存里存着的那一版读不到(「当前使用」不摆它)。一直到 `debug/lyrics-search-mute?off=1`
         /// (`sources` 为空、`hidesStored` 为 false)。只改面板收到的结果和读到的那一版,不动引擎、不写设置。
         case lyricsSearchMute(sources: [String], hidesStored: Bool)
+        /// 「搜索歌词…」收到的候选不到 `count` 条时拿已有的几条做变体补满(`debug/lyrics-search-pad?count=30`,
+        /// 不超过 `LyricsSearchDebugPadding.maxCount`);`row-diff=0` 再关掉候选行上跟当前使用的对照,量对照组。
+        /// 一直到 `debug/lyrics-search-pad?off=1`(`count` 为 0、`rowDiff` 为 true)或 `debug/restore`。见 11 章决策 193。
+        case lyricsSearchPad(count: Int, rowDiff: Bool)
         /// 歌词管理详情页的「写入歌曲文件」(`debug/lyrics-writeback?step=open|confirm|cancel`):`open` 同点「⋯ → 写入歌曲文件…」
         /// (查文件、弹确认框),`confirm` / `cancel` 同点确认框的写入 / 取消。歌词管理要开着、正显示正在放的那首。
         case lyricsWriteback(step: String)
@@ -958,6 +962,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let hidesStored = value("stored").flatMap(Self.parseBool) == false
             guard !sources.isEmpty || hidesStored else { return nil }
             self = .debug(.lyricsSearchMute(sources: sources, hidesStored: hidesStored))
+        case ("debug", "/lyrics-search-pad"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.lyricsSearchPad(count: 0, rowDiff: true))
+                break
+            }
+            guard let count = value("count").flatMap({ Int($0) }), count > 0, count <= LyricsSearchDebugPadding.maxCount
+            else { return nil }
+            self = .debug(.lyricsSearchPad(count: count, rowDiff: value("row-diff").flatMap(Self.parseBool) ?? true))
         case ("debug", "/import-lyrics"):
             let given = query.filter { $0.name.lowercased() == "path" }
             let paths = given.compactMap(\.value).filter { $0.hasPrefix("/") }
@@ -1892,6 +1904,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 var items = sources.map { URLQueryItem(name: "source", value: $0) }
                 if hidesStored { items.append(URLQueryItem(name: "stored", value: "0")) }
                 components.queryItems = items.isEmpty ? [URLQueryItem(name: "off", value: "1")] : items
+            case let .lyricsSearchPad(count, rowDiff):
+                components.path = "/lyrics-search-pad"
+                components.queryItems = count == 0 ? [URLQueryItem(name: "off", value: "1")]
+                    : [URLQueryItem(name: "count", value: String(count))] + (rowDiff ? [] : [URLQueryItem(name: "row-diff", value: "0")])
             case let .lyricsWriteback(step):
                 components.path = "/lyrics-writeback"
                 components.queryItems = [URLQueryItem(name: "step", value: step)]

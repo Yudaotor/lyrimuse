@@ -1022,7 +1022,7 @@
 "外观" = "Giao diện";
 "外观与语言" = "Giao diện & ngôn ngữ";
 "多" = "Nhiều";
-"多 %@ 句" = "Thừa %@ dòng";
+"多 %@ 句" = "thừa %@ dòng";
 "多行" = "Nhiều dòng";
 "多行歌词" = "Lời nhiều dòng";
 "夜幕卡片" = "Thẻ đêm";
@@ -1130,7 +1130,7 @@
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启" = "Thao tác này thay thế toàn bộ cài đặt hiện tại, gồm tài khoản đã kết nối và nơi gửi lịch sử nghe, đồng thời khôi phục %@ tệp lời trong bản sao lưu (tệp trùng tên sẽ bị ghi đè). Sau đó Lyrimuse sẽ khởi động lại ngay";
 "小" = "Nhỏ";
 "少" = "Ít";
-"少 %@ 句" = "Thiếu %@ dòng";
+"少 %@ 句" = "thiếu %@ dòng";
 "尚在试验阶段的功能，后续可能调整、重构或移除" = "Các tính năng đang thử nghiệm, có thể được điều chỉnh, làm lại hoặc gỡ bỏ sau này";
 "尚无备份，将保存到「%@」" = "Chưa có bản sao lưu, sẽ lưu vào “%@”";
 "尚无备份；保存到 iCloud 后，可在新 Mac 上直接恢复" = "Chưa có bản sao lưu; lưu vào iCloud để khôi phục trực tiếp trên máy Mac mới";
@@ -1702,8 +1702,8 @@
 "数据来源：%@" = "Nguồn dữ liệu: %@";
 "整体延后 %@ 秒" = "Toàn bộ trễ %@ giây";
 "整体提前 %@ 秒" = "Toàn bộ sớm %@ giây";
-"整体早 %@ 秒" = "Sớm %@ giây toàn bài";
-"整体晚 %@ 秒" = "Trễ %@ giây toàn bài";
+"整体早 %@ 秒" = "toàn bài sớm %@ giây";
+"整体晚 %@ 秒" = "toàn bài trễ %@ giây";
 "整句标注罗马字" = "Romaji cho cả dòng";
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Sửa toàn bộ để dán thay thế, thêm hoặc xóa dòng; đầu mỗi dòng là dấu thời gian của dòng đó";
 "整行" = "Theo dòng";
@@ -1727,6 +1727,9 @@
 "文件过大，无法导入" = "Tệp quá lớn, không thể nhập";
 "文字" = "Chữ";
 "文字一致" = "Cùng chữ";
+"文字一致 · %@" = "Cùng chữ · %@";
+"文字一致 · 分行不同" = "Cùng chữ · khác cách ngắt dòng";
+"文字一致 · 繁简写法不同" = "Cùng chữ · khác chữ Phồn thể/Giản thể";
 "文字不透明度" = "Độ chắn sáng của chữ";
 "文字描边" = "Viền chữ";
 "文字颜色" = "Màu chữ";
@@ -2209,7 +2212,7 @@
 "歌词在两耳" = "Lời ở hai bên";
 "歌词在中间" = "Lời ở giữa";
 "歌词在灵动岛下面另起一行，卡片变高" = "Lời hiện ở một dòng riêng bên dưới, thẻ cao hơn";
-"歌词大部分不同" = "Lời khác phần lớn";
+"歌词大部分不同" = "Phần lớn lời khác";
 "歌词导入" = "Nhập lời";
 "歌词已同步显示" = "Lời bài hát đang hiển thị đồng bộ";
 "歌词布局" = "Bố cục lời";

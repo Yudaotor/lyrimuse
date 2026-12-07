@@ -504,6 +504,22 @@ func runLyricsManagerTests() {
         expectEqual(other.mostlyDifferent, true, "行结论: 一半以上的字对不上算大部分不同")
         let oneWord = digest([l(1000, "第一句歌词"), l(5000, "第二句歌曲"), l(9000, "第三句歌词"), l(13000, "第四句歌词")], base)
         expectEqual([oneWord.mostlyDifferent, oneWord.summary.changed == 1], [false, true], "行结论: 改了一个字不算大部分不同")
+        let wobbly = digest(shifted(800, extra: [1: 150, 2: -200, 3: 100]), base)
+        expectEqual([wobbly.overallShiftMs, wobbly.residualRetimed], [900, 0],
+                    "行结论: 各块离中位数都不超过 0.3 秒时取中位数当整体差,不要求各块一模一样")
+        let threeBlocks = Array(base.prefix(3))
+        expectEqual(digest(threeBlocks.map { l($0.timeMs.map { $0 + 800 }, $0.text) }, threeBlocks).overallShiftMs, 800,
+                    "行结论: 刚好 3 块带时间就判整体差")
+        expectEqual(digest(zip(threeBlocks, [800, 800, 3000]).map { line, ms in l(line.timeMs.map { $0 + ms }, line.text) }, threeBlocks)
+                        .overallShiftMs, nil,
+                    "行结论: 离中位数不超过 0.3 秒的块不到七成(3 块里 2 块)不算整体错开")
+        let quarter = digest([l(1000, "第一句歌词"), l(5000, "第二句歌词"), l(9000, "第三句歌词"), l(13000, "春夏秋冬天")], base)
+        let threeQuarters = digest([l(1000, "第一句歌词"), l(5000, "山川河流水"), l(9000, "东南西北风"), l(13000, "春夏秋冬天")], base)
+        expectEqual([quarter.mostlyDifferent, threeQuarters.mostlyDifferent], [false, true],
+                    "行结论: 四句里一句对不上不算大部分不同,三句对不上算")
+        let mostlyExtra = digest([l(1000, "第一句歌词"), l(3000, "春夏秋冬天"), l(5000, "山川河流水"), l(7000, "东南西北风"),
+                                  l(9000, "日月星辰光"), l(11000, "花草树木林")], [l(1000, "第一句歌词")])
+        expectEqual(mostlyExtra.mostlyDifferent, true, "行结论: 只有候选有的句子里的字也算对不上")
     }
 
     // ---- 搜索候选歌词:「内容相同」按显示出来的行比,跟对照同一个标准 ----
@@ -2501,6 +2517,19 @@ func runLyricsManagerTests() {
                          && candidateRowBody.contains("rowDiffLabel(c)")],
                     [true, true, true, true, true, true, true],
                     "搜索候选歌词: 行上的差别后台对齐(主线程只剩预览那一对)、面板不观察结果只重画那句小字、重搜开头列表空时不清缓存、只算没算过的")
+        expectEqual([sourceHas(rowDiffLabel, "L10n.t(\"文字一致 · 繁简写法不同\")"), sourceHas(rowDiffLabel, "L10n.t(\"文字一致 · 分行不同\")"),
+                     sourceHas(rowDiffLabel, "String(format: L10n.t(\"文字一致 · %@\"), parts.joined(separator: \" · \"))"),
+                     sourceHas(rowDiffLabel, "L10n.t(\"文字一致\")")],
+                    [true, true, true, false],
+                    "搜索候选歌词: 行上「文字一致 · …」用整句键,不拿「文字一致」标签跟片段拼(11 章决策 193)")
+        let compareParts = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("lyrimuse/LyricsManager/LyricsManagerParts.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("static func secondsText(_ deltaMs: Int) -> String", in: compareParts),
+                              "String(format: value < 1 ? \"%.2f\" : \"%.1f\", locale: L10n.locale, value)"), true,
+                    "搜索候选歌词: 时间差的秒数按界面语言写小数点,跟译文手写的「0,5 秒」同一行不打架(11 章决策 193)")
+        let rowDiffInput = sourceBody("struct Input: Sendable", in: rowDiffStore)
+        expectEqual([sourceHas(rowDiffInput, "LyricsSearchSheet.byteHash(c.lyrics)"), ["lyrics", "lyricsTr", "lyricsYRC"].contains { sheet.contains($0 + ".hashValue") }], [true, false],
+                    "搜索候选歌词: 行对照、重复判定、预览对照的缓存 key 按 UTF-8 字节取哈希,主线程上不逐字符做 String.hashValue(11 章决策 193)")
         expectEqual(sheet.contains(".keyboardShortcut(.return, modifiers: .command)"), true, "搜索候选歌词: ⌘↩ 采用选中的候选")
         let service = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/LyricsManager/LyricsSearchService.swift"),

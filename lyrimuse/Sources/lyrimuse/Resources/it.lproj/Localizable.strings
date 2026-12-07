@@ -1813,6 +1813,9 @@
 "文件过大，无法导入" = "Il file è troppo grande per essere importato";
 "文字" = "Testo";
 "文字一致" = "Stesse parole";
+"文字一致 · %@" = "Stesse parole · %@";
+"文字一致 · 分行不同" = "Stesse parole · altra divisione in righe";
+"文字一致 · 繁简写法不同" = "Stesse parole · altra grafia cinese";
 "文字不透明度" = "Opacità testo";
 "文字描边" = "Contorno testo";
 "文字颜色" = "Colore testo";

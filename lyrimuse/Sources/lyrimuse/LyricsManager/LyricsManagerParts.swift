@@ -1272,10 +1272,11 @@ enum LyricsCompareLayout {
         String(format: deltaMs < 0 ? L10n.t("早 %@ 秒") : L10n.t("晚 %@ 秒"), secondsText(deltaMs))
     }
 
-    /// 时间差的秒数(不带正负):不到 1 秒写两位小数,否则一位。
+    /// 时间差的秒数(不带正负):不到 1 秒写两位小数,否则一位。小数点按界面语言写(德语「0,45」):同一行里
+    /// 译文手写的「0,5 秒」也是按界面语言写的。
     static func secondsText(_ deltaMs: Int) -> String {
         let value = Double(abs(deltaMs)) / 1000
-        return String(format: value < 1 ? "%.2f" : "%.1f", value)
+        return String(format: value < 1 ? "%.2f" : "%.1f", locale: L10n.locale, value)
     }
 
     /// 行首那道竖线的颜色:改了字橙、只有候选有绿、只有当前有红;字全对得上的(含只是分行不同)不画,不跟真差别抢眼。

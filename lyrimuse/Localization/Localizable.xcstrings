@@ -149683,7 +149683,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al menos dos fuentes cuya duración coincide con esta pista, y cuyos tiempos coinciden entre sí, indican que esta letra va más de 2.5 segundos adelantada o retrasada en toda la canción. Probablemente se sincronizó con otro máster con una intro de distinta duración, así que aquí irá desfasada de principio a fin"
+            "value" : "Al menos dos fuentes cuya duración coincide con esta pista, y cuyos tiempos coinciden entre sí, indican que esta letra va más de 2,5 segundos adelantada o retrasada en toda la canción. Probablemente se sincronizó con otro máster con una intro de distinta duración, así que aquí irá desfasada de principio a fin"
           }
         },
         "fr" : {
@@ -197746,7 +197746,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thừa %@ dòng"
+            "value" : "thừa %@ dòng"
           }
         },
         "zh-Hans" : {
@@ -197979,7 +197979,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thiếu %@ dòng"
+            "value" : "thiếu %@ dòng"
           }
         },
         "zh-Hans" : {
@@ -198274,13 +198274,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%@ punto desfasado más de 0.5 s"
+                  "value" : "%@ punto desfasado más de 0,5 s"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%@ puntos desfasados más de 0.5 s"
+                  "value" : "%@ puntos desfasados más de 0,5 s"
                 }
               }
             }
@@ -351238,7 +351238,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liedtext größtenteils anders"
+            "value" : "Text größtenteils anders"
           }
         },
         "en" : {
@@ -351316,7 +351316,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lời khác phần lớn"
+            "value" : "Phần lớn lời khác"
           }
         },
         "zh-Hans" : {
@@ -351339,7 +351339,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Insgesamt %@ s früher"
+            "value" : "insgesamt %@ s früher"
           }
         },
         "en" : {
@@ -351393,7 +351393,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В целом на %@ с раньше"
+            "value" : "в целом на %@ с раньше"
           }
         },
         "th" : {
@@ -351405,19 +351405,19 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genel olarak %@ sn erken"
+            "value" : "genel olarak %@ sn erken"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Загалом раніше на %@ с"
+            "value" : "загалом раніше на %@ с"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sớm %@ giây toàn bài"
+            "value" : "toàn bài sớm %@ giây"
           }
         },
         "zh-Hans" : {
@@ -351440,7 +351440,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Insgesamt %@ s später"
+            "value" : "insgesamt %@ s später"
           }
         },
         "en" : {
@@ -351494,7 +351494,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В целом на %@ с позже"
+            "value" : "в целом на %@ с позже"
           }
         },
         "th" : {
@@ -351506,19 +351506,19 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genel olarak %@ sn geç"
+            "value" : "genel olarak %@ sn geç"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Загалом пізніше на %@ с"
+            "value" : "загалом пізніше на %@ с"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trễ %@ giây toàn bài"
+            "value" : "toàn bài trễ %@ giây"
           }
         },
         "zh-Hans" : {
@@ -351531,6 +351531,309 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "整體晚 %@ 秒"
+          }
+        }
+      }
+    },
+    "文字一致 · 繁简写法不同" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleicher Wortlaut · andere chinesische Schrift"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same words · other Chinese script"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mismo texto · otra grafía china"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même texte · autre graphie chinoise"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शब्द समान · चीनी लिपि (पारंपरिक / सरलीकृत) अलग"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesse parole · altra grafia cinese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · 簡体字/繁体字の表記違い"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 일치 · 간체/번체 표기 다름"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesmo texto · outra grafia chinesa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Совпадает по словам · другая китайская письменность"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความตรงกัน · อักษรจีนตัวเต็ม/ตัวย่อต่างกัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin aynı · Basitleştirilmiş/Geleneksel Çince yazımı farklı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ті самі слова · інше китайське письмо"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cùng chữ · khác chữ Phồn thể/Giản thể"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · 繁简写法不同"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · 繁簡寫法不同"
+          }
+        }
+      }
+    },
+    "文字一致 · 分行不同" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleicher Wortlaut · andere Zeilenumbrüche"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same words · different line breaks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mismo texto · otra división en líneas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même texte · autre découpage en lignes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शब्द समान · पंक्तियों का बँटवारा अलग"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesse parole · altra divisione in righe"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · 改行位置が異なる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 일치 · 줄 나눔 다름"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesmo texto · outra divisão em linhas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Совпадает по словам · иначе разбито на строки"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความตรงกัน · แบ่งบรรทัดต่างกัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin aynı · satırlara bölünüşü farklı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ті самі слова · інакше розбито на рядки"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cùng chữ · khác cách ngắt dòng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · 分行不同"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · 分行不同"
+          }
+        }
+      }
+    },
+    "文字一致 · %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleicher Wortlaut · %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same words · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mismo texto · %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même texte · %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शब्द समान · %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesse parole · %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 일치 · %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesmo texto · %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Совпадает по словам · %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความตรงกัน · %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metin aynı · %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ті самі слова · %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cùng chữ · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字一致 · %@"
           }
         }
       }
