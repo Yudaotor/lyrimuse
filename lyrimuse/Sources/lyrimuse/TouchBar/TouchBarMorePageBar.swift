@@ -7,8 +7,9 @@ import LyrimuseCore
 /// 管,这里只建键、刷新状态,有操作时叫 `onInteraction`(重新计「没有操作多久回到歌词」),这一页显示着、放哪几项
 /// 变了时叫 `onItemsChanged`(控制器重排这一页)。
 ///
-/// 每颗键定宽 `TouchBarMorePage.keyWidth`、滑杆能缩,进度和音量的显示优先级最低:不占满整条时放不下,系统先藏这两条,
-/// 不藏一按就生效的键(17 章决策 48)。
+/// 每颗键定宽 `TouchBarMorePage.keyWidth`、滑杆能缩到 `TouchBarMorePage.minimumWidth` 算的那么窄,七项在不占满整条时
+/// 也放得下。显示优先级:进度最低、音量次之、返回最高:系统放不下时把最低的那一档整档藏掉,进度和音量不能同一档,
+/// 不然两条一起没(17 章决策 48、62)。
 @MainActor
 final class TouchBarMorePageBar {
     private enum ID {
@@ -30,6 +31,8 @@ final class TouchBarMorePageBar {
     private var shown: [TouchBarMorePage.Item] = []
     /// 这一页此刻显示着没有(`setActive`):没显示时状态变了不重排、不跟进度。
     private var active = false
+    /// 调试深链 `debug/touchbar-more?items=all`:七项全放,不看播放器支持哪几项;离开这一页时清掉。
+    var forcesAllItems = false
     /// 用户最近一次拖音量的时刻:拖着的时候不拿回读的值去盖滑杆。
     private var lastVolumeDrag: Date = .distantPast
     /// 进度:这一页显示着时每 `progressTickSeconds` 跟一次播放位置;拖着的时候(和松手后一小会儿)不去盖滑杆,
@@ -39,6 +42,8 @@ final class TouchBarMorePageBar {
     private var pendingSeek: DispatchWorkItem?
     private static let progressTickSeconds: TimeInterval = 0.5
     private static let seekSettleSeconds: TimeInterval = 0.3
+    /// 进度的显示优先级:比音量(`.low`)再低一档,放不下时先藏进度、留着音量。
+    private static let progressPriority = NSTouchBarItem.Priority(rawValue: NSTouchBarItem.Priority.low.rawValue - 1)
     private lazy var progressItem: NSSliderTouchBarItem = {
         let item = NSSliderTouchBarItem(identifier: ID.progress)
         item.slider.minValue = 0
@@ -47,7 +52,8 @@ final class TouchBarMorePageBar {
         item.action = #selector(progressChanged(_:))
         item.minimumSliderWidth = CGFloat(TouchBarMorePage.progressMinWidth)
         item.maximumSliderWidth = 260
-        item.visibilityPriority = .low
+        item.visibilityPriority = Self.progressPriority
+        Self.letSliderShrink(item)
         item.customizationLabel = L10n.t("播放进度")
         item.slider.setAccessibilityLabel(L10n.t("播放进度"))
         return item
@@ -77,6 +83,7 @@ final class TouchBarMorePageBar {
         item.minimumSliderWidth = CGFloat(TouchBarMorePage.volumeMinWidth)
         item.maximumSliderWidth = 200
         item.visibilityPriority = .low
+        Self.letSliderShrink(item)
         if let low = NSImage(systemSymbolName: "speaker.fill", accessibilityDescription: nil) {
             item.minimumValueAccessory = NSSliderAccessory(image: low)
         }
@@ -95,6 +102,10 @@ final class TouchBarMorePageBar {
     }
 
     private func currentItems() -> [TouchBarMorePage.Item] {
+        if forcesAllItems {
+            return TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: true, canShuffle: true,
+                                          canRepeat: true, supportsVolume: true)
+        }
         let p = PlaybackCoordinator.shared
         return TouchBarMorePage.items(hasDuration: (p.currentDurationMs ?? 0) > 0,
                                       isAdBreak: p.isCurrentTrackAdBreak,
@@ -159,7 +170,10 @@ final class TouchBarMorePageBar {
         self.active = active
         progressTimer?.invalidate()
         progressTimer = nil
-        guard active else { return }
+        guard active else {
+            forcesAllItems = false
+            return
+        }
         refreshProgress()
         let timer = Timer(timeInterval: Self.progressTickSeconds, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshProgress() }
@@ -199,7 +213,7 @@ final class TouchBarMorePageBar {
             let minus = Self.button(symbol: "minus", label: L10n.t("延后"), target: self, action: #selector(delayTapped))
             let plus = Self.button(symbol: "plus", label: L10n.t("提前"), target: self, action: #selector(advanceTapped))
             let stack = NSStackView(views: [minus, offsetLabel, plus])
-            stack.spacing = 4
+            stack.spacing = CGFloat(TouchBarMorePage.offsetStackSpacing)
             custom.view = stack
             item = custom
         case ID.favorite:
@@ -290,6 +304,12 @@ final class TouchBarMorePageBar {
         button.setAccessibilityLabel(label)
         fixWidth(button)
         return button
+    }
+
+    /// 滑杆的横向抗压降到最低,只由 `minimumSliderWidth` 兜底:新系统上滑杆按自然宽度(约 100pt)抗压
+    /// (macOS 27 离屏排版实测),设了更小的最窄宽度也缩不下去。
+    private static func letSliderShrink(_ item: NSSliderTouchBarItem) {
+        item.slider.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     }
 
     private static func fixWidth(_ button: NSButton) {

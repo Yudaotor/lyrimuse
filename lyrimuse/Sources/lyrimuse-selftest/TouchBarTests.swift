@@ -421,10 +421,16 @@ func runTouchBarTests() {
                             supportsVolume: false),
                     [.back, .progress, .shuffle, .repeat], "更多页: 广告期间不放歌词校准")
         expectEqual(TouchBarMorePage.autoReturnDelayMs, 8_000, "更多页: 8 秒没有操作回到歌词")
-        // 不占满整条时只有约 621pt(决策 48):返回、校准、喜欢、随机、循环按定宽排,两条滑杆缩到最窄,刚好放得下全部七项。
-        let narrow = 3 * TouchBarMorePage.keyWidth + (TouchBarMorePage.keyWidth * 2 + 8 + TouchBarMorePage.offsetReadoutWidth) + TouchBarMorePage.keyWidth
-            + TouchBarMorePage.progressMinWidth + TouchBarMorePage.volumeMinWidth + 6 * 8
-        expectEqual(narrow <= 621, true, "更多页: 不占满整条时七项按最窄宽度排得下(\(narrow)pt)")
+        // 不占满整条时只有约 621pt(17 章决策 48、62):七项按最窄排(滑杆那一项的留白、音量两端的喇叭都算上)要放得进,
+        // 系统放不下时把最低那一档整档藏掉。
+        let all = TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: true, canShuffle: true,
+                                         canRepeat: true, supportsVolume: true)
+        expectEqual(TouchBarMorePage.narrowPageWidth, 621, "更多页: 不占满整条时给这一页 621pt")
+        expectEqual(TouchBarMorePage.minimumWidth(of: all), 610, "更多页: 七项按最窄排要 610pt")
+        expectEqual(TouchBarMorePage.minimumWidth(of: all) <= TouchBarMorePage.narrowPageWidth, true,
+                    "更多页: 不占满整条时七项按最窄宽度排得下")
+        expectEqual(TouchBarMorePage.minimumWidth(of: [.back, .offset]), 44 + 8 + 192, "更多页: 最窄宽度连间距算")
+        expectEqual(TouchBarMorePage.minimumWidth(of: []), 0, "更多页: 没有项时宽 0")
     }
 
     // ---- 展开态从左到右:封面、三键各自摆在歌词哪一边;同一边上封面在三键左边;关掉的那项拿掉;系统不给 ✕ 时最左边加自己的收起键 ----
@@ -1086,14 +1092,18 @@ func runTouchBarTests() {
                         && moreBar.contains("DispatchQueue.main.asyncAfter(deadline: .now() + Self.seekSettleSeconds, execute: work)")
                         && !moreBar.contains("currentLyricsOffsetMs"), true,
                     "触控栏更多页: 进度条跟着走、拖动不被盖、松手才跳、只读不叠偏移的播放位置")
-        // 审查后补的三条(决策 48):这一页没显示时状态变了不重排;进度、音量优先级最低、返回最高、每颗键定宽;
-        // 自动展开 / 收起等的可见状态有时限。
+        // 审查后补的三条(决策 48):这一页没显示时状态变了不重排;进度最低、音量次之(不同档,17 章决策 62)、返回最高、
+        // 每颗键定宽、两条滑杆都能缩到最窄;自动展开 / 收起等的可见状态有时限。
         expectEqual(sourceHas(moreBar, "private func stateChanged() {\n        guard active else { return }")
-                        && moreBar.contains("item.visibilityPriority = .low")
-                        && moreBar.components(separatedBy: "item.visibilityPriority = .low").count == 3
+                        && moreBar.components(separatedBy: "item.visibilityPriority = .low").count == 2
+                        && moreBar.components(separatedBy: "item.visibilityPriority = Self.progressPriority").count == 2
+                        && moreBar.contains("NSTouchBarItem.Priority(rawValue: NSTouchBarItem.Priority.low.rawValue - 1)")
+                        && moreBar.components(separatedBy: "Self.letSliderShrink(item)").count == 3
+                        && moreBar.contains("item.slider.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)")
+                        && moreBar.contains("stack.spacing = CGFloat(TouchBarMorePage.offsetStackSpacing)")
                         && moreBar.contains("custom.visibilityPriority = .high")
                         && moreBar.contains("button.widthAnchor.constraint(equalToConstant: CGFloat(TouchBarMorePage.keyWidth)).isActive = true"),
-                    true, "触控栏更多页: 只在显示时重排、放不下先藏两条滑杆、键定宽")
+                    true, "触控栏更多页: 只在显示时重排、放不下先藏进度再藏音量、键定宽、滑杆缩得下")
         expectEqual(controller.contains("Date().timeIntervalSince(expected.at) < Self.expectedVisibilityTimeout")
                         && controller.contains("expectedVisibility = (true, Date())")
                         && controller.contains("expectedVisibility = (false, Date())"), true,

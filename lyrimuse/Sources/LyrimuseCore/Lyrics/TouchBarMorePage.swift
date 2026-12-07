@@ -26,9 +26,31 @@ public enum TouchBarMorePage {
     public static let keyWidth: Double = 44
     /// 歌词校准中间那一格读数的宽:英文「Lyrics +10.0s」13pt 等宽数字放得下。
     public static let offsetReadoutWidth: Double = 96
-    /// 两条滑杆最窄缩到多少。
-    public static let progressMinWidth: Double = 100
-    public static let volumeMinWidth: Double = 80
+    /// 歌词校准 − 读数 + 三格之间的间距。
+    public static let offsetStackSpacing: Double = 4
+    /// 两条滑杆最窄缩到多少(滑杆本身,不含下面两项)。
+    public static let progressMinWidth: Double = 50
+    public static let volumeMinWidth: Double = 60
+    /// 滑杆那一项比滑杆本身宽出的两侧留白(系统定的,实测)。
+    public static let sliderItemPadding: Double = 12
+    /// 音量两端的喇叭图标连同间距(系统定的,实测)。
+    public static let volumeAccessoriesWidth: Double = 60
+    /// 不占满整条时给这一页的宽:系统模态条给 App 的那一块减去左端的 ✕(或自己那颗收起键)。
+    public static let narrowPageWidth: Double = TouchBarLyricsStyle.systemModalWidth - TouchBarLyricsStyle.firstItemX
+
+    /// 这几项都缩到最窄时连同间距要多宽。系统放不下时把显示优先级最低的那一档整档藏掉(同一档的几项一起藏,
+    /// 不是逐项藏到放得下为止),所以全部七项按这个宽要放得进 `narrowPageWidth`(17 章决策 62)。
+    public static func minimumWidth(of items: [Item]) -> Double {
+        let widths = items.map { item -> Double in
+            switch item {
+            case .back, .favorite, .shuffle, .repeat: return keyWidth
+            case .offset: return keyWidth * 2 + offsetStackSpacing * 2 + offsetReadoutWidth
+            case .progress: return progressMinWidth + sliderItemPadding
+            case .volume: return volumeMinWidth + sliderItemPadding + volumeAccessoriesWidth
+            }
+        }
+        return widths.reduce(0, +) + TouchBarLyricsStyle.itemSpacing * Double(max(items.count - 1, 0))
+    }
 
     /// 这一页放哪几项:返回一直在;进度只在知道这首多长时放;歌词校准广告期间不放;喜欢、随机、循环、音量只放当前播放器
     /// 支持的(同灵动岛展开区:读数是 nil / 不能切那一档就不显示)。

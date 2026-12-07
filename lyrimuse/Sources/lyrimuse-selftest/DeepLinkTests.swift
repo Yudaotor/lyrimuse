@@ -927,6 +927,21 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/touchbar-typing?state=auto")],
                     [.debug(.touchBarTyping(override: true)), .debug(.touchBarTyping(override: false)),
                      .debug(.touchBarTyping(override: nil))], "debug: 触控栏当作在 / 不在输入框里、交还")
+        expectEqual([link("lyrimuse://debug/touchbar-more?page=more"), link("lyrimuse://debug/touchbar-more?page=More&items=all"),
+                     link("lyrimuse://debug/touchbar-more?page=lyrics"), link("lyrimuse://debug/touchbar-more?page=lyrics&items=all")],
+                    [.debug(.touchBarMorePage(open: true, allItems: false)), .debug(.touchBarMorePage(open: true, allItems: true)),
+                     .debug(.touchBarMorePage(open: false, allItems: false)), .debug(.touchBarMorePage(open: false, allItems: false))],
+                    "debug: 触控栏换到「更多」页(可七项全放)/ 回到歌词页")
+        expectEqual([link("lyrimuse://debug/touchbar-more"), link("lyrimuse://debug/touchbar-more?page=settings"),
+                     link("lyrimuse://debug/touchbar-more?page=more&items=some")], [nil, nil, nil],
+                    "debug: 触控栏换页没带页、认不出的页或 items 都不认")
+        expectEqual([link("lyrimuse://debug/touchbar-more-layout?width=621"), link("lyrimuse://debug/touchbar-more-layout?width=621,%20940.5")],
+                    [.debug(.touchBarMoreLayout(widths: [621])), .debug(.touchBarMoreLayout(widths: [621, 940.5]))],
+                    "debug: 「更多」页离屏排版,一个或几个宽")
+        expectEqual([link("lyrimuse://debug/touchbar-more-layout"), link("lyrimuse://debug/touchbar-more-layout?width=abc"),
+                     link("lyrimuse://debug/touchbar-more-layout?width=50"), link("lyrimuse://debug/touchbar-more-layout?width=600,700,800,900,1000"),
+                     link("lyrimuse://debug/touchbar-more-layout?width=621,")], [nil, nil, nil, nil, nil],
+                    "debug: 「更多」页离屏排版没带宽、认不出、超出范围、多于 4 个、带空项都不认")
         expectEqual(link("lyrimuse://debug/touchbar-typing?state=maybe") == nil
                     && link("lyrimuse://debug/touchbar-typing") == nil, true, "debug: 触控栏输入状态认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/manager-visibility?state=hidden"), link("lyrimuse://debug/manager-visibility?state=Visible"),
@@ -1774,6 +1789,9 @@ func runDeepLinkTests() {
             .debug(.notchLyricsColor(color: .custom, hex: "#FF8000FF")), .debug(.notchLyricsColor(color: .rainbow, hex: nil)),
             .debug(.notchLyricsColor(color: .accent, hex: "")),
             .debug(.touchBarTyping(override: true)), .debug(.touchBarTyping(override: false)), .debug(.touchBarTyping(override: nil)),
+            .debug(.touchBarMorePage(open: true, allItems: true)), .debug(.touchBarMorePage(open: true, allItems: false)),
+            .debug(.touchBarMorePage(open: false, allItems: false)),
+            .debug(.touchBarMoreLayout(widths: [621])), .debug(.touchBarMoreLayout(widths: [621, 940.5])),
             .debug(.managerVisibility(override: true)), .debug(.managerVisibility(override: false)), .debug(.managerVisibility(override: nil)),
             .debug(.settingsVisibility(override: true)), .debug(.settingsVisibility(override: false)), .debug(.settingsVisibility(override: nil)),
             .debug(.seasonalChristmas(override: true)), .debug(.seasonalChristmas(override: false)),

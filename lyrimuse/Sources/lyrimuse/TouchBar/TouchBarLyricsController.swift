@@ -329,6 +329,21 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         logger.notice("[TouchBarLyricsController.showLyricsPage] \(reason, privacy: .public)")
     }
 
+    /// 调试深链 `debug/touchbar-more`:换到「更多」页(`allItems` 时七项全放)或回到歌词页。
+    func debugShowMorePage(_ open: Bool, allItems: Bool) {
+        guard open else { return showLyricsPage(reason: "debug") }
+        morePage.forcesAllItems = allItems
+        if showingMorePage { applyItems() } else { moreTapped() }
+    }
+
+    /// `debug/state` 里的一段:启用没有、展开着没有、占不占满整条、哪一页、此刻排着哪几项。没有画面的虚拟触控栏上
+    /// 系统不重排换上去的那一页,放不放得下看 `debug/touchbar-more-layout`。
+    var debugState: [String: Any] {
+        ["enabled": enabled, "visible": bar.isVisible, "fullWidth": layout.fullWidth,
+         "page": showingMorePage ? "more" : "lyrics",
+         "items": bar.defaultItemIdentifiers.map { TouchBarMorePageLayoutProbe.shortName($0) }]
+    }
+
     /// 「更多」页每有一次操作就重新计时,`TouchBarMorePage.autoReturnDelayMs` 没有操作就回到歌词那一页。
     private func restartMoreReturn() {
         moreReturnTask?.cancel()

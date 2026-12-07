@@ -766,6 +766,20 @@ enum DebugDeepLinks {
         case let .touchBarTyping(override):
             TouchBarLyricsController.shared.setTypingOverride(override)
             logger.notice("debug touch bar typing override=\(override.map { String($0) } ?? "auto", privacy: .public)")
+        case let .touchBarMorePage(open, allItems):
+            TouchBarLyricsController.shared.debugShowMorePage(open, allItems: allItems)
+            logger.notice("debug touch bar page more=\(open, privacy: .public) allItems=\(allItems, privacy: .public)")
+        case let .touchBarMoreLayout(widths):
+            let url = outputDir.appendingPathComponent("touchbar-more-layout.json")
+            do {
+                try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
+                let data = try SafeSerialization.jsonDataThrowing(TouchBarMorePageLayoutProbe.run(widths: widths, imageDirectory: outputDir),
+                                                                  options: [.prettyPrinted, .sortedKeys])
+                try data.write(to: url, options: .atomic)
+                logger.notice("debug touch bar more layout written: \(url.path, privacy: .public)")
+            } catch {
+                logger.error("debug touch bar more layout failed: \(error.localizedDescription, privacy: .public)")
+            }
         case let .managerInstrumental(key, on):
             Task {
                 let ok = await EnrichCacheStore.shared.setInstrumental(key: key, on)
@@ -1097,6 +1111,7 @@ enum DebugDeepLinks {
             "checkpoint": checkpointSaved != nil,
             "fullDiskAccess": FullDiskAccessPermission.shared.debugState,
             "touchBarAvailability": TouchBarAvailability.shared.debugState,
+            "touchBar": TouchBarLyricsController.shared.debugState,
             // 后台读的状态文件此刻发布出来的结论:Last.fm 镜像(`loaded` 为 false = 第一次还没读完)、引擎报的网络不通、
             // ListenBrainz 令牌被拒、网页推送判定、Last.fm 统计读到的 feed、逐字格式切换那一行、登录项上次问到的系统状态。
             "stateFiles": [

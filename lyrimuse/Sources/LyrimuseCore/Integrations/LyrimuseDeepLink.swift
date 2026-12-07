@@ -315,6 +315,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 当作键盘焦点在 / 不在输入框里,不看辅助功能读到的(`debug/touchbar-typing?state=on|off|auto`,`auto` = 交还给它)。
         /// 不动用户的焦点验「输入时收起」。nil = auto。
         case touchBarTyping(override: Bool?)
+        /// 触控栏换到「更多」页 / 回到歌词页(`debug/touchbar-more?page=more|lyrics[&items=all]`),同点「⋯」键、点返回;
+        /// `items=all` 时七项全放、不看播放器支持哪几项,不碰播放器验这一页放不放得下。展开条收着时只换页、不展开。
+        case touchBarMorePage(open: Bool, allItems: Bool)
+        /// 把「更多」页七项按给的宽离屏排一次,报系统藏掉了哪几项(`debug/touchbar-more-layout?width=621,940`,逗号分隔,
+        /// 1～4 个、每个 100～2200pt),结果写进调试目录的 `touchbar-more-layout.json`。没有触控栏模拟器时验放不放得下。
+        case touchBarMoreLayout(widths: [Double])
         /// 歌词管理当作被挡住 / 露出来,不看遮挡状态和桌面空间(`debug/manager-visibility?state=hidden|visible|auto`,`auto` = 交还给它)。
         /// 不切桌面、不动别的窗口就能验「看不见时停轮询、重新露出来补读」。nil = auto。
         case managerVisibility(override: Bool?)
@@ -1472,6 +1478,25 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.touchBarTyping(override: nil))
             default: return nil
             }
+        case ("debug", "/touchbar-more"):
+            let open: Bool
+            switch value("page")?.lowercased() {
+            case "more": open = true
+            case "lyrics": open = false
+            default: return nil
+            }
+            let allItems: Bool
+            switch value("items")?.lowercased() {
+            case nil, "auto": allItems = false
+            case "all": allItems = true
+            default: return nil
+            }
+            self = .debug(.touchBarMorePage(open: open, allItems: open && allItems))
+        case ("debug", "/touchbar-more-layout"):
+            let widths = (value("width") ?? "").split(separator: ",", omittingEmptySubsequences: false).map { Double($0.trimmingCharacters(in: .whitespaces)) }
+            guard (1...4).contains(widths.count),
+                  widths.allSatisfy({ $0.map { (100...2200).contains($0) } ?? false }) else { return nil }
+            self = .debug(.touchBarMoreLayout(widths: widths.compactMap { $0 }))
         case ("debug", "/manager-instrumental"):
             guard let key = value("key"), !key.isEmpty, let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.managerInstrumental(key: key, on: on))
@@ -2295,6 +2320,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .touchBarTyping(override):
                 components.path = "/touchbar-typing"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]
+            case let .touchBarMorePage(open, allItems):
+                components.path = "/touchbar-more"
+                components.queryItems = [URLQueryItem(name: "page", value: open ? "more" : "lyrics")]
+                    + (allItems ? [URLQueryItem(name: "items", value: "all")] : [])
+            case let .touchBarMoreLayout(widths):
+                components.path = "/touchbar-more-layout"
+                components.queryItems = [URLQueryItem(name: "width", value: widths.map { String(format: "%g", $0) }
+                    .joined(separator: ","))]
             case let .managerInstrumental(key, on):
                 components.path = "/manager-instrumental"
                 components.queryItems = [URLQueryItem(name: "key", value: key), URLQueryItem(name: "on", value: on ? "1" : "0")]
