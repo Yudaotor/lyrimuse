@@ -1022,8 +1022,9 @@ struct SettingsControlCell<Control: View>: View {
     }
 }
 
-/// 一个开关小块:图标 + 名字(+ ⓘ)+ 可选的附加按钮 + 小号开关,圆角淡底。名字最多两行;`detail` 是名字下面一行小字
-/// (什么时候推这类状态),最多两行。
+/// 一个开关小块:图标 + 名字(+ ⓘ)+ 可选的附加按钮 + 小号开关,圆角淡底。名字最多三行:设置窗口最窄时两列小块里,
+/// 长语言的标题要排三行才放得下,同一行另一格跟着留高(`SettingsEqualColumns`),见 17 章决策 64。`detail` 是名字下面
+/// 一行小字(什么时候推这类状态),最多两行。
 struct SettingsToggleTile<Accessory: View>: View {
     var icon: String?
     let title: String
@@ -1047,7 +1048,7 @@ struct SettingsToggleTile<Accessory: View>: View {
                     .font(.system(size: 12.5))
                     .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                     .settingsTitleFit(title)
-                    .lineLimit(2)
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail)
