@@ -1233,16 +1233,15 @@ func runTouchBarTests() {
                         && layoutRows.contains(".help(L10n.t(\"封面位置\"))")
                         && layoutRows.contains(".help(L10n.t(\"播放控制位置\"))"),
                     true, "触控栏: 封面、三键开着时那一块各挂一个左 / 右下拉(「封面位置」「播放控制位置」)")
-        // 「暂停时自动收起」开着时那一块挂一个等多久的下拉(17 章决策 63);档位的字走 label:整分钟写分钟。控制器四个开关逐项写进
+        // 「暂停时自动收起」开着时网格下面多一行等多久的下拉(17 章决策 63),不挂进半宽小块;档位的字走 label:整分钟写分钟。控制器四个开关逐项写进
         // autoOptions、等多久单独一条订阅:整个重建 Options 会把选的档冲回默认,只表现成选了 1 分钟仍 10 秒收起。
         let behaviorRows = structBody("TouchBarBehaviorRows")
         let delayPicker = structBody("TouchBarPauseCollapseDelayPicker")
-        expectEqual(sourceHas(behaviorRows, "isOn: $settings.touchBarCollapseWhenPaused) {\n                    if settings.touchBarCollapseWhenPaused {\n                        TouchBarPauseCollapseDelayPicker(selection: $settings.touchBarPauseCollapseDelaySecs)")
-                        && behaviorRows.contains(".help(L10n.t(\"暂停多久后收起\"))")
-                        && behaviorRows.contains(".settingsSearchHighlight(title: L10n.t(\"暂停多久后收起\"))")
+        expectEqual(sourceHas(behaviorRows, "isOn: $settings.touchBarCollapseWhenPaused)\nSettingsToggleTile(")
+                        && sourceHas(behaviorRows, "if settings.touchBarCollapseWhenPaused {\nSettingsRowGroup {\nSettingsRow(icon: \"timer\", title: L10n.t(\"暂停多久后收起\")) {\nTouchBarPauseCollapseDelayPicker(selection: $settings.touchBarPauseCollapseDelaySecs)")
                         && sourceHas(delayPicker, "SettingsGlassMenuPicker(\nselection: $selection,\noptions: TouchBarAutoPresent.pauseCollapseDelayChoices,")
                         && delayPicker.contains("compact: true"), true,
-                    "触控栏: 「暂停时自动收起」开着时挂一个玻璃下拉,四档取自 Core")
+                    "触控栏: 「暂停时自动收起」开着时网格下面多一行玻璃下拉,四档取自 Core")
         expectEqual(delayPicker.contains("secs % 60 == 0 ? String(format: L10n.t(\"%@ 分钟\"), \"\\(secs / 60)\") : String(format: L10n.t(\"%@ 秒\"), \"\\(secs)\")"),
                     true, "触控栏: 档位显示 10 秒 / 20 秒 / 30 秒 / 1 分钟")
         expectEqual(sourceHas(controller, "self.autoOptions.collapseWhenPaused = pause")

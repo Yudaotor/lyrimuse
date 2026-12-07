@@ -246,13 +246,14 @@ struct TouchBarLayoutRows: View {
 }
 
 /// 「行为」组:自动展开 / 收起的四个开关(默认都关)。只在情况变的那一刻动一次,手动展开、收起之后保持原样;
-/// 怎么判见 Core `TouchBarAutoPresent`(17 章决策 45、59)。「暂停时自动收起」开着时那一块挂一个等多久的下拉(见 17 章决策 63)。
-/// 「输入时收起」要「辅助功能」权限,开着又没授权时下面一行提示。
+/// 怎么判见 Core `TouchBarAutoPresent`(17 章决策 45、59)。「暂停时自动收起」开着时网格下面多一行选暂停多久后收起(见 17 章决策 63)。
+/// 「输入时收起」要「辅助功能」权限,开着又没授权时再下面一行提示。
 struct TouchBarBehaviorRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var accessibility = AccessibilityPermission.shared
 
-    // 开关两列小块;「输入时收起」开着又没有授权时,下面单独一框提示(跟小块对齐,不贴着浮层边)。
+    // 开关两列小块;下面的整行跟小块对齐,不贴着浮层边。等多久的下拉别挂进「暂停时自动收起」那一块:半宽小块再塞一颗下拉,
+    // 英、越、俄等语言的标题在浮层(580)和窄设置窗的抽屉里被挤到截断或词中折行。
     var body: some View {
         SettingsRowGroupStack {
             SettingsTileGrid {
@@ -261,19 +262,20 @@ struct TouchBarBehaviorRows: View {
                                    isOn: $settings.touchBarExpandOnPlay)
                 SettingsToggleTile(icon: "pause.circle", title: L10n.t("暂停时自动收起"),
                                    help: L10n.t("暂停满所选时长后收起为功能栏图标，恢复播放时自动展开"),
-                                   isOn: $settings.touchBarCollapseWhenPaused) {
-                    if settings.touchBarCollapseWhenPaused {
-                        TouchBarPauseCollapseDelayPicker(selection: $settings.touchBarPauseCollapseDelaySecs)
-                            .help(L10n.t("暂停多久后收起"))
-                            .settingsSearchHighlight(title: L10n.t("暂停多久后收起"))
-                    }
-                }
+                                   isOn: $settings.touchBarCollapseWhenPaused)
                 SettingsToggleTile(icon: "text.badge.xmark", title: L10n.t("纯音乐/无歌词时收起"),
                                    help: L10n.t("确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示"),
                                    isOn: $settings.touchBarCollapseWhenNoLyrics)
                 SettingsToggleTile(icon: "keyboard", title: L10n.t("输入时收起"),
                                    help: L10n.t("光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限"),
                                    isOn: $settings.touchBarCollapseWhileTyping)
+            }
+            if settings.touchBarCollapseWhenPaused {
+                SettingsRowGroup {
+                    SettingsRow(icon: "timer", title: L10n.t("暂停多久后收起")) {
+                        TouchBarPauseCollapseDelayPicker(selection: $settings.touchBarPauseCollapseDelaySecs)
+                    }
+                }
             }
             if settings.touchBarCollapseWhileTyping && !accessibility.trusted {
                 SettingsRowGroup {
@@ -299,8 +301,7 @@ struct TouchBarBehaviorRows: View {
     }
 }
 
-/// 「暂停时自动收起」等多久:`TouchBarAutoPresent.pauseCollapseDelayChoices` 那几档,挂在开关那一块上。四档挤不进半宽的小块,
-/// 用下拉。
+/// 「暂停时自动收起」等多久:`TouchBarAutoPresent.pauseCollapseDelayChoices` 那几档,用下拉。
 struct TouchBarPauseCollapseDelayPicker: View {
     @Binding var selection: Int
 
