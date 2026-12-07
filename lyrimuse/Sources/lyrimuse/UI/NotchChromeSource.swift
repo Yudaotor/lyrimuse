@@ -208,9 +208,9 @@ protocol NotchChromeSource: ObservableObject {
     /// 展开时多行歌词那一格的高度(`AppSettings.notchExpandedLyricListHeight`),关着「多行歌词」时为 0。
     /// 决定展开区高度,走"镜像 + 重算几何"那条链路(同 `lyricRowHeight`)。
     var expandedLyricListHeight: CGFloat { get }
-    /// 没有曲目时展开出来那块空闲面板的高度(`NotchIdleLastTrack.panelHeight`):真窗口还看「发现新播放器」挂没挂着,
-    /// 编辑台预览不挂那条提议。
-    var idlePanelHeight: CGFloat { get }
+    /// 没有曲目时展开出来那块空闲面板左边画什么(`NotchIdleLastTrack.panelShape`):真窗口还看「发现新播放器」挂没挂着,
+    /// 编辑台预览不挂那条提议。面板高度再并上右边那排键用了几行,见 `idlePanelHeight`。
+    var idlePanelShape: NotchIdlePanelShape { get }
     /// 快捷操作里那颗 ✕:关掉「灵动岛歌词」总开关。真窗口走 `setVisible(false)`(跟设置页开关、菜单栏
     /// 面板同一个唯一入口),预览里是空实现 —— 预览卡整块 `allowsHitTesting(false)`,本来也点不到。
     func closeFromQuickAction()
@@ -218,7 +218,8 @@ protocol NotchChromeSource: ObservableObject {
     func toggleEditorial(_ kind: EditorialCard.Kind)
     /// 「打开菜单栏面板」(空闲面板那颗、展开卡快捷操作那颗):开 / 关菜单栏面板,开在 `button` 正下方。预览里是空实现,理由同上。
     func toggleMenuBarPanel(from button: NSView?)
-    /// 快捷操作那排正在就地编辑、「+」列表开着没有、正拖着一格。预览里恒为 false:编辑只在真窗口里进(见 `NotchQuickEditMarker`)。
+    /// 快捷操作那排(有曲目时在头部、没有时在空闲卡片上)正在就地编辑、「+」列表开着没有、正拖着一格。
+    /// 预览里恒为 false:编辑只在真窗口里进(见 `NotchQuickEditMarker`)。
     var quickEditing: Bool { get }
     var quickAddPanelOpen: Bool { get }
     var quickEditDragging: Bool { get }
@@ -291,6 +292,26 @@ extension NotchChromeSource {
             showsArtwork: expandedTrackInfoShowsArtwork,
             showsText: expandedTrackInfoShowsTitle || expandedTrackInfoShowsArtist || expandedTrackInfoShowsAlbum,
             artworkSide: Double(NotchExpandedMetrics.trackInfoArtworkSide)))
+    }
+
+    /// 空闲卡片那排键按哪份格子画(关着「快捷操作」时是固定那排,`NotchQuickIdle.slots`)。
+    var idleQuickSlots: NotchQuickSlots {
+        NotchQuickIdle.slots(quickSlots, showsQuickActions: expandedShowsQuickActions)
+    }
+
+    /// 空闲卡片那排一行看得见几格:按展开卡的真实宽度、有没有上次那首(封面)算,扣掉格子左边另画的几颗键。
+    var idleQuickVisibleSlots: Int {
+        NotchQuickIdle.visibleSlots(contentWidth: Double(expandedCardWidth - 2 * NotchMetrics.expandedContentInset),
+                                    showsLastTrack: idlePanelShape.showsLastTrack, slots: idleQuickSlots)
+    }
+
+    /// 此刻画着的那排看得见几格:有曲目时是头部那排,没有时是空闲卡片那排。就地编辑的放、移、对调和「+」列表都按它认格子。
+    var quickVisibleSlots: Int { hasTrack ? expandedQuickVisibleSlots : idleQuickVisibleSlots }
+
+    /// 空闲面板此刻的高度:左边那几档并上右边那排键用了几行(编辑时两行)。卡片高度(`cardLayout`)和面板的框读同一个值。
+    var idlePanelHeight: CGFloat {
+        idlePanelShape.height(actionRows: NotchQuickEdit.shownRowCount(idleQuickSlots, visibleSlots: idleQuickVisibleSlots,
+                                                                       editing: quickEditing && !hasTrack))
     }
 
     var showsLyricRow: Bool { cardLayout.showsLyricRow }

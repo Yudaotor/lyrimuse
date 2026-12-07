@@ -242,6 +242,66 @@ public struct NotchQuickSlots: Equatable, Sendable {
     }
 }
 
+// MARK: - 空闲卡片上那排键
+
+/// 没在放歌时展开出来的「上次播放」卡片右边那排键:跟展开卡头部用同一份格子(`NotchQuickSlots`)、同一套排法(从右数、
+/// 靠右对齐、按宽度少最左边几格),就地编辑也是同一个入口。见 05 章决策 204。
+public enum NotchQuickIdle {
+    /// 一颗键在空闲卡片上怎么画。
+    public enum Role: Equatable, Sendable {
+        /// 跟放歌时一样画、一样点。
+        case same
+        /// 播放 / 暂停:换成接着放上次那首(播放器接不上时是「打开 X」)。
+        case resume
+        /// 只对正在放的那首起作用,没在放歌时没有对象:调灰照画、点了不动,格子位置不变。
+        case dimmed
+    }
+
+    public static func role(_ action: NotchQuickAction) -> Role {
+        switch action {
+        case .playPause:
+            return .resume
+        case .previous, .next, .seekBackward, .seekForward, .shuffle, .repeatMode, .favorite,
+             .volumeDown, .volumeUp, .mute, .copyLine, .shareLyrics,
+             .lyricsAdvance, .lyricsDelay, .lyricsOffsetReset, .lastfmLove:
+            return .dimmed
+        case .searchLyrics, .toggleLyrics, .secondaryLine, .karaoke,
+             .lyricsWindow, .lyricsWindowMini, .lyricsManager, .toggleOverlay, .lockOverlay, .menuBarLyrics,
+             .menuBarPanel, .hideAllLyrics, .openPlayer, .lastfm, .settings, .close, .divider:
+            return .same
+        }
+    }
+
+    /// 关着「快捷操作」时空闲卡片画这一排(从左往右 继续播放 │ 打开菜单栏面板 · 设置 · 关闭):这排键是空闲卡片存在的理由,
+    /// 关掉就只剩两行字。不能就地编辑。
+    public static let fallback = NotchQuickSlots(rows: [[.close, .settings, .menuBarPanel, .divider, .playPause]])
+
+    /// 空闲卡片按哪份格子画:开着「快捷操作」用放歌时那份,关着用 `fallback`。
+    public static func slots(_ slots: NotchQuickSlots, showsQuickActions: Bool) -> NotchQuickSlots {
+        showsQuickActions ? slots : fallback
+    }
+
+    /// 格子里没放的话另画在格子左边、再隔一条分隔线的键(从左往右):继续播放是空闲卡片的主操作,打开菜单栏面板是空闲卡片
+    /// 原有的常驻键(05 章决策 164)。不写进格子;放进格子以后就只画格子里那颗。
+    public static func leadActions(_ slots: NotchQuickSlots) -> [NotchQuickAction] {
+        let placed = slots.placed
+        return [NotchQuickAction.playPause, .menuBarPanel].filter { !placed.contains($0) }
+    }
+
+    /// 格子左边那几颗键连同分隔线占多宽(每颗一格,含跟右边的间距);没有就是 0。
+    public static func leadWidth(_ count: Int) -> Double {
+        count > 0 ? Double(count + 1) * (NotchQuickAction.cellWidth + NotchQuickAction.cellSpacing) : 0
+    }
+
+    /// 一行看得见几格:同展开卡头部的 `capacity` / `slotsThatFit`(文字那一列至少留 `minTextWidth`),封面按有没有上次那首算,
+    /// 再扣掉格子左边那几颗键。
+    public static func visibleSlots(contentWidth: Double, showsLastTrack: Bool, slots: NotchQuickSlots) -> Int {
+        let capacity = NotchQuickAction.capacity(contentWidth: contentWidth, showsArtwork: showsLastTrack, showsText: true,
+                                                 artworkSide: Double(NotchExpandedMetrics.trackInfoArtworkSide))
+        return NotchQuickAction.slotsThatFit(capacity: max(0, capacity - leadWidth(leadActions(slots).count)))
+    }
+}
+
 // MARK: - 灵动岛上就地编辑格子
 
 extension NotchQuickSlots {
@@ -340,9 +400,11 @@ public enum NotchQuickEdit {
         return now >= previous && now - previous <= repeatWindowSeconds
     }
 
-    /// 能不能进编辑 / 还能不能待在编辑里:窗口开着且看得见、有曲目(头部在)、开着快捷操作。
-    public static func allowed(visible: Bool, surfaceVisible: Bool, hasTrack: Bool, showsQuickActions: Bool) -> Bool {
-        visible && surfaceVisible && hasTrack && showsQuickActions
+    /// 能不能进编辑 / 还能不能待在编辑里:窗口开着且看得见、开着快捷操作,那排画着:有曲目时在头部,没有曲目时在空闲卡片上
+    /// (挂着「发现新播放器」提议时空闲卡片换成提议,没有那排)。有没有曲目一变那排就换了地方,由承载方另外退出编辑。
+    public static func allowed(visible: Bool, surfaceVisible: Bool, hasTrack: Bool, showsQuickActions: Bool,
+                               idlePromptShowing: Bool) -> Bool {
+        visible && surfaceVisible && showsQuickActions && (hasTrack || !idlePromptShowing)
     }
 
     /// 编辑中指针不在卡片上、也不在「+」列表上,且没在拖:该开始倒数退出。

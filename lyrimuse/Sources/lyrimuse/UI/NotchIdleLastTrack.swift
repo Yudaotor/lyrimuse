@@ -5,8 +5,8 @@ import SwiftUI
 
 /// 灵动岛空闲面板上那首「上次播放」:停播前最后那首(`IdleLastTrack`)、它在缓存里的封面、从它歌词里挑出的一句。
 ///
-/// 真窗口、各屏副本和编辑台预览共用这一份:面板高度跟着「有没有上次那首 / 挑不挑得出句子」分三档
-/// (`NotchExpandedMetrics.idlePanelHeight(showsLastTrack:showsQuote:)`),几处读同一个值,卡片高度才跟画出来的内容对得上。
+/// 真窗口、各屏副本和编辑台预览共用这一份:面板高度跟着「有没有上次那首 / 挑不挑得出句子」分档
+/// (`NotchIdlePanelShape`,再并上右边那排键的行数),几处读同一个值,卡片高度才跟画出来的内容对得上。
 @MainActor
 final class NotchIdleLastTrack: ObservableObject {
     static let shared = NotchIdleLastTrack()
@@ -21,10 +21,9 @@ final class NotchIdleLastTrack: ObservableObject {
     private var loadTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    /// 面板该留哪一档高度。挂着「发现新播放器」时面板换成那条提议,按两行字那一档。
-    static func panelHeight(track: IdleLastTrack?, quote: String?, promptShowing: Bool) -> CGFloat {
-        let showsTrack = track != nil && !promptShowing
-        return NotchExpandedMetrics.idlePanelHeight(showsLastTrack: showsTrack, showsQuote: showsTrack && quote != nil)
+    /// 面板左边画什么。挂着「发现新播放器」时面板换成那条提议,按两行字那一档。
+    static func panelShape(track: IdleLastTrack?, quote: String?, promptShowing: Bool) -> NotchIdlePanelShape {
+        NotchIdlePanelShape(showsLastTrack: track != nil, showsQuote: quote != nil, promptShowing: promptShowing)
     }
 
     private init() {

@@ -7,6 +7,7 @@ import LyrimuseCore
 
 private typealias E = NotchQuickEdit
 private typealias S = NotchQuickSlots
+private typealias I = NotchQuickIdle
 
 func runNotchQuickEditTests() {
     let all: (NotchQuickAction) -> Bool = { _ in true }
@@ -23,6 +24,48 @@ func runNotchQuickEditTests() {
         expectEqual(slots.editCells(2, visibleSlots: 5).count, 0, "编辑格子: 越界的行是空的")
         expectEqual([E.shownRowCount(slots, visibleSlots: 5, editing: true), E.shownRowCount(slots, visibleSlots: 5, editing: false)],
                     [2, 1], "编辑格子: 编辑时头部按两行留高,平时按用了几行")
+    }
+
+    // ---- 空闲卡片那排:同一份格子、调灰的键、格子左边另画的两颗(05 章决策 204)----
+    do {
+        let dimmed: Set<NotchQuickAction> = [.previous, .next, .seekBackward, .seekForward, .shuffle, .repeatMode, .favorite,
+                                             .volumeDown, .volumeUp, .mute, .copyLine, .shareLyrics,
+                                             .lyricsAdvance, .lyricsDelay, .lyricsOffsetReset, .lastfmLove]
+        expectEqual(I.role(.playPause), .resume, "空闲卡片: 播放 / 暂停换成接着放上次那首")
+        expectEqual(NotchQuickAction.allCases.filter { I.role($0) == .dimmed }.sorted { $0.rawValue < $1.rawValue },
+                    dimmed.sorted { $0.rawValue < $1.rawValue }, "空闲卡片: 只对正在放的那首起作用的键调灰")
+        expectEqual(NotchQuickAction.allCases.filter { I.role($0) == .same }.count, NotchQuickAction.allCases.count - dimmed.count - 1,
+                    "空闲卡片: 其余键跟放歌时一样")
+        for action: NotchQuickAction in [.searchLyrics, .lyricsWindow, .lyricsManager, .toggleLyrics, .menuBarPanel, .openPlayer,
+                                         .settings, .close, .divider] {
+            expectEqual(I.role(action), .same, "空闲卡片: \(action.rawValue) 没在放歌时照样能用")
+        }
+        // 开着「快捷操作」用放歌时那份格子,关着用固定那排(从左往右 继续播放 │ 打开菜单栏面板 · 设置 · 关闭)。
+        let mine = S(rows: [[.close, .favorite], [.lyricsWindow]])
+        expectEqual(I.slots(mine, showsQuickActions: true), mine, "空闲卡片: 开着快捷操作时就是放歌时那份格子,不另存、不改写")
+        expectEqual(I.slots(mine, showsQuickActions: false), I.fallback, "空闲卡片: 关着快捷操作时画固定那排")
+        expectEqual(I.fallback.visibleRow(0, visibleSlots: 16, available: all), [.playPause, .divider, .menuBarPanel, .settings, .close],
+                    "空闲卡片: 固定那排同原来的空闲面板")
+        expectEqual(I.leadActions(I.fallback), [], "空闲卡片: 固定那排里两颗都有,左边不另画")
+        // 格子里没放的那两颗另画在左边,放了就只画格子里那颗。
+        expectEqual(I.leadActions(.default), [.playPause, .menuBarPanel], "空闲卡片: 默认格子里两颗都没有,左边另画两颗")
+        expectEqual(I.leadActions(S.default.placing(.playPause, row: 1, slot: 0)), [.menuBarPanel],
+                    "空闲卡片: 第二行放了播放 / 暂停也算放了")
+        expectEqual(I.leadActions(S(rows: [[.menuBarPanel, .playPause]])), [], "空闲卡片: 两颗都在格子里就不另画")
+        expectEqual([I.leadWidth(0), I.leadWidth(1), I.leadWidth(2)], [0, 48, 72], "空闲卡片: 左边每颗一格,外加一格分隔线")
+        // 看得见几格同头部的算法(文字列至少 120、封面 32 + 8),再扣左边那几颗。
+        let content = 468.0 - 32
+        let headerLike = NotchQuickAction.slotsThatFit(capacity: NotchQuickAction.capacity(
+            contentWidth: content, showsArtwork: true, showsText: true, artworkSide: 32))
+        expectEqual(I.visibleSlots(contentWidth: content, showsLastTrack: true, slots: S(rows: [[.menuBarPanel, .playPause]])),
+                    headerLike, "空闲卡片: 左边不另画时看得见的格数同头部开着封面、文字时")
+        expectEqual(I.visibleSlots(contentWidth: content, showsLastTrack: true, slots: .default), headerLike - 3,
+                    "空闲卡片: 左边另画两颗时少三格(两颗加分隔线)")
+        expectEqual(I.visibleSlots(contentWidth: content, showsLastTrack: false, slots: .default) > I.visibleSlots(
+                        contentWidth: content, showsLastTrack: true, slots: .default), true,
+                    "空闲卡片: 从没放过歌(没有封面)时多出封面那一截")
+        expectEqual(I.visibleSlots(contentWidth: 150, showsLastTrack: true, slots: .default), 0,
+                    "空闲卡片: 窄到放不下时一格都不画,文字列不让")
     }
 
     // ---- 编辑时平时只画键左边几格空格,拖着时全画 ----
@@ -162,12 +205,14 @@ func runNotchQuickEditTests() {
                      E.shouldCountDownLeave(editing: false, cardHovered: false, addPanelHovered: false, dragging: false)],
                     [true, false, false, false, false],
                     "退出: 指针离开卡片和「+」列表、没在拖时才倒数")
-        expectEqual([E.allowed(visible: true, surfaceVisible: true, hasTrack: true, showsQuickActions: true),
-                     E.allowed(visible: false, surfaceVisible: true, hasTrack: true, showsQuickActions: true),
-                     E.allowed(visible: true, surfaceVisible: false, hasTrack: true, showsQuickActions: true),
-                     E.allowed(visible: true, surfaceVisible: true, hasTrack: false, showsQuickActions: true),
-                     E.allowed(visible: true, surfaceVisible: true, hasTrack: true, showsQuickActions: false)],
-                    [true, false, false, false, false], "退出: 灵动岛关了 / 看不见、没有曲目、关了快捷操作都不许编辑")
+        func allowed(visible: Bool = true, surface: Bool = true, track: Bool = true, quick: Bool = true, prompt: Bool = false) -> Bool {
+            E.allowed(visible: visible, surfaceVisible: surface, hasTrack: track, showsQuickActions: quick, idlePromptShowing: prompt)
+        }
+        expectEqual([allowed(), allowed(visible: false), allowed(surface: false), allowed(quick: false),
+                     allowed(track: false, quick: false)],
+                    [true, false, false, false, false], "退出: 灵动岛关了 / 看不见、关了快捷操作都不许编辑")
+        expectEqual([allowed(track: false), allowed(track: false, prompt: true), allowed(prompt: true)], [true, false, true],
+                    "退出: 没有曲目时那排在空闲卡片上照样能编辑,空闲卡片换成新播放器提议时不行")
     }
 
     // ---- 源码契约 ----
@@ -243,9 +288,17 @@ func runNotchQuickEditTests() {
                     && sourceHas(controller, "if !cardHovered { hoverSuppressedUntilLeave = false }\nsyncQuickEditLeave()")
                     && sourceHas(controller, "self.exitQuickEdit(.pointerLeft)"), true,
                     "退出: 指针离开卡片后倒数退出,卡片悬停一变就重判")
-        expectEqual(sourceHas(controller, ".map { NotchQuickEdit.allowed(visible: $0, surfaceVisible: $1, hasTrack: $2, showsQuickActions: $3) }")
+        expectEqual(sourceHas(controller, ".map { NotchQuickEdit.allowed(visible: $0.0, surfaceVisible: $0.1, hasTrack: $0.2, showsQuickActions: $0.3,\nidlePromptShowing: $1.promptShowing) }")
                     && sourceHas(controller, "if !allowed { self?.exitQuickEdit(.unavailable) }"), true,
-                    "退出: 头部那排没了就退出")
+                    "退出: 那排没了就退出")
+        expectEqual(sourceHas(controller, "$hasTrack.removeDuplicates().dropFirst()\n.sink { [weak self] _ in self?.exitQuickEdit(.unavailable) }"), true,
+                    "退出: 有没有曲目一变那排换了地方,退出编辑")
+        // 编辑里的放、移、对调和「+」列表按此刻画着的那排认格子(有曲目头部、没有空闲卡片),别写回只认头部的数。
+        for fn in ["func quickEditRemove(", "func quickEditMove(", "func quickEditAdd(", "func setQuickAddPanel("] {
+            let body = sourceBody(fn, in: controller)
+            expectEqual(sourceHas(body, "quickVisibleSlots") && !body.contains("expandedQuickVisibleSlots"), true,
+                        "空闲卡片编辑: \(fn) 按 quickVisibleSlots 认格子")
+        }
         expectEqual(sourceHas(exit, "NotchQuickAddPanel.shared.close(ifOwner: window)"), true, "退出: 一并关掉「+」列表")
         // 拖动被系统取消(不走 onEnded)时也要复位:状态放在 @GestureState 里,开始 / 结束都按它的有无告诉控制器。
         let gridBody = sourceBody("struct NotchQuickEditGrid: View", in: grid)

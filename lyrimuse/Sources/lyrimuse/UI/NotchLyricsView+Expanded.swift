@@ -261,27 +261,13 @@ extension NotchLyricsView {
             let favorited = playback.isFavorited
             let visibleSlots = controller.expandedQuickVisibleSlots
             let slots = controller.quickSlots
-            let available: (NotchQuickAction) -> Bool = { action in
-                switch action {
-                case .favorite: return favorited != nil && !controller.isAdBreakNow
-                // `isConnected` 不是 @Published,随下一次 body 重算取值(同歌词窗口的统计元素)。
-                case .lastfm: return LastfmStatsService.shared.isConnected
-                case .shuffle, .repeatMode: return playback.fullPlaybackMode != nil
-                case .lockOverlay: return controller.classicOverlayOn
-                // `acceptsSeek` 不是 @Published,随下一次 body 重算取值。
-                case .seekBackward, .seekForward: return PlaybackCoordinator.shared.acceptsSeek
-                case .volumeDown, .volumeUp, .mute: return controller.soundVolume != nil
-                case .copyLine: return !(playback.currentLine?.plainText ?? "").isEmpty
-                case .lastfmLove: return controller.lastfmLoveAvailable
-                default: return true
-                }
-            }
+            let available: (NotchQuickAction) -> Bool = { quickActionAvailable($0, favorited: favorited) }
             Group {
                 if controller.quickEditing {
                     NotchQuickEditGrid(controller: controller, slots: slots, visibleSlots: visibleSlots, tint: accentOrWhite,
                                        available: available, hovered: $hoveredQuickAction)
                 } else {
-                    quickActionRows(slots: slots, visibleSlots: visibleSlots, favorited: favorited, available: available)
+                    quickActionRows(slots: slots, visibleSlots: visibleSlots, favorited: favorited, idle: false, available: available)
                 }
             }
             // 整排的位置:窗口那层按它认长按 / 右键 / 编辑时点别处(× 伸出格子外 5pt,标记往外放 6pt)。
@@ -306,15 +292,35 @@ extension NotchLyricsView {
         if hoveredQuickAction == QuickActionHint(key: key, text: text) { hoveredQuickAction = nil }
     }
 
-    /// 平时那一两行格子(不在编辑):画不出的键当空格,左边起头的空格不画。
-    private func quickActionRows(slots: NotchQuickSlots, visibleSlots: Int, favorited: Bool?,
+    /// 一颗键此刻画不画得出(画不出的当空格,别的键不挪)。头部那排和空闲卡片那排共用;空闲卡片上只对正在放的那首起作用的键
+    /// 不走这里,调灰照画(`NotchQuickIdle.role`)。
+    private func quickActionAvailable(_ action: NotchQuickAction, favorited: Bool?) -> Bool {
+        switch action {
+        case .favorite: return favorited != nil && !controller.isAdBreakNow
+        // `isConnected` 不是 @Published,随下一次 body 重算取值(同歌词窗口的统计元素)。
+        case .lastfm: return LastfmStatsService.shared.isConnected
+        case .shuffle, .repeatMode: return playback.fullPlaybackMode != nil
+        case .lockOverlay: return controller.classicOverlayOn
+        // `acceptsSeek` 不是 @Published,随下一次 body 重算取值。
+        case .seekBackward, .seekForward: return PlaybackCoordinator.shared.acceptsSeek
+        case .volumeDown, .volumeUp, .mute: return controller.soundVolume != nil
+        case .copyLine: return !(playback.currentLine?.plainText ?? "").isEmpty
+        case .lastfmLove: return controller.lastfmLoveAvailable
+        default: return true
+        }
+    }
+
+    /// 平时那一两行格子(不在编辑):画不出的键当空格,左边起头的空格不画。`idle`:空闲卡片那排,每格按 `idleQuickActionCell` 画。
+    private func quickActionRows(slots: NotchQuickSlots, visibleSlots: Int, favorited: Bool?, idle: Bool,
                                  available: @escaping (NotchQuickAction) -> Bool) -> some View {
         VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
             ForEach(0..<slots.usedRowCount(visibleSlots: visibleSlots), id: \.self) { row in
                 HStack(spacing: CGFloat(NotchQuickAction.cellSpacing)) {
                     // 身份是格号(从右数),不是从左数第几格,见 `NotchQuickSlots.visibleCells`。
                     ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \.slot) { visible in
-                        if let cell = visible.action {
+                        if let cell = visible.action, idle {
+                            idleQuickActionCell(cell)
+                        } else if let cell = visible.action {
                             quickActionCell(cell, favorited: favorited ?? false)
                         } else {
                             Color.clear.frame(width: CGFloat(NotchQuickAction.cellWidth),
@@ -513,46 +519,11 @@ extension NotchLyricsView {
     /// 展开出来的是"同一个位置上的同一种东西",不是两套版式。
     ///
     /// 左边是停播前最后那首(封面、歌名、「上次播放 · 歌手」、挑得出时一句歌词,`NotchIdleLastTrackInfo`),从没放过歌时是
-    /// 「未在播放」+ 提示;高度跟着分三档(`controller.idlePanelHeight`)。动作复用歌词窗口停播页那套(`IdlePlaybackActions`):
-    /// 第一颗键 AM / Spotify 是「继续播放」(三段式,
-    /// 失败兜底激活 App),其它播放器没有 AppleScript、只给「打开 X」。分组线右边是「打开菜单栏面板」「设置…」
-    /// 「关闭灵动岛歌词」,跟头部快捷操作同款、同分组线 —— 但**不看** `expandedShowsQuickActions` 那个开关,也不读
-    /// `quickSlots`:那开关管的是"头部右侧那块空地要不要塞按钮",而这里的键是空闲面板存在的全部理由,关掉就只剩两行字。
-    /// 打开面板走 `controller.toggleMenuBarPanel(from:)`:面板开在这颗键正下方、卡片下沿下面,不挂菜单栏图标
-    /// (见 05 章决策 164、167)。不放「搜索歌词」「显示歌词」:没有曲目,两者都无物可指。左耳那枚 App 图标已经在顶行上,这里不再画第二枚。
-    ///
-    /// 不套 `controlButton` 那层"先查 Apple Music 自动化权限"的守卫:`IdlePlaybackActions.resume` 自己会查
-    /// (AM 那条走 `checkAppleMusicSafely`),「打开 X」压根不需要权限。
+    /// 「未在播放」+ 提示;高度跟着分档(`controller.idlePanelHeight`)。右边那排见 `idleQuickActions`。
     var idleExpandedPanel: some View {
-        let player = IdlePlaybackActions.player
-        let canResume = IdlePlaybackActions.canResume(player)
-        let name = player.displayName
-        return HStack(spacing: 8) {
+        HStack(spacing: 8) {
             NotchIdleLastTrackInfo(tint: accentOrWhite)
-            HStack(spacing: 2) {
-                quickActionButton(canResume ? "play.fill" : "arrow.up.forward.app",
-                                  label: canResume ? L10n.t("继续播放") : String(format: L10n.t("打开 %@"), name)) {
-                    if canResume {
-                        IdlePlaybackActions.resume(player: player)
-                    } else {
-                        IdlePlaybackActions.openPlayerApp(player)
-                    }
-                }
-                // 分组线,同头部快捷操作:左边是"对播放器做什么",右边是 Lyrimuse 自己的入口和这块卡片的开关。
-                Rectangle()
-                    .fill(accentOrWhite.opacity(0.18))
-                    .frame(width: 1, height: 12)
-                    .padding(.horizontal, 3)
-                quickActionButton(LyrimuseAction.toggleMenuBarPanelHotkey.iconName, label: L10n.t("打开菜单栏面板")) {
-                    controller.toggleMenuBarPanel(from: idleMenuBarPanelProbe.view)
-                }
-                .background(NotchViewProbeView(probe: idleMenuBarPanelProbe))
-                quickActionButton("gearshape.fill", label: L10n.t("设置…")) { openNotchSettingsPage() }
-                quickActionButton("xmark", label: L10n.t("关闭灵动岛歌词")) {
-                    controller.closeFromQuickAction()
-                }
-            }
-            .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
+            idleQuickActions
         }
         // 同一份提示,但**往上**弹:这块面板贴着卡片底(下面只剩 idlePanelBottomSpacing 那 10pt),
         // 气泡往下会被窗口硬裁;往上是顶行,空闲态那儿只有一枚 App 图标,盖一下无妨。
@@ -561,6 +532,70 @@ extension NotchLyricsView {
                                             tint: accentOrWhite, edge: .top))
         .padding(.horizontal, NotchMetrics.expandedContentInset)
         .padding(.top, NotchExpandedMetrics.trackInfoTopSpacing)
+    }
+
+    /// 空闲卡片右边那排:跟展开卡头部同一份格子(`controller.idleQuickSlots`,关着「快捷操作」时是固定的
+    /// 继续播放 │ 打开菜单栏面板 · 设置 · 关闭)、同一套排法(从右数、靠右对齐、看得见几格按 `idleQuickVisibleSlots`),
+    /// 长按 / 右键进就地编辑也是同一个入口(`NotchQuickEditMarker` + `NotchQuickEditGrid`,改的是同一份 `notchQuickActionSlots`)。
+    /// 每颗键怎么画按 `NotchQuickIdle.role`:播放 / 暂停换成接着放上次那首,只对正在放的那首起作用的调灰、点了不动,
+    /// 其余跟放歌时一样。格子里没放「播放 / 暂停」「打开菜单栏面板」时,这两颗另画在格子左边、隔一条分隔线
+    /// (`NotchQuickIdle.leadActions`),不写进格子。
+    private var idleQuickActions: some View {
+        let slots = controller.idleQuickSlots
+        let visibleSlots = controller.idleQuickVisibleSlots
+        let lead = NotchQuickIdle.leadActions(slots)
+        return HStack(alignment: .top, spacing: CGFloat(NotchQuickAction.cellSpacing)) {
+            if !lead.isEmpty {
+                ForEach(lead, id: \.self) { idleQuickActionCell($0) }
+                quickActionCell(.divider, favorited: false)
+                    .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
+            }
+            Group {
+                if controller.quickEditing {
+                    NotchQuickEditGrid(controller: controller, slots: slots, visibleSlots: visibleSlots, tint: accentOrWhite,
+                                       available: { NotchQuickIdle.role($0) != .dimmed && quickActionAvailable($0, favorited: nil) },
+                                       hovered: $hoveredQuickAction)
+                } else {
+                    quickActionRows(slots: slots, visibleSlots: visibleSlots, favorited: nil, idle: true,
+                                    available: { NotchQuickIdle.role($0) != .same || quickActionAvailable($0, favorited: nil) })
+                }
+            }
+            // 整排的位置,同头部那排:窗口那层按它认长按 / 右键 / 编辑时点别处,进入编辑时那句说明也对准它。
+            .background(NotchQuickEditMarker(kind: .row).padding(-6))
+            .transformAnchorPreference(key: QuickActionAnchorKey.self, value: .bounds) { $0[NotchQuickActionsTip.anchorKey] = $1 }
+            .task(id: controller.quickEditing) { await runQuickEditHint() }
+        }
+    }
+
+    /// 空闲卡片上的一格,按 `NotchQuickIdle.role` 画。
+    @ViewBuilder
+    private func idleQuickActionCell(_ action: NotchQuickAction) -> some View {
+        switch NotchQuickIdle.role(action) {
+        case .same:
+            quickActionCell(action, favorited: false)
+        case .resume:
+            idleResumeButton
+        case .dimmed:
+            // 悬停说这颗键是什么、现在为什么点不了;压到播放控制被拦下时那一档(05 章决策 186)。
+            quickActionButton(action.symbolName, key: action.rawValue, label: action.displayName,
+                              withheldReason: "\(action.displayName) · \(L10n.t("未在播放"))") {}
+        }
+    }
+
+    /// 空闲卡片的「继续播放」:动作复用歌词窗口停播页那套(`IdlePlaybackActions`)。AM / Spotify 是「继续播放」(三段式,
+    /// 失败兜底激活 App),其它播放器没有 AppleScript、只给「打开 X」。不套 `controlButton` 那层"先查 Apple Music 自动化权限"
+    /// 的守卫:`IdlePlaybackActions.resume` 自己会查(AM 那条走 `checkAppleMusicSafely`),「打开 X」压根不需要权限。
+    private var idleResumeButton: some View {
+        let player = IdlePlaybackActions.player
+        let canResume = IdlePlaybackActions.canResume(player)
+        return quickActionButton(canResume ? "play.fill" : "arrow.up.forward.app", key: "play-pause",
+                                 label: canResume ? L10n.t("继续播放") : String(format: L10n.t("打开 %@"), player.displayName)) {
+            if canResume {
+                IdlePlaybackActions.resume(player: player)
+            } else {
+                IdlePlaybackActions.openPlayerApp(player)
+            }
+        }
     }
 
     /// 快捷操作里的一颗图标键。`label` 当读屏标签,同时喂给自绘的悬浮提示(见 `QuickActionTooltipOverlay`)

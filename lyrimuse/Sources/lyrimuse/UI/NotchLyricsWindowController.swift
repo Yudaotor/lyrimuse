@@ -222,8 +222,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 此刻有没有一首曲目 —— 决定歌词行整行占不占高度(见协议 NotchChromeSource.hasTrack)。
     /// 由 CombineLatest3 一次给全三个值,不存在"回头读存储属性拿到旧值"那个坑。
     @Published private(set) var hasTrack: Bool = false
-    /// 空闲面板此刻的高度,见协议 `NotchChromeSource.idlePanelHeight`。
-    @Published private(set) var idlePanelHeight: CGFloat = NotchIdleLastTrack.panelHeight(track: nil, quote: nil, promptShowing: false)
+    /// 空闲面板左边画什么(定高度那几档),见协议 `NotchChromeSource.idlePanelShape`。
+    @Published private(set) var idlePanelShape: NotchIdlePanelShape = .empty
 
     /// 有没有曲目的判据:歌名、歌手有一个不空,或正在放广告。设置页编辑台的预览(`NotchPreviewChrome`)用同一个。
     static func trackPresent(title: String, artist: String, isAdBreak: Bool) -> Bool {
@@ -529,12 +529,12 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             }
             .store(in: &subscriptions)
 
-        // 空闲面板三档高度:上次那首、挑出的那句、「发现新播放器」提议一起定,存 sink 参数值。
+        // 空闲面板左边画什么:上次那首、挑出的那句、「发现新播放器」提议一起定,存 sink 参数值。
         let idleTrack = NotchIdleLastTrack.shared
         Publishers.CombineLatest3(idleTrack.$track, idleTrack.$quote, NotchUnknownPlayerPrompt.shared.$offer)
             .sink { [weak self] track, quote, offer in
-                let height = NotchIdleLastTrack.panelHeight(track: track, quote: quote, promptShowing: offer != nil)
-                if self?.idlePanelHeight != height { self?.idlePanelHeight = height }
+                let shape = NotchIdleLastTrack.panelShape(track: track, quote: quote, promptShowing: offer != nil)
+                if self?.idlePanelShape != shape { self?.idlePanelShape = shape }
             }
             .store(in: &subscriptions)
 
@@ -865,14 +865,19 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             .removeDuplicates()
             .sink { [weak self] wants in self?.setLastfmLoveDemand(wants) }
         .store(in: &subscriptions)
-        // 头部那排没了(灵动岛关了 / 看不见了、没有曲目、关了「快捷操作」)就退出就地编辑。
-        $isVisible
-            .combineLatest($isSurfaceVisible, $hasTrack, $expandedShowsQuickActions)
-            .map { NotchQuickEdit.allowed(visible: $0, surfaceVisible: $1, hasTrack: $2, showsQuickActions: $3) }
+        // 那排没了(灵动岛关了 / 看不见了、关了「快捷操作」、空闲卡片换成新播放器提议)就退出就地编辑。
+        Publishers.CombineLatest4($isVisible, $isSurfaceVisible, $hasTrack, $expandedShowsQuickActions)
+            .combineLatest($idlePanelShape)
+            .map { NotchQuickEdit.allowed(visible: $0.0, surfaceVisible: $0.1, hasTrack: $0.2, showsQuickActions: $0.3,
+                                          idlePromptShowing: $1.promptShowing) }
             .removeDuplicates()
             .sink { [weak self] allowed in
                 if !allowed { self?.exitQuickEdit(.unavailable) }
             }
+        .store(in: &subscriptions)
+        // 有没有曲目一变,那排就在头部和空闲卡片之间换了地方、看得见的格数也跟着变:退出编辑。
+        $hasTrack.removeDuplicates().dropFirst()
+            .sink { [weak self] _ in self?.exitQuickEdit(.unavailable) }
         .store(in: &subscriptions)
         // 音浪没了(灵动岛关了 / 看不见了、没有曲目、关了音浪)、进了就地编辑就收回声音面板;音浪换了耳朵,面板对不上了也收回。
         Publishers.CombineLatest4($isVisible, $isSurfaceVisible, $hasTrack, $showsEqualizer)
@@ -1252,7 +1257,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
 
     private var quickEditAllowed: Bool {
         NotchQuickEdit.allowed(visible: isVisible, surfaceVisible: isSurfaceVisible, hasTrack: hasTrack,
-                               showsQuickActions: expandedShowsQuickActions)
+                               showsQuickActions: expandedShowsQuickActions, idlePromptShowing: idlePanelShape.promptShowing)
     }
 
     /// 进入就地编辑:长按、右键(窗口那层)和 `debug/notch-quick-edit?enter=1` 都走这里。卡片撑着展开、头部画两行格子。
@@ -1282,21 +1287,21 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     func quickEditRemove(_ cell: NotchQuickEdit.Cell) {
         guard quickEditing else { return }
         AppSettings.shared.notchQuickSlots = AppSettings.shared.notchQuickSlots.editClearing(
-            row: cell.row, slot: cell.slot, visibleSlots: expandedQuickVisibleSlots)
+            row: cell.row, slot: cell.slot, visibleSlots: quickVisibleSlots)
     }
 
     /// 拖动松手 / `move=&to=`:两格对调。两头都得是看得见的格子。
     func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell) {
         guard quickEditing else { return }
         AppSettings.shared.notchQuickSlots = AppSettings.shared.notchQuickSlots.editMoving(
-            fromRow: from.row, fromSlot: from.slot, toRow: to.row, toSlot: to.slot, visibleSlots: expandedQuickVisibleSlots)
+            fromRow: from.row, fromSlot: from.slot, toRow: to.row, toSlot: to.slot, visibleSlots: quickVisibleSlots)
     }
 
     /// 「+」列表里点一颗 / `add=`:放进那一格,没给格子放进第一个空格;放完关列表。
     func quickEditAdd(_ action: NotchQuickAction, at cell: NotchQuickEdit.Cell?) {
         guard quickEditing else { return }
         AppSettings.shared.notchQuickSlots = AppSettings.shared.notchQuickSlots.editAdding(
-            action, row: cell?.row, slot: cell?.slot, visibleSlots: expandedQuickVisibleSlots)
+            action, row: cell?.row, slot: cell?.slot, visibleSlots: quickVisibleSlots)
         NotchQuickAddPanel.shared.close(ifOwner: window)
     }
 
@@ -1311,7 +1316,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             NotchQuickAddPanel.shared.close(ifOwner: window)
             return
         }
-        let visibleSlots = expandedQuickVisibleSlots
+        let visibleSlots = quickVisibleSlots
         guard quickEditing, let window, let card = cardScreenFrame,
               AppSettings.shared.notchQuickSlots.firstEmpty(visibleSlots: visibleSlots) != nil else { return }
         let anchorMidX = (window as? NotchLyricsWindow)?.quickAddScreenRect?.midX ?? card.minX + 40
@@ -1702,7 +1707,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "quickAddPanelFrame": NotchQuickAddPanel.shared.frame(ifOwner: window).map {
                     [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
                 "quickSlots": AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") },
-                "quickVisibleSlots": expandedQuickVisibleSlots,
+                "quickVisibleSlots": quickVisibleSlots,
+                "idleQuickLead": hasTrack ? [] : NotchQuickIdle.leadActions(idleQuickSlots).map(\.rawValue),
+                "idlePanelHeight": idlePanelHeight,
                 "quickRowRects": ((window as? NotchLyricsWindow)?.quickMarkerRects(.row) ?? []).map {
                     [$0.minX, $0.minY, $0.width, $0.height] },
                 "cardFrame": cardScreenFrame.map { [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull()]

@@ -179,14 +179,23 @@ func runNotchTests() {
 
     // ---- 没有曲目时的空闲面板(05 章决策 #31、05 章决策 127)----
     //
-    // 三档:两行字 49、上次那首(封面 32)54、再加一句歌词 62。编辑台舞台按「顶行 + 歌词行上限 + maxHeight」留,
+    // 三档:两行字 49、上次那首(封面 32)54、再加一句歌词 62;右边那排键用了两行(或在编辑)时按 46 留,68。
+    // 编辑台舞台按「顶行 + 歌词行上限 + maxHeight」留,
     // 最省配置(下一句预览关、控制键关、头部全关 → maxHeight 只剩进度条 24pt)下最高那档也得放得进;真窗口的高度里单独有一项兜着它。
     do {
         expectEqual(M.idlePanelHeight(showsLastTrack: false, showsQuote: false), 49, "空闲面板: 两行字那一档")
         expectEqual(M.idlePanelHeight(showsLastTrack: false, showsQuote: true), 49, "空闲面板: 没有上次那首时不留歌词那一行")
         expectEqual(M.idlePanelHeight(showsLastTrack: true, showsQuote: false), 54, "空闲面板: 上次那首按封面高度留")
         expectEqual(M.idlePanelHeight(showsLastTrack: true, showsQuote: true), 62, "空闲面板: 再加一句歌词,行高同歌手那一行")
-        expectEqual(M.idlePanelMaxHeight, 62, "空闲面板: 最高那一档")
+        expectEqual(M.idlePanelHeight(showsLastTrack: true, showsQuote: true, actionRows: 2), 68, "空闲面板: 两行键比三行字高,按两行键留")
+        expectEqual(M.idlePanelHeight(showsLastTrack: false, showsQuote: false, actionRows: 2), 68, "空闲面板: 没有上次那首时两行键同样按 46 留")
+        expectEqual(M.idlePanelMaxHeight, 68, "空闲面板: 最高那一档按两行键算")
+        expectEqual(M.quickActionMaxRows, NotchQuickSlots.rowCount, "空闲面板: 最高那档的行数跟格子行数一致")
+        let shape = NotchIdlePanelShape(showsLastTrack: true, showsQuote: true, promptShowing: false)
+        expectEqual([shape.height(actionRows: 1), shape.height(actionRows: 2)], [62, 68], "空闲面板: 形状并上键的行数定高度")
+        let prompt = NotchIdlePanelShape(showsLastTrack: true, showsQuote: true, promptShowing: true)
+        expectEqual([prompt.showsLastTrack, prompt.showsQuote, prompt.height(actionRows: 2) == 49], [false, false, true],
+                    "空闲面板: 挂着新播放器提议时按两行字那档,不画上次那首、不按格子行数留")
         let stageFloor = NotchLyricRowMetrics.rowHeight
             + M.maxHeight(hasLyricPreviewPossible: false, hasControlsPossible: false, trackInfoHeight: 0)
         expectEqual(M.idlePanelMaxHeight <= stageFloor, true,
@@ -202,24 +211,44 @@ func runNotchTests() {
         let view = ui("NotchLyricsView.swift"), topRow = ui("NotchLyricsView+TopRow.swift"), preview = ui("NotchPreviewChrome.swift")
         expectEqual(sourceHas(view, "height: controller.idlePanelHeight, alignment: .top)"), true,
                     "空闲面板(契约): 面板的框跟卡片高度读同一个 idlePanelHeight")
-        expectEqual(sourceHas(controller, "NotchIdleLastTrack.panelHeight(track: track, quote: quote, promptShowing: offer != nil)")
-                    && sourceHas(preview, "NotchIdleLastTrack.panelHeight(track: track, quote: quote, promptShowing: false)"), true,
+        expectEqual(sourceHas(controller, "NotchIdleLastTrack.panelShape(track: track, quote: quote, promptShowing: offer != nil)")
+                    && sourceHas(preview, "NotchIdleLastTrack.panelShape(track: track, quote: quote, promptShowing: false)"), true,
                     "空闲面板(契约): 真窗口和编辑台预览按同一份「上次那首」定高度,真窗口另看新播放器提议")
+        let chrome = ui("NotchChromeSource.swift")
+        expectEqual(sourceHas(sourceBody("var idlePanelHeight: CGFloat {", in: chrome),
+                              "idlePanelShape.height(actionRows: NotchQuickEdit.shownRowCount(idleQuickSlots, visibleSlots: idleQuickVisibleSlots,\nediting: quickEditing && !hasTrack))"), true,
+                    "空闲面板(契约): 高度并上那排键用了几行,在空闲卡片上编辑时按两行")
         expectEqual(sourceHas(controller, "if hoverOpening, !hasTrack { NotchIdleLastTrack.shared.rerollQuote() }"), true,
                     "空闲面板(契约): 每次悬停展开换一句")
         expectEqual(sourceHas(topRow, "let equalizerOnLeft = !isIdleNoTrack &&")
                     && sourceHas(topRow, "let equalizerOnRight = !isIdleNoTrack && (collapsed ||"), true,
                     "空闲面板(契约): 没有曲目时两只耳朵都不画音浪")
-        // 「打开菜单栏面板」常驻在分组线右边第一颗,面板开在这颗键正下方(05 章决策 167);不看展开快捷操作的开关和格子。
-        let idlePanel = sourceBody("var idleExpandedPanel: some View", in: ui("NotchLyricsView+Expanded.swift"))
-        expectEqual(sourceHas(idlePanel, ".padding(.horizontal, 3)\n"
-                              + "quickActionButton(LyrimuseAction.toggleMenuBarPanelHotkey.iconName, label: L10n.t(\"打开菜单栏面板\")) {\n"
-                              + "controller.toggleMenuBarPanel(from: idleMenuBarPanelProbe.view)\n}\n"
-                              + ".background(NotchViewProbeView(probe: idleMenuBarPanelProbe))\n"
-                              + "quickActionButton(\"gearshape.fill\""), true,
-                    "空闲面板(契约): 分组线右边第一颗是「打开菜单栏面板」,点了按这颗键的位置开面板")
-        expectEqual(idlePanel.contains("expandedShowsQuickActions") || idlePanel.contains("quickSlots"), false,
-                    "空闲面板(契约): 这排键常驻,不读展开快捷操作的开关和格子")
+        // 右边那排跟展开卡头部同一份格子、同一套排法和就地编辑入口(05 章决策 204)。
+        let expandedSource = ui("NotchLyricsView+Expanded.swift")
+        let idleRow = sourceBody("private var idleQuickActions: some View", in: expandedSource)
+        expectEqual([sourceHas(sourceBody("var idleExpandedPanel: some View", in: expandedSource), "idleQuickActions"),
+                     sourceHas(idleRow, "let slots = controller.idleQuickSlots"),
+                     sourceHas(idleRow, "let visibleSlots = controller.idleQuickVisibleSlots"),
+                     sourceHas(idleRow, "NotchQuickEditGrid(controller: controller, slots: slots, visibleSlots: visibleSlots"),
+                     sourceHas(idleRow, "quickActionRows(slots: slots, visibleSlots: visibleSlots, favorited: nil, idle: true,"),
+                     sourceHas(idleRow, ".background(NotchQuickEditMarker(kind: .row).padding(-6))"),
+                     sourceHas(idleRow, "let lead = NotchQuickIdle.leadActions(slots)")],
+                    [true, true, true, true, true, true, true],
+                    "空闲面板(契约): 那排读同一份格子、平时和编辑时各走头部那排同一份画法,垫着同一个编辑标记")
+        expectEqual(sourceHas(idleRow, "available: { NotchQuickIdle.role($0) != .same || quickActionAvailable($0, favorited: nil) })")
+                    && sourceHas(idleRow, "available: { NotchQuickIdle.role($0) != .dimmed && quickActionAvailable($0, favorited: nil) }"), true,
+                    "空闲面板(契约): 调灰的键平时照画(不当空格),编辑时按画不出调淡")
+        let idleCell = sourceBody("private func idleQuickActionCell(_ action: NotchQuickAction) -> some View", in: expandedSource)
+        expectEqual([sourceHas(idleCell, "case .same:\nquickActionCell(action, favorited: false)"),
+                     sourceHas(idleCell, "case .resume:\nidleResumeButton"),
+                     sourceHas(idleCell, "withheldReason: \"\\(action.displayName) · \\(L10n.t(\"未在播放\"))\") {}")],
+                    [true, true, true], "空闲面板(契约): 三种画法:同放歌时、继续播放、调灰点了不动")
+        let resume = sourceBody("private var idleResumeButton: some View", in: expandedSource)
+        expectEqual(sourceHas(resume, "IdlePlaybackActions.resume(player: player)") && sourceHas(resume, "IdlePlaybackActions.openPlayerApp(player)"),
+                    true, "空闲面板(契约): 继续播放走停播页同一套动作")
+        let rows = sourceBody("private func quickActionRows(", in: expandedSource)
+        expectEqual(sourceHas(rows, "if let cell = visible.action, idle {\nidleQuickActionCell(cell)"), true,
+                    "空闲面板(契约): 空闲卡片那排每格按 idleQuickActionCell 画")
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let runner = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/LyrimuseActionRunner.swift"),
                                   encoding: .utf8)) ?? ""
@@ -3639,7 +3668,7 @@ func runNotchTests() {
                                   + "controller.toggleMenuBarPanel(from: quickMenuBarPanelProbe.view)\n}\n"
                                   + ".background(NotchViewProbeView(probe: quickMenuBarPanelProbe))"), true,
                         "打开菜单栏面板(契约): 展开卡上那颗按这颗键的位置开面板")
-            let availableBody = sourceBody("let available: (NotchQuickAction) -> Bool = { action in", in: view)
+            let availableBody = sourceBody("private func quickActionAvailable(_ action: NotchQuickAction, favorited: Bool?) -> Bool {", in: view)
             expectEqual(availableBody.isEmpty, false, "打开菜单栏面板(契约): 读到 available")
             expectEqual(availableBody.contains(".menuBarPanel"), false, "打开菜单栏面板(契约): 不设显示条件,放进格子就画")
         }
