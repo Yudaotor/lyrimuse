@@ -176,6 +176,19 @@ public enum PlayerOpenFile {
         var closed = false
         /// 记下的文件换成了别的、重找也对不上时,当时开着的那组音频文件。开着的还是这一组就不再重找(见 02 章决策 347)。
         var unmatchedOpen: [String]?
+        /// 取封面时记下的文件没开着、开着别的而重找过一次的结果。开着的还是这一组就照用,不再重找(见 02 章决策 348)。
+        var artworkLookUp: ArtworkLookUp?
+    }
+
+    /// 取封面时重找那一次:当时开着的那组音频文件,和对上的文件(对不上为 nil)。
+    public struct ArtworkLookUp: Equatable, Sendable {
+        public var open: [String]
+        public var path: String?
+
+        public init(open: [String], path: String?) {
+            self.open = open
+            self.path = path
+        }
     }
 
     /// 按播放器报的(歌手、歌名)记,同一首每拍不重复读盘;没找到的按 `PlayerTitleSplit.shouldLookUpFile` 的节奏再找,
@@ -349,26 +362,35 @@ public enum PlayerOpenFile {
     }
 
     /// 取封面用的那个文件:按(歌手、歌名)记下的文件此刻还开着才算;记下的没开着、开着别的音频文件时当场重找一次(同名同歌手的
-    /// 另一个文件)。一个音频文件都没开着(在线播放同名的歌、已经停了)为 nil,不挂记下的那个文件的封面。会读盘,别在主线程调。
+    /// 另一个文件),结果记进 `CacheEntry.artworkLookUp`。一个音频文件都没开着(在线播放同名的歌、已经停了)为 nil,不挂记下的那个
+    /// 文件的封面。会读盘,别在主线程调。
     public static func playingFilePath(bundleID: String?, rawArtist: String?, rawTitle: String?) -> String? {
-        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle,
-              let entry = cache.withLock({ $0[cacheKey(artist: rawArtist, title: rawTitle)] }), let cached = entry.path
-        else { return nil }
-        let audio = ProcessOpenFiles.paths(pid: entry.pid)
-            .filter { PlayerTitleSplit.audioExtensions.contains(URL(fileURLWithPath: $0).pathExtension.lowercased()) }
-        return playingFile(cachedPath: cached, openAudioPaths: audio) {
-            lookUp(artist: rawArtist ?? "", title: rawTitle, duration: nil, pid: entry.pid,
-                   foobar: bundleID == PlaybackPlayer.foobar2000.bundleIdentifier,
-                   baseName: baseNameBundleIDs.contains(bundleID),
-                   skipsWhenCacheMatches: bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier,
-                   joinsArtists: joinedArtistsBundleIDs.contains(bundleID))?.path
+        guard !SourceKnockout.isOut(.playerFile), let bundleID, bundleIDs.contains(bundleID), let rawTitle else { return nil }
+        let key = cacheKey(artist: rawArtist, title: rawTitle)
+        guard let entry = cache.withLock({ $0[key] }), let cached = entry.path else { return nil }
+        let audio = PlayerTitleSplit.openAudioPaths(pid: entry.pid)
+        return playingFile(cachedPath: cached, openAudioPaths: audio, last: entry.artworkLookUp) {
+            let found = lookUp(artist: rawArtist ?? "", title: rawTitle, duration: nil, pid: entry.pid,
+                               foobar: bundleID == PlaybackPlayer.foobar2000.bundleIdentifier,
+                               baseName: baseNameBundleIDs.contains(bundleID),
+                               skipsWhenCacheMatches: bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier,
+                               joinsArtists: joinedArtistsBundleIDs.contains(bundleID))?.path
+            cache.withLock { entries in
+                guard entries[key]?.path == cached else { return }
+                entries[key]?.artworkLookUp = ArtworkLookUp(open: audio, path: found)
+            }
+            return found
         }
     }
 
-    /// 记下的文件还开着就用它;一个音频文件都没开着为 nil;开着别的就交给 `lookUp` 重找。纯函数,selftest 覆盖。
-    public static func playingFile(cachedPath: String, openAudioPaths: [String], lookUp: () -> String?) -> String? {
+    /// 记下的文件还开着就用它;一个音频文件都没开着为 nil;开着别的就交给 `lookUp` 重找,开着的跟上次重找时(`last`)是同一组就用
+    /// 上次的结果。纯函数,selftest 覆盖。
+    public static func playingFile(cachedPath: String, openAudioPaths: [String], last: ArtworkLookUp? = nil,
+                                   lookUp: () -> String?) -> String? {
         if openAudioPaths.contains(cachedPath) { return cachedPath }
-        return openAudioPaths.isEmpty ? nil : lookUp()
+        if openAudioPaths.isEmpty { return nil }
+        if let last, last.open == openAudioPaths { return last.path }
+        return lookUp()
     }
 
     /// 播放器原样报的(歌手、歌名)换成的标签身份(`applied` 找到过才有,不读盘)。独立取回的封面载荷按它算曲目标识,

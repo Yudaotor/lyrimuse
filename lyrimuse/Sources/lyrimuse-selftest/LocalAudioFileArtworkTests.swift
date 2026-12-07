@@ -280,6 +280,18 @@ func checkLocalAudioFileArtwork() {
     expectEqual(playing("/m/single.mp3", ["/m/unrelated.mp3"], found: nil), nil, "同名双文件: 开着的都对不上为空")
     expectEqual(playing("/m/single.mp3", []), nil, "同名双文件: 一个音频文件都没开着(在线放同名的歌)不挂记下的那张")
     expectEqual(lookUps, 2, "同名双文件: 什么都没开着不重找")
+    func again(_ open: [String], last: O.ArtworkLookUp, found: String? = "/m/fresh.mp3") -> String? {
+        O.playingFile(cachedPath: "/m/single.mp3", openAudioPaths: open, last: last) { lookUps += 1; return found }
+    }
+    let unmatched = O.ArtworkLookUp(open: ["/m/same-tags.wma"], path: nil)
+    expectEqual(again(["/m/same-tags.wma"], last: unmatched), nil, "同名双文件: 开着的还是上次对不上的那一组为空")
+    expectEqual(again(["/m/same-tags.wma"], last: O.ArtworkLookUp(open: ["/m/album.mp3"], path: "/m/album.mp3")), "/m/fresh.mp3",
+                "同名双文件: 开着的换了一组就重找")
+    expectEqual(again(["/m/album.mp3"], last: O.ArtworkLookUp(open: ["/m/album.mp3"], path: "/m/album.mp3")), "/m/album.mp3",
+                "同名双文件: 开着的还是上次对上的那一组用上次那个")
+    expectEqual(again(["/m/single.mp3"], last: unmatched), "/m/single.mp3", "同名双文件: 记下的又开着就用它")
+    expectEqual(again([], last: O.ArtworkLookUp(open: [], path: "/m/album.mp3")), nil, "同名双文件: 一个都没开着仍为空")
+    expectEqual(lookUps, 3, "同名双文件: 只有开着的换了一组才重找")
     expectEqual(O.cachedFileMatches(fileDuration: 40, reportedDuration: 55), false, "同名双文件: 报的时长对不上记下的文件就重找")
     expectEqual(O.cachedFileMatches(fileDuration: 40, reportedDuration: 41.2), true, "同名双文件: 时长差 1.5 秒以内算同一个")
     expectEqual(O.cachedFileMatches(fileDuration: nil, reportedDuration: 55), true, "同名双文件: 文件没有时长不判")
@@ -299,6 +311,10 @@ func checkLocalAudioFileArtwork() {
     expectEqual(sourceHas(sourceBody("static func fileIdentity(artist: String?", in: openFile),
                           "hit.path == nil || cachedFileMatches(fileDuration: hit.identity?.duration, reportedDuration: duration)"),
                 true, "同名双文件 接线: 命中缓存时报的时长对不上记下的文件就重找")
+    let artworkBody = sourceBody("public static func playingFilePath(bundleID: String?", in: openFile)
+    expectEqual([sourceHas(artworkBody, "return playingFile(cachedPath: cached, openAudioPaths: audio, last: entry.artworkLookUp) {"),
+                 sourceHas(artworkBody, "guard entries[key]?.path == cached else { return }\nentries[key]?.artworkLookUp = ArtworkLookUp(open: audio, path: found)")],
+                [true, true], "同名双文件 接线: 取封面重找的结果按开着的那组文件记下,同一组不再重读标签、写日志(02 章决策 348)")
 }
 
 private func testImage(red: UInt8, type: UTType) -> [UInt8] {
