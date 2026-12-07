@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "it",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Come si comincia?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Al primo avvio scegli Apple Music, oppure “Rilevamento auto”. Quando macOS chiede se Lyrimuse può controllare Musica, fai clic su “Consenti”. Poi avvia un brano: il testo sulla scrivania è già attivo."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Musica può farlo da sola?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "In parte. Nelle impostazioni di Musica c’è “Mantieni Mini Player sopra tutte le altre finestre”, che tiene Mini Player sopra a tutto, e Mini Player può mostrare il testo. Al testo però resta solo una piccola parte del player: non può stare da solo in cima allo schermo o sopra il Dock, né finire nella barra dei menu o accanto al notch."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Il testo resta visibile sopra un video a tutto schermo o durante una riunione?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Sì. Il testo fluttuante resta sopra le app a tutto schermo e ti segue quando cambi scrivania. Per tenerlo lontano da ciò che vedono gli altri, attiva “Nascondi negli screenshot”: resta fuori da screenshot, registrazioni e condivisione dello schermo, ma rimane sul tuo schermo. Attiva “Nascondi in pausa” e si toglie di mezzo mentre la musica è in pausa."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Il testo intralcia i clic?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Di default no. Un clic sul testo passa direttamente alla finestra sottostante; si sposta solo se tieni premuto e trascini, e lo spazio vuoto intorno non blocca mai nulla. Se ti dà ancora fastidio, attiva “Sfuma al passaggio del mouse” e il testo si attenua quando ci passi sopra con il puntatore."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Pensato per Apple Music</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>Anche la radio ha i testi</h3><p>Su una stazione di Apple Music il testo segue ogni brano. Mentre parla il conduttore, la capsula del notch mostra il nome e il logo della stazione.</p></article><article class="app-card"><h3>I testi di Apple</h3><p>Quando Musica riproduce un brano, il testo di Apple che ha scaricato viene confrontato con gli altri: è lo stesso che vedi nell’app Musica.</p></article><article class="app-card"><h3>Illustrazioni animate</h3><p>Quando un album ha un’illustrazione animata in Apple Music, si anima anche l’illustrazione grande nella Finestra testo.</p></article><article class="app-card"><h3>Nessun abbonamento necessario</h3><p>Per i testi non serve un abbonamento ad Apple Music, e vengono cercati anche per i brani che hai importato nella libreria.</p></article></div>
-  <p class="pl-more">Tutto il resto funziona allo stesso modo in tutti e venticinque i player: testo sulla scrivania, capsula sotto il notch, <a href="../../menu-bar-lyrics/">barra dei menu</a>, Touch Bar, Finestra testo, traduzioni, pronunce e scrobble su Last.fm. <a href="../../">Provalo nella home</a></p>
+  <p class="pl-more">Tutto il resto funziona allo stesso modo in tutti e venticinque i player: <a href="../../floating-lyrics/">testo sulla scrivania</a>, capsula sotto il notch, <a href="../../menu-bar-lyrics/">barra dei menu</a>, Touch Bar, Finestra testo, traduzioni, pronunce e scrobble su Last.fm. <a href="../../">Provalo nella home</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Domande</h2>

@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "fr",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Comment commencer ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Au premier lancement, choisissez Apple Music, ou « Détection auto ». Quand macOS demande si Lyrimuse peut contrôler Musique, cliquez sur « Autoriser ». Lancez ensuite un morceau : les paroles sur le bureau sont activées par défaut."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "L’app Musique peut-elle le faire seule ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "En partie. Les réglages de Musique proposent « Garder le MiniPlayer au-dessus de toutes les autres fenêtres », qui maintient le MiniPlayer au premier plan, et le MiniPlayer peut afficher les paroles. Mais les paroles n’y occupent qu’une petite partie du lecteur : elles ne peuvent pas se placer seules en haut de l’écran ou au-dessus du Dock, ni aller dans la barre des menus ou à côté de l’encoche."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Les paroles restent-elles visibles par-dessus une vidéo en plein écran ou une réunion ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Oui. Les paroles flottantes restent au-dessus des apps en plein écran et vous suivent quand vous changez de bureau. Pour que les autres ne les voient pas, activez « Masquer dans les captures » : elles n’apparaissent ni dans les captures d’écran, ni dans les enregistrements, ni dans le partage d’écran, mais restent sur votre écran. Activez « Masquer en pause » et elles s’effacent quand la musique est en pause."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Les paroles vont-elles gêner mes clics ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Pas par défaut. Un clic sur les paroles passe directement à la fenêtre en dessous ; seul un clic maintenu suivi d’un glissement les déplace, et l’espace vide autour ne bloque jamais rien. Si elles vous gênent encore, activez « Estomper au survol » : elles s’estompent quand le pointeur passe dessus."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Pensé pour Apple Music</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>La radio a aussi ses paroles</h3><p>Sur une station Apple Music, les paroles suivent chaque morceau. Quand l’animateur parle, l’encoche affiche le nom et le logo de la station.</p></article><article class="app-card"><h3>Les paroles d’Apple</h3><p>Quand Musique lit un morceau, les paroles Apple qu’elle a récupérées sont comparées aux autres : ce sont les mêmes que dans l’app Musique.</p></article><article class="app-card"><h3>Des illustrations animées</h3><p>Quand un album a une illustration animée dans Apple Music, la grande illustration de la fenêtre des paroles s’anime aussi.</p></article><article class="app-card"><h3>Sans abonnement</h3><p>Les paroles ne nécessitent pas d’abonnement Apple Music, et Lyrimuse les cherche aussi pour les morceaux importés dans votre bibliothèque.</p></article></div>
-  <p class="pl-more">Tout le reste fonctionne de la même façon dans les vingt-cinq lecteurs : paroles sur le bureau, capsule sous l’encoche, <a href="../../menu-bar-lyrics/">barre des menus</a>, Touch Bar, Fenêtre des paroles, traductions, romanisation et scrobbling sur Last.fm. <a href="../../">Essayez-le sur la page d’accueil</a></p>
+  <p class="pl-more">Tout le reste fonctionne de la même façon dans les vingt-cinq lecteurs : <a href="../../floating-lyrics/">paroles sur le bureau</a>, capsule sous l’encoche, <a href="../../menu-bar-lyrics/">barre des menus</a>, Touch Bar, Fenêtre des paroles, traductions, romanisation et scrobbling sur Last.fm. <a href="../../">Essayez-le sur la page d’accueil</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Questions</h2>

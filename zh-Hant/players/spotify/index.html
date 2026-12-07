@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "zh-Hant",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "怎麼在 Mac 桌面上顯示 Spotify 歌詞？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "裝好 Lyrimuse，第一次打開時選 Spotify 或者「自動識別」，系統詢問能不能控制 Spotify 時，按「允許」。然後播一首歌，桌面歌詞預設就是開著的，浮在其他視窗上面。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "怎麼把 Spotify 歌詞放到選單列？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "在「選擇歌詞顯示方式」這一步打開「選單列歌詞」，之後也可以在「設定 › 歌詞顯示 › 選單列」裡開。正在唱的那句就掛在螢幕頂端，下面還能加一行下一句或翻譯。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotify 自己就有歌詞，Lyrimuse 多了什麼？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Spotify 的歌詞在它自己的視窗裡，得一直開著那個視窗才看得到。Lyrimuse 把歌詞放到桌面、選單列或瀏海下，Spotify 留在背景就行，每句下面還能加翻譯或讀音。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "歌詞對不上，或者找錯了版本怎麼辦？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "時間對不上，就幫這首歌調個偏移，之後會一直記住；版本不對，就打開手動搜尋換一份，選中的那份會被鎖定。"
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">專門為 Spotify 做的</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>對的是你在聽的版本</h3><p>歌詞照 Spotify 正在播的那份錄音來找，同名的現場版、混音版不會混進來。</p></article><article class="app-card"><h3>網頁版也行</h3><p>在瀏覽器裡聽 Spotify 網頁版，歌詞一樣跟著網頁裡的進度走。Safari、Chrome、Edge、Brave 和 Arc 都能用。</p></article><article class="app-card"><h3>Spotify 的歌詞也算數</h3><p>在 Spotify 裡打開過歌詞的歌，那份歌詞也會拿來一起比較。</p></article><article class="app-card"><h3>不用登入</h3><p>不用連接 Spotify 帳號，免費版一樣能用。</p></article></div>
-  <p class="pl-more">其他功能二十五款播放器都一樣有：桌面歌詞、動態島、<a href="../../menu-bar-lyrics/">選單列</a>、觸控列、歌詞視窗，還有翻譯、讀音和 Last.fm 播放記錄。<a href="../../">到首頁試試效果</a></p>
+  <p class="pl-more">其他功能二十五款播放器都一樣有：<a href="../../floating-lyrics/">桌面歌詞</a>、動態島、<a href="../../menu-bar-lyrics/">選單列</a>、觸控列、歌詞視窗，還有翻譯、讀音和 Last.fm 播放記錄。<a href="../../">到首頁試試效果</a></p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">常見問題</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>怎麼在 Mac 桌面上顯示 Spotify 歌詞？</h3><p>裝好 Lyrimuse，第一次打開時選 Spotify 或者「自動識別」，系統詢問能不能控制 Spotify 時，按「允許」。然後播一首歌，桌面歌詞預設就是開著的，浮在其他視窗上面。</p></div><div class="qa-item"><h3>怎麼把 Spotify 歌詞放到選單列？</h3><p>在「選擇歌詞顯示方式」這一步打開「選單列歌詞」，之後也可以在「設定 › 歌詞顯示 › 選單列」裡開。正在唱的那句就掛在螢幕頂端，下面還能加一行下一句或翻譯。</p></div><div class="qa-item"><h3>Spotify 自己就有歌詞，Lyrimuse 多了什麼？</h3><p>Spotify 的歌詞在它自己的視窗裡，得一直開著那個視窗才看得到。Lyrimuse 把歌詞放到桌面、選單列或瀏海下，Spotify 留在背景就行，每句下面還能加翻譯或讀音。</p></div><div class="qa-item"><h3>歌詞對不上，或者找錯了版本怎麼辦？</h3><p>時間對不上，就幫這首歌調個偏移，之後會一直記住；版本不對，就打開手動搜尋換一份，選中的那份會被鎖定。</p></div></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">其他播放器</h2>

@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "zh-Hans",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "怎么在 Mac 桌面上显示 Spotify 歌词？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "装好 Lyrimuse，第一次打开时选 Spotify 或者「自动识别」，系统问能不能控制 Spotify 时点允许。然后放首歌，桌面歌词默认就是开着的，浮在其它窗口上面。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "怎么把 Spotify 歌词放到菜单栏？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "在「选择歌词显示方式」这一步打开「菜单栏歌词」，之后也可以在「设置 › 歌词显示 › 菜单栏」里开。正在唱的那句就挂在屏幕顶上，下面还能加一行下一句或译文。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotify 自己就有歌词，Lyrimuse 多了什么？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Spotify 的歌词在它自己的窗口里，得一直开着那个窗口才看得到。Lyrimuse 把歌词放到桌面、菜单栏或刘海下，Spotify 留在后台就行，每句下面还能加译文或读音。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "歌词对不上，或者找错了版本怎么办？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "时间对不上，就给这首歌调个偏移，之后会一直记住；版本不对，就打开手动搜索换一份，选中的那份会被锁定。"
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">专门为 Spotify 做的</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>对的是你在听的版本</h3><p>歌词按 Spotify 正在放的那份录音来找，同名的现场版、混音版不会混进来。</p></article><article class="app-card"><h3>网页版也行</h3><p>在浏览器里听 Spotify 网页版，歌词一样跟着网页里的进度走。Safari、Chrome、Edge、Brave 和 Arc 都能用。</p></article><article class="app-card"><h3>Spotify 的歌词也算数</h3><p>在 Spotify 里打开过歌词的歌，那份歌词也会拿来一起比较。</p></article><article class="app-card"><h3>不用登录</h3><p>不用连接 Spotify 账号，免费版一样能用。</p></article></div>
-  <p class="pl-more">其它功能二十五款播放器都一样有：桌面歌词、灵动岛、<a href="../../menu-bar-lyrics/">菜单栏</a>、触控栏、歌词窗口，还有翻译、读音和 Last.fm 打卡。<a href="../../">到首页试试效果</a></p>
+  <p class="pl-more">其它功能二十五款播放器都一样有：<a href="../../floating-lyrics/">桌面歌词</a>、灵动岛、<a href="../../menu-bar-lyrics/">菜单栏</a>、触控栏、歌词窗口，还有翻译、读音和 Last.fm 打卡。<a href="../../">到首页试试效果</a></p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">常见问题</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>怎么在 Mac 桌面上显示 Spotify 歌词？</h3><p>装好 Lyrimuse，第一次打开时选 Spotify 或者「自动识别」，系统问能不能控制 Spotify 时点允许。然后放首歌，桌面歌词默认就是开着的，浮在其它窗口上面。</p></div><div class="qa-item"><h3>怎么把 Spotify 歌词放到菜单栏？</h3><p>在「选择歌词显示方式」这一步打开「菜单栏歌词」，之后也可以在「设置 › 歌词显示 › 菜单栏」里开。正在唱的那句就挂在屏幕顶上，下面还能加一行下一句或译文。</p></div><div class="qa-item"><h3>Spotify 自己就有歌词，Lyrimuse 多了什么？</h3><p>Spotify 的歌词在它自己的窗口里，得一直开着那个窗口才看得到。Lyrimuse 把歌词放到桌面、菜单栏或刘海下，Spotify 留在后台就行，每句下面还能加译文或读音。</p></div><div class="qa-item"><h3>歌词对不上，或者找错了版本怎么办？</h3><p>时间对不上，就给这首歌调个偏移，之后会一直记住；版本不对，就打开手动搜索换一份，选中的那份会被锁定。</p></div></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">其它播放器</h2>

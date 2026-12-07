@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "de",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Wie fange ich an?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Wähle beim ersten Start Apple Music oder „Automatisch erkennen“. Fragt macOS, ob Lyrimuse Musik steuern darf, klicke auf „Erlauben“. Dann spiel einen Titel ab: Der schwebende Text ist standardmäßig eingeschaltet."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Kann Musik das nicht selbst?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Teilweise. In den Einstellungen von Musik gibt es „MiniPlayer immer im Vordergrund halten“, womit der MiniPlayer über allem bleibt, und der MiniPlayer kann Liedtexte zeigen. Die Liedtexte bekommen aber nur einen kleinen Teil des Players: Sie können nicht für sich oben am Bildschirm oder über dem Dock stehen und nicht in die Menüleiste oder neben die Notch."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Bleiben die Liedtexte über Vollbildvideos oder einem Meeting sichtbar?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Ja. Der schwebende Text liegt über Apps im Vollbild und folgt dir, wenn du den Schreibtisch wechselst. Damit andere ihn nicht sehen, aktiviere „In Bildschirmfotos ausblenden“: Er fehlt dann in Bildschirmfotos, Aufnahmen und bei der Bildschirmfreigabe, bleibt aber auf deinem Bildschirm. Mit „Bei Pause ausblenden“ verschwindet er, solange die Musik pausiert."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Stören die Liedtexte beim Klicken?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Standardmäßig nicht. Ein Klick auf den Text geht direkt an das Fenster darunter; nur Drücken und Ziehen verschiebt ihn, und der leere Bereich drumherum blockiert nie etwas. Stört er dich trotzdem, aktiviere „Beim Überfahren abblenden“, dann wird er blasser, sobald der Zeiger darüber ist."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Speziell für Apple Music</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>Auch das Radio hat Liedtexte</h3><p>Bei einem Apple Music-Sender halten die Liedtexte mit jedem Titel Schritt. Während die Moderation spricht, zeigt die Kapsel Namen und Logo des Senders.</p></article><article class="app-card"><h3>Apples eigene Liedtexte</h3><p>Spielt Musik einen Titel, werden die von Musik geladenen Apple-Liedtexte mit den übrigen verglichen – dieselben, die du in der Musik-App siehst.</p></article><article class="app-card"><h3>Cover, die sich bewegen</h3><p>Hat ein Album in Apple Music ein animiertes Cover, bewegt sich auch das große Cover im Liedtextfenster.</p></article><article class="app-card"><h3>Kein Abo nötig</h3><p>Für Liedtexte brauchst du kein Apple Music-Abo, und auch selbst importierte Titel in deiner Mediathek werden gesucht.</p></article></div>
-  <p class="pl-more">Alles andere funktioniert in allen fünfundzwanzig Playern gleich: Liedtexte auf dem Desktop, die Kapsel unter der Notch, die <a href="../../menu-bar-lyrics/">Menüleiste</a>, die Touch Bar, das Liedtextfenster, Übersetzungen, Umschrift und Scrobbeln zu Last.fm. <a href="../../">Auf der Startseite ausprobieren</a></p>
+  <p class="pl-more">Alles andere funktioniert in allen fünfundzwanzig Playern gleich: <a href="../../floating-lyrics/">Liedtexte auf dem Desktop</a>, die Kapsel unter der Notch, die <a href="../../menu-bar-lyrics/">Menüleiste</a>, die Touch Bar, das Liedtextfenster, Übersetzungen, Umschrift und Scrobbeln zu Last.fm. <a href="../../">Auf der Startseite ausprobieren</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Fragen</h2>

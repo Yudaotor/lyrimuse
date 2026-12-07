@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "ru",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "С чего начать?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "При первом запуске выберите Apple Music или «Автоопределение». Когда macOS спросит, может ли Lyrimuse управлять приложением «Музыка», нажмите «Разрешить». Затем включите песню: плавающий текст включен по умолчанию."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Может ли «Музыка» сделать это сама?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Отчасти. В настройках приложения «Музыка» есть параметр «Держать мини-плеер поверх остальных окон»: он оставляет мини-плеер над всеми окнами, а мини-плеер умеет показывать текст. Но тексту достается лишь небольшая часть плеера: его нельзя отдельно разместить вверху экрана или над Dock, нельзя вывести в строку меню или рядом с вырезом."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Текст останется поверх полноэкранного видео или видеовстречи?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Да. Плавающий текст держится поверх полноэкранных приложений и переходит за вами при смене рабочих столов. Чтобы его не видели другие, включите «Скрывать на снимках экрана»: текст не попадет в снимки, записи и демонстрацию экрана, но останется на вашем экране. Включите «Скрывать на паузе», и текст будет убираться, пока музыка на паузе."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Не будет ли текст мешать кликам?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "По умолчанию нет. Клик по тексту проходит прямо в окно под ним; передвинуть текст можно, только нажав и потянув, а пустое место вокруг него ничего не перекрывает. Если он все равно мешает, включите «Тускнеть при наведении»: текст будет бледнеть, когда над ним указатель."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Специально для Apple Music</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>Радио тоже с текстом</h3><p>На станции Apple Music текст успевает за каждой песней. Пока говорит ведущий, в капсуле видны название и логотип станции.</p></article><article class="app-card"><h3>Собственные тексты Apple</h3><p>Когда трек играет в приложении «Музыка», полученный им текст от Apple сравнивается с остальными: это тот же текст, что вы видите в самом приложении.</p></article><article class="app-card"><h3>Обложки в движении</h3><p>Если у альбома в Apple Music анимированная обложка, большая обложка в окне текста тоже движется.</p></article><article class="app-card"><h3>Подписка не нужна</h3><p>Для текстов не нужна подписка Apple Music, а тексты ищутся и для песен, которые вы импортировали в медиатеку.</p></article></div>
-  <p class="pl-more">Все остальное одинаково работает во всех 25 плеерах: текст на рабочем столе, капсула под вырезом, <a href="../../menu-bar-lyrics/">строка меню</a>, Touch Bar, окно текста, перевод, произношение и скробблинг в Last.fm. <a href="../../">Попробуйте на главной странице</a></p>
+  <p class="pl-more">Все остальное одинаково работает во всех 25 плеерах: <a href="../../floating-lyrics/">текст на рабочем столе</a>, капсула под вырезом, <a href="../../menu-bar-lyrics/">строка меню</a>, Touch Bar, окно текста, перевод, произношение и скробблинг в Last.fm. <a href="../../">Попробуйте на главной странице</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Вопросы</h2>

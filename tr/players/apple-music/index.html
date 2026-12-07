@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "tr",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Nasıl başlarım?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "İlk açılışta Apple Music’i ya da Otomatik Algıla’yı seçin. macOS, Lyrimuse’un Müzik’i denetlemesine izin verilip verilmeyeceğini sorduğunda İzin Ver’i tıklayın. Sonra bir parça çalın: yüzen şarkı sözleri saptanmış olarak açıktır."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Müzik bunu kendi başına yapabilir mi?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Kısmen. Müzik ayarlarında “Mini Çalar’ı diğer tüm pencerelerin üstünde tut” seçeneği Mini Çalar’ı her şeyin üstünde tutar ve Mini Çalar şarkı sözlerini gösterebilir. Ancak şarkı sözleri çaların yalnızca küçük bir bölümünü alır: ekranın üstünde ya da Dock’un üzerinde tek başına duramaz, menü çubuğuna ya da çentiğin yanına geçemez."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Şarkı sözleri tam ekran videonun ya da bir toplantının üstünde kalır mı?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Evet. Yüzen şarkı sözleri tam ekran uygulamaların üstünde durur ve masaüstleri arasında geçtiğinizde sizinle gelir. Başkalarının gördüklerine girmesin istiyorsanız Ekran Resimlerinde Gizle’yi açın: ekran resimlerinde, kayıtlarda ve ekran paylaşımında görünmez ama sizin ekranınızda kalır. Duraklatınca Gizle’yi açarsanız müzik duraklatıldığında gizlenir."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Şarkı sözleri tıklamalarıma engel olur mu?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Saptanmış ayarlarda hayır. Şarkı sözlerine yapılan tıklama doğrudan alttaki pencereye geçer; onları yalnızca basılı tutup sürüklemek taşır ve çevrelerindeki boş alan hiçbir şeyi engellemez. Yine de rahatsız ederse Üzerine Gelince Soldur’u açın; imleç üzerlerine geldiğinde solarlar."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Apple Music için özel</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>Radyoda da şarkı sözleri var</h3><p>Bir Apple Music istasyonunda şarkı sözleri her parçaya yetişir. Program sunucusu konuşurken kapsül, istasyonun adını ve logosunu gösterir.</p></article><article class="app-card"><h3>Apple’ın kendi şarkı sözleri</h3><p>Müzik bir parça çaldığında, getirdiği Apple şarkı sözleri diğerleriyle karşılaştırılır: Müzik uygulamasında gördüğünüz sözlerin aynısı.</p></article><article class="app-card"><h3>Hareket eden kapaklar</h3><p>Bir albümün Apple Music’te hareketli kapağı varsa, Şarkı Sözü Penceresi’ndeki büyük kapak da hareket eder.</p></article><article class="app-card"><h3>Abonelik gerekmez</h3><p>Şarkı sözleri için Apple Music aboneliği gerekmez; müzik arşivinize aktardığınız parçaların sözleri de aranır.</p></article></div>
-  <p class="pl-more">Geri kalan her şey 25 çaların tümünde aynı çalışır: masaüstü şarkı sözleri, çentiğin altındaki kapsül, <a href="../../menu-bar-lyrics/">menü çubuğu</a>, Touch Bar, Şarkı Sözü Penceresi, çeviriler, telaffuz ve Last.fm skroplama. <a href="../../">Ana sayfada deneyin</a></p>
+  <p class="pl-more">Geri kalan her şey 25 çaların tümünde aynı çalışır: <a href="../../floating-lyrics/">masaüstü şarkı sözleri</a>, çentiğin altındaki kapsül, <a href="../../menu-bar-lyrics/">menü çubuğu</a>, Touch Bar, Şarkı Sözü Penceresi, çeviriler, telaffuz ve Last.fm skroplama. <a href="../../">Ana sayfada deneyin</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Sorular</h2>

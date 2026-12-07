@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "it",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Come mostro il testo di Spotify sulla scrivania del Mac?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Installa Lyrimuse, al primo avvio scegli Spotify o Rilevamento auto e fai clic su Consenti quando macOS chiede se Lyrimuse può controllare Spotify. Poi avvia un brano: il testo sulla scrivania è attivo di default e fluttua sopra le altre finestre."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Come metto il testo di Spotify nella barra dei menu?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Attiva Testo nella barra dei menu nel passaggio Scegli dove mostrare il testo, oppure più avanti in Impostazioni › Visualizzazione testo › Barra dei menu. La riga cantata sta in cima allo schermo, con la successiva o una traduzione sotto, se vuoi."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotify mostra già il testo. Cosa aggiunge Lyrimuse?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Spotify mostra il testo nella propria finestra, che quindi deve restare in vista. Lyrimuse lo porta sulla scrivania, nella barra dei menu o sotto il notch mentre Spotify resta in secondo piano, e può aggiungere una traduzione o la traslitterazione sotto ogni riga."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "E se il testo è sfasato o di un’altra versione?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Se il timing è sfasato, spostalo per quel brano e viene ricordato. Se è la versione sbagliata, apri la ricerca manuale e scegline un’altra; la tua scelta resta bloccata."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Pensato per Spotify</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>La versione che ascolti</h3><p>Il testo viene abbinato alla registrazione che Spotify sta riproducendo, così una versione live o un remix con lo stesso titolo non si intromette.</p></article><article class="app-card"><h3>Anche Spotify Web</h3><p>Ascolti nel browser? Il testo segue l’avanzamento della pagina. Funzionano Safari, Chrome, Edge, Brave e Arc.</p></article><article class="app-card"><h3>Contano anche i testi di Spotify</h3><p>Se hai aperto il testo di un brano in Spotify, quel testo viene confrontato con gli altri.</p></article><article class="app-card"><h3>Nessun login</h3><p>Non c’è nessun account Spotify da collegare, e funziona anche con il piano gratuito.</p></article></div>
-  <p class="pl-more">Tutto il resto funziona allo stesso modo in tutti e venticinque i player: testo sulla scrivania, capsula sotto il notch, <a href="../../menu-bar-lyrics/">barra dei menu</a>, Touch Bar, Finestra testo, traduzioni, pronunce e scrobble su Last.fm. <a href="../../">Provalo nella home</a></p>
+  <p class="pl-more">Tutto il resto funziona allo stesso modo in tutti e venticinque i player: <a href="../../floating-lyrics/">testo sulla scrivania</a>, capsula sotto il notch, <a href="../../menu-bar-lyrics/">barra dei menu</a>, Touch Bar, Finestra testo, traduzioni, pronunce e scrobble su Last.fm. <a href="../../">Provalo nella home</a></p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Domande</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Come mostro il testo di Spotify sulla scrivania del Mac?</h3><p>Installa Lyrimuse, al primo avvio scegli Spotify o Rilevamento auto e fai clic su Consenti quando macOS chiede se Lyrimuse può controllare Spotify. Poi avvia un brano: il testo sulla scrivania è attivo di default e fluttua sopra le altre finestre.</p></div><div class="qa-item"><h3>Come metto il testo di Spotify nella barra dei menu?</h3><p>Attiva Testo nella barra dei menu nel passaggio Scegli dove mostrare il testo, oppure più avanti in Impostazioni › Visualizzazione testo › Barra dei menu. La riga cantata sta in cima allo schermo, con la successiva o una traduzione sotto, se vuoi.</p></div><div class="qa-item"><h3>Spotify mostra già il testo. Cosa aggiunge Lyrimuse?</h3><p>Spotify mostra il testo nella propria finestra, che quindi deve restare in vista. Lyrimuse lo porta sulla scrivania, nella barra dei menu o sotto il notch mentre Spotify resta in secondo piano, e può aggiungere una traduzione o la traslitterazione sotto ogni riga.</p></div><div class="qa-item"><h3>E se il testo è sfasato o di un’altra versione?</h3><p>Se il timing è sfasato, spostalo per quel brano e viene ricordato. Se è la versione sbagliata, apri la ricerca manuale e scegline un’altra; la tua scelta resta bloccata.</p></div></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Altri player</h2>

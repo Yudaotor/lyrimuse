@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "es",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "¿Cómo empiezo?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "La primera vez que lo abras, elige Apple Music o «Detección automática». Cuando macOS pregunte si Lyrimuse puede controlar Música, haz clic en «Permitir». Después, reproduce una canción: la letra en el escritorio está activada por omisión."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿Música puede hacerlo por sí sola?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "En parte. Los ajustes de Música tienen «Mantener el MiniReproductor sobre las demás ventanas», que deja el MiniReproductor por encima de todo, y el MiniReproductor puede mostrar la letra. Pero la letra solo ocupa una pequeña parte del reproductor: no puede quedarse sola en la parte superior de la pantalla ni encima del Dock, ni ir a la barra de menús o junto al notch."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿La letra se queda visible sobre un vídeo a pantalla completa o una reunión?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Sí. La letra flotante se queda encima de las apps a pantalla completa y te sigue cuando cambias de escritorio. Para que los demás no la vean, activa «Ocultar en capturas»: no aparece en capturas de pantalla, grabaciones ni al compartir pantalla, pero sigue en tu pantalla. Activa «Ocultar en pausa» y se retira mientras la música está en pausa."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "¿La letra se interpondrá en mis clics?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No por omisión. Un clic sobre la letra pasa directamente a la ventana de debajo; solo se mueve si mantienes pulsado y arrastras, y el espacio vacío a su alrededor nunca bloquea nada. Si aun así te molesta, activa «Atenuar al pasar el puntero» y se atenuará cuando el puntero esté encima."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Pensado para Apple Music</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>La radio también tiene letra</h3><p>En una emisora de Apple Music, la letra sigue el ritmo de cada canción. Mientras habla el presentador, la cápsula muestra el nombre y el logotipo de la emisora.</p></article><article class="app-card"><h3>La letra de Apple</h3><p>Cuando Música reproduce una canción, la letra de Apple que ha descargado se compara con las demás: es la misma letra que ves en la app Música.</p></article><article class="app-card"><h3>Portadas que se mueven</h3><p>Si un álbum tiene portada animada en Apple Music, la portada grande de la ventana de letra también se mueve.</p></article><article class="app-card"><h3>Sin suscripción</h3><p>La letra no requiere suscripción a Apple Music, y también se busca para las canciones que importaste a tu biblioteca.</p></article></div>
-  <p class="pl-more">Todo lo demás funciona igual en los veinticinco reproductores: la letra en el escritorio, la cápsula bajo el notch, la <a href="../../menu-bar-lyrics/">barra de menús</a>, la Touch Bar, la Ventana de letra, las traducciones, la romanización y el scrobbling en Last.fm. <a href="../../">Pruébalo en la página de inicio</a></p>
+  <p class="pl-more">Todo lo demás funciona igual en los veinticinco reproductores: <a href="../../floating-lyrics/">la letra en el escritorio</a>, la cápsula bajo el notch, la <a href="../../menu-bar-lyrics/">barra de menús</a>, la Touch Bar, la Ventana de letra, las traducciones, la romanización y el scrobbling en Last.fm. <a href="../../">Pruébalo en la página de inicio</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Preguntas</h2>

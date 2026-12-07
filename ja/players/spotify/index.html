@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "ja",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "MacのデスクトップにSpotifyの歌詞を表示するには？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Lyrimuseをインストールし、初めて起動したときにSpotifyか「自動検出」を選びます。LyrimuseによるSpotifyの操作を許可するかmacOSに聞かれたら「許可」をクリックします。あとは曲を再生するだけです。デスクトップ歌詞は最初からオンで、ほかのウインドウの上に浮かんで表示されます。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotifyの歌詞をメニューバーに表示するには？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "「歌詞の表示方法を選択」のステップで「メニューバーの歌詞」をオンにします。あとから「設定」›「歌詞の表示」›「メニューバー」でオンにすることもできます。歌われている行が画面の一番上に表示され、必要なら下に次の行や翻訳も出せます。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotifyにも歌詞はあります。Lyrimuseで何が変わりますか？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Spotifyの歌詞はSpotify自身のウインドウの中にあるので、そのウインドウを見える場所に出しておく必要があります。Lyrimuseなら、Spotifyを後ろに回したまま歌詞をデスクトップ、メニューバー、ノッチの下に表示でき、各行の下に翻訳や読みも加えられます。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "歌詞がずれている、またはバージョンが違うときは？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "タイミングがずれている場合は、その曲のオフセットを調整すると記憶されます。違うバージョンの歌詞なら、手動検索を開いて別の歌詞を選んでください。選んだ歌詞はロックされます。"
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Spotifyのための機能</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>いま聴いているバージョン</h3><p>歌詞はSpotifyが再生している音源に合わせて探すので、同じタイトルのライブ版やリミックスが紛れ込みません。</p></article><article class="app-card"><h3>Web版にも対応</h3><p>ブラウザで聴いていても、歌詞はページ自体の再生位置に合わせて進みます。Safari、Chrome、Edge、Brave、Arcに対応しています。</p></article><article class="app-card"><h3>Spotifyの歌詞も比較対象に</h3><p>Spotifyで歌詞を開いたことのある曲なら、その歌詞もほかの歌詞と比較されます。</p></article><article class="app-card"><h3>サインイン不要</h3><p>Spotifyアカウントを連携する必要はなく、無料プランでも使えます。</p></article></div>
-  <p class="pl-more">デスクトップ歌詞、ノッチの下のカプセル、<a href="../../menu-bar-lyrics/">メニューバー</a>、Touch Bar、歌詞ウインドウ、翻訳、読み、Last.fmへのScrobbleなど、そのほかの機能は25種類のプレーヤーすべてで同じように使えます。<a href="../../">ホームページで試す</a></p>
+  <p class="pl-more"><a href="../../floating-lyrics/">デスクトップ歌詞</a>、ノッチの下のカプセル、<a href="../../menu-bar-lyrics/">メニューバー</a>、Touch Bar、歌詞ウインドウ、翻訳、読み、Last.fmへのScrobbleなど、そのほかの機能は25種類のプレーヤーすべてで同じように使えます。<a href="../../">ホームページで試す</a></p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">よくある質問</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>MacのデスクトップにSpotifyの歌詞を表示するには？</h3><p>Lyrimuseをインストールし、初めて起動したときにSpotifyか「自動検出」を選びます。LyrimuseによるSpotifyの操作を許可するかmacOSに聞かれたら「許可」をクリックします。あとは曲を再生するだけです。デスクトップ歌詞は最初からオンで、ほかのウインドウの上に浮かんで表示されます。</p></div><div class="qa-item"><h3>Spotifyの歌詞をメニューバーに表示するには？</h3><p>「歌詞の表示方法を選択」のステップで「メニューバーの歌詞」をオンにします。あとから「設定」›「歌詞の表示」›「メニューバー」でオンにすることもできます。歌われている行が画面の一番上に表示され、必要なら下に次の行や翻訳も出せます。</p></div><div class="qa-item"><h3>Spotifyにも歌詞はあります。Lyrimuseで何が変わりますか？</h3><p>Spotifyの歌詞はSpotify自身のウインドウの中にあるので、そのウインドウを見える場所に出しておく必要があります。Lyrimuseなら、Spotifyを後ろに回したまま歌詞をデスクトップ、メニューバー、ノッチの下に表示でき、各行の下に翻訳や読みも加えられます。</p></div><div class="qa-item"><h3>歌詞がずれている、またはバージョンが違うときは？</h3><p>タイミングがずれている場合は、その曲のオフセットを調整すると記憶されます。違うバージョンの歌詞なら、手動検索を開いて別の歌詞を選んでください。選んだ歌詞はロックされます。</p></div></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">ほかのプレーヤー</h2>

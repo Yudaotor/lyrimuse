@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "pt-BR",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Como começo?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Na primeira abertura, escolha Apple Music ou “Detecção automática”. Quando o macOS perguntar se o Lyrimuse pode controlar o Música, clique em “Permitir”. Depois, reproduza uma música: a letra na área de trabalho já vem ativada."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "O Música faz isso sozinho?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Em parte. Os ajustes do Música têm “Manter o Minirreprodutor acima de todas as outras janelas”, que deixa o Minirreprodutor na frente de tudo, e o Minirreprodutor pode mostrar a letra. Mas a letra ocupa só uma pequena parte do player: ela não pode ficar sozinha no topo da tela ou acima do Dock, nem ir para a barra de menus ou para o lado do notch."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "A letra continua visível sobre um vídeo em tela cheia ou uma reunião?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Sim. A letra flutuante fica acima dos apps em tela cheia e acompanha você quando troca de área de trabalho. Para que os outros não a vejam, ative “Ocultar em capturas de tela”: ela fica fora de capturas de tela, gravações e compartilhamento de tela, mas continua na sua tela. Ative “Ocultar na pausa” e ela se recolhe enquanto a música está pausada."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "A letra vai atrapalhar meus cliques?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Por padrão, não. Um clique na letra passa direto para a janela de baixo; só clicar e arrastar a move, e o espaço vazio em volta nunca bloqueia nada. Se ainda incomodar, ative “Esmaecer ao passar o ponteiro” e ela esmaece quando o ponteiro está sobre ela."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Feito para Apple Music</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>O rádio também tem letra</h3><p>Numa estação do Apple Music, a letra acompanha cada música. Enquanto o apresentador fala, a cápsula mostra o nome e o logotipo da estação.</p></article><article class="app-card"><h3>A letra da própria Apple</h3><p>Quando o app Música está tocando, a letra da Apple que ele baixou é comparada com as demais: é a mesma letra que você vê no Música.</p></article><article class="app-card"><h3>Capas que se movem</h3><p>Quando um álbum tem capa animada no Apple Music, a capa grande na Janela da letra também se move.</p></article><article class="app-card"><h3>Sem assinatura</h3><p>A letra não exige assinatura do Apple Music, e as músicas que você importou para a biblioteca também são buscadas.</p></article></div>
-  <p class="pl-more">Todo o resto funciona igual nos vinte e cinco players: letra na área de trabalho, a cápsula sob o notch, a <a href="../../menu-bar-lyrics/">barra de menus</a>, a Touch Bar, a janela da letra, traduções, pronúncias e scrobble no Last.fm. <a href="../../">Experimente na página inicial</a></p>
+  <p class="pl-more">Todo o resto funciona igual nos vinte e cinco players: <a href="../../floating-lyrics/">letra na área de trabalho</a>, a cápsula sob o notch, a <a href="../../menu-bar-lyrics/">barra de menus</a>, a Touch Bar, a janela da letra, traduções, pronúncias e scrobble no Last.fm. <a href="../../">Experimente na página inicial</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Perguntas</h2>

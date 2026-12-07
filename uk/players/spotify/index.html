@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "uk",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Як показати текст пісень Spotify на робочому столі Mac?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Установіть Lyrimuse, під час першого запуску виберіть Spotify або «Автовизначення» й натисніть «Дозволити», коли macOS запитає, чи може Lyrimuse керувати Spotify. Потім увімкніть пісню: текст на робочому столі ввімкнено типово, і він плаває поверх інших вікон."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Як вивести текст пісень Spotify на смугу меню?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Увімкніть «Текст на смузі меню» на кроці «Де показувати текст» або пізніше в «Параметри» › «Показ тексту» › «Смуга меню». Рядок, який співають, буде вгорі екрана, а під ним за бажанням — наступний рядок або переклад."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "У Spotify вже є тексти. Що додає Lyrimuse?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Spotify показує текст у власному вікні, тож це вікно має лишатися на виду. Lyrimuse виводить текст на робочий стіл, на смугу меню або під виріз, поки Spotify працює у фоні, і може додати під кожним рядком переклад або транслітерацію."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Що робити, якщо текст не збігається в часі або він від іншої версії?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Якщо таймінг збився, змініть зсув для цієї пісні, і його буде запамʼятано. Якщо версія не та, відкрийте ручний пошук і виберіть іншу; ваш вибір закріпиться."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Спеціально для Spotify</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>Саме та версія, яку ви чуєте</h3><p>Текст підбирається до запису, який відтворює Spotify, тож живе виконання чи ремікс з такою самою назвою його не підмінять.</p></article><article class="app-card"><h3>І Spotify Web</h3><p>Слухаєте в браузері? Текст іде за прогресом самої сторінки. Підтримуються Safari, Chrome, Edge, Brave і Arc.</p></article><article class="app-card"><h3>Тексти Spotify теж враховуються</h3><p>Якщо ви відкривали текст пісні у Spotify, він порівнюється з іншими.</p></article><article class="app-card"><h3>Без входу</h3><p>Обліковий запис Spotify підключати не треба, і безкоштовний тариф теж підходить.</p></article></div>
-  <p class="pl-more">Усе інше однаково працює в усіх 25 програвачах: текст на робочому столі, капсула під вирізом, <a href="../../menu-bar-lyrics/">смуга меню</a>, Touch Bar, вікно тексту, переклад, вимова та скроблінг у Last.fm. <a href="../../">Спробуйте на головній сторінці</a></p>
+  <p class="pl-more">Усе інше однаково працює в усіх 25 програвачах: <a href="../../floating-lyrics/">текст на робочому столі</a>, капсула під вирізом, <a href="../../menu-bar-lyrics/">смуга меню</a>, Touch Bar, вікно тексту, переклад, вимова та скроблінг у Last.fm. <a href="../../">Спробуйте на головній сторінці</a></p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Питання</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Як показати текст пісень Spotify на робочому столі Mac?</h3><p>Установіть Lyrimuse, під час першого запуску виберіть Spotify або «Автовизначення» й натисніть «Дозволити», коли macOS запитає, чи може Lyrimuse керувати Spotify. Потім увімкніть пісню: текст на робочому столі ввімкнено типово, і він плаває поверх інших вікон.</p></div><div class="qa-item"><h3>Як вивести текст пісень Spotify на смугу меню?</h3><p>Увімкніть «Текст на смузі меню» на кроці «Де показувати текст» або пізніше в «Параметри» › «Показ тексту» › «Смуга меню». Рядок, який співають, буде вгорі екрана, а під ним за бажанням — наступний рядок або переклад.</p></div><div class="qa-item"><h3>У Spotify вже є тексти. Що додає Lyrimuse?</h3><p>Spotify показує текст у власному вікні, тож це вікно має лишатися на виду. Lyrimuse виводить текст на робочий стіл, на смугу меню або під виріз, поки Spotify працює у фоні, і може додати під кожним рядком переклад або транслітерацію.</p></div><div class="qa-item"><h3>Що робити, якщо текст не збігається в часі або він від іншої версії?</h3><p>Якщо таймінг збився, змініть зсув для цієї пісні, і його буде запамʼятано. Якщо версія не та, відкрийте ручний пошук і виберіть іншу; ваш вибір закріпиться.</p></div></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Інші програвачі</h2>

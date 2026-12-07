@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "hi",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Mac के डेस्कटॉप पर Spotify के बोल कैसे दिखाएँ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Lyrimuse इंस्टॉल करें, पहली बार खोलने पर Spotify या “ऑटोमैटिक पहचान” चुनें, और जब macOS पूछे कि क्या Lyrimuse Spotify को कंट्रोल कर सकता है, तो “अनुमति दें” पर क्लिक करें। फिर कोई गीत चलाएँ : डेस्कटॉप पर बोल पहले से चालू रहते हैं और आपकी दूसरी विंडो के ऊपर तैरते हैं।"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotify के बोल मेन्यू बार में कैसे लाएँ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "“चुनें कि बोल कहाँ दिखें” वाले चरण में “मेन्यू बार में बोल” चालू करें, या बाद में “सेटिंग” › “बोल का डिस्प्ले” › “मेन्यू बार” में। गाई जा रही पंक्ति स्क्रीन के सबसे ऊपर रहती है, चाहें तो नीचे अगली पंक्ति या अनुवाद के साथ।"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotify ख़ुद बोल दिखाता है। Lyrimuse क्या जोड़ता है?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Spotify बोल अपनी ही विंडो में दिखाता है, इसलिए वह विंडो सामने रखनी पड़ती है। Lyrimuse बोल को डेस्कटॉप पर, मेन्यू बार में या नॉच के नीचे ले आता है, जबकि Spotify पीछे चलता रहता है, और हर पंक्ति के नीचे अनुवाद या उच्चारण जोड़ सकता है।"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "अगर बोल समय से हटकर हों या ग़लत संस्करण के हों तो?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "अगर टाइमिंग गड़बड़ है, तो उस गीत का ऑफ़सेट बदलें, वह याद रहता है। अगर संस्करण ग़लत है, तो मैन्युअल खोज खोलें और दूसरा चुनें; आपकी पसंद लॉक रहती है।"
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Spotify के लिए ख़ास फ़ीचर</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>वही रिकॉर्डिंग जो बज रही है</h3><p>गीत के बोल उसी रिकॉर्डिंग से मिलाए जाते हैं जिसे Spotify चला रहा है, इसलिए उसी नाम का लाइव या रीमिक्स संस्करण बीच में नहीं आता।</p></article><article class="app-card"><h3>Spotify Web भी</h3><p>ब्राउज़र में संगीत चल रहा है? गीत के बोल पेज की अपनी प्रगति के साथ चलते हैं। Safari, Chrome, Edge, Brave और Arc, सभी में यह काम करता है।</p></article><article class="app-card"><h3>Spotify के अपने बोल भी शामिल</h3><p>अगर आपने Spotify में किसी गीत के बोल खोले हैं, तो उनकी तुलना भी बाक़ी स्रोतों से की जाती है।</p></article><article class="app-card"><h3>साइन इन की ज़रूरत नहीं</h3><p>कोई Spotify खाता कनेक्ट नहीं करना पड़ता, और फ़्री प्लान भी चलता है।</p></article></div>
-  <p class="pl-more">बाक़ी सब कुछ सभी 25 प्लेयर में एक जैसा काम करता है : डेस्कटॉप पर बोल, नॉच के नीचे कैप्सूल, <a href="../../menu-bar-lyrics/">मेन्यू बार</a>, Touch Bar, बोल विंडो, अनुवाद, उच्चारण और Last.fm पर स्क्रॉबलिंग। <a href="../../">होम पेज पर आज़माएँ</a></p>
+  <p class="pl-more">बाक़ी सब कुछ सभी 25 प्लेयर में एक जैसा काम करता है : <a href="../../floating-lyrics/">डेस्कटॉप पर बोल</a>, नॉच के नीचे कैप्सूल, <a href="../../menu-bar-lyrics/">मेन्यू बार</a>, Touch Bar, बोल विंडो, अनुवाद, उच्चारण और Last.fm पर स्क्रॉबलिंग। <a href="../../">होम पेज पर आज़माएँ</a></p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">सवाल</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Mac के डेस्कटॉप पर Spotify के बोल कैसे दिखाएँ?</h3><p>Lyrimuse इंस्टॉल करें, पहली बार खोलने पर Spotify या “ऑटोमैटिक पहचान” चुनें, और जब macOS पूछे कि क्या Lyrimuse Spotify को कंट्रोल कर सकता है, तो “अनुमति दें” पर क्लिक करें। फिर कोई गीत चलाएँ : डेस्कटॉप पर बोल पहले से चालू रहते हैं और आपकी दूसरी विंडो के ऊपर तैरते हैं।</p></div><div class="qa-item"><h3>Spotify के बोल मेन्यू बार में कैसे लाएँ?</h3><p>“चुनें कि बोल कहाँ दिखें” वाले चरण में “मेन्यू बार में बोल” चालू करें, या बाद में “सेटिंग” › “बोल का डिस्प्ले” › “मेन्यू बार” में। गाई जा रही पंक्ति स्क्रीन के सबसे ऊपर रहती है, चाहें तो नीचे अगली पंक्ति या अनुवाद के साथ।</p></div><div class="qa-item"><h3>Spotify ख़ुद बोल दिखाता है। Lyrimuse क्या जोड़ता है?</h3><p>Spotify बोल अपनी ही विंडो में दिखाता है, इसलिए वह विंडो सामने रखनी पड़ती है। Lyrimuse बोल को डेस्कटॉप पर, मेन्यू बार में या नॉच के नीचे ले आता है, जबकि Spotify पीछे चलता रहता है, और हर पंक्ति के नीचे अनुवाद या उच्चारण जोड़ सकता है।</p></div><div class="qa-item"><h3>अगर बोल समय से हटकर हों या ग़लत संस्करण के हों तो?</h3><p>अगर टाइमिंग गड़बड़ है, तो उस गीत का ऑफ़सेट बदलें, वह याद रहता है। अगर संस्करण ग़लत है, तो मैन्युअल खोज खोलें और दूसरा चुनें; आपकी पसंद लॉक रहती है।</p></div></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">दूसरे प्लेयर</h2>

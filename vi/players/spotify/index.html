@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "vi",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Làm sao hiện lời Spotify trên màn hình nền máy Mac?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Cài Lyrimuse, lần đầu mở chọn Spotify hoặc Tự động nhận diện, rồi bấm Cho phép khi macOS hỏi Lyrimuse có được điều khiển Spotify không. Sau đó phát một bài: Lời nổi được bật sẵn và nằm trên các cửa sổ khác."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Làm sao đưa lời Spotify lên thanh menu?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Bật Lời trên thanh menu ở bước Chọn nơi hiện lời, hoặc sau này trong Cài đặt › Hiển thị lời › Thanh menu. Câu đang hát nằm ở mép trên màn hình, kèm câu tiếp theo hoặc bản dịch bên dưới nếu bạn muốn."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotify đã có lời rồi. Lyrimuse thêm được gì?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Spotify hiện lời trong cửa sổ của chính nó, nên cửa sổ đó phải luôn trong tầm mắt. Lyrimuse đưa lời ra màn hình nền, lên thanh menu hoặc xuống dưới notch trong khi Spotify nằm ở phía sau, và có thể thêm bản dịch hoặc phiên âm dưới mỗi câu."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Nếu lời bị lệch hoặc sai phiên bản thì sao?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Nếu lệch thời gian, hãy chỉnh độ lệch cho bài đó, Lyrimuse sẽ ghi nhớ. Nếu sai phiên bản, mở tìm kiếm thủ công rồi chọn bản khác; lựa chọn của bạn sẽ được giữ cố định."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Dành riêng cho Spotify</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>Đúng bản bạn đang nghe</h3><p>Lời được khớp với đúng bản thu Spotify đang phát, nên bản live hay bản remix trùng tên không bị lẫn vào.</p></article><article class="app-card"><h3>Cả Spotify Web</h3><p>Nghe trong trình duyệt? Lời chạy theo tiến trình của chính trang web. Safari, Chrome, Edge, Brave và Arc đều dùng được.</p></article><article class="app-card"><h3>Lời của Spotify cũng được tính</h3><p>Nếu bạn đã mở lời của một bài hát trong Spotify, lời đó được so sánh cùng các nguồn khác.</p></article><article class="app-card"><h3>Không cần đăng nhập</h3><p>Không cần kết nối tài khoản Spotify, gói Free cũng dùng được.</p></article></div>
-  <p class="pl-more">Mọi thứ khác đều giống nhau ở cả 25 trình phát: Lời nổi, dải lời dưới notch, <a href="../../menu-bar-lyrics/">thanh menu</a>, Touch Bar, Cửa sổ lời, bản dịch, phát âm và scrobble lên Last.fm. <a href="../../">Thử ngay trên trang chủ</a></p>
+  <p class="pl-more">Mọi thứ khác đều giống nhau ở cả 25 trình phát: <a href="../../floating-lyrics/">Lời nổi</a>, dải lời dưới notch, <a href="../../menu-bar-lyrics/">thanh menu</a>, Touch Bar, Cửa sổ lời, bản dịch, phát âm và scrobble lên Last.fm. <a href="../../">Thử ngay trên trang chủ</a></p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Câu hỏi</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Làm sao hiện lời Spotify trên màn hình nền máy Mac?</h3><p>Cài Lyrimuse, lần đầu mở chọn Spotify hoặc Tự động nhận diện, rồi bấm Cho phép khi macOS hỏi Lyrimuse có được điều khiển Spotify không. Sau đó phát một bài: Lời nổi được bật sẵn và nằm trên các cửa sổ khác.</p></div><div class="qa-item"><h3>Làm sao đưa lời Spotify lên thanh menu?</h3><p>Bật Lời trên thanh menu ở bước Chọn nơi hiện lời, hoặc sau này trong Cài đặt › Hiển thị lời › Thanh menu. Câu đang hát nằm ở mép trên màn hình, kèm câu tiếp theo hoặc bản dịch bên dưới nếu bạn muốn.</p></div><div class="qa-item"><h3>Spotify đã có lời rồi. Lyrimuse thêm được gì?</h3><p>Spotify hiện lời trong cửa sổ của chính nó, nên cửa sổ đó phải luôn trong tầm mắt. Lyrimuse đưa lời ra màn hình nền, lên thanh menu hoặc xuống dưới notch trong khi Spotify nằm ở phía sau, và có thể thêm bản dịch hoặc phiên âm dưới mỗi câu.</p></div><div class="qa-item"><h3>Nếu lời bị lệch hoặc sai phiên bản thì sao?</h3><p>Nếu lệch thời gian, hãy chỉnh độ lệch cho bài đó, Lyrimuse sẽ ghi nhớ. Nếu sai phiên bản, mở tìm kiếm thủ công rồi chọn bản khác; lựa chọn của bạn sẽ được giữ cố định.</p></div></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Trình phát khác</h2>

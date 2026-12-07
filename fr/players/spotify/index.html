@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "fr",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Comment afficher les paroles de Spotify sur le bureau du Mac ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Installez Lyrimuse, choisissez Spotify ou Détection auto au premier lancement, puis cliquez sur Autoriser quand macOS demande si Lyrimuse peut contrôler Spotify. Lancez ensuite un morceau : les paroles sur le bureau sont activées par défaut et flottent au-dessus de vos autres fenêtres."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Comment mettre les paroles de Spotify dans la barre des menus ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Activez Paroles de la barre des menus à l’étape Choisir où afficher les paroles, ou plus tard dans Réglages › Affichage des paroles › Barre des menus. La ligne chantée s’affiche en haut de l’écran, avec la ligne suivante ou une traduction en dessous si vous voulez."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Spotify affiche déjà les paroles. Qu’apporte Lyrimuse ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Spotify affiche les paroles dans sa propre fenêtre, qui doit donc rester visible. Lyrimuse les met sur le bureau, dans la barre des menus ou sous l’encoche pendant que Spotify reste en arrière-plan, et peut ajouter une traduction ou la romanisation sous chaque ligne."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Et si les paroles sont décalées ou d’une autre version ?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Si le minutage n’est pas bon, ajustez le décalage de ce morceau : il est mémorisé. Si ce n’est pas la bonne version, ouvrez la recherche manuelle et choisissez-en une autre ; votre choix reste verrouillé."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,11 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Pensé pour Spotify</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>La version que vous écoutez</h3><p>Les paroles sont associées à l’enregistrement que Spotify lit, pour qu’une version live ou un remix du même titre ne s’y glisse pas.</p></article><article class="app-card"><h3>Spotify Web aussi</h3><p>Vous écoutez dans le navigateur ? Les paroles suivent la progression de la page elle-même. Safari, Chrome, Edge, Brave et Arc fonctionnent tous.</p></article><article class="app-card"><h3>Les paroles de Spotify comptent aussi</h3><p>Si vous avez ouvert les paroles d’un morceau dans Spotify, elles sont comparées aux autres.</p></article><article class="app-card"><h3>Sans connexion</h3><p>Aucun compte Spotify à connecter, et l’offre gratuite fonctionne aussi.</p></article></div>
-  <p class="pl-more">Tout le reste fonctionne de la même façon dans les vingt-cinq lecteurs : paroles sur le bureau, capsule sous l’encoche, <a href="../../menu-bar-lyrics/">barre des menus</a>, Touch Bar, Fenêtre des paroles, traductions, romanisation et scrobbling sur Last.fm. <a href="../../">Essayez-le sur la page d’accueil</a></p>
+  <p class="pl-more">Tout le reste fonctionne de la même façon dans les vingt-cinq lecteurs : <a href="../../floating-lyrics/">paroles sur le bureau</a>, capsule sous l’encoche, <a href="../../menu-bar-lyrics/">barre des menus</a>, Touch Bar, Fenêtre des paroles, traductions, romanisation et scrobbling sur Last.fm. <a href="../../">Essayez-le sur la page d’accueil</a></p>
+</section>
+<section class="cmp-sec">
+  <h2 class="sec-h">Questions</h2>
+  <div class="cmp-qa"><div class="qa-item"><h3>Comment afficher les paroles de Spotify sur le bureau du Mac ?</h3><p>Installez Lyrimuse, choisissez Spotify ou Détection auto au premier lancement, puis cliquez sur Autoriser quand macOS demande si Lyrimuse peut contrôler Spotify. Lancez ensuite un morceau : les paroles sur le bureau sont activées par défaut et flottent au-dessus de vos autres fenêtres.</p></div><div class="qa-item"><h3>Comment mettre les paroles de Spotify dans la barre des menus ?</h3><p>Activez Paroles de la barre des menus à l’étape Choisir où afficher les paroles, ou plus tard dans Réglages › Affichage des paroles › Barre des menus. La ligne chantée s’affiche en haut de l’écran, avec la ligne suivante ou une traduction en dessous si vous voulez.</p></div><div class="qa-item"><h3>Spotify affiche déjà les paroles. Qu’apporte Lyrimuse ?</h3><p>Spotify affiche les paroles dans sa propre fenêtre, qui doit donc rester visible. Lyrimuse les met sur le bureau, dans la barre des menus ou sous l’encoche pendant que Spotify reste en arrière-plan, et peut ajouter une traduction ou la romanisation sous chaque ligne.</p></div><div class="qa-item"><h3>Et si les paroles sont décalées ou d’une autre version ?</h3><p>Si le minutage n’est pas bon, ajustez le décalage de ce morceau : il est mémorisé. Si ce n’est pas la bonne version, ouvrez la recherche manuelle et choisissez-en une autre ; votre choix reste verrouillé.</p></div></div>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">Autres lecteurs</h2>

@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "ko",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "어떻게 시작하나요?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "처음 실행할 때 Apple Music 또는 ‘자동 감지’를 선택합니다. macOS가 Lyrimuse의 음악 앱 제어를 허용할지 물으면 ‘허용’을 클릭합니다. 그런 다음 노래를 재생하면 됩니다. 데스크탑 가사는 기본으로 켜져 있습니다."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "음악 앱만으로도 되나요?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "일부는 가능합니다. 음악 앱 설정의 ‘미니 플레이어를 다른 모든 윈도우 위에 유지’를 켜면 미니 플레이어가 항상 맨 위에 있고, 미니 플레이어에서 가사도 볼 수 있습니다. 다만 가사는 플레이어의 작은 부분만 차지하므로 화면 상단이나 Dock 위에 따로 둘 수 없고, 메뉴 막대나 노치 옆에도 넣을 수 없습니다."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "전체 화면 동영상이나 회의 중에도 가사가 떠 있나요?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "네. 플로팅 가사는 전체 화면 앱 위에 표시되고 데스크탑을 전환해도 따라옵니다. 다른 사람에게 보이지 않게 하려면 ‘스크린샷에서 가리기’를 켜십시오. 스크린샷, 화면 녹화, 화면 공유에서는 빠지지만 내 화면에는 그대로 보입니다. ‘일시 정지 시 가리기’를 켜면 음악이 일시 정지된 동안 가사가 숨겨집니다."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "가사가 클릭을 방해하지 않나요?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "기본적으로는 방해하지 않습니다. 가사를 클릭하면 아래에 있는 윈도우가 바로 클릭되고, 누른 채로 드래그할 때만 가사가 움직입니다. 가사 주변의 빈 공간도 아무것도 가리지 않습니다. 그래도 거슬린다면 ‘포인터를 올리면 흐리게’를 켜십시오. 포인터를 올리면 가사가 흐려집니다."
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Apple Music만을 위한 기능</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>라디오에도 가사를</h3><p>Apple Music 스테이션을 들을 때도 노래마다 가사가 따라옵니다. 진행자가 말하는 동안에는 노치에 스테이션 이름과 로고가 표시됩니다.</p></article><article class="app-card"><h3>Apple이 제공하는 가사</h3><p>음악 앱으로 노래를 재생하면 음악 앱이 받아 온 Apple 가사도 다른 가사와 함께 비교합니다. 음악 앱에서 보는 바로 그 가사입니다.</p></article><article class="app-card"><h3>움직이는 아트워크</h3><p>Apple Music에 움직이는 아트워크가 있는 앨범이라면 가사 윈도우의 큰 아트워크도 함께 움직입니다.</p></article><article class="app-card"><h3>구독 없이도</h3><p>가사를 보는 데 Apple Music 구독은 필요하지 않으며, 보관함에 직접 가져온 노래의 가사도 찾아 줍니다.</p></article></div>
-  <p class="pl-more">그 밖의 기능은 25개 플레이어 모두 같습니다. 데스크탑 가사, 노치 아래의 캡슐, <a href="../../menu-bar-lyrics/">메뉴 막대</a>, Touch Bar, 가사 윈도우, 번역, 로마자 표기, Last.fm 스크로블을 모두 쓸 수 있습니다. <a href="../../">홈페이지에서 직접 체험해 보기</a></p>
+  <p class="pl-more">그 밖의 기능은 25개 플레이어 모두 같습니다. <a href="../../floating-lyrics/">데스크탑 가사</a>, 노치 아래의 캡슐, <a href="../../menu-bar-lyrics/">메뉴 막대</a>, Touch Bar, 가사 윈도우, 번역, 로마자 표기, Last.fm 스크로블을 모두 쓸 수 있습니다. <a href="../../">홈페이지에서 직접 체험해 보기</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">자주 묻는 질문</h2>

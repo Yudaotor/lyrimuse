@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../../assets/sub.js?v=202612050157" defer fetchpriority="high"></script>
+<script src="../../../assets/sub.js?v=202612071436" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -1767,6 +1767,47 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
  ]
 }
 </script>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "inLanguage": "ja",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "使い始めるには？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "初回起動時にApple Music、または「自動検出」を選びます。Lyrimuseにミュージックの操作を許可するかmacOSに聞かれたら、「許可」をクリックします。あとは曲を再生するだけ。デスクトップの歌詞は最初からオンになっています。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "ミュージックだけでも同じことができますか？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "一部はできます。ミュージックの設定には「ミニプレーヤーをほかのすべてのウインドウの手前に表示」という項目があり、ミニプレーヤーを常に最前面に置けます。ミニプレーヤーでは歌詞も表示できます。ただし、歌詞に使えるのはプレーヤーのごく一部だけです。画面の上部やDockの上に歌詞だけを置くことも、メニューバーやノッチの横に置くこともできません。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "フルスクリーンのビデオや会議中も、歌詞は表示されたままですか？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "はい。フローティング歌詞はフルスクリーンのAppより手前に表示され、デスクトップを切り替えてもついてきます。ほかの人に見られたくないときは、「スクリーンショットで非表示」をオンにします。スクリーンショット、画面収録、画面共有には映らず、自分の画面には表示されたままになります。「一時停止中は非表示」をオンにすると、音楽を一時停止している間は歌詞が隠れます。"
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "歌詞がクリックの邪魔になりませんか？",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "デフォルトではなりません。歌詞をクリックすると、そのまま下のウインドウをクリックしたことになります。歌詞が動くのは押したままドラッグしたときだけで、周りの余白が何かを遮ることもありません。それでも気になる場合は、「ポインタを重ねたときに薄くする」をオンにすると、ポインタを重ねている間は歌詞が薄くなります。"
+   }
+  }
+ ]
+}
+</script>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[lang]');if(a)try{localStorage.setItem('lyrimuse.lang',a.getAttribute('lang'))}catch(x){}})</script>
 </head>
 <body class="sub sub-player">
@@ -1820,7 +1861,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <section class="cmp-sec pl-first">
   <h2 class="sec-h">Apple Musicのための機能</h2>
   <div class="pl-feats n4"><article class="app-card"><h3>ラジオにも歌詞</h3><p>Apple Musicのラジオステーションでも、1曲ごとに歌詞がきちんとついてきます。ホストが話している間は、ノッチのカプセルにステーションの名前とロゴを表示します。</p></article><article class="app-card"><h3>Apple純正の歌詞</h3><p>ミュージックで曲を再生すると、ミュージックが取得したAppleの歌詞もほかの歌詞と比較されます。ミュージックAppで表示されるのと同じ歌詞です。</p></article><article class="app-card"><h3>動くアートワーク</h3><p>Apple Musicでアニメーションアートワークのあるアルバムなら、歌詞ウインドウの大きなアートワークも動きます。</p></article><article class="app-card"><h3>サブスクリプション不要</h3><p>歌詞の表示にApple Musicのサブスクリプションは必要ありません。ライブラリに自分で読み込んだ曲の歌詞も探します。</p></article></div>
-  <p class="pl-more">デスクトップ歌詞、ノッチの下のカプセル、<a href="../../menu-bar-lyrics/">メニューバー</a>、Touch Bar、歌詞ウインドウ、翻訳、読み、Last.fmへのScrobbleなど、そのほかの機能は25種類のプレーヤーすべてで同じように使えます。<a href="../../">ホームページで試す</a></p>
+  <p class="pl-more"><a href="../../floating-lyrics/">デスクトップ歌詞</a>、ノッチの下のカプセル、<a href="../../menu-bar-lyrics/">メニューバー</a>、Touch Bar、歌詞ウインドウ、翻訳、読み、Last.fmへのScrobbleなど、そのほかの機能は25種類のプレーヤーすべてで同じように使えます。<a href="../../">ホームページで試す</a></p>
 </section>
 <section class="cmp-sec">
   <h2 class="sec-h">よくある質問</h2>
