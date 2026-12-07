@@ -369,13 +369,17 @@ func abortErrorText(code int) string {
 
 // cancelInScript 让脚本知道这次调用被取消了:触发 ctx.signal,它名下在等的 host/* 请求当场以 AbortError 结束。
 // 脚本的 catch / finally 照常跑;它的函数一结束就按取消应答,到 cancelGrace 还没结束由 server 替它应答。
+// 宽限到点的应答可能抢在这里前面(事件循环落后的时候):已经替它应答了也照样触发、照样结掉,跟 deliver 一样,
+// 只有函数已经结束的、被作废的不再进脚本。见 15 章决策 160。
 func (h *jsHost) cancelInScript(c *call) {
-	if h.s.isDone(c) {
-		return
-	}
 	code := h.s.cancelCodeOf(c)
 	if !c.started {
-		h.s.finish(c, cancelLine(c, code), true)
+		if !h.s.isDone(c) {
+			h.s.finish(c, cancelLine(c, code), true)
+		}
+		return
+	}
+	if c.returned || h.s.isDead(c) {
 		return
 	}
 	vm := h.vm
@@ -550,6 +554,7 @@ func (h *jsHost) nativeObject(vm *goja.Runtime) *goja.Object {
 		if owner == nil {
 			return goja.Undefined()
 		}
+		owner.returned = true
 		var retryAfter *float64
 		if v := fc.Argument(3); !goja.IsUndefined(v) && !goja.IsNull(v) {
 			f := v.ToFloat()

@@ -336,13 +336,15 @@ func TestResultShapesThatCannotBeSentAreBadResults(t *testing.T) {
 func TestCtxCarriesQueryDeadlineAndHostInfo(t *testing.T) {
 	t.Parallel()
 	h := startInProcess(t, nil)
-	h.ready(valuePlugin(map[string]string{"x": `return [ctx.query === q, ctx.deadline - Date.now(), ctx.host.apiVersion, ctx.host.experimental, ctx.host.version,
+	h.ready(valuePlugin(map[string]string{"x": `return [ctx.query === q, ctx.deadline, ctx.host.apiVersion, ctx.host.experimental, ctx.host.version,
 		ctx.host.features, Object.isFrozen(ctx.host), ctx.signal instanceof AbortSignal, ctx.signal.aborted];`}))
-	before := time.Now()
+	// 截止时刻 = plugin-host 收到请求的时刻 + timeoutMs,收到的时刻夹在发请求之前和收应答之后两个读数之间。
+	before := time.Now().UnixMilli()
 	got, _ := h.value(h.searchWithin("x", 5000)).([]any)
-	remaining, _ := got[1].(float64)
-	if remaining <= 0 || remaining > 5000 || time.Since(before) > 4*time.Second {
-		t.Fatalf("ctx.deadline is %v ms away", remaining)
+	after := time.Now().UnixMilli()
+	deadline, _ := got[1].(float64)
+	if int64(deadline) < before+5000 || int64(deadline) > after+5000 {
+		t.Fatalf("ctx.deadline is %v, want between %d and %d", deadline, before+5000, after+5000)
 	}
 	got[1] = nil
 	wantValue(t, got, []any{true, nil, "0.1", true, "9.9.9", []any{"timeline", "match", "storage", "settings", "folder"}, true, true, false})
