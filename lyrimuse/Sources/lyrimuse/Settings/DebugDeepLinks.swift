@@ -625,7 +625,7 @@ enum DebugDeepLinks {
             MenuBarStatusItem.shared.debugSlot(minWidth: minWidth, room: room, reset: reset, taller: taller, raise: raise)
             logger.notice("debug menubar slot minWidth=\(String(describing: minWidth), privacy: .public) room=\(String(describing: room), privacy: .public) reset=\(reset, privacy: .public) taller=\(String(describing: taller), privacy: .public) raise=\(String(describing: raise), privacy: .public)")
         case let .menuBarDisplay(artwork, content, iconSize, iconStyle, hoverControls, secondary, alignment, iconAnimates,
-                                 keepPaused):
+                                 keepPaused, iconPosition, textColorHex):
             if let artwork { AppSettings.shared.menuBarIconShowsArtwork = artwork }
             if let iconAnimates { AppSettings.shared.menuBarIconAnimates = iconAnimates }
             if let value = content.flatMap(MenuBarLyricsContent.init(rawValue:)) { AppSettings.shared.menuBarLyricsContent = value }
@@ -638,7 +638,11 @@ enum DebugDeepLinks {
                LyricsRestingAlignment.menuBarOptions.contains(value) {
                 AppSettings.shared.menuBarLyricsAlignment = value
             }
-            logger.notice("debug menubar display artwork=\(String(describing: artwork), privacy: .public) content=\(content ?? "-", privacy: .public) iconSize=\(iconSize ?? "-", privacy: .public) iconStyle=\(iconStyle ?? "-", privacy: .public) secondary=\(secondary ?? "-", privacy: .public) alignment=\(alignment ?? "-", privacy: .public) iconAnimates=\(String(describing: iconAnimates), privacy: .public) keepPaused=\(String(describing: keepPaused), privacy: .public)")
+            if let value = iconPosition.flatMap(MenuBarLyricsIconPosition.init(rawValue:)) {
+                AppSettings.shared.menuBarLyricsIconPosition = value
+            }
+            if let textColorHex { AppSettings.shared.menuBarLyricsTextColorHex = textColorHex }
+            logger.notice("debug menubar display artwork=\(String(describing: artwork), privacy: .public) content=\(content ?? "-", privacy: .public) iconSize=\(iconSize ?? "-", privacy: .public) iconStyle=\(iconStyle ?? "-", privacy: .public) secondary=\(secondary ?? "-", privacy: .public) alignment=\(alignment ?? "-", privacy: .public) iconAnimates=\(String(describing: iconAnimates), privacy: .public) keepPaused=\(String(describing: keepPaused), privacy: .public) iconPosition=\(iconPosition ?? "-", privacy: .public) textColor=\(textColorHex ?? "-", privacy: .public)")
         case let .japaneseReading(style):
             AppSettings.shared.japaneseReadingStyle = style
             LocalPlaybackSource.shared.japaneseReading = style

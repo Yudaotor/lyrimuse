@@ -26,6 +26,38 @@ extension EnvironmentValues {
         get { self[PanelTileEditingKey.self] }
         set { self[PanelTileEditingKey.self] = newValue }
     }
+
+    /// 图标在上那几档(小、中、长条)的名字统一留多高:同一片网格里最高的那个名字。0 = 不统一,各按自己的高。
+    var panelTileTitleHeight: CGFloat {
+        get { self[PanelTileTitleHeightKey.self] }
+        set { self[PanelTileTitleHeightKey.self] = newValue }
+    }
+}
+
+private struct PanelTileTitleHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+/// 各格名字自己排出来的高,取最高的那个。
+struct PanelTileTitleHeightPreference: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+extension View {
+    /// 让这一片里图标在上的格子按最高的那个名字统一留高:有一格折成两行,同一片里只有一行的也留出两行,图标和名字的
+    /// 上沿对齐;都是一行时(中文、日文)跟不统一一样。见 06 章决策 125。
+    func panelTileTitlesAligned() -> some View { modifier(PanelTileTitlesAligned()) }
+}
+
+private struct PanelTileTitlesAligned: ViewModifier {
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.panelTileTitleHeight, height)
+            .onPreferenceChange(PanelTileTitleHeightPreference.self) { height = $0 }
+    }
 }
 
 /// 格子的圆角,三档一样:跟右下角那道拉手的弧同心(弧半径 + 离边距离),拉手才贴着格子的圆角走,同控制中心。

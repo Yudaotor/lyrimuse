@@ -2910,6 +2910,14 @@ func runMenuBarTests() {
                      sourceHas(knobTile, "private var layerOpacity: Double { enabled ? 1 : Self.unavailableOpacity }")],
                     [false, true, true, true, true],
                     "面板格子: 用不了时名字、图标、圆底各自乘透明度,不在整格内容上写 .opacity")
+        // 图标在上那几档按同一片里最高的名字统一留高,德语这类有的折两行、有的一行时图标和名字对齐(06 章决策 125)。
+        expectEqual([sourceHas(knobTile, "Color.clear.preference(key: PanelTileTitleHeightPreference.self, value: proxy.size.height)"),
+                     sourceHas(knobTile, ".frame(minHeight: titleHeight, alignment: .top)"),
+                     sourceHas(sourceBody("private var knobGrid: some View {", in: panel), ".panelTileTitlesAligned()"),
+                     sourceHas(sourceBody("private var editingSection: some View {", in: panel), ".panelTileTitlesAligned()"),
+                     sourceHas(sourceBody("private var galleryBody: some View {", in: panel), ".panelTileTitlesAligned()")],
+                    [true, true, true, true, true],
+                    "面板格子: 名字报自己的高、按最高的留高;主网格、编辑页、「可添加」三处各统一一次")
         expectEqual(sourceHas(panel, "enabled: enabled && !MenuBarPanelDebugState.forcesUnavailable")
                     && sourceHas(panel, "let dimmed = full || MenuBarPanelDebugState.forcesUnavailable"), true,
                     "面板格子: debug/panel-look?unavailable=1 只改画法(格子、编辑页底栏、「可添加」底栏项)")

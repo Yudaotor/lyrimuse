@@ -415,6 +415,14 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/menubar-display?keep-paused=1"),
                     .debug(.menuBarDisplay(artwork: nil, content: nil, keepsLyricsWhenPaused: true)),
                     "debug: 只开暂停时保留歌词")
+        expectEqual(link("lyrimuse://debug/menubar-display?icon-position=off"),
+                    .debug(.menuBarDisplay(artwork: nil, content: nil, iconPosition: "off")), "debug: 只关歌词旁的图标")
+        expectEqual(link("lyrimuse://debug/menubar-display?text-color=ff6a00"),
+                    .debug(.menuBarDisplay(artwork: nil, content: nil, textColorHex: "#FF6A00FF")),
+                    "debug: 菜单栏文字颜色六位补成带透明度的八位")
+        expectEqual(link("lyrimuse://debug/menubar-display?text-color="),
+                    .debug(.menuBarDisplay(artwork: nil, content: nil, textColorHex: "")), "debug: 菜单栏文字颜色留空 = 跟随系统")
+        expectEqual(link("lyrimuse://debug/menubar-display?text-color=red"), nil, "debug: 菜单栏文字颜色不是十六进制不认")
         expectEqual(link("lyrimuse://debug/menubar-display"), nil, "debug: 菜单栏显示什么都没带不认")
         expectEqual(link("lyrimuse://debug/notch-behavior?hide-when-not-playing=1"),
                     .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: true)), "debug: 只开灵动岛暂停时隐藏")
@@ -1791,6 +1799,8 @@ func runDeepLinkTests() {
             .debug(.menuBarDisplay(artwork: nil, content: "translation", secondary: "off")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, alignment: "center")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, iconAnimates: true)),
+            .debug(.menuBarDisplay(artwork: nil, content: nil, iconPosition: "trailing", textColorHex: "#FF6A0080")),
+            .debug(.menuBarDisplay(artwork: nil, content: nil, textColorHex: "")),
             .debug(.menuBarDisplay(artwork: nil, content: nil, keepsLyricsWhenPaused: false)),
             .debug(.settingsSearch(query: "OBS 输出")),
             .debug(.hoverNote(query: "越南 VNG")), .debug(.hoverNote(query: nil)),

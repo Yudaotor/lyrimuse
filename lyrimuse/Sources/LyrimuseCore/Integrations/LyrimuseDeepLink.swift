@@ -244,12 +244,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 「显示内容」四档)、图标大小(`icon-size`:small / standard / large)、图标款式(`icon-style`:
         /// `MenuBarIconStyle` 的 rawValue)、悬停显示播放控制(`hover-controls`)、副行(`secondary`:off / nextLine /
         /// translation / translationInline / romanization,同设置页「副行」五档)、对齐方式(`alignment`:leading / center /
-        /// trailing)、图标动画(`icon-animates`)、暂停时保留歌词(`keep-paused`),跟设置页走同一个设置:
-        /// `debug/menubar-display?artwork=1&content=title&icon-size=large&icon-style=vinyl&hover-controls=1&secondary=off&alignment=trailing&icon-animates=0&keep-paused=1`,
+        /// trailing)、图标动画(`icon-animates`)、暂停时保留歌词(`keep-paused`)、歌词旁的图标(`icon-position`:off / leading /
+        /// trailing)、文字颜色(`text-color`:RRGGBB 或 RRGGBBAA,存成 `#RRGGBBAA`;留空 = 跟随系统),跟设置页走同一个设置:
+        /// `debug/menubar-display?artwork=1&content=title&icon-size=large&icon-style=vinyl&hover-controls=1&secondary=off&alignment=trailing&icon-animates=0&keep-paused=1&icon-position=off&text-color=FF6A00`,
         /// 至少带一个。
         case menuBarDisplay(artwork: Bool?, content: String?, iconSize: String? = nil, iconStyle: String? = nil,
                             hoverControls: Bool? = nil, secondary: String? = nil, alignment: String? = nil,
-                            iconAnimates: Bool? = nil, keepsLyricsWhenPaused: Bool? = nil)
+                            iconAnimates: Bool? = nil, keepsLyricsWhenPaused: Bool? = nil,
+                            iconPosition: String? = nil, textColorHex: String? = nil)
         /// 日语读音标罗马字还是假名,跟设置页「日语读音」走同一条路(`debug/japanese-reading?style=romaji|kana`)。
         case japaneseReading(JapaneseReadingStyle)
         /// 逐词读音标在字的上方还是下方,跟设置页「注音位置」走同一条路(`debug/reading-position?position=above|below`)。
@@ -1015,11 +1017,24 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let alignment = value("alignment").flatMap { $0.isEmpty ? nil : $0 }
             let iconAnimates = value("icon-animates").flatMap(Self.parseBool)
             let keepPaused = value("keep-paused").flatMap(Self.parseBool)
+            let iconPosition = value("icon-position").flatMap { $0.isEmpty ? nil : $0 }
+            var textColorHex: String?
+            if let raw = value("text-color"), raw.isEmpty {
+                textColorHex = ""
+            } else if let raw = value("text-color") {
+                var digits = raw.uppercased()
+                if digits.hasPrefix("#") { digits.removeFirst() }
+                if digits.count == 6 { digits += "FF" }
+                guard digits.count == 8, UInt32(digits, radix: 16) != nil else { return nil }
+                textColorHex = "#" + digits
+            }
             guard artwork != nil || content != nil || iconSize != nil || iconStyle != nil || hoverControls != nil
-                    || secondary != nil || alignment != nil || iconAnimates != nil || keepPaused != nil else { return nil }
+                    || secondary != nil || alignment != nil || iconAnimates != nil || keepPaused != nil
+                    || iconPosition != nil || textColorHex != nil else { return nil }
             self = .debug(.menuBarDisplay(artwork: artwork, content: content, iconSize: iconSize, iconStyle: iconStyle,
                                           hoverControls: hoverControls, secondary: secondary, alignment: alignment,
-                                          iconAnimates: iconAnimates, keepsLyricsWhenPaused: keepPaused))
+                                          iconAnimates: iconAnimates, keepsLyricsWhenPaused: keepPaused,
+                                          iconPosition: iconPosition, textColorHex: textColorHex))
         case ("debug", "/notch-behavior"):
             let collapse = value("collapse-when-paused").flatMap(Self.parseBool)
             let hide = value("hide-when-not-playing").flatMap(Self.parseBool)
@@ -1904,7 +1919,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let raise { items.append(URLQueryItem(name: "raise", value: number(raise))) }
                 components.queryItems = items
             case let .menuBarDisplay(artwork, content, iconSize, iconStyle, hoverControls, secondary, alignment, iconAnimates,
-                                     keepPaused):
+                                     keepPaused, iconPosition, textColorHex):
                 components.path = "/menubar-display"
                 var items: [URLQueryItem] = []
                 if let artwork { items.append(URLQueryItem(name: "artwork", value: artwork ? "1" : "0")) }
@@ -1916,6 +1931,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let alignment { items.append(URLQueryItem(name: "alignment", value: alignment)) }
                 if let iconAnimates { items.append(URLQueryItem(name: "icon-animates", value: iconAnimates ? "1" : "0")) }
                 if let keepPaused { items.append(URLQueryItem(name: "keep-paused", value: keepPaused ? "1" : "0")) }
+                if let iconPosition { items.append(URLQueryItem(name: "icon-position", value: iconPosition)) }
+                if let textColorHex { items.append(URLQueryItem(name: "text-color", value: String(textColorHex.drop { $0 == "#" }))) }
                 components.queryItems = items
             case let .notchBehavior(collapse, hide, progressLine, allScreens, showLyrics, lyricRowFade, volumeKeyBanner, realAudio,
                                     placement, ignoreNotch, leftEar, rightEar, width, expandedWidth, earLyricsAlignment,

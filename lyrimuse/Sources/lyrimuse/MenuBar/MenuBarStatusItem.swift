@@ -378,6 +378,9 @@ final class MenuBarStatusItem: NSObject {
     /// 按钮此刻反白没有(右键菜单或面板开着)。只有「自定义文字色 + 文字直接画在按钮上」那条路要知道它,
     /// 图层那条路自己有 setHighlighted。
     private var buttonHighlighted = false
+    /// 按钮自己画的那段字此刻怎么画的(`debug/state` 的 `statusItem.buttonText`):`title` = AppKit 按系统外观上色,
+    /// `attributed` = 富文本里写死颜色;走图层或只剩图标时为 nil。
+    private var buttonTextKind: String?
 
     private func setButtonHighlighted(_ on: Bool) {
         guard on != buttonHighlighted else { return }
@@ -2070,6 +2073,8 @@ final class MenuBarStatusItem: NSObject {
             "overflowButton": overflowButtonFrame.map { rect($0) as Any } ?? NSNull(),
             "accessibilityTrusted": AccessibilitySkipPress.isTrusted,
             "autosaveName": Self.currentAutosaveName,
+            "buttonText": buttonTextKind.map { $0 as Any } ?? NSNull(),
+            "highlighted": buttonHighlighted,
         ]
         if let item = statusItem {
             out["length"] = item.length
@@ -2248,6 +2253,7 @@ final class MenuBarStatusItem: NSObject {
         }
         button.imagePosition = .imageOnly
         button.title = ""
+        buttonTextKind = nil
         button.toolTip = nil
         button.setAccessibilityLabel(L10n.t("Lyrimuse"))
     }
@@ -2278,7 +2284,9 @@ final class MenuBarStatusItem: NSObject {
         let language = LyricTypesetting.language(for: visible)
         if buttonHighlighted || (textHex.isEmpty && language == nil) {
             button.title = visible
+            buttonTextKind = "title"
         } else {
+            buttonTextKind = "attributed"
             let color = textHex.isEmpty
                 ? NSColor.labelColor
                 : NSColor(Color(hexWithAlpha: textHex, fallback: Color(nsColor: .labelColor)))
@@ -2321,6 +2329,7 @@ final class MenuBarStatusItem: NSObject {
             height: MenuBarMarqueeRenderer.lineHeight)
         button.imagePosition = .imageOnly
         button.title = ""
+        buttonTextKind = nil
         // 双排时 tooltip / 读屏都给两行(副行同样是图层上的字,读屏读不到)。
         let spoken = [text, rowState.secondaryText].compactMap { $0 }.joined(separator: "\n")
         button.toolTip = spoken

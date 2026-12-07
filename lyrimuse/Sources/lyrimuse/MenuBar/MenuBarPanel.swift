@@ -1077,6 +1077,7 @@ private struct MenuBarPanelView: View {
         }
         .frame(width: Self.grid.width, height: Self.grid.height(rows: layout.rowCount(including: tileAvailable)),
                alignment: .topLeading)
+        .panelTileTitlesAligned()
     }
 
     /// 网格的几何:宽 316 对的是面板 336 减两边各 10 的内边距(`body` 里那两处),行高让大号是正方形,见 `PanelGridGeometry.menuBarPanel`。
@@ -1877,6 +1878,7 @@ private struct MenuBarPanelView: View {
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @Environment(\.panelTileSize) private var size
         @Environment(\.panelTileEditing) private var editing
+        @Environment(\.panelTileTitleHeight) private var titleHeight
 
         private var cornerRadius: CGFloat { panelTileCornerRadius }
 
@@ -1958,7 +1960,14 @@ private struct MenuBarPanelView: View {
             case .small, .medium, .bar:
                 VStack(spacing: 5) {
                     iconCircle(36, glyph: 16)
+                    // 报自己排出来的高、按同一片里最高的那个留高(`panelTileTitlesAligned`),名字贴上沿。
                     titleText(size: 11, lines: 2)
+                        .background {
+                            GeometryReader { proxy in
+                                Color.clear.preference(key: PanelTileTitleHeightPreference.self, value: proxy.size.height)
+                            }
+                        }
+                        .frame(minHeight: titleHeight, alignment: .top)
                 }
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2053,6 +2062,7 @@ private struct MenuBarPanelView: View {
         // 网格是这一列的第一块,编辑页坐标就是网格坐标。
         .coordinateSpace(name: Self.editGridSpace)
         .overlay(alignment: .topLeading) { draggedTileCopy }
+        .panelTileTitlesAligned()
         .onAppear { PanelEditBridge.shared.galleryDrag = { tile, screen in handleGalleryDrag(tile, screen) } }
         .onDisappear { PanelEditBridge.shared.galleryDrag = nil }
     }
@@ -2126,6 +2136,7 @@ private struct MenuBarPanelView: View {
         }
         .frame(width: 336, alignment: .leading)
         .overlay(alignment: .topLeading) { galleryDragCopy }
+        .panelTileTitlesAligned()
         // Last.fm 那一项只在连着时能加,判据同底栏;这一份不走主面板的 onAppear,自己取一次。
         .onAppear {
             lastfmStatus = destinationStatus(for: .lastfm, config: .shared, lastfmConnect: .shared,
