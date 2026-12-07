@@ -510,7 +510,15 @@ func (h *jsHost) nativeObject(vm *goja.Runtime) *goja.Object {
 		}
 		owner := h.handles[int(fc.Argument(0).ToInteger())]
 		method := fc.Argument(1).String()
-		if owner == nil || h.s.isDone(owner) || h.s.cancelCodeOf(owner) != 0 {
+		if owner == nil {
+			return fail(codeCancelled, "the call is no longer in flight", nil)
+		}
+		// 已取消的调用按它的取消原因当场结束,跟 cancelInScript 结掉在等的请求同一个错误:过了截止是 TimeoutError。
+		if code := h.s.cancelCodeOf(owner); code != 0 {
+			reject(abortErrorText(code))
+			return sent
+		}
+		if h.s.isDone(owner) {
 			return fail(codeCancelled, "the call is no longer in flight", nil)
 		}
 		capability := strings.TrimPrefix(method, "host/")

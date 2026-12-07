@@ -433,6 +433,51 @@ func TestDeadlineReachesTheScriptEvenWhenTheGraceAnswersFirst(t *testing.T) {
 	wantValue(t, h.value(h.search("report")), any([]any{"TimeoutError", "TimeoutError:-32801"}))
 }
 
+// 调用已经取消、事件循环还没排到 cancelInScript 时脚本又发 host/* 请求:不上线,按这次的取消原因当场结束。
+// 事件循环停住期间先送进第一个 fetch 的应答、再让调用取消,放开后脚本先拿到应答、接着发第二个请求,
+// 这时 ctx.signal 还没触发。cancel 让调用取消(截止到点或引擎的 $/cancelRequest)。
+func requestBeforeTheCancelReachesTheScript(t *testing.T, cancel func(h *testHost, timers *callTimers, id int)) (failure, any) {
+	t.Helper()
+	timers := newCallTimers()
+	h := startInProcess(t, timers.install)
+	h.ready(valuePlugin(map[string]string{
+		"late": `await ctx.fetch("https://lyrics.example/first");
+			const abortedBefore = ctx.signal.aborted;
+			try { await ctx.fetch("https://lyrics.example/second"); state.second = ["sent"]; }
+			catch (e) { state.second = [e.name, e.code, abortedBefore]; }
+			return "returned";`,
+		"report": `return state.second;`,
+	}))
+	id := h.search("late")
+	first := h.hostRequest("host/fetch")
+	release := h.holdLoop()
+	h.reply(first, textResponse(200, ""))
+	h.sync()
+	cancel(h, timers, id)
+	h.sync()
+	release()
+	answer := h.failure(id)
+	return answer, h.value(h.search("report"))
+}
+
+func TestRequestAfterTheDeadlineEndsAsTimeoutError(t *testing.T) {
+	t.Parallel()
+	answer, second := requestBeforeTheCancelReachesTheScript(t, func(h *testHost, timers *callTimers, id int) {
+		timers.fire(t, 20*time.Second)
+	})
+	wantFailure(t, answer, codeDeadlineExceeded, "", "")
+	wantValue(t, second, any([]any{"TimeoutError", -32801.0, false}))
+}
+
+func TestRequestAfterACancelEndsAsAbortError(t *testing.T) {
+	t.Parallel()
+	answer, second := requestBeforeTheCancelReachesTheScript(t, func(h *testHost, timers *callTimers, id int) {
+		h.notify("$/cancelRequest", message{"id": id})
+	})
+	wantFailure(t, answer, codeCancelled, "", "")
+	wantValue(t, second, any([]any{"AbortError", -32800.0, false}))
+}
+
 func TestShutdownCancelsCallsBeforeAnswering(t *testing.T) {
 	t.Parallel()
 	h := startInProcess(t, quick)
@@ -761,35 +806,49 @@ func TestScriptStuckInANativeCallExitsTheProcess(t *testing.T) {
 	wantValue(t, h.waitExit(), exitUnresponsive)
 }
 
+// spinOutlivingTheTest 起一个执行时间上限比测试的等待还长的宿主:等脚本转完才做的事,测试先等满 testWait 报错。
+// 测试结束时打断还在转的脚本,不让它占着测试进程的一个核。
+func spinOutlivingTheTest(t *testing.T) *testHost {
+	t.Helper()
+	h := startInProcess(t, func(o *serverOptions) { o.limits.jsTimePerCall = time.Hour })
+	t.Cleanup(func() { h.server.js.interruptRunning(tokenJSTime) })
+	return h
+}
+
+func (h *testHost) scriptRunning() bool {
+	r := &h.server.js.run
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.active
+}
+
 func TestEngineDisconnectExitsEvenWhileTheScriptSpins(t *testing.T) {
 	t.Parallel()
-	h := startInProcess(t, func(o *serverOptions) { o.limits.jsTimePerCall = 10 * time.Second })
+	h := spinOutlivingTheTest(t)
 	h.ready(valuePlugin(map[string]string{"spin": `ctx.log("spinning"); for (;;) {}`}))
 	h.search("spin")
 	h.hostRequest("host/log")
-	started := time.Now()
 	h.in.Close()
 	wantValue(t, h.waitExit(), exitWithoutShutdown)
-	if waited := time.Since(started); waited > 5*time.Second {
-		t.Fatalf("exit took %v: it waited for the script", waited)
+	if !h.scriptRunning() {
+		t.Fatal("the script stopped before the host exited")
 	}
 }
 
 func TestReaderAnswersWhileTheScriptSpins(t *testing.T) {
 	t.Parallel()
-	h := startInProcess(t, func(o *serverOptions) { o.limits.jsTimePerCall = 10 * time.Second })
+	h := spinOutlivingTheTest(t)
 	h.handshake(func(p message) { p["heartbeatIntervalMs"] = 50 })
 	h.load(valuePlugin(map[string]string{"spin": `ctx.log("spinning"); for (;;) {}`}))
 	spin := h.search("spin")
 	h.hostRequest("host/log")
-	started := time.Now()
 	// 事件循环正被死循环占着:状态不对的请求、不认识的方法、在途 id 重复、畸形的行,读线程自己就答了。
 	wantFailure(t, h.failure(h.request("initialize", initializeParams())), codeInvalidState, "state", "loaded")
 	wantFailure(t, h.failure(h.request("no/such", nil)), codeMethodNotFound, "", "")
 	h.send(message{"jsonrpc": "2.0", "id": spin, "method": "lyrics/search", "params": message{}})
 	wantFailure(t, h.failure(spin), codeInvalidRequest, "reason", "duplicateId")
-	if waited := time.Since(started); waited > 5*time.Second {
-		t.Fatalf("the reader waited %v for the script", waited)
+	if !h.scriptRunning() {
+		t.Fatal("the script stopped before the reader answered")
 	}
 	// 心跳照发,报的是正在跑的那一段已经用掉的时间。
 	var beat message
