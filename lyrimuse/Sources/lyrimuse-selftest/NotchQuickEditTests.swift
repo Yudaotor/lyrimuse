@@ -96,6 +96,38 @@ func runNotchQuickEditTests() {
         }
     }
 
+    // ---- 「+」紧挨画出来的格子,拖着时让到最左 ----
+    do {
+        let spare = S.editSpareSlots
+        let cell = NotchQuickAction.cellWidth, gap = NotchQuickAction.cellSpacing
+        let first = S(rows: [[.close, .settings, .favorite]])
+        expectEqual(first.editSpan(visibleSlots: 15, dragging: false), 3 + spare, "「+」: 第二行空着时按第一行画到哪算")
+        let wider = S(rows: [[.close], [.close, nil, nil, nil, .settings]])
+        expectEqual(wider.editSpan(visibleSlots: 15, dragging: false), 5 + spare, "「+」: 第二行画得更多时按第二行算")
+        expectEqual(S(rows: [[]]).editSpan(visibleSlots: 15, dragging: false), spare, "「+」: 全空时紧挨最右几格空格")
+        expectEqual(first.editSpan(visibleSlots: 4, dragging: false), 4, "「+」: 不超过看得见的格数")
+        expectEqual(first.editSpan(visibleSlots: 0, dragging: false), 0, "「+」: 一格都看不见时只剩「+」")
+        for layout in [first, wider, S(rows: [[]]), S.default] {
+            for n in [1, 4, 9, 15] {
+                let all = layout.editSpan(visibleSlots: n, dragging: true)
+                expectEqual(all, min(n, S.slotsPerRow), "「+」: 拖着时让到全部看得见格子的最左外侧(\(layout.stored) 看得见 \(n) 格)")
+                expectEqual((0..<E.rowCount).allSatisfy { layout.editShownCount($0, visibleSlots: n, dragging: false)
+                    <= layout.editSpan(visibleSlots: n, dragging: false) }, true,
+                            "「+」: 画出来的格子都在「+」右边(\(layout.stored) 看得见 \(n) 格)")
+            }
+        }
+        // 宽度:「+」一格、间距、再 span 格;落格几何按同一个宽算。
+        expectEqual([E.cellsWidth(0), E.cellsWidth(1), E.cellsWidth(3)], [0, cell, 3 * cell + 2 * gap], "「+」: 格子宽连同格间距")
+        expectEqual(E.gridWidth(span: 5), cell + gap + E.cellsWidth(5), "「+」: 整块宽 = 「+」、间距、画出来的格子")
+        let span = first.editSpan(visibleSlots: 15, dragging: false)
+        expectEqual(E.gridWidth(span: 15) - E.gridWidth(span: span), Double(15 - span) * (cell + gap),
+                    "「+」: 拖着时整块往左多出没画的那几格,右沿不动")
+        expectEqual(E.slot(at: CGPoint(x: E.cellsWidth(6), y: 5), visibleSlots: 6, rowSpacing: 1).map(\.slot), 0,
+                    "「+」: 落格几何的右沿就是格子宽")
+        expectEqual(E.slot(at: CGPoint(x: E.cellsWidth(6) + 0.5, y: 5), visibleSlots: 6, rowSpacing: 1) == nil, true,
+                    "「+」: 过了格子宽就出界")
+    }
+
     // ---- 移除 ----
     do {
         let slots = S(rows: [[.close, .settings, .divider, .favorite]])
@@ -242,11 +274,25 @@ func runNotchQuickEditTests() {
         expectEqual(sourceHas(sourceBody("func setQuickEditDragging(", in: controller),
                               "guard dragging != quickEditDragging, quickEditing || !dragging else { return }"), true,
                     "同一入口: 没在编辑时拖动中的样子不开")
-        expectEqual(sourceHas(sourceBody("struct NotchQuickEditGrid: View", in: grid),
-                              "let shown = slots.editShownCount(row, visibleSlots: visibleSlots,\ndragging: drag != nil || controller.quickEditDragging)")
-                    && sourceHas(sourceBody("private func editCell(", in: grid), ".opacity(shown || action != nil ? 1 : 0)")
-                    && sourceHas(sourceBody("private func editCell(", in: grid), ".animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: shown)"),
-                    true, "空格: 拖着(真拖动或深链)时全画,平时不画的空格只调透明、照样占位;减弱动态效果时不淡入淡出")
+        let editGrid = sourceBody("struct NotchQuickEditGrid: View", in: grid), editCellBody = sourceBody("private func editCell(", in: grid)
+        expectEqual(sourceHas(editGrid, "let dragging = drag != nil || controller.quickEditDragging")
+                    && sourceHas(editGrid, "let shown = slots.editShownCount(row, visibleSlots: visibleSlots, dragging: dragging)")
+                    && sourceHas(editCellBody, ".opacity(shown || action != nil ? 1 : 0)")
+                    && sourceHas(editCellBody, ".allowsHitTesting(shown || action != nil)"),
+                    true, "空格: 拖着(真拖动或深链)时全画,平时不画的空格调透明、不接指针")
+        expectEqual(sourceHas(editGrid, "let span = slots.editSpan(visibleSlots: visibleSlots, dragging: dragging)")
+                    && sourceHas(editGrid, ".fixedSize(horizontal: true, vertical: false)\n.frame(width: CGFloat(NotchQuickEdit.cellsWidth(span)), alignment: .trailing)")
+                    && (editGrid.range(of: ".coordinateSpace(.named(Self.space))")?.lowerBound ?? editGrid.endIndex)
+                        < (editGrid.range(of: ".fixedSize(horizontal: true, vertical: false)")?.lowerBound ?? editGrid.startIndex),
+                    true, "「+」: 格子那一块对外只报画出来的格宽,「+」紧挨着;落格坐标系仍是全部看得见的格子")
+        expectEqual(sourceHas(editGrid, "let motion: Animation? = reduceMotion || !dragging ? nil : .easeOut(duration: 0.15)")
+                    && sourceHas(editGrid, ".animation(motion, value: span)") && sourceHas(editCellBody, ".animation(motion, value: shown)"),
+                    true, "「+」: 只在拖动开始时补间,松手、改格子、减弱动态效果时直接跳")
+        expectEqual(sourceHas(grid, ".onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { controller.quickAddAnchorMoved(midX: $0) }")
+                    && sourceHas(sourceBody("func quickAddAnchorMoved(midX: CGFloat)", in: controller), "NotchQuickAddPanel.shared.follow(anchorMidX: x, owner: window)")
+                    && !sourceBody("func quickAddAnchorMoved(midX: CGFloat)", in: controller).contains("quickAddScreenRect")
+                    && sourceHas(read("lyrimuse/UI/NotchPreviewChrome.swift"), "func quickAddAnchorMoved(midX: CGFloat) {}"),
+                    true, "「+」: 挪了位置时开着的列表横向跟过去,预览里空实现")
         expectEqual(sourceHas(read("lyrimuse/UI/NotchPreviewChrome.swift"), "var quickEditDragging: Bool { false }"), true,
                     "预览: 恒不在拖")
         expectEqual(sourceHas(sourceBody("func toggleQuickAddPanel()", in: controller), "setQuickAddPanel(open: !quickAddPanelOpen)"), true,

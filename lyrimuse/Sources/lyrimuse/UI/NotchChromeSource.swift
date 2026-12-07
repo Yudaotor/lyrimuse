@@ -228,6 +228,8 @@ protocol NotchChromeSource: ObservableObject {
     func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell)
     func toggleQuickAddPanel()
     func setQuickEditDragging(_ dragging: Bool)
+    /// 「+」在卡片上挪了位置(`midX`:横向中点,窗口根视图坐标):开着的「+」列表横向跟过去。预览里是空实现。
+    func quickAddAnchorMoved(midX: CGFloat)
     /// 顶行音浪点开的声音面板开着没有(音浪点亮)、点音浪开 / 关它。真窗口跟 `debug/notch-sound-panel` 同一个入口;
     /// 预览里恒为 false、空实现(预览卡整块不接点击)。
     var soundPanelOpen: Bool { get }

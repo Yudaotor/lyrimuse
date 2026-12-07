@@ -318,13 +318,19 @@ extension NotchQuickSlots {
 
     /// 编辑模式里这一行从最右数画出几格(`editCells` 里格号小于它的画,其余空格占着位置、不画):拖着时看得见的格子全画;
     /// 平时画到这一行最左那颗键、再往左 `editSpareSlots` 格,夹在键之间的空格照画;一颗键都没有的行画最右 `editSpareSlots` 格。
-    /// 只看看得见的格子,灰格里的键不算。格子位置、「+」位置、头部高度都不随它变(见 05 章决策 202)。
+    /// 只看看得见的格子,灰格里的键不算。格子位置、头部高度都不随它变(见 05 章决策 202)。
     public func editShownCount(_ row: Int, visibleSlots: Int, dragging: Bool) -> Int {
         guard rows.indices.contains(row) else { return 0 }
         let count = min(max(visibleSlots, 0), Self.slotsPerRow)
         if dragging { return count }
         let filled = rows[row].prefix(count).lastIndex { $0 != nil }.map { $0 + 1 } ?? 0
         return min(count, filled + Self.editSpareSlots)
+    }
+
+    /// 编辑模式里两行格子从最右数占几格宽:两行里画得多的那一行,拖着时看得见的格子全占。「+」紧挨在这几格左边,
+    /// 没画的空格不占宽、让给头部文字列(见 05 章决策 205)。
+    public func editSpan(visibleSlots: Int, dragging: Bool) -> Int {
+        (0..<Self.rowCount).map { editShownCount($0, visibleSlots: visibleSlots, dragging: dragging) }.max() ?? 0
     }
 
     /// 看得见的格子里第一个空格(第一行从右往左,再第二行);都满是 nil。点「+」里的键放进这一格,同 `addingToFirstEmpty`。
@@ -367,7 +373,7 @@ extension NotchQuickSlots {
     }
 }
 
-/// 灵动岛展开卡头部那排快捷操作的就地编辑:长按或右键那排进入,每颗键左上角一个 ×,最左外侧一个「+」,格子之间拖动对调,
+/// 灵动岛展开卡头部那排快捷操作的就地编辑:长按或右键那排进入,每颗键左上角一个 ×,格子左边一个「+」,格子之间拖动对调,
 /// 点卡片上别处、再右键一次、指针离开卡片一会儿退出。格子规则同设置编辑区(`NotchQuickSlots`)。见 05 章决策 197。
 public enum NotchQuickEdit {
     /// 按住多久算长按,同菜单栏面板格子(`TileMouseRouter.holdSeconds`)。
@@ -380,6 +386,16 @@ public enum NotchQuickEdit {
     public static let hintSeconds: Double = 3
     /// 编辑模式里两行都画:第二行空着也画出空格,好往里拖、往里放。
     public static let rowCount = NotchQuickSlots.rowCount
+
+    /// `count` 格连同格间距的宽度;0 格是 0。落格几何(`slot(at:)`)和编辑时格子那一块报的宽(`editSpan`)都按它算。
+    public static func cellsWidth(_ count: Int) -> Double {
+        count > 0 ? Double(count) * NotchQuickAction.cellWidth + Double(count - 1) * NotchQuickAction.cellSpacing : 0
+    }
+
+    /// 编辑时整块(最左「+」、间距、`span` 格)的宽度,就是那排标记(`quickRowRects` 去掉外扩)的宽。
+    public static func gridWidth(span: Int) -> Double {
+        NotchQuickAction.cellWidth + NotchQuickAction.cellSpacing + cellsWidth(span)
+    }
 
     /// 头部按几行留高度:编辑时两行,平时同 `usedRowCount`。
     public static func shownRowCount(_ slots: NotchQuickSlots, visibleSlots: Int, editing: Bool) -> Int {
@@ -445,7 +461,7 @@ public enum NotchQuickEdit {
         let count = min(max(visibleSlots, 0), NotchQuickSlots.slotsPerRow)
         guard count > 0 else { return nil }
         let cell = NotchQuickAction.cellWidth, gap = NotchQuickAction.cellSpacing
-        let width = Double(count) * cell + Double(count - 1) * gap
+        let width = cellsWidth(count)
         let height = Double(rowCount) * cell + Double(rowCount - 1) * rowSpacing
         let x = Double(point.x), y = Double(point.y)
         guard x >= 0, x <= width, y >= 0, y <= height else { return nil }

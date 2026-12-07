@@ -232,6 +232,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var soundPanelOpen: Bool { false }
     func toggleSoundPanel() {}
     func setQuickEditDragging(_ dragging: Bool) {}
+    func quickAddAnchorMoved(midX: CGFloat) {}
 
     /// 编辑台自己算出来的命中结果,这才是预览里真正生效的那条路。
     func setExpandedFromPreview(_ expanded: Bool) {

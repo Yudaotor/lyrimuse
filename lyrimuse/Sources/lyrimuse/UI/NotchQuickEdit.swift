@@ -3,7 +3,7 @@ import Combine
 import LyrimuseCore
 import SwiftUI
 
-// 灵动岛展开卡头部快捷操作的就地编辑:长按或右键那排进入,每颗键左上角一个 ×、最左外侧一个「+」,格子之间拖动对调;
+// 灵动岛展开卡头部快捷操作的就地编辑:长按或右键那排进入,每颗键左上角一个 ×、格子左边一个「+」,格子之间拖动对调;
 // 点卡片上别处、再右键一次、指针离开卡片一会儿退出。手势判定在窗口那一层(`NotchLyricsWindow.sendEvent` →
 // `NotchLyricsWindowController.handlePointerButton`),规则在 Core `NotchQuickEdit` / `NotchQuickSlots`,改的是设置编辑区
 // 同一份 `AppSettings.notchQuickSlots`。编辑台预览里不进编辑(预览卡不在 `NotchLyricsWindow` 里,窗口找不到它的标记视图)。
@@ -35,9 +35,10 @@ struct NotchQuickEditMarker: NSViewRepresentable {
     }
 }
 
-/// 编辑模式下的两行格子和最左外侧那颗「+」。两行都按看得见的格子排开,平时每行只画到最左那颗键再往左几格空格,拖着时空格全画
-/// (`NotchQuickSlots.editShownCount`;不画的空格照样占位,格子和「+」不挪);画不出的键调淡。键底下垫一层淡底,左上角一个 ×;
-/// 格子之间拖动对调(`DragGesture`,只在这扇窗里拖,不起系统拖放)。不抖;空格随拖动淡入淡出,「减少动态效果」下直接出现 / 消失。
+/// 编辑模式下的两行格子和「+」。两行都按看得见的格子排开,平时每行只画到最左那颗键再往左几格空格,拖着时空格全画
+/// (`NotchQuickSlots.editShownCount`);画不出的键调淡。「+」紧挨两行里画得最多那一行的最左一格,拖着时让到全部格子的最左外侧
+/// (`editSpan`)。键底下垫一层淡底,左上角一个 ×;格子之间拖动对调(`DragGesture`,只在这扇窗里拖,不起系统拖放)。不抖;
+/// 拖动开始时空格淡入、「+」往左滑开,松手直接收回;「减少动态效果」下都直接跳。见 05 章决策 205。
 struct NotchQuickEditGrid: View {
     let controller: any NotchChromeSource
     let slots: NotchQuickSlots
@@ -63,16 +64,19 @@ struct NotchQuickEditGrid: View {
     static let addKey = "quickEdit.add"
 
     var body: some View {
+        let dragging = drag != nil || controller.quickEditDragging
+        let span = slots.editSpan(visibleSlots: visibleSlots, dragging: dragging)
+        // 只在拖动开始(变宽)时补间;松手、改格子时直接跳:收窄时补间,滑回来的「+」和淡出的空格会压在已经变宽的文字上。
+        let motion: Animation? = reduceMotion || !dragging ? nil : .easeOut(duration: 0.15)
         HStack(alignment: .top, spacing: Self.gap) {
             addButton
             VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
                 ForEach(0..<NotchQuickEdit.rowCount, id: \.self) { row in
-                    let shown = slots.editShownCount(row, visibleSlots: visibleSlots,
-                                                     dragging: drag != nil || controller.quickEditDragging)
+                    let shown = slots.editShownCount(row, visibleSlots: visibleSlots, dragging: dragging)
                     HStack(spacing: Self.gap) {
                         ForEach(slots.editCells(row, visibleSlots: visibleSlots), id: \.slot) { visible in
                             editCell(NotchQuickEdit.Cell(row: row, slot: visible.slot), action: visible.action,
-                                     shown: visible.slot < shown)
+                                     shown: visible.slot < shown, motion: motion)
                         }
                     }
                     .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
@@ -80,12 +84,17 @@ struct NotchQuickEditGrid: View {
                 }
             }
             .coordinateSpace(.named(Self.space))
+            // 格子那一块始终按看得见的格数排、靠右;对外只报画出来的 `span` 格宽,其余空格朝左伸出去(透明、不接指针)。
+            // 别改成只排画出来的格子:拖动一开始全显、那一块往左变宽,坐标原点跟着挪,手势的起点还是旧坐标,被拖的键会跳开。
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(width: CGFloat(NotchQuickEdit.cellsWidth(span)), alignment: .trailing)
         }
+        .animation(motion, value: span)
         .onChange(of: drag != nil) { _, dragging in controller.setQuickEditDragging(dragging) }
         .onDisappear { controller.setQuickEditDragging(false) }
     }
 
-    /// 最左外侧的「+」:点了开 / 关「+」列表;看得见的格子都满时调淡、点了不开。
+    /// 格子左边的「+」:点了开 / 关「+」列表;看得见的格子都满时调淡、点了不开。
     private var addButton: some View {
         let full = slots.firstEmpty(visibleSlots: visibleSlots) == nil
         let label = full ? L10n.t("格子已满") : L10n.t("添加按钮")
@@ -94,6 +103,8 @@ struct NotchQuickEditGrid: View {
             controller.toggleQuickAddPanel()
         }
         .background(NotchQuickEditMarker(kind: .add))
+        // 「+」跟着画出来的格数挪:开着的「+」列表跟过去。报布局算好的位置,别让控制器回头读标记视图:这时它还没挪。
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { controller.quickAddAnchorMoved(midX: $0) }
         .onHover { inside in
             if inside {
                 hovered = QuickActionHint(key: Self.addKey, text: label)
@@ -107,14 +118,14 @@ struct NotchQuickEditGrid: View {
 
     private func hintKey(_ cell: NotchQuickEdit.Cell) -> String { "quickEdit.\(cell.text)" }
 
-    /// `shown` 为假的只会是空格:占着位置、虚线框不画。
-    private func editCell(_ cell: NotchQuickEdit.Cell, action: NotchQuickAction?, shown: Bool) -> some View {
+    /// `shown` 为假的只会是空格:虚线框不画、不接指针(伸到头部文字上的那几格,点下去算点在别处)。
+    private func editCell(_ cell: NotchQuickEdit.Cell, action: NotchQuickAction?, shown: Bool, motion: Animation?) -> some View {
         let dragged = drag?.from == cell
         let targeted = drag?.target == cell && !dragged
         return ZStack(alignment: .topLeading) {
             face(action, targeted: targeted)
                 .opacity(shown || action != nil ? 1 : 0)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: shown)
+                .animation(motion, value: shown)
             if let action, !dragged {
                 removeBadge(cell, action: action)
             }
@@ -136,6 +147,7 @@ struct NotchQuickEditGrid: View {
         .anchorPreference(key: QuickActionAnchorKey.self, value: .bounds) { [hintKey(cell): $0] }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(action?.displayName ?? L10n.t("空格子"))
+        .allowsHitTesting(shown || action != nil)
         .accessibilityHidden(!shown && action == nil)
     }
 
@@ -319,6 +331,12 @@ final class NotchQuickAddPanel {
         }) {
             monitors.append(local)
         }
+    }
+
+    /// 「+」挪了(拖动开始全显、松手收回、格子变了):横向重新对着它,上沿不动。不是这扇窗(`owner`)开的不动。
+    func follow(anchorMidX: CGFloat, owner: NSWindow?) {
+        guard let panel, ownerWindow === owner, abs(panel.frame.midX - anchorMidX) >= 0.5 else { return }
+        place(anchorMidX: anchorMidX)
     }
 
     /// 卡片换了高度(歌词晚到、进出广告):上沿跟着卡片下沿走,横向不动。不是这扇窗(`owner`)开的不动。

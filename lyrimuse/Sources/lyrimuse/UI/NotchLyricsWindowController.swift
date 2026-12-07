@@ -1331,6 +1331,13 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         quickAddPanelOpen = true
     }
 
+    /// 「+」挪了(`NotchQuickEditGrid` 报上来的布局位置,窗口根视图坐标):列表开着就横向对准它。
+    func quickAddAnchorMoved(midX: CGFloat) {
+        guard quickAddPanelOpen, let window, let root = window.contentView else { return }
+        let x = window.convertPoint(toScreen: root.convert(NSPoint(x: midX, y: 0), to: nil)).x
+        NotchQuickAddPanel.shared.follow(anchorMidX: x, owner: window)
+    }
+
     private func setQuickAddHovered(_ hovered: Bool) {
         guard hovered != quickAddHovered else { return }
         quickAddHovered = hovered
@@ -1712,6 +1719,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "idlePanelHeight": idlePanelHeight,
                 "quickRowRects": ((window as? NotchLyricsWindow)?.quickMarkerRects(.row) ?? []).map {
                     [$0.minX, $0.minY, $0.width, $0.height] },
+                "quickAddRect": ((window as? NotchLyricsWindow)?.quickMarkerRects(.add).first).map {
+                    [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
                 "cardFrame": cardScreenFrame.map { [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull()]
     }
 
