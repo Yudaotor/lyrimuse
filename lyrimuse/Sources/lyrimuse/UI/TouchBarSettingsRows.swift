@@ -246,7 +246,8 @@ struct TouchBarLayoutRows: View {
 }
 
 /// 「行为」组:自动展开 / 收起的四个开关(默认都关)。只在情况变的那一刻动一次,手动展开、收起之后保持原样;
-/// 怎么判见 Core `TouchBarAutoPresent`(17 章决策 45、59)。「输入时收起」要「辅助功能」权限,开着又没授权时下面一行提示。
+/// 怎么判见 Core `TouchBarAutoPresent`(17 章决策 45、59)。「暂停时自动收起」开着时那一块挂一个等多久的下拉(见 17 章决策 63)。
+/// 「输入时收起」要「辅助功能」权限,开着又没授权时下面一行提示。
 struct TouchBarBehaviorRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var accessibility = AccessibilityPermission.shared
@@ -259,8 +260,14 @@ struct TouchBarBehaviorRows: View {
                                    help: L10n.t("从暂停恢复播放时展开歌词；播放中切歌不展开，手动收起后保持收起"),
                                    isOn: $settings.touchBarExpandOnPlay)
                 SettingsToggleTile(icon: "pause.circle", title: L10n.t("暂停时自动收起"),
-                                   help: L10n.t("暂停 10 秒后收起为功能栏图标，恢复播放时自动展开"),
-                                   isOn: $settings.touchBarCollapseWhenPaused)
+                                   help: L10n.t("暂停满所选时长后收起为功能栏图标，恢复播放时自动展开"),
+                                   isOn: $settings.touchBarCollapseWhenPaused) {
+                    if settings.touchBarCollapseWhenPaused {
+                        TouchBarPauseCollapseDelayPicker(selection: $settings.touchBarPauseCollapseDelaySecs)
+                            .help(L10n.t("暂停多久后收起"))
+                            .settingsSearchHighlight(title: L10n.t("暂停多久后收起"))
+                    }
+                }
                 SettingsToggleTile(icon: "text.badge.xmark", title: L10n.t("纯音乐/无歌词时收起"),
                                    help: L10n.t("确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示"),
                                    isOn: $settings.touchBarCollapseWhenNoLyrics)
@@ -288,6 +295,28 @@ struct TouchBarBehaviorRows: View {
                 .onAppear { accessibility.refresh() }
             }
         }
+        .animation(.default, value: settings.touchBarCollapseWhenPaused)
+    }
+}
+
+/// 「暂停时自动收起」等多久:`TouchBarAutoPresent.pauseCollapseDelayChoices` 那几档,挂在开关那一块上。四档挤不进半宽的小块,
+/// 用下拉。
+struct TouchBarPauseCollapseDelayPicker: View {
+    @Binding var selection: Int
+
+    var body: some View {
+        SettingsGlassMenuPicker(
+            selection: $selection,
+            options: TouchBarAutoPresent.pauseCollapseDelayChoices,
+            label: Self.label,
+            compact: true
+        )
+        .fixedSize()
+    }
+
+    /// 一档的显示:不满一分钟的写秒,整分钟的写分钟。
+    static func label(_ secs: Int) -> String {
+        secs % 60 == 0 ? String(format: L10n.t("%@ 分钟"), "\(secs / 60)") : String(format: L10n.t("%@ 秒"), "\(secs)")
     }
 }
 
@@ -310,7 +339,7 @@ struct TouchBarSidePicker: View {
 
 // MARK: - 恢复默认
 
-/// 「重置 ▾」和抽屉里「恢复默认」共用的动作:四组十七项回到默认值,总开关不动。默认值跟 `AppSettings.init()` 的
+/// 「重置 ▾」和抽屉里「恢复默认」共用的动作:四组十九项回到默认值,总开关不动。默认值跟 `AppSettings.init()` 的
 /// fallback 读同一组常量(`AppSettings.defaultTouchBarXxx`,字号是 Core 的 `TouchBarLyricsStyle.defaultFontSize`)。
 @MainActor
 enum TouchBarStyleDefaults {
@@ -339,6 +368,7 @@ enum TouchBarStyleDefaults {
         // 「行为」
         settings.touchBarExpandOnPlay = AppSettings.defaultTouchBarExpandOnPlay
         settings.touchBarCollapseWhenPaused = AppSettings.defaultTouchBarCollapseWhenPaused
+        settings.touchBarPauseCollapseDelaySecs = AppSettings.defaultTouchBarPauseCollapseDelaySecs
         settings.touchBarCollapseWhenNoLyrics = AppSettings.defaultTouchBarCollapseWhenNoLyrics
         settings.touchBarCollapseWhileTyping = AppSettings.defaultTouchBarCollapseWhileTyping
     }

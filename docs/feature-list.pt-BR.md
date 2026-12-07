@@ -993,7 +993,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 354 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 355 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1294,7 +1294,8 @@ Todos os ajustes da janela Ajustes, por local: 354 no total. Digite um nome no c
 ### Exibição da letra › Touch Bar › Comportamento
 
 - **Expandir ao iniciar a reprodução**: Mostra a letra quando a reprodução é retomada após uma pausa. Trocar de música durante a reprodução não a expande, e a letra que você recolheu continua recolhida
-- **Recolher na pausa**: Recolhe-se no botão da Control Strip após 10 segundos em pausa e expande de novo quando a reprodução é retomada
+- **Recolher na pausa**: Recolhe-se no botão da Control Strip após o tempo escolhido em pausa e expande de novo quando a reprodução é retomada
+- **Tempo antes de recolher**
 - **Recolher em instrumentais e sem letra**: Só recolhe depois de confirmar que não há letra e expande de novo quando ela é encontrada. Continua visível durante a busca
 - **Recolher ao digitar**: Recolhe enquanto o cursor está em um campo de texto para mostrar os candidatos do método de entrada e as sugestões de digitação, e expande ao sair dele. Requer a permissão de “Acessibilidade”
 

@@ -993,7 +993,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 354 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 355 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1294,7 +1294,8 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 354 in tutto. 
 ### Visualizzazione testo › Touch Bar › Comportamento
 
 - **Espandi all’avvio della riproduzione**: Mostra il testo quando la riproduzione riprende dalla pausa. Cambiare brano durante la riproduzione non lo espande, e il testo che hai compresso resta compresso
-- **Comprimi in pausa**: Si comprime nel pulsante della Control Strip dopo 10 secondi di pausa e si espande di nuovo alla ripresa
+- **Comprimi in pausa**: Si comprime nel pulsante della Control Strip dopo il tempo di pausa scelto e si espande di nuovo alla ripresa
+- **Ritardo prima di comprimere**
 - **Comprimi per strumentali e senza testo**: Si comprime solo dopo aver confermato che non c’è testo e si espande di nuovo quando viene trovato. Resta visibile durante la ricerca
 - **Comprimi durante la digitazione**: Si comprime mentre il cursore è in un campo di testo, così compaiono i candidati del metodo di input e i suggerimenti, e si espande all’uscita dal campo. Richiede il permesso “Accessibilità”
 

@@ -2,7 +2,7 @@ import Foundation
 
 /// 触控栏歌词的自动展开 / 收起(设置 › 歌词显示 › 触控栏 › 行为,四个开关默认都关,见 17 章决策 45、59)。
 ///
-/// 只在情况变了的那一刻判一次:开始播放、暂停满 `pauseCollapseDelayMs`、这首确认没有歌词、之后又有了。不按此刻的状态
+/// 只在情况变了的那一刻判一次:开始播放、暂停满所选时长(`Options.pauseCollapseDelaySecs`)、这首确认没有歌词、之后又有了。不按此刻的状态
 /// 一直压着 —— 手动展开 / 收起之后保持原样,等下一次变化。展开会占掉前台 App 自己的触控栏按钮,所以:
 /// - 自动收起的(暂停、没歌词)在原因解除时自动展开回来;
 /// - 手动收起的,只有「开始播放时自动展开」在下一次真正开始播放时才展开;播放中自然换歌不展开;
@@ -21,17 +21,21 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
     public struct Options: Equatable, Sendable {
         /// 开始播放时自动展开。
         public var expandOnPlay: Bool
-        /// 暂停时自动收起(暂停满 `pauseCollapseDelayMs`),继续播放时展开回来。
+        /// 暂停时自动收起(暂停满 `pauseCollapseDelaySecs`),继续播放时展开回来。
         public var collapseWhenPaused: Bool
+        /// 暂停多久收起(秒),取 `pauseCollapseDelayChoices` 里的一档;别的值按默认那一档(`pauseCollapseDelayMs(secs:)`)。
+        public var pauseCollapseDelaySecs: Int
         /// 纯音乐 / 无歌词时收起(判据 `NoLyricsAutoHide.lacksLyrics`),之后有歌词时展开回来。
         public var collapseWhenNoLyrics: Bool
         /// 键盘焦点在输入框里时收起,离开时展开回来。
         public var collapseWhileTyping: Bool
 
         public init(expandOnPlay: Bool, collapseWhenPaused: Bool, collapseWhenNoLyrics: Bool,
-                    collapseWhileTyping: Bool = false) {
+                    collapseWhileTyping: Bool = false,
+                    pauseCollapseDelaySecs: Int = TouchBarAutoPresent.defaultPauseCollapseDelaySecs) {
             self.expandOnPlay = expandOnPlay
             self.collapseWhenPaused = collapseWhenPaused
+            self.pauseCollapseDelaySecs = pauseCollapseDelaySecs
             self.collapseWhenNoLyrics = collapseWhenNoLyrics
             self.collapseWhileTyping = collapseWhileTyping
         }
@@ -43,8 +47,9 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
         case collapse
         /// 开始播放触发的展开:`settleExpandDelayMs` 之后调 `settleElapsed` 再确认;期间停了、或者用户自己展开 / 收起了,作废。
         case expandAfterSettle
-        /// 刚暂停:`pauseCollapseDelayMs` 之后调 `pauseDelayElapsed`;期间开始播放、或者用户自己展开 / 收起了,作废。
-        case schedulePauseCollapse
+        /// 刚暂停:`afterMs` 之后调 `pauseDelayElapsed`;期间开始播放、或者用户自己展开 / 收起了,作废。时长在暂停那一刻按
+        /// 当时选的档定,等着的期间改档不影响这一次。
+        case schedulePauseCollapse(afterMs: Int)
     }
 
     /// 这一次是因为什么自动收起的。
@@ -55,8 +60,20 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
         case typing
     }
 
-    /// 暂停多久收起。在触控栏上按了暂停、想再按播放,收得太快就得先点功能栏图标。
-    public static let pauseCollapseDelayMs = 10_000
+    /// 暂停多久收起(秒)的几档,设置里选(`np:touchBarPauseCollapseDelaySecs`)。在触控栏上按了暂停、想再按播放,
+    /// 收得太快就得先点功能栏图标;默认最短那一档(见 17 章决策 63)。
+    public static let pauseCollapseDelayChoices = [10, 20, 30, 60]
+    public static let defaultPauseCollapseDelaySecs = 10
+
+    /// 存的秒数 → 暂停多久收起(毫秒)。不在 `pauseCollapseDelayChoices` 里的(没存过、手改的)按默认那一档。
+    public static func pauseCollapseDelayMs(secs: Int?) -> Int {
+        normalizedPauseCollapseDelaySecs(secs) * 1_000
+    }
+
+    /// 存的秒数落到哪一档:不在 `pauseCollapseDelayChoices` 里的按默认那一档。设置读出来先过一遍,下拉才有选中项。
+    public static func normalizedPauseCollapseDelaySecs(_ secs: Int?) -> Int {
+        secs.flatMap { pauseCollapseDelayChoices.contains($0) ? $0 : nil } ?? defaultPauseCollapseDelaySecs
+    }
     /// 停不到这么久就又放起来的,算切歌 / 缓冲,不算开始播放。
     public static let resumeDebounceMs = 2_000
     /// 开始播放后等多久再确认展开。启动时在放播客,认出不是歌之前约有 1.4 秒按在放歌算(17 章决策 45)。
@@ -123,7 +140,8 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
                 autoCollapsed = .paused
                 return .collapse
             }
-            return options.collapseWhenPaused && visible ? .schedulePauseCollapse : .none
+            guard options.collapseWhenPaused, visible else { return .none }
+            return .schedulePauseCollapse(afterMs: Self.pauseCollapseDelayMs(secs: options.pauseCollapseDelaySecs))
         }
         if resumed {
             guard !visible, !(lacksLyrics && options.collapseWhenNoLyrics) else { return .none }
@@ -192,7 +210,7 @@ public struct TouchBarAutoPresent: Equatable, Sendable {
         return .none
     }
 
-    /// 暂停满 `pauseCollapseDelayMs`:还在暂停、还展开着、开关还开着就收起。
+    /// 暂停满所选时长(`.schedulePauseCollapse` 带的那个):还在暂停、还展开着、开关还开着就收起。
     public mutating func pauseDelayElapsed(isPlaying: Bool, visible: Bool, options: Options) -> Action {
         guard !isPlaying, visible, options.collapseWhenPaused else { return .none }
         autoCollapsed = .paused

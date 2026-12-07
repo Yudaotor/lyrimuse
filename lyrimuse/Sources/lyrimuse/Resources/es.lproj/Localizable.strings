@@ -1974,14 +1974,15 @@
 "景深" = "Profundidad";
 "智能" = "Inteligente";
 "智能算法" = "Coincidencia inteligente";
-"暂停 10 秒后收起为功能栏图标，恢复播放时自动展开" = "Se contrae al botón de la Control Strip tras 10 segundos en pausa y se expande de nuevo al reanudar";
 "暂停后" = "Al pausar";
+"暂停多久后收起" = "Tiempo antes de contraer";
 "暂停收起" = "Contraer en pausa";
 "暂停时保留歌词" = "Mantener letra en pausa";
 "暂停时停在当前这一句，不收起为图标" = "En pausa se queda en la línea actual en lugar de contraerse al icono";
 "暂停时收起" = "Contraer en pausa";
 "暂停时自动收起" = "Contraer en pausa";
 "暂停时隐藏" = "Ocultar en pausa";
+"暂停满所选时长后收起为功能栏图标，恢复播放时自动展开" = "Se contrae al botón de la Control Strip tras el tiempo elegido en pausa y se expande de nuevo al reanudar";
 "暂无" = "Aún nada";
 "暂无 Scrobble 记录" = "Aún no hay scrobbles";
 "暂无同曲条目" = "No hay otras entradas de esta canción";

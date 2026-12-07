@@ -766,6 +766,13 @@ enum DebugDeepLinks {
         case let .touchBarTyping(override):
             TouchBarLyricsController.shared.setTypingOverride(override)
             logger.notice("debug touch bar typing override=\(override.map { String($0) } ?? "auto", privacy: .public)")
+        case let .touchBarPauseCollapse(on, delaySecs):
+            if let delaySecs { AppSettings.shared.touchBarPauseCollapseDelaySecs = delaySecs }
+            if let on { AppSettings.shared.touchBarCollapseWhenPaused = on }
+            logger.notice("debug touch bar pause collapse on=\(on.map { String($0) } ?? "nil", privacy: .public) delay=\(delaySecs.map { String($0) } ?? "nil", privacy: .public)")
+        case let .touchBarPlaying(override):
+            TouchBarLyricsController.shared.setPlayingOverride(override)
+            logger.notice("debug touch bar playing override=\(override.map { String($0) } ?? "auto", privacy: .public)")
         case let .touchBarMorePage(open, allItems):
             TouchBarLyricsController.shared.debugShowMorePage(open, allItems: allItems)
             logger.notice("debug touch bar page more=\(open, privacy: .public) allItems=\(allItems, privacy: .public)")

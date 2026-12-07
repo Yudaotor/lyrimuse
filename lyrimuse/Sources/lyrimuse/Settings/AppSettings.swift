@@ -376,6 +376,7 @@ final class AppSettings: ObservableObject {
         static let touchBarExpandOnPlay = "np:touchBarExpandOnPlay"
         static let touchBarShowsMoreKey = "np:touchBarShowsMoreKey"
         static let touchBarCollapseWhenPaused = "np:touchBarCollapseWhenPaused"
+        static let touchBarPauseCollapseDelaySecs = "np:touchBarPauseCollapseDelaySecs"
         static let touchBarCollapseWhenNoLyrics = "np:touchBarCollapseWhenNoLyrics"
         static let touchBarCollapseWhileTyping = "np:touchBarCollapseWhileTyping"
         static let menuBarLyricsMaxChars = "np:menuBarLyricsMaxChars"
@@ -841,6 +842,7 @@ final class AppSettings: ObservableObject {
     static let defaultTouchBarExpandOnPlay = false
     static let defaultTouchBarShowsMoreKey = true
     static let defaultTouchBarCollapseWhenPaused = false
+    static let defaultTouchBarPauseCollapseDelaySecs = TouchBarAutoPresent.defaultPauseCollapseDelaySecs
     static let defaultTouchBarCollapseWhenNoLyrics = false
     static let defaultTouchBarCollapseWhileTyping = false
 
@@ -1284,6 +1286,10 @@ final class AppSettings: ObservableObject {
     }
     @Published var touchBarCollapseWhenPaused: Bool {
         didSet { defaults.set(touchBarCollapseWhenPaused, forKey: Keys.touchBarCollapseWhenPaused) }
+    }
+    /// 「暂停时自动收起」暂停多久收起(秒),取 `TouchBarAutoPresent.pauseCollapseDelayChoices` 里的一档。
+    @Published var touchBarPauseCollapseDelaySecs: Int {
+        didSet { defaults.set(touchBarPauseCollapseDelaySecs, forKey: Keys.touchBarPauseCollapseDelaySecs) }
     }
     @Published var touchBarCollapseWhenNoLyrics: Bool {
         didSet { defaults.set(touchBarCollapseWhenNoLyrics, forKey: Keys.touchBarCollapseWhenNoLyrics) }
@@ -3088,6 +3094,8 @@ final class AppSettings: ObservableObject {
             ?? Self.defaultTouchBarExpandOnPlay
         touchBarCollapseWhenPaused = (defaults.object(forKey: Keys.touchBarCollapseWhenPaused) as? Bool)
             ?? Self.defaultTouchBarCollapseWhenPaused
+        touchBarPauseCollapseDelaySecs = TouchBarAutoPresent.normalizedPauseCollapseDelaySecs(
+            defaults.object(forKey: Keys.touchBarPauseCollapseDelaySecs) as? Int)
         touchBarCollapseWhenNoLyrics = (defaults.object(forKey: Keys.touchBarCollapseWhenNoLyrics) as? Bool)
             ?? Self.defaultTouchBarCollapseWhenNoLyrics
         touchBarCollapseWhileTyping = (defaults.object(forKey: Keys.touchBarCollapseWhileTyping) as? Bool)

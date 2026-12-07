@@ -993,7 +993,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 354 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 355 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1294,7 +1294,8 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 354 au 
 ### Affichage des paroles › Touch Bar › Comportement
 
 - **Développer au début de la lecture** : Affiche les paroles à la reprise après une pause. Changer de morceau pendant la lecture ne les développe pas, et les paroles réduites manuellement le restent
-- **Réduire en pause** : Se réduit au bouton de la Control Strip après 10 secondes de pause, et se développe à la reprise
+- **Réduire en pause** : Se réduit au bouton de la Control Strip après la durée de pause choisie, et se développe à la reprise
+- **Délai avant réduction**
 - **Réduire si instrumental ou sans paroles** : Se réduit seulement une fois l’absence de paroles confirmée, et se développe dès que des paroles sont trouvées. Reste affiché pendant la recherche
 - **Réduire pendant la saisie** : Se réduit tant que le curseur est dans un champ de texte pour laisser voir les candidats de la méthode de saisie et les suggestions, puis se développe quand vous en sortez. Nécessite l’autorisation « Accessibilité »
 

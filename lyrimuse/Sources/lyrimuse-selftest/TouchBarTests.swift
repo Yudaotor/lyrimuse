@@ -799,7 +799,7 @@ func runTouchBarTests() {
             expectEqual(a.autoCollapsed, .paused, "临时展开: 收回记成因为暂停,真是歌再放起来会展开回来")
             a = expandedOnPlay(at: 5_000)
             expectEqual(a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 5_000 + Auto.provisionalExpandMs,
-                                 visible: true, options: opts(play: true, pause: true)), .schedulePauseCollapse,
+                                 visible: true, options: opts(play: true, pause: true)), .schedulePauseCollapse(afterMs: 10_000),
                         "临时展开: 过了临时期按普通暂停")
             a = expandedOnPlay(at: 5_000)
             a.userChangedVisibility()
@@ -811,7 +811,7 @@ func runTouchBarTests() {
             var a = Auto()
             _ = a.start(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 0, visible: true, options: opts(pause: true))
             expectEqual(a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 1_000, visible: true,
-                                 options: opts(pause: true)), .schedulePauseCollapse, "暂停收起: 暂停时排计时")
+                                 options: opts(pause: true)), .schedulePauseCollapse(afterMs: 10_000), "暂停收起: 暂停时排计时(默认 10 秒)")
             expectEqual(a.pauseDelayElapsed(isPlaying: true, visible: true, options: opts(pause: true)), .none,
                         "暂停收起: 计时满时已经在播,不收")
             expectEqual(a.pauseDelayElapsed(isPlaying: false, visible: false, options: opts(pause: true)), .none,
@@ -827,6 +827,41 @@ func runTouchBarTests() {
             expectEqual(a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 3_000, visible: false,
                                  options: opts(pause: true)), .none, "暂停收起: 收着时暂停不排计时")
         }
+        // 暂停多久收起(17 章决策 63):几档、默认 10 秒、存的值不在档里按默认;暂停那一刻按当时选的档排计时,改档从下一次暂停起算。
+        do {
+            expectEqual(Auto.pauseCollapseDelayChoices, [10, 20, 30, 60], "暂停多久收起: 10 秒 / 20 秒 / 30 秒 / 1 分钟四档")
+            expectEqual(Auto.defaultPauseCollapseDelaySecs, 10, "暂停多久收起: 默认 10 秒(加档位之前的时长)")
+            expectEqual(opts(pause: true).pauseCollapseDelaySecs, 10, "暂停多久收起: 不带这一项的 Options 是默认那一档")
+            expectEqual([10, 20, 30, 60].map { Auto.pauseCollapseDelayMs(secs: $0) }, [10_000, 20_000, 30_000, 60_000],
+                        "暂停多久收起: 秒换毫秒")
+            expectEqual([nil, 0, -5, 15, 61, 3_600].map { Auto.pauseCollapseDelayMs(secs: $0) }, Array(repeating: 10_000, count: 6),
+                        "暂停多久收起: 没存过、不在档里的按默认 10 秒")
+            expectEqual([nil, 15, 20, 60].map { Auto.normalizedPauseCollapseDelaySecs($0) }, [10, 10, 20, 60],
+                        "暂停多久收起: 读设置时落到档上,下拉才有选中项")
+            func pausing(_ secs: Int, start: Int) -> Auto.Action {
+                var a = Auto()
+                var o = opts(pause: true)
+                o.pauseCollapseDelaySecs = secs
+                _ = a.start(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: start, visible: true, options: o)
+                return a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: start + 1_000, visible: true, options: o)
+            }
+            expectEqual([pausing(20, start: 0), pausing(30, start: 0), pausing(60, start: 0), pausing(45, start: 0)],
+                        [.schedulePauseCollapse(afterMs: 20_000), .schedulePauseCollapse(afterMs: 30_000),
+                         .schedulePauseCollapse(afterMs: 60_000), .schedulePauseCollapse(afterMs: 10_000)],
+                        "暂停多久收起: 计时按选的档排,不在档里的按默认")
+            var a = Auto()
+            var o = opts(pause: true)
+            _ = a.start(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 0, visible: true, options: o)
+            expectEqual(a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 1_000, visible: true, options: o),
+                        .schedulePauseCollapse(afterMs: 10_000), "暂停多久收起: 改档前暂停按 10 秒排")
+            o.pauseCollapseDelaySecs = 60
+            expectEqual(a.pauseDelayElapsed(isPlaying: false, visible: true, options: o), .collapse,
+                        "暂停多久收起: 已经在等的那一次满了照收,不看改后的档")
+            expectEqual(a.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 20_000, visible: false, options: o),
+                        .expand, "暂停多久收起: 继续播放照常展开回来")
+            expectEqual(a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 21_000, visible: true, options: o),
+                        .schedulePauseCollapse(afterMs: 60_000), "暂停多久收起: 改档后下一次暂停按新的一档排")
+        }
         // 用户自己收起 / 展开之后:自动收起的原因作废,手动的结果保持到下一次变化。
         do {
             var a = Auto()
@@ -837,7 +872,7 @@ func runTouchBarTests() {
             expectEqual(a.update(isPlaying: true, lacksLyrics: false, trackKey: "A", nowMs: 30_000, visible: false,
                                  options: opts(pause: true)), .none, "手动操作后: 暂停收起的原因作废,继续播放不展开")
             expectEqual(a.update(isPlaying: false, lacksLyrics: false, trackKey: "A", nowMs: 31_000, visible: true,
-                                 options: opts(pause: true)), .schedulePauseCollapse, "手动展开后: 下一次暂停照常排计时")
+                                 options: opts(pause: true)), .schedulePauseCollapse(afterMs: 10_000), "手动展开后: 下一次暂停照常排计时")
         }
         // 纯音乐 / 无歌词时收起:确认没歌词那一刻收;下一首(搜索期间算有)或者后来有了歌词时展开回来;手动展开的不再收。
         do {
@@ -969,7 +1004,7 @@ func runTouchBarTests() {
                     "touchBarShowsArtwork", "touchBarShowsControls", "touchBarSecondaryLine", "touchBarSecondaryFallback",
                     "touchBarArtworkSide", "touchBarControlsSide", "touchBarHidesControlStrip",
                     "touchBarLyricsAlignment", "touchBarShowsMoreKey", "touchBarExpandOnPlay", "touchBarCollapseWhenPaused",
-                    "touchBarCollapseWhenNoLyrics"] {
+                    "touchBarPauseCollapseDelaySecs", "touchBarCollapseWhenNoLyrics"] {
             expectEqual(rowViews.contains("settings.\(key)"), true, "触控栏: \(key) 的设置行在三组行视图里")
             expectEqual(controller.contains("settings.$\(key)"), true, "触控栏: 控制器订阅了 \(key)")
             expectEqual(restore.contains("settings.\(key) = "), true, "触控栏: 「恢复默认」管到 \(key)")
@@ -1057,7 +1092,7 @@ func runTouchBarTests() {
         expectEqual(sourceHas(controller, "startAuto(presentingNow: presentNow)\n            observePlayback()")
                         && sourceHas(controller, "Publishers.CombineLatest4(p.$isPlayingNow, p.$currentTrackLacksLyrics, p.$title, p.$artist)\n                .dropFirst()\n                .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)")
                         && sourceHas(controller, "Self.expectedVisibilityTimeout {\n            } else {\n                autoPresent.userChangedVisibility()")
-                        && controller.contains("try? await Task.sleep(for: .milliseconds(TouchBarAutoPresent.pauseCollapseDelayMs))")
+                        && sourceHas(controller, "case let .schedulePauseCollapse(afterMs):\n            cancelPauseCollapse()\n            pauseCollapseTask = Task { [weak self] in\n                try? await Task.sleep(for: .milliseconds(afterMs))")
                         && controller.contains("if isPlaying { cancelPauseCollapse() } else { cancelSettleExpand() }")
                         && controller.contains("try? await Task.sleep(for: .milliseconds(TouchBarAutoPresent.settleExpandDelayMs))")
                         && controller.contains("self.performAuto(self.autoPresent.settleElapsed("), true,
@@ -1198,6 +1233,27 @@ func runTouchBarTests() {
                         && layoutRows.contains(".help(L10n.t(\"封面位置\"))")
                         && layoutRows.contains(".help(L10n.t(\"播放控制位置\"))"),
                     true, "触控栏: 封面、三键开着时那一块各挂一个左 / 右下拉(「封面位置」「播放控制位置」)")
+        // 「暂停时自动收起」开着时那一块挂一个等多久的下拉(17 章决策 63);档位的字走 label:整分钟写分钟。控制器四个开关逐项写进
+        // autoOptions、等多久单独一条订阅:整个重建 Options 会把选的档冲回默认,只表现成选了 1 分钟仍 10 秒收起。
+        let behaviorRows = structBody("TouchBarBehaviorRows")
+        let delayPicker = structBody("TouchBarPauseCollapseDelayPicker")
+        expectEqual(sourceHas(behaviorRows, "isOn: $settings.touchBarCollapseWhenPaused) {\n                    if settings.touchBarCollapseWhenPaused {\n                        TouchBarPauseCollapseDelayPicker(selection: $settings.touchBarPauseCollapseDelaySecs)")
+                        && behaviorRows.contains(".help(L10n.t(\"暂停多久后收起\"))")
+                        && behaviorRows.contains(".settingsSearchHighlight(title: L10n.t(\"暂停多久后收起\"))")
+                        && sourceHas(delayPicker, "SettingsGlassMenuPicker(\nselection: $selection,\noptions: TouchBarAutoPresent.pauseCollapseDelayChoices,")
+                        && delayPicker.contains("compact: true"), true,
+                    "触控栏: 「暂停时自动收起」开着时挂一个玻璃下拉,四档取自 Core")
+        expectEqual(delayPicker.contains("secs % 60 == 0 ? String(format: L10n.t(\"%@ 分钟\"), \"\\(secs / 60)\") : String(format: L10n.t(\"%@ 秒\"), \"\\(secs)\")"),
+                    true, "触控栏: 档位显示 10 秒 / 20 秒 / 30 秒 / 1 分钟")
+        expectEqual(sourceHas(controller, "self.autoOptions.collapseWhenPaused = pause")
+                        && !controller.contains("self?.autoOptions = .init(")
+                        && sourceHas(controller, "settings.$touchBarPauseCollapseDelaySecs\n.sink { [weak self] in self?.autoOptions.pauseCollapseDelaySecs = $0 }"),
+                    true, "触控栏: 等多久单独订阅,开关那条逐项改、不重建 Options")
+        // 调试深链 debug/touchbar-playing:自动展开 / 收起认的「在不在放」四处都走 autoIsPlaying,播放订阅里也先看覆盖值。
+        expectEqual(controller.components(separatedBy: "isPlaying: self.autoIsPlaying").count - 1 == 3
+                        && controller.contains("isPlaying: autoIsPlaying, lacksLyrics: p.currentTrackLacksLyrics,")
+                        && controller.contains("self?.autoUpdate(isPlaying: self?.playingOverride ?? playing, lacksLyrics: lacks,"),
+                    true, "触控栏: 调试覆盖的播放状态接到自动展开 / 收起的每个入口")
         // 「系统功能栏」那一行(17 章决策 37):右边那排系统按键 App 改不了,按钮带锚点直接弹出系统设置里的「触控栏设置…」。
         // 锚点丢了不报错,只表现成按下去停在「键盘」页、还得自己找。
         expectEqual(layoutRows.contains("SettingsRow(icon: \"keyboard\", title: L10n.t(\"系统功能栏\"),")

@@ -95,6 +95,7 @@ extension AppSettings {
             ("touchBarShowsMoreKey", touchBarShowsMoreKey),
             ("touchBarExpandOnPlay", touchBarExpandOnPlay),
             ("touchBarCollapseWhenPaused", touchBarCollapseWhenPaused),
+            ("touchBarPauseCollapseDelaySecs", touchBarPauseCollapseDelaySecs),
             ("touchBarCollapseWhenNoLyrics", touchBarCollapseWhenNoLyrics),
             ("touchBarCollapseWhileTyping", touchBarCollapseWhileTyping),
             ("menuBarLyricsMaxChars", menuBarLyricsMaxChars),

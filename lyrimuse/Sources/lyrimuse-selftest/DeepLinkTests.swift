@@ -927,6 +927,18 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/touchbar-typing?state=auto")],
                     [.debug(.touchBarTyping(override: true)), .debug(.touchBarTyping(override: false)),
                      .debug(.touchBarTyping(override: nil))], "debug: 触控栏当作在 / 不在输入框里、交还")
+        expectEqual([link("lyrimuse://debug/touchbar-pause-collapse?delay=20"), link("lyrimuse://debug/touchbar-pause-collapse?delay=60&on=1"),
+                     link("lyrimuse://debug/touchbar-pause-collapse?on=0")],
+                    [.debug(.touchBarPauseCollapse(on: nil, delaySecs: 20)), .debug(.touchBarPauseCollapse(on: true, delaySecs: 60)),
+                     .debug(.touchBarPauseCollapse(on: false, delaySecs: nil))], "debug: 触控栏暂停多久收起、暂停收起开关")
+        expectEqual([link("lyrimuse://debug/touchbar-pause-collapse"), link("lyrimuse://debug/touchbar-pause-collapse?delay=15"),
+                     link("lyrimuse://debug/touchbar-pause-collapse?delay=abc&on=1"), link("lyrimuse://debug/touchbar-pause-collapse?on=maybe")],
+                    [nil, nil, nil, nil], "debug: 暂停多久收起两项都没带、秒数不在档里或认不出都不认")
+        expectEqual([link("lyrimuse://debug/touchbar-playing?state=on"), link("lyrimuse://debug/touchbar-playing?state=OFF"),
+                     link("lyrimuse://debug/touchbar-playing?state=auto"), link("lyrimuse://debug/touchbar-playing"),
+                     link("lyrimuse://debug/touchbar-playing?state=paused")],
+                    [.debug(.touchBarPlaying(override: true)), .debug(.touchBarPlaying(override: false)),
+                     .debug(.touchBarPlaying(override: nil)), nil, nil], "debug: 触控栏自动展开 / 收起当作在放 / 停了、交还;认不出的不认")
         expectEqual([link("lyrimuse://debug/touchbar-more?page=more"), link("lyrimuse://debug/touchbar-more?page=More&items=all"),
                      link("lyrimuse://debug/touchbar-more?page=lyrics"), link("lyrimuse://debug/touchbar-more?page=lyrics&items=all")],
                     [.debug(.touchBarMorePage(open: true, allItems: false)), .debug(.touchBarMorePage(open: true, allItems: true)),
@@ -1789,6 +1801,9 @@ func runDeepLinkTests() {
             .debug(.notchLyricsColor(color: .custom, hex: "#FF8000FF")), .debug(.notchLyricsColor(color: .rainbow, hex: nil)),
             .debug(.notchLyricsColor(color: .accent, hex: "")),
             .debug(.touchBarTyping(override: true)), .debug(.touchBarTyping(override: false)), .debug(.touchBarTyping(override: nil)),
+            .debug(.touchBarPauseCollapse(on: nil, delaySecs: 30)), .debug(.touchBarPauseCollapse(on: true, delaySecs: 60)),
+            .debug(.touchBarPauseCollapse(on: false, delaySecs: nil)),
+            .debug(.touchBarPlaying(override: true)), .debug(.touchBarPlaying(override: false)), .debug(.touchBarPlaying(override: nil)),
             .debug(.touchBarMorePage(open: true, allItems: true)), .debug(.touchBarMorePage(open: true, allItems: false)),
             .debug(.touchBarMorePage(open: false, allItems: false)),
             .debug(.touchBarMoreLayout(widths: [621])), .debug(.touchBarMoreLayout(widths: [621, 940.5])),

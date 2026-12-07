@@ -993,7 +993,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 354 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 355 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1294,7 +1294,8 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 354
 ### Hiển thị lời › Touch Bar › Hành vi
 
 - **Tự mở rộng khi bắt đầu phát**: Hiện lời khi tiếp tục phát sau khi tạm dừng. Chuyển bài trong lúc phát không mở rộng, lời bạn đã thu gọn sẽ giữ thu gọn
-- **Tự thu gọn khi tạm dừng**: Thu gọn thành nút trên Control Strip sau 10 giây tạm dừng, tự mở rộng lại khi tiếp tục phát
+- **Tự thu gọn khi tạm dừng**: Thu gọn thành nút trên Control Strip sau khi tạm dừng đủ thời gian đã chọn, tự mở rộng lại khi tiếp tục phát
+- **Thời gian chờ trước khi thu gọn**
 - **Thu gọn khi nhạc không lời/không có lời**: Chỉ thu gọn khi đã xác nhận không có lời, tự mở rộng lại khi tìm thấy lời. Vẫn hiện bình thường trong lúc tìm
 - **Thu gọn khi nhập**: Thu gọn khi con trỏ ở trong ô nhập để hiện gợi ý của bộ gõ và gợi ý nhập, mở rộng lại khi rời ô nhập. Cần quyền “Trợ năng”
 

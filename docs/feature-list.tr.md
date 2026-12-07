@@ -993,7 +993,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 354. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 355. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1294,7 +1294,8 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 354. Bir ayara 
 ### Şarkı Sözü Görünümü › Touch Bar › Davranış
 
 - **Çalma Başlayınca Genişlet**: Duraklatmadan sürdürüldüğünde şarkı sözlerini gösterir. Çalarken parça değişince genişlemez; daralttığınız sözler daraltılmış kalır
-- **Duraklatınca Daralt**: 10 saniye duraklatıldıktan sonra Control Strip düğmesine daralır, çalma sürdürülünce yeniden genişler
+- **Duraklatınca Daralt**: Seçilen süre boyunca duraklatıldıktan sonra Control Strip düğmesine daralır, çalma sürdürülünce yeniden genişler
+- **Daraltma Gecikmesi**
 - **Söz Yoksa Daralt**: Yalnızca şarkı sözü olmadığı doğrulandıktan sonra daralır, sözler bulununca yeniden genişler. Arama sırasında gösterilmeye devam eder
 - **Yazarken Daralt**: İmleç bir metin alanındayken daralır, böylece giriş yöntemi adayları ve yazma önerileri görünür; alandan çıkınca yeniden genişler. Erişilebilirlik izni gerekir
 

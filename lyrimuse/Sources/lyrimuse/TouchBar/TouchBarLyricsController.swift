@@ -107,6 +107,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     private var detectedTyping = false
     private var typingDebounceTask: Task<Void, Never>?
     private var typingOverride: Bool?
+    /// 调试深链指定自动展开 / 收起当作在放 / 停了(nil = 照播放器的)。只影响自动展开 / 收起,歌词照常跟播放器走。
+    private var playingOverride: Bool?
     /// 焦点进出输入框防抖这么久:在几个控件之间连着跳(按 Tab、点开下拉)时不来回收、展。
     private static let typingDebounceMs = 300
     /// 自己发起的展开 / 收起等着哪个可见状态、什么时候发起的:`visibilityChanged` 看到的变化跟它对得上、又在
@@ -265,15 +267,21 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             settings.$touchBarLyricsAlignment.dropFirst().removeDuplicates()
                 .sink { [weak self] _ in self?.scheduleRefresh() },
             // 自动展开 / 收起的四个开关:只换判据用的值,从下一次播放状态变化起算;关掉「暂停时自动收起」时作废等着的那一次;
-            // 「输入时收起」开 / 关时起停盯焦点的那一个。
+            // 「输入时收起」开 / 关时起停盯焦点的那一个。逐项改,别整个重建 `Options`:暂停等多久由下面那条订阅单独写。
             Publishers.CombineLatest4(settings.$touchBarExpandOnPlay, settings.$touchBarCollapseWhenPaused,
                                       settings.$touchBarCollapseWhenNoLyrics, settings.$touchBarCollapseWhileTyping)
                 .sink { [weak self] expand, pause, noLyrics, typing in
-                    self?.autoOptions = .init(expandOnPlay: expand, collapseWhenPaused: pause,
-                                              collapseWhenNoLyrics: noLyrics, collapseWhileTyping: typing)
-                    if !pause { self?.cancelPauseCollapse() }
-                    self?.updateTypingMonitor()
+                    guard let self else { return }
+                    self.autoOptions.expandOnPlay = expand
+                    self.autoOptions.collapseWhenPaused = pause
+                    self.autoOptions.collapseWhenNoLyrics = noLyrics
+                    self.autoOptions.collapseWhileTyping = typing
+                    if !pause { self.cancelPauseCollapse() }
+                    self.updateTypingMonitor()
                 },
+            // 暂停多久收起:从下一次暂停起用新的一档,已经在等的那一次照旧(17 章决策 63)。
+            settings.$touchBarPauseCollapseDelaySecs
+                .sink { [weak self] in self?.autoOptions.pauseCollapseDelaySecs = $0 },
         ]
         setEnabled(settings.showLyricsInTouchBar && availability.isPresent, presentNow: false)
     }
@@ -620,7 +628,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     /// 启用那一刻:从此刻的播放状态记起。设置里拨开开关那一下已经在展开,不再自动展开一次。
     private func startAuto(presentingNow: Bool) {
         let p = PlaybackCoordinator.shared
-        performAuto(autoPresent.start(isPlaying: p.isPlayingNow, lacksLyrics: p.currentTrackLacksLyrics,
+        performAuto(autoPresent.start(isPlaying: autoIsPlaying, lacksLyrics: p.currentTrackLacksLyrics,
                                       trackKey: Self.trackKey(p.title, p.artist), nowMs: Self.nowMs(),
                                       visible: presentingNow || bar.isVisible, options: autoOptions))
     }
@@ -653,17 +661,17 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
                 self.settleExpandTask = nil
                 let p = PlaybackCoordinator.shared
                 self.performAuto(self.autoPresent.settleElapsed(
-                    isPlaying: p.isPlayingNow, lacksLyrics: p.currentTrackLacksLyrics, nowMs: Self.nowMs(),
+                    isPlaying: self.autoIsPlaying, lacksLyrics: p.currentTrackLacksLyrics, nowMs: Self.nowMs(),
                     visible: self.bar.isVisible, options: self.autoOptions))
             }
-        case .schedulePauseCollapse:
+        case let .schedulePauseCollapse(afterMs):
             cancelPauseCollapse()
             pauseCollapseTask = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(TouchBarAutoPresent.pauseCollapseDelayMs))
+                try? await Task.sleep(for: .milliseconds(afterMs))
                 guard !Task.isCancelled, let self, self.enabled else { return }
                 self.pauseCollapseTask = nil
                 self.performAuto(self.autoPresent.pauseDelayElapsed(
-                    isPlaying: PlaybackCoordinator.shared.isPlayingNow, visible: self.bar.isVisible,
+                    isPlaying: self.autoIsPlaying, visible: self.bar.isVisible,
                     options: self.autoOptions))
             }
         }
@@ -710,7 +718,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             let typing = self.typingOverride ?? self.detectedTyping
             if typing { self.cancelPauseCollapse() }
             self.performAuto(self.autoPresent.typingChanged(
-                isTyping: typing, isPlaying: p.isPlayingNow, lacksLyrics: p.currentTrackLacksLyrics,
+                isTyping: typing, isPlaying: self.autoIsPlaying, lacksLyrics: p.currentTrackLacksLyrics,
                 visible: self.bar.isVisible, options: self.autoOptions))
         }
     }
@@ -718,6 +726,16 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     private func cancelSettleExpand() {
         settleExpandTask?.cancel()
         settleExpandTask = nil
+    }
+
+    /// 自动展开 / 收起认的「在不在放」:调试深链指定了就用它,否则照播放器的。
+    private var autoIsPlaying: Bool { playingOverride ?? PlaybackCoordinator.shared.isPlayingNow }
+
+    /// 调试深链:自动展开 / 收起当作在放 / 停了;nil = 交还给播放器的状态。当场按一次播放状态变化处理,不碰播放器、不动歌词。
+    func setPlayingOverride(_ value: Bool?) {
+        playingOverride = value
+        let p = PlaybackCoordinator.shared
+        autoUpdate(isPlaying: autoIsPlaying, lacksLyrics: p.currentTrackLacksLyrics, trackKey: Self.trackKey(p.title, p.artist))
     }
 
     // MARK: - 跟播放状态
@@ -749,7 +767,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
                 .dropFirst()
                 .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
                 .sink { [weak self] playing, lacks, title, artist in
-                    self?.autoUpdate(isPlaying: playing, lacksLyrics: lacks, trackKey: Self.trackKey(title, artist))
+                    self?.autoUpdate(isPlaying: self?.playingOverride ?? playing, lacksLyrics: lacks,
+                                     trackKey: Self.trackKey(title, artist))
                 },
             // 系统的「减弱动态效果」:refresh 里现读,拨了当场换成静止 / 恢复滚动。
             NSWorkspace.shared.notificationCenter

@@ -993,7 +993,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 354 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 355 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1294,7 +1294,8 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 354 en total. Esc
 ### Mostrar letra › Touch Bar › Comportamiento
 
 - **Expandir al empezar a reproducir**: Muestra la letra al reanudar tras una pausa. Cambiar de canción durante la reproducción no la expande, y la letra que contraigas sigue contraída
-- **Contraer en pausa**: Se contrae al botón de la Control Strip tras 10 segundos en pausa y se expande de nuevo al reanudar
+- **Contraer en pausa**: Se contrae al botón de la Control Strip tras el tiempo elegido en pausa y se expande de nuevo al reanudar
+- **Tiempo antes de contraer**
 - **Contraer en instrumentales y sin letra**: Solo se contrae tras confirmar que no hay letra y se expande de nuevo al encontrarla. Se sigue mostrando durante la búsqueda
 - **Contraer al escribir**: Se contrae mientras el cursor está en un campo de texto para mostrar los candidatos del método de entrada y las sugerencias de escritura, y se expande al salir. Requiere el permiso de «Accesibilidad»
 

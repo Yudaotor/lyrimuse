@@ -993,7 +993,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 354 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 355 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1294,7 +1294,8 @@ Every setting in the Settings window, by where it lives: 354 in all. Type a name
 ### Lyrics Display › Touch Bar › Behavior
 
 - **Expand When Playback Starts**: Shows the lyrics when playback resumes from pause. Switching songs during playback doesn’t expand them, and lyrics you collapsed stay collapsed
-- **Collapse When Paused**: Collapses to the Control Strip button after 10 seconds paused, and expands again when playback resumes
+- **Collapse When Paused**: Collapses to the Control Strip button after being paused for the chosen time, and expands again when playback resumes
+- **Delay Before Collapsing**
 - **Collapse for Instrumentals & No Lyrics**: Collapses only after confirming there are no lyrics, and expands again once lyrics are found. Stays shown while searching
 - **Collapse While Typing**: Collapses while the cursor is in a text field so input method candidates and typing suggestions show, and expands after you leave it. Requires Accessibility permission
 

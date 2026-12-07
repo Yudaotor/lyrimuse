@@ -201626,103 +201626,103 @@
         }
       }
     },
-    "暂停 10 秒后收起为功能栏图标，恢复播放时自动展开" : {
+    "暂停满所选时长后收起为功能栏图标，恢复播放时自动展开" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klappt nach 10 Sekunden Pause zur Control Strip-Taste ein und bei Wiedergabe wieder aus"
+            "value" : "Klappt nach der gewählten Pausendauer zur Control Strip-Taste ein und bei Wiedergabe wieder aus"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collapses to the Control Strip button after 10 seconds paused, and expands again when playback resumes"
+            "value" : "Collapses to the Control Strip button after being paused for the chosen time, and expands again when playback resumes"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se contrae al botón de la Control Strip tras 10 segundos en pausa y se expande de nuevo al reanudar"
+            "value" : "Se contrae al botón de la Control Strip tras el tiempo elegido en pausa y se expande de nuevo al reanudar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se réduit au bouton de la Control Strip après 10 secondes de pause, et se développe à la reprise"
+            "value" : "Se réduit au bouton de la Control Strip après la durée de pause choisie, et se développe à la reprise"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "10 सेकंड रुके रहने पर Control Strip बटन में छोटा हो जाता है, और प्लेबैक फिर शुरू होने पर दोबारा विस्तारित होता है"
+            "value" : "चुने गए समय तक रुके रहने पर Control Strip बटन में छोटा हो जाता है, और प्लेबैक फिर शुरू होने पर दोबारा विस्तारित होता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si comprime nel pulsante della Control Strip dopo 10 secondi di pausa e si espande di nuovo alla ripresa"
+            "value" : "Si comprime nel pulsante della Control Strip dopo il tempo di pausa scelto e si espande di nuovo alla ripresa"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一時停止して10秒たつとControl Stripのボタンに折りたたみ、再生を再開すると自動で展開します"
+            "value" : "一時停止して選んだ時間がたつとControl Stripのボタンに折りたたみ、再生を再開すると自動で展開します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "10초 동안 일시 정지되면 Control Strip 버튼으로 접히고, 재생을 재개하면 자동으로 펼쳐집니다"
+            "value" : "선택한 시간 동안 일시 정지되면 Control Strip 버튼으로 접히고, 재생을 재개하면 자동으로 펼쳐집니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recolhe-se no botão da Control Strip após 10 segundos em pausa e expande de novo quando a reprodução é retomada"
+            "value" : "Recolhe-se no botão da Control Strip após o tempo escolhido em pausa e expande de novo quando a reprodução é retomada"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Через 10 с паузы сворачивается в кнопку в Control Strip и раскрывается при возобновлении"
+            "value" : "После паузы выбранной длительности сворачивается в кнопку в Control Strip и раскрывается при возобновлении"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ยุบเป็นปุ่มใน Control Strip หลังหยุดพัก 10 วินาที และขยายอัตโนมัติเมื่อเล่นต่อ"
+            "value" : "ยุบเป็นปุ่มใน Control Strip เมื่อหยุดพักครบเวลาที่เลือก และขยายอัตโนมัติเมื่อเล่นต่อ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "10 saniye duraklatıldıktan sonra Control Strip düğmesine daralır, çalma sürdürülünce yeniden genişler"
+            "value" : "Seçilen süre boyunca duraklatıldıktan sonra Control Strip düğmesine daralır, çalma sürdürülünce yeniden genişler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Через 10 с паузи згортається до кнопки на Control Strip і розгортається знову, коли відтворення продовжується"
+            "value" : "Після паузи вибраної тривалості згортається до кнопки на Control Strip і розгортається знову, коли відтворення продовжується"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thu gọn thành nút trên Control Strip sau 10 giây tạm dừng, tự mở rộng lại khi tiếp tục phát"
+            "value" : "Thu gọn thành nút trên Control Strip sau khi tạm dừng đủ thời gian đã chọn, tự mở rộng lại khi tiếp tục phát"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暂停 10 秒后收起为功能栏图标，恢复播放时自动展开"
+            "value" : "暂停满所选时长后收起为功能栏图标，恢复播放时自动展开"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暫停 10 秒後收起為功能列圖像，恢復播放時自動展開"
+            "value" : "暫停滿所選時長後收起為功能列圖像，恢復播放時自動展開"
           }
         }
       }
@@ -351834,6 +351834,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文字一致 · %@"
+          }
+        }
+      }
+    },
+    "暂停多久后收起" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzögerung vor dem Einklappen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delay Before Collapsing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiempo antes de contraer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délai avant réduction"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छोटा करने से पहले की देरी"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritardo prima di comprimere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時停止から折りたたむまでの時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일시 정지 후 접기까지의 시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo antes de recolher"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задержка перед сворачиванием"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระยะเวลาก่อนยุบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daraltma Gecikmesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Затримка перед згортанням"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thời gian chờ trước khi thu gọn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停多久后收起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫停多久後收起"
           }
         }
       }

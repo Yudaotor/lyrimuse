@@ -315,6 +315,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 当作键盘焦点在 / 不在输入框里,不看辅助功能读到的(`debug/touchbar-typing?state=on|off|auto`,`auto` = 交还给它)。
         /// 不动用户的焦点验「输入时收起」。nil = auto。
         case touchBarTyping(override: Bool?)
+        /// 触控栏「暂停时自动收起」开关和暂停多久收起,跟设置页走同一个设置(`debug/touchbar-pause-collapse?delay=10|20|30|60&on=1|0`,
+        /// 两项至少带一项;秒数只认 `TouchBarAutoPresent.pauseCollapseDelayChoices` 里的)。nil = 不动那一项。
+        case touchBarPauseCollapse(on: Bool?, delaySecs: Int?)
+        /// 触控栏自动展开 / 收起当作在放 / 停了,不看播放器(`debug/touchbar-playing?state=on|off|auto`,`auto` = 交还给它)。
+        /// 不碰播放器、不盖掉歌词就能造「展开着 → 暂停」验自动收起。nil = auto。
+        case touchBarPlaying(override: Bool?)
         /// 触控栏换到「更多」页 / 回到歌词页(`debug/touchbar-more?page=more|lyrics[&items=all]`),同点「⋯」键、点返回;
         /// `items=all` 时七项全放、不看播放器支持哪几项,不碰播放器验这一页放不放得下。展开条收着时只换页、不展开。
         case touchBarMorePage(open: Bool, allItems: Bool)
@@ -1478,6 +1484,22 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.touchBarTyping(override: nil))
             default: return nil
             }
+        case ("debug", "/touchbar-pause-collapse"):
+            let on = value("on").flatMap(Self.parseBool)
+            var delaySecs: Int?
+            if let raw = value("delay") {
+                guard let secs = Int(raw), TouchBarAutoPresent.pauseCollapseDelayChoices.contains(secs) else { return nil }
+                delaySecs = secs
+            }
+            guard on != nil || delaySecs != nil else { return nil }
+            self = .debug(.touchBarPauseCollapse(on: on, delaySecs: delaySecs))
+        case ("debug", "/touchbar-playing"):
+            switch value("state")?.lowercased() {
+            case "on": self = .debug(.touchBarPlaying(override: true))
+            case "off": self = .debug(.touchBarPlaying(override: false))
+            case "auto": self = .debug(.touchBarPlaying(override: nil))
+            default: return nil
+            }
         case ("debug", "/touchbar-more"):
             let open: Bool
             switch value("page")?.lowercased() {
@@ -2319,6 +2341,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = items
             case let .touchBarTyping(override):
                 components.path = "/touchbar-typing"
+                components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]
+            case let .touchBarPauseCollapse(on, delaySecs):
+                components.path = "/touchbar-pause-collapse"
+                var items: [URLQueryItem] = []
+                if let delaySecs { items.append(URLQueryItem(name: "delay", value: String(delaySecs))) }
+                if let on { items.append(URLQueryItem(name: "on", value: on ? "1" : "0")) }
+                components.queryItems = items
+            case let .touchBarPlaying(override):
+                components.path = "/touchbar-playing"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]
             case let .touchBarMorePage(open, allItems):
                 components.path = "/touchbar-more"
