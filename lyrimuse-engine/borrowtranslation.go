@@ -50,7 +50,7 @@ func borrowLRCLines(lrc string) []borrowLine {
 		if len(stamps) == 0 {
 			continue
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" || isCreditLineWithSpeakers(text, speakers) {
 			continue
 		}
@@ -74,7 +74,7 @@ func borrowedTranslation(lyrics, donorLyrics, donorTr string) (string, bool) {
 	var trLines []borrowLine
 	for _, line := range strings.Split(donorTr, "\n") {
 		stamps := lrcTimestampCaptureRe.FindAllStringSubmatch(line, -1)
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" {
 			continue
 		}

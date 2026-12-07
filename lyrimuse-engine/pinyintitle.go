@@ -142,7 +142,7 @@ func romanizedHanReading(han string) []string {
 	if err != nil || !reply.OK {
 		return nil
 	}
-	return strings.Fields(foldDiacritics(strings.ToLower(lrcTimestampRe.ReplaceAllString(reply.Roma, ""))))
+	return strings.Fields(foldDiacritics(strings.ToLower(replaceLRCTimestamps(reply.Roma, ""))))
 }
 
 // pinyinTitleContradicts:标题反查凭时长挑出来的汉字曲名 found,读音跟拼音曲名 title 明摆着对不上 —— title 的每种读法都对不上

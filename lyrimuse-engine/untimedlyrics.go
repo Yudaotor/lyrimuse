@@ -30,7 +30,7 @@ func untimedLyricsLines(raw string) (out []string, body int) {
 		if isLRCMetaTagLine(l) {
 			continue
 		}
-		l = strings.TrimSpace(lrcTimestampRe.ReplaceAllString(l, ""))
+		l = strings.TrimSpace(replaceLRCTimestamps(l, ""))
 		if l == "" {
 			if len(out) > 0 && out[len(out)-1] != "" {
 				out = append(out, "")

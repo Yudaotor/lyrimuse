@@ -32,7 +32,7 @@ func hasLyricMask(s string) bool {
 
 // yrcHasLyricMask:逐字歌词去掉词条时间之后有没有一段星号(每个星号单独计时的,原文里星号中间隔着时间)。
 func yrcHasLyricMask(yrc string) bool {
-	return strings.Contains(yrc, "*") && hasLyricMask(yrcWordTokenRe.ReplaceAllString(yrc, ""))
+	return strings.Contains(yrc, "*") && hasLyricMask(stripYRCWordTokens(yrc))
 }
 
 // lyricMaskPunctRe:对行时不算的标点,换成空格再比(别家同一行常多带逗号、问号、引号括号)。

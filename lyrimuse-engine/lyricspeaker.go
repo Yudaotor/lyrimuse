@@ -393,7 +393,7 @@ func lyricSpeakerLabels(lyrics string) map[string]bool {
 	speakers := map[string]bool{}
 	unknown := map[string]int{}
 	for _, line := range splitLyricLines(lyrics) {
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" {
 			continue
 		}
@@ -444,6 +444,9 @@ func splitLyricLines(s string) []string {
 // 不算署名 —— 它后面跟的是真歌词,或者它自己是独占标记行(那个由 Swift 侧 LyricDuet
 // 负责丢掉,不该在这里被当署名整行摘掉、连累共识比对)。
 func isCreditLineWithSpeakers(text string, speakers map[string]bool) bool {
+	if !hasLabelColon(text) {
+		return false
+	}
 	if len(speakers) > 0 {
 		if label, _, ok := lyricSplitLabel(text); ok && speakers[label] {
 			return false

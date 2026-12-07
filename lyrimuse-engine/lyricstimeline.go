@@ -56,8 +56,7 @@ func yrcLineHeads(yrc string) []yrcLineHead {
 		if err != nil {
 			continue
 		}
-		body := yrcLineTimeRegex.ReplaceAllString(line, "")
-		text := strings.TrimSpace(yrcWordTokenRe.ReplaceAllString(body, ""))
+		text := strings.TrimSpace(stripYRCWordTokens(stripYRCLineHead(line)))
 		if text == "" {
 			continue
 		}
@@ -157,7 +156,7 @@ func rehangLRCOnYRC(lrc, yrc string, durationSecs float64, guard bool) (string, 
 		if len(stamps) > 1 {
 			return lrc, nil, false
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" {
 			blanks = append(blanks, blankStamp{line: i, ms: lrcStampMs(stamps[0])})
 			continue
@@ -333,7 +332,7 @@ func wordTimingContradictsLRC(lrc, yrc string) bool {
 		if len(stamps) != 1 {
 			continue // 无戳行不参与;一行多戳的行与 YRC 行不一一对应,同样跳过
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" {
 			continue
 		}
@@ -384,7 +383,7 @@ func remapLRCTimestamps(lrc string, remap map[int]int) (string, bool) {
 		if len(stamps) != 1 {
 			continue
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" {
 			continue
 		}

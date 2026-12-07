@@ -144,7 +144,7 @@ func lyricBodyGarbled(lrc string) bool {
 		if !lrcTimestampRe.MatchString(line) {
 			continue
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if lyricTextGarbled(timelineBodyText(text, speakers)) {
 			return true
 		}

@@ -64,7 +64,7 @@ func lrcCaptureMs(m []string) int {
 
 // cjkRatio 是去掉时间戳标签后,歌词正文里中日韩表意文字(\p{Han})占非空白字符的比例。
 func cjkRatio(s string) float64 {
-	stripped := lrcTimestampRe.ReplaceAllString(s, "")
+	stripped := replaceLRCTimestamps(s, "")
 	total, cjk := 0, 0
 	for _, r := range stripped {
 		if unicode.IsSpace(r) {
@@ -152,6 +152,9 @@ var genericHanCreditLineRe = regexp.MustCompile(`^\p{Han}{1,8}[:：]`)
 // creditLineRe(手工枚举的中英文关键词)和 genericHanCreditLineRe(结构化兜底)两条规则
 // 任一命中即算,理由分别见各自的注释。同形异码字(「制作⼈」)先换回标准字再比(hancompat.go)。
 func isCreditLine(text string) bool {
+	if !hasLabelColon(text) {
+		return false
+	}
 	text = normalizeHanCompat(text)
 	return creditLineRe.MatchString(text) || genericHanCreditLineRe.MatchString(text)
 }
@@ -198,6 +201,9 @@ func isCreditTableLine(text string, speakers map[string]bool) bool {
 	if isRelaxedCreditLine(text, speakers) {
 		return true
 	}
+	if !hasLabelColon(text) && strings.IndexByte(text, '|') < 0 && !strings.Contains(text, "｜") {
+		return false
+	}
 	text = normalizeHanCompat(text)
 	if len(speakers) > 0 {
 		if label, _, ok := lyricSplitLabel(text); ok && speakers[label] {
@@ -220,6 +226,9 @@ func isCreditTableLine(text string, speakers map[string]bool) bool {
 //
 // 演唱者标签(男：/女：)的豁免两套都走,理由见 lyricspeaker.go;正文那几处先按标签剥出正文,剩下的才判署名。
 func isRelaxedCreditLine(text string, speakers map[string]bool) bool {
+	if !hasLabelColon(text) {
+		return false
+	}
 	text = normalizeHanCompat(text)
 	if isCreditLineWithSpeakers(text, speakers) {
 		return true
@@ -255,7 +264,7 @@ func isCreditOnlyLRC(lrc string) bool {
 	speakers := lyricSpeakerLabels(lrc)
 	credit, latin, nonCredit := 0, 0, 0
 	for _, l := range splitLyricLines(lrc) {
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(l, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(l, ""))
 		// 元信息标签行(`[ti:]` `[offset:0]`)也不算正文:源常把它们留在正文开头。见 09 章决策 206。
 		switch {
 		case text == "" || lrcMetaTagPrefixRe.MatchString(text):
@@ -286,7 +295,7 @@ func lyricsAreCreditsOnly(lrc string) bool {
 	speakers := lyricSpeakerLabels(lrc)
 	credit, other := 0, 0
 	for _, l := range splitLyricLines(lrc) {
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(l, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(l, ""))
 		if text == "" || lrcMetaTagPrefixRe.MatchString(text) {
 			continue
 		}
@@ -334,7 +343,7 @@ func lastLRCTimestampSecs(lrc string) (float64, bool) {
 		if len(matches) == 0 {
 			continue
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" || isRelaxedCreditLine(text, speakers) || isLyricMarkerLine(text) || isBodyNoticeLine(text) {
 			continue
 		}
@@ -3906,7 +3915,7 @@ func lyricConsensusBody(lyrics string) string {
 		if isLRCMetaTagLine(line) {
 			continue
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" {
 			continue
 		}
@@ -3933,7 +3942,7 @@ func eachContentLyricLine(lyrics string, fn func(text string)) {
 		if isLRCMetaTagLine(line) {
 			continue
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" {
 			continue
 		}
@@ -4508,7 +4517,7 @@ func timedNonEmptyLRCLines(lrc string) int {
 		if !lrcTimestampRe.MatchString(line) {
 			continue
 		}
-		if strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, "")) != "" {
+		if strings.TrimSpace(replaceLRCTimestamps(line, "")) != "" {
 			n++
 		}
 	}
@@ -4518,7 +4527,7 @@ func timedNonEmptyLRCLines(lrc string) int {
 // kanaRatio:去戳正文中平/片假名字符占非空白字符的比例。判"这首歌是日文形态"用
 // (罗马音只对日文歌词有增值)。
 func kanaRatio(s string) float64 {
-	stripped := lrcTimestampRe.ReplaceAllString(s, "")
+	stripped := replaceLRCTimestamps(s, "")
 	total, kana := 0, 0
 	for _, r := range stripped {
 		if unicode.IsSpace(r) {
@@ -4575,7 +4584,7 @@ func usableValueAdd(lyrics, tr, trLang, roma, targetLang string) (usableTr, usab
 // 源大多带拼音,那样会给一个默认看不见的东西加分、改掉大批中文歌的选源。
 func usableRomaForResult(lyrics, roma string) bool {
 	return roma != "" && isTimedLRC(roma) && romaWorthyLyrics(lyrics) &&
-		dominantScript(lrcTimestampRe.ReplaceAllString(roma, "")) == scriptLatin
+		dominantScript(replaceLRCTimestamps(roma, "")) == scriptLatin
 }
 
 // romaWorthyLyrics:这份原文值得配罗马音 —— 日文 / 韩文 / 中文(romaScriptOf 判得出来)。
@@ -4594,7 +4603,7 @@ func romaScriptOf(lyrics string) lyricScript {
 		return scriptKana
 	}
 	lines, hangul, han := 0, 0, 0
-	for _, line := range strings.Split(lrcTimestampRe.ReplaceAllString(lyrics, ""), "\n") {
+	for _, line := range strings.Split(replaceLRCTimestamps(lyrics, ""), "\n") {
 		if strings.TrimSpace(line) == "" {
 			continue
 		}

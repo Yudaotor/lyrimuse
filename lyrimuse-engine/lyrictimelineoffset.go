@@ -126,7 +126,7 @@ func timelineLines(lrc string, offsetMs int, speakers map[string]bool) []timelin
 		if len(stamps) == 0 {
 			continue
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		n := normTimelineText(timelineBodyText(text, speakers))
 		if n == "" {
 			continue

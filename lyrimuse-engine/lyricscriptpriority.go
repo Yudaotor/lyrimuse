@@ -472,7 +472,7 @@ func isSolfegeNotation(s string) bool {
 	lines, notation := 0, 0
 	distinct := map[string]bool{}
 	for _, line := range strings.Split(s, "\n") {
-		text := strings.TrimSpace(lyricTimingMarkRe.ReplaceAllString(line, " "))
+		text := strings.TrimSpace(replaceLyricTimingMarks(line, " "))
 		if text == "" {
 			continue
 		}

@@ -408,7 +408,7 @@ const mandarinPinyinMinShare = 0.08
 // looksMandarinPinyin:这份罗马音是普通话拼音,不是粤拼。
 func looksMandarinPinyin(roma string) bool {
 	total, mandarin := 0, 0
-	for _, f := range strings.Fields(strings.ToLower(lrcTimestampRe.ReplaceAllString(roma, " "))) {
+	for _, f := range strings.Fields(strings.ToLower(replaceLRCTimestamps(roma, " "))) {
 		f = strings.Trim(f, ",.!?;:'\"()")
 		if f == "" || !unicode.IsLetter(rune(f[0])) {
 			continue
@@ -434,7 +434,7 @@ const (
 // lacksJyutpingTones:这份罗马音的音节几乎都没标声调数字。分词跟 looksMandarinPinyin 同一套。
 func lacksJyutpingTones(roma string) bool {
 	total, toned := 0, 0
-	for _, f := range strings.Fields(strings.ToLower(lrcTimestampRe.ReplaceAllString(roma, " "))) {
+	for _, f := range strings.Fields(strings.ToLower(replaceLRCTimestamps(roma, " "))) {
 		f = strings.Trim(f, ",.!?;:'\"()")
 		if f == "" || !unicode.IsLetter(rune(f[0])) {
 			continue

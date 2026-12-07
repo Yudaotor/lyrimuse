@@ -498,7 +498,7 @@ func yrcPlainLines(yrc string) string {
 		if !yrcLineTimeRegex.MatchString(ln) {
 			continue
 		}
-		b.WriteString(strings.TrimSpace(yrcWordTokenRe.ReplaceAllString(yrcLineTimeRegex.ReplaceAllString(ln, ""), "")))
+		b.WriteString(strings.TrimSpace(stripYRCWordTokens(stripYRCLineHead(ln))))
 		b.WriteByte('\n')
 	}
 	return b.String()

@@ -48,13 +48,13 @@ func parenBGFileForm(source, lrc, yrc, bg string) (string, string) {
 		}
 		delete(bgByHead, m[0])
 		loc := yrcWordTokenRe.FindStringIndex(words)
-		plain := strings.TrimSpace(yrcWordTokenRe.ReplaceAllString(words, ""))
+		plain := strings.TrimSpace(stripYRCWordTokens(words))
 		if loc == nil || loc[0] != 0 || plain == "" {
 			continue
 		}
 		ylines[i] = l + words[:loc[1]] + " (" + strings.TrimLeftFunc(words[loc[1]:], unicode.IsSpace) + ")"
 		start, _ := strconv.Atoi(m[1])
-		recs = append(recs, merged{start: start, mainK: parenBGNormKey(yrcWordTokenRe.ReplaceAllString(l[len(m[0]):], "")), plain: plain})
+		recs = append(recs, merged{start: start, mainK: parenBGNormKey(stripYRCWordTokens(l[len(m[0]):])), plain: plain})
 	}
 	if len(recs) == 0 {
 		return lrc, yrc

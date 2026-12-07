@@ -523,7 +523,7 @@ func isInstrumentalPlaceholderLyric(lrc string) bool {
 	}
 	hasPlaceholder := false
 	for _, line := range strings.Split(lrc, "\n") {
-		body := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		body := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if body == "" {
 			continue
 		}

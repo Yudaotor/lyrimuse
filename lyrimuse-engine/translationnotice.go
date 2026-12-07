@@ -16,7 +16,7 @@ func stripTranslationNotices(tr string) (string, bool) {
 	out := lines[:0:0]
 	changed := false
 	for _, line := range lines {
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(strings.TrimSpace(line), ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(strings.TrimSpace(line), ""))
 		if text != "" && lrcTimestampRe.MatchString(line) && isTranslationNotice(text) {
 			changed = true
 			continue

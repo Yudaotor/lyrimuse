@@ -429,7 +429,7 @@ func (b *songEntityBuild) labelVariant(i int) songLabelVariant {
 		if len(out.FirstLines) == 3 {
 			break
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(line, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(line, ""))
 		if text == "" || isCreditLine(text) || !lrcTimestampRe.MatchString(line) {
 			continue
 		}

@@ -2657,7 +2657,7 @@ func cleanQQAuxiliaryLRC(lrc string) string {
 		if !strings.HasPrefix(trimmed, "[") || !lrcTimestampRe.MatchString(trimmed) {
 			continue
 		}
-		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(trimmed, ""))
+		text := strings.TrimSpace(replaceLRCTimestamps(trimmed, ""))
 		if text == "" || text == "//" || isTranslationNotice(text) {
 			continue
 		}

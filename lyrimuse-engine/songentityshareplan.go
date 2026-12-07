@@ -103,7 +103,7 @@ func songQueryFit(v *songVariant, script lyricScript) int {
 
 // songLyricsScript:歌词正文主要用的文字,去掉时间戳后按 translationScript 数(英文按词、汉字按字,有假名就是日文)。
 func songLyricsScript(lyrics string) lyricScript {
-	return translationScript(lrcTimestampRe.ReplaceAllString(lyrics, ""))
+	return translationScript(replaceLRCTimestamps(lyrics, ""))
 }
 
 // songTitleFitsScript:歌名跟歌词是同一种文字。歌词是日文时汉字歌名也算;歌名没有字母(纯数字、符号)或不知道歌词是哪种文字时
