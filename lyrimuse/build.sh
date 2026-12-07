@@ -132,7 +132,8 @@ trap 'exit 129' HUP
 cmux_stage 0 "排队"
 
 # 全机重活闸(../scripts/heavy-gate.sh):下面编译那一段跟提交校验共用,同一台机器同时最多两份;接管闸判陈旧也用它的
-# heavy_gate_drop_stale_lock。只拿到 lyrimuse/ 这一层的源码树(没有 ../scripts)时不设闸,接管闸只按持有者在不在判。
+# heavy_gate_drop_stale_lock。只拿到 lyrimuse/ 这一层的源码树(没有 ../scripts)时不设闸,接管闸按持有者在不在判,
+# 没写上持有者的(建了闸、还没写 owner 就被杀)跟完整版一样按建了一分钟判(见 15 章决策 159)。
 if [ -f ../scripts/heavy-gate.sh ]; then
   . ../scripts/heavy-gate.sh
 else
@@ -143,6 +144,7 @@ else
     local pid
     pid="$(heavy_gate_owner_pid "$1")"
     if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then rm -f "$1/owner"; rmdir "$1" 2>/dev/null || true; fi
+    if [ -z "$pid" ] && [ -n "$(find "$1" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rm -f "$1/owner"; rmdir "$1" 2>/dev/null || true; fi
   }
 fi
 

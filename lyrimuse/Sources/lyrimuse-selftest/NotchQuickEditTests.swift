@@ -66,6 +66,20 @@ func runNotchQuickEditTests() {
                     "空闲卡片: 从没放过歌(没有封面)时多出封面那一截")
         expectEqual(I.visibleSlots(contentWidth: 150, showsLastTrack: true, slots: .default), 0,
                     "空闲卡片: 窄到放不下时一格都不画,文字列不让")
+        // 放在画不出的格子里(展开卡关了封面多出来的那几格)的照样另画在左边,看得见几格跟着再扣(05 章决策 206)。
+        let farLeft = S(rows: [[.menuBarPanel]]).placing(.playPause, row: 0, slot: 15)
+        let farLayout = I.layout(contentWidth: content, showsLastTrack: true, slots: farLeft)
+        expectEqual(farLayout.lead, [.playPause], "空闲卡片: 播放 / 暂停放在画不出的格子里时左边另画它")
+        expectEqual(farLayout.visibleSlots, headerLike - 2, "空闲卡片: 左边另画一颗时少两格(一颗加分隔线)")
+        expectEqual(I.visibleSlots(contentWidth: content, showsLastTrack: true, slots: farLeft), farLayout.visibleSlots,
+                    "空闲卡片: visibleSlots 跟 layout 同一个数")
+        // 左边那颗把格子挤窄,原来刚好看得见的打开菜单栏面板被挤出去,也要另画。
+        let edge = S(rows: [[]]).placing(.menuBarPanel, row: 0, slot: headerLike - 1).placing(.playPause, row: 0, slot: 15)
+        let edgeLayout = I.layout(contentWidth: content, showsLastTrack: true, slots: edge)
+        expectEqual(edgeLayout.lead, [.playPause, .menuBarPanel], "空闲卡片: 被左边那颗挤出看得见那段的键也另画")
+        expectEqual(edgeLayout.visibleSlots, headerLike - 3, "空闲卡片: 左边两颗时少三格")
+        expectEqual(I.layout(contentWidth: content, showsLastTrack: true, slots: .default).lead, I.leadActions(.default),
+                    "空闲卡片: 两颗都没放时同 leadActions")
     }
 
     // ---- 编辑时平时只画键左边几格空格,拖着时全画 ----

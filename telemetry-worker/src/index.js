@@ -1093,7 +1093,6 @@ function updateStatusStats(rows) {
   return { reports: reported.length, versions };
 }
 
-// events 的 windows / stack 已解析(loadStatsRows)。
 // 有卡顿的机器日(14 章决策 309)。分母 days 是窗口内有心跳、而且这台后来又来过心跳的机器日:那天的活动随下一条心跳
 // 报上来,一台机器最后一条心跳那天的活动还没到,不算。那天没有活动行的算没卡(App 那天什么都没记)。版本、芯片取那天的心跳。
 // hang_days / throttled_days / any_days:不含锁屏和节流的卡顿、锁屏或节流期间的卡顿、两样任一的机器日数;
@@ -1238,6 +1237,7 @@ function hangDayRow({ m, hm, tm, am, ...g }) {
   return { ...g, machines: m.size, hang_machines: hm.size, throttled_machines: tm.size, any_machines: am.size };
 }
 
+// events 的 windows / stack 已解析(loadStatsRows)。
 function hangSummary(parsed) {
   const context = {
     duration: countBy(parsed, (h) => h.duration),

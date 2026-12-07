@@ -292,6 +292,14 @@ func TestPluginCoverRequestForRemovedSourceLeavesNoDirectory(t *testing.T) {
 		t.Fatalf("没取到时不建子目录:%v", err)
 	}
 
+	// 还登记着、只是从没取成功过的来源:子目录还没有,取不到也要写 .miss,App 不用等满时限。
+	const live, liveCover = "plugin:org.example.live", "https://lyrics.example/first.png"
+	pluginCovers.setFetchers(map[string]*pluginFetcher{live: {}})
+	servePluginCover(context.Background(), pluginCoverKey(liveCover), pluginCoverRequest{URL: liveCover, Source: live})
+	if _, err := os.Stat(filepath.Join(root, "org.example.live", pluginCoverKey(liveCover)+".miss")); err != nil {
+		t.Fatalf("登记着的来源第一张就没取到时写 .miss:%v", err)
+	}
+
 	empty, fresh := filepath.Join(root, "org.example.empty"), filepath.Join(root, "org.example.fresh")
 	for _, d := range []string{empty, fresh} {
 		if err := os.MkdirAll(d, 0o700); err != nil {

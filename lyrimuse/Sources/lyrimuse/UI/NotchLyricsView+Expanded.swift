@@ -538,12 +538,12 @@ extension NotchLyricsView {
     /// 继续播放 │ 打开菜单栏面板 · 设置 · 关闭)、同一套排法(从右数、靠右对齐、看得见几格按 `idleQuickVisibleSlots`),
     /// 长按 / 右键进就地编辑也是同一个入口(`NotchQuickEditMarker` + `NotchQuickEditGrid`,改的是同一份 `notchQuickActionSlots`)。
     /// 每颗键怎么画按 `NotchQuickIdle.role`:播放 / 暂停换成接着放上次那首,只对正在放的那首起作用的调灰、点了不动,
-    /// 其余跟放歌时一样。格子里没放「播放 / 暂停」「打开菜单栏面板」时,这两颗另画在格子左边、隔一条分隔线
-    /// (`NotchQuickIdle.leadActions`),不写进格子。
+    /// 其余跟放歌时一样。看得见的格子里没有「播放 / 暂停」「打开菜单栏面板」时,这两颗另画在格子左边、隔一条分隔线
+    /// (`controller.idleQuickLead`),不写进格子。
     private var idleQuickActions: some View {
         let slots = controller.idleQuickSlots
         let visibleSlots = controller.idleQuickVisibleSlots
-        let lead = NotchQuickIdle.leadActions(slots)
+        let lead = controller.idleQuickLead
         return HStack(alignment: .top, spacing: CGFloat(NotchQuickAction.cellSpacing)) {
             if !lead.isEmpty {
                 ForEach(lead, id: \.self) { idleQuickActionCell($0) }

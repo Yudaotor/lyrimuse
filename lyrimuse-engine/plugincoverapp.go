@@ -144,8 +144,8 @@ func processPluginCoverRequests(ctx context.Context) {
 }
 
 // servePluginCover 取一张、把结果写成文件。封面目录里已经有这张就不再取(两档缩略图各投了一份请求的那种),中继那边
-// 正在取同一张就等它(storedPluginCover)。没取到时 `<键>.miss` 只写进已有的子目录:来源已经移除、子目录删了的,
-// 不为它重新建出来,App 等满时限当没有。
+// 正在取同一张就等它(storedPluginCover)。没取到时来源还登记着就写 `<键>.miss`(子目录没有就建);来源已经移除、
+// 子目录删了的,不为它重新建出来,App 等满时限当没有。只看子目录在不在不够:还没取成功过的来源也没有子目录(见 09 章决策 515)。
 func servePluginCover(ctx context.Context, key string, req pluginCoverRequest) {
 	defer func() {
 		pluginCoverServe.mu.Lock()
@@ -170,7 +170,10 @@ func servePluginCover(ctx context.Context, key string, req pluginCoverRequest) {
 	if ctx.Err() != nil {
 		return
 	}
-	if info, err := os.Stat(dir); err == nil && info.IsDir() {
+	if pluginCovers.registered(req.Source) {
+		noteFileErr("mkdir", dir, os.MkdirAll(dir, 0o700))
+		noteFileErr("write", miss, writeFileAtomicUnlogged(miss, nil))
+	} else if info, err := os.Stat(dir); err == nil && info.IsDir() {
 		noteFileErr("write", miss, writeFileAtomicUnlogged(miss, nil))
 	}
 	slog.Info("plugin cover: not fetched for the app", "source", req.Source, "key", key)
@@ -279,6 +282,13 @@ func pluginCoverForApp(ctx context.Context, rawURL, source string) []byte {
 	}
 	data, _ := pluginCoverBytes(ctx, rawURL, coverImageMaxBytes)
 	return data
+}
+
+// registered:source 此刻登记着。
+func (r *pluginCoverRegistry) registered(source string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.fetchers[source] != nil
 }
 
 // declares:source 此刻登记着,且 rawURL 过得了它清单的 pluginDeclaredLink。

@@ -143,6 +143,8 @@ public enum VLCPlaylist {
     public static let readBudget: TimeInterval = 4
     /// 顶栏和播客订阅条共用的底图,辅助功能描述是图片名。
     public static let podcastBarImage = "topbar background"
+    /// 侧栏「播放列表」「媒体库」两行共用的图标;第一行带它的是播放列表。
+    public static let playlistSidebarImage = "mv sidebar playlist"
 
     /// 表里一行的原文。
     public struct Row: Equatable, Sendable {
@@ -196,10 +198,17 @@ public enum VLCPlaylist {
     /// 会阻塞跨进程查询,别在主线程调。
     public static func queueReply() -> QueueReply? {
         guard let table = readRows() else { return nil }
-        guard !table.podcastView else { return QueueReply(tracks: [], repeating: nil, current: nil) }
+        guard !table.podcastView, table.playlistView else { return QueueReply(tracks: [], repeating: nil, current: nil) }
         let videos = VLCPlayerInfo.rememberedVideoKeys()
         return QueueReply(tracks: table.rows.map { track($0, rememberedVideo: videos) }, repeating: VLCMenuControl.readState().map(VLCMenuControl.queueRepeating),
                           current: table.selected)
+    }
+
+    /// 侧栏选中的是播放列表那一行:第一行带 `playlistSidebarImage` 的(媒体库那行图标一样、排在后面)。没选中、侧栏读不到
+    /// 或没有那张图标时算是(表照旧当播放列表读)。纯函数,selftest 覆盖。见 02 章决策 347。
+    public static func showsPlaylist(firstPlaylistRow: Int?, selected: Int?) -> Bool {
+        guard let selected, let firstPlaylistRow else { return true }
+        return selected == firstPlaylistRow
     }
 
     /// 这张表所在那一栏的直接子元素里,`podcastBarImage` 有两张(顶栏一张、播客订阅条一张)= 列的是播客单集。纯函数,selftest 覆盖。
@@ -216,8 +225,9 @@ public enum VLCPlaylist {
     }
 
     /// 主窗口里列有 `duration` 的那张大纲表(左边侧栏也是大纲表,没有这一列)。
-    static func readRows() -> (rows: [Row], selected: Int?, podcastView: Bool)? {
+    static func readRows() -> (rows: [Row], selected: Int?, podcastView: Bool, playlistView: Bool)? {
         guard let table = locate() else { return nil }
+        guard !table.podcastView, table.playlistView else { return ([], nil, table.podcastView, table.playlistView) }
         let deadline = Date().addingTimeInterval(readBudget)
         var rows: [Row] = []
         for element in MenuBarAX.children(table.outline, attribute: kAXRowsAttribute).prefix(maxRows) {
@@ -226,10 +236,10 @@ public enum VLCPlaylist {
         }
         let selected = MenuBarAX.children(table.outline, attribute: kAXSelectedRowsAttribute)
         let current = selected.count == 1 ? (attribute(selected[0], kAXIndexAttribute) as? NSNumber)?.intValue : nil
-        return (rows, current.flatMap { rows.indices.contains($0) ? $0 : nil }, table.podcastView)
+        return (rows, current.flatMap { rows.indices.contains($0) ? $0 : nil }, table.podcastView, table.playlistView)
     }
 
-    private static func locate() -> (outline: AXUIElement, columns: [String], podcastView: Bool)? {
+    private static func locate() -> (outline: AXUIElement, columns: [String], podcastView: Bool, playlistView: Bool)? {
         guard !SourceKnockout.isOut(.vlcMenu), let app = MenuBarAX.application(bundleID: VLCMenuControl.bundleID) else { return nil }
         for window in MenuBarAX.children(app, attribute: kAXWindowsAttribute) {
             guard let outline = playlistOutline(in: window, depth: 0) else { continue }
@@ -239,9 +249,46 @@ public enum VLCPlaylist {
             let pane = MenuBarAX.element(outline, kAXParentAttribute).flatMap { MenuBarAX.element($0, kAXParentAttribute) }
             let images = pane.map { MenuBarAX.children($0).filter { MenuBarAX.string($0, kAXRoleAttribute) == kAXImageRole }
                 .map { MenuBarAX.string($0, kAXDescriptionAttribute) ?? "" } } ?? []
-            return (outline, columns, showsPodcasts(siblingImageDescriptions: images))
+            let sidebar = sidebarOutline(in: window, depth: 0)
+            let playlistView = sidebar.map { showsPlaylist(firstPlaylistRow: firstPlaylistRow(in: $0), selected: selectedIndex(of: $0)) } ?? true
+            return (outline, columns, showsPodcasts(siblingImageDescriptions: images), playlistView)
         }
         return nil
+    }
+
+    /// 侧栏:没有 `duration` 列的那张大纲表。
+    private static func sidebarOutline(in element: AXUIElement, depth: Int) -> AXUIElement? {
+        for child in MenuBarAX.children(element) {
+            let role = MenuBarAX.string(child, kAXRoleAttribute)
+            if role == kAXOutlineRole,
+               !MenuBarAX.children(child, attribute: kAXColumnsAttribute).contains(where: {
+                   MenuBarAX.string($0, kAXIdentifierAttribute) == "duration"
+               }) {
+                return child
+            }
+            if depth < 3, role == kAXSplitGroupRole || role == kAXScrollAreaRole || role == kAXGroupRole,
+               let found = sidebarOutline(in: child, depth: depth + 1) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    /// 侧栏里第一行带 `playlistSidebarImage` 的行号(行 → 格 → 图标),读到它就停。
+    private static func firstPlaylistRow(in sidebar: AXUIElement) -> Int? {
+        MenuBarAX.children(sidebar, attribute: kAXRowsAttribute).firstIndex { row in
+            MenuBarAX.children(row).contains { cell in
+                MenuBarAX.children(cell).contains {
+                    MenuBarAX.string($0, kAXRoleAttribute) == kAXImageRole
+                        && MenuBarAX.string($0, kAXDescriptionAttribute) == playlistSidebarImage
+                }
+            }
+        }
+    }
+
+    private static func selectedIndex(of outline: AXUIElement) -> Int? {
+        let selected = MenuBarAX.children(outline, attribute: kAXSelectedRowsAttribute)
+        return selected.count == 1 ? (attribute(selected[0], kAXIndexAttribute) as? NSNumber)?.intValue : nil
     }
 
     private static func row(_ element: AXUIElement, columns: [String]) -> Row {

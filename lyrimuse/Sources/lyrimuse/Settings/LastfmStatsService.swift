@@ -67,15 +67,21 @@ final class LastfmStatsService: ObservableObject {
     /// 个人 key 被拒、只读请求已改用内置 key,统计照常:统计、榜单两段顶部说一句。引擎结论里是这样(`fallback`,
     /// 跟 `LastfmKeyPolicy.readKey` 同一个判据),或这边的请求刚撞上个人 key 被拒、换内置 key 重发成功了。
     var readsUseBuiltinKey: Bool { !keyRejected && (engineReadBlock.fallback || (readsFellBackByRequest && !readsOverridden)) }
-    /// 这边的请求个人 key 被拒、换内置 key 重发成功了;之后用个人 key 的请求成功就复位。
+    /// 这边的请求个人 key 被拒、换内置 key 重发成功了;之后用个人 key 的请求成功、或个人 key 换了 / 清空了就复位。
+    /// 清空个人 key 之后请求全走内置 key,不会再有用个人 key 成功的那一次,只靠前一条复位不了(见 12 章决策 123)。
     @Published private(set) var readsFellBackByRequest = false
+    /// `refreshEngineReadBlock` 上次看到的个人只读 key,nil = 还没看过。
+    private var lastOwnReadKey: String?
 
     private var readsOverridden: Bool { LastfmMirrorStatusWatcher.shared.readsDebugOverride != nil }
 
     /// 按只读请求先用的那把个人 key(同 `credentials`)重算引擎结论。
     private func refreshEngineReadBlock() {
         let c = ConfigStore.shared
-        let block = LastfmMirrorStatusWatcher.shared.readBlock(ownKey: c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey)
+        let ownKey = c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey
+        if let last = lastOwnReadKey, last != ownKey, readsFellBackByRequest { readsFellBackByRequest = false }
+        lastOwnReadKey = ownKey
+        let block = LastfmMirrorStatusWatcher.shared.readBlock(ownKey: ownKey)
         if block != engineReadBlock { engineReadBlock = block }
     }
 

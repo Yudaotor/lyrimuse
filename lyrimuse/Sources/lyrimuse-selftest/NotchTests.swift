@@ -232,7 +232,7 @@ func runNotchTests() {
                      sourceHas(idleRow, "NotchQuickEditGrid(controller: controller, slots: slots, visibleSlots: visibleSlots"),
                      sourceHas(idleRow, "quickActionRows(slots: slots, visibleSlots: visibleSlots, favorited: nil, idle: true,"),
                      sourceHas(idleRow, ".background(NotchQuickEditMarker(kind: .row).padding(-6))"),
-                     sourceHas(idleRow, "let lead = NotchQuickIdle.leadActions(slots)")],
+                     sourceHas(idleRow, "let lead = controller.idleQuickLead")],
                     [true, true, true, true, true, true, true],
                     "空闲面板(契约): 那排读同一份格子、平时和编辑时各走头部那排同一份画法,垫着同一个编辑标记")
         expectEqual(sourceHas(idleRow, "available: { NotchQuickIdle.role($0) != .same || quickActionAvailable($0, favorited: nil) })")

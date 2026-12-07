@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -472,16 +473,22 @@ func anyListenQueueStamp() string {
 	return b.String()
 }
 
-// anyListenLocalFileMemo:上一次查过的那首(歌手 + 歌名 + 整秒时长)、它的文件和那时库的改写标记(anyListenQueueStamp),同一首每拍都问,
-// 不每拍查库。查到文件的,库改写过(换歌后 play_info 写盘)就再查:同名同歌手同时长的本机版和在线版先后放时,后一首不能沿用前一首的文件。
-// 查到空的过 anyListenLocalFileRetry 再查一次:换歌后 play_info 约 0.5 秒才写盘,开播那一拍可能还指着上一首。
+// anyListenLocalFileMemo:上一次查过的那首(歌手 + 歌名 + 整秒时长)、它的文件、队列里认没认出它(found)和那时库的改写标记
+// (anyListenQueueStamp),同一首每拍都问,不每拍查库。队列里认出了的(本机文件,或在线曲目、文件为空)只在库改写过(换歌后 play_info 写盘)
+// 时再查:同名同歌手同时长的本机版和在线版先后放时,后一首不能沿用前一首的结论;在线曲目放完一整首也不反复查库。
+// 没认出的(读库失败、队列里找不到)过 anyListenLocalFileRetry 再查一次:换歌后 play_info 约 0.5 秒才写盘,开播那一拍可能还指着上一首。
+// 见 02 章决策 346。
 var (
 	anyListenLocalFileMu   sync.Mutex
 	anyListenLocalFileMemo struct {
 		key, path, stamp string
+		found            bool
 		at               time.Time
 	}
 )
+
+// anyListenLocalFileReads 真去读队列的次数(不算命中 anyListenLocalFileMemo 的),单测据此核对在线曲目不反复查库。
+var anyListenLocalFileReads atomic.Int64
 
 const anyListenLocalFileRetry = 5 * time.Second
 
@@ -494,22 +501,24 @@ func anyListenLocalFilePath(artist, title string, durationSecs float64) string {
 	anyListenLocalFileMu.Lock()
 	m := anyListenLocalFileMemo
 	anyListenLocalFileMu.Unlock()
-	if m.key == key && ((m.path != "" && m.stamp == stamp) || (m.path == "" && now.Sub(m.at) < anyListenLocalFileRetry)) {
+	if m.key == key && ((m.found && m.stamp == stamp) || (!m.found && now.Sub(m.at) < anyListenLocalFileRetry)) {
 		return m.path
 	}
+	anyListenLocalFileReads.Add(1)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	path := ""
+	path, found := "", false
 	if rows, info, ok := anyListenReadQueue(ctx); ok {
 		if pos := anyListenCurrentIndex(rows, info, artist, title); pos >= 0 {
-			path = rows[pos].localFilePath()
+			path, found = rows[pos].localFilePath(), true
 		}
 	}
 	if path != "" && path != m.path {
 		log.Printf("any-listen: %s - %s plays the local file %s", artist, title, filepath.Base(path))
 	}
 	anyListenLocalFileMu.Lock()
-	anyListenLocalFileMemo.key, anyListenLocalFileMemo.path, anyListenLocalFileMemo.stamp, anyListenLocalFileMemo.at = key, path, stamp, now
+	anyListenLocalFileMemo.key, anyListenLocalFileMemo.path, anyListenLocalFileMemo.stamp = key, path, stamp
+	anyListenLocalFileMemo.found, anyListenLocalFileMemo.at = found, now
 	anyListenLocalFileMu.Unlock()
 	return path
 }

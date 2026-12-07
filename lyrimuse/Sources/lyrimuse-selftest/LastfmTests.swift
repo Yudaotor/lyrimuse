@@ -3231,6 +3231,13 @@ func runLastfmTests() {
                     && sourceHas(statsService, "var builtinAlsoRejected: Bool { keyRejected && !builtinKeyRejected && engineReadBlock.builtinAlsoRejected }")
                     && sourceHas(statsService, "(keyRejectedByRequest && !readsOverridden) || engineReadBlock.blocked"), true,
                     "只读被拒(契约): 改用内置 / 两把都被拒按引擎结论判,调试覆盖盖着时不看这边请求的真实结果")
+        expectEqual(sourceHas(sourceBody("private func refreshEngineReadBlock() {", in: statsService),
+                              "if let last = lastOwnReadKey, last != ownKey, readsFellBackByRequest { readsFellBackByRequest = false }"), true,
+                    "只读被拒(契约): 个人 key 换了 / 清空了就撤掉「统计已改用内置 key」,清空后请求全走内置 key、等不到复位那一次(12 章决策 123)")
+        let statsSection = sourceText("lyrimuse/LastfmStatsSection.swift")
+        expectEqual([sourceHas(statsSection, "static func pageInputWidth(totalPages: Int) -> CGFloat {\nCGFloat(max(4, String(max(totalPages, 1)).count)) * 7.5"),
+                     sourceHas(statsSection, ".frame(width: Self.pageInputWidth(totalPages: stats.recentTotalPages))\n.settingsGlassTextField()")],
+                    [true, true], "最近记录页码框: 宽度按总页数的位数,4 位以内 30pt,5 位页码放得下(12 章决策 125)")
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/LastfmLoveModel.swift"), "await sendRead(apiKey: creds.readKey"), true,
                     "只读被拒(契约): 读喜欢状态跟统计同一把只读 key,个人 key 被拒时换内置的")
         let appKeys = sourceText("lyrimuse/Settings/LastfmAppKeys.swift")

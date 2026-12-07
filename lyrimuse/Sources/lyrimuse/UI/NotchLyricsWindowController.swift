@@ -1715,7 +1715,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                     [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
                 "quickSlots": AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") },
                 "quickVisibleSlots": quickVisibleSlots,
-                "idleQuickLead": hasTrack ? [] : NotchQuickIdle.leadActions(idleQuickSlots).map(\.rawValue),
+                "idleQuickLead": hasTrack ? [] : idleQuickLead.map(\.rawValue),
                 "idlePanelHeight": idlePanelHeight,
                 "quickRowRects": ((window as? NotchLyricsWindow)?.quickMarkerRects(.row) ?? []).map {
                     [$0.minX, $0.minY, $0.width, $0.height] },

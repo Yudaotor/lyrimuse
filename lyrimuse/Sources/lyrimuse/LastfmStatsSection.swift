@@ -191,6 +191,11 @@ struct LastfmStatsSection: View {
     static let recentCoverRadius: CGFloat = 7
     static let recentRowVerticalPadding: CGFloat = 6
 
+    /// 「最近记录」翻页器页码输入框的宽度:按总页数的位数,每位 7.5pt,至少 4 位(30pt)。
+    static func pageInputWidth(totalPages: Int) -> CGFloat {
+        CGFloat(max(4, String(max(totalPages, 1)).count)) * 7.5
+    }
+
     // MARK: - 三个数字
 
     /// 读接口用不了时统计卡填本机数(跟最近记录卡同一个判据):今天、近 7 天数本机已上传的,总数没有本机来源、保持「—」。见 12 章决策 122。
@@ -1033,12 +1038,13 @@ struct LastfmStatsSection: View {
                             // 回车提交,越界/乱输由 goToPage 夹到合法范围,再由 onChange 同步回来。
                             HStack(spacing: 5) {
                                 Text(L10n.t("第")).font(.caption).foregroundStyle(.secondary)
-                                // 跟两边 26pt 的玻璃小圆钮同高。
+                                // 跟两边 26pt 的玻璃小圆钮同高。宽度按总页数的位数,4 位以内 30pt:5 位页码(20 万条以上)
+                                // 在 30pt 里放不下(见 12 章决策 125)。
                                 TextField("", text: $pageInput)
                                     .font(.caption)
                                     .monospacedDigit()
                                     .multilineTextAlignment(.center)
-                                    .frame(width: 30)
+                                    .frame(width: Self.pageInputWidth(totalPages: stats.recentTotalPages))
                                     .settingsGlassTextField()
                                     .disabled(stats.recentPaging)
                                     .onSubmit { submitPageInput() }

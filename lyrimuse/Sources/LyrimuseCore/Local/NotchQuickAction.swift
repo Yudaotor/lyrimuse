@@ -174,7 +174,13 @@ public struct NotchQuickSlots: Equatable, Sendable {
     }
 
     /// 已经放进格子的键(分隔线不算)。
-    public var placed: Set<NotchQuickAction> { Set(rows.joined().compactMap { $0 }.filter { !$0.isDivider }) }
+    public var placed: Set<NotchQuickAction> { placed(visibleSlots: Self.slotsPerRow) }
+
+    /// 放在每行最右 `visibleSlots` 格里的键(分隔线不算):一行只画得出这么多格时真正画出来的那些。
+    public func placed(visibleSlots: Int) -> Set<NotchQuickAction> {
+        let count = min(max(visibleSlots, 0), Self.slotsPerRow)
+        return Set(rows.flatMap { $0.prefix(count) }.compactMap { $0 }.filter { !$0.isDivider })
+    }
 
     /// 第 `row` 行最左一格有东西的是第几格(从右数,0 起);整行空是 nil。
     public func lastFilled(row: Int) -> Int? { rows[row].lastIndex { $0 != nil } }
@@ -281,11 +287,27 @@ public enum NotchQuickIdle {
         showsQuickActions ? slots : fallback
     }
 
-    /// 格子里没放的话另画在格子左边、再隔一条分隔线的键(从左往右):继续播放是空闲卡片的主操作,打开菜单栏面板是空闲卡片
-    /// 原有的常驻键(05 章决策 164)。不写进格子;放进格子以后就只画格子里那颗。
-    public static func leadActions(_ slots: NotchQuickSlots) -> [NotchQuickAction] {
-        let placed = slots.placed
-        return [NotchQuickAction.playPause, .menuBarPanel].filter { !placed.contains($0) }
+    /// 格子里画不出的话另画在格子左边、再隔一条分隔线的键(从左往右):继续播放是空闲卡片的主操作,打开菜单栏面板是空闲卡片
+    /// 原有的常驻键(05 章决策 164)。不写进格子;放在看得见的格子里就只画格子里那颗。`visibleSlots` 是一行画得出几格,
+    /// 放在画不出的格子里的照样另画,不然两边都看不到。卡片上用 `layout` 算,它跟看得见几格一起定。
+    public static func leadActions(_ slots: NotchQuickSlots, visibleSlots: Int = NotchQuickSlots.slotsPerRow) -> [NotchQuickAction] {
+        let shown = slots.placed(visibleSlots: visibleSlots)
+        return [NotchQuickAction.playPause, .menuBarPanel].filter { !shown.contains($0) }
+    }
+
+    /// 空闲卡片那排左边另画哪几颗、一行看得见几格。两者互相定:左边多画一颗,格子就少画几格,原来看得见的键可能被挤到
+    /// 画不出的那段、也要另画。从「格子里根本没放的」起算,左边只增不减,至多三轮定下来(见 05 章决策 206)。
+    public static func layout(contentWidth: Double, showsLastTrack: Bool,
+                              slots: NotchQuickSlots) -> (lead: [NotchQuickAction], visibleSlots: Int) {
+        let capacity = NotchQuickAction.capacity(contentWidth: contentWidth, showsArtwork: showsLastTrack, showsText: true,
+                                                 artworkSide: Double(NotchExpandedMetrics.trackInfoArtworkSide))
+        var lead = leadActions(slots)
+        while true {
+            let visible = NotchQuickAction.slotsThatFit(capacity: max(0, capacity - leadWidth(lead.count)))
+            let next = leadActions(slots, visibleSlots: visible)
+            if next.count <= lead.count { return (lead, visible) }
+            lead = next
+        }
     }
 
     /// 格子左边那几颗键连同分隔线占多宽(每颗一格,含跟右边的间距);没有就是 0。
@@ -296,9 +318,7 @@ public enum NotchQuickIdle {
     /// 一行看得见几格:同展开卡头部的 `capacity` / `slotsThatFit`(文字那一列至少留 `minTextWidth`),封面按有没有上次那首算,
     /// 再扣掉格子左边那几颗键。
     public static func visibleSlots(contentWidth: Double, showsLastTrack: Bool, slots: NotchQuickSlots) -> Int {
-        let capacity = NotchQuickAction.capacity(contentWidth: contentWidth, showsArtwork: showsLastTrack, showsText: true,
-                                                 artworkSide: Double(NotchExpandedMetrics.trackInfoArtworkSide))
-        return NotchQuickAction.slotsThatFit(capacity: max(0, capacity - leadWidth(leadActions(slots).count)))
+        layout(contentWidth: contentWidth, showsLastTrack: showsLastTrack, slots: slots).visibleSlots
     }
 }
 

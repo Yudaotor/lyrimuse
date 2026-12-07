@@ -1020,6 +1020,12 @@ func runSourceContractTests() {
             expectEqual(cached.contains("image.pixelWidth * image.pixelHeight"), true,
                         "图片缓存: ImageMemoryCache.store 的 cost 要按像素算,不是 NSImage.size 的点数")
             expectEqual(cached.contains("var pixelWidth: Int"), true, "图片缓存: NSImage.pixelWidth 这个 extension 得在 CachedImage.swift 里")
+            // 换了 url 取不到时换回占位,不留着上一张图(见 03 章决策 75)。
+            let reload = sourceBody(".task(id: url) {", in: cached)
+            expectEqual(sourceHas(reload, "let loaded = await ImageMemoryCache.shared.load(url, variant: variant)\n"
+                                  + "guard !Task.isCancelled else { return }\nif image !== loaded { image = loaded }")
+                        && !sourceHas(reload, "guard let loaded"), true,
+                        "图片缓存: CachedImage 换了 url 取不到时换回占位,不把上一张图一直挂着")
         } else {
             expectEqual(true, false, "图片缓存: 读不到 lyrimuse/UI/CachedImage.swift(路径挪了?)")
         }

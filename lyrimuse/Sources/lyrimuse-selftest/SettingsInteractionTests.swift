@@ -887,6 +887,10 @@ func runSettingsInteractionTests() {
                     && sourceHas(sourceBody("fileprivate func cover(", in: previewCard), "NotificationCoverImage(url: URL(string: stats.coverURL)")
                     && sourceHas(coverView, "_image = State(initialValue: url.flatMap { ImageMemoryCache.shared.image(for: $0, variant: .original) })"), true,
                     "推送预览封面(契约): 构造时同步取内存缓存,不用 AsyncImage")
+        expectEqual(sourceHas(coverView, "let loaded = await ImageMemoryCache.shared.load(url, variant: .original)\n"
+                              + "guard !Task.isCancelled else { return }\nif image !== loaded { image = loaded }")
+                    && !sourceHas(coverView, "guard let loaded"), true,
+                    "推送预览封面(契约): 换了一种通知、新封面取不到时换回占位,不留着上一种的封面(见 03 章决策 75)")
     }
 
     // ---- 推送提醒第二期:按档选渠道、推送时间、每类列出(15 章决策 72;默认渠道已去掉,见 15 章决策 76;静默时段换成推送时间,见 15 章决策 77)----

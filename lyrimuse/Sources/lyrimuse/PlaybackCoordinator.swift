@@ -682,9 +682,10 @@ final class PlaybackCoordinator: ObservableObject {
         if soundVolume != value { soundVolume = value }
     }
 
-    private func clearExtendedControls(mode: MusicPlaybackController.PlaybackModeState? = nil) {
+    /// `keepsMode`:播放模式不动(读模式期间用户点过随机 / 循环,留着点击后那一份)。
+    private func clearExtendedControls(mode: MusicPlaybackController.PlaybackModeState? = nil, keepsMode: Bool = false) {
         if isFavorited != nil { isFavorited = nil }
-        applyPlaybackMode(mode)
+        if !keepsMode { applyPlaybackMode(mode) }
         if soundVolume != nil { soundVolume = nil }
         applyVolumeHint(.none)
     }
@@ -755,7 +756,11 @@ final class PlaybackCoordinator: ObservableObject {
         Task.detached(priority: .utility) {
             guard await Self.backgroundRefreshAllowed(for: player) else {
                 let mode = Self.modeReadsWithoutScript.contains(player) ? MusicPlaybackController.playbackMode(for: player) : nil
-                await MainActor.run { [weak self] in self?.clearExtendedControls(mode: mode) }
+                // 跟下面成功那一支一样比对 `modeSeq`:读菜单要几百毫秒,读的是点击前的档(见 02 章决策 347)。
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.clearExtendedControls(mode: mode, keepsMode: self.playbackModeActionSeq != modeSeq)
+                }
                 return
             }
             let state = MusicPlaybackController.extendedControlsState(

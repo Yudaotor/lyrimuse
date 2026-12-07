@@ -170,26 +170,23 @@ struct CachedImage<Placeholder: View>: View {
                 placeholder()
             }
         }
-        // id: url —— 行被复用到另一首歌时要重新取(不然会留着上一首的图)
+        // id: url —— 行被复用到另一首歌时要重新取。取的这段时间先留着旧图(不闪占位),取不到就换回占位:
+        // 别在取不到时直接 return,那会把上一首的图一直挂着(见 03 章决策 75)。
         .task(id: url) {
             guard let url else {
                 image = nil
                 return
             }
-            // init 已经用缓存值做过初值:命中时这里再赋一次同样的对象,只会白白多触发
-            // 一次 body 求值(@State 的 setter 不比较引用),所以先看有没有必要。
-            // 早退前必须把缓存值写回 @State(对抗核实抓出的既有 bug):同一
-            // 视图身份下 url 变化且新 url 恰好已在缓存时,image 里还是旧 url 的图——直接
-            // return 会把错图一直挂到视图身份重建。同引用赋值的那次多余 body 求值靠下面
-            // 的 !== 判断挡住。
+            // 缓存命中时把它写回 @State 再早退:同一视图身份下 url 换成一张已在缓存的图时,image 里还是旧 url 的图。
+            // @State 的 setter 不比较引用,同一个对象再赋一次会多一次 body 求值,用 !== 挡住。
             if image != nil, let hit = ImageMemoryCache.shared.image(for: url, variant: variant) {
                 if image !== hit { image = hit }
                 return
             }
-            guard let loaded = await ImageMemoryCache.shared.load(url, variant: variant) else { return }
+            let loaded = await ImageMemoryCache.shared.load(url, variant: variant)
             // 迟到的结果如果对应的已经不是当前这个 url(行被复用了),就丢掉
             guard !Task.isCancelled else { return }
-            image = loaded
+            if image !== loaded { image = loaded }
         }
     }
 

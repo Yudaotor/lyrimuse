@@ -172,6 +172,7 @@ func noteLastfmKeyVerdict(key string, rejected bool, apiErr *lastfmAPIError) {
 	var data []byte
 	if persist {
 		lastfmKeysSaved[role] = now
+		mergeLastfmKeysFromDiskLocked(role)
 		data, _ = json.Marshal(lastfmKeysState)
 	}
 	lastfmKeysMu.Unlock()
@@ -181,6 +182,33 @@ func noteLastfmKeyVerdict(key string, rejected bool, apiErr *lastfmAPIError) {
 	if data != nil && lastfmKeysPath != "" {
 		if err := writeFileAtomicUnlogged(lastfmKeysPath, data); err != nil {
 			slog.Warn("lastfm: write key state failed", "err", err)
+		}
+	}
+}
+
+// mergeLastfmKeysFromDiskLocked:落盘前重读一遍文件,除 role 以外的角色取 checked 更新的那份(连同进程内存)。
+// 常驻引擎和一次性子命令(backfill-lastfm)各自只在开头读一次、写的是整份,不合并就会把对方之后写的结论盖回旧值。
+// 见 12 章决策 124。调用方持有 lastfmKeysMu。
+func mergeLastfmKeysFromDiskLocked(role string) {
+	if lastfmKeysPath == "" {
+		return
+	}
+	data, err := os.ReadFile(lastfmKeysPath)
+	if err != nil {
+		noteFileErr("read", lastfmKeysPath, err)
+		return
+	}
+	var st map[string]lastfmKeyHealth
+	if json.Unmarshal(data, &st) != nil {
+		return
+	}
+	for r, h := range st {
+		if r == role {
+			continue
+		}
+		if cur, ok := lastfmKeysState[r]; !ok || h.Checked > cur.Checked {
+			lastfmKeysState[r] = h
+			lastfmKeysSaved[r] = h.Checked
 		}
 	}
 }

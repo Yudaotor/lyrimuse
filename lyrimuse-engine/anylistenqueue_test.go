@@ -41,6 +41,7 @@ func withAnyListenQueue(t *testing.T, rows []anyListenTestRow, index int, lastTr
 	t.Cleanup(func() { anyListenDataDirOverride, anyListenConfigPathOverride = savedDir, savedCfg })
 	anyListenLocalFileMu.Lock()
 	anyListenLocalFileMemo.key, anyListenLocalFileMemo.path, anyListenLocalFileMemo.stamp = "", "", ""
+	anyListenLocalFileMemo.found = false
 	anyListenLocalFileMu.Unlock()
 	var sql strings.Builder
 	sql.WriteString(`CREATE TABLE "play_list_music_info" ("item_id" string NOT NULL, "position" INTEGER NOT NULL, ` +
@@ -372,6 +373,43 @@ func TestAnyListenLocalFile(t *testing.T) {
 		if got := anyListenLocalFilePath("某人", title, 200); got != "" {
 			t.Errorf("%s 不算本机文件: %q", title, got)
 		}
+	}
+
+	// 队列里认出的在线曲目:文件为空也算定论,库没改写就不再查,过了重查间隔也一样;库改写了才再查。
+	// 队列里找不到的照旧过了重查间隔再查。见 02 章决策 346。
+	withAnyListenQueue(t, rows, 0, a, "")
+	reads := anyListenLocalFileReads.Load()
+	backdate := func() {
+		anyListenLocalFileMu.Lock()
+		anyListenLocalFileMemo.at = time.Now().Add(-2 * anyListenLocalFileRetry)
+		anyListenLocalFileMu.Unlock()
+	}
+	for i := 0; i < 3; i++ {
+		if got := anyListenLocalFilePath("某人", "在线歌", 200); got != "" {
+			t.Fatalf("在线歌: %q", got)
+		}
+		backdate()
+	}
+	if n := anyListenLocalFileReads.Load() - reads; n != 1 {
+		t.Errorf("在线曲目认出之后、库没改写:只查一次, got %d", n)
+	}
+	anyListenLocalFileMu.Lock()
+	anyListenLocalFileMemo.stamp = "changed"
+	anyListenLocalFileMu.Unlock()
+	anyListenLocalFilePath("某人", "在线歌", 200)
+	if n := anyListenLocalFileReads.Load() - reads; n != 2 {
+		t.Errorf("库改写过:再查一次, got %d", n)
+	}
+	reads = anyListenLocalFileReads.Load()
+	anyListenLocalFilePath("某人", "不在队列里", 200)
+	anyListenLocalFilePath("某人", "不在队列里", 200)
+	if n := anyListenLocalFileReads.Load() - reads; n != 1 {
+		t.Errorf("队列里找不到的:重查间隔内不再查, got %d", n)
+	}
+	backdate()
+	anyListenLocalFilePath("某人", "不在队列里", 200)
+	if n := anyListenLocalFileReads.Load() - reads; n != 2 {
+		t.Errorf("队列里找不到的:过了重查间隔再查, got %d", n)
 	}
 
 	if !playsLocalFiles(anyListenBundleID) {

@@ -246,6 +246,19 @@ func runVLCTests() {
                      P.showsPodcasts(siblingImageDescriptions: ["topbar background", "topbar background"]),
                      P.showsPodcasts(siblingImageDescriptions: [])],
                     [false, true, false], "VLC 播客: 顶栏底图只有一张是播放列表,订阅条那张也在才是播客单集(真机 3.0.24 两种视图的树)")
+        expectEqual([P.showsPlaylist(firstPlaylistRow: 1, selected: 1), P.showsPlaylist(firstPlaylistRow: 1, selected: 2),
+                     P.showsPlaylist(firstPlaylistRow: 1, selected: 9), P.showsPlaylist(firstPlaylistRow: 1, selected: nil),
+                     P.showsPlaylist(firstPlaylistRow: nil, selected: 2)],
+                    [true, false, false, true, true],
+                    "VLC 待播: 侧栏选中第一行带播放列表图标的才是播放列表;媒体库(同图标第二行)、Podcast 等不读;没选中 / 没那张图标照旧读(02 章决策 347)")
+        let sourceRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let menuSource = (try? String(contentsOfFile: sourceRoot.appendingPathComponent("LyrimuseCore/Local/VLCMenuControl.swift").path, encoding: .utf8)) ?? ""
+        expectEqual([sourceHas(menuSource, "public static let playlistSidebarImage = \"mv sidebar playlist\""),
+                     sourceHas(sourceBody("public static func queueReply()", in: menuSource),
+                               "guard !table.podcastView, table.playlistView else { return QueueReply(tracks: [], repeating: nil, current: nil) }"),
+                     sourceHas(sourceBody("static func readRows()", in: menuSource),
+                               "guard !table.podcastView, table.playlistView else { return ([], nil, table.podcastView, table.playlistView) }")],
+                    [true, true, true], "VLC 待播 接线: 不是播放列表那一页时一行都不读、不交")
         let episode = P.Row(title: "VLC播客第1集", artist: "Lyrimuse测试 VLC播客", duration: "00:30")
         expectEqual([I.isPodcastEpisode(podcastView: true, selected: episode, title: "VLC播客第1集", duration: 30),
                      I.isPodcastEpisode(podcastView: true, selected: episode, title: " vlc播客第1集 ", duration: 31.5),
@@ -295,7 +308,7 @@ func runVLCTests() {
                                     in: local("LyrimuseCore/Local/VLCPlayerInfo.swift"))
         expectEqual(sourceHas(classifier, "let key = snapshot.trackKey\nif !VLCPlayhead.isFileNameTitle(title: snapshot.title, artist: snapshot.artist),\nfile == nil || podcastTracks.withLock({ $0.contains(key) }), podcastEpisode(snapshot, now: now) {\nreturn .podcast"),
                     true, "VLC 播客: 开着的本机文件是这一首时不读界面;换到本机文件那一拍开着的是下一个文件、还在报这一集,照读(真机 19:17:20 漏过一帧)")
-        expectEqual(sourceHas(local("LyrimuseCore/Local/VLCMenuControl.swift"), "guard !table.podcastView else { return QueueReply(tracks: [], repeating: nil, current: nil) }"),
+        expectEqual(sourceHas(local("LyrimuseCore/Local/VLCMenuControl.swift"), "guard !table.podcastView, table.playlistView else { return QueueReply(tracks: [], repeating: nil, current: nil) }"),
                     true, "VLC 播客: 表里是播客单集时待播一行都不交")
     }
 
@@ -433,8 +446,10 @@ func runVLCTests() {
         let coordinator = sourceText("lyrimuse/PlaybackCoordinator.swift")
         expectEqual([sourceHas(coordinator, "nonisolated static let modeReadsWithoutScript: Set<PlaybackPlayer> = [.vlc]"),
                      sourceHas(coordinator, "let value = await Self.modeRefreshAllowed(for: player)\n? MusicPlaybackController.playbackMode(for: player) : nil"),
-                     sourceHas(coordinator, "let mode = Self.modeReadsWithoutScript.contains(player) ? MusicPlaybackController.playbackMode(for: player) : nil\nawait MainActor.run { [weak self] in self?.clearExtendedControls(mode: mode) }")],
-                    [true, true, true], "VLC 模式: 读菜单不等「自动化」授权(没授权时音量不读、模式照读)")
+                     sourceHas(coordinator, "let mode = Self.modeReadsWithoutScript.contains(player) ? MusicPlaybackController.playbackMode(for: player) : nil"),
+                     sourceHas(coordinator, "self.clearExtendedControls(mode: mode, keepsMode: self.playbackModeActionSeq != modeSeq)"),
+                     sourceHas(sourceBody("private func clearExtendedControls(", in: coordinator), "if !keepsMode { applyPlaybackMode(mode) }")],
+                    [true, true, true, true, true], "VLC 模式: 读菜单不等「自动化」授权(没授权时音量不读、模式照读);读的期间点过随机 / 循环就不写回读到的档(02 章决策 347)")
         let controller = sourceText("LyrimuseCore/Local/MusicPlaybackController.swift")
         expectEqual([sourceHas(controller, "case .vlc:\nreturn VLCMenuControl.readMode().map { PlaybackModeState(mode: $0, options: VLCMenuControl.options) }"),
                      sourceHas(controller, "case .vlc:\nreturn VLCMenuControl.setMode(mode)"),
@@ -515,17 +530,23 @@ func runVLCTests() {
         let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
         let identityBody = sourceBody("static func fileIdentity(artist: String?", in: openFile)
         let appliedBody = sourceBody("public static func applied(to snapshot: MediaControlSnapshot?", in: openFile)
-        expectEqual([sourceHas(identityBody, "let state = checksPlayingFile ? playingFileState(hit, pid: pid()) : .open"),
+        expectEqual([sourceHas(identityBody, "let (state, open) = checksPlayingFile ? playingFile(hit, pid: pid()) : (.open, [])"),
                      sourceHas(identityBody, "guard state == .replaced else {\nnoteFileClosed(key: key, state == .closed)\nreturn hit.identity"),
-                     sourceHas(identityBody, "if let replacedHit, found == nil { return replacedHit.identity }"),
+                     sourceHas(identityBody, "if let replacedHit, found == nil {\ncache.withLock { $0[key]?.unmatchedOpen = replacedOpen }\nreturn replacedHit.identity"),
                      sourceHas(appliedBody, "checksPlayingFile: checksPlayingFileBundleIDs.contains(bundleID)"),
                      sourceHas(appliedBody, "guard !playsNetworkStream(bundleID: bundleID, duration: snapshot.duration) else {\nnoteFileClosed(key: cacheKey(artist: snapshot.artist, title: title), true)"),
-                     sourceHas(sourceBody("private static func playingFileState(_ hit: CacheEntry", in: openFile),
-                               "playingFileState(cachedPath: path, openAudioPaths: PlayerTitleSplit.openAudioPaths(pid: owner))"),
+                     sourceHas(sourceBody("private static func playingFile(_ hit: CacheEntry", in: openFile),
+                               "let open = PlayerTitleSplit.openAudioPaths(pid: owner)\nreturn (playingFileState(cachedPath: path, openAudioPaths: open), open)"),
                      sourceHas(sourceBody("public static func currentFilePath(bundleID: String?, artist: String, title: String)", in: openFile),
                                "guard entry.path != nil, !entry.closed else { return false }")],
                     [true, true, true, true, true, true, true],
                     "VLC 同一首多个文件 接线: 记下的文件换成了别的就重找,重找不到(放完那一拍开着下一首)留着记下的;一个都没开着、放流时不交 local_file")
+        expectEqual([sourceHas(identityBody, "if hit.unmatchedOpen == open { return hit.identity }\nreplacedHit = hit\nreplacedOpen = open"),
+                     sourceHas(appliedBody, "lastAppliedKey.withLock { $0 = cacheKey(artist: snapshot.artist, title: title) }\nguard let file = fileIdentity("),
+                     sourceHas(sourceBody("public static func currentFilePath(bundleID: String?, artist: String, title: String)", in: openFile),
+                               "if let preferred, let entry = entries[preferred], isThisTrack(preferred, entry) { return entry.path }\nreturn entries.first(where: isThisTrack)?.value.path")],
+                    [true, true, true],
+                    "VLC 同一首多个文件: 开着的还是上次对不上的那一组就不再每拍重找;local_file 先认最近一次上报的那一首记下的文件(02 章决策 347)")
         expectEqual([PlayerOpenFile.playingFileState(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/a.mp3"]),
                      PlayerOpenFile.playingFileState(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/b.mp3", "/m/a.mp3"]),
                      PlayerOpenFile.playingFileState(cachedPath: "/m/a.mp3", openAudioPaths: []),

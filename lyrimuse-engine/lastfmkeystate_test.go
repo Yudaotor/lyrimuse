@@ -215,3 +215,36 @@ func TestLastfmWriterCredsFollowSessionSource(t *testing.T) {
 		t.Fatal("no writer without the key that issued the session")
 	}
 }
+
+// 两个进程共用结论文件:一个只在开头读过一次,落盘时不能把另一个之后写的别的角色盖回旧值。
+func TestLastfmKeysPersistKeepsAnotherProcessesNewerRole(t *testing.T) {
+	now := useLastfmKeys(t, "bk")
+	noteLastfmKeyVerdict("own", true, &lastfmAPIError{Code: 26, Status: 403})
+	if !lastfmKeyBenched("own") {
+		t.Fatal("setup: own key should be benched")
+	}
+	*now = now.Add(time.Minute)
+	st := readKeysFile(t)
+	st[lastfmKeyRoleOwn] = lastfmKeyHealth{State: lastfmKeyStateOK, At: now.Unix(), Checked: now.Unix(), FP: lastfmKeyFP("own")}
+	data, _ := json.Marshal(st)
+	if err := os.WriteFile(lastfmKeysPath, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	*now = now.Add(time.Minute)
+	noteLastfmKeyVerdict("bk", false, nil)
+	got := readKeysFile(t)
+	if got[lastfmKeyRoleOwn].State != lastfmKeyStateOK {
+		t.Fatalf("own verdict on disk = %+v, want the other process's newer ok kept", got[lastfmKeyRoleOwn])
+	}
+	if got[lastfmKeyRoleBuiltin].State != lastfmKeyStateOK {
+		t.Fatalf("builtin verdict on disk = %+v", got[lastfmKeyRoleBuiltin])
+	}
+	if lastfmKeyBenched("own") {
+		t.Fatal("the merged newer ok must reach this process's memory too")
+	}
+	*now = now.Add(time.Minute)
+	noteLastfmKeyVerdict("own", true, &lastfmAPIError{Code: 26, Status: 403})
+	if got := readKeysFile(t)[lastfmKeyRoleOwn]; got.State != lastfmKeyStateRejected {
+		t.Fatalf("this process's own newer verdict must still be written: %+v", got)
+	}
+}

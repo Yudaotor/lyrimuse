@@ -302,9 +302,14 @@ extension NotchChromeSource {
     }
 
     /// 空闲卡片那排一行看得见几格:按展开卡的真实宽度、有没有上次那首(封面)算,扣掉格子左边另画的几颗键。
-    var idleQuickVisibleSlots: Int {
-        NotchQuickIdle.visibleSlots(contentWidth: Double(expandedCardWidth - 2 * NotchMetrics.expandedContentInset),
-                                    showsLastTrack: idlePanelShape.showsLastTrack, slots: idleQuickSlots)
+    var idleQuickVisibleSlots: Int { idleQuickLayout.visibleSlots }
+
+    /// 空闲卡片那排格子左边另画的几颗(`NotchQuickIdle.layout`,放在画不出的格子里的也算没放)。
+    var idleQuickLead: [NotchQuickAction] { idleQuickLayout.lead }
+
+    private var idleQuickLayout: (lead: [NotchQuickAction], visibleSlots: Int) {
+        NotchQuickIdle.layout(contentWidth: Double(expandedCardWidth - 2 * NotchMetrics.expandedContentInset),
+                              showsLastTrack: idlePanelShape.showsLastTrack, slots: idleQuickSlots)
     }
 
     /// 此刻画着的那排看得见几格:有曲目时是头部那排,没有时是空闲卡片那排。就地编辑的放、移、对调和「+」列表都按它认格子。

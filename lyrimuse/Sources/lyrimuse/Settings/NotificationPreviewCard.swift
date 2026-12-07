@@ -608,8 +608,10 @@ private struct NotificationCoverImage<Placeholder: View>: View {
                 if image !== hit { image = hit }
                 return
             }
-            guard let loaded = await ImageMemoryCache.shared.load(url, variant: .original), !Task.isCancelled else { return }
-            image = loaded
+            // 取不到换回占位,别留着上一种通知的封面,同 `CachedImage`。
+            let loaded = await ImageMemoryCache.shared.load(url, variant: .original)
+            guard !Task.isCancelled else { return }
+            if image !== loaded { image = loaded }
         }
     }
 }
