@@ -454,6 +454,11 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/notch-behavior?lyrics-align=center"), link("lyrimuse://debug/notch-behavior?lyrics-align=")],
                     [.debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsAlignment: "center")), nil],
                     "debug: 灵动岛对齐方式单带也认,空着不认(认不认得这个值由 App 判)")
+        expectEqual([link("lyrimuse://debug/notch-behavior?quick-actions=0"), link("lyrimuse://debug/notch-behavior?quick-actions=1"),
+                     link("lyrimuse://debug/notch-behavior?quick-actions=maybe")],
+                    [.debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, quickActions: false)),
+                     .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, quickActions: true)), nil],
+                    "debug: 「快捷操作」开关单带也认,不是布尔不认")
         expectEqual(link("lyrimuse://debug/notch-pass-through?off=1"), .debug(.notchPassThroughOff), "debug: 灵动岛结束模拟指针")
         expectEqual(link("lyrimuse://debug/notch-pass-through?x=200"), nil, "debug: 灵动岛模拟指针缺 y 不认")
         expectEqual([link("lyrimuse://debug/notch-occlusion?state=hidden"), link("lyrimuse://debug/notch-occlusion?state=Visible"),
@@ -1592,6 +1597,8 @@ func runDeepLinkTests() {
             .debug(.notchBehavior(collapseWhenPaused: true, hideWhenNotPlaying: nil, progressLine: .bottom)),
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, allScreens: false)),
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, volumeKeyBanner: true)),
+            .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, quickActions: false)),
+            .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, quickActions: true)),
             .debug(.notchVolume(up: true)), .debug(.notchVolume(up: false)),
             .debug(.notchStyle(style: "solidBlack", expanded: "coverArt")),
             .debug(.notchStyle(style: nil, expanded: "same")),

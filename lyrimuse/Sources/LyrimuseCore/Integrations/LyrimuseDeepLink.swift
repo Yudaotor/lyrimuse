@@ -473,13 +473,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// (`NotchLyricsLocation`,跟设置页那一行同一个 setter:选 ears 记住两耳再都设成「歌词」,选回别的档换回去),落盘。
         /// `equalizer=0|1` 开关音浪、`equalizer-ear=left|right` 改音浪贴哪只耳朵(`NotchEqualizerEar` 的 rawValue,认不认得由 App 判),落盘。
         /// `lyrics-align=automatic|leading|center|trailing` 改「对齐方式」(`LyricsRestingAlignment` 的 rawValue,认不认得由 App 判),落盘。
+        /// `quick-actions=0|1` 开关「展开时」的「快捷操作」(跟设置页那个开关同一个设置),落盘。
         case notchBehavior(collapseWhenPaused: Bool?, hideWhenNotPlaying: Bool?, progressLine: NotchProgressLineChoice? = nil,
                            allScreens: Bool? = nil, showLyrics: Bool? = nil, lyricRowFade: Bool? = nil,
                            volumeKeyBanner: Bool? = nil, equalizerFollowsAudio: Bool? = nil,
                            lyricsPlacement: NotchLyricsPlacement? = nil, ignoreNotch: Bool? = nil,
                            leftEar: String? = nil, rightEar: String? = nil, width: Double? = nil, expandedWidth: Double? = nil,
                            earLyricsAlignment: NotchEarLyricsAlignment? = nil, lyricsLocation: NotchLyricsLocation? = nil,
-                           showsEqualizer: Bool? = nil, equalizerEar: String? = nil, lyricsAlignment: String? = nil)
+                           showsEqualizer: Bool? = nil, equalizerEar: String? = nil, lyricsAlignment: String? = nil,
+                           quickActions: Bool? = nil)
         /// 灵动岛「风格」里的「背景」「展开背景」,跟设置页走同两个设置:`debug/notch-style?style=coverArt&expanded=solidBlack|same`
         /// (值是 `NotchCardStyle` 的 rawValue,`same` = 展开背景「同上」),至少带一个。认不认得这个值由 App 判。
         case notchStyle(style: String?, expanded: String?)
@@ -1038,11 +1040,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let showsEqualizer = value("equalizer").flatMap(Self.parseBool)
             let equalizerEar = value("equalizer-ear").flatMap { $0.isEmpty ? nil : $0 }
             let lyricsAlignment = value("lyrics-align").flatMap { $0.isEmpty ? nil : $0 }
+            let quickActions = value("quick-actions").flatMap(Self.parseBool)
             guard collapse != nil || hide != nil || progressLine != nil || allScreens != nil || showLyrics != nil
                     || lyricRowFade != nil || volumeKeyBanner != nil || realAudio != nil || placement != nil
                     || ignoreNotch != nil || leftEar != nil || rightEar != nil || width != nil || expandedWidth != nil
                     || earLyricsAlignment != nil || lyricsLocation != nil || showsEqualizer != nil || equalizerEar != nil
-                    || lyricsAlignment != nil
+                    || lyricsAlignment != nil || quickActions != nil
             else { return nil }
             self = .debug(.notchBehavior(collapseWhenPaused: collapse, hideWhenNotPlaying: hide, progressLine: progressLine,
                                          allScreens: allScreens, showLyrics: showLyrics, lyricRowFade: lyricRowFade,
@@ -1051,7 +1054,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                                          leftEar: leftEar, rightEar: rightEar, width: width, expandedWidth: expandedWidth,
                                          earLyricsAlignment: earLyricsAlignment, lyricsLocation: lyricsLocation,
                                          showsEqualizer: showsEqualizer, equalizerEar: equalizerEar,
-                                         lyricsAlignment: lyricsAlignment))
+                                         lyricsAlignment: lyricsAlignment, quickActions: quickActions))
         case ("debug", "/move-window"):
             guard let title = value("title"), !title.isEmpty,
                   let x = value("x").flatMap(Double.init), let y = value("y").flatMap(Double.init),
@@ -1916,7 +1919,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = items
             case let .notchBehavior(collapse, hide, progressLine, allScreens, showLyrics, lyricRowFade, volumeKeyBanner, realAudio,
                                     placement, ignoreNotch, leftEar, rightEar, width, expandedWidth, earLyricsAlignment,
-                                    lyricsLocation, showsEqualizer, equalizerEar, lyricsAlignment):
+                                    lyricsLocation, showsEqualizer, equalizerEar, lyricsAlignment, quickActions):
                 components.path = "/notch-behavior"
                 var items: [URLQueryItem] = []
                 if let collapse { items.append(URLQueryItem(name: "collapse-when-paused", value: collapse ? "1" : "0")) }
@@ -1940,6 +1943,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let showsEqualizer { items.append(URLQueryItem(name: "equalizer", value: showsEqualizer ? "1" : "0")) }
                 if let equalizerEar { items.append(URLQueryItem(name: "equalizer-ear", value: equalizerEar)) }
                 if let lyricsAlignment { items.append(URLQueryItem(name: "lyrics-align", value: lyricsAlignment)) }
+                if let quickActions { items.append(URLQueryItem(name: "quick-actions", value: quickActions ? "1" : "0")) }
                 components.queryItems = items
             case let .moveWindow(title, x, y, width, height):
                 components.path = "/move-window"

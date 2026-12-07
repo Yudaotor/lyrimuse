@@ -179,7 +179,8 @@ enum DebugDeepLinks {
             usleep(UInt32(ms) * 1000)
         case let .notchBehavior(collapse, hide, progressLine, allScreens, showLyrics, lyricRowFade, volumeKeyBanner, realAudio,
                                 placement, ignoreNotch, leftEar, rightEar, width, expandedWidth, earLyricsAlignment, lyricsLocation,
-                                showsEqualizer, equalizerEar, lyricsAlignment):
+                                showsEqualizer, equalizerEar, lyricsAlignment, quickActions):
+            if let quickActions { AppSettings.shared.notchExpandedShowsQuickActions = quickActions }
             if let earLyricsAlignment { AppSettings.shared.notchEarLyricsAlignment = earLyricsAlignment }
             if let alignment = lyricsAlignment.flatMap(LyricsRestingAlignment.init(rawValue:)) {
                 AppSettings.shared.notchLyricsAlignment = alignment
@@ -213,7 +214,7 @@ enum DebugDeepLinks {
                 if let style = progressLine.style { AppSettings.shared.notchProgressLineStyle = style }
                 AppSettings.shared.notchShowsProgressLine = progressLine.shows
             }
-            logger.notice("debug notch behavior collapse=\(String(describing: collapse), privacy: .public) hide=\(String(describing: hide), privacy: .public) progressLine=\(progressLine?.rawValue ?? "nil", privacy: .public) allScreens=\(String(describing: allScreens), privacy: .public) showLyrics=\(String(describing: showLyrics), privacy: .public) lyricRowFade=\(String(describing: lyricRowFade), privacy: .public) placement=\(placement?.rawValue ?? "nil", privacy: .public) ignoreNotch=\(String(describing: ignoreNotch), privacy: .public) leftEar=\(leftEar ?? "nil", privacy: .public) rightEar=\(rightEar ?? "nil", privacy: .public) width=\(String(describing: width), privacy: .public) expandedWidth=\(String(describing: expandedWidth), privacy: .public) lyricsAt=\(lyricsLocation?.rawValue ?? "nil", privacy: .public) equalizer=\(String(describing: showsEqualizer), privacy: .public) equalizerEar=\(equalizerEar ?? "nil", privacy: .public) volumeKeyBanner=\(String(describing: volumeKeyBanner), privacy: .public) realAudio=\(String(describing: realAudio), privacy: .public)")
+            logger.notice("debug notch behavior collapse=\(String(describing: collapse), privacy: .public) hide=\(String(describing: hide), privacy: .public) progressLine=\(progressLine?.rawValue ?? "nil", privacy: .public) allScreens=\(String(describing: allScreens), privacy: .public) showLyrics=\(String(describing: showLyrics), privacy: .public) lyricRowFade=\(String(describing: lyricRowFade), privacy: .public) placement=\(placement?.rawValue ?? "nil", privacy: .public) ignoreNotch=\(String(describing: ignoreNotch), privacy: .public) leftEar=\(leftEar ?? "nil", privacy: .public) rightEar=\(rightEar ?? "nil", privacy: .public) width=\(String(describing: width), privacy: .public) expandedWidth=\(String(describing: expandedWidth), privacy: .public) lyricsAt=\(lyricsLocation?.rawValue ?? "nil", privacy: .public) equalizer=\(String(describing: showsEqualizer), privacy: .public) equalizerEar=\(equalizerEar ?? "nil", privacy: .public) volumeKeyBanner=\(String(describing: volumeKeyBanner), privacy: .public) realAudio=\(String(describing: realAudio), privacy: .public) quickActions=\(String(describing: quickActions), privacy: .public)")
         case let .moveWindow(title, x, y, width, height):
             // 全局坐标的原点是主屏左上角;NSWindow 的原点在左下角、y 朝上。
             guard let window = NSApp.windows.first(where: { $0.title == title && $0.isVisible }),
