@@ -637,6 +637,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 按这条写法键开「搜索歌词…」窗口,跟歌词管理「搜索候选歌词」同一条路(`debug/lyrics-search?key=<写法键>`,可带
         /// `background=1`)。歌名、时长取歌词管理的列表,歌词管理要开着(先 `lyrics-manager?background=1`);列表还没读完时等它读完再开。
         case lyricsSearch(key: String)
+        /// 「搜索歌词…」的搜索结果里拿掉这几个源给的候选,当作它们这一轮没回(`debug/lyrics-search-mute?source=qq&source=lrclib`);
+        /// `stored=0` 再当作缓存里存着的那一版读不到(「当前使用」不摆它)。一直到 `debug/lyrics-search-mute?off=1`
+        /// (`sources` 为空、`hidesStored` 为 false)。只改面板收到的结果和读到的那一版,不动引擎、不写设置。
+        case lyricsSearchMute(sources: [String], hidesStored: Bool)
         /// 歌词管理详情页的「写入歌曲文件」(`debug/lyrics-writeback?step=open|confirm|cancel`):`open` 同点「⋯ → 写入歌曲文件…」
         /// (查文件、弹确认框),`confirm` / `cancel` 同点确认框的写入 / 取消。歌词管理要开着、正显示正在放的那首。
         case lyricsWriteback(step: String)
@@ -945,6 +949,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/import-lyrics-folder"):
             guard let path = value("path"), path.hasPrefix("/") else { return nil }
             self = .debug(.importLyricsFolder(path: path))
+        case ("debug", "/lyrics-search-mute"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.lyricsSearchMute(sources: [], hidesStored: false))
+                break
+            }
+            let sources = query.filter { $0.name.lowercased() == "source" }.compactMap(\.value).filter { !$0.isEmpty }
+            let hidesStored = value("stored").flatMap(Self.parseBool) == false
+            guard !sources.isEmpty || hidesStored else { return nil }
+            self = .debug(.lyricsSearchMute(sources: sources, hidesStored: hidesStored))
         case ("debug", "/import-lyrics"):
             let given = query.filter { $0.name.lowercased() == "path" }
             let paths = given.compactMap(\.value).filter { $0.hasPrefix("/") }
@@ -1874,6 +1887,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricsSearch(key):
                 components.path = "/lyrics-search"
                 components.queryItems = [URLQueryItem(name: "key", value: key)]
+            case let .lyricsSearchMute(sources, hidesStored):
+                components.path = "/lyrics-search-mute"
+                var items = sources.map { URLQueryItem(name: "source", value: $0) }
+                if hidesStored { items.append(URLQueryItem(name: "stored", value: "0")) }
+                components.queryItems = items.isEmpty ? [URLQueryItem(name: "off", value: "1")] : items
             case let .lyricsWriteback(step):
                 components.path = "/lyrics-writeback"
                 components.queryItems = [URLQueryItem(name: "step", value: step)]

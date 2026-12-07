@@ -125,6 +125,7 @@ struct LyricsSearchSheet: View {
         let appliedPick: ManualPickLock.Mark
         let instrumentalOverride: Bool?
         let storedCandidate: LyricsSearchService.Candidate?
+        let keptCurrentHit: LyricsSearchService.Candidate?
         let importedCandidate: LyricsSearchService.Candidate?
         let selectedSource: String?
     }
@@ -142,6 +143,9 @@ struct LyricsSearchSheet: View {
     /// 这首歌现在缓存里存着的那一版(`isStored`),打开面板就摆进「当前使用」那一块、先选中它,其他源接着搜;搜到同一份(来源和
     /// 正文都一样)就换成搜到的那条,没搜到(手改过、来源是播放器本地歌词、那个源这次没回)就一直留着。见 currentShown、11 章决策 99、100。
     @State private var storedCandidate: LyricsSearchService.Candidate?
+    /// 最近一次在搜索结果里认出的「当前使用」那条(刚采纳的那条也算)。存着的那一版拿不到、或者跟当前使用对不上时,
+    /// 重新搜索那一轮那个源没回,「当前使用」靠它留着。换歌时清掉;不再是当前使用时 `currentShown` 不认它。见 11 章决策 194。
+    @State private var keptCurrentHit: LyricsSearchService.Candidate?
     /// 这个面板作为搜索发起方的身份,见 `LyricsSearchService.Owner`。
     @State private var searchOwner = LyricsSearchService.Owner()
     /// 预览区那份按行拆好的正文(`LyricsPreviewText.rows` 要整首走一遍播放引擎),而查询词每敲一个字、
@@ -646,6 +650,7 @@ struct LyricsSearchSheet: View {
             autoMatchLine = nil
             // 上一首那一轮还在跑也不挂在这一首上;按钮由 LyricsRematchActivity 挡着,等那一轮跑完。
             autoMatching = false
+            keptCurrentHit = nil
             importedCandidate = nil
             takePendingImport()
         }
@@ -664,6 +669,7 @@ struct LyricsSearchSheet: View {
             appliedFingerprint = nil
             appliedPick = .none
             storedCandidate = makeStoredCandidate()
+            keepCurrentHit()
             autoSelect()
         }
         .onChange(of: currentFingerprint) { _, value in
@@ -672,6 +678,7 @@ struct LyricsSearchSheet: View {
             appliedFingerprint = nil
             appliedPick = .none
             storedCandidate = makeStoredCandidate()
+            keepCurrentHit()
             autoSelect()
         }
         .onChange(of: currentPick) { _, value in
@@ -1085,15 +1092,21 @@ struct LyricsSearchSheet: View {
         Task { @MainActor in candidateListFocused = true }
     }
 
-    /// 「当前使用」那一块摆的:搜索结果里有同一份(来源和正文都一样)就是搜到的那条(带分数),否则是缓存里存着的那一版。
+    /// 「当前使用」那一块摆的:搜索结果里有同一份(来源和正文都一样)就是搜到的那条(带分数),否则是缓存里存着的那一版,
+    /// 那一版也没有就是之前几轮认出的那条(`keptCurrentHit`)。只看这一轮的 `candidates` 的话,那个源这一轮没回,
+    /// 整块就没了(见 11 章决策 194)。
     /// 搜到的那条没有封面(LRCLIB 这类源不给)时用这首自己的封面,是这首的、不是借别的候选的(见 11 章决策 175)。
     private var currentShown: LyricsSearchService.Candidate? {
-        if var hit = candidates.first(where: isCurrentCandidate) {
-            if hit.coverURL == nil { hit.coverURL = storedCandidate?.coverURL }
-            return hit
-        }
-        guard let stored = storedCandidate, isCurrentCandidate(stored) else { return nil }
-        return stored
+        guard var shown = LyricsCandidateDuplicates.currentShown(
+            round: candidates, stored: storedCandidate, kept: keptCurrentHit, isCurrent: isCurrentCandidate)
+        else { return nil }
+        if shown.coverURL == nil { shown.coverURL = storedCandidate?.coverURL }
+        return shown
+    }
+
+    /// 这一批搜索结果里有「当前使用」那条就记下来(`keptCurrentHit`)。
+    private func keepCurrentHit() {
+        if let hit = candidates.first(where: isCurrentCandidate) { keptCurrentHit = hit }
     }
 
     /// 候选列表摆的:这一轮的搜索结果,去掉已经摆进「当前使用」的那条。
@@ -1241,7 +1254,7 @@ struct LyricsSearchSheet: View {
     /// 缓存里这首现在存着的那一版,做成一条候选(没有分数)。条目读不全、标成纯音乐、没有正文、不知道来源时没有。
     /// 只有纯文本时按纯文本候选摆。
     private func makeStoredCandidate() -> LyricsSearchService.Candidate? {
-        guard let source = host.source, !source.isEmpty,
+        guard !LyricsSearchService.debugHidesStored, let source = host.source, !source.isEmpty,
               let entry = EnrichCacheReader.storedEntry(forKey: songKey), entry.complete, !entry.instrumental
         else { return nil }
         let plainOnly = entry.lyrics.isEmpty
@@ -1642,6 +1655,7 @@ struct LyricsSearchSheet: View {
             // 跟宿主 onApply 的写法对上:仅纯文本走 savePlainTextEdit、不留选定指纹;导入的文件和开着「锁定手选歌词」时锁定。
             appliedPick = c.isPlainTextOnly ? .none
                 : c.isImported || AppSettings.shared.manualPickLocksLyrics ? .pickedLocked : .picked
+            if !c.isImported, !c.isStored { keptCurrentHit = c }
             autoMatchLine = nil
             // 存进歌词时引擎顺带撤掉纯音乐标记(enrichedit.go 的 save_edit / save_plain_text)。
             instrumentalOverride = false
@@ -1670,7 +1684,9 @@ struct LyricsSearchSheet: View {
     private var undoBaseline: PendingUndo {
         PendingUndo(id: "", appliedSource: effectiveCurrentSource ?? "", appliedFingerprint: effectiveCurrentFingerprint,
                     appliedPick: effectiveCurrentPick, instrumentalOverride: instrumentalOverride,
-                    storedCandidate: storedCandidate, importedCandidate: importedCandidate,
+                    storedCandidate: storedCandidate,
+                    keptCurrentHit: currentShown.flatMap { $0.isStored || $0.isImported ? nil : $0 } ?? keptCurrentHit,
+                    importedCandidate: importedCandidate,
                     selectedSource: selectedSource)
     }
 
@@ -1694,6 +1710,7 @@ struct LyricsSearchSheet: View {
         appliedPick = pending.appliedPick
         instrumentalOverride = pending.instrumentalOverride
         storedCandidate = pending.storedCandidate
+        keptCurrentHit = pending.keptCurrentHit
         importedCandidate = pending.importedCandidate
         if let selected = pending.selectedSource { selectedSource = selected }
         showApplyFeedback(L10n.t("已撤销"), ok: true)
@@ -2650,6 +2667,7 @@ struct LyricsSearchSheet: View {
                 defer { revealSelection() }
                 candidates = update.candidates
                 candidatesRevision &+= 1
+                keepCurrentHit()
                 // 列表是懒加载的:不预热,封面要等滚到那一行才开始下。上一批的预热先停,新一批按排序从头取图,
                 // 前几张多半就是上一批正在下的,会并进同一个请求。
                 coverPrewarm?.cancel()

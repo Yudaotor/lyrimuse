@@ -1254,6 +1254,17 @@ func runDeepLinkTests() {
                     "debug: 设置搜索没带词、只有空白都认不出")
         expectEqual(link("lyrimuse://debug/import-lyrics?path=/tmp/a%20b.lrc&path=rel.lrc&PATH=/tmp/a.tr.lrc"),
                     .debug(.importLyrics(paths: ["/tmp/a b.lrc", "/tmp/a.tr.lrc"])), "debug: 导入歌词文件,只认绝对路径、按顺序")
+        expectEqual([link("lyrimuse://debug/lyrics-search-mute?source=qq"), link("lyrimuse://debug/lyrics-search-mute?source=qq&source=lrclib"),
+                     link("lyrimuse://debug/lyrics-search-mute?source=qq&stored=0"), link("lyrimuse://debug/lyrics-search-mute?stored=0"),
+                     link("lyrimuse://debug/lyrics-search-mute?off=1")],
+                    [.debug(.lyricsSearchMute(sources: ["qq"], hidesStored: false)),
+                     .debug(.lyricsSearchMute(sources: ["qq", "lrclib"], hidesStored: false)),
+                     .debug(.lyricsSearchMute(sources: ["qq"], hidesStored: true)), .debug(.lyricsSearchMute(sources: [], hidesStored: true)),
+                     .debug(.lyricsSearchMute(sources: [], hidesStored: false))],
+                    "debug: 搜索歌词拿掉某几个源的候选、stored=0 当作存着的那一版读不到,off=1 收掉")
+        expectEqual([link("lyrimuse://debug/lyrics-search-mute"), link("lyrimuse://debug/lyrics-search-mute?source="),
+                     link("lyrimuse://debug/lyrics-search-mute?stored=1")],
+                    [nil, nil, nil], "debug: 搜索歌词拿掉候选,不带源也不带 stored=0、源为空不认")
         expectEqual(link("lyrimuse://debug/import-lyrics"), .debug(.importLyrics(paths: [])),
                     "debug: 导入歌词文件不带 path 是空列表(窗口弹选文件框)")
         expectEqual(link("lyrimuse://debug/import-lyrics?path=x.lrc") == nil, true,
@@ -1812,6 +1823,9 @@ func runDeepLinkTests() {
             .debug(.fontFamily(surface: "window", family: "PingFang SC")), .debug(.fontFamily(surface: "menubar", family: "")),
             .debug(.managerDecision(key: nil)), .debug(.managerDecision(key: "Michael Jackson|Billie Jean|Thriller")),
             .debug(.lyricsSearch(key: "Michael Jackson|Blood on the Dance Floor|HIStory ~dur254")),
+            .debug(.lyricsSearchMute(sources: ["qq", "lrclib"], hidesStored: false)),
+            .debug(.lyricsSearchMute(sources: ["qq"], hidesStored: true)), .debug(.lyricsSearchMute(sources: [], hidesStored: true)),
+            .debug(.lyricsSearchMute(sources: [], hidesStored: false)),
             .debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: "Legacy-1")),
             .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
             .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),

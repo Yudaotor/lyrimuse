@@ -1429,6 +1429,22 @@ func runLyricsManagerTests() {
                     "当前使用: 候选没有词时退回只比来源")
         expectEqual(LyricsCandidateDuplicates.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: nil, currentFingerprint: "x"), false,
                     "当前使用: 没有当前来源就没有当前")
+        do {
+            // 在用的是上一轮搜到的 QQ 那条、存着的那一版拿不到:这一轮 QQ 没回,「当前使用」照样有那条。
+            let isQQ: (String) -> Bool = { $0.hasPrefix("qq") }
+            expectEqual(LyricsCandidateDuplicates.currentShown(round: ["lrclib", "kugou"], stored: nil, kept: "qq-上一轮", isCurrent: isQQ),
+                        "qq-上一轮", "当前使用: 这一轮那个源没回、没有存着的那一版时留着上一轮认出的那条")
+            expectEqual(LyricsCandidateDuplicates.currentShown(round: [String](), stored: nil, kept: "qq-上一轮", isCurrent: isQQ),
+                        "qq-上一轮", "当前使用: 重新搜索刚开始、一条结果都还没到时也留着")
+            expectEqual(LyricsCandidateDuplicates.currentShown(round: ["lrclib", "qq-这一轮"], stored: "qq-存着", kept: "qq-上一轮", isCurrent: isQQ),
+                        "qq-这一轮", "当前使用: 这一轮搜到同一份时用搜到的那条")
+            expectEqual(LyricsCandidateDuplicates.currentShown(round: ["lrclib"], stored: "qq-存着", kept: "qq-上一轮", isCurrent: isQQ),
+                        "qq-存着", "当前使用: 没搜到时存着的那一版排在上一轮那条前面")
+            expectEqual(LyricsCandidateDuplicates.currentShown(round: ["lrclib"], stored: "kugou-存着", kept: "qq-上一轮", isCurrent: isQQ),
+                        "qq-上一轮", "当前使用: 存着的那一版跟当前使用对不上时用上一轮那条")
+            expectEqual(LyricsCandidateDuplicates.currentShown(round: ["lrclib"], stored: nil, kept: "kugou-上一轮", isCurrent: isQQ),
+                        nil, "当前使用: 上一轮那条已经不是当前使用(换采了别的)就不摆")
+        }
         // 面板开着期间后台换了正文:快速搜索小窗跟着重算来源 / 指纹,面板以宿主给的新值为准。
         do {
             let managerDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -2330,7 +2346,7 @@ func runLyricsManagerTests() {
         expectEqual(sourceHas(sheet, "storedCandidate = makeStoredCandidate()\n        loadError = nil\n")
                     && sheet.contains("selectedSource = shownCandidates.first?.id")
                     && sheet.contains("EnrichCacheReader.storedEntry(forKey: songKey)")
-                    && sheet.contains("if var hit = candidates.first(where: isCurrentCandidate) {")
+                    && sheet.contains("LyricsCandidateDuplicates.currentShown(")
                     && sheet.contains("return candidates.filter { $0.id != current.id }")
                     && sheet.contains("ForEach(layout.main) { c in"),
                     true, "搜索候选歌词: 打开就先摆出缓存里在用的那一版并选中,搜到同一份时换成搜到的那条")
@@ -2413,10 +2429,23 @@ func runLyricsManagerTests() {
                     "搜索候选歌词: 搜完只剩「当前使用」那条时,结论挂在侧栏")
         // 搜到的在用那条没封面时补这首自己的;只剩「不可用」时挂结论、展开那一组;⌘R 重新搜索,列表出来就拿焦点。
         let shownCurrent = sourceBody("private var currentShown: LyricsSearchService.Candidate?", in: sheet)
+        // 「当前使用」不只看这一轮的结果:上一轮认出的那条(含刚采纳的)留着,这一轮那个源没回也不丢;换歌清掉,撤销摆回去。
+        let keepHit = sourceBody("private func keepCurrentHit()", in: sheet)
+        let applyBody = sourceBody("private func apply(_ c: LyricsSearchService.Candidate) async", in: sheet)
+        let undoBody = sourceBody("private func undoApply() async", in: sheet)
+        expectEqual([sourceHas(shownCurrent, "LyricsCandidateDuplicates.currentShown( round: candidates, stored: storedCandidate, kept: keptCurrentHit, isCurrent: isCurrentCandidate)"),
+                     sourceHas(keepHit, "if let hit = candidates.first(where: isCurrentCandidate) { keptCurrentHit = hit }"),
+                     sourceHas(sheet, "candidates = update.candidates candidatesRevision &+= 1 keepCurrentHit()"),
+                     sourceHas(applyBody, "if !c.isImported, !c.isStored { keptCurrentHit = c }"),
+                     sourceHas(sheet, "keptCurrentHit = nil importedCandidate = nil takePendingImport()"),
+                     sourceHas(undoBody, "keptCurrentHit = pending.keptCurrentHit"),
+                     !sourceHas(sourceBody("private func load() async", in: sheet), "keptCurrentHit = nil")],
+                    [true, true, true, true, true, true, true],
+                    "搜索候选歌词: 「当前使用」留着上一轮认出的那条,重新搜索时那个源没回也不整块消失")
         let excludedCard = sourceBody("private var excludedConclusion: some View", in: sheet)
         let listFocus = sourceBody("private func takeListFocus()", in: sheet)
         let loadBody = sourceBody("private func load() async", in: sheet)
-        expectEqual([sourceHas(shownCurrent, "if hit.coverURL == nil { hit.coverURL = storedCandidate?.coverURL } return hit"),
+        expectEqual([sourceHas(shownCurrent, "if shown.coverURL == nil { shown.coverURL = storedCandidate?.coverURL } return shown"),
                      sourceHas(sheet, "var onlyExcluded: Bool { main.isEmpty && same.isEmpty && !excluded.isEmpty }"),
                      sourceHas(sheet, "} else { excludedConclusion candidateList }")
                          && sourceHas(excludedCard, "if !isSearching, loadError == nil, layout.onlyExcluded {")

@@ -112,6 +112,16 @@ public enum LyricsCandidateDuplicates {
     /// 认作时间戳的上限:一天。
     private static let maxTimestampMs = 24.0 * 3600 * 1000
 
+    /// 「搜索歌词…」的「当前使用」摆哪一条:这一轮搜到的同一份(`round` 里第一条 `isCurrent` 的)优先,其次是存着的那一版,
+    /// 再其次是之前几轮认出的那条(`kept`);后两样也要 `isCurrent` 才认。都没有才是 nil。别只看 `round`:那个源这一轮没回,
+    /// 正在用的那份就不见了(11 章决策 194)。
+    public static func currentShown<C>(round: [C], stored: C?, kept: C?, isCurrent: (C) -> Bool) -> C? {
+        if let hit = round.first(where: isCurrent) { return hit }
+        if let stored, isCurrent(stored) { return stored }
+        if let kept, isCurrent(kept) { return kept }
+        return nil
+    }
+
     /// 「当前使用」的双判据:来源相同**且**词相同。任一侧拿不到指纹(这首歌还没有正文 / 候选
     /// 没有词)时退回只比来源——没有证据说它不是,不能因为拿不到证据就把徽章摘掉。
     public static func isCurrent(candidateSource: String, candidateFingerprint: String,

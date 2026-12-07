@@ -518,6 +518,10 @@ enum DebugDeepLinks {
             lyricsSearchGeneration += 1
             openLyricsSearch(key: key, background: WindowActivation.isBackground, invisible: WindowActivation.isInvisible,
                              generation: lyricsSearchGeneration, attempt: 0)
+        case let .lyricsSearchMute(sources, hidesStored):
+            LyricsSearchService.debugMutedSources.withLock { $0 = Set(sources) }
+            LyricsSearchService.debugHidesStored = hidesStored
+            logger.notice("debug lyrics search mute sources=\(sources.joined(separator: ","), privacy: .public) hidesStored=\(hidesStored, privacy: .public)")
         case let .lyricsWriteback(step):
             NotificationCenter.default.post(name: lyricsWritebackNotification, object: step)
             logger.notice("debug lyrics writeback step=\(step, privacy: .public)")

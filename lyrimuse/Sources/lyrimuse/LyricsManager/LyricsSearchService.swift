@@ -24,6 +24,11 @@ private let searchLyricsHealthMarkers = ["rejected (code", "backing off", "cooli
 final class LyricsSearchService {
     static let shared = LyricsSearchService()
 
+    /// `debug/lyrics-search-mute`:这几个源给的候选不交给面板,当作这一轮没回。在读子进程输出的队列上读。
+    nonisolated static let debugMutedSources = OSAllocatedUnfairLock(initialState: Set<String>())
+    /// `debug/lyrics-search-mute?stored=0`:「搜索歌词…」当作缓存里存着的那一版读不到。
+    @MainActor static var debugHidesStored = false
+
     /// 一个发起方:一个搜索面板(「搜索歌词…」窗口里的那一个)。调用方各自在 @State 里持有一个。
     ///
     /// 在跑的子进程按发起方分开记:同一个发起方起新一轮时把自己上一轮杀掉(「重新搜索」在搜索途中也放开,
@@ -644,8 +649,9 @@ final class LyricsSearchService {
                         continue
                     }
                     box.lastUpdate = raw
+                    let muted = Self.debugMutedSources.withLock { $0 }
                     let update = SearchUpdate(
-                        candidates: raw.candidates.map(Candidate.init),
+                        candidates: raw.candidates.map(Candidate.init).filter { !muted.contains($0.source) },
                         networkLooksDown: raw.networkLooksDown,
                         // 可选 + 兜底 0:字段缺失不该让整行解码失败、把这一批候选整批丢掉。
                         sourcesDone: raw.sourcesDone ?? 0,
