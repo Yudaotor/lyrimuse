@@ -84,6 +84,40 @@ func runDeepLinkTests() {
                     "动作: 负步长当没带")
         expectEqual(link("lyrimuse://action/next-track?step=1"), .action(.nextTrackHotkey, on: nil, stepSeconds: nil),
                     "动作: 非微调类带 step 当没带")
+        // 对播放器发控制的动作带 expect(14 章决策 312):只有 controlsPlayer 的几个和 play-mode 收,别的带了当没带;对上才发。
+        expectEqual(LyrimuseAction.allCases.filter(\.controlsPlayer),
+                    [.playPauseHotkey, .nextTrackHotkey, .previousTrackHotkey, .toggleFavoriteHotkey],
+                    "动作 expect: 发控制的是播放 / 暂停、下一首、上一首、喜欢")
+        expectEqual([link("lyrimuse://action/next-track?expect=vlc"), link("lyrimuse://action/play-pause?expect="),
+                     link("lyrimuse://action/toggle-favorite?on=1&expect=apple_music"),
+                     link("lyrimuse://action/open-player?expect=vlc"), link("lyrimuse://action/toggle-overlay?on=0&expect=vlc")],
+                    [.action(.nextTrackHotkey, on: nil, stepSeconds: nil, expect: "vlc"), .action(.playPauseHotkey, on: nil, stepSeconds: nil),
+                     .action(.toggleFavoriteHotkey, on: true, stepSeconds: nil, expect: "apple_music"),
+                     .action(.openPlayerHotkey, on: nil, stepSeconds: nil), .action(.toggleOverlay, on: false, stepSeconds: nil)],
+                    "动作 expect: 发控制的收,空值当没带;只动 Lyrimuse 自己的带了当没带")
+        expectEqual([link("lyrimuse://action/play-mode?mode=shuffle&expect=vlc"), link("lyrimuse://action/play-mode?mode=list&expect=")],
+                    [.setPlayMode(.shuffle, expect: "vlc"), .setPlayMode(.list)], "播放模式: 带 expect,空值当没带")
+        var playerReads = 0
+        func current(_ id: String?) -> String? { playerReads += 1; return id }
+        let refusals = [link("lyrimuse://action/next-track?expect=vlc")?.playerControlRefusal(currentPlayerID: current("apple_music")),
+                        link("lyrimuse://action/play-mode?mode=list&expect=vlc")?.playerControlRefusal(currentPlayerID: current(nil)),
+                        link("lyrimuse://action/previous-track?expect=vlc")?.playerControlRefusal(currentPlayerID: current("vlc")),
+                        link("lyrimuse://action/play-mode?mode=list&expect=vlc")?.playerControlRefusal(currentPlayerID: current("vlc"))]
+        expectEqual(refusals, ["action next-track refused: the current player is apple_music, expect=vlc",
+                               "action play-mode refused: the current player is none, expect=vlc", nil, nil],
+                    "动作 expect: 对不上(含当前不是内置播放器)拒绝并给出日志那一行,对上放行")
+        playerReads = 0
+        let passed = [link("lyrimuse://action/next-track"), link("lyrimuse://action/play-pause?expect="),
+                      link("lyrimuse://action/play-mode?mode=shuffle"), link("lyrimuse://action/open-settings?expect=vlc"),
+                      link("lyrimuse://debug/volume?percent=50&expect=vlc"), link("lyrimuse://lyrics-window")]
+            .map { $0?.playerControlRefusal(currentPlayerID: current("apple_music")) }
+        expectEqual(passed.allSatisfy { $0 == nil } && playerReads == 0, true,
+                    "动作 expect: 没带、不是发控制的 action、调试深链都放行,也不读当前播放器")
+        let expectRouter = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/Settings/DeepLinkRouter.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("static func handle(_ url: URL) {", in: expectRouter),
+                              "if let refusal = link.playerControlRefusal(currentPlayerID: PlaybackCoordinator.shared.currentPlayerID) {\nlogger.notice(\"\\(refusal, privacy: .public)\")\nreturn\n}"),
+                    true, "动作 expect: 分派前先核当前播放器,对不上记一行、整条不做")
         expectEqual(link("lyrimuse://action/nope") == nil && link("lyrimuse://action") == nil
                     && link("lyrimuse://action/toggle-overlay/x") == nil, true, "动作: 认不出的名字返回 nil")
         expectEqual(Set(LyrimuseAction.allCases.map(\.linkName)).count, LyrimuseAction.allCases.count, "动作: 链接名不重复")
@@ -1403,7 +1437,7 @@ func runDeepLinkTests() {
         expectEqual([sourceHas(sourceBody("private static func invisibleScenes(", in: invisibleRouter),
                                "if opensMenuBarPanel(link) { scenes.insert(MenuBarPanelController.invisibleScene) }"),
                      sourceHas(sourceBody("private static func opensMenuBarPanel(", in: invisibleRouter),
-                               "case .menuBarPanel, .action(.toggleMenuBarPanelHotkey, _, _): return true"),
+                               "case .menuBarPanel, .action(.toggleMenuBarPanelHotkey, _, _, _): return true"),
                      sourceHas(panelOpen, "isInvisible = invisibleRequest"),
                      sourceHas(panelOpen, "if !isInvisible { installDismissWatchers(for: window) }"),
                      sourceHas(panelOpen, "if isInvisible { WindowActivation.hideOwned(window) } window.orderFrontRegardless()"),
@@ -1775,6 +1809,8 @@ func runDeepLinkTests() {
             .debug(.fullScreenGame(layer: 26)), .debug(.fullScreenGame(layer: nil)),
             .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),
+            .setPlayMode(.repeatOne, expect: "vlc"), .action(.nextTrackHotkey, on: nil, stepSeconds: nil, expect: "apple_music"),
+            .action(.toggleFavoriteHotkey, on: false, stepSeconds: nil, expect: "vlc"),
             .debug(.notchSoundPanel(.open)), .debug(.notchSoundPanel(.close)), .debug(.notchSoundPanel(.select(3))),
             .debug(.notchQuickEdit(.enter)), .debug(.notchQuickEdit(.exit)), .debug(.notchQuickEdit(.remove(.init(row: 1, slot: 2)))),
             .debug(.notchQuickEdit(.add(.divider, .init(row: 1, slot: 0)))), .debug(.notchQuickEdit(.add(.lyricsWindow, nil))),

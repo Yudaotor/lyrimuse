@@ -83,6 +83,15 @@ public enum LyrimuseAction: String, CaseIterable, Sendable {
         }
     }
 
+    /// 对当前播放器发控制的:播放 / 暂停、上一首、下一首、喜欢。深链能带 `expect=<播放器 id>`,当前播放器不是这家就不发
+    /// (`LyrimuseDeepLink.playerControlRefusal(currentPlayerID:)`);快捷键不带。「切换到播放器」只把播放器 App 摆到前台,不算。
+    public var controlsPlayer: Bool {
+        switch self {
+        case .playPauseHotkey, .nextTrackHotkey, .previousTrackHotkey, .toggleFavoriteHotkey: return true
+        default: return false
+        }
+    }
+
     /// 能带 `step=<秒>` 的:歌词提前 / 延后。不带就用设置里的步长。
     public var acceptsStep: Bool { self == .lyricsAdvanceHotkey || self == .lyricsDelayHotkey }
 

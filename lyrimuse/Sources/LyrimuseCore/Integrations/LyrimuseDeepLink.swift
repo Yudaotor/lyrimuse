@@ -20,10 +20,13 @@ import LyrimuseCoreLyrics
 ///     menubar-menu                  弹出菜单栏右键菜单(同右键点状态栏图标)
 ///     onboarding                    欢迎引导
 ///     action/<名字>[?on=1|0][&step=<秒>]   执行一个动作(= 全局快捷键那一套,见 `LyrimuseAction`)
+///     action/next-track?expect=vlc  对播放器发控制的几个动作(`LyrimuseAction.controlsPlayer`、play-mode)带 `expect` 时,
+///                                   当前播放器不是这家就不发、记一行;别的动作带了当没带。见 `playerControlRefusal(currentPlayerID:)`
 ///     action/copy-lyric[?translation=1]    把当前这句歌词(可连译文)放进剪贴板
 ///     action/surfaces?overlay=1&notch=0&menubar=1   一次设好几个展示面(只带要改的那几个)
 ///     action/lyrics-offset?ms=-300  这首歌的歌词时间轴直接设成某个值(±10 秒以内)
-///     action/play-mode?mode=shuffle 播放模式设成 list / shuffle / repeat-all / repeat-one(同歌词窗口那两颗键;播放器够不到的档位落到 list)
+///     action/play-mode?mode=shuffle[&expect=<播放器 id>] 播放模式设成 list / shuffle / repeat-all / repeat-one(同歌词窗口那两颗键;
+///                                   播放器够不到的档位落到 list)
 ///     x-callback-url/now-playing?x-success=…   把正在播放的信息作为参数打开 x-success(只回给本机 App)
 ///     lastfm-auth-callback          Last.fm 浏览器授权回跳(内部用)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
@@ -66,14 +69,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     case menuBarMenu
     case onboarding
     /// `on`:开关的目标状态(只有 `acceptsTargetState` 的动作收,别的动作带了也当没带);`stepSeconds`:歌词提前 /
-    /// 延后的步长(只有 `acceptsStep` 的收,超出 0…`maxStepSeconds` 当没带)。
-    case action(LyrimuseAction, on: Bool?, stepSeconds: Double?)
+    /// 延后的步长(只有 `acceptsStep` 的收,超出 0…`maxStepSeconds` 当没带);`expect`:播放器 id(只有 `controlsPlayer`
+    /// 的收,空值当没带),见 `playerControlRefusal(currentPlayerID:)`。
+    case action(LyrimuseAction, on: Bool?, stepSeconds: Double?, expect: String? = nil)
     case copyLyric(includeTranslation: Bool)
     /// nil = 这一个不动。三个都是 nil 的链接认不出(返回 nil)。
     case setSurfaces(overlay: Bool?, notch: Bool?, menuBar: Bool?)
     /// 这首歌自己的那一份偏移(毫秒),在 ±`maxLyricsOffsetMs` 以内。
     case setLyricsOffset(ms: Int)
-    case setPlayMode(MusicPlaybackController.MusicPlaybackMode)
+    /// `expect` 同 `action` 的。
+    case setPlayMode(MusicPlaybackController.MusicPlaybackMode, expect: String? = nil)
     /// x-callback-url:`success` 不收网页、文件、脚本的地址(`isCallbackCandidate`);回传前再看本机由谁来开,
     /// 浏览器开的不回(`isCallbackTarget(_:handler:browsers:)`),网页拿不到正在听什么。
     case nowPlayingCallback(success: URL?)
@@ -158,9 +163,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case seek(seconds: Double, expect: String? = nil)
         /// 把播放器音量设成 0…100,跟拖歌词窗口的音量条走同一条路(`debug/volume?percent=[&expect=<播放器 id>]`)。`expect` 见 `expectAllows`。
         case volume(percent: Int, expect: String? = nil)
-        /// 对当前播放器发控制的调试深链(`favorite`、`seek`、`volume`)带了 `expect`(`PlaybackPlayer` 的 rawValue)时,当前播放器
-        /// 不是这一家就不发、只记一行;没带照发。验证脚本以为当前是被测播放器、其实已经换回用户自己的播放器时,控制不落到用户那家
-        /// (14 章决策 307)。纯函数,selftest 覆盖。
+        /// 对当前播放器发控制的深链(调试的 `favorite`、`seek`、`volume`,`action/` 下 `controlsPlayer` 的几个和 `play-mode`)
+        /// 带了 `expect`(`PlaybackPlayer` 的 rawValue)时,当前播放器不是这一家就不发、只记一行;没带照发。验证脚本以为当前是
+        /// 被测播放器、其实已经换回用户自己的播放器时,控制不落到用户那家(14 章决策 307、312)。纯函数,selftest 覆盖。
         public static func expectAllows(_ expect: String?, currentPlayerID: String?) -> Bool {
             guard let expect else { return true }
             return expect == currentPlayerID
@@ -667,6 +672,29 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     public static let maxLastfmRetryDebugCount = 1000
     public static let maxLastfmRetryDebugMinutes = 13 * 24 * 60
 
+    /// 带 `expect` 的发控制 `action/*`(`LyrimuseAction.controlsPlayer` 的几个、`play-mode`):当前播放器(`currentPlayerID`,
+    /// `PlaybackPlayer` 的 rawValue,不是内置播放器为 nil)不是那一家时返回要记的那一行,App 记下它、这条不执行;放行(对上了、
+    /// 没带 `expect`、不是发控制的链接)时 nil;只在带了 `expect` 时才读 `currentPlayerID`。判法同 `DebugCommand.expectAllows`
+    /// (14 章决策 312)。
+    public func playerControlRefusal(currentPlayerID: @autoclosure () -> String?) -> String? {
+        let name: String
+        let expect: String?
+        switch self {
+        case let .action(action, _, _, actionExpect):
+            name = action.linkName
+            expect = actionExpect
+        case let .setPlayMode(_, modeExpect):
+            name = "play-mode"
+            expect = modeExpect
+        default:
+            return nil
+        }
+        guard let expect else { return nil }
+        let current = currentPlayerID()
+        guard !DebugCommand.expectAllows(expect, currentPlayerID: current) else { return nil }
+        return "action \(name) refused: the current player is \(current ?? "none"), expect=\(expect)"
+    }
+
     /// `action/` 下不对应快捷键的那几个名字(跟 `LyrimuseAction.linkName` 不能重名,selftest 核对)。
     public static let extraActionNames = ["copy-lyric", "surfaces", "lyrics-offset", "play-mode"]
     /// `action/play-mode?mode=` 的取值。
@@ -721,7 +749,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .setLyricsOffset(ms: ms)
         case ("action", "/play-mode"):
             guard let mode = value("mode").flatMap({ Self.playModeNames[$0.lowercased()] }) else { return nil }
-            self = .setPlayMode(mode)
+            self = .setPlayMode(mode, expect: value("expect").flatMap { $0.isEmpty ? nil : $0 })
         case ("x-callback-url", "/now-playing"):
             self = .nowPlayingCallback(success: value("x-success").flatMap(URL.init(string:)).flatMap {
                 Self.isCallbackCandidate($0) ? $0 : nil
@@ -733,7 +761,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let step = action.acceptsStep
                 ? value("step").flatMap(Double.init).flatMap { $0 > 0 && $0 <= LyrimuseAction.maxStepSeconds ? $0 : nil }
                 : nil
-            self = .action(action, on: on, stepSeconds: step)
+            let expect = action.controlsPlayer ? value("expect").flatMap { $0.isEmpty ? nil : $0 } : nil
+            self = .action(action, on: on, stepSeconds: step, expect: expect)
         case ("debug", "/snapshot"):
             guard let window = value("window"), !window.isEmpty else { return nil }
             self = .debug(.snapshot(window: window.lowercased()))
@@ -1640,12 +1669,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             components.host = "menubar-menu"
         case .onboarding:
             components.host = "onboarding"
-        case let .action(action, on, step):
+        case let .action(action, on, step, expect):
             components.host = "action"
             components.path = "/" + action.linkName
             var items: [URLQueryItem] = []
             if let on { items.append(URLQueryItem(name: "on", value: on ? "1" : "0")) }
             if let step { items.append(URLQueryItem(name: "step", value: String(step))) }
+            if let expect { items.append(URLQueryItem(name: "expect", value: expect)) }
             if !items.isEmpty { components.queryItems = items }
         case let .copyLyric(includeTranslation):
             components.host = "action"
@@ -1661,10 +1691,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             components.host = "action"
             components.path = "/lyrics-offset"
             components.queryItems = [URLQueryItem(name: "ms", value: String(ms))]
-        case let .setPlayMode(mode):
+        case let .setPlayMode(mode, expect):
             components.host = "action"
             components.path = "/play-mode"
             components.queryItems = [URLQueryItem(name: "mode", value: Self.playModeNames.first { $0.value == mode }?.key)]
+                + (expect.map { [URLQueryItem(name: "expect", value: $0)] } ?? [])
         case let .nowPlayingCallback(success):
             components.host = "x-callback-url"
             components.path = "/now-playing"

@@ -18,6 +18,11 @@ enum DeepLinkRouter {
             return
         }
         logger.info("deep link: \(logged, privacy: .public)")
+        // 带 `expect` 的发控制 action/* 对不上当前播放器就不发,只记一行(14 章决策 312)。
+        if let refusal = link.playerControlRefusal(currentPlayerID: PlaybackCoordinator.shared.currentPlayerID) {
+            logger.notice("\(refusal, privacy: .public)")
+            return
+        }
         // 隐身开窗跟 debug/* 同一道闸:只给本机验证用,没打开时当 background=1。
         let invisible = LyrimuseDeepLink.wantsInvisible(url) && DebugDeepLinks.isEnabled
         // 要开的那扇已经在用户屏幕上(不是隐身压下去的):隐身开不出来,也别替用户翻页、弹面板,整条不做,记一行说明原因(14 章决策 306)。
@@ -68,7 +73,7 @@ enum DeepLinkRouter {
             MenuBarStatusItem.shared.popUpMenuFromDeepLink()
         case .onboarding:
             AppMenuActions.rerunOnboarding()
-        case let .action(action, on, stepSeconds):
+        case let .action(action, on, stepSeconds, _):
             LyrimuseActionRunner.perform(action, on: on, stepMs: stepSeconds.map { Int(($0 * 1000).rounded()) })
         case let .copyLyric(includeTranslation):
             copyCurrentLyric(includeTranslation: includeTranslation)
@@ -79,7 +84,7 @@ enum DeepLinkRouter {
             if let menuBar { LyrimuseActionRunner.perform(.toggleMenuBarLyricsHotkey, on: menuBar) }
         case let .setLyricsOffset(ms):
             LyrimuseActionRunner.setLyricsOffset(ms: ms)
-        case let .setPlayMode(mode):
+        case let .setPlayMode(mode, _):
             PlaybackCoordinator.shared.setPlaybackMode(mode)
         case let .nowPlayingCallback(success):
             replyNowPlaying(to: success)
@@ -110,7 +115,7 @@ enum DeepLinkRouter {
     /// 会开菜单栏面板的链接:`menubar-panel`、同快捷键的 `action/toggle-menubar-panel`、`debug/menubar-center?click=left`。
     private static func opensMenuBarPanel(_ link: LyrimuseDeepLink) -> Bool {
         switch link {
-        case .menuBarPanel, .action(.toggleMenuBarPanelHotkey, _, _): return true
+        case .menuBarPanel, .action(.toggleMenuBarPanelHotkey, _, _, _): return true
         case let .debug(.menuBarCenter(_, _, _, _, click)): return click != nil && click != "right"
         default: return false
         }
@@ -120,16 +125,16 @@ enum DeepLinkRouter {
     private static func sceneID(for link: LyrimuseDeepLink) -> String? {
         switch link {
         case .settings: return "settings"
-        case .lyricsManager, .lyricsManagerSongVersions, .action(.openLyricsManagerHotkey, _, _): return "lyrics-manager"
-        case .lyricsWindow, .action(.openLyricsWindowHotkey, _, _),
-             .action(.toggleLyricsWindowMiniHotkey, _, _): return "lyrics-window"
-        case .lyricsSearch, .lyricsWindowSearch, .action(.lyricsQuickSearchHotkey, _, _),
+        case .lyricsManager, .lyricsManagerSongVersions, .action(.openLyricsManagerHotkey, _, _, _): return "lyrics-manager"
+        case .lyricsWindow, .action(.openLyricsWindowHotkey, _, _, _),
+             .action(.toggleLyricsWindowMiniHotkey, _, _, _): return "lyrics-window"
+        case .lyricsSearch, .lyricsWindowSearch, .action(.lyricsQuickSearchHotkey, _, _, _),
              .debug(.lyricsSearch): return "lyrics-quick-search"
         case .debug(.lyricPluginAdd), .debug(.lyricPluginCheckUpdate), .debug(.lyricPluginTest), .debug(.lyricPluginDelete): return "settings"
         case .lyricsShare: return "lyrics-share"
         case .whatsNew: return WhatsNewWindow.sceneID
         case .onboarding: return "onboarding"
-        case .action(.openSettingsHotkey, _, _): return "settings"
+        case .action(.openSettingsHotkey, _, _, _): return "settings"
         default: return nil
         }
     }
