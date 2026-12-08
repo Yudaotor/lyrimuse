@@ -81,7 +81,8 @@ func runSourceContractTests() {
         let window = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/UI/LyricsWindowView.swift"), encoding: .utf8)) ?? ""
         // 单行的 .help(…) 后面紧跟 .accessibilityLabel(…)(中间可以隔注释行);带文字的控件读的是自己的字,列在 textHelps 里。
-        let textHelps = [".help(L10n.t(\"重置\"))", ".help(L10n.t(\"在设置中查看 Last.fm\"))",
+        let textHelps = [".help(L10n.t(\"重置\"))", ".help(L10n.t(destination == .listenBrainz ? \"在设置中查看 ListenBrainz\" : \"在设置中查看 Last.fm\"))",
+                         ".help(love.failed ? ListeningLoveCoordinator.failureNote(service) : \"\")",
                          ".help(L10n.t(\"近 12 周的收听热力", ".help(L10n.t(\"在 Apple Music 中打开\"))",
                          // 简介面板带链接的那几行(「网页」、Megalobiz 和 AMLL 的「来源」),读的是「平台名 ↗」。
                          ".help(help ?? \"\")"]
@@ -2519,11 +2520,12 @@ func runSourceContractSurfaceTests() {
             expectEqual(sourceHas(lwv, "UserDefaults.standard.set(true, forKey: LyricsWindowSession.miniModeKey)\n        isSwitchingForm = true")
                         && sourceHas(lwv, "UserDefaults.standard.set(false, forKey: LyricsWindowSession.miniModeKey)\n        isSwitchingForm = true"), true,
                         "歌词窗口: 进出迷你一开始就进入切换态")
-            // 播控排两侧只放随机 / 循环,够不到就空着占位;Last.fm 喜欢只进「⋯」菜单(07 章决策 54)。
+            // 播控排两侧只放随机 / 循环,够不到就空着占位;喜欢只进「⋯」菜单(07 章决策 54),打到统计来源那一边(12 章 §10)。
             expectEqual(lwv.contains("LastfmLoveTransportButton"), false,
                         "歌词窗口: 播控排不放 Last.fm 喜欢的心")
-            expectEqual(lwv.contains("LastfmLoveMenuRow()"), true,
-                        "歌词窗口: 「⋯」菜单里有 Last.fm 喜欢")
+            expectEqual(lwv.contains("ListeningLoveMenuRow()") && sourceBody("private struct ListeningLoveMenuRow: View {", in: lwv)
+                            .contains("ListeningLoveCoordinator.shared"), true,
+                        "歌词窗口: 「⋯」菜单里有喜欢,经 ListeningLoveCoordinator")
             // 窗口动作胶囊的图标要有悬停 / 按下态,底块不参与布局(07 章「窗口动作胶囊」)。
             expectEqual(lwv.contains(".buttonStyle(WindowActionButtonStyle(onArtwork: hasArtworkBackground))"), true,
                         "窗口动作胶囊: 图标走带悬停态的按钮样式")

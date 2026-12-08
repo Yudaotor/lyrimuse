@@ -392,9 +392,9 @@ final class WebLyricsScreenRenderer {
             NSApp.publisher(for: \.effectiveAppearance).sink { [weak self] _ in self?.scheduleCommit() },
             PlaybackCoordinator.shared.$soundVolume.removeDuplicates().sink { [weak self] _ in self?.scheduleCommit() },
             PlaybackCoordinator.shared.$trackLyricsOffsetMs.removeDuplicates().sink { [weak self] _ in self?.scheduleCommit() },
-            LastfmStatsService.shared.$nowPlayingCount.removeDuplicates().sink { [weak self] _ in self?.scheduleCommit() },
+            ListeningStatsHub.shared.objectWillChange.sink { [weak self] _ in self?.scheduleCommit() },
             moreMenu.objectWillChange.sink { [weak self] _ in self?.scheduleCommit() },
-            LastfmLoveModel.shared.objectWillChange.sink { [weak self] _ in self?.scheduleCommit() },
+            ListeningLoveCoordinator.shared.objectWillChange.sink { [weak self] _ in self?.scheduleCommit() },
             EditorialNotesStore.shared.objectWillChange.sink { [weak self] _ in self?.scheduleCommit() },
             LastfmStatsService.shared.objectWillChange.sink { [weak self] _ in
                 guard let self, self.menu == .charts || self.menu == .info else { return }
@@ -418,7 +418,7 @@ final class WebLyricsScreenRenderer {
 
     func stop() {
         EditorialNotesStore.shared.release()
-        if moreMenuTrack != nil { LastfmLoveModel.shared.release() }
+        if moreMenuTrack != nil { ListeningLoveCoordinator.shared.release() }
         moreMenuTrack = nil
         timer?.invalidate()
         timer = nil
@@ -650,7 +650,7 @@ final class WebLyricsScreenRenderer {
                 LyricsMoreMenuModel.openChartEntry(entries[index], kind: chartKind)
             }
         case .lastfmLove:
-            LastfmLoveModel.shared.toggle()
+            ListeningLoveCoordinator.shared.toggle()
         case .platform:
             menu = .none
         }
@@ -1107,12 +1107,12 @@ final class WebLyricsScreenRenderer {
     }
 
     /// 「…」菜单刚打开、或开着时换了歌:刷新资料库状态和平台链接(同歌词窗口开菜单时 `moreMenu.refresh`);
-    /// Last.fm「喜欢」那一行开着菜单时才去取状态。
+    /// 「喜欢」那一行开着菜单时才去取状态(`ListeningLoveCoordinator`)。
     private func syncMoreMenu() {
         let track = menu == .more ? "\(playback.title)|\(playback.artist)|\(playback.album)" : nil
         guard track != moreMenuTrack else { return }
-        if moreMenuTrack == nil, track != nil { LastfmLoveModel.shared.retain() }
-        if moreMenuTrack != nil, track == nil { LastfmLoveModel.shared.release() }
+        if moreMenuTrack == nil, track != nil { ListeningLoveCoordinator.shared.retain() }
+        if moreMenuTrack != nil, track == nil { ListeningLoveCoordinator.shared.release() }
         moreMenuTrack = track
         if track != nil { moreMenu.refresh(title: playback.title, artist: playback.artist, album: playback.album) }
     }
@@ -1151,11 +1151,11 @@ final class WebLyricsScreenRenderer {
         if editorial.song != nil { items.append(row(L10n.t("显示歌曲简介"), .showEditorial(.song))) }
         if editorial.artist != nil { items.append(row(L10n.t("显示歌手简介"), .showEditorial(.artist))) }
         if editorial.album != nil { items.append(row(L10n.t("显示专辑简介"), .showEditorial(.album))) }
-        let love = LastfmLoveModel.shared
-        if love.target != nil {
+        let love = ListeningLoveCoordinator.shared
+        if love.available, let service = love.service {
             let loved = love.loved == true
-            items.append(row(L10n.t(loved ? "已在 Last.fm 上喜欢" : "在 Last.fm 上喜欢"), .lastfmLove,
-                             trailing: loved ? "checkmark" : nil))
+            items.append(row(ListeningLoveCoordinator.title(service: service, loved: loved), .lastfmLove,
+                             trailing: love.failed ? "exclamationmark.circle" : (loved ? "checkmark" : nil)))
         }
         if LastfmStatsService.shared.isConnected { items.append(row(L10n.t("你的常听"), .showCharts)) }
         items.append(.offset)
@@ -1209,12 +1209,11 @@ final class WebLyricsScreenRenderer {
                                                    webPlatformID: PlaybackCoordinator.shared.resolvedWebPlatformID) {
             rows.append(.init(label: L10n.t("网页"), value: LyricsWindowView.platformDisplayName(link.platform), link: link.url))
         }
-        let stats = LastfmStatsService.shared
-        if stats.isConnected {
+        if let stats = ListeningStatsHub.shared.source {
             if let n = stats.nowPlayingCount {
                 rows.append(.init(label: L10n.t("累计"), value: String(format: L10n.t("第 %@ 次收听"), "\(n)")))
             }
-            if let span = stats.nowPlayingSpan, span.total > 0 {
+            if let span = stats.nowPlayingSpanDates {
                 if let first = span.first {
                     rows.append(.init(label: L10n.t("首次收听"),
                                       value: first.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale))))
@@ -1296,19 +1295,19 @@ final class WebLyricsScreenRenderer {
         pane.add(spring, forKey: "lyrimuse.web-lyrics-pane-x")
     }
 
-    /// 时间行正中的「收听次数」(连了 Last.fm 才有),同歌词窗口 `NowPlayingCountBadge`;换歌时请它取一次数。
+    /// 时间行正中的「收听次数」(统计来源那一边有数时才有),同歌词窗口 `NowPlayingCountBadge`;换歌、换了数据源时请它取一次数。
     private var countText: String? {
-        guard LastfmStatsService.shared.isConnected, !playback.title.isEmpty,
-              let n = LastfmStatsService.shared.nowPlayingCount else { return nil }
+        guard !playback.title.isEmpty, let n = ListeningStatsHub.shared.source?.nowPlayingCount else { return nil }
         return String(format: L10n.t("收听次数：%@"), "\(n)")
     }
 
     private func refreshCount() {
-        let key = "\(playback.artist)|\(playback.title)"
+        let hub = ListeningStatsHub.shared
+        let key = "\(playback.artist)|\(playback.title)|\(hub.currentService?.rawValue ?? "")"
         guard key != countKey else { return }
         countKey = key
-        guard !playback.title.isEmpty, LastfmStatsService.shared.isConnected else { return }
-        LastfmStatsService.shared.refreshNowPlayingCount(title: playback.title, artist: playback.artist)
+        guard !playback.title.isEmpty, let stats = hub.source else { return }
+        stats.refreshNowPlayingCount(title: playback.title, artist: playback.artist)
     }
 
     private func applyBackground(onArtwork: Bool) {

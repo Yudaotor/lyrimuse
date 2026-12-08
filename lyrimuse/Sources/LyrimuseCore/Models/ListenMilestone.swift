@@ -66,6 +66,8 @@ public struct ListenMilestoneLedger: Codable, Equatable, Sendable {
     public var shownToday: Int
     /// 上次看到的累计次数(含当时正在放的那一次)。nil = 还没看过:第一次只记下、不报,之前跨过的档不补报。
     public var lastSeenTotal: Int?
+    /// `lastSeenTotal` 是哪个服务的累计数(`ListeningService.rawValue`)。nil = 记这个字段之前存的,当 Last.fm。
+    public var totalSource: String?
 
     /// 每天最多报几次单曲里程碑。累计那一档很稀,不占这个名额。
     public static let dailyTrackLimit = 2
@@ -122,7 +124,14 @@ public struct ListenMilestoneLedger: Codable, Equatable, Sendable {
     /// 这次看到的累计次数 `ordinal`(含正在放的这一次)要不要报一档。会更新 `lastSeenTotal`。
     /// 第一次看到只记下;跨过的档离现在超过 `ListenMilestoneRules.staleTotalSlack` 次不报。
     public mutating func takeTotalMilestone(ordinal: Int) -> Int? {
-        guard let base = lastSeenTotal, ordinal + Self.accountSwitchDrop > base else {
+        takeTotalMilestone(ordinal: ordinal, source: ListeningService.lastfm.rawValue)
+    }
+
+    /// 同上,`source` 是这个累计数来自哪个服务:跟上次看到的不是同一个服务(换了统计来源)时只记下、不报,两边的累计数不能互相比。
+    public mutating func takeTotalMilestone(ordinal: Int, source: String) -> Int? {
+        let lastSource = totalSource ?? ListeningService.lastfm.rawValue
+        totalSource = source
+        guard lastSource == source, let base = lastSeenTotal, ordinal + Self.accountSwitchDrop > base else {
             lastSeenTotal = ordinal
             return nil
         }

@@ -152,8 +152,10 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var overlayLocked: Bool { settings.lockPosition }
     var soundVolume: Int? { PlaybackCoordinator.shared.soundVolume }
     var karaokeOn: Bool { settings.notchLyricsKaraoke }
-    var lastfmLoveAvailable: Bool { LastfmStatsService.shared.isConnected }
-    var lastfmLoved: Bool? { nil }
+    var loveAvailable: Bool { ListeningLoveCoordinator.shared.service != nil }
+    var loveService: ListeningService? { ListeningLoveCoordinator.shared.service }
+    var loved: Bool? { nil }
+    var loveFailed: Bool { false }
     var expandedLyricListHeight: CGFloat { settings.notchExpandedLyricListHeight }
 
     init() {

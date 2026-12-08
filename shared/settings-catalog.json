@@ -2832,6 +2832,14 @@
       "dest" : "account:listenBrainz",
       "path" : [
         "ListenBrainz",
+        "统计"
+      ],
+      "title" : "收听历史"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
         "规则"
       ],
       "title" : "统计来源"

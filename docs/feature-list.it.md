@@ -787,11 +787,12 @@ Gli ascolti fatti mentre Last.fm non è collegato vengono registrati sul Mac; un
 
 ### Scrobble anche su ListenBrainz
 
-Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così i due coincidono. Anche gli ascolti che il tuo iPhone invia a Last.fm si possono copiare in ListenBrainz. La sua pagina mostra anche gli ascolti di oggi, degli ultimi 7 giorni e totali, e gli ascolti recenti con copertina. Nella barra laterale, sotto Last.fm.
+Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così i due coincidono. Anche gli ascolti che il tuo iPhone invia a Last.fm si possono copiare in ListenBrainz. La sua pagina mostra anche gli ascolti di oggi, degli ultimi 7 giorni e totali, e gli ascolti recenti con copertina. Puoi anche mettere Mi piace ai brani su ListenBrainz, vedere quante volte hai ascoltato il brano in corso e consultare una mappa di calore degli ascolti ricavata da tutta la cronologia. Nella barra laterale, sotto Last.fm.
 
 - Disattivata di default
 - Impostazioni: ListenBrainz › Info account
 - Impostazioni: ListenBrainz › Statistiche › Scrobble recenti
+- Impostazioni: ListenBrainz › Statistiche › Cronologia ascolti
 - Impostazioni: ListenBrainz › Regole › Fonte delle statistiche
 
 <a id="feature-discord"></a>
@@ -995,7 +996,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 357 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 358 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1507,6 +1508,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 357 in tutto. 
 ### ListenBrainz › Statistiche
 
 - **Scrobble recenti**
+- **Cronologia ascolti**
 
 ### ListenBrainz › Regole
 

@@ -572,7 +572,6 @@
 "偏移" = "Kaydırma";
 "偏粗" = "Kalın";
 "偏细" = "İnce";
-"停播页、播放记录和今日收听显示 %@ 的数据" = "Bekleme sayfası, çalma geçmişi ve Bugün, %@ verilerini gösterir";
 "停止" = "Durdur";
 "停止搜索" = "Aramayı Durdur";
 "停止监视" = "İzlemeyi Durdur";
@@ -916,6 +915,7 @@
 "唱过的行比当前行暗多少" = "Söylenmiş satırların geçerli satırdan ne kadar koyu olacağı";
 "喜欢" = "Favorilere Ekle";
 "喜欢/取消喜欢" = "Favorilere Ekle/Çıkar";
+"喜欢（Last.fm / ListenBrainz）" = "Beğen (Last.fm / ListenBrainz)";
 "回到逐句编辑" = "Satır Düzenlemeye Dön";
 "因网络不可用已停止" = "Durduruldu: bağlantı yok";
 "因连续失败暂时跳过：%@" = "Art arda başarısız olduğu için geçici olarak atlandı: %@";
@@ -954,6 +954,7 @@
 "在 Last.fm 上打开" = "Last.fm’de Aç";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Last.fm veya ListenBrainz’de tüm listeyi gösteren bağlantı";
 "在 Last.fm 网站查看主页" = "Last.fm’de Profilimi Görüntüle";
+"在 ListenBrainz 上喜欢" = "ListenBrainz’de Beğen";
 "在 ListenBrainz 上查看" = "ListenBrainz’de Görüntüle";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegram’da @BotFather’a /newbot göndererek bir bot oluşturun ve verdiği jetonu “Bot Jetonu” alanına yapıştırın. Sonra botunuza bir mesaj gönderin ve tarayıcıda https://api.telegram.org/bot<jetonunuz>/getUpdates adresini açın. chat altındaki id, Chat ID’nizdir";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/apps adresinde bir uygulama oluşturun (From scratch) ve çalışma alanınızı seçin. “Incoming Webhooks” özelliğini açın, “Add New Webhook” düğmesini tıklayıp gönderilecek kanalı seçin, yetkilendirdikten sonra Webhook URL’sini kopyalayın";
@@ -987,6 +988,7 @@
 "在线 — %d" = "Çevrimiçi — %d";
 "在菜单栏里编辑…" = "Menü Çubuğunda Düzenle…";
 "在设置中查看 Last.fm" = "Last.fm’i Ayarlar’da Görüntüle";
+"在设置中查看 ListenBrainz" = "ListenBrainz’i Ayarlar’da Görüntüle";
 "在访达中显示" = "Finder’da Göster";
 "在访达中显示歌词文件" = "Şarkı Sözü Dosyasını Finder’da Göster";
 "在该浏览器的开发者菜单中开启「允许 Apple 事件中的 JavaScript」" = "Bu tarayıcının geliştirici menüsünde Apple Events’ten JavaScript’e izin veren seçeneği açın";
@@ -1097,6 +1099,7 @@
 "导入的文件" = "İçe aktarılan dosya";
 "导入的歌词" = "İçe Aktarılan Sözler";
 "导出…" = "Dışa Aktar…";
+"导出失败，改为逐页读取" = "Dışa aktarılamadı, sayfa sayfa okunuyor";
 "导出失败：%@" = "Dışa aktarılamadı: %@";
 "导出时间 %1$@，来自 %2$@" = "%1$@ tarihinde %2$@ aygıtından dışa aktarıldı";
 "导出时间 %@" = "Dışa aktarma: %@";
@@ -1211,12 +1214,14 @@
 "已匹配：%@" = "Eşleşti: %@";
 "已取消喜欢" = "Favorilerden çıkarıldı";
 "已取消纯音乐标记" = "Enstrümantal işareti kaldırıldı";
+"已同步 %@ 次收听" = "%@ dinleme eşzamanlandı";
 "已启用 %@ 个" = "%@ etkin";
 "已启用的歌词源均未找到可用的候选" = "Hiçbir Kaynakta Şarkı Sözü Yok";
 "已唱变暗" = "Söyleneni Karart";
 "已唱颜色" = "Söylenmiş Kısım Rengi";
 "已喜欢" = "Favorilere eklendi";
 "已在 Last.fm 上喜欢" = "Last.fm’de Beğenildi";
+"已在 ListenBrainz 上喜欢" = "ListenBrainz’de Beğenildi";
 "已在「%@」中打开。保存后自动应用：带时间戳的内容存为同步歌词，不带时间戳的存为纯文本" = "%@ uygulamasında açıldı. İşiniz bitince kaydedin: zaman damgalı satırlar eşzamanlı şarkı sözü, zaman damgasız metin düz metin olarak kaydedilir";
 "已在「%@」中打开。逐字歌词仅修改文字，请勿改动每行开头的时间，保存后自动应用" = "%@ uygulamasında açıldı. Kelime kelime şarkı sözlerinde yalnızca kelimeleri değiştirin, her satırın başındaki zamana dokunmayın; kaydedince değişiklikler uygulanır";
 "已在「%@」中打开，保存后自动应用" = "%@ uygulamasında açıldı; kaydedince değişiklikler uygulanır";
@@ -1675,6 +1680,7 @@
 "播放记录" = "Dinleme Geçmişi";
 "播放过的歌曲将显示在这里" = "Çaldığınız parçalar burada görünür";
 "播放进度" = "Çalma Konumu";
+"收听历史" = "Dinleme Geçmişi";
 "收听提交失败，%@ 首待重发" = "Gönderim başarısız, %@ dinleme yeniden gönderilmeyi bekliyor";
 "收听时段" = "Dinleme Saatleri";
 "收听时段与歌手" = "Dinleme Saatleri ve Sanatçılar";
@@ -1684,6 +1690,7 @@
 "收听次数" = "Dinleme Sayısı";
 "收听次数：%@" = "Dinleme sayısı: %@";
 "收听热力图" = "Dinleme Isı Haritası";
+"收听统计和喜欢使用 %@" = "Dinleme istatistikleri ve beğeniler %@ kullanır";
 "收听记录" = "Dinleme geçmişi";
 "收听足迹" = "Geçmişe Bakış";
 "收听里程碑" = "Dinleme Dönüm Noktaları";
@@ -2030,6 +2037,7 @@
 "未知歌手" = "Bilinmeyen Sanatçı";
 "未知错误" = "bilinmeyen hata";
 "未签名" = "İmzasız";
+"未能同步到 %@" = "%@ ile eşzamanlanamadı";
 "未能获取最近记录" = "Son skroplamalar yüklenemedi";
 "未能识别歌词内容" = "Dosyada şarkı sözü tanınmadı";
 "未能跳过此广告" = "Bu reklam atlanamadı";
@@ -2305,6 +2313,7 @@
 "正在安装…" = "Yükleniyor…";
 "正在导入…" = "İçe aktarılıyor…";
 "正在导入监视文件夹中的新文件…" = "İzlenen klasördeki yeni dosyalar içe aktarılıyor…";
+"正在导出收听历史" = "Dinleme geçmişi dışa aktarılıyor";
 "正在应用到歌词引擎…" = "Şarkı sözü motoruna uygulanıyor…";
 "正在搜索歌词…" = "Şarkı sözü aranıyor…";
 "正在搜索：%@" = "Aranıyor: %@";
@@ -3139,6 +3148,7 @@
 "连接 Apple Music" = "Apple Music’e Bağlan";
 "连接 Last.fm" = "Last.fm’e Bağlan";
 "连接 Last.fm 后才显示" = "Yalnızca Last.fm bağlıyken gösterilir";
+"连接 Last.fm 或 ListenBrainz 后才显示" = "Yalnızca Last.fm veya ListenBrainz bağlıyken gösterilir";
 "连接 Last.fm 账号" = "Last.fm Hesabını Bağla";
 "连接 Last.fm…" = "Last.fm’e Bağlan…";
 "连接 Last.fm，记录你收听的每一首歌" = "Çaldığınız her parçanın kaydını tutmak için Last.fm’e bağlanın";
@@ -3249,6 +3259,7 @@
 "重新匹配整个歌词库已完成" = "Arşiv Yeniden Eşleştirmesi Bitti";
 "重新匹配整个歌词库已暂停" = "Arşiv Yeniden Eşleştirmesi Duraklatıldı";
 "重新匹配整个歌词库？" = "Tüm şarkı sözü arşivi yeniden eşleştirilsin mi?";
+"重新同步" = "Yeniden Eşzamanla";
 "重新打开授权页面" = "Yetkilendirme Sayfasını Yeniden Aç";
 "重新授权" = "Yeniden Yetkilendir";
 "重新搜索" = "Yeniden Ara";

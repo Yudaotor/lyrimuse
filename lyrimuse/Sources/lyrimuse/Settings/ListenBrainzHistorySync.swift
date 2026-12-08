@@ -1,0 +1,607 @@
+import Combine
+import Foundation
+import LyrimuseCore
+import os
+
+private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listenbrainz-history")
+
+/// ListenBrainz 收听历史的汇总(按天、按钟点、按写法计数,不存逐条收听;`ListenBrainzHistory`),「第 N 次听」、热力图、停播页走势图用。
+///
+/// - 首次全量:建导出任务(`POST /1/export/`,带令牌)→ 轮询到完成 → 下载 ZIP → 解出
+///   `listens/<年>/<月>.jsonl` 记进汇总 → 删掉这份导出。建不了、做失败、15 分钟没做完、下载或解包失败,都退回往回翻 `listens`
+///   (每页 1000 条,经同一个限速闸,断点落盘,中断后接着翻)。
+/// - 之后每轮只重数尾段(`listens?min_ts=<定账水位>`),早于三天前的并进定账。
+/// - 汇总和断点落盘(`lyrimuse-listenbrainz-history.json` / `-checkpoint.json`),换账号整份丢。连着本机假服务器
+///   (`debug/listenbrainz-server`)时不落盘。
+/// 见 12 章决策 127。
+@MainActor
+final class ListenBrainzHistorySync: ObservableObject {
+    enum Phase: Equatable {
+        case idle
+        /// 导出任务排队或在做;服务端给的进度说明。
+        case exporting(String?)
+        case downloading
+        /// 往回翻 listens:第几页 / 大约共几页。
+        case paging(page: Int, total: Int?)
+        case done
+        case failed
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    /// 这一轮首次全量是导出失败后改成逐页读取的。
+    @Published private(set) var exportFellBack = false
+    /// 被限速停着时到什么时候;没停着 nil。
+    @Published private(set) var rateLimitedUntil: Date?
+    @Published private(set) var dailyCounts: [String: Int] = [:]
+    @Published private(set) var hourlyCounts: [String: [Int]] = [:]
+    /// 写法族 → 次数和最早 / 最近一次(`ListenBrainzHistory.familyIndex`)。
+    @Published private(set) var families: [String: ListenBrainzHistory.FamilyStat] = [:]
+    /// 汇总建成过(首次全量做完)。
+    @Published private(set) var ready = false
+    /// 写法族索引按当前汇总建好了(「第 N 次」看它,建好之前不显示)。
+    @Published private(set) var indexReady = false
+    /// 汇总里一共多少条收听。
+    @Published private(set) var listenCount = 0
+    /// 尾段最近一次取全的时刻(秒):在它之后进 LB 的收听汇总里还没有。
+    @Published private(set) var coveredThrough: Int64?
+    @Published private(set) var lastSyncedAt: Date?
+    /// `debug/listenbrainz-history` 盖着的状态;nil = 照真的。
+    @Published private(set) var debugPreview: ListenBrainzHistoryPreview?
+
+    /// 导出最多等多久,超了按失败算、改逐页读取。
+    nonisolated static let exportTimeout: TimeInterval = 15 * 60
+    nonisolated static let exportPollInterval: TimeInterval = 5
+    /// 尾段两次刷新的最短间隔(强刷除外)。
+    static let tailTTL: TimeInterval = 30
+    /// 逐页读取时每翻几页落一次断点。
+    static let checkpointEvery = 5
+
+    private struct Stored: Codable {
+        var schema: Int
+        var user: String
+        var settled: ListenBrainzHistory.Aggregate
+        var settledThrough: Int64
+        var tail: ListenBrainzHistory.Aggregate
+        var coveredThrough: Int64?
+        var syncedAt: Date?
+        /// 首次全量是怎么建的:export / paging。
+        var source: String
+    }
+
+    private struct Checkpoint: Codable {
+        var user: String
+        var cutoff: Int64
+        var exportID: Int?
+        var exportRequestedAt: Date?
+        var exportFellBack: Bool
+        var pager: ListenBrainzHistory.BackfillPager?
+    }
+
+    private static let schema = 1
+    /// 这个进程里请 Last.fm 那边套用过别名表了(只请一次:算一次要几秒 CPU)。
+    private static var aliasesRequested = false
+    private static let storeURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-history.json")
+    private static let checkpointURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-history-checkpoint.json")
+
+    private unowned let owner: ListenBrainzStatsService
+    private var stored: Stored?
+    private var loadedUser: String?
+    private var loading = false
+    private var epoch = 0
+    private var syncTask: Task<Void, Never>?
+    private var tailTask: Task<Void, Never>?
+    private var lastTailAt: Date?
+    private var pendingEnsure = false
+    private var indexTask: Task<Void, Never>?
+    private var saveTask: Task<Void, Never>?
+
+    init(owner: ListenBrainzStatsService) {
+        self.owner = owner
+    }
+
+    /// 首次全量在跑(汇总还不完整,按天算的数不能用)。
+    var fullSyncing: Bool {
+        switch phase {
+        case .exporting, .downloading, .paging: return !ready
+        default: return false
+        }
+    }
+
+    var pagingProgress: (page: Int, total: Int)? {
+        if case .paging(let page, let total) = phase, let total { return (page, max(total, page)) }
+        return nil
+    }
+
+    // MARK: - 账号
+
+    /// 账号变了(连上、断开、换人、切到假服务器):清空,有账号就读盘上那份。
+    func accountChanged(user: String?) {
+        let next = user?.lowercased()
+        guard next != loadedUser else { return }
+        epoch += 1
+        syncTask?.cancel()
+        syncTask = nil
+        tailTask?.cancel()
+        tailTask = nil
+        indexTask?.cancel()
+        loadedUser = next
+        stored = nil
+        lastTailAt = nil
+        phase = .idle
+        exportFellBack = false
+        rateLimitedUntil = nil
+        dailyCounts = [:]
+        hourlyCounts = [:]
+        families = [:]
+        ready = false
+        indexReady = false
+        listenCount = 0
+        coveredThrough = nil
+        lastSyncedAt = nil
+        loading = false
+        guard let next, owner.persists else { return }
+        loading = true
+        let e = epoch
+        let url = Self.storeURL
+        Task.detached(priority: .utility) { [weak self] in
+            let snap = FileIO.read(url).flatMap { FileIO.decodeJSON(Stored.self, from: $0, source: url) }
+            await self?.finishLoad(snap, user: next, epoch: e)
+        }
+    }
+
+    private func finishLoad(_ snap: Stored?, user: String, epoch e: Int) {
+        guard e == epoch else { return }
+        loading = false
+        if let snap, snap.schema == Self.schema, snap.user == user {
+            stored = snap
+            publish(snap)
+            phase = .done
+        }
+        if pendingEnsure {
+            pendingEnsure = false
+            ensureSynced(force: false)
+        }
+    }
+
+    // MARK: - 对外
+
+    /// 没建过就开始首次全量(或接着断点);建过就按节流重数尾段。
+    func ensureSynced(force: Bool) {
+        guard debugPreview == nil, owner.endpoint != nil else { return }
+        guard !loading else {
+            pendingEnsure = true
+            return
+        }
+        if stored != nil {
+            refreshTail(force: force)
+        } else if syncTask == nil {
+            startFirstSync()
+        }
+    }
+
+    /// 丢掉汇总,从头再建一次。
+    func resync() {
+        guard debugPreview == nil, owner.endpoint != nil, syncTask == nil else { return }
+        tailTask?.cancel()
+        tailTask = nil
+        stored = nil
+        ready = false
+        indexReady = false
+        dailyCounts = [:]
+        hourlyCounts = [:]
+        families = [:]
+        listenCount = 0
+        coveredThrough = nil
+        if owner.persists {
+            FileIO.remove(Self.storeURL)
+            FileIO.remove(Self.checkpointURL)
+        }
+        startFirstSync()
+    }
+
+    // MARK: - 发布
+
+    private func publish(_ s: Stored) {
+        let merged = s.settled.merged(with: s.tail)
+        dailyCounts = merged.days
+        hourlyCounts = merged.hours
+        listenCount = merged.count
+        coveredThrough = s.coveredThrough
+        lastSyncedAt = s.syncedAt
+        ready = true
+        rebuildFamilies(merged)
+    }
+
+    /// 写法族索引在后台建(几千种写法 × 每种几次 ICU 繁简变换)。别名表也读 `PlayCountFold` 全局那份,跟 Last.fm 同一把尺子。
+    private func rebuildFamilies(_ aggregate: ListenBrainzHistory.Aggregate) {
+        if !Self.aliasesRequested {
+            Self.aliasesRequested = true
+            LastfmStatsService.shared.ensureLocalAliasesApplied()
+        }
+        indexTask?.cancel()
+        let e = epoch
+        indexTask = Task { [weak self] in
+            let index = await Task.detached(priority: .utility) { ListenBrainzHistory.familyIndex(aggregate) }.value
+            guard let self, !Task.isCancelled, e == self.epoch else { return }
+            self.families = index
+            self.indexReady = true
+            self.owner.historyIndexChanged()
+        }
+    }
+
+    /// 别名表换了一版:按现有汇总重建族索引。
+    func aliasTablesChanged() {
+        guard let s = stored else { return }
+        rebuildFamilies(s.settled.merged(with: s.tail))
+    }
+
+    private func save(_ s: Stored) {
+        guard owner.persists else { return }
+        saveTask?.cancel()
+        let url = Self.storeURL
+        let previous = saveTask
+        saveTask = Task.detached(priority: .utility) {
+            await previous?.value
+            guard let data = try? JSONEncoder().encode(s) else { return }
+            FileIO.write(data, to: url)
+        }
+    }
+
+    private func saveCheckpoint(_ cp: Checkpoint?) {
+        guard owner.persists else { return }
+        let url = Self.checkpointURL
+        Task.detached(priority: .utility) {
+            guard let cp, let data = try? JSONEncoder().encode(cp) else {
+                FileIO.remove(url)
+                return
+            }
+            FileIO.write(data, to: url)
+        }
+    }
+
+    // MARK: - 尾段
+
+    func refreshTail(force: Bool) {
+        guard debugPreview == nil, let s = stored, tailTask == nil, syncTask == nil, let ep = owner.endpoint else { return }
+        if !force, let last = lastTailAt, Date().timeIntervalSince(last) < Self.tailTTL { return }
+        lastTailAt = Date()
+        let e = epoch
+        let limiter = owner.limiter
+        tailTask = Task { [weak self] in
+            let result = await Self.collectTail(endpoint: ep, from: s.settledThrough, limiter: limiter)
+            await self?.finishTail(result, base: s, epoch: e)
+        }
+    }
+
+    private nonisolated static func collectTail(endpoint: ListenBrainzEndpoint, from settledThrough: Int64,
+                                                limiter: ListenBrainzRateLimiter)
+        async -> Result<(listens: [ListenBrainzReadAPI.Listen], at: Int64), ListenBrainzStatsService.FetchError> {
+        let startedAt = Int64(Date().timeIntervalSince1970)
+        var collector = ListenBrainzHistory.TailCollector(settledThrough: settledThrough)
+        var minTs: Int64? = collector.firstMinTs
+        while let m = minTs, !Task.isCancelled {
+            let url = ListenBrainzReadAPI.listensURL(root: endpoint.root, user: endpoint.user, count: ListenBrainzHistory.pageSize, minTs: m)
+            switch await ListenBrainzStatsService.fetch(url, operation: "listens-history-tail", limiter: limiter,
+                                                        parse: { ListenBrainzReadAPI.parseListens($0) }) {
+            case .success(let page): minTs = collector.add(page.listens, requested: ListenBrainzHistory.pageSize)
+            case .failure(let e): return .failure(e)
+            }
+        }
+        return .success((collector.listens, startedAt))
+    }
+
+    private func finishTail(_ result: Result<(listens: [ListenBrainzReadAPI.Listen], at: Int64), ListenBrainzStatsService.FetchError>,
+                            base: Stored, epoch e: Int) {
+        tailTask = nil
+        guard e == epoch, debugPreview == nil, var s = stored, s.settledThrough == base.settledThrough else { return }
+        switch result {
+        case .success(let r):
+            let cutoff = Int64(Date().timeIntervalSince1970 - ListenBrainzHistory.tailWindow)
+            let next = ListenBrainzHistory.settle(settled: s.settled, settledThrough: s.settledThrough, tailListens: r.listens,
+                                                  cutoff: cutoff, calendar: .current)
+            s.settled = next.settled
+            s.settledThrough = next.settledThrough
+            s.tail = next.tail
+            s.coveredThrough = r.at
+            s.syncedAt = Date()
+            stored = s
+            rateLimitedUntil = nil
+            publish(s)
+            save(s)
+        case .failure(let err):
+            if case .rateLimited = err { rateLimitedUntil = Date().addingTimeInterval(ListenBrainzStatsService.maxRateWait) }
+            logger.notice("listenbrainz: history tail refresh failed")
+        }
+    }
+
+    // MARK: - 首次全量
+
+    private func startFirstSync() {
+        guard let ep = owner.endpoint else { return }
+        let e = epoch
+        let persists = owner.persists
+        let limiter = owner.limiter
+        let allowExport = owner.allowsWrites(to: ep)
+        phase = .idle
+        rateLimitedUntil = nil
+        syncTask = Task { [weak self] in
+            var cp: Checkpoint?
+            if persists {
+                let url = Self.checkpointURL
+                cp = await Task.detached(priority: .utility) {
+                    FileIO.read(url).flatMap { FileIO.decodeJSON(Checkpoint.self, from: $0, source: url) }
+                }.value
+            }
+            guard let self else { return }
+            await self.runFirstSync(endpoint: ep, checkpoint: cp?.user == ep.user.lowercased() ? cp : nil,
+                                    allowExport: allowExport, limiter: limiter, epoch: e)
+        }
+    }
+
+    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, allowExport: Bool,
+                              limiter: ListenBrainzRateLimiter, epoch e: Int) async {
+        let user = ep.user.lowercased()
+        var cp = checkpoint ?? Checkpoint(user: user, cutoff: Int64(Date().timeIntervalSince1970 - ListenBrainzHistory.tailWindow),
+                                          exportID: nil, exportRequestedAt: nil, exportFellBack: false, pager: nil)
+        var settled: ListenBrainzHistory.Aggregate?
+        var source = "paging"
+        if cp.pager == nil, !cp.exportFellBack {
+            if allowExport, !ep.token.isEmpty {
+                settled = await runExport(endpoint: ep, checkpoint: &cp, limiter: limiter, epoch: e)
+                source = "export"
+            } else {
+                logger.notice("listenbrainz: history export skipped, reading pages")
+            }
+            guard e == epoch, !Task.isCancelled else { return }
+            if settled == nil {
+                cp.exportFellBack = allowExport && !ep.token.isEmpty
+                cp.exportID = nil
+                cp.pager = ListenBrainzHistory.BackfillPager(cutoff: cp.cutoff)
+                saveCheckpoint(cp)
+            }
+        }
+        exportFellBack = cp.exportFellBack
+        if settled == nil {
+            source = "paging"
+            settled = await runPaging(endpoint: ep, checkpoint: &cp, limiter: limiter, epoch: e)
+        }
+        guard e == epoch, !Task.isCancelled else { return }
+        syncTask = nil
+        guard let settled else {
+            phase = .failed
+            return
+        }
+        let s = Stored(schema: Self.schema, user: user, settled: settled, settledThrough: cp.cutoff, tail: .init(),
+                       coveredThrough: nil, syncedAt: Date(), source: source)
+        stored = s
+        saveCheckpoint(nil)
+        publish(s)
+        save(s)
+        phase = .done
+        logger.notice("listenbrainz: history synced source=\(source, privacy: .public) listens=\(settled.count, privacy: .public)")
+        refreshTail(force: true)
+    }
+
+    /// 走导出接口拿全量;任何一步不成返回 nil(调用方改逐页读取)。
+    private func runExport(endpoint ep: ListenBrainzEndpoint, checkpoint cp: inout Checkpoint, limiter: ListenBrainzRateLimiter,
+                           epoch e: Int) async -> ListenBrainzHistory.Aggregate? {
+        phase = .exporting(nil)
+        var task: ListenBrainzHistory.ExportTask?
+        if let id = cp.exportID {
+            task = ListenBrainzHistory.ExportTask(id: id, status: nil, progress: nil)
+        } else {
+            switch await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportCreateURL(root: ep.root), ep, method: "POST"),
+                                                       operation: "export-create", limiter: limiter) {
+            case .success(let r) where (200..<300).contains(r.status):
+                task = ListenBrainzHistory.parseExportTask(r.data)
+            case .success(let r) where r.status == 400:
+                // 这个账号已经有一个排着或在做的导出:接着等它。
+                if case .success(let list) = await ListenBrainzStatsService.send(
+                    Self.authorized(ListenBrainzHistory.exportListURL(root: ep.root), ep, method: "GET"),
+                    operation: "export-list", limiter: limiter), (200..<300).contains(list.status) {
+                    task = ListenBrainzHistory.pendingExport(inList: list.data)
+                }
+            default:
+                break
+            }
+            guard let t = task else {
+                logger.notice("listenbrainz: history export could not be created")
+                return nil
+            }
+            cp.exportID = t.id
+            cp.exportRequestedAt = Date()
+            saveCheckpoint(cp)
+        }
+        guard let id = task?.id else { return nil }
+        let deadline = (cp.exportRequestedAt ?? Date()).addingTimeInterval(Self.exportTimeout)
+        var completed = false
+        while !completed {
+            guard e == epoch, !Task.isCancelled else { return nil }
+            guard Date() < deadline else {
+                logger.notice("listenbrainz: history export timed out id=\(id, privacy: .public)")
+                return nil
+            }
+            switch await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportTaskURL(root: ep.root, id: id), ep, method: "GET"),
+                                                       operation: "export-status", limiter: limiter) {
+            case .success(let r) where (200..<300).contains(r.status):
+                let t = ListenBrainzHistory.parseExportTask(r.data)
+                switch t?.status {
+                case .completed: completed = true
+                case .failed:
+                    logger.notice("listenbrainz: history export failed on the server id=\(id, privacy: .public)")
+                    return nil
+                default:
+                    phase = .exporting(t?.progress)
+                }
+            case .success(let r) where r.status == 404:
+                return nil
+            case .failure(.rateLimited):
+                rateLimitedUntil = await limiter.cooldownUntil() ?? Date().addingTimeInterval(ListenBrainzStatsService.maxRateWait)
+            default:
+                break
+            }
+            if !completed { try? await Task.sleep(for: .seconds(Self.exportPollInterval)) }
+        }
+        rateLimitedUntil = nil
+        phase = .downloading
+        guard case .success(let file) = await ListenBrainzStatsService.download(
+            Self.authorized(ListenBrainzHistory.exportDownloadURL(root: ep.root, id: id), ep, method: "GET"),
+            operation: "export-download", limiter: limiter)
+        else { return nil }
+        let cutoff = cp.cutoff
+        let parsed: ListenBrainzHistory.Aggregate? = await Task.detached(priority: .utility) {
+            defer { FileIO.remove(file) }
+            guard let data = FileIO.read(file) else { return nil }
+            do {
+                return try ListenBrainzHistory.aggregateExport(data, cutoff: cutoff, calendar: .current).settled
+            } catch {
+                return nil
+            }
+        }.value
+        guard let parsed else {
+            logger.notice("listenbrainz: history export archive unreadable id=\(id, privacy: .public)")
+            return nil
+        }
+        // 用完删掉这份导出(LB 设置页导出列表里不留它);删不掉不影响结果。
+        _ = await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportDeleteURL(root: ep.root, id: id), ep, method: "POST"),
+                                                operation: "export-delete", limiter: limiter)
+        return parsed
+    }
+
+    /// 往回翻 listens 直到最早一条。限速就等解禁接着翻;别的失败连续 3 次停下(断点留着,下次接着翻)。
+    private func runPaging(endpoint ep: ListenBrainzEndpoint, checkpoint cp: inout Checkpoint, limiter: ListenBrainzRateLimiter,
+                           epoch e: Int) async -> ListenBrainzHistory.Aggregate? {
+        guard var pager = cp.pager else { return nil }
+        var failures = 0
+        let total = owner.overview.map { max(1, ($0.total + ListenBrainzHistory.pageSize - 1) / ListenBrainzHistory.pageSize) }
+        phase = .paging(page: pager.pages, total: total)
+        while !pager.done {
+            guard e == epoch, !Task.isCancelled else { return nil }
+            let url = ListenBrainzReadAPI.listensURL(root: ep.root, user: ep.user, count: ListenBrainzHistory.pageSize, maxTs: pager.nextMaxTs)
+            switch await ListenBrainzStatsService.fetch(url, operation: "listens-history", limiter: limiter,
+                                                        parse: { ListenBrainzReadAPI.parseListens($0) }) {
+            case .success(let page):
+                failures = 0
+                rateLimitedUntil = nil
+                pager.add(page.listens, requested: ListenBrainzHistory.pageSize, calendar: .current)
+                phase = .paging(page: pager.pages, total: total)
+                if pager.pages % Self.checkpointEvery == 0 {
+                    cp.pager = pager
+                    saveCheckpoint(cp)
+                }
+            case .failure(.rateLimited):
+                let until = await limiter.cooldownUntil() ?? Date().addingTimeInterval(ListenBrainzStatsService.maxRateWait)
+                rateLimitedUntil = until
+                cp.pager = pager
+                saveCheckpoint(cp)
+                try? await Task.sleep(for: .seconds(max(1, min(300, until.timeIntervalSinceNow))))
+            case .failure:
+                failures += 1
+                cp.pager = pager
+                saveCheckpoint(cp)
+                guard failures < 3 else {
+                    logger.notice("listenbrainz: history paging stopped page=\(pager.pages, privacy: .public)")
+                    return nil
+                }
+                try? await Task.sleep(for: .seconds(Double(5 * failures)))
+            }
+        }
+        cp.pager = pager
+        return pager.partial
+    }
+
+    private nonisolated static func authorized(_ url: URL?, _ ep: ListenBrainzEndpoint, method: String) -> URLRequest? {
+        guard let url else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        req.timeoutInterval = 30
+        req.setValue("Token " + ep.token, forHTTPHeaderField: "Authorization")
+        return req
+    }
+
+    // MARK: - 调试
+
+    /// `debug/listenbrainz-history?state=…`:当作这种状态来画,只改内存、不发请求;nil(`auto`)交还。
+    func setDebugPreview(_ preview: ListenBrainzHistoryPreview?) {
+        debugPreview = preview
+        guard let preview else {
+            rateLimitedUntil = nil
+            exportFellBack = false
+            if let s = stored {
+                publish(s)
+                phase = .done
+            } else {
+                ready = false
+                indexReady = false
+                dailyCounts = [:]
+                hourlyCounts = [:]
+                families = [:]
+                phase = .idle
+                ensureSynced(force: true)
+            }
+            return
+        }
+        syncTask?.cancel()
+        syncTask = nil
+        tailTask?.cancel()
+        tailTask = nil
+        rateLimitedUntil = nil
+        exportFellBack = false
+        switch preview.state {
+        case .exporting:
+            phase = .exporting(nil)
+            ready = false
+        case .paging:
+            let total = 14
+            phase = .paging(page: max(1, Int((Double(total) * preview.progress).rounded())), total: total)
+            ready = false
+        case .exportFailed:
+            exportFellBack = true
+            phase = .paging(page: 3, total: 14)
+            ready = false
+        case .rateLimited:
+            phase = .paging(page: 6, total: 14)
+            rateLimitedUntil = Date().addingTimeInterval(60)
+            ready = false
+        case .failed:
+            phase = .failed
+            ready = false
+        case .done:
+            phase = .done
+            if stored == nil { ready = !dailyCounts.isEmpty }
+        }
+        if !ready {
+            dailyCounts = [:]
+            hourlyCounts = [:]
+            families = [:]
+            indexReady = false
+        }
+        owner.historyIndexChanged()
+    }
+
+    var debugState: [String: Any] {
+        var out: [String: Any] = [
+            "ready": ready,
+            "listens": listenCount,
+            "days": dailyCounts.count,
+            "families": families.count,
+            "exportFellBack": exportFellBack,
+            "preview": debugPreview.map { $0.state.rawValue as Any } ?? NSNull(),
+        ]
+        switch phase {
+        case .idle: out["phase"] = "idle"
+        case .exporting(let p): out["phase"] = "exporting"; out["exportProgress"] = p ?? NSNull()
+        case .downloading: out["phase"] = "downloading"
+        case .paging(let page, let total): out["phase"] = "paging"; out["page"] = page; out["totalPages"] = total ?? NSNull()
+        case .done: out["phase"] = "done"
+        case .failed: out["phase"] = "failed"
+        }
+        if let s = stored {
+            out["settledThrough"] = s.settledThrough
+            out["source"] = s.source
+        }
+        if let c = coveredThrough { out["coveredThrough"] = c }
+        if let until = rateLimitedUntil { out["rateLimitedUntil"] = ISO8601DateFormatter().string(from: until) }
+        return out
+    }
+}

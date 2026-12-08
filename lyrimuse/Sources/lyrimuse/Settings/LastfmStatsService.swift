@@ -2667,6 +2667,7 @@ final class LastfmStatsService: ObservableObject {
             localAliasesApplied = true
         }
         localAliasTables = tables
+        localAliasRevision &+= 1
         PlayCountFold.setLocalArtistAliases(tables.artists)
         PlayCountFold.setLocalTitleAliases(tables.titles)
         PlayCountFold.setEntityFamilyAliases(tables.entities)
@@ -3346,6 +3347,14 @@ final class LastfmStatsService: ObservableObject {
     }
 
     private static let localAliasRefreshInterval: TimeInterval = 300
+    /// 别名表每套用一版加一。ListenBrainz 的写法族索引(`ListenBrainzHistorySync`)跟着它重建,两边按同一份表归并。
+    @Published private(set) var localAliasRevision = 0
+
+    /// 别名表还没套用过(没连 Last.fm、写法索引没读过)时套用一次:ListenBrainz「第 N 次听」按写法族归并也读 `PlayCountFold` 全局那份表。
+    func ensureLocalAliasesApplied() {
+        guard !localAliasesApplied else { return }
+        refreshLocalAliases(rebuildFamilies: titleFormsLoaded)
+    }
     private var lastLocalAliasRefreshAt: Date?
     private var pendingLocalAliasRefresh: Task<Void, Never>?
 

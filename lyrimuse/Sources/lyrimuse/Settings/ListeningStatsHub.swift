@@ -47,6 +47,17 @@ protocol ListeningStatsSource: AnyObject {
     /// 「第 N 次听」那一格用的总数;没有时 nil,那一格不显示。
     func ordinalPlayCountTotal(artist: String, title: String) -> Int?
     func precedingRecentRows() -> [ListeningRecentTrack]?
+
+    // 正在放的这一首(歌词窗口时间行、「显示简介」、灵动岛耳朵、里程碑、网页歌词)
+    /// 「这是你第 N 次听」(已把正在放的这一次算进去);取不到时 nil,展示面留白。
+    var nowPlayingCount: Int? { get }
+    /// 换歌时调:按歌手 + 歌名取 / 算这一首的次数。同一首重复调不重取。
+    func refreshNowPlayingCount(title: String, artist: String)
+    /// 这一首最早 / 最近一次收听;没有时 nil。
+    var nowPlayingSpanDates: (first: Date?, last: Date?)? { get }
+    func refreshNowPlayingSpan(title: String, artist: String)
+    /// 点「收听次数」去设置里哪一页。
+    var accountDestination: AccountDestination { get }
 }
 
 extension LastfmStatsService: ListeningStatsSource {
@@ -60,6 +71,11 @@ extension LastfmStatsService: ListeningStatsSource {
         if case .syncing(let page, let total) = bootstrapState { return (page, total) }
         return nil
     }
+    var nowPlayingSpanDates: (first: Date?, last: Date?)? {
+        guard let span = nowPlayingSpan, span.total > 0 else { return nil }
+        return (span.first, span.last)
+    }
+    var accountDestination: AccountDestination { .lastfm }
 }
 
 /// 共用展示面的「当前数据源」。按「统计来源」偏好(`ListeningStatsSourcePreference`,默认自动)和两个服务的连接状态选出一个,
@@ -172,6 +188,9 @@ final class ListeningStatsHub: ObservableObject {
         }
         var lb = sourceState(listenBrainz, connected: listenBrainzConnected)
         lb.merge(listenBrainz.debugExtras) { $1 }
+        lb["history"] = listenBrainz.history.debugState
+        lb["nowPlayingCount"] = listenBrainz.nowPlayingCount.map { $0 as Any } ?? NSNull()
+        lb["debugServer"] = listenBrainz.debugServer.map { $0.root as Any } ?? NSNull()
         var out: [String: Any] = [
             "preference": preference.rawValue,
             "savedPreference": AppSettings.shared.listeningStatsSource.rawValue,
@@ -179,6 +198,8 @@ final class ListeningStatsHub: ObservableObject {
             "bothConnected": bothConnected,
             "lastfm": sourceState(lastfm, connected: lastfmConnected),
             "listenBrainz": lb,
+            "love": ListeningLoveCoordinator.shared.debugState,
+            "nowPlayingCount": source?.nowPlayingCount.map { $0 as Any } ?? NSNull(),
         ]
         var overrides: [String: Any] = [:]
         if let p = debugPreference { overrides["preference"] = p.rawValue }

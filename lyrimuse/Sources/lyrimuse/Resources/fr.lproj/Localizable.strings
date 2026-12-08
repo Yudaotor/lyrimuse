@@ -610,7 +610,6 @@
 "偏移" = "Décalage";
 "偏粗" = "Épais";
 "偏细" = "Fin";
-"停播页、播放记录和今日收听显示 %@ 的数据" = "La page d’attente, l’historique et Écoutes du jour affichent les données de %@";
 "停止" = "Arrêter";
 "停止搜索" = "Arrêter la recherche";
 "停止监视" = "Arrêter la surveillance";
@@ -976,6 +975,7 @@
 "唱过的行比当前行暗多少" = "À quel point les lignes déjà chantées sont plus sombres que la ligne en cours";
 "喜欢" = "Favori";
 "喜欢/取消喜欢" = "Ajouter/retirer des favoris";
+"喜欢（Last.fm / ListenBrainz）" = "Coup de cœur (Last.fm / ListenBrainz)";
 "回到逐句编辑" = "Retour à l’édition par ligne";
 "因网络不可用已停止" = "Arrêté : pas de connexion";
 "因连续失败暂时跳过：%@" = "Ignorée temporairement après des échecs répétés : %@";
@@ -1014,6 +1014,7 @@
 "在 Last.fm 上打开" = "Ouvrir sur Last.fm";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Lien vers le classement complet sur Last.fm ou ListenBrainz";
 "在 Last.fm 网站查看主页" = "Voir mon profil sur Last.fm";
+"在 ListenBrainz 上喜欢" = "Coup de cœur sur ListenBrainz";
 "在 ListenBrainz 上查看" = "Voir sur ListenBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Dans Telegram, envoyez /newbot à @BotFather pour créer un bot et collez le jeton obtenu dans « Jeton du bot ». Envoyez ensuite un message au bot et ouvrez https://api.telegram.org/bot<votre jeton>/getUpdates dans un navigateur. L’id sous chat est votre Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Créez une app sur api.slack.com/apps (From scratch) et choisissez votre espace de travail. Activez Incoming Webhooks, cliquez sur « Add New Webhook », choisissez le canal de destination, puis copiez l’URL du webhook";
@@ -1047,6 +1048,7 @@
 "在线 — %d" = "En ligne — %d";
 "在菜单栏里编辑…" = "Modifier dans la barre des menus…";
 "在设置中查看 Last.fm" = "Voir Last.fm dans Réglages";
+"在设置中查看 ListenBrainz" = "Voir ListenBrainz dans Réglages";
 "在访达中显示" = "Afficher dans le Finder";
 "在访达中显示歌词文件" = "Afficher le fichier de paroles dans le Finder";
 "在该浏览器的开发者菜单中开启「允许 Apple 事件中的 JavaScript」" = "Activez « Autoriser JavaScript à partir des événements Apple » dans le menu Développement de ce navigateur";
@@ -1159,6 +1161,7 @@
 "导入的文件" = "Fichier importé";
 "导入的歌词" = "Paroles importées";
 "导出…" = "Exporter…";
+"导出失败，改为逐页读取" = "Échec de l’exportation, lecture page par page";
 "导出失败：%@" = "Échec de l’exportation : %@";
 "导出时间 %1$@，来自 %2$@" = "Exporté le %1$@ depuis %2$@";
 "导出时间 %@" = "Exporté le %@";
@@ -1280,6 +1283,8 @@
 "已匹配：%@" = "Trouvé : %@";
 "已取消喜欢" = "Retiré des favoris";
 "已取消纯音乐标记" = "Marque instrumentale retirée";
+"已同步 %@ 次收听" = "%@ écoutes synchronisées";
+"已同步 %@ 次收听#one" = "%@ écoute synchronisée";
 "已启用 %@ 个" = "%@ activées";
 "已启用 %@ 个#one" = "%@ activée";
 "已启用的歌词源均未找到可用的候选" = "Aucune source n’a de paroles";
@@ -1287,6 +1292,7 @@
 "已唱颜色" = "Couleur chantée";
 "已喜欢" = "Ajouté aux favoris";
 "已在 Last.fm 上喜欢" = "Coup de cœur ajouté sur Last.fm";
+"已在 ListenBrainz 上喜欢" = "Coup de cœur ajouté sur ListenBrainz";
 "已在「%@」中打开。保存后自动应用：带时间戳的内容存为同步歌词，不带时间戳的存为纯文本" = "Ouvert dans %@. Enregistrez quand vous avez fini : les lignes horodatées deviennent des paroles synchronisées, le reste est enregistré en texte brut";
 "已在「%@」中打开。逐字歌词仅修改文字，请勿改动每行开头的时间，保存后自动应用" = "Ouvert dans %@. Pour les paroles mot à mot, modifiez seulement les mots et gardez l’horodatage en début de ligne ; l’enregistrement applique les modifications";
 "已在「%@」中打开，保存后自动应用" = "Ouvert dans %@ ; l’enregistrement applique les modifications";
@@ -1761,6 +1767,7 @@
 "播放记录" = "Historique de lecture";
 "播放过的歌曲将显示在这里" = "Les morceaux écoutés apparaîtront ici automatiquement";
 "播放进度" = "Position de lecture";
+"收听历史" = "Historique d’écoute";
 "收听提交失败，%@ 首待重发" = "Échec de l’envoi : %@ écoutes en attente de renvoi";
 "收听提交失败，%@ 首待重发#one" = "Échec de l’envoi : %@ écoute en attente de renvoi";
 "收听时段" = "Heures d’écoute";
@@ -1771,6 +1778,7 @@
 "收听次数" = "Écoutes";
 "收听次数：%@" = "Écoutes : %@";
 "收听热力图" = "Carte thermique d’écoute";
+"收听统计和喜欢使用 %@" = "Les statistiques et les coups de cœur utilisent %@";
 "收听记录" = "Historique d’écoute";
 "收听足迹" = "Empreinte d’écoute";
 "收听里程碑" = "Paliers d’écoute";
@@ -2122,6 +2130,7 @@
 "未知歌手" = "Artiste inconnu";
 "未知错误" = "aucune raison indiquée";
 "未签名" = "Non signé";
+"未能同步到 %@" = "Impossible de synchroniser avec %@";
 "未能获取最近记录" = "Impossible de charger les scrobbles récents";
 "未能识别歌词内容" = "Aucune parole reconnue dans le fichier";
 "未能跳过此广告" = "Impossible de passer cette pub";
@@ -2400,6 +2409,7 @@
 "正在安装…" = "Installation…";
 "正在导入…" = "Importation…";
 "正在导入监视文件夹中的新文件…" = "Importation des nouveaux fichiers du dossier surveillé…";
+"正在导出收听历史" = "Exportation de l’historique d’écoute";
 "正在应用到歌词引擎…" = "Application au moteur de paroles…";
 "正在搜索歌词…" = "Recherche des paroles…";
 "正在搜索：%@" = "Recherche : %@";
@@ -3246,6 +3256,7 @@
 "连接 Apple Music" = "Connecter Apple Music";
 "连接 Last.fm" = "Connecter Last.fm";
 "连接 Last.fm 后才显示" = "Affiché seulement si Last.fm est connecté";
+"连接 Last.fm 或 ListenBrainz 后才显示" = "Affiché seulement si Last.fm ou ListenBrainz est connecté";
 "连接 Last.fm 账号" = "Connecter le compte Last.fm";
 "连接 Last.fm…" = "Connecter Last.fm…";
 "连接 Last.fm，记录你收听的每一首歌" = "Connectez Last.fm pour garder une trace de chaque morceau écouté";
@@ -3358,6 +3369,7 @@
 "重新匹配整个歌词库已完成" = "Bibliothèque réassociée";
 "重新匹配整个歌词库已暂停" = "Réassociation de la bibliothèque en pause";
 "重新匹配整个歌词库？" = "Réassocier toute la bibliothèque de paroles ?";
+"重新同步" = "Resynchroniser";
 "重新打开授权页面" = "Rouvrir la page d’autorisation";
 "重新授权" = "Autoriser à nouveau";
 "重新搜索" = "Rechercher à nouveau";

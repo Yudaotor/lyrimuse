@@ -385,6 +385,21 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 侧栏 ListenBrainz 那一行当作待重发队列里有 `count` 首、最早一首 `minutes` 分钟前入队(`debug/listenbrainz-retry?count=5&minutes=45`,
         /// `off=1` = 交还引擎的队列文件)。只改 App 内存。count 为 nil = off;范围同 `debug/lastfm-retry`。
         case listenBrainzRetry(count: Int?, minutes: Int = 0)
+        /// 当前这一首在 ListenBrainz 上当作已喜欢 / 没喜欢 / 上次写入失败(`debug/listenbrainz-love?state=loved|unloved|failed`,
+        /// `auto` = 交还并重读,nil)。只改 App 内存;盖着时点喜欢只翻这份状态,不发请求。见 `ListenBrainzLovePreview`。
+        case listenBrainzLove(ListenBrainzLovePreview?)
+        /// ListenBrainz 收听历史当作正在导出 / 正在逐页读取(`progress` 0…1)/ 导出失败、改为逐页读取 / 被限速 / 同步失败 / 已同步
+        /// (`debug/listenbrainz-history?state=exporting|paging&progress=0.4|exportfailed|ratelimited|failed|done`,`auto` = 交还,nil)。
+        /// 只改 App 内存,不发请求。见 `ListenBrainzHistoryPreview`。
+        case listenBrainzHistory(ListenBrainzHistoryPreview?)
+        /// App 这一侧的 ListenBrainz 请求(统计、收听历史、喜欢)改发本机假服务器(`debug/listenbrainz-server?root=http://127.0.0.1:8765
+        /// &user=<名字>&token=<令牌>`,`off=1` = 交还配置,root 为 nil)。只认本机回环地址;只改 App 内存,不写配置、不落盘缓存,引擎不受影响。
+        /// 喜欢、导出这类写只在它上面验。
+        case listenBrainzServer(root: String?, user: String = "", token: String = "")
+        /// 点一下喜欢:当前这一首(`debug/listening-love?toggle=current`,走 `ListeningLoveCoordinator`,打到统计来源那一边),或
+        /// ListenBrainz 页最近记录第 `index` 行(`?toggle=row&index=0`,从 0 数)。跟点那颗心走同一条路,会真的发请求:验证时先用
+        /// `debug/listenbrainz-server` 换成本机假服务器。nil = 当前这一首。
+        case listeningLoveToggle(row: Int?)
         /// 界面当作内置 Last.fm key 用来登录被拒 / 能用,不看登录时记的结论(`debug/lastfm-builtin?state=rejected|ok|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 被拒,false = 能用,nil = auto。
         case lastfmBuiltin(rejected: Bool?)
@@ -708,6 +723,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     public static let listeningSourceValues: Set<String> = ["auto", "lastfm", "listenbrainz", "off"]
     /// `debug/listening-source` 的 `lastfm`、`listenbrainz` 取值(`off` = 交还)。
     public static let listeningAccountValues: Set<String> = ["1", "0", "off"]
+
+    /// `debug/listenbrainz-server` 的 `root` 只认本机回环地址(http / https,127.0.0.1、localhost、[::1])。
+    public static func isLoopbackRoot(_ root: String) -> Bool {
+        guard let url = URL(string: root), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = url.host?.lowercased() else { return false }
+        return host == "127.0.0.1" || host == "localhost" || host == "::1"
+    }
     public static let maxLastfmRetryDebugMinutes = 13 * 24 * 60
 
     /// 带 `expect` 的发控制 `action/*`(`LyrimuseAction.controlsPlayer` 的几个、`play-mode`):当前播放器(`currentPlayerID`,
@@ -1661,6 +1683,46 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 else { return nil }
                 self = .debug(.listenBrainzRetry(count: count, minutes: minutes))
             }
+        case ("debug", "/listenbrainz-love"):
+            guard let state = value("state")?.lowercased() else { return nil }
+            if state == "auto" {
+                self = .debug(.listenBrainzLove(nil))
+            } else if let preview = ListenBrainzLovePreview(rawValue: state) {
+                self = .debug(.listenBrainzLove(preview))
+            } else {
+                return nil
+            }
+        case ("debug", "/listenbrainz-history"):
+            guard let state = value("state")?.lowercased() else { return nil }
+            if state == "auto" {
+                self = .debug(.listenBrainzHistory(nil))
+            } else if let s = ListenBrainzHistoryPreview.State(rawValue: state) {
+                var progress = 0.4
+                if let raw = value("progress") {
+                    guard let p = Double(raw), (0...1).contains(p) else { return nil }
+                    progress = p
+                }
+                self = .debug(.listenBrainzHistory(ListenBrainzHistoryPreview(state: s, progress: progress)))
+            } else {
+                return nil
+            }
+        case ("debug", "/listening-love"):
+            switch value("toggle")?.lowercased() {
+            case "current": self = .debug(.listeningLoveToggle(row: nil))
+            case "row":
+                guard let index = value("index").flatMap(Int.init), (0..<100).contains(index) else { return nil }
+                self = .debug(.listeningLoveToggle(row: index))
+            default: return nil
+            }
+        case ("debug", "/listenbrainz-server"):
+            if value("off") == "1" {
+                self = .debug(.listenBrainzServer(root: nil))
+            } else {
+                guard let root = value("root"), Self.isLoopbackRoot(root),
+                      let user = value("user")?.trimmingCharacters(in: .whitespaces), !user.isEmpty,
+                      let token = value("token"), !token.isEmpty else { return nil }
+                self = .debug(.listenBrainzServer(root: root, user: user, token: token))
+            }
         case ("debug", "/lastfm-builtin"):
             switch value("state")?.lowercased() {
             case "rejected": self = .debug(.lastfmBuiltin(rejected: true))
@@ -2482,6 +2544,24 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/listenbrainz-retry"
                 components.queryItems = count.map {
                     [URLQueryItem(name: "count", value: String($0)), URLQueryItem(name: "minutes", value: String(minutes))]
+                } ?? [URLQueryItem(name: "off", value: "1")]
+            case let .listenBrainzLove(preview):
+                components.path = "/listenbrainz-love"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]
+            case let .listenBrainzHistory(preview):
+                components.path = "/listenbrainz-history"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.state.rawValue ?? "auto")]
+                if let preview, preview.state == .paging {
+                    components.queryItems?.append(URLQueryItem(name: "progress", value: String(preview.progress)))
+                }
+            case let .listeningLoveToggle(row):
+                components.path = "/listening-love"
+                components.queryItems = row.map { [URLQueryItem(name: "toggle", value: "row"), URLQueryItem(name: "index", value: String($0))] }
+                    ?? [URLQueryItem(name: "toggle", value: "current")]
+            case let .listenBrainzServer(root, user, token):
+                components.path = "/listenbrainz-server"
+                components.queryItems = root.map {
+                    [URLQueryItem(name: "root", value: $0), URLQueryItem(name: "user", value: user), URLQueryItem(name: "token", value: token)]
                 } ?? [URLQueryItem(name: "off", value: "1")]
             case let .lastfmBuiltin(rejected):
                 components.path = "/lastfm-builtin"

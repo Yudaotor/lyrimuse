@@ -787,11 +787,12 @@ Wiedergaben, während Last.fm nicht verbunden ist, werden auf deinem Mac gespeic
 
 ### Auch zu ListenBrainz scrobbeln
 
-Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass beide übereinstimmen. Wiedergaben, die dein iPhone an Last.fm sendet, lassen sich ebenfalls in ListenBrainz übernehmen. Die Seite zeigt außerdem deine Wiedergaben von heute, der letzten 7 Tage und insgesamt sowie die letzten Wiedergaben mit Cover. In der Seitenleiste unter Last.fm.
+Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass beide übereinstimmen. Wiedergaben, die dein iPhone an Last.fm sendet, lassen sich ebenfalls in ListenBrainz übernehmen. Die Seite zeigt außerdem deine Wiedergaben von heute, der letzten 7 Tage und insgesamt sowie die letzten Wiedergaben mit Cover. Du kannst Songs auch auf ListenBrainz lieben, sehen, wie oft du den aktuellen Song gehört hast, und eine Hör-Heatmap aus deinem gesamten Verlauf ansehen. In der Seitenleiste unter Last.fm.
 
 - Standardmäßig aus
 - Einstellungen: ListenBrainz › Account-Infos
 - Einstellungen: ListenBrainz › Statistik › Letzte Scrobbles
+- Einstellungen: ListenBrainz › Statistik › Hörverlauf
 - Einstellungen: ListenBrainz › Regeln › Statistikquelle
 
 <a id="feature-discord"></a>
@@ -995,7 +996,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 357. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 358. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1507,6 +1508,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 357. Gib einen N
 ### ListenBrainz › Statistik
 
 - **Letzte Scrobbles**
+- **Hörverlauf**
 
 ### ListenBrainz › Regeln
 

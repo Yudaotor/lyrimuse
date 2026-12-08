@@ -200,11 +200,14 @@ protocol NotchChromeSource: ObservableObject {
     /// 菜单栏歌词开着没有、悬浮歌词锁着没有(快捷操作那两颗键的点亮)。
     var menuBarLyricsOn: Bool { get }
     var overlayLocked: Bool { get }
-    /// 播放器音量(调不了是 nil)、卡拉OK开没开、「在 Last.fm 上喜欢」能不能点和喜欢了没有(快捷操作那几颗键用)。
+    /// 播放器音量(调不了是 nil)、卡拉OK开没开、「喜欢」能不能点、打到哪个服务、喜欢了没有(快捷操作那几颗键用,`ListeningLoveCoordinator`)。
     var soundVolume: Int? { get }
     var karaokeOn: Bool { get }
-    var lastfmLoveAvailable: Bool { get }
-    var lastfmLoved: Bool? { get }
+    var loveAvailable: Bool { get }
+    var loveService: ListeningService? { get }
+    var loved: Bool? { get }
+    /// 上一次喜欢没写成(那颗键换成叹号)。
+    var loveFailed: Bool { get }
     /// 展开时多行歌词那一格的高度(`AppSettings.notchExpandedLyricListHeight`),关着「多行歌词」时为 0。
     /// 决定展开区高度,走"镜像 + 重算几何"那条链路(同 `lyricRowHeight`)。
     var expandedLyricListHeight: CGFloat { get }

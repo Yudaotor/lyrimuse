@@ -610,7 +610,6 @@
 "偏移" = "Offset";
 "偏粗" = "Spesso";
 "偏细" = "Sottile";
-"停播页、播放记录和今日收听显示 %@ 的数据" = "Pagina di attesa, cronologia e Ascolti di oggi mostrano i dati di %@";
 "停止" = "Interrompi";
 "停止搜索" = "Interrompi ricerca";
 "停止监视" = "Interrompi monitoraggio";
@@ -976,6 +975,7 @@
 "唱过的行比当前行暗多少" = "Quanto sono più scure le righe già cantate rispetto a quella attuale";
 "喜欢" = "Preferito";
 "喜欢/取消喜欢" = "Aggiungi/rimuovi dai preferiti";
+"喜欢（Last.fm / ListenBrainz）" = "Mi piace (Last.fm / ListenBrainz)";
 "回到逐句编辑" = "Torna alla modifica per riga";
 "因网络不可用已停止" = "Interrotto: nessuna connessione";
 "因连续失败暂时跳过：%@" = "Saltata temporaneamente dopo errori ripetuti: %@";
@@ -1014,6 +1014,7 @@
 "在 Last.fm 上打开" = "Apri su Last.fm";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Link alla classifica completa su Last.fm o ListenBrainz";
 "在 Last.fm 网站查看主页" = "Vedi il mio profilo su Last.fm";
+"在 ListenBrainz 上喜欢" = "Mi piace su ListenBrainz";
 "在 ListenBrainz 上查看" = "Vedi su ListenBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "In Telegram, invia /newbot a @BotFather per creare un bot e incolla il token ricevuto in “Token del bot”. Poi invia un messaggio al bot e apri https://api.telegram.org/bot<il tuo token>/getUpdates in un browser. L’id sotto chat è il tuo Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Crea un’app su api.slack.com/apps (From scratch) e scegli il tuo workspace. Attiva Incoming Webhooks, fai clic su “Add New Webhook”, scegli il canale in cui pubblicare, poi copia l’URL del webhook";
@@ -1047,6 +1048,7 @@
 "在线 — %d" = "Online — %d";
 "在菜单栏里编辑…" = "Modifica nella barra dei menu…";
 "在设置中查看 Last.fm" = "Vedi Last.fm nelle Impostazioni";
+"在设置中查看 ListenBrainz" = "Vedi ListenBrainz nelle Impostazioni";
 "在访达中显示" = "Mostra nel Finder";
 "在访达中显示歌词文件" = "Mostra file del testo nel Finder";
 "在该浏览器的开发者菜单中开启「允许 Apple 事件中的 JavaScript」" = "Attiva “Consenti JavaScript da Apple Events” nel menu sviluppatore di questo browser";
@@ -1159,6 +1161,7 @@
 "导入的文件" = "File importato";
 "导入的歌词" = "Testo importato";
 "导出…" = "Esporta…";
+"导出失败，改为逐页读取" = "Esportazione non riuscita, lettura pagina per pagina";
 "导出失败：%@" = "Esportazione non riuscita: %@";
 "导出时间 %1$@，来自 %2$@" = "Esportato il %1$@ da %2$@";
 "导出时间 %@" = "Esportato il %@";
@@ -1280,6 +1283,8 @@
 "已匹配：%@" = "Trovato: %@";
 "已取消喜欢" = "Rimosso dai preferiti";
 "已取消纯音乐标记" = "Contrassegno strumentale rimosso";
+"已同步 %@ 次收听" = "%@ ascolti sincronizzati";
+"已同步 %@ 次收听#one" = "%@ ascolto sincronizzato";
 "已启用 %@ 个" = "%@ attivate";
 "已启用 %@ 个#one" = "%@ attivata";
 "已启用的歌词源均未找到可用的候选" = "Nessun testo dalle fonti";
@@ -1287,6 +1292,7 @@
 "已唱颜色" = "Colore cantato";
 "已喜欢" = "Aggiunto ai preferiti";
 "已在 Last.fm 上喜欢" = "Ti piace su Last.fm";
+"已在 ListenBrainz 上喜欢" = "Ti piace su ListenBrainz";
 "已在「%@」中打开。保存后自动应用：带时间戳的内容存为同步歌词，不带时间戳的存为纯文本" = "Aperto in “%@”. Salva quando hai finito: le righe con timestamp diventano testo sincronizzato, quelle senza vengono salvate come solo testo";
 "已在「%@」中打开。逐字歌词仅修改文字，请勿改动每行开头的时间，保存后自动应用" = "Aperto in “%@”. Per il testo parola per parola, modifica solo le parole e lascia invariato il timestamp a inizio riga; il salvataggio applica le modifiche";
 "已在「%@」中打开，保存后自动应用" = "Aperto in “%@”; il salvataggio applica le modifiche";
@@ -1761,6 +1767,7 @@
 "播放记录" = "Cronologia ascolti";
 "播放过的歌曲将显示在这里" = "I brani che riproduci appariranno qui automaticamente";
 "播放进度" = "Posizione di riproduzione";
+"收听历史" = "Cronologia ascolti";
 "收听提交失败，%@ 首待重发" = "Invio non riuscito: %@ ascolti da reinviare";
 "收听提交失败，%@ 首待重发#one" = "Invio non riuscito: %@ ascolto da reinviare";
 "收听时段" = "Orari di ascolto";
@@ -1771,6 +1778,7 @@
 "收听次数" = "Ascolti";
 "收听次数：%@" = "Ascolti: %@";
 "收听热力图" = "Mappa di calore ascolti";
+"收听统计和喜欢使用 %@" = "Statistiche e Mi piace usano %@";
 "收听记录" = "Cronologia ascolti";
 "收听足迹" = "Impronta d’ascolto";
 "收听里程碑" = "Traguardi di ascolto";
@@ -2122,6 +2130,7 @@
 "未知歌手" = "Artista sconosciuto";
 "未知错误" = "nessun motivo indicato";
 "未签名" = "Non firmato";
+"未能同步到 %@" = "Impossibile sincronizzare con %@";
 "未能获取最近记录" = "Impossibile caricare gli scrobble recenti";
 "未能识别歌词内容" = "Nessun testo riconosciuto nel file";
 "未能跳过此广告" = "Impossibile saltare questa pubblicità";
@@ -2400,6 +2409,7 @@
 "正在安装…" = "Installo…";
 "正在导入…" = "Importazione…";
 "正在导入监视文件夹中的新文件…" = "Importazione dei nuovi file dalla cartella monitorata…";
+"正在导出收听历史" = "Esporto la cronologia degli ascolti";
 "正在应用到歌词引擎…" = "Applicazione al motore dei testi…";
 "正在搜索歌词…" = "Cerco il testo…";
 "正在搜索：%@" = "Ricerca: %@";
@@ -3246,6 +3256,7 @@
 "连接 Apple Music" = "Connetti Apple Music";
 "连接 Last.fm" = "Connetti Last.fm";
 "连接 Last.fm 后才显示" = "Visibile solo con Last.fm connesso";
+"连接 Last.fm 或 ListenBrainz 后才显示" = "Visibile solo con Last.fm o ListenBrainz connesso";
 "连接 Last.fm 账号" = "Connetti account Last.fm";
 "连接 Last.fm…" = "Connetti Last.fm…";
 "连接 Last.fm，记录你收听的每一首歌" = "Collega Last.fm per tenere traccia di ogni brano che ascolti";
@@ -3358,6 +3369,7 @@
 "重新匹配整个歌词库已完成" = "Riassociazione libreria completata";
 "重新匹配整个歌词库已暂停" = "Riassociazione libreria in pausa";
 "重新匹配整个歌词库？" = "Vuoi riassociare tutta la libreria testi?";
+"重新同步" = "Risincronizza";
 "重新打开授权页面" = "Riapri pagina di autorizzazione";
 "重新授权" = "Autorizza di nuovo";
 "重新搜索" = "Cerca di nuovo";

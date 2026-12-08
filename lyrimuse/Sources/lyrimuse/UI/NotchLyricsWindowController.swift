@@ -210,11 +210,13 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     @Published private(set) var soundVolume: Int? = PlaybackCoordinator.shared.soundVolume
     /// 卡拉OK效果开着没有:快捷操作那颗键的点亮状态。
     @Published private(set) var karaokeOn: Bool = AppSettings.shared.notchLyricsKaraoke
-    /// 「在 Last.fm 上喜欢」能不能点(连着 Last.fm、在放歌)、当前这首喜欢了没有。这扇灵动岛开着、展开时画快捷操作、
-    /// 格子里放了这颗键才去读状态(`LastfmLoveModel.retain` / `release` 成对,见 `isVisible` 那条订阅)。
-    @Published private(set) var lastfmLoveAvailable: Bool = LastfmLoveModel.shared.target != nil
-    @Published private(set) var lastfmLoved: Bool? = LastfmLoveModel.shared.loved
-    private var retainsLastfmLove = false
+    /// 「喜欢」能不能点(统计来源那一边写得了、在放歌)、打到哪个服务、当前这首喜欢了没有(`ListeningLoveCoordinator`)。这扇灵动岛开着、
+    /// 展开时画快捷操作、格子里放了这颗键才去读状态(`retain` / `release` 成对,见 `isVisible` 那条订阅)。
+    @Published private(set) var loveAvailable: Bool = ListeningLoveCoordinator.shared.available
+    @Published private(set) var loveService: ListeningService? = ListeningLoveCoordinator.shared.service
+    @Published private(set) var loved: Bool? = ListeningLoveCoordinator.shared.loved
+    @Published private(set) var loveFailed: Bool = ListeningLoveCoordinator.shared.failed
+    private var retainsLove = false
     /// 展开时多行歌词那一格的高度(关着「多行歌词」为 0),由三项设置合成(`AppSettings.notchExpandedLyricListHeight`)。
     /// 窗口高度跟着它:订阅里先写镜像、再重算几何,`recomputeGeometry` 读镜像(同 `lyricRowHeight`)。
     @Published private(set) var expandedLyricListHeight: CGFloat = AppSettings.shared.notchExpandedLyricListHeight
@@ -802,12 +804,20 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             self?.karaokeOn = on
         }
         .store(in: &subscriptions)
-        LastfmLoveModel.shared.$target.map { $0 != nil }.removeDuplicates().sink { [weak self] available in
-            self?.lastfmLoveAvailable = available
+        ListeningLoveCoordinator.shared.$available.removeDuplicates().sink { [weak self] available in
+            self?.loveAvailable = available
         }
         .store(in: &subscriptions)
-        LastfmLoveModel.shared.$loved.removeDuplicates().sink { [weak self] loved in
-            self?.lastfmLoved = loved
+        ListeningLoveCoordinator.shared.$service.removeDuplicates().sink { [weak self] service in
+            self?.loveService = service
+        }
+        .store(in: &subscriptions)
+        ListeningLoveCoordinator.shared.$loved.removeDuplicates().sink { [weak self] loved in
+            self?.loved = loved
+        }
+        .store(in: &subscriptions)
+        ListeningLoveCoordinator.shared.$failed.removeDuplicates().sink { [weak self] failed in
+            self?.loveFailed = failed
         }
         .store(in: &subscriptions)
         AppSettings.shared.$showLyricsInMenuBar.removeDuplicates().sink { [weak self] on in
@@ -863,7 +873,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             .combineLatest($expandedShowsQuickActions, $quickSlots)
             .map { visible, shows, slots in visible && shows && slots.placed.contains(.lastfmLove) }
             .removeDuplicates()
-            .sink { [weak self] wants in self?.setLastfmLoveDemand(wants) }
+            .sink { [weak self] wants in self?.setLoveDemand(wants) }
         .store(in: &subscriptions)
         // 那排没了(灵动岛关了 / 看不见了、关了「快捷操作」、空闲卡片换成新播放器提议)就退出就地编辑。
         Publishers.CombineLatest4($isVisible, $isSurfaceVisible, $hasTrack, $expandedShowsQuickActions)
@@ -2472,9 +2482,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         releaseCardCursor()
         subscriptions.removeAll()
         setEditorialDemand(false)
-        if retainsLastfmLove {
-            retainsLastfmLove = false
-            LastfmLoveModel.shared.release()
+        if retainsLove {
+            retainsLove = false
+            ListeningLoveCoordinator.shared.release()
         }
         NotchEditorialPanel.shared.close(ifOwner: window)
         revealGate.cancel()
@@ -2504,11 +2514,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         hostingView = nil
     }
 
-    /// 画得出「在 Last.fm 上喜欢」时才让 `LastfmLoveModel` 去读这首喜欢没喜欢,画不出就放手(retain / release 成对)。
-    private func setLastfmLoveDemand(_ wants: Bool) {
-        guard wants != retainsLastfmLove else { return }
-        retainsLastfmLove = wants
-        if wants { LastfmLoveModel.shared.retain() } else { LastfmLoveModel.shared.release() }
+    /// 画得出「喜欢」那颗键时才让 `ListeningLoveCoordinator` 去读这首喜欢没喜欢,画不出就放手(retain / release 成对)。
+    private func setLoveDemand(_ wants: Bool) {
+        guard wants != retainsLove else { return }
+        retainsLove = wants
+        if wants { ListeningLoveCoordinator.shared.retain() } else { ListeningLoveCoordinator.shared.release() }
     }
 
     // 顶边固定贴在屏幕最顶端(screen.frame.maxY)、水平居中对齐刘海中心点、总高度 =

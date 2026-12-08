@@ -2584,8 +2584,8 @@ func runNotchTests() {
             expectEqual(stageSrc.contains("var milestone: ListenMilestone? { nil }"), true, "里程碑契约: 预览不报里程碑")
             expectEqual(centerSrc.contains("settings.notchOverlayEnabled && settings.notchListenMilestones")
                         && centerSrc.contains("!playback.isCurrentTrackAdBreak")
-                        && centerSrc.contains("guard stats.isConnected else { return }"), true,
-                        "里程碑契约: 灵动岛开着、开关开着、连着 Last.fm、不在广告里才报")
+                        && centerSrc.contains("guard let stats = ListeningStatsHub.shared.source else { return }"), true,
+                        "里程碑契约: 灵动岛开着、开关开着、有统计来源(Last.fm 或 ListenBrainz 连着)、不在广告里才报")
             expectEqual(centerSrc.contains("NotchLyricsWindowController.shared"), false,
                         "里程碑契约: 里程碑中心不碰灵动岛控制器的 .shared(碰一下就会建窗口)")
             expectEqual(centerSrc.contains("guard surfaces.values.contains(where: { $0() }) else { return }")
@@ -3608,18 +3608,18 @@ func runNotchTests() {
                     "快捷操作契约: 音量三颗只在播放器报得出音量时画")
         expectEqual(sourceHas(view, "case .copyLine: return !(playback.currentLine?.plainText ?? \"\").isEmpty"), true,
                     "快捷操作契约: 复制当前歌词只在这句有文字时画")
-        expectEqual(sourceHas(view, "case .lastfmLove: return controller.lastfmLoveAvailable"), true,
-                    "快捷操作契约: 在 Last.fm 上喜欢只在连着 Last.fm、在放歌时画")
+        expectEqual(sourceHas(view, "case .lastfmLove: return controller.loveAvailable"), true,
+                    "快捷操作契约: 喜欢只在统计来源那一边写得了、在放歌时画")
         expectEqual(sourceHas(view, "AppSettings.shared.notchSecondaryLine = NotchQuickAction.nextSecondaryLine(after: AppSettings.shared.notchSecondaryLine)"), true,
                     "快捷操作契约: 切换副行按点下去那一刻的档位往后轮")
-        expectEqual([sourceHas(controller, "$isVisible\n .combineLatest($expandedShowsQuickActions, $quickSlots)\n .map { visible, shows, slots in visible && shows && slots.placed.contains(.lastfmLove) }\n .removeDuplicates()\n .sink { [weak self] wants in self?.setLastfmLoveDemand(wants) }"),
-                     sourceHas(controller, "private func setLastfmLoveDemand(_ wants: Bool) {\n guard wants != retainsLastfmLove else { return }"),
+        expectEqual([sourceHas(controller, "$isVisible\n .combineLatest($expandedShowsQuickActions, $quickSlots)\n .map { visible, shows, slots in visible && shows && slots.placed.contains(.lastfmLove) }\n .removeDuplicates()\n .sink { [weak self] wants in self?.setLoveDemand(wants) }"),
+                     sourceHas(controller, "private func setLoveDemand(_ wants: Bool) {\n guard wants != retainsLove else { return }"),
                      controller.contains("slots.placed.contains(.lastfmLove)\n        guard"),
                      sourceBody("AppSettings.shared.$notchQuickSlots.removeDuplicates().sink", in: controller).contains("Lastfm")],
                     [true, true, false, false],
                     "快捷操作契约: 这扇灵动岛开着、展开画快捷操作、格子里放了 Last.fm 喜欢才去读状态,retain / release 成对;关掉、锁屏那份藏起来就放手(05 章决策 185)")
-        expectEqual(sourceHas(controller, "setEditorialDemand(false)\n        if retainsLastfmLove {\n            retainsLastfmLove = false\n            LastfmLoveModel.shared.release()"), true,
-                    "快捷操作契约: 副本 / 锁屏实例拆掉时放掉自己那份 Last.fm 喜欢")
+        expectEqual(sourceHas(controller, "setEditorialDemand(false)\n        if retainsLove {\n            retainsLove = false\n            ListeningLoveCoordinator.shared.release()"), true,
+                    "快捷操作契约: 副本 / 锁屏实例拆掉时放掉自己那份喜欢")
         do {
             expectEqual(Q.seekTarget(from: 30_000, forward: true, durationMs: 200_000), 40_000, "快进: 往后 10 秒")
             expectEqual(Q.seekTarget(from: 5_000, forward: false, durationMs: 200_000), 0, "快退: 不早于开头")
@@ -4252,7 +4252,7 @@ func runNotchTests() {
                     && volume.contains("adjustBurst = (device, next, now)"), true,
                     "灵动岛五项: 一次滑动里音量在上一次写下的目标上累加,不每次重读设备(粗分档设备慢滑会不动)")
         let ears = app("UI/NotchEarExtras.swift")
-        expectEqual(ears.contains(".task(id: \"\\(artist)|\\(title)\") {\n            try? await Task.sleep(for: .milliseconds(300))"), true,
+        expectEqual(ears.contains(".task(id: \"\\(artist)|\\(title)|\\(hub.currentService?.rawValue ?? \"\")\") {\n            try? await Task.sleep(for: .milliseconds(300))"), true,
                     "灵动岛五项: 收听次数耳朵换歌放稳 0.3 秒再取数")
         expectEqual(ears.contains(".id(\"\\(trackKey)|\\(sourceKey ?? \"\")\")"), true,
                     "灵动岛五项: 播放器耳朵按来源刷新,不只按曲目")

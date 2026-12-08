@@ -337,6 +337,9 @@ public final class ConfigStore: ObservableObject {
     /// 已保存的 ListenBrainz 用户名(收听统计按它读,`ListenBrainzStatsService`)。
     public var savedListenBrainzUser: String { savedSnapshot.listenbrainzUser }
 
+    /// 已保存的 ListenBrainz 令牌(写喜欢、建导出要带,`ListenBrainzStatsService.endpoint`)。
+    public var savedListenBrainzToken: String { savedSnapshot.listenbrainzToken }
+
     /// 配置里的 `api_root`(引擎提交走的同一个根地址),没写时空串。UI 不改它,原样留在磁盘上。
     public var listenBrainzAPIRoot: String { document.raw["api_root"] as? String ?? "" }
 

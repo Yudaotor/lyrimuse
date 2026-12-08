@@ -249,7 +249,8 @@ extension NotchLyricsView {
     ///   * 复制当前歌词:当前这句的纯文本放进剪贴板、闪一条提示,这句没有文字时不画。
     ///   * 切换副行:灵动岛自己的副行(`notchSecondaryLine`)按 下一句 → 译文 → 读音 → 关 轮着换,开着时点亮;
     ///     卡拉OK、多行歌词:切灵动岛自己那两个开关,开着点亮。
-    ///   * 在 Last.fm 上喜欢:`LastfmLoveModel.toggle`(歌词窗口那颗同一条路),连着 Last.fm、在放歌时画,喜欢了点亮。
+    ///   * 喜欢:`ListeningLoveCoordinator.toggle`(歌词窗口那颗同一条路),打到统计来源那一边,那一边写得了、在放歌时画,
+    ///     喜欢了点亮,说明带服务名;上一次没写成时换成带叹号的图标。
     ///   * Last.fm 到 设置 › Last.fm 详情页(`openLastfmSettingsPage`)。只在 `LastfmStatsService.isConnected` 时画。
     ///   * 设置 → 直接翻到 设置 › 歌词显示 › 灵动岛。
     ///   * 关闭 → 关掉「灵动岛歌词」**总开关**(`closeFromQuickAction` → `setVisible(false)`),跟悬浮歌词那颗 ✕ 同一个意思。
@@ -305,7 +306,7 @@ extension NotchLyricsView {
         case .seekBackward, .seekForward: return PlaybackCoordinator.shared.acceptsSeek
         case .volumeDown, .volumeUp, .mute: return controller.soundVolume != nil
         case .copyLine: return !(playback.currentLine?.plainText ?? "").isEmpty
-        case .lastfmLove: return controller.lastfmLoveAvailable
+        case .lastfmLove: return controller.loveAvailable
         default: return true
         }
     }
@@ -461,10 +462,13 @@ extension NotchLyricsView {
                 LyrimuseActionRunner.perform(.toggleLyricsWindowMiniHotkey)
             }
         case .lastfmLove:
-            let loved = controller.lastfmLoved == true
-            quickActionButton(loved ? "heart.circle.fill" : "heart.circle", key: "lastfm-love",
-                              label: loved ? L10n.t("已在 Last.fm 上喜欢") : L10n.t("在 Last.fm 上喜欢"), lit: loved) {
-                LastfmLoveModel.shared.toggle()
+            let loved = controller.loved == true
+            let service = controller.loveService ?? .lastfm
+            let failed = controller.loveFailed
+            quickActionButton(failed ? "exclamationmark.circle" : (loved ? "heart.circle.fill" : "heart.circle"), key: "lastfm-love",
+                              label: failed ? ListeningLoveCoordinator.failureNote(service)
+                                  : ListeningLoveCoordinator.title(service: service, loved: loved), lit: loved) {
+                ListeningLoveCoordinator.shared.toggle()
             }
         case .menuBarPanel:
             // 同空闲面板那颗:面板开在这颗键正下方,开着时再点是收起(05 章决策 167)。

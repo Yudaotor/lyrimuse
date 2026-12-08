@@ -795,8 +795,10 @@ public enum SettingsSearchCatalog {
         account("listenBrainz", path: ["ListenBrainz"], "账号信息", kw: ["ListenBrainz", "token", "令牌", "用户名", "连接"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "最近记录",
                 kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放"]),
+        account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "收听历史",
+                kw: ["ListenBrainz", "热力图", "收听热力图", "第 N 次", "收听次数", "同步", "导出", "重新同步"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "统计来源",
-                kw: ["ListenBrainz", "Last.fm", "数据来源", "停播页", "播放记录", "今日收听", "自动"]),
+                kw: ["ListenBrainz", "Last.fm", "数据来源", "停播页", "播放记录", "今日收听", "自动", "喜欢"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "Scrobble 规则", kw: ["Last.fm", "scrobble", "记录", "规则"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "匹配模式", kw: ["Last.fm", "scrobble", "合唱", "歌手", "歌名", "曲名", "繁简", "匹配"]),
         // 「匹配模式」选了「自定义」才出现的两个维度。照样登记:用户搜「繁简」「合唱」时

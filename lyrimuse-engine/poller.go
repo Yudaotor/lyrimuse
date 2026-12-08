@@ -1294,6 +1294,7 @@ func (p *poller) announce(now time.Time, why string) {
 		sess.lastfmNPAt = now
 		npSeq = lfm.nextNowPlaying()
 	}
+	receiptSeq := nextLBAnnounceSeq()
 	go func() {
 		// now-playing 镜像与 LB 解耦:"正在播放"反映的是本机播放器
 		// 的真实状态,不是 LB 提交的成败。放在 LB 请求之前发起 —— 两者本就各自异步。
@@ -1310,9 +1311,11 @@ func (p *poller) announce(now time.Time, why string) {
 				return lfm.updateNowPlaying(withCatalogDurationUnknown(ctx, notAudio), artist, title, album, durationSecs)
 			}, nil) // now-playing 失败无需留痕:它是瞬时状态,下一拍自然覆盖(跟 scrobble 相反)
 		}
-		err := p.lb.submit(p.ctx, "playing_now", 0, m)
+		msid, err := p.lb.submitWithReceipt(p.ctx, "playing_now", 0, m)
 		if err != nil {
 			warnf("submit playing_now (%s) failed: %v", why, err)
+		} else {
+			noteLBNowPlayingReceipt(receiptSeq, m, msid)
 		}
 		select {
 		case p.announceDoneCh <- announceOutcome{sess: sess, ok: err == nil}:

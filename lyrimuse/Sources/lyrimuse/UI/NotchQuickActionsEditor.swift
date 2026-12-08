@@ -77,7 +77,7 @@ extension NotchQuickAction {
         case .secondaryLine: return L10n.t("副行")
         case .karaoke: return L10n.t("卡拉OK效果")
         case .lyricsWindowMini: return L10n.t("切换迷你/完整尺寸")
-        case .lastfmLove: return L10n.t("在 Last.fm 上喜欢")
+        case .lastfmLove: return L10n.t("喜欢（Last.fm / ListenBrainz）")
         case .menuBarPanel: return L10n.t("打开菜单栏面板")
         case .divider: return L10n.t("分隔线")
         }
@@ -113,7 +113,7 @@ extension NotchQuickAction {
         case .seekBackward, .seekForward: return L10n.t("播放器能拖动进度时才显示")
         case .volumeDown, .volumeUp, .mute: return L10n.t("播放器能调音量时才显示")
         case .copyLine: return L10n.t("当前这句有歌词时才显示")
-        case .lastfmLove: return L10n.t("连接 Last.fm 后才显示")
+        case .lastfmLove: return L10n.t("连接 Last.fm 或 ListenBrainz 后才显示")
         default: return nil
         }
     }

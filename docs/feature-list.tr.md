@@ -787,11 +787,12 @@ Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağland�
 
 ### ListenBrainz’e de skroplama
 
-Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Kenar çubuğunda Last.fm’in altında.
+Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Ayrıca ListenBrainz’de şarkıları beğenebilir, çalan şarkıyı kaçıncı kez dinlediğinizi görebilir ve tüm geçmişinizden oluşan bir dinleme ısı haritasına göz atabilirsiniz. Kenar çubuğunda Last.fm’in altında.
 
 - Saptanmış olarak kapalı
 - Ayarlar: ListenBrainz › Hesap Bilgileri
 - Ayarlar: ListenBrainz › İstatistikler › Son Skroplamalar
+- Ayarlar: ListenBrainz › İstatistikler › Dinleme Geçmişi
 - Ayarlar: ListenBrainz › Kurallar › İstatistik kaynağı
 
 <a id="feature-discord"></a>
@@ -995,7 +996,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 357. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 358. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1507,6 +1508,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 357. Bir ayara 
 ### ListenBrainz › İstatistikler
 
 - **Son Skroplamalar**
+- **Dinleme Geçmişi**
 
 ### ListenBrainz › Kurallar
 

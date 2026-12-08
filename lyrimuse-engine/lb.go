@@ -262,6 +262,13 @@ var errListenCredentialsUnavailable = errors.New("listenbrainz token unavailable
 // it is never retried. LB is only the worker's fallback source now, so submit
 // no longer drives alerts — the relay /push does (see run).
 func (c *lbClient) submit(ctx context.Context, listenType string, listenedAt int64, meta lbTrackMeta) error {
+	_, err := c.submitWithReceipt(ctx, listenType, listenedAt, meta)
+	return err
+}
+
+// submitWithReceipt 同 submit,另外交回 playing_now 回执里的 `recording_msid`(请求带 `return_msid=true`;别的类型和没回时为空)。
+// 完成收听交成功时记进回执文件(noteLBListenSubmitted)。
+func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, listenedAt int64, meta lbTrackMeta) (string, error) {
 	// 没配 token = 这条路整条不存在,一步准备工作都不做(前移:这道门原来开在
 	// 下面 marshal 之后,于是没配 token 的用户每次 playing_now(播放中每几秒一拍)和每条
 	// 完成收听,都会先剥一遍歌词字段、再 marshal 一份最大 10KB 的 JSON 然后原地丢掉)。
@@ -270,10 +277,10 @@ func (c *lbClient) submit(ctx context.Context, listenType string, listenedAt int
 	// dry-run 是例外:`-dry-run` 的全部用途就是"让我看看会发出去什么",没 token 也得照印。
 	if c.apiToken() == "" && !c.dryRun {
 		if listenType == "single" && c.apiUser() != "" && credentialVaultUnreadable() {
-			return errListenCredentialsUnavailable
+			return "", errListenCredentialsUnavailable
 		}
 		// main.go 启动时已经打过一次提示,这里静默跳过,不逐条打日志刷屏。
-		return nil
+		return "", nil
 	}
 	if listenType == "single" {
 		// 歌词只用于“正在播放”的同步显示；历史/完成收听不展示，剥掉全部歌词字段——既省
@@ -284,21 +291,21 @@ func (c *lbClient) submit(ctx context.Context, listenType string, listenedAt int
 	}
 	body, err := lbSubmitBody(listenType, listenedAt, meta)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if c.dryRun {
 		log.Printf("[dry-run] would POST %s: %s", listenType, body)
-		return nil
+		return "", nil
 	}
 	if c.authRejected() {
-		return fmt.Errorf("post %s: skipped, the ListenBrainz token was rejected recently: %w", listenType, errListenAuth)
+		return "", fmt.Errorf("post %s: skipped, the ListenBrainz token was rejected recently: %w", listenType, errListenAuth)
 	}
 	if c.coolingDown() {
 		// 冷却未过:不发出任何网络请求。这个 error 刻意**不**包 errListenRejected——
 		// 调用方(poller.go 四个调用点)把 errListenRejected 当"LB 确实不收这条,别再试"
 		// (桥接那处甚至会把它计入去重集合、永久跳过);冷却中的跳过是"这条还没试,
 		// 下一轮再试",必须走调用方现有的"瞬时失败"分支,不能被当成永久拒绝而漏计。
-		return fmt.Errorf("post %s: skipped, ListenBrainz still cooling down after repeated 429", listenType)
+		return "", fmt.Errorf("post %s: skipped, ListenBrainz still cooling down after repeated 429", listenType)
 	}
 
 	tries, perTry := 1, playingNowTimeout
@@ -311,41 +318,44 @@ func (c *lbClient) submit(ctx context.Context, listenType string, listenedAt int
 		if attempt > 0 { // 退避重试：500ms, 1s, ...
 			select {
 			case <-ctx.Done():
-				return ctx.Err()
+				return "", ctx.Err()
 			case <-time.After(time.Duration(500<<(attempt-1)) * time.Millisecond):
 			}
 		}
 		// 结论只算发送时那把令牌的:请求在路上时令牌换了(热重读),晚到的 401 不能记到新令牌头上(写状态文件、停发),
 		// 晚到的成功也不能撤新令牌的被拒。
 		tok := c.apiToken()
-		status, err := c.submitOnce(ctx, body, perTry, tok)
+		status, msid, err := c.submitOnce(ctx, body, perTry, tok, listenType == "playing_now")
 		if err == nil {
 			c.noteOutcome(true, status)
 			if tok == c.apiToken() {
 				noteLBSubmitOK()
 			}
-			return nil
+			if listenType == "single" {
+				noteLBListenSubmitted(meta, listenedAt)
+			}
+			return msid, nil
 		}
 		lastStatus = status
 		if status == http.StatusUnauthorized || status == http.StatusForbidden {
 			if tok != c.apiToken() {
 				slog.Debug("listenbrainz: rejection for a token replaced while the request was out, not recorded", "status", status)
-				return fmt.Errorf("post %s: %v (token replaced since): %w", listenType, err, errListenAuth)
+				return "", fmt.Errorf("post %s: %v (token replaced since): %w", listenType, err, errListenAuth)
 			}
 			noteLBAuthRejected(status)
 			if c.noteAuthRejected(tok) {
 				slog.Warn("listenbrainz: token rejected, holding submissions until the token changes",
 					"status", status, "hold", lbAuthRejectedHold)
 			}
-			return fmt.Errorf("post %s: %v: %w", listenType, err, errListenAuth)
+			return "", fmt.Errorf("post %s: %v: %w", listenType, err, errListenAuth)
 		}
 		if lbContentRejected(status) {
-			return fmt.Errorf("post %s: %v: %w", listenType, err, errListenRejected)
+			return "", fmt.Errorf("post %s: %v: %w", listenType, err, errListenRejected)
 		}
 		lastErr = fmt.Errorf("post %s: %w", listenType, err)
 	}
 	c.noteOutcome(false, lastStatus)
-	return lastErr
+	return "", lastErr
 }
 
 // lbHTTPClient:ListenBrainz 提交用的 client,先直连、不通再走 macOS 系统代理(proxyFallbackClient)。这台机器上
@@ -392,26 +402,35 @@ func lbSubmitBody(listenType string, listenedAt int64, meta lbTrackMeta) ([]byte
 }
 
 // submitOnce does one submit-listens POST with its own timeout, authorized with tok. It returns the
-// HTTP status (0 on transport error) and a non-nil error on any non-200 outcome.
-func (c *lbClient) submitOnce(ctx context.Context, body []byte, timeout time.Duration, tok string) (int, error) {
+// HTTP status (0 on transport error), the `recording_msid` of the receipt when wantMSID (playing_now with
+// `return_msid=true`), and a non-nil error on any non-200 outcome.
+func (c *lbClient) submitOnce(ctx context.Context, body []byte, timeout time.Duration, tok string, wantMSID bool) (int, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.apiRoot()+"/1/submit-listens", bytes.NewReader(body))
+	endpoint := c.apiRoot() + "/1/submit-listens"
+	if wantMSID {
+		endpoint += "?return_msid=true"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
-		return 0, fmt.Errorf("build request: %w", err)
+		return 0, "", fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Authorization", "Token "+tok)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := doHTTPTracked(c.hc, req)
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		// 读整段(上限 64 KB):400 的正文先回显整条提交,读到一半解析不了,取不到后面的 "error"。
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, lbErrorBodyMaxBytes))
-		return resp.StatusCode, fmt.Errorf("status %d: %s", resp.StatusCode, httpErrorBody(resp.Header.Get("Content-Type"), b))
+		return resp.StatusCode, "", fmt.Errorf("status %d: %s", resp.StatusCode, httpErrorBody(resp.Header.Get("Content-Type"), b))
 	}
-	io.Copy(io.Discard, io.LimitReader(resp.Body, 512))
-	return http.StatusOK, nil
+	if !wantMSID {
+		io.Copy(io.Discard, io.LimitReader(resp.Body, 512))
+		return http.StatusOK, "", nil
+	}
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	return http.StatusOK, parseLBSubmitReceipt(b), nil
 }

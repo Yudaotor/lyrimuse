@@ -4,8 +4,9 @@ import LyrimuseCore
 
 /// 收听里程碑:开播几秒后看一眼这首歌是第几次、账号累计第几次,碰上一档就让灵动岛报一次喜。
 ///
-/// 次数都来自 `LastfmStatsService`:单曲用「第 N 次听」那个数(`nowPlayingCount`,写法族合并、已把正在放的这一次
-/// 算进去),累计用引擎每 15 秒落盘的总数(`overview.total`,+1 = 正在放的这一次)。没连 Last.fm 不报。
+/// 次数都来自统计来源那一边(`ListeningStatsHub`,12 章 §10):单曲用「第 N 次听」那个数(`nowPlayingCount`,写法族合并、已把
+/// 正在放的这一次算进去),累计用统计卡的总数(`overview.total`,+1 = 正在放的这一次;累计按服务分开记,换了统计来源只记下、不报)。
+/// 两个账号都没连不报。
 /// 报不报还要过 `ListenMilestoneLedger` 那几道:一档只报一次、单曲每天最多两次、跨过太久的累计档不补。
 ///
 /// 只由灵动岛控制器订阅(`NotchLyricsWindowController` init 里那条订阅),灵动岛没开过就不会被建出来;
@@ -61,8 +62,7 @@ final class ListenMilestoneCenter: ObservableObject {
     private func trackChanged(title: String, artist: String) {
         checkTask?.cancel()
         guard !title.isEmpty, enabled else { return }
-        let stats = LastfmStatsService.shared
-        guard stats.isConnected else { return }
+        guard let stats = ListeningStatsHub.shared.source else { return }
         // 先把这首的「第 N 次听」取起来,到判的时候多半已经落定。
         stats.refreshNowPlayingCount(title: title, artist: artist)
         checkTask = Task { [weak self] in
@@ -79,12 +79,11 @@ final class ListenMilestoneCenter: ObservableObject {
         // 灵动岛此刻哪块屏上都不在(全屏时隐藏、锁屏、熄屏):不判、不记账,留到下一首再判 —— 先记账再显示的话,
         // 这一档白白记掉、以后再也不报。
         guard surfaces.values.contains(where: { $0() }) else { return }
-        let stats = LastfmStatsService.shared
-        guard stats.isConnected else { return }
+        guard let stats = ListeningStatsHub.shared.source else { return }
         var ledger = loadLedger()
         // 累计先判:很稀,也不占单曲的每日名额。
         if let total = stats.overview?.total {
-            let milestone = ledger.takeTotalMilestone(ordinal: total + 1)
+            let milestone = ledger.takeTotalMilestone(ordinal: total + 1, source: stats.service.rawValue)
             saveLedger(ledger)
             if let milestone {
                 show(ListenMilestone(kind: .total, count: milestone, title: title, artist: artist))

@@ -787,11 +787,12 @@ Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac c�
 
 ### Scrobble cả lên ListenBrainz
 
-Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng một lần đọc trạng thái, nên hai bên luôn khớp nhau. Lượt phát mà iPhone gửi tới Last.fm cũng có thể sao chép sang ListenBrainz. Trang ListenBrainz còn hiển thị số lượt nghe hôm nay, 7 ngày qua và tổng cộng, cùng các lượt nghe gần đây kèm ảnh bìa. Nằm ở thanh bên, dưới Last.fm.
+Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng một lần đọc trạng thái, nên hai bên luôn khớp nhau. Lượt phát mà iPhone gửi tới Last.fm cũng có thể sao chép sang ListenBrainz. Trang ListenBrainz còn hiển thị số lượt nghe hôm nay, 7 ngày qua và tổng cộng, cùng các lượt nghe gần đây kèm ảnh bìa. Bạn cũng có thể yêu thích bài hát trên ListenBrainz, xem bài đang phát là lần nghe thứ mấy và xem bản đồ nhiệt nghe nhạc dựng từ toàn bộ lịch sử. Nằm ở thanh bên, dưới Last.fm.
 
 - Tắt theo mặc định
 - Cài đặt: ListenBrainz › Thông tin tài khoản
 - Cài đặt: ListenBrainz › Thống kê › Scrobble gần đây
+- Cài đặt: ListenBrainz › Thống kê › Lịch sử nghe
 - Cài đặt: ListenBrainz › Quy tắc › Nguồn thống kê
 
 <a id="feature-discord"></a>
@@ -995,7 +996,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 357 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 358 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1507,6 +1508,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 357
 ### ListenBrainz › Thống kê
 
 - **Scrobble gần đây**
+- **Lịch sử nghe**
 
 ### ListenBrainz › Quy tắc
 

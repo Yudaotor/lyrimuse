@@ -528,6 +528,8 @@ func main() {
 	// 引擎→App 的网页推送健康度(见 relaystatus.go),同样一登记就清掉上次运行留下的那份。
 	setRelayStatusPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-relay-status.json"))
 	setLBStatusPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-status.json"))
+	// ListenBrainz 回执(lbreceipts.go):本机正在播放的 msid、最近一次交成功的收听,App 喜欢和提前拉统计用。
+	setLBReceiptsPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-receipts.json"))
 	lbUnsentPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-unsent.jsonl")
 	setParserDriftPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-parser-drift.json"))
 	// App 侧"停止搜索"按钮的信号文件路径(见 enrichcancel.go)——跟 Swift 那边

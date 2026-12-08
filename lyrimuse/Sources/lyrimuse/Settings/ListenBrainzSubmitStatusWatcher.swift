@@ -11,7 +11,8 @@ import LyrimuseCore
 /// 的覆盖只盖这一份,不弹通知。
 ///
 /// 同一轮还读待重发队列(`lyrimuse-lb-retry.json`),算侧栏 ListenBrainz 那一行的积压提示(`backlog`,`ListenBrainzRetryQueue.backlog`);
-/// `debug/listenbrainz-retry` 只盖这一份。
+/// `debug/listenbrainz-retry` 只盖这一份。再读引擎的回执文件(`lyrimuse-lb-receipts.json`,`receipts`):喜欢当前这一首用里面的 msid / MBID,
+/// 交上一条收听后提前拉统计看它的 `last_listen`。
 @MainActor
 final class ListenBrainzSubmitStatusWatcher: ObservableObject {
     static let shared = ListenBrainzSubmitStatusWatcher()
@@ -22,12 +23,16 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
     @Published private(set) var loaded = false
     /// 待重发队列积压的条数(最早那条排了 30 分钟以上时是全部条数,否则 0)。
     @Published private(set) var backlog = 0
+    /// 引擎的 ListenBrainz 回执;没有文件、读不出时 nil。
+    @Published private(set) var receipts: ListenBrainzReceipts.File?
 
     private let file = MTimeCachedFile(url: LyrimusePaths.configFile(ListenBrainzSubmitStatus.fileName),
                                        parse: ListenBrainzSubmitStatus.parse)
     private let retryFile = MTimeCachedFile(url: LyrimusePaths.configFile(ListenBrainzRetryQueue.fileName),
                                             parse: { ListenBrainzRetryQueue.decode($0) })
-    private let reads = SingleFlightBackgroundRead<(ListenBrainzSubmitStatus.Info?, [ListenBrainzRetryQueue.Entry])>()
+    private let receiptsFile = MTimeCachedFile(url: LyrimusePaths.configFile(ListenBrainzReceipts.fileName),
+                                               parse: ListenBrainzReceipts.parse)
+    private let reads = SingleFlightBackgroundRead<(ListenBrainzSubmitStatus.Info?, [ListenBrainzRetryQueue.Entry], ListenBrainzReceipts.File?)>()
     private var fileRetry: [ListenBrainzRetryQueue.Entry] = []
     /// `debug/listenbrainz-retry` 盖上去的队列;nil = 照文件。
     private(set) var retryDebugOverride: [ListenBrainzRetryQueue.Entry]?
@@ -51,10 +56,12 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
     func refresh() {
         let file = self.file
         let retryFile = self.retryFile
-        reads.start(read: { (file.read(), retryFile.read() ?? []) }) { [weak self] next in
+        let receiptsFile = self.receiptsFile
+        reads.start(read: { (file.read(), retryFile.read() ?? [], receiptsFile.read()) }) { [weak self] next in
             guard let self else { return }
             self.rawFileInfo = next.0
             self.fileRetry = next.1
+            if next.2 != self.receipts { self.receipts = next.2 }
             self.publish()
             if !self.loaded { self.loaded = true }
         }

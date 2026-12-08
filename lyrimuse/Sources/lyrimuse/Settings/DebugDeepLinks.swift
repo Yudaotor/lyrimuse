@@ -847,6 +847,25 @@ enum DebugDeepLinks {
             let preference: ListeningStatsSourcePreference?? = source.map { $0 == "off" ? nil : ListeningStatsSourcePreference(rawValue: $0) }
             ListeningStatsHub.shared.setDebugOverride(preference: preference, lastfm: account(lastfm), listenBrainz: account(listenBrainz))
             logger.notice("debug listening source source=\(source ?? "-", privacy: .public) lastfm=\(lastfm ?? "-", privacy: .public) listenbrainz=\(listenBrainz ?? "-", privacy: .public)")
+        case let .listenBrainzLove(preview):
+            ListenBrainzLoveModel.shared.setDebugPreview(preview)
+            logger.notice("debug listenbrainz love preview=\(preview?.rawValue ?? "auto", privacy: .public)")
+        case let .listenBrainzHistory(preview):
+            ListenBrainzStatsService.shared.history.setDebugPreview(preview)
+            logger.notice("debug listenbrainz history preview=\(preview?.state.rawValue ?? "auto", privacy: .public)")
+        case let .listeningLoveToggle(row):
+            if let row {
+                let rows = ListenBrainzStatsService.shared.recent
+                if rows.indices.contains(row) { ListenBrainzLoveModel.shared.toggleRow(rows[row]) }
+            } else {
+                ListeningLoveCoordinator.shared.toggle()
+            }
+            logger.notice("debug listening love toggle row=\(row.map(String.init) ?? "current", privacy: .public)")
+        case let .listenBrainzServer(root, user, token):
+            ListenBrainzStatsService.shared.setDebugServer(root.map {
+                ListenBrainzEndpoint(root: ListenBrainzReadAPI.root($0), user: user, token: token, isDebugServer: true)
+            })
+            logger.notice("debug listenbrainz server root=\(root ?? "off", privacy: .public)")
         case let .listenBrainzRetry(count, minutes):
             ListenBrainzSubmitStatusWatcher.shared.setRetryDebugOverride(count: count, minutes: minutes)
             logger.notice("debug listenbrainz retry override count=\(count.map(String.init) ?? "off", privacy: .public) minutes=\(minutes, privacy: .public)")

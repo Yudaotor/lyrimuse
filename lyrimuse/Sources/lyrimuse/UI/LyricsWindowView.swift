@@ -4084,7 +4084,7 @@ struct LyricsWindowView: View {
                 }
             }
             // 「你的常听」(Last.fm 系列):榜单面板,连着账号才有这一行。
-            LastfmLoveMenuRow()
+            ListeningLoveMenuRow()
             if LastfmStatsService.shared.isConnected {
                 MoreMenuRow(title: L10n.t("你的常听")) {
                     closeMoreMenu()
@@ -7687,23 +7687,25 @@ private struct InfoPanelLinksRow: View {
     }
 }
 
-/// 「⋯」菜单里的「在 Last.fm 上喜欢」,所有播放器都有(连着 Last.fm 时)。跟「减少推荐」同一个
-/// 交互:点了不关菜单,勾的出现 / 消失就是反馈,再点一下撤销。
-private struct LastfmLoveMenuRow: View {
-    @ObservedObject private var model = LastfmLoveModel.shared
+/// 「⋯」菜单里的「在 Last.fm 上喜欢」/「在 ListenBrainz 上喜欢」,所有播放器都有:打到统计来源那一边(`ListeningLoveCoordinator`,
+/// 12 章 §10),文案带服务名。跟「减少推荐」同一个交互:点了不关菜单,勾的出现 / 消失就是反馈,再点一下撤销;上一次没写成时
+/// 行尾换成叹号、悬停说明。
+private struct ListeningLoveMenuRow: View {
+    @ObservedObject private var love = ListeningLoveCoordinator.shared
 
     var body: some View {
         Group {
-            if model.target != nil {
-                let loved = model.loved == true
-                MoreMenuRow(title: L10n.t(loved ? "已在 Last.fm 上喜欢" : "在 Last.fm 上喜欢"),
-                            trailingSystemImage: loved ? "checkmark" : nil) {
-                    model.toggle()
+            if love.available, let service = love.service {
+                let loved = love.loved == true
+                MoreMenuRow(title: ListeningLoveCoordinator.title(service: service, loved: loved),
+                            trailingSystemImage: love.failed ? "exclamationmark.circle" : (loved ? "checkmark" : nil)) {
+                    love.toggle()
                 }
+                .help(love.failed ? ListeningLoveCoordinator.failureNote(service) : "")
             }
         }
-        .onAppear { model.retain() }
-        .onDisappear { model.release() }
+        .onAppear { love.retain() }
+        .onDisappear { love.release() }
     }
 }
 
@@ -7978,30 +7980,30 @@ final class BackdropNSView: NSView {
 // MARK: - Last.fm 系列
 
 /// 「第 N 次听」小胶囊,挂在时间行正中央 —— AM 在这个位置放的是「高解析度无损」这类
-/// 音质标签,纯文字、无底色胶囊。数字来自 LastfmStatsService 的 nowPlayingCount
-/// (track.getinfo userplaycount+1,孪生写法合并、防"刚 scrobble 查回 0"的坑都在服务侧)。
-/// 刻意订阅整个服务单例但只在这棵小子树上 —— 主窗 body 的窄代理纪律不破(见文件头注),
-/// 服务的其它 @Published 变动最多重算这一个胶囊。
+/// 音质标签,纯文字、无底色胶囊。数字来自统计来源那一边的 `nowPlayingCount`(`ListeningStatsHub`,12 章 §10;
+/// Last.fm 是 track.getinfo userplaycount+1,ListenBrainz 是收听历史汇总里这一族的次数 +1,写法族合并都在服务侧)。
+/// 刻意订阅 hub 但只在这棵小子树上 —— 主窗 body 的窄代理纪律不破(见文件头注),
+/// 数据源的其它 @Published 变动最多重算这一个胶囊。
 /// 颜色直接吃调用方(WindowProgressSection.secondaryTextColor)算好的同一份 AM 染色,
 /// 这里不再自己重算 onArtwork/layers。
 private struct NowPlayingCountBadge: View {
     let title: String
     let artist: String
     let textColor: Color
-    @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
 
     var body: some View {
         // 容器必须永远在场:onAppear/onChange 是取数的唯一触发点,挂在条件内容上会
         // 陷入"没数字→不渲染→永远不取数"的死锁。别换成 Group:它的修饰符分给子视图,没有子视图时一个也不触发。
         ZStack {
-            if stats.isConnected, !title.isEmpty, let n = stats.nowPlayingCount {
-                // 点这行字直接跳设置的 Last.fm 详情页 —— 这个数字本来就来自 Last.fm scrobble 记录,
-                // 点它去看/管理那份连接是最直接的落点。跳转机制跟 OnboardingView 的"现在去设置里
+            if let stats = hub.source, !title.isEmpty, let n = stats.nowPlayingCount {
+                // 点这行字直接跳设置里这个数字来自的那个服务的详情页。跳转机制跟 OnboardingView 的"现在去设置里
                 // 连接"同一套:请求信箱/subject 两条路都要发(见 AppActions.requestSettings 注释),
                 // 窗口未建/已开着都能对;这颗视图不在 Settings 场景里,openSettings 走 AppActions
                 // 那份桥接,不额外加一份 @Environment(\.openSettings)。
+                let destination = stats.accountDestination
                 Button {
-                    AppActions.shared.requestSettings(.account(.lastfm))
+                    AppActions.shared.requestSettings(.account(destination))
                     NSApp.activate(ignoringOtherApps: true)
                     AppActions.shared.openSettings?()
                 } label: {
@@ -8010,36 +8012,37 @@ private struct NowPlayingCountBadge: View {
                         .foregroundStyle(textColor)
                 }
                 .buttonStyle(.glassIcon())
-                .help(L10n.t("在设置中查看 Last.fm"))
+                .help(L10n.t(destination == .listenBrainz ? "在设置中查看 ListenBrainz" : "在设置中查看 Last.fm"))
                 .transition(.opacity)
             }
         }
         .onAppear { refresh() }
         .onChange(of: "\(artist)|\(title)") { refresh() }
+        .onChange(of: hub.currentService) { refresh() }
     }
 
     private func refresh() {
-        guard !title.isEmpty, LastfmStatsService.shared.isConnected else { return }
-        LastfmStatsService.shared.refreshNowPlayingCount(title: title, artist: artist)
+        guard !title.isEmpty, let stats = hub.source else { return }
+        stats.refreshNowPlayingCount(title: title, artist: artist)
     }
 }
 
-/// 「显示简介」里的收听档案三行(系列 #5):累计次数 + 首次/上次听。首次/上次的两个
-/// 请求(user.getTrackScrobbles)只在面板打开那一刻发,见服务侧 refreshNowPlayingSpan。
+/// 「显示简介」里的收听档案三行(系列 #5):累计次数 + 首次/上次听,读统计来源那一边(`ListeningStatsHub`)。Last.fm 的首次/上次
+/// 两个请求(user.getTrackScrobbles)只在面板打开那一刻发,见服务侧 refreshNowPlayingSpan;ListenBrainz 的取自收听历史汇总。
 private struct InfoPanelListeningRows: View {
     let title: String
     let artist: String
     var onArtwork: Bool = false
-    @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if stats.isConnected {
+            if let stats = hub.source {
                 if let n = stats.nowPlayingCount {
                     InfoPanelRow(label: L10n.t("累计"),
                                  value: String(format: L10n.t("第 %@ 次收听"), "\(n)"), onArtwork: onArtwork)
                 }
-                if let span = stats.nowPlayingSpan, span.total > 0 {
+                if let span = stats.nowPlayingSpanDates {
                     if let first = span.first {
                         InfoPanelRow(label: L10n.t("首次收听"),
                                      value: first.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)),
@@ -8058,10 +8061,11 @@ private struct InfoPanelListeningRows: View {
         // 触发,span 的 key 还是旧曲 →「首次/上次听」显示上一首的档案,跟同面板里新曲的
         // 歌名混排。
         .onChange(of: "\(artist)|\(title)") { refresh() }
+        .onChange(of: hub.currentService) { refresh() }
     }
 
     private func refresh() {
-        guard !title.isEmpty, stats.isConnected else { return }
+        guard !title.isEmpty, let stats = hub.source else { return }
         stats.refreshNowPlayingCount(title: title, artist: artist)
         stats.refreshNowPlayingSpan(title: title, artist: artist)
     }

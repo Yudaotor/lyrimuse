@@ -572,7 +572,6 @@
 "偏移" = "Độ lệch";
 "偏粗" = "Dày";
 "偏细" = "Mảnh";
-"停播页、播放记录和今日收听显示 %@ 的数据" = "Trang chờ, lịch sử phát và Nghe hôm nay hiển thị dữ liệu %@";
 "停止" = "Dừng";
 "停止搜索" = "Dừng tìm";
 "停止监视" = "Ngừng theo dõi";
@@ -916,6 +915,7 @@
 "唱过的行比当前行暗多少" = "Các dòng đã hát tối hơn dòng hiện tại bao nhiêu";
 "喜欢" = "Ưa thích";
 "喜欢/取消喜欢" = "Ưa thích/Bỏ ưa thích";
+"喜欢（Last.fm / ListenBrainz）" = "Yêu thích (Last.fm / ListenBrainz)";
 "回到逐句编辑" = "Quay lại sửa theo dòng";
 "因网络不可用已停止" = "Đã dừng do không có mạng";
 "因连续失败暂时跳过：%@" = "Tạm bỏ qua do lỗi liên tiếp: %@";
@@ -954,6 +954,7 @@
 "在 Last.fm 上打开" = "Mở trên Last.fm";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Liên kết xem bảng xếp hạng đầy đủ trên Last.fm hoặc ListenBrainz";
 "在 Last.fm 网站查看主页" = "Xem hồ sơ trên Last.fm";
+"在 ListenBrainz 上喜欢" = "Yêu thích trên ListenBrainz";
 "在 ListenBrainz 上查看" = "Xem trên ListenBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Trong Telegram, gửi /newbot cho @BotFather để tạo bot rồi dán token nhận được vào “Token bot”. Sau đó gửi một tin nhắn bất kỳ cho bot và mở https://api.telegram.org/bot<token của bạn>/getUpdates trong trình duyệt; id bên dưới chat chính là Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Tạo ứng dụng tại api.slack.com/apps (From scratch) và chọn workspace, bật Incoming Webhooks, bấm vào “Add New Webhook” và chọn kênh đích, sau khi cấp quyền thì sao chép Webhook URL";
@@ -987,6 +988,7 @@
 "在线 — %d" = "Trực tuyến — %d";
 "在菜单栏里编辑…" = "Sửa trên thanh menu…";
 "在设置中查看 Last.fm" = "Xem Last.fm trong Cài đặt";
+"在设置中查看 ListenBrainz" = "Xem ListenBrainz trong Cài đặt";
 "在访达中显示" = "Hiển thị trong Finder";
 "在访达中显示歌词文件" = "Hiển thị tệp lời trong Finder";
 "在该浏览器的开发者菜单中开启「允许 Apple 事件中的 JavaScript」" = "Bật “Cho phép JavaScript từ Sự kiện Apple” trong menu Nhà phát triển của trình duyệt này";
@@ -1097,6 +1099,7 @@
 "导入的文件" = "Tệp đã nhập";
 "导入的歌词" = "Lời đã nhập";
 "导出…" = "Xuất…";
+"导出失败，改为逐页读取" = "Xuất thất bại, đang đọc từng trang";
 "导出失败：%@" = "Xuất thất bại: %@";
 "导出时间 %1$@，来自 %2$@" = "Xuất lúc %1$@ từ %2$@";
 "导出时间 %@" = "Xuất lúc %@";
@@ -1211,12 +1214,14 @@
 "已匹配：%@" = "Đã khớp: %@";
 "已取消喜欢" = "Đã bỏ ưa thích";
 "已取消纯音乐标记" = "Đã bỏ đánh dấu nhạc không lời";
+"已同步 %@ 次收听" = "Đã đồng bộ %@ lượt nghe";
 "已启用 %@ 个" = "Đã bật %@ nguồn";
 "已启用的歌词源均未找到可用的候选" = "Không nguồn lời nào có kết quả";
 "已唱变暗" = "Làm tối dòng đã hát";
 "已唱颜色" = "Màu đã hát";
 "已喜欢" = "Đã ưa thích";
 "已在 Last.fm 上喜欢" = "Đã yêu thích trên Last.fm";
+"已在 ListenBrainz 上喜欢" = "Đã yêu thích trên ListenBrainz";
 "已在「%@」中打开。保存后自动应用：带时间戳的内容存为同步歌词，不带时间戳的存为纯文本" = "Đã mở trong “%@”. Thay đổi sẽ tự động áp dụng khi lưu: nội dung có dấu thời gian được lưu thành lời đồng bộ, không có dấu thời gian được lưu thành văn bản thuần túy";
 "已在「%@」中打开。逐字歌词仅修改文字，请勿改动每行开头的时间，保存后自动应用" = "Đã mở trong “%@”. Với lời theo từng chữ, chỉ sửa chữ, đừng đổi thời gian ở đầu mỗi dòng; thay đổi sẽ tự động áp dụng khi lưu";
 "已在「%@」中打开，保存后自动应用" = "Đã mở trong “%@”, thay đổi sẽ tự động áp dụng khi lưu";
@@ -1675,6 +1680,7 @@
 "播放记录" = "Lịch sử phát";
 "播放过的歌曲将显示在这里" = "Bài hát đã phát sẽ hiện ở đây";
 "播放进度" = "Vị trí phát";
+"收听历史" = "Lịch sử nghe";
 "收听提交失败，%@ 首待重发" = "Gửi lượt nghe không thành công, %@ lượt chờ gửi lại";
 "收听时段" = "Giờ nghe nhạc";
 "收听时段与歌手" = "Giờ nghe và nghệ sĩ";
@@ -1684,6 +1690,7 @@
 "收听次数" = "Lượt phát";
 "收听次数：%@" = "Lượt phát: %@";
 "收听热力图" = "Bản đồ nhiệt nghe nhạc";
+"收听统计和喜欢使用 %@" = "Thống kê nghe và Yêu thích dùng %@";
 "收听记录" = "Lịch sử nghe";
 "收听足迹" = "Dấu chân nghe nhạc";
 "收听里程碑" = "Cột mốc nghe nhạc";
@@ -2030,6 +2037,7 @@
 "未知歌手" = "Nghệ sĩ không xác định";
 "未知错误" = "Lỗi không xác định";
 "未签名" = "Chưa ký";
+"未能同步到 %@" = "Không đồng bộ được với %@";
 "未能获取最近记录" = "Không thể tải Scrobble gần đây";
 "未能识别歌词内容" = "Không nhận diện được lời trong tệp";
 "未能跳过此广告" = "Không bỏ qua được quảng cáo này";
@@ -2305,6 +2313,7 @@
 "正在安装…" = "Đang cài đặt…";
 "正在导入…" = "Đang nhập…";
 "正在导入监视文件夹中的新文件…" = "Đang nhập tệp mới từ thư mục theo dõi…";
+"正在导出收听历史" = "Đang xuất lịch sử nghe";
 "正在应用到歌词引擎…" = "Đang áp dụng cho công cụ lời bài hát…";
 "正在搜索歌词…" = "Đang tìm lời bài hát…";
 "正在搜索：%@" = "Đang tìm: %@";
@@ -3139,6 +3148,7 @@
 "连接 Apple Music" = "Kết nối Apple Music";
 "连接 Last.fm" = "Kết nối Last.fm";
 "连接 Last.fm 后才显示" = "Chỉ hiện khi đã kết nối Last.fm";
+"连接 Last.fm 或 ListenBrainz 后才显示" = "Chỉ hiện khi đã kết nối Last.fm hoặc ListenBrainz";
 "连接 Last.fm 账号" = "Kết nối tài khoản Last.fm";
 "连接 Last.fm…" = "Kết nối Last.fm…";
 "连接 Last.fm，记录你收听的每一首歌" = "Kết nối Last.fm để ghi lại mọi bài hát bạn nghe";
@@ -3249,6 +3259,7 @@
 "重新匹配整个歌词库已完成" = "Đã tìm lại xong toàn bộ thư viện lời";
 "重新匹配整个歌词库已暂停" = "Đã tạm dừng tìm lại toàn bộ thư viện lời";
 "重新匹配整个歌词库？" = "Tìm lại lời cho cả thư viện?";
+"重新同步" = "Đồng bộ lại";
 "重新打开授权页面" = "Mở lại trang cấp quyền";
 "重新授权" = "Cấp quyền lại";
 "重新搜索" = "Tìm kiếm lại";

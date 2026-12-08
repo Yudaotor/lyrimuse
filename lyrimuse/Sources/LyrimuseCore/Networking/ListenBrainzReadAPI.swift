@@ -8,6 +8,31 @@ public enum ListenBrainzStatsPreview: String, CaseIterable, Sendable {
     case rateLimited = "ratelimited"
 }
 
+/// 本机验证用的盖法(`debug/listenbrainz-history?state=…`):收听历史当作正在导出 / 正在逐页读取(`progress` 0…1)/ 导出失败、
+/// 改为逐页读取 / 被限速 / 同步失败 / 已同步。只改 App 内存,不发请求。
+public struct ListenBrainzHistoryPreview: Equatable, Sendable {
+    public enum State: String, CaseIterable, Sendable {
+        case exporting, paging, done, failed
+        case exportFailed = "exportfailed"
+        case rateLimited = "ratelimited"
+    }
+
+    public let state: State
+    /// 只对 `paging` 有意义,0…1。
+    public let progress: Double
+
+    public init(state: State, progress: Double = 0.4) {
+        self.state = state
+        self.progress = min(1, max(0, progress))
+    }
+}
+
+/// 本机验证用的盖法(`debug/listenbrainz-love?state=…`):当前这一首在 ListenBrainz 上当作已喜欢 / 没喜欢 / 上一次写入失败。
+/// 只改 App 内存;盖着时点喜欢只翻这份状态,不发请求。
+public enum ListenBrainzLovePreview: String, CaseIterable, Sendable {
+    case loved, unloved, failed
+}
+
 /// ListenBrainz 只读接口的纯逻辑:地址、回包解析、统计卡的计数窗口、最近收听的翻页游标、限速闸。发请求在 App
 /// (`ListenBrainzStatsService`)。这几个接口都是公开的,请求不带令牌。见 12 章决策 126。
 ///

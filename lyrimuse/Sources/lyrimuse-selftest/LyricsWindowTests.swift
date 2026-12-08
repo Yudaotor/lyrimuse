@@ -2245,8 +2245,8 @@ func runLyricsWindowTests() {
         expectEqual(sourceBytes(window, contain: "self?.forceExit()\n                self?.clearNativeFullScreen()"),
                     true, "原生全屏里直接关窗: 关窗时清全屏状态,不靠系统一定发 didExitFullScreen")
 
-        expectEqual(sourceHas(window, "ZStack { if stats.isConnected, !title.isEmpty, let n = stats.nowPlayingCount {")
-                    && !sourceHas(window, "Group { if stats.isConnected, !title.isEmpty, let n = stats.nowPlayingCount {"),
+        expectEqual(sourceHas(window, "ZStack { if let stats = hub.source, !title.isEmpty, let n = stats.nowPlayingCount {")
+                    && !sourceHas(window, "Group { if let stats = hub.source, !title.isEmpty, let n = stats.nowPlayingCount {"),
                     true, "收听次数徽标: 取数的 onAppear / onChange 挂在常驻容器上,不挂在条件内容的 Group 上")
 
         expectEqual(sourceHas(window, "let smooth = progressPrimed && !reduceMotion && scrubbingFraction == nil && ProgressFillGeometry.tweens(from: shownFraction, to: f, durationMs: durationMs)"),

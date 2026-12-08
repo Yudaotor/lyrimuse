@@ -2,21 +2,22 @@ import AppKit
 import LyrimuseCore
 import SwiftUI
 
-/// 耳朵里的「收听次数」模块(`NotchEarModule.playCount`):耳机图标 + 这首听到第几次。数字是 `LastfmStatsService.nowPlayingCount`
-/// (写法族合并、已把正在放的这一次算进去),跟设置页、歌词窗口那个「第 N 次收听」同一个数。没连 Last.fm、还没取回来时整块留白。
+/// 耳朵里的「收听次数」模块(`NotchEarModule.playCount`):耳机图标 + 这首听到第几次。数字是统计来源那一边的 `nowPlayingCount`
+/// (`ListeningStatsHub`,写法族合并、已把正在放的这一次算进去),跟设置页、歌词窗口那个「第 N 次收听」同一个数。两个账号都没连、
+/// 还没取回来时整块留白。
 ///
-/// 服务单例只在这一格上订阅,它别的字段变了最多重算这一格。容器常驻(没数字时也在):换歌时的取数靠它的 onAppear / onChange,
+/// hub 只在这一格上订阅,数据源别的字段变了最多重算这一格。容器常驻(没数字时也在):换歌时的取数靠它的 onAppear / onChange,
 /// 挂在条件内容上会「没数字 → 不渲染 → 永远不取数」,同歌词窗口 `NowPlayingCountBadge`。
 struct NotchEarPlayCount: View {
     let title: String
     let artist: String
     let tint: Color
     let alignment: Alignment
-    @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
 
     var body: some View {
         ZStack {
-            if stats.isConnected, !title.isEmpty, let count = stats.nowPlayingCount {
+            if let stats = hub.source, !title.isEmpty, let count = stats.nowPlayingCount {
                 HStack(spacing: 2) {
                     Image(systemName: "headphones")
                         .font(.system(size: 9.5, weight: .semibold))
@@ -30,7 +31,7 @@ struct NotchEarPlayCount: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
         // 换歌时歌名、歌手常常一前一后到:等 0.3 秒放稳了再取(同 ListenMilestoneCenter),不拿「新歌名|旧歌手」白问一轮。
-        .task(id: "\(artist)|\(title)") {
+        .task(id: "\(artist)|\(title)|\(hub.currentService?.rawValue ?? "")") {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             refresh()
@@ -39,8 +40,8 @@ struct NotchEarPlayCount: View {
     }
 
     private func refresh() {
-        guard !title.isEmpty, LastfmStatsService.shared.isConnected else { return }
-        LastfmStatsService.shared.refreshNowPlayingCount(title: title, artist: artist)
+        guard !title.isEmpty, let stats = hub.source else { return }
+        stats.refreshNowPlayingCount(title: title, artist: artist)
     }
 
     /// 塞进一只耳朵最少要多宽:图标 + 三位数(一千次以上靠 `minimumScaleFactor` 缩一点)。

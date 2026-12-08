@@ -787,11 +787,12 @@ As reproduções feitas enquanto o Last.fm não está conectado ficam registrada
 
 ### Scrobble também no ListenBrainz
 
-Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma leitura, então os dois batem. As reproduções que seu iPhone envia ao Last.fm também podem ser copiadas para o ListenBrainz. A página dele também mostra suas audições de hoje, dos últimos 7 dias e no total, além das audições recentes com capa. Na barra lateral, abaixo do Last.fm.
+Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma leitura, então os dois batem. As reproduções que seu iPhone envia ao Last.fm também podem ser copiadas para o ListenBrainz. A página dele também mostra suas audições de hoje, dos últimos 7 dias e no total, além das audições recentes com capa. Você também pode curtir músicas no ListenBrainz, ver quantas vezes ouviu a música atual e conferir um mapa de calor das reproduções feito com todo o seu histórico. Na barra lateral, abaixo do Last.fm.
 
 - Desativado por padrão
 - Ajustes: ListenBrainz › Dados da conta
 - Ajustes: ListenBrainz › Estatísticas › Scrobbles recentes
+- Ajustes: ListenBrainz › Estatísticas › Histórico de reproduções
 - Ajustes: ListenBrainz › Regras › Origem das estatísticas
 
 <a id="feature-discord"></a>
@@ -995,7 +996,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 357 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 358 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1507,6 +1508,7 @@ Todos os ajustes da janela Ajustes, por local: 357 no total. Digite um nome no c
 ### ListenBrainz › Estatísticas
 
 - **Scrobbles recentes**
+- **Histórico de reproduções**
 
 ### ListenBrainz › Regras
 
