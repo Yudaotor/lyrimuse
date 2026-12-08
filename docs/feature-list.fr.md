@@ -787,7 +787,7 @@ Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur v
 
 ### Scrobbler aussi vers ListenBrainz
 
-Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Dans la barre latérale, sous Last.fm.
+Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés cette semaine, ce mois-ci, cette année ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm. Dans la barre latérale, sous Last.fm.
 
 - Désactivée par défaut
 - Réglages : ListenBrainz › Infos du compte

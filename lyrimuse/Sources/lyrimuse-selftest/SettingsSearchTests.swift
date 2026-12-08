@@ -72,7 +72,7 @@ func runSettingsSearchTests() {
     let discordSectionCases = enumCaseNames(after: "private enum DiscordSection:", in: accountTab)
     expectEqual(discordSectionCases, ["display", "buttons", "privacy"], "设置搜索: Discord 页三个分段")
     let listenBrainzSectionCases = enumCaseNames(after: "private enum ListenBrainzSection:", in: accountTab)
-    expectEqual(listenBrainzSectionCases, ["stats", "settings"], "设置搜索: ListenBrainz 页两个分段")
+    expectEqual(listenBrainzSectionCases, ["stats", "chart", "footprint", "settings"], "设置搜索: ListenBrainz 页四个分段")
     expectEqual(accountTab.contains("@AppStorage(SettingsSearchCatalog.discordSectionKey)"), true,
                 "设置搜索: Discord 页分段键取目录常量")
     let playerSectionCases: [String] = {

@@ -37,6 +37,7 @@
 "%1$d/%2$d 个源应答#one" = "Fontes que responderam: %1$d de %2$d";
 "%@ · 已连接 %lld 台设备" = "%@ · Dispositivos conectados: %lld";
 "%@ · 登录将在 %@ 过期，建议重新连接" = "%@ · A sessão expira em %@; é recomendável reconectar";
+"%@ 上无当天的收听记录" = "O %@ não tem audições deste dia";
 "%@ 不向系统报告播放进度。授权后，Lyrimuse 将读取其界面上的播放时间进行校准，并在你点按随机或循环按钮时代为操作对应按钮。未授权时仍可使用，但自动连播时进度可能偏差 1～2 秒，且不提供随机和循环按钮" = "O %@ não informa a posição de reprodução ao sistema. Com acesso, o Lyrimuse lê o tempo exibido na janela dele para calibrar e aciona o botão de aleatório ou repetir quando você clica em um deles. Sem acesso, a posição pode ficar 1–2 segundos defasada na reprodução automática, e os botões de aleatório e repetir ficam indisponíveis";
 "%@ 个可更新" = "%@ com atualização";
 "%@ 个可更新#one" = "%@ com atualização";
@@ -214,6 +215,7 @@
 "Last.fm 账号" = "Conta do Last.fm";
 "Last.fm 账号建议" = "Sugestões da conta Last.fm";
 "Last.fm 返回错误：%@" = "O Last.fm retornou um erro: %@";
+"ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "O ListenBrainz ainda não recalculou este período; as audições recentes podem estar faltando";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: entregue sua letra à Musa";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (buscado via YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
@@ -527,6 +529,7 @@
 "今天 %@" = "Hoje às %@";
 "今天收听 %1$@ 次 · 本周 %2$@ 次" = "Hoje: %1$@ · Semana: %2$@";
 "今天收听 %1$@ 次 · 本周 %2$@ 次#one" = "Hoje: %1$@ · Semana: %2$@";
+"今年" = "Este ano";
 "今年至今" = "Este ano até agora";
 "今日、近 7 天，以及收听最多的歌手和歌曲" = "Hoje, os últimos 7 dias e seus artistas e músicas mais ouvidos";
 "今日已收听 %@ 次" = "%@ reproduções hoje";
@@ -788,6 +791,7 @@
 "别名轮：重新查询未应答的歌词源" = "Rodada de aliases: fontes sem resposta consultadas de novo";
 "到帧" = "Recebidos";
 "到第 %@ 次 Scrobble" = "Até o scrobble nº %@";
+"到第 %@ 次收听" = "Até a audição nº %@";
 "刷新" = "Atualizar";
 "前 %1$d 位占 %2$d%%" = "Top %1$d: %2$d%%";
 "前 %1$d 张占 %2$d%%" = "Top %1$d: %2$d%%";
@@ -1651,6 +1655,7 @@
 "按 %@ 秒的曲目时长校验" = "Validada com duração de %@ s";
 "按 ISRC 补查未应答的源" = "Por ISRC: fontes que não responderam foram consultadas de novo";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Por país ou região associado a cada artista no MusicBrainz, não por local de nascimento";
+"按 UTC 时间的自然周、月、年统计" = "Contado por semana, mês e ano do calendário em UTC";
 "按「署名 - 歌名」拆分" = "Separar como “artista - título”";
 "按下方顺序采用第一个合适的结果" = "Usa o primeiro resultado adequado na ordem abaixo";
 "按专辑分组" = "Agrupar por álbum";
@@ -1779,6 +1784,7 @@
 "收听次数：%@" = "Reproduções: %@";
 "收听热力图" = "Mapa de calor de reproduções";
 "收听统计和喜欢使用 %@" = "Estatísticas e curtidas usam o %@";
+"收听统计（Last.fm / ListenBrainz）" = "Estatísticas de audição (Last.fm / ListenBrainz)";
 "收听记录" = "Histórico de reprodução";
 "收听足迹" = "Pegada de audição";
 "收听里程碑" = "Marcos de audição";
@@ -1892,7 +1898,9 @@
 "无法确认状态（无法读取该浏览器的配置文件）" = "Status desconhecido (não é possível ler o arquivo de preferências deste navegador)";
 "无法移动损坏的配置文件：%@" = "Não foi possível mover o arquivo de configuração danificado: %@";
 "无法获取 Apple Music 接口的公共访问令牌（无法连接 music.apple.com），可能是网络问题，稍后重试通常可恢复" = "Não foi possível obter o token de acesso público da API do Apple Music (music.apple.com inacessível). Costuma ser um problema de rede; tentar de novo mais tarde costuma resolver";
+"无法获取「那年今日」：%@ 未响应" = "Não foi possível carregar “Neste dia” — o %@ não respondeu";
 "无法获取「那年今日」：Last.fm 未响应" = "Não foi possível carregar “Neste dia” — o Last.fm não respondeu";
+"无法获取当天的收听记录：%@ 未响应" = "Não foi possível carregar as audições deste dia — o %@ não respondeu";
 "无法获取当天的收听记录：Last.fm 未响应" = "Não foi possível carregar os scrobbles deste dia: o Last.fm não respondeu";
 "无法获取末句时间" = "Sem marca de tempo na última linha";
 "无法识别歌词 %@" = "Letra não reconhecida %@";
@@ -2132,6 +2140,7 @@
 "未签名" = "Sem assinatura";
 "未能同步到 %@" = "Não foi possível sincronizar com o %@";
 "未能获取最近记录" = "Não foi possível carregar os scrobbles recentes";
+"未能获取歌手地区，稍后将自动重试" = "Não foi possível carregar as regiões dos artistas; nova tentativa automática em breve";
 "未能识别歌词内容" = "Nenhuma letra reconhecida no arquivo";
 "未能跳过此广告" = "Não foi possível pular este anúncio";
 "未获取" = "Não carregado";
@@ -2161,9 +2170,11 @@
 "未通过安全设置校验（关键词、加签或 IP 地址）" = "Bloqueado pelos ajustes de segurança (palavra-chave, assinatura ou endereço IP)";
 "未配置" = "Não configurado";
 "未配置（可选）" = "Não configurado (opcional)";
+"本周" = "Esta semana";
 "本地暂无待补交的收听记录" = "Nenhum scrobble pendente neste Mac";
 "本地歌名无检索结果，经「%@」查得正式曲名" = "O título local não deu resultados; o título oficial foi encontrado via “%@”";
 "本地歌词文件" = "Arquivo de letra local";
+"本月" = "Este mês";
 "本机" = "Este Mac";
 "本机 IP 不在机器人的白名单中" = "O IP deste Mac não está na lista de permitidos do bot";
 "本机上传的收听" = "Scrobbles enviados deste Mac";
@@ -2784,8 +2795,10 @@
 "统计" = "Estatísticas";
 "统计与榜单" = "Estatísticas e paradas";
 "统计已改用内置 API Key" = "As estatísticas agora usam a API Key integrada";
+"统计更新于 %@" = "Estatísticas atualizadas %@";
 "统计来源" = "Origem das estatísticas";
 "统计类功能已暂停，Scrobble 照常" = "Recursos de estatísticas pausados; o scrobble continua funcionando";
+"统计还在计算" = "As estatísticas ainda estão sendo calculadas";
 "继续" = "Continuar";
 "继续即表示你已了解" = "Ao continuar, você declara estar ciente do";
 "继续导出" = "Exportar";

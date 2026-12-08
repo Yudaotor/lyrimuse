@@ -2,21 +2,31 @@ import AppKit
 import LyrimuseCore
 import SwiftUI
 
-/// Last.fm 详情页「足迹」段:上半一组大小不一的玻璃方块(当前连续做主角,里程碑、今年至今、单日最高、起点、总数)加一块
+/// 两个详情页「足迹」段:上半一组大小不一的玻璃方块(当前连续做主角,里程碑、今年至今、单日最高、起点、总数)加一块
 /// 热力图;下半「什么时候听、听谁」两块并排的摘要(收听时段、歌手地区),点开一块换成整宽的完整图表;最后是那年今日。
-/// 两块摘要共用一颗范围切换。数据全部来自 LastfmStatsService,这里只画。见 12 章决策 63。
-struct LastfmFootprintView: View {
-    @ObservedObject private var stats = LastfmStatsService.shared
+/// 两块摘要共用一颗范围切换。数据全部来自数据源(`ListeningStatsSource`,Last.fm 或 ListenBrainz),这里只画;两边不同的地方:
+/// ListenBrainz 的范围是「本月 / 今年 / 全部」(按自然月、年,跟它的歌手地区统计同一个范围),总数叫「累计」不叫 Scrobble,
+/// 歌手地区卡底写「统计更新于 X」。见 12 章决策 63、128。
+struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: View {
+    @ObservedObject var stats: Stats
     @Environment(\.colorScheme) private var colorScheme
-    /// 热力图年份,0 = 最近一个有数据的年。宿主(常驻的 LastfmStatsSection)持有,切到别的段再回来不重置。
+    /// 热力图年份,0 = 最近一个有数据的年。宿主(常驻的统计段)持有,切到别的段再回来不重置。
     @Binding var heatmapYear: Int
-    @AppStorage("np:lastfmHoursSpan") private var spanRaw = ListeningHours.Span.month.rawValue
+    @AppStorage private var spanRaw: String
     /// 点开成整宽的那块摘要,空串 = 两块都是摘要。
-    @AppStorage("np:lastfmFootprintDetail") private var detailRaw = ""
+    @AppStorage private var detailRaw: String
+
+    init(stats: Stats, keys: ListeningFootprintKeys, heatmapYear: Binding<Int>) {
+        _stats = ObservedObject(wrappedValue: stats)
+        _heatmapYear = heatmapYear
+        _spanRaw = AppStorage(wrappedValue: ListeningHours.Span.month.rawValue, keys.span)
+        _detailRaw = AppStorage(wrappedValue: "", keys.detail)
+    }
 
     private enum Detail: String { case hours, regions }
 
-    static let tileSpacing: CGFloat = 10
+    private static var tileSpacing: CGFloat { 10 }
+    private var isLastfm: Bool { stats.service == .lastfm }
 
     private var span: ListeningHours.Span { ListeningHours.Span(rawValue: spanRaw) ?? .month }
     private var detail: Detail? { Detail(rawValue: detailRaw) }
@@ -32,7 +42,7 @@ struct LastfmFootprintView: View {
                 SettingsGlassTabPicker(
                     selection: Binding(get: { span }, set: { spanRaw = $0.rawValue }),
                     options: ListeningHours.Span.allCases,
-                    label: Self.spanLabel,
+                    label: { spanLabel($0) },
                     compact: true
                 )
             }
@@ -164,7 +174,7 @@ struct LastfmFootprintView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         tileLabel(L10n.t("下一个里程碑"))
                         headline(String(format: L10n.t("还需 %@ 次"), remaining), number: remaining, size: 22)
-                        Text(String(format: L10n.t("到第 %@ 次 Scrobble"), next.target.formatted()))
+                        Text(String(format: isLastfm ? L10n.t("到第 %@ 次 Scrobble") : L10n.t("到第 %@ 次收听"), next.target.formatted()))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 } else {
@@ -224,7 +234,7 @@ struct LastfmFootprintView: View {
     private var totalTile: some View {
         FootprintTile {
             VStack(alignment: .leading, spacing: 2) {
-                tileLabel(L10n.t("总 Scrobble"))
+                tileLabel(isLastfm ? L10n.t("总 Scrobble") : L10n.t("累计"))
                 if let total = stats.overview?.total {
                     let n = total.formatted()
                     headline(String(format: L10n.plural("%@ 次收听", count: total), n), number: n, size: 22)
@@ -256,7 +266,7 @@ struct LastfmFootprintView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 12)
-                LastfmHeatmapView(year: heatmapYearBinding)
+                ListeningHeatmapView(stats: stats, year: heatmapYearBinding)
             }
         }
     }
@@ -264,7 +274,7 @@ struct LastfmFootprintView: View {
     /// 读的时候把 0 折成"最近一个有数据的年":刚换账号 / 年初时今年可能一格都没有。
     private var heatmapYearBinding: Binding<Int> {
         Binding(
-            get: { heatmapYear != 0 ? heatmapYear : LastfmHeatmapView.defaultYear(in: stats.dailyCounts) },
+            get: { heatmapYear != 0 ? heatmapYear : ListeningHeatmapLevels.defaultYear(in: stats.dailyCounts) },
             set: { heatmapYear = $0 }
         )
     }
@@ -272,7 +282,7 @@ struct LastfmFootprintView: View {
     /// 年数少时用玻璃分段,多了换玻璃下拉:分段的宽度随段数长,听了十几年的账号会把方块头撑出去。
     @ViewBuilder
     private var heatmapYearPicker: some View {
-        let years = LastfmHeatmapView.availableYears(in: stats.dailyCounts)
+        let years = ListeningHeatmapLevels.availableYears(in: stats.dailyCounts)
         if years.count <= 8 {
             SettingsGlassTabPicker(selection: heatmapYearBinding, options: years, label: { "\($0)" }, compact: true)
         } else {
@@ -336,6 +346,7 @@ struct LastfmFootprintView: View {
             summaryButton(.hours) {
                 summaryHeader(L10n.t("收听时段"), icon: "clock")
                 if let s = ListeningHours.summarize(hourly: stats.hourlyCounts, span: span, today: Date(),
+                                                    natural: stats.footprintNaturalSpans,
                                                     dayKey: { LastfmStatsService.dayKey($0) }) {
                     let hour = "\(s.peakHour)"
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -346,7 +357,7 @@ struct LastfmFootprintView: View {
                     miniHourBars(s)
                         .frame(height: 52)
                         .padding(.top, 10)
-                    Text(String(format: L10n.t("收听最多 %@"), LastfmListeningHoursView.weekdayNames[s.peakWeekday]))
+                    Text(String(format: L10n.t("收听最多 %@"), ListeningFootprintText.weekdayNames[s.peakWeekday]))
                         .font(.caption).foregroundStyle(.secondary)
                         .padding(.top, 8)
                 } else {
@@ -390,7 +401,7 @@ struct LastfmFootprintView: View {
     }
 
     /// 地区摘要的四个颜色:比例条要分得开,所以不用热力图那一套同色深浅。
-    private static let regionColors: [Color] = [.blue, .orange, .green, .purple]
+    private static var regionColors: [Color] { [.blue, .orange, .green, .purple] }
 
     @ViewBuilder
     private var regionsSummaryTile: some View {
@@ -404,7 +415,7 @@ struct LastfmFootprintView: View {
                             Text(Self.regionName(first.code))
                                 .font(.system(size: 22, weight: .bold))
                                 .lineLimit(1).minimumScaleFactor(0.7)
-                            Text(LastfmArtistRegionsView.percent(first.plays, of: p.covered))
+                            Text(ListeningFootprintText.percent(first.plays, of: p.covered))
                                 .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                         }
                         .padding(.top, 4)
@@ -419,7 +430,7 @@ struct LastfmFootprintView: View {
                 FootprintTile {
                     VStack(alignment: .leading, spacing: 8) {
                         tileLabel(L10n.t("歌手地区分布"), icon: "globe.asia.australia")
-                        Text(L10n.t("正在查询歌手所属地区，稍后将在此显示"))
+                        Text(ListeningFootprintText.regionsPlaceholder(stats, span: span))
                             .font(.callout).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -449,7 +460,7 @@ struct LastfmFootprintView: View {
         let restPlays = rest.reduce(0) { $0 + $1.plays }
         if restPlays > 0 {
             // 悬停列出并进来的每个地区和占比,按次数从多到少。
-            let list = rest.map { "\(Self.regionName($0.code)) \(LastfmArtistRegionsView.percent($0.plays, of: p.covered))" }
+            let list = rest.map { "\(Self.regionName($0.code)) \(ListeningFootprintText.percent($0.plays, of: p.covered))" }
             out.append(RegionSegment(name: L10n.t("其他"), plays: restPlays,
                                      color: Color.primary.opacity(colorScheme == .dark ? 0.22 : 0.16),
                                      help: list.joined(separator: L10n.t("、"))))
@@ -499,7 +510,7 @@ struct LastfmFootprintView: View {
         if i < segments.count {
             let s = segments[i]
             legendItem(color: s.color, name: s.name,
-                       share: LastfmArtistRegionsView.percent(s.plays, of: covered), muted: s.muted)
+                       share: ListeningFootprintText.percent(s.plays, of: covered), muted: s.muted)
                 .help(s.help)
         } else {
             Color.clear.frame(height: 1)
@@ -545,14 +556,21 @@ struct LastfmFootprintView: View {
                 .help(L10n.t("收起"))
                 switch d {
                 case .hours:
-                    LastfmListeningHoursView(span: span)
+                    ListeningHoursView(stats: stats, span: span)
                 case .regions:
-                    LastfmArtistRegionsView(span: span)
+                    ListeningArtistRegionsView(stats: stats, span: span)
                     Text(L10n.t("按 MusicBrainz 登记的所属国家或地区统计，而非出生地"))
                         .font(.caption).foregroundStyle(.tertiary)
                         .padding(.horizontal, 14)
-                        .padding(.bottom, 12)
+                        .padding(.bottom, stats.regionsUpdatedAt(span) == nil ? 12 : 2)
                         .padding(.top, -4)
+                    if let updated = stats.regionsUpdatedAt(span) {
+                        Text(String(format: L10n.t("统计更新于 %@"), LastfmStatsSection.coarseRelative(updated)))
+                            .font(.caption).foregroundStyle(.tertiary)
+                            .help(LastfmStatsSection.absolute(updated))
+                            .padding(.horizontal, 14)
+                            .padding(.bottom, 12)
+                    }
                 }
             }
         }
@@ -598,7 +616,9 @@ struct LastfmFootprintView: View {
                             Text(L10n.t("过去三年的今天及前后一周均无收听记录"))
                                 .foregroundStyle(.secondary)
                         case .failed:
-                            Label(L10n.t("无法获取「那年今日」：Last.fm 未响应"), systemImage: "exclamationmark.triangle")
+                            Label(isLastfm ? L10n.t("无法获取「那年今日」：Last.fm 未响应")
+                                  : String(format: L10n.t("无法获取「那年今日」：%@ 未响应"), stats.serviceName),
+                                  systemImage: "exclamationmark.triangle")
                                 .foregroundStyle(.secondary)
                             Spacer(minLength: 8)
                             Button(L10n.t("重试")) { stats.refreshOnThisDay(force: true) }
@@ -611,13 +631,11 @@ struct LastfmFootprintView: View {
         }
     }
 
-    private func onThisDayCover(_ entry: LastfmStatsService.OnThisDayResult.TopTrack) -> some View {
+    private func onThisDayCover(_ entry: ListeningOnThisDay.TopTrack) -> some View {
         let t = entry.track
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return Button {
-            if let url = LastfmStatsSection.trackURL(artist: t.artist, title: t.title) {
-                NSWorkspace.shared.open(url)
-            }
+            if let url = stats.trackPageURL(t) { NSWorkspace.shared.open(url) }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Color.clear
@@ -647,7 +665,7 @@ struct LastfmFootprintView: View {
 
     /// yearsAgo 是 1 时走单数句:英文没有能同时读通 "1 years ago" 和 "2 years ago" 的写法。当天为空时结果是放宽到
     /// ±3 天的"那一周"(见 OnThisDayPlanner),句子要说清楚。
-    private static func onThisDaySubtitle(_ o: LastfmStatsService.OnThisDayResult) -> String {
+    private static func onThisDaySubtitle(_ o: ListeningOnThisDay) -> String {
         if o.isWeek {
             return o.yearsAgo == 1
                 ? String(format: L10n.plural("去年这一周收听 %@ 次，循环最多的是以下歌曲", count: o.total), "\(o.total)")
@@ -684,16 +702,15 @@ struct LastfmFootprintView: View {
     }
 
     private var greens: [Color] {
-        (colorScheme == .dark ? LastfmHeatmapView.darkLevels : LastfmHeatmapView.lightLevels)
-            .compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
+        colorScheme == .dark ? ListeningHeatmapLevels.darkColors : ListeningHeatmapLevels.lightColors
     }
 
-    /// 跟榜单同名时段共用文案(`LastfmStatsService.Period.displayName`)。
-    private static func spanLabel(_ span: ListeningHours.Span) -> String {
+    /// 跟榜单同名时段共用文案(`chartPeriodName`:Last.fm「近 30 天」,ListenBrainz「本月」)。
+    private func spanLabel(_ span: ListeningHours.Span) -> String {
         switch span {
-        case .month: return LastfmStatsService.Period.month.displayName
-        case .year: return LastfmStatsService.Period.year.displayName
-        case .overall: return LastfmStatsService.Period.overall.displayName
+        case .month: return stats.chartPeriodName(.month)
+        case .year: return stats.chartPeriodName(.year)
+        case .overall: return stats.chartPeriodName(.overall)
         }
     }
 
@@ -749,4 +766,14 @@ struct LastfmGlassGlow: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
+
+/// 「足迹」段存哪两个偏好(收听时段和歌手地区的范围、点开的那块)。Last.fm 页沿用原来的 `np:` 键;ListenBrainz 页是界面状态,
+/// 用 `settings:`。
+struct ListeningFootprintKeys {
+    let span: String
+    let detail: String
+
+    static let lastfm = ListeningFootprintKeys(span: "np:lastfmHoursSpan", detail: "np:lastfmFootprintDetail")
+    static let listenBrainz = ListeningFootprintKeys(span: "settings:listenBrainzHoursSpan", detail: "settings:listenBrainzFootprintDetail")
 }

@@ -42,17 +42,29 @@ public enum ListeningHours {
         }
     }
 
+    /// 范围的第一天(0 点);`overall` 没有起点,nil。`natural` 时是本月 1 日 / 今年 1 月 1 日。
+    public static func firstDay(span: Span, today: Date, natural: Bool, calendar: Calendar = .current) -> Date? {
+        let start = calendar.startOfDay(for: today)
+        if natural {
+            switch span {
+            case .month: return calendar.dateInterval(of: .month, for: start)?.start
+            case .year: return calendar.dateInterval(of: .year, for: start)?.start
+            case .overall: return nil
+            }
+        }
+        return span.days.flatMap { calendar.date(byAdding: .day, value: -($0 - 1), to: start) }
+    }
+
     /// 每个钟点一格的数组长度。存盘的每天那一行必须正好这么长,长度不对的行整行忽略。
     public static let hoursPerDay = 24
 
     /// 范围内一次都没有时返回 nil。并列时取最早的钟点 / 最靠前的星期几,结果稳定。
+    /// `natural`:按自然月、自然年截(ListenBrainz 那边的「本月 / 今年」,跟它的歌手地区同一个范围),不按往回数的天数。
     public static func summarize(
-        hourly: [String: [Int]], span: Span, today: Date,
+        hourly: [String: [Int]], span: Span, today: Date, natural: Bool = false,
         calendar: Calendar = .current, dayKey: (Date) -> String
     ) -> Summary? {
-        let cutoff: String? = span.days.flatMap { days in
-            calendar.date(byAdding: .day, value: -(days - 1), to: calendar.startOfDay(for: today)).map(dayKey)
-        }
+        let cutoff = firstDay(span: span, today: today, natural: natural, calendar: calendar).map(dayKey)
         var hours = [Int](repeating: 0, count: hoursPerDay)
         var weekdays = [Int](repeating: 0, count: 7)
         for (key, row) in hourly where row.count == hoursPerDay {

@@ -1,13 +1,14 @@
+import LyrimuseCore
 import SwiftUI
 
-/// Last.fm 播放热力图(GitHub 贡献图风格):列=周、行=周一到周日、色深=当日播放量。
-/// 画在「足迹」段的热力图方块里(LastfmFootprintView.heatmapTile),方块头那颗年份选择器改的就是 `year`。
+/// 收听热力图(GitHub 贡献图风格):列=周、行=周一到周日、色深=当日播放量。
+/// 画在「足迹」段的热力图方块里(ListeningFootprintView.heatmapTile),方块头那颗年份选择器改的就是 `year`。
 ///
-/// 数据是 LastfmStatsService.dailyCounts(本地时区的天粒度桶,全量历史缓存+增量同步,
-/// 见 refreshDailyCounts 注释)。这里只做展示:按年切片、算色阶、排格子。有收听的格子点一下,在格子旁弹出那一天
-/// 听得最多的几首(HeatmapDayPopover,按需去 Last.fm 取,LastfmStatsService.loadDayListens)。
-struct LastfmHeatmapView: View {
-    @ObservedObject private var stats = LastfmStatsService.shared
+/// 数据是数据源的 `dailyCounts`(本地时区的天粒度桶:Last.fm 是全量历史缓存 + 增量同步,ListenBrainz 是收听历史汇总)。
+/// 这里只做展示:按年切片、算色阶、排格子。有收听的格子点一下,在格子旁弹出那一天听得最多的几首(HeatmapDayPopover,
+/// 按需去服务取,`loadDayListens`)。
+struct ListeningHeatmapView<Stats: ListeningStatsSource & ObservableObject>: View {
+    @ObservedObject var stats: Stats
     @Environment(\.colorScheme) private var colorScheme
     /// 要画哪一年。宿主持有 —— 年份选择器在方块头,不在这个 View 的层级里。
     @Binding var year: Int
@@ -30,27 +31,6 @@ struct LastfmHeatmapView: View {
     private final class WeeksMemo {
         var key = ""
         var weeks: [WeekColumn] = []
-    }
-
-    // GitHub 的两套官方色阶(浅/深色模式),第 0 档(零播放)用系统填充色融入设置页背景。
-    // 收听时段卡(LastfmListeningHoursView)的条形也取这两组,同一段里的绿保持一套。
-    static let lightLevels = ["#9be9a8", "#40c463", "#30a14e", "#216e39"]
-    static let darkLevels = ["#0e4429", "#006d32", "#26a641", "#39d353"]
-
-    /// 有记录的年份 + 今年,倒序。宿主画年份选择器要用(选择器不在这个 View 里),所以是 static。
-    static func availableYears(in dailyCounts: [String: Int]) -> [Int] {
-        let ys = Set(dailyCounts.keys.compactMap { Int($0.prefix(4)) })
-        let current = Calendar.current.component(.year, from: Date())
-        return ys.union([current]).sorted(by: >)
-    }
-
-    /// 默认选最近一个**有数据**的年份——当前年可能还全空(刚换账号/年初)。
-    static func defaultYear(in dailyCounts: [String: Int]) -> Int {
-        let years = availableYears(in: dailyCounts)
-        let fallback = Calendar.current.component(.year, from: Date())
-        return years.first(where: { y in
-            dailyCounts.contains { $0.key.hasPrefix("\(y)-") && $0.value > 0 }
-        }) ?? years.first ?? fallback
     }
 
     var body: some View {
@@ -94,18 +74,20 @@ struct LastfmHeatmapView: View {
         .onAppear { stats.refreshDailyCounts() }
     }
 
+
+
     // MARK: - 网格
 
-    private static let horizontalPadding: CGFloat = 14
+    private static var horizontalPadding: CGFloat { 14 }
     /// 一年最多跨 54 个周列(周一起算:1 月 1 日是周日的闰年,例如 2012、2040,头尾各占一个残列)。
     /// **按这个常数算边长,不按当年真实列数** —— 各年真实列数是 53 或 54,按真实列数算的话切年份时
     /// 整幅图跳一下。写成 53 时那种年份最右一列会溢出卡片。
-    private static let columnCount = 54
-    private static let cellGap: CGFloat = 2
-    private static let weekdayLabelWidth: CGFloat = 12
-    private static let maxCell: CGFloat = 11
-    private static let minCell: CGFloat = 5
-    private static let fallbackCell: CGFloat = 7
+    private static var columnCount: Int { 54 }
+    private static var cellGap: CGFloat { 2 }
+    private static var weekdayLabelWidth: CGFloat { 12 }
+    private static var maxCell: CGFloat { 11 }
+    private static var minCell: CGFloat { 5 }
+    private static var fallbackCell: CGFloat { 7 }
 
     /// 格子边长按可用宽度反算。**别钉回固定值**:53 列 ×(11+3)要 750pt,而这张卡所在的
     /// 卡片列上限只有 600pt(SettingsPage.maxCardColumnWidth)、窄窗口下更小,钉死的结果是
@@ -178,7 +160,7 @@ struct LastfmHeatmapView: View {
             }
         }
         .popover(item: $openedDay, attachmentAnchor: .rect(.rect(dayAnchor(openedDay, cell: cell))), arrowEdge: .bottom) { day in
-            HeatmapDayPopover(dayKey: day.key, label: day.label)
+            HeatmapDayPopover(stats: stats, dayKey: day.key, label: day.label)
         }
     }
 
@@ -270,10 +252,7 @@ struct LastfmHeatmapView: View {
         return t
     }
 
-    /// 四档颜色解析一次存着:原来每个格子都要把四个十六进制串重新解析一遍。
-    private static let lightLevelColors = lightLevels.compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
-    private static let darkLevelColors = darkLevels.compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
-    private var levelColors: [Color] { colorScheme == .dark ? Self.darkLevelColors : Self.lightLevelColors }
+    private var levelColors: [Color] { colorScheme == .dark ? ListeningHeatmapLevels.darkColors : ListeningHeatmapLevels.lightColors }
     private var emptyColor: Color { Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.07) }
     /// 还没到的天比零播放那格再淡一档,一眼分得出「没听」和「还没到」。
     private var futureColor: Color { Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.03) }
@@ -297,10 +276,10 @@ private struct HeatmapWidthKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-/// 热力图上点开的那一天:那天听得最多的几首,每行封面、歌名、歌手、当天次数,点一行打开 Last.fm 曲目页。
-/// 取数中 / 取到 / Last.fm 那天没给记录 / 失败(带重试)四种样子都要有,不能留空白。
-private struct HeatmapDayPopover: View {
-    @ObservedObject private var stats = LastfmStatsService.shared
+/// 热力图上点开的那一天:那天听得最多的几首,每行封面、歌名、歌手、当天次数,点一行打开它在服务上的页面。
+/// 取数中 / 取到 / 服务那天没给记录 / 失败(带重试)四种样子都要有,不能留空白。
+private struct HeatmapDayPopover<Stats: ListeningStatsSource & ObservableObject>: View {
+    @ObservedObject var stats: Stats
     let dayKey: String
     let label: String
 
@@ -314,10 +293,13 @@ private struct HeatmapDayPopover: View {
                     Text(L10n.t("正在查询当天的收听记录…")).foregroundStyle(.secondary)
                 }
             case .empty:
-                Text(L10n.t("Last.fm 上无当天的收听记录")).foregroundStyle(.secondary)
+                Text(stats.service == .lastfm ? L10n.t("Last.fm 上无当天的收听记录")
+                     : String(format: L10n.t("%@ 上无当天的收听记录"), stats.serviceName)).foregroundStyle(.secondary)
             case .failed:
                 HStack(spacing: 8) {
-                    Label(L10n.t("无法获取当天的收听记录：Last.fm 未响应"), systemImage: "exclamationmark.triangle")
+                    Label(stats.service == .lastfm ? L10n.t("无法获取当天的收听记录：Last.fm 未响应")
+                          : String(format: L10n.t("无法获取当天的收听记录：%@ 未响应"), stats.serviceName),
+                          systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 8)
                     Button(L10n.t("重试")) { stats.loadDayListens(dayKey, force: true) }
@@ -334,16 +316,14 @@ private struct HeatmapDayPopover: View {
         .font(.callout)
         .padding(14)
         .frame(width: 300, alignment: .leading)
-        .onAppear { stats.loadDayListens(dayKey) }
+        .onAppear { stats.loadDayListens(dayKey, force: false) }
     }
 
-    private func row(_ entry: LastfmStatsService.OnThisDayResult.TopTrack) -> some View {
+    private func row(_ entry: ListeningOnThisDay.TopTrack) -> some View {
         let t = entry.track
         let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
         return Button {
-            if let url = LastfmStatsSection.trackURL(artist: t.artist, title: t.title) {
-                NSWorkspace.shared.open(url)
-            }
+            if let url = stats.trackPageURL(t) { NSWorkspace.shared.open(url) }
         } label: {
             HStack(spacing: 10) {
                 CachedImage(url: stats.coverURL(for: t)) { shape.fill(.quaternary) }
@@ -374,5 +354,30 @@ private struct HeatmapCellHover: ViewModifier {
                 .strokeBorder(Color.primary.opacity(hovering ? 0.55 : 0), lineWidth: 1))
             .onHover { hovering = $0 }
             .animation(.easeOut(duration: 0.12), value: hovering)
+    }
+}
+
+/// 热力图、收听时段、歌手地区共用的那套绿:GitHub 的两套官方色阶(浅 / 深色模式),第 0 档(零播放)用系统填充色融入设置页背景。
+enum ListeningHeatmapLevels {
+    static let lightLevels = ["#9be9a8", "#40c463", "#30a14e", "#216e39"]
+    static let darkLevels = ["#0e4429", "#006d32", "#26a641", "#39d353"]
+    /// 四档颜色解析一次存着:每个格子都把四个十六进制串重新解析一遍太费。
+    static let lightColors = lightLevels.compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
+    static let darkColors = darkLevels.compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
+
+    /// 有记录的年份 + 今年,倒序。宿主画年份选择器要用(选择器不在热力图视图里)。
+    static func availableYears(in dailyCounts: [String: Int]) -> [Int] {
+        let ys = Set(dailyCounts.keys.compactMap { Int($0.prefix(4)) })
+        let current = Calendar.current.component(.year, from: Date())
+        return ys.union([current]).sorted(by: >)
+    }
+
+    /// 默认选最近一个**有数据**的年份——当前年可能还全空(刚换账号/年初)。
+    static func defaultYear(in dailyCounts: [String: Int]) -> Int {
+        let years = availableYears(in: dailyCounts)
+        let fallback = Calendar.current.component(.year, from: Date())
+        return years.first(where: { y in
+            dailyCounts.contains { $0.key.hasPrefix("\(y)-") && $0.value > 0 }
+        }) ?? years.first ?? fallback
     }
 }

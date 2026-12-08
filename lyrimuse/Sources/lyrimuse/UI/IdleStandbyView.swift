@@ -271,6 +271,8 @@ private struct IdleOverviewCard: View {
         .task(id: localStats) {
             if localStats { localRecent.refresh() }
         }
+        .contentShape(Rectangle())
+        .contextMenu { if hub.bothConnected { ListeningSourceMenu() } }
     }
 
     private func bigStat(value: Int?, label: String) -> some View {

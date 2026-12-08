@@ -58,6 +58,55 @@ protocol ListeningStatsSource: AnyObject {
     func refreshNowPlayingSpan(title: String, artist: String)
     /// 点「收听次数」去设置里哪一页。
     var accountDestination: AccountDestination { get }
+
+    // 榜单(两个详情页的「榜单」段、歌词窗口和网页歌词的「你的常听」)
+    func chart(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> [ListeningChartEntry]?
+    /// 这一档对比的上一期窗口;没有可比的上一期时 nil(不画升降)。
+    func chartWindow(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> ListeningChartWindow?
+    func chartLoading(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool
+    func chartFailed(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool
+    /// 服务还没算出这一档(ListenBrainz 回 204);Last.fm 恒 false。
+    func chartComputing(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool
+    /// 这一档统计算出来的时刻(ListenBrainz 的 `last_updated`,卡底写「统计更新于 X」);Last.fm 是实时的,nil。
+    func chartUpdatedAt(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Date?
+    func refreshChart(kind: ListeningChartKind, period: ListeningChartPeriod)
+    /// 档名:Last.fm「近 7 天 / 近 30 天 / 近一年」,ListenBrainz「本周 / 本月 / 今年」。
+    func chartPeriodName(_ period: ListeningChartPeriod) -> String
+    /// 这一档一共多少次收听(卡底概况);不知道时 nil、不写。
+    func listens(_ period: ListeningChartPeriod) -> Int?
+    /// 榜单一行在网上的页面(Last.fm 实体页 / ListenBrainz、MusicBrainz 页);没有时 nil,那一行不可点。
+    func chartEntryURL(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL?
+
+    // 足迹(两个详情页的「足迹」段、窄窗停播页)
+    var hourlyCounts: [String: [Int]] { get }
+    /// 收听时段、歌手地区的「月 / 年」按自然月、自然年算(ListenBrainz 的统计口径);Last.fm 是往回数 30 / 365 天。
+    var footprintNaturalSpans: Bool { get }
+    /// 歌手地区,键是 `ArtistRegions.period(for:)`。
+    var artistRegions: [String: ArtistRegions.Period] { get }
+    func refreshArtistRegionsIfChanged()
+    /// 服务还没算出这一档歌手地区(ListenBrainz 回 204)。
+    func regionsComputing(_ span: ListeningHours.Span) -> Bool
+    /// 这一档歌手地区上次没取到、手上也没有。
+    func regionsFailed(_ span: ListeningHours.Span) -> Bool
+    /// 这一档歌手地区算出来的时刻(ListenBrainz);Last.fm nil。
+    func regionsUpdatedAt(_ span: ListeningHours.Span) -> Date?
+    var onThisDay: ListeningOnThisDay? { get }
+    var onThisDayOutcome: ListeningOnThisDayOutcome { get }
+    var onThisDayUpdatedAt: Date? { get }
+    func refreshOnThisDay(force: Bool)
+    /// 热力图上点开过的那几天。
+    var dayListens: [String: ListeningDayListens] { get }
+    func loadDayListens(_ dayKey: String, force: Bool)
+    /// 按天计数正在同步(热力图卡底转圈);首次全量看 `dailyFullSyncing`。
+    var dailySyncing: Bool { get }
+    var dailySyncFailed: Bool { get }
+    /// 一首歌在网上的页面(那年今日、热力图点开那天的行);没有时 nil。
+    func trackPageURL(_ track: ListeningRecentTrack) -> URL?
+}
+
+extension ListeningStatsSource {
+    /// 服务名(界面上说「X 未响应」「X 上无记录」时用)。
+    var serviceName: String { service == .lastfm ? "Last.fm" : "ListenBrainz" }
 }
 
 extension LastfmStatsService: ListeningStatsSource {
@@ -76,6 +125,19 @@ extension LastfmStatsService: ListeningStatsSource {
         return (span.first, span.last)
     }
     var accountDestination: AccountDestination { .lastfm }
+    func chartComputing(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool { false }
+    func chartUpdatedAt(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Date? { nil }
+    func chartPeriodName(_ period: ListeningChartPeriod) -> String { period.displayName }
+    func chartEntryURL(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL? {
+        LastfmStatsSection.lastfmURL(kind: kind, entry: entry)
+    }
+    var footprintNaturalSpans: Bool { false }
+    func regionsComputing(_ span: ListeningHours.Span) -> Bool { false }
+    func regionsFailed(_ span: ListeningHours.Span) -> Bool { false }
+    func regionsUpdatedAt(_ span: ListeningHours.Span) -> Date? { nil }
+    func trackPageURL(_ track: ListeningRecentTrack) -> URL? {
+        LastfmStatsSection.trackURL(artist: track.artist, title: track.title)
+    }
 }
 
 /// 共用展示面的「当前数据源」。按「统计来源」偏好(`ListeningStatsSourcePreference`,默认自动)和两个服务的连接状态选出一个,

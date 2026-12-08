@@ -54,7 +54,7 @@ extension NotchQuickAction {
         case .shareLyrics: return L10n.t("分享歌词")
         case .toggleOverlay: return L10n.t("悬浮歌词")
         case .openPlayer: return L10n.t("切换到播放器")
-        case .lastfm: return "Last.fm"
+        case .lastfm: return L10n.t("收听统计（Last.fm / ListenBrainz）")
         case .settings: return L10n.t("设置")
         case .close: return L10n.t("关闭灵动岛歌词")
         case .previous: return L10n.t("上一首")
@@ -107,7 +107,7 @@ extension NotchQuickAction {
     var conditionNote: String? {
         switch self {
         case .favorite: return L10n.t("播放器支持「喜欢」时才显示")
-        case .lastfm: return L10n.t("连接 Last.fm 后才显示")
+        case .lastfm: return L10n.t("连接 Last.fm 或 ListenBrainz 后才显示")
         case .shuffle, .repeatMode: return L10n.t("播放器支持随机和循环时才显示")
         case .lockOverlay: return L10n.t("悬浮歌词开着时才显示")
         case .seekBackward, .seekForward: return L10n.t("播放器能拖动进度时才显示")

@@ -1109,10 +1109,10 @@ func runDeepLinkTests() {
                     && link("lyrimuse://debug/listenbrainz-link") == nil, true, "debug: ListenBrainz 页状态认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-stats?state=empty"), link("lyrimuse://debug/listenbrainz-stats?state=Stale"),
                      link("lyrimuse://debug/listenbrainz-stats?state=failed"), link("lyrimuse://debug/listenbrainz-stats?state=ratelimited"),
-                     link("lyrimuse://debug/listenbrainz-stats?state=auto")],
+                     link("lyrimuse://debug/listenbrainz-stats?state=computing"), link("lyrimuse://debug/listenbrainz-stats?state=auto")],
                     [.debug(.listenBrainzStats(.empty)), .debug(.listenBrainzStats(.stale)), .debug(.listenBrainzStats(.failed)),
-                     .debug(.listenBrainzStats(.rateLimited)), .debug(.listenBrainzStats(nil))],
-                    "debug: ListenBrainz 收听统计当作没有收听 / 旧数据 / 取不到 / 限速 / 交还")
+                     .debug(.listenBrainzStats(.rateLimited)), .debug(.listenBrainzStats(.computing)), .debug(.listenBrainzStats(nil))],
+                    "debug: ListenBrainz 收听统计当作没有收听 / 旧数据 / 取不到 / 限速 / 榜单和地区还在算 / 交还")
         expectEqual(link("lyrimuse://debug/listenbrainz-stats?state=ok") == nil && link("lyrimuse://debug/listenbrainz-stats") == nil, true,
                     "debug: ListenBrainz 收听统计认不出的状态、没带都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-love?state=loved"), link("lyrimuse://debug/listenbrainz-love?state=Unloved"),
@@ -1147,6 +1147,25 @@ func runDeepLinkTests() {
                     && link("lyrimuse://debug/listenbrainz-server?root=http://127.0.0.1:1&user=&token=t") == nil
                     && link("lyrimuse://debug/listenbrainz-server?root=http://127.0.0.1:1&user=u") == nil, true,
                     "debug: ListenBrainz 假服务器只认本机回环地址,用户名、令牌都要带")
+        expectEqual([link("lyrimuse://debug/stats-view?service=listenbrainz&kind=tracks&period=7day"),
+                     link("lyrimuse://debug/stats-view?service=LastFM&span=year&detail=none")],
+                    [.debug(.statsView(service: "listenbrainz", kind: "tracks", period: "7day", span: nil, detail: nil)),
+                     .debug(.statsView(service: "lastfm", kind: nil, period: nil, span: "year", detail: "none"))],
+                    "debug: 收听统计详情页榜单的种类 / 档、足迹的范围 / 点开哪块")
+        expectEqual(link("lyrimuse://debug/stats-view?service=listenbrainz") == nil
+                    && link("lyrimuse://debug/stats-view?kind=tracks") == nil
+                    && link("lyrimuse://debug/stats-view?service=spotify&kind=tracks") == nil
+                    && link("lyrimuse://debug/stats-view?service=lastfm&period=week") == nil
+                    && link("lyrimuse://debug/stats-view?service=lastfm&detail=all") == nil, true,
+                    "debug: 统计视图不带服务、一项都没带、服务或取值认不出都不认")
+        expectEqual([link("lyrimuse://debug/failure-beep?mute=1"), link("lyrimuse://debug/failure-beep?mute=0")],
+                    [.debug(.failureBeep(muted: true)), .debug(.failureBeep(muted: false))], "debug: 喜欢写失败的提示音压住 / 放开")
+        expectEqual(link("lyrimuse://debug/failure-beep") == nil && link("lyrimuse://debug/failure-beep?mute=yes") == nil, true,
+                    "debug: 提示音开关没带、认不出的取值不认")
+        for l in [LyrimuseDeepLink.debug(.failureBeep(muted: true)), .debug(.failureBeep(muted: false)), .debug(.listenBrainzStats(.computing)),
+                  .debug(.statsView(service: "listenbrainz", kind: "albums", period: "overall", span: "month", detail: "regions"))] {
+            expectEqual(l.url(scheme: "lyrimuse").flatMap { link($0.absoluteString) }, l, "debug: \(l) 往返")
+        }
         expectEqual([link("lyrimuse://debug/listening-love?toggle=current"), link("lyrimuse://debug/listening-love?toggle=row&index=3")],
                     [.debug(.listeningLoveToggle(row: nil)), .debug(.listeningLoveToggle(row: 3))], "debug: 点一下当前这一首 / 最近记录某一行的喜欢")
         expectEqual(link("lyrimuse://debug/listening-love?toggle=row") == nil && link("lyrimuse://debug/listening-love") == nil
@@ -2060,7 +2079,7 @@ func runDeepLinkTests() {
             "appearance": settingsView.contains("case overlay, notch, menuBar, touchBar, lyricsWindow\n"),
             "account/lastfm": accounts.contains("case stats, chart, onThisDay") && accounts.contains("        case settings\n"),
             "account/discord": accounts.contains("case display, buttons, privacy"),
-            "account/listenbrainz": accounts.contains("case stats, settings\n"),
+            "account/listenbrainz": accounts.contains("case stats, chart, footprint, settings\n"),
         ]
         expectEqual(Set(S.sectionTable.keys), Set(declared.keys), "设置分段: 有分段的就这六页")
         for (page, ok) in declared.sorted(by: { $0.key < $1.key }) {

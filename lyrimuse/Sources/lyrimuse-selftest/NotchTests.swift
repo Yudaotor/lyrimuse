@@ -3545,11 +3545,11 @@ func runNotchTests() {
         expectEqual(sourceHas(center, "autoAttempts = 0\n        autoStopped = false"), true,
                     "自动跳过契约: 换到下一条广告时按键次数清零")
 
-        // 快捷操作:Last.fm 那颗只在连着账号时出现,落点是设置 › Last.fm。
-        expectEqual(sourceHas(view, "case .lastfm: return LastfmStatsService.shared.isConnected"), true,
-                    "快捷操作契约: Last.fm 键只在连着账号时画")
-        expectEqual(view.contains("AppActions.shared.requestSettings(.account(.lastfm))"), true,
-                    "快捷操作契约: Last.fm 键翻到设置 › Last.fm 详情页")
+        // 快捷操作:收听统计那颗(枚举值 lastfm)连着任一个账号时出现,落点是统计来源那一边的详情页(12 章决策 128)。
+        expectEqual(sourceHas(view, "case .lastfm: return ListeningStatsHub.shared.source != nil"), true,
+                    "快捷操作契约: 收听统计键连着 Last.fm 或 ListenBrainz 时画")
+        expectEqual(view.contains("AppActions.shared.requestSettings(.account(ListeningStatsHub.shared.source?.accountDestination ?? .lastfm))"), true,
+                    "快捷操作契约: 收听统计键翻到统计来源那一边的详情页")
 
         // 快捷操作:喜欢那颗只在播放器有「喜欢」、不在广告里时画,排最左(出现 / 消失时别的键不挪),展开时回读状态。
         expectEqual(sourceHas(view, "case .favorite: return favorited != nil && !controller.isAdBreakNow"), true,

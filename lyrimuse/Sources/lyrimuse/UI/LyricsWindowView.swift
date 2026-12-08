@@ -4083,9 +4083,9 @@ struct LyricsWindowView: View {
                     openEditorialPanel(.album)
                 }
             }
-            // 「你的常听」(Last.fm 系列):榜单面板,连着账号才有这一行。
+            // 「你的常听」:榜单面板,读统计来源那一边(`ListeningStatsHub`),两个账号都没连时没有这一行。
             ListeningLoveMenuRow()
-            if LastfmStatsService.shared.isConnected {
+            if ListeningStatsHub.shared.source != nil {
                 MoreMenuRow(title: L10n.t("你的常听")) {
                     closeMoreMenu()
                     withAnimation(.easeOut(duration: 0.12)) { showsChartsPanel = true }
@@ -8071,30 +8071,32 @@ private struct InfoPanelListeningRows: View {
     }
 }
 
-/// 欢迎态(停播页)的 Last.fm 统计块(系列 #2/#3/#4):今日/本周计数、那年今日、迷你
-/// 热力图。没连账号整块缺席,欢迎态与原版逐像素一致。
+/// 欢迎态(停播页)的收听统计块(系列 #2/#3/#4):今日/本周计数、那年今日、迷你热力图。三样都读统计来源那一边
+/// (`ListeningStatsHub.source`,Last.fm 或 ListenBrainz),一块里不混两个来源;两个账号都连着时第一行挂来源小图标、
+/// 右键能切统计来源。两个都没连时整块缺席,欢迎态与原版逐像素一致。见 12 章决策 128。
 private struct IdleLastfmSection: View {
     /// 上一次带着拉每日计数的时刻。存在类型上而不是视图里:欢迎态每暂停 / 停播一次就重新出现一次,
     /// 视图自己的计数每次都从 0 开始,等于每出现一次就全量拉一次。
     @MainActor private static var lastDailyCountsRefresh: Date?
     private static let dailyCountsRefreshInterval: TimeInterval = 3600
-    @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
 
     /// 「本周」跟设置页 / 待机页那个「近 7 天」**同一个口径**(自然日对齐的日桶,见
     /// IdleListeningStats.lastSevenDays)。之前这里直接读 API 的 `overview.week`
     /// (滚动 168 小时)——三个面里唯一一处口径不同;而且最近记录改走引擎
     /// feed 之后,`overview.week` 只在 feed 不在、退回轮询时才会被刷新,读它就是读一个陈值。
     /// 首次全量同步期间退回 API 值(那时桶本身残缺)。
-    private var weekValue: Int? { stats.lastSevenDaysCount }
-
     var body: some View {
-        if stats.isConnected {
+        if let stats = hub.source {
             VStack(spacing: 12) {
-                if let o = stats.overview, let week = weekValue {
-                    Text(String(format: L10n.plural("今天收听 %1$@ 次 · 本周 %2$@ 次", count: o.today),
-                                "\(o.today)", "\(week)"))
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+                if let o = stats.overview, let week = stats.lastSevenDaysCount {
+                    HStack(spacing: 5) {
+                        Text(String(format: L10n.plural("今天收听 %1$@ 次 · 本周 %2$@ 次", count: o.today),
+                                    "\(o.today)", "\(week)" + (stats.lastSevenDaysIsLowerBound ? "+" : "")))
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                        if hub.bothConnected { ListeningSourceBadge(service: stats.service) }
+                    }
                 }
                 if let day = stats.onThisDay, let top = day.top.first {
                     VStack(spacing: 3) {
@@ -8116,21 +8118,25 @@ private struct IdleLastfmSection: View {
                 // 首次连接的后台引导同步期间,这条迷你热力图是空白格子——不加一句说明
                 // 用户会以为这个功能坏了。total > 3 跟 LastfmStatsService
                 // 内部 dailySyncProgress 的既有分界线一致,日常 1-3 页 top-up 不弹这行字。
-                if case .syncing(_, let total) = stats.bootstrapState, total > 3 {
+                if let pages = stats.historyBootstrapPages, pages.total > 3 {
                     Text(L10n.t("正在首次同步历史记录，完整数据稍后将自动显示"))
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                 }
             }
             .frame(maxWidth: 420)
-            .task {
+            .contentShape(Rectangle())
+            .contextMenu { if hub.bothConnected { ListeningSourceMenu() } }
+            .task(id: hub.currentService) {
                 // 欢迎态可能一挂几小时,只靠 onAppear 一次会让"今天 N 首"越挂越旧 ——
                 // 3 分钟轮一次;baseline/onThisDay 自带 TTL,重复调用是空操作。
                 // refreshDailyCounts 只有单飞**没有 TTL**(每次都真发请求+落盘,审阅 #7),
                 // 热力图按天变化,这里最多一小时带它一次(跨欢迎态的多次出现也算在一起)。
                 while !Task.isCancelled {
-                    stats.refreshBaseline()
-                    stats.refreshOnThisDay()
+                    guard let stats = hub.source else { return }
+                    stats.surfaceAppeared()
+                    stats.refreshBaseline(force: false)
+                    stats.refreshOnThisDay(force: false)
                     let now = Date()
                     // 还是空的(刚连上 Last.fm)就不等这一小时。
                     let due = Self.lastDailyCountsRefresh.map { now.timeIntervalSince($0) >= Self.dailyCountsRefreshInterval } ?? true
@@ -8190,14 +8196,16 @@ private struct MiniHeatmapStrip: View {
     }
 }
 
-/// 「你的常听」榜单面板(系列 #7):种类(歌曲/专辑/歌手)×周期(近7天/近30天/近一年/全部)
-/// 的 Top 10,数据/缓存/单飞全在 LastfmStatsService.refreshChart(15 分钟 TTL)。点条目
-/// 经 iTunes Search 解析后用 music:// 跳 Apple Music(与「前往专辑/艺人」同一条管线)。
-/// 玻璃容器样式由调用处(overlay 那块)统一给,跟简介面板一致。
+/// 「你的常听」榜单面板(系列 #7):种类(歌曲/专辑/歌手)×周期的 Top 10,读统计来源那一边(`ListeningStatsHub.source`):
+/// Last.fm 是「近 7 天 / 近 30 天 / 近一年 / 全部」,ListenBrainz 是「本周 / 本月 / 今年 / 全部」。数据、缓存、单飞在各自服务的
+/// `refreshChart`。点条目经 iTunes Search 解析后用 music:// 跳 Apple Music(与「前往专辑/艺人」同一条管线)。两个账号都连着时
+/// 标题旁挂来源小图标、右键能切统计来源。玻璃容器样式由调用处(overlay 那块)统一给,跟简介面板一致。
 private struct ChartsPanelView: View {
-    @ObservedObject private var stats = LastfmStatsService.shared
-    @State private var kind: LastfmStatsService.ChartKind = .tracks
-    @State private var period: LastfmStatsService.Period = .week
+    @ObservedObject private var hub = ListeningStatsHub.shared
+    @State private var kind: ListeningChartKind = .tracks
+    @State private var period: ListeningChartPeriod = .week
+
+    private var stats: (any ListeningStatsSource)? { hub.source }
 
     /// content 区域曾经渲染到过的最大高度——用来防止"加载时窗口先缩小再突然变大"。
     ///
@@ -8225,30 +8233,34 @@ private struct ChartsPanelView: View {
                 Text(L10n.t("你的常听"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
+                if hub.bothConnected, let service = stats?.service { ListeningSourceBadge(service: service) }
                 // 先摆出上次存下的那份、后台再刷新:有旧数据时也要看得出正在更新,不然几秒后整张榜突然换掉。
-                if stats.chartLoading(kind, period), stats.chart(kind, period)?.isEmpty == false {
+                if stats?.chartLoading(kind, period) == true, stats?.chart(kind, period)?.isEmpty == false {
                     ProgressView().controlSize(.mini)
                         .help(L10n.t("正在更新"))
                         .accessibilityLabel(L10n.t("正在更新"))
                 }
             }
             .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+            .contextMenu { if hub.bothConnected { ListeningSourceMenu() } }
             SettingsPillSegmentedControl(
                 selection: $kind,
-                options: LastfmStatsService.ChartKind.allCases,
+                options: ListeningChartKind.allCases,
                 label: \.displayName
             )
             SettingsPillSegmentedControl(
                 selection: $period,
-                options: LastfmStatsService.Period.allCases,
-                label: \.displayName
+                options: ListeningChartPeriod.allCases,
+                label: { stats?.chartPeriodName($0) ?? $0.displayName }
             )
             content
         }
         .padding(10)
-        .onAppear { stats.refreshChart(kind: kind, period: period) }
-        .onChange(of: kind) { _, k in stats.refreshChart(kind: k, period: period) }
-        .onChange(of: period) { _, p in stats.refreshChart(kind: kind, period: p) }
+        .onAppear { stats?.refreshChart(kind: kind, period: period) }
+        .onChange(of: kind) { _, k in stats?.refreshChart(kind: k, period: period) }
+        .onChange(of: period) { _, p in stats?.refreshChart(kind: kind, period: p) }
+        .onChange(of: hub.currentService) { stats?.refreshChart(kind: kind, period: period) }
     }
 
     /// 只在真的变高时才写 —— @AppStorage 写入即落 UserDefaults,同值重复写没有代价但也
@@ -8264,7 +8276,7 @@ private struct ChartsPanelView: View {
     @ViewBuilder
     private var content: some View {
         Group {
-            if let entries = stats.chart(kind, period), !entries.isEmpty {
+            if let entries = stats?.chart(kind, period), !entries.isEmpty {
                 // .top:真有数据时,行数不足 10 行也让它们贴顶,空出来的地方留白在下面 ——
                 // 这本身就是排行榜类 UI 的自然形态,比强行把几行字撑到垂直居中更像列表。
                 VStack(spacing: 0) {
@@ -8273,15 +8285,22 @@ private struct ChartsPanelView: View {
                     }
                 }
                 .frame(minHeight: reservedMinHeight, alignment: .top)
-            } else if stats.chartLoading(kind, period) {
+            } else if stats?.chartLoading(kind, period) == true {
                 // .center:这三档都是"内容缺席"的占位态,居中比贴顶更自然——不会看着像
                 // 一个 spinner 孤零零钉在一大块空白的最上头。
                 ProgressView().controlSize(.small)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .frame(minHeight: reservedMinHeight, alignment: .center)
-            } else if stats.chartFailed(kind, period) {
-                Button(L10n.t("重试")) { stats.refreshChart(kind: kind, period: period) }
+            } else if stats?.chartComputing(kind, period) == true {
+                Text(L10n.t("统计还在计算"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .frame(minHeight: reservedMinHeight, alignment: .center)
+            } else if stats?.chartFailed(kind, period) == true {
+                Button(L10n.t("重试")) { stats?.refreshChart(kind: kind, period: period) }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .frame(minHeight: reservedMinHeight, alignment: .center)
@@ -8303,7 +8322,7 @@ private struct ChartsPanelView: View {
         )
     }
 
-    private func row(_ entry: LastfmStatsService.ChartEntry) -> some View {
+    private func row(_ entry: ListeningChartEntry) -> some View {
         Button {
             open(entry)
         } label: {
@@ -8338,7 +8357,7 @@ private struct ChartsPanelView: View {
     }
 
     /// 跳转在 `LyricsMoreMenuModel.openChartEntry`(网页歌词副屏的「你的常听」同一份)。
-    private func open(_ entry: LastfmStatsService.ChartEntry) {
+    private func open(_ entry: ListeningChartEntry) {
         LyricsMoreMenuModel.openChartEntry(entry, kind: kind)
     }
 }

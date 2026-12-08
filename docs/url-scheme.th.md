@@ -42,7 +42,7 @@
 | `/general` | ทั่วไป | — |
 | `/about` | เกี่ยวกับ | — |
 | `/account/lastfm` | Last.fm | `/stats` สถิติ, `/chart` ชาร์ต, `/on-this-day` ย้อนรอย, `/settings` กฎ |
-| `/account/listenbrainz` | ListenBrainz | `/stats` สถิติ, `/settings` กฎ |
+| `/account/listenbrainz` | ListenBrainz | `/stats` สถิติ, `/chart` ชาร์ต, `/footprint` ย้อนรอย, `/settings` กฎ |
 | `/account/discord` | Discord | `/display` สิ่งที่แสดง, `/buttons` ปุ่ม, `/privacy` ความเป็นส่วนตัว |
 | `/account/relay` | พุชบนเว็บ | — |
 | `/account/bark` | การแจ้งเตือนแบบพุช | — |

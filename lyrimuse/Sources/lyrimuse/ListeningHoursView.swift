@@ -4,23 +4,24 @@ import SwiftUI
 
 /// 「足迹」段收听时段点开后的完整内容:一天 24 小时一张条形图、一周 7 天一张条形图,底部一行结论。
 ///
-/// 数据是 `LastfmStatsService.hourlyCounts`(跟热力图日桶同一次历史扫描写入),汇总在 Core
-/// `ListeningHours.summarize`。范围由宿主(LastfmFootprintView)持有,跟歌手地区共用一颗切换。
-struct LastfmListeningHoursView: View {
-    @ObservedObject private var stats = LastfmStatsService.shared
+/// 数据是数据源的 `hourlyCounts`(跟热力图日桶同一份:Last.fm 是同一次历史扫描,ListenBrainz 是收听历史汇总),汇总在 Core
+/// `ListeningHours.summarize`。范围由宿主(ListeningFootprintView)持有,跟歌手地区共用一颗切换;ListenBrainz 按自然月、自然年截
+/// (`footprintNaturalSpans`)。
+struct ListeningHoursView<Stats: ListeningStatsSource & ObservableObject>: View {
+    @ObservedObject var stats: Stats
     @Environment(\.colorScheme) private var colorScheme
     let span: ListeningHours.Span
 
-    private static let hourChartHeight: CGFloat = 96
+    private static var hourChartHeight: CGFloat { 96 }
     /// 条形上方留给悬停气泡的空,最高那根的气泡也不出图。
-    private static let bubbleHeadroom: CGFloat = 24
+    private static var bubbleHeadroom: CGFloat { 24 }
 
     /// 鼠标所在的那一列(整列都算,矮条不用对准)。
     @State private var hoverHour: Int?
     @State private var bubbleWidth: CGFloat = 0
 
     var body: some View {
-        if let s = ListeningHours.summarize(hourly: stats.hourlyCounts, span: span, today: Date(),
+        if let s = ListeningHours.summarize(hourly: stats.hourlyCounts, span: span, today: Date(), natural: stats.footprintNaturalSpans,
                                             dayKey: { LastfmStatsService.dayKey($0) }) {
             VStack(alignment: .leading, spacing: 14) {
                 hourChart(s)
@@ -108,7 +109,7 @@ struct LastfmListeningHoursView: View {
 
     private func weekdayChart(_ s: ListeningHours.Summary) -> some View {
         let peak = max(1, s.weekdays.max() ?? 1)
-        let names = Self.weekdayNames
+        let names = ListeningFootprintText.weekdayNames
         return VStack(spacing: 5) {
             ForEach(0..<7, id: \.self) { d in
                 HStack(spacing: 8) {
@@ -135,7 +136,7 @@ struct LastfmListeningHoursView: View {
     private func summaryLine(_ s: ListeningHours.Summary) -> some View {
         HStack(spacing: 14) {
             Text(emphasized(L10n.t("收听高峰 %@"), hourText(s.peakHour)))
-            Text(emphasized(L10n.t("收听最多 %@"), Self.weekdayNames[s.peakWeekday]))
+            Text(emphasized(L10n.t("收听最多 %@"), ListeningFootprintText.weekdayNames[s.peakWeekday]))
             Text(emphasized(L10n.t("收听最少 %@"), hourText(s.quietestHour)))
             Text(String(format: L10n.plural("共 %@ 次", count: s.total), s.total.formatted()))
             Spacer(minLength: 0)
@@ -162,6 +163,18 @@ struct LastfmListeningHoursView: View {
         String(format: L10n.t("%@ 点"), "\(h)")
     }
 
+    private var levels: [Color] { colorScheme == .dark ? ListeningHeatmapLevels.darkColors : ListeningHeatmapLevels.lightColors }
+    private var barColor: Color { levels.count == 4 ? levels[2] : .green }
+    private var strongColor: Color { levels.count == 4 ? levels[3] : .green }
+}
+
+private struct HourBubbleWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat { 0 }
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// 足迹几张视图共用的小件:星期名、占比。
+enum ListeningFootprintText {
     /// 周一在前,跟 Summary.weekdays 的下标一致。星期名跟着 App 语言走,不跟系统语言。
     static var weekdayNames: [String] {
         let f = DateFormatter()
@@ -170,15 +183,18 @@ struct LastfmListeningHoursView: View {
         return Array(sundayFirst[1...]) + [sundayFirst[0]]
     }
 
-    private var levels: [Color] {
-        (colorScheme == .dark ? LastfmHeatmapView.darkLevels : LastfmHeatmapView.lightLevels)
-            .compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
+    /// 占比:≥10% 取整,不足 10% 留一位小数(2.1% 取整成 2% 会跟 2.4% 分不开)。
+    static func percent(_ plays: Int, of covered: Int) -> String {
+        guard covered > 0 else { return "" }
+        let r = Double(plays) / Double(covered)
+        return r.formatted(.percent.precision(.fractionLength(r >= 0.1 ? 0 : 1)).locale(L10n.locale))
     }
-    private var barColor: Color { levels.count == 4 ? levels[2] : .green }
-    private var strongColor: Color { levels.count == 4 ? levels[3] : .green }
-}
 
-private struct HourBubbleWidthKey: PreferenceKey {
-    static var defaultValue: CGFloat { 0 }
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+    /// 歌手地区这一档还没有数据时那一句:还在算(ListenBrainz 回 204)/ 没取到 / 正在查。
+    @MainActor
+    static func regionsPlaceholder(_ stats: some ListeningStatsSource, span: ListeningHours.Span) -> String {
+        if stats.regionsComputing(span) { return L10n.t("统计还在计算") }
+        if stats.regionsFailed(span) { return L10n.t("未能获取歌手地区，稍后将自动重试") }
+        return L10n.t("正在查询歌手所属地区，稍后将在此显示")
+    }
 }

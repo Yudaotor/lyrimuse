@@ -842,14 +842,26 @@ struct AccountLinkingTab: View {
 
     // MARK: - ListenBrainz
 
-    /// ListenBrainz 页的分段:「统计」(统计卡 + 最近记录)、「规则」(统计来源)。连接卡常驻在分段外面(同 Last.fm 页的账号卡)。
+    /// ListenBrainz 页的分段:「统计」(统计卡 + 最近记录 + 收听历史)、「榜单」、「足迹」、「规则」(统计来源),同 Last.fm 页的四段。
+    /// 连接卡常驻在分段外面(同 Last.fm 页的账号卡)。
     private enum ListenBrainzSection: String, CaseIterable, Identifiable {
-        case stats, settings
+        case stats, chart, footprint, settings
         var id: Self { self }
         var title: String {
             switch self {
             case .stats: return L10n.t("统计")
+            case .chart: return L10n.t("榜单")
+            case .footprint: return L10n.t("足迹")
             case .settings: return L10n.t("规则")
+            }
+        }
+
+        var tab: ListenBrainzStatsSection.Tab {
+            switch self {
+            case .stats: return .stats
+            case .chart: return .chart
+            case .footprint: return .footprint
+            case .settings: return .settings
             }
         }
     }
@@ -869,7 +881,7 @@ struct AccountLinkingTab: View {
                 label: \.title
             )
             .padding(.bottom, 2)
-            ListenBrainzStatsSection(selected: listenBrainzSection == .stats ? .stats : .settings)
+            ListenBrainzStatsSection(selected: listenBrainzSection.tab)
         }
     }
 

@@ -81,7 +81,7 @@ final class LastfmLoveModel: ObservableObject {
             guard let self, !ok, self.generation == gen, self.target == target else { return }
             self.loved = !newValue
             // 翻回去的同时响一声:只是静默翻回来的话,看上去像点了没反应(授权失效时尤其如此)。
-            NSSound.beep()
+            ListeningFailureBeep.play()
         }
     }
 

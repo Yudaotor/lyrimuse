@@ -787,7 +787,7 @@ Plays made while Last.fm is not connected are recorded on your Mac; once connect
 
 ### Scrobble to ListenBrainz too
 
-Each play goes to Last.fm and ListenBrainz from the same reading, so the two agree. Plays your iPhone sends to Last.fm can be copied into ListenBrainz as well. Its page also shows your listens today, in the last 7 days and in total, plus recent listens with covers. You can also love songs on ListenBrainz, see how many times you've played the current song, and browse a listening heatmap built from your full history. In the sidebar below Last.fm.
+Each play goes to Last.fm and ListenBrainz from the same reading, so the two agree. Plays your iPhone sends to Last.fm can be copied into ListenBrainz as well. Its page also shows your listens today, in the last 7 days and in total, plus recent listens with covers. You can also love songs on ListenBrainz, see how many times you've played the current song, and browse a listening heatmap built from your full history. Charts of your top artists, albums and songs for this week, month, year or all time, plus listening hours, artist regions and On This Day, use the same views as the Last.fm page. In the sidebar below Last.fm.
 
 - Off by default
 - Settings: ListenBrainz › Account Info

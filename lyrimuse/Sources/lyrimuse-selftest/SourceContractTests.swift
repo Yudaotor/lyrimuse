@@ -3295,7 +3295,7 @@ func runSourceContractSurfaceTests() {
                                 && sourceHas(sourceBody("private struct HotkeyCell<Recorder: View>: View {", in: settings),
                                              ".frame(minWidth: 104, idealWidth: 104, maxWidth: .infinity, alignment: .leading)"), true,
                             "快捷键格子: 两列放不下改一列,判据靠名字列理想宽度 = 下限(14 章决策 154)")
-                if let heatmap = read("LastfmHeatmapView.swift"), let lastfm = read("LastfmStatsSection.swift") {
+                if let heatmap = read("ListeningHeatmapView.swift"), let lastfm = read("LastfmStatsSection.swift") {
                     expectEqual(heatmap.contains(".frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)\n        .padding(.horizontal, Self.horizontalPadding)"), true,
                                 "热力图: 量宽度那层下限写 0,不然格子比卡身宽时量到的是撑开的宽度(14 章决策 154)")
                     expectEqual(sourceHas(lastfm, "ViewThatFits(in: .horizontal) {\n                        chartFilters(kindStyle: .tabs)\n                        chartFilters(kindStyle: .compactTabs)\n                        chartFilters(kindStyle: .menu)"), true,
@@ -5390,7 +5390,7 @@ func runSourceContractSettingsTests() {
                     && design.contains("glassEffect(.regular.interactive(), in: Capsule())\n                .modifier(GlassMenuFeedback())\n        } else {\n            background("), true,
                     "设计系统: 玻璃菜单(「⋯」、菜单胶囊)自己补悬停 / 展开反馈(菜单接走鼠标事件,外层可交互玻璃收不到)")
         expectEqual((read("LyricsManager/LyricsSearchSheet.swift") ?? "").contains(".settingsHoverRow(cornerRadius: 13, inset: 0)")
-                    && (read("LastfmHeatmapView.swift") ?? "").contains(".modifier(HeatmapCellHover())")
+                    && (read("ListeningHeatmapView.swift") ?? "").contains(".modifier(HeatmapCellHover())")
                     && (read("OnboardingView.swift") ?? "").contains("if inside { hoveredDot = i }")
                     && (read("MenuBar/MenuBarPanel.swift") ?? "").contains("Color.primary.opacity(enabled && hovering ? 0.06 : 0)")
                     && (read("LyricsManager/LyricsManagerParts.swift") ?? "").contains("isRunning && hoveringCard ? 0.05 : 0"), true,
@@ -6844,7 +6844,7 @@ func runSourceContractIdentityTests() {
         expectEqual(platformPages.contains("platformPagesChartLimit = \(ChartVisibleRows.fetchLimit)\n"), true,
                     "Last.fm 榜单: 引擎预取平台页面取的条数跟 App 榜单一样(ChartVisibleRows.fetchLimit)")
         expectEqual(platformPages.contains("platformPagesPeriods = []string{\"7day\", \"1month\", \"12month\", \"overall\"}")
-                    && stats.contains("case week = \"7day\", month = \"1month\", year = \"12month\", overall = \"overall\""), true,
+                    && code("Settings/ListeningChartModels.swift").contains("case week = \"7day\", month = \"1month\", year = \"12month\", overall = \"overall\""), true,
                     "Last.fm 榜单: 引擎预取的时段跟 App 榜单的四档一样")
         // 合并后才进前 50 的行、并进来的其它写法,由 App 写进预取清单交给引擎(PlatformPagesWanted)。
         expectEqual(platformPages.contains("platformPagesWantedFileName = \"\(PlatformPagesWanted.fileName)\"\n")
@@ -6967,7 +6967,7 @@ func runSourceContractIdentityTests() {
             expectEqual(false, true, "Last.fm 榜单: 找不到 refreshChart 里的盖戳 / 标正在取")
         }
         // 封面、右键链接、预取清单都靠 spellings 拿到并进来的写法
-        expectEqual(stats.contains("[(detail, name)] + (variants ?? []).map { ($0.artist, $0.name) }")
+        expectEqual(code("Settings/ListeningChartModels.swift").contains("[(detail, name)] + (variants ?? []).map { ($0.artist, $0.name) }")
                     && stats.contains("let image = spellings.lazy.compactMap { pool.images[ChartPool.imageKey(artist: $0.0, name: $0.1)] }.first"),
                     true, "Last.fm 榜单: 并成一行的其它写法参与查封面(专辑封面显示的写法没有就用它们的)")
         // 「听得最多」的环比:歌手榜的上一期由引擎算(topartistscli.go 的 topArtistsPeriodSpan,要合并同一歌手的不同写法),
@@ -6993,7 +6993,7 @@ func runSourceContractIdentityTests() {
         expectEqual(stats.contains("if chartAppLinksOnScreen { refreshChartLocalCovers() }")
                     && sourceHas(stats, "refreshLocalCovers()\n            refreshChartLocalCovers()"), true,
                     "Last.fm 榜单封面: 本机缓存变了也重算榜单的本机封面(统计区在屏上时;露出来那一刻补算)")
-        expectEqual(code("LastfmStatsSection.swift").contains("?? stats.chartLocalCover(kind: kind, entry: e)"), true,
+        expectEqual(code("LastfmStatsSection.swift").contains("?? lastfm?.chartLocalCover(kind: kind, entry: e)"), true,
                     "Last.fm 榜单封面: 缩略图在 Last.fm 之后退到本机封面")
         let catalog = (try? String(contentsOfFile: appDir.deletingLastPathComponent()
             .appendingPathComponent("LyrimuseCore/Local/MusicCatalogSearch.swift").path, encoding: .utf8)) ?? ""
@@ -7009,12 +7009,13 @@ func runSourceContractIdentityTests() {
         expectEqual(stats.contains("let startNow = artistTracksQueue.submit(")
                     && stats.contains("let next = svc.artistTracksQueue.finish()"), true,
                     "Last.fm 歌手展开: 同一时间只跑一个 artist-tracks 进程,排队规则走 Core")
-        expectEqual(section.contains("stats.loadArtistTracks(period: period, full: false)")
-                    && section.contains("stats.loadArtistTracks(period: period, full: true)"), true,
+        expectEqual(section.contains("lastfm?.loadArtistTracks(period: period, full: false)")
+                    && section.contains("lastfm?.loadArtistTracks(period: period, full: true)"), true,
                     "Last.fm 歌手展开: 看榜时预取第 1 页,点开一行才取全部")
         expectEqual(section.contains("chartList(Array(entries.prefix(chartVisibleRows))"), true,
                     "Last.fm 榜单: 只画露出的那几行")
-        expectEqual(section.contains("@AppStorage(\"np:lastfmChartRows\") private var chartRowsRaw = ChartVisibleRows.initial")
+        expectEqual(section.contains("period: \"np:lastfmChartPeriod\", rows: \"np:lastfmChartRows\")")
+                    && section.contains("_chartRowsRaw = AppStorage(wrappedValue: ChartVisibleRows.initial, keys.rows)")
                     && section.contains("ChartVisibleRows.clamped(chartRowsRaw)"), true,
                     "Last.fm 榜单: 标题旁 Top N 的档位记住,读回时按档位收口")
         // 今天 / 近 7 天:feed 派生的「今天」只收精确值;日桶靠页面主刷新和过零点补增量,增量至少重扫 14 天。

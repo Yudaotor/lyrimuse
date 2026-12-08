@@ -21,3 +21,23 @@ struct ListeningSourceBadge: View {
         }
     }
 }
+
+/// 共用卡片(停播页收听总览、两处播放记录卡头、窄窗停播页的收听统计、「你的常听」)的右键菜单:「统计来源」三档,
+/// 跟 ListenBrainz 页「规则」段那一行写同一个偏好(`np:listeningStatsSource`)。只在两个账号都连着时挂(调用处判),
+/// 只连一个时切了也没有区别。菜单栏「今日收听」格子不挂:面板格子的右键是长按快捷设置那套手势。见 12 章决策 128。
+struct ListeningSourceMenu: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        Picker(L10n.t("统计来源"), selection: Binding(get: { settings.listeningStatsSource }, set: { Self.select($0) })) {
+            ForEach(ListeningStatsSourcePreference.allCases, id: \.self) { p in
+                Text(ListenBrainzStatsSection.sourceLabel(p)).tag(p)
+            }
+        }
+    }
+
+    /// 菜单选了一档:写偏好,`ListeningStatsHub` 跟着重选。
+    static func select(_ preference: ListeningStatsSourcePreference) {
+        AppSettings.shared.listeningStatsSource = preference
+    }
+}

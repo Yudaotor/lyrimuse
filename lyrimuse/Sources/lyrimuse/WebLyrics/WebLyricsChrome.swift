@@ -12,7 +12,7 @@ enum WebLyricsControl: Hashable {
     case offsetReset, offsetMinus, offsetPlus
     case libraryAdd, libraryRemove, suggestLess, lastfmLove
     case showInfo, showEditorial(EditorialCard.Kind), showCharts
-    case chartKind(LastfmStatsService.ChartKind), chartPeriod(LastfmStatsService.Period), chartRow(Int), chartRetry
+    case chartKind(ListeningChartKind), chartPeriod(ListeningChartPeriod), chartRow(Int), chartRetry
     /// 平台页(行的 id):网页自己在手指抬起那一刻打开链接,App 这边只关菜单。
     case platform(String)
 }
@@ -24,13 +24,16 @@ struct WebLyricsInfoRow: Equatable {
     var link: URL?
 }
 
-/// 「你的常听」面板此刻的样子。
+/// 「你的常听」面板此刻的样子。`periodNames` 是四档的档名,按 `ListeningChartPeriod.allCases` 的顺序(统计来源那一边的叫法);
+/// `computing`:ListenBrainz 还没算出这一档。
 struct WebLyricsChartsState: Equatable {
-    var kind: LastfmStatsService.ChartKind
-    var period: LastfmStatsService.Period
-    var entries: [LastfmStatsService.ChartEntry]?
+    var kind: ListeningChartKind
+    var period: ListeningChartPeriod
+    var entries: [ListeningChartEntry]?
     var loading: Bool
     var failed: Bool
+    var computing = false
+    var periodNames: [String] = ListeningChartPeriod.allCases.map(\.displayName)
 }
 
 /// 「…」菜单的一项,顺序同歌词窗口 `moreMenuPanel`。
@@ -799,10 +802,12 @@ final class WebLyricsChromeLayer: CALayer {
         var top: CGFloat = 10
         item(title, CGPoint(x: 14, y: top))
         top += (title?.size.height ?? 0) + 8
-        segmented(LastfmStatsService.ChartKind.allCases.map { ($0.displayName, WebLyricsControl.chartKind($0), $0 == charts.kind) },
+        segmented(ListeningChartKind.allCases.map { ($0.displayName, WebLyricsControl.chartKind($0), $0 == charts.kind) },
                   at: CGPoint(x: 10, y: top), height: pillHeight, s: s, ink: ink)
         top += pillHeight + 8
-        segmented(LastfmStatsService.Period.allCases.map { ($0.displayName, WebLyricsControl.chartPeriod($0), $0 == charts.period) },
+        segmented(ListeningChartPeriod.allCases.enumerated().map { i, p in
+            (charts.periodNames.indices.contains(i) ? charts.periodNames[i] : p.displayName, WebLyricsControl.chartPeriod(p), p == charts.period)
+        },
                   at: CGPoint(x: 10, y: top), height: pillHeight, s: s, ink: ink)
         top += pillHeight + 8
         if rows.isEmpty {
@@ -827,7 +832,7 @@ final class WebLyricsChromeLayer: CALayer {
                 panelItems.append(spinner)
                 return
             }
-            let message = L10n.t(charts.failed ? "重试" : "暂无数据")
+            let message = charts.computing ? L10n.t("统计还在计算") : L10n.t(charts.failed ? "重试" : "暂无数据")
             let made = WebLyricsDraw.text(message, font: .systemFont(ofSize: 12),
                                           color: charts.failed ? s.accent : secondaryInk, scale: s.scale)
             let size = made?.size ?? .zero

@@ -28,6 +28,7 @@
 "%1$d/%2$d 个源应答" = "%1$d/%2$d kaynak yanıt verdi";
 "%@ · 已连接 %lld 台设备" = "%@ · Bağlı aygıt: %lld";
 "%@ · 登录将在 %@ 过期，建议重新连接" = "%@ · Oturumun süresi %@ tarihinde doluyor; yeniden bağlanmanız önerilir";
+"%@ 上无当天的收听记录" = "%@’de o güne ait dinleme yok";
 "%@ 不向系统报告播放进度。授权后，Lyrimuse 将读取其界面上的播放时间进行校准，并在你点按随机或循环按钮时代为操作对应按钮。未授权时仍可使用，但自动连播时进度可能偏差 1～2 秒，且不提供随机和循环按钮" = "%@ uygulaması çalma konumunu sisteme bildirmez. İzin verirseniz Lyrimuse kalibrasyon için onun penceresinde gösterilen süreyi okur ve siz karıştırma ya da yineleme düğmesini tıkladığınızda onun düğmesine basar. İzin vermezseniz yine kullanılabilir, ancak otomatik geçişte konum 1–2 saniye kayabilir ve karıştırma ile yineleme düğmeleri sunulmaz";
 "%@ 个可更新" = "%@ güncellenebilir";
 "%@ 个异常" = "%@ sorunlu";
@@ -184,6 +185,7 @@
 "Last.fm 账号" = "Last.fm Hesabı";
 "Last.fm 账号建议" = "Last.fm Hesap Önerileri";
 "Last.fm 返回错误：%@" = "Last.fm hata döndürdü: %@";
+"ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz bu aralığı henüz yeniden hesaplamadı, son dinlemeler eksik olabilir";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: şarkı sözlerinizi ilham perisine emanet edin";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (YouTube Music üzerinden aranır)";
 "Lyrimuse" = "Lyrimuse";
@@ -491,6 +493,7 @@
 "今天" = "Bugün";
 "今天 %@" = "Bugün %@";
 "今天收听 %1$@ 次 · 本周 %2$@ 次" = "Bugün %1$@ dinleme · bu hafta %2$@";
+"今年" = "Bu yıl";
 "今年至今" = "Bu Yıl";
 "今日、近 7 天，以及收听最多的歌手和歌曲" = "Bugün, son 7 gün ve en çok dinlediğiniz sanatçılar ile parçalar";
 "今日已收听 %@ 次" = "Bugün %@ dinleme";
@@ -734,6 +737,7 @@
 "别名轮：重新查询未应答的歌词源" = "Takma ad turu: yanıt vermeyen kaynaklar yeniden sorgulandı";
 "到帧" = "Alınan";
 "到第 %@ 次 Scrobble" = "Hedef: %@ skroplama";
+"到第 %@ 次收听" = "%@. dinlemeye kadar";
 "刷新" = "Yenile";
 "前 %1$d 位占 %2$d%%" = "İlk %1$d: %%%2$d";
 "前 %1$d 张占 %2$d%%" = "İlk %1$d: %%%2$d";
@@ -1567,6 +1571,7 @@
 "按 %@ 秒的曲目时长校验" = "%@ saniyelik parça süresine göre doğrulandı";
 "按 ISRC 补查未应答的源" = "ISRC ile: yanıt vermeyen kaynaklar yeniden sorgulandı";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Doğum yerine göre değil, MusicBrainz’de kayıtlı ülke veya bölgeye göre sayılır";
+"按 UTC 时间的自然周、月、年统计" = "UTC’ye göre takvim haftası, ayı ve yılı bazında sayılır";
 "按「署名 - 歌名」拆分" = "“sanatçı - ad” biçiminde bölündü";
 "按下方顺序采用第一个合适的结果" = "Aşağıdaki sırayla ilk uygun sonucu kullanır";
 "按专辑分组" = "Albüme Göre Grupla";
@@ -1691,6 +1696,7 @@
 "收听次数：%@" = "Dinleme sayısı: %@";
 "收听热力图" = "Dinleme Isı Haritası";
 "收听统计和喜欢使用 %@" = "Dinleme istatistikleri ve beğeniler %@ kullanır";
+"收听统计（Last.fm / ListenBrainz）" = "Dinleme istatistikleri (Last.fm / ListenBrainz)";
 "收听记录" = "Dinleme geçmişi";
 "收听足迹" = "Geçmişe Bakış";
 "收听里程碑" = "Dinleme Dönüm Noktaları";
@@ -1804,7 +1810,9 @@
 "无法确认状态（无法读取该浏览器的配置文件）" = "Durum bilinmiyor (bu tarayıcının tercihler dosyası okunamıyor)";
 "无法移动损坏的配置文件：%@" = "Hasarlı yapılandırma dosyası kenara taşınamadı: %@";
 "无法获取 Apple Music 接口的公共访问令牌（无法连接 music.apple.com），可能是网络问题，稍后重试通常可恢复" = "Apple Music API’si için genel erişim jetonu alınamadı (music.apple.com’a ulaşılamıyor). Genellikle bir ağ sorunudur; daha sonra yeniden denemek çoğunlukla işe yarar";
+"无法获取「那年今日」：%@ 未响应" = "“Geçmişte Bugün” yüklenemedi: %@ yanıt vermedi";
 "无法获取「那年今日」：Last.fm 未响应" = "“Geçmişte Bugün” yüklenemedi: Last.fm yanıt vermedi";
+"无法获取当天的收听记录：%@ 未响应" = "O günün dinlemeleri yüklenemedi: %@ yanıt vermedi";
 "无法获取当天的收听记录：Last.fm 未响应" = "O günün skroplamaları yüklenemedi: Last.fm yanıt vermedi";
 "无法获取末句时间" = "Son satırda zaman damgası yok";
 "无法识别歌词 %@" = "Şarkı sözü tanınmadı %@";
@@ -2039,6 +2047,7 @@
 "未签名" = "İmzasız";
 "未能同步到 %@" = "%@ ile eşzamanlanamadı";
 "未能获取最近记录" = "Son skroplamalar yüklenemedi";
+"未能获取歌手地区，稍后将自动重试" = "Sanatçı bölgeleri yüklenemedi, otomatik olarak yeniden denenecek";
 "未能识别歌词内容" = "Dosyada şarkı sözü tanınmadı";
 "未能跳过此广告" = "Bu reklam atlanamadı";
 "未获取" = "Yüklenmedi";
@@ -2068,9 +2077,11 @@
 "未通过安全设置校验（关键词、加签或 IP 地址）" = "Güvenlik ayarlarına takıldı (anahtar sözcük, imza veya IP adresi)";
 "未配置" = "Ayarlanmadı";
 "未配置（可选）" = "Ayarlanmadı (isteğe bağlı)";
+"本周" = "Bu hafta";
 "本地暂无待补交的收听记录" = "Bu Mac’te bekleyen skroplama yok";
 "本地歌名无检索结果，经「%@」查得正式曲名" = "Yerel parça adıyla sonuç bulunamadı; resmi ad “%@” üzerinden bulundu";
 "本地歌词文件" = "Yerel şarkı sözü dosyası";
+"本月" = "Bu ay";
 "本机" = "Bu Mac";
 "本机 IP 不在机器人的白名单中" = "Bu Mac’in IP adresi botun izin listesinde değil";
 "本机上传的收听" = "Bu Mac’ten gönderilen skroplamalar";
@@ -2681,8 +2692,10 @@
 "统计" = "İstatistikler";
 "统计与榜单" = "İstatistikler ve Listeler";
 "统计已改用内置 API Key" = "İstatistikler artık yerleşik API Key’i kullanıyor";
+"统计更新于 %@" = "İstatistik güncellemesi: %@";
 "统计来源" = "İstatistik kaynağı";
 "统计类功能已暂停，Scrobble 照常" = "İstatistik özellikleri duraklatıldı, skroplama her zamanki gibi çalışıyor";
+"统计还在计算" = "İstatistikler hâlâ hesaplanıyor";
 "继续" = "Sürdür";
 "继续即表示你已了解" = "Devam ederseniz şunu okumuş sayılırsınız:";
 "继续导出" = "Dışa Aktar";

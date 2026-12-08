@@ -194,7 +194,7 @@ final class ListenBrainzLoveModel: ObservableObject {
             guard !ok, self.generation == gen, self.target == target else { return }
             self.loved = !newValue
             self.failed = true
-            NSSound.beep()
+            ListeningFailureBeep.play()
         }
     }
 
@@ -293,7 +293,7 @@ final class ListenBrainzLoveModel: ObservableObject {
                 return
             }
             self.rowLoved[r] = !newValue
-            NSSound.beep()
+            ListeningFailureBeep.play()
         }
     }
 
@@ -456,5 +456,18 @@ final class ListeningLoveCoordinator: ObservableObject {
             "consumers": consumers,
             "listenBrainz": ListenBrainzLoveModel.shared.debugState,
         ]
+    }
+}
+
+/// 写喜欢没成时响一声(静默翻回去看着像点了没反应)。本机验证走真的失败路径时可以压住:`debug:deepLinks` 开着、且
+/// `debug:muteFailureBeep` 为真(`debug/failure-beep?mute=1`)时不响。见 12 章决策 128。
+enum ListeningFailureBeep {
+    static let muteKey = "debug:muteFailureBeep"
+
+    @MainActor
+    static func play() {
+        let d = UserDefaults.standard
+        if d.bool(forKey: DebugDeepLinks.enabledKey), d.bool(forKey: muteKey) { return }
+        NSSound.beep()
     }
 }

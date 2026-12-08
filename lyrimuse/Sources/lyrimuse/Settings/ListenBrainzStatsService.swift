@@ -83,6 +83,8 @@ final class ListenBrainzStatsService: ObservableObject {
     let limiter = ListenBrainzRateLimiter()
     /// 收听历史汇总(「第 N 次听」、热力图、走势图)。
     private(set) lazy var history = ListenBrainzHistorySync(owner: self)
+    /// 榜单、歌手地区、那年今日、热力图点开那一天。
+    private(set) lazy var chartsModel = ListenBrainzChartsModel(owner: self)
     /// 「第 N 次听」:正在放的这一首在 ListenBrainz 上第几次(汇总还没建成时 nil)。
     @Published private(set) var nowPlayingCount: Int?
     /// 正在放的这一首最早 / 最近一次收听(歌词窗口「显示简介」的收听档案)。
@@ -96,6 +98,7 @@ final class ListenBrainzStatsService: ObservableObject {
     private var submitNudgeTask: Task<Void, Never>?
     private var watcherSub: AnyCancellable?
     private var historySub: AnyCancellable?
+    private var chartsSub: AnyCancellable?
     private var aliasSub: AnyCancellable?
     private var cursor = ListenBrainzReadAPI.RecentCursor(pageSize: ListenBrainzStatsService.recentPageSize)
     private var lastTotal: Int?
@@ -112,6 +115,7 @@ final class ListenBrainzStatsService: ObservableObject {
 
     private init() {
         historySub = history.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        chartsSub = chartsModel.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         syncAccount()
         configSub = ConfigStore.shared.objectWillChange
             .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
@@ -185,6 +189,7 @@ final class ListenBrainzStatsService: ObservableObject {
         nowPlayingCount = nil
         nowPlayingSpan = nil
         history.accountChanged(user: next)
+        chartsModel.accountChanged(user: next)
         guard let next, persists else { return }
         let epoch = accountEpoch
         let url = Self.snapshotURL
@@ -587,7 +592,10 @@ final class ListenBrainzStatsService: ObservableObject {
         pageTask = nil
         refreshing = false
         recentPaging = false
+        chartsModel.setDebugComputing(preview == .computing)
         switch preview {
+        case .computing:
+            break
         case nil:
             rateLimitedUntil = nil
             baselineFailed = false
@@ -630,6 +638,7 @@ final class ListenBrainzStatsService: ObservableObject {
             "nowPlaying": nowPlaying.map { "\($0.artist) - \($0.title)" as Any } ?? NSNull(),
             "preview": debugPreview.map { $0.rawValue as Any } ?? NSNull(),
             "firstRows": recent.prefix(3).map { "\($0.artist) - \($0.title)" },
+            "charts": chartsModel.debugState,
         ]
         if let until = rateLimitedUntil { out["rateLimitedUntil"] = ISO8601DateFormatter().string(from: until) }
         return out
@@ -659,4 +668,55 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     var nowPlayingSpanDates: (first: Date?, last: Date?)? { nowPlayingSpan }
     func refreshNowPlayingSpan(title: String, artist: String) { refreshNowPlayingCount(title: title, artist: artist) }
     var accountDestination: AccountDestination { .listenBrainz }
+
+    func chart(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> [ListeningChartEntry]? {
+        chartsModel.debugComputing ? nil : chartsModel.charts[ListenBrainzChartsModel.key(kind, period)]
+    }
+    func chartWindow(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> ListeningChartWindow? {
+        chartsModel.windows[ListenBrainzChartsModel.key(kind, period)]
+    }
+    func chartLoading(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool {
+        chartsModel.loading.contains(ListenBrainzChartsModel.key(kind, period))
+    }
+    func chartFailed(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool {
+        chartsModel.failed.contains(ListenBrainzChartsModel.key(kind, period))
+    }
+    func chartComputing(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool {
+        chartsModel.debugComputing || chartsModel.computing.contains(ListenBrainzChartsModel.key(kind, period))
+    }
+    func chartUpdatedAt(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Date? {
+        chartsModel.debugComputing ? nil : chartsModel.meta[ListenBrainzChartsModel.key(kind, period)]?.lastUpdated
+    }
+    func refreshChart(kind: ListeningChartKind, period: ListeningChartPeriod) { chartsModel.refreshChart(kind: kind, period: period) }
+    func chartPeriodName(_ period: ListeningChartPeriod) -> String { period.naturalName }
+    func listens(_ period: ListeningChartPeriod) -> Int? { nil }
+    func chartEntryURL(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL? {
+        guard let entity = ListenBrainzStats.Entity(chartKind: kind.rawValue) else { return nil }
+        return ListenBrainzStats.pageURL(entity: entity, mbid: entry.mbid)
+    }
+    var hourlyCounts: [String: [Int]] { history.hourlyCounts }
+    var footprintNaturalSpans: Bool { true }
+    var artistRegions: [String: ArtistRegions.Period] { chartsModel.debugComputing ? [:] : chartsModel.regions }
+    func refreshArtistRegionsIfChanged() { chartsModel.refreshRegions() }
+    func regionsComputing(_ span: ListeningHours.Span) -> Bool {
+        chartsModel.debugComputing || chartsModel.regionsComputing.contains(ArtistRegions.period(for: span))
+    }
+    func regionsFailed(_ span: ListeningHours.Span) -> Bool { chartsModel.regionsFailed.contains(ArtistRegions.period(for: span)) }
+    func regionsUpdatedAt(_ span: ListeningHours.Span) -> Date? { chartsModel.regionsMeta[ArtistRegions.period(for: span)]?.lastUpdated }
+    var onThisDay: ListeningOnThisDay? { chartsModel.onThisDay }
+    var onThisDayOutcome: ListeningOnThisDayOutcome { chartsModel.onThisDayOutcome }
+    var onThisDayUpdatedAt: Date? { chartsModel.onThisDayUpdatedAt }
+    func refreshOnThisDay(force: Bool) { chartsModel.refreshOnThisDay(force: force) }
+    var dayListens: [String: ListeningDayListens] { chartsModel.dayListens }
+    func loadDayListens(_ dayKey: String, force: Bool) { chartsModel.loadDayListens(dayKey, force: force) }
+    var dailySyncing: Bool {
+        switch history.phase {
+        case .exporting, .downloading, .paging: return true
+        default: return false
+        }
+    }
+    var dailySyncFailed: Bool { history.phase == .failed }
+    func trackPageURL(_ track: ListeningRecentTrack) -> URL? {
+        ListenBrainzStats.pageURL(entity: .recordings, mbid: track.recordingMBID)
+    }
 }

@@ -108,7 +108,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
         "appearance", "appearance/overlay", "appearance/notch", "appearance/menu-bar", "appearance/touch-bar",
         "appearance/lyrics-window",
         "shortcuts", "general", "about",
-        "account/listenbrainz", "account/listenbrainz/stats", "account/listenbrainz/settings", "account/relay", "account/bark",
+        "account/listenbrainz", "account/listenbrainz/stats", "account/listenbrainz/chart", "account/listenbrainz/footprint", "account/listenbrainz/settings", "account/relay", "account/bark",
         "account/lastfm", "account/lastfm/stats", "account/lastfm/chart", "account/lastfm/on-this-day", "account/lastfm/settings",
         "account/discord", "account/discord/display", "account/discord/buttons", "account/discord/privacy",
         "software-update", "lastfm-suggestions", "labs", "labs/lyric-plugins",

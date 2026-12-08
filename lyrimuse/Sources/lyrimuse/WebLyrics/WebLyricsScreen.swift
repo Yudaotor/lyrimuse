@@ -293,8 +293,8 @@ final class WebLyricsScreenRenderer {
     /// 上一次发给网页的链接位置,没变就不重发。
     private var sentLinks: String?
     /// 「你的常听」两排分段的选择(同歌词窗口的默认:歌曲、近 7 天)。
-    private var chartKind: LastfmStatsService.ChartKind = .tracks
-    private var chartPeriod: LastfmStatsService.Period = .week
+    private var chartKind: ListeningChartKind = .tracks
+    private var chartPeriod: ListeningChartPeriod = .week
     /// 简介正文滚到哪了。
     private var panelScroll: CGFloat = 0
     /// 「显示简介」打开时读的歌词来源与平台链接(同歌词窗口 `loadInfoPanelDetails`),换歌、缓存内容版本变了时重读。
@@ -396,10 +396,6 @@ final class WebLyricsScreenRenderer {
             moreMenu.objectWillChange.sink { [weak self] _ in self?.scheduleCommit() },
             ListeningLoveCoordinator.shared.objectWillChange.sink { [weak self] _ in self?.scheduleCommit() },
             EditorialNotesStore.shared.objectWillChange.sink { [weak self] _ in self?.scheduleCommit() },
-            LastfmStatsService.shared.objectWillChange.sink { [weak self] _ in
-                guard let self, self.menu == .charts || self.menu == .info else { return }
-                self.scheduleCommit()
-            },
         ]
     }
 
@@ -636,17 +632,17 @@ final class WebLyricsScreenRenderer {
             menu = .editorial(kind)
         case .showCharts:
             menu = .charts
-            LastfmStatsService.shared.refreshChart(kind: chartKind, period: chartPeriod)
+            ListeningStatsHub.shared.source?.refreshChart(kind: chartKind, period: chartPeriod)
         case let .chartKind(kind):
             chartKind = kind
-            LastfmStatsService.shared.refreshChart(kind: chartKind, period: chartPeriod)
+            ListeningStatsHub.shared.source?.refreshChart(kind: chartKind, period: chartPeriod)
         case let .chartPeriod(period):
             chartPeriod = period
-            LastfmStatsService.shared.refreshChart(kind: chartKind, period: chartPeriod)
+            ListeningStatsHub.shared.source?.refreshChart(kind: chartKind, period: chartPeriod)
         case .chartRetry:
-            LastfmStatsService.shared.refreshChart(kind: chartKind, period: chartPeriod)
+            ListeningStatsHub.shared.source?.refreshChart(kind: chartKind, period: chartPeriod)
         case let .chartRow(index):
-            if let entries = LastfmStatsService.shared.chart(chartKind, chartPeriod), entries.indices.contains(index) {
+            if let entries = ListeningStatsHub.shared.source?.chart(chartKind, chartPeriod), entries.indices.contains(index) {
                 LyricsMoreMenuModel.openChartEntry(entries[index], kind: chartKind)
             }
         case .lastfmLove:
@@ -1157,7 +1153,7 @@ final class WebLyricsScreenRenderer {
             items.append(row(ListeningLoveCoordinator.title(service: service, loved: loved), .lastfmLove,
                              trailing: love.failed ? "exclamationmark.circle" : (loved ? "checkmark" : nil)))
         }
-        if LastfmStatsService.shared.isConnected { items.append(row(L10n.t("你的常听"), .showCharts)) }
+        if ListeningStatsHub.shared.source != nil { items.append(row(L10n.t("你的常听"), .showCharts)) }
         items.append(.offset)
         return items
     }
@@ -1173,9 +1169,9 @@ final class WebLyricsScreenRenderer {
             let sourceInfo = EnrichCacheReader.sourceInfo(artist: playback.artist, title: playback.title, album: playback.album)
             infoDetails = (track, version, sourceInfo?.lyricsSource, sourceInfo?.lyricsSourceLink,
                            EnrichCacheReader.platformLinks(artist: playback.artist, title: playback.title, album: playback.album))
-            if trackChanged, !playback.title.isEmpty, LastfmStatsService.shared.isConnected {
-                LastfmStatsService.shared.refreshNowPlayingCount(title: playback.title, artist: playback.artist)
-                LastfmStatsService.shared.refreshNowPlayingSpan(title: playback.title, artist: playback.artist)
+            if trackChanged, !playback.title.isEmpty, let stats = ListeningStatsHub.shared.source {
+                stats.refreshNowPlayingCount(title: playback.title, artist: playback.artist)
+                stats.refreshNowPlayingSpan(title: playback.title, artist: playback.artist)
             }
         }
         let lyricsKind: String = {
@@ -1227,11 +1223,16 @@ final class WebLyricsScreenRenderer {
         return rows
     }
 
+    /// 「你的常听」读统计来源那一边(`ListeningStatsHub.source`),档名跟着它的叫法。
     private func chartsState() -> WebLyricsChartsState {
-        let stats = LastfmStatsService.shared
+        guard let stats = ListeningStatsHub.shared.source else {
+            return WebLyricsChartsState(kind: chartKind, period: chartPeriod, entries: nil, loading: false, failed: false)
+        }
         return WebLyricsChartsState(kind: chartKind, period: chartPeriod, entries: stats.chart(chartKind, chartPeriod),
                                     loading: stats.chartLoading(chartKind, chartPeriod),
-                                    failed: stats.chartFailed(chartKind, chartPeriod))
+                                    failed: stats.chartFailed(chartKind, chartPeriod),
+                                    computing: stats.chartComputing(chartKind, chartPeriod),
+                                    periodNames: ListeningChartPeriod.allCases.map { stats.chartPeriodName($0) })
     }
 
     /// 菜单里平台页那几行的位置(画面相对坐标)和网址,变了就告诉网页:手机浏览器只肯在手指抬起那一刻开新标签页,

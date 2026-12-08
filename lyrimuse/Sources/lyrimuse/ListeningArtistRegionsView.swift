@@ -4,10 +4,11 @@ import SwiftUI
 
 /// 「足迹」段歌手地区点开后的完整内容:每个国家或地区一行横条(占比 + 次数),下面一行是这个地区播放最多的几位。
 ///
-/// 数据是引擎后台汇总的 `LastfmStatsService.artistRegions`(歌手榜前若干位,位数随文件给,按 MusicBrainz 登记的
-/// 所属国家或地区加权),这里只画。范围由宿主(LastfmFootprintView)持有。
-struct LastfmArtistRegionsView: View {
-    @ObservedObject private var stats = LastfmStatsService.shared
+/// 数据是数据源的 `artistRegions`:Last.fm 是引擎后台汇总的(歌手榜前若干位,位数随文件给,按 MusicBrainz 登记的
+/// 所属国家或地区加权),ListenBrainz 是它离线算的 `artist-map`(只含查得到国家的歌手)。这里只画。范围由宿主
+/// (ListeningFootprintView)持有。
+struct ListeningArtistRegionsView<Stats: ListeningStatsSource & ObservableObject>: View {
+    @ObservedObject var stats: Stats
     @Environment(\.colorScheme) private var colorScheme
     let span: ListeningHours.Span
 
@@ -30,7 +31,7 @@ struct LastfmArtistRegionsView: View {
                                 .foregroundStyle(row.kind == .unresolved || row.kind == .pending ? .secondary : .primary)
                                 .lineLimit(1)
                             bar(fraction: CGFloat(row.plays) / CGFloat(peak), color: color(row.kind, isTop: i == 0))
-                            Text(Self.percent(row.plays, of: p.covered))
+                            Text(ListeningFootprintText.percent(row.plays, of: p.covered))
                                 .font(.callout.weight(.semibold)).monospacedDigit()
                                 .gridColumnAlignment(.trailing)
                             Text(String(format: L10n.t("%@ 次"), row.plays.formatted()))
@@ -57,7 +58,7 @@ struct LastfmArtistRegionsView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
         } else {
-            Text(L10n.t("正在查询歌手所属地区，稍后将在此显示"))
+            Text(ListeningFootprintText.regionsPlaceholder(stats, span: span))
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
@@ -86,17 +87,9 @@ struct LastfmArtistRegionsView: View {
 
     private func color(_ kind: ArtistRegions.Row.Kind, isTop: Bool) -> Color {
         guard case .region = kind else { return Color.primary.opacity(colorScheme == .dark ? 0.22 : 0.18) }
-        let levels = (colorScheme == .dark ? LastfmHeatmapView.darkLevels : LastfmHeatmapView.lightLevels)
-            .compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
+        let levels = colorScheme == .dark ? ListeningHeatmapLevels.darkColors : ListeningHeatmapLevels.lightColors
         guard levels.count == 4 else { return .green }
         return isTop ? levels[3] : levels[2]
-    }
-
-    /// 占比:≥10% 取整,不足 10% 留一位小数(2.1% 取整成 2% 会跟 2.4% 分不开)。
-    static func percent(_ plays: Int, of covered: Int) -> String {
-        guard covered > 0 else { return "" }
-        let r = Double(plays) / Double(covered)
-        return r.formatted(.percent.precision(.fractionLength(r >= 0.1 ? 0 : 1)).locale(L10n.locale))
     }
 
     /// 「按前 N 位歌手统计」(N 是引擎写进文件的位数,老文件没写就不显示这一句);日桶同步好了再补「占这段时间
@@ -108,7 +101,7 @@ struct LastfmArtistRegionsView: View {
             return String(format: L10n.plural("按收听最多的前 %@ 位歌手统计", count: p.topArtists), "\(p.topArtists)")
         }
         return String(format: L10n.plural("按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@", count: p.topArtists),
-                      "\(p.topArtists)", Self.percent(min(p.covered, total), of: total))
+                      "\(p.topArtists)", ListeningFootprintText.percent(min(p.covered, total), of: total))
     }
 
     private func spanTotal() -> Int {

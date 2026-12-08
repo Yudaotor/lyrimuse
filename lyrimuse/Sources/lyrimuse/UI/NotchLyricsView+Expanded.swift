@@ -251,7 +251,8 @@ extension NotchLyricsView {
     ///     卡拉OK、多行歌词:切灵动岛自己那两个开关,开着点亮。
     ///   * 喜欢:`ListeningLoveCoordinator.toggle`(歌词窗口那颗同一条路),打到统计来源那一边,那一边写得了、在放歌时画,
     ///     喜欢了点亮,说明带服务名;上一次没写成时换成带叹号的图标。
-    ///   * Last.fm 到 设置 › Last.fm 详情页(`openLastfmSettingsPage`)。只在 `LastfmStatsService.isConnected` 时画。
+    ///   * 收听统计(枚举值 `lastfm`)到 设置里统计来源那一边的详情页(`openListeningStatsPage`,Last.fm 或 ListenBrainz),
+    ///     说明带服务名。只在有统计来源(`ListeningStatsHub.source`,连着任一个账号)时画。
     ///   * 设置 → 直接翻到 设置 › 歌词显示 › 灵动岛。
     ///   * 关闭 → 关掉「灵动岛歌词」**总开关**(`closeFromQuickAction` → `setVisible(false)`),跟悬浮歌词那颗 ✕ 同一个意思。
     ///
@@ -299,7 +300,7 @@ extension NotchLyricsView {
         switch action {
         case .favorite: return favorited != nil && !controller.isAdBreakNow
         // `isConnected` 不是 @Published,随下一次 body 重算取值(同歌词窗口的统计元素)。
-        case .lastfm: return LastfmStatsService.shared.isConnected
+        case .lastfm: return ListeningStatsHub.shared.source != nil
         case .shuffle, .repeatMode: return playback.fullPlaybackMode != nil
         case .lockOverlay: return controller.classicOverlayOn
         // `acceptsSeek` 不是 @Published,随下一次 body 重算取值。
@@ -371,7 +372,11 @@ extension NotchLyricsView {
         case .openPlayer:
             quickActionButton(action.symbolName, label: L10n.t("切换到播放器")) { LyrimuseActionRunner.perform(.openPlayerHotkey) }
         case .lastfm:
-            quickActionButton(action.symbolName, label: L10n.t("在设置中查看 Last.fm")) { openLastfmSettingsPage() }
+            quickActionButton(action.symbolName,
+                              label: L10n.t(ListeningStatsHub.shared.currentService == .listenBrainz
+                                            ? "在设置中查看 ListenBrainz" : "在设置中查看 Last.fm")) {
+                openListeningStatsPage()
+            }
         case .settings:
             quickActionButton(action.symbolName, label: L10n.t("设置…")) { openNotchSettingsPage() }
         case .close:
@@ -490,9 +495,9 @@ extension NotchLyricsView {
         }
     }
 
-    /// 「Last.fm」快捷键的动作:翻到 设置 › Last.fm 详情页,跟歌词窗口「收听次数」那行同一个落点。
-    private func openLastfmSettingsPage() {
-        AppActions.shared.requestSettings(.account(.lastfm))
+    /// 「收听统计」快捷键的动作:翻到统计来源那一边的详情页,跟歌词窗口「收听次数」那行同一个落点(`accountDestination`)。
+    private func openListeningStatsPage() {
+        AppActions.shared.requestSettings(.account(ListeningStatsHub.shared.source?.accountDestination ?? .lastfm))
         AppActions.shared.openSettings?()
     }
 

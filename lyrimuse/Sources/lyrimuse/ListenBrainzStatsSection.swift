@@ -3,11 +3,12 @@ import LyrimuseCore
 import SwiftUI
 
 /// 设置 ListenBrainz 页连接卡下面的分段内容:「统计」(统计卡今天 / 近 7 天 / 累计 + 最近记录,带正在播放、封面、「第 N 次」、每行的心;
-/// 收听历史的同步状态 + 收听热力图)和「规则」(「统计来源」)。数据只读 `ListenBrainzStatsService` / `ListenBrainzLoveModel`,
-/// 不受「统计来源」偏好影响(详情页各看各的)。Last.fm 页的视图不复用到这里。见 12 章决策 126、127。
+/// 收听历史的同步状态)、「榜单」「足迹」(跟 Last.fm 页同一份视图 `ListeningChartCard` / `ListeningFootprintView`)和「规则」(「统计来源」)。
+/// 数据只读 `ListenBrainzStatsService` / `ListenBrainzLoveModel`,不受「统计来源」偏好影响(详情页各看各的)。
+/// 这个视图在连着时常驻挂载(切段只换 `selected`),热力图年份、歌手展开这些界面状态切段不丢。见 12 章决策 126、127、128。
 struct ListenBrainzStatsSection: View {
     enum Tab: String {
-        case stats
+        case stats, chart, footprint
         /// 「规则」段(深链和存下来的值是 settings,跟 Last.fm 页同一个叫法)。
         case settings
     }
@@ -19,7 +20,10 @@ struct ListenBrainzStatsSection: View {
     @ObservedObject private var love = ListenBrainzLoveModel.shared
     @ObservedObject private var settings = AppSettings.shared
     @State private var ordinalMemo = RecentListMemo()
-    @State private var heatmapYear: Int?
+    /// 足迹段热力图的年份,0 = 最近一个有数据的年。
+    @State private var heatmapYear = 0
+    @State private var expandedArtist: String?
+    @State private var artistShowsTen: Set<String> = []
 
     private static let coverSize: CGFloat = 30
     private static let coverRadius: CGFloat = 7
@@ -32,6 +36,18 @@ struct ListenBrainzStatsSection: View {
                 .settingsPolling(every: 60, runsOnAppear: true) { stats.refreshBaseline() }
             historyCard
                 .task(id: stats.user ?? "") { history.ensureSynced(force: false) }
+        case .chart:
+            ListeningChartCard(stats: stats, keys: .listenBrainz, expandedArtist: $expandedArtist, artistShowsTen: $artistShowsTen)
+                .background { LastfmGlassGlow() }
+        case .footprint:
+            ListeningFootprintView(stats: stats, keys: .listenBrainz, heatmapYear: $heatmapYear)
+                // 那年今日要等收听历史汇总建成(要靠日桶挑哪几天去取),建成之前这一轮是空操作,2 分钟后再来;跨零点也靠它。
+                .settingsPolling(every: 120, runsOnAppear: true) {
+                    history.ensureSynced(force: false)
+                    stats.refreshOnThisDay(force: false)
+                    stats.refreshArtistRegionsIfChanged()
+                }
+                .onChange(of: history.ready) { _, ready in if ready { stats.refreshOnThisDay(force: false) } }
         case .settings:
             sourceCard
         }
@@ -178,16 +194,13 @@ struct ListenBrainzStatsSection: View {
         }
     }
 
-    // MARK: - 收听历史 + 热力图
+    // MARK: - 收听历史
 
+    /// 同步状态;建成之后热力图、收听时段在「足迹」段。
     private var historyCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsRow(icon: "clock.arrow.circlepath", title: L10n.t("收听历史"), subtitle: historySubtitle) {
                 historyTrailing
-            }
-            if history.ready {
-                CardDivider()
-                heatmap
             }
         }
     }
@@ -229,29 +242,6 @@ struct ListenBrainzStatsSection: View {
                 ProgressView().controlSize(.small)
             }
         }
-    }
-
-    private var heatmap: some View {
-        let years = ListeningHeatmap.years(dailyCounts: history.dailyCounts, today: Date(), calendar: .current)
-        let year = heatmapYear.flatMap { years.contains($0) ? $0 : nil } ?? years.first ?? Calendar.current.component(.year, from: Date())
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
-                Image(systemName: "square.grid.3x3.fill")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .frame(width: SettingsRowMetrics.iconWidth, alignment: .center)
-                Text(L10n.t("收听热力图")).font(.system(size: 13))
-                Spacer(minLength: 8)
-                if years.count > 1 {
-                    SettingsGlassMenuPicker(selection: Binding(get: { year }, set: { heatmapYear = $0 }), options: years,
-                                            label: { "\($0)" }, compact: true)
-                        .fixedSize()
-                }
-            }
-            ListenBrainzHeatmapGrid(year: year, dailyCounts: history.dailyCounts)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
     }
 
     private var pager: some View {
@@ -409,96 +399,5 @@ private struct ListenBrainzRecentRow: View {
             }
         }
         .frame(width: 18, height: 18)
-    }
-}
-
-/// ListenBrainz 页的收听热力图:列 = 周、行 = 周一到周日、色深 = 当天次数(排法和色阶在 Core `ListeningHeatmap`,颜色同 Last.fm 那张)。
-/// 悬停一格写日期和次数;下面一行写这一年共几次和色阶图例。
-private struct ListenBrainzHeatmapGrid: View {
-    let year: Int
-    let dailyCounts: [String: Int]
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var width: CGFloat = 0
-
-    private static let columns = 54
-    private static let gap: CGFloat = 2
-    private static let labelWidth: CGFloat = 12
-    private static let lightColors = LastfmHeatmapView.lightLevels.compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
-    private static let darkColors = LastfmHeatmapView.darkLevels.compactMap { NSColor(hexStringWithAlpha: $0 + "FF").map(Color.init) }
-
-    private var cell: CGFloat {
-        guard width > 0 else { return 7 }
-        let raw = ((width - Self.labelWidth - Self.gap * CGFloat(Self.columns)) / CGFloat(Self.columns) * 2).rounded(.down) / 2
-        return min(11, max(5, raw))
-    }
-
-    private var levels: [Color] { colorScheme == .dark ? Self.darkColors : Self.lightColors }
-    private var emptyColor: Color { Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.07) }
-    private var futureColor: Color { Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.03) }
-
-    var body: some View {
-        let weeks = ListeningHeatmap.weeks(year: year, today: Date(), calendar: .current)
-        let thresholds = ListeningHeatmap.thresholds(year: year, dailyCounts: dailyCounts)
-        let total = ListeningHeatmap.yearTotal(year, dailyCounts: dailyCounts)
-        let size = cell
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: Self.gap) {
-                    Color.clear.frame(width: Self.labelWidth, height: 1)
-                    ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
-                        Text(week.monthLabel.map { String(format: L10n.t("%@ 月"), "\($0)") } ?? " ")
-                            .font(.system(size: 9)).foregroundStyle(.secondary)
-                            .fixedSize()
-                            .frame(width: size, alignment: .leading)
-                    }
-                }
-                .frame(height: 10)
-                HStack(alignment: .top, spacing: Self.gap) {
-                    VStack(spacing: Self.gap) {
-                        ForEach(0..<7, id: \.self) { r in
-                            Text(r == 0 ? L10n.t("一") : r == 2 ? L10n.t("三") : r == 4 ? L10n.t("五") : " ")
-                                .font(.system(size: 8)).foregroundStyle(.tertiary)
-                                .frame(width: Self.labelWidth, height: size)
-                        }
-                    }
-                    ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
-                        VStack(spacing: Self.gap) {
-                            ForEach(0..<7, id: \.self) { r in square(week.days[r], thresholds: thresholds, size: size) }
-                        }
-                    }
-                }
-            }
-            HStack(spacing: 10) {
-                Text(String(format: L10n.plural("%1$@ 年共 %2$@ 次", count: total), "\(year)", total.formatted()))
-                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                Spacer()
-                Text(L10n.t("少")).font(.caption2).foregroundStyle(.tertiary)
-                HStack(spacing: 3) {
-                    RoundedRectangle(cornerRadius: 2).fill(emptyColor).frame(width: size, height: size)
-                    ForEach(Array(levels.enumerated()), id: \.offset) { _, c in
-                        RoundedRectangle(cornerRadius: 2).fill(c).frame(width: size, height: size)
-                    }
-                }
-                Text(L10n.t("多")).font(.caption2).foregroundStyle(.tertiary)
-            }
-        }
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .background(GeometryReader { proxy in
-            Color.clear.onAppear { width = proxy.size.width }.onChange(of: proxy.size.width) { width = proxy.size.width }
-        })
-    }
-
-    @ViewBuilder private func square(_ day: ListeningHeatmap.Day?, thresholds: [Int], size: CGFloat) -> some View {
-        if let day {
-            let n = dailyCounts[day.key] ?? 0
-            let level = ListeningHeatmap.level(n, thresholds: thresholds)
-            let label = String(format: L10n.t("%1$@ 年 %2$@ 月 %3$@ 日"), "\(year)", "\(day.month)", "\(day.day)")
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
-                .fill(day.isFuture ? futureColor : level == 0 ? emptyColor : levels[min(levels.count - 1, level - 1)])
-                .frame(width: size, height: size)
-                .help(day.isFuture ? label : String(format: L10n.plural("%1$@ · %2$@ 次", count: n), label, n.formatted()))
-        } else {
-            Color.clear.frame(width: size, height: size)
-        }
     }
 }

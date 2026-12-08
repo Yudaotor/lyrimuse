@@ -176,6 +176,8 @@ struct RecentListensPanel: View {
             .help(L10n.t("刷新"))
         }
         .padding(.bottom, 10)
+        .contentShape(Rectangle())
+        .contextMenu { if hub.bothConnected { ListeningSourceMenu() } }
     }
 
     // MARK: 列表

@@ -2,9 +2,9 @@ import Foundation
 import LyrimuseCoreBase
 
 /// 本机验证用的盖法(`debug/listenbrainz-stats?state=…`):收听统计当作没有收听 / 刷新失败但留着 3 小时前的数据 /
-/// 一次都没取到 / 被限速。只改 App 内存,不发请求。
+/// 一次都没取到 / 被限速 / 榜单和歌手地区还在算(ListenBrainz 回 204)。只改 App 内存,不发请求。
 public enum ListenBrainzStatsPreview: String, CaseIterable, Sendable {
-    case empty, stale, failed
+    case empty, stale, failed, computing
     case rateLimited = "ratelimited"
 }
 

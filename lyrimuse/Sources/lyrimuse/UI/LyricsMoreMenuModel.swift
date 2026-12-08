@@ -215,7 +215,7 @@ final class LyricsMoreMenuModel: ObservableObject {
 
     /// 「你的常听」榜单里点一行:与 openCatalogPage 同一条跳转管线(iTunes Search 解析 → music:// 原生跳页)。
     /// 查不到 / 没有对应页面时响一声:点了之后什么都不发生,分不清是没找到还是还在找。
-    static func openChartEntry(_ entry: LastfmStatsService.ChartEntry, kind: LastfmStatsService.ChartKind) {
+    static func openChartEntry(_ entry: ListeningChartEntry, kind: ListeningChartKind) {
         Task.detached(priority: .userInitiated) {
             let storefront = Locale.current.region?.identifier.lowercased() ?? "us"
             let title: String

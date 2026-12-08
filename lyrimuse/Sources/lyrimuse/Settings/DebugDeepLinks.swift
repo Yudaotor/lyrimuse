@@ -853,6 +853,18 @@ enum DebugDeepLinks {
         case let .listenBrainzHistory(preview):
             ListenBrainzStatsService.shared.history.setDebugPreview(preview)
             logger.notice("debug listenbrainz history preview=\(preview?.state.rawValue ?? "auto", privacy: .public)")
+        case let .statsView(service, kind, period, span, detail):
+            let chart = service == "lastfm" ? ListeningChartCardKeys.lastfm : .listenBrainz
+            let footprint = service == "lastfm" ? ListeningFootprintKeys.lastfm : .listenBrainz
+            let d = UserDefaults.standard
+            if let kind { d.set(kind, forKey: chart.kind) }
+            if let period { d.set(period, forKey: chart.period) }
+            if let span { d.set(span, forKey: footprint.span) }
+            if let detail { d.set(detail == "none" ? "" : detail, forKey: footprint.detail) }
+            logger.notice("debug stats view service=\(service, privacy: .public) kind=\(kind ?? "-", privacy: .public) period=\(period ?? "-", privacy: .public) span=\(span ?? "-", privacy: .public) detail=\(detail ?? "-", privacy: .public)")
+        case let .failureBeep(muted):
+            UserDefaults.standard.set(muted, forKey: ListeningFailureBeep.muteKey)
+            logger.notice("debug failure beep muted=\(muted, privacy: .public)")
         case let .listeningLoveToggle(row):
             if let row {
                 let rows = ListenBrainzStatsService.shared.recent

@@ -787,7 +787,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化�
 
 ### 同步到 ListenBrainz
 
-每次播放基於同一份播放狀態分別傳送到 Last.fm 和 ListenBrainz，兩邊記錄一致。還可將 iPhone 透過 Last.fm 記錄的播放匯入 ListenBrainz。ListenBrainz 頁還顯示今天、近 7 天和累計的收聽數，以及附封面的最近收聽。還可在 ListenBrainz 上喜歡歌曲、查看目前歌曲是第幾次聆聽，並依全部歷史顯示聆聽熱力圖。位於側邊欄 Last.fm 下方。
+每次播放基於同一份播放狀態分別傳送到 Last.fm 和 ListenBrainz，兩邊記錄一致。還可將 iPhone 透過 Last.fm 記錄的播放匯入 ListenBrainz。ListenBrainz 頁還顯示今天、近 7 天和累計的收聽數，以及附封面的最近收聽。還可在 ListenBrainz 上喜歡歌曲、查看目前歌曲是第幾次聆聽，並依全部歷史顯示聆聽熱力圖。還有本週、本月、今年和全部的常聽歌手、專輯、歌曲榜單，以及聆聽時段、歌手地區和那年今日，跟 Last.fm 頁是同一套。位於側邊欄 Last.fm 下方。
 
 - 預設關閉
 - 設定位置：ListenBrainz › 帳號資訊

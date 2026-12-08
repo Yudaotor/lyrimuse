@@ -101,7 +101,7 @@ extension SettingsDeepLink {
         "account/lastfm": (SettingsSearchCatalog.lastfmSectionKey,
                            ["stats": "stats", "chart": "chart", "on-this-day": "onThisDay", "settings": "settings"]),
         "account/listenbrainz": (SettingsSearchCatalog.listenBrainzSectionKey,
-                                 ["stats": "stats", "settings": "settings"]),
+                                 ["stats": "stats", "chart": "chart", "footprint": "footprint", "settings": "settings"]),
         "account/discord": (SettingsSearchCatalog.discordSectionKey,
                             ["display": "display", "buttons": "buttons", "privacy": "privacy"]),
     ]

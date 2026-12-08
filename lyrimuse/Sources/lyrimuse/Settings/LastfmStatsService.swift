@@ -377,84 +377,14 @@ final class LastfmStatsService: ObservableObject {
 
     // MARK: - 模型
 
-    enum ChartKind: String, CaseIterable, Identifiable {
-        case artists, albums, tracks
-        var id: String { rawValue }
-        var displayName: String {
-            switch self {
-            case .artists: return L10n.t("歌手")
-            case .albums: return L10n.t("专辑")
-            case .tracks: return L10n.t("歌曲")
-            }
-        }
-        var method: String {
-            switch self {
-            case .artists: return "user.gettopartists"
-            case .albums: return "user.gettopalbums"
-            case .tracks: return "user.gettoptracks"
-            }
-        }
-        /// 响应里列表所在的路径:`topartists.artist` / `topalbums.album` / `toptracks.track`
-        var listPath: (String, String) {
-            switch self {
-            case .artists: return ("topartists", "artist")
-            case .albums: return ("topalbums", "album")
-            case .tracks: return ("toptracks", "track")
-            }
-        }
-        /// 上一期用的周榜接口与列表路径(带 from / to 取任意窗口,见 LyrimuseCore.ChartComparison)。
-        var weeklyChart: (method: String, container: String, item: String) {
-            switch self {
-            case .artists: return ("user.getweeklyartistchart", "weeklyartistchart", "artist")
-            case .albums: return ("user.getweeklyalbumchart", "weeklyalbumchart", "album")
-            case .tracks: return ("user.getweeklytrackchart", "weeklytrackchart", "track")
-            }
-        }
-    }
-
-    enum Period: String, CaseIterable, Identifiable {
-        case week = "7day", month = "1month", year = "12month", overall = "overall"
-        var id: String { rawValue }
-        var displayName: String {
-            switch self {
-            case .week: return L10n.t("近 7 天")
-            case .month: return L10n.t("近 30 天")
-            case .year: return L10n.t("近一年")
-            case .overall: return L10n.t("全部")
-            }
-        }
-    }
+    /// 榜单的模型跟 ListenBrainz 那边共用(`ListeningChartModels.swift`,存盘键名不变)。
+    typealias ChartKind = ListeningChartKind
+    typealias Period = ListeningChartPeriod
+    typealias ChartEntry = ListeningChartEntry
+    typealias ChartWindow = ListeningChartWindow
 
     /// 统计卡的三个数,跟 ListenBrainz 那边共用(Core `ListeningOverview`,存盘键名不变)。
     typealias Overview = ListeningOverview
-
-    struct ChartEntry: Identifiable, Equatable, Codable {
-        let rank: Int
-        let name: String
-        /// 专辑/歌曲的所属歌手;歌手榜为空。
-        let detail: String
-        let playcount: Int
-        /// 只有专辑榜有真封面(歌手/歌曲的 image 是 Last.fm 的白星占位图),其余留 nil,
-        /// 由 UI 画首字母色块。
-        let imageURL: URL?
-        /// 上一期名次(升降箭头用):0 = 上一期榜里没有,nil = 这一档没有可比的上一期。
-        var previousRank: Int? = nil
-        /// 歌曲榜、专辑榜:并进这一行的其它写法(见 ChartMerge)。老快照没有这个键,解码为 nil。
-        var variants: [ChartRow]? = nil
-        var id: Int { rank }
-
-        /// 显示的写法在前、并进来的其它写法在后。封面、右键链接、引擎预取都按写法查,依次试。
-        var spellings: [(artist: String, name: String)] {
-            [(detail, name)] + (variants ?? []).map { ($0.artist, $0.name) }
-        }
-    }
-
-    /// 一档榜单对比的上一期窗口。listens 为 0 = 上一期一条收听都没有:不画箭头,只说明原因。
-    struct ChartWindow: Equatable, Codable {
-        let from: Date
-        let to: Date
-        let listens: Int
-    }
 
     /// 最近记录的一行,跟 ListenBrainz 那边共用(Core `ListeningRecentTrack`,存盘键名不变)。
     typealias RecentTrack = ListeningRecentTrack
@@ -1111,7 +1041,7 @@ final class LastfmStatsService: ObservableObject {
     /// 都重试),于是一次失败会占住整整 6 小时:2 分钟那轮轮询会连着 6 小时全部早退,界面
     /// 一直空白,除非重启 App。所以失败态必须给一条能**绕过 TTL** 的重试路
     /// (refreshOnThisDay(force:))。
-    enum OnThisDayOutcome: Equatable { case pending, loaded, empty, failed }
+    typealias OnThisDayOutcome = ListeningOnThisDayOutcome
     @Published private(set) var onThisDayOutcome: OnThisDayOutcome = .pending
     /// 上面那份数据最后一次**成功**拉到的时刻,给卡片头显示"几小时前更新"。
     /// 跟 recentUpdatedAt 同一套语义:只在真的取到内容时才写(见 refreshOnThisDay 里
@@ -1122,25 +1052,8 @@ final class LastfmStatsService: ObservableObject {
     /// 第二道判据,少了它 6 小时 TTL 会把昨天那份一路带过零点 —— 见 DailyRefreshGate。
     private var onThisDayDay: Date?
 
-    /// Codable 是为了进快照:它的内容按日历天定义、同一天内不会变,落盘后启动不用再
-    /// "正在查"1–9 秒(本机链路)。
-    struct OnThisDayResult: Equatable, Codable {
-        /// 当天播放最多的一首:曲目本身 + 那天听了几次 + 那天最后一次的时刻。
-        struct TopTrack: Equatable, Identifiable, Codable {
-            let track: RecentTrack
-            let count: Int
-            let lastPlayed: Date?
-            var id: String { track.id }
-        }
-        let yearsAgo: Int
-        let total: Int
-        /// 当天播放最多的前三首(次数降序),跟副标题讲的"循环最多"同一个口径。
-        let top: [TopTrack]
-        /// 这份结果覆盖的是那一天还是那一周(当天为空时放宽到 ±3 天,见 OnThisDayPlanner)。
-        /// 老快照没有这个字段 → nil → 当作一天。
-        var span: OnThisDayPlanner.Span?
-        var isWeek: Bool { span == .week }
-    }
+    /// 「那年今日」的结果跟 ListenBrainz 那边共用(`ListeningChartModels.swift`,存盘键名不变)。
+    typealias OnThisDayResult = ListeningOnThisDay
 
     private var fetchedAt: [String: Date] = [:]
     /// 榜单的缓存时长 —— Top 榜一天都未必变一名,15 分钟足够。
@@ -1772,13 +1685,7 @@ final class LastfmStatsService: ObservableObject {
     /// 热力图上点开的那一天听得最多的几首。点开时按那一天(本地时区 0 点到次日 0 点)去 Last.fm 取收听、当场聚合,
     /// 不留逐条记录;取数分页上限和排序跟「那年今日」同一套。只在内存里:过去那一天的收听不会变,取到就一直用,
     /// 今天那一格每次点开重取;换账号时 resetAll 清掉。见 12 章决策 74。
-    enum DayListensState: Equatable {
-        case loading
-        case loaded(total: Int, top: [OnThisDayResult.TopTrack])
-        /// 日桶说那天有收听、Last.fm 那一天却一条都没给(删掉的记录、时区边界)。
-        case empty
-        case failed
-    }
+    typealias DayListensState = ListeningDayListens
 
     /// 点开的那一天最多列几首。
     static let dayListensTopCount = 5
@@ -5140,5 +5047,32 @@ private final class PipeDrain: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return data
+    }
+}
+
+/// 榜单种类在 Last.fm 那边对应的接口和回包路径。
+extension ListeningChartKind {
+    var method: String {
+        switch self {
+        case .artists: return "user.gettopartists"
+        case .albums: return "user.gettopalbums"
+        case .tracks: return "user.gettoptracks"
+        }
+    }
+    /// 响应里列表所在的路径:`topartists.artist` / `topalbums.album` / `toptracks.track`
+    var listPath: (String, String) {
+        switch self {
+        case .artists: return ("topartists", "artist")
+        case .albums: return ("topalbums", "album")
+        case .tracks: return ("toptracks", "track")
+        }
+    }
+    /// 上一期用的周榜接口与列表路径(带 from / to 取任意窗口,见 LyrimuseCore.ChartComparison)。
+    var weeklyChart: (method: String, container: String, item: String) {
+        switch self {
+        case .artists: return ("user.getweeklyartistchart", "weeklyartistchart", "artist")
+        case .albums: return ("user.getweeklyalbumchart", "weeklyalbumchart", "album")
+        case .tracks: return ("user.getweeklytrackchart", "weeklytrackchart", "track")
+        }
     }
 }

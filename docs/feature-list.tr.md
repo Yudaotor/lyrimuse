@@ -787,7 +787,7 @@ Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağland�
 
 ### ListenBrainz’e de skroplama
 
-Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Ayrıca ListenBrainz’de şarkıları beğenebilir, çalan şarkıyı kaçıncı kez dinlediğinizi görebilir ve tüm geçmişinizden oluşan bir dinleme ısı haritasına göz atabilirsiniz. Kenar çubuğunda Last.fm’in altında.
+Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Ayrıca ListenBrainz’de şarkıları beğenebilir, çalan şarkıyı kaçıncı kez dinlediğinizi görebilir ve tüm geçmişinizden oluşan bir dinleme ısı haritasına göz atabilirsiniz. Bu hafta, bu ay, bu yıl veya tüm zamanlar için en çok dinlediğiniz sanatçı, albüm ve şarkı listeleri ile dinleme saatleri, sanatçı bölgeleri ve Geçmişte Bugün de Last.fm sayfasıyla aynı görünümlerle burada. Kenar çubuğunda Last.fm’in altında.
 
 - Saptanmış olarak kapalı
 - Ayarlar: ListenBrainz › Hesap Bilgileri
