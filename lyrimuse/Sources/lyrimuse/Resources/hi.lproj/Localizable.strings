@@ -314,6 +314,7 @@
 "iCloud 备份" = "iCloud बैकअप";
 "iPhone 推送 App：安装后首页即显示专属地址，报告将直接推送到 iPhone。免费且开源" = "iPhone के लिए पुश ऐप। इसकी होम स्क्रीन पर आपका अपना URL दिखता है, और रिपोर्ट सीधे आपके iPhone पर पुश होती हैं। मुफ़्त और ओपन-सोर्स";
 "iPhone、iPad" = "iPhone, iPad";
+"macOS 自带的播客 App" = "macOS में बिल्ट-इन पॉडकास्ट ऐप";
 "macOS 自带的音乐 App" = "macOS में बिल्ट-इन संगीत ऐप";
 "mode 可选 list、shuffle、repeat-all、repeat-one" = "mode के मान : list, shuffle, repeat-all या repeat-one";
 "ms 单位为毫秒，正值提前、负值延后，范围为 ±10000" = "ms मिलीसेकंड में है : पॉज़िटिव मान बोल को पहले, नेगेटिव मान बाद में करता है, सीमा ±10000";

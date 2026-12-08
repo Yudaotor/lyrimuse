@@ -362,8 +362,9 @@ private func checkDiscordActivity() {
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,
                 "Discord 应用: Lyrimuse 那个的 ID")
-    // 歌手栏装字幕的播放器(听书)放的全是有声内容,从不推 Discord(isCurrentTrackSpokenAudio),不建应用。
-    let neverPresented = Set(PlaybackPlayer.allCases.filter(\.subtitlesInArtist))
+    // 歌手栏装字幕的播放器(听书)放的全是有声内容,从不推 Discord(isCurrentTrackSpokenAudio),不建应用;「播客」放的全是
+    // 播客单集,整个当没在放音乐(MediaControlClient.applePodcastsContent),同样不建。
+    let neverPresented = Set(PlaybackPlayer.allCases.filter(\.subtitlesInArtist)).union([.applePodcasts])
     for player in neverPresented {
         expectEqual(DiscordPresence.applicationID(forBundleID: player.bundleIdentifier, webPlatformID: nil),
                     DiscordPresence.applicationID, "Discord 应用: \(player) 只放有声内容、不推 Discord,不建应用")

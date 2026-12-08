@@ -314,6 +314,7 @@
 "iCloud 备份" = "Sauvegarde iCloud";
 "iPhone 推送 App：安装后首页即显示专属地址，报告将直接推送到 iPhone。免费且开源" = "App de notifications push pour iPhone. Son écran d’accueil affiche votre URL, et les bilans arrivent directement sur votre iPhone. Gratuite et open source";
 "iPhone、iPad" = "iPhone, iPad";
+"macOS 自带的播客 App" = "L’app de podcasts intégrée à macOS";
 "macOS 自带的音乐 App" = "L’app de musique intégrée à macOS";
 "mode 可选 list、shuffle、repeat-all、repeat-one" = "mode peut valoir list, shuffle, repeat-all ou repeat-one";
 "ms 单位为毫秒，正值提前、负值延后，范围为 ±10000" = "ms est en millisecondes : positif avance les paroles, négatif les retarde, dans la limite de ±10000";

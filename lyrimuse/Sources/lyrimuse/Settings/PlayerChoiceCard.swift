@@ -100,6 +100,7 @@ struct PlayerChoiceCard: View {
         case .iina: return L10n.t("基于 mpv 的开源影音播放器")
         case .anyListen: return L10n.t("开源的私人音乐播放器")
         case .vlc: return L10n.t("VideoLAN 出品的开源全能播放器")
+        case .applePodcasts: return L10n.t("macOS 自带的播客 App")
         case .auto: return nil
         }
     }

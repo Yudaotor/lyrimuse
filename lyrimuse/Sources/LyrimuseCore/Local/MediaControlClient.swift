@@ -182,6 +182,7 @@ public enum MediaControlClient {
     /// 播客单集,见 `NeteasePodcastQueue`;Spotify 的播客单集与 DJ 口播,见 `spotifyNoticeSaysNotMusic`;reAMP 电台流连上、攒缓冲
     /// 那几拍,见 `PlayerTitleSplit.streamPlaceholder`;Pine 放网络电台、放视频,见 `PinePlayerInfo.isNetworkRadio` / `isVideo`;
     /// Swinsian 的播客单集,见 `SwinsianPlayerInfo.isPodcastEpisode`;IINA、VLC 放视频(VLC 还有网络电台、播客单集),见 `IINAPlayerInfo`、`VLCPlayerInfo`;
+    /// macOS 自带的「播客」放的一切,见 `applePodcastsContent`;
     /// 网易云放 MV 时拿 App 名当歌名,见 `TrustedPlayers.appNameAsTitle`)就当没在放:
     /// 切歌间隙保持当场放手(不然会把上一首撑满整个窗口),调用方直接交回 nil、不退回去问别家的暂停会话。
     private static func playerContentNotMusic(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
@@ -198,6 +199,7 @@ public enum MediaControlClient {
                 || SwinsianPlayerInfo.isPodcastEpisode(snapshot)
                 || IINAPlayerInfo.classify(snapshot) == .video
                 || [.video, .radio, .podcast].contains(VLCPlayerInfo.classify(snapshot))
+                || applePodcastsContent(bundleID: bundleID, snapshot: snapshot)
         else { return false }
         setSnapshotFailure(.targetNotPlayingMusic)
         gapHoldLock.lock()
@@ -211,6 +213,23 @@ public enum MediaControlClient {
         }
         return true
     }
+
+    /// macOS 自带的「播客」放的全是播客单集(换单集那一帧「正在加载…」占位也一样),整个当没在放音乐:不显示、不搜歌词、
+    /// 不记收听、不推 Discord。按 bundle id 认,不看媒体类型(占位那帧不带)。同一条只打一条日志。见 02 章决策 349。
+    public static func applePodcastsContent(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
+        guard bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier else { return false }
+        neteasePodcastLogLock.lock()
+        let log = applePodcastsLoggedTitle != snapshot.title
+        if log { applePodcastsLoggedTitle = snapshot.title }
+        neteasePodcastLogLock.unlock()
+        if log {
+            logger.notice("apple podcasts: podcast episode, not reported as a song track=\(snapshot.title ?? "", privacy: .public) mediaType=\(snapshot.mediaType ?? "-", privacy: .public)")
+        }
+        return true
+    }
+
+    /// 认成「播客」单集时打过日志的那一条(歌名),同一条只打一条;锁同 `neteasePodcastLogLock`。
+    private static var applePodcastsLoggedTitle: String?
 
     /// 认成网易云播客单集时打过日志的那一条(歌名),同一条只打一条。
     private static var neteasePodcastLoggedTitle: String?

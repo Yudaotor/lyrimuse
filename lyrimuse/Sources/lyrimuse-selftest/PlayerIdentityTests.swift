@@ -888,6 +888,7 @@ func runPlayerIdentityTests() {
             .iina: ("iina", "com.colliderli.iina"),
             .anyListen: ("any_listen", "cn.toside.anylisten.desktop"),
             .vlc: ("vlc", "org.videolan.vlc"),
+            .applePodcasts: ("apple_podcasts", "com.apple.podcasts"),
         ]
         for (player, want) in expected {
             expectEqual(player.rawValue, want.raw, "播放器契约: \(player) 的 rawValue")
@@ -1627,6 +1628,40 @@ func runPlayerIdentityTests() {
                     true, "reAMP 封面: 高清替代的判据接的是 missingArtworkUsesMatchedCover")
     }
 
+    // ---- macOS 自带的「播客」:放的全是播客单集,整个当没在放音乐(02 章决策 349) ----
+    do {
+        let podcasts = PlaybackPlayer.applePodcasts.bundleIdentifier
+        func snap(_ title: String, artist: String, album: String, duration: Double?, playing: Bool, bundle: String,
+                  mediaType: String?) -> MediaControlSnapshot {
+            var s = MediaControlSnapshot.forReplay(title: title, artist: artist, album: album, duration: duration, elapsedTime: 42.4,
+                                                   playing: playing, bundleIdentifier: bundle, anchorElapsedTime: 42.4)
+            s.mediaType = mediaType
+            return s
+        }
+        let episode = snap("卖酱香饼和当老师，哪个更有前途？", artist: "FM435190", album: "2026年7月8日", duration: 1219.2, playing: true,
+                           bundle: podcasts, mediaType: "MRMediaRemoteMediaTypePodcast")
+        let loading = snap("正在加载…", artist: "", album: "", duration: nil, playing: false, bundle: podcasts, mediaType: nil)
+        let paused = snap("28. 对话行烟烟", artist: "热可可", album: "2026年8月26日", duration: 7381.5, playing: false,
+                          bundle: podcasts, mediaType: "MRMediaRemoteMediaTypePodcast")
+        expectEqual([MediaControlClient.applePodcastsContent(bundleID: podcasts, snapshot: episode),
+                     MediaControlClient.applePodcastsContent(bundleID: podcasts, snapshot: loading),
+                     MediaControlClient.applePodcastsContent(bundleID: podcasts, snapshot: paused)], [true, true, true],
+                    "播客: 单集(在放、暂停)和换单集的「正在加载…」占位都不当歌")
+        let musicPodcast = snap("某期节目", artist: "某节目", album: "2026年7月8日", duration: 1800, playing: true,
+                                bundle: PlaybackPlayer.appleMusic.bundleIdentifier, mediaType: "MRMediaRemoteMediaTypePodcast")
+        expectEqual([MediaControlClient.applePodcastsContent(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier, snapshot: musicPodcast),
+                     MediaControlClient.applePodcastsContent(bundleID: PlaybackPlayer.vlc.bundleIdentifier, snapshot: episode)],
+                    [false, false], "播客: 只按「播客」的 bundle id 认,别家报播客媒体类型不在这里改判")
+        let client = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("private static func playerContentNotMusic(", in: client),
+                              "|| applePodcastsContent(bundleID: bundleID, snapshot: snapshot)"), true,
+                    "播客 接线: 走「不是音乐」那道闸(主路、焦点被占单问、暂停焦点顶替都经过它)")
+        expectEqual(PlaybackPlayer.applePodcasts.needsAutomationPermission || PlaybackPlayer.applePodcasts.needsFullDiskAccess
+                        || PlaybackPlayer.applePodcasts.needsAccessibilityPermission, false,
+                    "播客: 不要任何权限(只读系统会话)")
+    }
+
     // ---- 每个播放器一张决定表 ----
     //
     // 按播放器分派的代码大多写成"点名几家、其余走 default"(特殊行为只对实测过的播放器开,02 章决策 41),
@@ -1672,6 +1707,7 @@ func runPlayerIdentityTests() {
             .seratoDJ: (nil, [.arrivesWhole]),
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .vlc: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
+            .applePodcasts: (nil, [.learnsAnchorLag]),
             .anyListen: (nil, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed,
                                 .seedsLagOnLoopRestart, .lagScalesWithRate, .arrivesWhole]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,

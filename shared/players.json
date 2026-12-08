@@ -779,6 +779,42 @@
       "note": "VLC media player(VideoLAN,开源、不带沙盒,官网与 Homebrew cask 分发),放视频、音频和网络流。往系统 Now Playing 报歌名、歌手、专辑、整秒时长、速率和位置,不报媒体类型;位置是下取整的整秒,放着时每 0.56~1.7 秒整份重报一次(每次换一个 contentItemIdentifier),暂停不发新锚点、暂停时速率仍报 1。位置换成 VLCPlayhead 那块表:每份整秒读数把起点夹进一秒宽的区间,逐份取交集收窄。没写标签的文件歌名是带扩展名的文件名、歌手专辑空,App 按开着的文件拆「歌手 - 歌名」(PlayerOpenFile)。随机、两种循环读写它菜单栏「播放」里三项的勾(VLCMenuControl),播放列表由 App 读它主窗口那张表交给预解析(VLCPlaylist):都要辅助功能权限,needsAccessibilityPermission 却是 false,已授权才有、没授权不显示、不弹框。processName 3 字节。"
     },
     {
+      "id": "apple_podcasts",
+      "swiftCase": "applePodcasts",
+      "goConst": "playerApplePodcasts",
+      "bundleID": "com.apple.podcasts",
+      "goBundleConst": "applePodcastsBundleID",
+      "processName": "Podcasts",
+      "displayName": {
+        "literal": "Apple Podcasts"
+      },
+      "scrobbleLabel": "Apple Podcasts (macOS)",
+      "nativeLyricSource": null,
+      "positionTier": "precise",
+      "republishesZeroAnchor": false,
+      "playingFromRate": false,
+      "artistArrivesLate": false,
+      "artistlessNotMusic": false,
+      "subtitlesInArtist": false,
+      "dropsSessionBetweenTracks": false,
+      "dropsSessionWhilePlaying": false,
+      "ignoresSeekCommand": false,
+      "durationFromProgressBar": false,
+      "needsAutomationPermission": false,
+      "needsFullDiskAccess": false,
+      "needsAccessibilityPermission": false,
+      "tint": {
+        "rgb": [
+          0.6,
+          0.29,
+          0.89
+        ]
+      },
+      "fallbackSymbol": "mic",
+      "bundledIcon": null,
+      "note": "macOS 自带的「播客」(Mac Catalyst,带沙盒,没有 AppleScript 字典),走 media-control。系统会话的歌名是单集名、歌手是节目名、专辑是按界面语言写的发布日期(「2026年7月8日」),媒体类型报 MRMediaRemoteMediaTypePodcast,uniqueIdentifier 是单集的商店 id;换单集先发一帧「正在加载…」占位(歌手空、没有时长)。放的全是播客单集,整个当没在放音乐:不显示、不搜歌词、不记收听、不推 Discord(MediaControlClient.playerContentNotMusic)。锚点带小数、倍速照报(0.8~2 倍),暂停后 0.1 秒补一份带位置的锚点;下一首 / 上一首是前进 30 秒 / 后退 15 秒、不换集。processName 8 字节。"
+    },
+    {
       "id": "auto",
       "swiftCase": "auto",
       "goConst": "playerAuto",
@@ -809,8 +845,8 @@
   ],
   "displayOrder": {
     "$comment": "图标网格(引导页 + 设置页)的摆放顺序。Apple Music 恒第一、auto 恒垫底;中间按语境排。",
-    "simplifiedChinese": ["apple_music", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "kkbox", "spotify", "amazon_music", "kaset", "pear_desktop", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "serato_dj", "iina", "any_listen", "vlc", "auto"],
-    "default": ["apple_music", "spotify", "amazon_music", "kaset", "pear_desktop", "kkbox", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "serato_dj", "iina", "any_listen", "vlc", "auto"]
+    "simplifiedChinese": ["apple_music", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "kkbox", "spotify", "amazon_music", "kaset", "pear_desktop", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"],
+    "default": ["apple_music", "spotify", "amazon_music", "kaset", "pear_desktop", "kkbox", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"]
   },
   "mediaProxyOwners": {
     "$comment": "媒体进程 bundle id → 宿主 App bundle id。MediaRemote 报「现在谁在放」时,Safari 报的是替它解码播放的 WebKit GPU 进程,信任列表、Last.fm 排除名单、网页播放器配对里存的却是宿主,查这些表之前先按这张表换回宿主。Chromium 系(Arc/Chrome/Edge)报浏览器自己的 bundle id,不用登记。只登记实测见过的;为什么用别名而不是把媒体进程写进信任列表,见 LyrimuseCore/Playback/TrustedPlayers.swift。",

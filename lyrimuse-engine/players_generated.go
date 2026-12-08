@@ -8,63 +8,65 @@ package main
 // 播放器标识 —— 跟 Swift 侧 PlaybackPlayer 的 rawValue 逐字对应,
 // 共享文件 lyrimuse-features.json 里 "players" 字段的取值。
 const (
-	playerAppleMusic  = "apple_music"
-	playerQQMusic     = "qq_music"
-	playerNetease     = "netease_music"
-	playerKugou       = "kugou_music"
-	playerKuwo        = "kuwo_music"
-	playerSoda        = "soda_music"
-	playerKKBOX       = "kkbox"
-	playerSpotify     = "spotify"
-	playerAmazonMusic = "amazon_music"
-	playerKaset       = "kaset"
-	playerPearDesktop = "pear_desktop"
-	playerReamp       = "reamp"
-	playerLXMusic     = "lx_music"
-	playerVox         = "vox"
-	playerPinePlayer  = "pine_player"
-	playerFoobar2000  = "foobar2000"
-	playerSwinsian    = "swinsian"
-	playerPlexamp     = "plexamp"
-	playerMyGoMusic   = "mygo_music"
-	playerAudirvana   = "audirvana"
-	playerCog         = "cog"
-	playerWeRead      = "weread"
-	playerSeratoDJ    = "serato_dj"
-	playerIINA        = "iina"
-	playerAnyListen   = "any_listen"
-	playerVLC         = "vlc"
-	playerAuto        = "auto"
+	playerAppleMusic    = "apple_music"
+	playerQQMusic       = "qq_music"
+	playerNetease       = "netease_music"
+	playerKugou         = "kugou_music"
+	playerKuwo          = "kuwo_music"
+	playerSoda          = "soda_music"
+	playerKKBOX         = "kkbox"
+	playerSpotify       = "spotify"
+	playerAmazonMusic   = "amazon_music"
+	playerKaset         = "kaset"
+	playerPearDesktop   = "pear_desktop"
+	playerReamp         = "reamp"
+	playerLXMusic       = "lx_music"
+	playerVox           = "vox"
+	playerPinePlayer    = "pine_player"
+	playerFoobar2000    = "foobar2000"
+	playerSwinsian      = "swinsian"
+	playerPlexamp       = "plexamp"
+	playerMyGoMusic     = "mygo_music"
+	playerAudirvana     = "audirvana"
+	playerCog           = "cog"
+	playerWeRead        = "weread"
+	playerSeratoDJ      = "serato_dj"
+	playerIINA          = "iina"
+	playerAnyListen     = "any_listen"
+	playerVLC           = "vlc"
+	playerApplePodcasts = "apple_podcasts"
+	playerAuto          = "auto"
 )
 
 // 各播放器的 App bundle id。
 const (
-	appleMusicBundleID   = "com.apple.Music"
-	qqMusicBundleID      = "com.tencent.QQMusicMac"
-	neteaseMusicBundleID = "com.netease.163music"
-	kugouMusicBundleID   = "com.kugou.mac.Music"
-	kuwoMusicBundleID    = "com.wenyu.kwplayermac"
-	sodaMusicBundleID    = "com.soda.music"
-	kkboxBundleID        = "com.kkbox.electron-app"
-	spotifyBundleID      = "com.spotify.client"
-	amazonMusicBundleID  = "com.amazon.music"
-	kasetBundleID        = "com.sertacozercan.Kaset"
-	pearDesktopBundleID  = "com.github.th-ch.youtube-music"
-	reampBundleID        = "ru.alexfreud.ReAmp"
-	lxMusicBundleID      = "cn.toside.music.desktop"
-	voxBundleID          = "com.coppertino.Vox"
-	pinePlayerBundleID   = "com.digipine.pineplayer"
-	foobar2000BundleID   = "com.foobar2000.mac"
-	swinsianBundleID     = "com.swinsian.Swinsian"
-	plexampBundleID      = "tv.plex.plexamp"
-	myGoMusicBundleID    = "dev.egoist.music"
-	audirvanaBundleID    = "com.audirvana.Audirvana-Studio"
-	cogBundleID          = "org.cogx.cog"
-	weReadBundleID       = "com.tencent.weread"
-	seratoDJBundleID     = "com.serato.seratodj"
-	iinaBundleID         = "com.colliderli.iina"
-	anyListenBundleID    = "cn.toside.anylisten.desktop"
-	vlcBundleID          = "org.videolan.vlc"
+	appleMusicBundleID    = "com.apple.Music"
+	qqMusicBundleID       = "com.tencent.QQMusicMac"
+	neteaseMusicBundleID  = "com.netease.163music"
+	kugouMusicBundleID    = "com.kugou.mac.Music"
+	kuwoMusicBundleID     = "com.wenyu.kwplayermac"
+	sodaMusicBundleID     = "com.soda.music"
+	kkboxBundleID         = "com.kkbox.electron-app"
+	spotifyBundleID       = "com.spotify.client"
+	amazonMusicBundleID   = "com.amazon.music"
+	kasetBundleID         = "com.sertacozercan.Kaset"
+	pearDesktopBundleID   = "com.github.th-ch.youtube-music"
+	reampBundleID         = "ru.alexfreud.ReAmp"
+	lxMusicBundleID       = "cn.toside.music.desktop"
+	voxBundleID           = "com.coppertino.Vox"
+	pinePlayerBundleID    = "com.digipine.pineplayer"
+	foobar2000BundleID    = "com.foobar2000.mac"
+	swinsianBundleID      = "com.swinsian.Swinsian"
+	plexampBundleID       = "tv.plex.plexamp"
+	myGoMusicBundleID     = "dev.egoist.music"
+	audirvanaBundleID     = "com.audirvana.Audirvana-Studio"
+	cogBundleID           = "org.cogx.cog"
+	weReadBundleID        = "com.tencent.weread"
+	seratoDJBundleID      = "com.serato.seratodj"
+	iinaBundleID          = "com.colliderli.iina"
+	anyListenBundleID     = "cn.toside.anylisten.desktop"
+	vlcBundleID           = "org.videolan.vlc"
+	applePodcastsBundleID = "com.apple.podcasts"
 )
 
 // allPlayerIDs 是 "players" 字段的全部合法取值(含 auto),isValidPlayerValue 用。
@@ -95,100 +97,104 @@ var allPlayerIDs = []string{
 	playerIINA,
 	playerAnyListen,
 	playerVLC,
+	playerApplePodcasts,
 	playerAuto,
 }
 
 // playerBundleIDs 是「播放器标识 → bundle id」。auto 不在表里 —— 它没有固定目标,
 // 调用方(playerBundleID)自己决定查不到时退回哪个。
 var playerBundleIDs = map[string]string{
-	playerAppleMusic:  appleMusicBundleID,
-	playerQQMusic:     qqMusicBundleID,
-	playerNetease:     neteaseMusicBundleID,
-	playerKugou:       kugouMusicBundleID,
-	playerKuwo:        kuwoMusicBundleID,
-	playerSoda:        sodaMusicBundleID,
-	playerKKBOX:       kkboxBundleID,
-	playerSpotify:     spotifyBundleID,
-	playerAmazonMusic: amazonMusicBundleID,
-	playerKaset:       kasetBundleID,
-	playerPearDesktop: pearDesktopBundleID,
-	playerReamp:       reampBundleID,
-	playerLXMusic:     lxMusicBundleID,
-	playerVox:         voxBundleID,
-	playerPinePlayer:  pinePlayerBundleID,
-	playerFoobar2000:  foobar2000BundleID,
-	playerSwinsian:    swinsianBundleID,
-	playerPlexamp:     plexampBundleID,
-	playerMyGoMusic:   myGoMusicBundleID,
-	playerAudirvana:   audirvanaBundleID,
-	playerCog:         cogBundleID,
-	playerWeRead:      weReadBundleID,
-	playerSeratoDJ:    seratoDJBundleID,
-	playerIINA:        iinaBundleID,
-	playerAnyListen:   anyListenBundleID,
-	playerVLC:         vlcBundleID,
+	playerAppleMusic:    appleMusicBundleID,
+	playerQQMusic:       qqMusicBundleID,
+	playerNetease:       neteaseMusicBundleID,
+	playerKugou:         kugouMusicBundleID,
+	playerKuwo:          kuwoMusicBundleID,
+	playerSoda:          sodaMusicBundleID,
+	playerKKBOX:         kkboxBundleID,
+	playerSpotify:       spotifyBundleID,
+	playerAmazonMusic:   amazonMusicBundleID,
+	playerKaset:         kasetBundleID,
+	playerPearDesktop:   pearDesktopBundleID,
+	playerReamp:         reampBundleID,
+	playerLXMusic:       lxMusicBundleID,
+	playerVox:           voxBundleID,
+	playerPinePlayer:    pinePlayerBundleID,
+	playerFoobar2000:    foobar2000BundleID,
+	playerSwinsian:      swinsianBundleID,
+	playerPlexamp:       plexampBundleID,
+	playerMyGoMusic:     myGoMusicBundleID,
+	playerAudirvana:     audirvanaBundleID,
+	playerCog:           cogBundleID,
+	playerWeRead:        weReadBundleID,
+	playerSeratoDJ:      seratoDJBundleID,
+	playerIINA:          iinaBundleID,
+	playerAnyListen:     anyListenBundleID,
+	playerVLC:           vlcBundleID,
+	playerApplePodcasts: applePodcastsBundleID,
 }
 
 // builtinPlayerBundleIDs 是内置播放器的 bundle id 集合 —— isKnownPlayerBundleID
 // (是不是内置播放器)和 resolveTrustedPlayers(把内置的从信任列表里剔掉)共用。
 var builtinPlayerBundleIDs = map[string]bool{
-	appleMusicBundleID:   true,
-	qqMusicBundleID:      true,
-	neteaseMusicBundleID: true,
-	kugouMusicBundleID:   true,
-	kuwoMusicBundleID:    true,
-	sodaMusicBundleID:    true,
-	kkboxBundleID:        true,
-	spotifyBundleID:      true,
-	amazonMusicBundleID:  true,
-	kasetBundleID:        true,
-	pearDesktopBundleID:  true,
-	reampBundleID:        true,
-	lxMusicBundleID:      true,
-	voxBundleID:          true,
-	pinePlayerBundleID:   true,
-	foobar2000BundleID:   true,
-	swinsianBundleID:     true,
-	plexampBundleID:      true,
-	myGoMusicBundleID:    true,
-	audirvanaBundleID:    true,
-	cogBundleID:          true,
-	weReadBundleID:       true,
-	seratoDJBundleID:     true,
-	iinaBundleID:         true,
-	anyListenBundleID:    true,
-	vlcBundleID:          true,
+	appleMusicBundleID:    true,
+	qqMusicBundleID:       true,
+	neteaseMusicBundleID:  true,
+	kugouMusicBundleID:    true,
+	kuwoMusicBundleID:     true,
+	sodaMusicBundleID:     true,
+	kkboxBundleID:         true,
+	spotifyBundleID:       true,
+	amazonMusicBundleID:   true,
+	kasetBundleID:         true,
+	pearDesktopBundleID:   true,
+	reampBundleID:         true,
+	lxMusicBundleID:       true,
+	voxBundleID:           true,
+	pinePlayerBundleID:    true,
+	foobar2000BundleID:    true,
+	swinsianBundleID:      true,
+	plexampBundleID:       true,
+	myGoMusicBundleID:     true,
+	audirvanaBundleID:     true,
+	cogBundleID:           true,
+	weReadBundleID:        true,
+	seratoDJBundleID:      true,
+	iinaBundleID:          true,
+	anyListenBundleID:     true,
+	vlcBundleID:           true,
+	applePodcastsBundleID: true,
 }
 
 // playerProcessNames 是「播放器标识 → 可执行文件名」,companion-launch 的 pgrep -x 用。
 // pgrep 比的是内核 p_comm(16 字节上限,UTF-8 下中文名要数字节),加新播放器时要核。
 var playerProcessNames = map[string]string{
-	playerAppleMusic:  "Music",
-	playerQQMusic:     "QQMusic",
-	playerNetease:     "NeteaseMusic",
-	playerKugou:       "酷狗音乐",
-	playerKuwo:        "KuwoMusic",
-	playerSoda:        "汽水音乐",
-	playerKKBOX:       "KKBOX",
-	playerSpotify:     "Spotify",
-	playerAmazonMusic: "Amazon Music",
-	playerKaset:       "Kaset",
-	playerPearDesktop: "YouTube Music",
-	playerReamp:       "Reamp",
-	playerLXMusic:     "lx-music-desktop",
-	playerVox:         "VOX",
-	playerPinePlayer:  "Pine Player",
-	playerFoobar2000:  "foobar2000",
-	playerSwinsian:    "Swinsian",
-	playerPlexamp:     "Plexamp",
-	playerMyGoMusic:   "MyGo Music",
-	playerAudirvana:   "Audirvana Studio",
-	playerCog:         "Cog",
-	playerWeRead:      "WeRead",
-	playerSeratoDJ:    "Serato DJ Lite",
-	playerIINA:        "IINA",
-	playerAnyListen:   "any-listen",
-	playerVLC:         "VLC",
+	playerAppleMusic:    "Music",
+	playerQQMusic:       "QQMusic",
+	playerNetease:       "NeteaseMusic",
+	playerKugou:         "酷狗音乐",
+	playerKuwo:          "KuwoMusic",
+	playerSoda:          "汽水音乐",
+	playerKKBOX:         "KKBOX",
+	playerSpotify:       "Spotify",
+	playerAmazonMusic:   "Amazon Music",
+	playerKaset:         "Kaset",
+	playerPearDesktop:   "YouTube Music",
+	playerReamp:         "Reamp",
+	playerLXMusic:       "lx-music-desktop",
+	playerVox:           "VOX",
+	playerPinePlayer:    "Pine Player",
+	playerFoobar2000:    "foobar2000",
+	playerSwinsian:      "Swinsian",
+	playerPlexamp:       "Plexamp",
+	playerMyGoMusic:     "MyGo Music",
+	playerAudirvana:     "Audirvana Studio",
+	playerCog:           "Cog",
+	playerWeRead:        "WeRead",
+	playerSeratoDJ:      "Serato DJ Lite",
+	playerIINA:          "IINA",
+	playerAnyListen:     "any-listen",
+	playerVLC:           "VLC",
+	playerApplePodcasts: "Podcasts",
 }
 
 // playerOtherProcessNames 是同一个播放器其他版本的可执行文件名,跟随启动跟上表一起盯。
@@ -200,36 +206,37 @@ var playerOtherProcessNames = map[string][]string{
 }
 
 // knownPlayerProcessNames 是上面两张表的全部取值 —— 选了「自动识别」时盯全部。
-var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC"}
+var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts"}
 
 // playerScrobbleLabels 是「bundle id → ListenBrainz 的 media_player 标签」。
 var playerScrobbleLabels = map[string]string{
-	appleMusicBundleID:   "Apple Music (macOS)",
-	qqMusicBundleID:      "QQ Music (macOS)",
-	neteaseMusicBundleID: "NetEase Cloud Music (macOS)",
-	kugouMusicBundleID:   "Kugou Music (macOS)",
-	kuwoMusicBundleID:    "Kuwo Music (macOS)",
-	sodaMusicBundleID:    "Soda Music (macOS)",
-	kkboxBundleID:        "KKBOX (macOS)",
-	spotifyBundleID:      "Spotify (macOS)",
-	amazonMusicBundleID:  "Amazon Music (macOS)",
-	kasetBundleID:        "Kaset (macOS)",
-	pearDesktopBundleID:  "Pear Desktop (macOS)",
-	reampBundleID:        "reAMP (macOS)",
-	lxMusicBundleID:      "LX Music (macOS)",
-	voxBundleID:          "VOX (macOS)",
-	pinePlayerBundleID:   "Pine Player (macOS)",
-	foobar2000BundleID:   "foobar2000 (macOS)",
-	swinsianBundleID:     "Swinsian (macOS)",
-	plexampBundleID:      "Plexamp (macOS)",
-	myGoMusicBundleID:    "MyGo Music (macOS)",
-	audirvanaBundleID:    "Audirvana (macOS)",
-	cogBundleID:          "Cog (macOS)",
-	weReadBundleID:       "WeRead (macOS)",
-	seratoDJBundleID:     "Serato DJ (macOS)",
-	iinaBundleID:         "IINA (macOS)",
-	anyListenBundleID:    "Any Listen (macOS)",
-	vlcBundleID:          "VLC (macOS)",
+	appleMusicBundleID:    "Apple Music (macOS)",
+	qqMusicBundleID:       "QQ Music (macOS)",
+	neteaseMusicBundleID:  "NetEase Cloud Music (macOS)",
+	kugouMusicBundleID:    "Kugou Music (macOS)",
+	kuwoMusicBundleID:     "Kuwo Music (macOS)",
+	sodaMusicBundleID:     "Soda Music (macOS)",
+	kkboxBundleID:         "KKBOX (macOS)",
+	spotifyBundleID:       "Spotify (macOS)",
+	amazonMusicBundleID:   "Amazon Music (macOS)",
+	kasetBundleID:         "Kaset (macOS)",
+	pearDesktopBundleID:   "Pear Desktop (macOS)",
+	reampBundleID:         "reAMP (macOS)",
+	lxMusicBundleID:       "LX Music (macOS)",
+	voxBundleID:           "VOX (macOS)",
+	pinePlayerBundleID:    "Pine Player (macOS)",
+	foobar2000BundleID:    "foobar2000 (macOS)",
+	swinsianBundleID:      "Swinsian (macOS)",
+	plexampBundleID:       "Plexamp (macOS)",
+	myGoMusicBundleID:     "MyGo Music (macOS)",
+	audirvanaBundleID:     "Audirvana (macOS)",
+	cogBundleID:           "Cog (macOS)",
+	weReadBundleID:        "WeRead (macOS)",
+	seratoDJBundleID:      "Serato DJ (macOS)",
+	iinaBundleID:          "IINA (macOS)",
+	anyListenBundleID:     "Any Listen (macOS)",
+	vlcBundleID:           "VLC (macOS)",
+	applePodcastsBundleID: "Apple Podcasts (macOS)",
 }
 
 // defaultScrobbleLabel:既不是内置播放器、也不在信任列表里时的兜底标签。

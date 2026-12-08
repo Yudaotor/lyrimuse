@@ -281,6 +281,7 @@
 "iCloud 备份" = "iCloud 백업";
 "iPhone 推送 App：安装后首页即显示专属地址，报告将直接推送到 iPhone。免费且开源" = "iPhone용 푸시 앱입니다. 설치하면 홈 화면에 전용 URL이 표시되며, 리포트가 iPhone으로 바로 전송됩니다. 무료 오픈 소스입니다";
 "iPhone、iPad" = "iPhone, iPad";
+"macOS 自带的播客 App" = "macOS 기본 팟캐스트 앱";
 "macOS 自带的音乐 App" = "macOS 기본 음악 앱";
 "mode 可选 list、shuffle、repeat-all、repeat-one" = "mode는 list, shuffle, repeat-all, repeat-one 중 하나입니다";
 "ms 单位为毫秒，正值提前、负值延后，范围为 ±10000" = "ms 단위는 밀리초이며, 양수는 앞당기고 음수는 늦춥니다. 범위는 ±10000입니다";
