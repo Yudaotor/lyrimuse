@@ -57,6 +57,7 @@ struct ListenBrainzStatsSection: View {
                 // 本机缓存自己会变(引擎补上链接、封面):输入没变时只是一次比较。
                 .settingsPolling(every: 10) { stats.refreshAppLinks() }
                 .modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible))
+                .modifier(DeleteListenAlerts(stats: stats))
             historyCard
                 .task(id: stats.user ?? "") { history.ensureSynced(force: false) }
         case .chart:
@@ -251,21 +252,43 @@ struct ListenBrainzStatsSection: View {
     private func row(_ entry: Entry, repeatCount: Int? = nil, expanded: Bool = false, indented: Bool = false,
                      onToggle: (() -> Void)? = nil) -> some View {
         let t = entry.track
+        let open: (() -> Void)? = stats.trackPageURL(t).map { url in { _ = NSWorkspace.shared.open(url) } }
         return ListenBrainzRecentRow(track: t, ordinal: entry.ordinal, cover: stats.coverURL(for: t),
                                      loved: love.isRowLoved(t), canLove: love.canWrite || love.debugPreview != nil,
                                      coverSize: Self.coverSize, coverRadius: Self.coverRadius,
-                                     repeatCount: repeatCount, expanded: expanded, onToggleRun: onToggle) {
+                                     repeatCount: repeatCount, expanded: expanded, onToggleRun: onToggle, onOpen: open) {
             love.toggleRow(t)
         }
         .padding(.leading, indented ? 14 + Self.coverSize : 14)
         .padding(.trailing, 14)
         .padding(.vertical, 6)
         .contentShape(Rectangle())
-        .onTapGesture {
-            if let url = stats.trackPageURL(t) { NSWorkspace.shared.open(url) }
-        }
+        .onTapGesture { open?() }
         .rowHoverHighlight()
-        .trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album)
+        .trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album,
+                           hasExtra: stats.canDelete(t)) {
+            Button(L10n.t("删除这条收听…"), role: .destructive) { stats.requestDelete(t) }
+        }
+    }
+
+    /// 删除一条收听的确认框(右键「删除这条收听…」),和删除没成时的提示。
+    private struct DeleteListenAlerts: ViewModifier {
+        @ObservedObject var stats: ListenBrainzStatsService
+
+        func body(content: Content) -> some View {
+            content
+                .alert(L10n.t("删除这条收听？"),
+                       isPresented: Binding(get: { stats.pendingDelete != nil }, set: { if !$0 { stats.pendingDelete = nil } }),
+                       presenting: stats.pendingDelete) { row in
+                    Button(L10n.t("删除"), role: .destructive) { stats.confirmDelete(row) }
+                    Button(L10n.t("取消"), role: .cancel) { stats.pendingDelete = nil }
+                } message: { row in
+                    Text(String(format: L10n.t("将从 ListenBrainz 删除「%@」的这次收听，整点后生效"), row.title))
+                }
+                .alert(L10n.t("删除失败，请重试"), isPresented: $stats.deleteFailed) {
+                    Button(L10n.t("好"), role: .cancel) {}
+                }
+        }
     }
 
     // MARK: - 收听历史
@@ -398,22 +421,17 @@ private struct ListenBrainzRecentRow: View {
     let repeatCount: Int?
     let expanded: Bool
     let onToggleRun: (() -> Void)?
+    let onOpen: (() -> Void)?
     let toggle: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
             ListenBrainzRowCover(url: cover, size: coverSize, radius: coverRadius)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 5) {
-                    Text(track.title).font(.system(size: 13)).lineLimit(1)
-                    if let repeatCount {
-                        RecentRepeatBadge(count: repeatCount, expanded: expanded) { onToggleRun?() }
-                    }
-                }
-                Text(track.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
-            }
+            RecentRowNameColumn(title: track.title, artist: track.artist, repeatCount: repeatCount, expanded: expanded,
+                                onToggle: onToggleRun, onOpen: onOpen)
             Spacer(minLength: 8)
-            ListenBrainzOrdinal(ordinal: ordinal)
+            PlayCountBadge(artist: track.artist, title: track.title, count: ordinal, unavailable: true,
+                           anchorDate: track.date, expectedTotal: nil, service: .listenBrainz)
             ListenBrainzRowHeart(loved: loved == true,
                                  canTap: canLove && (track.recordingMBID != nil || track.recordingMSID != nil), toggle: toggle)
             if let date = track.date {
@@ -424,7 +442,6 @@ private struct ListenBrainzRecentRow: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -472,12 +489,11 @@ private struct ListenBrainzPlayingRow: View {
             } else {
                 HStack(spacing: 10) {
                     ListenBrainzRowCover(url: cover, size: coverSize, radius: coverRadius)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(track.title).font(.system(size: 13)).lineLimit(1)
-                        Text(track.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
-                    }
+                    RecentRowNameColumn(title: track.title, artist: track.artist,
+                                        onOpen: stats.trackPageURL(track).map { url in { NSWorkspace.shared.open(url) } })
                     Spacer(minLength: 8)
-                    ListenBrainzOrdinal(ordinal: ordinal)
+                    PlayCountBadge(artist: track.artist, title: track.title, count: ordinal, unavailable: true,
+                                   anchorDate: nil, expectedTotal: nil, service: .listenBrainz)
                     if kind == .local {
                         ListenBrainzRowHeart(loved: love.loved == true, canTap: love.target != nil || love.debugPreview != nil) {
                             love.toggle()
@@ -503,7 +519,6 @@ private struct ListenBrainzPlayingRow: View {
                 .rowHoverHighlight()
                 .trackAppLinksMenu(stats.trackAppLinks(artist: track.artist, title: track.title),
                                    title: track.title, artist: track.artist, album: track.album)
-                .accessibilityElement(children: .combine)
             }
         }
         .onAppear { sync() }
@@ -533,16 +548,6 @@ private struct ListenBrainzRowCover: View {
     }
 }
 
-private struct ListenBrainzOrdinal: View {
-    let ordinal: Int?
-
-    var body: some View {
-        if let ordinal {
-            Text(String(format: L10n.t("第 %@ 次"), "\(ordinal)"))
-                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-        }
-    }
-}
 
 /// 「正在播放」那一行尾格里的标签;量宽视图里也放一份,样式只写这一处。
 private struct ListenBrainzPlayingLabel: View {

@@ -801,6 +801,8 @@
 "删除本地记录…" = "Delete Saved Lyrics…";
 "删除此导入的字体（不可恢复）" = "Remove this imported font (cannot be undone)";
 "删除语言包：系统设置 › 通用 › 语言与地区 › 翻译语言" = "To delete language packs: System Settings › General › Language & Region › Translation Languages";
+"删除这条收听…" = "Delete This Listen…";
+"删除这条收听？" = "Delete this listen?";
 "删除选中的 %@ 条" = "Delete %@ Songs";
 "删除选中的 %@ 条#one" = "Delete %@ Song";
 "别名轮：无可用候选" = "Alias round: no usable candidate";
@@ -1201,6 +1203,7 @@
 "封面色卡片，左耳封面，歌词在下方" = "Artwork-colored card, artwork on the left, lyrics below";
 "封面角标" = "Artwork Badge";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copies “Lyrimuse” so you can paste it as the application name";
+"将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "This listen of “%@” will be deleted from ListenBrainz at the top of the hour";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "This deletes all %d local records, including lyrics you edited or adopted from candidates, along with their exported lyrics files. A backup is made automatically first and can be restored from “Restore from Auto Backup” in this menu. Songs are matched again when they play";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词#one" = "This deletes the %d local record, including lyrics you edited or adopted from candidates, along with its exported lyrics file. A backup is made automatically first and can be restored from “Restore from Auto Backup” in this menu. Songs are matched again when they play";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Animated artwork and cached lookups will be deleted and Lyrimuse will restart right away, fetching them again when needed. Settings, lyrics and listening history are kept";
@@ -3292,6 +3295,7 @@
 "这首歌曲为纯音乐" = "This song is instrumental";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "This song only has plain-text lyrics without timing. You can search for timed lyrics";
 "这首歌曲在 Last.fm 上的收听序号，点按查看已合并的条目" = "This play’s position in your Last.fm history. Click to see the merged entries";
+"这首歌曲在 ListenBrainz 上的收听序号，点按查看已合并的条目" = "This play’s position in your ListenBrainz history. Click to see the merged entries";
 "这首歌曲已不在歌词库中" = "This song is no longer in the lyrics library";
 "这首歌曲已标为纯音乐，找到歌词后将取消该标记" = "This song is marked as instrumental; finding lyrics will remove the mark";
 "这首歌曲当前使用的歌词，读取自本机缓存，未参与本轮评分。搜索结果中出现相同歌词时以该结果替代" = "The lyrics this song currently uses, read from the local cache and not scored in this search. Replaced by the matching search result when one appears";

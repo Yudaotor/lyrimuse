@@ -746,6 +746,8 @@
 "删除本地记录…" = "Xóa lời đã lưu…";
 "删除此导入的字体（不可恢复）" = "Xóa phông chữ đã nhập này (không thể khôi phục)";
 "删除语言包：系统设置 › 通用 › 语言与地区 › 翻译语言" = "Xóa gói ngôn ngữ: Cài đặt hệ thống › Cài đặt chung › Ngôn ngữ & Vùng › Ngôn ngữ dịch";
+"删除这条收听…" = "Xóa lượt nghe này…";
+"删除这条收听？" = "Xóa lượt nghe này?";
 "删除选中的 %@ 条" = "Xóa %@ bài";
 "别名轮：无可用候选" = "Vòng bí danh: không có kết quả dùng được";
 "别名轮：补读音" = "Vòng bí danh: bổ sung phát âm";
@@ -1137,6 +1139,7 @@
 "封面色卡片，左耳封面，歌词在下方" = "Thẻ màu theo ảnh bìa, ảnh bìa bên trái, lời ở dưới";
 "封面角标" = "Huy hiệu ảnh bìa";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Sao chép “Lyrimuse” để dán làm tên ứng dụng";
+"将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "Lượt nghe “%@” này sẽ bị xóa khỏi ListenBrainz vào đầu giờ tới";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Thao tác này xóa toàn bộ %d bản ghi cục bộ, gồm lời bạn đã sửa thủ công hoặc chọn từ kết quả, cùng tệp lời đã xuất. Bản sao lưu được tạo tự động trước khi xóa, có thể khôi phục bằng “Khôi phục từ bản sao lưu tự động” trong menu này. Lời của các bài hát sẽ được tìm lại khi phát";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Ảnh bìa động và bộ nhớ đệm tra cứu trực tuyến sẽ bị xóa, Lyrimuse khởi động lại ngay và lấy lại khi cần; cài đặt, lời và lịch sử nghe không bị ảnh hưởng";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Xóa mọi thông tin đăng nhập tài khoản, khóa và cài đặt trên máy Mac này; hướng dẫn thiết lập sẽ hiện lại ở lần mở tiếp theo. Bản sao lưu và tệp đã xuất không bị ảnh hưởng. Nếu chưa có bản sao lưu, hãy sao lưu trước";
@@ -3180,6 +3183,7 @@
 "这首歌曲为纯音乐" = "Bài hát này là nhạc không lời";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "Bài hát này chỉ có lời dạng văn bản thuần túy, không có mốc thời gian. Có thể tìm lời có mốc thời gian";
 "这首歌曲在 Last.fm 上的收听序号，点按查看已合并的条目" = "Thứ tự của lượt phát này trên Last.fm, bấm vào để xem các mục đã gộp";
+"这首歌曲在 ListenBrainz 上的收听序号，点按查看已合并的条目" = "Thứ tự của lượt phát này trên ListenBrainz, bấm vào để xem các mục đã gộp";
 "这首歌曲已不在歌词库中" = "Bài hát này không còn trong thư viện lời";
 "这首歌曲已标为纯音乐，找到歌词后将取消该标记" = "Bài hát này đã được đánh dấu là nhạc không lời; tìm thấy lời sẽ bỏ đánh dấu này";
 "这首歌曲当前使用的歌词，读取自本机缓存，未参与本轮评分。搜索结果中出现相同歌词时以该结果替代" = "Lời bài hát này đang dùng, đọc từ bộ nhớ đệm trên máy, không tham gia chấm điểm lần này. Nếu kết quả tìm kiếm có lời giống hệt thì sẽ dùng kết quả đó thay thế";

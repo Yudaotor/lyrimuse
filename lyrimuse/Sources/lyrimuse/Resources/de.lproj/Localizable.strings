@@ -801,6 +801,8 @@
 "删除本地记录…" = "Gesicherten Liedtext löschen …";
 "删除此导入的字体（不可恢复）" = "Diese importierte Schrift entfernen (kann nicht widerrufen werden)";
 "删除语言包：系统设置 › 通用 › 语言与地区 › 翻译语言" = "Sprachpakete löschen: Systemeinstellungen › Allgemein › Sprache & Region › Übersetzungssprachen";
+"删除这条收听…" = "Diese Wiedergabe löschen …";
+"删除这条收听？" = "Diese Wiedergabe löschen?";
 "删除选中的 %@ 条" = "%@ Titel löschen";
 "删除选中的 %@ 条#one" = "%@ Titel löschen";
 "别名轮：无可用候选" = "Alias-Runde: kein brauchbarer Treffer";
@@ -1201,6 +1203,7 @@
 "封面色卡片，左耳封面，歌词在下方" = "Karte in Coverfarbe, Cover links, Liedtext darunter";
 "封面角标" = "Cover-Badge";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Kopiert „Lyrimuse“, damit du es als App-Namen einfügen kannst";
+"将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "Diese Wiedergabe von „%@“ wird zur nächsten vollen Stunde aus ListenBrainz gelöscht";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Löscht alle %d lokalen Einträge, einschließlich bearbeiteter oder aus Treffern übernommener Liedtexte, samt exportierter Liedtextdateien. Vorher wird automatisch ein Backup erstellt, das sich über „Aus Auto-Backup wiederherstellen“ in diesem Menü zurückholen lässt. Titel werden beim Abspielen neu zugeordnet";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词#one" = "Löscht %d lokalen Eintrag, einschließlich bearbeiteter oder aus Treffern übernommener Liedtexte, samt exportierter Liedtextdatei. Vorher wird automatisch ein Backup erstellt, das sich über „Aus Auto-Backup wiederherstellen“ in diesem Menü zurückholen lässt. Titel werden beim Abspielen neu zugeordnet";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Animierte Cover und zwischengespeicherte Abfragen werden gelöscht, Lyrimuse startet sofort neu und lädt sie bei Bedarf erneut. Einstellungen, Liedtexte und Hörverlauf bleiben erhalten";
@@ -3292,6 +3295,7 @@
 "这首歌曲为纯音乐" = "Dieser Titel ist instrumental";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "Dieser Titel hat nur reinen Liedtext ohne Timing. Du kannst nach Liedtext mit Timing suchen";
 "这首歌曲在 Last.fm 上的收听序号，点按查看已合并的条目" = "Position dieser Wiedergabe in deinem Last.fm-Verlauf. Klicke, um die zusammengefassten Einträge zu sehen";
+"这首歌曲在 ListenBrainz 上的收听序号，点按查看已合并的条目" = "Position dieser Wiedergabe in deinem ListenBrainz-Verlauf. Klicke, um die zusammengefassten Einträge zu sehen";
 "这首歌曲已不在歌词库中" = "Dieser Titel ist nicht mehr in der Liedtext-Bibliothek";
 "这首歌曲已标为纯音乐，找到歌词后将取消该标记" = "Dieser Titel ist als instrumental markiert; wird ein Liedtext gefunden, wird die Markierung entfernt";
 "这首歌曲当前使用的歌词，读取自本机缓存，未参与本轮评分。搜索结果中出现相同歌词时以该结果替代" = "Der aktuell genutzte Liedtext dieses Titels, aus dem lokalen Cache gelesen und in dieser Suche nicht bewertet. Wird durch das passende Suchergebnis ersetzt, sobald es erscheint";

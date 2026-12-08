@@ -347,6 +347,93 @@ func runListenBrainzHistoryTests() {
         expectEqual(decoded?.totalSource == nil && decoded?.lastSeenTotal == 5, true, "里程碑: 旧账照样解")
     }
 
+    // ---- 逐次收听、合并明细与删除 ----
+    do {
+        let cal = shanghai()
+        var a = H.Aggregate()
+        a.add(ts: 1_000, artist: "王菲", title: "红豆", album: "唱游", calendar: cal)
+        a.add(ts: 3_000, artist: "王菲", title: "红豆", album: nil, calendar: cal)
+        a.add(ts: 2_000, artist: "王菲", title: "红豆", album: " 唱游 ", calendar: cal)
+        let form = a.form(artist: "王菲", title: "红豆")
+        expectEqual(form?.count == 3 && form?.plays?.count == 3 && form?.albums == ["唱游"], true, "逐次收听: 每次都记,专辑去重存一份")
+        expectEqual(form?.playsNewestFirst()?.map(\.t), [3_000, 2_000, 1_000], "逐次收听: 读出来新的在前")
+        expectEqual(form?.playsNewestFirst()?.map(\.album), [nil, "唱游", "唱游"], "逐次收听: 没写专辑的是 nil")
+        var b = H.Aggregate()
+        b.add(ts: 4_000, artist: "王菲", title: "红豆", album: "菲靡靡之音", calendar: cal)
+        b.add(ts: 5_000, artist: "王菲", title: "红豆", album: "唱游", calendar: cal)
+        let m = a.merged(with: b).form(artist: "王菲", title: "红豆")
+        expectEqual(m?.count == 5 && m?.albums == ["唱游", "菲靡靡之音"], true, "逐次收听: 两段相加专辑重新对号")
+        expectEqual(m?.playsNewestFirst()?.map { "\($0.t)|\($0.album ?? "-")" },
+                    ["5000|唱游", "4000|菲靡靡之音", "3000|-", "2000|唱游", "1000|唱游"], "逐次收听: 相加后每一次的专辑都对")
+        var legacy = H.Aggregate()
+        legacy.forms = [PlayCountFold.key(artist: "王菲", title: "红豆"): [H.FormCount(artist: "王菲", title: "红豆", count: 7, first: 10, last: 90)]]
+        legacy.count = 7
+        let mixed = legacy.merged(with: b)
+        let mixedBack = b.merged(with: legacy)
+        expectEqual(mixed.form(artist: "王菲", title: "红豆")?.count == 9 && mixed.form(artist: "王菲", title: "红豆")?.plays == nil
+                    && mixedBack.form(artist: "王菲", title: "红豆")?.count == 9 && mixedBack.form(artist: "王菲", title: "红豆")?.plays == nil
+                    && mixedBack.form(artist: "王菲", title: "红豆")?.albums == nil
+                    && !mixed.hasPlays && !mixedBack.hasPlays && a.hasPlays && H.Aggregate().hasPlays, true,
+                    "逐次收听: 跟只有次数的旧格式相加,结果只有次数,不冒充有逐条")
+        let oldJSON = Data(#"{"artist":"王菲","title":"红豆","count":2,"first":1,"last":2}"#.utf8)
+        expectEqual((try? JSONDecoder().decode(H.FormCount.self, from: oldJSON))?.plays == nil
+                    && (try? JSONDecoder().decode(H.FormCount.self, from: JSONEncoder().encode(form!))) == form, true,
+                    "逐次收听: 旧格式照样解,新格式往返不变")
+
+        var r = a.merged(with: b)
+        let dayBefore = r.days.values.reduce(0, +)
+        expectEqual(r.remove(ts: 4_000, artist: " 王菲", title: "红豆 ", calendar: cal), true, "删除: 找得到就减")
+        expectEqual(r.count == 4 && r.form(artist: "王菲", title: "红豆")?.count == 4
+                    && r.form(artist: "王菲", title: "红豆")?.playsNewestFirst()?.map(\.t) == [5_000, 3_000, 2_000, 1_000]
+                    && r.days.values.reduce(0, +) == dayBefore - 1 && r.hours.values.flatMap { $0 }.reduce(0, +) == 4, true,
+                    "删除: 总数、写法、逐条、按天、按钟点各减一")
+        expectEqual(r.remove(ts: 4_000, artist: "王菲", title: "红豆", calendar: cal) || r.remove(ts: 5_000, artist: "王菲", title: "流年", calendar: cal),
+                    false, "删除: 没有这一次 / 没有这种写法不动")
+        expectEqual(r.count, 4, "删除: 没找到时总数不动")
+        var one = H.Aggregate()
+        one.add(ts: 100, artist: "A", title: "B", calendar: cal)
+        expectEqual(one.remove(ts: 100, artist: "A", title: "B", calendar: cal) && one.forms.isEmpty && one.days.isEmpty && one.hours.isEmpty,
+                    true, "删除: 减到 0 的写法和日桶整个去掉")
+        var first = H.Aggregate()
+        first.add(ts: 100, artist: "A", title: "B", calendar: cal)
+        first.add(ts: 200, artist: "A", title: "B", calendar: cal)
+        _ = first.remove(ts: 100, artist: "A", title: "B", calendar: cal)
+        expectEqual(first.form(artist: "A", title: "B").map { [$0.first, $0.last] }, [200, 200], "删除: 最早 / 最近按剩下的重算")
+
+        var fam = H.Aggregate()
+        fam.add(ts: 1, artist: "王菲", title: "红豆", calendar: cal)
+        fam.add(ts: 2, artist: "王菲", title: "紅豆", calendar: cal)
+        fam.add(ts: 3, artist: "王菲", title: "紅豆", calendar: cal)
+        fam.add(ts: 4, artist: "王菲", title: "流年", calendar: cal)
+        let idx = H.familyIndexWithMembers(fam)
+        let key = PlayCountFold.familyKey(artist: "王菲", title: "红豆")
+        expectEqual(idx.members[key]?.map { "\($0.title)×\($0.count)" }, ["紅豆×2", "红豆×1"], "合并明细: 族成员带原样写法,次数多的在前")
+        expectEqual(idx.stats == H.familyIndex(fam) && idx.stats[key]?.count == 3, true, "合并明细: 族统计跟 familyIndex 同一份")
+
+        let s = H.settle(settled: .init(), settledThrough: 0,
+                         tailListens: [listen(10, "A", "B", msid: "m1"), listen(20, "A", "B", msid: "m2"), listen(30, "A", "B")],
+                         cutoff: 15, excluding: [H.identity(ts: 20, msid: "m2", artist: "A", title: "B"),
+                                                 H.identity(ts: 30, msid: nil, artist: "A", title: "B")], calendar: cal)
+        expectEqual(s.settled.count == 1 && s.tail.count == 0, true, "删除: 整点前尾段重数挡掉已删的那条(有 msid、没 msid 都认)")
+        let body = (try? JSONSerialization.jsonObject(with: H.deleteListenBody(listenedAt: 1_700_000_000, msid: "abc"))) as? [String: AnyHashable]
+        expectEqual(body, ["listened_at": 1_700_000_000, "recording_msid": "abc"], "删除: 正文是 listened_at + recording_msid")
+        let req = H.deleteListenRequest(root: "https://api.listenbrainz.org/", token: "tk", listenedAt: 5, msid: "m")
+        expectEqual([req?.url?.absoluteString, req?.httpMethod, req?.value(forHTTPHeaderField: "Authorization"),
+                     req?.value(forHTTPHeaderField: "Content-Type")],
+                    ["https://api.listenbrainz.org/1/delete-listen", "POST", "Token tk", "application/json"], "删除: 带令牌 POST 到 /1/delete-listen")
+        expectEqual(H.deleteListenRequest(root: "https://x", token: "", listenedAt: 5, msid: "m") == nil
+                    && H.deleteListenRequest(root: "https://x", token: "t", listenedAt: 5, msid: "") == nil, true, "删除: 没令牌、没 msid 不发")
+        let held = [H.DeletedListen(id: "a", ts: 1, artist: "A", title: "B", at: 1_000),
+                    H.DeletedListen(id: "b", ts: 2, artist: "A", title: "B", at: 1_000 + Int64(H.deleteHold))]
+        expectEqual(H.activeDeletes(held, now: 1_000 + Int64(H.deleteHold)).map(\.id), ["b"], "删除: 挡满时长就放开")
+
+        let caseOnly = PlayCountBreakdownMath.build([
+            .init(artist: "Foo", title: "Bar", total: 1, isSelf: true, reasons: [], plays: [(Date(timeIntervalSince1970: 2), nil)]),
+            .init(artist: "foo", title: "bar", total: 1, isSelf: false, reasons: [], plays: [(Date(timeIntervalSince1970: 1), nil)]),
+        ])
+        expectEqual(Set(caseOnly.variants.map(\.id)).count, 2, "合并明细: 只差大小写的两种写法是两条,id 不撞")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -398,7 +485,48 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(sync, "cp.pager = ListenBrainzHistory.BackfillPager(cutoff: cp.cutoff)")
                     && sourceHas(sync, "guard owner.persists else { return }"), true,
                     "接线: 收听历史先走导出、不成退回翻页并落断点,假服务器时不落盘")
-        expectEqual(sourceHas(sync, "ListenBrainzHistory.familyIndex(aggregate)") && sourceHas(code("lyrimuse/Settings/LastfmStatsService.swift"), "localAliasRevision &+= 1"), true,
+        expectEqual(sourceHas(sync, "ListenBrainzHistory.familyIndexWithMembers(aggregate)") && sourceHas(code("lyrimuse/Settings/LastfmStatsService.swift"), "localAliasRevision &+= 1"), true,
                     "接线: 写法族索引跟着 Last.fm 那边的别名表换代重建")
+        // 合并明细与删除(12 章决策 135)。
+        expectEqual(sourceHas(sync, "if let snap, snap.schema == Self.schema || snap.schema == 1, snap.user == user {")
+                    && sourceHas(sync, "let allowExport = !upgrading && owner.allowsWrites(to: ep)")
+                    && sourceHas(sync, "let usable = cp?.user == ep.user.lowercased() && cp?.schema == Self.schema")
+                    && sourceHas(sync, "phase = upgrading && stored != nil ? .done : .failed")
+                    && sourceHas(sync, "save(s, backingUpLegacy: upgrading)")
+                    && sourceHas(sync, "try FileManager.default.copyItem(at: url, to: backup)")
+                    && sourceHas(sync, "if debugPreview == nil, let s = stored, s.schema != Self.schema {"), true,
+                    "接线: 只有次数的旧收听历史照用,后台只读翻页重建(不建导出),旧断点不接着用,写回前先拷一份旧文件")
+        expectEqual(sourceHas(sync, "cutoff: cutoff, excluding: Set(deletes.map(\\.id)), calendar: .current)")
+                    && sourceHas(sync, "applyDeletes(to: &settled, through: cp.cutoff)")
+                    && sourceHas(service, "ListenBrainzReadAPI.recentTracks(listens).filter { !history.isDeleted(id: Self.deleteIdentity($0)) }"), true,
+                    "接线: 删掉的收听整点前尾段重数、重建、最近记录都挡掉")
+        let delete = sourceBody("func confirmDelete(_ row: ListeningRecentTrack) {", in: service)
+        expectEqual(sourceHas(delete, "guard allowsWrites(to: ep),")
+                    && sourceHas(delete, "let req = ListenBrainzHistory.deleteListenRequest(root: ep.root, token: ep.token, listenedAt: ts, msid: msid) else {")
+                    && sourceHas(delete, #"let result = await Self.send(req, operation: "delete-listen", limiter: limiter)"#)
+                    && sourceHas(sourceBody("private func finishDelete(", in: service),
+                                 "history.removeListen(ts: Int64(d.timeIntervalSince1970), artist: row.artist, title: row.title, msid: row.recordingMSID)"), true,
+                    "接线: 删除收听带令牌 POST、经写闸和限速闸,成功才减本机汇总")
+        expectEqual(sourceHas(sourceBody("func debugDelete(index: Int, confirm: Bool) {", in: service),
+                              "if confirm {\nguard debugServer != nil else { return }\nconfirmDelete(row)"), true,
+                    "接线: 删除深链直接删只认本机假服务器")
+        let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
+        let lfSection = code("lyrimuse/LastfmStatsSection.swift")
+        expectEqual(sourceHas(lbSection, "hasExtra: stats.canDelete(t)) {")
+                    && sourceHas(lbSection, #"Button(L10n.t("删除这条收听…"), role: .destructive) { stats.requestDelete(t) }"#)
+                    && sourceHas(lbSection, ".modifier(DeleteListenAlerts(stats: stats))")
+                    && sourceHas(lbSection, #"Text(String(format: L10n.t("将从 ListenBrainz 删除「%@」的这次收听，整点后生效"), row.title))"#), true,
+                    "接线: ListenBrainz 最近记录右键删除,确认框写明整点后生效")
+        expectEqual(sourceCount(lbSection, "service: .listenBrainz)") == 2 && !sourceBytes(lbSection, contain: "ListenBrainzOrdinal")
+                    && sourceHas(code("lyrimuse/Settings/PlayCountBreakdownLoader.swift"), "if service == .listenBrainz {\nawait loadListenBrainz(myGeneration)"), true,
+                    "接线: ListenBrainz 两种行的「第 N 次」点开合并明细,明细取自本机收听历史")
+        let nameColumn = sourceBody("struct RecentRowNameColumn: View {", in: lfSection)
+        expectEqual(sourceHas(nameColumn, ".accessibilityElement(children: .combine)") && sourceHas(nameColumn, ".accessibilityAddTraits(.isButton)")
+                    && sourceHas(nameColumn, ".accessibilityAction { onOpen() }")
+                    && sourceCount(lfSection, "RecentRowNameColumn(") == 2 && sourceCount(lbSection, "RecentRowNameColumn(") == 2
+                    && !sourceBytes(lbSection, contain: ".accessibilityElement(children: .combine)")
+                    && !sourceBytes(lbSection, contain: ".accessibilityElement(children: .contain)")
+                    && !sourceBytes(lfSection, contain: ".accessibilityElement(children: .contain)"), true,
+                    "接线: 两页最近记录的名字列读屏可按、按下同点整行,整行不合并")
     }
 }

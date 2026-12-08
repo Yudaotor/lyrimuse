@@ -5,7 +5,8 @@ import os
 
 private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listenbrainz-history")
 
-/// ListenBrainz 收听历史的汇总(按天、按钟点、按写法计数,不存逐条收听;`ListenBrainzHistory`),「第 N 次听」、热力图、停播页走势图用。
+/// ListenBrainz 收听历史的汇总(按天、按钟点、按写法计数,每种写法带逐次收听;`ListenBrainzHistory`),「第 N 次听」、合并明细、
+/// 热力图、停播页走势图用。
 ///
 /// - 首次全量:建导出任务(`POST /1/export/`,带令牌)→ 轮询到完成 → 下载 ZIP → 解出
 ///   `listens/<年>/<月>.jsonl` 记进汇总 → 删掉这份导出。建不了、做失败、15 分钟没做完、下载或解包失败,都退回往回翻 `listens`
@@ -13,7 +14,10 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listen
 /// - 之后每轮只重数尾段(`listens?min_ts=<定账水位>`),早于三天前的并进定账。
 /// - 汇总和断点落盘(`lyrimuse-listenbrainz-history.json` / `-checkpoint.json`),换账号整份丢。连着本机假服务器
 ///   (`debug/listenbrainz-server`)时不落盘。
-/// 见 12 章决策 127。
+/// - 读到只有次数的旧格式(schema 1):照常拿它显示,后台按逐页读取重建一份带逐条的,建成后先把旧文件拷成
+///   `lyrimuse-listenbrainz-history-v1.json` 再写回。
+/// - 删掉的收听(`removeListen`)本机当场减掉;服务端整点才真删,这之前尾段重数、重建时按身份挡掉。
+/// 见 12 章决策 127、135。
 @MainActor
 final class ListenBrainzHistorySync: ObservableObject {
     enum Phase: Equatable {
@@ -36,6 +40,10 @@ final class ListenBrainzHistorySync: ObservableObject {
     @Published private(set) var hourlyCounts: [String: [Int]] = [:]
     /// 写法族 → 次数和最早 / 最近一次(`ListenBrainzHistory.familyIndex`)。
     @Published private(set) var families: [String: ListenBrainzHistory.FamilyStat] = [:]
+    /// 写法族 → 族里各种写法(合并明细用),跟 `families` 一起建。
+    private(set) var familyMembers: [String: [ListenBrainzHistory.FamilyMember]] = [:]
+    /// 汇总带逐次收听了(合并明细看它;旧格式重建完之前为假)。
+    @Published private(set) var detailReady = false
     /// 汇总建成过(首次全量做完)。
     @Published private(set) var ready = false
     /// 写法族索引按当前汇总建好了(「第 N 次」看它,建好之前不显示)。
@@ -66,9 +74,13 @@ final class ListenBrainzHistorySync: ObservableObject {
         var syncedAt: Date?
         /// 首次全量是怎么建的:export / paging。
         var source: String
+        /// 本机删掉、服务端还没删的收听。
+        var deleted: [ListenBrainzHistory.DeletedListen]?
     }
 
     private struct Checkpoint: Codable {
+        /// 跟 `ListenBrainzHistorySync.schema` 不同(含没有)的断点不接着用:旧格式的半份汇总没有逐条。
+        var schema: Int?
         var user: String
         var cutoff: Int64
         var exportID: Int?
@@ -77,11 +89,14 @@ final class ListenBrainzHistorySync: ObservableObject {
         var pager: ListenBrainzHistory.BackfillPager?
     }
 
-    private static let schema = 1
+    /// 2 = 每种写法带逐次收听;1 = 只有次数,读进来照用、后台重建。
+    private static let schema = 2
     /// 这个进程里请 Last.fm 那边套用过别名表了(只请一次:算一次要几秒 CPU)。
     private static var aliasesRequested = false
     private static let storeURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-history.json")
     private static let checkpointURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-history-checkpoint.json")
+    /// 旧格式重建完、写回之前,原文件拷到这里(已有就不覆盖)。
+    private static let legacyBackupURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-history-v1.json")
 
     private unowned let owner: ListenBrainzStatsService
     private var stored: Stored?
@@ -94,6 +109,10 @@ final class ListenBrainzHistorySync: ObservableObject {
     private var pendingEnsure = false
     private var indexTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
+    /// `stored` 两段相加的结果,发布时算一次。
+    private var merged = ListenBrainzHistory.Aggregate()
+    /// 本机删掉、还在挡着的收听(`ListenBrainzHistory.deleteHold`)。换账号清空,重新同步不清。
+    private var deletes: [ListenBrainzHistory.DeletedListen] = []
 
     init(owner: ListenBrainzStatsService) {
         self.owner = owner
@@ -133,8 +152,12 @@ final class ListenBrainzHistorySync: ObservableObject {
         dailyCounts = [:]
         hourlyCounts = [:]
         families = [:]
+        familyMembers = [:]
+        merged = .init()
+        deletes = []
         ready = false
         indexReady = false
+        detailReady = false
         listenCount = 0
         coveredThrough = nil
         lastSyncedAt = nil
@@ -152,8 +175,9 @@ final class ListenBrainzHistorySync: ObservableObject {
     private func finishLoad(_ snap: Stored?, user: String, epoch e: Int) {
         guard e == epoch else { return }
         loading = false
-        if let snap, snap.schema == Self.schema, snap.user == user {
+        if let snap, snap.schema == Self.schema || snap.schema == 1, snap.user == user {
             stored = snap
+            deletes = ListenBrainzHistory.activeDeletes(snap.deleted ?? [], now: Self.now())
             publish(snap)
             phase = .done
         }
@@ -190,6 +214,9 @@ final class ListenBrainzHistorySync: ObservableObject {
         dailyCounts = [:]
         hourlyCounts = [:]
         families = [:]
+        familyMembers = [:]
+        merged = .init()
+        detailReady = false
         listenCount = 0
         coveredThrough = nil
         if owner.persists {
@@ -203,6 +230,8 @@ final class ListenBrainzHistorySync: ObservableObject {
 
     private func publish(_ s: Stored) {
         let merged = s.settled.merged(with: s.tail)
+        self.merged = merged
+        detailReady = s.schema == Self.schema
         dailyCounts = merged.days
         hourlyCounts = merged.hours
         listenCount = merged.count
@@ -221,9 +250,10 @@ final class ListenBrainzHistorySync: ObservableObject {
         indexTask?.cancel()
         let e = epoch
         indexTask = Task { [weak self] in
-            let index = await Task.detached(priority: .utility) { ListenBrainzHistory.familyIndex(aggregate) }.value
+            let index = await Task.detached(priority: .utility) { ListenBrainzHistory.familyIndexWithMembers(aggregate) }.value
             guard let self, !Task.isCancelled, e == self.epoch else { return }
-            self.families = index
+            self.familyMembers = index.members
+            self.families = index.stats
             self.indexReady = true
             self.owner.historyIndexChanged()
         }
@@ -231,19 +261,78 @@ final class ListenBrainzHistorySync: ObservableObject {
 
     /// 别名表换了一版:按现有汇总重建族索引。
     func aliasTablesChanged() {
-        guard let s = stored else { return }
-        rebuildFamilies(s.settled.merged(with: s.tail))
+        guard stored != nil else { return }
+        rebuildFamilies(merged)
     }
 
-    private func save(_ s: Stored) {
+    /// `backingUpLegacy`:写之前把盘上的旧格式文件拷成 `legacyBackupURL`(已有就不拷)。
+    private func save(_ s: Stored, backingUpLegacy: Bool = false) {
         guard owner.persists else { return }
+        var s = s
+        s.deleted = deletes.isEmpty ? nil : deletes
         saveTask?.cancel()
         let url = Self.storeURL
+        let backup = Self.legacyBackupURL
         let previous = saveTask
         saveTask = Task.detached(priority: .utility) {
             await previous?.value
+            if backingUpLegacy, !FileManager.default.fileExists(atPath: backup.path),
+               FileManager.default.fileExists(atPath: url.path) {
+                do {
+                    try FileManager.default.copyItem(at: url, to: backup)
+                } catch {
+                    logger.error("listenbrainz: history legacy backup failed, keeping the old file")
+                    return
+                }
+            }
             guard let data = try? JSONEncoder().encode(s) else { return }
             FileIO.write(data, to: url)
+        }
+    }
+
+    private static func now() -> Int64 { Int64(Date().timeIntervalSince1970) }
+
+    // MARK: - 合并明细与删除
+
+    /// 一个写法族里的各种写法和各自的逐次收听(新的在前,次数多的写法在前)。还没有逐条、族索引没建好时 nil。
+    func familyPlays(familyKey: String) -> [(artist: String, title: String, plays: [(t: Int64, album: String?)])]? {
+        guard detailReady, indexReady else { return nil }
+        return (familyMembers[familyKey] ?? []).compactMap { m in
+            guard let plays = merged.form(artist: m.artist, title: m.title)?.playsNewestFirst() else { return nil }
+            return (m.artist, m.title, plays)
+        }
+    }
+
+    /// 这条收听本机删过、还在挡着(最近记录不显示它)。
+    func isDeleted(id: String) -> Bool {
+        deletes.contains { $0.id == id }
+    }
+
+    /// 服务端已接下删除:本机汇总当场减掉这一条,整点前尾段重数、重建都挡掉它。
+    func removeListen(ts: Int64, artist: String, title: String, msid: String?) {
+        let now = Self.now()
+        let id = ListenBrainzHistory.identity(ts: ts, msid: msid, artist: artist, title: title)
+        deletes = ListenBrainzHistory.activeDeletes(deletes, now: now).filter { $0.id != id }
+            + [ListenBrainzHistory.DeletedListen(id: id, ts: ts, artist: artist, title: title, at: now)]
+        guard var s = stored else { return }
+        var removed: Bool
+        if ts <= s.settledThrough {
+            removed = s.settled.remove(ts: ts, artist: artist, title: title, calendar: .current)
+        } else {
+            removed = s.tail.remove(ts: ts, artist: artist, title: title, calendar: .current)
+        }
+        if !removed { removed = s.settled.remove(ts: ts, artist: artist, title: title, calendar: .current) }
+        stored = s
+        if removed { publish(s) }
+        save(s)
+        logger.notice("listenbrainz: history removed a deleted listen counted=\(removed, privacy: .public)")
+    }
+
+    /// 重建出来的定账里减掉还在挡着的删除(服务端还没删)。
+    private func applyDeletes(to settled: inout ListenBrainzHistory.Aggregate, through: Int64) {
+        deletes = ListenBrainzHistory.activeDeletes(deletes, now: Self.now())
+        for d in deletes where d.ts <= through {
+            _ = settled.remove(ts: d.ts, artist: d.artist, title: d.title, calendar: .current)
         }
     }
 
@@ -261,7 +350,12 @@ final class ListenBrainzHistorySync: ObservableObject {
 
     // MARK: - 尾段
 
+    /// 手上是旧格式时改去重建(尾段等重建完再数)。
     func refreshTail(force: Bool) {
+        if debugPreview == nil, let s = stored, s.schema != Self.schema {
+            if syncTask == nil, owner.endpoint != nil { startFirstSync(upgrading: true) }
+            return
+        }
         guard debugPreview == nil, let s = stored, tailTask == nil, syncTask == nil, let ep = owner.endpoint else { return }
         if !force, let last = lastTailAt, Date().timeIntervalSince(last) < Self.tailTTL { return }
         lastTailAt = Date()
@@ -297,8 +391,9 @@ final class ListenBrainzHistorySync: ObservableObject {
         switch result {
         case .success(let r):
             let cutoff = Int64(Date().timeIntervalSince1970 - ListenBrainzHistory.tailWindow)
+            deletes = ListenBrainzHistory.activeDeletes(deletes, now: Self.now())
             let next = ListenBrainzHistory.settle(settled: s.settled, settledThrough: s.settledThrough, tailListens: r.listens,
-                                                  cutoff: cutoff, calendar: .current)
+                                                  cutoff: cutoff, excluding: Set(deletes.map(\.id)), calendar: .current)
             s.settled = next.settled
             s.settledThrough = next.settledThrough
             s.tail = next.tail
@@ -316,12 +411,13 @@ final class ListenBrainzHistorySync: ObservableObject {
 
     // MARK: - 首次全量
 
-    private func startFirstSync() {
+    /// `upgrading`:手上是旧格式的汇总,照常显示着,只走逐页读取(不建导出)重建一份带逐条的。
+    private func startFirstSync(upgrading: Bool = false) {
         guard let ep = owner.endpoint else { return }
         let e = epoch
         let persists = owner.persists
         let limiter = owner.limiter
-        let allowExport = owner.allowsWrites(to: ep)
+        let allowExport = !upgrading && owner.allowsWrites(to: ep)
         phase = .idle
         rateLimitedUntil = nil
         syncTask = Task { [weak self] in
@@ -333,15 +429,17 @@ final class ListenBrainzHistorySync: ObservableObject {
                 }.value
             }
             guard let self else { return }
-            await self.runFirstSync(endpoint: ep, checkpoint: cp?.user == ep.user.lowercased() ? cp : nil,
-                                    allowExport: allowExport, limiter: limiter, epoch: e)
+            let usable = cp?.user == ep.user.lowercased() && cp?.schema == Self.schema
+            await self.runFirstSync(endpoint: ep, checkpoint: usable ? cp : nil, allowExport: allowExport,
+                                    upgrading: upgrading, limiter: limiter, epoch: e)
         }
     }
 
-    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, allowExport: Bool,
+    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, allowExport: Bool, upgrading: Bool,
                               limiter: ListenBrainzRateLimiter, epoch e: Int) async {
         let user = ep.user.lowercased()
-        var cp = checkpoint ?? Checkpoint(user: user, cutoff: Int64(Date().timeIntervalSince1970 - ListenBrainzHistory.tailWindow),
+        var cp = checkpoint ?? Checkpoint(schema: Self.schema, user: user,
+                                          cutoff: Int64(Date().timeIntervalSince1970 - ListenBrainzHistory.tailWindow),
                                           exportID: nil, exportRequestedAt: nil, exportFellBack: false, pager: nil)
         var settled: ListenBrainzHistory.Aggregate?
         var source = "paging"
@@ -367,18 +465,20 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
         guard e == epoch, !Task.isCancelled else { return }
         syncTask = nil
-        guard let settled else {
-            phase = .failed
+        guard var settled else {
+            // 重建旧格式没成:手上那份照用,下一轮再接着断点翻。
+            phase = upgrading && stored != nil ? .done : .failed
             return
         }
+        applyDeletes(to: &settled, through: cp.cutoff)
         let s = Stored(schema: Self.schema, user: user, settled: settled, settledThrough: cp.cutoff, tail: .init(),
-                       coveredThrough: nil, syncedAt: Date(), source: source)
+                       coveredThrough: nil, syncedAt: Date(), source: upgrading ? (stored?.source ?? source) : source)
         stored = s
         saveCheckpoint(nil)
         publish(s)
-        save(s)
+        save(s, backingUpLegacy: upgrading)
         phase = .done
-        logger.notice("listenbrainz: history synced source=\(source, privacy: .public) listens=\(settled.count, privacy: .public)")
+        logger.notice("listenbrainz: history synced source=\(source, privacy: .public) upgrading=\(upgrading, privacy: .public) listens=\(settled.count, privacy: .public)")
         refreshTail(force: true)
     }
 
@@ -585,6 +685,8 @@ final class ListenBrainzHistorySync: ObservableObject {
             "listens": listenCount,
             "days": dailyCounts.count,
             "families": families.count,
+            "detailReady": detailReady,
+            "deletes": deletes.count,
             "exportFellBack": exportFellBack,
             "preview": debugPreview.map { $0.state.rawValue as Any } ?? NSNull(),
         ]
@@ -599,6 +701,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         if let s = stored {
             out["settledThrough"] = s.settledThrough
             out["source"] = s.source
+            out["schema"] = s.schema
         }
         if let c = coveredThrough { out["coveredThrough"] = c }
         if let until = rateLimitedUntil { out["rateLimitedUntil"] = ISO8601DateFormatter().string(from: until) }

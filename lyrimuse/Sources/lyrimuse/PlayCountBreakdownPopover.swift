@@ -33,6 +33,8 @@ struct PlayCountBadge: View {
     /// 行上的合计口径(`trackPlayCounts` 里整族合并总数),明细合计跟它对账。实时行传 nil ——
     /// 那边的数是 userplaycount + 1,含还没落库的这一次,跟明细对不上是正常的、不该报。
     let expectedTotal: Int?
+    /// 哪一边的行:决定明细从哪取(`PlayCountBreakdownLoader`)和悬停说明。
+    var service: ListeningService = .lastfm
 
     @State private var showing = false
     @State private var hovered = false
@@ -51,10 +53,11 @@ struct PlayCountBadge: View {
             }
             .buttonStyle(.plain)
             .onHover { hovered = $0 }
-            .help(L10n.t("这首歌曲在 Last.fm 上的收听序号，点按查看已合并的条目"))
+            .help(service == .listenBrainz ? L10n.t("这首歌曲在 ListenBrainz 上的收听序号，点按查看已合并的条目")
+                : L10n.t("这首歌曲在 Last.fm 上的收听序号，点按查看已合并的条目"))
             .popover(isPresented: $showing, arrowEdge: .bottom) {
                 PlayCountBreakdownPopover(artist: artist, title: title,
-                                          anchorDate: anchorDate, expectedTotal: expectedTotal)
+                                          anchorDate: anchorDate, expectedTotal: expectedTotal, service: service)
             }
             .onReceive(PlayCountBreakdownRemote.requests) { uts in
                 showing = uts != nil && anchorDate.map { Int64($0.timeIntervalSince1970) } == uts
@@ -72,8 +75,8 @@ struct PlayCountBreakdownPopover: View {
     let anchorDate: Date?
     let expectedTotal: Int?
 
-    init(artist: String, title: String, anchorDate: Date?, expectedTotal: Int?) {
-        _loader = StateObject(wrappedValue: PlayCountBreakdownLoader(artist: artist, title: title))
+    init(artist: String, title: String, anchorDate: Date?, expectedTotal: Int?, service: ListeningService = .lastfm) {
+        _loader = StateObject(wrappedValue: PlayCountBreakdownLoader(artist: artist, title: title, service: service))
         self.anchorDate = anchorDate
         self.expectedTotal = expectedTotal
     }

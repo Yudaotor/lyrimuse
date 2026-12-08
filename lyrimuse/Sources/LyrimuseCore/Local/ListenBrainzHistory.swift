@@ -2,9 +2,8 @@ import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// ListenBrainz 收听历史的汇总(「第 N 次听」、热力图、走势图用):只存按天、按钟点、按写法计数,不存逐条收听(跟 Last.fm 那边
-/// `titleForms` + `dailyCounts` 同形)。纯值,发请求和落盘在 App
-/// (`ListenBrainzHistorySync`)。见 12 章决策 127。
+/// ListenBrainz 收听历史的汇总(「第 N 次听」、合并明细、热力图、走势图用):按天、按钟点、按写法计数,每种写法另存逐次收听的
+/// 时刻和专辑(`FormCount.plays`)。纯值,发请求和落盘在 App(`ListenBrainzHistorySync`)。见 12 章决策 127、135。
 ///
 /// 两段:
 /// - **定账**(`settled`):`settledThrough` 及以前的收听,首次全量(导出包,或退回往回翻 `listens`)一次扫成,之后只往里并;
@@ -18,20 +17,95 @@ public enum ListenBrainzHistory {
     /// 尾段最多往后翻几页(三天里不会超过这么多)。
     public static let tailMaxPages = 20
 
-    /// 一种写法(歌手 + 歌名原样)的次数和最早 / 最近一次收听。
+    /// 一次收听:时刻(秒)和记录里的专辑在 `FormCount.albums` 里的下标(nil = 没写专辑)。键名落盘,别改。
+    public struct Play: Codable, Equatable, Sendable {
+        public var t: Int64
+        public var a: Int?
+
+        public init(t: Int64, a: Int? = nil) {
+            self.t = t
+            self.a = a
+        }
+    }
+
+    /// 一种写法(歌手 + 歌名原样)的次数、最早 / 最近一次收听和逐次收听。
     public struct FormCount: Codable, Equatable, Sendable {
         public var artist: String
         public var title: String
         public var count: Int
         public var first: Int64
         public var last: Int64
+        /// 每一次收听,不排序,条数等于 `count`。nil = 只有次数(逐条之前的格式读进来的,或跟这种并过)。
+        public var plays: [Play]?
+        /// `plays` 用到的专辑名,去重。
+        public var albums: [String]?
 
-        public init(artist: String, title: String, count: Int, first: Int64, last: Int64) {
+        public init(artist: String, title: String, count: Int, first: Int64, last: Int64, plays: [Play]? = nil, albums: [String]? = nil) {
             self.artist = artist
             self.title = title
             self.count = count
             self.first = first
             self.last = last
+            self.plays = plays
+            self.albums = albums
+        }
+
+        /// 逐次收听,新的在前;只有次数时 nil。
+        public func playsNewestFirst() -> [(t: Int64, album: String?)]? {
+            guard let plays else { return nil }
+            return plays.sorted { $0.t > $1.t }.map { p in (p.t, p.a.flatMap { i in albums.flatMap { i < $0.count ? $0[i] : nil } }) }
+        }
+
+        mutating func record(ts: Int64, album: String?) {
+            count += 1
+            first = min(first, ts)
+            last = max(last, ts)
+            guard plays != nil else { return }
+            let a = albumIndex(album)
+            plays?.append(Play(t: ts, a: a))
+        }
+
+        private mutating func albumIndex(_ album: String?) -> Int? {
+            guard let name = album?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
+            if let i = albums?.firstIndex(of: name) { return i }
+            albums = (albums ?? []) + [name]
+            return (albums?.count ?? 1) - 1
+        }
+
+        /// 并上同一写法的另一份;任一边只有次数时结果也只有次数。
+        mutating func absorb(_ other: FormCount) {
+            count += other.count
+            first = min(first, other.first)
+            last = max(last, other.last)
+            guard let theirs = other.plays, plays != nil else {
+                plays = nil
+                albums = nil
+                return
+            }
+            for p in theirs {
+                let name = p.a.flatMap { i in other.albums.flatMap { i < $0.count ? $0[i] : nil } }
+                let a = albumIndex(name)
+                plays?.append(Play(t: p.t, a: a))
+            }
+        }
+
+        /// 去掉时刻为 `ts` 的一次;有逐条时找不到这一次就不动,返回假。只有次数时次数减一。
+        mutating func removeOne(ts: Int64) -> Bool {
+            guard count > 0 else { return false }
+            if var list = plays {
+                guard let i = list.firstIndex(where: { $0.t == ts }) else { return false }
+                list.remove(at: i)
+                plays = list
+                count -= 1
+                if let lo = list.map(\.t).min(), let hi = list.map(\.t).max() {
+                    first = lo
+                    last = hi
+                }
+                return true
+            }
+            guard ts >= first, ts <= last else { return false }
+            count -= 1
+            return true
         }
     }
 
@@ -52,7 +126,7 @@ public enum ListenBrainzHistory {
         public var isEmpty: Bool { count == 0 }
 
         /// 记一条收听。歌名或歌手空着的不记(LB 不收这种,防坏数据)。
-        public mutating func add(ts: Int64, artist: String, title: String, calendar: Calendar) {
+        public mutating func add(ts: Int64, artist: String, title: String, album: String? = nil, calendar: Calendar) {
             let a = artist.trimmingCharacters(in: .whitespacesAndNewlines)
             let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !a.isEmpty, !t.isEmpty else { return }
@@ -67,11 +141,11 @@ public enum ListenBrainzHistory {
             let key = PlayCountFold.key(artist: a, title: t)
             var bucket = forms[key] ?? []
             if let i = bucket.firstIndex(where: { $0.artist == a && $0.title == t }) {
-                bucket[i].count += 1
-                bucket[i].first = min(bucket[i].first, ts)
-                bucket[i].last = max(bucket[i].last, ts)
+                bucket[i].record(ts: ts, album: album)
             } else {
-                bucket.append(FormCount(artist: a, title: t, count: 1, first: ts, last: ts))
+                var form = FormCount(artist: a, title: t, count: 0, first: ts, last: ts, plays: [])
+                form.record(ts: ts, album: album)
+                bucket.append(form)
             }
             forms[key] = bucket
             count += 1
@@ -93,9 +167,7 @@ public enum ListenBrainzHistory {
                 var bucket = out.forms[k] ?? []
                 for f in list {
                     if let i = bucket.firstIndex(where: { $0.artist == f.artist && $0.title == f.title }) {
-                        bucket[i].count += f.count
-                        bucket[i].first = min(bucket[i].first, f.first)
-                        bucket[i].last = max(bucket[i].last, f.last)
+                        bucket[i].absorb(f)
                     } else {
                         bucket.append(f)
                     }
@@ -106,6 +178,39 @@ public enum ListenBrainzHistory {
             if let n = other.newest { out.newest = max(out.newest ?? n, n) }
             if let o = other.oldest { out.oldest = min(out.oldest ?? o, o) }
             return out
+        }
+
+        /// 每种写法都有逐次收听(空汇总也算)。
+        public var hasPlays: Bool { forms.values.allSatisfy { $0.allSatisfy { $0.plays != nil } } }
+
+        /// 一种写法(歌手、歌名按原样去掉首尾空白比)。
+        public func form(artist: String, title: String) -> FormCount? {
+            let a = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+            let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            return forms[PlayCountFold.key(artist: a, title: t)]?.first { $0.artist == a && $0.title == t }
+        }
+
+        /// 去掉一条收听(删除收听后本机先减掉):这种写法、这一时刻的那一次,连同按天、按钟点的数。没找到返回假、什么都不动。
+        /// `newest` / `oldest` 不回算。
+        public mutating func remove(ts: Int64, artist: String, title: String, calendar: Calendar) -> Bool {
+            let a = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+            let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = PlayCountFold.key(artist: a, title: t)
+            guard var bucket = forms[key], let i = bucket.firstIndex(where: { $0.artist == a && $0.title == t }),
+                  bucket[i].removeOne(ts: ts) else { return false }
+            if bucket[i].count <= 0 { bucket.remove(at: i) }
+            forms[key] = bucket.isEmpty ? nil : bucket
+            let date = Date(timeIntervalSince1970: TimeInterval(ts))
+            let c = calendar.dateComponents([.year, .month, .day, .hour], from: date)
+            let day = ListenBrainzHistory.dayKey(year: c.year ?? 0, month: c.month ?? 0, day: c.day ?? 0)
+            if let n = days[day] { days[day] = n > 1 ? n - 1 : nil }
+            if var row = hours[day], row.count == 24 {
+                let h = min(23, max(0, c.hour ?? 0))
+                row[h] = max(0, row[h] - 1)
+                hours[day] = row.allSatisfy { $0 == 0 } ? nil : row
+            }
+            count = max(0, count - 1)
+            return true
         }
     }
 
@@ -119,10 +224,14 @@ public enum ListenBrainzHistory {
         return dayKey(year: c.year ?? 0, month: c.month ?? 0, day: c.day ?? 0)
     }
 
-    /// 同一条收听的身份:时刻 + msid(没有时歌手 + 歌名)。翻页接缝处去重用。
+    /// 同一条收听的身份:时刻 + msid(没有时歌手 + 歌名)。翻页接缝处去重、删除后挡住还没删掉的那条用。
     public static func identity(_ l: ListenBrainzReadAPI.Listen) -> String? {
         guard let ts = l.listenedAt else { return nil }
-        return "\(ts)|" + (l.recordingMSID ?? (l.artist + "\u{1F}" + l.title))
+        return identity(ts: ts, msid: l.recordingMSID, artist: l.artist, title: l.title)
+    }
+
+    public static func identity(ts: Int64, msid: String?, artist: String, title: String) -> String {
+        "\(ts)|" + (msid ?? (artist + "\u{1F}" + title))
     }
 
     // MARK: - 写法族
@@ -140,10 +249,30 @@ public enum ListenBrainzHistory {
         }
     }
 
+    /// 族里的一种写法:`forms` 的折叠键和原样的歌手、歌名。
+    public struct FamilyMember: Equatable, Sendable {
+        public let artist: String
+        public let title: String
+        public let count: Int
+
+        public init(artist: String, title: String, count: Int) {
+            self.artist = artist
+            self.title = title
+            self.count = count
+        }
+    }
+
     /// 按写法族归并:每种写法按 `PlayCountFold.familyKey(artist:title:)` 归到族上(跟 Last.fm「第 N 次听」同一把尺子,别名表也是同一份),
     /// 次数相加、最早取小、最近取大。
     public static func familyIndex(_ aggregate: Aggregate, familyKey: (String, String) -> String = PlayCountFold.familyKey) -> [String: FamilyStat] {
+        familyIndexWithMembers(aggregate, familyKey: familyKey).stats
+    }
+
+    /// 同 `familyIndex`,另交每个族由哪几种写法组成(合并明细列写法用,次数多的在前)。
+    public static func familyIndexWithMembers(_ aggregate: Aggregate, familyKey: (String, String) -> String = PlayCountFold.familyKey)
+        -> (stats: [String: FamilyStat], members: [String: [FamilyMember]]) {
         var out: [String: FamilyStat] = [:]
+        var members: [String: [FamilyMember]] = [:]
         for list in aggregate.forms.values {
             for f in list {
                 let key = familyKey(f.artist, f.title)
@@ -155,9 +284,13 @@ public enum ListenBrainzHistory {
                 } else {
                     out[key] = FamilyStat(count: f.count, first: f.first, last: f.last)
                 }
+                members[key, default: []].append(FamilyMember(artist: f.artist, title: f.title, count: f.count))
             }
         }
-        return out
+        for (k, list) in members where list.count > 1 {
+            members[k] = list.sorted { $0.count != $1.count ? $0.count > $1.count : ($0.artist, $0.title) < ($1.artist, $1.title) }
+        }
+        return (out, members)
     }
 
     // MARK: - 累计
@@ -190,22 +323,72 @@ public enum ListenBrainzHistory {
     // MARK: - 尾段与定账
 
     /// 一轮同步拿到的尾段收听(`settledThrough` 之后的全部)交给它:早于 `cutoff` 的并进定账、水位推到 `cutoff`,其余是新的尾段。
-    /// `cutoff` 不往回退(时钟拨回时水位不动)。
+    /// `cutoff` 不往回退(时钟拨回时水位不动)。`excluding` 里的(本机已删除、服务端整点才删掉的,按 `identity`)不记。
     public static func settle(settled: Aggregate, settledThrough: Int64, tailListens: [ListenBrainzReadAPI.Listen], cutoff: Int64,
-                              calendar: Calendar) -> (settled: Aggregate, settledThrough: Int64, tail: Aggregate) {
+                              excluding: Set<String> = [], calendar: Calendar) -> (settled: Aggregate, settledThrough: Int64, tail: Aggregate) {
         let through = max(settledThrough, cutoff)
         var add = Aggregate()
         var tail = Aggregate()
         var seen = Set<String>()
         for l in tailListens {
-            guard let ts = l.listenedAt, ts > settledThrough, let id = identity(l), seen.insert(id).inserted else { continue }
+            guard let ts = l.listenedAt, ts > settledThrough, let id = identity(l), !excluding.contains(id),
+                  seen.insert(id).inserted else { continue }
             if ts <= through {
-                add.add(ts: ts, artist: l.artist, title: l.title, calendar: calendar)
+                add.add(ts: ts, artist: l.artist, title: l.title, album: l.album, calendar: calendar)
             } else {
-                tail.add(ts: ts, artist: l.artist, title: l.title, calendar: calendar)
+                tail.add(ts: ts, artist: l.artist, title: l.title, album: l.album, calendar: calendar)
             }
         }
         return (settled.merged(with: add), through, tail)
+    }
+
+    // MARK: - 删除一条收听
+
+    /// 删掉的收听在服务端整点才真删,这之前尾段、最近记录还会读到它,本机按身份挡这么久。
+    public static let deleteHold: TimeInterval = 2 * 3600
+
+    public static func deleteListenURL(root: String) -> URL? { URL(string: ListenBrainzReadAPI.root(root) + "/1/delete-listen") }
+
+    /// 删除一条收听的请求:带令牌 `POST`,正文见 `deleteListenBody`。
+    public static func deleteListenRequest(root: String, token: String, listenedAt: Int64, msid: String) -> URLRequest? {
+        guard !token.isEmpty, !msid.isEmpty, let url = deleteListenURL(root: root) else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 15
+        req.setValue("Token " + token, forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = deleteListenBody(listenedAt: listenedAt, msid: msid)
+        return req
+    }
+
+    /// `POST /1/delete-listen` 的正文:`{"listened_at": <秒>, "recording_msid": "…"}`。
+    public static func deleteListenBody(listenedAt: Int64, msid: String) -> Data {
+        let body: [String: Any] = ["listened_at": listenedAt, "recording_msid": msid]
+        return SafeSerialization.jsonData(body, options: [.sortedKeys]) ?? Data()
+    }
+
+    /// 本机删掉的一条收听。键名落盘,别改。
+    public struct DeletedListen: Codable, Equatable, Sendable {
+        /// `identity(ts:msid:artist:title:)`。
+        public let id: String
+        public let ts: Int64
+        public let artist: String
+        public let title: String
+        /// 删除时刻(秒)。
+        public let at: Int64
+
+        public init(id: String, ts: Int64, artist: String, title: String, at: Int64) {
+            self.id = id
+            self.ts = ts
+            self.artist = artist
+            self.title = title
+            self.at = at
+        }
+    }
+
+    /// 还在挡着的删除:去掉删了超过 `deleteHold` 的。
+    public static func activeDeletes(_ deletes: [DeletedListen], now: Int64) -> [DeletedListen] {
+        deletes.filter { now - $0.at < Int64(deleteHold) }
     }
 
     /// 尾段往后翻:第一页 `min_ts = settledThrough`(不含等号);只带 `min_ts` 时回的是它之后最早的一页、倒序排,满一页就从这一页最新
@@ -268,7 +451,7 @@ public enum ListenBrainzHistory {
                 guard let ts = l.listenedAt, ts <= cutoff, let id = ListenBrainzHistory.identity(l) else { continue }
                 pageOldest = min(pageOldest ?? ts, ts)
                 if ts == boundaryTs, carried.contains(id) { continue }
-                partial.add(ts: ts, artist: l.artist, title: l.title, calendar: calendar)
+                partial.add(ts: ts, artist: l.artist, title: l.title, album: l.album, calendar: calendar)
                 added += 1
             }
             guard page.count >= requested, let oldest = pageOldest else {
@@ -347,7 +530,7 @@ public enum ListenBrainzHistory {
                         if let l = parseExportLine(line), let ts = l.listenedAt, let id = identity(l) {
                             newest = max(newest ?? ts, ts)
                             if ts <= cutoff, seen.insert(id).inserted {
-                                agg.add(ts: ts, artist: l.artist, title: l.title, calendar: calendar)
+                                agg.add(ts: ts, artist: l.artist, title: l.title, album: l.album, calendar: calendar)
                             }
                         }
                     }

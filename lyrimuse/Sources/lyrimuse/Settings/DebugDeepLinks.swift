@@ -850,6 +850,9 @@ enum DebugDeepLinks {
         case let .listenBrainzLove(preview):
             ListenBrainzLoveModel.shared.setDebugPreview(preview)
             logger.notice("debug listenbrainz love preview=\(preview?.rawValue ?? "auto", privacy: .public)")
+        case let .listenBrainzDelete(index, confirm):
+            ListenBrainzStatsService.shared.debugDelete(index: index, confirm: confirm)
+            logger.notice("debug listenbrainz delete index=\(index, privacy: .public) confirm=\(confirm, privacy: .public)")
         case let .listenBrainzHistory(preview):
             ListenBrainzStatsService.shared.history.setDebugPreview(preview)
             logger.notice("debug listenbrainz history preview=\(preview?.state.rawValue ?? "auto", privacy: .public)")

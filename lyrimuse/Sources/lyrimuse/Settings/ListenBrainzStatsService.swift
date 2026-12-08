@@ -62,7 +62,8 @@ struct ListenBrainzEndpoint: Equatable, Sendable {
 /// - 节流:同一账号 60 秒内不重拉(`force` 除外);所有请求经 `ListenBrainzRateLimiter`,停着超过 20 秒的这一轮就不等了,报限速。
 /// - 缓存:第一页和三个数落盘(SWR:启动先画旧的,刷新到了再换),换账号整份丢掉。
 /// - 封面:Cover Art Archive(`mbid_mapping.caa_release_mbid`),没映射上的查本机缓存。
-/// 见 12 章决策 126。
+/// - 删除一条收听(最近记录右键):带令牌 `POST /1/delete-listen`,成功后本机汇总减掉、列表去掉这一行。
+/// 见 12 章决策 126、135。
 @MainActor
 final class ListenBrainzStatsService: ObservableObject {
     static let shared = ListenBrainzStatsService()
@@ -95,6 +96,14 @@ final class ListenBrainzStatsService: ObservableObject {
 
     /// 要右键链接的地方:「统计」段的最近记录、「榜单」段的榜单卡。各自登记,切段时谁先出现、谁先消失都不影响。
     enum AppLinksSurface { case recent, chart }
+    /// 等着确认删除的那一行(确认框跟着它弹)。
+    @Published var pendingDelete: ListeningRecentTrack?
+    /// 上一次删除没成,弹提示。
+    @Published var deleteFailed = false
+    /// 删除请求在路上。
+    @Published private(set) var deleting = false
+    /// 最近一次删除的结果(`debug/state` 用)。
+    private var lastDelete: [String: Any]?
     @Published private(set) var recentPage = 1
     @Published private(set) var recentTotalPages = 1
     @Published private(set) var recentPaging = false
@@ -444,7 +453,7 @@ final class ListenBrainzStatsService: ObservableObject {
         }
         if let listens = r.page {
             cursor.record(page: page, listens: listens)
-            recent = ListenBrainzReadAPI.recentTracks(listens)
+            recent = visibleRows(listens)
             recentPage = page
             if page == 1 { pageRows = [:] }
             pageRows[page] = recent
@@ -462,6 +471,16 @@ final class ListenBrainzStatsService: ObservableObject {
         recomputeNowPlaying()
         // 连着就要有收听历史:没建过的从这里起首次全量,建过的跟着重数尾段。
         if history.ready { history.refreshTail(force: false) } else { history.ensureSynced(force: false) }
+    }
+
+    /// 一页收听里去掉本机已删、服务端还没删的。
+    private func visibleRows(_ listens: [ListenBrainzReadAPI.Listen]) -> [ListeningRecentTrack] {
+        ListenBrainzReadAPI.recentTracks(listens).filter { !history.isDeleted(id: Self.deleteIdentity($0)) }
+    }
+
+    private static func deleteIdentity(_ row: ListeningRecentTrack) -> String {
+        ListenBrainzHistory.identity(ts: Int64(row.date?.timeIntervalSince1970 ?? 0), msid: row.recordingMSID,
+                                     artist: row.artist, title: row.title)
     }
 
     /// `listen-count` 不是实时的(实测比 `listens` 能翻到的少两百多条):收听历史汇总建成后,累计取两者大的那个。
@@ -504,7 +523,7 @@ final class ListenBrainzStatsService: ObservableObject {
         switch result {
         case .success(let p):
             cursor.record(page: page, listens: p.listens)
-            recent = ListenBrainzReadAPI.recentTracks(p.listens)
+            recent = visibleRows(p.listens)
             recentPage = page
             recentTotalPages = cursor.totalPages(total: lastTotal)
             rateLimitedUntil = nil
@@ -597,6 +616,45 @@ final class ListenBrainzStatsService: ObservableObject {
         if span?.first != nowPlayingSpan?.first || span?.last != nowPlayingSpan?.last { nowPlayingSpan = span }
     }
 
+    /// 合并明细最多等收听历史带上逐条(旧格式重建)这么久。
+    static let breakdownWait: TimeInterval = 60
+
+    /// 合并明细(`PlayCountBreakdownLoader`)用:这一族的各种写法和各自的逐次收听(新的在前),口径同 `known`:汇总 + 第 1 页里
+    /// 比汇总新的同族行。点的那一种写法排第一,历史里还没有它时次数为 0。汇总还没带逐条时最多等 `breakdownWait`,等不到交 nil。
+    func breakdownFamily(artist: String, title: String) async -> [(artist: String, title: String, plays: [(t: Int64, album: String?)])]? {
+        if !history.detailReady { history.ensureSynced(force: false) }
+        let deadline = Date().addingTimeInterval(Self.breakdownWait)
+        while !(history.detailReady && history.indexReady) {
+            guard Date() < deadline, !Task.isCancelled else { return nil }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        let family = PlayCountFold.familyKey(artist: artist, title: title)
+        guard var groups = history.familyPlays(familyKey: family) else { return nil }
+        if let covered = history.coveredThrough {
+            for row in pageRows[1] ?? [] {
+                guard let d = row.date, PlayCountFold.familyKey(artist: row.artist, title: row.title) == family else { continue }
+                let ts = Int64(d.timeIntervalSince1970)
+                guard ts > covered else { continue }
+                let a = row.artist.trimmingCharacters(in: .whitespacesAndNewlines)
+                let t = row.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let i = groups.firstIndex(where: { $0.artist == a && $0.title == t }) {
+                    groups[i].plays.insert((ts, row.album), at: 0)
+                    groups[i].plays.sort { $0.t > $1.t }
+                } else {
+                    groups.append((a, t, [(ts, row.album)]))
+                }
+            }
+        }
+        let a = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let i = groups.firstIndex(where: { $0.artist == a && $0.title == t }) {
+            groups.insert(groups.remove(at: i), at: 0)
+        } else {
+            groups.insert((a, t, []), at: 0)
+        }
+        return groups
+    }
+
     /// 最近记录那一行的「第 N 次」用的总数(汇总 + 第 1 页里更新的);汇总没建成时 nil,不显示。
     func ordinalTotal(artist: String, title: String) -> Int? {
         known(artist: artist, title: title)?.count
@@ -665,6 +723,77 @@ final class ListenBrainzStatsService: ObservableObject {
             out += rows
         }
         return out
+    }
+
+    // MARK: - 删除一条收听
+
+    /// 这一行能不能删:连着、有令牌,行上有时刻和 msid(删除接口只认 msid)。
+    func canDelete(_ row: ListeningRecentTrack) -> Bool {
+        guard debugPreview == nil, let ep = endpoint, !ep.token.isEmpty else { return false }
+        return row.date != nil && !(row.recordingMSID ?? "").isEmpty
+    }
+
+    /// 右键「删除这条收听…」:先挂起等确认。
+    func requestDelete(_ row: ListeningRecentTrack) {
+        guard canDelete(row) else { return }
+        pendingDelete = row
+    }
+
+    /// 确认后发删除。成功:本机汇总减掉这一条,当前页和缓存的各页去掉这一行;失败:弹提示,什么都不动。
+    func confirmDelete(_ row: ListeningRecentTrack) {
+        pendingDelete = nil
+        guard canDelete(row), !deleting, let ep = endpoint, let d = row.date, let msid = row.recordingMSID else { return }
+        let ts = Int64(d.timeIntervalSince1970)
+        guard allowsWrites(to: ep),
+              let req = ListenBrainzHistory.deleteListenRequest(root: ep.root, token: ep.token, listenedAt: ts, msid: msid) else {
+            finishDelete(row, ok: false, status: nil)
+            return
+        }
+        let limiter = self.limiter
+        let epoch = accountEpoch
+        deleting = true
+        Task { [weak self] in
+            let result = await Self.send(req, operation: "delete-listen", limiter: limiter)
+            guard let self else { return }
+            self.deleting = false
+            guard epoch == self.accountEpoch else { return }
+            switch result {
+            case .success(let r): self.finishDelete(row, ok: (200..<300).contains(r.status), status: r.status)
+            case .failure: self.finishDelete(row, ok: false, status: nil)
+            }
+        }
+    }
+
+    private func finishDelete(_ row: ListeningRecentTrack, ok: Bool, status: Int?) {
+        lastDelete = ["row": "\(row.artist) - \(row.title)", "ok": ok, "status": (status as Any?) ?? NSNull()]
+        guard ok, let d = row.date else {
+            logger.notice("listenbrainz: delete-listen failed http \(status ?? -1, privacy: .public)")
+            deleteFailed = true
+            return
+        }
+        history.removeListen(ts: Int64(d.timeIntervalSince1970), artist: row.artist, title: row.title, msid: row.recordingMSID)
+        recent.removeAll { $0.id == row.id }
+        for (page, rows) in pageRows { pageRows[page] = rows.filter { $0.id != row.id } }
+        if let o = overview {
+            overview = ListeningOverview(total: max(0, o.total - 1), today: o.today, week: o.week)
+            lastTotal = overview?.total
+        }
+        scheduleSnapshotSave()
+        recomputeNowPlaying()
+        objectWillChange.send()
+    }
+
+    /// `debug/listenbrainz-delete?index=<行>[&confirm=1]`:当前这页第几行(0 起)走右键那条路,`confirm` 时直接当作点了「删除」。
+    /// `confirm` 直接发删除请求,只在换上本机假服务器时认;不带时只弹确认框。
+    func debugDelete(index: Int, confirm: Bool) {
+        guard recent.indices.contains(index) else { return }
+        let row = recent[index]
+        if confirm {
+            guard debugServer != nil else { return }
+            confirmDelete(row)
+        } else {
+            requestDelete(row)
+        }
     }
 
     // MARK: - 调试
@@ -739,6 +868,10 @@ final class ListenBrainzStatsService: ObservableObject {
             },
             "appLinksRows": appLinks.count,
             "charts": chartsModel.debugState,
+            "pendingDelete": pendingDelete.map { "\($0.artist) - \($0.title)" as Any } ?? NSNull(),
+            "deleteFailed": deleteFailed,
+            "lastDelete": (lastDelete as Any?) ?? NSNull(),
+            "recentCount": recent.count,
         ]
         if let until = rateLimitedUntil { out["rateLimitedUntil"] = ISO8601DateFormatter().string(from: until) }
         return out

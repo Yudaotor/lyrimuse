@@ -1122,6 +1122,11 @@ func runDeepLinkTests() {
                     "debug: ListenBrainz 喜欢当作已喜欢 / 没喜欢 / 写失败 / 交还")
         expectEqual(link("lyrimuse://debug/listenbrainz-love?state=hated") == nil && link("lyrimuse://debug/listenbrainz-love") == nil, true,
                     "debug: ListenBrainz 喜欢不认讨厌、没带状态不认")
+        expectEqual([link("lyrimuse://debug/listenbrainz-delete?index=2"), link("lyrimuse://debug/listenbrainz-delete?index=0&confirm=1")],
+                    [.debug(.listenBrainzDelete(index: 2, confirm: false)), .debug(.listenBrainzDelete(index: 0, confirm: true))],
+                    "debug: ListenBrainz 删除收听按行号弹确认 / 直接确认")
+        expectEqual(link("lyrimuse://debug/listenbrainz-delete") == nil && link("lyrimuse://debug/listenbrainz-delete?index=-1") == nil, true,
+                    "debug: ListenBrainz 删除收听没带行号、负数不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-history?state=exporting"),
                      link("lyrimuse://debug/listenbrainz-history?state=paging&progress=0.25"),
                      link("lyrimuse://debug/listenbrainz-history?state=paging"),
@@ -1976,6 +1981,7 @@ func runDeepLinkTests() {
             .debug(.listenBrainzBackfillRun),
             .debug(.listenBrainzServices(.linked)), .debug(.listenBrainzServices(.unlinked)), .debug(.listenBrainzServices(nil)),
             .debug(.listenBrainzLove(.loved)), .debug(.listenBrainzLove(.unloved)), .debug(.listenBrainzLove(.failed)), .debug(.listenBrainzLove(nil)),
+            .debug(.listenBrainzDelete(index: 3, confirm: false)), .debug(.listenBrainzDelete(index: 0, confirm: true)),
             .debug(.listenBrainzHistory(.init(state: .paging, progress: 0.25))), .debug(.listenBrainzHistory(.init(state: .exportFailed))),
             .debug(.listenBrainzHistory(.init(state: .done))), .debug(.listenBrainzHistory(nil)),
             .debug(.listenBrainzServer(root: "http://127.0.0.1:8765", user: "fake", token: "t")), .debug(.listenBrainzServer(root: nil)),

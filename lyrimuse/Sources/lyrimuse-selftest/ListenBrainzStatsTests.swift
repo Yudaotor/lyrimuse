@@ -312,7 +312,7 @@ func runListenBrainzStatsTests() {
         expectEqual(sourceHas(service, "guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }")
                     && sourceHas(service, #"NetworkAuditLog.record(service: "listenbrainz", operation: operation"#)
                     && !sourceBytes(service, contain: "Authorization"), true,
-                    "ListenBrainz 统计: 每个请求经限速闸、记请求审计、不带令牌")
+                    "ListenBrainz 统计: 每个请求经限速闸、记请求审计,读不带令牌(删除收听的请求在 Core 拼)")
         // 侧栏:ListenBrainz 不在实验室里,在身份区 Last.fm 下面的「关联平台」那一行里;积压时那一行行尾报橙(14 章决策 315、317)。
         let sidebar = code("lyrimuse/SettingsView.swift")
         let accounts = code("lyrimuse/AccountLinkingTab.swift")
@@ -326,15 +326,16 @@ func runListenBrainzStatsTests() {
         // 最近记录行对齐 Last.fm(12 章决策 130):点开、悬停、右键、连播折组、相对时间,两页同一份小件。
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
         let lbRow = sourceBody("private func row(_ entry: Entry,", in: lbSection)
-        expectEqual(sourceHas(lbRow, "if let url = stats.trackPageURL(t) { NSWorkspace.shared.open(url) }")
+        expectEqual(sourceHas(lbRow, "let open: (() -> Void)? = stats.trackPageURL(t).map { url in { _ = NSWorkspace.shared.open(url) } }")
+                    && sourceHas(lbRow, ".onTapGesture { open?() }")
                     && sourceHas(lbRow, ".rowHoverHighlight()")
-                    && sourceHas(lbRow, ".trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album)")
+                    && sourceHas(lbRow, ".trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album,")
                     && sourceHas(lbRow, ".padding(.leading, indented ? 14 + Self.coverSize : 14)"), true,
                     "ListenBrainz 最近记录: 行点开录音页、悬停高亮、右键进 App,明细行缩进一个封面宽")
         let groups = sourceBody("private func recentGroups(", in: lbSection)
         expectEqual(sourceHas(groups, "ordinalMemo.result(") && sourceHas(groups, "hidden: rows.map { $0.id == absorbed })")
                     && sourceHas(groups, "result.groups.map {") && sourceHas(groups, "let absorbed = stats.recentPage == 1 ? stats.liveAbsorbedRecentID : nil")
-                    && sourceHas(lbSection, "RecentRepeatBadge(count: repeatCount, expanded: expanded) { onToggleRun?() }")
+                    && sourceHas(lbSection, "RecentRowNameColumn(title: track.title, artist: track.artist, repeatCount: repeatCount, expanded: expanded, onToggle: onToggleRun, onOpen: onOpen)")
                     && sourceHas(lbSection, "Text(LastfmStatsSection.relative(date))")
                     && sourceHas(lbSection, "RecentTrailingWidthProbe(times: LastfmStatsSection.relativeSamples(), extra: AnyView(ListenBrainzPlayingLabel()))")
                     && !sourceHas(lbSection, "RelativeDayFormat.timeFormatter"), true,

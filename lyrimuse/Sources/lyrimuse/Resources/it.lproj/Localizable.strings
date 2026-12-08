@@ -801,6 +801,8 @@
 "删除本地记录…" = "Elimina testo salvato…";
 "删除此导入的字体（不可恢复）" = "Rimuovi questo font importato (non si può annullare)";
 "删除语言包：系统设置 › 通用 › 语言与地区 › 翻译语言" = "Per eliminare le lingue: Impostazioni di Sistema › Generali › Lingua e zona › Lingue per la traduzione";
+"删除这条收听…" = "Elimina questo ascolto…";
+"删除这条收听？" = "Vuoi eliminare questo ascolto?";
 "删除选中的 %@ 条" = "Elimina %@ brani";
 "删除选中的 %@ 条#one" = "Elimina %@ brano";
 "别名轮：无可用候选" = "Giro alias: nessun risultato utilizzabile";
@@ -1201,6 +1203,7 @@
 "封面色卡片，左耳封面，歌词在下方" = "Scheda col colore della copertina, copertina a sinistra, testo sotto";
 "封面角标" = "Badge illustrazione";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copia “Lyrimuse” da incollare come nome dell’app";
+"将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "Questo ascolto di “%@” verrà eliminato da ListenBrainz allo scoccare della prossima ora";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Elimina tutti i %d record locali, inclusi i testi modificati o adottati dai risultati, insieme ai relativi file di testo esportati. Prima viene creato un backup automatico, ripristinabile con “Ripristina da backup auto” in questo menu. I brani vengono riassociati quando li riproduci";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词#one" = "Elimina %d record locale, inclusi i testi modificati o adottati dai risultati, insieme al relativo file di testo esportato. Prima viene creato un backup automatico, ripristinabile con “Ripristina da backup auto” in questo menu. I brani vengono riassociati quando li riproduci";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Le illustrazioni animate e le ricerche in cache verranno eliminate e Lyrimuse si riavvierà subito, recuperandole quando servono. Impostazioni, testi e cronologia ascolti restano";
@@ -3292,6 +3295,7 @@
 "这首歌曲为纯音乐" = "Questo brano è strumentale";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "Questo brano ha solo un testo semplice, senza timing. Puoi cercare un testo sincronizzato";
 "这首歌曲在 Last.fm 上的收听序号，点按查看已合并的条目" = "Posizione di questo ascolto nella tua cronologia Last.fm. Fai clic per vedere le voci unite";
+"这首歌曲在 ListenBrainz 上的收听序号，点按查看已合并的条目" = "Posizione di questo ascolto nella tua cronologia ListenBrainz. Fai clic per vedere le voci unite";
 "这首歌曲已不在歌词库中" = "Questo brano non è più nella libreria testi";
 "这首歌曲已标为纯音乐，找到歌词后将取消该标记" = "Questo brano è segnato come strumentale; trovare un testo rimuoverà il contrassegno";
 "这首歌曲当前使用的歌词，读取自本机缓存，未参与本轮评分。搜索结果中出现相同歌词时以该结果替代" = "Il testo usato al momento da questo brano, letto dalla cache locale e non valutato in questa ricerca. Viene sostituito dal risultato corrispondente, se compare";

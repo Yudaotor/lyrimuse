@@ -814,15 +814,10 @@ struct LastfmStatsSection: View {
             }
             .frame(width: Self.recentCoverSize, height: Self.recentCoverSize)
             .clipShape(RoundedRectangle(cornerRadius: Self.recentCoverRadius))
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 5) {
-                    Text(t.title).font(.system(size: 13)).lineLimit(1)
-                    if let repeatCount {
-                        RecentRepeatBadge(count: repeatCount, expanded: expanded) { onToggle?() }
-                    }
-                }
-                Text(t.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
-            }
+            RecentRowNameColumn(title: t.title, artist: t.artist, repeatCount: repeatCount, expanded: expanded,
+                                onToggle: onToggle, onOpen: Self.trackURL(artist: t.artist, title: t.title).map { url in
+                                    { _ = NSWorkspace.shared.open(url) }
+                                })
             Spacer()
             // 次数没解析出来时它自己画 `···` 占位(安静的,不转、不闪):不是没有,
             // 是还没查到——不给占位的话,翻到新页这里会空一截,看着像坏了。已确定
@@ -1363,10 +1358,10 @@ private struct LiveScrobbleRow: View {
                     }
                     .frame(width: LastfmStatsSection.recentCoverSize, height: LastfmStatsSection.recentCoverSize)
                     .clipShape(RoundedRectangle(cornerRadius: LastfmStatsSection.recentCoverRadius))
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(live.title).font(.system(size: 13)).lineLimit(1)
-                        Text(live.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
-                    }
+                    RecentRowNameColumn(title: live.title, artist: live.artist,
+                                        onOpen: LastfmStatsSection.trackURL(artist: live.artist, title: live.title).map { url in
+                                            { _ = NSWorkspace.shared.open(url) }
+                                        })
                     Spacer()
                     // 这次播放已被 scrobble 时用落库的权威次数,否则用换歌时取的
                     // nowPlayingCount(见 absorbedRecent 注释:后者取晚了会多算一)。
@@ -1557,6 +1552,58 @@ extension View {
         return modifier(ChartRowContextMenu(enabled: LastfmStatsSection.appLinksHaveMenu(links, track: track)) {
             LastfmStatsSection.appLinksMenu(links, artistName: artist, track: track)
         })
+    }
+
+    /// 同上,菜单末尾另加几项(`hasExtra` 为假时不加;进 App 的项一项都没有、也没有另加的时不挂)。
+    func trackAppLinksMenu<Extra: View>(_ links: ChartAppLinks?, title: String, artist: String, album: String? = nil,
+                                        hasExtra: Bool, @ViewBuilder extra: @escaping () -> Extra) -> some View {
+        let track = LXMusicLinks.Track(title: title, artist: artist, album: album)
+        let hasLinks = LastfmStatsSection.appLinksHaveMenu(links, track: track)
+        return modifier(ChartRowContextMenu(enabled: hasLinks || hasExtra) {
+            LastfmStatsSection.appLinksMenu(links, artistName: artist, track: track)
+            if hasExtra {
+                if hasLinks { Divider() }
+                extra()
+            }
+        })
+    }
+}
+
+/// 最近记录一行的名字列:歌名(连播组组头后面挂「×N」)、歌手。点开详情靠外面整行的点按手势;读屏把歌名当一颗按钮,读出歌名和歌手、
+/// 按下同点整行(`onOpen`,nil 时不可按),「×N」仍是独立按钮。两个详情页的历史行和正在播放行共用。
+/// 动作挂在歌名这一个元素上,别改成整行 `.accessibilityElement(children: .contain)`:macOS 上动作会被丢掉。
+struct RecentRowNameColumn: View {
+    let title: String
+    let artist: String
+    var repeatCount: Int?
+    var expanded = false
+    var onToggle: (() -> Void)?
+    let onOpen: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                titleText
+                if let repeatCount {
+                    RecentRepeatBadge(count: repeatCount, expanded: expanded) { onToggle?() }
+                }
+            }
+            Text(artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
+                .accessibilityHidden(onOpen != nil)
+        }
+    }
+
+    @ViewBuilder private var titleText: some View {
+        let text = Text(title).font(.system(size: 13)).lineLimit(1)
+        if let onOpen {
+            text
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(verbatim: "\(title), \(artist)"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { onOpen() }
+        } else {
+            text
+        }
     }
 }
 

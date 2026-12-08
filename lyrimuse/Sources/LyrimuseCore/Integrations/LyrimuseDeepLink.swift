@@ -288,7 +288,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 歌词窗口右栏切到「播放记录」/ 切回歌词(`debug/lyrics-window-history?open=1|0`),跟点控制条那颗钮写同一个状态。
         /// 窗口要先开着,关着时这一下没人接。
         case lyricsWindowHistory(open: Bool)
-        /// 设置页 Last.fm 最近记录里那一行的「第 N 次收听」弹出合并明细(`debug/play-count-breakdown?uts=<秒>`,按那条收听的
+        /// 设置页 Last.fm / ListenBrainz 最近记录里那一行的「第 N 次收听」弹出合并明细(`debug/play-count-breakdown?uts=<秒>`,按那条收听的
         /// 时刻认行;`off=1` 收起),跟点那颗钮同一个状态。那一页要先开着。
         case playCountBreakdown(uts: Int64?)
         /// 当作指针停在歌词窗口红绿灯附近窗口坐标(左上原点)(x, y) 上(`debug/lyrics-window-traffic-hover?x=26&y=26`):按系统组悬停跟踪区
@@ -397,6 +397,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 当前这一首在 ListenBrainz 上当作已喜欢 / 没喜欢 / 上次写入失败(`debug/listenbrainz-love?state=loved|unloved|failed`,
         /// `auto` = 交还并重读,nil)。只改 App 内存;盖着时点喜欢只翻这份状态,不发请求。见 `ListenBrainzLovePreview`。
         case listenBrainzLove(ListenBrainzLovePreview?)
+        /// ListenBrainz 页最近记录当前这页第 `index` 行(0 起)走右键「删除这条收听…」(`debug/listenbrainz-delete?index=2`,弹确认框);
+        /// `confirm=1` 当作在确认框里点了「删除」,真发删除请求,只在 `listenbrainz-server` 换上本机假服务器时才认。
+        case listenBrainzDelete(index: Int, confirm: Bool)
         /// ListenBrainz 收听历史当作正在导出 / 正在逐页读取(`progress` 0…1)/ 导出失败、改为逐页读取 / 被限速 / 同步失败 / 已同步
         /// (`debug/listenbrainz-history?state=exporting|paging&progress=0.4|exportfailed|ratelimited|failed|done`,`auto` = 交还,nil)。
         /// 只改 App 内存,不发请求。见 `ListenBrainzHistoryPreview`。
@@ -1723,6 +1726,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else {
                 return nil
             }
+        case ("debug", "/listenbrainz-delete"):
+            guard let index = value("index").flatMap({ Int($0) }), index >= 0 else { return nil }
+            self = .debug(.listenBrainzDelete(index: index, confirm: value("confirm").flatMap(Self.parseBool) ?? false))
         case ("debug", "/listenbrainz-love"):
             guard let state = value("state")?.lowercased() else { return nil }
             if state == "auto" {
@@ -2616,6 +2622,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .listenBrainzLove(preview):
                 components.path = "/listenbrainz-love"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]
+            case let .listenBrainzDelete(index, confirm):
+                components.path = "/listenbrainz-delete"
+                components.queryItems = [URLQueryItem(name: "index", value: String(index))]
+                    + (confirm ? [URLQueryItem(name: "confirm", value: "1")] : [])
             case let .listenBrainzHistory(preview):
                 components.path = "/listenbrainz-history"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.state.rawValue ?? "auto")]

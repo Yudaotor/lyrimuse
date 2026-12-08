@@ -746,6 +746,8 @@
 "删除本地记录…" = "Kayıtlı Sözleri Sil…";
 "删除此导入的字体（不可恢复）" = "İçe aktarılan bu fontu sil (geri alınamaz)";
 "删除语言包：系统设置 › 通用 › 语言与地区 › 翻译语言" = "Dil paketlerini silmek için: Sistem Ayarları › Genel › Dil ve Bölge › Çeviri Dilleri";
+"删除这条收听…" = "Bu Dinlemeyi Sil…";
+"删除这条收听？" = "Bu dinleme silinsin mi?";
 "删除选中的 %@ 条" = "%@ Parçayı Sil";
 "别名轮：无可用候选" = "Takma ad turu: kullanılabilir aday yok";
 "别名轮：补读音" = "Takma ad turu: eksik telaffuz";
@@ -1137,6 +1139,7 @@
 "封面色卡片，左耳封面，歌词在下方" = "Kapak renginde kart, solda kapak, sözler altta";
 "封面角标" = "Kapak Rozeti";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Başvuru sayfasına uygulama adı olarak yapıştırabilmeniz için “Lyrimuse” adını kopyalar";
+"将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "“%@” şarkısının bu dinlemesi bir sonraki saat başında ListenBrainz'den silinecek";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Yerel %d kaydın tümü silinir; elle düzenlediğiniz veya adaylardan seçtiğiniz şarkı sözleri ve dışa aktarılmış şarkı sözü dosyaları da silinir. Temizlemeden önce otomatik olarak yedek alınır; bu menüdeki “Otomatik Yedekten Geri Yükle” ile geri getirilebilir. Bundan sonra çalınan parçalar için şarkı sözleri yeniden eşleştirilir";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Hareketli kapaklar ve çevrimiçi sorgu önbelleği silinir, Lyrimuse hemen yeniden başlar; bunlar gerektiğinde yeniden alınır. Ayarlar, şarkı sözleri ve dinleme geçmişi etkilenmez";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Bu Mac’teki tüm hesap kimlik bilgileri, anahtarlar ve ayarlar silinir; sonraki açılışta kurulum kılavuzu yeniden gösterilir. Yedekler ve dışa aktarılan dosyalar etkilenmez. Yedeğiniz yoksa önce yedek alın";
@@ -3180,6 +3183,7 @@
 "这首歌曲为纯音乐" = "Bu parça enstrümantal";
 "这首歌曲仅有纯文本歌词，无时间轴。可搜索带时间轴的歌词" = "Bu parçanın yalnızca zamanlamasız düz metin şarkı sözleri var. Zamanlamalı şarkı sözü arayabilirsiniz";
 "这首歌曲在 Last.fm 上的收听序号，点按查看已合并的条目" = "Bu dinlemenin Last.fm geçmişinizdeki sırası. Birleştirilen girişleri görmek için tıklayın";
+"这首歌曲在 ListenBrainz 上的收听序号，点按查看已合并的条目" = "Bu dinlemenin ListenBrainz geçmişinizdeki sırası. Birleştirilen girişleri görmek için tıklayın";
 "这首歌曲已不在歌词库中" = "Bu parça artık şarkı sözü arşivinde değil";
 "这首歌曲已标为纯音乐，找到歌词后将取消该标记" = "Bu parça enstrümantal olarak işaretli; şarkı sözü bulunursa işaret kaldırılır";
 "这首歌曲当前使用的歌词，读取自本机缓存，未参与本轮评分。搜索结果中出现相同歌词时以该结果替代" = "Bu parçanın şu an kullandığı şarkı sözleri; yerel önbellekten okundu ve bu aramada puanlanmadı. Arama sonuçlarında aynı şarkı sözü çıkarsa onunla değiştirilir";
