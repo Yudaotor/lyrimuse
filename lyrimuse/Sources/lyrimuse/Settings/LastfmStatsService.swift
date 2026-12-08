@@ -1107,7 +1107,7 @@ final class LastfmStatsService: ObservableObject {
     }
 
     private static func chartLocalCoverKey(kind: ChartKind, artist: String, name: String) -> String {
-        "\(kind.rawValue)|\(artist)|\(name)"
+        ChartAppLinksResolver.key(kind: kind, artist: artist, name: name)
     }
 
     /// 账号代际:`resetAll` 递增。没有自己那套代际号的异步写入(翻页重验 / 预取、次数解析、今日计数、
@@ -3399,20 +3399,21 @@ final class LastfmStatsService: ObservableObject {
     /// 缓存还没加载好时这一轮什么都查不到,等缓存版本推进(refreshLocalCoversIfCacheChanged)再算。
     private func refreshChartAppLinks() {
         guard chartAppLinksOnScreen else { return }
-        var rows: [String: (kind: ChartKind, artist: String, name: String, variants: [ChartRow])] = [:]
+        var rows: [String: ChartAppLinksResolver.Row] = [:]
         for (chartKey, entries) in charts {
             guard let kind = ChartKind(rawValue: String(chartKey.prefix { $0 != "|" })) else { continue }
             for e in entries {
-                rows[Self.chartLocalCoverKey(kind: kind, artist: e.detail, name: e.name)] = (kind, e.detail, e.name, e.variants ?? [])
+                rows[Self.chartLocalCoverKey(kind: kind, artist: e.detail, name: e.name)] =
+                    .init(kind: kind, artist: e.detail, name: e.name, variants: e.variants ?? [])
             }
         }
         for t in recent {
             let key = Self.chartLocalCoverKey(kind: .tracks, artist: t.artist, name: t.title)
-            if rows[key] == nil { rows[key] = (.tracks, t.artist, t.title, []) }
+            if rows[key] == nil { rows[key] = .init(kind: .tracks, artist: t.artist, name: t.title) }
         }
         if let live = liveLinksTrack {
             let key = Self.chartLocalCoverKey(kind: .tracks, artist: live.artist, name: live.title)
-            if rows[key] == nil { rows[key] = (.tracks, live.artist, live.title, []) }
+            if rows[key] == nil { rows[key] = .init(kind: .tracks, artist: live.artist, name: live.title) }
         }
         let keys = rows.keys.sorted().map { key in
             key + (rows[key]?.variants.map { "\u{1}" + $0.artist + "\u{2}" + $0.name }.joined() ?? "")
@@ -3425,33 +3426,7 @@ final class LastfmStatsService: ObservableObject {
         // 本机缓存还没解过(冷启动)时第一次查询在主线程同步整份解码:交给后台,解好再来
         if !EnrichCacheReader.hasDecodedEntries, awaitCoverLookups(.appLinks) { return }
         chartAppLinksInputs = (keys, cacheVersion, pagesVersion, localAliasTables.artists)
-        let mbids = ArtistPlatformPages.loadMBIDs()
-        let pages = PlatformPagesCache.load()
-        var out: [String: ChartAppLinks] = [:]
-        for key in rows.keys.sorted() {
-            guard let row = rows[key] else { continue }
-            let links: ChartAppLinks?
-            switch row.kind {
-            case .artists:
-                var artist = EnrichCacheReader.chartAppLinks(kind: .artist, artist: row.name, name: "") ?? ChartAppLinks()
-                artist.artistMBID = ArtistPlatformPages.mbid(for: row.name, in: mbids)
-                artist.artistPages = artist.artistMBID.flatMap { pages.artistPages(mbid: $0) }
-                links = artist.isEmpty ? nil : artist
-            case .albums:
-                links = ChartAppLinks.merged(artist: row.artist, name: row.name, variants: row.variants) { artist, name in
-                    var album = EnrichCacheReader.chartAppLinks(kind: .album, artist: artist, name: name) ?? ChartAppLinks()
-                    album.spotify = pages.albumSpotify(artist: artist, album: name)
-                    return album
-                }
-            case .tracks:
-                links = ChartAppLinks.merged(artist: row.artist, name: row.name, variants: row.variants) { artist, name in
-                    var track = EnrichCacheReader.chartAppLinks(kind: .track, artist: artist, name: name) ?? ChartAppLinks()
-                    if track.spotify == nil { track.spotify = pages.trackSpotify(artist: artist, title: name) }
-                    return track
-                }
-            }
-            if let links { out[key] = links }
-        }
+        let out = ChartAppLinksResolver.resolve(rows)
         if out != chartAppLinks { chartAppLinks = out }
     }
 

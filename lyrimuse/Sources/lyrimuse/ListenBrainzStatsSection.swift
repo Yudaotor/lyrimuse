@@ -2,8 +2,8 @@ import AppKit
 import LyrimuseCore
 import SwiftUI
 
-/// 设置 ListenBrainz 页连接卡下面的分段内容:「统计」(统计卡今天 / 近 7 天 / 累计 + 最近记录,带正在播放、封面、「第 N 次」、每行的心;
-/// 收听历史的同步状态)、「榜单」「足迹」(跟 Last.fm 页同一份视图 `ListeningChartCard` / `ListeningFootprintView`)和「规则」(「统计来源」)。
+/// 设置 ListenBrainz 页连接卡下面的分段内容:「统计」(统计卡今天 / 近 7 天 / 累计 + 最近记录,带正在播放、封面、「第 N 次」、每行的心,
+/// 行的点开、悬停、连播折组、相对时间和右键菜单同 Last.fm 页;收听历史的同步状态)、「榜单」「足迹」(跟 Last.fm 页同一份视图 `ListeningChartCard` / `ListeningFootprintView`)和「规则」(「统计来源」)。
 /// 数据只读 `ListenBrainzStatsService` / `ListenBrainzLoveModel`,不受「统计来源」偏好影响(详情页各看各的)。
 /// 这个视图在连着时常驻挂载(切段只换 `selected`),热力图年份、歌手展开这些界面状态切段不丢。见 12 章决策 126、127、128。
 struct ListenBrainzStatsSection: View {
@@ -20,6 +20,12 @@ struct ListenBrainzStatsSection: View {
     @ObservedObject private var love = ListenBrainzLoveModel.shared
     @ObservedObject private var settings = AppSettings.shared
     @State private var ordinalMemo = RecentListMemo()
+    /// 展开着的连播组(组里最新那一行的 id)。
+    @State private var expandedRuns: Set<String> = []
+    /// 尾格宽度:卡片量出来的这一格在当前语言下最宽能有多宽(同 Last.fm 那张卡)。
+    @State private var trailingWidth = recentRowTrailingMinWidth
+    /// 设置窗口看不看得见。右键菜单的链接只在「统计」段挂着、且窗口看得见时才算。
+    @Environment(\.previewHostVisible) private var windowVisible
     /// 足迹段热力图的年份,0 = 最近一个有数据的年。
     @State private var heatmapYear = 0
     @State private var expandedArtist: String?
@@ -34,6 +40,11 @@ struct ListenBrainzStatsSection: View {
             statsCard
             recentCard
                 .settingsPolling(every: 60, runsOnAppear: true) { stats.refreshBaseline() }
+                // 本机缓存自己会变(引擎补上链接、封面):输入没变时只是一次比较。
+                .settingsPolling(every: 10) { stats.refreshAppLinks() }
+                .onAppear { stats.setAppLinksOnScreen(windowVisible) }
+                .onDisappear { stats.setAppLinksOnScreen(false) }
+                .onChange(of: windowVisible) { _, visible in stats.setAppLinksOnScreen(visible) }
             historyCard
                 .task(id: stats.user ?? "") { history.ensureSynced(force: false) }
         case .chart:
@@ -164,34 +175,82 @@ struct ListenBrainzStatsSection: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 22)
         } else {
-            let counts = ordinals(rows)
             LazyVStack(spacing: 0) {
-                if let playing { row(playing, ordinal: nil) }
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, track in row(track, ordinal: counts[i]) }
+                if let playing {
+                    ListenBrainzPlayingRow(track: playing, cover: stats.coverURL(for: playing),
+                                           coverSize: Self.coverSize, coverRadius: Self.coverRadius)
+                }
+                ForEach(recentGroups(rows)) { group in
+                    if group.entries.count == 1 {
+                        row(group.entries[0])
+                    } else {
+                        let expanded = expandedRuns.contains(group.id)
+                        row(group.entries[0], repeatCount: group.entries.count, expanded: expanded) {
+                            withAnimation(.easeInOut(duration: 0.18)) {
+                                if expanded { expandedRuns.remove(group.id) } else { expandedRuns.insert(group.id) }
+                            }
+                        }
+                        if expanded {
+                            ForEach(group.entries.dropFirst(), id: \.track.id) { row($0, indented: true) }
+                        }
+                    }
+                }
                 if stats.recentTotalPages > 1 { pager }
             }
             .padding(.vertical, 5)
-            .onAppear { love.loadRows(rows) }
-            .onChange(of: rows.map(\.id)) { love.loadRows(rows) }
+            .environment(\.recentTrailingWidth, trailingWidth)
+            .background(alignment: .topTrailing) {
+                RecentTrailingWidthProbe(times: LastfmStatsSection.relativeSamples(), extra: AnyView(ListenBrainzPlayingLabel()))
+            }
+            .onPreferenceChange(RecentTrailingWidthKey.self) { trailingWidth = max(recentRowTrailingMinWidth, $0) }
+            .onAppear { love.loadRows([playing].compactMap { $0 } + rows) }
+            .onChange(of: rows.map(\.id)) { love.loadRows([playing].compactMap { $0 } + rows) }
         }
+    }
+
+    /// 一行和它是第几次。
+    fileprivate typealias Entry = (track: ListeningRecentTrack, ordinal: Int?)
+
+    /// 连续听同一首的几行折成的一组;id 取组里最新那一行的(新收听进来时下标全体后移,拿下标当 id 会让整张列表被当成替换)。
+    fileprivate struct RecentGroup: Identifiable {
+        let entries: [Entry]
+        var id: String { entries[0].track.id }
     }
 
     /// 「第 N 次」:汇总里这一族的次数,第 2 页起减掉前几页里更新的同曲收听(拼不齐时不显示,同 Last.fm 那份)。汇总没建成时都不显示。
-    private func ordinals(_ rows: [ListeningRecentTrack]) -> [Int?] {
-        ordinalMemo.result(
+    /// 本机这一次已经交了、由「正在播放」那一行代表的那一行不显示,但仍算进它下面同曲各行的次数;分组在剔除之后做。
+    private func recentGroups(_ rows: [ListeningRecentTrack]) -> [RecentGroup] {
+        let absorbed = stats.recentPage == 1 ? stats.liveAbsorbedRecentID : nil
+        let result = ordinalMemo.result(
             rows: rows.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
             rowTotals: rows.map { stats.ordinalTotal(artist: $0.artist, title: $0.title) },
             preceding: stats.precedingRows()?.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
-            hidden: rows.map { _ in false }).counts
+            hidden: rows.map { $0.id == absorbed })
+        return result.groups.map { group in RecentGroup(entries: group.map { (track: rows[$0], ordinal: result.counts[$0]) }) }
     }
 
-    private func row(_ track: ListeningRecentTrack, ordinal: Int?) -> some View {
-        ListenBrainzRecentRow(track: track, ordinal: ordinal, cover: stats.coverURL(for: track),
-                              loved: love.isRowLoved(track), canLove: love.canWrite || love.debugPreview != nil,
-                              coverSize: Self.coverSize, coverRadius: Self.coverRadius,
-                              timeText: track.date.map(Self.relative), timeHelp: track.date.map(Self.absolute)) {
-            love.toggleRow(track)
+    /// 最近记录的一行:点开这首歌在 MusicBrainz 上的录音页(没映射上的不可点)、悬停高亮、右键进 App。
+    /// - Parameters:
+    ///   - repeatCount: 非 nil = 这一行是连播组的组头,歌名后面挂「×N」,点它展开 / 收起。
+    ///   - indented: 展开后组里较早的那几次,往里缩一个封面宽。
+    private func row(_ entry: Entry, repeatCount: Int? = nil, expanded: Bool = false, indented: Bool = false,
+                     onToggle: (() -> Void)? = nil) -> some View {
+        let t = entry.track
+        return ListenBrainzRecentRow(track: t, ordinal: entry.ordinal, cover: stats.coverURL(for: t),
+                                     loved: love.isRowLoved(t), canLove: love.canWrite || love.debugPreview != nil,
+                                     coverSize: Self.coverSize, coverRadius: Self.coverRadius,
+                                     repeatCount: repeatCount, expanded: expanded, onToggleRun: onToggle) {
+            love.toggleRow(t)
         }
+        .padding(.leading, indented ? 14 + Self.coverSize : 14)
+        .padding(.trailing, 14)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if let url = stats.trackPageURL(t) { NSWorkspace.shared.open(url) }
+        }
+        .rowHoverHighlight()
+        .trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album)
     }
 
     // MARK: - 收听历史
@@ -315,20 +374,14 @@ struct ListenBrainzStatsSection: View {
         return String(format: L10n.t("%@ 小时前更新"), "\(mins / 60)")
     }
 
-    /// 今天的写 HH:mm,别的日子写月日和时刻(按界面语言)。
-    private static func relative(_ date: Date) -> String {
-        guard !Calendar.current.isDateInToday(date) else { return RelativeDayFormat.timeFormatter.string(from: date) }
-        return date.formatted(Date.FormatStyle(locale: L10n.locale).month(.defaultDigits).day().hour().minute())
-    }
-
     private static func absolute(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(date: .abbreviated, time: .standard, locale: L10n.locale))
     }
 }
 
-/// ListenBrainz 页最近记录的一行:封面、歌名、歌手、「第 N 次」、心、时间。已喜欢常驻实心红心,点它取消;没喜欢的只在悬停这一行时
-/// 露出空心,点它喜欢(同 Last.fm 那份的交互,`ListenBrainzLoveModel.toggleRow`)。写不了(没令牌)时只显示已喜欢、不给点;
-/// 正在播放那一行没有心和次数。
+/// ListenBrainz 页最近记录的一行:封面、歌名(连播组组头带「×N」)、歌手、「第 N 次」、心、相对时间(悬停给精确时刻)。
+/// 已喜欢常驻实心红心,点它取消;没喜欢的只在悬停这一行时露出空心,点它喜欢(`ListenBrainzLoveModel.toggleRow`)。写不了(没令牌)时
+/// 只显示已喜欢、不给点。点开、悬停高亮、右键菜单挂在外面(`ListenBrainzStatsSection.row`)。
 private struct ListenBrainzRecentRow: View {
     let track: ListeningRecentTrack
     let ordinal: Int?
@@ -337,63 +390,186 @@ private struct ListenBrainzRecentRow: View {
     let canLove: Bool
     let coverSize: CGFloat
     let coverRadius: CGFloat
-    let timeText: String?
-    let timeHelp: String?
+    let repeatCount: Int?
+    let expanded: Bool
+    let onToggleRun: (() -> Void)?
     let toggle: () -> Void
-    @State private var hovered = false
 
     var body: some View {
         HStack(spacing: 10) {
-            CachedImage(url: cover) {
-                RoundedRectangle(cornerRadius: coverRadius).fill(.quaternary)
-            }
-            .frame(width: coverSize, height: coverSize)
-            .clipShape(RoundedRectangle(cornerRadius: coverRadius))
+            ListenBrainzRowCover(url: cover, size: coverSize, radius: coverRadius)
             VStack(alignment: .leading, spacing: 0) {
-                Text(track.title).font(.system(size: 13)).lineLimit(1)
+                HStack(spacing: 5) {
+                    Text(track.title).font(.system(size: 13)).lineLimit(1)
+                    if let repeatCount {
+                        RecentRepeatBadge(count: repeatCount, expanded: expanded) { onToggleRun?() }
+                    }
+                }
                 Text(track.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
-            if let timeText {
-                if let ordinal {
-                    Text(String(format: L10n.t("第 %@ 次"), "\(ordinal)"))
-                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            ListenBrainzOrdinal(ordinal: ordinal)
+            ListenBrainzRowHeart(loved: loved == true,
+                                 canTap: canLove && (track.recordingMBID != nil || track.recordingMSID != nil), toggle: toggle)
+            if let date = track.date {
+                RecentRowTrailingCell {
+                    Text(LastfmStatsSection.relative(date))
+                        .font(.caption).foregroundStyle(.tertiary).monospacedDigit()
+                        .help(LastfmStatsSection.absolute(date))
                 }
-                heart
-                Text(timeText)
-                    .font(.caption).foregroundStyle(.tertiary).monospacedDigit()
-                    .help(timeHelp ?? "")
-            } else {
-                HStack(spacing: 4) {
-                    Image(systemName: "waveform").font(.system(size: 10))
-                    Text(L10n.t("正在播放"))
-                }
-                .font(.caption)
-                .foregroundStyle(Color.accentColor)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
-        .contentShape(Rectangle())
-        .onHover { hovered = $0 }
         .accessibilityElement(children: .combine)
     }
+}
 
-    /// 心那一格固定宽,有没有心行尾都对齐。
-    @ViewBuilder private var heart: some View {
-        let isLoved = loved == true
-        let canTap = canLove && (track.recordingMBID != nil || track.recordingMSID != nil)
+/// 「正在播放」那一行(ListenBrainz 的 `playing-now`)。本机正在放的就是这一首时带心(当前这一首的喜欢,`ListenBrainzLoveModel.toggle`)
+/// 和本机这一首的「第 N 次」(`nowPlayingCount`,跟歌词窗口同一个数),悬停说「ListenBrainz 已确认收到这次播放」;别的设备在放时
+/// 次数按还没落进去的这一次算、心按行自己的号,悬停说在其他设备上播放;本机停在这一首(暂停)时那是本机刚才留下的,不显示。
+/// 判据见 `RecentLivePlay`,同 Last.fm 的实时行。本机这一次已经交了时,列表最上面那一行由这一行代表(`liveAbsorbedRecentID`)。
+/// 播放状态只经 `LiveRowPlayback` 窄订阅,歌词逐句推进不让它跟着重算。
+private struct ListenBrainzPlayingRow: View {
+    let track: ListeningRecentTrack
+    let cover: URL?
+    let coverSize: CGFloat
+    let coverRadius: CGFloat
+    @ObservedObject private var stats = ListenBrainzStatsService.shared
+    @ObservedObject private var love = ListenBrainzLoveModel.shared
+    @StateObject private var playback = LiveRowPlayback()
+
+    private var kind: RecentLivePlay.Kind {
+        RecentLivePlay.kind(rowTitle: track.title, localTitle: playback.title,
+                            localPlaying: playback.isPlayingNow && !playback.isAdBreak)
+    }
+
+    private var absorbedID: String? {
+        guard kind == .local, stats.recentPage == 1, let row = stats.recent.first,
+              let anchor = PlaybackCoordinator.shared.anchor else { return nil }
+        let playStart = anchor.fetchedAt.addingTimeInterval(-Double(anchor.progressMs) / 1000)
+        return RecentLivePlay.absorbs(rowTitle: row.title, rowDate: row.date, localTitle: playback.title, playStart: playStart)
+            ? row.id : nil
+    }
+
+    private var ordinal: Int? {
+        switch kind {
+        case .local: return stats.nowPlayingCount
+        case .remote: return stats.remotePlayingOrdinal(artist: track.artist, title: track.title)
+        case .staleLocal: return nil
+        }
+    }
+
+    private var syncKey: String { "\(kind.rawValue)|\(playback.artist)|\(playback.title)|\(track.artist)|\(track.title)" }
+
+    var body: some View {
         Group {
-            if isLoved || (hovered && canTap) {
+            if kind == .staleLocal {
+                Color.clear.frame(height: 0)
+            } else {
+                HStack(spacing: 10) {
+                    ListenBrainzRowCover(url: cover, size: coverSize, radius: coverRadius)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(track.title).font(.system(size: 13)).lineLimit(1)
+                        Text(track.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    ListenBrainzOrdinal(ordinal: ordinal)
+                    if kind == .local {
+                        ListenBrainzRowHeart(loved: love.loved == true, canTap: love.target != nil || love.debugPreview != nil) {
+                            love.toggle()
+                        }
+                        .onAppear { love.retain() }
+                        .onDisappear { love.release() }
+                    } else {
+                        ListenBrainzRowHeart(loved: love.isRowLoved(track) == true,
+                                             canTap: (love.canWrite || love.debugPreview != nil)
+                                                 && (track.recordingMBID != nil || track.recordingMSID != nil)) {
+                            love.toggleRow(track)
+                        }
+                    }
+                    RecentRowTrailingCell { ListenBrainzPlayingLabel() }
+                        .help(kind == .local ? L10n.t("ListenBrainz 已确认收到这次播放") : L10n.t("在其他设备上播放，ListenBrainz 已收到"))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if let url = stats.trackPageURL(track) { NSWorkspace.shared.open(url) }
+                }
+                .rowHoverHighlight()
+                .trackAppLinksMenu(stats.trackAppLinks(artist: track.artist, title: track.title),
+                                   title: track.title, artist: track.artist, album: track.album)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .onAppear { sync() }
+        .onChange(of: syncKey) { _, _ in sync() }
+        .onChange(of: absorbedID) { _, id in if stats.liveAbsorbedRecentID != id { stats.liveAbsorbedRecentID = id } }
+        .onDisappear { stats.liveAbsorbedRecentID = nil }
+    }
+
+    /// 本机这一首的「第 N 次」跟歌词窗口用同一个键取;换歌、来源切换时重取。
+    private func sync() {
+        if kind == .local { stats.refreshNowPlayingCount(title: playback.title, artist: playback.artist) }
+        if stats.liveAbsorbedRecentID != absorbedID { stats.liveAbsorbedRecentID = absorbedID }
+    }
+}
+
+private struct ListenBrainzRowCover: View {
+    let url: URL?
+    let size: CGFloat
+    let radius: CGFloat
+
+    var body: some View {
+        CachedImage(url: url) {
+            RoundedRectangle(cornerRadius: radius).fill(.quaternary)
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: radius))
+    }
+}
+
+private struct ListenBrainzOrdinal: View {
+    let ordinal: Int?
+
+    var body: some View {
+        if let ordinal {
+            Text(String(format: L10n.t("第 %@ 次"), "\(ordinal)"))
+                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+    }
+}
+
+/// 「正在播放」那一行尾格里的标签;量宽视图里也放一份,样式只写这一处。
+private struct ListenBrainzPlayingLabel: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "waveform").font(.system(size: 10))
+            Text(L10n.t("正在播放"))
+        }
+        .font(.caption)
+        .foregroundStyle(Color.accentColor)
+    }
+}
+
+/// 行尾的心:已喜欢常驻实心,点它取消;没喜欢的只在悬停这一行(`recentRowHovered`)时露出空心。格子固定宽,有没有心行尾都对齐。
+private struct ListenBrainzRowHeart: View {
+    let loved: Bool
+    let canTap: Bool
+    let toggle: () -> Void
+    @Environment(\.recentRowHovered) private var rowHovered
+
+    var body: some View {
+        Group {
+            if loved || (rowHovered && canTap) {
                 Button(action: toggle) {
-                    Image(systemName: isLoved ? "heart.fill" : "heart")
+                    Image(systemName: loved ? "heart.fill" : "heart")
                         .font(.system(size: 11))
-                        .foregroundStyle(isLoved ? Color.red : Color.secondary)
+                        .foregroundStyle(loved ? Color.red : Color.secondary)
                 }
                 .buttonStyle(.glassIcon())
                 .disabled(!canTap)
-                .help(L10n.t(isLoved ? "已在 ListenBrainz 上喜欢" : "在 ListenBrainz 上喜欢"))
-                .accessibilityLabel(L10n.t(isLoved ? "已在 ListenBrainz 上喜欢" : "在 ListenBrainz 上喜欢"))
+                .help(L10n.t(loved ? "已在 ListenBrainz 上喜欢" : "在 ListenBrainz 上喜欢"))
+                .accessibilityLabel(L10n.t(loved ? "已在 ListenBrainz 上喜欢" : "在 ListenBrainz 上喜欢"))
             } else {
                 Color.clear
             }

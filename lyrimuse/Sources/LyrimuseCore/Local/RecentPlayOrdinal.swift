@@ -111,6 +111,10 @@ public final class RecentListMemo {
         public let shown: [Int]
         /// 在 `shown` 上的连播分组(下标指 `shown` 的位置)。
         public let runs: [Range<Int>]
+
+        /// 按连播分好的组,每组是输入里的下标,组里最新那一行在前。两个详情页的最近记录都按它画:组头取第一个下标,
+        /// 展开后的明细取其余几个,次数各取 `counts` 里自己那一格。
+        public var groups: [[Int]] { runs.map { Array(shown[$0]) } }
     }
 
     private struct Input: Equatable {
@@ -150,5 +154,35 @@ public final class RecentListMemo {
         let shown = rows.indices.filter { !(hidden.indices.contains($0) && hidden[$0]) }
         let runs = RecentRepeatRuns.runs(rows: shown.map { pairs[$0] })
         return Result(counts: counts, shown: shown, runs: runs)
+    }
+}
+
+/// 最近记录「正在播放」那一行跟本机这首的关系,ListenBrainz 页那一行用(Last.fm 页的实时行 `LiveScrobbleRow` 是同一套判据)。
+/// 标题比对忽略大小写和首尾空白,歌手不参与(合唱串会被改写)。
+public enum RecentLivePlay {
+    public enum Kind: String, Sendable {
+        /// 本机正在放的就是这一首。
+        case local
+        /// 别的设备在放。
+        case remote
+        /// 本机停在这一首(暂停、在放广告):服务端那条是本机刚才留下的,不显示。
+        case staleLocal
+    }
+
+    public static func sameTitle(_ a: String, _ b: String) -> Bool {
+        a.trimmingCharacters(in: .whitespaces).lowercased() == b.trimmingCharacters(in: .whitespaces).lowercased()
+    }
+
+    /// `localTitle` 是本机播放器当前这首(没有时空串),`localPlaying` 是它此刻在放、不是广告。
+    public static func kind(rowTitle: String, localTitle: String, localPlaying: Bool) -> Kind {
+        guard !localTitle.isEmpty, sameTitle(rowTitle, localTitle) else { return .remote }
+        return localPlaying ? .local : .staleLocal
+    }
+
+    /// 第一页最新那条已完成的收听是不是本机这一次(长歌放到一半已经交了):标题相同、时刻跟本次开播差在 120 秒内
+    /// (同 `PlayCountRecency.currentPlayIsScrobbled`)。是的话那一行由「正在播放」那一行代表,不另显示。
+    public static func absorbs(rowTitle: String, rowDate: Date?, localTitle: String, playStart: Date?) -> Bool {
+        guard !localTitle.isEmpty, sameTitle(rowTitle, localTitle) else { return false }
+        return PlayCountRecency.currentPlayIsScrobbled(newestScrobbleAt: rowDate, playStart: playStart)
     }
 }

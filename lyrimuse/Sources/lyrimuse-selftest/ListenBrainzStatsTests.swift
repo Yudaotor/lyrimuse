@@ -220,6 +220,39 @@ func runListenBrainzStatsTests() {
         expectEqual(overview, ListeningOverview(total: 9, today: 1, week: 3), "模型: 统计卡三个数的键名")
     }
 
+    // ---- 最近记录行对齐 Last.fm:连播分组、「正在播放」那一行(12 章决策 130) ----
+    do {
+        let a = RecentListMemo.Row(artist: "王力宏", title: "戒不了你"), b = RecentListMemo.Row(artist: "陈奕迅", title: "浮夸")
+        let rows = [a, a, b, a, a, a]
+        let totals: [Int?] = [10, 10, 3, 10, 10, 10]
+        let plain = RecentListMemo.compute(rows: rows, rowTotals: totals, preceding: [], hidden: rows.map { _ in false })
+        expectEqual(plain.groups, [[0, 1], [2], [3, 4, 5]], "连播分组: 连续同一首折成一组,组里是输入下标、最新在前")
+        expectEqual(plain.groups.map { $0.map { plain.counts[$0] } }, [[10, 9], [3], [8, 7, 6]],
+                    "连播分组: 组头、明细各取自己那一格的第几次")
+        // 第一行是本机这一次(由「正在播放」那一行代表)、不显示:它下面同曲各行照样把它算进去,分组按剩下的相邻关系。
+        let hidden = RecentListMemo.compute(rows: rows, rowTotals: totals, preceding: [], hidden: [true] + rows.dropFirst().map { _ in false })
+        expectEqual(hidden.groups, [[1], [2], [3, 4, 5]], "连播分组: 被「正在播放」那一行代表的那一行剔掉后再分组,下标仍指输入")
+        expectEqual(hidden.groups.map { $0.map { hidden.counts[$0] } }, [[9], [3], [8, 7, 6]],
+                    "连播分组: 剔掉的那一行仍算进下面同曲各行的次数")
+
+        expectEqual([RecentLivePlay.kind(rowTitle: "戒不了你", localTitle: "戒不了你", localPlaying: true),
+                     RecentLivePlay.kind(rowTitle: " Some Resolve ", localTitle: "some resolve", localPlaying: true),
+                     RecentLivePlay.kind(rowTitle: "戒不了你", localTitle: "戒不了你", localPlaying: false),
+                     RecentLivePlay.kind(rowTitle: "戒不了你", localTitle: "浮夸", localPlaying: true),
+                     RecentLivePlay.kind(rowTitle: "戒不了你", localTitle: "", localPlaying: true)],
+                    [.local, .local, .staleLocal, .remote, .remote],
+                    "正在播放那一行: 标题对得上本机这首且在放 = 本机;本机停在这一首 = 刚才留下的;对不上 / 本机没歌 = 别的设备")
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        expectEqual([RecentLivePlay.absorbs(rowTitle: "戒不了你", rowDate: start.addingTimeInterval(90), localTitle: "戒不了你", playStart: start),
+                     RecentLivePlay.absorbs(rowTitle: "戒不了你", rowDate: start.addingTimeInterval(-300), localTitle: "戒不了你", playStart: start),
+                     RecentLivePlay.absorbs(rowTitle: "浮夸", rowDate: start, localTitle: "戒不了你", playStart: start),
+                     RecentLivePlay.absorbs(rowTitle: "戒不了你", rowDate: start, localTitle: "戒不了你", playStart: nil)],
+                    [true, false, false, false],
+                    "正在播放那一行: 最新那条收听跟本次开播差在 120 秒内才算本机这一次(单曲循环的上一次不算)")
+        expectEqual(ListenBrainzHistory.nowPlayingOrdinal(ready: true, known: 7, newestListenAt: 1_800_000_000, playStart: nil), 8,
+                    "正在播放那一行: 别的设备在放的那一首按还没落进去的这一次算")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -271,6 +304,49 @@ func runListenBrainzStatsTests() {
                     && sourceHas(accounts, "if config.isListenBrainzConfigured, lbBacklog > 0 {")
                     && sourceHas(linked, "LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog)"), true,
                     "侧栏: ListenBrainz 在身份区「关联平台」里、不在实验室里,待重发积压报橙")
+        // 最近记录行对齐 Last.fm(12 章决策 130):点开、悬停、右键、连播折组、相对时间,两页同一份小件。
+        let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
+        let lbRow = sourceBody("private func row(_ entry: Entry,", in: lbSection)
+        expectEqual(sourceHas(lbRow, "if let url = stats.trackPageURL(t) { NSWorkspace.shared.open(url) }")
+                    && sourceHas(lbRow, ".rowHoverHighlight()")
+                    && sourceHas(lbRow, ".trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album)")
+                    && sourceHas(lbRow, ".padding(.leading, indented ? 14 + Self.coverSize : 14)"), true,
+                    "ListenBrainz 最近记录: 行点开录音页、悬停高亮、右键进 App,明细行缩进一个封面宽")
+        let groups = sourceBody("private func recentGroups(", in: lbSection)
+        expectEqual(sourceHas(groups, "ordinalMemo.result(") && sourceHas(groups, "hidden: rows.map { $0.id == absorbed })")
+                    && sourceHas(groups, "result.groups.map {") && sourceHas(groups, "let absorbed = stats.recentPage == 1 ? stats.liveAbsorbedRecentID : nil")
+                    && sourceHas(lbSection, "RecentRepeatBadge(count: repeatCount, expanded: expanded) { onToggleRun?() }")
+                    && sourceHas(lbSection, "Text(LastfmStatsSection.relative(date))")
+                    && sourceHas(lbSection, "RecentTrailingWidthProbe(times: LastfmStatsSection.relativeSamples(), extra: AnyView(ListenBrainzPlayingLabel()))")
+                    && !sourceHas(lbSection, "RelativeDayFormat.timeFormatter"), true,
+                    "ListenBrainz 最近记录: 连播折组和第几次经 RecentListMemo,剔掉本机这一次;「×N」、相对时间、尾格量宽同 Last.fm")
+        let lfSection = code("lyrimuse/LastfmStatsSection.swift")
+        expectEqual(sourceHas(sourceBody("private var recentRuns: [RecentRun]", in: lfSection), "result.groups.map {")
+                    && sourceHas(lfSection, "RecentRepeatBadge(count: repeatCount, expanded: expanded) { onToggle?() }")
+                    && sourceCount(lfSection, ".trackAppLinksMenu(stats.trackAppLinks(") == 2
+                    && !sourceHas(lfSection, "private func repeatBadge("), true,
+                    "最近记录共用件: Last.fm 页的分组、「×N」、历史行和实时行的右键菜单跟 ListenBrainz 页同一份")
+        let playingRow = sourceBody("private struct ListenBrainzPlayingRow: View {", in: lbSection)
+        expectEqual(sourceHas(playingRow, "RecentLivePlay.kind(rowTitle: track.title, localTitle: playback.title,")
+                    && sourceHas(playingRow, "localPlaying: playback.isPlayingNow && !playback.isAdBreak)")
+                    && sourceHas(playingRow, "case .local: return stats.nowPlayingCount")
+                    && sourceHas(playingRow, "case .remote: return stats.remotePlayingOrdinal(artist: track.artist, title: track.title)")
+                    && sourceHas(playingRow, "if kind == .staleLocal {\nColor.clear.frame(height: 0)")
+                    && sourceHas(playingRow, "love.toggle()") && sourceHas(playingRow, ".onAppear { love.retain() }")
+                    && sourceHas(playingRow, ".onDisappear { stats.liveAbsorbedRecentID = nil }")
+                    && sourceHas(playingRow, #"L10n.t("ListenBrainz 已确认收到这次播放") : L10n.t("在其他设备上播放，ListenBrainz 已收到")"#)
+                    && sourceHas(playingRow, ".trackAppLinksMenu(stats.trackAppLinks(artist: track.artist, title: track.title),"), true,
+                    "ListenBrainz 正在播放那一行: 本机在放时带当前这一首的心和次数,别的设备按行自己算,本机停着不显示;悬停说来源、右键进 App")
+        let lbService = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
+        let lfService = code("lyrimuse/Settings/LastfmStatsService.swift")
+        let refresh = sourceBody("func refreshAppLinks() {", in: lbService)
+        expectEqual(sourceHas(refresh, "guard appLinksOnScreen else { return }") && sourceHas(refresh, "guard inputs != appLinksInputs else { return }")
+                    && sourceHas(refresh, "let out = ChartAppLinksResolver.resolve(rows)")
+                    && sourceHas(lfService, "let out = ChartAppLinksResolver.resolve(rows)")
+                    && !sourceBytes(lbService, contain: "EnrichCacheReader.chartAppLinks(") && !sourceBytes(lfService, contain: "EnrichCacheReader.chartAppLinks(")
+                    && sourceHas(lbSection, ".onChange(of: windowVisible) { _, visible in stats.setAppLinksOnScreen(visible) }")
+                    && sourceHas(lbSection, ".onDisappear { stats.setAppLinksOnScreen(false) }"), true,
+                    "右键链接: 两个服务同一份查法,ListenBrainz 那份只在「统计」段在屏上时算、输入没变不重算")
         // 引擎写的待重发队列文件名、入队时刻字段跟 App 读的一样。
         let engine = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse-engine")
         func engineCode(_ name: String) -> String { (try? String(contentsOf: engine.appendingPathComponent(name), encoding: .utf8)) ?? "" }

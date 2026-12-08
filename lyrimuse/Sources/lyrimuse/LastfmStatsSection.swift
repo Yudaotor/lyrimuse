@@ -277,8 +277,8 @@ struct LastfmStatsSection: View {
     /// `track` 是歌曲行的歌名歌手:洛雪按歌名歌手自己搜,不要缓存里的链接,装了就给「播放」「稍后播放」两项(`LXMusicLinks`);
     /// 「稍后播放」的那首另记下来给引擎预解析(`LXMusicPlayLater`)。`search` 是歌手、专辑行在洛雪里搜的字,装了就给「搜索」。
     @ViewBuilder
-    fileprivate static func appLinksMenu(_ links: ChartAppLinks?, artistName: String, track: LXMusicLinks.Track? = nil,
-                                         search: String? = nil) -> some View {
+    static func appLinksMenu(_ links: ChartAppLinks?, artistName: String, track: LXMusicLinks.Track? = nil,
+                             search: String? = nil) -> some View {
         if let url = links?.appleMusic {
             Button(L10n.t("在 Apple Music 中打开")) { Self.openInMusic(url) }
         } else if let url = links?.artistPages?.appleMusic {
@@ -346,7 +346,7 @@ struct LastfmStatsSection: View {
         NSWorkspace.shared.open(url, configuration: config)
     }
 
-    fileprivate static func appLinksHaveMenu(_ links: ChartAppLinks?, track: LXMusicLinks.Track? = nil, search: String? = nil) -> Bool {
+    static func appLinksHaveMenu(_ links: ChartAppLinks?, track: LXMusicLinks.Track? = nil, search: String? = nil) -> Bool {
         if track != nil || search != nil, Self.isInstalled(.lxMusic) { return true }
         if pearTarget(links: links, track: track) != nil { return true }
         guard let links else { return false }
@@ -783,8 +783,8 @@ struct LastfmStatsSection: View {
             rowTotals: history.map { stats.ordinalPlayCountTotal(artist: $0.artist, title: $0.title) },
             preceding: stats.precedingRecentRows()?.filter { $0.date != nil }.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
             hidden: history.map { $0.id == absorbed })
-        return result.runs.map { run in
-            RecentRun(entries: result.shown[run].map { (track: history[$0], count: result.counts[$0]) })
+        return result.groups.map { group in
+            RecentRun(entries: group.map { (track: history[$0], count: result.counts[$0]) })
         }
     }
 
@@ -818,7 +818,7 @@ struct LastfmStatsSection: View {
                 HStack(spacing: 5) {
                     Text(t.title).font(.system(size: 13)).lineLimit(1)
                     if let repeatCount {
-                        repeatBadge(count: repeatCount, expanded: expanded) { onToggle?() }
+                        RecentRepeatBadge(count: repeatCount, expanded: expanded) { onToggle?() }
                     }
                 }
                 Text(t.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
@@ -854,34 +854,7 @@ struct LastfmStatsSection: View {
             if let url = Self.trackURL(artist: t.artist, title: t.title) { NSWorkspace.shared.open(url) }
         }
         .rowHoverHighlight()
-        .modifier(ChartRowContextMenu(enabled: Self.appLinksHaveMenu(stats.trackAppLinks(artist: t.artist, title: t.title),
-                                                                     track: LXMusicLinks.Track(title: t.title, artist: t.artist, album: t.album))) {
-            Self.appLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), artistName: t.artist,
-                              track: LXMusicLinks.Track(title: t.title, artist: t.artist, album: t.album))
-        })
-    }
-
-    /// 组头歌名后面的「×N」:连续听了 N 次,点它展开/收起。自己是一颗按钮 —— 整行的点击是
-    /// 「打开 Last.fm 页面」,子视图的手势优先(同「第 N 次听」那一格)。
-    private func repeatBadge(count: Int, expanded: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 2) {
-                Text(verbatim: "×\(count)").monospacedDigit()
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 7, weight: .bold))
-                    .rotationEffect(.degrees(expanded ? 180 : 0))
-            }
-            .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(SettingsGlassHoverButtonStyle())
-        .settingsCardBackground(cornerRadius: .greatestFiniteMagnitude)
-        .help(expanded ? L10n.t("收起") : String(format: L10n.t("连续收听 %d 次，点按展开每一次"), count))
-        .accessibilityLabel(String(format: L10n.t("连续收听 %d 次，点按展开每一次"), count))
-        .accessibilityValue(expanded ? L10n.t("展开") : L10n.t("收起"))
+        .trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album)
     }
 
     // MARK: - 小件
@@ -1105,7 +1078,7 @@ private let lastfmBrandRed = Color(nsColor: NSColor(name: "LastfmBrandRed") { ap
 /// assign 的是 publisher 发出的**元素值**(新值),不是回头读属性 —— @Published 在
 /// willSet 发射,回读属性拿到的是旧值(项目里实测踩过的坑,见 MenuBarStatusItem 订阅注释)。
 @MainActor
-private final class LiveRowPlayback: ObservableObject {
+final class LiveRowPlayback: ObservableObject {
     @Published private(set) var title = ""
     @Published private(set) var artist = ""
     @Published private(set) var album = ""
@@ -1147,7 +1120,7 @@ private final class LiveRowPlayback: ObservableObject {
 /// 一律经 `RecentRowTrailingCell` 画,宽度取卡片量出来的 `recentTrailingWidth`,即这一格在当前语言下
 /// 可能放的每一种内容(`RecentTrailingWidthProbe`)里最宽的那个,不低于这个保底。中文、繁体最宽的是
 /// 状态标签 58pt,整列就是 62;英文的「Scrobbling now」93pt,整列跟着放宽。新加的语言照样按它自己量。
-private let recentRowTrailingMinWidth: CGFloat = 62
+let recentRowTrailingMinWidth: CGFloat = 62
 
 /// 实时行尾部的状态标签:Last.fm 确认收到了是「正在记录」,还没确认是「正在播放」。
 /// 样式只写这一份:量宽视图 `RecentTrailingWidthProbe` 里的那两份也是它,两边才量得一样宽。
@@ -1165,7 +1138,7 @@ private struct RecentLiveStatusLabel: View {
 
 /// 「最近记录」每行的尾格。宽度取环境里的 `recentTrailingWidth`(卡片按 `RecentTrailingWidthProbe` 量出来的):
 /// 这一行放的是时间还是状态、实时行在不在、状态有没有确认,整列都同宽,「第 N 次听」在哪种语言下都对齐。
-private struct RecentRowTrailingCell<Content: View>: View {
+struct RecentRowTrailingCell<Content: View>: View {
     @Environment(\.recentTrailingWidth) private var width
     @ViewBuilder let content: () -> Content
 
@@ -1177,14 +1150,17 @@ private struct RecentRowTrailingCell<Content: View>: View {
 /// 尾格可能放的每一种内容叠在一起:两个状态标签,和当前语言下相对时间的每一种写法(`RecentRelativeTimeSamples`)。
 /// 卡片在列表下面垫一份,隐形、不进旁白,量出来的宽度经 `RecentTrailingWidthKey` 报给卡片。
 /// 样式必须跟行上一致:状态标签用同一个 `RecentLiveStatusLabel`,相对时间同样是 `.caption` 加等宽数字。
-private struct RecentTrailingWidthProbe: View {
+struct RecentTrailingWidthProbe: View {
     let times: [String]
+    /// 别的页这一格还会放的状态标签(ListenBrainz 页「正在播放」那一行的),一起量。
+    var extra: AnyView?
 
     var body: some View {
         ZStack {
             RecentLiveStatusLabel(confirmed: true)
             RecentLiveStatusLabel(confirmed: false)
             ForEach(times, id: \.self) { Text($0).font(.caption).monospacedDigit() }
+            if let extra { extra }
         }
         .fixedSize()
         .hidden()
@@ -1196,7 +1172,7 @@ private struct RecentTrailingWidthProbe: View {
 }
 
 /// 量宽视图报上来的宽度。
-private struct RecentTrailingWidthKey: PreferenceKey {
+struct RecentTrailingWidthKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
@@ -1207,7 +1183,7 @@ private struct RecentTrailingWidthEnvironmentKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// 「最近记录」尾格的宽度,卡片量好之后往下传给每一行。
-    fileprivate var recentTrailingWidth: CGFloat {
+    var recentTrailingWidth: CGFloat {
         get { self[RecentTrailingWidthEnvironmentKey.self] }
         set { self[RecentTrailingWidthEnvironmentKey.self] = newValue }
     }
@@ -1431,13 +1407,7 @@ private struct LiveScrobbleRow: View {
                 }
                 .environment(\.recentRowHovered, hovered)
                 .onHover { hovered = $0 }
-                .modifier(ChartRowContextMenu(
-                    enabled: LastfmStatsSection.appLinksHaveMenu(stats.trackAppLinks(artist: live.artist, title: live.title),
-                                                                 track: LXMusicLinks.Track(title: live.title, artist: live.artist))) {
-                    LastfmStatsSection.appLinksMenu(stats.trackAppLinks(artist: live.artist, title: live.title),
-                                                    artistName: live.artist,
-                                                    track: LXMusicLinks.Track(title: live.title, artist: live.artist))
-                })
+                .trackAppLinksMenu(stats.trackAppLinks(artist: live.artist, title: live.title), title: live.title, artist: live.artist)
             } else {
                 Color.clear.frame(height: 0)
             }
@@ -1576,6 +1546,46 @@ private struct ChartRowContextMenu<Menu: View>: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+extension View {
+    /// 最近记录一行(两个详情页的历史行、Last.fm 的实时行、ListenBrainz 的「正在播放」行)的右键菜单:进 App 打开 / 播放 / 搜索 /
+    /// 稍后播放,内容同榜单那份(`LastfmStatsSection.appLinksMenu`),一项都没有的行不挂。
+    func trackAppLinksMenu(_ links: ChartAppLinks?, title: String, artist: String, album: String? = nil) -> some View {
+        let track = LXMusicLinks.Track(title: title, artist: artist, album: album)
+        return modifier(ChartRowContextMenu(enabled: LastfmStatsSection.appLinksHaveMenu(links, track: track)) {
+            LastfmStatsSection.appLinksMenu(links, artistName: artist, track: track)
+        })
+    }
+}
+
+/// 最近记录连播组组头歌名后面的「×N」:连续听了 N 次,点它展开 / 收起。自己是一颗按钮:整行的点击是打开这首歌的页面,
+/// 子视图的手势优先。两个详情页共用。
+struct RecentRepeatBadge: View {
+    let count: Int
+    let expanded: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 2) {
+                Text(verbatim: "×\(count)").monospacedDigit()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 7, weight: .bold))
+                    .rotationEffect(.degrees(expanded ? 180 : 0))
+            }
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(SettingsGlassHoverButtonStyle())
+        .settingsCardBackground(cornerRadius: .greatestFiniteMagnitude)
+        .help(expanded ? L10n.t("收起") : String(format: L10n.t("连续收听 %d 次，点按展开每一次"), count))
+        .accessibilityLabel(String(format: L10n.t("连续收听 %d 次，点按展开每一次"), count))
+        .accessibilityValue(expanded ? L10n.t("展开") : L10n.t("收起"))
     }
 }
 

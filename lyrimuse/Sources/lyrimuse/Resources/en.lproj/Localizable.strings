@@ -220,6 +220,7 @@
 "Last.fm 账号建议" = "Last.fm Account Suggestions";
 "Last.fm 返回错误：%@" = "Last.fm returned an error: %@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz hasn’t recalculated this range yet, so recent listens may be missing";
+"ListenBrainz 已确认收到这次播放" = "ListenBrainz has acknowledged this play";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz is connected to Spotify and imports its listens; exclude Spotify here";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz is importing from Last.fm, so each song is recorded twice";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: hand your lyrics to the Muse";
@@ -1047,6 +1048,7 @@
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Adds a line under the main lyric. Translation and Romanization match the current line; Next Line shows the upcoming one, and the expanded area then no longer repeats the next-line preview. The lyric row grows when space runs short";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "In your WeCom group: Group Settings → Group Bots → Add a Bot, then copy the webhook URL after creating it. No extra signature setup is needed";
 "在其他设备上播放，Last.fm 已收到" = "Playing on another device; Last.fm has received it";
+"在其他设备上播放，ListenBrainz 已收到" = "Playing on another device; ListenBrainz has received it";
 "在列表中显示" = "Show in List";
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Adds a Lyrimuse button to the Control Strip; tap it to show lyrics";
 "在后台下载，空闲时自动安装" = "Downloads in the background and installs when you’re away";

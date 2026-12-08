@@ -220,6 +220,7 @@
 "Last.fm 账号建议" = "Suggestions pour le compte Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm a renvoyé une erreur : %@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz n’a pas encore recalculé cette période ; les écoutes récentes peuvent manquer";
+"ListenBrainz 已确认收到这次播放" = "ListenBrainz a confirmé cette écoute";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz est connecté à Spotify et importe ses écoutes ; excluez Spotify ici";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz importe depuis Last.fm : chaque morceau est enregistré deux fois";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse : confiez vos paroles à la Muse";
@@ -1047,6 +1048,7 @@
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Ajoute une ligne sous les paroles principales. « Traduction » et « Romanisation » suivent la ligne actuelle ; « Ligne suivante » affiche la prochaine, et la zone développée ne répète alors plus l’aperçu de la ligne suivante. La rangée de paroles s’agrandit si la place manque";
 "在企业微信群中：群设置 → 群机器人 → 添加机器人，创建后拷贝 Webhook 地址，无需额外的签名设置" = "Dans votre groupe WeCom : Réglages du groupe → Bots du groupe → Ajouter un bot, puis copiez l’URL du webhook une fois le bot créé. Aucune signature à configurer";
 "在其他设备上播放，Last.fm 已收到" = "Lecture sur un autre appareil ; Last.fm l’a reçue";
+"在其他设备上播放，ListenBrainz 已收到" = "Lecture sur un autre appareil ; ListenBrainz l’a reçue";
 "在列表中显示" = "Afficher dans la liste";
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Ajoute un bouton Lyrimuse à la Control Strip ; touchez-le pour afficher les paroles";
 "在后台下载，空闲时自动安装" = "Téléchargement en arrière-plan, installation quand vous êtes absent";

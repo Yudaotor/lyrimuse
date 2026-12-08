@@ -338,7 +338,7 @@ func runPearDesktopTests() {
         expectEqual(sourceHas(source, "? PearDesktopAdSkip.adSlot()"), true, "Pear 接线: Pear 的广告计数取跳广告门槛读到的徽章")
         let menu = src("lyrimuse/LastfmStatsSection.swift")
         expectEqual(sourceHas(menu, "if let pear = Self.pearTarget(links: links, track: track) {")
-                    && sourceHas(sourceBody("fileprivate static func appLinksHaveMenu(", in: menu), "if pearTarget(links: links, track: track) != nil { return true }"),
+                    && sourceHas(sourceBody("static func appLinksHaveMenu(", in: menu), "if pearTarget(links: links, track: track) != nil { return true }"),
                     true, "Pear 接线: 榜单右键给「在 Pear Desktop 中播放 / 稍后播放」,有它时这一行能弹菜单")
         expectEqual(sourceHas(sourceBody("fileprivate static func pearTarget(", in: menu), "PearDesktopAPI.shared.canControl()"), true,
                     "Pear 接线: 只在它开着、接口能用时出")

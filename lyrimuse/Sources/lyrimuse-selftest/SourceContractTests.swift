@@ -6952,8 +6952,9 @@ func runSourceContractIdentityTests() {
         expectEqual(stats.contains("k.hasPrefix(ChartKind.tracks.rawValue + \"|\") || k.hasPrefix(ChartKind.albums.rawValue + \"|\")")
                     && stats.contains("if merged, snap.mergedChartVersion != Self.mergedChartVersion { continue }"), true,
                     "Last.fm 榜单: 歌曲榜、专辑榜的合并口径版本不对时不带回新鲜戳(打开就按新口径重取)")
-        expectEqual(stats.components(separatedBy: "links = ChartAppLinks.merged(artist: row.artist, name: row.name, variants: row.variants)")
-                        .count - 1, 2,
+        // 逐行查链接那一段在两个服务共用的 ChartAppLinksResolver 里(12 章决策 130)。
+        expectEqual(code("Settings/ChartAppLinksResolver.swift").components(
+                        separatedBy: "links = ChartAppLinks.merged(artist: row.artist, name: row.name, variants: row.variants)").count - 1, 2,
                     "Last.fm 榜单: 专辑行、歌曲行的右键链接都按字段拼几种写法查到的(ChartAppLinks.merged)")
         // 取数一开始就盖新鲜戳:正在取的榜单存快照时不带戳,标「正在取」要跟盖戳同步(不能等后台任务开跑)
         expectEqual(stats.contains("fetchedAt: fetchedAt.filter { Self.persistedFetchedAtKeys.contains($0.key) && !chartLoadingKeys.contains($0.key) }"),

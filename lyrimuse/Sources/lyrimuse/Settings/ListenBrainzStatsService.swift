@@ -63,9 +63,21 @@ final class ListenBrainzStatsService: ObservableObject {
 
     @Published private(set) var overview: ListeningOverview?
     @Published private(set) var weekIsLowerBound = false
-    @Published private(set) var recent: [ListeningRecentTrack] = []
+    @Published private(set) var recent: [ListeningRecentTrack] = [] {
+        didSet { refreshAppLinks() }
+    }
     /// `playing-now` 报的正在播放那一首(可能是别的设备在放);没有时 nil。
-    @Published private(set) var nowPlaying: ListeningRecentTrack?
+    @Published private(set) var nowPlaying: ListeningRecentTrack? {
+        didSet { refreshAppLinks() }
+    }
+    /// 第一页最新那条收听就是本机这一次(长歌放到一半已经交了)时它的 id:列表不另显示这一行,由「正在播放」那一行代表
+    /// (`RecentLivePlay.absorbs`)。「正在播放」那一行自己算好写回来,同 Last.fm 的 `liveAbsorbedRecentID`。
+    @Published var liveAbsorbedRecentID: String?
+    /// 最近记录每一行、「正在播放」那一行能直接进 App 打开的目标(右键菜单),键见 `ChartAppLinksResolver.key`。
+    @Published private(set) var appLinks: [String: ChartAppLinks] = [:]
+    private var appLinksInputs: ChartAppLinksResolver.Inputs?
+    /// 「统计」段此刻在不在屏上(挂着、且设置窗口看得见)。不在时不算:建链接索引要几百毫秒主线程。
+    private var appLinksOnScreen = false
     @Published private(set) var recentPage = 1
     @Published private(set) var recentTotalPages = 1
     @Published private(set) var recentPaging = false
@@ -562,6 +574,48 @@ final class ListenBrainzStatsService: ObservableObject {
         known(artist: artist, title: title)?.count
     }
 
+    /// 别的设备在放的那一首是第几次(还没落进 ListenBrainz 的这一次算上);汇总没建成时 nil。不动 `nowPlayingCount`:
+    /// 那一格是本机这一首的,歌词窗口、灵动岛也读它。
+    func remotePlayingOrdinal(artist: String, title: String) -> Int? {
+        guard let k = known(artist: artist, title: title) else { return nil }
+        return ListenBrainzHistory.nowPlayingOrdinal(ready: true, known: k.count, newestListenAt: k.newest, playStart: nil)
+    }
+
+    // MARK: - 右键菜单的链接
+
+    func setAppLinksOnScreen(_ onScreen: Bool) {
+        guard onScreen != appLinksOnScreen else { return }
+        appLinksOnScreen = onScreen
+        if onScreen {
+            refreshAppLinks()
+        } else {
+            // 算好的 appLinks 留着:行和缓存版本都没变时直接用,变了本来就要按新版本重建。
+            EnrichCacheReader.releaseChartLinkIndex()
+        }
+    }
+
+    func trackAppLinks(artist: String, title: String) -> ChartAppLinks? {
+        appLinks[ChartAppLinksResolver.key(kind: .tracks, artist: artist, name: title)]
+    }
+
+    /// 给当前这页最近记录和「正在播放」那一行算一遍(查法同 Last.fm 那份,`ChartAppLinksResolver`)。不在屏上不算;
+    /// 行、本机缓存、平台主页缓存、别名表都没变就不重算;本机缓存还没解过时交给后台解,解好再来。
+    func refreshAppLinks() {
+        guard appLinksOnScreen else { return }
+        var rows: [String: ChartAppLinksResolver.Row] = [:]
+        for t in [nowPlaying].compactMap({ $0 }) + recent {
+            let key = ChartAppLinksResolver.key(kind: .tracks, artist: t.artist, name: t.title)
+            if rows[key] == nil { rows[key] = .init(kind: .tracks, artist: t.artist, name: t.title) }
+        }
+        let inputs = ChartAppLinksResolver.Inputs(rows: rows, aliasRevision: LastfmStatsService.shared.localAliasRevision)
+        guard inputs != appLinksInputs else { return }
+        if !EnrichCacheReader.hasDecodedEntries,
+           EnrichCacheReader.prepareCoverLookupsInBackground({ [weak self] in self?.refreshAppLinks() }) { return }
+        appLinksInputs = inputs
+        let out = ChartAppLinksResolver.resolve(rows)
+        if out != appLinks { appLinks = out }
+    }
+
     /// 第 2 页起,前几页的行(这一轮会话里取到过的);缺一页就 nil,那一页不显示「第 N 次」。
     func precedingRows() -> [ListeningRecentTrack]? {
         guard recentPage >= 2 else { return [] }
@@ -638,10 +692,33 @@ final class ListenBrainzStatsService: ObservableObject {
             "nowPlaying": nowPlaying.map { "\($0.artist) - \($0.title)" as Any } ?? NSNull(),
             "preview": debugPreview.map { $0.rawValue as Any } ?? NSNull(),
             "firstRows": recent.prefix(3).map { "\($0.artist) - \($0.title)" },
+            "playingRow": playingRowDebug,
+            "absorbedRecentID": (liveAbsorbedRecentID as Any?) ?? NSNull(),
+            "appLinks": appLinks.keys.sorted().prefix(5).map { key in
+                [key: Self.linkFields(appLinks[key])] as [String: Any]
+            },
+            "appLinksRows": appLinks.count,
             "charts": chartsModel.debugState,
         ]
         if let until = rateLimitedUntil { out["rateLimitedUntil"] = ISO8601DateFormatter().string(from: until) }
         return out
+    }
+
+    /// 「正在播放」那一行此刻算成哪种(本机在放 / 别的设备 / 本机停着不显示)、显示第几次;没有这一行时 NSNull。
+    private var playingRowDebug: Any {
+        guard let playing = nowPlaying else { return NSNull() }
+        let pc = PlaybackCoordinator.shared
+        let kind = RecentLivePlay.kind(rowTitle: playing.title, localTitle: pc.title,
+                                       localPlaying: pc.isPlayingNow && !pc.isCurrentTrackAdBreak)
+        let ordinal: Int? = kind == .local ? nowPlayingCount
+            : kind == .remote ? remotePlayingOrdinal(artist: playing.artist, title: playing.title) : nil
+        return ["kind": kind.rawValue, "ordinal": (ordinal as Any?) ?? NSNull(), "row": "\(playing.artist) - \(playing.title)"]
+    }
+
+    private static func linkFields(_ links: ChartAppLinks?) -> [String] {
+        guard let l = links else { return [] }
+        return [("appleMusic", l.appleMusic != nil), ("spotify", l.spotify != nil), ("kkbox", l.kkbox != nil),
+                ("kaset", l.kaset != nil), ("qq", l.qqSongMID != nil)].filter(\.1).map(\.0)
     }
 }
 
