@@ -1385,13 +1385,16 @@ func runSettingsInteractionTests() {
         let row = sourceBody("struct LinkedPlatformsRow: View {", in: linked)
         let stack = sourceBody("struct LinkedPlatformsStack: View {", in: linked)
         expectEqual(sourceHas(row, "let alert = LinkedPlatforms.alertIndex(platforms.map(\\.state)).map { platforms[$0] }")
-                        && sourceHas(row, "LinkedPlatformsStack(platforms: platforms, expanded: LinkedPlatforms.expanded(selected: current != nil, hovering: hovering || debugHovering, reduceMotion: reduceMotion), animated: !reduceMotion, current: current, hovered: hoveredPlatform ?? debugHoveredPlatform, open: open)")
+                        && sourceHas(row, "LinkedPlatformsStack(platforms: platforms, expanded: LinkedPlatforms.expanded(selected: spreadForPage, hovering: hovering || debugHovering, reduceMotion: reduceMotion), animated: !reduceMotion, current: current, hovered: hoveredPlatform ?? debugHoveredPlatform, open: open)")
                         && sourceHas(row, ".help(summary)"), true,
                     "关联平台(契约): 行尾提示取最严重的,停在平台页时散开、减弱动态效果时悬停不弹开,悬停说明逐个写平台")
-        expectEqual(sourceHas(stack, ".animation(animated ? .spring(response: 0.34, dampingFraction: 0.58) : nil, value: expanded)")
+        expectEqual(sourceHas(stack, "static let spreadAnimation = Animation.spring(response: 0.34, dampingFraction: 0.58)")
+                        && sourceHas(stack, ".animation(animated ? Self.spreadAnimation : nil, value: expanded)")
+                        && sourceHas(row, "_spreadForPage = State(initialValue: current != nil)")
+                        && sourceHas(row, ".onChange(of: current != nil) { _, selected in withAnimation(reduceMotion ? nil : LinkedPlatformsStack.spreadAnimation) { spreadForPage = selected } }")
                         && sourceHas(stack, "let spacing = LinkedPlatforms.spacing(expanded: expanded)")
                         && sourceHas(stack, ".padding(.leading, LinkedPlatforms.stackInset(count: platforms.count, expanded: expanded)) .frame(width: LinkedPlatforms.iconSlotWidth(count: platforms.count), height: Self.size, alignment: .leading)"), true,
-                    "关联平台(契约): 进出平台页的散开 / 叠放跟悬停走同一个弹簧(减弱动态效果时不动画),图标位按散开宽度留、文字不挪")
+                    "关联平台(契约): 进出平台页的散开 / 叠放跟悬停走同一个弹簧(进平台页那次在 onChange 里显式 withAnimation,List 选中那次更新不认隐式动画;减弱动态效果时不动画),图标位按散开宽度留、文字不挪")
         expectEqual(sourceHas(row, "Button { open(rowTarget) } label: {")
                         && sourceHas(row, ".buttonStyle(.plain) .overlay(alignment: .leading) { LinkedPlatformsStack(")
                         && sourceHas(stack, "Button { open?(platform.destination) } label: { circle(platform, index: index, spacing: spacing)"), true,

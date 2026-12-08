@@ -97,6 +97,13 @@ struct LinkedPlatformsRow: View {
     let rowTarget: AccountDestination
     let open: (AccountDestination) -> Void
 
+    init(current: AccountDestination?, rowTarget: AccountDestination, open: @escaping (AccountDestination) -> Void) {
+        self.current = current
+        self.rowTarget = rowTarget
+        self.open = open
+        _spreadForPage = State(initialValue: current != nil)
+    }
+
     @ObservedObject private var config = ConfigStore.shared
     @ObservedObject private var lbStatus = ListenBrainzSubmitStatusWatcher.shared
     @ObservedObject private var discord = DiscordPresenceController.shared
@@ -110,6 +117,9 @@ struct LinkedPlatformsRow: View {
     @State private var debugHovering = false
     /// `debug/hover-note?q=` 的查询词只落在一个平台那一句里时:当作指针停在那个圆标上。
     @State private var debugHoveredPlatform: AccountDestination?
+    /// 停在平台页、圆标该散开:跟着 `current` 走,但在 `onChange` 里用 `withAnimation` 改。侧栏 List 把这一行设成选中的那次更新里
+    /// `.animation(_:value:)` 不起作用,直接拿 `current != nil` 算散开,进平台页时会一下跳开(出平台页倒有动画)。见 14 章决策 320。
+    @State private var spreadForPage: Bool
 
     /// 侧栏宽度按它算(SettingsSidebarWidth)。
     static var title: String { L10n.t("关联平台") }
@@ -142,7 +152,7 @@ struct LinkedPlatformsRow: View {
         .buttonStyle(.plain)
         .overlay(alignment: .leading) {
             LinkedPlatformsStack(platforms: platforms,
-                                 expanded: LinkedPlatforms.expanded(selected: current != nil, hovering: hovering || debugHovering,
+                                 expanded: LinkedPlatforms.expanded(selected: spreadForPage, hovering: hovering || debugHovering,
                                                                     reduceMotion: reduceMotion),
                                  animated: !reduceMotion, current: current,
                                  hovered: hoveredPlatform ?? debugHoveredPlatform, open: open) { destination, inside in
@@ -157,6 +167,9 @@ struct LinkedPlatformsRow: View {
         .onHover { inside in
             hovering = inside
             if !inside { hoveredPlatform = nil }
+        }
+        .onChange(of: current != nil) { _, selected in
+            withAnimation(reduceMotion ? nil : LinkedPlatformsStack.spreadAnimation) { spreadForPage = selected }
         }
         .help(summary)
         .accessibilityElement(children: .combine)
@@ -207,6 +220,9 @@ struct LinkedPlatformsStack: View {
 
     @Environment(\.backgroundProminence) private var backgroundProminence
 
+    /// 叠放和弹开之间的弹簧:悬停、进出平台页都用它。
+    static let spreadAnimation = Animation.spring(response: 0.34, dampingFraction: 0.58)
+
     private static let size = LinkedPlatforms.circleSize
     /// 压住处那圈缝的宽度。
     private static let ring: CGFloat = 1.5
@@ -241,7 +257,7 @@ struct LinkedPlatformsStack: View {
         }
         .padding(.leading, LinkedPlatforms.stackInset(count: platforms.count, expanded: expanded))
         .frame(width: LinkedPlatforms.iconSlotWidth(count: platforms.count), height: Self.size, alignment: .leading)
-        .animation(animated ? .spring(response: 0.34, dampingFraction: 0.58) : nil, value: expanded)
+        .animation(animated ? Self.spreadAnimation : nil, value: expanded)
         .animation(animated ? .easeOut(duration: 0.12) : nil, value: hoveredIndex)
         .accessibilityHidden(true)
     }
