@@ -1516,7 +1516,7 @@ func runDeepLinkTests() {
         // 点 Dock 不把压着的窗口摆出来(14 章决策 313)。
         let watch = sourceBody("private static func watchActivation() {", in: activation)
         expectEqual([sourceHas(sourceBody("private static func hide(", in: activation),
-                               "window.level = invisibleLevel watchActivation() }"),
+                               "window.level = invisibleLevel watchActivation()"),
                      sourceHas(watch, "NSApplication.willBecomeActiveNotification, object: nil, queue: nil) { _ in MainActor.assumeIsolated { isActivating = true } }"),
                      sourceHas(watch, "NSApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in DispatchQueue.main.async { MainActor.assumeIsolated { isActivating = false handKeyAwayFromHidden() } } }"),
                      sourceHas(sourceBody("private static func handKeyAwayFromHidden() {", in: activation),
@@ -1526,6 +1526,22 @@ func runDeepLinkTests() {
                                "let open = openAuxiliaryWindows().filter { !WindowActivation.isHidden($0) }")],
                     [true, true, true, true, true],
                     "隐身开窗: App 切到前台那一下当 key 不还原,切完 key 交给看得见的窗口,点 Dock 不摆出压着的窗口")
+        // 切前台后压着的那扇仍是 key 时,主菜单「设置…」/「窗口」菜单再摆它不发 didBecomeKey:菜单发 action 之前就还原(14 章决策 314)。
+        let menuWatch = sourceBody("private static func watchMenuActions() {", in: activation)
+        expectEqual([sourceHas(sourceBody("private static func hide(", in: activation),
+                               "watchActivation() watchMenuActions() }"),
+                     sourceHas(menuWatch, "NSMenu.willSendActionNotification, object: nil, queue: nil)"),
+                     sourceHas(menuWatch, "guard !isInvisible, let item = note.userInfo?[\"MenuItem\"] as? NSMenuItem else { return }"),
+                     sourceHas(menuWatch, "if MenuBarSceneActions.isSettingsItem(item) { reveal(scene: \"settings\") }"),
+                     sourceHas(menuWatch, "if let window = item.target as? NSWindow { restore(ObjectIdentifier(window)) }"),
+                     sourceHas(sourceBody("private static func mainMenuSettingsItem() -> NSMenuItem? {",
+                                          in: source("lyrimuse/MenuBar/MenuBarSceneActions.swift")),
+                               "submenu.items.first(where: isSettingsItem)"),
+                     sourceHas(sourceBody("static func isSettingsItem(_ item: NSMenuItem) -> Bool {",
+                                          in: source("lyrimuse/MenuBar/MenuBarSceneActions.swift")),
+                               "item.keyEquivalent == \",\" && item.keyEquivalentModifierMask == .command")],
+                    [true, true, true, true, true, true, true],
+                    "隐身开窗: 主菜单「设置…」和「窗口」菜单发 action 之前还原压着的窗口,不靠 didBecomeKey")
         // 菜单栏面板隐身打开(14 章决策 262):面板不是场景窗,由面板自己认场景名、上屏前压下;不装「点到外面就收」那几样;
         // 状态栏不反白、不挡重建和悬停三键;用户自己开着的面板不动;隐身那扇被正常请求收掉后照常打开;debug/restore 收掉。
         let panelSource = source("lyrimuse/MenuBar/MenuBarPanel.swift")

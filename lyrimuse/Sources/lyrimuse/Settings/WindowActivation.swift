@@ -25,6 +25,7 @@ enum WindowActivation {
     /// 点灵动岛封面这类自己激活的按钮)都会轮到它。这一下不是用户打开它,压着的窗口不还原。见 14 章决策 313。
     private static var isActivating = false
     private static var activationObservers: [NSObjectProtocol] = []
+    private static var menuActionObserver: NSObjectProtocol?
     /// 自己管开收、收起只 orderOut、下次现建的隐身窗口(菜单栏面板和编辑时旁边的「可添加」):上屏前压下,收起时 `releaseOwned`。
     /// 不进 `hidden`:那一套靠 willClose 和正常打开同一场景还原层级,这两扇收起就丢,不用还原。
     private static var ownedHidden: Set<ObjectIdentifier> = []
@@ -224,6 +225,7 @@ enum WindowActivation {
         }
         // 不经 `prepareOpen` 的开窗入口(设置里的「打开歌词管理」、引导里的「打开设置」、主菜单 ⌘,)把压着的窗口当 key 摆出来时
         // 还回原层级:不然用户打开的窗口看不见,键盘输入却落在墙纸后面那扇里。隐身开窗那一小段里、App 切到前台那一下成为 key 的不算。
+        // 已经是 key 的窗口再摆出来不发这个通知,主菜单那几条另由 `watchMenuActions` 还原。
         let becameKey = center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { _ in
             MainActor.assumeIsolated {
                 guard !isInvisible, !isActivating else { return }
@@ -233,6 +235,7 @@ enum WindowActivation {
         hidden[key] = HiddenWindow(window: window, level: original, scene: scene, observers: [pin, close, becameKey])
         window.level = invisibleLevel
         watchActivation()
+        watchMenuActions()
     }
 
     /// 盯 App 切到前台(`isActivating`)。第一次压窗口时装上,之后一直留着。
@@ -253,6 +256,21 @@ enum WindowActivation {
                 }
             },
         ]
+    }
+
+    /// 主菜单发出 action 之前还原它要摆出来的压着的窗口:「设置…」(⌘, 或点菜单)还原设置窗口,「窗口」菜单点到的那扇还原它自己。
+    /// 不能只靠成为 key 的观察者:切到前台时没有看得见的窗口接走 key,压着的那扇就一直是 key,再对它 `makeKeyAndOrderFront`
+    /// 不发 didBecomeKey,窗口留在墙纸后面。开窗入口自己发「设置…」的 action(`presentSettings`)不经 NSMenu,不触发这个通知。
+    /// 见 14 章决策 314。第一次压窗口时装上,之后一直留着。
+    private static func watchMenuActions() {
+        guard menuActionObserver == nil else { return }
+        menuActionObserver = NotificationCenter.default.addObserver(forName: NSMenu.willSendActionNotification, object: nil, queue: nil) { note in
+            MainActor.assumeIsolated {
+                guard !isInvisible, let item = note.userInfo?["MenuItem"] as? NSMenuItem else { return }
+                if MenuBarSceneActions.isSettingsItem(item) { reveal(scene: "settings") }
+                if let window = item.target as? NSWindow { restore(ObjectIdentifier(window)) }
+            }
+        }
     }
 
     /// 切到前台后 key 落在压着的窗口上:交给最前面一扇用户看得见的普通窗口,键盘输入别落进墙纸后面那扇。一扇都没有就不动。
