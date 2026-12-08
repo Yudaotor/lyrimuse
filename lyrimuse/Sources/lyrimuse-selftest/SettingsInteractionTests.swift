@@ -1275,8 +1275,18 @@ func runSettingsInteractionTests() {
         expectEqual(LinkedPlatforms.stackWidth(count: 2, expanded: false), 34, "叠放圆标: 两个 20pt 圆标平时压掉 30%")
         expectEqual(LinkedPlatforms.iconSlotWidth(count: 2), LinkedPlatforms.stackWidth(count: 2, expanded: true), "叠放圆标: 图标位按弹开时留,弹开前后文字不挪")
         expectEqual([LinkedPlatforms.iconSlotWidth(count: 1), LinkedPlatforms.iconSlotWidth(count: 0)], [20, 20], "叠放圆标: 只有一个平台时跟别的行的图标一样宽")
-        expectEqual([LinkedPlatforms.slotLeading(count: 1), LinkedPlatforms.slotLeading(count: 2) + (LinkedPlatforms.iconSlotWidth(count: 2) - LinkedPlatforms.stackWidth(count: 2, expanded: false)) / 2],
+        expectEqual([LinkedPlatforms.slotLeading(count: 1), LinkedPlatforms.slotLeading(count: 2) + LinkedPlatforms.stackInset(count: 2, expanded: false)],
                     [LinkedPlatforms.labelIconInset, LinkedPlatforms.labelIconInset], "叠放圆标: 平时最左边那个圆标跟别的行的图标左对齐")
+        expectEqual([LinkedPlatforms.stackInset(count: 2, expanded: true), LinkedPlatforms.stackInset(count: 1, expanded: false)], [0, 0],
+                    "叠放圆标: 弹开时贴着图标位左边;只有一个平台时不缩进")
+        expectEqual(LinkedPlatforms.slotLeading(count: 2), LinkedPlatforms.labelIconInset - LinkedPlatforms.maxLeftReach,
+                    "叠放圆标: 弹开时往左最多伸 maxLeftReach(选中环不碰侧栏选中底色左边),多出来的往右")
+        expectEqual(LinkedPlatforms.stackInset(count: 2, expanded: false) + LinkedPlatforms.stackWidth(count: 2, expanded: false) <= LinkedPlatforms.iconSlotWidth(count: 2),
+                    true, "叠放圆标: 平时叠着的圆标整个落在图标位里")
+        let ringReach = LinkedPlatforms.selectionRingGap + LinkedPlatforms.selectionRingWidth
+        let hoverGrowth = LinkedPlatforms.circleSize * (LinkedPlatforms.hoverScale - 1) / 2
+        expectEqual(LinkedPlatforms.expandedGap - ringReach - hoverGrowth >= 1, true,
+                    "叠放圆标: 弹开间距容得下选中环和相邻那个悬停放大,还留缝(不贴、状态点不压环)")
         expectEqual(LinkedPlatforms.textOffset(count: 2), LinkedPlatforms.slotLeading(count: 2) + LinkedPlatforms.iconSlotWidth(count: 2) + LinkedPlatforms.textGap, "叠放圆标: 文字接在按弹开时留的图标位后面")
         let lists = ["listenbrainz", "discord"]
         expectEqual(LinkedPlatforms.rowTarget(current: nil, remembered: nil, platforms: lists), "listenbrainz",
@@ -1380,7 +1390,7 @@ func runSettingsInteractionTests() {
                     "关联平台(契约): 行尾提示取最严重的,停在平台页时散开、减弱动态效果时悬停不弹开,悬停说明逐个写平台")
         expectEqual(sourceHas(stack, ".animation(animated ? .spring(response: 0.34, dampingFraction: 0.58) : nil, value: expanded)")
                         && sourceHas(stack, "let spacing = LinkedPlatforms.spacing(expanded: expanded)")
-                        && sourceHas(stack, ".frame(width: LinkedPlatforms.iconSlotWidth(count: platforms.count), height: Self.size)"), true,
+                        && sourceHas(stack, ".padding(.leading, LinkedPlatforms.stackInset(count: platforms.count, expanded: expanded)) .frame(width: LinkedPlatforms.iconSlotWidth(count: platforms.count), height: Self.size, alignment: .leading)"), true,
                     "关联平台(契约): 进出平台页的散开 / 叠放跟悬停走同一个弹簧(减弱动态效果时不动画),图标位按散开宽度留、文字不挪")
         expectEqual(sourceHas(row, "Button { open(rowTarget) } label: {")
                         && sourceHas(row, ".buttonStyle(.plain) .overlay(alignment: .leading) { LinkedPlatformsStack(")

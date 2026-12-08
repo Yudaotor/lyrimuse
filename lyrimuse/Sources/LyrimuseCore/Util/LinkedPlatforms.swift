@@ -68,8 +68,9 @@ public enum LinkedPlatforms {
     public static let circleSize: CGFloat = 20
     /// 平时相邻两个圆标压住对方的比例(占直径)。
     public static let overlap: CGFloat = 0.3
-    /// 弹开后相邻两个圆标之间的空隙。
-    public static let expandedGap: CGFloat = 3
+    /// 弹开后相邻两个圆标之间的空隙。要容得下选中环(外沿离圆标 `selectionRingGap + selectionRingWidth`)加上相邻那个悬停放大后多出来的半径,
+    /// 还留一点缝;再窄,环贴着相邻圆标、左边那个的状态点压到右边那个的环上。见 14 章决策 320。
+    public static let expandedGap: CGFloat = 6
 
     /// 圆标之间的间距:平时是负的(互相压一点),弹开后是 `expandedGap`。
     public static func spacing(expanded: Bool) -> CGFloat {
@@ -92,10 +93,22 @@ public enum LinkedPlatforms {
     /// 图标位右边到文字的距离。
     public static let textGap: CGFloat = 6
 
-    /// 图标位左边离行内容左边多远:圆标在图标位里居中,平时最左边那个跟别的行的图标左对齐,弹开时往两边各散开一半
-    /// (往左伸进行的留白里)。
+    /// 弹开时最左边那个圆标最多往左伸多远(伸进行的留白里):再多,它外面的选中环就碰到侧栏选中底色的左边。
+    public static let maxLeftReach: CGFloat = 4.5
+
+    /// 弹开时最左边那个圆标比平时往左挪多远:两边各散开一半,往左最多 `maxLeftReach`,其余往右。
+    public static func leftReach(count: Int) -> CGFloat {
+        min(maxLeftReach, (iconSlotWidth(count: count) - max(circleSize, stackWidth(count: count, expanded: false))) / 2)
+    }
+
+    /// 圆标离图标位左边多远:弹开时贴着左边,平时缩进 `leftReach`,最左边那个跟别的行的图标左对齐。
+    public static func stackInset(count: Int, expanded: Bool) -> CGFloat {
+        expanded ? 0 : leftReach(count: count)
+    }
+
+    /// 图标位左边离行内容左边多远:平时最左边那个圆标跟别的行的图标左对齐,弹开时往左伸 `leftReach`。
     public static func slotLeading(count: Int) -> CGFloat {
-        labelIconInset - (iconSlotWidth(count: count) - max(circleSize, stackWidth(count: count, expanded: false))) / 2
+        labelIconInset - leftReach(count: count)
     }
 
     /// 文字左边离行内容左边多远。侧栏宽度按它算(`SettingsSidebarWidth`)。

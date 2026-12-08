@@ -192,7 +192,8 @@ private struct LinkedPlatformAccessibilityActions: ViewModifier {
 }
 
 /// 叠放的平台圆标,每个圆标是一颗按钮,点了进那个平台页。平时互相压一点(左边的压在右边上面,压住的地方留一圈缝),弹开时间距变成
-/// 正的、每个圆标右下角亮状态点。宽度按弹开时留(`LinkedPlatforms.iconSlotWidth`),圆标在里面居中,弹开时往两边散开、后面的文字不挪。
+/// 正的、每个圆标右下角亮状态点。宽度按弹开时留(`LinkedPlatforms.iconSlotWidth`),弹开时往两边散开(往左最多 `maxLeftReach`,
+/// `stackInset`)、后面的文字不挪。
 /// 指针停在某个圆标上时它放大一点、别的淡下去(`LinkedPlatforms.emphasis`,有 `current` 时不淡);`current` 那个外面多一圈选中环,
 /// 行选中铺着强调色底时换成白色。叠放和弹开之间(含进出平台页)走同一个弹簧动画,`animated` 为 false 时直接切换。
 struct LinkedPlatformsStack: View {
@@ -238,7 +239,8 @@ struct LinkedPlatformsStack: View {
                 .zIndex(Double(platforms.count - index))
             }
         }
-        .frame(width: LinkedPlatforms.iconSlotWidth(count: platforms.count), height: Self.size)
+        .padding(.leading, LinkedPlatforms.stackInset(count: platforms.count, expanded: expanded))
+        .frame(width: LinkedPlatforms.iconSlotWidth(count: platforms.count), height: Self.size, alignment: .leading)
         .animation(animated ? .spring(response: 0.34, dampingFraction: 0.58) : nil, value: expanded)
         .animation(animated ? .easeOut(duration: 0.12) : nil, value: hoveredIndex)
         .accessibilityHidden(true)
