@@ -1022,9 +1022,11 @@ struct SettingsControlCell<Control: View>: View {
     }
 }
 
-/// 一个开关小块:图标 + 名字(+ ⓘ)+ 可选的附加按钮 + 小号开关,圆角淡底。名字最多三行:设置窗口最窄时两列小块里,
+/// 一个开关小块:图标 + 名字(+ ⓘ)+ 可选的附加控件 + 小号开关,圆角淡底。名字最多三行:设置窗口最窄时两列小块里,
 /// 长语言的标题要排三行才放得下,同一行另一格跟着留高(`SettingsEqualColumns`),见 17 章决策 64。`detail` 是名字下面
 /// 一行小字(什么时候推这类状态),最多两行。
+/// 附加控件(左 / 右分段、浓淡下拉、「试用」)跟名字、开关排一行放得下就排一行;放不下就换到名字下面、靠右,名字和开关
+/// 仍排一行(同 `SettingsControlCell`),见 17 章决策 65。
 struct SettingsToggleTile<Accessory: View>: View {
     var icon: String?
     let title: String
@@ -1035,34 +1037,33 @@ struct SettingsToggleTile<Accessory: View>: View {
     /// 禁用时名字跟开关一起变淡(`Toggle` 自己会变淡,`Text` 不会)。
     @Environment(\.isEnabled) private var isEnabled
 
+    /// 开关放在 `ViewThatFits` 外面:没画出来的那一档里开关量出来比画出来宽 6pt(38 / 32),放在里面会把实际排得下一行的
+    /// 判成放不下。第一档按名字排成一行的完整宽度量;`detail` 不参与(理想宽度记 0),小字照旧在剩下的宽里折行。
+    /// 换到两行时开关对齐名字那一行(`toggleTileTitleRow`)。没有附加控件(或它此刻是空的)时两档排出来一样。
     var body: some View {
-        HStack(spacing: 6) {
-            if let icon {
-                SymbolImage(name: icon, size: 12)
-                    .foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
-                    .environment(\.locale, Locale(identifier: "en"))
-                    .frame(width: 16)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
-                    .settingsTitleFit(title)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let detail {
-                    Text(detail)
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .toggleTileTitleRow, spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    iconView
+                    titleStack(measuresDetail: false)
+                    if let help { HelpButton(text: help) }
+                    Spacer(minLength: 4)
+                    // 附加控件按自身宽度画,不跟名字分压缩量。
+                    accessory()
+                        .fixedSize()
+                }
+                VStack(alignment: .trailing, spacing: 4) {
+                    HStack(spacing: 6) {
+                        iconView
+                        titleStack(measuresDetail: true)
+                        if let help { HelpButton(text: help) }
+                        Spacer(minLength: 4)
+                    }
+                    .alignmentGuide(.toggleTileTitleRow) { $0[VerticalAlignment.center] }
+                    accessory()
+                        .fixedSize()
                 }
             }
-            if let help { HelpButton(text: help) }
-            Spacer(minLength: 4)
-            // 附加按钮(「试用」、浓淡下拉)按自身宽度画,不跟名字分压缩量。
-            accessory()
-                .fixedSize()
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
@@ -1074,6 +1075,43 @@ struct SettingsToggleTile<Accessory: View>: View {
         .modifier(SettingsTileBackground())
         .settingsSearchHighlight(title: title)
     }
+
+    @ViewBuilder private var iconView: some View {
+        if let icon {
+            SymbolImage(name: icon, size: 12)
+                .foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
+                .environment(\.locale, Locale(identifier: "en"))
+                .frame(width: 16)
+        }
+    }
+
+    private func titleStack(measuresDetail: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title)
+                .font(.system(size: 12.5))
+                .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                .settingsTitleFit(title)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+            if let detail {
+                Text(detail)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(idealWidth: measuresDetail ? nil : 0)
+            }
+        }
+    }
+}
+
+private extension VerticalAlignment {
+    /// 开关小块里开关对齐的那条线:默认是整块的中线;附加控件换到第二行时改成名字那一行的中线。
+    enum ToggleTileTitleRow: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+
+    static let toggleTileTitleRow = VerticalAlignment(ToggleTileTitleRow.self)
 }
 
 extension SettingsToggleTile where Accessory == EmptyView {

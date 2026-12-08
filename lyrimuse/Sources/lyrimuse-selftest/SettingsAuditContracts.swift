@@ -252,6 +252,11 @@ func runSettingsAuditContracts() {
     expectEqual(sourceHas(toggleTile, ".settingsTitleFit(title)\n.lineLimit(3)\n.fixedSize(horizontal: false, vertical: true)")
                 && sourceHas(toggleTile, ".font(.system(size: 10.5))\n.foregroundStyle(.secondary)\n.lineLimit(2)"), true,
                 "SettingsToggleTile: 名字最多三行(设置窗口最窄时两列小块里长语言要三行),detail 仍两行(17 章决策 64)")
+    expectEqual(sourceHas(toggleTile, "HStack(alignment: .toggleTileTitleRow, spacing: 6) {\nViewThatFits(in: .horizontal) {\nHStack(spacing: 6) {\niconView\ntitleStack(measuresDetail: false)")
+                && sourceHas(toggleTile, "VStack(alignment: .trailing, spacing: 4) {\nHStack(spacing: 6) {\niconView\ntitleStack(measuresDetail: true)")
+                && sourceHas(toggleTile, ".alignmentGuide(.toggleTileTitleRow) { $0[VerticalAlignment.center] }\naccessory()\n.fixedSize()")
+                && sourceHas(toggleTile, ".frame(idealWidth: measuresDetail ? nil : 0)"), true,
+                "SettingsToggleTile: 附加控件跟名字、开关排不下一行时换到名字下面靠右;开关在 ViewThatFits 外、两行时对齐名字那一行;detail 不参与判断(17 章决策 65)")
 
     // ---- 编辑台工具栏胶囊:摘要读得完(悬浮歌词 / 灵动岛) ----
     let designSystem = app("Settings/SettingsDesignSystem.swift")
