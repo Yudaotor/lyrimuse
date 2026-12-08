@@ -78,12 +78,12 @@ func runWeReadTests() {
             (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
         }
         let source = src("LyrimuseCore/Local/LocalPlaybackSource.swift")
-        expectEqual(sourceHas(source, "let found = PlayerSubtitles.lyrics(bundleID: snapshot.bundleIdentifier, album: snapshot.album, title: snapshot.title)\n?? EnrichCacheReader.lookup("),
+        expectEqual(sourceHas(source, "let found = PlayerSubtitles.lyrics(bundleID: snapshot.bundleIdentifier, album: snapshot.album, title: snapshot.title)\n?? ApplePodcastTranscripts.lyrics(bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)\n?? EnrichCacheReader.lookup("),
                     true, "微信读书字幕: 重载歌词先问收到的字幕,再查缓存")
         expectEqual(sourceHas(source, "refreshSpokenAudio()\nrefreshPlayerSubtitles()")
                     && sourceHas(source, "guard revision != playerSubtitlesRevision else { return }\nplayerSubtitlesRevision = revision\nreloadCurrentLyrics()"),
                     true, "微信读书字幕: 每拍收尾见到新字幕就重载歌词")
-        expectEqual(sourceHas(source, "if PlayerSubtitles.carriesSubtitles(bundleID: snapshot.bundleIdentifier) {\napplySpokenAudio(true, mid: \"subtitles\")"),
+        expectEqual(sourceHas(source, "if PlayerSubtitles.carriesSubtitles(bundleID: snapshot.bundleIdentifier)\n|| snapshot.bundleIdentifier == PlaybackPlayer.applePodcasts.bundleIdentifier {\napplySpokenAudio(true, mid: \"subtitles\")"),
                     true, "微信读书字幕: 一开播就按有声内容处理(不推 Discord、播放状态写有声)")
         let quitWatcher = src("lyrimuse/Settings/PlayerQuitWatcher.swift")
         expectEqual(sourceHas(quitWatcher, "DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)")

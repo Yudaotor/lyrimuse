@@ -165,9 +165,11 @@ public final class LocalPlaybackSource: ObservableObject {
     /// QQ 音乐、酷狗、酷我这一首判成了有声书 / 有声节目(QQ 见 QQSpokenAudio,酷狗、酷我见 EnrichCacheReader.kugouSpokenVerdict、
     /// kuwoSpokenVerdict):字幕照常显示,Discord 不显示,引擎不当歌。
     @Published public private(set) var isCurrentTrackSpokenAudio: Bool = false
-    /// 会判有声内容的播放器。歌手栏装字幕的听书播放器(`PlayerSubtitles`)放的都是有声内容,不用等结论。
+    /// 会判有声内容的播放器。歌手栏装字幕的听书播放器(`PlayerSubtitles`)放的都是有声内容,「播客」报过来的只有带本机文字稿的单集
+    /// (`ApplePodcastTranscripts`),都不用等结论。
     static let spokenAudioPlayers: Set<String> = [PlaybackPlayer.qqMusic.bundleIdentifier, PlaybackPlayer.kugou.bundleIdentifier,
-                                                  PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.weread.bundleIdentifier]
+                                                  PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.weread.bundleIdentifier,
+                                                  PlaybackPlayer.applePodcasts.bundleIdentifier]
     /// 这一首(身份)的结论;nil = 还没判出来。不是上面那几家时 key 为 nil。
     private var spokenAudioKey: String?
     private var spokenAudioVerdict: Bool?
@@ -4546,7 +4548,8 @@ public final class LocalPlaybackSource: ObservableObject {
             if isCurrentTrackSpokenAudio { isCurrentTrackSpokenAudio = false }
         }
         guard spokenAudioVerdict == nil else { return }
-        if PlayerSubtitles.carriesSubtitles(bundleID: snapshot.bundleIdentifier) {
+        if PlayerSubtitles.carriesSubtitles(bundleID: snapshot.bundleIdentifier)
+            || snapshot.bundleIdentifier == PlaybackPlayer.applePodcasts.bundleIdentifier {
             applySpokenAudio(true, mid: "subtitles")
             publishPlaybackState()
             return
@@ -4577,11 +4580,19 @@ public final class LocalPlaybackSource: ObservableObject {
         }
     }
 
-    /// 听书播放器又来了一句字幕(`PlayerSubtitles.revision` 变了):按新拼的 LRC 重载这一集的歌词。
+    /// 听书播放器又来了一句字幕(`PlayerSubtitles.revision` 变了)、「播客」放行的单集换了文字稿(`ApplePodcastTranscripts.revision`):
+    /// 按新的重载这一集的歌词。
     private var playerSubtitlesRevision = -1
     private func refreshPlayerSubtitles() {
-        guard PlayerSubtitles.carriesSubtitles(bundleID: lastSnapshot?.bundleIdentifier) else { return }
-        let revision = PlayerSubtitles.revision
+        let bundleID = lastSnapshot?.bundleIdentifier
+        let revision: Int
+        if PlayerSubtitles.carriesSubtitles(bundleID: bundleID) {
+            revision = PlayerSubtitles.revision
+        } else if bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier {
+            revision = ApplePodcastTranscripts.revision
+        } else {
+            return
+        }
         guard revision != playerSubtitlesRevision else { return }
         playerSubtitlesRevision = revision
         reloadCurrentLyrics()
@@ -6019,8 +6030,9 @@ public final class LocalPlaybackSource: ObservableObject {
 
     private func reloadCurrentLyrics() {
         guard let snapshot = lastSnapshot else { return }
-        // 听书播放器的歌词是它推过来的字幕(见 PlayerSubtitles),不查缓存。
+        // 听书播放器的歌词是它推过来的字幕(见 PlayerSubtitles),「播客」的是本机文字稿(见 ApplePodcastTranscripts),不查缓存。
         let found = PlayerSubtitles.lyrics(bundleID: snapshot.bundleIdentifier, album: snapshot.album, title: snapshot.title)
+            ?? ApplePodcastTranscripts.lyrics(bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)
             ?? EnrichCacheReader.lookup(
             artist: snapshot.artist ?? "",
             title: snapshot.title ?? "",

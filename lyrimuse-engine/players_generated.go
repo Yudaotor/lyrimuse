@@ -274,13 +274,14 @@ var playerNativeLyricSources = map[string]string{
 // 「完全磁盘访问」」。只供 TestPlayersNeedFullDiskAccessMatchesClientPaths 对账:
 // 运行期判据是路径本身(localcacheprobe.go),不查这张表。
 var playerNeedsFullDiskAccess = map[string]bool{
-	playerQQMusic: true,
-	playerNetease: true,
-	playerKugou:   true,
-	playerKuwo:    true,
-	playerSoda:    true,
-	playerVox:     true,
-	playerCog:     true,
+	playerQQMusic:       true,
+	playerNetease:       true,
+	playerKugou:         true,
+	playerKuwo:          true,
+	playerSoda:          true,
+	playerVox:           true,
+	playerCog:           true,
+	playerApplePodcasts: true,
 }
 
 // playerArtistlessNotMusic 是「bundle id → 歌手空、时长 > 0、在放的是非歌曲内容(播客单集)」。

@@ -60,7 +60,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case anyListen = "any_listen"
     /// VLC media player(VideoLAN,开源、不带沙盒,官网与 Homebrew cask 分发),放视频、音频和网络流。往系统 Now Playing 报歌名、歌手、专辑、整秒时长、速率和位置,不报媒体类型;位置是下取整的整秒,放着时每 0.56~1.7 秒整份重报一次(每次换一个 contentItemIdentifier),暂停不发新锚点、暂停时速率仍报 1。位置换成 VLCPlayhead 那块表:每份整秒读数把起点夹进一秒宽的区间,逐份取交集收窄。没写标签的文件歌名是带扩展名的文件名、歌手专辑空,App 按开着的文件拆「歌手 - 歌名」(PlayerOpenFile)。随机、两种循环读写它菜单栏「播放」里三项的勾(VLCMenuControl),播放列表由 App 读它主窗口那张表交给预解析(VLCPlaylist):都要辅助功能权限,needsAccessibilityPermission 却是 false,已授权才有、没授权不显示、不弹框。processName 3 字节。
     case vlc = "vlc"
-    /// macOS 自带的「播客」(Mac Catalyst,带沙盒,没有 AppleScript 字典),走 media-control。系统会话的歌名是单集名、歌手是节目名、专辑是按界面语言写的发布日期(「2026年7月8日」),媒体类型报 MRMediaRemoteMediaTypePodcast,uniqueIdentifier 是单集的商店 id;换单集先发一帧「正在加载…」占位(歌手空、没有时长)。放的全是播客单集,整个当没在放音乐:不显示、不搜歌词、不记收听、不推 Discord(MediaControlClient.playerContentNotMusic)。锚点带小数、倍速照报(0.8~2 倍),暂停后 0.1 秒补一份带位置的锚点;下一首 / 上一首是前进 30 秒 / 后退 15 秒、不换集。processName 8 字节。
+    /// macOS 自带的「播客」(Mac Catalyst,带沙盒,没有 AppleScript 字典),走 media-control。系统会话的歌名是单集名、歌手是节目名、专辑是按界面语言写的发布日期(「2026年7月8日」),媒体类型报 MRMediaRemoteMediaTypePodcast,uniqueIdentifier 是单集的商店 id;换单集先发一帧「正在加载…」占位(歌手空、没有时长)。放的是播客单集,不当歌:本机缓存里有「播客」自己下载的文字稿(逐词 TTML)的单集当有声内容,显示文字稿、逐词高亮(引擎读,要完全磁盘访问,见 applepodcaststranscript.go、ApplePodcastTranscripts);没有的整个当没在放音乐(MediaControlClient.playerContentNotMusic)。两种都不搜歌词、不记收听、不推 Discord。锚点带小数、倍速照报(0.8~2 倍),暂停后 0.07～0.16 秒补一份带位置的锚点;下一首 / 上一首是前进 30 秒 / 后退 15 秒、不换集。processName 8 字节。
     case applePodcasts = "apple_podcasts"
     /// 不是一个具体 App——把「谁在报 Now Playing」交给系统仲裁。bundleID 空字符串是刻意的,调用方据此 no-op 掉需要具体 App 的联动。
     case auto = "auto"
@@ -197,6 +197,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .soda: return true
         case .vox: return true
         case .cog: return true
+        case .applePodcasts: return true
         default: return false
         }
     }

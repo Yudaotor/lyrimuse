@@ -29,23 +29,32 @@ func localCacheClientPaths() map[string][]string {
 		"qq": {qq.containerPath(qqLibraryRel), qq.containerPath(qqQueueRel), qq.containerPath(qqRRCacheRel)},
 		"netease": {netease.containerPath(neteaseLibraryRel), netease.containerPath(neteaseQueueRel),
 			netease.containerPath(neteaseFMRel)},
-		"soda":       {soda.containerPath(sodaQueueRel), soda.containerPath(sodaPreloadRel)},
-		"applemusic": {applemusicLocalCacheDir()},
-		"spotify":    {spotifyISRCUsersDir()},
-		"kkbox":      {kkboxLocalStorageDir(), kkboxCacheDir()},
-		"amazon":     {amazonMusicLogPath(), amazonLocalStorageDir(), amazonHammerCacheDir()},
-		"lxmusic":    {lxMusicStatePath(), lxMusicDBPath(), lxMusicConfigPath()},
-		"anylisten":  {anyListenDBPath(), anyListenConfigPath()},
-		"vox":        {voxUpcomingPath()},
-		"kuwo":       {kuwoLocalLyricDir(), kuwoUpcomingPath()},
-		"cog":        {cogUpcomingPath(), cogPrefsPath()},
-		"serato":     {seratoLibraryPath()},
+		"soda":           {soda.containerPath(sodaQueueRel), soda.containerPath(sodaPreloadRel)},
+		"applemusic":     {applemusicLocalCacheDir()},
+		"spotify":        {spotifyISRCUsersDir()},
+		"kkbox":          {kkboxLocalStorageDir(), kkboxCacheDir()},
+		"amazon":         {amazonMusicLogPath(), amazonLocalStorageDir(), amazonHammerCacheDir()},
+		"lxmusic":        {lxMusicStatePath(), lxMusicDBPath(), lxMusicConfigPath()},
+		"anylisten":      {anyListenDBPath(), anyListenConfigPath()},
+		"vox":            {voxUpcomingPath()},
+		"kuwo":           {kuwoLocalLyricDir(), kuwoUpcomingPath()},
+		"cog":            {cogUpcomingPath(), cogPrefsPath()},
+		"serato":         {seratoLibraryPath()},
+		"apple_podcasts": {applePodcastsTranscriptDir(), applePodcastsURLCacheDir()},
 	}
 }
 
-// containerDataRoot 返回 path 所在的 `…/Library/Containers/<bundle id>/Data`;不在任何 App 的
-// 私有容器里返回 ""。
+// containerDataRoot 返回 path 所在的 `…/Library/Containers/<bundle id>/Data`,或在 App 组容器里时的
+// `…/Library/Group Containers/<组 id>`;都不在返回 ""。
 func containerDataRoot(path string) string {
+	const group = "/Library/Group Containers/"
+	if i := strings.Index(path, group); i >= 0 {
+		id, _, _ := strings.Cut(path[i+len(group):], "/")
+		if id == "" {
+			return ""
+		}
+		return path[:i+len(group)] + id
+	}
 	const marker = "/Library/Containers/"
 	i := strings.Index(path, marker)
 	if i < 0 {

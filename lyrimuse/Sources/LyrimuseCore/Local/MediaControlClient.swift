@@ -214,21 +214,40 @@ public enum MediaControlClient {
         return true
     }
 
-    /// macOS 自带的「播客」放的全是播客单集(换单集那一帧「正在加载…」占位也一样),整个当没在放音乐:不显示、不搜歌词、
-    /// 不记收听、不推 Discord。按 bundle id 认,不看媒体类型(占位那帧不带)。同一条只打一条日志。见 02 章决策 349。
+    /// macOS 自带的「播客」放的全是播客单集(换单集那一帧「正在加载…」占位也一样),不当歌:本机有文字稿的单集放行,
+    /// 当有声内容显示文字稿(`ApplePodcastTranscripts`);其余整个当没在放音乐,不显示、不搜歌词、不记收听、不推 Discord。
+    /// 按 bundle id 认,不看媒体类型(占位那帧不带)。同一条只打一条日志。见 02 章决策 349、350。
     public static func applePodcastsContent(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
         guard bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier else { return false }
+        let transcript = (snapshot.artist ?? "").isEmpty ? nil
+            : ApplePodcastTranscripts.transcript(episode: applePodcastsEpisode(bundleID: bundleID, snapshot: snapshot),
+                                                 title: snapshot.title, artist: snapshot.artist)
+        let logKey = (transcript == nil ? "-|" : "t|") + (snapshot.title ?? "")
         neteasePodcastLogLock.lock()
-        let log = applePodcastsLoggedTitle != snapshot.title
-        if log { applePodcastsLoggedTitle = snapshot.title }
+        let log = applePodcastsLoggedTitle != logKey
+        if log { applePodcastsLoggedTitle = logKey }
         neteasePodcastLogLock.unlock()
+        if let transcript {
+            if log {
+                logger.notice("apple podcasts: episode with a local transcript, shown as spoken audio episode=\(transcript.episode, privacy: .public) track=\(snapshot.title ?? "", privacy: .public)")
+            }
+            return false
+        }
         if log {
             logger.notice("apple podcasts: podcast episode, not reported as a song track=\(snapshot.title ?? "", privacy: .public) mediaType=\(snapshot.mediaType ?? "-", privacy: .public)")
         }
         return true
     }
 
-    /// 认成「播客」单集时打过日志的那一条(歌名),同一条只打一条;锁同 `neteasePodcastLogLock`。
+    /// 「播客」这一条的单集商店 id:系统会话的 `uniqueIdentifier`,播放器、单集名、节目名都对得上这一拍记下的标识才用。
+    /// 焦点被别家占着、按 bundle id 单问的那份不记标识,这时为 nil(按没有文字稿算)。
+    static func applePodcastsEpisode(bundleID: String, snapshot: MediaControlSnapshot) -> Int64? {
+        guard let ids = currentNowPlayingIdentifiers(), ids.bundleID == bundleID,
+              ids.title == (snapshot.title ?? ""), ids.artist == (snapshot.artist ?? "") else { return nil }
+        return ids.catalogTrackID
+    }
+
+    /// 认成「播客」单集时打过日志的那一条(有没有文字稿 + 歌名),同一条只打一条;锁同 `neteasePodcastLogLock`。
     private static var applePodcastsLoggedTitle: String?
 
     /// 认成网易云播客单集时打过日志的那一条(歌名),同一条只打一条。

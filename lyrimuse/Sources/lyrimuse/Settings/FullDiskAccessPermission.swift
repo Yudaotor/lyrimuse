@@ -250,6 +250,11 @@ struct FullDiskAccessGuide: View {
             lines.append(String(format: L10n.t("%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲"),
                                 model.playerNames(queue)))
         }
+        let transcripts = players.filter { $0.fullDiskAccessUse == .readsTranscripts }
+        if !transcripts.isEmpty {
+            lines.append(String(format: L10n.t("%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集"),
+                                model.playerNames(transcripts)))
+        }
         return lines.joined(separator: "\n")
     }
 

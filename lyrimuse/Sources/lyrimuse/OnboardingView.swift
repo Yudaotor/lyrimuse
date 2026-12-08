@@ -1012,6 +1012,11 @@ struct OnboardingView: View {
                 lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列"),
                                     fullDiskAccess.playerNames(queue)))
             }
+            let transcripts = fdaTargets.filter { $0.fullDiskAccessUse == .readsTranscripts }
+            if !transcripts.isEmpty {
+                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存"),
+                                    fullDiskAccess.playerNames(transcripts)))
+            }
         }
         let pendingAccessibility = accessibility.trusted ? [] : axTargets
         let progressTargets = pendingAccessibility.filter { $0.accessibilityUse == .calibratesProgress }

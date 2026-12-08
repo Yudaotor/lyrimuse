@@ -310,6 +310,8 @@ extension PlaybackPlayer {
         case readsLyricsQueueFavoritesAndCovers
         /// 只读播放队列,给预解析用(汽水音乐、VOX)。
         case readsQueue
+        /// 读单集的本机文字稿(「播客」,见 `ApplePodcastTranscripts`)。
+        case readsTranscripts
     }
 
     /// 不要这项权限的播放器为 nil(`needsFullDiskAccess`,源头 shared/players.json)。
@@ -318,6 +320,7 @@ extension PlaybackPlayer {
         switch self {
         case .soda, .vox, .cog: return .readsQueue
         case .kuwo: return .readsLyricsQueueFavoritesAndCovers
+        case .applePodcasts: return .readsTranscripts
         default: return .readsLyricsAndQueue
         }
     }
@@ -325,7 +328,7 @@ extension PlaybackPlayer {
     /// 引擎本机数据访问状态里这家的来源名(`localcacheprobe.go` `localCacheClientPaths` 的键):有自家歌词源的就是歌词源的名字,
     /// VOX、Cog 只读播放列表,用各自的 id(`vox`、`cog`)。
     public var localCacheSource: String? {
-        self == .vox || self == .cog ? rawValue : nativeLyricSource
+        self == .vox || self == .cog || self == .applePodcasts ? rawValue : nativeLyricSource
     }
 
     /// 「自动化」权限替这个播放器做什么。引导页、设置页那张卡的说明按它分开写。

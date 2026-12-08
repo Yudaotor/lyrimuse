@@ -85,6 +85,7 @@
 "%@ 次收听待补交" = "%@ Wiedergaben nachzutragen";
 "%@ 次收听待补交#one" = "%@ Wiedergabe nachzutragen";
 "%@ 点" = "%@ Uhr";
+"%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ speichert Episodentranskripte in einem geschützten Ordner. Mit Zugriff werden Episoden mit Transkript Wort für Wort angezeigt, ohne Zugriff werden Episoden nicht angezeigt";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ speichert seine Warteschlange in einem geschützten Ordner. Mit Zugriff werden kommende Titel vorab vorbereitet, ohne Zugriff stattdessen andere Titel desselben Albums";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ speichert Liedtext-Cache, Warteschlange, Favoriten und Cover in geschützten Ordnern. Mit Zugriff werden Liedtexte und Cover auf diesem Mac direkt genutzt, kommende Titel vorab aufgelöst und die Favoritentaste angezeigt; ohne ihn werden Liedtexte und Cover weiterhin online gesucht";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "%@ speichert seinen Liedtext-Cache in einem vom System geschützten Ordner. Erteile „Festplattenvollzugriff“, damit die Wort-für-Wort-Texte auf diesem Mac direkt genutzt werden – ohne Onlinesuche";
@@ -1140,6 +1141,7 @@
 "完全磁盘访问权限" = "Festplattenvollzugriff";
 "完全磁盘访问权限可让%@直接使用本机已有的歌词和封面、显示喜欢按钮，仅读取其歌词缓存、播放队列、喜欢列表和封面" = "Mit Festplattenvollzugriff kann %@ Liedtexte und Cover auf diesem Mac nutzen und die Favoritentaste anzeigen; gelesen werden nur Liedtext-Cache, Warteschlange, Favoriten und Cover";
 "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "Mit Festplattenvollzugriff kann %@ Liedtexte auf diesem Mac nutzen; gelesen werden nur der Liedtext-Cache und die Warteschlange";
+"完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "Mit Festplattenvollzugriff werden Episodentranskripte aus %@ Wort für Wort angezeigt; gelesen wird nur der Transkript-Cache";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "Mit Festplattenvollzugriff werden kommende Titel in %@ vorab vorbereitet; gelesen wird nur die Warteschlange";
 "完成" = "Fertig";
 "完成调整宽度" = "Breite übernehmen";
@@ -2171,6 +2173,7 @@
 "未能跳过此广告" = "Diese Werbung konnte nicht übersprungen werden";
 "未获取" = "Nicht geladen";
 "未获得「辅助功能」权限，可能会盖住 App 菜单" = "Ohne Bedienungshilfen-Berechtigung kann der Text App-Menüs verdecken";
+"未获得完全磁盘访问权限，无法读取 %@ 的单集文字稿" = "Kein Festplattenvollzugriff; die Episodentranskripte von %@ können nicht gelesen werden";
 "未获得完全磁盘访问权限，无法读取 %@ 的播放队列" = "Kein Festplattenvollzugriff; die Warteschlange von %@ kann nicht gelesen werden";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词" = "Kein Festplattenvollzugriff; lokale Liedtexte von %@ sind nicht lesbar";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表" = "Kein Festplattenvollzugriff; lokale Liedtexte, Cover und Favoriten von %@ sind nicht lesbar";

@@ -374,7 +374,7 @@ func runPlayerIdentityTests() {
                                   + "return spokenVerdict(playerSpoken: entry.playerSpoken,\n"
                                   + "playerSongID: entry.playerSongIDs?[PlaybackPlayer.kuwo.bundleIdentifier])"), true,
                         "酷我有声: 报了专辑是歌,没报的读引擎的 player_spoken 和酷我那一项歌曲 id")
-            expectEqual(source.contains("PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.weread.bundleIdentifier]")
+            expectEqual(sourceHas(source, "PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.weread.bundleIdentifier,\nPlaybackPlayer.applePodcasts.bundleIdentifier]")
                         && sourceHas(source, "guard let verdict = EnrichCacheReader.kuwoSpokenVerdict(artist: artist, title: title, album: album) else { return }\n"
                                      + "applySpokenAudio(verdict, mid: \"kuwo\")\nif verdict { publishPlaybackState() }"), true,
                         "酷我有声: 结论进 Discord 那份判定、写回播放状态")
@@ -1628,9 +1628,13 @@ func runPlayerIdentityTests() {
                     true, "reAMP 封面: 高清替代的判据接的是 missingArtworkUsesMatchedCover")
     }
 
-    // ---- macOS 自带的「播客」:放的全是播客单集,整个当没在放音乐(02 章决策 349) ----
+    // ---- macOS 自带的「播客」:没有本机文字稿的单集整个当没在放音乐(02 章决策 349),有的当有声内容显示文字稿(02 章决策 350) ----
     do {
         let podcasts = PlaybackPlayer.applePodcasts.bundleIdentifier
+        let transcriptDir = FileManager.default.temporaryDirectory.appendingPathComponent("selftest-podtx-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: transcriptDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: transcriptDir); ApplePodcastTranscripts.useDirectory(nil) }
+        ApplePodcastTranscripts.useDirectory(transcriptDir)
         func snap(_ title: String, artist: String, album: String, duration: Double?, playing: Bool, bundle: String,
                   mediaType: String?) -> MediaControlSnapshot {
             var s = MediaControlSnapshot.forReplay(title: title, artist: artist, album: album, duration: duration, elapsedTime: 42.4,
@@ -1657,9 +1661,71 @@ func runPlayerIdentityTests() {
         expectEqual(sourceHas(sourceBody("private static func playerContentNotMusic(", in: client),
                               "|| applePodcastsContent(bundleID: bundleID, snapshot: snapshot)"), true,
                     "播客 接线: 走「不是音乐」那道闸(主路、焦点被占单问、暂停焦点顶替都经过它)")
-        expectEqual(PlaybackPlayer.applePodcasts.needsAutomationPermission || PlaybackPlayer.applePodcasts.needsFullDiskAccess
-                        || PlaybackPlayer.applePodcasts.needsAccessibilityPermission, false,
-                    "播客: 不要任何权限(只读系统会话)")
+        expectEqual(PlaybackPlayer.applePodcasts.needsAutomationPermission || PlaybackPlayer.applePodcasts.needsAccessibilityPermission, false,
+                    "播客: 不要自动化、辅助功能权限(只读系统会话)")
+        expectEqual(PlaybackPlayer.applePodcasts.fullDiskAccessUse, .readsTranscripts,
+                    "播客: 完全磁盘访问只用来读文字稿缓存")
+
+        // 回复文件:版本对、找到了、正文非空才算
+        func reply(_ object: [String: Any]) -> Data { (try? JSONSerialization.data(withJSONObject: object)) ?? Data() }
+        let good: [String: Any] = ["schema": 1, "episode": "1000806361556", "found": true, "source": "urlcache", "lines": 2,
+                                   "lrc": "[00:02.42]President Trump spoke.\n", "yrc": "[2420,2680](2420,480,0)President"]
+        expectEqual(ApplePodcastTranscripts.decodeReply(reply(good)),
+                    ApplePodcastTranscripts.Transcript(episode: "1000806361556", lrc: "[00:02.42]President Trump spoke.\n",
+                                                       yrc: "[2420,2680](2420,480,0)President"), "播客文字稿: 解出回复")
+        var wrongSchema = good; wrongSchema["schema"] = 2
+        var notFound = good; notFound["found"] = false; notFound["reason"] = "no-full-disk-access"
+        var empty = good; empty["lrc"] = ""
+        expectEqual([wrongSchema, notFound, empty].map { ApplePodcastTranscripts.decodeReply(reply($0)) == nil }, [true, true, true],
+                    "播客文字稿: 版本不对、没找到、正文空都不算")
+        expectEqual(ApplePodcastTranscripts.decodeReply(Data("garbage".utf8)) == nil, true, "播客文字稿: 坏文件不算")
+
+        // 请求节奏:换集就发,同一集没找到隔 rerequestInterval 再发,找到了不再发
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        let gap = ApplePodcastTranscripts.rerequestInterval
+        expectEqual([ApplePodcastTranscripts.shouldRequest(episode: "2", found: false, lastRequested: "1", lastAt: t0, now: t0),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, lastRequested: "1", lastAt: t0, now: t0 + gap - 1),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: false, lastRequested: "1", lastAt: t0, now: t0 + gap),
+                     ApplePodcastTranscripts.shouldRequest(episode: "1", found: true, lastRequested: "1", lastAt: t0, now: t0 + gap * 10)],
+                    [true, false, true, false], "播客文字稿: 请求节奏")
+
+        // 端到端(临时目录):先发请求、没回复为 nil;回复写好后拿到文字稿、revision 加一、按单集名 + 节目名给歌词
+        let requestURL = transcriptDir.appendingPathComponent(ApplePodcastTranscripts.requestFileName)
+        let replyURL = transcriptDir.appendingPathComponent(ApplePodcastTranscripts.replyFileName)
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0) == nil, true,
+                    "播客文字稿: 还没回复为 nil")
+        expectEqual((try? JSONSerialization.jsonObject(with: Data(contentsOf: requestURL))) as? [String: String],
+                    ["episode": "1000806361556"], "播客文字稿: 按单集商店 id 发请求")
+        expectEqual(ApplePodcastTranscripts.transcript(episode: nil, title: "Up First", artist: "NPR", now: t0) == nil, true,
+                    "播客文字稿: 没有单集 id 不请求、为 nil")
+        try? reply(good).write(to: replyURL)
+        let before = ApplePodcastTranscripts.revision
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0)?.episode,
+                    "1000806361556", "播客文字稿: 回复到了就拿到")
+        expectEqual(ApplePodcastTranscripts.revision, before + 1, "播客文字稿: 放行的一集换了 revision 加一")
+        _ = ApplePodcastTranscripts.transcript(episode: 1000806361556, title: "Up First", artist: "NPR", now: t0 + 1)
+        expectEqual(ApplePodcastTranscripts.revision, before + 1, "播客文字稿: 同一集每拍再调 revision 不变")
+        let lyrics = ApplePodcastTranscripts.lyrics(bundleID: podcasts, title: "Up First", artist: "NPR")
+        expectEqual([lyrics?.lyrics, lyrics?.lyricsYRC, lyrics?.lyricsSource],
+                    ["[00:02.42]President Trump spoke.\n", "[2420,2680](2420,480,0)President", TelemetryLyricSource.subtitles],
+                    "播客文字稿: 歌词是文字稿、来源记字幕")
+        expectEqual([ApplePodcastTranscripts.lyrics(bundleID: podcasts, title: "别的单集", artist: "NPR") == nil,
+                     ApplePodcastTranscripts.lyrics(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier, title: "Up First",
+                                                    artist: "NPR") == nil], [true, true],
+                    "播客文字稿: 只给放行的那一集、只给「播客」")
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 42, title: "Other", artist: "NPR", now: t0 + 2) == nil, true,
+                    "播客文字稿: 回复是别的单集时为 nil")
+
+        // 接线:有文字稿放行(当有声内容),歌词重载先取它,有声内容判定、重载比对都认「播客」
+        expectEqual(sourceHas(sourceBody("public static func applePodcastsContent(", in: client),
+                              "ApplePodcastTranscripts.transcript(episode: applePodcastsEpisode(bundleID: bundleID, snapshot: snapshot)"),
+                    true, "播客 接线: 按会话的单集 id 查文字稿")
+        let local = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
+        expectEqual([sourceHas(local, "?? ApplePodcastTranscripts.lyrics(bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)"),
+                     sourceHas(sourceBody("private func refreshPlayerSubtitles(", in: local), "ApplePodcastTranscripts.revision"),
+                     sourceHas(local, "PlaybackPlayer.weread.bundleIdentifier,\nPlaybackPlayer.applePodcasts.bundleIdentifier]")], [true, true, true],
+                    "播客 接线: 歌词重载取文字稿、文字稿换了重载、当有声内容")
     }
 
     // ---- 每个播放器一张决定表 ----
@@ -1949,20 +2015,20 @@ func runPlayerIdentityTests() {
     // 那一项出不出现。每家要不要来自生成字段(shared/players.json,引擎侧
     // TestPlayersNeedFullDiskAccessMatchesClientPaths 按真实路径对账),含 auto 时按超集算。
     do {
-        expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess), [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog],
-                    "完全磁盘访问判据: 客户端文件在私有容器里的就这七家(汽水、酷我是沙盒版,VOX、Cog 是播放列表库)")
-        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingFullDiskAccess, [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog],
+        expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess), [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog, .applePodcasts],
+                    "完全磁盘访问判据: 客户端文件在私有容器里的就这八家(汽水、酷我是沙盒版,VOX、Cog 是播放列表库,「播客」是文字稿缓存)")
+        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingFullDiskAccess, [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog, .applePodcasts],
                     "完全磁盘访问判据: 纯 auto 按超集算")
-        expectEqual(PlaybackPlayer.allCases.compactMap(\.fullDiskAccessUse), [.readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsQueueFavoritesAndCovers, .readsQueue, .readsQueue, .readsQueue],
-                    "完全磁盘访问判据: QQ / 网易云 / 酷狗读歌词缓存和队列,酷我另读喜欢列表和封面,汽水、VOX、Cog 只读队列,授权说明和体检提示按这个分开写")
+        expectEqual(PlaybackPlayer.allCases.compactMap(\.fullDiskAccessUse), [.readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsQueueFavoritesAndCovers, .readsQueue, .readsQueue, .readsQueue, .readsTranscripts],
+                    "完全磁盘访问判据: QQ / 网易云 / 酷狗读歌词缓存和队列,酷我另读喜欢列表和封面,汽水、VOX、Cog 只读队列,「播客」只读文字稿,授权说明和体检提示按这个分开写")
         expectEqual(PlaybackPlayerSet([.kugou, .spotify]).playersNeedingFullDiskAccess, [.kugou],
                     "完全磁盘访问判据: 多选里只挑出要授权的那几家")
         expectEqual(PlaybackPlayerSet([.spotify, .soda, .appleMusic]).playersNeedingFullDiskAccess, [.soda],
                     "完全磁盘访问判据: Spotify / Apple Music 的文件不在私有容器里,不出现;汽水在")
         // 状态文件里的来源名(localCacheSource)要跟引擎 localCacheClientPaths 的键一致 —— 对不上的话结论永远是「还没确认」。
         expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess).map(\.localCacheSource),
-                    ["qq", "netease", "kugou", "kuwo", "soda", "vox", "cog"],
-                    "完全磁盘访问判据: 要授权的每家都有引擎状态文件里的来源名(有自家歌词源的就是它,VOX、Cog 是各自的 id)")
+                    ["qq", "netease", "kugou", "kuwo", "soda", "vox", "cog", "apple_podcasts"],
+                    "完全磁盘访问判据: 要授权的每家都有引擎状态文件里的来源名(有自家歌词源的就是它,VOX、Cog、「播客」是各自的 id)")
     }
 
     // `Set<PlaybackPlayer>.playersNeedingAccessibility` 决定设置页那张卡、引导页那一行、体检清单那一项

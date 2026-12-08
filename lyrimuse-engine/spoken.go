@@ -16,11 +16,12 @@ func awaitsSpokenVerdict(s snapshot, startedAt, now time.Time) bool {
 }
 
 // playerMarksSpoken:播放器把这一首记成有声内容(酷狗:sqlite 那份队列里它是听书条目,见 kugouPlayingSongInfo;酷我:会话没报专辑、
-// 酷我把它所在的专辑登记成长音频,见 kuwoSpokenVerdict);歌手栏装字幕的听书播放器(playerSubtitlesInArtist)放的整段都是有声内容。
+// 酷我把它所在的专辑登记成长音频,见 kuwoSpokenVerdict);歌手栏装字幕的听书播放器(playerSubtitlesInArtist)放的整段都是有声内容,
+// 「播客」报过来的单集(带本机文字稿的,见 applepodcaststranscript.go)同样。
 // 开播那一拍同步判,正在播放、待播预取之前就有结论,不等 App;酷我的结论在后台问,没到之前见 playerSpokenPending。跟 trackEnrichment
 // 用同一组参数,结果走 playerCatalogIDsFor 的记忆,随后那次取 id 不再读一遍。见 02 章决策 195、268。
 func playerMarksSpoken(s snapshot) bool {
-	if playerSubtitlesInArtist[s.Bundle] {
+	if playerSubtitlesInArtist[s.Bundle] || s.Bundle == applePodcastsBundleID {
 		return true
 	}
 	return (s.Bundle == kugouMusicBundleID || s.Bundle == kuwoMusicBundleID) &&

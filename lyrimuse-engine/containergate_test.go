@@ -110,7 +110,8 @@ func TestLocalCacheContainerBundlesMatchClientPaths(t *testing.T) {
 	for source, paths := range localCacheClientPaths() {
 		seen := map[string]bool{}
 		for _, p := range paths {
-			if root := containerDataRoot(p); root != "" {
+			// 组容器不单列:没授权时按同一个 App 自己的容器在不在判。
+			if root := containerDataRoot(p); root != "" && !strings.Contains(root, "/Group Containers/") {
 				seen[filepath.Base(filepath.Dir(root))] = true
 			}
 		}
@@ -136,7 +137,7 @@ func TestOtherAppContainerPathsGoThroughGate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	literal := regexp.MustCompile(`"Library/Containers/`)
+	literal := regexp.MustCompile(`"Library/(Group )?Containers/`)
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
 			continue

@@ -59,7 +59,7 @@ func TestPlayersNeedFullDiskAccessMatchesClientPaths(t *testing.T) {
 		playerIINA:          "",
 		playerAnyListen:     "anylisten",
 		playerVLC:           "",
-		playerApplePodcasts: "",
+		playerApplePodcasts: "apple_podcasts",
 	}
 	paths := localCacheClientPaths()
 	for _, player := range allPlayerIDs {
@@ -99,11 +99,13 @@ func TestPlayersNeedFullDiskAccessMatchesClientPaths(t *testing.T) {
 
 func TestContainerDataRoot(t *testing.T) {
 	for in, want := range map[string]string{
-		"/Users/x/Library/Containers/com.kugou.mac.Music/Data/Library/Preferences/a.plist": "/Users/x/Library/Containers/com.kugou.mac.Music/Data",
-		"/Users/x/Library/Containers/com.netease.163music/Data":                            "/Users/x/Library/Containers/com.netease.163music/Data",
-		"/Users/x/Library/Application Support/SodaMusic/LunaStorage/QueueCache":            "",
-		"/Users/x/Library/Containers/":                                                     "",
-		"":                                                                                 "",
+		"/Users/x/Library/Containers/com.kugou.mac.Music/Data/Library/Preferences/a.plist":     "/Users/x/Library/Containers/com.kugou.mac.Music/Data",
+		"/Users/x/Library/Containers/com.netease.163music/Data":                                "/Users/x/Library/Containers/com.netease.163music/Data",
+		"/Users/x/Library/Application Support/SodaMusic/LunaStorage/QueueCache":                "",
+		"/Users/x/Library/Containers/":                                                         "",
+		"/Users/x/Library/Group Containers/243LU875E5.groups.com.apple.podcasts/Library/Cache": "/Users/x/Library/Group Containers/243LU875E5.groups.com.apple.podcasts",
+		"/Users/x/Library/Group Containers/":                                                   "",
+		"":                                                                                     "",
 	} {
 		if got := containerDataRoot(in); got != want {
 			t.Errorf("containerDataRoot(%q) = %q, 期望 %q", in, got, want)

@@ -274,6 +274,9 @@ public enum PermissionDiagnostics {
         case .readsQueue:
             return ("engine reads its play queue in its private container",
                     "pre-resolve falls back to other tracks of the same album")
+        case .readsTranscripts:
+            return ("engine reads the episode transcripts it caches in its containers",
+                    "episodes are not shown, transcripts or not")
         }
     }
 }

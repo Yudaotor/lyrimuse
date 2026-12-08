@@ -358891,6 +358891,309 @@
           }
         }
       }
+    },
+    "未获得完全磁盘访问权限，无法读取 %@ 的单集文字稿" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Festplattenvollzugriff; die Episodentranskripte von %@ können nicht gelesen werden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Full Disk Access; %@’s episode transcripts cannot be read"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin acceso total al disco; no se pueden leer las transcripciones de episodios de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas d’accès complet au disque ; impossible de lire les transcriptions d’épisodes de %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूर्ण डिस्क ऐक्सेस नहीं है; %@ के एपिसोड ट्रांसक्रिप्ट पढ़े नहीं जा सकते"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun accesso completo al disco; impossibile leggere le trascrizioni degli episodi di %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フルディスクアクセス権限がないため、%@のエピソードの文字起こしを読み取れません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 디스크 접근 권한이 없어 %@의 에피소드 대본을 읽을 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem Acesso Total ao Disco; não é possível ler as transcrições de episódios de %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет доступа к диску, расшифровки выпусков в приложении %@ недоступны"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีสิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” จึงอ่านบทถอดความของตอนใน %@ ไม่ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tam Disk Erişimi yok; %@ uygulamasındaki bölüm dökümleri okunamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає повного доступу до диска; не вдається прочитати розшифровки випусків програми %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có Quyền truy cập đầy đủ vào ổ đĩa, không đọc được bản ghi lời của các tập trong %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未获得完全磁盘访问权限，无法读取 %@ 的单集文字稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未取得完整磁碟取用權限，無法讀取 %@ 的單集逐字稿"
+          }
+        }
+      }
+    },
+    "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Festplattenvollzugriff werden Episodentranskripte aus %@ Wort für Wort angezeigt; gelesen wird nur der Transkript-Cache"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Disk Access lets %@ episode transcripts show word by word; it only reads their transcript cache"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso total al disco permite mostrar palabra por palabra las transcripciones de episodios de %@; solo se lee su caché de transcripciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès complet au disque permet d’afficher mot à mot les transcriptions d’épisodes de %@ ; seul leur cache de transcriptions est lu"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूर्ण डिस्क ऐक्सेस से %@ के एपिसोड ट्रांसक्रिप्ट शब्द-दर-शब्द दिखाए जाते हैं। सिर्फ़ ट्रांसक्रिप्ट कैश पढ़ा जाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accesso completo al disco permette di mostrare parola per parola le trascrizioni degli episodi di %@; legge solo la cache delle trascrizioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フルディスクアクセス権限があると、%@のエピソードの文字起こしを単語ごとに表示できます。読み取るのは文字起こしのキャッシュのみです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 디스크 접근 권한이 있으면 %@의 에피소드 대본을 단어별로 표시할 수 있으며, 대본 캐시만 읽습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Acesso Total ao Disco permite mostrar palavra por palavra as transcrições de episódios de %@; só o cache de transcrições é lido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ к диску позволяет показывать расшифровки выпусков из приложения %@ по словам; читается только кэш расшифровок"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” ช่วยให้แสดงบทถอดความของตอนใน %@ ทีละคำได้ โดยอ่านเฉพาะแคชบทถอดความ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tam Disk Erişimi, %@ uygulamasındaki bölüm dökümlerinin kelime kelime gösterilmesini sağlar; yalnızca döküm önbelleği okunur"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повний доступ до диска дає змогу показувати розшифровки випусків програми %@ по словах; читається лише кеш розшифровок"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền truy cập đầy đủ vào ổ đĩa cho phép hiện bản ghi lời của các tập trong %@ theo từng từ, chỉ đọc bộ nhớ đệm bản ghi lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整磁碟取用權限可讓%@逐字顯示單集逐字稿，僅讀取其逐字稿快取"
+          }
+        }
+      }
+    },
+    "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ speichert Episodentranskripte in einem geschützten Ordner. Mit Zugriff werden Episoden mit Transkript Wort für Wort angezeigt, ohne Zugriff werden Episoden nicht angezeigt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ keeps its episode transcripts in a protected folder. With access, episodes that have a transcript show it word by word; without it, episodes are not shown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ guarda las transcripciones de episodios en una carpeta protegida. Con acceso, los episodios con transcripción la muestran palabra por palabra; sin él, los episodios no se muestran"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ garde les transcriptions d’épisodes dans un dossier protégé. Avec l’accès, les épisodes qui en ont une l’affichent mot à mot ; sinon, les épisodes ne sont pas affichés"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ एपिसोड ट्रांसक्रिप्ट सुरक्षित फ़ोल्डर में रखता है। ऐक्सेस देने पर जिन एपिसोड का ट्रांसक्रिप्ट है वे शब्द-दर-शब्द दिखते हैं; ऐक्सेस न देने पर एपिसोड नहीं दिखते"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tiene le trascrizioni degli episodi in una cartella protetta. Con l’accesso, gli episodi che ne hanno una la mostrano parola per parola; senza, gli episodi non vengono mostrati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のエピソードの文字起こしは保護されたフォルダにあります。アクセスを許可すると、文字起こしのあるエピソードを単語ごとに表示します。許可しない場合、エピソードは表示されません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) 에피소드 대본을 보호된 폴더에 보관합니다. 접근을 허용하면 대본이 있는 에피소드를 단어별로 표시하고, 허용하지 않으면 에피소드를 표시하지 않습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ guarda as transcrições de episódios em uma pasta protegida. Com acesso, os episódios que têm transcrição a mostram palavra por palavra; sem ele, os episódios não são mostrados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение %@ хранит расшифровки выпусков в защищенной папке. С доступом выпуски с расшифровкой показываются по словам, без него выпуски не показываются"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ เก็บบทถอดความของตอนไว้ในโฟลเดอร์ที่ได้รับการป้องกัน เมื่อให้สิทธิ์ ตอนที่มีบทถอดความจะแสดงทีละคำ หากไม่ได้ให้สิทธิ์ จะไม่แสดงตอน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulaması bölüm dökümlerini korumalı bir klasörde tutar. İzin verirseniz dökümü olan bölümler kelime kelime gösterilir; izin vermezseniz bölümler gösterilmez"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма %@ зберігає розшифровки випусків у захищеній папці. З доступом випуски з розшифровкою показуються по словах; без нього випуски не показуються"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lưu bản ghi lời của các tập trong thư mục được bảo vệ. Khi được cấp quyền, các tập có bản ghi lời sẽ hiện theo từng từ; nếu không, các tập sẽ không hiện"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的單集逐字稿快取位於受保護的目錄中。授權後可逐字顯示有逐字稿的單集；未授權時不顯示單集"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

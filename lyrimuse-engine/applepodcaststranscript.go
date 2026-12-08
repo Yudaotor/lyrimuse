@@ -1,0 +1,439 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"encoding/xml"
+	"errors"
+	"io"
+	"io/fs"
+	"log"
+	neturl "net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Apple Podcasts 单集的文字稿:「播客」App 放到有文字稿的单集时,自己把逐词时间轴的 TTML 下载到本机。这里只读它落在本机的
+// 两份,按句拼成 LRC + 逐字交给 App 当字幕显示:
+//
+//   - Group Container 里的资源目录 `Library/Cache/Assets/TTML/<资料库里的文字稿标识>`,文件名是 `transcript_<单集商店 id>.ttml`;
+//   - 它自己的 URL 缓存(`Cache.db` + `fsCachedData/`):资源目录那份被系统回收磁盘时清掉,这一份常还在。
+//
+// 不向 Apple 取文字稿,不写「播客」的任何文件:URL 缓存的库复制到临时目录再查。两处都在别的 App 的容器里,没「完全磁盘访问」
+// 一律不碰(otherAppContainer)。App 按单集商店 id 发请求,结果写回复文件。见 02 章决策 350。
+
+const (
+	applePodcastsGroupContainerID = "243LU875E5.groups.com.apple.podcasts"
+	// podcastTranscriptRetryWindow:收到请求后这么久之内没找到就接着找。「播客」开播一两秒后才把文字稿下载下来。
+	podcastTranscriptRetryWindow   = 60 * time.Second
+	podcastTranscriptRetryInterval = 3 * time.Second
+	// podcastTranscriptRequestCheckInterval:盯不了目录时多久看一次请求文件。
+	podcastTranscriptRequestCheckInterval = time.Second
+	podcastTranscriptQueryTimeout         = 5 * time.Second
+	podcastTranscriptSchema               = 1
+)
+
+// 回复里没找到的原因。
+const (
+	podcastTranscriptNoAccess   = "no-full-disk-access"
+	podcastTranscriptNotCached  = "not-cached"
+	podcastTranscriptUnparsable = "unparsable"
+)
+
+var (
+	applePodcastsTranscriptDirOverride string
+	applePodcastsURLCacheDirOverride   string
+	podcastTranscriptRequestPath       string
+	podcastTranscriptReplyPath         string
+)
+
+var podcastEpisodeIDPattern = regexp.MustCompile(`^[0-9]{1,20}$`)
+
+// applePodcastsTranscriptDir 是「播客」放文字稿资源的目录;没授权时为 ""。
+func applePodcastsTranscriptDir() string {
+	if applePodcastsTranscriptDirOverride != "" {
+		return applePodcastsTranscriptDirOverride
+	}
+	return otherAppContainer(homeSubdir("Library/Group Containers/" + applePodcastsGroupContainerID + "/Library/Cache/Assets/TTML"))
+}
+
+// applePodcastsURLCacheDir 是「播客」的 URL 缓存目录(里面是 Cache.db 和 fsCachedData/);没授权时为 ""。
+func applePodcastsURLCacheDir() string {
+	if applePodcastsURLCacheDirOverride != "" {
+		return applePodcastsURLCacheDirOverride
+	}
+	return otherAppContainer(homeSubdir("Library/Containers/com.apple.podcasts/Data/Library/Caches/com.apple.podcasts"))
+}
+
+type podcastTranscriptRequest struct {
+	Episode string `json:"episode"`
+}
+
+type podcastTranscriptReply struct {
+	Schema  int    `json:"schema"`
+	Episode string `json:"episode"`
+	Found   bool   `json:"found"`
+	Source  string `json:"source,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+	Lines   int    `json:"lines,omitempty"`
+	LRC     string `json:"lrc,omitempty"`
+	YRC     string `json:"yrc,omitempty"`
+}
+
+// setPodcastTranscriptPaths 在 main() 启动时调一次,清掉上一个进程留下的请求和回复。
+func setPodcastTranscriptPaths() {
+	podcastTranscriptRequestPath = configFilePath(clientName + "-podcast-transcript-request.json")
+	podcastTranscriptReplyPath = configFilePath(clientName + "-podcast-transcript.json")
+	_ = os.Remove(podcastTranscriptRequestPath)
+	_ = os.Remove(podcastTranscriptReplyPath)
+}
+
+// startPodcastTranscriptWatcher 由 run() 单开一个 goroutine,ctx 取消时退出。只在读到新请求和到了重试点时找,
+// 目录里别的文件变动叫醒它时不找。
+func startPodcastTranscriptWatcher(ctx context.Context) {
+	if podcastTranscriptRequestPath == "" {
+		return
+	}
+	writes, poll := requestWakeups(ctx, filepath.Dir(podcastTranscriptRequestPath), podcastTranscriptRequestCheckInterval)
+	defer poll.Stop()
+	var (
+		episode string
+		since   time.Time
+		retry   <-chan time.Time
+		last    []byte
+	)
+	attempt := func() {
+		reply := resolvePodcastTranscript(episode)
+		if b, err := json.Marshal(reply); err == nil && !bytes.Equal(b, last) {
+			if writeFileAtomic(podcastTranscriptReplyPath, b) == nil {
+				last = b
+			}
+			if reply.Found {
+				log.Printf("podcast transcript: episode=%s source=%s lines=%d", episode, reply.Source, reply.Lines)
+			}
+		}
+		if reply.Found || reply.Reason == podcastTranscriptNoAccess || time.Since(since) >= podcastTranscriptRetryWindow {
+			retry = nil
+			return
+		}
+		retry = time.After(podcastTranscriptRetryInterval)
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-writes:
+		case <-poll.C:
+		case <-retry:
+			attempt()
+			continue
+		}
+		req, ok := readPodcastTranscriptRequest()
+		if !ok {
+			continue
+		}
+		episode, since = req.Episode, time.Now()
+		attempt()
+	}
+}
+
+// readPodcastTranscriptRequest 读一次请求文件并消费掉。
+func readPodcastTranscriptRequest() (podcastTranscriptRequest, bool) {
+	data, err := claimRequestFile(podcastTranscriptRequestPath)
+	if err != nil {
+		return podcastTranscriptRequest{}, false
+	}
+	var req podcastTranscriptRequest
+	if err := json.Unmarshal(data, &req); err != nil || !podcastEpisodeIDPattern.MatchString(req.Episode) {
+		log.Printf("podcast transcript: ignoring malformed request: %v", err)
+		return podcastTranscriptRequest{}, false
+	}
+	return req, true
+}
+
+// resolvePodcastTranscript 按单集商店 id 找文字稿:先找资源目录,再找 URL 缓存。
+func resolvePodcastTranscript(episode string) podcastTranscriptReply {
+	reply := podcastTranscriptReply{Schema: podcastTranscriptSchema, Episode: episode}
+	assets, urlCache := applePodcastsTranscriptDir(), applePodcastsURLCacheDir()
+	if assets == "" && urlCache == "" {
+		reply.Reason = podcastTranscriptNoAccess
+		return reply
+	}
+	reply.Reason = podcastTranscriptNotCached
+	for _, c := range []struct {
+		source string
+		read   func(dir, episode string) []byte
+		dir    string
+	}{
+		{"assets", readPodcastTranscriptAsset, assets},
+		{"urlcache", readPodcastTranscriptURLCache, urlCache},
+	} {
+		if c.dir == "" {
+			continue
+		}
+		raw := c.read(c.dir, episode)
+		if len(raw) == 0 {
+			continue
+		}
+		lrc, yrc, lines := parsePodcastTranscriptTTML(raw)
+		if lines == 0 {
+			reply.Reason = podcastTranscriptUnparsable
+			continue
+		}
+		reply.Found, reply.Source, reply.Reason, reply.Lines, reply.LRC, reply.YRC = true, c.source, "", lines, lrc, yrc
+		return reply
+	}
+	return reply
+}
+
+// readPodcastTranscriptAsset 在资源目录里找 `transcript_<id>.ttml`(上面几层目录是资料库里的文字稿标识,按文件名找不用查资料库)。
+func readPodcastTranscriptAsset(dir, episode string) []byte {
+	name := "transcript_" + episode + ".ttml"
+	var found string
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if errors.Is(err, fs.ErrPermission) {
+				noteFileErr("read", p, err)
+			}
+			return nil
+		}
+		if !d.IsDir() && d.Name() == name {
+			found = p
+			return fs.SkipAll
+		}
+		return nil
+	})
+	if found == "" {
+		return nil
+	}
+	b, err := os.ReadFile(found)
+	if err != nil {
+		noteFileErr("read", found, err)
+		return nil
+	}
+	return b
+}
+
+// readPodcastTranscriptURLCache 在 URL 缓存里找这一集文字稿的响应体。库先连同 -wal 复制到临时目录再查,不在「播客」的目录里开连接。
+func readPodcastTranscriptURLCache(dir, episode string) []byte {
+	db := filepath.Join(dir, "Cache.db")
+	if _, err := os.Stat(db); err != nil {
+		return nil
+	}
+	tmp, err := os.MkdirTemp("", "lyrimuse-podcast-urlcache-")
+	if err != nil {
+		return nil
+	}
+	defer os.RemoveAll(tmp)
+	for _, suffix := range []string{"", "-wal"} {
+		if err := copyPodcastCacheFile(db+suffix, filepath.Join(tmp, "Cache.db"+suffix)); err != nil && suffix == "" {
+			return nil
+		}
+	}
+	sql := "SELECT r.isDataOnFS AS fs, CASE r.isDataOnFS WHEN 1 THEN CAST(r.receiver_data AS TEXT) ELSE hex(r.receiver_data) END AS body " +
+		"FROM cfurl_cache_response c JOIN cfurl_cache_receiver_data r ON r.entry_ID = c.entry_ID " +
+		"WHERE c.request_key LIKE '%/transcript_" + episode + ".ttml%' ORDER BY c.time_stamp DESC LIMIT 1"
+	ctx, cancel := context.WithTimeout(context.Background(), podcastTranscriptQueryTimeout)
+	defer cancel()
+	uri := (&neturl.URL{Scheme: "file", Path: filepath.Join(tmp, "Cache.db"), RawQuery: "mode=ro"}).String()
+	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, sql).Output()
+	if err != nil || len(bytes.TrimSpace(out)) == 0 {
+		return nil
+	}
+	var rows []struct {
+		FS   int    `json:"fs"`
+		Body string `json:"body"`
+	}
+	if json.Unmarshal(out, &rows) != nil || len(rows) == 0 {
+		return nil
+	}
+	return podcastURLCacheBody(dir, rows[0].FS == 1, rows[0].Body)
+}
+
+// podcastURLCacheBody:响应体落在 fsCachedData/ 时库里存的是文件名,否则是正文本身(查询时转成十六进制)。
+func podcastURLCacheBody(dir string, onFS bool, body string) []byte {
+	if onFS {
+		if body == "" || strings.ContainsAny(body, `/\`) || body == "." || body == ".." {
+			return nil
+		}
+		path := filepath.Join(dir, "fsCachedData", body)
+		b, err := os.ReadFile(path)
+		if err != nil {
+			noteFileErr("read", path, err)
+			return nil
+		}
+		return b
+	}
+	b, err := hex.DecodeString(body)
+	if err != nil {
+		return nil
+	}
+	return b
+}
+
+func copyPodcastCacheFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
+}
+
+type podcastTranscriptLine struct {
+	begin, end string
+	words      []ttmlWord
+	loose      strings.Builder
+	sentences  int
+}
+
+// parsePodcastTranscriptTTML 把播客文字稿 TTML 拼成 LRC + 逐字,一句(`podcasts:unit="sentence"`)一行;没分句的段落整段一行。
+// 词自带前导空格(`podcasts:spaceBetweenWords="false"`),原样拼。返回行数,0 = 解析不了。
+func parsePodcastTranscriptTTML(raw []byte) (lrc, yrc string, lines int) {
+	dec := xml.NewDecoder(bytes.NewReader(raw))
+	dec.Strict = false
+	type span int
+	const (
+		spanOther span = iota
+		spanSentence
+		spanWord
+	)
+	type out struct {
+		start int
+		lrc   string
+		yrc   string
+	}
+	var (
+		results  []out
+		para     *podcastTranscriptLine
+		sentence *podcastTranscriptLine
+		word     *ttmlWord
+		stack    []span
+	)
+	attr := func(se xml.StartElement, local string) string {
+		for _, a := range se.Attr {
+			if a.Name.Local == local {
+				return a.Value
+			}
+		}
+		return ""
+	}
+	emit := func(l *podcastTranscriptLine) {
+		words := trimTTMLWordEdges(l.words)
+		text := strings.Join(strings.Fields(ttmlWordsText(words)), " ")
+		if text == "" {
+			text = strings.Join(strings.Fields(l.loose.String()), " ")
+		}
+		start, end := parseTTMLTime(l.begin), parseTTMLTime(l.end)
+		if start < 0 && len(words) > 0 {
+			start = parseTTMLTime(words[0].begin)
+		}
+		if text == "" || start < 0 {
+			return
+		}
+		if end < start && len(words) > 0 {
+			end = parseTTMLTime(words[len(words)-1].end)
+		}
+		o := out{start: start, lrc: formatLRCTime(start) + text}
+		if len(words) > 0 {
+			o.yrc = buildYRCLine(start, end, "", words)
+		}
+		results = append(results, o)
+	}
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			break
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			switch t.Name.Local {
+			case "p":
+				para = &podcastTranscriptLine{begin: attr(t, "begin"), end: attr(t, "end")}
+			case "span":
+				switch {
+				case attr(t, "unit") == "sentence":
+					if para != nil {
+						para.sentences++
+					}
+					sentence = &podcastTranscriptLine{begin: attr(t, "begin"), end: attr(t, "end")}
+					stack = append(stack, spanSentence)
+				case attr(t, "unit") == "word" && word == nil:
+					word = &ttmlWord{begin: attr(t, "begin"), end: attr(t, "end")}
+					stack = append(stack, spanWord)
+				default:
+					stack = append(stack, spanOther)
+				}
+			}
+		case xml.CharData:
+			switch {
+			case word != nil:
+				word.text += strings.NewReplacer("\r", " ", "\n", " ", "\t", " ").Replace(string(t))
+			case sentence != nil:
+				sentence.loose.Write(t)
+			case para != nil:
+				para.loose.Write(t)
+			}
+		case xml.EndElement:
+			switch t.Name.Local {
+			case "p":
+				if para != nil && para.sentences == 0 && (len(para.words) > 0 || strings.TrimSpace(para.loose.String()) != "") {
+					emit(para)
+				}
+				para = nil
+			case "span":
+				if len(stack) == 0 {
+					continue
+				}
+				kind := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+				switch kind {
+				case spanWord:
+					if word != nil {
+						switch {
+						case sentence != nil:
+							sentence.words = append(sentence.words, *word)
+						case para != nil:
+							para.words = append(para.words, *word)
+						}
+					}
+					word = nil
+				case spanSentence:
+					if sentence != nil {
+						emit(sentence)
+					}
+					sentence = nil
+				}
+			}
+		}
+	}
+	if len(results) == 0 {
+		return "", "", 0
+	}
+	sort.SliceStable(results, func(i, j int) bool { return results[i].start < results[j].start })
+	var lb, yb strings.Builder
+	for _, r := range results {
+		lb.WriteString(r.lrc)
+		lb.WriteByte('\n')
+		if r.yrc != "" {
+			yb.WriteString(r.yrc)
+			yb.WriteByte('\n')
+		}
+	}
+	return lb.String(), yb.String(), len(results)
+}

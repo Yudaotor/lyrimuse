@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// 读别的 App 的私有容器(`~/Library/Containers/<bundle id>/Data`)之前先看 Lyrimuse 有没有「完全磁盘访问」,
+// 读别的 App 的私有容器(`~/Library/Containers/<bundle id>/Data`、App 组容器 `~/Library/Group Containers/<组 id>`)之前先看 Lyrimuse 有没有「完全磁盘访问」,
 // 没有就一律当不存在、退回网络解析。没授权时去读,系统会以 Lyrimuse 的名义弹「想访问其他 App 的数据」,
 // 常驻引擎和 App 拉起的子命令都一样;点了「允许」,读到容器里别的文件还会再弹。有授权时读不弹。
 // 见 02 章决策 238。
@@ -68,13 +68,14 @@ func otherAppContainer(path string) string {
 // localCacheContainerBundles 是每个来源读的那几个容器的 bundle id,没授权时启动探测按它判「装了、被挡着」
 // (只看容器目录在不在,不进 Data)。跟 localCacheClientPaths 对得上,TestLocalCacheContainerBundlesMatchClientPaths 守着。
 var localCacheContainerBundles = map[string][]string{
-	"cog":     {"org.cogx.cog"},
-	"kugou":   {"com.kugou.mac.Music", "com.kugou.kugou1002"},
-	"kuwo":    {"com.wenyu.kwplayermac"},
-	"qq":      {"com.tencent.QQMusicMac"},
-	"netease": {"com.netease.163music"},
-	"soda":    {"com.soda.music"},
-	"vox":     {"com.coppertino.Vox"},
+	"apple_podcasts": {"com.apple.podcasts"},
+	"cog":            {"org.cogx.cog"},
+	"kugou":          {"com.kugou.mac.Music", "com.kugou.kugou1002"},
+	"kuwo":           {"com.wenyu.kwplayermac"},
+	"qq":             {"com.tencent.QQMusicMac"},
+	"netease":        {"com.netease.163music"},
+	"soda":           {"com.soda.music"},
+	"vox":            {"com.coppertino.Vox"},
 }
 
 // noteContainersDeniedWithoutFullDiskAccess:没授权时,容器目录在的来源记成被拒,设置页照常提示去开「完全磁盘访问」。

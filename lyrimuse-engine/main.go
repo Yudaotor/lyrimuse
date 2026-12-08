@@ -547,6 +547,8 @@ func main() {
 	setLyricsFillPaths()
 	// 「歌词管理」的「重新自动匹配」请求文件 + 状态文件(见 lyricsrematch.go)。
 	setLyricsRematchPaths()
+	// 「播客」单集文字稿的请求文件 + 回复文件(见 applepodcaststranscript.go)。
+	setPodcastTranscriptPaths()
 	// App 显示自定义歌词来源交的封面时请引擎代取的请求目录和封面目录(见 plugincoverapp.go)。
 	setPluginCoverDirs()
 	// 换逐字格式的进度状态文件(见 lyricswordformatstatus.go)。

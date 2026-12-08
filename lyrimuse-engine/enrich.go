@@ -885,6 +885,10 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 	if playerSubtitlesInArtist[bundleID] {
 		return nil
 	}
+	// 「播客」报过来的只有带本机文字稿的单集,文字稿由 App 显示(applepodcaststranscript.go),同上。
+	if bundleID == applePodcastsBundleID {
+		return nil
+	}
 	// Kaset、Pear Desktop 放的是播客单集(YouTube Music 登记的类型)也不是歌,同上。App 那边认出来就不报它(KasetVideoKind、
 	// Pear 本机接口给的类型),这里挡的是它还没认出来、照常报过来的那几拍。
 	if youtubeMusicClient(bundleID) && kasetPodcastEpisodeCached(kasetVideoIDFor(bundleID, artist, title)) {

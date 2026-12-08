@@ -85,6 +85,7 @@
 "%@ 次收听待补交" = "%@ écoutes à rattraper";
 "%@ 次收听待补交#one" = "%@ écoute à rattraper";
 "%@ 点" = "%@ h";
+"%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ garde les transcriptions d’épisodes dans un dossier protégé. Avec l’accès, les épisodes qui en ont une l’affichent mot à mot ; sinon, les épisodes ne sont pas affichés";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ garde sa file d’attente dans un dossier protégé. Avec l’accès, les morceaux à venir sont préparés à l’avance ; sinon, ce sont d’autres morceaux du même album";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ stocke son cache de paroles, sa file d’attente, ses favoris et ses illustrations dans des dossiers protégés. Avec l’accès, les paroles et illustrations déjà présentes sur ce Mac sont utilisées directement, les morceaux à venir sont résolus à l’avance et le bouton Favori s’affiche ; sans lui, paroles et illustrations sont toujours recherchées en ligne";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "%@ stocke son cache de paroles dans un dossier protégé par le système. Accordez l’accès complet au disque pour utiliser directement les paroles mot à mot déjà sur ce Mac, sans recherche en ligne";
@@ -1140,6 +1141,7 @@
 "完全磁盘访问权限" = "Accès complet au disque";
 "完全磁盘访问权限可让%@直接使用本机已有的歌词和封面、显示喜欢按钮，仅读取其歌词缓存、播放队列、喜欢列表和封面" = "L’accès complet au disque permet à %@ d’utiliser les paroles et illustrations déjà sur ce Mac et d’afficher le bouton Favori ; seuls le cache de paroles, la file d’attente, les favoris et les illustrations sont lus";
 "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "L’accès complet au disque permet à %@ d’utiliser les paroles déjà sur ce Mac ; seuls le cache de paroles et la file d’attente sont lus";
+"完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "L’accès complet au disque permet d’afficher mot à mot les transcriptions d’épisodes de %@ ; seul leur cache de transcriptions est lu";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "L’accès complet au disque permet de préparer à l’avance les morceaux à venir dans %@ ; seule sa file d’attente est lue";
 "完成" = "Terminé";
 "完成调整宽度" = "Terminer l’ajustement";
@@ -2171,6 +2173,7 @@
 "未能跳过此广告" = "Impossible de passer cette pub";
 "未获取" = "Non chargé";
 "未获得「辅助功能」权限，可能会盖住 App 菜单" = "Sans l’autorisation Accessibilité, les paroles peuvent couvrir les menus des apps";
+"未获得完全磁盘访问权限，无法读取 %@ 的单集文字稿" = "Pas d’accès complet au disque ; impossible de lire les transcriptions d’épisodes de %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的播放队列" = "Pas d’accès complet au disque ; impossible de lire la file d’attente de %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词" = "Pas d’accès complet au disque ; impossible de lire les paroles locales de %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表" = "Pas d’accès complet au disque ; impossible de lire les paroles locales, les illustrations et les favoris de %@";
