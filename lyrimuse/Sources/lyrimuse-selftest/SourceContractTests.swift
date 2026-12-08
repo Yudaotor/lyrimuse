@@ -1073,7 +1073,7 @@ func runSourceContractTests() {
             expectEqual(count(poller, "s.lastfmExcluded") >= 1, true, "Last.fm 播放器排除: recordLastfmListen 要按标记跳过镜像与本地日志")
             expectEqual(count(poller, "!lastfmSkip") >= 1, true, "Last.fm 播放器排除: announce 的 now-playing 镜像要按标记跳过")
             expectEqual(count(poller, "!p.sess.lastfmExcluded") >= 1, true, "Last.fm 播放器排除: 退出兜底那条也不挂 Last.fm 收听")
-            expectEqual(count(poller, "historyExcluded"), 0, "Last.fm 播放器排除: 全局「收听历史」那版的标记不该残留(ListenBrainz 那条漏斗不受此设置影响)")
+            expectEqual(count(poller, "historyExcluded"), 0, "Last.fm 播放器排除: 全局「收听历史」那版的标记不该残留(ListenBrainz 那条漏斗看自己那份名单 lbExcluded)")
         } else {
             expectEqual(true, false, "Last.fm 播放器排除: 读不到 lyrimuse-engine/poller.go(路径挪了?)")
         }
@@ -1091,8 +1091,8 @@ func runSourceContractTests() {
             expectEqual(true, false, "Last.fm 播放器排除: 读不到 lyrimuse/Settings/FeatureSettingsStore.swift(路径挪了?)")
         }
         if let tab = code(sourcesRoot.appendingPathComponent("lyrimuse/AccountLinkingTab.swift")) {
-            expectEqual(count(tab, "PlayerBundleChipsRow(") == 2, true,
-                        "Last.fm 播放器排除: 「Scrobble 的播放器」与 Discord「显示哪些播放器」用同一个组件(现 \(count(tab, "PlayerBundleChipsRow(")) 处)")
+            expectEqual(count(tab, "PlayerBundleChipsRow(") == 3, true,
+                        "Last.fm 播放器排除: 「Scrobble 的播放器」、ListenBrainz「提交收听的播放器」与 Discord「显示哪些播放器」用同一个组件(现 \(count(tab, "PlayerBundleChipsRow(")) 处)")
             expectEqual(count(tab, "updateLastfmExclusion(") >= 1, true, "Last.fm 播放器排除: 勾选要经 updateLastfmExclusion 落盘")
             // 内置播放器与信任列表里的浏览器必须摆进**同一排**芯片:
             // 候选拼装在 playerBundleChoices 里,信任项若又退回一人一行的 SettingsRow 就等于回到旧形态。

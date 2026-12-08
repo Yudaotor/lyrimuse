@@ -787,13 +787,16 @@ Sin Last.fm conectado, el historial de escucha se guarda primero en este Mac; tr
 
 ### Sincronizar con ListenBrainz
 
-Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estado de reproducción, así que ambos registros coinciden. También puedes importar a ListenBrainz las reproducciones que tu iPhone registró en Last.fm. Su página también muestra tus escuchas de hoy, de los últimos 7 días y en total, y las escuchas recientes con portada. También puedes marcar canciones con «Me encanta» en ListenBrainz, ver cuántas veces has escuchado la canción actual y consultar un mapa de calor de escucha creado con todo tu historial. También muestra las listas de tus artistas, álbumes y canciones más escuchados de esta semana, este mes, este año o de siempre, además de tus horas de escucha, las regiones de tus artistas y Un día como hoy, con las mismas vistas que la página de Last.fm. Está en la barra lateral, debajo de Last.fm.
+Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estado de reproducción, así que ambos registros coinciden. También puedes importar a ListenBrainz las reproducciones que tu iPhone registró en Last.fm. Su página también muestra tus escuchas de hoy, de los últimos 7 días y en total, y las escuchas recientes con portada. También puedes marcar canciones con «Me encanta» en ListenBrainz, ver cuántas veces has escuchado la canción actual y consultar un mapa de calor de escucha creado con todo tu historial. También muestra las listas de tus artistas, álbumes y canciones más escuchados de esta semana, este mes, este año o de siempre, además de tus horas de escucha, las regiones de tus artistas y Un día como hoy, con las mismas vistas que la página de Last.fm. Puedes elegir qué reproductores se envían a ListenBrainz (aparte de Last.fm), enviar las escuchas guardadas en este Mac y recibir un aviso cuando ListenBrainz esté conectado a Spotify o importando desde Last.fm y las canciones se registren dos veces. Está en la barra lateral, debajo de Last.fm.
 
 - Desactivada por omisión
 - Ajustes: ListenBrainz › Información de la cuenta
 - Ajustes: ListenBrainz › Estadísticas › Scrobbles recientes
 - Ajustes: ListenBrainz › Estadísticas › Historial de escucha
 - Ajustes: ListenBrainz › Reglas › Origen de las estadísticas
+- Ajustes: ListenBrainz › Reglas › Reproductores que se envían
+- Ajustes: ListenBrainz › Reglas › Enviar escuchas locales pendientes
+- Ajustes: ListenBrainz › Reglas › Importar desde Last.fm
 
 <a id="feature-discord"></a>
 
@@ -996,7 +999,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 358 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 361 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1513,6 +1516,9 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 358 en total. Esc
 ### ListenBrainz › Reglas
 
 - **Origen de las estadísticas**
+- **Reproductores que se envían**
+- **Enviar escuchas locales pendientes**: Este Mac solo guarda las escuchas mientras Last.fm no está conectado; importa las anteriores desde Last.fm en el sitio web de ListenBrainz
+- **Importar desde Last.fm**
 
 ### Last.fm › Reglas
 

@@ -73,6 +73,11 @@ type playSession struct {
 	// 不记给它兜底的本地收听日志,announce 不发 track.updateNowPlaying;ListenBrainz / 网页中继照旧。
 	// 同曲期间不重算 —— 改设置伴随引擎重启,新会话自然拿到新值。
 	lastfmExcluded bool
+	// lbExcluded:会话级「不提交到 ListenBrainz」标记,开播时按「提交收听的播放器」名单算一次(lbExcluded,见 lastfmexclude.go
+	// 头注)。挡 ListenBrainz 的 playing_now 和 single;Last.fm、本地收听日志、网页中继照旧。
+	lbExcluded bool
+	// lbAccepted:这次收听 ListenBrainz 已经收下(实时提交成功)。本地收听日志那一行据此记 B=1,补交不再交它。
+	lbAccepted bool
 	// scrobbleHold:这一首被认成测试播放的原因(测试期开关 / 测试曲名单),空串 = 照常记。认上之后不回落,
 	// 挡正在播放、收听提交和退出兜底,见 heldForTest(scrobblehold.go)。
 	scrobbleHold string
@@ -252,7 +257,7 @@ func (p *poller) settleLastfmPending(s *playSession) bool {
 	// 本地收听日志:**只在没有在往 Last.fm 提交时**才记(见 appendListen 的注释);连着账号时
 	// 镜像失败的那条由 recordFailedMirror 留痕。
 	if p.lfm == nil {
-		appendListen("", l.meta.Artist, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Duration)
+		appendListenFrom("", l.meta.Bundle, l.meta.Artist, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Duration, s.lbAccepted)
 	}
 	return true
 }
@@ -267,7 +272,7 @@ func (p *poller) settleLastfmPendingSync(ctx context.Context, s *playSession) {
 	s.lastfmPending, s.lastfmSettled = nil, true
 	p.mirrorScrobbleSync(withCatalogDurationUnknown(ctx, l.meta.NotAudio), l.artistName, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Artist, l.meta.Duration, l.meta.NotAudio)
 	if p.lfm == nil {
-		appendListen("", l.meta.Artist, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Duration)
+		appendListenFrom("", l.meta.Bundle, l.meta.Artist, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Duration, s.lbAccepted)
 	}
 }
 
@@ -1027,7 +1032,9 @@ type submitOutcome struct {
 	// lastfmOnly:这条是开着「短于 30 秒的曲目」放进来的短曲目,没发 ListenBrainz(见
 	// shortTrackLastfmOnly);err 恒为 nil,applySubmitOutcome 据此换一行日志。
 	lastfmOnly bool
-	err        error
+	// lbSkipped:这个播放器在「提交收听的播放器」里被排除了,没发 ListenBrainz(playSession.lbExcluded);err 恒为 nil。
+	lbSkipped bool
+	err       error
 	// doneAt:提交结果回来的时刻,失败时据此排下一次重试(listenRetryAt)。没填(测试里手拼的)按处理时的当前时间算。
 	doneAt time.Time
 }
@@ -1088,6 +1095,11 @@ func (p *poller) submitSingleAsync(sess *playSession, meta snapshot, startedAt i
 		sess.listenSent = true
 		return
 	}
+	if sess.lbExcluded {
+		// 用户把这个播放器排除在 ListenBrainz 之外:不发 LB,Last.fm、本地收听日志、网页中继照旧,走法同下面的短曲目。
+		p.applySubmitOutcome(submitOutcome{sess: sess, meta: meta, artistName: lm.ArtistName, startedAt: startedAt, lbSkipped: true})
+		return
+	}
 	if shortTrackLastfmOnly(meta.Duration) {
 		// 短曲目只发 Last.fm(见 shortTrackLastfmOnly):不打 LB,直接把一个"成功"结果送回
 		// 主循环,让 applySubmitOutcome 走 Last.fm 镜像 / 本地日志 / 会话收尾那条既有路径——
@@ -1138,6 +1150,10 @@ func (p *poller) drainSubmitsOnExit() {
 func (p *poller) applySubmitOutcome(r submitOutcome) {
 	delete(p.submitsInflight, r.sess)
 	r.sess.submitting = false
+	// 在 recordLastfmListen 之前记:默认档的本地收听日志那一行当场就写,要带上这一条 LB 收没收下。没配 LB 时 submit 也回 nil,不算收下。
+	if r.err == nil && !r.lastfmOnly && !r.lbSkipped && p.lb != nil && p.lb.apiToken() != "" && !p.lb.dryRun {
+		r.sess.lbAccepted = true
+	}
 	// Last.fm 那一路与 ListenBrainz 的提交结果解耦:这次收听够不够格在发起提交前就已经判定过了,
 	// LB 服务抽风不该殃及 Last.fm 那份记录。所以这一句必须在下面那句 `if r.err != nil { return }`
 	// **之前**:LB token 填错或 LB 挂掉时 Last.fm 这一路同样要走。LB 失败重试成功后会再次走到这里,
@@ -1177,7 +1193,9 @@ func (p *poller) applySubmitOutcome(r submitOutcome) {
 		return
 	}
 	r.sess.listenSent = true
-	if r.lastfmOnly {
+	if r.lbSkipped {
+		log.Printf("listen recorded (ListenBrainz excluded for %s): %s - %s", r.meta.Bundle, r.meta.Artist, r.meta.Title)
+	} else if r.lastfmOnly {
 		log.Printf("listen recorded (Last.fm only, %.0fs track under %.0fs): %s - %s", r.meta.Duration, minTrackSecs, r.meta.Artist, r.meta.Title)
 	} else {
 		log.Printf("listen recorded: %s - %s", r.meta.Artist, r.meta.Title)
@@ -1283,6 +1301,8 @@ func (p *poller) announce(now time.Time, why string) {
 	// Last.fm 那一路的按播放器排除(lastfmexclude.go):只挡 track.updateNowPlaying,LB 的 playing_now 照发。
 	// 同样在闭包外取值,理由同上。
 	lastfmSkip := p.sess.lastfmExcluded
+	// ListenBrainz 那一份名单(lbExcluded):挡 LB 的 playing_now,Last.fm 照发。
+	lbSkip := p.sess.lbExcluded
 	// Last.fm writer 同样在闭包外取:主循环的配置热重读会换掉 p.lfm(syncLiveConfig),
 	// 在 goroutine 里读就是跟它的数据竞争(见 configreload.go 头注那条约定)。
 	lfm := p.lfm
@@ -1311,11 +1331,15 @@ func (p *poller) announce(now time.Time, why string) {
 				return lfm.updateNowPlaying(withCatalogDurationUnknown(ctx, notAudio), artist, title, album, durationSecs)
 			}, nil) // now-playing 失败无需留痕:它是瞬时状态,下一拍自然覆盖(跟 scrobble 相反)
 		}
-		msid, err := p.lb.submitWithReceipt(p.ctx, "playing_now", 0, m)
-		if err != nil {
-			warnf("submit playing_now (%s) failed: %v", why, err)
-		} else {
-			noteLBNowPlayingReceipt(receiptSeq, m, msid)
+		var err error
+		if !lbSkip {
+			var msid string
+			msid, err = p.lb.submitWithReceipt(p.ctx, "playing_now", 0, m)
+			if err != nil {
+				warnf("submit playing_now (%s) failed: %v", why, err)
+			} else {
+				noteLBNowPlayingReceipt(receiptSeq, m, msid)
+			}
 		}
 		select {
 		case p.announceDoneCh <- announceOutcome{sess: sess, ok: err == nil}:
@@ -1389,6 +1413,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 			p.sess = &playSession{key: key, meta: p.cur, startedAt: now, lastPlaying: p.cur.Playing,
 				sodaPreviewPending: p.cur.SodaPreviewPending}
 			p.sess.lastfmExcluded = lastfmExcluded(p.cur.Bundle)
+			p.sess.lbExcluded = lbExcluded(p.cur.Bundle)
 			// 引擎重启前正在放的就是这一首、还是同一次起播:接着那次收听计时(见 sessionresume.go)。
 			p.resumeSession(p.sess, now)
 			p.noteListeningTick(now)
@@ -1451,6 +1476,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		p.sess.isAd = p.detectAdAtSessionStart()
 		p.sess.isSpoken = p.cur.Spoken || playerMarksSpoken(p.cur)
 		p.sess.lastfmExcluded = lastfmExcluded(p.cur.Bundle)
+		p.sess.lbExcluded = lbExcluded(p.cur.Bundle)
 		log.Printf("loop restart: %s - %s", p.cur.Artist, p.cur.Title)
 		if len(trackEnrichment(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.lyricsDurationSecs(), true, p.cur.Radio)) > 0 {
 			p.announce(now, "loop restart")
@@ -2047,7 +2073,7 @@ func (p *poller) flushSessionOnExit(flushCtx context.Context) {
 		}
 		p.settleLastfmPendingSync(flushCtx, p.sess)
 		// 短曲目只发 Last.fm、不发 LB —— 跟 submitSingleAsync 同一条判据,两处都要挡。
-		if shortTrackLastfmOnly(p.sess.meta.Duration) {
+		if shortTrackLastfmOnly(p.sess.meta.Duration) || p.sess.lbExcluded {
 			p.recordRecentMacListen(p.sess.meta.Artist, p.sess.meta.Title, p.sess.listenStart().Unix())
 		} else if err := p.lb.submit(flushCtx, "single", p.sess.listenStart().Unix(), lm); err != nil {
 			warnf("final listen flush failed: %v", err)

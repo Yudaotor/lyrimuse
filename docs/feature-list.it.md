@@ -787,13 +787,16 @@ Gli ascolti fatti mentre Last.fm non è collegato vengono registrati sul Mac; un
 
 ### Scrobble anche su ListenBrainz
 
-Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così i due coincidono. Anche gli ascolti che il tuo iPhone invia a Last.fm si possono copiare in ListenBrainz. La sua pagina mostra anche gli ascolti di oggi, degli ultimi 7 giorni e totali, e gli ascolti recenti con copertina. Puoi anche mettere Mi piace ai brani su ListenBrainz, vedere quante volte hai ascoltato il brano in corso e consultare una mappa di calore degli ascolti ricavata da tutta la cronologia. Mostra anche le classifiche di artisti, album e brani più ascoltati di questa settimana, questo mese, quest’anno o di sempre, oltre a orari di ascolto, provenienza degli artisti e “Accadde oggi”, con le stesse viste della pagina Last.fm. Nella barra laterale, sotto Last.fm.
+Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così i due coincidono. Anche gli ascolti che il tuo iPhone invia a Last.fm si possono copiare in ListenBrainz. La sua pagina mostra anche gli ascolti di oggi, degli ultimi 7 giorni e totali, e gli ascolti recenti con copertina. Puoi anche mettere Mi piace ai brani su ListenBrainz, vedere quante volte hai ascoltato il brano in corso e consultare una mappa di calore degli ascolti ricavata da tutta la cronologia. Mostra anche le classifiche di artisti, album e brani più ascoltati di questa settimana, questo mese, quest’anno o di sempre, oltre a orari di ascolto, provenienza degli artisti e “Accadde oggi”, con le stesse viste della pagina Last.fm. Puoi scegliere quali player inviano a ListenBrainz (separatamente da Last.fm), recuperare gli ascolti salvati su questo Mac e ricevere un avviso quando ListenBrainz è connesso a Spotify o importa da Last.fm, registrando i brani due volte. Nella barra laterale, sotto Last.fm.
 
 - Disattivata di default
 - Impostazioni: ListenBrainz › Info account
 - Impostazioni: ListenBrainz › Statistiche › Scrobble recenti
 - Impostazioni: ListenBrainz › Statistiche › Cronologia ascolti
 - Impostazioni: ListenBrainz › Regole › Fonte delle statistiche
+- Impostazioni: ListenBrainz › Regole › Player da inviare
+- Impostazioni: ListenBrainz › Regole › Recupera ascolti locali
+- Impostazioni: ListenBrainz › Regole › Importa da Last.fm
 
 <a id="feature-discord"></a>
 
@@ -996,7 +999,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 358 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 361 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1513,6 +1516,9 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 358 in tutto. 
 ### ListenBrainz › Regole
 
 - **Fonte delle statistiche**
+- **Player da inviare**
+- **Recupera ascolti locali**: Questo Mac registra gli ascolti solo quando Last.fm non è connesso; importa quelli precedenti da Last.fm sul sito di ListenBrainz
+- **Importa da Last.fm**
 
 ### Last.fm › Regole
 

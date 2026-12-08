@@ -1,0 +1,212 @@
+import Foundation
+import LyrimuseCore
+import OSLog
+
+private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "backfill")
+
+/// ListenBrainz 页「规则」段「补交本机记录」那一行的状态机,驱动引擎的 `backfill-listenbrainz` 子命令(lbbackfill.go):本机收听日志里
+/// ListenBrainz 还没有的收听按 import 交上去。
+///
+/// 跟 Last.fm 那份(`ScrobbleBackfillService`)同样两次调用:`-dry-run` 只数、不发请求,打开「规则」段、收听日志又写过时重数;点「补交」
+/// 才真交。跟 Last.fm 不同的是 ListenBrainz 按 listened_at + 曲名去重,中途停手留下的下次接着交,不会重复。
+/// `debug/listenbrainz-server` 换上了本机假服务器时,子命令也发往那里(`-api-root` / `-user`,令牌经环境变量给),写只在它上面验。
+/// 见 12 章决策 129。
+@MainActor
+final class ListenBrainzBackfillService: ObservableObject {
+    static let shared = ListenBrainzBackfillService()
+
+    /// 子命令的一行结果,字段跟引擎 `lbBackfillOutcome` 的 JSON 一致(lbbackfill_test.go 对着这几行核)。
+    struct Outcome: Decodable, Equatable {
+        var eligible = 0
+        var oldest: Int64 = 0
+        var newest: Int64 = 0
+        var accepted = 0
+        var alreadyThere = 0
+        var rejected = 0
+        var remaining = 0
+        var abortedReason: String?
+
+        init() {}
+
+        private enum CodingKeys: String, CodingKey {
+            case eligible
+            case oldest
+            case newest
+            case accepted
+            case alreadyThere
+            case rejected
+            case remaining
+            case abortedReason
+        }
+
+        // Go 那边带 omitempty 的字段缺 key 时不能 throw,一律 decodeIfPresent(同 ScrobbleBackfillService.Outcome)。
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            eligible = try c.decodeIfPresent(Int.self, forKey: .eligible) ?? 0
+            oldest = try c.decodeIfPresent(Int64.self, forKey: .oldest) ?? 0
+            newest = try c.decodeIfPresent(Int64.self, forKey: .newest) ?? 0
+            accepted = try c.decodeIfPresent(Int.self, forKey: .accepted) ?? 0
+            alreadyThere = try c.decodeIfPresent(Int.self, forKey: .alreadyThere) ?? 0
+            rejected = try c.decodeIfPresent(Int.self, forKey: .rejected) ?? 0
+            remaining = try c.decodeIfPresent(Int.self, forKey: .remaining) ?? 0
+            abortedReason = try c.decodeIfPresent(String.self, forKey: .abortedReason)
+        }
+    }
+
+    struct Progress: Decodable, Equatable {
+        var total: Int
+        var done: Int
+    }
+
+    /// 空跑得到的待补(nil = 还没数过)。
+    @Published private(set) var pending: Outcome?
+    /// 真跑之后的结果。
+    @Published private(set) var lastRun: Outcome?
+    /// 真跑那次没跑成(子进程起不来、非零退出、输出解不出)。
+    @Published private(set) var lastRunFailed = false
+    @Published private(set) var busy = false
+    @Published private(set) var running = false
+    @Published private(set) var progress: Progress?
+    /// `debug/listenbrainz-backfill` 盖着的状态;nil = 照真的。
+    @Published private(set) var debugPreview: ListenBrainzBackfillPreview?
+
+    /// 子命令写进度的文件(lbbackfillcli.go 的 lbBackfillProgressPath,两边必须一致),跑完它自己删。
+    static let progressURL = LyrimusePaths.configFile("lyrimuse-lb-backfill-progress.json")
+    private static let subcommand = "backfill-listenbrainz"
+
+    private var refreshQueued = false
+    private var countedLogAt: Date?
+
+    private init() {}
+
+    /// 此刻界面上要画的状态(盖着调试状态时取那一份)。
+    var shown: (pending: Int?, running: Bool, progress: Progress?, lastRun: Outcome?) {
+        switch debugPreview {
+        case .pending(let count)?:
+            return (count, false, nil, nil)
+        case .running?:
+            return (12, true, Progress(total: 12, done: 5), nil)
+        case .done?:
+            var o = Outcome()
+            o.accepted = 12
+            o.alreadyThere = 3
+            return (0, false, nil, o)
+        case nil:
+            return (pending?.eligible, running, progress, lastRun)
+        }
+    }
+
+    /// 收听日志写过才重数(打开「规则」段时、页面开着时盯它)。
+    func refreshIfLogChanged() {
+        let modified = ScrobbleBackfillService.listenLogModifiedAt()
+        guard pending == nil || modified != countedLogAt else { return }
+        countedLogAt = modified
+        refreshPending()
+    }
+
+    /// 重数一次待补。空跑,不发请求;正忙时记下、忙完再数。
+    func refreshPending() {
+        guard !busy else {
+            refreshQueued = true
+            return
+        }
+        busy = true
+        Task { @MainActor in
+            pending = await Self.run(dryRun: true, server: nil)
+            finishBusy()
+        }
+    }
+
+    /// 真补交。完成后重数一次;收下了就让 ListenBrainz 统计强刷。
+    func runBackfill() {
+        guard !busy, debugPreview == nil else { return }
+        busy = true
+        running = true
+        lastRun = nil
+        lastRunFailed = false
+        _ = FileIO.remove(Self.progressURL)
+        let progressURL = Self.progressURL
+        let server = ListenBrainzStatsService.shared.debugServer
+        let poll = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                let p = await Task.detached(priority: .utility) { FileIO.decodeJSON(Progress.self, from: progressURL) }.value
+                if let p, p.total > 0, !Task.isCancelled { self?.progress = p }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
+        Task { @MainActor in
+            let out = await Self.run(dryRun: false, server: server)
+            poll.cancel()
+            progress = nil
+            running = false
+            lastRun = out
+            lastRunFailed = (out == nil)
+            refreshQueued = false
+            pending = await Self.run(dryRun: true, server: nil)
+            finishBusy()
+            logger.notice("""
+                listenbrainz backfill finished: accepted=\(out?.accepted ?? -1, privacy: .public) \
+                already=\(out?.alreadyThere ?? -1, privacy: .public) rejected=\(out?.rejected ?? -1, privacy: .public) \
+                remaining=\(out?.remaining ?? -1, privacy: .public) aborted=\(out?.abortedReason ?? "-", privacy: .public)
+                """)
+            if let out, out.accepted > 0 { ListenBrainzStatsService.shared.refreshBaseline(force: true) }
+        }
+    }
+
+    /// `debug/listenbrainz-backfill?action=run`:只在换上了本机假服务器时跑。
+    func runAgainstDebugServer() {
+        guard ListenBrainzStatsService.shared.debugServer != nil else {
+            logger.notice("debug listenbrainz backfill run refused: no debug server")
+            return
+        }
+        runBackfill()
+    }
+
+    func dismissLastRun() {
+        lastRun = nil
+        lastRunFailed = false
+    }
+
+    /// `debug/listenbrainz-backfill?state=…`:盖上 / 交还(交还时重数)。
+    func setDebugPreview(_ preview: ListenBrainzBackfillPreview?) {
+        debugPreview = preview
+        if preview == nil { refreshPending() }
+    }
+
+    private func finishBusy() {
+        busy = false
+        if refreshQueued {
+            refreshQueued = false
+            refreshPending()
+        }
+    }
+
+    private static func run(dryRun: Bool, server: ListenBrainzEndpoint?) async -> Outcome? {
+        let path = LyrimusePaths.bundledEnginePath
+        return await Task.detached(priority: .userInitiated) { () -> Outcome? in
+            var args = [subcommand]
+            if dryRun { args.append("-dry-run") }
+            var env = LyrimusePaths.engineProcessEnvironment()
+            if let server, !dryRun {
+                args += ["-api-root", server.root, "-user", server.user]
+                env["LISTENBRAINZ_TOKEN"] = server.token
+            }
+            // 真跑一批 1000 条、比对再交,几千条也要几分钟;超时只杀进程不重试(已交的已记标记,没交的下次接着交)。
+            let timeout: TimeInterval = dryRun ? 20 : 20 * 60
+            guard let result = ProcessRunner.run(path, args, timeout: timeout, environment: env, captureStderr: true) else {
+                logger.error("listenbrainz backfill spawn failed: \(path, privacy: .public)")
+                return nil
+            }
+            guard result.succeeded else {
+                logger.error("listenbrainz backfill exited \(result.status, privacy: .public) timedOut=\(result.timedOut, privacy: .public): \(result.stderrText, privacy: .public)")
+                return nil
+            }
+            do {
+                return try JSONDecoder().decode(Outcome.self, from: result.stdout)
+            } catch {
+                logger.error("listenbrainz backfill decode failed dryRun=\(dryRun, privacy: .public): \(String(describing: error), privacy: .public)")
+                return nil
+            }
+        }.value
+    }
+}

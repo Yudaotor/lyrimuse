@@ -212,6 +212,9 @@ type listenLogFold struct {
 	quarantined map[int64]int64
 	// 还隔离着的 → 隔离那一行记的账号("q" 行的 U;老版本写的行没有,为空)。
 	quarantinedBy map[int64]string
+	// lbDone:ListenBrainz 已有的("b" 行,或 "l" 行带 B=1);lbRejected:ListenBrainz 拒收过的("bx" 行)。只给 backfill-listenbrainz 用。
+	lbDone     map[int64]bool
+	lbRejected map[int64]bool
 }
 
 func foldListenLog(lines []listenLogLine) listenLogFold {
@@ -220,6 +223,8 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 		submitted:     make(map[int64]bool, len(lines)),
 		quarantined:   map[int64]int64{},
 		quarantinedBy: map[int64]string{},
+		lbDone:        map[int64]bool{},
+		lbRejected:    map[int64]bool{},
 	}
 	for _, l := range lines {
 		if l.UTS <= 0 {
@@ -233,6 +238,9 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 				if l.M == 1 {
 					f.submitted[l.UTS] = true
 				}
+				if l.B == 1 {
+					f.lbDone[l.UTS] = true
+				}
 			}
 		case "s":
 			f.submitted[l.UTS] = true
@@ -242,6 +250,10 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 		case "r":
 			delete(f.quarantined, l.UTS)
 			delete(f.quarantinedBy, l.UTS)
+		case "b":
+			f.lbDone[l.UTS] = true
+		case "bx":
+			f.lbRejected[l.UTS] = true
 		}
 	}
 	return f

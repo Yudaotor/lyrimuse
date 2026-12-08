@@ -502,7 +502,7 @@ struct LastfmStatsSection: View {
     private var lastfmRecentCard: some View {
         SettingsCard(cornerRadius: 18) {
             Self.collapsibleHeader(icon: "clock", title: L10n.t("最近记录"),
-                              collapsed: $recentCollapsed) {
+                              collapsed: $recentCollapsed, fixedTitle: true) {
                 if let at = stats.recentUpdatedAt {
                     // 这一页的数据是轮询来的(远端会话 45 秒一轮、否则两分钟),标一下它
                     // 是什么时候的,免得看着一个不动的列表猜是不是卡住了。
@@ -1771,8 +1771,9 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
     private var chartCard: some View {
         SettingsCard(cornerRadius: 18) {
             // 标题和三颗玻璃胶囊同一排。收起后筛选控件既看不到内容也改不了什么,一起藏起来。
+            // 标题不缩字号:「统计还在计算」「此时段暂无记录」这种只有一行占位的态会把它压到最小字号(同本机记录那张卡,12 章决策 121)。
             LastfmStatsSection.collapsibleHeader(icon: "chart.bar", title: L10n.t("收听最多"),
-                              collapsed: $chartCollapsed, centered: true) {
+                              collapsed: $chartCollapsed, centered: true, fixedTitle: true) {
                 if !chartCollapsed {
                     // 三颗都是自己定宽的,放不下(档名长的语言、窗口拖窄)时逐档换窄:种类换紧凑档,再换下拉;硬排会把整个分栏撑出窗口。
                     ViewThatFits(in: .horizontal) {

@@ -34,6 +34,7 @@ struct MenuBarPanelLayoutRows: View {
     @State private var footerRowWidth: CGFloat = 0
     @State private var lastfmStatus: DestinationStatus?
     @State private var discordStatus: DestinationStatus?
+    @State private var listenBrainzStatus: DestinationStatus?
 
     /// 面板网格按六成缩:小号约 59 × 43,中号约 92 × 43;小号里图标加两行九号字放得下。
     static let scale: CGFloat = 0.6
@@ -57,6 +58,9 @@ struct MenuBarPanelLayoutRows: View {
             lastfmStatus = destinationStatus(for: .lastfm, config: .shared, lastfmConnect: .shared,
                                              mirrorInfo: LastfmMirrorStatusWatcher.shared.info)
             discordStatus = destinationStatus(for: .discord, config: .shared, lastfmConnect: .shared, mirrorInfo: nil)
+            listenBrainzStatus = destinationStatus(for: .listenBrainz, config: .shared, lastfmConnect: .shared, mirrorInfo: nil,
+                                                   lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,
+                                                   lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog)
         }
     }
 
@@ -76,6 +80,7 @@ struct MenuBarPanelLayoutRows: View {
         switch item {
         case .lastfm: return MenuBarPanelLayout.FooterItem.panelShows(lastfmStatus)
         case .discord: return MenuBarPanelLayout.FooterItem.panelShows(discordStatus)
+        case .listenBrainz: return MenuBarPanelLayout.FooterItem.panelShows(listenBrainzStatus)
         default: return true
         }
     }

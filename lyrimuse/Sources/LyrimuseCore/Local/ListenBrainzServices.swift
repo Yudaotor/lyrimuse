@@ -1,0 +1,72 @@
+import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
+
+/// ListenBrainz 账号在 ListenBrainz 网站上连了哪些音乐服务(`GET /1/user/<名字>/services`,要带令牌,回
+/// `{"user_name": …, "services": ["spotify", …]}`;没有到期时间这类字段)。连着 Spotify 时 ListenBrainz 自己会从 Spotify
+/// 导入收听,Lyrimuse 也交 Spotify 上放的歌就是每首两条;连着 Last.fm 导入、Lyrimuse 又往 Last.fm 交时同样。
+/// 判据照 `LastfmSpotifyLink`:Spotify 在「提交收听的播放器」那一排里、没被排除才算。见 12 章决策 129。
+public enum ListenBrainzServices {
+    /// ListenBrainz 那边的服务名。
+    public static let spotify = "spotify"
+    public static let lastfm = "lastfm"
+
+    public static func url(root: String, user: String) -> URL? {
+        let name = user.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty,
+              let escaped = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/")))
+        else { return nil }
+        return URL(string: ListenBrainzReadAPI.root(root) + "/1/user/" + escaped + "/services")
+    }
+
+    /// 解回包;不是这个形状时 nil。服务名去空白、转小写。
+    public static func parse(_ data: Data) -> Set<String>? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let list = object["services"] as? [Any] else { return nil }
+        return Set(list.compactMap { ($0 as? String)?.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty })
+    }
+
+    /// 「提交收听的播放器」那一段下面的提示。
+    public enum Hint: Hashable, Sendable {
+        /// ListenBrainz 连着 Spotify、Lyrimuse 也交 Spotify 上放的歌:每首两条。
+        case spotifyTwice
+        /// ListenBrainz 从 Last.fm 导入、Lyrimuse 也往 Last.fm 交:每首两条。
+        case lastfmImportTwice
+    }
+
+    /// `spotifyListed`:Spotify 在那一排候选里;`spotifyExcluded`:被排除了;`lastfmScrobbling`:连着 Last.fm、开着 Scrobble。
+    public static func hints(services: Set<String>?, spotifyListed: Bool, spotifyExcluded: Bool, lastfmScrobbling: Bool) -> [Hint] {
+        guard let services else { return [] }
+        var out: [Hint] = []
+        if services.contains(spotify), spotifyListed, !spotifyExcluded { out.append(.spotifyTwice) }
+        if services.contains(lastfm), lastfmScrobbling { out.append(.lastfmImportTwice) }
+        return out
+    }
+}
+
+/// `debug/listenbrainz-services?spotify=1|0` 盖上的服务列表(只改 App 内存,不发请求);`auto` 交还(nil)。
+public enum ListenBrainzServicesPreview: String, CaseIterable, Sendable {
+    case linked = "1"
+    case unlinked = "0"
+
+    public var services: Set<String> { self == .linked ? [ListenBrainzServices.spotify] : [] }
+}
+
+/// `debug/listenbrainz-backfill?state=pending&count=12|running|done` 盖上的「补交本机记录」状态(只改 App 内存,不跑引擎);
+/// `auto` 交还(nil)。
+public enum ListenBrainzBackfillPreview: Equatable, Sendable {
+    case pending(count: Int)
+    case running
+    case done
+
+    public static let maxCount = 100_000
+
+    /// 深链里的 state 值。
+    public var state: String {
+        switch self {
+        case .pending: return "pending"
+        case .running: return "running"
+        case .done: return "done"
+        }
+    }
+}

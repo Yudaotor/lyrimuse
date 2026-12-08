@@ -59,6 +59,7 @@ extension FeatureSettingsStore {
             ("lyricsTranslationLanguage", lyricsTranslationLanguage),
             ("launchLyrimuseOnPlayers", launchLyrimuseOnPlayers),
             ("lastfmExcludedBundles", lastfmExcludedBundles),
+            ("listenBrainzExcludedBundles", listenBrainzExcludedBundles),
             ("networkProxy", networkProxy),
             ("networkProxyServer", networkProxyServer),
         ]

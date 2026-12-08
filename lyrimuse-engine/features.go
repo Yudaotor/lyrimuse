@@ -226,6 +226,11 @@ type featureFlagsFile struct {
 	// ScrobbleShortTracks / LastfmScrobblePoint 同一口径。与 Swift 侧 FeatureFlagsFile.lastfmExcludedBundles
 	// 一一对应。语义、出口与粒度见 lastfmexclude.go 头注。
 	LastfmExcludedBundles []string `json:"lastfm_excluded_bundles,omitempty"`
+	// ListenBrainzExcludedBundles:**不**提交到 ListenBrainz 的播放器(bundle id 列表),ListenBrainz 页「规则」段
+	// 「提交收听的播放器」取消勾选的那几个;缺失 / 空 = 全部提交。跟 LastfmExcludedBundles 各管各的,挡 ListenBrainz 的
+	// playing_now / single 和 backfill-listenbrainz 补交。与 Swift 侧 FeatureFlagsFile.listenBrainzExcludedBundles 一一对应,
+	// 见 lastfmexclude.go 头注。
+	ListenBrainzExcludedBundles []string `json:"listenbrainz_excluded_bundles,omitempty"`
 	// BrowserPlatformPairs:「网页播放器」里的配对关系,平台 id → 浏览器 bundle id 列表(Swift 侧
 	// FeatureFlagsFile.browserPlatformPairs,App 从 AppSettings 镜像过来)。只决定网页平台探针对哪些浏览器跑,
 	// 见 browserpairs.go;键缺失 = 老配置,所有浏览器都探。
@@ -363,6 +368,8 @@ type featureFlags struct {
 	// LastfmExcludedBundles 是已清洗的集合(见 resolveLastfmExcludedBundles),空 map 而不是 nil。
 	// 只被 lastfmexclude.go 的 lastfmExcluded 读取;poller 在开会话那一拍算一次存进 playSession。
 	LastfmExcludedBundles map[string]bool
+	// ListenBrainzExcludedBundles 同上,ListenBrainz 那一份(lbExcluded 读)。
+	ListenBrainzExcludedBundles map[string]bool
 	// BrowserPlatformPairs:平台 id → 配对过的浏览器集合。nil = 文件里没有这个键(沿用所有浏览器都探),
 	// 空 map = App 写过、一个都没配。只被 browserpairs.go 的 browserPlatformPaired 读取。
 	BrowserPlatformPairs map[string]map[string]bool
@@ -443,9 +450,10 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 		Players:        resolvePlayers(f.Players),
 		TrustedPlayers: resolveTrustedPlayers(f.TrustedPlayers),
 		// 缺失 / 空 = 全部上送:跟 TrustedPlayers 一样"少一个键不改变现有行为"。
-		LastfmExcludedBundles: resolveLastfmExcludedBundles(f.LastfmExcludedBundles),
-		BrowserPlatformPairs:  resolveBrowserPlatformPairs(f.BrowserPlatformPairs),
-		AlbumPrefetch:         boolOr(f.AlbumPrefetch, true),
+		LastfmExcludedBundles:       resolveLastfmExcludedBundles(f.LastfmExcludedBundles),
+		ListenBrainzExcludedBundles: resolveLastfmExcludedBundles(f.ListenBrainzExcludedBundles),
+		BrowserPlatformPairs:        resolveBrowserPlatformPairs(f.BrowserPlatformPairs),
+		AlbumPrefetch:               boolOr(f.AlbumPrefetch, true),
 		// 缺省 true = 保持这个能力上线以来的行为。
 		LyricsAutoUpgrade:    boolOr(f.LyricsAutoUpgrade, true),
 		LyricsSweepGap:       resolveLyricsSweepGap(f.LyricsSweepGapSecs),
@@ -967,6 +975,7 @@ func logFeatureSnapshot() {
 		"lyrics_sweep_gap_secs", int(features().LyricsSweepGap / time.Second),
 		"scrobble_short_tracks", features().ScrobbleShortTracks,
 		"lastfm_excluded_bundles", len(features().LastfmExcludedBundles),
+		"listenbrainz_excluded_bundles", len(features().ListenBrainzExcludedBundles),
 		"weekly_digest", features().WeeklyDigest,
 		"weekly_digest_source", orDash(features().WeeklyDigestSource),
 		"daily_digest", features().DailyDigest,

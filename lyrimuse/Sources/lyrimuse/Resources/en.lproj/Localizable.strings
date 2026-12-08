@@ -21,6 +21,8 @@
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "This week %1$@ years ago: %2$@ plays, most on repeat";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲#one" = "This week %1$@ years ago: %2$@ play, most on repeat";
 "%1$@ 年同期 %2$@ 次" = "%2$@ in the same span of %1$@";
+"%1$@ 次收听待补交（%2$@ 至 %3$@）" = "%1$@ listens to backfill (%2$@ – %3$@)";
+"%1$@ 次收听待补交（%2$@ 至 %3$@）#one" = "%1$@ listen to backfill (%2$@ – %3$@)";
 "%1$@ 等 %2$d 个" = "%1$@ + %2$d more";
 "%1$@ 首 · %2$@" = "%1$@ songs · %2$@";
 "%1$@ 首 · %2$@#one" = "%1$@ song · %2$@";
@@ -80,6 +82,8 @@
 "%@ 次" = "×%@";
 "%@ 次收听" = "%@ plays";
 "%@ 次收听#one" = "%@ play";
+"%@ 次收听待补交" = "%@ listens to backfill";
+"%@ 次收听待补交#one" = "%@ listen to backfill";
 "%@ 点" = "%@:00";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ keeps its play queue in a protected folder. With access, upcoming tracks are resolved in advance; without it, other songs from the same album are resolved instead";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ stores its lyrics cache, play queue, favorites and artwork in protected folders. With access, lyrics and artwork already on this Mac are used directly, upcoming tracks are resolved in advance and the Favorite button is shown; without it, lyrics and artwork are still found online";
@@ -216,6 +220,8 @@
 "Last.fm 账号建议" = "Last.fm Account Suggestions";
 "Last.fm 返回错误：%@" = "Last.fm returned an error: %@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz hasn’t recalculated this range yet, so recent listens may be missing";
+"ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz is connected to Spotify and imports its listens; exclude Spotify here";
+"ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz is importing from Last.fm, so each song is recorded twice";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: hand your lyrics to the Muse";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (searched via YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
@@ -270,6 +276,7 @@
 "Server酱" = "ServerChan";
 "Slack Incoming Webhook：报告将发送到工作区中的指定频道" = "A Slack incoming webhook. Reports are posted to a channel in your workspace";
 "Spotify Canvas" = "Spotify Canvas";
+"Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Spotify listens are recorded twice on ListenBrainz";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Songs played on Spotify aren’t being scrobbled";
 "Spotify 专辑页" = "Spotify album page";
 "Spotify 曲目 ID 一致" = "Same Spotify track ID";
@@ -406,6 +413,7 @@
 "不含播放时实时生成的读音" = "Excludes romanization generated during playback";
 "不含时间戳" = "No timestamps";
 "不往下伸，歌词在刘海两侧轮流显示" = "Stays in the menu bar row, lyrics alternate on both sides of the notch";
+"不提交任何播放器" = "Nothing is submitted";
 "不显示" = "None";
 "不标注读音" = "No romanization";
 "不自定义时的整份正文" = "The whole default body";
@@ -499,6 +507,7 @@
 "仅列出已勾选的播放器；开启「自动识别」时，还会列出本机已安装的播放器" = "Only the players you’ve selected are listed. With Auto-detect on, players installed on this Mac are listed too";
 "仅列出所选播放器所需的权限" = "Only permissions your players need are listed";
 "仅勾选的播放器会 Scrobble；网页播放器按浏览器计算" = "Only selected players scrobble; web players count as their browser";
+"仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算" = "Only selected players submit to ListenBrainz; web players count as their browser";
 "仅勾选的播放器会显示在 Discord 上；网页播放器按所在浏览器计算" = "Only checked players show on Discord; web players count as the browser they play in";
 "仅含署名行，无正文" = "Credits only, no lyrics";
 "仅在播放和搜索歌词时使用" = "Only while playing and when you search for lyrics";
@@ -538,6 +547,7 @@
 "今日请求额度已用完" = "Daily request limit reached";
 "今日请求额度已用完，%@ 恢复" = "Daily request limit reached, resumes at %@";
 "仍然补交" = "Backfill Anyway";
+"从 Last.fm 导入" = "Import from Last.fm";
 "从 Windows 移植来的老牌本地音乐播放器" = "The classic local music player from Windows, ported to Mac";
 "从「%@」导出的备份" = "Backup exported from “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Pick one from Applications — no need to wait until it’s playing";
@@ -798,6 +808,7 @@
 "前 %1$d 首占 %2$d%%" = "Top %1$d: %2$d%%";
 "前往 Last.fm 申请" = "Apply on Last.fm";
 "前往 Last.fm 重新连接…" = "Reconnect on Last.fm…";
+"前往 ListenBrainz…" = "Open ListenBrainz…";
 "前往专辑" = "Go to Album";
 "前往处理" = "Fix It";
 "前往开启" = "Turn On";
@@ -904,6 +915,7 @@
 "只补没有歌词的歌曲" = "Only Songs Without Lyrics";
 "可以直接粘贴完整地址，会自动识别是哪个平台" = "Paste the full URL and the platform is recognized automatically";
 "可同时开启多项" = "You can turn on more than one";
+"可在 ListenBrainz 网站断开 Last.fm 导入，或关闭 Scrobble 到 Last.fm" = "Disconnect the Last.fm import on the ListenBrainz website, or turn off Scrobble to Last.fm";
 "可在任意 App 中触发，需包含 ⌘、⌥ 或 ⌃ 之一" = "Works in any app; must include ⌘, ⌥ or ⌃";
 "可在其他设备上控制播放、跳转歌词" = "Control playback and jump to lyrics from other devices";
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Open these from Shortcuts, Raycast, Alfred and similar tools. Hover over a shortcut above to copy the link for that action";
@@ -943,7 +955,6 @@
 "同曲条目 %d" = "%d Entries for This Song";
 "同曲条目…" = "Entries for This Song…";
 "同曲条目共用歌词" = "Share Lyrics Across Entries of a Song";
-"同步你的收听记录" = "Sync your listening history";
 "同步失败" = "Sync failed";
 "同步已关闭" = "Sync Off";
 "同步播放记录" = "Sync your plays";
@@ -1020,6 +1031,7 @@
 "在 Last.fm 网站查看主页" = "View My Profile on Last.fm";
 "在 ListenBrainz 上喜欢" = "Love on ListenBrainz";
 "在 ListenBrainz 上查看" = "View on ListenBrainz";
+"在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Import your Last.fm history on the ListenBrainz website; listens from periods already submitted may be recorded twice";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "In Telegram, message @BotFather with /newbot to create a bot and paste the token it gives you into “Bot Token”. Then send your bot a message and open https://api.telegram.org/bot<your token>/getUpdates in a browser. The id under chat is your Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Create an app at api.slack.com/apps (From scratch) and pick your workspace. Turn on Incoming Webhooks, click “Add New Webhook”, choose the channel to post to, then copy the Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "Found a Lyrimuse backup in iCloud";
@@ -1027,6 +1039,7 @@
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Uses %2$@ lyrics when played in %1$@ (%3$@ s earlier)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Uses %2$@ lyrics when played in %1$@ (%3$@ s later)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Unchecks Spotify in Players to Scrobble. Spotify plays on your other devices are still recorded";
+"在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Unchecks Spotify in Players to Submit. ListenBrainz keeps importing Spotify listens on its own";
 "在「歌词 › 来源」中启用或停用" = "Turn sources on or off in Lyrics › Source";
 "在「歌词显示」中选择译文和读音的显示位置" = "Choose where translations and romanization appear in Lyrics Display";
 "在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Turn on Lyrimuse in System Settings › Privacy & Security › %@. If it isn’t listed, use “+” to add the Lyrimuse.app you’re running. If it’s already on but still has no effect, remove the old entry, add it again, then restart Lyrimuse";
@@ -1392,6 +1405,8 @@
 "已自动跳过广告" = "Ad skipped automatically";
 "已自定义，按纯文本推送" = "Customized, sent as plain text";
 "已补 %@ 条" = "%@ backfilled";
+"已补交 %@ 次收听" = "%@ listens backfilled";
+"已补交 %@ 次收听#one" = "%@ listen backfilled";
 "已补全「%1$@」的歌词（%2$@ 分）" = "Filled in lyrics from “%1$@” (%2$@ pts)";
 "已解锁 %@ 首" = "Unlocked %@ songs";
 "已解锁 %@ 首#one" = "Unlocked %@ song";
@@ -1704,6 +1719,7 @@
 "排序" = "Sort";
 "排版" = "Layout";
 "排队" = "Queued";
+"排除 Spotify" = "Exclude Spotify";
 "接收" = "Download";
 "接收更多其他来源的 ID：%@" = "Receives more IDs from other sources: %@";
 "接收更多曲目 ID：%@" = "Receives more track IDs: %@";
@@ -1721,6 +1737,7 @@
 "推送记录" = "Delivery History";
 "描边粗细" = "Outline Width";
 "描边颜色" = "Outline Color";
+"提交收听的播放器" = "Players to Submit";
 "提供更多歌词类型：%@" = "Provides more lyrics types: %@";
 "提供的歌词类型" = "Lyrics Types";
 "提前" = "Advance";
@@ -1866,6 +1883,7 @@
 "无匹配的字体" = "No matching fonts";
 "无可保存的更改" = "No changes to save";
 "无可恢复的歌词" = "No hidden lyrics to restore";
+"无待补交的收听" = "No listens to backfill";
 "无待重新匹配的歌曲" = "Nothing left to re-match";
 "无损" = "Lossless";
 "无时间戳" = "No timing";
@@ -1883,6 +1901,7 @@
 "无法写入歌词文件：%@" = "Couldn’t write the lyrics file: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Couldn’t run the script in the sandbox, so it won’t be loaded for safety";
 "无法在沙箱中运行，出于安全考虑未加载" = "Couldn’t run it in the sandbox, so it wasn’t loaded for safety";
+"无法完成补交" = "Couldn’t finish the backfill";
 "无法打开「%1$@」：%2$@" = "Couldn’t open %1$@: %2$@";
 "无法打开此文件夹：%@" = "Couldn’t open this folder: %@";
 "无法撤销，请重试" = "Couldn’t undo. Try again";
@@ -2178,6 +2197,7 @@
 "本机" = "This Mac";
 "本机 IP 不在机器人的白名单中" = "This Mac’s IP isn’t on the bot’s allowlist";
 "本机上传的收听" = "Scrobbled from this Mac";
+"本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "This Mac keeps listens only while Last.fm is not connected; import earlier listens from Last.fm on the ListenBrainz website";
 "本机地址" = "Local Address";
 "本机学到的署名" = "Credit learned on this Mac";
 "本机已记录 %@ 首" = "%@ plays saved on this Mac";
@@ -2442,9 +2462,12 @@
 "正在玩 %@" = "Playing %@";
 "正在生效" = "Active";
 "正在确认授权，即将完成…" = "Confirming authorization, almost done…";
+"正在统计…" = "Counting…";
 "正在统计歌词库…" = "Counting your lyrics library…";
 "正在自动保存…" = "Auto-saving…";
 "正在获取授权令牌…" = "Requesting authorization token…";
+"正在补交…" = "Backfilling…";
+"正在补交（%1$@/%2$@）" = "Backfilling (%1$@/%2$@)";
 "正在解析收听次数" = "Play count is still being resolved";
 "正在记录" = "Scrobbling now";
 "正在读取其余歌曲…" = "Loading the rest…";
@@ -2972,7 +2995,10 @@
 "行间距" = "Line Spacing";
 "补交" = "Backfill";
 "补交中 %@/%@" = "Submitting %@ of %@";
+"补交已中断，剩余 %@ 次收听，可稍后继续" = "Backfill stopped — %@ listens left, continue later";
+"补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Backfill stopped — %@ listen left, continue later";
 "补交未完成，请稍后重试" = "Backfill didn’t finish. Try again later";
+"补交本机记录" = "Backfill Local Listens";
 "补全曲目信息" = "Track info backfill";
 "西里尔字母、希腊字母、南亚与东南亚文字、阿拉伯字母" = "Cyrillic, Greek, South & Southeast Asian and Arabic scripts";
 "西里尔字母与希腊字母" = "Cyrillic & Greek";

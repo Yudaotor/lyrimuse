@@ -787,13 +787,16 @@ Wiedergaben, während Last.fm nicht verbunden ist, werden auf deinem Mac gespeic
 
 ### Auch zu ListenBrainz scrobbeln
 
-Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass beide übereinstimmen. Wiedergaben, die dein iPhone an Last.fm sendet, lassen sich ebenfalls in ListenBrainz übernehmen. Die Seite zeigt außerdem deine Wiedergaben von heute, der letzten 7 Tage und insgesamt sowie die letzten Wiedergaben mit Cover. Du kannst Songs auch auf ListenBrainz lieben, sehen, wie oft du den aktuellen Song gehört hast, und eine Hör-Heatmap aus deinem gesamten Verlauf ansehen. Dazu kommen Charts deiner meistgehörten Künstler, Alben und Songs dieser Woche, dieses Monats, dieses Jahres oder insgesamt sowie Hörzeiten, Herkunft der Künstler und „An diesem Tag“ – in denselben Ansichten wie auf der Last.fm-Seite. In der Seitenleiste unter Last.fm.
+Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass beide übereinstimmen. Wiedergaben, die dein iPhone an Last.fm sendet, lassen sich ebenfalls in ListenBrainz übernehmen. Die Seite zeigt außerdem deine Wiedergaben von heute, der letzten 7 Tage und insgesamt sowie die letzten Wiedergaben mit Cover. Du kannst Songs auch auf ListenBrainz lieben, sehen, wie oft du den aktuellen Song gehört hast, und eine Hör-Heatmap aus deinem gesamten Verlauf ansehen. Dazu kommen Charts deiner meistgehörten Künstler, Alben und Songs dieser Woche, dieses Monats, dieses Jahres oder insgesamt sowie Hörzeiten, Herkunft der Künstler und „An diesem Tag“ – in denselben Ansichten wie auf der Last.fm-Seite. Du kannst getrennt von Last.fm wählen, welche Player an ListenBrainz senden, auf diesem Mac gespeicherte Wiedergaben nachtragen und wirst gewarnt, wenn ListenBrainz mit Spotify verbunden ist oder aus Last.fm importiert und Titel dadurch doppelt erfasst würden. In der Seitenleiste unter Last.fm.
 
 - Standardmäßig aus
 - Einstellungen: ListenBrainz › Account-Infos
 - Einstellungen: ListenBrainz › Statistik › Letzte Scrobbles
 - Einstellungen: ListenBrainz › Statistik › Hörverlauf
 - Einstellungen: ListenBrainz › Regeln › Statistikquelle
+- Einstellungen: ListenBrainz › Regeln › Player zum Senden
+- Einstellungen: ListenBrainz › Regeln › Lokale Wiedergaben nachtragen
+- Einstellungen: ListenBrainz › Regeln › Aus Last.fm importieren
 
 <a id="feature-discord"></a>
 
@@ -996,7 +999,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 358. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 361. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1513,6 +1516,9 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 358. Gib einen N
 ### ListenBrainz › Regeln
 
 - **Statistikquelle**
+- **Player zum Senden**
+- **Lokale Wiedergaben nachtragen**: Dieser Mac speichert Wiedergaben nur, solange Last.fm nicht verbunden ist; ältere Wiedergaben kannst du auf der ListenBrainz-Website aus Last.fm importieren
+- **Aus Last.fm importieren**
 
 ### Last.fm › Regeln
 

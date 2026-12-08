@@ -847,6 +847,8 @@ private struct MenuBarPanelView: View {
     @Environment(\.displayScale) private var displayScale
     /// Discord「正在听」的连接情况,开窗那一刻取一次快照,理由同 lastfmStatus(见 discordFooterItem)。
     @State private var discordStatus: DestinationStatus?
+    /// ListenBrainz 的连接情况,开窗那一刻取一次快照,理由同 lastfmStatus(见 listenBrainzFooterItem)。
+    @State private var listenBrainzStatus: DestinationStatus?
     /// Last.fm 连接情况,开窗那一刻取一次快照(见 lastfmFooterItem)。
     @State private var lastfmStatus: DestinationStatus?
     /// 有没有查到还没装的新版本,开窗那一刻取一次快照(同 lastfmStatus 的理由:面板是短命
@@ -929,6 +931,9 @@ private struct MenuBarPanelView: View {
                 // LastfmMirrorStatus.current:主线程上不 stat 状态文件(14 章决策 194)。
                 mirrorInfo: LastfmMirrorStatusWatcher.shared.info)
             discordStatus = destinationStatus(for: .discord, config: .shared, lastfmConnect: .shared, mirrorInfo: nil)
+            listenBrainzStatus = destinationStatus(for: .listenBrainz, config: .shared, lastfmConnect: .shared, mirrorInfo: nil,
+                                                   lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,
+                                                   lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog)
         }
     }
 
@@ -2147,6 +2152,9 @@ private struct MenuBarPanelView: View {
             lastfmStatus = destinationStatus(for: .lastfm, config: .shared, lastfmConnect: .shared,
                                              mirrorInfo: LastfmMirrorStatusWatcher.shared.info)
             discordStatus = destinationStatus(for: .discord, config: .shared, lastfmConnect: .shared, mirrorInfo: nil)
+            listenBrainzStatus = destinationStatus(for: .listenBrainz, config: .shared, lastfmConnect: .shared, mirrorInfo: nil,
+                                                   lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,
+                                                   lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog)
         }
     }
 
@@ -2433,6 +2441,8 @@ private struct MenuBarPanelView: View {
             lastfmBadge(size: 11)
         } else if item == .discord {
             accountIconBadge(.discord, size: 11, cornerRadius: 3)
+        } else if item == .listenBrainz {
+            accountIconBadge(.listenBrainz, size: 11, cornerRadius: 3)
         } else {
             Image(systemName: item.panelSymbol).font(.system(size: 10.5))
         }
@@ -2531,6 +2541,8 @@ private struct MenuBarPanelView: View {
             versionFooterItem(compact: compact)
         case .discord:
             discordFooterItem(compact: compact)
+        case .listenBrainz:
+            listenBrainzFooterItem(compact: compact)
         case .shortcuts:
             footerButton(item.panelSymbol, L10n.t("快捷键"), compact: compact) {
                 close()
@@ -2628,6 +2640,7 @@ private struct MenuBarPanelView: View {
         switch item {
         case .lastfm: return lastfmFooterVisible
         case .discord: return discordFooterVisible
+        case .listenBrainz: return MenuBarPanelLayout.FooterItem.panelShows(listenBrainzStatus)
         default: return true
         }
     }
@@ -2651,6 +2664,29 @@ private struct MenuBarPanelView: View {
                        icon: { accountIconBadge(.discord, size: 11, cornerRadius: 3) }, action: open)
         case .error(let message), .missingCreds(let message), .warning(let message):
             footerItem(compact: compact, title: "Discord", tint: .orange, help: message,
+                       icon: { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)) }, action: open)
+        case .notConfigured, .disabled, .none:
+            EmptyView()
+        }
+    }
+
+    /// ListenBrainz 的连接情况,点了跳设置里的 ListenBrainz 那一页。连着画品牌图和 @用户名;令牌被拒、待重发积压满 30 分钟时换橙色
+    /// 警告(原因进悬停提示),判据跟侧栏 ListenBrainz 那一行同一个(`destinationStatus`,14 章决策 308)。同 Last.fm、Discord 那两项,
+    /// 只在连着(或连着出了问题)时出现。
+    @ViewBuilder private func listenBrainzFooterItem(compact: Bool) -> some View {
+        let user = ConfigStore.shared.listenbrainzUser
+        let title = user.isEmpty ? "ListenBrainz" : "@" + user
+        let open = {
+            close()
+            AppActions.shared.requestSettings(.account(.listenBrainz))
+            AppActions.shared.openSettings?()
+        }
+        switch listenBrainzStatus {
+        case .active:
+            footerItem(compact: compact, title: title, tint: .secondary, help: nil,
+                       icon: { accountIconBadge(.listenBrainz, size: 11, cornerRadius: 3) }, action: open)
+        case .error(let message), .missingCreds(let message), .warning(let message):
+            footerItem(compact: compact, title: title, tint: .orange, help: message,
                        icon: { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)) }, action: open)
         case .notConfigured, .disabled, .none:
             EmptyView()

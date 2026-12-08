@@ -787,13 +787,16 @@ Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağland�
 
 ### ListenBrainz’e de skroplama
 
-Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Ayrıca ListenBrainz’de şarkıları beğenebilir, çalan şarkıyı kaçıncı kez dinlediğinizi görebilir ve tüm geçmişinizden oluşan bir dinleme ısı haritasına göz atabilirsiniz. Bu hafta, bu ay, bu yıl veya tüm zamanlar için en çok dinlediğiniz sanatçı, albüm ve şarkı listeleri ile dinleme saatleri, sanatçı bölgeleri ve Geçmişte Bugün de Last.fm sayfasıyla aynı görünümlerle burada. Kenar çubuğunda Last.fm’in altında.
+Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Ayrıca ListenBrainz’de şarkıları beğenebilir, çalan şarkıyı kaçıncı kez dinlediğinizi görebilir ve tüm geçmişinizden oluşan bir dinleme ısı haritasına göz atabilirsiniz. Bu hafta, bu ay, bu yıl veya tüm zamanlar için en çok dinlediğiniz sanatçı, albüm ve şarkı listeleri ile dinleme saatleri, sanatçı bölgeleri ve Geçmişte Bugün de Last.fm sayfasıyla aynı görünümlerle burada. Last.fm’den ayrı olarak hangi çalarların ListenBrainz’e gönderileceğini seçebilir, bu Mac’te kayıtlı dinlemeleri sonradan gönderebilir ve ListenBrainz Spotify’a bağlıyken ya da Last.fm’den içe aktarırken şarkılar iki kez kaydedilecekse uyarı alırsınız. Kenar çubuğunda Last.fm’in altında.
 
 - Saptanmış olarak kapalı
 - Ayarlar: ListenBrainz › Hesap Bilgileri
 - Ayarlar: ListenBrainz › İstatistikler › Son Skroplamalar
 - Ayarlar: ListenBrainz › İstatistikler › Dinleme Geçmişi
 - Ayarlar: ListenBrainz › Kurallar › İstatistik kaynağı
+- Ayarlar: ListenBrainz › Kurallar › Gönderilecek Çalarlar
+- Ayarlar: ListenBrainz › Kurallar › Yerel Dinlemeleri Sonradan Gönder
+- Ayarlar: ListenBrainz › Kurallar › Last.fm’den İçe Aktar
 
 <a id="feature-discord"></a>
 
@@ -996,7 +999,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 358. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 361. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1513,6 +1516,9 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 358. Bir ayara 
 ### ListenBrainz › Kurallar
 
 - **İstatistik kaynağı**
+- **Gönderilecek Çalarlar**
+- **Yerel Dinlemeleri Sonradan Gönder**: Bu Mac dinlemeleri yalnızca Last.fm bağlı değilken kaydeder; daha eski dinlemeleri ListenBrainz web sitesinde Last.fm’den içe aktarabilirsiniz
+- **Last.fm’den İçe Aktar**
 
 ### Last.fm › Kurallar
 

@@ -21,6 +21,8 @@
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "Esta semana hace %1$@ años: %2$@ reproducciones; lo más repetido";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲#one" = "Esta semana hace %1$@ años: %2$@ reproducción; lo más repetido";
 "%1$@ 年同期 %2$@ 次" = "%2$@ en el mismo periodo de %1$@";
+"%1$@ 次收听待补交（%2$@ 至 %3$@）" = "%1$@ escuchas pendientes (%2$@ – %3$@)";
+"%1$@ 次收听待补交（%2$@ 至 %3$@）#one" = "%1$@ escucha pendiente (%2$@ – %3$@)";
 "%1$@ 等 %2$d 个" = "%1$@ y %2$d más";
 "%1$@ 首 · %2$@" = "%1$@ canciones · %2$@";
 "%1$@ 首 · %2$@#one" = "%1$@ canción · %2$@";
@@ -80,6 +82,8 @@
 "%@ 次" = "×%@";
 "%@ 次收听" = "%@ escuchas";
 "%@ 次收听#one" = "%@ escucha";
+"%@ 次收听待补交" = "%@ escuchas pendientes";
+"%@ 次收听待补交#one" = "%@ escucha pendiente";
 "%@ 点" = "%@:00";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ guarda su cola de reproducción en una carpeta protegida. Con acceso, se prepara por adelantado la letra de las próximas canciones; sin él, la de otras canciones del mismo álbum";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ guarda su caché de letras, su cola de reproducción, sus favoritos y sus ilustraciones en carpetas protegidas. Con acceso, se usan directamente las letras y las ilustraciones que ya hay en este Mac, se busca por adelantado la letra de las próximas canciones y se muestra el botón de favorito; sin él, las letras y las ilustraciones se siguen buscando en internet";
@@ -216,6 +220,8 @@
 "Last.fm 账号建议" = "Sugerencias de la cuenta de Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm ha devuelto un error: %@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz aún no ha recalculado este periodo; puede que falten las escuchas recientes";
+"ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz está conectado a Spotify e importa sus escuchas; excluye Spotify aquí";
+"ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz está importando desde Last.fm, así que cada canción se registra dos veces";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: entrega tu letra a la musa";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (buscado a través de YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
@@ -270,6 +276,7 @@
 "Server酱" = "ServerChan";
 "Slack Incoming Webhook：报告将发送到工作区中的指定频道" = "Webhook entrante de Slack. Los informes se publican en un canal de tu espacio de trabajo";
 "Spotify Canvas" = "Spotify Canvas";
+"Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Las escuchas de Spotify se registran dos veces en ListenBrainz";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "No se hace scrobble de lo que suena en Spotify";
 "Spotify 专辑页" = "Página del álbum en Spotify";
 "Spotify 曲目 ID 一致" = "Mismo ID de pista de Spotify";
@@ -406,6 +413,7 @@
 "不含播放时实时生成的读音" = "Sin la romanización generada durante la reproducción";
 "不含时间戳" = "Sin marcas de tiempo";
 "不往下伸，歌词在刘海两侧轮流显示" = "No baja de la barra de menús, la letra se alterna a ambos lados del notch";
+"不提交任何播放器" = "No se envía nada";
 "不显示" = "Ninguno";
 "不标注读音" = "Sin romanización";
 "不自定义时的整份正文" = "Todo el cuerpo predeterminado";
@@ -499,6 +507,7 @@
 "仅列出已勾选的播放器；开启「自动识别」时，还会列出本机已安装的播放器" = "Solo aparecen los reproductores que seleccionaste. Con «Detección automática» activada, también aparecen los instalados en este Mac";
 "仅列出所选播放器所需的权限" = "Solo se muestran los permisos que necesitan tus reproductores";
 "仅勾选的播放器会 Scrobble；网页播放器按浏览器计算" = "Solo los reproductores seleccionados hacen scrobble; los reproductores web cuentan como su navegador";
+"仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算" = "Solo los reproductores seleccionados se envían a ListenBrainz; los reproductores web cuentan como su navegador";
 "仅勾选的播放器会显示在 Discord 上；网页播放器按所在浏览器计算" = "Solo los reproductores marcados se muestran en Discord; los reproductores web cuentan como el navegador en el que suenan";
 "仅含署名行，无正文" = "Solo créditos, sin letra";
 "仅在播放和搜索歌词时使用" = "Solo al reproducir y al buscar letras";
@@ -538,6 +547,7 @@
 "今日请求额度已用完" = "Límite diario de solicitudes alcanzado";
 "今日请求额度已用完，%@ 恢复" = "Límite diario de solicitudes alcanzado; se reanuda a las %@";
 "仍然补交" = "Enviar de todos modos";
+"从 Last.fm 导入" = "Importar desde Last.fm";
 "从 Windows 移植来的老牌本地音乐播放器" = "El veterano reproductor de música local de Windows, adaptado a Mac";
 "从「%@」导出的备份" = "Copia de seguridad exportada desde «%@»";
 "从「应用程序」中选择，无需等待其开始播放" = "Elige una en Aplicaciones, sin esperar a que empiece a reproducir";
@@ -798,6 +808,7 @@
 "前 %1$d 首占 %2$d%%" = "Top %1$d: %2$d%%";
 "前往 Last.fm 申请" = "Solicitar en Last.fm";
 "前往 Last.fm 重新连接…" = "Volver a conectar en Last.fm…";
+"前往 ListenBrainz…" = "Abrir ListenBrainz…";
 "前往专辑" = "Ir al álbum";
 "前往处理" = "Resolver";
 "前往开启" = "Activar";
@@ -904,6 +915,7 @@
 "只补没有歌词的歌曲" = "Solo canciones sin letra";
 "可以直接粘贴完整地址，会自动识别是哪个平台" = "Pega la URL completa y la plataforma se detecta sola";
 "可同时开启多项" = "Puedes activar varias";
+"可在 ListenBrainz 网站断开 Last.fm 导入，或关闭 Scrobble 到 Last.fm" = "Desconecta la importación de Last.fm en el sitio web de ListenBrainz o desactiva el scrobble a Last.fm";
 "可在任意 App 中触发，需包含 ⌘、⌥ 或 ⌃ 之一" = "Funciona en cualquier app; debe incluir ⌘, ⌥ o ⌃";
 "可在其他设备上控制播放、跳转歌词" = "Controla la reproducción y salta a la letra desde otros dispositivos";
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Ábrelos desde Atajos, Raycast, Alfred y herramientas similares. Pasa el puntero sobre un atajo de arriba para copiar el enlace de esa acción";
@@ -943,7 +955,6 @@
 "同曲条目 %d" = "%d entradas de esta canción";
 "同曲条目…" = "Entradas de esta canción…";
 "同曲条目共用歌词" = "Compartir letra entre entradas de una canción";
-"同步你的收听记录" = "Sincroniza tu historial de escucha";
 "同步失败" = "Error de sincronización";
 "同步已关闭" = "Sincronización desactivada";
 "同步播放记录" = "Sincroniza tus reproducciones";
@@ -1020,6 +1031,7 @@
 "在 Last.fm 网站查看主页" = "Ver mi perfil en Last.fm";
 "在 ListenBrainz 上喜欢" = "Me encanta en ListenBrainz";
 "在 ListenBrainz 上查看" = "Ver en ListenBrainz";
+"在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Importa tu historial de Last.fm en el sitio web de ListenBrainz; las escuchas de periodos ya enviados pueden registrarse dos veces";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "En Telegram, envía /newbot a @BotFather para crear un bot y pega el token que te dé en «Token del bot». Luego envía un mensaje a tu bot y abre https://api.telegram.org/bot<tu token>/getUpdates en un navegador. El id dentro de chat es tu ID del chat";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Crea una app en api.slack.com/apps (From scratch) y elige tu espacio de trabajo. Activa Incoming Webhooks, haz clic en «Add New Webhook», elige el canal donde publicar y copia la URL del webhook";
 "在 iCloud 中发现 Lyrimuse 备份" = "Hay una copia de seguridad de Lyrimuse en iCloud";
@@ -1027,6 +1039,7 @@
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Usa la letra de %2$@ al reproducir en %1$@ (%3$@ s antes)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Usa la letra de %2$@ al reproducir en %1$@ (%3$@ s más tarde)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Desmarca Spotify en «Reproductores para scrobble». Lo que escuches en Spotify en otros dispositivos se sigue registrando";
+"在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Desmarca Spotify en «Reproductores que se envían». ListenBrainz sigue importando las escuchas de Spotify por su cuenta";
 "在「歌词 › 来源」中启用或停用" = "Actívalas o desactívalas en Letra › Fuente";
 "在「歌词显示」中选择译文和读音的显示位置" = "Elige dónde aparecen la traducción y la romanización en «Mostrar letra»";
 "在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Activa Lyrimuse en Ajustes del Sistema › Privacidad y seguridad › %@. Si no aparece, usa «+» para añadir el Lyrimuse.app que estás usando. Si ya está activado y no funciona, elimina la entrada antigua, añádela de nuevo y reinicia Lyrimuse";
@@ -1392,6 +1405,8 @@
 "已自动跳过广告" = "Anuncio omitido automáticamente";
 "已自定义，按纯文本推送" = "Personalizado, enviado como texto sin formato";
 "已补 %@ 条" = "%@ pendientes enviados";
+"已补交 %@ 次收听" = "%@ escuchas enviadas";
+"已补交 %@ 次收听#one" = "%@ escucha enviada";
 "已补全「%1$@」的歌词（%2$@ 分）" = "Letra completada desde «%1$@» (%2$@ pts)";
 "已解锁 %@ 首" = "%@ canciones desbloqueadas";
 "已解锁 %@ 首#one" = "%@ canción desbloqueada";
@@ -1704,6 +1719,7 @@
 "排序" = "Ordenar";
 "排版" = "Diseño";
 "排队" = "En cola";
+"排除 Spotify" = "Excluir Spotify";
 "接收" = "Descarga";
 "接收更多其他来源的 ID：%@" = "Recibe más ID de otras fuentes: %@";
 "接收更多曲目 ID：%@" = "Recibe más ID de canciones: %@";
@@ -1721,6 +1737,7 @@
 "推送记录" = "Historial de envíos";
 "描边粗细" = "Grosor del contorno";
 "描边颜色" = "Color del contorno";
+"提交收听的播放器" = "Reproductores que se envían";
 "提供更多歌词类型：%@" = "Ofrece más tipos de letra: %@";
 "提供的歌词类型" = "Tipos de letra";
 "提前" = "Adelantar";
@@ -1866,6 +1883,7 @@
 "无匹配的字体" = "Ninguna fuente coincide";
 "无可保存的更改" = "No hay cambios que guardar";
 "无可恢复的歌词" = "No hay letras ocultas que restaurar";
+"无待补交的收听" = "No hay escuchas pendientes";
 "无待重新匹配的歌曲" = "No queda nada por volver a buscar";
 "无损" = "Sin pérdida";
 "无时间戳" = "Sin sincronización";
@@ -1883,6 +1901,7 @@
 "无法写入歌词文件：%@" = "No se pudo escribir el archivo de letra: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "No se pudo ejecutar el script en el sandbox; por seguridad no se carga";
 "无法在沙箱中运行，出于安全考虑未加载" = "No se pudo ejecutar en el sandbox; por seguridad no se cargó";
+"无法完成补交" = "No se pudo completar el envío";
 "无法打开「%1$@」：%2$@" = "No se pudo abrir «%1$@»: %2$@";
 "无法打开此文件夹：%@" = "No se pudo abrir esta carpeta: %@";
 "无法撤销，请重试" = "No se pudo deshacer. Inténtalo de nuevo";
@@ -2178,6 +2197,7 @@
 "本机" = "Este Mac";
 "本机 IP 不在机器人的白名单中" = "La IP de este Mac no está en la lista de permitidos del bot";
 "本机上传的收听" = "Scrobbles enviados desde este Mac";
+"本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Este Mac solo guarda las escuchas mientras Last.fm no está conectado; importa las anteriores desde Last.fm en el sitio web de ListenBrainz";
 "本机地址" = "Dirección local";
 "本机学到的署名" = "Crédito aprendido en este Mac";
 "本机已记录 %@ 首" = "%@ reproducciones guardadas en este Mac";
@@ -2442,9 +2462,12 @@
 "正在玩 %@" = "Jugando a %@";
 "正在生效" = "Activo";
 "正在确认授权，即将完成…" = "Confirmando la autorización, casi listo…";
+"正在统计…" = "Contando…";
 "正在统计歌词库…" = "Contando tu biblioteca de letras…";
 "正在自动保存…" = "Guardando automáticamente…";
 "正在获取授权令牌…" = "Solicitando token de autorización…";
+"正在补交…" = "Enviando pendientes…";
+"正在补交（%1$@/%2$@）" = "Enviando pendientes (%1$@/%2$@)";
 "正在解析收听次数" = "Aún se está calculando el número de reproducciones";
 "正在记录" = "Haciendo scrobble";
 "正在读取其余歌曲…" = "Cargando el resto…";
@@ -2972,7 +2995,10 @@
 "行间距" = "Interlineado";
 "补交" = "Enviar pendientes";
 "补交中 %@/%@" = "Enviando %@ de %@";
+"补交已中断，剩余 %@ 次收听，可稍后继续" = "Envío interrumpido: quedan %@ escuchas, puedes continuar más tarde";
+"补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Envío interrumpido: queda %@ escucha, puedes continuar más tarde";
 "补交未完成，请稍后重试" = "El envío de pendientes no terminó. Inténtalo más tarde";
+"补交本机记录" = "Enviar escuchas locales pendientes";
 "补全曲目信息" = "Completar datos de la canción";
 "西里尔字母、希腊字母、南亚与东南亚文字、阿拉伯字母" = "Escrituras cirílica, griega, árabe y del sur y sudeste de Asia";
 "西里尔字母与希腊字母" = "Cirílico y griego";

@@ -1,0 +1,96 @@
+import Foundation
+import LyrimuseCore
+
+// ListenBrainz 第四期「补交、规则、提示」:网站上连着的服务(services)的解析与重复提示判据、「提交收听的播放器」两份名单的
+// 接线(App 写的键、引擎热重读的键、两处开会话、LB 两个出口)、「补交本机记录」接到哪条子命令、菜单栏底栏与首启引导的
+// ListenBrainz 项。见 12 章决策 129。
+
+private typealias ServicesAPI = ListenBrainzServices
+
+@MainActor
+func runListenBrainzRulesTests() {
+    // ---- services 回包与提示判据 ----
+    let body = Data(#"{"user_name":"hwnrwx","services":["spotify"," LastFM ",""]}"#.utf8)
+    expectEqual(ListenBrainzServices.parse(body), ["spotify", "lastfm"], "services: 解出服务名,去空白转小写、丢空串")
+    expectEqual(ListenBrainzServices.parse(Data(#"{"user_name":"x"}"#.utf8)) == nil
+                && ListenBrainzServices.parse(Data("oops".utf8)) == nil, true, "services: 没有 services 数组、不是 JSON 都当没查成")
+    expectEqual(ListenBrainzServices.url(root: "https://api.listenbrainz.org/", user: "a b")?.absoluteString,
+                "https://api.listenbrainz.org/1/user/a%20b/services", "services: 地址走 api_root、用户名转义")
+    expectEqual(ListenBrainzServices.url(root: "https://api.listenbrainz.org", user: "  ") == nil, true, "services: 没有用户名不拼")
+
+    func hints(_ services: Set<String>?, listed: Bool = true, excluded: Bool = false, lastfm: Bool = false) -> [ServicesAPI.Hint] {
+        ServicesAPI.hints(services: services, spotifyListed: listed, spotifyExcluded: excluded, lastfmScrobbling: lastfm)
+    }
+    expectEqual(hints(["spotify"]), [.spotifyTwice], "services: 连着 Spotify、这边也交 Spotify → 每首两条")
+    expectEqual(hints(["spotify"], excluded: true), [], "services: 这边排除了 Spotify 就不提示")
+    expectEqual(hints(["spotify"], listed: false), [], "services: Spotify 不在那一排候选里不提示")
+    expectEqual(hints([]), [], "services: 什么都没连不提示")
+    expectEqual(hints(nil, lastfm: true), [], "services: 还没查成不提示")
+    expectEqual(hints(["lastfm"], lastfm: true), [.lastfmImportTwice], "services: 从 Last.fm 导入、这边也往 Last.fm 交 → 每首两条")
+    expectEqual(hints(["lastfm"], lastfm: false), [], "services: 没往 Last.fm 交时 Last.fm 导入不算重复")
+    expectEqual(hints(["spotify", "lastfm"], lastfm: true), [.spotifyTwice, .lastfmImportTwice], "services: 两条都成立时都提示,Spotify 在前")
+    expectEqual(ListenBrainzServicesPreview.linked.services == ["spotify"] && ListenBrainzServicesPreview.unlinked.services.isEmpty,
+                true, "services: 调试盖法 1 = 连着 Spotify,0 = 什么都没连")
+
+    // ---- 接线契约 ----
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let repo = sources.deletingLastPathComponent().deletingLastPathComponent()
+    func code(_ url: URL) -> String {
+        strippingCommentLines((try? String(contentsOf: url, encoding: .utf8)) ?? "")
+    }
+    func app(_ rel: String) -> String { code(sources.appendingPathComponent(rel)) }
+    func engine(_ name: String) -> String { code(repo.appendingPathComponent("lyrimuse-engine/" + name)) }
+    func count(_ text: String, _ needle: String) -> Int { text.components(separatedBy: needle).count - 1 }
+
+    let monitor = app("lyrimuse/Settings/ListenBrainzServicesMonitor.swift")
+    expectEqual(sourceHas(monitor, "request?.setValue(\"Token \" + ep.token, forHTTPHeaderField: \"Authorization\")")
+                && sourceHas(monitor, "ListenBrainzStatsService.send(request, operation: \"services\", limiter: limiter)")
+                && sourceHas(monitor, "LastfmSpotifyLink.checkDue(lastChecked: previous?.at, now: Date(), maxAge: maxAge, wouldAnnounce: false)"),
+                true, "services 监视: 带令牌、经同一个限速闸、查的节奏照 Last.fm 那份")
+    expectEqual(sourceHas(monitor, "spotifyExcluded: features.listenBrainzExcludedBundles.contains(PlaybackPlayer.spotify.bundleIdentifier)")
+                && sourceHas(monitor, "let spotifyListed = LastfmSpotifyLinkMonitor.spotifyListed()"), true,
+                "services 监视: 排除看的是 ListenBrainz 那份名单,候选跟 Last.fm 那份同一套")
+    expectEqual(sourceHas(app("lyrimuse/AppDelegate.swift"), "ListenBrainzServicesMonitor.shared.start()"), true, "services 监视: 启动时开")
+
+    let backfill = app("lyrimuse/Settings/ListenBrainzBackfillService.swift")
+    expectEqual(backfill.contains("private static let subcommand = \"backfill-listenbrainz\"")
+                && sourceHas(backfill, "if let server, !dryRun {")
+                && sourceHas(backfill, "env[\"LISTENBRAINZ_TOKEN\"] = server.token"), true,
+                "补交: 调 backfill-listenbrainz,只有真跑且换了本机假服务器时才改发往别处")
+    expectEqual(sourceHas(sourceBody("func runAgainstDebugServer() {", in: backfill),
+                          "guard ListenBrainzStatsService.shared.debugServer != nil else {"), true,
+                "补交: 调试深链真跑只在本机假服务器上")
+    expectEqual(count(backfill, "decodeIfPresent(") == 8, true, "补交: 结果每个字段都 decodeIfPresent(Go 那边 omitempty 的缺 key 不 throw)")
+
+    let tab = app("lyrimuse/AccountLinkingTab.swift")
+    expectEqual(sourceHas(tab, "excluded: features.listenBrainzExcludedBundles")
+                && sourceHas(tab, "features.updateListenBrainzExclusion(submitted: on ? [bundleID] : [], excluded: on ? [] : [bundleID])")
+                && count(tab, "PlayerBundleChipsRow(") == 3, true,
+                "提交收听的播放器: 同一个芯片组件、同一套候选,写 ListenBrainz 那份名单")
+    expectEqual(sourceHas(tab, "if listenBrainzSection == .settings {\nlistenBrainzRulesCard\n}"), true, "规则卡只在「规则」段")
+
+    let store = app("lyrimuse/Settings/FeatureSettingsStore.swift")
+    expectEqual(store.contains("case listenBrainzExcludedBundles = \"listenbrainz_excluded_bundles\"")
+                && count(store, "listenBrainzExcludedBundles") >= 6, true,
+                "提交收听的播放器: 文件字段 / 键名 / 发布属性 / 快照写 / 读盘 / update 都接上")
+    let features = engine("features.go"), exclude = engine("lastfmexclude.go"), poller = engine("poller.go")
+    expectEqual(features.contains("json:\"listenbrainz_excluded_bundles,omitempty\"")
+                && exclude.contains("json:\"listenbrainz_excluded_bundles\""), true,
+                "提交收听的播放器: 引擎启动读和热重读认同一个键,跟 App 写的一字不差")
+    expectEqual(count(poller, "= lbExcluded(p.cur.Bundle)") == 2 && poller.contains("if !lbSkip {")
+                && poller.contains("if sess.lbExcluded {") && poller.contains("shortTrackLastfmOnly(p.sess.meta.Duration) || p.sess.lbExcluded"),
+                true, "提交收听的播放器: 两处开会话算标记,正在播放、收听提交、退出兜底三个出口都挡")
+
+    let panel = app("lyrimuse/MenuBar/MenuBarPanel.swift"), panelSettings = app("lyrimuse/UI/MenuBarPanelLayoutSettings.swift")
+    expectEqual(count(panel, "lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog") == 2
+                && sourceHas(panelSettings, "lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog")
+                && sourceHas(panel, "case .listenBrainz: return MenuBarPanelLayout.FooterItem.panelShows(listenBrainzStatus)")
+                && sourceHas(panelSettings, "case .listenBrainz: return MenuBarPanelLayout.FooterItem.panelShows(listenBrainzStatus)"), true,
+                "底栏 ListenBrainz: 面板和设置窗口同一个判据,积压、令牌被拒跟侧栏那一行同一个来源")
+    expectEqual(MenuBarPanelLayout.FooterItem(rawValue: "listenbrainz") == .listenBrainz, true, "底栏 ListenBrainz: 存盘值")
+
+    let onboarding = app("lyrimuse/OnboardingView.swift")
+    let tiles = sourceBody("private var scrobbleTiles: some View {", in: onboarding)
+    expectEqual(sourceHas(tiles, "destination: .lastfm") && sourceHas(tiles, "destination: .listenBrainz")
+                && sourceHas(tiles, "config.isListenBrainzReadable"), true, "首启引导: 收听记录那一格有 Last.fm 和 ListenBrainz 两张小卡")
+}

@@ -1,0 +1,451 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"log/slog"
+	"math"
+	"net/http"
+	neturl "net/url"
+	"os"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// ListenBrainz 补交 —— 把本地收听日志(listenlog.go)里 ListenBrainz 还没有的收听按 listen_type=import 交上去。
+//
+// 跟 Last.fm 回填(backfill.go)的差别都来自服务本身:ListenBrainz 按「用户 + listened_at + 曲名」去重,同一条交两次只存一条,
+// 所以超时、断网都可以原样重交,没有隔离那一套;import 一次最多 1000 条,没有两周的回溯上限。
+//
+// 哪些算「还没交」(pendingLBBackfillListens):收听日志里的 "l" 行,去掉 ListenBrainz 已有的("b" 行、"l" 行带 B=1)、
+// 拒收过的("bx")、测试曲(isTestTrack)、短于 30 秒的(ListenBrainz 那一路本来就不交)、播放器在「提交收听的播放器」里
+// 被排除的(按行上记的 P 和此刻的名单)、还排在常驻进程待重发队列或留档里的(那边会交 / 已拒收)。
+//
+// 交之前先拉 ListenBrainz 上同一时间窗已有的收听比一遍(lbExistingListens),已经有的只记 "b" 不交:用户在 ListenBrainz 网站
+// 从 Last.fm、Spotify 导入过,或者当时实时提交成功了但日志没记 B,都会落在这里。比对口径见 lbListenAlreadyThere。
+// 交成功的整批记 "b";一批 400 时对半拆开再交,拆到单条还拒收的记 "bx"。限速、连不上、令牌被拒就停手,没交的留在清单里,
+// 下次补交接着交。见 12 章决策 129。
+const (
+	// lbImportMaxListens:submit-listens 一次最多 1000 条(MAX_LISTENS_PER_REQUEST)。
+	lbImportMaxListens = 1000
+	// lbBackfillRequestTimeout:单个请求的时限。import 一批 1000 条,ListenBrainz 处理得慢,给宽一些。
+	lbBackfillRequestTimeout = 60 * time.Second
+	// lbExistingMaxPages:交一批之前比对时,同一时间窗最多往回翻几页(每页 1000 条)。翻不完的那段不比对,照交,靠服务端去重。
+	lbExistingMaxPages = 10
+	// lbExistingMatchSlack:比对时 listened_at 容许差几秒。别的客户端(Spotify 导入、Last.fm 导入)记的开始时刻跟本机差几秒。
+	lbExistingMatchSlack = 10
+)
+
+// lbBackfillPause:两个请求之间至少隔多久(ListenBrainz 要求每个客户端约每秒不超过 1 次)。变量只为单测调成 0。
+var lbBackfillPause = time.Second
+
+// lbBackfillProgressPath:真补交时进度写在这里(App 的 ListenBrainzBackfillService.progressURL 轮询它),跑完删掉。空 = 不写。
+var lbBackfillProgressPath string
+
+// lbBackfillOutcome 是一次补交(或空跑)的结果,一行 JSON 交给 App(ListenBrainzBackfillService.Outcome,字段两边一致)。
+type lbBackfillOutcome struct {
+	// 还没交的条数(空跑时就是待补数;真跑时是开跑那一刻的)。
+	Eligible int `json:"eligible"`
+	// 待补里最早、最晚一条的收听时刻(unix 秒),给界面写「补的是哪段」。没有待补时为 0。
+	Oldest int64 `json:"oldest,omitempty"`
+	Newest int64 `json:"newest,omitempty"`
+	// ListenBrainz 收下的条数。
+	Accepted int `json:"accepted"`
+	// 交之前比对发现 ListenBrainz 上已经有、只记了标记没交的条数。
+	AlreadyThere int `json:"alreadyThere"`
+	// ListenBrainz 拒收(400)、以后不再交的条数。
+	Rejected int `json:"rejected"`
+	// 跑完还没交的条数(中途停手时 > 0,下次补交接着交)。
+	Remaining int `json:"remaining"`
+	// 中途停手的原因。空 = 跑完了。
+	AbortedReason string `json:"abortedReason,omitempty"`
+}
+
+type lbBackfillProgress struct {
+	Total int `json:"total"`
+	Done  int `json:"done"`
+}
+
+var lbBackfillProgressState struct {
+	mu sync.Mutex
+	p  lbBackfillProgress
+}
+
+func writeLBBackfillProgress(total, done int) {
+	lbBackfillProgressState.mu.Lock()
+	defer lbBackfillProgressState.mu.Unlock()
+	lbBackfillProgressState.p = lbBackfillProgress{Total: total, Done: min(done, total)}
+	if lbBackfillProgressPath == "" {
+		return
+	}
+	b, err := json.Marshal(lbBackfillProgressState.p)
+	if err != nil {
+		return
+	}
+	_ = writeFileAtomic(lbBackfillProgressPath, b)
+}
+
+func clearLBBackfillProgress() {
+	if lbBackfillProgressPath == "" {
+		return
+	}
+	if err := os.Remove(lbBackfillProgressPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		noteFileErr("remove", lbBackfillProgressPath, err)
+	}
+}
+
+// lbBackfillWanted:这一行收听要不要补交到 ListenBrainz(不看待重发队列和留档,那两样由调用方查)。
+func lbBackfillWanted(f listenLogFold, l listenLogLine) bool {
+	if f.lbDone[l.UTS] || f.lbRejected[l.UTS] {
+		return false
+	}
+	if isTestTrack(l.AR, l.TI) {
+		return false
+	}
+	// 短于 30 秒的曲目 ListenBrainz 那一路从来不交(开着「短于 30 秒的曲目」时也只发 Last.fm,shortTrackLastfmOnly)。
+	if l.DUR > 0 && l.DUR < minTrackSecs {
+		return false
+	}
+	if strings.TrimSpace(l.AR) == "" {
+		return false
+	}
+	return !lbExcluded(l.P)
+}
+
+// pendingLBBackfillListens:收听日志里 ListenBrainz 还没有、该补交的收听,按 uts 升序。
+func pendingLBBackfillListens() []listenLogLine {
+	f := foldListenLog(readListenLog())
+	waiting := lbRetryOrUnsentTimestamps()
+	var out []listenLogLine
+	for uts, l := range f.listens {
+		if waiting[uts] {
+			continue
+		}
+		if lbBackfillWanted(f, l) {
+			out = append(out, l)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].UTS < out[j].UTS })
+	return out
+}
+
+// lbRetryOrUnsentTimestamps:常驻进程待重发队列和留档里的收听时刻。前者那边会交,后者是拒收过或等着挪回队列的,补交都不碰。
+func lbRetryOrUnsentTimestamps() map[int64]bool {
+	out := map[int64]bool{}
+	lbRetryMu.Lock()
+	for _, it := range loadLBRetryLocked() {
+		out[it.ListenedAt] = true
+	}
+	lbRetryMu.Unlock()
+	if lbUnsentPath == "" {
+		return out
+	}
+	lbUnsentMu.Lock()
+	data, err := os.ReadFile(lbUnsentPath)
+	lbUnsentMu.Unlock()
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			noteFileErr("read", lbUnsentPath, err)
+		}
+		return out
+	}
+	for _, line := range bytes.Split(data, []byte("\n")) {
+		var l lbUnsentListen
+		if json.Unmarshal(line, &l) == nil && l.ListenedAt > 0 {
+			out[l.ListenedAt] = true
+		}
+	}
+	return out
+}
+
+// lbBackfillTarget:补交发往哪里。root 是 api_root,user 用来比对已有收听(为空就不比对)。
+type lbBackfillTarget struct {
+	root  string
+	token string
+	user  string
+	hc    *http.Client
+}
+
+// errLBBackfillStop:停手、留到下次补交的那类失败(限速、连不上、令牌被拒、回执写不进)。
+type errLBBackfillStop struct{ reason string }
+
+func (e *errLBBackfillStop) Error() string { return e.reason }
+
+// runLBBackfill 跑一次补交。dryRun 只数、不发请求不写盘。
+func runLBBackfill(ctx context.Context, t lbBackfillTarget, dryRun bool) lbBackfillOutcome {
+	pending := pendingLBBackfillListens()
+	out := lbBackfillOutcome{Eligible: len(pending), Remaining: len(pending)}
+	if len(pending) > 0 {
+		out.Oldest, out.Newest = pending[0].UTS, pending[len(pending)-1].UTS
+	}
+	if dryRun || len(pending) == 0 {
+		return out
+	}
+	if t.token == "" {
+		out.AbortedReason = "listenbrainz not connected"
+		return out
+	}
+	writeLBBackfillProgress(len(pending), 0)
+	defer clearLBBackfillProgress()
+	done := 0
+	for start := 0; start < len(pending); start += lbImportMaxListens {
+		batch := pending[start:min(start+lbImportMaxListens, len(pending))]
+		if err := ctx.Err(); err != nil {
+			out.AbortedReason = "cancelled"
+			break
+		}
+		r, err := t.backfillBatch(ctx, batch)
+		out.Accepted += r.accepted
+		out.AlreadyThere += r.already
+		out.Rejected += r.rejected
+		done += r.accepted + r.already + r.rejected
+		out.Remaining = len(pending) - done
+		writeLBBackfillProgress(len(pending), done)
+		if err != nil {
+			out.AbortedReason = err.Error()
+			break
+		}
+	}
+	log.Printf("lb backfill: eligible=%d accepted=%d already_there=%d rejected=%d remaining=%d",
+		out.Eligible, out.Accepted, out.AlreadyThere, out.Rejected, out.Remaining)
+	return out
+}
+
+type lbBatchResult struct {
+	accepted, already, rejected int
+}
+
+// backfillBatch 交一批(≤1000 条):先比对、记下已有的,再交剩下的。交回停手的错误时,这一批没记标记的下次再交。
+func (t lbBackfillTarget) backfillBatch(ctx context.Context, batch []listenLogLine) (lbBatchResult, error) {
+	var r lbBatchResult
+	send := batch
+	if t.user != "" {
+		existing, err := t.existingListens(ctx, batch[0].UTS, batch[len(batch)-1].UTS)
+		if err != nil {
+			// 比对不成不挡补交:ListenBrainz 按 listened_at + 曲名去重,原样交过去最多是服务端丢掉重复的那条。
+			infoFailf("lb backfill: cannot compare with existing listens, submitting anyway: %v", err)
+		}
+		send = send[:0:0]
+		var there []listenLogLine
+		for _, l := range batch {
+			if lbListenAlreadyThere(existing, l) {
+				there = append(there, l)
+			} else {
+				send = append(send, l)
+			}
+		}
+		if len(there) > 0 {
+			if err := markLBBackfilled(there, "b"); err != nil {
+				return r, &errLBBackfillStop{"cannot record receipts: " + err.Error()}
+			}
+			r.already = len(there)
+		}
+	}
+	err := t.submitSplitting(ctx, send, &r)
+	return r, err
+}
+
+// submitSplitting 交 items;整批 400 / 413 时对半拆开各交一次,拆到单条还拒收就记 "bx"。
+func (t lbBackfillTarget) submitSplitting(ctx context.Context, items []listenLogLine, r *lbBatchResult) error {
+	if len(items) == 0 {
+		return nil
+	}
+	status, err := t.importListens(ctx, items)
+	switch {
+	case err == nil:
+		if err := markLBBackfilled(items, "b"); err != nil {
+			return &errLBBackfillStop{"cannot record receipts: " + err.Error()}
+		}
+		r.accepted += len(items)
+		return nil
+	case lbContentRejected(status):
+		if len(items) == 1 {
+			slog.Warn("lb backfill: listen rejected", "artist", items[0].AR, "title", items[0].TI, "uts", items[0].UTS, "err", err)
+			if err := markLBBackfilled(items, "bx"); err != nil {
+				return &errLBBackfillStop{"cannot record receipts: " + err.Error()}
+			}
+			r.rejected++
+			return nil
+		}
+		half := len(items) / 2
+		if err := t.submitSplitting(ctx, items[:half], r); err != nil {
+			return err
+		}
+		return t.submitSplitting(ctx, items[half:], r)
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return &errLBBackfillStop{"token rejected"}
+	case status == http.StatusTooManyRequests:
+		return &errLBBackfillStop{"rate limited"}
+	default:
+		return &errLBBackfillStop{"service unavailable: " + err.Error()}
+	}
+}
+
+// markLBBackfilled 给这几条记 "b"(ListenBrainz 已有)或 "bx"(拒收)。先写盘再算数,写不进就停手。
+func markLBBackfilled(items []listenLogLine, kind string) error {
+	now := time.Now().Unix()
+	lines := make([]listenLogLine, 0, len(items))
+	for _, l := range items {
+		lines = append(lines, listenLogLine{T: kind, V: listenLogSchemaVersion, UTS: l.UTS, AT: now})
+	}
+	_, err := appendListenLogLines(lines, nil)
+	return err
+}
+
+// lbImportItem 是 import 载荷里的一条。
+func lbImportItem(l listenLogLine) map[string]any {
+	info := map[string]any{
+		"source":                    "mac",
+		"submission_client":         clientName,
+		"submission_client_version": clientVersion,
+	}
+	if l.P != "" {
+		info["media_player"] = mediaPlayerLabel(l.P)
+	}
+	if l.DUR > 0 {
+		info["duration_ms"] = int64(math.Round(l.DUR * 1000))
+	}
+	meta := lbTrackMeta{ArtistName: l.AR, TrackName: l.TI, ReleaseName: l.AL, AdditionalInfo: info}
+	return map[string]any{"listened_at": l.UTS, "track_metadata": meta}
+}
+
+// lbImportBody 拼一次 import 请求的正文。
+func lbImportBody(items []listenLogLine) ([]byte, error) {
+	payload := make([]any, 0, len(items))
+	for _, l := range items {
+		payload = append(payload, lbImportItem(l))
+	}
+	return json.Marshal(map[string]any{"listen_type": "import", "payload": payload})
+}
+
+// importListens 发一次 import。交回 HTTP 状态码(没拿到响应时为 0)和错误(200 时为 nil)。
+func (t lbBackfillTarget) importListens(ctx context.Context, items []listenLogLine) (int, error) {
+	body, err := lbImportBody(items)
+	if err != nil {
+		return 0, err
+	}
+	if !sleepCtx(ctx, lbBackfillPause) {
+		return 0, ctx.Err()
+	}
+	ctx, cancel := context.WithTimeout(ctx, lbBackfillRequestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.root+"/1/submit-listens", bytes.NewReader(body))
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("Authorization", "Token "+t.token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := doHTTPTracked(t.hc, req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, lbErrorBodyMaxBytes))
+		return resp.StatusCode, fmt.Errorf("status %d: %s", resp.StatusCode, httpErrorBody(resp.Header.Get("Content-Type"), b))
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	return http.StatusOK, nil
+}
+
+// lbExistingListen:ListenBrainz 上已有的一条,比对用。
+type lbExistingListen struct {
+	at     int64
+	title  string
+	artist string
+}
+
+// existingListens 拉 ListenBrainz 上 [from, to] 这段的收听(公开接口,不带令牌):从 to 往回按 max_ts 翻,每页 1000 条,
+// 翻到早于 from 或翻满 lbExistingMaxPages 页为止。容差 lbExistingMatchSlack 秒,两头各放宽这么多。
+func (t lbBackfillTarget) existingListens(ctx context.Context, from, to int64) ([]lbExistingListen, error) {
+	var out []lbExistingListen
+	maxTS := to + lbExistingMatchSlack + 1
+	for page := 0; page < lbExistingMaxPages; page++ {
+		listens, err := t.listensPage(ctx, maxTS)
+		if err != nil {
+			return out, err
+		}
+		oldest := maxTS
+		for _, l := range listens {
+			out = append(out, l)
+			oldest = min(oldest, l.at)
+		}
+		if len(listens) < lbImportMaxListens || oldest < from-lbExistingMatchSlack || oldest >= maxTS {
+			return out, nil
+		}
+		maxTS = oldest
+	}
+	return out, nil
+}
+
+// listensPage 取 max_ts 之前(不含)最近的 1000 条。
+func (t lbBackfillTarget) listensPage(ctx context.Context, maxTS int64) ([]lbExistingListen, error) {
+	if !sleepCtx(ctx, lbBackfillPause) {
+		return nil, ctx.Err()
+	}
+	ctx, cancel := context.WithTimeout(ctx, lbBackfillRequestTimeout)
+	defer cancel()
+	u := t.root + "/1/user/" + neturl.PathEscape(t.user) + "/listens?count=" + strconv.Itoa(lbImportMaxListens) +
+		"&max_ts=" + strconv.FormatInt(maxTS, 10)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := doHTTPTracked(t.hc, req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		return nil, fmt.Errorf("listens: status %d", resp.StatusCode)
+	}
+	var body struct {
+		Payload struct {
+			Listens []struct {
+				ListenedAt    int64 `json:"listened_at"`
+				TrackMetadata struct {
+					ArtistName string `json:"artist_name"`
+					TrackName  string `json:"track_name"`
+				} `json:"track_metadata"`
+			} `json:"listens"`
+		} `json:"payload"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(&body); err != nil {
+		return nil, fmt.Errorf("listens: decode: %w", err)
+	}
+	out := make([]lbExistingListen, 0, len(body.Payload.Listens))
+	for _, l := range body.Payload.Listens {
+		out = append(out, lbExistingListen{at: l.ListenedAt, title: l.TrackMetadata.TrackName, artist: l.TrackMetadata.ArtistName})
+	}
+	return out, nil
+}
+
+// lbListenAlreadyThere:ListenBrainz 上已经有这次收听。同一秒的一律算(一个人同一秒开始不了两首歌);差 lbExistingMatchSlack
+// 秒以内的,曲名或歌手按不分大小写、去首尾空白相同才算。
+func lbListenAlreadyThere(existing []lbExistingListen, l listenLogLine) bool {
+	title, artist := lbFoldName(l.TI), lbFoldName(l.AR)
+	for _, e := range existing {
+		d := e.at - l.UTS
+		if d == 0 {
+			return true
+		}
+		if d < -lbExistingMatchSlack || d > lbExistingMatchSlack {
+			continue
+		}
+		if lbFoldName(e.title) == title || lbFoldName(e.artist) == artist {
+			return true
+		}
+	}
+	return false
+}
+
+func lbFoldName(s string) string { return strings.ToLower(strings.TrimSpace(s)) }

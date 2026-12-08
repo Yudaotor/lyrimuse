@@ -404,6 +404,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ReportingSwitchNotifier.shared.start()
         // Last.fm 账号跟 Spotify 的连接:设置里提示会不会重复记,排除了 Spotify 又过期时弹通知。
         LastfmSpotifyLinkMonitor.shared.start()
+        ListenBrainzServicesMonitor.shared.start()
         // 换歌时弹一条系统通知(默认关,设置 › 通用 › 通知)。点通知的分流在 UnknownPlayerNotifier 的 delegate。
         NowPlayingNotifier.shared.start()
         // Discord「正在听」(默认关,设置 › Discord)。

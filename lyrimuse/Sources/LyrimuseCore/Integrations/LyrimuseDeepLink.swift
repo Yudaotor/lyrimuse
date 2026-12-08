@@ -385,6 +385,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 侧栏 ListenBrainz 那一行当作待重发队列里有 `count` 首、最早一首 `minutes` 分钟前入队(`debug/listenbrainz-retry?count=5&minutes=45`,
         /// `off=1` = 交还引擎的队列文件)。只改 App 内存。count 为 nil = off;范围同 `debug/lastfm-retry`。
         case listenBrainzRetry(count: Int?, minutes: Int = 0)
+        /// ListenBrainz 页「规则」段「补交本机记录」那一行当作有 `count` 条待补 / 正在补交 / 刚补交完
+        /// (`debug/listenbrainz-backfill?state=pending&count=12|running|done`,`auto` = 交还,nil)。只改 App 内存,不跑引擎。
+        case listenBrainzBackfill(ListenBrainzBackfillPreview?)
+        /// 真跑一次补交(`debug/listenbrainz-backfill?action=run`),跟点「补交」走同一条路。只在 `debug/listenbrainz-server` 换上了
+        /// 本机假服务器时才跑,引擎子命令也发往那里;没换就只记一行、不跑。
+        case listenBrainzBackfillRun
+        /// ListenBrainz 账号当作在网站上连着 / 没连 Spotify(`debug/listenbrainz-services?spotify=1|0`,`auto` = 交还并重查,nil)。
+        /// 只改 App 内存,不发请求。见 `ListenBrainzServicesPreview`。
+        case listenBrainzServices(ListenBrainzServicesPreview?)
         /// 当前这一首在 ListenBrainz 上当作已喜欢 / 没喜欢 / 上次写入失败(`debug/listenbrainz-love?state=loved|unloved|failed`,
         /// `auto` = 交还并重读,nil)。只改 App 内存;盖着时点喜欢只翻这份状态,不发请求。见 `ListenBrainzLovePreview`。
         case listenBrainzLove(ListenBrainzLovePreview?)
@@ -1690,6 +1699,29 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 else { return nil }
                 self = .debug(.listenBrainzRetry(count: count, minutes: minutes))
             }
+        case ("debug", "/listenbrainz-backfill"):
+            if value("action")?.lowercased() == "run" {
+                self = .debug(.listenBrainzBackfillRun)
+                break
+            }
+            switch value("state")?.lowercased() {
+            case "auto": self = .debug(.listenBrainzBackfill(nil))
+            case "running": self = .debug(.listenBrainzBackfill(.running))
+            case "done": self = .debug(.listenBrainzBackfill(.done))
+            case "pending":
+                guard let count = value("count").flatMap(Int.init), (0...ListenBrainzBackfillPreview.maxCount).contains(count) else { return nil }
+                self = .debug(.listenBrainzBackfill(.pending(count: count)))
+            default: return nil
+            }
+        case ("debug", "/listenbrainz-services"):
+            guard let raw = value("spotify")?.lowercased() else { return nil }
+            if raw == "auto" {
+                self = .debug(.listenBrainzServices(nil))
+            } else if let preview = ListenBrainzServicesPreview(rawValue: raw) {
+                self = .debug(.listenBrainzServices(preview))
+            } else {
+                return nil
+            }
         case ("debug", "/listenbrainz-love"):
             guard let state = value("state")?.lowercased() else { return nil }
             if state == "auto" {
@@ -2568,6 +2600,18 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = count.map {
                     [URLQueryItem(name: "count", value: String($0)), URLQueryItem(name: "minutes", value: String(minutes))]
                 } ?? [URLQueryItem(name: "off", value: "1")]
+            case let .listenBrainzBackfill(preview):
+                components.path = "/listenbrainz-backfill"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.state ?? "auto")]
+                if case let .pending(count) = preview {
+                    components.queryItems?.append(URLQueryItem(name: "count", value: String(count)))
+                }
+            case .listenBrainzBackfillRun:
+                components.path = "/listenbrainz-backfill"
+                components.queryItems = [URLQueryItem(name: "action", value: "run")]
+            case let .listenBrainzServices(preview):
+                components.path = "/listenbrainz-services"
+                components.queryItems = [URLQueryItem(name: "spotify", value: preview?.rawValue ?? "auto")]
             case let .listenBrainzLove(preview):
                 components.path = "/listenbrainz-love"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]

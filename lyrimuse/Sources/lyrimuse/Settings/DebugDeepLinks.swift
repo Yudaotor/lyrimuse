@@ -878,6 +878,15 @@ enum DebugDeepLinks {
                 ListenBrainzEndpoint(root: ListenBrainzReadAPI.root($0), user: user, token: token, isDebugServer: true)
             })
             logger.notice("debug listenbrainz server root=\(root ?? "off", privacy: .public)")
+        case let .listenBrainzBackfill(preview):
+            ListenBrainzBackfillService.shared.setDebugPreview(preview)
+            logger.notice("debug listenbrainz backfill preview=\(preview?.state ?? "auto", privacy: .public)")
+        case .listenBrainzBackfillRun:
+            ListenBrainzBackfillService.shared.runAgainstDebugServer()
+            logger.notice("debug listenbrainz backfill run")
+        case let .listenBrainzServices(preview):
+            ListenBrainzServicesMonitor.shared.setDebugPreview(preview)
+            logger.notice("debug listenbrainz services spotify=\(preview?.rawValue ?? "auto", privacy: .public)")
         case let .listenBrainzRetry(count, minutes):
             ListenBrainzSubmitStatusWatcher.shared.setRetryDebugOverride(count: count, minutes: minutes)
             logger.notice("debug listenbrainz retry override count=\(count.map(String.init) ?? "off", privacy: .public) minutes=\(minutes, privacy: .public)")
@@ -962,7 +971,31 @@ enum DebugDeepLinks {
                 "dismissedSince": watcher.dismissedSince.map { $0 as Any } ?? NSNull(),
                 "configured": config.isListenBrainzConfigured, "readable": config.isListenBrainzReadable,
                 "preview": ListenBrainzLinkPreviewStore.shared.state?.rawValue ?? NSNull(),
-                "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull()]
+                "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull(),
+                "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState()]
+    }
+
+    /// stateFiles.listenBrainz.backfill:「补交本机记录」此刻画的样子(待补条数、在不在跑、上一次结果)和调试盖法。
+    private static func listenBrainzBackfillState() -> [String: Any] {
+        let service = ListenBrainzBackfillService.shared
+        let shown = service.shown
+        func outcome(_ o: ListenBrainzBackfillService.Outcome?) -> Any {
+            guard let o else { return NSNull() }
+            return ["eligible": o.eligible, "accepted": o.accepted, "alreadyThere": o.alreadyThere, "rejected": o.rejected,
+                    "remaining": o.remaining, "abortedReason": o.abortedReason ?? NSNull()] as [String: Any]
+        }
+        return ["pending": shown.pending.map { $0 as Any } ?? NSNull(), "running": shown.running,
+                "progress": shown.progress.map { ["total": $0.total, "done": $0.done] as Any } ?? NSNull(),
+                "lastRun": outcome(shown.lastRun), "lastRunFailed": service.lastRunFailed,
+                "debugPreview": service.debugPreview?.state ?? NSNull()]
+    }
+
+    /// stateFiles.listenBrainz.services:ListenBrainz 网站上连着的服务、此刻的提示和调试盖法。
+    private static func listenBrainzServicesState() -> [String: Any] {
+        let monitor = ListenBrainzServicesMonitor.shared
+        return ["services": monitor.services.map { $0.sorted() as Any } ?? NSNull(),
+                "checkedAt": monitor.lastCheck.map { Int($0.at.timeIntervalSince1970) as Any } ?? NSNull(),
+                "hints": monitor.hints.map { "\($0)" }, "debugPreview": monitor.debugPreview?.rawValue ?? NSNull()]
     }
 
     /// debug/state 的 stateFiles.lastfmMirror:状态文件、调试覆盖,以及内置 key 那几项(被拒的是哪把 key、内置 key 的状态、

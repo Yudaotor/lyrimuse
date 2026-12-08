@@ -787,13 +787,16 @@ Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur v
 
 ### Scrobbler aussi vers ListenBrainz
 
-Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés cette semaine, ce mois-ci, cette année ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm. Dans la barre latérale, sous Last.fm.
+Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés cette semaine, ce mois-ci, cette année ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm. Vous pouvez choisir les lecteurs envoyés à ListenBrainz (séparément de Last.fm), rattraper les écoutes conservées sur ce Mac et être averti lorsque ListenBrainz est connecté à Spotify ou importe depuis Last.fm, ce qui enregistrerait les morceaux deux fois. Dans la barre latérale, sous Last.fm.
 
 - Désactivée par défaut
 - Réglages : ListenBrainz › Infos du compte
 - Réglages : ListenBrainz › Statistiques › Scrobbles récents
 - Réglages : ListenBrainz › Statistiques › Historique d’écoute
 - Réglages : ListenBrainz › Règles › Source des statistiques
+- Réglages : ListenBrainz › Règles › Lecteurs à envoyer
+- Réglages : ListenBrainz › Règles › Rattraper les écoutes locales
+- Réglages : ListenBrainz › Règles › Importer depuis Last.fm
 
 <a id="feature-discord"></a>
 
@@ -996,7 +999,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 358 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 361 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1513,6 +1516,9 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 358 au 
 ### ListenBrainz › Règles
 
 - **Source des statistiques**
+- **Lecteurs à envoyer**
+- **Rattraper les écoutes locales** : Ce Mac ne conserve les écoutes que lorsque Last.fm n’est pas connecté ; importez les plus anciennes depuis Last.fm sur le site ListenBrainz
+- **Importer depuis Last.fm**
 
 ### Last.fm › Règles
 

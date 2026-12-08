@@ -83,6 +83,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "lastfm", summary: "Last.fm:第 N 次听 / 写法族 / 分页 / 计次规则 / 最近记录 feed", run: runLastfmTests),
     TestGroup(name: "listenbrainz", summary: "ListenBrainz 收听统计:解析 / 限速闸 / 今天与近 7 天 / 翻页 / 统计来源自动档 / 积压 / 共用展示面只经数据源", run: runListenBrainzStatsTests),
     TestGroup(name: "listenbrainz-charts", summary: "ListenBrainz 榜单与足迹:各档范围 / 统计解析与 204 / 名次升降 / 落后提示与重取 / 歌手地区 / 自然月年 / 共用展示面与右键切换来源", run: runListenBrainzChartsTests),
+    TestGroup(name: "listenbrainz-rules", summary: "ListenBrainz 补交、规则、提示:services 解析与重复提示 / 两份播放器名单接线 / 补交子命令 / 底栏与首启引导", run: runListenBrainzRulesTests),
     TestGroup(name: "listenbrainz-history", summary: "ListenBrainz 喜欢与收听历史:喜欢降级链 / 打哪边 / 导出包 / 翻页断点 / 尾段定账 / 写法族 / 第 N 次 / 热力图", run: runListenBrainzHistoryTests),
     TestGroup(name: "web-lyrics", summary: "网页歌词:HTTP / WebSocket / 谁能打开 / 副屏尺寸 / OBS 消息 / 离屏拼图层树 / 接线", run: runWebLyricsTests),
     TestGroup(name: "discord", summary: "Discord「正在听」:帧编解码 / activity 组装 / 暂停宽限 / 节流去重 / 假 Discord 走一遍握手、发送、断线重连", run: runDiscordPresenceTests),

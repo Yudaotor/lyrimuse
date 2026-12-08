@@ -787,13 +787,16 @@ As reproduções feitas enquanto o Last.fm não está conectado ficam registrada
 
 ### Scrobble também no ListenBrainz
 
-Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma leitura, então os dois batem. As reproduções que seu iPhone envia ao Last.fm também podem ser copiadas para o ListenBrainz. A página dele também mostra suas audições de hoje, dos últimos 7 dias e no total, além das audições recentes com capa. Você também pode curtir músicas no ListenBrainz, ver quantas vezes ouviu a música atual e conferir um mapa de calor das reproduções feito com todo o seu histórico. Também mostra as paradas dos seus artistas, álbuns e músicas mais ouvidos desta semana, deste mês, deste ano ou de todos os tempos, além dos horários de audição, das regiões dos artistas e de “Neste dia”, com as mesmas vistas da página do Last.fm. Na barra lateral, abaixo do Last.fm.
+Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma leitura, então os dois batem. As reproduções que seu iPhone envia ao Last.fm também podem ser copiadas para o ListenBrainz. A página dele também mostra suas audições de hoje, dos últimos 7 dias e no total, além das audições recentes com capa. Você também pode curtir músicas no ListenBrainz, ver quantas vezes ouviu a música atual e conferir um mapa de calor das reproduções feito com todo o seu histórico. Também mostra as paradas dos seus artistas, álbuns e músicas mais ouvidos desta semana, deste mês, deste ano ou de todos os tempos, além dos horários de audição, das regiões dos artistas e de “Neste dia”, com as mesmas vistas da página do Last.fm. Você pode escolher quais players enviam ao ListenBrainz (separado do Last.fm), enviar as audições guardadas neste Mac e ser avisado quando o ListenBrainz estiver conectado ao Spotify ou importando do Last.fm, o que registraria as músicas duas vezes. Na barra lateral, abaixo do Last.fm.
 
 - Desativado por padrão
 - Ajustes: ListenBrainz › Dados da conta
 - Ajustes: ListenBrainz › Estatísticas › Scrobbles recentes
 - Ajustes: ListenBrainz › Estatísticas › Histórico de reproduções
 - Ajustes: ListenBrainz › Regras › Origem das estatísticas
+- Ajustes: ListenBrainz › Regras › Players enviados
+- Ajustes: ListenBrainz › Regras › Enviar audições locais pendentes
+- Ajustes: ListenBrainz › Regras › Importar do Last.fm
 
 <a id="feature-discord"></a>
 
@@ -996,7 +999,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 358 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 361 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1513,6 +1516,9 @@ Todos os ajustes da janela Ajustes, por local: 358 no total. Digite um nome no c
 ### ListenBrainz › Regras
 
 - **Origem das estatísticas**
+- **Players enviados**
+- **Enviar audições locais pendentes**: Este Mac só guarda audições enquanto o Last.fm não está conectado; importe as anteriores do Last.fm no site do ListenBrainz
+- **Importar do Last.fm**
 
 ### Last.fm › Regras
 

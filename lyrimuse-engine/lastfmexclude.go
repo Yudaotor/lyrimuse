@@ -8,7 +8,12 @@ import (
 	"time"
 )
 
-// 按播放器决定要不要 scrobble 到 Last.fm。
+// 按播放器决定要不要 scrobble 到 Last.fm、要不要提交到 ListenBrainz:两份名单各管各的(12 章决策 129)。
+//
+// ListenBrainz 那一份:ListenBrainz 页「规则」段「提交收听的播放器」取消勾选的写进 features.json 的
+// listenbrainz_excluded_bundles,挡 ListenBrainz 的 playing_now / single(开会话那一拍算一次存进 playSession.lbExcluded)
+// 和 backfill-listenbrainz 补交(按收听日志行记下的播放器、补交那一刻的名单判);Last.fm、网页中继、歌词不受影响。
+// 下面写 Last.fm 那一份的各条(缺失 = 全部提交、按 bundle 粒度、宿主归一、热重读)对它同样成立。
 //
 // 设置 → 账号 → Last.fm → 设置 →「Scrobble 的播放器」取消勾选的写进 features.json 的 lastfm_excluded_bundles
 // (bundle id 列表;内置播放器用各自的 bundle id,信任列表里的 App / 浏览器用它们自己的)。缺失 / 空 = 全部上送,
@@ -56,7 +61,15 @@ func resolveLastfmExcludedBundles(raw []string) map[string]bool {
 // lastfmExcluded 报告这个 bundle 的播放是否被用户排除在 Last.fm 上送之外。空 bundle 不算排除
 // (没有播放可言,由调用方的 key() 判空兜着)。
 func lastfmExcluded(bundleID string) bool {
-	excluded := currentLastfmExcludedBundles()
+	return bundleInExclusion(currentLastfmExcludedBundles(), bundleID)
+}
+
+// lbExcluded 报告这个 bundle 的播放是否被用户排除在 ListenBrainz 提交之外,判法同 lastfmExcluded。
+func lbExcluded(bundleID string) bool {
+	return bundleInExclusion(currentLBExcludedBundles(), bundleID)
+}
+
+func bundleInExclusion(excluded map[string]bool, bundleID string) bool {
 	if bundleID == "" || len(excluded) == 0 {
 		return false
 	}
@@ -69,7 +82,7 @@ func lastfmExcluded(bundleID string) bool {
 	return false
 }
 
-// ---- features.json 里这一个键的热重读----
+// ---- features.json 里这两个键的热重读----
 
 var (
 	// 由 main() 跟其余路径一起设定。为空(一次性 CLI 子命令那些提前返回的分支)时退回启动时解析好的
@@ -77,6 +90,7 @@ var (
 	lastfmExcludePath  string
 	lastfmExcludeMu    sync.Mutex
 	lastfmExcludeSet   map[string]bool
+	lbExcludeSet       map[string]bool
 	lastfmExcludeMTime time.Time
 	lastfmExcludeSize  int64
 	lastfmExcludeRead  bool
@@ -90,43 +104,57 @@ func setLastfmExcludePath(path string) {
 	lastfmExcludeRead = false
 }
 
-// currentLastfmExcludedBundles 取当前这份名单。每次调用只 Stat 一下 features.json,mtime 或大小
+// currentLastfmExcludedBundles 取当前这份 Last.fm 名单。每次调用只 Stat 一下 features.json,mtime 或大小
 // 任一变了才重新解析整份 —— 这道判定只挂在"开一个新会话"那一拍上,每首歌最多跑一次,一次 Stat 可忽略。
 func currentLastfmExcludedBundles() map[string]bool {
+	lastfm, _ := currentExcludedBundles()
+	return lastfm
+}
+
+// currentLBExcludedBundles 取当前这份 ListenBrainz 名单,同 currentLastfmExcludedBundles。
+func currentLBExcludedBundles() map[string]bool {
+	_, lb := currentExcludedBundles()
+	return lb
+}
+
+// currentExcludedBundles:两份名单一起按 features.json 的 mtime / 大小热重读。没登记文件路径(一次性子命令)时取
+// 启动时解析好的 features()。
+func currentExcludedBundles() (lastfm, lb map[string]bool) {
 	lastfmExcludeMu.Lock()
 	defer lastfmExcludeMu.Unlock()
 	if lastfmExcludePath == "" {
-		return features().LastfmExcludedBundles
+		return features().LastfmExcludedBundles, features().ListenBrainzExcludedBundles
 	}
 	st, err := os.Stat(lastfmExcludePath)
 	if err != nil {
 		// 文件不存在 = 从没保存过任何设置,一律不排除(跟"缺失 / 空 = 全部上送"同一口径)。
-		lastfmExcludeSet, lastfmExcludeRead = nil, true
+		lastfmExcludeSet, lbExcludeSet, lastfmExcludeRead = nil, nil, true
 		lastfmExcludeMTime, lastfmExcludeSize = time.Time{}, 0
-		return nil
+		return nil, nil
 	}
 	if !lastfmExcludeRead || !st.ModTime().Equal(lastfmExcludeMTime) || st.Size() != lastfmExcludeSize {
-		lastfmExcludeSet = readLastfmExcludedBundles(lastfmExcludePath)
+		lastfmExcludeSet, lbExcludeSet = readExcludedBundles(lastfmExcludePath)
 		lastfmExcludeMTime, lastfmExcludeSize, lastfmExcludeRead = st.ModTime(), st.Size(), true
 	}
-	return lastfmExcludeSet
+	return lastfmExcludeSet, lbExcludeSet
 }
 
-// readLastfmExcludedBundles 只取 features.json 里的这一个键。解析失败一律当"没有排除项"(fail-open),
+// readExcludedBundles 只取 features.json 里的两个名单键。解析失败一律当"没有排除项"(fail-open),
 // 理由同 readLyricsPins:这份文件是 App 写的(它拒绝写坏文件),读坏了最坏是这一轮该拦的没拦住,
 // 下一次写入会把 mtime 推新、自然重试;而沿用旧内存态会让"全部重新勾上"在坏文件下永久不生效。
-func readLastfmExcludedBundles(path string) map[string]bool {
+func readExcludedBundles(path string) (lastfm, lb map[string]bool) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		noteFileErr("read", path, err)
-		return nil
+		return nil, nil
 	}
 	var f struct {
-		LastfmExcludedBundles []string `json:"lastfm_excluded_bundles"`
+		LastfmExcludedBundles       []string `json:"lastfm_excluded_bundles"`
+		ListenBrainzExcludedBundles []string `json:"listenbrainz_excluded_bundles"`
 	}
 	if err := json.Unmarshal(data, &f); err != nil {
-		warnf("lastfm exclude: cannot parse %s, treating as empty: %v", path, err)
-		return nil
+		warnf("scrobble exclude: cannot parse %s, treating as empty: %v", path, err)
+		return nil, nil
 	}
-	return resolveLastfmExcludedBundles(f.LastfmExcludedBundles)
+	return resolveLastfmExcludedBundles(f.LastfmExcludedBundles), resolveLastfmExcludedBundles(f.ListenBrainzExcludedBundles)
 }

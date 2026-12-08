@@ -146,6 +146,12 @@ func main() {
 		runBackfillLastfmCLI(os.Args[2:])
 		return
 	}
+	// `lyrimuse-engine backfill-listenbrainz [-dry-run]`:把本地收听日志里 ListenBrainz 还没有的收听按 import 补交
+	// (见 lbbackfillcli.go / lbbackfill.go)。一次性子命令。
+	if len(os.Args) > 1 && os.Args[1] == "backfill-listenbrainz" {
+		runBackfillListenBrainzCLI(os.Args[2:])
+		return
+	}
 	// `lyrimuse-engine delete-listen -uts <秒>`:从本地收听日志里删掉指定记录(见
 	// deletelistencli.go)。给"本地已记录 N 首"那个清单上的删除按钮用。
 	if len(os.Args) > 1 && os.Args[1] == "delete-listen" {

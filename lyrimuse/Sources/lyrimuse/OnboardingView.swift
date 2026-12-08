@@ -1420,7 +1420,7 @@ struct OnboardingView: View {
     }
 
     /// 收尾页:居中的头部(App 图标 + 状态角标 + 标题 + 一句话)→ 实时状态横幅(「放一首歌试试」)
-    /// →「要处理的」卡片(有才出现)→ 三格小卡片(跟着哪些播放器 / 菜单栏图标 / Last.fm)。
+    /// →「要处理的」卡片(有才出现)→ 三格小卡片(跟着哪些播放器 / 菜单栏图标 / 收听记录:Last.fm 与 ListenBrainz 上下两张小卡)。
     ///
     /// 「要处理的」那张是 automation 从「下一步」那道锁里移出去之后**唯一如实报告缺什么**的地方
     /// (见 `nextIsLocked`):误点「不允许」还能一路走完,这一页不能无条件说「一切就绪」。
@@ -1452,7 +1452,7 @@ struct OnboardingView: View {
                     .onboardingReveal(3)
                 menuBarTile
                     .onboardingReveal(4)
-                lastfmTile
+                scrobbleTiles
                     .onboardingReveal(5)
             }
             // 见 finish():歌词引擎没起来时这次不算走完引导,下次启动还会再问。写在脸上,不做无声惩罚。
@@ -1706,27 +1706,45 @@ struct OnboardingView: View {
         }
     }
 
-    /// Last.fm:纯介绍,不收集凭据。点「去连接」直接打开设置并停在 Last.fm 详情页
-    /// (见 AppActions.pendingSettingsSelection)。图标跟设置页账号卡片同一张(`lastfmBadge`)。
-    /// 已经连着(重新运行引导的老用户)时写「已连接」加账号名,不再给「前往连接」。
-    private var lastfmTile: some View {
-        doneTile(title: "Last.fm", detail: L10n.t("同步你的收听记录")) {
-            lastfmBadge(size: 24)
-                .accessibilityHidden(true)
-        } bottom: {
-            if let user = LastfmStatsService.shared.connectedUsername {
-                // 账号名单独一行:卡片只有三分之一宽,跟「已连接」挤一行时稍长的账号名就被截断。
-                VStack(alignment: .leading, spacing: 2) {
-                    Label(L10n.t("已连接"), systemImage: "checkmark.circle.fill")
-                    Text(user)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
+    /// 收听记录那一格:Last.fm、ListenBrainz 上下两张小卡,合起来跟旁边两格一样高(收尾页高度账见 14 章决策 57,不加第二排)。
+    /// 纯介绍,不收集凭据。点「前往连接」直接打开设置并停在那一个账号的详情页(见 AppActions.pendingSettingsSelection);
+    /// 已经连着(重新运行引导的老用户)时写账号名加勾,不再给「前往连接」。图标跟设置页侧栏同一张。见 14 章决策 316。
+    private var scrobbleTiles: some View {
+        VStack(spacing: 8) {
+            accountMiniTile(title: "Last.fm", user: LastfmStatsService.shared.connectedUsername, destination: .lastfm) {
+                lastfmBadge(size: 16)
+            }
+            let config = ConfigStore.shared
+            accountMiniTile(title: "ListenBrainz", user: config.isListenBrainzReadable ? "@" + config.listenbrainzUser : nil,
+                            destination: .listenBrainz) {
+                accountIconBadge(.listenBrainz, size: 16, cornerRadius: 4)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 104)
+    }
+
+    private func accountMiniTile<Badge: View>(title: String, user: String?, destination: AccountDestination,
+                                              @ViewBuilder badge: () -> Badge) -> some View {
+        // 图标和名字一行、账号那一行单独占满整宽:卡片只有三分之一宽,图标占一列时账号名会被截成几个字母。
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                badge()
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+            }
+            if let user {
+                // 账号名截中间。勾和名字合成一句给旁白:「已连接,账号名」。
+                Label(user, systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .accessibilityLabel(L10n.t("已连接") + ", " + user)
             } else {
                 Button(L10n.t("前往连接")) {
-                    AppActions.shared.requestSettings(.account(.lastfm))
+                    AppActions.shared.requestSettings(.account(destination))
                     NSApp.activate(ignoringOtherApps: true)
                     openSettings()
                 }
@@ -1734,6 +1752,11 @@ struct OnboardingView: View {
                 .font(.system(size: 11, weight: .medium))
             }
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .onboardingCardBackground(cornerRadius: 12, fallbackFill: Color(nsColor: .controlBackgroundColor).opacity(0.55),
+                                  fallbackStroke: Color.primary.opacity(0.07))
     }
 
     /// 「要处理的」卡片里的一行:必需项橙色感叹号 +「去处理」;推荐项灰色 + 写明开了能多得到什么 +「去开启」。

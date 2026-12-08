@@ -799,6 +799,12 @@ public enum SettingsSearchCatalog {
                 kw: ["ListenBrainz", "热力图", "收听热力图", "第 N 次", "收听次数", "同步", "导出", "重新同步"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "统计来源",
                 kw: ["ListenBrainz", "Last.fm", "数据来源", "停播页", "播放记录", "今日收听", "自动", "喜欢"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交收听的播放器",
+                kw: ["ListenBrainz", "scrobble", "播放器", "排除", "不提交", "浏览器", "Spotify", "重复"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "补交本机记录",
+                kw: ["ListenBrainz", "补交", "补提交", "回填", "本机", "历史", "收听日志"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "从 Last.fm 导入",
+                kw: ["ListenBrainz", "Last.fm", "导入", "历史", "重复"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "Scrobble 规则", kw: ["Last.fm", "scrobble", "记录", "规则"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "匹配模式", kw: ["Last.fm", "scrobble", "合唱", "歌手", "歌名", "曲名", "繁简", "匹配"]),
         // 「匹配模式」选了「自定义」才出现的两个维度。照样登记:用户搜「繁简」「合唱」时

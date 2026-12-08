@@ -44,7 +44,9 @@ import (
 // 字段名刻意压到两三个字母:这文件会长到上万行,`artist`/`timestamp` 这种拼法纯属浪费。
 type listenLogLine struct {
 	// 行类型:"l" = 一次收听;"s" = 一条 Last.fm 提交回执(回填功能写,见下);"q" = 隔离(发出去了但不知道结果,
-	// markQuarantined);"r" = 解除隔离(核对过 Last.fm 上没有,markReleasedChecked)。折叠见 foldListenLog。
+	// markQuarantined);"r" = 解除隔离(核对过 Last.fm 上没有,markReleasedChecked);"b" = ListenBrainz 已有这一条
+	// (backfill-listenbrainz 交成功、或交之前查到 ListenBrainz 上已经有);"bx" = ListenBrainz 拒收这一条(400),补交不再交。
+	// 折叠见 foldListenLog。
 	T string `json:"t"`
 	// 行级 schema 版本。以后加字段时老行仍能读 —— 不做整文件版本头,那需要读-改-写。
 	V int `json:"v"`
@@ -83,6 +85,11 @@ type listenLogLine struct {
 	// 隔离核对只拿同一个账号去查、去重交(reconcileQuarantined);没有这个字段的老隔离行不知道属于哪个账号,不核对。
 	// 补提交跳过账号不是当前这个的 "l" 行(pendingBackfillListens);没连账号时写的 "l" 没有 U,谁连上都能补。
 	U string `json:"u,omitempty"`
+	// P:这次收听的播放器 bundle id(只有 "l" 行带,常驻进程记的才有;镜像失败留痕的那几行没有)。backfill-listenbrainz
+	// 按补交那一刻的「提交收听的播放器」名单判要不要交(lbExcluded),没有这个字段的行一律交。
+	P string `json:"p,omitempty"`
+	// B=1:写这一行时 ListenBrainz 已经收下了这次收听(实时提交成功),补交跳过。只在 "l" 行上。
+	B int `json:"b,omitempty"`
 }
 
 const listenLogSchemaVersion = 1
@@ -139,14 +146,23 @@ func initListenLog(path string) {
 //
 // user:镜像失败留痕时是发那次提交的账号,没连账号时为空。
 func appendListen(user, artist, title, album string, uts int64, durationSecs float64) {
+	appendListenFrom(user, "", artist, title, album, uts, durationSecs, false)
+}
+
+// appendListenFrom 同 appendListen,另记播放器(bundle)和 ListenBrainz 是否已经收下(lbAccepted),见 listenLogLine.P / B。
+func appendListenFrom(user, bundle, artist, title, album string, uts int64, durationSecs float64, lbAccepted bool) {
 	if uts <= 0 || title == "" {
 		return
 	}
-	appendListenLogLine(listenLogLine{
+	line := listenLogLine{
 		T: "l", V: listenLogSchemaVersion, UTS: uts,
-		AR: artist, TI: title, AL: album, U: user,
+		AR: artist, TI: title, AL: album, U: user, P: bundle,
 		DUR: durationSecs, AT: time.Now().Unix(),
-	})
+	}
+	if lbAccepted {
+		line.B = 1
+	}
+	appendListenLogLine(line)
 }
 
 // appendListenLogLine 追加一行;写不进去时记日志并交回错误(补提交靠它决定要不要停手,见 markBackfilledChecked)。

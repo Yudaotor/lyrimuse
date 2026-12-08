@@ -16,6 +16,7 @@
 "%1$@ 年前的今天收听 %2$@ 次，循环最多的是以下歌曲" = "Ngày này %1$@ năm trước: %2$@ lượt phát, nghe nhiều nhất là các bài sau";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "Tuần này %1$@ năm trước: %2$@ lượt phát, nghe lặp lại nhiều nhất là các bài sau";
 "%1$@ 年同期 %2$@ 次" = "%2$@ lượt cùng kỳ năm %1$@";
+"%1$@ 次收听待补交（%2$@ 至 %3$@）" = "%1$@ lượt nghe cần gửi bù (%2$@ – %3$@)";
 "%1$@ 等 %2$d 个" = "%1$@… (%2$d kênh)";
 "%1$@ 首 · %2$@" = "%1$@ bài · %2$@";
 "%1$@ 首来自歌词源，%2$@ 首为机器翻译" = "%1$@ bài từ nguồn lời, %2$@ bài dịch máy";
@@ -59,6 +60,7 @@
 "%@ 条被 Last.fm 拒绝" = "%@ lượt bị Last.fm từ chối";
 "%@ 次" = "%@ lượt";
 "%@ 次收听" = "%@ lượt phát";
+"%@ 次收听待补交" = "%@ lượt nghe cần gửi bù";
 "%@ 点" = "%@:00";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ lưu hàng đợi phát trong thư mục được bảo vệ. Khi được cấp quyền, các bài sắp phát được xử lý trước; nếu không, sẽ xử lý trước các bài khác cùng album";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ lưu bộ nhớ đệm lời bài hát, hàng đợi phát, danh sách ưa thích và ảnh bìa trong thư mục được bảo vệ. Khi có quyền, Lyrimuse dùng ngay lời và ảnh bìa có sẵn trên máy, xử lý trước các bài sắp phát và hiện nút Ưa thích; khi chưa có quyền, lời bài hát và ảnh bìa vẫn được tìm trực tuyến";
@@ -186,6 +188,8 @@
 "Last.fm 账号建议" = "Gợi ý cho tài khoản Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm trả về lỗi: %@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz chưa tính lại mốc này nên có thể thiếu lượt nghe gần đây";
+"ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz đã kết nối Spotify và tự nhập lượt nghe; có thể loại trừ Spotify tại đây";
+"ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz đang nhập từ Last.fm nên mỗi bài hát bị ghi hai lần";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: trao lời ca cho nàng thơ";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (tìm qua YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
@@ -239,6 +243,7 @@
 "Server酱" = "ServerChan";
 "Slack Incoming Webhook：报告将发送到工作区中的指定频道" = "Slack Incoming Webhook: báo cáo được gửi tới kênh chỉ định trong workspace";
 "Spotify Canvas" = "Spotify Canvas";
+"Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Bài hát phát trên Spotify bị ghi hai lần trên ListenBrainz";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Bài hát phát trên Spotify không được ghi lên Last.fm";
 "Spotify 专辑页" = "Trang album Spotify";
 "Spotify 曲目 ID 一致" = "Cùng ID bài hát Spotify";
@@ -374,6 +379,7 @@
 "不含播放时实时生成的读音" = "Không gồm phát âm tạo ra khi phát";
 "不含时间戳" = "Không có dấu thời gian";
 "不往下伸，歌词在刘海两侧轮流显示" = "Không kéo xuống, lời lần lượt hiện ở hai bên notch";
+"不提交任何播放器" = "Không gửi trình phát nào";
 "不显示" = "Không hiện";
 "不标注读音" = "Không có phát âm";
 "不自定义时的整份正文" = "Toàn bộ nội dung khi không tùy chỉnh";
@@ -465,6 +471,7 @@
 "仅列出已勾选的播放器；开启「自动识别」时，还会列出本机已安装的播放器" = "Chỉ liệt kê các trình phát đã chọn; khi bật “Tự động nhận diện”, các trình phát đã cài trên máy Mac này cũng được liệt kê";
 "仅列出所选播放器所需的权限" = "Chỉ liệt kê quyền cần cho các trình phát đã chọn";
 "仅勾选的播放器会 Scrobble；网页播放器按浏览器计算" = "Chỉ trình phát được chọn mới Scrobble; trình phát web tính theo trình duyệt";
+"仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算" = "Chỉ trình phát được chọn mới gửi lên ListenBrainz; trình phát web tính theo trình duyệt";
 "仅勾选的播放器会显示在 Discord 上；网页播放器按所在浏览器计算" = "Chỉ trình phát được chọn mới hiện trên Discord; trình phát web tính theo trình duyệt chứa nó";
 "仅含署名行，无正文" = "Chỉ có dòng ghi công, không có lời";
 "仅在播放和搜索歌词时使用" = "Chỉ dùng khi phát và khi tìm lời bài hát";
@@ -501,6 +508,7 @@
 "今日请求额度已用完" = "Đã hết hạn mức yêu cầu hôm nay";
 "今日请求额度已用完，%@ 恢复" = "Đã hết hạn mức yêu cầu hôm nay, khôi phục lúc %@";
 "仍然补交" = "Vẫn gửi bù";
+"从 Last.fm 导入" = "Nhập từ Last.fm";
 "从 Windows 移植来的老牌本地音乐播放器" = "Trình phát nhạc trên máy lâu đời, chuyển từ Windows sang Mac";
 "从「%@」导出的备份" = "Bản sao lưu xuất từ “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Chọn từ “Ứng dụng”, không cần đợi ứng dụng bắt đầu phát";
@@ -744,6 +752,7 @@
 "前 %1$d 首占 %2$d%%" = "Top %1$d: %2$d%%";
 "前往 Last.fm 申请" = "Đăng ký trên Last.fm";
 "前往 Last.fm 重新连接…" = "Kết nối lại trên Last.fm…";
+"前往 ListenBrainz…" = "Mở ListenBrainz…";
 "前往专辑" = "Đi tới album";
 "前往处理" = "Xử lý";
 "前往开启" = "Bật";
@@ -845,6 +854,7 @@
 "只补没有歌词的歌曲" = "Chỉ bài chưa có lời";
 "可以直接粘贴完整地址，会自动识别是哪个平台" = "Có thể dán nguyên địa chỉ, nền tảng sẽ được tự động nhận diện";
 "可同时开启多项" = "Có thể bật nhiều mục cùng lúc";
+"可在 ListenBrainz 网站断开 Last.fm 导入，或关闭 Scrobble 到 Last.fm" = "Ngắt nhập Last.fm trên trang web ListenBrainz hoặc tắt Scrobble lên Last.fm";
 "可在任意 App 中触发，需包含 ⌘、⌥ 或 ⌃ 之一" = "Dùng được trong mọi ứng dụng, phải có ⌘, ⌥ hoặc ⌃";
 "可在其他设备上控制播放、跳转歌词" = "Điều khiển phát và chuyển tới dòng lời từ thiết bị khác";
 "可在快捷指令、Raycast、Alfred 等工具中打开；将指针悬停在上方的快捷键上，可拷贝对应操作的链接" = "Mở được từ Phím tắt, Raycast, Alfred và các công cụ tương tự; di chuột lên phím tắt ở trên để sao chép liên kết của thao tác đó";
@@ -883,7 +893,6 @@
 "同曲条目 %d" = "Mục cùng bài: %d";
 "同曲条目…" = "Mục cùng bài…";
 "同曲条目共用歌词" = "Dùng chung lời cho các mục cùng bài";
-"同步你的收听记录" = "Đồng bộ lịch sử nghe của bạn";
 "同步失败" = "Không đồng bộ được";
 "同步已关闭" = "Đã tắt đồng bộ";
 "同步播放记录" = "Đồng bộ lượt phát";
@@ -960,6 +969,7 @@
 "在 Last.fm 网站查看主页" = "Xem hồ sơ trên Last.fm";
 "在 ListenBrainz 上喜欢" = "Yêu thích trên ListenBrainz";
 "在 ListenBrainz 上查看" = "Xem trên ListenBrainz";
+"在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Nhập lịch sử nghe Last.fm trên trang web ListenBrainz; lượt nghe trùng khoảng thời gian đã gửi có thể bị ghi hai lần";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Trong Telegram, gửi /newbot cho @BotFather để tạo bot rồi dán token nhận được vào “Token bot”. Sau đó gửi một tin nhắn bất kỳ cho bot và mở https://api.telegram.org/bot<token của bạn>/getUpdates trong trình duyệt; id bên dưới chat chính là Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Tạo ứng dụng tại api.slack.com/apps (From scratch) và chọn workspace, bật Incoming Webhooks, bấm vào “Add New Webhook” và chọn kênh đích, sau khi cấp quyền thì sao chép Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "Tìm thấy bản sao lưu Lyrimuse trong iCloud";
@@ -967,6 +977,7 @@
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Khi phát trong %1$@, dùng lời của %2$@ (sớm %3$@ giây)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Khi phát trong %1$@, dùng lời của %2$@ (muộn %3$@ giây)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Bỏ chọn Spotify trong “Trình phát được Scrobble”; Spotify nghe trên điện thoại hay thiết bị khác vẫn được ghi như thường";
+"在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Bỏ chọn Spotify trong “Trình phát được gửi”; ListenBrainz vẫn tự nhập lượt nghe Spotify";
 "在「歌词 › 来源」中启用或停用" = "Bật hoặc tắt trong Lời bài hát › Nguồn";
 "在「歌词显示」中选择译文和读音的显示位置" = "Chọn vị trí hiện bản dịch và phát âm trong “Hiển thị lời”";
 "在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Bật Lyrimuse trong “Cài đặt hệ thống › Quyền riêng tư & Bảo mật › %@”. Nếu không có trong danh sách, bấm vào “+” để thêm Lyrimuse.app đang chạy. Nếu đã bật mà vẫn không có tác dụng, hãy xóa mục cũ, thêm lại rồi khởi động lại Lyrimuse";
@@ -1314,6 +1325,7 @@
 "已自动跳过广告" = "Đã tự động bỏ qua quảng cáo";
 "已自定义，按纯文本推送" = "Đã tùy chỉnh, gửi dạng văn bản thuần túy";
 "已补 %@ 条" = "Đã gửi bù %@ lượt";
+"已补交 %@ 次收听" = "Đã gửi bù %@ lượt nghe";
 "已补全「%1$@」的歌词（%2$@ 分）" = "Đã bổ sung lời từ “%1$@” (%2$@ điểm)";
 "已解锁 %@ 首" = "Đã mở khóa %@ bài";
 "已解锁位置" = "Đã mở khóa vị trí";
@@ -1618,6 +1630,7 @@
 "排序" = "Sắp xếp";
 "排版" = "Bố cục";
 "排队" = "Đang chờ";
+"排除 Spotify" = "Loại trừ Spotify";
 "接收" = "Nhận";
 "接收更多其他来源的 ID：%@" = "Nhận thêm ID từ nguồn khác: %@";
 "接收更多曲目 ID：%@" = "Nhận thêm ID bài hát: %@";
@@ -1635,6 +1648,7 @@
 "推送记录" = "Lịch sử gửi";
 "描边粗细" = "Độ dày viền";
 "描边颜色" = "Màu viền";
+"提交收听的播放器" = "Trình phát được gửi";
 "提供更多歌词类型：%@" = "Cung cấp thêm loại lời bài hát: %@";
 "提供的歌词类型" = "Loại lời bài hát";
 "提前" = "Sớm hơn";
@@ -1778,6 +1792,7 @@
 "无匹配的字体" = "Không có phông chữ phù hợp";
 "无可保存的更改" = "Không có thay đổi để lưu";
 "无可恢复的歌词" = "Không có lời để khôi phục";
+"无待补交的收听" = "Không có lượt nghe cần gửi bù";
 "无待重新匹配的歌曲" = "Không còn bài nào cần tìm lại";
 "无损" = "Lossless";
 "无时间戳" = "Không có dấu thời gian";
@@ -1795,6 +1810,7 @@
 "无法写入歌词文件：%@" = "Không thể ghi tệp lời: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Không chạy được tập lệnh trong sandbox nên không tải để đảm bảo an toàn";
 "无法在沙箱中运行，出于安全考虑未加载" = "Không chạy được trong sandbox nên không tải để đảm bảo an toàn";
+"无法完成补交" = "Không thể hoàn tất gửi bù";
 "无法打开「%1$@」：%2$@" = "Không thể mở “%1$@”: %2$@";
 "无法打开此文件夹：%@" = "Không thể mở thư mục này: %@";
 "无法撤销，请重试" = "Không hoàn tác được, hãy thử lại";
@@ -2085,6 +2101,7 @@
 "本机" = "Máy này";
 "本机 IP 不在机器人的白名单中" = "IP của máy này không có trong danh sách cho phép của bot";
 "本机上传的收听" = "Scrobble gửi từ máy Mac này";
+"本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Máy này chỉ ghi lượt nghe khi chưa kết nối Last.fm; lượt nghe cũ hơn có thể nhập từ Last.fm trên trang web ListenBrainz";
 "本机地址" = "Địa chỉ cục bộ";
 "本机学到的署名" = "Tên học được trên máy Mac này";
 "本机已记录 %@ 首" = "Đã lưu %@ lượt phát trên máy này";
@@ -2346,9 +2363,12 @@
 "正在玩 %@" = "Đang chơi %@";
 "正在生效" = "Đang hoạt động";
 "正在确认授权，即将完成…" = "Đang xác nhận ủy quyền, sắp xong…";
+"正在统计…" = "Đang thống kê…";
 "正在统计歌词库…" = "Đang thống kê thư viện lời…";
 "正在自动保存…" = "Đang tự động lưu…";
 "正在获取授权令牌…" = "Đang lấy token ủy quyền…";
+"正在补交…" = "Đang gửi bù…";
+"正在补交（%1$@/%2$@）" = "Đang gửi bù (%1$@/%2$@)";
 "正在解析收听次数" = "Đang xác định số lượt phát";
 "正在记录" = "Đang scrobble";
 "正在读取其余歌曲…" = "Đang tải các bài còn lại…";
@@ -2867,7 +2887,9 @@
 "行间距" = "Giãn dòng";
 "补交" = "Gửi bù";
 "补交中 %@/%@" = "Đang gửi bù %@/%@";
+"补交已中断，剩余 %@ 次收听，可稍后继续" = "Đã dừng gửi bù, còn %@ lượt nghe, có thể tiếp tục sau";
 "补交未完成，请稍后重试" = "Chưa gửi bù xong, hãy thử lại sau";
+"补交本机记录" = "Gửi bù lượt nghe trên máy";
 "补全曲目信息" = "Bổ sung thông tin bài hát";
 "西里尔字母、希腊字母、南亚与东南亚文字、阿拉伯字母" = "Chữ Kirin, Hy Lạp, chữ Nam Á, Đông Nam Á và chữ Ả Rập";
 "西里尔字母与希腊字母" = "Chữ Kirin & Hy Lạp";

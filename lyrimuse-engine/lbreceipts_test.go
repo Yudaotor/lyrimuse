@@ -203,7 +203,7 @@ func TestLBReceiptsFileMatchesSwift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !containsCode(string(poller), `msid, err := p.lb.submitWithReceipt(p.ctx, "playing_now", 0, m)`) ||
+	if !containsCode(string(poller), `msid, err = p.lb.submitWithReceipt(p.ctx, "playing_now", 0, m)`) ||
 		!containsCode(string(poller), `noteLBNowPlayingReceipt(receiptSeq, m, msid)`) {
 		t.Fatal("announce should record the playing_now receipt")
 	}

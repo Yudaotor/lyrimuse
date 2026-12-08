@@ -1186,6 +1186,24 @@ func runDeepLinkTests() {
                     "debug: ListenBrainz 待重发积压当作几首、几分钟前入队 / 交还")
         expectEqual(link("lyrimuse://debug/listenbrainz-retry?count=0&minutes=1") == nil && link("lyrimuse://debug/listenbrainz-retry?count=3") == nil,
                     true, "debug: ListenBrainz 积压条数越界、缺分钟数都不认")
+        expectEqual([link("lyrimuse://debug/listenbrainz-backfill?state=pending&count=12"), link("lyrimuse://debug/listenbrainz-backfill?state=Running"),
+                     link("lyrimuse://debug/listenbrainz-backfill?state=done"), link("lyrimuse://debug/listenbrainz-backfill?state=auto"),
+                     link("lyrimuse://debug/listenbrainz-backfill?action=run")],
+                    [.debug(.listenBrainzBackfill(.pending(count: 12))), .debug(.listenBrainzBackfill(.running)),
+                     .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(nil)), .debug(.listenBrainzBackfillRun)],
+                    "debug: 补交本机记录当作待补几条 / 正在补交 / 补交完 / 交还,action=run 真跑")
+        expectEqual(link("lyrimuse://debug/listenbrainz-backfill?state=pending") == nil
+                    && link("lyrimuse://debug/listenbrainz-backfill?state=pending&count=-1") == nil
+                    && link("lyrimuse://debug/listenbrainz-backfill?state=pending&count=100001") == nil
+                    && link("lyrimuse://debug/listenbrainz-backfill?state=paused") == nil
+                    && link("lyrimuse://debug/listenbrainz-backfill") == nil, true,
+                    "debug: 补交待补条数缺了、越界,状态认不出都不认")
+        expectEqual([link("lyrimuse://debug/listenbrainz-services?spotify=1"), link("lyrimuse://debug/listenbrainz-services?spotify=0"),
+                     link("lyrimuse://debug/listenbrainz-services?spotify=AUTO")],
+                    [.debug(.listenBrainzServices(.linked)), .debug(.listenBrainzServices(.unlinked)), .debug(.listenBrainzServices(nil))],
+                    "debug: ListenBrainz 网站上当作连着 / 没连 Spotify / 交还")
+        expectEqual(link("lyrimuse://debug/listenbrainz-services?spotify=yes") == nil && link("lyrimuse://debug/listenbrainz-services") == nil,
+                    true, "debug: services 取值认不出、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-status?state=key-rejected&key=Builtin"),
                      link("lyrimuse://debug/lastfm-builtin?state=rejected"), link("lyrimuse://debug/lastfm-builtin?state=auto")],
                     [.debug(.lastfmStatus(keyRejected: true, key: "builtin")), .debug(.lastfmBuiltin(rejected: true)),
@@ -1947,6 +1965,10 @@ func runDeepLinkTests() {
             .debug(.listeningSource(source: "auto", lastfm: "off", listenBrainz: "off")),
             .debug(.listeningSource(source: "off", lastfm: "off", listenBrainz: "off")),
             .debug(.listenBrainzRetry(count: 5, minutes: 45)), .debug(.listenBrainzRetry(count: nil)),
+            .debug(.listenBrainzBackfill(.pending(count: 12))), .debug(.listenBrainzBackfill(.pending(count: 0))),
+            .debug(.listenBrainzBackfill(.running)), .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(nil)),
+            .debug(.listenBrainzBackfillRun),
+            .debug(.listenBrainzServices(.linked)), .debug(.listenBrainzServices(.unlinked)), .debug(.listenBrainzServices(nil)),
             .debug(.listenBrainzLove(.loved)), .debug(.listenBrainzLove(.unloved)), .debug(.listenBrainzLove(.failed)), .debug(.listenBrainzLove(nil)),
             .debug(.listenBrainzHistory(.init(state: .paging, progress: 0.25))), .debug(.listenBrainzHistory(.init(state: .exportFailed))),
             .debug(.listenBrainzHistory(.init(state: .done))), .debug(.listenBrainzHistory(nil)),

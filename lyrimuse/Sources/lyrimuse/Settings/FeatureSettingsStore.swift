@@ -394,6 +394,9 @@ struct FeatureFlagsFile: Codable, Equatable {
     /// 只管 Last.fm(含给它兜底的本地收听日志与 now-playing),ListenBrainz 不受影响。与引擎的
     /// featureFlagsFile.LastfmExcludedBundles 一一对应,语义见那边 lastfmexclude.go 头注。
     var lastfmExcludedBundles: [String]?
+    /// **不**提交到 ListenBrainz 的播放器(bundle id 列表),ListenBrainz 页「提交收听的播放器」。缺失 / 空 = 全部提交。跟
+    /// lastfmExcludedBundles 各管各的,与引擎的 featureFlagsFile.ListenBrainzExcludedBundles 一一对应(lastfmexclude.go 头注)。
+    var listenBrainzExcludedBundles: [String]?
     /// 歌曲实体阶段 1:「第 N 次收听」的写法族并上实体、「⋯」菜单链接向同一首歌的其它写法借(18 章决策 9、10);单曲偏移按
     /// 同一首歌读穿(决策 27)。缺失 = 开;设置界面不露出来,排查时手改文件关掉。只 App 读(启动时),引擎 features.go 声明
     /// 同名键只为两侧键镜像契约。
@@ -468,6 +471,7 @@ struct FeatureFlagsFile: Codable, Equatable {
         case launchLyrimuseOnPlayers = "launch_lyrimuse_on_players"
         case trustedPlayers = "trusted_players"
         case lastfmExcludedBundles = "lastfm_excluded_bundles"
+        case listenBrainzExcludedBundles = "listenbrainz_excluded_bundles"
         case browserPlatformPairs = "browser_platform_pairs"
         case songEntityPhase1 = "song_entity_phase1"
         case songEntityShareLyrics = "song_entity_share_lyrics"
@@ -696,6 +700,8 @@ public final class FeatureSettingsStore: ObservableObject {
     /// 见 FeatureFlagsFile.lastfmExcludedBundles。改它一律走 updateLastfmExclusion(立刻落盘 + 重启引擎,
     /// 跟 trust/untrust 同一条路 —— 引擎只在启动时读一次这份文件)。
     @Published public private(set) var lastfmExcludedBundles: Set<String> = []
+    /// 见 FeatureFlagsFile.listenBrainzExcludedBundles。改它一律走 updateListenBrainzExclusion(立刻落盘,引擎按 mtime 热重读)。
+    @Published public private(set) var listenBrainzExcludedBundles: Set<String> = []
     /// 见 FeatureFlagsFile.browserPlatformPairs。只经 syncBrowserPlatformPairs 改。
     public private(set) var browserPlatformPairs: [String: [String]]?
     /// 见 FeatureFlagsFile.networkProxy / networkProxyServer。引擎按 mtime 热重读,改了不用重启。
@@ -860,6 +866,7 @@ public final class FeatureSettingsStore: ObservableObject {
             launchLyrimuseOnPlayers: (launchLyrimuseOnPlayers.map(\.rawValue) + unknownLaunchPlayers).sorted(),
             trustedPlayers: trustedPlayers.isEmpty ? nil : trustedPlayers,
             lastfmExcludedBundles: lastfmExcludedBundles.isEmpty ? nil : lastfmExcludedBundles.sorted(),
+            listenBrainzExcludedBundles: listenBrainzExcludedBundles.isEmpty ? nil : listenBrainzExcludedBundles.sorted(),
             songEntityPhase1: songEntityPhase1,
             songEntityShareLyrics: songEntityShareLyrics,
             networkProxy: networkProxy.rawValue,
@@ -908,6 +915,17 @@ public final class FeatureSettingsStore: ObservableObject {
         next.formUnion(excluded.filter { !$0.isEmpty })
         guard next != lastfmExcludedBundles else { return }
         lastfmExcludedBundles = next
+        _ = await save()
+    }
+
+    /// ListenBrainz 页「提交收听的播放器」按播放器开关,跟 Last.fm 那份各管各的(12 章决策 129)。存法、一次改多个、没变化不落盘
+    /// 同 updateLastfmExclusion。
+    public func updateListenBrainzExclusion(submitted: [String], excluded: [String]) async {
+        var next = listenBrainzExcludedBundles
+        next.subtract(submitted)
+        next.formUnion(excluded.filter { !$0.isEmpty })
+        guard next != listenBrainzExcludedBundles else { return }
+        listenBrainzExcludedBundles = next
         _ = await save()
     }
 
@@ -1161,6 +1179,8 @@ public final class FeatureSettingsStore: ObservableObject {
         trustedPlayers = promoted.trusted
         players = promoted.players
         lastfmExcludedBundles = Set((f.lastfmExcludedBundles ?? [])
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+        listenBrainzExcludedBundles = Set((f.listenBrainzExcludedBundles ?? [])
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
         browserPlatformPairs = f.browserPlatformPairs
         songEntityPhase1 = f.songEntityPhase1

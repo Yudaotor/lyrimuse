@@ -362,6 +362,7 @@ extension MenuBarPanelLayout.FooterItem {
         case .settings: return L10n.t("设置")
         case .lastfm: return "Last.fm"
         case .discord: return "Discord"
+        case .listenBrainz: return "ListenBrainz"
         case .version: return L10n.t("版本号")
         case .shortcuts: return L10n.t("快捷键")
         case .website: return L10n.t("官网")
@@ -378,6 +379,7 @@ extension MenuBarPanelLayout.FooterItem {
         case .settings: return "gearshape"
         case .lastfm: return "dot.radiowaves.left.and.right"
         case .discord: return "bubble.left.and.bubble.right"
+        case .listenBrainz: return "waveform"
         case .version: return "info.circle"
         case .shortcuts: return "command"
         case .website: return "globe"

@@ -787,13 +787,16 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化�
 
 ### 同步到 ListenBrainz
 
-每次播放基於同一份播放狀態分別傳送到 Last.fm 和 ListenBrainz，兩邊記錄一致。還可將 iPhone 透過 Last.fm 記錄的播放匯入 ListenBrainz。ListenBrainz 頁還顯示今天、近 7 天和累計的收聽數，以及附封面的最近收聽。還可在 ListenBrainz 上喜歡歌曲、查看目前歌曲是第幾次聆聽，並依全部歷史顯示聆聽熱力圖。還有本週、本月、今年和全部的常聽歌手、專輯、歌曲榜單，以及聆聽時段、歌手地區和那年今日，跟 Last.fm 頁是同一套。位於側邊欄 Last.fm 下方。
+每次播放基於同一份播放狀態分別傳送到 Last.fm 和 ListenBrainz，兩邊記錄一致。還可將 iPhone 透過 Last.fm 記錄的播放匯入 ListenBrainz。ListenBrainz 頁還顯示今天、近 7 天和累計的收聽數，以及附封面的最近收聽。還可在 ListenBrainz 上喜歡歌曲、查看目前歌曲是第幾次聆聽，並依全部歷史顯示聆聽熱力圖。還有本週、本月、今年和全部的常聽歌手、專輯、歌曲榜單，以及聆聽時段、歌手地區和那年今日，跟 Last.fm 頁是同一套。可依播放器選擇哪些提交到 ListenBrainz（跟 Last.fm 各一份），補交本機記下的聆聽，並在 ListenBrainz 已連接 Spotify 或正從 Last.fm 匯入時提示重複記錄。位於側邊欄 Last.fm 下方。
 
 - 預設關閉
 - 設定位置：ListenBrainz › 帳號資訊
 - 設定位置：ListenBrainz › 統計 › 最近記錄
 - 設定位置：ListenBrainz › 統計 › 聆聽歷史
 - 設定位置：ListenBrainz › 規則 › 統計來源
+- 設定位置：ListenBrainz › 規則 › 提交聆聽的播放器
+- 設定位置：ListenBrainz › 規則 › 補交本機記錄
+- 設定位置：ListenBrainz › 規則 › 從 Last.fm 匯入
 
 <a id="feature-discord"></a>
 
@@ -996,7 +999,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 
 ## 全部設定項目
 
-設定視窗裡的每一項，依所在位置列出，共 358 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
+設定視窗裡的每一項，依所在位置列出，共 361 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
 
 ### 歌詞 › 來源
 
@@ -1513,6 +1516,9 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 ### ListenBrainz › 規則
 
 - **統計來源**
+- **提交聆聽的播放器**
+- **補交本機記錄**：本機僅在未連接 Last.fm 時記錄聆聽；更早的聆聽可在 ListenBrainz 網站從 Last.fm 匯入
+- **從 Last.fm 匯入**
 
 ### Last.fm › 規則
 

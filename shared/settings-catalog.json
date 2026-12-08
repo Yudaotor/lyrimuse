@@ -2845,6 +2845,30 @@
       "title" : "统计来源"
     },
     {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "提交收听的播放器"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "补交本机记录"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "从 Last.fm 导入"
+    },
+    {
       "dest" : "account:lastfm",
       "path" : [
         "Last.fm",

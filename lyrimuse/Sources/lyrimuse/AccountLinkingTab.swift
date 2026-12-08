@@ -515,6 +515,8 @@ struct AccountLinkingTab: View {
     @ObservedObject private var config = ConfigStore.shared
     @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var spotifyLink = LastfmSpotifyLinkMonitor.shared
+    @ObservedObject private var lbServices = ListenBrainzServicesMonitor.shared
+    @ObservedObject private var lbBackfill = ListenBrainzBackfillService.shared
     @ObservedObject private var lastfmConnect = LastfmConnectController.shared
     @ObservedObject private var backfill = ScrobbleBackfillService.shared
     // "Last.fm 拒绝了写入"红条的数据源,订阅理由见 LastfmMirrorStatusWatcher 注释
@@ -882,7 +884,89 @@ struct AccountLinkingTab: View {
             )
             .padding(.bottom, 2)
             ListenBrainzStatsSection(selected: listenBrainzSection.tab)
+            if listenBrainzSection == .settings {
+                listenBrainzRulesCard
+            }
         }
+    }
+
+    /// ListenBrainz 页「规则」段统计来源下面那张卡:「提交收听的播放器」(跟 Last.fm 那份各管各的)、ListenBrainz 网站上连着
+    /// Spotify / Last.fm 导入造成重复时的提示、「补交本机记录」、「从 Last.fm 导入」。见 12 章决策 129。
+    private var listenBrainzRulesCard: some View {
+        SettingsCard(cornerRadius: 18) {
+            PlayerBundleChipsRow(
+                icon: "music.note.list",
+                title: L10n.t("提交收听的播放器"),
+                note: L10n.t("仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算"),
+                allOffSummary: L10n.t("不提交任何播放器"),
+                glassButton: true,
+                choices: playerBundleChoices,
+                excluded: features.listenBrainzExcludedBundles
+            ) { bundleID, on in
+                Task { await features.updateListenBrainzExclusion(submitted: on ? [bundleID] : [], excluded: on ? [] : [bundleID]) }
+            }
+            ForEach(lbServices.hints, id: \.self) { hint in
+                CardDivider()
+                ListenBrainzServicesHintRow(hint: hint)
+            }
+            CardDivider()
+            listenBrainzBackfillRow
+            CardDivider()
+            SettingsRow(icon: "square.and.arrow.down", title: L10n.t("从 Last.fm 导入"),
+                        subtitle: L10n.t("在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录")) {
+                Button(L10n.t("前往 ListenBrainz…")) { NSWorkspace.shared.open(ListenBrainzLinks.importPage) }
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
+            }
+        }
+        .background { LastfmGlassGlow() }
+        .onAppear {
+            lbServices.refreshIfStale()
+            lbBackfill.refreshIfLogChanged()
+        }
+        .settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }
+    }
+
+    /// 「补交本机记录」:本机收听日志里 ListenBrainz 还没有的收听,点「补交」才交(`ListenBrainzBackfillService`)。
+    private var listenBrainzBackfillRow: some View {
+        let shown = lbBackfill.shown
+        return SettingsRow(icon: "tray.and.arrow.up", title: L10n.t("补交本机记录"),
+                           subtitle: listenBrainzBackfillSubtitle(shown),
+                           help: L10n.t("本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入")) {
+            if shown.running {
+                ProgressView().controlSize(.small)
+            } else if let n = shown.pending, n > 0 {
+                Button(L10n.t("补交")) { lbBackfill.runBackfill() }
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
+                    .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)
+            }
+        }
+    }
+
+    private func listenBrainzBackfillSubtitle(
+        _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
+    ) -> String {
+        if shown.running {
+            guard let p = shown.progress else { return L10n.t("正在补交…") }
+            return String(format: L10n.t("正在补交（%1$@/%2$@）"), p.done.formatted(), p.total.formatted())
+        }
+        if let run = shown.lastRun, run.abortedReason != nil, run.remaining > 0 {
+            return String(format: L10n.plural("补交已中断，剩余 %@ 次收听，可稍后继续", count: run.remaining), run.remaining.formatted())
+        }
+        if let run = shown.lastRun, run.accepted + run.alreadyThere > 0 || shown.pending == 0 {
+            return String(format: L10n.plural("已补交 %@ 次收听", count: run.accepted), run.accepted.formatted())
+        }
+        if lbBackfill.lastRunFailed, lbBackfill.debugPreview == nil { return L10n.t("无法完成补交") }
+        guard let n = shown.pending else { return L10n.t("正在统计…") }
+        guard n > 0 else { return L10n.t("无待补交的收听") }
+        if lbBackfill.debugPreview == nil, let p = lbBackfill.pending, p.oldest > 0, p.newest > 0 {
+            let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)
+            let from = Date(timeIntervalSince1970: TimeInterval(p.oldest)).formatted(style)
+            let to = Date(timeIntervalSince1970: TimeInterval(p.newest)).formatted(style)
+            return String(format: L10n.plural("%1$@ 次收听待补交（%2$@ 至 %3$@）", count: n), n.formatted(), from, to)
+        }
+        return String(format: L10n.plural("%@ 次收听待补交", count: n), n.formatted())
     }
 
     private func checkListenBrainzToken() {
