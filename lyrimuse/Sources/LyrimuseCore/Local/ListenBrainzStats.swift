@@ -99,9 +99,6 @@ public enum ListenBrainzStats {
         }
     }
 
-    /// 一档榜单取多少条;上一期多取一些,名次升降才对得上更靠后的条目。
-    public static let chartCount = 50
-    public static let previousCount = 100
     /// 接口一次最多给这么多条。
     public static let maxCount = 100
 
@@ -222,7 +219,7 @@ public enum ListenBrainzStats {
         return Date(timeIntervalSince1970: TimeInterval(n))
     }
 
-    private static func text(_ value: Any?) -> String? {
+    static func text(_ value: Any?) -> String? {
         guard let s = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
         return s
     }

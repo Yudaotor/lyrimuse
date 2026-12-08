@@ -3,7 +3,8 @@ import LyrimuseCore
 
 // ListenBrainz 榜单卡跟 Last.fm 那张对齐的几样:收听合计(listening-activity 解析、按榜单范围相加、落后判据)、专辑 / 歌曲榜的
 // 写法合并(折叠键、MBID、上一期对齐、封面兜底)、歌手展开行的归属(MBID、署名里的每一位)、歌曲榜行的署名拆分;
-// 以及卡片、服务只经数据源读、右键链接按地方登记的接线契约。见 12 章决策 132。
+// 歌手榜交给引擎合并的输入输出(共用样例两边对拍)、合并后的行按各写法归歌;
+// 以及卡片、服务只经数据源读、右键链接按地方登记的接线契约。见 12 章决策 132、134。
 
 private typealias S = ListenBrainzStats
 
@@ -128,6 +129,69 @@ func runListenBrainzChartBuildChecks() {
             .rows["Red Hot Chili Peppers"]?.tracks.count, 1, "展开: 每位歌手最多收这么多首")
     }
 
+    // ---- 歌手合并(引擎 top-artists -stdin) ----
+    do {
+        let sampleURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("shared/testdata/top-artists-stdin.json")
+        let sample = (try? Data(contentsOf: sampleURL)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        let input = sample["input"] as? [String: Any] ?? [:]
+        func rows(_ list: Any?) -> [S.Row] {
+            ((list as? [[String: Any]]) ?? []).map {
+                S.Row(name: $0["name"] as? String ?? "", artist: "", count: $0["playCount"] as? Int ?? 0, mbid: $0["mbid"] as? String)
+            }
+        }
+        let current = rows(input["rows"])
+        let previous = rows(input["previous"])
+        expectEqual(current.count, 8, "歌手合并: 读到了共用样例")
+        let written = S.artistMergeInput(current: current, previous: previous)
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? NSDictionary }
+        expectEqual(written, input as NSDictionary, "歌手合并: 照样例的行写出来的输入跟样例一样(字段名、形状两边对得上)")
+        let noPrevious = S.artistMergeInput(current: current, previous: nil)
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        expectEqual(noPrevious?["previous"] == nil, true, "歌手合并: 没有上一期不写 previous(引擎不出名次)")
+        let emptyPrevious = S.artistMergeInput(current: current, previous: [])
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        expectEqual((emptyPrevious?["previous"] as? [Any])?.isEmpty, true, "歌手合并: 上一期一位都没有写空数组(都算新上榜)")
+
+        let output = (sample["output"]).flatMap { try? JSONSerialization.data(withJSONObject: $0) } ?? Data()
+        let merged = S.parseArtistMerge(output, current: current) ?? []
+        expectEqual(merged.map(\.name), ["周杰倫", "Taylor Swift", "Beta", "DAY6"], "歌手合并: 按引擎给的顺序和显示名")
+        expectEqual(merged.map(\.count), [85, 56, 9, 8], "歌手合并: 次数用引擎加好的")
+        expectEqual(merged.map(\.previousRank), [2, 1, 0, 0], "歌手合并: 上一期名次用引擎对齐好的")
+        expectEqual(merged.first?.names, ["周杰倫", "周杰伦", "Jay Chou"], "歌手合并: 成员下标换成各写法,按次数从多到少")
+        expectEqual(merged.first?.mbids, ["mbid-jay"], "歌手合并: 成员的 MBID 去重")
+        expectEqual(merged.first?.mbid, "mbid-jay", "歌手合并: 行的 MBID 取成员里第一个有的")
+        expectEqual(merged[1].names, ["Taylor Swift", "Taylor Swift (泰勒絲)"], "歌手合并: 双语写法那一行也在成员里")
+
+        let odd = Data(#"{"rows":[{"name":"A","playCount":3,"members":[0,99]},{"name":"Ghost","playCount":1,"members":[99]},{"name":"B","playCount":2,"members":[1]}]}"#.utf8)
+        let two = [S.Row(name: "A", artist: "", count: 3), S.Row(name: "B", artist: "", count: 2)]
+        expectEqual(S.parseArtistMerge(odd, current: two)?.map(\.name), ["A", "B"], "歌手合并: 越界的成员忽略,一个成员都对不上的行不要")
+        expectEqual(S.parseArtistMerge(odd, current: two)?.first?.previousRank == nil, true, "歌手合并: 回包没有名次就是没有可比的上一期")
+        expectEqual(S.parseArtistMerge(Data("oops".utf8), current: two) == nil, true, "歌手合并: 认不出的回包 nil(退回原始行)")
+
+        // 合并后的行按每种写法归歌:引擎靠歌词源署名学到的「王子 → Prince」App 这边的折叠键认不出,只能靠成员写法。
+        let prince = "00000000-0000-0000-0000-0000000000aa"
+        let wangzi = "00000000-0000-0000-0000-0000000000bb"
+        let recs = [S.Row(name: "Purple Rain", artist: "Prince", count: 9, artistMBIDs: [prince]),
+                    S.Row(name: "1999 (Edit)", artist: "王子", count: 4),
+                    S.Row(name: "Kiss", artist: "Somebody", count: 3, artistMBIDs: [wangzi])]
+        let mergedRow = S.ChartArtist(name: "Prince", mbid: prince, names: ["Prince", "王子"], mbids: [prince, wangzi])
+        expectEqual(S.artistTracks(artists: [mergedRow], recordings: recs, complete: true).rows["Prince"]?.tracks.map(\.name),
+                    ["Purple Rain", "1999 (Edit)", "Kiss"], "歌手合并: 展开把并进来的写法、并进来的 MBID 的歌都归进来")
+        expectEqual(S.artistTracks(artists: [S.ChartArtist(name: "Prince", mbid: prince)], recordings: recs, complete: true)
+            .rows["Prince"]?.tracks.map(\.name), ["Purple Rain"], "歌手合并: 没合并的行只认它自己")
+        expectEqual(S.ChartArtist(name: "X", mbid: "m", names: ["X", "Y"], mbids: ["m", "n"]).names, ["X", "Y"],
+                    "歌手合并: 显示名在写法里只出现一次")
+        // 卡底合计的下限闸:歌手档取合并后最多那一位,合并后那一行比收听合计还多就不报。
+        let floor = S.listensFloor(entity: .artists, counts: merged.map(\.count))
+        expectEqual(floor, 85, "歌手合并: 合计下限取合并后最多那一位")
+        let activity = S.Activity(buckets: [.init(from: Date(timeIntervalSince1970: 100), count: 84)], lastUpdated: nil)
+        let meta = S.Meta(lastUpdated: nil, from: nil, to: nil, total: nil)
+        expectEqual(S.periodListens(activity: activity, chart: meta, floor: floor) == nil, true,
+                    "歌手合并: 合并后最多那一位比合计还多,合计不报")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -149,10 +213,21 @@ func runListenBrainzChartBuildChecks() {
                     "榜单卡: 右键链接、本机封面兜底、歌手头像都经数据源")
         let charts = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
         let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
-        expectEqual(sourceHas(charts, "let currentCount = kind == .artists ? ListenBrainzStats.chartCount : ChartMerge.poolLimit")
-                    && sourceHas(charts, "let previousCount = kind == .artists ? ListenBrainzStats.previousCount : ChartMerge.poolLimit")
+        expectEqual(sourceHas(charts, "let count = kind == .artists ? ListenBrainzStats.artistPoolCount : ChartMerge.poolLimit")
+                    && sourceHas(charts, "previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: count, limiter: limiter)")
                     && sourceHas(charts, "ListenBrainzStats.mergedChart(current: pool.current, previous: pool.previous, limit: ChartVisibleRows.fetchLimit, key: key)"),
-                    true, "合并: 专辑 / 歌曲榜原始行取到合并池的上限,合并后取前几十行")
+                    true, "合并: 原始行取到合并池的上限(本期、上一期一样),合并后取前几十行")
+        let engine = (try? String(contentsOf: root.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse-engine/topartistscli.go"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(charts, "ProcessRunner.run(enginePath, [\"top-artists\", \"-stdin\", \"-limit\", String(ChartVisibleRows.fetchLimit)],")
+                    && sourceHas(charts, "Self.mergedArtistEntries(current: current, previous: previousRows, enginePath: enginePath)")
+                    && sourceHas(engine, "fromStdin := fs.Bool(\"stdin\", false,")
+                    && sourceHas(engine, "buckets, ranks := mergeTopArtistsPeriod(r.entries, r.previous,")
+                    && sourceHas(engine, "buckets, ranks := mergeTopArtistsPeriod(toEntries(in.Rows), previous,"), true,
+                    "歌手合并: ListenBrainz 歌手榜交给引擎 -stdin,跟 Last.fm 歌手榜走同一个合并函数")
+        expectEqual(sourceHas(charts, "ListenBrainzStats.ChartArtist(name: $0.name, mbid: $0.mbid, names: $0.artistNames ?? [], mbids: $0.artistMBIDs ?? [])")
+                    && sourceHas(charts, "for (k, v) in cache.charts where charts[k] == nil && mergedCurrent {"), true,
+                    "歌手合并: 展开按合并后的各写法归歌;缓存口径版本也管歌手榜")
         expectEqual(sourceHas(service, "self?.chartsModel.aliasTablesChanged()")
                     && sourceHas(charts, "return ListenBrainzStats.periodListens(activity: a, chart: m, floor: floor)")
                     && sourceHas(charts, "counts: (charts[Self.key(kind, period)] ?? []).map(\\.playcount))")

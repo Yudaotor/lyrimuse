@@ -56,6 +56,9 @@ struct ListeningChartEntry: Identifiable, Equatable, Codable {
     var variants: [ChartRow]? = nil
     /// ListenBrainz 这一行实体的 MBID(歌手 / 专辑组 / 录音),点开去它的页面;Last.fm 没有。
     var mbid: String? = nil
+    /// ListenBrainz 歌手榜:引擎并进这一行的各写法和各自的 MBID(只有一种时 nil),歌手展开按它们归歌;Last.fm 没有。
+    var artistNames: [String]? = nil
+    var artistMBIDs: [String]? = nil
     var id: Int { rank }
 
     /// 显示的写法在前、并进来的其它写法在后。封面、右键链接、引擎预取都按写法查,依次试。

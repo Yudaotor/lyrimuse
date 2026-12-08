@@ -57,7 +57,7 @@ final class ListenBrainzChartsModel: ObservableObject {
     private var epoch = 0
     private var user: String?
     private var saveTask: Task<Void, Never>?
-    /// 专辑 / 歌曲榜合并前的原始行(本期、上一期),别名表变了按它重新合并。
+    /// 专辑 / 歌曲榜合并前的原始行(本期、上一期),别名表变了按它重新合并。歌手榜交给引擎合并,不在这里。
     private var pools: [String: Pool] = [:]
     private var mergeTokens: [String: UUID] = [:]
     /// 各档歌曲统计的原始行(歌曲榜那 500 条,点开歌手时再往后取到 `artistTracksPool` 条),歌手展开行从这里归。
@@ -86,7 +86,7 @@ final class ListenBrainzChartsModel: ObservableObject {
     /// 歌手展开行最多从前多少首歌里归(`recordings` 的 `all_time` 只有前 1000 首)。
     static let artistTracksPool = 1000
     /// 合并口径的版本:缓存里的榜单不是这一版合并出来的就不用(打开时照常重取)。
-    static let chartsVersion = 2
+    static let chartsVersion = 3
 
     private static let cacheURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-charts-cache.json")
     /// 那年今日、点开那一天往回最多翻几页(每页 1000 条)。
@@ -164,10 +164,9 @@ final class ListenBrainzChartsModel: ObservableObject {
 
     private func apply(_ cache: Cache?, user: String, epoch e: Int) {
         guard e == epoch, let cache, cache.user == user else { return }
-        // 刷新先到的不拿旧的盖。合并口径不是这一版的专辑 / 歌曲榜不用。
+        // 刷新先到的不拿旧的盖。合并口径不是这一版的榜单不用。
         let mergedCurrent = cache.chartsVersion == Self.chartsVersion
-        for (k, v) in cache.charts where charts[k] == nil
-            && (mergedCurrent || k.hasPrefix(ListeningChartKind.artists.rawValue + "|")) {
+        for (k, v) in cache.charts where charts[k] == nil && mergedCurrent {
             charts[k] = v
             if let w = cache.windows[k] { windows[k] = w }
             if let m = cache.meta[k] { meta[k] = m }
@@ -220,14 +219,14 @@ final class ListenBrainzChartsModel: ObservableObject {
         loading.insert(key)
         let e = epoch
         let limiter = owner.limiter
-        // 专辑 / 歌曲榜先合并再取前几十行:同一首歌的另一种写法常排在一两百名开外,原始行取到 ChartMerge.poolLimit(同 Last.fm)。
-        let currentCount = kind == .artists ? ListenBrainzStats.chartCount : ChartMerge.poolLimit
-        let previousCount = kind == .artists ? ListenBrainzStats.previousCount : ChartMerge.poolLimit
+        // 三种榜都先合并再取前几十行,原始行取得比露出的多(同 Last.fm):专辑 / 歌曲榜同一首歌的另一种写法常排在一两百名开外,
+        // 取到 ChartMerge.poolLimit;歌手榜交给引擎,取 artistPoolCount。
+        let count = kind == .artists ? ListenBrainzStats.artistPoolCount : ChartMerge.poolLimit
         Task { [weak self] in
-            let current = await Self.fetchPages(ep, entity: entity, range: range, upTo: currentCount, limiter: limiter)
+            let current = await Self.fetchPages(ep, entity: entity, range: range, upTo: count, limiter: limiter)
             var previous: Result<ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, ListenBrainzStatsService.FetchError>?
             if case .success(.ready) = current.map(\.outcome), let prev = range.previous {
-                previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: previousCount, limiter: limiter).map(\.outcome)
+                previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: count, limiter: limiter).map(\.outcome)
             }
             await self?.finishChart(key: key, kind: kind, period: period, current: current, previous: previous, epoch: e)
         }
@@ -306,9 +305,26 @@ final class ListenBrainzChartsModel: ObservableObject {
         case .success(.ready(let chart)):
             var prevChart: ListenBrainzStats.Chart?
             if case .success(.ready(let p))? = previous { prevChart = p }
-            let entries: [ListeningChartEntry]
+            var entries: [ListeningChartEntry]
             if kind == .artists {
-                entries = Self.entries(chart, previous: prevChart, kind: kind)
+                let token = UUID()
+                mergeTokens[key] = token
+                let enginePath = LyrimusePaths.bundledEnginePath
+                let (current, previousRows) = (chart.rows, prevChart?.rows)
+                let merged = await Task.detached(priority: .userInitiated) {
+                    Self.mergedArtistEntries(current: current, previous: previousRows, enginePath: enginePath)
+                }.value
+                guard e == epoch, !debugComputing, mergeTokens[key] == token else {
+                    if e == epoch { loading.remove(key) }
+                    return
+                }
+                if let merged {
+                    entries = merged
+                } else {
+                    // 引擎没跑成(同 Last.fm 那份的退路):照原始行出榜,不盖新鲜戳,下次打开再取、再合并。
+                    entries = Array(Self.entries(chart, previous: prevChart, kind: kind).prefix(ChartVisibleRows.fetchLimit))
+                    fetchedAt[key] = nil
+                }
             } else {
                 let pool = Pool(kind: kind, current: chart.rows, previous: prevChart?.rows)
                 pools[key] = pool
@@ -350,6 +366,27 @@ final class ListenBrainzChartsModel: ObservableObject {
                                     imageURL: ListenBrainzReadAPI.coverURL(caaReleaseMBID: r.caaReleaseMBID), previousRank: r.previousRank,
                                     variants: r.variants.isEmpty ? nil : r.variants, mbid: r.mbid)
             }
+    }
+
+    /// 歌手榜交给引擎 `top-artists -stdin` 按 Last.fm 歌手榜同一套判据合并(`artistMergeGroups`,判据只在引擎里),取前
+    /// `ChartVisibleRows.fetchLimit` 行;各行带上并进来的写法和 MBID,歌手展开按它们归歌。引擎没跑成、回包认不出时 nil。
+    /// 阻塞到子进程退出,别在主线程上调。见 12 章决策 134。
+    nonisolated static func mergedArtistEntries(current: [ListenBrainzStats.Row], previous: [ListenBrainzStats.Row]?,
+                                                enginePath: String) -> [ListeningChartEntry]? {
+        guard let input = ListenBrainzStats.artistMergeInput(current: current, previous: previous),
+              let result = ProcessRunner.run(enginePath, ["top-artists", "-stdin", "-limit", String(ChartVisibleRows.fetchLimit)],
+                                             timeout: 25, environment: LyrimusePaths.engineProcessEnvironment(), captureStderr: true,
+                                             input: input)
+        else { return nil }
+        guard result.succeeded, let rows = ListenBrainzStats.parseArtistMerge(result.stdout, current: current) else {
+            logger.notice("listenbrainz: top-artists -stdin failed (exit \(result.status)): \(String(result.stderrText.prefix(300)), privacy: .public)")
+            return nil
+        }
+        return rows.enumerated().map { i, r in
+            ListeningChartEntry(rank: i + 1, name: r.name, detail: "", playcount: r.count, imageURL: nil, previousRank: r.previousRank,
+                                mbid: r.mbid, artistNames: r.names.count > 1 ? r.names : nil,
+                                artistMBIDs: r.mbids.count > 1 ? r.mbids : nil)
+        }
     }
 
     /// 别名表变了:专辑 / 歌曲榜按手上的原始行重新合并,歌手展开行重新归。只有这次运行里取过的才有原始行。
@@ -455,7 +492,9 @@ final class ListenBrainzChartsModel: ObservableObject {
     private func recomputeArtistTracks(_ p: String) {
         guard let period = ListeningChartPeriod(rawValue: p), let entries = charts[Self.key(.artists, period)],
               let rec = recordings[p] else { return }
-        let artists = entries.map { ListenBrainzStats.ChartArtist(name: $0.name, mbid: $0.mbid) }
+        let artists = entries.map {
+            ListenBrainzStats.ChartArtist(name: $0.name, mbid: $0.mbid, names: $0.artistNames ?? [], mbids: $0.artistMBIDs ?? [])
+        }
         let token = UUID()
         artistTracksTokens[p] = token
         let e = epoch

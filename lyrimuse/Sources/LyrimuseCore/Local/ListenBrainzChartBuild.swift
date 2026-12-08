@@ -3,7 +3,8 @@ import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
 /// ListenBrainz 榜单卡跟 Last.fm 那张对齐要的几样纯逻辑:卡底一档的收听合计(`listening-activity`)、专辑 / 歌曲榜的写法合并、
-/// 歌手榜展开行的「这位歌手听得最多的歌」。发请求在 App(`ListenBrainzChartsModel`)。见 12 章决策 132。
+/// 歌手榜交给引擎合并的输入输出、歌手榜展开行的「这位歌手听得最多的歌」。发请求、起引擎在 App(`ListenBrainzChartsModel`)。
+/// 见 12 章决策 132、134。
 extension ListenBrainzStats {
     // MARK: - 收听合计
 
@@ -126,22 +127,78 @@ extension ListenBrainzStats {
         }
     }
 
+    // MARK: - 歌手合并
+
+    /// 歌手榜一档取多少条原始行(本期、上一期一样):合并会把几行并成一行,原始行要比露出的多,同 Last.fm 歌手榜
+    /// (引擎 `top-artists` 取露出行数的 3 倍)。
+    public static let artistPoolCount = 150
+
+    /// 歌手榜合并后的一行。`names` / `mbids` 是并进来的各写法和各自的 MBID(显示的那种在内,按次数从多到少),歌手展开按它们归歌。
+    public struct MergedArtist: Equatable, Sendable {
+        public let name: String
+        public let count: Int
+        /// 上一期名次:0 = 上一期没有,nil = 没有可比的上一期。
+        public let previousRank: Int?
+        public let mbid: String?
+        public let names: [String]
+        public let mbids: [String]
+    }
+
+    /// 交给引擎 `top-artists -stdin` 的输入:本期原始行,有上一期时带上(空数组 = 上一期一位都没有)。判据只在引擎里
+    /// (`artistMergeGroups`,跟 Last.fm 歌手榜同一份),形状由共用样例 `shared/testdata/top-artists-stdin.json` 钉住。
+    public static func artistMergeInput(current: [Row], previous: [Row]?) -> Data? {
+        func rows(_ list: [Row]) -> [[String: Any]] {
+            list.map { r in
+                var o: [String: Any] = ["name": r.name, "playCount": r.count]
+                if let m = r.mbid { o["mbid"] = m }
+                return o
+            }
+        }
+        var body: [String: Any] = ["rows": rows(current)]
+        if let previous { body["previous"] = rows(previous) }
+        return SafeSerialization.jsonData(body, options: [.sortedKeys])
+    }
+
+    /// 引擎回的合并结果 → 合并后的行。`members` 是本期原始行的下标,越界的忽略;一行成员都对不上就不要这一行。认不出的回包 nil。
+    public static func parseArtistMerge(_ data: Data, current: [Row]) -> [MergedArtist]? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let list = root["rows"] as? [[String: Any]] else { return nil }
+        return list.compactMap { raw in
+            guard let name = text(raw["name"]) else { return nil }
+            let members = ((raw["members"] as? [Any]) ?? []).compactMap { int($0) }.filter { current.indices.contains($0) }.map { current[$0] }
+            guard !members.isEmpty else { return nil }
+            var names: [String] = []
+            var mbids: [String] = []
+            for m in members {
+                if !names.contains(m.name) { names.append(m.name) }
+                if let id = m.mbid, !mbids.contains(id) { mbids.append(id) }
+            }
+            return MergedArtist(name: name, count: max(0, int(raw["playCount"]) ?? 0), previousRank: raw["prevRank"].flatMap { int($0) },
+                                mbid: mbids.first, names: names, mbids: mbids)
+        }
+    }
+
     // MARK: - 歌手展开
 
-    /// 歌手榜上的一行:显示的名字和 MBID。
+    /// 歌手榜上的一行:显示的名字和 MBID,合并过的行再带上并进来的各写法和各自的 MBID。
     public struct ChartArtist: Equatable, Sendable {
         public let name: String
         public let mbid: String?
+        /// 这一行认哪些写法、哪些 MBID 的歌:显示的名字、它的 MBID 总在里面。
+        public let names: [String]
+        public let mbids: [String]
 
-        public init(name: String, mbid: String?) {
+        public init(name: String, mbid: String?, names: [String] = [], mbids: [String] = []) {
             self.name = name
             self.mbid = mbid
+            self.names = ([name] + names).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+            self.mbids = ((mbid.map { [$0] } ?? []) + mbids).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         }
     }
 
     /// 歌手榜每位歌手在这一档听得最多的歌,来自同一档的歌曲统计(`recordings` 按次数降序)。一首歌算给署名里的每一位歌手
-    /// (ListenBrainz 的歌手榜也是这么数的):歌手的 MBID 在这首歌的 `artistMBIDs` 里,或者歌手名跟整串署名、署名里的某一位
-    /// 是同一个人(`PlayCountFold.canonicalArtistKey`,繁简、大小写、罗马字艺名都算)。同一首歌的不同写法并成一首。
+    /// (ListenBrainz 的歌手榜也是这么数的):歌手的任一个 MBID 在这首歌的 `artistMBIDs` 里,或者歌手的任一种写法跟整串署名、
+    /// 署名里的某一位是同一个人(`PlayCountFold.canonicalArtistKey`,繁简、大小写、罗马字艺名都算)。同一首歌的不同写法并成一首。
     /// `complete` = 这一档的歌取全了;没取全时 `partial`,每位歌手的歌是完整结果的前几首,共几首不能用。
     public static func artistTracks(artists: [ChartArtist], recordings: [Row], complete: Bool, perArtist: Int = 30) -> ArtistTracksBatch {
         var keyMemo: [String: String] = [:]
@@ -153,13 +210,13 @@ extension ListenBrainzStats {
         }
         var out: [String: ArtistTopTracks] = [:]
         for a in artists where out[a.name] == nil {
-            let target = artistKey(a.name)
+            let targets = Set(a.names.map(artistKey))
             var tracks: [ArtistTopTracks.Track] = []
             var count = 0
             var plays = 0
             for r in recordings {
-                let byMBID = a.mbid.map { r.artistMBIDs.contains($0) } ?? false
-                let byName = byMBID || artistKey(r.artist) == target || r.credits.contains { artistKey($0) == target }
+                let byMBID = r.artistMBIDs.contains { a.mbids.contains($0) }
+                let byName = byMBID || targets.contains(artistKey(r.artist)) || r.credits.contains { targets.contains(artistKey($0)) }
                 guard byName else { continue }
                 count += 1
                 plays += r.count

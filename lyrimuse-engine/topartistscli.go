@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"flag"
+	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -35,6 +37,9 @@ func runTopArtistsCLI(args []string) {
 	// 输出换成 {"7day":{"rows":[...],"previous":{...}},...},见 topArtistsPeriodOutput。
 	withPrevious := fs.Bool("with-previous", false, "with -all-periods: also compare each period with the previous one")
 	mbBudget := fs.Int("mb-budget", 0, "resolve up to N uncached artist identities via MusicBrainz (0 = cache only)")
+	// -stdin:不取 Last.fm,从标准输入读一档歌手榜的原始行(和上一期),按同一套判据合并后输出,形状见 topArtistsStdinInput /
+	// topArtistsStdinOutput。给 ListenBrainz 歌手榜用,不要求配了 Last.fm,见 12 章决策 134。
+	fromStdin := fs.Bool("stdin", false, "merge one chart read from stdin instead of fetching Last.fm")
 	if err := fs.Parse(args); err != nil {
 		log.Fatalf("top-artists: %v", err)
 	}
@@ -51,6 +56,18 @@ func runTopArtistsCLI(args []string) {
 
 	if configDir() == "" {
 		log.Fatalf("top-artists: cannot resolve home directory (and LYRIMUSE_CONFIG_DIR is unset)")
+	}
+	if *fromStdin {
+		resolve := loadTopArtistsCaches(*mbBudget)
+		out, err := topArtistsFromReader(os.Stdin, *limit, resolve)
+		saveArtistIdentityCache()
+		if err != nil {
+			log.Fatalf("top-artists: %v", err)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+			log.Fatalf("top-artists: encode: %v", err)
+		}
+		return
 	}
 	cfg, err := loadConfig(filepath.Join(configDir(), "config.json"))
 	if err != nil {
@@ -208,15 +225,7 @@ func topArtistsAllPeriods(ctx context.Context, user, apiKey string, limit int, r
 			log.Printf("top-artists: period %s failed: %v", r.period, r.err)
 			continue
 		}
-		buckets, ids := mergeAliasedArtistBuckets(r.entries, resolve, artistMergeNameKey, artistMergeDisplayName)
-		if len(buckets) > limit {
-			buckets = buckets[:limit]
-		}
-		var ranks []int
-		if r.window != nil && r.window.Listens > 0 {
-			prev, prevIDs := mergeAliasedArtistBuckets(r.previous, resolve, artistMergeNameKey, artistMergeDisplayName)
-			ranks = previousBucketRanks(buckets, r.entries, ids, prev, r.previous, prevIDs, artistMergeNameKey)
-		}
+		buckets, ranks := mergeTopArtistsPeriod(r.entries, r.previous, r.window != nil && r.window.Listens > 0, limit, resolve)
 		rows := make([]topArtistsCLIRow, 0, len(buckets))
 		for i, b := range buckets {
 			e := b.lastfmChartEntry
@@ -228,6 +237,79 @@ func topArtistsAllPeriods(ctx context.Context, user, apiKey string, limit int, r
 			rows = append(rows, row)
 		}
 		out[r.period] = topArtistsPeriodOutput{Rows: rows, Previous: r.window}
+	}
+	return out
+}
+
+// mergeTopArtistsPeriod 合并一档歌手榜、取前 limit 行;comparePrevious 时上一期按同一套合并后对齐名次(ranks 跟返回的行一一对应,
+// 0 = 上一期没有),否则 ranks 为 nil。Last.fm(-all-periods)和 ListenBrainz(-stdin)都走这一份。
+func mergeTopArtistsPeriod(entries, previous []lastfmChartEntry, comparePrevious bool, limit int, resolve artistIdentityFn) ([]mergedArtist, []int) {
+	buckets, ids := mergeAliasedArtistBuckets(entries, resolve, artistMergeNameKey, artistMergeDisplayName)
+	if len(buckets) > limit {
+		buckets = buckets[:limit]
+	}
+	if !comparePrevious {
+		return buckets, nil
+	}
+	prev, prevIDs := mergeAliasedArtistBuckets(previous, resolve, artistMergeNameKey, artistMergeDisplayName)
+	return buckets, previousBucketRanks(buckets, entries, ids, prev, previous, prevIDs, artistMergeNameKey)
+}
+
+// topArtistsStdinRow 是 -stdin 输入里的一行:一位歌手(或一串合唱署名)在这一档的次数和 MBID(没有时省略)。
+type topArtistsStdinRow struct {
+	Name      string `json:"name"`
+	PlayCount int    `json:"playCount"`
+	Mbid      string `json:"mbid,omitempty"`
+}
+
+// topArtistsStdinInput 是 -stdin 读的一档:本期按次数降序的原始行;Previous 为 nil = 没有可比的上一期(不出名次),
+// 空数组 = 上一期没有这些歌手(都算新上榜)。共用样例 shared/testdata/top-artists-stdin.json,App 侧 selftest 读同一份。
+type topArtistsStdinInput struct {
+	Rows     []topArtistsStdinRow  `json:"rows"`
+	Previous *[]topArtistsStdinRow `json:"previous,omitempty"`
+}
+
+// topArtistsStdinOutRow 是合并后的一行。Members 是并进这一行的输入行下标(按输入顺序),App 按它取各写法的名字和 MBID。
+type topArtistsStdinOutRow struct {
+	Name      string `json:"name"`
+	PlayCount int    `json:"playCount"`
+	PrevRank  *int   `json:"prevRank,omitempty"`
+	Members   []int  `json:"members"`
+}
+
+type topArtistsStdinOutput struct {
+	Rows []topArtistsStdinOutRow `json:"rows"`
+}
+
+func topArtistsFromReader(r io.Reader, limit int, resolve artistIdentityFn) (topArtistsStdinOutput, error) {
+	var in topArtistsStdinInput
+	if err := json.NewDecoder(r).Decode(&in); err != nil {
+		return topArtistsStdinOutput{}, fmt.Errorf("read stdin: %w", err)
+	}
+	return mergeTopArtistsInput(in, limit, resolve), nil
+}
+
+func mergeTopArtistsInput(in topArtistsStdinInput, limit int, resolve artistIdentityFn) topArtistsStdinOutput {
+	toEntries := func(rows []topArtistsStdinRow) []lastfmChartEntry {
+		out := make([]lastfmChartEntry, 0, len(rows))
+		for _, row := range rows {
+			out = append(out, lastfmChartEntry{Name: row.Name, PlayCount: row.PlayCount, Mbid: row.Mbid})
+		}
+		return out
+	}
+	var previous []lastfmChartEntry
+	if in.Previous != nil {
+		previous = toEntries(*in.Previous)
+	}
+	buckets, ranks := mergeTopArtistsPeriod(toEntries(in.Rows), previous, in.Previous != nil, limit, resolve)
+	out := topArtistsStdinOutput{Rows: make([]topArtistsStdinOutRow, 0, len(buckets))}
+	for i, b := range buckets {
+		row := topArtistsStdinOutRow{Name: b.Name, PlayCount: b.PlayCount, Members: b.members}
+		if ranks != nil {
+			rank := ranks[i]
+			row.PrevRank = &rank
+		}
+		out.Rows = append(out.Rows, row)
 	}
 	return out
 }
