@@ -62,8 +62,8 @@ public enum MenuBarSlotPolicy {
     public static let shortLineDriftCeiling: CGFloat = 120
 
     /// 没开按宽度断句时,自适应宽度的起步槽宽取整首哪一行:按宽度从窄到宽排,取这个比例处的那一行
-    /// (`LyricsSyncEngine.rowWidth`)。这一行以内的句子都不改槽宽;更宽的少数几句照旧撑宽、唱完按地板的
-    /// 收缩容差缩回来。取整首最宽会让一句长句把整首都撑满,见 06 章决策 34。
+    /// (`LyricsSyncEngine.rowWidth`)。这一行以内的句子都不改槽宽;更宽的少数几句照旧撑宽,之后按地板的
+    /// 收缩容差、连着窄够了才缩回来(`MenuBarSlotFloor`)。取整首最宽会让一句长句把整首都撑满,见 06 章决策 34。
     public static let songRowQuantile: Double = 0.9
 
     /// 这次**改槽宽**该不该跳过(两个方向对称)。
@@ -164,6 +164,17 @@ public enum MenuBarSlotPolicy {
     ) -> CGFloat {
         guard isPlaceholder else { return naturalWidth }
         return min(maxWidth, max(naturalWidth, upcomingWidth))
+    }
+
+    /// 换歌后这一刻的占位该不该先保持原来的歌词槽,等新歌的歌词出来再按真实宽度建(`MenuBarSlotFloor.holdsForPendingLyrics`)。
+    ///
+    /// 要同时满足:此刻显示的是占位(「♪ 歌名」兜底)、量不到即将到来那一句(`upcomingWidth` 为 0)、歌词还没解析出来
+    /// (`hasLyricsContent` 为假)又没确定没有(`lacksLyrics`:纯音乐或搜完确实没有,这两种照旧收成占位宽度)、
+    /// 槽此刻已经是歌词槽(从图标槽出来那一次本来就要建)。见 06 章决策 126。
+    public static func waitsForLyrics(
+        isPlaceholder: Bool, upcomingWidth: CGFloat, hasLyricsContent: Bool, lacksLyrics: Bool, onLyricSlot: Bool
+    ) -> Bool {
+        isPlaceholder && upcomingWidth <= 0 && !hasLyricsContent && !lacksLyrics && onLyricSlot
     }
 
     /// 「这一刻菜单栏该显示什么文字」的兜底:有歌词句就显示歌词句(包括前奏/间奏那个三点记号串);

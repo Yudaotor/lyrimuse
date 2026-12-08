@@ -20,7 +20,7 @@ import LyrimuseCoreBase
 /// **不能"同曲内一律不缩"**,必须留收缩容差:一旦某一句把槽顶到「最大宽度」(默认 250pt),
 /// 一律不缩就让它**整首歌都顶满**,短句的时候槽里空一大片。所以只吸收**小幅回缩**:要治的本来就是
 /// "小幅来回摆"(实测 7pt、17pt 两种),而不是"内容真的短了很多"。超过 `shrinkTolerance` 的收缩
-/// 照缩 —— 那时候占着不放纯属浪费,用户一眼就看得见。
+/// 照缩(连着窄够了才缩,见下面「撑宽之后不急着缩」)—— 那时候占着不放纯属浪费,用户一眼就看得见。
 ///
 /// 容差取**绝对值**不取百分比:用户感知的是"菜单栏被占了多少",那是绝对量;
 /// 30pt ≈ 两个汉字,比它小的空隙肉眼基本看不出来,而它换掉的是一次整项重建 + 邻居重排。
@@ -28,33 +28,102 @@ import LyrimuseCoreBase
 /// **换歌才重置,不是换行**。拿 `trackKey`(歌名+歌手)判:同一首歌内任何时候都不缩,
 /// 包括间奏、暂停回来、「♪ 歌名」占位。换歌那一次缩窄是预期内的 —— 边界上本来就该变。
 /// 只管**自适应**模式。固定宽度模式的槽宽本来就是常量,轮不到这里。
+///
+/// **撑宽之后不急着缩**:比地板窄过收缩容差的句子要连着 `shrinkAfterLines` 句、或者连着窄满
+/// `shrinkAfterSeconds` 秒才缩回;中间夹一句用得上这个宽度的(差不到容差)就重新数。要滚的长句
+/// (`.fixed`)同样记进地板。离群长句和整首的起步宽度交替出现时,槽停在撑宽后的宽度,不再一涨一缩。
+/// 见 06 章决策 126。
+///
+/// **换歌时歌词还在路上**(`holdsForPendingLyrics`):地板先不重置,调用方保持原来的歌词槽,
+/// 等歌词出来按真实宽度只建一次。
 public struct MenuBarSlotFloor: Sendable, Equatable {
     private var trackKey: String?
     private var floor: CGFloat = 0
+    /// 这一串比地板窄过容差的句子(按句数,同一句反复求值只算一次)和它开始的时刻。
+    private var narrowLines: Set<String> = []
+    private var narrowSince: Date?
+    /// 正在为哪首新歌等歌词、从什么时候开始等。
+    private var holdKey: String?
+    private var holdBegan: Date?
 
     public init() {}
 
     /// 比这个数还小的回缩才吸收;超过它说明内容是真的短了,照缩。理由见类型头注。
     public static let shrinkTolerance: CGFloat = 30
 
+    /// 窄过容差的句子连着几句才缩回。
+    public static let shrinkAfterLines = 2
+
+    /// 窄过容差连着多少秒才缩回(一句很长时不必等到下一句)。调用方要在这个时刻自己醒一次(`nextDecisionAt`)。
+    public static let shrinkAfterSeconds: TimeInterval = 10
+
+    /// 换歌后为新歌的歌词最多等多久:歌词一般 3~4 秒出来;过了这个时长还没出来(引擎没跑、断网)就按占位宽度建。
+    public static let pendingLyricsHoldSecs: TimeInterval = 10
+
     /// 这一句想要 `target` 这么宽,实际给多宽。
     ///
     /// `trackKey` 变了就把地板重置成 `target`(新歌按它自己的第一句定宽,不继承上一首的);
-    /// 没变就取 `max(地板, target)`,只有回缩超过 `shrinkTolerance` 才照缩。
-    public mutating func width(target: CGFloat, trackKey: String) -> CGFloat {
+    /// 没变就取 `max(地板, target)`;回缩超过 `shrinkTolerance` 的,连着 `shrinkAfterLines` 句(`lineKey` 不同才算
+    /// 新的一句)或连着 `shrinkAfterSeconds` 秒才缩到这一句的宽。
+    public mutating func width(target: CGFloat, trackKey: String, lineKey: String, now: Date) -> CGFloat {
+        holdKey = nil
+        holdBegan = nil
         if trackKey != self.trackKey {
             self.trackKey = trackKey
             floor = target
+            resetNarrow()
             didResetOnLastCall = true
             return floor
         }
         didResetOnLastCall = false
         if target >= floor {
             floor = target                              // 更宽:涨
-        } else if floor - target > Self.shrinkTolerance {
-            floor = target                              // 明显变窄:照缩,别占着不放
-        }                                               // 小幅回缩:保持,这才是要吸收的抖动
+            resetNarrow()
+        } else if floor - target <= Self.shrinkTolerance {
+            resetNarrow()                               // 小幅回缩:保持,这一句还用得上这个宽度
+        } else {
+            let since = narrowSince ?? now              // 明显变窄:连着窄够了才缩
+            narrowSince = since
+            narrowLines.insert(lineKey)
+            if narrowLines.count >= Self.shrinkAfterLines
+                || now.timeIntervalSince(since) >= Self.shrinkAfterSeconds {
+                floor = target
+                resetNarrow()
+            }
+        }
         return floor
+    }
+
+    private mutating func resetNarrow() {
+        narrowLines = []
+        narrowSince = nil
+    }
+
+    /// 换歌后新歌的歌词还在路上(`waiting`,判据见 `MenuBarSlotPolicy.waitsForLyrics`)时返回 true:
+    /// 调用方保持原来的歌词槽、不调 `width`,地板也就不重置。同一首歌、不在等、或已经等满
+    /// `pendingLyricsHoldSecs` 时返回 false,调用方照常走 `width`。
+    public mutating func holdsForPendingLyrics(trackKey: String, waiting: Bool, now: Date) -> Bool {
+        guard waiting, self.trackKey != nil, trackKey != self.trackKey else {
+            holdKey = nil
+            holdBegan = nil
+            return false
+        }
+        if holdKey != trackKey {
+            holdKey = trackKey
+            holdBegan = now
+        }
+        return now.timeIntervalSince(holdBegan ?? now) < Self.pendingLyricsHoldSecs
+    }
+
+    /// 地板下一次可能自己改主意的时刻:窄句连着满 `shrinkAfterSeconds`、或者等歌词等满 `pendingLyricsHoldSecs`。
+    /// 那一刻不一定有别的变化触发重算,调用方按它自己醒一次;nil = 不用醒。
+    public var nextDecisionAt: Date? {
+        let shrink = narrowSince.map { $0.addingTimeInterval(Self.shrinkAfterSeconds) }
+        let hold = holdBegan.map { $0.addingTimeInterval(Self.pendingLyricsHoldSecs) }
+        switch (shrink, hold) {
+        case let (a?, b?): return min(a, b)
+        case let (a, b): return a ?? b
+        }
     }
 
     /// 上一次调用是不是**换歌重置**了地板。

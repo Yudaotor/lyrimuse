@@ -243,6 +243,11 @@ final class MenuBarStatusItem: NSObject {
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
         coordinator.$isCurrentTrackAdBreak.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
+        // 换歌后等歌词时槽保持原样(`MenuBarSlotFloor.holdsForPendingLyrics`):歌词解析出来、或确定没有,
+        // 「♪ 歌名」那段字都不变,得订这两项才知道该按真实宽度建了。
+        Publishers.Merge(coordinator.$hasLyricsContent.removeDuplicates(), coordinator.$currentTrackLacksLyrics.removeDuplicates())
+            .dropFirst(2).receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
         settings.$menuBarShowsTitleWhenNoLyrics.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
         settings.$menuBarKeepsLyricsWhenPaused.dropFirst().receive(on: DispatchQueue.main)
@@ -710,6 +715,20 @@ final class MenuBarStatusItem: NSObject {
     private var iconExitSettleBegan: Date?
     /// 自适应模式下「同一首歌内只涨不缩」的地板。判据与代价见 MenuBarSlotFloor。
     private var slotFloor = MenuBarSlotFloor()
+    /// 地板到 `nextDecisionAt` 那一刻自己醒一次重算:窄句连着满时长、等歌词到点时不一定有别的订阅触发 refresh。
+    private var slotFloorWake: DispatchWorkItem?
+
+    private func scheduleSlotFloorWake() {
+        slotFloorWake?.cancel()
+        slotFloorWake = nil
+        guard let due = slotFloor.nextDecisionAt else { return }
+        let work = DispatchWorkItem { [weak self] in
+            self?.slotFloorWake = nil
+            self?.refresh()
+        }
+        slotFloorWake = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, due.timeIntervalSinceNow) + 0.05, execute: work)
+    }
 
     /// 把"形态 cls、槽宽 length、内容 render"呈现到状态栏上。macOS 26 菜单栏的两条铁律:
     ///
@@ -1483,6 +1502,10 @@ final class MenuBarStatusItem: NSObject {
         let maxWidth = MenuBarStatusItemFit.lyricsWidth(
             maxWidth: MenuBarMarqueeRenderer.lyricsMaxWidth(settings), cap: fitCap,
             reserved: MenuBarProgressIcon.reservedWidth(for: lyricsIconBadge()) + Self.lyricsSlotPadding)
+        // 地板(`MenuBarSlotFloor`)按歌名+歌手认换歌,按「第几句 + 这段字」认换句。
+        let slotTrackKey = coordinator.title + "\u{1F}" + coordinator.artist
+        let slotLineKey = (rowState.lineIndex.map(String.init) ?? "-") + "\u{1F}" + text
+        let slotNow = Date()
         // "装得下还是要滚"这个判定跟设置页那条预览共用同一个函数,两边不可能漂 ——
         // 见 MenuBarMarqueeRenderer.Presentation。
         switch MenuBarMarqueeRenderer.presentation(
@@ -1533,12 +1556,23 @@ final class MenuBarStatusItem: NSObject {
             let textW = MenuBarSlotPolicy.slotWidth(
                 naturalWidth: songW, upcomingWidth: upcomingW,
                 isPlaceholder: placeholderNow, maxWidth: maxWidth)
-            // 同一首歌内小幅回缩不缩槽(MenuBarSlotFloor),判据、代价与"为什么是换歌而不是换行重置"
-            // 都在它的声明处。只套在**自适应**这条(.text)分支上:.fixed 那条的槽宽本来就是常量。
+            // 同一首歌内小幅回缩不缩槽、撑宽后连着窄够了才缩(MenuBarSlotFloor),判据、代价与"为什么是换歌而不是
+            // 换行重置"都在它的声明处。下面 .fixed 那条在自适应下同样记进地板,两条共用一个地板。
             let naturalSlotW = textW + reserved + Self.lyricsSlotPadding
-            let floored = slotFloor.width(
-                target: naturalSlotW,
-                trackKey: coordinator.title + "\u{1F}" + coordinator.artist)
+            // 换歌后新歌的歌词还在路上:先保持原来的歌词槽、地板不重置,歌词出来按真实宽度只建一次;
+            // 确定没有歌词或是纯音乐时照旧收成占位宽度(`MenuBarSlotPolicy.waitsForLyrics`)。
+            let waiting = MenuBarSlotPolicy.waitsForLyrics(
+                isPlaceholder: placeholderNow, upcomingWidth: upcomingW,
+                hasLyricsContent: coordinator.hasLyricsContent, lacksLyrics: coordinator.currentTrackLacksLyrics,
+                onLyricSlot: displayClass == "text" || displayClass == "fixed")
+            let heldLength = slotFloor.holdsForPendingLyrics(trackKey: slotTrackKey, waiting: waiting, now: slotNow)
+                ? statusItem?.length : nil
+            let floored = heldLength ?? slotFloor.width(
+                target: naturalSlotW, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow)
+            scheduleSlotFloorWake()
+            if let heldLength {
+                logger.debug("slot held for pending lyrics: \(heldLength, privacy: .public) natural=\(naturalSlotW, privacy: .public)")
+            }
             // 地板是收窄之前记下的,也要夹进收窄后的上限。
             let w = MenuBarStatusItemFit.slotLength(floored, debugMinimum: debugMinSlotLength, cap: fitCap)
             // 地板到底有没有在撑着 —— 差值就是槽里多出来的那块空白。只记宽度,不记歌词正文。
@@ -1583,12 +1617,20 @@ final class MenuBarStatusItem: NSObject {
             }
         case .fixed(let lineText, let windowWidth, let pacing):
             let icon = lyricsIconBadge()
-            let slotWidth = windowWidth + MenuBarProgressIcon.reservedWidth(for: icon)
+            let fixedLength = windowWidth + MenuBarProgressIcon.reservedWidth(for: icon) + Self.lyricsSlotPadding
+            // 自适应下要滚的长句同样记进这首歌的地板(夹上限之前的长度):槽此刻就是这么宽,下一句装得下、
+            // 只窄了不到收缩容差时不缩回。固定宽度模式的槽宽恒定,不用记。见 06 章决策 126。
+            var fixedProvisional = false
+            if settings.menuBarLyricsWidthMode == .adaptive {
+                _ = slotFloor.width(target: fixedLength, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow)
+                fixedProvisional = slotFloor.didResetOnLastCall
+                scheduleSlotFloorWake()
+            }
             present(class: "fixed",
-                    length: MenuBarStatusItemFit.slotLength(slotWidth + Self.lyricsSlotPadding,
-                                                            debugMinimum: debugMinSlotLength, cap: fitCap),
+                    length: MenuBarStatusItemFit.slotLength(fixedLength, debugMinimum: debugMinSlotLength, cap: fitCap),
                     collapseDelay: 0,
                     dwellSeconds: dwell,
+                    targetIsProvisional: fixedProvisional,
                     interim: { [weak self] in self?.renderInterimLyrics($0, text: text) }) {
                 showFixedWidth($0, text: lineText, windowWidth: windowWidth, pacing: pacing,
                                fillPath: karaokeFillPath(for: lineText),

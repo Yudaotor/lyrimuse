@@ -1586,63 +1586,155 @@ func runMenuBarTests() {
     // 放行(平均 16 秒一次),而且方向来回摆 —— 抓到过 106.1 → 113.1 → 106.1 三秒内一个来回。
     // 只涨不缩之后「缩了又扩」从根上不存在,重建只剩"出现了更长的句子"那几次,永远同一个方向。
     do {
+        // 每句一个换句键、时刻往前走 1 秒:同一句反复求值只算一句(`lineKey` 相同)。
+        let t0 = Date(timeIntervalSinceReferenceDate: 0)
+        var clock = 0.0
+        func at(_ seconds: Double) -> Date { t0.addingTimeInterval(seconds) }
+        func w(_ fl: inout MenuBarSlotFloor, _ target: CGFloat, _ track: String, _ line: String) -> CGFloat {
+            clock += 1
+            return fl.width(target: target, trackKey: track, lineKey: line, now: at(clock))
+        }
         var f = MenuBarSlotFloor()
-        expectEqual(f.width(target: 100, trackKey: "A"), 100, "地板: 第一句定基线")
-        expectEqual(f.width(target: 80, trackKey: "A"), 100, "地板: 小幅变窄不缩(差 20 < 容差 30)")
-        expectEqual(f.width(target: 130, trackKey: "A"), 130, "地板: 更宽就涨")
-        expectEqual(f.width(target: 110, trackKey: "A"), 130, "地板: 涨上去之后小幅回缩仍不缩(差 20)")
-        // 被实际使用打回:一律不缩会让某一句顶满「最大宽度」之后
-        // **整首歌都顶满**(双排模式槽宽取 max(当前句, 下一句),下一句长就占满),
-        // 主行短的时候中间空一大片。超过容差的收缩必须照缩。
-        expectEqual(f.width(target: 95, trackKey: "A"), 95,
-                    "地板: 明显变窄照缩(差 35 > 容差 30)——不然就是占着不放")
+        expectEqual(w(&f, 100, "A", "1"), 100, "地板: 第一句定基线")
+        expectEqual(w(&f, 80, "A", "2"), 100, "地板: 小幅变窄不缩(差 20 < 容差 30)")
+        expectEqual(w(&f, 130, "A", "3"), 130, "地板: 更宽就涨")
+        expectEqual(w(&f, 110, "A", "4"), 130, "地板: 涨上去之后小幅回缩仍不缩(差 20)")
+        // 明显变窄(差 35 > 容差 30)也不急着缩:连着两句都这么窄才缩,只窄一句(唱完就是用得上这个宽度的句子)不缩。
+        expectEqual(w(&f, 95, "A", "5"), 130, "地板: 撑宽后只窄了一句不缩")
+        expectEqual(w(&f, 95, "A", "5"), 130, "地板: 同一句反复求值仍算一句")
+        expectEqual(w(&f, 95, "A", "6"), 95, "地板: 连着第二句也窄过容差才缩——不然就是占着不放")
+        expectEqual(MenuBarSlotFloor.shrinkAfterLines, 2, "地板: 连着两句才缩")
+        expectEqual(MenuBarSlotFloor.shrinkAfterSeconds, 10, "地板: 或连着窄满 10 秒")
+        // 中间夹一句用得上这个宽度的(差不到容差)就重新数:离群长句和起步宽度交替时槽停在撑宽后的宽度。
+        var alt = MenuBarSlotFloor()
+        _ = w(&alt, 231.6, "BG", "1")
+        expectEqual(w(&alt, 289.5, "BG", "2"), 289.5, "地板: 离群长句撑宽")
+        expectEqual(w(&alt, 231.6, "BG", "3"), 289.5, "地板: 撑宽后第一句窄句不缩")
+        expectEqual(w(&alt, 289.5, "BG", "4"), 289.5, "地板: 又一句长句")
+        expectEqual(w(&alt, 231.6, "BG", "5"), 289.5, "地板: 交替出现时一直不缩(实测《Blue Gangsta》15 秒里重建 4 次)")
+        expectEqual(w(&alt, 265, "BG", "6"), 289.5, "地板: 用得上这个宽度的句子(差 24.5)不缩")
+        expectEqual(w(&alt, 231.6, "BG", "7"), 289.5, "地板: 夹了一句用得上的,窄句重新从一数起")
+        // 一句很长的窄句:不等到下一句,连着窄满 10 秒就缩;nextDecisionAt 报出那一刻,调用方按它醒一次。
+        var long = MenuBarSlotFloor()
+        _ = long.width(target: 200, trackKey: "L", lineKey: "1", now: at(0))
+        _ = long.width(target: 280, trackKey: "L", lineKey: "2", now: at(1))
+        expectEqual(long.nextDecisionAt == nil, true, "地板: 没有在数的窄句时不用醒")
+        expectEqual(long.width(target: 200, trackKey: "L", lineKey: "3", now: at(2)), 280, "地板: 长窄句刚开始不缩")
+        expectEqual(long.nextDecisionAt == at(12), true, "地板: 窄句开始后 10 秒要醒一次")
+        expectEqual(long.width(target: 200, trackKey: "L", lineKey: "3", now: at(11.9)), 280, "地板: 不到 10 秒不缩")
+        expectEqual(long.width(target: 200, trackKey: "L", lineKey: "3", now: at(12)), 200, "地板: 同一句连着窄满 10 秒就缩")
+        expectEqual(long.nextDecisionAt == nil, true, "地板: 缩完不用再醒")
+        // 缺口 B:要滚的长句(.fixed,槽 = 最大宽度)也记进地板,下一句装得下、只窄了不到容差时不缩回
+        // (实测《Chicago (Original Version)》在 274.8 和 289.5 之间来回,差 14.7)。
+        var fx = MenuBarSlotFloor()
+        _ = w(&fx, 274.8, "C", "1")
+        expectEqual(w(&fx, 289.5, "C", "2"), 289.5, "地板: 要滚的长句按最大宽度记进地板")
+        expectEqual(w(&fx, 274.8, "C", "3"), 289.5, "地板: fixed 之后装得下、差不到 30pt 不缩(不重建)")
+        expectEqual(w(&fx, 289.5, "C", "4"), 289.5, "地板: 再来一句要滚的长句,槽宽没变")
         // 这一条正是实测抓到的那个乒乓:106 → 113 → 106,改后第三步不再重建。
         var pingpong = MenuBarSlotFloor()
-        _ = pingpong.width(target: 106.1, trackKey: "S")
-        _ = pingpong.width(target: 113.1, trackKey: "S")
-        expectEqual(pingpong.width(target: 106.1, trackKey: "S"), 113.1,
+        _ = w(&pingpong, 106.1, "S", "1")
+        _ = w(&pingpong, 113.1, "S", "2")
+        expectEqual(w(&pingpong, 106.1, "S", "3"), 113.1,
                     "地板: 实测那个 106→113→106 的来回(差 7),第三步不再改宽")
         // 另一次实测的抖动幅度是 17pt,同样要被吸收。
         var pp2 = MenuBarSlotFloor()
-        _ = pp2.width(target: 96.0, trackKey: "S2")
-        _ = pp2.width(target: 113.0, trackKey: "S2")
-        expectEqual(pp2.width(target: 96.0, trackKey: "S2"), 113.0, "地板: 17pt 的来回也吸收")
+        _ = w(&pp2, 96.0, "S2", "1")
+        _ = w(&pp2, 113.0, "S2", "2")
+        expectEqual(w(&pp2, 96.0, "S2", "3"), 113.0, "地板: 17pt 的来回也吸收")
         expectEqual(MenuBarSlotFloor.shrinkTolerance, 30, "地板: 容差 30pt ≈ 两个汉字(取绝对值不取百分比)")
         // 换歌重置 —— 不继承上一首的地板,新歌按它自己的第一句定宽。
-        expectEqual(f.width(target: 70, trackKey: "B"), 70, "地板: 换歌重置成新歌第一句的宽")
-        expectEqual(f.width(target: 60, trackKey: "B"), 70, "地板: 新歌内照样只涨不缩")
+        expectEqual(w(&f, 70, "B", "1"), 70, "地板: 换歌重置成新歌第一句的宽")
+        expectEqual(w(&f, 60, "B", "2"), 70, "地板: 新歌内照样只涨不缩")
         expectEqual(f.currentFloor, 70, "地板: currentFloor 跟得上")
         // 换歌那一刻的目标是过渡值(currentLineIndex 已清空、currentLine 还停在旧值),
         // 所以地板要把「这次是重置」报出来,让调用方等一个落定窗再建。
         var r = MenuBarSlotFloor()
-        _ = r.width(target: 100, trackKey: "X")
+        _ = w(&r, 100, "X", "1")
         expectEqual(r.didResetOnLastCall, true, "地板: 第一次(没有历史)也算重置")
-        _ = r.width(target: 120, trackKey: "X")
+        _ = w(&r, 120, "X", "2")
         expectEqual(r.didResetOnLastCall, false, "地板: 同曲内涨不算重置")
-        _ = r.width(target: 80, trackKey: "X")
+        _ = w(&r, 80, "X", "3")
         expectEqual(r.didResetOnLastCall, false, "地板: 同曲内被地板挡住也不算重置")
-        _ = r.width(target: 90, trackKey: "Y")
+        _ = w(&r, 90, "Y", "1")
         expectEqual(r.didResetOnLastCall, true, "地板: 换歌才算重置")
         // 重置判的是**换歌**不是换行:同一首歌里任何时候都不缩,包括间奏 / 暂停回来 /
         // 「♪ 歌名」占位 —— 那几档正是老写法里"缩了又扩"的来源。
         var gap = MenuBarSlotFloor()
-        _ = gap.width(target: 150, trackKey: "T")
-        // 这一条随容差一起改了口径:目标缩到图标宽(150 → 38.5,差 111)**远超容差**,
-        // 现在会缩。「暂停/间隙期间零重建」不再靠地板兜,靠的是 slotReleaseSecs 那 8 秒
-        // (歌词消失后槽宽先不动)——两条各管一段,别再指望地板替它挡。
-        expectEqual(gap.width(target: 38.5, trackKey: "T"), 38.5,
+        _ = w(&gap, 150, "T", "1")
+        // 目标缩到图标宽(150 → 38.5,差 111)**远超容差**,连着两句就缩。「暂停/间隙期间零重建」不靠地板兜,
+        // 靠的是 slotReleaseSecs 那 8 秒(歌词消失后槽宽先不动)——两条各管一段,别再指望地板替它挡。
+        _ = w(&gap, 38.5, "T", "2")
+        expectEqual(w(&gap, 38.5, "T", "3"), 38.5,
                     "地板: 目标远小于地板时照缩(间隙期间的保持改由 slotReleaseSecs 负责)")
 
-        // 接线契约:只套在**自适应**那条分支上,固定宽度模式的槽宽本来就是常量。
+        // 换歌时新歌的歌词还在路上:保持原来的歌词槽、地板不重置,歌词出来只建一次
+        // (实测换歌后约 0.13 秒先按「♪ 歌名」建窄槽,3 秒多后歌词出来再建一次,12-08 有 10 对)。
+        let P = MenuBarSlotPolicy.self
+        expectEqual(P.waitsForLyrics(isPlaceholder: true, upcomingWidth: 0, hasLyricsContent: false,
+                                     lacksLyrics: false, onLyricSlot: true), true, "等歌词: 占位、量不到下一句、还在搜、已是歌词槽")
+        expectEqual(P.waitsForLyrics(isPlaceholder: true, upcomingWidth: 0, hasLyricsContent: false,
+                                     lacksLyrics: true, onLyricSlot: true), false, "等歌词: 确定没有歌词 / 纯音乐照旧收成占位宽度")
+        expectEqual(P.waitsForLyrics(isPlaceholder: true, upcomingWidth: 0, hasLyricsContent: true,
+                                     lacksLyrics: false, onLyricSlot: true), false, "等歌词: 歌词已经出来了就不等")
+        expectEqual(P.waitsForLyrics(isPlaceholder: true, upcomingWidth: 180, hasLyricsContent: false,
+                                     lacksLyrics: false, onLyricSlot: true), false, "等歌词: 量得到下一句就按它定宽(占位槽按下一句)")
+        expectEqual(P.waitsForLyrics(isPlaceholder: false, upcomingWidth: 0, hasLyricsContent: false,
+                                     lacksLyrics: false, onLyricSlot: true), false, "等歌词: 不是占位不等")
+        expectEqual(P.waitsForLyrics(isPlaceholder: true, upcomingWidth: 0, hasLyricsContent: false,
+                                     lacksLyrics: false, onLyricSlot: false), false, "等歌词: 从图标槽出来那一次本来就要建")
+        var h = MenuBarSlotFloor()
+        expectEqual(h.holdsForPendingLyrics(trackKey: "old", waiting: true, now: at(0)), false, "等歌词: 头一首没有原来的槽可保持")
+        _ = h.width(target: 265, trackKey: "old", lineKey: "9", now: at(0))
+        expectEqual(h.holdsForPendingLyrics(trackKey: "old", waiting: true, now: at(1)), false, "等歌词: 同一首歌不保持")
+        expectEqual(h.holdsForPendingLyrics(trackKey: "new", waiting: true, now: at(2)), true, "等歌词: 换歌后歌词还在路上,保持原来的槽")
+        expectEqual(h.nextDecisionAt == at(12), true, "等歌词: 等满 10 秒那一刻要醒一次")
+        expectEqual(h.holdsForPendingLyrics(trackKey: "new", waiting: true, now: at(5)), true, "等歌词: 等的起点不因重算后移")
+        expectEqual(h.currentFloor, 265, "等歌词: 保持期间地板不重置")
+        expectEqual(h.holdsForPendingLyrics(trackKey: "new", waiting: false, now: at(5.5)), false, "等歌词: 歌词出来就不再保持")
+        expectEqual(h.width(target: 210, trackKey: "new", lineKey: "0", now: at(5.5)), 210, "等歌词: 歌词出来按真实宽度建")
+        expectEqual(h.didResetOnLastCall, true, "等歌词: 那一下才算换歌重置(调用方照旧等落定窗再建)")
+        var timeout = MenuBarSlotFloor()
+        _ = timeout.width(target: 265, trackKey: "old", lineKey: "9", now: at(0))
+        expectEqual(timeout.holdsForPendingLyrics(trackKey: "new", waiting: true, now: at(1)), true, "等歌词: 开始等")
+        expectEqual(timeout.holdsForPendingLyrics(trackKey: "new", waiting: true, now: at(11)), false,
+                    "等歌词: 等满 10 秒(引擎没跑、断网)就按占位宽度建")
+        expectEqual(MenuBarSlotFloor.pendingLyricsHoldSecs, 10, "等歌词: 最多等 10 秒")
+        // 收窄上限(06 章决策 119～123):地板撑着、保持原来的槽,出来的长度都还要过 `slotLength` 的上限。
+        expectEqual(MenuBarStatusItemFit.slotLength(fx.currentFloor, debugMinimum: 0, cap: 200), 200,
+                    "收窄上限: 地板撑到的宽度照样夹进上限")
+        expectEqual(MenuBarStatusItemFit.slotLength(265, debugMinimum: 0, cap: 180), 180,
+                    "收窄上限: 等歌词时保持的旧槽宽照样夹进上限")
+
+        // 接线契约:自适应下 .text 和 .fixed 两条分支共用一个地板;等歌词保持的长度跟地板一样过上限。
         let item = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/lyrimuse/MenuBar/MenuBarStatusItem.swift")
         if let text = try? String(contentsOfFile: item.path, encoding: .utf8) {
             expectEqual(text.contains("slotFloor.width("), true, "地板: 自适应分支确实走了它")
-            expectEqual(text.contains("trackKey: coordinator.title"), true,
+            expectEqual(text.contains("let slotTrackKey = coordinator.title"), true,
                         "地板: 用歌名+歌手当 trackKey,换歌才重置")
             let hits = text.components(separatedBy: "slotFloor.width(").count - 1
-            expectEqual(hits, 1, "地板: 只有一处调用(.fixed 那条不许也套上),实际 \(hits)")
+            expectEqual(hits, 2, "地板: .text 和 .fixed 各一处调用,实际 \(hits)")
+            let refresh = sourceBody("private func refresh()", in: text)
+            expectEqual(sourceHas(refresh, """
+                if settings.menuBarLyricsWidthMode == .adaptive {
+                _ = slotFloor.width(target: fixedLength, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow)
+                """), true, "地板: .fixed 在自适应下按夹上限之前的长度记进地板(固定宽度模式不记)")
+            expectEqual(sourceHas(refresh, "targetIsProvisional: fixedProvisional,"), true,
+                        "地板: .fixed 那条换歌重置时同样等落定窗")
+            expectEqual(sourceHas(refresh, """
+                let floored = heldLength ?? slotFloor.width(
+                target: naturalSlotW, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow)
+                scheduleSlotFloorWake()
+                """), true, "等歌词: 保持的长度和地板走同一个出口")
+            expectEqual(sourceHas(refresh, "let w = MenuBarStatusItemFit.slotLength(floored, debugMinimum: debugMinSlotLength, cap: fitCap)"),
+                        true, "收窄上限: 保持 / 地板之后再夹上限")
+            expectEqual(sourceHas(refresh, "hasLyricsContent: coordinator.hasLyricsContent, lacksLyrics: coordinator.currentTrackLacksLyrics,"),
+                        true, "等歌词: 还在搜 / 确定没有读的是协调器那两项")
+            expectEqual(sourceHas(text, "Publishers.Merge(coordinator.$hasLyricsContent.removeDuplicates(), coordinator.$currentTrackLacksLyrics.removeDuplicates())"),
+                        true, "等歌词: 歌词出来 / 确定没有时重算(那一刻「♪ 歌名」的字不变)")
+            expectEqual(sourceCount(refresh, "scheduleSlotFloorWake()"), 2, "地板: 两条分支求值后都按 nextDecisionAt 排醒")
         } else {
             expectEqual(true, false, "地板: 读不到 MenuBarStatusItem.swift(路径挪了?)")
         }
