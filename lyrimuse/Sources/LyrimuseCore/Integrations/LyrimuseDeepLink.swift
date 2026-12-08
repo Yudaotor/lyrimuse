@@ -414,8 +414,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case failureBeep(muted: Bool)
         /// 收听统计详情页「榜单」「足迹」段停在哪一档,跟点卡头那几颗选择器写同几个界面状态键:
         /// `debug/stats-view?service=listenbrainz|lastfm&kind=artists|albums|tracks&period=7day|1month|12month|overall`
-        /// `&span=month|year|overall&detail=hours|regions|none`,`service` 必带,其余至少带一项。只写界面状态,不发请求。
-        case statsView(service: String, kind: String?, period: String?, span: String?, detail: String?)
+        /// `&span=month|year|overall&detail=hours|regions|none&expand=<歌手名>`,`service` 必带,其余至少带一项。`expand` 展开歌手榜里
+        /// 叫这个名字的那一行(空值收起),跟点那一行一样去取这位歌手的歌;其余只写界面状态,不发请求。
+        case statsView(service: String, kind: String?, period: String?, span: String?, detail: String?, expand: String? = nil)
         /// 界面当作内置 Last.fm key 用来登录被拒 / 能用,不看登录时记的结论(`debug/lastfm-builtin?state=rejected|ok|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 被拒,false = 能用,nil = auto。
         case lastfmBuiltin(rejected: Bool?)
@@ -1747,14 +1748,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             }
         case ("debug", "/stats-view"):
             guard let service = value("service")?.lowercased(), ["lastfm", "listenbrainz"].contains(service) else { return nil }
-            let kind = value("kind"), period = value("period"), span = value("span"), detail = value("detail")
-            guard kind != nil || period != nil || span != nil || detail != nil,
+            let kind = value("kind"), period = value("period"), span = value("span"), detail = value("detail"), expand = value("expand")
+            guard kind != nil || period != nil || span != nil || detail != nil || expand != nil,
                   kind.map({ ["artists", "albums", "tracks"].contains($0) }) ?? true,
                   period.map({ ["7day", "1month", "12month", "overall"].contains($0) }) ?? true,
                   span.map({ ["month", "year", "overall"].contains($0) }) ?? true,
                   detail.map({ ["hours", "regions", "none"].contains($0) }) ?? true
             else { return nil }
-            self = .debug(.statsView(service: service, kind: kind, period: period, span: span, detail: detail))
+            self = .debug(.statsView(service: service, kind: kind, period: period, span: span, detail: detail, expand: expand))
         case ("debug", "/failure-beep"):
             switch value("mute") {
             case "1": self = .debug(.failureBeep(muted: true))
@@ -2621,9 +2622,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let preview, preview.state == .paging {
                     components.queryItems?.append(URLQueryItem(name: "progress", value: String(preview.progress)))
                 }
-            case let .statsView(service, kind, period, span, detail):
+            case let .statsView(service, kind, period, span, detail, expand):
                 components.path = "/stats-view"
-                components.queryItems = [("service", service), ("kind", kind), ("period", period), ("span", span), ("detail", detail)]
+                components.queryItems = [("service", service), ("kind", kind), ("period", period), ("span", span), ("detail", detail),
+                                         ("expand", expand)]
                     .compactMap { name, v in v.map { URLQueryItem(name: name, value: $0) } }
             case let .failureBeep(muted):
                 components.path = "/failure-beep"

@@ -44,6 +44,7 @@ private let artistMapFixture = #"""
 @MainActor
 func runListenBrainzChartsTests() {
     print("\n== ListenBrainz 榜单与足迹 ==")
+    runListenBrainzChartBuildChecks()
 
     // ---- 各档对应的 range ----
     do {
@@ -81,7 +82,8 @@ func runListenBrainzChartsTests() {
         }
         expectEqual(albums.rows.first, S.Row(name: "Cure for Pain", artist: "Morphine", count: 18,
                                              mbid: "c27c4bc3-98da-33ea-ad7a-5a765ccf9580",
-                                             caaReleaseMBID: "c6f2297e-4083-439e-b141-f947de988576"), "解析: 专辑组的名字、署名、MBID、封面发行")
+                                             caaReleaseMBID: "c6f2297e-4083-439e-b141-f947de988576",
+                                             artistMBIDs: ["42689657-cbec-4f66-a9ed-80f939ea23ed"]), "解析: 专辑组的名字、署名、MBID、封面发行")
         expectEqual(albums.rows.last?.mbid == nil && albums.rows.last?.caaReleaseMBID == nil, true, "解析: 没映射上的专辑组")
         guard case .ready(let tracks)? = S.parseChart(Data(recordingsAllTimeFixture.utf8), status: 200, entity: .recordings) else {
             expectEqual(false, true, "解析: 歌曲榜")
@@ -249,7 +251,7 @@ func runListenBrainzChartsTests() {
                     && sourceHas(charts, "let windows = OnThisDayPlanner.plan(today: now, years: 3, dailyCounts: history.dailyCounts, synced: true,")
                     && sourceHas(charts, #"operation: "listens-day""#), true,
                     "足迹来源: 热力图、收听时段读本地汇总,歌手地区读 artist-map,那年今日按日桶挑天、读实时的 listens")
-        expectEqual(sourceHas(charts, "if case .success(.ready) = current, let prev = range.previous {")
+        expectEqual(sourceHas(charts, "if case .success(.ready) = current.map(\\.outcome), let prev = range.previous {")
                     && sourceHas(charts, "ListenBrainzStats.needsRefetch(fetchedAt: fetchedAt[key], lastUpdated: meta[key]?.lastUpdated, now: Date())"),
                     true, "榜单: 当期取到了才取上一期排升降,按算出来的时刻判要不要重取")
         // 视图复用:两个详情页同一份视图,Last.fm 专属的按服务开。
@@ -259,9 +261,8 @@ func runListenBrainzChartsTests() {
                     && sourceHas(lastfmSection, "ListeningFootprintView(stats: stats, keys: .lastfm, heatmapYear: $heatmapYear)")
                     && sourceHas(lbSection, "ListeningChartCard(stats: stats, keys: .listenBrainz,")
                     && sourceHas(lbSection, "ListeningFootprintView(stats: stats, keys: .listenBrainz, heatmapYear: $heatmapYear)")
-                    && sourceHas(lastfmSection, "private var lastfm: LastfmStatsService? { stats as? LastfmStatsService }")
-                    && sourceHas(lastfmSection, "if kind == .artists, lastfm != nil {"), true,
-                    "视图复用: 榜单卡、足迹两个详情页共用,歌手展开只给 Last.fm")
+                    && !sourceBytes(lastfmSection, contain: "stats as? LastfmStatsService"), true,
+                    "视图复用: 榜单卡、足迹两个详情页共用,不按服务开关功能")
         // 喜欢写失败的提示音:三处都走同一个入口,本机验证时能压住。
         let lbLove = code("lyrimuse/Settings/ListenBrainzLoveModel.swift")
         let lfLove = code("lyrimuse/Settings/LastfmLoveModel.swift")

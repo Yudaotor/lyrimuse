@@ -1148,10 +1148,14 @@ func runDeepLinkTests() {
                     && link("lyrimuse://debug/listenbrainz-server?root=http://127.0.0.1:1&user=u") == nil, true,
                     "debug: ListenBrainz 假服务器只认本机回环地址,用户名、令牌都要带")
         expectEqual([link("lyrimuse://debug/stats-view?service=listenbrainz&kind=tracks&period=7day"),
-                     link("lyrimuse://debug/stats-view?service=LastFM&span=year&detail=none")],
+                     link("lyrimuse://debug/stats-view?service=LastFM&span=year&detail=none"),
+                     link("lyrimuse://debug/stats-view?service=listenbrainz&expand=Bj%C3%B6rk%20%26%20Co"),
+                     link("lyrimuse://debug/stats-view?service=lastfm&expand=")],
                     [.debug(.statsView(service: "listenbrainz", kind: "tracks", period: "7day", span: nil, detail: nil)),
-                     .debug(.statsView(service: "lastfm", kind: nil, period: nil, span: "year", detail: "none"))],
-                    "debug: 收听统计详情页榜单的种类 / 档、足迹的范围 / 点开哪块")
+                     .debug(.statsView(service: "lastfm", kind: nil, period: nil, span: "year", detail: "none")),
+                     .debug(.statsView(service: "listenbrainz", kind: nil, period: nil, span: nil, detail: nil, expand: "Björk & Co")),
+                     .debug(.statsView(service: "lastfm", kind: nil, period: nil, span: nil, detail: nil, expand: ""))],
+                    "debug: 收听统计详情页榜单的种类 / 档、足迹的范围 / 点开哪块、展开 / 收起哪位歌手")
         expectEqual(link("lyrimuse://debug/stats-view?service=listenbrainz") == nil
                     && link("lyrimuse://debug/stats-view?kind=tracks") == nil
                     && link("lyrimuse://debug/stats-view?service=spotify&kind=tracks") == nil
@@ -1163,7 +1167,8 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/failure-beep") == nil && link("lyrimuse://debug/failure-beep?mute=yes") == nil, true,
                     "debug: 提示音开关没带、认不出的取值不认")
         for l in [LyrimuseDeepLink.debug(.failureBeep(muted: true)), .debug(.failureBeep(muted: false)), .debug(.listenBrainzStats(.computing)),
-                  .debug(.statsView(service: "listenbrainz", kind: "albums", period: "overall", span: "month", detail: "regions"))] {
+                  .debug(.statsView(service: "listenbrainz", kind: "albums", period: "overall", span: "month", detail: "regions")),
+                  .debug(.statsView(service: "lastfm", kind: "artists", period: nil, span: nil, detail: nil, expand: "Sigur Rós"))] {
             expectEqual(l.url(scheme: "lyrimuse").flatMap { link($0.absoluteString) }, l, "debug: \(l) 往返")
         }
         expectEqual([link("lyrimuse://debug/listening-love?toggle=current"), link("lyrimuse://debug/listening-love?toggle=row&index=3")],

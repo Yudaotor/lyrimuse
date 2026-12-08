@@ -12,6 +12,8 @@ enum ChartAppLinksResolver {
         let name: String
         /// 榜单上并进这一行的其它写法,显示的写法查不到时依次再查。
         var variants: [ChartRow] = []
+        /// 歌手行服务给的 MusicBrainz ID(ListenBrainz 榜单有),身份缓存里没有这位歌手时用它。
+        var mbid: String? = nil
     }
 
     /// 行的键:种类、歌手、名字(歌手行的歌手是空串)。最近记录按歌曲榜的键。
@@ -30,6 +32,7 @@ enum ChartAppLinksResolver {
         init(rows: [String: Row], aliasRevision: Int) {
             keys = rows.keys.sorted().map { key in
                 key + (rows[key]?.variants.map { "\u{1}" + $0.artist + "\u{2}" + $0.name }.joined() ?? "")
+                    + (rows[key]?.mbid.map { "\u{3}" + $0 } ?? "")
             }
             cacheVersion = EnrichCacheReader.decodedContentVersion
             pagesVersion = FileIO.modificationDate(LyrimusePaths.cacheFile(PlatformPagesCache.fileName))
@@ -48,7 +51,7 @@ enum ChartAppLinksResolver {
             switch row.kind {
             case .artists:
                 var artist = EnrichCacheReader.chartAppLinks(kind: .artist, artist: row.name, name: "") ?? ChartAppLinks()
-                artist.artistMBID = ArtistPlatformPages.mbid(for: row.name, in: mbids)
+                artist.artistMBID = ArtistPlatformPages.mbid(for: row.name, in: mbids) ?? row.mbid
                 artist.artistPages = artist.artistMBID.flatMap { pages.artistPages(mbid: $0) }
                 links = artist.isEmpty ? nil : artist
             case .albums:

@@ -6932,10 +6932,10 @@ func runSourceContractIdentityTests() {
         expectEqual(pollerGo.contains("startDirWatch(ctx, filepath.Dir(appState.path), appWrites)") && pollerGo.contains("case <-appWrites:")
                     && pollerGo.contains("case <-watchStopped:"), true,
                     "网页推送: 引擎盯着播放状态所在的目录,App 一写就跑一轮;盯不住了退回每秒看一次")
-        if case let fnBody = sourceBody("private func writePlatformPagesWanted() {", in: stats), !fnBody.isEmpty {
+        if case let fnBody = sourceBody("func writePlatformPagesWanted() {", in: stats), !fnBody.isEmpty {
             let body = fnBody
-            expectEqual(body.contains("for e in chart(.albums, period) ?? [] { albums += e.spellings.map")
-                        && body.contains("for e in chart(.tracks, period) ?? [] { tracks += e.spellings.map"), true,
+            expectEqual(body.contains("for e in source(.albums, period) ?? [] { albums += e.spellings.map")
+                        && body.contains("for e in source(.tracks, period) ?? [] { tracks += e.spellings.map"), true,
                         "Last.fm 榜单: 预取清单带上并进来的其它写法")
         } else {
             expectEqual(false, true, "Last.fm 榜单: 找不到 writePlatformPagesWanted")
@@ -6986,7 +6986,7 @@ func runSourceContractIdentityTests() {
         expectEqual(ChartComparison.span(forPeriod: "overall") == nil && !spanTable.isEmpty && !spanTable.contains("overall"),
                     true, "Last.fm 榜单: 全部时间没有上一期,两边都不算")
         expectEqual(stats.contains("stride(from: 0, to: missing.count, by: 10)")
-                    && stats.contains("for batch in batches { await Self.runAvatarLookup(batch, enginePath: enginePath) }"), true,
+                    && stats.contains("let map = await Self.lookupAvatars(batch, enginePath: enginePath)"), true,
                     "Last.fm 榜单: 头像按 10 个名字一批、几批依次交给引擎")
         expectEqual(stats.contains("resolveTrackCovers(visible, cred: cred, priority: .background)"), true,
                     "Last.fm 榜单: 显示更多补封面走后台档")
@@ -6994,7 +6994,7 @@ func runSourceContractIdentityTests() {
         expectEqual(stats.contains("if chartAppLinksOnScreen { refreshChartLocalCovers() }")
                     && sourceHas(stats, "refreshLocalCovers()\n            refreshChartLocalCovers()"), true,
                     "Last.fm 榜单封面: 本机缓存变了也重算榜单的本机封面(统计区在屏上时;露出来那一刻补算)")
-        expectEqual(code("LastfmStatsSection.swift").contains("?? lastfm?.chartLocalCover(kind: kind, entry: e)"), true,
+        expectEqual(code("Settings/ListeningStatsHub.swift").contains("trackCovers[\"\\(e.detail)|\\(e.name)\"] ?? chartLocalCover(kind: kind, entry: e)"), true,
                     "Last.fm 榜单封面: 缩略图在 Last.fm 之后退到本机封面")
         let catalog = (try? String(contentsOfFile: appDir.deletingLastPathComponent()
             .appendingPathComponent("LyrimuseCore/Local/MusicCatalogSearch.swift").path, encoding: .utf8)) ?? ""
@@ -7010,8 +7010,8 @@ func runSourceContractIdentityTests() {
         expectEqual(stats.contains("let startNow = artistTracksQueue.submit(")
                     && stats.contains("let next = svc.artistTracksQueue.finish()"), true,
                     "Last.fm 歌手展开: 同一时间只跑一个 artist-tracks 进程,排队规则走 Core")
-        expectEqual(section.contains("lastfm?.loadArtistTracks(period: period, full: false)")
-                    && section.contains("lastfm?.loadArtistTracks(period: period, full: true)"), true,
+        expectEqual(section.contains("stats.loadArtistTracks(period: period, full: false, force: false)")
+                    && section.contains("stats.loadArtistTracks(period: period, full: true, force: false)"), true,
                     "Last.fm 歌手展开: 看榜时预取第 1 页,点开一行才取全部")
         expectEqual(section.contains("chartList(Array(entries.prefix(chartVisibleRows))"), true,
                     "Last.fm 榜单: 只画露出的那几行")

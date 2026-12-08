@@ -853,7 +853,7 @@ enum DebugDeepLinks {
         case let .listenBrainzHistory(preview):
             ListenBrainzStatsService.shared.history.setDebugPreview(preview)
             logger.notice("debug listenbrainz history preview=\(preview?.state.rawValue ?? "auto", privacy: .public)")
-        case let .statsView(service, kind, period, span, detail):
+        case let .statsView(service, kind, period, span, detail, expand):
             let chart = service == "lastfm" ? ListeningChartCardKeys.lastfm : .listenBrainz
             let footprint = service == "lastfm" ? ListeningFootprintKeys.lastfm : .listenBrainz
             let d = UserDefaults.standard
@@ -861,6 +861,9 @@ enum DebugDeepLinks {
             if let period { d.set(period, forKey: chart.period) }
             if let span { d.set(span, forKey: footprint.span) }
             if let detail { d.set(detail == "none" ? "" : detail, forKey: footprint.detail) }
+            if let expand {
+                NotificationCenter.default.post(name: ListeningChartCardKeys.debugExpand, object: chart.kind, userInfo: ["artist": expand])
+            }
             logger.notice("debug stats view service=\(service, privacy: .public) kind=\(kind ?? "-", privacy: .public) period=\(period ?? "-", privacy: .public) span=\(span ?? "-", privacy: .public) detail=\(detail ?? "-", privacy: .public)")
         case let .failureBeep(muted):
             UserDefaults.standard.set(muted, forKey: ListeningFailureBeep.muteKey)

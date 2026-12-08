@@ -363,9 +363,11 @@ func runListenBrainzStatsTests() {
                     && sourceHas(refresh, "let out = ChartAppLinksResolver.resolve(rows)")
                     && sourceHas(lfService, "let out = ChartAppLinksResolver.resolve(rows)")
                     && !sourceBytes(lbService, contain: "EnrichCacheReader.chartAppLinks(") && !sourceBytes(lfService, contain: "EnrichCacheReader.chartAppLinks(")
-                    && sourceHas(lbSection, ".onChange(of: windowVisible) { _, visible in stats.setAppLinksOnScreen(visible) }")
-                    && sourceHas(lbSection, ".onDisappear { stats.setAppLinksOnScreen(false) }"), true,
-                    "右键链接: 两个服务同一份查法,ListenBrainz 那份只在「统计」段在屏上时算、输入没变不重算")
+                    && sourceHas(lbSection, ".modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible))")
+                    && sourceHas(lbSection, ".modifier(AppLinksOnScreen(stats: stats, surface: .chart, visible: windowVisible))")
+                    && sourceHas(lbSection, ".onDisappear { stats.setAppLinksOnScreen(false, surface: surface) }")
+                    && sourceHas(lbService, "if onScreen { appLinksSurfaces.insert(surface) } else { appLinksSurfaces.remove(surface) }"), true,
+                    "右键链接: 两个服务同一份查法,ListenBrainz 那份只在「统计」「榜单」段在屏上时算(各自登记,切段先后不影响)、输入没变不重算")
         // 连不上时整条队列退避:读统计、收听历史、喜欢、导出下载都经 send / download,两处失败都记进闸,停着时不报成限速。
         let flatService = service.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         expectEqual(flatService.components(separatedBy: "error: error) await noteTransportFailure(error, limiter: limiter) return .failure(.transport)").count - 1 == 2

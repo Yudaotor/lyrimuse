@@ -974,6 +974,7 @@
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Last.fmまたはListenBrainzでチャート全体を見るためのURL";
 "在 Last.fm 网站查看主页" = "Last.fmでプロフィールを表示";
 "在 ListenBrainz 上喜欢" = "ListenBrainzでLove";
+"在 ListenBrainz 上打开" = "ListenBrainzで開く";
 "在 ListenBrainz 上查看" = "ListenBrainzで表示";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "ListenBrainzのWebサイトでLast.fmの再生履歴を読み込みます。送信済みの期間と重なる再生は二重に記録されることがあります";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegramで@BotFatherに/newbotを送信してボットを作成し、受け取ったトークンを「ボットトークン」に入力します。次にボットに任意のメッセージを送信し、ブラウザでhttps://api.telegram.org/bot<あなたのトークン>/getUpdatesを開くと、chatの下のidがChat IDです";

@@ -76,6 +76,22 @@ protocol ListeningStatsSource: AnyObject {
     func listens(_ period: ListeningChartPeriod) -> Int?
     /// 榜单一行在网上的页面(Last.fm 实体页 / ListenBrainz、MusicBrainz 页);没有时 nil,那一行不可点。
     func chartEntryURL(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL?
+    /// 榜单一行能直接进 App 打开的目标(右键菜单),从本机缓存现算(`ChartAppLinksResolver`)。
+    func appLinks(kind: ListeningChartKind, entry: ListeningChartEntry) -> ChartAppLinks?
+    /// 专辑 / 歌曲行没有服务给的封面时的兜底(本机缓存);歌手行不用。
+    func chartCover(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL?
+    /// 歌手行的头像;还没查到时 nil。
+    func artistAvatar(_ name: String) -> URL?
+    /// 「显示更多」露出 `from..<rows` 这几行时补图。
+    func ensureChartImages(kind: ListeningChartKind, period: ListeningChartPeriod, from: Int, rows: Int)
+    /// 歌手榜展开行:各歌手在这一档听得最多的歌;还没取到时 nil。
+    func artistTracksBatch(_ period: ListeningChartPeriod) -> ArtistTracksBatch?
+    func artistTracksPending(_ period: ListeningChartPeriod) -> Bool
+    func artistTracksDidFail(_ period: ListeningChartPeriod) -> Bool
+    /// `full` = false 是看歌手榜时的预取(只取第一页),true 是点开一行时取全部。
+    func loadArtistTracks(period: ListeningChartPeriod, full: Bool, force: Bool)
+    /// 展开行里一首歌在网上的页面;没有时 nil,那一行不可点。
+    func artistTrackURL(period: ListeningChartPeriod, track: ArtistTopTracks.Track) -> URL?
 
     // 足迹(两个详情页的「足迹」段、窄窗停播页)
     var hourlyCounts: [String: [Int]] { get }
@@ -130,6 +146,15 @@ extension LastfmStatsService: ListeningStatsSource {
     func chartPeriodName(_ period: ListeningChartPeriod) -> String { period.displayName }
     func chartEntryURL(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL? {
         LastfmStatsSection.lastfmURL(kind: kind, entry: entry)
+    }
+    func chartCover(kind: ListeningChartKind, entry e: ListeningChartEntry) -> URL? {
+        trackCovers["\(e.detail)|\(e.name)"] ?? chartLocalCover(kind: kind, entry: e)
+    }
+    func artistAvatar(_ name: String) -> URL? { artistAvatars[name] }
+    func artistTracksPending(_ period: ListeningChartPeriod) -> Bool { artistTracksLoading.contains(period.rawValue) }
+    func artistTracksDidFail(_ period: ListeningChartPeriod) -> Bool { artistTracksFailed.contains(period.rawValue) }
+    func artistTrackURL(period: ListeningChartPeriod, track: ArtistTopTracks.Track) -> URL? {
+        LastfmStatsSection.trackURL(artist: track.artist, title: track.name)
     }
     var footprintNaturalSpans: Bool { false }
     func regionsComputing(_ span: ListeningHours.Span) -> Bool { false }

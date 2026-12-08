@@ -1,0 +1,177 @@
+import Foundation
+import LyrimuseCore
+
+// ListenBrainz 榜单卡跟 Last.fm 那张对齐的几样:收听合计(listening-activity 解析、按榜单范围相加、落后判据)、专辑 / 歌曲榜的
+// 写法合并(折叠键、MBID、上一期对齐、封面兜底)、歌手展开行的归属(MBID、署名里的每一位)、歌曲榜行的署名拆分;
+// 以及卡片、服务只经数据源读、右键链接按地方登记的接线契约。见 12 章决策 132。
+
+private typealias S = ListenBrainzStats
+
+/// `mr_monkey` 的 listening-activity(this_week)实测回包裁出来的:上一期 7 天 + 当期 7 天,按天。
+private let activityWeekFixture = #"""
+{"payload":{"from_ts":1794787200,"last_updated":1796689351,"listening_activity":[
+{"from_ts":1794787200,"listen_count":11,"time_range":"Monday","to_ts":1794873599},
+{"from_ts":1795219200,"listen_count":7,"time_range":"Saturday","to_ts":1795305599},
+{"from_ts":1795392000,"listen_count":20,"time_range":"Monday","to_ts":1795478399},
+{"from_ts":1795478400,"listen_count":0,"time_range":"Tuesday","to_ts":1795564799},
+{"from_ts":1795910400,"listen_count":5,"time_range":"Sunday","to_ts":1795996799}],
+"range":"this_week","to_ts":1795996800,"user_id":"mr_monkey"}}
+"""#
+
+/// 歌曲榜一行带全的署名(合唱拆成每一位)和歌手 MBID。
+private let recordingsCreditsFixture = #"""
+{"payload":{"count":1,"from_ts":1795392000,"last_updated":1796689351,"offset":0,"range":"this_week","recordings":[
+{"artist_mbids":["8BFAC288-CCC5-448D-9573-C33EA2AA5C30","not-a-uuid"],"artist_name":"Red Hot Chili Peppers feat. Elliott Smith",
+ "artists":[{"artist_credit_name":"Red Hot Chili Peppers","artist_mbid":"8bfac288-ccc5-448d-9573-c33ea2aa5c30","join_phrase":" feat. "},
+ {"artist_credit_name":"Elliott Smith","artist_mbid":"03ad1736-b7c9-412a-b442-82536d63a5c4","join_phrase":""}],
+ "caa_release_mbid":null,"listen_count":4,"recording_mbid":"00000000-0000-0000-0000-000000000001","track_name":"Song"}],
+"source":"spark","to_ts":1795996800,"total_recording_count":1,"user_id":"mr_monkey"}}
+"""#
+
+@MainActor
+func runListenBrainzChartBuildChecks() {
+    // ---- 收听合计 ----
+    do {
+        guard case .ready(let a)? = S.parseActivity(Data(activityWeekFixture.utf8), status: 200) else {
+            expectEqual(false, true, "收听合计: 解析")
+            return
+        }
+        expectEqual(a.buckets.count, 5, "收听合计: 每个桶都收(次数 0 的也收)")
+        expectEqual(a.lastUpdated, Date(timeIntervalSince1970: 1796689351), "收听合计: 算出来的时刻")
+        expectEqual(S.parseActivity(Data(), status: 204), .computing, "收听合计: 204 = 还在算")
+        expectEqual(S.parseActivity(Data("{}".utf8), status: 200) == nil, true, "收听合计: 认不出的形状")
+        expectEqual(S.activityURL(root: "", user: "u", range: .thisWeek)?.absoluteString,
+                    "https://api.listenbrainz.org/1/stats/user/u/listening-activity?range=this_week", "收听合计: 地址")
+        let chart = S.Meta(lastUpdated: Date(timeIntervalSince1970: 1796689351), from: Date(timeIntervalSince1970: 1795392000),
+                           to: Date(timeIntervalSince1970: 1795996800), total: 31)
+        expectEqual(S.periodListens(activity: a, chart: chart), 25, "收听合计: 只加起点落在榜单范围里的桶(上一期的不算)")
+        let fresher = S.Meta(lastUpdated: chart.lastUpdated.map { $0.addingTimeInterval(S.activityLagTolerance - 60) },
+                             from: chart.from, to: chart.to, total: nil)
+        expectEqual(S.periodListens(activity: a, chart: fresher), 25, "收听合计: 比榜单旧但在容差内照用")
+        let lagging = S.Meta(lastUpdated: chart.lastUpdated.map { $0.addingTimeInterval(S.activityLagTolerance + 60) },
+                             from: chart.from, to: chart.to, total: nil)
+        expectEqual(S.periodListens(activity: a, chart: lagging), nil, "收听合计: 比榜单旧过容差不写(会少算、占比偏高)")
+        let unbounded = S.Meta(lastUpdated: chart.lastUpdated, from: nil, to: nil, total: nil)
+        expectEqual(S.periodListens(activity: a, chart: unbounded), 43, "收听合计: 没有范围时全加")
+        expectEqual(S.periodListens(activity: a, chart: chart, floor: 25), 25, "收听合计: 等于榜单已经数到的次数照写")
+        expectEqual(S.periodListens(activity: a, chart: chart, floor: 26), nil,
+                    "收听合计: 比榜单已经数到的次数还少 = 两份统计没算同一批收听,不写")
+        expectEqual(S.listensFloor(entity: .recordings, counts: [10, 9, 3]), 22, "收听合计下限: 歌曲榜各行相加")
+        expectEqual(S.listensFloor(entity: .releaseGroups, counts: [4, 4]), 8, "收听合计下限: 专辑榜各行相加")
+        expectEqual(S.listensFloor(entity: .artists, counts: [12, 11, 8]), 12, "收听合计下限: 歌手榜合唱算给每一位,只取最多那一位")
+        expectEqual(S.listensFloor(entity: .artists, counts: []), 0, "收听合计下限: 没有行是 0")
+    }
+
+    // ---- 歌曲榜行的署名 ----
+    do {
+        guard case .ready(let c)? = S.parseChart(Data(recordingsCreditsFixture.utf8), status: 200, entity: .recordings),
+              let r = c.rows.first else {
+            expectEqual(false, true, "署名: 解析")
+            return
+        }
+        expectEqual(r.credits, ["Red Hot Chili Peppers", "Elliott Smith"], "署名: 合唱拆成每一位")
+        expectEqual(r.artistMBIDs, ["8bfac288-ccc5-448d-9573-c33ea2aa5c30"], "署名: 歌手 MBID 规整成小写、认不出的丢掉")
+    }
+
+    // ---- 写法合并 ----
+    do {
+        let id = "00000000-0000-0000-0000-0000000000b1"
+        let cover = "00000000-0000-0000-0000-0000000000c1"
+        let current = [
+            S.Row(name: "Song A", artist: "Band", count: 10),
+            S.Row(name: "Other", artist: "Band", count: 9),
+            S.Row(name: "song a", artist: "band", count: 3, caaReleaseMBID: cover),
+            S.Row(name: "Renamed", artist: "Band", count: 2, mbid: id),
+            S.Row(name: "Totally Different", artist: "Band", count: 1, mbid: id),
+        ]
+        let merged = S.mergedChart(current: current, previous: nil, limit: 50, key: .songs())
+        expectEqual(merged.map(\.name), ["Song A", "Other", "Renamed"], "合并: 同一首歌的不同写法并成一行,按合计重排")
+        expectEqual(merged.map(\.count), [13, 9, 3], "合并: 次数相加")
+        expectEqual(merged.first?.variants.map(\.name), ["song a"], "合并: 并进来的写法留着(右键、封面兜底要用)")
+        expectEqual(merged.first?.caaReleaseMBID, cover, "合并: 显示的写法没封面时取并进来的写法的")
+        expectEqual(merged.last?.mbid, id, "合并: 名字不像但 MBID 相同的也并")
+        expectEqual(merged.map(\.previousRank), [nil, nil, nil], "合并: 没有上一期时不画升降")
+        let previous = [S.Row(name: "Other", artist: "Band", count: 8), S.Row(name: "Old Name", artist: "Band", count: 5, mbid: id),
+                        S.Row(name: "SONG A", artist: "BAND", count: 1)]
+        let ranked = S.mergedChart(current: current, previous: previous, limit: 50, key: .songs())
+        expectEqual(ranked.map(\.previousRank), [3, 1, 2], "合并: 上一期按同一把尺子合并后对名次(换了写法、按 MBID 都认)")
+        expectEqual(S.mergedChart(current: current, previous: nil, limit: 2, key: .songs()).count, 2, "合并: 合并后再取前 N 行")
+        let albums = S.mergedChart(current: [S.Row(name: "First Love (Remastered 2014)", artist: "宇多田ヒカル", count: 4),
+                                             S.Row(name: "First Love", artist: "宇多田ヒカル", count: 5),
+                                             S.Row(name: "Xscape (Deluxe)", artist: "Michael Jackson", count: 3),
+                                             S.Row(name: "Xscape", artist: "Michael Jackson", count: 2)], previous: nil, limit: 50, key: .albums())
+        expectEqual(albums.map(\.name), ["First Love", "Xscape (Deluxe)", "Xscape"], "合并: 专辑榜按 Last.fm 那份专辑口径(再版尾巴并,Deluxe 不并)")
+    }
+
+    // ---- 歌手展开行 ----
+    do {
+        let rhcp = "8bfac288-ccc5-448d-9573-c33ea2aa5c30"
+        let recordings = [
+            S.Row(name: "Under the Bridge", artist: "Red Hot Chili Peppers", count: 9, artistMBIDs: [rhcp]),
+            S.Row(name: "Duet", artist: "Someone feat. Elliott Smith", count: 6, credits: ["Someone", "Elliott Smith"]),
+            S.Row(name: "Renamed Credit", artist: "RHCP", count: 4, artistMBIDs: [rhcp]),
+            S.Row(name: "under the bridge", artist: "red hot chili peppers", count: 2),
+            S.Row(name: "Unrelated", artist: "Nobody", count: 50),
+        ]
+        let artists = [S.ChartArtist(name: "Red Hot Chili Peppers", mbid: rhcp), S.ChartArtist(name: "Elliott Smith", mbid: nil),
+                       S.ChartArtist(name: "Missing", mbid: nil)]
+        let batch = S.artistTracks(artists: artists, recordings: recordings, complete: true)
+        expectEqual(batch.rows["Red Hot Chili Peppers"]?.tracks.map(\.name), ["Under the Bridge", "Renamed Credit"],
+                    "展开: 按 MBID 归(署名写法不同也认),同一首歌的写法并成一首")
+        expectEqual(batch.rows["Red Hot Chili Peppers"]?.tracks.first?.playCount, 11, "展开: 并起来的次数相加")
+        expectEqual(batch.rows["Red Hot Chili Peppers"]?.trackCount, 3, "展开: 共几首按原始行数(合并前)")
+        expectEqual(batch.rows["Elliott Smith"]?.tracks.map(\.name), ["Duet"], "展开: 合唱算给署名里的每一位")
+        expectEqual(batch.rows["Missing"] == nil, true, "展开: 一首都没有的歌手不在结果里")
+        expectEqual(batch.partial, false, "展开: 取全了不算部分")
+        expectEqual(S.artistTracks(artists: artists, recordings: recordings, complete: false).partial, true, "展开: 没取全是部分结果")
+        expectEqual(S.artistTracks(artists: artists, recordings: recordings, complete: true, perArtist: 1)
+            .rows["Red Hot Chili Peppers"]?.tracks.count, 1, "展开: 每位歌手最多收这么多首")
+    }
+
+    // ---- 接线契约 ----
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ rel: String) -> String {
+            strippingCommentLines((try? String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)) ?? "")
+        }
+        let section = code("lyrimuse/LastfmStatsSection.swift")
+        let card = section.range(of: "struct ListeningChartCard<").map { String(section[$0.lowerBound...]) } ?? ""
+        expectEqual(!card.isEmpty && !sourceBytes(card, contain: "as? LastfmStatsService") && !sourceBytes(card, contain: "LastfmStatsService."),
+                    true, "榜单卡: 两个服务都只经数据源读,不按 Last.fm 开关")
+        expectEqual(sourceHas(card, "let expanded = interactive && kind == .artists && expandedArtist == e.name")
+                    && sourceHas(card, "stats.loadArtistTracks(period: period, full: true, force: false)")
+                    && sourceHas(card, "if artistTracksPrefetchID != nil { stats.loadArtistTracks(period: period, full: false, force: false) }")
+                    && sourceHas(card, "if let url = stats.artistTrackURL(period: period, track: t) { NSWorkspace.shared.open(url) }"), true,
+                    "榜单卡: 歌手行点开看歌、看榜时预取,两个服务都有")
+        expectEqual(sourceHas(card, "let links = stats.appLinks(kind: kind, entry: e)")
+                    && sourceHas(card, "if e.imageURL == nil, !e.detail.isEmpty, let cover = stats.chartCover(kind: kind, entry: e) {")
+                    && sourceHas(card, "} else if e.imageURL == nil, e.detail.isEmpty, let avatar = stats.artistAvatar(e.name) {"), true,
+                    "榜单卡: 右键链接、本机封面兜底、歌手头像都经数据源")
+        let charts = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
+        let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
+        expectEqual(sourceHas(charts, "let currentCount = kind == .artists ? ListenBrainzStats.chartCount : ChartMerge.poolLimit")
+                    && sourceHas(charts, "let previousCount = kind == .artists ? ListenBrainzStats.previousCount : ChartMerge.poolLimit")
+                    && sourceHas(charts, "ListenBrainzStats.mergedChart(current: pool.current, previous: pool.previous, limit: ChartVisibleRows.fetchLimit, key: key)"),
+                    true, "合并: 专辑 / 歌曲榜原始行取到合并池的上限,合并后取前几十行")
+        expectEqual(sourceHas(service, "self?.chartsModel.aliasTablesChanged()")
+                    && sourceHas(charts, "return ListenBrainzStats.periodListens(activity: a, chart: m, floor: floor)")
+                    && sourceHas(charts, "counts: (charts[Self.key(kind, period)] ?? []).map(\\.playcount))")
+                    && sourceHas(service, "func listens(_ period: ListeningChartPeriod) -> Int? { chartsModel.debugComputing ? nil : chartsModel.listens(period) }"),
+                    true, "合并: 别名表变了按原始行重合并;卡底合计读收听合计那份统计")
+        let refresh = sourceBody("func refreshAppLinks() {", in: service)
+        expectEqual(sourceHas(refresh, "chartsModel.refreshLocalCovers()")
+                    && sourceHas(refresh, ".init(kind: kind, artist: e.detail, name: e.name, variants: e.variants ?? [], mbid: e.mbid)"), true,
+                    "右键链接: ListenBrainz 那份也收全部榜单行(带并进来的写法、歌手 MBID),顺带补本机封面")
+        let resolver = code("lyrimuse/Settings/ChartAppLinksResolver.swift")
+        expectEqual(sourceHas(resolver, "artist.artistMBID = ArtistPlatformPages.mbid(for: row.name, in: mbids) ?? row.mbid"), true,
+                    "右键链接: 身份缓存里没有这位歌手时用榜单给的 MBID")
+        let stats = code("lyrimuse/Settings/LastfmStatsService.swift")
+        expectEqual(sourceHas(stats, "for source in [{ self.chart($0, $1) }, { lb.chart($0, $1) }] as [(ChartKind, Period) -> [ChartEntry]?] {")
+                    && sourceHas(charts, "LastfmStatsService.shared.writePlatformPagesWanted()"), true,
+                    "预取清单: 两个服务的专辑 / 歌曲榜一起写,ListenBrainz 榜单变了也写")
+        expectEqual(sourceHas(charts, "let map = await LastfmStatsService.lookupAvatars(batch, enginePath: enginePath)")
+                    && sourceHas(stats, "let map = await Self.lookupAvatars(batch, enginePath: enginePath)")
+                    && sourceHas(charts, "let batches = stride(from: 0, to: missing.count, by: 10).map"), true,
+                    "头像: 两个服务同一个引擎查法,10 个名字一批")
+    }
+}

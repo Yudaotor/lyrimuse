@@ -14,7 +14,10 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listen
 /// - 那年今日、点开那一天:`listens?max_ts=<那天结束>` 往回取到那天开始(实时),当天按同一首数次数(同 Last.fm 那份的排法)。
 /// - 重取:同一档 15 分钟内不重取,手上那份算出来不到 6 小时也不重取(`ListenBrainzStats.needsRefetch`);那年今日按天判。
 /// - 缓存:榜单、地区、那年今日落盘(`lyrimuse-listenbrainz-charts-cache.json`),启动先画旧的;换账号整份丢,本机假服务器不落盘。
-/// 见 12 章决策 128。
+/// - 跟 Last.fm 那张卡对齐的几样:专辑 / 歌曲榜取前 500 条按同一首歌、同一张专辑合并(`ListenBrainzStats.mergedChart`);
+///   卡底合计读 `listening-activity`;歌手榜展开行从同一档的歌曲统计里归(`ListenBrainzStats.artistTracks`);歌手头像走引擎
+///   `artist-avatars`,专辑 / 歌曲没有 Cover Art Archive 封面时退到本机缓存。
+/// 见 12 章决策 128、132。
 @MainActor
 final class ListenBrainzChartsModel: ObservableObject {
     @Published private(set) var charts: [String: [ListeningChartEntry]] = [:]
@@ -33,6 +36,16 @@ final class ListenBrainzChartsModel: ObservableObject {
     @Published private(set) var dayListens: [String: ListeningDayListens] = [:]
     /// `debug/listenbrainz-stats?state=computing`:榜单、地区一律当作还在算。
     @Published private(set) var debugComputing = false
+    /// 各档(时段键)的收听合计统计,卡底「共 N 次」用。
+    @Published private(set) var activity: [String: ListenBrainzStats.Activity] = [:]
+    /// 歌手榜展开行:各档「歌手 → 听得最多的歌」,在取的档、上次没取到的档。
+    @Published private(set) var artistTracks: [String: ArtistTracksBatch] = [:]
+    @Published private(set) var artistTracksLoading: Set<String> = []
+    @Published private(set) var artistTracksFailed: Set<String> = []
+    /// 歌手头像(按名字,跟账号无关,换账号不清)。
+    @Published private(set) var artistAvatars: [String: URL] = [:]
+    /// 专辑 / 歌曲行在本机缓存里的封面(没有 Cover Art Archive 封面时的兜底),键同右键链接(`ChartAppLinksResolver.key`)。
+    @Published private(set) var localCovers: [String: URL] = [:]
 
     private unowned let owner: ListenBrainzStatsService
     private var fetchedAt: [String: Date] = [:]
@@ -44,6 +57,36 @@ final class ListenBrainzChartsModel: ObservableObject {
     private var epoch = 0
     private var user: String?
     private var saveTask: Task<Void, Never>?
+    /// 专辑 / 歌曲榜合并前的原始行(本期、上一期),别名表变了按它重新合并。
+    private var pools: [String: Pool] = [:]
+    private var mergeTokens: [String: UUID] = [:]
+    /// 各档歌曲统计的原始行(歌曲榜那 500 条,点开歌手时再往后取到 `artistTracksPool` 条),歌手展开行从这里归。
+    private var recordings: [String: Recordings] = [:]
+    private var artistTracksTokens: [String: UUID] = [:]
+    /// 各档、各歌曲的录音 MBID(键 `歌手\u{1F}歌名`),展开行里的歌点开去 MusicBrainz 录音页。
+    private var recordingMBIDs: [String: [String: String]] = [:]
+    private var activityFetchedAt: [String: Date] = [:]
+    private var activityLoading: Set<String> = []
+    private var avatarRequested: Set<String> = []
+    private var localCoversInputs: (keys: [String], cacheVersion: EnrichCacheReader.ContentVersion)?
+
+    struct Pool: Sendable {
+        let kind: ListeningChartKind
+        let current: [ListenBrainzStats.Row]
+        let previous: [ListenBrainzStats.Row]?
+    }
+
+    private struct Recordings {
+        let rows: [ListenBrainzStats.Row]
+        let complete: Bool
+        let fetchedAt: Date
+        let lastUpdated: Date?
+    }
+
+    /// 歌手展开行最多从前多少首歌里归(`recordings` 的 `all_time` 只有前 1000 首)。
+    static let artistTracksPool = 1000
+    /// 合并口径的版本:缓存里的榜单不是这一版合并出来的就不用(打开时照常重取)。
+    static let chartsVersion = 2
 
     private static let cacheURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-charts-cache.json")
     /// 那年今日、点开那一天往回最多翻几页(每页 1000 条)。
@@ -81,6 +124,19 @@ final class ListenBrainzChartsModel: ObservableObject {
         regionsFetchedAt = [:]
         onThisDayFetchedAt = nil
         onThisDayDay = nil
+        activity = [:]
+        artistTracks = [:]
+        artistTracksLoading = []
+        artistTracksFailed = []
+        localCovers = [:]
+        localCoversInputs = nil
+        pools = [:]
+        mergeTokens = [:]
+        recordings = [:]
+        artistTracksTokens = [:]
+        recordingMBIDs = [:]
+        activityFetchedAt = [:]
+        activityLoading = []
         guard let next, owner.persists else { return }
         let e = epoch
         let url = Self.cacheURL
@@ -100,16 +156,24 @@ final class ListenBrainzChartsModel: ObservableObject {
         var onThisDay: ListeningOnThisDay?
         var onThisDayDay: Date?
         var onThisDayUpdatedAt: Date?
+        /// 下面几样是后加的,老缓存没有。
+        var chartsVersion: Int?
+        var activity: [String: ListenBrainzStats.Activity]?
+        var artistAvatars: [String: URL]?
     }
 
     private func apply(_ cache: Cache?, user: String, epoch e: Int) {
         guard e == epoch, let cache, cache.user == user else { return }
-        // 刷新先到的不拿旧的盖。
-        for (k, v) in cache.charts where charts[k] == nil {
+        // 刷新先到的不拿旧的盖。合并口径不是这一版的专辑 / 歌曲榜不用。
+        let mergedCurrent = cache.chartsVersion == Self.chartsVersion
+        for (k, v) in cache.charts where charts[k] == nil
+            && (mergedCurrent || k.hasPrefix(ListeningChartKind.artists.rawValue + "|")) {
             charts[k] = v
             if let w = cache.windows[k] { windows[k] = w }
             if let m = cache.meta[k] { meta[k] = m }
         }
+        for (k, v) in cache.activity ?? [:] where activity[k] == nil { activity[k] = v }
+        for (k, v) in cache.artistAvatars ?? [:] where artistAvatars[k] == nil { artistAvatars[k] = v }
         for (k, v) in cache.regions where regions[k] == nil {
             regions[k] = v
             if let m = cache.regionsMeta[k] { regionsMeta[k] = m }
@@ -127,7 +191,9 @@ final class ListenBrainzChartsModel: ObservableObject {
         guard owner.persists, let user, !debugComputing else { return }
         let cache = Cache(user: user, charts: charts, windows: windows, meta: meta, regions: regions, regionsMeta: regionsMeta,
                           onThisDay: onThisDayOutcome == .loaded ? onThisDay : nil, onThisDayDay: onThisDayDay,
-                          onThisDayUpdatedAt: onThisDayUpdatedAt)
+                          onThisDayUpdatedAt: onThisDayUpdatedAt, chartsVersion: Self.chartsVersion, activity: activity,
+                          artistAvatars: artistAvatars)
+        LastfmStatsService.shared.writePlatformPagesWanted()
         saveTask?.cancel()
         let url = Self.cacheURL
         saveTask = Task.detached(priority: .utility) {
@@ -141,6 +207,9 @@ final class ListenBrainzChartsModel: ObservableObject {
 
     func refreshChart(kind: ListeningChartKind, period: ListeningChartPeriod, force: Bool = false) {
         let key = Self.key(kind, period)
+        refreshActivity(period, force: force)
+        // 切到一档还新鲜的歌手榜也补头像(同 Last.fm 那份)。
+        if kind == .artists, let entries = charts[key] { resolveAvatars(names: entries.prefix(ChartVisibleRows.initial).map(\.name)) }
         guard !debugComputing, let ep = owner.endpoint, !loading.contains(key),
               let entity = ListenBrainzStats.Entity(chartKind: kind.rawValue),
               let range = ListenBrainzStats.range(forPeriod: period.rawValue) else { return }
@@ -151,20 +220,56 @@ final class ListenBrainzChartsModel: ObservableObject {
         loading.insert(key)
         let e = epoch
         let limiter = owner.limiter
+        // 专辑 / 歌曲榜先合并再取前几十行:同一首歌的另一种写法常排在一两百名开外,原始行取到 ChartMerge.poolLimit(同 Last.fm)。
+        let currentCount = kind == .artists ? ListenBrainzStats.chartCount : ChartMerge.poolLimit
+        let previousCount = kind == .artists ? ListenBrainzStats.previousCount : ChartMerge.poolLimit
         Task { [weak self] in
-            let current = await Self.fetchChart(ep, entity: entity, range: range, count: ListenBrainzStats.chartCount, limiter: limiter)
+            let current = await Self.fetchPages(ep, entity: entity, range: range, upTo: currentCount, limiter: limiter)
             var previous: Result<ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, ListenBrainzStatsService.FetchError>?
-            if case .success(.ready) = current, let prev = range.previous {
-                previous = await Self.fetchChart(ep, entity: entity, range: prev, count: ListenBrainzStats.previousCount, limiter: limiter)
+            if case .success(.ready) = current.map(\.outcome), let prev = range.previous {
+                previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: previousCount, limiter: limiter).map(\.outcome)
             }
-            self?.finishChart(key: key, kind: kind, current: current, previous: previous, epoch: e)
+            await self?.finishChart(key: key, kind: kind, period: period, current: current, previous: previous, epoch: e)
         }
     }
 
+    /// 从 `offset` 起一页页取(一页最多 `ListenBrainzStats.maxCount` 条),取到 `upTo` 条、某页不满或到了总数为止。
+    /// `complete` = 这一档取全了。第一页没取到照实返回;后面的页没取到,返回已经到手的、`complete` 为 false。
+    nonisolated static func fetchPages(_ ep: ListenBrainzEndpoint, entity: ListenBrainzStats.Entity, range: ListenBrainzStats.Range,
+                                       upTo: Int, offset start: Int = 0, limiter: ListenBrainzRateLimiter) async
+        -> Result<(outcome: ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, complete: Bool), ListenBrainzStatsService.FetchError> {
+        var rows: [ListenBrainzStats.Row] = []
+        var meta: ListenBrainzStats.Meta?
+        var offset = start
+        func partial() -> (outcome: ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, complete: Bool)? {
+            meta.map { (.ready(ListenBrainzStats.Chart(rows: rows, meta: $0)), false) }
+        }
+        while offset < upTo {
+            let n = min(ListenBrainzStats.maxCount, upTo - offset)
+            switch await fetchChart(ep, entity: entity, range: range, count: n, offset: offset, limiter: limiter) {
+            case .failure(let error):
+                return partial().map { .success($0) } ?? .failure(error)
+            case .success(.computing):
+                return .success(partial() ?? (.computing, false))
+            case .success(.ready(let page)):
+                if meta == nil { meta = page.meta }
+                rows += page.rows
+                offset += n
+                let reachedTotal = page.meta.total.map { offset >= $0 } ?? false
+                if page.rows.count < n || reachedTotal {
+                    return .success((.ready(ListenBrainzStats.Chart(rows: rows, meta: meta ?? page.meta)), true))
+                }
+            }
+        }
+        return .success(partial() ?? (.computing, false))
+    }
+
     private nonisolated static func fetchChart(_ ep: ListenBrainzEndpoint, entity: ListenBrainzStats.Entity,
-                                               range: ListenBrainzStats.Range, count: Int, limiter: ListenBrainzRateLimiter) async
+                                               range: ListenBrainzStats.Range, count: Int, offset: Int = 0,
+                                               limiter: ListenBrainzRateLimiter) async
         -> Result<ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, ListenBrainzStatsService.FetchError> {
-        var request = URLRequest(url: ListenBrainzStats.chartURL(root: ep.root, user: ep.user, entity: entity, range: range, count: count)
+        var request = URLRequest(url: ListenBrainzStats.chartURL(root: ep.root, user: ep.user, entity: entity, range: range, count: count,
+                                                                 offset: offset)
             ?? URL(fileURLWithPath: "/"))
         request.timeoutInterval = 20
         switch await ListenBrainzStatsService.send(request, operation: "stats-\(entity.rawValue)", limiter: limiter) {
@@ -176,37 +281,263 @@ final class ListenBrainzChartsModel: ObservableObject {
         }
     }
 
-    private func finishChart(key: String, kind: ListeningChartKind,
-                             current: Result<ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, ListenBrainzStatsService.FetchError>,
+    private func finishChart(key: String, kind: ListeningChartKind, period: ListeningChartPeriod,
+                             current: Result<(outcome: ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, complete: Bool),
+                                             ListenBrainzStatsService.FetchError>,
                              previous: Result<ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, ListenBrainzStatsService.FetchError>?,
-                             epoch e: Int) {
+                             epoch e: Int) async {
         guard e == epoch else { return }
-        loading.remove(key)
-        guard !debugComputing else { return }
-        switch current {
+        guard !debugComputing else {
+            loading.remove(key)
+            return
+        }
+        switch current.map(\.outcome) {
         case .failure:
+            loading.remove(key)
             failed.insert(key)
             logger.notice("listenbrainz: chart fetch failed key=\(key, privacy: .public)")
         case .success(.computing):
+            loading.remove(key)
             failed.remove(key)
             computing.insert(key)
             charts[key] = nil
             windows[key] = nil
             meta[key] = nil
         case .success(.ready(let chart)):
-            failed.remove(key)
-            computing.remove(key)
             var prevChart: ListenBrainzStats.Chart?
             if case .success(.ready(let p))? = previous { prevChart = p }
-            charts[key] = Self.entries(chart, previous: prevChart, kind: kind)
+            let entries: [ListeningChartEntry]
+            if kind == .artists {
+                entries = Self.entries(chart, previous: prevChart, kind: kind)
+            } else {
+                let pool = Pool(kind: kind, current: chart.rows, previous: prevChart?.rows)
+                pools[key] = pool
+                if kind == .tracks, case .success(let fetched) = current {
+                    recordings[period.rawValue] = Recordings(rows: chart.rows, complete: fetched.complete, fetchedAt: Date(),
+                                                             lastUpdated: chart.meta.lastUpdated)
+                }
+                let token = UUID()
+                mergeTokens[key] = token
+                entries = await Task.detached(priority: .userInitiated) { Self.mergedEntries(pool) }.value
+                guard e == epoch, !debugComputing, mergeTokens[key] == token else {
+                    if e == epoch { loading.remove(key) }
+                    return
+                }
+            }
+            loading.remove(key)
+            failed.remove(key)
+            computing.remove(key)
+            charts[key] = entries
             meta[key] = chart.meta
             if let p = prevChart, let from = p.meta.from, let to = p.meta.to {
                 windows[key] = ListeningChartWindow(from: from, to: to, listens: p.listens)
             } else {
                 windows[key] = nil
             }
+            if kind == .artists { resolveAvatars(names: entries.prefix(ChartVisibleRows.initial).map(\.name)) }
+            if kind != .albums { recomputeArtistTracks(period.rawValue) }
+            owner.refreshAppLinks()
             scheduleSave()
         }
+    }
+
+    /// 专辑 / 歌曲榜合并后取前 `ChartVisibleRows.fetchLimit` 行。封面取显示的写法的 Cover Art Archive 封面,它没有就取并进来的写法的。
+    nonisolated static func mergedEntries(_ pool: Pool) -> [ListeningChartEntry] {
+        let key: ChartMerge.KeyMemo = pool.kind == .albums ? .albums() : .songs()
+        return ListenBrainzStats.mergedChart(current: pool.current, previous: pool.previous, limit: ChartVisibleRows.fetchLimit, key: key)
+            .enumerated().map { i, r in
+                ListeningChartEntry(rank: i + 1, name: r.name, detail: r.artist, playcount: r.count,
+                                    imageURL: ListenBrainzReadAPI.coverURL(caaReleaseMBID: r.caaReleaseMBID), previousRank: r.previousRank,
+                                    variants: r.variants.isEmpty ? nil : r.variants, mbid: r.mbid)
+            }
+    }
+
+    /// 别名表变了:专辑 / 歌曲榜按手上的原始行重新合并,歌手展开行重新归。只有这次运行里取过的才有原始行。
+    func aliasTablesChanged() {
+        for (key, pool) in pools {
+            let token = UUID()
+            mergeTokens[key] = token
+            let e = epoch
+            Task { [weak self] in
+                let entries = await Task.detached(priority: .utility) { Self.mergedEntries(pool) }.value
+                guard let self, e == self.epoch, self.mergeTokens[key] == token, self.charts[key] != entries else { return }
+                self.charts[key] = entries
+                self.owner.refreshAppLinks()
+                self.scheduleSave()
+            }
+        }
+        for period in recordings.keys { recomputeArtistTracks(period) }
+    }
+
+    // MARK: - 收听合计
+
+    /// 一档的收听合计(`listening-activity`),重取判据同榜单。
+    func refreshActivity(_ period: ListeningChartPeriod, force: Bool = false) {
+        let p = period.rawValue
+        guard !debugComputing, let ep = owner.endpoint, !activityLoading.contains(p),
+              let range = ListenBrainzStats.range(forPeriod: p) else { return }
+        if !force, !ListenBrainzStats.needsRefetch(fetchedAt: activityFetchedAt[p], lastUpdated: activity[p]?.lastUpdated, now: Date()) {
+            return
+        }
+        activityFetchedAt[p] = Date()
+        activityLoading.insert(p)
+        let e = epoch
+        let limiter = owner.limiter
+        Task { [weak self] in
+            var request = URLRequest(url: ListenBrainzStats.activityURL(root: ep.root, user: ep.user, range: range) ?? URL(fileURLWithPath: "/"))
+            request.timeoutInterval = 20
+            let result = await ListenBrainzStatsService.send(request, operation: "stats-listening-activity", limiter: limiter)
+            guard let self, e == self.epoch else { return }
+            self.activityLoading.remove(p)
+            guard !self.debugComputing, case .success(let r) = result, (200..<300).contains(r.status),
+                  let outcome = ListenBrainzStats.parseActivity(r.data, status: r.status) else { return }
+            switch outcome {
+            case .computing: self.activity[p] = nil
+            case .ready(let a): self.activity[p] = a
+            }
+            self.scheduleSave()
+        }
+    }
+
+    /// 一档的收听合计:收听合计那份统计按这一档榜单的范围相加(`ListenBrainzStats.periodListens`);榜单取几种用最新算出来的那份比,
+    /// 手上几种榜已经数到的次数是合计的下限,比它小就不写。
+    func listens(_ period: ListeningChartPeriod) -> Int? {
+        guard let a = activity[period.rawValue] else { return nil }
+        let metas = ListeningChartKind.allCases.compactMap { meta[Self.key($0, period)] }
+        guard let m = metas.max(by: { ($0.lastUpdated ?? .distantPast) < ($1.lastUpdated ?? .distantPast) }) else { return nil }
+        let floor = ListeningChartKind.allCases.map { kind in
+            ListenBrainzStats.listensFloor(entity: kind == .artists ? .artists : .recordings,
+                                           counts: (charts[Self.key(kind, period)] ?? []).map(\.playcount))
+        }.max() ?? 0
+        return ListenBrainzStats.periodListens(activity: a, chart: m, floor: floor)
+    }
+
+    // MARK: - 歌手展开
+
+    /// 歌手榜展开行要的歌。`full` = false 是看歌手榜时的预取:手上没有这一档的歌曲统计才取第 1 页;`full` = true 是点开一行时,
+    /// 往后取到 `artistTracksPool` 条(手上歌曲榜那 500 条先拿来归,接着取后面的)。同一档同一时间只取一份;重取判据同榜单。
+    func loadArtistTracks(period: ListeningChartPeriod, full: Bool, force: Bool = false) {
+        let p = period.rawValue
+        guard !debugComputing, let ep = owner.endpoint, let entries = charts[Self.key(.artists, period)], !entries.isEmpty,
+              let range = ListenBrainzStats.range(forPeriod: p), !artistTracksLoading.contains(p) else { return }
+        let have = recordings[p]
+        let stale = have.map { ListenBrainzStats.needsRefetch(fetchedAt: $0.fetchedAt, lastUpdated: $0.lastUpdated, now: Date()) } ?? true
+        let wanted = full ? Self.artistTracksPool : ListenBrainzStats.maxCount
+        if !force, let have, !stale, have.complete || have.rows.count >= wanted {
+            if artistTracks[p] == nil { recomputeArtistTracks(p) }
+            return
+        }
+        let start = (force || stale) ? 0 : (have?.rows.count ?? 0)
+        let kept = start == 0 ? [] : (have?.rows ?? [])
+        artistTracksFailed.remove(p)
+        artistTracksLoading.insert(p)
+        let e = epoch
+        let limiter = owner.limiter
+        Task { [weak self] in
+            let result = await Self.fetchPages(ep, entity: .recordings, range: range, upTo: wanted, offset: start, limiter: limiter)
+            guard let self, e == self.epoch else { return }
+            self.artistTracksLoading.remove(p)
+            switch result {
+            case .success((.ready(let chart), let complete)):
+                self.recordings[p] = Recordings(rows: kept + chart.rows, complete: complete, fetchedAt: Date(),
+                                                lastUpdated: chart.meta.lastUpdated)
+                self.recomputeArtistTracks(p)
+            case .success((.computing, _)):
+                if self.artistTracks[p] == nil { self.artistTracksFailed.insert(p) }
+            case .failure:
+                self.artistTracksFailed.insert(p)
+                logger.notice("listenbrainz: artist tracks fetch failed period=\(p, privacy: .public)")
+            }
+        }
+    }
+
+    /// 按手上的歌曲统计重新归这一档歌手榜的展开行(后台算,晚到的旧结果丢掉)。
+    private func recomputeArtistTracks(_ p: String) {
+        guard let period = ListeningChartPeriod(rawValue: p), let entries = charts[Self.key(.artists, period)],
+              let rec = recordings[p] else { return }
+        let artists = entries.map { ListenBrainzStats.ChartArtist(name: $0.name, mbid: $0.mbid) }
+        let token = UUID()
+        artistTracksTokens[p] = token
+        let e = epoch
+        Task { [weak self] in
+            let (batch, ids) = await Task.detached(priority: .utility) { () -> (ArtistTracksBatch, [String: String]) in
+                var ids: [String: String] = [:]
+                for r in rec.rows { if let m = r.mbid, ids[r.artist + "\u{1F}" + r.name] == nil { ids[r.artist + "\u{1F}" + r.name] = m } }
+                return (ListenBrainzStats.artistTracks(artists: artists, recordings: rec.rows, complete: rec.complete), ids)
+            }.value
+            guard let self, e == self.epoch, self.artistTracksTokens[p] == token else { return }
+            self.recordingMBIDs[p] = ids
+            if self.artistTracks[p] != batch { self.artistTracks[p] = batch }
+        }
+    }
+
+    /// 展开行里一首歌的 MusicBrainz 录音页;没有录音 MBID 时 nil。
+    func artistTrackURL(period: ListeningChartPeriod, track: ArtistTopTracks.Track) -> URL? {
+        ListenBrainzStats.pageURL(entity: .recordings, mbid: recordingMBIDs[period.rawValue]?[track.artist + "\u{1F}" + track.name])
+    }
+
+    // MARK: - 头像、本机封面
+
+    /// 让引擎查一批歌手头像(同 Last.fm 那份:一个进程最多 10 个名字,几批依次跑;失败的名字下次再查)。
+    func resolveAvatars(names: [String]) {
+        let missing = names.filter { artistAvatars[$0] == nil && !avatarRequested.contains($0) }
+        guard !missing.isEmpty, owner.endpoint != nil else { return }
+        avatarRequested.formUnion(missing)
+        let batches = stride(from: 0, to: missing.count, by: 10).map { Array(missing[$0..<min($0 + 10, missing.count)]) }
+        let enginePath = LyrimusePaths.bundledEnginePath
+        Task.detached(priority: .utility) { [weak self] in
+            for batch in batches {
+                let map = await LastfmStatsService.lookupAvatars(batch, enginePath: enginePath)
+                await self?.avatarsArrived(map, batch: batch)
+            }
+        }
+    }
+
+    private func avatarsArrived(_ map: [String: URL]?, batch: [String]) {
+        guard let map else {
+            avatarRequested.subtract(batch)
+            return
+        }
+        for (name, url) in map { artistAvatars[name] = url }
+        scheduleSave()
+    }
+
+    /// 「显示更多」露出新的行时补头像(专辑 / 歌曲的封面是现成的地址,不用补)。
+    func ensureChartImages(kind: ListeningChartKind, period: ListeningChartPeriod, from: Int, rows: Int) {
+        guard kind == .artists, let entries = charts[Self.key(kind, period)], from < min(rows, entries.count) else { return }
+        resolveAvatars(names: entries[from..<min(rows, entries.count)].map(\.name))
+    }
+
+    /// 没有 Cover Art Archive 封面的专辑 / 歌曲行按本机缓存补封面(查法同 Last.fm 那份,显示的写法查不到再按并进来的写法查)。
+    /// 行和本机缓存都没变就不重算;本机缓存还没解过时交给后台解,解好再来。
+    func refreshLocalCovers() {
+        var wanted: [(key: String, kind: ListeningChartKind, spellings: [(artist: String, name: String)])] = []
+        var seen = Set<String>()
+        for (chartKey, entries) in charts {
+            guard let kind = ListeningChartKind(rawValue: String(chartKey.prefix { $0 != "|" })), kind != .artists else { continue }
+            for e in entries where e.imageURL == nil {
+                let key = ChartAppLinksResolver.key(kind: kind, artist: e.detail, name: e.name)
+                if seen.insert(key).inserted { wanted.append((key, kind, e.spellings)) }
+            }
+        }
+        wanted.sort { $0.key < $1.key }
+        let keys = wanted.map { w in w.key + w.spellings.dropFirst().map { "\u{1}" + $0.artist + "\u{2}" + $0.name }.joined() }
+        let cacheVersion = EnrichCacheReader.decodedContentVersion
+        if let last = localCoversInputs, last.keys == keys, last.cacheVersion == cacheVersion { return }
+        if !wanted.isEmpty, EnrichCacheReader.prepareCoverLookupsInBackground({ [weak self] in self?.refreshLocalCovers() }) { return }
+        localCoversInputs = (keys, cacheVersion)
+        var out: [String: URL] = [:]
+        for w in wanted {
+            let url: URL? = w.kind == .tracks
+                ? w.spellings.lazy.compactMap { EnrichCacheReader.coverURL(artist: $0.artist, title: $0.name, album: "") }.first
+                : w.spellings.lazy.compactMap { EnrichCacheReader.albumCoverURL(artist: $0.artist, album: $0.name) }.first
+            if let url { out[w.key] = url }
+        }
+        if out != localCovers { localCovers = out }
+    }
+
+    func localCover(kind: ListeningChartKind, entry e: ListeningChartEntry) -> URL? {
+        localCovers[ChartAppLinksResolver.key(kind: kind, artist: e.detail, name: e.name)]
     }
 
     /// 回包的行 → 榜单的行:名次、上一期名次、专辑和歌曲的 Cover Art Archive 封面、MBID。
@@ -393,6 +724,14 @@ final class ListenBrainzChartsModel: ObservableObject {
             var item: [String: Any] = ["rows": v.count, "first": v.first.map { "\($0.name) \($0.playcount)" } ?? ""]
             if let u = meta[k]?.lastUpdated { item["lastUpdated"] = ISO8601DateFormatter().string(from: u) }
             if windows[k] != nil { item["comparesPrevious"] = true }
+            if let pool = pools[k] { item["poolRows"] = pool.current.count; item["previousPoolRows"] = pool.previous?.count ?? 0 }
+            let merged = v.filter { !($0.variants ?? []).isEmpty }
+            if !merged.isEmpty {
+                item["mergedRows"] = merged.prefix(5).map { "\($0.name) <- \(($0.variants ?? []).map(\.name).joined(separator: " / "))" }
+            }
+            item["localCovers"] = v.filter { e in localCovers[ChartAppLinksResolver.key(kind: ListeningChartKind(rawValue: String(k.prefix { $0 != "|" })) ?? .tracks,
+                                                                                   artist: e.detail, name: e.name)] != nil }.count
+            item["avatars"] = v.filter { artistAvatars[$0.name] != nil }.count
             chartsOut[k] = item
         }
         var regionsOut: [String: Any] = [:]
@@ -406,6 +745,13 @@ final class ListenBrainzChartsModel: ObservableObject {
             "onThisDay": onThisDay.map { "\($0.yearsAgo)y \($0.total) \($0.top.first?.track.title ?? "")" as Any } ?? NSNull(),
             "onThisDayOutcome": "\(onThisDayOutcome)",
             "debugComputing": debugComputing,
+            "listens": Dictionary(uniqueKeysWithValues: ListeningChartPeriod.allCases.compactMap { p in listens(p).map { (p.rawValue, $0) } }),
+            "artistTracks": artistTracks.mapValues { b in
+                ["artists": b.rows.count, "partial": b.partial,
+                 "first": b.rows.sorted { $0.key < $1.key }.first.map { "\($0.key): \($0.value.tracks.prefix(3).map(\.name).joined(separator: " / "))" } ?? ""] as [String: Any]
+            },
+            "artistTracksLoading": Array(artistTracksLoading).sorted(),
+            "recordingRows": recordings.mapValues { $0.rows.count },
         ]
     }
 }

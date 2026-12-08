@@ -1036,6 +1036,7 @@
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Link do ranking completo no Last.fm ou ListenBrainz";
 "在 Last.fm 网站查看主页" = "Ver meu perfil no Last.fm";
 "在 ListenBrainz 上喜欢" = "Curtir no ListenBrainz";
+"在 ListenBrainz 上打开" = "Abrir no ListenBrainz";
 "在 ListenBrainz 上查看" = "Ver no ListenBrainz";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Importe seu histórico do Last.fm no site do ListenBrainz; audições de períodos já enviados podem ser registradas duas vezes";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "No Telegram, envie /newbot para @BotFather para criar um bot e cole o token recebido em “Token do bot”. Depois envie uma mensagem ao seu bot e abra https://api.telegram.org/bot<seu token>/getUpdates em um navegador. O id dentro de chat é o seu ID do chat";

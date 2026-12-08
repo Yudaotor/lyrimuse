@@ -2861,12 +2861,16 @@ final class LastfmStatsService: ObservableObject {
 
     /// 把榜单上合并后露出的专辑、歌曲连同并进来的其它写法交给引擎预取 Spotify 链接(PlatformPagesWanted)。
     /// 近期时段在前、名次在前,跟引擎查的先后一致。内容没变不重写。
-    private func writePlatformPagesWanted() {
+    /// 两个服务的榜单一起写(Last.fm 的在前),ListenBrainz 榜单变了也调。
+    func writePlatformPagesWanted() {
         var albums: [PlatformPagesWanted.Item] = []
         var tracks: [PlatformPagesWanted.Item] = []
-        for period in Period.allCases {
-            for e in chart(.albums, period) ?? [] { albums += e.spellings.map { .init(artist: $0.artist, name: $0.name) } }
-            for e in chart(.tracks, period) ?? [] { tracks += e.spellings.map { .init(artist: $0.artist, name: $0.name) } }
+        let lb = ListenBrainzStatsService.shared
+        for source in [{ self.chart($0, $1) }, { lb.chart($0, $1) }] as [(ChartKind, Period) -> [ChartEntry]?] {
+            for period in Period.allCases {
+                for e in source(.albums, period) ?? [] { albums += e.spellings.map { .init(artist: $0.artist, name: $0.name) } }
+                for e in source(.tracks, period) ?? [] { tracks += e.spellings.map { .init(artist: $0.artist, name: $0.name) } }
+            }
         }
         let wanted = PlatformPagesWanted(albums: albums, tracks: tracks)
         guard wanted != platformPagesWantedWritten else { return }
@@ -4738,11 +4742,24 @@ final class LastfmStatsService: ObservableObject {
         }
         let enginePath = LyrimusePaths.bundledEnginePath
         Task.detached(priority: .utility) {
-            for batch in batches { await Self.runAvatarLookup(batch, enginePath: enginePath) }
+            for batch in batches {
+                let map = await Self.lookupAvatars(batch, enginePath: enginePath)
+                await MainActor.run {
+                    let svc = LastfmStatsService.shared
+                    guard let map else {
+                        svc.avatarRequested.subtract(batch)
+                        return
+                    }
+                    for (name, url) in map { svc.artistAvatars[name] = url }
+                    svc.scheduleSnapshotSave()
+                }
+            }
         }
     }
 
-    private nonisolated static func runAvatarLookup(_ missing: [String], enginePath: String) async {
+    /// 引擎 `artist-avatars` 查一批(最多 10 个)歌手头像:名字 → 头像地址,查不到的名字不在结果里;进程起不来、输出认不出时 nil。
+    /// 两个服务的歌手榜共用。
+    nonisolated static func lookupAvatars(_ missing: [String], enginePath: String) async -> [String: URL]? {
         do {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: enginePath)
@@ -4757,8 +4774,7 @@ final class LastfmStatsService: ObservableObject {
                 try process.run()
             } catch {
                 logger.notice("artist-avatars: launch failed: \(error.localizedDescription, privacy: .public)")
-                await MainActor.run { LastfmStatsService.shared.avatarRequested.subtract(missing) }
-                return
+                return nil
             }
             let stderrDrain = PipeDrain(errPipe.fileHandleForReading)
             // 看门狗:冷缓存串行解析 10 个名字最坏约一分钟(每名 6s 超时),75 秒兜底,
@@ -4773,15 +4789,13 @@ final class LastfmStatsService: ObservableObject {
             guard let map = try? JSONSerialization.jsonObject(with: data) as? [String: String] else {
                 let err = String(data: stderrDrain.wait(), encoding: .utf8)?.prefix(300) ?? ""
                 logger.notice("artist-avatars failed (exit \(process.terminationStatus)): \(String(err), privacy: .public)")
-                await MainActor.run { LastfmStatsService.shared.avatarRequested.subtract(missing) }
-                return
+                return nil
             }
-            await MainActor.run {
-                for (name, url) in map where !url.isEmpty {
-                    if let u = URL(string: url) { LastfmStatsService.shared.artistAvatars[name] = u }
-                }
-                LastfmStatsService.shared.scheduleSnapshotSave()
+            var out: [String: URL] = [:]
+            for (name, url) in map where !url.isEmpty {
+                if let u = URL(string: url) { out[name] = u }
             }
+            return out
         }
     }
 

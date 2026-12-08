@@ -1704,11 +1704,14 @@ struct ListeningChartCardKeys {
                                                      kind: "settings:listenBrainzChartKind",
                                                      period: "settings:listenBrainzChartPeriod",
                                                      rows: "settings:listenBrainzChartRows")
+
+    /// `debug/stats-view?expand=` 展开 / 收起歌手榜某一行:`object` 是那张卡的 `kind` 键,`userInfo["artist"]` 是歌手名(空 = 收起)。
+    static let debugExpand = Notification.Name("lyrimuse.debug.chartExpandArtist")
 }
 
-/// 两个详情页「榜单」段的那张卡:时段、种类、Top N,名次升降,卡底概况。数据读 `ListeningStatsSource`,两个服务共用一份视图。
-/// Last.fm 才有的几样按服务开:歌手行点开看他的歌(引擎 artist-tracks)、右键进 App 打开、头像和本机封面兜底、卡底总次数;
-/// ListenBrainz 那边行点了打开它的实体页,卡底写「统计更新于 X」,还没算出来的档写「统计还在计算」。见 12 章决策 128。
+/// 两个详情页「榜单」段的那张卡:时段、种类、Top N,名次升降,歌手行点开看他的歌,右键进 App 打开,头像和本机封面兜底,
+/// 卡底概况。数据读 `ListeningStatsSource`,两个服务共用一份视图。ListenBrainz 的统计离线算:卡底 ⓘ 说口径和更新时刻,
+/// 还没算出来的档写「统计还在计算」。见 12 章决策 128、132。
 struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View {
     @ObservedObject var stats: Stats
     /// 歌手榜展开的那一行(歌手名)、点过「显示 10 首」的歌手:宿主持有,切到别的段再回来不收起。
@@ -1719,6 +1722,8 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
     @AppStorage private var periodRaw: String
     /// 「听得最多」露出几行:标题旁「Top N」选的档位(ChartVisibleRows.choices),记住。
     @AppStorage private var chartRowsRaw: Int
+    /// 这张卡的种类键,认 `debug/stats-view?expand=` 是不是发给自己的。
+    private let kindKey: String
 
     init(stats: Stats, keys: ListeningChartCardKeys, expandedArtist: Binding<String?>, artistShowsTen: Binding<Set<String>>) {
         _stats = ObservedObject(wrappedValue: stats)
@@ -1728,10 +1733,9 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
         _kindRaw = AppStorage(wrappedValue: ListeningChartKind.artists.rawValue, keys.kind)
         _periodRaw = AppStorage(wrappedValue: ListeningChartPeriod.month.rawValue, keys.period)
         _chartRowsRaw = AppStorage(wrappedValue: ChartVisibleRows.initial, keys.rows)
+        kindKey = keys.kind
     }
 
-    /// Last.fm 才有的那几样(歌手展开、右键链接、头像和封面兜底)。
-    private var lastfm: LastfmStatsService? { stats as? LastfmStatsService }
     private var chartVisibleRows: Int { ChartVisibleRows.clamped(chartRowsRaw) }
     private var kind: ListeningChartKind { .init(rawValue: kindRaw) ?? .artists }
     private var period: ListeningChartPeriod { .init(rawValue: periodRaw) ?? .month }
@@ -1835,7 +1839,12 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
             if !chartCollapsed { stats.refreshChart(kind: kind, period: period) }
         }
         .task(id: artistTracksPrefetchID) {
-            if artistTracksPrefetchID != nil { lastfm?.loadArtistTracks(period: period, full: false) }
+            if artistTracksPrefetchID != nil { stats.loadArtistTracks(period: period, full: false, force: false) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ListeningChartCardKeys.debugExpand)) { note in
+            guard note.object as? String == kindKey, let name = note.userInfo?["artist"] as? String else { return }
+            expandedArtist = name.isEmpty ? nil : name
+            if !name.isEmpty { stats.loadArtistTracks(period: period, full: true, force: false) }
         }
     }
 
@@ -1849,7 +1858,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
 
     private func fillVisibleChartImages() {
         if chartVisibleRows > ChartVisibleRows.initial {
-            lastfm?.ensureChartImages(kind: kind, period: period, from: ChartVisibleRows.initial, rows: chartVisibleRows)
+            stats.ensureChartImages(kind: kind, period: period, from: ChartVisibleRows.initial, rows: chartVisibleRows)
         }
     }
 
@@ -1869,19 +1878,20 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                     expandedArtist = nil
                 }
                 chartRowsRaw = next
-                if next > previous { lastfm?.ensureChartImages(kind: kind, period: period, from: previous, rows: next) }
+                if next > previous { stats.ensureChartImages(kind: kind, period: period, from: previous, rows: next) }
             }
         )
     }
 
-    /// 歌手榜某一行展开后的内容:这段时间听这位歌手最多的 5 首(可以再露出到 10 首),底部是共几首和
-    /// Last.fm 链接。歌来自 lastfm?.loadArtistTracks;还在取的时候先显示已经到手的前几首。
+    /// 歌手榜某一行展开后的内容:这段时间听这位歌手最多的 5 首(可以再露出到 10 首),底部是这位歌手在服务上的页面。
+    /// 歌来自 `stats.loadArtistTracks`;还在取的时候先显示已经到手的前几首。
     @ViewBuilder
     private func artistTracksPanel(_ e: ListeningChartEntry, indent: CGFloat) -> some View {
-        let batch = lastfm?.artistTracksBatch(period)
+        let batch = stats.artistTracksBatch(period)
         let top = batch?.rows[e.name]
         let limit = artistShowsTen.contains(e.name) ? 10 : 5
-        let loading = (lastfm?.artistTracksLoading.contains(period.rawValue) ?? false)
+        let loading = stats.artistTracksPending(period)
+        let entryURL = stats.chartEntryURL(kind: .artists, entry: e)
         VStack(alignment: .leading, spacing: 0) {
             if let top, !top.tracks.isEmpty {
                 let shown = Array(top.tracks.prefix(limit))
@@ -1895,8 +1905,8 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                         Text(L10n.t("正在读取其余歌曲…"))
                             .font(.system(size: 10.5)).foregroundStyle(.secondary)
                             .padding(.leading, indent + 24).padding(.vertical, 3)
-                    } else if (lastfm?.artistTracksFailed.contains(period.rawValue) ?? false) {
-                        Button(L10n.t("重试")) { lastfm?.loadArtistTracks(period: period, full: true, force: true) }
+                    } else if stats.artistTracksDidFail(period) {
+                        Button(L10n.t("重试")) { stats.loadArtistTracks(period: period, full: true, force: true) }
                             .buttonStyle(.link).font(.system(size: 10.5))
                             .padding(.leading, indent + 24).padding(.vertical, 3)
                     }
@@ -1909,10 +1919,10 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                 }
                 .redacted(reason: .placeholder)
                 .padding(.leading, indent + 24).padding(.vertical, 4)
-            } else if (lastfm?.artistTracksFailed.contains(period.rawValue) ?? false) {
+            } else if stats.artistTracksDidFail(period) {
                 HStack(spacing: 8) {
                     Text(L10n.t("加载失败")).font(.system(size: 11)).foregroundStyle(.secondary)
-                    Button(L10n.t("重试")) { lastfm?.loadArtistTracks(period: period, full: true, force: true) }
+                    Button(L10n.t("重试")) { stats.loadArtistTracks(period: period, full: true, force: true) }
                         .buttonStyle(.link).font(.system(size: 11))
                 }
                 .padding(.leading, indent + 24).padding(.vertical, 4)
@@ -1925,10 +1935,12 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                 if let top, limit < 10, top.tracks.count > limit {
                     Button(L10n.t("显示 10 首")) { artistShowsTen.insert(e.name) }.buttonStyle(.link)
                 }
-                Button(L10n.t("在 Last.fm 上打开") + " ↗") {
-                    if let url = LastfmStatsSection.lastfmURL(kind: .artists, entry: e) { NSWorkspace.shared.open(url) }
+                if let entryURL {
+                    Button((stats.service == .lastfm ? L10n.t("在 Last.fm 上打开") : L10n.t("在 ListenBrainz 上打开")) + " ↗") {
+                        NSWorkspace.shared.open(entryURL)
+                    }
+                    .buttonStyle(.link)
                 }
-                .buttonStyle(.link)
             }
             .font(.system(size: 10.5))
             .padding(.leading, indent + 24)
@@ -1940,11 +1952,11 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
     }
 
     /// 展开区里的一首歌。合唱署名在歌名后面用小字标出完整署名(跟行上的名字一样时不标,比如本名就带「&」的乐队);
-    /// 点一下打开这首歌的 Last.fm 页。
+    /// 点一下打开这首歌在服务上的页面(`artistTrackURL`)。
     private func artistTrackRow(index: Int, track t: ArtistTopTracks.Track, rowName: String,
                                 maxCount: Int, indent: CGFloat) -> some View {
         Button {
-            if let url = LastfmStatsSection.trackURL(artist: t.artist, title: t.name) { NSWorkspace.shared.open(url) }
+            if let url = stats.artistTrackURL(period: period, track: t) { NSWorkspace.shared.open(url) }
         } label: {
             HStack(spacing: 10) {
                 Text("\(index)")
@@ -1981,15 +1993,16 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
         let maxCount = max(entries.map(\.playcount).max() ?? 1, 1)
         return VStack(spacing: 0) {
             ForEach(entries) { e in
-                let expanded = interactive && kind == .artists && lastfm != nil && expandedArtist == e.name
+                let expanded = interactive && kind == .artists && expandedArtist == e.name
+                let links = stats.appLinks(kind: kind, entry: e)
                 Button {
                     guard interactive else { return }
-                    // Last.fm 的歌手行点一下是展开 / 收起它听得最多的歌,Last.fm 链接挪进展开区底部;别的行打开实体页。
-                    if kind == .artists, lastfm != nil {
+                    // 歌手行点一下是展开 / 收起它听得最多的歌,实体页链接挪进展开区底部;别的行打开实体页。
+                    if kind == .artists {
                         withAnimation(.easeInOut(duration: 0.15)) {
                             expandedArtist = expandedArtist == e.name ? nil : e.name
                         }
-                        lastfm?.loadArtistTracks(period: period, full: true)
+                        stats.loadArtistTracks(period: period, full: true, force: false)
                     } else if let url = stats.chartEntryURL(kind: kind, entry: e) {
                         NSWorkspace.shared.open(url)
                     }
@@ -2023,7 +2036,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                         .font(.system(size: 11, weight: .semibold, design: .rounded)).monospacedDigit()
                         .foregroundStyle(.secondary)
                         .frame(width: 64, alignment: .trailing)
-                    if kind == .artists, lastfm != nil {
+                    if kind == .artists {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(expanded ? Color.accentColor : Color.secondary.opacity(0.6))
@@ -2039,10 +2052,10 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                 .buttonStyle(.plain)
                 .disabled(!interactive)
                 .rowHoverHighlight(enabled: interactive)
-                .modifier(ChartRowContextMenu(enabled: interactive && LastfmStatsSection.appLinksHaveMenu(lastfm?.appLinks(kind: kind, entry: e),
+                .modifier(ChartRowContextMenu(enabled: interactive && LastfmStatsSection.appLinksHaveMenu(links,
                                                                                          track: LastfmStatsSection.lxTrack(kind: kind, entry: e),
                                                                                          search: LastfmStatsSection.lxSearch(kind: kind, entry: e))) {
-                    LastfmStatsSection.appLinksMenu(lastfm?.appLinks(kind: kind, entry: e), artistName: e.name, track: LastfmStatsSection.lxTrack(kind: kind, entry: e),
+                    LastfmStatsSection.appLinksMenu(links, artistName: e.name, track: LastfmStatsSection.lxTrack(kind: kind, entry: e),
                                       search: LastfmStatsSection.lxSearch(kind: kind, entry: e))
                 })
                 if expanded {
@@ -2073,8 +2086,8 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
     }
 
     /// 卡底一行:左边概况,右边 ⓘ 说明升降箭头跟哪一段比;上一期一条收听都没有时换成橙色感叹号,说明为什么没有箭头。
-    /// ListenBrainz 的统计是离线算的:左边换成「统计更新于 X」,ⓘ 里先说按 UTC 的自然周、月、年统计,这一档落后太久时换成橙色
-    /// 感叹号、说一句还没重新计算(`ListenBrainzStats.lagging`)。
+    /// ListenBrainz 的统计是离线算的:ⓘ 里先说按 UTC 的自然周、月、年统计和更新时刻(收听合计没取到时左边写「统计更新于 X」),
+    /// 这一档落后太久时换成橙色感叹号、说一句还没重新计算(`ListenBrainzStats.lagging`)。
     @ViewBuilder
     private func chartFooter(summary: String?, window: ListeningChartWindow?) -> some View {
         let natural = stats.footprintNaturalSpans
@@ -2098,7 +2111,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                 if natural {
                     let lagging = ListenBrainzStats.lagging(range: ListenBrainzStats.range(forPeriod: period.rawValue) ?? .allTime,
                                                             lastUpdated: updated, now: Date())
-                    GlassInfoButton(text: naturalNote(window: window, lagging: lagging),
+                    GlassInfoButton(text: naturalNote(window: window, lagging: lagging, updated: summary == nil ? nil : updated),
                                     warning: lagging || window.map { $0.listens == 0 } == true)
                 } else if let window {
                     GlassInfoButton(text: chartWindowNote(window), warning: window.listens == 0)
@@ -2110,9 +2123,10 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
         }
     }
 
-    /// ListenBrainz 卡底 ⓘ 里的几句:统计口径、落后时的说明、升降对比的是哪一段。
-    private func naturalNote(window: ListeningChartWindow?, lagging: Bool) -> String {
+    /// ListenBrainz 卡底 ⓘ 里的几句:统计口径、更新时刻(左边写着概况时)、落后时的说明、升降对比的是哪一段。
+    private func naturalNote(window: ListeningChartWindow?, lagging: Bool, updated: Date?) -> String {
         var lines = [L10n.t("按 UTC 时间的自然周、月、年统计")]
+        if let updated { lines.append(String(format: L10n.t("统计更新于 %@"), LastfmStatsSection.coarseRelative(updated))) }
         if lagging { lines.append(L10n.t("ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来")) }
         if let window { lines.append(chartWindowNote(window)) }
         return lines.joined(separator: "\n")
@@ -2174,16 +2188,14 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
     private func thumb(for e: ListeningChartEntry) -> some View {
         // 歌手榜(detail 为空的就是歌手行)优先用引擎解析的真头像,圆形;
         // 还没解析出来/查不到时落回首字母色块 —— 头像是异步补上的,先字母后照片。
-        // 歌曲榜(detail 非空、imageURL 为 nil 的行):用 track.getInfo 补出来的专辑封面;Last.fm 那边没有时
-        // (歌曲没挂专辑、专辑页没图),歌曲 / 专辑都退到本机缓存的封面
-        if e.imageURL == nil, !e.detail.isEmpty,
-           let cover = lastfm?.trackCovers["\(e.detail)|\(e.name)"] ?? lastfm?.chartLocalCover(kind: kind, entry: e) {
+        // 专辑 / 歌曲榜(detail 非空、imageURL 为 nil 的行):服务补出来的封面,没有时退到本机缓存的封面(`chartCover`)
+        if e.imageURL == nil, !e.detail.isEmpty, let cover = stats.chartCover(kind: kind, entry: e) {
             CachedImage(url: cover) {
                 RoundedRectangle(cornerRadius: 6).fill(.quaternary)
             }
             .frame(width: 30, height: 30)
             .clipShape(RoundedRectangle(cornerRadius: 6))
-        } else if e.imageURL == nil, e.detail.isEmpty, let avatar = lastfm?.artistAvatars[e.name] {
+        } else if e.imageURL == nil, e.detail.isEmpty, let avatar = stats.artistAvatar(e.name) {
             CachedImage(url: avatar) {
                 Circle().fill(LastfmStatsSection.stableColor(for: e.name))
             }

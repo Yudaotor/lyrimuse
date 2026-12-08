@@ -85,11 +85,16 @@ final class ListenBrainzStatsService: ObservableObject {
     /// 第一页最新那条收听就是本机这一次(长歌放到一半已经交了)时它的 id:列表不另显示这一行,由「正在播放」那一行代表
     /// (`RecentLivePlay.absorbs`)。「正在播放」那一行自己算好写回来,同 Last.fm 的 `liveAbsorbedRecentID`。
     @Published var liveAbsorbedRecentID: String?
-    /// 最近记录每一行、「正在播放」那一行能直接进 App 打开的目标(右键菜单),键见 `ChartAppLinksResolver.key`。
+    /// 榜单每一行、最近记录每一行、「正在播放」那一行能直接进 App 打开的目标(右键菜单),键见 `ChartAppLinksResolver.key`。
     @Published private(set) var appLinks: [String: ChartAppLinks] = [:]
     private var appLinksInputs: ChartAppLinksResolver.Inputs?
-    /// 「统计」段此刻在不在屏上(挂着、且设置窗口看得见)。不在时不算:建链接索引要几百毫秒主线程。
+    /// 「统计」「榜单」段此刻在不在屏上(挂着、且设置窗口看得见)。不在时不算:建链接索引要几百毫秒主线程。
     private var appLinksOnScreen = false
+    /// 正挂在看得见的窗口里、要右键链接的地方;一处都没有时 `appLinksOnScreen` 为 false。
+    private var appLinksSurfaces: Set<AppLinksSurface> = []
+
+    /// 要右键链接的地方:「统计」段的最近记录、「榜单」段的榜单卡。各自登记,切段时谁先出现、谁先消失都不影响。
+    enum AppLinksSurface { case recent, chart }
     @Published private(set) var recentPage = 1
     @Published private(set) var recentTotalPages = 1
     @Published private(set) var recentPaging = false
@@ -150,7 +155,10 @@ final class ListenBrainzStatsService: ObservableObject {
         aliasSub = LastfmStatsService.shared.$localAliasRevision
             .dropFirst()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.history.aliasTablesChanged() }
+            .sink { [weak self] _ in
+                self?.history.aliasTablesChanged()
+                self?.chartsModel.aliasTablesChanged()
+            }
     }
 
     /// 请求发往哪里:本机假服务器,或配置里的 `api_root` + 已保存的用户名和令牌(两样都在才算连着,同听歌报告、
@@ -603,10 +611,12 @@ final class ListenBrainzStatsService: ObservableObject {
 
     // MARK: - 右键菜单的链接
 
-    func setAppLinksOnScreen(_ onScreen: Bool) {
-        guard onScreen != appLinksOnScreen else { return }
-        appLinksOnScreen = onScreen
-        if onScreen {
+    func setAppLinksOnScreen(_ onScreen: Bool, surface: AppLinksSurface) {
+        if onScreen { appLinksSurfaces.insert(surface) } else { appLinksSurfaces.remove(surface) }
+        let next = !appLinksSurfaces.isEmpty
+        guard next != appLinksOnScreen else { return }
+        appLinksOnScreen = next
+        if next {
             refreshAppLinks()
         } else {
             // 算好的 appLinks 留着:行和缓存版本都没变时直接用,变了本来就要按新版本重建。
@@ -618,11 +628,21 @@ final class ListenBrainzStatsService: ObservableObject {
         appLinks[ChartAppLinksResolver.key(kind: .tracks, artist: artist, name: title)]
     }
 
-    /// 给当前这页最近记录和「正在播放」那一行算一遍(查法同 Last.fm 那份,`ChartAppLinksResolver`)。不在屏上不算;
-    /// 行、本机缓存、平台主页缓存、别名表都没变就不重算;本机缓存还没解过时交给后台解,解好再来。
+    /// 给全部榜单行、当前这页最近记录和「正在播放」那一行算一遍(查法同 Last.fm 那份,`ChartAppLinksResolver`),顺带补榜单的本机封面。
+    /// 不在屏上不算;行、本机缓存、平台主页缓存、别名表都没变就不重算;本机缓存还没解过时交给后台解,解好再来。
     func refreshAppLinks() {
         guard appLinksOnScreen else { return }
+        chartsModel.refreshLocalCovers()
         var rows: [String: ChartAppLinksResolver.Row] = [:]
+        if !chartsModel.debugComputing {
+            for (chartKey, entries) in chartsModel.charts {
+                guard let kind = ListeningChartKind(rawValue: String(chartKey.prefix { $0 != "|" })) else { continue }
+                for e in entries {
+                    rows[ChartAppLinksResolver.key(kind: kind, artist: e.detail, name: e.name)] =
+                        .init(kind: kind, artist: e.detail, name: e.name, variants: e.variants ?? [], mbid: e.mbid)
+                }
+            }
+        }
         for t in [nowPlaying].compactMap({ $0 }) + recent {
             let key = ChartAppLinksResolver.key(kind: .tracks, artist: t.artist, name: t.title)
             if rows[key] == nil { rows[key] = .init(kind: .tracks, artist: t.artist, name: t.title) }
@@ -786,7 +806,24 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     }
     func refreshChart(kind: ListeningChartKind, period: ListeningChartPeriod) { chartsModel.refreshChart(kind: kind, period: period) }
     func chartPeriodName(_ period: ListeningChartPeriod) -> String { period.naturalName }
-    func listens(_ period: ListeningChartPeriod) -> Int? { nil }
+    func listens(_ period: ListeningChartPeriod) -> Int? { chartsModel.debugComputing ? nil : chartsModel.listens(period) }
+    func appLinks(kind: ListeningChartKind, entry e: ListeningChartEntry) -> ChartAppLinks? {
+        appLinks[ChartAppLinksResolver.key(kind: kind, artist: e.detail, name: e.name)]
+    }
+    func chartCover(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL? { chartsModel.localCover(kind: kind, entry: entry) }
+    func artistAvatar(_ name: String) -> URL? { chartsModel.artistAvatars[name] }
+    func ensureChartImages(kind: ListeningChartKind, period: ListeningChartPeriod, from: Int, rows: Int) {
+        chartsModel.ensureChartImages(kind: kind, period: period, from: from, rows: rows)
+    }
+    func artistTracksBatch(_ period: ListeningChartPeriod) -> ArtistTracksBatch? { chartsModel.artistTracks[period.rawValue] }
+    func artistTracksPending(_ period: ListeningChartPeriod) -> Bool { chartsModel.artistTracksLoading.contains(period.rawValue) }
+    func artistTracksDidFail(_ period: ListeningChartPeriod) -> Bool { chartsModel.artistTracksFailed.contains(period.rawValue) }
+    func loadArtistTracks(period: ListeningChartPeriod, full: Bool, force: Bool) {
+        chartsModel.loadArtistTracks(period: period, full: full, force: force)
+    }
+    func artistTrackURL(period: ListeningChartPeriod, track: ArtistTopTracks.Track) -> URL? {
+        chartsModel.artistTrackURL(period: period, track: track)
+    }
     func chartEntryURL(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL? {
         guard let entity = ListenBrainzStats.Entity(chartKind: kind.rawValue) else { return nil }
         return ListenBrainzStats.pageURL(entity: entity, mbid: entry.mbid)

@@ -117,7 +117,7 @@ public enum ListenBrainzStats {
         statsURL(root: root, user: user, path: "artist-map", query: [URLQueryItem(name: "range", value: range.rawValue)])
     }
 
-    private static func statsURL(root: String, user: String, path: String, query: [URLQueryItem]) -> URL? {
+    static func statsURL(root: String, user: String, path: String, query: [URLQueryItem]) -> URL? {
         let name = user.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty,
               let encoded = name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"))),
@@ -148,13 +148,19 @@ public enum ListenBrainzStats {
         /// 这一行实体的 MBID(歌手 / 专辑组 / 录音),没映射上 nil。
         public let mbid: String?
         public let caaReleaseMBID: String?
+        /// 专辑、歌曲行署名里各位歌手的 MBID(`artist_mbids`)和各自的署名写法(`artists[].artist_credit_name`);歌手榜为空。
+        public let artistMBIDs: [String]
+        public let credits: [String]
 
-        public init(name: String, artist: String, count: Int, mbid: String? = nil, caaReleaseMBID: String? = nil) {
+        public init(name: String, artist: String, count: Int, mbid: String? = nil, caaReleaseMBID: String? = nil,
+                    artistMBIDs: [String] = [], credits: [String] = []) {
             self.name = name
             self.artist = artist
             self.count = count
             self.mbid = mbid
             self.caaReleaseMBID = caaReleaseMBID
+            self.artistMBIDs = artistMBIDs
+            self.credits = credits
         }
 
         /// 跟上一期对齐的键:同一实体的 MBID 优先,没有时按署名 + 名称(不分大小写)。
@@ -200,18 +206,18 @@ public enum ListenBrainzStats {
         case computing
     }
 
-    private static func payload(_ data: Data) -> [String: Any]? {
+    static func payload(_ data: Data) -> [String: Any]? {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         return object["payload"] as? [String: Any]
     }
 
-    private static func int(_ value: Any?) -> Int? {
+    static func int(_ value: Any?) -> Int? {
         if let n = value as? NSNumber { return n.intValue }
         if let s = value as? String { return Int(s) }
         return nil
     }
 
-    private static func date(_ value: Any?) -> Date? {
+    static func date(_ value: Any?) -> Date? {
         guard let n = int(value), n > 0 else { return nil }
         return Date(timeIntervalSince1970: TimeInterval(n))
     }
@@ -240,8 +246,11 @@ public enum ListenBrainzStats {
         let rows: [Row] = list.compactMap { raw in
             guard let name = text(raw[entity.nameKey]) else { return nil }
             let artist = entity == .artists ? "" : (text(raw["artist_name"]) ?? "")
+            let credits = entity == .artists ? [] : ((raw["artists"] as? [[String: Any]]) ?? []).compactMap { text($0["artist_credit_name"]) }
+            let artistMBIDs = entity == .artists ? [] : ((raw["artist_mbids"] as? [Any]) ?? []).compactMap { mbid($0) }
             return Row(name: name, artist: artist, count: max(0, int(raw["listen_count"]) ?? 0),
-                       mbid: mbid(raw[entity.mbidKey]), caaReleaseMBID: mbid(raw["caa_release_mbid"]))
+                       mbid: mbid(raw[entity.mbidKey]), caaReleaseMBID: mbid(raw["caa_release_mbid"]),
+                       artistMBIDs: artistMBIDs, credits: credits)
         }
         let cap = entity == .recordings && (p["range"] as? String) == Range.allTime.rawValue ? 1000 : nil
         return .ready(Chart(rows: rows, meta: meta(p, totalKey: entity.totalKey, cap: cap)))

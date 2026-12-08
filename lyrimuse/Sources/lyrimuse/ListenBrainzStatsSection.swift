@@ -24,12 +24,26 @@ struct ListenBrainzStatsSection: View {
     @State private var expandedRuns: Set<String> = []
     /// 尾格宽度:卡片量出来的这一格在当前语言下最宽能有多宽(同 Last.fm 那张卡)。
     @State private var trailingWidth = recentRowTrailingMinWidth
-    /// 设置窗口看不看得见。右键菜单的链接只在「统计」段挂着、且窗口看得见时才算。
+    /// 设置窗口看不看得见。右键菜单的链接只在「统计」「榜单」段挂着、且窗口看得见时才算。
     @Environment(\.previewHostVisible) private var windowVisible
     /// 足迹段热力图的年份,0 = 最近一个有数据的年。
     @State private var heatmapYear = 0
     @State private var expandedArtist: String?
     @State private var artistShowsTen: Set<String> = []
+
+    /// 一处要右键链接的地方挂上 / 撤下、窗口看得见与否,登记给服务(`setAppLinksOnScreen(_:surface:)`)。
+    private struct AppLinksOnScreen: ViewModifier {
+        let stats: ListenBrainzStatsService
+        let surface: ListenBrainzStatsService.AppLinksSurface
+        let visible: Bool
+
+        func body(content: Content) -> some View {
+            content
+                .onAppear { stats.setAppLinksOnScreen(visible, surface: surface) }
+                .onDisappear { stats.setAppLinksOnScreen(false, surface: surface) }
+                .onChange(of: visible) { _, visible in stats.setAppLinksOnScreen(visible, surface: surface) }
+        }
+    }
 
     private static let coverSize: CGFloat = 30
     private static let coverRadius: CGFloat = 7
@@ -42,14 +56,15 @@ struct ListenBrainzStatsSection: View {
                 .settingsPolling(every: 60, runsOnAppear: true) { stats.refreshBaseline() }
                 // 本机缓存自己会变(引擎补上链接、封面):输入没变时只是一次比较。
                 .settingsPolling(every: 10) { stats.refreshAppLinks() }
-                .onAppear { stats.setAppLinksOnScreen(windowVisible) }
-                .onDisappear { stats.setAppLinksOnScreen(false) }
-                .onChange(of: windowVisible) { _, visible in stats.setAppLinksOnScreen(visible) }
+                .modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible))
             historyCard
                 .task(id: stats.user ?? "") { history.ensureSynced(force: false) }
         case .chart:
             ListeningChartCard(stats: stats, keys: .listenBrainz, expandedArtist: $expandedArtist, artistShowsTen: $artistShowsTen)
                 .background { LastfmGlassGlow() }
+                // 右键链接、本机封面兜底同「统计」段一样按 10 秒比一次输入。
+                .settingsPolling(every: 10) { stats.refreshAppLinks() }
+                .modifier(AppLinksOnScreen(stats: stats, surface: .chart, visible: windowVisible))
         case .footprint:
             ListeningFootprintView(stats: stats, keys: .listenBrainz, heatmapYear: $heatmapYear)
                 // 那年今日要等收听历史汇总建成(要靠日桶挑哪几天去取),建成之前这一轮是空操作,2 分钟后再来;跨零点也靠它。
