@@ -838,6 +838,18 @@ enum DebugDeepLinks {
         case let .listenBrainzLink(preview):
             ListenBrainzLinkPreviewStore.shared.set(preview)
             logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")
+        case let .listenBrainzStats(preview):
+            ListenBrainzStatsService.shared.setDebugPreview(preview)
+            logger.notice("debug listenbrainz stats preview=\(preview?.rawValue ?? "auto", privacy: .public)")
+        case let .listeningSource(source, lastfm, listenBrainz):
+            // 每一项:nil = 没带、不动;"off" = 交还;别的是盖上去的值。
+            func account(_ v: String?) -> Bool?? { v.map { $0 == "off" ? nil : $0 == "1" } }
+            let preference: ListeningStatsSourcePreference?? = source.map { $0 == "off" ? nil : ListeningStatsSourcePreference(rawValue: $0) }
+            ListeningStatsHub.shared.setDebugOverride(preference: preference, lastfm: account(lastfm), listenBrainz: account(listenBrainz))
+            logger.notice("debug listening source source=\(source ?? "-", privacy: .public) lastfm=\(lastfm ?? "-", privacy: .public) listenbrainz=\(listenBrainz ?? "-", privacy: .public)")
+        case let .listenBrainzRetry(count, minutes):
+            ListenBrainzSubmitStatusWatcher.shared.setRetryDebugOverride(count: count, minutes: minutes)
+            logger.notice("debug listenbrainz retry override count=\(count.map(String.init) ?? "off", privacy: .public) minutes=\(minutes, privacy: .public)")
         case let .lastfmBuiltin(rejected):
             LastfmMirrorStatusWatcher.shared.setBuiltinDebugOverride(rejected: rejected)
             logger.notice("debug lastfm builtin override=\(rejected.map { $0 ? "rejected" : "ok" } ?? "auto", privacy: .public)")
@@ -918,7 +930,8 @@ enum DebugDeepLinks {
                 "debugOverrideSince": since(watcher.debugOverride),
                 "dismissedSince": watcher.dismissedSince.map { $0 as Any } ?? NSNull(),
                 "configured": config.isListenBrainzConfigured, "readable": config.isListenBrainzReadable,
-                "preview": ListenBrainzLinkPreviewStore.shared.state?.rawValue ?? NSNull()]
+                "preview": ListenBrainzLinkPreviewStore.shared.state?.rawValue ?? NSNull(),
+                "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull()]
     }
 
     /// debug/state 的 stateFiles.lastfmMirror:状态文件、调试覆盖,以及内置 key 那几项(被拒的是哪把 key、内置 key 的状态、
@@ -1129,6 +1142,7 @@ enum DebugDeepLinks {
                 "relayPush": String(describing: RelayPushStatusWatcher.shared.verdict),
                 "lastfmStats": LastfmStatsService.shared.debugState,
                 "lastfmLocalRecent": LastfmLocalRecentStore.shared.debugState,
+                "listeningStats": ListeningStatsHub.shared.debugState,
                 "wordFormatSwitch": String(describing: LyricsWordFormatSwitchMonitor.shared.display),
                 "loginItem": LoginItemManager.shared.lastStatus.map { String(describing: $0) as Any } ?? NSNull(),
             ],

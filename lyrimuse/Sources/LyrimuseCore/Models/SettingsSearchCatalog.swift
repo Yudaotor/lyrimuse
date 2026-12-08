@@ -111,6 +111,11 @@ public enum SettingsSearchCatalog {
     public static let discordSectionKey = "np:discordSection"
     /// 同 `lyricsSectionDefault`,对应 `DiscordSection` 的第一个 case。
     public static let discordSectionDefault = "display"
+    /// ListenBrainz 账号页分段(统计 / 规则)的 @AppStorage 键(AccountLinkingTab.swift `ListenBrainzSection`)。界面停在哪一段是
+    /// 机器状态,用 `settings:` 前缀,不随配置导出。
+    public static let listenBrainzSectionKey = "settings:listenBrainzSection"
+    /// 同 `lyricsSectionDefault`,对应 `ListenBrainzSection` 的第一个 case。
+    public static let listenBrainzSectionDefault = "stats"
     /// 「播放器」页分段(播放器 / 联动 / 权限与服务)的 @AppStorage 键(SettingsView.swift `PlayerSettingsTab`)。
     public static let playerSectionKey = "settings:playerSection"
     /// 同 `lyricsSectionDefault`,对应 `PlayerSettingsTab.Section` 的第一个 case。
@@ -368,7 +373,8 @@ public enum SettingsSearchCatalog {
 
     private static func account(_ name: String, path: [String], sectionValue: String? = nil, _ title: String,
                                 kw: [String] = []) -> SettingsSearchEntry {
-        let key = sectionValue == nil ? nil : (name == "discord" ? discordSectionKey : lastfmSectionKey)
+        let key = sectionValue == nil ? nil
+            : (name == "discord" ? discordSectionKey : name == "listenBrainz" ? listenBrainzSectionKey : lastfmSectionKey)
         return SettingsSearchEntry(destination: .account(name), sectionKey: key, sectionValue: sectionValue,
                                    titleKey: title, keywords: kw, pathKeys: path)
     }
@@ -787,6 +793,10 @@ public enum SettingsSearchCatalog {
 
         // ---- 账号 ----
         account("listenBrainz", path: ["ListenBrainz"], "账号信息", kw: ["ListenBrainz", "token", "令牌", "用户名", "连接"]),
+        account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "最近记录",
+                kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "统计来源",
+                kw: ["ListenBrainz", "Last.fm", "数据来源", "停播页", "播放记录", "今日收听", "自动"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "Scrobble 规则", kw: ["Last.fm", "scrobble", "记录", "规则"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "匹配模式", kw: ["Last.fm", "scrobble", "合唱", "歌手", "歌名", "曲名", "繁简", "匹配"]),
         // 「匹配模式」选了「自定义」才出现的两个维度。照样登记:用户搜「繁简」「合唱」时

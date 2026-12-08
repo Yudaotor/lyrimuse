@@ -425,11 +425,8 @@ final class LastfmStatsService: ObservableObject {
         }
     }
 
-    struct Overview: Equatable, Codable {
-        var total: Int
-        var today: Int
-        var week: Int
-    }
+    /// 统计卡的三个数,跟 ListenBrainz 那边共用(Core `ListeningOverview`,存盘键名不变)。
+    typealias Overview = ListeningOverview
 
     struct ChartEntry: Identifiable, Equatable, Codable {
         let rank: Int
@@ -459,25 +456,8 @@ final class LastfmStatsService: ObservableObject {
         let listens: Int
     }
 
-    struct RecentTrack: Identifiable, Equatable, Codable {
-        /// 同一时刻+同一首歌重复出现时的序号(双端同时 scrobble 等罕见情况),几乎恒为 0。
-        ///
-        /// 这里**不能**放"在这批响应里的行号":那样每来一条新 scrobble,后面所有行的
-        /// id 全变,SwiftUI 会把整张列表当成被替换掉、连带把滚动位置顶回去,列表每刷新一次
-        /// 就滑不动 / 滑到一半弹回去。
-        /// 老快照没有这个键,可选类型解码为 nil。
-        var dup: Int?
-        let title: String
-        let artist: String
-        /// scrobble 记录里带的专辑名(可能为空)。用来给同专辑的兄弟曲目共享封面,
-        /// 见 coverURL(for:)。老快照没有这个键,可选类型解码时自动为 nil。
-        var album: String?
-        let imageURL: URL?
-        /// nil = 这行是"正在播放"(Last.fm 把 nowplaying 行的 date 整个省掉)。
-        let date: Date?
-        var nowPlaying: Bool { date == nil }
-        var id: String { "\(date?.timeIntervalSince1970 ?? -1)|\(artist)|\(title)|\(dup ?? 0)" }
-    }
+    /// 最近记录的一行,跟 ListenBrainz 那边共用(Core `ListeningRecentTrack`,存盘键名不变)。
+    typealias RecentTrack = ListeningRecentTrack
 
     // MARK: - 状态
 

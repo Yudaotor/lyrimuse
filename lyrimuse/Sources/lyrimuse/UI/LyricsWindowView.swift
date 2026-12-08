@@ -7435,7 +7435,8 @@ private struct ListenHistoryPane: View {
     let colorScheme: ColorScheme
     let onOpenTrack: (String, String) -> Void
 
-    @ObservedObject private var stats = LastfmStatsService.shared
+    /// 有当前数据源(Last.fm 或 ListenBrainz,按「统计来源」偏好)就列它的最近播放,都没连时列本地待补交的。见 12 章决策 126。
+    @ObservedObject private var hub = ListeningStatsHub.shared
 
     var body: some View {
         Group {
@@ -7443,7 +7444,7 @@ private struct ListenHistoryPane: View {
             // 歌词文字本身从来没有卡片背景,直接铺在封面模糊背景上;这里让它跟歌词用同一种
             // "裸铺"外观,onArtwork 同步传过去让文字颜色也走跟歌词一样的"有封面就固定白色系"
             // 那套(详见两个参数在 RecentListensPanel/PendingListensPanel 声明处的注释)。
-            if stats.isConnected {
+            if hub.source != nil {
                 RecentListensPanel(onOpenTrack: onOpenTrack, showsCard: false, onArtwork: onArtwork)
             } else {
                 PendingListensPanel(onOpenTrack: onOpenTrack, showsCard: false, onArtwork: onArtwork)

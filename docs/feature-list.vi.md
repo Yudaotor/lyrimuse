@@ -59,7 +59,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Tự động bỏ qua quảng cáo YouTube Music](#feature-skip-youtube-ads) | Cài đặt › Trình phát › Web › Tự bỏ qua quảng cáo |
 | [Mở và thoát cùng trình phát](#feature-player-linkage) | Cài đặt › Trình phát › Mở & thoát › Mở trình phát khi khởi động |
 | [Scrobble lên Last.fm và hồ sơ nghe nhạc](#feature-lastfm) | Cài đặt › Last.fm › Quy tắc › Quy tắc Scrobble |
-| [Scrobble cả lên ListenBrainz](#feature-listenbrainz) | Cài đặt › Thử nghiệm › ListenBrainz › Thông tin tài khoản |
+| [Scrobble cả lên ListenBrainz](#feature-listenbrainz) | Cài đặt › ListenBrainz › Thông tin tài khoản |
 | [Hiển thị bài bạn đang phát trên Discord](#feature-discord) | Cài đặt › Discord › Hiện trên Discord |
 | [Trang web đang phát có thể chia sẻ](#feature-now-playing-page) | Cài đặt › Thử nghiệm › Đẩy web › Thông tin kết nối |
 | [Tổng kết nghe nhạc hằng ngày, hằng tuần, hằng tháng và hằng năm](#feature-digests) | Cài đặt › Thông báo đẩy › Kênh |
@@ -787,10 +787,12 @@ Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac c�
 
 ### Scrobble cả lên ListenBrainz
 
-Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng một lần đọc trạng thái, nên hai bên luôn khớp nhau. Lượt phát mà iPhone gửi tới Last.fm cũng có thể sao chép sang ListenBrainz. Nằm trong “Thử nghiệm” ở thanh bên.
+Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng một lần đọc trạng thái, nên hai bên luôn khớp nhau. Lượt phát mà iPhone gửi tới Last.fm cũng có thể sao chép sang ListenBrainz. Trang ListenBrainz còn hiển thị số lượt nghe hôm nay, 7 ngày qua và tổng cộng, cùng các lượt nghe gần đây kèm ảnh bìa. Nằm ở thanh bên, dưới Last.fm.
 
 - Tắt theo mặc định
-- Cài đặt: Thử nghiệm › ListenBrainz › Thông tin tài khoản
+- Cài đặt: ListenBrainz › Thông tin tài khoản
+- Cài đặt: ListenBrainz › Thống kê › Scrobble gần đây
+- Cài đặt: ListenBrainz › Quy tắc › Nguồn thống kê
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 355 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 357 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1498,9 +1500,17 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 355
 - **Gửi dữ liệu sử dụng ẩn danh**: Giúp cải thiện Lyrimuse: phiên bản, hệ thống, tính năng đã dùng, hiệu năng và báo cáo sự cố, không gồm tên bài và tài khoản
 - **Bộ nhớ đệm**: Ảnh bìa và kết quả tra cứu có thể lấy lại
 
-### Thử nghiệm › ListenBrainz
+### ListenBrainz
 
 - **Thông tin tài khoản**
+
+### ListenBrainz › Thống kê
+
+- **Scrobble gần đây**
+
+### ListenBrainz › Quy tắc
+
+- **Nguồn thống kê**
 
 ### Last.fm › Quy tắc
 

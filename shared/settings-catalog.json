@@ -2821,6 +2821,22 @@
       "title" : "账号信息"
     },
     {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "统计"
+      ],
+      "title" : "最近记录"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "统计来源"
+    },
+    {
       "dest" : "account:lastfm",
       "path" : [
         "Last.fm",

@@ -59,7 +59,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Skip YouTube Music ads automatically](#feature-skip-youtube-ads) | Settings › Player › Web › Skip YouTube Music Ads Automatically |
 | [Start and quit together with your player](#feature-player-linkage) | Settings › Player › Launch & Quit › Open Players at Launch |
 | [Last.fm scrobbling and listening profile](#feature-lastfm) | Settings › Last.fm › Rules › Scrobble Rules |
-| [Scrobble to ListenBrainz too](#feature-listenbrainz) | Settings › Labs › ListenBrainz › Account Info |
+| [Scrobble to ListenBrainz too](#feature-listenbrainz) | Settings › ListenBrainz › Account Info |
 | [Show what you're playing on Discord](#feature-discord) | Settings › Discord › Show on Discord |
 | [A shareable now-playing web page](#feature-now-playing-page) | Settings › Labs › Web Push › Connection Info |
 | [Daily, weekly, monthly and yearly listening digests](#feature-digests) | Settings › Push Alerts › Push Channels |
@@ -787,10 +787,12 @@ Plays made while Last.fm is not connected are recorded on your Mac; once connect
 
 ### Scrobble to ListenBrainz too
 
-Each play goes to Last.fm and ListenBrainz from the same reading, so the two agree. Plays your iPhone sends to Last.fm can be copied into ListenBrainz as well. Under Labs in the sidebar.
+Each play goes to Last.fm and ListenBrainz from the same reading, so the two agree. Plays your iPhone sends to Last.fm can be copied into ListenBrainz as well. Its page also shows your listens today, in the last 7 days and in total, plus recent listens with covers. In the sidebar below Last.fm.
 
 - Off by default
-- Settings: Labs › ListenBrainz › Account Info
+- Settings: ListenBrainz › Account Info
+- Settings: ListenBrainz › Stats › Recent Scrobbles
+- Settings: ListenBrainz › Rules › Stats Source
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 355 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 357 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1498,9 +1500,17 @@ Every setting in the Settings window, by where it lives: 355 in all. Type a name
 - **Share Anonymous Usage Data**: Helps improve Lyrimuse: version, system, features in use, performance and crash reports. Never song titles or accounts
 - **Cache**: Artwork and lookups that can be fetched again
 
-### Labs › ListenBrainz
+### ListenBrainz
 
 - **Account Info**
+
+### ListenBrainz › Stats
+
+- **Recent Scrobbles**
+
+### ListenBrainz › Rules
+
+- **Stats Source**
 
 ### Last.fm › Rules
 

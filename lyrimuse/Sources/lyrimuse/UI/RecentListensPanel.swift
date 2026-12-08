@@ -28,6 +28,8 @@ import SwiftUI
 ///   悄悄关掉了)。
 /// - **只读请求用不了时列本机上传的记录**(`LastfmLocalRecent.source`,同设置页最近记录卡和统计段说明卡的判据
 ///   `keyRejected`):已收下的加待重发的,数据取 `LastfmLocalRecentStore`,没有「第 N 次」,翻页是本地的。见 12 章决策 122。
+/// - **数据从当前数据源来**(`ListeningStatsHub.source`,Last.fm 或 ListenBrainz,按「统计来源」偏好),不直接认 Last.fm;
+///   两个账号都连着时卡头挂来源小图标。见 12 章决策 126。
 struct RecentListensPanel: View {
     let onOpenTrack: (String, String) -> Void
     /// 卡片外观(圆角磨砂底 + 描边)要不要画。默认 true,匹配停播页"多张卡片摆在一起"的
@@ -42,7 +44,7 @@ struct RecentListensPanel: View {
     /// 任意背景上可读,`onArtwork` 是给"直接铺在背景上、没有材质垫底"这种情况准备的。
     var onArtwork = false
 
-    @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
     @ObservedObject private var localRecent = LastfmLocalRecentStore.shared
     /// 本机记录翻到第几页(1 起)。只这块面板自己用,不动服务的 `recentPage`。
     @State private var localPage = 1
@@ -54,7 +56,7 @@ struct RecentListensPanel: View {
 
     private enum Item: Identifiable {
         case header(id: String, label: String)
-        case row(LastfmStatsService.RecentTrack, Int?)
+        case row(ListeningRecentTrack, Int?)
 
         var id: String {
             switch self {
@@ -76,7 +78,10 @@ struct RecentListensPanel: View {
         }
     }
 
-    private var showsLocal: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }
+    /// 当前数据源;两个账号都没连时调用方不挂这块面板,这里退回 Last.fm 那一份只为类型完整。
+    private var stats: any ListeningStatsSource { hub.source ?? hub.lastfm }
+
+    private var showsLocal: Bool { stats.showsLocalFallback }
 
     private var primaryTextColor: Color { onArtwork ? .white : .primary }
     private var secondaryTextColor: Color { onArtwork ? .white.opacity(0.6) : .secondary }
@@ -107,10 +112,13 @@ struct RecentListensPanel: View {
         .padding(EdgeInsets(top: 14, leading: 16, bottom: 12, trailing: 16))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .listPanelCard(showsCard)
-        // 本机封面兜底只在有这块面板挂着时才跟着缓存重算(见 LastfmStatsService.setLocalCoversConsumer)。
-        .onAppear { stats.setLocalCoversConsumer(coverConsumerID, onScreen: true) }
+        // 本机封面兜底只在有这块面板挂着时才跟着缓存重算(见 LastfmStatsService.setLocalCoversConsumer);换了数据源跟着换。
+        .task(id: hub.currentService) {
+            hub.setLocalCoversConsumer(coverConsumerID, onScreen: true)
+            stats.surfaceAppeared()
+        }
         .onDisappear {
-            stats.setLocalCoversConsumer(coverConsumerID, onScreen: false)
+            hub.setLocalCoversConsumer(coverConsumerID, onScreen: false)
             if stats.recentPage != 1 { stats.goToPage(1) }
         }
         // 本机记录只在列它时盯文件:5 秒一次后台 stat,mtime 变了才读(同设置页最近记录卡)。
@@ -130,6 +138,9 @@ struct RecentListensPanel: View {
             Text(L10n.t("最近播放"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(secondaryTextColor)
+            if hub.bothConnected {
+                ListeningSourceBadge(service: stats.service)
+            }
             Spacer(minLength: 0)
             if showsLocal {
                 // 来源说明,同设置页最近记录卡尾部那句;占 Last.fm 那份「N 分钟前更新」的位置。
@@ -199,7 +210,7 @@ struct RecentListensPanel: View {
         }
     }
 
-    private func row(_ track: LastfmStatsService.RecentTrack, _ count: Int?) -> some View {
+    private func row(_ track: ListeningRecentTrack, _ count: Int?) -> some View {
         let hovering = hoveredID == track.id
         return HStack(spacing: 10) {
             CachedImage(url: stats.coverURL(for: track)) {

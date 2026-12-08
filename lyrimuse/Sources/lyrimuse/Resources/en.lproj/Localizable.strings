@@ -210,6 +210,7 @@
 "Last.fm 或 ListenBrainz" = "Last.fm or ListenBrainz";
 "Last.fm 拒绝了 API Key" = "Last.fm rejected the API key";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm is rejecting scrobbles, so scrobbling is paused. Your authorization may have been revoked on the Last.fm website";
+"Last.fm 统计可用时使用 Last.fm，否则使用 ListenBrainz" = "Uses Last.fm when its stats are available, otherwise ListenBrainz";
 "Last.fm 账号" = "Last.fm Account";
 "Last.fm 账号建议" = "Last.fm Account Suggestions";
 "Last.fm 返回错误：%@" = "Last.fm returned an error: %@";
@@ -609,6 +610,7 @@
 "偏移" = "Offset";
 "偏粗" = "Thick";
 "偏细" = "Thin";
+"停播页、播放记录和今日收听显示 %@ 的数据" = "The idle page, play history and Today show %@ data";
 "停止" = "Stop";
 "停止搜索" = "Stop Searching";
 "停止监视" = "Stop Watching";
@@ -1759,6 +1761,8 @@
 "播放记录" = "Play History";
 "播放过的歌曲将显示在这里" = "Songs you play will show up here automatically";
 "播放进度" = "Playback Position";
+"收听提交失败，%@ 首待重发" = "Submitting failed — %@ listens waiting to resend";
+"收听提交失败，%@ 首待重发#one" = "Submitting failed — %@ listen waiting to resend";
 "收听时段" = "Listening Hours";
 "收听时段与歌手" = "Listening Times and Artists";
 "收听最多" = "Most Played";
@@ -2192,6 +2196,7 @@
 "来源地址" = "Source URL";
 "来源已选定：%@" = "Source pinned: %@";
 "来自 Last.fm" = "From Last.fm";
+"来自 ListenBrainz" = "From ListenBrainz";
 "来自 QQ 音乐" = "From QQ Music";
 "来自 Spotify" = "From Spotify";
 "来自汽水音乐" = "From Soda Music";
@@ -2769,6 +2774,7 @@
 "统计" = "Stats";
 "统计与榜单" = "Stats & Charts";
 "统计已改用内置 API Key" = "Stats now use the built-in API key";
+"统计来源" = "Stats Source";
 "统计类功能已暂停，Scrobble 照常" = "Stats features paused — scrobbling works as usual";
 "继续" = "Continue";
 "继续即表示你已了解" = "By continuing, you acknowledge the";
@@ -3078,6 +3084,7 @@
 "请求权限" = "Request Access";
 "请求系统授权" = "Request Access";
 "请求详情" = "Request Details";
+"请求过多，稍后将自动重试" = "Too many requests — will retry";
 "请求频率" = "request rate";
 "请确认你有权使用此脚本及其访问的服务" = "Make sure you have the right to use this script and the services it accesses";
 "请确认已登录 Discord；如仍无法连接，请退出 Discord 后重新打开" = "Make sure you’re signed in to Discord. If it still won’t connect, quit Discord and open it again";

@@ -332,6 +332,8 @@ struct SettingsView: View {
     private var lastfmSectionRaw = SettingsSearchCatalog.lastfmSectionDefault
     @AppStorage(SettingsSearchCatalog.discordSectionKey)
     private var discordSectionRaw = SettingsSearchCatalog.discordSectionDefault
+    @AppStorage(SettingsSearchCatalog.listenBrainzSectionKey)
+    private var listenBrainzSectionRaw = SettingsSearchCatalog.listenBrainzSectionDefault
     @AppStorage(SettingsSearchCatalog.playerSectionKey)
     private var playerSectionRaw = SettingsSearchCatalog.playerSectionDefault
 
@@ -369,6 +371,7 @@ struct SettingsView: View {
         case .tab(.appearance): return appearanceSectionRaw
         case .account(.lastfm): return lastfmSectionRaw
         case .account(.discord): return discordSectionRaw
+        case .account(.listenBrainz): return listenBrainzSectionRaw
         default: return nil
         }
     }
@@ -393,6 +396,7 @@ struct SettingsView: View {
         case .tab(.appearance): appearanceSectionRaw = section
         case .account(.lastfm): lastfmSectionRaw = section
         case .account(.discord): discordSectionRaw = section
+        case .account(.listenBrainz): listenBrainzSectionRaw = section
         default: break
         }
     }
@@ -527,7 +531,7 @@ struct SettingsView: View {
 
     /// 平时(不在搜索)的侧栏内容,按系统「设置」的侧栏排布(对照表见
     /// Settings/SettingsSidebarChrome.swift 头注):
-    ///   ① 身份区(Last.fm 头像 + 用户名,其下「关联平台」一行)+ 有待处理建议时的「Last.fm 账号建议」行 + 有新版本时的「有软件更新可用」行;
+    ///   ① 身份区(Last.fm 头像 + 用户名,其下 ListenBrainz、「关联平台」各一行)+ 有待处理建议时的「Last.fm 账号建议」行 + 有新版本时的「有软件更新可用」行;
     ///   ② 六个分类和「推送提醒」(排在「通用」前面,行尾带推送状态),分组之间只留空白、不加小标题 —— 系统设置的侧栏没有这种标题;
     ///   ③ 「实验室」单独一组、一行普通分类,点进去是总览页(LabsPage)。别改回可折叠的 Section:折叠标题是一行淡灰小字,
     ///      看不出能点,而且每次开窗都是收起的,里面的功能不翻就不知道有。见 14 章决策 106。
@@ -540,7 +544,11 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .tag(SettingsSidebarItem.account(.lastfm))
-            // 「关联平台」固定排在 Last.fm 下面、两行提示前面:提示行有事才出现,排在它们后面它就会跟着上下跳。
+            // ListenBrainz 跟 Last.fm 一样是记收听的账号,排在 Last.fm 下面、「关联平台」上面;普通行高,行尾只在出问题时挂状态图标
+            // (令牌被拒红、待重发积压橙,同 AccountSidebarRow)。见 14 章决策 315。
+            AccountSidebarRow(destination: .listenBrainz)
+                .tag(SettingsSidebarItem.account(.listenBrainz))
+            // 「关联平台」固定排在账号行下面、两行提示前面:提示行有事才出现,排在它们后面它就会跟着上下跳。
             LinkedPlatformsRow()
                 .tag(SettingsSidebarItem.account(.discord))
             if !suggestions.items.isEmpty {

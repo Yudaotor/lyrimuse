@@ -334,6 +334,12 @@ public final class ConfigStore: ObservableObject {
         !savedSnapshot.listenbrainzToken.isEmpty && !savedSnapshot.listenbrainzUser.isEmpty
     }
 
+    /// 已保存的 ListenBrainz 用户名(收听统计按它读,`ListenBrainzStatsService`)。
+    public var savedListenBrainzUser: String { savedSnapshot.listenbrainzUser }
+
+    /// 配置里的 `api_root`(引擎提交走的同一个根地址),没写时空串。UI 不改它,原样留在磁盘上。
+    public var listenBrainzAPIRoot: String { document.raw["api_root"] as? String ?? "" }
+
     // 两句 hint 都带"（可选）"——网页展示页的"正在播放"/历史这两项基础功能光配
     // ListenBrainz 就够用,state-worker 完全是可选的加分项(留言墙/表情反应/访客计数/
     // Top10 歌手这几个模块才真的依赖它),不该让人误以为不配它是"没配置完"。

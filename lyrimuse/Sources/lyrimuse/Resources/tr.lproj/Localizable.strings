@@ -180,6 +180,7 @@
 "Last.fm 或 ListenBrainz" = "Last.fm veya ListenBrainz";
 "Last.fm 拒绝了 API Key" = "Last.fm API Key’i reddetti";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm skroplamaları reddediyor, skroplama duraklatıldı. Yetki Last.fm web sitesinde iptal edilmiş olabilir";
+"Last.fm 统计可用时使用 Last.fm，否则使用 ListenBrainz" = "İstatistikleri kullanılabilirken Last.fm, değilse ListenBrainz kullanılır";
 "Last.fm 账号" = "Last.fm Hesabı";
 "Last.fm 账号建议" = "Last.fm Hesap Önerileri";
 "Last.fm 返回错误：%@" = "Last.fm hata döndürdü: %@";
@@ -571,6 +572,7 @@
 "偏移" = "Kaydırma";
 "偏粗" = "Kalın";
 "偏细" = "İnce";
+"停播页、播放记录和今日收听显示 %@ 的数据" = "Bekleme sayfası, çalma geçmişi ve Bugün, %@ verilerini gösterir";
 "停止" = "Durdur";
 "停止搜索" = "Aramayı Durdur";
 "停止监视" = "İzlemeyi Durdur";
@@ -1673,6 +1675,7 @@
 "播放记录" = "Dinleme Geçmişi";
 "播放过的歌曲将显示在这里" = "Çaldığınız parçalar burada görünür";
 "播放进度" = "Çalma Konumu";
+"收听提交失败，%@ 首待重发" = "Gönderim başarısız, %@ dinleme yeniden gönderilmeyi bekliyor";
 "收听时段" = "Dinleme Saatleri";
 "收听时段与歌手" = "Dinleme Saatleri ve Sanatçılar";
 "收听最多" = "En Çok Dinlenenler";
@@ -2099,6 +2102,7 @@
 "来源地址" = "Kaynak URL’si";
 "来源已选定：%@" = "Kaynak sabitlendi: %@";
 "来自 Last.fm" = "Kaynak: Last.fm";
+"来自 ListenBrainz" = "Kaynak: ListenBrainz";
 "来自 QQ 音乐" = "Kaynak: QQ Music";
 "来自 Spotify" = "Spotify’dan";
 "来自汽水音乐" = "Kaynak: Soda Music";
@@ -2668,6 +2672,7 @@
 "统计" = "İstatistikler";
 "统计与榜单" = "İstatistikler ve Listeler";
 "统计已改用内置 API Key" = "İstatistikler artık yerleşik API Key’i kullanıyor";
+"统计来源" = "İstatistik kaynağı";
 "统计类功能已暂停，Scrobble 照常" = "İstatistik özellikleri duraklatıldı, skroplama her zamanki gibi çalışıyor";
 "继续" = "Sürdür";
 "继续即表示你已了解" = "Devam ederseniz şunu okumuş sayılırsınız:";
@@ -2974,6 +2979,7 @@
 "请求权限" = "Erişim İste";
 "请求系统授权" = "Erişim İste";
 "请求详情" = "İstek Ayrıntıları";
+"请求过多，稍后将自动重试" = "Çok fazla istek; otomatik olarak yeniden denenecek";
 "请求频率" = "istek hızı";
 "请确认你有权使用此脚本及其访问的服务" = "Bu betiği ve eriştiği servisleri kullanma hakkınız olduğundan emin olun";
 "请确认已登录 Discord；如仍无法连接，请退出 Discord 后重新打开" = "Discord’da oturum açtığınızdan emin olun. Yine bağlanamazsa Discord’dan çıkıp yeniden açın";

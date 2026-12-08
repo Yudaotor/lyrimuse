@@ -261,23 +261,34 @@ struct PanelVolumeSlider: View {
     }
 }
 
-/// 「今日收听」:今天在 Last.fm 上听了几首,中号再带近 7 天,大号再带总数;点了打开设置里 Last.fm 的收听统计。
-/// 数字来自 `LastfmStatsService.overview`(引擎每 15 秒落盘的那份最近记录持续更新「今天」),这里不另发请求。
+/// 「今日收听」:今天听了几首,中号再带近 7 天,大号再带总数;点了打开设置里当前数据源那个账号的收听统计。
+/// 数字来自当前数据源(`ListeningStatsHub.source`,按「统计来源」偏好是 Last.fm 或 ListenBrainz)的 `overview`:Last.fm 那份由引擎
+/// 每 15 秒落盘的最近记录持续更新「今天」,ListenBrainz 那份在面板翻出这一格时按它自己的节流刷新。两个账号都连着时大号挂来源小图标。
+/// 见 12 章决策 126。
 struct PanelTodayListeningTile: View {
     let size: MenuBarPanelLayout.Size
     let open: () -> Void
-    @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
+
+    /// 只在有数据源时才画这一格(`tileAvailable`),这里退回 Last.fm 那一份只为类型完整。
+    private var stats: any ListeningStatsSource { hub.source ?? hub.lastfm }
 
     var body: some View {
         Button(action: open) { content }
             .buttonStyle(.plain)
             .menuBarPanelCardBackground(cornerRadius: panelTileCornerRadius)
             .help(L10n.t("今日收听"))
+            .task(id: hub.currentService) { stats.surfaceAppeared() }
     }
 
-    /// 「近 7 天」同设置页 Last.fm 统计(`LastfmStatsService.lastSevenDaysCount`)。别读 `overview.week`:它只在统计页的基线
-    /// 刷新时更新,引擎那份最近记录一直新鲜时一直不动。
-    private var weekValue: Int? { stats.lastSevenDaysCount }
+    /// 「近 7 天」同设置页统计(`lastSevenDaysCount`)。Last.fm 那份别读 `overview.week`:它只在统计页的基线刷新时更新,
+    /// 引擎那份最近记录一直新鲜时一直不动。数到上限没数完时带「+」。
+    private var weekText: String {
+        stats.lastSevenDaysCount.map { $0.formatted(.number) + (stats.lastSevenDaysIsLowerBound ? "+" : "") } ?? "—"
+    }
+
+    /// 总数那一格的标签:Last.fm 说「总 Scrobble」,ListenBrainz 不用 Scrobble 这个词。
+    private var totalTitle: String { stats.service == .lastfm ? L10n.t("总 Scrobble") : L10n.t("累计") }
 
     private func number(_ value: Int?) -> String {
         value.map { $0.formatted(.number) } ?? "—"
@@ -291,9 +302,9 @@ struct PanelTodayListeningTile: View {
             HStack(alignment: .center) {
                 figure(number(overview?.today), L10n.t("今日收听"), size: 22)
                 Spacer(minLength: 8)
-                figure(number(weekValue), L10n.t("近 7 天"), size: 15)
+                figure(weekText, L10n.t("近 7 天"), size: 15)
                 Spacer(minLength: 8)
-                figure(number(overview?.total), L10n.t("总 Scrobble"), size: 15, trailing: true)
+                figure(number(overview?.total), totalTitle, size: 15, trailing: true)
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -308,20 +319,26 @@ struct PanelTodayListeningTile: View {
             HStack(alignment: .center) {
                 figure(number(overview?.today), L10n.t("今日收听"), size: 22)
                 Spacer(minLength: 6)
-                figure(number(weekValue), L10n.t("近 7 天"), size: 15, trailing: true)
+                figure(weekText, L10n.t("近 7 天"), size: 15, trailing: true)
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .large, .wide:
             VStack(alignment: .leading, spacing: 0) {
-                Image(systemName: "chart.bar.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                HStack(alignment: .center) {
+                    Image(systemName: "chart.bar.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                    Spacer(minLength: 4)
+                    if hub.bothConnected {
+                        ListeningSourceBadge(service: stats.service)
+                    }
+                }
                 Spacer(minLength: 0)
                 figure(number(overview?.today), L10n.t("今日收听"), size: 30)
                 Spacer(minLength: 8)
-                row(L10n.t("近 7 天"), number(weekValue))
-                row(L10n.t("总 Scrobble"), number(overview?.total))
+                row(L10n.t("近 7 天"), weekText)
+                row(totalTitle, number(overview?.total))
             }
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

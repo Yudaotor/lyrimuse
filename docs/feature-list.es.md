@@ -59,7 +59,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Omitir anuncios de YouTube Music automáticamente](#feature-skip-youtube-ads) | Ajustes › Reproductor › Web › Omitir anuncios de YouTube Music |
 | [Abrir y salir junto con el reproductor](#feature-player-linkage) | Ajustes › Reproductor › Abrir y salir › Abrir reproductores al iniciar |
 | [Scrobble y perfil de escucha en Last.fm](#feature-lastfm) | Ajustes › Last.fm › Reglas › Reglas de scrobble |
-| [Sincronizar con ListenBrainz](#feature-listenbrainz) | Ajustes › Laboratorio › ListenBrainz › Información de la cuenta |
+| [Sincronizar con ListenBrainz](#feature-listenbrainz) | Ajustes › ListenBrainz › Información de la cuenta |
 | [Mostrar en Discord lo que escuchas](#feature-discord) | Ajustes › Discord › Mostrar en Discord |
 | [Página web «Escuchando» para compartir](#feature-now-playing-page) | Ajustes › Laboratorio › Push web › Datos de conexión |
 | [Resúmenes de escucha diarios, semanales, mensuales y anuales](#feature-digests) | Ajustes › Avisos push › Canales |
@@ -787,10 +787,12 @@ Sin Last.fm conectado, el historial de escucha se guarda primero en este Mac; tr
 
 ### Sincronizar con ListenBrainz
 
-Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estado de reproducción, así que ambos registros coinciden. También puedes importar a ListenBrainz las reproducciones que tu iPhone registró en Last.fm. Está en «Laboratorio», en la barra lateral.
+Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estado de reproducción, así que ambos registros coinciden. También puedes importar a ListenBrainz las reproducciones que tu iPhone registró en Last.fm. Su página también muestra tus escuchas de hoy, de los últimos 7 días y en total, y las escuchas recientes con portada. Está en la barra lateral, debajo de Last.fm.
 
 - Desactivada por omisión
-- Ajustes: Laboratorio › ListenBrainz › Información de la cuenta
+- Ajustes: ListenBrainz › Información de la cuenta
+- Ajustes: ListenBrainz › Estadísticas › Scrobbles recientes
+- Ajustes: ListenBrainz › Reglas › Origen de las estadísticas
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 355 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 357 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1498,9 +1500,17 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 355 en total. Esc
 - **Compartir datos de uso anónimos**: Ayuda a mejorar Lyrimuse: versión, sistema, funciones usadas, rendimiento e informes de fallos. Nunca títulos de canciones ni cuentas
 - **Caché**: Ilustraciones y consultas que se pueden volver a obtener
 
-### Laboratorio › ListenBrainz
+### ListenBrainz
 
 - **Información de la cuenta**
+
+### ListenBrainz › Estadísticas
+
+- **Scrobbles recientes**
+
+### ListenBrainz › Reglas
+
+- **Origen de las estadísticas**
 
 ### Last.fm › Reglas
 

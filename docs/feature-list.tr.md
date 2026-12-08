@@ -59,7 +59,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [YouTube Music reklamlarını otomatik atlama](#feature-skip-youtube-ads) | Ayarlar › Çalar › Web › YouTube Music Reklamlarını Otomatik Atla |
 | [Çalarınızla birlikte açılma ve kapanma](#feature-player-linkage) | Ayarlar › Çalar › Açılış ve Çıkış › Açılışta Çalarları Aç |
 | [Last.fm skroplama ve dinleme profili](#feature-lastfm) | Ayarlar › Last.fm › Kurallar › Skroplama Kuralları |
-| [ListenBrainz’e de skroplama](#feature-listenbrainz) | Ayarlar › Deneysel › ListenBrainz › Hesap Bilgileri |
+| [ListenBrainz’e de skroplama](#feature-listenbrainz) | Ayarlar › ListenBrainz › Hesap Bilgileri |
 | [Çaldığınızı Discord’da gösterme](#feature-discord) | Ayarlar › Discord › Discord’da Göster |
 | [Ne dinlediğinizi gösteren paylaşılabilir bir web sayfası](#feature-now-playing-page) | Ayarlar › Deneysel › Web Anlık Bildirimleri › Bağlantı Bilgileri |
 | [Günlük, haftalık, aylık ve yıllık dinleme raporları](#feature-digests) | Ayarlar › Anlık Bildirimler › Kanallar |
@@ -787,10 +787,12 @@ Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağland�
 
 ### ListenBrainz’e de skroplama
 
-Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Kenar çubuğunda Deneysel altında.
+Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Kenar çubuğunda Last.fm’in altında.
 
 - Saptanmış olarak kapalı
-- Ayarlar: Deneysel › ListenBrainz › Hesap Bilgileri
+- Ayarlar: ListenBrainz › Hesap Bilgileri
+- Ayarlar: ListenBrainz › İstatistikler › Son Skroplamalar
+- Ayarlar: ListenBrainz › Kurallar › İstatistik kaynağı
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 355. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 357. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1498,9 +1500,17 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 355. Bir ayara 
 - **Anonim Kullanım Verilerini Paylaş**: Lyrimuse’u geliştirmeye yardımcı olur: sürüm, sistem, kullanılan özellikler, performans ve çökme raporları. Parça adları ve hesaplar asla gönderilmez
 - **Önbellek**: Yeniden alınabilen kapaklar ve sorgu sonuçları
 
-### Deneysel › ListenBrainz
+### ListenBrainz
 
 - **Hesap Bilgileri**
+
+### ListenBrainz › İstatistikler
+
+- **Son Skroplamalar**
+
+### ListenBrainz › Kurallar
+
+- **İstatistik kaynağı**
 
 ### Last.fm › Kurallar
 

@@ -59,7 +59,7 @@ Lyrimuse のすべての機能について、何ができるか、設定のど�
 | [YouTube Musicの広告を自動的にスキップ](#feature-skip-youtube-ads) | 設定 › プレーヤー › Web版 › YouTube Musicの広告を自動的にスキップ |
 | [プレーヤーと一緒に起動・終了](#feature-player-linkage) | 設定 › プレーヤー › 起動と終了 › 起動時にプレーヤーを開く |
 | [Last.fmのScrobbleとリスニングプロフィール](#feature-lastfm) | 設定 › Last.fm › ルール › Scrobbleのルール |
-| [ListenBrainzに同期](#feature-listenbrainz) | 設定 › ラボ › ListenBrainz › アカウント情報 |
+| [ListenBrainzに同期](#feature-listenbrainz) | 設定 › ListenBrainz › アカウント情報 |
 | [Discordに再生中の曲を表示](#feature-discord) | 設定 › Discord › Discordに表示 |
 | [共有できる「再生中」Webページ](#feature-now-playing-page) | 設定 › ラボ › Webプッシュ › 接続情報 |
 | [デイリー、ウィークリー、マンスリー、年間のリスニングまとめ](#feature-digests) | 設定 › プッシュ通知 › 送信先 |
@@ -787,10 +787,12 @@ Last.fmに接続していない間、再生履歴はまずこのMacに保存さ�
 
 ### ListenBrainzに同期
 
-再生ごとに、同じ再生状態をもとにLast.fmとListenBrainzにそれぞれ送信するため、両方の記録が一致します。iPhoneからLast.fmに記録された再生をListenBrainzに読み込むこともできます。サイドバーの「ラボ」にあります。
+再生ごとに、同じ再生状態をもとにLast.fmとListenBrainzにそれぞれ送信するため、両方の記録が一致します。iPhoneからLast.fmに記録された再生をListenBrainzに読み込むこともできます。ListenBrainzのページには、今日・過去7日間・累計の再生数と、カバー付きの最近の再生も表示されます。サイドバーのLast.fmの下にあります。
 
 - 初期設定でオフ
-- 設定の場所：ラボ › ListenBrainz › アカウント情報
+- 設定の場所：ListenBrainz › アカウント情報
+- 設定の場所：ListenBrainz › 統計 › 最近のScrobble
+- 設定の場所：ListenBrainz › ルール › 統計の取得元
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ Macにログインしたときに自動的にLyrimuseを開きます。
 
 ## すべての設定項目
 
-設定ウインドウの全項目を場所ごとに並べています。全部で 355 項目です。設定ウインドウのサイドバー上部の検索欄に名前を入力すると、その項目へ直接移動できます。
+設定ウインドウの全項目を場所ごとに並べています。全部で 357 項目です。設定ウインドウのサイドバー上部の検索欄に名前を入力すると、その項目へ直接移動できます。
 
 ### 歌詞 › ソース
 
@@ -1498,9 +1500,17 @@ Macにログインしたときに自動的にLyrimuseを開きます。
 - **匿名の使用状況データを送信**：Lyrimuse の改善に使います。バージョン、システム、使用中の機能、パフォーマンス、クラッシュレポート。曲名やアカウントは含みません
 - **キャッシュ**：再取得できるアートワークと照会結果
 
-### ラボ › ListenBrainz
+### ListenBrainz
 
 - **アカウント情報**
+
+### ListenBrainz › 統計
+
+- **最近のScrobble**
+
+### ListenBrainz › ルール
+
+- **統計の取得元**
 
 ### Last.fm › ルール
 

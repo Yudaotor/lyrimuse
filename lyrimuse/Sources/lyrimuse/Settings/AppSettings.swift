@@ -315,6 +315,8 @@ final class AppSettings: ObservableObject {
         static let showInDock = "np:showInDock"
         // 换歌时弹一条系统通知(NowPlayingNotifier)。
         static let nowPlayingNotifications = "np:nowPlayingNotifications"
+        // 「统计来源」:共用展示面读 Last.fm 还是 ListenBrainz(ListeningStatsHub)。
+        static let listeningStatsSource = ListeningStatsSourcePreference.storageKey
         // Discord「正在听」(DiscordPresenceController)。
         static let discordPresenceEnabled = "np:discordPresenceEnabled"
         static let discordStatusDisplay = "np:discordStatusDisplay"
@@ -1092,6 +1094,10 @@ final class AppSettings: ObservableObject {
         let token = WebLyricsAccess.makeToken()
         defaults.set(token, forKey: Keys.obsLyricsToken)
         obsLyricsToken = token
+    }
+    /// 「统计来源」:两个账号都连着时停播页、播放记录、菜单栏「今日收听」读哪一边(`ListeningStatsHub`)。默认自动。
+    @Published var listeningStatsSource: ListeningStatsSourcePreference {
+        didSet { defaults.set(listeningStatsSource.rawValue, forKey: Keys.listeningStatsSource) }
     }
     /// Discord「正在听」(`DiscordPresenceController`)。默认关。
     @Published var discordPresenceEnabled: Bool {
@@ -3019,6 +3025,8 @@ final class AppSettings: ObservableObject {
             defaults.set(token, forKey: Keys.webLyricsToken)
             webLyricsToken = token
         }
+        listeningStatsSource = defaults.string(forKey: Keys.listeningStatsSource)
+            .flatMap(ListeningStatsSourcePreference.init(rawValue:)) ?? .defaultValue
         discordPresenceEnabled = (defaults.object(forKey: Keys.discordPresenceEnabled) as? Bool) ?? false
         discordStatusDisplay = defaults.string(forKey: Keys.discordStatusDisplay)
             .flatMap(DiscordPresence.StatusLine.init(rawValue:)) ?? .title

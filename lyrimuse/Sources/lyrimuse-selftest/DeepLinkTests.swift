@@ -1107,6 +1107,30 @@ func runDeepLinkTests() {
                     "debug: ListenBrainz 页当作没连接 / Token 无效 / 被拒 / 校验通过 / 交还")
         expectEqual(link("lyrimuse://debug/listenbrainz-link?state=connected") == nil
                     && link("lyrimuse://debug/listenbrainz-link") == nil, true, "debug: ListenBrainz 页状态认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/listenbrainz-stats?state=empty"), link("lyrimuse://debug/listenbrainz-stats?state=Stale"),
+                     link("lyrimuse://debug/listenbrainz-stats?state=failed"), link("lyrimuse://debug/listenbrainz-stats?state=ratelimited"),
+                     link("lyrimuse://debug/listenbrainz-stats?state=auto")],
+                    [.debug(.listenBrainzStats(.empty)), .debug(.listenBrainzStats(.stale)), .debug(.listenBrainzStats(.failed)),
+                     .debug(.listenBrainzStats(.rateLimited)), .debug(.listenBrainzStats(nil))],
+                    "debug: ListenBrainz 收听统计当作没有收听 / 旧数据 / 取不到 / 限速 / 交还")
+        expectEqual(link("lyrimuse://debug/listenbrainz-stats?state=ok") == nil && link("lyrimuse://debug/listenbrainz-stats") == nil, true,
+                    "debug: ListenBrainz 收听统计认不出的状态、没带都不认")
+        expectEqual([link("lyrimuse://debug/listening-source?source=listenbrainz"),
+                     link("lyrimuse://debug/listening-source?source=Auto&lastfm=1&listenbrainz=0"),
+                     link("lyrimuse://debug/listening-source?lastfm=off"), link("lyrimuse://debug/listening-source?off=1")],
+                    [.debug(.listeningSource(source: "listenbrainz", lastfm: nil, listenBrainz: nil)),
+                     .debug(.listeningSource(source: "auto", lastfm: "1", listenBrainz: "0")),
+                     .debug(.listeningSource(source: nil, lastfm: "off", listenBrainz: nil)),
+                     .debug(.listeningSource(source: "off", lastfm: "off", listenBrainz: "off"))],
+                    "debug: 共用展示面的数据源只带要改的那几项,off=1 全部交还")
+        expectEqual(link("lyrimuse://debug/listening-source") == nil && link("lyrimuse://debug/listening-source?source=spotify") == nil
+                    && link("lyrimuse://debug/listening-source?lastfm=yes") == nil, true,
+                    "debug: 数据源一项都没带、取值认不出都不认")
+        expectEqual([link("lyrimuse://debug/listenbrainz-retry?count=5&minutes=45"), link("lyrimuse://debug/listenbrainz-retry?off=1")],
+                    [.debug(.listenBrainzRetry(count: 5, minutes: 45)), .debug(.listenBrainzRetry(count: nil))],
+                    "debug: ListenBrainz 待重发积压当作几首、几分钟前入队 / 交还")
+        expectEqual(link("lyrimuse://debug/listenbrainz-retry?count=0&minutes=1") == nil && link("lyrimuse://debug/listenbrainz-retry?count=3") == nil,
+                    true, "debug: ListenBrainz 积压条数越界、缺分钟数都不认")
         expectEqual([link("lyrimuse://debug/lastfm-status?state=key-rejected&key=Builtin"),
                      link("lyrimuse://debug/lastfm-builtin?state=rejected"), link("lyrimuse://debug/lastfm-builtin?state=auto")],
                     [.debug(.lastfmStatus(keyRejected: true, key: "builtin")), .debug(.lastfmBuiltin(rejected: true)),
@@ -1861,6 +1885,13 @@ func runDeepLinkTests() {
             .debug(.listenBrainzLink(nil)), .debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.checking)),
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
             .debug(.listenBrainzLink(.validated)),
+            .debug(.listenBrainzStats(.empty)), .debug(.listenBrainzStats(.stale)), .debug(.listenBrainzStats(.failed)),
+            .debug(.listenBrainzStats(.rateLimited)), .debug(.listenBrainzStats(nil)),
+            .debug(.listeningSource(source: "lastfm", lastfm: nil, listenBrainz: nil)),
+            .debug(.listeningSource(source: nil, lastfm: "0", listenBrainz: "1")),
+            .debug(.listeningSource(source: "auto", lastfm: "off", listenBrainz: "off")),
+            .debug(.listeningSource(source: "off", lastfm: "off", listenBrainz: "off")),
+            .debug(.listenBrainzRetry(count: 5, minutes: 45)), .debug(.listenBrainzRetry(count: nil)),
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
             .debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),
             .debug(.lastfmReads(rejected: true, key: "builtin")), .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil)),
@@ -1988,8 +2019,9 @@ func runDeepLinkTests() {
             "appearance": settingsView.contains("case overlay, notch, menuBar, touchBar, lyricsWindow\n"),
             "account/lastfm": accounts.contains("case stats, chart, onThisDay") && accounts.contains("        case settings\n"),
             "account/discord": accounts.contains("case display, buttons, privacy"),
+            "account/listenbrainz": accounts.contains("case stats, settings\n"),
         ]
-        expectEqual(Set(S.sectionTable.keys), Set(declared.keys), "设置分段: 有分段的就这五页")
+        expectEqual(Set(S.sectionTable.keys), Set(declared.keys), "设置分段: 有分段的就这六页")
         for (page, ok) in declared.sorted(by: { $0.key < $1.key }) {
             expectEqual(ok, true, "设置分段: \(page) 的取值跟 App 枚举对得上(枚举改了这张表要跟着改)")
         }

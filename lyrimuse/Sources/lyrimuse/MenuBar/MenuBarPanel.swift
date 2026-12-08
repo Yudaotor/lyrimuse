@@ -990,12 +990,17 @@ private struct MenuBarPanelView: View {
         }
     }
 
-    /// 「今日收听」那一格:先收面板,把设置窗翻到 Last.fm 那一页的「统计」那一段。
+    /// 「今日收听」那一格:先收面板,把设置窗翻到当前数据源那个账号页的「统计」那一段。
     private var openLastfmStatsAction: () -> Void {
         {
             close()
-            UserDefaults.standard.set(SettingsSearchCatalog.lastfmSectionDefault, forKey: SettingsSearchCatalog.lastfmSectionKey)
-            AppActions.shared.requestSettings(.account(.lastfm))
+            if ListeningStatsHub.shared.currentService == .listenBrainz {
+                UserDefaults.standard.set(SettingsSearchCatalog.listenBrainzSectionDefault, forKey: SettingsSearchCatalog.listenBrainzSectionKey)
+                AppActions.shared.requestSettings(.account(.listenBrainz))
+            } else {
+                UserDefaults.standard.set(SettingsSearchCatalog.lastfmSectionDefault, forKey: SettingsSearchCatalog.lastfmSectionKey)
+                AppActions.shared.requestSettings(.account(.lastfm))
+            }
             AppActions.shared.openSettings?()
         }
     }
@@ -1090,12 +1095,12 @@ private struct MenuBarPanelView: View {
 
     /// 「触控栏歌词」只在这台 Mac 此刻有触控栏时画(真机,或 Xcode 的触控栏模拟器开着;判据同设置页「触控栏」那一段、
     /// 右键菜单「快速开关」那一项),没有时留在布局里、不画,也不进「可添加」。见 06 章决策 37。
-    /// 「今日收听」只在连着 Last.fm 时有(数字从那来),没连时同上留在布局里、不画、不进「可添加」。编辑时这几格也拿掉
-    /// (`editLayout`)。
+    /// 「今日收听」只在有收听数据源时有(Last.fm、ListenBrainz 任一连着,`ListeningStatsHub.source`),都没连时同上留在布局里、
+    /// 不画、不进「可添加」。编辑时这几格也拿掉(`editLayout`)。
     private func tileAvailable(_ tile: MenuBarPanelLayout.Tile) -> Bool {
         switch tile {
         case .touchBar: return playback.touchBarPresent
-        case .todayListening: return LastfmStatsService.shared.isConnected
+        case .todayListening: return ListeningStatsHub.shared.source != nil
         default: return true
         }
     }

@@ -180,6 +180,7 @@
 "Last.fm 或 ListenBrainz" = "Last.fm hoặc ListenBrainz";
 "Last.fm 拒绝了 API Key" = "Last.fm đã từ chối API Key";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm từ chối ghi nên Scrobble đã tạm dừng. Có thể quyền truy cập đã bị thu hồi trên trang web Last.fm";
+"Last.fm 统计可用时使用 Last.fm，否则使用 ListenBrainz" = "Dùng Last.fm khi có thống kê từ Last.fm, nếu không thì dùng ListenBrainz";
 "Last.fm 账号" = "Tài khoản Last.fm";
 "Last.fm 账号建议" = "Gợi ý cho tài khoản Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm trả về lỗi: %@";
@@ -571,6 +572,7 @@
 "偏移" = "Độ lệch";
 "偏粗" = "Dày";
 "偏细" = "Mảnh";
+"停播页、播放记录和今日收听显示 %@ 的数据" = "Trang chờ, lịch sử phát và Nghe hôm nay hiển thị dữ liệu %@";
 "停止" = "Dừng";
 "停止搜索" = "Dừng tìm";
 "停止监视" = "Ngừng theo dõi";
@@ -1673,6 +1675,7 @@
 "播放记录" = "Lịch sử phát";
 "播放过的歌曲将显示在这里" = "Bài hát đã phát sẽ hiện ở đây";
 "播放进度" = "Vị trí phát";
+"收听提交失败，%@ 首待重发" = "Gửi lượt nghe không thành công, %@ lượt chờ gửi lại";
 "收听时段" = "Giờ nghe nhạc";
 "收听时段与歌手" = "Giờ nghe và nghệ sĩ";
 "收听最多" = "Nghe nhiều nhất";
@@ -2099,6 +2102,7 @@
 "来源地址" = "URL nguồn";
 "来源已选定：%@" = "Đã cố định nguồn: %@";
 "来自 Last.fm" = "Từ Last.fm";
+"来自 ListenBrainz" = "Từ ListenBrainz";
 "来自 QQ 音乐" = "Từ QQ Music";
 "来自 Spotify" = "Từ Spotify";
 "来自汽水音乐" = "Từ Soda Music";
@@ -2668,6 +2672,7 @@
 "统计" = "Thống kê";
 "统计与榜单" = "Thống kê & bảng xếp hạng";
 "统计已改用内置 API Key" = "Thống kê đã chuyển sang API Key tích hợp";
+"统计来源" = "Nguồn thống kê";
 "统计类功能已暂停，Scrobble 照常" = "Các tính năng thống kê đang tạm dừng, Scrobble vẫn hoạt động bình thường";
 "继续" = "Tiếp tục";
 "继续即表示你已了解" = "Tiếp tục nghĩa là bạn đã đọc";
@@ -2974,6 +2979,7 @@
 "请求权限" = "Yêu cầu quyền";
 "请求系统授权" = "Yêu cầu quyền";
 "请求详情" = "Chi tiết yêu cầu";
+"请求过多，稍后将自动重试" = "Quá nhiều yêu cầu, sẽ tự động thử lại sau";
 "请求频率" = "tốc độ yêu cầu";
 "请确认你有权使用此脚本及其访问的服务" = "Hãy chắc chắn bạn có quyền sử dụng tập lệnh này và các dịch vụ mà nó truy cập";
 "请确认已登录 Discord；如仍无法连接，请退出 Discord 后重新打开" = "Hãy chắc chắn rằng bạn đã đăng nhập Discord. Nếu vẫn không kết nối được, hãy thoát Discord rồi mở lại";

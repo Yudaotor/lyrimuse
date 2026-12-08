@@ -59,7 +59,7 @@ Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지,
 | [YouTube Music 광고 자동 건너뛰기](#feature-skip-youtube-ads) | 설정 › 플레이어 › 웹 › YouTube Music 광고 자동 건너뛰기 |
 | [플레이어와 함께 실행 및 종료](#feature-player-linkage) | 설정 › 플레이어 › 실행 및 종료 › 실행 시 플레이어 열기 |
 | [Last.fm 스크로블과 청취 프로필](#feature-lastfm) | 설정 › Last.fm › 규칙 › 스크로블 규칙 |
-| [ListenBrainz에 동기화](#feature-listenbrainz) | 설정 › 실험실 › ListenBrainz › 계정 정보 |
+| [ListenBrainz에 동기화](#feature-listenbrainz) | 설정 › ListenBrainz › 계정 정보 |
 | [Discord에 지금 듣는 노래 표시](#feature-discord) | 설정 › Discord › Discord에 표시 |
 | [공유할 수 있는 ‘지금 듣는 중’ 웹 페이지](#feature-now-playing-page) | 설정 › 실험실 › 웹 푸시 › 연결 정보 |
 | [일간, 주간, 월간, 연간 청취 요약](#feature-digests) | 설정 › 푸시 알림 › 알림 채널 |
@@ -787,10 +787,12 @@ Last.fm에 연결되지 않은 동안의 재생 기록은 먼저 이 Mac에 저�
 
 ### ListenBrainz에 동기화
 
-모든 재생은 같은 재생 상태를 바탕으로 Last.fm과 ListenBrainz에 각각 보내지므로 두 기록이 일치합니다. iPhone이 Last.fm으로 기록한 재생을 ListenBrainz로 가져올 수도 있습니다. 사이드바의 ‘실험실’에 있습니다.
+모든 재생은 같은 재생 상태를 바탕으로 Last.fm과 ListenBrainz에 각각 보내지므로 두 기록이 일치합니다. iPhone이 Last.fm으로 기록한 재생을 ListenBrainz로 가져올 수도 있습니다. ListenBrainz 페이지에는 오늘, 최근 7일, 누적 재생 수와 커버가 있는 최근 재생도 표시됩니다. 사이드바의 Last.fm 아래에 있습니다.
 
 - 기본으로 꺼짐
-- 설정 위치: 실험실 › ListenBrainz › 계정 정보
+- 설정 위치: ListenBrainz › 계정 정보
+- 설정 위치: ListenBrainz › 통계 › 최근 스크로블
+- 설정 위치: ListenBrainz › 규칙 › 통계 출처
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ Mac에 로그인하면 Lyrimuse를 자동으로 엽니다.
 
 ## 모든 설정 항목
 
-설정 윈도우의 모든 항목을 위치별로 나열했습니다. 모두 355개입니다. 설정 윈도우 사이드바 위쪽의 검색 필드에 이름을 입력하면 해당 항목으로 바로 이동합니다.
+설정 윈도우의 모든 항목을 위치별로 나열했습니다. 모두 357개입니다. 설정 윈도우 사이드바 위쪽의 검색 필드에 이름을 입력하면 해당 항목으로 바로 이동합니다.
 
 ### 가사 › 출처
 
@@ -1498,9 +1500,17 @@ Mac에 로그인하면 Lyrimuse를 자동으로 엽니다.
 - **익명 사용 데이터 보내기**: Lyrimuse 개선에 쓰입니다. 버전, 시스템, 사용 중인 기능, 성능과 충돌 기록이며 곡명과 계정은 포함하지 않습니다
 - **캐시**: 다시 가져올 수 있는 아트워크와 조회 결과
 
-### 실험실 › ListenBrainz
+### ListenBrainz
 
 - **계정 정보**
+
+### ListenBrainz › 통계
+
+- **최근 스크로블**
+
+### ListenBrainz › 규칙
+
+- **통계 출처**
 
 ### Last.fm › 규칙
 

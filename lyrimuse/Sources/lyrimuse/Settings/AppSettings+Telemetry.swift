@@ -11,7 +11,7 @@ extension AppSettings {
 
     /// 枚举类设置里有意不报取值的(`setting_values`)。别的枚举类设置都要登记进 Core `TelemetrySettingChoices.values`,
     /// selftest telemetry 组扫源码核对;新加枚举设置时两处选一处加。
-    static let telemetryUnreportedChoiceSettings: Set<String> = []
+    static let telemetryUnreportedChoiceSettings: Set<String> = ["listeningStatsSource"]
 
     /// 此刻各项设置的值,拿去后台比、取多选一的取值。
     func telemetrySettingSnapshot() -> TelemetrySettingSnapshot {
@@ -49,6 +49,7 @@ extension AppSettings {
             ("obsLyricsAllowLAN", obsLyricsAllowLAN),
             ("obsSongCard", obsSongCard),
             ("obsLyricsPort", obsLyricsPort),
+            ("listeningStatsSource", listeningStatsSource),
             ("discordPresenceEnabled", discordPresenceEnabled),
             ("discordStatusDisplay", discordStatusDisplay),
             ("discordListeningName", discordListeningName),

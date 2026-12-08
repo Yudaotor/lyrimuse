@@ -62,12 +62,12 @@ struct MenuBarPanelLayoutRows: View {
 
     // MARK: 可用性(同面板)
 
-    /// 「触控栏歌词」只在有触控栏时、「今日收听」只在连着 Last.fm 时能用;用不了的不画、不占坑位,写回时放回原位,
+    /// 「触控栏歌词」只在有触控栏时、「今日收听」只在有收听数据源(Last.fm、ListenBrainz 任一连着)时能用;用不了的不画、不占坑位,写回时放回原位,
     /// 判据同面板的 `tileAvailable`。
     private func tileAvailable(_ tile: MenuBarPanelLayout.Tile) -> Bool {
         switch tile {
         case .touchBar: return touchBar.isPresent
-        case .todayListening: return LastfmStatsService.shared.isConnected
+        case .todayListening: return ListeningStatsHub.shared.source != nil
         default: return true
         }
     }

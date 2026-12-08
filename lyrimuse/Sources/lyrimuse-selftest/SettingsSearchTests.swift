@@ -71,6 +71,8 @@ func runSettingsSearchTests() {
                 "设置搜索: Last.fm 页分段键名与源码一致")
     let discordSectionCases = enumCaseNames(after: "private enum DiscordSection:", in: accountTab)
     expectEqual(discordSectionCases, ["display", "buttons", "privacy"], "设置搜索: Discord 页三个分段")
+    let listenBrainzSectionCases = enumCaseNames(after: "private enum ListenBrainzSection:", in: accountTab)
+    expectEqual(listenBrainzSectionCases, ["stats", "settings"], "设置搜索: ListenBrainz 页两个分段")
     expectEqual(accountTab.contains("@AppStorage(SettingsSearchCatalog.discordSectionKey)"), true,
                 "设置搜索: Discord 页分段键取目录常量")
     let playerSectionCases: [String] = {
@@ -105,7 +107,10 @@ func runSettingsSearchTests() {
     expectEqual(LyricsSurface.overlay.appearanceSectionRawValue, appearanceSectionCases.first,
                 "设置搜索: 「歌词显示」页默认分段 = 枚举第一个 case")
 
-    // 有页内分段的面板一共五处。再加一处时这条会红 —— 提醒除了往目录里登记,还要接上设置窗的
+    expectEqual(SettingsSearchCatalog.listenBrainzSectionDefault, listenBrainzSectionCases.first,
+                "设置搜索: ListenBrainz 页默认分段 = 枚举第一个 case")
+
+    // 有页内分段的面板一共六处。再加一处时这条会红 —— 提醒除了往目录里登记,还要接上设置窗的
     // 前进 / 后退(SettingsView 的 `section(of:)` / `applySection`),漏了不报错、只表现成后退键
     // 把那几步整个跳过。
     let catalogSectionKeys = Set(entries.compactMap(\.sectionKey))
@@ -113,13 +118,15 @@ func runSettingsSearchTests() {
                                      LyricsSurface.appearanceSectionStorageKey,
                                      SettingsSearchCatalog.lastfmSectionKey,
                                      SettingsSearchCatalog.discordSectionKey,
+                                     SettingsSearchCatalog.listenBrainzSectionKey,
                                      SettingsSearchCatalog.playerSectionKey],
-                "设置搜索: 页内分段只有这五处(新加一处要一并接上前进/后退)")
+                "设置搜索: 页内分段只有这六处(新加一处要一并接上前进/后退)")
     let sectionKeyTokens = [
         LyricsSurface.appearanceSectionStorageKey: "LyricsSurface.appearanceSectionStorageKey",
         SettingsSearchCatalog.lyricsSectionKey: "SettingsSearchCatalog.lyricsSectionKey",
         SettingsSearchCatalog.lastfmSectionKey: "SettingsSearchCatalog.lastfmSectionKey",
         SettingsSearchCatalog.discordSectionKey: "SettingsSearchCatalog.discordSectionKey",
+        SettingsSearchCatalog.listenBrainzSectionKey: "SettingsSearchCatalog.listenBrainzSectionKey",
         SettingsSearchCatalog.playerSectionKey: "SettingsSearchCatalog.playerSectionKey",
     ]
     for key in catalogSectionKeys {
@@ -148,6 +155,8 @@ func runSettingsSearchTests() {
             if !lastfmSectionCases.contains(value) { badSections.append("\(entry.titleKey)→\(value)") }
         case (SettingsSearchCatalog.discordSectionKey?, let value?):
             if !discordSectionCases.contains(value) { badSections.append("\(entry.titleKey)→\(value)") }
+        case (SettingsSearchCatalog.listenBrainzSectionKey?, let value?):
+            if !listenBrainzSectionCases.contains(value) { badSections.append("\(entry.titleKey)→\(value)") }
         case (SettingsSearchCatalog.playerSectionKey?, let value?):
             if !playerSectionCases.contains(value) { badSections.append("\(entry.titleKey)→\(value)") }
         default:

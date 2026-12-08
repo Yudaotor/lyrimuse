@@ -81,6 +81,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "player-query", summary: "App 代引擎跑的播放器查询:请求判定 / 固定脚本的守卫 / 网页队列 JS / 契约键名", run: runPlayerQueryTests),
     TestGroup(name: "player-picker", summary: "选择播放器网格:摆哪几张卡 / 「更多播放器」", run: runPlayerPickerTests),
     TestGroup(name: "lastfm", summary: "Last.fm:第 N 次听 / 写法族 / 分页 / 计次规则 / 最近记录 feed", run: runLastfmTests),
+    TestGroup(name: "listenbrainz", summary: "ListenBrainz 收听统计:解析 / 限速闸 / 今天与近 7 天 / 翻页 / 统计来源自动档 / 积压 / 共用展示面只经数据源", run: runListenBrainzStatsTests),
     TestGroup(name: "web-lyrics", summary: "网页歌词:HTTP / WebSocket / 谁能打开 / 副屏尺寸 / OBS 消息 / 离屏拼图层树 / 接线", run: runWebLyricsTests),
     TestGroup(name: "discord", summary: "Discord「正在听」:帧编解码 / activity 组装 / 暂停宽限 / 节流去重 / 假 Discord 走一遍握手、发送、断线重连", run: runDiscordPresenceTests),
     TestGroup(name: "cover-art", summary: "封面取图 / 取色 / 专辑简介", run: runCoverArtTests),

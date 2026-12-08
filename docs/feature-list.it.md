@@ -59,7 +59,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Salta automaticamente la pubblicità di YouTube Music](#feature-skip-youtube-ads) | Impostazioni › Player › Web › Salta pubblicità |
 | [Apri e chiudi insieme al player](#feature-player-linkage) | Impostazioni › Player › Avvio e uscita › Apri player all’avvio |
 | [Scrobble su Last.fm e profilo d’ascolto](#feature-lastfm) | Impostazioni › Last.fm › Regole › Regole scrobble |
-| [Scrobble anche su ListenBrainz](#feature-listenbrainz) | Impostazioni › Lab › ListenBrainz › Info account |
+| [Scrobble anche su ListenBrainz](#feature-listenbrainz) | Impostazioni › ListenBrainz › Info account |
 | [Mostra su Discord cosa stai ascoltando](#feature-discord) | Impostazioni › Discord › Mostra su Discord |
 | [Una pagina web “In riproduzione” da condividere](#feature-now-playing-page) | Impostazioni › Lab › Push web › Info connessione |
 | [Riepiloghi di ascolto giornalieri, settimanali, mensili e annuali](#feature-digests) | Impostazioni › Avvisi push › Canali |
@@ -787,10 +787,12 @@ Gli ascolti fatti mentre Last.fm non è collegato vengono registrati sul Mac; un
 
 ### Scrobble anche su ListenBrainz
 
-Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così i due coincidono. Anche gli ascolti che il tuo iPhone invia a Last.fm si possono copiare in ListenBrainz. In “Lab” nella barra laterale.
+Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così i due coincidono. Anche gli ascolti che il tuo iPhone invia a Last.fm si possono copiare in ListenBrainz. La sua pagina mostra anche gli ascolti di oggi, degli ultimi 7 giorni e totali, e gli ascolti recenti con copertina. Nella barra laterale, sotto Last.fm.
 
 - Disattivata di default
-- Impostazioni: Lab › ListenBrainz › Info account
+- Impostazioni: ListenBrainz › Info account
+- Impostazioni: ListenBrainz › Statistiche › Scrobble recenti
+- Impostazioni: ListenBrainz › Regole › Fonte delle statistiche
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 355 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 357 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1498,9 +1500,17 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 355 in tutto. 
 - **Condividi dati di utilizzo anonimi**: Aiuta a migliorare Lyrimuse: versione, sistema, funzioni usate, prestazioni e resoconti dei blocchi. Mai titoli dei brani o account
 - **Cache**: Illustrazioni e ricerche che si possono recuperare di nuovo
 
-### Lab › ListenBrainz
+### ListenBrainz
 
 - **Info account**
+
+### ListenBrainz › Statistiche
+
+- **Scrobble recenti**
+
+### ListenBrainz › Regole
+
+- **Fonte delle statistiche**
 
 ### Last.fm › Regole
 

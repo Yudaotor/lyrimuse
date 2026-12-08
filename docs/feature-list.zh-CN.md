@@ -59,7 +59,7 @@ Lyrimuse 是一款开源（GPL-3.0）的 macOS 逐字歌词 App，支持 macOS 1
 | [自动跳过 YouTube Music 广告](#feature-skip-youtube-ads) | 设置 › 播放器 › 网页版 › 自动跳过 YouTube Music 广告 |
 | [随播放器启动和退出](#feature-player-linkage) | 设置 › 播放器 › 联动 › 启动时打开播放器 |
 | [Last.fm 打卡与收听档案](#feature-lastfm) | 设置 › Last.fm › 规则 › Scrobble 规则 |
-| [同步到 ListenBrainz](#feature-listenbrainz) | 设置 › 实验室 › ListenBrainz › 账号信息 |
+| [同步到 ListenBrainz](#feature-listenbrainz) | 设置 › ListenBrainz › 账号信息 |
 | [在 Discord 上显示正在收听的歌曲](#feature-discord) | 设置 › Discord › 在 Discord 上显示 |
 | [可分享的「正在收听」网页](#feature-now-playing-page) | 设置 › 实验室 › 网页推送 › 连接信息 |
 | [日报、周报、月报和年度收听小结](#feature-digests) | 设置 › 推送提醒 › 推送渠道 |
@@ -787,10 +787,12 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 
 ### 同步到 ListenBrainz
 
-每次播放基于同一份播放状态分别发送到 Last.fm 和 ListenBrainz，两边记录一致。还可将 iPhone 通过 Last.fm 记录的播放导入 ListenBrainz。位于侧栏的「实验室」中。
+每次播放基于同一份播放状态分别发送到 Last.fm 和 ListenBrainz，两边记录一致。还可将 iPhone 通过 Last.fm 记录的播放导入 ListenBrainz。ListenBrainz 页还显示今天、近 7 天和累计的收听数，以及带封面的最近收听。位于侧栏 Last.fm 下方。
 
 - 默认关闭
-- 设置位置：实验室 › ListenBrainz › 账号信息
+- 设置位置：ListenBrainz › 账号信息
+- 设置位置：ListenBrainz › 统计 › 最近记录
+- 设置位置：ListenBrainz › 规则 › 统计来源
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 ## 全部设置项
 
-设置窗口里的每一项，按所在位置列出，共 355 项。在设置窗口侧栏顶部的搜索框里输入名称，可以直接跳到那一项。
+设置窗口里的每一项，按所在位置列出，共 357 项。在设置窗口侧栏顶部的搜索框里输入名称，可以直接跳到那一项。
 
 ### 歌词 › 来源
 
@@ -1498,9 +1500,17 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 - **发送匿名使用数据**：用于改进 Lyrimuse：版本、系统、用了哪些功能、性能和崩溃报告，不含歌名和账号
 - **缓存**：可重新获取的封面与查询结果
 
-### 实验室 › ListenBrainz
+### ListenBrainz
 
 - **账号信息**
+
+### ListenBrainz › 统计
+
+- **最近记录**
+
+### ListenBrainz › 规则
+
+- **统计来源**
 
 ### Last.fm › 规则
 

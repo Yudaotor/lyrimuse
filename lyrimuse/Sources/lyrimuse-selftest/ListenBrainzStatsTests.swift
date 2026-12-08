@@ -1,0 +1,280 @@
+import Foundation
+import LyrimuseCore
+
+// ListenBrainz 收听统计(只读)与「收听数据源」:回包解析、限速闸、今天 / 近 7 天的计数窗口、最近收听翻页、
+// 「统计来源」自动档的选法、待重发积压、跟 Last.fm 快照共用的模型存盘键,以及共用展示面只经数据源读的接线契约。
+// 见 12 章决策 126。
+
+private typealias API = ListenBrainzReadAPI
+private typealias Pref = ListeningStatsSourcePreference
+
+/// 公开账号实测回包裁出来的一页(两条,带服务端映射)。
+private let listensFixture = #"""
+{"payload":{"count":2,"latest_listen_ts":1771414109,"oldest_listen_ts":1160599019,"user_id":"rob","listens":[
+{"inserted_at":1771414107,"listened_at":1771414109,"recording_msid":"fd0cad33-ea33-453b-8155-1292379277db",
+ "track_metadata":{"additional_info":{"submission_client":"navidrome"},"artist_name":"Röyksopp","release_name":"Profound Mysteries II",
+  "track_name":"Some Resolve","mbid_mapping":{"caa_id":32916450708,"caa_release_mbid":"F1418001-7F1E-46AF-BFDB-95FAEDED8841",
+  "recording_mbid":"30d08f4c-d825-4ae1-b79c-44242cddd7c0"}}},
+{"inserted_at":1771413705,"listened_at":1771413706,"recording_msid":"e0f102e3-e1ea-4b24-8fa7-f7df48f80afc",
+ "track_metadata":{"artist_name":"Röyksopp feat. Susanne Sundfør","release_name":"","track_name":"Tell Him"}},
+{"listened_at":1771413000,"recording_msid":"x","track_metadata":{"artist_name":"","track_name":"No Artist"}},
+{"recording_msid":"y","track_metadata":{"artist_name":"A","track_name":"No Time"}}
+]}}
+"""#
+
+@MainActor
+func runListenBrainzStatsTests() {
+    print("\n== ListenBrainz 收听统计 ==")
+
+    // ---- 回包解析 ----
+    do {
+        let page = API.parseListens(Data(listensFixture.utf8))
+        expectEqual(page?.listens.count, 2, "解析: 没有歌手、没有 listened_at 的两条不要")
+        expectEqual(page?.latestListenTs, 1771414109, "解析: 页头最新一条的时刻")
+        expectEqual(page?.oldestListenTs, 1160599019, "解析: 页头最早一条的时刻")
+        let first = page?.listens.first
+        expectEqual(first, API.Listen(listenedAt: 1771414109, title: "Some Resolve", artist: "Röyksopp", album: "Profound Mysteries II",
+                                      recordingMSID: "fd0cad33-ea33-453b-8155-1292379277db",
+                                      recordingMBID: "30d08f4c-d825-4ae1-b79c-44242cddd7c0",
+                                      caaReleaseMBID: "F1418001-7F1E-46AF-BFDB-95FAEDED8841"),
+                    "解析: 时刻、歌名、歌手、专辑、msid、映射的 mbid 和封面发行")
+        expectEqual(page?.listens.last?.album, nil, "解析: 空专辑名当没有")
+        expectEqual(page?.listens.last?.caaReleaseMBID, nil, "解析: 没映射上时没有封面发行")
+        expectEqual(API.parseListens(Data(#"{"error":"x"}"#.utf8)) == nil && API.parseListens(Data("[]".utf8)) == nil, true,
+                    "解析: 不是 listens 的形状")
+        expectEqual(API.parseListenCount(Data(#"{"payload":{"count":220287}}"#.utf8)), 220287, "解析: listen-count")
+        expectEqual(API.parseListenCount(Data(#"{"payload":{"count":-1}}"#.utf8)) == nil
+                    && API.parseListenCount(Data(#"{"payload":{}}"#.utf8)) == nil, true, "解析: listen-count 负数、缺数不认")
+        let idle = API.parsePlayingNow(Data(#"{"payload":{"count":0,"listens":[],"playing_now":true,"user_id":"mr_monkey"}}"#.utf8))
+        expectEqual(idle.map { $0 == nil }, true, "解析: playing-now 没在放时认得出、内层是空")
+        let playing = API.parsePlayingNow(Data(#"{"payload":{"count":1,"listens":[{"playing_now":true,"track_metadata":{"artist_name":"A","track_name":"T"}}],"playing_now":true}}"#.utf8))
+        expectEqual(playing??.title == "T" && playing??.listenedAt == nil, true, "解析: playing-now 那一条不要求 listened_at")
+        expectEqual(API.parsePlayingNow(Data("nope".utf8)) == nil, true, "解析: playing-now 认不出")
+
+        let rows = API.recentTracks((page?.listens ?? []) + [API.Listen(listenedAt: 1771414109, title: "Some Resolve", artist: "Röyksopp")])
+        expectEqual(rows.map(\.dup), [0, 0, 1], "最近收听: 同一时刻同一首重复出现时编号")
+        expectEqual(rows.first?.imageURL?.absoluteString, "https://coverartarchive.org/release/f1418001-7f1e-46af-bfdb-95faeded8841/front-250",
+                    "最近收听: 封面取 Cover Art Archive,MBID 转小写")
+        expectEqual(rows.first?.recordingMSID, "fd0cad33-ea33-453b-8155-1292379277db", "最近收听: 行带 msid(喜欢要用)")
+        expectEqual(rows.first?.date, Date(timeIntervalSince1970: 1771414109), "最近收听: 时刻")
+        expectEqual(API.recentTracks([API.Listen(listenedAt: nil, title: "T", artist: "A")]), [], "最近收听: 没有时刻的不进列表")
+        expectEqual(API.coverURL(caaReleaseMBID: "../../etc") == nil && API.coverURL(caaReleaseMBID: nil) == nil, true,
+                    "封面: 不是 UUID 的 MBID 不拼进地址")
+    }
+
+    // ---- 地址 ----
+    do {
+        expectEqual(API.root(""), API.defaultRoot, "根地址: 空的用官方")
+        expectEqual(API.root(" https://lb.example.org/api/ "), "https://lb.example.org/api", "根地址: 去空白和结尾的斜杠")
+        expectEqual(API.root("ftp://lb.example.org") == API.defaultRoot && API.root("not a url") == API.defaultRoot, true,
+                    "根地址: 不是 http(s) 的用官方")
+        let url = API.listensURL(root: "", user: "a b/c", count: 5000, minTs: 10, maxTs: 20)?.absoluteString
+        expectEqual(url, "https://api.listenbrainz.org/1/user/a%20b%2Fc/listens?count=1000&min_ts=10&max_ts=20",
+                    "地址: 用户名转义、条数夹到 1000、带 min_ts / max_ts")
+        expectEqual(API.listenCountURL(root: "", user: "rob")?.absoluteString, "https://api.listenbrainz.org/1/user/rob/listen-count",
+                    "地址: listen-count")
+        expectEqual(API.playingNowURL(root: "https://x.org", user: "rob")?.absoluteString, "https://x.org/1/user/rob/playing-now",
+                    "地址: playing-now 走配置的根地址")
+        expectEqual(API.listensURL(root: "", user: "  ", count: 1), nil, "地址: 没有用户名不发")
+    }
+
+    // ---- 限速 ----
+    do {
+        let h = API.RateHeaders.parse(["X-RateLimit-Remaining": "0", "x-ratelimit-reset-in": "3", "X-RATELIMIT-LIMIT": 30])
+        expectEqual(h, API.RateHeaders(limit: 30, remaining: 0, resetIn: 3), "限速头: 头名不分大小写,数字和字符串都认")
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        var gate = API.RateGate()
+        expectEqual(gate.delay(now: t0), 0, "限速闸: 一开始不用等")
+        gate.noteSent(now: t0)
+        expectEqual(gate.delay(now: t0), 1, "限速闸: 两次请求至少隔 1 秒")
+        expectEqual(gate.delay(now: t0.addingTimeInterval(1)), 0, "限速闸: 隔够了不用等")
+        gate.noteResponse(status: 200, headers: API.RateHeaders(remaining: 0, resetIn: 5), now: t0)
+        expectEqual(gate.delay(now: t0), 5, "限速闸: 这一窗用完了停到 reset-in 之后")
+        expectEqual(gate.isCoolingDown(now: t0), true, "限速闸: 用完一窗算停着")
+        gate.noteResponse(status: 200, headers: API.RateHeaders(remaining: 10, resetIn: 5), now: t0.addingTimeInterval(6))
+        expectEqual(gate.cooldownUntil == nil && gate.delay(now: t0.addingTimeInterval(6)) == 0, true, "限速闸: 过了解禁时刻撤掉")
+        gate.noteResponse(status: 429, headers: API.RateHeaders(resetIn: 3), now: t0)
+        expectEqual(gate.delay(now: t0), 10, "限速闸: 429 至少退避 10 秒(reset-in 更短时)")
+        gate.noteResponse(status: 429, headers: API.RateHeaders(resetIn: 3), now: t0)
+        expectEqual(gate.delay(now: t0), 20, "限速闸: 连续 429 退避翻倍")
+        gate.noteResponse(status: 429, headers: API.RateHeaders(resetIn: 120), now: t0)
+        expectEqual(gate.delay(now: t0), 120, "限速闸: reset-in 比退避长时按 reset-in")
+        for _ in 0..<10 { gate.noteResponse(status: 429, headers: API.RateHeaders(), now: t0) }
+        expectEqual(gate.delay(now: t0), API.RateGate.backoffCap, "限速闸: 退避封顶 5 分钟")
+        gate.noteResponse(status: nil, headers: API.RateHeaders(), now: t0)
+        expectEqual(gate.delay(now: t0), API.RateGate.backoffCap, "限速闸: 没拿到回包不改状态")
+        gate.noteResponse(status: 200, headers: API.RateHeaders(remaining: 20), now: t0.addingTimeInterval(400))
+        expectEqual(gate.strikes, 0, "限速闸: 成功一次退避清零")
+    }
+
+    // ---- 今天、近 7 天 ----
+    do {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 8 * 3600)!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: 15))!
+        let starts = API.windowStarts(now: now, calendar: cal)
+        expectEqual(starts.today, cal.date(from: DateComponents(year: 2026, month: 12, day: 8))!, "窗口: 今天零点(本地时区)")
+        expectEqual(starts.week, cal.date(from: DateComponents(year: 2026, month: 12, day: 2))!, "窗口: 近 7 天 = 今天和前 6 个自然日")
+        func ts(_ d: Date) -> Int64 { Int64(d.timeIntervalSince1970) }
+        let today = ts(starts.today)
+        let week = ts(starts.week)
+        var tally = API.WindowTally(todayStart: starts.today, weekStart: starts.week)
+        expectEqual(tally.firstMinTs, week - 1, "窗口: 第一页 min_ts 往前让一秒(服务端不含等号)")
+        let one = [API.Listen(listenedAt: today + 60, title: "a", artist: "x", recordingMSID: "m1"),
+                   API.Listen(listenedAt: today, title: "b", artist: "x", recordingMSID: "m2"),
+                   API.Listen(listenedAt: today - 1, title: "c", artist: "x", recordingMSID: "m3"),
+                   API.Listen(listenedAt: week, title: "d", artist: "x", recordingMSID: "m4"),
+                   API.Listen(listenedAt: week - 1, title: "e", artist: "x", recordingMSID: "m5")]
+        expectEqual(tally.add(one, requested: 1000), nil, "窗口: 不满一页就数完了")
+        expectEqual(tally.result, API.WindowCount(today: 2, week: 4, atLeast: false),
+                    "窗口: 今天含零点那一秒、前一秒算昨天;第 6 天零点算近 7 天,再早一秒不算")
+
+        var paged = API.WindowTally(todayStart: starts.today, weekStart: starts.week)
+        let p1 = [API.Listen(listenedAt: week + 100, title: "a", artist: "x", recordingMSID: "m1"),
+                  API.Listen(listenedAt: week + 50, title: "b", artist: "x", recordingMSID: "m2")]
+        expectEqual(paged.add(p1, requested: 2), week + 99, "窗口: 满一页就从这一页最新那一秒的前一秒接着取")
+        let p2 = [API.Listen(listenedAt: today + 5, title: "c", artist: "x", recordingMSID: "m3"),
+                  API.Listen(listenedAt: week + 100, title: "a", artist: "x", recordingMSID: "m1")]
+        expectEqual(paged.add(p2, requested: 2), today + 4, "窗口: 重复回来的那条不算,还有新的就接着翻")
+        expectEqual(paged.add([API.Listen(listenedAt: today + 5, title: "c", artist: "x", recordingMSID: "m3"),
+                               API.Listen(listenedAt: today + 5, title: "c", artist: "x", recordingMSID: "m3")], requested: 2), nil,
+                    "窗口: 一页全是数过的就停,不会原地打转")
+        expectEqual(paged.result, API.WindowCount(today: 1, week: 3, atLeast: false), "窗口: 跨页同一条只算一次")
+
+        var capped = API.WindowTally(todayStart: starts.today, weekStart: starts.week)
+        var next: Int64? = capped.firstMinTs
+        var rounds = 0
+        while let m = next, rounds < 20 {
+            rounds += 1
+            next = capped.add([API.Listen(listenedAt: m + 2, title: "t\(rounds)", artist: "x", recordingMSID: "r\(rounds)")], requested: 1)
+        }
+        expectEqual(rounds, API.windowMaxPages, "窗口: 最多翻 \(API.windowMaxPages) 页")
+        expectEqual(capped.result.atLeast, true, "窗口: 翻满了还没数完,写成「N+」")
+    }
+
+    // ---- 最近收听翻页 ----
+    do {
+        var cursor = API.RecentCursor(pageSize: 2)
+        expectEqual(cursor.query(for: 1), .newest, "翻页: 第 1 页取最新的")
+        expectEqual(cursor.query(for: 2), .unknown, "翻页: 前一页没取过时翻不到")
+        cursor.record(page: 1, listens: [API.Listen(listenedAt: 300, title: "a", artist: "x"), API.Listen(listenedAt: 200, title: "b", artist: "x")])
+        expectEqual(cursor.query(for: 2), .before(200), "翻页: 第 2 页带上一页最早那条的时刻当 max_ts")
+        cursor.record(page: 2, listens: [API.Listen(listenedAt: 150, title: "c", artist: "x"), API.Listen(listenedAt: 100, title: "d", artist: "x")])
+        expectEqual(cursor.query(for: 3), .before(100), "翻页: 一页一页往前接")
+        cursor.record(page: 1, listens: [API.Listen(listenedAt: 400, title: "n", artist: "x"), API.Listen(listenedAt: 300, title: "a", artist: "x")])
+        expectEqual(cursor.query(for: 2) == .before(300) && cursor.query(for: 3) == .unknown, true,
+                    "翻页: 第 1 页刷新后后面的游标作废(新收听把页边界往后推了)")
+        cursor.record(page: 2, listens: [API.Listen(listenedAt: 250, title: "z", artist: "x")])
+        expectEqual(cursor.query(for: 3), .unknown, "翻页: 不满一页说明到底了")
+        expectEqual(cursor.totalPages(total: 5), 3, "翻页: 总页数按总数向上取整")
+        expectEqual(cursor.totalPages(total: 0) == 1 && API.RecentCursor(pageSize: 20).totalPages(total: nil) == 1, true,
+                    "翻页: 没有总数时至少 1 页")
+        cursor.reset()
+        expectEqual(cursor.query(for: 2), .unknown, "翻页: 换账号清空")
+    }
+
+    // ---- 「统计来源」 ----
+    do {
+        expectEqual(Pref.allCases.map(\.rawValue), ["auto", "lastfm", "listenbrainz"], "统计来源: 三档存的值")
+        expectEqual(Pref.storageKey == "np:listeningStatsSource" && Pref.defaultValue == .auto, true, "统计来源: 键名和默认自动")
+        // (Last.fm 连着, 只读能用, ListenBrainz 连着) → 期望
+        let cases: [(Pref, Bool, Bool, Bool, ListeningService?)] = [
+            (.auto, true, true, true, .lastfm), (.auto, true, false, true, .listenBrainz),
+            (.auto, true, true, false, .lastfm), (.auto, true, false, false, .lastfm),
+            (.auto, false, false, true, .listenBrainz), (.auto, false, true, true, .listenBrainz), (.auto, false, false, false, nil),
+            (.lastfm, true, false, true, .lastfm), (.lastfm, true, true, true, .lastfm), (.lastfm, false, false, true, .listenBrainz),
+            (.lastfm, false, false, false, nil),
+            (.listenBrainz, true, true, true, .listenBrainz), (.listenBrainz, true, true, false, .lastfm),
+            (.listenBrainz, false, false, false, nil),
+        ]
+        for (pref, l, readable, lb, want) in cases {
+            expectEqual(pref.resolve(lastfmConnected: l, lastfmReadable: readable, listenBrainzConnected: lb), want,
+                        "统计来源: \(pref.rawValue) Last.fm=\(l) 能读=\(readable) LB=\(lb) → \(want?.rawValue ?? "nil")")
+        }
+    }
+
+    // ---- 待重发积压 ----
+    do {
+        let json = #"[{"listened_at":1700000000,"meta":{"track_name":"x"},"queued_at":1000},{"listened_at":1700000100,"meta":{},"queued_at":2000}]"#
+        let entries = ListenBrainzRetryQueue.decode(Data(json.utf8))
+        expectEqual(entries, [ListenBrainzRetryQueue.Entry(queuedAt: 1000, listenedAt: 1700000000),
+                              ListenBrainzRetryQueue.Entry(queuedAt: 2000, listenedAt: 1700000100)], "积压: 按引擎的字段名解")
+        expectEqual(ListenBrainzRetryQueue.decode(nil).isEmpty && ListenBrainzRetryQueue.decode(Data("{".utf8)).isEmpty, true,
+                    "积压: 文件不在、坏了当空队列")
+        let stuck = 1000 + LastfmRetryQueue.stuckAfter
+        expectEqual(ListenBrainzRetryQueue.backlog(entries, now: Date(timeIntervalSince1970: stuck - 1)), 0, "积压: 最早那条不到 30 分钟不算")
+        expectEqual(ListenBrainzRetryQueue.backlog(entries, now: Date(timeIntervalSince1970: stuck)), 2, "积压: 满 30 分钟报全部条数")
+        expectEqual(ListenBrainzRetryQueue.backlog([], now: Date()), 0, "积压: 空队列")
+    }
+
+    // ---- 模型:跟 Last.fm 快照共用,存盘键名不变 ----
+    do {
+        let old = #"{"dup":1,"title":"T","artist":"A","album":"Al","imageURL":"https://x.org/a.jpg","date":12.0}"#
+        let decoded = try? JSONDecoder().decode(ListeningRecentTrack.self, from: Data(old.utf8))
+        expectEqual(decoded, ListeningRecentTrack(dup: 1, title: "T", artist: "A", album: "Al", imageURL: URL(string: "https://x.org/a.jpg"),
+                                                  date: Date(timeIntervalSinceReferenceDate: 12)),
+                    "模型: Last.fm 快照里的最近记录照样解")
+        let encoded = (try? JSONEncoder().encode(decoded)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual(sourceBytes(encoded, contain: "recording"), false, "模型: 没有 msid / mbid 时不往快照里写这两个键")
+        let overview = try? JSONDecoder().decode(ListeningOverview.self, from: Data(#"{"total":9,"today":1,"week":3}"#.utf8))
+        expectEqual(overview, ListeningOverview(total: 9, today: 1, week: 3), "模型: 统计卡三个数的键名")
+    }
+
+    // ---- 接线契约 ----
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ rel: String) -> String {
+            strippingCommentLines((try? String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)) ?? "")
+        }
+        // 共用展示面只经数据源读,不直接认 Last.fm(风险 R9)。
+        let surfaces = ["lyrimuse/UI/RecentListensPanel.swift", "lyrimuse/UI/IdleStandbyView.swift",
+                        "lyrimuse/MenuBar/MenuBarPanelVolume.swift", "lyrimuse/MenuBar/MenuBarPanel.swift",
+                        "lyrimuse/UI/MenuBarPanelLayoutSettings.swift"]
+        for rel in surfaces {
+            let text = code(rel)
+            expectEqual(!text.isEmpty && !sourceBytes(text, contain: "LastfmStatsService.shared")
+                        && sourceBytes(text, contain: "ListeningStatsHub.shared"), true,
+                        "数据源接线: \(rel) 不直接读 LastfmStatsService.shared,经 ListeningStatsHub")
+        }
+        let window = code("lyrimuse/UI/LyricsWindowView.swift")
+        let pane = sourceBody("private struct ListenHistoryPane: View {", in: window)
+        expectEqual(!pane.isEmpty && !sourceBytes(pane, contain: "LastfmStatsService.shared")
+                    && sourceHas(pane, "if hub.source != nil { RecentListensPanel("), true,
+                    "数据源接线: 歌词窗口「播放记录」按当前数据源挂面板")
+        let idle = code("lyrimuse/UI/IdleStandbyView.swift")
+        expectEqual(sourceHas(idle, "if hub.source != nil { IdleOverviewCard()")
+                    && sourceHas(idle, "} else if !localStats, stats.hasDailyCounts, !series.isEmpty")
+                    && sourceHas(idle, "guard stats.hasDailyCounts, !stats.dailyFullSyncing,"), true,
+                    "数据源接线: 停播页总览按当前数据源画,没有按天计数时不画走势图、环比、日均")
+        let tile = code("lyrimuse/MenuBar/MenuBarPanelVolume.swift")
+        expectEqual(sourceHas(tile, #"stats.service == .lastfm ? L10n.t("总 Scrobble") : L10n.t("累计")"#)
+                    && sourceHas(tile, ".task(id: hub.currentService) { stats.surfaceAppeared() }"), true,
+                    "数据源接线: 今日收听格子 ListenBrainz 不写 Scrobble,翻出来时让数据源刷新")
+        let hub = code("lyrimuse/Settings/ListeningStatsHub.swift")
+        expectEqual(sourceHas(hub, "preference.resolve(lastfmConnected: lastfmConnected, lastfmReadable: lastfm.readsAvailable,")
+                    && sourceHas(hub, "var readsAvailable: Bool { !keyRejected }")
+                    && sourceHas(hub, "var showsLocalFallback: Bool { LastfmLocalRecent.source(readsBlocked: keyRejected) == .local }")
+                    && sourceHas(hub, "if service == currentService { objectWillChange.send() }"), true,
+                    "数据源接线: 自动档按 Last.fm 只读请求能不能用切,本机记录兜底留在 Last.fm 那一边,只转发当前那一份的变化")
+        let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
+        expectEqual(sourceHas(service, "guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(.rateLimited) }")
+                    && sourceHas(service, #"NetworkAuditLog.record(service: "listenbrainz", operation: operation"#)
+                    && !sourceBytes(service, contain: "Authorization"), true,
+                    "ListenBrainz 统计: 每个请求经限速闸、记请求审计、不带令牌")
+        // 侧栏:ListenBrainz 挪出实验室,排在 Last.fm 身份行下面;积压时橙色。
+        let sidebar = code("lyrimuse/SettingsView.swift")
+        let accounts = code("lyrimuse/AccountLinkingTab.swift")
+        expectEqual(sourceHas(sidebar, ".tag(SettingsSidebarItem.account(.lastfm)) AccountSidebarRow(destination: .listenBrainz) .tag(SettingsSidebarItem.account(.listenBrainz)) LinkedPlatformsRow()")
+                    && sourceHas(accounts, "case .stateRelay: return true case .listenBrainz, .lastfm, .discord, .bark: return false")
+                    && sourceHas(accounts, "if config.isListenBrainzConfigured, lbBacklog > 0 {")
+                    && sourceHas(accounts, "lbBacklog: lbStatus.backlog, notifyLatest: notifyLog.latestByChannel)"), true,
+                    "侧栏: ListenBrainz 在身份区 Last.fm 下面、不在实验室里,待重发积压报橙")
+        // 引擎写的待重发队列文件名、入队时刻字段跟 App 读的一样。
+        let engine = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse-engine")
+        func engineCode(_ name: String) -> String { (try? String(contentsOf: engine.appendingPathComponent(name), encoding: .utf8)) ?? "" }
+        expectEqual(sourceBytes(engineCode("main.go"), contain: "clientName+\"-lb-retry.json\"")
+                    && ListenBrainzRetryQueue.fileName == "lyrimuse-lb-retry.json"
+                    && sourceBytes(engineCode("lbretry.go"), contain: "`json:\"queued_at\"`"), true,
+                    "积压: 引擎写的队列文件名、入队时刻字段跟 App 读的一样")
+    }
+}

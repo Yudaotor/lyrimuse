@@ -42,7 +42,7 @@ Die gängigsten kannst du unter **Deep Links** unten in Einstellungen › Tastat
 | `/general` | Allgemein | — |
 | `/about` | Über | — |
 | `/account/lastfm` | Last.fm | `/stats` Statistik, `/chart` Charts, `/on-this-day` Spuren, `/settings` Regeln |
-| `/account/listenbrainz` | ListenBrainz | — |
+| `/account/listenbrainz` | ListenBrainz | `/stats` Statistik, `/settings` Regeln |
 | `/account/discord` | Discord | `/display` Anzeige, `/buttons` Buttons, `/privacy` Datenschutz |
 | `/account/relay` | Web-Push | — |
 | `/account/bark` | Push-Mitteilungen | — |

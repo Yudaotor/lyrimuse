@@ -2944,9 +2944,9 @@ func runLastfmTests() {
                     true, "本机封面: 统计区露出来那一刻两份都补算")
         expectEqual(sourceHas(service, "备好再判,备好时按原样重发。\n        guard refreshLocalCovers() else {\n            playCountsAwaitingCoverLookups.append((rows, priority))\n            return\n        }"),
                     true, "本机封面: 判「封面还缺」之前先补齐 —— 不然本机给得出封面的行也去发 getinfo,白烧限速额度")
-        expectEqual(recent.contains(".onAppear { stats.setLocalCoversConsumer(coverConsumerID, onScreen: true) }"), true,
-                    "本机封面: 最近听过面板挂上时报给服务")
-        expectEqual(recent.contains("stats.setLocalCoversConsumer(coverConsumerID, onScreen: false)"), true,
+        expectEqual(sourceHas(recent, ".task(id: hub.currentService) {\nhub.setLocalCoversConsumer(coverConsumerID, onScreen: true)"), true,
+                    "本机封面: 最近听过面板挂上时(换了数据源时再报一次)报给当前那一份数据源")
+        expectEqual(recent.contains("hub.setLocalCoversConsumer(coverConsumerID, onScreen: false)"), true,
                     "本机封面: 面板卸载时报不在屏上")
     }
 
@@ -3208,9 +3208,10 @@ func runLastfmTests() {
                     "key 被拒: 自己的 key 被拒(能改用内置的)和内置 key 被拒各有一条通知,先于笼统的 key 被拒判")
         let section = sourceText("lyrimuse/LastfmStatsSection.swift")
         expectEqual(sourceHas(section, "if stats.keyRejected {")
-                    && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"),
-                                 "private var showsLocal: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }"),
-                    true, "key 被拒: 统计页给出说明,最近播放改列本机上传的记录")
+                    && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"), "private var showsLocal: Bool { stats.showsLocalFallback }")
+                    && sourceHas(sourceText("lyrimuse/Settings/ListeningStatsHub.swift"),
+                                 "var showsLocalFallback: Bool { LastfmLocalRecent.source(readsBlocked: keyRejected) == .local }"),
+                    true, "key 被拒: 统计页给出说明,最近播放改列本机上传的记录(判据在 Last.fm 那一份数据源上)")
         let notice = sourceBody("private var keyRejectedNotice: some View", in: section)
         expectEqual(sourceHas(notice, "LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)")
                     && sourceHas(notice, "} else if stats.readsUseBuiltinKey {") && sourceHas(notice, "LastfmReadsUseBuiltinRow()")
@@ -3483,11 +3484,12 @@ func runLastfmTests() {
         let idleSource = sourceText("lyrimuse/UI/IdleStandbyView.swift")
         let overview = idleSource.components(separatedBy: "private struct IdleOverviewCard: View {").dropFirst().first ?? ""
         let overviewBody = sourceBody("var body: some View {", in: overview)
-        expectEqual(sourceHas(overview, "private var localStats: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }")
+        expectEqual(sourceHas(overview, "private var localStats: Bool { stats.showsLocalFallback }")
                     && sourceHas(overviewBody, "if localStats {\nbigStat(count: localRecent.counts?.today, label: L10n.t(\"今天\"))\nbigStat(count: localRecent.counts?.week, label: L10n.t(\"近 7 天\"))\nbigStat(value: nil, label: L10n.t(\"累计\"))")
-                    && sourceHas(overviewBody, "} else {\nbigStat(value: stats.overview?.today, label: L10n.t(\"今天\"))\nbigStat(value: weekValue, label: weekLabel)\nbigStat(value: stats.overview?.total, label: totalLabel)")
+                    && sourceHas(overviewBody, "} else {\nbigStat(value: stats.overview?.today, label: L10n.t(\"今天\"))\nbigStat(text: weekValue.map {")
+                    && sourceHas(overviewBody, "bigStat(value: stats.overview?.total, label: totalLabel)")
                     && sourceHas(overviewBody, ".task(id: localStats) {\nif localStats { localRecent.refresh() }")
-                    && sourceHas(overviewBody, "} else if !localStats, !series.isEmpty, series.contains(where: { $0 > 0 }) {\ntrendChart"),
+                    && sourceHas(overviewBody, "} else if !localStats, stats.hasDailyCounts, !series.isEmpty, series.contains(where: { $0 > 0 }) {\ntrendChart"),
                     true, "本机数(契约): 停播页收听总览按 keyRejected 切本机数,累计保持「—」,不写环比、日均,不画走势图")
         let overviewCount = sourceBody("private func bigStat(count: LastfmLocalRecent.Count?, label: String) -> some View {", in: overview)
         expectEqual(sourceHas(overviewCount, #"Self.grouped($0.value) + ($0.atLeast ? "+" : "")"#)
@@ -3496,7 +3498,7 @@ func runLastfmTests() {
         // 停播页、歌词窗口的「播放记录」(RecentListensPanel,两处连着账号时都挂它)按同一个判据列本机记录。
         let panel = sourceText("lyrimuse/UI/RecentListensPanel.swift").components(separatedBy: "struct PendingListensPanel: View {")[0]
         let panelBody = sourceBody("var body: some View {", in: panel)
-        expectEqual(sourceHas(panel, "private var showsLocal: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }")
+        expectEqual(sourceHas(panel, "private var showsLocal: Bool { stats.showsLocalFallback }")
                     && sourceHas(panelBody, "if showsLocal {\nlet paged = LastfmLocalRecent.page(localRecent.rows, page: localPage, pageSize: LastfmStatsService.recentPageSize)\nlocalContent(paged.rows)")
                     && sourceHas(panelBody, "} else {\ncontent")
                     && sourceHas(sourceBody("private var items: [Item] {", in: panel), "stats.recent.filter")
@@ -3509,8 +3511,8 @@ func runLastfmTests() {
                     && !sourceHas(localRowBody, "第 %@ 次"), true, "本机记录(契约): 面板里待重发的行挂图标,没有「第 N 次」")
         let idle = sourceText("lyrimuse/UI/IdleStandbyView.swift")
         let window = sourceText("lyrimuse/UI/LyricsWindowView.swift")
-        expectEqual(sourceHas(idle, "if stats.isConnected {\nRecentListensPanel(onOpenTrack: onOpenTrack)")
-                    && sourceHas(window, "if stats.isConnected {\nRecentListensPanel(onOpenTrack: onOpenTrack, showsCard: false, onArtwork: onArtwork)"),
+        expectEqual(sourceHas(idle, "if hub.source != nil {\nRecentListensPanel(onOpenTrack: onOpenTrack)")
+                    && sourceHas(window, "if hub.source != nil {\nRecentListensPanel(onOpenTrack: onOpenTrack, showsCard: false, onArtwork: onArtwork)"),
                     true, "本机记录(契约): 停播页右列和歌词窗口播放记录连着账号时都挂 RecentListensPanel,本机兜底跟着它走")
         let engine = sourceText("../../lyrimuse-engine/lastfmscrobbled.go")
         expectEqual(LastfmLocalRecent.fileName == "lyrimuse-lastfm-scrobbled.json"

@@ -375,6 +375,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
         case listenBrainzLink(ListenBrainzLinkPreview?)
+        /// ListenBrainz 收听统计当作没有收听 / 刷新失败但留着旧数据 / 一次都没取到 / 被限速(`debug/listenbrainz-stats?state=
+        /// empty|stale|failed|ratelimited`,`auto` = 交还并重新取一次,nil)。只改 App 内存,不发请求。见 `ListenBrainzStatsPreview`。
+        case listenBrainzStats(ListenBrainzStatsPreview?)
+        /// 共用展示面的数据源:盖上「统计来源」偏好(`source=auto|lastfm|listenbrainz`)、当作 Last.fm / ListenBrainz 连着或没连
+        /// (`lastfm=1|0`、`listenbrainz=1|0`),`off` 交还那一项,`off=1` 全部交还。只带要改的那几项;只改 App 内存,不写偏好和配置。
+        /// 每一项是原样的取值,nil = 这一项没带。
+        case listeningSource(source: String?, lastfm: String?, listenBrainz: String?)
+        /// 侧栏 ListenBrainz 那一行当作待重发队列里有 `count` 首、最早一首 `minutes` 分钟前入队(`debug/listenbrainz-retry?count=5&minutes=45`,
+        /// `off=1` = 交还引擎的队列文件)。只改 App 内存。count 为 nil = off;范围同 `debug/lastfm-retry`。
+        case listenBrainzRetry(count: Int?, minutes: Int = 0)
         /// 界面当作内置 Last.fm key 用来登录被拒 / 能用,不看登录时记的结论(`debug/lastfm-builtin?state=rejected|ok|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 被拒,false = 能用,nil = auto。
         case lastfmBuiltin(rejected: Bool?)
@@ -694,6 +704,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     public static let maxDiscordDesktopDelayMs = 10_000
     /// `debug/lastfm-retry` 的条数、入队分钟数上限(引擎队列本身最多 1000 条;Last.fm 只收 13 天内的时间戳)。
     public static let maxLastfmRetryDebugCount = 1000
+    /// `debug/listening-source` 的 `source` 取值(`off` = 交还)。
+    public static let listeningSourceValues: Set<String> = ["auto", "lastfm", "listenbrainz", "off"]
+    /// `debug/listening-source` 的 `lastfm`、`listenbrainz` 取值(`off` = 交还)。
+    public static let listeningAccountValues: Set<String> = ["1", "0", "off"]
     public static let maxLastfmRetryDebugMinutes = 13 * 24 * 60
 
     /// 带 `expect` 的发控制 `action/*`(`LyrimuseAction.controlsPlayer` 的几个、`play-mode`):当前播放器(`currentPlayerID`,
@@ -1615,6 +1629,38 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else {
                 return nil
             }
+        case ("debug", "/listenbrainz-stats"):
+            guard let state = value("state")?.lowercased() else { return nil }
+            if state == "auto" {
+                self = .debug(.listenBrainzStats(nil))
+            } else if let preview = ListenBrainzStatsPreview(rawValue: state) {
+                self = .debug(.listenBrainzStats(preview))
+            } else {
+                return nil
+            }
+        case ("debug", "/listening-source"):
+            if value("off") == "1" {
+                self = .debug(.listeningSource(source: "off", lastfm: "off", listenBrainz: "off"))
+            } else {
+                let source = value("source")?.lowercased()
+                let lastfm = value("lastfm")?.lowercased()
+                let listenBrainz = value("listenbrainz")?.lowercased()
+                guard source != nil || lastfm != nil || listenBrainz != nil,
+                      source.map({ Self.listeningSourceValues.contains($0) }) ?? true,
+                      lastfm.map({ Self.listeningAccountValues.contains($0) }) ?? true,
+                      listenBrainz.map({ Self.listeningAccountValues.contains($0) }) ?? true
+                else { return nil }
+                self = .debug(.listeningSource(source: source, lastfm: lastfm, listenBrainz: listenBrainz))
+            }
+        case ("debug", "/listenbrainz-retry"):
+            if value("off") == "1" {
+                self = .debug(.listenBrainzRetry(count: nil))
+            } else {
+                guard let count = value("count").flatMap(Int.init), (1...Self.maxLastfmRetryDebugCount).contains(count),
+                      let minutes = value("minutes").flatMap(Int.init), (0...Self.maxLastfmRetryDebugMinutes).contains(minutes)
+                else { return nil }
+                self = .debug(.listenBrainzRetry(count: count, minutes: minutes))
+            }
         case ("debug", "/lastfm-builtin"):
             switch value("state")?.lowercased() {
             case "rejected": self = .debug(.lastfmBuiltin(rejected: true))
@@ -2421,6 +2467,22 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .listenBrainzLink(preview):
                 components.path = "/listenbrainz-link"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]
+            case let .listenBrainzStats(preview):
+                components.path = "/listenbrainz-stats"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]
+            case let .listeningSource(source, lastfm, listenBrainz):
+                components.path = "/listening-source"
+                if source == "off", lastfm == "off", listenBrainz == "off" {
+                    components.queryItems = [URLQueryItem(name: "off", value: "1")]
+                } else {
+                    components.queryItems = [("source", source), ("lastfm", lastfm), ("listenbrainz", listenBrainz)]
+                        .compactMap { name, v in v.map { URLQueryItem(name: name, value: $0) } }
+                }
+            case let .listenBrainzRetry(count, minutes):
+                components.path = "/listenbrainz-retry"
+                components.queryItems = count.map {
+                    [URLQueryItem(name: "count", value: String($0)), URLQueryItem(name: "minutes", value: String(minutes))]
+                } ?? [URLQueryItem(name: "off", value: "1")]
             case let .lastfmBuiltin(rejected):
                 components.path = "/lastfm-builtin"
                 components.queryItems = [URLQueryItem(name: "state", value: rejected.map { $0 ? "rejected" : "ok" } ?? "auto")]

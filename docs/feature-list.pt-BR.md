@@ -59,7 +59,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Pular anúncios do YouTube Music automaticamente](#feature-skip-youtube-ads) | Ajustes › Player › Web › Pular anúncios do YouTube Music |
 | [Abrir e encerrar junto com o player](#feature-player-linkage) | Ajustes › Player › Abrir e encerrar › Abrir players ao iniciar |
 | [Scrobble no Last.fm e perfil de audição](#feature-lastfm) | Ajustes › Last.fm › Regras › Regras de scrobble |
-| [Scrobble também no ListenBrainz](#feature-listenbrainz) | Ajustes › Labs › ListenBrainz › Dados da conta |
+| [Scrobble também no ListenBrainz](#feature-listenbrainz) | Ajustes › ListenBrainz › Dados da conta |
 | [Mostrar no Discord o que você está ouvindo](#feature-discord) | Ajustes › Discord › Mostrar no Discord |
 | [Uma página web do que está tocando, para compartilhar](#feature-now-playing-page) | Ajustes › Labs › Push web › Dados da conexão |
 | [Resumos de audição diários, semanais, mensais e anuais](#feature-digests) | Ajustes › Alertas push › Canais |
@@ -787,10 +787,12 @@ As reproduções feitas enquanto o Last.fm não está conectado ficam registrada
 
 ### Scrobble também no ListenBrainz
 
-Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma leitura, então os dois batem. As reproduções que seu iPhone envia ao Last.fm também podem ser copiadas para o ListenBrainz. Em “Labs”, na barra lateral.
+Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma leitura, então os dois batem. As reproduções que seu iPhone envia ao Last.fm também podem ser copiadas para o ListenBrainz. A página dele também mostra suas audições de hoje, dos últimos 7 dias e no total, além das audições recentes com capa. Na barra lateral, abaixo do Last.fm.
 
 - Desativado por padrão
-- Ajustes: Labs › ListenBrainz › Dados da conta
+- Ajustes: ListenBrainz › Dados da conta
+- Ajustes: ListenBrainz › Estatísticas › Scrobbles recentes
+- Ajustes: ListenBrainz › Regras › Origem das estatísticas
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 355 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 357 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1498,9 +1500,17 @@ Todos os ajustes da janela Ajustes, por local: 355 no total. Digite um nome no c
 - **Compartilhar dados de uso anônimos**: Ajuda a melhorar o Lyrimuse: versão, sistema, recursos usados, desempenho e relatórios de falhas. Nunca títulos de músicas ou contas
 - **Cache**: Capas e consultas que podem ser obtidas de novo
 
-### Labs › ListenBrainz
+### ListenBrainz
 
 - **Dados da conta**
+
+### ListenBrainz › Estatísticas
+
+- **Scrobbles recentes**
+
+### ListenBrainz › Regras
+
+- **Origem das estatísticas**
 
 ### Last.fm › Regras
 

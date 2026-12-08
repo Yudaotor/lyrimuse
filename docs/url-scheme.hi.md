@@ -42,7 +42,7 @@
 | `/general` | सामान्य | — |
 | `/about` | जानकारी | — |
 | `/account/lastfm` | Last.fm | `/stats` आँकड़े, `/chart` चार्ट, `/on-this-day` संगीत का सफ़र, `/settings` नियम |
-| `/account/listenbrainz` | ListenBrainz | — |
+| `/account/listenbrainz` | ListenBrainz | `/stats` आँकड़े, `/settings` नियम |
 | `/account/discord` | Discord | `/display` क्या दिखे, `/buttons` बटन, `/privacy` गोपनीयता |
 | `/account/relay` | वेब पुश | — |
 | `/account/bark` | पुश सूचनाएँ | — |

@@ -42,7 +42,7 @@ Quelli più comuni si possono copiare da **Deep link**, in fondo a Impostazioni 
 | `/general` | Generali | — |
 | `/about` | Info | — |
 | `/account/lastfm` | Last.fm | `/stats` Statistiche, `/chart` Classifiche, `/on-this-day` Impronta, `/settings` Regole |
-| `/account/listenbrainz` | ListenBrainz | — |
+| `/account/listenbrainz` | ListenBrainz | `/stats` Statistiche, `/settings` Regole |
 | `/account/discord` | Discord | `/display` Mostra, `/buttons` Pulsanti, `/privacy` Privacy |
 | `/account/relay` | Push web | — |
 | `/account/bark` | Avvisi push | — |

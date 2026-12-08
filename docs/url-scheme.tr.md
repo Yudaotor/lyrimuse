@@ -42,7 +42,7 @@ Sık kullanılanları Ayarlar › Klavye Kestirmeleri sayfasının altındaki **
 | `/general` | Genel | — |
 | `/about` | Hakkında | — |
 | `/account/lastfm` | Last.fm | `/stats` İstatistikler, `/chart` Listeler, `/on-this-day` Geçmişe Bakış, `/settings` Kurallar |
-| `/account/listenbrainz` | ListenBrainz | — |
+| `/account/listenbrainz` | ListenBrainz | `/stats` İstatistikler, `/settings` Kurallar |
 | `/account/discord` | Discord | `/display` Gösterilenler, `/buttons` Düğmeler, `/privacy` Gizlilik |
 | `/account/relay` | Web Anlık Bildirimleri | — |
 | `/account/bark` | Anlık Bildirimler | — |

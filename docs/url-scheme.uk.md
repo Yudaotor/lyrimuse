@@ -42,7 +42,7 @@
 | `/general` | Загальні | — |
 | `/about` | Про програму | — |
 | `/account/lastfm` | Last.fm | `/stats` Статистика, `/chart` Чарти, `/on-this-day` Хроніка, `/settings` Правила |
-| `/account/listenbrainz` | ListenBrainz | — |
+| `/account/listenbrainz` | ListenBrainz | `/stats` Статистика, `/settings` Правила |
 | `/account/discord` | Discord | `/display` Показ, `/buttons` Кнопки, `/privacy` Приватність |
 | `/account/relay` | Веб-push | — |
 | `/account/bark` | Push-сповіщення | — |

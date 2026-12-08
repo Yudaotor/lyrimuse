@@ -180,11 +180,12 @@ enum AccountDestination: Hashable, CaseIterable, Identifiable {
         }
     }
 
-    /// 住在侧栏的「实验室」里(总览页 LabsPage 列出它们)。Last.fm、Discord 在顶上的身份区,推送提醒是分类组里的一行。
+    /// 住在侧栏的「实验室」里(总览页 LabsPage 列出它们)。Last.fm、ListenBrainz、Discord 在顶上的身份区,推送提醒是分类组里的一行。
+    /// ListenBrainz 不在实验室里(14 章决策 315)。
     var livesInLabs: Bool {
         switch self {
-        case .listenBrainz, .stateRelay: return true
-        case .lastfm, .discord, .bark: return false
+        case .stateRelay: return true
+        case .listenBrainz, .lastfm, .discord, .bark: return false
         }
     }
 }
@@ -315,11 +316,16 @@ func lastfmDisplayName(config: ConfigStore) -> String {
 /// notifyLatest 是每个推送渠道最近一次推送,从 NotificationDeliveryWatcher 取。
 func destinationStatus(for destination: AccountDestination, config: ConfigStore, lastfmConnect: LastfmConnectController, mirrorInfo: LastfmMirrorStatus.Info?,
                        relayVerdict: RelayPushStatus.Verdict = .ok, lbInfo: ListenBrainzSubmitStatus.Info? = nil,
+                       lbBacklog: Int = 0,
                        notifyLatest: [String: NotificationDeliveryLog.Entry] = [:]) -> DestinationStatus {
     switch destination {
     case .listenBrainz:
         // 引擎报令牌被拒压过「已连接」:提交全停在待重发队列里,绿标就是在撒谎(同 Last.fm 的「授权已失效」)。
         if config.isListenBrainzConfigured, lbInfo != nil { return .error(L10n.t("Token 已失效")) }
+        // 待重发队列积压 30 分钟以上:提交一直交不上去(网络或服务异常),橙色。判据同 Last.fm 侧栏那一行(14 章决策 308)。
+        if config.isListenBrainzConfigured, lbBacklog > 0 {
+            return .warning(String(format: L10n.plural("收听提交失败，%@ 首待重发", count: lbBacklog), "\(lbBacklog)"))
+        }
         // ListenBrainz 是可选账号(只想用悬浮歌词可以完全不配),未配置不算硬性错误,
         // 跟其它卡片一致用橙色"缺凭据"提示。
         if config.isListenBrainzReadable {
@@ -474,7 +480,7 @@ struct AccountSidebarRow: View {
     private var attention: DestinationStatus? {
         let status = destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
                                        mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
-                                       notifyLatest: notifyLog.latestByChannel)
+                                       lbBacklog: lbStatus.backlog, notifyLatest: notifyLog.latestByChannel)
         switch status {
         case .error, .missingCreds, .warning: return status
         default: return nil
@@ -826,7 +832,7 @@ struct AccountLinkingTab: View {
     @ViewBuilder
     private var fields: some View {
         switch destination {
-        case .listenBrainz: listenBrainzFields
+        case .listenBrainz: listenBrainzPage
         case .lastfm: lastfmFields
         case .stateRelay: stateRelayFields
         case .bark: barkFields
@@ -835,6 +841,37 @@ struct AccountLinkingTab: View {
     }
 
     // MARK: - ListenBrainz
+
+    /// ListenBrainz 页的分段:「统计」(统计卡 + 最近记录)、「规则」(统计来源)。连接卡常驻在分段外面(同 Last.fm 页的账号卡)。
+    private enum ListenBrainzSection: String, CaseIterable, Identifiable {
+        case stats, settings
+        var id: Self { self }
+        var title: String {
+            switch self {
+            case .stats: return L10n.t("统计")
+            case .settings: return L10n.t("规则")
+            }
+        }
+    }
+
+    @AppStorage(SettingsSearchCatalog.listenBrainzSectionKey)
+    private var listenBrainzSectionRaw = SettingsSearchCatalog.listenBrainzSectionDefault
+    private var listenBrainzSection: ListenBrainzSection { ListenBrainzSection(rawValue: listenBrainzSectionRaw) ?? .stats }
+
+    /// 连接卡;连上(已存的 Token 和用户名都在)之后下面是分段和分段内容(`ListenBrainzStatsSection`)。见 12 章决策 126。
+    @ViewBuilder
+    private var listenBrainzPage: some View {
+        listenBrainzFields
+        if config.isListenBrainzReadable, lbPreview.state?.hidesConnection != true {
+            SettingsPageTabPicker(
+                selection: Binding(get: { listenBrainzSection }, set: { listenBrainzSectionRaw = $0.rawValue }),
+                options: ListenBrainzSection.allCases,
+                label: \.title
+            )
+            .padding(.bottom, 2)
+            ListenBrainzStatsSection(selected: listenBrainzSection == .stats ? .stats : .settings)
+        }
+    }
 
     private func checkListenBrainzToken() {
         tokenCheck.tokenChanged(config.listenbrainzToken, knownUser: config.listenbrainzUser) { user in
@@ -1101,7 +1138,7 @@ struct AccountLinkingTab: View {
         }
         let status = destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
                                        mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
-                                       notifyLatest: notifyLog.latestByChannel)
+                                       lbBacklog: lbStatus.backlog, notifyLatest: notifyLog.latestByChannel)
         switch status {
         case .disabled:
             return (.secondary, L10n.t("未开启"), nil)

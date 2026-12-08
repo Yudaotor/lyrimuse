@@ -59,7 +59,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [YouTube Music-Werbung automatisch überspringen](#feature-skip-youtube-ads) | Einstellungen › Player › Web › Werbung in YouTube Music überspringen |
 | [Zusammen mit dem Player starten und beenden](#feature-player-linkage) | Einstellungen › Player › Starten & Beenden › Player beim Start öffnen |
 | [Scrobbeln zu Last.fm und Hörprofil](#feature-lastfm) | Einstellungen › Last.fm › Regeln › Scrobble-Regeln |
-| [Auch zu ListenBrainz scrobbeln](#feature-listenbrainz) | Einstellungen › Labor › ListenBrainz › Account-Infos |
+| [Auch zu ListenBrainz scrobbeln](#feature-listenbrainz) | Einstellungen › ListenBrainz › Account-Infos |
 | [Auf Discord zeigen, was du hörst](#feature-discord) | Einstellungen › Discord › Auf Discord anzeigen |
 | [Eine teilbare Webseite mit dem, was du hörst](#feature-now-playing-page) | Einstellungen › Labor › Web-Push › Verbindungsinfo |
 | [Tägliche, wöchentliche, monatliche und jährliche Hörrückblicke](#feature-digests) | Einstellungen › Push-Mitteilungen › Kanäle |
@@ -787,10 +787,12 @@ Wiedergaben, während Last.fm nicht verbunden ist, werden auf deinem Mac gespeic
 
 ### Auch zu ListenBrainz scrobbeln
 
-Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass beide übereinstimmen. Wiedergaben, die dein iPhone an Last.fm sendet, lassen sich ebenfalls in ListenBrainz übernehmen. Unter „Labor“ in der Seitenleiste.
+Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass beide übereinstimmen. Wiedergaben, die dein iPhone an Last.fm sendet, lassen sich ebenfalls in ListenBrainz übernehmen. Die Seite zeigt außerdem deine Wiedergaben von heute, der letzten 7 Tage und insgesamt sowie die letzten Wiedergaben mit Cover. In der Seitenleiste unter Last.fm.
 
 - Standardmäßig aus
-- Einstellungen: Labor › ListenBrainz › Account-Infos
+- Einstellungen: ListenBrainz › Account-Infos
+- Einstellungen: ListenBrainz › Statistik › Letzte Scrobbles
+- Einstellungen: ListenBrainz › Regeln › Statistikquelle
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 355. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 357. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1498,9 +1500,17 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 355. Gib einen N
 - **Anonyme Nutzungsdaten senden**: Hilft, Lyrimuse zu verbessern: Version, System, genutzte Funktionen, Leistung und Absturzberichte. Nie Titel oder Accounts
 - **Cache**: Cover und Abfragen, die erneut geladen werden können
 
-### Labor › ListenBrainz
+### ListenBrainz
 
 - **Account-Infos**
+
+### ListenBrainz › Statistik
+
+- **Letzte Scrobbles**
+
+### ListenBrainz › Regeln
+
+- **Statistikquelle**
 
 ### Last.fm › Regeln
 

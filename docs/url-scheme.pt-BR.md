@@ -42,7 +42,7 @@ Os mais comuns podem ser copiados em **Deep links**, no fim de Ajustes › Atalh
 | `/general` | Geral | — |
 | `/about` | Sobre | — |
 | `/account/lastfm` | Last.fm | `/stats` Estatísticas, `/chart` Paradas, `/on-this-day` Pegada, `/settings` Regras |
-| `/account/listenbrainz` | ListenBrainz | — |
+| `/account/listenbrainz` | ListenBrainz | `/stats` Estatísticas, `/settings` Regras |
 | `/account/discord` | Discord | `/display` Exibição, `/buttons` Botões, `/privacy` Privacidade |
 | `/account/relay` | Push web | — |
 | `/account/bark` | Alertas push | — |

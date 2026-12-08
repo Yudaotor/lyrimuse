@@ -210,6 +210,7 @@
 "Last.fm 或 ListenBrainz" = "Last.fm oder ListenBrainz";
 "Last.fm 拒绝了 API Key" = "Last.fm hat den API Key abgelehnt";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm lehnt Scrobbles ab, daher ist das Scrobbeln pausiert. Deine Autorisierung wurde eventuell auf der Last.fm-Website widerrufen";
+"Last.fm 统计可用时使用 Last.fm，否则使用 ListenBrainz" = "Nutzt Last.fm, wenn dessen Statistik verfügbar ist, sonst ListenBrainz";
 "Last.fm 账号" = "Last.fm-Account";
 "Last.fm 账号建议" = "Vorschläge für den Last.fm-Account";
 "Last.fm 返回错误：%@" = "Last.fm meldet einen Fehler: %@";
@@ -609,6 +610,7 @@
 "偏移" = "Versatz";
 "偏粗" = "Dick";
 "偏细" = "Dünn";
+"停播页、播放记录和今日收听显示 %@ 的数据" = "Ruheseite, Wiedergabeverlauf und „Heute gehört“ zeigen Daten von %@";
 "停止" = "Stoppen";
 "停止搜索" = "Suche stoppen";
 "停止监视" = "Überwachung beenden";
@@ -1759,6 +1761,8 @@
 "播放记录" = "Wiedergabeverlauf";
 "播放过的歌曲将显示在这里" = "Gespielte Titel erscheinen hier automatisch";
 "播放进度" = "Wiedergabeposition";
+"收听提交失败，%@ 首待重发" = "Senden fehlgeschlagen – %@ Wiedergaben werden erneut gesendet";
+"收听提交失败，%@ 首待重发#one" = "Senden fehlgeschlagen – %@ Wiedergabe wird erneut gesendet";
 "收听时段" = "Hörzeiten";
 "收听时段与歌手" = "Hörzeiten und Künstler";
 "收听最多" = "Meistgespielt";
@@ -2192,6 +2196,7 @@
 "来源地址" = "Quell-URL";
 "来源已选定：%@" = "Quelle festgelegt: %@";
 "来自 Last.fm" = "Von Last.fm";
+"来自 ListenBrainz" = "Von ListenBrainz";
 "来自 QQ 音乐" = "Von QQ Music";
 "来自 Spotify" = "Von Spotify";
 "来自汽水音乐" = "Von Soda Music";
@@ -2769,6 +2774,7 @@
 "统计" = "Statistik";
 "统计与榜单" = "Statistiken & Charts";
 "统计已改用内置 API Key" = "Statistiken nutzen jetzt den integrierten API Key";
+"统计来源" = "Statistikquelle";
 "统计类功能已暂停，Scrobble 照常" = "Statistikfunktionen pausiert – Scrobbeln läuft weiter";
 "继续" = "Fortfahren";
 "继续即表示你已了解" = "Wenn du fortfährst, bestätigst du den";
@@ -3078,6 +3084,7 @@
 "请求权限" = "Zugriff anfordern";
 "请求系统授权" = "Zugriff anfordern";
 "请求详情" = "Anfragedetails";
+"请求过多，稍后将自动重试" = "Zu viele Anfragen – neuer Versuch folgt";
 "请求频率" = "Anfragerate";
 "请确认你有权使用此脚本及其访问的服务" = "Stelle sicher, dass du dieses Skript und die Dienste, auf die es zugreift, nutzen darfst";
 "请确认已登录 Discord；如仍无法连接，请退出 Discord 后重新打开" = "Stelle sicher, dass du bei Discord angemeldet bist. Klappt es dann noch nicht, beende Discord und öffne es erneut";

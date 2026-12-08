@@ -39,3 +39,46 @@ public enum ListenBrainzSubmitStatus {
         return info
     }
 }
+
+/// 引擎的 ListenBrainz 待重发队列(`lyrimuse-lb-retry.json`,引擎 lbretry.go 写):会话已经结束、又不是 LB 明确拒收的那些提交,
+/// 后台每 5 分钟按入队顺序重发一轮,交上去就移出。App 只读入队时刻,判收听是不是一直交不上去(侧栏 ListenBrainz 那一行的橙色提示)。
+public enum ListenBrainzRetryQueue {
+    public static let fileName = "lyrimuse-lb-retry.json"
+
+    /// 队列里的一条,字段名跟引擎 `lbRetryItem` 的 JSON 一致;载荷本身不解。
+    public struct Entry: Decodable, Equatable, Sendable {
+        /// 入队时刻,Unix 秒。
+        public let queuedAt: Int64
+        /// 收听的开始时刻,Unix 秒。
+        public let listenedAt: Int64
+
+        public init(queuedAt: Int64, listenedAt: Int64 = 0) {
+            self.queuedAt = queuedAt
+            self.listenedAt = listenedAt
+        }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            queuedAt = try c.decode(Int64.self, forKey: .queuedAt)
+            listenedAt = try c.decodeIfPresent(Int64.self, forKey: .listenedAt) ?? 0
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case queuedAt = "queued_at"
+            case listenedAt = "listened_at"
+        }
+    }
+
+    /// 解队列文件;文件不在、读不出、格式不对都当空队列。
+    public static func decode(_ data: Data?) -> [Entry] {
+        guard let data, let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
+        return entries
+    }
+
+    /// 积压的条数:最早那条排了 `LastfmRetryQueue.stuckAfter`(30 分钟,引擎重发过五六轮)以上还在时是全部条数,否则 0。
+    public static func backlog(_ entries: [Entry], now: Date) -> Int {
+        guard let oldest = entries.map(\.queuedAt).min(),
+              now.timeIntervalSince1970 - Double(oldest) >= LastfmRetryQueue.stuckAfter else { return 0 }
+        return entries.count
+    }
+}

@@ -9,6 +9,9 @@ import LyrimuseCore
 ///
 /// 两份结论:`fileInfo` 是状态文件本身(扣掉已撤的那一次),系统通知只看它;`info` 给界面,`debug/listenbrainz-link?state=rejected`
 /// 的覆盖只盖这一份,不弹通知。
+///
+/// 同一轮还读待重发队列(`lyrimuse-lb-retry.json`),算侧栏 ListenBrainz 那一行的积压提示(`backlog`,`ListenBrainzRetryQueue.backlog`);
+/// `debug/listenbrainz-retry` 只盖这一份。
 @MainActor
 final class ListenBrainzSubmitStatusWatcher: ObservableObject {
     static let shared = ListenBrainzSubmitStatusWatcher()
@@ -17,10 +20,17 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
     @Published private(set) var fileInfo: ListenBrainzSubmitStatus.Info?
     /// 第一次后台读已经落下。
     @Published private(set) var loaded = false
+    /// 待重发队列积压的条数(最早那条排了 30 分钟以上时是全部条数,否则 0)。
+    @Published private(set) var backlog = 0
 
     private let file = MTimeCachedFile(url: LyrimusePaths.configFile(ListenBrainzSubmitStatus.fileName),
                                        parse: ListenBrainzSubmitStatus.parse)
-    private let reads = SingleFlightBackgroundRead<ListenBrainzSubmitStatus.Info?>()
+    private let retryFile = MTimeCachedFile(url: LyrimusePaths.configFile(ListenBrainzRetryQueue.fileName),
+                                            parse: { ListenBrainzRetryQueue.decode($0) })
+    private let reads = SingleFlightBackgroundRead<(ListenBrainzSubmitStatus.Info?, [ListenBrainzRetryQueue.Entry])>()
+    private var fileRetry: [ListenBrainzRetryQueue.Entry] = []
+    /// `debug/listenbrainz-retry` 盖上去的队列;nil = 照文件。
+    private(set) var retryDebugOverride: [ListenBrainzRetryQueue.Entry]?
     private var timer: Timer?
     private var rawFileInfo: ListenBrainzSubmitStatus.Info?
     private(set) var debugOverride: ListenBrainzSubmitStatus.Info?
@@ -40,9 +50,11 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
     /// 在后台重读一次,读完值变了才发布;上一次还没读完就什么都不做。
     func refresh() {
         let file = self.file
-        reads.start(read: { file.read() }) { [weak self] next in
+        let retryFile = self.retryFile
+        reads.start(read: { (file.read(), retryFile.read() ?? []) }) { [weak self] next in
             guard let self else { return }
-            self.rawFileInfo = next
+            self.rawFileInfo = next.0
+            self.fileRetry = next.1
             self.publish()
             if !self.loaded { self.loaded = true }
         }
@@ -61,7 +73,19 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
         publish()
     }
 
+    /// `debug/listenbrainz-retry?count=&minutes=` 造一个积压的队列(`count` 条,最早一条 `minutes` 分钟前入队),nil 撤掉、交还文件。
+    func setRetryDebugOverride(count: Int?, minutes: Int) {
+        retryDebugOverride = count.map { n in
+            let queued = Int64(Date().timeIntervalSince1970) - Int64(minutes) * 60
+            return (0..<n).map { ListenBrainzRetryQueue.Entry(queuedAt: queued + Int64($0)) }
+        }
+        publish()
+    }
+
     private func publish() {
+        let queue = retryDebugOverride ?? fileRetry
+        let nextBacklog = ListenBrainzRetryQueue.backlog(queue, now: Date())
+        if nextBacklog != backlog { backlog = nextBacklog }
         let fromFile = ListenBrainzSubmitStatus.shown(rawFileInfo, dismissedSince: dismissedSince)
         let shown = ListenBrainzSubmitStatus.shown(debugOverride, dismissedSince: dismissedSince) ?? fromFile
         if fromFile != fileInfo { fileInfo = fromFile }

@@ -23,6 +23,9 @@ import SwiftUI
 /// `PendingListensPanel`(本地静默记的、还没提交的收听,数据源 `ScrobbleBackfillService`,
 /// 跟歌词窗口那边共用同一份实现,不重写)。两列布局因此**恒定**,只是左上那张卡有没有、
 /// 右列内容是哪一种,各自独立按连接状态判断。
+///
+/// 「连着账号」指当前数据源(`ListeningStatsHub.source`,Last.fm 或 ListenBrainz,按「统计来源」偏好)有一份;
+/// 左上收听总览和右列播放记录都读它。见 12 章决策 126。
 struct IdleStandbyView: View {
     let player: PlaybackPlayer
     /// 「继续播放」:AM 三段式 / Spotify 自带恢复,失败兜底激活 App。逻辑留在
@@ -36,7 +39,7 @@ struct IdleStandbyView: View {
     /// 歌词窗口此刻看不看得见(`isSurfaceVisible`),看不见时全新用户那颗呼吸的音符停下。
     var surfaceVisible = true
 
-    @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
 
     var body: some View {
         HStack(alignment: .top, spacing: 22) {
@@ -46,7 +49,7 @@ struct IdleStandbyView: View {
                 // 「没连账号也不难看」那条既有契约。
                 // 收听总览、唱片 hero、右列最近播放各一张玻璃卡(同设置页);hero 那张撑满左列余下高度,
                 // 下沿跟右列对齐(07 章决策 159)。
-                if stats.isConnected {
+                if hub.source != nil {
                     IdleOverviewCard()
                         .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 18))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,7 +69,7 @@ struct IdleStandbyView: View {
             // (本地静默记的、还没提交的收听)。跟原来"未连接时右列跟着整段消失"不同——
             // 右列现在恒有内容,两列布局不再随连接状态整体切换结构。
             Group {
-                if stats.isConnected {
+                if hub.source != nil {
                     RecentListensPanel(onOpenTrack: onOpenTrack)
                 } else {
                     PendingListensPanel(onOpenTrack: onOpenTrack)
@@ -93,8 +96,8 @@ struct IdleStandbyView: View {
                 // 守卫放在**循环里**而不是循环外:放外面的话,页面开着期间在设置里连上/断开
                 // 账号都要等视图重建才生效(连上→永远不开始轮询,断开→白轮但拉不到)。
                 // 服务侧那几个 refresh 自己也 guard credentials,所以断开后这里是空转。
-                if stats.isConnected {
-                    stats.refreshBaseline()
+                if let stats = hub.source {
+                    stats.refreshBaseline(force: false)
                     if tick % 20 == 0 { stats.refreshDailyCounts() }
                 }
                 tick += 1
@@ -158,9 +161,13 @@ struct IdleStandbyBackground: View {
 ///   所以 `dailyFullSyncing`(首次全量)期间这两行整体缺席、宁可不显示。
 /// - **读接口用不了时**(`localStats`,同设置页统计卡的判据):今天、近 7 天填本机上传数(`LastfmLocalRecentStore.counts`)、
 ///   挂「本机」小标签;累计保持「—」;环比、日均和走势图不画(日桶停在被拒那天,画出来跟本机数对不上),图位留空占住。见 12 章决策 122。
+/// - **数据源没有按天计数时**(ListenBrainz,`hasDailyCounts` 为假):三个数照填,环比、日均和走势图同样不画、图位留空占住;
+///   两个账号都连着时右上角挂来源小图标。见 12 章决策 126。
 private struct IdleOverviewCard: View {
-    @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
     @ObservedObject private var localRecent = LastfmLocalRecentStore.shared
+
+    private var stats: any ListeningStatsSource { hub.source ?? hub.lastfm }
 
     private static let sparkDays = 30
     /// 走势图高度。同步中的占位骨架要跟它**严格一致**,分开写两个 52 迟早对不上、
@@ -184,8 +191,15 @@ private struct IdleOverviewCard: View {
                     bigStat(value: nil, label: L10n.t("累计"))
                 } else {
                     bigStat(value: stats.overview?.today, label: L10n.t("今天"))
-                    bigStat(value: weekValue, label: weekLabel)
+                    bigStat(text: weekValue.map { Self.grouped($0) + (stats.lastSevenDaysIsLowerBound ? "+" : "") },
+                            label: Text(weekLabel).font(.system(size: 11)).foregroundStyle(.secondary))
                     bigStat(value: stats.overview?.total, label: totalLabel)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .topTrailing) {
+                if hub.bothConnected {
+                    ListeningSourceBadge(service: stats.service)
                 }
             }
             // 只有首次全量同步时才换成占位骨架(syncNote);日常增量同步不动日桶,走势图照常显示。
@@ -195,7 +209,7 @@ private struct IdleOverviewCard: View {
             // "正在同步历史（N/M 页）"——两层格式化叠在一起会显示成"正在同步历史（正在
             // 同步历史（N/M 页）」"。直接显示 dailySyncProgress 本身即可。
             // 走势区。 这里的**三种状态高度必须一致**,否则窗口会在数据到位的那一刻
-            // 往下弹一格。这张卡本身只在 `stats.isConnected` 时才渲染(见 body 里的
+            // 往下弹一格。这张卡本身只在有当前数据源(`hub.source`)时才渲染(见 body 里的
             // 调用处),也就是说进到这里就意味着"迟早会有数据",所以没数据/还在同步都
             // 该先把图的位置占住,而不是等数据到了再撑开。
             if let note = syncNote {
@@ -218,7 +232,7 @@ private struct IdleOverviewCard: View {
                     .foregroundStyle(.tertiary)
                     // 说明换行会让占位高度重新对不上,钉死单行。
                     .lineLimit(1)
-            } else if !localStats, !series.isEmpty, series.contains(where: { $0 > 0 }) {
+            } else if !localStats, stats.hasDailyCounts, !series.isEmpty, series.contains(where: { $0 > 0 }) {
                 trendChart
                 // 悬停时这行整行换成那一天的读数(见 trendCaption)。三处让"有反应"看得见:
                 // ① 换强调色 + 加粗 —— 原来悬停前后字号/颜色/位置全不变,只有内容变,
@@ -280,7 +294,7 @@ private struct IdleOverviewCard: View {
     }
 
     /// 读接口用不了时填本机数,判据同设置页统计卡、播放记录面板(`LastfmLocalRecent.source`)。
-    private var localStats: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }
+    private var localStats: Bool { stats.showsLocalFallback }
 
     // MARK: 数值
 
@@ -302,7 +316,7 @@ private struct IdleOverviewCard: View {
 
     private var weekLabel: String {
         let base = L10n.t("近 7 天")
-        guard !stats.dailyFullSyncing,
+        guard stats.hasDailyCounts, !stats.dailyFullSyncing,
               let d = IdleListeningStats.weekOverWeekDelta(
                 dailyCounts: stats.dailyCounts, today: Date(),
                 // 跟上面 series 里那句 `s[s.count-1] = today` 补的是同一格:桶同步到
@@ -318,7 +332,7 @@ private struct IdleOverviewCard: View {
 
     private var totalLabel: String {
         let base = L10n.t("累计")
-        guard !stats.dailyFullSyncing,
+        guard stats.hasDailyCounts, !stats.dailyFullSyncing,
               let avg = IdleListeningStats.dailyAverage(dailyCounts: stats.dailyCounts)
         else { return base }
         return base + " · " + String(format: L10n.plural("日均 %1$@ · %2$@ 天", count: avg.days),
@@ -462,8 +476,8 @@ private struct IdleOverviewCard: View {
     /// 第一页还没回来时只说「正在同步历史」。日常增量同步不走这里:日桶那时完整,图照常画。
     /// 合成一个属性是为了让上面那段能用 `if let` 一次判完,占位骨架只写一份。
     private var syncNote: String? {
-        if case .syncing(let page, let total) = stats.bootstrapState {
-            return String(format: L10n.t("首次同步历史中（%1$@/%2$@ 页）"), "\(page)", "\(total)")
+        if let pages = stats.historyBootstrapPages {
+            return String(format: L10n.t("首次同步历史中（%1$@/%2$@ 页）"), "\(pages.page)", "\(pages.total)")
         }
         if stats.dailyFullSyncing {
             // dailySyncProgress 自己已经是格式化好的完整句子("正在同步历史（N/M 页）"),

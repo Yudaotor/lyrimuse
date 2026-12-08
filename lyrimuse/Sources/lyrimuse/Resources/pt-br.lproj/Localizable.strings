@@ -210,6 +210,7 @@
 "Last.fm 或 ListenBrainz" = "Last.fm ou ListenBrainz";
 "Last.fm 拒绝了 API Key" = "O Last.fm recusou a API Key";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "O Last.fm está recusando scrobbles, por isso o scrobble está pausado. Sua autorização pode ter sido revogada no site do Last.fm";
+"Last.fm 统计可用时使用 Last.fm，否则使用 ListenBrainz" = "Usa o Last.fm quando as estatísticas dele estão disponíveis; caso contrário, o ListenBrainz";
 "Last.fm 账号" = "Conta do Last.fm";
 "Last.fm 账号建议" = "Sugestões da conta Last.fm";
 "Last.fm 返回错误：%@" = "O Last.fm retornou um erro: %@";
@@ -609,6 +610,7 @@
 "偏移" = "Deslocamento";
 "偏粗" = "Grosso";
 "偏细" = "Fino";
+"停播页、播放记录和今日收听显示 %@ 的数据" = "A página em espera, o histórico e Ouvido hoje mostram dados do %@";
 "停止" = "Parar";
 "停止搜索" = "Parar busca";
 "停止监视" = "Parar de monitorar";
@@ -1759,6 +1761,8 @@
 "播放记录" = "Histórico de reprodução";
 "播放过的歌曲将显示在这里" = "As músicas que você tocar aparecerão aqui automaticamente";
 "播放进度" = "Posição de reprodução";
+"收听提交失败，%@ 首待重发" = "Falha no envio; %@ audições aguardando reenvio";
+"收听提交失败，%@ 首待重发#one" = "Falha no envio; %@ audição aguardando reenvio";
 "收听时段" = "Horários de audição";
 "收听时段与歌手" = "Horários de audição e artistas";
 "收听最多" = "Mais ouvidas";
@@ -2192,6 +2196,7 @@
 "来源地址" = "URL de origem";
 "来源已选定：%@" = "Origem fixada: %@";
 "来自 Last.fm" = "Do Last.fm";
+"来自 ListenBrainz" = "Do ListenBrainz";
 "来自 QQ 音乐" = "Do QQ Music";
 "来自 Spotify" = "Do Spotify";
 "来自汽水音乐" = "Do Soda Music";
@@ -2769,6 +2774,7 @@
 "统计" = "Estatísticas";
 "统计与榜单" = "Estatísticas e paradas";
 "统计已改用内置 API Key" = "As estatísticas agora usam a API Key integrada";
+"统计来源" = "Origem das estatísticas";
 "统计类功能已暂停，Scrobble 照常" = "Recursos de estatísticas pausados; o scrobble continua funcionando";
 "继续" = "Continuar";
 "继续即表示你已了解" = "Ao continuar, você declara estar ciente do";
@@ -3078,6 +3084,7 @@
 "请求权限" = "Solicitar acesso";
 "请求系统授权" = "Solicitar acesso";
 "请求详情" = "Detalhes das requisições";
+"请求过多，稍后将自动重试" = "Solicitações demais; nova tentativa em breve";
 "请求频率" = "frequência das requisições";
 "请确认你有权使用此脚本及其访问的服务" = "Confirme que você tem o direito de usar este script e os serviços que ele acessa";
 "请确认已登录 Discord；如仍无法连接，请退出 Discord 后重新打开" = "Verifique se você iniciou sessão no Discord. Se ainda não conectar, encerre o Discord e abra de novo";

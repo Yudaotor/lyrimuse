@@ -59,7 +59,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Passer les pubs YouTube Music automatiquement](#feature-skip-youtube-ads) | Réglages › Lecteur › Web › Passer les pubs |
 | [Ouvrir et quitter avec votre lecteur](#feature-player-linkage) | Réglages › Lecteur › Lancer et quitter › Ouvrir les lecteurs au lancement |
 | [Scrobbles Last.fm et profil d’écoute](#feature-lastfm) | Réglages › Last.fm › Règles › Règles de scrobble |
-| [Scrobbler aussi vers ListenBrainz](#feature-listenbrainz) | Réglages › Labo › ListenBrainz › Infos du compte |
+| [Scrobbler aussi vers ListenBrainz](#feature-listenbrainz) | Réglages › ListenBrainz › Infos du compte |
 | [Afficher sur Discord ce que vous écoutez](#feature-discord) | Réglages › Discord › Afficher sur Discord |
 | [Une page web « À l’écoute » à partager](#feature-now-playing-page) | Réglages › Labo › Push web › Infos de connexion |
 | [Bilans d’écoute quotidiens, hebdomadaires, mensuels et annuels](#feature-digests) | Réglages › Alertes push › Canaux |
@@ -787,10 +787,12 @@ Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur v
 
 ### Scrobbler aussi vers ListenBrainz
 
-Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Dans Labo, dans la barre latérale.
+Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Dans la barre latérale, sous Last.fm.
 
 - Désactivée par défaut
-- Réglages : Labo › ListenBrainz › Infos du compte
+- Réglages : ListenBrainz › Infos du compte
+- Réglages : ListenBrainz › Statistiques › Scrobbles récents
+- Réglages : ListenBrainz › Règles › Source des statistiques
 
 <a id="feature-discord"></a>
 
@@ -993,7 +995,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 355 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 357 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1498,9 +1500,17 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 355 au 
 - **Partager des données d’utilisation anonymes** : Aide à améliorer Lyrimuse : version, système, fonctions utilisées, performances et rapports de plantage. Jamais de titres ni de comptes
 - **Cache** : Illustrations et recherches récupérables à nouveau
 
-### Labo › ListenBrainz
+### ListenBrainz
 
 - **Infos du compte**
+
+### ListenBrainz › Statistiques
+
+- **Scrobbles récents**
+
+### ListenBrainz › Règles
+
+- **Source des statistiques**
 
 ### Last.fm › Règles
 
