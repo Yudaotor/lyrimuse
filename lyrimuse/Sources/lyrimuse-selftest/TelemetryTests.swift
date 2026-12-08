@@ -402,6 +402,52 @@ func runTelemetryTests() {
         expectEqual(activity.completedDays(before: "9999-12-31").first?.lyricsOffsets, ["kugou_music": ["songs": 1, "auto:earlier:0.3-1": 1]],
                     "偏移: 清空后内存里的记录一起清,同一首重新算")
         activity.clear()
+
+        // 歌词写回:手动的 App 记,自动的引擎记在状态文件里、发心跳时并进来。
+        let W = TelemetryLyricsWriteback.self
+        expectEqual(W.keys.count, W.outcomes.count + W.reasonOutcomes.count * W.reasons.count, "写回: 键名单 = 结论 + (跳过 / 失败) × 原因")
+        expectEqual([W.key("skipped", reason: "cloud_location"), W.key("failed", reason: "made_up"), W.key("failed", reason: nil)],
+                    ["skipped:cloud_location", "failed:unknown", "failed:unknown"], "写回: 名单外的原因记 unknown")
+        expectEqual([W.manualKeys(probeError: "not_writable"), W.manualKeys(writeError: "audio_mismatch"), W.manualKeys(),
+                     W.manualKeys(replacedForeign: true, plainText: true)],
+                    [["skipped:not_writable"], ["failed:audio_mismatch"], ["written"], ["overwritten", "plain_text"]],
+                    "写回: 手动时点了之后查文件没过记跳过、写的时候失败记失败、换掉别的软件写的记覆盖,Apple Music 另记只写文字")
+        activity.isRecording = false
+        activity.noteManualWriteback(W.manualKeys(), now: day1)
+        expectEqual(activity.completedDays(before: "9999-12-31"), [], "写回: 关着时不记")
+        activity.isRecording = true
+        activity.noteManualWriteback(W.manualKeys(), now: day1)
+        activity.noteManualWriteback(W.manualKeys(replacedForeign: true, plainText: true), now: day1)
+        activity.noteManualWriteback(W.manualKeys(writeError: "io"), now: day1)
+        activity.noteManualWriteback(["made_up"], now: day1)
+        activity.noteManualWriteback(W.manualKeys(), now: day2)
+        let wbDays = activity.completedDays(before: "9999-12-31")
+        expectEqual(wbDays.map(\.writeback), [["manual": ["written": 1, "overwritten": 1, "plain_text": 1, "failed:io": 1]],
+                                               ["manual": ["written": 1]]], "写回: 手动的按天记进 manual,名单外的键不记")
+        let wbJSON = (try? JSONEncoder().encode(wbDays.last)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual(wbJSON.contains(#""writeback":{"manual":{"written":1}}"#), true, "写回: 负载键名 writeback")
+        activity.clear()
+        let sampleURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../shared/testdata/lyrics-writeback-stats/sample.json")
+        let sample = W.engineDays(from: try? Data(contentsOf: sampleURL))
+        expectEqual(sample, ["2026-12-07": ["written": 1, "plain_text": 1, "skipped:foreign": 1], "2026-12-08": ["failed:io": 1]],
+                    "写回: 读得出引擎状态文件的样例(引擎 TestAutoWritebackStatsFileShape 写出同一份)")
+        let messy = #"{"days":{"2026-12-05":{"written":2,"bogus":3,"failed:io":-1,"skipped:foreign":"1"},"12-05":{"written":1},"2026-12-06":{}}}"#
+        expectEqual([W.engineDays(from: Data(messy.utf8)), W.engineDays(from: Data("not json".utf8)), W.engineDays(from: nil)],
+                    [["2026-12-05": ["written": 2]], [:], [:]], "写回: 引擎文件里名单外的键、非正整数、不像日期的天丢掉,坏文件为空")
+        let engineCounts = ["2026-12-04": ["written": 4], "2026-12-05": ["written": 5], "2026-12-06": ["skipped:foreign": 6],
+                            "2026-12-07": ["failed:io": 7], "2026-12-08": ["written": 8]]
+        let merged = W.merging(engine: engineCounts, into: [TelemetryActivityDay(day: "2026-12-06", hangs: 1),
+                                                             TelemetryActivityDay(day: "2026-12-07", writeback: ["manual": ["written": 1]])],
+                               today: "2026-12-08", notBefore: "2026-12-05")
+        expectEqual(merged.map(\.day), ["2026-12-05", "2026-12-06", "2026-12-07"],
+                    "写回: 并进今天之前、不早于上次发心跳 / 打开遥测那天的,另加的天跟活动一起最多留 3 天")
+        expectEqual(merged.map(\.writeback), [["auto": ["written": 5]], ["auto": ["skipped:foreign": 6]],
+                                               ["manual": ["written": 1], "auto": ["failed:io": 7]]],
+                    "写回: 有活动的那天填进 auto、手动的那份不动,没有活动的那天另加一天只带这一项")
+        expectEqual(merged[1].hangs, 1, "写回: 并进来不动那天别的活动")
+        expectEqual(W.merging(engine: engineCounts, into: [], today: "2026-12-08", notBefore: nil).map(\.day),
+                    ["2026-12-05", "2026-12-06", "2026-12-07"], "写回: 没发过心跳时取今天之前最近 3 天")
         let oldDay = #"[{"day":"2026-11-15","lyrics":{"word":1},"languages":{"zh":1}}]"#
         expectEqual((try? JSONDecoder().decode([TelemetryActivityDay].self, from: Data(oldDay.utf8)))?.first?.lyricSources, [:],
                     "歌词来源: 旧版本存下的活动(没有 lyric_sources)照样读得出")
@@ -1542,6 +1588,36 @@ func runTelemetryTests() {
                      sourceHas(sourceBody("private func applyOffsets(userChanged: Bool = false) {", in: playback),
                                "noteOffsetTelemetry(songMs: radioKey.isEmpty ? track : track + radio, radio: !radioKey.isEmpty, userChanged: userChanged)")],
                     [true, true, true, true], "接线: 调偏移、归零、歌词管理改值算手调,偏移每次重算都交给遥测")
+        func wbList(_ name: String, _ values: [String]) -> String {
+            "const \(name) = [" + values.map { "\"\($0)\"" }.joined(separator: ", ") + "];"
+        }
+        expectEqual([wbList("WRITEBACK_MODES", TelemetryLyricsWriteback.modes), wbList("WRITEBACK_OUTCOMES", TelemetryLyricsWriteback.outcomes),
+                     wbList("WRITEBACK_REASON_OUTCOMES", TelemetryLyricsWriteback.reasonOutcomes),
+                     wbList("WRITEBACK_REASONS", TelemetryLyricsWriteback.reasons)].filter { !worker.contains($0) }, [],
+                    "Worker: 歌词写回的方式、结论、原因名单跟 Core TelemetryLyricsWriteback 逐字一致(含顺序)")
+        let wbStatsGo = (try? String(contentsOfFile: root.appendingPathComponent("../../lyrimuse-engine/lyricswritebackstats.go").path,
+                                     encoding: .utf8)) ?? ""
+        let wbAutoGo = (try? String(contentsOfFile: root.appendingPathComponent("../../lyrimuse-engine/lyricsautowriteback.go").path,
+                                    encoding: .utf8)) ?? ""
+        expectEqual([sourceHas(wbStatsGo, "clientName+\"-lyrics-writeback-stats.json\""),
+                     TelemetryLyricsWriteback.engineFileName == "lyrimuse-lyrics-writeback-stats.json",
+                     sourceHas(wbStatsGo, "wbReasonForeign   = \"foreign\""), sourceHas(wbStatsGo, "wbReasonUpToDate  = \"up_to_date\""),
+                     sourceHas(wbStatsGo, "wbStatWritten     = \"written\""), sourceHas(wbStatsGo, "wbStatOverwritten = \"overwritten\""),
+                     sourceHas(wbStatsGo, "wbStatPlainText   = \"plain_text\""), sourceHas(wbStatsGo, "wbStatSkipped     = \"skipped\""),
+                     sourceHas(wbStatsGo, "wbStatFailed      = \"failed\""), sourceHas(wbAutoGo, "noteAutoWritebackStat(")],
+                    Array(repeating: true, count: 10), "引擎: 自动写入的状态文件名和结论、原因的写法跟 Core TelemetryLyricsWriteback 一致")
+        let wbController = (try? String(contentsOfFile: root.appendingPathComponent("lyrimuse/LyricsManager/LyricsWritebackController.swift").path,
+                                        encoding: .utf8)) ?? ""
+        let telemetryService = (try? String(contentsOfFile: root.appendingPathComponent("lyrimuse/Settings/TelemetryService.swift").path,
+                                            encoding: .utf8)) ?? ""
+        expectEqual([sourceHas(sourceBody("func begin(key: String, file: NowPlayingLocalFile?) async {", in: wbController),
+                               "TelemetryLyricsWriteback.manualKeys(probeError:"),
+                     sourceHas(sourceBody("func confirm(_ confirmed: Plan? = nil) async {", in: wbController),
+                               "TelemetryLyricsWriteback.manualKeys(writeError:"),
+                     sourceHas(sourceBody("func confirm(_ confirmed: Plan? = nil) async {", in: wbController), "replacedForeign: result.replacedForeign"),
+                     sourceHas(sourceBody("func checkNow() async {", in: telemetryService), "activityForHeartbeat(today: today)"),
+                     sourceHas(sourceBody("func previewHeartbeat() async throws -> Data {", in: telemetryService), "activityForHeartbeat(today: today)")],
+                    [true, true, true, true, true], "接线: 手动写入的三种结论记进遥测,心跳和预览都并上引擎记的自动写入")
         // 统计端按「改过默认值的设置项里有没有 appLanguage」分界面语言跟随系统还是手动选(14 章决策 177):
         // 属性改名、或挪进不比较的名单,统计端会静默把所有人算成跟随系统。
         let settingsTelemetry = (try? String(contentsOfFile: root.appendingPathComponent("lyrimuse/Settings/AppSettings+Telemetry.swift").path,

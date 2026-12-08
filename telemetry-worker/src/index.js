@@ -45,6 +45,14 @@ const OFFSET_DIRECTIONS = ["earlier", "later"];
 const OFFSET_MAGNITUDES = ["lt0.3", "0.3-1", "1-3", "gt3"];
 const OFFSET_KEYS = ["songs", ...OFFSET_KINDS.flatMap((k) => OFFSET_DIRECTIONS.flatMap((d) => OFFSET_MAGNITUDES.map((m) => k + ":" + d + ":" + m)))];
 const MAX_OFFSET_PLAYERS = 6;
+// 每日活动里歌词写回的效果计数(writeback,方式 → 键 → 次数):auto 是实验室「自动写入歌曲文件」(引擎记),manual 是歌词管理里手动写入。
+// 键是结论(WRITEBACK_OUTCOMES),或「skipped / failed:原因」。名单跟 Core TelemetryLyricsWriteback 逐字一致(含顺序),
+// selftest telemetry 组核对;原因前 18 个是引擎 lyricswriteback.go 的错误码。见 14 章决策 319。
+const WRITEBACK_MODES = ["auto", "manual"];
+const WRITEBACK_OUTCOMES = ["written", "overwritten", "plain_text"];
+const WRITEBACK_REASON_OUTCOMES = ["skipped", "failed"];
+const WRITEBACK_REASONS = ["unsupported_format", "unsupported_tag", "not_found", "not_regular", "hard_linked", "not_writable", "read_only_volume", "cloud_location", "network_location", "file_has_lyrics", "no_lyrics", "no_file", "file_changed", "audio_mismatch", "readback_mismatch", "tags_not_preserved", "backup_failed", "io", "foreign", "up_to_date", "unknown"];
+const WRITEBACK_KEYS = [...WRITEBACK_OUTCOMES, ...WRITEBACK_REASON_OUTCOMES.flatMap((o) => WRITEBACK_REASONS.map((r) => o + ":" + r))];
 // 多选一设置此刻的取值(心跳功能快照的 setting_values,属性名 → 取值):只收名单里的设置、名单里的取值。名单跟 Core
 // TelemetrySettingChoices.values 逐字一致(同样的顺序:先 App 的设置,再引擎读的功能设置),selftest telemetry 组核对。
 // 见 14 章决策 245、247。
@@ -340,6 +348,17 @@ function lyricsOffsetCounts(v) {
   return out;
 }
 
+// writeback:只收 WRITEBACK_MODES 里的方式,每种只收 WRITEBACK_KEYS 里的键、次数 1～10000,一个键都不剩的方式丢掉。
+function writebackCounts(v) {
+  const out = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const mode of WRITEBACK_MODES) {
+    const c = counts(v[mode], WRITEBACK_KEYS);
+    if (Object.keys(c).length) out[mode] = c;
+  }
+  return out;
+}
+
 // setting_values:只收「SETTING_CHOICES 里的设置: 它名单里的取值」,按名单顺序最多 MAX_SETTING_CHOICES 个,别的键丢掉。
 function settingChoices(v) {
   const out = {};
@@ -474,13 +493,14 @@ async function heartbeat(request, env) {
     const throttledHangs = int(a.throttled_hangs, 0, 10_000);
     statements.push(env.DB.prepare(
       `INSERT INTO activity (day, install_id, players_played, hangs, actions, lyrics, languages, layout_limits, throttled_hangs,
-                             lyric_sources, performance, lyrics_offsets)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                             lyric_sources, performance, lyrics_offsets, writeback)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
        ON CONFLICT (day, install_id) DO UPDATE SET players_played = excluded.players_played, hangs = excluded.hangs,
                                                    actions = excluded.actions, lyrics = excluded.lyrics,
                                                    languages = excluded.languages, layout_limits = excluded.layout_limits,
                                                    throttled_hangs = excluded.throttled_hangs, lyric_sources = excluded.lyric_sources,
-                                                   performance = excluded.performance, lyrics_offsets = excluded.lyrics_offsets`
+                                                   performance = excluded.performance, lyrics_offsets = excluded.lyrics_offsets,
+                                                   writeback = excluded.writeback`
     ).bind(a.day, installID, JSON.stringify(ids(a.players_played)), hangs,
            JSON.stringify(counts(a.actions, ACTIONS)), JSON.stringify(counts(a.lyrics, LYRICS_RESULTS)),
            JSON.stringify(counts(a.languages, SONG_LANGUAGES)), JSON.stringify(cleanLayoutLimits(a.layout_limits)),
@@ -490,7 +510,9 @@ async function heartbeat(request, env) {
            // 旧版 App 不发、或四项都不在名单里,存空。
            cleanPerformance(a.performance),
            // 旧版 App 不发 lyrics_offsets,存空,统计里跟「报了但没放带时间轴的歌」分得开。
-           a.lyrics_offsets === undefined ? null : JSON.stringify(lyricsOffsetCounts(a.lyrics_offsets))));
+           a.lyrics_offsets === undefined ? null : JSON.stringify(lyricsOffsetCounts(a.lyrics_offsets)),
+           // 旧版 App 不发 writeback,存空,统计里跟「报了但当天没写过」分得开。
+           a.writeback === undefined ? null : JSON.stringify(writebackCounts(a.writeback))));
     // 那一天的卡顿概况整批替换(同一天重发时以新的为准)。版本取概况自己带的(记卡顿时的版本),旧版 App 不带时取这条
     // 心跳的,那样升级当天旧版记的卡顿会算到新版上;系统、芯片取心跳的。
     statements.push(env.DB.prepare(`DELETE FROM hang_events WHERE day = ?1 AND install_id = ?2`).bind(a.day, installID));
@@ -784,7 +806,7 @@ async function loadStatsRows(db, since) {
     db.prepare(`SELECT * FROM heartbeats WHERE day >= ?1`).bind(since).all(),
     db.prepare(`SELECT install_id, first_day, last_day, origin FROM installs`).all(),
     db.prepare(`SELECT day, install_id, players_played, hangs, throttled_hangs, actions, lyrics, languages, lyric_sources, performance,
-                       lyrics_offsets
+                       lyrics_offsets, writeback
                 FROM activity WHERE day >= ?1`)
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, received_at, signature, process, exception_type, termination_indicator,
@@ -828,6 +850,7 @@ async function loadStatsRows(db, since) {
     lyric_sources: a.lyric_sources == null ? null : safeJSON(a.lyric_sources, {}),
     performance: a.performance == null ? null : safeJSON(a.performance, null),
     lyrics_offsets: a.lyrics_offsets == null ? null : safeJSON(a.lyrics_offsets, {}),
+    writeback: a.writeback == null ? null : safeJSON(a.writeback, {}),
   }));
   const parsedHangs = hangEvents.results.map(mark).map((h) => ({ ...h, windows: safeJSON(h.windows, []), stack: safeJSON(h.stack, []),
                                                                     throttled: safeJSON(h.throttled, []) }));
@@ -1011,6 +1034,8 @@ function computeStats(raw, { days, now, includeExcluded }) {
     performance: performanceStats(beats, activity.results),
     // 各播放器上歌词时间轴偏移的分档,口径见 lyricsOffsetStats。
     lyrics_offsets: lyricsOffsetStats(activity.results),
+    // 歌词写回(自动 / 手动)的结论与原因,口径见 writebackStats。
+    writeback: writebackStats(activity.results),
     // 新装机器装机当天的小结,按后来有没有再来分组,口径见 firstDayStats。
     first_day: firstDayStats(raw.firstDays.filter(inWindow), now),
     // 每个动作:窗口内一共几次、几台机器做过。
@@ -1178,6 +1203,40 @@ function lyricsOffsetStats(activity) {
       .map(([player, p]) => ({ player, days: p.days, installs: p.installs.size, songs: p.counts.songs || 0,
                                adjusted_installs: p.adjusted.size, counts: p.counts }))
       .sort((x, y) => y.songs - x.songs || byText(x.player, y.player)),
+  };
+}
+
+// 歌词写回(14 章决策 319):窗口内报了 writeback 的机器日(reports,旧版 App 不报、不算进来),按方式(auto / manual)各一份:days 是
+// 有这种写回计数的机器日数,installs 台数,counts 是各键之和,installs_by_key 是每个键有几台记到过(键同 WRITEBACK_KEYS,只列非 0 的)。
+function writebackStats(activity) {
+  let reports = 0;
+  const modes = new Map(WRITEBACK_MODES.map((m) => [m, { days: 0, installs: new Set(), counts: {}, byKey: new Map() }]));
+  for (const a of activity) {
+    const w = a.writeback;
+    if (!w || typeof w !== "object") continue;
+    reports += 1;
+    for (const [mode, m] of modes) {
+      const c = w[mode];
+      if (!c || typeof c !== "object") continue;
+      let any = false;
+      for (const [k, n] of Object.entries(c)) {
+        if (!WRITEBACK_KEYS.includes(k) || typeof n !== "number" || n <= 0) continue;
+        any = true;
+        m.counts[k] = (m.counts[k] || 0) + n;
+        if (!m.byKey.has(k)) m.byKey.set(k, new Set());
+        m.byKey.get(k).add(a.ix);
+      }
+      if (!any) continue;
+      m.days += 1;
+      m.installs.add(a.ix);
+    }
+  }
+  return {
+    reports,
+    modes: Object.fromEntries([...modes].map(([mode, m]) => [mode, {
+      days: m.days, installs: m.installs.size, counts: m.counts,
+      installs_by_key: Object.fromEntries([...m.byKey].map(([k, s]) => [k, s.size])),
+    }])),
   };
 }
 

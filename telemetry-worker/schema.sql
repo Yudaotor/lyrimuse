@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS activity (
   lyrics_offsets TEXT,  -- {"kugou_music": {"songs": 40, "manual:earlier:0.3-1": 3, "auto:later:lt0.3": 1, "player_base:earlier:1-3": 1}},
                         -- 各播放器上歌词时间轴偏移的分档,见 index.js 的 OFFSET_KEYS;旧版 App 不报为空。
                         -- 旧库:ALTER TABLE activity ADD COLUMN lyrics_offsets TEXT
+  writeback      TEXT,  -- {"auto": {"written": 3, "skipped:foreign": 1}, "manual": {"failed:io": 1}},歌词写回的结论与原因的次数,
+                        -- 见 index.js 的 WRITEBACK_KEYS;旧版 App 不报为空。旧库:ALTER TABLE activity ADD COLUMN writeback TEXT
   PRIMARY KEY (day, install_id)
 );
 

@@ -24,6 +24,8 @@ enum EnrichEditChannel {
         var errorCode: String?
         var filePath: String?
         var fileHasLyrics = false
+        /// write_file_lyrics 写成了、换掉的是别的软件写的歌词(引擎已先备份);遥测记 `overwritten`。
+        var replacedForeign = false
         /// 带 undoable 的改动成功后引擎给的 undo_id(`undo_edit` 撤这一笔用);撤销失败时 errorCode 是 undo_expired / undo_changed。
         var undoID: String?
     }
@@ -167,6 +169,7 @@ enum EnrichEditChannel {
                       errorCode: obj["error_code"] as? String,
                       filePath: obj["file_path"] as? String,
                       fileHasLyrics: obj["file_has_lyrics"] as? Bool ?? false,
+                      replacedForeign: obj["replaced_foreign"] as? Bool ?? false,
                       undoID: (obj["undo_id"] as? String).flatMap { $0.isEmpty ? nil : $0 })
     }
 }

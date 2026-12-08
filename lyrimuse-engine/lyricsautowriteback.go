@@ -24,6 +24,7 @@ import (
 //     写入的歌词」(features LyricsAutoWritebackOverwrite)时先把原歌词备份(backupForeignLyrics),备份成了才写,见 11 章决策 166;
 //   - 文件里的歌词已经跟要写的一样,不重写;
 //   - 同一个文件、同一份正文只试一次(不论成败),换了正文或换了歌再试;失败只记日志。
+//   - 每种结论按天计数给遥测(noteAutoWritebackStat,lyricswritebackstats.go)。
 
 // lyricsWritebackRecord:Lyrimuse 写进各文件的歌词正文哈希(单首写入和自动写回都记),用来认出文件里那份是不是自己写的。
 type lyricsWritebackRecord struct {
@@ -231,20 +232,21 @@ func fileLyricsAgainst(probe lyricsWritebackProbe, sha string) (fileLyricsState,
 
 // backupBeforeManualWriteback:单首写入要覆盖时,文件里是别的软件写的歌词就先备份(backupForeignLyrics),
 // 备份不成交回 backup_failed、不能写。文件里没有歌词、已是这份、是 Lyrimuse 上次写的都不备份。见 11 章决策 166。
-func backupBeforeManualWriteback(path, text string) error {
+// 返回真表示文件里是别的软件写的歌词、已备份(写成了就是覆盖了它,结果带 replaced_foreign 给遥测)。
+func backupBeforeManualWriteback(path, text string) (bool, error) {
 	probe, err := probeLyricsWriteback(path)
 	if err != nil {
-		return err
+		return false, err
 	}
 	state, existing := fileLyricsAgainst(probe, writebackTextSHA(text))
 	if state != fileLyricsForeign {
-		return nil
+		return false, nil
 	}
 	if err := backupForeignLyrics(probe.path, existing); err != nil {
-		return wbErr(wbErrBackupFailed, err)
+		return false, wbErr(wbErrBackupFailed, err)
 	}
 	log.Printf("lyrics writeback: backed up lyrics written by another app before replacing path=%s", tildeHome(probe.path))
-	return nil
+	return true, nil
 }
 
 var (
@@ -293,7 +295,11 @@ const (
 
 func autoWritebackLyricsOnce() autoWritebackOutcome {
 	bundle, artist, title, path := localFileCurrentTrack()
-	if path == "" || !lyricsWritebackSupported(path) {
+	if path == "" {
+		return autoWBSkipped
+	}
+	if !lyricsWritebackSupported(path) {
+		noteAutoWritebackStat(path, "", writebackStatKey(wbStatSkipped, wbErrUnsupportedFormat))
 		return autoWBSkipped
 	}
 	pk := enrichPlayingKey.Load()
@@ -310,8 +316,10 @@ func autoWritebackLyricsOnce() autoWritebackOutcome {
 	if !ok || busy || unfollowed || e.TS == 0 {
 		return autoWBSkipped
 	}
-	text, err := lyricsWritebackText(key, writebackWantsPlainText(bundle))
+	plain := writebackWantsPlainText(bundle)
+	text, err := lyricsWritebackText(key, plain)
 	if err != nil {
+		noteAutoWritebackStat(path, "", writebackStatKey(wbStatSkipped, lyricsWritebackCode(err)))
 		return autoWBSkipped
 	}
 	sha := writebackTextSHA(text)
@@ -331,19 +339,23 @@ func autoWritebackLyricsOnce() autoWritebackOutcome {
 	probe, err := probeLyricsWriteback(path)
 	if err != nil {
 		log.Printf("lyrics writeback: auto skipped path=%s: %v", tildeHome(path), err)
+		noteAutoWritebackStat(path, sha, writebackStatKey(wbStatSkipped, lyricsWritebackCode(err)))
 		return autoWBSkipped
 	}
 	foreign := false
 	switch state, existing := fileLyricsAgainst(probe, sha); state {
 	case fileLyricsSame:
+		noteAutoWritebackStat(path, sha, writebackStatKey(wbStatSkipped, wbReasonUpToDate))
 		return autoWBUpToDate
 	case fileLyricsForeign:
 		if !overwrite {
 			log.Printf("lyrics writeback: auto skipped path=%s: file already carries lyrics not written by lyrimuse", tildeHome(probe.path))
+			noteAutoWritebackStat(path, sha, writebackStatKey(wbStatSkipped, wbReasonForeign))
 			return autoWBForeign
 		}
 		if err := backupForeignLyrics(probe.path, existing); err != nil {
 			warnf("lyrics writeback: auto skipped path=%s: backing up existing lyrics failed: %v", tildeHome(probe.path), err)
+			noteAutoWritebackStat(path, sha, writebackStatKey(wbStatFailed, wbErrBackupFailed))
 			return autoWBWriteFailed
 		}
 		foreign = true
@@ -351,9 +363,18 @@ func autoWritebackLyricsOnce() autoWritebackOutcome {
 	real, err := writeLyricsToFile(path, text, true)
 	if err != nil {
 		warnf("lyrics writeback: auto write failed path=%s: %v", tildeHome(path), err)
+		noteAutoWritebackStat(path, sha, writebackStatKey(wbStatFailed, lyricsWritebackCode(err)))
 		return autoWBWriteFailed
 	}
 	noteLyricsWrittenBack(real, text)
+	done := []string{wbStatWritten}
+	if foreign {
+		done[0] = wbStatOverwritten
+	}
+	if plain {
+		done = append(done, wbStatPlainText)
+	}
+	noteAutoWritebackStat(path, sha, done...)
 	if foreign {
 		log.Printf("lyrics writeback: auto replaced lyrics written by another app path=%s (original backed up)", tildeHome(real))
 		return autoWBOverwrote

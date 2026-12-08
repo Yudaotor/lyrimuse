@@ -2,7 +2,7 @@ import Foundation
 import LyrimuseCoreBase
 
 /// 心跳里「之前几天的活动」的记账:放过哪些播放器、主线程卡住几次(前几次带概况)、几个动作各做了几次、放过的歌各拿到哪档歌词、显示的那份来自哪个源、是什么语言、
-/// 各播放器上歌词时间轴偏移的分档,按本地自然日一天一格,存在 UserDefaults。
+/// 各播放器上歌词时间轴偏移的分档、手动把歌词写进歌曲文件的结论,按本地自然日一天一格,存在 UserDefaults。
 /// 播放源换播放器、看门狗报卡住时各记一笔;`isRecording` 为假(遥测关着)时一律不记。心跳发出去之后
 /// `remove(days:)` 删掉发过的那几天。最多留 `maxStoredDays` 天,多了丢最早的。早于 `sentBefore`(已随心跳发出)、
 /// 或比今天晚一天以上(系统日期往前调过)的日子不记也不留。
@@ -158,6 +158,22 @@ public final class TelemetryActivity: @unchecked Sendable {
         lock.withLock {
             guard recording == .on else { return }
             update(day: day) { Self.increment(&$0.actions, action.rawValue) }
+        }
+    }
+
+    /// 歌词管理里手动写一次歌曲文件的结论(`TelemetryLyricsWriteback.manualKeys`),记进当天 `writeback["manual"]`;名单外的键不记。
+    /// 自动写入由引擎记,发心跳时并进来(`TelemetryLyricsWriteback.merging`)。
+    public func noteManualWriteback(_ keys: [String], now: Date = Date()) {
+        let known = keys.filter(TelemetryLyricsWriteback.keys.contains)
+        guard !known.isEmpty else { return }
+        let day = Telemetry.day(now)
+        lock.withLock {
+            guard recording == .on else { return }
+            update(day: day) { d in
+                var counts = d.writeback["manual"] ?? [:]
+                for key in known { Self.increment(&counts, key) }
+                d.writeback["manual"] = counts
+            }
         }
     }
 

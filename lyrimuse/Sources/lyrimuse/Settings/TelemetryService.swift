@@ -211,7 +211,7 @@ final class TelemetryService {
         let installID = installID()
         let today = Telemetry.day(Date())
         if Telemetry.heartbeatDue(today: today, lastSentDay: defaults.string(forKey: Keys.lastHeartbeatDay)) {
-            let activity = TelemetryActivity.shared.completedDays(before: today)
+            let activity = activityForHeartbeat(today: today)
             let beat = TelemetryHeartbeat(installID: installID, day: today, env: env, features: await features(),
                                           activity: activity,
                                           origin: defaults.string(forKey: Keys.installOrigin).flatMap(TelemetryInstallOrigin.init(rawValue:)))
@@ -225,12 +225,23 @@ final class TelemetryService {
         await sendNewCrashes(installID: installID, env: env, today: today)
     }
 
+    /// 心跳带的之前几天的活动,并上引擎记的「自动写入歌曲文件」计数:只取上次发心跳那天、打开遥测那天以来的(见 14 章决策 319)。
+    /// 只读,不改记账;发出去之后 `remove(days:)` 删的是活动里那几天,引擎文件里的照留(按日期过滤,不会重发)。
+    private func activityForHeartbeat(today: String) -> [TelemetryActivityDay] {
+        let since = (defaults.object(forKey: Keys.enabledSince) as? Date).map { Telemetry.day($0) }
+        let notBefore = [defaults.string(forKey: Keys.lastHeartbeatDay), since].compactMap { $0 }.max()
+        let engine = TelemetryLyricsWriteback.engineDays(
+            from: FileIO.read(LyrimusePaths.configFile(TelemetryLyricsWriteback.engineFileName)))
+        return TelemetryLyricsWriteback.merging(engine: engine, into: TelemetryActivity.shared.completedDays(before: today), today: today,
+                                                notBefore: notBefore)
+    }
+
     /// 此刻会发的那条心跳(排好版的 JSON),给 `debug/telemetry-preview` 用:不发、不改记账,遥测关着也照样生成。
     func previewHeartbeat() async throws -> Data {
         let today = Telemetry.day(Date())
         let beat = TelemetryHeartbeat(installID: defaults.string(forKey: Keys.installID) ?? "(no install id yet)", day: today,
                                       env: environment(), features: await features(),
-                                      activity: TelemetryActivity.shared.completedDays(before: today),
+                                      activity: activityForHeartbeat(today: today),
                                       origin: defaults.string(forKey: Keys.installOrigin).flatMap(TelemetryInstallOrigin.init(rawValue:)))
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

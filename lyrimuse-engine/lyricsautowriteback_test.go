@@ -16,13 +16,19 @@ func setUpAutoWriteback(t *testing.T, entries map[string]enrichEntry) {
 	setFeatures(featureFlags{LyricsAutoWriteback: true})
 	record := filepath.Join(t.TempDir(), "writeback.json")
 	backups := filepath.Join(t.TempDir(), "backups")
+	stats := filepath.Join(t.TempDir(), "writeback-stats.json")
 	savedPath, savedSync, savedPlaying, savedBackup := lyricsWritebackRecordPath, autoWritebackSync, enrichPlayingKey.Load(), lyricsWritebackBackupDir
+	savedStats, savedNow := lyricsWritebackStatsPath, lyricsWritebackStatsNow
 	lyricsWritebackRecordPath = func() string { return record }
 	lyricsWritebackBackupDir = func() string { return backups }
+	lyricsWritebackStatsPath = func() string { return stats }
+	lyricsWritebackStatsSeen.day, lyricsWritebackStatsSeen.keys = "", nil
 	autoWritebackSync = true
 	autoWritebackLastTry = ""
 	t.Cleanup(func() {
 		lyricsWritebackRecordPath, autoWritebackSync, lyricsWritebackBackupDir = savedPath, savedSync, savedBackup
+		lyricsWritebackStatsPath, lyricsWritebackStatsNow = savedStats, savedNow
+		lyricsWritebackStatsSeen.day, lyricsWritebackStatsSeen.keys = "", nil
 		enrichPlayingKey.Store(savedPlaying)
 		autoWritebackLastTry = ""
 		noteLocalFileCurrentTrack("", "", "", "")

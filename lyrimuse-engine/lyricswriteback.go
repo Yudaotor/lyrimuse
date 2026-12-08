@@ -686,8 +686,9 @@ func applyLyricsWritebackEdit(req enrichEditRequest) enrichEditResult {
 	if err != nil {
 		return fail(err)
 	}
+	foreign := false
 	if req.Value {
-		if err := backupBeforeManualWriteback(req.FilePath, text); err != nil {
+		if foreign, err = backupBeforeManualWriteback(req.FilePath, text); err != nil {
 			return fail(err)
 		}
 	}
@@ -696,7 +697,7 @@ func applyLyricsWritebackEdit(req enrichEditRequest) enrichEditResult {
 		return fail(err)
 	}
 	noteLyricsWrittenBack(real, text)
-	res.OK, res.Changed, res.FilePath = true, 1, real
+	res.OK, res.Changed, res.FilePath, res.ReplacedForeign = true, 1, real, foreign
 	log.Printf("enrich edit: op=%s changed=1", req.Op)
 	return res
 }

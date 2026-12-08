@@ -592,11 +592,13 @@ public struct TelemetryActivityDay: Codable, Equatable, Sendable {
     public var performance: TelemetryPerformanceDay?
     /// 各播放器上歌词时间轴偏移的分档(播放器标签 → `TelemetryLyricsOffset.keys` 里的键 → 首数),没有一首带时间轴歌词的播放器不出现。
     public var lyricsOffsets: [String: [String: Int]]
+    /// 歌词写回的效果计数(`auto` / `manual` → `TelemetryLyricsWriteback.keys` 里的键 → 次数),这一天没有的那一种不出现。
+    public var writeback: [String: [String: Int]]
 
     public init(day: String, playersPlayed: [String] = [], hangs: Int = 0, throttledHangs: Int = 0, hangDetails: [TelemetryHang] = [],
                 actions: [String: Int] = [:], lyrics: [String: Int] = [:], languages: [String: Int] = [:],
                 lyricSources: [String: Int] = [:], layoutLimits: [TelemetryLayoutLimit] = [], performance: TelemetryPerformanceDay? = nil,
-                lyricsOffsets: [String: [String: Int]] = [:]) {
+                lyricsOffsets: [String: [String: Int]] = [:], writeback: [String: [String: Int]] = [:]) {
         self.day = day
         self.playersPlayed = playersPlayed
         self.hangs = hangs
@@ -609,10 +611,11 @@ public struct TelemetryActivityDay: Codable, Equatable, Sendable {
         self.layoutLimits = layoutLimits
         self.performance = performance
         self.lyricsOffsets = lyricsOffsets
+        self.writeback = writeback
     }
 
     /// 旧版本存下的活动没有 `actions`、`lyrics`、`languages`、`lyric_sources`、`hang_details`、`layout_limits`、`throttled_hangs`、
-    /// `performance`、`lyrics_offsets`。
+    /// `performance`、`lyrics_offsets`、`writeback`。
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         day = try c.decode(String.self, forKey: .day)
@@ -627,11 +630,12 @@ public struct TelemetryActivityDay: Codable, Equatable, Sendable {
         layoutLimits = try c.decodeIfPresent([TelemetryLayoutLimit].self, forKey: .layoutLimits) ?? []
         performance = try c.decodeIfPresent(TelemetryPerformanceDay.self, forKey: .performance)
         lyricsOffsets = try c.decodeIfPresent([String: [String: Int]].self, forKey: .lyricsOffsets) ?? [:]
+        writeback = try c.decodeIfPresent([String: [String: Int]].self, forKey: .writeback) ?? [:]
     }
 
     enum CodingKeys: String, CodingKey {
         case day, playersPlayed = "players_played", hangs, throttledHangs = "throttled_hangs", hangDetails = "hang_details", actions, lyrics, languages
-        case lyricSources = "lyric_sources", layoutLimits = "layout_limits", performance, lyricsOffsets = "lyrics_offsets"
+        case lyricSources = "lyric_sources", layoutLimits = "layout_limits", performance, lyricsOffsets = "lyrics_offsets", writeback
     }
 }
 

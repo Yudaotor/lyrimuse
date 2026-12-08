@@ -149,6 +149,8 @@ type enrichEditResult struct {
 	ErrorCode     string `json:"error_code,omitempty"`
 	FilePath      string `json:"file_path,omitempty"`
 	FileHasLyrics bool   `json:"file_has_lyrics,omitempty"`
+	// ReplacedForeign:write_file_lyrics 写成了、换掉的是别的软件写的歌词(已先备份),App 给遥测记 overwritten。
+	ReplacedForeign bool `json:"replaced_foreign,omitempty"`
 	// UndoID:带 undoable 的改动成功后,undo_edit 撤这一笔用的 id(enrichundo.go);撤销失败时 ErrorCode 是 undo_expired / undo_changed。
 	UndoID string `json:"undo_id,omitempty"`
 }
