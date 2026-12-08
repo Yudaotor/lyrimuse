@@ -1,10 +1,10 @@
 import LyrimuseCore
 import SwiftUI
 
-// 设置侧栏的「关联平台」:身份区 Last.fm 下面一行,图标位是 ListenBrainz、Discord 两个叠放的圆标,指针移进这一行时圆标弹开、
-// 各亮一颗连接状态点。这一行没有自己的页面:点哪个圆标进哪个平台原来那一页,点别处进上次停留的那个。平台名单在
+// 设置侧栏的「关联平台」:身份区 Last.fm 下面一行,图标位是 ListenBrainz、Discord 两个叠放的圆标,指针移进这一行、或停在其中一个
+// 平台页时圆标弹开、各亮一颗连接状态点。这一行没有自己的页面:点哪个圆标进哪个平台原来那一页,点别处进上次停留的那个。平台名单在
 // `AccountDestination.linkedPlatforms`,状态的严重程度、行尾提示取哪一个、点别处进哪一页在 Core `LinkedPlatforms`。
-// 见 14 章决策 51、53、317、318。
+// 见 14 章决策 51、53、317、318、320。
 
 /// 「关联平台」里一个平台此刻的样子。侧栏那一行的状态点、悬停说明和行尾提示都从这一份算。
 struct LinkedPlatformSnapshot: Identifiable {
@@ -80,10 +80,11 @@ extension LinkedPlatformState {
 /// 身份区 Last.fm 下面那一行,仿系统设置 Apple 账户下面的「家人」:图标位是 `AccountDestination.linkedPlatforms` 的圆形平台标志,
 /// 叠在一起;文字「关联平台」。圆圈里只放平台标志,不放你的头像(决策 53)。点哪个圆标进哪个平台页;点圆标以外的地方进
 /// `rowTarget`(上次停留的平台页,`AccountDestination.linkedPlatformTarget`)。List 里 tag 也是 `rowTarget` 那一页,停在平台页时
-/// 这一行照样亮着,当前那个平台的圆标外面多一圈选中环(`current`)。
+/// 这一行照样亮着,圆标一直弹开,当前那个平台的圆标外面多一圈选中环(`current`)。
 ///
 /// 指针移进这一行时圆标带一点弹性地弹开,每个圆标右下角亮一颗状态点(绿 = 已连接、灰 = 未连接、红 = 要动手、橙 = 降级);指针停在
-/// 某个圆标上时它放大一点、另一个淡下去,点下去进的就是它。系统开着「减弱动态效果」时不弹开。悬停说明逐个写平台、账号和状态。
+/// 某个圆标上时它放大一点、另一个淡下去(停在平台页时不淡),点下去进的就是它。系统开着「减弱动态效果」时悬停不弹开,停在平台页时
+/// 照样弹开、不带动画(`LinkedPlatforms.expanded`)。悬停说明逐个写平台、账号和状态。
 /// 有平台出问题时行尾挂一枚提示,样式同 Last.fm 那一行的 `LastfmIdentityAlertBadge`,几个平台都有时取最严重的
 /// (`LinkedPlatforms.alertIndex`);判据同账号页页头(14 章决策 308、315)。
 ///
@@ -140,7 +141,9 @@ struct LinkedPlatformsRow: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .leading) {
-            LinkedPlatformsStack(platforms: platforms, expanded: !reduceMotion && (hovering || debugHovering),
+            LinkedPlatformsStack(platforms: platforms,
+                                 expanded: LinkedPlatforms.expanded(selected: current != nil, hovering: hovering || debugHovering,
+                                                                    reduceMotion: reduceMotion),
                                  animated: !reduceMotion, current: current,
                                  hovered: hoveredPlatform ?? debugHoveredPlatform, open: open) { destination, inside in
                 if inside {
@@ -190,8 +193,8 @@ private struct LinkedPlatformAccessibilityActions: ViewModifier {
 
 /// 叠放的平台圆标,每个圆标是一颗按钮,点了进那个平台页。平时互相压一点(左边的压在右边上面,压住的地方留一圈缝),弹开时间距变成
 /// 正的、每个圆标右下角亮状态点。宽度按弹开时留(`LinkedPlatforms.iconSlotWidth`),圆标在里面居中,弹开时往两边散开、后面的文字不挪。
-/// 指针停在某个圆标上时它放大一点、别的淡下去(`LinkedPlatforms.emphasis`);`current` 那个外面多一圈选中环,行选中铺着强调色底时
-/// 换成白色。
+/// 指针停在某个圆标上时它放大一点、别的淡下去(`LinkedPlatforms.emphasis`,有 `current` 时不淡);`current` 那个外面多一圈选中环,
+/// 行选中铺着强调色底时换成白色。叠放和弹开之间(含进出平台页)走同一个弹簧动画,`animated` 为 false 时直接切换。
 struct LinkedPlatformsStack: View {
     let platforms: [LinkedPlatformSnapshot]
     let expanded: Bool
@@ -213,7 +216,7 @@ struct LinkedPlatformsStack: View {
         let hoveredIndex = hovered.flatMap { target in platforms.firstIndex { $0.destination == target } }
         HStack(spacing: spacing) {
             ForEach(Array(platforms.enumerated()), id: \.element.id) { index, platform in
-                let emphasis = LinkedPlatforms.emphasis(index: index, hovered: hoveredIndex)
+                let emphasis = LinkedPlatforms.emphasis(index: index, hovered: hoveredIndex, selected: current != nil)
                 // 选中环挂在放大之外:跟着放大会伸出侧栏选中底色的左边。
                 Button { open?(platform.destination) } label: {
                     circle(platform, index: index, spacing: spacing)

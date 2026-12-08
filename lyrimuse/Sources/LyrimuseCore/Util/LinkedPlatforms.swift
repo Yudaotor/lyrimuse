@@ -47,10 +47,17 @@ public enum LinkedPlatforms {
     public static let dimmedOpacity: Double = 0.45
 
     /// 第 `index` 个圆标此刻的缩放和不透明度:指针停在哪个圆标上(`hovered` 是它的下标),那个放大一点、其余淡一点,告诉用户点下去进的是谁;
-    /// 指针不在圆标上时都原样。
-    public static func emphasis(index: Int, hovered: Int?) -> (scale: CGFloat, opacity: Double) {
+    /// 指针不在圆标上时都原样。`selected`(正停在其中一个平台页)时别的圆标不淡:当前那个有选中环标着,另一个要一眼看清、直接点过去。
+    public static func emphasis(index: Int, hovered: Int?, selected: Bool) -> (scale: CGFloat, opacity: Double) {
         guard let hovered else { return (1, 1) }
-        return index == hovered ? (hoverScale, 1) : (1, dimmedOpacity)
+        if index == hovered { return (hoverScale, 1) }
+        return (1, selected ? 1 : dimmedOpacity)
+    }
+
+    /// 圆标此刻散开没有:停在其中一个平台页(`selected`,这一行亮着)时一直散开、各亮状态点;否则指针在这一行上(`hovering`)时散开,
+    /// 「减弱动态效果」开着时不因悬停散开。见 14 章决策 320。
+    public static func expanded(selected: Bool, hovering: Bool, reduceMotion: Bool) -> Bool {
+        selected || (hovering && !reduceMotion)
     }
 
     /// 停在某个平台页时,它的圆标外面那圈选中环:线宽和离圆标的缝。

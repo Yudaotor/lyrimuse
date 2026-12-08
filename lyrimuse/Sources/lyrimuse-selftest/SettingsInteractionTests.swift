@@ -1292,11 +1292,28 @@ func runSettingsInteractionTests() {
                     "关联平台点行: 记的平台已不在名单里时退回 ListenBrainz")
         expectEqual(LinkedPlatforms.rowTarget(current: nil, remembered: "discord", platforms: [String]()), nil, "关联平台点行: 名单为空时没有去处")
         expectEqual(LinkedPlatforms.lastPlatformKey.hasPrefix("settings:"), true, "关联平台点行: 上次停留的平台是界面状态(settings: 前缀,不进配置导出)")
-        let still = LinkedPlatforms.emphasis(index: 0, hovered: nil)
-        let target = LinkedPlatforms.emphasis(index: 1, hovered: 1)
-        let other = LinkedPlatforms.emphasis(index: 0, hovered: 1)
+        let still = LinkedPlatforms.emphasis(index: 0, hovered: nil, selected: false)
+        let target = LinkedPlatforms.emphasis(index: 1, hovered: 1, selected: false)
+        let other = LinkedPlatforms.emphasis(index: 0, hovered: 1, selected: false)
         expectEqual([still.scale, target.scale, other.scale], [1, LinkedPlatforms.hoverScale, 1], "关联平台圆标: 指针下那个放大,别的不放大")
         expectEqual([still.opacity, target.opacity, other.opacity], [1, 1, LinkedPlatforms.dimmedOpacity], "关联平台圆标: 指针下那个不淡,别的淡下去")
+        let selectedTarget = LinkedPlatforms.emphasis(index: 1, hovered: 1, selected: true)
+        let selectedOther = LinkedPlatforms.emphasis(index: 0, hovered: 1, selected: true)
+        let selectedStill = LinkedPlatforms.emphasis(index: 0, hovered: nil, selected: true)
+        expectEqual([selectedTarget.scale, selectedOther.scale, selectedStill.scale], [LinkedPlatforms.hoverScale, 1, 1],
+                    "关联平台圆标: 停在平台页时指针下那个照样放大")
+        expectEqual([selectedTarget.opacity, selectedOther.opacity, selectedStill.opacity], [1, 1, 1],
+                    "关联平台圆标: 停在平台页时另一个圆标不淡,直接点得过去")
+        expectEqual([LinkedPlatforms.expanded(selected: true, hovering: false, reduceMotion: false),
+                     LinkedPlatforms.expanded(selected: true, hovering: true, reduceMotion: false),
+                     LinkedPlatforms.expanded(selected: true, hovering: false, reduceMotion: true)], [true, true, true],
+                    "关联平台圆标: 停在平台页(这一行选中)时散开,减弱动态效果开着也散开")
+        expectEqual([LinkedPlatforms.expanded(selected: false, hovering: false, reduceMotion: false),
+                     LinkedPlatforms.expanded(selected: false, hovering: false, reduceMotion: true)], [false, false],
+                    "关联平台圆标: 没停在平台页、指针也不在这一行上时叠放")
+        expectEqual([LinkedPlatforms.expanded(selected: false, hovering: true, reduceMotion: false),
+                     LinkedPlatforms.expanded(selected: false, hovering: true, reduceMotion: true)], [true, false],
+                    "关联平台圆标: 没停在平台页时悬停弹开,减弱动态效果开着时不因悬停弹开")
         expectEqual(LinkedPlatforms.hoverScale > 1 && LinkedPlatforms.dimmedOpacity < 1, true, "关联平台圆标: 放大和变淡都看得出来")
         expectEqual(SettingsDeepLink(path: "/linked-platforms"), .linkedPlatforms, "设置深链: 关联平台照认")
         expectEqual(SettingsDeepLink(path: "/Linked-Platforms/"), .linkedPlatforms, "设置深链: 关联平台大小写不敏感、末尾斜杠照认")
@@ -1358,14 +1375,18 @@ func runSettingsInteractionTests() {
         let row = sourceBody("struct LinkedPlatformsRow: View {", in: linked)
         let stack = sourceBody("struct LinkedPlatformsStack: View {", in: linked)
         expectEqual(sourceHas(row, "let alert = LinkedPlatforms.alertIndex(platforms.map(\\.state)).map { platforms[$0] }")
-                        && sourceHas(row, "LinkedPlatformsStack(platforms: platforms, expanded: !reduceMotion && (hovering || debugHovering), animated: !reduceMotion, current: current, hovered: hoveredPlatform ?? debugHoveredPlatform, open: open)")
+                        && sourceHas(row, "LinkedPlatformsStack(platforms: platforms, expanded: LinkedPlatforms.expanded(selected: current != nil, hovering: hovering || debugHovering, reduceMotion: reduceMotion), animated: !reduceMotion, current: current, hovered: hoveredPlatform ?? debugHoveredPlatform, open: open)")
                         && sourceHas(row, ".help(summary)"), true,
-                    "关联平台(契约): 行尾提示取最严重的,减弱动态效果时不弹开,悬停说明逐个写平台")
+                    "关联平台(契约): 行尾提示取最严重的,停在平台页时散开、减弱动态效果时悬停不弹开,悬停说明逐个写平台")
+        expectEqual(sourceHas(stack, ".animation(animated ? .spring(response: 0.34, dampingFraction: 0.58) : nil, value: expanded)")
+                        && sourceHas(stack, "let spacing = LinkedPlatforms.spacing(expanded: expanded)")
+                        && sourceHas(stack, ".frame(width: LinkedPlatforms.iconSlotWidth(count: platforms.count), height: Self.size)"), true,
+                    "关联平台(契约): 进出平台页的散开 / 叠放跟悬停走同一个弹簧(减弱动态效果时不动画),图标位按散开宽度留、文字不挪")
         expectEqual(sourceHas(row, "Button { open(rowTarget) } label: {")
                         && sourceHas(row, ".buttonStyle(.plain) .overlay(alignment: .leading) { LinkedPlatformsStack(")
                         && sourceHas(stack, "Button { open?(platform.destination) } label: { circle(platform, index: index, spacing: spacing)"), true,
                     "关联平台(契约): 点圆标进那个平台(圆标按钮叠在整行按钮上面,不嵌在它的 label 里),点别处进 rowTarget")
-        expectEqual(sourceHas(stack, "let emphasis = LinkedPlatforms.emphasis(index: index, hovered: hoveredIndex)")
+        expectEqual(sourceHas(stack, "let emphasis = LinkedPlatforms.emphasis(index: index, hovered: hoveredIndex, selected: current != nil)")
                         && sourceHas(stack, "circle(platform, index: index, spacing: spacing) .scaleEffect(emphasis.scale)")
                         && sourceHas(stack, ".buttonStyle(.plain) .opacity(emphasis.opacity) .onHover { onHover?(platform.destination, $0) }")
                         && sourceHas(row, "if inside { hoveredPlatform = destination } else if hoveredPlatform == destination { hoveredPlatform = nil }"), true,
