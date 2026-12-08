@@ -58,7 +58,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Tarayıcınızda YouTube Music ve Spotify Web](#feature-web-players) | Ayarlar › Çalar › Web |
 | [YouTube Music reklamlarını otomatik atlama](#feature-skip-youtube-ads) | Ayarlar › Çalar › Web › YouTube Music Reklamlarını Otomatik Atla |
 | [Çalarınızla birlikte açılma ve kapanma](#feature-player-linkage) | Ayarlar › Çalar › Açılış ve Çıkış › Açılışta Çalarları Aç |
-| [Last.fm skroplama ve dinleme profili](#feature-lastfm) | Ayarlar › Last.fm › Kurallar › Skroplama Kuralları |
+| [Last.fm skroplama ve dinleme profili](#feature-lastfm) | Ayarlar › Last.fm › İstatistikler › Son Skroplamalar |
 | [ListenBrainz’e de skroplama](#feature-listenbrainz) | Ayarlar › ListenBrainz › Hesap Bilgileri |
 | [Çaldığınızı Discord’da gösterme](#feature-discord) | Ayarlar › Discord › Discord’da Göster |
 | [Ne dinlediğinizi gösteren paylaşılabilir bir web sayfası](#feature-now-playing-page) | Ayarlar › Deneysel › Web Anlık Bildirimleri › Bağlantı Bilgileri |
@@ -360,7 +360,7 @@ Touch Bar’lı bir MacBook Pro’da geçerli satır söylendikçe kayar; isters
 
 ### Şarkı sözü penceresi
 
-Apple Music’in şarkı sözü görünümünden esinlenen tam sayfa şarkı sözleri: arkada bulanık kapak, geçerli satıra kayan parçanın tamamı, şarkıcılara göre ayrılan düetler, kendi satırında arka vokaller, uzatılan notalarda büyüyüp parlayan sözler. Arka plan kapağa göre olabilir ya da düz renk, gradyan veya buzlu cam; metin kalınlığı ve boyutu, söylenmiş kısmın rengi, hizalama, satır aralığı ile diğer satırların kararması ve bulanıklığı değiştirilebilir. Telaffuz ve çeviri için ayrı font, kalınlık ve renk seçilebilir. Menü çubuğu simgesinden veya bir kestirmeyle açın. Sağ sütun Dinleme Geçmişi’ne geçebilir: Last.fm bağlıyken son dinlemeleriniz, bağlı değilken bekleyen skroplamalar. Pencere hep üstte kalabilir veya tam ekrana geçebilir; desteklenen çalarlarda sağ üstte ses denetimi vardır. Apple Music çalarken ⋯ menüsünde Arşiv’e Ekle ve Daha Az Öner de bulunur.
+Apple Music’in şarkı sözü görünümünden esinlenen tam sayfa şarkı sözleri: arkada bulanık kapak, geçerli satıra kayan parçanın tamamı, şarkıcılara göre ayrılan düetler, kendi satırında arka vokaller, uzatılan notalarda büyüyüp parlayan sözler. Arka plan kapağa göre olabilir ya da düz renk, gradyan veya buzlu cam; metin kalınlığı ve boyutu, söylenmiş kısmın rengi, hizalama, satır aralığı ile diğer satırların kararması ve bulanıklığı değiştirilebilir. Telaffuz ve çeviri için ayrı font, kalınlık ve renk seçilebilir. Menü çubuğu simgesinden veya bir kestirmeyle açın. Sağ sütun Dinleme Geçmişi’ne geçebilir: Last.fm veya ListenBrainz bağlıyken son dinlemeleriniz, bağlı değilken bekleyen skroplamalar. Pencere hep üstte kalabilir veya tam ekrana geçebilir; desteklenen çalarlarda sağ üstte ses denetimi vardır. Apple Music çalarken ⋯ menüsünde Arşiv’e Ekle ve Daha Az Öner de bulunur.
 
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Şarkı Sözü Penceresi
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Arka Plan › Arka Plan
@@ -431,7 +431,7 @@ Bir parçanın Spotify’da döngüsel bir Canvas videosu varsa tam boyutlu şar
 
 ### Parçalar arasında dinleme özeti
 
-Hiçbir şey çalmıyorken şarkı sözü penceresi son parçayı, sözlerinden bir satırla ve “Sürdür” düğmesiyle gösterir. Last.fm bağlıysa bugün, son 7 günde ve toplamda ne kadar dinlediğinizi, 30 günlük eğilimi, “Geçmişte Bugün” bölümünü ve kapaklarıyla son dinlediklerinizi de gösterir.
+Hiçbir şey çalmıyorken şarkı sözü penceresi son parçayı, sözlerinden bir satırla ve “Sürdür” düğmesiyle gösterir. Last.fm veya ListenBrainz bağlıysa bugün, son 7 günde ve toplamda ne kadar dinlediğinizi, 30 günlük eğilimi, “Geçmişte Bugün” bölümünü ve kapaklarıyla son dinlediklerinizi de gösterir.
 
 <a id="feature-look"></a>
 
@@ -609,7 +609,7 @@ Her yeni parçanın adı ve sanatçısı kısa bir süre çentikten kayarak çı
 
 ### Dinleme dönüm noktaları
 
-Bir parça 100., 1.000. veya 10.000. dinlemesine ulaştığında ya da Last.fm toplamınız bir dönüm noktasını geçtiğinde çentik kutlamak için açılır. Last.fm bağlı olmalıdır.
+Bir parça 100., 1.000. veya 10.000. dinlemesine ulaştığında ya da toplam dinleme sayınız bir dönüm noktasını geçtiğinde çentik kutlamak için açılır. Last.fm veya ListenBrainz bağlı olmalıdır.
 
 - Saptanmış olarak açık
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Davranış › Dinleme Dönüm Noktaları
@@ -764,6 +764,13 @@ Her çalar için ayrı: Lyrimuse açılınca çaları açma, çalar açılınca 
 Last.fm’i tek tıkla bağlayın, kopyalanacak jeton yok. Bugünkü, bu haftaki ve tüm zamanların dinlemelerini, sıralama değişimleriyle sanatçı, albüm ve parça listelerini ve Geçmişe Bakış’ı görün: bir güne tıklayınca o günün en çok çalınan parçalarını listeleyen yıllık ısı haritası, dinleme saatleri, sanatçılarınızın nereden geldiği ve Geçmişte Bugün. Son parçalardan herhangi birini tek tıkla beğenin. İstatistikler kullanılamadığında Son Skroplamalar bu Mac’ten gönderilenleri listeler; Bugün ve Son 7 gün de bu Mac’ten gönderilenleri sayar.
 
 - Saptanmış olarak kapalı
+- Ayarlar: Last.fm › İstatistikler › Son Skroplamalar
+- Ayarlar: Last.fm › Listeler › En Çok Dinlenenler
+- Ayarlar: Last.fm › Geçmişe Bakış › Geçmişe Bakış
+- Ayarlar: Last.fm › Geçmişe Bakış › Dinleme Saatleri
+- Ayarlar: Last.fm › Geçmişe Bakış › Sanatçı Bölgeleri
+- Ayarlar: Last.fm › Geçmişe Bakış › Geçmişte Bugün
+- Ayarlar: Last.fm › Kurallar › İstatistik kaynağı
 - Ayarlar: Last.fm › Kurallar › Skroplama Kuralları
 
 <a id="feature-scrobble-rules"></a>
@@ -793,6 +800,11 @@ Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi
 - Ayarlar: ListenBrainz › Hesap Bilgileri
 - Ayarlar: ListenBrainz › İstatistikler › Son Skroplamalar
 - Ayarlar: ListenBrainz › İstatistikler › Dinleme Geçmişi
+- Ayarlar: ListenBrainz › Listeler › En Çok Dinlenenler
+- Ayarlar: ListenBrainz › Geçmişe Bakış › Geçmişe Bakış
+- Ayarlar: ListenBrainz › Geçmişe Bakış › Dinleme Saatleri
+- Ayarlar: ListenBrainz › Geçmişe Bakış › Sanatçı Bölgeleri
+- Ayarlar: ListenBrainz › Geçmişe Bakış › Geçmişte Bugün
 - Ayarlar: ListenBrainz › Kurallar › İstatistik kaynağı
 - Ayarlar: ListenBrainz › Kurallar › Gönderilecek Çalarlar
 - Ayarlar: ListenBrainz › Kurallar › Yerel Dinlemeleri Sonradan Gönder
@@ -999,7 +1011,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 361. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 373. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1513,6 +1525,17 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 361. Bir ayara 
 - **Son Skroplamalar**
 - **Dinleme Geçmişi**
 
+### ListenBrainz › Listeler
+
+- **En Çok Dinlenenler**
+
+### ListenBrainz › Geçmişe Bakış
+
+- **Geçmişe Bakış**
+- **Dinleme Saatleri**
+- **Sanatçı Bölgeleri**
+- **Geçmişte Bugün**
+
 ### ListenBrainz › Kurallar
 
 - **İstatistik kaynağı**
@@ -1520,8 +1543,24 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 361. Bir ayara 
 - **Yerel Dinlemeleri Sonradan Gönder**: Bu Mac dinlemeleri yalnızca Last.fm bağlı değilken kaydeder; daha eski dinlemeleri ListenBrainz web sitesinde Last.fm’den içe aktarabilirsiniz
 - **Last.fm’den İçe Aktar**
 
+### Last.fm › İstatistikler
+
+- **Son Skroplamalar**
+
+### Last.fm › Listeler
+
+- **En Çok Dinlenenler**
+
+### Last.fm › Geçmişe Bakış
+
+- **Geçmişe Bakış**
+- **Dinleme Saatleri**
+- **Sanatçı Bölgeleri**
+- **Geçmişte Bugün**
+
 ### Last.fm › Kurallar
 
+- **İstatistik kaynağı**
 - **Skroplama Kuralları**
 - **Eşleştirme Modu**: Last.fm’e gönderilen sanatçı ve parça adı Akıllı: Last.fm’de en çok dinlenen yazımı kullanır, eşleşme yoksa olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır Özel: parça adını ve sanatçıyı ayrı ayrı ayarlayın Ham: çaların bildirdiğini aynen gönderir
 - **Parça Adı**

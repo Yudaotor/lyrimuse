@@ -58,7 +58,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [YouTube Music and Spotify Web in your browser](#feature-web-players) | Settings › Player › Web |
 | [Skip YouTube Music ads automatically](#feature-skip-youtube-ads) | Settings › Player › Web › Skip YouTube Music Ads Automatically |
 | [Start and quit together with your player](#feature-player-linkage) | Settings › Player › Launch & Quit › Open Players at Launch |
-| [Last.fm scrobbling and listening profile](#feature-lastfm) | Settings › Last.fm › Rules › Scrobble Rules |
+| [Last.fm scrobbling and listening profile](#feature-lastfm) | Settings › Last.fm › Stats › Recent Scrobbles |
 | [Scrobble to ListenBrainz too](#feature-listenbrainz) | Settings › ListenBrainz › Account Info |
 | [Show what you're playing on Discord](#feature-discord) | Settings › Discord › Show on Discord |
 | [A shareable now-playing web page](#feature-now-playing-page) | Settings › Labs › Web Push › Connection Info |
@@ -360,7 +360,7 @@ While the cursor is in a text field, the Touch Bar lyrics can collapse so input 
 
 ### Lyrics window
 
-Full-page lyrics modelled on Apple Music's lyrics view: blurred artwork behind, the whole song scrolling to the current line, duets split by singer, background vocals on their own line, held notes that swell and glow. The background can follow the artwork or be solid, a gradient or frosted glass, and the text weight and size, sung color, alignment, line spacing and the dimming and blur of other lines can be changed. Romanization and translation can each have their own font, weight and color. Open it from the menu bar icon or a shortcut. The right column can switch to Play History: your recent Last.fm plays when connected, pending scrobbles when not. The window can stay on top or go full screen, and supported players get a volume control at the top right. While Apple Music plays, the ⋯ menu also offers Add to Library and Suggest Less.
+Full-page lyrics modelled on Apple Music's lyrics view: blurred artwork behind, the whole song scrolling to the current line, duets split by singer, background vocals on their own line, held notes that swell and glow. The background can follow the artwork or be solid, a gradient or frosted glass, and the text weight and size, sung color, alignment, line spacing and the dimming and blur of other lines can be changed. Romanization and translation can each have their own font, weight and color. Open it from the menu bar icon or a shortcut. The right column can switch to Play History: your recent plays on Last.fm or ListenBrainz when connected, pending scrobbles when not. The window can stay on top or go full screen, and supported players get a volume control at the top right. While Apple Music plays, the ⋯ menu also offers Add to Library and Suggest Less.
 
 - Settings: Lyrics Display › Lyrics Window › Lyrics Window
 - Settings: Lyrics Display › Lyrics Window › Background › Background
@@ -431,7 +431,7 @@ When a song has a looping Canvas video on Spotify, the full-size lyrics window p
 
 ### Listening overview between songs
 
-When nothing is playing, the lyrics window shows the last song with a line from its lyrics and a Resume button. With Last.fm connected it also shows how much you listened today, in the last 7 days and in total, a 30-day trend, On This Day and your recent plays with artwork.
+When nothing is playing, the lyrics window shows the last song with a line from its lyrics and a Resume button. With Last.fm or ListenBrainz connected it also shows how much you listened today, in the last 7 days and in total, a 30-day trend, On This Day and your recent plays with artwork.
 
 <a id="feature-look"></a>
 
@@ -609,7 +609,7 @@ Each new song's title and artist slide out of the notch for a moment, then tuck 
 
 ### Listening milestones
 
-When a song reaches its 100th, 1,000th or 10,000th play, or your Last.fm total passes a milestone, the notch opens up to celebrate. Needs Last.fm connected.
+When a song reaches its 100th, 1,000th or 10,000th play, or your total plays pass a milestone, the notch opens up to celebrate. Needs Last.fm or ListenBrainz connected.
 
 - On by default
 - Settings: Lyrics Display › Notch › Behavior › Listening Milestones
@@ -764,6 +764,13 @@ Per player: open the player when Lyrimuse opens, open Lyrimuse when the player o
 Connect Last.fm in one click, no token to copy. See today's, this week's and all-time listening, artist, album and track charts with movement, and Footprints: a year heatmap where clicking a day lists its most played songs, listening hours, where your artists come from, and On This Day. Love any recent track with a click. When stats are unavailable, Recent Scrobbles lists what this Mac has scrobbled, and Today and Past 7 Days count scrobbles from this Mac.
 
 - Off by default
+- Settings: Last.fm › Stats › Recent Scrobbles
+- Settings: Last.fm › Charts › Most Played
+- Settings: Last.fm › Footprint › Listening Footprint
+- Settings: Last.fm › Footprint › Listening Hours
+- Settings: Last.fm › Footprint › Artist Regions
+- Settings: Last.fm › Footprint › On This Day
+- Settings: Last.fm › Rules › Stats Source
 - Settings: Last.fm › Rules › Scrobble Rules
 
 <a id="feature-scrobble-rules"></a>
@@ -793,6 +800,11 @@ Each play goes to Last.fm and ListenBrainz from the same reading, so the two agr
 - Settings: ListenBrainz › Account Info
 - Settings: ListenBrainz › Stats › Recent Scrobbles
 - Settings: ListenBrainz › Stats › Listening History
+- Settings: ListenBrainz › Charts › Most Played
+- Settings: ListenBrainz › Footprint › Listening Footprint
+- Settings: ListenBrainz › Footprint › Listening Hours
+- Settings: ListenBrainz › Footprint › Artist Regions
+- Settings: ListenBrainz › Footprint › On This Day
 - Settings: ListenBrainz › Rules › Stats Source
 - Settings: ListenBrainz › Rules › Players to Submit
 - Settings: ListenBrainz › Rules › Backfill Local Listens
@@ -999,7 +1011,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 361 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 373 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1513,6 +1525,17 @@ Every setting in the Settings window, by where it lives: 361 in all. Type a name
 - **Recent Scrobbles**
 - **Listening History**
 
+### ListenBrainz › Charts
+
+- **Most Played**
+
+### ListenBrainz › Footprint
+
+- **Listening Footprint**
+- **Listening Hours**
+- **Artist Regions**
+- **On This Day**
+
 ### ListenBrainz › Rules
 
 - **Stats Source**
@@ -1520,8 +1543,24 @@ Every setting in the Settings window, by where it lives: 361 in all. Type a name
 - **Backfill Local Listens**: This Mac keeps listens only while Last.fm is not connected; import earlier listens from Last.fm on the ListenBrainz website
 - **Import from Last.fm**
 
+### Last.fm › Stats
+
+- **Recent Scrobbles**
+
+### Last.fm › Charts
+
+- **Most Played**
+
+### Last.fm › Footprint
+
+- **Listening Footprint**
+- **Listening Hours**
+- **Artist Regions**
+- **On This Day**
+
 ### Last.fm › Rules
 
+- **Stats Source**
 - **Scrobble Rules**
 - **Matching Mode**: The artist and title sent to Last.fm Smart: uses the most-listened spelling on Last.fm, or sends it as-is when there’s no match. Albums drop “ - Single” / “ - EP” Custom: set title and artist separately Raw: sends exactly what the player reports
 - **Title**

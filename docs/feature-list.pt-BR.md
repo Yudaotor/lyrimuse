@@ -58,7 +58,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [YouTube Music e Spotify Web no navegador](#feature-web-players) | Ajustes › Player › Web |
 | [Pular anúncios do YouTube Music automaticamente](#feature-skip-youtube-ads) | Ajustes › Player › Web › Pular anúncios do YouTube Music |
 | [Abrir e encerrar junto com o player](#feature-player-linkage) | Ajustes › Player › Abrir e encerrar › Abrir players ao iniciar |
-| [Scrobble no Last.fm e perfil de audição](#feature-lastfm) | Ajustes › Last.fm › Regras › Regras de scrobble |
+| [Scrobble no Last.fm e perfil de audição](#feature-lastfm) | Ajustes › Last.fm › Estatísticas › Scrobbles recentes |
 | [Scrobble também no ListenBrainz](#feature-listenbrainz) | Ajustes › ListenBrainz › Dados da conta |
 | [Mostrar no Discord o que você está ouvindo](#feature-discord) | Ajustes › Discord › Mostrar no Discord |
 | [Uma página web do que está tocando, para compartilhar](#feature-now-playing-page) | Ajustes › Labs › Push web › Dados da conexão |
@@ -360,7 +360,7 @@ Enquanto o cursor está em um campo de texto, a letra na Touch Bar pode se recol
 
 ### Janela da letra
 
-Letra em página inteira inspirada na visualização de letras do Apple Music: capa desfocada ao fundo, a música inteira rolando até a linha atual, duetos separados por cantor, vocais de fundo em linha própria, notas longas que crescem e brilham. O fundo pode seguir a capa ou ser sólido, degradê ou vidro fosco, e o peso e o tamanho do texto, a cor da parte cantada, o alinhamento, as entrelinhas e o escurecimento e o desfoque das outras linhas podem ser alterados. A pronúncia e a tradução podem ter cada uma sua própria fonte, peso e cor. Abra-a pelo ícone da barra de menus ou por um atalho. A coluna da direita pode mudar para Histórico de reprodução: suas reproduções recentes no Last.fm quando conectado, ou os scrobbles pendentes quando não. A janela pode ficar sempre na frente ou em tela cheia, e os players compatíveis têm controle de volume no canto superior direito. Com o Apple Music, o menu ⋯ também oferece Adicionar à biblioteca e Sugerir menos.
+Letra em página inteira inspirada na visualização de letras do Apple Music: capa desfocada ao fundo, a música inteira rolando até a linha atual, duetos separados por cantor, vocais de fundo em linha própria, notas longas que crescem e brilham. O fundo pode seguir a capa ou ser sólido, degradê ou vidro fosco, e o peso e o tamanho do texto, a cor da parte cantada, o alinhamento, as entrelinhas e o escurecimento e o desfoque das outras linhas podem ser alterados. A pronúncia e a tradução podem ter cada uma sua própria fonte, peso e cor. Abra-a pelo ícone da barra de menus ou por um atalho. A coluna da direita pode mudar para Histórico de reprodução: suas reproduções recentes no Last.fm ou ListenBrainz quando conectado, ou os scrobbles pendentes quando não. A janela pode ficar sempre na frente ou em tela cheia, e os players compatíveis têm controle de volume no canto superior direito. Com o Apple Music, o menu ⋯ também oferece Adicionar à biblioteca e Sugerir menos.
 
 - Ajustes: Exibição da letra › Janela da letra › Janela da letra
 - Ajustes: Exibição da letra › Janela da letra › Fundo › Fundo
@@ -431,7 +431,7 @@ Quando uma música tem um vídeo Canvas em loop no Spotify, a janela da letra em
 
 ### Panorama de audição entre músicas
 
-Quando nada está tocando, a janela da letra mostra a última música com uma linha da letra e um botão “Retomar”. Com o Last.fm conectado, também mostra quanto você ouviu hoje, nos últimos 7 dias e no total, uma tendência de 30 dias, “Neste dia” e suas reproduções recentes com capa.
+Quando nada está tocando, a janela da letra mostra a última música com uma linha da letra e um botão “Retomar”. Com o Last.fm ou o ListenBrainz conectado, também mostra quanto você ouviu hoje, nos últimos 7 dias e no total, uma tendência de 30 dias, “Neste dia” e suas reproduções recentes com capa.
 
 <a id="feature-look"></a>
 
@@ -609,7 +609,7 @@ O título e o artista de cada nova música deslizam para fora do notch por um in
 
 ### Marcos de audição
 
-Quando uma música chega à 100ª, 1.000ª ou 10.000ª reprodução, ou o seu total no Last.fm passa de um marco, o notch se abre para comemorar. Requer o Last.fm conectado.
+Quando uma música chega à 100ª, 1.000ª ou 10.000ª reprodução, ou o seu total de reproduções passa de um marco, o notch se abre para comemorar. Requer o Last.fm ou o ListenBrainz conectado.
 
 - Ativado por padrão
 - Ajustes: Exibição da letra › Notch › Comportamento › Marcos de audição
@@ -764,6 +764,13 @@ Por player: abrir o player quando o Lyrimuse abre, abrir o Lyrimuse quando o pla
 Conecte o Last.fm com um clique, sem token para copiar. Veja as reproduções de hoje, desta semana e de sempre, as Paradas de artistas, álbuns e músicas com a variação de posição, e a “Pegada”: um mapa de calor do ano em que clicar em um dia lista as músicas mais tocadas, as horas de audição, de onde vêm seus artistas e “Neste dia”. Curta qualquer música recente com um clique. Quando as estatísticas não estão disponíveis, os scrobbles recentes mostram o que foi enviado deste Mac, e Hoje e Últimos 7 dias contam os scrobbles deste Mac.
 
 - Desativado por padrão
+- Ajustes: Last.fm › Estatísticas › Scrobbles recentes
+- Ajustes: Last.fm › Paradas › Mais ouvidas
+- Ajustes: Last.fm › Pegada › Pegada de audição
+- Ajustes: Last.fm › Pegada › Horários de audição
+- Ajustes: Last.fm › Pegada › Regiões dos artistas
+- Ajustes: Last.fm › Pegada › Neste dia
+- Ajustes: Last.fm › Regras › Origem das estatísticas
 - Ajustes: Last.fm › Regras › Regras de scrobble
 
 <a id="feature-scrobble-rules"></a>
@@ -793,6 +800,11 @@ Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma lei
 - Ajustes: ListenBrainz › Dados da conta
 - Ajustes: ListenBrainz › Estatísticas › Scrobbles recentes
 - Ajustes: ListenBrainz › Estatísticas › Histórico de reproduções
+- Ajustes: ListenBrainz › Paradas › Mais ouvidas
+- Ajustes: ListenBrainz › Pegada › Pegada de audição
+- Ajustes: ListenBrainz › Pegada › Horários de audição
+- Ajustes: ListenBrainz › Pegada › Regiões dos artistas
+- Ajustes: ListenBrainz › Pegada › Neste dia
 - Ajustes: ListenBrainz › Regras › Origem das estatísticas
 - Ajustes: ListenBrainz › Regras › Players enviados
 - Ajustes: ListenBrainz › Regras › Enviar audições locais pendentes
@@ -999,7 +1011,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 361 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 373 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1513,6 +1525,17 @@ Todos os ajustes da janela Ajustes, por local: 361 no total. Digite um nome no c
 - **Scrobbles recentes**
 - **Histórico de reproduções**
 
+### ListenBrainz › Paradas
+
+- **Mais ouvidas**
+
+### ListenBrainz › Pegada
+
+- **Pegada de audição**
+- **Horários de audição**
+- **Regiões dos artistas**
+- **Neste dia**
+
 ### ListenBrainz › Regras
 
 - **Origem das estatísticas**
@@ -1520,8 +1543,24 @@ Todos os ajustes da janela Ajustes, por local: 361 no total. Digite um nome no c
 - **Enviar audições locais pendentes**: Este Mac só guarda audições enquanto o Last.fm não está conectado; importe as anteriores do Last.fm no site do ListenBrainz
 - **Importar do Last.fm**
 
+### Last.fm › Estatísticas
+
+- **Scrobbles recentes**
+
+### Last.fm › Paradas
+
+- **Mais ouvidas**
+
+### Last.fm › Pegada
+
+- **Pegada de audição**
+- **Horários de audição**
+- **Regiões dos artistas**
+- **Neste dia**
+
 ### Last.fm › Regras
 
+- **Origem das estatísticas**
 - **Regras de scrobble**
 - **Modo de correspondência**: O artista e o título enviados ao Last.fm Inteligente: usa a grafia mais ouvida no Last.fm, ou envia como está quando não há correspondência. Álbuns perdem “ - Single” / “ - EP” Personalizado: defina título e artista separadamente Bruto: envia exatamente o que o player informa
 - **Título**

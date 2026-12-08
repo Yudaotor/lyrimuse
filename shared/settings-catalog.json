@@ -2840,6 +2840,46 @@
       "dest" : "account:listenBrainz",
       "path" : [
         "ListenBrainz",
+        "榜单"
+      ],
+      "title" : "收听最多"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "足迹"
+      ],
+      "title" : "收听足迹"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "足迹"
+      ],
+      "title" : "收听时段"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "足迹"
+      ],
+      "title" : "歌手地区分布"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "足迹"
+      ],
+      "title" : "那年今日"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
         "规则"
       ],
       "title" : "统计来源"
@@ -2867,6 +2907,62 @@
         "规则"
       ],
       "title" : "从 Last.fm 导入"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm",
+        "统计"
+      ],
+      "title" : "最近记录"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm",
+        "榜单"
+      ],
+      "title" : "收听最多"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm",
+        "足迹"
+      ],
+      "title" : "收听足迹"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm",
+        "足迹"
+      ],
+      "title" : "收听时段"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm",
+        "足迹"
+      ],
+      "title" : "歌手地区分布"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm",
+        "足迹"
+      ],
+      "title" : "那年今日"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm",
+        "规则"
+      ],
+      "title" : "统计来源"
     },
     {
       "dest" : "account:lastfm",

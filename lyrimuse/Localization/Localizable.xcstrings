@@ -167266,103 +167266,103 @@
         }
       }
     },
-    "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm" : {
+    "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erreicht ein Titel 100, 1.000 … Wiedergaben oder deine Gesamtzahl 1.000, 5.000 …, öffnet sich die Notch zum Feiern. Erfordert Last.fm"
+            "value" : "Erreicht ein Titel 100, 1.000 … Wiedergaben oder deine Gesamtzahl 1.000, 5.000 …, öffnet sich die Notch zum Feiern. Erfordert Last.fm oder ListenBrainz"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When a song reaches 100, 1,000… plays, or your total reaches 1,000, 5,000…, the notch opens to celebrate. Requires Last.fm"
+            "value" : "When a song reaches 100, 1,000… plays, or your total reaches 1,000, 5,000…, the notch opens to celebrate. Requires Last.fm or ListenBrainz"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando una canción llega a 100, 1000… reproducciones, o tu total llega a 1000, 5000…, el notch se despliega para celebrarlo. Requiere Last.fm"
+            "value" : "Cuando una canción llega a 100, 1000… reproducciones, o tu total llega a 1000, 5000…, el notch se despliega para celebrarlo. Requiere Last.fm o ListenBrainz"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand un morceau atteint 100, 1 000… écoutes, ou votre total 1 000, 5 000…, l’encoche s’ouvre pour fêter ça. Nécessite Last.fm"
+            "value" : "Quand un morceau atteint 100, 1 000… écoutes, ou votre total 1 000, 5 000…, l’encoche s’ouvre pour fêter ça. Nécessite Last.fm ou ListenBrainz"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जब कोई गीत 100, 1,000… बार सुना जाए या कुल प्ले 1,000, 5,000… तक पहुँचें, तो नॉच खुलकर जश्न मनाता है। Last.fm ज़रूरी है"
+            "value" : "जब कोई गीत 100, 1,000… बार सुना जाए या कुल प्ले 1,000, 5,000… तक पहुँचें, तो नॉच खुलकर जश्न मनाता है। Last.fm या ListenBrainz ज़रूरी है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando un brano raggiunge 100, 1.000… ascolti, o il tuo totale 1.000, 5.000…, il notch si apre per festeggiare. Richiede Last.fm"
+            "value" : "Quando un brano raggiunge 100, 1.000… ascolti, o il tuo totale 1.000, 5.000…, il notch si apre per festeggiare. Richiede Last.fm o ListenBrainz"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1曲の再生回数が100回、1,000回…、または累計再生回数が1,000回、5,000回…に達すると、ノッチが展開してお祝いします。Last.fmとの接続が必要です"
+            "value" : "1曲の再生回数が100回、1,000回…、または累計再生回数が1,000回、5,000回…に達すると、ノッチが展開してお祝いします。Last.fmまたはListenBrainzとの接続が必要です"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "한 곡의 재생이 100회, 1,000회…에 도달하거나 전체 재생이 1,000회, 5,000회…에 도달하면 노치가 펼쳐져 축하합니다. Last.fm 연결이 필요합니다"
+            "value" : "한 곡의 재생이 100회, 1,000회…에 도달하거나 전체 재생이 1,000회, 5,000회…에 도달하면 노치가 펼쳐져 축하합니다. Last.fm 또는 ListenBrainz 연결이 필요합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando uma música chega a 100, 1.000… reproduções, ou seu total chega a 1.000, 5.000…, o notch se abre para comemorar. Requer Last.fm"
+            "value" : "Quando uma música chega a 100, 1.000… reproduções, ou seu total chega a 1.000, 5.000…, o notch se abre para comemorar. Requer Last.fm ou ListenBrainz"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда у песни набирается 100, 1 000… прослушиваний или общий счет достигает 1 000, 5 000…, вырез раскрывается с поздравлением. Нужно подключение к Last.fm"
+            "value" : "Когда у песни набирается 100, 1 000… прослушиваний или общий счет достигает 1 000, 5 000…, вырез раскрывается с поздравлением. Нужно подключение к Last.fm или ListenBrainz"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อเพลงหนึ่งมียอดฟังถึง 100, 1,000… ครั้ง หรือยอดฟังรวมถึง 1,000, 5,000… ครั้ง รอยบากจะขยายออกเพื่อฉลอง ต้องเชื่อมต่อ Last.fm"
+            "value" : "เมื่อเพลงหนึ่งมียอดฟังถึง 100, 1,000… ครั้ง หรือยอดฟังรวมถึง 1,000, 5,000… ครั้ง รอยบากจะขยายออกเพื่อฉลอง ต้องเชื่อมต่อ Last.fm หรือ ListenBrainz"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir parça 100, 1.000… dinlemeye veya toplam dinleme sayınız 1.000, 5.000… dinlemeye ulaştığında çentik açılıp kutlar. Last.fm gerekir"
+            "value" : "Bir parça 100, 1.000… dinlemeye veya toplam dinleme sayınız 1.000, 5.000… dinlemeye ulaştığında çentik açılıp kutlar. Last.fm veya ListenBrainz gerekir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коли пісня досягає 100, 1 000… прослуховувань або загальна кількість — 1 000, 5 000…, виріз розгортається, щоб відсвяткувати це. Потрібен Last.fm"
+            "value" : "Коли пісня досягає 100, 1 000… прослуховувань або загальна кількість — 1 000, 5 000…, виріз розгортається, щоб відсвяткувати це. Потрібен Last.fm або ListenBrainz"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi một bài hát đạt 100, 1.000… lượt phát, hoặc tổng lượt phát đạt 1.000, 5.000…, Notch sẽ mở ra để chúc mừng. Cần kết nối Last.fm"
+            "value" : "Khi một bài hát đạt 100, 1.000… lượt phát, hoặc tổng lượt phát đạt 1.000, 5.000…, Notch sẽ mở ra để chúc mừng. Cần kết nối Last.fm hoặc ListenBrainz"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm"
+            "value" : "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "單曲聆聽達到 100、1,000… 次，或累計聆聽達到 1,000、5,000… 次時，動態島展開慶祝。需連線至 Last.fm"
+            "value" : "單曲聆聽達到 100、1,000… 次，或累計聆聽達到 1,000、5,000… 次時，動態島展開慶祝。需連線至 Last.fm 或 ListenBrainz"
           }
         }
       }
@@ -358282,6 +358282,612 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在其他裝置上播放，ListenBrainz 已收到"
+          }
+        }
+      }
+    },
+    "仅由 Lyrimuse 提交…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse behalten …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Lyrimuse…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener Lyrimuse…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder Lyrimuse…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse रखें…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni Lyrimuse…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuseのみで送信…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse만 제출…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manter Lyrimuse…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить Lyrimuse…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ Lyrimuse อย่างเดียว…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca Lyrimuse…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише Lyrimuse…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ Lyrimuse gửi…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅由 Lyrimuse 提交…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅由 Lyrimuse 提交…"
+          }
+        }
+      }
+    },
+    "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die ListenBrainz-Website: Wähle bei Spotify „Disable“ und speichere. Danach wird nur noch Spotify auf diesem Mac übermittelt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the ListenBrainz website: choose Disable under Spotify and save. After that, only Spotify played on this Mac is submitted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la web de ListenBrainz: elige Disable en Spotify y guarda. Después solo se enviará Spotify en este Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le site ListenBrainz : choisissez Disable sous Spotify et enregistrez. Ensuite, seul Spotify lu sur ce Mac est envoyé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz वेबसाइट खोलता है : Spotify के नीचे Disable चुनकर सेव करें। उसके बाद सिर्फ़ इस Mac पर चलाया गया Spotify भेजा जाएगा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre il sito di ListenBrainz: scegli Disable sotto Spotify e salva. Dopo, vengono inviati solo gli ascolti di Spotify su questo Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainzのWebサイトを開き、Spotifyの欄でDisableを選んで保存します。以降はこのMacで再生したSpotifyのみが送信されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz 웹사이트를 열고 Spotify 항목에서 Disable을 선택해 저장합니다. 이후에는 이 Mac에서 재생한 Spotify만 제출됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o site do ListenBrainz: escolha Disable em Spotify e salve. Depois disso, só o Spotify tocado neste Mac é enviado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает сайт ListenBrainz: выберите Disable в разделе Spotify и сохраните. После этого отправляется только Spotify на этом Mac"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดเว็บไซต์ ListenBrainz แล้วเลือก Disable ในช่อง Spotify และบันทึก หลังจากนั้นจะส่งเฉพาะ Spotify ที่เล่นบน Mac เครื่องนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz web sitesini açar: Spotify bölümünde Disable’ı seçip kaydedin. Bundan sonra yalnızca bu Mac’te çalınan Spotify parçaları gönderilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкриває сайт ListenBrainz: виберіть Disable у розділі Spotify і збережіть. Після цього надсилається лише Spotify на цьому Mac"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở trang web ListenBrainz, chọn Disable ở mục Spotify rồi lưu; sau đó chỉ gửi Spotify phát trên máy Mac này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 ListenBrainz 網站，在 Spotify 一欄選擇 Disable 並儲存；之後僅提交這台 Mac 上播放的 Spotify"
+          }
+        }
+      }
+    },
+    "Spotify 收听记录两次" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify-Wiedergaben doppelt erfasst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify listens recorded twice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuchas de Spotify registradas dos veces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écoutes Spotify enregistrées deux fois"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify के प्ले दो बार दर्ज होते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolti di Spotify registrati due volte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotifyの再生が二重に記録"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify 재생이 두 번 기록됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audições do Spotify registradas duas vezes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослушивания Spotify записываются дважды"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การฟัง Spotify ถูกบันทึกสองครั้ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify dinlemeleri iki kez kaydediliyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослуховування Spotify записуються двічі"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lượt nghe Spotify bị ghi hai lần"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify 收听记录两次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify 聆聽記錄兩次"
+          }
+        }
+      }
+    },
+    "Last.fm 导入造成重复记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm-Import erzeugt Duplikate"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm import creates duplicates"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La importación de Last.fm duplica escuchas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’import Last.fm crée des doublons"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm इंपोर्ट से दोहरी एंट्री बनती है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’importazione da Last.fm crea duplicati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fmからの読み込みで重複記録"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm 가져오기로 중복 기록됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A importação do Last.fm gera duplicatas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импорт из Last.fm создает дубликаты"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การนำเข้าจาก Last.fm ทำให้บันทึกซ้ำ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm içe aktarımı yinelenen kayıt oluşturuyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпорт із Last.fm створює дублікати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập từ Last.fm gây ghi trùng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm 导入造成重复记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm 匯入造成重複記錄"
+          }
+        }
+      }
+    },
+    "连接 ListenBrainz…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz verbinden …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect ListenBrainz…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar ListenBrainz…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter ListenBrainz…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz कनेक्ट करें…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connetti ListenBrainz…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainzに接続…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz 연결…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar ListenBrainz…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключить ListenBrainz…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อ ListenBrainz…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz’e Bağlan…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підʼєднати ListenBrainz…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối ListenBrainz…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接 ListenBrainz…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連線至 ListenBrainz…"
+          }
+        }
+      }
+    },
+    "连接账号…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account verbinden …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Account…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar cuenta…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter un compte…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अकाउंट कनेक्ट करें…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connetti account…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントに接続…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정 연결…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar conta…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключить аккаунт…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อบัญชี…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesap Bağla…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підʼєднати обліковий запис…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối tài khoản…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接账号…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結帳號…"
           }
         }
       }

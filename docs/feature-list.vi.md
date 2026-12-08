@@ -58,7 +58,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [YouTube Music và Spotify Web trong trình duyệt](#feature-web-players) | Cài đặt › Trình phát › Web |
 | [Tự động bỏ qua quảng cáo YouTube Music](#feature-skip-youtube-ads) | Cài đặt › Trình phát › Web › Tự bỏ qua quảng cáo |
 | [Mở và thoát cùng trình phát](#feature-player-linkage) | Cài đặt › Trình phát › Mở & thoát › Mở trình phát khi khởi động |
-| [Scrobble lên Last.fm và hồ sơ nghe nhạc](#feature-lastfm) | Cài đặt › Last.fm › Quy tắc › Quy tắc Scrobble |
+| [Scrobble lên Last.fm và hồ sơ nghe nhạc](#feature-lastfm) | Cài đặt › Last.fm › Thống kê › Scrobble gần đây |
 | [Scrobble cả lên ListenBrainz](#feature-listenbrainz) | Cài đặt › ListenBrainz › Thông tin tài khoản |
 | [Hiển thị bài bạn đang phát trên Discord](#feature-discord) | Cài đặt › Discord › Hiện trên Discord |
 | [Trang web đang phát có thể chia sẻ](#feature-now-playing-page) | Cài đặt › Thử nghiệm › Đẩy web › Thông tin kết nối |
@@ -360,7 +360,7 @@ Khi con trỏ ở trong ô nhập, lời trên Touch Bar có thể tự thu gọ
 
 ### Cửa sổ lời
 
-Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music: nền là ảnh bìa làm mờ, cả bài cuộn tới dòng hiện tại, song ca tách theo người hát, bè phụ trên dòng riêng, nốt ngân dài phóng to và phát sáng. Nền có thể theo ảnh bìa hoặc dùng màu đơn, dải màu hay kính mờ; độ đậm và cỡ chữ, màu phần đã hát, căn lề, giãn dòng cùng độ tối và độ mờ của các dòng khác đều đổi được. Phát âm và bản dịch có thể đặt phông, độ đậm và màu riêng. Mở cửa sổ từ biểu tượng trên thanh menu hoặc bằng phím tắt. Cột bên phải có thể chuyển sang Lịch sử phát: các lượt nghe gần đây trên Last.fm khi đã kết nối, hoặc các lượt phát chờ gửi bù khi chưa. Cửa sổ có thể luôn nằm trên cùng hoặc toàn màn hình, và các trình phát được hỗ trợ có nút chỉnh âm lượng ở góc trên bên phải. Khi phát Apple Music, menu ⋯ còn có Thêm vào thư viện và Ẩn bớt gợi ý.
+Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music: nền là ảnh bìa làm mờ, cả bài cuộn tới dòng hiện tại, song ca tách theo người hát, bè phụ trên dòng riêng, nốt ngân dài phóng to và phát sáng. Nền có thể theo ảnh bìa hoặc dùng màu đơn, dải màu hay kính mờ; độ đậm và cỡ chữ, màu phần đã hát, căn lề, giãn dòng cùng độ tối và độ mờ của các dòng khác đều đổi được. Phát âm và bản dịch có thể đặt phông, độ đậm và màu riêng. Mở cửa sổ từ biểu tượng trên thanh menu hoặc bằng phím tắt. Cột bên phải có thể chuyển sang Lịch sử phát: các lượt nghe gần đây trên Last.fm hoặc ListenBrainz khi đã kết nối, hoặc các lượt phát chờ gửi bù khi chưa. Cửa sổ có thể luôn nằm trên cùng hoặc toàn màn hình, và các trình phát được hỗ trợ có nút chỉnh âm lượng ở góc trên bên phải. Khi phát Apple Music, menu ⋯ còn có Thêm vào thư viện và Ẩn bớt gợi ý.
 
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Cửa sổ lời
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Nền › Nền
@@ -431,7 +431,7 @@ Khi bài hát có video Canvas lặp lại trên Spotify, cửa sổ lời cỡ 
 
 ### Tổng quan nghe nhạc giữa các bài
 
-Khi không có gì đang phát, cửa sổ lời hiển thị bài cuối cùng kèm một dòng lời của bài đó và nút “Tiếp tục”. Khi đã kết nối Last.fm, cửa sổ còn cho biết bạn đã nghe bao nhiêu hôm nay, trong 7 ngày qua và tổng cộng, xu hướng 30 ngày, “Ngày này năm xưa” và các lượt phát gần đây kèm ảnh bìa.
+Khi không có gì đang phát, cửa sổ lời hiển thị bài cuối cùng kèm một dòng lời của bài đó và nút “Tiếp tục”. Khi đã kết nối Last.fm hoặc ListenBrainz, cửa sổ còn cho biết bạn đã nghe bao nhiêu hôm nay, trong 7 ngày qua và tổng cộng, xu hướng 30 ngày, “Ngày này năm xưa” và các lượt phát gần đây kèm ảnh bìa.
 
 <a id="feature-look"></a>
 
@@ -609,7 +609,7 @@ Tên bài hát và nghệ sĩ của mỗi bài mới trượt ra khỏi Notch tr
 
 ### Cột mốc nghe nhạc
 
-Khi một bài hát đạt lượt phát thứ 100, 1.000 hoặc 10.000, hoặc tổng lượt phát trên Last.fm vượt qua một cột mốc, Notch mở ra để chúc mừng. Cần kết nối Last.fm.
+Khi một bài hát đạt lượt phát thứ 100, 1.000 hoặc 10.000, hoặc tổng lượt phát vượt qua một cột mốc, Notch mở ra để chúc mừng. Cần kết nối Last.fm hoặc ListenBrainz.
 
 - Bật theo mặc định
 - Cài đặt: Hiển thị lời › Notch › Hành vi › Cột mốc nghe nhạc
@@ -764,6 +764,13 @@ Bấm vào tên bài hát, nghệ sĩ hoặc album trong cửa sổ lời hoặc
 Kết nối Last.fm bằng một lần bấm, không cần sao chép token. Xem lượt nghe hôm nay, tuần này và từ trước đến nay, bảng xếp hạng nghệ sĩ, album và bài hát kèm thay đổi thứ hạng, và “Dấu chân”: bản đồ nhiệt cả năm (bấm vào một ngày để xem các bài phát nhiều nhất hôm đó), khung giờ nghe, nơi các nghệ sĩ bạn nghe đến từ, và “Ngày này năm xưa”. Yêu thích bất kỳ bài nào vừa nghe chỉ bằng một lần bấm. Khi không dùng được thống kê, mục Scrobble gần đây liệt kê các bài đã gửi từ máy Mac này, còn Hôm nay và 7 ngày qua đếm số Scrobble từ máy Mac này.
 
 - Tắt theo mặc định
+- Cài đặt: Last.fm › Thống kê › Scrobble gần đây
+- Cài đặt: Last.fm › Bảng xếp hạng › Nghe nhiều nhất
+- Cài đặt: Last.fm › Dấu chân › Dấu chân nghe nhạc
+- Cài đặt: Last.fm › Dấu chân › Giờ nghe nhạc
+- Cài đặt: Last.fm › Dấu chân › Nghệ sĩ theo khu vực
+- Cài đặt: Last.fm › Dấu chân › Ngày này năm xưa
+- Cài đặt: Last.fm › Quy tắc › Nguồn thống kê
 - Cài đặt: Last.fm › Quy tắc › Quy tắc Scrobble
 
 <a id="feature-scrobble-rules"></a>
@@ -793,6 +800,11 @@ Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng m�
 - Cài đặt: ListenBrainz › Thông tin tài khoản
 - Cài đặt: ListenBrainz › Thống kê › Scrobble gần đây
 - Cài đặt: ListenBrainz › Thống kê › Lịch sử nghe
+- Cài đặt: ListenBrainz › Bảng xếp hạng › Nghe nhiều nhất
+- Cài đặt: ListenBrainz › Dấu chân › Dấu chân nghe nhạc
+- Cài đặt: ListenBrainz › Dấu chân › Giờ nghe nhạc
+- Cài đặt: ListenBrainz › Dấu chân › Nghệ sĩ theo khu vực
+- Cài đặt: ListenBrainz › Dấu chân › Ngày này năm xưa
 - Cài đặt: ListenBrainz › Quy tắc › Nguồn thống kê
 - Cài đặt: ListenBrainz › Quy tắc › Trình phát được gửi
 - Cài đặt: ListenBrainz › Quy tắc › Gửi bù lượt nghe trên máy
@@ -999,7 +1011,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 361 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 373 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1513,6 +1525,17 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 361
 - **Scrobble gần đây**
 - **Lịch sử nghe**
 
+### ListenBrainz › Bảng xếp hạng
+
+- **Nghe nhiều nhất**
+
+### ListenBrainz › Dấu chân
+
+- **Dấu chân nghe nhạc**
+- **Giờ nghe nhạc**
+- **Nghệ sĩ theo khu vực**
+- **Ngày này năm xưa**
+
 ### ListenBrainz › Quy tắc
 
 - **Nguồn thống kê**
@@ -1520,8 +1543,24 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 361
 - **Gửi bù lượt nghe trên máy**: Máy này chỉ ghi lượt nghe khi chưa kết nối Last.fm; lượt nghe cũ hơn có thể nhập từ Last.fm trên trang web ListenBrainz
 - **Nhập từ Last.fm**
 
+### Last.fm › Thống kê
+
+- **Scrobble gần đây**
+
+### Last.fm › Bảng xếp hạng
+
+- **Nghe nhiều nhất**
+
+### Last.fm › Dấu chân
+
+- **Dấu chân nghe nhạc**
+- **Giờ nghe nhạc**
+- **Nghệ sĩ theo khu vực**
+- **Ngày này năm xưa**
+
 ### Last.fm › Quy tắc
 
+- **Nguồn thống kê**
 - **Quy tắc Scrobble**
 - **Chế độ khớp**: Tên nghệ sĩ và tên bài gửi lên Last.fm Thông minh: dùng cách viết có nhiều người nghe nhất trên Last.fm, nếu không khớp thì gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP” Tùy chỉnh: đặt riêng tên bài và nghệ sĩ Nguyên bản: gửi đúng nội dung trình phát báo
 - **Tên bài**

@@ -176,6 +176,7 @@
 "Last.fm 上无当天的收听记录" = "Last.fm에 그날의 재생 기록이 없습니다";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Last.fm과 Spotify의 연결이 %@에 만료되었으며 Lyrimuse에서도 Spotify가 선택되어 있지 않습니다";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm은 최근 2주 이내의 재생 기록만 받습니다";
+"Last.fm 导入造成重复记录" = "Last.fm 가져오기로 중복 기록됨";
 "Last.fm 已拒绝你的 API Key" = "Last.fm이 API Key를 거부했습니다";
 "Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "Last.fm이 API Key를 거부했습니다. 다시 로그인하면 내장 API Key로 전환되며, 보내지 못한 스크로블은 자동으로 보냅니다";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "Last.fm이 Spotify에 직접 연결되어 있고 Lyrimuse도 스크로블하고 있습니다. 한쪽만 유지하십시오";
@@ -247,6 +248,7 @@
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Spotify에서 재생한 곡이 ListenBrainz에 두 번 기록됩니다";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Spotify에서 재생한 노래가 Last.fm에 스크로블되지 않습니다";
 "Spotify 专辑页" = "Spotify 앨범 페이지";
+"Spotify 收听记录两次" = "Spotify 재생이 두 번 기록됨";
 "Spotify 曲目 ID 一致" = "Spotify 트랙 ID 일치";
 "Spotify 歌手页" = "Spotify 아티스트 페이지";
 "Spotify 歌曲页" = "Spotify 노래 페이지";
@@ -490,6 +492,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "플로팅 가사, 노치, 메뉴 막대, Touch Bar에만 적용됩니다";
 "仅用首位歌手" = "첫 번째 아티스트만 사용";
 "仅由 Last.fm 记录" = "Last.fm만 기록";
+"仅由 Lyrimuse 提交…" = "Lyrimuse만 제출…";
 "仅由 Lyrimuse 记录…" = "Lyrimuse만 기록…";
 "仅第一位" = "첫 번째 아티스트만";
 "仅纯文本" = "일반 텍스트만";
@@ -794,7 +797,7 @@
 "匹配结果" = "일치 결과";
 "单日最高" = "하루 최다";
 "单曲循环" = "한 곡 반복";
-"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm" = "한 곡의 재생이 100회, 1,000회…에 도달하거나 전체 재생이 1,000회, 5,000회…에 도달하면 노치가 펼쳐져 축하합니다. Last.fm 연결이 필요합니다";
+"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "한 곡의 재생이 100회, 1,000회…에 도달하거나 전체 재생이 1,000회, 5,000회…에 도달하면 노치가 펼쳐져 축하합니다. Last.fm 또는 ListenBrainz 연결이 필요합니다";
 "单次响应上限 %@" = "응답당 최대 %@";
 "单次查询请求数" = "조회당 요청 수";
 "单行" = "한 줄";
@@ -1527,6 +1530,7 @@
 "打开 Discord" = "Discord 열기";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect" = "Last.fm 웹사이트를 열고 ‘Spotify Scrobbling’ 항목에서 Connect를 클릭합니다";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Last.fm 웹사이트를 열고 ‘Spotify Scrobbling’ 항목에서 Disconnect를 클릭합니다. 이후에는 이 Mac에서 재생한 Spotify만 기록됩니다";
+"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "ListenBrainz 웹사이트를 열고 Spotify 항목에서 Disable을 선택해 저장합니다. 이후에는 이 Mac에서 재생한 Spotify만 제출됩니다";
 "打开 Pear Desktop" = "Pear Desktop 열기";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "sct.ftqq.com에 접속해 WeChat으로 QR 코드를 스캔하여 로그인하면 홈 화면에 SendKey가 표시됩니다. 전체 주소는 https://sctapi.ftqq.com/YourSendKey.send이며, 이 전체 주소를 위에 입력하십시오";
 "打开/收起菜单栏面板" = "메뉴 막대 패널 열기/닫기";
@@ -3190,12 +3194,14 @@
 "连接 Last.fm 账号" = "Last.fm 계정 연결";
 "连接 Last.fm…" = "Last.fm 연결…";
 "连接 Last.fm，记录你收听的每一首歌" = "Last.fm에 연결하여 재생하는 모든 노래를 기록합니다";
+"连接 ListenBrainz…" = "ListenBrainz 연결…";
 "连接信息" = "연결 정보";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "연결하면 Apple Music 공식 가사를 가져올 수 있습니다. Apple Music 구독이 필요합니다";
 "连接失败或超时，未收到任何响应" = "연결 실패 또는 시간 초과로 응답을 받지 못했습니다";
 "连接失败或超时：%@" = "연결 실패 또는 시간 초과: %@";
 "连接已断开，正在重连…" = "연결이 끊겼습니다. 다시 연결하는 중…";
 "连接账号" = "계정 연결";
+"连接账号…" = "계정 연결…";
 "连续收听 %d 次，点按展开每一次" = "연속 %d회 재생, 클릭하여 각 재생 펼치기";
 "连续混音版，与原版编排不同" = "연속 믹스 버전으로 원곡과 편곡이 다릅니다";
 "迷你尺寸" = "미니 크기";

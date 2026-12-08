@@ -208,6 +208,7 @@
 "Last.fm 上无当天的收听记录" = "O Last.fm não tem scrobbles deste dia";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "A conexão do Last.fm com o Spotify expirou em %@, e o Spotify também não está marcado no Lyrimuse";
 "Last.fm 仅接受两周内的收听记录" = "O Last.fm só aceita reproduções das últimas duas semanas";
+"Last.fm 导入造成重复记录" = "A importação do Last.fm gera duplicatas";
 "Last.fm 已拒绝你的 API Key" = "O Last.fm recusou sua API Key";
 "Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "O Last.fm recusou sua API Key. Inicie sessão novamente para usar a API Key integrada. Os scrobbles pendentes serão enviados automaticamente";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "O Last.fm está conectado diretamente ao Spotify, e o Lyrimuse também faz scrobble do Spotify. Mantenha só um";
@@ -280,6 +281,7 @@
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "As audições do Spotify são registradas duas vezes no ListenBrainz";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Não há scrobble do que toca no Spotify";
 "Spotify 专辑页" = "Página do álbum no Spotify";
+"Spotify 收听记录两次" = "Audições do Spotify registradas duas vezes";
 "Spotify 曲目 ID 一致" = "Mesmo ID de faixa do Spotify";
 "Spotify 歌手页" = "Página do artista no Spotify";
 "Spotify 歌曲页" = "Página da música no Spotify";
@@ -526,6 +528,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "Só para letra flutuante, notch, barra de menus e Touch Bar";
 "仅用首位歌手" = "Só o primeiro artista";
 "仅由 Last.fm 记录" = "Manter Last.fm";
+"仅由 Lyrimuse 提交…" = "Manter Lyrimuse…";
 "仅由 Lyrimuse 记录…" = "Manter Lyrimuse…";
 "仅第一位" = "Só o primeiro";
 "仅纯文本" = "Só texto simples";
@@ -850,7 +853,7 @@
 "匹配结果" = "Correspondência";
 "单日最高" = "Dia mais ativo";
 "单曲循环" = "Repetir uma";
-"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm" = "Quando uma música chega a 100, 1.000… reproduções, ou seu total chega a 1.000, 5.000…, o notch se abre para comemorar. Requer Last.fm";
+"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Quando uma música chega a 100, 1.000… reproduções, ou seu total chega a 1.000, 5.000…, o notch se abre para comemorar. Requer Last.fm ou ListenBrainz";
 "单次响应上限 %@" = "Até %@ por resposta";
 "单次查询请求数" = "requisições por consulta";
 "单行" = "Uma linha";
@@ -1614,6 +1617,7 @@
 "打开 Discord" = "Abrir Discord";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect" = "Abre o site do Last.fm: clique em Connect ao lado de “Spotify Scrobbling”";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Abre o site do Last.fm: clique em Disconnect ao lado de “Spotify Scrobbling”. Depois disso, só o Spotify tocado neste Mac é registrado";
+"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Abre o site do ListenBrainz: escolha Disable em Spotify e salve. Depois disso, só o Spotify tocado neste Mac é enviado";
 "打开 Pear Desktop" = "Abrir o Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Acesse sct.ftqq.com e entre escaneando o código QR com o WeChat — sua SendKey aparece na página inicial. A URL completa é https://sctapi.ftqq.com/SuaSendKey.send; cole esse texto inteiro acima";
 "打开/收起菜单栏面板" = "Abrir/fechar painel da barra de menus";
@@ -3302,12 +3306,14 @@
 "连接 Last.fm 账号" = "Conectar conta do Last.fm";
 "连接 Last.fm…" = "Conectar Last.fm…";
 "连接 Last.fm，记录你收听的每一首歌" = "Conecte o Last.fm para registrar cada música que você ouve";
+"连接 ListenBrainz…" = "Conectar ListenBrainz…";
 "连接信息" = "Dados da conexão";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Conecte para obter a letra oficial do Apple Music. Requer assinatura do Apple Music";
 "连接失败或超时，未收到任何响应" = "Falha na conexão ou tempo esgotado, sem resposta";
 "连接失败或超时：%@" = "Falha na conexão ou tempo esgotado: %@";
 "连接已断开，正在重连…" = "Desconectado. Reconectando…";
 "连接账号" = "Conectar";
+"连接账号…" = "Conectar conta…";
 "连续收听 %d 次，点按展开每一次" = "Reproduzida %d vezes seguidas — clique para ver cada uma";
 "连续混音版，与原版编排不同" = "Mix contínuo, com arranjo diferente do original";
 "迷你尺寸" = "Mini";

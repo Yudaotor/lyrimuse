@@ -5,7 +5,8 @@ import os
 
 private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listenbrainz-stats")
 
-/// 所有 ListenBrainz 只读请求排同一个队(`ListenBrainzReadAPI.RateGate`):两次之间至少 1 秒,读限速头,429 和用完一窗时停到解禁。
+/// 所有 ListenBrainz 只读请求排同一个队(`ListenBrainzReadAPI.RateGate`):两次之间至少 1 秒,读限速头,429 和用完一窗时停到解禁;
+/// 连续连不上时整条队列退避(同 Last.fm 那条队列)。
 actor ListenBrainzRateLimiter {
     private var gate = ListenBrainzReadAPI.RateGate()
 
@@ -25,6 +26,17 @@ actor ListenBrainzRateLimiter {
 
     func note(status: Int?, headers: ListenBrainzReadAPI.RateHeaders) {
         gate.noteResponse(status: status, headers: headers, now: Date())
+    }
+
+    /// 请求没拿到回包时调。链路层面的失败(`LastfmRequestGate.isTransportFailure`,取消不算)计入退避;返回这次开始停多少秒,没开始停为 nil。
+    func noteFailure(_ error: Error) -> TimeInterval? {
+        guard LastfmRequestGate.isTransportFailure(error) else { return nil }
+        return gate.noteTransportFailure(now: Date())
+    }
+
+    /// 因为连不上停着。
+    func isUnreachable() -> Bool {
+        gate.isUnreachable(now: Date())
     }
 
     /// 被 429 或用完一窗停着时到什么时候,没停着 nil。
@@ -279,7 +291,7 @@ final class ListenBrainzStatsService: ObservableObject {
     nonisolated static func send(_ request: URLRequest?, operation: String,
                                  limiter: ListenBrainzRateLimiter) async -> Result<(status: Int, data: Data), FetchError> {
         guard let request, let url = request.url else { return .failure(.unreadable) }
-        guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(.rateLimited) }
+        guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }
         let host = url.host ?? "api.listenbrainz.org"
         let start = Date()
         do {
@@ -295,8 +307,15 @@ final class ListenBrainzStatsService: ObservableObject {
         } catch {
             NetworkAuditLog.record(service: "listenbrainz", operation: operation, host: host, statusCode: nil,
                                    durationMs: Date().timeIntervalSince(start) * 1000, error: error)
+            await noteTransportFailure(error, limiter: limiter)
             return .failure(.transport)
         }
+    }
+
+    /// 连不上时记进限速闸;连续几次后整条队列开始退避,记一行日志。
+    private nonisolated static func noteTransportFailure(_ error: Error, limiter: ListenBrainzRateLimiter) async {
+        guard let seconds = await limiter.noteFailure(error) else { return }
+        logger.notice("listenbrainz unreachable (repeated \(error.localizedDescription, privacy: .public)), pausing requests for \(Int(seconds), privacy: .public)s")
     }
 
     /// 发一个不带令牌的 GET,2xx 才在后台解析。
@@ -318,7 +337,7 @@ final class ListenBrainzStatsService: ObservableObject {
     nonisolated static func download(_ request: URLRequest?, operation: String,
                                      limiter: ListenBrainzRateLimiter) async -> Result<URL, FetchError> {
         guard var request, let url = request.url else { return .failure(.unreadable) }
-        guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(.rateLimited) }
+        guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }
         request.timeoutInterval = 120
         let host = url.host ?? "api.listenbrainz.org"
         let start = Date()
@@ -339,6 +358,7 @@ final class ListenBrainzStatsService: ObservableObject {
         } catch {
             NetworkAuditLog.record(service: "listenbrainz", operation: operation, host: host, statusCode: nil,
                                    durationMs: Date().timeIntervalSince(start) * 1000, error: error)
+            await noteTransportFailure(error, limiter: limiter)
             return .failure(.transport)
         }
     }

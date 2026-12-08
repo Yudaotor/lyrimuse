@@ -266,7 +266,8 @@ let qqGroupBadgeImage: NSImage = {
 // 那边原文就是两个多边形(#353070 / #EB743B),照它的坐标重画成 PNG。
 // 底色留透明:官方 logo 本身是双色图形、不是"纯色底+白符号"那种形状,填一层底反而失真,
 // 而透明底在浅色/深色模式下都立得住。
-private let listenBrainzBadgeImage: NSImage = {
+// 不加 private:Dock 菜单的 ListenBrainz 那一条也用它(DockMenuController)。
+let listenBrainzBadgeImage: NSImage = {
     guard let path = Bundle.main.path(forResource: "ListenBrainzIcon", ofType: "png"),
           let image = NSImage(contentsOfFile: path) else {
         // 跟 Last.fm 那支同样的兜底:没走 build.sh 打包时(直接 swift build 跑)找不到资源,
@@ -1579,6 +1580,7 @@ struct AccountLinkingTab: View {
             // 数据,这些设置读的是 FeatureSettingsStore,两回事。而它仍然常驻挂载(那一段
             // 只是画空),否则切过来一趟就会把已拉到的统计丢掉、回来重拉(见它的类型头注)。
             if lastfmSection == .settings {
+                ListeningStatsSourceCard(onlyWhenBothConnected: true)
                 lastfmScrobbleSettingsCard
             }
         }

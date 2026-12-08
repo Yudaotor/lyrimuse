@@ -587,24 +587,55 @@ struct PendingListensPanel: View {
             Text(L10n.t("待补交的收听"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(secondaryTextColor)
+                .lineLimit(1)
+                .layoutPriority(1)
             Spacer(minLength: 0)
             if backfill.busy { ProgressView().controlSize(.small) }
-            // 深链到设置的 Last.fm 详情页——跟歌词窗口"收听次数"那行(见
-            // InfoPanelListeningRows)同一套跳转机制:requestSettings 落信箱 +
-            // NSApp.activate + openSettings,两条路都要发,窗口未建/已开着都能对
-            // (见 AppActions.requestSettings 注释)。
-            Button {
-                AppActions.shared.requestSettings(.account(.lastfm))
-                NSApp.activate(ignoringOtherApps: true)
-                AppActions.shared.openSettings?()
-            } label: {
-                Text(L10n.t("连接 Last.fm…"))
-                    .font(.system(size: 10, weight: .semibold))
+            // 这份收听两边都能补交:放得下时两颗「连接 Last.fm…」「连接 ListenBrainz…」,窄到放不下退成一颗「连接账号…」进 Last.fm 页
+            // (那页的欢迎卡讲两边怎么连),再窄只留图标。标题先占位,按钮让着它。见 12 章决策 131。
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    connectButton(L10n.t("连接 Last.fm…"), to: .lastfm)
+                    connectButton(L10n.t("连接 ListenBrainz…"), to: .listenBrainz)
+                }
+                connectButton(L10n.t("连接账号…"), to: .lastfm)
+                connectIconButton
             }
-            .buttonStyle(.glassIcon())
-            .foregroundStyle(secondaryTextColor)
         }
         .padding(.bottom, 10)
+    }
+
+    /// 深链到设置的账号详情页——跟歌词窗口"收听次数"那行(见 InfoPanelListeningRows)同一套跳转机制:requestSettings 落信箱 +
+    /// NSApp.activate + openSettings,两条路都要发,窗口未建/已开着都能对(见 AppActions.requestSettings 注释)。
+    private func connectButton(_ title: String, to destination: AccountDestination) -> some View {
+        Button {
+            AppActions.shared.requestSettings(.account(destination))
+            NSApp.activate(ignoringOtherApps: true)
+            AppActions.shared.openSettings?()
+        } label: {
+            Text(title)
+                .font(.system(size: 10, weight: .semibold))
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .buttonStyle(.glassIcon())
+        .foregroundStyle(secondaryTextColor)
+    }
+
+    /// 窄到连「连接账号…」都放不下时只留图标,去处同它。
+    private var connectIconButton: some View {
+        Button {
+            AppActions.shared.requestSettings(.account(.lastfm))
+            NSApp.activate(ignoringOtherApps: true)
+            AppActions.shared.openSettings?()
+        } label: {
+            Image(systemName: "person.crop.circle.badge.plus")
+                .font(.system(size: 11, weight: .semibold))
+        }
+        .buttonStyle(.glassIcon())
+        .foregroundStyle(secondaryTextColor)
+        .help(L10n.t("连接账号…"))
+        .accessibilityLabel(L10n.t("连接账号…"))
     }
 
     // MARK: 列表

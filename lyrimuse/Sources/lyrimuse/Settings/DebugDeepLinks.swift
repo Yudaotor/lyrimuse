@@ -979,7 +979,8 @@ enum DebugDeepLinks {
     /// 记着的上次停留的平台页(`remembered`,没有记录为 null)和点这一行圆标以外的地方进哪个平台(`rowTarget`)。
     private static func linkedPlatformsState() -> [String: Any] {
         let watcher = ListenBrainzSubmitStatusWatcher.shared
-        let platforms = LinkedPlatformSnapshot.current(config: ConfigStore.shared, lbInfo: watcher.info, lbBacklog: watcher.backlog)
+        let platforms = LinkedPlatformSnapshot.current(config: ConfigStore.shared, lbInfo: watcher.info, lbBacklog: watcher.backlog,
+                                                       lbHints: ListenBrainzServicesMonitor.shared.hints)
         let alert = LinkedPlatforms.alertIndex(platforms.map(\.state)).map { platforms[$0] }
         let remembered = UserDefaults.standard.string(forKey: LinkedPlatforms.lastPlatformKey)
         return ["platforms": platforms.map { ["id": $0.destination.title, "state": $0.state.id, "summary": $0.summary] },
@@ -1209,6 +1210,8 @@ enum DebugDeepLinks {
             "fullDiskAccess": FullDiskAccessPermission.shared.debugState,
             "touchBarAvailability": TouchBarAvailability.shared.debugState,
             "touchBar": TouchBarLyricsController.shared.debugState,
+            // Dock 右键菜单此刻有哪几条(只读标题,不弹菜单)。
+            "dockMenu": DockMenuController().makeMenu().items.map(\.title),
             // 后台读的状态文件此刻发布出来的结论:Last.fm 镜像(`loaded` 为 false = 第一次还没读完)、引擎报的网络不通、
             // ListenBrainz 令牌被拒、网页推送判定、Last.fm 统计读到的 feed、逐字格式切换那一行、登录项上次问到的系统状态。
             "stateFiles": [

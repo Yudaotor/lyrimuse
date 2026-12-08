@@ -176,6 +176,7 @@
 "Last.fm 上无当天的收听记录" = "Last.fm’de o güne ait skroplama yok";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Last.fm’in Spotify bağlantısının süresi %@ tarihinde doldu ve Lyrimuse’da da Spotify işaretli değil";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm yalnızca son iki haftanın dinlemelerini kabul eder";
+"Last.fm 导入造成重复记录" = "Last.fm içe aktarımı yinelenen kayıt oluşturuyor";
 "Last.fm 已拒绝你的 API Key" = "Last.fm API Key’inizi reddetti";
 "Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "Last.fm API Key’inizi reddetti. Yerleşik API Key’e geçmek için yeniden giriş yapın. Bekleyen skroplamalar otomatik olarak gönderilir";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "Last.fm doğrudan Spotify’a bağlı ve Lyrimuse da Spotify’ı skropluyor. İkisinden yalnızca birini kullanın";
@@ -247,6 +248,7 @@
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Spotify dinlemeleri ListenBrainz’de iki kez kaydedilir";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Spotify’da çalınan parçalar skroplanmıyor";
 "Spotify 专辑页" = "Spotify albüm sayfası";
+"Spotify 收听记录两次" = "Spotify dinlemeleri iki kez kaydediliyor";
 "Spotify 曲目 ID 一致" = "Spotify parça kimliği aynı";
 "Spotify 歌手页" = "Spotify sanatçı sayfası";
 "Spotify 歌曲页" = "Spotify parça sayfası";
@@ -490,6 +492,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "Yalnızca yüzen şarkı sözleri, çentik, menü çubuğu ve Touch Bar için";
 "仅用首位歌手" = "Yalnızca ilk sanatçı";
 "仅由 Last.fm 记录" = "Yalnızca Last.fm";
+"仅由 Lyrimuse 提交…" = "Yalnızca Lyrimuse…";
 "仅由 Lyrimuse 记录…" = "Yalnızca Lyrimuse…";
 "仅第一位" = "Yalnızca İlki";
 "仅纯文本" = "Yalnızca Düz Metin";
@@ -794,7 +797,7 @@
 "匹配结果" = "Eşleşen Sonuç";
 "单日最高" = "En Yoğun Gün";
 "单曲循环" = "Tek Parçayı Yinele";
-"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm" = "Bir parça 100, 1.000… dinlemeye veya toplam dinleme sayınız 1.000, 5.000… dinlemeye ulaştığında çentik açılıp kutlar. Last.fm gerekir";
+"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Bir parça 100, 1.000… dinlemeye veya toplam dinleme sayınız 1.000, 5.000… dinlemeye ulaştığında çentik açılıp kutlar. Last.fm veya ListenBrainz gerekir";
 "单次响应上限 %@" = "Yanıt başına en fazla %@";
 "单次查询请求数" = "sorgu başına istek sayısı";
 "单行" = "Tek Satır";
@@ -1527,6 +1530,7 @@
 "打开 Discord" = "Discord’u Aç";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect" = "Last.fm web sitesini açar: “Spotify Scrobbling” bölümünde Connect’i tıklayın";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Last.fm web sitesini açar: “Spotify Scrobbling” bölümünde Disconnect’i tıklayın. Bundan sonra yalnızca bu Mac’te çalınan Spotify parçaları kaydedilir";
+"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "ListenBrainz web sitesini açar: Spotify bölümünde Disable’ı seçip kaydedin. Bundan sonra yalnızca bu Mac’te çalınan Spotify parçaları gönderilir";
 "打开 Pear Desktop" = "Pear Desktop’u Aç";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "sct.ftqq.com adresine gidin ve WeChat ile QR kodu tarayarak giriş yapın; SendKey ana sayfada görünür. Tam URL https://sctapi.ftqq.com/SendKey’iniz.send biçimindedir; bu tam adresi yukarıya yapıştırın";
 "打开/收起菜单栏面板" = "Menü Çubuğu Panelini Aç/Kapat";
@@ -3190,12 +3194,14 @@
 "连接 Last.fm 账号" = "Last.fm Hesabını Bağla";
 "连接 Last.fm…" = "Last.fm’e Bağlan…";
 "连接 Last.fm，记录你收听的每一首歌" = "Çaldığınız her parçanın kaydını tutmak için Last.fm’e bağlanın";
+"连接 ListenBrainz…" = "ListenBrainz’e Bağlan…";
 "连接信息" = "Bağlantı Bilgileri";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Apple Music’in resmi şarkı sözlerini almak için bağlanın. Apple Music aboneliği gerekir";
 "连接失败或超时，未收到任何响应" = "Bağlantı başarısız oldu veya zaman aşımına uğradı, hiç yanıt gelmedi";
 "连接失败或超时：%@" = "Bağlantı başarısız oldu veya zaman aşımına uğradı: %@";
 "连接已断开，正在重连…" = "Bağlantı kesildi, yeniden bağlanılıyor…";
 "连接账号" = "Bağlan";
+"连接账号…" = "Hesap Bağla…";
 "连续收听 %d 次，点按展开每一次" = "Art arda %d kez çalındı, her birini görmek için tıklayın";
 "连续混音版，与原版编排不同" = "Kesintisiz miks, düzenlemesi orijinalden farklı";
 "迷你尺寸" = "Mini";

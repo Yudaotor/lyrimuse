@@ -3,8 +3,8 @@ import AppKit
 // Dock 图标右键菜单的自定义部分。用户对照 Apple Music 自己的 Dock 菜单
 // (播放中信息+一串播放/收藏动作,前置在系统默认项之上)要求也给这里加几个常用跳转——
 // 这个 App 没有 Apple Music 那类"当前播放"可操作的动作(播放/暂停/切歌已经有独立的
-// 桌面悬浮控制胶囊),能加的是"跳到几扇常用窗口/页面",所以只做这四条:设置/歌词管理/
-// 歌词窗口/Last.fm。
+// 桌面悬浮控制胶囊),能加的是"跳到几扇常用窗口/页面",所以只做这几条:设置/歌词管理/
+// 歌词窗口/Last.fm,连着 ListenBrainz 时再加一条 ListenBrainz。
 //
 // 不实现这个类的话,`.regular` 激活策略(显示 Dock 图标)下右键 Dock 图标能看到的只有
 // 系统自动附加的那部分:当前开着的窗口列表("◇ 歌词窗口 / ✓ 设置"那两行就是这个,不是
@@ -35,7 +35,18 @@ final class DockMenuController: NSObject {
         // 简单跳转语义就够。
         menu.addItem(item("Last.fm", image: lastfmBadgeImage,
                           selector: #selector(openLastfm)))
+        // ListenBrainz 只在连着时出现:Last.fm 那条是固定入口、没连也指向连接引导,这条是给已连上的人直达 ListenBrainz 页,
+        // 不随统计来源换掉 Last.fm 那条(12 章决策 131)。判据同侧栏「关联平台」里 ListenBrainz 算连着。
+        if Self.listsListenBrainz(config: .shared) {
+            menu.addItem(item("ListenBrainz", image: listenBrainzBadgeImage,
+                              selector: #selector(openListenBrainz)))
+        }
         return menu
+    }
+
+    /// Dock 菜单里有没有 ListenBrainz 那一条:连着(存着令牌)才有。
+    static func listsListenBrainz(config: ConfigStore) -> Bool {
+        config.isListenBrainzConfigured
     }
 
     private func item(_ title: String, symbol: String, selector: Selector) -> NSMenuItem {
@@ -60,6 +71,11 @@ final class DockMenuController: NSObject {
 
     @objc private func openLastfm() {
         AppActions.shared.requestSettings(.account(.lastfm))
+        AppActions.shared.openSettings?()
+    }
+
+    @objc private func openListenBrainz() {
+        AppActions.shared.requestSettings(.account(.listenBrainz))
         AppActions.shared.openSettings?()
     }
 }

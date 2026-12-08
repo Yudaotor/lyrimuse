@@ -58,7 +58,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [YouTube Music e Spotify Web nel browser](#feature-web-players) | Impostazioni › Player › Web |
 | [Salta automaticamente la pubblicità di YouTube Music](#feature-skip-youtube-ads) | Impostazioni › Player › Web › Salta pubblicità |
 | [Apri e chiudi insieme al player](#feature-player-linkage) | Impostazioni › Player › Avvio e uscita › Apri player all’avvio |
-| [Scrobble su Last.fm e profilo d’ascolto](#feature-lastfm) | Impostazioni › Last.fm › Regole › Regole scrobble |
+| [Scrobble su Last.fm e profilo d’ascolto](#feature-lastfm) | Impostazioni › Last.fm › Statistiche › Scrobble recenti |
 | [Scrobble anche su ListenBrainz](#feature-listenbrainz) | Impostazioni › ListenBrainz › Info account |
 | [Mostra su Discord cosa stai ascoltando](#feature-discord) | Impostazioni › Discord › Mostra su Discord |
 | [Una pagina web “In riproduzione” da condividere](#feature-now-playing-page) | Impostazioni › Lab › Push web › Info connessione |
@@ -360,7 +360,7 @@ Mentre il cursore è in un campo di testo, il testo sulla Touch Bar può comprim
 
 ### Finestra testo
 
-Testo a tutta pagina ispirato alla vista del testo di Apple Music: illustrazione sfocata sullo sfondo, l’intero brano che scorre fino alla riga attuale, duetti divisi per cantante, cori su una riga a parte, note tenute che si gonfiano e brillano. Lo sfondo può seguire l’illustrazione o essere uniforme, a gradiente o smerigliato, e puoi cambiare spessore e dimensione del testo, colore cantato, allineamento, interlinea e l’attenuazione e la sfocatura delle altre righe. Pronuncia e traduzione possono avere ciascuna font, spessore e colore propri. Aprila dall’icona nella barra dei menu o con una scorciatoia. La colonna destra può passare a Cronologia ascolti: gli ascolti recenti su Last.fm se è collegato, altrimenti gli scrobble in sospeso. La finestra può restare in primo piano o andare a tutto schermo, e i player supportati hanno il controllo del volume in alto a destra. Con Apple Music il menu ⋯ offre anche Aggiungi alla libreria e Meno suggerimenti.
+Testo a tutta pagina ispirato alla vista del testo di Apple Music: illustrazione sfocata sullo sfondo, l’intero brano che scorre fino alla riga attuale, duetti divisi per cantante, cori su una riga a parte, note tenute che si gonfiano e brillano. Lo sfondo può seguire l’illustrazione o essere uniforme, a gradiente o smerigliato, e puoi cambiare spessore e dimensione del testo, colore cantato, allineamento, interlinea e l’attenuazione e la sfocatura delle altre righe. Pronuncia e traduzione possono avere ciascuna font, spessore e colore propri. Aprila dall’icona nella barra dei menu o con una scorciatoia. La colonna destra può passare a Cronologia ascolti: gli ascolti recenti su Last.fm o ListenBrainz se è collegato, altrimenti gli scrobble in sospeso. La finestra può restare in primo piano o andare a tutto schermo, e i player supportati hanno il controllo del volume in alto a destra. Con Apple Music il menu ⋯ offre anche Aggiungi alla libreria e Meno suggerimenti.
 
 - Impostazioni: Visualizzazione testo › Finestra testo › Finestra testo
 - Impostazioni: Visualizzazione testo › Finestra testo › Sfondo › Sfondo
@@ -431,7 +431,7 @@ Quando un brano ha un video Canvas in loop su Spotify, la finestra testo in dime
 
 ### Panoramica degli ascolti tra un brano e l’altro
 
-Quando non c’è niente in riproduzione, la finestra testo mostra l’ultimo brano con una riga del suo testo e un pulsante “Riprendi”. Con Last.fm collegato mostra anche quanto hai ascoltato oggi, negli ultimi 7 giorni e in totale, l’andamento degli ultimi 30 giorni, “Accadde oggi” e i tuoi ascolti recenti con le illustrazioni.
+Quando non c’è niente in riproduzione, la finestra testo mostra l’ultimo brano con una riga del suo testo e un pulsante “Riprendi”. Con Last.fm o ListenBrainz collegato mostra anche quanto hai ascoltato oggi, negli ultimi 7 giorni e in totale, l’andamento degli ultimi 30 giorni, “Accadde oggi” e i tuoi ascolti recenti con le illustrazioni.
 
 <a id="feature-look"></a>
 
@@ -609,7 +609,7 @@ Il titolo e l’artista di ogni nuovo brano escono per un attimo dal notch, poi 
 
 ### Traguardi di ascolto
 
-Quando un brano raggiunge il 100°, il 1.000° o il 10.000° ascolto, o il tuo totale su Last.fm supera un traguardo, il notch si apre per festeggiare. Richiede Last.fm collegato.
+Quando un brano raggiunge il 100°, il 1.000° o il 10.000° ascolto, o il tuo totale di ascolti supera un traguardo, il notch si apre per festeggiare. Richiede Last.fm o ListenBrainz collegato.
 
 - Attiva di default
 - Impostazioni: Visualizzazione testo › Notch › Comportamento › Traguardi di ascolto
@@ -764,6 +764,13 @@ Per ogni player: apri il player all’apertura di Lyrimuse, apri Lyrimuse all’
 Collega Last.fm con un clic, senza token da copiare. Guarda gli ascolti di oggi, di questa settimana e di sempre, le classifiche di artisti, album e brani con le variazioni di posizione, e “Impronta”: una mappa di calore dell’anno in cui, facendo clic su un giorno, vedi i brani più ascoltati, le ore di ascolto, la provenienza dei tuoi artisti e “Accadde oggi”. Metti Mi piace a qualsiasi brano recente con un clic. Quando le statistiche non sono disponibili, gli scrobble recenti mostrano ciò che è stato inviato da questo Mac, e Oggi e Ultimi 7 giorni contano gli scrobble di questo Mac.
 
 - Disattivata di default
+- Impostazioni: Last.fm › Statistiche › Scrobble recenti
+- Impostazioni: Last.fm › Classifiche › Più ascoltati
+- Impostazioni: Last.fm › Impronta › Impronta d’ascolto
+- Impostazioni: Last.fm › Impronta › Orari di ascolto
+- Impostazioni: Last.fm › Impronta › Provenienza artisti
+- Impostazioni: Last.fm › Impronta › Accadde oggi
+- Impostazioni: Last.fm › Regole › Fonte delle statistiche
 - Impostazioni: Last.fm › Regole › Regole scrobble
 
 <a id="feature-scrobble-rules"></a>
@@ -793,6 +800,11 @@ Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così
 - Impostazioni: ListenBrainz › Info account
 - Impostazioni: ListenBrainz › Statistiche › Scrobble recenti
 - Impostazioni: ListenBrainz › Statistiche › Cronologia ascolti
+- Impostazioni: ListenBrainz › Classifiche › Più ascoltati
+- Impostazioni: ListenBrainz › Impronta › Impronta d’ascolto
+- Impostazioni: ListenBrainz › Impronta › Orari di ascolto
+- Impostazioni: ListenBrainz › Impronta › Provenienza artisti
+- Impostazioni: ListenBrainz › Impronta › Accadde oggi
 - Impostazioni: ListenBrainz › Regole › Fonte delle statistiche
 - Impostazioni: ListenBrainz › Regole › Player da inviare
 - Impostazioni: ListenBrainz › Regole › Recupera ascolti locali
@@ -999,7 +1011,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 361 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 373 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1513,6 +1525,17 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 361 in tutto. 
 - **Scrobble recenti**
 - **Cronologia ascolti**
 
+### ListenBrainz › Classifiche
+
+- **Più ascoltati**
+
+### ListenBrainz › Impronta
+
+- **Impronta d’ascolto**
+- **Orari di ascolto**
+- **Provenienza artisti**
+- **Accadde oggi**
+
 ### ListenBrainz › Regole
 
 - **Fonte delle statistiche**
@@ -1520,8 +1543,24 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 361 in tutto. 
 - **Recupera ascolti locali**: Questo Mac registra gli ascolti solo quando Last.fm non è connesso; importa quelli precedenti da Last.fm sul sito di ListenBrainz
 - **Importa da Last.fm**
 
+### Last.fm › Statistiche
+
+- **Scrobble recenti**
+
+### Last.fm › Classifiche
+
+- **Più ascoltati**
+
+### Last.fm › Impronta
+
+- **Impronta d’ascolto**
+- **Orari di ascolto**
+- **Provenienza artisti**
+- **Accadde oggi**
+
 ### Last.fm › Regole
 
+- **Fonte delle statistiche**
 - **Regole scrobble**
 - **Modalità di associazione**: Artista e titolo inviati a Last.fm Smart: usa la grafia più ascoltata su Last.fm, oppure li invia così come sono se non c’è corrispondenza. Dagli album vengono tolti “ - Single” / “ - EP” Personalizzato: imposta titolo e artista separatamente Originale: invia esattamente ciò che riporta il player
 - **Titolo**

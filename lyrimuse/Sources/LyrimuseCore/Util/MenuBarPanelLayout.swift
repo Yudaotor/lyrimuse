@@ -38,7 +38,7 @@ public struct MenuBarPanelLayout: Equatable, Sendable {
         case lyricsOffsetReset = "lyrics-offset-reset"
         /// 系统输出音量(同控制中心的「声音」)。
         case volume
-        /// 今天在 Last.fm 上听了几首(连着 Last.fm 才有)。
+        /// 今天听了几首,读统计来源那一边(连着 Last.fm 或 ListenBrainz 才有)。
         case todayListening = "today-listening"
         /// 灵动岛的副行(译文 / 读音 / 下一句 / 无),点一下换下一档:跟着这首歌的语言常要换。
         case notchSecondaryLine = "notch-secondary-line"

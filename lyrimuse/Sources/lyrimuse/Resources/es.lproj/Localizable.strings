@@ -208,6 +208,7 @@
 "Last.fm 上无当天的收听记录" = "Last.fm no tiene scrobbles de este día";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "La conexión de Last.fm con Spotify caducó el %@ y Spotify tampoco está marcado en Lyrimuse";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm solo acepta reproducciones de las dos últimas semanas";
+"Last.fm 导入造成重复记录" = "La importación de Last.fm duplica escuchas";
 "Last.fm 已拒绝你的 API Key" = "Last.fm rechazó tu API Key";
 "Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "Last.fm rechazó tu API Key. Vuelve a iniciar sesión para usar la API Key integrada. Los scrobbles pendientes se enviarán automáticamente";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "Last.fm está conectado directamente a Spotify y Lyrimuse también hace scrobble de Spotify. Deja solo uno";
@@ -280,6 +281,7 @@
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Las escuchas de Spotify se registran dos veces en ListenBrainz";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "No se hace scrobble de lo que suena en Spotify";
 "Spotify 专辑页" = "Página del álbum en Spotify";
+"Spotify 收听记录两次" = "Escuchas de Spotify registradas dos veces";
 "Spotify 曲目 ID 一致" = "Mismo ID de pista de Spotify";
 "Spotify 歌手页" = "Página del artista en Spotify";
 "Spotify 歌曲页" = "Página de la canción en Spotify";
@@ -526,6 +528,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "Solo para letra flotante, notch, barra de menús y Touch Bar";
 "仅用首位歌手" = "Solo el primer artista";
 "仅由 Last.fm 记录" = "Mantener Last.fm";
+"仅由 Lyrimuse 提交…" = "Mantener Lyrimuse…";
 "仅由 Lyrimuse 记录…" = "Mantener Lyrimuse…";
 "仅第一位" = "Solo el primero";
 "仅纯文本" = "Solo texto";
@@ -850,7 +853,7 @@
 "匹配结果" = "Resultado coincidente";
 "单日最高" = "Día más activo";
 "单曲循环" = "Repetir una";
-"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm" = "Cuando una canción llega a 100, 1000… reproducciones, o tu total llega a 1000, 5000…, el notch se despliega para celebrarlo. Requiere Last.fm";
+"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Cuando una canción llega a 100, 1000… reproducciones, o tu total llega a 1000, 5000…, el notch se despliega para celebrarlo. Requiere Last.fm o ListenBrainz";
 "单次响应上限 %@" = "Hasta %@ por respuesta";
 "单次查询请求数" = "solicitudes por consulta";
 "单行" = "Una línea";
@@ -1614,6 +1617,7 @@
 "打开 Discord" = "Abrir Discord";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect" = "Abre la web de Last.fm: haz clic en Connect junto a «Spotify Scrobbling»";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Abre la web de Last.fm: haz clic en Disconnect junto a «Spotify Scrobbling». Después solo se registrará Spotify en este Mac";
+"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Abre la web de ListenBrainz: elige Disable en Spotify y guarda. Después solo se enviará Spotify en este Mac";
 "打开 Pear Desktop" = "Abrir Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Ve a sct.ftqq.com e inicia sesión escaneando el código QR con WeChat; tu SendKey aparecerá en la página de inicio. La URL completa es https://sctapi.ftqq.com/TuSendKey.send; pega esa cadena completa arriba";
 "打开/收起菜单栏面板" = "Abrir/cerrar panel de la barra de menús";
@@ -3302,12 +3306,14 @@
 "连接 Last.fm 账号" = "Conectar cuenta de Last.fm";
 "连接 Last.fm…" = "Conectar Last.fm…";
 "连接 Last.fm，记录你收听的每一首歌" = "Conecta Last.fm para registrar cada canción que escuchas";
+"连接 ListenBrainz…" = "Conectar ListenBrainz…";
 "连接信息" = "Datos de conexión";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Conéctate para obtener la letra oficial de Apple Music. Requiere suscripción a Apple Music";
 "连接失败或超时，未收到任何响应" = "Error de conexión o tiempo de espera agotado, sin respuesta";
 "连接失败或超时：%@" = "Error de conexión o tiempo de espera agotado: %@";
 "连接已断开，正在重连…" = "Desconectado. Reconectando…";
 "连接账号" = "Conectar";
+"连接账号…" = "Conectar cuenta…";
 "连续收听 %d 次，点按展开每一次" = "Reproducida %d veces seguidas. Haz clic para ver cada una";
 "连续混音版，与原版编排不同" = "Mezcla continua, con un arreglo distinto del original";
 "迷你尺寸" = "Tamaño mini";

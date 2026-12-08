@@ -38,13 +38,20 @@ struct LinkedPlatformSnapshot: Identifiable {
     var summary: String { LinkedPlatforms.summary(name: destination.title, account: account, state: stateText) }
 
     /// 按 `AccountDestination.linkedPlatforms` 的顺序算每个平台。调用方要观察 ConfigStore、ListenBrainzSubmitStatusWatcher、
-    /// DiscordPresenceController 和 AppSettings,结果才跟着变。
+    /// ListenBrainzServicesMonitor、DiscordPresenceController 和 AppSettings,结果才跟着变。
+    /// `lbHints` 是 ListenBrainz 页「规则」段那几条重复记录提示:连着、别的都正常时 ListenBrainz 报橙,状态那几个字写是哪一种
+    /// (`LinkedPlatforms.listenBrainzState`)。账号页页头不看它,同 Last.fm 的 Spotify 重复只进侧栏、不改页头。
     @MainActor
-    static func current(config: ConfigStore, lbInfo: ListenBrainzSubmitStatus.Info?, lbBacklog: Int) -> [LinkedPlatformSnapshot] {
+    static func current(config: ConfigStore, lbInfo: ListenBrainzSubmitStatus.Info?, lbBacklog: Int,
+                        lbHints: [ListenBrainzServices.Hint]) -> [LinkedPlatformSnapshot] {
         AccountDestination.linkedPlatforms.map { destination in
             let status = destinationStatus(for: destination, config: config, lastfmConnect: LastfmConnectController.shared,
                                            mirrorInfo: nil, lbInfo: lbInfo, lbBacklog: lbBacklog)
-            return LinkedPlatformSnapshot(destination: destination, status: status, account: account(of: destination, config: config))
+            let snapshot = LinkedPlatformSnapshot(destination: destination, status: status, account: account(of: destination, config: config))
+            guard destination == .listenBrainz,
+                  LinkedPlatforms.listenBrainzState(snapshot.state, duplicateHints: lbHints.count) != snapshot.state else { return snapshot }
+            return LinkedPlatformSnapshot(destination: destination, status: .warning(lbHints.map(\.sidebarText).joined(separator: " · ")),
+                                          account: snapshot.account)
         }
     }
 
@@ -106,6 +113,7 @@ struct LinkedPlatformsRow: View {
 
     @ObservedObject private var config = ConfigStore.shared
     @ObservedObject private var lbStatus = ListenBrainzSubmitStatusWatcher.shared
+    @ObservedObject private var lbServices = ListenBrainzServicesMonitor.shared
     @ObservedObject private var discord = DiscordPresenceController.shared
     // 手动切语言、开关 Discord「正在听」时这一行要重画。
     @ObservedObject private var languageSettings = AppSettings.shared
@@ -125,7 +133,8 @@ struct LinkedPlatformsRow: View {
     static var title: String { L10n.t("关联平台") }
 
     var body: some View {
-        let platforms = LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog)
+        let platforms = LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog,
+                                                       lbHints: lbServices.hints)
         let alert = LinkedPlatforms.alertIndex(platforms.map(\.state)).map { platforms[$0] }
         let summary = platforms.map(\.summary).joined(separator: "\n")
         let slotWidth = LinkedPlatforms.iconSlotWidth(count: platforms.count)

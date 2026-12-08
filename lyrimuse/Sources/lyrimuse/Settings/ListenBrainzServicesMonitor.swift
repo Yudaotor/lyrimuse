@@ -146,6 +146,14 @@ extension ListenBrainzServices.Hint {
         }
     }
 
+    /// 侧栏「关联平台」悬停说明里 ListenBrainz 的状态那几个字。
+    var sidebarText: String {
+        switch self {
+        case .spotifyTwice: return L10n.t("Spotify 收听记录两次")
+        case .lastfmImportTwice: return L10n.t("Last.fm 导入造成重复记录")
+        }
+    }
+
     /// 标题下面那一句:怎么处理。
     var detail: String {
         switch self {
@@ -156,6 +164,8 @@ extension ListenBrainzServices.Hint {
 }
 
 /// ListenBrainz 页「规则」段「提交收听的播放器」下面那一条重复提示,按钮点了才改,不替用户改勾选。样子同 Last.fm 账号建议那一行。
+/// Spotify 那一条两颗按钮,留哪一边:这边排除 Spotify(之后只由 ListenBrainz 自己导入),或去网站停掉导入(之后只由这边提交),
+/// 同 Last.fm 那条 `LastfmSpotifySuggestionRow`。
 struct ListenBrainzServicesHintRow: View {
     let hint: ListenBrainzServices.Hint
 
@@ -168,12 +178,17 @@ struct ListenBrainzServicesHintRow: View {
                     Task { await FeatureSettingsStore.shared.updateListenBrainzExclusion(submitted: [], excluded: [spotify]) }
                 }
                 .help(L10n.t("在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入"))
+                Button(L10n.t("仅由 Lyrimuse 提交…")) { openMusicServices() }
+                    .help(L10n.t("打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify"))
             case .lastfmImportTwice:
-                Button(L10n.t("前往 ListenBrainz…")) {
-                    ListenBrainzServicesMonitor.shared.recheckWhenBack()
-                    NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage)
-                }
+                Button(L10n.t("前往 ListenBrainz…")) { openMusicServices() }
             }
         }
+    }
+
+    /// ListenBrainz 网站上管音乐服务连接的那一页。在那边改完回到这里时重查一次,提示跟着变。
+    private func openMusicServices() {
+        ListenBrainzServicesMonitor.shared.recheckWhenBack()
+        NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage)
     }
 }

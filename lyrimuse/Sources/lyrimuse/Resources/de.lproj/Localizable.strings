@@ -208,6 +208,7 @@
 "Last.fm 上无当天的收听记录" = "Last.fm hat keine Scrobbles für diesen Tag";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Die Verbindung von Last.fm zu Spotify ist am %@ abgelaufen, und Spotify ist auch in Lyrimuse nicht ausgewählt";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm akzeptiert nur Wiedergaben der letzten zwei Wochen";
+"Last.fm 导入造成重复记录" = "Last.fm-Import erzeugt Duplikate";
 "Last.fm 已拒绝你的 API Key" = "Last.fm hat deinen API Key abgelehnt";
 "Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "Last.fm hat deinen API Key abgelehnt. Melde dich erneut an, um den integrierten API Key zu verwenden. Ausstehende Scrobbles werden automatisch gesendet";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "Last.fm ist direkt mit Spotify verbunden und Lyrimuse scrobbelt Spotify ebenfalls. Behalte nur eines";
@@ -280,6 +281,7 @@
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Spotify-Wiedergaben werden auf ListenBrainz doppelt erfasst";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Auf Spotify gespielte Titel werden nicht gescrobbelt";
 "Spotify 专辑页" = "Albumseite in Spotify";
+"Spotify 收听记录两次" = "Spotify-Wiedergaben doppelt erfasst";
 "Spotify 曲目 ID 一致" = "Gleiche Spotify-Track-ID";
 "Spotify 歌手页" = "Künstlerseite in Spotify";
 "Spotify 歌曲页" = "Songseite in Spotify";
@@ -526,6 +528,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "Nur für schwebenden Text, Notch, Menüleiste und Touch Bar";
 "仅用首位歌手" = "Nur erstgenannter Künstler";
 "仅由 Last.fm 记录" = "Last.fm behalten";
+"仅由 Lyrimuse 提交…" = "Lyrimuse behalten …";
 "仅由 Lyrimuse 记录…" = "Lyrimuse behalten …";
 "仅第一位" = "Nur erster";
 "仅纯文本" = "Nur reiner Text";
@@ -850,7 +853,7 @@
 "匹配结果" = "Treffer";
 "单日最高" = "Aktivster Tag";
 "单曲循环" = "Titel wiederholen";
-"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm" = "Erreicht ein Titel 100, 1.000 … Wiedergaben oder deine Gesamtzahl 1.000, 5.000 …, öffnet sich die Notch zum Feiern. Erfordert Last.fm";
+"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Erreicht ein Titel 100, 1.000 … Wiedergaben oder deine Gesamtzahl 1.000, 5.000 …, öffnet sich die Notch zum Feiern. Erfordert Last.fm oder ListenBrainz";
 "单次响应上限 %@" = "Bis zu %@ pro Antwort";
 "单次查询请求数" = "Anfragen pro Abfrage";
 "单行" = "Einzeilig";
@@ -1614,6 +1617,7 @@
 "打开 Discord" = "Discord öffnen";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect" = "Öffnet die Last.fm-Website: Klicke neben „Spotify Scrobbling“ auf „Connect“";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Öffnet die Last.fm-Website: Klicke neben „Spotify Scrobbling“ auf „Disconnect“. Danach wird nur noch Spotify auf diesem Mac erfasst";
+"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Öffnet die ListenBrainz-Website: Wähle bei Spotify „Disable“ und speichere. Danach wird nur noch Spotify auf diesem Mac übermittelt";
 "打开 Pear Desktop" = "Pear Desktop öffnen";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Öffne sct.ftqq.com und melde dich an, indem du den QR-Code mit WeChat scannst – dein SendKey erscheint auf der Startseite. Die vollständige URL lautet https://sctapi.ftqq.com/DeinSendKey.send; füge diese ganze Adresse oben ein";
 "打开/收起菜单栏面板" = "Menüleisten-Panel öffnen/schließen";
@@ -3302,12 +3306,14 @@
 "连接 Last.fm 账号" = "Last.fm-Account verbinden";
 "连接 Last.fm…" = "Last.fm verbinden …";
 "连接 Last.fm，记录你收听的每一首歌" = "Verbinde Last.fm, um jeden gespielten Titel festzuhalten";
+"连接 ListenBrainz…" = "ListenBrainz verbinden …";
 "连接信息" = "Verbindungsinfo";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Verbinde dich, um offizielle Liedtexte von Apple Music zu erhalten. Erfordert ein Apple Music-Abo";
 "连接失败或超时，未收到任何响应" = "Verbindung fehlgeschlagen oder Zeitüberschreitung, keine Antwort";
 "连接失败或超时：%@" = "Verbindung fehlgeschlagen oder Zeitüberschreitung: %@";
 "连接已断开，正在重连…" = "Getrennt. Wird neu verbunden …";
 "连接账号" = "Verbinden";
+"连接账号…" = "Account verbinden …";
 "连续收听 %d 次，点按展开每一次" = "%d-mal hintereinander gehört – klicke, um jede Wiedergabe zu zeigen";
 "连续混音版，与原版编排不同" = "Durchgehender Mix, anders arrangiert als das Original";
 "迷你尺寸" = "Mini";

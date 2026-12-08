@@ -176,6 +176,7 @@
 "Last.fm 上无当天的收听记录" = "Last.fm 上无当天的收听记录";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm 仅接受两周内的收听记录";
+"Last.fm 导入造成重复记录" = "Last.fm 导入造成重复记录";
 "Last.fm 已拒绝你的 API Key" = "Last.fm 已拒绝你的 API Key";
 "Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可";
@@ -247,6 +248,7 @@
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Spotify 上播放的歌曲会在 ListenBrainz 记录两次";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Spotify 上播放的歌曲未记录到 Last.fm";
 "Spotify 专辑页" = "Spotify 专辑页";
+"Spotify 收听记录两次" = "Spotify 收听记录两次";
 "Spotify 曲目 ID 一致" = "Spotify 曲目 ID 一致";
 "Spotify 歌手页" = "Spotify 歌手页";
 "Spotify 歌曲页" = "Spotify 歌曲页";
@@ -490,6 +492,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "仅用于悬浮歌词、灵动岛、菜单栏和触控栏";
 "仅用首位歌手" = "仅用首位歌手";
 "仅由 Last.fm 记录" = "仅由 Last.fm 记录";
+"仅由 Lyrimuse 提交…" = "仅由 Lyrimuse 提交…";
 "仅由 Lyrimuse 记录…" = "仅由 Lyrimuse 记录…";
 "仅第一位" = "仅第一位";
 "仅纯文本" = "仅纯文本";
@@ -794,7 +797,7 @@
 "匹配结果" = "匹配结果";
 "单日最高" = "单日最高";
 "单曲循环" = "单曲循环";
-"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm" = "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm";
+"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz";
 "单次响应上限 %@" = "单次响应上限 %@";
 "单次查询请求数" = "单次查询请求数";
 "单行" = "单行";
@@ -1527,6 +1530,7 @@
 "打开 Discord" = "打开 Discord";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect" = "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify";
+"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify";
 "打开 Pear Desktop" = "打开 Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方";
 "打开/收起菜单栏面板" = "打开/收起菜单栏面板";
@@ -3190,12 +3194,14 @@
 "连接 Last.fm 账号" = "连接 Last.fm 账号";
 "连接 Last.fm…" = "连接 Last.fm…";
 "连接 Last.fm，记录你收听的每一首歌" = "连接 Last.fm，记录你收听的每一首歌";
+"连接 ListenBrainz…" = "连接 ListenBrainz…";
 "连接信息" = "连接信息";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅";
 "连接失败或超时，未收到任何响应" = "连接失败或超时，未收到任何响应";
 "连接失败或超时：%@" = "连接失败或超时：%@";
 "连接已断开，正在重连…" = "连接已断开，正在重连…";
 "连接账号" = "连接账号";
+"连接账号…" = "连接账号…";
 "连续收听 %d 次，点按展开每一次" = "连续收听 %d 次，点按展开每一次";
 "连续混音版，与原版编排不同" = "连续混音版，与原版编排不同";
 "迷你尺寸" = "迷你尺寸";

@@ -58,7 +58,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [YouTube Music y Spotify Web en el navegador](#feature-web-players) | Ajustes › Reproductor › Web |
 | [Omitir anuncios de YouTube Music automáticamente](#feature-skip-youtube-ads) | Ajustes › Reproductor › Web › Omitir anuncios de YouTube Music |
 | [Abrir y salir junto con el reproductor](#feature-player-linkage) | Ajustes › Reproductor › Abrir y salir › Abrir reproductores al iniciar |
-| [Scrobble y perfil de escucha en Last.fm](#feature-lastfm) | Ajustes › Last.fm › Reglas › Reglas de scrobble |
+| [Scrobble y perfil de escucha en Last.fm](#feature-lastfm) | Ajustes › Last.fm › Estadísticas › Scrobbles recientes |
 | [Sincronizar con ListenBrainz](#feature-listenbrainz) | Ajustes › ListenBrainz › Información de la cuenta |
 | [Mostrar en Discord lo que escuchas](#feature-discord) | Ajustes › Discord › Mostrar en Discord |
 | [Página web «Escuchando» para compartir](#feature-now-playing-page) | Ajustes › Laboratorio › Push web › Datos de conexión |
@@ -360,7 +360,7 @@ Mientras el cursor está en un campo de texto, la letra de la Touch Bar puede co
 
 ### Ventana de letra
 
-Letra a página completa inspirada en la vista de letras de Apple Music: la ilustración difuminada de fondo y toda la canción desplazándose hasta la línea actual; los duetos se separan por cantante, los coros van en su propia línea y las notas sostenidas se agrandan y brillan. El fondo puede seguir la ilustración o ser un color sólido, un degradado o vidrio esmerilado, y se pueden ajustar el grosor y el tamaño del texto, el color de lo cantado, la alineación, el interlineado y la atenuación y el desenfoque de las demás líneas. La romanización y la traducción pueden tener cada una su propia fuente, grosor y color. Ábrela desde el icono de la barra de menús o con un atajo. La columna derecha puede pasar a Historial de reproducción: tus reproducciones recientes de Last.fm si está conectado, o los scrobbles pendientes si no. La ventana puede quedarse siempre delante o ir a pantalla completa, y los reproductores compatibles tienen un control de volumen arriba a la derecha. Con Apple Music, el menú ⋯ también ofrece Añadir a la biblioteca y Sugerir menos.
+Letra a página completa inspirada en la vista de letras de Apple Music: la ilustración difuminada de fondo y toda la canción desplazándose hasta la línea actual; los duetos se separan por cantante, los coros van en su propia línea y las notas sostenidas se agrandan y brillan. El fondo puede seguir la ilustración o ser un color sólido, un degradado o vidrio esmerilado, y se pueden ajustar el grosor y el tamaño del texto, el color de lo cantado, la alineación, el interlineado y la atenuación y el desenfoque de las demás líneas. La romanización y la traducción pueden tener cada una su propia fuente, grosor y color. Ábrela desde el icono de la barra de menús o con un atajo. La columna derecha puede pasar a Historial de reproducción: tus reproducciones recientes de Last.fm o ListenBrainz si está conectado, o los scrobbles pendientes si no. La ventana puede quedarse siempre delante o ir a pantalla completa, y los reproductores compatibles tienen un control de volumen arriba a la derecha. Con Apple Music, el menú ⋯ también ofrece Añadir a la biblioteca y Sugerir menos.
 
 - Ajustes: Mostrar letra › Ventana de letra › Ventana de letra
 - Ajustes: Mostrar letra › Ventana de letra › Fondo › Fondo
@@ -431,7 +431,7 @@ Si una canción tiene un vídeo en bucle (Canvas) en Spotify, el fondo de la ven
 
 ### Resumen de escucha sin reproducción
 
-Cuando no suena nada, la ventana de letra muestra la última canción, una línea de su letra y un botón «Reanudar». Con Last.fm conectado, también muestra tus reproducciones de hoy, de los últimos 7 días y en total, la tendencia de 30 días, «Un día como hoy» y lo último que escuchaste, con ilustración.
+Cuando no suena nada, la ventana de letra muestra la última canción, una línea de su letra y un botón «Reanudar». Con Last.fm o ListenBrainz conectado, también muestra tus reproducciones de hoy, de los últimos 7 días y en total, la tendencia de 30 días, «Un día como hoy» y lo último que escuchaste, con ilustración.
 
 <a id="feature-look"></a>
 
@@ -609,7 +609,7 @@ Con cada cambio de canción, el título y el artista de la nueva salen del notch
 
 ### Hitos de escucha
 
-Cuando una canción llega a su reproducción número 100, 1000 o 10 000, o tu total de Last.fm pasa una cifra redonda, el notch se expande una vez para avisarte. Requiere Last.fm conectado.
+Cuando una canción llega a su reproducción número 100, 1000 o 10 000, o tu total de reproducciones pasa una cifra redonda, el notch se expande una vez para avisarte. Requiere Last.fm o ListenBrainz conectado.
 
 - Activada por omisión
 - Ajustes: Mostrar letra › Notch › Comportamiento › Hitos de escucha
@@ -764,6 +764,13 @@ Se ajusta por reproductor: abrir el reproductor al abrir Lyrimuse, abrir Lyrimus
 Conecta Last.fm con un clic, sin copiar ningún token. Consulta tus reproducciones de hoy, de los últimos 7 días y en total, y las listas de artistas, álbumes y canciones con sus cambios de puesto; «Huella» ofrece un mapa de calor del año (haz clic en un día para ver lo que más escuchaste), las horas de escucha, los países y regiones de tus artistas habituales y «Un día como hoy». Cualquier canción reciente se puede marcar como favorita con el corazón. Cuando las estadísticas no están disponibles, los scrobbles recientes muestran lo que se ha enviado desde este Mac, y Hoy y Últimos 7 días cuentan los scrobbles de este Mac.
 
 - Desactivada por omisión
+- Ajustes: Last.fm › Estadísticas › Scrobbles recientes
+- Ajustes: Last.fm › Listas › Ranking
+- Ajustes: Last.fm › Huella › Huella de escucha
+- Ajustes: Last.fm › Huella › Horas de escucha
+- Ajustes: Last.fm › Huella › Regiones de artistas
+- Ajustes: Last.fm › Huella › Un día como hoy
+- Ajustes: Last.fm › Reglas › Origen de las estadísticas
 - Ajustes: Last.fm › Reglas › Reglas de scrobble
 
 <a id="feature-scrobble-rules"></a>
@@ -793,6 +800,11 @@ Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estad
 - Ajustes: ListenBrainz › Información de la cuenta
 - Ajustes: ListenBrainz › Estadísticas › Scrobbles recientes
 - Ajustes: ListenBrainz › Estadísticas › Historial de escucha
+- Ajustes: ListenBrainz › Listas › Ranking
+- Ajustes: ListenBrainz › Huella › Huella de escucha
+- Ajustes: ListenBrainz › Huella › Horas de escucha
+- Ajustes: ListenBrainz › Huella › Regiones de artistas
+- Ajustes: ListenBrainz › Huella › Un día como hoy
 - Ajustes: ListenBrainz › Reglas › Origen de las estadísticas
 - Ajustes: ListenBrainz › Reglas › Reproductores que se envían
 - Ajustes: ListenBrainz › Reglas › Enviar escuchas locales pendientes
@@ -999,7 +1011,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 361 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 373 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1513,6 +1525,17 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 361 en total. Esc
 - **Scrobbles recientes**
 - **Historial de escucha**
 
+### ListenBrainz › Listas
+
+- **Ranking**
+
+### ListenBrainz › Huella
+
+- **Huella de escucha**
+- **Horas de escucha**
+- **Regiones de artistas**
+- **Un día como hoy**
+
 ### ListenBrainz › Reglas
 
 - **Origen de las estadísticas**
@@ -1520,8 +1543,24 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 361 en total. Esc
 - **Enviar escuchas locales pendientes**: Este Mac solo guarda las escuchas mientras Last.fm no está conectado; importa las anteriores desde Last.fm en el sitio web de ListenBrainz
 - **Importar desde Last.fm**
 
+### Last.fm › Estadísticas
+
+- **Scrobbles recientes**
+
+### Last.fm › Listas
+
+- **Ranking**
+
+### Last.fm › Huella
+
+- **Huella de escucha**
+- **Horas de escucha**
+- **Regiones de artistas**
+- **Un día como hoy**
+
 ### Last.fm › Reglas
 
+- **Origen de las estadísticas**
 - **Reglas de scrobble**
 - **Modo de coincidencia**: El artista y el título que se envían a Last.fm Inteligente: usa la grafía más escuchada en Last.fm o la envía tal cual si no hay coincidencia. En los álbumes se quita « - Single» / « - EP» Personalizado: define título y artista por separado Sin procesar: envía exactamente lo que indica el reproductor
 - **Título**

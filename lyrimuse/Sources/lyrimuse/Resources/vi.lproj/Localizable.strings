@@ -176,6 +176,7 @@
 "Last.fm 上无当天的收听记录" = "Last.fm không có lịch sử nghe của ngày này";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Kết nối giữa Last.fm và Spotify đã hết hạn vào %@, và Spotify cũng chưa được chọn trong Lyrimuse";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm chỉ nhận lượt phát trong vòng hai tuần";
+"Last.fm 导入造成重复记录" = "Nhập từ Last.fm gây ghi trùng";
 "Last.fm 已拒绝你的 API Key" = "Last.fm đã từ chối API Key của bạn";
 "Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "Last.fm đã từ chối API Key của bạn. Đăng nhập lại để chuyển sang API Key tích hợp, các lượt scrobble đang chờ sẽ được gửi tự động";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "Last.fm đã kết nối trực tiếp với Spotify và Lyrimuse cũng đang ghi, chỉ cần giữ một bên";
@@ -247,6 +248,7 @@
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Bài hát phát trên Spotify bị ghi hai lần trên ListenBrainz";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Bài hát phát trên Spotify không được ghi lên Last.fm";
 "Spotify 专辑页" = "Trang album Spotify";
+"Spotify 收听记录两次" = "Lượt nghe Spotify bị ghi hai lần";
 "Spotify 曲目 ID 一致" = "Cùng ID bài hát Spotify";
 "Spotify 歌手页" = "Trang nghệ sĩ Spotify";
 "Spotify 歌曲页" = "Trang bài hát Spotify";
@@ -490,6 +492,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "Chỉ áp dụng cho Lời nổi, Notch, thanh menu và Touch Bar";
 "仅用首位歌手" = "Chỉ dùng nghệ sĩ đầu tiên";
 "仅由 Last.fm 记录" = "Chỉ Last.fm ghi";
+"仅由 Lyrimuse 提交…" = "Chỉ Lyrimuse gửi…";
 "仅由 Lyrimuse 记录…" = "Chỉ Lyrimuse ghi…";
 "仅第一位" = "Chỉ người đầu tiên";
 "仅纯文本" = "Chỉ văn bản thuần";
@@ -794,7 +797,7 @@
 "匹配结果" = "Kết quả khớp";
 "单日最高" = "Ngày kỷ lục";
 "单曲循环" = "Lặp lại một bài";
-"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm" = "Khi một bài hát đạt 100, 1.000… lượt phát, hoặc tổng lượt phát đạt 1.000, 5.000…, Notch sẽ mở ra để chúc mừng. Cần kết nối Last.fm";
+"单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Khi một bài hát đạt 100, 1.000… lượt phát, hoặc tổng lượt phát đạt 1.000, 5.000…, Notch sẽ mở ra để chúc mừng. Cần kết nối Last.fm hoặc ListenBrainz";
 "单次响应上限 %@" = "Tối đa %@ mỗi phản hồi";
 "单次查询请求数" = "số yêu cầu mỗi lần truy vấn";
 "单行" = "Một dòng";
@@ -1527,6 +1530,7 @@
 "打开 Discord" = "Mở Discord";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect" = "Mở trang web Last.fm, bấm Connect ở mục “Spotify Scrobbling”";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Mở trang web Last.fm, bấm Disconnect ở mục “Spotify Scrobbling”; sau đó chỉ ghi Spotify phát trên máy Mac này";
+"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Mở trang web ListenBrainz, chọn Disable ở mục Spotify rồi lưu; sau đó chỉ gửi Spotify phát trên máy Mac này";
 "打开 Pear Desktop" = "Mở Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Truy cập sct.ftqq.com, quét mã QR bằng WeChat để đăng nhập, SendKey sẽ hiện ở trang chủ. Địa chỉ đầy đủ là https://sctapi.ftqq.com/SendKeyCủaBạn.send, hãy dán toàn bộ địa chỉ đó vào ô phía trên";
 "打开/收起菜单栏面板" = "Mở/đóng bảng trên thanh menu";
@@ -3190,12 +3194,14 @@
 "连接 Last.fm 账号" = "Kết nối tài khoản Last.fm";
 "连接 Last.fm…" = "Kết nối Last.fm…";
 "连接 Last.fm，记录你收听的每一首歌" = "Kết nối Last.fm để ghi lại mọi bài hát bạn nghe";
+"连接 ListenBrainz…" = "Kết nối ListenBrainz…";
 "连接信息" = "Thông tin kết nối";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Kết nối để lấy lời chính thức của Apple Music, cần gói đăng ký Apple Music";
 "连接失败或超时，未收到任何响应" = "Kết nối không thành công hoặc hết thời gian, không nhận được phản hồi";
 "连接失败或超时：%@" = "Kết nối không thành công hoặc hết thời gian: %@";
 "连接已断开，正在重连…" = "Đã ngắt kết nối. Đang kết nối lại…";
 "连接账号" = "Kết nối";
+"连接账号…" = "Kết nối tài khoản…";
 "连续收听 %d 次，点按展开每一次" = "Đã nghe %d lần liên tiếp, bấm để xem từng lần";
 "连续混音版，与原版编排不同" = "Bản mix liên tục, phối khác với bản gốc";
 "迷你尺寸" = "Mini";

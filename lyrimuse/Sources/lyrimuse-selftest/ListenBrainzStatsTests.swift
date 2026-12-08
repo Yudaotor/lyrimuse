@@ -105,6 +105,25 @@ func runListenBrainzStatsTests() {
         expectEqual(gate.delay(now: t0), API.RateGate.backoffCap, "限速闸: 没拿到回包不改状态")
         gate.noteResponse(status: 200, headers: API.RateHeaders(remaining: 20), now: t0.addingTimeInterval(400))
         expectEqual(gate.strikes, 0, "限速闸: 成功一次退避清零")
+
+        // 连不上:门槛和档位同 Last.fm 那条队列(LastfmRequestGate),记成连不上、不算限速。
+        var net = API.RateGate()
+        expectEqual(net.noteTransportFailure(now: t0), nil, "连不上: 第 1 次不停")
+        expectEqual(net.noteTransportFailure(now: t0), nil, "连不上: 第 2 次不停")
+        expectEqual(net.noteTransportFailure(now: t0), 15, "连不上: 连续第 3 次整条队列停 15 秒")
+        expectEqual(net.delay(now: t0), 15, "连不上: 停着时放行前等到冷却结束")
+        expectEqual(net.isUnreachable(now: t0) && !net.isCoolingDown(now: t0), true, "连不上: 记成连不上,不算限速(界面不说请求过多)")
+        expectEqual(net.noteTransportFailure(now: t0.addingTimeInterval(5)), nil, "连不上: 冷却期内再失败不跳级")
+        expectEqual(net.noteTransportFailure(now: t0.addingTimeInterval(16)), 30, "连不上: 冷却过后试探还是失败,升到 30 秒")
+        for step in 0..<10 { _ = net.noteTransportFailure(now: t0.addingTimeInterval(1_000 + Double(step) * 1_000)) }
+        expectEqual(net.noteTransportFailure(now: t0.addingTimeInterval(20_000)), 300, "连不上: 封顶 5 分钟")
+        net.noteResponse(status: nil, headers: API.RateHeaders(), now: t0.addingTimeInterval(20_001))
+        expectEqual(net.isUnreachable(now: t0.addingTimeInterval(20_001)), true, "连不上: 没拿到回包不撤冷却")
+        net.noteResponse(status: 503, headers: API.RateHeaders(), now: t0.addingTimeInterval(20_001))
+        expectEqual(net.isUnreachable(now: t0.addingTimeInterval(20_001)) || net.transportFailures != 0, false,
+                    "连不上: 拿到回包(哪怕 5xx)就是通了,计数和冷却清零")
+        expectEqual([net.noteTransportFailure(now: t0.addingTimeInterval(20_002)), net.noteTransportFailure(now: t0.addingTimeInterval(20_002)),
+                     net.noteTransportFailure(now: t0.addingTimeInterval(20_002))], [nil, nil, 15], "连不上: 清零后重新数 3 次、从 15 秒起")
     }
 
     // ---- 今天、近 7 天 ----
@@ -290,7 +309,7 @@ func runListenBrainzStatsTests() {
                     && sourceHas(hub, "if service == currentService { objectWillChange.send() }"), true,
                     "数据源接线: 自动档按 Last.fm 只读请求能不能用切,本机记录兜底留在 Last.fm 那一边,只转发当前那一份的变化")
         let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
-        expectEqual(sourceHas(service, "guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(.rateLimited) }")
+        expectEqual(sourceHas(service, "guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }")
                     && sourceHas(service, #"NetworkAuditLog.record(service: "listenbrainz", operation: operation"#)
                     && !sourceBytes(service, contain: "Authorization"), true,
                     "ListenBrainz 统计: 每个请求经限速闸、记请求审计、不带令牌")
@@ -302,7 +321,7 @@ func runListenBrainzStatsTests() {
                     && sourceHas(accounts, "case .stateRelay: return true case .listenBrainz, .lastfm, .discord, .bark: return false")
                     && sourceHas(accounts, "static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]")
                     && sourceHas(accounts, "if config.isListenBrainzConfigured, lbBacklog > 0 {")
-                    && sourceHas(linked, "LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog)"), true,
+                    && sourceHas(linked, "LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog, lbHints: lbServices.hints)"), true,
                     "侧栏: ListenBrainz 在身份区「关联平台」里、不在实验室里,待重发积压报橙")
         // 最近记录行对齐 Last.fm(12 章决策 130):点开、悬停、右键、连播折组、相对时间,两页同一份小件。
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
@@ -347,6 +366,39 @@ func runListenBrainzStatsTests() {
                     && sourceHas(lbSection, ".onChange(of: windowVisible) { _, visible in stats.setAppLinksOnScreen(visible) }")
                     && sourceHas(lbSection, ".onDisappear { stats.setAppLinksOnScreen(false) }"), true,
                     "右键链接: 两个服务同一份查法,ListenBrainz 那份只在「统计」段在屏上时算、输入没变不重算")
+        // 连不上时整条队列退避:读统计、收听历史、喜欢、导出下载都经 send / download,两处失败都记进闸,停着时不报成限速。
+        let flatService = service.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        expectEqual(flatService.components(separatedBy: "error: error) await noteTransportFailure(error, limiter: limiter) return .failure(.transport)").count - 1 == 2
+                    && flatService.components(separatedBy: "else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }").count - 1 == 2
+                    && sourceHas(service, "guard LastfmRequestGate.isTransportFailure(error) else { return nil } return gate.noteTransportFailure(now: Date())")
+                    && sourceHas(service, #"logger.notice("listenbrainz unreachable (repeated"#), true,
+                    "连不上(契约): 请求和下载没拿到回包都记进限速闸(取消不算),开始退避记一行日志,停着时报连不上")
+        // Spotify 记录两次:两颗按钮留哪一边,同 Last.fm 那条(12 章决策 129)。
+        let monitor = code("lyrimuse/Settings/ListenBrainzServicesMonitor.swift")
+        let hintRow = sourceBody("struct ListenBrainzServicesHintRow: View {", in: monitor)
+        expectEqual(sourceHas(hintRow, #"Button(L10n.t("排除 Spotify")) {"#)
+                    && sourceHas(hintRow, #"Button(L10n.t("仅由 Lyrimuse 提交…")) { openMusicServices() }"#)
+                    && sourceHas(hintRow, "ListenBrainzServicesMonitor.shared.recheckWhenBack() NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage)"), true,
+                    "重复提示(契约): Spotify 那一条两颗按钮,去网站的那颗点了 10 分钟内回来重查")
+        // Dock 菜单:连着 ListenBrainz 时在 Last.fm 下面多一条,去 ListenBrainz 页;Last.fm 那条照旧常驻。
+        let dock = code("lyrimuse/MenuBar/DockMenu.swift")
+        expectEqual(sourceHas(dock, #"menu.addItem(item("Last.fm", image: lastfmBadgeImage, selector: #selector(openLastfm))) if Self.listsListenBrainz(config: .shared) { menu.addItem(item("ListenBrainz", image: listenBrainzBadgeImage, selector: #selector(openListenBrainz))) } return menu"#)
+                    && sourceHas(dock, "static func listsListenBrainz(config: ConfigStore) -> Bool { config.isListenBrainzConfigured }")
+                    && sourceHas(dock, "@objc private func openListenBrainz() { AppActions.shared.requestSettings(.account(.listenBrainz))"), true,
+                    "Dock 菜单(契约): 连着 ListenBrainz 才在 Last.fm 下面多一条,点了去 ListenBrainz 页")
+        // 待补交的收听:两颗连接按钮,窄到放不下退成一颗「连接账号…」进 Last.fm 页。
+        let recentPanel = code("lyrimuse/UI/RecentListensPanel.swift")
+        let pendingHeader = sourceBody("private var header: some View {", in: sourceBody("struct PendingListensPanel: View {", in: recentPanel))
+        expectEqual(sourceHas(pendingHeader, #"ViewThatFits(in: .horizontal) { HStack(spacing: 6) { connectButton(L10n.t("连接 Last.fm…"), to: .lastfm) connectButton(L10n.t("连接 ListenBrainz…"), to: .listenBrainz) } connectButton(L10n.t("连接账号…"), to: .lastfm) connectIconButton }"#)
+                    && sourceHas(recentPanel, "AppActions.shared.requestSettings(.account(destination))"), true,
+                    "待补交(契约): 卡头两颗连接按钮,放不下退成一颗进 Last.fm 页,再窄只留图标")
+        // 统计来源:Last.fm 页「规则」段也放,只在两个账号都连着时;ListenBrainz 页常驻。同一个偏好。
+        let accountsTab = code("lyrimuse/AccountLinkingTab.swift")
+        expectEqual(sourceHas(accountsTab, "if lastfmSection == .settings { ListeningStatsSourceCard(onlyWhenBothConnected: true) lastfmScrobbleSettingsCard }")
+                    && sourceHas(lbSection, "case .settings: ListeningStatsSourceCard(onlyWhenBothConnected: false)")
+                    && sourceHas(lbSection, "if !onlyWhenBothConnected || hub.bothConnected { card }")
+                    && sourceHas(lbSection, "SettingsGlassTabPicker(selection: $settings.listeningStatsSource,"), true,
+                    "统计来源(契约): Last.fm 页两个账号都连着时也放同一张卡,ListenBrainz 页常驻")
         // 引擎写的待重发队列文件名、入队时刻字段跟 App 读的一样。
         let engine = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse-engine")
         func engineCode(_ name: String) -> String { (try? String(contentsOf: engine.appendingPathComponent(name), encoding: .utf8)) ?? "" }

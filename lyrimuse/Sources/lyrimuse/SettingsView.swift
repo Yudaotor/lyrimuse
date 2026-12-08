@@ -4457,7 +4457,7 @@ enum NotchBehaviorItem: String, CaseIterable, Identifiable {
         case .hideInFullScreen: return L10n.t("灵动岛所在屏幕有 App 全屏时隐藏")
         case .showOnLockScreen: return L10n.t("锁屏后灵动岛仍显示歌曲和歌词，旁人也能看到")
         case .listenMilestones:
-            return L10n.t("单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm")
+            return L10n.t("单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz")
         case .trackDrop:
             return L10n.t("切歌时新歌名从刘海下方滑出，数秒后收回")
         case .gestures:

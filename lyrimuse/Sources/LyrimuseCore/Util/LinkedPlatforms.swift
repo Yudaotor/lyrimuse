@@ -7,7 +7,8 @@ public enum LinkedPlatformState: Int, Comparable, Sendable, CaseIterable {
     case notConnected = 0
     /// 连着、正常:状态点绿。
     case connected = 1
-    /// 连着,但只是降级、会自己恢复(ListenBrainz 待重发积压满 30 分钟):状态点橙,行尾挂橙色提示。
+    /// 连着,但只是降级、会自己恢复(ListenBrainz 待重发积压满 30 分钟),或者在悄悄多记(ListenBrainz 网站连着 Spotify、正从 Last.fm
+    /// 导入,每首记两次):状态点橙,行尾挂橙色提示。
     case degraded = 2
     /// 要用户动手(ListenBrainz 令牌被拒、Discord 拒绝连接):状态点红,行尾挂红色提示。
     case actionNeeded = 3
@@ -124,6 +125,12 @@ public enum LinkedPlatforms {
             best = index
         }
         return best
+    }
+
+    /// ListenBrainz 那一格的状态:连着、正常时,网站上的音乐服务连接造成重复记录(`duplicateHints` 条,`ListenBrainzServices.hints`)
+    /// 降成橙色;已经报红(令牌被拒)或报橙(积压)的照旧,没连的不报。见 14 章决策 321。
+    public static func listenBrainzState(_ base: LinkedPlatformState, duplicateHints: Int) -> LinkedPlatformState {
+        base == .connected && duplicateHints > 0 ? .degraded : base
     }
 
     /// 悬停说明里一个平台那一句:「平台 · 账号 · 状态」,没有账号时省掉中间那段。

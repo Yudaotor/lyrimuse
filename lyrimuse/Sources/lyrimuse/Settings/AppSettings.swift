@@ -702,7 +702,7 @@ final class AppSettings: ObservableObject {
     static let defaultNotchHideInFullScreen = true
     /// 默认关:锁屏上的灵动岛谁路过都看得到在听什么。
     static let defaultNotchShowOnLockScreen = false
-    /// 默认开:某首歌第 100 / 1,000…… 次、累计跨过一档时灵动岛报一次喜(连着 Last.fm 才有)。
+    /// 默认开:某首歌第 100 / 1,000…… 次、累计跨过一档时灵动岛报一次喜(连着 Last.fm 或 ListenBrainz 才有,读统计来源那一边)。
     static let defaultNotchListenMilestones = true
     /// 默认开:换歌时新歌名从刘海里掉出来停几秒。
     static let defaultNotchShowsTrackDrop = true

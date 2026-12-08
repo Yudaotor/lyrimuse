@@ -58,7 +58,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [YouTube Music und Spotify Web im Browser](#feature-web-players) | Einstellungen › Player › Web |
 | [YouTube Music-Werbung automatisch überspringen](#feature-skip-youtube-ads) | Einstellungen › Player › Web › Werbung in YouTube Music überspringen |
 | [Zusammen mit dem Player starten und beenden](#feature-player-linkage) | Einstellungen › Player › Starten & Beenden › Player beim Start öffnen |
-| [Scrobbeln zu Last.fm und Hörprofil](#feature-lastfm) | Einstellungen › Last.fm › Regeln › Scrobble-Regeln |
+| [Scrobbeln zu Last.fm und Hörprofil](#feature-lastfm) | Einstellungen › Last.fm › Statistik › Letzte Scrobbles |
 | [Auch zu ListenBrainz scrobbeln](#feature-listenbrainz) | Einstellungen › ListenBrainz › Account-Infos |
 | [Auf Discord zeigen, was du hörst](#feature-discord) | Einstellungen › Discord › Auf Discord anzeigen |
 | [Eine teilbare Webseite mit dem, was du hörst](#feature-now-playing-page) | Einstellungen › Labor › Web-Push › Verbindungsinfo |
@@ -360,7 +360,7 @@ Solange der Cursor in einem Textfeld steht, kann der Liedtext auf der Touch Bar 
 
 ### Liedtextfenster
 
-Ganzseitiger Liedtext nach dem Vorbild der Liedtextansicht von Apple Music: unscharfes Cover im Hintergrund, der ganze Titel scrollt zur aktuellen Zeile, Duette nach Stimme getrennt, Hintergrundgesang in eigener Zeile, gehaltene Töne, die anschwellen und leuchten. Der Hintergrund kann dem Cover folgen oder einfarbig, ein Verlauf oder Milchglas sein, und Schriftstärke und -größe, Farbe für Gesungenes, Ausrichtung, Zeilenabstand sowie Abdunkeln und Unschärfe der übrigen Zeilen lassen sich ändern. Umschrift und Übersetzung können jeweils eine eigene Schrift, Stärke und Farbe haben. Öffne es über das Menüleistensymbol oder einen Tastaturkurzbefehl. Die rechte Spalte lässt sich auf den Wiedergabeverlauf umschalten: mit Last.fm-Verbindung die letzten Wiedergaben, ohne sie die ausstehenden Scrobbles. Das Fenster kann im Vordergrund bleiben oder in den Vollbildmodus wechseln, und unterstützte Player haben oben rechts einen Lautstärkeregler. Bei Apple Music bietet das Menü ⋯ außerdem „Zur Mediathek hinzufügen“ und „Weniger vorschlagen“.
+Ganzseitiger Liedtext nach dem Vorbild der Liedtextansicht von Apple Music: unscharfes Cover im Hintergrund, der ganze Titel scrollt zur aktuellen Zeile, Duette nach Stimme getrennt, Hintergrundgesang in eigener Zeile, gehaltene Töne, die anschwellen und leuchten. Der Hintergrund kann dem Cover folgen oder einfarbig, ein Verlauf oder Milchglas sein, und Schriftstärke und -größe, Farbe für Gesungenes, Ausrichtung, Zeilenabstand sowie Abdunkeln und Unschärfe der übrigen Zeilen lassen sich ändern. Umschrift und Übersetzung können jeweils eine eigene Schrift, Stärke und Farbe haben. Öffne es über das Menüleistensymbol oder einen Tastaturkurzbefehl. Die rechte Spalte lässt sich auf den Wiedergabeverlauf umschalten: mit Verbindung zu Last.fm oder ListenBrainz die letzten Wiedergaben, ohne sie die ausstehenden Scrobbles. Das Fenster kann im Vordergrund bleiben oder in den Vollbildmodus wechseln, und unterstützte Player haben oben rechts einen Lautstärkeregler. Bei Apple Music bietet das Menü ⋯ außerdem „Zur Mediathek hinzufügen“ und „Weniger vorschlagen“.
 
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Liedtextfenster
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Hintergrund › Hintergrund
@@ -431,7 +431,7 @@ Hat ein Titel auf Spotify ein Canvas-Video in Endlosschleife, spielt das Liedtex
 
 ### Hörübersicht zwischen den Titeln
 
-Läuft nichts, zeigt das Liedtextfenster den letzten Titel mit einer Zeile aus seinem Liedtext und der Taste „Fortsetzen“. Mit verbundenem Last.fm zeigt es außerdem, wie viel du heute, in den letzten 7 Tagen und insgesamt gehört hast, einen 30-Tage-Verlauf, „An diesem Tag“ und deine letzten Wiedergaben mit Cover.
+Läuft nichts, zeigt das Liedtextfenster den letzten Titel mit einer Zeile aus seinem Liedtext und der Taste „Fortsetzen“. Mit verbundenem Last.fm oder ListenBrainz zeigt es außerdem, wie viel du heute, in den letzten 7 Tagen und insgesamt gehört hast, einen 30-Tage-Verlauf, „An diesem Tag“ und deine letzten Wiedergaben mit Cover.
 
 <a id="feature-look"></a>
 
@@ -609,7 +609,7 @@ Name und Künstler jedes neuen Titels gleiten kurz aus der Notch heraus und dann
 
 ### Hör-Meilensteine
 
-Erreicht ein Titel seine 100., 1.000. oder 10.000. Wiedergabe oder überschreitet deine Last.fm-Gesamtzahl einen Meilenstein, öffnet sich die Notch zum Feiern. Erfordert ein verbundenes Last.fm.
+Erreicht ein Titel seine 100., 1.000. oder 10.000. Wiedergabe oder überschreitet deine Gesamtzahl an Wiedergaben einen Meilenstein, öffnet sich die Notch zum Feiern. Erfordert ein verbundenes Last.fm oder ListenBrainz.
 
 - Standardmäßig ein
 - Einstellungen: Liedtext-Anzeige › Notch › Verhalten › Meilensteine
@@ -764,6 +764,13 @@ Pro Player: den Player öffnen, wenn Lyrimuse startet, Lyrimuse öffnen, wenn de
 Verbinde Last.fm mit einem Klick, ohne Token zu kopieren. Sieh deine Wiedergaben von heute, dieser Woche und insgesamt, Charts für Künstler, Alben und Titel mit Auf- und Abstiegen sowie „Hörspuren“: eine Jahres-Heatmap, in der ein Klick auf einen Tag dessen meistgespielte Titel zeigt, deine Hörzeiten, die Herkunft deiner Künstler und „An diesem Tag“. Jeden kürzlich gehörten Titel kannst du mit einem Klick auf Last.fm lieben. Sind die Statistiken nicht verfügbar, zeigen die letzten Scrobbles, was von diesem Mac gescrobbelt wurde, und Heute und Letzte 7 Tage zählen die Scrobbles dieses Macs.
 
 - Standardmäßig aus
+- Einstellungen: Last.fm › Statistik › Letzte Scrobbles
+- Einstellungen: Last.fm › Charts › Meistgespielt
+- Einstellungen: Last.fm › Spuren › Hörspuren
+- Einstellungen: Last.fm › Spuren › Hörzeiten
+- Einstellungen: Last.fm › Spuren › Herkunft der Künstler
+- Einstellungen: Last.fm › Spuren › An diesem Tag
+- Einstellungen: Last.fm › Regeln › Statistikquelle
 - Einstellungen: Last.fm › Regeln › Scrobble-Regeln
 
 <a id="feature-scrobble-rules"></a>
@@ -793,6 +800,11 @@ Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass
 - Einstellungen: ListenBrainz › Account-Infos
 - Einstellungen: ListenBrainz › Statistik › Letzte Scrobbles
 - Einstellungen: ListenBrainz › Statistik › Hörverlauf
+- Einstellungen: ListenBrainz › Charts › Meistgespielt
+- Einstellungen: ListenBrainz › Spuren › Hörspuren
+- Einstellungen: ListenBrainz › Spuren › Hörzeiten
+- Einstellungen: ListenBrainz › Spuren › Herkunft der Künstler
+- Einstellungen: ListenBrainz › Spuren › An diesem Tag
 - Einstellungen: ListenBrainz › Regeln › Statistikquelle
 - Einstellungen: ListenBrainz › Regeln › Player zum Senden
 - Einstellungen: ListenBrainz › Regeln › Lokale Wiedergaben nachtragen
@@ -999,7 +1011,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 361. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 373. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1513,6 +1525,17 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 361. Gib einen N
 - **Letzte Scrobbles**
 - **Hörverlauf**
 
+### ListenBrainz › Charts
+
+- **Meistgespielt**
+
+### ListenBrainz › Spuren
+
+- **Hörspuren**
+- **Hörzeiten**
+- **Herkunft der Künstler**
+- **An diesem Tag**
+
 ### ListenBrainz › Regeln
 
 - **Statistikquelle**
@@ -1520,8 +1543,24 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 361. Gib einen N
 - **Lokale Wiedergaben nachtragen**: Dieser Mac speichert Wiedergaben nur, solange Last.fm nicht verbunden ist; ältere Wiedergaben kannst du auf der ListenBrainz-Website aus Last.fm importieren
 - **Aus Last.fm importieren**
 
+### Last.fm › Statistik
+
+- **Letzte Scrobbles**
+
+### Last.fm › Charts
+
+- **Meistgespielt**
+
+### Last.fm › Spuren
+
+- **Hörspuren**
+- **Hörzeiten**
+- **Herkunft der Künstler**
+- **An diesem Tag**
+
 ### Last.fm › Regeln
 
+- **Statistikquelle**
 - **Scrobble-Regeln**
 - **Abgleichmodus**: Künstler und Titel für Last.fm Smart: nutzt die meistgehörte Schreibweise auf Last.fm, sonst unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg Eigene: Titel und Künstler getrennt festlegen Original: sendet genau, was der Player meldet
 - **Titel**

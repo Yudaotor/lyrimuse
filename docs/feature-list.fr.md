@@ -58,7 +58,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [YouTube Music et Spotify Web dans votre navigateur](#feature-web-players) | Réglages › Lecteur › Web |
 | [Passer les pubs YouTube Music automatiquement](#feature-skip-youtube-ads) | Réglages › Lecteur › Web › Passer les pubs |
 | [Ouvrir et quitter avec votre lecteur](#feature-player-linkage) | Réglages › Lecteur › Lancer et quitter › Ouvrir les lecteurs au lancement |
-| [Scrobbles Last.fm et profil d’écoute](#feature-lastfm) | Réglages › Last.fm › Règles › Règles de scrobble |
+| [Scrobbles Last.fm et profil d’écoute](#feature-lastfm) | Réglages › Last.fm › Statistiques › Scrobbles récents |
 | [Scrobbler aussi vers ListenBrainz](#feature-listenbrainz) | Réglages › ListenBrainz › Infos du compte |
 | [Afficher sur Discord ce que vous écoutez](#feature-discord) | Réglages › Discord › Afficher sur Discord |
 | [Une page web « À l’écoute » à partager](#feature-now-playing-page) | Réglages › Labo › Push web › Infos de connexion |
@@ -360,7 +360,7 @@ Tant que le curseur est dans un champ de texte, les paroles de la Touch Bar peuv
 
 ### Fenêtre des paroles
 
-Des paroles en pleine page inspirées de la vue paroles d’Apple Music : illustration floutée en fond, toute la chanson qui défile jusqu’à la ligne en cours, duos séparés par chanteur, chœurs sur leur propre ligne, notes tenues qui gonflent et brillent. Le fond peut suivre l’illustration ou être uni, en dégradé ou en verre dépoli, et la graisse et la taille du texte, la couleur chantée, l’alignement, l’interligne ainsi que l’atténuation et le flou des autres lignes sont réglables. La romanisation et la traduction peuvent avoir chacune leur propre police, graisse et couleur. Ouvrez-la depuis l’icône de la barre des menus ou avec un raccourci. La colonne de droite peut passer à l’Historique de lecture : vos écoutes récentes sur Last.fm une fois connecté, sinon les scrobbles en attente. La fenêtre peut rester au premier plan ou passer en plein écran, et les lecteurs compatibles ont un réglage du volume en haut à droite. Avec Apple Music, le menu ⋯ propose aussi Ajouter à la bibliothèque et Suggérer moins souvent.
+Des paroles en pleine page inspirées de la vue paroles d’Apple Music : illustration floutée en fond, toute la chanson qui défile jusqu’à la ligne en cours, duos séparés par chanteur, chœurs sur leur propre ligne, notes tenues qui gonflent et brillent. Le fond peut suivre l’illustration ou être uni, en dégradé ou en verre dépoli, et la graisse et la taille du texte, la couleur chantée, l’alignement, l’interligne ainsi que l’atténuation et le flou des autres lignes sont réglables. La romanisation et la traduction peuvent avoir chacune leur propre police, graisse et couleur. Ouvrez-la depuis l’icône de la barre des menus ou avec un raccourci. La colonne de droite peut passer à l’Historique de lecture : vos écoutes récentes sur Last.fm ou ListenBrainz une fois connecté, sinon les scrobbles en attente. La fenêtre peut rester au premier plan ou passer en plein écran, et les lecteurs compatibles ont un réglage du volume en haut à droite. Avec Apple Music, le menu ⋯ propose aussi Ajouter à la bibliothèque et Suggérer moins souvent.
 
 - Réglages : Affichage des paroles › Fenêtre des paroles › Fenêtre des paroles
 - Réglages : Affichage des paroles › Fenêtre des paroles › Fond › Fond
@@ -431,7 +431,7 @@ Quand un morceau a une vidéo Canvas en boucle sur Spotify, la fenêtre des paro
 
 ### Aperçu de vos écoutes entre deux morceaux
 
-Quand rien n’est en lecture, la fenêtre des paroles affiche le dernier morceau avec une ligne de ses paroles et un bouton Reprendre. Avec Last.fm connecté, elle affiche aussi votre temps d’écoute du jour, des 7 derniers jours et au total, une tendance sur 30 jours, « Ce jour-là » et vos écoutes récentes avec leur illustration.
+Quand rien n’est en lecture, la fenêtre des paroles affiche le dernier morceau avec une ligne de ses paroles et un bouton Reprendre. Avec Last.fm ou ListenBrainz connecté, elle affiche aussi votre temps d’écoute du jour, des 7 derniers jours et au total, une tendance sur 30 jours, « Ce jour-là » et vos écoutes récentes avec leur illustration.
 
 <a id="feature-look"></a>
 
@@ -609,7 +609,7 @@ Le titre et l’artiste de chaque nouveau morceau sortent de l’encoche un inst
 
 ### Paliers d’écoute
 
-Quand un morceau atteint sa 100ᵉ, 1 000ᵉ ou 10 000ᵉ écoute, ou que votre total Last.fm franchit un palier, l’encoche s’ouvre pour le fêter. Nécessite Last.fm connecté.
+Quand un morceau atteint sa 100ᵉ, 1 000ᵉ ou 10 000ᵉ écoute, ou que votre total d’écoutes franchit un palier, l’encoche s’ouvre pour le fêter. Nécessite Last.fm ou ListenBrainz connecté.
 
 - Activée par défaut
 - Réglages : Affichage des paroles › Encoche › Comportement › Paliers d’écoute
@@ -764,6 +764,13 @@ Pour chaque lecteur : ouvrir le lecteur à l’ouverture de Lyrimuse, ouvrir Ly
 Connectez Last.fm en un clic, sans jeton à copier. Consultez vos écoutes du jour, de la semaine et de tous les temps, des classements d’artistes, d’albums et de morceaux avec leur évolution, et l’Empreinte : une carte thermique de l’année où cliquer sur un jour liste ses morceaux les plus écoutés, vos heures d’écoute, l’origine de vos artistes, et « Ce jour-là ». Adorez n’importe quel morceau récent d’un clic. Quand les statistiques sont indisponibles, les scrobbles récents listent ce qui a été envoyé depuis ce Mac, et Aujourd’hui et 7 derniers jours comptent les scrobbles de ce Mac.
 
 - Désactivée par défaut
+- Réglages : Last.fm › Statistiques › Scrobbles récents
+- Réglages : Last.fm › Classements › Les plus écoutés
+- Réglages : Last.fm › Empreinte › Empreinte d’écoute
+- Réglages : Last.fm › Empreinte › Heures d’écoute
+- Réglages : Last.fm › Empreinte › Régions des artistes
+- Réglages : Last.fm › Empreinte › Ce jour-là
+- Réglages : Last.fm › Règles › Source des statistiques
 - Réglages : Last.fm › Règles › Règles de scrobble
 
 <a id="feature-scrobble-rules"></a>
@@ -793,6 +800,11 @@ Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, 
 - Réglages : ListenBrainz › Infos du compte
 - Réglages : ListenBrainz › Statistiques › Scrobbles récents
 - Réglages : ListenBrainz › Statistiques › Historique d’écoute
+- Réglages : ListenBrainz › Classements › Les plus écoutés
+- Réglages : ListenBrainz › Empreinte › Empreinte d’écoute
+- Réglages : ListenBrainz › Empreinte › Heures d’écoute
+- Réglages : ListenBrainz › Empreinte › Régions des artistes
+- Réglages : ListenBrainz › Empreinte › Ce jour-là
 - Réglages : ListenBrainz › Règles › Source des statistiques
 - Réglages : ListenBrainz › Règles › Lecteurs à envoyer
 - Réglages : ListenBrainz › Règles › Rattraper les écoutes locales
@@ -999,7 +1011,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 361 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 373 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1513,6 +1525,17 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 361 au 
 - **Scrobbles récents**
 - **Historique d’écoute**
 
+### ListenBrainz › Classements
+
+- **Les plus écoutés**
+
+### ListenBrainz › Empreinte
+
+- **Empreinte d’écoute**
+- **Heures d’écoute**
+- **Régions des artistes**
+- **Ce jour-là**
+
 ### ListenBrainz › Règles
 
 - **Source des statistiques**
@@ -1520,8 +1543,24 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 361 au 
 - **Rattraper les écoutes locales** : Ce Mac ne conserve les écoutes que lorsque Last.fm n’est pas connecté ; importez les plus anciennes depuis Last.fm sur le site ListenBrainz
 - **Importer depuis Last.fm**
 
+### Last.fm › Statistiques
+
+- **Scrobbles récents**
+
+### Last.fm › Classements
+
+- **Les plus écoutés**
+
+### Last.fm › Empreinte
+
+- **Empreinte d’écoute**
+- **Heures d’écoute**
+- **Régions des artistes**
+- **Ce jour-là**
+
 ### Last.fm › Règles
 
+- **Source des statistiques**
 - **Règles de scrobble**
 - **Mode de correspondance** : L’artiste et le titre envoyés à Last.fm Intelligent : utilise la graphie la plus écoutée sur Last.fm, ou l’envoie tel quel faute de correspondance. Pour les albums, « - Single » / « - EP » est retiré Personnalisé : titre et artiste réglés séparément Brut : envoie exactement ce que le lecteur indique
 - **Titre**

@@ -387,6 +387,23 @@ func runSettingsSearchTests() {
     expectEqual(lastfmHits.count == SettingsSearchMatcher.ranked(entries, query: "Last.fm", title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys }).count
                 && lastfmHits.contains { $0.titleKey == "Scrobble 规则" }, true,
                 "目录: 搜「lastfm」跟搜「Last.fm」命中同样多条,含 Last.fm 页的 Scrobble 规则")
+    // 两个收听账号的「榜单」「足迹」都搜得到,落到各自那一段;热力图在「足迹」段,不在 ListenBrainz「统计」段的收听历史里。
+    func accountHits(_ query: String) -> [String] {
+        SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
+            .compactMap { entry in
+                guard case .account(let name) = entry.destination, name == "lastfm" || name == "listenBrainz" else { return nil }
+                return "\(name)/\(entry.sectionValue ?? "-")/\(entry.titleKey)"
+            }
+    }
+    expectEqual(accountHits("榜单"), ["listenBrainz/chart/收听最多", "lastfm/chart/收听最多"], "目录: 搜「榜单」落到两个账号页的「收听最多」")
+    expectEqual(Set(accountHits("足迹")),
+                Set(["收听足迹", "收听时段", "歌手地区分布", "那年今日"].flatMap { ["listenBrainz/footprint/\($0)", "lastfm/onThisDay/\($0)"] }),
+                "目录: 搜「足迹」落到两个账号页「足迹」段的四张卡")
+    expectEqual(accountHits("热力图"), ["listenBrainz/footprint/收听足迹", "lastfm/onThisDay/收听足迹"],
+                "目录: 搜「热力图」落到两个账号页的「收听足迹」,不再落到 ListenBrainz 的收听历史")
+    expectEqual(accountHits("最近记录"), ["listenBrainz/stats/最近记录", "lastfm/stats/最近记录"], "目录: 「最近记录」两个账号页的统计段都登记")
+    expectEqual(accountHits("统计来源"), ["listenBrainz/settings/统计来源", "lastfm/settings/统计来源"], "目录: 「统计来源」两个账号页的规则段都登记")
+    expectEqual(entries.first { $0.titleKey == "收听里程碑" }?.keywords.contains("ListenBrainz"), true, "目录: 收听里程碑搜 ListenBrainz 也找得到")
     let qqHits = SettingsSearchMatcher.ranked(entries, query: "QQ", title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
     expectEqual(qqHits.map(\.titleKey).contains("歌词来源"), true, "目录: 搜「QQ」能落到「歌词来源」卡")
     expectEqual(qqHits.map(\.titleKey).contains("音乐 App"), true, "目录: 搜「QQ」也能落到「音乐 App」卡")

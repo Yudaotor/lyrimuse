@@ -325,6 +325,8 @@ public enum ListenBrainzReadAPI {
 
     /// 请求闸:两次请求至少隔 `minInterval`;回包说这一窗用完了(`remaining` 为 0)就停到 `resetIn` 之后;429 按
     /// `resetIn` 和退避(10 秒起翻倍,封顶 5 分钟)取大的那个停,成功一次退避清零。
+    /// 连不上(超时、断网、DNS / TLS 失败)另记一份:连续 3 次整条队列停 15 秒,停完试探还不通再升到 30 / 60 / 120 / 300 秒,
+    /// 门槛和档位同 Last.fm 那条队列(`LastfmRequestGate`);拿到任何回包清零。见 12 章决策 131。
     public struct RateGate: Equatable, Sendable {
         public static let minInterval: TimeInterval = 1
         public static let backoffBase: TimeInterval = 10
@@ -333,25 +335,47 @@ public enum ListenBrainzReadAPI {
         public private(set) var nextAllowed: Date = .distantPast
         public private(set) var cooldownUntil: Date?
         public private(set) var strikes = 0
+        /// 连不上而停到什么时候;跟 `cooldownUntil` 分开记,界面不把它说成「请求过多」。
+        public private(set) var unreachableUntil: Date?
+        public private(set) var transportFailures = 0
+        private var transportStep = 0
 
         public init() {}
 
         /// 现在发请求要先等多久(秒,0 = 立刻)。
         public func delay(now: Date) -> TimeInterval {
-            let until = max(nextAllowed, cooldownUntil ?? .distantPast)
+            let until = max(nextAllowed, cooldownUntil ?? .distantPast, unreachableUntil ?? .distantPast)
             return max(0, until.timeIntervalSince(now))
         }
 
         /// 被 429 或用完一窗停着。
         public func isCoolingDown(now: Date) -> Bool { (cooldownUntil ?? .distantPast) > now }
 
+        /// 因为连不上停着。
+        public func isUnreachable(now: Date) -> Bool { (unreachableUntil ?? .distantPast) > now }
+
+        /// 记一次连不上。连续达到门槛、且不在连不上的冷却期内时整条队列停下一级时长,返回停多少秒;否则 nil。
+        /// 冷却期内再失败(同一批在途请求一起超时)不跳级。
+        public mutating func noteTransportFailure(now: Date) -> TimeInterval? {
+            transportFailures += 1
+            guard transportFailures >= LastfmRequestGate.transportFailureThreshold, !isUnreachable(now: now) else { return nil }
+            let steps = LastfmRequestGate.transportBackoff
+            let seconds = steps[min(transportStep, steps.count - 1)]
+            transportStep += 1
+            unreachableUntil = now.addingTimeInterval(seconds)
+            return seconds
+        }
+
         public mutating func noteSent(now: Date) {
             nextAllowed = now.addingTimeInterval(Self.minInterval)
         }
 
-        /// `status` 为 nil = 没拿到回包(连不上、超时),不改限速状态。
+        /// `status` 为 nil = 没拿到回包,不改限速状态;连不上的走 `noteTransportFailure`。拿到回包说明链路通了,连不上的计数和冷却清零。
         public mutating func noteResponse(status: Int?, headers: RateHeaders, now: Date) {
             guard let status else { return }
+            transportFailures = 0
+            transportStep = 0
+            unreachableUntil = nil
             if status == 429 {
                 strikes += 1
                 let backoff = min(Self.backoffCap, Self.backoffBase * pow(2, Double(strikes - 1)))

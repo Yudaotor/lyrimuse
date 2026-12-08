@@ -1265,6 +1265,14 @@ func runSettingsInteractionTests() {
         expectEqual(LinkedPlatforms.alertIndex([.actionNeeded, .degraded]), 0, "关联平台提示: 红在前面也是报红")
         expectEqual(LinkedPlatforms.alertIndex([.degraded, .degraded]), 0, "关联平台提示: 一样严重取排在前面的")
         expectEqual(LinkedPlatforms.alertIndex([.actionNeeded, .actionNeeded]), 0, "关联平台提示: 都是红也取排在前面的")
+        // ListenBrainz 网站上的音乐服务连接造成重复记录:连着、正常时报橙,红和积压照旧,没连不报。
+        expectEqual([.notConnected, .connected, .degraded, .actionNeeded].map { LinkedPlatforms.listenBrainzState($0, duplicateHints: 1) },
+                    [.notConnected, .degraded, .degraded, .actionNeeded], "关联平台提示: 重复记录只把「连着、正常」降成橙,令牌被拒仍报红")
+        expectEqual(LinkedPlatforms.listenBrainzState(.connected, duplicateHints: 0), .connected, "关联平台提示: 没有重复记录照旧绿")
+        expectEqual(LinkedPlatforms.alertIndex([LinkedPlatforms.listenBrainzState(.connected, duplicateHints: 2), .actionNeeded]), 1,
+                    "关联平台提示: ListenBrainz 重复记录(橙)和 Discord 拒绝连接(红)同时有时报红")
+        expectEqual(LinkedPlatforms.alertIndex([LinkedPlatforms.listenBrainzState(.connected, duplicateHints: 1), .connected]), 0,
+                    "关联平台提示: 只有 ListenBrainz 重复记录时报它")
         expectEqual(LinkedPlatformState.allCases.filter(\.raisesAlert), [.degraded, .actionNeeded],
                     "关联平台提示: 只有降级(橙)和要动手(红)挂提示,没连不算问题")
         expectEqual(LinkedPlatforms.summary(name: "ListenBrainz", account: "@rob", state: "已连接"), "ListenBrainz · @rob · 已连接",
@@ -1411,6 +1419,11 @@ func runSettingsInteractionTests() {
                         && !sourceBytes(row, contain: "children: .contain"), true,
                     "关联平台(契约): 旁白动作挂在合并的整行上:默认进 rowTarget,每个平台一个「打开 …」")
         expectEqual(sourceBytes(linked, contain: "LastfmStatsService.shared"), false, "关联平台(契约): 不碰 Last.fm 统计服务")
+        expectEqual(sourceHas(linked, "guard destination == .listenBrainz, LinkedPlatforms.listenBrainzState(snapshot.state, duplicateHints: lbHints.count) != snapshot.state else { return snapshot }")
+                        && sourceHas(linked, #"status: .warning(lbHints.map(\.sidebarText).joined(separator: " · ")),"#)
+                        && sourceHas(row, "lbHints: lbServices.hints)")
+                        && sourceHas(appSource("Settings/DebugDeepLinks.swift"), "lbHints: ListenBrainzServicesMonitor.shared.hints)"), true,
+                    "关联平台(契约): ListenBrainz 的重复记录提示进行尾提示,悬停写是哪一种,debug/state 同一份")
     }
 
     // ---- 编辑台工具栏单独一层玻璃容器:整页容器里的玻璃共享取色,不隔开会染上预览的颜色(见 14 章决策 115) ----

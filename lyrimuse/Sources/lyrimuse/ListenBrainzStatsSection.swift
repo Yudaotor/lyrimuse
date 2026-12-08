@@ -60,7 +60,7 @@ struct ListenBrainzStatsSection: View {
                 }
                 .onChange(of: history.ready) { _, ready in if ready { stats.refreshOnThisDay(force: false) } }
         case .settings:
-            sourceCard
+            ListeningStatsSourceCard(onlyWhenBothConnected: false)
         }
     }
 
@@ -338,16 +338,6 @@ struct ListenBrainzStatsSection: View {
 
     // MARK: - 规则:统计来源
 
-    private var sourceCard: some View {
-        SettingsCard(cornerRadius: 18) {
-            SettingsRow(icon: "chart.bar.xaxis", title: L10n.t("统计来源"), subtitle: Self.sourceSubtitle(settings.listeningStatsSource)) {
-                SettingsGlassTabPicker(selection: $settings.listeningStatsSource,
-                                       options: ListeningStatsSourcePreference.allCases,
-                                       label: Self.sourceLabel, compact: true)
-            }
-        }
-    }
-
     static func sourceLabel(_ preference: ListeningStatsSourcePreference) -> String {
         switch preference {
         case .auto: return L10n.t("自动")
@@ -575,5 +565,32 @@ private struct ListenBrainzRowHeart: View {
             }
         }
         .frame(width: 18, height: 18)
+    }
+}
+
+/// 「规则」段的「统计来源」卡:共用展示面(停播页、歌词窗口、灵动岛……)的收听统计和喜欢读哪一边(`AppSettings.listeningStatsSource`)。
+/// ListenBrainz 页常驻;Last.fm 页只在两个账号都连着时放(`onlyWhenBothConnected`,`ListeningStatsHub.bothConnected`),同一个偏好。
+/// 见 12 章决策 131。
+struct ListeningStatsSourceCard: View {
+    let onlyWhenBothConnected: Bool
+
+    @ObservedObject private var settings = AppSettings.shared
+    @ObservedObject private var hub = ListeningStatsHub.shared
+
+    var body: some View {
+        if !onlyWhenBothConnected || hub.bothConnected {
+            card
+        }
+    }
+
+    private var card: some View {
+        SettingsCard(cornerRadius: 18) {
+            SettingsRow(icon: "chart.bar.xaxis", title: L10n.t("统计来源"),
+                        subtitle: ListenBrainzStatsSection.sourceSubtitle(settings.listeningStatsSource)) {
+                SettingsGlassTabPicker(selection: $settings.listeningStatsSource,
+                                       options: ListeningStatsSourcePreference.allCases,
+                                       label: ListenBrainzStatsSection.sourceLabel, compact: true)
+            }
+        }
     }
 }
