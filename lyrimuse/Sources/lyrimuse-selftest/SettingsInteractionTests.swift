@@ -1254,7 +1254,7 @@ func runSettingsInteractionTests() {
                     "设置深链(契约): URL 回调按路径翻页(带分段时先去掉分段)")
     }
 
-    // ---- 侧栏「关联平台」:ListenBrainz、Discord 并成一行,点进总览页再进各平台页(见 14 章决策 317) ----
+    // ---- 侧栏「关联平台」:ListenBrainz、Discord 并成一行,点哪个圆标进哪个平台页,点别处进上次停留的那个(见 14 章决策 317、318) ----
     do {
         print("\n== 侧栏「关联平台」 ==")
         expectEqual(LinkedPlatforms.alertIndex([.connected, .notConnected]), nil, "关联平台提示: 连着或没连都不挂")
@@ -1278,9 +1278,29 @@ func runSettingsInteractionTests() {
         expectEqual([LinkedPlatforms.slotLeading(count: 1), LinkedPlatforms.slotLeading(count: 2) + (LinkedPlatforms.iconSlotWidth(count: 2) - LinkedPlatforms.stackWidth(count: 2, expanded: false)) / 2],
                     [LinkedPlatforms.labelIconInset, LinkedPlatforms.labelIconInset], "叠放圆标: 平时最左边那个圆标跟别的行的图标左对齐")
         expectEqual(LinkedPlatforms.textOffset(count: 2), LinkedPlatforms.slotLeading(count: 2) + LinkedPlatforms.iconSlotWidth(count: 2) + LinkedPlatforms.textGap, "叠放圆标: 文字接在按弹开时留的图标位后面")
-        expectEqual(SettingsDeepLink(path: "/linked-platforms"), .linkedPlatforms, "设置深链: 关联平台总览页")
-        expectEqual(SettingsDeepLink(path: "/Linked-Platforms/"), .linkedPlatforms, "设置深链: 关联平台总览页大小写不敏感、末尾斜杠照认")
-        expectEqual(SettingsDeepLink.pagePath(of: "/linked-platforms/whatever"), "/linked-platforms", "设置深链: 总览页后面多一段照样翻到总览页")
+        let lists = ["listenbrainz", "discord"]
+        expectEqual(LinkedPlatforms.rowTarget(current: nil, remembered: nil, platforms: lists), "listenbrainz",
+                    "关联平台点行: 没有记录时进 ListenBrainz(名单第一个)")
+        expectEqual(LinkedPlatforms.rowTarget(current: nil, remembered: "discord", platforms: lists), "discord",
+                    "关联平台点行: 进上次停留的平台页")
+        expectEqual(LinkedPlatforms.rowTarget(current: "listenbrainz", remembered: "discord", platforms: lists), "listenbrainz",
+                    "关联平台点行: 正停在平台页时就是这一页(点别处不换页)")
+        expectEqual([LinkedPlatforms.rowTarget(current: "lastfm", remembered: "discord", platforms: lists),
+                     LinkedPlatforms.rowTarget(current: "lastfm", remembered: nil, platforms: lists)], ["discord", "listenbrainz"],
+                    "关联平台点行: 停在名单外的页(Last.fm)不算当前平台")
+        expectEqual(LinkedPlatforms.rowTarget(current: nil, remembered: "spotify", platforms: lists), "listenbrainz",
+                    "关联平台点行: 记的平台已不在名单里时退回 ListenBrainz")
+        expectEqual(LinkedPlatforms.rowTarget(current: nil, remembered: "discord", platforms: [String]()), nil, "关联平台点行: 名单为空时没有去处")
+        expectEqual(LinkedPlatforms.lastPlatformKey.hasPrefix("settings:"), true, "关联平台点行: 上次停留的平台是界面状态(settings: 前缀,不进配置导出)")
+        let still = LinkedPlatforms.emphasis(index: 0, hovered: nil)
+        let target = LinkedPlatforms.emphasis(index: 1, hovered: 1)
+        let other = LinkedPlatforms.emphasis(index: 0, hovered: 1)
+        expectEqual([still.scale, target.scale, other.scale], [1, LinkedPlatforms.hoverScale, 1], "关联平台圆标: 指针下那个放大,别的不放大")
+        expectEqual([still.opacity, target.opacity, other.opacity], [1, 1, LinkedPlatforms.dimmedOpacity], "关联平台圆标: 指针下那个不淡,别的淡下去")
+        expectEqual(LinkedPlatforms.hoverScale > 1 && LinkedPlatforms.dimmedOpacity < 1, true, "关联平台圆标: 放大和变淡都看得出来")
+        expectEqual(SettingsDeepLink(path: "/linked-platforms"), .linkedPlatforms, "设置深链: 关联平台照认")
+        expectEqual(SettingsDeepLink(path: "/Linked-Platforms/"), .linkedPlatforms, "设置深链: 关联平台大小写不敏感、末尾斜杠照认")
+        expectEqual(SettingsDeepLink.pagePath(of: "/linked-platforms/whatever"), "/linked-platforms", "设置深链: 关联平台后面多一段照样认")
         expectEqual(SettingsDeepLink(path: "/account/listenbrainz"), .account(.listenbrainz), "设置深链: ListenBrainz 页的路径不变")
 
         let appDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -1290,25 +1310,38 @@ func runSettingsInteractionTests() {
         }
         let view = appSource("SettingsView.swift")
         let accounts = appSource("AccountLinkingTab.swift")
-        let linked = appSource("Settings/LinkedPlatformsPage.swift")
+        let linked = appSource("Settings/LinkedPlatformsRow.swift")
         let rows = sourceBody("@ViewBuilder private var sidebarSections: some View", in: view)
-        expectEqual(!rows.isEmpty && rows.components(separatedBy: "LinkedPlatformsRow()").count - 1 == 1
+        expectEqual(!rows.isEmpty && rows.components(separatedBy: "LinkedPlatformsRow(").count - 1 == 1
                         && !sourceBytes(rows, contain: ".listenBrainz") && !sourceBytes(rows, contain: ".discord"), true,
                     "关联平台(契约): 侧栏只剩一行「关联平台」,ListenBrainz、Discord 没有自己的行")
-        expectEqual(sourceHas(rows, "Button { selection = .linkedPlatforms } label: { LinkedPlatformsRow() .frame(maxWidth: .infinity, alignment: .leading) .contentShape(Rectangle()) } .buttonStyle(.plain) .tag(SettingsSidebarItem.linkedPlatforms)"),
-                    true, "关联平台(契约): 这一行 tag 是总览页、包在按钮里,停在平台页时点它回总览")
-        expectEqual(sourceHas(accounts, "static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]")
-                        && sourceHas(linked, "AccountDestination.linkedPlatforms.map { destination in"), true,
-                    "关联平台(契约): 圆标从左到右、总览页从上到下都是 ListenBrainz、Discord")
-        expectEqual(sourceHas(sourceBody("private var sidebarSelection: Binding<SettingsSidebarItem?>", in: view),
-                              "case .account(let destination)? where destination.livesInLinkedPlatforms: return .linkedPlatforms"), true,
-                    "关联平台(契约): 停在 ListenBrainz、Discord 页时侧栏亮「关联平台」")
-        expectEqual(sourceHas(view, "case .linkedPlatforms: self = .linkedPlatforms")
-                        && sourceHas(view, "case .linkedPlatforms: return SettingsDeepLink.linkedPlatformsPath")
-                        && sourceHas(view, "case .linkedPlatforms: LinkedPlatformsPage { selection = .account($0) }")
-                        && sourceHas(view, "case .listenbrainz: self = .account(.listenBrainz)")
+        expectEqual(sourceHas(rows, "LinkedPlatformsRow(current: currentLinkedPlatform, rowTarget: linkedPlatformTarget) { selection = .account($0) } .tag(SettingsSidebarItem.account(linkedPlatformTarget))"),
+                    true, "关联平台(契约): 圆标点了进它那一页;这一行的 tag 是点别处进的那一页,停在平台页时这一行亮")
+        expectEqual(sourceHas(sourceBody("private var currentLinkedPlatform: AccountDestination?", in: view),
+                              "if case .account(let destination)? = selection, destination.livesInLinkedPlatforms { return destination } return nil")
+                        && sourceHas(sourceBody("private var linkedPlatformTarget: AccountDestination", in: view),
+                                     ".linkedPlatformTarget(current: currentLinkedPlatform, remembered: lastLinkedPlatform)")
+                        && sourceHas(view, "@AppStorage(LinkedPlatforms.lastPlatformKey) private var lastLinkedPlatform = \"\"")
+                        && sourceHas(view, "if case .account(let destination)? = item, destination.livesInLinkedPlatforms { lastLinkedPlatform = destination.linkedPlatformKey }"),
+                    true, "关联平台(契约): 停在哪个平台页就记下它,点别处进记下的那个")
+        expectEqual(sourceHas(accounts, "let rememberedPlatform = linkedPlatforms.first { $0.linkedPlatformKey == remembered }")
+                        && sourceHas(accounts, "return LinkedPlatforms.rowTarget(current: current, remembered: rememberedPlatform, platforms: linkedPlatforms) ?? .listenBrainz")
+                        && sourceHas(accounts, "var linkedPlatformKey: String { SettingsSidebarItem.account(self).deepLinkPath }"),
+                    true, "关联平台(契约): 点别处进哪一页按 Core 的 rowTarget 算,记的是平台页的深链路径")
+        expectEqual(sourceHas(view, "case .linkedPlatforms: self = .account(.linkedPlatformTarget(current: nil, remembered: UserDefaults.standard.string(forKey: LinkedPlatforms.lastPlatformKey)))"),
+                    true, "关联平台(契约): 深链 settings/linked-platforms 进上次停留的平台页,同点那一行")
+        let sidebarItem = sourceBody("enum SettingsSidebarItem: Hashable {", in: view)
+        let appFiles = (FileManager.default.enumerator(atPath: appDir.path)?.allObjects as? [String] ?? []).filter { $0.hasSuffix(".swift") }
+        expectEqual(!sidebarItem.isEmpty && !sourceBytes(sidebarItem, contain: "linkedPlatforms")
+                        && !sourceBytes(sourceBody("var deepLinkPath: String {", in: view), contain: "linkedPlatforms")
+                        && !appFiles.isEmpty && appFiles.filter { appSource($0).contains("LinkedPlatformsPage") }.isEmpty
+                        && !FileManager.default.fileExists(atPath: appDir.appendingPathComponent("Settings/LinkedPlatformsPage.swift").path),
+                    true, "关联平台(契约): 没有总览页(侧栏目的地、深链路径、页面视图都没有)")
+        expectEqual(sourceHas(sourceBody("private var sidebarSelection: Binding<SettingsSidebarItem?>", in: view), "livesInLinkedPlatforms"),
+                    false, "关联平台(契约): 停在平台页时选中不用换成上一级,那一行的 tag 就是当前平台页")
+        expectEqual(sourceHas(view, "case .listenbrainz: self = .account(.listenBrainz)")
                         && sourceHas(view, "case .discord: self = .account(.discord)"), true,
-                    "关联平台(契约): 总览页深链往返,点卡片进平台页;ListenBrainz、Discord 的深链照旧直达各自的页")
+                    "关联平台(契约): ListenBrainz、Discord 的深链照旧直达各自的页")
         expectEqual(sourceHas(view, "case .account(let destination) where destination.livesInLinkedPlatforms: return LinkedPlatformsRow.title + \" › \" + destination.title"),
                     true, "关联平台(契约): 平台页的标题栏写「关联平台 › 平台」")
         expectEqual(sourceHas(view, "case .account(let destination) where destination.livesInLabs: return L10n.t(\"实验室\") + \" › \" + destination.title")
@@ -1323,10 +1356,26 @@ func runSettingsInteractionTests() {
                         "关联平台(契约): \(file) 照旧直达平台页(\(call))")
         }
         let row = sourceBody("struct LinkedPlatformsRow: View {", in: linked)
+        let stack = sourceBody("struct LinkedPlatformsStack: View {", in: linked)
         expectEqual(sourceHas(row, "let alert = LinkedPlatforms.alertIndex(platforms.map(\\.state)).map { platforms[$0] }")
-                        && sourceHas(row, "LinkedPlatformsStack(platforms: platforms, expanded: !reduceMotion && (hovering || debugHovering), animated: !reduceMotion) .padding(.leading, LinkedPlatforms.slotLeading(count: platforms.count))")
+                        && sourceHas(row, "LinkedPlatformsStack(platforms: platforms, expanded: !reduceMotion && (hovering || debugHovering), animated: !reduceMotion, current: current, hovered: hoveredPlatform ?? debugHoveredPlatform, open: open)")
                         && sourceHas(row, ".help(summary)"), true,
                     "关联平台(契约): 行尾提示取最严重的,减弱动态效果时不弹开,悬停说明逐个写平台")
+        expectEqual(sourceHas(row, "Button { open(rowTarget) } label: {")
+                        && sourceHas(row, ".buttonStyle(.plain) .overlay(alignment: .leading) { LinkedPlatformsStack(")
+                        && sourceHas(stack, "Button { open?(platform.destination) } label: { circle(platform, index: index, spacing: spacing)"), true,
+                    "关联平台(契约): 点圆标进那个平台(圆标按钮叠在整行按钮上面,不嵌在它的 label 里),点别处进 rowTarget")
+        expectEqual(sourceHas(stack, "let emphasis = LinkedPlatforms.emphasis(index: index, hovered: hoveredIndex)")
+                        && sourceHas(stack, "circle(platform, index: index, spacing: spacing) .scaleEffect(emphasis.scale)")
+                        && sourceHas(stack, ".buttonStyle(.plain) .opacity(emphasis.opacity) .onHover { onHover?(platform.destination, $0) }")
+                        && sourceHas(row, "if inside { hoveredPlatform = destination } else if hoveredPlatform == destination { hoveredPlatform = nil }"), true,
+                    "关联平台(契约): 指针停在哪个圆标上,哪个放大、另一个变淡")
+        expectEqual(sourceHas(stack, "if platform.destination == current { Circle() .strokeBorder(backgroundProminence == .increased ? Color.white : Color.accentColor, lineWidth: LinkedPlatforms.selectionRingWidth)"),
+                    true, "关联平台(契约): 停在平台页时那个平台的圆标带选中环(行选中铺强调色底时换白色)")
+        expectEqual(sourceHas(row, ".accessibilityElement(children: .combine) .accessibilityAddTraits(.isButton) .accessibilityValue(summary) .accessibilityAction { open(rowTarget) } .modifier(LinkedPlatformAccessibilityActions(platforms: AccountDestination.linkedPlatforms, open: open))")
+                        && sourceHas(linked, "AnyView(view.accessibilityAction(named: Text(String(format: L10n.t(\"打开 %@\"), destination.title))) { open(destination) })")
+                        && !sourceBytes(row, contain: "children: .contain"), true,
+                    "关联平台(契约): 旁白动作挂在合并的整行上:默认进 rowTarget,每个平台一个「打开 …」")
         expectEqual(sourceBytes(linked, contain: "LastfmStatsService.shared"), false, "关联平台(契约): 不碰 Last.fm 统计服务")
     }
 

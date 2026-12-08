@@ -20,7 +20,7 @@ These thresholds match [Last.fm's scrobbling guidelines](https://www.last.fm/api
 
 ### 1a. Tracks under 30 seconds
 
-Settings → Linked Platforms → Last.fm → *Rules* → **Scrobble Tracks Under 30 Seconds** (`scrobble_short_tracks`,
+Settings → Last.fm → *Rules* → **Scrobble Tracks Under 30 Seconds** (`scrobble_short_tracks`,
 default **off**). Last.fm's rule *"The track must be longer than 30 seconds"* is a client-side rule —
 the server does not reject short tracks and has no "too short" ignore code — and every mainstream
 scrobbler honours it, so Lyrimuse does too by default. Turning it on lets short tracks count once
@@ -30,7 +30,7 @@ are never submitted to ListenBrainz, whose behaviour is unchanged either way.
 
 ### 1b. Scrobble point
 
-Settings → Linked Platforms → Last.fm → *Rules* → **Scrobble At** (`lastfm_scrobble_point`, default
+Settings → Last.fm → *Rules* → **Scrobble At** (`lastfm_scrobble_point`, default
 **50%**). How far into a track a play must get before it is scrobbled to Last.fm:
 
 | Setting | Value | Scrobbled when |
@@ -96,7 +96,7 @@ Why there is no external lookup to "canonicalise" names by default:
 
 ## 4. Matching mode
 
-Settings → Linked Platforms → Last.fm → *Rules* → **Matching Mode**
+Settings → Last.fm → *Rules* → **Matching Mode**
 (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
 | Mode | Value | Effect |
@@ -217,7 +217,7 @@ wrong scrobble is a permanent edit to a public page.
 
 **Can I use Lyrimuse without scrobbling?**
 Yes, that's the default — nothing is scrobbled until you connect a Last.fm account in
-Settings → Linked Platforms. Resolving lyrics and artwork is separate: it sends the artist and track
+Settings → Last.fm. Resolving lyrics and artwork is separate: it sends the artist and track
 name to the public lyrics providers (Netease, QQ, Kugou, LRCLIB, AMLL) regardless of
 whether an account is connected. Those sources can be narrowed or disabled in Settings.
 

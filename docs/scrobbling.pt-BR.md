@@ -20,7 +20,7 @@ Esses limites seguem as [diretrizes de scrobbling do Last.fm](https://www.last.f
 
 ### 1a. Músicas com menos de 30 segundos
 
-Ajustes → Serviços conectados → Last.fm → *Regras* → **Scrobble de músicas com menos de 30 segundos** (`scrobble_short_tracks`,
+Ajustes → Last.fm → *Regras* → **Scrobble de músicas com menos de 30 segundos** (`scrobble_short_tracks`,
 **desativado** por padrão). A regra do Last.fm *“The track must be longer than 30 seconds”* (a música precisa ter mais de 30 segundos) é uma regra do lado do cliente:
 o servidor não rejeita músicas curtas nem tem um código de descarte por “curta demais”, e todos os clientes de
 scrobble mais usados a respeitam, então o Lyrimuse também a respeita por padrão. Com a opção ativada, as músicas curtas contam assim
@@ -30,7 +30,7 @@ nunca são enviadas ao ListenBrainz, cujo comportamento não muda em nenhum dos 
 
 ### 1b. Momento do scrobble
 
-Ajustes → Serviços conectados → Last.fm → *Regras* → **Momento do scrobble** (`lastfm_scrobble_point`, padrão
+Ajustes → Last.fm → *Regras* → **Momento do scrobble** (`lastfm_scrobble_point`, padrão
 **50%**). Até que ponto uma música precisa tocar para fazer scrobble no Last.fm:
 
 | Ajuste | Valor | Faz scrobble quando |
@@ -96,7 +96,7 @@ Por que, por padrão, não há busca externa para “normalizar” os nomes:
 
 ## 4. Modo de correspondência
 
-Ajustes → Serviços conectados → Last.fm → *Regras* → **Modo de correspondência**
+Ajustes → Last.fm → *Regras* → **Modo de correspondência**
 (`lastfm_match_mode` em `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
 | Modo | Valor | Efeito |
@@ -217,7 +217,7 @@ scrobble errado é uma edição permanente em uma página pública.
 
 **Posso usar o Lyrimuse sem fazer scrobble?**
 Sim, é o padrão — nenhum scrobble é feito até você conectar uma conta do Last.fm em
-Ajustes → Serviços conectados. Buscar letras e capas é outra coisa: envia o nome do artista e da música
+Ajustes → Last.fm. Buscar letras e capas é outra coisa: envia o nome do artista e da música
 aos provedores públicos de letras (Netease, QQ, Kugou, LRCLIB, AMLL), com ou sem
 conta conectada. Essas fontes de letras podem ser limitadas ou desativadas nos Ajustes.
 

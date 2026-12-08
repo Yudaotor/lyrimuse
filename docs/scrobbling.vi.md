@@ -18,11 +18,11 @@ Các ngưỡng này khớp với [hướng dẫn scrobble của Last.fm](https:/
 
 ### 1a. Bài hát dưới 30 giây
 
-Cài đặt → Dịch vụ liên kết → Last.fm → *Quy tắc* → **Scrobble bài ngắn hơn 30 giây** (`scrobble_short_tracks`, mặc định **tắt**). Quy tắc của Last.fm *“The track must be longer than 30 seconds”* (bài hát phải dài hơn 30 giây) là quy tắc phía máy khách: máy chủ không từ chối bài ngắn và không có mã bỏ qua kiểu “quá ngắn”. Mọi trình scrobble phổ biến đều tuân theo quy tắc này, nên theo mặc định Lyrimuse cũng vậy. Khi bật tùy chọn này, bài ngắn được tính sau khi qua quy tắc phát một nửa (bài 20 giây cần 10 giây). Đây là cài đặt **chỉ dành cho Last.fm**: bài ngắn được scrobble lên Last.fm (và ghi vào nhật ký cục bộ dùng để gửi bù cho Last.fm) nhưng không bao giờ được gửi tới ListenBrainz; hành vi của ListenBrainz vẫn như cũ dù bật hay tắt.
+Cài đặt → Last.fm → *Quy tắc* → **Scrobble bài ngắn hơn 30 giây** (`scrobble_short_tracks`, mặc định **tắt**). Quy tắc của Last.fm *“The track must be longer than 30 seconds”* (bài hát phải dài hơn 30 giây) là quy tắc phía máy khách: máy chủ không từ chối bài ngắn và không có mã bỏ qua kiểu “quá ngắn”. Mọi trình scrobble phổ biến đều tuân theo quy tắc này, nên theo mặc định Lyrimuse cũng vậy. Khi bật tùy chọn này, bài ngắn được tính sau khi qua quy tắc phát một nửa (bài 20 giây cần 10 giây). Đây là cài đặt **chỉ dành cho Last.fm**: bài ngắn được scrobble lên Last.fm (và ghi vào nhật ký cục bộ dùng để gửi bù cho Last.fm) nhưng không bao giờ được gửi tới ListenBrainz; hành vi của ListenBrainz vẫn như cũ dù bật hay tắt.
 
 ### 1b. Thời điểm Scrobble
 
-Cài đặt → Dịch vụ liên kết → Last.fm → *Quy tắc* → **Thời điểm Scrobble** (`lastfm_scrobble_point`, mặc định **50%**). Một bài hát phải phát đến đâu thì mới được scrobble lên Last.fm:
+Cài đặt → Last.fm → *Quy tắc* → **Thời điểm Scrobble** (`lastfm_scrobble_point`, mặc định **50%**). Một bài hát phải phát đến đâu thì mới được scrobble lên Last.fm:
 
 | Cài đặt | Giá trị | Scrobble khi |
 |---|---|---|
@@ -65,7 +65,7 @@ Vì sao theo mặc định không tra cứu bên ngoài để “chuẩn hóa”
 
 ## 4. Chế độ khớp
 
-Cài đặt → Dịch vụ liên kết → Last.fm → *Quy tắc* → **Chế độ khớp**
+Cài đặt → Last.fm → *Quy tắc* → **Chế độ khớp**
 (`lastfm_match_mode` trong `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
 | Chế độ | Giá trị | Tác dụng |
@@ -147,7 +147,7 @@ Trong Lyrimuse, số lượt phát, bảng xếp hạng và số “Lượt phá
 ## 7. Câu hỏi thường gặp
 
 **Có dùng được Lyrimuse mà không scrobble không?**
-Có, đó là mặc định: không có gì được scrobble cho đến khi bạn kết nối tài khoản Last.fm trong Cài đặt → Dịch vụ liên kết. Việc tìm lời bài hát và ảnh bìa là chuyện riêng: việc này gửi tên nghệ sĩ và tên bài tới các nguồn lời bài hát công khai (Netease, QQ, Kugou, LRCLIB, AMLL) dù có kết nối tài khoản hay không. Có thể thu hẹp hoặc tắt các nguồn này trong Cài đặt.
+Có, đó là mặc định: không có gì được scrobble cho đến khi bạn kết nối tài khoản Last.fm trong Cài đặt → Last.fm. Việc tìm lời bài hát và ảnh bìa là chuyện riêng: việc này gửi tên nghệ sĩ và tên bài tới các nguồn lời bài hát công khai (Netease, QQ, Kugou, LRCLIB, AMLL) dù có kết nối tài khoản hay không. Có thể thu hẹp hoặc tắt các nguồn này trong Cài đặt.
 
 **Vì sao cùng một nghệ sĩ xuất hiện hai lần trên hồ sơ Last.fm của tôi?**
 Trình phát của bạn báo hai tên khác nhau, và cả hai đều được gửi đúng như được báo. Lyrimuse gộp chúng trong thống kê của chính nó; muốn gộp trên Last.fm thì phải sửa các lượt scrobble ở đó.

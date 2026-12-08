@@ -28,8 +28,35 @@ public enum LinkedPlatformState: Int, Comparable, Sendable, CaseIterable {
     }
 }
 
-/// 「关联平台」那一行的叠放圆标和行尾提示。平台的名单和顺序在 App 侧 `AccountDestination.linkedPlatforms`。
+/// 「关联平台」那一行的叠放圆标、行尾提示和点了进哪一页。平台的名单和顺序在 App 侧 `AccountDestination.linkedPlatforms`。
+/// 这一行没有自己的页面:点哪个圆标进哪个平台页,点别处进上次停留的那个(`rowTarget`)。见 14 章决策 317、318。
 public enum LinkedPlatforms {
+    /// 上次停在哪个平台页(存那一页的深链路径,如 `account/listenbrainz`)。只是这台机器上的界面状态:`settings:` 前缀不进配置导出。
+    public static let lastPlatformKey = "settings:linkedPlatform"
+
+    /// 点这一行圆标以外的地方、键盘选中这一行、深链 `settings/linked-platforms` 进哪个平台:正停在其中一个平台页时就是它,否则是上次停留的
+    /// 那个,没有记录(或记的平台已不在名单里)时取名单第一个。名单为空时 nil。
+    public static func rowTarget<P: Equatable>(current: P?, remembered: P?, platforms: [P]) -> P? {
+        if let current, platforms.contains(current) { return current }
+        if let remembered, platforms.contains(remembered) { return remembered }
+        return platforms.first
+    }
+
+    /// 指针停在某个圆标上时它放大多少、别的圆标淡到多少。
+    public static let hoverScale: CGFloat = 1.12
+    public static let dimmedOpacity: Double = 0.45
+
+    /// 第 `index` 个圆标此刻的缩放和不透明度:指针停在哪个圆标上(`hovered` 是它的下标),那个放大一点、其余淡一点,告诉用户点下去进的是谁;
+    /// 指针不在圆标上时都原样。
+    public static func emphasis(index: Int, hovered: Int?) -> (scale: CGFloat, opacity: Double) {
+        guard let hovered else { return (1, 1) }
+        return index == hovered ? (hoverScale, 1) : (1, dimmedOpacity)
+    }
+
+    /// 停在某个平台页时,它的圆标外面那圈选中环:线宽和离圆标的缝。
+    public static let selectionRingWidth: CGFloat = 1.5
+    public static let selectionRingGap: CGFloat = 1.5
+
     /// 圆标直径,跟侧栏别的行的 20pt 图标一样大。
     public static let circleSize: CGFloat = 20
     /// 平时相邻两个圆标压住对方的比例(占直径)。

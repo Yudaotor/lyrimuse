@@ -219,9 +219,6 @@ enum SettingsSidebarItem: Hashable {
     case softwareUpdate
     /// 「Last.fm 账号建议」页(仿系统设置「Apple 账户建议」)。侧栏只在有待处理的建议时有一行指向它。
     case lastfmSuggestions
-    /// 「关联平台」总览页(LinkedPlatformsPage)。排进这一行的平台(`AccountDestination.linkedPlatforms`)没有自己的侧栏行,
-    /// 停在它们上面时侧栏亮的是「关联平台」这一行(见 `sidebarSelection`)。
-    case linkedPlatforms
     /// 「实验室」总览页(LabsPage)。住在实验室的几页(`AccountDestination.livesInLabs`)没有自己的侧栏行,
     /// 停在它们上面时侧栏亮的是「实验室」这一行(见 `sidebarSelection`)。
     case labs
@@ -246,7 +243,10 @@ extension SettingsSidebarItem {
             }
         case .softwareUpdate: self = .softwareUpdate
         case .lastfmSuggestions: self = .lastfmSuggestions
-        case .linkedPlatforms: self = .linkedPlatforms
+        // 「关联平台」没有自己的页面:进上次停留的那个平台页,同点侧栏那一行(14 章决策 318)。
+        case .linkedPlatforms:
+            self = .account(.linkedPlatformTarget(current: nil,
+                                                  remembered: UserDefaults.standard.string(forKey: LinkedPlatforms.lastPlatformKey)))
         case .labs: self = .labs
         case .lyricPlugins: self = .lyricPlugins
         }
@@ -263,7 +263,6 @@ extension SettingsSidebarItem {
         case .account(.discord): return "account/" + SettingsDeepLink.Account.discord.rawValue
         case .softwareUpdate: return "software-update"
         case .lastfmSuggestions: return "lastfm-suggestions"
-        case .linkedPlatforms: return SettingsDeepLink.linkedPlatformsPath
         case .labs: return "labs"
         case .lyricPlugins: return SettingsDeepLink.lyricPluginsPath
         }
@@ -296,6 +295,8 @@ struct SettingsView: View {
     // 再跳到上次的分类。见 SettingsTab.restoredLastTab。
     @State private var selection: SettingsSidebarItem? = .tab(SettingsTab.restoredLastTab())
     @AppStorage(SettingsTab.lastTabStorageKey) private var lastTabRaw = SettingsTab.lyrics.rawValue
+    /// 上次停在「关联平台」里哪个平台页(`AccountDestination.linkedPlatformKey`),点那一行圆标以外的地方回到它。
+    @AppStorage(LinkedPlatforms.lastPlatformKey) private var lastLinkedPlatform = ""
     /// 侧栏「播放器」项的警告徽标数据源,随设置窗口出现/消失启停。
     @StateObject private var playerHealth = PlayerHealthMonitor()
     /// 这扇窗口看不看得见。「歌词显示」页的几块预览靠它在被遮住 / 最小化时停表,
@@ -550,14 +551,10 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             .tag(SettingsSidebarItem.account(.lastfm))
             // 「关联平台」固定排在 Last.fm 下面、两行提示前面:提示行有事才出现,排在它们后面它就会跟着上下跳。ListenBrainz、Discord
-            // 都在这一行里,停在它们的页面上时这一行算选中,点它回总览靠这颗按钮(同「实验室」)。见 14 章决策 317。
-            Button { selection = .linkedPlatforms } label: {
-                LinkedPlatformsRow()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .tag(SettingsSidebarItem.linkedPlatforms)
+            // 都在这一行里,没有自己的页面:点哪个圆标进哪个平台页,点别处、键盘选中进上次停留的那个。tag 就是那一页,停在
+            // 平台页时这一行算选中。见 14 章决策 317、318。
+            LinkedPlatformsRow(current: currentLinkedPlatform, rowTarget: linkedPlatformTarget) { selection = .account($0) }
+                .tag(SettingsSidebarItem.account(linkedPlatformTarget))
             if !suggestions.items.isEmpty {
                 // 仿系统设置身份区下面的「Apple 账户建议 ①」:有待处理的建议才有这一行,点了进建议页、这一行亮起来。
                 LastfmSuggestionsSidebarRow(count: suggestions.items.count)
@@ -604,15 +601,25 @@ struct SettingsView: View {
         }
     }
 
+    /// 正停在「关联平台」里的哪个平台页;停在别的页时 nil。
+    private var currentLinkedPlatform: AccountDestination? {
+        if case .account(let destination)? = selection, destination.livesInLinkedPlatforms { return destination }
+        return nil
+    }
+
+    /// 「关联平台」那一行圆标以外的地方点了、键盘选中了进哪个平台页,也是这一行的 tag。
+    private var linkedPlatformTarget: AccountDestination {
+        .linkedPlatformTarget(current: currentLinkedPlatform, remembered: lastLinkedPlatform)
+    }
+
     /// 交给侧栏 List 的选中:停在某一页而侧栏没有它自己那一行时,亮它的上一级(同系统设置进到子页面时侧栏亮着上一级):
-    /// ListenBrainz、Discord 两页亮「关联平台」;实验室的几页亮「实验室」;「软件更新」页在「有软件更新可用」那一行不在时亮「关于」;
-    /// 「Last.fm 账号建议」页在建议处理完、那一行消失后亮 Last.fm 身份行。其余原样。写回时原样写进 `selection`。
-    /// 亮着上一级时 List 不会再写一次选中,所以「关联平台」「实验室」「关于」、身份行这几行都包在按钮里,点了直接写 `selection`。
+    /// 实验室的几页亮「实验室」;「软件更新」页在「有软件更新可用」那一行不在时亮「关于」;「Last.fm 账号建议」页在建议处理完、
+    /// 那一行消失后亮 Last.fm 身份行。其余原样(ListenBrainz、Discord 两页不用换:「关联平台」那一行的 tag 跟着当前平台页走)。
+    /// 写回时原样写进 `selection`。亮着上一级时 List 不会再写一次选中,所以「实验室」「关于」、身份行这几行都包在按钮里,点了直接写 `selection`。
     private var sidebarSelection: Binding<SettingsSidebarItem?> {
         Binding(
             get: {
                 switch selection {
-                case .account(let destination)? where destination.livesInLinkedPlatforms: return .linkedPlatforms
                 case .account(let destination)? where destination.livesInLabs: return .labs
                 case .lyricPlugins?: return .labs
                 case .softwareUpdate? where !updateBadge.isVisible: return .tab(.about)
@@ -668,7 +675,6 @@ struct SettingsView: View {
                 case .tab(.about): AboutSettingsTab()
                 case .softwareUpdate: SoftwareUpdatePage()
                 case .lastfmSuggestions: LastfmSuggestionsPage()
-                case .linkedPlatforms: LinkedPlatformsPage { selection = .account($0) }
                 case .labs: LabsPage(openLyricPlugins: { selection = .lyricPlugins }) { selection = .account($0) }
                 case .lyricPlugins: LyricPluginsPage()
                 case .account(let destination):
@@ -761,8 +767,12 @@ struct SettingsView: View {
         }
         // 记住顶层分类(见 SettingsTab.lastTabStorageKey)。只记 .tab:账号页、实验室的落点由引导页的信箱和深链管。
         // 六个顶层分类都记,包括「关于」——上次停在低频页下次也落在那里,行为可预测。
+        // 「关联平台」里的平台页另记一份(`lastLinkedPlatform`),只管点那一行进哪个平台,不管开窗落在哪。
         .onChange(of: selection) { previous, item in
             if case .tab(let tab)? = item { lastTabRaw = tab.rawValue }
+            if case .account(let destination)? = item, destination.livesInLinkedPlatforms {
+                lastLinkedPlatform = destination.linkedPlatformKey
+            }
             // 选中的那一行从侧栏里消失时,List 会把选中清成 nil:「有软件更新可用」随更新装完 / 跳过而消失、
             // 输入搜索词后侧栏整个换成结果列表都是。页面本身还在,别退成
             // 「选择左侧的设置分类」(清空搜索后也回不来),把选中放回去(此时侧栏没有行亮着)。
@@ -875,7 +885,6 @@ struct SettingsView: View {
         case .account(let destination): return destination.title
         case .softwareUpdate: return L10n.t("软件更新")
         case .lastfmSuggestions: return L10n.t("Last.fm 账号建议")
-        case .linkedPlatforms: return LinkedPlatformsRow.title
         case .labs: return L10n.t("实验室")
         case .lyricPlugins: return L10n.t("实验室") + " › " + L10n.t("自定义歌词来源")
         case nil: return L10n.t("设置")

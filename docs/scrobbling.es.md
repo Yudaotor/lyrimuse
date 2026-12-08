@@ -18,7 +18,7 @@ Estos umbrales coinciden con las [pautas de scrobbling de Last.fm](https://www.l
 
 ### 1a. Canciones de menos de 30 segundos
 
-Ajustes → Plataformas vinculadas → Last.fm → *Reglas* → **Hacer scrobble de canciones de menos de 30 s** (`scrobble_short_tracks`,
+Ajustes → Last.fm → *Reglas* → **Hacer scrobble de canciones de menos de 30 s** (`scrobble_short_tracks`,
 **desactivado** por omisión). La regla de Last.fm *"The track must be longer than 30 seconds"* (la canción debe durar más de 30 segundos) es una regla del lado del cliente:
 el servidor no rechaza las canciones cortas ni tiene un código de descarte por «demasiado corta». Aun así, todos los clientes de scrobble
 habituales la respetan, así que Lyrimuse también lo hace por omisión. Al activarlo, las canciones cortas cuentan en cuanto
@@ -28,7 +28,7 @@ nunca se envían a ListenBrainz, cuyo comportamiento no cambia en ningún caso.
 
 ### 1b. Momento del scrobble
 
-Ajustes → Plataformas vinculadas → Last.fm → *Reglas* → **Momento del scrobble** (`lastfm_scrobble_point`,
+Ajustes → Last.fm → *Reglas* → **Momento del scrobble** (`lastfm_scrobble_point`,
 **50%** por omisión). Hasta dónde debe reproducirse una canción para que se haga scrobble en Last.fm:
 
 | Ajuste | Valor | Se hace scrobble cuando |
@@ -94,7 +94,7 @@ Por qué no hay, por omisión, una búsqueda externa para «normalizar» los nom
 
 ## 4. Modo de coincidencia
 
-Ajustes → Plataformas vinculadas → Last.fm → *Reglas* → **Modo de coincidencia**
+Ajustes → Last.fm → *Reglas* → **Modo de coincidencia**
 (`lastfm_match_mode` en `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
 | Modo | Valor | Efecto |
@@ -215,7 +215,7 @@ scrobble erróneo es una edición permanente de una página pública.
 
 **¿Puedo usar Lyrimuse sin hacer scrobble?**
 Sí, es lo predeterminado: no se hace scrobble de nada hasta que conectas una cuenta de Last.fm en
-Ajustes → Plataformas vinculadas. Obtener letras e ilustraciones es aparte: envía el artista y el nombre
+Ajustes → Last.fm. Obtener letras e ilustraciones es aparte: envía el artista y el nombre
 de la canción a los proveedores públicos de letras (Netease, QQ, Kugou, LRCLIB, AMLL) tanto si hay
 una cuenta conectada como si no. Esas fuentes se pueden limitar o desactivar en Ajustes.
 

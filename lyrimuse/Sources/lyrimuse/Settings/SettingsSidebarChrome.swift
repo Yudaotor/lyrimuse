@@ -4,7 +4,7 @@ import LyrimuseCore
 import SwiftUI
 
 // 设置侧栏的"chrome"组件(整张侧栏按系统「设置」的侧栏重排):
-// 顶部身份区(Last.fm;其下「关联平台」那一行在 LinkedPlatformsPage.swift)、有更新时的提示行、红色计数徽标,以及身份区头像的取图。分类行本身仍在
+// 顶部身份区(Last.fm;其下「关联平台」那一行在 LinkedPlatformsRow.swift)、有更新时的提示行、红色计数徽标,以及身份区头像的取图。分类行本身仍在
 // SettingsView.sidebarLabel,账号行仍是 AccountSidebarRow —— 这里只放系统设置侧栏有、
 // 我们原来没有的那几样东西。
 //

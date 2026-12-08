@@ -41,7 +41,7 @@
 | `/shortcuts` | कीबोर्ड शॉर्टकट | — |
 | `/general` | सामान्य | — |
 | `/about` | जानकारी | — |
-| `/linked-platforms` | लिंक की गई सेवाएँ | — |
+| `/linked-platforms` | लिंक की गई सेवाएँ: पिछली बार खोला गया ListenBrainz या Discord पेज (पहली बार ListenBrainz) | — |
 | `/account/lastfm` | Last.fm | `/stats` आँकड़े, `/chart` चार्ट, `/on-this-day` संगीत का सफ़र, `/settings` नियम |
 | `/account/listenbrainz` | ListenBrainz | `/stats` आँकड़े, `/chart` चार्ट, `/footprint` संगीत का सफ़र, `/settings` नियम |
 | `/account/discord` | Discord | `/display` क्या दिखे, `/buttons` बटन, `/privacy` गोपनीयता |

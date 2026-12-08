@@ -975,13 +975,17 @@ enum DebugDeepLinks {
                 "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState()]
     }
 
-    /// stateFiles.linkedPlatforms:侧栏「关联平台」那一行此刻每个平台的状态和悬停说明那一句、行尾提示报的是哪个平台(没有为 null)。
+    /// stateFiles.linkedPlatforms:侧栏「关联平台」那一行此刻每个平台的状态和悬停说明那一句、行尾提示报的是哪个平台(没有为 null)、
+    /// 记着的上次停留的平台页(`remembered`,没有记录为 null)和点这一行圆标以外的地方进哪个平台(`rowTarget`)。
     private static func linkedPlatformsState() -> [String: Any] {
         let watcher = ListenBrainzSubmitStatusWatcher.shared
         let platforms = LinkedPlatformSnapshot.current(config: ConfigStore.shared, lbInfo: watcher.info, lbBacklog: watcher.backlog)
         let alert = LinkedPlatforms.alertIndex(platforms.map(\.state)).map { platforms[$0] }
+        let remembered = UserDefaults.standard.string(forKey: LinkedPlatforms.lastPlatformKey)
         return ["platforms": platforms.map { ["id": $0.destination.title, "state": $0.state.id, "summary": $0.summary] },
-                "alert": alert.map { ["id": $0.destination.title, "state": $0.state.id] as Any } ?? NSNull()]
+                "alert": alert.map { ["id": $0.destination.title, "state": $0.state.id] as Any } ?? NSNull(),
+                "remembered": remembered as Any? ?? NSNull(),
+                "rowTarget": AccountDestination.linkedPlatformTarget(current: nil, remembered: remembered).title]
     }
 
     /// stateFiles.listenBrainz.backfill:「补交本机记录」此刻画的样子(待补条数、在不在跑、上一次结果)和调试盖法。

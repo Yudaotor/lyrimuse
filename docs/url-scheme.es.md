@@ -41,7 +41,7 @@ Los más habituales se pueden copiar desde **Enlaces profundos**, al final de Aj
 | `/shortcuts` | Atajos de teclado | — |
 | `/general` | General | — |
 | `/about` | Acerca de | — |
-| `/linked-platforms` | Plataformas vinculadas | — |
+| `/linked-platforms` | Plataformas vinculadas: la última página abierta de ListenBrainz o Discord (la primera vez, ListenBrainz) | — |
 | `/account/lastfm` | Last.fm | `/stats` Estadísticas, `/chart` Listas, `/on-this-day` Huella, `/settings` Reglas |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Estadísticas, `/chart` Listas, `/footprint` Huella, `/settings` Reglas |
 | `/account/discord` | Discord | `/display` Mostrar, `/buttons` Botones, `/privacy` Privacidad |

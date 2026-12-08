@@ -1094,9 +1094,11 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:卡顿概况里的设置页 ==")
-        // 名单 = 深链的每一页 + 有分段的页的每个分段(取跟存的值同名的那个链接名,别名不算)。
+        // 名单 = 深链的每一页 + 有分段的页的每个分段(取跟存的值同名的那个链接名,别名不算)。`linked-platforms` 不是一页:
+        // 它进上次停留的平台页,报的是那一页(14 章决策 318)。
         let pagePaths = SettingsDeepLink.tabNames + SettingsDeepLink.Account.allCases.map { "account/" + $0.rawValue }
-            + ["software-update", "lastfm-suggestions", SettingsDeepLink.linkedPlatformsPath, "labs", SettingsDeepLink.lyricPluginsPath]
+            + ["software-update", "lastfm-suggestions", "labs", SettingsDeepLink.lyricPluginsPath]
+        expectEqual(H.settingsPages.contains(SettingsDeepLink.linkedPlatformsPath), false, "设置页: 「关联平台」没有自己的页面,不在名单里")
         func linkName(_ value: String) -> String {
             value.reduce(into: "") { out, ch in out += ch.isUppercase ? "-" + ch.lowercased() : String(ch) }
         }

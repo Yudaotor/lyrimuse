@@ -189,11 +189,21 @@ enum AccountDestination: Hashable, CaseIterable, Identifiable {
         }
     }
 
-    /// 排进侧栏「关联平台」那一行的平台,按圆标从左到右、总览页从上到下的顺序。这几页没有自己的侧栏行,停在上面时侧栏亮
-    /// 「关联平台」。见 14 章决策 317。
+    /// 排进侧栏「关联平台」那一行的平台,按圆标从左到右的顺序。这几页没有自己的侧栏行,停在上面时侧栏亮「关联平台」。
+    /// 见 14 章决策 317、318。
     static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]
 
     var livesInLinkedPlatforms: Bool { Self.linkedPlatforms.contains(self) }
+
+    /// 存进 `LinkedPlatforms.lastPlatformKey` 的名字:这一页的深链路径(`account/listenbrainz`)。
+    var linkedPlatformKey: String { SettingsSidebarItem.account(self).deepLinkPath }
+
+    /// 点「关联平台」那一行圆标以外的地方、键盘选中这一行、深链 `settings/linked-platforms` 进哪个平台页:正停在其中一个平台页
+    /// (`current`)时就是它,否则是上次停留的那个(`remembered`,`LinkedPlatforms.lastPlatformKey` 里存的名字),没有记录时 ListenBrainz。
+    static func linkedPlatformTarget(current: AccountDestination?, remembered: String?) -> AccountDestination {
+        let rememberedPlatform = linkedPlatforms.first { $0.linkedPlatformKey == remembered }
+        return LinkedPlatforms.rowTarget(current: current, remembered: rememberedPlatform, platforms: linkedPlatforms) ?? .listenBrainz
+    }
 }
 
 // 账号图标徽标:Last.fm、ListenBrainz、Discord 用品牌图,网页推送 / 推送提醒用 iconBadge(SF Symbol 白色

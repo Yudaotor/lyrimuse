@@ -18,11 +18,11 @@ Queste soglie corrispondono alle [linee guida di Last.fm sullo scrobbling](https
 
 ### 1a. Brani sotto i 30 secondi
 
-Impostazioni → Servizi collegati → Last.fm → *Regole* → **Scrobble dei brani sotto i 30 secondi** (`scrobble_short_tracks`, **disattivato** per impostazione predefinita). La regola di Last.fm *“The track must be longer than 30 seconds”* (il brano deve durare più di 30 secondi) è una regola lato client: il server non rifiuta i brani brevi e non ha un codice di scarto per “troppo breve”. Tutti i principali client di scrobbling la rispettano, quindi anche Lyrimuse lo fa per impostazione predefinita. Attivando l’opzione, i brani brevi contano non appena superano la regola della metà (un brano di 20 secondi ne richiede 10). È un’impostazione **solo per Last.fm**: i brani brevi vengono scrobblati su Last.fm (e annotati nel registro locale da cui parte il recupero verso Last.fm), ma non vengono mai inviati a ListenBrainz, il cui comportamento resta invariato in ogni caso.
+Impostazioni → Last.fm → *Regole* → **Scrobble dei brani sotto i 30 secondi** (`scrobble_short_tracks`, **disattivato** per impostazione predefinita). La regola di Last.fm *“The track must be longer than 30 seconds”* (il brano deve durare più di 30 secondi) è una regola lato client: il server non rifiuta i brani brevi e non ha un codice di scarto per “troppo breve”. Tutti i principali client di scrobbling la rispettano, quindi anche Lyrimuse lo fa per impostazione predefinita. Attivando l’opzione, i brani brevi contano non appena superano la regola della metà (un brano di 20 secondi ne richiede 10). È un’impostazione **solo per Last.fm**: i brani brevi vengono scrobblati su Last.fm (e annotati nel registro locale da cui parte il recupero verso Last.fm), ma non vengono mai inviati a ListenBrainz, il cui comportamento resta invariato in ogni caso.
 
 ### 1b. Momento dello scrobble
 
-Impostazioni → Servizi collegati → Last.fm → *Regole* → **Momento scrobble** (`lastfm_scrobble_point`, predefinito **50%**). Quanto di un brano deve essere riprodotto prima che venga scrobblato su Last.fm:
+Impostazioni → Last.fm → *Regole* → **Momento scrobble** (`lastfm_scrobble_point`, predefinito **50%**). Quanto di un brano deve essere riprodotto prima che venga scrobblato su Last.fm:
 
 | Impostazione | Valore | Scrobble quando |
 |---|---|---|
@@ -64,7 +64,7 @@ Perché per impostazione predefinita non c’è una ricerca esterna che “norma
 
 ## 4. Modalità di associazione
 
-Impostazioni → Servizi collegati → Last.fm → *Regole* → **Modalità di associazione** (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
+Impostazioni → Last.fm → *Regole* → **Modalità di associazione** (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
 | Modalità | Valore | Effetto |
 |---|---|---|
@@ -139,7 +139,7 @@ All’interno di Lyrimuse, i conteggi degli ascolti, le classifiche e i numeri �
 ## 7. Domande frequenti
 
 **Posso usare Lyrimuse senza fare scrobble?**
-Sì, è l’impostazione predefinita: non viene scrobblato nulla finché non colleghi un account Last.fm in Impostazioni → Servizi collegati. La ricerca di testi e illustrazioni è una cosa separata: invia il nome dell’artista e del brano ai fornitori pubblici di testi (Netease, QQ, Kugou, LRCLIB, AMLL) che un account sia collegato o no. Queste fonti si possono limitare o disattivare in Impostazioni.
+Sì, è l’impostazione predefinita: non viene scrobblato nulla finché non colleghi un account Last.fm in Impostazioni → Last.fm. La ricerca di testi e illustrazioni è una cosa separata: invia il nome dell’artista e del brano ai fornitori pubblici di testi (Netease, QQ, Kugou, LRCLIB, AMLL) che un account sia collegato o no. Queste fonti si possono limitare o disattivare in Impostazioni.
 
 **Perché lo stesso artista compare due volte nel mio profilo Last.fm?**
 Il tuo player ha riportato due nomi diversi, ed entrambi sono stati inviati come riportati. Lyrimuse li unisce nelle sue statistiche; per unirli su Last.fm bisogna modificare lì gli scrobble.

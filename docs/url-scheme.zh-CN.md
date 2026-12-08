@@ -41,7 +41,7 @@
 | `/shortcuts` | 快捷键 | — |
 | `/general` | 通用 | — |
 | `/about` | 关于 | — |
-| `/linked-platforms` | 关联平台 | — |
+| `/linked-platforms` | 关联平台：上次停留的 ListenBrainz 或 Discord 页（第一次是 ListenBrainz） | — |
 | `/account/lastfm` | Last.fm | `/stats` 统计、`/chart` 榜单、`/on-this-day` 足迹、`/settings` 规则 |
 | `/account/listenbrainz` | ListenBrainz | `/stats` 统计、`/chart` 榜单、`/footprint` 足迹、`/settings` 规则 |
 | `/account/discord` | Discord | `/display` 显示内容、`/buttons` 按钮、`/privacy` 隐私 |

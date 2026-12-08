@@ -41,7 +41,7 @@ Les plus courants se copient depuis **Liens profonds**, en bas de Réglages › 
 | `/shortcuts` | Raccourcis clavier | — |
 | `/general` | Général | — |
 | `/about` | À propos | — |
-| `/linked-platforms` | Plateformes liées | — |
+| `/linked-platforms` | Plateformes liées : la page ListenBrainz ou Discord ouverte en dernier (ListenBrainz la première fois) | — |
 | `/account/lastfm` | Last.fm | `/stats` Statistiques, `/chart` Classements, `/on-this-day` Empreinte, `/settings` Règles |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Statistiques, `/chart` Classements, `/footprint` Empreinte, `/settings` Règles |
 | `/account/discord` | Discord | `/display` Affichage, `/buttons` Boutons, `/privacy` Confidentialité |

@@ -2,10 +2,11 @@ import LyrimuseCore
 import SwiftUI
 
 // 设置侧栏的「关联平台」:身份区 Last.fm 下面一行,图标位是 ListenBrainz、Discord 两个叠放的圆标,指针移进这一行时圆标弹开、
-// 各亮一颗连接状态点;点进来是一页总览,每个平台一张卡片,再点进它原来那一页。平台名单在 `AccountDestination.linkedPlatforms`,
-// 状态的严重程度和行尾提示取哪一个在 Core `LinkedPlatforms`。见 14 章决策 51、53、317。
+// 各亮一颗连接状态点。这一行没有自己的页面:点哪个圆标进哪个平台原来那一页,点别处进上次停留的那个。平台名单在
+// `AccountDestination.linkedPlatforms`,状态的严重程度、行尾提示取哪一个、点别处进哪一页在 Core `LinkedPlatforms`。
+// 见 14 章决策 51、53、317、318。
 
-/// 「关联平台」里一个平台此刻的样子。侧栏那一行的状态点、悬停说明、行尾提示和总览页的卡片都从这一份算。
+/// 「关联平台」里一个平台此刻的样子。侧栏那一行的状态点、悬停说明和行尾提示都从这一份算。
 struct LinkedPlatformSnapshot: Identifiable {
     let destination: AccountDestination
     /// 跟账号页页头、实验室卡片同一套判据(`destinationStatus`)。
@@ -35,12 +36,6 @@ struct LinkedPlatformSnapshot: Identifiable {
 
     /// 悬停说明里的一句:「ListenBrainz · @用户名 · 已连接」「Discord · 未连接」。
     var summary: String { LinkedPlatforms.summary(name: destination.title, account: account, state: stateText) }
-
-    /// 总览页卡片行尾的状态:连着时只写「已连接」(账号已写在名字下面),别的照账号页页头。
-    var cardStatus: DestinationStatus {
-        if case .active = status { return .active(L10n.t("已连接")) }
-        return status
-    }
 
     /// 按 `AccountDestination.linkedPlatforms` 的顺序算每个平台。调用方要观察 ConfigStore、ListenBrainzSubmitStatusWatcher、
     /// DiscordPresenceController 和 AppSettings,结果才跟着变。
@@ -83,13 +78,24 @@ extension LinkedPlatformState {
 // MARK: - 侧栏那一行
 
 /// 身份区 Last.fm 下面那一行,仿系统设置 Apple 账户下面的「家人」:图标位是 `AccountDestination.linkedPlatforms` 的圆形平台标志,
-/// 叠在一起;文字「关联平台」。圆圈里只放平台标志,不放你的头像(决策 53)。List 里 tag 为 `.linkedPlatforms`,点了进总览页;停在
-/// 各平台页时这一行照样亮着(`SettingsView.sidebarSelection`)。
+/// 叠在一起;文字「关联平台」。圆圈里只放平台标志,不放你的头像(决策 53)。点哪个圆标进哪个平台页;点圆标以外的地方进
+/// `rowTarget`(上次停留的平台页,`AccountDestination.linkedPlatformTarget`)。List 里 tag 也是 `rowTarget` 那一页,停在平台页时
+/// 这一行照样亮着,当前那个平台的圆标外面多一圈选中环(`current`)。
 ///
-/// 指针移进这一行时圆标带一点弹性地弹开,每个圆标右下角亮一颗状态点(绿 = 已连接、灰 = 未连接、红 = 要动手、橙 = 降级);系统开着
-/// 「减弱动态效果」时不弹开。悬停说明逐个写平台、账号和状态。有平台出问题时行尾挂一枚提示,样式同 Last.fm 那一行的
-/// `LastfmIdentityAlertBadge`,几个平台都有时取最严重的(`LinkedPlatforms.alertIndex`);判据同账号页页头(14 章决策 308、315)。
+/// 指针移进这一行时圆标带一点弹性地弹开,每个圆标右下角亮一颗状态点(绿 = 已连接、灰 = 未连接、红 = 要动手、橙 = 降级);指针停在
+/// 某个圆标上时它放大一点、另一个淡下去,点下去进的就是它。系统开着「减弱动态效果」时不弹开。悬停说明逐个写平台、账号和状态。
+/// 有平台出问题时行尾挂一枚提示,样式同 Last.fm 那一行的 `LastfmIdentityAlertBadge`,几个平台都有时取最严重的
+/// (`LinkedPlatforms.alertIndex`);判据同账号页页头(14 章决策 308、315)。
+///
+/// 圆标是叠在整行按钮上面的几颗按钮(`.overlay`),不嵌在整行按钮的 label 里;整行按钮在图标位只留一块空位。旁白把整行合成一个
+/// 元素:默认动作进 `rowTarget`,另有每个平台一个「打开 …」动作(挂在 `.combine` 上,挂在 `.contain` 上 macOS 会丢)。
 struct LinkedPlatformsRow: View {
+    /// 正停在哪个平台页;停在别的页时 nil。
+    let current: AccountDestination?
+    /// 点圆标以外的地方、旁白默认动作进哪个平台页。
+    let rowTarget: AccountDestination
+    let open: (AccountDestination) -> Void
+
     @ObservedObject private var config = ConfigStore.shared
     @ObservedObject private var lbStatus = ListenBrainzSubmitStatusWatcher.shared
     @ObservedObject private var discord = DiscordPresenceController.shared
@@ -97,8 +103,12 @@ struct LinkedPlatformsRow: View {
     @ObservedObject private var languageSettings = AppSettings.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovering = false
+    /// 指针停在哪个圆标上。
+    @State private var hoveredPlatform: AccountDestination?
     /// `debug/hover-note?q=` 点到了这一行(查询词在标题或悬停说明里):不看指针,当作指针停在这一行上。
     @State private var debugHovering = false
+    /// `debug/hover-note?q=` 的查询词只落在一个平台那一句里时:当作指针停在那个圆标上。
+    @State private var debugHoveredPlatform: AccountDestination?
 
     /// 侧栏宽度按它算(SettingsSidebarWidth)。
     static var title: String { L10n.t("关联平台") }
@@ -107,43 +117,91 @@ struct LinkedPlatformsRow: View {
         let platforms = LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog)
         let alert = LinkedPlatforms.alertIndex(platforms.map(\.state)).map { platforms[$0] }
         let summary = platforms.map(\.summary).joined(separator: "\n")
+        let slotWidth = LinkedPlatforms.iconSlotWidth(count: platforms.count)
+        let slotLeading = LinkedPlatforms.slotLeading(count: platforms.count)
         // 不用 Label:侧栏 List 给 Label 的图标留的是固定 20pt 的一格,更宽的图标往两边溢出、压到文字上。
-        HStack(spacing: 0) {
-            LinkedPlatformsStack(platforms: platforms, expanded: !reduceMotion && (hovering || debugHovering),
-                                 animated: !reduceMotion)
-                .padding(.leading, LinkedPlatforms.slotLeading(count: platforms.count))
-                .padding(.trailing, LinkedPlatforms.textGap)
-            Text(Self.title)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if let alert {
-                LinkedPlatformAlertBadge(platform: alert)
-                    .padding(.leading, 6)
+        Button { open(rowTarget) } label: {
+            HStack(spacing: 0) {
+                Color.clear
+                    .frame(width: slotWidth, height: LinkedPlatforms.circleSize)
+                    .padding(.leading, slotLeading)
+                    .padding(.trailing, LinkedPlatforms.textGap)
+                Text(Self.title)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if let alert {
+                    LinkedPlatformAlertBadge(platform: alert)
+                        .padding(.leading, 6)
+                }
             }
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 5)
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
+        .buttonStyle(.plain)
+        .overlay(alignment: .leading) {
+            LinkedPlatformsStack(platforms: platforms, expanded: !reduceMotion && (hovering || debugHovering),
+                                 animated: !reduceMotion, current: current,
+                                 hovered: hoveredPlatform ?? debugHoveredPlatform, open: open) { destination, inside in
+                if inside {
+                    hoveredPlatform = destination
+                } else if hoveredPlatform == destination {
+                    hoveredPlatform = nil
+                }
+            }
+            .padding(.leading, slotLeading)
+        }
+        .onHover { inside in
+            hovering = inside
+            if !inside { hoveredPlatform = nil }
+        }
         .help(summary)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
         .accessibilityValue(summary)
-        .onAppear { debugHovering = Self.matchesDebugQuery(DebugDeepLinks.hoverNoteQuery, summary: summary) }
+        .accessibilityAction { open(rowTarget) }
+        .modifier(LinkedPlatformAccessibilityActions(platforms: AccountDestination.linkedPlatforms, open: open))
+        .onAppear { applyDebugQuery(DebugDeepLinks.hoverNoteQuery, platforms: platforms, summary: summary) }
         .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.hoverNoteNotification)) { note in
-            debugHovering = Self.matchesDebugQuery(note.object as? String ?? "", summary: summary)
+            applyDebugQuery(note.object as? String ?? "", platforms: platforms, summary: summary)
         }
     }
 
-    private static func matchesDebugQuery(_ query: String, summary: String) -> Bool {
-        !query.isEmpty && (title.contains(query) || summary.contains(query))
+    private func applyDebugQuery(_ query: String, platforms: [LinkedPlatformSnapshot], summary: String) {
+        debugHovering = !query.isEmpty && (Self.title.contains(query) || summary.contains(query))
+        let hits = query.isEmpty ? [] : platforms.filter { $0.summary.contains(query) }
+        debugHoveredPlatform = hits.count == 1 ? hits[0].destination : nil
     }
 }
 
-/// 叠放的平台圆标。平时互相压一点(左边的压在右边上面,压住的地方留一圈缝),弹开时间距变成正的、每个圆标右下角亮状态点。
-/// 宽度按弹开时留(`LinkedPlatforms.iconSlotWidth`),圆标在里面居中,弹开时往两边散开、后面的文字不挪。
+/// 旁白里「关联平台」那一行每个平台一个「打开 ListenBrainz」「打开 Discord」动作。
+private struct LinkedPlatformAccessibilityActions: ViewModifier {
+    let platforms: [AccountDestination]
+    let open: (AccountDestination) -> Void
+
+    func body(content: Content) -> some View {
+        platforms.reduce(AnyView(content)) { view, destination in
+            AnyView(view.accessibilityAction(named: Text(String(format: L10n.t("打开 %@"), destination.title))) {
+                open(destination)
+            })
+        }
+    }
+}
+
+/// 叠放的平台圆标,每个圆标是一颗按钮,点了进那个平台页。平时互相压一点(左边的压在右边上面,压住的地方留一圈缝),弹开时间距变成
+/// 正的、每个圆标右下角亮状态点。宽度按弹开时留(`LinkedPlatforms.iconSlotWidth`),圆标在里面居中,弹开时往两边散开、后面的文字不挪。
+/// 指针停在某个圆标上时它放大一点、别的淡下去(`LinkedPlatforms.emphasis`);`current` 那个外面多一圈选中环,行选中铺着强调色底时
+/// 换成白色。
 struct LinkedPlatformsStack: View {
     let platforms: [LinkedPlatformSnapshot]
     let expanded: Bool
     var animated = true
+    var current: AccountDestination?
+    var hovered: AccountDestination?
+    var open: ((AccountDestination) -> Void)?
+    var onHover: ((AccountDestination, Bool) -> Void)?
+
+    @Environment(\.backgroundProminence) private var backgroundProminence
 
     private static let size = LinkedPlatforms.circleSize
     /// 压住处那圈缝的宽度。
@@ -152,24 +210,48 @@ struct LinkedPlatformsStack: View {
 
     var body: some View {
         let spacing = LinkedPlatforms.spacing(expanded: expanded)
+        let hoveredIndex = hovered.flatMap { target in platforms.firstIndex { $0.destination == target } }
         HStack(spacing: spacing) {
             ForEach(Array(platforms.enumerated()), id: \.element.id) { index, platform in
-                LinkedPlatformBadge(destination: platform.destination, size: Self.size)
-                    .mask { cutout(left: index > 0 ? Self.size + spacing : nil) }
-                    .overlay(alignment: .bottomTrailing) {
-                        Circle()
-                            .fill(platform.state.dotColor)
-                            .frame(width: Self.dot, height: Self.dot)
-                            .offset(x: 1, y: 1)
-                            .scaleEffect(expanded ? 1 : 0.2)
-                            .opacity(expanded ? 1 : 0)
-                    }
-                    .zIndex(Double(platforms.count - index))
+                let emphasis = LinkedPlatforms.emphasis(index: index, hovered: hoveredIndex)
+                // 选中环挂在放大之外:跟着放大会伸出侧栏选中底色的左边。
+                Button { open?(platform.destination) } label: {
+                    circle(platform, index: index, spacing: spacing)
+                        .scaleEffect(emphasis.scale)
+                        .overlay {
+                            if platform.destination == current {
+                                Circle()
+                                    .strokeBorder(backgroundProminence == .increased ? Color.white : Color.accentColor,
+                                                  lineWidth: LinkedPlatforms.selectionRingWidth)
+                                    .padding(-(LinkedPlatforms.selectionRingGap + LinkedPlatforms.selectionRingWidth))
+                            }
+                        }
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .opacity(emphasis.opacity)
+                .onHover { onHover?(platform.destination, $0) }
+                .help(platform.summary)
+                .zIndex(Double(platforms.count - index))
             }
         }
         .frame(width: LinkedPlatforms.iconSlotWidth(count: platforms.count), height: Self.size)
         .animation(animated ? .spring(response: 0.34, dampingFraction: 0.58) : nil, value: expanded)
+        .animation(animated ? .easeOut(duration: 0.12) : nil, value: hoveredIndex)
         .accessibilityHidden(true)
+    }
+
+    private func circle(_ platform: LinkedPlatformSnapshot, index: Int, spacing: CGFloat) -> some View {
+        LinkedPlatformBadge(destination: platform.destination, size: Self.size)
+            .mask { cutout(left: index > 0 ? Self.size + spacing : nil) }
+            .overlay(alignment: .bottomTrailing) {
+                Circle()
+                    .fill(platform.state.dotColor)
+                    .frame(width: Self.dot, height: Self.dot)
+                    .offset(x: 1, y: 1)
+                    .scaleEffect(expanded ? 1 : 0.2)
+                    .opacity(expanded ? 1 : 0)
+            }
     }
 
     /// 遮罩:整块留下,挖掉左边那个圆标(外扩一圈缝)和弹开时状态点外面那一圈。`left` 是左边那个圆标的圆心往左多远,最左边那个为 nil。
@@ -232,38 +314,5 @@ struct LinkedPlatformAlertBadge: View {
             .background(Circle().fill(platform.state.dotColor))
             .help(message)
             .accessibilityLabel(message)
-    }
-}
-
-// MARK: - 总览页
-
-/// 「关联平台」总览页:每个平台一行,图标、名字、账号(没连上写「未连接」)、状态和「›」,点了进那个平台原来的那一页。
-/// 行和分隔线跟实验室总览页同一套(`LabsEntryRow`、`LabsEntryDivider`)。
-struct LinkedPlatformsPage: View {
-    let open: (AccountDestination) -> Void
-
-    @ObservedObject private var config = ConfigStore.shared
-    @ObservedObject private var lbStatus = ListenBrainzSubmitStatusWatcher.shared
-    @ObservedObject private var discord = DiscordPresenceController.shared
-    @ObservedObject private var appSettings = AppSettings.shared
-
-    var body: some View {
-        let platforms = LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog)
-        SettingsPage(title: LinkedPlatformsRow.title) {
-            SettingsCard {
-                ForEach(Array(platforms.enumerated()), id: \.element.id) { index, platform in
-                    if index > 0 { LabsEntryDivider() }
-                    LabsEntryRow(title: platform.destination.title, intro: platform.account ?? platform.stateText,
-                                 action: { open(platform.destination) }) {
-                        LinkedPlatformBadge(destination: platform.destination, size: LabsEntryDivider.iconSize)
-                    } status: {
-                        platform.cardStatus.label
-                    }
-                }
-            }
-            .background { LastfmGlassGlow() }
-        }
-        // 语言切换时整页重建,同实验室总览页。
-        .id(L10n.current)
     }
 }

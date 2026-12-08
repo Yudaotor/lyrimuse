@@ -41,7 +41,7 @@
 | `/shortcuts` | Сочетания клавиш | — |
 | `/general` | Основные | — |
 | `/about` | О программе | — |
-| `/linked-platforms` | Связанные сервисы | — |
+| `/linked-platforms` | Связанные сервисы: последняя открытая страница ListenBrainz или Discord (в первый раз ListenBrainz) | — |
 | `/account/lastfm` | Last.fm | `/stats` Статистика, `/chart` Чарты, `/on-this-day` Хроника, `/settings` Правила |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Статистика, `/chart` Чарты, `/footprint` Хроника, `/settings` Правила |
 | `/account/discord` | Discord | `/display` Показ, `/buttons` Кнопки, `/privacy` Конфиденциальность |

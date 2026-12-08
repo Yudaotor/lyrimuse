@@ -264,8 +264,8 @@ func runListenBrainzStatsTests() {
         // 侧栏:ListenBrainz 不在实验室里,在身份区 Last.fm 下面的「关联平台」那一行里;积压时那一行行尾报橙(14 章决策 315、317)。
         let sidebar = code("lyrimuse/SettingsView.swift")
         let accounts = code("lyrimuse/AccountLinkingTab.swift")
-        let linked = code("lyrimuse/Settings/LinkedPlatformsPage.swift")
-        expectEqual(sourceHas(sidebar, ".tag(SettingsSidebarItem.account(.lastfm)) Button { selection = .linkedPlatforms } label: { LinkedPlatformsRow()")
+        let linked = code("lyrimuse/Settings/LinkedPlatformsRow.swift")
+        expectEqual(sourceHas(sidebar, ".tag(SettingsSidebarItem.account(.lastfm)) LinkedPlatformsRow(current: currentLinkedPlatform, rowTarget: linkedPlatformTarget) { selection = .account($0) }")
                     && sourceHas(accounts, "case .stateRelay: return true case .listenBrainz, .lastfm, .discord, .bark: return false")
                     && sourceHas(accounts, "static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]")
                     && sourceHas(accounts, "if config.isListenBrainzConfigured, lbBacklog > 0 {")

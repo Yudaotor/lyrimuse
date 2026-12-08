@@ -18,11 +18,11 @@ Bu eşikler [Last.fm’in skroplama yönergeleriyle](https://www.last.fm/api/scr
 
 ### 1a. 30 saniyeden kısa parçalar
 
-Ayarlar → Bağlı Hizmetler → Last.fm → *Kurallar* → **30 Saniyeden Kısa Parçaları Skropla** (`scrobble_short_tracks`, saptanmış olarak **kapalı**). Last.fm’in *“The track must be longer than 30 seconds”* (parça 30 saniyeden uzun olmalıdır) kuralı istemci tarafında uygulanan bir kuraldır: sunucu kısa parçaları reddetmez ve “çok kısa” için bir yok sayma kodu da yoktur. Yaygın skroplayıcıların hepsi bu kurala uyar, Lyrimuse da saptanmış olarak uyar. Bu ayarı açarsanız kısa parçalar, yarısı çalınmış olma kuralını geçtiğinde sayılır (20 saniyelik bir parça için 10 saniye yeter). Bu ayar **yalnızca Last.fm** içindir: kısa parçalar Last.fm’e skroplanır (ve Last.fm’e sonradan gönderimi besleyen yerel günlüğe yazılır), ama ListenBrainz’e hiç gönderilmez; ListenBrainz’in davranışı her iki durumda da aynı kalır.
+Ayarlar → Last.fm → *Kurallar* → **30 Saniyeden Kısa Parçaları Skropla** (`scrobble_short_tracks`, saptanmış olarak **kapalı**). Last.fm’in *“The track must be longer than 30 seconds”* (parça 30 saniyeden uzun olmalıdır) kuralı istemci tarafında uygulanan bir kuraldır: sunucu kısa parçaları reddetmez ve “çok kısa” için bir yok sayma kodu da yoktur. Yaygın skroplayıcıların hepsi bu kurala uyar, Lyrimuse da saptanmış olarak uyar. Bu ayarı açarsanız kısa parçalar, yarısı çalınmış olma kuralını geçtiğinde sayılır (20 saniyelik bir parça için 10 saniye yeter). Bu ayar **yalnızca Last.fm** içindir: kısa parçalar Last.fm’e skroplanır (ve Last.fm’e sonradan gönderimi besleyen yerel günlüğe yazılır), ama ListenBrainz’e hiç gönderilmez; ListenBrainz’in davranışı her iki durumda da aynı kalır.
 
 ### 1b. Skroplama zamanı
 
-Ayarlar → Bağlı Hizmetler → Last.fm → *Kurallar* → **Skroplama Zamanı** (`lastfm_scrobble_point`, saptanmış: **%50**). Bir dinlemenin Last.fm’e skroplanması için parçanın ne kadarının çalınmış olması gerektiğini belirler:
+Ayarlar → Last.fm → *Kurallar* → **Skroplama Zamanı** (`lastfm_scrobble_point`, saptanmış: **%50**). Bir dinlemenin Last.fm’e skroplanması için parçanın ne kadarının çalınmış olması gerektiğini belirler:
 
 | Ayar | Değer | Ne zaman skroplanır |
 |---|---|---|
@@ -64,7 +64,7 @@ Adları “standart biçime getirmek” için saptanmış olarak neden dış bir
 
 ## 4. Eşleştirme modu
 
-Ayarlar → Bağlı Hizmetler → Last.fm → *Kurallar* → **Eşleştirme Modu** (`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` içindeki `lastfm_match_mode`):
+Ayarlar → Last.fm → *Kurallar* → **Eşleştirme Modu** (`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` içindeki `lastfm_match_mode`):
 
 | Mod | Değer | Etkisi |
 |---|---|---|
@@ -139,7 +139,7 @@ Lyrimuse içinde dinleme sayıları, listeler ve “N. dinleme” numaraları bu
 ## 7. Sık sorulan sorular
 
 **Lyrimuse’u skroplama olmadan kullanabilir miyim?**
-Evet, saptanmış durum budur: Ayarlar → Bağlı Hizmetler’de bir Last.fm hesabı bağlayana kadar hiçbir şey skroplanmaz. Şarkı sözü ve kapak bulmak ayrı bir iştir: bir hesap bağlı olsun ya da olmasın, sanatçı ve parça adını herkese açık şarkı sözü sağlayıcılarına (Netease, QQ, Kugou, LRCLIB, AMLL) gönderir. Bu kaynaklar Ayarlar’da daraltılabilir veya kapatılabilir.
+Evet, saptanmış durum budur: Ayarlar → Last.fm’de bir Last.fm hesabı bağlayana kadar hiçbir şey skroplanmaz. Şarkı sözü ve kapak bulmak ayrı bir iştir: bir hesap bağlı olsun ya da olmasın, sanatçı ve parça adını herkese açık şarkı sözü sağlayıcılarına (Netease, QQ, Kugou, LRCLIB, AMLL) gönderir. Bu kaynaklar Ayarlar’da daraltılabilir veya kapatılabilir.
 
 **Neden aynı sanatçı Last.fm profilimde iki kez görünüyor?**
 Çalarınız iki farklı ad bildirdi ve ikisi de bildirildiği gibi gönderildi. Lyrimuse bunları kendi istatistiklerinde birleştirir; Last.fm’de birleştirmek için oradaki skroplamaları düzenlemeniz gerekir.

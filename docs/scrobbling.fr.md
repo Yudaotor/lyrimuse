@@ -18,11 +18,11 @@ Ces seuils suivent les [règles de scrobbling de Last.fm](https://www.last.fm/ap
 
 ### 1a. Morceaux de moins de 30 secondes
 
-Réglages → Plateformes liées → Last.fm → *Règles* → **Scrobbler les morceaux de moins de 30 s** (`scrobble_short_tracks`, **désactivé** par défaut). La règle de Last.fm *« The track must be longer than 30 seconds »* (le morceau doit durer plus de 30 secondes) est une règle côté client : le serveur ne rejette pas les morceaux courts et n’a aucun code de refus « trop court ». Tous les scrobblers courants la respectent, et Lyrimuse aussi par défaut. Une fois l’option activée, les morceaux courts comptent dès qu’ils remplissent la règle de la moitié (un morceau de 20 secondes en demande 10). C’est un réglage **propre à Last.fm** : les morceaux courts sont scrobblés vers Last.fm (et notés dans le journal local qui alimente le rattrapage Last.fm), mais jamais envoyés à ListenBrainz, dont le comportement ne change pas dans un cas comme dans l’autre.
+Réglages → Last.fm → *Règles* → **Scrobbler les morceaux de moins de 30 s** (`scrobble_short_tracks`, **désactivé** par défaut). La règle de Last.fm *« The track must be longer than 30 seconds »* (le morceau doit durer plus de 30 secondes) est une règle côté client : le serveur ne rejette pas les morceaux courts et n’a aucun code de refus « trop court ». Tous les scrobblers courants la respectent, et Lyrimuse aussi par défaut. Une fois l’option activée, les morceaux courts comptent dès qu’ils remplissent la règle de la moitié (un morceau de 20 secondes en demande 10). C’est un réglage **propre à Last.fm** : les morceaux courts sont scrobblés vers Last.fm (et notés dans le journal local qui alimente le rattrapage Last.fm), mais jamais envoyés à ListenBrainz, dont le comportement ne change pas dans un cas comme dans l’autre.
 
 ### 1b. Moment du scrobble
 
-Réglages → Plateformes liées → Last.fm → *Règles* → **Moment du scrobble** (`lastfm_scrobble_point`, **50 %** par défaut). La part d’un morceau qui doit être écoutée avant qu’il soit scrobblé vers Last.fm :
+Réglages → Last.fm → *Règles* → **Moment du scrobble** (`lastfm_scrobble_point`, **50 %** par défaut). La part d’un morceau qui doit être écoutée avant qu’il soit scrobblé vers Last.fm :
 
 | Réglage | Valeur | Scrobblé quand |
 |---|---|---|
@@ -64,7 +64,7 @@ Pourquoi il n’y a pas, par défaut, de recherche externe pour « normaliser 
 
 ## 4. Mode de correspondance
 
-Réglages → Plateformes liées → Last.fm → *Règles* → **Mode de correspondance** (`lastfm_match_mode` dans `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`) :
+Réglages → Last.fm → *Règles* → **Mode de correspondance** (`lastfm_match_mode` dans `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`) :
 
 | Mode | Valeur | Effet |
 |---|---|---|
@@ -139,7 +139,7 @@ Dans Lyrimuse, le nombre d’écoutes, les classements et les numéros de « É
 ## 7. Questions fréquentes
 
 **Puis-je utiliser Lyrimuse sans scrobbler ?**
-Oui, c’est le comportement par défaut : rien n’est scrobblé tant que vous n’avez pas connecté de compte Last.fm dans Réglages → Plateformes liées. La recherche des paroles et des illustrations est indépendante : elle envoie le nom de l’artiste et du morceau aux sources de paroles publiques (Netease, QQ, Kugou, LRCLIB, AMLL), qu’un compte soit connecté ou non. Ces sources peuvent être restreintes ou désactivées dans les Réglages.
+Oui, c’est le comportement par défaut : rien n’est scrobblé tant que vous n’avez pas connecté de compte Last.fm dans Réglages → Last.fm. La recherche des paroles et des illustrations est indépendante : elle envoie le nom de l’artiste et du morceau aux sources de paroles publiques (Netease, QQ, Kugou, LRCLIB, AMLL), qu’un compte soit connecté ou non. Ces sources peuvent être restreintes ou désactivées dans les Réglages.
 
 **Pourquoi le même artiste apparaît-il deux fois sur mon profil Last.fm ?**
 Votre lecteur a indiqué deux noms différents, et les deux ont été envoyés tels quels. Lyrimuse les fusionne dans ses propres statistiques ; pour les fusionner sur Last.fm, il faut y modifier les scrobbles.

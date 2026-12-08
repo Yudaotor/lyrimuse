@@ -18,11 +18,11 @@
 
 ### 1a. 30秒未満の曲
 
-設定 → 連携サービス → Last.fm → *ルール* → **30秒未満の曲をScrobble**（`scrobble_short_tracks`、デフォルトは**オフ**）。Last.fmのルール *"The track must be longer than 30 seconds"*（曲は30秒より長くなければならない）はクライアント側のルールです。サーバは短い曲を拒否せず、「短すぎる」という無視コードもありません。それでも主要なScrobbleクライアントはどれもこのルールを守っているため、Lyrimuseもデフォルトでは従います。オンにすると、短い曲も「半分再生」のルールを満たした時点でカウントされます（20秒の曲なら10秒）。これは**Last.fm専用**の設定です。短い曲はLast.fmにScrobbleされ（Last.fmの後から送信に使うローカルログにも記録されます）、ListenBrainzには一切送信されません。ListenBrainz側の動作はどちらの設定でも変わりません。
+設定 → Last.fm → *ルール* → **30秒未満の曲をScrobble**（`scrobble_short_tracks`、デフォルトは**オフ**）。Last.fmのルール *"The track must be longer than 30 seconds"*（曲は30秒より長くなければならない）はクライアント側のルールです。サーバは短い曲を拒否せず、「短すぎる」という無視コードもありません。それでも主要なScrobbleクライアントはどれもこのルールを守っているため、Lyrimuseもデフォルトでは従います。オンにすると、短い曲も「半分再生」のルールを満たした時点でカウントされます（20秒の曲なら10秒）。これは**Last.fm専用**の設定です。短い曲はLast.fmにScrobbleされ（Last.fmの後から送信に使うローカルログにも記録されます）、ListenBrainzには一切送信されません。ListenBrainz側の動作はどちらの設定でも変わりません。
 
 ### 1b. Scrobbleのタイミング
 
-設定 → 連携サービス → Last.fm → *ルール* → **Scrobbleのタイミング**（`lastfm_scrobble_point`、デフォルトは**50%**）。曲をどこまで再生したらLast.fmにScrobbleするかを決めます。
+設定 → Last.fm → *ルール* → **Scrobbleのタイミング**（`lastfm_scrobble_point`、デフォルトは**50%**）。曲をどこまで再生したらLast.fmにScrobbleするかを決めます。
 
 | 設定 | 値 | Scrobbleされるタイミング |
 |---|---|---|
@@ -64,7 +64,7 @@ ListenBrainzへの送信、およびLast.fmの*すべて*モードと*最初の�
 
 ## 4. マッチングモード
 
-設定 → 連携サービス → Last.fm → *ルール* → **マッチングモード**（`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` の `lastfm_match_mode`）：
+設定 → Last.fm → *ルール* → **マッチングモード**（`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` の `lastfm_match_mode`）：
 
 | モード | 値 | 効果 |
 |---|---|---|
@@ -139,7 +139,7 @@ Lyrimuseの中では、再生回数、ランキング、「N回目の再生」�
 ## 7. よくある質問
 
 **ScrobbleなしでLyrimuseを使えますか？**
-はい、それがデフォルトです。設定 → 連携サービスでLast.fmアカウントに接続するまで、何もScrobbleされません。歌詞とアートワークの取得はこれとは別で、アカウントの接続有無にかかわらず、アーティスト名と曲名を公開の歌詞プロバイダ（Netease、QQ、Kugou、LRCLIB、AMLL）に送信します。これらのソースは設定で絞り込んだり、無効にしたりできます。
+はい、それがデフォルトです。設定 → Last.fmでLast.fmアカウントに接続するまで、何もScrobbleされません。歌詞とアートワークの取得はこれとは別で、アカウントの接続有無にかかわらず、アーティスト名と曲名を公開の歌詞プロバイダ（Netease、QQ、Kugou、LRCLIB、AMLL）に送信します。これらのソースは設定で絞り込んだり、無効にしたりできます。
 
 **Last.fmのプロフィールに同じアーティストが2回表示されるのはなぜですか？**
 プレーヤーが2つの異なる名前を報告し、両方とも報告どおりに送信されたためです。Lyrimuseは自身の統計の中ではこれらを統合しますが、Last.fm上で統合するにはLast.fm側でScrobbleを編集する必要があります。

@@ -41,7 +41,7 @@
 | `/shortcuts` | Клавіатурні скорочення | — |
 | `/general` | Загальні | — |
 | `/about` | Про програму | — |
-| `/linked-platforms` | Повʼязані сервіси | — |
+| `/linked-platforms` | Повʼязані сервіси: остання відкрита сторінка ListenBrainz або Discord (уперше ListenBrainz) | — |
 | `/account/lastfm` | Last.fm | `/stats` Статистика, `/chart` Чарти, `/on-this-day` Хроніка, `/settings` Правила |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Статистика, `/chart` Чарти, `/footprint` Хроніка, `/settings` Правила |
 | `/account/discord` | Discord | `/display` Показ, `/buttons` Кнопки, `/privacy` Приватність |

@@ -8,7 +8,8 @@ import LyrimuseCoreBase
 ///     /account/listenbrainz /account/lastfm /account/relay /account/bark /account/discord    账号页
 ///     /software-update       软件更新页(App 侧另认 ?check=1)
 ///     /lastfm-suggestions    Last.fm 账号建议页
-///     /linked-platforms      「关联平台」总览页(ListenBrainz、Discord 两页仍是 /account/listenbrainz、/account/discord)
+///     /linked-platforms      「关联平台」:没有自己的页面,进上次停留的平台页(ListenBrainz 或 Discord,没有记录时 ListenBrainz),
+///                            同点侧栏那一行;两页各自仍是 /account/listenbrainz、/account/discord
 ///     /labs                  「实验室」总览页
 ///     /labs/lyric-plugins    「实验室 › 自定义歌词来源」列表页;/labs/lyric-plugins/add 另弹添加面板(先弹系统文件选择框),
 ///                            /labs/lyric-plugins/add-url 另弹粘贴地址的面板(不带地址参数,地址由用户在面板里填),
@@ -21,7 +22,7 @@ import LyrimuseCoreBase
 public enum SettingsDeepLink: Equatable {
     /// 自定义歌词来源列表页的路径。
     public static let lyricPluginsPath = "labs/lyric-plugins"
-    /// 「关联平台」总览页的路径。
+    /// 「关联平台」的路径(进上次停留的平台页,App 侧 `AccountDestination.linkedPlatformTarget`)。
     public static let linkedPlatformsPath = "linked-platforms"
 
     case tab(String)

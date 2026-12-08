@@ -18,11 +18,11 @@ Diese Schwellen entsprechen den [Scrobbling-Richtlinien von Last.fm](https://www
 
 ### 1a. Titel unter 30 Sekunden
 
-Einstellungen → Verknüpfte Dienste → Last.fm → *Regeln* → **Titel unter 30 Sekunden scrobbeln** (`scrobble_short_tracks`, standardmäßig **aus**). Die Last.fm-Regel *„The track must be longer than 30 seconds“* (der Titel muss länger als 30 Sekunden sein) ist eine clientseitige Regel – der Server lehnt kurze Titel nicht ab und hat keinen Ignorier-Code für „zu kurz“ –, und alle gängigen Scrobbler halten sich daran, also standardmäßig auch Lyrimuse. Schaltest du die Option ein, zählen kurze Titel, sobald sie die Hälfte-Regel erfüllen (ein 20-Sekunden-Titel braucht 10 Sekunden). Die Einstellung gilt **nur für Last.fm**: Kurze Titel werden zu Last.fm gescrobbelt (und im lokalen Protokoll vermerkt, aus dem das Nachreichen bei Last.fm schöpft), aber nie an ListenBrainz übermittelt, dessen Verhalten in beiden Fällen gleich bleibt.
+Einstellungen → Last.fm → *Regeln* → **Titel unter 30 Sekunden scrobbeln** (`scrobble_short_tracks`, standardmäßig **aus**). Die Last.fm-Regel *„The track must be longer than 30 seconds“* (der Titel muss länger als 30 Sekunden sein) ist eine clientseitige Regel – der Server lehnt kurze Titel nicht ab und hat keinen Ignorier-Code für „zu kurz“ –, und alle gängigen Scrobbler halten sich daran, also standardmäßig auch Lyrimuse. Schaltest du die Option ein, zählen kurze Titel, sobald sie die Hälfte-Regel erfüllen (ein 20-Sekunden-Titel braucht 10 Sekunden). Die Einstellung gilt **nur für Last.fm**: Kurze Titel werden zu Last.fm gescrobbelt (und im lokalen Protokoll vermerkt, aus dem das Nachreichen bei Last.fm schöpft), aber nie an ListenBrainz übermittelt, dessen Verhalten in beiden Fällen gleich bleibt.
 
 ### 1b. Scrobble-Zeitpunkt
 
-Einstellungen → Verknüpfte Dienste → Last.fm → *Regeln* → **Scrobbeln bei** (`lastfm_scrobble_point`, standardmäßig **50 %**). Wie weit ein Titel gespielt sein muss, bevor er zu Last.fm gescrobbelt wird:
+Einstellungen → Last.fm → *Regeln* → **Scrobbeln bei** (`lastfm_scrobble_point`, standardmäßig **50 %**). Wie weit ein Titel gespielt sein muss, bevor er zu Last.fm gescrobbelt wird:
 
 | Einstellung | Wert | Gescrobbelt, wenn |
 |---|---|---|
@@ -64,7 +64,7 @@ Warum es standardmäßig keine externe Abfrage gibt, um Namen zu „vereinheitli
 
 ## 4. Abgleichmodus
 
-Einstellungen → Verknüpfte Dienste → Last.fm → *Regeln* → **Abgleichmodus** (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
+Einstellungen → Last.fm → *Regeln* → **Abgleichmodus** (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
 | Modus | Wert | Wirkung |
 |---|---|---|
@@ -139,7 +139,7 @@ Innerhalb von Lyrimuse werden sie bei Wiedergabezahlen, Charts und „Wiedergabe
 ## 7. Häufige Fragen
 
 **Kann ich Lyrimuse ohne Scrobbeln nutzen?**
-Ja, das ist der Standard – es wird nichts gescrobbelt, bis du unter Einstellungen → Verknüpfte Dienste einen Last.fm-Account verbindest. Das Abrufen von Liedtexten und Covern ist davon getrennt: Es sendet Künstler- und Titelnamen an die öffentlichen Liedtextanbieter (Netease, QQ, Kugou, LRCLIB, AMLL), unabhängig davon, ob ein Account verbunden ist. Diese Quellen kannst du in den Einstellungen einschränken oder deaktivieren.
+Ja, das ist der Standard – es wird nichts gescrobbelt, bis du unter Einstellungen → Last.fm einen Last.fm-Account verbindest. Das Abrufen von Liedtexten und Covern ist davon getrennt: Es sendet Künstler- und Titelnamen an die öffentlichen Liedtextanbieter (Netease, QQ, Kugou, LRCLIB, AMLL), unabhängig davon, ob ein Account verbunden ist. Diese Quellen kannst du in den Einstellungen einschränken oder deaktivieren.
 
 **Warum erscheint derselbe Künstler zweimal in meinem Last.fm-Profil?**
 Dein Player hat zwei verschiedene Namen gemeldet, und beide wurden wie gemeldet übermittelt. Lyrimuse führt sie in seiner eigenen Statistik zusammen; um sie auf Last.fm zusammenzuführen, musst du die Scrobbles dort bearbeiten.
