@@ -261,14 +261,16 @@ func runListenBrainzStatsTests() {
                     && sourceHas(service, #"NetworkAuditLog.record(service: "listenbrainz", operation: operation"#)
                     && !sourceBytes(service, contain: "Authorization"), true,
                     "ListenBrainz 统计: 每个请求经限速闸、记请求审计、不带令牌")
-        // 侧栏:ListenBrainz 挪出实验室,排在 Last.fm 身份行下面;积压时橙色。
+        // 侧栏:ListenBrainz 不在实验室里,在身份区 Last.fm 下面的「关联平台」那一行里;积压时那一行行尾报橙(14 章决策 315、317)。
         let sidebar = code("lyrimuse/SettingsView.swift")
         let accounts = code("lyrimuse/AccountLinkingTab.swift")
-        expectEqual(sourceHas(sidebar, ".tag(SettingsSidebarItem.account(.lastfm)) AccountSidebarRow(destination: .listenBrainz) .tag(SettingsSidebarItem.account(.listenBrainz)) LinkedPlatformsRow()")
+        let linked = code("lyrimuse/Settings/LinkedPlatformsPage.swift")
+        expectEqual(sourceHas(sidebar, ".tag(SettingsSidebarItem.account(.lastfm)) Button { selection = .linkedPlatforms } label: { LinkedPlatformsRow()")
                     && sourceHas(accounts, "case .stateRelay: return true case .listenBrainz, .lastfm, .discord, .bark: return false")
+                    && sourceHas(accounts, "static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]")
                     && sourceHas(accounts, "if config.isListenBrainzConfigured, lbBacklog > 0 {")
-                    && sourceHas(accounts, "lbBacklog: lbStatus.backlog, notifyLatest: notifyLog.latestByChannel)"), true,
-                    "侧栏: ListenBrainz 在身份区 Last.fm 下面、不在实验室里,待重发积压报橙")
+                    && sourceHas(linked, "LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog)"), true,
+                    "侧栏: ListenBrainz 在身份区「关联平台」里、不在实验室里,待重发积压报橙")
         // 引擎写的待重发队列文件名、入队时刻字段跟 App 读的一样。
         let engine = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse-engine")
         func engineCode(_ name: String) -> String { (try? String(contentsOf: engine.appendingPathComponent(name), encoding: .utf8)) ?? "" }

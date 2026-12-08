@@ -111,7 +111,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
         "account/listenbrainz", "account/listenbrainz/stats", "account/listenbrainz/chart", "account/listenbrainz/footprint", "account/listenbrainz/settings", "account/relay", "account/bark",
         "account/lastfm", "account/lastfm/stats", "account/lastfm/chart", "account/lastfm/on-this-day", "account/lastfm/settings",
         "account/discord", "account/discord/display", "account/discord/buttons", "account/discord/privacy",
-        "software-update", "lastfm-suggestions", "labs", "labs/lyric-plugins",
+        "software-update", "lastfm-suggestions", "linked-platforms", "labs", "labs/lyric-plugins",
     ]
 
     /// 深链路径 + 那一页存的分段取值(`SettingsDeepLink.sectionTable` 里的值)→ `settingsPages` 里的取值。

@@ -41,6 +41,7 @@ Die gängigsten kannst du unter **Deep Links** unten in Einstellungen › Tastat
 | `/shortcuts` | Tastaturkurzbefehle | — |
 | `/general` | Allgemein | — |
 | `/about` | Über | — |
+| `/linked-platforms` | Verknüpfte Dienste | — |
 | `/account/lastfm` | Last.fm | `/stats` Statistik, `/chart` Charts, `/on-this-day` Spuren, `/settings` Regeln |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Statistik, `/chart` Charts, `/footprint` Spuren, `/settings` Regeln |
 | `/account/discord` | Discord | `/display` Anzeige, `/buttons` Buttons, `/privacy` Datenschutz |

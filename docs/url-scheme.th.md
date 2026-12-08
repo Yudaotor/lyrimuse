@@ -41,6 +41,7 @@
 | `/shortcuts` | ปุ่มลัดแป้นพิมพ์ | — |
 | `/general` | ทั่วไป | — |
 | `/about` | เกี่ยวกับ | — |
+| `/linked-platforms` | บริการที่เชื่อมต่อ | — |
 | `/account/lastfm` | Last.fm | `/stats` สถิติ, `/chart` ชาร์ต, `/on-this-day` ย้อนรอย, `/settings` กฎ |
 | `/account/listenbrainz` | ListenBrainz | `/stats` สถิติ, `/chart` ชาร์ต, `/footprint` ย้อนรอย, `/settings` กฎ |
 | `/account/discord` | Discord | `/display` สิ่งที่แสดง, `/buttons` ปุ่ม, `/privacy` ความเป็นส่วนตัว |

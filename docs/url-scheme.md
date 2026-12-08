@@ -41,6 +41,7 @@ The common ones can be copied from **Deep Links** at the bottom of Settings › 
 | `/shortcuts` | Keyboard Shortcuts | — |
 | `/general` | General | — |
 | `/about` | About | — |
+| `/linked-platforms` | Linked Platforms | — |
 | `/account/lastfm` | Last.fm | `/stats` Stats, `/chart` Charts, `/on-this-day` Footprint, `/settings` Rules |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Stats, `/chart` Charts, `/footprint` Footprint, `/settings` Rules |
 | `/account/discord` | Discord | `/display` What's Shown, `/buttons` Buttons, `/privacy` Privacy |

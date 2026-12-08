@@ -1096,7 +1096,7 @@ func runTelemetryTests() {
         print("\n== 遥测:卡顿概况里的设置页 ==")
         // 名单 = 深链的每一页 + 有分段的页的每个分段(取跟存的值同名的那个链接名,别名不算)。
         let pagePaths = SettingsDeepLink.tabNames + SettingsDeepLink.Account.allCases.map { "account/" + $0.rawValue }
-            + ["software-update", "lastfm-suggestions", "labs", SettingsDeepLink.lyricPluginsPath]
+            + ["software-update", "lastfm-suggestions", SettingsDeepLink.linkedPlatformsPath, "labs", SettingsDeepLink.lyricPluginsPath]
         func linkName(_ value: String) -> String {
             value.reduce(into: "") { out, ch in out += ch.isUppercase ? "-" + ch.lowercased() : String(ch) }
         }

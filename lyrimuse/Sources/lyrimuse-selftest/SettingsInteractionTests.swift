@@ -1254,6 +1254,82 @@ func runSettingsInteractionTests() {
                     "设置深链(契约): URL 回调按路径翻页(带分段时先去掉分段)")
     }
 
+    // ---- 侧栏「关联平台」:ListenBrainz、Discord 并成一行,点进总览页再进各平台页(见 14 章决策 317) ----
+    do {
+        print("\n== 侧栏「关联平台」 ==")
+        expectEqual(LinkedPlatforms.alertIndex([.connected, .notConnected]), nil, "关联平台提示: 连着或没连都不挂")
+        expectEqual(LinkedPlatforms.alertIndex([]), nil, "关联平台提示: 没有平台不挂")
+        expectEqual(LinkedPlatforms.alertIndex([.degraded, .notConnected]), 0, "关联平台提示: 只有 ListenBrainz 积压就报它(橙)")
+        expectEqual(LinkedPlatforms.alertIndex([.connected, .actionNeeded]), 1, "关联平台提示: 只有 Discord 出问题就报它")
+        expectEqual(LinkedPlatforms.alertIndex([.degraded, .actionNeeded]), 1, "关联平台提示: 两个都有时取更严重的(红压过橙,不管谁排前面)")
+        expectEqual(LinkedPlatforms.alertIndex([.actionNeeded, .degraded]), 0, "关联平台提示: 红在前面也是报红")
+        expectEqual(LinkedPlatforms.alertIndex([.degraded, .degraded]), 0, "关联平台提示: 一样严重取排在前面的")
+        expectEqual(LinkedPlatforms.alertIndex([.actionNeeded, .actionNeeded]), 0, "关联平台提示: 都是红也取排在前面的")
+        expectEqual(LinkedPlatformState.allCases.filter(\.raisesAlert), [.degraded, .actionNeeded],
+                    "关联平台提示: 只有降级(橙)和要动手(红)挂提示,没连不算问题")
+        expectEqual(LinkedPlatforms.summary(name: "ListenBrainz", account: "@rob", state: "已连接"), "ListenBrainz · @rob · 已连接",
+                    "关联平台悬停说明: 平台 · 账号 · 状态")
+        expectEqual([LinkedPlatforms.summary(name: "Discord", account: nil, state: "未连接"), LinkedPlatforms.summary(name: "Discord", account: "", state: "未连接")],
+                    ["Discord · 未连接", "Discord · 未连接"], "关联平台悬停说明: 没有账号时省掉中间那段")
+        expectEqual(LinkedPlatforms.spacing(expanded: false) < 0 && LinkedPlatforms.spacing(expanded: true) > 0, true, "叠放圆标: 平时互相压一点,弹开时留缝")
+        expectEqual(LinkedPlatforms.stackWidth(count: 2, expanded: false), 34, "叠放圆标: 两个 20pt 圆标平时压掉 30%")
+        expectEqual(LinkedPlatforms.iconSlotWidth(count: 2), LinkedPlatforms.stackWidth(count: 2, expanded: true), "叠放圆标: 图标位按弹开时留,弹开前后文字不挪")
+        expectEqual([LinkedPlatforms.iconSlotWidth(count: 1), LinkedPlatforms.iconSlotWidth(count: 0)], [20, 20], "叠放圆标: 只有一个平台时跟别的行的图标一样宽")
+        expectEqual([LinkedPlatforms.slotLeading(count: 1), LinkedPlatforms.slotLeading(count: 2) + (LinkedPlatforms.iconSlotWidth(count: 2) - LinkedPlatforms.stackWidth(count: 2, expanded: false)) / 2],
+                    [LinkedPlatforms.labelIconInset, LinkedPlatforms.labelIconInset], "叠放圆标: 平时最左边那个圆标跟别的行的图标左对齐")
+        expectEqual(LinkedPlatforms.textOffset(count: 2), LinkedPlatforms.slotLeading(count: 2) + LinkedPlatforms.iconSlotWidth(count: 2) + LinkedPlatforms.textGap, "叠放圆标: 文字接在按弹开时留的图标位后面")
+        expectEqual(SettingsDeepLink(path: "/linked-platforms"), .linkedPlatforms, "设置深链: 关联平台总览页")
+        expectEqual(SettingsDeepLink(path: "/Linked-Platforms/"), .linkedPlatforms, "设置深链: 关联平台总览页大小写不敏感、末尾斜杠照认")
+        expectEqual(SettingsDeepLink.pagePath(of: "/linked-platforms/whatever"), "/linked-platforms", "设置深链: 总览页后面多一段照样翻到总览页")
+        expectEqual(SettingsDeepLink(path: "/account/listenbrainz"), .account(.listenbrainz), "设置深链: ListenBrainz 页的路径不变")
+
+        let appDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse")
+        func appSource(_ name: String) -> String {
+            (try? String(contentsOf: appDir.appendingPathComponent(name), encoding: .utf8)) ?? ""
+        }
+        let view = appSource("SettingsView.swift")
+        let accounts = appSource("AccountLinkingTab.swift")
+        let linked = appSource("Settings/LinkedPlatformsPage.swift")
+        let rows = sourceBody("@ViewBuilder private var sidebarSections: some View", in: view)
+        expectEqual(!rows.isEmpty && rows.components(separatedBy: "LinkedPlatformsRow()").count - 1 == 1
+                        && !sourceBytes(rows, contain: ".listenBrainz") && !sourceBytes(rows, contain: ".discord"), true,
+                    "关联平台(契约): 侧栏只剩一行「关联平台」,ListenBrainz、Discord 没有自己的行")
+        expectEqual(sourceHas(rows, "Button { selection = .linkedPlatforms } label: { LinkedPlatformsRow() .frame(maxWidth: .infinity, alignment: .leading) .contentShape(Rectangle()) } .buttonStyle(.plain) .tag(SettingsSidebarItem.linkedPlatforms)"),
+                    true, "关联平台(契约): 这一行 tag 是总览页、包在按钮里,停在平台页时点它回总览")
+        expectEqual(sourceHas(accounts, "static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]")
+                        && sourceHas(linked, "AccountDestination.linkedPlatforms.map { destination in"), true,
+                    "关联平台(契约): 圆标从左到右、总览页从上到下都是 ListenBrainz、Discord")
+        expectEqual(sourceHas(sourceBody("private var sidebarSelection: Binding<SettingsSidebarItem?>", in: view),
+                              "case .account(let destination)? where destination.livesInLinkedPlatforms: return .linkedPlatforms"), true,
+                    "关联平台(契约): 停在 ListenBrainz、Discord 页时侧栏亮「关联平台」")
+        expectEqual(sourceHas(view, "case .linkedPlatforms: self = .linkedPlatforms")
+                        && sourceHas(view, "case .linkedPlatforms: return SettingsDeepLink.linkedPlatformsPath")
+                        && sourceHas(view, "case .linkedPlatforms: LinkedPlatformsPage { selection = .account($0) }")
+                        && sourceHas(view, "case .listenbrainz: self = .account(.listenBrainz)")
+                        && sourceHas(view, "case .discord: self = .account(.discord)"), true,
+                    "关联平台(契约): 总览页深链往返,点卡片进平台页;ListenBrainz、Discord 的深链照旧直达各自的页")
+        expectEqual(sourceHas(view, "case .account(let destination) where destination.livesInLinkedPlatforms: return LinkedPlatformsRow.title + \" › \" + destination.title"),
+                    true, "关联平台(契约): 平台页的标题栏写「关联平台 › 平台」")
+        expectEqual(sourceHas(view, "case .account(let destination) where destination.livesInLabs: return L10n.t(\"实验室\") + \" › \" + destination.title")
+                        && sourceHas(view, "case .lyricPlugins: return L10n.t(\"实验室\") + \" › \" + L10n.t(\"自定义歌词来源\")"),
+                    true, "标题栏(契约): 实验室的子页同样带上一级「实验室 › …」")
+        let directEntries: [(String, String, Int)] = [("MenuBar/MenuBarPanel.swift", "requestSettings(.account(.listenBrainz))", 2),
+                                                      ("MenuBar/MenuBarPanel.swift", "requestSettings(.account(.discord))", 1),
+                                                      ("Settings/LastfmAccountSuggestions.swift", "requestSettings(.account(.listenBrainz))", 1),
+                                                      ("Settings/UnknownPlayerNotifier.swift", "requestSettings(.account(.listenBrainz))", 1)]
+        for (file, call, count) in directEntries {
+            expectEqual(appSource(file).components(separatedBy: call).count - 1 >= count, true,
+                        "关联平台(契约): \(file) 照旧直达平台页(\(call))")
+        }
+        let row = sourceBody("struct LinkedPlatformsRow: View {", in: linked)
+        expectEqual(sourceHas(row, "let alert = LinkedPlatforms.alertIndex(platforms.map(\\.state)).map { platforms[$0] }")
+                        && sourceHas(row, "LinkedPlatformsStack(platforms: platforms, expanded: !reduceMotion && (hovering || debugHovering), animated: !reduceMotion) .padding(.leading, LinkedPlatforms.slotLeading(count: platforms.count))")
+                        && sourceHas(row, ".help(summary)"), true,
+                    "关联平台(契约): 行尾提示取最严重的,减弱动态效果时不弹开,悬停说明逐个写平台")
+        expectEqual(sourceBytes(linked, contain: "LastfmStatsService.shared"), false, "关联平台(契约): 不碰 Last.fm 统计服务")
+    }
+
     // ---- 编辑台工具栏单独一层玻璃容器:整页容器里的玻璃共享取色,不隔开会染上预览的颜色(见 14 章决策 115) ----
     do {
         let appDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -1277,13 +1353,13 @@ func runSettingsInteractionTests() {
     // ---- 设置窗侧栏:宽度放得下当前语言最长的那一行、收不起来(见 14 章决策 58) ----
     do {
         let zh: [W.Row] = [.label("歌词"), .labelWithBadge("播放器"), .label("歌词显示"), .label("快捷键"), .label("通用"),
-                           .label("关于"), .label("关联平台"), .account("ListenBrainz"), .account("网页推送"),
+                           .label("关于"), .linkedPlatforms("关联平台", count: 2), .account("网页推送"),
                            .account("推送提醒"), .badge("有软件更新可用"), .badge("Last.fm 账号建议"),
                            .identityTitle("连接 Last.fm"), .identitySubtitle("同步播放记录"),
                            .identitySubtitle("Last.fm 账号")]
         let en: [W.Row] = [.label("Lyrics"), .labelWithBadge("Player"), .label("Lyrics Display"),
-                           .label("Keyboard Shortcuts"), .label("General"), .label("About"), .label("Linked Platforms"),
-                           .account("ListenBrainz"), .account("Web Push"), .account("Push Alerts"),
+                           .label("Keyboard Shortcuts"), .label("General"), .label("About"),
+                           .linkedPlatforms("Linked Platforms", count: 2), .account("Web Push"), .account("Push Alerts"),
                            .badge("Software Update Available"), .badge("Last.fm Account Suggestions"),
                            .identityTitle("Connect Last.fm"), .identitySubtitle("Scrobble your listens"),
                            .identitySubtitle("Last.fm Account")]
@@ -1303,6 +1379,11 @@ func runSettingsInteractionTests() {
                     "设置侧栏宽度: 带徽标的行 = 16 + 文字 + 38 + 16")
         expectEqual(enWidth, W.fitting([.badge("Last.fm Account Suggestions")], sizeMode: 0),
                     "设置侧栏宽度: 英文由最长那行(Last.fm Account Suggestions)定")
+        expectEqual(W.fitting([.linkedPlatforms(long, count: 2)], sizeMode: 0),
+                    (16 + LinkedPlatforms.textOffset(count: 2) + width(long, 13) + 34 + 16 + 2).rounded(.up),
+                    "设置侧栏宽度: 「关联平台」= 16 + 文字起点(按弹开时的图标位)+ 文字 + 行尾提示 34 + 16")
+        expectEqual(W.fitting([.linkedPlatforms(long, count: 2)], sizeMode: 0) > W.fitting([.linkedPlatforms(long, count: 1)], sizeMode: 0),
+                    true, "设置侧栏宽度: 「关联平台」多一个平台就宽一点")
         expectEqual(W.fitting([.label(long)], sizeMode: 3), (44 + width(long, 15) + 16 + 2).rounded(.up),
                     "设置侧栏宽度: 侧栏「大」档图标行文字 15pt、从 44pt 起")
         expectEqual(W.fitting([.label(long)], sizeMode: 1), W.fitting([.label(long)], sizeMode: 0),

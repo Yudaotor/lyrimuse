@@ -219,6 +219,9 @@ enum SettingsSidebarItem: Hashable {
     case softwareUpdate
     /// 「Last.fm 账号建议」页(仿系统设置「Apple 账户建议」)。侧栏只在有待处理的建议时有一行指向它。
     case lastfmSuggestions
+    /// 「关联平台」总览页(LinkedPlatformsPage)。排进这一行的平台(`AccountDestination.linkedPlatforms`)没有自己的侧栏行,
+    /// 停在它们上面时侧栏亮的是「关联平台」这一行(见 `sidebarSelection`)。
+    case linkedPlatforms
     /// 「实验室」总览页(LabsPage)。住在实验室的几页(`AccountDestination.livesInLabs`)没有自己的侧栏行,
     /// 停在它们上面时侧栏亮的是「实验室」这一行(见 `sidebarSelection`)。
     case labs
@@ -243,6 +246,7 @@ extension SettingsSidebarItem {
             }
         case .softwareUpdate: self = .softwareUpdate
         case .lastfmSuggestions: self = .lastfmSuggestions
+        case .linkedPlatforms: self = .linkedPlatforms
         case .labs: self = .labs
         case .lyricPlugins: self = .lyricPlugins
         }
@@ -259,6 +263,7 @@ extension SettingsSidebarItem {
         case .account(.discord): return "account/" + SettingsDeepLink.Account.discord.rawValue
         case .softwareUpdate: return "software-update"
         case .lastfmSuggestions: return "lastfm-suggestions"
+        case .linkedPlatforms: return SettingsDeepLink.linkedPlatformsPath
         case .labs: return "labs"
         case .lyricPlugins: return SettingsDeepLink.lyricPluginsPath
         }
@@ -531,7 +536,7 @@ struct SettingsView: View {
 
     /// 平时(不在搜索)的侧栏内容,按系统「设置」的侧栏排布(对照表见
     /// Settings/SettingsSidebarChrome.swift 头注):
-    ///   ① 身份区(Last.fm 头像 + 用户名,其下 ListenBrainz、「关联平台」各一行)+ 有待处理建议时的「Last.fm 账号建议」行 + 有新版本时的「有软件更新可用」行;
+    ///   ① 身份区(Last.fm 头像 + 用户名,其下「关联平台」一行:ListenBrainz、Discord)+ 有待处理建议时的「Last.fm 账号建议」行 + 有新版本时的「有软件更新可用」行;
     ///   ② 六个分类和「推送提醒」(排在「通用」前面,行尾带推送状态),分组之间只留空白、不加小标题 —— 系统设置的侧栏没有这种标题;
     ///   ③ 「实验室」单独一组、一行普通分类,点进去是总览页(LabsPage)。别改回可折叠的 Section:折叠标题是一行淡灰小字,
     ///      看不出能点,而且每次开窗都是收起的,里面的功能不翻就不知道有。见 14 章决策 106。
@@ -544,13 +549,15 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .tag(SettingsSidebarItem.account(.lastfm))
-            // ListenBrainz 跟 Last.fm 一样是记收听的账号,排在 Last.fm 下面、「关联平台」上面;普通行高,行尾只在出问题时挂状态图标
-            // (令牌被拒红、待重发积压橙,同 AccountSidebarRow)。见 14 章决策 315。
-            AccountSidebarRow(destination: .listenBrainz)
-                .tag(SettingsSidebarItem.account(.listenBrainz))
-            // 「关联平台」固定排在账号行下面、两行提示前面:提示行有事才出现,排在它们后面它就会跟着上下跳。
-            LinkedPlatformsRow()
-                .tag(SettingsSidebarItem.account(.discord))
+            // 「关联平台」固定排在 Last.fm 下面、两行提示前面:提示行有事才出现,排在它们后面它就会跟着上下跳。ListenBrainz、Discord
+            // 都在这一行里,停在它们的页面上时这一行算选中,点它回总览靠这颗按钮(同「实验室」)。见 14 章决策 317。
+            Button { selection = .linkedPlatforms } label: {
+                LinkedPlatformsRow()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .tag(SettingsSidebarItem.linkedPlatforms)
             if !suggestions.items.isEmpty {
                 // 仿系统设置身份区下面的「Apple 账户建议 ①」:有待处理的建议才有这一行,点了进建议页、这一行亮起来。
                 LastfmSuggestionsSidebarRow(count: suggestions.items.count)
@@ -598,13 +605,14 @@ struct SettingsView: View {
     }
 
     /// 交给侧栏 List 的选中:停在某一页而侧栏没有它自己那一行时,亮它的上一级(同系统设置进到子页面时侧栏亮着上一级):
-    /// 实验室的几页亮「实验室」;「软件更新」页在「有软件更新可用」那一行不在时亮「关于」;「Last.fm 账号建议」页在
-    /// 建议处理完、那一行消失后亮 Last.fm 身份行。其余原样。写回时原样写进 `selection`。
-    /// 亮着上一级时 List 不会再写一次选中,所以「实验室」「关于」、身份行这三行都包在按钮里,点了直接写 `selection`。
+    /// ListenBrainz、Discord 两页亮「关联平台」;实验室的几页亮「实验室」;「软件更新」页在「有软件更新可用」那一行不在时亮「关于」;
+    /// 「Last.fm 账号建议」页在建议处理完、那一行消失后亮 Last.fm 身份行。其余原样。写回时原样写进 `selection`。
+    /// 亮着上一级时 List 不会再写一次选中,所以「关联平台」「实验室」「关于」、身份行这几行都包在按钮里,点了直接写 `selection`。
     private var sidebarSelection: Binding<SettingsSidebarItem?> {
         Binding(
             get: {
                 switch selection {
+                case .account(let destination)? where destination.livesInLinkedPlatforms: return .linkedPlatforms
                 case .account(let destination)? where destination.livesInLabs: return .labs
                 case .lyricPlugins?: return .labs
                 case .softwareUpdate? where !updateBadge.isVisible: return .tab(.about)
@@ -660,6 +668,7 @@ struct SettingsView: View {
                 case .tab(.about): AboutSettingsTab()
                 case .softwareUpdate: SoftwareUpdatePage()
                 case .lastfmSuggestions: LastfmSuggestionsPage()
+                case .linkedPlatforms: LinkedPlatformsPage { selection = .account($0) }
                 case .labs: LabsPage(openLyricPlugins: { selection = .lyricPlugins }) { selection = .account($0) }
                 case .lyricPlugins: LyricPluginsPage()
                 case .account(let destination):
@@ -834,7 +843,7 @@ struct SettingsView: View {
         var rows: [SettingsSidebarWidth.Row] = SettingsTab.allCases.map {
             $0 == .player ? .labelWithBadge($0.title) : .label($0.title)
         }
-        rows.append(.label(LinkedPlatformsRow.title))
+        rows.append(.linkedPlatforms(LinkedPlatformsRow.title, count: AccountDestination.linkedPlatforms.count))
         rows.append(.account(LabsSidebarRow.title))
         rows.append(.account(AccountDestination.bark.title))
         rows += [.badge(SoftwareUpdateSidebarRow.title), .badge(LastfmSuggestionsSidebarRow.title),
@@ -855,14 +864,20 @@ struct SettingsView: View {
     private var sidebarExtraWidth: CGFloat { sidebarWidth - SettingsSidebarWidth.designWidth }
     private var windowMinWidth: CGFloat { SettingsSidebarWidth.windowMinWidth(sidebarWidth, language: L10n.current) }
 
+    /// 标题栏「设置」后面那一段。侧栏没有自己那一行的子页带上一级:「关联平台 › ListenBrainz」「实验室 › 网页推送」。
     private var selectedCategoryTitle: String {
         switch selection {
         case .tab(let tab): return tab.title
+        case .account(let destination) where destination.livesInLinkedPlatforms:
+            return LinkedPlatformsRow.title + " › " + destination.title
+        case .account(let destination) where destination.livesInLabs:
+            return L10n.t("实验室") + " › " + destination.title
         case .account(let destination): return destination.title
         case .softwareUpdate: return L10n.t("软件更新")
         case .lastfmSuggestions: return L10n.t("Last.fm 账号建议")
+        case .linkedPlatforms: return LinkedPlatformsRow.title
         case .labs: return L10n.t("实验室")
-        case .lyricPlugins: return L10n.t("自定义歌词来源")
+        case .lyricPlugins: return L10n.t("实验室") + " › " + L10n.t("自定义歌词来源")
         case nil: return L10n.t("设置")
         }
     }

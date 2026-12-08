@@ -41,6 +41,7 @@ Sık kullanılanları Ayarlar › Klavye Kestirmeleri sayfasının altındaki **
 | `/shortcuts` | Klavye Kestirmeleri | — |
 | `/general` | Genel | — |
 | `/about` | Hakkında | — |
+| `/linked-platforms` | Bağlı Hizmetler | — |
 | `/account/lastfm` | Last.fm | `/stats` İstatistikler, `/chart` Listeler, `/on-this-day` Geçmişe Bakış, `/settings` Kurallar |
 | `/account/listenbrainz` | ListenBrainz | `/stats` İstatistikler, `/chart` Listeler, `/footprint` Geçmişe Bakış, `/settings` Kurallar |
 | `/account/discord` | Discord | `/display` Gösterilenler, `/buttons` Düğmeler, `/privacy` Gizlilik |

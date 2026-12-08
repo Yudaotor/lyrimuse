@@ -180,14 +180,20 @@ enum AccountDestination: Hashable, CaseIterable, Identifiable {
         }
     }
 
-    /// 住在侧栏的「实验室」里(总览页 LabsPage 列出它们)。Last.fm、ListenBrainz、Discord 在顶上的身份区,推送提醒是分类组里的一行。
-    /// ListenBrainz 不在实验室里(14 章决策 315)。
+    /// 住在侧栏的「实验室」里(总览页 LabsPage 列出它们)。Last.fm 是顶上的身份区,ListenBrainz、Discord 在它下面的「关联平台」里,
+    /// 推送提醒是分类组里的一行。ListenBrainz 不在实验室里(14 章决策 315)。
     var livesInLabs: Bool {
         switch self {
         case .stateRelay: return true
         case .listenBrainz, .lastfm, .discord, .bark: return false
         }
     }
+
+    /// 排进侧栏「关联平台」那一行的平台,按圆标从左到右、总览页从上到下的顺序。这几页没有自己的侧栏行,停在上面时侧栏亮
+    /// 「关联平台」。见 14 章决策 317。
+    static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]
+
+    var livesInLinkedPlatforms: Bool { Self.linkedPlatforms.contains(self) }
 }
 
 // 账号图标徽标:Last.fm、ListenBrainz、Discord 用品牌图,网页推送 / 推送提醒用 iconBadge(SF Symbol 白色

@@ -41,6 +41,7 @@
 | `/shortcuts` | Сочетания клавиш | — |
 | `/general` | Основные | — |
 | `/about` | О программе | — |
+| `/linked-platforms` | Связанные сервисы | — |
 | `/account/lastfm` | Last.fm | `/stats` Статистика, `/chart` Чарты, `/on-this-day` Хроника, `/settings` Правила |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Статистика, `/chart` Чарты, `/footprint` Хроника, `/settings` Правила |
 | `/account/discord` | Discord | `/display` Показ, `/buttons` Кнопки, `/privacy` Конфиденциальность |

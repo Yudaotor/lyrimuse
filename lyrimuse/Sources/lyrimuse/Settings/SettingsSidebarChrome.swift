@@ -4,7 +4,7 @@ import LyrimuseCore
 import SwiftUI
 
 // 设置侧栏的"chrome"组件(整张侧栏按系统「设置」的侧栏重排):
-// 顶部身份区(Last.fm 与其下「关联平台」那一行)、有更新时的提示行、红色计数徽标,以及身份区头像的取图。分类行本身仍在
+// 顶部身份区(Last.fm;其下「关联平台」那一行在 LinkedPlatformsPage.swift)、有更新时的提示行、红色计数徽标,以及身份区头像的取图。分类行本身仍在
 // SettingsView.sidebarLabel,账号行仍是 AccountSidebarRow —— 这里只放系统设置侧栏有、
 // 我们原来没有的那几样东西。
 //
@@ -96,33 +96,6 @@ struct LastfmIdentityRow: View {
                     .offset(y: 1)
             }
         }
-    }
-}
-
-// MARK: - 关联平台
-
-/// 身份区 Last.fm 下面那一行,仿系统设置 Apple 账户下面的「家人」:图标位是一排圆形平台标志(现在只有 Discord),文字「关联平台」。
-/// Last.fm 是主账号,其余平台都排进这一行;圆圈里只放平台标志,不放你的头像。List 里 tag 为 `.account(.discord)`,点了直接进
-/// Discord 页;再接平台时这一行改成先进一页总览。见 14 章决策 51、53。
-struct LinkedPlatformsRow: View {
-    // 手动切语言时这一行要重画。
-    @ObservedObject private var languageSettings = AppSettings.shared
-
-    static let circleSize: CGFloat = 20
-    /// 侧栏宽度按它算(SettingsSidebarWidth)。
-    static var title: String { L10n.t("关联平台") }
-
-    var body: some View {
-        Label {
-            Text(Self.title)
-                .lineLimit(1)
-        } icon: {
-            HStack(spacing: -Self.circleSize * 0.3) {
-                accountIconBadge(.discord, size: Self.circleSize, cornerRadius: Self.circleSize / 2)
-            }
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -289,7 +262,7 @@ struct SidebarCountBadge: View {
     }
 }
 
-/// 身份区 Last.fm 那一行行尾的提示:跟 `SidebarCountBadge` 同样大小的圆,里面一个白色感叹号,红色 = Scrobble 停了、要用户动手,
+/// 身份区 Last.fm 那一行行尾的提示(「关联平台」那一行的 `LinkedPlatformAlertBadge` 照它画):跟 `SidebarCountBadge` 同样大小的圆,里面一个白色感叹号,红色 = Scrobble 停了、要用户动手,
 /// 橙色 = 只是降级。悬停说明和旁白是同一句(`LastfmAccountAlert.message`),整行合并朗读时接在副标题后面。
 struct LastfmIdentityAlertBadge: View {
     let alert: LastfmAccountAlert

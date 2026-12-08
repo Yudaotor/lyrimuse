@@ -975,6 +975,15 @@ enum DebugDeepLinks {
                 "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState()]
     }
 
+    /// stateFiles.linkedPlatforms:侧栏「关联平台」那一行此刻每个平台的状态和悬停说明那一句、行尾提示报的是哪个平台(没有为 null)。
+    private static func linkedPlatformsState() -> [String: Any] {
+        let watcher = ListenBrainzSubmitStatusWatcher.shared
+        let platforms = LinkedPlatformSnapshot.current(config: ConfigStore.shared, lbInfo: watcher.info, lbBacklog: watcher.backlog)
+        let alert = LinkedPlatforms.alertIndex(platforms.map(\.state)).map { platforms[$0] }
+        return ["platforms": platforms.map { ["id": $0.destination.title, "state": $0.state.id, "summary": $0.summary] },
+                "alert": alert.map { ["id": $0.destination.title, "state": $0.state.id] as Any } ?? NSNull()]
+    }
+
     /// stateFiles.listenBrainz.backfill:「补交本机记录」此刻画的样子(待补条数、在不在跑、上一次结果)和调试盖法。
     private static func listenBrainzBackfillState() -> [String: Any] {
         let service = ListenBrainzBackfillService.shared
@@ -1203,6 +1212,7 @@ enum DebugDeepLinks {
                 "engineNetworkDown": LocalPlaybackSource.shared.engineNetworkDown,
                 "engineNotRunning": LocalPlaybackSource.shared.engineNotRunning,
                 "listenBrainz": listenBrainzState(),
+                "linkedPlatforms": linkedPlatformsState(),
                 "relayPush": String(describing: RelayPushStatusWatcher.shared.verdict),
                 "lastfmStats": LastfmStatsService.shared.debugState,
                 "lastfmLocalRecent": LastfmLocalRecentStore.shared.debugState,

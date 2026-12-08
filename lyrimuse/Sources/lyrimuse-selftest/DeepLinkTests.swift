@@ -1764,6 +1764,7 @@ func runDeepLinkTests() {
     do {
         let all: [LyrimuseDeepLink] = [
             .settings(path: "/lyrics/manage", checkForUpdates: false), .settings(path: "/software-update", checkForUpdates: true),
+            .settings(path: "/linked-platforms", checkForUpdates: false),
             .lyricsManager, .lyricsManagerSongVersions(key: nil, showEvidence: false),
             .lyricsManagerSongVersions(key: "方大同|为妳写的歌|橙月", showEvidence: false),
             .lyricsManagerSongVersions(key: "daniel caesar & mustafa|never enough|toronto 2014", showEvidence: false),
@@ -2116,7 +2117,7 @@ func runDeepLinkTests() {
         let names = LyrimuseAction.allCases.map(\.linkName) + LyrimuseDeepLink.extraActionNames
         let modes = LyrimuseDeepLink.playModeNames.keys.sorted()
         let pages = SettingsDeepLink.tabNames.map { "/" + $0 } + SettingsDeepLink.Account.allCases.map { "/account/" + $0.rawValue }
-            + ["/software-update", "/lastfm-suggestions", "/labs"]
+            + ["/software-update", "/lastfm-suggestions", "/linked-platforms", "/labs"]
         // 分段别名(web-lyrics、obs 跳到同页的另一个分段)不写进对外文档。
         let sections = SettingsDeepLink.sectionTable.values.flatMap { $0.values.keys }
             .filter { !["web-lyrics", "obs"].contains($0) }.map { "/" + $0 }

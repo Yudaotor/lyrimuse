@@ -41,6 +41,7 @@ Os mais comuns podem ser copiados em **Deep links**, no fim de Ajustes › Atalh
 | `/shortcuts` | Atalhos de teclado | — |
 | `/general` | Geral | — |
 | `/about` | Sobre | — |
+| `/linked-platforms` | Serviços conectados | — |
 | `/account/lastfm` | Last.fm | `/stats` Estatísticas, `/chart` Paradas, `/on-this-day` Pegada, `/settings` Regras |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Estatísticas, `/chart` Paradas, `/footprint` Pegada, `/settings` Regras |
 | `/account/discord` | Discord | `/display` Exibição, `/buttons` Botões, `/privacy` Privacidade |

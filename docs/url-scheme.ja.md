@@ -41,6 +41,7 @@
 | `/shortcuts` | キーボードショートカット | — |
 | `/general` | 一般 | — |
 | `/about` | 情報 | — |
+| `/linked-platforms` | 連携サービス | — |
 | `/account/lastfm` | Last.fm | `/stats` 統計、`/chart` ランキング、`/on-this-day` 足跡、`/settings` ルール |
 | `/account/listenbrainz` | ListenBrainz | `/stats` 統計、`/chart` ランキング、`/footprint` 足跡、`/settings` ルール |
 | `/account/discord` | Discord | `/display` 表示内容、`/buttons` ボタン、`/privacy` プライバシー |

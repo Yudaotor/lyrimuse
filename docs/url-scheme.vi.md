@@ -41,6 +41,7 @@ Các liên kết thông dụng có thể sao chép từ mục **Deep link** ở 
 | `/shortcuts` | Phím tắt | — |
 | `/general` | Cài đặt chung | — |
 | `/about` | Giới thiệu | — |
+| `/linked-platforms` | Dịch vụ liên kết | — |
 | `/account/lastfm` | Last.fm | `/stats` Thống kê, `/chart` Bảng xếp hạng, `/on-this-day` Dấu chân, `/settings` Quy tắc |
 | `/account/listenbrainz` | ListenBrainz | `/stats` Thống kê, `/chart` Bảng xếp hạng, `/footprint` Dấu chân, `/settings` Quy tắc |
 | `/account/discord` | Discord | `/display` Nội dung, `/buttons` Nút, `/privacy` Quyền riêng tư |
