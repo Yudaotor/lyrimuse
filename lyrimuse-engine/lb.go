@@ -275,6 +275,12 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 	// 纯本地 CPU/分配,不产生请求,但对"用不到这个功能的人应当完全无感"这条来说仍是多余的。
 	//
 	// dry-run 是例外:`-dry-run` 的全部用途就是"让我看看会发出去什么",没 token 也得照印。
+	//
+	// 「提交收听到 ListenBrainz」关着时一条都不发,排在令牌判断前面。各调用方在前面已经各自挡过,这里兜住
+	// 请求排队期间刚关掉的那几条。
+	if lbSubmitPaused() && !c.dryRun {
+		return "", errLBSubmitPaused
+	}
 	if c.apiToken() == "" && !c.dryRun {
 		if listenType == "single" && c.apiUser() != "" && credentialVaultUnreadable() {
 			return "", errListenCredentialsUnavailable
@@ -288,6 +294,11 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 		for _, k := range []string{"lyrics", "lyrics_tr", "lyrics_roma", "lyrics_yrc"} {
 			delete(meta.AdditionalInfo, k)
 		}
+	}
+	// 写法(lbwritemode.go):先查一次 MusicBrainz 录音(限时,查不到按原样),再按当前写法改写。
+	if listenType == "single" || listenType == "playing_now" {
+		c.prefetchLBLookup(ctx, meta)
+		meta = applyLBWriteMode(meta)
 	}
 	body, err := lbSubmitBody(listenType, listenedAt, meta)
 	if err != nil {

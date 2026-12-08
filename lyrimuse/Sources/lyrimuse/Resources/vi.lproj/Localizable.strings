@@ -337,6 +337,7 @@
 "上屏延迟" = "Độ trễ hiển thị";
 "上方" = "Bên trên";
 "上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效" = "“Scrobble lên Last.fm” ở trên đang tắt, các cài đặt ở đây tạm thời không có tác dụng";
+"上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效" = "“Gửi lượt nghe lên ListenBrainz” ở trên đang tắt, các cài đặt ở đây tạm thời không có tác dụng";
 "上期名称" = "Tên kỳ trước";
 "上期次数" = "Lượt phát kỳ trước";
 "上次保存：%@" = "Lưu lần cuối lúc %@";
@@ -830,6 +831,7 @@
 "反馈问题…" = "Báo cáo sự cố…";
 "发布于 %@" = "Phát hành: %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "Tên nghệ sĩ và tên bài gửi lên Last.fm\nThông minh: dùng cách viết có nhiều người nghe nhất trên Last.fm, nếu không khớp thì gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP”\nTùy chỉnh: đặt riêng tên bài và nghệ sĩ\nNguyên bản: gửi đúng nội dung trình phát báo";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "Tên nghệ sĩ, tên bài và tên album gửi lên ListenBrainz\nThông minh: liên kết mục MusicBrainz, tên nghệ sĩ và tên bài gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP”\nKhớp: liên kết mục MusicBrainz và dùng cách viết của mục đó, nếu MusicBrainz chưa có thì gửi nguyên như cũ\nNguyên bản: gửi đúng nội dung trình phát báo";
 "发送匿名使用数据" = "Gửi dữ liệu sử dụng ẩn danh";
 "发送测试" = "Gửi thử";
 "发送过于频繁，已被限流" = "Gửi quá nhiều, đã bị giới hạn tốc độ";
@@ -1412,6 +1414,7 @@
 "开启动态封面" = "Bật ảnh bìa động";
 "开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源" = "Khi bật, nguồn này và các nguồn lời bài hát khác có thể xác nhận lẫn nhau. Dành cho nguồn tự cung cấp lời thay vì chuyển tiếp lời từ nguồn khác";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Khi bật, mọi báo cáo nghe nhạc đều gửi đến đây; sau đó có thể chỉnh theo từng báo cáo trong “Báo cáo nghe nhạc”";
+"开启后播放过半即提交" = "Khi bật, gửi khi phát quá nửa bài";
 "开启后播放过半即记录；Last.fm 官方规则不记录" = "Khi bật, ghi Scrobble khi phát quá nửa; quy tắc chính thức của Last.fm không ghi các bài này";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Khi bật, mọi trình phát tích hợp và ứng dụng trong “Ứng dụng khác” đều được nhận diện";
 "开启后，Discord 资料卡和好友列表中将显示正在收听的歌曲。如好友无法看到，请在 Discord 的「用户设置 › 活动隐私」中开启活动状态分享" = "Khi bật, bài hát bạn đang nghe sẽ hiện trên hồ sơ Discord và trong danh sách bạn bè. Nếu bạn bè không thấy, hãy bật chia sẻ trạng thái hoạt động trong Discord ở “Cài đặt người dùng › Quyền riêng tư hoạt động”";
@@ -1658,7 +1661,10 @@
 "推送记录" = "Lịch sử gửi";
 "描边粗细" = "Độ dày viền";
 "描边颜色" = "Màu viền";
+"提交收听到 ListenBrainz" = "Gửi lượt nghe lên ListenBrainz";
 "提交收听的播放器" = "Trình phát được gửi";
+"提交时机" = "Thời điểm gửi";
+"提交短于 30 秒的曲目" = "Gửi bài ngắn hơn 30 giây";
 "提供更多歌词类型：%@" = "Cung cấp thêm loại lời bài hát: %@";
 "提供的歌词类型" = "Loại lời bài hát";
 "提前" = "Sớm hơn";
@@ -1686,6 +1692,7 @@
 "搜这首" = "Tìm bài hát này";
 "撤销" = "Hoàn tác";
 "播放/暂停" = "Phát/Tạm dừng";
+"播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" = "Phát đến đâu thì gửi một lượt nghe\n50%: phát một nửa hoặc 4 phút, tùy điều kiện nào đến trước (quy tắc chính thức của ListenBrainz)\n75% / 90%: phát đến tỷ lệ tương ứng\nHết bài: chỉ gửi khi phát hết bài, chuyển bài giữa chừng thì không gửi";
 "播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录" = "Phát đến đâu thì ghi một lần Scrobble\n50%: phát một nửa hoặc 4 phút, tùy điều kiện nào đến trước (quy tắc chính thức của Last.fm)\n75% / 90%: phát đến tỷ lệ tương ứng\nHết bài: chỉ ghi khi phát hết bài, chuyển bài giữa chừng thì không ghi";
 "播放器" = "Trình phát";
 "播放器原始写法：%@" = "Tên gốc từ trình phát: %@";
@@ -1709,6 +1716,7 @@
 "播放记录" = "Lịch sử phát";
 "播放过的歌曲将显示在这里" = "Bài hát đã phát sẽ hiện ở đây";
 "播放进度" = "Vị trí phát";
+"收听仅记录在本机，开启后可补交" = "Lượt nghe chỉ được ghi trên máy, bật lại để gửi bù";
 "收听历史" = "Lịch sử nghe";
 "收听提交失败，%@ 首待重发" = "Gửi lượt nghe không thành công, %@ lượt chờ gửi lại";
 "收听时段" = "Giờ nghe nhạc";
@@ -2112,7 +2120,6 @@
 "本机" = "Máy này";
 "本机 IP 不在机器人的白名单中" = "IP của máy này không có trong danh sách cho phép của bot";
 "本机上传的收听" = "Scrobble gửi từ máy Mac này";
-"本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Máy này chỉ ghi lượt nghe khi chưa kết nối Last.fm; lượt nghe cũ hơn có thể nhập từ Last.fm trên trang web ListenBrainz";
 "本机地址" = "Địa chỉ cục bộ";
 "本机学到的署名" = "Tên học được trên máy Mac này";
 "本机已记录 %@ 首" = "Đã lưu %@ lượt phát trên máy này";
@@ -2120,6 +2127,7 @@
 "本机或局域网主机须指定端口" = "Máy chủ trên máy Mac này hoặc trong mạng cục bộ phải ghi rõ cổng";
 "本机文件" = "Tệp cục bộ";
 "本机翻译所需的系统语言包" = "Gói ngôn ngữ hệ thống cần cho dịch trên máy";
+"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Máy này ghi lượt nghe khi chưa kết nối Last.fm và lượt nghe chưa gửi lên ListenBrainz; lượt nghe cũ hơn có thể nhập từ Last.fm trên trang web ListenBrainz";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "Lần này “%@” không phản hồi nên chưa thay đổi để tránh hạ cấp nhầm, hãy thử lại sau";
 "本轮候选明细已不可用" = "Chi tiết kết quả của lượt này không còn khả dụng";
 "本轮共查询 %d 组" = "Vòng này truy vấn %d nhóm";

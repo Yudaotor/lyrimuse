@@ -370,6 +370,7 @@
 "上屏延迟" = "Atraso de exibição";
 "上方" = "Acima";
 "上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效" = "“Scrobble no Last.fm” acima está desativado, então estes ajustes não têm efeito agora";
+"上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效" = "“Enviar audições ao ListenBrainz” acima está desativado, então estes ajustes não têm efeito agora";
 "上期名称" = "Período anterior";
 "上期次数" = "Reproduções anteriores";
 "上次保存：%@" = "Salvo pela última vez às %@";
@@ -888,6 +889,7 @@
 "反馈问题…" = "Comunicar problema…";
 "发布于 %@" = "Publicada em %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "O artista e o título enviados ao Last.fm\nInteligente: usa a grafia mais ouvida no Last.fm, ou envia como está quando não há correspondência. Álbuns perdem “ - Single” / “ - EP”\nPersonalizado: defina título e artista separadamente\nBruto: envia exatamente o que o player informa";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "O artista, o título e o álbum enviados ao ListenBrainz\nInteligente: vincula a entrada do MusicBrainz e envia artista e título como estão. Álbuns perdem “ - Single” / “ - EP”\nCorrespondência: vincula a entrada do MusicBrainz e usa a grafia dela, ou envia como está quando o MusicBrainz não a tem\nBruto: envia exatamente o que o player informa";
 "发送匿名使用数据" = "Compartilhar dados de uso anônimos";
 "发送测试" = "Enviar teste";
 "发送过于频繁，已被限流" = "Limite atingido: mensagens demais";
@@ -1497,6 +1499,7 @@
 "开启动态封面" = "Ativar capa animada";
 "开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源" = "Quando ativada, esta fonte e as outras fontes de letras podem confirmar umas às outras. Indicada para uma fonte que fornece as próprias letras em vez de repassar as de outra";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Quando ativado, todos os relatórios de audição são enviados para cá; ajuste por relatório em “Relatórios de audição”";
+"开启后播放过半即提交" = "Quando ativado, essas músicas são enviadas ao chegar à metade";
 "开启后播放过半即记录；Last.fm 官方规则不记录" = "Quando ativado, essas músicas fazem scrobble ao chegar à metade. As regras oficiais do Last.fm as ignoram";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Quando ativado, todos os players integrados e os apps em “Outros apps” são detectados";
 "开启后，Discord 资料卡和好友列表中将显示正在收听的歌曲。如好友无法看到，请在 Discord 的「用户设置 › 活动隐私」中开启活动状态分享" = "Quando ativado, a música que você está ouvindo aparece no seu perfil do Discord e na lista de amigos. Se seus amigos não a virem, vá em Configurações de usuário › Privacidade de atividade no Discord e ative o compartilhamento de atividade";
@@ -1747,7 +1750,10 @@
 "推送记录" = "Histórico de envios";
 "描边粗细" = "Espessura do contorno";
 "描边颜色" = "Cor do contorno";
+"提交收听到 ListenBrainz" = "Enviar audições ao ListenBrainz";
 "提交收听的播放器" = "Players enviados";
+"提交时机" = "Momento do envio";
+"提交短于 30 秒的曲目" = "Enviar músicas com menos de 30 segundos";
 "提供更多歌词类型：%@" = "Oferece mais tipos de letra: %@";
 "提供的歌词类型" = "Tipos de letra";
 "提前" = "Adiantar";
@@ -1776,6 +1782,7 @@
 "搜这首" = "Buscar esta música";
 "撤销" = "Desfazer";
 "播放/暂停" = "Reproduzir/Pausar";
+"播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" = "Quanto de uma música precisa tocar para enviar a audição\n50%: metade da música ou 4 minutos, o que vier primeiro (regra do ListenBrainz)\n75% / 90%: essa parte da música\nNo fim: só quando tocada até o fim; músicas puladas não são enviadas";
 "播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录" = "Quanto de uma música precisa tocar para fazer scrobble\n50%: metade da música ou 4 minutos, o que vier primeiro (regra do Last.fm)\n75% / 90%: essa parte da música\nNo fim: só quando tocada até o fim; músicas puladas não fazem scrobble";
 "播放器" = "Player";
 "播放器原始写法：%@" = "Segundo o player: %@";
@@ -1799,6 +1806,7 @@
 "播放记录" = "Histórico de reprodução";
 "播放过的歌曲将显示在这里" = "As músicas que você tocar aparecerão aqui automaticamente";
 "播放进度" = "Posição de reprodução";
+"收听仅记录在本机，开启后可补交" = "As audições ficam neste Mac e podem ser enviadas depois que você ativar";
 "收听历史" = "Histórico de reproduções";
 "收听提交失败，%@ 首待重发" = "Falha no envio; %@ audições aguardando reenvio";
 "收听提交失败，%@ 首待重发#one" = "Falha no envio; %@ audição aguardando reenvio";
@@ -2208,7 +2216,6 @@
 "本机" = "Este Mac";
 "本机 IP 不在机器人的白名单中" = "O IP deste Mac não está na lista de permitidos do bot";
 "本机上传的收听" = "Scrobbles enviados deste Mac";
-"本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Este Mac só guarda audições enquanto o Last.fm não está conectado; importe as anteriores do Last.fm no site do ListenBrainz";
 "本机地址" = "Endereço local";
 "本机学到的署名" = "Crédito aprendido neste Mac";
 "本机已记录 %@ 首" = "Reproduções salvas neste Mac: %@";
@@ -2217,6 +2224,7 @@
 "本机或局域网主机须指定端口" = "Hosts neste Mac ou na rede local precisam indicar a porta";
 "本机文件" = "Arquivo local";
 "本机翻译所需的系统语言包" = "Idiomas do sistema usados na tradução no dispositivo";
+"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Este Mac guarda as audições feitas sem o Last.fm conectado e as não enviadas ao ListenBrainz; importe as anteriores do Last.fm no site do ListenBrainz";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” não respondeu nesta rodada, então nada foi alterado para evitar uma piora. Tente mais tarde";
 "本轮候选明细已不可用" = "Os detalhes dos resultados desta rodada não estão mais disponíveis";
 "本轮共查询 %d 组" = "%d grupos de consultas nesta rodada";

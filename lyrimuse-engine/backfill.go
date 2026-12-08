@@ -193,9 +193,9 @@ func backfillWanted(f listenLogFold, l listenLogLine, user string, cutoff int64,
 	}
 	// 本地复核一遍"算不算一次收听"—— 不信任日志一定干净(可能被手工编辑过,或是
 	// 旧版本写下的)。
-	// 短曲目按**当前**开关判(tooShortToScrobble):开关开着时写下的短曲目记录,关掉后再
+	// 短曲目按**当前**开关判(tooShortForLastfm):开关开着时写下的短曲目记录,关掉后再
 	// 回填会被这里筛掉——回填是把"现在也算收听"的记录补上去,不是复刻当时的口径。
-	if tooShortToScrobble(l.DUR) {
+	if tooShortForLastfm(l.DUR) {
 		return backfillSkip
 	}
 	if l.UTS < cutoff {
@@ -212,12 +212,16 @@ type listenLogFold struct {
 	quarantined map[int64]int64
 	// 还隔离着的 → 隔离那一行记的账号("q" 行的 U;老版本写的行没有,为空)。
 	quarantinedBy map[int64]string
-	// lbDone:ListenBrainz 已有的("b" 行,或 "l" 行带 B=1);lbRejected:ListenBrainz 拒收过的("bx" 行)。只给 backfill-listenbrainz 用。
+	// lbDone:ListenBrainz 已有的("b" 行,或 "l" 行带 B=1);lbRejected:ListenBrainz 拒收过的("bx" 行);lbNotDue:没到
+	// ListenBrainz 自己的提交时点的("bn" 行)。只给 backfill-listenbrainz 用。
 	lbDone     map[int64]bool
 	lbRejected map[int64]bool
+	lbNotDue   map[int64]bool
 }
 
 func foldListenLog(lines []listenLogLine) listenLogFold {
+	// plain:这个 uts 记过不带 M 的 "l" 行;onlyM:submitted 只是 M=1 行带来的(没有 "s" 回执)。
+	plain, onlyM := map[int64]bool{}, map[int64]bool{}
 	f := listenLogFold{
 		listens:       make(map[int64]listenLogLine, len(lines)),
 		submitted:     make(map[int64]bool, len(lines)),
@@ -225,6 +229,7 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 		quarantinedBy: map[int64]string{},
 		lbDone:        map[int64]bool{},
 		lbRejected:    map[int64]bool{},
+		lbNotDue:      map[int64]bool{},
 	}
 	for _, l := range lines {
 		if l.UTS <= 0 {
@@ -232,18 +237,36 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 		}
 		switch l.T {
 		case "l":
-			if l.TI != "" {
+			if l.TI == "" {
+				continue
+			}
+			if l.B == 1 {
+				f.lbDone[l.UTS] = true
+			}
+			// 同一次收听可能有两行:ListenBrainz 那一路记的 M=1 行,和给 Last.fm 兜底的不带 M 的行(没连 Last.fm、镜像失败
+			// 留痕),先后都有可能。不带 M 的为准:它说明 Last.fm 那一路还要补;M=1 行只在没有不带 M 的行时算「Last.fm 不用补」。
+			if l.M == 1 {
+				if plain[l.UTS] {
+					continue
+				}
 				f.listens[l.UTS] = l
-				// 记录时就已经镜像给 Last.fm 的,等于已提交 —— 见 listenLogLine.M。
-				if l.M == 1 {
-					f.submitted[l.UTS] = true
+				if !f.submitted[l.UTS] {
+					f.submitted[l.UTS], onlyM[l.UTS] = true, true
 				}
-				if l.B == 1 {
-					f.lbDone[l.UTS] = true
-				}
+				continue
+			}
+			if prev, ok := f.listens[l.UTS]; ok && l.P == "" {
+				l.P = prev.P
+			}
+			f.listens[l.UTS] = l
+			plain[l.UTS] = true
+			if onlyM[l.UTS] {
+				delete(f.submitted, l.UTS)
+				delete(onlyM, l.UTS)
 			}
 		case "s":
 			f.submitted[l.UTS] = true
+			delete(onlyM, l.UTS)
 		case "q":
 			f.quarantined[l.UTS] = l.AT
 			f.quarantinedBy[l.UTS] = l.U
@@ -254,6 +277,8 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 			f.lbDone[l.UTS] = true
 		case "bx":
 			f.lbRejected[l.UTS] = true
+		case "bn":
+			f.lbNotDue[l.UTS] = true
 		}
 	}
 	return f

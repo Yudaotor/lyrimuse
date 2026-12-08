@@ -10,7 +10,7 @@ import (
 // Last.fm scrobble 时点(features().LastfmScrobblePoint)。这些测试钉的是三件事:
 //   - 默认档(官方规则)下行为跟加这个设置之前一字不差:官方阈值一到,Last.fm 那一路当场发;
 //   - 更严的档只推迟 Last.fm(镜像 + 给它兜底的本地收听日志),ListenBrainz 那一路(listenSent /
-//     会话收尾)不受影响 —— 「只考虑 lastfm 的」;
+//     会话收尾)看自己的时点(lbScrobblePointReached,lbpending_test.go);
 //   - 「曲终」档的判据 sessionEndedNaturally 对自然切歌 / crossfade / 中途切歌 / 播放器退出 /
 //     歌单末尾停播这几种真实形态各判成什么。
 
@@ -19,6 +19,17 @@ func withScrobblePoint(t *testing.T, point string) {
 	saved := features().LastfmScrobblePoint
 	featuresRef().LastfmScrobblePoint = point
 	t.Cleanup(func() { featuresRef().LastfmScrobblePoint = saved })
+}
+
+// lastfmLogRows:本地收听日志里给 Last.fm 兜底的那些行。ListenBrainz 没收下时另记的 M=1 行(logListenForLB)不算。
+func lastfmLogRows() []listenLogLine {
+	var out []listenLogLine
+	for _, l := range readListenLog() {
+		if l.M == 0 {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 func withTempListenLog(t *testing.T) {
@@ -151,7 +162,7 @@ func TestRecordLastfmListenDefersUntilPoint(t *testing.T) {
 	if !s.listenSent || s.lastfmPending != first || s.lastfmSettled {
 		t.Fatalf("LB 成功:listenSent=%v samePending=%v settled=%v", s.listenSent, s.lastfmPending == first, s.lastfmSettled)
 	}
-	if n := len(readListenLog()); n != 0 {
+	if n := len(lastfmLogRows()); n != 0 {
 		t.Fatalf("没到点不该记本地日志,却有 %d 行", n)
 	}
 	s.playedSecs = 178
@@ -162,7 +173,7 @@ func TestRecordLastfmListenDefersUntilPoint(t *testing.T) {
 	if !p.settleLastfmPending(s) {
 		t.Fatal("90% 应发")
 	}
-	if got := readListenLog(); len(got) != 1 || got[0].TI != "长歌" || got[0].UTS != s.startedAt.Unix() {
+	if got := lastfmLogRows(); len(got) != 1 || got[0].TI != "长歌" || got[0].UTS != s.startedAt.Unix() {
 		t.Fatalf("到点应记一行本地日志,got %+v", got)
 	}
 	if s.lastfmPending != nil || !s.lastfmSettled {
@@ -170,7 +181,7 @@ func TestRecordLastfmListenDefersUntilPoint(t *testing.T) {
 	}
 	// 已发过的再走一遍(LB 侧再来一个结果)不重复。
 	p.applySubmitOutcome(outcome)
-	if p.settleLastfmPending(s) || len(readListenLog()) != 1 {
+	if p.settleLastfmPending(s) || len(lastfmLogRows()) != 1 {
 		t.Fatal("已发过的不该重复记")
 	}
 
@@ -181,7 +192,7 @@ func TestRecordLastfmListenDefersUntilPoint(t *testing.T) {
 	if s2.lastfmPending != nil || !s2.lastfmSettled || !s2.listenSent {
 		t.Fatalf("默认档应当场发:pending=%v settled=%v listenSent=%v", s2.lastfmPending != nil, s2.lastfmSettled, s2.listenSent)
 	}
-	if got := readListenLog(); len(got) != 2 || got[1].TI != "老规矩" {
+	if got := lastfmLogRows(); len(got) != 2 || got[1].TI != "老规矩" {
 		t.Fatalf("默认档应立即多一行,got %+v", got)
 	}
 }
@@ -212,8 +223,8 @@ func TestScrobblePointEndCommitsOnlyWhenTrackFinished(t *testing.T) {
 	}
 	p.sess = cut
 	p.finalize(now)
-	if !cut.ended || cut.endedNaturally || cut.lastfmPending == nil || cut.lastfmSettled || len(readListenLog()) != 0 {
-		t.Fatalf("中途切歌:ended=%v natural=%v pending=%v settled=%v log=%d", cut.ended, cut.endedNaturally, cut.lastfmPending != nil, cut.lastfmSettled, len(readListenLog()))
+	if !cut.ended || cut.endedNaturally || cut.lastfmPending == nil || cut.lastfmSettled || len(lastfmLogRows()) != 0 {
+		t.Fatalf("中途切歌:ended=%v natural=%v pending=%v settled=%v log=%d", cut.ended, cut.endedNaturally, cut.lastfmPending != nil, cut.lastfmSettled, len(lastfmLogRows()))
 	}
 
 	// 放到结尾:finalize 发。
@@ -224,7 +235,7 @@ func TestScrobblePointEndCommitsOnlyWhenTrackFinished(t *testing.T) {
 	if !done.endedNaturally || done.lastfmPending != nil || !done.lastfmSettled {
 		t.Fatalf("放到结尾:natural=%v pending=%v settled=%v", done.endedNaturally, done.lastfmPending != nil, done.lastfmSettled)
 	}
-	if got := readListenLog(); len(got) != 1 || got[0].TI != "放完" {
+	if got := lastfmLogRows(); len(got) != 1 || got[0].TI != "放完" {
 		t.Fatalf("放到结尾应记一行,got %+v", got)
 	}
 
@@ -239,7 +250,7 @@ func TestScrobblePointEndCommitsOnlyWhenTrackFinished(t *testing.T) {
 	if late.lastfmPending != nil || !late.lastfmSettled {
 		t.Fatalf("迟到的结果应按会话结束时的判据当场发:pending=%v settled=%v", late.lastfmPending != nil, late.lastfmSettled)
 	}
-	if got := readListenLog(); len(got) != 2 || got[1].TI != "迟到" {
+	if got := lastfmLogRows(); len(got) != 2 || got[1].TI != "迟到" {
 		t.Fatalf("应共两行,got %+v", got)
 	}
 
@@ -248,8 +259,8 @@ func TestScrobblePointEndCommitsOnlyWhenTrackFinished(t *testing.T) {
 	p.sess = lateCut
 	p.finalize(now)
 	submit(lateCut)
-	if lateCut.lastfmPending == nil || lateCut.lastfmSettled || len(readListenLog()) != 2 {
-		t.Fatalf("迟到且切掉:pending=%v settled=%v log=%d", lateCut.lastfmPending != nil, lateCut.lastfmSettled, len(readListenLog()))
+	if lateCut.lastfmPending == nil || lateCut.lastfmSettled || len(lastfmLogRows()) != 2 {
+		t.Fatalf("迟到且切掉:pending=%v settled=%v log=%d", lateCut.lastfmPending != nil, lateCut.lastfmSettled, len(lastfmLogRows()))
 	}
 }
 
@@ -262,7 +273,7 @@ func TestSettleLastfmPendingSyncAtExit(t *testing.T) {
 	s := &playSession{meta: meta, playedSecs: 100, lastfmPending: &pendingLastfmListen{artistName: "A", meta: meta, startedAt: 1_700_000_000}}
 
 	p.settleLastfmPendingSync(context.Background(), s)
-	if s.lastfmSettled || len(readListenLog()) != 0 {
+	if s.lastfmSettled || len(lastfmLogRows()) != 0 {
 		t.Fatal("50% 没到 75%,退出时不该发")
 	}
 	s.playedSecs = 160
@@ -271,7 +282,7 @@ func TestSettleLastfmPendingSyncAtExit(t *testing.T) {
 		t.Fatal("到点应发并置 settled")
 	}
 	p.settleLastfmPendingSync(context.Background(), s)
-	if got := readListenLog(); len(got) != 1 || got[0].UTS != 1_700_000_000 {
+	if got := lastfmLogRows(); len(got) != 1 || got[0].UTS != 1_700_000_000 {
 		t.Fatalf("应恰好一行,got %+v", got)
 	}
 }

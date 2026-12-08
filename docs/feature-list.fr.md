@@ -794,10 +794,11 @@ Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur v
 
 ### Scrobbler aussi vers ListenBrainz
 
-Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Comme sur la page Last.fm, une ligne ouvre la page de son enregistrement, les écoutes successives d’un même morceau sont regroupées en une ligne et un clic droit l’ouvre ou le lit dans votre app de musique. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés cette semaine, ce mois-ci, cette année ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm. Vous pouvez choisir les lecteurs envoyés à ListenBrainz (séparément de Last.fm), rattraper les écoutes conservées sur ce Mac et être averti lorsque ListenBrainz est connecté à Spotify ou importe depuis Last.fm, ce qui enregistrerait les morceaux deux fois. Dans Plateformes liées.
+Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Comme sur la page Last.fm, une ligne ouvre la page de son enregistrement, les écoutes successives d’un même morceau sont regroupées en une ligne et un clic droit l’ouvre ou le lit dans votre app de musique. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés cette semaine, ce mois-ci, cette année ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm. Vous pouvez choisir les lecteurs envoyés à ListenBrainz (séparément de Last.fm), rattraper les écoutes conservées sur ce Mac et être averti lorsque ListenBrainz est connecté à Spotify ou importe depuis Last.fm, ce qui enregistrerait les morceaux deux fois. Le moment d’envoi et les morceaux de moins de 30 secondes se règlent à part de Last.fm ; par défaut, les écoutes portent les identifiants MusicBrainz de l’enregistrement et des artistes et perdent les suffixes comme « - Single », ou envoyez-les telles quelles ou avec la graphie de MusicBrainz. Vous pouvez suspendre l’envoi ; les écoutes restent sur ce Mac et pourront être envoyées plus tard. Dans Plateformes liées.
 
 - Désactivée par défaut
 - Réglages : ListenBrainz › Infos du compte
+- Réglages : ListenBrainz › Envoyer les écoutes à ListenBrainz
 - Réglages : ListenBrainz › Statistiques › Scrobbles récents
 - Réglages : ListenBrainz › Statistiques › Historique d’écoute
 - Réglages : ListenBrainz › Classements › Les plus écoutés
@@ -806,6 +807,9 @@ Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, 
 - Réglages : ListenBrainz › Empreinte › Régions des artistes
 - Réglages : ListenBrainz › Empreinte › Ce jour-là
 - Réglages : ListenBrainz › Règles › Source des statistiques
+- Réglages : ListenBrainz › Règles › Mode de correspondance
+- Réglages : ListenBrainz › Règles › Moment de l’envoi
+- Réglages : ListenBrainz › Règles › Envoyer les morceaux de moins de 30 s
 - Réglages : ListenBrainz › Règles › Lecteurs à envoyer
 - Réglages : ListenBrainz › Règles › Rattraper les écoutes locales
 - Réglages : ListenBrainz › Règles › Importer depuis Last.fm
@@ -1011,7 +1015,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 373 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 377 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1519,6 +1523,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 373 au 
 ### ListenBrainz
 
 - **Infos du compte**
+- **Envoyer les écoutes à ListenBrainz**
 
 ### ListenBrainz › Statistiques
 
@@ -1539,8 +1544,11 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 373 au 
 ### ListenBrainz › Règles
 
 - **Source des statistiques**
+- **Mode de correspondance**
+- **Moment de l’envoi**
+- **Envoyer les morceaux de moins de 30 s** : Si activé, ces morceaux sont envoyés à mi-lecture
 - **Lecteurs à envoyer**
-- **Rattraper les écoutes locales** : Ce Mac ne conserve les écoutes que lorsque Last.fm n’est pas connecté ; importez les plus anciennes depuis Last.fm sur le site ListenBrainz
+- **Rattraper les écoutes locales** : Ce Mac conserve les écoutes faites sans Last.fm connecté et celles non envoyées à ListenBrainz ; importez les plus anciennes depuis Last.fm sur le site ListenBrainz
 - **Importer depuis Last.fm**
 
 ### Last.fm › Statistiques
@@ -1562,7 +1570,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 373 au 
 
 - **Source des statistiques**
 - **Règles de scrobble**
-- **Mode de correspondance** : L’artiste et le titre envoyés à Last.fm Intelligent : utilise la graphie la plus écoutée sur Last.fm, ou l’envoie tel quel faute de correspondance. Pour les albums, « - Single » / « - EP » est retiré Personnalisé : titre et artiste réglés séparément Brut : envoie exactement ce que le lecteur indique
+- **Mode de correspondance**
 - **Titre**
 - **Artiste**
 - **Moment du scrobble**

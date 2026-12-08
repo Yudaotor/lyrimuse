@@ -337,6 +337,7 @@
 "上屏延迟" = "Gösterim gecikmesi";
 "上方" = "Üstte";
 "上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效" = "Yukarıdaki “Last.fm’e Skropla” kapalı olduğundan bu ayarlar şu an geçerli değil";
+"上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效" = "Yukarıdaki “Dinlemeleri ListenBrainz’e Gönder” kapalı olduğundan bu ayarlar şu an geçerli değil";
 "上期名称" = "Önceki dönem adı";
 "上期次数" = "Önceki dinleme sayısı";
 "上次保存：%@" = "Son kaydetme: %@";
@@ -830,6 +831,7 @@
 "反馈问题…" = "Sorun Bildir…";
 "发布于 %@" = "Çıkış tarihi: %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "Last.fm’e gönderilen sanatçı ve parça adı\nAkıllı: Last.fm’de en çok dinlenen yazımı kullanır, eşleşme yoksa olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır\nÖzel: parça adını ve sanatçıyı ayrı ayrı ayarlayın\nHam: çaların bildirdiğini aynen gönderir";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "ListenBrainz’e gönderilen sanatçı, parça ve albüm adı\nAkıllı: MusicBrainz kaydını bağlar, sanatçı ve parça adını olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır\nEşleşme: MusicBrainz kaydını bağlar ve onun yazımını kullanır, MusicBrainz’de yoksa olduğu gibi gönderir\nHam: çaların bildirdiğini aynen gönderir";
 "发送匿名使用数据" = "Anonim Kullanım Verilerini Paylaş";
 "发送测试" = "Test Gönder";
 "发送过于频繁，已被限流" = "Çok sık gönderildi, hız sınırına takıldı";
@@ -1412,6 +1414,7 @@
 "开启动态封面" = "Hareketli Kapağı Aç";
 "开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源" = "Açıkken bu kaynak ve diğer şarkı sözü kaynakları birbirini doğrulayabilir. Başka bir kaynağın sözlerini aktarmak yerine kendi sözlerini sağlayan kaynaklar içindir";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Açıkken tüm dinleme raporları buraya gönderilir; daha sonra “Dinleme Raporları” bölümünde rapor bazında ayarlayabilirsiniz";
+"开启后播放过半即提交" = "Açıkken bu parçalar yarısı çalınınca gönderilir";
 "开启后播放过半即记录；Last.fm 官方规则不记录" = "Açıkken bu parçalar yarısı çalınınca skroplanır. Last.fm’in resmi kuralları bunları skroplamaz";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Açıkken tüm yerleşik çalarlar ve “Diğer Uygulamalar” altındaki uygulamalar algılanır";
 "开启后，Discord 资料卡和好友列表中将显示正在收听的歌曲。如好友无法看到，请在 Discord 的「用户设置 › 活动隐私」中开启活动状态分享" = "Açıkken dinlediğiniz parça Discord profilinizde ve arkadaş listenizde görünür. Arkadaşlarınız göremiyorsa Discord’da “Kullanıcı Ayarları › Etkinlik Gizliliği” bölümüne gidip etkinlik paylaşımını açın";
@@ -1658,7 +1661,10 @@
 "推送记录" = "Gönderim Geçmişi";
 "描边粗细" = "Kontur Kalınlığı";
 "描边颜色" = "Kontur Rengi";
+"提交收听到 ListenBrainz" = "Dinlemeleri ListenBrainz’e Gönder";
 "提交收听的播放器" = "Gönderilecek Çalarlar";
+"提交时机" = "Gönderme Zamanı";
+"提交短于 30 秒的曲目" = "30 Saniyeden Kısa Parçaları Gönder";
 "提供更多歌词类型：%@" = "Ek şarkı sözü türleri: %@";
 "提供的歌词类型" = "Şarkı Sözü Türleri";
 "提前" = "Öne Al";
@@ -1686,6 +1692,7 @@
 "搜这首" = "Bu Parçayı Ara";
 "撤销" = "Geri Al";
 "播放/暂停" = "Çal/Duraklat";
+"播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" = "Dinlemenin gönderilmesi için parçanın ne kadarının çalınması gerektiği\n%50: parçanın yarısı veya 4 dakika, hangisi önce gelirse (ListenBrainz kuralı)\n%75 / %90: parçanın o kadarı\nParça Sonu: yalnızca sonuna kadar çalınınca; atlanan parçalar gönderilmez";
 "播放到何处时记录一次 Scrobble\n50%：播放一半或 4 分钟，以先到者为准（Last.fm 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才记录，中途切歌不记录" = "Bir parçanın ne kadarı çalınınca skroplanacağı\n%50: parçanın yarısı veya 4 dakika, hangisi önce gelirse (Last.fm kuralı)\n%75 / %90: parçanın o kadarı\nParça Sonu: yalnızca sonuna kadar çalınınca; atlanan parçalar skroplanmaz";
 "播放器" = "Çalar";
 "播放器原始写法：%@" = "Çaların bildirdiği yazım: %@";
@@ -1709,6 +1716,7 @@
 "播放记录" = "Dinleme Geçmişi";
 "播放过的歌曲将显示在这里" = "Çaldığınız parçalar burada görünür";
 "播放进度" = "Çalma Konumu";
+"收听仅记录在本机，开启后可补交" = "Dinlemeler yalnızca bu Mac’te kaydedilir, açınca sonradan gönderebilirsiniz";
 "收听历史" = "Dinleme Geçmişi";
 "收听提交失败，%@ 首待重发" = "Gönderim başarısız, %@ dinleme yeniden gönderilmeyi bekliyor";
 "收听时段" = "Dinleme Saatleri";
@@ -2112,7 +2120,6 @@
 "本机" = "Bu Mac";
 "本机 IP 不在机器人的白名单中" = "Bu Mac’in IP adresi botun izin listesinde değil";
 "本机上传的收听" = "Bu Mac’ten gönderilen skroplamalar";
-"本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Bu Mac dinlemeleri yalnızca Last.fm bağlı değilken kaydeder; daha eski dinlemeleri ListenBrainz web sitesinde Last.fm’den içe aktarabilirsiniz";
 "本机地址" = "Yerel Adres";
 "本机学到的署名" = "Bu Mac’te öğrenilen künye";
 "本机已记录 %@ 首" = "Bu Mac’te %@ dinleme kayıtlı";
@@ -2120,6 +2127,7 @@
 "本机或局域网主机须指定端口" = "Bu Mac’teki veya yerel ağdaki sunucular için kapı belirtilmelidir";
 "本机文件" = "Yerel Dosya";
 "本机翻译所需的系统语言包" = "Aygıt üzerinde çeviri için gereken sistem dilleri";
+"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Bu Mac, Last.fm bağlı değilken yapılan ve ListenBrainz’e gönderilmeyen dinlemeleri kaydeder; daha eski dinlemeleri ListenBrainz web sitesinde Last.fm’den içe aktarabilirsiniz";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” kaynağı bu turda yanıt vermedi; yanlışlıkla daha kötüsüne geçmemek için hiçbir şey değiştirilmedi. Daha sonra yeniden deneyin";
 "本轮候选明细已不可用" = "Bu turun aday ayrıntıları artık kullanılamıyor";
 "本轮共查询 %d 组" = "Bu turda %d sorgu grubu";

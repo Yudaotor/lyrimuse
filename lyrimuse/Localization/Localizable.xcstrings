@@ -355839,107 +355839,6 @@
         }
       }
     },
-    "本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Mac speichert Wiedergaben nur, solange Last.fm nicht verbunden ist; ältere Wiedergaben kannst du auf der ListenBrainz-Website aus Last.fm importieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This Mac keeps listens only while Last.fm is not connected; import earlier listens from Last.fm on the ListenBrainz website"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este Mac solo guarda las escuchas mientras Last.fm no está conectado; importa las anteriores desde Last.fm en el sitio web de ListenBrainz"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce Mac ne conserve les écoutes que lorsque Last.fm n’est pas connecté ; importez les plus anciennes depuis Last.fm sur le site ListenBrainz"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "यह Mac सिर्फ़ तब सुने गए गाने दर्ज करता है जब Last.fm कनेक्ट नहीं होता; पुराने गाने ListenBrainz वेबसाइट पर Last.fm से इंपोर्ट किए जा सकते हैं"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo Mac registra gli ascolti solo quando Last.fm non è connesso; importa quelli precedenti da Last.fm sul sito di ListenBrainz"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このMacはLast.fmに未接続の間だけ再生を記録します。それ以前の再生はListenBrainzのWebサイトでLast.fmから読み込めます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 Mac은 Last.fm에 연결되지 않은 동안에만 재생을 기록합니다. 이전 재생 기록은 ListenBrainz 웹사이트에서 Last.fm으로부터 가져올 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este Mac só guarda audições enquanto o Last.fm não está conectado; importe as anteriores do Last.fm no site do ListenBrainz"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этот Mac сохраняет прослушивания, только пока Last.fm не подключён; более ранние можно импортировать из Last.fm на сайте ListenBrainz"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac เครื่องนี้บันทึกการฟังเฉพาะตอนที่ยังไม่ได้เชื่อมต่อ Last.fm การฟังก่อนหน้านั้นนำเข้าจาก Last.fm ได้บนเว็บไซต์ ListenBrainz"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu Mac dinlemeleri yalnızca Last.fm bağlı değilken kaydeder; daha eski dinlemeleri ListenBrainz web sitesinde Last.fm’den içe aktarabilirsiniz"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цей Mac зберігає прослуховування, лише поки Last.fm не підʼєднано; раніші можна імпортувати з Last.fm на сайті ListenBrainz"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Máy này chỉ ghi lượt nghe khi chưa kết nối Last.fm; lượt nghe cũ hơn có thể nhập từ Last.fm trên trang web ListenBrainz"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本機僅在未連接 Last.fm 時記錄聆聽；更早的聆聽可在 ListenBrainz 網站從 Last.fm 匯入"
-          }
-        }
-      }
-    },
     "正在补交…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -359292,6 +359191,915 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 ListenBrainz 上打開"
+          }
+        }
+      }
+    },
+    "本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac speichert Wiedergaben ohne verbundenes Last.fm und solche, die nicht an ListenBrainz gesendet wurden; ältere Wiedergaben kannst du auf der ListenBrainz-Website aus Last.fm importieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac keeps listens made while Last.fm isn’t connected and any not submitted to ListenBrainz; import earlier listens from Last.fm on the ListenBrainz website"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac guarda las escuchas hechas sin Last.fm conectado y las que no se enviaron a ListenBrainz; importa las anteriores desde Last.fm en el sitio web de ListenBrainz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac conserve les écoutes faites sans Last.fm connecté et celles non envoyées à ListenBrainz ; importez les plus anciennes depuis Last.fm sur le site ListenBrainz"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह Mac वे गाने दर्ज करता है जो Last.fm कनेक्ट न होने पर सुने गए या ListenBrainz पर नहीं भेजे गए; पुराने गाने ListenBrainz वेबसाइट पर Last.fm से इंपोर्ट किए जा सकते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac registra gli ascolti fatti senza Last.fm connesso e quelli non inviati a ListenBrainz; importa quelli precedenti da Last.fm sul sito di ListenBrainz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacはLast.fmに未接続の間の再生と、ListenBrainzに送信されなかった再生を記録します。それ以前の再生はListenBrainzのWebサイトでLast.fmから読み込めます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac은 Last.fm에 연결되지 않은 동안의 재생과 ListenBrainz로 전송되지 않은 재생을 기록합니다. 이전 재생 기록은 ListenBrainz 웹사이트에서 Last.fm으로부터 가져올 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac guarda as audições feitas sem o Last.fm conectado e as não enviadas ao ListenBrainz; importe as anteriores do Last.fm no site do ListenBrainz"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac сохраняет прослушивания без подключённого Last.fm и те, что не отправлены в ListenBrainz; более ранние можно импортировать из Last.fm на сайте ListenBrainz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac เครื่องนี้บันทึกการฟังตอนที่ยังไม่ได้เชื่อมต่อ Last.fm และการฟังที่ยังไม่ได้ส่งไปยัง ListenBrainz การฟังก่อนหน้านั้นนำเข้าจาก Last.fm ได้บนเว็บไซต์ ListenBrainz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mac, Last.fm bağlı değilken yapılan ve ListenBrainz’e gönderilmeyen dinlemeleri kaydeder; daha eski dinlemeleri ListenBrainz web sitesinde Last.fm’den içe aktarabilirsiniz"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей Mac зберігає прослуховування без підʼєднаного Last.fm і ті, що не надіслано до ListenBrainz; раніші можна імпортувати з Last.fm на сайті ListenBrainz"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy này ghi lượt nghe khi chưa kết nối Last.fm và lượt nghe chưa gửi lên ListenBrainz; lượt nghe cũ hơn có thể nhập từ Last.fm trên trang web ListenBrainz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機記錄未連接 Last.fm 時的聆聽和未提交到 ListenBrainz 的聆聽；更早的聆聽可在 ListenBrainz 網站從 Last.fm 匯入"
+          }
+        }
+      }
+    },
+    "提交收听到 ListenBrainz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergaben an ListenBrainz senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit Listens to ListenBrainz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar escuchas a ListenBrainz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer les écoutes à ListenBrainz"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz पर सुने गए गाने भेजें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia ascolti a ListenBrainz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainzに再生を送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz로 재생 기록 전송"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar audições ao ListenBrainz"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправлять прослушивания в ListenBrainz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งการฟังไปยัง ListenBrainz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinlemeleri ListenBrainz’e Gönder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилати прослуховування до ListenBrainz"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi lượt nghe lên ListenBrainz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交收听到 ListenBrainz"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交聆聽到 ListenBrainz"
+          }
+        }
+      }
+    },
+    "收听仅记录在本机，开启后可补交" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiedergaben bleiben auf diesem Mac und lassen sich nach dem Einschalten nachtragen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listens are kept on this Mac and can be backfilled once you turn this on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las escuchas se guardan en este Mac y podrás enviarlas al activarlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les écoutes restent sur ce Mac et pourront être rattrapées une fois l’option activée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुने गए गाने सिर्फ़ इस Mac पर दर्ज होते हैं; चालू करने पर बाद में भेजे जा सकते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli ascolti restano su questo Mac e potrai recuperarli dopo averlo attivato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生はこのMacにのみ記録され、オンにすると後から送信できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 기록은 이 Mac에만 남으며, 켜면 추가 전송할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As audições ficam neste Mac e podem ser enviadas depois que você ativar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослушивания сохраняются только на этом Mac, после включения их можно дослать"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การฟังจะบันทึกไว้ใน Mac เครื่องนี้เท่านั้น เปิดแล้วส่งย้อนหลังได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinlemeler yalnızca bu Mac’te kaydedilir, açınca sonradan gönderebilirsiniz"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослуховування зберігаються лише на цьому Mac, після ввімкнення їх можна дослати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lượt nghe chỉ được ghi trên máy, bật lại để gửi bù"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收听仅记录在本机，开启后可补交"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聆聽僅記錄在本機，開啟後可補交"
+          }
+        }
+      }
+    },
+    "上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Wiedergaben an ListenBrainz senden“ oben ist aus, daher wirken diese Einstellungen derzeit nicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Submit Listens to ListenBrainz” above is off, so these settings have no effect right now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Enviar escuchas a ListenBrainz» está desactivado arriba, así que estos ajustes no tienen efecto ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Envoyer les écoutes à ListenBrainz » est désactivé ci-dessus, ces réglages sont donc sans effet pour l’instant"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऊपर “ListenBrainz पर सुने गए गाने भेजें” बंद है, इसलिए ये सेटिंग अभी लागू नहीं होतीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Invia ascolti a ListenBrainz” qui sopra è disattivato, quindi per ora queste impostazioni non hanno effetto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上の「ListenBrainzに再生を送信」がオフのため、ここでの設定は現在適用されません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위의 ‘ListenBrainz로 재생 기록 전송’이 꺼져 있으므로 여기 설정은 현재 적용되지 않습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Enviar audições ao ListenBrainz” acima está desativado, então estes ajustes não têm efeito agora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Параметр «Отправлять прослушивания в ListenBrainz» выше выключен, поэтому эти настройки сейчас не действуют"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“ส่งการฟังไปยัง ListenBrainz” ด้านบนปิดอยู่ การตั้งค่าที่นี่จึงยังไม่มีผล"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarıdaki “Dinlemeleri ListenBrainz’e Gönder” kapalı olduğundan bu ayarlar şu an geçerli değil"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Надсилати прослуховування до ListenBrainz» вище вимкнено, тому ці параметри зараз не діють"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Gửi lượt nghe lên ListenBrainz” ở trên đang tắt, các cài đặt ở đây tạm thời không có tác dụng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上方的「提交聆聽到 ListenBrainz」已關閉，此處設定暫不生效"
+          }
+        }
+      }
+    },
+    "发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstler, Titel und Album für ListenBrainz\nSmart: verknüpft den MusicBrainz-Eintrag und sendet Künstler und Titel unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg\nAbgleich: verknüpft den MusicBrainz-Eintrag und nutzt dessen Schreibweise, sonst unverändert\nOriginal: sendet genau, was der Player meldet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The artist, title and album sent to ListenBrainz\nSmart: links the MusicBrainz entry and sends artist and title as-is. Albums drop “ - Single” / “ - EP”\nMatch: links the MusicBrainz entry and uses its spelling, or sends it as-is when MusicBrainz doesn’t have it\nRaw: sends exactly what the player reports"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El artista, el título y el álbum que se envían a ListenBrainz\nInteligente: vincula la entrada de MusicBrainz y envía artista y título tal cual. En los álbumes se quita « - Single» / « - EP»\nCoincidencia: vincula la entrada de MusicBrainz y usa su grafía, o lo envía tal cual si MusicBrainz no lo tiene\nSin procesar: envía exactamente lo que indica el reproductor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’artiste, le titre et l’album envoyés à ListenBrainz\nIntelligent : lie l’entrée MusicBrainz et envoie l’artiste et le titre tels quels. Pour les albums, « - Single » / « - EP » est retiré\nCorrespondance : lie l’entrée MusicBrainz et utilise sa graphie, ou envoie tel quel si MusicBrainz ne la connaît pas\nBrut : envoie exactement ce que le lecteur indique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz पर भेजे जाने वाले कलाकार, शीर्षक और ऐल्बम\nस्मार्ट : MusicBrainz की प्रविष्टि जोड़ता है और कलाकार व शीर्षक जैसे हैं वैसे भेजता है। ऐल्बम के नाम से “ - Single” / “ - EP” हटाता है\nमैच : MusicBrainz की प्रविष्टि जोड़ता है और उसकी लिखावट इस्तेमाल करता है; MusicBrainz में न होने पर जैसा है वैसा भेजता है\nमूल : प्लेयर जो बताता है, वही भेजता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artista, titolo e album inviati a ListenBrainz\nSmart: collega la voce di MusicBrainz e invia artista e titolo così come sono. Dagli album vengono tolti “ - Single” / “ - EP”\nCorrispondenza: collega la voce di MusicBrainz e ne usa la grafia, oppure li invia così come sono se MusicBrainz non la contiene\nOriginale: invia esattamente ciò che riporta il player"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainzに送信するアーティスト名、曲名、アルバム名\nスマート：MusicBrainzの項目を関連付け、アーティスト名と曲名はそのまま送信します。アルバム名からは「 - Single」「 - EP」を除きます\n一致する項目：MusicBrainzの項目を関連付けてその表記を使い、収録されていない場合はそのまま送信します\nそのまま：プレーヤーが報告した内容をそのまま送信します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz로 전송되는 아티스트 이름, 제목, 앨범 이름\n스마트: MusicBrainz 항목을 연결하고 아티스트 이름과 제목은 그대로 전송합니다. 앨범 이름에서 ‘ - Single’, ‘ - EP’를 제거합니다\n매칭 항목: MusicBrainz 항목을 연결하고 그 표기를 사용하며, 수록되지 않은 경우 그대로 전송합니다\n원본: 플레이어가 보고한 내용을 그대로 전송합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O artista, o título e o álbum enviados ao ListenBrainz\nInteligente: vincula a entrada do MusicBrainz e envia artista e título como estão. Álbuns perdem “ - Single” / “ - EP”\nCorrespondência: vincula a entrada do MusicBrainz e usa a grafia dela, ou envia como está quando o MusicBrainz não a tem\nBruto: envia exatamente o que o player informa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Артист, название и альбом, отправляемые в ListenBrainz\nСмарт: привязывается запись MusicBrainz, артист и название отправляются как есть. У альбомов убирается « - Single» / « - EP»\nСовпадение: привязывается запись MusicBrainz и берётся её написание, а если её нет — отправляется как есть\nИсходное: отправляется ровно то, что сообщает плеер"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อศิลปิน ชื่อเพลง และชื่ออัลบั้มที่ส่งไปยัง ListenBrainz\nอัจฉริยะ: เชื่อมโยงรายการ MusicBrainz และส่งชื่อศิลปินกับชื่อเพลงตามเดิม ชื่ออัลบั้มจะตัด “ - Single” และ “ - EP” ออก\nจับคู่: เชื่อมโยงรายการ MusicBrainz และใช้การสะกดของรายการนั้น หาก MusicBrainz ไม่มีจะส่งตามเดิม\nต้นฉบับ: ส่งตามที่เครื่องเล่นรายงานทุกตัวอักษร"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz’e gönderilen sanatçı, parça ve albüm adı\nAkıllı: MusicBrainz kaydını bağlar, sanatçı ve parça adını olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır\nEşleşme: MusicBrainz kaydını bağlar ve onun yazımını kullanır, MusicBrainz’de yoksa olduğu gibi gönderir\nHam: çaların bildirdiğini aynen gönderir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виконавець, назва й альбом, що надсилаються до ListenBrainz\nРозумний: привʼязує запис MusicBrainz, виконавець і назва надсилаються як є. З назв альбомів прибирається « - Single» / « - EP»\nПідбір: привʼязує запис MusicBrainz і бере його написання, а якщо запису немає — надсилає як є\nЯк є: надсилає саме те, що повідомляє програвач"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên nghệ sĩ, tên bài và tên album gửi lên ListenBrainz\nThông minh: liên kết mục MusicBrainz, tên nghệ sĩ và tên bài gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP”\nKhớp: liên kết mục MusicBrainz và dùng cách viết của mục đó, nếu MusicBrainz chưa có thì gửi nguyên như cũ\nNguyên bản: gửi đúng nội dung trình phát báo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送到 ListenBrainz 的歌手名、歌名和專輯名\n智慧：關聯 MusicBrainz 條目，歌手名和歌名按原樣傳送；專輯名去除「 - Single」「 - EP」\n比對條目：關聯 MusicBrainz 條目並使用它的寫法，未收錄時按原樣傳送\n原始：按播放器報告的內容原樣傳送"
+          }
+        }
+      }
+    },
+    "提交时机" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden bei"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit At"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Momento del envío"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moment de l’envoi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "भेजने का समय"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Momento dell’invio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信のタイミング"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전송 시점"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Momento do envio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Момент отправки"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เวลาที่ส่ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönderme Zamanı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли надсилати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thời điểm gửi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交时机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交時機"
+          }
+        }
+      }
+    },
+    "播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viel eines Titels laufen muss, bevor die Wiedergabe gesendet wird\n50 %: die Hälfte des Titels oder 4 Minuten, was zuerst eintritt (ListenBrainz-Regel)\n75 % / 90 %: dieser Anteil des Titels\nTitelende: nur bei Wiedergabe bis zum Ende; übersprungene Titel werden nicht gesendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much of a track must play before the listen is submitted\n50%: half the track or 4 minutes, whichever comes first (ListenBrainz’s rule)\n75% / 90%: that share of the track\nTrack End: only when played to the end; skipped tracks aren’t submitted"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuánto debe reproducirse una canción para enviar la escucha\n50%: la mitad o 4 minutos, lo que llegue antes (regla de ListenBrainz)\n75% / 90%: esa parte de la canción\nAl final: solo si se reproduce hasta el final; las canciones saltadas no se envían"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle part d’un morceau doit être lue pour envoyer l’écoute\n50 % : la moitié ou 4 minutes, selon le premier seuil atteint (règle de ListenBrainz)\n75 % / 90 % : cette part du morceau\nFin du morceau : seulement s’il est lu jusqu’au bout ; les morceaux passés ne sont pas envoyés"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गीत का कितना हिस्सा चलने पर सुना गया गाना भेजा जाए\n50% : आधा गीत या 4 मिनट, जो पहले हो (ListenBrainz का नियम)\n75% / 90% : गीत का उतना हिस्सा\nगीत के अंत में : सिर्फ़ पूरा चलने पर। बीच में बदले गए गीत नहीं भेजे जाते"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto di un brano deve essere riprodotto prima di inviare l’ascolto\n50%: metà brano o 4 minuti, quello che arriva prima (regola di ListenBrainz)\n75% / 90%: quella parte del brano\nFine brano: solo se riprodotto fino alla fine; i brani saltati non vengono inviati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どこまで再生したら再生を送信するか\n50%：曲の半分または4分のどちらか早い方（ListenBrainzの公式ルール）\n75% / 90%：その割合まで再生したとき\n曲の終わり：最後まで再生した場合のみ送信し、途中でスキップした曲は送信しません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생이 어디까지 진행되었을 때 재생 기록을 전송할지 정합니다\n50%: 절반 또는 4분 중 먼저 도달하는 시점(ListenBrainz 공식 규칙)\n75% / 90%: 해당 비율만큼 재생했을 때\n트랙 종료 시: 끝까지 재생해야 전송하며, 중간에 넘긴 노래는 전송하지 않습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto de uma música precisa tocar para enviar a audição\n50%: metade da música ou 4 minutos, o que vier primeiro (regra do ListenBrainz)\n75% / 90%: essa parte da música\nNo fim: só quando tocada até o fim; músicas puladas não são enviadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда прослушивание отправляется\n50%: половина трека или 4 мин, что наступит раньше (правило ListenBrainz)\n75% / 90%: соответствующая доля трека\nКонец трека: только при полном воспроизведении; пропущенные треки не отправляются"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ต้องเล่นถึงจุดใดจึงจะส่งการฟัง\n50%: เล่นครึ่งเพลงหรือ 4 นาที แล้วแต่อย่างใดถึงก่อน (กฎของ ListenBrainz)\n75% / 90%: เล่นถึงสัดส่วนนั้น\nจบเพลง: ส่งเมื่อเล่นจนจบเท่านั้น เพลงที่ข้ามกลางทางจะไม่ส่ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dinlemenin gönderilmesi için parçanın ne kadarının çalınması gerektiği\n%50: parçanın yarısı veya 4 dakika, hangisi önce gelirse (ListenBrainz kuralı)\n%75 / %90: parçanın o kadarı\nParça Sonu: yalnızca sonuna kadar çalınınca; atlanan parçalar gönderilmez"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скільки треку має прозвучати, щоб надіслати прослуховування\n50%: половина треку або 4 хв, що настане раніше (правило ListenBrainz)\n75% / 90%: відповідна частка треку\nКінець треку: лише після повного відтворення; пропущені треки не надсилаються"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát đến đâu thì gửi một lượt nghe\n50%: phát một nửa hoặc 4 phút, tùy điều kiện nào đến trước (quy tắc chính thức của ListenBrainz)\n75% / 90%: phát đến tỷ lệ tương ứng\nHết bài: chỉ gửi khi phát hết bài, chuyển bài giữa chừng thì không gửi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放到何處時提交一次聆聽\n50%：播放一半或 4 分鐘，以先到者為準（ListenBrainz 官方規則）\n75% / 90%：播放達到對應比例\n曲終：完整播放後才提交，中途切歌不提交"
+          }
+        }
+      }
+    },
+    "提交短于 30 秒的曲目" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel unter 30 Sekunden senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit Tracks Under 30 Seconds"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar canciones de menos de 30 s"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer les morceaux de moins de 30 s"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 सेकंड से छोटे गीत भेजें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia brani sotto i 30 secondi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30秒未満の曲を送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30초 미만 트랙 전송"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar músicas com menos de 30 segundos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправлять треки короче 30 с"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งเพลงที่สั้นกว่า 30 วินาที"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 Saniyeden Kısa Parçaları Gönder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилати треки, коротші за 30 с"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi bài ngắn hơn 30 giây"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交短于 30 秒的曲目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交短於 30 秒的曲目"
+          }
+        }
+      }
+    },
+    "开启后播放过半即提交" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aktiv, werden diese Titel nach der Hälfte gesendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When on, these tracks are submitted once half played"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está activado, estas canciones se envían al llegar a la mitad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si activé, ces morceaux sont envoyés à mi-lecture"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चालू करने पर ये गीत आधे चलने पर भेजे जाते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se attiva, questi brani vengono inviati a metà ascolto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにすると半分再生した時点で送信します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜면 절반 이상 재생했을 때 전송합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando ativado, essas músicas são enviadas ao chegar à metade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если включено, такие треки отправляются после половины воспроизведения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อเปิด จะส่งเพลงเหล่านี้เมื่อเล่นถึงครึ่งเพลง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıkken bu parçalar yarısı çalınınca gönderilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли ввімкнено, такі треки надсилаються після відтворення половини"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi bật, gửi khi phát quá nửa bài"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启后播放过半即提交"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟後播放過半即提交"
           }
         }
       }

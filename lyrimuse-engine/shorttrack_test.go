@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// 「短于 30 秒的曲目」开关**只管 Last.fm**("这个配置项是 lastfm 的,和
-// listenbrainz 没有一点关系")。这里钉的是活路径的分流:开关开着、短曲目走进提交漏斗之后,
+// Last.fm 页「短于 30 秒的曲目」只放行 Last.fm 那一路(ListenBrainz 那一路看自己的「提交短于 30 秒的曲目」,默认关)。
+// 这里钉的是活路径的分流:Last.fm 的开关开着、短曲目走进提交漏斗之后,
 //   - ListenBrainz **一个请求都不发**;
 //   - 会话照常收尾(listenSent=true,免得每轮 poll 重判)、本地收听日志照常记(它是给 Last.fm
 //     回填兜底的);
@@ -103,19 +103,33 @@ func holdEnrichResolution(t *testing.T, keys ...string) {
 	})
 }
 
-// shortTrackLastfmOnly 只在开关开着、且曲长在 (0, 30) 时为真——开关关着时短曲目根本进不了
-// 漏斗,这个判据为假只是"不额外分流"。
-func TestShortTrackLastfmOnly(t *testing.T) {
-	saved := features().ScrobbleShortTracks
-	defer func() { featuresRef().ScrobbleShortTracks = saved }()
-	featuresRef().ScrobbleShortTracks = true
-	for dur, want := range map[float64]bool{20: true, 29.9: true, 30: false, 240: false, 0: false, -1: false} {
-		if got := shortTrackLastfmOnly(dur); got != want {
-			t.Errorf("开:shortTrackLastfmOnly(%v) = %v, want %v", dur, got, want)
-		}
+// 两路各看各的开关:Last.fm 页「短于 30 秒的曲目」只放 Last.fm,ListenBrainz 页「提交短于 30 秒的曲目」只放 ListenBrainz,
+// 两个都关时整个不进漏斗(tooShortToScrobble)。曲长未知、30 秒整及以上一律不拦。
+func TestShortTrackGatesPerService(t *testing.T) {
+	cases := []struct {
+		lastfm, lb               bool
+		wantLastfm, wantLB, both bool
+	}{
+		{false, false, true, true, true},
+		{true, false, false, true, false},
+		{false, true, true, false, false},
+		{true, true, false, false, false},
 	}
-	featuresRef().ScrobbleShortTracks = false
-	if shortTrackLastfmOnly(20) {
-		t.Error("关:不该分流")
+	for _, c := range cases {
+		setFeatureForTest(t, func(f *featureFlags) { f.ScrobbleShortTracks, f.ListenBrainzShortTracks = c.lastfm, c.lb })
+		if got := tooShortForLastfm(20); got != c.wantLastfm {
+			t.Errorf("lastfm=%v lb=%v: tooShortForLastfm(20)=%v, want %v", c.lastfm, c.lb, got, c.wantLastfm)
+		}
+		if got := tooShortForLB(20); got != c.wantLB {
+			t.Errorf("lastfm=%v lb=%v: tooShortForLB(20)=%v, want %v", c.lastfm, c.lb, got, c.wantLB)
+		}
+		if got := tooShortToScrobble(20); got != c.both {
+			t.Errorf("lastfm=%v lb=%v: tooShortToScrobble(20)=%v, want %v", c.lastfm, c.lb, got, c.both)
+		}
+		for _, d := range []float64{0, -1, 30, 240} {
+			if tooShortForLastfm(d) || tooShortForLB(d) {
+				t.Errorf("曲长 %v 不该拦", d)
+			}
+		}
 	}
 }

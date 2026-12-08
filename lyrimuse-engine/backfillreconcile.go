@@ -57,7 +57,7 @@ func quarantinedBackfillListens(now time.Time) []quarantinedListen {
 	var out []quarantinedListen
 	for uts, at := range f.quarantined {
 		l, ok := f.listens[uts]
-		if !ok || f.submitted[uts] || uts < cutoff || tooShortToScrobble(l.DUR) {
+		if !ok || f.submitted[uts] || uts < cutoff || tooShortForLastfm(l.DUR) {
 			continue
 		}
 		out = append(out, quarantinedListen{line: l, quarantinedAt: at, account: f.quarantinedBy[uts]})

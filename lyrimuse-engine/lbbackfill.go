@@ -104,14 +104,14 @@ func clearLBBackfillProgress() {
 
 // lbBackfillWanted:这一行收听要不要补交到 ListenBrainz(不看待重发队列和留档,那两样由调用方查)。
 func lbBackfillWanted(f listenLogFold, l listenLogLine) bool {
-	if f.lbDone[l.UTS] || f.lbRejected[l.UTS] {
+	if f.lbDone[l.UTS] || f.lbRejected[l.UTS] || f.lbNotDue[l.UTS] {
 		return false
 	}
 	if isTestTrack(l.AR, l.TI) {
 		return false
 	}
-	// 短于 30 秒的曲目 ListenBrainz 那一路从来不交(开着「短于 30 秒的曲目」时也只发 Last.fm,shortTrackLastfmOnly)。
-	if l.DUR > 0 && l.DUR < minTrackSecs {
+	// 短于 30 秒的曲目按 ListenBrainz 页「提交短于 30 秒的曲目」**当前**的开关判,跟实时提交同一道闸。
+	if tooShortForLB(l.DUR) {
 		return false
 	}
 	if strings.TrimSpace(l.AR) == "" {
@@ -191,6 +191,10 @@ func runLBBackfill(ctx context.Context, t lbBackfillTarget, dryRun bool) lbBackf
 	}
 	if t.token == "" {
 		out.AbortedReason = "listenbrainz not connected"
+		return out
+	}
+	if lbSubmitPaused() {
+		out.AbortedReason = "listenbrainz submission turned off"
 		return out
 	}
 	writeLBBackfillProgress(len(pending), 0)
@@ -289,7 +293,7 @@ func (t lbBackfillTarget) submitSplitting(ctx context.Context, items []listenLog
 	}
 }
 
-// markLBBackfilled 给这几条记 "b"(ListenBrainz 已有)或 "bx"(拒收)。先写盘再算数,写不进就停手。
+// markLBBackfilled 给这几条记 "b"(ListenBrainz 已有)、"bx"(拒收)或 "bn"(没到提交时点)。先写盘再算数,写不进就停手。
 func markLBBackfilled(items []listenLogLine, kind string) error {
 	now := time.Now().Unix()
 	lines := make([]listenLogLine, 0, len(items))
@@ -300,8 +304,13 @@ func markLBBackfilled(items []listenLogLine, kind string) error {
 	return err
 }
 
-// lbImportItem 是 import 载荷里的一条。
+// lbImportItem 是 import 载荷里的一条,按当前写法改写(applyLBWriteMode,只读缓存;importListens 先按批查好)。
 func lbImportItem(l listenLogLine) map[string]any {
+	return map[string]any{"listened_at": l.UTS, "track_metadata": applyLBWriteMode(lbImportMeta(l))}
+}
+
+// lbImportMeta 是收听日志一行原样的载荷。
+func lbImportMeta(l listenLogLine) lbTrackMeta {
 	info := map[string]any{
 		"source":                    "mac",
 		"submission_client":         clientName,
@@ -313,8 +322,7 @@ func lbImportItem(l listenLogLine) map[string]any {
 	if l.DUR > 0 {
 		info["duration_ms"] = int64(math.Round(l.DUR * 1000))
 	}
-	meta := lbTrackMeta{ArtistName: l.AR, TrackName: l.TI, ReleaseName: l.AL, AdditionalInfo: info}
-	return map[string]any{"listened_at": l.UTS, "track_metadata": meta}
+	return lbTrackMeta{ArtistName: l.AR, TrackName: l.TI, ReleaseName: l.AL, AdditionalInfo: info}
 }
 
 // lbImportBody 拼一次 import 请求的正文。
@@ -328,6 +336,11 @@ func lbImportBody(items []listenLogLine) ([]byte, error) {
 
 // importListens 发一次 import。交回 HTTP 状态码(没拿到响应时为 0)和错误(200 时为 nil)。
 func (t lbBackfillTarget) importListens(ctx context.Context, items []listenLogLine) (int, error) {
+	metas := make([]lbTrackMeta, 0, len(items))
+	for _, l := range items {
+		metas = append(metas, lbImportMeta(l))
+	}
+	prefetchLBLookups(ctx, t.hc, t.root, t.token, metas)
 	body, err := lbImportBody(items)
 	if err != nil {
 		return 0, err

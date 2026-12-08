@@ -60,6 +60,10 @@ extension FeatureSettingsStore {
             ("launchLyrimuseOnPlayers", launchLyrimuseOnPlayers),
             ("lastfmExcludedBundles", lastfmExcludedBundles),
             ("listenBrainzExcludedBundles", listenBrainzExcludedBundles),
+            ("listenBrainzSubmit", listenBrainzSubmit),
+            ("listenBrainzShortTracks", listenBrainzShortTracks),
+            ("listenBrainzScrobblePoint", listenBrainzScrobblePoint),
+            ("listenBrainzWriteMode", listenBrainzWriteMode),
             ("networkProxy", networkProxy),
             ("networkProxyServer", networkProxyServer),
         ]

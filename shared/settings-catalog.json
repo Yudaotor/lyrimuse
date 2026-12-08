@@ -2823,6 +2823,13 @@
     {
       "dest" : "account:listenBrainz",
       "path" : [
+        "ListenBrainz"
+      ],
+      "title" : "提交收听到 ListenBrainz"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
         "ListenBrainz",
         "统计"
       ],
@@ -2883,6 +2890,30 @@
         "规则"
       ],
       "title" : "统计来源"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "匹配模式"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "提交时机"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "提交短于 30 秒的曲目"
     },
     {
       "dest" : "account:listenBrainz",

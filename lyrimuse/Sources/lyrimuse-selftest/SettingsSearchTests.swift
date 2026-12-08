@@ -528,6 +528,17 @@ func runSettingsSearchTests() {
         expectEqual(gate(lastfm, "歌名", false: ["lastfm.matchCustom"]), "匹配模式", "搜索门: Last.fm 歌名落到「匹配模式」")
         expectEqual(gate(lastfm, "歌名", false: ["lastfm.mirror", "lastfm.matchCustom"]), "Scrobble 规则",
                     "搜索门: Scrobble 关着时落到「Scrobble 规则」")
+        let listenBrainz = ["ListenBrainz", "规则"]
+        expectEqual(["匹配模式", "提交时机", "提交短于 30 秒的曲目", "提交收听的播放器"].map { gate(listenBrainz, $0, false: ["listenBrainz.submit"]) },
+                    Array(repeating: "补交本机记录", count: 4), "搜索门: ListenBrainz 提交关着时规则四行落到「补交本机记录」")
+        expectEqual([gate(listenBrainz, "匹配模式", false: ["lastfm.mirror"]), gate(lastfm, "匹配模式", false: ["listenBrainz.submit"])],
+                    [nil, nil], "搜索门: 两页同名的「匹配模式」各看各的开关")
+        expectEqual([gate(["ListenBrainz"], "提交收听到 ListenBrainz", false: ["listenBrainz.linked"]),
+                     gate(["ListenBrainz"], "提交收听到 ListenBrainz", false: [])],
+                    ["账号信息", nil], "搜索门: 没连账号时「提交收听到 ListenBrainz」落到「账号信息」")
+        expectEqual(sourceHas(source("Settings/SettingsSearch.swift"), "case \"listenBrainz.submit\": return features.listenBrainzSubmit")
+                    && sourceHas(source("Settings/SettingsSearch.swift"), "case \"listenBrainz.linked\": return !ConfigStore.shared.listenbrainzToken.isEmpty"),
+                    true, "搜索门(契约): ListenBrainz 两个门跟那几行自己的显隐同一个判据")
         let window = ["歌词显示", "歌词窗口"]
         let overlay = ["歌词显示", "悬浮歌词"]
         for title in ["访问链接", "备用链接（IP 地址）", "重置访问密钥"] {

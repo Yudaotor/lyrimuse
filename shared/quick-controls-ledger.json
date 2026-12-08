@@ -701,6 +701,30 @@
    "panelQuick": [],
    "notch": [],
    "note": "不加:是 Last.fm 页「统计」段那张卡,不是开关;面板「今日收听」格和歌词窗口播放记录已按统计来源显示,这次只是让设置搜索搜得到(12 章决策 131)"
+  },
+  "ListenBrainz › 提交收听到 ListenBrainz": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:同 Last.fm「Scrobble 到 Last.fm」,面板和灵动岛都没有这个开关;暂停是少有的账号级动作,关着时收听记在本机、要在这一页补交,放在设置里看得到后果(12 章决策 133)"
+  },
+  "ListenBrainz › 规则 › 匹配模式": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:同 Last.fm「匹配模式」,一次设好就不动,改了只影响以后提交的收听(12 章决策 133)"
+  },
+  "ListenBrainz › 规则 › 提交时机": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:同 Last.fm「Scrobble 时机」,一次设好就不动(12 章决策 133)"
+  },
+  "ListenBrainz › 规则 › 提交短于 30 秒的曲目": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:同 Last.fm「Scrobble 短于 30 秒的曲目」,一次设好就不动(12 章决策 133)"
   }
  }
 }

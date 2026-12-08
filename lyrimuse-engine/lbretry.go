@@ -194,6 +194,10 @@ func startLBRetryLoop(ctx context.Context, lb *lbClient) {
 			if lb.apiToken() == "" && !lb.dryRun {
 				continue
 			}
+			// 「提交收听到 ListenBrainz」关着:同样整轮跳过,打开后下一轮接着发。
+			if lbSubmitPaused() {
+				continue
+			}
 			processLBRetry(ctx, func(ctx context.Context, listenedAt int64, meta lbTrackMeta) error {
 				return lb.submit(ctx, "single", listenedAt, meta)
 			})

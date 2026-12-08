@@ -794,10 +794,11 @@ Sin Last.fm conectado, el historial de escucha se guarda primero en este Mac; tr
 
 ### Sincronizar con ListenBrainz
 
-Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estado de reproducción, así que ambos registros coinciden. También puedes importar a ListenBrainz las reproducciones que tu iPhone registró en Last.fm. Su página también muestra tus escuchas de hoy, de los últimos 7 días y en total, y las escuchas recientes con portada. Como en la página de Last.fm, cada fila abre la página de su grabación, las escuchas seguidas de la misma canción se agrupan en una fila y con clic derecho puedes abrirla o reproducirla en tu app de música. También puedes marcar canciones con «Me encanta» en ListenBrainz, ver cuántas veces has escuchado la canción actual y consultar un mapa de calor de escucha creado con todo tu historial. También muestra las listas de tus artistas, álbumes y canciones más escuchados de esta semana, este mes, este año o de siempre, además de tus horas de escucha, las regiones de tus artistas y Un día como hoy, con las mismas vistas que la página de Last.fm. Puedes elegir qué reproductores se envían a ListenBrainz (aparte de Last.fm), enviar las escuchas guardadas en este Mac y recibir un aviso cuando ListenBrainz esté conectado a Spotify o importando desde Last.fm y las canciones se registren dos veces. Está en «Plataformas vinculadas».
+Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estado de reproducción, así que ambos registros coinciden. También puedes importar a ListenBrainz las reproducciones que tu iPhone registró en Last.fm. Su página también muestra tus escuchas de hoy, de los últimos 7 días y en total, y las escuchas recientes con portada. Como en la página de Last.fm, cada fila abre la página de su grabación, las escuchas seguidas de la misma canción se agrupan en una fila y con clic derecho puedes abrirla o reproducirla en tu app de música. También puedes marcar canciones con «Me encanta» en ListenBrainz, ver cuántas veces has escuchado la canción actual y consultar un mapa de calor de escucha creado con todo tu historial. También muestra las listas de tus artistas, álbumes y canciones más escuchados de esta semana, este mes, este año o de siempre, además de tus horas de escucha, las regiones de tus artistas y Un día como hoy, con las mismas vistas que la página de Last.fm. Puedes elegir qué reproductores se envían a ListenBrainz (aparte de Last.fm), enviar las escuchas guardadas en este Mac y recibir un aviso cuando ListenBrainz esté conectado a Spotify o importando desde Last.fm y las canciones se registren dos veces. El momento de envío y las canciones de menos de 30 segundos se ajustan aparte de Last.fm; por defecto las escuchas llevan los ID de grabación y artista de MusicBrainz y quitan sufijos como “- Single”, o puedes enviarlas tal cual o con la grafía de MusicBrainz. Puedes pausar el envío; las escuchas se guardan en este Mac y se pueden enviar después. Está en «Plataformas vinculadas».
 
 - Desactivada por omisión
 - Ajustes: ListenBrainz › Información de la cuenta
+- Ajustes: ListenBrainz › Enviar escuchas a ListenBrainz
 - Ajustes: ListenBrainz › Estadísticas › Scrobbles recientes
 - Ajustes: ListenBrainz › Estadísticas › Historial de escucha
 - Ajustes: ListenBrainz › Listas › Ranking
@@ -806,6 +807,9 @@ Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estad
 - Ajustes: ListenBrainz › Huella › Regiones de artistas
 - Ajustes: ListenBrainz › Huella › Un día como hoy
 - Ajustes: ListenBrainz › Reglas › Origen de las estadísticas
+- Ajustes: ListenBrainz › Reglas › Modo de coincidencia
+- Ajustes: ListenBrainz › Reglas › Momento del envío
+- Ajustes: ListenBrainz › Reglas › Enviar canciones de menos de 30 s
 - Ajustes: ListenBrainz › Reglas › Reproductores que se envían
 - Ajustes: ListenBrainz › Reglas › Enviar escuchas locales pendientes
 - Ajustes: ListenBrainz › Reglas › Importar desde Last.fm
@@ -1011,7 +1015,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 373 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 377 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1519,6 +1523,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 373 en total. Esc
 ### ListenBrainz
 
 - **Información de la cuenta**
+- **Enviar escuchas a ListenBrainz**
 
 ### ListenBrainz › Estadísticas
 
@@ -1539,8 +1544,11 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 373 en total. Esc
 ### ListenBrainz › Reglas
 
 - **Origen de las estadísticas**
+- **Modo de coincidencia**
+- **Momento del envío**
+- **Enviar canciones de menos de 30 s**: Si está activado, estas canciones se envían al llegar a la mitad
 - **Reproductores que se envían**
-- **Enviar escuchas locales pendientes**: Este Mac solo guarda las escuchas mientras Last.fm no está conectado; importa las anteriores desde Last.fm en el sitio web de ListenBrainz
+- **Enviar escuchas locales pendientes**: Este Mac guarda las escuchas hechas sin Last.fm conectado y las que no se enviaron a ListenBrainz; importa las anteriores desde Last.fm en el sitio web de ListenBrainz
 - **Importar desde Last.fm**
 
 ### Last.fm › Estadísticas
@@ -1562,7 +1570,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 373 en total. Esc
 
 - **Origen de las estadísticas**
 - **Reglas de scrobble**
-- **Modo de coincidencia**: El artista y el título que se envían a Last.fm Inteligente: usa la grafía más escuchada en Last.fm o la envía tal cual si no hay coincidencia. En los álbumes se quita « - Single» / « - EP» Personalizado: define título y artista por separado Sin procesar: envía exactamente lo que indica el reproductor
+- **Modo de coincidencia**
 - **Título**
 - **Artista**
 - **Momento del scrobble**

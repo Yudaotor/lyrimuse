@@ -794,10 +794,11 @@ Gli ascolti fatti mentre Last.fm non è collegato vengono registrati sul Mac; un
 
 ### Scrobble anche su ListenBrainz
 
-Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così i due coincidono. Anche gli ascolti che il tuo iPhone invia a Last.fm si possono copiare in ListenBrainz. La sua pagina mostra anche gli ascolti di oggi, degli ultimi 7 giorni e totali, e gli ascolti recenti con copertina. Come nella pagina di Last.fm, una riga apre la pagina della registrazione, gli ascolti consecutivi dello stesso brano si raggruppano in una riga e con il clic destro puoi aprirlo o riprodurlo nella tua app musicale. Puoi anche mettere Mi piace ai brani su ListenBrainz, vedere quante volte hai ascoltato il brano in corso e consultare una mappa di calore degli ascolti ricavata da tutta la cronologia. Mostra anche le classifiche di artisti, album e brani più ascoltati di questa settimana, questo mese, quest’anno o di sempre, oltre a orari di ascolto, provenienza degli artisti e “Accadde oggi”, con le stesse viste della pagina Last.fm. Puoi scegliere quali player inviano a ListenBrainz (separatamente da Last.fm), recuperare gli ascolti salvati su questo Mac e ricevere un avviso quando ListenBrainz è connesso a Spotify o importa da Last.fm, registrando i brani due volte. In “Servizi collegati”.
+Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così i due coincidono. Anche gli ascolti che il tuo iPhone invia a Last.fm si possono copiare in ListenBrainz. La sua pagina mostra anche gli ascolti di oggi, degli ultimi 7 giorni e totali, e gli ascolti recenti con copertina. Come nella pagina di Last.fm, una riga apre la pagina della registrazione, gli ascolti consecutivi dello stesso brano si raggruppano in una riga e con il clic destro puoi aprirlo o riprodurlo nella tua app musicale. Puoi anche mettere Mi piace ai brani su ListenBrainz, vedere quante volte hai ascoltato il brano in corso e consultare una mappa di calore degli ascolti ricavata da tutta la cronologia. Mostra anche le classifiche di artisti, album e brani più ascoltati di questa settimana, questo mese, quest’anno o di sempre, oltre a orari di ascolto, provenienza degli artisti e “Accadde oggi”, con le stesse viste della pagina Last.fm. Puoi scegliere quali player inviano a ListenBrainz (separatamente da Last.fm), recuperare gli ascolti salvati su questo Mac e ricevere un avviso quando ListenBrainz è connesso a Spotify o importa da Last.fm, registrando i brani due volte. Il momento dell’invio e i brani sotto i 30 secondi si impostano a parte rispetto a Last.fm; per impostazione predefinita gli ascolti portano gli ID MusicBrainz di registrazione e artisti e perdono suffissi come “- Single”, oppure inviali così come sono o con la grafia di MusicBrainz. Puoi sospendere l’invio; gli ascolti restano su questo Mac e si possono inviare in seguito. In “Servizi collegati”.
 
 - Disattivata di default
 - Impostazioni: ListenBrainz › Info account
+- Impostazioni: ListenBrainz › Invia ascolti a ListenBrainz
 - Impostazioni: ListenBrainz › Statistiche › Scrobble recenti
 - Impostazioni: ListenBrainz › Statistiche › Cronologia ascolti
 - Impostazioni: ListenBrainz › Classifiche › Più ascoltati
@@ -806,6 +807,9 @@ Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così
 - Impostazioni: ListenBrainz › Impronta › Provenienza artisti
 - Impostazioni: ListenBrainz › Impronta › Accadde oggi
 - Impostazioni: ListenBrainz › Regole › Fonte delle statistiche
+- Impostazioni: ListenBrainz › Regole › Modalità di associazione
+- Impostazioni: ListenBrainz › Regole › Momento dell’invio
+- Impostazioni: ListenBrainz › Regole › Invia brani sotto i 30 secondi
 - Impostazioni: ListenBrainz › Regole › Player da inviare
 - Impostazioni: ListenBrainz › Regole › Recupera ascolti locali
 - Impostazioni: ListenBrainz › Regole › Importa da Last.fm
@@ -1011,7 +1015,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 373 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 377 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1519,6 +1523,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 373 in tutto. 
 ### ListenBrainz
 
 - **Info account**
+- **Invia ascolti a ListenBrainz**
 
 ### ListenBrainz › Statistiche
 
@@ -1539,8 +1544,11 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 373 in tutto. 
 ### ListenBrainz › Regole
 
 - **Fonte delle statistiche**
+- **Modalità di associazione**
+- **Momento dell’invio**
+- **Invia brani sotto i 30 secondi**: Se attiva, questi brani vengono inviati a metà ascolto
 - **Player da inviare**
-- **Recupera ascolti locali**: Questo Mac registra gli ascolti solo quando Last.fm non è connesso; importa quelli precedenti da Last.fm sul sito di ListenBrainz
+- **Recupera ascolti locali**: Questo Mac registra gli ascolti fatti senza Last.fm connesso e quelli non inviati a ListenBrainz; importa quelli precedenti da Last.fm sul sito di ListenBrainz
 - **Importa da Last.fm**
 
 ### Last.fm › Statistiche
@@ -1562,7 +1570,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 373 in tutto. 
 
 - **Fonte delle statistiche**
 - **Regole scrobble**
-- **Modalità di associazione**: Artista e titolo inviati a Last.fm Smart: usa la grafia più ascoltata su Last.fm, oppure li invia così come sono se non c’è corrispondenza. Dagli album vengono tolti “ - Single” / “ - EP” Personalizzato: imposta titolo e artista separatamente Originale: invia esattamente ciò che riporta il player
+- **Modalità di associazione**
 - **Titolo**
 - **Artista**
 - **Momento scrobble**

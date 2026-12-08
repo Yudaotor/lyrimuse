@@ -98,7 +98,7 @@ func TestListenSubmitsUseListenStart(t *testing.T) {
 	for _, snippet := range []string{
 		"p.submitSingleAsync(s, s.meta, s.listenStart().Unix())",
 		"p.submitSingleAsync(p.sess, p.sess.meta, p.sess.listenStart().Unix())",
-		`p.lb.submit(flushCtx, "single", p.sess.listenStart().Unix(), lm)`,
+		"p.sess.lbPending = &pendingLBListen{meta: p.sess.meta, lm: lm, startedAt: p.sess.listenStart().Unix()}",
 		"startedAt: p.sess.listenStart().Unix()}",
 	} {
 		if !containsCode(string(poller), snippet) {

@@ -911,16 +911,10 @@ struct AccountLinkingTab: View {
     /// Spotify / Last.fm 导入造成重复时的提示、「补交本机记录」、「从 Last.fm 导入」。见 12 章决策 129。
     private var listenBrainzRulesCard: some View {
         SettingsCard(cornerRadius: 18) {
-            PlayerBundleChipsRow(
-                icon: "music.note.list",
-                title: L10n.t("提交收听的播放器"),
-                note: L10n.t("仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算"),
-                allOffSummary: L10n.t("不提交任何播放器"),
-                glassButton: true,
-                choices: playerBundleChoices,
-                excluded: features.listenBrainzExcludedBundles
-            ) { bundleID, on in
-                Task { await features.updateListenBrainzExclusion(submitted: on ? [bundleID] : [], excluded: on ? [] : [bundleID]) }
+            if features.listenBrainzSubmit {
+                listenBrainzSubmitRules
+            } else {
+                SettingsNote { Text(L10n.t("上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效")) }
             }
             ForEach(lbServices.hints, id: \.self) { hint in
                 CardDivider()
@@ -944,19 +938,98 @@ struct AccountLinkingTab: View {
         .settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }
     }
 
+    /// 「规则」卡上半截:写法、提交时机、短曲目、提交收听的播放器,跟 Last.fm「Scrobble 规则」那四行一一对应、各存一份
+    /// (features.json 的 listenbrainz_* 键,引擎按 mtime 热重读)。见 12 章决策 133。
+    @ViewBuilder
+    private var listenBrainzSubmitRules: some View {
+        SettingsRow(
+            icon: "text.magnifyingglass",
+            title: L10n.t("匹配模式"),
+            help: L10n.t("发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送")
+        ) {
+            SettingsGlassTabPicker(
+                selection: Binding(
+                    get: { features.listenBrainzWriteMode },
+                    set: { features.listenBrainzWriteMode = $0; Task { await features.save() } }
+                ),
+                options: ListenBrainzWriteMode.allCases,
+                label: \.displayName,
+                compact: true
+            )
+        }
+        .padding(.vertical, Self.lastfmRuleRowExtraPadding)
+        CardDivider()
+        SettingsRow(
+            icon: "hourglass",
+            title: L10n.t("提交时机"),
+            help: L10n.t("播放到何处时提交一次收听\n50%：播放一半或 4 分钟，以先到者为准（ListenBrainz 官方规则）\n75% / 90%：播放达到对应比例\n曲终：完整播放后才提交，中途切歌不提交")
+        ) {
+            SettingsGlassTabPicker(
+                selection: Binding(
+                    get: { features.listenBrainzScrobblePoint },
+                    set: { features.listenBrainzScrobblePoint = $0; Task { await features.save() } }
+                ),
+                options: LastfmScrobblePoint.allCases,
+                label: \.displayName,
+                compact: true
+            )
+        }
+        .padding(.vertical, Self.lastfmRuleRowExtraPadding)
+        CardDivider()
+        SettingsRow(
+            icon: "timer",
+            title: L10n.t("提交短于 30 秒的曲目"),
+            help: L10n.t("开启后播放过半即提交")
+        ) {
+            Toggle("", isOn: Binding(
+                get: { features.listenBrainzShortTracks },
+                set: { features.listenBrainzShortTracks = $0; Task { await features.save() } }
+            ))
+        }
+        .padding(.vertical, Self.lastfmRuleRowExtraPadding)
+        CardDivider()
+        PlayerBundleChipsRow(
+            icon: "music.note.list",
+            title: L10n.t("提交收听的播放器"),
+            note: L10n.t("仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算"),
+            allOffSummary: L10n.t("不提交任何播放器"),
+            glassButton: true,
+            choices: playerBundleChoices,
+            excluded: features.listenBrainzExcludedBundles
+        ) { bundleID, on in
+            Task { await features.updateListenBrainzExclusion(submitted: on ? [bundleID] : [], excluded: on ? [] : [bundleID]) }
+        }
+    }
+
+    /// 连接卡「提交收听到 ListenBrainz」,同 Last.fm 账号卡的「Scrobble 到 Last.fm」。关着时引擎什么都不发,收听只记本机,
+    /// 打开后由「补交本机记录」补上(引擎 features.go ListenBrainzSubmit)。只在连着账号时出现。
+    private var listenBrainzSubmitToggleRow: some View {
+        SettingsRow(
+            icon: "paperplane",
+            title: L10n.t("提交收听到 ListenBrainz"),
+            subtitle: features.listenBrainzSubmit ? nil : L10n.t("收听仅记录在本机，开启后可补交")
+        ) {
+            Toggle("", isOn: Binding(
+                get: { features.listenBrainzSubmit },
+                set: { features.listenBrainzSubmit = $0; Task { await features.save() } }
+            ))
+        }
+    }
+
     /// 「补交本机记录」:本机收听日志里 ListenBrainz 还没有的收听,点「补交」才交(`ListenBrainzBackfillService`)。
+    /// 提交关着时按钮置灰:引擎那边同样拒绝补交。
     private var listenBrainzBackfillRow: some View {
         let shown = lbBackfill.shown
         return SettingsRow(icon: "tray.and.arrow.up", title: L10n.t("补交本机记录"),
                            subtitle: listenBrainzBackfillSubtitle(shown),
-                           help: L10n.t("本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入")) {
+                           help: L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入")) {
             if shown.running {
                 ProgressView().controlSize(.small)
             } else if let n = shown.pending, n > 0 {
                 Button(L10n.t("补交")) { lbBackfill.runBackfill() }
                     .settingsGlassButtons()
                     .buttonBorderShape(.capsule)
-                    .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)
+                    .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil || !features.listenBrainzSubmit)
             }
         }
     }
@@ -1160,6 +1233,10 @@ struct AccountLinkingTab: View {
                 CardDivider()
                 SettingsRawRow(insetToText: true, icon: "person.crop.circle") {
                     listenBrainzAccountRow
+                }
+                if !listenBrainzSavedToken.isEmpty {
+                    CardDivider()
+                    listenBrainzSubmitToggleRow
                 }
             }
         }
@@ -1707,8 +1784,8 @@ struct AccountLinkingTab: View {
                 .padding(.vertical, Self.lastfmRuleRowExtraPadding)
                 CardDivider()
                 // 短曲目(默认关)。Last.fm 官方规则 "The track must be longer than 30 seconds" 是给客户端的,
-                // 服务端不拒收;这里默认照规则办,用户显式打开才放行。**只管 Last.fm**:引擎侧短曲目进了漏斗之后由
-                // shortTrackLastfmOnly 挡住 ListenBrainz 那一路;本地收听日志/回填照记,它们本来就是给 Last.fm 兜底的。
+                // 服务端不拒收;这里默认照规则办,用户显式打开才放行。**只管 Last.fm**:ListenBrainz 那一路看它自己的
+                // 「提交短于 30 秒的曲目」(引擎 tooShortForLastfm / tooShortForLB)。
                 // 文案照这张卡的惯例只写效果。
                 SettingsRow(
                     icon: "timer",

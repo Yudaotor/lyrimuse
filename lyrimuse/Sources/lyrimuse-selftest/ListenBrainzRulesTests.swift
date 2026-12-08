@@ -78,7 +78,7 @@ func runListenBrainzRulesTests() {
                 && exclude.contains("json:\"listenbrainz_excluded_bundles\""), true,
                 "提交收听的播放器: 引擎启动读和热重读认同一个键,跟 App 写的一字不差")
     expectEqual(count(poller, "= lbExcluded(p.cur.Bundle)") == 2 && poller.contains("if !lbSkip {")
-                && poller.contains("if sess.lbExcluded {") && poller.contains("shortTrackLastfmOnly(p.sess.meta.Duration) || p.sess.lbExcluded"),
+                && poller.contains("if sess.lbExcluded {") && poller.contains("!tooShortForLB(p.sess.meta.Duration) && !p.sess.lbExcluded"),
                 true, "提交收听的播放器: 两处开会话算标记,正在播放、收听提交、退出兜底三个出口都挡")
 
     let panel = app("lyrimuse/MenuBar/MenuBarPanel.swift"), panelSettings = app("lyrimuse/UI/MenuBarPanelLayoutSettings.swift")
@@ -88,6 +88,45 @@ func runListenBrainzRulesTests() {
                 && sourceHas(panelSettings, "case .listenBrainz: return MenuBarPanelLayout.FooterItem.panelShows(listenBrainzStatus)"), true,
                 "底栏 ListenBrainz: 面板和设置窗口同一个判据,积压、令牌被拒跟侧栏那一行同一个来源")
     expectEqual(MenuBarPanelLayout.FooterItem(rawValue: "listenbrainz") == .listenBrainz, true, "底栏 ListenBrainz: 存盘值")
+
+    // ---- 提交规则:暂停开关、短曲目、提交时机、写法(12 章决策 133) ----
+    let lbKeys: [(swift: String, json: String)] = [("listenBrainzSubmit", "listenbrainz_submit"),
+                                                   ("listenBrainzShortTracks", "listenbrainz_short_tracks"),
+                                                   ("listenBrainzScrobblePoint", "listenbrainz_scrobble_point"),
+                                                   ("listenBrainzWriteMode", "listenbrainz_write_mode")]
+    for key in lbKeys {
+        expectEqual(store.contains("case \(key.swift) = \"\(key.json)\"") && features.contains("json:\"\(key.json),omitempty\"")
+                    && count(store, key.swift) >= 5, true,
+                    "提交规则: \(key.json) 文件字段 / 键名 / 发布属性 / 快照写 / 读盘都接上,引擎认同一个键")
+    }
+    expectEqual([sourceHas(store, "listenBrainzSubmit = f.listenBrainzSubmit ?? true"),
+                 sourceHas(store, "listenBrainzShortTracks = f.listenBrainzShortTracks ?? false"),
+                 sourceHas(store, "listenBrainzScrobblePoint = f.listenBrainzScrobblePoint.flatMap(LastfmScrobblePoint.init(rawValue:)) ?? .half"),
+                 sourceHas(store, "listenBrainzWriteMode = f.listenBrainzWriteMode.flatMap(ListenBrainzWriteMode.init(rawValue:)) ?? .smart"),
+                 sourceHas(store, "@Published public var listenBrainzSubmit = true"),
+                 sourceHas(store, "@Published public var listenBrainzWriteMode: ListenBrainzWriteMode = .smart")],
+                [true, true, true, true, true, true],
+                "提交规则: 缺键时照常提交、短曲目关、官方时机、写法智能,跟引擎缺键的默认一致")
+    let writeMode = engine("lbwritemode.go")
+    expectEqual(sourceHas(store, "case smart, match, raw") && writeMode.contains("lbWriteRaw   = \"raw\"")
+                && writeMode.contains("lbWriteSmart = \"smart\"") && writeMode.contains("lbWriteMatch = \"match\"")
+                && sourceHas(features, "ListenBrainzPaused:           !boolOr(f.ListenBrainzSubmit, true),"), true,
+                "提交规则: 写法三档的存盘值跟引擎常量逐字相同,开关缺键 = 照常提交")
+    let fields = sourceBody("private var listenBrainzFields: some View {", in: tab)
+    let rules = sourceBody("private var listenBrainzRulesCard: some View {", in: tab)
+    let backfillRow = sourceBody("private var listenBrainzBackfillRow: some View {", in: tab)
+    expectEqual(sourceHas(fields, "if !listenBrainzSavedToken.isEmpty {\nCardDivider()\nlistenBrainzSubmitToggleRow\n}")
+                && sourceHas(sourceBody("private var listenBrainzSubmitToggleRow: some View {", in: tab),
+                             "set: { features.listenBrainzSubmit = $0; Task { await features.save() } }"), true,
+                "提交规则: 「提交收听到 ListenBrainz」在连接卡、连着账号才出现,拨了就存")
+    expectEqual(sourceHas(rules, "if features.listenBrainzSubmit {\nlistenBrainzSubmitRules\n} else {")
+                && sourceHas(backfillRow, ".disabled(lbBackfill.busy || lbBackfill.debugPreview != nil || !features.listenBrainzSubmit)"), true,
+                "提交规则: 关着时规则四行换成提示、「补交」按钮置灰")
+    let submitRules = sourceBody("private var listenBrainzSubmitRules: some View {", in: tab)
+    expectEqual(["get: { features.listenBrainzWriteMode }", "get: { features.listenBrainzScrobblePoint }",
+                 "get: { features.listenBrainzShortTracks }", "excluded: features.listenBrainzExcludedBundles"].allSatisfy { submitRules.contains($0) }
+                && count(submitRules, "Task { await features.save() }") == 3, true,
+                "提交规则: 写法、时机、短曲目三行写 ListenBrainz 自己的键,不碰 Last.fm 那份")
 
     let onboarding = app("lyrimuse/OnboardingView.swift")
     let tiles = sourceBody("private var scrobbleTiles: some View {", in: onboarding)

@@ -73,7 +73,8 @@ const (
 	// Standard scrobble rule: half the track or 4 minutes, whichever is less.
 	listenCapSecs = 240.0
 	// Tracks shorter than this are not submitted as listens unless the user opts in
-	// (features().ScrobbleShortTracks; see tooShortToScrobble in poller.go). Last.fm's
+	// (features().ScrobbleShortTracks for Last.fm, ListenBrainzShortTracks for ListenBrainz;
+	// see tooShortForLastfm / tooShortForLB in poller.go). Last.fm's
 	// scrobbling guidelines: "The track must be longer than 30 seconds."
 	minTrackSecs = 30.0
 	// LB rejects any single listen larger than 10240 bytes. Lyrics (esp. word-level

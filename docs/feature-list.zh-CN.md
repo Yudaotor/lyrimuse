@@ -794,10 +794,11 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 
 ### 同步到 ListenBrainz
 
-每次播放基于同一份播放状态分别发送到 Last.fm 和 ListenBrainz，两边记录一致。还可将 iPhone 通过 Last.fm 记录的播放导入 ListenBrainz。ListenBrainz 页还显示今天、近 7 天和累计的收听数，以及带封面的最近收听。跟 Last.fm 页一样，点一行打开它的录音页，连续听同一首会折成一行，右键可在播放器 App 中打开或播放。还可在 ListenBrainz 上喜欢歌曲、查看当前歌曲是第几次收听，并按全部历史显示收听热力图。还有本周、本月、今年和全部的常听歌手、专辑、歌曲榜单，以及收听时段、歌手地区和那年今日，跟 Last.fm 页是同一套。可按播放器选择哪些提交到 ListenBrainz（跟 Last.fm 各一份），补交本机记下的收听，并在 ListenBrainz 已连接 Spotify 或正从 Last.fm 导入时提示重复记录。位于「关联平台」中。
+每次播放基于同一份播放状态分别发送到 Last.fm 和 ListenBrainz，两边记录一致。还可将 iPhone 通过 Last.fm 记录的播放导入 ListenBrainz。ListenBrainz 页还显示今天、近 7 天和累计的收听数，以及带封面的最近收听。跟 Last.fm 页一样，点一行打开它的录音页，连续听同一首会折成一行，右键可在播放器 App 中打开或播放。还可在 ListenBrainz 上喜欢歌曲、查看当前歌曲是第几次收听，并按全部历史显示收听热力图。还有本周、本月、今年和全部的常听歌手、专辑、歌曲榜单，以及收听时段、歌手地区和那年今日，跟 Last.fm 页是同一套。可按播放器选择哪些提交到 ListenBrainz（跟 Last.fm 各一份），补交本机记下的收听，并在 ListenBrainz 已连接 Spotify 或正从 Last.fm 导入时提示重复记录。提交时机和短于 30 秒的曲目跟 Last.fm 各设一份；默认附上 MusicBrainz 的录音与歌手 ID、去掉「- Single」等后缀，也可按原样或按 MusicBrainz 的写法发送。可暂停提交，期间的收听记在本机，之后可补交。位于「关联平台」中。
 
 - 默认关闭
 - 设置位置：ListenBrainz › 账号信息
+- 设置位置：ListenBrainz › 提交收听到 ListenBrainz
 - 设置位置：ListenBrainz › 统计 › 最近记录
 - 设置位置：ListenBrainz › 统计 › 收听历史
 - 设置位置：ListenBrainz › 榜单 › 收听最多
@@ -806,6 +807,9 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 - 设置位置：ListenBrainz › 足迹 › 歌手地区分布
 - 设置位置：ListenBrainz › 足迹 › 那年今日
 - 设置位置：ListenBrainz › 规则 › 统计来源
+- 设置位置：ListenBrainz › 规则 › 匹配模式
+- 设置位置：ListenBrainz › 规则 › 提交时机
+- 设置位置：ListenBrainz › 规则 › 提交短于 30 秒的曲目
 - 设置位置：ListenBrainz › 规则 › 提交收听的播放器
 - 设置位置：ListenBrainz › 规则 › 补交本机记录
 - 设置位置：ListenBrainz › 规则 › 从 Last.fm 导入
@@ -1011,7 +1015,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 ## 全部设置项
 
-设置窗口里的每一项，按所在位置列出，共 373 项。在设置窗口侧栏顶部的搜索框里输入名称，可以直接跳到那一项。
+设置窗口里的每一项，按所在位置列出，共 377 项。在设置窗口侧栏顶部的搜索框里输入名称，可以直接跳到那一项。
 
 ### 歌词 › 来源
 
@@ -1519,6 +1523,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 ### ListenBrainz
 
 - **账号信息**
+- **提交收听到 ListenBrainz**
 
 ### ListenBrainz › 统计
 
@@ -1539,8 +1544,11 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 ### ListenBrainz › 规则
 
 - **统计来源**
+- **匹配模式**
+- **提交时机**
+- **提交短于 30 秒的曲目**：开启后播放过半即提交
 - **提交收听的播放器**
-- **补交本机记录**：本机仅在未连接 Last.fm 时记录收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入
+- **补交本机记录**：本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入
 - **从 Last.fm 导入**
 
 ### Last.fm › 统计
@@ -1562,7 +1570,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 - **统计来源**
 - **Scrobble 规则**
-- **匹配模式**：发送到 Last.fm 的歌手名和歌名；智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；自定义：分别设置歌名和歌手；原始：按播放器报告的内容原样发送
+- **匹配模式**
 - **歌名**
 - **歌手**
 - **Scrobble 时机**

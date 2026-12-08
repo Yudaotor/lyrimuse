@@ -173,6 +173,7 @@ public enum SettingsSearchCatalog {
         let touchBar = ["歌词显示", "触控栏"]
         let window = ["歌词显示", "歌词窗口"]
         let lastfm = ["Last.fm", "规则"]
+        let listenBrainz = ["ListenBrainz", "规则"]
         var gates: [RowGate] = [
             RowGate(menuBar, "显示在", "menuBar.centerSelected", "歌词位置"),
             RowGate(menuBar, "宽度模式", "menuBar.centerIdle", "歌词位置"),
@@ -198,6 +199,12 @@ public enum SettingsSearchCatalog {
         for title in ["匹配模式", "歌名", "歌手", "Scrobble 时机", "Scrobble 短于 30 秒的曲目", "Scrobble 的播放器"] {
             gates.append(RowGate(lastfm, title, "lastfm.mirror", "Scrobble 规则"))
         }
+        // ListenBrainz「规则」:连接卡上的「提交收听到 ListenBrainz」关着时这四行换成一句提示,落到同一张卡的「补交本机记录」。
+        for title in ["匹配模式", "提交时机", "提交短于 30 秒的曲目", "提交收听的播放器"] {
+            gates.append(RowGate(listenBrainz, title, "listenBrainz.submit", "补交本机记录"))
+        }
+        // 「提交收听到 ListenBrainz」只在连着账号时出现。
+        gates.append(RowGate(["ListenBrainz"], "提交收听到 ListenBrainz", "listenBrainz.linked", "账号信息"))
         gates += [
             RowGate(notch, "封面位置", "notch.lyricRowArtwork", "显示封面"),
             RowGate(notch, "展开时预览下一句", "notch.lyricListOff", "多行歌词"),
@@ -793,6 +800,7 @@ public enum SettingsSearchCatalog {
 
         // ---- 账号 ----
         account("listenBrainz", path: ["ListenBrainz"], "账号信息", kw: ["ListenBrainz", "token", "令牌", "用户名", "连接"]),
+        account("listenBrainz", path: ["ListenBrainz"], "提交收听到 ListenBrainz", kw: ["ListenBrainz", "scrobble", "提交", "暂停", "关闭"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "最近记录",
                 kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "收听历史",
@@ -809,6 +817,12 @@ public enum SettingsSearchCatalog {
                 kw: ["ListenBrainz", "足迹", "去年今天", "回顾"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "统计来源",
                 kw: ["ListenBrainz", "Last.fm", "数据来源", "停播页", "播放记录", "今日收听", "自动", "喜欢"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "匹配模式",
+                kw: ["ListenBrainz", "MusicBrainz", "MBID", "写法", "匹配", "专辑", "Single", "EP"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交时机",
+                kw: ["ListenBrainz", "scrobble", "50%", "曲终"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交短于 30 秒的曲目",
+                kw: ["ListenBrainz", "scrobble", "短曲"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交收听的播放器",
                 kw: ["ListenBrainz", "scrobble", "播放器", "排除", "不提交", "浏览器", "Spotify", "重复"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "补交本机记录",

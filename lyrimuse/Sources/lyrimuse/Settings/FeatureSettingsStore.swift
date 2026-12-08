@@ -251,14 +251,12 @@ public enum LastfmArtistRule: String, CaseIterable, Identifiable, Codable {
 // features.go 的 scrobblePointHalf/75/90/End 常量逐字相同——两侧通过同一份 features.json 交换,
 // 引擎只认这四个串,拼错就静默退回官方规则。
 //
-// - half("50"):官方规则,曲长一半或 4 分钟,先到为准(默认)。这也是 ListenBrainz 那一路提交的时刻,
-//   所以这一档下 Last.fm 跟 ListenBrainz 同一刻发。
+// - half("50"):官方规则,曲长一半或 4 分钟,先到为准(默认)。Last.fm 和 ListenBrainz 的官方规则相同。
 // - threeQuarters("75") / ninety("90"):听满曲长的 75% / 90%,纯按已播时长算,不套 4 分钟上限。
 // - end("end"):一直放到结尾才记,中途切歌不记(判据见引擎 poller.go sessionEndedNaturally)。
 //
-// **只管 Last.fm**:ListenBrainz、网页中继照旧在官方阈值那一刻提交,
-// Last.fm 那一路(含给它兜底的本地收听日志)挂起到点再发。官方规则是下限,所以没有低于一半的档;
-// 曲长未知时按官方规则。
+// Last.fm(lastfm_scrobble_point)和 ListenBrainz(listenbrainz_scrobble_point)各存一份、共用这个枚举,
+// 网页中继照旧在官方阈值那一刻提交。官方规则是下限,所以没有低于一半的档;曲长未知时按官方规则。
 public enum LastfmScrobblePoint: String, CaseIterable, Identifiable, Codable {
     case half = "50", threeQuarters = "75", ninety = "90", end
     public var id: Self { self }
@@ -268,6 +266,21 @@ public enum LastfmScrobblePoint: String, CaseIterable, Identifiable, Codable {
         case .threeQuarters: return "75%"
         case .ninety: return "90%"
         case .end: return L10n.t("曲终")
+        }
+    }
+}
+
+// 提交到 ListenBrainz 的写法,rawValue 跟引擎 lbwritemode.go 的 lbWriteRaw / lbWriteSmart / lbWriteMatch 逐字相同。
+// smart:专辑名去掉「 - Single」「 - EP」,查到 MusicBrainz 条目时附上 MBID,歌手名和歌名不动;match:再把歌手名、歌名、
+// 专辑名换成 MusicBrainz 的写法;raw:原样。缺失 = smart(12 章决策 133)。
+public enum ListenBrainzWriteMode: String, CaseIterable, Identifiable, Codable {
+    case smart, match, raw
+    public var id: Self { self }
+    public var displayName: String {
+        switch self {
+        case .smart: return L10n.t("智能")
+        case .match: return L10n.t("匹配条目")
+        case .raw: return L10n.t("原始")
         }
     }
 }
@@ -305,8 +318,8 @@ struct FeatureFlagsFile: Codable, Equatable {
     /// 迁移链因此是两级:这个 → ArtistMode → MatchMode。这两个键整份写回时删掉,引擎不认。
     var lastfmScrobbleFirstArtistOnly: Bool?
     /// 短于 30 秒的曲目也 scrobble 到 Last.fm。**默认 false = 现状**(Last.fm 官方规则要求曲目长于
-    /// 30 秒)。只管 Last.fm(含给它兜底的本地收听日志/回填),ListenBrainz 不受影响 —— 见
-    /// 引擎 poller.go tooShortToScrobble / shortTrackLastfmOnly。
+    /// 30 秒)。只管 Last.fm(含给它兜底的本地收听日志/回填),ListenBrainz 看 listenBrainzShortTracks —— 见
+    /// 引擎 poller.go tooShortForLastfm / tooShortForLB。
     var scrobbleShortTracks: Bool?
     /// Last.fm scrobble 时点,LastfmScrobblePoint 的 rawValue("50"/"75"/"90"/"end")。缺失 = 官方规则。
     /// 只管 Last.fm,见枚举注释。
@@ -397,6 +410,14 @@ struct FeatureFlagsFile: Codable, Equatable {
     /// **不**提交到 ListenBrainz 的播放器(bundle id 列表),ListenBrainz 页「提交收听的播放器」。缺失 / 空 = 全部提交。跟
     /// lastfmExcludedBundles 各管各的,与引擎的 featureFlagsFile.ListenBrainzExcludedBundles 一一对应(lastfmexclude.go 头注)。
     var listenBrainzExcludedBundles: [String]?
+    /// ListenBrainz 页连接卡「提交收听到 ListenBrainz」,缺失 = true。关着时引擎什么都不发,收听只记本机,见引擎 features.go。
+    var listenBrainzSubmit: Bool?
+    /// ListenBrainz 页「规则」段「提交短于 30 秒的曲目」,缺失 = false,跟 scrobbleShortTracks 各管各的。
+    var listenBrainzShortTracks: Bool?
+    /// ListenBrainz 的提交时机,LastfmScrobblePoint 的 rawValue,缺失 = 官方规则。
+    var listenBrainzScrobblePoint: String?
+    /// ListenBrainzWriteMode 的 rawValue,缺失 = smart。
+    var listenBrainzWriteMode: String?
     /// 歌曲实体阶段 1:「第 N 次收听」的写法族并上实体、「⋯」菜单链接向同一首歌的其它写法借(18 章决策 9、10);单曲偏移按
     /// 同一首歌读穿(决策 27)。缺失 = 开;设置界面不露出来,排查时手改文件关掉。只 App 读(启动时),引擎 features.go 声明
     /// 同名键只为两侧键镜像契约。
@@ -472,6 +493,10 @@ struct FeatureFlagsFile: Codable, Equatable {
         case trustedPlayers = "trusted_players"
         case lastfmExcludedBundles = "lastfm_excluded_bundles"
         case listenBrainzExcludedBundles = "listenbrainz_excluded_bundles"
+        case listenBrainzSubmit = "listenbrainz_submit"
+        case listenBrainzShortTracks = "listenbrainz_short_tracks"
+        case listenBrainzScrobblePoint = "listenbrainz_scrobble_point"
+        case listenBrainzWriteMode = "listenbrainz_write_mode"
         case browserPlatformPairs = "browser_platform_pairs"
         case songEntityPhase1 = "song_entity_phase1"
         case songEntityShareLyrics = "song_entity_share_lyrics"
@@ -702,6 +727,12 @@ public final class FeatureSettingsStore: ObservableObject {
     @Published public private(set) var lastfmExcludedBundles: Set<String> = []
     /// 见 FeatureFlagsFile.listenBrainzExcludedBundles。改它一律走 updateListenBrainzExclusion(立刻落盘,引擎按 mtime 热重读)。
     @Published public private(set) var listenBrainzExcludedBundles: Set<String> = []
+    /// 见 FeatureFlagsFile.listenBrainzSubmit / listenBrainzShortTracks / listenBrainzScrobblePoint / listenBrainzWriteMode,
+    /// 改完 save(),引擎按 mtime 热重读。
+    @Published public var listenBrainzSubmit = true
+    @Published public var listenBrainzShortTracks = false
+    @Published public var listenBrainzScrobblePoint: LastfmScrobblePoint = .half
+    @Published public var listenBrainzWriteMode: ListenBrainzWriteMode = .smart
     /// 见 FeatureFlagsFile.browserPlatformPairs。只经 syncBrowserPlatformPairs 改。
     public private(set) var browserPlatformPairs: [String: [String]]?
     /// 见 FeatureFlagsFile.networkProxy / networkProxyServer。引擎按 mtime 热重读,改了不用重启。
@@ -867,6 +898,10 @@ public final class FeatureSettingsStore: ObservableObject {
             trustedPlayers: trustedPlayers.isEmpty ? nil : trustedPlayers,
             lastfmExcludedBundles: lastfmExcludedBundles.isEmpty ? nil : lastfmExcludedBundles.sorted(),
             listenBrainzExcludedBundles: listenBrainzExcludedBundles.isEmpty ? nil : listenBrainzExcludedBundles.sorted(),
+            listenBrainzSubmit: listenBrainzSubmit,
+            listenBrainzShortTracks: listenBrainzShortTracks,
+            listenBrainzScrobblePoint: listenBrainzScrobblePoint.rawValue,
+            listenBrainzWriteMode: listenBrainzWriteMode.rawValue,
             songEntityPhase1: songEntityPhase1,
             songEntityShareLyrics: songEntityShareLyrics,
             networkProxy: networkProxy.rawValue,
@@ -1182,6 +1217,10 @@ public final class FeatureSettingsStore: ObservableObject {
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
         listenBrainzExcludedBundles = Set((f.listenBrainzExcludedBundles ?? [])
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+        listenBrainzSubmit = f.listenBrainzSubmit ?? true
+        listenBrainzShortTracks = f.listenBrainzShortTracks ?? false
+        listenBrainzScrobblePoint = f.listenBrainzScrobblePoint.flatMap(LastfmScrobblePoint.init(rawValue:)) ?? .half
+        listenBrainzWriteMode = f.listenBrainzWriteMode.flatMap(ListenBrainzWriteMode.init(rawValue:)) ?? .smart
         browserPlatformPairs = f.browserPlatformPairs
         songEntityPhase1 = f.songEntityPhase1
         EnrichCacheReader.borrowsEntityLinks = songEntityPhase1Enabled

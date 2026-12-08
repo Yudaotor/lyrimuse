@@ -131,13 +131,13 @@ type featureFlagsFile struct {
 	// ScrobbleShortTracks:短于 minTrackSecs(30 秒)的曲目也 scrobble 到 Last.fm(加,
 	// 设置里 Last.fm →「短于 30 秒的曲目」)。**默认 false = 现状**:Last.fm 官方规则要求曲目长于
 	// 30 秒,主流 scrobbler 都在客户端照做。**只管 Last.fm**(含给 Last.fm 兜底的本地收听日志和
-	// 回填),ListenBrainz 不受影响 —— 见 poller.go tooShortToScrobble / shortTrackLastfmOnly。
+	// 回填),ListenBrainz 看自己的 ListenBrainzShortTracks —— 见 poller.go tooShortForLastfm / tooShortForLB。
 	ScrobbleShortTracks *bool `json:"scrobble_short_tracks,omitempty"`
 	// LastfmScrobblePoint:一次收听**记到 Last.fm** 的时点(加,设置里 Last.fm →
 	// 「Scrobble 时机」),四档 scrobblePointHalf / scrobblePoint75 / scrobblePoint90 / scrobblePointEnd。
 	// 默认 scrobblePointHalf = 现状(官方规则:曲长一半或 4 分钟,先到为准)。**只管 Last.fm**:
-	// ListenBrainz、网页中继照旧在官方阈值那一刻提交,Last.fm 那一路(含给它兜底的本地收听日志)
-	// 挂起到更严的时点才发 —— 见 poller.go lastfmScrobblePointReached / settleLastfmPending。
+	// 网页中继照旧在官方阈值那一刻提交,ListenBrainz 看自己的 ListenBrainzScrobblePoint,Last.fm 那一路(含给它兜底的
+	// 本地收听日志)挂起到更严的时点才发 —— 见 poller.go lastfmScrobblePointReached / settleLastfmPending。
 	// 只允许比官方下限更严:官方规则是下限,没有低于一半的档。
 	LastfmScrobblePoint string `json:"lastfm_scrobble_point,omitempty"`
 	WeeklyDigest        *bool  `json:"weekly_digest,omitempty"`
@@ -231,6 +231,18 @@ type featureFlagsFile struct {
 	// playing_now / single 和 backfill-listenbrainz 补交。与 Swift 侧 FeatureFlagsFile.listenBrainzExcludedBundles 一一对应,
 	// 见 lastfmexclude.go 头注。
 	ListenBrainzExcludedBundles []string `json:"listenbrainz_excluded_bundles,omitempty"`
+	// ListenBrainzSubmit:ListenBrainz 页连接卡「提交收听到 ListenBrainz」,缺失 = true。关着时 playing_now、收听、待重发队列
+	// 一律不发,收听照写本地收听日志(行上不带 B),打开后「补交本机记录」能补,见 poller.go lbSubmitOff。
+	ListenBrainzSubmit *bool `json:"listenbrainz_submit,omitempty"`
+	// ListenBrainzShortTracks:ListenBrainz 页「规则」段「提交短于 30 秒的曲目」,缺失 = false。跟 ScrobbleShortTracks 各管各的,
+	// 见 poller.go tooShortForLB。
+	ListenBrainzShortTracks *bool `json:"listenbrainz_short_tracks,omitempty"`
+	// ListenBrainzScrobblePoint:ListenBrainz 那一路的提交时机,取值同 LastfmScrobblePoint,缺失 = scrobblePointHalf。
+	// 见 poller.go lbScrobblePointReached / settleLBPending。
+	ListenBrainzScrobblePoint string `json:"listenbrainz_scrobble_point,omitempty"`
+	// ListenBrainzWriteMode:提交到 ListenBrainz 的写法,lbWriteRaw / lbWriteSmart / lbWriteMatch,缺失 = lbWriteSmart。
+	// 见 lbwritemode.go。
+	ListenBrainzWriteMode string `json:"listenbrainz_write_mode,omitempty"`
 	// BrowserPlatformPairs:「网页播放器」里的配对关系,平台 id → 浏览器 bundle id 列表(Swift 侧
 	// FeatureFlagsFile.browserPlatformPairs,App 从 AppSettings 镜像过来)。只决定网页平台探针对哪些浏览器跑,
 	// 见 browserpairs.go;键缺失 = 老配置,所有浏览器都探。
@@ -370,6 +382,14 @@ type featureFlags struct {
 	LastfmExcludedBundles map[string]bool
 	// ListenBrainzExcludedBundles 同上,ListenBrainz 那一份(lbExcluded 读)。
 	ListenBrainzExcludedBundles map[string]bool
+	// ListenBrainzPaused:featureFlagsFile.ListenBrainzSubmit 取反(零值 = 照常提交,测试手拼的 featureFlags{} 不用管它)。
+	ListenBrainzPaused bool
+	// 见 featureFlagsFile.ListenBrainzShortTracks。默认 false。
+	ListenBrainzShortTracks bool
+	// 见 featureFlagsFile.ListenBrainzScrobblePoint。读文件时恒为 scrobblePointHalf/75/90/End 之一;零值按 scrobblePointHalf。
+	ListenBrainzScrobblePoint string
+	// 见 featureFlagsFile.ListenBrainzWriteMode。读文件时恒为 lbWriteRaw/Smart/Match 之一;零值按 lbWriteRaw。
+	ListenBrainzWriteMode string
 	// BrowserPlatformPairs:平台 id → 配对过的浏览器集合。nil = 文件里没有这个键(沿用所有浏览器都探),
 	// 空 map = App 写过、一个都没配。只被 browserpairs.go 的 browserPlatformPaired 读取。
 	BrowserPlatformPairs map[string]map[string]bool
@@ -468,6 +488,10 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 		// 开关一致——字段缺失不能让老用户的历史突然多出一批短曲目。
 		ScrobbleShortTracks:          boolOr(f.ScrobbleShortTracks, false),
 		LastfmScrobblePoint:          resolveScrobblePoint(f.LastfmScrobblePoint),
+		ListenBrainzPaused:           !boolOr(f.ListenBrainzSubmit, true),
+		ListenBrainzShortTracks:      boolOr(f.ListenBrainzShortTracks, false),
+		ListenBrainzScrobblePoint:    resolveScrobblePoint(f.ListenBrainzScrobblePoint),
+		ListenBrainzWriteMode:        resolveLBWriteMode(f.ListenBrainzWriteMode),
 		WeeklyDigest:                 boolOr(f.WeeklyDigest, false),
 		DailyDigest:                  boolOr(f.DailyDigest, false),
 		WeeklyDigestSource:           f.WeeklyDigestSource,
@@ -595,11 +619,10 @@ func resolveLastfmMatch(f featureFlagsFile) lastfmMatchSettings {
 	return lastfmMatchSettings{Mode: lastfmMatchRaw}
 }
 
-// Last.fm scrobble 时点(features().LastfmScrobblePoint)。字符串值跟 Swift 侧
+// scrobble 时点(features().LastfmScrobblePoint / ListenBrainzScrobblePoint 两份共用)。字符串值跟 Swift 侧
 // LastfmScrobblePoint 的 rawValue 逐字相同 —— 两侧通过同一份 features.json 交换。
 const (
-	// 官方规则:播满曲长一半、或满 4 分钟,先到为准(默认)。这也是 ListenBrainz 那一路提交的时刻,
-	// 所以这一档下 Last.fm 跟原来一样当场发。
+	// 官方规则:播满曲长一半、或满 4 分钟,先到为准(默认)。这一档下当场发。
 	scrobblePointHalf = "50"
 	// 播满曲长的 75% / 90%。纯按已播时长算,不再套 4 分钟上限——"听了 75%"就是字面意思。
 	scrobblePoint75 = "75"
@@ -616,7 +639,7 @@ func resolveScrobblePoint(raw string) string {
 		return raw
 	case "":
 	default:
-		log.Printf("feature flags: unknown lastfm_scrobble_point %q (falling back)", raw)
+		log.Printf("feature flags: unknown scrobble point %q (falling back)", raw)
 	}
 	return scrobblePointHalf
 }
@@ -976,6 +999,10 @@ func logFeatureSnapshot() {
 		"scrobble_short_tracks", features().ScrobbleShortTracks,
 		"lastfm_excluded_bundles", len(features().LastfmExcludedBundles),
 		"listenbrainz_excluded_bundles", len(features().ListenBrainzExcludedBundles),
+		"listenbrainz_submit", !features().ListenBrainzPaused,
+		"listenbrainz_short_tracks", features().ListenBrainzShortTracks,
+		"listenbrainz_scrobble_point", orDash(features().ListenBrainzScrobblePoint),
+		"listenbrainz_write_mode", orDash(features().ListenBrainzWriteMode),
 		"weekly_digest", features().WeeklyDigest,
 		"weekly_digest_source", orDash(features().WeeklyDigestSource),
 		"daily_digest", features().DailyDigest,

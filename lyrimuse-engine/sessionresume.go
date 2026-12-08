@@ -35,6 +35,8 @@ type sessionResumeFile struct {
 	ListenSent    bool    `json:"listen_sent"`
 	LastfmSettled bool    `json:"lastfm_settled"`
 	LastfmPending bool    `json:"lastfm_pending"`
+	// LBPending:ListenBrainz 那一条还挂着等提交时点(playSession.lbPending),续接回来照原来的开播时刻接着等。
+	LBPending bool `json:"lb_pending,omitempty"`
 	// ScrobbleHold:这一首认成测试播放的原因(playSession.scrobbleHold),空 = 照常记。开关在重启前后被收掉,续接回来的这一首
 	// 照旧不记。只跟着续接走:App 也重启了(app_pid 变了)就是另一次起播,不带过去(见 12 章决策 101)。
 	ScrobbleHold string `json:"scrobble_hold,omitempty"`
@@ -55,7 +57,7 @@ func (p *poller) saveSessionResume(now time.Time) {
 	}
 	f := sessionResumeFile{Key: s.key, AppPID: p.app.marks.pid, PlaySeq: p.app.marks.playSeq, StartedAt: s.listenStart().Unix(),
 		PlayedSecs: s.playedSecs, ListenSent: s.listenSent, LastfmSettled: s.lastfmSettled, LastfmPending: s.lastfmPending != nil,
-		ScrobbleHold: s.scrobbleHold, SavedAt: now.UnixMilli()}
+		LBPending: s.lbPending != nil, ScrobbleHold: s.scrobbleHold, SavedAt: now.UnixMilli()}
 	if !s.lastSeen.IsZero() {
 		f.LastSeenAt, f.LastSeenPos, f.LastSeenHasPos = s.lastSeen.UnixMilli(), s.lastSeenPos, s.lastSeenHasPos
 	}
@@ -116,6 +118,9 @@ func (p *poller) resumeSession(s *playSession, now time.Time) bool {
 	}
 	if r.LastfmPending && !r.LastfmSettled && !s.lastfmExcluded {
 		s.lastfmPending = &pendingLastfmListen{artistName: lbMeta(s.meta).ArtistName, meta: s.meta, startedAt: r.StartedAt}
+	}
+	if r.LBPending && !s.lbExcluded {
+		s.lbPending = &pendingLBListen{meta: s.meta, lm: lbMeta(s.meta), startedAt: r.StartedAt}
 	}
 	if r.LastPosAt > 0 {
 		s.lastPos, s.lastPosAt = r.LastPos, time.UnixMilli(r.LastPosAt)

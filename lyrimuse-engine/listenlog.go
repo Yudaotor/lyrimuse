@@ -45,8 +45,8 @@ import (
 type listenLogLine struct {
 	// 行类型:"l" = 一次收听;"s" = 一条 Last.fm 提交回执(回填功能写,见下);"q" = 隔离(发出去了但不知道结果,
 	// markQuarantined);"r" = 解除隔离(核对过 Last.fm 上没有,markReleasedChecked);"b" = ListenBrainz 已有这一条
-	// (backfill-listenbrainz 交成功、或交之前查到 ListenBrainz 上已经有);"bx" = ListenBrainz 拒收这一条(400),补交不再交。
-	// 折叠见 foldListenLog。
+	// (backfill-listenbrainz 交成功、或交之前查到 ListenBrainz 上已经有);"bx" = ListenBrainz 拒收这一条(400),补交不再交;
+	// "bn" = 这次收听没到 ListenBrainz 自己的提交时点(noteLBNotDue),补交不交。折叠见 foldListenLog。
 	T string `json:"t"`
 	// 行级 schema 版本。以后加字段时老行仍能读 —— 不做整文件版本头,那需要读-改-写。
 	V int `json:"v"`
@@ -75,8 +75,9 @@ type listenLogLine struct {
 	// 落进 Last.fm 基本删不掉。正常路径走的是 mirrorScrobbleTracked,它压根不碰这份日志,
 	// 所以"日志里有没有回执行"完全无法反映这个事实,必须在写入时就记下来。
 	//
-	// **现在已经不再写入这个字段了**(appendListen 压根不设 M,
-	// 全仓没有任何写点;只有 backfill.go 还在**读**)。盘上所有 m=1 都是老版本留下的。
+	// 现在只有一个写点:ListenBrainz 那一路没交出去(暂停、没令牌)时记的那一行(appendLBOnlyListen)。那一行只给
+	// ListenBrainz 补交用,Last.fm 那一路由正常路径管;同一次收听之后又记了不带 M 的行(没连 Last.fm 时的兜底行、
+	// 镜像失败留痕),以不带 M 的为准(foldListenLog)。
 	//
 	// 凭据判死那个窗口现在由 recordFailedMirror 兜住了:判死时照样留痕,
 	// 用户重新授权后能靠回填补回来,不必再接受「漏补一条」这个代价。
@@ -142,7 +143,7 @@ func initListenLog(path string) {
 //   - 少一个需要两处保持一致的状态位。M 那条路径正是靠 dry-run 才发现算错的
 //     (已连账号的人日志里每条都被判成待补),从源头不写反而更难错。
 //
-// M 字段的**读取**逻辑保留(见 pendingBackfillListens):老版本已经写下的 m=1 行还在盘上。
+// M=1 行另由 appendLBOnlyListen 写(ListenBrainz 那一路没收下、Last.fm 不用补的收听),折叠见 foldListenLog。
 //
 // user:镜像失败留痕时是发那次提交的账号,没连账号时为空。
 func appendListen(user, artist, title, album string, uts int64, durationSecs float64) {
@@ -163,6 +164,18 @@ func appendListenFrom(user, bundle, artist, title, album string, uts int64, dura
 		line.B = 1
 	}
 	appendListenLogLine(line)
+}
+
+// appendLBOnlyListen 记一行只给 ListenBrainz 补交用的收听(M=1,Last.fm 回填跳过),见 poller 侧 logListenForLB。
+func appendLBOnlyListen(bundle, artist, title, album string, uts int64, durationSecs float64) {
+	if uts <= 0 || title == "" {
+		return
+	}
+	appendListenLogLine(listenLogLine{
+		T: "l", V: listenLogSchemaVersion, UTS: uts,
+		AR: artist, TI: title, AL: album, P: bundle,
+		DUR: durationSecs, AT: time.Now().Unix(), M: 1,
+	})
 }
 
 // appendListenLogLine 追加一行;写不进去时记日志并交回错误(补提交靠它决定要不要停手,见 markBackfilledChecked)。
