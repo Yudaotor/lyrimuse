@@ -1505,13 +1505,27 @@ func runDeepLinkTests() {
                      sourceHas(sourceBody("static func make(frame: NSRect) -> LyricsMiniPanel {", in: source("lyrimuse/UI/LyricsMiniPanel.swift")),
                                #"self.panel = panel WindowActivation.hideBeforeShowing(panel, scene: "lyrics-window")"#),
                      sourceHas(sourceBody("private static func hide(", in: activation),
-                               "NSWindow.didBecomeKeyNotification, object: window, queue: .main) { _ in MainActor.assumeIsolated { guard !isInvisible else { return } restore(key) } }"),
+                               "NSWindow.didBecomeKeyNotification, object: window, queue: .main) { _ in MainActor.assumeIsolated { guard !isInvisible, !isActivating else { return } restore(key) } }"),
                      sourceHas(sourceBody("private static func invisibleScene(of window: NSWindow) -> String? {", in: activation),
                                #"if window is LyricsMiniPanel { return invisibleScenes.contains("lyrics-window") ? "lyrics-window" : nil }"#),
                      sourceHas(sourceBody("static func open(scene openScene: () -> Void) {", in: source("lyrimuse/UI/LyricsWindowView.swift")),
                                #"if !(WindowActivation.isInvisible && LyricsMiniPanelHost.panel?.isVisible == true) { WindowActivation.prepareOpen("lyrics-window") }"#)],
                     [true, true, true, true, true, true],
                     "隐身开窗: 深链处理完都扫一次、搜索连带歌词窗口、新面板上屏前就压下、压着的窗口当 key 时还原、面板开着时不预压完整那扇")
+        // App 切到前台时 AppKit 把隐身开窗时记下的 key 窗口重新当 key:这一下不还原层级,切完 key 交给看得见的窗口;
+        // 点 Dock 不把压着的窗口摆出来(14 章决策 313)。
+        let watch = sourceBody("private static func watchActivation() {", in: activation)
+        expectEqual([sourceHas(sourceBody("private static func hide(", in: activation),
+                               "window.level = invisibleLevel watchActivation() }"),
+                     sourceHas(watch, "NSApplication.willBecomeActiveNotification, object: nil, queue: nil) { _ in MainActor.assumeIsolated { isActivating = true } }"),
+                     sourceHas(watch, "NSApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in DispatchQueue.main.async { MainActor.assumeIsolated { isActivating = false handKeyAwayFromHidden() } } }"),
+                     sourceHas(sourceBody("private static func handKeyAwayFromHidden() {", in: activation),
+                               "guard let keyWindow = NSApp.keyWindow, isHidden(keyWindow) else { return } NSApp.orderedWindows.first { $0.isVisible && !isHidden($0) && $0.canBecomeMain }?.makeKey()"),
+                     sourceHas(sourceBody("static func bringOpenWindowsForward() -> BringForwardResult {",
+                                          in: source("lyrimuse/Settings/AuxiliaryWindowActivation.swift")),
+                               "let open = openAuxiliaryWindows().filter { !WindowActivation.isHidden($0) }")],
+                    [true, true, true, true, true],
+                    "隐身开窗: App 切到前台那一下当 key 不还原,切完 key 交给看得见的窗口,点 Dock 不摆出压着的窗口")
         // 菜单栏面板隐身打开(14 章决策 262):面板不是场景窗,由面板自己认场景名、上屏前压下;不装「点到外面就收」那几样;
         // 状态栏不反白、不挡重建和悬停三键;用户自己开着的面板不动;隐身那扇被正常请求收掉后照常打开;debug/restore 收掉。
         let panelSource = source("lyrimuse/MenuBar/MenuBarPanel.swift")

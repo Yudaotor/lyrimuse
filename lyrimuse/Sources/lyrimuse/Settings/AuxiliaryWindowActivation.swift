@@ -137,7 +137,8 @@ enum AuxiliaryWindowActivation {
     @discardableResult
     static func bringOpenWindowsForward() -> BringForwardResult {
         var result = BringForwardResult()
-        let open = openAuxiliaryWindows()
+        // 隐身开窗压在墙纸后面的不算:用户不知道它开着,点 Dock 不把它摆出来(14 章决策 313)。
+        let open = openAuxiliaryWindows().filter { !WindowActivation.isHidden($0) }
         guard !open.isEmpty else { return result }
 
         // orderedWindows 是前→后;最小化的窗口不一定在里面,所以可见那扇找不到时退回枚举顺序。

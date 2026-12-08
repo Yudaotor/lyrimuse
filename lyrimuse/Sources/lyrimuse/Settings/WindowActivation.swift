@@ -20,6 +20,11 @@ enum WindowActivation {
     /// 隐身开窗开始前就在屏上的窗口:不压,用户正看着的不能被收走。
     private static var visibleBeforeInvisible: Set<ObjectIdentifier> = []
     private static var hidden: [ObjectIdentifier: HiddenWindow] = [:]
+    /// App 正被切到前台(`willBecomeActive` 起,到 `didBecomeActive` 的下一拍止)。AppKit 在这一段里把 App 记着的 key 窗口重新当 key:
+    /// 隐身开窗时 App 不在前台,开窗入口对那扇 `makeKeyAndOrderFront` 只被记下,之后不管因为什么切到前台(点 Dock、⌘Tab、
+    /// 点灵动岛封面这类自己激活的按钮)都会轮到它。这一下不是用户打开它,压着的窗口不还原。见 14 章决策 313。
+    private static var isActivating = false
+    private static var activationObservers: [NSObjectProtocol] = []
     /// 自己管开收、收起只 orderOut、下次现建的隐身窗口(菜单栏面板和编辑时旁边的「可添加」):上屏前压下,收起时 `releaseOwned`。
     /// 不进 `hidden`:那一套靠 willClose 和正常打开同一场景还原层级,这两扇收起就丢,不用还原。
     private static var ownedHidden: Set<ObjectIdentifier> = []
@@ -218,15 +223,42 @@ enum WindowActivation {
             MainActor.assumeIsolated { closeHidden(window, key: key) }
         }
         // 不经 `prepareOpen` 的开窗入口(设置里的「打开歌词管理」、引导里的「打开设置」、主菜单 ⌘,)把压着的窗口当 key 摆出来时
-        // 还回原层级:不然用户打开的窗口看不见,键盘输入却落在墙纸后面那扇里。隐身开窗那一小段里成为 key 的不算。
+        // 还回原层级:不然用户打开的窗口看不见,键盘输入却落在墙纸后面那扇里。隐身开窗那一小段里、App 切到前台那一下成为 key 的不算。
         let becameKey = center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { _ in
             MainActor.assumeIsolated {
-                guard !isInvisible else { return }
+                guard !isInvisible, !isActivating else { return }
                 restore(key)
             }
         }
         hidden[key] = HiddenWindow(window: window, level: original, scene: scene, observers: [pin, close, becameKey])
         window.level = invisibleLevel
+        watchActivation()
+    }
+
+    /// 盯 App 切到前台(`isActivating`)。第一次压窗口时装上,之后一直留着。
+    private static func watchActivation() {
+        guard activationObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        activationObservers = [
+            center.addObserver(forName: NSApplication.willBecomeActiveNotification, object: nil, queue: nil) { _ in
+                MainActor.assumeIsolated { isActivating = true }
+            },
+            // 下一拍才放:同一拍里晚到的 didBecomeKey 仍算切前台那一下。
+            center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        isActivating = false
+                        handKeyAwayFromHidden()
+                    }
+                }
+            },
+        ]
+    }
+
+    /// 切到前台后 key 落在压着的窗口上:交给最前面一扇用户看得见的普通窗口,键盘输入别落进墙纸后面那扇。一扇都没有就不动。
+    private static func handKeyAwayFromHidden() {
+        guard let keyWindow = NSApp.keyWindow, isHidden(keyWindow) else { return }
+        NSApp.orderedWindows.first { $0.isVisible && !isHidden($0) && $0.canBecomeMain }?.makeKey()
     }
 
     /// 压着的窗口要关了(willClose,窗口还在屏上):这一次关窗不放动画,收下去之后的下一拍才还回原层级。别在 willClose 里当场还层级:
