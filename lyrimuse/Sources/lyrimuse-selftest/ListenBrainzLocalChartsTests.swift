@@ -94,6 +94,10 @@ func runListenBrainzLocalChartsChecks() {
         let p = L.period(agg, period: "7day", now: now)
         let rows = ListenBrainzStats.mergedChart(current: p.current.tracks, previous: p.previous?.tracks, limit: 10, key: .songs())
         expectEqual(rows.map { "\($0.name)#\($0.previousRank ?? -1)" }, ["x#2", "y#1"], "本机算榜: 名次升降对的是上一期窗口的名次")
+        expectEqual(p.comparablePrevious == p.previous, true, "本机算榜: 上一期有收听就拿来比")
+        let short = L.period(agg, period: "12month", now: now)
+        expectEqual(short.previous?.listens, 0, "本机算榜: 历史不到两年时近一年的上一期是空的")
+        expectEqual(short.comparablePrevious == nil, true, "本机算榜: 上一期一次收听都没有同 Last.fm 不比(不出名次升降)")
     }
 
     // ---- 服务端补 MBID、封面 ----
@@ -114,6 +118,10 @@ func runListenBrainzLocalChartsChecks() {
         let withIDs = L.withMBIDs([ListenBrainzStats.Row(name: "jay chou", artist: "", count: 2),
                                    ListenBrainzStats.Row(name: "Someone", artist: "", count: 1)], kind: "artists", index: artists)
         expectEqual(withIDs.map { $0.mbid ?? "-" }, ["art-1", "-"], "补 MBID: 歌手行按歌手键查(大小写不算)")
+        expectEqual(withIDs.map { L.canonicalArtistName($0, index: artists) ?? "-" }, ["Jay Chou", "-"],
+                    "规范名: 歌手行查得到服务端那一行的写法")
+        expectEqual(L.canonicalArtistName(ListenBrainzStats.Row(name: "Jay Chou", artist: "", count: 1), index: [:]) == nil, true,
+                    "规范名: 没有服务端统计时 nil")
         let albums = L.serverIndex(kind: "albums", rows: [[ListenBrainzStats.Row(name: "Parade", artist: "Prince", count: 4, mbid: "rg-1",
                                                                                  caaReleaseMBID: "rel-9")]])
         expectEqual(L.enrichment(kind: "albums", artist: "Prince", name: "Parade (Remastered)", variants: [], index: albums)?.mbid, "rg-1",
@@ -131,7 +139,20 @@ func runListenBrainzLocalChartsChecks() {
         let footprint = code("lyrimuse/ListeningFootprintView.swift")
         expectEqual(sourceHas(model, "var localMode: Bool { !debugComputing && owner.history.ready && owner.history.detailReady }"), true,
                     "本机算榜: 收听历史汇总建成、带逐次收听才切过去")
-        expectEqual(sourceHas(model, "static let chartsVersion = 4"), true, "本机算榜: 缓存口径换代")
+        expectEqual(sourceHas(model, "static let chartsVersion = 5"), true, "本机算榜: 缓存口径换代")
+        let build = sourceBody("nonisolated static func buildLocal(_ i: LocalInput) -> LocalBuild {", in: model)
+        expectEqual(sourceHas(build, "let comparable = t.comparablePrevious")
+                    && sourceHas(build, "let overall = i.period == .overall ? nil : ListenBrainzLocalCharts.tally(i.aggregate, after: nil, through: nil)")
+                    && sourceHas(build, "mergedArtistEntries(current: current, previous: previous, names: overall.map(pool), index: index,")
+                    && sourceHas(build, "names: overall.map { Array($0.rows(i.kind.rawValue).prefix(ChartMerge.poolLimit)) })"), true,
+                    "本机算榜: 上一期空的不比;三张榜的显示名都按全部档定")
+        expectEqual(sourceHas(model, "canonical: { ListenBrainzLocalCharts.canonicalArtistName($0, index: index) }"), true,
+                    "本机算榜: 歌手行带上服务端规范名交给引擎排显示名")
+        expectEqual(sourceHas(sourceBody("func avatar(for e: ListeningChartEntry) -> URL? {", in: model),
+                              "for n in Self.avatarNames(e) { if let u = artistAvatars[n] { return u } }")
+                    && sourceHas(service, "func artistAvatar(_ entry: ListeningChartEntry) -> URL? { chartsModel.avatar(for: entry) }")
+                    && !sourceHas(model, "resolveAvatars(names: entries.prefix"), true,
+                    "本机算榜: 头像按显示名和并进来的写法依次找,补头像也按行补")
         expectEqual(sourceHas(sourceBody("func listens(_ period: ListeningChartPeriod) -> Int? {", in: model),
                               "if localMode { return localListens[period.rawValue] }"), true,
                     "本机算榜: 卡底合计是窗口里的收听数,不设下限")

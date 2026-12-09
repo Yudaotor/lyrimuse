@@ -366,6 +366,12 @@ type mergedArtist struct {
 // mergeAliasedArtistBuckets 是 mergeAliasedArtistsNamed 的本体,多返回每一行的成员和每条的身份:
 // 歌手地区汇总(artistregions.go)要从成员里取 mbid,显示名与次数跟歌手榜同一套。
 func mergeAliasedArtistBuckets(entries []lastfmChartEntry, resolve artistIdentityFn, nameKey, displayName func(string) string) ([]mergedArtist, []mbArtistIdentity) {
+	return mergeAliasedArtistBucketsCanonical(entries, nil, resolve, nameKey, displayName)
+}
+
+// mergeAliasedArtistBucketsCanonical 同 mergeAliasedArtistBuckets,canonical 跟 entries 一一对应(可为 nil):这一行在统计服务端那边的
+// 规范名(带 MBID 的那一行),没有为空。显示名排在中文写法之后、桶里挑的写法之前。见 12 章决策 141。
+func mergeAliasedArtistBucketsCanonical(entries []lastfmChartEntry, canonical []string, resolve artistIdentityFn, nameKey, displayName func(string) string) ([]mergedArtist, []mbArtistIdentity) {
 	n := len(entries)
 	find, ids := artistMergeGroups(entries, resolve, nameKey)
 
@@ -383,6 +389,7 @@ func mergeAliasedArtistBuckets(entries []lastfmChartEntry, resolve artistIdentit
 		nameParts int    // 上面那个名字的 artistCreditParts 段数,用来比较谁更像"本名"
 		hanName   string // 桶里第一个(=播放最多的)单人中文成员名,见下面挑选注释
 		zh        string // 身份解析给出的中文名(桶里没有任何中文成员名时的显示兜底)
+		canonical string // 桶里第一个带服务端规范名的成员的规范名
 		playCount int
 		members   []int
 	}
@@ -397,8 +404,13 @@ func mergeAliasedArtistBuckets(entries []lastfmChartEntry, resolve artistIdentit
 			b = &bucket{name: display, nameParts: parts}
 			buckets[root] = b
 			order = append(order, root)
-		} else if parts < b.nameParts {
+		} else if parts < b.nameParts || (parts == b.nameParts && artistNameShouts(b.name) && !artistNameShouts(display) &&
+			strings.EqualFold(b.name, display)) {
+			// 只差大小写的两种写法不挑全大写的(PRINCE / Prince)。
 			b.name, b.nameParts = display, parts
+		}
+		if b.canonical == "" && i < len(canonical) {
+			b.canonical = canonical[i]
 		}
 		// 中文成员名单独一条挑选轨:这个库的主体是华语音乐,同一个人有中文写法时
 		// 中文就是"本库常用名"(用户核对 Top100 的直接反馈——"窦靖童"和
@@ -422,11 +434,13 @@ func mergeAliasedArtistBuckets(entries []lastfmChartEntry, resolve artistIdentit
 		b := buckets[root]
 		name := b.name
 		// 显示名优先级:桶里真实出现过的中文成员名 > 身份解析的中文名(桶里全是罗马
-		// 写法时,如 "Ronghao Li"→"李荣浩") > 主轨挑出的名字。
+		// 写法时,如 "Ronghao Li"→"李荣浩") > 服务端规范名 > 主轨挑出的名字。
 		if b.hanName != "" {
 			name = b.hanName
 		} else if b.zh != "" {
 			name = b.zh
+		} else if b.canonical != "" {
+			name = b.canonical
 		}
 		out = append(out, mergedArtist{lastfmChartEntry: lastfmChartEntry{Name: name, PlayCount: b.playCount}, members: b.members})
 	}
@@ -434,6 +448,21 @@ func mergeAliasedArtistBuckets(entries []lastfmChartEntry, resolve artistIdentit
 	// sort.Slice 的不稳定性会让平分名次每次刷新随机跳。
 	sort.SliceStable(out, func(i, j int) bool { return out[i].PlayCount > out[j].PlayCount })
 	return out, ids
+}
+
+// artistNameShouts:写法里有大小写之分的字母至少两个、全是大写(PRINCE、JENNIE)。没有大小写的文字(中日韩)不算。
+func artistNameShouts(name string) bool {
+	cased := 0
+	for _, r := range name {
+		if unicode.ToLower(r) == unicode.ToUpper(r) {
+			continue
+		}
+		if !unicode.IsUpper(r) {
+			return false
+		}
+		cased++
+	}
+	return cased >= 2
 }
 
 // resolveArtistAvatar 给一个歌手名找头像图——优先 QQ 音乐(qqSingerAvatar,这个项目

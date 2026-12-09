@@ -964,7 +964,7 @@ extension ListenBrainzStatsService: ListeningStatsSource {
         appLinks[ChartAppLinksResolver.key(kind: kind, artist: e.detail, name: e.name)]
     }
     func chartCover(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL? { chartsModel.localCover(kind: kind, entry: entry) }
-    func artistAvatar(_ name: String) -> URL? { chartsModel.artistAvatars[name] }
+    func artistAvatar(_ entry: ListeningChartEntry) -> URL? { chartsModel.avatar(for: entry) }
     func ensureChartImages(kind: ListeningChartKind, period: ListeningChartPeriod, from: Int, rows: Int) {
         chartsModel.ensureChartImages(kind: kind, period: period, from: from, rows: rows)
     }

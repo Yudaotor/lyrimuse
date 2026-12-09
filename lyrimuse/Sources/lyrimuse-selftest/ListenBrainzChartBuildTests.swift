@@ -143,8 +143,14 @@ func runListenBrainzChartBuildChecks() {
         }
         let current = rows(input["rows"])
         let previous = rows(input["previous"])
-        expectEqual(current.count, 8, "歌手合并: 读到了共用样例")
-        let written = S.artistMergeInput(current: current, previous: previous)
+        let namesPool = rows(input["names"])
+        var canonicalByName: [String: String] = [:]
+        for raw in (input["rows"] as? [[String: Any]]) ?? [] {
+            if let n = raw["name"] as? String, let c = raw["canonical"] as? String { canonicalByName[n] = c }
+        }
+        expectEqual(current.count, 10, "歌手合并: 读到了共用样例")
+        expectEqual(canonicalByName.isEmpty || namesPool.isEmpty, false, "歌手合并: 样例里有规范名和定名档")
+        let written = S.artistMergeInput(current: current, previous: previous, names: namesPool, canonical: { canonicalByName[$0.name] })
             .flatMap { try? JSONSerialization.jsonObject(with: $0) as? NSDictionary }
         expectEqual(written, input as NSDictionary, "歌手合并: 照样例的行写出来的输入跟样例一样(字段名、形状两边对得上)")
         let noPrevious = S.artistMergeInput(current: current, previous: nil)
@@ -156,10 +162,12 @@ func runListenBrainzChartBuildChecks() {
 
         let output = (sample["output"]).flatMap { try? JSONSerialization.data(withJSONObject: $0) } ?? Data()
         let merged = S.parseArtistMerge(output, current: current) ?? []
-        expectEqual(merged.map(\.name), ["周杰倫", "Taylor Swift", "Beta", "DAY6"], "歌手合并: 按引擎给的顺序和显示名")
-        expectEqual(merged.map(\.count), [85, 56, 9, 8], "歌手合并: 次数用引擎加好的")
-        expectEqual(merged.map(\.previousRank), [2, 1, 0, 0], "歌手合并: 上一期名次用引擎对齐好的")
-        expectEqual(merged.first?.names, ["周杰倫", "周杰伦", "Jay Chou"], "歌手合并: 成员下标换成各写法,按次数从多到少")
+        expectEqual(merged.map(\.name), ["周杰伦", "Taylor Swift", "Beta", "DAY6", "Prince"],
+                    "歌手合并: 按引擎给的顺序和显示名(全部档定的名、不挑全大写、服务端规范名)")
+        expectEqual(merged.map(\.count), [85, 56, 11, 8, 3], "歌手合并: 次数用引擎加好的")
+        expectEqual(merged.map(\.previousRank), [2, 1, 0, 0, 0], "歌手合并: 上一期名次用引擎对齐好的")
+        expectEqual(merged.first?.names, ["周杰伦", "周杰倫", "Jay Chou"], "歌手合并: 显示名在前,成员下标换成各写法,按次数从多到少")
+        expectEqual(merged.last?.names, ["Prince", "PRINCE"], "歌手合并: 显示名不是成员时也在 names 里(头像、展开按它找)")
         expectEqual(merged.first?.mbids, ["mbid-jay"], "歌手合并: 成员的 MBID 去重")
         expectEqual(merged.first?.mbid, "mbid-jay", "歌手合并: 行的 MBID 取成员里第一个有的")
         expectEqual(merged[1].names, ["Taylor Swift", "Taylor Swift (泰勒絲)"], "歌手合并: 双语写法那一行也在成员里")
@@ -211,13 +219,13 @@ func runListenBrainzChartBuildChecks() {
                     "榜单卡: 歌手行点开看歌、看榜时预取,两个服务都有")
         expectEqual(sourceHas(card, "let links = stats.appLinks(kind: kind, entry: e)")
                     && sourceHas(card, "if e.imageURL == nil, !e.detail.isEmpty, let cover = stats.chartCover(kind: kind, entry: e) {")
-                    && sourceHas(card, "} else if e.imageURL == nil, e.detail.isEmpty, let avatar = stats.artistAvatar(e.name) {"), true,
+                    && sourceHas(card, "} else if e.imageURL == nil, e.detail.isEmpty, let avatar = stats.artistAvatar(e) {"), true,
                     "榜单卡: 右键链接、本机封面兜底、歌手头像都经数据源")
         let charts = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
         let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
         expectEqual(sourceHas(charts, "let count = kind == .artists ? ListenBrainzStats.artistPoolCount : ChartMerge.poolLimit")
                     && sourceHas(charts, "previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: count, limiter: limiter)")
-                    && sourceHas(charts, "ListenBrainzStats.mergedChart(current: pool.current, previous: pool.previous, limit: ChartVisibleRows.fetchLimit, key: key)"),
+                    && sourceHas(charts, "ListenBrainzStats.mergedChart(current: pool.current, previous: pool.previous, limit: ChartVisibleRows.fetchLimit, key: key,"),
                     true, "合并: 原始行取到合并池的上限(本期、上一期一样),合并后取前几十行")
         let engine = (try? String(contentsOf: root.deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse-engine/topartistscli.go"), encoding: .utf8)) ?? ""
@@ -225,7 +233,8 @@ func runListenBrainzChartBuildChecks() {
                     && sourceHas(charts, "Self.mergedArtistEntries(current: current, previous: previousRows, enginePath: enginePath)")
                     && sourceHas(engine, "fromStdin := fs.Bool(\"stdin\", false,")
                     && sourceHas(engine, "buckets, ranks := mergeTopArtistsPeriod(r.entries, r.previous,")
-                    && sourceHas(engine, "buckets, ranks := mergeTopArtistsPeriod(toEntries(in.Rows), previous,"), true,
+                    && sourceHas(engine, "return mergeTopArtistsPeriodCanonical(entries, nil, previous, nil, comparePrevious, limit, resolve)")
+                    && sourceHas(engine, "buckets, ranks := mergeTopArtistsPeriodCanonical(entries, canonical, previous, previousCanonical,"), true,
                     "歌手合并: ListenBrainz 歌手榜交给引擎 -stdin,跟 Last.fm 歌手榜走同一个合并函数")
         expectEqual(sourceHas(charts, "ListenBrainzStats.ChartArtist(name: $0.name, mbid: $0.mbid, names: $0.artistNames ?? [], mbids: $0.artistMBIDs ?? [])")
                     && sourceHas(charts, "for (k, v) in cache.charts where charts[k] == nil && mergedCurrent {"), true,

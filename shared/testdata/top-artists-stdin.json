@@ -1,28 +1,35 @@
 {
-  "limit": 4,
+  "limit": 5,
   "input": {
     "rows": [
       {"name": "周杰倫", "playCount": 50, "mbid": "mbid-jay"},
-      {"name": "Taylor Swift", "playCount": 40, "mbid": "mbid-taylor"},
+      {"name": "Taylor Swift", "playCount": 40, "mbid": "mbid-taylor", "canonical": "Taylor Swift"},
       {"name": "周杰伦", "playCount": 30},
       {"name": "Taylor Swift (泰勒絲)", "playCount": 16},
-      {"name": "Beta", "playCount": 9},
+      {"name": "BETA", "playCount": 9},
       {"name": "DAY6", "playCount": 8},
       {"name": "Jay Chou", "playCount": 5, "mbid": "mbid-jay"},
-      {"name": "Young K (DAY6)", "playCount": 2}
+      {"name": "PRINCE", "playCount": 3, "mbid": "mbid-prince", "canonical": "Prince"},
+      {"name": "Young K (DAY6)", "playCount": 2},
+      {"name": "Beta", "playCount": 2}
     ],
     "previous": [
-      {"name": "Taylor Swift", "playCount": 20},
+      {"name": "Taylor Swift", "playCount": 20, "canonical": "Taylor Swift"},
       {"name": "周杰伦", "playCount": 10},
       {"name": "Gamma", "playCount": 5}
+    ],
+    "names": [
+      {"name": "Jay Chou", "playCount": 200, "mbid": "mbid-jay"},
+      {"name": "周杰伦", "playCount": 10, "mbid": "mbid-jay"}
     ]
   },
   "output": {
     "rows": [
-      {"name": "周杰倫", "playCount": 85, "prevRank": 2, "members": [0, 2, 6]},
+      {"name": "周杰伦", "playCount": 85, "prevRank": 2, "members": [0, 2, 6]},
       {"name": "Taylor Swift", "playCount": 56, "prevRank": 1, "members": [1, 3]},
-      {"name": "Beta", "playCount": 9, "prevRank": 0, "members": [4]},
-      {"name": "DAY6", "playCount": 8, "prevRank": 0, "members": [5]}
+      {"name": "Beta", "playCount": 11, "prevRank": 0, "members": [4, 9]},
+      {"name": "DAY6", "playCount": 8, "prevRank": 0, "members": [5]},
+      {"name": "Prince", "playCount": 3, "prevRank": 0, "members": [7]}
     ]
   }
 }

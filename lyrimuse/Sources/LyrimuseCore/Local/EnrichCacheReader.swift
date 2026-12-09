@@ -2236,6 +2236,9 @@ public enum EnrichCacheReader {
         fileprivate let playing: PlayingEntryFile?
         fileprivate let pendingMTime: Date?
         fileprivate let pending: PendingEntriesFile?
+        /// 别名表另读的几份文件:引擎三份 MusicBrainz 缓存、两份编目结论(上送写法那一层)。
+        fileprivate let aliasCaches: ArtistIdentityCaches.Stamp
+        fileprivate let rewrites: ScrobbleRewriteFamilies.Stamp?
     }
 
     /// `enterDiskState` 交回来的凭据,`leaveDiskState` 用它恢复进来之前的状态。
@@ -2263,7 +2266,33 @@ public enum EnrichCacheReader {
             playingMTime: playingMTime,
             playing: playingMTime != nil && playingMTime != hint.playingMTime ? readPlayingEntry() : nil,
             pendingMTime: pendingMTime,
-            pending: pendingMTime != nil && pendingMTime != hint.pendingMTime ? readPendingEntries() : nil)
+            pending: pendingMTime != nil && pendingMTime != hint.pendingMTime ? readPendingEntries() : nil,
+            aliasCaches: ArtistIdentityCaches.stamp(), rewrites: ScrobbleRewriteFamilies.stamp())
+    }
+
+    /// 别名表另读的文件里哪一类变了。
+    public enum AliasSidecarChange: Sendable {
+        /// 编目结论(引擎每判一首新歌写一次):这首歌的「第 N 次」该马上并族。
+        case rewrites
+        /// MusicBrainz 缓存(歌手身份核对、Top 歌手统计这类后台任务写)。
+        case identities
+    }
+
+    /// 别名表算好之后,它另读的那几份文件变了就作废它、交回是哪一类变了,调用方排一次重算。只在 `withDiskState` 段里用
+    /// 后台取好的状态比(段外返回 nil、不碰盘)。这几份文件引擎写了不碰歌词缓存的条目,只靠采纳新一版缓存时比(见 adopt)
+    /// 要等引擎下一次整份落盘,最长半小时。见 12 章决策 140。
+    public static func dropAliasTablesIfSidecarsMoved() -> AliasSidecarChange? {
+        guard let disk = scopedDisk, cachedAliasTables != nil else { return nil }
+        let change: AliasSidecarChange
+        if disk.rewrites != rewriteCatalogStamp {
+            change = .rewrites
+        } else if disk.aliasCaches != aliasCachesStamp {
+            change = .identities
+        } else {
+            return nil
+        }
+        cachedAliasTables = nil; aliasTablesGeneration += 1
+        return change
     }
 
     /// 交进后台取好的状态,直到 `leaveDiskState`;两者必须成对(调用方放在 `defer` 里)。

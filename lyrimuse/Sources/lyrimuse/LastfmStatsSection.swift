@@ -2245,7 +2245,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
             }
             .frame(width: 30, height: 30)
             .clipShape(RoundedRectangle(cornerRadius: 6))
-        } else if e.imageURL == nil, e.detail.isEmpty, let avatar = stats.artistAvatar(e.name) {
+        } else if e.imageURL == nil, e.detail.isEmpty, let avatar = stats.artistAvatar(e) {
             CachedImage(url: avatar) {
                 Circle().fill(LastfmStatsSection.stableColor(for: e.name))
             }

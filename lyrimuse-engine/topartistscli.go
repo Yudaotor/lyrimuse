@@ -244,14 +244,21 @@ func topArtistsAllPeriods(ctx context.Context, user, apiKey string, limit int, r
 // mergeTopArtistsPeriod 合并一档歌手榜、取前 limit 行;comparePrevious 时上一期按同一套合并后对齐名次(ranks 跟返回的行一一对应,
 // 0 = 上一期没有),否则 ranks 为 nil。Last.fm(-all-periods)和 ListenBrainz(-stdin)都走这一份。
 func mergeTopArtistsPeriod(entries, previous []lastfmChartEntry, comparePrevious bool, limit int, resolve artistIdentityFn) ([]mergedArtist, []int) {
-	buckets, ids := mergeAliasedArtistBuckets(entries, resolve, artistMergeNameKey, artistMergeDisplayName)
+	return mergeTopArtistsPeriodCanonical(entries, nil, previous, nil, comparePrevious, limit, resolve)
+}
+
+// mergeTopArtistsPeriodCanonical 同 mergeTopArtistsPeriod,canonical / previousCanonical 是各行的服务端规范名(见
+// mergeAliasedArtistBucketsCanonical)。
+func mergeTopArtistsPeriodCanonical(entries []lastfmChartEntry, canonical []string, previous []lastfmChartEntry, previousCanonical []string,
+	comparePrevious bool, limit int, resolve artistIdentityFn) ([]mergedArtist, []int) {
+	buckets, ids := mergeAliasedArtistBucketsCanonical(entries, canonical, resolve, artistMergeNameKey, artistMergeDisplayName)
 	if len(buckets) > limit {
 		buckets = buckets[:limit]
 	}
 	if !comparePrevious {
 		return buckets, nil
 	}
-	prev, prevIDs := mergeAliasedArtistBuckets(previous, resolve, artistMergeNameKey, artistMergeDisplayName)
+	prev, prevIDs := mergeAliasedArtistBucketsCanonical(previous, previousCanonical, resolve, artistMergeNameKey, artistMergeDisplayName)
 	return buckets, previousBucketRanks(buckets, entries, ids, prev, previous, prevIDs, artistMergeNameKey)
 }
 
@@ -260,13 +267,19 @@ type topArtistsStdinRow struct {
 	Name      string `json:"name"`
 	PlayCount int    `json:"playCount"`
 	Mbid      string `json:"mbid,omitempty"`
+	// Canonical:统计服务端那边同一位歌手(带 MBID 的那一行)的写法,没对上省略。
+	Canonical string `json:"canonical,omitempty"`
 }
 
 // topArtistsStdinInput 是 -stdin 读的一档:本期按次数降序的原始行;Previous 为 nil = 没有可比的上一期(不出名次),
 // 空数组 = 上一期没有这些歌手(都算新上榜)。共用样例 shared/testdata/top-artists-stdin.json,App 侧 selftest 读同一份。
+//
+// Names:定显示名用的另一档(本机算榜给「全部」档的原始行),省略 = 按本期自己挑。给了的话,本期一行的显示名取它的成员
+// (按本期次数从多到少)在 Names 合并结果里所在那一行的显示名,各档同一位歌手同一个名字;成员都不在 Names 里才按本期自己挑。
 type topArtistsStdinInput struct {
 	Rows     []topArtistsStdinRow  `json:"rows"`
 	Previous *[]topArtistsStdinRow `json:"previous,omitempty"`
+	Names    []topArtistsStdinRow  `json:"names,omitempty"`
 }
 
 // topArtistsStdinOutRow 是合并后的一行。Members 是并进这一行的输入行下标(按输入顺序),App 按它取各写法的名字和 MBID。
@@ -290,21 +303,43 @@ func topArtistsFromReader(r io.Reader, limit int, resolve artistIdentityFn) (top
 }
 
 func mergeTopArtistsInput(in topArtistsStdinInput, limit int, resolve artistIdentityFn) topArtistsStdinOutput {
-	toEntries := func(rows []topArtistsStdinRow) []lastfmChartEntry {
+	toEntries := func(rows []topArtistsStdinRow) ([]lastfmChartEntry, []string) {
 		out := make([]lastfmChartEntry, 0, len(rows))
+		canonical := make([]string, 0, len(rows))
 		for _, row := range rows {
 			out = append(out, lastfmChartEntry{Name: row.Name, PlayCount: row.PlayCount, Mbid: row.Mbid})
+			canonical = append(canonical, row.Canonical)
 		}
-		return out
+		return out, canonical
 	}
 	var previous []lastfmChartEntry
+	var previousCanonical []string
 	if in.Previous != nil {
-		previous = toEntries(*in.Previous)
+		previous, previousCanonical = toEntries(*in.Previous)
 	}
-	buckets, ranks := mergeTopArtistsPeriod(toEntries(in.Rows), previous, in.Previous != nil, limit, resolve)
+	entries, canonical := toEntries(in.Rows)
+	buckets, ranks := mergeTopArtistsPeriodCanonical(entries, canonical, previous, previousCanonical, in.Previous != nil, limit, resolve)
+	var shownAs map[string]string // Names 里一种写法 → 它所在那一行的显示名
+	if len(in.Names) > 0 {
+		nameEntries, nameCanonical := toEntries(in.Names)
+		named, _ := mergeAliasedArtistBucketsCanonical(nameEntries, nameCanonical, resolve, artistMergeNameKey, artistMergeDisplayName)
+		shownAs = make(map[string]string, len(nameEntries))
+		for _, b := range named {
+			for _, m := range b.members {
+				shownAs[nameEntries[m].Name] = b.Name
+			}
+		}
+	}
 	out := topArtistsStdinOutput{Rows: make([]topArtistsStdinOutRow, 0, len(buckets))}
 	for i, b := range buckets {
-		row := topArtistsStdinOutRow{Name: b.Name, PlayCount: b.PlayCount, Members: b.members}
+		name := b.Name
+		for _, m := range b.members {
+			if shown, ok := shownAs[entries[m].Name]; ok {
+				name = shown
+				break
+			}
+		}
+		row := topArtistsStdinOutRow{Name: name, PlayCount: b.PlayCount, Members: b.members}
 		if ranks != nil {
 			rank := ranks[i]
 			row.PrevRank = &rank

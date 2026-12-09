@@ -1,0 +1,12 @@
+[
+  {"name": "PRINCE", "shouts": true},
+  {"name": "Prince", "shouts": false},
+  {"name": "DAY6", "shouts": true},
+  {"name": "AC/DC", "shouts": true},
+  {"name": "LiSA", "shouts": false},
+  {"name": "ÉDITH", "shouts": true},
+  {"name": "BTS (방탄소년단)", "shouts": true},
+  {"name": "周杰伦", "shouts": false},
+  {"name": "A", "shouts": false},
+  {"name": "", "shouts": false}
+]

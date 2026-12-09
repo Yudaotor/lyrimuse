@@ -30,6 +30,11 @@ public enum ListenBrainzLocalCharts {
         public let previous: Tally?
         public let previousFrom: Date?
         public let previousTo: Date?
+
+        /// 拿来比名次的上一期:上一期一次收听都没有(本机历史没那么长)同 Last.fm 不比,行上不出名次升降。
+        public var comparablePrevious: Tally? {
+            previous.flatMap { $0.listens > 0 ? $0 : nil }
+        }
     }
 
     /// 本期下界(不含)和上一期 `(from, to]`;全部档本期没有下界、没有上一期。
@@ -114,8 +119,9 @@ public enum ListenBrainzLocalCharts {
 
     // MARK: - 服务端补 MBID、封面
 
-    /// 服务端统计里一行能补给本机行的东西。
+    /// 服务端统计里一行能补给本机行的东西。`name` 是服务端那一行的写法(带 MBID 的行即 MusicBrainz 规范名),歌手榜拿它排显示名。
     public struct Enrichment: Equatable, Sendable {
+        public let name: String
         public let mbid: String?
         public let caaReleaseMBID: String?
         public let artistMBIDs: [String]
@@ -136,7 +142,9 @@ public enum ListenBrainzLocalCharts {
         for rows in lists {
             for r in rows where r.mbid != nil || r.caaReleaseMBID != nil {
                 let k = matchKey(kind: kind, artist: r.artist, name: r.name)
-                if out[k] == nil { out[k] = Enrichment(mbid: r.mbid, caaReleaseMBID: r.caaReleaseMBID, artistMBIDs: r.artistMBIDs) }
+                if out[k] == nil {
+                    out[k] = Enrichment(name: r.name, mbid: r.mbid, caaReleaseMBID: r.caaReleaseMBID, artistMBIDs: r.artistMBIDs)
+                }
             }
         }
         return out
@@ -150,6 +158,11 @@ public enum ListenBrainzLocalCharts {
             if let hit = index[matchKey(kind: kind, artist: a, name: n)] { return hit }
         }
         return nil
+    }
+
+    /// 歌手行在服务端那边的规范名(`serverIndex` 里同一位歌手的写法),查不到 nil。
+    public static func canonicalArtistName(_ row: ListenBrainzStats.Row, index: [String: Enrichment]) -> String? {
+        index.isEmpty ? nil : index[matchKey(kind: "artists", artist: "", name: row.name)]?.name
     }
 
     /// 本机行带上服务端的 MBID、封面。每行要算一次折叠键,只给进合并池的那几百行用。

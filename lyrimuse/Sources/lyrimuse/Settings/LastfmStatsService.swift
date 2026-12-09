@@ -3192,8 +3192,11 @@ final class LastfmStatsService: ObservableObject {
         let hint = EnrichCacheReader.diskHint
         cacheDiskReads.start(read: { EnrichCacheReader.readDiskState(hint: hint) }) { [weak self] disk in
             EnrichCacheReader.withDiskState(disk) {
-                guard let self, self.credentials != nil,
-                      EnrichCacheReader.decodedContentVersion != self.localCoversStamp else { return }
+                guard let self, self.credentials != nil else { return }
+                if let change = EnrichCacheReader.dropAliasTablesIfSidecarsMoved(), self.titleFormsLoaded {
+                    self.scheduleLocalAliasRefreshAfterCacheChange(immediately: change == .rewrites)
+                }
+                guard EnrichCacheReader.decodedContentVersion != self.localCoversStamp else { return }
                 self.refreshLocalCoversIfCacheChanged()
             }
         }
@@ -3236,11 +3239,13 @@ final class LastfmStatsService: ObservableObject {
     /// 两张表每次都要把本机缓存九千多条的歌词正文整份过一遍(`EnrichTitleAliases.derive`),一次就是几秒 CPU;
     /// 而缓存的已解码版本在补搜 / 全量扫库期间每处理一首就推进一次(约 13 秒),每推进一次就整份重算的话,
     /// 一个核心会断断续续地满载一整天。别名只影响「第 N 次听」按族合并,晚几分钟跟上没有代价:期间再有变化只排
-    /// 一次到点的补算,不丢最后那一版。
-    private func scheduleLocalAliasRefreshAfterCacheChange() {
+    /// 一次到点的补算,不丢最后那一版。`immediately`:引擎刚写了编目结论(一首歌一次),不节流,排着的补算一起取消。
+    private func scheduleLocalAliasRefreshAfterCacheChange(immediately: Bool = false) {
         let now = Date()
-        guard let last = lastLocalAliasRefreshAt,
+        guard !immediately, let last = lastLocalAliasRefreshAt,
               now.timeIntervalSince(last) < Self.localAliasRefreshInterval else {
+            pendingLocalAliasRefresh?.cancel()
+            pendingLocalAliasRefresh = nil
             lastLocalAliasRefreshAt = now
             refreshLocalAliases(rebuildFamilies: true)
             return

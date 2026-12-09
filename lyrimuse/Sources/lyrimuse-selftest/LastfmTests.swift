@@ -537,6 +537,26 @@ func runLastfmTests() {
         expectEqual(m.first.map { "\($0.artist)|\($0.name)" }, "A|頌海", "歌曲榜合并: 显示成员里次数最多的那种写法")
         expectEqual(m.first?.variants, [r("Khalil", "頌海", 58)], "歌曲榜合并: 其余写法留在 variants")
         expectEqual(m.last?.variants, [], "歌曲榜合并: 只有一种写法时 variants 为空")
+        let shout = T.merge([r("PRINCE", "1999", 40), r("Prince", "1999", 20), r("Prince", "1999 (Remastered)", 30)], key: byName())
+        expectEqual(shout.first.map { "\($0.artist)|\($0.name)|\($0.playcount)" }, "Prince|1999|60",
+                    "歌曲榜合并: 只差大小写的写法不挑全大写的(次数多也一样)")
+        expectEqual(T.merge([r("JENNIE", "FALLEN ANGEL", 10), r("Jennie", "Fallen Angel", 2)], key: byName()).first?.name, "Fallen Angel",
+                    "歌曲榜合并: 歌名全大写同样不挑")
+        expectEqual(T.merge([r("DAY6", "x", 3), r("Other", "x", 1)], key: byName()).first?.artist, "DAY6",
+                    "歌曲榜合并: 没有只差大小写的另一种写法时全大写照用")
+        let sharedSample = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("shared/testdata/name-shouts.json")
+        let shoutCases = (try? Data(contentsOf: sharedSample)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [[String: Any]] } ?? []
+        expectEqual(shoutCases.count >= 5, true, "全大写判据: 读到了共用样例")
+        expectEqual(shoutCases.filter { T.nameShouts($0["name"] as? String ?? "") != ($0["shouts"] as? Bool) }.map { $0["name"] as? String ?? "" },
+                    [], "全大写判据: 跟引擎 artistNameShouts 同一份样例")
+        let named = T.chart(current: [r("PRINCE", "1999", 4)], previous: nil, limit: 5, key: byName(),
+                            names: [r("Prince", "1999", 20), r("PRINCE", "1999", 4)])
+        expectEqual(named.first.map { "\($0.row.artist)|\($0.row.name)|\($0.row.playcount)" }, "Prince|1999|4",
+                    "定名档: 显示写法沿用全部档合并出来的,次数仍是本期的")
+        expectEqual(named.first?.row.variants, [r("PRINCE", "1999", 4)], "定名档: 本期真听的写法留在 variants")
+        expectEqual(T.chart(current: [r("A", "x", 3)], previous: nil, limit: 5, key: byName(), names: [r("B", "y", 9)]).first?.row.artist, "A",
+                    "定名档: 全部档里没有这个键照本期自己挑")
         let tie = T.merge([r("X", "同", 5), r("Y", "同", 5), r("Z", "另", 10)], key: byName())
         expectEqual(tie.map(\.artist), ["X", "Z"], "歌曲榜合并: 成员平手显示先出现的;合计平手保持首次出现的先后")
         var calls = 0
@@ -933,6 +953,16 @@ func runLastfmTests() {
                     && reader.contains("rewrites: ScrobbleRewriteFamilies.load(),"), true,
                     "上送写法(契约): 推导时读编目结论,它变了别名表作废重算")
         let stats = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/LastfmStatsService.swift"), encoding: .utf8)) ?? ""
+        expectEqual(EnrichCacheReader.dropAliasTablesIfSidecarsMoved() == nil, true, "别名表侧文件: 不在一份磁盘状态里不判")
+        expectEqual(sourceHas(reader, "fileprivate let aliasCaches: ArtistIdentityCaches.Stamp")
+                    && sourceHas(reader, "aliasCaches: ArtistIdentityCaches.stamp(), rewrites: ScrobbleRewriteFamilies.stamp()")
+                    && sourceHas(sourceBody("public static func dropAliasTablesIfSidecarsMoved() -> AliasSidecarChange? {", in: reader),
+                                 "if disk.rewrites != rewriteCatalogStamp { change = .rewrites }"), true,
+                    "别名表侧文件(契约): 后台读磁盘状态时一起读编目结论、MusicBrainz 缓存的戳,在磁盘状态里比")
+        expectEqual(sourceHas(sourceBody("private func refreshLocalCoversOnCacheAdvance(", in: stats),
+                              "if let change = EnrichCacheReader.dropAliasTablesIfSidecarsMoved(), self.titleFormsLoaded {")
+                    && sourceHas(stats, "self.scheduleLocalAliasRefreshAfterCacheChange(immediately: change == .rewrites)"), true,
+                    "别名表侧文件(契约): 5 秒一轮的后台读盘发现侧文件变了就重推别名表,编目结论变了不等节流")
         expectEqual(stats.contains("PlayCountFold.setScrobbleRewriteAliases(tables.rewrites)")
                     && stats.contains("let oldFamilies = old.familyAliases, newFamilies = tables.familyAliases"), true,
                     "上送写法(契约): 灌表,标过期、抄里程碑按合起来的映射比")

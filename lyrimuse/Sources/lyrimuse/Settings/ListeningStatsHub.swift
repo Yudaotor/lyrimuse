@@ -81,7 +81,7 @@ protocol ListeningStatsSource: AnyObject {
     /// 专辑 / 歌曲行没有服务给的封面时的兜底(本机缓存);歌手行不用。
     func chartCover(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL?
     /// 歌手行的头像;还没查到时 nil。
-    func artistAvatar(_ name: String) -> URL?
+    func artistAvatar(_ entry: ListeningChartEntry) -> URL?
     /// 「显示更多」露出 `from..<rows` 这几行时补图。
     func ensureChartImages(kind: ListeningChartKind, period: ListeningChartPeriod, from: Int, rows: Int)
     /// 歌手榜展开行:各歌手在这一档听得最多的歌;还没取到时 nil。
@@ -153,7 +153,7 @@ extension LastfmStatsService: ListeningStatsSource {
     func chartCover(kind: ListeningChartKind, entry e: ListeningChartEntry) -> URL? {
         trackCovers["\(e.detail)|\(e.name)"] ?? chartLocalCover(kind: kind, entry: e)
     }
-    func artistAvatar(_ name: String) -> URL? { artistAvatars[name] }
+    func artistAvatar(_ entry: ListeningChartEntry) -> URL? { artistAvatars[entry.name] }
     func artistTracksPending(_ period: ListeningChartPeriod) -> Bool { artistTracksLoading.contains(period.rawValue) }
     func artistTracksDidFail(_ period: ListeningChartPeriod) -> Bool { artistTracksFailed.contains(period.rawValue) }
     func artistTrackURL(period: ListeningChartPeriod, track: ArtistTopTracks.Track) -> URL? {

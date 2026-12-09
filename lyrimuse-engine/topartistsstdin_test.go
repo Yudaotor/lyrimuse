@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -54,7 +55,7 @@ func TestTopArtistsCLIStdinSample(t *testing.T) {
 	sample := readTopArtistsStdinSample(t)
 	withStdin(t, string(sample.Input))
 
-	out := captureStdout(t, func() { runTopArtistsCLI([]string{"-stdin", "-limit", "4"}) })
+	out := captureStdout(t, func() { runTopArtistsCLI([]string{"-stdin", "-limit", strconv.Itoa(sample.Limit)}) })
 
 	var got topArtistsStdinOutput
 	if err := json.Unmarshal([]byte(out), &got); err != nil {

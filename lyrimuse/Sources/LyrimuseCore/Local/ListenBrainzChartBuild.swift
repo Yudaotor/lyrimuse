@@ -88,7 +88,7 @@ extension ListenBrainzStats {
 
     /// 专辑榜、歌曲榜按 Last.fm 那份同一把尺子(`ChartMerge`,`key` 给 `.songs()` / `.albums()`)合并,另外同一个 MBID 的行
     /// 一定并成一行(本期、上一期一起算:上一期某行跟本期某组的成员同一个 MBID,名次就对到那一组)。取合并后的前 `limit` 行。
-    public static func mergedChart(current: [Row], previous: [Row]?, limit: Int, key: ChartMerge.KeyMemo) -> [MergedRow] {
+    public static func mergedChart(current: [Row], previous: [Row]?, limit: Int, key: ChartMerge.KeyMemo, names: [Row]? = nil) -> [MergedRow] {
         let all = current + (previous ?? [])
         func chartRow(_ r: Row) -> ChartRow { ChartRow(artist: r.artist, name: r.name, playcount: r.count) }
         func raw(_ artist: String, _ name: String) -> String { artist + "\u{1F}" + name }
@@ -122,7 +122,8 @@ extension ListenBrainzStats {
         let memo = ChartMerge.KeyMemo { groupKey[raw($0.artist, $0.name)] ?? key($0) }
         var firstRow: [String: Row] = [:]
         for r in current where firstRow[raw(r.artist, r.name)] == nil { firstRow[raw(r.artist, r.name)] = r }
-        let ranked = ChartMerge.chart(current: current.map(chartRow), previous: previous?.map(chartRow), limit: limit, key: memo)
+        let ranked = ChartMerge.chart(current: current.map(chartRow), previous: previous?.map(chartRow), limit: limit, key: memo,
+                                      names: names?.map(chartRow))
         return ranked.map { line in
             let spellings = [raw(line.row.artist, line.row.name)] + line.row.variants.map { raw($0.artist, $0.name) }
             let rows = spellings.compactMap { firstRow[$0] }
@@ -138,7 +139,8 @@ extension ListenBrainzStats {
     /// (引擎 `top-artists` 取露出行数的 3 倍)。
     public static let artistPoolCount = 150
 
-    /// 歌手榜合并后的一行。`names` / `mbids` 是并进来的各写法和各自的 MBID(显示的那种在内,按次数从多到少),歌手展开按它们归歌。
+    /// 歌手榜合并后的一行。`names` 是显示名和并进来的各写法(显示名在前,其余按次数从多到少;显示名可能是按另一档定的、不在成员里),
+    /// `mbids` 是各写法的 MBID,歌手展开按它们归歌、头像按 `names` 依次找。
     public struct MergedArtist: Equatable, Sendable {
         public let name: String
         public let count: Int
@@ -151,16 +153,21 @@ extension ListenBrainzStats {
 
     /// 交给引擎 `top-artists -stdin` 的输入:本期原始行,有上一期时带上(空数组 = 上一期一位都没有)。判据只在引擎里
     /// (`artistMergeGroups`,跟 Last.fm 歌手榜同一份),形状由共用样例 `shared/testdata/top-artists-stdin.json` 钉住。
-    public static func artistMergeInput(current: [Row], previous: [Row]?) -> Data? {
+    /// `names`:定显示名用的另一档(本机算榜给「全部」档),显示名也只在引擎里挑(中文单人写法 > 身份解析的中文名 >
+    /// `canonical` 给的服务端规范名 > 桶里的写法,只差大小写的不挑全大写)。见 12 章决策 141。
+    public static func artistMergeInput(current: [Row], previous: [Row]?, names: [Row]? = nil,
+                                        canonical: (Row) -> String? = { _ in nil }) -> Data? {
         func rows(_ list: [Row]) -> [[String: Any]] {
             list.map { r in
                 var o: [String: Any] = ["name": r.name, "playCount": r.count]
                 if let m = r.mbid { o["mbid"] = m }
+                if let c = canonical(r), !c.isEmpty { o["canonical"] = c }
                 return o
             }
         }
         var body: [String: Any] = ["rows": rows(current)]
         if let previous { body["previous"] = rows(previous) }
+        if let names, !names.isEmpty { body["names"] = rows(names) }
         return SafeSerialization.jsonData(body, options: [.sortedKeys])
     }
 
@@ -172,7 +179,7 @@ extension ListenBrainzStats {
             guard let name = text(raw["name"]) else { return nil }
             let members = ((raw["members"] as? [Any]) ?? []).compactMap { int($0) }.filter { current.indices.contains($0) }.map { current[$0] }
             guard !members.isEmpty else { return nil }
-            var names: [String] = []
+            var names = [name]
             var mbids: [String] = []
             for m in members {
                 if !names.contains(m.name) { names.append(m.name) }
