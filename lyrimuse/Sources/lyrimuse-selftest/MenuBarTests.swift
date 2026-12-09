@@ -1524,8 +1524,8 @@ func runMenuBarTests() {
             // 反推内容宽的两处必须跟申请用**同一个**常量,差一截就是
             // 「点暂停生效上一首」的形状。
             let lyricsUses = text.components(separatedBy: "Self.lyricsSlotPadding").count - 1
-            expectEqual(lyricsUses, 10,
-                        "内边距: 歌词态十处(text 申请 / fixed 申请 / 两处反推 / 地板槽宽反推歌词格 / 菜单栏正中两处 / 正中悬停三键反推 / 收窄上限反推歌词格 / 藏掉时最窄整格)同源,实际 \(lyricsUses)")
+            expectEqual(lyricsUses, 11,
+                        "内边距: 歌词态十一处(text 申请 / fixed 申请 / 两处反推 / 地板槽宽反推歌词格 / 菜单栏正中两处 / 正中悬停三键反推 / 收窄上限反推歌词格 / 藏掉时最窄整格 / 往后看峰值)同源,实际 \(lyricsUses)")
         } else {
             expectEqual(true, false, "内边距: 读不到 MenuBarStatusItem.swift(路径挪了?)")
         }
@@ -1700,11 +1700,95 @@ func runMenuBarTests() {
         expectEqual(timeout.holdsForPendingLyrics(trackKey: "new", waiting: true, now: at(11)), false,
                     "等歌词: 等满 10 秒(引擎没跑、断网)就按占位宽度建")
         expectEqual(MenuBarSlotFloor.pendingLyricsHoldSecs, 10, "等歌词: 最多等 10 秒")
+
+        // 缩回之前往后看(06 章决策 127):窄够了要缩的那一刻,往后 30 秒里还有用得上当前槽宽的句子就不缩、重新数。
+        expectEqual(MenuBarSlotPolicy.lookaheadSecs, 30, "往后看: 看 30 秒")
+        var look = MenuBarSlotFloor()
+        _ = w(&look, 231.6, "LA", "1")
+        _ = w(&look, 289.5, "LA", "2")
+        expectEqual(look.width(target: 231.6, trackKey: "LA", lineKey: "3", now: at(clock + 1), aheadPeak: 289.5), 289.5,
+                    "往后看: 窄了一句照旧不缩")
+        clock += 1
+        expectEqual(look.width(target: 231.6, trackKey: "LA", lineKey: "4", now: at(clock + 1), aheadPeak: 265), 289.5,
+                    "往后看: 窄够两句、后面有差不到容差的句子(差 24.5)就不缩")
+        clock += 1
+        expectEqual(look.nextDecisionAt == nil, true, "往后看: 不缩之后重新数,不用醒")
+        expectEqual(look.width(target: 231.6, trackKey: "LA", lineKey: "5", now: at(clock + 1), aheadPeak: 240), 289.5,
+                    "往后看: 重新数,第一句窄句不缩")
+        clock += 1
+        expectEqual(look.width(target: 231.6, trackKey: "LA", lineKey: "6", now: at(clock + 1), aheadPeak: 240), 231.6,
+                    "往后看: 后面最宽那句也窄过容差(差 49.5)就照决策 126 缩")
+        clock += 1
+        var none = MenuBarSlotFloor()
+        _ = w(&none, 231.6, "LN", "1")
+        _ = w(&none, 289.5, "LN", "2")
+        _ = none.width(target: 231.6, trackKey: "LN", lineKey: "3", now: at(clock + 1), aheadPeak: nil)
+        expectEqual(none.width(target: 231.6, trackKey: "LN", lineKey: "4", now: at(clock + 2), aheadPeak: nil), 231.6,
+                    "往后看: 后面 30 秒没有句子(nil)照决策 126 缩")
+        clock += 2
+        // 缩不下去的短句不落定:菜单栏那头不为它改槽宽(skipsResize),等下一句真改得动的再缩、再往后看。
+        var defer1 = MenuBarSlotFloor()
+        _ = defer1.width(target: 231.6, trackKey: "D", lineKey: "1", now: at(0))
+        _ = defer1.width(target: 289.5, trackKey: "D", lineKey: "2", now: at(1))
+        expectEqual(defer1.width(target: 231.6, trackKey: "D", lineKey: "3", now: at(2), dwellSeconds: 1.5, quietSecs: 3), 289.5,
+                    "延后缩回: 短句")
+        expectEqual(defer1.width(target: 231.6, trackKey: "D", lineKey: "4", now: at(3), dwellSeconds: 1.5, quietSecs: 3), 289.5,
+                    "延后缩回: 窄够两句、这一句只显示 1.5 秒(菜单栏不为它改槽宽)先不缩")
+        expectEqual(defer1.nextDecisionAt == nil, true, "延后缩回: 等下一句时不报醒点(不然一直醒)")
+        expectEqual(defer1.width(target: 231.6, trackKey: "D", lineKey: "4", now: at(13), dwellSeconds: 1.5, quietSecs: 3), 289.5,
+                    "延后缩回: 满 10 秒也不缩")
+        expectEqual(defer1.width(target: 231.6, trackKey: "D", lineKey: "5", now: at(14), aheadPeak: 289.5,
+                                 dwellSeconds: 5, quietSecs: 3), 289.5,
+                    "延后缩回: 改得动的一句来了,那一刻往后看,后面还有长句就不缩")
+        expectEqual(defer1.width(target: 231.6, trackKey: "D", lineKey: "6", now: at(15), dwellSeconds: 5, quietSecs: 3), 289.5,
+                    "延后缩回: 不缩之后重新数")
+        expectEqual(defer1.width(target: 231.6, trackKey: "D", lineKey: "7", now: at(16), dwellSeconds: 5, quietSecs: 3), 231.6,
+                    "延后缩回: 再窄够两句、后面没有长句就缩")
+        var big = MenuBarSlotFloor()
+        _ = big.width(target: 289.5, trackKey: "BD", lineKey: "1", now: at(0))
+        _ = big.width(target: 100, trackKey: "BD", lineKey: "2", now: at(1), dwellSeconds: 1, quietSecs: 3)
+        expectEqual(big.width(target: 100, trackKey: "BD", lineKey: "3", now: at(2), dwellSeconds: 1, quietSecs: 3), 100,
+                    "延后缩回: 差到短句上限(120)的短句菜单栏照改,地板照缩")
+        // 换歌重置:起步宽度取这一句和后面 30 秒里最宽那句里宽的。
+        var rs = MenuBarSlotFloor()
+        _ = rs.width(target: 150, trackKey: "R1", lineKey: "1", now: at(0))
+        expectEqual(rs.width(target: 200, trackKey: "R2", lineKey: "1", now: at(1), aheadPeak: 260), 260,
+                    "换歌起步: 后面 30 秒有更宽的句子就按它起步,别先窄后宽")
+        expectEqual(rs.didResetOnLastCall, true, "换歌起步: 照旧算重置(等落定窗)")
+        expectEqual(rs.width(target: 200, trackKey: "R3", lineKey: "1", now: at(2), aheadPeak: 150), 200,
+                    "换歌起步: 后面都更窄就按这一句")
+
+        // 往后看的峰值:窗口 (此刻, 此刻 + 30 秒],每句从起步宽度起、上限最大宽度,空行不算。
+        let starts = [0, 10_000, 20_000, 40_000, 41_000]
+        let natural: [CGFloat?] = [300, 120, nil, 250, 90]
+        func peak(_ now: Int, songRow: CGFloat? = 150, maxW: CGFloat = 260) -> CGFloat? {
+            P.lookaheadPeakWidth(startsMs: starts, nowMs: now, songRowWidth: songRow, maxWidth: maxW) { natural[$0] }
+        }
+        expectEqual(peak(0), 150, "往后看峰值: 正在显示的这一句(开始时刻 = 此刻)不算;窄句按起步宽度算")
+        expectEqual(peak(-1), 260, "往后看峰值: 装不下的句子按最大宽度算")
+        expectEqual(peak(10_000, songRow: nil), 250, "往后看峰值: 恰好 30 秒处那句算进去")
+        expectEqual(peak(9_999, songRow: nil), 120, "往后看峰值: 30 秒外一点的那句不算;没有起步宽度时就是那句自己的宽")
+        expectEqual(P.lookaheadPeakWidth(startsMs: [5_000], nowMs: 0, songRowWidth: 150, maxWidth: 260) { _ in nil }, nil,
+                    "往后看峰值: 30 秒内只有空行就是 nil")
+        expectEqual(peak(41_000), nil, "往后看峰值: 后面没有句子就是 nil")
+        // 「♪ 歌名」兜底:歌词已经有了时最多占到第一句歌词要的宽,更长的歌名在里面滚。
+        expectEqual(P.titleFallbackWidth(maxWidth: 260, songRowWidth: 180, upcomingWidth: 200, lyricsKnown: true), 200,
+                    "歌名兜底: 不超过起步宽度和下一句里宽的那个")
+        expectEqual(P.titleFallbackWidth(maxWidth: 260, songRowWidth: 300, upcomingWidth: 0, lyricsKnown: true), 260,
+                    "歌名兜底: 上限仍是最大宽度")
+        expectEqual(P.titleFallbackWidth(maxWidth: 260, songRowWidth: 180, upcomingWidth: 0, lyricsKnown: false), 260,
+                    "歌名兜底: 歌词还没有时不夹")
+        expectEqual(P.titleFallbackWidth(maxWidth: 260, songRowWidth: nil, upcomingWidth: 0, lyricsKnown: true), 260,
+                    "歌名兜底: 量不到歌词宽度时不夹")
         // 收窄上限(06 章决策 119～123):地板撑着、保持原来的槽,出来的长度都还要过 `slotLength` 的上限。
         expectEqual(MenuBarStatusItemFit.slotLength(fx.currentFloor, debugMinimum: 0, cap: 200), 200,
                     "收窄上限: 地板撑到的宽度照样夹进上限")
         expectEqual(MenuBarStatusItemFit.slotLength(265, debugMinimum: 0, cap: 180), 180,
                     "收窄上限: 等歌词时保持的旧槽宽照样夹进上限")
+        expectEqual(MenuBarStatusItemFit.slotLength(look.currentFloor, debugMinimum: 0, cap: 200), 200,
+                    "收窄上限: 往后看撑着的地板照样夹进上限")
+        expectEqual(MenuBarStatusItemFit.slotLength(rs.currentFloor, debugMinimum: 0, cap: 180), 180,
+                    "收窄上限: 换歌按后面最宽那句起步也夹进上限")
 
         // 接线契约:自适应下 .text 和 .fixed 两条分支共用一个地板;等歌词保持的长度跟地板一样过上限。
         let item = URL(fileURLWithPath: #filePath)
@@ -1725,9 +1809,19 @@ func runMenuBarTests() {
                         "地板: .fixed 那条换歌重置时同样等落定窗")
             expectEqual(sourceHas(refresh, """
                 let floored = heldLength ?? slotFloor.width(
-                target: naturalSlotW, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow)
+                target: naturalSlotW, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow,
+                aheadPeak: aheadPeak, dwellSeconds: dwell, quietSecs: Self.rebuildQuietSecs)
                 scheduleSlotFloorWake()
-                """), true, "等歌词: 保持的长度和地板走同一个出口")
+                """), true, "等歌词: 保持的长度和地板走同一个出口;往后看峰值、这一句显示多久、静默窗都喂给地板")
+            expectEqual(sourceHas(refresh, "lookaheadPeakWidth(secondaryKind: secondaryKind, maxWidth: maxWidth).map { $0 + reserved + Self.lyricsSlotPadding }"),
+                        true, "往后看: 峰值按跟这一句同一口径的槽长度喂(加图标与边距)")
+            expectEqual(sourceHas(refresh, "windowWidth: presentWidth,"), true, "歌名兜底: 装得下还是要滚按夹过的宽度判")
+            expectEqual(sourceHas(refresh, "lyricsKnown: coordinator.hasLyricsContent)"), true, "歌名兜底: 歌词有了才夹")
+            let lookBody = sourceBody("private func lookaheadPeakWidth(", in: text)
+            expectEqual(sourceHas(lookBody, "!settings.splitLongLyricLines, !settings.mergeShortLyricLines, coordinator.hasLyricsContent"),
+                        true, "往后看: 开了按宽度断句、歌词还没有时不看(allLines 是没断开的原句)")
+            expectEqual(sourceHas(lookBody, "startsMs: lines.map(\\.timeMs), nowMs: coordinator.lyricsTimelineMs(),"),
+                        true, "往后看: 开始时刻和此刻在同一条歌词时间轴上")
             expectEqual(sourceHas(refresh, "let w = MenuBarStatusItemFit.slotLength(floored, debugMinimum: debugMinSlotLength, cap: fitCap)"),
                         true, "收窄上限: 保持 / 地板之后再夹上限")
             expectEqual(sourceHas(refresh, "hasLyricsContent: coordinator.hasLyricsContent, lacksLyrics: coordinator.currentTrackLacksLyrics,"),

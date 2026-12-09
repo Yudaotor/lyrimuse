@@ -34,6 +34,11 @@ import LyrimuseCoreBase
 /// (`.fixed`)同样记进地板。离群长句和整首的起步宽度交替出现时,槽停在撑宽后的宽度,不再一涨一缩。
 /// 见 06 章决策 126。
 ///
+/// **缩回之前往后看**(`aheadPeak`):窄够了要缩的那一刻,往后 `MenuBarSlotPolicy.lookaheadSecs` 秒里还有句子
+/// 用得上当前槽宽(差不到容差)就不缩、重新数;副歌长句隔十几秒就回来的歌不再缩一次、撑一次。缩回要等菜单栏
+/// 那头真会为它改槽宽的一句(`MenuBarSlotPolicy.skipsResize` 不跳过)才落定,往后看也在那一刻看。
+/// 换歌重置时起步宽度同样取这段里最宽的那句。见 06 章决策 127。
+///
 /// **换歌时歌词还在路上**(`holdsForPendingLyrics`):地板先不重置,调用方保持原来的歌词槽,
 /// 等歌词出来按真实宽度只建一次。
 public struct MenuBarSlotFloor: Sendable, Equatable {
@@ -42,6 +47,8 @@ public struct MenuBarSlotFloor: Sendable, Equatable {
     /// 这一串比地板窄过容差的句子(按句数,同一句反复求值只算一次)和它开始的时刻。
     private var narrowLines: Set<String> = []
     private var narrowSince: Date?
+    /// 已经窄够了、但这一句缩不下去(菜单栏那头不会为它改槽宽),等下一句再定。
+    private var shrinkDeferred = false
     /// 正在为哪首新歌等歌词、从什么时候开始等。
     private var holdKey: String?
     private var holdBegan: Date?
@@ -62,15 +69,20 @@ public struct MenuBarSlotFloor: Sendable, Equatable {
 
     /// 这一句想要 `target` 这么宽,实际给多宽。
     ///
-    /// `trackKey` 变了就把地板重置成 `target`(新歌按它自己的第一句定宽,不继承上一首的);
+    /// `trackKey` 变了就把地板重置成 `max(target, aheadPeak)`(新歌按它自己的句子定宽,不继承上一首的);
     /// 没变就取 `max(地板, target)`;回缩超过 `shrinkTolerance` 的,连着 `shrinkAfterLines` 句(`lineKey` 不同才算
     /// 新的一句)或连着 `shrinkAfterSeconds` 秒才缩到这一句的宽。
-    public mutating func width(target: CGFloat, trackKey: String, lineKey: String, now: Date) -> CGFloat {
+    ///
+    /// `aheadPeak`:往后 `MenuBarSlotPolicy.lookaheadSecs` 秒里最宽那句要的槽宽(同 `target` 的口径),nil = 不往后看。
+    /// `dwellSeconds` / `quietSecs`:这一句显示多久、菜单栏的重建静默窗,同 `MenuBarSlotPolicy.skipsResize`;
+    /// 这一句菜单栏那头不会为它改槽宽时先不缩,等下一句。
+    public mutating func width(target: CGFloat, trackKey: String, lineKey: String, now: Date,
+                               aheadPeak: CGFloat? = nil, dwellSeconds: Double? = nil, quietSecs: Double = 0) -> CGFloat {
         holdKey = nil
         holdBegan = nil
         if trackKey != self.trackKey {
             self.trackKey = trackKey
-            floor = target
+            floor = max(target, aheadPeak ?? 0)
             resetNarrow()
             didResetOnLastCall = true
             return floor
@@ -87,8 +99,15 @@ public struct MenuBarSlotFloor: Sendable, Equatable {
             narrowLines.insert(lineKey)
             if narrowLines.count >= Self.shrinkAfterLines
                 || now.timeIntervalSince(since) >= Self.shrinkAfterSeconds {
-                floor = target
-                resetNarrow()
+                if MenuBarSlotPolicy.skipsResize(currentLength: floor, targetLength: target,
+                                                 dwellSeconds: dwellSeconds, quietSecs: quietSecs) {
+                    shrinkDeferred = true                   // 这一句缩不下去:地板先不动,等下一句
+                } else if let aheadPeak, floor - aheadPeak <= Self.shrinkTolerance {
+                    resetNarrow()                           // 后面不远还有用得上这个宽度的句子:不缩,重新数
+                } else {
+                    floor = target
+                    resetNarrow()
+                }
             }
         }
         return floor
@@ -97,6 +116,7 @@ public struct MenuBarSlotFloor: Sendable, Equatable {
     private mutating func resetNarrow() {
         narrowLines = []
         narrowSince = nil
+        shrinkDeferred = false
     }
 
     /// 换歌后新歌的歌词还在路上(`waiting`,判据见 `MenuBarSlotPolicy.waitsForLyrics`)时返回 true:
@@ -116,9 +136,10 @@ public struct MenuBarSlotFloor: Sendable, Equatable {
     }
 
     /// 地板下一次可能自己改主意的时刻:窄句连着满 `shrinkAfterSeconds`、或者等歌词等满 `pendingLyricsHoldSecs`。
-    /// 那一刻不一定有别的变化触发重算,调用方按它自己醒一次;nil = 不用醒。
+    /// 那一刻不一定有别的变化触发重算,调用方按它自己醒一次;nil = 不用醒。缩回在等下一句时不报
+    /// (那一刻已经过了,报出来调用方会一直醒)。
     public var nextDecisionAt: Date? {
-        let shrink = narrowSince.map { $0.addingTimeInterval(Self.shrinkAfterSeconds) }
+        let shrink = shrinkDeferred ? nil : narrowSince.map { $0.addingTimeInterval(Self.shrinkAfterSeconds) }
         let hold = holdBegan.map { $0.addingTimeInterval(Self.pendingLyricsHoldSecs) }
         switch (shrink, hold) {
         case let (a?, b?): return min(a, b)

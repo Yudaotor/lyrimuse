@@ -66,6 +66,40 @@ public enum MenuBarSlotPolicy {
     /// 收缩容差、连着窄够了才缩回来(`MenuBarSlotFloor`)。取整首最宽会让一句长句把整首都撑满,见 06 章决策 34。
     public static let songRowQuantile: Double = 0.9
 
+    /// 地板缩回之前往后看多久(秒):这段时间里开始的句子有用得上当前槽宽的就先不缩;换歌重置时起步槽宽也取
+    /// 这段里最宽的那句(`MenuBarSlotFloor.width` 的 `aheadPeak`)。见 06 章决策 127。
+    public static let lookaheadSecs: Double = 30
+
+    /// 往后 `lookaheadSecs` 秒内开始的句子里,最宽那句要的歌词格宽(不含图标与边距);一句都没有时 nil。
+    ///
+    /// `startsMs` 是整首每一句的开始时刻,跟 `nowMs` 同一条歌词时间轴;正在显示的这一句(开始时刻 ≤ `nowMs`)不算。
+    /// `naturalWidth(i)` 给第 i 句的 `naturalWidth`,空行给 nil。每句跟真显示时一样从起步宽度起(`songSlotWidth`),
+    /// 上限「最大宽度」:装不下要滚的句子槽宽就是最大宽度。
+    public static func lookaheadPeakWidth(
+        startsMs: [Int], nowMs: Int, songRowWidth: CGFloat?, maxWidth: CGFloat,
+        naturalWidth: (Int) -> CGFloat?
+    ) -> CGFloat? {
+        let endMs = nowMs + Int(lookaheadSecs * 1000)
+        var peak: CGFloat?
+        for (i, start) in startsMs.enumerated() where start > nowMs && start <= endMs {
+            guard let w = naturalWidth(i) else { continue }
+            let slot = min(maxWidth, songSlotWidth(naturalWidth: w, songRowWidth: songRowWidth, maxWidth: maxWidth))
+            peak = max(peak ?? 0, slot)
+        }
+        return peak
+    }
+
+    /// 「♪ 歌名」兜底(还没到第一句这类没有歌词句可显示的时候)此刻最多占多宽。这首的歌词已经有了(`lyricsKnown`)时
+    /// 不超过第一句歌词要的槽宽(起步宽度和下一句里宽的那个):更长的歌名在这个宽里滚,不为它把槽撑宽、
+    /// 第一句一来又缩回。歌词还没有、或两样都量不到时就是「最大宽度」。见 06 章决策 127。
+    public static func titleFallbackWidth(
+        maxWidth: CGFloat, songRowWidth: CGFloat?, upcomingWidth: CGFloat, lyricsKnown: Bool
+    ) -> CGFloat {
+        let lyricWidth = max(songRowWidth ?? 0, upcomingWidth)
+        guard lyricsKnown, lyricWidth > 0 else { return maxWidth }
+        return min(maxWidth, lyricWidth)
+    }
+
     /// 这次**改槽宽**该不该跳过(两个方向对称)。
     ///
     /// - 两个方向同样对待:变化量小于该方向的死区(`minimumShrinkPoints` /

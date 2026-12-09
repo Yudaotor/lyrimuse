@@ -1506,11 +1506,18 @@ final class MenuBarStatusItem: NSObject {
         let slotTrackKey = coordinator.title + "\u{1F}" + coordinator.artist
         let slotLineKey = (rowState.lineIndex.map(String.init) ?? "-") + "\u{1F}" + text
         let slotNow = Date()
+        // 「♪ 歌名」兜底时这首的歌词已经有了:歌名最多占到第一句歌词要的槽宽,更长的在里面滚(`MenuBarSlotPolicy.titleFallbackWidth`)。
+        let presentWidth = titleFallbackActive && !songTitleOnly && textMode == .original
+            && settings.menuBarLyricsWidthMode == .adaptive
+            ? MenuBarSlotPolicy.titleFallbackWidth(
+                maxWidth: maxWidth, songRowWidth: coordinator.menuBarSongRowWidth, upcomingWidth: upcomingW,
+                lyricsKnown: coordinator.hasLyricsContent)
+            : maxWidth
         // "装得下还是要滚"这个判定跟设置页那条预览共用同一个函数,两边不可能漂 ——
         // 见 MenuBarMarqueeRenderer.Presentation。
         switch MenuBarMarqueeRenderer.presentation(
             for: text,
-            windowWidth: maxWidth,
+            windowWidth: presentWidth,
             // 让长句子在换到下一句之前滚完,而不是永远按固定速度爬。
             // 单行用 compactDwellSeconds 而不是 lineDwellSeconds:显示窗口不同(唱完就切走),
             // 用后者会把 dwell 算大 —— 长句后面接长间奏时按偏大的 dwell 配速,句子会在只滚出
@@ -1567,8 +1574,13 @@ final class MenuBarStatusItem: NSObject {
                 onLyricSlot: displayClass == "text" || displayClass == "fixed")
             let heldLength = slotFloor.holdsForPendingLyrics(trackKey: slotTrackKey, waiting: waiting, now: slotNow)
                 ? statusItem?.length : nil
+            // 缩回之前往后看、换歌起步取后面最宽那句(地板头注);这一句菜单栏不会为它改槽宽时地板先不缩。
+            let aheadPeak = heldLength == nil
+                ? lookaheadPeakWidth(secondaryKind: secondaryKind, maxWidth: maxWidth).map { $0 + reserved + Self.lyricsSlotPadding }
+                : nil
             let floored = heldLength ?? slotFloor.width(
-                target: naturalSlotW, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow)
+                target: naturalSlotW, trackKey: slotTrackKey, lineKey: slotLineKey, now: slotNow,
+                aheadPeak: aheadPeak, dwellSeconds: dwell, quietSecs: Self.rebuildQuietSecs)
             scheduleSlotFloorWake()
             if let heldLength {
                 logger.debug("slot held for pending lyrics: \(heldLength, privacy: .public) natural=\(naturalSlotW, privacy: .public)")
@@ -2150,6 +2162,35 @@ final class MenuBarStatusItem: NSObject {
         out["hoverEngaged"] = centerLyrics.hoverEngaged
         out["panelAnchoredHere"] = centerLyrics.windows.contains { panelController.isAnchored(to: $0.contentView) }
         return out
+    }
+
+    /// 往后 `MenuBarSlotPolicy.lookaheadSecs` 秒里开始的句子,最宽那句要的歌词格宽(不含图标与边距);不往后看时 nil。
+    /// 只在显示原文、没开按宽度断句、「显示内容」是歌词时看:`allLines` 是没断开的原句,断开或换成译文后量出来的
+    /// 跟菜单栏真显示的对不上。每句按它显示时的排法量(双排主行 10pt、译文 / 罗马音副行撑宽,同 `refresh`)。
+    private func lookaheadPeakWidth(secondaryKind: LyricSecondaryLine, maxWidth: CGFloat) -> CGFloat? {
+        let settings = AppSettings.shared
+        let coordinator = PlaybackCoordinator.shared
+        guard settings.menuBarLyricTextMode == .original, !settings.menuBarLyricsContent.showsSongTitle,
+              !settings.splitLongLyricLines, !settings.mergeShortLyricLines, coordinator.hasLyricsContent
+        else { return nil }
+        let lines = coordinator.allLines
+        let twoRows = secondaryKind.showsSecondaryRow
+        return MenuBarSlotPolicy.lookaheadPeakWidth(
+            startsMs: lines.map(\.timeMs), nowMs: coordinator.lyricsTimelineMs(),
+            songRowWidth: coordinator.menuBarSongRowWidth, maxWidth: maxWidth
+        ) { i in
+            let line = lines[i].line
+            guard let text = line.plainText?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+            let mainW = MenuBarMarqueeRenderer.width(of: text, font: MenuBarMarqueeRenderer.mainFont(for: text, twoRows: twoRows))
+            let secondaryW = (twoRows && secondaryKind.isPerLineText
+                ? secondaryKind.secondaryText(currentLine: line, nextLineText: nil) : nil).map {
+                MenuBarMarqueeRenderer.width(of: $0, font: MenuBarMarqueeRenderer.doubleRowSecondaryFont,
+                                             translation: secondaryKind == .translation)
+            } ?? 0
+            return MenuBarSlotPolicy.naturalWidth(
+                mainWidth: mainW, secondaryWidth: secondaryW, twoRows: twoRows,
+                secondaryKind: secondaryKind, maxWidth: maxWidth)
+        }
     }
 
     /// 占位态时,**即将到来的那一句**需要多宽(非占位态恒 0)。
