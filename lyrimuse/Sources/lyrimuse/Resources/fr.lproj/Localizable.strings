@@ -224,6 +224,7 @@
 "Last.fm 账号建议" = "Suggestions pour le compte Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm a renvoyé une erreur : %@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz n’a pas encore recalculé cette période ; les écoutes récentes peuvent manquer";
+"ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify" = "ListenBrainz n’importe plus depuis Spotify, et Spotify est exclu ici";
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz a confirmé cette écoute";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz est connecté à Spotify et importe ses écoutes ; excluez Spotify ici";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz importe depuis Last.fm : chaque morceau est enregistré deux fois";
@@ -283,7 +284,9 @@
 "Spotify Canvas" = "Spotify Canvas";
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Les écoutes Spotify sont enregistrées deux fois sur ListenBrainz";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Les morceaux lus sur Spotify ne sont pas scrobblés";
+"Spotify 上播放的歌曲未记录到 ListenBrainz" = "Les morceaux lus sur Spotify ne sont pas enregistrés dans ListenBrainz";
 "Spotify 专辑页" = "Page de l’album sur Spotify";
+"Spotify 收听未记录" = "Écoutes Spotify non enregistrées";
 "Spotify 收听记录两次" = "Écoutes Spotify enregistrées deux fois";
 "Spotify 曲目 ID 一致" = "Même ID de morceau Spotify";
 "Spotify 歌手页" = "Page de l’artiste sur Spotify";
@@ -410,7 +413,7 @@
 "不使用" = "Aucun";
 "不保存" = "Ne pas enregistrer";
 "不再仅限播放和搜索歌词时使用" = "Plus limité à la lecture et à la recherche de paroles";
-"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "Les écoutes ne seront plus envoyées à ListenBrainz. Celles qui n’ont pas encore été envoyées restent sur ce Mac et partent automatiquement à la reconnexion";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "Les écoutes ne seront plus envoyées à ListenBrainz. Celles qui n’ont pas encore été envoyées restent sur ce Mac et pourront être rattrapées après la reconnexion";
 "不再悬停显示播放控制" = "Ne plus afficher les commandes au survol";
 "不分组" = "Sans groupe";
 "不可用" = "Inutilisable";
@@ -1045,6 +1048,7 @@
 "在 ListenBrainz 上打开" = "Ouvrir sur ListenBrainz";
 "在 ListenBrainz 上查看" = "Voir sur ListenBrainz";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Importez votre historique Last.fm sur le site ListenBrainz ; les écoutes des périodes déjà envoyées peuvent être enregistrées deux fois";
+"在 Lyrimuse 中提交 Spotify" = "Envoyer Spotify depuis Lyrimuse";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Dans Telegram, envoyez /newbot à @BotFather pour créer un bot et collez le jeton obtenu dans « Jeton du bot ». Envoyez ensuite un message au bot et ouvrez https://api.telegram.org/bot<votre jeton>/getUpdates dans un navigateur. L’id sous chat est votre Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Créez une app sur api.slack.com/apps (From scratch) et choisissez votre espace de travail. Activez Incoming Webhooks, cliquez sur « Add New Webhook », choisissez le canal de destination, puis copiez l’URL du webhook";
 "在 iCloud 中发现 Lyrimuse 备份" = "Sauvegarde Lyrimuse trouvée dans iCloud";
@@ -1759,6 +1763,7 @@
 "提交收听的播放器" = "Lecteurs à envoyer";
 "提交时机" = "Moment de l’envoi";
 "提交短于 30 秒的曲目" = "Envoyer les morceaux de moins de 30 s";
+"提交规则" = "Règles d’envoi";
 "提供更多歌词类型：%@" = "Types de paroles supplémentaires : %@";
 "提供的歌词类型" = "Types de paroles";
 "提前" = "Avancer";

@@ -2897,6 +2897,14 @@
         "ListenBrainz",
         "规则"
       ],
+      "title" : "提交规则"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
       "title" : "匹配模式"
     },
     {

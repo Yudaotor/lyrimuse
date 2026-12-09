@@ -768,12 +768,12 @@ struct LastfmGlassGlow: View {
     }
 }
 
-/// 「足迹」段存哪两个偏好(收听时段和歌手地区的范围、点开的那块)。Last.fm 页沿用原来的 `np:` 键;ListenBrainz 页是界面状态,
-/// 用 `settings:`。
+/// 「足迹」段存哪两个偏好(收听时段和歌手地区的范围、点开的那块)。两页都用 `np:` 键、随配置导出,各存一份;ListenBrainz 页的
+/// 旧 `settings:` 键启动时搬过来(`ConfigPortability.renamedDefaultsKeys`)。
 struct ListeningFootprintKeys {
     let span: String
     let detail: String
 
     static let lastfm = ListeningFootprintKeys(span: "np:lastfmHoursSpan", detail: "np:lastfmFootprintDetail")
-    static let listenBrainz = ListeningFootprintKeys(span: "settings:listenBrainzHoursSpan", detail: "settings:listenBrainzFootprintDetail")
+    static let listenBrainz = ListeningFootprintKeys(span: "np:listenBrainzHoursSpan", detail: "np:listenBrainzFootprintDetail")
 }

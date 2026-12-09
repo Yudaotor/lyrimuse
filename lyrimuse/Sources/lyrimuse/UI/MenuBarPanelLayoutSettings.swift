@@ -60,7 +60,8 @@ struct MenuBarPanelLayoutRows: View {
             discordStatus = destinationStatus(for: .discord, config: .shared, lastfmConnect: .shared, mirrorInfo: nil)
             listenBrainzStatus = destinationStatus(for: .listenBrainz, config: .shared, lastfmConnect: .shared, mirrorInfo: nil,
                                                    lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,
-                                                   lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog)
+                                                   lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog,
+                                                   lbSubmitting: FeatureSettingsStore.shared.listenBrainzSubmit)
         }
     }
 

@@ -32,13 +32,19 @@ public enum ListenBrainzServices {
         case spotifyTwice
         /// ListenBrainz 从 Last.fm 导入、Lyrimuse 也往 Last.fm 交:每首两条。
         case lastfmImportTwice
+        /// 上次查到 ListenBrainz 连着 Spotify、这次没了,Lyrimuse 这边又排除了 Spotify:Spotify 上放的歌哪边都不记。
+        /// 服务列表不带到期时间,只能拿前后两次比(Last.fm 那边按到期时间判,`LastfmSpotifyLink.expiredWhileExcluded`)。
+        case spotifyDroppedWhileExcluded
     }
 
-    /// `spotifyListed`:Spotify 在那一排候选里;`spotifyExcluded`:被排除了;`lastfmScrobbling`:连着 Last.fm、开着 Scrobble。
-    public static func hints(services: Set<String>?, spotifyListed: Bool, spotifyExcluded: Bool, lastfmScrobbling: Bool) -> [Hint] {
+    /// `spotifyListed`:Spotify 在那一排候选里;`spotifyExcluded`:被排除了;`lastfmScrobbling`:连着 Last.fm、开着 Scrobble;
+    /// `spotifySeenBefore`:这个账号上次查到时连着 Spotify。
+    public static func hints(services: Set<String>?, spotifyListed: Bool, spotifyExcluded: Bool, lastfmScrobbling: Bool,
+                             spotifySeenBefore: Bool = false) -> [Hint] {
         guard let services else { return [] }
         var out: [Hint] = []
         if services.contains(spotify), spotifyListed, !spotifyExcluded { out.append(.spotifyTwice) }
+        if !services.contains(spotify), spotifySeenBefore, spotifyListed, spotifyExcluded { out.append(.spotifyDroppedWhileExcluded) }
         if services.contains(lastfm), lastfmScrobbling { out.append(.lastfmImportTwice) }
         return out
     }

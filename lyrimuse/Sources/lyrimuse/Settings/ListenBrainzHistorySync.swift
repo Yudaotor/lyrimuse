@@ -222,6 +222,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         if owner.persists {
             FileIO.remove(Self.storeURL)
             FileIO.remove(Self.checkpointURL)
+            FileIO.remove(Self.legacyBackupURL)
         }
         startFirstSync()
     }
@@ -301,6 +302,17 @@ final class ListenBrainzHistorySync: ObservableObject {
             guard let plays = merged.form(artist: m.artist, title: m.title)?.playsNewestFirst() else { return nil }
             return (m.artist, m.title, plays)
         }
+    }
+
+    /// 本机汇总里全部收听的时刻,新的在前(输页码跳页估 `max_ts` 用)。还没有逐条或盖着调试状态时 nil。
+    func listenTimesNewestFirst() -> [Int64]? {
+        guard detailReady, debugPreview == nil, merged.hasPlays, merged.count > 0 else { return nil }
+        var out: [Int64] = []
+        out.reserveCapacity(merged.count)
+        for bucket in merged.forms.values {
+            for form in bucket { out.append(contentsOf: (form.plays ?? []).map(\.t)) }
+        }
+        return out.sorted(by: >)
     }
 
     /// 这条收听本机删过、还在挡着(最近记录不显示它)。

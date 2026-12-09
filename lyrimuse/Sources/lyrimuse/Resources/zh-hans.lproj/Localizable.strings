@@ -191,6 +191,7 @@
 "Last.fm 账号建议" = "Last.fm 账号建议";
 "Last.fm 返回错误：%@" = "Last.fm 返回错误：%@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来";
+"ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify" = "ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify";
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz 已确认收到这次播放";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次";
@@ -249,7 +250,9 @@
 "Spotify Canvas" = "Spotify Canvas";
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Spotify 上播放的歌曲会在 ListenBrainz 记录两次";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Spotify 上播放的歌曲未记录到 Last.fm";
+"Spotify 上播放的歌曲未记录到 ListenBrainz" = "Spotify 上播放的歌曲未记录到 ListenBrainz";
 "Spotify 专辑页" = "Spotify 专辑页";
+"Spotify 收听未记录" = "Spotify 收听未记录";
 "Spotify 收听记录两次" = "Spotify 收听记录两次";
 "Spotify 曲目 ID 一致" = "Spotify 曲目 ID 一致";
 "Spotify 歌手页" = "Spotify 歌手页";
@@ -375,7 +378,7 @@
 "不使用" = "不使用";
 "不保存" = "不保存";
 "不再仅限播放和搜索歌词时使用" = "不再仅限播放和搜索歌词时使用";
-"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交";
 "不再悬停显示播放控制" = "不再悬停显示播放控制";
 "不分组" = "不分组";
 "不可用" = "不可用";
@@ -982,6 +985,7 @@
 "在 ListenBrainz 上打开" = "在 ListenBrainz 上打开";
 "在 ListenBrainz 上查看" = "在 ListenBrainz 上查看";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录";
+"在 Lyrimuse 中提交 Spotify" = "在 Lyrimuse 中提交 Spotify";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "在 iCloud 中发现 Lyrimuse 备份";
@@ -1669,6 +1673,7 @@
 "提交收听的播放器" = "提交收听的播放器";
 "提交时机" = "提交时机";
 "提交短于 30 秒的曲目" = "提交短于 30 秒的曲目";
+"提交规则" = "提交规则";
 "提供更多歌词类型：%@" = "提供更多歌词类型：%@";
 "提供的歌词类型" = "提供的歌词类型";
 "提前" = "提前";

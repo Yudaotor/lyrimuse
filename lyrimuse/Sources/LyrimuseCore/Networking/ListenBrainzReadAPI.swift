@@ -300,6 +300,31 @@ public enum ListenBrainzReadAPI {
             }
         }
 
+        /// 跳到前一页没取过的第 `page` 页(输页码):从已知 `max_ts` 的最远一页(不超过 `page`,第 1 页从最新算)起,
+        /// 按本机收听时刻往前数整页,取第 `page - 1` 页最早那条的时刻。`timesNewestFirst` 是本机全部收听时刻、新的在前;
+        /// 本机不够数时 `.unknown`。见 12 章决策 137。
+        public func estimatedQuery(for page: Int, timesNewestFirst times: [Int64]) -> Query {
+            let direct = query(for: page)
+            guard direct == .unknown else { return direct }
+            let anchor = maxTs.keys.filter { $0 <= page }.max() ?? 1
+            let start: Int
+            if anchor <= 1 {
+                start = 0
+            } else {
+                guard let ts = maxTs[anchor] else { return .unknown }
+                start = times.firstIndex { $0 < ts } ?? times.count
+            }
+            let index = start + (page - anchor) * pageSize - 1
+            guard index >= 0, index < times.count else { return .unknown }
+            return .before(times[index])
+        }
+
+        /// 估出来的第 `page` 页 `max_ts` 取成功了,记下来(往回翻一页、刷新这一页都接着用)。
+        public mutating func assume(page: Int, maxTs ts: Int64) {
+            guard page > 1 else { return }
+            maxTs[page] = ts
+        }
+
         public mutating func reset() { maxTs = [:] }
 
         /// 总页数:总数按每页条数向上取整,至少 1。总数还没取到时按已知能翻到的最远一页算。

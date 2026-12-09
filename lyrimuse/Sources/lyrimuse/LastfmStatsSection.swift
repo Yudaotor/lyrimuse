@@ -887,7 +887,7 @@ struct LastfmStatsSection: View {
     ///   Button 会吃掉 label 内部的 tap,说明根本弹不出来。为此 label 里那个撑满宽度的
     ///   Spacer 也要一并挪出来(否则 "?" 会被顶到最右边、离标题十万八千里),代价是标题
     ///   右侧那段空白不再能点着折叠。这个代价只落在传了 help 的那张卡上,其余保持原样。
-    fileprivate static func collapsibleHeader<Trailing: View>(
+    static func collapsibleHeader<Trailing: View>(
         icon: String, title: String, subtitle: String? = nil,
         help: String? = nil,
         collapsed: Binding<Bool>,
@@ -1738,7 +1738,8 @@ struct LastfmLocalStatLabel: View {
     }
 }
 
-/// 「榜单」段的卡片存哪几个偏好(折叠、种类、时段、露出几行)。Last.fm 页沿用原来的 `np:` 键;ListenBrainz 页是界面状态,用 `settings:`。
+/// 「榜单」段的卡片存哪几个偏好(折叠、种类、时段、露出几行)。两页都用 `np:` 键、随配置导出,各存一份;ListenBrainz 页的旧
+/// `settings:` 键启动时搬过来(`ConfigPortability.renamedDefaultsKeys`)。
 struct ListeningChartCardKeys {
     let collapsed: String
     let kind: String
@@ -1747,10 +1748,10 @@ struct ListeningChartCardKeys {
 
     static let lastfm = ListeningChartCardKeys(collapsed: "np:lastfmChartCollapsed", kind: "np:lastfmChartKind",
                                                period: "np:lastfmChartPeriod", rows: "np:lastfmChartRows")
-    static let listenBrainz = ListeningChartCardKeys(collapsed: "settings:listenBrainzChartCollapsed",
-                                                     kind: "settings:listenBrainzChartKind",
-                                                     period: "settings:listenBrainzChartPeriod",
-                                                     rows: "settings:listenBrainzChartRows")
+    static let listenBrainz = ListeningChartCardKeys(collapsed: "np:listenBrainzChartCollapsed",
+                                                     kind: "np:listenBrainzChartKind",
+                                                     period: "np:listenBrainzChartPeriod",
+                                                     rows: "np:listenBrainzChartRows")
 
     /// `debug/stats-view?expand=` 展开 / 收起歌手榜某一行:`object` 是那张卡的 `kind` 键,`userInfo["artist"]` 是歌手名(空 = 收起)。
     static let debugExpand = Notification.Name("lyrimuse.debug.chartExpandArtist")

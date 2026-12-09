@@ -249,6 +249,28 @@ enum ConfigPortability {
         "np:romanizationScriptsWorldAware",
     ]
 
+    /// 改了名的键:旧键 → 新键。启动时旧值搬到新键(新键已有值时以新键为准)、删掉旧键。
+    /// ListenBrainz 页的界面状态原先用 `settings:`(不导出),跟 Last.fm 页对齐改成 `np:`。见 12 章决策 137。
+    static let renamedDefaultsKeys: [String: String] = [
+        "settings:listenBrainzSection": SettingsSearchCatalog.listenBrainzSectionKey,
+        "settings:listenBrainzChartCollapsed": ListeningChartCardKeys.listenBrainz.collapsed,
+        "settings:listenBrainzChartKind": ListeningChartCardKeys.listenBrainz.kind,
+        "settings:listenBrainzChartPeriod": ListeningChartCardKeys.listenBrainz.period,
+        "settings:listenBrainzChartRows": ListeningChartCardKeys.listenBrainz.rows,
+        "settings:listenBrainzHoursSpan": ListeningFootprintKeys.listenBrainz.span,
+        "settings:listenBrainzFootprintDetail": ListeningFootprintKeys.listenBrainz.detail,
+    ]
+
+    /// 按 `renamedDefaultsKeys` 搬一次。启动时调,幂等。
+    static func migrateRenamedDefaults(_ defaults: UserDefaults = .standard) {
+        for (old, new) in renamedDefaultsKeys {
+            guard let value = defaults.object(forKey: old) else { continue }
+            if defaults.object(forKey: new) == nil { defaults.set(value, forKey: new) }
+            defaults.removeObject(forKey: old)
+            logger.notice("migrated renamed default key \(old, privacy: .public)")
+        }
+    }
+
     /// 导出/导入都要跳过的键 = 机器专属的 + 已经死掉的。
     private static let excludedDefaultsKeys: Set<String> =
         machineLocalDefaultsKeys.union(obsoleteDefaultsKeys)

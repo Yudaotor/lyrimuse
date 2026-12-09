@@ -788,13 +788,13 @@ Bir dinlemeyi parçanın %50, %75 veya %90’ı çalınınca ya da yalnızca son
 
 ### Her dinleme önce yerel olarak kaydedilir
 
-Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağlandıktan sonra Last.fm sayfasında “Bekleyen Skroplamalar” altındaki “Sonradan Gönder” düğmesini tıklayın. Bağlıyken Last.fm’e ulaşmamış olabilecek bir dinleme Last.fm’le karşılaştırılır ve otomatik olarak yeniden gönderilir. Last.fm’in okuma API’si kullanılamadığında karşılaştırılamazlar: Last.fm sayfasında listelenir ve yalnızca “Yine de Gönder” tıklandığında gönderilir; bu kopyalar oluşturabilir. Last.fm yalnızca yaklaşık son iki haftanın dinlemelerini kabul eder.
+Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağlandıktan sonra Last.fm sayfasında “Bekleyen Skroplamalar” altındaki “Sonradan Gönder” düğmesini tıklayın. Bağlıyken Last.fm’e ulaşmamış olabilecek bir dinleme Last.fm’le karşılaştırılır ve otomatik olarak yeniden gönderilir. Last.fm’in okuma API’si kullanılamadığında karşılaştırılamazlar: Last.fm sayfasında listelenir ve yalnızca “Yine de Gönder” tıklandığında gönderilir; bu kopyalar oluşturabilir. Last.fm yalnızca yaklaşık son iki haftanın dinlemelerini kabul eder. ListenBrainz için de aynısı geçerli: gönderme duraklatıldığında veya belirteç girilmediğinde dinlemeler Mac’inizde tutulur ve daha sonra ListenBrainz sayfasındaki “Yerel Dinlemeleri Sonradan Gönder” ile gönderilebilir.
 
 <a id="feature-listenbrainz"></a>
 
 ### ListenBrainz’e de skroplama
 
-Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Last.fm sayfasındaki gibi bir satır kaydın sayfasını açar, aynı şarkının art arda dinlemeleri tek satırda toplanır ve sağ tıklayarak müzik uygulamanızda açabilir ya da çalabilirsiniz. Ayrıca ListenBrainz’de şarkıları beğenebilir, çalan şarkıyı kaçıncı kez dinlediğinizi görebilir ve tüm geçmişinizden oluşan bir dinleme ısı haritasına göz atabilirsiniz. Bu hafta, bu ay, bu yıl veya tüm zamanlar için en çok dinlediğiniz sanatçı, albüm ve şarkı listeleri ile dinleme saatleri, sanatçı bölgeleri ve Geçmişte Bugün de Last.fm sayfasıyla aynı görünümlerle burada. Last.fm’den ayrı olarak hangi çalarların ListenBrainz’e gönderileceğini seçebilir, bu Mac’te kayıtlı dinlemeleri sonradan gönderebilir ve ListenBrainz Spotify’a bağlıyken ya da Last.fm’den içe aktarırken şarkılar iki kez kaydedilecekse uyarı alırsınız. Gönderim zamanı ve 30 saniyeden kısa parçalar Last.fm’den ayrı ayarlanır; saptanmış olarak dinlemeler MusicBrainz kayıt ve sanatçı kimliklerini taşır ve “- Single” gibi ekleri bırakır, isterseniz olduğu gibi ya da MusicBrainz yazımıyla gönderin. Göndermeyi duraklatabilirsiniz; dinlemeler bu Mac’te tutulur ve sonra gönderilebilir. Bağlı Hizmetler altında.
+Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi tutarlı kalır. iPhone’unuzun Last.fm’e gönderdiği dinlemeler de ListenBrainz’e kopyalanabilir. Sayfası bugünkü, son 7 gündeki ve toplam dinlemelerinizi, ayrıca kapaklarıyla son dinlemeleri de gösterir. Last.fm sayfasındaki gibi bir satır kaydın sayfasını açar, aynı şarkının art arda dinlemeleri tek satırda toplanır ve sağ tıklayarak müzik uygulamanızda açabilir ya da çalabilirsiniz. Ayrıca ListenBrainz’de şarkıları beğenebilir, çalan şarkıyı kaçıncı kez dinlediğinizi görebilir ve tüm geçmişinizden oluşan bir dinleme ısı haritasına göz atabilirsiniz. Bu hafta, bu ay, bu yıl veya tüm zamanlar için en çok dinlediğiniz sanatçı, albüm ve şarkı listeleri ile dinleme saatleri, sanatçı bölgeleri ve Geçmişte Bugün de Last.fm sayfasıyla aynı görünümlerle burada. Last.fm’den ayrı olarak hangi çalarların ListenBrainz’e gönderileceğini seçebilir, bu Mac’te kayıtlı dinlemeleri sonradan gönderebilir ve ListenBrainz Spotify’a bağlıyken ya da Last.fm’den içe aktarırken şarkılar iki kez kaydedilecekse uyarı alırsınız. Gönderim zamanı ve 30 saniyeden kısa parçalar Last.fm’den ayrı ayarlanır; saptanmış olarak dinlemeler MusicBrainz kayıt ve sanatçı kimliklerini taşır ve “- Single” gibi ekleri bırakır, isterseniz olduğu gibi ya da MusicBrainz yazımıyla gönderin. Göndermeyi duraklatabilirsiniz; dinlemeler bu Mac’te tutulur ve sonra gönderilebilir. Her dinlemenin tarihini görmek için dinleme sayısına tıklayın, bir dinlemeyi silmek için sağ tıklayın. ListenBrainz artık Spotify’dan içe aktarmadığı hâlde Spotify burada hariç tutulduğunda da uyarı alırsınız. Bağlı Hizmetler altında.
 
 - Saptanmış olarak kapalı
 - Ayarlar: ListenBrainz › Hesap Bilgileri
@@ -807,6 +807,7 @@ Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi
 - Ayarlar: ListenBrainz › Geçmişe Bakış › Sanatçı Bölgeleri
 - Ayarlar: ListenBrainz › Geçmişe Bakış › Geçmişte Bugün
 - Ayarlar: ListenBrainz › Kurallar › İstatistik kaynağı
+- Ayarlar: ListenBrainz › Kurallar › Gönderme Kuralları
 - Ayarlar: ListenBrainz › Kurallar › Eşleştirme Modu
 - Ayarlar: ListenBrainz › Kurallar › Gönderme Zamanı
 - Ayarlar: ListenBrainz › Kurallar › 30 Saniyeden Kısa Parçaları Gönder
@@ -1015,7 +1016,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 377. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 378. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1544,6 +1545,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 377. Bir ayara 
 ### ListenBrainz › Kurallar
 
 - **İstatistik kaynağı**
+- **Gönderme Kuralları**
 - **Eşleştirme Modu**
 - **Gönderme Zamanı**
 - **30 Saniyeden Kısa Parçaları Gönder**: Açıkken bu parçalar yarısı çalınınca gönderilir

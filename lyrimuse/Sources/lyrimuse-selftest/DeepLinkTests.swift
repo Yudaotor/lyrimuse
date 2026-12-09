@@ -1257,6 +1257,19 @@ func runDeepLinkTests() {
                     [.debug(.lastfmRecentPage(page: 2)), .debug(.lastfmRecentPage(page: 1))], "debug: 最近记录翻到第几页")
         expectEqual(link("lyrimuse://debug/lastfm-recent-page?page=0") == nil && link("lyrimuse://debug/lastfm-recent-page?page=x") == nil
                     && link("lyrimuse://debug/lastfm-recent-page") == nil, true, "debug: 最近记录页码不是正整数、没带都不认")
+        expectEqual(link("lyrimuse://debug/listenbrainz-recent-page?page=4"), .debug(.listenBrainzRecentPage(page: 4)),
+                    "debug: ListenBrainz 最近记录翻到第几页")
+        expectEqual(link("lyrimuse://debug/listenbrainz-recent-page?page=0") == nil && link("lyrimuse://debug/listenbrainz-recent-page") == nil,
+                    true, "debug: ListenBrainz 最近记录页码不是正整数、没带都不认")
+        expectEqual([link("lyrimuse://debug/feature?key=listenbrainz_submit&value=false"),
+                     link("lyrimuse://debug/feature?key=network_proxy_server&value=%22127.0.0.1:7890%22"),
+                     link("lyrimuse://debug/feature?key=lyrics_sweep_gap_secs&value=null")],
+                    [.debug(.feature(key: "listenbrainz_submit", value: "false")),
+                     .debug(.feature(key: "network_proxy_server", value: "\"127.0.0.1:7890\"")),
+                     .debug(.feature(key: "lyrics_sweep_gap_secs", value: "null"))], "debug: 改 features.json 的一项")
+        expectEqual(link("lyrimuse://debug/feature?key=ListenBrainz&value=true") == nil && link("lyrimuse://debug/feature?key=a.b&value=1") == nil
+                    && link("lyrimuse://debug/feature?key=listenbrainz_submit") == nil && link("lyrimuse://debug/feature?value=true") == nil,
+                    true, "debug: features 键名只认小写下划线,键和值都要带")
         expectEqual([link("lyrimuse://debug/lastfm-key-source?state=builtin"), link("lyrimuse://debug/lastfm-key-source?state=OWN"),
                      link("lyrimuse://debug/lastfm-key-source?state=auto")],
                     [.debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil))],
@@ -1997,6 +2010,8 @@ func runDeepLinkTests() {
             .debug(.lastfmUnverifiable(action: "refresh")), .debug(.lastfmUnverifiable(action: "preview-left")),
             .debug(.lastfmSponsorNote(dismissed: true)), .debug(.lastfmSponsorNote(dismissed: false)),
             .debug(.lastfmRecentPage(page: 1)), .debug(.lastfmRecentPage(page: 37)),
+            .debug(.listenBrainzRecentPage(page: 1)), .debug(.listenBrainzRecentPage(page: 812)),
+            .debug(.feature(key: "listenbrainz_submit", value: "false")), .debug(.feature(key: "players", value: "[\"music\", \"auto\"]")),
             .debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil)),
             .debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)), .debug(.lastfmWizardClose),
             .debug(.onboardingStep(.welcome)), .debug(.onboardingStep(.playerChoice)), .debug(.onboardingStep(.browserPairing)),

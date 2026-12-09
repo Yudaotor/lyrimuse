@@ -725,6 +725,12 @@
    "panelQuick": [],
    "notch": [],
    "note": "不加:同 Last.fm「Scrobble 短于 30 秒的曲目」,一次设好就不动(12 章决策 133)"
+  },
+  "ListenBrainz › 规则 › 提交规则": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:是「规则」段那张卡的卡头,不是新设置;卡里各项已登记过(12 章决策 137)"
   }
  }
 }

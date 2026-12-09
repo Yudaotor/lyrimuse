@@ -28,6 +28,15 @@ func runListenBrainzRulesTests() {
     expectEqual(hints(nil, lastfm: true), [], "services: 还没查成不提示")
     expectEqual(hints(["lastfm"], lastfm: true), [.lastfmImportTwice], "services: 从 Last.fm 导入、这边也往 Last.fm 交 → 每首两条")
     expectEqual(hints(["lastfm"], lastfm: false), [], "services: 没往 Last.fm 交时 Last.fm 导入不算重复")
+    func dropped(_ services: Set<String>?, seen: Bool = true, listed: Bool = true, excluded: Bool = true) -> [ServicesAPI.Hint] {
+        ServicesAPI.hints(services: services, spotifyListed: listed, spotifyExcluded: excluded, lastfmScrobbling: false, spotifySeenBefore: seen)
+    }
+    expectEqual(dropped([]), [.spotifyDroppedWhileExcluded], "services: 上次连着 Spotify、这次没了、这边排除了 → 哪边都不记")
+    expectEqual(dropped([], seen: false), [], "services: 从没见过连着 Spotify 不提示")
+    expectEqual(dropped([], excluded: false), [], "services: 这边照交 Spotify 不提示")
+    expectEqual(dropped([], listed: false), [], "services: Spotify 不在那一排候选里不提示")
+    expectEqual(dropped(["spotify"]), [], "services: 还连着 Spotify 不算断开")
+    expectEqual(dropped(nil), [], "services: 还没查成不提示")
     expectEqual(hints(["spotify", "lastfm"], lastfm: true), [.spotifyTwice, .lastfmImportTwice], "services: 两条都成立时都提示,Spotify 在前")
     expectEqual(ListenBrainzServicesPreview.linked.services == ["spotify"] && ListenBrainzServicesPreview.unlinked.services.isEmpty,
                 true, "services: 调试盖法 1 = 连着 Spotify,0 = 什么都没连")
@@ -51,6 +60,17 @@ func runListenBrainzRulesTests() {
                 && sourceHas(monitor, "let spotifyListed = LastfmSpotifyLinkMonitor.spotifyListed()"), true,
                 "services 监视: 排除看的是 ListenBrainz 那份名单,候选跟 Last.fm 那份同一套")
     expectEqual(sourceHas(app("lyrimuse/AppDelegate.swift"), "ListenBrainzServicesMonitor.shared.start()"), true, "services 监视: 启动时开")
+    let remember = sourceBody("private func rememberSpotify(", in: monitor)
+    expectEqual(sourceHas(remember, "if services.contains(ListenBrainzServices.spotify) {\ndefaults.set(name, forKey: Self.spotifySeenKey)")
+                && sourceHas(remember, "} else if let seen = defaults.string(forKey: Self.spotifySeenKey), seen != name {")
+                && sourceHas(monitor, "self.rememberSpotify(services, user: ep.user)\nself.refreshHints(announce: true)")
+                && sourceHas(monitor, "spotifySeenBefore: spotifySeenBefore)"), true,
+                "services 监视: 按账号记着上次连没连 Spotify,断开后靠它认出来,换账号清掉")
+    let sync = sourceBody("private func syncNotification(announce: Bool) {", in: monitor)
+    expectEqual(sourceHas(sync, "guard debugPreview == nil, let user = lastCheck?.user, services != nil else { return }")
+                && sourceHas(sync, "guard announce, UserDefaults.standard.string(forKey: Self.announcedKey) != name else { return }")
+                && sourceHas(app("lyrimuse/Settings/UnknownPlayerNotifier.swift"), "if category == ListenBrainzServicesMonitor.categoryID {"),
+                true, "services 监视: 哪边都不记只在刚查成时弹一次通知,调试盖着不弹,点通知进 ListenBrainz 页")
 
     let backfill = app("lyrimuse/Settings/ListenBrainzBackfillService.swift")
     expectEqual(backfill.contains("private static let subcommand = \"backfill-listenbrainz\"")
@@ -75,6 +95,22 @@ func runListenBrainzRulesTests() {
                 && sourceHas(tab, "if let run = shown.lastRun, let text = listenBrainzBackfillResultText(run, pending: shown.pending) { return text }")
                 && !sourceBytes(tab, contain: "joined(separator: \"，\")"), true,
                 "补交结果: 报被拒条数和中断原因(同 Last.fm),分句逗号按界面语言")
+    expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
+                          "SettingsCard(cornerRadius: 18) {\nSettingsCardHeader(title: L10n.t(\"提交规则\"))\nCardDivider()"), true,
+                "规则卡: 第一行是卡头「提交规则」(同 Last.fm「Scrobble 规则」)")
+    // 账号卡里的补交行:有待补交、正在补交、刚补交完都列(同 Last.fm 资料卡),只在连着账号时。
+    let accountFields = sourceBody("private var listenBrainzFields: some View", in: tab)
+    expectEqual(sourceHas(accountFields, "listenBrainzSubmitToggleRow\nif Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {\nCardDivider()\nlistenBrainzBackfillRow\n}")
+                && sourceHas(accountFields, ".settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }")
+                && sourceHas(sourceBody("static func listenBrainzBackfillShowsOnAccountCard(", in: tab),
+                             "shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil"), true,
+                "账号卡: 有待补交时看得到补交那一行")
+    expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
+                          "if listenBrainzSavedToken.isEmpty || !Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {\nCardDivider()\nlistenBrainzBackfillRow\n}"), true,
+                "规则卡: 账号卡已列补交时不重复,没有待补交时补交行留在规则卡")
+    expectEqual(sourceHas(tab, "L10n.t(\"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交\")")
+                && !sourceHas(tab, "重新连接后自动补交"), true,
+                "断开确认框: 断开期间的收听要手动补交,不写「自动补交」")
 
     let store = app("lyrimuse/Settings/FeatureSettingsStore.swift")
     expectEqual(store.contains("case listenBrainzExcludedBundles = \"listenbrainz_excluded_bundles\"")
@@ -89,12 +125,25 @@ func runListenBrainzRulesTests() {
                 true, "提交收听的播放器: 两处开会话算标记,正在播放、收听提交、退出兜底三个出口都挡")
 
     let panel = app("lyrimuse/MenuBar/MenuBarPanel.swift"), panelSettings = app("lyrimuse/UI/MenuBarPanelLayoutSettings.swift")
-    expectEqual(count(panel, "lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog") == 2
-                && sourceHas(panelSettings, "lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog")
+    expectEqual(sourceCount(panel, "lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog, lbSubmitting: FeatureSettingsStore.shared.listenBrainzSubmit") == 2
+                && sourceHas(panelSettings, "lbBacklog: ListenBrainzSubmitStatusWatcher.shared.backlog, lbSubmitting: FeatureSettingsStore.shared.listenBrainzSubmit")
                 && sourceHas(panel, "case .listenBrainz: return MenuBarPanelLayout.FooterItem.panelShows(listenBrainzStatus)")
                 && sourceHas(panelSettings, "case .listenBrainz: return MenuBarPanelLayout.FooterItem.panelShows(listenBrainzStatus)"), true,
                 "底栏 ListenBrainz: 面板和设置窗口同一个判据,积压、令牌被拒跟侧栏那一行同一个来源")
     expectEqual(MenuBarPanelLayout.FooterItem(rawValue: "listenbrainz") == .listenBrainz, true, "底栏 ListenBrainz: 存盘值")
+    // 暂停提交时侧栏、页头、底栏都不报积压(同 Last.fm 看 scrobbling 开关):积压判据带开关,每处传积压的地方都传开关。
+    expectEqual(sourceHas(sourceBody("func destinationStatus(for destination: AccountDestination", in: app("lyrimuse/AccountLinkingTab.swift")),
+                          "if config.isListenBrainzConfigured, lbSubmitting, lbBacklog > 0 {"), true,
+                "积压提示: 暂停提交时不报")
+    var backlogWithoutSwitch: [String] = []
+    if let walker = FileManager.default.enumerator(atPath: sources.appendingPathComponent("lyrimuse").path) {
+        for case let rel as String in walker where rel.hasSuffix(".swift") {
+            let text = app("lyrimuse/" + rel)
+            guard sourceBytes(text, contain: "lbBacklog:") else { continue }
+            if count(text, "lbBacklog:") != count(text, "lbSubmitting:") { backlogWithoutSwitch.append(rel) }
+        }
+    }
+    expectEqual(backlogWithoutSwitch, [], "积压提示: 传积压的地方都一起传提交开关")
 
     // ---- 提交规则:暂停开关、短曲目、提交时机、写法(12 章决策 133) ----
     let lbKeys: [(swift: String, json: String)] = [("listenBrainzSubmit", "listenbrainz_submit"),
@@ -122,7 +171,7 @@ func runListenBrainzRulesTests() {
     let fields = sourceBody("private var listenBrainzFields: some View {", in: tab)
     let rules = sourceBody("private var listenBrainzRulesCard: some View {", in: tab)
     let backfillRow = sourceBody("private var listenBrainzBackfillRow: some View {", in: tab)
-    expectEqual(sourceHas(fields, "if !listenBrainzSavedToken.isEmpty {\nCardDivider()\nlistenBrainzSubmitToggleRow\n}")
+    expectEqual(sourceHas(fields, "if !listenBrainzSavedToken.isEmpty {\nCardDivider()\nlistenBrainzSubmitToggleRow\n")
                 && sourceHas(sourceBody("private var listenBrainzSubmitToggleRow: some View {", in: tab),
                              "set: { features.listenBrainzSubmit = $0; Task { await features.save() } }"), true,
                 "提交规则: 「提交收听到 ListenBrainz」在连接卡、连着账号才出现,拨了就存")
@@ -139,4 +188,25 @@ func runListenBrainzRulesTests() {
     let tiles = sourceBody("private var scrobbleTiles: some View {", in: onboarding)
     expectEqual(sourceHas(tiles, "destination: .lastfm") && sourceHas(tiles, "destination: .listenBrainz")
                 && sourceHas(tiles, "config.isListenBrainzReadable"), true, "首启引导: 收听记录那一格有 Last.fm 和 ListenBrainz 两张小卡")
+
+    // 界面状态键随「备份与迁移」导出(同 Last.fm 页的 np: 键),旧 settings: 键启动时搬过来。
+    expectEqual(SettingsSearchCatalog.listenBrainzSectionKey.hasPrefix("np:"), true, "导出: ListenBrainz 页分段键用 np:")
+    let chartKeys = app("lyrimuse/LastfmStatsSection.swift")
+    let footprintKeys = app("lyrimuse/ListeningFootprintView.swift")
+    let lbSection = app("lyrimuse/ListenBrainzStatsSection.swift")
+    expectEqual(sourceHas(chartKeys, #"static let listenBrainz = ListeningChartCardKeys(collapsed: "np:listenBrainzChartCollapsed", kind: "np:listenBrainzChartKind", period: "np:listenBrainzChartPeriod", rows: "np:listenBrainzChartRows")"#)
+                && sourceHas(footprintKeys, #"static let listenBrainz = ListeningFootprintKeys(span: "np:listenBrainzHoursSpan", detail: "np:listenBrainzFootprintDetail")"#)
+                && !sourceHas(lbSection, #"@AppStorage("settings:"#), true,
+                "导出: ListenBrainz 页榜单、足迹、最近记录的界面状态都用 np:")
+    let portability = app("lyrimuse/Settings/ConfigPortability.swift")
+    let renamed = sourceBody("static let renamedDefaultsKeys: [String: String] = [", in: portability)
+    expectEqual(["settings:listenBrainzSection", "settings:listenBrainzChartCollapsed", "settings:listenBrainzChartKind",
+                 "settings:listenBrainzChartPeriod", "settings:listenBrainzChartRows", "settings:listenBrainzHoursSpan",
+                 "settings:listenBrainzFootprintDetail"].allSatisfy { renamed.contains("\"\($0)\":") }, true,
+                "导出: 七个旧键都登记了改名")
+    let migrate = sourceBody("static func migrateRenamedDefaults(", in: portability)
+    expectEqual(sourceHas(migrate, "if defaults.object(forKey: new) == nil { defaults.set(value, forKey: new) }\ndefaults.removeObject(forKey: old)")
+                && sourceHas(app("lyrimuse/Settings/AppSettings.swift"),
+                             "if defaults === UserDefaults.standard { ConfigPortability.migrateRenamedDefaults() }\nif defaults === UserDefaults.standard { ConfigPortability.pruneObsoleteDefaults() }"), true,
+                "导出: 启动时旧值搬到新键(新键有值不覆盖)、删旧键")
 }

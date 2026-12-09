@@ -788,13 +788,13 @@ Tính một lượt phát ở mức 50%, 75%, 90% hoặc chỉ khi phát hết; 
 
 ### Mọi lượt phát đều được ghi trên máy trước
 
-Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac của bạn; sau khi kết nối, bấm vào “Gửi bù” trong “Lượt phát chờ gửi bù” trên trang Last.fm. Lượt phát có thể chưa tới được Last.fm trong lúc đã kết nối sẽ được đối chiếu với Last.fm và tự động gửi lại. Khi API đọc của Last.fm không dùng được, các lượt này không thể đối chiếu: chúng được liệt kê trên trang Last.fm và chỉ được gửi khi bấm “Vẫn gửi bù”, có thể tạo bản ghi trùng. Last.fm chỉ nhận lượt phát trong khoảng hai tuần gần nhất.
+Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac của bạn; sau khi kết nối, bấm vào “Gửi bù” trong “Lượt phát chờ gửi bù” trên trang Last.fm. Lượt phát có thể chưa tới được Last.fm trong lúc đã kết nối sẽ được đối chiếu với Last.fm và tự động gửi lại. Khi API đọc của Last.fm không dùng được, các lượt này không thể đối chiếu: chúng được liệt kê trên trang Last.fm và chỉ được gửi khi bấm “Vẫn gửi bù”, có thể tạo bản ghi trùng. Last.fm chỉ nhận lượt phát trong khoảng hai tuần gần nhất. ListenBrainz cũng vậy: khi tạm dừng gửi hoặc chưa nhập token, lượt nghe được giữ trên máy Mac và có thể gửi sau bằng “Gửi bù lượt nghe trên máy” trong trang ListenBrainz.
 
 <a id="feature-listenbrainz"></a>
 
 ### Scrobble cả lên ListenBrainz
 
-Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng một lần đọc trạng thái, nên hai bên luôn khớp nhau. Lượt phát mà iPhone gửi tới Last.fm cũng có thể sao chép sang ListenBrainz. Trang ListenBrainz còn hiển thị số lượt nghe hôm nay, 7 ngày qua và tổng cộng, cùng các lượt nghe gần đây kèm ảnh bìa. Giống trang Last.fm, bấm một dòng sẽ mở trang bản thu, các lượt nghe liên tiếp cùng một bài được gộp thành một dòng, và nhấp chuột phải để mở hoặc phát bài trong ứng dụng nghe nhạc. Bạn cũng có thể yêu thích bài hát trên ListenBrainz, xem bài đang phát là lần nghe thứ mấy và xem bản đồ nhiệt nghe nhạc dựng từ toàn bộ lịch sử. Trang còn có bảng xếp hạng nghệ sĩ, album và bài hát nghe nhiều nhất tuần này, tháng này, năm nay hoặc mọi lúc, cùng giờ nghe, khu vực của nghệ sĩ và “Ngày này năm xưa”, giống hệt trang Last.fm. Có thể chọn riêng trình phát nào gửi lên ListenBrainz (tách khỏi Last.fm), gửi bù lượt nghe lưu trên máy này và được cảnh báo khi ListenBrainz đã kết nối Spotify hoặc đang nhập từ Last.fm khiến bài hát bị ghi hai lần. Thời điểm gửi và bài ngắn hơn 30 giây được đặt riêng với Last.fm; theo mặc định lượt nghe kèm ID bản thu và nghệ sĩ của MusicBrainz và bỏ hậu tố như “- Single”, hoặc gửi nguyên trạng hay theo cách viết của MusicBrainz. Có thể tạm dừng gửi; lượt nghe được giữ trên máy Mac này và có thể gửi bù sau. Nằm trong “Dịch vụ liên kết”.
+Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng một lần đọc trạng thái, nên hai bên luôn khớp nhau. Lượt phát mà iPhone gửi tới Last.fm cũng có thể sao chép sang ListenBrainz. Trang ListenBrainz còn hiển thị số lượt nghe hôm nay, 7 ngày qua và tổng cộng, cùng các lượt nghe gần đây kèm ảnh bìa. Giống trang Last.fm, bấm một dòng sẽ mở trang bản thu, các lượt nghe liên tiếp cùng một bài được gộp thành một dòng, và nhấp chuột phải để mở hoặc phát bài trong ứng dụng nghe nhạc. Bạn cũng có thể yêu thích bài hát trên ListenBrainz, xem bài đang phát là lần nghe thứ mấy và xem bản đồ nhiệt nghe nhạc dựng từ toàn bộ lịch sử. Trang còn có bảng xếp hạng nghệ sĩ, album và bài hát nghe nhiều nhất tuần này, tháng này, năm nay hoặc mọi lúc, cùng giờ nghe, khu vực của nghệ sĩ và “Ngày này năm xưa”, giống hệt trang Last.fm. Có thể chọn riêng trình phát nào gửi lên ListenBrainz (tách khỏi Last.fm), gửi bù lượt nghe lưu trên máy này và được cảnh báo khi ListenBrainz đã kết nối Spotify hoặc đang nhập từ Last.fm khiến bài hát bị ghi hai lần. Thời điểm gửi và bài ngắn hơn 30 giây được đặt riêng với Last.fm; theo mặc định lượt nghe kèm ID bản thu và nghệ sĩ của MusicBrainz và bỏ hậu tố như “- Single”, hoặc gửi nguyên trạng hay theo cách viết của MusicBrainz. Có thể tạm dừng gửi; lượt nghe được giữ trên máy Mac này và có thể gửi bù sau. Bấm vào số lần nghe để xem ngày của từng lượt, bấm chuột phải để xóa một lượt nghe. Cũng có nhắc nhở khi ListenBrainz không còn nhập từ Spotify mà Spotify lại đang bị loại trừ tại đây. Nằm trong “Dịch vụ liên kết”.
 
 - Tắt theo mặc định
 - Cài đặt: ListenBrainz › Thông tin tài khoản
@@ -807,6 +807,7 @@ Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng m�
 - Cài đặt: ListenBrainz › Dấu chân › Nghệ sĩ theo khu vực
 - Cài đặt: ListenBrainz › Dấu chân › Ngày này năm xưa
 - Cài đặt: ListenBrainz › Quy tắc › Nguồn thống kê
+- Cài đặt: ListenBrainz › Quy tắc › Quy tắc gửi
 - Cài đặt: ListenBrainz › Quy tắc › Chế độ khớp
 - Cài đặt: ListenBrainz › Quy tắc › Thời điểm gửi
 - Cài đặt: ListenBrainz › Quy tắc › Gửi bài ngắn hơn 30 giây
@@ -1015,7 +1016,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 377 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 378 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1544,6 +1545,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 377
 ### ListenBrainz › Quy tắc
 
 - **Nguồn thống kê**
+- **Quy tắc gửi**
 - **Chế độ khớp**
 - **Thời điểm gửi**
 - **Gửi bài ngắn hơn 30 giây**: Khi bật, gửi khi phát quá nửa bài

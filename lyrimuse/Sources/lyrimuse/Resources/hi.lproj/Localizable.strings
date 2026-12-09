@@ -224,6 +224,7 @@
 "Last.fm 账号建议" = "Last.fm खाते के सुझाव";
 "Last.fm 返回错误：%@" = "Last.fm ने त्रुटि लौटाई : %@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz ने यह अवधि अभी दोबारा नहीं गिनी है, हाल की सुनवाई शायद शामिल न हो";
+"ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify" = "ListenBrainz अब Spotify से इंपोर्ट नहीं करता, और यहाँ Spotify बाहर रखा गया है";
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz ने इस प्ले की पुष्टि कर दी है";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz, Spotify से कनेक्ट है और उसके गाने खुद इंपोर्ट करता है; Spotify को यहाँ बाहर रखें";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz, Last.fm से इंपोर्ट कर रहा है, इसलिए हर गाना दो बार दर्ज होता है";
@@ -283,7 +284,9 @@
 "Spotify Canvas" = "Spotify Canvas";
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Spotify पर सुने गाने ListenBrainz पर दो बार दर्ज होते हैं";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Spotify पर चलाए गए गीत स्क्रॉबल नहीं हो रहे";
+"Spotify 上播放的歌曲未记录到 ListenBrainz" = "Spotify पर चलाए गए गीत ListenBrainz पर दर्ज नहीं हो रहे";
 "Spotify 专辑页" = "Spotify का ऐल्बम पेज";
+"Spotify 收听未记录" = "Spotify के प्ले दर्ज नहीं हो रहे";
 "Spotify 收听记录两次" = "Spotify के प्ले दो बार दर्ज होते हैं";
 "Spotify 曲目 ID 一致" = "Spotify ट्रैक ID समान";
 "Spotify 歌手页" = "Spotify का कलाकार पेज";
@@ -410,7 +413,7 @@
 "不使用" = "बंद";
 "不保存" = "न सहेजें";
 "不再仅限播放和搜索歌词时使用" = "अब सिर्फ़ चलाते समय और बोल खोजते समय तक सीमित नहीं";
-"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "अब ListenBrainz पर सुनने का डेटा नहीं भेजा जाएगा। जो अभी तक नहीं भेजा गया है, वह इस Mac पर रहेगा और दोबारा कनेक्ट करने पर अपने-आप भेज दिया जाएगा";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "अब ListenBrainz पर सुनने का डेटा नहीं भेजा जाएगा। जो अभी तक नहीं भेजा गया है, वह इस Mac पर रहेगा और दोबारा कनेक्ट करने के बाद बाक़ी भेजा जा सकता है";
 "不再悬停显示播放控制" = "पॉइंटर रखने पर प्लेबैक कंट्रोल न दिखाएँ";
 "不分组" = "कोई समूह नहीं";
 "不可用" = "इस्तेमाल लायक नहीं";
@@ -1045,6 +1048,7 @@
 "在 ListenBrainz 上打开" = "ListenBrainz पर खोलें";
 "在 ListenBrainz 上查看" = "ListenBrainz पर देखें";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "ListenBrainz वेबसाइट पर अपनी Last.fm हिस्ट्री इंपोर्ट करें; पहले भेजी गई अवधि के गाने दो बार दर्ज हो सकते हैं";
+"在 Lyrimuse 中提交 Spotify" = "Lyrimuse से Spotify भेजें";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegram में @BotFather को /newbot भेजकर बॉट बनाएँ और मिला हुआ टोकन “बॉट टोकन” में डालें। फिर अपने बॉट को कोई भी मैसेज भेजें और ब्राउज़र में https://api.telegram.org/bot<आपका टोकन>/getUpdates खोलें। chat के नीचे का id आपका Chat ID है";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/apps पर नया ऐप बनाएँ (From scratch) और वर्कस्पेस चुनें। Incoming Webhooks चालू करें, “Add New Webhook” पर क्लिक करके चैनल चुनें, अनुमति देने के बाद Webhook URL कॉपी करें";
 "在 iCloud 中发现 Lyrimuse 备份" = "iCloud में Lyrimuse बैकअप मिला";
@@ -1759,6 +1763,7 @@
 "提交收听的播放器" = "भेजे जाने वाले प्लेयर";
 "提交时机" = "भेजने का समय";
 "提交短于 30 秒的曲目" = "30 सेकंड से छोटे गीत भेजें";
+"提交规则" = "भेजने के नियम";
 "提供更多歌词类型：%@" = "बोल के और प्रकार : %@";
 "提供的歌词类型" = "बोल के प्रकार";
 "提前" = "पहले";

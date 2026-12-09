@@ -788,13 +788,13 @@ Cuenta una reproducción al llegar al 50 %, 75 % o 90 %, o solo al terminar; 
 
 ### Cada reproducción se registra primero en el Mac
 
-Sin Last.fm conectado, el historial de escucha se guarda primero en este Mac; tras conectarlo, haz clic en «Enviar pendientes» en «Scrobbles pendientes» de la página de Last.fm para subirlo. Los registros que quizá no llegaron mientras estaba conectado se comprueban con Last.fm y se reenvían automáticamente. Si la API de lectura de Last.fm no está disponible, no se pueden comprobar: aparecen en la página de Last.fm y solo se envían al hacer clic en «Enviar de todos modos», lo que puede crear duplicados. Last.fm solo acepta reproducciones de las dos últimas semanas aproximadamente.
+Sin Last.fm conectado, el historial de escucha se guarda primero en este Mac; tras conectarlo, haz clic en «Enviar pendientes» en «Scrobbles pendientes» de la página de Last.fm para subirlo. Los registros que quizá no llegaron mientras estaba conectado se comprueban con Last.fm y se reenvían automáticamente. Si la API de lectura de Last.fm no está disponible, no se pueden comprobar: aparecen en la página de Last.fm y solo se envían al hacer clic en «Enviar de todos modos», lo que puede crear duplicados. Last.fm solo acepta reproducciones de las dos últimas semanas aproximadamente. Con ListenBrainz pasa lo mismo: mientras el envío está en pausa o no hay token, las escuchas se guardan en el Mac y se pueden enviar después con «Enviar escuchas locales pendientes» en la página de ListenBrainz.
 
 <a id="feature-listenbrainz"></a>
 
 ### Sincronizar con ListenBrainz
 
-Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estado de reproducción, así que ambos registros coinciden. También puedes importar a ListenBrainz las reproducciones que tu iPhone registró en Last.fm. Su página también muestra tus escuchas de hoy, de los últimos 7 días y en total, y las escuchas recientes con portada. Como en la página de Last.fm, cada fila abre la página de su grabación, las escuchas seguidas de la misma canción se agrupan en una fila y con clic derecho puedes abrirla o reproducirla en tu app de música. También puedes marcar canciones con «Me encanta» en ListenBrainz, ver cuántas veces has escuchado la canción actual y consultar un mapa de calor de escucha creado con todo tu historial. También muestra las listas de tus artistas, álbumes y canciones más escuchados de esta semana, este mes, este año o de siempre, además de tus horas de escucha, las regiones de tus artistas y Un día como hoy, con las mismas vistas que la página de Last.fm. Puedes elegir qué reproductores se envían a ListenBrainz (aparte de Last.fm), enviar las escuchas guardadas en este Mac y recibir un aviso cuando ListenBrainz esté conectado a Spotify o importando desde Last.fm y las canciones se registren dos veces. El momento de envío y las canciones de menos de 30 segundos se ajustan aparte de Last.fm; por defecto las escuchas llevan los ID de grabación y artista de MusicBrainz y quitan sufijos como “- Single”, o puedes enviarlas tal cual o con la grafía de MusicBrainz. Puedes pausar el envío; las escuchas se guardan en este Mac y se pueden enviar después. Está en «Plataformas vinculadas».
+Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estado de reproducción, así que ambos registros coinciden. También puedes importar a ListenBrainz las reproducciones que tu iPhone registró en Last.fm. Su página también muestra tus escuchas de hoy, de los últimos 7 días y en total, y las escuchas recientes con portada. Como en la página de Last.fm, cada fila abre la página de su grabación, las escuchas seguidas de la misma canción se agrupan en una fila y con clic derecho puedes abrirla o reproducirla en tu app de música. También puedes marcar canciones con «Me encanta» en ListenBrainz, ver cuántas veces has escuchado la canción actual y consultar un mapa de calor de escucha creado con todo tu historial. También muestra las listas de tus artistas, álbumes y canciones más escuchados de esta semana, este mes, este año o de siempre, además de tus horas de escucha, las regiones de tus artistas y Un día como hoy, con las mismas vistas que la página de Last.fm. Puedes elegir qué reproductores se envían a ListenBrainz (aparte de Last.fm), enviar las escuchas guardadas en este Mac y recibir un aviso cuando ListenBrainz esté conectado a Spotify o importando desde Last.fm y las canciones se registren dos veces. El momento de envío y las canciones de menos de 30 segundos se ajustan aparte de Last.fm; por defecto las escuchas llevan los ID de grabación y artista de MusicBrainz y quitan sufijos como “- Single”, o puedes enviarlas tal cual o con la grafía de MusicBrainz. Puedes pausar el envío; las escuchas se guardan en este Mac y se pueden enviar después. Haz clic en el número de escucha para ver la fecha de cada una y haz clic derecho para eliminar una escucha. También avisa cuando ListenBrainz ya no importa de Spotify pero Spotify está excluido aquí. Está en «Plataformas vinculadas».
 
 - Desactivada por omisión
 - Ajustes: ListenBrainz › Información de la cuenta
@@ -807,6 +807,7 @@ Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estad
 - Ajustes: ListenBrainz › Huella › Regiones de artistas
 - Ajustes: ListenBrainz › Huella › Un día como hoy
 - Ajustes: ListenBrainz › Reglas › Origen de las estadísticas
+- Ajustes: ListenBrainz › Reglas › Reglas de envío
 - Ajustes: ListenBrainz › Reglas › Modo de coincidencia
 - Ajustes: ListenBrainz › Reglas › Momento del envío
 - Ajustes: ListenBrainz › Reglas › Enviar canciones de menos de 30 s
@@ -1015,7 +1016,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 377 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 378 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1544,6 +1545,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 377 en total. Esc
 ### ListenBrainz › Reglas
 
 - **Origen de las estadísticas**
+- **Reglas de envío**
 - **Modo de coincidencia**
 - **Momento del envío**
 - **Enviar canciones de menos de 30 s**: Si está activado, estas canciones se envían al llegar a la mitad

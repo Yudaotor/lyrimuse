@@ -676,8 +676,9 @@ final class ListenBrainzChartsModel: ObservableObject {
         Task { [weak self] in
             var responses = 0
             for window in windows {
-                guard let rows = await Self.fetchWindow(ep, from: window.from, to: window.to, limiter: limiter) else { continue }
+                guard let fetched = await Self.fetchWindow(ep, from: window.from, to: window.to, limiter: limiter) else { continue }
                 guard let self, e == self.epoch, generation == self.onThisDayGeneration else { return }
+                let rows = self.withoutDeleted(fetched)
                 responses += 1
                 let ranked = LastfmStatsService.rankDayTracks(rows)
                 guard !ranked.isEmpty else { continue }
@@ -717,14 +718,29 @@ final class ListenBrainzChartsModel: ObservableObject {
         let e = epoch
         let limiter = owner.limiter
         Task { [weak self] in
-            let rows = await Self.fetchWindow(ep, from: start, to: end, limiter: limiter)
+            let fetched = await Self.fetchWindow(ep, from: start, to: end, limiter: limiter)
             guard let self, e == self.epoch else { return }
-            guard let rows else {
+            guard let rows = fetched.map(self.withoutDeleted) else {
                 self.dayListens[dayKey] = .failed
                 return
             }
             let top = Array(LastfmStatsService.rankDayTracks(rows).prefix(LastfmStatsService.dayListensTopCount))
             self.dayListens[dayKey] = top.isEmpty ? .empty : .loaded(total: rows.count, top: top)
+        }
+    }
+
+    /// 去掉本机已删、服务端还没删的收听(同最近记录那一页的 `visibleRows`):LB 删除要等后台任务跑完,按时间窗取回来的还带着它。
+    private func withoutDeleted(_ rows: [ListeningRecentTrack]) -> [ListeningRecentTrack] {
+        let history = owner.history
+        return rows.filter { !history.isDeleted(id: ListenBrainzStatsService.deleteIdentity($0)) }
+    }
+
+    /// 删掉一条收听之后:点开过的那一天重取,那年今日要是可能含它(一年以前的收听)也重取,取回来按本机已删过滤。
+    func listenDeleted(at date: Date) {
+        let day = LastfmStatsService.dayKey(date)
+        if dayListens[day] != nil { loadDayListens(day, force: true) }
+        if onThisDay != nil, let yearAgo = Calendar.current.date(byAdding: .day, value: -360, to: Date()), date < yearAgo {
+            refreshOnThisDay(force: true)
         }
     }
 

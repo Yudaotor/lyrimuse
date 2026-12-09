@@ -191,6 +191,7 @@
 "Last.fm 账号建议" = "คำแนะนำสำหรับบัญชี Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm แจ้งข้อผิดพลาด: %@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz ยังไม่ได้คำนวณช่วงนี้ใหม่ การฟังล่าสุดอาจยังไม่ถูกนับ";
+"ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify" = "ListenBrainz ไม่ได้นำเข้าจาก Spotify แล้ว และที่นี่ก็ยกเว้น Spotify ไว้";
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz ยืนยันว่าได้รับการเล่นครั้งนี้แล้ว";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz เชื่อมต่อ Spotify และนำเข้าการฟังเองแล้ว ยกเว้น Spotify ได้ที่นี่";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz กำลังนำเข้าจาก Last.fm แต่ละเพลงจึงถูกบันทึกสองครั้ง";
@@ -249,7 +250,9 @@
 "Spotify Canvas" = "Spotify Canvas";
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "เพลงที่เล่นบน Spotify ถูกบันทึกสองครั้งบน ListenBrainz";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "เพลงที่เล่นใน Spotify ไม่ได้ Scrobble ไปยัง Last.fm";
+"Spotify 上播放的歌曲未记录到 ListenBrainz" = "เพลงที่เล่นใน Spotify ไม่ได้บันทึกไปยัง ListenBrainz";
 "Spotify 专辑页" = "หน้าอัลบั้มใน Spotify";
+"Spotify 收听未记录" = "การฟัง Spotify ไม่ได้ถูกบันทึก";
 "Spotify 收听记录两次" = "การฟัง Spotify ถูกบันทึกสองครั้ง";
 "Spotify 曲目 ID 一致" = "ID แทร็กของ Spotify ตรงกัน";
 "Spotify 歌手页" = "หน้าศิลปินใน Spotify";
@@ -375,7 +378,7 @@
 "不使用" = "ปิด";
 "不保存" = "ไม่บันทึก";
 "不再仅限播放和搜索歌词时使用" = "ไม่ได้ใช้เฉพาะขณะเล่นและขณะค้นหาเนื้อเพลงอีกต่อไป";
-"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "จะไม่ส่งการฟังไปยัง ListenBrainz อีก การฟังที่ยังไม่ได้ส่งจะเก็บไว้ใน Mac เครื่องนี้ และส่งย้อนหลังให้อัตโนมัติเมื่อเชื่อมต่อใหม่";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "จะไม่ส่งการฟังไปยัง ListenBrainz อีก การฟังที่ยังไม่ได้ส่งจะเก็บไว้ใน Mac เครื่องนี้ และส่งย้อนหลังได้หลังเชื่อมต่อใหม่";
 "不再悬停显示播放控制" = "หยุดแสดงตัวควบคุมการเล่นเมื่อวางตัวชี้";
 "不分组" = "ไม่จัดกลุ่ม";
 "不可用" = "ใช้ไม่ได้";
@@ -982,6 +985,7 @@
 "在 ListenBrainz 上打开" = "เปิดบน ListenBrainz";
 "在 ListenBrainz 上查看" = "ดูบน ListenBrainz";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "นำเข้าประวัติการฟังจาก Last.fm บนเว็บไซต์ ListenBrainz การฟังในช่วงเวลาที่ส่งไปแล้วอาจถูกบันทึกซ้ำ";
+"在 Lyrimuse 中提交 Spotify" = "ส่ง Spotify จาก Lyrimuse";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "ใน Telegram ส่ง /newbot ถึง @BotFather เพื่อสร้างบอท แล้ววางโทเค็นที่ได้ลงใน “โทเค็นบอท” จากนั้นส่งข้อความใดก็ได้ถึงบอท แล้วเปิด https://api.telegram.org/bot<โทเค็นของคุณ>/getUpdates ในเบราว์เซอร์ ค่า id ใต้ chat คือ Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "สร้างแอปที่ api.slack.com/apps (From scratch) แล้วเลือกเวิร์กสเปซ เปิด Incoming Webhooks คลิก “Add New Webhook” แล้วเลือกช่องปลายทาง เมื่ออนุญาตแล้วให้คัดลอก Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "พบข้อมูลสำรอง Lyrimuse ใน iCloud";
@@ -1669,6 +1673,7 @@
 "提交收听的播放器" = "เครื่องเล่นที่จะส่งการฟัง";
 "提交时机" = "เวลาที่ส่ง";
 "提交短于 30 秒的曲目" = "ส่งเพลงที่สั้นกว่า 30 วินาที";
+"提交规则" = "กฎการส่งการฟัง";
 "提供更多歌词类型：%@" = "ให้ประเภทเนื้อเพลงเพิ่ม: %@";
 "提供的歌词类型" = "ประเภทเนื้อเพลง";
 "提前" = "เร็วขึ้น";

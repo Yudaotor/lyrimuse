@@ -884,6 +884,12 @@ enum DebugDeepLinks {
                 ListenBrainzEndpoint(root: ListenBrainzReadAPI.root($0), user: user, token: token, isDebugServer: true)
             })
             logger.notice("debug listenbrainz server root=\(root ?? "off", privacy: .public)")
+        case let .listenBrainzRecentPage(page):
+            ListenBrainzStatsService.shared.goToPage(page)
+            logger.notice("debug listenbrainz recent page=\(page, privacy: .public)")
+        case let .feature(key, value):
+            let ok = FeatureSettingsStore.shared.debugSetFileValue(key: key, json: value)
+            logger.notice("debug feature \(key, privacy: .public)=\(value, privacy: .public) applied=\(ok, privacy: .public)")
         case let .listenBrainzBackfill(preview):
             ListenBrainzBackfillService.shared.setDebugPreview(preview)
             logger.notice("debug listenbrainz backfill preview=\(preview?.state ?? "auto", privacy: .public)")
@@ -986,6 +992,7 @@ enum DebugDeepLinks {
     private static func linkedPlatformsState() -> [String: Any] {
         let watcher = ListenBrainzSubmitStatusWatcher.shared
         let platforms = LinkedPlatformSnapshot.current(config: ConfigStore.shared, lbInfo: watcher.info, lbBacklog: watcher.backlog,
+                                                       lbSubmitting: FeatureSettingsStore.shared.listenBrainzSubmit,
                                                        lbHints: ListenBrainzServicesMonitor.shared.hints)
         let alert = LinkedPlatforms.alertIndex(platforms.map(\.state)).map { platforms[$0] }
         let remembered = UserDefaults.standard.string(forKey: LinkedPlatforms.lastPlatformKey)

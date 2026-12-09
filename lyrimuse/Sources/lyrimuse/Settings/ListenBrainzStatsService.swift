@@ -479,7 +479,7 @@ final class ListenBrainzStatsService: ObservableObject {
         ListenBrainzReadAPI.recentTracks(listens).filter { !history.isDeleted(id: Self.deleteIdentity($0)) }
     }
 
-    private static func deleteIdentity(_ row: ListeningRecentTrack) -> String {
+    static func deleteIdentity(_ row: ListeningRecentTrack) -> String {
         ListenBrainzHistory.identity(ts: Int64(row.date?.timeIntervalSince1970 ?? 0), msid: row.recordingMSID,
                                      artist: row.artist, title: row.title)
     }
@@ -494,11 +494,21 @@ final class ListenBrainzStatsService: ObservableObject {
         recentTotalPages = cursor.totalPages(total: total)
     }
 
+    /// 翻到第 `page` 页。前一页没取过(输页码跳页)时按本机收听历史估这一页的 `max_ts`,历史没齐就翻到能直接翻到的最远一页。
+    /// 见 12 章决策 137。
     func goToPage(_ page: Int) {
         guard debugPreview == nil, let user, page >= 1, page != recentPage, page <= max(recentTotalPages, 1), pageTask == nil else { return }
-        let query = cursor.query(for: page)
+        var resolved = cursor.query(for: page)
+        var assumed: Int64?
+        if resolved == .unknown, let times = history.listenTimesNewestFirst() {
+            resolved = cursor.estimatedQuery(for: page, timesNewestFirst: times)
+            if case .before(let ts) = resolved { assumed = ts }
+        }
+        let query = resolved
+        let assumedTs = assumed
         guard query != .unknown else {
-            if page != 1 { goToPage(1) }
+            let reachable = (1..<page).last { cursor.query(for: $0) != .unknown } ?? 1
+            if reachable != recentPage { goToPage(reachable) }
             return
         }
         let root = self.root
@@ -513,16 +523,18 @@ final class ListenBrainzStatsService: ObservableObject {
             }
             let result = await Self.fetch(url, operation: "listens", limiter: limiter, parse: { ListenBrainzReadAPI.parseListens($0) })
             let cooldown = await limiter.cooldownUntil()
-            await self?.finishPage(result, page: page, epoch: epoch, cooldown: cooldown)
+            await self?.finishPage(result, page: page, epoch: epoch, cooldown: cooldown, assumed: assumedTs)
         }
     }
 
-    private func finishPage(_ result: Result<ListenBrainzReadAPI.ListensPage, FetchError>, page: Int, epoch: Int, cooldown: Date?) {
+    private func finishPage(_ result: Result<ListenBrainzReadAPI.ListensPage, FetchError>, page: Int, epoch: Int, cooldown: Date?,
+                            assumed: Int64? = nil) {
         pageTask = nil
         recentPaging = false
         guard epoch == accountEpoch, debugPreview == nil else { return }
         switch result {
         case .success(let p):
+            if let assumed { cursor.assume(page: page, maxTs: assumed) }
             cursor.record(page: page, listens: p.listens)
             recent = visibleRows(p.listens)
             recentPage = page
@@ -774,6 +786,7 @@ final class ListenBrainzStatsService: ObservableObject {
         }
         let ts = Int64(d.timeIntervalSince1970)
         history.removeListen(ts: ts, artist: row.artist, title: row.title, msid: row.recordingMSID)
+        chartsModel.listenDeleted(at: d)
         recent.removeAll { $0.id == row.id }
         for (page, rows) in pageRows { pageRows[page] = rows.filter { $0.id != row.id } }
         if let o = overview {

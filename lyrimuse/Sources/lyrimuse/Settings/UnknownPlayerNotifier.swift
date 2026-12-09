@@ -364,6 +364,18 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
             }
             return
         }
+        // ListenBrainz 不再导入 Spotify、这边又排除了 Spotify:点正文打开 ListenBrainz 页「规则」段(提示那一行在那里)。
+        if category == ListenBrainzServicesMonitor.categoryID {
+            if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+                await MainActor.run {
+                    UserDefaults.standard.set("settings", forKey: SettingsSearchCatalog.listenBrainzSectionKey)
+                    AppActions.shared.requestSettings(.account(.listenBrainz))
+                    NSApp.activate(ignoringOtherApps: true)
+                    AppActions.shared.openSettings?()
+                }
+            }
+            return
+        }
         // 媒体信息通道不可用:点正文打开「播放器」那页(卡下面写着哪几个还读得到)。
         if category == MediaChannelNotifier.categoryID {
             if response.actionIdentifier == UNNotificationDefaultActionIdentifier {

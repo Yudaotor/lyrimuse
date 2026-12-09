@@ -4,6 +4,7 @@ import Foundation
 import LyrimuseCore
 import OSLog
 import SwiftUI
+import UserNotifications
 
 /// 盯 ListenBrainz 账号在 ListenBrainz 网站上连了哪些音乐服务(`GET /1/user/<名字>/services`,带令牌;判据在 Core
 /// `ListenBrainzServices`),得出 ListenBrainz 页「规则」段「提交收听的播放器」下面该提示哪几条(`hints`):连着 Spotify、这边也交
@@ -11,8 +12,10 @@ import SwiftUI
 ///
 /// 查的节奏照 `LastfmSpotifyLinkMonitor`:启动 1 分钟后查第一次,之后每小时看一眼,距上次查成超过一天才发请求
 /// (`LastfmSpotifyLink.checkDue`);打开 ListenBrainz 页「规则」段时距上次超过一小时也查一次;点了去 ListenBrainz 网站的按钮之后
-/// 10 分钟内每次回到 App 都重查(`recheckWhenBack`)。查不成保留上一次的结论。不弹通知(ListenBrainz 的连接没有到期时间可提醒)。
-/// 见 12 章决策 129。
+/// 10 分钟内每次回到 App 都重查(`recheckWhenBack`)。查不成保留上一次的结论。
+///
+/// 按账号记着上次查到时连没连 Spotify(`spotifySeenKey`):这次没了、这边又排除了 Spotify,就是哪边都不记,提示一行,刚查成时弹一次
+/// 系统通知(同 `LastfmSpotifyLinkMonitor` 的过期通知,每次断开只弹一次)。见 12 章决策 129、137。
 @MainActor
 final class ListenBrainzServicesMonitor: ObservableObject {
     static let shared = ListenBrainzServicesMonitor()
@@ -22,6 +25,12 @@ final class ListenBrainzServicesMonitor: ObservableObject {
     private static let dailyMaxAge: TimeInterval = 86_400
     private static let settingsMaxAge: TimeInterval = 3600
     private static let recheckWindow: TimeInterval = 600
+    /// 通知的 category / 线程 / identifier。点通知时 `UnknownPlayerNotifier` 的 delegate 按它分流到 ListenBrainz 页「规则」段。
+    nonisolated static let categoryID = "listenbrainz-spotify-link"
+    /// 上次查到连着 Spotify 的那个账号(小写用户名)。查到别的账号没连时清掉。
+    static let spotifySeenKey = "np:listenBrainzSpotifySeenUser"
+    /// 「哪边都不记」的通知为哪个账号弹过;又查到连着 Spotify 时清掉,下次断开再弹。
+    private static let announcedKey = "np:listenBrainzSpotifyDropAnnounced"
 
     struct Check: Equatable {
         let user: String
@@ -35,6 +44,8 @@ final class ListenBrainzServicesMonitor: ObservableObject {
     @Published private(set) var hints: [ListenBrainzServices.Hint] = []
     /// `debug/listenbrainz-services` 盖着的服务列表;nil = 照查到的。
     @Published private(set) var debugPreview: ListenBrainzServicesPreview?
+    /// 盖着调试状态时当作上次见过 Spotify:盖过「连着」之后再盖「没连」就是断开。只在内存里。
+    private var debugSpotifySeen = false
 
     private let log = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listenbrainz")
     private var timer: Timer?
@@ -85,7 +96,11 @@ final class ListenBrainzServicesMonitor: ObservableObject {
     /// `debug/listenbrainz-services?spotify=1|0|auto`:盖上 / 交还(交还时重查一次)。不发请求、不写盘。
     func setDebugPreview(_ preview: ListenBrainzServicesPreview?) {
         debugPreview = preview
-        if preview == nil { checkIfDue(maxAge: 0) }
+        if preview == .linked { debugSpotifySeen = true }
+        if preview == nil {
+            debugSpotifySeen = false
+            checkIfDue(maxAge: 0)
+        }
         refreshHints()
     }
 
@@ -121,19 +136,72 @@ final class ListenBrainzServicesMonitor: ObservableObject {
                 self.log.notice("listenbrainz services checked: \(services.sorted().joined(separator: ","), privacy: .public)")
             }
             self.lastCheck = Check(user: ep.user, services: services, at: Date())
-            self.refreshHints()
+            self.rememberSpotify(services, user: ep.user)
+            self.refreshHints(announce: true)
         }
     }
 
-    private func refreshHints() {
+    /// 这个账号此刻连着 Spotify 就记下;没连时只清掉别的账号留下的记号,自己的留着(断开之后要靠它认出来)。
+    private func rememberSpotify(_ services: Set<String>, user: String) {
+        let defaults = UserDefaults.standard
+        let name = user.lowercased()
+        if services.contains(ListenBrainzServices.spotify) {
+            defaults.set(name, forKey: Self.spotifySeenKey)
+            defaults.removeObject(forKey: Self.announcedKey)
+        } else if let seen = defaults.string(forKey: Self.spotifySeenKey), seen != name {
+            defaults.removeObject(forKey: Self.spotifySeenKey)
+        }
+    }
+
+    /// 当前账号上次查到时连着 Spotify。
+    private var spotifySeenBefore: Bool {
+        if debugPreview != nil { return debugSpotifySeen }
+        guard let user = ListenBrainzStatsService.shared.endpoint?.user, !user.isEmpty else { return false }
+        return UserDefaults.standard.string(forKey: Self.spotifySeenKey) == user.lowercased()
+    }
+
+    private func refreshHints(announce: Bool = false) {
         let features = FeatureSettingsStore.shared
         let spotifyListed = LastfmSpotifyLinkMonitor.spotifyListed()
         let next = ListenBrainzServices.hints(
             services: services,
             spotifyListed: spotifyListed,
             spotifyExcluded: features.listenBrainzExcludedBundles.contains(PlaybackPlayer.spotify.bundleIdentifier),
-            lastfmScrobbling: !ConfigStore.shared.lastfmScrobbleSessionKey.isEmpty && features.lastfmMirrorScrobble)
+            lastfmScrobbling: !ConfigStore.shared.lastfmScrobbleSessionKey.isEmpty && features.lastfmMirrorScrobble,
+            spotifySeenBefore: spotifySeenBefore)
         if next != hints { hints = next }
+        syncNotification(announce: announce)
+    }
+
+    /// 通知跟着当前结论走:不成立了(又连上、取消了排除)就撤掉;成立、这个账号还没弹过、而且是刚查成的结论(`announce`)才弹。
+    /// 还没查成过、盖着调试状态时不动。
+    private func syncNotification(announce: Bool) {
+        guard debugPreview == nil, let user = lastCheck?.user, services != nil else { return }
+        guard hints.contains(.spotifyDroppedWhileExcluded) else {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.categoryID])
+            return
+        }
+        let name = user.lowercased()
+        guard announce, UserDefaults.standard.string(forKey: Self.announcedKey) != name else { return }
+        UserDefaults.standard.set(name, forKey: Self.announcedKey)
+        Task { await deliver() }
+    }
+
+    private func deliver() async {
+        guard await UnknownPlayerNotifier.shared.ensureAuthorized() else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "ListenBrainz"
+        content.body = ListenBrainzServices.Hint.spotifyDroppedWhileExcluded.headline + "\n" + L10n.t("点按此处前往设置查看")
+        content.categoryIdentifier = Self.categoryID
+        content.threadIdentifier = Self.categoryID
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: Self.categoryID, content: content, trigger: nil)
+        do {
+            try await UNUserNotificationCenter.current().add(request)
+            log.notice("announced listenbrainz spotify import dropped while excluded")
+        } catch {
+            log.error("listenbrainz spotify announce failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 }
 
@@ -143,6 +211,7 @@ extension ListenBrainzServices.Hint {
         switch self {
         case .spotifyTwice: return L10n.t("Spotify 上播放的歌曲会在 ListenBrainz 记录两次")
         case .lastfmImportTwice: return L10n.t("ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次")
+        case .spotifyDroppedWhileExcluded: return L10n.t("Spotify 上播放的歌曲未记录到 ListenBrainz")
         }
     }
 
@@ -151,6 +220,7 @@ extension ListenBrainzServices.Hint {
         switch self {
         case .spotifyTwice: return L10n.t("Spotify 收听记录两次")
         case .lastfmImportTwice: return L10n.t("Last.fm 导入造成重复记录")
+        case .spotifyDroppedWhileExcluded: return L10n.t("Spotify 收听未记录")
         }
     }
 
@@ -159,11 +229,12 @@ extension ListenBrainzServices.Hint {
         switch self {
         case .spotifyTwice: return L10n.t("ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify")
         case .lastfmImportTwice: return L10n.t("可在 ListenBrainz 网站断开 Last.fm 导入，或关闭 Scrobble 到 Last.fm")
+        case .spotifyDroppedWhileExcluded: return L10n.t("ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify")
         }
     }
 }
 
-/// ListenBrainz 页「规则」段「提交收听的播放器」下面那一条重复提示,按钮点了才改,不替用户改勾选。样子同 Last.fm 账号建议那一行。
+/// ListenBrainz 页「规则」段「提交收听的播放器」下面那一条提示,按钮点了才改,不替用户改勾选。样子同 Last.fm 账号建议那一行。
 /// Spotify 那一条两颗按钮,留哪一边:这边排除 Spotify(之后只由 ListenBrainz 自己导入),或去网站停掉导入(之后只由这边提交),
 /// 同 Last.fm 那条 `LastfmSpotifySuggestionRow`。
 struct ListenBrainzServicesHintRow: View {
@@ -181,6 +252,12 @@ struct ListenBrainzServicesHintRow: View {
                 Button(L10n.t("仅由 Lyrimuse 提交…")) { openMusicServices() }
                     .help(L10n.t("打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify"))
             case .lastfmImportTwice:
+                Button(L10n.t("前往 ListenBrainz…")) { openMusicServices() }
+            case .spotifyDroppedWhileExcluded:
+                Button(L10n.t("在 Lyrimuse 中提交 Spotify")) {
+                    let spotify = PlaybackPlayer.spotify.bundleIdentifier
+                    Task { await FeatureSettingsStore.shared.updateListenBrainzExclusion(submitted: [spotify], excluded: []) }
+                }
                 Button(L10n.t("前往 ListenBrainz…")) { openMusicServices() }
             }
         }

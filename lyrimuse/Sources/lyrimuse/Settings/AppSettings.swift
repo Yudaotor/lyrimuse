@@ -3594,6 +3594,7 @@ final class AppSettings: ObservableObject {
         // 顺手把功能改名/删除之后遗留下来的死键清掉(名单和理由见
         // ConfigPortability.obsoleteDefaultsKeys)。放在最后:上面那些读取全部完成之后再动
         // UserDefaults,不会影响本次启动读到的任何值。
+        if defaults === UserDefaults.standard { ConfigPortability.migrateRenamedDefaults() }
         if defaults === UserDefaults.standard { ConfigPortability.pruneObsoleteDefaults() }
         // 老版本启动过必然存过未唱色(那时 init 末尾那次赋值会落盘),拿它区分"升级"和"全新安装"。
         migrateLegacyBuiltInTheme(hadPriorLaunch: storedKaraokeUnsungColorHex != nil)

@@ -409,6 +409,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// &user=<名字>&token=<令牌>`,`off=1` = 交还配置,root 为 nil)。只认本机回环地址;只改 App 内存,不写配置、不落盘缓存,引擎不受影响。
         /// 喜欢、导出这类写只在它上面验。
         case listenBrainzServer(root: String?, user: String = "", token: String = "")
+        /// ListenBrainz 页最近记录翻到第几页,同在翻页条里输页码(`debug/listenbrainz-recent-page?page=3`,≥ 1,超出总页数按最后一页)。
+        case listenBrainzRecentPage(page: Int)
+        /// 改 features.json 里的一个开关(`debug/feature?key=listenbrainz_submit&value=false`):`key` 是文件里的键名,`value` 是那一项的
+        /// JSON 值(`true`、`3`、`"x"`,`null` = 删掉这项、回默认)。跟在设置里拨开关走同一份文件,App 当场重读,引擎按改动时间热重读。
+        /// 不认文件里没有的键、解不回开关表的值。
+        case feature(key: String, value: String)
         /// 点一下喜欢:当前这一首(`debug/listening-love?toggle=current`,走 `ListeningLoveCoordinator`,打到统计来源那一边),或
         /// ListenBrainz 页最近记录第 `index` 行(`?toggle=row&index=0`,从 0 数)。跟点那颗心走同一条路,会真的发请求:验证时先用
         /// `debug/listenbrainz-server` 换成本机假服务器。nil = 当前这一首。
@@ -744,6 +750,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     public static let listeningSourceValues: Set<String> = ["auto", "lastfm", "listenbrainz", "off"]
     /// `debug/listening-source` 的 `lastfm`、`listenbrainz` 取值(`off` = 交还)。
     public static let listeningAccountValues: Set<String> = ["1", "0", "off"]
+
+    /// `debug/feature` 的 `key`:features.json 的键名只由小写字母、数字、下划线组成。
+    public static func isFeatureFileKey(_ key: String) -> Bool {
+        !key.isEmpty && key.utf8.allSatisfy { (0x61...0x7a).contains($0) || (0x30...0x39).contains($0) || $0 == 0x5f }
+    }
 
     /// `debug/listenbrainz-server` 的 `root` 只认本机回环地址(http / https,127.0.0.1、localhost、[::1])。
     public static func isLoopbackRoot(_ root: String) -> Bool {
@@ -1778,6 +1789,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.listeningLoveToggle(row: index))
             default: return nil
             }
+        case ("debug", "/listenbrainz-recent-page"):
+            guard let page = value("page").flatMap({ Int($0) }), page >= 1 else { return nil }
+            self = .debug(.listenBrainzRecentPage(page: page))
+        case ("debug", "/feature"):
+            guard let key = value("key"), Self.isFeatureFileKey(key), let raw = value("value"), !raw.isEmpty else { return nil }
+            self = .debug(.feature(key: key, value: raw))
         case ("debug", "/listenbrainz-server"):
             if value("off") == "1" {
                 self = .debug(.listenBrainzServer(root: nil))
@@ -2646,6 +2663,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/listening-love"
                 components.queryItems = row.map { [URLQueryItem(name: "toggle", value: "row"), URLQueryItem(name: "index", value: String($0))] }
                     ?? [URLQueryItem(name: "toggle", value: "current")]
+            case let .listenBrainzRecentPage(page):
+                components.path = "/listenbrainz-recent-page"
+                components.queryItems = [URLQueryItem(name: "page", value: String(page))]
+            case let .feature(key, value):
+                components.path = "/feature"
+                components.queryItems = [URLQueryItem(name: "key", value: key), URLQueryItem(name: "value", value: value)]
             case let .listenBrainzServer(root, user, token):
                 components.path = "/listenbrainz-server"
                 components.queryItems = root.map {

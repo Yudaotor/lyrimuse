@@ -210,6 +210,25 @@ func runListenBrainzStatsTests() {
         cursor.reset()
         expectEqual(cursor.query(for: 2), .unknown, "翻页: 换账号清空")
     }
+    // ---- 输页码跳页: 本机收听时刻估 max_ts ----
+    do {
+        let times: [Int64] = [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100]
+        var cursor = API.RecentCursor(pageSize: 2)
+        expectEqual(cursor.estimatedQuery(for: 1, timesNewestFirst: times), .newest, "跳页: 第 1 页照旧取最新")
+        expectEqual(cursor.estimatedQuery(for: 3, timesNewestFirst: times), .before(700),
+                    "跳页: 从第 1 页数两页,取第 2 页最早那条(第 4 条)")
+        expectEqual(cursor.estimatedQuery(for: 6, timesNewestFirst: times), .before(100), "跳页: 数到本机最早那条为止")
+        expectEqual(cursor.estimatedQuery(for: 7, timesNewestFirst: times), .unknown, "跳页: 本机不够数时翻不到")
+        expectEqual(cursor.estimatedQuery(for: 3, timesNewestFirst: []), .unknown, "跳页: 没有本机记录时翻不到")
+        // 远端比本机多两条更新的收听:锚在已知的第 2 页,只从它之前的那段数,本机尾段缺的不带偏。
+        cursor.record(page: 1, listens: [API.Listen(listenedAt: 1200, title: "a", artist: "x"), API.Listen(listenedAt: 1100, title: "b", artist: "x")])
+        expectEqual(cursor.estimatedQuery(for: 2, timesNewestFirst: times), .before(1100), "跳页: 已知的那页直接用")
+        expectEqual(cursor.estimatedQuery(for: 4, timesNewestFirst: times), .before(700),
+                    "跳页: 锚在已知最远一页(第 2 页从 <1100 数起),往后数两页")
+        cursor.assume(page: 4, maxTs: 700)
+        expectEqual(cursor.query(for: 4), .before(700), "跳页: 取成功的估值记下来")
+        expectEqual(cursor.estimatedQuery(for: 5, timesNewestFirst: times), .before(500), "跳页: 记下的估值也能当锚")
+    }
 
     // ---- 「统计来源」 ----
     do {
@@ -339,8 +358,8 @@ func runListenBrainzStatsTests() {
         expectEqual(sourceHas(sidebar, ".tag(SettingsSidebarItem.account(.lastfm)) LinkedPlatformsRow(current: currentLinkedPlatform, rowTarget: linkedPlatformTarget) { selection = .account($0) }")
                     && sourceHas(accounts, "case .stateRelay: return true case .listenBrainz, .lastfm, .discord, .bark: return false")
                     && sourceHas(accounts, "static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]")
-                    && sourceHas(accounts, "if config.isListenBrainzConfigured, lbBacklog > 0 {")
-                    && sourceHas(linked, "LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog, lbHints: lbServices.hints)"), true,
+                    && sourceHas(accounts, "if config.isListenBrainzConfigured, lbSubmitting, lbBacklog > 0 {")
+                    && sourceHas(linked, "LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog, lbSubmitting: features.listenBrainzSubmit, lbHints: lbServices.hints)"), true,
                     "侧栏: ListenBrainz 在身份区「关联平台」里、不在实验室里,待重发积压报橙")
         // 最近记录行对齐 Last.fm(12 章决策 130):点开、悬停、右键、连播折组、相对时间,两页同一份小件。
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
@@ -365,6 +384,28 @@ func runListenBrainzStatsTests() {
                     && sourceCount(lfSection, ".trackAppLinksMenu(stats.trackAppLinks(") == 2
                     && !sourceHas(lfSection, "private func repeatBadge("), true,
                     "最近记录共用件: Last.fm 页的分组、「×N」、历史行和实时行的右键菜单跟 ListenBrainz 页同一份")
+        // 最近记录卡收起、翻页器输页码(同 Last.fm 那张)。
+        let lbCard = sourceBody("private var recentCard: some View {", in: lbSection)
+        expectEqual(sourceHas(lbSection, #"@AppStorage("np:listenBrainzRecentCollapsed") private var recentCollapsed = false"#)
+                    && sourceHas(lbCard, #"LastfmStatsSection.collapsibleHeader(icon: "clock", title: L10n.t("最近记录"),\#ncollapsed: $recentCollapsed, fixedTitle: true) {"#)
+                    && sourceHas(lbCard, "if !recentCollapsed {\nCardDivider()\nrecentContent\n}")
+                    && sourceHas(lbSection, ".modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible && !recentCollapsed))"), true,
+                    "ListenBrainz 最近记录: 卡头点着收起,收起时不挂列表、不登记右键链接")
+        let lbPager = sourceBody("private var pager: some View {", in: lbSection)
+        let lbSubmit = sourceBody("private func submitPageInput() {", in: lbSection)
+        expectEqual(sourceHas(lbPager, "TextField(\"\", text: $pageInput)") && sourceHas(lbPager, ".onSubmit { submitPageInput() }")
+                    && sourceHas(lbSubmit, "let target = max(1, min(raw, max(stats.recentTotalPages, 1)))")
+                    && sourceHas(lbSubmit, "stats.goToPage(target)\nif !stats.recentPaging { pageInput = \"\\(stats.recentPage)\" }")
+                    && sourceHas(lbCard, ".onChange(of: stats.recentPage) { _, page in pageInput = \"\\(page)\" }"), true,
+                    "ListenBrainz 翻页器: 页码可输入,越界夹住,没翻成时框里回到实际那页")
+        let lbServiceCode = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
+        let goTo = sourceBody("func goToPage(_ page: Int) {", in: lbServiceCode)
+        expectEqual(sourceHas(goTo, "if resolved == .unknown, let times = history.listenTimesNewestFirst() {\nresolved = cursor.estimatedQuery(for: page, timesNewestFirst: times)")
+                    && sourceHas(goTo, "let reachable = (1..<page).last { cursor.query(for: $0) != .unknown } ?? 1")
+                    && sourceHas(sourceBody("private func finishPage(", in: lbServiceCode), "if let assumed { cursor.assume(page: page, maxTs: assumed) }")
+                    && sourceHas(sourceBody("func listenTimesNewestFirst() -> [Int64]? {", in: code("lyrimuse/Settings/ListenBrainzHistorySync.swift")),
+                                 "guard detailReady, debugPreview == nil, merged.hasPlays, merged.count > 0 else { return nil }"), true,
+                    "ListenBrainz 跳页: 前一页没取过时按本机收听历史估 max_ts,估不出时翻到能翻到的最远一页")
         let playingRow = sourceBody("private struct ListenBrainzPlayingRow: View {", in: lbSection)
         expectEqual(sourceHas(playingRow, "RecentLivePlay.kind(rowTitle: track.title, localTitle: playback.title,")
                     && sourceHas(playingRow, "localPlaying: playback.isPlayingNow && !playback.isAdBreak)")
@@ -383,7 +424,7 @@ func runListenBrainzStatsTests() {
                     && sourceHas(refresh, "let out = ChartAppLinksResolver.resolve(rows)")
                     && sourceHas(lfService, "let out = ChartAppLinksResolver.resolve(rows)")
                     && !sourceBytes(lbService, contain: "EnrichCacheReader.chartAppLinks(") && !sourceBytes(lfService, contain: "EnrichCacheReader.chartAppLinks(")
-                    && sourceHas(lbSection, ".modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible))")
+                    && sourceHas(lbSection, ".modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible && !recentCollapsed))")
                     && sourceHas(lbSection, ".modifier(AppLinksOnScreen(stats: stats, surface: .chart, visible: windowVisible))")
                     && sourceHas(lbSection, ".onDisappear { stats.setAppLinksOnScreen(false, surface: surface) }")
                     && sourceHas(lbService, "if onScreen { appLinksSurfaces.insert(surface) } else { appLinksSurfaces.remove(surface) }"), true,

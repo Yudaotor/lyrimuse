@@ -346524,103 +346524,103 @@
         }
       }
     },
-    "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" : {
+    "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es werden keine Wiedergaben mehr an ListenBrainz übermittelt. Noch nicht übermittelte bleiben auf diesem Mac und werden nach dem erneuten Verbinden automatisch nachgereicht"
+            "value" : "Es werden keine Wiedergaben mehr an ListenBrainz übermittelt. Noch nicht übermittelte bleiben auf diesem Mac und können nach dem erneuten Verbinden nachgetragen werden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listens will no longer be submitted to ListenBrainz. Any not yet submitted stay on this Mac and are sent automatically when you reconnect"
+            "value" : "Listens will no longer be submitted to ListenBrainz. Any not yet submitted stay on this Mac and can be backfilled after you reconnect"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ya no se enviarán escuchas a ListenBrainz. Las que aún no se han enviado se quedan en este Mac y se envían automáticamente al volver a conectar"
+            "value" : "Ya no se enviarán escuchas a ListenBrainz. Las que aún no se han enviado se quedan en este Mac y podrás enviarlas al volver a conectar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les écoutes ne seront plus envoyées à ListenBrainz. Celles qui n’ont pas encore été envoyées restent sur ce Mac et partent automatiquement à la reconnexion"
+            "value" : "Les écoutes ne seront plus envoyées à ListenBrainz. Celles qui n’ont pas encore été envoyées restent sur ce Mac et pourront être rattrapées après la reconnexion"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अब ListenBrainz पर सुनने का डेटा नहीं भेजा जाएगा। जो अभी तक नहीं भेजा गया है, वह इस Mac पर रहेगा और दोबारा कनेक्ट करने पर अपने-आप भेज दिया जाएगा"
+            "value" : "अब ListenBrainz पर सुनने का डेटा नहीं भेजा जाएगा। जो अभी तक नहीं भेजा गया है, वह इस Mac पर रहेगा और दोबारा कनेक्ट करने के बाद बाक़ी भेजा जा सकता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli ascolti non verranno più inviati a ListenBrainz. Quelli non ancora inviati restano su questo Mac e vengono inviati automaticamente quando ti ricolleghi"
+            "value" : "Gli ascolti non verranno più inviati a ListenBrainz. Quelli non ancora inviati restano su questo Mac e potrai recuperarli dopo esserti ricollegato"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainzへの再生の送信を停止します。未送信の再生はこのMacに残り、再接続すると自動で送信されます"
+            "value" : "ListenBrainzへの再生の送信を停止します。未送信の再生はこのMacに残り、再接続後に後から送信できます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz로 재생 기록을 더 이상 전송하지 않습니다. 전송되지 않은 기록은 이 Mac에 남아 있으며 다시 연결하면 자동으로 전송됩니다"
+            "value" : "ListenBrainz로 재생 기록을 더 이상 전송하지 않습니다. 전송되지 않은 기록은 이 Mac에 남아 있으며 다시 연결한 후 추가 전송할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As reproduções não serão mais enviadas ao ListenBrainz. As que ainda não foram enviadas ficam neste Mac e são enviadas automaticamente quando você reconectar"
+            "value" : "As reproduções não serão mais enviadas ao ListenBrainz. As que ainda não foram enviadas ficam neste Mac e podem ser enviadas depois que você reconectar"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прослушивания больше не будут отправляться в ListenBrainz. Неотправленные останутся на этом Mac и будут отправлены автоматически после повторного подключения"
+            "value" : "Прослушивания больше не будут отправляться в ListenBrainz. Неотправленные останутся на этом Mac, их можно дослать после повторного подключения"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "จะไม่ส่งการฟังไปยัง ListenBrainz อีก การฟังที่ยังไม่ได้ส่งจะเก็บไว้ใน Mac เครื่องนี้ และส่งย้อนหลังให้อัตโนมัติเมื่อเชื่อมต่อใหม่"
+            "value" : "จะไม่ส่งการฟังไปยัง ListenBrainz อีก การฟังที่ยังไม่ได้ส่งจะเก็บไว้ใน Mac เครื่องนี้ และส่งย้อนหลังได้หลังเชื่อมต่อใหม่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dinlemeler artık ListenBrainz’e gönderilmeyecek. Henüz gönderilmeyenler bu Mac’te kalır ve yeniden bağlandığınızda otomatik olarak gönderilir"
+            "value" : "Dinlemeler artık ListenBrainz’e gönderilmeyecek. Henüz gönderilmeyenler bu Mac’te kalır ve yeniden bağlandıktan sonra sonradan gönderilebilir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прослуховування більше не надсилатимуться до ListenBrainz. Ненадіслані залишаться на цьому Mac і надішлються автоматично після повторного підключення"
+            "value" : "Прослуховування більше не надсилатимуться до ListenBrainz. Ненадіслані залишаться на цьому Mac, їх можна дослати після повторного підключення"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sẽ không gửi lượt phát lên ListenBrainz nữa. Các lượt phát chưa gửi được giữ lại trên máy Mac này và tự động gửi bù khi kết nối lại"
+            "value" : "Sẽ không gửi lượt phát lên ListenBrainz nữa. Các lượt phát chưa gửi được giữ lại trên máy Mac này và có thể gửi bù sau khi kết nối lại"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交"
+            "value" : "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不再向 ListenBrainz 提交聆聽；未提交的聆聽記錄留在本機，重新連線後自動補交"
+            "value" : "不再向 ListenBrainz 提交聆聽；未提交的聆聽記錄留在本機，重新連線後可補交"
           }
         }
       }
@@ -360737,6 +360737,511 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 次被 ListenBrainz 拒收"
+          }
+        }
+      }
+    },
+    "提交规则" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln zum Senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submission Rules"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reglas de envío"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles d’envoi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "भेजने के नियम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regole di invio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信のルール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제출 규칙"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras de envio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правила отправки"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กฎการส่งการฟัง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gönderme Kuralları"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правила надсилання"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quy tắc gửi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交规则"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交規則"
+          }
+        }
+      }
+    },
+    "Spotify 上播放的歌曲未记录到 ListenBrainz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Spotify gespielte Titel werden nicht in ListenBrainz erfasst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs played on Spotify aren’t being recorded to ListenBrainz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que suena en Spotify no se registra en ListenBrainz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les morceaux lus sur Spotify ne sont pas enregistrés dans ListenBrainz"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify पर चलाए गए गीत ListenBrainz पर दर्ज नहीं हो रहे"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I brani riprodotti su Spotify non vengono registrati su ListenBrainz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotifyで再生した曲がListenBrainzに記録されていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify에서 재생한 노래가 ListenBrainz에 기록되지 않습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que toca no Spotify não é registrado no ListenBrainz"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Песни из Spotify не записываются в ListenBrainz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพลงที่เล่นใน Spotify ไม่ได้บันทึกไปยัง ListenBrainz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify’da çalınan parçalar ListenBrainz’e kaydedilmiyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пісні зі Spotify не записуються в ListenBrainz"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bài hát phát trên Spotify không được ghi lên ListenBrainz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify 上播放的歌曲未记录到 ListenBrainz"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify 上播放的歌曲未記錄到 ListenBrainz"
+          }
+        }
+      }
+    },
+    "Spotify 收听未记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify-Wiedergaben nicht erfasst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify listens not recorded"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuchas de Spotify sin registrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écoutes Spotify non enregistrées"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify के प्ले दर्ज नहीं हो रहे"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolti di Spotify non registrati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotifyの再生が未記録"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify 재생이 기록되지 않음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audições do Spotify não registradas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослушивания Spotify не записываются"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การฟัง Spotify ไม่ได้ถูกบันทึก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify dinlemeleri kaydedilmiyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прослуховування Spotify не записуються"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lượt nghe Spotify không được ghi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify 收听未记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify 聆聽未記錄"
+          }
+        }
+      }
+    },
+    "ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz importiert nicht mehr von Spotify, und Spotify ist hier ausgeschlossen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz no longer imports from Spotify, and Spotify is excluded here"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz ya no importa de Spotify y aquí Spotify está excluido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz n’importe plus depuis Spotify, et Spotify est exclu ici"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz अब Spotify से इंपोर्ट नहीं करता, और यहाँ Spotify बाहर रखा गया है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz non importa più da Spotify e qui Spotify è escluso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainzはSpotifyの読み込みを停止していて、ここでもSpotifyが除外されています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz가 더 이상 Spotify를 가져오지 않는데, 여기서도 Spotify가 제외되어 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ListenBrainz não importa mais do Spotify, e o Spotify está excluído aqui"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz больше не импортирует из Spotify, а здесь Spotify исключён"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz ไม่ได้นำเข้าจาก Spotify แล้ว และที่นี่ก็ยกเว้น Spotify ไว้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz artık Spotify’dan içe aktarmıyor ve Spotify burada hariç tutulmuş"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz більше не імпортує зі Spotify, а тут Spotify виключено"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz không còn nhập từ Spotify, mà Spotify lại đang bị loại trừ tại đây"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz 已不再匯入 Spotify，而這裡排除了 Spotify"
+          }
+        }
+      }
+    },
+    "在 Lyrimuse 中提交 Spotify" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify über Lyrimuse senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit Spotify from Lyrimuse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar Spotify desde Lyrimuse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer Spotify depuis Lyrimuse"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse से Spotify भेजें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia Spotify da Lyrimuse"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LyrimuseからSpotifyを送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse에서 Spotify 전송"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar o Spotify pelo Lyrimuse"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправлять Spotify из Lyrimuse"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่ง Spotify จาก Lyrimuse"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotify’ı Lyrimuse’dan Gönder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилати Spotify з Lyrimuse"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi Spotify từ Lyrimuse"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Lyrimuse 中提交 Spotify"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Lyrimuse 中提交 Spotify"
           }
         }
       }

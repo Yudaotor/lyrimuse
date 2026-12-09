@@ -30,6 +30,10 @@ struct ListenBrainzStatsSection: View {
     @State private var heatmapYear = 0
     @State private var expandedArtist: String?
     @State private var artistShowsTen: Set<String> = []
+    /// 「最近记录」卡收起(同 Last.fm 那张,各存一份)。
+    @AppStorage("np:listenBrainzRecentCollapsed") private var recentCollapsed = false
+    /// 翻页器页码框的文本:页码换了就覆盖,输入期间不打断(同 Last.fm 那张)。
+    @State private var pageInput = "1"
 
     /// 一处要右键链接的地方挂上 / 撤下、窗口看得见与否,登记给服务(`setAppLinksOnScreen(_:surface:)`)。
     private struct AppLinksOnScreen: ViewModifier {
@@ -56,7 +60,7 @@ struct ListenBrainzStatsSection: View {
                 .settingsPolling(every: 60, runsOnAppear: true) { stats.refreshBaseline() }
                 // 本机缓存自己会变(引擎补上链接、封面):输入没变时只是一次比较。
                 .settingsPolling(every: 10) { stats.refreshAppLinks() }
-                .modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible))
+                .modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible && !recentCollapsed))
                 .modifier(DeleteListenAlerts(stats: stats))
             historyCard
                 .task(id: stats.user ?? "") { history.ensureSynced(force: false) }
@@ -120,15 +124,11 @@ struct ListenBrainzStatsSection: View {
 
     // MARK: - 最近记录
 
+    /// 卡头整块点着收起 / 展开(`LastfmStatsSection.collapsibleHeader`);收起时更新时刻和刷新照常在。见 12 章决策 137。
     private var recentCard: some View {
         SettingsCard(cornerRadius: 18) {
-            HStack(alignment: .firstTextBaseline, spacing: SettingsRowMetrics.iconTextSpacing) {
-                Image(systemName: "clock")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .frame(width: SettingsRowMetrics.iconWidth, alignment: .center)
-                Text(L10n.t("最近记录")).font(.system(size: 13))
-                Spacer(minLength: 12)
+            LastfmStatsSection.collapsibleHeader(icon: "clock", title: L10n.t("最近记录"),
+                                                 collapsed: $recentCollapsed, fixedTitle: true) {
                 headerStatus
                 Button {
                     stats.refreshBaseline(force: true)
@@ -141,11 +141,13 @@ struct ListenBrainzStatsSection: View {
                 .help(L10n.t("刷新"))
                 .accessibilityLabel(L10n.t("刷新"))
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            CardDivider()
-            recentContent
+            if !recentCollapsed {
+                CardDivider()
+                recentContent
+            }
         }
+        .onAppear { pageInput = "\(stats.recentPage)" }
+        .onChange(of: stats.recentPage) { _, page in pageInput = "\(page)" }
     }
 
     /// 卡头尾部:被限速时说一句会自动重试;否则「N 分钟前更新」,上一轮没刷成时变暗、带小叹号(同 Last.fm 那张卡)。
@@ -349,8 +351,23 @@ struct ListenBrainzStatsSection: View {
             pagerButton(systemImage: "chevron.left", label: L10n.t("上一页"), enabled: stats.recentPage > 1) {
                 stats.goToPage(stats.recentPage - 1)
             }
-            Text(verbatim: "\(stats.recentPage) / \(stats.recentTotalPages)")
-                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            // 页码可直接输入,回车跳页(前一页没取过时按本机收听历史估,见 `ListenBrainzStatsService.goToPage`)。
+            HStack(spacing: 5) {
+                Text(L10n.t("第")).font(.caption).foregroundStyle(.secondary)
+                TextField("", text: $pageInput)
+                    .font(.caption)
+                    .monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .frame(width: LastfmStatsSection.pageInputWidth(totalPages: stats.recentTotalPages))
+                    .settingsGlassTextField()
+                    .disabled(stats.recentPaging || stats.debugPreview != nil)
+                    .onSubmit { submitPageInput() }
+                Text(String(format: L10n.t("/ %@ 页"), stats.recentTotalPages.formatted()))
+                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .overlay(alignment: .trailing) {
+                if stats.recentPaging { ProgressView().controlSize(.small).offset(x: 24) }
+            }
             pagerButton(systemImage: "chevron.right", label: L10n.t("下一页"), enabled: stats.recentPage < stats.recentTotalPages) {
                 stats.goToPage(stats.recentPage + 1)
             }
@@ -359,6 +376,16 @@ struct ListenBrainzStatsSection: View {
         .padding(.horizontal, 14)
         .padding(.top, 8)
         .padding(.bottom, 4)
+    }
+
+    /// 提交页码:乱输、越界夹到合法范围;没翻成(本机历史还没齐、估不出来)时框里回到实际所在的那页。
+    private func submitPageInput() {
+        let raw = Int(pageInput.trimmingCharacters(in: .whitespaces)) ?? stats.recentPage
+        let target = max(1, min(raw, max(stats.recentTotalPages, 1)))
+        pageInput = "\(target)"
+        guard target != stats.recentPage else { return }
+        stats.goToPage(target)
+        if !stats.recentPaging { pageInput = "\(stats.recentPage)" }
     }
 
     private func pagerButton(systemImage: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {

@@ -788,13 +788,13 @@ Comptez une écoute à 50 %, 75 %, 90 % ou seulement à la fin ; décidez du
 
 ### Chaque écoute d’abord enregistrée en local
 
-Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur votre Mac ; une fois connecté, cliquez sur Rattraper sous « Scrobbles en attente » dans la page Last.fm. Une écoute qui n’a peut-être pas atteint Last.fm alors que le compte était connecté est vérifiée auprès de Last.fm et renvoyée automatiquement. Si l’API de lecture de Last.fm est indisponible, elles ne peuvent pas être vérifiées : elles apparaissent dans la page Last.fm et ne sont envoyées qu’en cliquant sur « Envoyer quand même », ce qui peut créer des doublons. Last.fm n’accepte que les écoutes des deux dernières semaines environ.
+Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur votre Mac ; une fois connecté, cliquez sur Rattraper sous « Scrobbles en attente » dans la page Last.fm. Une écoute qui n’a peut-être pas atteint Last.fm alors que le compte était connecté est vérifiée auprès de Last.fm et renvoyée automatiquement. Si l’API de lecture de Last.fm est indisponible, elles ne peuvent pas être vérifiées : elles apparaissent dans la page Last.fm et ne sont envoyées qu’en cliquant sur « Envoyer quand même », ce qui peut créer des doublons. Last.fm n’accepte que les écoutes des deux dernières semaines environ. Il en va de même pour ListenBrainz : tant que l’envoi est suspendu ou qu’aucun jeton n’est saisi, les écoutes restent sur votre Mac et peuvent être envoyées plus tard avec « Rattraper les écoutes locales » sur la page ListenBrainz.
 
 <a id="feature-listenbrainz"></a>
 
 ### Scrobbler aussi vers ListenBrainz
 
-Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Comme sur la page Last.fm, une ligne ouvre la page de son enregistrement, les écoutes successives d’un même morceau sont regroupées en une ligne et un clic droit l’ouvre ou le lit dans votre app de musique. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés cette semaine, ce mois-ci, cette année ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm. Vous pouvez choisir les lecteurs envoyés à ListenBrainz (séparément de Last.fm), rattraper les écoutes conservées sur ce Mac et être averti lorsque ListenBrainz est connecté à Spotify ou importe depuis Last.fm, ce qui enregistrerait les morceaux deux fois. Le moment d’envoi et les morceaux de moins de 30 secondes se règlent à part de Last.fm ; par défaut, les écoutes portent les identifiants MusicBrainz de l’enregistrement et des artistes et perdent les suffixes comme « - Single », ou envoyez-les telles quelles ou avec la graphie de MusicBrainz. Vous pouvez suspendre l’envoi ; les écoutes restent sur ce Mac et pourront être envoyées plus tard. Dans Plateformes liées.
+Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Comme sur la page Last.fm, une ligne ouvre la page de son enregistrement, les écoutes successives d’un même morceau sont regroupées en une ligne et un clic droit l’ouvre ou le lit dans votre app de musique. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés cette semaine, ce mois-ci, cette année ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm. Vous pouvez choisir les lecteurs envoyés à ListenBrainz (séparément de Last.fm), rattraper les écoutes conservées sur ce Mac et être averti lorsque ListenBrainz est connecté à Spotify ou importe depuis Last.fm, ce qui enregistrerait les morceaux deux fois. Le moment d’envoi et les morceaux de moins de 30 secondes se règlent à part de Last.fm ; par défaut, les écoutes portent les identifiants MusicBrainz de l’enregistrement et des artistes et perdent les suffixes comme « - Single », ou envoyez-les telles quelles ou avec la graphie de MusicBrainz. Vous pouvez suspendre l’envoi ; les écoutes restent sur ce Mac et pourront être envoyées plus tard. Cliquez sur le nombre d’écoutes pour voir la date de chacune, et faites un clic droit pour supprimer une écoute. Vous êtes aussi prévenu quand ListenBrainz n’importe plus depuis Spotify alors que Spotify est exclu ici. Dans Plateformes liées.
 
 - Désactivée par défaut
 - Réglages : ListenBrainz › Infos du compte
@@ -807,6 +807,7 @@ Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, 
 - Réglages : ListenBrainz › Empreinte › Régions des artistes
 - Réglages : ListenBrainz › Empreinte › Ce jour-là
 - Réglages : ListenBrainz › Règles › Source des statistiques
+- Réglages : ListenBrainz › Règles › Règles d’envoi
 - Réglages : ListenBrainz › Règles › Mode de correspondance
 - Réglages : ListenBrainz › Règles › Moment de l’envoi
 - Réglages : ListenBrainz › Règles › Envoyer les morceaux de moins de 30 s
@@ -1015,7 +1016,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 377 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 378 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1544,6 +1545,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 377 au 
 ### ListenBrainz › Règles
 
 - **Source des statistiques**
+- **Règles d’envoi**
 - **Mode de correspondance**
 - **Moment de l’envoi**
 - **Envoyer les morceaux de moins de 30 s** : Si activé, ces morceaux sont envoyés à mi-lecture

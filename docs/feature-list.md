@@ -788,13 +788,13 @@ Count a play at 50%, 75%, 90% or only at the end; decide on tracks under 30 seco
 
 ### Every play is logged locally first
 
-Plays made while Last.fm is not connected are recorded on your Mac; once connected, click Backfill under Pending Scrobbles on the Last.fm page. A play that may not have reached Last.fm while connected is checked against Last.fm and resent automatically. When Last.fm’s read access is unavailable they can’t be checked: they are listed on the Last.fm page and sent only when you click Backfill Anyway, which may create duplicates. Last.fm only accepts plays from about the last two weeks.
+Plays made while Last.fm is not connected are recorded on your Mac; once connected, click Backfill under Pending Scrobbles on the Last.fm page. A play that may not have reached Last.fm while connected is checked against Last.fm and resent automatically. When Last.fm’s read access is unavailable they can’t be checked: they are listed on the Last.fm page and sent only when you click Backfill Anyway, which may create duplicates. Last.fm only accepts plays from about the last two weeks. The same goes for ListenBrainz: while submitting is paused or no token is set, listens are kept on your Mac and can be sent later with Backfill Local Listens on the ListenBrainz page.
 
 <a id="feature-listenbrainz"></a>
 
 ### Scrobble to ListenBrainz too
 
-Each play goes to Last.fm and ListenBrainz from the same reading, so the two agree. Plays your iPhone sends to Last.fm can be copied into ListenBrainz as well. Its page also shows your listens today, in the last 7 days and in total, plus recent listens with covers. As on the Last.fm page, a row opens its recording page, back-to-back plays of the same song fold into one row, and right-clicking opens or plays it in your music app. You can also love songs on ListenBrainz, see how many times you've played the current song, and browse a listening heatmap built from your full history. Charts of your top artists, albums and songs for this week, month, year or all time, plus listening hours, artist regions and On This Day, use the same views as the Last.fm page. You can choose which players submit to ListenBrainz (separately from Last.fm), backfill listens kept on this Mac, and get a warning when ListenBrainz is connected to Spotify or importing from Last.fm, which would record songs twice. Submission timing and tracks under 30 seconds are set separately from Last.fm; by default listens carry MusicBrainz recording and artist IDs and drop suffixes like “- Single”, or you can send them as is or in MusicBrainz's spelling. You can pause submitting; listens are kept on this Mac and can be backfilled later. Under Linked Platforms.
+Each play goes to Last.fm and ListenBrainz from the same reading, so the two agree. Plays your iPhone sends to Last.fm can be copied into ListenBrainz as well. Its page also shows your listens today, in the last 7 days and in total, plus recent listens with covers. As on the Last.fm page, a row opens its recording page, back-to-back plays of the same song fold into one row, and right-clicking opens or plays it in your music app. You can also love songs on ListenBrainz, see how many times you've played the current song, and browse a listening heatmap built from your full history. Charts of your top artists, albums and songs for this week, month, year or all time, plus listening hours, artist regions and On This Day, use the same views as the Last.fm page. You can choose which players submit to ListenBrainz (separately from Last.fm), backfill listens kept on this Mac, and get a warning when ListenBrainz is connected to Spotify or importing from Last.fm, which would record songs twice. Submission timing and tracks under 30 seconds are set separately from Last.fm; by default listens carry MusicBrainz recording and artist IDs and drop suffixes like “- Single”, or you can send them as is or in MusicBrainz's spelling. You can pause submitting; listens are kept on this Mac and can be backfilled later. Click a play count to see the date of every listen, and right-click a listen to delete it. You also get a warning when ListenBrainz no longer imports Spotify but Spotify is excluded here. Under Linked Platforms.
 
 - Off by default
 - Settings: ListenBrainz › Account Info
@@ -807,6 +807,7 @@ Each play goes to Last.fm and ListenBrainz from the same reading, so the two agr
 - Settings: ListenBrainz › Footprint › Artist Regions
 - Settings: ListenBrainz › Footprint › On This Day
 - Settings: ListenBrainz › Rules › Stats Source
+- Settings: ListenBrainz › Rules › Submission Rules
 - Settings: ListenBrainz › Rules › Matching Mode
 - Settings: ListenBrainz › Rules › Submit At
 - Settings: ListenBrainz › Rules › Submit Tracks Under 30 Seconds
@@ -1015,7 +1016,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 377 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 378 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1544,6 +1545,7 @@ Every setting in the Settings window, by where it lives: 377 in all. Type a name
 ### ListenBrainz › Rules
 
 - **Stats Source**
+- **Submission Rules**
 - **Matching Mode**
 - **Submit At**
 - **Submit Tracks Under 30 Seconds**: When on, these tracks are submitted once half played

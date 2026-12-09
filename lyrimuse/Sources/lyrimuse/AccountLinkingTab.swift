@@ -333,14 +333,15 @@ func lastfmDisplayName(config: ConfigStore) -> String {
 /// notifyLatest 是每个推送渠道最近一次推送,从 NotificationDeliveryWatcher 取。
 func destinationStatus(for destination: AccountDestination, config: ConfigStore, lastfmConnect: LastfmConnectController, mirrorInfo: LastfmMirrorStatus.Info?,
                        relayVerdict: RelayPushStatus.Verdict = .ok, lbInfo: ListenBrainzSubmitStatus.Info? = nil,
-                       lbBacklog: Int = 0,
+                       lbBacklog: Int = 0, lbSubmitting: Bool = true,
                        notifyLatest: [String: NotificationDeliveryLog.Entry] = [:]) -> DestinationStatus {
     switch destination {
     case .listenBrainz:
         // 引擎报令牌被拒压过「已连接」:提交全停在待重发队列里,绿标就是在撒谎(同 Last.fm 的「授权已失效」)。
         if config.isListenBrainzConfigured, lbInfo != nil { return .error(L10n.t("Token 已失效")) }
         // 待重发队列积压 30 分钟以上:提交一直交不上去(网络或服务异常),橙色。判据同 Last.fm 侧栏那一行(14 章决策 308)。
-        if config.isListenBrainzConfigured, lbBacklog > 0 {
+        // 暂停提交时不报:队列是用户自己停下的,不是交不上去(同 LastfmAccountAlert 的 scrobbling 判据)。
+        if config.isListenBrainzConfigured, lbSubmitting, lbBacklog > 0 {
             return .warning(String(format: L10n.plural("收听提交失败，%@ 首待重发", count: lbBacklog), "\(lbBacklog)"))
         }
         // ListenBrainz 是可选账号(只想用悬浮歌词可以完全不配),未配置不算硬性错误,
@@ -473,6 +474,7 @@ struct AccountSidebarRow: View {
     // 「网页推送」推不出去时的红 / 橙徽标,订阅理由同上(见 RelayPushStatusWatcher)。
     @ObservedObject private var relayStatus = RelayPushStatusWatcher.shared
     @ObservedObject private var lbStatus = ListenBrainzSubmitStatusWatcher.shared
+    @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var notifyLog = NotificationDeliveryWatcher.shared
     // 只为了让这一行在手动切换语言时重新渲染——这个 View 本身已经嵌在 SettingsView
     // 的 List 里,父视图理论上会因为语言变化重新构造子行,这里独立再观察一份是保险,
@@ -497,7 +499,8 @@ struct AccountSidebarRow: View {
     private var attention: DestinationStatus? {
         let status = destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
                                        mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
-                                       lbBacklog: lbStatus.backlog, notifyLatest: notifyLog.latestByChannel)
+                                       lbBacklog: lbStatus.backlog, lbSubmitting: features.listenBrainzSubmit,
+                                       notifyLatest: notifyLog.latestByChannel)
         switch status {
         case .error, .missingCreds, .warning: return status
         default: return nil
@@ -907,10 +910,12 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// ListenBrainz 页「规则」段统计来源下面那张卡:「提交收听的播放器」(跟 Last.fm 那份各管各的)、ListenBrainz 网站上连着
-    /// Spotify / Last.fm 导入造成重复时的提示、「补交本机记录」、「从 Last.fm 导入」。见 12 章决策 129。
+    /// ListenBrainz 页「规则」段统计来源下面那张卡:卡头「提交规则」、「提交收听的播放器」(跟 Last.fm 那份各管各的)、ListenBrainz
+    /// 网站上的音乐服务连接造成重复或漏记时的提示、「补交本机记录」、「从 Last.fm 导入」。见 12 章决策 129。
     private var listenBrainzRulesCard: some View {
         SettingsCard(cornerRadius: 18) {
+            SettingsCardHeader(title: L10n.t("提交规则"))
+            CardDivider()
             if features.listenBrainzSubmit {
                 listenBrainzSubmitRules
             } else {
@@ -920,8 +925,11 @@ struct AccountLinkingTab: View {
                 CardDivider()
                 ListenBrainzServicesHintRow(hint: hint)
             }
-            CardDivider()
-            listenBrainzBackfillRow
+            // 账号卡已经列着补交那一行时这里不重复(两张卡在「规则」段同屏)。
+            if listenBrainzSavedToken.isEmpty || !Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {
+                CardDivider()
+                listenBrainzBackfillRow
+            }
             CardDivider()
             SettingsRow(icon: "square.and.arrow.down", title: L10n.t("从 Last.fm 导入"),
                         subtitle: L10n.t("在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录")) {
@@ -1051,6 +1059,12 @@ struct AccountLinkingTab: View {
             parts.append(String(format: L10n.plural("%@ 次收听待补交", count: run.remaining), run.remaining.formatted()))
         }
         return parts.joined(separator: L10n.clauseSeparator)
+    }
+
+    static func listenBrainzBackfillShowsOnAccountCard(
+        _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
+    ) -> Bool {
+        shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil
     }
 
     private func listenBrainzBackfillSubtitle(
@@ -1251,15 +1265,22 @@ struct AccountLinkingTab: View {
                 if !listenBrainzSavedToken.isEmpty {
                     CardDivider()
                     listenBrainzSubmitToggleRow
+                    // 有待补交、正在补交或刚补交完时也列在这里(同 Last.fm 资料卡的待补交那一行):暂停提交再打开后不用翻到「规则」段。
+                    if Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {
+                        CardDivider()
+                        listenBrainzBackfillRow
+                    }
                 }
             }
         }
         .background { LastfmGlassGlow() }
+        .onAppear { lbBackfill.refreshIfLogChanged() }
+        .settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }
         .alert(L10n.t("断开 ListenBrainz？"), isPresented: $showListenBrainzDisconnectConfirm) {
             Button(L10n.t("取消"), role: .cancel) {}
             Button(L10n.t("断开"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }
         } message: {
-            Text(L10n.t("不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交"))
+            Text(L10n.t("不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交"))
         }
     }
 
@@ -1342,7 +1363,8 @@ struct AccountLinkingTab: View {
         }
         let status = destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
                                        mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
-                                       lbBacklog: lbStatus.backlog, notifyLatest: notifyLog.latestByChannel)
+                                       lbBacklog: lbStatus.backlog, lbSubmitting: features.listenBrainzSubmit,
+                                       notifyLatest: notifyLog.latestByChannel)
         switch status {
         case .disabled:
             return (.secondary, L10n.t("未开启"), nil)

@@ -191,6 +191,7 @@
 "Last.fm 账号建议" = "Last.fmアカウントの提案";
 "Last.fm 返回错误：%@" = "Last.fmがエラーを返しました：%@";
 "ListenBrainz 尚未重新计算这一档，最近的收听可能还没算进来" = "ListenBrainz はこの期間をまだ再集計していないため、最近の再生が含まれていない可能性があります";
+"ListenBrainz 已不再导入 Spotify，而这里排除了 Spotify" = "ListenBrainzはSpotifyの読み込みを停止していて、ここでもSpotifyが除外されています";
 "ListenBrainz 已确认收到这次播放" = "ListenBrainzがこの再生を受信しました";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainzはSpotifyに接続済みで再生を自動で読み込みます。ここでSpotifyを除外できます";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainzがLast.fmから読み込んでいるため、各曲が二重に記録されます";
@@ -249,7 +250,9 @@
 "Spotify Canvas" = "Spotify Canvas";
 "Spotify 上播放的歌曲会在 ListenBrainz 记录两次" = "Spotifyで再生した曲がListenBrainzに二重に記録されます";
 "Spotify 上播放的歌曲未记录到 Last.fm" = "Spotifyで再生した曲がLast.fmに記録されていません";
+"Spotify 上播放的歌曲未记录到 ListenBrainz" = "Spotifyで再生した曲がListenBrainzに記録されていません";
 "Spotify 专辑页" = "Spotifyのアルバムページ";
+"Spotify 收听未记录" = "Spotifyの再生が未記録";
 "Spotify 收听记录两次" = "Spotifyの再生が二重に記録";
 "Spotify 曲目 ID 一致" = "SpotifyのトラックIDが一致";
 "Spotify 歌手页" = "Spotifyのアーティストページ";
@@ -375,7 +378,7 @@
 "不使用" = "使用しない";
 "不保存" = "保存しない";
 "不再仅限播放和搜索歌词时使用" = "再生中と歌詞の検索時以外にも使用";
-"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "ListenBrainzへの再生の送信を停止します。未送信の再生はこのMacに残り、再接続すると自動で送信されます";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "ListenBrainzへの再生の送信を停止します。未送信の再生はこのMacに残り、再接続後に後から送信できます";
 "不再悬停显示播放控制" = "ポインタを置いたときに再生コントロールを表示しない";
 "不分组" = "グループ化しない";
 "不可用" = "使用不可";
@@ -982,6 +985,7 @@
 "在 ListenBrainz 上打开" = "ListenBrainzで開く";
 "在 ListenBrainz 上查看" = "ListenBrainzで表示";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "ListenBrainzのWebサイトでLast.fmの再生履歴を読み込みます。送信済みの期間と重なる再生は二重に記録されることがあります";
+"在 Lyrimuse 中提交 Spotify" = "LyrimuseからSpotifyを送信";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegramで@BotFatherに/newbotを送信してボットを作成し、受け取ったトークンを「ボットトークン」に入力します。次にボットに任意のメッセージを送信し、ブラウザでhttps://api.telegram.org/bot<あなたのトークン>/getUpdatesを開くと、chatの下のidがChat IDです";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/appsでアプリを新規作成（From scratch）してワークスペースを選択し、Incoming Webhooksをオンにします。「Add New Webhook」をクリックして送信先のチャンネルを選び、許可したらWebhook URLをコピーします";
 "在 iCloud 中发现 Lyrimuse 备份" = "iCloudにLyrimuseのバックアップが見つかりました";
@@ -1669,6 +1673,7 @@
 "提交收听的播放器" = "送信するプレーヤー";
 "提交时机" = "送信のタイミング";
 "提交短于 30 秒的曲目" = "30秒未満の曲を送信";
+"提交规则" = "送信のルール";
 "提供更多歌词类型：%@" = "歌詞の種類の追加：%@";
 "提供的歌词类型" = "歌詞の種類";
 "提前" = "早める";

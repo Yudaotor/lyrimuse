@@ -788,13 +788,13 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化�
 
 ### 每次播放先記錄在本機
 
-未連線至 Last.fm 時，聆聽記錄先儲存在本機；連線後，在 Last.fm 頁面的「待補交的聆聽記錄」中按一下「補交」即可上傳。已連線期間可能未成功上傳的記錄，會自動與 Last.fm 核對並補交。Last.fm 唯讀介面無法使用時無法核對，這些記錄列在 Last.fm 頁面，按一下「仍然補交」才上傳，可能產生重複紀錄。Last.fm 僅接受約兩週內的聆聽記錄。
+未連線至 Last.fm 時，聆聽記錄先儲存在本機；連線後，在 Last.fm 頁面的「待補交的聆聽記錄」中按一下「補交」即可上傳。已連線期間可能未成功上傳的記錄，會自動與 Last.fm 核對並補交。Last.fm 唯讀介面無法使用時無法核對，這些記錄列在 Last.fm 頁面，按一下「仍然補交」才上傳，可能產生重複紀錄。Last.fm 僅接受約兩週內的聆聽記錄。ListenBrainz 暫停提交或未填 Token 時，聆聽同樣先記在本機，之後在 ListenBrainz 頁面的「補交本機記錄」中補交。
 
 <a id="feature-listenbrainz"></a>
 
 ### 同步到 ListenBrainz
 
-每次播放基於同一份播放狀態分別傳送到 Last.fm 和 ListenBrainz，兩邊記錄一致。還可將 iPhone 透過 Last.fm 記錄的播放匯入 ListenBrainz。ListenBrainz 頁還顯示今天、近 7 天和累計的收聽數，以及附封面的最近收聽。跟 Last.fm 頁一樣，點一列開啟它的錄音頁，連續聽同一首會折成一列，按右鍵可在播放器 App 中開啟或播放。還可在 ListenBrainz 上喜歡歌曲、查看目前歌曲是第幾次聆聽，並依全部歷史顯示聆聽熱力圖。還有本週、本月、今年和全部的常聽歌手、專輯、歌曲榜單，以及聆聽時段、歌手地區和那年今日，跟 Last.fm 頁是同一套。可依播放器選擇哪些提交到 ListenBrainz（跟 Last.fm 各一份），補交本機記下的聆聽，並在 ListenBrainz 已連接 Spotify 或正從 Last.fm 匯入時提示重複記錄。提交時機和短於 30 秒的曲目跟 Last.fm 各設一份；預設附上 MusicBrainz 的錄音與歌手 ID、去掉「- Single」等後綴，也可依原樣或依 MusicBrainz 的寫法傳送。可暫停提交，期間的聆聽記在本機，之後可補交。位於「關聯平台」中。
+每次播放基於同一份播放狀態分別傳送到 Last.fm 和 ListenBrainz，兩邊記錄一致。還可將 iPhone 透過 Last.fm 記錄的播放匯入 ListenBrainz。ListenBrainz 頁還顯示今天、近 7 天和累計的收聽數，以及附封面的最近收聽。跟 Last.fm 頁一樣，點一列開啟它的錄音頁，連續聽同一首會折成一列，按右鍵可在播放器 App 中開啟或播放。還可在 ListenBrainz 上喜歡歌曲、查看目前歌曲是第幾次聆聽，並依全部歷史顯示聆聽熱力圖。還有本週、本月、今年和全部的常聽歌手、專輯、歌曲榜單，以及聆聽時段、歌手地區和那年今日，跟 Last.fm 頁是同一套。可依播放器選擇哪些提交到 ListenBrainz（跟 Last.fm 各一份），補交本機記下的聆聽，並在 ListenBrainz 已連接 Spotify 或正從 Last.fm 匯入時提示重複記錄。提交時機和短於 30 秒的曲目跟 Last.fm 各設一份；預設附上 MusicBrainz 的錄音與歌手 ID、去掉「- Single」等後綴，也可依原樣或依 MusicBrainz 的寫法傳送。可暫停提交，期間的聆聽記在本機，之後可補交。「第 N 次」點開可看每次聆聽的日期，按右鍵可刪除一筆聆聽；ListenBrainz 不再匯入 Spotify 而這裡又排除了 Spotify 時會提醒。位於「關聯平台」中。
 
 - 預設關閉
 - 設定位置：ListenBrainz › 帳號資訊
@@ -807,6 +807,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化�
 - 設定位置：ListenBrainz › 足跡 › 歌手地區分佈
 - 設定位置：ListenBrainz › 足跡 › 那年今日
 - 設定位置：ListenBrainz › 規則 › 統計來源
+- 設定位置：ListenBrainz › 規則 › 提交規則
 - 設定位置：ListenBrainz › 規則 › 比對模式
 - 設定位置：ListenBrainz › 規則 › 提交時機
 - 設定位置：ListenBrainz › 規則 › 提交短於 30 秒的曲目
@@ -1015,7 +1016,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 
 ## 全部設定項目
 
-設定視窗裡的每一項，依所在位置列出，共 377 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
+設定視窗裡的每一項，依所在位置列出，共 378 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
 
 ### 歌詞 › 來源
 
@@ -1544,6 +1545,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 ### ListenBrainz › 規則
 
 - **統計來源**
+- **提交規則**
 - **比對模式**
 - **提交時機**
 - **提交短於 30 秒的曲目**：開啟後播放過半即提交

@@ -111,9 +111,10 @@ public enum SettingsSearchCatalog {
     public static let discordSectionKey = "np:discordSection"
     /// 同 `lyricsSectionDefault`,对应 `DiscordSection` 的第一个 case。
     public static let discordSectionDefault = "display"
-    /// ListenBrainz 账号页分段(统计 / 规则)的 @AppStorage 键(AccountLinkingTab.swift `ListenBrainzSection`)。界面停在哪一段是
-    /// 机器状态,用 `settings:` 前缀,不随配置导出。
-    public static let listenBrainzSectionKey = "settings:listenBrainzSection"
+    /// ListenBrainz 账号页分段(统计 / 榜单 / 足迹 / 规则)的 @AppStorage 键(AccountLinkingTab.swift `ListenBrainzSection`)。
+    /// 跟 Last.fm 页的 `lastfmSectionKey` 一样用 `np:`、随配置导出;旧键 `settings:listenBrainzSection` 启动时搬过来
+    /// (`ConfigPortability.renamedDefaultsKeys`)。见 12 章决策 137。
+    public static let listenBrainzSectionKey = "np:listenBrainzDetailSection"
     /// 同 `lyricsSectionDefault`,对应 `ListenBrainzSection` 的第一个 case。
     public static let listenBrainzSectionDefault = "stats"
     /// 「播放器」页分段(播放器 / 联动 / 权限与服务)的 @AppStorage 键(SettingsView.swift `PlayerSettingsTab`)。
@@ -601,7 +602,7 @@ public enum SettingsSearchCatalog {
         surface(.menuBar, "无歌词时显示歌名", kw: ["歌名", "兜底", "没有歌词"], group: "行为"),
         surface(.menuBar, "暂停时保留歌词", kw: ["暂停", "保留", "收起", "图标"], group: "行为"),
         surface(.menuBar, "面板", kw: ["面板格子", "格子", "左键面板", "控制中心", "排列", "换位", "尺寸", "按钮", "正在播放卡"]),
-        surface(.menuBar, "底栏", kw: ["面板底栏", "设置", "版本号", "Last.fm", "Discord", "退出"], group: "面板"),
+        surface(.menuBar, "底栏", kw: ["面板底栏", "设置", "版本号", "Last.fm", "ListenBrainz", "Discord", "退出"], group: "面板"),
         surface(.menuBar, "恢复默认", sub: "不含宽度和「菜单栏歌词」开关", kw: ["重置"]),
 
 
@@ -802,7 +803,7 @@ public enum SettingsSearchCatalog {
         account("listenBrainz", path: ["ListenBrainz"], "账号信息", kw: ["ListenBrainz", "token", "令牌", "用户名", "连接"]),
         account("listenBrainz", path: ["ListenBrainz"], "提交收听到 ListenBrainz", kw: ["ListenBrainz", "scrobble", "提交", "暂停", "关闭"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "最近记录",
-                kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放"]),
+                kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放", "第 N 次", "喜欢", "删除", "翻页", "收起"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "收听历史",
                 kw: ["ListenBrainz", "第 N 次", "收听次数", "同步", "导出", "重新同步"]),
         account("listenBrainz", path: ["ListenBrainz", "榜单"], sectionValue: "chart", "收听最多",
@@ -817,6 +818,7 @@ public enum SettingsSearchCatalog {
                 kw: ["ListenBrainz", "足迹", "去年今天", "回顾"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "统计来源",
                 kw: ["ListenBrainz", "Last.fm", "数据来源", "停播页", "播放记录", "今日收听", "自动", "喜欢"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交规则", kw: ["ListenBrainz", "scrobble", "提交", "记录", "规则"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "匹配模式",
                 kw: ["ListenBrainz", "MusicBrainz", "MBID", "写法", "匹配", "专辑", "Single", "EP"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交时机",

@@ -564,5 +564,19 @@ func runStorageLayoutChecks() {
         }
         expectEqual(offenders, [], "缓存名单: 名单里的文件不许从数据目录拼路径")
         expectEqual(names.filter { !mentioned.contains($0) }, [], "缓存名单: 名单里每个文件代码里都还有人读写(删了文件要一起删名单)")
+        // 反过来:App 侧写进缓存目录的 `lyrimuse-…` 文件都进名单,「清理缓存」删得掉。
+        var unlisted: [String] = []
+        for dir in ["LyrimuseCore", "lyrimuse"] {
+            guard let walker = fm.enumerator(atPath: swiftRoot.appendingPathComponent(dir).path) else { continue }
+            for case let rel as String in walker where rel.hasSuffix(".swift") {
+                guard let text = try? String(contentsOf: swiftRoot.appendingPathComponent(dir).appendingPathComponent(rel), encoding: .utf8),
+                      sourceBytes(text, contain: "cacheFile(\"lyrimuse-") else { continue }
+                for piece in text.components(separatedBy: "cacheFile(\"").dropFirst() {
+                    guard let name = piece.split(separator: "\"", maxSplits: 1).first.map(String.init), name.hasPrefix("lyrimuse-") else { continue }
+                    if !StorageLayout.cacheFileNames.contains(name) { unlisted.append(name) }
+                }
+            }
+        }
+        expectEqual(unlisted, [], "缓存名单: App 写进缓存目录的文件都在名单里(清理缓存删得掉)")
     }
 }

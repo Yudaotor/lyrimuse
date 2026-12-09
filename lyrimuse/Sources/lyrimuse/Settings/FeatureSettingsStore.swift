@@ -1289,6 +1289,24 @@ public final class FeatureSettingsStore: ObservableObject {
         }
     }
 
+    /// `debug/feature`:把 features.json 里的一个键改成给的 JSON 值(`null` = 删掉、回默认)再当场重读,引擎按改动时间热重读。
+    /// 只认这个版本认识的键;改完整份要能解回开关表,不然一个字节不写。文件损坏时同样拒绝。
+    @discardableResult
+    func debugSetFileValue(key: String, json: String) -> Bool {
+        guard FeatureFlagsFile.knownFileKeys.contains(key), loadFailure == nil, !writesSuspendedForReset,
+              let value = try? JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed),
+              let encoded = try? JSONEncoder().encode(currentSnapshot),
+              var fields = (try? JSONSerialization.jsonObject(with: encoded)) as? [String: Any]
+        else { return false }
+        if value is NSNull { fields.removeValue(forKey: key) } else { fields[key] = value }
+        guard let data = SafeSerialization.jsonData(fields),
+              (try? JSONDecoder().decode(FeatureFlagsFile.self, from: data)) != nil,
+              (try? document.save(fields: fields, knownKeys: FeatureFlagsFile.knownFileKeys, secure: true)) != nil
+        else { return false }
+        load()
+        return true
+    }
+
     /// 横幅上的「放弃坏文件并重建」:把损坏的 features.json 挪到旁边(`lyrimuse-features.json.corrupt-<时间>`,
     /// 不删),然后用当前内存里的值(损坏时是各开关的默认值)重建并保存。
     @discardableResult

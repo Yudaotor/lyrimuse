@@ -528,6 +528,21 @@ func runListenBrainzHistoryTests() {
         expectEqual(sourceHas(sourceBody("func debugDelete(index: Int, confirm: Bool) {", in: service),
                               "if confirm {\nguard debugServer != nil else { return }\nconfirmDelete(row)"), true,
                     "接线: 删除深链直接删只认本机假服务器")
+        let chartsModel = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
+        expectEqual(sourceHas(sourceBody("func refreshOnThisDay(force: Bool) {", in: chartsModel), "let rows = self.withoutDeleted(fetched)")
+                    && sourceHas(sourceBody("func loadDayListens(_ dayKey: String, force: Bool) {", in: chartsModel),
+                                 "guard let rows = fetched.map(self.withoutDeleted) else {")
+                    && sourceHas(sourceBody("private func withoutDeleted(", in: chartsModel),
+                                 "!history.isDeleted(id: ListenBrainzStatsService.deleteIdentity($0))")
+                    && sourceHas(sourceBody("private func finishDelete(", in: service), "chartsModel.listenDeleted(at: d)")
+                    && sourceHas(sourceBody("func listenDeleted(at date: Date) {", in: chartsModel),
+                                 "if dayListens[day] != nil { loadDayListens(day, force: true) }"), true,
+                    "接线: 删掉的收听热力图点开那天、那年今日都不再列,删完点开过的那天重取")
+        expectEqual(["lyrimuse-listenbrainz-history.json", "lyrimuse-listenbrainz-history-checkpoint.json",
+                     "lyrimuse-listenbrainz-history-v1.json"].allSatisfy(StorageLayout.cacheFileNames.contains)
+                    && sourceHas(sourceBody("func resync() {", in: code("lyrimuse/Settings/ListenBrainzHistorySync.swift")),
+                                 "FileIO.remove(Self.storeURL)\nFileIO.remove(Self.checkpointURL)\nFileIO.remove(Self.legacyBackupURL)"), true,
+                    "收听历史: 汇总、断点、旧格式备份都进「清理缓存」;重新同步连旧格式备份一起删")
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
         let lfSection = code("lyrimuse/LastfmStatsSection.swift")
         expectEqual(sourceHas(lbSection, "hasExtra: stats.canDelete(t)) {")
