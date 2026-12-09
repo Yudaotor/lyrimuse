@@ -986,6 +986,7 @@
 "在 ListenBrainz 上查看" = "ListenBrainz에서 보기";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "ListenBrainz 웹사이트에서 Last.fm 재생 기록을 가져옵니다. 이미 전송한 기간과 겹치면 중복 기록될 수 있습니다";
 "在 Lyrimuse 中提交 Spotify" = "Lyrimuse에서 Spotify 전송";
+"在 MusicBrainz 上搜索" = "MusicBrainz에서 검색";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegram에서 @BotFather에게 /newbot을 보내 봇을 만들고 받은 토큰을 ‘봇 토큰’에 입력합니다. 그런 다음 봇에게 아무 메시지나 보내고 브라우저에서 https://api.telegram.org/bot<토큰>/getUpdates를 열면 chat 아래의 id가 Chat ID입니다";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/apps에서 앱을 새로 만들고(From scratch) 워크스페이스를 선택합니다. Incoming Webhooks를 켜고 “Add New Webhook”을 클릭해 대상 채널을 선택한 후, 허용하고 Webhook URL을 복사하십시오";
 "在 iCloud 中发现 Lyrimuse 备份" = "iCloud에서 Lyrimuse 백업을 찾았습니다";
@@ -2867,6 +2868,7 @@
 "自动对齐" = "자동 정렬";
 "自动导入失败，文件夹有变动时会重试" = "자동 가져오기에 실패했으며 폴더가 바뀌면 다시 시도함";
 "自动展开" = "자동 펼치기";
+"自动提交" = "자동 전송";
 "自动检查" = "자동으로 확인";
 "自动检查更新" = "자동으로 업데이트 확인";
 "自动识别" = "자동 감지";

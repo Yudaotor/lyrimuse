@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -205,12 +207,12 @@ func TestLBTopArtistsPoolPartialFailure(t *testing.T) {
 		fmt.Fprint(w, `{"payload":{"artists":[{"artist_name":"Jay Chou","artist_mbid":"mb-jay","listen_count":120}]}}`)
 	}))
 	t.Cleanup(srv.Close)
-	got, err := lbTopArtistsPool(context.Background(), srv.URL, "alice")
-	if err != nil || len(got) != 1 || got[0].Mbid != "mb-jay" {
+	got, allTime, err := lbTopArtistsPool(context.Background(), srv.URL, "alice")
+	if err != nil || len(got) != 1 || got[0].Mbid != "mb-jay" || len(allTime) != 1 {
 		t.Fatalf("一档失败其余照用,got %v err %v", got, err)
 	}
 	fail["*"] = true
-	if got, err := lbTopArtistsPool(context.Background(), srv.URL, "alice"); err == nil {
+	if got, _, err := lbTopArtistsPool(context.Background(), srv.URL, "alice"); err == nil {
 		t.Fatalf("四档都失败该报错,got %v", got)
 	}
 }
@@ -223,5 +225,111 @@ func TestLBChartRangesMatchSwift(t *testing.T) {
 	if !containsCode(string(src), `case thisWeek = "this_week", thisMonth = "this_month", thisYear = "this_year", allTime = "all_time"`) ||
 		strings.Join(lbChartRanges, ",") != "this_week,this_month,this_year,all_time" {
 		t.Fatal("lbChartRanges 要跟 ListenBrainzStats.Range 的四档一致")
+	}
+}
+
+// lbRelayPushed 解开推给中继的 /top-artists,按名次给出「名字:次数」。
+func lbRelayPushed(t *testing.T, sink *relaySink) []string {
+	t.Helper()
+	sink.mu.Lock()
+	defer sink.mu.Unlock()
+	var out []string
+	for i, b := range sink.bodies {
+		if sink.paths[i] != "/top-artists" {
+			continue
+		}
+		var payload struct {
+			Artists []topArtistEntry `json:"artists"`
+		}
+		if err := json.Unmarshal([]byte(b), &payload); err != nil {
+			t.Fatal(err)
+		}
+		for _, a := range payload.Artists {
+			out = append(out, fmt.Sprintf("%s:%d", a.Name, a.PlayCount))
+		}
+	}
+	return out
+}
+
+// 网页中继的历史 Top10:Last.fm 没连或歌手榜被拒时改推 ListenBrainz all_time 那档(合并、头像、磁盘状态同 Last.fm 那条);
+// Last.fm 取得到时照旧推 Last.fm 的榜、不碰 ListenBrainz。
+func TestTopArtistsRelayFallsBackToListenBrainzAllTime(t *testing.T) {
+	now := time.Date(2026, 12, 9, 10, 0, 0, 0, time.Local)
+	setup := func(t *testing.T, lastfm bool) (*poller, digestEnv, *relaySink, *fakeLBArtistStats) {
+		useTopArtistSeams(t)
+		srv, f := newFakeLBArtistStats(t, lbWarmRows)
+		relay, sink := newRelaySink(t, http.StatusOK)
+		env := lbWarmEnv(srv.URL, lastfm)
+		env.cfg.StateRelayURL, env.cfg.StateRelayToken = relay.URL, "relay-token"
+		return &poller{topArtistsState: topArtistsState{path: filepath.Join(t.TempDir(), "top.json")}}, env, sink, f
+	}
+	t.Run("没连 Last.fm", func(t *testing.T) {
+		p, env, sink, _ := setup(t, false)
+		p.topArtistsDigest(now, env)
+		if got := strings.Join(lbRelayPushed(t, sink), ","); got != "Jay Chou:120,khalil fong:2" {
+			t.Fatalf("应推 all_time 那档(空名丢掉): %q", got)
+		}
+		if p.topArtistsState.load() != now.Unix() {
+			t.Error("推成功应记下时间")
+		}
+		p.lbArtistWarmLastCheckedAt = time.Time{}
+		p.topArtistsDigest(now.Add(time.Hour), env)
+		if n := len(lbRelayPushed(t, sink)); n != 2 {
+			t.Errorf("磁盘上一天内推过不再推,共推了 %d 行", n)
+		}
+	})
+	t.Run("Last.fm 被拒", func(t *testing.T) {
+		useFakeLastfmRead(t, map[string]string{})
+		p, env, sink, _ := setup(t, true)
+		p.topArtistsDigest(now, env)
+		if got := strings.Join(lbRelayPushed(t, sink), ","); got != "Jay Chou:120,khalil fong:2" {
+			t.Fatalf("Last.fm 被拒应推 ListenBrainz 的历史榜: %q", got)
+		}
+	})
+	t.Run("Last.fm 正常", func(t *testing.T) {
+		useFakeLastfmRead(t, topArtistsRoute(2))
+		p, env, sink, f := setup(t, true)
+		p.topArtistsDigest(now, env)
+		if got := strings.Join(lbRelayPushed(t, sink), ","); got != "Artist00:100,Artist01:99" || f.count() != 0 {
+			t.Fatalf("Last.fm 取得到时照旧推 Last.fm 的榜、不取 ListenBrainz: %q, %d 次", got, f.count())
+		}
+	})
+	t.Run("没配中继", func(t *testing.T) {
+		p, env, sink, f := setup(t, false)
+		env.cfg.StateRelayURL = ""
+		p.topArtistsDigest(now, env)
+		if len(sink.bodies) != 0 || f.count() != len(lbChartRanges) {
+			t.Fatalf("没配中继只预热、不推: push=%d fetch=%d", len(sink.bodies), f.count())
+		}
+	})
+	t.Run("停推期间", func(t *testing.T) {
+		t.Cleanup(func() { setRelayQuotaPause(time.Time{}) })
+		p, env, sink, _ := setup(t, false)
+		setRelayQuotaPause(now.Add(time.Hour))
+		p.topArtistsDigest(now, env)
+		if len(sink.bodies) != 0 {
+			t.Fatalf("停推期间不推: %d", len(sink.bodies))
+		}
+	})
+}
+
+// ListenBrainz 那条推到额度用完:交回主循环停推,这条来源的检查时刻清零,到点后的第一轮重推。
+func TestTopArtistsListenBrainzRelayQuotaHitResetsCheck(t *testing.T) {
+	useRelayStatusPathForTest(t)
+	t.Cleanup(func() { setRelayQuotaPause(time.Time{}) })
+	useTopArtistSeams(t)
+	srv, _ := newFakeLBArtistStats(t, lbWarmRows)
+	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		fmt.Fprint(w, relayQuotaBody)
+	}))
+	t.Cleanup(relay.Close)
+	env := lbWarmEnv(srv.URL, false)
+	env.cfg.StateRelayURL, env.cfg.StateRelayToken = relay.URL, "relay-token"
+	p := &poller{topArtistsState: topArtistsState{path: filepath.Join(t.TempDir(), "top.json")}}
+	p.topArtistsDigest(time.Now(), env)
+	if p.relayQuotaHitPending.Load() == nil || !p.lbArtistWarmLastCheckedAt.IsZero() || p.topArtistsState.load() != 0 {
+		t.Fatalf("额度用完应交回主循环、清掉检查时刻、不记推送: pending=%v checked=%v",
+			p.relayQuotaHitPending.Load() != nil, p.lbArtistWarmLastCheckedAt)
 	}
 }

@@ -67,6 +67,26 @@ type lbBackfillOutcome struct {
 	Remaining int `json:"remaining"`
 	// 中途停手的原因。空 = 跑完了。
 	AbortedReason string `json:"abortedReason,omitempty"`
+	// 待补的每一条(只在 -dry-run -list 时给,按收听时刻升序),「补交本机记录」的「查看…」浮层只读列出。
+	Items []lbBackfillItem `json:"items,omitempty"`
+}
+
+// lbBackfillItem 是待补清单里的一条:收听时刻、歌手、歌名、专辑、播放器 bundle id(取自本机收听日志)。
+type lbBackfillItem struct {
+	UTS    int64  `json:"uts"`
+	Artist string `json:"ar"`
+	Title  string `json:"ti"`
+	Album  string `json:"al,omitempty"`
+	Player string `json:"p,omitempty"`
+}
+
+// lbBackfillItems 把待补的收听日志行转成清单条目,顺序不变。
+func lbBackfillItems(pending []listenLogLine) []lbBackfillItem {
+	items := make([]lbBackfillItem, len(pending))
+	for i, l := range pending {
+		items[i] = lbBackfillItem{UTS: l.UTS, Artist: l.AR, Title: l.TI, Album: l.AL, Player: l.P}
+	}
+	return items
 }
 
 type lbBackfillProgress struct {

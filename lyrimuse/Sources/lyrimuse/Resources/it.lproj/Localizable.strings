@@ -1049,6 +1049,7 @@
 "在 ListenBrainz 上查看" = "Vedi su ListenBrainz";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Importa la cronologia di Last.fm sul sito di ListenBrainz; gli ascolti di periodi già inviati possono essere registrati due volte";
 "在 Lyrimuse 中提交 Spotify" = "Invia Spotify da Lyrimuse";
+"在 MusicBrainz 上搜索" = "Cerca su MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "In Telegram, invia /newbot a @BotFather per creare un bot e incolla il token ricevuto in “Token del bot”. Poi invia un messaggio al bot e apri https://api.telegram.org/bot<il tuo token>/getUpdates in un browser. L’id sotto chat è il tuo Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Crea un’app su api.slack.com/apps (From scratch) e scegli il tuo workspace. Attiva Incoming Webhooks, fai clic su “Add New Webhook”, scegli il canale in cui pubblicare, poi copia l’URL del webhook";
 "在 iCloud 中发现 Lyrimuse 备份" = "Trovato un backup di Lyrimuse in iCloud";
@@ -2976,6 +2977,7 @@
 "自动对齐" = "Allineamento auto";
 "自动导入失败，文件夹有变动时会重试" = "Importazione automatica non riuscita; riproverà quando la cartella cambia";
 "自动展开" = "Espansione auto";
+"自动提交" = "Invio automatico";
 "自动检查" = "Verifica automaticamente";
 "自动检查更新" = "Verifica aggiornamenti automaticamente";
 "自动识别" = "Rilevamento auto";

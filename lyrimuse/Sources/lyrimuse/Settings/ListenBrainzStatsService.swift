@@ -979,7 +979,7 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     }
     func chartEntryURL(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL? {
         guard let entity = ListenBrainzStats.Entity(chartKind: kind.rawValue) else { return nil }
-        return ListenBrainzStats.pageURL(entity: entity, mbid: entry.mbid)
+        return ListenBrainzStats.pageOrSearchURL(entity: entity, mbid: entry.mbid, name: entry.name, artist: entry.detail)
     }
     var hourlyCounts: [String: [Int]] { history.hourlyCounts }
     var footprintNaturalSpans: Bool { !chartsModel.localMode }
@@ -1005,6 +1005,6 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     }
     var dailySyncFailed: Bool { history.phase == .failed }
     func trackPageURL(_ track: ListeningRecentTrack) -> URL? {
-        ListenBrainzStats.pageURL(entity: .recordings, mbid: track.recordingMBID)
+        ListenBrainzStats.pageOrSearchURL(entity: .recordings, mbid: track.recordingMBID, name: track.title, artist: track.artist)
     }
 }

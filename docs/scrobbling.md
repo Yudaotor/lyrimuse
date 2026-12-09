@@ -84,7 +84,7 @@ Nothing visible is changed — not capitalisation, not Traditional vs Simplified
 parenthetical subtitles, not multi-artist credits. `PRINCE` stays `PRINCE`, `無所謂` stays
 `無所謂`, and `一口 (The Day You Left Me)` keeps its subtitle.
 
-Why there is no external lookup to "canonicalise" names by default:
+Why existing installs stay on *Raw*, and why *Smart* only takes an entry the catalogue already lists (§4):
 
 - Lyrimuse used to do exactly that. An audit of a real ~2,500-track library found roughly 200
   rewritten artist names, including `USA for Africa` → `Xtc Planet` and `LBI利比` → `Safehse`.
@@ -300,6 +300,8 @@ the same period; a listen at the same second, or within 10 seconds with the same
 counts as already there. The rest go out as `import` listens, up to 1,000 per request. The row
 first shows how many listens are waiting and from which dates; nothing is sent until you click
 **Backfill**.
+**View…** next to it lists those listens (time, artist, title, player); it only shows them and can't
+delete any.
 
 ### 7f. Deleting a listen
 
@@ -321,8 +323,12 @@ Your player reported two different names, and both were submitted as reported. L
 in its own statistics; merging them on Last.fm requires editing the scrobbles there.
 
 **Can names be cleaned up before sending?**
-No. If you want that, the workable form is a user-editable rule table rather than an automatic
-lookup — see how [Maloja](https://github.com/krateng/maloja) does it.
+Yes, by matching against a catalogue rather than with rules you write. On Last.fm, *Smart* (the
+default on fresh installs) sends the artist and title the way Last.fm's catalogue spells that track,
+and *Custom* lets you choose the title, the artist, or only the first credited artist (§4). Existing
+installs stay on *Raw*; change it under Settings → Last.fm → *Rules* → **Matching Mode**. On
+ListenBrainz, *Match* uses MusicBrainz's spelling (§7c). There is no table of your own
+find-and-replace rules.
 
 **What about plays from my iPhone?**
 Lyrimuse never submits them to Last.fm; they get there through Apple's own scrobbling. Lyrimuse

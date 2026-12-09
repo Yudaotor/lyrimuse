@@ -58,7 +58,7 @@ Le seul traitement appliqué est le nettoyage des caractères invisibles : les 
 
 Rien de visible n’est modifié : ni la casse, ni le chinois traditionnel ou simplifié, ni les sous-titres entre parenthèses, ni les crédits à plusieurs artistes. `PRINCE` reste `PRINCE`, `無所謂` reste `無所謂`, et `一口 (The Day You Left Me)` garde son sous-titre.
 
-Pourquoi il n’y a pas, par défaut, de recherche externe pour « normaliser » les noms :
+Pourquoi une installation existante reste en *Brut*, et pourquoi *Intelligent* ne retient qu’une entrée déjà présente dans le catalogue (§4) :
 
 - Lyrimuse le faisait autrefois. L’audit d’une vraie bibliothèque d’environ 2 500 morceaux a relevé près de 200 noms d’artiste réécrits, dont `USA for Africa` → `Xtc Planet` et `LBI利比` → `Safehse`. Les scrobbles déjà écrits sur une page d’artiste publique de Last.fm ne peuvent plus être corrigés ensuite : la base de corrections est figée.
 - Le guide de scrobbling de Last.fm le dit à deux reprises : *« Do not use the corrections returned by the now playing service as input for the scrobble request, unless they have been explicitly approved by the user. »* (n’utilisez pas les corrections renvoyées par le service « now playing » dans la requête de scrobble, sauf si l’utilisateur les a explicitement approuvées). Son option `autocorrect` est [documentée comme obsolète](https://support.last.fm/t/scrobbles-of-japanese-artists-getting-separated-by-romanization-of-their-name/119906).
@@ -202,6 +202,7 @@ Renvoyer est sans risque, car ListenBrainz ne garde qu’une écoute par utilisa
 ### 7e. Rattraper les écoutes locales
 
 *Règles* → **Rattraper les écoutes locales** envoie les écoutes du journal local que ListenBrainz n’a pas encore : celles d’une période où l’envoi était suspendu ou sans jeton, et celles notées parce que Last.fm n’était pas connecté ou qu’un scrobble a échoué. Il ignore les morceaux de test, les morceaux de moins de 30 secondes (sauf si *Envoyer les morceaux de moins de 30 s* est activé), les écoutes des lecteurs désactivés dans *Lecteurs à envoyer* et celles qui sont encore dans la file de renvoi ou l’archive. Avant l’envoi, il lit vos écoutes publiques sur la même période ; une écoute à la même seconde, ou à moins de 10 secondes avec le même titre ou le même artiste, est considérée comme déjà présente. Le reste part en écoutes `import`, jusqu’à 1 000 par requête. La ligne indique d’abord combien d’écoutes attendent et de quelles dates ; rien n’est envoyé avant que vous cliquiez sur **Rattraper**.
+**Afficher…**, à côté, liste ces écoutes (heure, artiste, titre, lecteur) ; elle sert seulement à les consulter et ne permet d’en supprimer aucune.
 
 ### 7f. Supprimer une écoute
 
@@ -216,7 +217,7 @@ Oui, c’est le comportement par défaut : rien n’est scrobblé tant que vous
 Votre lecteur a indiqué deux noms différents, et les deux ont été envoyés tels quels. Lyrimuse les fusionne dans ses propres statistiques ; pour les fusionner sur Last.fm, il faut y modifier les scrobbles.
 
 **Les noms peuvent-ils être nettoyés avant l’envoi ?**
-Non. Si vous le souhaitez, la forme viable est une table de règles modifiable par l’utilisateur plutôt qu’une recherche automatique : voyez comment [Maloja](https://github.com/krateng/maloja) s’y prend.
+Oui, d’après un catalogue, pas avec vos propres règles. Sur Last.fm, *Intelligent* (par défaut sur une nouvelle installation) envoie l’artiste et le titre tels que le catalogue de Last.fm les écrit pour ce morceau, et *Personnalisé* vous laisse choisir le titre, l’artiste ou seulement le premier artiste crédité (§4). Une installation existante reste en *Brut* ; cela se change dans Réglages → Last.fm → *Règles* → **Mode de correspondance**. Sur ListenBrainz, *Correspondance* reprend l’orthographe de MusicBrainz (§7c). Il n’y a pas de table de règles de remplacement personnelles.
 
 **Et les écoutes de mon iPhone ?**
 Lyrimuse ne les envoie jamais à Last.fm ; elles y arrivent par le scrobbling propre à Apple. Lyrimuse les relit pour qu’elles figurent dans ses statistiques à côté des écoutes sur Mac. Avec ListenBrainz connecté, il les copie aussi dans ListenBrainz, avec `source` à `iphone`.

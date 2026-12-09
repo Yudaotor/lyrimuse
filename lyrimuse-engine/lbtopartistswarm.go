@@ -35,10 +35,10 @@ func lbTopArtistsRange(ctx context.Context, root, user, rng string) ([]lastfmCha
 	return rows, nil
 }
 
-// lbTopArtistsPool 把四档歌手榜按 lbChartRanges 的顺序(近期在前、档内名次在前)接起来,同名只留第一次出现的那行。
+// lbTopArtistsPool 把四档歌手榜按 lbChartRanges 的顺序(近期在前、档内名次在前)接起来,同名只留第一次出现的那行;
+// allTime 另外原样带回 all_time 那一档(网页中继的历史 Top10 用,那一档取失败时 nil)。
 // 四档全部取失败才返回 error;取到的都是空榜返回空切片、nil。
-func lbTopArtistsPool(ctx context.Context, root, user string) ([]lastfmChartEntry, error) {
-	var pool []lastfmChartEntry
+func lbTopArtistsPool(ctx context.Context, root, user string) (pool, allTime []lastfmChartEntry, err error) {
 	seen := map[string]bool{}
 	var lastErr error
 	failed := 0
@@ -48,6 +48,9 @@ func lbTopArtistsPool(ctx context.Context, root, user string) ([]lastfmChartEntr
 			lastErr = err
 			failed++
 			continue
+		}
+		if rng == "all_time" {
+			allTime = rows
 		}
 		for _, r := range rows {
 			k := strings.ToLower(strings.TrimSpace(r.Name))
@@ -59,9 +62,9 @@ func lbTopArtistsPool(ctx context.Context, root, user string) ([]lastfmChartEntr
 		}
 	}
 	if failed == len(lbChartRanges) {
-		return nil, lastErr
+		return nil, nil, lastErr
 	}
-	return pool, nil
+	return pool, allTime, nil
 }
 
 // lbConfiguredForCharts:连着 ListenBrainz(有用户名和令牌,口径同 calendarDigest 的 lbConfigured),且这一拍拿得到接口根。
@@ -69,9 +72,9 @@ func lbConfiguredForCharts(env digestEnv) bool {
 	return env.cfg.User != "" && env.cfg.Token != "" && env.lbRoot != ""
 }
 
-// lbArtistIdentityWarm 是身份缓存预热的 ListenBrainz 来源:Last.fm 歌手榜取不到(没连 Last.fm,或读接口被拒)时由
-// topArtistsDigest 调用,改拿 ListenBrainz 四档歌手榜喂给同一个 warmTopArtistIdentities、同一份预算。
-// 节流跟 Last.fm 那条同一个间隔,各记各的时刻。
+// lbArtistIdentityWarm 是 Last.fm 歌手榜取不到(没连 Last.fm,或读接口被拒)时的 ListenBrainz 来源,由 topArtistsDigest 调用:
+// 四档歌手榜喂给同一个 warmTopArtistIdentities、同一份预算;配了网页中继时再把 all_time 那档推成历史 Top10(pushTopArtistsToRelay,
+// 合并、头像、额度停推、磁盘状态都跟 Last.fm 那条同一套)。节流跟 Last.fm 那条同一个间隔,各记各的时刻。见 12 章决策 138。
 func (p *poller) lbArtistIdentityWarm(now time.Time, env digestEnv) {
 	if !lbConfiguredForCharts(env) {
 		return
@@ -80,9 +83,16 @@ func (p *poller) lbArtistIdentityWarm(now time.Time, env digestEnv) {
 		return
 	}
 	p.lbArtistWarmLastCheckedAt = now.Round(0)
-	entries, err := lbTopArtistsPool(env.ctx, env.lbRoot, env.cfg.User)
+	entries, allTime, err := lbTopArtistsPool(env.ctx, env.lbRoot, env.cfg.User)
 	if err != nil || len(entries) == 0 {
 		return
 	}
 	go warmTopArtistIdentities(entries, topArtistsFetchPool)
+	if env.cfg.StateRelayURL == "" || len(allTime) == 0 || p.relayQuotaPausedOrHit(now) {
+		return
+	}
+	if last := p.topArtistsState.load(); last > 0 && now.Sub(time.Unix(last, 0)) < topArtistsCheckInterval {
+		return
+	}
+	p.pushTopArtistsToRelay(now, env, allTime, &p.lbArtistWarmLastCheckedAt)
 }

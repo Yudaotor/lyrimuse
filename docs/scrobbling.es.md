@@ -79,7 +79,7 @@ No se cambia nada visible: ni las mayúsculas, ni el chino tradicional frente al
 subtítulos entre paréntesis, ni los créditos de varios artistas. `PRINCE` sigue siendo `PRINCE`, `無所謂` sigue siendo
 `無所謂`, y `一口 (The Day You Left Me)` conserva su subtítulo.
 
-Por qué no hay, por omisión, una búsqueda externa para «normalizar» los nombres:
+Por qué las instalaciones existentes siguen en *Sin procesar* y por qué *Inteligente* solo acepta una entrada que el catálogo ya tiene (§4):
 
 - Lyrimuse hacía justo eso. Una auditoría de una biblioteca real de unas 2500 canciones encontró unos 200
   nombres de artista reescritos, entre ellos `USA for Africa` → `Xtc Planet` y `LBI利比` → `Safehse`.
@@ -276,6 +276,7 @@ Reenviar es seguro porque ListenBrainz guarda una sola escucha por usuario, hora
 ### 7e. Enviar escuchas locales pendientes
 
 *Reglas* → **Enviar escuchas locales pendientes** envía las reproducciones del registro local que ListenBrainz aún no tiene: las de cuando el envío estaba en pausa o no había token, y las anotadas porque Last.fm no estaba conectado o falló un scrobble. Omite las canciones de prueba, las de menos de 30 segundos (salvo que *Enviar canciones de menos de 30 s* esté activado), las de reproductores desactivados en *Reproductores que se envían* y las que siguen en la cola de reenvío o en el archivo. Antes de enviar, lee tus escuchas públicas del mismo periodo; una escucha en el mismo segundo, o a menos de 10 segundos con el mismo título o artista, se da por existente. El resto se envía como escuchas `import`, hasta 1000 por petición. La fila muestra primero cuántas escuchas esperan y de qué fechas; no se envía nada hasta que pulsas **Enviar pendientes**.
+**Ver…**, a su lado, lista esas escuchas (hora, artista, título, reproductor); solo las muestra y no permite borrar ninguna.
 
 ### 7f. Eliminar una escucha
 
@@ -294,8 +295,12 @@ Tu reproductor informó dos nombres distintos y ambos se enviaron tal cual. Lyri
 en sus propias estadísticas; para fusionarlos en Last.fm hay que editar allí los scrobbles.
 
 **¿Se pueden limpiar los nombres antes de enviarlos?**
-No. Si quieres eso, lo viable es una tabla de reglas que edite el usuario, no una búsqueda
-automática: mira cómo lo hace [Maloja](https://github.com/krateng/maloja).
+Sí, según un catálogo, no con reglas propias. En Last.fm, *Inteligente* (por omisión en
+instalaciones nuevas) envía el artista y el título como los escribe el catálogo de Last.fm para esa
+canción, y *Personalizado* te deja elegir el título, el artista o solo el primer artista acreditado
+(§4). Las instalaciones existentes siguen en *Sin procesar*; se cambia en Ajustes → Last.fm →
+*Reglas* → **Modo de coincidencia**. En ListenBrainz, *Coincidencia* usa la grafía de MusicBrainz
+(§7c). No hay una tabla de reglas de reemplazo propias.
 
 **¿Y las reproducciones de mi iPhone?**
 Lyrimuse nunca las envía a Last.fm; llegan allí mediante el propio scrobbling de Apple. Lyrimuse

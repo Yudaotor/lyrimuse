@@ -17,6 +17,23 @@ final class ListenBrainzBackfillService: ObservableObject {
 
     /// 子命令的一行结果,字段跟引擎 `lbBackfillOutcome` 的 JSON 一致(lbbackfill_test.go 对着这几行核)。
     struct Outcome: Decodable, Equatable {
+        /// 待补清单里的一条(`-dry-run -list` 才有,引擎 `lbBackfillItem`)。
+        struct Item: Decodable, Equatable {
+            var uts: Int64
+            var artist: String
+            var title: String
+            var album: String?
+            var player: String?
+
+            private enum CodingKeys: String, CodingKey {
+                case uts
+                case artist = "ar"
+                case title = "ti"
+                case album = "al"
+                case player = "p"
+            }
+        }
+
         var eligible = 0
         var oldest: Int64 = 0
         var newest: Int64 = 0
@@ -25,6 +42,7 @@ final class ListenBrainzBackfillService: ObservableObject {
         var rejected = 0
         var remaining = 0
         var abortedReason: String?
+        var items: [Item]?
 
         init() {}
 
@@ -37,6 +55,7 @@ final class ListenBrainzBackfillService: ObservableObject {
             case rejected
             case remaining
             case abortedReason
+            case items
         }
 
         // Go 那边带 omitempty 的字段缺 key 时不能 throw,一律 decodeIfPresent(同 ScrobbleBackfillService.Outcome)。
@@ -50,6 +69,7 @@ final class ListenBrainzBackfillService: ObservableObject {
             rejected = try c.decodeIfPresent(Int.self, forKey: .rejected) ?? 0
             remaining = try c.decodeIfPresent(Int.self, forKey: .remaining) ?? 0
             abortedReason = try c.decodeIfPresent(String.self, forKey: .abortedReason)
+            items = try c.decodeIfPresent([Item].self, forKey: .items)
         }
     }
 
@@ -67,6 +87,14 @@ final class ListenBrainzBackfillService: ObservableObject {
     @Published private(set) var busy = false
     @Published private(set) var running = false
     @Published private(set) var progress: Progress?
+    /// 「查看…」浮层的清单(按收听时刻从新到旧);nil = 正在读或没读过。
+    @Published private(set) var listedItems: [Outcome.Item]?
+    /// 读清单失败(子进程起不来、输出解不出)。
+    @Published private(set) var listFailed = false
+    /// 「查看…」浮层开着没有;`debug/listenbrainz-backfill?list=1` 也能开。
+    @Published var listPresented = false {
+        didSet { if listPresented, !oldValue { loadList() } }
+    }
     /// `debug/listenbrainz-backfill` 盖着的状态;nil = 照真的。
     @Published private(set) var debugPreview: ListenBrainzBackfillPreview?
 
@@ -119,8 +147,19 @@ final class ListenBrainzBackfillService: ObservableObject {
         }
         busy = true
         Task { @MainActor in
-            pending = await Self.run(dryRun: true, server: nil)
+            pending = await Self.run(dryRun: true, list: false, server: nil)
             finishBusy()
+        }
+    }
+
+    /// 读一次待补清单(空跑加 `-list`,不发请求)给「查看…」浮层。不占 busy:跟重数、补交各跑各的子进程,只读日志。
+    func loadList() {
+        listedItems = nil
+        listFailed = false
+        Task { @MainActor in
+            let out = await Self.run(dryRun: true, list: true, server: nil)
+            listedItems = out.map { ($0.items ?? []).reversed() }
+            listFailed = (out == nil)
         }
     }
 
@@ -142,14 +181,14 @@ final class ListenBrainzBackfillService: ObservableObject {
             }
         }
         Task { @MainActor in
-            let out = await Self.run(dryRun: false, server: server)
+            let out = await Self.run(dryRun: false, list: false, server: server)
             poll.cancel()
             progress = nil
             running = false
             lastRun = out
             lastRunFailed = (out == nil)
             refreshQueued = false
-            pending = await Self.run(dryRun: true, server: nil)
+            pending = await Self.run(dryRun: true, list: false, server: nil)
             finishBusy()
             logger.notice("""
                 listenbrainz backfill finished: accepted=\(out?.accepted ?? -1, privacy: .public) \
@@ -188,11 +227,12 @@ final class ListenBrainzBackfillService: ObservableObject {
         }
     }
 
-    private static func run(dryRun: Bool, server: ListenBrainzEndpoint?) async -> Outcome? {
+    private static func run(dryRun: Bool, list: Bool, server: ListenBrainzEndpoint?) async -> Outcome? {
         let path = LyrimusePaths.bundledEnginePath
         return await Task.detached(priority: .userInitiated) { () -> Outcome? in
             var args = [subcommand]
             if dryRun { args.append("-dry-run") }
+            if dryRun, list { args.append("-list") }
             var env = LyrimusePaths.engineProcessEnvironment()
             if let server, !dryRun {
                 args += ["-api-root", server.root, "-user", server.user]

@@ -1175,6 +1175,7 @@
 "在 ListenBrainz 上查看" = "Открыть на ListenBrainz";
 "在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Импортируйте историю Last.fm на сайте ListenBrainz; прослушивания за уже отправленные периоды могут записаться дважды";
 "在 Lyrimuse 中提交 Spotify" = "Отправлять Spotify из Lyrimuse";
+"在 MusicBrainz 上搜索" = "Искать на MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "В Telegram отправьте @BotFather команду /newbot, чтобы создать бота, и вставьте полученный токен в поле «Токен бота». Затем отправьте боту любое сообщение и откройте в браузере https://api.telegram.org/bot<ваш токен>/getUpdates — значение id в разделе chat и есть Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Создайте приложение на api.slack.com/apps (From scratch) и выберите рабочее пространство. Включите Incoming Webhooks, нажмите «Add New Webhook», выберите канал и после авторизации скопируйте Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "Найдена резервная копия Lyrimuse в iCloud";
@@ -3194,6 +3195,7 @@
 "自动对齐" = "Автовыравнивание";
 "自动导入失败，文件夹有变动时会重试" = "Автоимпорт не удался, повтор при изменении папки";
 "自动展开" = "Автораскрытие";
+"自动提交" = "Автоматическая отправка";
 "自动检查" = "Проверять автоматически";
 "自动检查更新" = "Автоматически проверять обновления";
 "自动识别" = "Автоопределение";

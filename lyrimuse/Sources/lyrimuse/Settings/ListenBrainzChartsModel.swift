@@ -711,9 +711,10 @@ final class ListenBrainzChartsModel: ObservableObject {
         }
     }
 
-    /// 展开行里一首歌的 MusicBrainz 录音页;没有录音 MBID 时 nil。
+    /// 展开行里一首歌的 MusicBrainz 录音页;没有录音 MBID 时按歌名 + 歌手去 MusicBrainz 搜。
     func artistTrackURL(period: ListeningChartPeriod, track: ArtistTopTracks.Track) -> URL? {
-        ListenBrainzStats.pageURL(entity: .recordings, mbid: recordingMBIDs[period.rawValue]?[track.artist + "\u{1F}" + track.name])
+        ListenBrainzStats.pageOrSearchURL(entity: .recordings, mbid: recordingMBIDs[period.rawValue]?[track.artist + "\u{1F}" + track.name],
+                                          name: track.name, artist: track.artist)
     }
 
     // MARK: - 头像、本机封面

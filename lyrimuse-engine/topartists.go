@@ -549,8 +549,8 @@ func avatarNameMatches(want, got string) bool {
 // Top10歌手"并推给状态中继——这块内容不需要实时,跟 weeklyDigest 一起在后台任务里跑
 // (runDigestsAsync),检查间隔大得多。复用跟 weeklyDigest
 // 同一套 Last.fm 凭证;推送还要求 StateRelayURL 已配置(数据要推给网页读的中继,没配这个推了也没地方读)。
-// 没连 Last.fm、或 Last.fm 歌手榜取不到(读接口被拒、网络错)时,身份缓存预热改走 ListenBrainz 歌手榜
-// (lbArtistIdentityWarm),网页推送照旧只走 Last.fm。
+// 没连 Last.fm、或 Last.fm 歌手榜取不到(读接口被拒、网络错)时,身份缓存预热和网页推送都改走 ListenBrainz 歌手榜
+// (lbArtistIdentityWarm)。
 func (p *poller) topArtistsDigest(now time.Time, env digestEnv) {
 	if env.cfg.LastfmUser == "" || env.cfg.lastfmBridgeAPIKey() == "" {
 		p.lbArtistIdentityWarm(now, env)
@@ -583,6 +583,12 @@ func (p *poller) topArtistsDigest(now time.Time, env digestEnv) {
 	if !relay {
 		return // 数据要推给网页读的中继;没配这个推了也没地方读
 	}
+	p.pushTopArtistsToRelay(now, env, entries, &p.topArtistsLastCheckedAt)
+}
+
+// pushTopArtistsToRelay 把一份歌手榜(Last.fm overall 或 ListenBrainz all_time)合并同人写法、截前 topArtistsN、配上头像推给中继。
+// lastChecked 是这条来源自己的节流时刻:额度用完时清零,到点后的第一轮重推。
+func (p *poller) pushTopArtistsToRelay(now time.Time, env digestEnv, entries []lastfmChartEntry, lastChecked *time.Time) {
 	merged := mergeAliasedArtists(entries)
 	if len(merged) > topArtistsN {
 		merged = merged[:topArtistsN]
@@ -615,7 +621,7 @@ func (p *poller) topArtistsDigest(now time.Time, env digestEnv) {
 		// 额度用完:交给主循环停推到 UTC 0 点,这次检查不算,到点后重推。别的失败不存状态,下个检查周期(至多 24h 后)自然重试。
 		p.noteRelayQuotaHit(err, now)
 		if p.relayQuotaHitPending.Load() != nil {
-			p.topArtistsLastCheckedAt = time.Time{}
+			*lastChecked = time.Time{}
 		}
 		return
 	}

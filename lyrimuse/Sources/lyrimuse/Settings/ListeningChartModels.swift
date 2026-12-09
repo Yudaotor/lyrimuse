@@ -54,7 +54,7 @@ struct ListeningChartEntry: Identifiable, Equatable, Codable {
     var previousRank: Int? = nil
     /// 歌曲榜、专辑榜:并进这一行的其它写法(见 ChartMerge)。老快照没有这个键,解码为 nil。
     var variants: [ChartRow]? = nil
-    /// ListenBrainz 这一行实体的 MBID(歌手 / 专辑组 / 录音),点开去它的页面;Last.fm 没有。
+    /// ListenBrainz 这一行实体的 MBID(歌手 / 专辑组 / 录音),点开去它的页面,没有时按名字去 MusicBrainz 搜;Last.fm 没有。
     var mbid: String? = nil
     /// ListenBrainz 歌手榜:引擎并进这一行的各写法和各自的 MBID(只有一种时 nil),歌手展开按它们归歌;Last.fm 没有。
     var artistNames: [String]? = nil

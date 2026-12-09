@@ -1203,6 +1203,10 @@ func runDeepLinkTests() {
                      .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(nil)), .debug(.listenBrainzBackfillRun),
                      .debug(.listenBrainzBackfill(.aborted))],
                     "debug: 补交本机记录当作待补几条 / 正在补交 / 补交完 / 中断 / 交还,action=run 真跑")
+        expectEqual([link("lyrimuse://debug/listenbrainz-backfill?list=1"), link("lyrimuse://debug/listenbrainz-backfill?list=0")],
+                    [.debug(.listenBrainzBackfillList(true)), .debug(.listenBrainzBackfillList(false))],
+                    "debug: 补交本机记录的「查看…」浮层开 / 关")
+        expectEqual(link("lyrimuse://debug/listenbrainz-backfill?list=maybe") == nil, true, "debug: 浮层开关认不出不认")
         expectEqual(link("lyrimuse://debug/listenbrainz-backfill?state=pending") == nil
                     && link("lyrimuse://debug/listenbrainz-backfill?state=pending&count=-1") == nil
                     && link("lyrimuse://debug/listenbrainz-backfill?state=pending&count=100001") == nil
@@ -1993,6 +1997,7 @@ func runDeepLinkTests() {
             .debug(.listenBrainzBackfill(.pending(count: 12))), .debug(.listenBrainzBackfill(.pending(count: 0))),
             .debug(.listenBrainzBackfill(.running)), .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(.aborted)),
             .debug(.listenBrainzBackfill(nil)), .debug(.listenBrainzBackfillRun),
+            .debug(.listenBrainzBackfillList(true)), .debug(.listenBrainzBackfillList(false)),
             .debug(.listenBrainzServices(.linked)), .debug(.listenBrainzServices(.unlinked)), .debug(.listenBrainzServices(nil)),
             .debug(.listenBrainzLove(.loved)), .debug(.listenBrainzLove(.unloved)), .debug(.listenBrainzLove(.failed)), .debug(.listenBrainzLove(nil)),
             .debug(.listenBrainzDelete(index: 3, confirm: false)), .debug(.listenBrainzDelete(index: 0, confirm: true)),

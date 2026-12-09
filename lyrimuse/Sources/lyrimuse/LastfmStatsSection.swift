@@ -1984,7 +1984,8 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                     Button(L10n.t("显示 10 首")) { artistShowsTen.insert(e.name) }.buttonStyle(.link)
                 }
                 if let entryURL {
-                    Button((stats.service == .lastfm ? L10n.t("在 Last.fm 上打开") : L10n.t("在 ListenBrainz 上打开")) + " ↗") {
+                    Button((stats.service == .lastfm ? L10n.t("在 Last.fm 上打开")
+                            : ListenBrainzStats.pageURL(entity: .artists, mbid: e.mbid) == nil ? L10n.t("在 MusicBrainz 上搜索") : L10n.t("在 ListenBrainz 上打开")) + " ↗") {
                         NSWorkspace.shared.open(entryURL)
                     }
                     .buttonStyle(.link)

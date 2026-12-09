@@ -392,6 +392,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 真跑一次补交(`debug/listenbrainz-backfill?action=run`),跟点「补交」走同一条路。只在 `debug/listenbrainz-server` 换上了
         /// 本机假服务器时才跑,引擎子命令也发往那里;没换就只记一行、不跑。
         case listenBrainzBackfillRun
+        /// 「补交本机记录」那一行的「查看…」浮层开 / 关(`debug/listenbrainz-backfill?list=1|0`),开时空跑读一次清单,不发请求。
+        case listenBrainzBackfillList(Bool)
         /// ListenBrainz 账号当作在网站上连着 / 没连 Spotify(`debug/listenbrainz-services?spotify=1|0`,`auto` = 交还并重查,nil)。
         /// 只改 App 内存,不发请求。见 `ListenBrainzServicesPreview`。
         case listenBrainzServices(ListenBrainzServicesPreview?)
@@ -1720,6 +1722,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.listenBrainzBackfillRun)
                 break
             }
+            if let raw = value("list") {
+                guard let on = Self.parseBool(raw) else { return nil }
+                self = .debug(.listenBrainzBackfillList(on))
+                break
+            }
             switch value("state")?.lowercased() {
             case "auto": self = .debug(.listenBrainzBackfill(nil))
             case "running": self = .debug(.listenBrainzBackfill(.running))
@@ -2635,6 +2642,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .listenBrainzBackfillRun:
                 components.path = "/listenbrainz-backfill"
                 components.queryItems = [URLQueryItem(name: "action", value: "run")]
+            case let .listenBrainzBackfillList(on):
+                components.path = "/listenbrainz-backfill"
+                components.queryItems = [URLQueryItem(name: "list", value: on ? "1" : "0")]
             case let .listenBrainzServices(preview):
                 components.path = "/listenbrainz-services"
                 components.queryItems = [URLQueryItem(name: "spotify", value: preview?.rawValue ?? "auto")]

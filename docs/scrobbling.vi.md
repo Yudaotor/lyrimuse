@@ -58,7 +58,7 @@ Xử lý duy nhất là dọn ký tự vô hình: khoảng trắng không ngắt
 
 Không có gì nhìn thấy được bị thay đổi: không đổi chữ hoa chữ thường, không đổi giữa chữ Hán phồn thể và giản thể, không bỏ tiêu đề phụ trong ngoặc, không tách tên nhiều nghệ sĩ. `PRINCE` vẫn là `PRINCE`, `無所謂` vẫn là `無所謂`, và `一口 (The Day You Left Me)` giữ nguyên tiêu đề phụ.
 
-Vì sao theo mặc định không tra cứu bên ngoài để “chuẩn hóa” tên:
+Vì sao bản đã cài từ trước vẫn ở *Nguyên bản* và *Thông minh* chỉ nhận mục đã có trong danh mục (§4):
 
 - Lyrimuse từng làm đúng như vậy. Khi kiểm tra một thư viện thật có khoảng 2.500 bài, có khoảng 200 tên nghệ sĩ bị viết lại, trong đó có `USA for Africa` → `Xtc Planet` và `LBI利比` → `Safehse`. Các lượt scrobble đã ghi vào trang nghệ sĩ công khai trên Last.fm thì không thể sửa lại về sau: cơ sở dữ liệu chỉnh sửa đã bị đóng băng.
 - Hướng dẫn scrobble của Last.fm nói hai lần: *“Do not use the corrections returned by the now playing service as input for the scrobble request, unless they have been explicitly approved by the user.”* (không dùng các chỉnh sửa do dịch vụ now playing trả về làm đầu vào cho yêu cầu scrobble, trừ khi người dùng đã chấp thuận rõ ràng). Cờ `autocorrect` của Last.fm
@@ -210,6 +210,7 @@ Gửi lại là an toàn vì ListenBrainz chỉ giữ một lượt nghe cho m�
 ### 7e. Gửi bù lượt nghe trên máy
 
 *Quy tắc* → **Gửi bù lượt nghe trên máy** gửi những lượt phát trong nhật ký cục bộ mà ListenBrainz chưa có: lượt ghi lúc tạm dừng gửi hoặc chưa có token, và lượt ghi vì Last.fm chưa kết nối hoặc scrobble thất bại. Bỏ qua bài thử nghiệm, bài ngắn hơn 30 giây (trừ khi bật *Gửi bài ngắn hơn 30 giây*), lượt phát từ trình phát đã tắt trong *Trình phát được gửi*, và lượt còn trong hàng đợi gửi lại hoặc kho lưu. Trước khi gửi, nó đọc các lượt nghe công khai của bạn trong cùng khoảng thời gian; lượt nghe cùng giây, hoặc cách nhau dưới 10 giây với cùng tên bài hoặc nghệ sĩ, được coi là đã có. Phần còn lại được gửi dưới dạng `import`, tối đa 1.000 lượt mỗi yêu cầu. Dòng này trước hết cho biết có bao nhiêu lượt đang chờ và từ những ngày nào; không gửi gì cho đến khi bạn bấm **Gửi bù**.
+Nút **Xem…** bên cạnh liệt kê các lượt nghe này (thời điểm, nghệ sĩ, tên bài, trình phát); chỉ để xem, không xóa được lượt nào.
 
 ### 7f. Xóa một lượt nghe
 
@@ -224,7 +225,7 @@ Có, đó là mặc định: không có gì được scrobble cho đến khi b�
 Trình phát của bạn báo hai tên khác nhau, và cả hai đều được gửi đúng như được báo. Lyrimuse gộp chúng trong thống kê của chính nó; muốn gộp trên Last.fm thì phải sửa các lượt scrobble ở đó.
 
 **Có thể làm sạch tên trước khi gửi không?**
-Không. Nếu bạn cần việc này, cách làm khả thi là một bảng quy tắc người dùng tự sửa được chứ không phải tra cứu tự động: xem cách [Maloja](https://github.com/krateng/maloja) làm.
+Có, nhưng theo danh mục chứ không theo quy tắc bạn tự viết. Trên Last.fm, *Thông minh* (mặc định khi cài mới) gửi nghệ sĩ và tên bài theo cách viết của bài này trong danh mục Last.fm, còn *Tùy chỉnh* cho bạn chọn đổi tên bài, đổi nghệ sĩ hay chỉ gửi nghệ sĩ đầu tiên (§4). Bản đã cài từ trước vẫn ở *Nguyên bản*; đổi trong Cài đặt → Last.fm → *Quy tắc* → **Chế độ khớp**. Trên ListenBrainz, *Khớp* dùng cách viết của MusicBrainz (§7c). Không có bảng quy tắc thay thế do bạn tự viết.
 
 **Còn lượt phát từ iPhone thì sao?**
 Lyrimuse không bao giờ gửi chúng lên Last.fm; chúng đến đó qua tính năng scrobble riêng của Apple. Lyrimuse đọc lại chúng để chúng hiện trong thống kê cùng với lượt phát trên máy Mac. Khi đã kết nối ListenBrainz, Lyrimuse còn chép chúng sang ListenBrainz, với `source` là `iphone`.

@@ -58,7 +58,7 @@ Uygulanan tek işlem görünmez karakter temizliğidir: bölünemez boşluklar v
 
 Görünen hiçbir şey değiştirilmez: büyük/küçük harf, Geleneksel ya da Basitleştirilmiş Çince, parantez içindeki alt başlıklar ve birden çok sanatçılı künyeler olduğu gibi kalır. `PRINCE` yine `PRINCE`, `無所謂` yine `無所謂` olarak kalır; `一口 (The Day You Left Me)` da alt başlığını korur.
 
-Adları “standart biçime getirmek” için saptanmış olarak neden dış bir sorgu yapılmıyor:
+Mevcut kurulumlar neden *Ham* modda kalıyor ve *Akıllı* neden yalnızca katalogda zaten olan bir girişi alıyor (§4):
 
 - Lyrimuse eskiden tam olarak bunu yapıyordu. Yaklaşık 2.500 parçalık gerçek bir arşivin denetiminde, aralarında `USA for Africa` → `Xtc Planet` ve `LBI利比` → `Safehse` de bulunan yaklaşık 200 yeniden yazılmış sanatçı adı çıktı. Herkese açık bir Last.fm sanatçı sayfasına yazılmış skroplamalar sonradan düzeltilemez; düzeltme veritabanı dondurulmuştur.
 - Last.fm’in skroplama kılavuzu bunu iki kez söyler: *“Do not use the corrections returned by the now playing service as input for the scrobble request, unless they have been explicitly approved by the user.”* (Kullanıcı açıkça onaylamadıkça, “now playing” hizmetinin döndürdüğü düzeltmeleri skroplama isteğinde girdi olarak kullanmayın.) `autocorrect` bayrağı ise [eski bir özellik olarak belgelenmiştir](https://support.last.fm/t/scrobbles-of-japanese-artists-getting-separated-by-romanization-of-their-name/119906).
@@ -202,6 +202,7 @@ Yeniden göndermek güvenlidir, çünkü ListenBrainz aynı kullanıcı, zaman d
 ### 7e. Yerel Dinlemeleri Sonradan Gönder
 
 *Kurallar* → **Yerel Dinlemeleri Sonradan Gönder**, yerel günlükteki dinlemelerden ListenBrainz’de henüz olmayanları gönderir: gönderim duraklatılmışken ya da jeton yokken yazılanlar ve Last.fm bağlı olmadığı ya da bir skroplama başarısız olduğu için yazılanlar. Test parçalarını, 30 saniyeden kısa parçaları (*30 Saniyeden Kısa Parçaları Gönder* açık değilse), *Gönderilecek Çalarlar*’da kapatılan çalarların dinlemelerini ve hâlâ kuyrukta ya da arşivde olanları atlar. Göndermeden önce aynı döneme ait herkese açık dinlemelerinizi okur; aynı saniyedeki ya da 10 saniye içinde aynı başlık veya sanatçıya sahip bir dinleme zaten var sayılır. Kalanlar `import` olarak, istek başına en fazla 1.000 dinleme halinde gönderilir. Satır önce kaç dinlemenin beklediğini ve hangi tarihlerden olduğunu gösterir; **Sonradan Gönder**’e tıklayana kadar hiçbir şey gönderilmez.
+Yanındaki **Görüntüle…** bu dinlemeleri listeler (zaman, sanatçı, başlık, çalar); yalnızca gösterir, hiçbirini silemezsiniz.
 
 ### 7f. Bir dinlemeyi silmek
 
@@ -216,7 +217,7 @@ Evet, saptanmış durum budur: Ayarlar’da Last.fm’i ya da ListenBrainz’i b
 Çalarınız iki farklı ad bildirdi ve ikisi de bildirildiği gibi gönderildi. Lyrimuse bunları kendi istatistiklerinde birleştirir; Last.fm’de birleştirmek için oradaki skroplamaları düzenlemeniz gerekir.
 
 **Adlar göndermeden önce düzeltilebilir mi?**
-Hayır. Bunu istiyorsanız işe yarayacak yol otomatik bir sorgu değil, kullanıcının düzenleyebildiği bir kural tablosudur; [Maloja](https://github.com/krateng/maloja) projesinin bunu nasıl yaptığına bakın.
+Evet, ama kendi yazdığınız kurallarla değil, bir kataloğa göre. Last.fm’de *Akıllı* (yeni kurulumlarda saptanmış) sanatçıyı ve başlığı bu parçanın Last.fm kataloğundaki yazılışıyla gönderir; *Özel* ile başlığın mı, sanatçının mı değişeceğini ya da yalnızca ilk sanatçının mı gönderileceğini seçersiniz (§4). Mevcut kurulumlar *Ham* modda kalır; bunu Ayarlar → Last.fm → *Kurallar* → **Eşleştirme Modu** bölümünden değiştirebilirsiniz. ListenBrainz’de *Eşleşme*, MusicBrainz’deki yazılışı kullanır (§7c). Kendi değiştirme kurallarınızı yazacağınız bir tablo yoktur.
 
 **iPhone’umdaki dinlemeler ne olacak?**
 Lyrimuse bunları hiçbir zaman Last.fm’e göndermez; oraya Apple’ın kendi skroplamasıyla ulaşırlar. Lyrimuse bunları geri okur, böylece istatistiklerde Mac’teki dinlemelerle birlikte görünürler. ListenBrainz bağlıysa onları `source` değeri `iphone` olacak şekilde ListenBrainz’e de kopyalar.

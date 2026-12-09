@@ -135,6 +135,34 @@ public enum ListenBrainzStats {
         }
     }
 
+    /// 没有 MBID 的行按名字去 MusicBrainz 搜。歌手走普通搜索(连别名、排序名一起搜);专辑组、录音走高级搜索,
+    /// 名字和歌手各是一个短语,不然歌手名会被当成歌名的一部分去搜。名字是空的 nil。
+    public static func searchURL(entity: Entity, name: String, artist: String) -> URL? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
+        let artist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        func phrase(_ field: String, _ value: String) -> String {
+            field + ":\"" + value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        }
+        var components = URLComponents(string: "https://musicbrainz.org/search")!
+        switch entity {
+        case .artists:
+            components.queryItems = [URLQueryItem(name: "type", value: "artist"), URLQueryItem(name: "query", value: name)]
+        case .releaseGroups, .recordings:
+            let field = entity == .recordings ? "recording" : "releasegroup"
+            let query = artist.isEmpty ? phrase(field, name) : phrase(field, name) + " AND " + phrase("artist", artist)
+            components.queryItems = [URLQueryItem(name: "type", value: entity == .recordings ? "recording" : "release_group"),
+                                     URLQueryItem(name: "method", value: "advanced"), URLQueryItem(name: "query", value: query)]
+        }
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        return components.url
+    }
+
+    /// 行点开去哪:有 MBID 去实体页(`pageURL`),没有就按名字搜(`searchURL`)。
+    public static func pageOrSearchURL(entity: Entity, mbid: String?, name: String, artist: String) -> URL? {
+        pageURL(entity: entity, mbid: mbid) ?? searchURL(entity: entity, name: name, artist: artist)
+    }
+
     // MARK: - 解析
 
     /// 榜单的一行。歌手榜 `artist` 是空串。

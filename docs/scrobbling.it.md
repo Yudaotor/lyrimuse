@@ -58,7 +58,7 @@ L’unica elaborazione applicata è la pulizia dei caratteri invisibili: gli spa
 
 Non cambia niente di visibile: né le maiuscole, né il cinese tradizionale rispetto al semplificato, né i sottotitoli tra parentesi, né i crediti con più artisti. `PRINCE` resta `PRINCE`, `無所謂` resta `無所謂`, e `一口 (The Day You Left Me)` mantiene il suo sottotitolo.
 
-Perché per impostazione predefinita non c’è una ricerca esterna che “normalizzi” i nomi:
+Perché le installazioni esistenti restano su *Originale* e perché *Smart* accetta solo una voce che il catalogo ha già (§4):
 
 - Lyrimuse faceva proprio questo. Un controllo su una libreria reale di circa 2.500 brani ha trovato circa 200 nomi di artista riscritti, tra cui `USA for Africa` → `Xtc Planet` e `LBI利比` → `Safehse`. Gli scrobble già scritti su una pagina artista pubblica di Last.fm non si possono correggere a posteriori: il database delle correzioni è congelato.
 - La guida allo scrobbling di Last.fm lo dice due volte: *“Do not use the corrections returned by the now playing service as input for the scrobble request, unless they have been explicitly approved by the user.”* (non usare le correzioni restituite dal servizio “in ascolto ora” come input della richiesta di scrobble, a meno che l’utente non le abbia approvate esplicitamente). Il suo flag `autocorrect` è [documentato come legacy](https://support.last.fm/t/scrobbles-of-japanese-artists-getting-separated-by-romanization-of-their-name/119906).
@@ -202,6 +202,7 @@ Reinviare è sicuro perché ListenBrainz tiene un solo ascolto per utente, orari
 ### 7e. Recupera ascolti locali
 
 *Regole* → **Recupera ascolti locali** invia gli ascolti del registro locale che ListenBrainz non ha ancora: quelli di quando l’invio era in pausa o mancava il token, e quelli annotati perché Last.fm non era collegato o uno scrobble non è riuscito. Salta i brani di prova, i brani sotto i 30 secondi (a meno che *Invia brani sotto i 30 secondi* sia attivo), gli ascolti dei player disattivati in *Player da inviare* e quelli ancora nella coda di reinvio o nell’archivio. Prima di inviare legge i tuoi ascolti pubblici dello stesso periodo; un ascolto allo stesso secondo, o entro 10 secondi con lo stesso titolo o artista, conta come già presente. Il resto parte come ascolti `import`, fino a 1000 per richiesta. La riga mostra prima quanti ascolti sono in attesa e di quali date; non viene inviato nulla finché non fai clic su **Recupera**.
+**Visualizza…**, accanto, elenca questi ascolti (ora, artista, titolo, player); serve solo a vederli e non permette di eliminarne nessuno.
 
 ### 7f. Eliminare un ascolto
 
@@ -216,7 +217,7 @@ Sì, è l’impostazione predefinita: non viene scrobblato nulla finché non col
 Il tuo player ha riportato due nomi diversi, ed entrambi sono stati inviati come riportati. Lyrimuse li unisce nelle sue statistiche; per unirli su Last.fm bisogna modificare lì gli scrobble.
 
 **Si possono ripulire i nomi prima dell’invio?**
-No. Se ti serve, la soluzione praticabile è una tabella di regole modificabile dall’utente invece di una ricerca automatica: guarda come fa [Maloja](https://github.com/krateng/maloja).
+Sì, in base a un catalogo, non con regole tue. Su Last.fm, *Smart* (predefinita nelle nuove installazioni) invia artista e titolo come li scrive il catalogo di Last.fm per quel brano, e *Personalizzato* ti fa scegliere il titolo, l’artista o solo il primo artista accreditato (§4). Le installazioni esistenti restano su *Originale*; si cambia in Impostazioni → Last.fm → *Regole* → **Modalità di associazione**. Su ListenBrainz, *Corrispondenza* usa la grafia di MusicBrainz (§7c). Non c’è una tabella di regole di sostituzione personali.
 
 **E gli ascolti dal mio iPhone?**
 Lyrimuse non li invia mai a Last.fm; ci arrivano tramite lo scrobbling di Apple. Lyrimuse li rilegge perché compaiano nelle sue statistiche insieme agli ascolti sul Mac. Con ListenBrainz collegato, li copia anche su ListenBrainz, con `source` impostato a `iphone`.

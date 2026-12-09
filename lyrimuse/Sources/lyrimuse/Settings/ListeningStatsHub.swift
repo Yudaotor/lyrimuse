@@ -74,7 +74,7 @@ protocol ListeningStatsSource: AnyObject {
     func chartPeriodName(_ period: ListeningChartPeriod) -> String
     /// 这一档一共多少次收听(卡底概况);不知道时 nil、不写。
     func listens(_ period: ListeningChartPeriod) -> Int?
-    /// 榜单一行在网上的页面(Last.fm 实体页 / ListenBrainz、MusicBrainz 页);没有时 nil,那一行不可点。
+    /// 榜单一行在网上的页面(Last.fm 实体页 / ListenBrainz、MusicBrainz 页,ListenBrainz 没有 MBID 的去 MusicBrainz 按名字搜);没有时 nil,那一行不可点。
     func chartEntryURL(kind: ListeningChartKind, entry: ListeningChartEntry) -> URL?
     /// 榜单一行能直接进 App 打开的目标(右键菜单),从本机缓存现算(`ChartAppLinksResolver`)。
     func appLinks(kind: ListeningChartKind, entry: ListeningChartEntry) -> ChartAppLinks?
@@ -119,7 +119,7 @@ protocol ListeningStatsSource: AnyObject {
     /// 按天计数正在同步(热力图卡底转圈);首次全量看 `dailyFullSyncing`。
     var dailySyncing: Bool { get }
     var dailySyncFailed: Bool { get }
-    /// 一首歌在网上的页面(那年今日、热力图点开那天的行);没有时 nil。
+    /// 一首歌在网上的页面(最近记录、那年今日、热力图点开那天的行;ListenBrainz 没有录音 MBID 的去 MusicBrainz 按名字搜);没有时 nil。
     func trackPageURL(_ track: ListeningRecentTrack) -> URL?
 }
 

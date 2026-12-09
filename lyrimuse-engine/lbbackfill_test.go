@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -296,6 +297,32 @@ func TestLBBackfillWithoutTokenSendsNothing(t *testing.T) {
 	}
 }
 
+// 「查看…」浮层的清单:待补的每一条(时刻、歌手、歌名、专辑、播放器),顺序同补交,已交的不列。
+func TestLBBackfillItemsListPendingListens(t *testing.T) {
+	setUpLBBackfill(t)
+	base := time.Now().Add(-2 * time.Hour).Unix()
+	appendListenFrom("", appleMusicBundleID, "A", "S1", "Al", base, 200, false)
+	appendListenFrom("", "", "B", "S2", "", base+300, 180, false)
+	appendListenFrom("", appleMusicBundleID, "C", "S3", "", base+600, 180, false)
+	if err := markLBBackfilled(pendingLBBackfillListens()[2:], "b"); err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(lbBackfillItems(pendingLBBackfillListens()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fmt.Sprintf(`[{"uts":%d,"ar":"A","ti":"S1","al":"Al","p":%q},{"uts":%d,"ar":"B","ti":"S2"}]`, base, appleMusicBundleID, base+300)
+	if string(b) != want {
+		t.Fatalf("items = %s\nwant %s", b, want)
+	}
+	if out := runLBBackfillCLI(context.Background(), lbBackfillTarget{}, true, true); len(out.Items) != 2 || out.Items[1].Title != "S2" {
+		t.Fatalf("-dry-run -list 应列出两条待补: %+v", out.Items)
+	}
+	if out := runLBBackfillCLI(context.Background(), lbBackfillTarget{}, true, false); out.Items != nil {
+		t.Fatalf("不带 -list 不列清单: %+v", out.Items)
+	}
+}
+
 func TestLBImportItemCarriesPlayerAndDuration(t *testing.T) {
 	item := lbImportItem(listenLogLine{UTS: 1700000000, AR: "A", TI: "T", AL: "Al", DUR: 201.4, P: appleMusicBundleID})
 	b, err := json.Marshal(item)
@@ -346,6 +373,15 @@ func TestLBBackfillOutcomeMatchesSwift(t *testing.T) {
 	}
 	for _, name := range []string{"total", "done"} {
 		want = append(want, "var "+name+": Int")
+	}
+	want = append(want, `"-list"`)
+	// 条目的键在 Swift 里写成 `case x = "键"`,或键跟属性同名时只写 `case 键`。
+	it := reflect.TypeOf(lbBackfillItem{})
+	for i := 0; i < it.NumField(); i++ {
+		key := strings.Split(it.Field(i).Tag.Get("json"), ",")[0]
+		if !strings.Contains(swift, `= "`+key+`"`) && !strings.Contains(swift, "case "+key+"\n") {
+			t.Fatalf("ListenBrainzBackfillService.swift is missing item key %s", key)
+		}
 	}
 	for _, w := range want {
 		if !strings.Contains(swift, w) {

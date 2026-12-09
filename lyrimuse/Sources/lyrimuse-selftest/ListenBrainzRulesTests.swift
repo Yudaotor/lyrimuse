@@ -80,7 +80,7 @@ func runListenBrainzRulesTests() {
     expectEqual(sourceHas(sourceBody("func runAgainstDebugServer() {", in: backfill),
                           "guard ListenBrainzStatsService.shared.debugServer != nil else {"), true,
                 "补交: 调试深链真跑只在本机假服务器上")
-    expectEqual(count(backfill, "decodeIfPresent(") == 8, true, "补交: 结果每个字段都 decodeIfPresent(Go 那边 omitempty 的缺 key 不 throw)")
+    expectEqual(count(backfill, "decodeIfPresent(") == 9, true, "补交: 结果每个字段都 decodeIfPresent(Go 那边 omitempty 的缺 key 不 throw)")
 
     let tab = app("lyrimuse/AccountLinkingTab.swift")
     expectEqual(sourceHas(tab, "excluded: features.listenBrainzExcludedBundles")
@@ -178,6 +178,15 @@ func runListenBrainzRulesTests() {
     expectEqual(sourceHas(rules, "if features.listenBrainzSubmit {\nlistenBrainzSubmitRules\n} else {")
                 && sourceHas(backfillRow, ".disabled(lbBackfill.busy || lbBackfill.debugPreview != nil || !features.listenBrainzSubmit)"), true,
                 "提交规则: 关着时规则四行换成提示、「补交」按钮置灰")
+    let backfillList = sourceBody("private struct ListenBrainzBackfillListView: View {", in: tab)
+    let backfillListRow = sourceBody("private struct ListenBrainzBackfillListRow: View {", in: tab)
+    expectEqual(sourceHas(backfillRow, #"Button(L10n.t("查看…")) { lbBackfill.listPresented = true } .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) { ListenBrainzBackfillListView(service: lbBackfill) }"#)
+                && sourceHas(sourceBody("func loadList() {", in: backfill), "let out = await Self.run(dryRun: true, list: true, server: nil)")
+                && sourceHas(backfill, #"if dryRun, list { args.append("-list") }"#)
+                && sourceHas(backfillListRow, "item.player.map(SongVersionsSheet.playerDisplayName)")
+                && sourceHas(backfillListRow, "AccountLinkingTab.listenTimeText(item.uts)")
+                && !(backfillList + backfillListRow).contains("Button") && !(backfillList + backfillListRow).contains("delete"), true,
+                "补交: 「查看…」浮层空跑加 -list 读清单,只读列出时刻、歌手、歌名、播放器,没有删除")
     let submitRules = sourceBody("private var listenBrainzSubmitRules: some View {", in: tab)
     expectEqual(["get: { features.listenBrainzWriteMode }", "get: { features.listenBrainzScrobblePoint }",
                  "get: { features.listenBrainzShortTracks }", "excluded: features.listenBrainzExcludedBundles"].allSatisfy { submitRules.contains($0) }

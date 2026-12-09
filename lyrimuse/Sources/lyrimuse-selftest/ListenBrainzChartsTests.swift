@@ -162,6 +162,29 @@ func runListenBrainzChartsTests() {
                     "实体页: 歌手、专辑组去 ListenBrainz,录音去 MusicBrainz")
         expectEqual(S.pageURL(entity: .artists, mbid: nil) == nil && S.pageURL(entity: .artists, mbid: "../x") == nil, true,
                     "实体页: 没有 MBID、不是 UUID 形状的不拼")
+        func query(_ url: URL?) -> [String: String] {
+            Dictionary(uniqueKeysWithValues: (url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? [])
+                .map { ($0.name, $0.value ?? "") })
+        }
+        expectEqual(query(S.searchURL(entity: .recordings, name: " Shape of You ", artist: "Ed Sheeran")),
+                    ["type": "recording", "method": "advanced", "query": "recording:\"Shape of You\" AND artist:\"Ed Sheeran\""],
+                    "实体页: 没有 MBID 的歌曲按歌名、歌手两个短语去 MusicBrainz 高级搜索")
+        expectEqual(query(S.searchURL(entity: .releaseGroups, name: "葉惠美", artist: "周杰倫")),
+                    ["type": "release_group", "method": "advanced", "query": "releasegroup:\"葉惠美\" AND artist:\"周杰倫\""],
+                    "实体页: 没有 MBID 的专辑按专辑组搜")
+        expectEqual(query(S.searchURL(entity: .artists, name: "Khalil Fong", artist: "")), ["type": "artist", "query": "Khalil Fong"],
+                    "实体页: 歌手走普通搜索(连别名一起搜)")
+        expectEqual(query(S.searchURL(entity: .recordings, name: "Say \"Hi\" \\ +1", artist: "")),
+                    ["type": "recording", "method": "advanced", "query": "recording:\"Say \\\"Hi\\\" \\\\ +1\""],
+                    "实体页: 没有歌手只写歌名短语,引号、反斜杠转义")
+        let plusQuery = S.searchURL(entity: .recordings, name: "C+ +1", artist: "").flatMap {
+            URLComponents(url: $0, resolvingAgainstBaseURL: false)?.percentEncodedQuery } ?? ""
+        expectEqual(plusQuery.contains("C%2B%20%2B1") && !plusQuery.contains("+"), true,
+                    "实体页: 加号编成 %2B(裸加号会被服务端当成空格)")
+        expectEqual(S.searchURL(entity: .recordings, name: "  ", artist: "x") == nil
+                    && S.pageOrSearchURL(entity: .artists, mbid: id, name: "x", artist: "")?.host == "listenbrainz.org"
+                    && S.pageOrSearchURL(entity: .artists, mbid: nil, name: "x", artist: "")?.path == "/search", true,
+                    "实体页: 名字是空的不搜;有 MBID 去实体页,没有才搜")
     }
 
     // ---- 收听时段的自然月 / 年 ----
@@ -245,6 +268,12 @@ func runListenBrainzChartsTests() {
         // 足迹数据从哪来:按天、按钟点读收听历史汇总(本地,比离线统计新),歌手地区读 artist-map,那年今日、点开那天读 listens(实时)。
         let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
         let charts = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
+        expectEqual(sourceHas(service, "return ListenBrainzStats.pageOrSearchURL(entity: entity, mbid: entry.mbid, name: entry.name, artist: entry.detail)")
+                    && sourceHas(service, "ListenBrainzStats.pageOrSearchURL(entity: .recordings, mbid: track.recordingMBID, name: track.title, artist: track.artist)")
+                    && sourceHas(charts, "ListenBrainzStats.pageOrSearchURL(entity: .recordings, mbid: recordingMBIDs[period.rawValue]?[track.artist + \"\\u{1F}\" + track.name], name: track.name, artist: track.artist)")
+                    && sourceHas(code("lyrimuse/LastfmStatsSection.swift"),
+                                 ": ListenBrainzStats.pageURL(entity: .artists, mbid: e.mbid) == nil ? L10n.t(\"在 MusicBrainz 上搜索\") : L10n.t(\"在 ListenBrainz 上打开\")"), true,
+                    "实体页: 榜单、最近记录、歌手展开里的歌,没有 MBID 时都点得开(去 MusicBrainz 搜)")
         expectEqual(sourceHas(service, "var dailyCounts: [String: Int] { history.dailyCounts }")
                     && sourceHas(service, "var hourlyCounts: [String: [Int]] { history.hourlyCounts }")
                     && sourceHas(service, "var footprintNaturalSpans: Bool { !chartsModel.localMode }")

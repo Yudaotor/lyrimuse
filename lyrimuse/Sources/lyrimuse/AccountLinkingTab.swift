@@ -1034,10 +1034,16 @@ struct AccountLinkingTab: View {
             if shown.running {
                 ProgressView().controlSize(.small)
             } else if let n = shown.pending, n > 0 {
-                Button(L10n.t("补交")) { lbBackfill.runBackfill() }
-                    .settingsGlassButtons()
-                    .buttonBorderShape(.capsule)
-                    .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil || !features.listenBrainzSubmit)
+                HStack(spacing: 6) {
+                    Button(L10n.t("查看…")) { lbBackfill.listPresented = true }
+                        .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) {
+                            ListenBrainzBackfillListView(service: lbBackfill)
+                        }
+                    Button(L10n.t("补交")) { lbBackfill.runBackfill() }
+                        .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil || !features.listenBrainzSubmit)
+                }
+                .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
             }
         }
     }
@@ -1247,6 +1253,11 @@ struct AccountLinkingTab: View {
                         }
                     }
                     .font(.caption)
+                    // 没连账号时照 Last.fm 欢迎卡列三行功能介绍(12 章决策 138)。
+                    if listenBrainzSavedToken.isEmpty {
+                        accountWelcomeFeatures(submitTitle: L10n.t("自动提交"))
+                            .padding(.top, 6)
+                    }
                 }
             }
             .onAppear {
@@ -2026,12 +2037,7 @@ struct AccountLinkingTab: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             // 一行放得下时每行不折、整块按最宽那行居中;放不下(德语等)时说明那列折行,不撑出卡片。
-            ViewThatFits(in: .horizontal) {
-                lastfmWelcomeFeatures(wraps: false)
-                    .fixedSize()
-                lastfmWelcomeFeatures(wraps: true)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            accountWelcomeFeatures(submitTitle: L10n.t("自动 Scrobble"))
             lastfmWelcomeActions
         }
         .frame(maxWidth: .infinity)
@@ -2338,11 +2344,22 @@ struct AccountLinkingTab: View {
         lastfmConnect.startBuiltin()
     }
 
-    /// 欢迎卡的三行说明。三列各自对齐(图标 / 名称 / 说明):标题长短不一,用 HStack 各排各的,说明会参差不齐。
+    /// 没连账号时的三行功能介绍(Last.fm 欢迎卡、ListenBrainz 账号卡 Token 那一行下面),第一行的名称两边各叫各的。
+    /// 一行放得下时每行不折、整块按最宽那行排;放不下(德语等)时说明那列折行,不撑出卡片。
+    private func accountWelcomeFeatures(submitTitle: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            lastfmWelcomeFeatures(submitTitle: submitTitle, wraps: false)
+                .fixedSize()
+            lastfmWelcomeFeatures(submitTitle: submitTitle, wraps: true)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// 三行说明。三列各自对齐(图标 / 名称 / 说明):标题长短不一,用 HStack 各排各的,说明会参差不齐。
     /// `wraps` = 说明那列可以折行(名称不折),各行按首行基线对齐。
-    private func lastfmWelcomeFeatures(wraps: Bool) -> some View {
+    private func lastfmWelcomeFeatures(submitTitle: String, wraps: Bool) -> some View {
         Grid(alignment: wraps ? .leadingFirstTextBaseline : .leading, horizontalSpacing: 10, verticalSpacing: 9) {
-            lastfmWelcomeRow(symbol: "music.note", title: L10n.t("自动 Scrobble"),
+            lastfmWelcomeRow(symbol: "music.note", title: submitTitle,
                              detail: L10n.t("各播放器中收听的歌曲均会记录"), wraps: wraps)
             lastfmWelcomeRow(symbol: "chart.bar", title: L10n.t("统计与榜单"),
                              detail: L10n.t("今日、近 7 天，以及收听最多的歌手和歌曲"), wraps: wraps)
@@ -3437,6 +3454,75 @@ struct AccountLinkingTab: View {
         if await config.save() {
             lastSavedAt = Date()
         }
+    }
+}
+
+/// ListenBrainz「补交本机记录」的「查看…」浮层:只读列出待补的收听(从新到旧),不能删。
+/// 删的是两边共用的本机收听日志,会连带改掉 Last.fm 的待补,所以这里只看不删(12 章决策 138)。
+private struct ListenBrainzBackfillListView: View {
+    @ObservedObject var service: ListenBrainzBackfillService
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L10n.t("待补交的收听"))
+                .font(.system(size: 13, weight: .semibold))
+            if let items = service.listedItems {
+                if items.isEmpty {
+                    Text(L10n.t("无待补交的收听")).font(.system(size: 12)).foregroundStyle(.secondary)
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                                ListenBrainzBackfillListRow(item: item)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 320)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if service.listFailed {
+                Text(L10n.t("加载失败")).font(.system(size: 12)).foregroundStyle(.secondary)
+            } else {
+                ProgressView().controlSize(.small).frame(maxWidth: .infinity)
+            }
+        }
+        .padding(14)
+        .frame(width: 380)
+    }
+}
+
+/// 待补清单的一行:封面(本机 enrich 缓存)、歌名、歌手 · 播放器、收听时刻。
+private struct ListenBrainzBackfillListRow: View {
+    let item: ListenBrainzBackfillService.Outcome.Item
+
+    var body: some View {
+        HStack(spacing: 10) {
+            CachedImage(url: EnrichCacheReader.coverURL(artist: item.artist, title: item.title, album: item.album ?? "")) {
+                ZStack {
+                    Color.primary.opacity(0.08)
+                    Image(systemName: "music.note")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: LastfmStatsSection.recentCoverSize, height: LastfmStatsSection.recentCoverSize)
+            .clipShape(RoundedRectangle(cornerRadius: LastfmStatsSection.recentCoverRadius, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title)
+                    .font(.system(size: 12))
+                    .lineLimit(1)
+                Text([item.artist, item.player.map(SongVersionsSheet.playerDisplayName) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Text(AccountLinkingTab.listenTimeText(item.uts))
+                .font(.system(size: 10.5))
+                .foregroundStyle(.tertiary)
+                .monospacedDigit()
+        }
+        .padding(.vertical, 5)
     }
 }
 

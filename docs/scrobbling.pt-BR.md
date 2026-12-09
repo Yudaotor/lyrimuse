@@ -81,7 +81,7 @@ Nada visível é alterado — nem maiúsculas e minúsculas, nem chinês tradici
 subtítulos entre parênteses, nem créditos com vários artistas. `PRINCE` continua `PRINCE`, `無所謂` continua
 `無所謂`, e `一口 (The Day You Left Me)` mantém o subtítulo.
 
-Por que, por padrão, não há busca externa para “normalizar” os nomes:
+Por que instalações existentes ficam em *Bruto* e por que *Inteligente* só aceita uma entrada que o catálogo já tem (§4):
 
 - O Lyrimuse fazia exatamente isso. Uma auditoria de uma biblioteca real de ~2.500 músicas encontrou cerca de 200
   nomes de artista reescritos, entre eles `USA for Africa` → `Xtc Planet` e `LBI利比` → `Safehse`.
@@ -278,6 +278,7 @@ Reenviar é seguro porque o ListenBrainz guarda uma só audição por usuário, 
 ### 7e. Enviar audições locais pendentes
 
 *Regras* → **Enviar audições locais pendentes** envia as reproduções do registro local que o ListenBrainz ainda não tem: as de quando o envio estava pausado ou sem token, e as registradas porque o Last.fm não estava conectado ou um scrobble falhou. Ficam de fora as músicas de teste, as músicas com menos de 30 segundos (a menos que *Enviar músicas com menos de 30 segundos* esteja ativado), as reproduções de players desativados em *Players enviados* e as que ainda estão na fila de reenvio ou no arquivo. Antes de enviar, lê as suas audições públicas do mesmo período; uma audição no mesmo segundo, ou a até 10 segundos com o mesmo título ou artista, conta como já existente. O resto vai como audições `import`, até 1.000 por requisição. A linha mostra primeiro quantas audições estão esperando e de quais datas; nada é enviado até você clicar em **Enviar pendentes**.
+**Ver…**, ao lado, lista essas audições (hora, artista, título, player); só mostra e não deixa apagar nenhuma.
 
 ### 7f. Apagar uma audição
 
@@ -296,8 +297,12 @@ O seu player informou dois nomes diferentes, e os dois foram enviados como infor
 nas próprias estatísticas; para mesclá-los no Last.fm, é preciso editar os scrobbles lá.
 
 **Os nomes podem ser limpos antes do envio?**
-Não. Se você quiser isso, a forma viável é uma tabela de regras editável pelo usuário, não uma consulta
-automática — veja como o [Maloja](https://github.com/krateng/maloja) faz.
+Sim, com base num catálogo, não com regras suas. No Last.fm, *Inteligente* (padrão em instalações
+novas) envia artista e título como o catálogo do Last.fm escreve essa música, e *Personalizado*
+deixa você escolher o título, o artista ou só o primeiro artista creditado (§4). Instalações
+existentes ficam em *Bruto*; mude em Ajustes → Last.fm → *Regras* → **Modo de correspondência**. No
+ListenBrainz, *Correspondência* usa a grafia do MusicBrainz (§7c). Não há uma tabela de regras de
+substituição próprias.
 
 **E as reproduções do meu iPhone?**
 O Lyrimuse nunca as envia ao Last.fm; elas chegam lá pelo scrobble da própria Apple. O Lyrimuse

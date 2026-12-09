@@ -3874,9 +3874,14 @@ func runLastfmTests() {
                     && sourceHas(sourceBody("private var lastfmKeyBadge: LastfmKeyBadge", in: tab), "builtinRejected: lastfmBuiltinKeyRejected,"), true,
                     "赞助说明(契约): 内置 key 已被拒时欢迎卡和说明卡只留赞助句,不再说一遍「还未开通 Pro」和「届时」;没被拒时状态句接赞助句")
         expectEqual(sourceHas(sourceBody("private var lastfmWelcomeContent: some View", in: tab),
-                              "ViewThatFits(in: .horizontal) { lastfmWelcomeFeatures(wraps: false) .fixedSize() lastfmWelcomeFeatures(wraps: true) .fixedSize(horizontal: false, vertical: true) }")
+                              #"accountWelcomeFeatures(submitTitle: L10n.t("自动 Scrobble"))"#)
+                    && sourceHas(sourceBody("private func accountWelcomeFeatures(submitTitle: String) -> some View", in: tab),
+                                 "ViewThatFits(in: .horizontal) { lastfmWelcomeFeatures(submitTitle: submitTitle, wraps: false) .fixedSize() lastfmWelcomeFeatures(submitTitle: submitTitle, wraps: true) .fixedSize(horizontal: false, vertical: true) }")
                     && sourceHas(sourceBody("private func lastfmWelcomeRow(", in: tab), ".lineLimit(wraps ? nil : 1)"), true,
                     "欢迎卡(契约): 三行说明一行放不下时说明那列折行,不撑出卡片")
+        expectEqual(sourceHas(sourceBody("private var listenBrainzFields: some View", in: tab),
+                              #"if listenBrainzSavedToken.isEmpty { accountWelcomeFeatures(submitTitle: L10n.t("自动提交")) .padding(.top, 6) }"#), true,
+                    "ListenBrainz 账号卡(契约): 没连账号时 Token 那一行下面照 Last.fm 欢迎卡列三行功能介绍")
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
                     && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
                     "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")

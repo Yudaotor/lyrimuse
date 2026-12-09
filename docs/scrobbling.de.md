@@ -58,7 +58,7 @@ Die einzige Verarbeitung ist das Bereinigen unsichtbarer Zeichen: Geschützte un
 
 Nichts Sichtbares wird verändert – weder Groß- und Kleinschreibung noch traditionelles oder vereinfachtes Chinesisch, weder Untertitel in Klammern noch Angaben mehrerer Künstler. `PRINCE` bleibt `PRINCE`, `無所謂` bleibt `無所謂`, und `一口 (The Day You Left Me)` behält seinen Untertitel.
 
-Warum es standardmäßig keine externe Abfrage gibt, um Namen zu „vereinheitlichen“:
+Warum bestehende Installationen bei *Original* bleiben und *Smart* nur einen Eintrag nimmt, den der Katalog schon führt (§4):
 
 - Genau das hat Lyrimuse früher getan. Eine Prüfung einer echten Bibliothek mit rund 2.500 Titeln fand etwa 200 umgeschriebene Künstlernamen, darunter `USA for Africa` → `Xtc Planet` und `LBI利比` → `Safehse`. Scrobbles, die bereits auf einer öffentlichen Last.fm-Künstlerseite stehen, lassen sich nachträglich nicht mehr korrigieren – die Korrekturdatenbank ist eingefroren.
 - Der Scrobbling-Leitfaden von Last.fm sagt gleich zweimal: *„Do not use the corrections returned by the now playing service as input for the scrobble request, unless they have been explicitly approved by the user.“* (Verwende die vom Now-Playing-Dienst zurückgegebenen Korrekturen nicht als Eingabe für die Scrobble-Anfrage, sofern der Nutzer sie nicht ausdrücklich bestätigt hat.) Das Flag `autocorrect` ist [als veraltet dokumentiert](https://support.last.fm/t/scrobbles-of-japanese-artists-getting-separated-by-romanization-of-their-name/119906).
@@ -202,6 +202,7 @@ Erneutes Senden ist sicher, weil ListenBrainz pro Nutzer, Zeitstempel und Titeln
 ### 7e. Lokale Wiedergaben nachtragen
 
 *Regeln* → **Lokale Wiedergaben nachtragen** sendet die Wiedergaben aus dem lokalen Protokoll, die ListenBrainz noch nicht hat: die aus der Zeit, in der das Senden pausiert oder kein Token gesetzt war, und die, die protokolliert wurden, weil Last.fm nicht verbunden war oder ein Scrobble fehlschlug. Ausgelassen werden Testtitel, Titel unter 30 Sekunden (außer *Titel unter 30 Sekunden senden* ist an), Wiedergaben von Playern, die in *Player zum Senden* ausgeschaltet sind, und Listens, die noch in der Warteschlange oder im Archiv liegen. Vor dem Senden liest es deine öffentlichen Listens aus demselben Zeitraum; eine Listen in derselben Sekunde, oder innerhalb von 10 Sekunden mit gleichem Titel oder Künstler, gilt als schon vorhanden. Der Rest geht als `import`-Listens hinaus, bis zu 1.000 pro Anfrage. Die Zeile zeigt zuerst, wie viele Listens warten und aus welchem Zeitraum; gesendet wird erst, wenn du auf **Nachtragen** klickst.
+**Anzeigen …** daneben listet diese Listens auf (Zeit, Künstler, Titel, Player); die Liste ist nur zum Ansehen, löschen lässt sich darin nichts.
 
 ### 7f. Eine Wiedergabe löschen
 
@@ -216,7 +217,7 @@ Ja, das ist der Standard – es wird nichts gescrobbelt, bis du in den Einstellu
 Dein Player hat zwei verschiedene Namen gemeldet, und beide wurden wie gemeldet übermittelt. Lyrimuse führt sie in seiner eigenen Statistik zusammen; um sie auf Last.fm zusammenzuführen, musst du die Scrobbles dort bearbeiten.
 
 **Können Namen vor dem Senden bereinigt werden?**
-Nein. Wenn du das möchtest, ist eine vom Nutzer bearbeitbare Regeltabelle der gangbare Weg statt einer automatischen Abfrage – sieh dir an, wie [Maloja](https://github.com/krateng/maloja) das löst.
+Ja – anhand eines Katalogs, nicht mit eigenen Regeln. Bei Last.fm sendet *Smart* (Standard bei Neuinstallationen) Künstler und Titel so, wie der Last.fm-Katalog diesen Titel schreibt; mit *Eigene* wählst du, ob der Titel, der Künstler oder nur der erste genannte Künstler angepasst wird (§4). Bestehende Installationen bleiben bei *Original*; ändern lässt sich das unter Einstellungen → Last.fm → *Regeln* → **Abgleichmodus**. Bei ListenBrainz übernimmt *Abgleich* die Schreibweise von MusicBrainz (§7c). Eine Tabelle mit eigenen Ersetzungsregeln gibt es nicht.
 
 **Was ist mit Wiedergaben auf meinem iPhone?**
 Lyrimuse übermittelt sie nie an Last.fm; sie gelangen über Apples eigenes Scrobbling dorthin. Lyrimuse liest sie zurück, damit sie in seiner Statistik neben den Wiedergaben auf dem Mac erscheinen. Ist ListenBrainz verbunden, kopiert Lyrimuse sie auch dorthin, mit `source` = `iphone`.
