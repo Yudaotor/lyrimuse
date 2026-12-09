@@ -1,6 +1,8 @@
-# LyrimuseがLast.fmにScrobbleするしくみ
+# LyrimuseがLast.fmとListenBrainzにScrobbleするしくみ
 
 *[English](scrobbling.md) · [简体中文](scrobbling.zh-CN.md) · **日本語** · [한국어](scrobbling.ko.md) · [Español](scrobbling.es.md) · [Français](scrobbling.fr.md) · [Deutsch](scrobbling.de.md) · [Italiano](scrobbling.it.md) · [Português (Brasil)](scrobbling.pt-BR.md) · [Tiếng Việt](scrobbling.vi.md) · [Русский](scrobbling.ru.md) · [Українська](scrobbling.uk.md) · [ไทย](scrobbling.th.md) · [Türkçe](scrobbling.tr.md) · [हिन्दी](scrobbling.hi.md)*
+
+Lyrimuseは再生をLast.fm、ListenBrainz、またはその両方に送信できます。再生をカウントするかどうかはどちらも§1のルールで決まり、プレーヤーから読み取った同じ再生状態をもとに送ります。Scrobbleのタイミング、短い曲のスイッチ、プレーヤーの一覧、マッチングモードはサービスごとに別々です。§2、§4、§5はLast.fmだけの話で、§7がListenBrainzです。
 
 ## 1. 再生がカウントされる条件
 
@@ -8,7 +10,7 @@
 
 | ルール | 値 |
 |---|---|
-| 十分な時間再生した | 曲の半分（上限240秒）。曲の長さが不明な場合は240秒。Last.fmに限り、より厳しいタイミングも選べます（§1b参照） |
+| 十分な時間再生した | 曲の半分（上限240秒）。曲の長さが不明な場合は240秒。サービスごとに、より遅いタイミングも選べます（§1b参照） |
 | 曲が十分に長い | `≥ 30s`（長さが不明な曲は通します）。オフにできます（§1a参照） |
 | 広告ではない | Spotifyの広告枠を検出してスキップします |
 
@@ -18,7 +20,7 @@
 
 ### 1a. 30秒未満の曲
 
-設定 → Last.fm → *ルール* → **30秒未満の曲をScrobble**（`scrobble_short_tracks`、デフォルトは**オフ**）。Last.fmのルール *"The track must be longer than 30 seconds"*（曲は30秒より長くなければならない）はクライアント側のルールです。サーバは短い曲を拒否せず、「短すぎる」という無視コードもありません。それでも主要なScrobbleクライアントはどれもこのルールを守っているため、Lyrimuseもデフォルトでは従います。オンにすると、短い曲も「半分再生」のルールを満たした時点でカウントされます（20秒の曲なら10秒）。これは**Last.fm専用**の設定です。短い曲はLast.fmにScrobbleされ（Last.fmの後から送信に使うローカルログにも記録されます）、ListenBrainzには一切送信されません。ListenBrainz側の動作はどちらの設定でも変わりません。
+設定 → Last.fm → *ルール* → **30秒未満の曲をScrobble**（`scrobble_short_tracks`、デフォルトは**オフ**）。Last.fmのルール *"The track must be longer than 30 seconds"*（曲は30秒より長くなければならない）はクライアント側のルールです。サーバは短い曲を拒否せず、「短すぎる」という無視コードもありません。それでも主要なScrobbleクライアントはどれもこのルールを守っているため、Lyrimuseもデフォルトでは従います。オンにすると、短い曲も「半分再生」のルールを満たした時点でカウントされます（20秒の曲なら10秒）。このスイッチはLast.fm専用です。ListenBrainzには別に**30秒未満の曲を送信**（§7b）があり、こちらもデフォルトはオフです。
 
 ### 1b. Scrobbleのタイミング
 
@@ -30,11 +32,11 @@
 | 75% / 90% | `75` / `90` | 曲の長さの75% / 90%を再生したとき。再生した時間だけで判定し、4分の上限はありません |
 | 曲の終わり | `end` | 曲を最後まで再生したとき。先送りした分はカウントしません |
 
-Last.fmのルールが下限なので、50%より低い設定はありません。これは**Last.fm専用**です。ListenBrainzとWebプッシュは引き続き50%の時点で送信し、選んだタイミングまで待つのはLast.fmへのScrobble（とLast.fmの後から送信に使うローカルログ）だけです。タイミングより前にスキップした曲はLast.fmに何も送りません。これは設定どおりの動作で、Scrobbleが失われたわけではありません。長さが不明な曲はデフォルトのルールに従います。
+Last.fmのルールが下限なので、50%より低い設定はありません。この設定はLast.fm専用です。ListenBrainzには同じ4つの選択肢を持つ**送信のタイミング**が別にあり（§7b）、Webリレーは常に50%の時点で送信します。タイミングより前にスキップした曲は、そのサービスに何も送りません。これは設定どおりの動作で、Scrobbleが失われたわけではありません。長さが不明な曲はデフォルトのルールに従います。
 
 *曲の終わり*は、曲が切り替わった時点で最後に観測した再生位置から判定します。終わりから12秒以内（短い曲は長さの10%以内）なら最後まで再生したとみなすので、プレーヤーのクロスフェードやギャップレス再生の切り替えでScrobbleが止められることはありません。
 
-## 2. 送信する内容
+## 2. Last.fmに送信する内容
 
 `track.scrobble` は履歴に恒久的な記録を書き込みます。`track.updateNowPlaying` は「再生中」の表示を設定するだけで、何も保存しません。
 
@@ -50,7 +52,7 @@ Last.fmのルールが下限なので、50%より低い設定はありません�
 
 ## 3. 書き換えないもの
 
-ListenBrainzへの送信、およびLast.fmの*すべて*モードと*最初のみ*モードでは、アーティスト名、曲名、アルバム名をプレーヤーが報告したとおりに送信します（Last.fmの*スマート*モードは、カタログの項目に合わせてアーティストと曲名を書き換えます。次の節を参照してください）。
+どちらのサービスでも*そのまま*（Raw）モードでは、アーティスト名、曲名、アルバム名をプレーヤーが報告したとおりに送信します。ListenBrainzのデフォルトの*スマート*モードもアーティスト名と曲名はそのままで、アルバム名末尾の ` - Single` / ` - EP` を外すだけです（Last.fmの*スマート*・*カスタム*モードとListenBrainzの*一致する項目*モードは名前を変えることがあります。§4と§7cを参照してください）。
 
 唯一行う処理は、目に見えない文字の整理です。ノーブレークスペースと全角スペースは通常のスペースに、ゼロ幅文字とBOMは削除、連続する空白は1つにまとめ、先頭と末尾の空白は取り除きます。これをしないと、目に見えないノーブレークスペース1つでLast.fm上に別のアーティストができてしまいます。
 
@@ -63,6 +65,8 @@ ListenBrainzへの送信、およびLast.fmの*すべて*モードと*最初の�
 - 調査したオープンソースのScrobbleクライアント9つ（Web Scrobbler、Pano Scrobbler、Navidrome、Maloja、rescrobbled、mpdscribble、mpdas、Koito、multi-scrobbler）のうち、デフォルトで外部の照会からアーティスト名を書き換えるものは1つもありません。
 
 ## 4. マッチングモード
+
+この節はLast.fmについてです。ListenBrainzのマッチングモードは別にあり、§7cで説明します。
 
 設定 → Last.fm → *ルール* → **マッチングモード**（`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` の `lastfm_match_mode`）：
 
@@ -115,7 +119,7 @@ ListenBrainzへの送信、およびLast.fmの*すべて*モードと*最初の�
 
 旧来のキーは引き続き読み込みますが、書き込みはしません。動作を変えずに移行します。`lastfm_scrobble_artist_mode` の `smart` → スマート、`all` → そのまま、`first` → 曲名「そのまま」・アーティスト「最初のみ」のカスタム。さらに古い真偽値 `lastfm_scrobble_first_artist_only=true` は `first` と同じ扱いです。
 
-## 5. Scrobbleが失敗した場合
+## 5. Last.fmへのScrobbleが失敗した場合
 
 正しい対応が異なるため、失敗は分類して扱います。以下の「記録する」とは、再生をローカルログに書き込むことです。ログの内容は、最近の再生の下にある「未送信N件」の隣の「後から送信」ボタンで手動で始める**後から送信**で、あとから送信できます。
 
@@ -136,10 +140,77 @@ Last.fmにはプレーヤーが報告した内容が届きます。そのため�
 
 Lyrimuseの中では、再生回数、ランキング、「N回目の再生」の数字でこれらを統合します。繁体字と簡体字の正規化、ローマ字表記の名前の別名、カタログ上のノイズの除去（`(Remastered 2014)`、`(feat. …)`、`(Explicit)`）、アーティストごとの別名表を使います。送信前ではなくローカルで統合するのは、ローカルでの誤った統合は再読み込みで元に戻せる一方、誤ったScrobbleは公開ページへの恒久的な編集になるからです。
 
-## 7. よくある質問
+## 7. ListenBrainz
+
+設定 → 連携サービス → ListenBrainz。ユーザートークンを貼り付けて接続します。Lyrimuseは保存する前にListenBrainzでトークンを確認します。再生をカウントするかどうかは§1に従います。以下の設定はListenBrainzだけのもので、変えてもLast.fmには影響しません。
+
+### 7a. 送信する内容
+
+最後まで聴いた再生は、`listened_at` の時刻付きで `single` として送信します。`playing_now` はプロフィールの「再生中」を表示するだけで、何も保存しません。
+
+| フィールド | 送信する条件 |
+|---|---|
+| `artist_name`、`track_name` | 常に |
+| `release_name` | プレーヤーがアルバムを報告したとき、またはApple Musicのカタログで見つかったとき |
+| `duration_ms` | わかる場合 |
+| `media_player`、`submission_client`、`submission_client_version`、`source` | 常に。`source` は `mac`、iPhoneから転送した再生は `iphone` |
+| `isrc` | プレーヤーがISRCを報告したとき、またはISRCを確認済みのとき |
+| `recording_mbid` | そのISRCがMusicBrainzのレコーディング1件だけに一致したとき、または*スマート*・*一致する項目*がレコーディングを見つけたとき（§7c） |
+| `artist_mbids`、`release_mbid` | *スマート*・*一致する項目*が見つけたとき（§7c） |
+| `spotify_id`、`origin_url`、`music_service` | この再生がSpotify（アプリまたはWebプレーヤー）だったときだけ |
+| `lyrics`、`lyrics_tr`、`lyrics_roma`、`lyrics_yrc` | キャッシュがあるとき：歌詞、翻訳、ローマ字、単語ごとのタイミング。1件の再生は10 KBまでなので、収まるまでこの並びの後ろから外します |
+| `cover_url`、`accent_color`、各サービスの曲へのリンク（`apple_music_url`、`spotify_url` など）、`cover_source`、`lyrics_source` | わかる場合。カスタム歌詞ソースのアートワークは送信せず、カスタムソースの名前は `plugin` とだけ送ります |
+| `progress_ms`、`progress_ts`、`playback_rate` | 再生位置。リアルタイムの進行バー用 |
+
+### 7b. ルール
+
+どれもListenBrainzのページにあります。最初のスイッチは接続カードに、残りは*ルール*にあります。キーは `lyrimuse-features.json` にあります。
+
+| 設定 | キー | デフォルト | 動作 |
+|---|---|---|---|
+| **ListenBrainzに再生を送信** | `listenbrainz_submit` | オン | オフにすると何も送信せず（「再生中」も送らない）、再送キューも止まります。送信のタイミングに達した再生は代わりにローカルログに記録され、オンに戻してから**このMacの記録を後から送信**（§7e）で送れます |
+| **送信のタイミング** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / 曲の終わり。判定は§1bと同じ |
+| **30秒未満の曲を送信** | `listenbrainz_short_tracks` | オフ | §1aと同じ |
+| **送信するプレーヤー** | `listenbrainz_excluded_bundles` | すべてのプレーヤー | ここでオフにしたプレーヤーはListenBrainzに何も送りません。Last.fmの「Scrobbleするプレーヤー」とは別です |
+| **マッチングモード** | `listenbrainz_write_mode` | スマート | §7c参照 |
+
+トークンがないときも、送信を一時停止しているときと同じように再生をローカルログに記録します。
+
+### 7c. マッチングモード
+
+| モード | 値 | 動作 |
+|---|---|---|
+| **スマート**（デフォルト） | `smart` | アーティスト名と曲名はそのまま、アルバム名から ` - Single` / ` - EP` を外します。このタグでListenBrainzが見つけたレコーディングの `recording_mbid` と `artist_mbids` を付け、アルバム名が一致すれば `release_mbid` も付けます |
+| 一致する項目 | `match` | スマートに加えて、アーティスト名、曲名、アルバム名をMusicBrainzの表記に置き換えます |
+| そのまま | `raw` | プレーヤーが報告したとおり。照会しません |
+
+照会にはListenBrainz自身の `GET /1/metadata/lookup/` を使い、トークン付きで最大3秒待ちます。結果は7日間、見つからなかった場合は1日間キャッシュします。タイムアウト、エラー、結果なし、またはアーティストと曲名の両方がタグと合わない結果のときは、報告されたとおりに送信します。ISRCがすでに別のレコーディングを指している場合はISRCを優先します。モードは実際に送信する時点で適用されるので、再送キューの再生も後から送信する再生も、その時点で選ばれているモードになります。送信済みの再生は変更しません。既存のインストールでもデフォルトはスマートです。
+
+### 7d. 送信が失敗した場合
+
+| 起きたこと | 対応 |
+|---|---|
+| 曲がまだ再生中 | 15秒、30秒、1分後に再試行し、その後は2分ごと |
+| 曲が終わった | 再送キュー（`lyrimuse-lb-retry.json`）に入れ、5分ごとに順番どおり再送 |
+| キューが1,000件を超えた | 古いものからアーカイブ（`lyrimuse-lb-unsent.jsonl`）に移し、キューが空になったら200件ずつ戻します |
+| ListenBrainzが内容そのものを拒否した（400 / 413） | 再試行しません。元の内容はアーカイブに残します |
+| トークンが拒否された（401 / 403） | 再生はキューで待ち、通知が出て、サイドバーのListenBrainzの行が赤くなります。新しいトークンで送信を再開します |
+| レート制限（429） | すべての送信が共通のクールダウンを待ちます：30秒、その後1、2、4、8分 |
+
+ListenBrainzはユーザー、時刻、曲名が同じ再生を1件しか保存しないので、再送しても安全です。実際には届いていて応答だけが失われた再生を再送しても、2件にはなりません。キューのいちばん古い再生が30分待つと、サイドバーの行がオレンジになります。
+
+### 7e. このMacの記録を後から送信
+
+*ルール* → **このMacの記録を後から送信**は、ローカルログの再生のうちListenBrainzにまだないものを送信します。送信の一時停止中やトークン未設定のときに記録されたものと、Last.fm未接続やScrobble失敗のときに記録されたものです。テスト曲、30秒未満の曲（**30秒未満の曲を送信**がオンの場合を除く）、「送信するプレーヤー」でオフにしたプレーヤーの再生、再送キューやアーカイブにまだある再生は送りません。送信前に同じ期間の公開されている再生を読み、同じ秒の再生、または10秒以内で曲名かアーティストが同じ再生は、すでにあるものとみなします。残りは `import` として、1回のリクエストで最大1,000件ずつ送ります。この行にはまず何件がどの日付から待っているかが表示され、**後から送信**をクリックするまで何も送りません。
+
+### 7f. 再生を削除する
+
+ListenBrainzのページの最近の再生で、再生を右クリックして**この再生を削除…**を選びます。Lyrimuseはトークン付きで `POST /1/delete-listen` を送り、その再生の時刻と `recording_msid` を渡します。ListenBrainzでは次の正時に削除され、Lyrimuse自身のカウントからはすぐに外れます。Last.fmにはScrobbleを削除する公開APIがないため、Last.fmのページにはこの項目はありません。
+
+## 8. よくある質問
 
 **ScrobbleなしでLyrimuseを使えますか？**
-はい、それがデフォルトです。設定 → Last.fmでLast.fmアカウントに接続するまで、何もScrobbleされません。歌詞とアートワークの取得はこれとは別で、アカウントの接続有無にかかわらず、アーティスト名と曲名を公開の歌詞プロバイダ（Netease、QQ、Kugou、LRCLIB、AMLL）に送信します。これらのソースは設定で絞り込んだり、無効にしたりできます。
+はい、それがデフォルトです。設定でLast.fmかListenBrainzに接続するまで、何もScrobbleされません。歌詞とアートワークの取得はこれとは別で、アカウントの接続有無にかかわらず、アーティスト名と曲名を公開の歌詞プロバイダ（Netease、QQ、Kugou、LRCLIB、AMLL）に送信します。これらのソースは設定で絞り込んだり、無効にしたりできます。
 
 **Last.fmのプロフィールに同じアーティストが2回表示されるのはなぜですか？**
 プレーヤーが2つの異なる名前を報告し、両方とも報告どおりに送信されたためです。Lyrimuseは自身の統計の中ではこれらを統合しますが、Last.fm上で統合するにはLast.fm側でScrobbleを編集する必要があります。
@@ -148,17 +219,22 @@ Lyrimuseの中では、再生回数、ランキング、「N回目の再生」�
 できません。それが必要な場合、現実的なのは自動の照会ではなく、ユーザが編集できるルール表の形です。[Maloja](https://github.com/krateng/maloja)のやり方を参考にしてください。
 
 **iPhoneでの再生はどうなりますか？**
-LyrimuseがそれらをLast.fmに送信することはありません。Apple自身のScrobbleの仕組みでLast.fmに届きます。Lyrimuseはそれを読み戻し、Macでの再生と並べて統計に表示します。
+LyrimuseがそれらをLast.fmに送信することはありません。Apple自身のScrobbleの仕組みでLast.fmに届きます。Lyrimuseはそれを読み戻し、Macでの再生と並べて統計に表示します。ListenBrainzに接続している場合は、`source` を `iphone` としてListenBrainzにもコピーします。
 
 **名前を書き換えずに、Last.fm上でアーティストを統合できますか？**
 APIではできません。Last.fmの `mbid` パラメータが識別するのは*曲*であってアーティストではないため、両方の名前をそのまま残しつつ「この2つの名前は同じ人物」と伝えるフィールドはありません。
 
 **ローカルの再生ログはScrobbleと重複しませんか？**
-重複しません。再生を記録するのは、Last.fmアカウントが接続されていないとき、または送信が失敗したときだけです。Last.fmに接続していて正常に動作していれば、ログは空のままです。
+重複しません。再生を記録するのは、Last.fmに接続していないかLast.fmへのScrobbleが失敗したとき、または再生が送信のタイミングに達した時点でListenBrainzが一時停止中か未接続のときだけです。記録はMacに残り、「後から送信」をクリックするまで送信されません。両方のサービスに接続していて正常に動作していれば、ログは空のままです。
 
 ---
 
 *実装：[`lyrimuse-engine/lastfm.go`](../lyrimuse-engine/lastfm.go)
 （`resolveScrobbleArtist`、`scrobble`、`updateNowPlaying`）、
 [`lyrimuse-engine/poller.go`](../lyrimuse-engine/poller.go)
-（`listenThreshold`、`recordFailedMirror`）。*
+（`listenThreshold`、`recordFailedMirror`）、
+[`lyrimuse-engine/lb.go`](../lyrimuse-engine/lb.go)（`lbMetaWith`、`submit`）、
+[`lyrimuse-engine/lbwritemode.go`](../lyrimuse-engine/lbwritemode.go)（`applyLBWriteMode`）、
+[`lyrimuse-engine/lbpending.go`](../lyrimuse-engine/lbpending.go)（`settleLBPending`）、
+[`lyrimuse-engine/lbretry.go`](../lyrimuse-engine/lbretry.go)、
+[`lyrimuse-engine/lbbackfill.go`](../lyrimuse-engine/lbbackfill.go)。*

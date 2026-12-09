@@ -1,6 +1,8 @@
-# Comment Lyrimuse scrobble vers Last.fm
+# Comment Lyrimuse scrobble vers Last.fm et ListenBrainz
 
 *[English](scrobbling.md) · [简体中文](scrobbling.zh-CN.md) · [日本語](scrobbling.ja.md) · [한국어](scrobbling.ko.md) · [Español](scrobbling.es.md) · **Français** · [Deutsch](scrobbling.de.md) · [Italiano](scrobbling.it.md) · [Português (Brasil)](scrobbling.pt-BR.md) · [Tiếng Việt](scrobbling.vi.md) · [Русский](scrobbling.ru.md) · [Українська](scrobbling.uk.md) · [ไทย](scrobbling.th.md) · [Türkçe](scrobbling.tr.md) · [हिन्दी](scrobbling.hi.md)*
+
+Lyrimuse peut envoyer vos écoutes à Last.fm, à ListenBrainz ou aux deux. Les règles du §1 décident si une écoute compte pour l’un ou l’autre, et les deux la reçoivent à partir de la même lecture du lecteur. Chaque service a son propre moment d’envoi, son interrupteur pour les morceaux courts, sa liste de lecteurs et son mode de correspondance. Les §2, §4 et §5 ne concernent que Last.fm ; le §7 concerne ListenBrainz.
 
 ## 1. Quand une écoute compte
 
@@ -8,7 +10,7 @@ Une écoute est envoyée dès que **toutes** ces conditions sont réunies :
 
 | Règle | Valeur |
 |---|---|
-| Écoutée assez longtemps | la moitié du morceau, plafonnée à 240 s, ou 240 s si la durée est inconnue. Seuils plus stricts pour Last.fm uniquement : voir §1b |
+| Écoutée assez longtemps | la moitié du morceau, plafonnée à 240 s, ou 240 s si la durée est inconnue. Chaque service peut attendre plus longtemps : voir §1b |
 | Morceau assez long | `≥ 30s` (les morceaux de durée inconnue sont acceptés). Désactivable : voir §1a |
 | Pas une publicité | Les coupures publicitaires de Spotify sont détectées et ignorées |
 
@@ -18,7 +20,7 @@ Ces seuils suivent les [règles de scrobbling de Last.fm](https://www.last.fm/ap
 
 ### 1a. Morceaux de moins de 30 secondes
 
-Réglages → Last.fm → *Règles* → **Scrobbler les morceaux de moins de 30 s** (`scrobble_short_tracks`, **désactivé** par défaut). La règle de Last.fm *« The track must be longer than 30 seconds »* (le morceau doit durer plus de 30 secondes) est une règle côté client : le serveur ne rejette pas les morceaux courts et n’a aucun code de refus « trop court ». Tous les scrobblers courants la respectent, et Lyrimuse aussi par défaut. Une fois l’option activée, les morceaux courts comptent dès qu’ils remplissent la règle de la moitié (un morceau de 20 secondes en demande 10). C’est un réglage **propre à Last.fm** : les morceaux courts sont scrobblés vers Last.fm (et notés dans le journal local qui alimente le rattrapage Last.fm), mais jamais envoyés à ListenBrainz, dont le comportement ne change pas dans un cas comme dans l’autre.
+Réglages → Last.fm → *Règles* → **Scrobbler les morceaux de moins de 30 s** (`scrobble_short_tracks`, **désactivé** par défaut). La règle de Last.fm *« The track must be longer than 30 seconds »* (le morceau doit durer plus de 30 secondes) est une règle côté client : le serveur ne rejette pas les morceaux courts et n’a aucun code de refus « trop court ». Tous les scrobblers courants la respectent, et Lyrimuse aussi par défaut. Une fois l’option activée, les morceaux courts comptent dès qu’ils remplissent la règle de la moitié (un morceau de 20 secondes en demande 10). Cet interrupteur ne concerne que Last.fm. ListenBrainz a le sien, **Envoyer les morceaux de moins de 30 s** (§7b), lui aussi désactivé par défaut.
 
 ### 1b. Moment du scrobble
 
@@ -30,11 +32,11 @@ Réglages → Last.fm → *Règles* → **Moment du scrobble** (`lastfm_scrobble
 | 75 % / 90 % | `75` / `90` | 75 % / 90 % de la durée du morceau ont été écoutés : seul le temps écouté compte, sans plafond de 4 minutes |
 | Fin du morceau | `end` | le morceau est lu jusqu’au bout ; avancer dans le morceau ne compte pas |
 
-La règle de Last.fm est un minimum, il n’existe donc aucun réglage sous 50 %. C’est un réglage **propre à Last.fm** : ListenBrainz et le relais web envoient toujours au point des 50 % ; seul le scrobble Last.fm (et le journal local qui alimente le rattrapage Last.fm) attend le point choisi. Un morceau passé avant ce point n’envoie rien à Last.fm : c’est le réglage qui fait son travail, pas un scrobble perdu. Les morceaux de durée inconnue suivent la règle par défaut.
+La règle de Last.fm est un minimum, il n’existe donc aucun réglage sous 50 %. Ce réglage ne concerne que Last.fm : ListenBrainz a son propre **Moment de l’envoi** avec les mêmes quatre choix (§7b), et le relais web envoie toujours au point des 50 %. Un morceau passé avant ce point n’envoie rien à ce service : c’est le réglage qui fait son travail, pas un scrobble perdu. Les morceaux de durée inconnue suivent la règle par défaut.
 
 *Fin du morceau* se juge sur la dernière position de lecture observée au changement de morceau : à moins de 12 secondes de la fin (10 % de la durée pour les morceaux courts), le morceau compte comme lu jusqu’au bout, si bien qu’un fondu enchaîné du lecteur ou une transition sans blanc ne bloque pas le scrobble.
 
-## 2. Ce qui est envoyé
+## 2. Ce qui est envoyé à Last.fm
 
 `track.scrobble` écrit l’entrée permanente dans votre historique ; `track.updateNowPlaying` affiche l’indicateur « en cours d’écoute » et n’enregistre rien.
 
@@ -50,7 +52,7 @@ Rien d’autre n’arrive à Last.fm. Son API accepte aussi `mbid`, `albumArtist
 
 ## 3. Ce qui n’est pas réécrit
 
-Par la voie ListenBrainz, et avec les modes *Tout* et *Premier seulement* de Last.fm, les noms d’artiste, de morceau et d’album sont envoyés exactement comme le lecteur les a indiqués. (Le mode *Intelligent* de Last.fm réécrit l’artiste et le morceau pour correspondre à l’entrée du catalogue : voir la section suivante.)
+En mode *Brut*, sur l’un ou l’autre service, les noms d’artiste, de morceau et d’album sont envoyés exactement comme le lecteur les a indiqués. Le mode *Intelligent* de ListenBrainz, celui par défaut, garde lui aussi l’artiste et le morceau tels quels et retire seulement ` - Single` / ` - EP` de l’album. (Les modes *Intelligent* et *Personnalisé* de Last.fm et le mode *Correspondance* de ListenBrainz peuvent modifier les noms : voir §4 et §7c.)
 
 Le seul traitement appliqué est le nettoyage des caractères invisibles : les espaces insécables et pleine chasse deviennent des espaces ordinaires, les caractères de largeur nulle et les BOM sont supprimés, les suites d’espaces sont réduites à une seule, et les espaces en début et en fin sont retirés. Sans cela, une espace insécable invisible crée une entité d’artiste distincte sur Last.fm.
 
@@ -63,6 +65,8 @@ Pourquoi il n’y a pas, par défaut, de recherche externe pour « normaliser 
 - Sur neuf scrobblers open source étudiés (Web Scrobbler, Pano Scrobbler, Navidrome, Maloja, rescrobbled, mpdscribble, mpdas, Koito, multi-scrobbler), aucun ne réécrit par défaut les noms d’artiste à partir d’une recherche externe.
 
 ## 4. Mode de correspondance
+
+Cette section concerne Last.fm. ListenBrainz a son propre mode de correspondance, décrit au §7c.
 
 Réglages → Last.fm → *Règles* → **Mode de correspondance** (`lastfm_match_mode` dans `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`) :
 
@@ -115,7 +119,7 @@ Tout échec de recherche (réseau, limite de débit, réponse mal formée, liste
 
 Les anciennes clés sont toujours lues mais plus écrites, et migrent sans changer le comportement : `lastfm_scrobble_artist_mode` fait correspondre `smart` → Intelligent, `all` → Brut, et `first` → Personnalisé avec Titre sur Brut et Artiste sur Premier seulement ; l’ancien booléen `lastfm_scrobble_first_artist_only=true` équivaut à `first`.
 
-## 5. Si un scrobble échoue
+## 5. Si un scrobble vers Last.fm échoue
 
 Les échecs sont classés, car la bonne réaction diffère. « L’enregistrer », ci-dessous, signifie que l’écoute est écrite dans un journal local, qu’un **rattrapage** (lancé à la main avec **Rattraper**, à côté du nombre d’« écoutes à envoyer » sous vos écoutes récentes) peut envoyer plus tard.
 
@@ -136,10 +140,77 @@ Last.fm reçoit ce que le lecteur a indiqué, donc une bibliothèque qui désign
 
 Dans Lyrimuse, le nombre d’écoutes, les classements et les numéros de « Écoute n° N » les fusionnent, grâce au rapprochement traditionnel/simplifié, aux alias de noms romanisés, au retrait du bruit de catalogue (`(Remastered 2014)`, `(feat. …)`, `(Explicit)`) et à une table d’alias par artiste. La fusion se fait en local plutôt qu’avant l’envoi, car une mauvaise fusion locale s’annule par une actualisation, alors qu’un mauvais scrobble est une modification permanente d’une page publique.
 
-## 7. Questions fréquentes
+## 7. ListenBrainz
+
+Réglages → Plateformes liées → ListenBrainz. Vous vous connectez en collant votre jeton utilisateur ; Lyrimuse le vérifie auprès de ListenBrainz avant de l’enregistrer. Le §1 décide si une écoute compte. Les réglages ci-dessous ne concernent que ListenBrainz : les modifier ne change rien pour Last.fm.
+
+### 7a. Ce qui est envoyé
+
+Une écoute terminée est envoyée comme écoute `single` avec son heure `listened_at`. `playing_now` affiche la ligne « en cours d’écoute » sur votre profil et n’enregistre rien.
+
+| Champ | Quand |
+|---|---|
+| `artist_name`, `track_name` | toujours |
+| `release_name` | quand le lecteur a indiqué un album, ou qu’un album a été trouvé dans le catalogue Apple Music |
+| `duration_ms` | quand elle est connue |
+| `media_player`, `submission_client`, `submission_client_version`, `source` | toujours ; `source` vaut `mac`, ou `iphone` pour les écoutes copiées depuis votre iPhone |
+| `isrc` | quand le lecteur a indiqué l’ISRC ou qu’il a été vérifié |
+| `recording_mbid` | quand cet ISRC correspond à un seul enregistrement MusicBrainz, ou quand *Intelligent* / *Correspondance* trouve l’enregistrement (§7c) |
+| `artist_mbids`, `release_mbid` | quand *Intelligent* / *Correspondance* les trouve (§7c) |
+| `spotify_id`, `origin_url`, `music_service` | seulement quand cette écoute a eu lieu sur Spotify, dans l’app ou le lecteur web |
+| `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | s’ils sont en cache : les paroles, la traduction, la romanisation et le minutage mot à mot. Une écoute ne peut pas dépasser 10 Ko, ils sont donc retirés en partant de la fin de cette liste jusqu’à ce qu’elle tienne |
+| `cover_url`, `accent_color`, liens vers le morceau (`apple_music_url`, `spotify_url`, etc.), `cover_source`, `lyrics_source` | quand ils sont connus. La pochette d’une source de paroles personnalisée n’est jamais envoyée, et le nom d’une source personnalisée est envoyé seulement comme `plugin` |
+| `progress_ms`, `progress_ts`, `playback_rate` | la position de lecture, pour les barres de progression en direct |
+
+### 7b. Règles
+
+Tout se trouve sur la page ListenBrainz : le premier interrupteur sur la carte de connexion, le reste sous *Règles*. Les clés sont dans `lyrimuse-features.json`.
+
+| Réglage | Clé | Par défaut | Effet |
+|---|---|---|---|
+| **Envoyer les écoutes à ListenBrainz** | `listenbrainz_submit` | activé | Désactivé : rien n’est envoyé, pas même « en cours d’écoute », et la file de renvoi attend. Chaque écoute qui atteint le moment d’envoi est notée dans le journal local ; réactivez-le puis utilisez **Rattraper les écoutes locales** (§7e) |
+| **Moment de l’envoi** | `listenbrainz_scrobble_point` | 50 % | 50 % / 75 % / 90 % / Fin du morceau, jugé comme au §1b |
+| **Envoyer les morceaux de moins de 30 s** | `listenbrainz_short_tracks` | désactivé | comme au §1a |
+| **Lecteurs à envoyer** | `listenbrainz_excluded_bundles` | tous | Un lecteur désactivé ici n’envoie rien à ListenBrainz. Distinct de *Lecteurs à scrobbler* côté Last.fm |
+| **Mode de correspondance** | `listenbrainz_write_mode` | Intelligent | voir §7c |
+
+Sans jeton, les écoutes sont notées dans le journal local comme lorsque l’envoi est suspendu.
+
+### 7c. Mode de correspondance
+
+| Mode | Valeur | Effet |
+|---|---|---|
+| **Intelligent** (par défaut) | `smart` | Artiste et titre tels quels, ` - Single` / ` - EP` retiré de l’album. L’enregistrement que ListenBrainz trouve pour ces tags ajoute `recording_mbid` et `artist_mbids`, plus `release_mbid` si le nom de l’album correspond |
+| Correspondance | `match` | Comme Intelligent, et l’artiste, le titre et l’album sont remplacés par la graphie de MusicBrainz |
+| Brut | `raw` | Exactement ce que le lecteur indique, sans recherche |
+
+La recherche passe par le `GET /1/metadata/lookup/` de ListenBrainz, avec votre jeton et 3 secondes au plus. Les résultats sont mis en cache 7 jours, ou 1 jour si rien n’a été trouvé. Un délai dépassé, une erreur, aucun résultat ou un résultat dont l’artiste et le titre diffèrent tous deux des tags : l’écoute part telle quelle. Si l’ISRC désigne déjà un autre enregistrement, l’ISRC l’emporte. Le mode s’applique au moment de l’envoi, donc les écoutes en file et le rattrapage utilisent le mode choisi à cet instant. Les écoutes déjà envoyées ne sont jamais modifiées. Intelligent est aussi le mode par défaut sur les installations existantes.
+
+### 7d. Si un envoi échoue
+
+| Ce qui s’est passé | Ce que nous faisons |
+|---|---|
+| Le morceau est encore en lecture | Nouvel essai après 15 s, 30 s et 1 min, puis toutes les 2 min |
+| Le morceau est terminé | L’écoute rejoint une file de renvoi (`lyrimuse-lb-retry.json`), renvoyée dans l’ordre toutes les 5 minutes |
+| La file dépasse 1 000 écoutes | Les plus anciennes passent dans une archive (`lyrimuse-lb-unsent.jsonl`) et reviennent, 200 à la fois, quand la file est vide |
+| ListenBrainz a refusé le contenu (400 / 413) | Pas de nouvel essai ; le contenu d’origine reste dans l’archive |
+| Jeton refusé (401 / 403) | Les écoutes attendent dans la file, une notification s’affiche et la ligne ListenBrainz de la barre latérale passe au rouge. Un nouveau jeton relance l’envoi |
+| Trop de requêtes (429) | Tous les envois respectent une pause commune : 30 s, puis 1, 2, 4 et 8 minutes |
+
+Renvoyer est sans risque, car ListenBrainz ne garde qu’une écoute par utilisateur, horodatage et titre : si une écoute est bien arrivée et que seule la réponse s’est perdue, le renvoi n’en crée pas une seconde. La ligne de la barre latérale passe à l’orange quand l’écoute la plus ancienne de la file attend depuis 30 minutes.
+
+### 7e. Rattraper les écoutes locales
+
+*Règles* → **Rattraper les écoutes locales** envoie les écoutes du journal local que ListenBrainz n’a pas encore : celles d’une période où l’envoi était suspendu ou sans jeton, et celles notées parce que Last.fm n’était pas connecté ou qu’un scrobble a échoué. Il ignore les morceaux de test, les morceaux de moins de 30 secondes (sauf si *Envoyer les morceaux de moins de 30 s* est activé), les écoutes des lecteurs désactivés dans *Lecteurs à envoyer* et celles qui sont encore dans la file de renvoi ou l’archive. Avant l’envoi, il lit vos écoutes publiques sur la même période ; une écoute à la même seconde, ou à moins de 10 secondes avec le même titre ou le même artiste, est considérée comme déjà présente. Le reste part en écoutes `import`, jusqu’à 1 000 par requête. La ligne indique d’abord combien d’écoutes attendent et de quelles dates ; rien n’est envoyé avant que vous cliquiez sur **Rattraper**.
+
+### 7f. Supprimer une écoute
+
+Sur la page ListenBrainz, faites un clic droit sur une écoute récente et choisissez **Supprimer cette écoute…**. Lyrimuse envoie `POST /1/delete-listen` avec l’heure de l’écoute et son `recording_msid`, en utilisant votre jeton. ListenBrainz la supprime à l’heure pile suivante ; Lyrimuse la retire tout de suite de ses propres comptes. Last.fm n’a pas d’API publique pour supprimer un scrobble, sa page n’a donc pas cette option.
+
+## 8. Questions fréquentes
 
 **Puis-je utiliser Lyrimuse sans scrobbler ?**
-Oui, c’est le comportement par défaut : rien n’est scrobblé tant que vous n’avez pas connecté de compte Last.fm dans Réglages → Last.fm. La recherche des paroles et des illustrations est indépendante : elle envoie le nom de l’artiste et du morceau aux sources de paroles publiques (Netease, QQ, Kugou, LRCLIB, AMLL), qu’un compte soit connecté ou non. Ces sources peuvent être restreintes ou désactivées dans les Réglages.
+Oui, c’est le comportement par défaut : rien n’est scrobblé tant que vous n’avez pas connecté Last.fm ou ListenBrainz dans les Réglages. La recherche des paroles et des illustrations est indépendante : elle envoie le nom de l’artiste et du morceau aux sources de paroles publiques (Netease, QQ, Kugou, LRCLIB, AMLL), qu’un compte soit connecté ou non. Ces sources peuvent être restreintes ou désactivées dans les Réglages.
 
 **Pourquoi le même artiste apparaît-il deux fois sur mon profil Last.fm ?**
 Votre lecteur a indiqué deux noms différents, et les deux ont été envoyés tels quels. Lyrimuse les fusionne dans ses propres statistiques ; pour les fusionner sur Last.fm, il faut y modifier les scrobbles.
@@ -148,17 +219,22 @@ Votre lecteur a indiqué deux noms différents, et les deux ont été envoyés t
 Non. Si vous le souhaitez, la forme viable est une table de règles modifiable par l’utilisateur plutôt qu’une recherche automatique : voyez comment [Maloja](https://github.com/krateng/maloja) s’y prend.
 
 **Et les écoutes de mon iPhone ?**
-Lyrimuse ne les envoie jamais à Last.fm ; elles y arrivent par le scrobbling propre à Apple. Lyrimuse les relit pour qu’elles figurent dans ses statistiques à côté des écoutes sur Mac.
+Lyrimuse ne les envoie jamais à Last.fm ; elles y arrivent par le scrobbling propre à Apple. Lyrimuse les relit pour qu’elles figurent dans ses statistiques à côté des écoutes sur Mac. Avec ListenBrainz connecté, il les copie aussi dans ListenBrainz, avec `source` à `iphone`.
 
 **Peut-on fusionner des artistes sur Last.fm sans réécrire les noms ?**
 Pas via l’API. Le paramètre `mbid` de Last.fm identifie un *morceau*, pas un artiste : aucun champ ne permet de dire « ces deux noms sont la même personne » en gardant les deux noms intacts.
 
 **Le journal d’écoute local fait-il doublon avec mes scrobbles ?**
-Non. Il n’enregistre une écoute que si aucun compte Last.fm n’est connecté, ou si un envoi a échoué. Avec Last.fm connecté et fonctionnel, il reste vide.
+Non. Il n’enregistre une écoute que si Last.fm n’est pas connecté ou qu’un scrobble a échoué, ou si ListenBrainz est suspendu ou non connecté au moment où l’écoute atteint son moment d’envoi. Ces lignes restent sur votre Mac jusqu’à ce que vous cliquiez sur Rattraper. Avec les deux services connectés et fonctionnels, il reste vide.
 
 ---
 
 *Implémentation : [`lyrimuse-engine/lastfm.go`](../lyrimuse-engine/lastfm.go)
 (`resolveScrobbleArtist`, `scrobble`, `updateNowPlaying`),
 [`lyrimuse-engine/poller.go`](../lyrimuse-engine/poller.go)
-(`listenThreshold`, `recordFailedMirror`).*
+(`listenThreshold`, `recordFailedMirror`),
+[`lyrimuse-engine/lb.go`](../lyrimuse-engine/lb.go) (`lbMetaWith`, `submit`),
+[`lyrimuse-engine/lbwritemode.go`](../lyrimuse-engine/lbwritemode.go) (`applyLBWriteMode`),
+[`lyrimuse-engine/lbpending.go`](../lyrimuse-engine/lbpending.go) (`settleLBPending`),
+[`lyrimuse-engine/lbretry.go`](../lyrimuse-engine/lbretry.go),
+[`lyrimuse-engine/lbbackfill.go`](../lyrimuse-engine/lbbackfill.go).*

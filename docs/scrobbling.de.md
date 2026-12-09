@@ -1,6 +1,8 @@
-# Wie Lyrimuse zu Last.fm scrobbelt
+# Wie Lyrimuse zu Last.fm und ListenBrainz scrobbelt
 
 *[English](scrobbling.md) · [简体中文](scrobbling.zh-CN.md) · [日本語](scrobbling.ja.md) · [한국어](scrobbling.ko.md) · [Español](scrobbling.es.md) · [Français](scrobbling.fr.md) · **Deutsch** · [Italiano](scrobbling.it.md) · [Português (Brasil)](scrobbling.pt-BR.md) · [Tiếng Việt](scrobbling.vi.md) · [Русский](scrobbling.ru.md) · [Українська](scrobbling.uk.md) · [ไทย](scrobbling.th.md) · [Türkçe](scrobbling.tr.md) · [हिन्दी](scrobbling.hi.md)*
+
+Lyrimuse kann deine Wiedergaben an Last.fm, an ListenBrainz oder an beide übermitteln. Ob eine Wiedergabe zählt, entscheiden für beide Dienste die Regeln in §1, und beide bekommen sie aus derselben Abfrage deines Players. Jeder Dienst hat seinen eigenen Sendezeitpunkt, seinen eigenen Schalter für kurze Titel, seine eigene Player-Liste und seinen eigenen Abgleichmodus. §2, §4 und §5 betreffen nur Last.fm; §7 beschreibt ListenBrainz.
 
 ## 1. Wann eine Wiedergabe zählt
 
@@ -8,7 +10,7 @@ Eine Wiedergabe wird übermittelt, sobald **alle** diese Bedingungen erfüllt si
 
 | Regel | Wert |
 |---|---|
-| Lange genug gehört | die Hälfte des Titels, höchstens 240 s – oder 240 s, wenn die Länge unbekannt ist. Strengere Zeitpunkte nur für Last.fm – siehe §1b |
+| Lange genug gehört | die Hälfte des Titels, höchstens 240 s – oder 240 s, wenn die Länge unbekannt ist. Jeder Dienst kann später senden – siehe §1b |
 | Titel ist lang genug | `≥ 30s` (Titel unbekannter Länge werden durchgelassen). Abschaltbar – siehe §1a |
 | Keine Werbung | Werbepausen bei Spotify werden erkannt und übersprungen |
 
@@ -18,7 +20,7 @@ Diese Schwellen entsprechen den [Scrobbling-Richtlinien von Last.fm](https://www
 
 ### 1a. Titel unter 30 Sekunden
 
-Einstellungen → Last.fm → *Regeln* → **Titel unter 30 Sekunden scrobbeln** (`scrobble_short_tracks`, standardmäßig **aus**). Die Last.fm-Regel *„The track must be longer than 30 seconds“* (der Titel muss länger als 30 Sekunden sein) ist eine clientseitige Regel – der Server lehnt kurze Titel nicht ab und hat keinen Ignorier-Code für „zu kurz“ –, und alle gängigen Scrobbler halten sich daran, also standardmäßig auch Lyrimuse. Schaltest du die Option ein, zählen kurze Titel, sobald sie die Hälfte-Regel erfüllen (ein 20-Sekunden-Titel braucht 10 Sekunden). Die Einstellung gilt **nur für Last.fm**: Kurze Titel werden zu Last.fm gescrobbelt (und im lokalen Protokoll vermerkt, aus dem das Nachreichen bei Last.fm schöpft), aber nie an ListenBrainz übermittelt, dessen Verhalten in beiden Fällen gleich bleibt.
+Einstellungen → Last.fm → *Regeln* → **Titel unter 30 Sekunden scrobbeln** (`scrobble_short_tracks`, standardmäßig **aus**). Die Last.fm-Regel *„The track must be longer than 30 seconds“* (der Titel muss länger als 30 Sekunden sein) ist eine clientseitige Regel – der Server lehnt kurze Titel nicht ab und hat keinen Ignorier-Code für „zu kurz“ –, und alle gängigen Scrobbler halten sich daran, also standardmäßig auch Lyrimuse. Schaltest du die Option ein, zählen kurze Titel, sobald sie die Hälfte-Regel erfüllen (ein 20-Sekunden-Titel braucht 10 Sekunden). Dieser Schalter gilt nur für Last.fm. ListenBrainz hat einen eigenen, **Titel unter 30 Sekunden senden** (§7b), ebenfalls standardmäßig aus.
 
 ### 1b. Scrobble-Zeitpunkt
 
@@ -30,11 +32,11 @@ Einstellungen → Last.fm → *Regeln* → **Scrobbeln bei** (`lastfm_scrobble_p
 | 75 % / 90 % | `75` / `90` | 75 % / 90 % der Titellänge gespielt wurden – nur die tatsächlich gespielte Zeit, ohne 4-Minuten-Grenze |
 | Titelende | `end` | der Titel bis zum Ende durchläuft; Vorspulen zählt nicht |
 
-Die Last.fm-Regel ist eine Untergrenze, deshalb gibt es keine Einstellung unter 50 %. Sie gilt **nur für Last.fm**: ListenBrainz und das Web-Relay übermitteln weiterhin bei 50 %; nur der Last.fm-Scrobble (und das lokale Protokoll, aus dem das Nachreichen bei Last.fm schöpft) wartet auf den gewählten Zeitpunkt. Ein Titel, der vor diesem Zeitpunkt übersprungen wird, sendet nichts an Last.fm – das ist die Einstellung, die ihre Arbeit tut, kein verlorener Scrobble. Titel unbekannter Länge folgen der Standardregel.
+Die Last.fm-Regel ist eine Untergrenze, deshalb gibt es keine Einstellung unter 50 %. Diese Einstellung gilt nur für Last.fm: ListenBrainz hat ein eigenes **Senden bei** mit denselben vier Optionen (§7b), und das Web-Relay übermittelt immer bei 50 %. Ein Titel, der vor dem Zeitpunkt übersprungen wird, sendet nichts an diesen Dienst – das ist die Einstellung, die ihre Arbeit tut, kein verlorener Scrobble. Titel unbekannter Länge folgen der Standardregel.
 
 *Titelende* wird beim Titelwechsel anhand der zuletzt beobachteten Wiedergabeposition beurteilt: Innerhalb von 12 Sekunden vor dem Ende (bei kurzen Titeln 10 % der Länge) gilt der Titel als durchgespielt, sodass Überblenden im Player oder ein lückenloser Übergang den Scrobble nicht zurückhält.
 
-## 2. Was gesendet wird
+## 2. Was an Last.fm gesendet wird
 
 `track.scrobble` schreibt den dauerhaften Eintrag in deinen Verlauf; `track.updateNowPlaying` setzt die Anzeige „hört gerade“ und speichert nichts.
 
@@ -50,7 +52,7 @@ Sonst erreicht nichts Last.fm. Die API akzeptiert bei einem Scrobble auch `mbid`
 
 ## 3. Was nicht umgeschrieben wird
 
-Auf dem Weg zu ListenBrainz sowie in den Last.fm-Modi *Alle* und *Nur erster* werden Künstler-, Titel- und Albumnamen genau so übermittelt, wie der Player sie gemeldet hat. (Der Last.fm-Modus *Smart* schreibt Künstler und Titel passend zum Katalogeintrag um – siehe nächster Abschnitt.)
+Im Modus *Original* werden bei beiden Diensten Künstler-, Titel- und Albumnamen genau so übermittelt, wie der Player sie gemeldet hat. Der Standardmodus *Smart* von ListenBrainz lässt Künstler und Titel ebenfalls unverändert und entfernt nur ` - Single` / ` - EP` aus dem Album. (Die Last.fm-Modi *Smart* und *Eigene* sowie der ListenBrainz-Modus *Abgleich* können die Namen ändern – siehe §4 und §7c.)
 
 Die einzige Verarbeitung ist das Bereinigen unsichtbarer Zeichen: Geschützte und vollbreite Leerzeichen werden zu normalen Leerzeichen, Nullbreitenzeichen und BOMs werden entfernt, mehrere Leerzeichen hintereinander werden zu einem zusammengefasst, und Leerzeichen am Anfang und Ende werden abgeschnitten. Ohne diesen Schritt legt ein unsichtbares geschütztes Leerzeichen auf Last.fm einen eigenen Künstlereintrag an.
 
@@ -63,6 +65,8 @@ Warum es standardmäßig keine externe Abfrage gibt, um Namen zu „vereinheitli
 - Von neun untersuchten Open-Source-Scrobblern (Web Scrobbler, Pano Scrobbler, Navidrome, Maloja, rescrobbled, mpdscribble, mpdas, Koito, multi-scrobbler) schreibt keiner standardmäßig Künstlernamen anhand einer externen Abfrage um.
 
 ## 4. Abgleichmodus
+
+Dieser Abschnitt betrifft Last.fm. ListenBrainz hat einen eigenen Abgleichmodus, beschrieben in §7c.
 
 Einstellungen → Last.fm → *Regeln* → **Abgleichmodus** (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
@@ -115,7 +119,7 @@ Jeder Fehler bei der Abfrage (Netzwerk, Ratenlimit, fehlerhafte Antwort, nicht e
 
 Die alten Schlüssel werden weiterhin gelesen, aber nicht mehr geschrieben, und ohne Verhaltensänderung übernommen: `lastfm_scrobble_artist_mode` ordnet `smart` → Smart, `all` → Original und `first` → Eigene zu, mit Titel auf Original und Künstler auf Nur erster; der ältere Boolesche Wert `lastfm_scrobble_first_artist_only=true` entspricht `first`.
 
-## 5. Wenn ein Scrobble fehlschlägt
+## 5. Wenn ein Scrobble an Last.fm fehlschlägt
 
 Fehler werden eingeordnet, weil die richtige Reaktion jeweils eine andere ist. „Vermerken“ heißt unten, dass die Wiedergabe in ein lokales Protokoll geschrieben wird, aus dem ein **Nachreichen** – manuell gestartet mit **Nachtragen** neben der Zahl „zu übermittelnder Wiedergaben“ unter deinen letzten Wiedergaben – sie später übermitteln kann.
 
@@ -136,10 +140,77 @@ Last.fm erhält, was der Player gemeldet hat. Eine Bibliothek, die dieselbe Pers
 
 Innerhalb von Lyrimuse werden sie bei Wiedergabezahlen, Charts und „Wiedergabe #N“-Angaben zusammengeführt – über das Angleichen von traditionellem und vereinfachtem Chinesisch, Aliasse für romanisierte Namen, das Entfernen von Katalogzusätzen (`(Remastered 2014)`, `(feat. …)`, `(Explicit)`) und eine Alias-Tabelle pro Künstler. Zusammengeführt wird lokal statt vor dem Übermitteln, weil eine falsche lokale Zusammenführung mit einer Aktualisierung behoben ist, ein falscher Scrobble dagegen eine dauerhafte Änderung an einer öffentlichen Seite ist.
 
-## 7. Häufige Fragen
+## 7. ListenBrainz
+
+Einstellungen → Verknüpfte Dienste → ListenBrainz. Du verbindest dich, indem du dein Benutzer-Token einfügst; Lyrimuse prüft es bei ListenBrainz, bevor es gespeichert wird. Ob eine Wiedergabe zählt, regelt §1. Die Einstellungen unten gehören nur zu ListenBrainz, Last.fm bleibt davon unberührt.
+
+### 7a. Was gesendet wird
+
+Eine beendete Wiedergabe geht als `single`-Listen mit ihrer `listened_at`-Zeit hinaus. `playing_now` setzt die „Läuft gerade“-Zeile in deinem Profil und speichert nichts.
+
+| Feld | Wann |
+|---|---|
+| `artist_name`, `track_name` | immer |
+| `release_name` | wenn der Player ein Album gemeldet hat oder eines im Apple-Music-Katalog gefunden wurde |
+| `duration_ms` | wenn bekannt |
+| `media_player`, `submission_client`, `submission_client_version`, `source` | immer; `source` ist `mac`, oder `iphone` für Wiedergaben, die von deinem iPhone übernommen wurden |
+| `isrc` | wenn der Player die ISRC gemeldet hat oder sie geprüft wurde |
+| `recording_mbid` | wenn diese ISRC genau eine MusicBrainz-Aufnahme trifft, oder wenn *Smart* / *Abgleich* die Aufnahme findet (§7c) |
+| `artist_mbids`, `release_mbid` | wenn *Smart* / *Abgleich* sie findet (§7c) |
+| `spotify_id`, `origin_url`, `music_service` | nur wenn diese Wiedergabe auf Spotify lief, in der App oder im Web-Player |
+| `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | wenn im Cache: Liedtext, Übersetzung, Umschrift und Wort-Timing. Eine Listen darf höchstens 10 KB groß sein, deshalb fallen sie vom Ende dieser Liste her weg, bis sie passt |
+| `cover_url`, `accent_color`, Links zum Song (`apple_music_url`, `spotify_url` usw.), `cover_source`, `lyrics_source` | wenn bekannt. Das Cover einer eigenen Liedtextquelle wird nie gesendet, und der Name einer eigenen Quelle nur als `plugin` |
+| `progress_ms`, `progress_ts`, `playback_rate` | die Wiedergabeposition, für Live-Fortschrittsbalken |
+
+### 7b. Regeln
+
+Alles steht auf der ListenBrainz-Seite: der erste Schalter auf der Verbindungskarte, der Rest unter *Regeln*. Die Schlüssel stehen in `lyrimuse-features.json`.
+
+| Einstellung | Schlüssel | Standard | Wirkung |
+|---|---|---|---|
+| **Wiedergaben an ListenBrainz senden** | `listenbrainz_submit` | an | Aus: Es wird nichts gesendet, auch kein „Läuft gerade“, und die Warteschlange zum erneuten Senden ruht. Jede Wiedergabe, die den Sendezeitpunkt erreicht, landet stattdessen im lokalen Protokoll; schalte es wieder ein und nutze **Lokale Wiedergaben nachtragen** (§7e) |
+| **Senden bei** | `listenbrainz_scrobble_point` | 50 % | 50 % / 75 % / 90 % / Titelende, beurteilt wie in §1b |
+| **Titel unter 30 Sekunden senden** | `listenbrainz_short_tracks` | aus | wie in §1a |
+| **Player zum Senden** | `listenbrainz_excluded_bundles` | alle Player | Ein hier ausgeschalteter Player sendet nichts an ListenBrainz. Getrennt von *Player zum Scrobbeln* bei Last.fm |
+| **Abgleichmodus** | `listenbrainz_write_mode` | Smart | siehe §7c |
+
+Ohne Token landen Wiedergaben genauso im lokalen Protokoll wie bei pausiertem Senden.
+
+### 7c. Abgleichmodus
+
+| Modus | Wert | Wirkung |
+|---|---|---|
+| **Smart** (Standard) | `smart` | Künstler und Titel wie gemeldet, ` - Single` / ` - EP` aus dem Album entfernt. Die Aufnahme, die ListenBrainz zu diesen Tags findet, ergänzt `recording_mbid` und `artist_mbids`, dazu `release_mbid`, wenn der Albumname passt |
+| Abgleich | `match` | Wie Smart, zusätzlich werden Künstler, Titel und Album durch die MusicBrainz-Schreibweise ersetzt |
+| Original | `raw` | Genau das, was der Player meldet, ohne Abfrage |
+
+Abgefragt wird ListenBrainz’ eigenes `GET /1/metadata/lookup/`, mit deinem Token und höchstens 3 Sekunden Wartezeit. Ergebnisse werden 7 Tage zwischengespeichert, 1 Tag, wenn nichts gefunden wurde. Bei Zeitüberschreitung, Fehler, keinem Ergebnis oder einem Ergebnis, bei dem Künstler und Titel beide von den Tags abweichen, geht die Listen unverändert hinaus. Zeigt die ISRC bereits auf eine andere Aufnahme, gilt die ISRC. Der Modus wird erst beim tatsächlichen Senden angewandt, Listens in der Warteschlange und beim Nachtragen nutzen also den Modus, der in diesem Moment gewählt ist. Bereits übermittelte Listens werden nie geändert. Smart ist auch bei bestehenden Installationen der Standard.
+
+### 7d. Wenn eine Übermittlung fehlschlägt
+
+| Was passiert ist | Was wir tun |
+|---|---|
+| Der Titel läuft noch | Neuer Versuch nach 15 s, 30 s und 1 min, danach alle 2 min |
+| Der Titel ist vorbei | Die Listen kommt in eine Warteschlange (`lyrimuse-lb-retry.json`), die alle 5 Minuten der Reihe nach erneut gesendet wird |
+| Die Warteschlange hat mehr als 1.000 Listens | Die ältesten wandern in ein Archiv (`lyrimuse-lb-unsent.jsonl`) und kommen, 200 auf einmal, zurück, sobald die Warteschlange leer ist |
+| ListenBrainz hat den Inhalt abgelehnt (400 / 413) | Kein neuer Versuch; die ursprünglichen Daten bleiben im Archiv |
+| Token abgelehnt (401 / 403) | Listens warten in der Warteschlange, eine Mitteilung erscheint und die ListenBrainz-Zeile in der Seitenleiste wird rot. Ein neues Token setzt das Senden fort |
+| Zu viele Anfragen (429) | Alle Übermittlungen warten eine gemeinsame Pause ab: 30 s, dann 1, 2, 4 und 8 Minuten |
+
+Erneutes Senden ist sicher, weil ListenBrainz pro Nutzer, Zeitstempel und Titelname nur eine Listen speichert: Ist eine Listen angekommen und nur die Antwort verloren gegangen, entsteht beim erneuten Senden keine zweite. Die Zeile in der Seitenleiste wird orange, sobald die älteste Listen in der Warteschlange 30 Minuten gewartet hat.
+
+### 7e. Lokale Wiedergaben nachtragen
+
+*Regeln* → **Lokale Wiedergaben nachtragen** sendet die Wiedergaben aus dem lokalen Protokoll, die ListenBrainz noch nicht hat: die aus der Zeit, in der das Senden pausiert oder kein Token gesetzt war, und die, die protokolliert wurden, weil Last.fm nicht verbunden war oder ein Scrobble fehlschlug. Ausgelassen werden Testtitel, Titel unter 30 Sekunden (außer *Titel unter 30 Sekunden senden* ist an), Wiedergaben von Playern, die in *Player zum Senden* ausgeschaltet sind, und Listens, die noch in der Warteschlange oder im Archiv liegen. Vor dem Senden liest es deine öffentlichen Listens aus demselben Zeitraum; eine Listen in derselben Sekunde, oder innerhalb von 10 Sekunden mit gleichem Titel oder Künstler, gilt als schon vorhanden. Der Rest geht als `import`-Listens hinaus, bis zu 1.000 pro Anfrage. Die Zeile zeigt zuerst, wie viele Listens warten und aus welchem Zeitraum; gesendet wird erst, wenn du auf **Nachtragen** klickst.
+
+### 7f. Eine Wiedergabe löschen
+
+Klicke auf der ListenBrainz-Seite unter den letzten Wiedergaben mit der rechten Maustaste auf eine Wiedergabe und wähle **Diese Wiedergabe löschen …**. Lyrimuse sendet mit deinem Token `POST /1/delete-listen` mit der Zeit der Wiedergabe und ihrer `recording_msid`. ListenBrainz entfernt sie zur nächsten vollen Stunde; aus Lyrimuses eigenen Zählungen verschwindet sie sofort. Last.fm hat keine öffentliche API zum Löschen von Scrobbles, deshalb gibt es diesen Eintrag auf der Last.fm-Seite nicht.
+
+## 8. Häufige Fragen
 
 **Kann ich Lyrimuse ohne Scrobbeln nutzen?**
-Ja, das ist der Standard – es wird nichts gescrobbelt, bis du unter Einstellungen → Last.fm einen Last.fm-Account verbindest. Das Abrufen von Liedtexten und Covern ist davon getrennt: Es sendet Künstler- und Titelnamen an die öffentlichen Liedtextanbieter (Netease, QQ, Kugou, LRCLIB, AMLL), unabhängig davon, ob ein Account verbunden ist. Diese Quellen kannst du in den Einstellungen einschränken oder deaktivieren.
+Ja, das ist der Standard – es wird nichts gescrobbelt, bis du in den Einstellungen Last.fm oder ListenBrainz verbindest. Das Abrufen von Liedtexten und Covern ist davon getrennt: Es sendet Künstler- und Titelnamen an die öffentlichen Liedtextanbieter (Netease, QQ, Kugou, LRCLIB, AMLL), unabhängig davon, ob ein Account verbunden ist. Diese Quellen kannst du in den Einstellungen einschränken oder deaktivieren.
 
 **Warum erscheint derselbe Künstler zweimal in meinem Last.fm-Profil?**
 Dein Player hat zwei verschiedene Namen gemeldet, und beide wurden wie gemeldet übermittelt. Lyrimuse führt sie in seiner eigenen Statistik zusammen; um sie auf Last.fm zusammenzuführen, musst du die Scrobbles dort bearbeiten.
@@ -148,17 +219,22 @@ Dein Player hat zwei verschiedene Namen gemeldet, und beide wurden wie gemeldet 
 Nein. Wenn du das möchtest, ist eine vom Nutzer bearbeitbare Regeltabelle der gangbare Weg statt einer automatischen Abfrage – sieh dir an, wie [Maloja](https://github.com/krateng/maloja) das löst.
 
 **Was ist mit Wiedergaben auf meinem iPhone?**
-Lyrimuse übermittelt sie nie an Last.fm; sie gelangen über Apples eigenes Scrobbling dorthin. Lyrimuse liest sie zurück, damit sie in seiner Statistik neben den Wiedergaben auf dem Mac erscheinen.
+Lyrimuse übermittelt sie nie an Last.fm; sie gelangen über Apples eigenes Scrobbling dorthin. Lyrimuse liest sie zurück, damit sie in seiner Statistik neben den Wiedergaben auf dem Mac erscheinen. Ist ListenBrainz verbunden, kopiert Lyrimuse sie auch dorthin, mit `source` = `iphone`.
 
 **Lassen sich Künstler auf Last.fm zusammenführen, ohne Namen umzuschreiben?**
 Nicht über die API. Der Last.fm-Parameter `mbid` bezeichnet einen *Titel*, keinen Künstler, es gibt also kein Feld, mit dem man „diese zwei Namen sind dieselbe Person“ sagen und dabei beide Namen unverändert lassen könnte.
 
 **Doppelt das lokale Wiedergabeprotokoll meine Scrobbles?**
-Nein. Es vermerkt eine Wiedergabe nur, wenn kein Last.fm-Account verbunden ist oder eine Übermittlung fehlgeschlagen ist. Ist Last.fm verbunden und funktioniert, bleibt es leer.
+Nein. Es vermerkt eine Wiedergabe nur, wenn Last.fm nicht verbunden ist oder ein Scrobble fehlgeschlagen ist, oder wenn ListenBrainz pausiert oder nicht verbunden ist, sobald die Wiedergabe ihren Sendezeitpunkt erreicht. Diese Einträge bleiben auf deinem Mac, bis du auf Nachtragen klickst. Sind beide Dienste verbunden und funktionieren, bleibt es leer.
 
 ---
 
 *Implementierung: [`lyrimuse-engine/lastfm.go`](../lyrimuse-engine/lastfm.go)
 (`resolveScrobbleArtist`, `scrobble`, `updateNowPlaying`),
 [`lyrimuse-engine/poller.go`](../lyrimuse-engine/poller.go)
-(`listenThreshold`, `recordFailedMirror`).*
+(`listenThreshold`, `recordFailedMirror`),
+[`lyrimuse-engine/lb.go`](../lyrimuse-engine/lb.go) (`lbMetaWith`, `submit`),
+[`lyrimuse-engine/lbwritemode.go`](../lyrimuse-engine/lbwritemode.go) (`applyLBWriteMode`),
+[`lyrimuse-engine/lbpending.go`](../lyrimuse-engine/lbpending.go) (`settleLBPending`),
+[`lyrimuse-engine/lbretry.go`](../lyrimuse-engine/lbretry.go),
+[`lyrimuse-engine/lbbackfill.go`](../lyrimuse-engine/lbbackfill.go).*

@@ -1,6 +1,8 @@
-# Lyrimuse가 Last.fm에 스크로블하는 방식
+# Lyrimuse가 Last.fm과 ListenBrainz에 스크로블하는 방식
 
 *[English](scrobbling.md) · [简体中文](scrobbling.zh-CN.md) · [日本語](scrobbling.ja.md) · **한국어** · [Español](scrobbling.es.md) · [Français](scrobbling.fr.md) · [Deutsch](scrobbling.de.md) · [Italiano](scrobbling.it.md) · [Português (Brasil)](scrobbling.pt-BR.md) · [Tiếng Việt](scrobbling.vi.md) · [Русский](scrobbling.ru.md) · [Українська](scrobbling.uk.md) · [ไทย](scrobbling.th.md) · [Türkçe](scrobbling.tr.md) · [हिन्दी](scrobbling.hi.md)*
+
+Lyrimuse는 재생을 Last.fm, ListenBrainz 또는 둘 다에 제출할 수 있습니다. 재생이 인정되는지는 두 서비스 모두 §1의 규칙으로 정하며, 플레이어에서 읽은 같은 재생 상태를 바탕으로 보냅니다. 스크로블 시점, 짧은 트랙 스위치, 플레이어 목록, 매칭 모드는 서비스마다 따로 있습니다. §2, §4, §5는 Last.fm만 다루고, §7은 ListenBrainz를 다룹니다.
 
 ## 1. 재생이 인정되는 조건
 
@@ -8,7 +10,7 @@
 
 | 규칙 | 값 |
 |---|---|
-| 충분히 재생됨 | 트랙의 절반, 최대 240초. 길이를 알 수 없으면 240초. Last.fm에만 적용되는 더 엄격한 시점도 있습니다. §1b 참조 |
+| 충분히 재생됨 | 트랙의 절반, 최대 240초. 길이를 알 수 없으면 240초. 서비스마다 더 늦은 시점을 고를 수 있습니다. §1b 참조 |
 | 트랙이 충분히 김 | `≥ 30s`(길이를 알 수 없는 트랙은 통과). 끌 수 있습니다. §1a 참조 |
 | 광고가 아님 | Spotify 광고 시간은 감지해 건너뜁니다 |
 
@@ -24,9 +26,8 @@
 기본값 **끔**). Last.fm의 규칙 *“트랙은 30초보다 길어야 한다”*는 클라이언트 측 규칙입니다.
 서버는 짧은 트랙을 거부하지 않고 ‘너무 짧음’을 뜻하는 무시 코드도 없지만, 주요 스크로블러가 모두
 이 규칙을 따르므로 Lyrimuse도 기본적으로 따릅니다. 켜면 짧은 트랙도 절반 재생 규칙을 통과하는 즉시
-인정됩니다(20초 트랙은 10초). **Last.fm 전용** 설정입니다.
-짧은 트랙은 Last.fm에 스크로블되고(Last.fm 추가 전송에 쓰이는 로컬 기록에도 남습니다)
-ListenBrainz에는 제출되지 않으며, ListenBrainz 쪽 동작은 이 설정과 관계없이 그대로입니다.
+인정됩니다(20초 트랙은 10초). 이 스위치는 Last.fm에만 적용됩니다. ListenBrainz에는 따로
+**30초 미만 트랙 전송**(§7b)이 있으며, 역시 기본값은 끔입니다.
 
 ### 1b. 스크로블 시점
 
@@ -39,16 +40,16 @@ ListenBrainz에는 제출되지 않으며, ListenBrainz 쪽 동작은 이 설정
 | 75% / 90% | `75` / `90` | 트랙 길이의 75% / 90%를 재생했을 때. 실제로 재생한 시간만 세며 4분 상한 없음 |
 | 트랙 종료 시 | `end` | 트랙을 끝까지 재생했을 때. 앞으로 건너뛰면 인정되지 않음 |
 
-Last.fm의 규칙은 하한선이므로 50% 미만 설정은 없습니다. **Last.fm 전용**입니다. ListenBrainz와
-웹 릴레이는 여전히 50% 시점에 제출하고, Last.fm 스크로블(과 Last.fm 추가 전송에 쓰이는 로컬 기록)만
-선택한 시점까지 기다립니다. 그 시점 전에 건너뛴 트랙은 Last.fm에 아무것도 보내지 않습니다. 스크로블이
+Last.fm의 규칙은 하한선이므로 50% 미만 설정은 없습니다. 이 설정은 Last.fm에만 적용됩니다.
+ListenBrainz에는 같은 네 가지 선택지가 있는 **전송 시점**이 따로 있고(§7b), 웹 릴레이는 항상 50%
+시점에 제출합니다. 그 시점 전에 건너뛴 트랙은 해당 서비스에 아무것도 보내지 않습니다. 스크로블이
 사라진 것이 아니라 설정이 제 역할을 한 것입니다. 길이를 알 수 없는 트랙은 기본 규칙을 따릅니다.
 
 *트랙 종료 시*는 트랙이 바뀔 때 마지막으로 관측된 재생 위치로 판단합니다. 끝에서 12초 이내(짧은 트랙은
 길이의 10% 이내)면 끝까지 재생한 것으로 보므로, 플레이어의 크로스페이드나 갭리스 전환 때문에
 스크로블이 보류되지 않습니다.
 
-## 2. 전송하는 항목
+## 2. Last.fm에 전송하는 항목
 
 `track.scrobble`은 재생 기록에 영구 항목을 남기고, `track.updateNowPlaying`은
 ‘지금 듣는 중’ 표시만 설정하며 아무것도 저장하지 않습니다.
@@ -66,9 +67,10 @@ Last.fm의 규칙은 하한선이므로 50% 미만 설정은 없습니다. **Las
 
 ## 3. 바꾸지 않는 것
 
-ListenBrainz 경로와 Last.fm의 *전체*, *첫 번째 아티스트만* 모드에서는 아티스트, 트랙, 앨범
-이름을 플레이어가 보고한 그대로 제출합니다. (Last.fm의 *스마트* 모드는 카탈로그 항목에 맞춰
-아티스트와 트랙을 바꿉니다. 다음 섹션 참조)
+두 서비스 모두 *원본* 모드에서는 아티스트, 트랙, 앨범 이름을 플레이어가 보고한 그대로
+제출합니다. ListenBrainz의 기본 *스마트* 모드도 아티스트와 트랙은 그대로 두고 앨범 이름 끝의
+` - Single` / ` - EP`만 뗍니다. (Last.fm의 *스마트*·*사용자 지정* 모드와 ListenBrainz의 *매칭 항목*
+모드는 이름을 바꿀 수 있습니다. §4와 §7c 참조)
 
 적용하는 처리는 보이지 않는 문자 정리뿐입니다. 줄 바꿈 없는 공백과 전각 공백은 일반 공백으로
 바꾸고, 폭 없는 문자와 BOM은 제거하며, 연속된 공백은 하나로 합치고,
@@ -93,6 +95,8 @@ Last.fm에 별도의 아티스트가 생깁니다.
   바꾸는 것은 하나도 없습니다.
 
 ## 4. 매칭 모드
+
+이 섹션은 Last.fm에 관한 내용입니다. ListenBrainz의 매칭 모드는 따로 있으며 §7c에서 설명합니다.
 
 설정 → Last.fm → *규칙* → **매칭 모드**
 (`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`의 `lastfm_match_mode`):
@@ -177,7 +181,7 @@ Last.fm에 별도의 아티스트가 생깁니다.
 ‘첫 번째 아티스트만’인 사용자 지정으로 바뀝니다. 그보다 오래된 불리언 `lastfm_scrobble_first_artist_only=true`는
 `first`와 같습니다.
 
-## 5. 스크로블이 실패하면
+## 5. Last.fm 스크로블이 실패하면
 
 올바른 대응이 다르기 때문에 실패는 종류별로 나눕니다. 아래의 ‘기록함’은 재생을 로컬 기록에 남긴다는
 뜻이며, 최근 재생 아래 ‘전송 대기 중 N곡’ 옆의 ‘추가 전송’ 버튼으로 직접 시작하는 **추가 전송**으로
@@ -209,10 +213,77 @@ Lyrimuse 안에서는 재생 횟수, 차트, ‘N번째 재생’ 숫자에서 �
 로컬에서 합치는 이유는, 로컬에서 잘못 합친 것은 새로 고침으로 되돌릴 수 있지만
 잘못된 스크로블은 공개 페이지를 영구적으로 바꿔 버리기 때문입니다.
 
-## 7. 자주 묻는 질문
+## 7. ListenBrainz
+
+설정 → 연결된 서비스 → ListenBrainz. 사용자 토큰을 붙여 넣어 연결합니다. Lyrimuse는 저장하기 전에 ListenBrainz에서 토큰을 확인합니다. 재생이 인정되는지는 §1을 따릅니다. 아래 설정은 ListenBrainz 전용이므로 바꿔도 Last.fm에는 영향이 없습니다.
+
+### 7a. 전송하는 항목
+
+끝까지 재생한 곡은 `listened_at` 시각과 함께 `single`로 제출합니다. `playing_now`는 프로필의 ‘지금 재생 중’만 표시하고 아무것도 저장하지 않습니다.
+
+| 필드 | 전송 조건 |
+|---|---|
+| `artist_name`, `track_name` | 항상 |
+| `release_name` | 플레이어가 앨범을 보고했거나 Apple Music 카탈로그에서 앨범을 찾았을 때 |
+| `duration_ms` | 알 수 있을 때 |
+| `media_player`, `submission_client`, `submission_client_version`, `source` | 항상. `source`는 `mac`, iPhone에서 옮겨 온 재생은 `iphone` |
+| `isrc` | 플레이어가 ISRC를 보고했거나 ISRC를 확인했을 때 |
+| `recording_mbid` | 그 ISRC가 MusicBrainz 녹음 하나에만 일치할 때, 또는 *스마트*·*매칭 항목*이 녹음을 찾았을 때(§7c) |
+| `artist_mbids`, `release_mbid` | *스마트*·*매칭 항목*이 찾았을 때(§7c) |
+| `spotify_id`, `origin_url`, `music_service` | 이번 재생이 Spotify(앱 또는 웹 플레이어)였을 때만 |
+| `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | 캐시가 있을 때: 가사, 번역, 로마자 표기, 단어별 타이밍. 재생 기록 하나는 최대 10 KB이므로 들어갈 때까지 이 목록의 끝에서부터 뺍니다 |
+| `cover_url`, `accent_color`, 각 서비스의 곡 링크(`apple_music_url`, `spotify_url` 등), `cover_source`, `lyrics_source` | 알 수 있을 때. 사용자 지정 가사 소스의 커버는 보내지 않고, 사용자 지정 소스의 이름은 `plugin`으로만 보냅니다 |
+| `progress_ms`, `progress_ts`, `playback_rate` | 재생 위치. 실시간 진행 막대용 |
+
+### 7b. 규칙
+
+모두 ListenBrainz 페이지에 있습니다. 첫 번째 스위치는 연결 카드에, 나머지는 *규칙*에 있습니다. 키는 `lyrimuse-features.json`에 있습니다.
+
+| 설정 | 키 | 기본값 | 동작 |
+|---|---|---|---|
+| **ListenBrainz로 재생 기록 전송** | `listenbrainz_submit` | 켬 | 끄면 아무것도 보내지 않고(‘지금 재생 중’도 보내지 않음) 재전송 대기열도 멈춥니다. 전송 시점에 이른 재생은 대신 로컬 기록에 남으며, 다시 켠 뒤 **이 Mac의 기록 추가 전송**(§7e)으로 보낼 수 있습니다 |
+| **전송 시점** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / 트랙 종료 시. 판정은 §1b와 같음 |
+| **30초 미만 트랙 전송** | `listenbrainz_short_tracks` | 끔 | §1a와 같음 |
+| **재생 기록을 전송할 플레이어** | `listenbrainz_excluded_bundles` | 모든 플레이어 | 여기서 끈 플레이어는 ListenBrainz에 아무것도 보내지 않습니다. Last.fm의 ‘스크로블할 플레이어’와는 별개입니다 |
+| **매칭 모드** | `listenbrainz_write_mode` | 스마트 | §7c 참조 |
+
+토큰이 없을 때도 전송을 일시 중지했을 때와 마찬가지로 재생을 로컬 기록에 남깁니다.
+
+### 7c. 매칭 모드
+
+| 모드 | 값 | 동작 |
+|---|---|---|
+| **스마트**(기본값) | `smart` | 아티스트와 제목은 그대로, 앨범에서 ` - Single` / ` - EP`를 뗍니다. 이 태그로 ListenBrainz가 찾은 녹음의 `recording_mbid`와 `artist_mbids`를 붙이고, 앨범 이름이 일치하면 `release_mbid`도 붙입니다 |
+| 매칭 항목 | `match` | 스마트에 더해 아티스트, 제목, 앨범을 MusicBrainz 표기로 바꿉니다 |
+| 원본 | `raw` | 플레이어가 보고한 그대로. 조회하지 않습니다 |
+
+조회에는 ListenBrainz 자체의 `GET /1/metadata/lookup/`을 쓰며, 토큰을 붙여 최대 3초 기다립니다. 결과는 7일, 찾지 못한 경우는 1일 캐시합니다. 시간 초과, 오류, 결과 없음, 또는 아티스트와 제목이 둘 다 태그와 맞지 않는 결과면 보고된 그대로 보냅니다. ISRC가 이미 다른 녹음을 가리키면 ISRC를 따릅니다. 모드는 실제로 보내는 순간에 적용되므로 재전송 대기열의 기록과 추가 전송하는 기록은 그 순간에 고른 모드를 따릅니다. 이미 제출한 기록은 바꾸지 않습니다. 기존 설치에서도 기본값은 스마트입니다.
+
+### 7d. 제출이 실패하면
+
+| 발생한 일 | 대응 |
+|---|---|
+| 곡이 아직 재생 중 | 15초, 30초, 1분 뒤 다시 시도하고 이후 2분마다 |
+| 곡이 끝남 | 재전송 대기열(`lyrimuse-lb-retry.json`)에 넣고 5분마다 순서대로 다시 보냄 |
+| 대기열이 1,000개를 넘음 | 가장 오래된 것부터 보관 파일(`lyrimuse-lb-unsent.jsonl`)로 옮기고, 대기열이 비면 200개씩 되돌림 |
+| ListenBrainz가 내용 자체를 거부함(400 / 413) | 다시 시도하지 않음. 원래 내용은 보관 파일에 남김 |
+| 토큰이 거부됨(401 / 403) | 기록은 대기열에서 기다리고, 알림이 뜨며, 사이드바의 ListenBrainz 행이 빨갛게 바뀜. 새 토큰을 넣으면 다시 보냄 |
+| 요청 제한(429) | 모든 제출이 공용 대기 시간을 기다림: 30초, 이후 1, 2, 4, 8분 |
+
+ListenBrainz는 사용자, 시각, 곡 이름이 같은 기록을 하나만 저장하므로 다시 보내도 안전합니다. 실제로는 도착했고 응답만 사라진 기록을 다시 보내도 두 개가 되지 않습니다. 대기열에서 가장 오래된 기록이 30분을 기다리면 사이드바 행이 주황색으로 바뀝니다.
+
+### 7e. 이 Mac의 기록 추가 전송
+
+*규칙* → **이 Mac의 기록 추가 전송**은 로컬 기록 가운데 ListenBrainz에 아직 없는 재생을 보냅니다. 전송을 일시 중지했거나 토큰이 없을 때 기록된 것과, Last.fm이 연결되지 않았거나 스크로블이 실패해 기록된 것입니다. 테스트 곡, 30초 미만 트랙(**30초 미만 트랙 전송**을 켠 경우 제외), ‘재생 기록을 전송할 플레이어’에서 끈 플레이어의 재생, 아직 재전송 대기열이나 보관 파일에 있는 기록은 보내지 않습니다. 보내기 전에 같은 기간의 공개 재생 기록을 읽어, 같은 초이거나 10초 이내에 제목 또는 아티스트가 같은 기록은 이미 있는 것으로 봅니다. 나머지는 `import`로 요청당 최대 1,000개씩 보냅니다. 이 행에는 먼저 몇 개가 어느 날짜부터 기다리는지 표시되며, **추가 전송**을 누르기 전에는 아무것도 보내지 않습니다.
+
+### 7f. 재생 기록 삭제
+
+ListenBrainz 페이지의 최근 기록에서 재생 기록을 오른쪽 클릭하고 **이 재생 기록 삭제…**를 고릅니다. Lyrimuse는 토큰을 붙여 `POST /1/delete-listen`을 보내고, 그 기록의 시각과 `recording_msid`를 전달합니다. ListenBrainz에서는 다음 정시에 삭제되고, Lyrimuse 자체 집계에서는 바로 빠집니다. Last.fm에는 스크로블을 삭제하는 공개 API가 없어 Last.fm 페이지에는 이 항목이 없습니다.
+
+## 8. 자주 묻는 질문
 
 **스크로블 없이 Lyrimuse를 사용할 수 있습니까?**
-예, 그것이 기본값입니다. 설정 → Last.fm에서 Last.fm 계정을 연결하기 전에는 아무것도 스크로블하지
+예, 그것이 기본값입니다. 설정에서 Last.fm이나 ListenBrainz를 연결하기 전에는 아무것도 스크로블하지
 않습니다. 가사와 아트워크를 찾는 것은 별개입니다. 계정 연결 여부와 관계없이 아티스트와 트랙
 이름을 공개 가사 제공처(Netease, QQ, Kugou, LRCLIB, AMLL)에 보냅니다.
 이 소스는 설정에서 줄이거나 끌 수 있습니다.
@@ -227,19 +298,26 @@ Lyrimuse 안에서는 재생 횟수, 차트, ‘N번째 재생’ 숫자에서 �
 
 **iPhone에서 재생한 곡은 어떻게 됩니까?**
 Lyrimuse는 이를 Last.fm에 제출하지 않습니다. Apple 자체의 스크로블을 통해 Last.fm에 전달됩니다. Lyrimuse는
-이를 다시 읽어 와 Mac에서 재생한 곡과 함께 통계에 표시합니다.
+이를 다시 읽어 와 Mac에서 재생한 곡과 함께 통계에 표시합니다. ListenBrainz가 연결되어 있으면
+`source`를 `iphone`으로 해서 ListenBrainz에도 복사합니다.
 
 **이름을 바꾸지 않고 Last.fm에서 아티스트를 합칠 수 있습니까?**
 API로는 할 수 없습니다. Last.fm의 `mbid` 매개변수는 아티스트가 아니라 *트랙*을 식별하므로, 두 이름을
 그대로 둔 채 ‘이 두 이름은 같은 사람’이라고 알릴 필드가 없습니다.
 
 **로컬 재생 기록이 스크로블과 중복됩니까?**
-아니요. Last.fm 계정이 연결되지 않았거나 제출이 실패했을 때만 재생을 기록합니다.
-Last.fm이 연결되어 정상적으로 작동하면 비어 있습니다.
+아니요. Last.fm이 연결되지 않았거나 Last.fm 스크로블이 실패했을 때, 또는 재생이 전송 시점에 이른
+순간 ListenBrainz가 일시 중지되었거나 연결되지 않았을 때만 재생을 기록합니다. 이 기록은 Mac에 남고
+‘추가 전송’을 누를 때까지 보내지 않습니다. 두 서비스가 모두 연결되어 정상적으로 작동하면 비어 있습니다.
 
 ---
 
 *구현: [`lyrimuse-engine/lastfm.go`](../lyrimuse-engine/lastfm.go)
 (`resolveScrobbleArtist`, `scrobble`, `updateNowPlaying`),
 [`lyrimuse-engine/poller.go`](../lyrimuse-engine/poller.go)
-(`listenThreshold`, `recordFailedMirror`).*
+(`listenThreshold`, `recordFailedMirror`),
+[`lyrimuse-engine/lb.go`](../lyrimuse-engine/lb.go) (`lbMetaWith`, `submit`),
+[`lyrimuse-engine/lbwritemode.go`](../lyrimuse-engine/lbwritemode.go) (`applyLBWriteMode`),
+[`lyrimuse-engine/lbpending.go`](../lyrimuse-engine/lbpending.go) (`settleLBPending`),
+[`lyrimuse-engine/lbretry.go`](../lyrimuse-engine/lbretry.go),
+[`lyrimuse-engine/lbbackfill.go`](../lyrimuse-engine/lbbackfill.go).*

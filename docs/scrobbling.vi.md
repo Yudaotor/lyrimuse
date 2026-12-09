@@ -1,6 +1,8 @@
-# Cách Lyrimuse scrobble lên Last.fm
+# Cách Lyrimuse scrobble lên Last.fm và ListenBrainz
 
 *[English](scrobbling.md) · [简体中文](scrobbling.zh-CN.md) · [日本語](scrobbling.ja.md) · [한국어](scrobbling.ko.md) · [Español](scrobbling.es.md) · [Français](scrobbling.fr.md) · [Deutsch](scrobbling.de.md) · [Italiano](scrobbling.it.md) · [Português (Brasil)](scrobbling.pt-BR.md) · **Tiếng Việt** · [Русский](scrobbling.ru.md) · [Українська](scrobbling.uk.md) · [ไทย](scrobbling.th.md) · [Türkçe](scrobbling.tr.md) · [हिन्दी](scrobbling.hi.md)*
+
+Lyrimuse có thể gửi lượt phát của bạn lên Last.fm, ListenBrainz hoặc cả hai. Một lượt phát có được tính hay không đều theo quy tắc ở §1, và cả hai dịch vụ nhận nó từ cùng một lần đọc trình phát. Mỗi dịch vụ có thời điểm gửi, công tắc cho bài ngắn, danh sách trình phát và chế độ khớp riêng. §2, §4 và §5 chỉ nói về Last.fm; §7 nói về ListenBrainz.
 
 ## 1. Khi nào một lượt phát được tính
 
@@ -8,7 +10,7 @@ Một lượt phát được gửi đi khi thỏa **tất cả** các điều ki
 
 | Quy tắc | Giá trị |
 |---|---|
-| Phát đủ lâu | một nửa bài hát, tối đa 240 giây; hoặc 240 giây nếu không biết độ dài. Ngưỡng chặt hơn chỉ dành cho Last.fm: xem §1b |
+| Phát đủ lâu | một nửa bài hát, tối đa 240 giây; hoặc 240 giây nếu không biết độ dài. Mỗi dịch vụ có thể chờ lâu hơn: xem §1b |
 | Bài hát đủ dài | `≥ 30s` (bài hát không rõ độ dài vẫn được tính). Có thể tắt: xem §1a |
 | Không phải quảng cáo | Đoạn quảng cáo của Spotify được nhận diện và bỏ qua |
 
@@ -18,7 +20,7 @@ Các ngưỡng này khớp với [hướng dẫn scrobble của Last.fm](https:/
 
 ### 1a. Bài hát dưới 30 giây
 
-Cài đặt → Last.fm → *Quy tắc* → **Scrobble bài ngắn hơn 30 giây** (`scrobble_short_tracks`, mặc định **tắt**). Quy tắc của Last.fm *“The track must be longer than 30 seconds”* (bài hát phải dài hơn 30 giây) là quy tắc phía máy khách: máy chủ không từ chối bài ngắn và không có mã bỏ qua kiểu “quá ngắn”. Mọi trình scrobble phổ biến đều tuân theo quy tắc này, nên theo mặc định Lyrimuse cũng vậy. Khi bật tùy chọn này, bài ngắn được tính sau khi qua quy tắc phát một nửa (bài 20 giây cần 10 giây). Đây là cài đặt **chỉ dành cho Last.fm**: bài ngắn được scrobble lên Last.fm (và ghi vào nhật ký cục bộ dùng để gửi bù cho Last.fm) nhưng không bao giờ được gửi tới ListenBrainz; hành vi của ListenBrainz vẫn như cũ dù bật hay tắt.
+Cài đặt → Last.fm → *Quy tắc* → **Scrobble bài ngắn hơn 30 giây** (`scrobble_short_tracks`, mặc định **tắt**). Quy tắc của Last.fm *“The track must be longer than 30 seconds”* (bài hát phải dài hơn 30 giây) là quy tắc phía máy khách: máy chủ không từ chối bài ngắn và không có mã bỏ qua kiểu “quá ngắn”. Mọi trình scrobble phổ biến đều tuân theo quy tắc này, nên theo mặc định Lyrimuse cũng vậy. Khi bật tùy chọn này, bài ngắn được tính sau khi qua quy tắc phát một nửa (bài 20 giây cần 10 giây). Công tắc này chỉ dành cho Last.fm. ListenBrainz có công tắc riêng, **Gửi bài ngắn hơn 30 giây** (§7b), mặc định cũng tắt.
 
 ### 1b. Thời điểm Scrobble
 
@@ -30,11 +32,11 @@ Cài đặt → Last.fm → *Quy tắc* → **Thời điểm Scrobble** (`lastfm
 | 75% / 90% | `75` / `90` | đã phát 75% / 90% độ dài bài hát; chỉ tính thời gian thực sự phát, không giới hạn 4 phút |
 | Hết bài | `end` | bài hát phát đến hết; tua tới không được tính |
 
-Quy tắc của Last.fm là mức sàn, nên không có cài đặt nào dưới 50%. Cài đặt này **chỉ dành cho Last.fm**: ListenBrainz và trạm chuyển tiếp web vẫn gửi ở mốc 50%; chỉ lượt scrobble Last.fm (và nhật ký cục bộ dùng để gửi bù cho Last.fm) chờ đến mốc đã chọn. Bài hát bị bỏ qua trước mốc đó sẽ không gửi gì lên Last.fm: đó là cài đặt đang làm đúng việc của nó, không phải lượt scrobble bị mất. Bài hát không rõ độ dài theo quy tắc mặc định.
+Quy tắc của Last.fm là mức sàn, nên không có cài đặt nào dưới 50%. Cài đặt này chỉ dành cho Last.fm: ListenBrainz có **Thời điểm gửi** riêng với cùng bốn lựa chọn (§7b), còn trạm chuyển tiếp web luôn gửi ở mốc 50%. Bài hát bị bỏ qua trước mốc đã chọn sẽ không gửi gì lên dịch vụ đó: đó là cài đặt đang làm đúng việc của nó, không phải lượt scrobble bị mất. Bài hát không rõ độ dài theo quy tắc mặc định.
 
 *Hết bài* được xét theo vị trí phát cuối cùng ghi nhận được khi chuyển bài: còn dưới 12 giây là hết bài (với bài ngắn là 10% độ dài) thì được tính là đã phát hết, nên hiệu ứng đan xen của trình phát hay chuyển bài liên tục không làm mất lượt scrobble.
 
-## 2. Nội dung được gửi
+## 2. Nội dung được gửi lên Last.fm
 
 `track.scrobble` ghi một mục vĩnh viễn vào lịch sử của bạn; `track.updateNowPlaying` bật chỉ báo “đang nghe” và không lưu gì.
 
@@ -50,7 +52,7 @@ Không có gì khác được gửi tới Last.fm. API của Last.fm cũng nhậ
 
 ## 3. Những gì không bị viết lại
 
-Với ListenBrainz, và ở các chế độ *Tất cả* và *Chỉ người đầu tiên* của Last.fm, tên nghệ sĩ, bài hát và album được gửi đúng như trình phát báo. (Chế độ *Thông minh* của Last.fm viết lại nghệ sĩ và bài hát cho khớp với mục trong danh mục: xem phần tiếp theo.)
+Ở chế độ *Nguyên bản* của cả hai dịch vụ, tên nghệ sĩ, bài hát và album được gửi đúng như trình phát báo. Chế độ *Thông minh* mặc định của ListenBrainz cũng giữ nguyên nghệ sĩ và bài hát, chỉ bỏ ` - Single` / ` - EP` khỏi tên album. (Chế độ *Thông minh* và *Tùy chỉnh* của Last.fm và chế độ *Khớp* của ListenBrainz có thể đổi tên: xem §4 và §7c.)
 
 Xử lý duy nhất là dọn ký tự vô hình: khoảng trắng không ngắt và khoảng trắng toàn độ rộng được đổi thành khoảng trắng thường, ký tự độ rộng bằng 0 và BOM bị xóa, nhiều khoảng trắng liên tiếp được gộp thành một, khoảng trắng ở đầu và cuối bị cắt bỏ. Nếu không làm vậy, một khoảng trắng không ngắt vô hình sẽ tạo ra một nghệ sĩ riêng trên Last.fm.
 
@@ -64,6 +66,8 @@ Vì sao theo mặc định không tra cứu bên ngoài để “chuẩn hóa”
 - Trong chín trình scrobble mã nguồn mở được khảo sát (Web Scrobbler, Pano Scrobbler, Navidrome, Maloja, rescrobbled, mpdscribble, mpdas, Koito, multi-scrobbler), không trình nào mặc định viết lại tên nghệ sĩ dựa trên tra cứu bên ngoài.
 
 ## 4. Chế độ khớp
+
+Phần này nói về Last.fm. ListenBrainz có chế độ khớp riêng, mô tả ở §7c.
 
 Cài đặt → Last.fm → *Quy tắc* → **Chế độ khớp**
 (`lastfm_match_mode` trong `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
@@ -121,7 +125,7 @@ Mọi lỗi tra cứu (mạng, giới hạn tần suất, phản hồi sai đị
 Các khóa cài đặt cũ vẫn được đọc nhưng không còn được ghi, và được chuyển sang khóa mới mà không đổi hành vi:
 `lastfm_scrobble_artist_mode` ánh xạ `smart` → Thông minh, `all` → Nguyên bản, và `first` → Tùy chỉnh với Tên bài hát là Nguyên bản và Nghệ sĩ là Chỉ người đầu tiên; giá trị boolean cũ hơn `lastfm_scrobble_first_artist_only=true` tương đương với `first`.
 
-## 5. Khi scrobble thất bại
+## 5. Khi scrobble lên Last.fm thất bại
 
 Lỗi được phân loại, vì mỗi loại cần cách xử lý khác nhau. “Ghi lại” ở bảng dưới nghĩa là lượt phát được ghi vào nhật ký cục bộ, để về sau **gửi bù** có thể gửi đi; gửi bù được bắt đầu thủ công bằng nút **Gửi bù** bên cạnh số “lượt phát chờ gửi bù” dưới danh sách các lượt phát gần đây.
 
@@ -144,10 +148,77 @@ Last.fm nhận đúng những gì trình phát báo, nên một thư viện ghi 
 Trong Lyrimuse, số lượt phát, bảng xếp hạng và số “Lượt phát thứ N” gộp chúng lại: nhờ quy đổi phồn thể/giản thể, bí danh theo tên phiên âm Latin, loại bỏ nhãn thừa của danh mục
 (`(Remastered 2014)`, `(feat. …)`, `(Explicit)`) và bảng bí danh riêng cho từng nghệ sĩ. Việc gộp được làm cục bộ chứ không làm trước khi gửi, vì gộp sai ở máy chỉ cần làm mới là hoàn tác được, còn scrobble sai là một chỉnh sửa vĩnh viễn trên trang công khai.
 
-## 7. Câu hỏi thường gặp
+## 7. ListenBrainz
+
+Cài đặt → Dịch vụ liên kết → ListenBrainz. Bạn kết nối bằng cách dán token người dùng; Lyrimuse kiểm tra token với ListenBrainz trước khi lưu. Một lượt phát có được tính hay không theo §1. Các cài đặt dưới đây chỉ dành cho ListenBrainz, đổi chúng không ảnh hưởng đến Last.fm.
+
+### 7a. Nội dung được gửi
+
+Một lượt phát đã xong được gửi dưới dạng lượt nghe `single` kèm thời điểm `listened_at`. `playing_now` chỉ hiện dòng “đang phát” trên hồ sơ của bạn và không lưu gì.
+
+| Trường | Khi nào |
+|---|---|
+| `artist_name`, `track_name` | luôn luôn |
+| `release_name` | khi trình phát báo album, hoặc tìm thấy album trong danh mục Apple Music |
+| `duration_ms` | khi biết |
+| `media_player`, `submission_client`, `submission_client_version`, `source` | luôn luôn; `source` là `mac`, hoặc `iphone` với lượt phát chép từ iPhone |
+| `isrc` | khi trình phát báo ISRC hoặc ISRC đã được kiểm tra |
+| `recording_mbid` | khi ISRC đó khớp đúng một bản thu trên MusicBrainz, hoặc khi *Thông minh* / *Khớp* tìm thấy bản thu (§7c) |
+| `artist_mbids`, `release_mbid` | khi *Thông minh* / *Khớp* tìm thấy (§7c) |
+| `spotify_id`, `origin_url`, `music_service` | chỉ khi lượt phát này diễn ra trên Spotify, trong ứng dụng hoặc trình phát web |
+| `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | khi có trong bộ nhớ đệm: lời bài hát, bản dịch, phiên âm và thời gian từng từ. Mỗi lượt nghe tối đa 10 KB, nên chúng bị bỏ từ cuối danh sách này cho đến khi vừa |
+| `cover_url`, `accent_color`, liên kết tới bài hát (`apple_music_url`, `spotify_url`, v.v.), `cover_source`, `lyrics_source` | khi biết. Ảnh bìa từ nguồn lời tùy chỉnh không bao giờ được gửi, và tên nguồn tùy chỉnh chỉ được gửi là `plugin` |
+| `progress_ms`, `progress_ts`, `playback_rate` | vị trí phát, cho thanh tiến trình trực tiếp |
+
+### 7b. Quy tắc
+
+Tất cả nằm trên trang ListenBrainz: công tắc đầu tiên ở thẻ kết nối, phần còn lại ở *Quy tắc*. Các khóa nằm trong `lyrimuse-features.json`.
+
+| Cài đặt | Khóa | Mặc định | Tác dụng |
+|---|---|---|---|
+| **Gửi lượt nghe lên ListenBrainz** | `listenbrainz_submit` | bật | Tắt: không gửi gì, kể cả “đang phát”, và hàng đợi gửi lại tạm dừng. Mỗi lượt phát đạt thời điểm gửi được ghi vào nhật ký cục bộ thay vào đó; bật lại rồi dùng **Gửi bù lượt nghe trên máy** (§7e) |
+| **Thời điểm gửi** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / Hết bài, xét như §1b |
+| **Gửi bài ngắn hơn 30 giây** | `listenbrainz_short_tracks` | tắt | như §1a |
+| **Trình phát được gửi** | `listenbrainz_excluded_bundles` | mọi trình phát | Trình phát bị tắt ở đây không gửi gì lên ListenBrainz. Tách riêng với *Trình phát được Scrobble* của Last.fm |
+| **Chế độ khớp** | `listenbrainz_write_mode` | Thông minh | xem §7c |
+
+Khi không có token, lượt phát cũng được ghi vào nhật ký cục bộ như lúc tạm dừng gửi.
+
+### 7c. Chế độ khớp
+
+| Chế độ | Giá trị | Tác dụng |
+|---|---|---|
+| **Thông minh** (mặc định) | `smart` | Nghệ sĩ và tên bài giữ nguyên, bỏ ` - Single` / ` - EP` khỏi album. Bản thu mà ListenBrainz tìm được cho các thẻ này thêm `recording_mbid` và `artist_mbids`, thêm `release_mbid` khi tên album khớp |
+| Khớp | `match` | Như Thông minh, và thay nghệ sĩ, tên bài, album bằng cách viết của MusicBrainz |
+| Nguyên bản | `raw` | Đúng như trình phát báo, không tra cứu |
+
+Việc tra cứu dùng chính `GET /1/metadata/lookup/` của ListenBrainz, kèm token của bạn và chờ tối đa 3 giây. Kết quả được lưu đệm 7 ngày, hoặc 1 ngày nếu không tìm thấy gì. Hết thời gian, lỗi, không có kết quả, hoặc kết quả có cả nghệ sĩ lẫn tên bài đều khác thẻ: lượt nghe được gửi như trình phát báo. Nếu ISRC đã trỏ tới một bản thu khác, ISRC được ưu tiên. Chế độ được áp dụng lúc thực sự gửi, nên lượt nghe trong hàng đợi và lượt gửi bù dùng chế độ đang chọn vào lúc đó. Lượt nghe đã gửi không bao giờ bị sửa. Bản cài đặt sẵn có cũng mặc định Thông minh.
+
+### 7d. Khi gửi thất bại
+
+| Chuyện gì xảy ra | Chúng tôi làm gì |
+|---|---|
+| Bài hát vẫn đang phát | Thử lại sau 15 giây, 30 giây, 1 phút, sau đó mỗi 2 phút |
+| Bài hát đã hết | Lượt nghe vào hàng đợi gửi lại (`lyrimuse-lb-retry.json`), gửi lại theo thứ tự mỗi 5 phút |
+| Hàng đợi quá 1.000 lượt | Lượt cũ nhất chuyển vào kho lưu (`lyrimuse-lb-unsent.jsonl`) và quay lại, mỗi lần 200 lượt, khi hàng đợi trống |
+| ListenBrainz từ chối nội dung (400 / 413) | Không thử lại; dữ liệu gốc được giữ trong kho lưu |
+| Token bị từ chối (401 / 403) | Lượt nghe chờ trong hàng đợi, có thông báo, và dòng ListenBrainz ở thanh bên chuyển đỏ. Token mới sẽ tiếp tục gửi |
+| Bị giới hạn tần suất (429) | Mọi lần gửi chờ một khoảng nghỉ chung: 30 giây, rồi 1, 2, 4 và 8 phút |
+
+Gửi lại là an toàn vì ListenBrainz chỉ giữ một lượt nghe cho mỗi người dùng, thời điểm và tên bài: nếu lượt nghe đã đến nơi và chỉ mất phản hồi, gửi lại cũng không tạo thêm lượt thứ hai. Dòng ở thanh bên chuyển cam khi lượt cũ nhất trong hàng đợi đã chờ 30 phút.
+
+### 7e. Gửi bù lượt nghe trên máy
+
+*Quy tắc* → **Gửi bù lượt nghe trên máy** gửi những lượt phát trong nhật ký cục bộ mà ListenBrainz chưa có: lượt ghi lúc tạm dừng gửi hoặc chưa có token, và lượt ghi vì Last.fm chưa kết nối hoặc scrobble thất bại. Bỏ qua bài thử nghiệm, bài ngắn hơn 30 giây (trừ khi bật *Gửi bài ngắn hơn 30 giây*), lượt phát từ trình phát đã tắt trong *Trình phát được gửi*, và lượt còn trong hàng đợi gửi lại hoặc kho lưu. Trước khi gửi, nó đọc các lượt nghe công khai của bạn trong cùng khoảng thời gian; lượt nghe cùng giây, hoặc cách nhau dưới 10 giây với cùng tên bài hoặc nghệ sĩ, được coi là đã có. Phần còn lại được gửi dưới dạng `import`, tối đa 1.000 lượt mỗi yêu cầu. Dòng này trước hết cho biết có bao nhiêu lượt đang chờ và từ những ngày nào; không gửi gì cho đến khi bạn bấm **Gửi bù**.
+
+### 7f. Xóa một lượt nghe
+
+Trên trang ListenBrainz, nhấp chuột phải vào một lượt nghe gần đây và chọn **Xóa lượt nghe này…**. Lyrimuse gửi `POST /1/delete-listen` kèm thời điểm của lượt nghe và `recording_msid`, dùng token của bạn. ListenBrainz xóa nó vào đầu giờ tiếp theo; Lyrimuse bỏ nó khỏi số đếm của chính mình ngay lập tức. Last.fm không có API công khai để xóa scrobble, nên trang Last.fm không có mục này.
+
+## 8. Câu hỏi thường gặp
 
 **Có dùng được Lyrimuse mà không scrobble không?**
-Có, đó là mặc định: không có gì được scrobble cho đến khi bạn kết nối tài khoản Last.fm trong Cài đặt → Last.fm. Việc tìm lời bài hát và ảnh bìa là chuyện riêng: việc này gửi tên nghệ sĩ và tên bài tới các nguồn lời bài hát công khai (Netease, QQ, Kugou, LRCLIB, AMLL) dù có kết nối tài khoản hay không. Có thể thu hẹp hoặc tắt các nguồn này trong Cài đặt.
+Có, đó là mặc định: không có gì được scrobble cho đến khi bạn kết nối Last.fm hoặc ListenBrainz trong Cài đặt. Việc tìm lời bài hát và ảnh bìa là chuyện riêng: việc này gửi tên nghệ sĩ và tên bài tới các nguồn lời bài hát công khai (Netease, QQ, Kugou, LRCLIB, AMLL) dù có kết nối tài khoản hay không. Có thể thu hẹp hoặc tắt các nguồn này trong Cài đặt.
 
 **Vì sao cùng một nghệ sĩ xuất hiện hai lần trên hồ sơ Last.fm của tôi?**
 Trình phát của bạn báo hai tên khác nhau, và cả hai đều được gửi đúng như được báo. Lyrimuse gộp chúng trong thống kê của chính nó; muốn gộp trên Last.fm thì phải sửa các lượt scrobble ở đó.
@@ -156,17 +227,22 @@ Trình phát của bạn báo hai tên khác nhau, và cả hai đều được 
 Không. Nếu bạn cần việc này, cách làm khả thi là một bảng quy tắc người dùng tự sửa được chứ không phải tra cứu tự động: xem cách [Maloja](https://github.com/krateng/maloja) làm.
 
 **Còn lượt phát từ iPhone thì sao?**
-Lyrimuse không bao giờ gửi chúng lên Last.fm; chúng đến đó qua tính năng scrobble riêng của Apple. Lyrimuse đọc lại chúng để chúng hiện trong thống kê cùng với lượt phát trên máy Mac.
+Lyrimuse không bao giờ gửi chúng lên Last.fm; chúng đến đó qua tính năng scrobble riêng của Apple. Lyrimuse đọc lại chúng để chúng hiện trong thống kê cùng với lượt phát trên máy Mac. Khi đã kết nối ListenBrainz, Lyrimuse còn chép chúng sang ListenBrainz, với `source` là `iphone`.
 
 **Có thể gộp nghệ sĩ trên Last.fm mà không viết lại tên không?**
 Không thể qua API. Tham số `mbid` của Last.fm xác định một *bài hát*, không phải một nghệ sĩ, nên không có trường nào để nói “hai tên này là cùng một người” mà vẫn giữ nguyên cả hai tên.
 
 **Nhật ký nghe cục bộ có trùng với các lượt scrobble của tôi không?**
-Không. Nhật ký này chỉ ghi một lượt phát khi chưa kết nối tài khoản Last.fm, hoặc khi gửi thất bại. Khi Last.fm đã kết nối và hoạt động bình thường, nhật ký này luôn trống.
+Không. Nhật ký này chỉ ghi một lượt phát khi Last.fm chưa kết nối hoặc scrobble lên Last.fm thất bại, hoặc khi ListenBrainz đang tạm dừng hay chưa kết nối vào lúc lượt phát đạt thời điểm gửi. Những dòng này ở lại trên máy Mac cho đến khi bạn bấm Gửi bù. Khi cả hai dịch vụ đã kết nối và hoạt động bình thường, nhật ký này luôn trống.
 
 ---
 
 *Triển khai: [`lyrimuse-engine/lastfm.go`](../lyrimuse-engine/lastfm.go)
 (`resolveScrobbleArtist`, `scrobble`, `updateNowPlaying`),
 [`lyrimuse-engine/poller.go`](../lyrimuse-engine/poller.go)
-(`listenThreshold`, `recordFailedMirror`).*
+(`listenThreshold`, `recordFailedMirror`),
+[`lyrimuse-engine/lb.go`](../lyrimuse-engine/lb.go) (`lbMetaWith`, `submit`),
+[`lyrimuse-engine/lbwritemode.go`](../lyrimuse-engine/lbwritemode.go) (`applyLBWriteMode`),
+[`lyrimuse-engine/lbpending.go`](../lyrimuse-engine/lbpending.go) (`settleLBPending`),
+[`lyrimuse-engine/lbretry.go`](../lyrimuse-engine/lbretry.go),
+[`lyrimuse-engine/lbbackfill.go`](../lyrimuse-engine/lbbackfill.go).*

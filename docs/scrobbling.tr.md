@@ -1,6 +1,8 @@
-# Lyrimuse, Last.fm’e nasıl skroplar
+# Lyrimuse, Last.fm’e ve ListenBrainz’e nasıl skroplar
 
 *[English](scrobbling.md) · [简体中文](scrobbling.zh-CN.md) · [日本語](scrobbling.ja.md) · [한국어](scrobbling.ko.md) · [Español](scrobbling.es.md) · [Français](scrobbling.fr.md) · [Deutsch](scrobbling.de.md) · [Italiano](scrobbling.it.md) · [Português (Brasil)](scrobbling.pt-BR.md) · [Tiếng Việt](scrobbling.vi.md) · [Русский](scrobbling.ru.md) · [Українська](scrobbling.uk.md) · [ไทย](scrobbling.th.md) · **Türkçe** · [हिन्दी](scrobbling.hi.md)*
+
+Lyrimuse dinlemelerinizi Last.fm’e, ListenBrainz’e ya da ikisine birden gönderebilir. Bir dinlemenin sayılıp sayılmadığına iki hizmet için de §1’deki kurallar karar verir ve ikisi de onu çaların aynı okumasından alır. Her hizmetin kendi gönderme zamanı, kısa parça anahtarı, çalar listesi ve eşleştirme modu vardır. §2, §4 ve §5 yalnızca Last.fm’i anlatır; §7 ListenBrainz’i anlatır.
 
 ## 1. Bir dinleme ne zaman sayılır
 
@@ -8,7 +10,7 @@ Bir dinleme, aşağıdaki koşulların **tümü** sağlandığında gönderilir:
 
 | Kural | Değer |
 |---|---|
-| Yeterince uzun çalındı | parçanın yarısı, en fazla 240 saniye; uzunluk bilinmiyorsa 240 saniye. Yalnızca Last.fm için daha geç noktalar seçilebilir; bkz. §1b |
+| Yeterince uzun çalındı | parçanın yarısı, en fazla 240 saniye; uzunluk bilinmiyorsa 240 saniye. Her hizmet için daha geç noktalar seçilebilir; bkz. §1b |
 | Parça yeterince uzun | `≥ 30s` (uzunluğu bilinmeyen parçalar geçer). Kapatılabilir; bkz. §1a |
 | Reklam değil | Spotify reklam araları algılanır ve atlanır |
 
@@ -18,7 +20,7 @@ Bu eşikler [Last.fm’in skroplama yönergeleriyle](https://www.last.fm/api/scr
 
 ### 1a. 30 saniyeden kısa parçalar
 
-Ayarlar → Last.fm → *Kurallar* → **30 Saniyeden Kısa Parçaları Skropla** (`scrobble_short_tracks`, saptanmış olarak **kapalı**). Last.fm’in *“The track must be longer than 30 seconds”* (parça 30 saniyeden uzun olmalıdır) kuralı istemci tarafında uygulanan bir kuraldır: sunucu kısa parçaları reddetmez ve “çok kısa” için bir yok sayma kodu da yoktur. Yaygın skroplayıcıların hepsi bu kurala uyar, Lyrimuse da saptanmış olarak uyar. Bu ayarı açarsanız kısa parçalar, yarısı çalınmış olma kuralını geçtiğinde sayılır (20 saniyelik bir parça için 10 saniye yeter). Bu ayar **yalnızca Last.fm** içindir: kısa parçalar Last.fm’e skroplanır (ve Last.fm’e sonradan gönderimi besleyen yerel günlüğe yazılır), ama ListenBrainz’e hiç gönderilmez; ListenBrainz’in davranışı her iki durumda da aynı kalır.
+Ayarlar → Last.fm → *Kurallar* → **30 Saniyeden Kısa Parçaları Skropla** (`scrobble_short_tracks`, saptanmış olarak **kapalı**). Last.fm’in *“The track must be longer than 30 seconds”* (parça 30 saniyeden uzun olmalıdır) kuralı istemci tarafında uygulanan bir kuraldır: sunucu kısa parçaları reddetmez ve “çok kısa” için bir yok sayma kodu da yoktur. Yaygın skroplayıcıların hepsi bu kurala uyar, Lyrimuse da saptanmış olarak uyar. Bu ayarı açarsanız kısa parçalar, yarısı çalınmış olma kuralını geçtiğinde sayılır (20 saniyelik bir parça için 10 saniye yeter). Bu anahtar yalnızca Last.fm içindir. ListenBrainz’in kendi anahtarı vardır: **30 Saniyeden Kısa Parçaları Gönder** (§7b), o da saptanmış olarak kapalıdır.
 
 ### 1b. Skroplama zamanı
 
@@ -30,11 +32,11 @@ Ayarlar → Last.fm → *Kurallar* → **Skroplama Zamanı** (`lastfm_scrobble_p
 | %75 / %90 | `75` / `90` | Parça uzunluğunun %75’i / %90’ı çalındığında; yalnızca çalınan süre sayılır, 4 dakika sınırı yoktur |
 | Parça Sonu | `end` | Parça sonuna kadar çalındığında; ileri atlamak sayılmaz |
 
-Last.fm’in kuralı bir alt sınırdır, bu yüzden %50’nin altında bir ayar yoktur. Bu ayar **yalnızca Last.fm** içindir: ListenBrainz ve web aktarıcısı yine %50 noktasında gönderir; yalnızca Last.fm skroplaması (ve Last.fm’e sonradan gönderimi besleyen yerel günlük) seçilen noktayı bekler. Bu noktadan önce atlanan bir parça Last.fm’e hiçbir şey göndermez; bu kaybolan bir skroplama değil, ayarın işini yapmasıdır. Uzunluğu bilinmeyen parçalar saptanmış kurala uyar.
+Last.fm’in kuralı bir alt sınırdır, bu yüzden %50’nin altında bir ayar yoktur. Bu ayar yalnızca Last.fm içindir: ListenBrainz’in aynı dört seçeneği olan kendi **Gönderme Zamanı** ayarı vardır (§7b) ve web aktarıcısı her zaman %50 noktasında gönderir. Seçilen noktadan önce atlanan bir parça o hizmete hiçbir şey göndermez; bu kaybolan bir skroplama değil, ayarın işini yapmasıdır. Uzunluğu bilinmeyen parçalar saptanmış kurala uyar.
 
 *Parça Sonu*, parça değiştiğinde son gözlenen çalma konumuna bakılarak belirlenir: sona 12 saniyeden az kalmışsa (kısa parçalarda uzunluğun %10’u) parça sonuna kadar çalınmış sayılır; böylece çaların çapraz geçişi veya boşluksuz geçiş skroplamayı engellemez.
 
-## 2. Neler gönderilir
+## 2. Last.fm’e neler gönderilir
 
 `track.scrobble` geçmişinize kalıcı bir kayıt yazar; `track.updateNowPlaying` ise “şu an dinliyor” göstergesini ayarlar ve hiçbir şey saklamaz.
 
@@ -50,7 +52,7 @@ Last.fm’e bunlardan başka hiçbir şey gitmez. Last.fm API’si bir skroplama
 
 ## 3. Neler yeniden yazılmaz
 
-ListenBrainz yolunda ve Last.fm’in *Tümü* ve *Yalnızca ilki* modlarında sanatçı, parça ve albüm adları tam olarak çaların bildirdiği gibi gönderilir. (Last.fm’in *Akıllı* modu sanatçıyı ve parça adını katalogdaki kayda uyacak şekilde yeniden yazar; bkz. sonraki bölüm.)
+İki hizmetin de *Ham* modunda sanatçı, parça ve albüm adları tam olarak çaların bildirdiği gibi gönderilir. ListenBrainz’in saptanmış *Akıllı* modu da sanatçıyı ve parça adını olduğu gibi bırakır, yalnızca albüm adının sonundaki ` - Single` / ` - EP` ekini kaldırır. (Last.fm’in *Akıllı* ve *Özel* modları ile ListenBrainz’in *Eşleşme* modu adları değiştirebilir; bkz. §4 ve §7c.)
 
 Uygulanan tek işlem görünmez karakter temizliğidir: bölünemez boşluklar ve tam genişlikli boşluklar sıradan boşluğa dönüştürülür, sıfır genişlikli karakterler ve BOM’lar silinir, art arda gelen boşluklar teke indirilir, baştaki ve sondaki boşluklar kırpılır. Bu temizlik yapılmazsa görünmez bir bölünemez boşluk Last.fm’de ayrı bir sanatçı kaydı oluşturur.
 
@@ -63,6 +65,8 @@ Adları “standart biçime getirmek” için saptanmış olarak neden dış bir
 - İncelenen dokuz açık kaynak skroplayıcıdan (Web Scrobbler, Pano Scrobbler, Navidrome, Maloja, rescrobbled, mpdscribble, mpdas, Koito, multi-scrobbler) hiçbiri saptanmış olarak sanatçı adlarını dış bir sorguya göre yeniden yazmaz.
 
 ## 4. Eşleştirme modu
+
+Bu bölüm Last.fm ile ilgilidir. ListenBrainz’in kendi eşleştirme modu vardır, §7c’de anlatılır.
 
 Ayarlar → Last.fm → *Kurallar* → **Eşleştirme Modu** (`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` içindeki `lastfm_match_mode`):
 
@@ -115,7 +119,7 @@ Herhangi bir sorgu hatasında (ağ, istek sınırı, bozuk yanıt, ulaşılamaya
 
 Eski anahtarlar hâlâ okunur ama artık yazılmaz ve davranış değişmeden taşınır: `lastfm_scrobble_artist_mode` için `smart` → Akıllı, `all` → Ham, `first` ise Parça Adı Ham, Sanatçı Yalnızca İlki olarak ayarlanmış Özel olur; daha eski mantıksal değer `lastfm_scrobble_first_artist_only=true`, `first` ile eşdeğerdir.
 
-## 5. Skroplama başarısız olursa
+## 5. Last.fm skroplaması başarısız olursa
 
 Hatalar sınıflandırılır, çünkü doğru tepki duruma göre değişir. Aşağıda “günlüğe yazılır”, dinlemenin yerel bir günlüğe yazıldığı anlamına gelir; **sonradan gönderme** bu dinlemeleri daha sonra gönderebilir. Sonradan gönderme, son dinlemelerinizin altındaki “gönderilecek dinleme” sayısının yanındaki **Sonradan Gönder** ile elle başlatılır.
 
@@ -136,10 +140,77 @@ Last.fm çaların bildirdiğini alır; bu yüzden aynı kişiyi hem `Khalil Fong
 
 Lyrimuse içinde dinleme sayıları, listeler ve “N. dinleme” numaraları bunları birleştirir: Geleneksel/Basitleştirilmiş Çince indirgemesi, adların Latin harfli yazımları için takma adlar, katalog eklerinin ayıklanması (`(Remastered 2014)`, `(feat. …)`, `(Explicit)`) ve sanatçı başına bir takma ad tablosu sayesinde. Birleştirme göndermeden önce değil yerelde yapılır, çünkü yerelde yanlış bir birleştirme bir yenilemeyle geri alınır, yanlış bir skroplama ise herkese açık bir sayfada kalıcı bir değişikliktir.
 
-## 7. Sık sorulan sorular
+## 7. ListenBrainz
+
+Ayarlar → Bağlı Hizmetler → ListenBrainz. Kullanıcı jetonunuzu yapıştırarak bağlanırsınız; Lyrimuse kaydetmeden önce jetonu ListenBrainz’de doğrular. Bir dinlemenin sayılıp sayılmadığını §1 belirler. Aşağıdaki ayarlar yalnızca ListenBrainz’e aittir, değiştirmek Last.fm’i etkilemez.
+
+### 7a. Neler gönderilir
+
+Biten bir dinleme, `listened_at` zamanıyla birlikte `single` olarak gönderilir. `playing_now` profilinizdeki “şimdi çalıyor” satırını gösterir ve hiçbir şey saklamaz.
+
+| Alan | Ne zaman |
+|---|---|
+| `artist_name`, `track_name` | her zaman |
+| `release_name` | çalar bir albüm bildirdiğinde ya da Apple Music kataloğunda bir albüm bulunduğunda |
+| `duration_ms` | biliniyorsa |
+| `media_player`, `submission_client`, `submission_client_version`, `source` | her zaman; `source` `mac`, iPhone’dan kopyalanan dinlemeler için `iphone` |
+| `isrc` | çalar ISRC’yi bildirdiğinde ya da ISRC doğrulandığında |
+| `recording_mbid` | bu ISRC MusicBrainz’de tek bir kayda denk geldiğinde ya da *Akıllı* / *Eşleşme* kaydı bulduğunda (§7c) |
+| `artist_mbids`, `release_mbid` | *Akıllı* / *Eşleşme* bunları bulduğunda (§7c) |
+| `spotify_id`, `origin_url`, `music_service` | yalnızca bu dinleme Spotify’da (uygulamada veya web çalarda) yapıldıysa |
+| `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | önbellekte varsa: şarkı sözü, çeviri, Latin harfli okunuş ve kelime kelime zamanlama. Bir dinleme en fazla 10 KB olabilir, bu yüzden sığana kadar bu listenin sonundan başlanarak çıkarılır |
+| `cover_url`, `accent_color`, şarkı bağlantıları (`apple_music_url`, `spotify_url` vb.), `cover_source`, `lyrics_source` | biliniyorsa. Özel şarkı sözü kaynağından gelen kapak hiç gönderilmez, özel kaynağın adı yalnızca `plugin` olarak gönderilir |
+| `progress_ms`, `progress_ts`, `playback_rate` | canlı ilerleme çubukları için çalma konumu |
+
+### 7b. Kurallar
+
+Hepsi ListenBrainz sayfasındadır: ilk anahtar bağlantı kartında, gerisi *Kurallar* altında. Anahtarlar `lyrimuse-features.json` dosyasındadır.
+
+| Ayar | Anahtar | Saptanmış | Etkisi |
+|---|---|---|---|
+| **Dinlemeleri ListenBrainz’e Gönder** | `listenbrainz_submit` | açık | Kapalıyken hiçbir şey gönderilmez, “şimdi çalıyor” bile; yeniden gönderme kuyruğu bekler. Gönderme zamanına ulaşan her dinleme bunun yerine yerel günlüğe yazılır; anahtarı yeniden açıp **Yerel Dinlemeleri Sonradan Gönder** ile gönderin (§7e) |
+| **Gönderme Zamanı** | `listenbrainz_scrobble_point` | %50 | %50 / %75 / %90 / Parça Sonu, §1b’deki gibi değerlendirilir |
+| **30 Saniyeden Kısa Parçaları Gönder** | `listenbrainz_short_tracks` | kapalı | §1a’daki gibi |
+| **Gönderilecek Çalarlar** | `listenbrainz_excluded_bundles` | tüm çalarlar | Burada kapatılan çalar ListenBrainz’e hiçbir şey göndermez. Last.fm’in *Skroplanacak Çalarlar* listesinden ayrıdır |
+| **Eşleştirme Modu** | `listenbrainz_write_mode` | Akıllı | bkz. §7c |
+
+Jeton yokken de dinlemeler, gönderim duraklatıldığındaki gibi yerel günlüğe yazılır.
+
+### 7c. Eşleştirme modu
+
+| Mod | Değer | Etkisi |
+|---|---|---|
+| **Akıllı** (saptanmış) | `smart` | Sanatçı ve başlık bildirildiği gibi, albümden ` - Single` / ` - EP` kaldırılır. ListenBrainz’in bu etiketler için bulduğu kayıt `recording_mbid` ve `artist_mbids` ekler, albüm adı tutarsa `release_mbid` de eklenir |
+| Eşleşme | `match` | Akıllı gibi, ayrıca sanatçı, başlık ve albüm MusicBrainz’deki yazılışla değiştirilir |
+| Ham | `raw` | Tam olarak çaların bildirdiği, sorgu yapılmaz |
+
+Sorgu, ListenBrainz’in kendi `GET /1/metadata/lookup/` uç noktasıdır; jetonunuzla gönderilir ve en fazla 3 saniye beklenir. Sonuçlar 7 gün, hiçbir şey bulunamadıysa 1 gün önbellekte tutulur. Zaman aşımı, hata, sonuç olmaması ya da hem sanatçısı hem başlığı etiketlerden farklı bir sonuç gelmesi durumunda dinleme bildirildiği gibi gider. ISRC zaten başka bir kaydı gösteriyorsa ISRC esas alınır. Mod, dinleme gerçekten gönderildiği anda uygulanır; bu yüzden kuyruktaki ve sonradan gönderilen dinlemeler o anda seçili olan modu kullanır. Gönderilmiş dinlemeler hiçbir zaman değiştirilmez. Mevcut kurulumlarda da saptanmış mod Akıllı’dır.
+
+### 7d. Gönderim başarısız olursa
+
+| Ne oldu | Ne yapıyoruz |
+|---|---|
+| Parça hâlâ çalıyor | 15 sn, 30 sn ve 1 dk sonra yeniden dener, ardından her 2 dakikada bir |
+| Parça bitti | Dinleme yeniden gönderme kuyruğuna (`lyrimuse-lb-retry.json`) girer, her 5 dakikada bir sırayla yeniden gönderilir |
+| Kuyrukta 1.000’den fazla dinleme var | En eskiler bir arşive (`lyrimuse-lb-unsent.jsonl`) taşınır, kuyruk boşalınca 200’er 200’er geri alınır |
+| ListenBrainz içeriği reddetti (400 / 413) | Yeniden denenmez; özgün içerik arşivde kalır |
+| Jeton reddedildi (401 / 403) | Dinlemeler kuyrukta bekler, bir bildirim çıkar ve kenar çubuğundaki ListenBrainz satırı kırmızıya döner. Yeni jetonla gönderim sürer |
+| İstek sınırı (429) | Tüm gönderimler ortak bir bekleme süresine uyar: 30 sn, ardından 1, 2, 4 ve 8 dakika |
+
+Yeniden göndermek güvenlidir, çünkü ListenBrainz aynı kullanıcı, zaman damgası ve parça adı için tek bir dinleme saklar: dinleme aslında ulaştıysa ve yalnızca yanıt kaybolduysa, yeniden gönderim ikinci bir kayıt oluşturmaz. Kuyruktaki en eski dinleme 30 dakika beklediğinde kenar çubuğundaki satır turuncuya döner.
+
+### 7e. Yerel Dinlemeleri Sonradan Gönder
+
+*Kurallar* → **Yerel Dinlemeleri Sonradan Gönder**, yerel günlükteki dinlemelerden ListenBrainz’de henüz olmayanları gönderir: gönderim duraklatılmışken ya da jeton yokken yazılanlar ve Last.fm bağlı olmadığı ya da bir skroplama başarısız olduğu için yazılanlar. Test parçalarını, 30 saniyeden kısa parçaları (*30 Saniyeden Kısa Parçaları Gönder* açık değilse), *Gönderilecek Çalarlar*’da kapatılan çalarların dinlemelerini ve hâlâ kuyrukta ya da arşivde olanları atlar. Göndermeden önce aynı döneme ait herkese açık dinlemelerinizi okur; aynı saniyedeki ya da 10 saniye içinde aynı başlık veya sanatçıya sahip bir dinleme zaten var sayılır. Kalanlar `import` olarak, istek başına en fazla 1.000 dinleme halinde gönderilir. Satır önce kaç dinlemenin beklediğini ve hangi tarihlerden olduğunu gösterir; **Sonradan Gönder**’e tıklayana kadar hiçbir şey gönderilmez.
+
+### 7f. Bir dinlemeyi silmek
+
+ListenBrainz sayfasında son dinlemelerden birine sağ tıklayıp **Bu Dinlemeyi Sil…** seçeneğini seçin. Lyrimuse jetonunuzla `POST /1/delete-listen` gönderir ve dinlemenin zamanını ve `recording_msid` değerini iletir. ListenBrainz dinlemeyi bir sonraki saat başında siler; Lyrimuse onu kendi sayımlarından hemen çıkarır. Last.fm’in skroplama silmek için herkese açık bir API’si yoktur, bu yüzden Last.fm sayfasında bu öğe bulunmaz.
+
+## 8. Sık sorulan sorular
 
 **Lyrimuse’u skroplama olmadan kullanabilir miyim?**
-Evet, saptanmış durum budur: Ayarlar → Last.fm’de bir Last.fm hesabı bağlayana kadar hiçbir şey skroplanmaz. Şarkı sözü ve kapak bulmak ayrı bir iştir: bir hesap bağlı olsun ya da olmasın, sanatçı ve parça adını herkese açık şarkı sözü sağlayıcılarına (Netease, QQ, Kugou, LRCLIB, AMLL) gönderir. Bu kaynaklar Ayarlar’da daraltılabilir veya kapatılabilir.
+Evet, saptanmış durum budur: Ayarlar’da Last.fm’i ya da ListenBrainz’i bağlayana kadar hiçbir şey skroplanmaz. Şarkı sözü ve kapak bulmak ayrı bir iştir: bir hesap bağlı olsun ya da olmasın, sanatçı ve parça adını herkese açık şarkı sözü sağlayıcılarına (Netease, QQ, Kugou, LRCLIB, AMLL) gönderir. Bu kaynaklar Ayarlar’da daraltılabilir veya kapatılabilir.
 
 **Neden aynı sanatçı Last.fm profilimde iki kez görünüyor?**
 Çalarınız iki farklı ad bildirdi ve ikisi de bildirildiği gibi gönderildi. Lyrimuse bunları kendi istatistiklerinde birleştirir; Last.fm’de birleştirmek için oradaki skroplamaları düzenlemeniz gerekir.
@@ -148,17 +219,22 @@ Evet, saptanmış durum budur: Ayarlar → Last.fm’de bir Last.fm hesabı bağ
 Hayır. Bunu istiyorsanız işe yarayacak yol otomatik bir sorgu değil, kullanıcının düzenleyebildiği bir kural tablosudur; [Maloja](https://github.com/krateng/maloja) projesinin bunu nasıl yaptığına bakın.
 
 **iPhone’umdaki dinlemeler ne olacak?**
-Lyrimuse bunları hiçbir zaman Last.fm’e göndermez; oraya Apple’ın kendi skroplamasıyla ulaşırlar. Lyrimuse bunları geri okur, böylece istatistiklerde Mac’teki dinlemelerle birlikte görünürler.
+Lyrimuse bunları hiçbir zaman Last.fm’e göndermez; oraya Apple’ın kendi skroplamasıyla ulaşırlar. Lyrimuse bunları geri okur, böylece istatistiklerde Mac’teki dinlemelerle birlikte görünürler. ListenBrainz bağlıysa onları `source` değeri `iphone` olacak şekilde ListenBrainz’e de kopyalar.
 
 **Sanatçılar adları yeniden yazmadan Last.fm’de birleştirilebilir mi?**
 API üzerinden olmaz. Last.fm’in `mbid` parametresi bir sanatçıyı değil, bir *parçayı* tanımlar; bu yüzden iki adı da olduğu gibi bırakıp “bu iki ad aynı kişi” demeye yarayan bir alan yoktur.
 
 **Yerel dinleme günlüğü skroplamalarımı ikinci kez kaydeder mi?**
-Hayır. Bir dinlemeyi yalnızca bağlı bir Last.fm hesabı yoksa veya bir gönderim başarısız olduysa kaydeder. Last.fm bağlı ve sorunsuz çalışıyorsa günlük boş kalır.
+Hayır. Bir dinlemeyi yalnızca Last.fm bağlı değilse ya da Last.fm’e skroplama başarısız olduysa, veya dinleme gönderme zamanına ulaştığı anda ListenBrainz duraklatılmış ya da bağlı değilse kaydeder. Bu satırlar Sonradan Gönder’e tıklayana kadar Mac’inizde kalır. İki hizmet de bağlı ve sorunsuz çalışıyorsa günlük boş kalır.
 
 ---
 
 *Kaynak kodu: [`lyrimuse-engine/lastfm.go`](../lyrimuse-engine/lastfm.go)
 (`resolveScrobbleArtist`, `scrobble`, `updateNowPlaying`),
 [`lyrimuse-engine/poller.go`](../lyrimuse-engine/poller.go)
-(`listenThreshold`, `recordFailedMirror`).*
+(`listenThreshold`, `recordFailedMirror`),
+[`lyrimuse-engine/lb.go`](../lyrimuse-engine/lb.go) (`lbMetaWith`, `submit`),
+[`lyrimuse-engine/lbwritemode.go`](../lyrimuse-engine/lbwritemode.go) (`applyLBWriteMode`),
+[`lyrimuse-engine/lbpending.go`](../lyrimuse-engine/lbpending.go) (`settleLBPending`),
+[`lyrimuse-engine/lbretry.go`](../lyrimuse-engine/lbretry.go),
+[`lyrimuse-engine/lbbackfill.go`](../lyrimuse-engine/lbbackfill.go).*

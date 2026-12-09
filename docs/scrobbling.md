@@ -1,6 +1,11 @@
-# How Lyrimuse scrobbles to Last.fm
+# How Lyrimuse scrobbles to Last.fm and ListenBrainz
 
 ***English** · [简体中文](scrobbling.zh-CN.md) · [日本語](scrobbling.ja.md) · [한국어](scrobbling.ko.md) · [Español](scrobbling.es.md) · [Français](scrobbling.fr.md) · [Deutsch](scrobbling.de.md) · [Italiano](scrobbling.it.md) · [Português (Brasil)](scrobbling.pt-BR.md) · [Tiếng Việt](scrobbling.vi.md) · [Русский](scrobbling.ru.md) · [Українська](scrobbling.uk.md) · [ไทย](scrobbling.th.md) · [Türkçe](scrobbling.tr.md) · [हिन्दी](scrobbling.hi.md)*
+
+Lyrimuse can submit your plays to Last.fm, ListenBrainz or both. The rules in §1 decide whether a
+play counts for either service, and both get it from the same reading of your player. Each service
+has its own scrobble point, short-track switch, player list and matching mode. §2, §4 and §5
+describe Last.fm only; §7 describes ListenBrainz.
 
 ## 1. When a play counts
 
@@ -8,7 +13,7 @@ A play is submitted once **all** of these hold:
 
 | Rule | Value |
 |---|---|
-| Played long enough | half the track, capped at 240s — or 240s if the length is unknown. Stricter points for Last.fm only — see §1b |
+| Played long enough | half the track, capped at 240s — or 240s if the length is unknown. Each service can be set to wait longer — see §1b |
 | Track is long enough | `≥ 30s` (tracks of unknown length are allowed through). Can be switched off — see §1a |
 | Not an ad | Spotify ad breaks are detected and skipped |
 
@@ -24,9 +29,8 @@ Settings → Last.fm → *Rules* → **Scrobble Tracks Under 30 Seconds** (`scro
 default **off**). Last.fm's rule *"The track must be longer than 30 seconds"* is a client-side rule —
 the server does not reject short tracks and has no "too short" ignore code — and every mainstream
 scrobbler honours it, so Lyrimuse does too by default. Turning it on lets short tracks count once
-they pass the half-played rule (a 20-second track needs 10 seconds). It is a **Last.fm-only** setting:
-short tracks are scrobbled to Last.fm (and recorded in the local log that feeds Last.fm backfill) but
-are never submitted to ListenBrainz, whose behaviour is unchanged either way.
+they pass the half-played rule (a 20-second track needs 10 seconds). This switch is for Last.fm
+only. ListenBrainz has its own, **Submit Tracks Under 30 Seconds** (§7b), also off by default.
 
 ### 1b. Scrobble point
 
@@ -39,17 +43,16 @@ Settings → Last.fm → *Rules* → **Scrobble At** (`lastfm_scrobble_point`, d
 | 75% / 90% | `75` / `90` | 75% / 90% of the track's length has been played — played time only, no 4-minute cap |
 | Track End | `end` | the track plays through to its end; skipping ahead does not count |
 
-Last.fm's rule is a floor, so there is no setting below 50%. It is **Last.fm-only**: ListenBrainz and
-the web relay still submit at the 50% point; only the Last.fm scrobble (and the local log that feeds
-Last.fm backfill) waits for the chosen point. A track skipped before the point sends nothing to
-Last.fm — that is the setting doing its job, not a lost scrobble. Tracks of unknown length follow the
-default rule.
+Last.fm's rule is a floor, so there is no setting below 50%. This setting is for Last.fm only:
+ListenBrainz has its own **Submit At** with the same four choices (§7b), and the web relay always
+submits at the 50% point. A track skipped before the point sends nothing to that service — that is
+the setting doing its job, not a lost scrobble. Tracks of unknown length follow the default rule.
 
 *Track End* is judged from the last observed playback position when the track changes: within 12
 seconds of the end (10% of the length for short tracks) counts as played through, so a player's
 crossfade or a gapless transition does not withhold the scrobble.
 
-## 2. What gets sent
+## 2. What gets sent to Last.fm
 
 `track.scrobble` writes the permanent entry in your history; `track.updateNowPlaying` sets the
 "listening now" indicator and stores nothing.
@@ -67,9 +70,10 @@ Nothing else reaches Last.fm. Their API also accepts `mbid`, `albumArtist`, `tra
 
 ## 3. What is not rewritten
 
-On the ListenBrainz path, and on Last.fm's *All* and *First only* modes, artist, track and album
-names are submitted exactly as the player reported them. (Last.fm's *Smart* mode rewrites the
-artist and track to match the catalogue entry — see the next section.)
+In *Raw* mode, on either service, artist, track and album names are submitted exactly as the
+player reported them. ListenBrainz's default *Smart* mode also keeps the artist and track as
+reported and only drops ` - Single` / ` - EP` from the album. (Last.fm's *Smart* and *Custom* modes
+and ListenBrainz's *Match* mode can change the names — see §4 and §7c.)
 
 The only processing applied is invisible-character cleanup: non-breaking and full-width spaces
 become ordinary spaces, zero-width characters and BOMs are removed, runs of whitespace collapse to
@@ -95,6 +99,8 @@ Why there is no external lookup to "canonicalise" names by default:
   external lookup by default.
 
 ## 4. Matching mode
+
+This section is about Last.fm. ListenBrainz has its own matching mode, described in §7c.
 
 Settings → Last.fm → *Rules* → **Matching Mode**
 (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
@@ -181,7 +187,7 @@ The legacy keys are still read but no longer written, and migrate without changi
 set to Raw and Artist to First Only; the older boolean `lastfm_scrobble_first_artist_only=true` is
 equivalent to `first`.
 
-## 5. If a scrobble fails
+## 5. If a Last.fm scrobble fails
 
 Failures are classified, because the correct response differs. "Record it" below means the play is
 written to a local log, which a **backfill** — started manually with **Backfill** beside the "plays to submit"
@@ -213,11 +219,100 @@ Traditional/Simplified folding, romanised-name aliases, catalogue-noise strippin
 locally rather than before submission because a wrong merge locally is undone by a refresh, while a
 wrong scrobble is a permanent edit to a public page.
 
-## 7. Common questions
+## 7. ListenBrainz
+
+Settings → Linked Platforms → ListenBrainz. You connect by pasting your user token; Lyrimuse checks it
+with ListenBrainz before saving it. Whether a play counts follows §1. The settings below belong to
+ListenBrainz alone, so changing them leaves Last.fm as it is.
+
+### 7a. What gets sent
+
+A finished play is sent as a `single` listen with its `listened_at` time. `playing_now` sets the
+"playing now" line on your profile and stores nothing.
+
+| Field | When |
+|---|---|
+| `artist_name`, `track_name` | always |
+| `release_name` | when the player reported an album, or one was found in the Apple Music catalogue |
+| `duration_ms` | when known |
+| `media_player`, `submission_client`, `submission_client_version`, `source` | always; `source` is `mac`, or `iphone` for plays copied from your iPhone |
+| `isrc` | when the player reported the ISRC or it was verified |
+| `recording_mbid` | when that ISRC matches exactly one MusicBrainz recording, or when *Smart* / *Match* finds the recording (§7c) |
+| `artist_mbids`, `release_mbid` | when *Smart* / *Match* finds them (§7c) |
+| `spotify_id`, `origin_url`, `music_service` | only when this play was on Spotify, in the app or the web player |
+| `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | when cached: the lyrics, translation, romanization and word timing. A listen may be at most 10 KB, so they are dropped from the end of this list until it fits |
+| `cover_url`, `accent_color`, song links (`apple_music_url`, `spotify_url` and so on), `cover_source`, `lyrics_source` | when known. A cover from a custom lyrics source is never sent, and a custom source's name is sent only as `plugin` |
+| `progress_ms`, `progress_ts`, `playback_rate` | the playback position, for live progress bars |
+
+### 7b. Rules
+
+Everything here is on the ListenBrainz page: the first switch on the connection card, the rest under
+*Rules*. Keys are in `lyrimuse-features.json`.
+
+| Setting | Key | Default | Effect |
+|---|---|---|---|
+| **Submit Listens to ListenBrainz** | `listenbrainz_submit` | on | Off: nothing is sent, not even "playing now", and the retry queue waits. Each play that reaches the submit point goes into the local log instead; turn the switch back on and use **Backfill Local Listens** (§7e) |
+| **Submit At** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / Track End, judged as in §1b |
+| **Submit Tracks Under 30 Seconds** | `listenbrainz_short_tracks` | off | as in §1a |
+| **Players to Submit** | `listenbrainz_excluded_bundles` | every player | A player switched off here sends nothing to ListenBrainz. Separate from Last.fm's *Players to Scrobble* |
+| **Matching Mode** | `listenbrainz_write_mode` | Smart | see §7c |
+
+Without a token, plays go into the local log the same way as while submitting is paused.
+
+### 7c. Matching mode
+
+| Mode | Value | Effect |
+|---|---|---|
+| **Smart** (default) | `smart` | Artist and title as reported, ` - Single` / ` - EP` dropped from the album. The recording ListenBrainz finds for these tags adds `recording_mbid` and `artist_mbids`, plus `release_mbid` when the album name matches |
+| Match | `match` | Like Smart, and the artist, title and album are replaced with MusicBrainz's spelling |
+| Raw | `raw` | Exactly what the player reports, no lookup |
+
+The lookup is ListenBrainz's own `GET /1/metadata/lookup/`, sent with your token and given at most
+3 seconds. Results are cached for 7 days, or 1 day when nothing was found. A timeout, an error, no
+result, or a result whose artist and title both differ from the tags means the listen goes out as
+reported. If the ISRC already points to a different recording, the ISRC wins. The mode is applied
+when a listen is actually sent, so queued listens and backfill use the mode chosen at that moment.
+Listens already submitted are never changed. Smart is the default on existing installs too.
+
+### 7d. If a submission fails
+
+| What happened | What we do |
+|---|---|
+| The song is still playing | Retry after 15 s, 30 s and 1 min, then every 2 min |
+| The song is over | The listen goes into a retry queue (`lyrimuse-lb-retry.json`), resent in order every 5 minutes |
+| The queue holds more than 1,000 listens | The oldest move to an archive (`lyrimuse-lb-unsent.jsonl`) and move back, 200 at a time, once the queue is empty |
+| ListenBrainz rejected the content (400 / 413) | Not retried; the original payload stays in the archive |
+| Token rejected (401 / 403) | Listens wait in the queue, a notification appears and the ListenBrainz row in the sidebar turns red. A new token resumes sending |
+| Rate limited (429) | Every submission waits out a shared cooldown: 30 s, then 1, 2, 4 and 8 minutes |
+
+Resending is safe because ListenBrainz keeps one listen per user, timestamp and track name: if a
+listen did arrive and only the reply was lost, the resend does not add a second one. The sidebar row
+turns orange once the oldest queued listen has waited 30 minutes.
+
+### 7e. Backfill Local Listens
+
+*Rules* → **Backfill Local Listens** sends the plays in the local log that ListenBrainz doesn't have
+yet: those from while submitting was paused or no token was set, and those logged because Last.fm
+wasn't connected or a scrobble failed. It skips test tracks, tracks under 30 seconds (unless
+*Submit Tracks Under 30 Seconds* is on), plays from players switched off in *Players to Submit*, and
+listens still in the retry queue or the archive. Before sending, it reads your public listens for
+the same period; a listen at the same second, or within 10 seconds with the same title or artist,
+counts as already there. The rest go out as `import` listens, up to 1,000 per request. The row
+first shows how many listens are waiting and from which dates; nothing is sent until you click
+**Backfill**.
+
+### 7f. Deleting a listen
+
+On the ListenBrainz page, right-click a listen under recent listens and choose **Delete This
+Listen…**. Lyrimuse sends `POST /1/delete-listen` with the listen's time and `recording_msid`, using
+your token. ListenBrainz removes it at the top of the next hour; Lyrimuse takes it out of its own
+counts right away. Last.fm has no public API for deleting a scrobble, so its page has no such item.
+
+## 8. Common questions
 
 **Can I use Lyrimuse without scrobbling?**
-Yes, that's the default — nothing is scrobbled until you connect a Last.fm account in
-Settings → Last.fm. Resolving lyrics and artwork is separate: it sends the artist and track
+Yes, that's the default — nothing is scrobbled until you connect Last.fm or ListenBrainz in
+Settings. Resolving lyrics and artwork is separate: it sends the artist and track
 name to the public lyrics providers (Netease, QQ, Kugou, LRCLIB, AMLL) regardless of
 whether an account is connected. Those sources can be narrowed or disabled in Settings.
 
@@ -231,19 +326,27 @@ lookup — see how [Maloja](https://github.com/krateng/maloja) does it.
 
 **What about plays from my iPhone?**
 Lyrimuse never submits them to Last.fm; they get there through Apple's own scrobbling. Lyrimuse
-reads them back so they appear in its statistics alongside Mac plays.
+reads them back so they appear in its statistics alongside Mac plays. With ListenBrainz connected,
+it also copies them into ListenBrainz, with `source` set to `iphone`.
 
 **Can artists be merged on Last.fm without rewriting names?**
 Not through the API. Last.fm's `mbid` parameter identifies a *track*, not an artist, so there is no
 field for saying "these two names are the same person" while leaving both names intact.
 
 **Does the local listening log duplicate my scrobbles?**
-No. It records a play only when no Last.fm account is connected, or when a submission failed. With
-Last.fm connected and working it stays empty.
+No. It records a play only when Last.fm isn't connected or a scrobble to it failed, or when
+ListenBrainz is paused or not connected at the moment the play reaches its submit point. Those
+lines stay on your Mac until you click Backfill. With both services connected and working it stays
+empty.
 
 ---
 
 *Implementation: [`lyrimuse-engine/lastfm.go`](../lyrimuse-engine/lastfm.go)
 (`resolveScrobbleArtist`, `scrobble`, `updateNowPlaying`),
 [`lyrimuse-engine/poller.go`](../lyrimuse-engine/poller.go)
-(`listenThreshold`, `recordFailedMirror`).*
+(`listenThreshold`, `recordFailedMirror`),
+[`lyrimuse-engine/lb.go`](../lyrimuse-engine/lb.go) (`lbMetaWith`, `submit`),
+[`lyrimuse-engine/lbwritemode.go`](../lyrimuse-engine/lbwritemode.go) (`applyLBWriteMode`),
+[`lyrimuse-engine/lbpending.go`](../lyrimuse-engine/lbpending.go) (`settleLBPending`),
+[`lyrimuse-engine/lbretry.go`](../lyrimuse-engine/lbretry.go),
+[`lyrimuse-engine/lbbackfill.go`](../lyrimuse-engine/lbbackfill.go).*

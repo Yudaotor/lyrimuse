@@ -1,6 +1,10 @@
-# Lyrimuse 往 Last.fm 打卡（scrobble）的规则
+# Lyrimuse 往 Last.fm 和 ListenBrainz 打卡（scrobble）的规则
 
 *[English](scrobbling.md) · **简体中文** · [日本語](scrobbling.ja.md) · [한국어](scrobbling.ko.md) · [Español](scrobbling.es.md) · [Français](scrobbling.fr.md) · [Deutsch](scrobbling.de.md) · [Italiano](scrobbling.it.md) · [Português (Brasil)](scrobbling.pt-BR.md) · [Tiếng Việt](scrobbling.vi.md) · [Русский](scrobbling.ru.md) · [Українська](scrobbling.uk.md) · [ไทย](scrobbling.th.md) · [Türkçe](scrobbling.tr.md) · [हिन्दी](scrobbling.hi.md)*
+
+Lyrimuse 可以把播放提交到 Last.fm、ListenBrainz，或者两边都交。一次播放算不算数，两边都按 §1 的规则判，
+用的是同一份读到的播放状态。Scrobble 时机、短曲目开关、播放器名单和匹配模式，两边各有一份。§2、§4、§5
+只讲 Last.fm，§7 讲 ListenBrainz。
 
 ## 1. 什么时候算一次收听
 
@@ -8,7 +12,7 @@
 
 | 判据 | 取值 |
 |---|---|
-| 播够时长 | 曲长的一半，上限 240 秒；曲长未知则固定 240 秒。可以只对 Last.fm 调得更严，见 §1b |
+| 播够时长 | 曲长的一半，上限 240 秒；曲长未知则固定 240 秒。两边都可以各自调得更严，见 §1b |
 | 曲子够长 | `≥ 30 秒`（时长未知也放行）。可以关掉，见 §1a |
 | 不是广告 | 会识别并跳过 Spotify 的广告时段 |
 
@@ -22,9 +26,8 @@
 设置 → Last.fm → *规则* → **Scrobble 短于 30 秒的曲目**（`scrobble_short_tracks`，默认**关**）。
 Last.fm 的规则 *"The track must be longer than 30 seconds"* 是给客户端的——服务端不拒收短曲目、也没有
 「太短」这一个 ignore 码——但所有主流 scrobbler 都照做，所以 Lyrimuse 默认也照做。打开后，短曲目只要
-过了「听过一半」这条就记一次（20 秒的歌要听满 10 秒）。这是一个**只管 Last.fm** 的开关：短曲目会
-scrobble 到 Last.fm（也会记进给 Last.fm 回填兜底的本地收听记录），但**不会**提交到 ListenBrainz——
-开不开，ListenBrainz 那边都跟原来一样。
+过了「听过一半」这条就记一次（20 秒的歌要听满 10 秒）。这个开关只管 Last.fm。ListenBrainz 有自己的
+**提交短于 30 秒的曲目**（§7b），默认同样是关。
 
 ### 1b. Scrobble 时机
 
@@ -37,14 +40,14 @@ scrobble 到 Last.fm（也会记进给 Last.fm 回填兜底的本地收听记录
 | 75% / 90% | `75` / `90` | 听满曲长的 75% / 90%——纯按已播时长算，不套 4 分钟上限 |
 | 曲终 | `end` | 一直放到结尾；中途切歌不算 |
 
-官方规则是下限，所以没有低于 50% 的档。这是一个**只管 Last.fm** 的设置：ListenBrainz 和网页中继仍在 50% 那一刻
-提交，只有 Last.fm 的 scrobble（以及给 Last.fm 回填兜底的本地收听记录）等到所选时点。没到点就切歌的，Last.fm
-什么都不会收到——这正是这个设置该起的作用，不是丢了一条。曲长未知的曲目按默认规则。
+官方规则是下限，所以没有低于 50% 的档。这个设置只管 Last.fm：ListenBrainz 有自己的**提交时机**，档位相同
+（§7b）；网页中继始终在 50% 那一刻提交。没到点就切歌的，那一边什么都不会收到——这正是这个设置该起的作用，
+不是丢了一条。曲长未知的曲目按默认规则。
 
 「曲终」按换曲时最近一次观察到的播放位置判定：离曲尾不到 12 秒（短曲目按曲长的 10%）就算放完，所以播放器的
 淡入淡出、无缝切歌不会让这条记不上。
 
-## 2. 发出去的字段
+## 2. 发给 Last.fm 的字段
 
 `track.scrobble` 是往历史里写永久记录的；`track.updateNowPlaying` 只点亮"正在听"，不存任何东西。
 
@@ -61,8 +64,9 @@ scrobble 到 Last.fm（也会记进给 Last.fm 回填兜底的本地收听记录
 
 ## 3. 不做改写的部分
 
-ListenBrainz 那一路、以及 Last.fm 的「全部」和「只发第一位」两档，歌手名、歌名、专辑名一律按
-播放器报的原样提交。（Last.fm 的「智能」档会按编目条目改写歌手名和歌名，见下一节。）
+两边的「原始」档，歌手名、歌名、专辑名都按播放器报的原样提交。ListenBrainz 默认的「智能」档同样不动
+歌手名和歌名，只去掉专辑名末尾的 ` - Single` / ` - EP`。（Last.fm 的「智能」「自定义」档和 ListenBrainz
+的「匹配条目」档会改名字，见 §4 和 §7c。）
 
 唯一经过的处理是**不可见字符清洗**：不换行空格和全角空格换成普通空格、删掉零宽字符和 BOM、
 连续空白折成一个、去掉首尾空白。不洗的话，一个肉眼看不见的不换行空格会在 Last.fm 上建出一个
@@ -85,6 +89,8 @@ ListenBrainz 那一路、以及 Last.fm 的「全部」和「只发第一位」�
   mpdscribble、mpdas、Koito、multi-scrobbler），没有一个默认拿外部查询去改写艺人名。
 
 ## 4. 匹配模式
+
+这一节讲 Last.fm。ListenBrainz 的匹配模式是另一份，见 §7c。
 
 设置 → Last.fm → *规则* → **匹配模式**
 （`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` 里的 `lastfm_match_mode`）：
@@ -155,7 +161,7 @@ MBID、没有专辑、时长 0、听众只有你一个。实测陶喆《那个�
 `smart`→智能、`all`→原始、`first`→自定义、歌名「原始」、歌手「仅第一位」；更早的布尔开关
 `lastfm_scrobble_first_artist_only=true` 等同于 `first`。
 
-## 5. 提交失败了怎么办
+## 5. Last.fm 打卡失败了怎么办
 
 失败会分类处理，因为正确的应对方式本来就不同。下表里的"留痕"指写进本地日志，之后可以靠
 **回填**补上——回填要点「最近播放」下面「N 首待补交」旁的「补交」手动发起，不会自动跑。
@@ -183,10 +189,89 @@ Last.fm 上就会显示两个艺人。
 别名表。归并放在本地而不是放在提交前，是因为本地归并错了刷新一次就好，而打卡打错了是在一个
 公开页面上留下一处改不回来的编辑。
 
-## 7. 常见问题
+## 7. ListenBrainz
+
+设置 → 关联平台 → ListenBrainz。粘贴 ListenBrainz 的用户 Token 来连接，Lyrimuse 先拿它去 ListenBrainz
+校验，通过了才保存。一次播放算不算数按 §1。下面这些设置只管 ListenBrainz，改了不影响 Last.fm。
+
+### 7a. 发出去的字段
+
+放完的一次播放按 `single` 提交，带 `listened_at` 时刻；`playing_now` 只点亮个人页上的"正在播放"，
+不存任何东西。
+
+| 字段 | 什么时候发 |
+|---|---|
+| `artist_name`、`track_name` | 总是 |
+| `release_name` | 播放器报了专辑，或者在 Apple Music 目录里查到了专辑 |
+| `duration_ms` | 拿得到才发 |
+| `media_player`、`submission_client`、`submission_client_version`、`source` | 总是；`source` 是 `mac`，从 iPhone 转来的是 `iphone` |
+| `isrc` | 播放器报了 ISRC，或者 ISRC 核对过 |
+| `recording_mbid` | 这个 ISRC 在 MusicBrainz 里只对上一条录音时；或者「智能」「匹配条目」档查到了录音（§7c） |
+| `artist_mbids`、`release_mbid` | 「智能」「匹配条目」档查到时（§7c） |
+| `spotify_id`、`origin_url`、`music_service` | 只在这次是在 Spotify 上放的时候（客户端或网页版） |
+| `lyrics`、`lyrics_tr`、`lyrics_roma`、`lyrics_yrc` | 有缓存时：歌词原文、翻译、罗马音、逐字时间轴。一条收听最多 10 KB，超了就从这串的末尾往前丢，直到放得下 |
+| `cover_url`、`accent_color`、各平台歌曲链接（`apple_music_url`、`spotify_url` 等）、`cover_source`、`lyrics_source` | 拿得到才发。自定义歌词来源给的封面不发，自定义来源的名字只写 `plugin` |
+| `progress_ms`、`progress_ts`、`playback_rate` | 播放位置，给实时进度条用 |
+
+### 7b. 规则
+
+都在 ListenBrainz 页：第一个开关在连接卡上，其余在「规则」段。键在 `lyrimuse-features.json` 里。
+
+| 设置 | 键 | 默认 | 作用 |
+|---|---|---|---|
+| **提交收听到 ListenBrainz** | `listenbrainz_submit` | 开 | 关掉后什么都不发，"正在播放"也不发，待重发队列停着。每次播放到了提交时机就改记进本地收听日志；重新打开后用**补交本机记录**（§7e）交上去 |
+| **提交时机** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / 曲终，判法同 §1b |
+| **提交短于 30 秒的曲目** | `listenbrainz_short_tracks` | 关 | 同 §1a |
+| **提交收听的播放器** | `listenbrainz_excluded_bundles` | 全部播放器 | 在这里关掉的播放器不往 ListenBrainz 发任何东西。跟 Last.fm 的「Scrobble 的播放器」各管各的 |
+| **匹配模式** | `listenbrainz_write_mode` | 智能 | 见 §7c |
+
+没有 Token 时，播放同样记进本地收听日志，跟暂停提交时一样。
+
+### 7c. 匹配模式
+
+| 档位 | 值 | 作用 |
+|---|---|---|
+| **智能**（默认） | `smart` | 歌手名、歌名原样，专辑名去掉 ` - Single` / ` - EP`。按这组标签在 ListenBrainz 查到的录音附上 `recording_mbid` 和 `artist_mbids`，专辑名对得上时再附 `release_mbid` |
+| 匹配条目 | `match` | 在「智能」的基础上，把歌手名、歌名、专辑名换成 MusicBrainz 的写法 |
+| 原始 | `raw` | 播放器报什么交什么，不查 |
+
+查的是 ListenBrainz 自己的 `GET /1/metadata/lookup/`，带 Token，最多等 3 秒。查到的结果缓存 7 天，查不到的
+缓存 1 天。超时、出错、查不到，或者查到的歌手和歌名跟原样两样都对不上，这条就按原样交。ISRC 已经指向另一条
+录音时，以 ISRC 为准。档位在真正发出去的那一刻才套，所以待重发队列里的和补交的都按那一刻选的档。已经提交的
+收听不会改。已有的安装同样默认「智能」。
+
+### 7d. 提交失败了怎么办
+
+| 发生了什么 | 我们怎么做 |
+|---|---|
+| 歌还在放 | 隔 15 秒、30 秒、1 分钟重试，之后每 2 分钟一次 |
+| 歌已经放完 | 这条进待重发队列（`lyrimuse-lb-retry.json`），每 5 分钟按顺序重发一轮 |
+| 队列超过 1000 条 | 最老的挪进留档（`lyrimuse-lb-unsent.jsonl`），队列空了再每次挪回 200 条 |
+| ListenBrainz 拒收内容本身（400 / 413） | 不重试，原样载荷留在留档里 |
+| Token 被拒（401 / 403） | 收听在队列里等着，弹一条通知，侧栏 ListenBrainz 那一行变红。换上新 Token 就接着发 |
+| 被限流（429） | 所有提交共用一段冷却：30 秒，之后 1、2、4、8 分钟 |
+
+重发是安全的：ListenBrainz 对同一用户、同一时刻、同一曲名只存一条，一条收听其实已经送到、只是回执丢了，
+重发也不会多出一条。队列里最早那条等满 30 分钟时，侧栏那一行变橙。
+
+### 7e. 补交本机记录
+
+「规则」→ **补交本机记录**：把本地收听日志里 ListenBrainz 还没有的播放交上去，包括暂停提交或没有 Token 时
+记下的，以及没连 Last.fm 或打卡失败时记下的。测试曲、短于 30 秒的曲目（打开了**提交短于 30 秒的曲目**的除外）、
+在「提交收听的播放器」里关掉的播放器、还在待重发队列或留档里的，都不交。交之前先读你同一段时间在
+ListenBrainz 上公开的收听，同一秒的、或者差 10 秒以内且歌名或歌手相同的，算已经有了。其余的按 `import`
+提交，每次最多 1000 条。这一行先显示有几次收听待补交、日期范围是哪几天，点了**补交**才真的发。
+
+### 7f. 删除一条收听
+
+在 ListenBrainz 页的最近记录里右键一条收听，选**删除这条收听…**。Lyrimuse 带 Token 发 `POST /1/delete-listen`，
+带上这条的时刻和 `recording_msid`。ListenBrainz 整点后才真的删；Lyrimuse 自己的计数当场就减掉。Last.fm
+没有删除打卡的公开接口，所以 Last.fm 页没有这一项。
+
+## 8. 常见问题
 
 **能不打卡、只用 Lyrimuse 吗？**
-能，这就是默认状态——在「设置 → Last.fm」里连上 Last.fm 账号之前，不会打卡任何东西。解析歌词
+能，这就是默认状态——在设置里连上 Last.fm 或 ListenBrainz 之前，不会打卡任何东西。解析歌词
 和封面是另一回事：不管有没有连账号，歌名和歌手名都会被发给公开歌词源（网易云、QQ、酷狗、
 LRCLIB、AMLL）。这些来源可以在设置里收窄或关掉。
 
@@ -200,19 +285,25 @@ Last.fm 那边也合并，需要去那边编辑那些打卡记录。
 
 **iPhone 上听的怎么算？**
 Lyrimuse 不会把它们提交给 Last.fm，那些记录是经 Apple 自己的打卡链路进去的。Lyrimuse 会把它们
-读回来，好让它们和 Mac 上的播放一起出现在统计里。
+读回来，好让它们和 Mac 上的播放一起出现在统计里。连着 ListenBrainz 时，还会把它们转进 ListenBrainz，
+`source` 写 `iphone`。
 
 **有没有办法在 Last.fm 上归并艺人、又不改写名字？**
 通过 API 做不到。Last.fm 的 `mbid` 参数标识的是**曲目**、不是艺人，没有任何字段可以在保留两个
 名字的前提下表达"这两个是同一个人"。
 
 **本地那份收听日志会跟打卡记录重复吗？**
-不会。只有在没连 Last.fm 账号、或者某次提交失败时，才会往里记一条。Last.fm 连着且正常工作的
-情况下，这份日志是空的。
+不会。只有在没连 Last.fm 或往 Last.fm 打卡失败时，或者播放到了提交时机而 ListenBrainz 暂停着、没连上时，
+才会往里记一条。这些记录留在本机，点「补交」才会发出去。两边都连着且正常工作时，这份日志是空的。
 
 ---
 
 *实现位置：[`lyrimuse-engine/lastfm.go`](../lyrimuse-engine/lastfm.go)
 （`resolveScrobbleArtist`、`scrobble`、`updateNowPlaying`）、
 [`lyrimuse-engine/poller.go`](../lyrimuse-engine/poller.go)
-（`listenThreshold`、`recordFailedMirror`）。*
+（`listenThreshold`、`recordFailedMirror`）、
+[`lyrimuse-engine/lb.go`](../lyrimuse-engine/lb.go)（`lbMetaWith`、`submit`）、
+[`lyrimuse-engine/lbwritemode.go`](../lyrimuse-engine/lbwritemode.go)（`applyLBWriteMode`）、
+[`lyrimuse-engine/lbpending.go`](../lyrimuse-engine/lbpending.go)（`settleLBPending`）、
+[`lyrimuse-engine/lbretry.go`](../lyrimuse-engine/lbretry.go)、
+[`lyrimuse-engine/lbbackfill.go`](../lyrimuse-engine/lbbackfill.go)。*
