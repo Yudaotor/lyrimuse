@@ -310530,103 +310530,103 @@
         }
       }
     },
-    "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" : {
+    "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein API Key hat kein Pro, daher nimmt Last.fm nichts mehr an. Mit einem Pro-Abo geht es automatisch weiter, oder du wechselst zu ListenBrainz"
+            "value" : "Dein API Key hat kein Pro, daher nimmt Last.fm nichts mehr an. Mit einem Pro-Abo geht es automatisch weiter"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your API key doesn’t have Pro, so Last.fm has stopped accepting it. It resumes automatically once you subscribe to Pro, or you can switch to ListenBrainz"
+            "value" : "Your API key doesn’t have Pro, so Last.fm has stopped accepting it. It resumes automatically once you subscribe to Pro"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu API Key no tiene Pro, así que Last.fm ha dejado de aceptarla. Se reanuda automáticamente al suscribirte a Pro, o puedes pasarte a ListenBrainz"
+            "value" : "Tu API Key no tiene Pro, así que Last.fm ha dejado de aceptarla. Se reanuda automáticamente al suscribirte a Pro"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre API Key n’a pas Pro, Last.fm ne l’accepte donc plus. Tout reprend automatiquement après l’abonnement à Pro, ou vous pouvez passer à ListenBrainz"
+            "value" : "Votre API Key n’a pas Pro, Last.fm ne l’accepte donc plus. Tout reprend automatiquement après l’abonnement à Pro"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपकी API Key को Pro नहीं मिला है, इसलिए Last.fm ने इसे स्वीकार करना बंद कर दिया है। Pro की सदस्यता लेने के बाद यह अपने-आप फिर से चालू हो जाएगा, या आप ListenBrainz पर जा सकते हैं"
+            "value" : "आपकी API Key को Pro नहीं मिला है, इसलिए Last.fm ने इसे स्वीकार करना बंद कर दिया है। Pro की सदस्यता लेने के बाद यह अपने-आप फिर से चालू हो जाएगा"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La tua API Key non ha Pro, quindi Last.fm ha smesso di accettarla. Riprende automaticamente dopo l’abbonamento a Pro, oppure puoi passare a ListenBrainz"
+            "value" : "La tua API Key non ha Pro, quindi Last.fm ha smesso di accettarla. Riprende automaticamente dopo l’abbonamento a Pro"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "お使いのAPI KeyはProになっていないため、Last.fmが受け付けを停止しました。Proを購読すると自動的に再開します。ListenBrainzに切り替えることもできます"
+            "value" : "お使いのAPI KeyはProになっていないため、Last.fmが受け付けを停止しました。Proを購読すると自動的に再開します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용 중인 API Key가 Pro로 전환되지 않아 Last.fm이 수신을 중지했습니다. Pro를 구독하면 자동으로 재개되며, ListenBrainz로 전환할 수도 있습니다"
+            "value" : "사용 중인 API Key가 Pro로 전환되지 않아 Last.fm이 수신을 중지했습니다. Pro를 구독하면 자동으로 재개됩니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sua API Key não tem Pro, então o Last.fm parou de aceitá-la. Tudo volta automaticamente depois de assinar o Pro, ou você pode mudar para o ListenBrainz"
+            "value" : "Sua API Key não tem Pro, então o Last.fm parou de aceitá-la. Tudo volta automaticamente depois de assinar o Pro"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваш API Key без Pro, поэтому Last.fm перестал его принимать. После оформления подписки Pro всё возобновится автоматически, или можно перейти на ListenBrainz"
+            "value" : "Ваш API Key без Pro, поэтому Last.fm перестал его принимать. После оформления подписки Pro всё возобновится автоматически"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API Key ของคุณยังไม่ได้ Pro Last.fm จึงหยุดรับแล้ว เมื่อสมัคร Pro จะกลับมาทำงานเองโดยอัตโนมัติ หรือจะเปลี่ยนไปใช้ ListenBrainz ก็ได้"
+            "value" : "API Key ของคุณยังไม่ได้ Pro Last.fm จึงหยุดรับแล้ว เมื่อสมัคร Pro จะกลับมาทำงานเองโดยอัตโนมัติ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder; ListenBrainz’e de geçebilirsiniz"
+            "value" : "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваш API Key не має Pro, тому Last.fm перестав його приймати. Після оформлення підписки Pro все відновиться автоматично, або можна перейти на ListenBrainz"
+            "value" : "Ваш API Key не має Pro, тому Last.fm перестав його приймати. Після оформлення підписки Pro все відновиться автоматично"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API Key của bạn chưa có Pro nên Last.fm đã ngừng nhận. Sau khi đăng ký Pro sẽ tự động hoạt động lại, hoặc bạn có thể chuyển sang ListenBrainz"
+            "value" : "API Key của bạn chưa có Pro nên Last.fm đã ngừng nhận. Sau khi đăng ký Pro sẽ tự động hoạt động lại"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz"
+            "value" : "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 API Key 沒有開通 Pro，Last.fm 已停止接收。訂閱 Pro 後自動恢復，也可改用 ListenBrainz"
+            "value" : "你的 API Key 沒有開通 Pro，Last.fm 已停止接收。訂閱 Pro 後自動恢復"
           }
         }
       }
@@ -346625,107 +346625,6 @@
         }
       }
     },
-    "改用 ListenBrainz" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu ListenBrainz wechseln"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switch to ListenBrainz"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar a ListenBrainz"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passer à ListenBrainz"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ListenBrainz पर जाएँ"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passa a ListenBrainz"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ListenBrainzに切り替える"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ListenBrainz로 전환"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mudar para o ListenBrainz"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перейти на ListenBrainz"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปลี่ยนไปใช้ ListenBrainz"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ListenBrainz’e Geç"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перейти на ListenBrainz"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chuyển sang ListenBrainz"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改用 ListenBrainz"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改用 ListenBrainz"
-          }
-        }
-      }
-    },
     "圣诞快乐，愿你的冬天有好歌相伴" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -361545,6 +361444,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "讀取 Last.fm 資料需要 Pro，先以測試資料示意"
+          }
+        }
+      }
+    },
+    "已送达（%.1f 秒），读取 Last.fm 数据需要 Pro，推的是示例报告" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugestellt (%.1f s). Zum Lesen der Last.fm-Daten ist Pro nötig, daher wurde ein Beispielbericht gesendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delivered (%.1f s). Reading Last.fm data needs Pro, so a sample report was sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entregado (%.1f s). Leer los datos de Last.fm requiere Pro, así que se envió un informe de ejemplo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remis (%.1f s). La lecture des données Last.fm nécessite Pro, un bilan d’exemple a été envoyé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहुँचाया गया (%.1f से॰)। Last.fm डेटा पढ़ने के लिए Pro चाहिए, इसलिए नमूना रिपोर्ट भेजी गई"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consegnato (%.1f s). Per leggere i dati di Last.fm serve Pro, quindi è stato inviato un report di esempio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信しました（%.1f秒）。Last.fmのデータ読み取りにはProが必要なため、サンプルのレポートを送信しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전송 완료(%.1f초). Last.fm 데이터를 읽으려면 Pro가 필요해 샘플 리포트를 보냈습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entregue (%.1f s). Ler os dados do Last.fm exige Pro, então foi enviado um relatório de exemplo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доставлено (%.1f с). Для чтения данных Last.fm нужен Pro, поэтому отправлен пример отчета"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งถึงแล้ว (%.1f วินาที) การอ่านข้อมูล Last.fm ต้องใช้ Pro จึงส่งรายงานตัวอย่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teslim edildi (%.1f sn). Last.fm verilerini okumak Pro gerektiriyor, örnek bir rapor gönderildi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доставлено (%.1f с). Для читання даних Last.fm потрібен Pro, тому надіслано зразок звіту"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã gửi (%.1f giây), cần Pro để đọc dữ liệu Last.fm nên đã gửi báo cáo mẫu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已送达（%.1f 秒），读取 Last.fm 数据需要 Pro，推的是示例报告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已送達（%.1f 秒），讀取 Last.fm 資料需要 Pro，推播的是範例報告"
           }
         }
       }

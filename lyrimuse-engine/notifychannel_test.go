@@ -342,7 +342,8 @@ func TestNotifyTestRequestRoundTrip(t *testing.T) {
 	}
 	var f notifyTestResultFile
 	json.Unmarshal(b, &f)
-	if len(f.Results) != 2 || f.Results[0].ID != "t1" || f.Results[1].ID != "t2" || !f.Results[1].OK || f.Results[1].Kind != notifyKindOK || !f.Results[1].Sample {
+	if len(f.Results) != 2 || f.Results[0].ID != "t1" || f.Results[1].ID != "t2" || !f.Results[1].OK || f.Results[1].Kind != notifyKindOK || !f.Results[1].Sample ||
+		f.Results[1].SampleReason != digestPreviewNoAccount {
 		t.Errorf("results = %+v", f.Results)
 	}
 	if e := readNotifyLog(logPath).Entries; len(e) != 2 || e[0].Event != notifyEventTest || e[1].Style != digestStyleBrief {
@@ -452,7 +453,8 @@ func TestNotifySharedSamples(t *testing.T) {
 	}
 	var rf notifyTestResultFile
 	strict("test-result.json", &rf)
-	if len(rf.Results) != 2 || rf.Results[1].Kind != notifyKindNotFound || !rf.Results[0].Sample {
+	if len(rf.Results) != 2 || rf.Results[1].Kind != notifyKindNotFound || !rf.Results[0].Sample ||
+		rf.Results[0].SampleReason != digestPreviewLastfmRejected {
 		t.Errorf("results = %+v", rf.Results)
 	}
 }

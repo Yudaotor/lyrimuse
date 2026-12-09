@@ -49,7 +49,7 @@ final class LastfmMirrorNotifier {
 
     private enum Kind { case authRevoked, keyRejected, relogin, builtinKeyRejected }
 
-    /// key 被拒时出路是订阅 Pro 或改用 ListenBrainz,不写「重新连接」:重连用的还是同一把 key。自己的 key 被拒而内置 key 能用的,
+    /// key 被拒时出路是订阅 Pro,不写「重新连接」:重连用的还是同一把 key。自己的 key 被拒而内置 key 能用的,
     /// 重新登录就行;被拒的是内置 key 的,开通后自动恢复。
     private func deliver(_ kind: Kind) async {
         guard await UnknownPlayerNotifier.shared.ensureAuthorized() else { return }
@@ -61,7 +61,7 @@ final class LastfmMirrorNotifier {
         case .builtinKeyRejected:
             content.body = L10n.t("内置 API Key 未开通 Pro") + "\n" + L10n.t("Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复")
         case .keyRejected:
-            content.body = L10n.t("Last.fm 拒绝了 API Key") + "\n" + L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz")
+            content.body = L10n.t("Last.fm 拒绝了 API Key") + "\n" + L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复")
         case .authRevoked:
             content.body = L10n.t("授权已失效，Scrobble 已暂停") + "\n" + L10n.t("点按此处前往设置重新连接")
         }

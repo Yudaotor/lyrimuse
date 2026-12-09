@@ -186,6 +186,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 打开推送渠道列表里这个渠道的「预览」浮层并翻到这一档,跟点那一行的「预览」走同一条路
         /// (`debug/notify-preview?id=<渠道>[&kind=daily|weekly]`,没带 id 是第一个,kind 默认每日;`off=1` 收起)。设置窗口要先翻到推送提醒页。
         case notifyPreview(id: String?, kind: NotificationPreview.Kind?)
+        /// 开着的渠道编辑弹窗把引擎结果文件里这一次「测一下」的结论显示出来,跟点「发送测试」等到结果走同一套
+        /// (`debug/notify-test-result?id=<结果 id>`;`off=1` 清掉)。不发请求、不推送。
+        case notifyTestResult(id: String?)
         /// 账号配置按内存里的样子原样保存一次,跟账号页自动保存走同一条 `ConfigStore.save()`(`debug/config-save`)。
         case saveConfig
         /// 当作前台 App 有一扇这个层级的窗口铺满每块屏(游戏的无边框全屏),悬浮歌词、迷你窗按它抬层,三处「全屏时隐藏」
@@ -1093,6 +1096,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 let kind = value("kind").map { NotificationPreview.Kind(rawValue: $0.lowercased()) }
                 guard let picked = kind ?? .daily else { return nil }
                 self = .debug(.notifyPreview(id: value("id") ?? "", kind: picked))
+            }
+        case ("debug", "/notify-test-result"):
+            if value("off").flatMap(Self.parseBool) ?? false {
+                self = .debug(.notifyTestResult(id: nil))
+            } else {
+                guard let id = value("id"), !id.isEmpty else { return nil }
+                self = .debug(.notifyTestResult(id: id))
             }
         case ("debug", "/scrobble-hold"), ("debug", "/push-hold"):
             let id = value("id").flatMap { $0.isEmpty ? nil : $0 }
@@ -2116,6 +2126,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 } else {
                     components.queryItems = [URLQueryItem(name: "off", value: "1")]
                 }
+            case let .notifyTestResult(id):
+                components.path = "/notify-test-result"
+                components.queryItems = [id.map { URLQueryItem(name: "id", value: $0) } ?? URLQueryItem(name: "off", value: "1")]
             case .saveConfig: components.path = "/config-save"
             case let .fullScreenGame(layer):
                 components.path = "/fullscreen-game"

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -180,6 +181,32 @@ func TestDigestPreviewReasonLastfmRejected(t *testing.T) {
 			if res := computeDigestPreview(context.Background(), bothAccountsConfig(), kind, now); res.OK || res.Reason != want {
 				t.Errorf("rejected=%v %s: %+v, want reason %q", rejected, kind, res, want)
 			}
+		}
+	}
+}
+
+// 「测一下」推示例时带上原因,同预览:读接口每把 key 都被拒报「要 Pro」,没被拒的取数出错报 fetch;取到了不带原因。
+func TestNotifyTestSampleReasonLastfmRejected(t *testing.T) {
+	now := time.Date(2026, 10, 21, 23, 5, 0, 0, time.Local)
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(cfgPath, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	setLiveConfig(cfgPath, bothAccountsConfig())
+	t.Cleanup(func() { setLiveConfig("", nil) })
+	for _, rejected := range []bool{true, false} {
+		useDigestFeatures(t, featureFlags{DailyDigestSource: digestSourceLastfm})
+		clearDigestPreviewCache(t)
+		useFakeLastfmRead(t, map[string]string{})
+		useLastfmKeys(t, "bk")
+		want := digestPreviewFetch
+		if rejected {
+			rejectLastfmRead("read-key")
+			rejectLastfmRead("bk")
+			want = digestPreviewLastfmRejected
+		}
+		if _, sample, reason := notifyTestMessage(now, 5*time.Second); !sample || reason != want {
+			t.Errorf("rejected=%v: sample=%v reason=%q, want %q", rejected, sample, reason, want)
 		}
 	}
 }

@@ -111,7 +111,7 @@ func TestDigestPreviewCarriesHansKey(t *testing.T) {
 	if !res.OK || res.Title == res.Key || res.Key != "🎧 今日听歌报告（10-21）" || again.Key != res.Key {
 		t.Fatalf("title=%q key=%q again=%q", res.Title, res.Key, again.Key)
 	}
-	if msg, sample := notifyTestMessage(now, 0); !sample || msg.Key != digestWordsFor(digestLangHans)["title_sample"] || msg.Title == msg.Key {
+	if msg, sample, _ := notifyTestMessage(now, 0); !sample || msg.Key != digestWordsFor(digestLangHans)["title_sample"] || msg.Title == msg.Key {
 		t.Errorf("示例报告也带简体标题当 Key: title=%q key=%q sample=%v", msg.Title, msg.Key, sample)
 	}
 }
@@ -134,7 +134,7 @@ func TestNotifyTestMessageReadsLanguageSwitchFirst(t *testing.T) {
 	clearDigestPreviewCache(t)
 	now := time.Date(2026, 10, 21, 23, 5, 0, 0, time.Local)
 	useRangeLastfm(t, func(int64) []string { return []string{sampleTrackChart, sampleArtistChart, sampleAlbumChart} }, nil)
-	msg, sample := notifyTestMessage(now, 5*time.Second)
+	msg, sample, _ := notifyTestMessage(now, 5*time.Second)
 	if sample || msg.Title != "🎧 Today's Listening Report (Oct 21)" || !strings.Contains(msg.Body, " plays") {
 		t.Fatalf("sample=%v title=%q body=%q", sample, msg.Title, msg.Body)
 	}

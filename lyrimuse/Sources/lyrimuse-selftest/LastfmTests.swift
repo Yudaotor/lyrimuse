@@ -2084,12 +2084,13 @@ func runLastfmTests() {
                     "封面落盘(契约): 读盘时封面结论排在次数判据版本那道闸前面")
         for (needle, label) in [
             ("coverUnavailable.restore(markedAt: snap.coverUnavailableAt, strikes: snap.coverUnavailableStrikes)", "读盘恢复 getinfo 那级的没有"),
-            ("catalogCoverUnavailable.restore(markedAt: snap.catalogCoverUnavailableAt, strikes: snap.catalogCoverUnavailableStrikes)", "读盘恢复目录那级的没有"),
+            ("if snap.catalogCoverRule == Self.catalogCoverRuleVersion {\n            catalogCoverUnavailable.restore(markedAt: snap.catalogCoverUnavailableAt, strikes: snap.catalogCoverUnavailableStrikes)",
+             "读盘恢复目录那级的没有(判据版本对得上才恢复)"),
             ("recentTrackCovers: recentTrackCovers.filter { scopedKeys.contains($0.key) },", "落盘带 getinfo 取到的图"),
             ("recentAlbumCovers: recentAlbumCovers.filter { scopedAlbumKeys.contains($0.key) },", "落盘带同专辑共用的图"),
             ("catalogCovers: catalogCovers.filter { scopedKeys.contains($0.key) },", "落盘带目录取到的图"),
             ("coverUnavailableAt: noCover.markedAt, coverUnavailableStrikes: noCover.strikes,", "落盘带 getinfo 那级的没有"),
-            ("catalogCoverUnavailableAt: noCatalogCover.markedAt, catalogCoverUnavailableStrikes: noCatalogCover.strikes)", "落盘带目录那级的没有"),
+            ("catalogCoverUnavailableAt: noCatalogCover.markedAt, catalogCoverUnavailableStrikes: noCatalogCover.strikes,\n                catalogCoverRule: Self.catalogCoverRuleVersion)", "落盘带目录那级的没有和判据版本"),
             ("let needsCover = !hasCover && coverUnavailable.shouldAsk(key, now: now)", "判过没有的等到期再发 getinfo"),
             ("catalogCoverUnavailable.shouldAsk(key, now: now),", "判过没有的等到期再查目录"),
             ("for k in noCover { coverUnavailable.mark(k, at: markedAt) }", "getinfo 没给图记一次没有"),
@@ -3248,7 +3249,7 @@ func runLastfmTests() {
         let keyRejectedLine = sourceBody("private func lastfmKeyRejectedStatusLine(showsLabel: Bool) -> some View", in: tab)
         expectEqual(sourceHas(keyRejectedLine, "openLastfmPro()") && sourceHas(keyRejectedLine, "showLastfmDisconnectConfirm = true")
                     && !sourceHas(keyRejectedLine, "showLastfmWizard = true"), true,
-                    "key 被拒: 页头留着「断开…」(改用 ListenBrainz 的出路),不给重新连接")
+                    "key 被拒: 页头留着「断开…」,不给重新连接")
         expectEqual(sourceHas(sourceBody("private var lastfmProfileStatusLine: some View", in: tab),
                               "lastfmKeyRejectedStatusLine(showsLabel: true)\n                    lastfmKeyRejectedStatusLine(showsLabel: false)"), true,
                     "key 被拒: 页头放不下时先省掉红点旁的字")

@@ -1,8 +1,8 @@
 import Foundation
 import LyrimuseCore
 
-// 连接 ListenBrainz:Token 草稿校验通过才存、换了 Token 当场撤红标、「更改」从空的开始、断开、Last.fm 报错旁的「改用 ListenBrainz」。
-// 见 12 章决策 113。
+// 连接 ListenBrainz:Token 草稿校验通过才存、换了 Token 当场撤红标、「更改」从空的开始、断开、Last.fm 拒收提示不推荐 ListenBrainz。
+// 见 12 章决策 113、152。
 
 private typealias LB = ListenBrainzSubmitStatus
 private typealias P = ListenBrainzLinkPreview
@@ -149,21 +149,18 @@ func runListenBrainzLinkChecks() {
                     && sourceHas(sourceBody("func destinationStatus(for destination: AccountDestination", in: tab),
                                  "if config.isListenBrainzConfigured {\n            return .active(L10n.t(\"已连接\"))"), true,
                     "缺用户名(契约): 有 Token 就报已连接")
-        // Last.fm 报错里写着「也可改用 ListenBrainz」的几处旁边有跳转。
+        // Last.fm 拒收提示(页头悬停、授权报错、建议卡、系统通知)只说订阅 Pro,不推荐 ListenBrainz,旁边也没有跳转按钮。
         let suggestions = app("Settings/LastfmAccountSuggestions.swift")
-        expectEqual(sourceHas(sourceBody("struct LastfmKeyRejectedSuggestionRow: View", in: suggestions), "SwitchToListenBrainzButton()")
-                    && sourceHas(sourceBody("struct LastfmReconnectSuggestionRow: View", in: suggestions),
-                                 "if LastfmAuthError.suggestsListenBrainz(detail) { SwitchToListenBrainzButton() }")
-                    && sourceHas(sourceBody("struct SwitchToListenBrainzButton: View", in: suggestions),
-                                 "AppActions.shared.requestSettings(.account(.listenBrainz))")
-                    && sourceHas(sourceBody("private var lastfmScrobbleToggleRow: some View", in: tab),
-                                 "if info.keyRejected, !info.ownKeyNeedsRelogin, !info.builtinKeyRejected {\n                        SwitchToListenBrainzButton()")
-                    && sourceHas(tab, "if LastfmAuthError.suggestsListenBrainz(message) {\n                    SwitchToListenBrainzButton {"), true,
-                    "Last.fm 报错带跳转(契约): 建议行、连接失败、Scrobble 开关的暂停原因、连接向导都有「改用 ListenBrainz」")
-        // 说「也可改用 ListenBrainz」的文案只有这几处,新加一处要一起加按钮。系统通知放不了按钮,点了去 Last.fm 页,页头有。
-        expectEqual(appCodeOccurrences(of: "也可改用 ListenBrainz"),
+        let rejected = "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复"
+        expectEqual(appCodeOccurrences(of: "L10n.t(\"\(rejected)\")"),
                     ["lyrimuse/AccountLinkingTab.swift", "lyrimuse/Settings/LastfmAccountSuggestions.swift", "lyrimuse/Settings/LastfmAuthFlow.swift",
                      "lyrimuse/Settings/LastfmMirrorNotifier.swift"],
-                    "Last.fm 报错带跳转(契约): 说改用 ListenBrainz 的文案只在这几个文件")
+                    "Last.fm 拒收提示(契约): 悬停说明、授权报错、建议卡、系统通知四处同一句")
+        expectEqual(appCodeOccurrences(of: "也可改用 ListenBrainz") + appCodeOccurrences(of: "SwitchToListenBrainzButton")
+                    + appCodeOccurrences(of: "L10n.t(\"改用 ListenBrainz\")"), [],
+                    "Last.fm 拒收提示(契约): 不写「也可改用 ListenBrainz」、没有「改用 ListenBrainz」按钮")
+        let keyRejectedRow = sourceBody("struct LastfmKeyRejectedSuggestionRow: View", in: suggestions)
+        expectEqual(sourceHas(keyRejectedRow, "openLastfmPro()") && !sourceHas(keyRejectedRow, ".listenBrainz"), true,
+                    "Last.fm 拒收提示(契约): 建议卡只有「了解 Last.fm Pro」")
     }
 }

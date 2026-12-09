@@ -7047,8 +7047,11 @@ func runSourceContractIdentityTests() {
                     "Last.fm 榜单封面: 缩略图在 Last.fm 之后退到本机封面")
         let catalog = (try? String(contentsOfFile: appDir.deletingLastPathComponent()
             .appendingPathComponent("LyrimuseCore/Local/MusicCatalogSearch.swift").path, encoding: .utf8)) ?? ""
-        expectEqual(catalog.components(separatedBy: "for store in storefronts(primary: storefront) {").count - 1, 2,
-                    "Apple 目录搜索: 封面兜底和跳转两个入口都按店面依次问")
+        expectEqual(catalog.components(separatedBy: "for store in storefronts(primary: storefront) {").count - 1 == 1
+                    && sourceHas(sourceBody("public static func resolveArtwork(", in: catalog), "var pending = storefronts(primary: storefront)")
+                    && sourceHas(sourceBody("public static func resolveArtwork(", in: catalog),
+                                 "if case .noMatch = result, let retry = storefrontAfterNoMatch(store, asked: asked) {\n                pending = [retry]"), true,
+                    "Apple 目录搜索: 封面兜底和跳转两个入口都按店面依次问;封面挑不出时再问一次美区")
         expectEqual(stats.contains("chartLimit: ChartVisibleRows.fetchLimit,")
                     && stats.contains("snap.chartLimit != ChartVisibleRows.fetchLimit { continue }"), true,
                     "Last.fm 榜单: 快照记下条数,条数口径变了不带回新鲜戳(打开就按新条数重取)")

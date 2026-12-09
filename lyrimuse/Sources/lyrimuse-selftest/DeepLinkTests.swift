@@ -1421,6 +1421,10 @@ func runDeepLinkTests() {
                     [.debug(.notifyPreview(id: "", kind: .daily)), .debug(.notifyPreview(id: "legacy", kind: .weekly)),
                      .debug(.notifyPreview(id: nil, kind: nil)), nil],
                     "debug: 打开渠道预览浮层,kind 默认每日、不分大小写,认不出的档不认,off=1 收起")
+        expectEqual([link("lyrimuse://debug/notify-test-result?id=t1"), link("lyrimuse://debug/notify-test-result?off=1"),
+                     link("lyrimuse://debug/notify-test-result"), link("lyrimuse://debug/notify-test-result?id=")],
+                    [.debug(.notifyTestResult(id: "t1")), .debug(.notifyTestResult(id: nil)), nil, nil],
+                    "debug: 渠道编辑弹窗显示某次测一下的结论,要带 id,off=1 清掉")
         expectEqual([link("lyrimuse://debug/hover-note?q=%E8%B6%8A%E5%8D%97"), link("lyrimuse://debug/hover-note?q=Zing%20"),
                      link("lyrimuse://debug/hover-note"), link("lyrimuse://debug/hover-note?q="),
                      link("lyrimuse://debug/hover-note?off=1"), link("lyrimuse://debug/hover-note?q=abc&off=1")],
@@ -2103,6 +2107,7 @@ func runDeepLinkTests() {
             .debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: "Legacy-1")),
             .debug(.notifyPreview(id: "", kind: .daily)), .debug(.notifyPreview(id: "Legacy-1", kind: .weekly)),
             .debug(.notifyPreview(id: nil, kind: nil)),
+            .debug(.notifyTestResult(id: "t 1")), .debug(.notifyTestResult(id: nil)),
             .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
             .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),
             .debug(.pushHold(minutes: 60, id: "b1")), .debug(.pushHold(minutes: 0, id: nil)),

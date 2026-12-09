@@ -475,7 +475,14 @@ final class LastfmStatsService: ObservableObject {
         var coverUnavailableStrikes: [String: Int]?
         var catalogCoverUnavailableAt: [String: Double]?
         var catalogCoverUnavailableStrikes: [String: Int]?
+        /// 写这份快照时第⑤级「那边没有」的判据版本(catalogCoverRuleVersion)。对不上时那份记录不恢复,下一轮按新判据重问。
+        /// 老文件没有 → nil,同样当作对不上。
+        var catalogCoverRule: Int?
     }
+
+    /// 第⑤级(Apple Music 目录)「那边没有」的判据版本,判据变宽时加一。
+    /// 1 = 非美区店面有结果但挑不出时再问美区(MusicCatalogSearch.storefrontAfterNoMatch,12 章决策 153)。
+    static let catalogCoverRuleVersion = 1
 
     /// 「查不到次数」的判据版本。判据变宽(能把以前查不到的查出来)时加一,旧快照里那批「查不到」
     /// 才会马上重查一次,而不是按 1 h 到 6 h 到 24 h 的退避干等。
@@ -546,7 +553,9 @@ final class LastfmStatsService: ObservableObject {
             merged = true
         }
         coverUnavailable.restore(markedAt: snap.coverUnavailableAt, strikes: snap.coverUnavailableStrikes)
-        catalogCoverUnavailable.restore(markedAt: snap.catalogCoverUnavailableAt, strikes: snap.catalogCoverUnavailableStrikes)
+        if snap.catalogCoverRule == Self.catalogCoverRuleVersion {
+            catalogCoverUnavailable.restore(markedAt: snap.catalogCoverUnavailableAt, strikes: snap.catalogCoverUnavailableStrikes)
+        }
         if merged { rebuildRecentCoverIndex() }
     }
 
@@ -605,7 +614,8 @@ final class LastfmStatsService: ObservableObject {
                 recentAlbumCovers: recentAlbumCovers.filter { scopedAlbumKeys.contains($0.key) },
                 catalogCovers: catalogCovers.filter { scopedKeys.contains($0.key) },
                 coverUnavailableAt: noCover.markedAt, coverUnavailableStrikes: noCover.strikes,
-                catalogCoverUnavailableAt: noCatalogCover.markedAt, catalogCoverUnavailableStrikes: noCatalogCover.strikes)
+                catalogCoverUnavailableAt: noCatalogCover.markedAt, catalogCoverUnavailableStrikes: noCatalogCover.strikes,
+                catalogCoverRule: Self.catalogCoverRuleVersion)
             let url = Self.recentPageCacheURL
             await Task.detached(priority: .utility) {
                 guard let data = try? JSONEncoder().encode(snap) else { return }

@@ -606,7 +606,7 @@
 "你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Ni tu API Key ni la API Key integrada tienen Pro, así que las funciones de estadísticas están en pausa. El scrobble sigue funcionando. Se reanudarán automáticamente al suscribirte a Pro";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Tu API Key no tiene Pro, así que las funciones de estadísticas están en pausa. El scrobble sigue funcionando. Se reanudarán automáticamente al suscribirte a Pro";
 "你的 API Key 未开通 Pro，订阅后自动换回" = "Tu API Key no tiene Pro. Se volverá a usar automáticamente al suscribirte";
-"你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" = "Tu API Key no tiene Pro, así que Last.fm ha dejado de aceptarla. Se reanuda automáticamente al suscribirte a Pro, o puedes pasarte a ListenBrainz";
+"你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "Tu API Key no tiene Pro, así que Last.fm ha dejado de aceptarla. Se reanuda automáticamente al suscribirte a Pro";
 "你的常听" = "Lo que más escuchas";
 "使用时机" = "Cuándo se usa";
 "使用求助" = "Obtener ayuda";
@@ -1449,6 +1449,7 @@
 "已送达" = "Entregado";
 "已送达（%.1f 秒），去手机或群聊里看看收到没有" = "Entregado (%.1f s). Comprueba que llegó a tu teléfono o al grupo";
 "已送达（%.1f 秒），取不到收听数据，推的是示例报告" = "Entregado (%.1f s). Aún no hay datos de escucha, así que se envió un informe de ejemplo";
+"已送达（%.1f 秒），读取 Last.fm 数据需要 Pro，推的是示例报告" = "Entregado (%.1f s). Leer los datos de Last.fm requiere Pro, así que se envió un informe de ejemplo";
 "已选 %@ 首" = "%@ seleccionadas";
 "已选 %d / %d" = "%d de %d seleccionados";
 "已选择 %@ 首" = "%@ canciones seleccionadas";
@@ -1840,7 +1841,6 @@
 "收起与隐藏" = "Contraer y ocultar";
 "收起面板后生效" = "Se aplica al cerrar este panel";
 "改回跟随「全部播放器」" = "Volver a seguir «Todos los reproductores»";
-"改用 ListenBrainz" = "Cambiar a ListenBrainz";
 "改过歌词或调过时间轴偏移的歌曲" = "Canciones cuya letra editaste o cuyo desfase ajustaste";
 "放大字号" = "Aumentar tamaño de fuente";
 "放大悬浮歌词字号" = "Aumentar tamaño de la letra flotante";

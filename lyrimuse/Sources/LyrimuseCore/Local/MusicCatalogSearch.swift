@@ -57,6 +57,14 @@ public enum MusicCatalogSearch {
         return out
     }
 
+    /// 封面那条路在 `store` 有结果却挑不出时,下一个要问的店面:没问过美区就问美区,否则不再问(nil)。台区、港区把
+    /// 西洋歌手名写成中文、日区写成片假名(搜「Diana Ross」回的是「黛安娜羅絲」),按歌手比对挑不出,美区回的是原名;
+    /// 请求加 `lang=en_us` 不改这个写法。剩下的台区、港区跳过:同样本地化。纯函数,selftest 钉住。见 12 章决策 153。
+    public static func storefrontAfterNoMatch(_ store: String, asked: [String]) -> String? {
+        let english = "us"
+        return store == english || asked.contains(english) ? nil : english
+    }
+
     /// 这次响应是不是「这个店面一条都搜不到」:只有这种情况才换下一个店面。有结果但挑不出(那边确实没有
     /// 这一首)、没问成(限流 / 超时 / 非 200)都不换 —— 前者换了也是白问,后者交给退避。纯函数,selftest 钉住。
     public static func shouldTryNextStorefront(status: Int?, data: Data) -> Bool {
@@ -242,19 +250,29 @@ public enum MusicCatalogSearch {
     }
 
     /// 按 歌手+歌名 查 iTunes,挑一张能对上的封面。挑不出是 `.noMatch`(不留退路)。店面按 storefronts(primary:)
-    /// 依次问,一条都搜不到才换下一个。后台批量调用,`ITunesSearchGate` 退避期间不发请求。`albumMatches` 见 `pickArtwork`。
+    /// 依次问,一条都搜不到才换下一个;有结果但挑不出时按 `storefrontAfterNoMatch` 再问一次美区。
+    /// 后台批量调用,每次请求都过 `ITunesSearchGate`,退避期间不发。`albumMatches` 见 `pickArtwork`。
     public static func resolveArtwork(title: String, artist: String, album: String?,
                                       storefront: String,
                                       albumMatches: ((_ wanted: String, _ candidate: String) -> Bool)? = nil,
                                       gate: ITunesSearchGate = .shared) async -> ArtworkLookup {
-        for store in storefronts(primary: storefront) {
+        var pending = storefronts(primary: storefront)
+        var asked: [String] = []
+        while !pending.isEmpty {
+            let store = pending.removeFirst()
+            asked.append(store)
             guard !gate.coolingDown(),
                   let url = searchURL(title: title, artist: artist, storefront: store, limit: 12),
                   let (status, data) = await fetch(url, gate: gate)
             else { return .unreached }
             if shouldTryNextStorefront(status: status, data: data) { continue }
-            return artworkLookup(status: status, data: data, title: title, artist: artist, album: album,
-                                 albumMatches: albumMatches)
+            let result = artworkLookup(status: status, data: data, title: title, artist: artist, album: album,
+                                       albumMatches: albumMatches)
+            if case .noMatch = result, let retry = storefrontAfterNoMatch(store, asked: asked) {
+                pending = [retry]
+                continue
+            }
+            return result
         }
         return .noMatch
     }

@@ -206,6 +206,14 @@ func runCoverArtTests() {
         expectEqual(MusicCatalogSearch.shouldTryNextStorefront(status: 200, data: hitBody), false, "店面兜底: 有结果就不换(挑不出也不换)")
         expectEqual(MusicCatalogSearch.shouldTryNextStorefront(status: 403, data: emptyBody), false, "店面兜底: 没问成不换,交给退避")
         expectEqual(MusicCatalogSearch.shouldTryNextStorefront(status: 200, data: Data("<html>".utf8)), false, "店面兜底: 解不开不换")
+        // 有结果但挑不出(台区把「Diana Ross」写成「黛安娜羅絲」):再问一次美区,问过美区就不再问。
+        let localizedBody = Data(#"{"resultCount":1,"results":[{"trackName":"Upside Down","artistName":"黛安娜羅絲","collectionName":"Diana","artworkUrl100":"https://is1-ssl.mzstatic.com/x/100x100bb.jpg"}]}"#.utf8)
+        expectEqual(lookupKind(MusicCatalogSearch.artworkLookup(status: 200, data: localizedBody, title: "Upside Down", artist: "Diana Ross", album: nil)),
+                    "noMatch", "店面兜底: 台区本地化的歌手名按歌手比对挑不出")
+        expectEqual(MusicCatalogSearch.storefrontAfterNoMatch("tw", asked: ["cn", "tw"]), "us", "店面兜底: 台区挑不出再问美区")
+        expectEqual(MusicCatalogSearch.storefrontAfterNoMatch("jp", asked: ["jp"]), "us", "店面兜底: 日区挑不出再问美区")
+        expectEqual(MusicCatalogSearch.storefrontAfterNoMatch("us", asked: ["us"]), nil, "店面兜底: 美区挑不出就是没有")
+        expectEqual(MusicCatalogSearch.storefrontAfterNoMatch("tw", asked: ["us", "tw"]), nil, "店面兜底: 问过美区不再问")
 
         // 按专辑 ID lookup(Discord 状态缺公网封面时):只认 ID 对得上的那一项,升到 600 档。
         expectEqual(MusicCatalogSearch.lookupURL(id: 1633408719, storefront: "cn")?.absoluteString,

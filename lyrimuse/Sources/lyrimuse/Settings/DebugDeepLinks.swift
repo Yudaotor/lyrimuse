@@ -33,6 +33,8 @@ enum DebugDeepLinks {
     static let notifyPreviewNotification = Notification.Name("lyrimuse.debug.notifyPreview")
     /// 最近一次 `debug/notify-preview` 要翻到的那一档,预览卡出现时取走。
     static var notifyPreviewKind: NotificationPreview.Kind?
+    /// `debug/notify-test-result`:object 是结果 id(String,nil = 清掉),开着的渠道编辑弹窗收到后照那一次的结论显示。
+    static let notifyTestResultNotification = Notification.Name("lyrimuse.debug.notifyTestResult")
     /// `debug/manager-visibility`:object 是 NSNumber(true = 当作露出来,false = 当作挡住),nil = 交还给遮挡状态。
     static let managerVisibilityNotification = Notification.Name("lyrimuse.debug.managerVisibility")
     /// `debug/manager-list`:object 是动作原文(String),歌词管理收(`LyricsManagerDebugOp`)。
@@ -182,6 +184,9 @@ enum DebugDeepLinks {
             notifyPreviewKind = kind
             NotificationCenter.default.post(name: notifyPreviewNotification, object: kind == nil ? nil : (id ?? ""))
             logger.notice("debug notify preview \(kind?.rawValue ?? "off", privacy: .public)")
+        case let .notifyTestResult(id):
+            NotificationCenter.default.post(name: notifyTestResultNotification, object: id)
+            logger.notice("debug notify test result \(id ?? "off", privacy: .public)")
         case let .stall(ms):
             logger.notice("debug stall: blocking main thread \(ms, privacy: .public) ms")
             usleep(UInt32(ms) * 1000)

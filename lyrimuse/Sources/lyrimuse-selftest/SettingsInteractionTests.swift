@@ -629,6 +629,16 @@ func runSettingsInteractionTests() {
         expectEqual(NotificationTest.result(id: "r1", in: resultSample)?.ok, true, "测一下: 读得懂共用样例")
         expectEqual(NotificationTest.result(id: "r1", in: resultSample)?.sample, true, "测一下: 读得懂推的是示例报告")
         expectEqual(NotificationTest.result(id: "r2", in: resultSample)?.sample, nil, "测一下: 没写 sample 当不是示例")
+        expectEqual(NotificationTest.result(id: "r1", in: resultSample)?.sampleNeedsLastfmPro, true, "测一下: 推示例的原因是 Last.fm 要 Pro")
+        let fetchSample = Data(#"{"results":[{"id":"r3","ok":true,"kind":"ok","elapsed_ms":1,"at":1,"sample":true,"sample_reason":"fetch"},{"id":"r4","ok":true,"kind":"ok","elapsed_ms":1,"at":1,"sample_reason":"lastfm_rejected"}]}"#.utf8)
+        expectEqual([NotificationTest.result(id: "r3", in: fetchSample)?.sampleNeedsLastfmPro, NotificationTest.result(id: "r4", in: fetchSample)?.sampleNeedsLastfmPro],
+                    [false, false], "测一下: 别的原因、不是示例都不说要 Pro")
+        let channelsSrc = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/Settings/NotificationChannelsSection.swift").path, encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("static func outcome(_ result: NotificationTest.Result) -> Outcome", in: channelsSrc),
+                              "needsLastfmPro: result.sampleNeedsLastfmPro")
+                    && sourceHas(channelsSrc, ": needsLastfmPro ? L10n.t(\"已送达（%.1f 秒），读取 Last.fm 数据需要 Pro，推的是示例报告\")"), true,
+                    "测一下(契约): 示例是因为 Last.fm 要 Pro 时照直说")
         expectEqual(NotificationTest.result(id: "r2", in: resultSample)?.failure?.kind, .notFound, "测一下: 按 id 找到自己的那次")
         expectEqual(NotificationTest.result(id: "zz", in: resultSample) == nil, true, "测一下: 别人的结果不算")
         expectEqual(NotificationRouting.routes(fromConfig: channelsSample), ["weekly_digest": ["c1"], "daily_digest": ["c1", "c2"]],
@@ -1391,7 +1401,6 @@ func runSettingsInteractionTests() {
                     true, "标题栏(契约): 实验室的子页同样带上一级「实验室 › …」")
         let directEntries: [(String, String, Int)] = [("MenuBar/MenuBarPanel.swift", "requestSettings(.account(.listenBrainz))", 2),
                                                       ("MenuBar/MenuBarPanel.swift", "requestSettings(.account(.discord))", 1),
-                                                      ("Settings/LastfmAccountSuggestions.swift", "requestSettings(.account(.listenBrainz))", 1),
                                                       ("Settings/UnknownPlayerNotifier.swift", "requestSettings(.account(.listenBrainz))", 1)]
         for (file, call, count) in directEntries {
             expectEqual(appSource(file).components(separatedBy: call).count - 1 >= count, true,

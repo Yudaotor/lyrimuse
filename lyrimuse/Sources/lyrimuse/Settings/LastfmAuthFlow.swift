@@ -31,13 +31,8 @@ enum LastfmAuthError: Error, LocalizedError {
         switch self {
         case .api(let msg): return String(format: L10n.t("Last.fm 返回错误：%@"), msg)
         case .parse: return L10n.t("解析 Last.fm 响应失败")
-        case .keyRejected: return L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz")
+        case .keyRejected: return L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复")
         }
-    }
-
-    /// 这句失败原因说了「也可改用 ListenBrainz」(个人 key 被拒),旁边要放「改用 ListenBrainz」。
-    static func suggestsListenBrainz(_ message: String) -> Bool {
-        message == LastfmAuthError.keyRejected.errorDescription
     }
 
     /// 向导里显示的失败原因。key 被拒时按这次用的是哪把说:内置 key 是还没开通 Pro、开通后自动恢复,个人 key 是要订阅 Pro。

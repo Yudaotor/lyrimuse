@@ -47,6 +47,9 @@ type notifyTestResult struct {
 	At        int64  `json:"at"`
 	// Sample:测一下推的是示例报告(取不到真实数据),App 据此提一句。
 	Sample bool `json:"sample,omitempty"`
+	// SampleReason:推示例的原因,同预览的 Reason(digestPreviewLastfmRejected 等);等满 notifyTestDigestBudget 还没取完时为空。
+	// App 据此说清是不是 Last.fm 要 Pro。见 15 章决策 166。
+	SampleReason string `json:"sample_reason,omitempty"`
 }
 
 type notifyTestResultFile struct {
@@ -121,12 +124,12 @@ func parseNotifyTestRequest(data []byte) (notifyTestRequest, bool) {
 
 // runNotifyTest 推一次并写结果。
 func runNotifyTest(req notifyTestRequest) {
-	ch, r, ok, sample := req.Channel, notifyResult{}, true, false
+	ch, r, ok, sample, sampleReason := req.Channel, notifyResult{}, true, false, ""
 	var msg notifyMessage
 	if req.Resend != "" {
 		ch, msg, r, ok = resendTarget(req.Resend)
 	} else {
-		msg, sample = notifyTestMessage(time.Now(), notifyTestDigestBudget)
+		msg, sample, sampleReason = notifyTestMessage(time.Now(), notifyTestDigestBudget)
 		msg = msg.forChannel(ch)
 	}
 	if ok {
@@ -136,11 +139,12 @@ func runNotifyTest(req notifyTestRequest) {
 	}
 	slog.Info("notify test: done", "resend", req.Resend != "", "platform", ch.Platform, "kind", r.Kind, "status", r.Status, "code", r.Code)
 	writeNotifyTestResult(notifyTestResult{ID: req.ID, OK: r.OK, Kind: r.Kind, Status: r.Status, Code: r.Code,
-		Detail: r.Detail, ElapsedMS: r.Elapsed.Milliseconds(), At: time.Now().Unix(), Sample: sample})
+		Detail: r.Detail, ElapsedMS: r.Elapsed.Milliseconds(), At: time.Now().Unix(), Sample: sample, SampleReason: sampleReason})
 }
 
-// notifyTestMessage:测一下要推的那份报告(默认标题、完整正文,推前按渠道改写),sample 为 true 是示例。
-func notifyTestMessage(now time.Time, budget time.Duration) (notifyMessage, bool) {
+// notifyTestMessage:测一下要推的那份报告(默认标题、完整正文,推前按渠道改写),sample 为 true 是示例,reason 是取不到的原因
+// (同预览,等满 budget 还没取完时为空)。
+func notifyTestMessage(now time.Time, budget time.Duration) (msg notifyMessage, sample bool, reason string) {
 	// 先在这里读一次报告语言:刚切过界面语言时由这一次把新配置读进来,下面算标题的 goroutine 和排正文的这边才是
 	// 同一种语言。features() 每秒只让一个调用方探盘,同时到的其余调用方拿旧快照。见 15 章决策 100。
 	reportLang()
@@ -150,15 +154,18 @@ func notifyTestMessage(now time.Time, budget time.Duration) (notifyMessage, bool
 		defer cancel()
 		done <- computeDigestPreview(ctx, liveConfig(), "daily", now)
 	}()
-	title, key, stats, sample := dw()["title_sample"], digestWordsFor(digestLangHans)["title_sample"], digestSampleStats(), true
+	title, key, stats := dw()["title_sample"], digestWordsFor(digestLangHans)["title_sample"], digestSampleStats()
+	sample = true
 	select {
 	case res := <-done:
 		if res.OK && res.Digest != nil {
 			title, key, stats, sample = res.Title, res.Key, *res.Digest, false
+		} else {
+			reason = res.Reason
 		}
 	case <-time.After(budget):
 	}
-	return notifyMessage{Event: notifyEventTest, Title: title, Body: digestBody(stats), Digest: &stats, Key: key}, sample
+	return notifyMessage{Event: notifyEventTest, Title: title, Body: digestBody(stats), Digest: &stats, Key: key}, sample, reason
 }
 
 // digestSampleStats:示例日报,同 App 预览的测试数据(Core `NotificationPreview.sample(.daily)`,两边对得上靠共用样例

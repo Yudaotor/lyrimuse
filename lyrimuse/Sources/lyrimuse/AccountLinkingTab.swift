@@ -2410,7 +2410,7 @@ struct AccountLinkingTab: View {
 
     /// 页头右边一行(只在已连接时画):连接状态 + 对应动作。
     ///  - key 被拒(状态文件 reason 是 key_rejected):红点「需要 Last.fm Pro」+「了解 Last.fm Pro」+「断开…」,悬停看原因和出路;
-    ///    重新连接、更改 API Key 都不给:用的还是同一个账号申请的 key,一样被拒。「改用 ListenBrainz」在下面 Scrobble 开关的副标题下(12 章决策 100、113);
+    ///    重新连接、更改 API Key 都不给:用的还是同一个账号申请的 key,一样被拒(12 章决策 100、113);
     ///  - 授权失效(引擎落了 lyrimuse-lastfm-status.json):红点「授权已失效」+「重新连接…」,悬停看原因;
     ///  - 其余:绿点「已连接」+「断开…」(断开走确认框,理由见 showLastfmDisconnectConfirm)。
     @ViewBuilder
@@ -2493,7 +2493,7 @@ struct AccountLinkingTab: View {
                 }
             }
             .foregroundStyle(.red)
-            .help(L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz"))
+            .help(L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复"))
             Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
             Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
         }
@@ -2524,12 +2524,6 @@ struct AccountLinkingTab: View {
                         .keepingLastfmTermsTogether)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                    // 「改用 ListenBrainz」放在暂停原因下面,别挪进页头:页头再加第三颗按钮放不下(英文会截断)。
-                    if info.keyRejected, !info.ownKeyNeedsRelogin, !info.builtinKeyRejected {
-                        SwitchToListenBrainzButton()
-                            .buttonStyle(.link)
-                            .font(.system(size: 11))
-                    }
                 }
             }
             Spacer(minLength: 8)
@@ -2869,16 +2863,8 @@ struct AccountLinkingTab: View {
             Label(message, systemImage: "exclamationmark.triangle.fill")
                 .font(.caption).foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) {
-                Button(L10n.t("重试")) { lastfmConnect.reset() }
-                if LastfmAuthError.suggestsListenBrainz(message) {
-                    SwitchToListenBrainzButton {
-                        lastfmConnect.reset()
-                        showLastfmWizard = false
-                    }
-                }
-            }
-            .buttonStyle(.link)
+            Button(L10n.t("重试")) { lastfmConnect.reset() }
+                .buttonStyle(.link)
         default:
             Text(L10n.t("将打开 Last.fm 授权页，点按「Yes, allow access」后自动返回此处"))
                 .font(.caption).foregroundStyle(.secondary)
