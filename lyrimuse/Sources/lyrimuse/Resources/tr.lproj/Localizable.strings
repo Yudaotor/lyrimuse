@@ -3060,6 +3060,7 @@
 "请稍后重试" = "Daha sonra yeniden deneyin";
 "读不到 QQ 音乐的播放信息" = "QQ Music’te neyin çaldığı okunamıyor";
 "读不到网易云音乐的播放信息" = "NetEase Cloud Music’te neyin çaldığı okunamıyor";
+"读取 Last.fm 数据需要 Pro，先用测试数据示意" = "Last.fm verilerini okumak için Pro gerekli, örnek veri gösteriliyor";
 "读取失败，请重试" = "Klasör okunamadı. Yeniden deneyin";
 "读取所选文件夹中的歌词文件" = "Seçtiğiniz klasördeki şarkı sözü dosyalarını okur";
 "读取播放状态，获取歌词和封面" = "Oynatma durumunu okur; şarkı sözlerini ve kapağı alır";

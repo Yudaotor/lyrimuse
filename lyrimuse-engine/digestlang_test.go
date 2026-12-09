@@ -92,14 +92,14 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	w := dw()
 	d.PrevLabel = weeklyDigestPeriod(0, 7*24*3600).prevLabel // 上一期的叫法在取数时按当时的语言算好
 	for got, want := range map[string]string{
-		dailyDigestTitle(w, now, midnightOf(now)):                              "🎧 Today's Listening Report (Oct 20)",
-		dailyDigestTitle(w, now, midnightOf(now).AddDate(0, 0, -1)):            "🎧 Yesterday's Listening Report (Oct 19)",
-		calendarDigestTitle(w, calendarDigestMonthly, now):                     "📅 October 2026 Listening Digest",
-		calendarDigestTitle(w, calendarDigestYearly, now):                      "🏆 2026 Listening Digest",
-		calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel: "in September",
-		digestSummaryLine(*d):                         "601 plays (vs. 883 the week before, ↓32%) · about 42 h 3 min",
-		digestSummaryLine(digestStats{TotalPlays: 1}): "1 play",
-		digestNewArtistsLine(*d):                      "44 new artists: Patti LaBelle, The Crane, 99 God and more",
+		dailyDigestTitle(w, now, midnightOf(now)):                       "🎧 Today's Listening Report (Oct 20)",
+		dailyDigestTitle(w, now, midnightOf(now).AddDate(0, 0, -1)):     "🎧 Yesterday's Listening Report (Oct 19)",
+		calendarDigestTitle(w, calendarDigestMonthly, now):              "📅 October 2026 Listening Digest",
+		calendarDigestTitle(w, calendarDigestYearly, now):               "🏆 2026 Listening Digest",
+		calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel: "in September",
+		digestSummaryLine(*d):                                           "601 plays (vs. 883 the week before, ↓32%) · about 42 h 3 min",
+		digestSummaryLine(digestStats{TotalPlays: 1}):                   "1 play",
+		digestNewArtistsLine(*d):                                        "44 new artists: Patti LaBelle, The Crane, 99 God and more",
 	} {
 		if got != want {
 			t.Errorf("got %q, want %q", got, want)
@@ -139,7 +139,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Resumen de escucha de octubre de 2026" {
 		t.Errorf("西语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "en septiembre" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "en septiembre" {
 		t.Errorf("西语上一期: %q", got)
 	}
 	if got := digestSummaryLine(digestStats{TotalPlays: 1}); got != "1 reproducción" {
@@ -155,7 +155,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Récap d’écoute\u00a0: octobre 2026" {
 		t.Errorf("法语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "en septembre" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "en septembre" {
 		t.Errorf("法语上一期: %q", got)
 	}
 	if got := []string{w.count("plays", 0), w.count("plays", 1), w.count("plays", 2)}; strings.Join(got, "|") != "0 écoute|1 écoute|2 écoutes" {
@@ -168,7 +168,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Hörrückblick Oktober 2026" {
 		t.Errorf("德语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "im September" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "im September" {
 		t.Errorf("德语上一期: %q", got)
 	}
 	if got := []string{w.count("plays", 0), w.count("plays", 1), w.count("plays", 2)}; strings.Join(got, "|") != "0 Wiedergaben|1 Wiedergabe|2 Wiedergaben" {
@@ -181,7 +181,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Riepilogo di ascolto di ottobre 2026" {
 		t.Errorf("意大利语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "a settembre" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "a settembre" {
 		t.Errorf("意大利语上一期: %q", got)
 	}
 	if got := []string{w.count("plays", 0), w.count("plays", 1), w.count("plays", 2)}; strings.Join(got, "|") != "0 ascolti|1 ascolto|2 ascolti" {
@@ -194,7 +194,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Resumo de audição de outubro de 2026" {
 		t.Errorf("巴西葡语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "em setembro" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "em setembro" {
 		t.Errorf("巴西葡语上一期: %q", got)
 	}
 	if got := []string{w.count("plays", 0), w.count("plays", 1), w.count("plays", 2)}; strings.Join(got, "|") != "0 reprodução|1 reprodução|2 reproduções" {
@@ -207,7 +207,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Tổng kết nghe nhạc tháng 10/2026" {
 		t.Errorf("越南语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "tháng 9" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "tháng 9" {
 		t.Errorf("越南语上一期: %q", got)
 	}
 	if got := []string{w.count("plays", 0), w.count("plays", 1), w.count("plays", 2)}; strings.Join(got, "|") != "0 lượt phát|1 lượt phát|2 lượt phát" {
@@ -220,7 +220,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Итоги прослушиваний за октябрь 2026" {
 		t.Errorf("俄语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "сентябрь" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "сентябрь" {
 		t.Errorf("俄语上一期: %q", got)
 	}
 	var ru []string
@@ -240,7 +240,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Підсумки прослуховувань за жовтень 2026" {
 		t.Errorf("乌克兰语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "вересень" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "вересень" {
 		t.Errorf("乌克兰语上一期: %q", got)
 	}
 	var uk []string
@@ -260,7 +260,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 รายงานการฟังประจำเดือนตุลาคม 2026" {
 		t.Errorf("泰语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "เดือนกันยายน" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "เดือนกันยายน" {
 		t.Errorf("泰语上一期: %q", got)
 	}
 	if got := w.count("plays", 0) + "|" + w.count("plays", 1) + "|" + w.count("plays", 2) + "|" + w.count("new_artists", 1); got != "เล่น 0 ครั้ง|เล่น 1 ครั้ง|เล่น 2 ครั้ง|ศิลปินใหม่ 1 ราย" {
@@ -273,7 +273,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 Ekim 2026 Dinleme Raporu" {
 		t.Errorf("土耳其语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "Eylül" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "Eylül" {
 		t.Errorf("土耳其语上一期: %q", got)
 	}
 	if got := w.count("plays", 0) + "|" + w.count("plays", 1) + "|" + w.count("plays", 2) + "|" + w.count("new_artists", 1); got != "0 dinleme|1 dinleme|2 dinleme|1 yeni sanatçı" {
@@ -291,7 +291,7 @@ func TestDigestReportInOtherLanguages(t *testing.T) {
 	if got := calendarDigestTitle(w, calendarDigestMonthly, now); got != "📅 अक्तूबर 2026 की सुनने की रिपोर्ट" {
 		t.Errorf("印地语月报标题: %q", got)
 	}
-	if got := calendarDigestPeriod(calendarDigestMonthly, now, now, false).prevLabel; got != "सितंबर" {
+	if got := calendarDigestPeriod(calendarDigestMonthly, now, now).prevLabel; got != "सितंबर" {
 		t.Errorf("印地语上一期: %q", got)
 	}
 	if got := w.count("new_artists", 0) + "|" + w.count("new_artists", 1) + "|" + w.count("new_artists", 2) + "|" + w.count("plays", 2); got != "0 नया कलाकार|1 नया कलाकार|2 नए कलाकार|2 बार सुना गया" {

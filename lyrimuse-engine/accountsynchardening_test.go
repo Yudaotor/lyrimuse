@@ -583,7 +583,7 @@ func TestLBListensBeforeEscapesUser(t *testing.T) {
 		w.Write([]byte(`{"payload":{"listens":[]}}`))
 	}))
 	t.Cleanup(srv.Close)
-	if _, _, err := lbListensBefore(context.Background(), srv.URL, "a b#c?d", 0, 100); err != nil {
+	if _, _, err := lbListensBefore(context.Background(), srv.URL, "a b#c?d", 100, lbListensPageSize); err != nil {
 		t.Fatal(err)
 	}
 	mu.Lock()

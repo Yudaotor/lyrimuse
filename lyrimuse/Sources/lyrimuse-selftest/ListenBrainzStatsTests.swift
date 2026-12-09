@@ -68,9 +68,12 @@ func runListenBrainzStatsTests() {
         expectEqual(API.root(" https://lb.example.org/api/ "), "https://lb.example.org/api", "根地址: 去空白和结尾的斜杠")
         expectEqual(API.root("ftp://lb.example.org") == API.defaultRoot && API.root("not a url") == API.defaultRoot, true,
                     "根地址: 不是 http(s) 的用官方")
-        let url = API.listensURL(root: "", user: "a b/c", count: 5000, minTs: 10, maxTs: 20)?.absoluteString
-        expectEqual(url, "https://api.listenbrainz.org/1/user/a%20b%2Fc/listens?count=1000&min_ts=10&max_ts=20",
-                    "地址: 用户名转义、条数夹到 1000、带 min_ts / max_ts")
+        let url = API.listensURL(root: "", user: "a b/c", count: 5000, maxTs: 20)?.absoluteString
+        expectEqual(url, "https://api.listenbrainz.org/1/user/a%20b%2Fc/listens?count=1000&max_ts=20",
+                    "地址: 用户名转义、条数夹到 1000、带 max_ts")
+        expectEqual(API.listensURL(root: "", user: "rob", count: 1, minTs: 10)?.absoluteString,
+                    "https://api.listenbrainz.org/1/user/rob/listens?count=1&min_ts=10", "地址: 带 min_ts")
+        expectEqual(API.listensURL(root: "", user: "rob", count: 1, minTs: 10, maxTs: 20), nil, "地址: min_ts、max_ts 同给不发")
         expectEqual(API.listenCountURL(root: "", user: "rob")?.absoluteString, "https://api.listenbrainz.org/1/user/rob/listen-count",
                     "地址: listen-count")
         expectEqual(API.playingNowURL(root: "https://x.org", user: "rob")?.absoluteString, "https://x.org/1/user/rob/playing-now",

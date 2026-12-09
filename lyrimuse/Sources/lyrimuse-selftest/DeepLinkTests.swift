@@ -1416,6 +1416,11 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/notify-channel?id=Legacy")],
                     [.debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: "Legacy"))],
                     "debug: 打开渠道编辑弹窗,没带 id 或空的是第一个,id 原样")
+        expectEqual([link("lyrimuse://debug/notify-preview"), link("lyrimuse://debug/notify-preview?id=legacy&kind=Weekly"),
+                     link("lyrimuse://debug/notify-preview?off=1"), link("lyrimuse://debug/notify-preview?kind=monthly")],
+                    [.debug(.notifyPreview(id: "", kind: .daily)), .debug(.notifyPreview(id: "legacy", kind: .weekly)),
+                     .debug(.notifyPreview(id: nil, kind: nil)), nil],
+                    "debug: 打开渠道预览浮层,kind 默认每日、不分大小写,认不出的档不认,off=1 收起")
         expectEqual([link("lyrimuse://debug/hover-note?q=%E8%B6%8A%E5%8D%97"), link("lyrimuse://debug/hover-note?q=Zing%20"),
                      link("lyrimuse://debug/hover-note"), link("lyrimuse://debug/hover-note?q="),
                      link("lyrimuse://debug/hover-note?off=1"), link("lyrimuse://debug/hover-note?q=abc&off=1")],
@@ -2096,6 +2101,8 @@ func runDeepLinkTests() {
             .debug(.lyricsSearchPad(count: 30, rowDiff: true)), .debug(.lyricsSearchPad(count: 25, rowDiff: false)),
             .debug(.lyricsSearchPad(count: 0, rowDiff: true)),
             .debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: "Legacy-1")),
+            .debug(.notifyPreview(id: "", kind: .daily)), .debug(.notifyPreview(id: "Legacy-1", kind: .weekly)),
+            .debug(.notifyPreview(id: nil, kind: nil)),
             .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
             .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),
             .debug(.pushHold(minutes: 60, id: "b1")), .debug(.pushHold(minutes: 0, id: nil)),

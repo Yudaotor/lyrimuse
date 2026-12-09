@@ -29,6 +29,10 @@ enum DebugDeepLinks {
     static let menuBarPopoverNotification = Notification.Name("lyrimuse.debug.menuBarPopover")
     /// `debug/notify-channel` 的渠道 id(空串 = 第一个),推送渠道卡收到后打开那个渠道的编辑弹窗。
     static let editNotifyChannelNotification = Notification.Name("lyrimuse.debug.editNotifyChannel")
+    /// `debug/notify-preview`:object 是渠道 id(String,空串 = 第一个,nil = 收起),推送渠道卡收到后打开那一行的预览浮层。
+    static let notifyPreviewNotification = Notification.Name("lyrimuse.debug.notifyPreview")
+    /// 最近一次 `debug/notify-preview` 要翻到的那一档,预览卡出现时取走。
+    static var notifyPreviewKind: NotificationPreview.Kind?
     /// `debug/manager-visibility`:object 是 NSNumber(true = 当作露出来,false = 当作挡住),nil = 交还给遮挡状态。
     static let managerVisibilityNotification = Notification.Name("lyrimuse.debug.managerVisibility")
     /// `debug/manager-list`:object 是动作原文(String),歌词管理收(`LyricsManagerDebugOp`)。
@@ -174,6 +178,10 @@ enum DebugDeepLinks {
         case let .editNotifyChannel(id):
             NotificationCenter.default.post(name: editNotifyChannelNotification, object: id ?? "")
             logger.notice("debug edit notify channel")
+        case let .notifyPreview(id, kind):
+            notifyPreviewKind = kind
+            NotificationCenter.default.post(name: notifyPreviewNotification, object: kind == nil ? nil : (id ?? ""))
+            logger.notice("debug notify preview \(kind?.rawValue ?? "off", privacy: .public)")
         case let .stall(ms):
             logger.notice("debug stall: blocking main thread \(ms, privacy: .public) ms")
             usleep(UInt32(ms) * 1000)

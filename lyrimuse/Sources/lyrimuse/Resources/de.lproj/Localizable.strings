@@ -3171,6 +3171,7 @@
 "请稍后重试" = "Versuche es später erneut";
 "读不到 QQ 音乐的播放信息" = "Wiedergabe von QQ Music nicht lesbar";
 "读不到网易云音乐的播放信息" = "Wiedergabe von NetEase Cloud Music nicht lesbar";
+"读取 Last.fm 数据需要 Pro，先用测试数据示意" = "Zum Lesen von Last.fm-Daten ist Pro erforderlich, daher Beispieldaten";
 "读取失败，请重试" = "Ordner konnte nicht gelesen werden. Versuch es erneut";
 "读取所选文件夹中的歌词文件" = "Liest Liedtextdateien im gewählten Ordner";
 "读取播放状态，获取歌词和封面" = "Liest den Wiedergabestatus und lädt Liedtext und Cover";

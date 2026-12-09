@@ -11,7 +11,7 @@ import (
 // 推送没成功不记「已推送」,下一次检查重推;推成功才记。
 func TestCalendarDigestRetriesAfterFailedPush(t *testing.T) {
 	aug := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC).Unix()
-	lbSrv := lbStatsServer(t, &aug)
+	lbSrv := lbPeriodListensServer(t, aug)
 	var fail atomic.Bool
 	fail.Store(true)
 	var pushes atomic.Int32

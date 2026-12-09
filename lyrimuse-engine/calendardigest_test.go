@@ -47,15 +47,7 @@ func TestCalendarDigestTitleNamesThePeriod(t *testing.T) {
 	}
 }
 
-// ListenBrainz 统计按 UTC 切周期；返回的 from_ts 换算出的周期键跟我们要的不一样，就是它还没算到。
-func TestLBStatsPeriodKeyUsesUTC(t *testing.T) {
-	aug := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC).Unix()
-	if got := lbStatsPeriodKey(aug, calendarDigestMonthly); got != "2026-08" {
-		t.Errorf("月 = %q", got)
-	}
-	if got := lbStatsPeriodKey(aug, calendarDigestYearly); got != "2026" {
-		t.Errorf("年 = %q", got)
-	}
+func TestLBStatsRangeForLink(t *testing.T) {
 	if lbStatsRange(calendarDigestMonthly) != "month" || lbStatsRange(calendarDigestYearly) != "year" {
 		t.Error("range 参数：月报用 month、年报用 year")
 	}
@@ -143,24 +135,28 @@ func TestDigestBodyOrderAndAlbumSection(t *testing.T) {
 	}
 }
 
-// lbStatsServer 模拟 ListenBrainz 统计接口：fromTS 为 0 时一律回 204。
-func lbStatsServer(t *testing.T, fromTS *int64) *httptest.Server {
+// lbPeriodListensServer 模拟 ListenBrainz 收听记录接口(按文档语义):从 at 起每小时一条,两位歌手、两张专辑共 5 条。
+func lbPeriodListensServer(t *testing.T, at int64) *httptest.Server {
 	t.Helper()
+	type row struct{ title, artist, release string }
+	rows := []row{{"t1", "Test Band Alpha", "R1"}, {"t1", "Test Band Alpha", "R1"}, {"t1", "Test Band Alpha", "R1"},
+		{"t2", "Test Band Beta", "R2"}, {"t2", "Test Band Beta", "R2"}}
+	byTS := map[int64]row{}
+	var desc []int64
+	for i := len(rows) - 1; i >= 0; i-- {
+		ts := at + int64(i)*3600
+		byTS[ts] = rows[i]
+		desc = append(desc, ts)
+	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if *fromTS == 0 {
-			w.WriteHeader(http.StatusNoContent)
+		if !strings.HasSuffix(r.URL.Path, "/listens") {
+			http.NotFound(w, r)
 			return
 		}
-		switch {
-		case strings.HasSuffix(r.URL.Path, "/artists"):
-			fmt.Fprintf(w, `{"payload":{"from_ts":%d,"total_artist_count":2,"artists":[{"artist_name":"X","listen_count":30},{"artist_name":"Y","listen_count":12}]}}`, *fromTS)
-		case strings.HasSuffix(r.URL.Path, "/releases"):
-			fmt.Fprint(w, `{"payload":{"releases":[{"release_name":"R1","artist_name":"X","listen_count":20},{"release_name":"R2","artist_name":"Y","listen_count":9}]}}`)
-		case strings.HasSuffix(r.URL.Path, "/recordings"):
-			fmt.Fprint(w, `{"payload":{"recordings":[{"track_name":"t1","artist_name":"X","listen_count":8},{"track_name":"t2","artist_name":"Y","listen_count":5}]}}`)
-		default:
-			http.NotFound(w, r)
-		}
+		serveLBListens(w, r, desc, func(ts int64) string {
+			x := byTS[ts]
+			return fmt.Sprintf(`{"listened_at":%d,"track_metadata":{"track_name":%q,"artist_name":%q,"release_name":%q}}`, ts, x.title, x.artist, x.release)
+		})
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -191,7 +187,7 @@ func lbOnlyPoller(lbRoot, pushURL, statePath string) *poller {
 // 端到端(ListenBrainz 源)：推一次、记下周期；同一周期不再推。
 func TestCalendarDigestPushesOncePerPeriod(t *testing.T) {
 	aug := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC).Unix()
-	lbSrv := lbStatsServer(t, &aug)
+	lbSrv := lbPeriodListensServer(t, aug)
 	sink, n, last := pushSink(t)
 	p := lbOnlyPoller(lbSrv.URL, sink.URL, t.TempDir()+"/monthly.json")
 	now := time.Date(2026, 9, 2, 10, 0, 0, 0, time.Local)
@@ -212,35 +208,20 @@ func TestCalendarDigestPushesOncePerPeriod(t *testing.T) {
 	}
 }
 
-// ListenBrainz 统计还没算到这个月：不推、不记；过了宽限期仍没有，才记为已处理。
-func TestCalendarDigestWaitsForLBStats(t *testing.T) {
-	for _, tc := range []struct {
-		name   string
-		fromTS int64
-	}{
-		{"还停在上上个月", time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC).Unix()},
-		{"204 无数据", 0},
-	} {
-		fromTS := tc.fromTS
-		lbSrv := lbStatsServer(t, &fromTS)
-		sink, n, _ := pushSink(t)
-		p := lbOnlyPoller(lbSrv.URL, sink.URL, t.TempDir()+"/monthly.json")
-
-		p.calendarDigest(time.Date(2026, 9, 2, 10, 0, 0, 0, time.Local), p.digestEnvSnapshot(), calendarDigestMonthly, &p.monthlyRun, true, digestSourceListenBrainz)
-		if *n != 0 || p.monthlyRun.state.load() != "" {
-			t.Errorf("%s: 宽限期内应既不推也不记, pushes=%d state=%q", tc.name, *n, p.monthlyRun.state.load())
-		}
-		p.monthlyRun.lastCheckedAt = time.Time{}
-		p.calendarDigest(time.Date(2026, 9, 24, 10, 0, 0, 0, time.Local), p.digestEnvSnapshot(), calendarDigestMonthly, &p.monthlyRun, true, digestSourceListenBrainz)
-		if *n != 0 || p.monthlyRun.state.load() != "2026-08" {
-			t.Errorf("%s: 过了宽限期应记为已处理且不推, pushes=%d state=%q", tc.name, *n, p.monthlyRun.state.load())
-		}
+// ListenBrainz 这个月一次都没听:不推、记为已处理。
+func TestCalendarDigestLBEmptyPeriodMarksDone(t *testing.T) {
+	lbSrv := lbPeriodListensServer(t, time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC).Unix())
+	sink, n, _ := pushSink(t)
+	p := lbOnlyPoller(lbSrv.URL, sink.URL, t.TempDir()+"/monthly.json")
+	p.calendarDigest(time.Date(2026, 9, 2, 10, 0, 0, 0, time.Local), p.digestEnvSnapshot(), calendarDigestMonthly, &p.monthlyRun, true, digestSourceListenBrainz)
+	if *n != 0 || p.monthlyRun.state.load() != "2026-08" {
+		t.Errorf("8 月没有收听:不推、记下, pushes=%d state=%q", *n, p.monthlyRun.state.load())
 	}
 }
 
 func TestCalendarDigestDisabledDoesNothing(t *testing.T) {
 	aug := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC).Unix()
-	lbSrv := lbStatsServer(t, &aug)
+	lbSrv := lbPeriodListensServer(t, aug)
 	sink, n, _ := pushSink(t)
 	p := lbOnlyPoller(lbSrv.URL, sink.URL, t.TempDir()+"/monthly.json")
 	p.calendarDigest(time.Date(2026, 9, 2, 10, 0, 0, 0, time.Local), p.digestEnvSnapshot(), calendarDigestMonthly, &p.monthlyRun, false, digestSourceListenBrainz)

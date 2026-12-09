@@ -232,6 +232,10 @@ struct NotificationChannelsCard: View {
             let id = note.object as? String ?? ""
             editing = config.notificationChannels.first { id.isEmpty || $0.id == id }
         }
+        .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.notifyPreviewNotification)) { note in
+            guard let id = note.object as? String else { previewing = nil; return }
+            previewing = config.notificationChannels.first { id.isEmpty || $0.id == id }?.id
+        }
         .alert(
             String(format: L10n.t("删除「%@」？"), pendingDelete?.displayName ?? ""),
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),

@@ -158,33 +158,6 @@ func TestNotifyHTTPClientRedirects(t *testing.T) {
 	}
 }
 
-// ListenBrainz 月报:专辑榜、歌曲榜还停在上一期时这一期算没出。
-func TestLBStatsDigestWaitsForEveryChart(t *testing.T) {
-	aug := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC).Unix()
-	jul := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC).Unix()
-	for _, entity := range []string{"releases", "recordings"} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			from := aug
-			if strings.HasSuffix(r.URL.Path, "/"+entity) {
-				from = jul
-			}
-			switch {
-			case strings.HasSuffix(r.URL.Path, "/artists"):
-				fmt.Fprintf(w, `{"payload":{"from_ts":%d,"total_artist_count":1,"artists":[{"artist_name":"X","listen_count":3}]}}`, from)
-			case strings.HasSuffix(r.URL.Path, "/releases"):
-				fmt.Fprintf(w, `{"payload":{"from_ts":%d,"releases":[{"release_name":"R","artist_name":"X","listen_count":3}]}}`, from)
-			case strings.HasSuffix(r.URL.Path, "/recordings"):
-				fmt.Fprintf(w, `{"payload":{"from_ts":%d,"recordings":[{"track_name":"t","artist_name":"X","listen_count":3}]}}`, from)
-			}
-		}))
-		_, ready, err := lbStatsDigest(t.Context(), srv.URL, "u", calendarDigestMonthly, "2026-08")
-		srv.Close()
-		if err != nil || ready {
-			t.Errorf("%s 还是上一期时不该算出了: ready=%v err=%v", entity, ready, err)
-		}
-	}
-}
-
 // ListenBrainz 日报 / 周报的时长:没带时长的按带了的平均补;带时长的不到三成就不写。
 func TestDigestStatsFromListensEstimatesDuration(t *testing.T) {
 	mk := func(withDur, without int) []lbListenEntry {
@@ -215,7 +188,7 @@ func TestDigestPreviewCacheKeepsOnlyShownFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !containsCode(string(src), "kept.listens, kept.chartTracks, kept.chartArtists = nil, nil, nil") ||
+	if !containsCode(string(src), "kept.listens, kept.chartTracks, kept.chartArtists, kept.lbHistory, kept.lbNames = nil, nil, nil, nil, lbChartNames{}") ||
 		!containsCode(string(src), "if now.Sub(time.Unix(v.At, 0)) >= digestPreviewTTL {\n delete(digestPreviewCache, k)") {
 		t.Error("预览缓存要去掉原始数据、删掉过期条目")
 	}

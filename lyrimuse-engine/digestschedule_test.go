@@ -147,8 +147,8 @@ func TestLocalZoneChangedRestartsOnce(t *testing.T) {
 	}
 }
 
-// 每类列几条读 features.json 的 digest_top_n:缺失 3 条,越界夹回 1～10;Last.fm 榜单、ListenBrainz 收听记录、
-// ListenBrainz 统计接口三条取数路径都按它截。
+// 每类列几条读 features.json 的 digest_top_n:缺失 3 条,越界夹回 1～10;Last.fm 榜单、ListenBrainz 收听记录两条取数路径
+// 都按它截。
 func TestDigestTopNFromFeatures(t *testing.T) {
 	for _, c := range []struct {
 		in   *int
@@ -183,11 +183,8 @@ func TestDigestTopNFromFeatures(t *testing.T) {
 	}
 
 	useDigestFeatures(t, featureFlags{DigestTopN: 1})
-	aug := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC).Unix()
-	lbSrv := lbStatsServer(t, &aug)
-	stats, ready, err := lbStatsDigest(t.Context(), lbSrv.URL, "u", calendarDigestMonthly, "2026-08")
-	if err != nil || !ready || len(stats.TopArtists) != 1 || len(stats.TopAlbums) != 1 || len(stats.TopTracks) != 1 {
-		t.Errorf("ListenBrainz 统计接口各取 1 条: %+v ready=%v err=%v", stats, ready, err)
+	if l := digestStatsFromListens(listens); len(l.TopArtists) != 1 || len(l.TopAlbums) != 1 || len(l.TopTracks) != 1 {
+		t.Errorf("「每类列出」设成 1 时各取 1 条, got %d/%d/%d", len(l.TopTracks), len(l.TopArtists), len(l.TopAlbums))
 	}
 	useDigestFeatures(t, featureFlags{})
 	if got := len(digestStatsFromCharts(tracks, artists, albums).TopTracks); got != defaultDigestTopN {

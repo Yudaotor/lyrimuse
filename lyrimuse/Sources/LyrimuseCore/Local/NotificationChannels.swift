@@ -299,6 +299,8 @@ public enum NotificationTest {
         /// 取不到真实数据的原因,同引擎 digestPreviewNoAccount 等。
         public enum Reason: String, Sendable {
             case noAccount = "no_account", empty, fetch
+            /// 来源是 Last.fm、读接口每把 key 都被拒(要 Pro)。
+            case lastfmRejected = "lastfm_rejected"
         }
 
         public let id: String

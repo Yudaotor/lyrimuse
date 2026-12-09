@@ -239,14 +239,27 @@ func TestChartPoolMbidsConflict(t *testing.T) {
 }
 
 // 网页中继的历史 Top10 跟 ListenBrainz 页「全部」档同一份:读 App 写的榜单缓存;账号、版本、新旧对不上或没有这一档时退回服务端 all_time。
+// 新旧:收听历史在时看缓存跟上历史没有(两份一起旧照用),历史不在时按 48 小时。
 func TestTopArtistsRelayPrefersAppLocalChart(t *testing.T) {
 	now := time.Now()
 	sample, err := os.ReadFile(filepath.Join("..", "shared", "testdata", "listenbrainz-charts-cache.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	setup := func(t *testing.T, body string, mtime time.Time) (*poller, digestEnv, *relaySink) {
+	setup := func(t *testing.T, body string, mtime, histMtime time.Time) (*poller, digestEnv, *relaySink) {
 		useTopArtistSeams(t)
+		histPath := filepath.Join(t.TempDir(), "history.json")
+		if !histMtime.IsZero() {
+			if err := os.WriteFile(histPath, []byte(`{}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chtimes(histPath, histMtime, histMtime); err != nil {
+				t.Fatal(err)
+			}
+		}
+		savedHist := lbHistoryPath
+		lbHistoryPath = func() string { return histPath }
+		t.Cleanup(func() { lbHistoryPath = savedHist })
 		path := filepath.Join(t.TempDir(), "charts.json")
 		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
@@ -266,21 +279,25 @@ func TestTopArtistsRelayPrefersAppLocalChart(t *testing.T) {
 	local := "Prince:1853,方大同:1528,迈克尔·杰克逊:1525,周杰伦:973,陶喆:760,王力宏:469,丁世光:375,卢广仲:261,宇多田ヒカル:251,陈绮贞:231"
 	server := "Jay Chou:120,khalil fong:2"
 	cases := []struct {
-		name  string
-		body  string
-		mtime time.Time
-		want  string
+		name      string
+		body      string
+		mtime     time.Time
+		histMtime time.Time // 零值 = 没有收听历史文件
+		want      string
 	}{
-		{"App 缓存可用", string(sample), now, local},
-		{"账号对不上", strings.Replace(string(sample), `"alice"`, `"bob"`, 1), now, server},
-		{"版本不认得", strings.Replace(string(sample), `"chartsVersion": 5`, `"chartsVersion": 4`, 1), now, server},
-		{"文件太旧", string(sample), now.Add(-lbChartsCacheMaxAge - time.Hour), server},
-		{"没有全部档", strings.Replace(string(sample), `"artists|overall"`, `"artists|12month"`, 1), now, server},
-		{"读不了", `{`, now, server},
+		{"App 缓存可用", string(sample), now, time.Time{}, local},
+		{"账号对不上", strings.Replace(string(sample), `"alice"`, `"bob"`, 1), now, time.Time{}, server},
+		{"版本不认得", strings.Replace(string(sample), `"chartsVersion": 5`, `"chartsVersion": 4`, 1), now, time.Time{}, server},
+		{"没有历史、文件太旧", string(sample), now.Add(-lbChartsCacheMaxAge - time.Hour), time.Time{}, server},
+		{"跟历史一起旧三天", string(sample), now.Add(-72 * time.Hour), now.Add(-72*time.Hour - time.Minute), local},
+		{"比历史旧半小时以内", string(sample), now.Add(-10 * time.Minute), now, local},
+		{"没跟上历史", string(sample), now.Add(-2 * time.Hour), now, server},
+		{"没有全部档", strings.Replace(string(sample), `"artists|overall"`, `"artists|12month"`, 1), now, time.Time{}, server},
+		{"读不了", `{`, now, time.Time{}, server},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			p, env, sink := setup(t, c.body, c.mtime)
+			p, env, sink := setup(t, c.body, c.mtime, c.histMtime)
 			p.topArtistsDigest(now, env)
 			if got := strings.Join(lbRelayPushed(t, sink), ","); got != c.want {
 				t.Fatalf("推送 = %q, want %q", got, c.want)

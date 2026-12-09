@@ -3060,6 +3060,7 @@
 "请稍后重试" = "Hãy thử lại sau";
 "读不到 QQ 音乐的播放信息" = "Không đọc được thông tin phát của QQ Music";
 "读不到网易云音乐的播放信息" = "Không đọc được thông tin phát của NetEase Cloud Music";
+"读取 Last.fm 数据需要 Pro，先用测试数据示意" = "Cần Pro để đọc dữ liệu Last.fm, tạm dùng dữ liệu mẫu";
 "读取失败，请重试" = "Không đọc được thư mục, hãy thử lại";
 "读取所选文件夹中的歌词文件" = "Đọc tệp lời trong thư mục bạn chọn";
 "读取播放状态，获取歌词和封面" = "Đọc trạng thái phát, lấy lời bài hát và ảnh bìa";

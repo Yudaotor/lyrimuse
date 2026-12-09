@@ -73,6 +73,12 @@ struct NotificationPreviewCard: View {
         .padding(12)
         .frame(width: 420)
         .task(id: kind) { await load(kind) }
+        .onAppear {
+            if let wanted = DebugDeepLinks.notifyPreviewKind {
+                DebugDeepLinks.notifyPreviewKind = nil
+                kind = wanted
+            }
+        }
     }
 
     private func load(_ kind: NotificationPreview.Kind) async {
@@ -120,6 +126,7 @@ struct NotificationPreviewCard: View {
         switch loaded[kind] {
         case .unavailable(.noAccount)?: return frame + L10n.t("还没有连接 Last.fm 或 ListenBrainz，先用测试数据示意")
         case .unavailable(.empty)?: return frame + L10n.t("这一期还没有收听记录，先用测试数据示意")
+        case .unavailable(.lastfmRejected)?: return frame + L10n.t("读取 Last.fm 数据需要 Pro，先用测试数据示意")
         default: return frame + L10n.t("没能取到真实数据（网络或后台服务未响应），先用测试数据示意")
         }
     }

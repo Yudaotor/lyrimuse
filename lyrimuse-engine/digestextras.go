@@ -19,13 +19,12 @@ import (
 // 见 15 章决策 75。
 
 // digestPeriod 是一期报告的时间范围 [from, to) 和拿来比的上一期 [prevFrom, prevTo)(零值 = 不比,日报就不比)。
-// prevLabel 是正文里怎么叫上一期。statsAPI:ListenBrainz 这一期走的是统计接口(月报、年报),手上没有逐条收听记录。
+// prevLabel 是正文里怎么叫上一期。
 type digestPeriod struct {
 	from, to         time.Time
 	prevFrom, prevTo time.Time
 	prevLabel        string
-	statsAPI         bool
-	lbRange          string // ListenBrainz 统计接口的 range(week / month / year),拼链接、取上一期用
+	lbRange          string // ListenBrainz 统计页的 range(week / month / year),拼链接用
 }
 
 // dailyDigestPeriod:日报不跟前一天比 —— 每天波动太大,天天看到「↓50%」没意义。
@@ -41,8 +40,8 @@ func weeklyDigestPeriod(from, to int64) digestPeriod {
 
 // calendarDigestPeriod:月报跟再上一个月比(写「9 月」,跨年写「2025 年 12 月」),年报跟再上一年比(「2025 年」)。
 // 写具体月份、年份而不写「上月」,理由同 calendarDigestTitle。
-func calendarDigestPeriod(kind calendarDigestKind, from, to time.Time, lbStats bool) digestPeriod {
-	p := digestPeriod{from: from, to: to, prevTo: from, statsAPI: lbStats, lbRange: lbStatsRange(kind)}
+func calendarDigestPeriod(kind calendarDigestKind, from, to time.Time) digestPeriod {
+	p := digestPeriod{from: from, to: to, prevTo: from, lbRange: lbStatsRange(kind)}
 	w := dw()
 	if kind == calendarDigestYearly {
 		p.prevFrom = from.AddDate(-1, 0, 0)
@@ -413,12 +412,14 @@ func lbArtistTotals(ctx context.Context, root, user string, now time.Time) (arti
 
 // ---- ListenBrainz ----
 
+// lbDigestExtras:这一期取自本机收听历史时,上一期次数和新听的歌手也按历史数(历史从账号第一次收听建起,期初之前一次都没
+// 听过的就是新的);逐条翻接口时上一期同样逐条翻,新听的歌手按 all_time 统计快照判(lbNewArtists)。时长:收听没带时长时按
+// 本机 Last.fm 编目缓存估,同 Last.fm 源。见 12 章决策 150。
 func lbDigestExtras(ctx context.Context, root, user string, p digestPeriod, stats *digestStats, now time.Time) {
+	hist := stats.lbHistory
 	if !p.prevFrom.IsZero() {
-		if p.statsAPI {
-			if n, err := lbActivityPlays(ctx, root, user, p); err != nil {
-				slog.Info("digest extras: previous period unavailable", "source", "listenbrainz", "err", err)
-			} else if n > 0 {
+		if hist.covers(p.prevTo.Unix()) {
+			if n := len(hist.listens(p.prevFrom.Unix(), p.prevTo.Unix())); n > 0 {
 				stats.PrevPlays, stats.PrevLabel = n, p.prevLabel
 			}
 		} else if prev, truncated, err := lbListensInRange(ctx, root, user, p.prevFrom.Unix(), p.prevTo.Unix()); err != nil {
@@ -427,25 +428,61 @@ func lbDigestExtras(ctx context.Context, root, user string, p digestPeriod, stat
 			stats.PrevPlays, stats.PrevLabel = len(prev), p.prevLabel
 		}
 	}
-	// 月报、年报手上没有逐条记录,判不了哪些是这一期才第一次听的,不写这一句。
-	if !p.statsAPI && !stats.Truncated {
-		if n, names, err := lbNewArtists(ctx, root, user, p, stats.listens, now); err != nil {
+	if hist != nil {
+		from := p.from.Unix()
+		stats.NewArtists, stats.NewArtistNames = lbNewArtistsFrom(stats.listens, nil, hist.artistCountsBefore(from), from-1, from, p.to.Unix(), stats.lbNames.artists)
+	} else if !stats.Truncated {
+		if n, names, err := lbNewArtists(ctx, root, user, p, stats.listens, stats.lbNames.artists, now); err != nil {
 			slog.Info("digest extras: new artists unavailable", "source", "listenbrainz", "err", err)
 		} else {
 			stats.NewArtists, stats.NewArtistNames = n, names
 		}
 	}
-	if stats.CoverURL == "" && len(stats.TopAlbums) > 0 {
-		stats.CoverURL = lbListensAlbumCover(stats.listens, stats.TopAlbums[0])
+	if stats.TotalDurationMs == 0 {
+		if ms, ok := lastfmEstimateDuration(stats.chartTracks, stats.TotalPlays, lastfmCatalogDurations()); ok {
+			stats.TotalDurationMs, stats.DurationEstimated = ms, true
+		}
+	}
+	if hist != nil && stats.CoverURL == "" {
+		stats.CoverURL = lbHistoryAlbumCover(ctx, root, user, stats)
 	}
 	stats.Link = lbStatsLink(root, user, p)
+}
+
+// lbAlbumCoverProbe:补头号专辑封面那一个请求要几条。同一张专辑常是连着听的,各条收听匹配到的发行版不一定都有封面。
+const lbAlbumCoverProbe = 100
+
+// lbHistoryAlbumCover:本机收听历史不带封面,榜单缓存里也没有头号专辑的封面时,从这张专辑这一期最近一次收听起往回要
+// lbAlbumCoverProbe 条,取第一条同专辑、带 Cover Art Archive 封面的,同 Last.fm 源补封面那一步(lastfmAlbumCover)只发一个请求。
+func lbHistoryAlbumCover(ctx context.Context, root, user string, stats *digestStats) string {
+	if len(stats.TopAlbums) == 0 {
+		return ""
+	}
+	key := lbAlbumNameKey(stats.TopAlbums[0].Sub, stats.TopAlbums[0].Name)
+	for _, l := range stats.listens {
+		if l.Release == "" || lbAlbumNameKey(l.Artist, l.Release) != key {
+			continue
+		}
+		entries, _, err := lbListensBefore(ctx, root, user, l.ListenedAt+1, lbAlbumCoverProbe)
+		if err != nil {
+			slog.Info("digest extras: album cover unavailable", "source", "listenbrainz", "err", err)
+			return ""
+		}
+		for _, e := range entries {
+			if e.CoverURL != "" && e.Release != "" && lbAlbumNameKey(e.Artist, e.Release) == key {
+				return e.CoverURL
+			}
+		}
+		return ""
+	}
+	return ""
 }
 
 // lbNewArtists:拿 all_time 统计当快照。统计常落后一两天,快照截止时刻(At)跟这一期开头之间差的那段收听记录另外补:
 //   - At 早于这一期开头:补取 [At, from) 的记录,快照 + 这段里都没有的才是新的;
 //   - At 落在这一期里:快照里已经含了这一期 At 之前那部分,扣掉以后不剩的是新的;
 //   - At 晚于这一期结束:再补取 [to, At),扣掉这一期和这段以后不剩的是新的。
-func lbNewArtists(ctx context.Context, root, user string, p digestPeriod, listens []lbListenEntry, now time.Time) (int, []string, error) {
+func lbNewArtists(ctx context.Context, root, user string, p digestPeriod, listens []lbListenEntry, shownAs map[string]string, now time.Time) (int, []string, error) {
 	snap, err := lbArtistTotals(ctx, root, user, now)
 	if err != nil {
 		return 0, nil, err
@@ -461,7 +498,7 @@ func lbNewArtists(ctx context.Context, root, user string, p digestPeriod, listen
 	if err != nil {
 		return 0, nil, err
 	}
-	n, names := lbNewArtistsFrom(listens, gap, snap.Counts, snap.At, from, to)
+	n, names := lbNewArtistsFrom(listens, gap, snap.Counts, snap.At, from, to, shownAs)
 	return n, names, nil
 }
 
@@ -477,7 +514,8 @@ func lbListensGap(ctx context.Context, root, user string, from, to int64) ([]lbL
 }
 
 // lbNewArtistsFrom 是 lbNewArtists 的判定部分,纯函数。gap 是快照截止时刻跟这一期之间补取的那段(见 lbNewArtists)。
-func lbNewArtistsFrom(listens, gap []lbListenEntry, snapshot map[string]int, at, from, to int64) (int, []string) {
+// 点名用的名字先查 shownAs(定名池里署名 → 显示名,跟歌手榜同一个名字),查不到用别名表换过的署名。
+func lbNewArtistsFrom(listens, gap []lbListenEntry, snapshot map[string]int, at, from, to int64, shownAs map[string]string) (int, []string) {
 	old := map[string]int{}
 	for name, n := range snapshot {
 		old[artistMergeNameKeyCached(name)] += n
@@ -509,6 +547,9 @@ func lbNewArtistsFrom(listens, gap []lbListenEntry, snapshot map[string]int, at,
 		if _, seen := plays[k]; !seen {
 			order = append(order, k)
 			display[k] = artistMergeDisplayNameCached(listens[i].Artist)
+			if shown, ok := shownAs[listens[i].Artist]; ok {
+				display[k] = shown
+			}
 		}
 		plays[k]++
 	}
@@ -524,51 +565,6 @@ func lbNewArtistsFrom(listens, gap []lbListenEntry, snapshot map[string]int, at,
 		names = append(names, display[fresh[i]])
 	}
 	return len(fresh), names
-}
-
-// lbListensAlbumCover:头号专辑那几条收听记录里第一条带封面的。
-func lbListensAlbumCover(listens []lbListenEntry, top digestTally) string {
-	for _, l := range listens {
-		if l.CoverURL != "" && strings.TrimSpace(l.Release) == top.Name && artistMergeDisplayNameCached(l.Artist) == top.Sub {
-			return l.CoverURL
-		}
-	}
-	return ""
-}
-
-// lbActivityPlays:月报、年报的上一期次数,取统计接口的 listening-activity(month 给上两个月的逐日数、year 给上两年的逐月数),
-// 把落在上一期里的加起来。统计按 UTC 切,跟本地边界差几个小时,同 lbStatsDigest。上一期没有被完整覆盖就不比。
-func lbActivityPlays(ctx context.Context, root, user string, p digestPeriod) (int, error) {
-	var out struct {
-		Payload struct {
-			Activity []struct {
-				FromTS      int64 `json:"from_ts"`
-				ListenCount int   `json:"listen_count"`
-			} `json:"listening_activity"`
-		} `json:"payload"`
-	}
-	found, err := lbStatsGet(ctx, root, user, "listening-activity", p.lbRange, 0, &out)
-	if err != nil {
-		return 0, err
-	}
-	if !found {
-		return 0, fmt.Errorf("no listening activity yet")
-	}
-	pf := time.Date(p.prevFrom.Year(), p.prevFrom.Month(), p.prevFrom.Day(), 0, 0, 0, 0, time.UTC).Unix()
-	pt := time.Date(p.prevTo.Year(), p.prevTo.Month(), p.prevTo.Day(), 0, 0, 0, 0, time.UTC).Unix()
-	n, covered := 0, false
-	for _, a := range out.Payload.Activity {
-		if a.FromTS <= pf {
-			covered = covered || a.FromTS == pf
-		}
-		if a.FromTS >= pf && a.FromTS < pt {
-			n += a.ListenCount
-		}
-	}
-	if !covered {
-		return 0, fmt.Errorf("listening activity does not cover the previous period")
-	}
-	return n, nil
 }
 
 // lbStatsLink:点开去 ListenBrainz 网页上看。日报去收听记录页,周、月、年报去对应的统计页(它的 week / month / year 就是

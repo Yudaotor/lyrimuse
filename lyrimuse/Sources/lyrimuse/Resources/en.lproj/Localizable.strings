@@ -3171,6 +3171,7 @@
 "请稍后重试" = "Try again later";
 "读不到 QQ 音乐的播放信息" = "Can’t read what QQ Music is playing";
 "读不到网易云音乐的播放信息" = "Can’t read what NetEase Cloud Music is playing";
+"读取 Last.fm 数据需要 Pro，先用测试数据示意" = "Reading Last.fm data requires Pro, so sample data is shown";
 "读取失败，请重试" = "Couldn’t read the folder. Try again";
 "读取所选文件夹中的歌词文件" = "Reads lyrics files in the folder you choose";
 "读取播放状态，获取歌词和封面" = "Reads playback state and fetches lyrics and artwork";

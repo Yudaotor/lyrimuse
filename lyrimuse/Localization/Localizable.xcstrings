@@ -361447,6 +361447,107 @@
           }
         }
       }
+    },
+    "读取 Last.fm 数据需要 Pro，先用测试数据示意" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Lesen von Last.fm-Daten ist Pro erforderlich, daher Beispieldaten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading Last.fm data requires Pro, so sample data is shown"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer datos de Last.fm requiere Pro, así que se muestran datos de ejemplo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lecture des données Last.fm nécessite Pro, données d’exemple affichées"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm डेटा पढ़ने के लिए Pro ज़रूरी है, इसलिए नमूना डेटा दिखाया गया है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per leggere i dati di Last.fm serve Pro, quindi vengono mostrati dati di esempio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fmのデータの読み取りにはProが必要なため、サンプルデータを表示しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm 데이터를 읽으려면 Pro가 필요해 샘플 데이터를 표시합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler dados do Last.fm requer Pro, então são mostrados dados de exemplo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для чтения данных Last.fm нужен Pro, поэтому показан пример"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ต้องใช้ Pro เพื่ออ่านข้อมูล Last.fm จึงแสดงข้อมูลตัวอย่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm verilerini okumak için Pro gerekli, örnek veri gösteriliyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для читання даних Last.fm потрібен Pro, тому показано тестові дані"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần Pro để đọc dữ liệu Last.fm, tạm dùng dữ liệu mẫu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取 Last.fm 数据需要 Pro，先用测试数据示意"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取 Last.fm 資料需要 Pro，先以測試資料示意"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

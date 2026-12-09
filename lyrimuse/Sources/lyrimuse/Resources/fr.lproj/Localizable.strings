@@ -3171,6 +3171,7 @@
 "请稍后重试" = "Réessayez plus tard";
 "读不到 QQ 音乐的播放信息" = "Impossible de lire la lecture en cours de QQ Music";
 "读不到网易云音乐的播放信息" = "Impossible de lire la lecture en cours de NetEase Cloud Music";
+"读取 Last.fm 数据需要 Pro，先用测试数据示意" = "La lecture des données Last.fm nécessite Pro, données d’exemple affichées";
 "读取失败，请重试" = "Impossible de lire le dossier. Réessayez";
 "读取所选文件夹中的歌词文件" = "Lecture des fichiers de paroles du dossier que vous choisissez";
 "读取播放状态，获取歌词和封面" = "Lit l’état de lecture et récupère paroles et illustrations";

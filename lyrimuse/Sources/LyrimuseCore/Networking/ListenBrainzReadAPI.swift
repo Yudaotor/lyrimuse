@@ -67,8 +67,10 @@ public enum ListenBrainzReadAPI {
         return components.url
     }
 
-    /// `GET /1/user/<名字>/listens`。
+    /// `GET /1/user/<名字>/listens`。`min_ts`、`max_ts` 只能给一个(接口文档原文 "not both in one call",两个都给时服务端只认
+    /// `min_ts`),都给时不发。
     public static func listensURL(root: String, user: String, count: Int, minTs: Int64? = nil, maxTs: Int64? = nil) -> URL? {
+        if minTs != nil && maxTs != nil { return nil }
         var query = [URLQueryItem(name: "count", value: String(min(max(count, 1), maxCount)))]
         if let minTs { query.append(URLQueryItem(name: "min_ts", value: String(minTs))) }
         if let maxTs { query.append(URLQueryItem(name: "max_ts", value: String(maxTs))) }

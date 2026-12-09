@@ -183,6 +183,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 打开推送提醒页「推送渠道」里这个渠道的编辑弹窗,跟点那一行走同一条路(`debug/notify-channel?id=`,没带 id 是第一个)。
         /// 设置窗口要先翻到推送提醒页(`settings/account/bark`)。
         case editNotifyChannel(id: String?)
+        /// 打开推送渠道列表里这个渠道的「预览」浮层并翻到这一档,跟点那一行的「预览」走同一条路
+        /// (`debug/notify-preview?id=<渠道>[&kind=daily|weekly]`,没带 id 是第一个,kind 默认每日;`off=1` 收起)。设置窗口要先翻到推送提醒页。
+        case notifyPreview(id: String?, kind: NotificationPreview.Kind?)
         /// 账号配置按内存里的样子原样保存一次,跟账号页自动保存走同一条 `ConfigStore.save()`(`debug/config-save`)。
         case saveConfig
         /// 当作前台 App 有一扇这个层级的窗口铺满每块屏(游戏的无边框全屏),悬浮歌词、迷你窗按它抬层,三处「全屏时隐藏」
@@ -1083,6 +1086,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.hoverNote(query: off || text.isEmpty ? nil : text))
         case ("debug", "/notify-channel"):
             self = .debug(.editNotifyChannel(id: value("id").flatMap { $0.isEmpty ? nil : $0 }))
+        case ("debug", "/notify-preview"):
+            if value("off").flatMap(Self.parseBool) ?? false {
+                self = .debug(.notifyPreview(id: nil, kind: nil))
+            } else {
+                let kind = value("kind").map { NotificationPreview.Kind(rawValue: $0.lowercased()) }
+                guard let picked = kind ?? .daily else { return nil }
+                self = .debug(.notifyPreview(id: value("id") ?? "", kind: picked))
+            }
         case ("debug", "/scrobble-hold"), ("debug", "/push-hold"):
             let id = value("id").flatMap { $0.isEmpty ? nil : $0 }
             let make: (Int, String?) -> DebugCommand = path == "/push-hold" ? DebugCommand.pushHold : DebugCommand.scrobbleHold
@@ -2098,6 +2109,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .editNotifyChannel(id):
                 components.path = "/notify-channel"
                 if let id { components.queryItems = [URLQueryItem(name: "id", value: id)] }
+            case let .notifyPreview(id, kind):
+                components.path = "/notify-preview"
+                if let kind {
+                    components.queryItems = [URLQueryItem(name: "id", value: id ?? ""), URLQueryItem(name: "kind", value: kind.rawValue)]
+                } else {
+                    components.queryItems = [URLQueryItem(name: "off", value: "1")]
+                }
             case .saveConfig: components.path = "/config-save"
             case let .fullScreenGame(layer):
                 components.path = "/fullscreen-game"

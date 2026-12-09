@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"os"
 	"strings"
 	"time"
 )
@@ -97,7 +95,7 @@ func (p *poller) lbArtistIdentityWarm(now time.Time, env digestEnv) {
 	if last := p.topArtistsState.load(); last > 0 && now.Sub(time.Unix(last, 0)) < topArtistsCheckInterval {
 		return
 	}
-	if local := lbLocalTopArtists(lbChartsCachePath(), env.cfg.User, now); len(local) > 0 {
+	if local := lbLocalTopArtists(lbChartsCachePath(), lbHistoryPath(), env.cfg.User, now); len(local) > 0 {
 		p.pushTopArtistRowsToRelay(now, env, local, &p.lbArtistWarmLastCheckedAt)
 		return
 	}
@@ -111,40 +109,22 @@ func (p *poller) lbArtistIdentityWarm(now time.Time, env digestEnv) {
 // App 升版本时这里跟着升,selftest listenbrainz-charts 对两边的数。
 const lbChartsCacheVersion = 5
 
-// lbChartsCacheMaxAge:App 榜单缓存多久没写就不用。App 开着时汇总每换一版就重算、写盘,过了这么久多半是 App 停了很久,
-// 这时服务端统计反倒更新。
+// lbChartsCacheMaxAge:收听历史不在时,App 榜单缓存多久没写就不用(服务端口径下 App 停了很久,服务端统计反倒更新)。
+// 历史在时按 lbChartsCacheFresh 比两份文件。
 const lbChartsCacheMaxAge = 48 * time.Hour
 
 // lbChartsCachePath:App 写的 ListenBrainz 榜单缓存(ListenBrainzChartsModel.Cache)。单测换成临时文件。
 var lbChartsCachePath = func() string { return cacheFilePath(clientName + "-listenbrainz-charts-cache.json") }
 
 // lbLocalTopArtists 读 App 的 ListenBrainz 页「全部」档歌手榜(charts["artists|overall"]):App 已经按本机收听算好、合并好、
-// 挑好显示名,原样返回(推送时截前 topArtistsN 行)。账号对不上、版本不认得、文件太旧、没有这一档、读不了都返回 nil(调用方退回服务端口径)。
-// 契约样例在 shared/testdata/listenbrainz-charts-cache.json。
-func lbLocalTopArtists(path, user string, now time.Time) []lastfmChartEntry {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		noteFileErr("read", path, err)
-		return nil
-	}
-	if info, err := os.Stat(path); err != nil || now.Sub(info.ModTime()) > lbChartsCacheMaxAge {
-		return nil
-	}
-	var cache struct {
-		User          string `json:"user"`
-		ChartsVersion int    `json:"chartsVersion"`
-		Charts        map[string][]struct {
-			Rank      int    `json:"rank"`
-			Name      string `json:"name"`
-			Playcount int    `json:"playcount"`
-		} `json:"charts"`
-	}
-	if json.Unmarshal(data, &cache) != nil || cache.ChartsVersion != lbChartsCacheVersion ||
-		!strings.EqualFold(strings.TrimSpace(cache.User), strings.TrimSpace(user)) {
+// 挑好显示名,原样返回(推送时截前 topArtistsN 行)。缓存没跟上收听历史(lbChartsCacheFresh)、账号对不上、版本不认得、没有
+// 这一档、读不了都返回 nil(调用方退回服务端口径)。契约样例在 shared/testdata/listenbrainz-charts-cache.json。
+func lbLocalTopArtists(path, historyPath, user string, now time.Time) []lastfmChartEntry {
+	if !lbChartsCacheFresh(path, historyPath, now) {
 		return nil
 	}
 	var out []lastfmChartEntry
-	for _, r := range cache.Charts["artists|overall"] {
+	for _, r := range readLBChartsCache(path, user)["artists|overall"] {
 		if strings.TrimSpace(r.Name) == "" || r.Playcount <= 0 {
 			continue
 		}

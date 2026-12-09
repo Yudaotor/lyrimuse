@@ -92,6 +92,8 @@ type digestStats struct {
 	// 取数时顺手留下的原始数据,补上面几样时用,不进推送记录。
 	chartTracks, chartArtists []lastfmChartEntry
 	listens                   []lbListenEntry
+	lbHistory                 *lbHistory   // 这一期的收听取自本机收听历史时是那一份,逐条翻接口时为 nil
+	lbNames                   lbChartNames // ListenBrainz 源定名用的「全部」档
 }
 
 // digestEnv 是后台定时任务(四档听歌报告、Top 歌手榜)这一轮要用的配置快照。这些任务在单独的
@@ -285,39 +287,44 @@ type lbListenEntry struct {
 	ListenedAt             int64
 	DurationMs             int64  // 0 = 这条记录没带时长(比如 iPhone 桥接来的 playing_now 转发)，不计入总时长
 	CoverURL               string // ListenBrainz 给这条匹配到的专辑封面(Cover Art Archive),没匹配上为空
+	Fold                   string // 本机收听历史里这种写法所在的折叠键(App PlayCountFold.key),逐条翻接口来的为空
 }
 
-// lbListensMaxPages:逐条翻收听记录的页数上限(一页 100 条)。一周听上千首并不罕见(本机
-// 8 月一个月 3,000 多条),上限按一周 5,000 条留足;这是保险丝,碰到了就在推送里写明不完整。
+// lbListensPageSize:逐条翻收听记录一页取几条(服务端 MAX_ITEMS_PER_GET)。
+const lbListensPageSize = 1000
+
+// lbListensMaxPages:逐条翻收听记录的页数上限。按一年 5 万条留足;这是保险丝,碰到了就在推送里写明不完整。
 const lbListensMaxPages = 50
 
-// lbListensInRange 拉该用户 [fromUnix,toUnix) 区间内的收听记录，按 max_ts 游标翻页
-// (ListenBrainz 一页最多 100 条，一周的量级可能不止一页，日报一般用不到翻页但同一份
-// 实现两边共用，不用维护两份"翻不翻页"的取数逻辑)。翻到 lbListensMaxPages 页还没翻完时
-// truncated=true。
+// lbListensInRange 拉该用户 [fromUnix,toUnix) 区间内的收听记录(新的在前):只带 max_ts 从 toUnix 往回翻,在本地按 fromUnix
+// 截断。listens 接口 min_ts、max_ts 只能给一个(文档原文 "not both in one call";两个都给时服务端只认 min_ts,回的是 min_ts
+// 之后最早的那一页,区间一长就少数)。翻到 lbListensMaxPages 页还没翻完时 truncated=true。
 func lbListensInRange(ctx context.Context, root, user string, fromUnix, toUnix int64) (all []lbListenEntry, truncated bool, err error) {
 	cursor := toUnix
 	for page := 0; page < lbListensMaxPages; page++ {
-		entries, oldestInPage, err := lbListensBefore(ctx, root, user, fromUnix, cursor)
+		entries, oldestInPage, err := lbListensBefore(ctx, root, user, cursor, lbListensPageSize)
 		if err != nil {
 			return nil, false, err
 		}
-		all = append(all, entries...)
-		if len(entries) < 100 || oldestInPage <= fromUnix {
-			return all, false, nil // 这一页不满 100 条(已经翻到底)，或者已经翻到区间起点之前，没有更早的了
+		for _, e := range entries {
+			if e.ListenedAt >= fromUnix && e.ListenedAt < toUnix {
+				all = append(all, e)
+			}
 		}
-		cursor = oldestInPage // 下一页从"这一页最早一条"往更早继续翻
+		if len(entries) < lbListensPageSize || oldestInPage < fromUnix || oldestInPage >= cursor {
+			return all, false, nil
+		}
+		cursor = oldestInPage
 	}
 	return all, true, nil
 }
 
-// lbListensBefore 拉一页(至多100条) listened_at 落在 (fromUnix, maxTs] 的记录，返回
-// 这一页里最早一条的时间戳(供翻页游标用；没有记录时返回 0)。
-func lbListensBefore(ctx context.Context, root, user string, fromUnix, maxTs int64) ([]lbListenEntry, int64, error) {
-	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+// lbListensBefore 拉 listened_at 早于 maxTs(不含)的最近 count 条,返回这一页里最早一条的时间戳(供翻页游标用;没有记录时返回 0)。
+func lbListensBefore(ctx context.Context, root, user string, maxTs int64, count int) ([]lbListenEntry, int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	// 用户名进路径段要转义:LB 用户名允许的字符里有路径里有含义的(空格、#、?),原样拼会拉到别的地址或整个 404。
-	url := fmt.Sprintf("%s/1/user/%s/listens?count=100&min_ts=%d&max_ts=%d", root, neturl.PathEscape(user), fromUnix, maxTs)
+	url := fmt.Sprintf("%s/1/user/%s/listens?count=%d&max_ts=%d", root, neturl.PathEscape(user), count, maxTs)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, 0, err
@@ -367,77 +374,211 @@ func lbListensBefore(ctx context.Context, root, user string, fromUnix, maxTs int
 	return entries, oldest, nil
 }
 
-// listenbrainzDigestStats 取 [fromUnix,toUnix) 区间的 ListenBrainz 收听记录并在本地
-// 聚合——不像 Last.fm 那边有现成的服务端聚合接口，这里自己按(歌名,歌手)/(专辑,歌手)/歌手
-// 分别计数、按次数排序取 Top N，同时能顺带算出总时长(Last.fm 那条路径给不出这个)。
-// 逐条翻页有上限(见 lbListensInRange)，只用于日报、周报；月报、年报走 lbStatsDigest。
+// listenbrainzDigestStats 取 [fromUnix,toUnix) 区间的 ListenBrainz 收听并在本地聚合(listens 接口没有按时段聚合的榜单):
+// 本机收听历史覆盖到这段末尾就用它(lbHistory),否则逐条翻接口(lbListensInRange)。显示名对 App 榜单缓存的「全部」档。
 func listenbrainzDigestStats(ctx context.Context, root, user string, from, to int64) (digestStats, error) {
-	listens, truncated, err := lbListensInRange(ctx, root, user, from, to)
-	if err != nil {
-		return digestStats{}, err
+	var listens []lbListenEntry
+	truncated := false
+	hist := loadLBHistory(lbHistoryPath(), user)
+	if hist.covers(to) {
+		listens = hist.listens(from, to)
+	} else {
+		hist = nil
+		var err error
+		if listens, truncated, err = lbListensInRange(ctx, root, user, from, to); err != nil {
+			return digestStats{}, err
+		}
 	}
-	stats := digestStatsFromListens(listens)
+	names := loadLBChartNames(lbChartsCachePath(), user)
+	stats := digestStatsFromListensNamed(listens, names)
 	stats.Truncated = truncated
 	stats.listens = listens
+	stats.lbHistory = hist
+	stats.lbNames = names
 	return stats, nil
 }
 
-// digestStatsFromListens 是 listenbrainzDigestStats 的聚合部分，纯函数。
+// digestStatsFromListens 是 listenbrainzDigestStats 的聚合部分,不对定名池。
 func digestStatsFromListens(listens []lbListenEntry) digestStats {
+	return digestStatsFromListensNamed(listens, lbChartNames{})
+}
+
+// lbWriting 是一种写法(歌手 + 歌名 / 专辑名原样)在本期的次数,挑显示写法用。
+type lbWriting struct {
+	name, artist string
+	count        int
+}
+
+// lbTallyBucket:歌曲 / 专辑榜的一桶,同一首(张)的各种写法。
+type lbTallyBucket struct {
+	writings []lbWriting
+	count    int
+	cover    string
+}
+
+func (b *lbTallyBucket) add(name, artist, cover string) {
+	b.count++
+	if b.cover == "" {
+		b.cover = cover
+	}
+	for i := range b.writings {
+		if b.writings[i].name == name && b.writings[i].artist == artist {
+			b.writings[i].count++
+			return
+		}
+	}
+	b.writings = append(b.writings, lbWriting{name: name, artist: artist, count: 1})
+}
+
+// shown:桶里次数最多的写法(同次数取先见到的);它跟另一种写法只差大小写、又是全大写时用另一种(决策 141,同 artistNameShouts)。
+func (b *lbTallyBucket) shown() lbWriting {
+	best := b.writings[0]
+	for _, w := range b.writings[1:] {
+		if w.count > best.count {
+			best = w
+		}
+	}
+	if !artistNameShouts(best.name) && !artistNameShouts(best.artist) {
+		return best
+	}
+	for _, w := range b.writings {
+		if strings.EqualFold(w.name, best.name) && strings.EqualFold(w.artist, best.artist) &&
+			!artistNameShouts(w.name) && !artistNameShouts(w.artist) {
+			return w
+		}
+	}
+	return best
+}
+
+// digestStatsFromListensNamed 聚合一段收听,口径同 App 本机算榜(12 章决策 139、141):
+//   - 歌手:署名原样计数,交给歌手榜同一个合并函数(合唱归首位、别名、繁简、另一种文字的名字,只读缓存),显示名取成员在
+//     「全部」档那一行的名字;
+//   - 歌曲:按收听历史的折叠键并(逐条翻接口来的按歌手名字键 + 歌名折叠),专辑按歌手名字键 + 专辑名折叠;对得上「全部」档
+//     某一行就用那一行的写法,对不上取本期次数最多的写法、不挑全大写;
+//   - 时长:没带时长的按带了的平均补,带时长的不到三成就不写(同 Last.fm 那一路的估法 lastfmEstimateDuration)。
+//
+// 头号专辑的封面取那张专辑收听里第一条带封面的,没有就取「全部」档那一行的封面。
+func digestStatsFromListensNamed(listens []lbListenEntry, names lbChartNames) digestStats {
 	var stats digestStats
 	stats.TotalPlays = len(listens)
-	trackIndex, artistIndex, albumIndex := map[string]int{}, map[string]int{}, map[string]int{}
-	var trackTallies, artistTallies, albumTallies []digestTally
 	var knownMs int64
 	knownPlays := 0
+	artistIndex, trackIndex, albumIndex, rawTrackIndex := map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}
+	var artists, rawTracks []lastfmChartEntry
+	var tracks, albums []*lbTallyBucket
 	for _, l := range listens {
 		if l.DurationMs > 0 {
 			knownMs += l.DurationMs
 			knownPlays++
 		}
-		tk := l.Title + "|" + l.Artist
-		if idx, ok := trackIndex[tk]; ok {
-			trackTallies[idx].Count++
+		if idx, ok := artistIndex[l.Artist]; ok {
+			artists[idx].PlayCount++
 		} else {
-			trackIndex[tk] = len(trackTallies)
-			trackTallies = append(trackTallies, digestTally{Name: l.Title, Sub: l.Artist, Count: 1})
+			artistIndex[l.Artist] = len(artists)
+			artists = append(artists, lastfmChartEntry{Name: l.Artist, PlayCount: 1})
 		}
-		// 按归并键计数,不按原串 —— 跟上面 Last.fm 那条路径和歌手榜同一个口径
-		// (一并统一,否则用户换个数据源"同一个人被算成两个"这个坑还在)。
-		// 这里只能用 artistMergeNameKeyCached 这个按名字算键的版本,不能套 mergeAliasedArtists:
-		// 那个吃的是 lastfmChartEntry(带 mbid),而 LB 的收听记录里没有 mbid,并查集
-		// 的第二个信号本来就用不上,按名字键分桶已经是这条路径能做到的全部。
-		ak := artistMergeNameKeyCached(l.Artist)
-		if idx, ok := artistIndex[ak]; ok {
-			artistTallies[idx].Count++
+		rk := l.Artist + "\n" + l.Title
+		if idx, ok := rawTrackIndex[rk]; ok {
+			rawTracks[idx].PlayCount++
 		} else {
-			artistIndex[ak] = len(artistTallies)
-			// 展示名用 artistMergeDisplayNameCached:只把已知罗马字艺名换成中文本名,**不**做
-			// 繁简/大小写折叠 —— 那两步只是判同一个人时内部用的,不该篡改用户库里原本
-			// 的书写(理由见 artistMergeDisplayName 的注释)。
-			artistTallies = append(artistTallies, digestTally{Name: artistMergeDisplayNameCached(l.Artist), Count: 1})
+			rawTrackIndex[rk] = len(rawTracks)
+			rawTracks = append(rawTracks, lastfmChartEntry{Name: l.Title, Artist: l.Artist, PlayCount: 1})
 		}
+		tk := l.Fold
+		if tk == "" {
+			tk = lbTrackNameKey(l.Artist, l.Title)
+		}
+		idx, ok := trackIndex[tk]
+		if !ok {
+			idx = len(tracks)
+			trackIndex[tk] = idx
+			tracks = append(tracks, &lbTallyBucket{})
+		}
+		tracks[idx].add(l.Title, l.Artist, "")
 		if release := strings.TrimSpace(l.Release); release != "" {
-			// 同一张专辑、同一个人的不同写法算一张(歌手部分用同一个归并键)。
-			rk := release + "|" + ak
-			if idx, ok := albumIndex[rk]; ok {
-				albumTallies[idx].Count++
-			} else {
-				albumIndex[rk] = len(albumTallies)
-				albumTallies = append(albumTallies, digestTally{Name: release, Sub: artistMergeDisplayNameCached(l.Artist), Count: 1})
+			ak := lbAlbumNameKey(l.Artist, release)
+			idx, ok := albumIndex[ak]
+			if !ok {
+				idx = len(albums)
+				albumIndex[ak] = idx
+				albums = append(albums, &lbTallyBucket{})
 			}
+			albums[idx].add(release, l.Artist, l.CoverURL)
 		}
 	}
-	stats.TopTracks = topTallies(trackTallies)
+	sort.SliceStable(artists, func(i, j int) bool { return artists[i].PlayCount > artists[j].PlayCount })
+	merged, _ := mergeAliasedArtistBucketsCanonical(artists, nil, cacheOnlyArtistIdentity, artistMergeNameKeyCached, artistMergeDisplayNameCached)
+	artistTallies := make([]digestTally, 0, len(merged))
+	for _, b := range merged {
+		artistTallies = append(artistTallies, digestTally{Name: topArtistsShownName(b, artists, names.artists), Count: b.PlayCount})
+	}
 	stats.TopArtists = topTallies(artistTallies)
+	stats.TopTracks = topTallies(lbBucketTallies(tracks, func(w lbWriting) (lbChartsCacheRow, bool) {
+		r, ok := names.tracks[lbTrackNameKey(w.artist, w.name)]
+		return r, ok
+	}))
+	albumTallies := lbBucketTallies(albums, func(w lbWriting) (lbChartsCacheRow, bool) {
+		r, ok := names.albums[lbAlbumNameKey(w.artist, w.name)]
+		return r, ok
+	})
 	stats.TopAlbums = topTallies(albumTallies)
-	// 时长:没带时长的收听(iPhone 桥接来的等)按带了的平均补上;带时长的不到三成就不写,同 Last.fm 那一路的估法
-	// (lastfmEstimateDuration),不然「约 X 小时」只算了一部分、明显偏小。
+	if len(stats.TopAlbums) > 0 {
+		stats.CoverURL = lbTopAlbumCover(albums, stats.TopAlbums[0], names)
+	}
+	stats.chartTracks = rawTracks
 	if knownPlays > 0 && float64(knownPlays) >= float64(len(listens))*lastfmEstimateDurationMinShare {
 		stats.TotalDurationMs = knownMs * int64(len(listens)) / int64(knownPlays)
 		stats.DurationEstimated = knownPlays < len(listens)
 	}
 	return stats
+}
+
+// lbBucketTallies:每桶一行,写法先对定名池(桶里按次数从多到少,第一个对上的),对不上用 shown()。
+func lbBucketTallies(buckets []*lbTallyBucket, named func(lbWriting) (lbChartsCacheRow, bool)) []digestTally {
+	out := make([]digestTally, 0, len(buckets))
+	for _, b := range buckets {
+		ws := append([]lbWriting(nil), b.writings...)
+		sort.SliceStable(ws, func(i, j int) bool { return ws[i].count > ws[j].count })
+		t := digestTally{Count: b.count}
+		for _, w := range ws {
+			if r, ok := named(w); ok {
+				t.Name, t.Sub = r.Name, r.Detail
+				break
+			}
+		}
+		if t.Name == "" {
+			w := b.shown()
+			t.Name, t.Sub = w.name, w.artist
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// lbTopAlbumCover:头号专辑那一桶收听里第一条带的封面,没有就取定名池里那张专辑的封面。
+func lbTopAlbumCover(albums []*lbTallyBucket, top digestTally, names lbChartNames) string {
+	key := lbAlbumNameKey(top.Sub, top.Name)
+	for _, b := range albums {
+		match := false
+		for _, w := range b.writings {
+			if lbAlbumNameKey(w.artist, w.name) == key {
+				match = true
+				break
+			}
+		}
+		if !match {
+			continue
+		}
+		if b.cover != "" {
+			return b.cover
+		}
+		for _, w := range b.writings {
+			if r, ok := names.albums[lbAlbumNameKey(w.artist, w.name)]; ok && r.ImageURL != "" {
+				return lbCoverURL250To500(r.ImageURL)
+			}
+		}
+	}
+	return ""
 }
 
 // topTallies 按次数降序(同次数保持首次出现的顺序)取前 digestTopN() 条。

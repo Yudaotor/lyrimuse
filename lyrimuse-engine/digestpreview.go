@@ -29,6 +29,9 @@ const (
 	digestPreviewNoAccount = "no_account" // Last.fm、ListenBrainz 都没连
 	digestPreviewEmpty     = "empty"      // 这一期没有收听记录
 	digestPreviewFetch     = "fetch"      // 取数出错(网络、接口)
+	// digestPreviewLastfmRejected:来源是 Last.fm、取数出错,且 Last.fm 读接口每把 key 都被拒(要 Pro),同报告来源那一档置灰的
+	// 判据(15 章决策 164)。见 15 章决策 165。
+	digestPreviewLastfmRejected = "lastfm_rejected"
 )
 
 type digestPreviewResult struct {
@@ -90,6 +93,12 @@ func computeDigestPreview(ctx context.Context, cfg *config, kind string, now tim
 		}
 		return listenbrainzDigestStats(ctx, cfg.APIRoot, cfg.User, from, to)
 	}
+	fetchFailed := func() string {
+		if source == digestSourceLastfm && lastfmReadsRejectedOnEveryKey(cfg.lastfmReadPrimaryKey()) {
+			return digestPreviewLastfmRejected
+		}
+		return digestPreviewFetch
+	}
 
 	type candidate struct {
 		from, to   time.Time
@@ -114,7 +123,7 @@ func computeDigestPreview(ctx context.Context, cfg *config, kind string, now tim
 	case "weekly":
 		from, to, err := lastFinishedDigestWeek(ctx, cfg, source, now)
 		if err != nil {
-			res.Reason = digestPreviewFetch
+			res.Reason = fetchFailed()
 			return res
 		}
 		cands = []candidate{{time.Unix(from, 0), time.Unix(to, 0), weeklyDigestTitle(dw(), source, from, to),
@@ -134,7 +143,7 @@ func computeDigestPreview(ctx context.Context, cfg *config, kind string, now tim
 		}
 		stats, err := fetch(c.from.Unix(), c.to.Unix())
 		if err != nil {
-			res.Reason = digestPreviewFetch
+			res.Reason = fetchFailed()
 			return res
 		}
 		if stats.TotalPlays == 0 {
@@ -145,7 +154,7 @@ func computeDigestPreview(ctx context.Context, cfg *config, kind string, now tim
 		// 缓存里只留要显示的那些:原始收听、榜单原始行(ListenBrainz 周报最多几千条)用完就不要了。键带着这一期的
 		// 起点,每天都会多一条,写的时候顺手删掉过期的,常驻进程里不越攒越多。
 		kept := *res.Digest
-		kept.listens, kept.chartTracks, kept.chartArtists = nil, nil, nil
+		kept.listens, kept.chartTracks, kept.chartArtists, kept.lbHistory, kept.lbNames = nil, nil, nil, nil, lbChartNames{}
 		cached := res
 		cached.Digest = &kept
 		digestPreviewMu.Lock()

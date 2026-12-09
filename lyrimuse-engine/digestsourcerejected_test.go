@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
-	"strconv"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -79,23 +79,19 @@ func TestDigestSourceForFollowsKeyVerdicts(t *testing.T) {
 	}
 }
 
-// lbDayListensServer:ListenBrainz 收听记录接口,只给落在 [min_ts, max_ts) 里的那几条。
+// lbDayListensServer:ListenBrainz 收听记录接口,按文档语义回 ts 里那几条。
 func lbDayListensServer(t *testing.T, ts ...int64) *httptest.Server {
 	t.Helper()
+	desc := append([]int64(nil), ts...)
+	sort.Slice(desc, func(i, j int) bool { return desc[i] > desc[j] })
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.Contains(r.URL.Path, "/listens") {
 			http.NotFound(w, r)
 			return
 		}
-		minTS, _ := strconv.ParseInt(r.URL.Query().Get("min_ts"), 10, 64)
-		maxTS, _ := strconv.ParseInt(r.URL.Query().Get("max_ts"), 10, 64)
-		var items []string
-		for _, v := range ts {
-			if v >= minTS && v < maxTS {
-				items = append(items, fmt.Sprintf(`{"listened_at":%d,"track_metadata":{"track_name":"t%d","artist_name":"Test Band Alpha"}}`, v, v))
-			}
-		}
-		fmt.Fprintf(w, `{"payload":{"listens":[%s]}}`, strings.Join(items, ","))
+		serveLBListens(w, r, desc, func(v int64) string {
+			return fmt.Sprintf(`{"listened_at":%d,"track_metadata":{"track_name":"t%d","artist_name":"Test Band Alpha"}}`, v, v)
+		})
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -147,8 +143,7 @@ func TestFollowDigestsUseListenBrainzWhenLastfmReadsRejected(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			for _, pref := range []string{"", digestSourceLastfm} {
 				f := setUp(t, featureFlags{})
-				from := c.from
-				lbSrv := lbStatsServer(t, &from)
+				lbSrv := lbPeriodListensServer(t, c.from)
 				sink, n, last := pushSink(t)
 				p := lbOnlyPoller(lbSrv.URL, sink.URL, filepath.Join(t.TempDir(), "run.json"))
 				p.cfg = bothAccountsConfig()
@@ -162,5 +157,29 @@ func TestFollowDigestsUseListenBrainzWhenLastfmReadsRejected(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// 推送预览:手选 Last.fm、读接口每把 key 都被拒时,取不到数的原因报「要 Pro」,不报网络;没被拒的取数出错仍报 fetch。
+func TestDigestPreviewReasonLastfmRejected(t *testing.T) {
+	now := time.Date(2026, 10, 21, 23, 5, 0, 0, time.Local)
+	for _, rejected := range []bool{true, false} {
+		useDigestFeatures(t, featureFlags{DailyDigestSource: digestSourceLastfm, WeeklyDigestSource: digestSourceLastfm})
+		clearDigestPreviewCache(t)
+		useFakeLastfmRead(t, map[string]string{})
+		useLastfmKeys(t, "bk")
+		if rejected {
+			rejectLastfmRead("read-key")
+			rejectLastfmRead("bk")
+		}
+		want := digestPreviewFetch
+		if rejected {
+			want = digestPreviewLastfmRejected
+		}
+		for _, kind := range []string{"daily", "weekly"} {
+			if res := computeDigestPreview(context.Background(), bothAccountsConfig(), kind, now); res.OK || res.Reason != want {
+				t.Errorf("rejected=%v %s: %+v, want reason %q", rejected, kind, res, want)
+			}
+		}
 	}
 }

@@ -805,6 +805,13 @@ func runSettingsInteractionTests() {
         expectEqual(NotificationPreview.barkSplit("别的开头\n共播放 3 次", summary: "共播放 3 次") == nil, true, "Bark 副标题: 第一行不是报告第一行不拆")
         expectEqual(NotificationTest.previewResult(id: "p-old", in: previewResultSample)?.reason, .empty, "预览真实数据: 取不到时读出原因")
         expectEqual(NotificationTest.previewResult(id: "zz", in: previewResultSample) == nil, true, "预览真实数据: 别人的结果不算")
+        let rejectedResult = Data(#"{"results":[{"id":"p2","kind":"weekly","ok":false,"reason":"lastfm_rejected","at":1}]}"#.utf8)
+        expectEqual(NotificationTest.previewResult(id: "p2", in: rejectedResult)?.reason, .lastfmRejected,
+                    "预览真实数据: Last.fm 读接口被拒同引擎 digestPreviewLastfmRejected")
+        let previewGo = (try? String(contentsOf: samples.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse-engine/digestpreview.go"), encoding: .utf8)) ?? ""
+        expectEqual(sourceBytes(previewGo, contain: #"digestPreviewLastfmRejected = "lastfm_rejected""#), true,
+                    "预览真实数据: 引擎那一档原因的取值没变")
         let realJSON = NotificationPreview.webhookJSON(event: "weekly_digest", title: "t", body: "b", sentAt: Date(timeIntervalSince1970: 0),
                                      data: realResult?.stats, period: NotificationPreview.WebhookPeriod(from: "x", to: "y", topN: 3))
         let realData = ((try? JSONSerialization.jsonObject(with: Data(realJSON.utf8))) as? [String: Any])?["data"] as? [String: Any]

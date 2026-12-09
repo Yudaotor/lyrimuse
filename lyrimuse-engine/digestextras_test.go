@@ -91,21 +91,21 @@ func TestLbNewArtistsFrom(t *testing.T) {
 	}
 	t.Run("快照早于这一期:补上中间那段", func(t *testing.T) {
 		gap := []lbListenEntry{{Artist: "C", ListenedAt: 950}}
-		n, names := lbNewArtistsFrom(listens, gap, map[string]int{"B": 7}, 900, from, to)
+		n, names := lbNewArtistsFrom(listens, gap, map[string]int{"B": 7}, 900, from, to, nil)
 		if n != 1 || !reflect.DeepEqual(names, []string{"A"}) {
 			t.Errorf("C 在快照和这一期之间听过、B 在快照里,只有 A 是新的: n=%d %v", n, names)
 		}
 	})
 	t.Run("快照落在这一期里:扣掉已经算进去的", func(t *testing.T) {
 		// 快照到 1600:含了这一期 1100(B)、1200(A)、1500(C)。B 以前还听过 3 次。
-		n, names := lbNewArtistsFrom(listens, nil, map[string]int{"A": 1, "B": 4, "C": 1}, 1600, from, to)
+		n, names := lbNewArtistsFrom(listens, nil, map[string]int{"A": 1, "B": 4, "C": 1}, 1600, from, to, nil)
 		if n != 2 || !reflect.DeepEqual(names, []string{"A", "C"}) {
 			t.Errorf("n=%d %v", n, names)
 		}
 	})
 	t.Run("快照晚于这一期:再扣掉之后那段", func(t *testing.T) {
 		gap := []lbListenEntry{{Artist: "A", ListenedAt: 2100}, {Artist: "C", ListenedAt: 2200}}
-		n, names := lbNewArtistsFrom(listens, gap, map[string]int{"A": 3, "B": 5, "C": 2}, 2300, from, to)
+		n, names := lbNewArtistsFrom(listens, gap, map[string]int{"A": 3, "B": 5, "C": 2}, 2300, from, to, nil)
 		if n != 2 || !reflect.DeepEqual(names, []string{"A", "C"}) {
 			t.Errorf("B 以前听过 3 次,A、C 是新的: n=%d %v", n, names)
 		}
@@ -156,15 +156,15 @@ func TestLastfmCatalogDurations(t *testing.T) {
 func TestDigestPeriods(t *testing.T) {
 	loc := time.Local
 	oct := time.Date(2026, 10, 1, 0, 0, 0, 0, loc)
-	p := calendarDigestPeriod(calendarDigestMonthly, oct.AddDate(0, -1, 0), oct, false)
+	p := calendarDigestPeriod(calendarDigestMonthly, oct.AddDate(0, -1, 0), oct)
 	if p.prevLabel != "8 月" || !p.prevFrom.Equal(time.Date(2026, 8, 1, 0, 0, 0, 0, loc)) || !p.prevTo.Equal(time.Date(2026, 9, 1, 0, 0, 0, 0, loc)) {
 		t.Errorf("月报: %+v", p)
 	}
 	jan := time.Date(2026, 1, 1, 0, 0, 0, 0, loc)
-	if p := calendarDigestPeriod(calendarDigestMonthly, jan, jan.AddDate(0, 1, 0), false); p.prevLabel != "2025 年 12 月" {
+	if p := calendarDigestPeriod(calendarDigestMonthly, jan, jan.AddDate(0, 1, 0)); p.prevLabel != "2025 年 12 月" {
 		t.Errorf("跨年的上一个月要写年份: %q", p.prevLabel)
 	}
-	if p := calendarDigestPeriod(calendarDigestYearly, jan.AddDate(-1, 0, 0), jan, true); p.prevLabel != "2024 年" || !p.statsAPI || p.lbRange != "year" {
+	if p := calendarDigestPeriod(calendarDigestYearly, jan.AddDate(-1, 0, 0), jan); p.prevLabel != "2024 年" || p.lbRange != "year" {
 		t.Errorf("年报: %+v", p)
 	}
 	mon := time.Date(2026, 10, 12, 0, 0, 0, 0, loc)
@@ -224,35 +224,6 @@ func TestLastfmDigestExtrasDegradeQuietly(t *testing.T) {
 	}
 }
 
-func TestLbActivityPlays(t *testing.T) {
-	day := func(y int, m time.Month, d int) int64 { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() }
-	var items []string
-	for d := time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC); d.Before(time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)); d = d.AddDate(0, 0, 1) {
-		n := 2
-		if d.Month() == time.September {
-			n = 3
-		}
-		items = append(items, fmt.Sprintf(`{"from_ts":%d,"listen_count":%d}`, d.Unix(), n))
-	}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.Contains(r.URL.Path, "/listening-activity") || r.URL.Query().Get("range") != "month" {
-			t.Errorf("unexpected %s", r.URL)
-		}
-		fmt.Fprintf(w, `{"payload":{"listening_activity":[%s]}}`, strings.Join(items, ","))
-	}))
-	t.Cleanup(srv.Close)
-	sep := time.Date(2026, 9, 1, 0, 0, 0, 0, time.Local)
-	p := calendarDigestPeriod(calendarDigestMonthly, sep, sep.AddDate(0, 1, 0), true)
-	if n, err := lbActivityPlays(context.Background(), srv.URL, "u", p); err != nil || n != 62 {
-		t.Errorf("8 月 31 天 × 2 = 62: n=%d err=%v", n, err)
-	}
-	// 统计还没覆盖到上一期开头:不比。
-	p.prevFrom = time.Date(2026, 7, 1, 0, 0, 0, 0, time.Local)
-	if _, err := lbActivityPlays(context.Background(), srv.URL, "u", p); err == nil {
-		t.Errorf("7 月没覆盖到,应报错: %d", day(2026, 7, 1))
-	}
-}
-
 func TestLbStatsLink(t *testing.T) {
 	if got := lbStatsLink("https://api.listenbrainz.org", "a b", weeklyDigestPeriod(0, 1)); got != "https://listenbrainz.org/user/a%20b/stats/?range=week" {
 		t.Errorf("got %q", got)
@@ -275,7 +246,7 @@ func TestLbListensCoverFromMapping(t *testing.T) {
 	if err != nil || len(listens) != 1 || listens[0].CoverURL != "https://coverartarchive.org/release/rel-1/42-500.jpg" {
 		t.Fatalf("listens=%+v err=%v", listens, err)
 	}
-	if got := lbListensAlbumCover(listens, digestTally{Name: "R", Sub: "A"}); got != listens[0].CoverURL {
-		t.Errorf("got %q", got)
+	if got := digestStatsFromListens(listens).CoverURL; got != listens[0].CoverURL {
+		t.Errorf("头号专辑的封面取收听里带的: %q", got)
 	}
 }
