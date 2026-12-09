@@ -4905,9 +4905,24 @@ func runSourceContractSettingsTests() {
                                      "case lastfmConfigured && lastfmReadable: return digestSourceLastfm case listenBrainzConfigured: return digestSourceListenBrainz case lastfmConfigured: return digestSourceLastfm")
                         && sourceHas(digestSourceGo, "!lastfmReadsRejectedOnEveryKey(cfg.lastfmReadPrimaryKey())"),
                     true, "听歌报告来源: 跟随档 Last.fm 每把 key 都被拒时改用 ListenBrainz、手选的不换,App 与引擎同一套规则")
-        expectEqual(sourceHas(sourceBody("private func digestTile(", in: tab), "if digestNeedsProHint(preference: features[keyPath: source]) { subtitle = L10n.t(\"需要 Last.fm Pro，可改用 ListenBrainz\") }")
-                        && sourceHas(tab, "preference == \"lastfm\" && lastfmReadsBlocked && config.lastfmBridgeMissingHint() == nil && config.isListenBrainzReadable"),
-                    true, "听歌报告来源: 手选 Last.fm 而读不通、ListenBrainz 能读时,那一档小块小字换成改用 ListenBrainz 的提示")
+        let digestTileBody = sourceBody("private func digestTile(", in: tab)
+        expectEqual(sourceHas(sourceBody("private func digestUnavailable(preference: String) -> Bool {", in: tab),
+                              "resolvedDigestSource(preference: preference) == \"lastfm\" && lastfmReadsBlocked")
+                        && sourceHas(digestTileBody, "let unavailable = digestUnavailable(preference: features[keyPath: source])")
+                        && sourceHas(digestTileBody, "if unavailable { subtitle = L10n.t(\"需要 Last.fm Pro\") }")
+                        && !digestTileBody.contains("可改用"),
+                    true, "听歌报告可不可用: 这一档解析出来用 Last.fm 而读不通时小字只写「需要 Last.fm Pro」,不提示改用别的源(15 章决策 164)")
+        expectEqual(sourceHas(digestTileBody, "NotificationRoutePicker(config: config, event: event) } .disabled(unavailable) .contentShape(Rectangle()) .contextMenu {")
+                        && !sourceBody("private func digestEnabledBinding(", in: tab).contains("unavailable")
+                        && sourceHas(sourceBody("struct SettingsToggleTile<Accessory: View>: View {", in: read("Sources/lyrimuse/Settings/SettingsDesignSystem.swift")),
+                                     "Text(detail) .font(.system(size: 10.5)) .foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))"),
+                    true, "听歌报告可不可用: 不可用的那一档整块置灰(图标、名字、小字变淡)、开关点不了、开关的值不动;禁用在右键菜单里面,右键仍能换来源(15 章决策 164)")
+        expectEqual(sourceHas(tab, ".disabled(allDigestsUnavailable) DigestPushTimeCell() .disabled(allDigestsUnavailable)")
+                        && sourceHas(sourceBody("private var allDigestsUnavailable: Bool {", in: tab), "Self.digestSourceKeys.allSatisfy { digestUnavailable(preference: features[keyPath: $0]) }")
+                        && sourceHas(tab, "compact: true, isDisabled: { $0 == \"lastfm\" && lastfmReadsBlocked } )")
+                        && !sourceBody("SettingsTileGrid(title: L10n.t(\"所有报告共用\"), columns: 1) {", in: tab).contains(".disabled(")
+                        && sourceHas(tab, ".lineLimit(1) } } } SettingsTileGrid(columns: 2) {"),
+                    true, "听歌报告可不可用: 四档都不可用时「每类列出」「推送时间」置灰;「数据来源」不置灰,只把 Last.fm 那一档变灰(15 章决策 164)")
         expectEqual(sourceHas(sourceBody("struct NotificationRoutePicker: View {", in: section),
                               "if NotificationRouting.showsChoice(channelCount: config.notificationChannels.count) {")
                         && sourceHas(section, "config.notificationRoutes = NotificationRouting.toggling("), true,

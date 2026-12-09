@@ -502,12 +502,14 @@ struct NotificationRoutePicker: View {
 /// 「每类列出」那一行的小步进器:− 数字 + 的玻璃胶囊(同「时间轴偏移」那颗),1～10(`DigestTopN.range`),到头那颗变灰。
 struct DigestTopNStepper: View {
     @Binding var value: Int
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         HStack(spacing: 0) {
             step("minus", enabled: value > DigestTopN.range.lowerBound) { value -= 1 }
             Text("\(value)")
                 .font(.system(size: 12, weight: .medium).monospacedDigit())
+                .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                 .frame(minWidth: 20)
             step("plus", enabled: value < DigestTopN.range.upperBound) { value += 1 }
         }
@@ -523,7 +525,7 @@ struct DigestTopNStepper: View {
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
         }
-        .foregroundStyle(enabled ? .secondary : .tertiary)
+        .foregroundStyle(enabled && isEnabled ? .secondary : .tertiary)
         .disabled(!enabled)
     }
 }

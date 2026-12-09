@@ -978,6 +978,8 @@ struct SettingsControlCell<Control: View>: View {
     let title: String
     var help: String?
     @ViewBuilder let control: () -> Control
+    /// 禁用时图标和名字变淡(同 `SettingsToggleTile`)。
+    @Environment(\.isEnabled) private var isEnabled
 
     /// 名字跟控件排一行放得下就排一行;放不下就把控件换到名字下面、靠右,不截名字(长语言里分段控件本身就宽,
     /// 名字会被截成「Длинны…」)。见 14 章决策 172。
@@ -1008,15 +1010,18 @@ struct SettingsControlCell<Control: View>: View {
         HStack(spacing: 6) {
             if let icon {
                 SymbolImage(name: icon, size: 12)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                     .environment(\.locale, Locale(identifier: "en"))
                     .frame(width: 16)
             }
-            if fits {
-                Text(title).font(.system(size: 12.5)).lineLimit(1).fixedSize()
-            } else {
-                Text(title).font(.system(size: 12.5)).lineLimit(1)
+            Group {
+                if fits {
+                    Text(title).font(.system(size: 12.5)).lineLimit(1).fixedSize()
+                } else {
+                    Text(title).font(.system(size: 12.5)).lineLimit(1)
+                }
             }
+            .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
             if let help { HelpButton(text: help) }
         }
     }
@@ -1034,7 +1039,7 @@ struct SettingsToggleTile<Accessory: View>: View {
     var detail: String?
     let isOn: Binding<Bool>
     @ViewBuilder var accessory: () -> Accessory
-    /// 禁用时名字跟开关一起变淡(`Toggle` 自己会变淡,`Text` 不会)。
+    /// 禁用时图标、名字、小字跟开关一起变淡(`Toggle` 自己会变淡,`Text` 不会)。
     @Environment(\.isEnabled) private var isEnabled
 
     /// 开关放在 `ViewThatFits` 外面:没画出来的那一档里开关量出来比画出来宽 6pt(38 / 32),放在里面会把实际排得下一行的
@@ -1096,7 +1101,7 @@ struct SettingsToggleTile<Accessory: View>: View {
             if let detail {
                 Text(detail)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(idealWidth: measuresDetail ? nil : 0)
@@ -2486,16 +2491,18 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
     var truncatesTitle = false
     let onPick: (Item) -> Void
     @State private var shown = false
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button { shown.toggle() } label: {
             HStack(spacing: 4) {
                 Text(title).font(.system(size: 12))
+                    .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
             }
             .padding(.horizontal, 12)
             .frame(height: height)

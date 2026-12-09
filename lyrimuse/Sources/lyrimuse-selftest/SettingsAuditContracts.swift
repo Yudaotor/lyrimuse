@@ -250,7 +250,7 @@ func runSettingsAuditContracts() {
                 "SettingsNote: 整块按理想高度排,文字 + 按钮的说明里文字不被外层压成一行截尾(14 章决策 204)")
     let toggleTile = sourceBody("struct SettingsToggleTile<Accessory: View>: View {", in: designSource)
     expectEqual(sourceHas(toggleTile, ".settingsTitleFit(title)\n.lineLimit(3)\n.fixedSize(horizontal: false, vertical: true)")
-                && sourceHas(toggleTile, ".font(.system(size: 10.5))\n.foregroundStyle(.secondary)\n.lineLimit(2)"), true,
+                && sourceHas(toggleTile, ".font(.system(size: 10.5))\n.foregroundStyle(isEnabled ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))\n.lineLimit(2)"), true,
                 "SettingsToggleTile: 名字最多三行(设置窗口最窄时两列小块里长语言要三行),detail 仍两行(17 章决策 64)")
     expectEqual(sourceHas(toggleTile, "HStack(alignment: .toggleTileTitleRow, spacing: 6) {\nViewThatFits(in: .horizontal) {\nHStack(spacing: 6) {\niconView\ntitleStack(measuresDetail: false)")
                 && sourceHas(toggleTile, "VStack(alignment: .trailing, spacing: 4) {\nHStack(spacing: 6) {\niconView\ntitleStack(measuresDetail: true)")

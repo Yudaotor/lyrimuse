@@ -700,7 +700,7 @@ struct AccountLinkingTab: View {
     // 算一遍——两边各自独立实现(跑在不同进程/语言里),规则必须保持一致,改一处务必同步
     // 改另一处。
     //
-    // resolvedDigestSource:preference 非空且对应账号确实配好了就用它(手选 Last.fm 读接口被拒也不换,小块上提示);
+    // resolvedDigestSource:preference 非空且对应账号确实配好了就用它(手选 Last.fm 读接口被拒也不换,那一档小块置灰);
     // 否则(跟随)按"Last.fm 配好且读得通→Last.fm,再看 ListenBrainz,都不行时配好的 Last.fm,都没配→空字符串
     // (交给调用方按'需要先配置'处理)"解析。读不通 = 个人 key 和内置 key 只读请求都被拒(引擎 lastfmReadsRejectedOnEveryKey)。
     private func resolvedDigestSource(preference: String) -> String {
@@ -725,9 +725,15 @@ struct AccountLinkingTab: View {
         mirrorStatus.readBlock(ownKey: lastfmOwnKey).blocked
     }
 
-    /// 这一档手选了 Last.fm、Last.fm 读不通、ListenBrainz 能读:报告取不到数、推不出去,小块小字换成改用 ListenBrainz 的提示(不写推送时间)。见 15 章决策 162。
-    private func digestNeedsProHint(preference: String) -> Bool {
-        preference == "lastfm" && lastfmReadsBlocked && config.lastfmBridgeMissingHint() == nil && config.isListenBrainzReadable
+    /// 这一档解析出来用 Last.fm、Last.fm 读不通:取不到数、推不出去(引擎 digestSourceFor 同一套判定)。小块整块置灰、开关点不了
+    /// (开关的值不动,读得通后照原样生效),小字只写「需要 Last.fm Pro」。见 15 章决策 164。
+    private func digestUnavailable(preference: String) -> Bool {
+        resolvedDigestSource(preference: preference) == "lastfm" && lastfmReadsBlocked
+    }
+
+    /// 四档都不可用时,「每类列出」「推送时间」也置灰;「数据来源」不置灰,要能切到 ListenBrainz。
+    private var allDigestsUnavailable: Bool {
+        Self.digestSourceKeys.allSatisfy { digestUnavailable(preference: features[keyPath: $0]) }
     }
 
     // digestCrossCard:给 toggleGuarded 的 crossCard 参数用——按"这次实际会用哪个数据源"
@@ -835,20 +841,21 @@ struct AccountLinkingTab: View {
         source: ReferenceWritableKeyPath<FeatureSettingsStore, String>
     ) -> some View {
         let own = resolvedDigestSource(preference: features[keyPath: source])
+        let unavailable = digestUnavailable(preference: features[keyPath: source])
         var subtitle = own.isEmpty || own == sharedDigestSource
             ? schedule
             : schedule + " · " + String(format: L10n.t("数据来源：%@"), Self.digestSourceName(own))
-        if digestNeedsProHint(preference: features[keyPath: source]) {
-            subtitle = L10n.t("需要 Last.fm Pro，可改用 ListenBrainz")
-        }
+        if unavailable { subtitle = L10n.t("需要 Last.fm Pro") }
+        // .disabled 要在 .contextMenu 里面:右键换这一档的来源是不可用时唯一的出路,不能跟着禁掉。
         return SettingsToggleTile(icon: icon, title: title, detail: subtitle, isOn: digestEnabledBinding(enabled, source: source)) {
             NotificationRoutePicker(config: config, event: event)
         }
+        .disabled(unavailable)
         .contentShape(Rectangle())
         .contextMenu {
             if digestSourcesChoosable {
                 Picker(L10n.t("这份报告的数据来源"), selection: digestSourceBinding(source)) {
-                    Text("Last.fm").tag("lastfm")
+                    Text("Last.fm").tag("lastfm").disabled(lastfmReadsBlocked)
                     Text("ListenBrainz").tag("listenbrainz")
                 }
                 .pickerStyle(.inline)
@@ -3002,7 +3009,8 @@ struct AccountLinkingTab: View {
                                     selection: sharedDigestSourceBinding,
                                     options: ["lastfm", "listenbrainz"],
                                     label: { Self.digestSourceName($0) },
-                                    compact: true
+                                    compact: true,
+                                    isDisabled: { $0 == "lastfm" && lastfmReadsBlocked }
                                 )
                             } else {
                                 Text(sharedDigestSource.isEmpty ? L10n.t("未连接 Last.fm 或 ListenBrainz") : Self.digestSourceName(sharedDigestSource))
@@ -3025,7 +3033,9 @@ struct AccountLinkingTab: View {
                                 }
                             ))
                         }
+                        .disabled(allDigestsUnavailable)
                         DigestPushTimeCell()
+                            .disabled(allDigestsUnavailable)
                     }
                 }
                 .padding(.top, 10)

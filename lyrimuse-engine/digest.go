@@ -153,7 +153,7 @@ func digestCheckDue(now, last time.Time, interval time.Duration) bool {
 }
 
 // resolveDigestSource 判定"这次检查该用哪个数据源"：preference 非空且明确指定、那个账号也配好了就用它
-// (手选 Last.fm 时读接口被拒也不换,设置里提示改用 ListenBrainz);否则(跟随)按"Last.fm 配好且读得通→Last.fm,
+// (手选 Last.fm 时读接口被拒也不换,设置里那一档置灰);否则(跟随)按"Last.fm 配好且读得通→Last.fm,
 // 再看 ListenBrainz,都不行时配好的 Last.fm"解析,同「统计来源」的自动档(Core ListeningStatsSourcePreference.resolve)。
 // 空字符串意味着两个账号都没配，调用方跳过这次检查。Swift 侧 AccountLinkingTab.resolvedDigestSource 是同一套规则,
 // 两边改动必须同步。见 15 章决策 162。
