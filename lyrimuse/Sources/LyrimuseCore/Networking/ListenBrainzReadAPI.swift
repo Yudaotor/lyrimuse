@@ -201,6 +201,14 @@ public enum ListenBrainzReadAPI {
         return (today, week)
     }
 
+    /// 删掉 `ts` 那一条之后的今天、近 7 天:落在哪个窗口就减哪个。
+    public static func windowCountsAfterRemoving(ts: Int64, today: Int, week: Int, now: Date, calendar: Calendar) -> (today: Int, week: Int) {
+        let starts = windowStarts(now: now, calendar: calendar)
+        let inToday = ts >= Int64(starts.today.timeIntervalSince1970)
+        let inWeek = ts >= Int64(starts.week.timeIntervalSince1970)
+        return (max(0, today - (inToday ? 1 : 0)), max(0, week - (inWeek ? 1 : 0)))
+    }
+
     /// 今天、近 7 天各几条;`atLeast` = 翻满 `windowMaxPages` 页还没数完,实际更多。
     public struct WindowCount: Equatable, Sendable {
         public let today: Int
@@ -223,6 +231,8 @@ public enum ListenBrainzReadAPI {
         public private(set) var week = 0
         public private(set) var pages = 0
         public private(set) var truncated = false
+        /// 本机删过、服务端还没处理的收听:照常翻页,不计数。键和 `ListenBrainzHistory.identity` 同一写法,两处必须同步改。
+        public var skip: Set<String> = []
         private var seen: Set<String> = []
 
         public init(todayStart: Date, weekStart: Date) {
@@ -240,8 +250,10 @@ public enum ListenBrainzReadAPI {
             for l in listens {
                 guard let ts = l.listenedAt else { continue }
                 newest = max(newest ?? ts, ts)
-                guard ts >= weekStart, seen.insert("\(ts)|\(l.recordingMSID ?? l.artist + "\u{1F}" + l.title)").inserted else { continue }
+                let id = "\(ts)|" + (l.recordingMSID ?? (l.artist + "\u{1F}" + l.title))
+                guard ts >= weekStart, seen.insert(id).inserted else { continue }
                 added += 1
+                if skip.contains(id) { continue }
                 week += 1
                 if ts >= todayStart { today += 1 }
             }

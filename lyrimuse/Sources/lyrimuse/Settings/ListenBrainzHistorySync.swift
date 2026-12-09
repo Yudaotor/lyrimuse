@@ -308,6 +308,9 @@ final class ListenBrainzHistorySync: ObservableObject {
         deletes.contains { $0.id == id }
     }
 
+    /// 同 `isDeleted`,给今天、近 7 天计数整批挡掉用。
+    var deletedIDs: Set<String> { Set(deletes.map(\.id)) }
+
     /// 服务端已接下删除:本机汇总当场减掉这一条,整点前尾段重数、重建都挡掉它。
     func removeListen(ts: Int64, artist: String, title: String, msid: String?) {
         let now = Self.now()

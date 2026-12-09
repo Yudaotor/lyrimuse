@@ -505,8 +505,12 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(delete, "let req = ListenBrainzHistory.deleteListenRequest(root: ep.root, token: ep.token, listenedAt: ts, msid: msid) else {")
                     && sourceHas(delete, #"let result = await Self.send(req, operation: "delete-listen", limiter: limiter)"#)
                     && sourceHas(sourceBody("private func finishDelete(", in: service),
-                                 "history.removeListen(ts: Int64(d.timeIntervalSince1970), artist: row.artist, title: row.title, msid: row.recordingMSID)"), true,
+                                 "history.removeListen(ts: ts, artist: row.artist, title: row.title, msid: row.recordingMSID)"), true,
                     "接线: 删除收听带令牌 POST、经写闸和限速闸,成功才减本机汇总")
+        expectEqual(sourceHas(sourceBody("private func finishDelete(", in: service),
+                              "ListenBrainzReadAPI.windowCountsAfterRemoving(ts: ts, today: o.today, week: o.week, now: Date(), calendar: .current)")
+                    && sourceHas(service, "tally.skip = history.deletedIDs"), true,
+                    "接线: 删掉的收听今天、近 7 天当场减掉,整点前刷新也不再数回来")
         expectEqual(sourceHas(sourceBody("func debugDelete(index: Int, confirm: Bool) {", in: service),
                               "if confirm {\nguard debugServer != nil else { return }\nconfirmDelete(row)"), true,
                     "接线: 删除深链直接删只认本机假服务器")

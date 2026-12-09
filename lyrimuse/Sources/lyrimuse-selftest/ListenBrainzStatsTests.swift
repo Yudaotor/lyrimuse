@@ -169,6 +169,25 @@ func runListenBrainzStatsTests() {
         }
         expectEqual(rounds, API.windowMaxPages, "窗口: 最多翻 \(API.windowMaxPages) 页")
         expectEqual(capped.result.atLeast, true, "窗口: 翻满了还没数完,写成「N+」")
+
+        var held = API.WindowTally(todayStart: starts.today, weekStart: starts.week)
+        held.skip = [ListenBrainzHistory.identity(ts: today + 60, msid: "m1", artist: "x", title: "a"),
+                     ListenBrainzHistory.identity(ts: week + 9, msid: nil, artist: "x", title: "d")]
+        let heldPage = [API.Listen(listenedAt: today + 60, title: "a", artist: "x", recordingMSID: "m1"),
+                        API.Listen(listenedAt: today + 30, title: "b", artist: "x", recordingMSID: "m2"),
+                        API.Listen(listenedAt: week + 9, title: "d", artist: "x", recordingMSID: nil)]
+        expectEqual(held.add(heldPage, requested: 3), today + 59, "窗口: 本机删过的那条照常推进翻页")
+        expectEqual(held.add([API.Listen(listenedAt: today + 60, title: "a", artist: "x", recordingMSID: "m1")], requested: 3), nil,
+                    "窗口: 只剩删过的那条回来也会停")
+        expectEqual(held.result, API.WindowCount(today: 1, week: 1, atLeast: false), "窗口: 本机删过、服务端还没处理的不计数")
+
+        let after = API.windowCountsAfterRemoving(ts: today + 60, today: 3, week: 61, now: now, calendar: cal)
+        expectEqual(after.today, 2, "删除: 今天那条,今天减一")
+        expectEqual(after.week, 60, "删除: 今天那条,近 7 天也减一")
+        let older = API.windowCountsAfterRemoving(ts: today - 1, today: 3, week: 61, now: now, calendar: cal)
+        expectEqual([older.today, older.week], [3, 60], "删除: 昨天那条只减近 7 天")
+        let outside = API.windowCountsAfterRemoving(ts: week - 1, today: 0, week: 0, now: now, calendar: cal)
+        expectEqual([outside.today, outside.week], [0, 0], "删除: 窗口外不减、不会减成负数")
     }
 
     // ---- 最近收听翻页 ----

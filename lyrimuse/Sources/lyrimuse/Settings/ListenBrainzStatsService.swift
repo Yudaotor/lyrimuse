@@ -407,6 +407,7 @@ final class ListenBrainzStatsService: ObservableObject {
                                           limiter: limiter, parse: { ListenBrainzReadAPI.parseListenCount($0) }))
         let starts = ListenBrainzReadAPI.windowStarts(now: Date(), calendar: .current)
         var tally = ListenBrainzReadAPI.WindowTally(todayStart: starts.today, weekStart: starts.week)
+        tally.skip = history.deletedIDs
         var minTs: Int64? = tally.firstMinTs
         var windowOK = true
         while let m = minTs, !Task.isCancelled {
@@ -771,11 +772,13 @@ final class ListenBrainzStatsService: ObservableObject {
             deleteFailed = true
             return
         }
-        history.removeListen(ts: Int64(d.timeIntervalSince1970), artist: row.artist, title: row.title, msid: row.recordingMSID)
+        let ts = Int64(d.timeIntervalSince1970)
+        history.removeListen(ts: ts, artist: row.artist, title: row.title, msid: row.recordingMSID)
         recent.removeAll { $0.id == row.id }
         for (page, rows) in pageRows { pageRows[page] = rows.filter { $0.id != row.id } }
         if let o = overview {
-            overview = ListeningOverview(total: max(0, o.total - 1), today: o.today, week: o.week)
+            let w = ListenBrainzReadAPI.windowCountsAfterRemoving(ts: ts, today: o.today, week: o.week, now: Date(), calendar: .current)
+            overview = ListeningOverview(total: max(0, o.total - 1), today: w.today, week: w.week)
             lastTotal = overview?.total
         }
         scheduleSnapshotSave()
