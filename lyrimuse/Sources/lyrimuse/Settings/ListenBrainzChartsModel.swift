@@ -436,16 +436,20 @@ final class ListenBrainzChartsModel: ObservableObject {
         }
     }
 
-    /// 一档的收听合计:收听合计那份统计按这一档榜单的范围相加(`ListenBrainzStats.periodListens`);榜单取几种用最新算出来的那份比,
-    /// 手上几种榜已经数到的次数是合计的下限,比它小就不写。
+    /// 一档的收听合计:「全部」档用实时的收听总数(`ListenBrainzStats.overallListens`,跟统计卡「累计」对得上),其余档收听合计那份
+    /// 统计按这一档榜单的范围相加(`ListenBrainzStats.periodListens`);榜单取几种用最新算出来的那份比,手上几种榜已经数到的次数
+    /// 是合计的下限,比它小就不写。
     func listens(_ period: ListeningChartPeriod) -> Int? {
-        guard let a = activity[period.rawValue] else { return nil }
-        let metas = ListeningChartKind.allCases.compactMap { meta[Self.key($0, period)] }
-        guard let m = metas.max(by: { ($0.lastUpdated ?? .distantPast) < ($1.lastUpdated ?? .distantPast) }) else { return nil }
         let floor = ListeningChartKind.allCases.map { kind in
             ListenBrainzStats.listensFloor(entity: kind == .artists ? .artists : .recordings,
                                            counts: (charts[Self.key(kind, period)] ?? []).map(\.playcount))
         }.max() ?? 0
+        if period == .overall, let total = owner.overview?.total {
+            return ListenBrainzStats.overallListens(listenCount: total, floor: floor)
+        }
+        guard let a = activity[period.rawValue] else { return nil }
+        let metas = ListeningChartKind.allCases.compactMap { meta[Self.key($0, period)] }
+        guard let m = metas.max(by: { ($0.lastUpdated ?? .distantPast) < ($1.lastUpdated ?? .distantPast) }) else { return nil }
         return ListenBrainzStats.periodListens(activity: a, chart: m, floor: floor)
     }
 

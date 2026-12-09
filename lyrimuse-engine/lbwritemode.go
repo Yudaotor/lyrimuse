@@ -291,6 +291,16 @@ func lbLookupPlausible(m lbTrackMeta, r lbMBMatch) bool {
 	return r.RecordingName != "" && normLoose(m.TrackName) == normLoose(r.RecordingName)
 }
 
+// lbCreditNamesArtist:MusicBrainz 署名 credit 里有没有 artist 这一位。MusicBrainz 的合作署名常用「A and B」连接
+// (artistMatches 不按 and 拆),按「A & B」再比一次。
+func lbCreditNamesArtist(credit, artist string) bool {
+	if artistMatches(artist, credit) {
+		return true
+	}
+	joined := strings.NewReplacer(" and ", " & ", " And ", " & ").Replace(credit)
+	return joined != credit && artistMatches(artist, joined)
+}
+
 // applyLBWriteMode 按当前写法把一条载荷改写成要发出去的样子,只读缓存、不联网(联网由 prefetch 先做)。不改入参:
 // AdditionalInfo 有改动时换成一份拷贝。
 func applyLBWriteMode(m lbTrackMeta) lbTrackMeta {
@@ -308,8 +318,15 @@ func applyLBWriteMode(m lbTrackMeta) lbTrackMeta {
 	if !found || !lbLookupPlausible(m, r) {
 		return out
 	}
-	// 播放器给了 ISRC、MusicBrainz 唯一命中的录音(lbMeta 已经带上 recording_mbid)跟查到的不是同一条:信 ISRC,不套。
+	// 播放器给了 ISRC、MusicBrainz 唯一命中的录音(lbMeta 已经带上 recording_mbid)跟查到的不是同一条:录音、发行信 ISRC,
+	// 不套写法;查到的署名点到了原样歌手时歌手是同一批人,artist_mbids 照样附(见 12 章决策 136)。
 	if have, _ := m.AdditionalInfo["recording_mbid"].(string); have != "" && have != r.RecordingMBID {
+		if _, ok := m.AdditionalInfo["artist_mbids"]; !ok && len(r.ArtistMBIDs) > 0 && lbCreditNamesArtist(r.ArtistCreditName, m.ArtistName) {
+			info := make(map[string]any, len(m.AdditionalInfo)+1)
+			maps.Copy(info, m.AdditionalInfo)
+			info["artist_mbids"] = r.ArtistMBIDs
+			out.AdditionalInfo = info
+		}
 		return out
 	}
 	info := make(map[string]any, len(m.AdditionalInfo)+3)
@@ -334,6 +351,7 @@ func applyLBWriteMode(m lbTrackMeta) lbTrackMeta {
 		if r.ReleaseName != "" {
 			out.ReleaseName = r.ReleaseName
 		}
+		noteLBRewrite(m, out)
 	}
 	return out
 }

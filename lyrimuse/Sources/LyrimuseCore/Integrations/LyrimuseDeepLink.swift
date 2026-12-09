@@ -386,7 +386,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `off=1` = 交还引擎的队列文件)。只改 App 内存。count 为 nil = off;范围同 `debug/lastfm-retry`。
         case listenBrainzRetry(count: Int?, minutes: Int = 0)
         /// ListenBrainz 页「规则」段「补交本机记录」那一行当作有 `count` 条待补 / 正在补交 / 刚补交完
-        /// (`debug/listenbrainz-backfill?state=pending&count=12|running|done`,`auto` = 交还,nil)。只改 App 内存,不跑引擎。
+        /// (`debug/listenbrainz-backfill?state=pending&count=12|running|done|aborted`,`aborted` = 补交完一部分、有拒收、中途中断,
+        /// `auto` = 交还,nil)。只改 App 内存,不跑引擎。
         case listenBrainzBackfill(ListenBrainzBackfillPreview?)
         /// 真跑一次补交(`debug/listenbrainz-backfill?action=run`),跟点「补交」走同一条路。只在 `debug/listenbrainz-server` 换上了
         /// 本机假服务器时才跑,引擎子命令也发往那里;没换就只记一行、不跑。
@@ -1712,6 +1713,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.listenBrainzBackfill(nil))
             case "running": self = .debug(.listenBrainzBackfill(.running))
             case "done": self = .debug(.listenBrainzBackfill(.done))
+            case "aborted": self = .debug(.listenBrainzBackfill(.aborted))
             case "pending":
                 guard let count = value("count").flatMap(Int.init), (0...ListenBrainzBackfillPreview.maxCount).contains(count) else { return nil }
                 self = .debug(.listenBrainzBackfill(.pending(count: count)))

@@ -130,7 +130,10 @@ struct ListenBrainzStatsSection: View {
                 Text(L10n.t("最近记录")).font(.system(size: 13))
                 Spacer(minLength: 12)
                 headerStatus
-                Button { stats.refreshBaseline(force: true) } label: {
+                Button {
+                    stats.refreshBaseline(force: true)
+                    love.reloadRows([stats.recentPage == 1 ? stats.nowPlaying : nil].compactMap { $0 } + stats.recent)
+                } label: {
                     Image(systemName: "arrow.clockwise").font(.system(size: 11, weight: .semibold))
                 }
                 .buttonStyle(.glassIcon())

@@ -3,9 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -359,5 +362,151 @@ func TestLBBackfillAppliesWriteMode(t *testing.T) {
 				t.Errorf("查不到的按原样、专辑去尾巴:%+v", s)
 			}
 		}
+	}
+}
+
+// ISRC 认的录音跟查到的不是同一条:录音、发行信 ISRC;查到的署名对得上原样歌手时照样附 artist_mbids(合唱署名含原样歌手也算),
+// 对不上的不附。
+func TestLBWriteSmartISRCMismatchKeepsArtistMBIDs(t *testing.T) {
+	f := &fakeLBLookup{answer: func(artist, recording, release string) map[string]any {
+		switch recording {
+		case "When Doves Cry":
+			return map[string]any{"artist_credit_name": "Prince and The Revolution", "artist_mbids": []string{"mb-prince", "mb-rev"},
+				"recording_mbid": "rec-single", "recording_name": "When Doves Cry", "release_mbid": "rel-single", "release_name": "Purple Rain"}
+		case "同名":
+			return map[string]any{"artist_credit_name": "另一位", "artist_mbids": []string{"mb-other"},
+				"recording_mbid": "rec-other", "recording_name": "同名"}
+		}
+		return map[string]any{}
+	}}
+	c := newWriteModeClient(t, f)
+	withLBWriteMode(t, lbWriteSmart)
+	send := func(artist, title string) lbTrackMeta {
+		t.Helper()
+		m := lbTrackMeta{ArtistName: artist, TrackName: title, ReleaseName: "Purple Rain",
+			AdditionalInfo: map[string]any{"recording_mbid": "rec-isrc"}}
+		if err := c.submit(context.Background(), "single", 1790000000, m); err != nil {
+			t.Fatal(err)
+		}
+		return f.lastSubmit(t)
+	}
+	got := send("Prince", "When Doves Cry")
+	if got.AdditionalInfo["recording_mbid"] != "rec-isrc" || got.AdditionalInfo["release_mbid"] != nil {
+		t.Fatalf("录音、发行信 ISRC,got %+v", got.AdditionalInfo)
+	}
+	if !reflect.DeepEqual(got.AdditionalInfo["artist_mbids"], []any{"mb-prince", "mb-rev"}) {
+		t.Fatalf("署名对得上原样歌手时照样附 artist_mbids,got %+v", got.AdditionalInfo)
+	}
+	if got := send("Prince", "同名"); got.AdditionalInfo["artist_mbids"] != nil {
+		t.Fatalf("署名对不上的不附 artist_mbids,got %+v", got.AdditionalInfo)
+	}
+}
+
+// 匹配档改了歌手或曲名时,把「播放器写法 → 上送写法」记进 lyrimuse-listenbrainz-rewrites.json(App 读它算「第 N 次」);
+// 智能档、没改写法的不记;同一条不重复写盘。
+func TestLBWriteMatchRecordsRewrite(t *testing.T) {
+	f := &fakeLBLookup{answer: eason}
+	c := newWriteModeClient(t, f)
+	path := filepath.Join(t.TempDir(), "lyrimuse"+lbRewritesFileName)
+	savedPath := lbRewritesPath
+	lbRewritesPath = path
+	lbRewritesMu.Lock()
+	lbRewritesSeen = map[string]lbRewriteEntry{}
+	lbRewritesMu.Unlock()
+	t.Cleanup(func() {
+		lbRewritesMu.Lock()
+		lbRewritesPath, lbRewritesSeen = savedPath, map[string]lbRewriteEntry{}
+		lbRewritesMu.Unlock()
+	})
+
+	withLBWriteMode(t, lbWriteSmart)
+	if err := c.submit(context.Background(), "single", 1790000000, easonMeta()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("智能档不改歌手曲名,不该记")
+	}
+	withLBWriteMode(t, lbWriteMatch)
+	if err := c.submit(context.Background(), "single", 1790000001, easonMeta()); err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]lbRewriteEntry
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, &got) != nil {
+		t.Fatalf("匹配档改了写法该记下: %v", err)
+	}
+	e, ok := got["陈奕迅\n浮夸"]
+	if len(got) != 1 || !ok || e.Verdict != "match" || e.Artist != "陳奕迅" || e.Track != "浮誇" || e.TS == 0 {
+		t.Fatalf("记的对应不对: %+v", got)
+	}
+	st, _ := os.Stat(path)
+	if err := c.submit(context.Background(), "single", 1790000002, easonMeta()); err != nil {
+		t.Fatal(err)
+	}
+	if st2, _ := os.Stat(path); !st2.ModTime().Equal(st.ModTime()) {
+		t.Error("同一条对应不重复写盘")
+	}
+	// 共用样例:App 侧 selftest 用同一份内容核对 ScrobbleRewriteFamilies 读得懂。
+	sample, err := os.ReadFile("../shared/testdata/listenbrainz-rewrites.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s map[string]lbRewriteEntry
+	if json.Unmarshal(sample, &s) != nil || s["陈奕迅\n浮夸"].Artist != "陳奕迅" || s["陈奕迅\n浮夸"].Verdict != "match" {
+		t.Fatalf("共用样例跟引擎写出的形状对不上: %s", sample)
+	}
+}
+
+// 超过上限按 ts 删最旧的。
+// 只改了曲名、歌手没变的也要记;两样都没变的不记。
+func TestLBRewritesTitleOnlyChange(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rw.json")
+	savedPath := lbRewritesPath
+	lbRewritesPath = path
+	t.Cleanup(func() {
+		lbRewritesMu.Lock()
+		lbRewritesPath, lbRewritesSeen = savedPath, map[string]lbRewriteEntry{}
+		lbRewritesMu.Unlock()
+	})
+	noteLBRewrite(lbTrackMeta{ArtistName: "Prince", TrackName: "Purple Rain"}, lbTrackMeta{ArtistName: "Prince", TrackName: "Purple Rain"})
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("写法没变不该写盘")
+	}
+	noteLBRewrite(lbTrackMeta{ArtistName: "Prince", TrackName: "purple rain"}, lbTrackMeta{ArtistName: "Prince", TrackName: "Purple Rain"})
+	var got map[string]lbRewriteEntry
+	data, _ := os.ReadFile(path)
+	if json.Unmarshal(data, &got) != nil || got["Prince\npurple rain"].Track != "Purple Rain" {
+		t.Fatalf("只改了曲名也该记,got %v", got)
+	}
+}
+
+func TestLBRewritesPruneOldest(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rw.json")
+	all := map[string]lbRewriteEntry{}
+	for i := 0; i < lbRewritesMax; i++ {
+		all[fmt.Sprintf("a\n%d", i)] = lbRewriteEntry{Verdict: "match", Artist: "A", Track: "T", TS: int64(1000 + i)}
+	}
+	data, _ := json.Marshal(all)
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	savedPath := lbRewritesPath
+	lbRewritesPath = path
+	t.Cleanup(func() {
+		lbRewritesMu.Lock()
+		lbRewritesPath, lbRewritesSeen = savedPath, map[string]lbRewriteEntry{}
+		lbRewritesMu.Unlock()
+	})
+	noteLBRewrite(lbTrackMeta{ArtistName: "x", TrackName: "y"}, lbTrackMeta{ArtistName: "X", TrackName: "Y"})
+	var got map[string]lbRewriteEntry
+	data, _ = os.ReadFile(path)
+	if json.Unmarshal(data, &got) != nil || len(got) != lbRewritesMax {
+		t.Fatalf("应留 %d 条,got %d", lbRewritesMax, len(got))
+	}
+	if _, ok := got["a\n0"]; ok {
+		t.Error("最旧的那条该删掉")
+	}
+	if got["x\ny"].Artist != "X" {
+		t.Error("新的一条该留下")
 	}
 }

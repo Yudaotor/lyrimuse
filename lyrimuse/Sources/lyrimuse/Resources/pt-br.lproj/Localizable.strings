@@ -84,6 +84,8 @@
 "%@ 次收听#one" = "%@ reprodução";
 "%@ 次收听待补交" = "%@ audições pendentes";
 "%@ 次收听待补交#one" = "%@ audição pendente";
+"%@ 次被 ListenBrainz 拒收" = "%@ audições recusadas pelo ListenBrainz";
+"%@ 次被 ListenBrainz 拒收#one" = "%@ audição recusada pelo ListenBrainz";
 "%@ 点" = "%@h";
 "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ guarda as transcrições de episódios em uma pasta protegida. Com acesso, os episódios que têm transcrição a mostram palavra por palavra; sem ele, os episódios não são mostrados";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ guarda a fila de reprodução em uma pasta protegida. Com acesso, a letra das próximas músicas é preparada com antecedência; sem ele, a de outras músicas do mesmo álbum";

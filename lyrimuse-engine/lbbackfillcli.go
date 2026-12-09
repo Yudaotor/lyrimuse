@@ -38,6 +38,7 @@ func runBackfillListenBrainzCLI(args []string) {
 	lbUnsentPath = filepath.Join(cfgDir, clientName+"-lb-unsent.jsonl")
 	if !*dryRun {
 		lbBackfillProgressPath = filepath.Join(cfgDir, clientName+"-lb-backfill-progress.json")
+		lbRewritesPath = filepath.Join(cfgDir, clientName+lbRewritesFileName)
 	}
 
 	cfg, err := loadConfig(filepath.Join(cfgDir, "config.json"))

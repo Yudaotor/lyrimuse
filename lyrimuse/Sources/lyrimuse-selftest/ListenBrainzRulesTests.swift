@@ -68,6 +68,13 @@ func runListenBrainzRulesTests() {
                 && count(tab, "PlayerBundleChipsRow(") == 3, true,
                 "提交收听的播放器: 同一个芯片组件、同一套候选,写 ListenBrainz 那份名单")
     expectEqual(sourceHas(tab, "if listenBrainzSection == .settings {\nlistenBrainzRulesCard\n}"), true, "规则卡只在「规则」段")
+    let lbResult = sourceBody("private func listenBrainzBackfillResultText(", in: tab)
+    expectEqual(sourceHas(lbResult, "[String(format: L10n.plural(\"%@ 次被 ListenBrainz 拒收\", count: run.rejected), run.rejected.formatted())] : []")
+                && sourceHas(lbResult, "parts.append(String(format: L10n.t(\"已中断：%@\"), reason))")
+                && sourceHas(lbResult, "guard aborted || run.accepted + run.alreadyThere + run.rejected > 0 || pending == 0 else { return nil }")
+                && sourceHas(tab, "if let run = shown.lastRun, let text = listenBrainzBackfillResultText(run, pending: shown.pending) { return text }")
+                && !sourceBytes(tab, contain: "joined(separator: \"，\")"), true,
+                "补交结果: 报被拒条数和中断原因(同 Last.fm),分句逗号按界面语言")
 
     let store = app("lyrimuse/Settings/FeatureSettingsStore.swift")
     expectEqual(store.contains("case listenBrainzExcludedBundles = \"listenbrainz_excluded_bundles\"")

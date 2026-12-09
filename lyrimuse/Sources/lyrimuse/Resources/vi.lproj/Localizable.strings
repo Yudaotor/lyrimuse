@@ -61,6 +61,7 @@
 "%@ 次" = "%@ lượt";
 "%@ 次收听" = "%@ lượt phát";
 "%@ 次收听待补交" = "%@ lượt nghe cần gửi bù";
+"%@ 次被 ListenBrainz 拒收" = "%@ lượt nghe bị ListenBrainz từ chối";
 "%@ 点" = "%@:00";
 "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ lưu bản ghi lời của các tập trong thư mục được bảo vệ. Khi được cấp quyền, các tập có bản ghi lời sẽ hiện theo từng từ; nếu không, các tập sẽ không hiện";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ lưu hàng đợi phát trong thư mục được bảo vệ. Khi được cấp quyền, các bài sắp phát được xử lý trước; nếu không, sẽ xử lý trước các bài khác cùng album";

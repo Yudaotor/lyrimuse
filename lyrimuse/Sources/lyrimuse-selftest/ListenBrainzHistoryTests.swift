@@ -122,6 +122,14 @@ func runListenBrainzHistoryTests() {
         expectEqual(FB.lovedRefs(scores ?? [:], among: [.msid("s1"), .mbid("b1")]), [.msid("s1")], "喜欢读: 任一个号是 1 就算喜欢")
         expectEqual(FB.lovedRefs(scores ?? [:], among: [.mbid("b2")]).isEmpty, true, "喜欢读: 讨厌(-1)不算喜欢")
         expectEqual(FB.parseScores(Data("{}".utf8)) == nil, true, "喜欢读: 不是这个形状时 nil")
+        let t0 = Date(timeIntervalSince1970: 1_796_000_000)
+        expectEqual(FB.rowsToRead([.msid("a"), .msid("b"), .msid("a"), .msid("c")],
+                                  readAt: [.msid("a"): t0.addingTimeInterval(-FB.rowTTL + 1), .msid("b"): t0.addingTimeInterval(-FB.rowTTL)], now: t0),
+                    [.msid("b"), .msid("c")], "行喜欢: 没读过的、读过超过 600 秒的重读,没过期的不读,去重")
+        expectEqual(FB.rowsToRead(many, readAt: [:], now: t0).count, FB.maxBatch, "行喜欢: 一次最多问 75 个号")
+        expectEqual(FB.rowStates(asked: [.msid("s1"), .mbid("b1"), .msid("x")], scores: scores ?? [:],
+                                 touchedAt: [.msid("x"): t0.addingTimeInterval(-FB.rowOverrideWindow + 1), .mbid("b1"): t0.addingTimeInterval(-FB.rowOverrideWindow)], now: t0),
+                    [.msid("s1"): true, .mbid("b1"): false], "行喜欢: 读回来按分数 1 算喜欢;本机 600 秒内点过的不盖,过了窗口以服务端为准")
         expectEqual(FB.unloveRefs(write: .mbid("b"), lovedRefs: []), [.mbid("b")], "撤销: 不知道当初打在哪时打在这次的号上")
         expectEqual(FB.unloveRefs(write: .mbid("b"), lovedRefs: [.msid("s"), .mbid("b")]), [.mbid("b"), .msid("s")],
                     "撤销: 按 msid 和按 MBID 喜欢过的各撤一条")
@@ -472,6 +480,12 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(love, "guard !(await Self.testPlaybackHeld(artist: target.artist, title: target.title)) else {")
                     && sourceHas(love, "let allowed = stats.allowsWrites(to: ep)"), true,
                     "接线: 喜欢按统计来源选边、测试曲不发 playing_now、本机验证时挡住真账号的写")
+        let lbStatsSection = code("lyrimuse/ListenBrainzStatsSection.swift")
+        expectEqual(sourceHas(love, "readAt: rowReadAt, now: Date())")
+                    && sourceHas(love, "ListenBrainzFeedback.rowStates(asked: refs, scores: s, touchedAt: self.rowTouchedAt, now: now)")
+                    && !sourceBytes(love, contain: "self.rowLoved[r] = !newValue")
+                    && sourceHas(lbStatsSection, "love.reloadRows([stats.recentPage == 1 ? stats.nowPlaying : nil].compactMap { $0 } + stats.recent)"), true,
+                    "接线: 行喜欢按读取时刻过期重读、本机点过的窗口内不盖,手动刷新重读本页")
         let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
         expectEqual(sourceHas(service, "return !(d.bool(forKey: DebugDeepLinks.enabledKey) && d.bool(forKey: Self.writeHoldKey))")
                     && sourceHas(service, "if ep.isDebugServer { return true }")

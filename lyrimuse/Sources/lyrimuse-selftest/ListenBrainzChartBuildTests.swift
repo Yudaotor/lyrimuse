@@ -190,6 +190,8 @@ func runListenBrainzChartBuildChecks() {
         let meta = S.Meta(lastUpdated: nil, from: nil, to: nil, total: nil)
         expectEqual(S.periodListens(activity: activity, chart: meta, floor: floor) == nil, true,
                     "歌手合并: 合并后最多那一位比合计还多,合计不报")
+        expectEqual([S.overallListens(listenCount: 1234, floor: 85), S.overallListens(listenCount: 84, floor: 85)], [1234, nil],
+                    "「全部」档合计: 用实时收听总数,比下限小就不报")
     }
 
     // ---- 接线契约 ----
@@ -230,6 +232,8 @@ func runListenBrainzChartBuildChecks() {
                     "歌手合并: 展开按合并后的各写法归歌;缓存口径版本也管歌手榜")
         expectEqual(sourceHas(service, "self?.chartsModel.aliasTablesChanged()")
                     && sourceHas(charts, "return ListenBrainzStats.periodListens(activity: a, chart: m, floor: floor)")
+                    && sourceHas(charts, "if period == .overall, let total = owner.overview?.total {")
+                    && sourceHas(charts, "return ListenBrainzStats.overallListens(listenCount: total, floor: floor)")
                     && sourceHas(charts, "counts: (charts[Self.key(kind, period)] ?? []).map(\\.playcount))")
                     && sourceHas(service, "func listens(_ period: ListeningChartPeriod) -> Int? { chartsModel.debugComputing ? nil : chartsModel.listens(period) }"),
                     true, "合并: 别名表变了按原始行重合并;卡底合计读收听合计那份统计")

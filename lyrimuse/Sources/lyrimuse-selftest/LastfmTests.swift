@@ -911,6 +911,20 @@ func runLastfmTests() {
         try? catalog.write(to: file)
         expectEqual(ScrobbleRewriteFamilies.stamp(configDir: dir) != first, true, "上送写法作废: 编目结论改了看得出来")
         expectEqual(ScrobbleRewriteFamilies.load(configDir: dir).count, 2, "上送写法: 从配置目录读编目结论")
+        // ListenBrainz「匹配条目」档改过的写法(引擎 lbrewrites.go,共用样例跟引擎 Go 单测同一份):并进同一张表、改了看得出来
+        let lbSample = (try? Data(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("shared/testdata/listenbrainz-rewrites.json"))) ?? Data()
+        expectEqual(ScrobbleRewriteFamilies.rewrites(fromCatalog: lbSample, source: URL(fileURLWithPath: "/dev/null")).first {
+            $0.artist == "陈奕迅" && $0.title == "浮夸" }, ScrobbleRewriteFamilies.Rewrite(artist: "陈奕迅", title: "浮夸", sentArtist: "陳奕迅", sentTitle: "浮誇"),
+                    "上送写法: 读得懂引擎写的 ListenBrainz 改写文件")
+        let beforeLB = ScrobbleRewriteFamilies.stamp(configDir: dir)
+        try? lbSample.write(to: dir.appendingPathComponent("lyrimuse-listenbrainz-rewrites.json"))
+        expectEqual(ScrobbleRewriteFamilies.stamp(configDir: dir) != beforeLB, true, "上送写法作废: ListenBrainz 改写文件出现了看得出来")
+        expectEqual(ScrobbleRewriteFamilies.load(configDir: dir).count, 4, "上送写法: 两份改写结论合起来读")
+        try? FileManager.default.removeItem(at: file)
+        expectEqual(ScrobbleRewriteFamilies.load(configDir: dir).count, 2, "上送写法: 只有 ListenBrainz 改写文件时照读")
+        expectEqual(ScrobbleRewriteFamilies.stamp(configDir: dir) != nil, true, "上送写法作废: 只有 ListenBrainz 改写文件时也有戳")
 
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let reader = (try? String(contentsOf: sources.appendingPathComponent("LyrimuseCore/Local/EnrichCacheReader.swift"), encoding: .utf8)) ?? ""

@@ -91,6 +91,13 @@ final class ListenBrainzBackfillService: ObservableObject {
             o.accepted = 12
             o.alreadyThere = 3
             return (0, false, nil, o)
+        case .aborted?:
+            var o = Outcome()
+            o.accepted = 12
+            o.rejected = 2
+            o.remaining = 5
+            o.abortedReason = "HTTP 429"
+            return (5, false, nil, o)
         case nil:
             return (pending?.eligible, running, progress, lastRun)
         }

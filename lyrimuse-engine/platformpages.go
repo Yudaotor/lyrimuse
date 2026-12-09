@@ -177,26 +177,22 @@ type platformPagesSource struct {
 	trackAlbums func(artist, title string, n int) []string
 	// albumTracks 取一张 Spotify 专辑的曲目表(嵌入页)。
 	albumTracks func(ctx context.Context, albumID string) ([]spotifyAlbumTrack, error)
-	// wanted 读 App 的预取清单(readPlatformPagesWanted),排在 Last.fm 原始榜后面查;nil = 不读。
+	// wanted 读 App 的预取清单(readPlatformPagesWanted),排在原始榜后面查;nil = 不读。
 	wanted func() (albums, tracks []lastfmChartEntry)
+	// lbArtists 取 ListenBrainz 一档歌手榜(lbChartRanges 里的一档),排在 Last.fm 歌手榜后面查;nil = 没连 ListenBrainz。
+	lbArtists func(ctx context.Context, rng string) ([]lastfmChartEntry, error)
 }
 
-// platformPagesDigest 由后台任务(runDigests)调用:距上一轮不到 platformPagesCheckInterval 就跳过;没配 Last.fm 也跳过。
+// platformPagesDigest 由后台任务(runDigests)调用:距上一轮不到 platformPagesCheckInterval 就跳过;
+// Last.fm、ListenBrainz 都没连才跳过。两边连着哪边就取哪边的榜单,App 的预取清单两种情况都读。
 func (p *poller) platformPagesDigest(now time.Time, env digestEnv) {
 	user, key := env.cfg.LastfmUser, env.cfg.lastfmBridgeAPIKey()
-	if user == "" || key == "" {
+	lastfm := user != "" && key != ""
+	lb := lbConfiguredForCharts(env)
+	if !lastfm && !lb {
 		return
 	}
 	src := platformPagesSource{
-		topArtists: func(ctx context.Context, period string) ([]lastfmChartEntry, error) {
-			return lastfmTopArtistsPeriod(ctx, user, key, period, platformPagesChartLimit)
-		},
-		topAlbums: func(ctx context.Context, period string) ([]lastfmChartEntry, error) {
-			return lastfmTopAlbumsPeriod(ctx, user, key, period, platformPagesChartLimit)
-		},
-		topTracks: func(ctx context.Context, period string) ([]lastfmChartEntry, error) {
-			return lastfmTopTracksPeriod(ctx, user, key, period, platformPagesChartLimit)
-		},
 		trackAlbums:  enrichAlbumsFor,
 		albumTracks:  spotifyEmbedAlbumTracks,
 		artistPages:  mbArtistPlatformPages,
@@ -209,16 +205,36 @@ func (p *poller) platformPagesDigest(now time.Time, env digestEnv) {
 			return readPlatformPagesWanted(configFilePath(platformPagesWantedFileName))
 		},
 	}
+	if lastfm {
+		src.topArtists = func(ctx context.Context, period string) ([]lastfmChartEntry, error) {
+			return lastfmTopArtistsPeriod(ctx, user, key, period, platformPagesChartLimit)
+		}
+		src.topAlbums = func(ctx context.Context, period string) ([]lastfmChartEntry, error) {
+			return lastfmTopAlbumsPeriod(ctx, user, key, period, platformPagesChartLimit)
+		}
+		src.topTracks = func(ctx context.Context, period string) ([]lastfmChartEntry, error) {
+			return lastfmTopTracksPeriod(ctx, user, key, period, platformPagesChartLimit)
+		}
+	}
+	if lb {
+		root, lbUser := env.lbRoot, env.cfg.User
+		src.lbArtists = func(ctx context.Context, rng string) ([]lastfmChartEntry, error) {
+			return lbTopArtistsRange(ctx, root, lbUser, rng)
+		}
+	}
 	if warmPlatformPages(env.ctx, now, platformPagesRequestBudget, src) {
 		savePlatformPagesCache()
 	}
 }
 
-// warmPlatformPages 跑一轮预取:距上一轮不到间隔就什么都不做、返回 false。否则取四个时段的歌手榜、专辑榜、歌曲榜,
-// 专辑和歌曲后面接上 App 的预取清单,按这个顺序(近期时段在前、名次靠前的在前,清单在原始榜之后)给缺的或过期的条目
-// 查一次,用掉 budget 个 MusicBrainz 请求就停。
-// 本轮时间戳:查完了记现在;额度用完没查完,记成 platformPagesPartialRetry 之后就到期;被取消(进程退出)不记,
-// 下次启动接着查。返回 true = 缓存有变化,调用方负责落盘。
+// warmPlatformPages 跑一轮预取:距上一轮不到间隔就什么都不做、返回 false。否则取 Last.fm 四个时段的歌手榜、专辑榜、
+// 歌曲榜(连着 Last.fm 时)和 ListenBrainz 四档歌手榜(连着 ListenBrainz 时,排在 Last.fm 歌手后面),专辑和歌曲后面
+// 接上 App 的预取清单,按这个顺序(近期时段在前、名次靠前的在前,清单在原始榜之后)给缺的或过期的条目查一次,
+// 用掉 budget 个 MusicBrainz 请求就停。歌手的 mbid 先查身份缓存,没有再用榜单行自带的(只认单人条目),
+// 跟 App 查平台主页的顺序一样(ChartAppLinksResolver)。
+// 榜单一行都没取到时清单照样查(Last.fm 读接口被拒的用户只有清单),一样都没有才算这轮不算数。
+// 本轮时间戳:查完了记现在;额度用完没查完、或连着 Last.fm 却一张榜都没取到,记成 platformPagesPartialRetry 之后就到期;
+// 被取消(进程退出)不记,下次启动接着查。返回 true = 缓存有变化,调用方负责落盘。
 func warmPlatformPages(ctx context.Context, now time.Time, budget int, src platformPagesSource) bool {
 	platformPagesMu.Lock()
 	last := platformPagesCache.Updated
@@ -227,21 +243,30 @@ func warmPlatformPages(ctx context.Context, now time.Time, budget int, src platf
 		return false
 	}
 	var artists, albums, tracks []lastfmChartEntry
-	for _, period := range platformPagesPeriods {
-		if rows, err := src.topArtists(ctx, period); err == nil {
-			artists = append(artists, rows...)
+	fetch := func(get func(context.Context, string) ([]lastfmChartEntry, error), period string, into *[]lastfmChartEntry) {
+		if get == nil {
+			return
 		}
-		if rows, err := src.topAlbums(ctx, period); err == nil {
-			albums = append(albums, rows...)
-		}
-		if src.topTracks != nil {
-			if rows, err := src.topTracks(ctx, period); err == nil {
-				tracks = append(tracks, rows...)
-			}
+		if rows, err := get(ctx, period); err == nil {
+			*into = append(*into, rows...)
 		}
 	}
-	if len(artists) == 0 && len(albums) == 0 && len(tracks) == 0 {
-		// Last.fm 没取到:这轮不算数、不记任何结论,但也不能下一拍就重试(后台任务每 5 秒一拍,一拍 12 个请求),
+	for _, period := range platformPagesPeriods {
+		fetch(src.topArtists, period, &artists)
+		fetch(src.topAlbums, period, &albums)
+		fetch(src.topTracks, period, &tracks)
+	}
+	lastfmDown := (src.topArtists != nil || src.topAlbums != nil || src.topTracks != nil) &&
+		len(artists) == 0 && len(albums) == 0 && len(tracks) == 0
+	for _, rng := range lbChartRanges {
+		fetch(src.lbArtists, rng, &artists)
+	}
+	var wantedAlbums, wantedTracks []lastfmChartEntry
+	if src.wanted != nil {
+		wantedAlbums, wantedTracks = src.wanted()
+	}
+	if len(artists) == 0 && len(albums) == 0 && len(tracks) == 0 && len(wantedAlbums) == 0 && len(wantedTracks) == 0 {
+		// 榜单没取到、也没有清单:这轮不算数、不记任何结论,但也不能下一拍就重试(后台任务每 5 秒一拍,一拍 12 个请求),
 		// 记成 platformPagesPartialRetry 之后到期。
 		if ctx.Err() == nil {
 			platformPagesMu.Lock()
@@ -250,11 +275,8 @@ func warmPlatformPages(ctx context.Context, now time.Time, budget int, src platf
 		}
 		return false
 	}
-	if src.wanted != nil {
-		wantedAlbums, wantedTracks := src.wanted()
-		albums = append(albums, wantedAlbums...)
-		tracks = append(tracks, wantedTracks...)
-	}
+	albums = append(albums, wantedAlbums...)
+	tracks = append(tracks, wantedTracks...)
 	changed := false
 	stale := func(checked int64) bool {
 		return checked == 0 || now.Sub(time.Unix(checked, 0)) >= platformPagesRetryAfter
@@ -266,6 +288,9 @@ func warmPlatformPages(ctx context.Context, now time.Time, budget int, src platf
 			break
 		}
 		mbid := src.artistMbid(a.Name)
+		if mbid == "" && strings.EqualFold(strings.TrimSpace(artistCreditPrimary(a.Name)), strings.TrimSpace(a.Name)) {
+			mbid = strings.TrimSpace(a.Mbid) // 合唱串的 mbid 不属于第一位,理由同 warmArtistIdentityCache
+		}
 		if mbid == "" || seenArtist[mbid] {
 			continue
 		}
@@ -418,7 +443,7 @@ func warmPlatformPages(ctx context.Context, now time.Time, budget int, src platf
 		return changed
 	}
 	stamp := now
-	if budget <= 0 || outOfBudget {
+	if budget <= 0 || outOfBudget || lastfmDown {
 		stamp = now.Add(platformPagesPartialRetry - platformPagesCheckInterval)
 	}
 	platformPagesMu.Lock()

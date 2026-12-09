@@ -124,6 +124,9 @@ enum L10n {
         MixedScriptSpacing.format(template, names)
     }
 
+    /// 一句话里几个分句之间的逗号:中文用「，」,其余语言用列表逗号那个键(英文 ", "、日文「、」)。
+    static var clauseSeparator: String { current.hasPrefix("zh") ? "，" : t("、") }
+
     /// 把几样东西拼成句子里的列表(「A、B和C」/ "A, B, and C"),按**界面语言**拼(`locale`)。
     /// 别用 `ListFormatter.localizedString(byJoining:)`:它按系统语言拼。
     static func list(_ items: [String]) -> String {

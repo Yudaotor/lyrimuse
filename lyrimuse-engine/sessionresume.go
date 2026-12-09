@@ -93,18 +93,28 @@ func takeSessionResume(path string) *sessionResumeFile {
 	return &f
 }
 
+// noteDroppedResumeLBNotDue:退出时 ListenBrainz 那一条还挂着、续接又没接上,那一条再也到不了提交时点,跟会话结束时
+// 没到点一样记一行 "bn"(noteLBNotDue),补交不交它。
+func noteDroppedResumeLBNotDue(r *sessionResumeFile) {
+	if !r.LBPending {
+		return
+	}
+	_ = markLBBackfilled([]listenLogLine{{UTS: r.StartedAt}}, "bn")
+}
+
 // resumeSession:新进程第一次开会话时,s 是刚建的这一首,符合续接条件就把上次退出时的状态接上。不管接没接上,
 // 记录都用掉了(只给第一次开的会话用)。接上了返回 true,调用方不再按新开播处理计时起点。
 func (p *poller) resumeSession(s *playSession, now time.Time) bool {
 	r := p.resume
 	p.resume = nil
-	if r == nil || p.app == nil {
+	if r == nil {
 		return false
 	}
 	savedAt := time.UnixMilli(r.SavedAt)
 	gap := now.Sub(savedAt)
-	if r.Key != s.key || r.AppPID != p.app.marks.pid || r.PlaySeq != p.app.marks.playSeq || p.app.marks.key != s.key ||
+	if p.app == nil || r.Key != s.key || r.AppPID != p.app.marks.pid || r.PlaySeq != p.app.marks.playSeq || p.app.marks.key != s.key ||
 		gap < 0 || gap >= nullResumeGraceWindow {
+		noteDroppedResumeLBNotDue(r)
 		return false
 	}
 	s.startedAt = time.Unix(r.StartedAt, 0)

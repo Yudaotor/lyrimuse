@@ -13,6 +13,32 @@ import LyrimuseCoreLyrics
 public enum ListenBrainzFeedback {
     /// 一次读最多问几个号(拼在地址里,别撑太长)。
     public static let maxBatch = 75
+    /// 最近记录各行的喜欢状态读回来多久算过期、要重读(同 Last.fm 喜欢列表的 ttl)。
+    public static let rowTTL: TimeInterval = 600
+    /// 本机刚点过的行多久之内以本机为准,读回来的不盖它(同 Last.fm 的 overrideWindow)。
+    public static let rowOverrideWindow: TimeInterval = 600
+
+    /// 这几行里要读的号:没读过、读过超过 `rowTTL` 的,去重、保持先后,最多 `maxBatch` 个。
+    public static func rowsToRead(_ refs: [RecordingRef], readAt: [RecordingRef: Date], now: Date) -> [RecordingRef] {
+        var seen = Set<RecordingRef>(), out: [RecordingRef] = []
+        for r in refs where seen.insert(r).inserted {
+            if let at = readAt[r], now.timeIntervalSince(at) < rowTTL { continue }
+            out.append(r)
+            if out.count == maxBatch { break }
+        }
+        return out
+    }
+
+    /// 读回来的分数 → 要写进行状态的那些:问过的号按分数 1 算喜欢,本机 `rowOverrideWindow` 之内点过的不盖。
+    public static func rowStates(asked: [RecordingRef], scores: [RecordingRef: Int], touchedAt: [RecordingRef: Date],
+                                 now: Date) -> [RecordingRef: Bool] {
+        var out: [RecordingRef: Bool] = [:]
+        for r in asked {
+            if let at = touchedAt[r], now.timeIntervalSince(at) < rowOverrideWindow { continue }
+            out[r] = scores[r] == 1
+        }
+        return out
+    }
 
     /// 喜欢打在哪个录音上:MusicBrainz 录音号,或 LB 按原样标签给的 msid。
     public enum RecordingRef: Hashable, Sendable, CustomStringConvertible {

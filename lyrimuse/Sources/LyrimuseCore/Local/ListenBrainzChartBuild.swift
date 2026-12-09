@@ -47,6 +47,11 @@ extension ListenBrainzStats {
         return .ready(Activity(buckets: buckets, lastUpdated: date(p["last_updated"])))
     }
 
+    /// 「全部」档的收听合计:用实时的收听总数(listen-count,跟统计卡「累计」同一个数),下限闸同 `periodListens`。
+    public static func overallListens(listenCount: Int, floor: Int) -> Int? {
+        listenCount < floor ? nil : listenCount
+    }
+
     /// 一档榜单那段时间的收听合计:起点落在榜单范围 `[from, to)` 里的桶相加(没有范围的全加)。收听合计那份统计比榜单旧超过
     /// `activityLagTolerance` 时 nil(不写合计);比榜单新时照用,多算进来的是榜单还没算的收听,占比只会略低。
     /// `floor` 是榜单那边已经数到的次数(专辑 / 歌曲榜各行相加、歌手榜最多那一位),合计比它还小说明两份统计没算同一批收听

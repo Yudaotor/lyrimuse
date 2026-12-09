@@ -393,17 +393,55 @@ func TestWarmPlatformPagesQueriesWantedAfterLastfm(t *testing.T) {
 	}
 }
 
-func TestWarmPlatformPagesWantedNeedsLastfm(t *testing.T) {
+// Last.fm 读接口被拒(三类榜单全失败)时预取清单照样查;这轮记成半小时后到期,Last.fm 好了能尽快补上原始榜。
+func TestWarmPlatformPagesWantedWhenLastfmDown(t *testing.T) {
 	resetPlatformPagesForTest(t)
 	var calls []string
 	src := fakePlatformSource(&calls)
-	src.topArtists = func(context.Context, string) ([]lastfmChartEntry, error) { return nil, errors.New("down") }
-	src.topAlbums = func(context.Context, string) ([]lastfmChartEntry, error) { return nil, errors.New("down") }
+	src.topArtists = func(context.Context, string) ([]lastfmChartEntry, error) { return nil, errors.New("403") }
+	src.topAlbums = func(context.Context, string) ([]lastfmChartEntry, error) { return nil, errors.New("403") }
 	src.wanted = func() ([]lastfmChartEntry, []lastfmChartEntry) {
 		return []lastfmChartEntry{{Name: "Xscape (Deluxe)", Artist: "Michael Jackson"}}, nil
 	}
-	if warmPlatformPages(context.Background(), time.Unix(1_800_000_000, 0), 60, src) || len(calls) != 0 {
-		t.Fatalf("Last.fm 一条都没取到时这轮不算数,清单也不查: calls = %q", calls)
+	now := time.Unix(1_800_000_000, 0)
+	if !warmPlatformPages(context.Background(), now, 60, src) {
+		t.Fatal("清单里的专辑查到了,应当有变化")
+	}
+	if want := []string{"album:mb-mj/Xscape (Deluxe)"}; !reflect.DeepEqual(calls, want) {
+		t.Fatalf("calls = %q, want %q", calls, want)
+	}
+	if got, want := platformPagesCache.Updated, now.Add(platformPagesPartialRetry-platformPagesCheckInterval).Unix(); got != want {
+		t.Fatalf("Updated = %d, want %d: 连着 Last.fm 却没取到榜单,半小时后再试", got, want)
+	}
+}
+
+// 没连 Last.fm、只连 ListenBrainz:歌手取 ListenBrainz 四档,mbid 身份缓存没有时用行里自带的(合唱串不用),清单照查。
+func TestWarmPlatformPagesListenBrainzOnly(t *testing.T) {
+	resetPlatformPagesForTest(t)
+	var calls []string
+	src := fakePlatformSource(&calls)
+	src.topArtists, src.topAlbums = nil, nil
+	var ranges []string
+	src.lbArtists = func(_ context.Context, rng string) ([]lastfmChartEntry, error) {
+		ranges = append(ranges, rng)
+		return []lastfmChartEntry{{Name: "Prince"}, {Name: "Khalil Fong", Mbid: "mb-khalil"},
+			{Name: "Prince & The Revolution", Mbid: "mb-duo"}}, nil
+	}
+	src.wanted = func() ([]lastfmChartEntry, []lastfmChartEntry) {
+		return []lastfmChartEntry{{Name: "Dangerous", Artist: "Michael Jackson"}}, nil
+	}
+	now := time.Unix(1_800_000_000, 0)
+	if !warmPlatformPages(context.Background(), now, 60, src) {
+		t.Fatal("应当有变化")
+	}
+	if !reflect.DeepEqual(ranges, lbChartRanges) {
+		t.Fatalf("应按四档取 ListenBrainz 歌手榜: %q", ranges)
+	}
+	if want := []string{"artist:mb-prince", "artist:mb-khalil", "album:mb-mj/Dangerous"}; !reflect.DeepEqual(calls, want) {
+		t.Fatalf("calls = %q, want %q", calls, want)
+	}
+	if platformPagesCache.Updated != now.Unix() {
+		t.Fatalf("没连 Last.fm 时查完就是一整轮: Updated = %d", platformPagesCache.Updated)
 	}
 }
 

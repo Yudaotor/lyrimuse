@@ -548,10 +548,12 @@ func avatarNameMatches(want, got string) bool {
 // topArtistsDigest 检查(至多每 topArtistsCheckInterval 一次)要不要重新计算"历史播放
 // Top10歌手"并推给状态中继——这块内容不需要实时,跟 weeklyDigest 一起在后台任务里跑
 // (runDigestsAsync),检查间隔大得多。复用跟 weeklyDigest
-// 同一套 Last.fm 凭证,没配置就整体跳过;还要求 StateRelayURL 已配置(数据要推给网页读
-// 的中继,没配这个推了也没地方读)。
+// 同一套 Last.fm 凭证;推送还要求 StateRelayURL 已配置(数据要推给网页读的中继,没配这个推了也没地方读)。
+// 没连 Last.fm、或 Last.fm 歌手榜取不到(读接口被拒、网络错)时,身份缓存预热改走 ListenBrainz 歌手榜
+// (lbArtistIdentityWarm),网页推送照旧只走 Last.fm。
 func (p *poller) topArtistsDigest(now time.Time, env digestEnv) {
 	if env.cfg.LastfmUser == "" || env.cfg.lastfmBridgeAPIKey() == "" {
+		p.lbArtistIdentityWarm(now, env)
 		return
 	}
 	relay := env.cfg.StateRelayURL != ""
@@ -569,6 +571,7 @@ func (p *poller) topArtistsDigest(now time.Time, env digestEnv) {
 
 	entries, err := lastfmTopArtists(env.ctx, env.cfg.LastfmUser, env.cfg.lastfmBridgeAPIKey(), topArtistsFetchPool)
 	if err != nil || len(entries) == 0 {
+		p.lbArtistIdentityWarm(now, env)
 		return
 	}
 	// 缓存预热单开 goroutine:MusicBrainz 全局 1.1s 限速、整池预热要 ~1 分钟,不能在这里等。

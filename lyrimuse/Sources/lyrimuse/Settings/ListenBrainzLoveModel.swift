@@ -37,6 +37,12 @@ final class ListenBrainzLoveModel: ObservableObject {
     @Published private(set) var refSource: ListenBrainzFeedback.RefSource?
     /// 最近记录各行的喜欢状态(按号);没读过的不在里面。
     @Published private(set) var rowLoved: [ListenBrainzFeedback.RecordingRef: Bool] = [:]
+    /// 各行状态读回来的时刻;过了 `ListenBrainzFeedback.rowTTL` 重读。
+    private var rowReadAt: [ListenBrainzFeedback.RecordingRef: Date] = [:]
+    /// 本机点过的行和时刻;`ListenBrainzFeedback.rowOverrideWindow` 之内读回来的不盖。
+    private var rowTouchedAt: [ListenBrainzFeedback.RecordingRef: Date] = [:]
+    /// 正在读的号,同一个号不并发读两次。
+    private var rowsLoading: Set<ListenBrainzFeedback.RecordingRef> = []
     /// `debug/listenbrainz-love` 盖着的状态;nil = 照真的。
     @Published private(set) var debugPreview: ListenBrainzLovePreview?
 
@@ -110,6 +116,9 @@ final class ListenBrainzLoveModel: ObservableObject {
         if user != rowsUser {
             rowsUser = user
             rowLoved = [:]
+            rowReadAt = [:]
+            rowTouchedAt = [:]
+            rowsLoading = []
         }
     }
 
@@ -185,7 +194,7 @@ final class ListenBrainzLoveModel: ObservableObject {
                     }
                     if ok {
                         if newValue { self.lovedRefs.insert(r) } else { self.lovedRefs = [] }
-                        for each in refs { self.rowLoved[each] = newValue }
+                        for each in refs { self.setRow(each, newValue) }
                     }
                 }
             } else {
@@ -246,21 +255,39 @@ final class ListenBrainzLoveModel: ObservableObject {
 
     // MARK: - 最近记录的行
 
-    /// 这几行喜欢了没有:一次最多问 `ListenBrainzFeedback.maxBatch` 个号。已经知道的不再问。
+    /// 这几行喜欢了没有:一次最多问 `ListenBrainzFeedback.maxBatch` 个号。读过、还没过期的不再问(`ListenBrainzFeedback.rowsToRead`)。
     func loadRows(_ rows: [ListeningRecentTrack]) {
         guard debugPreview == nil, let ep = stats.endpoint else { return }
-        let refs = rows.compactMap { ListenBrainzFeedback.rowRef(mbid: $0.recordingMBID, msid: $0.recordingMSID) }
-            .filter { rowLoved[$0] == nil }
+        let refs = ListenBrainzFeedback.rowsToRead(
+            rows.compactMap { ListenBrainzFeedback.rowRef(mbid: $0.recordingMBID, msid: $0.recordingMSID) }.filter { !rowsLoading.contains($0) },
+            readAt: rowReadAt, now: Date())
         guard !refs.isEmpty else { return }
+        rowsLoading.formUnion(refs)
         let user = rowsUser
         let limiter = stats.limiter
         Task { [weak self] in
             let scores = await ListenBrainzStatsService.fetch(
-                ListenBrainzFeedback.readURL(root: ep.root, user: ep.user, refs: Array(refs.prefix(ListenBrainzFeedback.maxBatch))),
+                ListenBrainzFeedback.readURL(root: ep.root, user: ep.user, refs: refs),
                 operation: "feedback-read", limiter: limiter, parse: { ListenBrainzFeedback.parseScores($0) })
-            guard let self, self.rowsUser == user, case .success(let s) = scores else { return }
-            for r in refs.prefix(ListenBrainzFeedback.maxBatch) where self.rowLoved[r] == nil { self.rowLoved[r] = s[r] == 1 }
+            guard let self, self.rowsUser == user else { return }
+            self.rowsLoading.subtract(refs)
+            guard case .success(let s) = scores else { return }
+            let now = Date()
+            for (r, v) in ListenBrainzFeedback.rowStates(asked: refs, scores: s, touchedAt: self.rowTouchedAt, now: now) { self.rowLoved[r] = v }
+            for r in refs { self.rowReadAt[r] = now }
         }
+    }
+
+    /// 手动刷新:这几行的状态都当没读过、马上重读(显示着的先留着,读回来再换)。
+    func reloadRows(_ rows: [ListeningRecentTrack]) {
+        for r in rows.compactMap({ ListenBrainzFeedback.rowRef(mbid: $0.recordingMBID, msid: $0.recordingMSID) }) { rowReadAt[r] = nil }
+        loadRows(rows)
+    }
+
+    /// 本机改了一行的状态(点喜欢、写失败回滚):记下时刻,窗口内读回来的不盖它。
+    private func setRow(_ r: ListenBrainzFeedback.RecordingRef, _ loved: Bool) {
+        rowLoved[r] = loved
+        rowTouchedAt[r] = Date()
     }
 
     func isRowLoved(_ row: ListeningRecentTrack) -> Bool? {
@@ -277,7 +304,7 @@ final class ListenBrainzLoveModel: ObservableObject {
         }
         guard let ep = stats.endpoint, !ep.token.isEmpty else { return }
         let newValue = !(rowLoved[r] ?? false)
-        rowLoved[r] = newValue
+        setRow(r, newValue)
         let allowed = stats.allowsWrites(to: ep)
         let previous = rowWriteChain
         let limiter = stats.limiter
@@ -292,7 +319,7 @@ final class ListenBrainzLoveModel: ObservableObject {
                 }
                 return
             }
-            self.rowLoved[r] = !newValue
+            self.setRow(r, !newValue)
             ListeningFailureBeep.play()
         }
     }

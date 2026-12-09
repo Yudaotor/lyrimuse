@@ -1034,6 +1034,25 @@ struct AccountLinkingTab: View {
         }
     }
 
+    /// 上一次补交的结果:补上几次、被拒几次、为什么中断、还剩几次(同 Last.fm 的 backfillRunResultText);没有可报的给 nil。
+    private func listenBrainzBackfillResultText(_ run: ListenBrainzBackfillService.Outcome, pending: Int?) -> String? {
+        let reason = run.abortedReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let aborted = run.abortedReason != nil && run.remaining > 0
+        guard aborted || run.accepted + run.alreadyThere + run.rejected > 0 || pending == 0 else { return nil }
+        let rejected = run.rejected > 0
+            ? [String(format: L10n.plural("%@ 次被 ListenBrainz 拒收", count: run.rejected), run.rejected.formatted())] : []
+        if aborted, reason.isEmpty {
+            return ([String(format: L10n.plural("补交已中断，剩余 %@ 次收听，可稍后继续", count: run.remaining), run.remaining.formatted())]
+                    + rejected).joined(separator: L10n.clauseSeparator)
+        }
+        var parts = [String(format: L10n.plural("已补交 %@ 次收听", count: run.accepted), run.accepted.formatted())] + rejected
+        if aborted {
+            parts.append(String(format: L10n.t("已中断：%@"), reason))
+            parts.append(String(format: L10n.plural("%@ 次收听待补交", count: run.remaining), run.remaining.formatted()))
+        }
+        return parts.joined(separator: L10n.clauseSeparator)
+    }
+
     private func listenBrainzBackfillSubtitle(
         _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
     ) -> String {
@@ -1041,12 +1060,7 @@ struct AccountLinkingTab: View {
             guard let p = shown.progress else { return L10n.t("正在补交…") }
             return String(format: L10n.t("正在补交（%1$@/%2$@）"), p.done.formatted(), p.total.formatted())
         }
-        if let run = shown.lastRun, run.abortedReason != nil, run.remaining > 0 {
-            return String(format: L10n.plural("补交已中断，剩余 %@ 次收听，可稍后继续", count: run.remaining), run.remaining.formatted())
-        }
-        if let run = shown.lastRun, run.accepted + run.alreadyThere > 0 || shown.pending == 0 {
-            return String(format: L10n.plural("已补交 %@ 次收听", count: run.accepted), run.accepted.formatted())
-        }
+        if let run = shown.lastRun, let text = listenBrainzBackfillResultText(run, pending: shown.pending) { return text }
         if lbBackfill.lastRunFailed, lbBackfill.debugPreview == nil { return L10n.t("无法完成补交") }
         guard let n = shown.pending else { return L10n.t("正在统计…") }
         guard n > 0 else { return L10n.t("无待补交的收听") }
@@ -1591,7 +1605,7 @@ struct AccountLinkingTab: View {
         if let reason = last.abortedReason, !reason.isEmpty {
             parts.append(String(format: L10n.t("已中断：%@"), reason))
         }
-        return parts.joined(separator: "，")
+        return parts.joined(separator: L10n.clauseSeparator)
     }
 
     /// 核对不了的隔离收听:补交时结果不明(超时、中断)的收听隔离着,本该由引擎去 Last.fm 按时间戳核对,可只读请求

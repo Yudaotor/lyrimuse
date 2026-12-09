@@ -420,6 +420,8 @@ type poller struct {
 	// 历史播放 Top10 歌手,一天算一次推给状态中继(见 topartists.go)。
 	topArtistsState         topArtistsState
 	topArtistsLastCheckedAt time.Time
+	// Last.fm 歌手榜取不到时改用 ListenBrainz 歌手榜预热身份缓存,上次检查的时刻(见 lbtopartistswarm.go)。
+	lbArtistWarmLastCheckedAt time.Time
 
 	// 身份缓存旧条目下一轮补核的时刻(见 identityrecheck.go)。
 	identityRecheckAt time.Time

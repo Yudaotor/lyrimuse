@@ -52,12 +52,13 @@ public enum ListenBrainzServicesPreview: String, CaseIterable, Sendable {
     public var services: Set<String> { self == .linked ? [ListenBrainzServices.spotify] : [] }
 }
 
-/// `debug/listenbrainz-backfill?state=pending&count=12|running|done` 盖上的「补交本机记录」状态(只改 App 内存,不跑引擎);
-/// `auto` 交还(nil)。
+/// `debug/listenbrainz-backfill?state=pending&count=12|running|done|aborted` 盖上的「补交本机记录」状态(只改 App 内存,不跑引擎);
+/// `aborted` = 补交完一部分、有拒收、中途中断还剩几次;`auto` 交还(nil)。
 public enum ListenBrainzBackfillPreview: Equatable, Sendable {
     case pending(count: Int)
     case running
     case done
+    case aborted
 
     public static let maxCount = 100_000
 
@@ -67,6 +68,7 @@ public enum ListenBrainzBackfillPreview: Equatable, Sendable {
         case .pending: return "pending"
         case .running: return "running"
         case .done: return "done"
+        case .aborted: return "aborted"
         }
     }
 }
