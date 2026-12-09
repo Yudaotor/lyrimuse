@@ -7,6 +7,9 @@ import LyrimuseCoreLyrics
 /// 两处一起改。App 这边按同一套判定(租约 + 测试曲名单)挡 Discord「正在听」和「上次在听」(`np:lastTrack*`)。见 12 章决策 98、99、102。
 public enum ScrobbleHold {
     public static let fileName = "lyrimuse-scrobble-hold.json"
+    /// 推送暂停的租约表(`debug/push-hold` 写,引擎 pushhold.go 读):格式、上限、增删算法跟测试期开关同一套,
+    /// 任一条没到期,引擎除「发送测试」外不推任何消息。见 15 章决策 163。
+    public static let pushHoldFileName = "lyrimuse-push-hold.json"
 
     public struct Lease: Codable, Equatable, Sendable {
         public var id: String

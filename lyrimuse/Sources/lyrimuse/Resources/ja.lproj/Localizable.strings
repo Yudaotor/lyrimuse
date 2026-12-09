@@ -3402,6 +3402,7 @@
 "需要 Discord 桌面版" = "Discordのデスクトップ版が必要です";
 "需要 Last.fm Pro" = "Last.fm Proが必要です";
 "需要 Last.fm Pro，Scrobble 已暂停" = "Last.fm Proが必要なため、Scrobbleを一時停止しました";
+"需要 Last.fm Pro，可改用 ListenBrainz" = "Last.fm Proが必要です。ListenBrainzに切り替えることもできます";
 "需要先完成配置" = "設定が必要";
 "需要先配置「%@」（%@）" = "先に「%@」を設定してください（%@）";
 "需要在系统设置中允许控制 Apple Music" = "システム設定でApple Musicの制御を許可する必要があります";

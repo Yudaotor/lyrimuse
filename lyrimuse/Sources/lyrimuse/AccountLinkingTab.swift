@@ -700,8 +700,9 @@ struct AccountLinkingTab: View {
     // 算一遍——两边各自独立实现(跑在不同进程/语言里),规则必须保持一致,改一处务必同步
     // 改另一处。
     //
-    // resolvedDigestSource:preference 非空且对应账号确实配好了就用它;否则按"两个都配了
-    // →Last.fm,只配了一个→用那个,都没配→空字符串(交给调用方按'需要先配置'处理)"解析。
+    // resolvedDigestSource:preference 非空且对应账号确实配好了就用它(手选 Last.fm 读接口被拒也不换,小块上提示);
+    // 否则(跟随)按"Last.fm 配好且读得通→Last.fm,再看 ListenBrainz,都不行时配好的 Last.fm,都没配→空字符串
+    // (交给调用方按'需要先配置'处理)"解析。读不通 = 个人 key 和内置 key 只读请求都被拒(引擎 lastfmReadsRejectedOnEveryKey)。
     private func resolvedDigestSource(preference: String) -> String {
         let lastfmOK = config.lastfmBridgeMissingHint() == nil
         // 数据源是要去**读**统计的,所以看 isListenBrainzReadable(token+用户名),
@@ -713,9 +714,20 @@ struct AccountLinkingTab: View {
         case "listenbrainz": if lbOK { return "listenbrainz" }
         default: break
         }
-        if lastfmOK { return "lastfm" }
+        if lastfmOK, !lastfmReadsBlocked { return "lastfm" }
         if lbOK { return "listenbrainz" }
+        if lastfmOK { return "lastfm" }
         return ""
+    }
+
+    /// Last.fm 只读请求能用的每把 key 都被拒(要 Pro、key 失效),读引擎记的结论。
+    private var lastfmReadsBlocked: Bool {
+        mirrorStatus.readBlock(ownKey: lastfmOwnKey).blocked
+    }
+
+    /// 这一档手选了 Last.fm、Last.fm 读不通、ListenBrainz 能读:报告取不到数、推不出去,小块小字换成改用 ListenBrainz 的提示(不写推送时间)。见 15 章决策 162。
+    private func digestNeedsProHint(preference: String) -> Bool {
+        preference == "lastfm" && lastfmReadsBlocked && config.lastfmBridgeMissingHint() == nil && config.isListenBrainzReadable
     }
 
     // digestCrossCard:给 toggleGuarded 的 crossCard 参数用——按"这次实际会用哪个数据源"
@@ -823,9 +835,12 @@ struct AccountLinkingTab: View {
         source: ReferenceWritableKeyPath<FeatureSettingsStore, String>
     ) -> some View {
         let own = resolvedDigestSource(preference: features[keyPath: source])
-        let subtitle = own.isEmpty || own == sharedDigestSource
+        var subtitle = own.isEmpty || own == sharedDigestSource
             ? schedule
             : schedule + " · " + String(format: L10n.t("数据来源：%@"), Self.digestSourceName(own))
+        if digestNeedsProHint(preference: features[keyPath: source]) {
+            subtitle = L10n.t("需要 Last.fm Pro，可改用 ListenBrainz")
+        }
         return SettingsToggleTile(icon: icon, title: title, detail: subtitle, isOn: digestEnabledBinding(enabled, source: source)) {
             NotificationRoutePicker(config: config, event: event)
         }

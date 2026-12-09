@@ -3402,6 +3402,7 @@
 "需要 Discord 桌面版" = "ต้องใช้แอป Discord บนเดสก์ท็อป";
 "需要 Last.fm Pro" = "ต้องใช้ Last.fm Pro";
 "需要 Last.fm Pro，Scrobble 已暂停" = "ต้องใช้ Last.fm Pro หยุด Scrobble ชั่วคราว";
+"需要 Last.fm Pro，可改用 ListenBrainz" = "ต้องใช้ Last.fm Pro หรือจะเปลี่ยนไปใช้ ListenBrainz ก็ได้";
 "需要先完成配置" = "ต้องตั้งค่าก่อน";
 "需要先配置「%@」（%@）" = "ต้องตั้งค่า “%@” ก่อน (%@)";
 "需要在系统设置中允许控制 Apple Music" = "ต้องอนุญาตให้ควบคุม Apple Music ในการตั้งค่าระบบ";

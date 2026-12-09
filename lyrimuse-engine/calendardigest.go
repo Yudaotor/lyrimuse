@@ -132,9 +132,7 @@ func (p *poller) calendarDigest(now time.Time, env digestEnv, kind calendarDiges
 		return
 	}
 
-	lastfmConfigured := env.cfg.LastfmUser != "" && env.cfg.lastfmBridgeAPIKey() != ""
-	lbConfigured := env.cfg.User != "" && env.cfg.Token != ""
-	source := resolveDigestSource(preference, lastfmConfigured, lbConfigured)
+	source := digestSourceFor(env.cfg, preference)
 	if source == "" {
 		return
 	}

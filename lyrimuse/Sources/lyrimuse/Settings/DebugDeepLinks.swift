@@ -613,6 +613,8 @@ enum DebugDeepLinks {
             SparkleUpdaterManager.shared.debugAutoInstall(action)
         case let .scrobbleHold(minutes, id):
             applyScrobbleHold(minutes: minutes, id: id)
+        case let .pushHold(minutes, id):
+            applyPushHold(minutes: minutes, id: id)
         case let .fullScreenGame(layer):
             FullScreenSpaceMonitor.shared.injectGameWindow(layer: layer)
             logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public)")
@@ -1335,6 +1337,23 @@ enum DebugDeepLinks {
             _ = FileIO.write(report, to: outputDir.appendingPathComponent("scrobble-hold.json"))
         }
         logger.notice("debug scrobble hold minutes=\(minutes, privacy: .public) id=\(id ?? "-", privacy: .public) saved=\(saved, privacy: .public) holds=\(leases.count, privacy: .public)")
+    }
+
+    /// 推送暂停:只写租约表,引擎每次推送前读它(pushhold.go)。当前租约写进 `push-hold.json` 回执。
+    private static func applyPushHold(minutes: Int, id: String?) {
+        let url = LyrimusePaths.configFile(ScrobbleHold.pushHoldFileName)
+        let leases = ScrobbleHold.updated(ScrobbleHold.leases(from: FileIO.read(url)), minutes: minutes, id: id, now: Date())
+        let saved: Bool
+        if leases.isEmpty {
+            saved = !FileManager.default.fileExists(atPath: url.path) || FileIO.remove(url)
+        } else {
+            saved = ScrobbleHold.encode(leases).map { FileIO.write($0, to: url) } ?? false
+        }
+        let report = ScrobbleHold.encode(saved ? leases : []) ?? Data()
+        if FileIO.createDirectory(outputDir) {
+            _ = FileIO.write(report, to: outputDir.appendingPathComponent("push-hold.json"))
+        }
+        logger.notice("debug push hold minutes=\(minutes, privacy: .public) id=\(id ?? "-", privacy: .public) saved=\(saved, privacy: .public) holds=\(leases.count, privacy: .public)")
     }
 
     private static func writeTelemetryPreview() {

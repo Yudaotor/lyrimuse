@@ -73,9 +73,7 @@ func (p *poller) dailyDigest(now time.Time, env digestEnv) {
 		return
 	}
 
-	lastfmConfigured := env.cfg.LastfmUser != "" && env.cfg.lastfmBridgeAPIKey() != ""
-	lbConfigured := env.cfg.User != "" && env.cfg.Token != ""
-	source := resolveDigestSource(features().DailyDigestSource, lastfmConfigured, lbConfigured)
+	source := digestSourceFor(env.cfg, features().DailyDigestSource)
 	if source == "" {
 		return // 两个账号都没配，这个功能没法跑，等用户配好任意一个
 	}

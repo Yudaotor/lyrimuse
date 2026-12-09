@@ -41,17 +41,23 @@ type scrobbleHoldFile struct {
 // scrobbleHoldUntil:此刻开着的租约里最晚的到期时刻;没开着返回零值。文件不在、读不了、解析不了都当关着
 // (这道闸只拦测试,坏文件不该吞掉真实收听)。
 func scrobbleHoldUntil(now time.Time) time.Time {
-	if scrobbleHoldPath == "" {
+	return holdLeasesUntil(scrobbleHoldPath, "scrobble hold", now)
+}
+
+// holdLeasesUntil:path 那份租约表(scrobbleHoldFile 的格式)此刻开着的租约里最晚的到期时刻。path 为空、文件不在、
+// 读不了、解析不了都当关着。测试期开关和推送暂停(pushhold.go)共用。
+func holdLeasesUntil(path, label string, now time.Time) time.Time {
+	if path == "" {
 		return time.Time{}
 	}
-	data, err := os.ReadFile(scrobbleHoldPath)
+	data, err := os.ReadFile(path)
 	if err != nil {
-		noteFileErr("read", scrobbleHoldPath, err)
+		noteFileErr("read", path, err)
 		return time.Time{}
 	}
 	var f scrobbleHoldFile
 	if err := json.Unmarshal(data, &f); err != nil {
-		warnf("scrobble hold: cannot parse %s, treating as off: %v", scrobbleHoldPath, err)
+		warnf("%s: cannot parse %s, treating as off: %v", label, path, err)
 		return time.Time{}
 	}
 	var latest time.Time

@@ -4896,6 +4896,18 @@ func runSourceContractSettingsTests() {
         expectEqual(sourceHas(tab, "if digestSourcesChoosable {")
                         && sourceHas(tab, "config.lastfmBridgeMissingHint() == nil && config.isListenBrainzReadable"),
                     true, "推送提醒第二期: 两个账号都能读统计时才给选数据源(分段和右键都是)")
+        let resolvedSource = sourceBody("private func resolvedDigestSource(preference: String) -> String {", in: tab)
+        let digestSourceGo = engine("digest.go")
+        expectEqual(sourceHas(resolvedSource, "if lastfmOK, !lastfmReadsBlocked { return \"lastfm\" } if lbOK { return \"listenbrainz\" } if lastfmOK { return \"lastfm\" }")
+                        && sourceHas(resolvedSource, "case \"lastfm\": if lastfmOK { return \"lastfm\" }")
+                        && sourceHas(tab, "mirrorStatus.readBlock(ownKey: lastfmOwnKey).blocked")
+                        && sourceHas(sourceBody("func resolveDigestSource(", in: digestSourceGo),
+                                     "case lastfmConfigured && lastfmReadable: return digestSourceLastfm case listenBrainzConfigured: return digestSourceListenBrainz case lastfmConfigured: return digestSourceLastfm")
+                        && sourceHas(digestSourceGo, "!lastfmReadsRejectedOnEveryKey(cfg.lastfmReadPrimaryKey())"),
+                    true, "听歌报告来源: 跟随档 Last.fm 每把 key 都被拒时改用 ListenBrainz、手选的不换,App 与引擎同一套规则")
+        expectEqual(sourceHas(sourceBody("private func digestTile(", in: tab), "if digestNeedsProHint(preference: features[keyPath: source]) { subtitle = L10n.t(\"需要 Last.fm Pro，可改用 ListenBrainz\") }")
+                        && sourceHas(tab, "preference == \"lastfm\" && lastfmReadsBlocked && config.lastfmBridgeMissingHint() == nil && config.isListenBrainzReadable"),
+                    true, "听歌报告来源: 手选 Last.fm 而读不通、ListenBrainz 能读时,那一档小块小字换成改用 ListenBrainz 的提示")
         expectEqual(sourceHas(sourceBody("struct NotificationRoutePicker: View {", in: section),
                               "if NotificationRouting.showsChoice(channelCount: config.notificationChannels.count) {")
                         && sourceHas(section, "config.notificationRoutes = NotificationRouting.toggling("), true,

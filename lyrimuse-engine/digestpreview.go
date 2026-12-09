@@ -74,13 +74,11 @@ func computeDigestPreview(ctx context.Context, cfg *config, kind string, now tim
 		res.Reason = digestPreviewNoAccount
 		return res
 	}
-	lastfmConfigured := cfg.LastfmUser != "" && cfg.lastfmBridgeAPIKey() != ""
-	lbConfigured := cfg.User != "" && cfg.Token != ""
 	pref := features().DailyDigestSource
 	if kind == "weekly" {
 		pref = features().WeeklyDigestSource
 	}
-	source := resolveDigestSource(pref, lastfmConfigured, lbConfigured)
+	source := digestSourceFor(cfg, pref)
 	if source == "" {
 		res.Reason = digestPreviewNoAccount
 		return res

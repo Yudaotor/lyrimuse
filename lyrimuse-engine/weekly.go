@@ -266,9 +266,7 @@ func (p *poller) weeklyDigest(now time.Time, env digestEnv) {
 	}
 	p.weeklyLastCheckedAt = now.Round(0)
 
-	lastfmConfigured := env.cfg.LastfmUser != "" && env.cfg.lastfmBridgeAPIKey() != ""
-	lbConfigured := env.cfg.User != "" && env.cfg.Token != ""
-	source := resolveDigestSource(features().WeeklyDigestSource, lastfmConfigured, lbConfigured)
+	source := digestSourceFor(env.cfg, features().WeeklyDigestSource)
 	if source == "" {
 		return // 两个账号都没配，跳过
 	}

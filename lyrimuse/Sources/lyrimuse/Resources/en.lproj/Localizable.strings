@@ -3517,6 +3517,7 @@
 "需要 Discord 桌面版" = "Requires the Discord desktop app";
 "需要 Last.fm Pro" = "Last.fm Pro required";
 "需要 Last.fm Pro，Scrobble 已暂停" = "Last.fm Pro required — scrobbling paused";
+"需要 Last.fm Pro，可改用 ListenBrainz" = "Last.fm Pro required — you can switch to ListenBrainz";
 "需要先完成配置" = "Setup Required";
 "需要先配置「%@」（%@）" = "Set up “%@” first — %@";
 "需要在系统设置中允许控制 Apple Music" = "Allow control of Apple Music in System Settings";

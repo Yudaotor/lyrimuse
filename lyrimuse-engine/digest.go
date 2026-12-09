@@ -151,13 +151,12 @@ func digestCheckDue(now, last time.Time, interval time.Duration) bool {
 	return last.IsZero() || now.Round(0).Sub(last.Round(0)) >= interval
 }
 
-// resolveDigestSource 判定"这次检查该用哪个数据源"：preference 非空且明确指定就用它；
-// 否则按"两个都配了→Last.fm，只配了一个→用那个，都没配→返回空字符串"解析出默认值。
-// 空字符串意味着两个账号都没配，调用方应该跳过这次检查(等同于既有 weeklyDigest/
-// dailyDigest 顶部那些"缺前提就 return"的判断，不是新增行为，只是把"该用哪个源"这一步
-// 单独抽出来)。Swift 侧 AccountLinkingTab 的 Picker 默认值展示用的是同一套规则(各自
-// 独立实现,因为跑在不同进程/语言里,但判定规则本身写在这条注释里，两边改动务必同步)。
-func resolveDigestSource(preference string, lastfmConfigured, listenBrainzConfigured bool) string {
+// resolveDigestSource 判定"这次检查该用哪个数据源"：preference 非空且明确指定、那个账号也配好了就用它
+// (手选 Last.fm 时读接口被拒也不换,设置里提示改用 ListenBrainz);否则(跟随)按"Last.fm 配好且读得通→Last.fm,
+// 再看 ListenBrainz,都不行时配好的 Last.fm"解析,同「统计来源」的自动档(Core ListeningStatsSourcePreference.resolve)。
+// 空字符串意味着两个账号都没配，调用方跳过这次检查。Swift 侧 AccountLinkingTab.resolvedDigestSource 是同一套规则,
+// 两边改动必须同步。见 15 章决策 162。
+func resolveDigestSource(preference string, lastfmConfigured, lastfmReadable, listenBrainzConfigured bool) string {
 	switch preference {
 	case digestSourceLastfm:
 		if lastfmConfigured {
@@ -169,15 +168,26 @@ func resolveDigestSource(preference string, lastfmConfigured, listenBrainzConfig
 		}
 	}
 	// preference 为空、或者显式指定的那个源其实没配好(比如曾经配过、后来又清空了账号)——
-	// 都落到这条自动判定：两个都配了优先 Last.fm(它自带聚合/排行，不用自己再聚合一遍)。
+	// 都落到这条自动判定：两个都配好、Last.fm 读得通时优先 Last.fm(它自带聚合/排行，不用自己再聚合一遍)。
 	switch {
-	case lastfmConfigured:
+	case lastfmConfigured && lastfmReadable:
 		return digestSourceLastfm
 	case listenBrainzConfigured:
 		return digestSourceListenBrainz
+	case lastfmConfigured:
+		return digestSourceLastfm
 	default:
 		return ""
 	}
+}
+
+// digestSourceFor:按这份配置和这一档的偏好解析数据源。Last.fm 读不通 = 只读请求能用的每把 key 最近一次结论都是
+// 被拒(要 Pro、key 失效,lastfmReadsRejectedOnEveryKey)。
+func digestSourceFor(cfg *config, preference string) string {
+	lastfmConfigured := cfg.LastfmUser != "" && cfg.lastfmBridgeAPIKey() != ""
+	lastfmReadable := lastfmConfigured && !lastfmReadsRejectedOnEveryKey(cfg.lastfmReadPrimaryKey())
+	lbConfigured := cfg.User != "" && cfg.Token != ""
+	return resolveDigestSource(preference, lastfmConfigured, lastfmReadable, lbConfigured)
 }
 
 // lastfmDigestStats 用 Last.fm 的周榜接口(weekly.go 里的 lastfmWeeklyTopTracks/

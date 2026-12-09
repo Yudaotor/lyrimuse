@@ -511,6 +511,8 @@ func main() {
 	lbRetryPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-retry.json")
 	// 测试期开关(scrobblehold.go):App 的调试深链写,开着时测试播放不记收听。
 	scrobbleHoldPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-scrobble-hold.json")
+	// 推送暂停(pushhold.go):App 的调试深链写,开着时听歌报告不推。
+	pushHoldPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-push-hold.json")
 	lfmRetryPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-retry.json")
 	// 已收下的收听(lastfmscrobbled.go),设置页「最近记录」在只读请求用不了时列它。补交子命令写同一个文件。
 	lastfmScrobbledPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-scrobbled.json")

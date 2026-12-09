@@ -3402,6 +3402,7 @@
 "需要 Discord 桌面版" = "Discord masaüstü uygulaması gerekir";
 "需要 Last.fm Pro" = "Last.fm Pro gerekli";
 "需要 Last.fm Pro，Scrobble 已暂停" = "Last.fm Pro gerekli, skroplama duraklatıldı";
+"需要 Last.fm Pro，可改用 ListenBrainz" = "Last.fm Pro gerekli, ListenBrainz’e geçebilirsiniz";
 "需要先完成配置" = "Kurulum Gerekli";
 "需要先配置「%@」（%@）" = "Önce “%@” ayarını yapın (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Sistem Ayarları’nda Apple Music’in denetlenmesine izin verin";

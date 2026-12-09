@@ -53,6 +53,12 @@ func (a *alerter) sendMessage(msg notifyMessage) error {
 	if a == nil {
 		return errNoNotifyChannel
 	}
+	if msg.Event != notifyEventTest {
+		if until := pushHoldUntil(time.Now()); !until.IsZero() {
+			log.Printf("notify: push hold on until %s, not sending (event=%s)", until.Format(time.RFC3339), msg.Event)
+			return errPushHeld
+		}
+	}
 	event, key := msg.Event, msg.dedupKey()
 	targets := routedNotifyChannels(a.channels, a.routes, event)
 	if len(targets) == 0 {

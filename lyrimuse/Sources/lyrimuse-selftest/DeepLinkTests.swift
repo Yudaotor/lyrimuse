@@ -311,6 +311,12 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/scrobble-hold?minutes=45&id=pe-1"), .debug(.scrobbleHold(minutes: 45, id: "pe-1")),
                     "debug: 测试期开关开 45 分钟")
         expectEqual(link("lyrimuse://debug/scrobble-hold"), .debug(.scrobbleHold(minutes: 30, id: nil)), "debug: 测试期开关不带分钟按默认")
+        expectEqual([link("lyrimuse://debug/push-hold?minutes=60&id=b1"), link("lyrimuse://debug/push-hold"),
+                     link("lyrimuse://debug/push-hold?off=1&id=b1"), link("lyrimuse://debug/push-hold?off=1"),
+                     link("lyrimuse://debug/push-hold?minutes=121"), link("lyrimuse://debug/push-hold?minutes=0")],
+                    [.debug(.pushHold(minutes: 60, id: "b1")), .debug(.pushHold(minutes: 30, id: nil)),
+                     .debug(.pushHold(minutes: 0, id: "b1")), .debug(.pushHold(minutes: 0, id: nil)), nil, nil],
+                    "debug: 推送暂停的分钟、默认、收掉、上限同测试期开关")
         expectEqual([link("lyrimuse://debug/fullscreen-game?layer=26"), link("lyrimuse://debug/fullscreen-game?off=1"),
                      link("lyrimuse://debug/fullscreen-game?layer=26&off=1"), link("lyrimuse://debug/fullscreen-game?layer=2147483628"),
                      link("lyrimuse://debug/fullscreen-game"), link("lyrimuse://debug/fullscreen-game?layer=-1"),
@@ -2082,6 +2088,7 @@ func runDeepLinkTests() {
             .debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: "Legacy-1")),
             .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
             .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),
+            .debug(.pushHold(minutes: 60, id: "b1")), .debug(.pushHold(minutes: 0, id: nil)),
             .debug(.updateAutoInstall(.simulate(.locked))), .debug(.updateAutoInstall(.simulate(.idle))),
             .debug(.updateAutoInstall(.simulate(nil))), .debug(.updateAutoInstall(.pendingHours(25))),
             .debug(.updateAutoInstall(.pendingHours(0.5))), .debug(.updateAutoInstall(.check)), .debug(.updateAutoInstall(.install)),
