@@ -2398,6 +2398,7 @@
 "正在获取授权令牌…" = "Đang lấy token ủy quyền…";
 "正在补交…" = "Đang gửi bù…";
 "正在补交（%1$@/%2$@）" = "Đang gửi bù (%1$@/%2$@)";
+"正在补入 ListenBrainz 上新增的收听" = "Đang thêm lượt nghe mới từ ListenBrainz";
 "正在解析收听次数" = "Đang xác định số lượt phát";
 "正在记录" = "Đang scrobble";
 "正在读取其余歌曲…" = "Đang tải các bài còn lại…";

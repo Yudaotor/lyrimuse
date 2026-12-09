@@ -195,7 +195,10 @@ final class ListenBrainzBackfillService: ObservableObject {
                 already=\(out?.alreadyThere ?? -1, privacy: .public) rejected=\(out?.rejected ?? -1, privacy: .public) \
                 remaining=\(out?.remaining ?? -1, privacy: .public) aborted=\(out?.abortedReason ?? "-", privacy: .public)
                 """)
-            if let out, out.accepted > 0 { ListenBrainzStatsService.shared.refreshBaseline(force: true) }
+            if let out, out.accepted > 0 {
+                ListenBrainzStatsService.shared.refreshBaseline(force: true)
+                ListenBrainzStatsService.shared.history.rescan(from: out.oldest, to: out.newest)
+            }
         }
     }
 

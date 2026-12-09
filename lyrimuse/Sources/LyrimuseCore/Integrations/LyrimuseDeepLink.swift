@@ -411,6 +411,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case listenBrainzBackfillRun
         /// 「补交本机记录」那一行的「查看…」浮层开 / 关(`debug/listenbrainz-backfill?list=1|0`),开时空跑读一次清单,不发请求。
         case listenBrainzBackfillList(Bool)
+        /// 收听历史自动重建的两次观测间隔、两次重建间隔改成几秒(`debug/listenbrainz-rebuild?confirm=<秒>&interval=<秒>`,
+        /// `off=1` = 交还,两个都 nil)。只在 `debug/listenbrainz-server` 换上了本机假服务器时生效。
+        case listenBrainzRebuildTiming(confirm: Int?, interval: Int?)
+        /// 把收听历史 `[from, to]`(秒)这一段往回翻一遍、定账里缺的补上(`debug/listenbrainz-rebuild?from=<秒>&to=<秒>`),
+        /// 跟补交完走同一条路。只在换上了本机假服务器时才跑。
+        case listenBrainzRescan(from: Int64, to: Int64)
         /// ListenBrainz 账号当作在网站上连着 / 没连 Spotify(`debug/listenbrainz-services?spotify=1|0`,`auto` = 交还并重查,nil)。
         /// 只改 App 内存,不发请求。见 `ListenBrainzServicesPreview`。
         case listenBrainzServices(ListenBrainzServicesPreview?)
@@ -1782,6 +1788,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.listenBrainzBackfill(.pending(count: count)))
             default: return nil
             }
+        case ("debug", "/listenbrainz-rebuild"):
+            if let raw = value("off") {
+                guard Self.parseBool(raw) == true else { return nil }
+                self = .debug(.listenBrainzRebuildTiming(confirm: nil, interval: nil))
+                break
+            }
+            if let from = value("from").flatMap(Int64.init), let to = value("to").flatMap(Int64.init) {
+                guard from > 0, to >= from else { return nil }
+                self = .debug(.listenBrainzRescan(from: from, to: to))
+                break
+            }
+            guard let confirm = value("confirm").flatMap(Int.init), let interval = value("interval").flatMap(Int.init),
+                  (0...172_800).contains(confirm), (0...172_800).contains(interval) else { return nil }
+            self = .debug(.listenBrainzRebuildTiming(confirm: confirm, interval: interval))
         case ("debug", "/listenbrainz-services"):
             guard let raw = value("spotify")?.lowercased() else { return nil }
             if raw == "auto" {
@@ -2715,6 +2735,17 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .listenBrainzBackfillList(on):
                 components.path = "/listenbrainz-backfill"
                 components.queryItems = [URLQueryItem(name: "list", value: on ? "1" : "0")]
+            case let .listenBrainzRebuildTiming(confirm, interval):
+                components.path = "/listenbrainz-rebuild"
+                if let confirm, let interval {
+                    components.queryItems = [URLQueryItem(name: "confirm", value: String(confirm)),
+                                             URLQueryItem(name: "interval", value: String(interval))]
+                } else {
+                    components.queryItems = [URLQueryItem(name: "off", value: "1")]
+                }
+            case let .listenBrainzRescan(from, to):
+                components.path = "/listenbrainz-rebuild"
+                components.queryItems = [URLQueryItem(name: "from", value: String(from)), URLQueryItem(name: "to", value: String(to))]
             case let .listenBrainzServices(preview):
                 components.path = "/listenbrainz-services"
                 components.queryItems = [URLQueryItem(name: "spotify", value: preview?.rawValue ?? "auto")]

@@ -578,5 +578,108 @@ func runStorageLayoutChecks() {
             }
         }
         expectEqual(unlisted, [], "缓存名单: App 写进缓存目录的文件都在名单里(清理缓存删得掉)")
+        let (constUnlisted, unresolved) = storageAppConstantCacheFiles(swiftRoot: swiftRoot)
+        expectEqual(constUnlisted, [], "缓存名单: App 经常量拼进缓存目录的文件(`cacheFile(ArtistRegions.listenBrainzFileName)`)都在名单里")
+        expectEqual(unresolved, [], "缓存名单: `cacheFile(常量)` 的常量都解得出字面量(`static let x = \"lyrimuse-…\"`),解不出就对不了名单")
+        expectEqual(storageEngineCacheFiles(goDir: goDir).filter { !StorageLayout.cacheFileNames.contains($0) }, [],
+                    "缓存名单: 引擎经 cacheFilePath 写的文件(`clientName + \"-…\"`、字面量、文件名常量)都在名单里")
     }
+}
+
+/// App 侧 `cacheFile(<常量>)`:带类型的(`T.m`)取 `T` 声明之后同一文件里第一个 `static let m = "…"`,不带的取同一文件里调用处之前
+/// 最后一个。返回解出来是 `lyrimuse-…` 却不在名单里的,和解不出来的。
+private func storageAppConstantCacheFiles(swiftRoot: URL) -> (unlisted: [String], unresolved: [String]) {
+    let fm = FileManager.default
+    var texts: [(String, String)] = []
+    for dir in ["LyrimuseCore", "lyrimuse"] {
+        guard let walker = fm.enumerator(atPath: swiftRoot.appendingPathComponent(dir).path) else { continue }
+        for case let rel as String in walker where rel.hasSuffix(".swift") {
+            if let text = try? String(contentsOf: swiftRoot.appendingPathComponent(dir).appendingPathComponent(rel), encoding: .utf8) {
+                texts.append((dir + "/" + rel, text))
+            }
+        }
+    }
+    func literal(after marker: String, in text: String, from start: String.Index) -> String? {
+        guard let r = text.range(of: marker, range: start..<text.endIndex) else { return nil }
+        return text[r.upperBound...].split(separator: "\"", maxSplits: 1).first.map(String.init)
+    }
+    var unlisted: [String] = []
+    var unresolved: [String] = []
+    for (rel, text) in texts where sourceBytes(text, contain: "cacheFile(") {
+        var cursor = text.startIndex
+        while let r = text.range(of: "cacheFile(", range: cursor..<text.endIndex) {
+            cursor = r.upperBound
+            let arg = String(text[r.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "." || $0 == "_" })
+            guard !arg.isEmpty, text[r.upperBound...].dropFirst(arg.count).first == ")" else { continue }
+            let parts = arg.split(separator: ".").map(String.init)
+            let member = parts[parts.count - 1]
+            let marker = "static let \(member) = \""
+            var value: String?
+            if parts.count >= 2 {
+                let type = parts[parts.count - 2]
+                var heads: [String] = []
+                for kind in ["enum ", "struct ", "class ", "actor ", "extension "] {
+                    for end in [" ", ":", "{"] { heads.append(kind + type + end) }
+                }
+                for (_, t) in texts where sourceBytes(t, contain: marker) {
+                    var decl: Range<String.Index>?
+                    for h in heads where decl == nil { decl = t.range(of: h) }
+                    guard let decl, let v = literal(after: marker, in: t, from: decl.upperBound) else { continue }
+                    value = v
+                    break
+                }
+            } else if let decl = text.range(of: marker, options: .backwards, range: text.startIndex..<r.lowerBound) {
+                value = text[decl.upperBound...].split(separator: "\"", maxSplits: 1).first.map(String.init)
+            }
+            guard let value else {
+                unresolved.append("\(rel): \(arg)")
+                continue
+            }
+            if value.hasPrefix("lyrimuse-"), !StorageLayout.cacheFileNames.contains(value) { unlisted.append(value) }
+        }
+    }
+    return (unlisted, unresolved)
+}
+
+/// 引擎经 `cacheFilePath(` 写的 `lyrimuse-…` 文件名:`clientName + "-…"`、字面量 `"lyrimuse-…"`、解得出这两种的常量。
+/// 动态拼的(`clientName + suffix`)和目录常量不算。
+private func storageEngineCacheFiles(goDir: URL) -> [String] {
+    let fm = FileManager.default
+    let files = ((try? fm.contentsOfDirectory(atPath: goDir.path)) ?? []).filter { $0.hasSuffix(".go") && !$0.hasSuffix("_test.go") }
+    var texts: [String] = []
+    for f in files {
+        if let text = try? String(contentsOf: goDir.appendingPathComponent(f), encoding: .utf8) { texts.append(text) }
+    }
+    func name(_ expr: Substring) -> String? {
+        let e = expr.trimmingCharacters(in: .whitespaces)
+        if e.hasPrefix("clientName + \"-") {
+            return e.dropFirst("clientName + \"".count).split(separator: "\"", maxSplits: 1).first.map { "lyrimuse" + $0 }
+        }
+        if e.hasPrefix("\"lyrimuse-") { return e.dropFirst().split(separator: "\"", maxSplits: 1).first.map(String.init) }
+        return nil
+    }
+    var constants: [String: String] = [:]
+    for text in texts {
+        for line in text.split(separator: "\n") {
+            var body = line.drop { $0 == " " || $0 == "\t" }
+            if body.hasPrefix("const ") { body = body.dropFirst("const ".count) }
+            guard let eq = body.range(of: " = ") else { continue }
+            let ident = body[..<eq.lowerBound]
+            guard !ident.isEmpty, ident.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }),
+                  let v = name(body[eq.upperBound...]) else { continue }
+            constants[String(ident)] = v
+        }
+    }
+    var out: [String] = []
+    for text in texts where sourceBytes(text, contain: "cacheFilePath(") {
+        for piece in text.components(separatedBy: "cacheFilePath(").dropFirst() {
+            if let n = name(piece[...]) {
+                out.append(n)
+                continue
+            }
+            let ident = piece.prefix { $0.isLetter || $0.isNumber || $0 == "_" }
+            if !ident.isEmpty, piece.dropFirst(ident.count).first == ")", let v = constants[String(ident)] { out.append(v) }
+        }
+    }
+    return Array(Set(out)).sorted()
 }

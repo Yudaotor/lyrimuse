@@ -8,6 +8,7 @@ import LyrimuseCore
 
 private typealias FB = ListenBrainzFeedback
 private typealias H = ListenBrainzHistory
+private typealias W = ListenBrainzHistory.RebuildWatch
 private typealias Listen = ListenBrainzReadAPI.Listen
 private typealias R = ListeningLoveRouting
 
@@ -279,6 +280,100 @@ func runListenBrainzHistoryTests() {
                     "汇总: 最早取小、最近取大")
     }
 
+    // ---- 早于尾段的变化:区间重扫、并进定账 ----
+    do {
+        let cal = shanghai()
+        var range = H.RangeCollector(from: 100, to: 200)
+        expectEqual(range.nextMaxTs, 201, "区间重扫: 第一页 max_ts 取区间末尾加一(max_ts 不含等号)")
+        expectEqual(range.add([listen(200, "A", "T", msid: "a"), listen(199, "A", "T", msid: "b"), listen(198, "A", "T", msid: "c")], requested: 3), 199,
+                    "区间重扫: 满一页从这一页最早那一秒加一接着取(同一秒拆在两页上不丢)")
+        expectEqual(range.add([listen(198, "A", "T", msid: "c"), listen(198, "A", "T", msid: "d"), listen(197, "B", "U", msid: "e")], requested: 3), 198,
+                    "区间重扫: 接缝上回来的同一条只收一次")
+        expectEqual(range.add([listen(150, "B", "U", msid: "f"), listen(90, "C", "V", msid: "g"), listen(80, "C", "V", msid: "h")], requested: 3), nil,
+                    "区间重扫: 翻到比区间开头早就停")
+        expectEqual([range.listens.count, range.pages], [6, 3], "区间重扫: 区间外的不收")
+        var same = H.RangeCollector(from: 100, to: 200)
+        _ = same.add([listen(150, "A", "T", msid: "x"), listen(150, "A", "T", msid: "y")], requested: 2)
+        expectEqual(same.add([listen(150, "A", "T", msid: "x"), listen(150, "A", "T", msid: "y")], requested: 2), 150,
+                    "区间重扫: 一整页都是收过的同一秒时跳过这一秒,不原地打转")
+        var long = H.RangeCollector(from: 1, to: 10_000)
+        var next: Int64? = long.nextMaxTs
+        while let m = next { next = long.add([listen(m - 1, "A", "T", msid: "p\(m)")], requested: 1) }
+        expectEqual([long.pages, long.truncated ? 1 : 0], [H.rangeMaxPages, 1], "区间重扫: 最多翻 rangeMaxPages 页,翻不完记下截断")
+
+        var settled = H.Aggregate()
+        settled.add(ts: 100, artist: "A", title: "T", calendar: cal)
+        settled.add(ts: 110, artist: "A", title: "T", calendar: cal)
+        let server = [listen(100, "A", "T", msid: "a1"), listen(100, " A ", "T", msid: "a2"), listen(110, "A", "T", msid: "a3"),
+                      listen(120, "B", "U", msid: "b1"), listen(130, "D", "W", msid: "d1"), listen(300, "C", "V", msid: "c1")]
+        let held = H.identity(listen(130, "D", "W", msid: "d1"))!
+        let first = H.mergeRescan(settled: settled, settledThrough: 200, listens: server, excluding: [held], calendar: cal)
+        expectEqual([first.added, first.settled.count, first.settled.form(artist: "A", title: "T")?.count ?? 0], [2, 4, 3],
+                    "并进定账: 同一写法同一时刻服务端多几次补几次;水位之后的、还挡着的删除不记")
+        let again = H.mergeRescan(settled: first.settled, settledThrough: 200, listens: server, excluding: [held], calendar: cal)
+        expectEqual([again.added, again.settled.count], [0, 4], "并进定账: 同一段并两次不多算")
+        var countsOnly = settled
+        countsOnly.forms = countsOnly.forms.mapValues { $0.map { var f = $0; f.plays = nil; return f } }
+        expectEqual(H.mergeRescan(settled: countsOnly, settledThrough: 200, listens: server, calendar: cal).added, 0,
+                    "并进定账: 定账只有次数(对不了时刻)时不动")
+    }
+
+    // ---- 服务端多出一大截时自动重建 ----
+    do {
+        expectEqual([W.threshold(localCount: 1_000), W.threshold(localCount: 14_045), W.threshold(localCount: 0)], [200, 281, 200],
+                    "自动重建: 门槛取 200 和本机汇总的 2% 里大的")
+        var w = W()
+        expectEqual(w.observe(serverCount: 13_794, localCount: 14_045, heldDeletes: 0, now: 0), false, "自动重建: listen-count 落后(比本机少)不算")
+        expectEqual(w.observe(serverCount: 14_290, localCount: 14_000, heldDeletes: 30, now: 0), false,
+                    "自动重建: 还挡着的删除从服务端的数里扣掉,扣完不够门槛不算")
+        expectEqual(w.overSince, nil, "自动重建: 不够门槛不起观测")
+        expectEqual(w.observe(serverCount: 14_300, localCount: 14_000, heldDeletes: 10, now: 1_000), false, "自动重建: 第一次多出一大截只记下")
+        expectEqual(w.overSince, 1_000, "自动重建: 记下第一次看到的时刻")
+        expectEqual(w.observe(serverCount: 14_300, localCount: 14_000, heldDeletes: 10, now: 1_000 + W.confirmAfter - 1), false,
+                    "自动重建: 两次观测不到间隔不建")
+        var dip = w
+        _ = dip.observe(serverCount: 14_100, localCount: 14_000, heldDeletes: 0, now: 2_000)
+        expectEqual(dip.overSince, nil, "自动重建: 中间有一次没多出就从头观测")
+        expectEqual(w.observe(serverCount: 14_300, localCount: 14_000, heldDeletes: 10, now: 1_000 + W.confirmAfter), true,
+                    "自动重建: 隔够间隔两次都多出一大截就建")
+        w.started(now: 5_000, serverCount: 14_300)
+        expectEqual([w.running == true ? 1 : 0, w.overSince == nil ? 1 : 0, Int(w.lastStartedAt ?? 0)], [1, 1, 5_000], "自动重建: 开始时记下时刻、清掉观测")
+        expectEqual(w.observe(serverCount: 15_000, localCount: 14_000, heldDeletes: 0, now: 99_999), false, "自动重建: 建着时不再起")
+        w.finished(succeeded: true)
+        expectEqual([w.running == nil ? 1 : 0, w.residualPending ? 1 : 0, w.residual ?? -1], [1, 1, -1],
+                    "自动重建: 建成时尾段还空着,剩下的差先不记")
+        expectEqual([w.observe(serverCount: 20_000, localCount: 14_000, heldDeletes: 0, now: 5_000 + W.minInterval) ? 1 : 0,
+                     w.overSince == nil ? 1 : 0], [0, 1], "自动重建: 剩下的差记下之前不观测、不记起点")
+        w.settleResidual(localCount: 14_250, heldDeletes: 10)
+        expectEqual([w.residualPending ? 1 : 0, w.residual ?? -1, w.triggerServerCount ?? -1], [0, 40, -1],
+                    "自动重建: 建成后第一次尾段数完,按总条数记下导出里本来就没有的差")
+        w.settleResidual(localCount: 1, heldDeletes: 0)
+        expectEqual(w.residual, 40, "自动重建: 剩下的差只记一次")
+        expectEqual(w.observe(serverCount: 14_300, localCount: 14_250, heldDeletes: 10, now: 6_000), false, "自动重建: 剩下的差不再触发")
+        expectEqual(w.overSince, nil, "自动重建: 扣掉剩下的差后不够门槛")
+        _ = w.observe(serverCount: 15_000, localCount: 14_250, heldDeletes: 0, now: 6_000)
+        expectEqual(w.observe(serverCount: 15_000, localCount: 14_250, heldDeletes: 0, now: 5_000 + W.minInterval - 1), false,
+                    "自动重建: 距上次不到 minInterval(每次导出发一封邮件)不再建")
+        expectEqual(w.observe(serverCount: 15_000, localCount: 14_250, heldDeletes: 0, now: 5_000 + W.minInterval), true,
+                    "自动重建: 过了 minInterval 差额还在就再建")
+        var failed = W()
+        failed.started(now: 0, serverCount: 20_000)
+        failed.finished(succeeded: false)
+        failed.settleResidual(localCount: 10_000, heldDeletes: 0)
+        expectEqual([failed.running == nil ? 1 : 0, failed.residual ?? -1, Int(failed.lastStartedAt ?? -1)], [1, -1, 0],
+                    "自动重建: 没建成不记剩下的差,开始时刻照样挡着")
+        var pending = W()
+        pending.started(now: 0, serverCount: 20_000)
+        pending.finished(succeeded: true)
+        let json = (try? JSONEncoder().encode(pending)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual(["lastStartedAt", "triggerServerCount"].allSatisfy { json.contains("\"\($0)\"") }
+                    && (try? JSONDecoder().decode(W.self, from: Data(json.utf8)))?.residualPending == true, true,
+                    "自动重建: 待记剩下的差随观测落盘,重启后照样等第一次尾段")
+        let saved = (try? JSONEncoder().encode(w)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual(["overSince", "lastStartedAt", "residual"].allSatisfy { saved.contains("\"\($0)\"") }
+                    && (try? JSONDecoder().decode(W.self, from: Data(saved.utf8))) == w, true, "自动重建: 观测落盘的键名不变、读回来一样")
+    }
+
     // ---- 写法族:跟 Last.fm「第 N 次听」同一把尺子 ----
     do {
         let cal = shanghai()
@@ -503,13 +598,46 @@ func runListenBrainzHistoryTests() {
                     "接线: 写法族索引跟着 Last.fm 那边的别名表换代重建")
         // 合并明细与删除(12 章决策 135)。
         expectEqual(sourceHas(sync, "if let snap, snap.schema == Self.schema || snap.schema == 1, snap.user == user {")
-                    && sourceHas(sync, "let allowExport = !upgrading && owner.allowsWrites(to: ep)")
+                    && sourceHas(sync, "let allowExport = mode != .upgrade && owner.allowsWrites(to: ep)")
                     && sourceHas(sync, "let usable = cp?.user == ep.user.lowercased() && cp?.schema == Self.schema")
-                    && sourceHas(sync, "phase = upgrading && stored != nil ? .done : .failed")
+                    && sourceHas(sync, "phase = mode != .fresh && stored != nil ? .done : .failed")
                     && sourceHas(sync, "save(s, backingUpLegacy: upgrading)")
                     && sourceHas(sync, "try FileManager.default.copyItem(at: url, to: backup)")
-                    && sourceHas(sync, "if debugPreview == nil, let s = stored, s.schema != Self.schema {"), true,
+                    && sourceHas(sync, "if debugPreview == nil, let s = stored, s.schema != Self.schema {\nif syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .upgrade) }"), true,
                     "接线: 只有次数的旧收听历史照用,后台只读翻页重建(不建导出),旧断点不接着用,写回前先拷一份旧文件")
+        let tail = sourceBody("private func finishTail(", in: sync)
+        expectEqual(sourceHas(tail, "let sameContent = sameSplit || next.settled.merged(with: next.tail) == merged")
+                    && sourceHas(tail, "if sameContent {\ncoveredThrough = s.coveredThrough\nlastSyncedAt = s.syncedAt\nif settling || r.at - (savedCoveredThrough ?? 0) >= Self.coverageSaveInterval { save(s) }\nreturn\n}\npublish(s)")
+                    && sourceHas(sync, "if let publishedAt { s.changedAt = publishedAt }\nsavedCoveredThrough = s.coveredThrough")
+                    && sourceCount(tail, "publish(s)") == 1, true,
+                    "接线: 尾段重数没有新收听时不换版(本机榜单、地区不跟着重算),只隔一刻钟为盖到哪重写一次文件,换版时刻另记给引擎")
+        expectEqual(sourceHas(sync, "guard debugPreview == nil, let s = stored, tailTask == nil, syncTask == nil || rebuilding, let ep = owner.endpoint else { return }")
+                    && sourceHas(tail, "guard e == epoch, g == generation, debugPreview == nil")
+                    && sourceHas(sourceBody("private func finishRescan(", in: sync), "if g == generation, debugPreview == nil, var s = stored {")
+                    && sourceCount(sync, "generation += 1") == 1, true,
+                    "接线: 自动重建时尾段照常重数,整份换掉后回来的旧尾段、旧重扫丢掉")
+        let observe = sourceBody("func observeServerCount(_ serverCount: Int) {", in: sync)
+        expectEqual(sourceHas(observe, "guard debugPreview == nil, ready, detailReady, syncTask == nil, let s = stored, s.schema == Self.schema,")
+                    && sourceHas(observe, "let timing = owner.persists ? nil : debugRebuildTiming")
+                    && sourceHas(observe, "watch.started(now: now, serverCount: serverCount)\nsave(s)")
+                    && sourceHas(observe, "startFirstSync(mode: .rebuild)")
+                    && sourceHas(service, "if let total = r.total { history.observeServerCount(total) }")
+                    && sourceHas(sync, "s.rebuild = watch == .init() ? nil : watch")
+                    && sourceHas(sync, "if watch.running == true, stored != nil, syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .rebuild) }"), true,
+                    "接线: 服务端原始 listen-count 交给观测,两次都多出一大截才后台重建;观测随汇总落盘、没建完的重启后接着建;调试间隔只认假服务器")
+        expectEqual(sourceHas(sync, "if mode == .rebuild {\nwatch.finished(succeeded: false)")
+                    && sourceHas(sync, "if mode == .rebuild { watch.finished(succeeded: true) }")
+                    && sourceHas(sourceBody("private func finishTail(", in: sync),
+                                 "if settling { watch.settleResidual(localCount: next.settled.merged(with: next.tail).count, heldDeletes: heldDeleteCount) }")
+                    && sourceHas(code("lyrimuse/ListenBrainzStatsSection.swift"), #"+ " · " + L10n.t("正在补入 ListenBrainz 上新增的收听")"#), true,
+                    "接线: 自动重建没成照用手上那份;建成后第一次尾段数完记下剩下的差;重建时历史卡照常显示次数")
+        expectEqual(sourceHas(code("lyrimuse/Settings/ListenBrainzBackfillService.swift"),
+                              "ListenBrainzStatsService.shared.history.rescan(from: out.oldest, to: out.newest)")
+                    && sourceHas(sourceBody("func rescan(from: Int64, to: Int64) {", in: sync), "let hi = min(to, s.settledThrough)")
+                    && sourceHas(sourceBody("private func finishRescan(", in: sync), "excluding: Set(deletes.map(\\.id)), calendar: .current)")
+                    && sourceHas(code("lyrimuse/Settings/DebugDeepLinks.swift"),
+                                 "case let .listenBrainzRescan(from, to):\nguard ListenBrainzStatsService.shared.debugServer != nil else {"), true,
+                    "接线: 补交成功后把补交那段里定账的一截重扫;重扫深链只认本机假服务器")
         expectEqual(sourceHas(sync, "cutoff: cutoff, excluding: Set(deletes.map(\\.id)), calendar: .current)")
                     && sourceHas(sync, "applyDeletes(to: &settled, through: cp.cutoff)")
                     && sourceHas(service, "ListenBrainzReadAPI.recentTracks(listens).filter { !history.isDeleted(id: Self.deleteIdentity($0)) }"), true,

@@ -117,6 +117,8 @@ public enum StorageLayout {
         "lyrimuse-motion-cover-cache.json", "lyrimuse-netease-names.json",
         "lyrimuse-platform-pages-cache.json", "lyrimuse-proxy-hint.json", "lyrimuse-qq-artist-name-cache.json",
         "lyrimuse-soda-track-cache.json", "lyrimuse-spotify-lyrics-index.json", "lyrimuse-artist-avatar-cache.json.lock",
+        // ListenBrainz 歌手地区:输入由 App 按本机歌手榜写,引擎算出结果;删掉下次重写、重算(12 章决策 145)
+        "lyrimuse-listenbrainz-artist-regions.json", "lyrimuse-listenbrainz-artist-regions-input.json",
         // App 写
         "lyrimuse-editorial-cache.json", "lyrimuse-lastfm-alias-baseline.json", "lyrimuse-lastfm-daily-heatmap.json",
         "lyrimuse-lastfm-history-checkpoint.json", "lyrimuse-lastfm-recent-pages.json", "lyrimuse-lastfm-stats-cache.json",

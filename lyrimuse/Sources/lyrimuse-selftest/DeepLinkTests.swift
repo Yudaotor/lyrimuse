@@ -1221,6 +1221,14 @@ func runDeepLinkTests() {
                      .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(nil)), .debug(.listenBrainzBackfillRun),
                      .debug(.listenBrainzBackfill(.aborted))],
                     "debug: 补交本机记录当作待补几条 / 正在补交 / 补交完 / 中断 / 交还,action=run 真跑")
+        expectEqual([link("lyrimuse://debug/listenbrainz-rebuild?confirm=60&interval=0"), link("lyrimuse://debug/listenbrainz-rebuild?off=1"),
+                     link("lyrimuse://debug/listenbrainz-rebuild?from=1700000000&to=1700086400")],
+                    [.debug(.listenBrainzRebuildTiming(confirm: 60, interval: 0)), .debug(.listenBrainzRebuildTiming(confirm: nil, interval: nil)),
+                     .debug(.listenBrainzRescan(from: 1_700_000_000, to: 1_700_086_400))],
+                    "debug: 收听历史自动重建的间隔改成几秒 / 交还,区间重扫")
+        expectEqual([link("lyrimuse://debug/listenbrainz-rebuild?confirm=60"), link("lyrimuse://debug/listenbrainz-rebuild?confirm=-1&interval=0"),
+                     link("lyrimuse://debug/listenbrainz-rebuild?off=0"), link("lyrimuse://debug/listenbrainz-rebuild?from=20&to=10")].allSatisfy { $0 == nil },
+                    true, "debug: 自动重建间隔缺一个、负数、off=0、区间倒着都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-backfill?list=1"), link("lyrimuse://debug/listenbrainz-backfill?list=0")],
                     [.debug(.listenBrainzBackfillList(true)), .debug(.listenBrainzBackfillList(false))],
                     "debug: 补交本机记录的「查看…」浮层开 / 关")
@@ -2032,6 +2040,8 @@ func runDeepLinkTests() {
             .debug(.listenBrainzBackfill(.running)), .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(.aborted)),
             .debug(.listenBrainzBackfill(nil)), .debug(.listenBrainzBackfillRun),
             .debug(.listenBrainzBackfillList(true)), .debug(.listenBrainzBackfillList(false)),
+            .debug(.listenBrainzRebuildTiming(confirm: 60, interval: 0)), .debug(.listenBrainzRebuildTiming(confirm: nil, interval: nil)),
+            .debug(.listenBrainzRescan(from: 1_700_000_000, to: 1_700_086_400)),
             .debug(.listenBrainzServices(.linked)), .debug(.listenBrainzServices(.unlinked)), .debug(.listenBrainzServices(nil)),
             .debug(.listenBrainzLove(.loved)), .debug(.listenBrainzLove(.unloved)), .debug(.listenBrainzLove(.failed)), .debug(.listenBrainzLove(nil)),
             .debug(.listenBrainzDelete(index: 3, confirm: false)), .debug(.listenBrainzDelete(index: 0, confirm: true)),

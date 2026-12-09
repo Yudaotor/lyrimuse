@@ -470,7 +470,8 @@ final class ListenBrainzStatsService: ObservableObject {
         reconcileTotal()
         scheduleSnapshotSave()
         recomputeNowPlaying()
-        // 连着就要有收听历史:没建过的从这里起首次全量,建过的跟着重数尾段。
+        // 连着就要有收听历史:没建过的从这里起首次全量,建过的跟着重数尾段;服务端原始 listen-count 拿去看要不要后台重建。
+        if let total = r.total { history.observeServerCount(total) }
         if history.ready { history.refreshTail(force: false) } else { history.ensureSynced(force: false) }
     }
 

@@ -11,13 +11,17 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listen
 /// - 首次全量:建导出任务(`POST /1/export/`,带令牌)→ 轮询到完成 → 下载 ZIP → 解出
 ///   `listens/<年>/<月>.jsonl` 记进汇总 → 删掉这份导出。建不了、做失败、15 分钟没做完、下载或解包失败,都退回往回翻 `listens`
 ///   (每页 1000 条,经同一个限速闸,断点落盘,中断后接着翻)。
-/// - 之后每轮只重数尾段(`listens?min_ts=<定账水位>`),早于三天前的并进定账。
+/// - 之后每轮只重数尾段(`listens?min_ts=<定账水位>`),早于三天前的并进定账。没有新收听时(汇总内容没变)不换版,
+///   文件隔 `coverageSaveInterval` 才重写一次(只为让引擎看到尾段盖到了哪)。
+/// - 早于尾段的变化:补交本机记录后把补交的那一段往回翻一遍、缺的并进定账(`rescan`);服务端 `listen-count` 隔一小时两次都比本机
+///   多出一大截(网站上导入历史、别的客户端补交旧收听)时后台重建一次(`observeServerCount`,同首次全量那条路,先导出、不行再翻页),
+///   重建期间照常用手上那份,建成再换。
 /// - 汇总和断点落盘(`lyrimuse-listenbrainz-history.json` / `-checkpoint.json`),换账号整份丢。连着本机假服务器
 ///   (`debug/listenbrainz-server`)时不落盘。
 /// - 读到只有次数的旧格式(schema 1):照常拿它显示,后台按逐页读取重建一份带逐条的,建成后先把旧文件拷成
 ///   `lyrimuse-listenbrainz-history-v1.json` 再写回。
 /// - 删掉的收听(`removeListen`)本机当场减掉;服务端整点才真删,这之前尾段重数、重建时按身份挡掉。
-/// 见 12 章决策 127、135。
+/// 见 12 章决策 127、135、155。
 @MainActor
 final class ListenBrainzHistorySync: ObservableObject {
     enum Phase: Equatable {
@@ -46,6 +50,8 @@ final class ListenBrainzHistorySync: ObservableObject {
     @Published private(set) var detailReady = false
     /// 汇总建成过(首次全量做完)。
     @Published private(set) var ready = false
+    /// 正在后台自动重建(服务端多出一大截);手上那份照常用。
+    @Published private(set) var rebuilding = false
     /// 写法族索引按当前汇总建好了(「第 N 次」看它,建好之前不显示)。
     @Published private(set) var indexReady = false
     /// 汇总里一共多少条收听。
@@ -76,6 +82,18 @@ final class ListenBrainzHistorySync: ObservableObject {
         var source: String
         /// 本机删掉、服务端还没删的收听。
         var deleted: [ListenBrainzHistory.DeletedListen]?
+        /// 自动重建的观测(`ListenBrainzHistory.RebuildWatch`)。
+        var rebuild: ListenBrainzHistory.RebuildWatch?
+        /// 汇总内容最近一次换版的时刻(秒)。引擎拿它判 App 榜单缓存跟上了没有(只为写 `coveredThrough` 重写文件时它不动)。
+        var changedAt: Int64?
+    }
+
+    /// 首次全量那条路的三种用法:从头建、只有次数的旧格式升级(只读翻页,不建导出)、服务端多出一大截时自动重建。
+    /// 后两种手上那份照常显示,建成再换。
+    private enum SyncMode {
+        case fresh
+        case upgrade
+        case rebuild
     }
 
     private struct Checkpoint: Codable {
@@ -105,6 +123,17 @@ final class ListenBrainzHistorySync: ObservableObject {
     private var epoch = 0
     private var syncTask: Task<Void, Never>?
     private var tailTask: Task<Void, Never>?
+    private var rescanTask: Task<Void, Never>?
+    /// 最近一次换版(`publish`)的时刻,写盘时记成 `Stored.changedAt`。
+    private var publishedAt: Int64?
+    /// 最近一次写盘的 `coveredThrough`。
+    private var savedCoveredThrough: Int64?
+    /// 汇总内容没变时,隔多久才为 `coveredThrough` 重写一次文件(引擎按它判日报、月报的期末盖到没有)。
+    static let coverageSaveInterval: Int64 = 900
+    /// 整份汇总换掉(首次全量、升级、重建建成)一次加一;尾段、重扫回来时对不上就丢掉,别把旧那份写回去。
+    private var generation = 0
+    /// 重扫跑着时又来的区间,跑完接着扫(并成一段)。
+    private var pendingRescan: (from: Int64, to: Int64)?
     private var lastTailAt: Date?
     private var pendingEnsure = false
     private var indexTask: Task<Void, Never>?
@@ -115,6 +144,12 @@ final class ListenBrainzHistorySync: ObservableObject {
     private(set) var revision = 0
     /// 本机删掉、还在挡着的收听(`ListenBrainzHistory.deleteHold`)。换账号清空,重新同步不清。
     private var deletes: [ListenBrainzHistory.DeletedListen] = []
+    /// 自动重建的观测,跟汇总一起落盘。换账号读那个账号的,重新同步不清。
+    private var watch = ListenBrainzHistory.RebuildWatch()
+    /// 最近一次观测算出的差额和门槛(只给 `debug/state` 看)。
+    private var lastObserved: (excess: Int, threshold: Int, server: Int)?
+    /// `debug/listenbrainz-rebuild` 改的两次观测间隔、两次重建间隔(秒);只在连着本机假服务器时用。
+    private var debugRebuildTiming: (confirm: Int64, interval: Int64)?
 
     init(owner: ListenBrainzStatsService) {
         self.owner = owner
@@ -144,9 +179,15 @@ final class ListenBrainzHistorySync: ObservableObject {
         syncTask = nil
         tailTask?.cancel()
         tailTask = nil
+        rescanTask?.cancel()
+        rescanTask = nil
+        pendingRescan = nil
         indexTask?.cancel()
         loadedUser = next
         stored = nil
+        watch = .init()
+        lastObserved = nil
+        rebuilding = false
         lastTailAt = nil
         phase = .idle
         exportFellBack = false
@@ -181,6 +222,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         if let snap, snap.schema == Self.schema || snap.schema == 1, snap.user == user {
             stored = snap
             deletes = ListenBrainzHistory.activeDeletes(snap.deleted ?? [], now: Self.now())
+            watch = snap.rebuild ?? .init()
             publish(snap)
             phase = .done
         }
@@ -188,6 +230,8 @@ final class ListenBrainzHistorySync: ObservableObject {
             pendingEnsure = false
             ensureSynced(force: false)
         }
+        // 上次退出时自动重建还没建完:接着建(断点里有导出任务就接着等它)。
+        if watch.running == true, stored != nil, syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .rebuild) }
     }
 
     // MARK: - 对外
@@ -211,6 +255,11 @@ final class ListenBrainzHistorySync: ObservableObject {
         guard debugPreview == nil, owner.endpoint != nil, syncTask == nil else { return }
         tailTask?.cancel()
         tailTask = nil
+        rescanTask?.cancel()
+        rescanTask = nil
+        pendingRescan = nil
+        watch.overSince = nil
+        watch.running = nil
         stored = nil
         ready = false
         indexReady = false
@@ -237,6 +286,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         let merged = s.settled.merged(with: s.tail)
         self.merged = merged
         revision += 1
+        publishedAt = Self.now()
         detailReady = s.schema == Self.schema
         dailyCounts = merged.days
         hourlyCounts = merged.hours
@@ -276,6 +326,9 @@ final class ListenBrainzHistorySync: ObservableObject {
         guard owner.persists else { return }
         var s = s
         s.deleted = deletes.isEmpty ? nil : deletes
+        s.rebuild = watch == .init() ? nil : watch
+        if let publishedAt { s.changedAt = publishedAt }
+        savedCoveredThrough = s.coveredThrough
         saveTask?.cancel()
         let url = Self.storeURL
         let backup = Self.legacyBackupURL
@@ -373,17 +426,22 @@ final class ListenBrainzHistorySync: ObservableObject {
     /// 手上是旧格式时改去重建(尾段等重建完再数)。
     func refreshTail(force: Bool) {
         if debugPreview == nil, let s = stored, s.schema != Self.schema {
-            if syncTask == nil, owner.endpoint != nil { startFirstSync(upgrading: true) }
+            if syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .upgrade) }
             return
         }
-        guard debugPreview == nil, let s = stored, tailTask == nil, syncTask == nil, let ep = owner.endpoint else { return }
+        if debugPreview == nil, stored != nil, watch.running == true, syncTask == nil, owner.endpoint != nil {
+            startFirstSync(mode: .rebuild)
+            return
+        }
+        guard debugPreview == nil, let s = stored, tailTask == nil, syncTask == nil || rebuilding, let ep = owner.endpoint else { return }
         if !force, let last = lastTailAt, Date().timeIntervalSince(last) < Self.tailTTL { return }
         lastTailAt = Date()
         let e = epoch
+        let g = generation
         let limiter = owner.limiter
         tailTask = Task { [weak self] in
             let result = await Self.collectTail(endpoint: ep, from: s.settledThrough, limiter: limiter)
-            await self?.finishTail(result, base: s, epoch: e)
+            await self?.finishTail(result, base: s, generation: g, epoch: e)
         }
     }
 
@@ -405,15 +463,18 @@ final class ListenBrainzHistorySync: ObservableObject {
     }
 
     private func finishTail(_ result: Result<(listens: [ListenBrainzReadAPI.Listen], at: Int64), ListenBrainzStatsService.FetchError>,
-                            base: Stored, epoch e: Int) {
+                            base: Stored, generation g: Int, epoch e: Int) {
         tailTask = nil
-        guard e == epoch, debugPreview == nil, var s = stored, s.settledThrough == base.settledThrough else { return }
+        guard e == epoch, g == generation, debugPreview == nil, var s = stored, s.settledThrough == base.settledThrough else { return }
         switch result {
         case .success(let r):
             let cutoff = Int64(Date().timeIntervalSince1970 - ListenBrainzHistory.tailWindow)
             deletes = ListenBrainzHistory.activeDeletes(deletes, now: Self.now())
             let next = ListenBrainzHistory.settle(settled: s.settled, settledThrough: s.settledThrough, tailListens: r.listens,
                                                   cutoff: cutoff, excluding: Set(deletes.map(\.id)), calendar: .current)
+            // 没有新收听时汇总内容不变:不换版(本机榜单、地区不重算),文件隔 coverageSaveInterval 才为 coveredThrough 重写。见 12 章决策 154。
+            let sameSplit = next.settled.count == s.settled.count && next.tail == s.tail
+            let sameContent = sameSplit || next.settled.merged(with: next.tail) == merged
             s.settled = next.settled
             s.settledThrough = next.settledThrough
             s.tail = next.tail
@@ -421,6 +482,14 @@ final class ListenBrainzHistorySync: ObservableObject {
             s.syncedAt = Date()
             stored = s
             rateLimitedUntil = nil
+            let settling = watch.residualPending
+            if settling { watch.settleResidual(localCount: next.settled.merged(with: next.tail).count, heldDeletes: heldDeleteCount) }
+            if sameContent {
+                coveredThrough = s.coveredThrough
+                lastSyncedAt = s.syncedAt
+                if settling || r.at - (savedCoveredThrough ?? 0) >= Self.coverageSaveInterval { save(s) }
+                return
+            }
             publish(s)
             save(s)
         case .failure(let err):
@@ -431,15 +500,17 @@ final class ListenBrainzHistorySync: ObservableObject {
 
     // MARK: - 首次全量
 
-    /// `upgrading`:手上是旧格式的汇总,照常显示着,只走逐页读取(不建导出)重建一份带逐条的。
-    private func startFirstSync(upgrading: Bool = false) {
+    /// `.upgrade`:手上是旧格式的汇总,照常显示着,只走逐页读取(不建导出)重建一份带逐条的。`.rebuild`:手上那份照常显示着、
+    /// 尾段照常重数,同从头建一样先导出、不行再翻页,建成再换。
+    private func startFirstSync(mode: SyncMode = .fresh) {
         guard let ep = owner.endpoint else { return }
         let e = epoch
         let persists = owner.persists
         let limiter = owner.limiter
-        let allowExport = !upgrading && owner.allowsWrites(to: ep)
+        let allowExport = mode != .upgrade && owner.allowsWrites(to: ep)
         phase = .idle
         rateLimitedUntil = nil
+        rebuilding = mode == .rebuild
         syncTask = Task { [weak self] in
             var cp: Checkpoint?
             if persists {
@@ -451,12 +522,13 @@ final class ListenBrainzHistorySync: ObservableObject {
             guard let self else { return }
             let usable = cp?.user == ep.user.lowercased() && cp?.schema == Self.schema
             await self.runFirstSync(endpoint: ep, checkpoint: usable ? cp : nil, allowExport: allowExport,
-                                    upgrading: upgrading, limiter: limiter, epoch: e)
+                                    mode: mode, limiter: limiter, epoch: e)
         }
     }
 
-    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, allowExport: Bool, upgrading: Bool,
+    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, allowExport: Bool, mode: SyncMode,
                               limiter: ListenBrainzRateLimiter, epoch e: Int) async {
+        let upgrading = mode == .upgrade
         let user = ep.user.lowercased()
         var cp = checkpoint ?? Checkpoint(schema: Self.schema, user: user,
                                           cutoff: Int64(Date().timeIntervalSince1970 - ListenBrainzHistory.tailWindow),
@@ -485,20 +557,29 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
         guard e == epoch, !Task.isCancelled else { return }
         syncTask = nil
+        rebuilding = false
         guard var settled else {
-            // 重建旧格式没成:手上那份照用,下一轮再接着断点翻。
-            phase = upgrading && stored != nil ? .done : .failed
+            // 升级、自动重建没成:手上那份照用。升级下一轮接着断点翻;自动重建等 `minInterval` 过了、差额还在才再试。
+            phase = mode != .fresh && stored != nil ? .done : .failed
+            if mode == .rebuild {
+                watch.finished(succeeded: false)
+                saveCheckpoint(nil)
+                if let s = stored { save(s) }
+                logger.notice("listenbrainz: history rebuild failed, keeping the current history")
+            }
             return
         }
         applyDeletes(to: &settled, through: cp.cutoff)
         let s = Stored(schema: Self.schema, user: user, settled: settled, settledThrough: cp.cutoff, tail: .init(),
                        coveredThrough: nil, syncedAt: Date(), source: upgrading ? (stored?.source ?? source) : source)
+        if mode == .rebuild { watch.finished(succeeded: true) }
+        generation += 1
         stored = s
         saveCheckpoint(nil)
         publish(s)
         save(s, backingUpLegacy: upgrading)
         phase = .done
-        logger.notice("listenbrainz: history synced source=\(source, privacy: .public) upgrading=\(upgrading, privacy: .public) listens=\(settled.count, privacy: .public)")
+        logger.notice("listenbrainz: history synced source=\(source, privacy: .public) mode=\(String(describing: mode), privacy: .public) listens=\(settled.count, privacy: .public)")
         refreshTail(force: true)
     }
 
@@ -639,7 +720,112 @@ final class ListenBrainzHistorySync: ObservableObject {
         return req
     }
 
+    // MARK: - 早于尾段的变化
+
+    /// 本机删掉、服务端还没删的条数(`listen-count` 里还算着)。
+    private var heldDeleteCount: Int { ListenBrainzHistory.activeDeletes(deletes, now: Self.now()).count }
+
+    /// 尾段数完多久之内的本机汇总才拿来跟服务端比。
+    private static let observeFreshness: Int64 = 3600
+
+    /// 服务端 `listen-count` 的一次读数(没跟本机汇总对过账的原数)。隔 `RebuildWatch.confirmAfter` 两次都多出一大截,
+    /// 就后台重建一次(先导出、不行再翻页),手上那份照常用,建成再换。见 12 章决策 155。
+    func observeServerCount(_ serverCount: Int) {
+        guard debugPreview == nil, ready, detailReady, syncTask == nil, let s = stored, s.schema == Self.schema,
+              let covered = s.coveredThrough, Self.now() - covered < Self.observeFreshness else { return }
+        let local = listenCount
+        let held = heldDeleteCount
+        let now = Self.now()
+        let timing = owner.persists ? nil : debugRebuildTiming
+        var w = watch
+        let fire = w.observe(serverCount: serverCount, localCount: local, heldDeletes: held, now: now,
+                             confirmAfter: timing?.confirm ?? ListenBrainzHistory.RebuildWatch.confirmAfter,
+                             minInterval: timing?.interval ?? ListenBrainzHistory.RebuildWatch.minInterval)
+        lastObserved = (w.excess(serverCount: serverCount, localCount: local, heldDeletes: held),
+                        ListenBrainzHistory.RebuildWatch.threshold(localCount: local), serverCount)
+        let changed = w != watch
+        watch = w
+        guard fire, owner.endpoint != nil else {
+            if changed { save(s) }
+            return
+        }
+        watch.started(now: now, serverCount: serverCount)
+        save(s)
+        logger.notice("listenbrainz: history rebuild started server=\(serverCount, privacy: .public) local=\(local, privacy: .public) held=\(held, privacy: .public)")
+        startFirstSync(mode: .rebuild)
+    }
+
+    /// 补交了本机记录(时刻多半早于尾段):把 `[from, to]` 里定账那一截往回翻一遍,定账里缺的补上。跑着时又来的区间并成一段接着扫。
+    func rescan(from: Int64, to: Int64) {
+        guard from > 0, to >= from, debugPreview == nil, let s = stored, s.schema == Self.schema, s.settled.hasPlays else { return }
+        let hi = min(to, s.settledThrough)
+        guard from <= hi else { return }
+        if rescanTask != nil {
+            pendingRescan = (min(from, pendingRescan?.from ?? from), max(hi, pendingRescan?.to ?? hi))
+            return
+        }
+        guard syncTask == nil, let ep = owner.endpoint else { return }
+        let e = epoch
+        let g = generation
+        let limiter = owner.limiter
+        rescanTask = Task { [weak self] in
+            let result = await Self.collectRange(endpoint: ep, from: from, to: hi, limiter: limiter)
+            await self?.finishRescan(result, generation: g, epoch: e)
+        }
+    }
+
+    private nonisolated static func collectRange(endpoint: ListenBrainzEndpoint, from: Int64, to: Int64, limiter: ListenBrainzRateLimiter)
+        async -> Result<ListenBrainzHistory.RangeCollector, ListenBrainzStatsService.FetchError> {
+        var collector = ListenBrainzHistory.RangeCollector(from: from, to: to)
+        var maxTs: Int64? = collector.nextMaxTs
+        while let m = maxTs, !Task.isCancelled {
+            let url = ListenBrainzReadAPI.listensURL(root: endpoint.root, user: endpoint.user, count: ListenBrainzHistory.pageSize, maxTs: m)
+            switch await ListenBrainzStatsService.fetch(url, operation: "listens-history-rescan", limiter: limiter,
+                                                        parse: { ListenBrainzReadAPI.parseListens($0) }) {
+            case .success(let page): maxTs = collector.add(page.listens, requested: ListenBrainzHistory.pageSize)
+            case .failure(let e): return .failure(e)
+            }
+        }
+        return .success(collector)
+    }
+
+    private func finishRescan(_ result: Result<ListenBrainzHistory.RangeCollector, ListenBrainzStatsService.FetchError>,
+                              generation g: Int, epoch e: Int) {
+        rescanTask = nil
+        guard e == epoch else { return }
+        if g == generation, debugPreview == nil, var s = stored {
+            switch result {
+            case .success(let c):
+                deletes = ListenBrainzHistory.activeDeletes(deletes, now: Self.now())
+                let r = ListenBrainzHistory.mergeRescan(settled: s.settled, settledThrough: s.settledThrough, listens: c.listens,
+                                                        excluding: Set(deletes.map(\.id)), calendar: .current)
+                logger.notice("listenbrainz: history rescan pages=\(c.pages, privacy: .public) listens=\(c.listens.count, privacy: .public) added=\(r.added, privacy: .public) truncated=\(c.truncated, privacy: .public)")
+                if r.added > 0 {
+                    s.settled = r.settled
+                    stored = s
+                    publish(s)
+                    save(s)
+                }
+            case .failure:
+                logger.notice("listenbrainz: history rescan failed")
+            }
+        }
+        if let next = pendingRescan {
+            pendingRescan = nil
+            rescan(from: next.from, to: next.to)
+        }
+    }
+
     // MARK: - 调试
+
+    /// `debug/listenbrainz-rebuild?confirm=<秒>&interval=<秒>`:改自动重建的两次观测间隔、两次重建间隔;nil 交还。只在连着本机假服务器时生效。
+    func setDebugRebuildTiming(confirm: Int64?, interval: Int64?) {
+        guard let confirm, let interval else {
+            debugRebuildTiming = nil
+            return
+        }
+        debugRebuildTiming = (max(0, confirm), max(0, interval))
+    }
 
     /// `debug/listenbrainz-history?state=…`:当作这种状态来画,只改内存、不发请求;nil(`auto`)交还。
     func setDebugPreview(_ preview: ListenBrainzHistoryPreview?) {
@@ -663,6 +849,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
         syncTask?.cancel()
         syncTask = nil
+        rebuilding = false
         tailTask?.cancel()
         tailTask = nil
         rateLimitedUntil = nil
@@ -724,6 +911,25 @@ final class ListenBrainzHistorySync: ObservableObject {
             out["schema"] = s.schema
         }
         if let c = coveredThrough { out["coveredThrough"] = c }
+        var rebuild: [String: Any] = [
+            "rebuilding": rebuilding,
+            "running": watch.running ?? false,
+            "overSince": watch.overSince.map { $0 as Any } ?? NSNull(),
+            "lastStartedAt": watch.lastStartedAt.map { $0 as Any } ?? NSNull(),
+            "residual": watch.residual.map { $0 as Any } ?? NSNull(),
+            "heldDeletes": heldDeleteCount,
+            "rescanning": rescanTask != nil,
+        ]
+        if let o = lastObserved {
+            rebuild["server"] = o.server
+            rebuild["excess"] = o.excess
+            rebuild["threshold"] = o.threshold
+        }
+        if let t = debugRebuildTiming {
+            rebuild["debugConfirm"] = t.confirm
+            rebuild["debugInterval"] = t.interval
+        }
+        out["rebuild"] = rebuild
         if let until = rateLimitedUntil { out["rateLimitedUntil"] = ISO8601DateFormatter().string(from: until) }
         return out
     }

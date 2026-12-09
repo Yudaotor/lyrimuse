@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -246,11 +247,14 @@ func TestTopArtistsRelayPrefersAppLocalChart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	setup := func(t *testing.T, body string, mtime, histMtime time.Time) (*poller, digestEnv, *relaySink) {
+	setup := func(t *testing.T, body string, mtime, histMtime time.Time, histBody string) (*poller, digestEnv, *relaySink) {
 		useTopArtistSeams(t)
 		histPath := filepath.Join(t.TempDir(), "history.json")
 		if !histMtime.IsZero() {
-			if err := os.WriteFile(histPath, []byte(`{}`), 0o644); err != nil {
+			if histBody == "" {
+				histBody = `{}`
+			}
+			if err := os.WriteFile(histPath, []byte(histBody), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			if err := os.Chtimes(histPath, histMtime, histMtime); err != nil {
@@ -284,20 +288,25 @@ func TestTopArtistsRelayPrefersAppLocalChart(t *testing.T) {
 		mtime     time.Time
 		histMtime time.Time // 零值 = 没有收听历史文件
 		want      string
+		histBody  string
 	}{
-		{"App 缓存可用", string(sample), now, time.Time{}, local},
-		{"账号对不上", strings.Replace(string(sample), `"alice"`, `"bob"`, 1), now, time.Time{}, server},
-		{"版本不认得", strings.Replace(string(sample), `"chartsVersion": 5`, `"chartsVersion": 4`, 1), now, time.Time{}, server},
-		{"没有历史、文件太旧", string(sample), now.Add(-lbChartsCacheMaxAge - time.Hour), time.Time{}, server},
-		{"跟历史一起旧三天", string(sample), now.Add(-72 * time.Hour), now.Add(-72*time.Hour - time.Minute), local},
-		{"比历史旧半小时以内", string(sample), now.Add(-10 * time.Minute), now, local},
-		{"没跟上历史", string(sample), now.Add(-2 * time.Hour), now, server},
-		{"没有全部档", strings.Replace(string(sample), `"artists|overall"`, `"artists|12month"`, 1), now, time.Time{}, server},
-		{"读不了", `{`, now, time.Time{}, server},
+		{"App 缓存可用", string(sample), now, time.Time{}, local, ""},
+		{"账号对不上", strings.Replace(string(sample), `"alice"`, `"bob"`, 1), now, time.Time{}, server, ""},
+		{"版本不认得", strings.Replace(string(sample), `"chartsVersion": 5`, `"chartsVersion": 4`, 1), now, time.Time{}, server, ""},
+		{"没有历史、文件太旧", string(sample), now.Add(-lbChartsCacheMaxAge - time.Hour), time.Time{}, server, ""},
+		{"跟历史一起旧三天", string(sample), now.Add(-72 * time.Hour), now.Add(-72*time.Hour - time.Minute), local, ""},
+		{"比历史旧半小时以内", string(sample), now.Add(-10 * time.Minute), now, local, ""},
+		{"没跟上历史", string(sample), now.Add(-2 * time.Hour), now, server, ""},
+		{"历史只为盖到哪重写、内容两小时前换版", string(sample), now.Add(-2 * time.Hour), now, local,
+			fmt.Sprintf(`{"changedAt": %d}`, now.Add(-2*time.Hour-time.Minute).Unix())},
+		{"历史内容换版后缓存没跟上", string(sample), now.Add(-2 * time.Hour), now.Add(-3 * time.Hour), server,
+			fmt.Sprintf(`{"changedAt": %d}`, now.Add(-time.Hour).Unix())},
+		{"没有全部档", strings.Replace(string(sample), `"artists|overall"`, `"artists|12month"`, 1), now, time.Time{}, server, ""},
+		{"读不了", `{`, now, time.Time{}, server, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			p, env, sink := setup(t, c.body, c.mtime, c.histMtime)
+			p, env, sink := setup(t, c.body, c.mtime, c.histMtime, c.histBody)
 			p.topArtistsDigest(now, env)
 			if got := strings.Join(lbRelayPushed(t, sink), ","); got != c.want {
 				t.Fatalf("推送 = %q, want %q", got, c.want)

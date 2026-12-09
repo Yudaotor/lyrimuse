@@ -309,6 +309,10 @@ struct ListenBrainzStatsSection: View {
 
     private var historySubtitle: String {
         if history.rateLimitedUntil != nil { return L10n.t("请求过多，稍后将自动重试") }
+        if history.rebuilding, history.ready {
+            return String(format: L10n.plural("已同步 %@ 次收听", count: history.listenCount), history.listenCount.formatted())
+                + " · " + L10n.t("正在补入 ListenBrainz 上新增的收听")
+        }
         switch history.phase {
         case .exporting, .downloading: return L10n.t("正在导出收听历史")
         case .paging(let page, let total):

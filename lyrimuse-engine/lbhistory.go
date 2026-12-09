@@ -109,18 +109,35 @@ func (h *lbHistory) artistCountsBefore(at int64) map[string]int {
 // 合并歌手那一趟,还有同一版 10 分钟内不重算的节流。
 const lbChartsCacheHistorySlack = 30 * time.Minute
 
-// lbChartsCacheFresh:榜单缓存还能用。收听历史在时看缓存跟上了历史没有(缓存的修改时刻不早于历史的修改时刻减
+// lbChartsCacheFresh:榜单缓存还能用。收听历史在时看缓存跟上了历史没有(缓存的修改时刻不早于历史内容换版的时刻减
 // lbChartsCacheHistorySlack):App 停着时两份一起旧,缓存里的数仍是历史最新那一版算的,不按时长作废。历史不在(汇总还没建成、
-// App 退回服务端口径)时按 lbChartsCacheMaxAge。见 12 章决策 151。
+// App 退回服务端口径)时按 lbChartsCacheMaxAge。见 12 章决策 151、154。
 func lbChartsCacheFresh(cachePath, historyPath string, now time.Time) bool {
 	cache, err := os.Stat(cachePath)
 	if err != nil {
 		return false
 	}
 	if hist, err := os.Stat(historyPath); err == nil {
-		return !cache.ModTime().Before(hist.ModTime().Add(-lbChartsCacheHistorySlack))
+		return !cache.ModTime().Before(lbHistoryChangedAt(historyPath, hist.ModTime()).Add(-lbChartsCacheHistorySlack))
 	}
 	return now.Sub(cache.ModTime()) <= lbChartsCacheMaxAge
+}
+
+// lbHistoryChangedAt:收听历史内容最近一次换版的时刻(App 写的 changedAt)。App 没有新收听时只为推进 coveredThrough 重写文件,
+// 修改时刻跟着变、内容和榜单缓存都没变,所以有这个字段就以它为准;没有(或读不了)时用文件修改时刻 mod。
+func lbHistoryChangedAt(path string, mod time.Time) time.Time {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		noteFileErr("read", path, err)
+		return mod
+	}
+	var stored struct {
+		ChangedAt int64 `json:"changedAt"`
+	}
+	if json.Unmarshal(data, &stored) != nil || stored.ChangedAt <= 0 {
+		return mod
+	}
+	return time.Unix(stored.ChangedAt, 0)
 }
 
 // lbChartsCacheRow 是榜单缓存里的一行。歌手行 ArtistNames 是并进这一行的各种署名;歌曲、专辑行 Detail 是歌手。

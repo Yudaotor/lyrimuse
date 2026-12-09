@@ -2498,6 +2498,7 @@
 "正在获取授权令牌…" = "Autorisierungstoken wird angefordert …";
 "正在补交…" = "Wird nachgetragen …";
 "正在补交（%1$@/%2$@）" = "Wird nachgetragen (%1$@/%2$@)";
+"正在补入 ListenBrainz 上新增的收听" = "Neue Wiedergaben von ListenBrainz werden übernommen";
 "正在解析收听次数" = "Wiedergabezahl wird noch ermittelt";
 "正在记录" = "Wird gescrobbelt";
 "正在读取其余歌曲…" = "Rest wird geladen …";

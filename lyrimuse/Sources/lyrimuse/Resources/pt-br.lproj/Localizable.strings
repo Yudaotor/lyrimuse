@@ -2498,6 +2498,7 @@
 "正在获取授权令牌…" = "Solicitando token de autorização…";
 "正在补交…" = "Enviando pendentes…";
 "正在补交（%1$@/%2$@）" = "Enviando pendentes (%1$@/%2$@)";
+"正在补入 ListenBrainz 上新增的收听" = "Adicionando novas reproduções do ListenBrainz";
 "正在解析收听次数" = "A contagem de reproduções ainda está sendo calculada";
 "正在记录" = "Fazendo scrobble";
 "正在读取其余歌曲…" = "Carregando o restante…";

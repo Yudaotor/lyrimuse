@@ -2498,6 +2498,7 @@
 "正在获取授权令牌…" = "Requesting authorization token…";
 "正在补交…" = "Backfilling…";
 "正在补交（%1$@/%2$@）" = "Backfilling (%1$@/%2$@)";
+"正在补入 ListenBrainz 上新增的收听" = "Adding new listens from ListenBrainz";
 "正在解析收听次数" = "Play count is still being resolved";
 "正在记录" = "Scrobbling now";
 "正在读取其余歌曲…" = "Loading the rest…";

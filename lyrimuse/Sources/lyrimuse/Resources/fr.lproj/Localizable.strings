@@ -2498,6 +2498,7 @@
 "正在获取授权令牌…" = "Demande du jeton d’autorisation…";
 "正在补交…" = "Rattrapage…";
 "正在补交（%1$@/%2$@）" = "Rattrapage (%1$@/%2$@)";
+"正在补入 ListenBrainz 上新增的收听" = "Ajout des nouvelles écoutes de ListenBrainz";
 "正在解析收听次数" = "Nombre d’écoutes en cours de calcul";
 "正在记录" = "Scrobble en cours";
 "正在读取其余歌曲…" = "Chargement du reste…";
