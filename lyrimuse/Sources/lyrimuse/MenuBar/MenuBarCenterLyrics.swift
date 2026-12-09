@@ -225,9 +225,10 @@ final class MenuBarOccupancy {
 
     private func readFrontMenus() {
         guard active, AXIsProcessTrusted(), let app = NSWorkspace.shared.frontmostApplication else { return }
-        let pid = app.processIdentifier
         let generation = generation
         queue.async { [weak self] in
+            // 进程号也在后台读:读它要同步等系统服务(04 章决策 130)。
+            let pid = app.processIdentifier
             // 读失败沿用上一次的读数,同上。
             guard let frames = Self.menuBarFrames(pid: pid) else { return }
             DispatchQueue.main.async {

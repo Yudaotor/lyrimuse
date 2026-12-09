@@ -2668,6 +2668,10 @@ func runMenuBarTests() {
                     && sourceHas(center, "guard let frames = Self.menuBarFrames(pid: pid) else { return }")
                     && sourceHas(center, "if error == .attributeUnsupported || error == .noValue { return [] }"), true,
                     "菜单栏正中: 读两侧超时、出错沿用上一次的读数,不当成没有图标;没有那一栏才是空")
+        let frontMenus = sourceBody("private func readFrontMenus()", in: center)
+        expectEqual(sourceHas(sourceBody("queue.async", in: frontMenus), "let pid = app.processIdentifier")
+                    && sourceCount(frontMenus, ".processIdentifier") == 1, true,
+                    "菜单栏正中: 前台 App 的进程号在后台队列上读,主线程只拿对象")
         let item = src("MenuBarStatusItem.swift")
         expectEqual(sourceHas(item, "let centerScreens = centerWanted ? MenuBarCenterLyrics.targetScreens() : []")
                     && sourceHas(item, "MenuBarOccupancy.shared.setActive(\n!centerScreens.isEmpty && !screensHidden && (lyricsActive || centerLyrics.isShowing))\nif !centerScreens.isEmpty {")
