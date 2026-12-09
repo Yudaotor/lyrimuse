@@ -437,6 +437,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 没带按内置;`own` 即个人 key 和内置 key 都被拒。只改 App 内存里那一份:不写结论文件、不碰引擎,打卡照常。
         /// true = 被拒,false = 能用(`fallback` 为真 = 个人 key 被拒、改用内置的),nil = auto。
         case lastfmReads(rejected: Bool?, key: String? = nil, fallback: Bool = false)
+        /// 统计服务当作没有 Last.fm 凭据(只连 ListenBrainz 的样子),不改配置、不断开账号、打卡照常
+        /// (`debug/lastfm-credentials?state=none|auto`,`auto` = 交还)。只改 App 内存里那一份。true = 当作没有。
+        case lastfmCredentials(hidden: Bool)
         /// 账号卡当作内置 Last.fm key 已开通 / 未开通 Pro,不看查到的结论、不去查(`debug/lastfm-builtin-pro?state=pro|free|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 已开通,false = 未开通,nil = auto。
         case lastfmBuiltinPro(pro: Bool?)
@@ -1828,6 +1831,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.lastfmReads(rejected: nil))
             default: return nil
             }
+        case ("debug", "/lastfm-credentials"):
+            switch value("state")?.lowercased() {
+            case "none": self = .debug(.lastfmCredentials(hidden: true))
+            case "auto": self = .debug(.lastfmCredentials(hidden: false))
+            default: return nil
+            }
         case ("debug", "/lastfm-builtin-pro"):
             switch value("state")?.lowercased() {
             case "pro": self = .debug(.lastfmBuiltinPro(pro: true))
@@ -2692,6 +2701,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 let state = rejected == false && fallback ? "fallback" : rejected.map { $0 ? "rejected" : "ok" } ?? "auto"
                 components.queryItems = [URLQueryItem(name: "state", value: state)]
                 if rejected == true, let key { components.queryItems?.append(URLQueryItem(name: "key", value: key)) }
+            case let .lastfmCredentials(hidden):
+                components.path = "/lastfm-credentials"
+                components.queryItems = [URLQueryItem(name: "state", value: hidden ? "none" : "auto")]
             case let .lastfmBuiltinPro(pro):
                 components.path = "/lastfm-builtin-pro"
                 components.queryItems = [URLQueryItem(name: "state", value: pro.map { $0 ? "pro" : "free" } ?? "auto")]

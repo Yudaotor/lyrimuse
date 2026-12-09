@@ -230,12 +230,19 @@ func runListenBrainzChartBuildChecks() {
         let engine = (try? String(contentsOf: root.deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse-engine/topartistscli.go"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(charts, "ProcessRunner.run(enginePath, [\"top-artists\", \"-stdin\", \"-limit\", String(ChartVisibleRows.fetchLimit)],")
-                    && sourceHas(charts, "Self.mergedArtistEntries(current: current, previous: previousRows, enginePath: enginePath)")
+                    && sourceHas(charts, "Self.mergedArtistEntries(current: current, previous: previousRows, names: naming.names, index: naming.index,")
                     && sourceHas(engine, "fromStdin := fs.Bool(\"stdin\", false,")
                     && sourceHas(engine, "buckets, ranks := mergeTopArtistsPeriod(r.entries, r.previous,")
                     && sourceHas(engine, "return mergeTopArtistsPeriodCanonical(entries, nil, previous, nil, comparePrevious, limit, resolve)")
                     && sourceHas(engine, "buckets, ranks := mergeTopArtistsPeriodCanonical(entries, canonical, previous, previousCanonical,"), true,
                     "歌手合并: ListenBrainz 歌手榜交给引擎 -stdin,跟 Last.fm 歌手榜走同一个合并函数")
+        // 服务端口径(收听历史没建成时)同样按「全部」档定名、带规范名,各档同名(12 章决策 141、142)。
+        let naming = sourceBody("private func serverArtistNaming(key: String)", in: charts)
+        expectEqual(sourceHas(naming, "let names = key == overallKey ? nil : overall.map { Array($0.prefix(ListenBrainzStats.artistPoolCount)) }")
+                    && sourceHas(naming, "rows: [overall ?? [], serverRows[key] ?? []])")
+                    && sourceHas(naming, "if overall == nil, key != overallKey { fetchServerChart(kind: .artists, period: .overall) }")
+                    && sourceHas(charts, "for (k, pool) in artistPools where k != key { remergeServerArtists(key: k, pool: pool) }"), true,
+                    "歌手合并: 服务端口径也带全部档定名池和规范名,全部档晚到时其它档重并")
         expectEqual(sourceHas(charts, "ListenBrainzStats.ChartArtist(name: $0.name, mbid: $0.mbid, names: $0.artistNames ?? [], mbids: $0.artistMBIDs ?? [])")
                     && sourceHas(charts, "for (k, v) in cache.charts where charts[k] == nil && mergedCurrent {"), true,
                     "歌手合并: 展开按合并后的各写法归歌;缓存口径版本也管歌手榜")

@@ -218,9 +218,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 启动后把 Last.fm 信息页那批小图(头像/封面)提前解码进内存:那一页是用户点进
         // 设置才打开的,启动到点进去之间有充足的空窗,预热完再打开就不会闪占位符了
         // (触发点是 LastfmStatsService 首次实例化 → 后台读快照 → applySnapshot → prewarm)。
-        // 延后 3 秒,不跟启动本身抢资源;没连 Last.fm 的话快照读回来直接丢掉。
+        // 延后 3 秒,不跟启动本身抢资源;没连 Last.fm 的话快照读回来直接丢掉。经共用的 hub 实例化:两边的服务一起起来,
+        // 跟本机缓存的 5 秒那拍挂在 hub 上,只连 ListenBrainz 时也要走。
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            _ = LastfmStatsService.shared
+            _ = ListeningStatsHub.shared
         }
         // 系统默认的 .help(_:) 悬浮提示延迟(NSInitialToolTipDelay,大约 1~1.5 秒)
         // 太长,容易被误以为悬浮提示没工作。这个值是 AppKit 从本 App 自己的 UserDefaults

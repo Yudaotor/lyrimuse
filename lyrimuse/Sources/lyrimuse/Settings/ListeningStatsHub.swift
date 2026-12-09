@@ -188,6 +188,7 @@ final class ListeningStatsHub: ObservableObject {
 
     private var subscriptions: Set<AnyCancellable> = []
     private var recomputeScheduled = false
+    private var cacheTimer: Timer?
 
     private init() {
         lastfm = LastfmStatsService.shared
@@ -202,6 +203,18 @@ final class ListeningStatsHub: ObservableObject {
         AppSettings.shared.$listeningStatsSource
             .sink { [weak self] _ in self?.scheduleRecompute() }
             .store(in: &subscriptions)
+        startCacheTimer()
+    }
+
+    /// 5 秒一拍跟本机缓存:别名表两边共用,只连 ListenBrainz 也要跟(`LastfmStatsService.refreshLocalCachesOnAdvance`
+    /// 自己分哪些要 Last.fm 凭据)。别挂回 Last.fm 那份的定时器上:那边按凭据早退。见 12 章决策 142。
+    private func startCacheTimer() {
+        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.lastfm.refreshLocalCachesOnAdvance() }
+        }
+        t.tolerance = 2
+        RunLoop.main.add(t, forMode: .common)
+        cacheTimer = t
     }
 
     /// 当前那一份;两个都没连时 nil。

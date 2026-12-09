@@ -156,10 +156,7 @@ final class LastfmStatsService: ObservableObject {
 
     private func startFeedWatcher() {
         let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.pollFeedFile()
-                self?.refreshLocalCoversOnCacheAdvance()
-            }
+            Task { @MainActor in self?.pollFeedFile() }
         }
         t.tolerance = 2 // 差几秒无所谓,让系统合并唤醒
         RunLoop.main.add(t, forMode: .common)
@@ -186,7 +183,9 @@ final class LastfmStatsService: ObservableObject {
          "feedNowPlaying": lastFeed?.nowPlaying.map { $0.title as Any } ?? NSNull(),
          "recentRows": recent.count,
          "keyRejected": ["byRequest": keyRejectedByRequest, "byEngine": engineReadBlock.blocked, "builtin": builtinKeyRejected],
-         "familyIndex": familyIndexDebugState]
+         "familyIndex": familyIndexDebugState,
+         "localAliases": ["revision": localAliasRevision, "refreshes": localAliasRefreshes, "applied": localAliasesApplied, "titleFormsLoaded": titleFormsLoaded,
+                          "credentialsHidden": debugCredentialsHidden]]
     }
 
     /// 写法族索引有几族、几条写法、一份跟族内顺序无关的摘要(FNV-1a,按「族键 + 族内各写法的次数键」排序后算),后台是否正在建。
@@ -2505,6 +2504,7 @@ final class LastfmStatsService: ObservableObject {
     /// 变了,`true`:重建族并把受影响写法的次数标过期 —— 族的成员变了,合并总数必然变,旧值照显、
     /// 后台重取,见 stalePlayCountKeys)。
     private func refreshLocalAliases(rebuildFamilies: Bool) {
+        localAliasRefreshes &+= 1
         if let ready = EnrichCacheReader.localAliasTablesIfComputed {
             applyLocalAliases(ready, rebuildFamilies: rebuildFamilies)
             return
@@ -2963,11 +2963,15 @@ final class LastfmStatsService: ObservableObject {
 
     // MARK: - 凭据
 
+    /// `debug/lastfm-credentials?state=none` 盖着时统计服务当作没有 Last.fm 凭据,配置不动。
+    var debugCredentialsHidden = false
+
     /// 用户名以**授权返回的**为准(scrobbleUsername),空了才退回手填时代的 lastfmUser
     /// —— 跟卡片头部"已连接:X"的展示优先级一致,别反过来排:两个字段都有值且不同时,
     /// 头部显示 A、下面统计的却是 B 的账号。
     /// Key 优先账号卡那把,退回老的只读 Key,再经 `LastfmAppKeys.readKey` 挑(没填或被拒时用内置的),同引擎侧 lastfmBridgeAPIKey()。
     private var credentials: (user: String, key: String)? {
+        guard !debugCredentialsHidden else { return nil }
         let c = ConfigStore.shared
         let user = c.lastfmScrobbleUsername.isEmpty ? c.lastfmUser : c.lastfmScrobbleUsername
         let key = LastfmAppKeys.readKey(own: c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey)
@@ -3183,23 +3187,42 @@ final class LastfmStatsService: ObservableObject {
     private var localCoversStamp: EnrichCacheReader.ContentVersion?
     private let cacheDiskReads = SingleFlightBackgroundRead<EnrichCacheReader.DiskState>()
 
-    /// 本机缓存的已解码版本推进了(App 刚启动那一轮解码完、引擎补上了封面)就重算本机封面兜底。挂在 5 秒的
-    /// feed 定时器上:设置页统计卡那一拍是 2 分钟一次,歌词窗口的停播页、榜单单独开着、又停着播时 feed 不再变化,
-    /// 没有别的入口推动重算,本机补的封面会一直灰着。缓存那几份文件的状态在后台取好再交给读取器,主线程不碰盘
-    /// (14 章决策 252);版本没变只是一次比较。
-    private func refreshLocalCoversOnCacheAdvance() {
-        guard credentials != nil else { return }
+    /// 本机缓存推进了就跟上:别名表(「第 N 次」、榜单合并、ListenBrainz 写法族都读)两边共用,只要套用过就跟,不看 Last.fm 凭据;
+    /// 本机封面兜底、平台链接只给 Last.fm 那份,要有凭据。由 `ListeningStatsHub` 5 秒一拍调:设置页统计卡那一拍是 2 分钟一次,
+    /// 歌词窗口的停播页、榜单单独开着、又停着播时 feed 不再变化,没有别的入口推动重算。缓存那几份文件的状态在后台取好再交给读取器,
+    /// 主线程不碰盘(14 章决策 252);版本没变只是一次比较。见 12 章决策 142。
+    func refreshLocalCachesOnAdvance() {
+        guard credentials != nil || localAliasesApplied else { return }
         let hint = EnrichCacheReader.diskHint
         cacheDiskReads.start(read: { EnrichCacheReader.readDiskState(hint: hint) }) { [weak self] disk in
             EnrichCacheReader.withDiskState(disk) {
-                guard let self, self.credentials != nil else { return }
-                if let change = EnrichCacheReader.dropAliasTablesIfSidecarsMoved(), self.titleFormsLoaded {
+                guard let self else { return }
+                if let change = EnrichCacheReader.dropAliasTablesIfSidecarsMoved(), self.localAliasesFollowCache {
                     self.scheduleLocalAliasRefreshAfterCacheChange(immediately: change == .rewrites)
+                }
+                guard self.credentials != nil else {
+                    self.refreshLocalAliasesIfCacheAdvanced()
+                    return
                 }
                 guard EnrichCacheReader.decodedContentVersion != self.localCoversStamp else { return }
                 self.refreshLocalCoversIfCacheChanged()
             }
         }
+    }
+
+    /// 别名表要跟着本机缓存重推:Last.fm 写法索引读过,或 ListenBrainz 收听历史已经套用过一版。
+    private var localAliasesFollowCache: Bool { titleFormsLoaded || localAliasesApplied }
+
+    /// 没连 Last.fm 时只跟别名表:读取器已解码的版本推进了(引擎补了歌名、歌手别名)就排一次节流的重推。不推动解码、
+    /// 不算封面兜底和平台链接;读取器靠歌词那条路推进。
+    private var localAliasCacheStamp: EnrichCacheReader.ContentVersion?
+    private func refreshLocalAliasesIfCacheAdvanced() {
+        guard localAliasesApplied, EnrichCacheReader.hasDecodedEntries else { return }
+        let stamp = EnrichCacheReader.decodedContentVersion
+        guard stamp != localAliasCacheStamp else { return }
+        let first = localAliasCacheStamp == nil
+        localAliasCacheStamp = stamp
+        if !first { scheduleLocalAliasRefreshAfterCacheChange() }
     }
 
     /// 本机缓存变了就重算本机封面兜底表。
@@ -3231,7 +3254,7 @@ final class LastfmStatsService: ObservableObject {
         // 同一份缓存还派生第三层歌名别名:引擎刚给某首英文名的歌解析出跟
         // 中文名同一个网易云 id,这一拍就该并族、次数标过期,不等下次启动。写法索引没加载时
         // 不动 —— loadTitleForms 自己会在建族前灌一次。
-        if titleFormsLoaded { scheduleLocalAliasRefreshAfterCacheChange() }
+        if localAliasesFollowCache { scheduleLocalAliasRefreshAfterCacheChange() }
     }
 
     /// 缓存变化触发的别名重算,节流到 `localAliasRefreshInterval` 一次。
@@ -3247,7 +3270,7 @@ final class LastfmStatsService: ObservableObject {
             pendingLocalAliasRefresh?.cancel()
             pendingLocalAliasRefresh = nil
             lastLocalAliasRefreshAt = now
-            refreshLocalAliases(rebuildFamilies: true)
+            refreshLocalAliases(rebuildFamilies: titleFormsLoaded)
             return
         }
         guard pendingLocalAliasRefresh == nil else { return }
@@ -3256,9 +3279,9 @@ final class LastfmStatsService: ObservableObject {
             try? await Task.sleep(for: .seconds(wait))
             guard let self, !Task.isCancelled else { return }
             self.pendingLocalAliasRefresh = nil
-            guard self.titleFormsLoaded else { return }
+            guard self.localAliasesFollowCache else { return }
             self.lastLocalAliasRefreshAt = Date()
-            self.refreshLocalAliases(rebuildFamilies: true)
+            self.refreshLocalAliases(rebuildFamilies: self.titleFormsLoaded)
         }
     }
 
@@ -3272,6 +3295,8 @@ final class LastfmStatsService: ObservableObject {
         refreshLocalAliases(rebuildFamilies: titleFormsLoaded)
     }
     private var lastLocalAliasRefreshAt: Date?
+    /// 别名表重算排过几次(表没变时不加 `localAliasRevision`),`debug/state` 用。
+    private var localAliasRefreshes = 0
     private var pendingLocalAliasRefresh: Task<Void, Never>?
 
     /// 「歌手来自哪里」卡的数据(引擎 artistregions.go 写,`ArtistRegions`),键是 Last.fm 时段名。只读。

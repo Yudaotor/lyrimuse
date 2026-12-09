@@ -1232,6 +1232,11 @@ func runDeepLinkTests() {
                      .debug(.lastfmReads(rejected: false, fallback: true)),
                      .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil))],
                     "debug: Last.fm 只读请求当作被拒(哪一把)/ 个人 key 被拒改用内置的 / 能用 / 交还")
+        expectEqual([link("lyrimuse://debug/lastfm-credentials?state=None"), link("lyrimuse://debug/lastfm-credentials?state=auto")],
+                    [.debug(.lastfmCredentials(hidden: true)), .debug(.lastfmCredentials(hidden: false))],
+                    "debug: Last.fm 凭据当作没有 / 交还")
+        expectEqual(link("lyrimuse://debug/lastfm-credentials?state=off") == nil && link("lyrimuse://debug/lastfm-credentials") == nil, true,
+                    "debug: Last.fm 凭据认不出的、没带都不认")
         expectEqual(link("lyrimuse://debug/lastfm-reads?state=pro") == nil && link("lyrimuse://debug/lastfm-reads") == nil
                     && link("lyrimuse://debug/lastfm-reads?state=rejected&key=other") == nil, true,
                     "debug: 只读请求状态 / key 认不出的、没带都不认")
@@ -2010,6 +2015,7 @@ func runDeepLinkTests() {
             .debug(.lastfmReads(rejected: true, key: "builtin")), .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil)),
             .debug(.lastfmReads(rejected: false, fallback: true)),
             .debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil)),
+            .debug(.lastfmCredentials(hidden: true)), .debug(.lastfmCredentials(hidden: false)),
             .debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil)),
             .debug(.lastfmUnverifiable(action: "submit")), .debug(.lastfmUnverifiable(action: "dry-run")),
             .debug(.lastfmUnverifiable(action: "refresh")), .debug(.lastfmUnverifiable(action: "preview-left")),

@@ -175,4 +175,41 @@ public enum ListenBrainzLocalCharts {
                                          artistMBIDs: e.artistMBIDs, credits: r.credits)
         }
     }
+
+    // MARK: - 补号表落盘
+
+    /// 落盘的服务端补号行:只留补 MBID、封面、规范名、录音 MBID 用得上的字段。重启后不等服务端那份回来,本机算的榜就带得上。
+    public struct StoredRow: Codable, Equatable, Sendable {
+        public let name: String
+        public let artist: String
+        public let mbid: String?
+        public let caa: String?
+        public let artistMBIDs: [String]?
+
+        public init(_ r: ListenBrainzStats.Row) {
+            name = r.name
+            artist = r.artist
+            mbid = r.mbid
+            caa = r.caaReleaseMBID
+            artistMBIDs = r.artistMBIDs.isEmpty ? nil : r.artistMBIDs
+        }
+
+        public var row: ListenBrainzStats.Row {
+            ListenBrainzStats.Row(name: name, artist: artist, count: 0, mbid: mbid, caaReleaseMBID: caa, artistMBIDs: artistMBIDs ?? [])
+        }
+    }
+
+    /// 一种统计手上各档的原始行(优先的在前)接上回落盘的那份,只收带 MBID 或封面的行,按署名 + 名称去重(先见到的为准),
+    /// 最多 `limit` 行。按这份查 `serverIndex`、对录音 MBID,跟按原来几份依次查结果一样。
+    public static func storedServerRows(_ lists: [[ListenBrainzStats.Row]], previous: [StoredRow], limit: Int) -> [StoredRow] {
+        var seen: Set<String> = []
+        var out: [StoredRow] = []
+        func add(_ r: StoredRow) {
+            guard out.count < limit, r.mbid != nil || r.caa != nil, seen.insert(r.artist + "\u{1F}" + r.name).inserted else { return }
+            out.append(r)
+        }
+        for rows in lists { for r in rows { add(StoredRow(r)) } }
+        for r in previous { add(r) }
+        return out
+    }
 }

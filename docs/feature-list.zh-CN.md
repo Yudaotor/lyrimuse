@@ -794,7 +794,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 
 ### 同步到 ListenBrainz
 
-每次播放基于同一份播放状态分别发送到 Last.fm 和 ListenBrainz，两边记录一致。还可将 iPhone 通过 Last.fm 记录的播放导入 ListenBrainz。ListenBrainz 页还显示今天、近 7 天和累计的收听数，以及带封面的最近收听。跟 Last.fm 页一样，点一行打开它的录音页，连续听同一首会折成一行，右键可在播放器 App 中打开或播放。还可在 ListenBrainz 上喜欢歌曲、查看当前歌曲是第几次收听，并按全部历史显示收听热力图。还有本周、本月、今年和全部的常听歌手、专辑、歌曲榜单，以及收听时段、歌手地区和那年今日，跟 Last.fm 页是同一套。可按播放器选择哪些提交到 ListenBrainz（跟 Last.fm 各一份），补交本机记下的收听，并在 ListenBrainz 已连接 Spotify 或正从 Last.fm 导入时提示重复记录。提交时机和短于 30 秒的曲目跟 Last.fm 各设一份；默认附上 MusicBrainz 的录音与歌手 ID、去掉「- Single」等后缀，也可按原样或按 MusicBrainz 的写法发送。可暂停提交，期间的收听记在本机，之后可补交。「第 N 次」点开可看每次收听的日期，右键可删除一条收听；ListenBrainz 不再导入 Spotify 而这里又排除了 Spotify 时会提醒。位于「关联平台」中。
+每次播放基于同一份播放状态分别发送到 Last.fm 和 ListenBrainz，两边记录一致。还可将 iPhone 通过 Last.fm 记录的播放导入 ListenBrainz。ListenBrainz 页还显示今天、近 7 天和累计的收听数，以及带封面的最近收听。跟 Last.fm 页一样，点一行打开它的录音页，连续听同一首会折成一行，右键可在播放器 App 中打开或播放。还可在 ListenBrainz 上喜欢歌曲、查看当前歌曲是第几次收听，并按全部历史显示收听热力图。还有近 7 天、近 30 天、近一年和全部的常听歌手、专辑、歌曲榜单，以及收听时段、歌手地区和那年今日，跟 Last.fm 页是同一套；榜单和收听时段由本机按收听历史、照 Last.fm 的口径算。可按播放器选择哪些提交到 ListenBrainz（跟 Last.fm 各一份），补交本机记下的收听，并在 ListenBrainz 已连接 Spotify 或正从 Last.fm 导入时提示重复记录。提交时机和短于 30 秒的曲目跟 Last.fm 各设一份；默认附上 MusicBrainz 的录音与歌手 ID、去掉「- Single」等后缀，也可按原样或按 MusicBrainz 的写法发送。可暂停提交，期间的收听记在本机，之后可补交。「第 N 次」点开可看每次收听的日期，右键可删除一条收听；ListenBrainz 不再导入 Spotify 而这里又排除了 Spotify 时会提醒。没连账号时，页面列出连上后能做什么；补交前可点「查看…」看会交哪几首。位于「关联平台」中。
 
 - 默认关闭
 - 设置位置：ListenBrainz › 账号信息

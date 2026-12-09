@@ -917,6 +917,9 @@ enum DebugDeepLinks {
             })
             let state = fallback ? "fallback" : rejected.map { $0 ? "rejected" : "ok" } ?? "auto"
             logger.notice("debug lastfm reads override=\(state, privacy: .public) key=\(key ?? "-", privacy: .public)")
+        case let .lastfmCredentials(hidden):
+            LastfmStatsService.shared.debugCredentialsHidden = hidden
+            logger.notice("debug lastfm credentials hidden=\(hidden, privacy: .public)")
         case let .lastfmBuiltinPro(pro):
             LastfmMirrorStatusWatcher.shared.setBuiltinProDebugOverride(pro: pro)
             logger.notice("debug lastfm builtin pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")

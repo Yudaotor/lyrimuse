@@ -128,6 +128,30 @@ func runListenBrainzLocalChartsChecks() {
                     "补 MBID: 专辑按专辑族键查(再版尾巴不算)")
     }
 
+    // ---- 补号表落盘:重启后不开页面,本机算的榜照样带 MBID、封面(12 章决策 142) ----
+    do {
+        let overall = [ListenBrainzStats.Row(name: "晴天", artist: "周杰倫", count: 9, mbid: "rec-1", caaReleaseMBID: "rel-1",
+                                             artistMBIDs: ["art-1"], credits: ["周杰倫"]),
+                       ListenBrainzStats.Row(name: "No ID", artist: "Nobody", count: 3)]
+        let week = [ListenBrainzStats.Row(name: "晴天", artist: "周杰倫", count: 2, mbid: "rec-x"),
+                    ListenBrainzStats.Row(name: "稻香", artist: "周杰伦", count: 1, caaReleaseMBID: "rel-2")]
+        let old = [L.StoredRow(ListenBrainzStats.Row(name: "以前", artist: "某人", count: 1, mbid: "rec-old"))]
+        let stored = L.storedServerRows([overall, week], previous: old, limit: 10)
+        expectEqual(stored.map(\.name), ["晴天", "稻香", "以前"], "补号表落盘: 只收带 MBID 或封面的行,同署名同名先见到的为准,上回的接在后面")
+        expectEqual(L.storedServerRows([overall, week], previous: old, limit: 2).map(\.name), ["晴天", "稻香"], "补号表落盘: 按条数封顶,手上的优先")
+        let data = (try? JSONEncoder().encode(stored)) ?? Data()
+        let reloaded = ((try? JSONDecoder().decode([L.StoredRow].self, from: data)) ?? []).map(\.row)
+        expectEqual(reloaded.first.map { [$0.mbid ?? "", $0.caaReleaseMBID ?? "", $0.artistMBIDs.joined()] }, ["rec-1", "rel-1", "art-1"],
+                    "补号表落盘: 往返后 MBID、封面、署名 MBID 都在")
+        let local = [ListenBrainzStats.Row(name: "晴天", artist: "周杰伦", count: 5), ListenBrainzStats.Row(name: "稻香", artist: "周杰伦", count: 4)]
+        let fresh = L.serverIndex(kind: "tracks", rows: [overall, week])
+        let restarted = L.serverIndex(kind: "tracks", rows: [reloaded])
+        expectEqual(L.withMBIDs(local, kind: "tracks", index: restarted).map { "\($0.mbid ?? "-")/\($0.caaReleaseMBID ?? "-")" },
+                    L.withMBIDs(local, kind: "tracks", index: fresh).map { "\($0.mbid ?? "-")/\($0.caaReleaseMBID ?? "-")" },
+                    "补号表落盘: 重启后只有落盘那份,本机行补到的 MBID、封面跟服务端那份在手时一样")
+        expectEqual(L.withMBIDs(local, kind: "tracks", index: restarted).first?.mbid, "rec-1", "补号表落盘: 重启后本机行带 MBID")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -161,6 +185,24 @@ func runListenBrainzLocalChartsChecks() {
                     true, "本机算榜: 服务端只取当期补 MBID,不取上一期和收听合计")
         expectEqual(sourceHas(sourceBody("private func finishChart(", in: model), "if localMode {\n            loading.remove(key)"), true,
                     "本机算榜: 服务端回来的统计不盖本机算的榜")
+        let apply = sourceBody("private func apply(_ cache: Cache?, user: String, epoch e: Int) {", in: model)
+        expectEqual(sourceHas(model, "var serverRows: [String: [ListenBrainzLocalCharts.StoredRow]]?")
+                    && sourceHas(model, "serverRows: storedServerRows.isEmpty ? nil : storedServerRows)")
+                    && sourceHas(apply, "for (k, v) in cache.serverRows ?? [:] where storedServerRows[k] == nil && !v.isEmpty {")
+                    && sourceHas(apply, "for key in Set(localStamps.keys).union(charts.keys) { refreshLocal(key: key, force: restored || localStamps[key] == nil) }"),
+                    true, "补号表落盘: 存进榜单缓存,读回后缓存里的榜立刻按它重算(停播页、灵动岛读的就是这份)")
+        expectEqual(sourceHas(sourceBody("private func serverLists(_ kind: ListeningChartKind) -> [[ListenBrainzStats.Row]] {", in: model),
+                              "+ [(storedServerRows[kind.rawValue] ?? []).map(\\.row)]")
+                    && sourceHas(model, "server: serverLists(kind),") && sourceHas(model, "serverTracks: serverLists(.tracks),")
+                    && sourceHas(sourceBody("private func finishChart(", in: model), "storeServerRows(kind: kind)"), true,
+                    "补号表落盘: 本机算榜补号垫上落盘那份,服务端回来就换新")
+        expectEqual(sourceHas(sourceBody("func historyChanged() {", in: model), "prefetchServerRowsIfMissing()")
+                    && sourceHas(sourceBody("private func prefetchServerRowsIfMissing() {", in: model),
+                                 "fetchServerChart(kind: kind, period: .overall)"), true,
+                    "补号表落盘: 一种统计一份补号行都没有时后台取一次全部档,不等界面点到")
+        expectEqual(sourceHas(sourceBody("private func prefetchServerRowsIfMissing() {", in: model),
+                              "if kinds.contains(.artists) { kinds.insert(.tracks) }"), true,
+                    "补号表落盘: 手上有歌手榜就连歌曲统计一起补(歌手展开行的录音 MBID)")
         expectEqual(sourceHas(sourceBody("func historyIndexChanged() {", in: service), "chartsModel.historyChanged()"), true,
                     "本机算榜: 汇总换版就重算")
         expectEqual(sourceHas(service, "func chartPeriodName(_ period: ListeningChartPeriod) -> String { chartsModel.localMode ? period.displayName : period.naturalName }")

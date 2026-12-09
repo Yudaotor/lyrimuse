@@ -213,7 +213,7 @@ func runMainThreadIOTests() {
         }
         expectEqual(sourceHas(poll, "defer { self.finishPoll() if let diskScope { EnrichCacheReader.leaveDiskState(diskScope) } }"), true,
                     "播放轮询(契约): 收尾(含 finishPoll)之后才退出,任何一条 return 都退得出来")
-        let stats = sourceBody("private func refreshLocalCoversOnCacheAdvance()", in: app("Settings/LastfmStatsService.swift"))
+        let stats = sourceBody("func refreshLocalCachesOnAdvance()", in: app("Settings/LastfmStatsService.swift"))
         expectEqual(sourceHas(stats, "cacheDiskReads.start(read: { EnrichCacheReader.readDiskState(hint: hint) })")
                     && sourceHas(stats, "EnrichCacheReader.withDiskState(disk) {")
                     && !sourceHas(stats.components(separatedBy: "cacheDiskReads.start").first ?? "", "EnrichCacheReader.decodedContentVersion"), true,

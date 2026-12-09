@@ -959,10 +959,26 @@ func runLastfmTests() {
                     && sourceHas(sourceBody("public static func dropAliasTablesIfSidecarsMoved() -> AliasSidecarChange? {", in: reader),
                                  "if disk.rewrites != rewriteCatalogStamp { change = .rewrites }"), true,
                     "别名表侧文件(契约): 后台读磁盘状态时一起读编目结论、MusicBrainz 缓存的戳,在磁盘状态里比")
-        expectEqual(sourceHas(sourceBody("private func refreshLocalCoversOnCacheAdvance(", in: stats),
-                              "if let change = EnrichCacheReader.dropAliasTablesIfSidecarsMoved(), self.titleFormsLoaded {")
+        let tick = sourceBody("func refreshLocalCachesOnAdvance() {", in: stats)
+        expectEqual(sourceHas(tick, "if let change = EnrichCacheReader.dropAliasTablesIfSidecarsMoved(), self.localAliasesFollowCache {")
                     && sourceHas(stats, "self.scheduleLocalAliasRefreshAfterCacheChange(immediately: change == .rewrites)"), true,
                     "别名表侧文件(契约): 5 秒一轮的后台读盘发现侧文件变了就重推别名表,编目结论变了不等节流")
+        // 只连 ListenBrainz(没有 Last.fm 凭据)也要跟:那拍挂在共用的 hub 上,别名那一段不看凭据,封面兜底才看。见 12 章决策 142。
+        let hub = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/ListeningStatsHub.swift"), encoding: .utf8)) ?? ""
+        let gate = tick.components(separatedBy: "dropAliasTablesIfSidecarsMoved").first ?? ""
+        expectEqual(sourceHas(tick, "guard credentials != nil || localAliasesApplied else { return }")
+                    && !sourceHas(gate, "self.credentials != nil")
+                    && sourceHas(stats, "private var localAliasesFollowCache: Bool { titleFormsLoaded || localAliasesApplied }")
+                    && sourceHas(sourceBody("private func refreshLocalAliasesIfCacheAdvanced() {", in: stats),
+                                 "if !first { scheduleLocalAliasRefreshAfterCacheChange() }"), true,
+                    "别名表(契约): 只连 ListenBrainz 时 5 秒那拍照样跟侧文件和缓存版本重推别名表")
+        expectEqual(sourceHas(sourceBody("private func startCacheTimer() {", in: hub), "self?.lastfm.refreshLocalCachesOnAdvance()")
+                    && !sourceHas(sourceBody("private func startFeedWatcher() {", in: stats), "refreshLocalCachesOnAdvance"), true,
+                    "别名表(契约): 跟缓存的那拍挂在两边共用的 hub 上,不挂 Last.fm 的 feed 定时器")
+        expectEqual(sourceHas(sourceBody("private func scheduleLocalAliasRefreshAfterCacheChange(", in: stats),
+                              "guard self.localAliasesFollowCache else { return }")
+                    && !sourceHas(sourceBody("private func scheduleLocalAliasRefreshAfterCacheChange(", in: stats), "rebuildFamilies: true"), true,
+                    "别名表(契约): 节流到点的那次补算只连 ListenBrainz 也放行,写法索引没读过就不建 Last.fm 的族")
         expectEqual(stats.contains("PlayCountFold.setScrobbleRewriteAliases(tables.rewrites)")
                     && stats.contains("let oldFamilies = old.familyAliases, newFamilies = tables.familyAliases"), true,
                     "上送写法(契约): 灌表,标过期、抄里程碑按合起来的映射比")
@@ -2751,9 +2767,10 @@ func runLastfmTests() {
         let src = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/Settings/LastfmStatsService.swift"),
             encoding: .utf8)) ?? ""
-        expectEqual(src.contains("if titleFormsLoaded { scheduleLocalAliasRefreshAfterCacheChange() }"), true,
+        expectEqual(src.contains("if localAliasesFollowCache { scheduleLocalAliasRefreshAfterCacheChange() }"), true,
                     "别名节流: 缓存变化走节流入口")
-        expectEqual(src.contains("if titleFormsLoaded { refreshLocalAliases(rebuildFamilies: true) }"), false,
+        expectEqual(src.contains("if titleFormsLoaded { refreshLocalAliases(rebuildFamilies: true) }")
+                    || src.contains("if localAliasesFollowCache { refreshLocalAliases("), false,
                     "别名节流: 没有绕过节流直接重算的缓存变化路径")
     }
 

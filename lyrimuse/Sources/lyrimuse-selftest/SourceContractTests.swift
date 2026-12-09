@@ -288,8 +288,9 @@ func runSourceContractTests() {
         expectEqual(recent.contains("$enrichContentVersion") && recent.contains("let _ = enrichVersion"), true,
                     "待机封面(契约): 待补提交那几行现查封面,缓存换了内容要重绘")
         let stats = code("lyrimuse/Settings/LastfmStatsService.swift")
-        expectEqual(stats.contains("self?.refreshLocalCoversOnCacheAdvance()"), true,
-                    "待机封面(契约): 本机封面兜底要挂在 5 秒的 feed 定时器上跟着缓存版本重算")
+        expectEqual(code("lyrimuse/Settings/ListeningStatsHub.swift").contains("self?.lastfm.refreshLocalCachesOnAdvance()")
+                    && stats.contains("self.refreshLocalCoversIfCacheChanged()"), true,
+                    "待机封面(契约): 本机封面兜底要挂在 5 秒一拍上跟着缓存版本重算")
         let idle = code("lyrimuse/UI/IdleStandbyView.swift")
         expectEqual(idle.contains("$enrichContentVersion") && idle.contains("reloadCoverIfMissing()"), true,
                     "待机封面(契约): 「刚才在听」要在缓存换了内容时补封面")
