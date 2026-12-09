@@ -248,6 +248,21 @@ type mbArtistIdentity struct {
 	// CheckedAt:resolveArtistIdentityMB 写下「认不出身份」(Mbid 空)这个结论的时刻(Unix 秒),过 artistIdentityNoneTTL
 	// 就重查,见 artistIdentityNoneExpired;早先写下的没有这一项,当作已过期。认出了身份的不记。
 	CheckedAt int64 `json:"checked_at,omitempty"`
+	// Rev:写下这条时判据的版本(artistIdentityRev)。带 mbid、版本低于现行的条目由补核和预热按现行判据重查,
+	// 见 artistIdentityStale。
+	Rev int `json:"rev,omitempty"`
+	// BySearch:mbid 是按名字搜出来的(不是 Last.fm / ListenBrainz 给的,也不是别的写法连过来的)。
+	// 之后榜单行带来了不同的 mbid 时以榜单为准。
+	BySearch bool `json:"by_search,omitempty"`
+}
+
+// artistIdentityRev:身份判据的版本。按名字搜到的结果要旁证才收(同名的只有一位,或别的写法认得出是哪一位,
+// 见 mbPickSearchOwner);带 mbid、Rev 低于它的条目要按现行判据重查。见 12 章决策 143。
+const artistIdentityRev = 1
+
+// artistIdentityStale:这条带 mbid,却是早于现行判据写下的,要重查。认不出身份的条目另有 artistIdentityNoneTTL 管。
+func artistIdentityStale(id mbArtistIdentity) bool {
+	return id.Mbid != "" && id.Rev < artistIdentityRev
 }
 
 // artistIdentityNoneTTL:「这个名字认不出身份」的结论多久后重查。MusicBrainz 是社区数据,会有人补登;
@@ -335,13 +350,17 @@ func resolveArtistIdentityMB(name, knownMbid string) mbArtistIdentity {
 		return mbArtistIdentity{}
 	}
 	ctx := context.Background()
-	id := mbArtistIdentity{Mbid: knownMbid}
+	id := mbArtistIdentity{Mbid: knownMbid, Rev: artistIdentityRev}
 	// 手工表里的名字不去搜:那几条正是 MB 把人认错的(见 artistAliasTable 头注),搜出来的 mbid 属于别人,
 	// 永久落盘之后「歌手来自哪里」、App 歌手页的跳转都会指到那个人。中文名直接用表里的;Last.fm 给了 mbid 就留着。
 	if v := knownArtistAlias(name); v != "" {
 		id.Zh, id.Checked = v, true
 		storeArtistIdentity(name, id)
 		return id
+	}
+	// 别名表、QQ 歌手名缓存认得的另一种写法已经有身份:就是这个人,不按名字搜(「David Tao」连到「陶喆」)。
+	if id.Mbid == "" {
+		id.Mbid = artistIdentityBridgeMbid(name)
 	}
 	// 任何一步没问成(限速被拒、网络失败、共享窗口停手)就只返回、不写缓存:缓存查一次永久生效,
 	// 把「没问成」写成「查过、没有」会把这位歌手永久钉在没有身份上。
@@ -354,17 +373,15 @@ func resolveArtistIdentityMB(name, knownMbid string) mbArtistIdentity {
 		if err := mbGetJSONShared(ctx, mbArtistSearchURL(name), &search); err != nil {
 			return id
 		}
-		if len(search.Artists) > 0 && search.Artists[0].Score >= musicbrainzMinScore {
-			top := search.Artists[0]
-			aliasURL := mbArtistAliasesURL(top.ID)
+		if pick, ok := mbPickSearchOwner(search, name, artistIdentityAlternates(name)); ok {
+			aliasURL := mbArtistAliasesURL(pick)
 			if err := mbGetJSONShared(ctx, aliasURL, &withAliases); err != nil {
 				return id
 			}
-			aliasesFor = top.ID
-			// 分数高不等于是这个人(「David Tao」排到过一位德国音乐人头上):本地写法得是这位艺人的主名或
-			// 登记过的别名才收,同 mbAliasCandidatesForRetry 的判据。
-			if mbNameBelongsToArtist(top.Name, withAliases.SortName, withAliases.Aliases, name) {
-				id.Mbid, verified = top.ID, true
+			aliasesFor = pick
+			// 本地写法得是这位艺人的主名或登记过的别名才收,同 mbAliasCandidatesForRetry 的判据。
+			if mbNameBelongsToArtist(withAliases.Name, withAliases.SortName, withAliases.Aliases, name) {
+				id.Mbid, verified, id.BySearch = pick, true, true
 			}
 		}
 	}
@@ -409,11 +426,113 @@ func mbNameBelongsToArtist(primary, sortName string, aliases []mbAlias, raw stri
 // mbSearchResponse/mbArtistWithAliases 只取用得到的字段,完整字段列表见 MusicBrainz
 // API 文档(https://musicbrainz.org/doc/MusicBrainz_API)。
 type mbSearchResponse struct {
-	Artists []struct {
-		ID    string `json:"id"`
-		Name  string `json:"name"`
-		Score int    `json:"score"`
-	} `json:"artists"`
+	Artists []mbSearchArtist `json:"artists"`
+}
+
+type mbSearchArtist struct {
+	ID       string    `json:"id"`
+	Name     string    `json:"name"`
+	SortName string    `json:"sort-name"`
+	Score    int       `json:"score"`
+	Aliases  []mbAlias `json:"aliases"`
+}
+
+// mbSearchOwners:搜索结果里哪几位的主名、排序名或别名就是 name(按 mbNameBelongsToArtist),按结果顺序。
+func mbSearchOwners(search mbSearchResponse, name string) []mbSearchArtist {
+	var out []mbSearchArtist
+	for _, a := range search.Artists {
+		if a.ID != "" && mbNameBelongsToArtist(a.Name, a.SortName, a.Aliases, name) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// mbPickSearchOwner 从按名字搜的结果里挑这个写法的那位,要有旁证才挑:
+//   - 结果里只有一位叫这个名字(主名、排序名或别名),分数够 musicbrainzMinScore;
+//   - 好几位同名时,只有一位也登记了 alternates 里的写法(别名表、QQ 歌手名、双语写法的另一半),就是这位;
+//   - 结果里谁都不叫这个名字(搜索结果没带别名时会这样)时退回首条,名字对不对交给调用方拿完整别名核。
+//
+// 同名的有好几位、又没有别的写法分得出来就不挑:「David Tao」搜出德国的 David Tao、Achim Oppermann、陶喆、陶大偉
+// 四位都叫这个名字,分数最高的是德国那位。
+func mbPickSearchOwner(search mbSearchResponse, name string, alternates []string) (string, bool) {
+	owners := mbSearchOwners(search, name)
+	switch {
+	case len(owners) == 1:
+		return owners[0].ID, owners[0].Score >= musicbrainzMinScore
+	case len(owners) > 1:
+		return mbAlternatesOwner(owners, alternates)
+	}
+	if len(search.Artists) > 0 && search.Artists[0].Score >= musicbrainzMinScore {
+		return search.Artists[0].ID, true
+	}
+	return "", false
+}
+
+// mbAlternatesOwner:owners 里只有一位也登记了 alternates 里的某个写法时返回这位;没有或不止一位返回 false。
+func mbAlternatesOwner(owners []mbSearchArtist, alternates []string) (string, bool) {
+	pick := ""
+	for _, o := range owners {
+		for _, alt := range alternates {
+			if mbNameBelongsToArtist(o.Name, o.SortName, o.Aliases, alt) {
+				if pick != "" && pick != o.ID {
+					return "", false
+				}
+				pick = o.ID
+				break
+			}
+		}
+	}
+	return pick, pick != ""
+}
+
+// mbSearchOtherOwner:搜索结果里除了 mbid 这位,还有没有别人也叫这个名字。
+func mbSearchOtherOwner(search mbSearchResponse, name, mbid string) bool {
+	for _, o := range mbSearchOwners(search, name) {
+		if o.ID != mbid {
+			return true
+		}
+	}
+	return false
+}
+
+// artistIdentityAlternates:本机认得的、跟 name 是同一个人的别的写法(手工表 / MusicBrainz 别名缓存 / QQ 歌手名缓存的中文名,
+// 双语写法的两半,歌词源署名攒出来的别名表),去掉跟 name 本身折叠后相同的。只读缓存,不联网。
+func artistIdentityAlternates(name string) []string {
+	self := artistMergeFold(name)
+	seen := map[string]bool{self: true}
+	var out []string
+	add := func(n string) {
+		n = strings.TrimSpace(n)
+		k := artistMergeFold(n)
+		if n == "" || seen[k] {
+			return
+		}
+		seen[k] = true
+		out = append(out, n)
+	}
+	add(cachedGenericArtistCanonicalName(name))
+	for _, n := range artistAlternateNames(name) {
+		add(n)
+	}
+	return out
+}
+
+// artistIdentityBridgeMbid:别的写法(artistIdentityAlternates)在身份缓存里已经有按现行判据认出的 mbid,就是这个名字的身份;
+// 几种写法认出的不是同一位时不认。没有返回空串。
+func artistIdentityBridgeMbid(name string) string {
+	got := ""
+	for _, alt := range artistIdentityAlternates(name) {
+		id, ok := cachedArtistIdentity(alt)
+		if !ok || !id.Checked || id.Mbid == "" || artistIdentityStale(id) {
+			continue
+		}
+		if got != "" && got != id.Mbid {
+			return ""
+		}
+		got = id.Mbid
+	}
+	return got
 }
 
 type mbAlias struct {

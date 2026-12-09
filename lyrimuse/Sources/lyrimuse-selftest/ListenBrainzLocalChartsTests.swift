@@ -215,4 +215,33 @@ func runListenBrainzLocalChartsChecks() {
                     && sourceHas(footprint, "if let note = regionsSpanNote { GlassInfoButton(text: note) }"), true,
                     "本机算榜: 歌手地区卡底 ⓘ 说明它按自然月年")
     }
+
+    // ---- 引擎读这份缓存推网页中继的历史 Top10(样例 shared/testdata/listenbrainz-charts-cache.json,引擎测试读同一份) ----
+    do {
+        let repo = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        func text(_ rel: String) -> String {
+            strippingCommentLines((try? String(contentsOf: repo.appendingPathComponent(rel), encoding: .utf8)) ?? "")
+        }
+        let model = text("lyrimuse/Sources/lyrimuse/Settings/ListenBrainzChartsModel.swift")
+        let entries = text("lyrimuse/Sources/lyrimuse/Settings/ListeningChartModels.swift")
+        let engine = text("lyrimuse-engine/lbtopartistswarm.go")
+        let sample = (try? Data(contentsOf: repo.appendingPathComponent("shared/testdata/listenbrainz-charts-cache.json")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        let version = sample["chartsVersion"] as? Int ?? -1
+        expectEqual(sourceHas(model, "static let chartsVersion = \(version)") && sourceHas(engine, "const lbChartsCacheVersion = \(version)"), true,
+                    "中继 Top10: 样例、App、引擎的缓存口径版本一致(App 换代时引擎和样例一起改)")
+        expectEqual(sourceHas(model, "private static let cacheURL = LyrimusePaths.cacheFile(\"lyrimuse-listenbrainz-charts-cache.json\")")
+                    && sourceHas(engine, "cacheFilePath(clientName + \"-listenbrainz-charts-cache.json\")"), true,
+                    "中继 Top10: 引擎读的就是 App 写的那份缓存")
+        expectEqual(sourceHas(sourceBody("private struct Cache: Codable {", in: model), "var user: String\n        var charts: [String: [ListeningChartEntry]]")
+                    && sourceHas(sourceBody("struct ListeningChartEntry: Identifiable, Equatable, Codable {", in: entries), "let rank: Int\n    let name: String")
+                    && sourceHas(entries, "let playcount: Int")
+                    && sourceHas(model, "static func key(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> String { \"\\(kind.rawValue)|\\(period.rawValue)\" }")
+                    && sourceHas(entries, "case artists, albums, tracks") && sourceHas(entries, "overall = \"overall\""), true,
+                    "中继 Top10: 引擎认的字段名(user / chartsVersion / charts / rank / name / playcount)和档名 artists|overall 没变")
+        let overall = (sample["charts"] as? [String: Any])?["artists|overall"] as? [[String: Any]] ?? []
+        expectEqual(sample["user"] is String && overall.count > 10 && overall.allSatisfy { $0["name"] is String && $0["playcount"] is Int && $0["rank"] is Int }, true,
+                    "中继 Top10: 样例里全部档歌手榜超过十行、每行有名次 / 名字 / 收听数")
+    }
 }

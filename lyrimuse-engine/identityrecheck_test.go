@@ -52,7 +52,7 @@ func TestRecheckArtistIdentities(t *testing.T) {
 		"防弹少年团":        {Mbid: "mbid-kamikaze"},
 		"FLO":          {Mbid: "mbid-rapper"},
 		"Pei-Yu Hung":  {Mbid: "mbid-someone"}, // 手工表里的名字
-		"Already":      {Mbid: "mbid-already", Checked: true},
+		"Already":      {Mbid: "mbid-already", Checked: true, Rev: artistIdentityRev},
 	})
 	calls := withFakeMBFetch(t, func(url string) ([]byte, error) {
 		switch {
@@ -82,15 +82,15 @@ func TestRecheckArtistIdentities(t *testing.T) {
 		t.Errorf("应全部核完, 还剩 %d", left)
 	}
 	want := map[string]mbArtistIdentity{
-		// 名字对得上:留下,中文名按现行规则重挑
-		"Right Person": {Mbid: "mbid-right", Zh: "对的人", Checked: true},
+		// 名字对得上、搜出来没有别人叫这个名字:留下,中文名按现行规则重挑
+		"Right Person": {Mbid: "mbid-right", Zh: "对的人", Checked: true, Rev: artistIdentityRev},
 		// 对不上、Last.fm 也没挂:重新搜,首条仍对不上名字,记成「查过、没有」
-		"防弹少年团": {Checked: true},
+		"防弹少年团": {Checked: true, Rev: artistIdentityRev},
 		// 对不上、Last.fm 挂了另一个:改用 Last.fm 的
-		"FLO": {Mbid: "mbid-girlgroup", Checked: true},
+		"FLO": {Mbid: "mbid-girlgroup", Checked: true, Rev: artistIdentityRev},
 		// 手工表:中文名用表里的,不认缓存里那个 mbid
-		"Pei-Yu Hung": {Zh: "洪佩瑜", Checked: true},
-		"Already":     {Mbid: "mbid-already", Checked: true},
+		"Pei-Yu Hung": {Zh: "洪佩瑜", Checked: true, Rev: artistIdentityRev},
+		"Already":     {Mbid: "mbid-already", Checked: true, Rev: artistIdentityRev},
 	}
 	got := identityCacheSnapshot()
 	// 「查过、没有」记下核对时刻(过期重查,见 artistIdentityNoneExpired),认出了身份的不记。

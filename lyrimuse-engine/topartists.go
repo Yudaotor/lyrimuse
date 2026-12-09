@@ -217,10 +217,15 @@ func budgetedArtistIdentity(budget int) artistIdentityFn {
 		if name == "" {
 			return mbArtistIdentity{}
 		}
-		// 过期的「认不出身份」结论跟没缓存一样,占一份预算重查;缓存里认不出、这次 Last.fm 带了 mbid 的也重查,
-		// 拿这个 mbid 补中文名、写进缓存(那条结论多半是同一位歌手的合唱串先按名字查出来的)。
-		if id, ok := cachedArtistIdentity(name); ok && !artistIdentityNoneExpired(id, time.Now()) && !(id.Mbid == "" && knownMbid != "") {
-			return id
+		if id, ok := cachedArtistIdentity(name); ok {
+			switch artistIdentityWarmAction(name, id, knownMbid, time.Now()) {
+			case artistIdentityKeep:
+				return id
+			case artistIdentityRestamp:
+				id.Rev = artistIdentityRev
+				storeArtistIdentity(name, id)
+				return id
+			}
 		}
 		mu.Lock()
 		if remaining <= 0 {
@@ -233,12 +238,49 @@ func budgetedArtistIdentity(budget int) artistIdentityFn {
 	}
 }
 
+type artistIdentityWarmVerdict int
+
+const (
+	artistIdentityKeep    artistIdentityWarmVerdict = iota // 缓存里这条照用
+	artistIdentityRestamp                                  // 版本过时、mbid 跟榜单给的一样:不联网,改记成现行判据
+	artistIdentityResolve                                  // 占一份预算重新解析
+)
+
+// artistIdentityWarmAction:预热遇到已缓存的名字时怎么办。knownMbid 是榜单行自己的(或同一份榜单里别的写法连过来的)身份。
+//   - 过期的「认不出身份」跟没缓存一样重查;认不出、这次榜单带了 mbid 或别的写法已有身份的也重查
+//     (那条结论多半是同一位歌手的合唱串先按名字查出来的);
+//   - 早于现行判据写下的 mbid:榜单给的就是它则改记版本,给了别的就重查,没给就留给补核(recheckArtistIdentities);
+//   - 按名字搜来的 mbid 跟榜单给的不同:以榜单为准重查。
+func artistIdentityWarmAction(name string, id mbArtistIdentity, knownMbid string, now time.Time) artistIdentityWarmVerdict {
+	switch {
+	case artistIdentityNoneExpired(id, now):
+		return artistIdentityResolve
+	case id.Mbid == "":
+		if knownMbid != "" || artistIdentityBridgeMbid(name) != "" {
+			return artistIdentityResolve
+		}
+		return artistIdentityKeep
+	case artistIdentityStale(id):
+		switch knownMbid {
+		case "":
+			return artistIdentityKeep
+		case id.Mbid:
+			return artistIdentityRestamp
+		}
+		return artistIdentityResolve
+	case id.BySearch && knownMbid != "" && knownMbid != id.Mbid:
+		return artistIdentityResolve
+	}
+	return artistIdentityKeep
+}
+
 // warmArtistIdentityCache 后台预热归并要读的两份缓存:按榜单顺序(播放次数降序,高频歌手优先)
 // 解析前 budget 个未缓存名字的身份并落盘,再把每个名字的别名(名字键、展示名那一步)查一遍。
 // 给 topArtistsDigest 用——归并本体只读缓存(mergeAliasedArtists),不能被 MusicBrainz 限速卡住,
 // 预热放 goroutine 里慢慢做,次日的归并自然吃到。
 func warmArtistIdentityCache(entries []lastfmChartEntry, budget int) {
 	resolve := budgetedArtistIdentity(budget)
+	pool := newChartPoolMbids(entries)
 	for _, e := range entries {
 		artistMergeNameKey(e.Name)
 		artistMergeDisplayName(e.Name)
@@ -249,9 +291,55 @@ func warmArtistIdentityCache(entries []lastfmChartEntry, budget int) {
 			// 这个名字的已知身份传下去,合唱串的 mbid 不属于第一位歌手。
 			mbid = e.Mbid
 		}
+		if mbid == "" {
+			mbid = pool.lookup(first)
+		}
 		resolve(first, mbid)
 	}
 	saveArtistIdentityCache()
+}
+
+// chartPoolMbids:同一份榜单里单人行自带的 mbid,按名字键(artistMergeFold)存。几行同名却带着不同 mbid 的不收。
+type chartPoolMbids map[string]string
+
+func newChartPoolMbids(entries []lastfmChartEntry) chartPoolMbids {
+	pool := chartPoolMbids{}
+	conflict := map[string]bool{}
+	for _, e := range entries {
+		first := artistCreditPrimary(e.Name)
+		if e.Mbid == "" || !strings.EqualFold(strings.TrimSpace(first), strings.TrimSpace(e.Name)) {
+			continue
+		}
+		k := artistMergeFold(first)
+		if prev, ok := pool[k]; ok && prev != e.Mbid {
+			conflict[k] = true
+		}
+		pool[k] = e.Mbid
+	}
+	for k := range conflict {
+		delete(pool, k)
+	}
+	return pool
+}
+
+// lookup:没带 mbid 的行(ListenBrainz 没映射上的写法、合唱串的第一位)从同一份榜单里找身份:同一个写法的单人行,
+// 或别名表、QQ 歌手名认得的另一种写法(「David Tao」→ 同一份榜单里带 mbid 的「陶喆」)。几种写法指向不同的人时不认。
+func (pool chartPoolMbids) lookup(name string) string {
+	if m := pool[artistMergeFold(name)]; m != "" {
+		return m
+	}
+	got := ""
+	for _, alt := range artistIdentityAlternates(name) {
+		m := pool[artistMergeFold(alt)]
+		if m == "" {
+			continue
+		}
+		if got != "" && got != m {
+			return ""
+		}
+		got = m
+	}
+	return got
 }
 
 // mergeAliasedArtists 把 Last.fm 统计里"同一个真人被拆成多条"的记录合并成一条,播放
@@ -615,10 +703,14 @@ func (p *poller) topArtistsDigest(now time.Time, env digestEnv) {
 	p.pushTopArtistsToRelay(now, env, entries, &p.topArtistsLastCheckedAt)
 }
 
-// pushTopArtistsToRelay 把一份歌手榜(Last.fm overall 或 ListenBrainz all_time)合并同人写法、截前 topArtistsN、配上头像推给中继。
-// lastChecked 是这条来源自己的节流时刻:额度用完时清零,到点后的第一轮重推。
+// pushTopArtistsToRelay 把一份歌手榜(Last.fm overall 或 ListenBrainz all_time)合并同人写法,交给 pushTopArtistRowsToRelay。
 func (p *poller) pushTopArtistsToRelay(now time.Time, env digestEnv, entries []lastfmChartEntry, lastChecked *time.Time) {
-	merged := mergeAliasedArtists(entries)
+	p.pushTopArtistRowsToRelay(now, env, mergeAliasedArtists(entries), lastChecked)
+}
+
+// pushTopArtistRowsToRelay 把已经合并好的歌手榜截前 topArtistsN、配上头像推给中继。
+// lastChecked 是这条来源自己的节流时刻:额度用完时清零,到点后的第一轮重推。
+func (p *poller) pushTopArtistRowsToRelay(now time.Time, env digestEnv, merged []lastfmChartEntry, lastChecked *time.Time) {
 	if len(merged) > topArtistsN {
 		merged = merged[:topArtistsN]
 	}

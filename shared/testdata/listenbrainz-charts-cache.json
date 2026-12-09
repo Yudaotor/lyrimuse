@@ -1,0 +1,27 @@
+{
+  "user": "alice",
+  "chartsVersion": 5,
+  "charts": {
+    "artists|overall": [
+      {"rank": 1, "name": "Prince", "detail": "", "playcount": 1853, "artistNames": ["Prince", "Prince & The Revolution"]},
+      {"rank": 2, "name": "方大同", "detail": "", "playcount": 1528, "artistNames": ["方大同", "Khalil Fong"]},
+      {"rank": 3, "name": "迈克尔·杰克逊", "detail": "", "playcount": 1525, "artistNames": ["迈克尔·杰克逊", "Michael Jackson"]},
+      {"rank": 4, "name": "周杰伦", "detail": "", "playcount": 973, "artistNames": ["周杰伦", "周杰倫", "Jay Chou"]},
+      {"rank": 5, "name": "陶喆", "detail": "", "playcount": 760, "artistNames": ["陶喆", "David Tao"]},
+      {"rank": 6, "name": "王力宏", "detail": "", "playcount": 469},
+      {"rank": 7, "name": "丁世光", "detail": "", "playcount": 375},
+      {"rank": 8, "name": "卢广仲", "detail": "", "playcount": 261},
+      {"rank": 9, "name": "宇多田ヒカル", "detail": "", "playcount": 251},
+      {"rank": 10, "name": "陈绮贞", "detail": "", "playcount": 231},
+      {"rank": 11, "name": "Taylor Swift", "detail": "", "playcount": 177}
+    ],
+    "artists|7day": [
+      {"rank": 1, "name": "Taylor Swift", "detail": "", "playcount": 12}
+    ]
+  },
+  "windows": {},
+  "meta": {},
+  "regions": {},
+  "regionsMeta": {},
+  "localListens": {"overall": 14037}
+}
