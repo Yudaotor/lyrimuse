@@ -52,3 +52,69 @@ public struct LyricsWindowLaunchRestore: Equatable {
         return .open(checkAfter: Self.checkDelays[attempts - 1])
     }
 }
+
+/// 启动阶段收到的 reopen(`open -g` 冷启动时 LaunchServices 也会发)不走激活 App 的那条开窗路:要重开歌词窗口时
+/// 交给启动重开(不激活),启动计划还没定时先压着,定了再说。只管判定,App 侧 `LyricsWindowLaunchRestorer` 接线。
+/// 见 07 章决策 227。
+public struct LaunchReopenGate: Equatable {
+    /// 启动计划没定时压着的 reopen 最多压多久,到点按「不重开」放行,别让启动计划没走到时 reopen 一直没反应。
+    public static let holdLimit: TimeInterval = 5
+
+    public enum Phase: Equatable {
+        /// 启动计划还没定(SwiftUI 锚点窗口还没挂上)。
+        case undecided
+        /// 在重开上次开着的歌词窗口,还没核对到上屏。
+        case restoring
+        /// 启动阶段过了:不重开,或重开已经结束。
+        case settled
+    }
+
+    public enum Decision: Equatable {
+        /// 照常处理。
+        case handle
+        /// 先压着,等启动计划定了再看。
+        case hold
+        /// 启动重开会把窗口开出来,这一下不处理。
+        case leaveToRestore
+    }
+
+    public private(set) var phase: Phase = .undecided
+    /// 压着一次 reopen。
+    public private(set) var holding = false
+
+    public init() {}
+
+    public mutating func reopen() -> Decision {
+        switch phase {
+        case .settled: return .handle
+        case .restoring: return .leaveToRestore
+        case .undecided:
+            holding = true
+            return .hold
+        }
+    }
+
+    /// 启动计划定了。返回 true = 压着的那次 reopen 现在照常处理;要重开时压着的丢掉,由启动重开开窗。
+    public mutating func planned(restoring: Bool) -> Bool {
+        guard phase == .undecided else { return false }
+        phase = restoring ? .restoring : .settled
+        return takeHeld(unless: restoring)
+    }
+
+    /// 启动重开结束(上屏、用户关了窗、App 在退出、开满了)。
+    public mutating func restoreFinished() {
+        if phase == .restoring { phase = .settled }
+    }
+
+    /// 压满 `holdLimit` 启动计划还没定:按不重开放行。返回 true = 压着的那次现在照常处理。
+    public mutating func holdExpired() -> Bool {
+        guard phase == .undecided else { return false }
+        phase = .settled
+        return takeHeld(unless: false)
+    }
+
+    private mutating func takeHeld(unless dropped: Bool) -> Bool {
+        defer { holding = false }
+        return holding && !dropped
+    }
+}

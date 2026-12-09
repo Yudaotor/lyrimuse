@@ -87,11 +87,40 @@ private func checkLyricsWindowOpenRecord() {
     expectEqual([LyricsWindowOpenRecord.isOpen(normal), normal.bool(forKey: LyricsWindowOpenRecord.miniModeKey)], [false, true], "正常打开: 关窗只记没开,形态不动")
 }
 
+/// 启动阶段的 reopen(07 章决策 227):要重开时交给启动重开,计划没定先压着,定了不重开、压满时限才照常处理。
+private func checkLaunchReopenGate() {
+    var restoring = LaunchReopenGate()
+    expectEqual(restoring.reopen(), .hold, "启动 reopen: 启动计划没定先压着")
+    expectEqual(restoring.planned(restoring: true), false, "启动 reopen: 定了要重开,压着的丢掉、由启动重开开窗")
+    expectEqual(restoring.reopen(), .leaveToRestore, "启动 reopen: 重开还没核对到上屏时来的交给它")
+    restoring.restoreFinished()
+    expectEqual([restoring.reopen(), restoring.reopen()], [.handle, .handle], "启动 reopen: 重开结束后照常处理")
+    expectEqual(restoring.planned(restoring: false), false, "启动 reopen: 结束后再报计划不改状态")
+
+    var notRestoring = LaunchReopenGate()
+    expectEqual(notRestoring.reopen(), .hold, "启动 reopen: 不重开时同样先压着")
+    expectEqual(notRestoring.planned(restoring: false), true, "启动 reopen: 定了不重开,压着的那次现在处理")
+    expectEqual(notRestoring.reopen(), .handle, "启动 reopen: 不重开之后照常处理")
+    expectEqual(notRestoring.holdExpired(), false, "启动 reopen: 计划定了之后压满时限不再放行")
+
+    var nothingHeld = LaunchReopenGate()
+    expectEqual(nothingHeld.planned(restoring: false), false, "启动 reopen: 没压着就没有要补处理的")
+
+    var expired = LaunchReopenGate()
+    _ = expired.reopen()
+    expectEqual(expired.holdExpired(), true, "启动 reopen: 计划一直没定,压满时限按不重开放行")
+    expectEqual(expired.holdExpired(), false, "启动 reopen: 放行只一次")
+    expectEqual(expired.planned(restoring: true), false, "启动 reopen: 放行之后计划才到不再改状态")
+    expectEqual(expired.phase, .settled, "启动 reopen: 放行之后算启动阶段过了")
+    expectEqual(LaunchReopenGate.holdLimit, 5, "启动 reopen: 压着最多 5 秒")
+}
+
 /// 启动重开歌词窗口(07 章决策 124):开了核对、没上屏再开的状态机,以及 App 侧接线。
 func checkLyricsWindowLaunchRestore() {
     print("\n== 歌词窗口启动重开 ==")
     checkLaunchWindowPlan()
     checkLyricsWindowOpenRecord()
+    checkLaunchReopenGate()
     let hidden = LyricsWindowLaunchRestore.Probe(onScreen: false, stillWanted: true)
     let shown = LyricsWindowLaunchRestore.Probe(onScreen: true, stillWanted: true)
     let closed = LyricsWindowLaunchRestore.Probe(onScreen: false, stillWanted: false)
@@ -145,8 +174,9 @@ func checkLyricsWindowLaunchRestore() {
                             + "                            openWindowAction(id: \"lyrics-window\")\n"
                             + "                        }\n"
                             + "                    }\n"
-                            + "                } else if plan.forgetsOpenLyricsWindow {\n"
-                            + "                    LyricsWindowSession.forgetOpen()\n"
+                            + "                } else {\n"
+                            + "                    if plan.forgetsOpenLyricsWindow { LyricsWindowSession.forgetOpen() }\n"
+                            + "                    LyricsWindowLaunchRestorer.skip()\n"
                             + "                }\n"
                             + "                if plan.showsOnboarding {"),
                 true, "启动重开: 照 LaunchWindowPlan 办(引导走完、上次开着、没开静默启动才重开;静默启动时把「开着」记成没开),开窗走不激活 App 的那条(决策 123)")
@@ -208,4 +238,10 @@ func checkLyricsWindowLaunchRestore() {
                     && sourceBytes(delegate, contain: "from=\\(Self.reopenSender(), privacy: .public)"), true,
                 "reopen 日志: 发送方按 pid 读、再查进程路径")
     expectEqual(sourceBytes(delegate, contain: "AEKeyword(keyAddressAttr)"), false, "reopen 日志: 不拿目标地址当发送方")
+    expectEqual(sourceHas(sourceBody("func applicationShouldHandleReopen(", in: delegate),
+                          "if LyricsWindowLaunchRestorer.takeReopen({ [weak self] in self?.handleReopen() }) { return false }\n        handleReopen()\n        return false"),
+                true, "启动 reopen: 过了通知抑制先问启动重开,接走了就不走激活 App 的开窗路(07 章决策 227)")
+    expectEqual(sourceHas(restorer, "_ = reopenGate.planned(restoring: true)\n        heldReopen = nil")
+                    && sourceHas(restorer, "case .finish(let outcome):\n            reopenGate.restoreFinished()"), true,
+                "启动 reopen: 开始重开时登记计划,重开结束时放开")
 }

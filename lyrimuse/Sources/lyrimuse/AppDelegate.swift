@@ -545,6 +545,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             reopenLogger.notice("reopen: lyrics window suppressed (immediate)")
             return false
         }
+        // 启动阶段的 reopen 不走下面激活 App 的开窗路:`open -g` 冷启动时 LaunchServices 也发 reopen(07 章决策 227)。
+        if LyricsWindowLaunchRestorer.takeReopen({ [weak self] in self?.handleReopen() }) { return false }
+        handleReopen()
+        return false
+    }
+
+    /// reopen 过了通知抑制和启动阶段之后的处理:带回开着的窗口,或开歌词窗口。
+    private func handleReopen() {
         // 设置/歌词管理/歌词窗口/引导四扇里只要还有一扇开着(哪怕被最小化),就把它们带回来——
         // 还原被最小化的、把最前那扇带到前台;只有一扇都没开、或者 App 本来就在前台且开着的
         // 窗口本来就全在最前面(这一下什么都没变)时才落到下面开歌词窗口。理由见上面声明前那段注释。
@@ -561,7 +569,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } else if r.alreadyFront && wasActive {
                 reopenLogger.notice("reopen: app already in front and nothing to bring forward, falling through to lyrics window")
             } else {
-                return false
+                return
             }
         }
         reopenLyricsTask?.cancel()
@@ -576,7 +584,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.reopenLogger.notice("reopen: opening lyrics window")
             AppActions.shared.openLyricsWindow?()
         }
-        return false
     }
 
     private func isLyricsOnReopenSuppressed() -> Bool {

@@ -177,8 +177,9 @@ private struct SceneActionRegistrar: View {
                             openWindowAction(id: "lyrics-window")
                         }
                     }
-                } else if plan.forgetsOpenLyricsWindow {
-                    LyricsWindowSession.forgetOpen()
+                } else {
+                    if plan.forgetsOpenLyricsWindow { LyricsWindowSession.forgetOpen() }
+                    LyricsWindowLaunchRestorer.skip()
                 }
                 if plan.showsOnboarding {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {

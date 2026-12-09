@@ -13,14 +13,51 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "lyrics
 enum LyricsWindowLaunchRestorer {
     private static var restore = LyricsWindowLaunchRestore()
     private static var openWindow: () -> Void = {}
+    private static var reopenGate = LaunchReopenGate()
+    private static var heldReopen: (() -> Void)?
 
     /// - Parameter openWindow: 置好启动重开的标记、让 SwiftUI 开那扇窗(环境 action 只在 SceneActionRegistrar 拿得到)。
     static func start(openWindow: @escaping () -> Void) {
         restore = LyricsWindowLaunchRestore()
         self.openWindow = openWindow
+        _ = reopenGate.planned(restoring: true)
+        heldReopen = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + LyricsWindowLaunchRestore.firstDelay) {
             MainActor.assumeIsolated { step() }
         }
+    }
+
+    /// 启动计划定了不重开歌词窗口:压着的 reopen 照常处理。
+    static func skip() {
+        if reopenGate.planned(restoring: false) { runHeldReopen() }
+    }
+
+    /// 启动阶段的 reopen 先过这里(07 章决策 227)。返回 true = 这里接走了:启动重开会把窗口开出来(不激活 App),
+    /// 或启动计划还没定、先压着,定了不重开再调 `handle`。返回 false = 照常处理。
+    static func takeReopen(_ handle: @escaping () -> Void) -> Bool {
+        switch reopenGate.reopen() {
+        case .handle:
+            return false
+        case .leaveToRestore:
+            logger.notice("reopen: launch restore will open the lyrics window without activating, leaving it to that")
+            return true
+        case .hold:
+            logger.notice("reopen: launch window plan not decided yet, holding")
+            heldReopen = handle
+            DispatchQueue.main.asyncAfter(deadline: .now() + LaunchReopenGate.holdLimit) {
+                MainActor.assumeIsolated {
+                    if reopenGate.holdExpired() { runHeldReopen() }
+                }
+            }
+            return true
+        }
+    }
+
+    private static func runHeldReopen() {
+        let handle = heldReopen
+        heldReopen = nil
+        logger.notice("reopen: launch window plan does not reopen the lyrics window, handling the held reopen")
+        handle?()
     }
 
     private static func step() {
@@ -40,11 +77,20 @@ enum LyricsWindowLaunchRestorer {
             DispatchQueue.main.asyncAfter(deadline: .now() + checkAfter) {
                 MainActor.assumeIsolated { step() }
             }
-        case .finish(.restored(let attempts)):
+        case .finish(let outcome):
+            reopenGate.restoreFinished()
+            heldReopen = nil
+            log(outcome)
+        }
+    }
+
+    private static func log(_ outcome: LyricsWindowLaunchRestore.Outcome) {
+        switch outcome {
+        case .restored(let attempts):
             logger.notice("launch restore: lyrics window on screen attempts=\(attempts, privacy: .public)")
-        case .finish(.stopped(let attempts)):
+        case .stopped(let attempts):
             logger.notice("launch restore: stopped, window closed or app exiting attempts=\(attempts, privacy: .public)")
-        case .finish(.gaveUp(let attempts)):
+        case .gaveUp(let attempts):
             let scene = currentScene
             logger.error("launch restore: lyrics window still not on screen, giving up attempts=\(attempts, privacy: .public) \(scene, privacy: .public)")
         }
