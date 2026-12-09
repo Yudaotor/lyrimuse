@@ -140,6 +140,7 @@ func (p *poller) runDigests(now time.Time, env digestEnv) {
 	p.platformPagesDigest(now, env)
 	p.artistIdentityRecheckDigest(now, env)
 	p.artistRegionsDigest(now, env)
+	p.lbArtistRegionsDigest(now, env)
 }
 
 // digestCheckDue 判各份报告「距上次检查是否已满 interval」(last 为零值 = 这个进程里还没查过，算到期)。

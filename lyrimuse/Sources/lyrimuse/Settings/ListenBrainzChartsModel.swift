@@ -32,6 +32,9 @@ final class ListenBrainzChartsModel: ObservableObject {
     @Published private(set) var regionsMeta: [String: ListenBrainzStats.Meta] = [:]
     @Published private(set) var regionsComputing: Set<String> = []
     @Published private(set) var regionsFailed: Set<String> = []
+    /// 本机算榜时的歌手地区(键同 `regions`):本机歌手榜交给引擎汇总的那份(`ArtistRegions.listenBrainzFileName`),有了就替下服务端
+    /// 按自然月、年的 `regions`。见 12 章决策 145。
+    @Published private(set) var localRegions: [String: ArtistRegions.Period] = [:]
     @Published private(set) var onThisDay: ListeningOnThisDay?
     @Published private(set) var onThisDayOutcome: ListeningOnThisDayOutcome = .pending
     @Published private(set) var onThisDayUpdatedAt: Date?
@@ -57,6 +60,10 @@ final class ListenBrainzChartsModel: ObservableObject {
     private var fetchedAt: [String: Date] = [:]
     private var regionsFetchedAt: [String: Date] = [:]
     private var regionsLoading: Set<String> = []
+    /// 上次写歌手地区输入用的汇总版本和时刻(这次运行里要过地区才有),判据同 `localStamps`。
+    private var localRegionsStamp: (revision: Int, at: Date)?
+    private var localRegionsVersion: Date?
+    private var localRegionsToken: UUID?
     private var onThisDayFetchedAt: Date?
     private var onThisDayDay: Date?
     private var onThisDayGeneration = 0
@@ -147,6 +154,7 @@ final class ListenBrainzChartsModel: ObservableObject {
         regionsComputing = []
         regionsFailed = []
         regionsLoading = []
+        resetLocalRegions()
         onThisDay = nil
         onThisDayOutcome = .pending
         onThisDayUpdatedAt = nil
@@ -637,8 +645,13 @@ final class ListenBrainzChartsModel: ObservableObject {
                 artistPools = [:]
             }
             for key in Set(localStamps.keys).union(charts.keys) { refreshLocal(key: key) }
+            if localRegionsStamp != nil { refreshLocalRegions(force: false) }
             prefetchServerRowsIfMissing()
             return
+        }
+        if !localRegions.isEmpty || localRegionsStamp != nil {
+            resetLocalRegions()
+            regionsFetchedAt = [:]
         }
         guard showingLocal, !debugComputing else { return }
         showingLocal = false
@@ -688,6 +701,7 @@ final class ListenBrainzChartsModel: ObservableObject {
     func aliasTablesChanged() {
         if localMode {
             for key in localStamps.keys { refreshLocal(key: key, force: true) }
+            if localRegionsStamp != nil { refreshLocalRegions(force: true) }
             return
         }
         for (key, pool) in pools {
@@ -928,8 +942,19 @@ final class ListenBrainzChartsModel: ObservableObject {
 
     // MARK: - 歌手地区
 
+    /// 卡上用的歌手地区:本机算榜、引擎那份已经出来时用它,之前(和没建成汇总时)用服务端的 artist-map。
+    var shownRegions: [String: ArtistRegions.Period] { regionsLocal ? localRegions : regions }
+    var regionsLocal: Bool { localMode && !localRegions.isEmpty }
+
+    /// 卡片出现时、统计页每 2 分钟那一拍调。本机算榜时写引擎的输入、读它的结果,结果出来之前照旧取服务端那份垫着。
     func refreshRegions(force: Bool = false) {
-        guard !debugComputing, let ep = owner.endpoint else { return }
+        guard !debugComputing else { return }
+        if localMode {
+            refreshLocalRegions(force: force)
+            readLocalRegions()
+            if regionsLocal { return }
+        }
+        guard let ep = owner.endpoint else { return }
         for span in ListeningHours.Span.allCases {
             let key = ArtistRegions.period(for: span)
             guard !regionsLoading.contains(key) else { continue }
@@ -948,6 +973,79 @@ final class ListenBrainzChartsModel: ObservableObject {
                 self?.finishRegions(key: key, result: result, epoch: e)
             }
         }
+    }
+
+    struct RegionsInput: Sendable {
+        let aggregate: ListenBrainzHistory.Aggregate
+        let user: String
+        let now: Date
+        /// 服务端各档歌手统计的原始行(全部档在前),补 MBID、规范名。
+        let server: [[ListenBrainzStats.Row]]
+        let url: URL
+    }
+
+    /// 本机算榜时歌手地区交给引擎的输入:三档(近 30 天 / 近一年 / 全部,窗口同榜单)各取本机歌手行前
+    /// `artistRegionsPoolCount` 行,显示名按「全部」档定(同歌手榜)。同一版汇总、`localTTL` 以内写过的不重写;`force` 给别名表换代。
+    /// 内容没变不写(引擎按文件修改时刻判断要不要重算);写了过一会儿读结果(引擎后台任务约 5 秒一拍,查国家另要时间)。
+    private func refreshLocalRegions(force: Bool) {
+        guard localMode, let user = owner.endpoint?.user else { return }
+        let history = owner.history
+        if !force, let s = localRegionsStamp, s.revision == history.revision, Date().timeIntervalSince(s.at) < Self.localTTL { return }
+        localRegionsStamp = (history.revision, Date())
+        let token = UUID()
+        localRegionsToken = token
+        let e = epoch
+        let input = RegionsInput(aggregate: history.merged, user: user, now: Date(), server: serverLists(.artists),
+                                 url: LyrimusePaths.cacheFile(ArtistRegions.listenBrainzInputFileName))
+        Task { [weak self] in
+            let wrote = await Task.detached(priority: .utility) { Self.writeRegionsInput(input) }.value
+            guard wrote else { return }
+            for delay in [8, 75] {
+                try? await Task.sleep(for: .seconds(delay))
+                guard let self, e == self.epoch, self.localRegionsToken == token else { return }
+                self.readLocalRegions()
+            }
+        }
+    }
+
+    /// 写歌手地区输入,内容跟手上那份一样就不写。返回写了没有。
+    nonisolated static func writeRegionsInput(_ i: RegionsInput) -> Bool {
+        let index = ListenBrainzLocalCharts.serverIndex(kind: ListeningChartKind.artists.rawValue, rows: i.server)
+        func pool(_ t: ListenBrainzLocalCharts.Tally, _ limit: Int) -> [ListenBrainzStats.Row] {
+            ListenBrainzLocalCharts.withMBIDs(Array(t.artists.prefix(limit)), kind: ListeningChartKind.artists.rawValue, index: index)
+        }
+        let overall = ListenBrainzLocalCharts.tally(i.aggregate, after: nil, through: nil)
+        var periods: [String: [ListenBrainzStats.Row]] = [:]
+        for span in ListeningHours.Span.allCases {
+            let key = ArtistRegions.period(for: span)
+            let from = ListenBrainzLocalCharts.bounds(period: key, now: i.now).from
+            let tally = from.map { ListenBrainzLocalCharts.tally(i.aggregate, after: $0, through: nil) } ?? overall
+            periods[key] = pool(tally, ListenBrainzStats.artistRegionsPoolCount)
+        }
+        guard let data = ListenBrainzStats.artistRegionsInput(user: i.user, periods: periods,
+                                                               names: pool(overall, ListenBrainzStats.artistPoolCount),
+                                                               canonical: { ListenBrainzLocalCharts.canonicalArtistName($0, index: index) }),
+              FileIO.read(i.url) != data
+        else { return false }
+        return FileIO.write(data, to: i.url)
+    }
+
+    /// 读引擎那份(按文件修改时刻,没变不读;属于别的账号当没有)。
+    private func readLocalRegions() {
+        guard localMode, let user = owner.endpoint?.user else { return }
+        let url = LyrimusePaths.cacheFile(ArtistRegions.listenBrainzFileName)
+        let version = FileIO.modificationDate(url)
+        guard version != localRegionsVersion else { return }
+        localRegionsVersion = version
+        let parsed = FileIO.read(url).map { ArtistRegions.parse($0, user: user) } ?? [:]
+        if parsed != localRegions { localRegions = parsed }
+    }
+
+    private func resetLocalRegions() {
+        localRegions = [:]
+        localRegionsStamp = nil
+        localRegionsVersion = nil
+        localRegionsToken = nil
     }
 
     private func finishRegions(key: String, result: Result<(status: Int, data: Data), ListenBrainzStatsService.FetchError>,
@@ -1129,7 +1227,11 @@ final class ListenBrainzChartsModel: ObservableObject {
             chartsOut[k] = item
         }
         var regionsOut: [String: Any] = [:]
-        for (k, v) in regions { regionsOut[k] = ["regions": v.regions.count, "top": v.regions.first?.code ?? ""] }
+        for (k, v) in shownRegions {
+            regionsOut[k] = ["regions": v.regions.count, "top": v.regions.first?.code ?? "", "covered": v.covered, "pending": v.pending,
+                             "unresolved": v.unresolved, "topArtists": v.topArtists,
+                             "first": v.regions.first.map { "\($0.code) \($0.plays) \($0.artists.prefix(3).joined(separator: " / "))" } ?? ""]
+        }
         return [
             "basis": localMode ? "local" : "server",
             "localComputing": Array(localComputing).sorted(),
@@ -1140,6 +1242,7 @@ final class ListenBrainzChartsModel: ObservableObject {
             "computing": Array(computing).sorted(),
             "failed": Array(failed).sorted(),
             "regions": regionsOut,
+            "regionsBasis": regionsLocal ? "local" : "server",
             "regionsComputing": Array(regionsComputing).sorted(),
             "onThisDay": onThisDay.map { "\($0.yearsAgo)y \($0.total) \($0.top.first?.track.title ?? "")" as Any } ?? NSNull(),
             "onThisDayOutcome": "\(onThisDayOutcome)",

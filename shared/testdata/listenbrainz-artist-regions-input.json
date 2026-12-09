@@ -1,0 +1,44 @@
+{
+  "periods": {
+    "12month": {
+      "names": [
+        {"name": "周杰倫", "playCount": 90},
+        {"name": "Prince", "playCount": 60, "mbid": "mb-prince"},
+        {"name": "Jay Chou", "playCount": 30, "mbid": "mb-jay", "canonical": "Jay Chou"}
+      ],
+      "rows": [
+        {"name": "Prince", "playCount": 55, "mbid": "mb-prince"},
+        {"name": "Jay Chou", "playCount": 30, "mbid": "mb-jay", "canonical": "Jay Chou"},
+        {"name": "周杰倫", "playCount": 20},
+        {"name": "Björk", "playCount": 6, "mbid": "mb-bjork"}
+      ]
+    },
+    "1month": {
+      "names": [
+        {"name": "周杰倫", "playCount": 90},
+        {"name": "Prince", "playCount": 60, "mbid": "mb-prince"},
+        {"name": "Jay Chou", "playCount": 30, "mbid": "mb-jay", "canonical": "Jay Chou"}
+      ],
+      "rows": [
+        {"name": "Prince & The Revolution", "playCount": 12},
+        {"name": "Jay Chou", "playCount": 10, "mbid": "mb-jay", "canonical": "Jay Chou"},
+        {"name": "Prince", "playCount": 8, "mbid": "mb-prince"},
+        {"name": "周杰倫", "playCount": 5},
+        {"name": "无名氏", "playCount": 3}
+      ]
+    },
+    "overall": {
+      "names": [
+        {"name": "周杰倫", "playCount": 90},
+        {"name": "Prince", "playCount": 60, "mbid": "mb-prince"},
+        {"name": "Jay Chou", "playCount": 30, "mbid": "mb-jay", "canonical": "Jay Chou"}
+      ],
+      "rows": [
+        {"name": "周杰倫", "playCount": 90},
+        {"name": "Prince", "playCount": 60, "mbid": "mb-prince"},
+        {"name": "Jay Chou", "playCount": 30, "mbid": "mb-jay", "canonical": "Jay Chou"}
+      ]
+    }
+  },
+  "user": "LBTester"
+}

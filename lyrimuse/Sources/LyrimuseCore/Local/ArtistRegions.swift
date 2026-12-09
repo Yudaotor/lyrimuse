@@ -2,10 +2,14 @@ import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// 「歌手来自哪里」卡的数据:引擎后台汇总好的缓存(`lyrimuse-artist-regions.json`,引擎 artistregions.go 写)。
+/// 「歌手来自哪里」卡的数据:引擎后台汇总好的缓存(Last.fm 是 `lyrimuse-artist-regions.json`,引擎 artistregions.go 写;
+/// ListenBrainz 本机算榜时是 `listenBrainzFileName`)。
 /// 每个时段是歌手榜前若干位按 MusicBrainz 登记的所属国家或地区(不是出生地)加权汇总的结果。只读,不联网。
 public enum ArtistRegions {
     public static let fileName = "lyrimuse-artist-regions.json"
+    /// ListenBrainz 本机口径那份(引擎 lbartistregions.go 写,形状同上,`parse` 照读),和 App 写给它的输入。
+    public static let listenBrainzFileName = "lyrimuse-listenbrainz-artist-regions.json"
+    public static let listenBrainzInputFileName = "lyrimuse-listenbrainz-artist-regions-input.json"
 
     public struct Region: Codable, Equatable, Sendable {
         /// ISO 3166-1 两位代码。

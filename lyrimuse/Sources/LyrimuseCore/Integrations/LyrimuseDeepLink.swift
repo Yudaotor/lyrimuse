@@ -295,6 +295,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 歌词窗口右栏切到「播放记录」/ 切回歌词(`debug/lyrics-window-history?open=1|0`),跟点控制条那颗钮写同一个状态。
         /// 窗口要先开着,关着时这一下没人接。
         case lyricsWindowHistory(open: Bool)
+        /// 歌词窗口「⋯」菜单里的「你的常听」面板开 / 收(`debug/lyrics-window-charts?open=1|0[&kind=<种类>][&period=<时段>]`),跟点那一行
+        /// 写同一个状态;`kind`(`tracks` / `albums` / `artists`)、`period`(`7day` / `1month` / `12month` / `overall`)打开时切到那一档。
+        /// 窗口要先开着、「⋯」按钮露着。
+        case lyricsWindowCharts(open: Bool, kind: String?, period: String?)
         /// 设置页 Last.fm / ListenBrainz 最近记录里那一行的「第 N 次收听」弹出合并明细(`debug/play-count-breakdown?uts=<秒>`,按那条收听的
         /// 时刻认行;`off=1` 收起),跟点那颗钮同一个状态。那一页要先开着。
         case playCountBreakdown(uts: Int64?)
@@ -1475,6 +1479,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/lyrics-window-history"):
             guard let open = value("open").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricsWindowHistory(open: open))
+        case ("debug", "/lyrics-window-charts"):
+            let kind = value("kind"), period = value("period")
+            guard let open = value("open").flatMap(Self.parseBool),
+                  kind.map(Self.chartKinds.contains) ?? true, period.map(Self.chartPeriods.contains) ?? true
+            else { return nil }
+            self = .debug(.lyricsWindowCharts(open: open, kind: kind, period: period))
         case ("debug", "/play-count-breakdown"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.playCountBreakdown(uts: nil))
@@ -2491,6 +2501,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricsWindowHistory(open):
                 components.path = "/lyrics-window-history"
                 components.queryItems = [URLQueryItem(name: "open", value: open ? "1" : "0")]
+            case let .lyricsWindowCharts(open, kind, period):
+                components.path = "/lyrics-window-charts"
+                var items = [URLQueryItem(name: "open", value: open ? "1" : "0")]
+                if let kind { items.append(URLQueryItem(name: "kind", value: kind)) }
+                if let period { items.append(URLQueryItem(name: "period", value: period)) }
+                components.queryItems = items
             case let .playCountBreakdown(uts):
                 components.path = "/play-count-breakdown"
                 components.queryItems = [uts.map { URLQueryItem(name: "uts", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
@@ -2821,6 +2837,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         "welcome": .welcome, "players": .playerChoice, "browser": .browserPairing,
         "background": .background, "display": .displayMode, "notch-style": .notchStyle, "done": .done,
     ]
+
+    /// `debug/lyrics-window-charts` 认的种类、时段,同 App 的 `ListeningChartKind` / `ListeningChartPeriod` 的 rawValue。
+    static let chartKinds: Set<String> = ["tracks", "albums", "artists"]
+    static let chartPeriods: Set<String> = ["7day", "1month", "12month", "overall"]
 
     /// `on=` 认 1 / 0、true / false、on / off(大小写不敏感),别的当没带。
     static func parseBool(_ raw: String) -> Bool? {

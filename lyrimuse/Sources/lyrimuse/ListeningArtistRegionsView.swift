@@ -4,9 +4,9 @@ import SwiftUI
 
 /// 「足迹」段歌手地区点开后的完整内容:每个国家或地区一行横条(占比 + 次数),下面一行是这个地区播放最多的几位。
 ///
-/// 数据是数据源的 `artistRegions`:Last.fm 是引擎后台汇总的(歌手榜前若干位,位数随文件给,按 MusicBrainz 登记的
-/// 所属国家或地区加权),ListenBrainz 是它离线算的 `artist-map`(只含查得到国家的歌手)。这里只画。范围由宿主
-/// (ListeningFootprintView)持有。
+/// 数据是数据源的 `artistRegions`:Last.fm 和本机算榜的 ListenBrainz 是引擎后台汇总的(歌手榜前若干位,位数随文件给,
+/// 按 MusicBrainz 登记的所属国家或地区加权),ListenBrainz 收听历史汇总建成之前是它离线算的 `artist-map`(只含查得到国家的歌手)。
+/// 这里只画。范围由宿主(ListeningFootprintView)持有。
 struct ListeningArtistRegionsView<Stats: ListeningStatsSource & ObservableObject>: View {
     @ObservedObject var stats: Stats
     @Environment(\.colorScheme) private var colorScheme

@@ -1958,6 +1958,11 @@ struct LyricsWindowView: View {
                 if open { showsLyricsPane = true }
             }
         }
+        .onReceive(LyricsWindowRemote.shared.chartsPanelRequests) { open in
+            guard !previewMode else { return }
+            if open { showsMoreMenu = false }
+            withAnimation(.easeOut(duration: 0.12)) { showsChartsPanel = open }
+        }
     }
 
     // MARK: - 迷你尺寸
@@ -8257,10 +8262,21 @@ private struct ChartsPanelView: View {
             content
         }
         .padding(10)
-        .onAppear { stats?.refreshChart(kind: kind, period: period) }
+        .onAppear {
+            applyRemoteSelection()
+            stats?.refreshChart(kind: kind, period: period)
+        }
+        .onReceive(LyricsWindowRemote.shared.chartsSelectionChanged) { applyRemoteSelection() }
         .onChange(of: kind) { _, k in stats?.refreshChart(kind: k, period: period) }
         .onChange(of: period) { _, p in stats?.refreshChart(kind: kind, period: p) }
         .onChange(of: hub.currentService) { stats?.refreshChart(kind: kind, period: period) }
+    }
+
+    /// `debug/lyrics-window-charts` 带的种类、时段。
+    private func applyRemoteSelection() {
+        let s = LyricsWindowRemote.shared.takeChartsSelection()
+        if let k = s.kind { kind = k }
+        if let p = s.period { period = p }
     }
 
     /// 只在真的变高时才写 —— @AppStorage 写入即落 UserDefaults,同值重复写没有代价但也
@@ -8477,6 +8493,20 @@ final class LyricsWindowRemote: ObservableObject {
 
     /// `debug/lyrics-window-history`:右栏切到「播放记录」(true)或切回歌词,窗口视图收到后写的状态跟点控制条那颗钮一样。
     let listenHistoryRequests = PassthroughSubject<Bool, Never>()
+
+    /// `debug/lyrics-window-charts`:「你的常听」面板开(true)/ 收,写的状态跟点「⋯」菜单那一行一样。
+    let chartsPanelRequests = PassthroughSubject<Bool, Never>()
+    /// 同一条深链带的种类、时段:面板出现时取走(取完清空),已经开着时面板收到 `chartsSelectionChanged` 再取。
+    var chartsSelection: (kind: ListeningChartKind?, period: ListeningChartPeriod?) = (nil, nil) {
+        didSet { chartsSelectionChanged.send() }
+    }
+    let chartsSelectionChanged = PassthroughSubject<Void, Never>()
+
+    func takeChartsSelection() -> (kind: ListeningChartKind?, period: ListeningChartPeriod?) {
+        let s = chartsSelection
+        if s.kind != nil || s.period != nil { chartsSelection = (nil, nil) }
+        return s
+    }
 
     /// `debug/lyrics-window-pointer`:当作指针进 / 出最近 attach 的那扇窗。挪到下一拍再报:深链在 Apple 事件里处理,
     /// 处理完系统会补发一次 `didUpdate`,把只靠它兜底的毛病盖住;跟踪区报的进出之后不一定有这一下。

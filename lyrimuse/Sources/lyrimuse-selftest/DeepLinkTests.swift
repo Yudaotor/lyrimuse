@@ -844,6 +844,14 @@ func runDeepLinkTests() {
                     "debug: 歌词窗口右栏切回歌词")
         expectEqual(link("lyrimuse://debug/lyrics-window-history") == nil
                     && link("lyrimuse://debug/lyrics-window-history?open=maybe") == nil, true, "debug: 播放记录切换没带、认不出都不认")
+        expectEqual(link("lyrimuse://debug/lyrics-window-charts?open=1&kind=artists&period=1month"),
+                    .debug(.lyricsWindowCharts(open: true, kind: "artists", period: "1month")), "debug: 「你的常听」面板开到歌手榜近 30 天")
+        expectEqual(link("lyrimuse://debug/lyrics-window-charts?open=0"), .debug(.lyricsWindowCharts(open: false, kind: nil, period: nil)),
+                    "debug: 「你的常听」面板收起")
+        expectEqual(link("lyrimuse://debug/lyrics-window-charts") == nil
+                    && link("lyrimuse://debug/lyrics-window-charts?open=1&kind=songs") == nil
+                    && link("lyrimuse://debug/lyrics-window-charts?open=1&period=week") == nil, true,
+                    "debug: 「你的常听」没带 open、种类或时段认不出都不认")
         expectEqual(link("lyrimuse://debug/play-count-breakdown?uts=1796278608"), .debug(.playCountBreakdown(uts: 1_796_278_608)),
                     "debug: 按收听时刻弹出合并明细")
         expectEqual(link("lyrimuse://debug/play-count-breakdown?off=1"), .debug(.playCountBreakdown(uts: nil)),
@@ -1962,6 +1970,8 @@ func runDeepLinkTests() {
             .debug(.motionCover(on: nil)), .debug(.motionCover(on: true)), .debug(.motionCover(on: false)),
             .debug(.lyricsWindowActionMenu(open: true)), .debug(.lyricsWindowActionMenu(open: false)),
             .debug(.lyricsWindowHistory(open: true)), .debug(.lyricsWindowHistory(open: false)),
+            .debug(.lyricsWindowCharts(open: true, kind: "artists", period: "12month")),
+            .debug(.lyricsWindowCharts(open: true, kind: nil, period: "overall")), .debug(.lyricsWindowCharts(open: false, kind: nil, period: nil)),
             .debug(.playCountBreakdown(uts: 1_796_278_608)), .debug(.playCountBreakdown(uts: nil)),
             .debug(.lyricsWindowTrafficHover(x: 26, y: 19.5)), .debug(.lyricsWindowTrafficHoverOff),
             .debug(.lyricsWindowTrafficHoverLegacy(true)), .debug(.lyricsWindowTrafficHoverLegacy(false)),

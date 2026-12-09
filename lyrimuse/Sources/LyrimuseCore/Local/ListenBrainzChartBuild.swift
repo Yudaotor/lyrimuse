@@ -157,6 +157,11 @@ extension ListenBrainzStats {
     /// `canonical` 给的服务端规范名 > 桶里的写法,只差大小写的不挑全大写)。见 12 章决策 141。
     public static func artistMergeInput(current: [Row], previous: [Row]?, names: [Row]? = nil,
                                         canonical: (Row) -> String? = { _ in nil }) -> Data? {
+        SafeSerialization.jsonData(artistMergeBody(current: current, previous: previous, names: names, canonical: canonical),
+                                   options: [.sortedKeys])
+    }
+
+    private static func artistMergeBody(current: [Row], previous: [Row]?, names: [Row]?, canonical: (Row) -> String?) -> [String: Any] {
         func rows(_ list: [Row]) -> [[String: Any]] {
             list.map { r in
                 var o: [String: Any] = ["name": r.name, "playCount": r.count]
@@ -168,8 +173,23 @@ extension ListenBrainzStats {
         var body: [String: Any] = ["rows": rows(current)]
         if let previous { body["previous"] = rows(previous) }
         if let names, !names.isEmpty { body["names"] = rows(names) }
+        return body
+    }
+
+    /// 「歌手地区」本机口径交给引擎后台汇总的输入(`ArtistRegions.listenBrainzInputFileName`,引擎 lbartistregions.go 读):
+    /// 各时段(键同 `ArtistRegions.period(for:)`)一档 `artistMergeInput` 同形状的行(没有上一期),`names` 各档共用,同歌手榜定名。
+    /// 形状由共用样例 `shared/testdata/listenbrainz-artist-regions-input.json` 钉住。见 12 章决策 145。
+    public static func artistRegionsInput(user: String, periods: [String: [Row]], names: [Row]?,
+                                          canonical: (Row) -> String? = { _ in nil }) -> Data? {
+        let body: [String: Any] = [
+            "user": user,
+            "periods": periods.mapValues { artistMergeBody(current: $0, previous: nil, names: names, canonical: canonical) },
+        ]
         return SafeSerialization.jsonData(body, options: [.sortedKeys])
     }
+
+    /// 歌手地区每档交给引擎的原始行数:引擎合并后取前 200 位(`artistRegionsTopArtists`),同 Last.fm 那份取 300 行原始行。
+    public static let artistRegionsPoolCount = 300
 
     /// 引擎回的合并结果 → 合并后的行。`members` 是本期原始行的下标,越界的忽略;一行成员都对不上就不要这一行。认不出的回包 nil。
     public static func parseArtistMerge(_ data: Data, current: [Row]) -> [MergedArtist]? {

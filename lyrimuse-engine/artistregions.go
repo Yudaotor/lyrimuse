@@ -219,14 +219,55 @@ func warmArtistRegions(ctx context.Context, now time.Time, user string, budget i
 		rows[pd] = periodRows{entries: entries, merged: merged, mbids: mbids}
 	}
 
-	pending := false
-	failed := false
-	cancelled := false
+	groups := make([][]string, 0, len(artistRegionsPeriods))
+	for _, pd := range artistRegionsPeriods {
+		groups = append(groups, rows[pd].mbids)
+	}
+	look := lookupArtistCountries(ctx, now, groups, budget, src.country)
+
+	artistRegionsMu.Lock()
+	for _, pd := range artistRegionsPeriods {
+		r := rows[pd]
+		artistRegionsCache.Periods[pd] = summarizeArtistRegions(r.merged, r.mbids, artistRegionsCache.Artists)
+	}
+	artistRegionsCache.Updated = now.Unix()
+	if !look.cancelled {
+		artistRegionsCache.NextAt = now.Add(look.wait()).Unix()
+	}
+	artistRegionsMu.Unlock()
+	return true
+}
+
+// artistCountryLookup 是一轮查国家的结果。
+type artistCountryLookup struct {
+	// pending:还有缺国家的没查(额度用完,或出过错);failed:这轮有没问成的;cancelled:被取消(进程退出)。
+	pending, failed, cancelled bool
+	// recorded:这轮记下了几条结论(国家缓存有变化,调用方负责落盘)。
+	recorded int
+}
+
+// wait:离下一轮多久。出过错 artistRegionsPartialRetry,只是额度用完 artistRegionsQuickRetry,都查完了 artistRegionsCheckInterval。
+func (l artistCountryLookup) wait() time.Duration {
+	switch {
+	case l.failed:
+		return artistRegionsPartialRetry
+	case l.pending:
+		return artistRegionsQuickRetry
+	}
+	return artistRegionsCheckInterval
+}
+
+// lookupArtistCountries 给几组 mbid 里缺国家的歌手查 MusicBrainz 登记的国家,结论记进 artistRegionsCache.Artists(跟账号无关,
+// Last.fm 和 ListenBrainz 两张卡共用)。组按给的次序(近期时段在前)、组内按给的次序(播放多的在前)查,同一个 mbid 只查一次;
+// 查过没登记国家的隔 artistRegionsRetryAfter 才再查。用掉 budget 个请求、或连着 artistRegionsMaxConsecutiveFailures 次
+// 没问成就停。空 mbid 跳过。
+func lookupArtistCountries(ctx context.Context, now time.Time, groups [][]string, budget int,
+	country func(ctx context.Context, mbid string) (string, int, error)) artistCountryLookup {
+	var out artistCountryLookup
 	failures := 0
 	lookedUp := map[string]bool{}
-lookup:
-	for _, pd := range artistRegionsPeriods {
-		for _, mbid := range rows[pd].mbids {
+	for _, mbids := range groups {
+		for _, mbid := range mbids {
 			if mbid == "" || lookedUp[mbid] {
 				continue
 			}
@@ -238,10 +279,10 @@ lookup:
 				continue
 			}
 			if budget <= 0 {
-				pending = true
-				break lookup
+				out.pending = true
+				return out
 			}
-			code, used, err := src.country(ctx, mbid)
+			code, used, err := country(ctx, mbid)
 			budget -= used
 			if err != nil && mbDefinitiveMiss(err) {
 				// MusicBrainz 上没有这个 mbid(Last.fm 给了一个不存在或已失效的):这是结论,跟「查过、没登记国家」一样记下,
@@ -251,12 +292,12 @@ lookup:
 			}
 			if err != nil {
 				if ctx.Err() != nil {
-					cancelled = true
-					break lookup
+					out.cancelled = true
+					return out
 				}
-				pending, failed = true, true
+				out.pending, out.failed = true, true
 				if failures++; failures >= artistRegionsMaxConsecutiveFailures {
-					break lookup
+					return out
 				}
 				continue
 			}
@@ -264,27 +305,10 @@ lookup:
 			artistRegionsMu.Lock()
 			artistRegionsCache.Artists[mbid] = artistRegionEntry{Country: code, Checked: now.Unix()}
 			artistRegionsMu.Unlock()
+			out.recorded++
 		}
 	}
-
-	artistRegionsMu.Lock()
-	for _, pd := range artistRegionsPeriods {
-		r := rows[pd]
-		artistRegionsCache.Periods[pd] = summarizeArtistRegions(r.merged, r.mbids, artistRegionsCache.Artists)
-	}
-	artistRegionsCache.Updated = now.Unix()
-	if !cancelled {
-		wait := artistRegionsCheckInterval
-		switch {
-		case failed:
-			wait = artistRegionsPartialRetry
-		case pending:
-			wait = artistRegionsQuickRetry
-		}
-		artistRegionsCache.NextAt = now.Add(wait).Unix()
-	}
-	artistRegionsMu.Unlock()
-	return true
+	return out
 }
 
 // summarizeArtistRegions 按国家代码加权汇总一个时段。地区按次数降序,平手按代码排,输出稳定。纯函数。

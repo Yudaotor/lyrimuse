@@ -302,44 +302,55 @@ func topArtistsFromReader(r io.Reader, limit int, resolve artistIdentityFn) (top
 	return mergeTopArtistsInput(in, limit, resolve), nil
 }
 
-func mergeTopArtistsInput(in topArtistsStdinInput, limit int, resolve artistIdentityFn) topArtistsStdinOutput {
-	toEntries := func(rows []topArtistsStdinRow) ([]lastfmChartEntry, []string) {
-		out := make([]lastfmChartEntry, 0, len(rows))
-		canonical := make([]string, 0, len(rows))
-		for _, row := range rows {
-			out = append(out, lastfmChartEntry{Name: row.Name, PlayCount: row.PlayCount, Mbid: row.Mbid})
-			canonical = append(canonical, row.Canonical)
-		}
-		return out, canonical
+// topArtistsStdinEntries:-stdin 的行 → 合并要的条目和一一对应的服务端规范名。
+func topArtistsStdinEntries(rows []topArtistsStdinRow) ([]lastfmChartEntry, []string) {
+	out := make([]lastfmChartEntry, 0, len(rows))
+	canonical := make([]string, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, lastfmChartEntry{Name: row.Name, PlayCount: row.PlayCount, Mbid: row.Mbid})
+		canonical = append(canonical, row.Canonical)
 	}
+	return out, canonical
+}
+
+// topArtistsShownAs 合并定名池(-stdin 的 Names),返回其中每种写法 → 它所在那一行的显示名;池子为空返回 nil。
+func topArtistsShownAs(names []topArtistsStdinRow, resolve artistIdentityFn, nameKey, displayName func(string) string) map[string]string {
+	if len(names) == 0 {
+		return nil
+	}
+	nameEntries, nameCanonical := topArtistsStdinEntries(names)
+	named, _ := mergeAliasedArtistBucketsCanonical(nameEntries, nameCanonical, resolve, nameKey, displayName)
+	shownAs := make(map[string]string, len(nameEntries))
+	for _, b := range named {
+		for _, m := range b.members {
+			shownAs[nameEntries[m].Name] = b.Name
+		}
+	}
+	return shownAs
+}
+
+// topArtistsShownName:一行的显示名取它的成员(按本期次数从多到少)在定名池里所在那一行的显示名,成员都不在池里用它自己挑的。
+func topArtistsShownName(b mergedArtist, entries []lastfmChartEntry, shownAs map[string]string) string {
+	for _, m := range b.members {
+		if shown, ok := shownAs[entries[m].Name]; ok {
+			return shown
+		}
+	}
+	return b.Name
+}
+
+func mergeTopArtistsInput(in topArtistsStdinInput, limit int, resolve artistIdentityFn) topArtistsStdinOutput {
 	var previous []lastfmChartEntry
 	var previousCanonical []string
 	if in.Previous != nil {
-		previous, previousCanonical = toEntries(*in.Previous)
+		previous, previousCanonical = topArtistsStdinEntries(*in.Previous)
 	}
-	entries, canonical := toEntries(in.Rows)
+	entries, canonical := topArtistsStdinEntries(in.Rows)
 	buckets, ranks := mergeTopArtistsPeriodCanonical(entries, canonical, previous, previousCanonical, in.Previous != nil, limit, resolve)
-	var shownAs map[string]string // Names 里一种写法 → 它所在那一行的显示名
-	if len(in.Names) > 0 {
-		nameEntries, nameCanonical := toEntries(in.Names)
-		named, _ := mergeAliasedArtistBucketsCanonical(nameEntries, nameCanonical, resolve, artistMergeNameKey, artistMergeDisplayName)
-		shownAs = make(map[string]string, len(nameEntries))
-		for _, b := range named {
-			for _, m := range b.members {
-				shownAs[nameEntries[m].Name] = b.Name
-			}
-		}
-	}
+	shownAs := topArtistsShownAs(in.Names, resolve, artistMergeNameKey, artistMergeDisplayName)
 	out := topArtistsStdinOutput{Rows: make([]topArtistsStdinOutRow, 0, len(buckets))}
 	for i, b := range buckets {
-		name := b.Name
-		for _, m := range b.members {
-			if shown, ok := shownAs[entries[m].Name]; ok {
-				name = shown
-				break
-			}
-		}
-		row := topArtistsStdinOutRow{Name: name, PlayCount: b.PlayCount, Members: b.members}
+		row := topArtistsStdinOutRow{Name: topArtistsShownName(b, entries, shownAs), PlayCount: b.PlayCount, Members: b.members}
 		if ranks != nil {
 			rank := ranks[i]
 			row.PrevRank = &rank

@@ -983,14 +983,18 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     }
     var hourlyCounts: [String: [Int]] { history.hourlyCounts }
     var footprintNaturalSpans: Bool { !chartsModel.localMode }
-    var regionsNaturalSpans: Bool { true }
-    var artistRegions: [String: ArtistRegions.Period] { chartsModel.debugComputing ? [:] : chartsModel.regions }
+    var artistRegions: [String: ArtistRegions.Period] { chartsModel.debugComputing ? [:] : chartsModel.shownRegions }
     func refreshArtistRegionsIfChanged() { chartsModel.refreshRegions() }
     func regionsComputing(_ span: ListeningHours.Span) -> Bool {
-        chartsModel.debugComputing || chartsModel.regionsComputing.contains(ArtistRegions.period(for: span))
+        chartsModel.debugComputing
+            || (!chartsModel.regionsLocal && chartsModel.regionsComputing.contains(ArtistRegions.period(for: span)))
     }
-    func regionsFailed(_ span: ListeningHours.Span) -> Bool { chartsModel.regionsFailed.contains(ArtistRegions.period(for: span)) }
-    func regionsUpdatedAt(_ span: ListeningHours.Span) -> Date? { chartsModel.regionsMeta[ArtistRegions.period(for: span)]?.lastUpdated }
+    func regionsFailed(_ span: ListeningHours.Span) -> Bool {
+        !chartsModel.regionsLocal && chartsModel.regionsFailed.contains(ArtistRegions.period(for: span))
+    }
+    func regionsUpdatedAt(_ span: ListeningHours.Span) -> Date? {
+        chartsModel.regionsLocal ? nil : chartsModel.regionsMeta[ArtistRegions.period(for: span)]?.lastUpdated
+    }
     var onThisDay: ListeningOnThisDay? { chartsModel.onThisDay }
     var onThisDayOutcome: ListeningOnThisDayOutcome { chartsModel.onThisDayOutcome }
     var onThisDayUpdatedAt: Date? { chartsModel.onThisDayUpdatedAt }

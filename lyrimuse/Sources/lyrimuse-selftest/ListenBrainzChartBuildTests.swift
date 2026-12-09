@@ -172,6 +172,25 @@ func runListenBrainzChartBuildChecks() {
         expectEqual(merged.first?.mbid, "mbid-jay", "歌手合并: 行的 MBID 取成员里第一个有的")
         expectEqual(merged[1].names, ["Taylor Swift", "Taylor Swift (泰勒絲)"], "歌手合并: 双语写法那一行也在成员里")
 
+        let regionsURL = sampleURL.deletingLastPathComponent().appendingPathComponent("listenbrainz-artist-regions-input.json")
+        let regionsSample = (try? Data(contentsOf: regionsURL)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        let samplePeriods = regionsSample["periods"] as? [String: [String: Any]] ?? [:]
+        var regionCanonical: [String: String] = [:]
+        for period in samplePeriods.values {
+            for raw in (period["rows"] as? [[String: Any]]) ?? [] {
+                if let n = raw["name"] as? String, let c = raw["canonical"] as? String { regionCanonical[n] = c }
+            }
+        }
+        expectEqual(Set(samplePeriods.keys), Set(ListeningHours.Span.allCases.map(ArtistRegions.period(for:))),
+                    "歌手地区输入: 共用样例三档,键同 ArtistRegions.period(for:)")
+        let regionsWritten = S.artistRegionsInput(user: regionsSample["user"] as? String ?? "",
+                                                  periods: samplePeriods.mapValues { rows($0["rows"]) },
+                                                  names: rows(samplePeriods["overall"]?["names"]),
+                                                  canonical: { regionCanonical[$0.name] })
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? NSDictionary }
+        expectEqual(regionsWritten, regionsSample as NSDictionary,
+                    "歌手地区输入: 照样例的行写出来的输入跟引擎读的样例一样(lbartistregions.go 同读这份)")
+
         let odd = Data(#"{"rows":[{"name":"A","playCount":3,"members":[0,99]},{"name":"Ghost","playCount":1,"members":[99]},{"name":"B","playCount":2,"members":[1]}]}"#.utf8)
         let two = [S.Row(name: "A", artist: "", count: 3), S.Row(name: "B", artist: "", count: 2)]
         expectEqual(S.parseArtistMerge(odd, current: two)?.map(\.name), ["A", "B"], "歌手合并: 越界的成员忽略,一个成员都对不上的行不要")

@@ -708,6 +708,11 @@ enum DebugDeepLinks {
         case let .lyricsWindowHistory(open):
             LyricsWindowRemote.shared.listenHistoryRequests.send(open)
             logger.notice("debug lyrics window history open=\(open, privacy: .public)")
+        case let .lyricsWindowCharts(open, kind, period):
+            LyricsWindowRemote.shared.chartsSelection = (kind.flatMap(ListeningChartKind.init(rawValue:)),
+                                                         period.flatMap(ListeningChartPeriod.init(rawValue:)))
+            LyricsWindowRemote.shared.chartsPanelRequests.send(open)
+            logger.notice("debug lyrics window charts open=\(open, privacy: .public) kind=\(kind ?? "-", privacy: .public) period=\(period ?? "-", privacy: .public)")
         case let .playCountBreakdown(uts):
             PlayCountBreakdownRemote.requests.send(uts)
             logger.notice("debug play count breakdown uts=\(uts.map { String($0) } ?? "off", privacy: .public)")

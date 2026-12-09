@@ -98,8 +98,6 @@ protocol ListeningStatsSource: AnyObject {
     /// 榜单和收听时段的「周 / 月 / 年」按 UTC 自然周、月、年算(ListenBrainz 收听历史汇总建成之前的统计口径);Last.fm、
     /// 本机算榜的 ListenBrainz 是往回数 7 / 30 / 365 天。
     var footprintNaturalSpans: Bool { get }
-    /// 歌手地区的「月 / 年」按 UTC 自然月、年算(ListenBrainz 的 artist-map);跟 `footprintNaturalSpans` 不同时卡底单独说明。
-    var regionsNaturalSpans: Bool { get }
     /// 歌手地区,键是 `ArtistRegions.period(for:)`。
     var artistRegions: [String: ArtistRegions.Period] { get }
     func refreshArtistRegionsIfChanged()
@@ -160,7 +158,6 @@ extension LastfmStatsService: ListeningStatsSource {
         LastfmStatsSection.trackURL(artist: track.artist, title: track.name)
     }
     var footprintNaturalSpans: Bool { false }
-    var regionsNaturalSpans: Bool { false }
     func regionsComputing(_ span: ListeningHours.Span) -> Bool { false }
     func regionsFailed(_ span: ListeningHours.Span) -> Bool { false }
     func regionsUpdatedAt(_ span: ListeningHours.Span) -> Date? { nil }

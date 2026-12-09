@@ -206,14 +206,27 @@ func runListenBrainzLocalChartsChecks() {
         expectEqual(sourceHas(sourceBody("func historyIndexChanged() {", in: service), "chartsModel.historyChanged()"), true,
                     "本机算榜: 汇总换版就重算")
         expectEqual(sourceHas(service, "func chartPeriodName(_ period: ListeningChartPeriod) -> String { chartsModel.localMode ? period.displayName : period.naturalName }")
-                    && sourceHas(service, "var footprintNaturalSpans: Bool { !chartsModel.localMode }")
-                    && sourceHas(service, "var regionsNaturalSpans: Bool { true }"), true,
-                    "本机算榜: 档名、收听时段跟着换成往回数,歌手地区仍按自然月年")
+                    && sourceHas(service, "var footprintNaturalSpans: Bool { !chartsModel.localMode }"), true,
+                    "本机算榜: 档名、收听时段跟着换成往回数")
         expectEqual(sourceHas(service, "chartsModel.debugComputing || chartsModel.localMode ? nil : chartsModel.meta[ListenBrainzChartsModel.key(kind, period)]?.lastUpdated"),
                     true, "本机算榜: 没有「统计更新于」")
-        expectEqual(sourceHas(footprint, "guard stats.regionsNaturalSpans, !stats.footprintNaturalSpans else { return nil }")
-                    && sourceHas(footprint, "if let note = regionsSpanNote { GlassInfoButton(text: note) }"), true,
-                    "本机算榜: 歌手地区卡底 ⓘ 说明它按自然月年")
+        let refreshRegions = sourceBody("func refreshRegions(force: Bool = false) {", in: model)
+        expectEqual(sourceHas(refreshRegions, "refreshLocalRegions(force: force)") && sourceHas(refreshRegions, "if regionsLocal { return }")
+                    && sourceHas(model, "var shownRegions: [String: ArtistRegions.Period] { regionsLocal ? localRegions : regions }")
+                    && sourceHas(service, "var artistRegions: [String: ArtistRegions.Period] { chartsModel.debugComputing ? [:] : chartsModel.shownRegions }"),
+                    true, "本机算榜: 歌手地区换成引擎按本机歌手榜汇总的那份,出来之前服务端那份垫着")
+        let regionsInput = sourceBody("nonisolated static func writeRegionsInput(_ i: RegionsInput) -> Bool {", in: model)
+        expectEqual(sourceHas(regionsInput, "let from = ListenBrainzLocalCharts.bounds(period: key, now: i.now).from")
+                    && sourceHas(regionsInput, "periods[key] = pool(tally, ListenBrainzStats.artistRegionsPoolCount)")
+                    && sourceHas(regionsInput, "names: pool(overall, ListenBrainzStats.artistPoolCount),")
+                    && sourceHas(regionsInput, "FileIO.read(i.url) != data"), true,
+                    "本机算榜: 歌手地区三档窗口同榜单、显示名按全部档定,内容没变不写(引擎按修改时刻判断重算)")
+        expectEqual(sourceHas(sourceBody("func historyChanged() {", in: model), "if localRegionsStamp != nil { refreshLocalRegions(force: false) }")
+                    && sourceHas(sourceBody("func aliasTablesChanged() {", in: model), "if localRegionsStamp != nil { refreshLocalRegions(force: true) }"),
+                    true, "本机算榜: 汇总换版、别名表换代时歌手地区跟着重写输入")
+        expectEqual(sourceHas(service, "chartsModel.regionsLocal ? nil : chartsModel.regionsMeta[ArtistRegions.period(for: span)]?.lastUpdated")
+                    && !sourceHas(footprint, "regionsSpanNote") && !sourceHas(footprint, "按 UTC 时间的自然"), true,
+                    "本机算榜: 歌手地区同 Last.fm 那张卡,没有「统计更新于」和按自然月年的 ⓘ")
     }
 
     // ---- 引擎读这份缓存推网页中继的历史 Top10(样例 shared/testdata/listenbrainz-charts-cache.json,引擎测试读同一份) ----

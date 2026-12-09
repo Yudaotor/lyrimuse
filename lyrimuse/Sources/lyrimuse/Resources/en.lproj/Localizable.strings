@@ -1694,8 +1694,6 @@
 "按 ISRC 补查未应答的源" = "By ISRC: re-queried sources that didn’t respond";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Counted by the country or region each artist is associated with on MusicBrainz, not where they were born";
 "按 UTC 时间的自然周、月、年统计" = "Counted by calendar week, month and year in UTC";
-"按 UTC 时间的自然年统计" = "Counted by calendar year in UTC";
-"按 UTC 时间的自然月统计" = "Counted by calendar month in UTC";
 "按「署名 - 歌名」拆分" = "Split as “artist - title”";
 "按下方顺序采用第一个合适的结果" = "Takes the first suitable result in the order below";
 "按专辑分组" = "Group by Album";
