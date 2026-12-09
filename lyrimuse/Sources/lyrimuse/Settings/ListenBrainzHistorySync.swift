@@ -223,7 +223,10 @@ final class ListenBrainzHistorySync: ObservableObject {
             stored = snap
             deletes = ListenBrainzHistory.activeDeletes(snap.deleted ?? [], now: Self.now())
             watch = snap.rebuild ?? .init()
+            // 读回来不算换版:发布后换版时刻沿用文件里的,盘上已有的盖到哪也不为它重写。
             publish(snap)
+            publishedAt = snap.changedAt
+            savedCoveredThrough = snap.coveredThrough
             phase = .done
         }
         if pendingEnsure {

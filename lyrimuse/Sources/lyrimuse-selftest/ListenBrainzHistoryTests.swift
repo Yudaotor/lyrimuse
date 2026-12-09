@@ -609,8 +609,10 @@ func runListenBrainzHistoryTests() {
         expectEqual(sourceHas(tail, "let sameContent = sameSplit || next.settled.merged(with: next.tail) == merged")
                     && sourceHas(tail, "if sameContent {\ncoveredThrough = s.coveredThrough\nlastSyncedAt = s.syncedAt\nif settling || r.at - (savedCoveredThrough ?? 0) >= Self.coverageSaveInterval { save(s) }\nreturn\n}\npublish(s)")
                     && sourceHas(sync, "if let publishedAt { s.changedAt = publishedAt }\nsavedCoveredThrough = s.coveredThrough")
+                    && sourceHas(sourceBody("private func finishLoad(", in: sync),
+                                 "publish(snap)\npublishedAt = snap.changedAt\nsavedCoveredThrough = snap.coveredThrough")
                     && sourceCount(tail, "publish(s)") == 1, true,
-                    "接线: 尾段重数没有新收听时不换版(本机榜单、地区不跟着重算),只隔一刻钟为盖到哪重写一次文件,换版时刻另记给引擎")
+                    "接线: 尾段重数没有新收听时不换版(本机榜单、地区不跟着重算),只隔一刻钟为盖到哪重写一次文件,换版时刻另记给引擎;启动读回不算换版")
         expectEqual(sourceHas(sync, "guard debugPreview == nil, let s = stored, tailTask == nil, syncTask == nil || rebuilding, let ep = owner.endpoint else { return }")
                     && sourceHas(tail, "guard e == epoch, g == generation, debugPreview == nil")
                     && sourceHas(sourceBody("private func finishRescan(", in: sync), "if g == generation, debugPreview == nil, var s = stored {")
