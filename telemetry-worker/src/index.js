@@ -784,7 +784,15 @@ async function statsBundle(request, env, url) {
   const list = [...new Set((url.searchParams.get("days") || "7,30,90,180").split(",").slice(0, 6).map(clampDays))];
   const now = Date.now();
   const raw = await loadStatsRows(env.DB, earliestDay(now, list));
-  const pick = (includeExcluded) => Object.fromEntries(list.map((days) => [String(days), computeStats(raw, { days, now, includeExcluded })]));
+  // 起点早于库里最早一天的几个窗口筛出的行完全相同,只算一份,换上各自的 window_days / since。
+  const memo = new Map();
+  const one = (days, includeExcluded) => {
+    const since = windowSince(now, days);
+    if (since > raw.dataStart) return computeStats(raw, { days, now, includeExcluded });
+    if (!memo.has(includeExcluded)) memo.set(includeExcluded, computeStats(raw, { days, now, includeExcluded }));
+    return { ...memo.get(includeExcluded), window_days: days, since };
+  };
+  const pick = (includeExcluded) => Object.fromEntries(list.map((days) => [String(days), one(days, includeExcluded)]));
   return json({ windows: pick(false), windows_all: pick(true) });
 }
 
@@ -803,9 +811,15 @@ function earliestDay(now, list) {
 
 // 每张表按 since 只读一遍,各窗口、含不含自己的机器都在内存里从这一份算。D1 按扫过的行数计读取额度,
 // 别改回每个数字各写一条 SQL:那样每份统计要把心跳表扫好几遍(见 14 章决策 187)。
+// 窗口内的心跳只取算日活、卡顿与性能分档要的四列;整行(带 features 等大字段)只取每台最近的那一条。别改回整表 SELECT *:
+// features 占心跳表的大半,整窗口读进 Worker 会把单次请求顶过 CPU / 内存上限、回 1102(见 14 章决策 322)。
+// installs.last_day 跟心跳在同一批里写,等于这台最晚一条心跳的 day,所以按它联表取到的就是每台最近的那条。
+// 联表写 CROSS JOIN:固定先扫 installs、按主键找心跳;写成 JOIN 时 SQLite 改从心跳表按 day 扫整个窗口,D1 读取行数翻几倍。
 async function loadStatsRows(db, since) {
-  const [heartbeats, installs, activity, crashes, hangEvents, excluded, firstDays] = await Promise.all([
-    db.prepare(`SELECT * FROM heartbeats WHERE day >= ?1`).bind(since).all(),
+  const [heartbeats, latestBeats, installs, activity, crashes, hangEvents, excluded, firstDays] = await Promise.all([
+    db.prepare(`SELECT day, install_id, app_version, arch FROM heartbeats WHERE day >= ?1`).bind(since).all(),
+    db.prepare(`SELECT h.* FROM installs i CROSS JOIN heartbeats h ON h.day = i.last_day AND h.install_id = i.install_id
+                WHERE i.last_day >= ?1`).bind(since).all(),
     db.prepare(`SELECT install_id, first_day, last_day, origin FROM installs`).all(),
     db.prepare(`SELECT day, install_id, players_played, hangs, throttled_hangs, actions, lyrics, languages, lyric_sources, performance,
                        lyrics_offsets, writeback
@@ -836,16 +850,16 @@ async function loadStatsRows(db, since) {
   crashes.results.forEach(mark);
   const originByIx = new Map(installs.results.map((r) => [r.ix, r.origin ?? null]));
   // 每台机器最近的那条心跳:窗口一直开到今天,所以窗口内最近的一条就是它(只要它落在窗口里)。
-  const latestByInstall = new Map();
+  const lastBeatDay = new Map();
   for (const h of heartbeats.results) {
-    const cur = latestByInstall.get(h.ix);
-    if (!cur || h.day > cur.day) latestByInstall.set(h.ix, h);
+    const cur = lastBeatDay.get(h.ix);
+    if (cur === undefined || h.day > cur) lastBeatDay.set(h.ix, h.day);
   }
-  const lastBeatDay = new Map([...latestByInstall].map(([ix, h]) => [ix, h.day]));
-  const latest = [...latestByInstall.values()].map((r) => ({ ...r, features: safeJSON(r.features, {}) }));
-  // JSON 列在这里解析一次,一次请求要算好几份统计,别在每份里再解析。
+  const latest = latestBeats.results.map(mark).map((r) => ({ ...r, features: safeJSON(r.features, {}) }));
+  // JSON 列在这里解析一次,一次请求要算好几份统计,别在每份里再解析。整理后的活动行常驻到请求结束,一行一个对象,
+  // 别再给每行加数组、拆键之类的派生对象:行数上万,多出来的小对象直接顶内存上限(见 14 章决策 322)。
   const parsedActivity = activity.results.map(mark).map((a) => ({
-    ix: a.ix, own: a.own, day: a.day, install_id: a.install_id, hangs: a.hangs || 0,
+    ix: a.ix, own: a.own, day: a.day, hangs: a.hangs || 0,
     throttled_hangs: Math.min(a.throttled_hangs || 0, a.hangs || 0), throttle_split: a.throttled_hangs != null,
     players_played: safeJSON(a.players_played, []),
     actions: safeJSON(a.actions, {}), lyrics: safeJSON(a.lyrics, {}), languages: safeJSON(a.languages, {}),
@@ -854,13 +868,26 @@ async function loadStatsRows(db, since) {
     lyrics_offsets: a.lyrics_offsets == null ? null : safeJSON(a.lyrics_offsets, {}),
     writeback: a.writeback == null ? null : safeJSON(a.writeback, {}),
   }));
+  // 同一台同一天的心跳与活动互相挂上(h.act / a.beat),卡顿与性能分档每份统计不再按字符串键建表去找。
+  const beatOf = new Map(heartbeats.results.map((h) => [h.ix + "|" + h.day, h]));
+  for (const a of parsedActivity) {
+    const h = beatOf.get(a.ix + "|" + a.day);
+    a.beat = h || null;
+    if (h) h.act = a;
+  }
   const parsedHangs = hangEvents.results.map(mark).map((h) => ({ ...h, windows: safeJSON(h.windows, []), stack: safeJSON(h.stack, []),
                                                                     throttled: safeJSON(h.throttled, []) }));
   const lastDayByIx = new Map(installs.results.map((r) => [r.ix, r.last_day ?? null]));
   const parsedFirstDays = firstDays.results.map(mark).map((r) => ({ ...r, last_day: lastDayByIx.get(r.ix) ?? null }));
+  // 读到的各行里最早的一天(装机日按 installs.first_day):窗口起点不晚于它时,窗口筛不掉任何一行。
+  let dataStart = "9999-12-31";
+  for (const list of [heartbeats.results, activity.results, crashes.results, hangEvents.results, firstDays.results]) {
+    for (const r of list) if (r.day < dataStart) dataStart = r.day;
+  }
+  for (const r of installs.results) if (r.first_day < dataStart) dataStart = r.first_day;
   return { heartbeats: heartbeats.results, latest, installs: installs.results, activity: parsedActivity,
            crashes: crashes.results, hangEvents: parsedHangs, excluded: excludedIDs, installCount: index.size, originByIx, lastBeatDay,
-           firstDays: parsedFirstDays };
+           firstDays: parsedFirstDays, dataStart };
 }
 
 function countRows(rows, key) {
@@ -908,6 +935,14 @@ function binaryUUIDCounts(list) {
     else noUUID += 1;
   }
   return { binary_uuids: [...uuids.entries()].sort((a, b) => b[1] - a[1] || byText(a[0], b[0])).slice(0, 10), no_uuid: noUUID };
+}
+
+// 歌词来源的键「源:档位[:来处]」拆开的结果按键缓存,键的种类只有几百个。
+const LYRIC_SOURCE_KEY_PARTS = new Map();
+function lyricSourceKey(k) {
+  let parts = LYRIC_SOURCE_KEY_PARTS.get(k);
+  if (!parts) LYRIC_SOURCE_KEY_PARTS.set(k, (parts = k.split(":")));
+  return parts;
 }
 
 function distinct(rows, size) {
@@ -965,7 +1000,7 @@ function computeStats(raw, { days, now, includeExcluded }) {
     if (a.lyric_sources) {
       lyricSourceReports += 1;
       for (const [k, n] of Object.entries(a.lyric_sources)) {
-        const [source, result, origin] = k.split(":");
+        const [source, result, origin] = lyricSourceKey(k);
         const t = (lyricSourceTotals[source] ||= Object.fromEntries([...LYRIC_SOURCE_RESULTS, ...LYRIC_SOURCE_ORIGINS].map((r) => [r, 0])));
         if (origin === undefined) { if (LYRIC_SOURCE_RESULTS.includes(result)) t[result] += n; } else if (LYRIC_SOURCE_ORIGINS.includes(origin)) t[origin] += n;
         (lyricSourceInstalls[source] ||= new Set()).add(a.ix);
@@ -1031,9 +1066,9 @@ function computeStats(raw, { days, now, includeExcluded }) {
     hangs_all: { total: hangs + throttledHangs, installs: installsWithAnyHangs.size, throttled: throttledHangs,
                  ...hangSummary(hangEvents.results) },
     // 有卡顿的机器日占比,整体和按版本、按芯片、按版本再分芯片各一份,口径见 hangDayStats。
-    hang_days: hangDayStats(beats, activity.results, raw.lastBeatDay),
+    hang_days: hangDayStats(beats, raw.lastBeatDay),
     // App 与引擎每天的内存峰值、每小时 CPU 秒数的分档,口径见 performanceStats。
-    performance: performanceStats(beats, activity.results),
+    performance: performanceStats(activity.results),
     // 各播放器上歌词时间轴偏移的分档,口径见 lyricsOffsetStats。
     lyrics_offsets: lyricsOffsetStats(activity.results),
     // 歌词写回(自动 / 手动)的结论与原因,口径见 writebackStats。
@@ -1125,12 +1160,11 @@ function updateStatusStats(rows) {
 // hang_days / throttled_days / any_days:不含锁屏和节流的卡顿、锁屏或节流期间的卡顿、两样任一的机器日数;
 // hangs / throttled / hangs_all 是对应的次数,每台每天最多计 HANG_DAY_CAP 次;*_machines 是这几类涉及的台数。
 // reported 是其中有活动行的机器日,unsplit 是活动没分出锁屏和节流的(旧版 App),它们的卡顿全记在不含节流那一栏。
-function hangDayStats(beats, activity, lastBeatDay) {
-  const byDay = new Map(activity.map((a) => [a.ix + "|" + a.day, a]));
+function hangDayStats(beats, lastBeatDay) {
   const total = hangDayGroup(), versions = new Map(), arches = new Map();
   for (const h of beats) {
     if (!(h.day < lastBeatDay.get(h.ix))) continue;
-    const a = byDay.get(h.ix + "|" + h.day);
+    const a = h.act;
     const version = h.app_version || "(unknown)", arch = h.arch || "(unknown)";
     let v = versions.get(version);
     if (!v) versions.set(version, (v = { g: hangDayGroup(), arch: new Map() }));
@@ -1152,14 +1186,13 @@ function hangDayStats(beats, activity, lastBeatDay) {
 // 性能分档(14 章决策 310):窗口内报了 performance 的机器日,每项按名单顺序列出各档的机器日数(0 也列),
 // 整体、按那天心跳的版本、按芯片各一份。days 是报了这一项的机器日数(旧版 App 不报,不算进来;某一项还没有,如当天醒着
 // 不到 10 分钟没有 CPU 分档,那一项不计)。
-function performanceStats(beats, activity) {
-  const beatOf = new Map(beats.map((h) => [h.ix + "|" + h.day, h]));
+function performanceStats(activity) {
   const group = () => ({ days: 0, ...Object.fromEntries(Object.entries(PERF_FIELDS).map(([k, list]) => [k, new Map(list.map((b) => [b, 0]))])) });
   const total = group(), versions = new Map(), arches = new Map();
   for (const a of activity) {
     const p = a.performance;
     if (!p || typeof p !== "object") continue;
-    const h = beatOf.get(a.ix + "|" + a.day);
+    const h = a.beat;
     const version = (h && h.app_version) || "(unknown)", arch = (h && h.arch) || "(unknown)";
     if (!versions.has(version)) versions.set(version, group());
     if (!arches.has(arch)) arches.set(arch, group());
