@@ -107,8 +107,11 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     // 22 位 base62)。解码,只喂 PlatformLinks.spotifySong;缓存里另一个 spotify_url 是
     // 本地拼的搜索页兜底,刻意不读。
     let spotifyTrackID: String?
-    // 这条录音的 ISRC(引擎的 enrichEntry.ISRCs,见 lyrimuse-engine/recordingisrc.go)。只喂歌名别名推断(EnrichTitleAliases)。
+    // 这条录音的 ISRC(引擎的 enrichEntry.ISRCs,见 lyrimuse-engine/recordingisrc.go)。喂歌名别名推断(EnrichTitleAliases)
+    // 和收听行点开 MusicBrainz 录音页(confidentISRC)。
     let isrcs: [String]?
+    // 每个号的证据级别(引擎的 enrichEntry.ISRCLevels:player / verified / searched)。只喂 confidentISRC。
+    let isrcLevels: [String: String]?
     // 所在歌曲实体的 id(引擎的 enrichEntry.Song,实体表全量重建时写)。喂实体别名表(SongEntityFamilies)和链接借用。
     let song: String?
     // 在实体里所在共享组的编号(引擎的 enrichEntry.SongShare,只比相等,0 号不写)。只喂链接借用(platformLinks(for:siblings:))。
@@ -222,6 +225,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         case youtubeMusicArtistID = "youtube_music_artist_id"
         case spotifyTrackID = "spotify_track_id"
         case isrcs
+        case isrcLevels = "isrc_levels"
         case song
         case songShare = "song_share"
         case lyricsEntityOrigin = "lyrics_entity_origin"
@@ -313,6 +317,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         youtubeMusicArtistID = try c.decodeIfPresent(String.self, forKey: .youtubeMusicArtistID)
         spotifyTrackID = try c.decodeIfPresent(String.self, forKey: .spotifyTrackID)
         isrcs = try c.decodeIfPresent([String].self, forKey: .isrcs)
+        isrcLevels = try c.decodeIfPresent([String: String].self, forKey: .isrcLevels)
         song = try c.decodeIfPresent(String.self, forKey: .song)
         songShare = try c.decodeIfPresent(Int.self, forKey: .songShare)
         lyricsEntityOrigin = try c.decodeIfPresent(String.self, forKey: .lyricsEntityOrigin)
@@ -1338,6 +1343,33 @@ public enum EnrichCacheReader {
     public nonisolated static func usableCoverURL(_ entry: EnrichCacheEntry, album: String) -> URL? {
         guard let s = entry.coverURL, !(PlaceholderAlbum.contains(album) && entry.coverSource == "player") else { return nil }
         return URL(string: s)
+    }
+
+    /// 这一首本机记下、能当证据的 ISRC(级别 player 或 verified,同引擎 enrichEntry.confidentISRC);查法同 `albumMatchedCoverURL`。
+    public static func confidentISRC(artist: String, title: String, album: String) -> String? {
+        let key = EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album)
+        if let fresh = freshPlayingEntry(forKey: key) { return confidentISRC(in: fresh) }
+        guard let all = loadEntries(), let entry = matchedEntry(key, in: all) else { return nil }
+        return confidentISRC(in: entry)
+    }
+
+    /// 条目里能当证据的号:player 级优先,同级取字典序最小的(跟引擎同一个号)。纯函数,selftest 覆盖。
+    public nonisolated static func confidentISRC(in entry: EnrichCacheEntry) -> String? {
+        var best: String?
+        var bestRank = 0
+        for raw in entry.isrcs ?? [] {
+            let code = raw.uppercased()
+            let rank = switch entry.isrcLevels?[code] {
+            case "player": 2
+            case "verified": 1
+            default: 0
+            }
+            if rank > bestRank || (rank == bestRank && rank > 0 && code < (best ?? "")) {
+                best = code
+                bestRank = rank
+            }
+        }
+        return best
     }
 
     /// 播放器没报歌手时引擎认出来的歌手 / 专辑(见 03 章决策 32)。查法同 `albumMatchedCoverURL`;条目里没有为 nil。

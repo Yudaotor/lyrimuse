@@ -523,6 +523,7 @@ struct PendingListensPanel: View {
     var onArtwork = false
 
     @ObservedObject private var backfill = ScrobbleBackfillService.shared
+    @ObservedObject private var pendingCovers = PendingListenCovers.shared
     @State private var hoveredID: String?
     /// 排好序、分好组的行,按待补清单换过几次和今天是哪天记住:悬停、轮询空跑都不重排(见 07 章决策 226)。
     @State private var itemsMemo = KeyedMemo<ItemsKey, [Item]>()
@@ -672,16 +673,9 @@ struct PendingListensPanel: View {
     private func row(_ item: ScrobbleBackfillService.Item) -> some View {
         let hovering = hoveredID == "r:\(item.uts)"
         return HStack(spacing: 10) {
-            // 这份数据本身没有封面字段(引擎记录待补收听时不取图,只记
-            // 歌手/歌名/专辑),但这几首歌**本机确实播过**——不然不会进这份待补清单。
-            // 播放当时引擎解析歌词早就顺手把封面存进本机 enrich 缓存了,直接照
-            // RecentListensPanel「本机命中」那一级(LastfmStatsService.coverURL 的
-            // localCovers 分支)查一次同一份缓存即可,不需要等提交成功、也不需要
-            // Last.fm 那几级(scrobble 自带图/getinfo/同专辑兄弟)——待补条目压根不在
-            // Last.fm 那边,那几级本来就查不到东西。查不到时退回原来那个音符占位色块,
-            // 跟 RecentListensPanel 未命中时的观感一致。
-            CachedImage(url: EnrichCacheReader.coverURL(
-                artist: item.artist, title: item.title, album: item.album ?? "")) {
+            // 待补条目本身不带图:本机缓存、Last.fm 统计查到过的、按需查 Apple Music 目录(PendingListenCovers)。
+            // 都没有时画按歌手着色的音符占位,跟 RecentListensPanel 未命中时一致。
+            CachedImage(url: pendingCovers.url(artist: item.artist, title: item.title, album: item.album)) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
                         .fill(LastfmStatsSection.stableColor(for: item.artist).opacity(0.5))
@@ -692,6 +686,9 @@ struct PendingListensPanel: View {
             }
             .frame(width: 26, height: 26)
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .task(id: PendingListenCovers.key(artist: item.artist, title: item.title)) {
+                await pendingCovers.request(artist: item.artist, title: item.title, album: item.album)
+            }
             Text("\(item.title) · \(item.artist)")
                 .font(.system(size: 12.5))
                 .foregroundStyle(primaryTextColor)

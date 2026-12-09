@@ -3516,13 +3516,14 @@ private struct ListenBrainzBackfillListView: View {
     }
 }
 
-/// 待补清单的一行:封面(本机 enrich 缓存)、歌名、歌手 · 播放器、收听时刻。
+/// 待补清单的一行:封面(`PendingListenCovers`)、歌名、歌手 · 播放器、收听时刻。
 private struct ListenBrainzBackfillListRow: View {
     let item: ListenBrainzBackfillService.Outcome.Item
+    @ObservedObject private var covers = PendingListenCovers.shared
 
     var body: some View {
         HStack(spacing: 10) {
-            CachedImage(url: EnrichCacheReader.coverURL(artist: item.artist, title: item.title, album: item.album ?? "")) {
+            CachedImage(url: covers.url(artist: item.artist, title: item.title, album: item.album)) {
                 ZStack {
                     Color.primary.opacity(0.08)
                     Image(systemName: "music.note")
@@ -3532,6 +3533,9 @@ private struct ListenBrainzBackfillListRow: View {
             }
             .frame(width: LastfmStatsSection.recentCoverSize, height: LastfmStatsSection.recentCoverSize)
             .clipShape(RoundedRectangle(cornerRadius: LastfmStatsSection.recentCoverRadius, style: .continuous))
+            .task(id: PendingListenCovers.key(artist: item.artist, title: item.title)) {
+                await covers.request(artist: item.artist, title: item.title, album: item.album)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
                     .font(.system(size: 12))
@@ -3562,13 +3566,13 @@ private struct PendingListenRow: View {
     let busy: Bool
     let onDelete: () -> Void
     @State private var isHovered = false
+    @ObservedObject private var covers = PendingListenCovers.shared
 
     var body: some View {
         HStack(spacing: 10) {
-            // 封面查本机 enrich 缓存:待补条目本身不带图,但都是本机播过的,播放时引擎已经把封面存下了
-            // (同 RecentListensPanel 待补那几行)。查不到画中性灰的音符占位,不用按歌手着色的色块。
-            CachedImage(url: EnrichCacheReader.coverURL(
-                artist: item.artist, title: item.title, album: item.album ?? "")) {
+            // 待补条目本身不带图:本机缓存、Last.fm 统计查到过的、按需查 Apple Music 目录(PendingListenCovers)。
+            // 查不到画中性灰的音符占位,不用按歌手着色的色块。
+            CachedImage(url: covers.url(artist: item.artist, title: item.title, album: item.album)) {
                 ZStack {
                     Color.primary.opacity(0.08)
                     Image(systemName: "music.note")
@@ -3578,6 +3582,9 @@ private struct PendingListenRow: View {
             }
             .frame(width: LastfmStatsSection.recentCoverSize, height: LastfmStatsSection.recentCoverSize)
             .clipShape(RoundedRectangle(cornerRadius: LastfmStatsSection.recentCoverRadius, style: .continuous))
+            .task(id: PendingListenCovers.key(artist: item.artist, title: item.title)) {
+                await covers.request(artist: item.artist, title: item.title, album: item.album)
+            }
             // 两行:歌名;歌手 · 专辑。专辑是**会被真提交给 Last.fm 的字段**(listenLogLine.AL 进 scrobble
             // 请求),这份清单的作用就是"连上之后会补交什么",提交前发现专辑名不对,这里是唯一的机会。
             VStack(alignment: .leading, spacing: 1) {

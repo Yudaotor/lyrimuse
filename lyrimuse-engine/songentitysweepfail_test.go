@@ -87,7 +87,7 @@ func TestLookupMBRecordingDefinitiveMiss(t *testing.T) {
 	} {
 		reply = c.reply
 		rec, ok := lookupMBRecording(context.Background(), "USAAA1100001")
-		if ok != c.ok || rec != c.record {
+		if ok != c.ok || !reflect.DeepEqual(rec, c.record) {
 			t.Errorf("%s: ok=%v rec=%+v, want ok=%v rec=%+v", c.name, ok, rec, c.ok, c.record)
 		}
 	}

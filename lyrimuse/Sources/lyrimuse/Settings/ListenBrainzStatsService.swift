@@ -878,6 +878,9 @@ final class ListenBrainzStatsService: ObservableObject {
             "nowPlaying": nowPlaying.map { "\($0.artist) - \($0.title)" as Any } ?? NSNull(),
             "preview": debugPreview.map { $0.rawValue as Any } ?? NSNull(),
             "firstRows": recent.prefix(3).map { "\($0.artist) - \($0.title)" },
+            "rowLinks": recent.prefix(20).map { t -> [String: Any] in
+                ["row": "\(t.artist) - \(t.title)", "url": (trackPageURL(t)?.absoluteString as Any?) ?? NSNull()]
+            },
             "playingRow": playingRowDebug,
             "absorbedRecentID": (liveAbsorbedRecentID as Any?) ?? NSNull(),
             "appLinks": appLinks.keys.sorted().prefix(5).map { key in
@@ -1009,6 +1012,10 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     }
     var dailySyncFailed: Bool { history.phase == .failed }
     func trackPageURL(_ track: ListeningRecentTrack) -> URL? {
-        ListenBrainzStats.pageOrSearchURL(entity: .recordings, mbid: track.recordingMBID, name: track.title, artist: track.artist)
+        let isrc = track.isrc ?? (track.recordingMBID == nil && track.submittedRecordingMBID == nil
+            ? EnrichCacheReader.confidentISRC(artist: track.artist, title: track.title, album: track.album ?? "") : nil)
+        return ListenBrainzStats.recordingPageURL(mappedMBID: track.recordingMBID, submittedMBID: track.submittedRecordingMBID,
+                                                  isrc: isrc, title: track.title, artist: track.artist,
+                                                  isrcRecording: { MusicBrainzISRCRecordings.recording(forISRC: $0) })
     }
 }

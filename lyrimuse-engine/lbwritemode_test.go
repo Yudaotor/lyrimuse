@@ -114,6 +114,9 @@ func eason(artist, recording, release string) map[string]any {
 func resetLBLookupForTest(t *testing.T) {
 	t.Helper()
 	reset := func() {
+		lbLookupInflightWG.Wait()
+		lbISRCInflightWG.Wait()
+		lbISRCBackoffTill.Store(0)
 		lbLookupFound.reset()
 		lbLookupMiss.reset()
 		lbLookupBackoffUntil.Store(0)
@@ -277,13 +280,13 @@ func TestLBWriteSmartFallsBack(t *testing.T) {
 	}
 }
 
-// 查询超时、出错:当场按原样交(不卡提交),之后一段时间不再查。
+// 查询出错:当场按原样交(不卡提交),之后一段时间不再查。没等到(超时)见 TestLBLookupOutlivesSubmitBudget。
 func TestLBWriteLookupFailureDoesNotBlockSubmit(t *testing.T) {
 	for _, c := range []struct {
 		name   string
 		status int
 		delay  time.Duration
-	}{{"超时", 0, time.Second}, {"5xx", http.StatusBadGateway, 0}, {"令牌被拒", http.StatusUnauthorized, 0}} {
+	}{{"5xx", http.StatusBadGateway, 0}, {"令牌被拒", http.StatusUnauthorized, 0}} {
 		t.Run(c.name, func(t *testing.T) {
 			f := &fakeLBLookup{answer: eason, status: c.status, delay: c.delay}
 			cl := newWriteModeClient(t, f)

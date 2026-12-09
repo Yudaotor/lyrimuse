@@ -37,6 +37,8 @@ type mbISRCRecord struct {
 	Recording  string `json:"recording,omitempty"`
 	Recordings int    `json:"recordings"`
 	Checked    int64  `json:"checked"`
+	// Artists:唯一命中那条录音署名里各位歌手的 MBID,按署名顺序;问的时候没带署名(旧条目)时为空。
+	Artists []string `json:"artists,omitempty"`
 }
 
 type mbRecordingsFile struct {
@@ -63,6 +65,22 @@ func readMBRecordings(path string) map[string]mbISRCRecord {
 		return out
 	}
 	return f.ISRCs
+}
+
+// mbRecordingsWriteMu:补扫和提交时现查(lbisrc.go)都写这份文件,写之前在锁里把盘上有、自己手上没有的号并进来,
+// 谁也不冲掉谁刚写的。
+var mbRecordingsWriteMu sync.Mutex
+
+// saveMBRecordingsMerged 把 have 写回盘:盘上有而 have 里没有的号先并进 have。
+func saveMBRecordingsMerged(path string, have map[string]mbISRCRecord) error {
+	mbRecordingsWriteMu.Lock()
+	defer mbRecordingsWriteMu.Unlock()
+	for code, rec := range readMBRecordings(path) {
+		if _, ok := have[code]; !ok {
+			have[code] = rec
+		}
+	}
+	return writeMBRecordings(path, have)
 }
 
 func writeMBRecordings(path string, isrcs map[string]mbISRCRecord) error {
@@ -105,10 +123,15 @@ func lookupMBRecording(ctx context.Context, code string) (mbISRCRecord, bool) {
 	}
 	var resp struct {
 		Recordings []struct {
-			ID string `json:"id"`
+			ID           string `json:"id"`
+			ArtistCredit []struct {
+				Artist struct {
+					ID string `json:"id"`
+				} `json:"artist"`
+			} `json:"artist-credit"`
 		} `json:"recordings"`
 	}
-	url := "https://musicbrainz.org/ws/2/isrc/" + neturl.PathEscape(code) + "?inc=isrcs&fmt=json"
+	url := "https://musicbrainz.org/ws/2/isrc/" + neturl.PathEscape(code) + "?inc=artist-credits&fmt=json"
 	body, err := mbFetchBody(ctx, url)
 	if err == nil {
 		err = json.Unmarshal(body, &resp)
@@ -119,6 +142,11 @@ func lookupMBRecording(ctx context.Context, code string) (mbISRCRecord, bool) {
 	rec := mbISRCRecord{Recordings: len(resp.Recordings)}
 	if len(resp.Recordings) == 1 {
 		rec.Recording = resp.Recordings[0].ID
+		for _, c := range resp.Recordings[0].ArtistCredit {
+			if c.Artist.ID != "" {
+				rec.Artists = append(rec.Artists, c.Artist.ID)
+			}
+		}
 	}
 	return rec, true
 }
@@ -199,7 +227,7 @@ func sweepMBRecordings(ctx context.Context, path string, now time.Time) (int, bo
 		return 0, true
 	}
 	save := func() {
-		if err := writeMBRecordings(path, have); err != nil {
+		if err := saveMBRecordingsMerged(path, have); err != nil {
 			slog.Error("song entities: write mb recordings", "err", err)
 		}
 	}
@@ -213,24 +241,44 @@ var (
 	mbRecordingsMemoMu    sync.Mutex
 	mbRecordingsMemo      map[string]mbISRCRecord
 	mbRecordingsMemoMTime time.Time
+	mbRecordingsMemoSize  int64
+	mbRecordingsMemoPath  string
 )
 
 // mbRecordingForISRC:MusicBrainz 补扫对这个号唯一命中的录音 id,没有返回空串。补扫文件改了才重读。ListenBrainz 上报用(lb.go)。
 func mbRecordingForISRC(code string) string {
+	rec, _ := mbRecordingRecord(code)
+	return rec.Recording
+}
+
+// mbRecordingRecord:补扫文件里这个号的结论;known=false 是还没问过。补扫文件改了才重读。
+func mbRecordingRecord(code string) (rec mbISRCRecord, known bool) {
 	if code == "" {
-		return ""
+		return mbISRCRecord{}, false
 	}
 	path := mbRecordingsPath()
 	info, err := os.Stat(path)
 	if err != nil {
-		return ""
+		return mbISRCRecord{}, false
 	}
 	mbRecordingsMemoMu.Lock()
 	defer mbRecordingsMemoMu.Unlock()
-	if mbRecordingsMemo == nil || !info.ModTime().Equal(mbRecordingsMemoMTime) {
-		mbRecordingsMemo, mbRecordingsMemoMTime = readMBRecordings(path), info.ModTime()
+	if mbRecordingsMemo == nil || path != mbRecordingsMemoPath || !info.ModTime().Equal(mbRecordingsMemoMTime) || info.Size() != mbRecordingsMemoSize {
+		mbRecordingsMemo, mbRecordingsMemoPath = readMBRecordings(path), path
+		mbRecordingsMemoMTime, mbRecordingsMemoSize = info.ModTime(), info.Size()
 	}
-	return mbRecordingsMemo[code].Recording
+	rec, known = mbRecordingsMemo[code]
+	return rec, known
+}
+
+// storeMBRecording 把一个号现查的结论并进补扫文件。
+func storeMBRecording(code string, rec mbISRCRecord) error {
+	mbRecordingsWriteMu.Lock()
+	defer mbRecordingsWriteMu.Unlock()
+	path := mbRecordingsPath()
+	have := readMBRecordings(path)
+	have[code] = rec
+	return writeMBRecordings(path, have)
 }
 
 // attachMBRecordings:写法上级别够格的号唯一命中的录音 id,记成一种强 id(级别跟号一样),同一个录音 id 的写法连证据边。

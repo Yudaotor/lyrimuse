@@ -499,10 +499,12 @@ public enum ListenBrainzHistory {
         }
         guard let ts else { return nil }
         let mapping = meta["mbid_mapping"] as? [String: Any]
+        let info = meta["additional_info"] as? [String: Any]
         return ListenBrainzReadAPI.Listen(listenedAt: ts, title: title, artist: artist, album: text(meta["release_name"]),
                                           recordingMSID: text(raw["recording_msid"]),
                                           recordingMBID: text(mapping?["recording_mbid"]),
-                                          caaReleaseMBID: text(mapping?["caa_release_mbid"]))
+                                          caaReleaseMBID: text(mapping?["caa_release_mbid"]),
+                                          submittedRecordingMBID: text(info?["recording_mbid"]), isrc: text(info?["isrc"]))
     }
 
     /// 把导出包里的全部收听记进汇总:`cutoff` 及以前的进定账,之后的不要(尾段由同步另取)。读不了包、或包里一个收听文件都没有时抛错。

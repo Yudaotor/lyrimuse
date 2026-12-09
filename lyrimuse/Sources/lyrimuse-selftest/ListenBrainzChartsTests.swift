@@ -167,10 +167,12 @@ func runListenBrainzChartsTests() {
                 .map { ($0.name, $0.value ?? "") })
         }
         expectEqual(query(S.searchURL(entity: .recordings, name: " Shape of You ", artist: "Ed Sheeran")),
-                    ["type": "recording", "method": "advanced", "query": "recording:\"Shape of You\" AND artist:\"Ed Sheeran\""],
-                    "实体页: 没有 MBID 的歌曲按歌名、歌手两个短语去 MusicBrainz 高级搜索")
+                    ["type": "recording", "method": "advanced",
+                     "query": "recording:\"Shape of You\" AND (artist:\"Ed Sheeran\" OR artistname:\"Ed Sheeran\")"],
+                    "实体页: 没有 MBID 的歌曲按歌名、歌手两个短语去 MusicBrainz 高级搜索,歌手连别名(artistname)一起比")
         expectEqual(query(S.searchURL(entity: .releaseGroups, name: "葉惠美", artist: "周杰倫")),
-                    ["type": "release_group", "method": "advanced", "query": "releasegroup:\"葉惠美\" AND artist:\"周杰倫\""],
+                    ["type": "release_group", "method": "advanced",
+                     "query": "releasegroup:\"葉惠美\" AND (artist:\"周杰倫\" OR artistname:\"周杰倫\")"],
                     "实体页: 没有 MBID 的专辑按专辑组搜")
         expectEqual(query(S.searchURL(entity: .artists, name: "Khalil Fong", artist: "")), ["type": "artist", "query": "Khalil Fong"],
                     "实体页: 歌手走普通搜索(连别名一起搜)")
@@ -185,6 +187,40 @@ func runListenBrainzChartsTests() {
                     && S.pageOrSearchURL(entity: .artists, mbid: id, name: "x", artist: "")?.host == "listenbrainz.org"
                     && S.pageOrSearchURL(entity: .artists, mbid: nil, name: "x", artist: "")?.path == "/search", true,
                     "实体页: 名字是空的不搜;有 MBID 去实体页,没有才搜")
+        // 收听行点开去哪:映射的录音 → 提交时带的录音 → ISRC 唯一命中的录音 → ISRC 页 → 搜索。
+        let mapped = "76374c7b-113a-4f86-973a-3f9389337cf6", other = "11111111-2222-3333-4444-555555555555"
+        func rec(_ mappedMBID: String?, _ submitted: String?, _ isrc: String?, known: [String: String] = [:]) -> String? {
+            S.recordingPageURL(mappedMBID: mappedMBID, submittedMBID: submitted, isrc: isrc, title: "多远都要在一起", artist: "邓紫棋",
+                               isrcRecording: { known[$0] })?.absoluteString
+        }
+        expectEqual([rec(mapped, other, "HKI111500001"), rec(nil, mapped, "HKI111500001", known: ["HKI111500001": other]),
+                     rec(nil, nil, " hki111500001 ", known: ["HKI111500001": mapped]), rec(nil, nil, "HKI111500001"),
+                     rec(nil, "not-a-uuid", "HKI111500001", known: ["HKI111500001": mapped])],
+                    ["https://musicbrainz.org/recording/\(mapped)", "https://musicbrainz.org/recording/\(mapped)",
+                     "https://musicbrainz.org/recording/\(mapped)", "https://musicbrainz.org/isrc/HKI111500001",
+                     "https://musicbrainz.org/recording/\(mapped)"],
+                    "收听行: 映射的录音、提交时带的录音、ISRC 唯一命中的录音依次往下,号没问过去 ISRC 页")
+        expectEqual([rec(nil, nil, nil), rec(nil, nil, "HKI11150000X"), rec(nil, nil, "")].map { $0?.contains("/search?") },
+                    [true, true, true], "收听行: 没有号、号不像 ISRC 的按名字搜")
+        let mbFile = FileManager.default.temporaryDirectory.appendingPathComponent("mb-recordings-\(UUID().uuidString).json")
+        try? Data(#"{"version":1,"isrcs":{"HKI111500001":{"recording":"\#(mapped)","recordings":1,"checked":1},"USUM71814888":{"recordings":2,"checked":1}}}"#.utf8).write(to: mbFile)
+        expectEqual([MusicBrainzISRCRecordings.recording(forISRC: "hki111500001", file: mbFile),
+                     MusicBrainzISRCRecordings.recording(forISRC: "USUM71814888", file: mbFile),
+                     MusicBrainzISRCRecordings.recording(forISRC: "XX0000000001", file: mbFile)], [mapped, nil, nil],
+                    "收听行: 读引擎的 ISRC 补扫结论,只认唯一命中")
+        try? Data(#"{"version":2,"isrcs":{"HKI111500001":{"recording":"\#(mapped)","recordings":1}}}"#.utf8).write(to: mbFile)
+        expectEqual(MusicBrainzISRCRecordings.recording(forISRC: "HKI111500001", file: mbFile), nil, "收听行: 文件改了重读,版本对不上当空表")
+        try? FileManager.default.removeItem(at: mbFile)
+        let page = ListenBrainzReadAPI.parseListens(Data(#"{"payload":{"listens":[{"listened_at":1796811932,"track_metadata":{"track_name":"多远都要在一起","artist_name":"邓紫棋","additional_info":{"recording_mbid":"\#(mapped)","isrc":"HKI111500001"},"mbid_mapping":null}}]}}"#.utf8))
+        let row = page.flatMap { ListenBrainzReadAPI.recentTracks($0.listens).first }
+        expectEqual([row?.recordingMBID, row?.submittedRecordingMBID, row?.isrc], [nil, mapped, "HKI111500001"],
+                    "收听行: 提交时带的录音、ISRC 另记,不当服务端映射(喜欢 / 反馈按映射认)")
+        let exported = ListenBrainzHistory.parseExportLine(Data(#"{"listened_at":1796811932,"track_metadata":{"track_name":"T","artist_name":"A","additional_info":{"isrc":"HKI111500001","recording_mbid":"\#(mapped)"}}}"#.utf8))
+        expectEqual([exported?.isrc, exported?.submittedRecordingMBID], ["HKI111500001", mapped], "收听行: 导出包同样解")
+        let entry = try? JSONDecoder().decode(EnrichCacheEntry.self, from: Data(#"{"isrcs":["HKI111500002","HKI111500001","HKI111500003"],"isrc_levels":{"HKI111500001":"verified","HKI111500002":"player","HKI111500003":"searched"}}"#.utf8))
+        let searchedOnly = try? JSONDecoder().decode(EnrichCacheEntry.self, from: Data(#"{"isrcs":["HKI111500003"],"isrc_levels":{"HKI111500003":"searched"}}"#.utf8))
+        expectEqual([entry.flatMap(EnrichCacheReader.confidentISRC(in:)), searchedOnly.flatMap(EnrichCacheReader.confidentISRC(in:))],
+                    ["HKI111500002", nil], "收听行: 本机记下的 ISRC 只认 player / verified 级,player 优先(同引擎)")
     }
 
     // ---- 收听时段的自然月 / 年 ----
@@ -269,7 +305,8 @@ func runListenBrainzChartsTests() {
         let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
         let charts = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
         expectEqual(sourceHas(service, "return ListenBrainzStats.pageOrSearchURL(entity: entity, mbid: entry.mbid, name: entry.name, artist: entry.detail)")
-                    && sourceHas(service, "ListenBrainzStats.pageOrSearchURL(entity: .recordings, mbid: track.recordingMBID, name: track.title, artist: track.artist)")
+                    && sourceHas(service, "return ListenBrainzStats.recordingPageURL(mappedMBID: track.recordingMBID, submittedMBID: track.submittedRecordingMBID,")
+                    && sourceHas(service, "isrcRecording: { MusicBrainzISRCRecordings.recording(forISRC: $0) })")
                     && sourceHas(charts, "ListenBrainzStats.pageOrSearchURL(entity: .recordings, mbid: recordingMBIDs[period.rawValue]?[track.artist + \"\\u{1F}\" + track.name], name: track.name, artist: track.artist)")
                     && sourceHas(code("lyrimuse/LastfmStatsSection.swift"),
                                  ": ListenBrainzStats.pageURL(entity: .artists, mbid: e.mbid) == nil ? L10n.t(\"在 MusicBrainz 上搜索\") : L10n.t(\"在 ListenBrainz 上打开\")"), true,

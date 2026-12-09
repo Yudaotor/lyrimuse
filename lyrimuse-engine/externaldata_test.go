@@ -70,6 +70,9 @@ func TestMain(m *testing.M) {
 	kugouIPadLocalDirOverride = filepath.Join(missing, "ipad-kgLyric")
 	// 读播放器容器的用例都当有「完全磁盘访问」;测没授权的用例自己换(containergate_test.go)。
 	fullDiskAccessCheck = func() bool { return true }
+	// 提交 ListenBrainz 时按 ISRC 现查、按别名重查都不连真实 MusicBrainz;测它们的用例自己换(lbisrc_test.go)。
+	lbISRCLookup = func(context.Context, string) (mbISRCRecord, bool) { return mbISRCRecord{}, false }
+	lbAliasCredit = func(context.Context, string, string) (string, bool) { return "", false }
 	// Clash 控制口不连本机真实的那个;要测它的用例自己换。
 	clashControllerSockets = []string{filepath.Join(missing, "clash.sock")}
 	// 「代理」设置自动档同理:系统代理只认用例自己设的环境变量,不探本机的常用代理端口。

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	neturl "net/url"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 	"unicode/utf8"
@@ -24,8 +25,10 @@ import (
 //   - lbWriteMatch:再把歌手、曲名、专辑换成 MusicBrainz 的写法。
 //
 // 查询只读、带令牌(这个接口不带令牌回 401),走出站限速闸(doHTTPTracked 对 GET 按主机限速);结果按写法缓存,查不到也缓存。
-// 查询拖不慢提交:单次限时 lbLookupTimeout(退出兜底按剩余时间再收窄),超时、出错、查不到一律按原样交,出错之后
-// lbLookupBackoff 内不再查。查到的录音跟原样的歌手和曲名都对不上的不用(lbLookupPlausible)。
+// 查询拖不慢提交:提交最多等 lbLookupTimeout(退出兜底按剩余时间再收窄),没等到就按原样交,查询在后台接着跑完
+// (最多 lbLookupFetchTimeout)放进缓存,同一首随后的提交用得上;出错、查不到一律按原样交,真出错之后 lbLookupBackoff
+// 内不再查。查到的录音跟原样的歌手和曲名都对不上的不用(lbLookupPlausible)。歌手写法 ListenBrainz 认不出时按
+// MusicBrainz 的歌手别名换成署名写法再查一次(lbAliasCredit)。见 12 章决策 147。
 //
 // 写法只在 lbClient 发出去那一刻套(submitWithReceipt、补交 lbImportItem):挂起的、待重发队列里的、留档的都是原样载荷,
 // 改了写法之后发出去的按新写法。正在播放(playing_now)同样套,先查再发。
@@ -35,8 +38,11 @@ const (
 	lbWriteMatch = "match"
 )
 
-// lbLookupTimeout:单次查询最多等多久(测试里调短)。
+// lbLookupTimeout:提交最多等一次查询多久(测试里调短)。
 var lbLookupTimeout = 3 * time.Second
+
+// lbLookupFetchTimeout:一次查询(连别名重查)在后台最多跑多久;提交没等到的,它接着跑完放进缓存。
+var lbLookupFetchTimeout = 20 * time.Second
 
 const (
 	lbLookupFoundTTL  = 7 * 24 * time.Hour
@@ -73,6 +79,10 @@ var (
 	lbLookupFound        = newTTLCache[lbMBMatch](lbLookupFoundTTL, lbLookupCacheMax)
 	lbLookupMiss         = newTTLCache[bool](lbLookupMissTTL, lbLookupCacheMax)
 	lbLookupBackoffUntil atomic.Int64 // UnixNano
+
+	lbLookupInflightMu sync.Mutex
+	lbLookupInflight   = map[string]chan struct{}{}
+	lbLookupInflightWG sync.WaitGroup
 )
 
 // lbLookupQuery 是一条要查的写法:歌手、曲名照原样,专辑去尾巴;三样加起来超过 lbLookupMaxLength 就不带专辑,
@@ -142,7 +152,7 @@ func lbLookupBudget(ctx context.Context) time.Duration {
 	return d
 }
 
-// prefetchLBLookup:写法不是原样、这条还没查过时,查一次放进缓存。出错只记退避,不往外报。
+// prefetchLBLookup:写法不是原样、这条还没查过时,在后台查一次放进缓存,最多等 lbLookupBudget。出错只记退避,不往外报。
 func (c *lbClient) prefetchLBLookup(ctx context.Context, m lbTrackMeta) {
 	mode := features().ListenBrainzWriteMode
 	if mode != lbWriteSmart && mode != lbWriteMatch {
@@ -163,12 +173,71 @@ func (c *lbClient) prefetchLBLookup(ctx context.Context, m lbTrackMeta) {
 	if budget <= 0 {
 		return
 	}
-	res, err := lookupLBRecording(ctx, c.hc, c.apiRoot(), tok, q, budget)
-	if err != nil {
-		noteLBLookupFailure(err)
-		return
+	done := startLBLookup(c.hc, c.apiRoot(), tok, q)
+	timer := time.NewTimer(budget)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+	case <-ctx.Done():
 	}
-	storeLBLookup(q, res)
+}
+
+// startLBLookup 在后台查一条写法,同一条同时只查一次;返回的通道在结论放进缓存(或出错)之后关上。提交等不等它都不影响
+// 它跑完:别拿提交的 ctx 给它,不然超时那一刻就被取消,结论永远进不了缓存。
+func startLBLookup(hc *http.Client, root, tok string, q lbLookupQuery) <-chan struct{} {
+	key := q.key()
+	lbLookupInflightMu.Lock()
+	defer lbLookupInflightMu.Unlock()
+	if ch, ok := lbLookupInflight[key]; ok {
+		return ch
+	}
+	ch := make(chan struct{})
+	lbLookupInflight[key] = ch
+	lbLookupInflightWG.Add(1)
+	go func() {
+		defer lbLookupInflightWG.Done()
+		defer func() {
+			lbLookupInflightMu.Lock()
+			delete(lbLookupInflight, key)
+			lbLookupInflightMu.Unlock()
+			close(ch)
+		}()
+		ctx, cancel := context.WithTimeout(context.Background(), lbLookupFetchTimeout)
+		defer cancel()
+		res, err := lookupLBRecording(ctx, hc, root, tok, q, lbLookupFetchTimeout)
+		if err != nil {
+			noteLBLookupFailure(err)
+			return
+		}
+		if res.RecordingMBID == "" {
+			if alias, ok := lbAliasQuery(ctx, q); ok {
+				if r, err := lookupLBRecording(ctx, hc, root, tok, alias, lbLookupFetchTimeout); err == nil {
+					res = r
+				}
+			}
+		}
+		storeLBLookup(q, res)
+	}()
+	return ch
+}
+
+// lbAliasCredit 是按 MusicBrainz 别名找署名写法的那一步,单测替换。
+var lbAliasCredit = mbAliasCredit
+
+// lbAliasQuery:原样歌手 ListenBrainz 查不到时,换成 MusicBrainz 上这首歌的署名写法(「邓紫棋」→「G.E.M.」)再查的那一条。
+// 找不到、或署名就是原样写法时 ok=false。
+func lbAliasQuery(ctx context.Context, q lbLookupQuery) (lbLookupQuery, bool) {
+	credit, ok := lbAliasCredit(ctx, q.artist, q.recording)
+	if !ok || normLoose(credit) == normLoose(q.artist) {
+		return q, false
+	}
+	alias := q
+	alias.artist = credit
+	if utf8.RuneCountInString(alias.artist)+utf8.RuneCountInString(alias.recording)+utf8.RuneCountInString(alias.release) > lbLookupMaxLength {
+		alias.release = ""
+	}
+	return alias, true
 }
 
 // lookupLBRecording 发一次 GET /1/metadata/lookup/。400(写法 ListenBrainz 不收)当查不到;别的非 200 是错误。

@@ -1258,6 +1258,7 @@ enum DebugDeepLinks {
                 "relayPush": String(describing: RelayPushStatusWatcher.shared.verdict),
                 "lastfmStats": LastfmStatsService.shared.debugState,
                 "lastfmLocalRecent": LastfmLocalRecentStore.shared.debugState,
+                "pendingListenCovers": PendingListenCovers.shared.debugState,
                 "listeningStats": ListeningStatsHub.shared.debugState,
                 "wordFormatSwitch": String(describing: LyricsWordFormatSwitchMonitor.shared.display),
                 "loginItem": LoginItemManager.shared.lastStatus.map { String(describing: $0) as Any } ?? NSNull(),

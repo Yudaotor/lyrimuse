@@ -187,6 +187,21 @@ func runListenBrainzRulesTests() {
                 && sourceHas(backfillListRow, "AccountLinkingTab.listenTimeText(item.uts)")
                 && !(backfillList + backfillListRow).contains("Button") && !(backfillList + backfillListRow).contains("delete"), true,
                 "补交: 「查看…」浮层空跑加 -list 读清单,只读列出时刻、歌手、歌名、播放器,没有删除")
+    let pendingCovers = app("lyrimuse/Settings/PendingListenCovers.swift")
+    let pendingRow = sourceBody("private struct PendingListenRow: View {", in: tab)
+    let pendingPanel = app("lyrimuse/UI/RecentListensPanel.swift").components(separatedBy: "struct PendingListensPanel: View {").dropFirst().joined()
+    let coverTask = ".task(id: PendingListenCovers.key(artist: item.artist, title: item.title)) {"
+    expectEqual([backfillListRow, pendingRow, pendingPanel].allSatisfy {
+                    sourceHas($0, "url(artist: item.artist, title: item.title, album: item.album)") && sourceHas($0, coverTask)
+                        && !$0.contains("EnrichCacheReader.coverURL(")
+                }, true, "待补清单封面: LB 补交浮层、Last.fm 待补、播放记录待补三处都走 PendingListenCovers,行出现才查")
+    let request = sourceBody("func request(artist: String, title: String, album: String?) async {", in: pendingCovers)
+    expectEqual(sourceHas(request, "unavailable.shouldAsk(key, now: Date()), !inFlight.contains(key) else { return }")
+                && sourceHas(request, "try await Task.sleep(for: Self.settle)")
+                && sourceHas(request, "while inFlight.count >= Self.maxConcurrent")
+                && sourceHas(request, "await MusicCatalogSearch.resolveArtwork(")
+                && sourceHas(request, "case .noMatch:\nunavailable.mark(key, at: Date())"), true,
+                "待补清单封面: 补查先过退避账本、停留一会儿再查、同时最多两个,目录挑不出才记退避(超时不记)")
     let submitRules = sourceBody("private var listenBrainzSubmitRules: some View {", in: tab)
     expectEqual(["get: { features.listenBrainzWriteMode }", "get: { features.listenBrainzScrobblePoint }",
                  "get: { features.listenBrainzShortTracks }", "excluded: features.listenBrainzExcludedBundles"].allSatisfy { submitRules.contains($0) }

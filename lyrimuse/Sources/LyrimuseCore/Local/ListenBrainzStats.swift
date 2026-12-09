@@ -150,7 +150,9 @@ public enum ListenBrainzStats {
             components.queryItems = [URLQueryItem(name: "type", value: "artist"), URLQueryItem(name: "query", value: name)]
         case .releaseGroups, .recordings:
             let field = entity == .recordings ? "recording" : "releasegroup"
-            let query = artist.isEmpty ? phrase(field, name) : phrase(field, name) + " AND " + phrase("artist", artist)
+            // 歌手同时比 artist(署名串)和 artistname(连歌手别名):署名是「G.E.M.」、播放器报「邓紫棋」时只有后者比得上。
+            let query = artist.isEmpty ? phrase(field, name)
+                : phrase(field, name) + " AND (" + phrase("artist", artist) + " OR " + phrase("artistname", artist) + ")"
             components.queryItems = [URLQueryItem(name: "type", value: entity == .recordings ? "recording" : "release_group"),
                                      URLQueryItem(name: "method", value: "advanced"), URLQueryItem(name: "query", value: query)]
         }
@@ -161,6 +163,36 @@ public enum ListenBrainzStats {
     /// 行点开去哪:有 MBID 去实体页(`pageURL`),没有就按名字搜(`searchURL`)。
     public static func pageOrSearchURL(entity: Entity, mbid: String?, name: String, artist: String) -> URL? {
         pageURL(entity: entity, mbid: mbid) ?? searchURL(entity: entity, name: name, artist: artist)
+    }
+
+    /// 一条收听点开去哪,依次:服务端映射的录音、提交时带的录音、这条带的(没带就用本机记下的)ISRC 唯一命中的录音
+    /// (`isrcRecording`)、这个 ISRC 在 MusicBrainz 上的页面(一号多录音、还没问过时列出这个号下的录音)、按名字搜。
+    /// 见 12 章决策 148。
+    public static func recordingPageURL(mappedMBID: String?, submittedMBID: String?, isrc: String?, title: String, artist: String,
+                                        isrcRecording: (String) -> String?) -> URL? {
+        if let url = pageURL(entity: .recordings, mbid: mappedMBID) ?? pageURL(entity: .recordings, mbid: submittedMBID) {
+            return url
+        }
+        if let code = isrc?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), isISRC(code) {
+            if let url = pageURL(entity: .recordings, mbid: isrcRecording(code)) { return url }
+            return URL(string: "https://musicbrainz.org/isrc/\(code)")
+        }
+        return searchURL(entity: .recordings, name: title, artist: artist)
+    }
+
+    /// ISRC 的形状:2 位国家 + 3 位登记者(字母数字)+ 7 位数字。
+    static func isISRC(_ code: String) -> Bool {
+        let chars = Array(code.utf8)
+        guard chars.count == 12 else { return false }
+        for (i, c) in chars.enumerated() {
+            let digit = c >= 48 && c <= 57, upper = c >= 65 && c <= 90
+            switch i {
+            case 0, 1: if !upper { return false }
+            case 2, 3, 4: if !(digit || upper) { return false }
+            default: if !digit { return false }
+            }
+        }
+        return true
     }
 
     // MARK: - 解析

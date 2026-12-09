@@ -65,14 +65,19 @@ public struct ListeningRecentTrack: Identifiable, Equatable, Codable, Sendable {
     public let date: Date?
     /// ListenBrainz 这条收听的 `recording_msid`(原样标签的身份),Last.fm 没有。
     public var recordingMSID: String?
-    /// ListenBrainz 服务端映射到的 `recording_mbid`,没映射上时 nil;Last.fm 没有。
+    /// ListenBrainz 服务端映射到的 `recording_mbid`,没映射上时 nil;Last.fm 没有。喜欢 / 反馈按它认这一首。
     public var recordingMBID: String?
+    /// ListenBrainz 这条收听提交时带的 `recording_mbid` / `isrc`(`additional_info`)。只定点开去哪
+    /// (`ListenBrainzStats.recordingPageURL`),不当喜欢 / 反馈的身份。老快照没有这两个键,解码为 nil。
+    public var submittedRecordingMBID: String?
+    public var isrc: String?
 
     public var nowPlaying: Bool { date == nil }
     public var id: String { "\(date?.timeIntervalSince1970 ?? -1)|\(artist)|\(title)|\(dup ?? 0)" }
 
     public init(dup: Int?, title: String, artist: String, album: String?, imageURL: URL?, date: Date?,
-                recordingMSID: String? = nil, recordingMBID: String? = nil) {
+                recordingMSID: String? = nil, recordingMBID: String? = nil, submittedRecordingMBID: String? = nil,
+                isrc: String? = nil) {
         self.dup = dup
         self.title = title
         self.artist = artist
@@ -81,5 +86,7 @@ public struct ListeningRecentTrack: Identifiable, Equatable, Codable, Sendable {
         self.date = date
         self.recordingMSID = recordingMSID
         self.recordingMBID = recordingMBID
+        self.submittedRecordingMBID = submittedRecordingMBID
+        self.isrc = isrc
     }
 }

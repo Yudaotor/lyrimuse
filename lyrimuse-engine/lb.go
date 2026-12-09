@@ -295,10 +295,14 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 			delete(meta.AdditionalInfo, k)
 		}
 	}
-	// 写法(lbwritemode.go):先查一次 MusicBrainz 录音(限时,查不到按原样),再按当前写法改写。
+	// 录音身份:带 ISRC 还没有 recording_mbid 的先按 ISRC 现查(lbisrc.go);再按写法(lbwritemode.go)查一次 MusicBrainz 录音
+	// (限时,查不到按原样)并改写。两步并行查,各自限时。
 	if listenType == "single" || listenType == "playing_now" {
+		var wg sync.WaitGroup
+		wg.Go(func() { prefetchISRCRecording(ctx, meta) })
 		c.prefetchLBLookup(ctx, meta)
-		meta = applyLBWriteMode(meta)
+		wg.Wait()
+		meta = applyLBWriteMode(withISRCRecording(meta))
 	}
 	body, err := lbSubmitBody(listenType, listenedAt, meta)
 	if err != nil {

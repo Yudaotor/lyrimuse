@@ -97,9 +97,14 @@ public enum ListenBrainzReadAPI {
         public let recordingMBID: String?
         /// Cover Art Archive 上有封面的那张发行的 MBID(`mbid_mapping.caa_release_mbid`),没映射上时 nil。
         public let caaReleaseMBID: String?
+        /// 提交时带的 `additional_info.recording_mbid`,服务端没映射上时它还在;只拿来定点开去哪。
+        public let submittedRecordingMBID: String?
+        /// 提交时带的 `additional_info.isrc`。
+        public let isrc: String?
 
         public init(listenedAt: Int64?, title: String, artist: String, album: String? = nil, recordingMSID: String? = nil,
-                    recordingMBID: String? = nil, caaReleaseMBID: String? = nil) {
+                    recordingMBID: String? = nil, caaReleaseMBID: String? = nil, submittedRecordingMBID: String? = nil,
+                    isrc: String? = nil) {
             self.listenedAt = listenedAt
             self.title = title
             self.artist = artist
@@ -107,6 +112,8 @@ public enum ListenBrainzReadAPI {
             self.recordingMSID = recordingMSID
             self.recordingMBID = recordingMBID
             self.caaReleaseMBID = caaReleaseMBID
+            self.submittedRecordingMBID = submittedRecordingMBID
+            self.isrc = isrc
         }
     }
 
@@ -145,7 +152,8 @@ public enum ListenBrainzReadAPI {
                       album: text(meta["release_name"]),
                       recordingMSID: text(raw["recording_msid"]) ?? text(info?["recording_msid"]),
                       recordingMBID: text(mapping?["recording_mbid"]),
-                      caaReleaseMBID: text(mapping?["caa_release_mbid"]))
+                      caaReleaseMBID: text(mapping?["caa_release_mbid"]),
+                      submittedRecordingMBID: text(info?["recording_mbid"]), isrc: text(info?["isrc"]))
     }
 
     /// `listens` 的回包;不是这个形状时 nil。
@@ -189,7 +197,8 @@ public enum ListenBrainzReadAPI {
         ListeningRecentTrack(dup: dup, title: l.title, artist: l.artist, album: l.album,
                              imageURL: coverURL(caaReleaseMBID: l.caaReleaseMBID),
                              date: l.listenedAt.map { Date(timeIntervalSince1970: TimeInterval($0)) },
-                             recordingMSID: l.recordingMSID, recordingMBID: l.recordingMBID)
+                             recordingMSID: l.recordingMSID, recordingMBID: l.recordingMBID,
+                             submittedRecordingMBID: l.submittedRecordingMBID, isrc: l.isrc)
     }
 
     // MARK: - 统计卡:今天、近 7 天
