@@ -9,7 +9,8 @@ import LyrimuseCore
 ///   按「没有全屏」算,也就是维持不隐藏。
 /// - 无边框全屏:前台 App 有一扇窗口铺满这块屏、层级高于悬浮歌词(判据在 Core `BorderlessFullScreen`,04 章决策 118)。
 ///   前台 App 换了、切 Space、屏幕配置变化时当场查一次;同一个 App 在前台里进出全屏系统不发通知,前台是别的普通 App 时
-///   每 `borderlessPollInterval` 秒补查一次。窗口清单是跟 WindowServer 的同步往返,在后台队列上问。
+///   每 `borderlessPollInterval` 秒补查一次。窗口清单是跟 WindowServer 的同步往返,前台 App 的进程号和激活策略要向系统服务取,
+///   都在后台队列上问;主线程只拿 `frontmostApplication` 这个对象。见 04 章决策 130。
 @MainActor
 final class FullScreenSpaceMonitor: ObservableObject {
     static let shared = FullScreenSpaceMonitor()
@@ -30,9 +31,12 @@ final class FullScreenSpaceMonitor: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var settleWork: DispatchWorkItem?
     private var borderlessTimer: Timer?
-    /// 后台正在问窗口清单;这期间又要查的记一笔,问完再查一次(不堆积请求)。
+    /// 后台正在问前台 App 和窗口清单;这期间又要查的记一笔,问完再查一次(不堆积请求)。
     private var askingWindows = false
     private var askAgain = false
+    /// 最近一次后台问到的前台 App(是 Lyrimuse 自己时为 nil),只给 `debug/state` 看。
+    private(set) var lastFront: BorderlessFullScreen.Frontmost?
+    var isPollingBorderless: Bool { borderlessTimer != nil }
 
     private init() {
         refresh()
@@ -107,34 +111,38 @@ final class FullScreenSpaceMonitor: ObservableObject {
     }
 
     /// 查一次前台 App 的无边框全屏。前台是 Lyrimuse 自己或不是普通 App 时不问窗口清单,直接算没有;顺带决定要不要补查。
+    /// 前台 App 的 `processIdentifier` / `activationPolicy` 在后台读:读它们要同步等系统服务回话,别挪回主线程。
     private func refreshBorderless() {
         guard !askingWindows else {
             askAgain = true
             return
         }
-        let own = ProcessInfo.processInfo.processIdentifier
-        let front = NSWorkspace.shared.frontmostApplication.flatMap { app in
-            app.processIdentifier == own ? nil
-                : BorderlessFullScreen.Frontmost(pid: app.processIdentifier, isRegularApp: app.activationPolicy == .regular)
-        }
+        let app = NSWorkspace.shared.frontmostApplication
         let displays = NSScreen.screens.compactMap(Self.display(of:))
         let injected = injectedGameLayer
-        syncBorderlessPolling(watching: injected != nil || front?.isRegularApp == true)
-        if injected == nil, front?.isRegularApp != true {
-            applyBorderless([:])
-            return
-        }
         askingWindows = true
         Self.windowServerQueue.async { [weak self] in
-            let layers = Self.coveringLayers(front: front, displays: displays, injected: injected)
+            let front = Self.frontmost(app)
+            let layers = injected == nil && front?.isRegularApp != true
+                ? [:] : Self.coveringLayers(front: front, displays: displays, injected: injected)
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.finishAsking(layers) }
+                MainActor.assumeIsolated { self?.finishAsking(layers, front: front, injected: injected) }
             }
         }
     }
 
-    private func finishAsking(_ layers: [String: Int]) {
+    /// 在后台队列上调。前台是 Lyrimuse 自己时为 nil。
+    private nonisolated static func frontmost(_ app: NSRunningApplication?) -> BorderlessFullScreen.Frontmost? {
+        guard let app else { return nil }
+        let pid = app.processIdentifier
+        guard pid != ProcessInfo.processInfo.processIdentifier else { return nil }
+        return BorderlessFullScreen.Frontmost(pid: pid, isRegularApp: app.activationPolicy == .regular)
+    }
+
+    private func finishAsking(_ layers: [String: Int], front: BorderlessFullScreen.Frontmost?, injected: Int?) {
         askingWindows = false
+        lastFront = front
+        syncBorderlessPolling(watching: injected != nil || front?.isRegularApp == true)
         guard !askAgain else {
             askAgain = false
             refreshBorderless()

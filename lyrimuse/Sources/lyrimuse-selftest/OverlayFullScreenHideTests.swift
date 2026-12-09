@@ -145,10 +145,17 @@ private func checkBorderlessFullScreen(root: URL) {
                 "无边框全屏接线: 全屏表 = 原生全屏 ∪ 无边框全屏,灵动岛、悬浮歌词、迷你窗的「全屏时隐藏」都认")
     expectEqual(sourceHas(refresh, "Self.windowServerQueue.async") && !refresh.contains("CGWindowListCopyWindowInfo"), true,
                 "无边框全屏接线: 窗口清单在后台队列上问,主线程不同步等 WindowServer")
-    expectEqual(sourceHas(refresh, "if injected == nil, front?.isRegularApp != true {\n applyBorderless([:])\n return\n }"), true,
+    let refreshQueued = sourceBody("Self.windowServerQueue.async", in: refresh)
+    expectEqual(sourceHas(refreshQueued, "let layers = injected == nil && front?.isRegularApp != true\n? [:] : Self.coveringLayers("), true,
                 "无边框全屏接线: 前台是自己或不是普通 App 时不问窗口清单")
+    expectEqual(sourceHas(refreshQueued, "let front = Self.frontmost(app)")
+                && !sourceHas(refresh, ".processIdentifier") && !sourceHas(refresh, ".activationPolicy")
+                && sourceHas(sourceBody("private nonisolated static func frontmost(", in: monitor),
+                             "let pid = app.processIdentifier"), true,
+                "无边框全屏接线: 前台 App 的进程号和激活策略在后台队列上读,主线程只拿对象")
     expectEqual(sourceHas(monitor, "forName: NSWorkspace.didActivateApplicationNotification")
-                && sourceHas(refresh, "syncBorderlessPolling(watching: injected != nil || front?.isRegularApp == true)"), true,
+                && sourceHas(sourceBody("private func finishAsking(", in: monitor),
+                             "syncBorderlessPolling(watching: injected != nil || front?.isRegularApp == true)"), true,
                 "无边框全屏接线: 前台 App 换了当场查,前台是别的普通 App 时才补查")
     expectEqual(sourceHas(overlay, "let level = BorderlessFullScreen.raisedLevel(base: NSWindow.Level.floating.rawValue, coveringLayer: layer,\n hideInFullScreen: fullScreenHideEnabled)")
                 && sourceHas(sourceBody("private func refreshFullScreenCover()", in: overlay),

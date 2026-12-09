@@ -1133,7 +1133,12 @@ enum DebugDeepLinks {
             // 被全屏占着的屏(原生 + 无边框)、无边框全屏的层级、`debug/fullscreen-game` 注入的层级。
             "fullScreen": ["displays": FullScreenSpaceMonitor.shared.fullScreenDisplays.sorted(),
                            "borderlessLayers": FullScreenSpaceMonitor.shared.borderlessLayers,
-                           "injectedGameLayer": FullScreenSpaceMonitor.shared.injectedGameLayer.map { $0 as Any } ?? NSNull()]
+                           "injectedGameLayer": FullScreenSpaceMonitor.shared.injectedGameLayer.map { $0 as Any } ?? NSNull(),
+                           // 无边框全屏最近一次在后台问到的前台 App,和此刻开没开每 2 秒的补查。
+                           "front": FullScreenSpaceMonitor.shared.lastFront.map {
+                               ["pid": $0.pid, "regular": $0.isRegularApp] as [String: Any]
+                           } ?? NSNull(),
+                           "borderlessPolling": FullScreenSpaceMonitor.shared.isPollingBorderless]
                 as [String: Any],
             "lyricsWindowChrome": LyricsWindowRemote.shared.chromeDebugState,
             // 歌词窗口半透明背景读到的壁纸亮度(后台读,见 `DesktopWallpaperLuma`)。

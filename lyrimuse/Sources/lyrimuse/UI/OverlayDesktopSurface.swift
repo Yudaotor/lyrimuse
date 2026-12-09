@@ -61,6 +61,7 @@ struct OverlayDesktopSurface: View {
 
 /// 设置页预览垫的两张壁纸图(`DesktopWallpaperSample`、`DesktopWallpaperTopBand`),各在后台读一次,读完回主线程换上。
 /// 壁纸文件可能在网络卷上、或是 iCloud 里没下载到本机的文件,打开就要等,不能在 body 里同步读。见 04 章决策 113。
+/// 壁纸地址也在后台取:`desktopImageURL(for:)` 会 stat 壁纸文件,同样会等;主线程只取屏幕。见 04 章决策 129。
 /// 只读一次,换了壁纸要等下次启动。
 @MainActor
 final class DesktopWallpaperImages: ObservableObject {
@@ -78,12 +79,13 @@ final class DesktopWallpaperImages: ObservableObject {
     func loadSample() {
         guard !sampleStarted else { return }
         sampleStarted = true
-        guard let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen) else {
+        guard let screen = NSScreen.main else {
             sample = .some(nil)
             return
         }
         Self.queue.async {
-            let thumb = DesktopWallpaperSample.thumbnail(url: url)
+            let url = NSWorkspace.shared.desktopImageURL(for: screen)
+            let thumb = url.flatMap(DesktopWallpaperSample.thumbnail(url:))
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     DesktopWallpaperImages.shared.sample = .some(thumb.map {
@@ -99,14 +101,15 @@ final class DesktopWallpaperImages: ObservableObject {
         guard !topBandStarted else { return }
         topBandStarted = true
         // 菜单栏在主屏(第一块屏)上;`NSScreen.main` 是键盘焦点所在的屏,多屏时可能是另一块。
-        guard let screen = NSScreen.screens.first, let url = NSWorkspace.shared.desktopImageURL(for: screen) else {
+        guard let screen = NSScreen.screens.first else {
             topBand = .some(nil)
             return
         }
         let screenW = Double(screen.frame.width), screenH = Double(screen.frame.height)
         let backing = Double(screen.backingScaleFactor)
         Self.queue.async {
-            let band = DesktopWallpaperTopBand.render(url: url, screenW: screenW, screenH: screenH, backing: backing)
+            let url = NSWorkspace.shared.desktopImageURL(for: screen)
+            let band = url.flatMap { DesktopWallpaperTopBand.render(url: $0, screenW: screenW, screenH: screenH, backing: backing) }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     DesktopWallpaperImages.shared.topBand = .some(band.map {

@@ -373,6 +373,15 @@ func runMainThreadIOTests() {
         let luma = app("UI/DesktopWallpaperLuma.swift")
         expectEqual(sourceHas(sourceBody("func luma(for screen: NSScreen?)", in: luma), "desktopImageURL"), false,
                     "壁纸亮度(契约): 壁纸地址也走 5 秒缓存")
+        // `desktopImageURL(for:)` 会 stat 壁纸文件:全 App 只许在这三处后台队列里调。
+        expectEqual(appCodeOccurrences(of: "NSWorkspace.shared.desktopImageURL(for:"),
+                    ["lyrimuse/UI/DesktopWallpaperLuma.swift", "lyrimuse/UI/OverlayDesktopSurface.swift",
+                     "lyrimuse/UI/OverlayDesktopSurface.swift"],
+                    "壁纸地址(契约): 取壁纸地址只有壁纸亮度、两张壁纸样图三处")
+        expectEqual(sourceHas(sourceBody("Self.queue.async {", in: sourceBody("private func lookUpWallpaperURL(", in: luma)),
+                              "let url = NSWorkspace.shared.desktopImageURL(for: screen)")
+                        && !sourceHas(sourceBody("private func wallpaperURL(for screen: NSScreen, now: Date)", in: luma), "desktopImageURL"),
+                    true, "壁纸亮度(契约): 壁纸地址在后台队列上取,主线程只查地址缓存")
         let lumaQueued = sourceBody("Self.queue.async {", in: sourceBody("private func refresh(_ url: URL, known: Entry?)", in: luma))
         func count(_ text: String, _ needle: String) -> Int { text.components(separatedBy: needle).count - 1 }
         expectEqual([count(luma, "FileIO.modificationDate("), count(lumaQueued, "FileIO.modificationDate("),
@@ -384,13 +393,13 @@ func runMainThreadIOTests() {
                     "壁纸亮度(契约): 查修改时间和解码壁纸只在后台队列上做,主线程只查缓存")
         let surface = app("UI/OverlayDesktopSurface.swift")
         let images = sourceBody("final class DesktopWallpaperImages: ObservableObject {", in: surface)
-        expectEqual(sourceHas(sourceBody("func loadSample()", in: images),
-                              "Self.queue.async {\nlet thumb = DesktopWallpaperSample.thumbnail(url: url)")
-                    && sourceHas(sourceBody("func loadTopBand()", in: images),
-                                 "Self.queue.async {\nlet band = DesktopWallpaperTopBand.render(url: url,")
+        let sampleQueued = sourceBody("Self.queue.async {", in: sourceBody("func loadSample()", in: images))
+        let topBandQueued = sourceBody("Self.queue.async {", in: sourceBody("func loadTopBand()", in: images))
+        expectEqual(sourceHas(sampleQueued, "let url = NSWorkspace.shared.desktopImageURL(for: screen)\nlet thumb = url.flatMap(DesktopWallpaperSample.thumbnail(url:))")
+                    && sourceHas(topBandQueued, "let url = NSWorkspace.shared.desktopImageURL(for: screen)\nlet band = url.flatMap { DesktopWallpaperTopBand.render(url: $0,")
                     && !sourceHas(sourceBody("struct OverlayDesktopSurface: View {", in: surface), "thumbnail(url:")
                     && !sourceHas(sourceBody("var desktopSurface: some View", in: app("UI/SectionPreviewBars.swift")), "render(url:"), true,
-                    "壁纸样图(契约): 设置页预览垫的两张壁纸图在后台读,body 只拿读好的")
+                    "壁纸样图(契约): 设置页预览垫的两张壁纸图连同取壁纸地址都在后台,body 只拿读好的")
         let raster = app("UI/OverlayScrollingLyricRow.swift")
         expectEqual(sourceHas(sourceBody("static func prewarmStrokeContext()", in: raster), "prewarmQueue.async { _ = ciContext }")
                     && sourceHas(delegate, "settings.$textStrokeEnabled\n.first { $0 }\n.sink { _ in OverlayRowRaster.prewarmStrokeContext() }"), true,

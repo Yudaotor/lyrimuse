@@ -10,12 +10,13 @@ import os
 /// 读的是壁纸文件本身(`NSWorkspace.desktopImageURL`),不截屏、不需要屏幕录制权限;代价是盖在壁纸上的
 /// 别的窗口算不进来。
 ///
-/// 壁纸文件可能在网络卷上、或是 iCloud 里没下载到本机的文件,stat 和打开都可能等几十秒,所以查修改时间和解码
-/// 都在一条串行队列上做,主线程只查缓存:还没读到时 `luma(for:)` 返回 nil(调用方按系统外观估计),读完回主线程
-/// 记下,亮度跟原来不一样才发布一次,订阅它的视图重算字色。别把 stat 或解码挪回 `luma(for:)` 里同步做。见 07 章决策 218。
+/// 壁纸文件可能在网络卷上、或是 iCloud 里没下载到本机的文件,stat 和打开都可能等几十秒,所以取壁纸地址
+/// (`desktopImageURL(for:)` 跨进程,还会 stat 壁纸文件)、查修改时间和解码都在一条串行队列上做,主线程只查缓存:
+/// 还没读到时 `luma(for:)` 返回 nil(调用方按系统外观估计),读完回主线程记下,地址或亮度跟原来不一样才发布一次,
+/// 订阅它的视图重算字色。别把取地址、stat 或解码挪回 `luma(for:)` 里同步做。见 07 章决策 218、04 章决策 129。
 ///
-/// 这个值在歌词窗口的 body 里每次重算都会被问好几遍:每块屏幕的壁纸地址(问一次要跨进程)和每个地址的亮度
-/// 都缓存,最多 5 秒回去核对一次有没有换壁纸(同一个地址同时只排一次),其余时候只是两次字典查找。
+/// 这个值在歌词窗口的 body 里每次重算都会被问好几遍:每块屏幕的壁纸地址和每个地址的亮度都缓存,最多 5 秒回去
+/// 核对一次有没有换壁纸(同一块屏幕、同一个地址同时只排一次),其余时候只是两次字典查找。
 /// 解码用 ImageIO 的缩略图,不整张解开几千像素的原图。
 @MainActor
 final class DesktopWallpaperLuma: ObservableObject {
@@ -33,15 +34,17 @@ final class DesktopWallpaperLuma: ObservableObject {
     private var cache: [URL: Entry] = [:]
     private var pending: Set<URL> = []
     private var wallpaperURLs: [CGDirectDisplayID: (url: URL?, checkedAt: Date)] = [:]
+    private var pendingDisplays: Set<CGDirectDisplayID> = []
     private static let recheckInterval: TimeInterval = 5
     private nonisolated static let queue = DispatchQueue(label: "me.yudaotor.lyrimuse.wallpaper-luma", qos: .userInitiated)
     private nonisolated static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "wallpaper-luma")
 
     /// `debug/wallpaper-luma`:所有屏幕都当作壁纸是这个文件,后台读之前先等 `delay` 秒。不落盘。
     private var debugOverride: (url: URL, delay: TimeInterval)?
-    /// `debug/state` 用:解过几次文件、最近一次读的结果。
+    /// `debug/state` 用:解过几次文件、最近一次读的结果、最近一次取壁纸地址。
     private var reads = 0
     private var lastRead: [String: Any]?
+    private var lastLookUp: [String: Any]?
 
     private init() {}
 
@@ -57,15 +60,40 @@ final class DesktopWallpaperLuma: ObservableObject {
         return entry?.luma
     }
 
+    /// 只查缓存:没有或过了 `recheckInterval` 就交给后台去问,问到之前用上次的地址(一次都没问到时是 nil)。
     private func wallpaperURL(for screen: NSScreen, now: Date) -> URL? {
         if let debugOverride { return debugOverride.url }
-        guard let display = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
-            return NSWorkspace.shared.desktopImageURL(for: screen)
+        let display = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0
+        let known = wallpaperURLs[display]
+        if known.map({ now.timeIntervalSince($0.checkedAt) >= Self.recheckInterval }) ?? true {
+            lookUpWallpaperURL(of: screen, display: display)
         }
-        if let known = wallpaperURLs[display], now.timeIntervalSince(known.checkedAt) < Self.recheckInterval { return known.url }
-        let url = NSWorkspace.shared.desktopImageURL(for: screen)
-        wallpaperURLs[display] = (url, now)
-        return url
+        return known?.url
+    }
+
+    private func lookUpWallpaperURL(of screen: NSScreen, display: CGDirectDisplayID) {
+        guard pendingDisplays.insert(display).inserted else { return }
+        Self.queue.async {
+            let started = DispatchTime.now().uptimeNanoseconds
+            let url = NSWorkspace.shared.desktopImageURL(for: screen)
+            let ms = Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000
+            let onMain = Thread.isMainThread
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    DesktopWallpaperLuma.shared.finishLookUp(display, url: url, ms: ms, onMain: onMain)
+                }
+            }
+        }
+    }
+
+    /// 地址变了才发布,订阅的视图重算时按新地址取亮度。
+    private func finishLookUp(_ display: CGDirectDisplayID, url: URL?, ms: Double, onMain: Bool) {
+        pendingDisplays.remove(display)
+        let previous = wallpaperURLs[display]
+        wallpaperURLs[display] = (url, Date())
+        lastLookUp = ["display": display, "file": url.map { $0.lastPathComponent as Any } ?? NSNull(),
+                      "ms": (ms * 10).rounded() / 10, "onMainThread": onMain]
+        if previous?.url != url { revision &+= 1 }
     }
 
     /// 在后台核对修改时间,变了(或第一次)才解码。`known` 是缓存里现有的那条,修改时间没变就只续期。
@@ -139,7 +167,11 @@ final class DesktopWallpaperLuma: ObservableObject {
          },
          "pending": pending.map(\.lastPathComponent),
          "reads": reads,
-         "lastRead": lastRead.map { $0 as Any } ?? NSNull()]
+         "lastRead": lastRead.map { $0 as Any } ?? NSNull(),
+         "urls": wallpaperURLs.map { display, entry in
+             ["display": display, "file": entry.url.map { $0.lastPathComponent as Any } ?? NSNull()] as [String: Any]
+         },
+         "lastLookUp": lastLookUp.map { $0 as Any } ?? NSNull()]
     }
 
     /// 缩到 16×16 以内再按 sRGB 线性化后的相对亮度取平均。不碰界面,在后台队列上调。
