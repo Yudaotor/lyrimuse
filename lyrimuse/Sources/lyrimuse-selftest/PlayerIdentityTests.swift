@@ -1715,6 +1715,28 @@ func runPlayerIdentityTests() {
                     "播客文字稿: 只给放行的那一集、只给「播客」")
         expectEqual(ApplePodcastTranscripts.transcript(episode: 42, title: "Other", artist: "NPR", now: t0 + 2) == nil, true,
                     "播客文字稿: 回复是别的单集时为 nil")
+        expectEqual(ApplePodcastTranscripts.isWatchingReply, false, "播客文字稿: 请求的等待窗口早过了就不盯回复")
+
+        // 回复监视(02 章决策 351):发请求后引擎写来这一集就叫一次 sink 并停盯,先写来的别的单集不叫
+        let watchDir = FileManager.default.temporaryDirectory.appendingPathComponent("selftest-podtx-watch-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: watchDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: watchDir); ApplePodcastTranscripts.setReplySink(nil) }
+        ApplePodcastTranscripts.useDirectory(watchDir)
+        let fired = DispatchSemaphore(value: 0)
+        ApplePodcastTranscripts.setReplySink { fired.signal() }
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR") == nil, true,
+                    "播客文字稿 监视: 还没回复为 nil")
+        expectEqual(ApplePodcastTranscripts.isWatchingReply, true, "播客文字稿 监视: 发了请求就开始盯")
+        let watchReply = watchDir.appendingPathComponent(ApplePodcastTranscripts.replyFileName)
+        var otherEpisode = good; otherEpisode["episode"] = "42"
+        try? reply(otherEpisode).write(to: watchReply, options: .atomic)
+        var requested = good; requested["episode"] = "777"
+        try? reply(requested).write(to: watchReply, options: .atomic)
+        expectEqual(fired.wait(timeout: .now() + 5) == .success, true, "播客文字稿 监视: 写来请求的那一集就叫 sink")
+        expectEqual(fired.wait(timeout: .now()) == .timedOut, true, "播客文字稿 监视: 只叫一次,别的单集不叫")
+        expectEqual(ApplePodcastTranscripts.isWatchingReply, false, "播客文字稿 监视: 等到了就停盯")
+        expectEqual(ApplePodcastTranscripts.transcript(episode: 777, title: "Up First", artist: "NPR")?.episode, "777",
+                    "播客文字稿 监视: 补的那一拍读得到")
 
         // 接线:有文字稿放行(当有声内容),歌词重载先取它,有声内容判定、重载比对都认「播客」
         expectEqual(sourceHas(sourceBody("public static func applePodcastsContent(", in: client),
@@ -1726,6 +1748,8 @@ func runPlayerIdentityTests() {
                      sourceHas(sourceBody("private func refreshPlayerSubtitles(", in: local), "ApplePodcastTranscripts.revision"),
                      sourceHas(local, "PlaybackPlayer.weread.bundleIdentifier,\nPlaybackPlayer.applePodcasts.bundleIdentifier]")], [true, true, true],
                     "播客 接线: 歌词重载取文字稿、文字稿换了重载、当有声内容")
+        expectEqual(sourceHas(local, "ApplePodcastTranscripts.setReplySink { [weak self] in\n            Task { @MainActor [weak self] in self?.poll() }\n        }"),
+                    true, "播客 接线: 文字稿刚写好就补一拍轮询(02 章决策 351)")
     }
 
     // ---- 每个播放器一张决定表 ----

@@ -50,7 +50,17 @@ public enum ApplePodcastTranscripts {
     /// 单测把请求、回复文件指到临时目录;nil = 数据目录。换目录时清掉记下的状态。
     public static func useDirectory(_ url: URL?) {
         state.withLock { $0 = State(directory: url) }
+        ApplePodcastTranscriptReplyWatch.shared.stop()
     }
+
+    /// 发出请求后引擎写来这一集的文字稿时调一次(在后台队列上),轮询据此马上补一拍,不等下一拍(没在放音乐时一拍 10 秒)。
+    /// 盯配置目录的目录事件,只在发出请求后的 `rerequestInterval` 多一点里盯,找到就停。见 02 章决策 351。
+    public static func setReplySink(_ sink: (@Sendable () -> Void)?) {
+        ApplePodcastTranscriptReplyWatch.shared.setSink(sink)
+    }
+
+    /// 正在盯回复文件(单测用)。
+    public static var isWatchingReply: Bool { ApplePodcastTranscriptReplyWatch.shared.isWatching }
 
     /// 回复文件解出来的文字稿;版本不对、没找到、正文空的为 nil(纯函数)。
     public static func decodeReply(_ data: Data) -> Transcript? {
@@ -77,6 +87,8 @@ public enum ApplePodcastTranscripts {
                 s.requested = id
                 s.requestedAt = now
                 writeRequest(episode: id, dir: dir)
+                ApplePodcastTranscriptReplyWatch.shared.watch(directory: dir, episode: id,
+                                                              until: now.addingTimeInterval(rerequestInterval + 10))
             }
             guard let found else { return nil }
             let key = (title ?? "", artist ?? "")
@@ -106,20 +118,94 @@ public enum ApplePodcastTranscripts {
 
     /// 回复文件变了(修改时间或大小)才重读。
     private static func refreshReply(_ s: inout State, dir: URL) {
-        let url = dir.appendingPathComponent(replyFileName)
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let mtime = attrs[.modificationDate] as? Date, let size = (attrs[.size] as? NSNumber)?.intValue else {
+        guard let stamp = replyStamp(dir: dir) else {
             s.replyStamp = nil
             s.reply = nil
             return
         }
-        if let stamp = s.replyStamp, stamp.0 == mtime, stamp.1 == size { return }
-        s.replyStamp = (mtime, size)
-        s.reply = FileIO.read(url).flatMap(decodeReply)
+        if let old = s.replyStamp, old == stamp { return }
+        s.replyStamp = stamp
+        s.reply = FileIO.read(dir.appendingPathComponent(replyFileName)).flatMap(decodeReply)
+    }
+
+    /// 回复文件的修改时间和大小;不在为 nil。
+    static func replyStamp(dir: URL) -> (Date, Int)? {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(replyFileName).path),
+              let mtime = attrs[.modificationDate] as? Date, let size = (attrs[.size] as? NSNumber)?.intValue else { return nil }
+        return (mtime, size)
     }
 
     private static func writeRequest(episode: String, dir: URL) {
         guard let data = try? JSONEncoder().encode(["episode": episode]) else { return }
         _ = FileIO.write(data, to: dir.appendingPathComponent(requestFileName))
+    }
+}
+
+/// 发出请求后盯配置目录(引擎原子写会改名,目录项一变就叫醒),回复文件变了、解出来是请求的那一集就调一次 sink 并停下;
+/// 到 `until` 还没等到也停,之后靠轮询每拍自己读。目录盯不了就不盯,同样靠轮询。状态只在 `queue` 上读写。
+final class ApplePodcastTranscriptReplyWatch: @unchecked Sendable {
+    static let shared = ApplePodcastTranscriptReplyWatch()
+
+    private let queue = DispatchQueue(label: "me.yudaotor.lyrimuse.podcast-transcript-reply", qos: .utility)
+    private var watcher: DirectoryChangeWatcher?
+    private var directory: URL?
+    private var episode = ""
+    private var until = Date.distantPast
+    private var lastStamp: (Date, Int)?
+    private var generation = 0
+    private var sink: (@Sendable () -> Void)?
+
+    func setSink(_ sink: (@Sendable () -> Void)?) {
+        queue.async { [self] in self.sink = sink }
+    }
+
+    var isWatching: Bool { queue.sync { watcher != nil } }
+
+    func watch(directory: URL, episode: String, until: Date) {
+        queue.async { [self] in
+            if self.directory != directory { cancelWatcher() }
+            self.directory = directory
+            self.episode = episode
+            self.until = until
+            if watcher == nil {
+                watcher = DirectoryChangeWatcher(directory: directory, queue: queue,
+                                                 onChange: { [weak self] in self?.check() },
+                                                 onGone: { [weak self] in self?.cancelWatcher() })
+            }
+            generation &+= 1
+            let current = generation
+            queue.asyncAfter(deadline: .now() + max(0, until.timeIntervalSinceNow)) { [weak self] in
+                guard let self, self.generation == current else { return }
+                self.cancelWatcher()
+            }
+            // 发请求到这里之间引擎可能已经写好了:当场核对一次。
+            lastStamp = nil
+            check()
+        }
+    }
+
+    func stop() {
+        queue.sync { cancelWatcher() }
+    }
+
+    private func check() {
+        guard let directory, Date() < until else {
+            cancelWatcher()
+            return
+        }
+        let stamp = ApplePodcastTranscripts.replyStamp(dir: directory)
+        if let stamp, let last = lastStamp, stamp == last { return }
+        if stamp == nil, lastStamp == nil { return }
+        lastStamp = stamp
+        guard let data = FileIO.read(directory.appendingPathComponent(ApplePodcastTranscripts.replyFileName)),
+              ApplePodcastTranscripts.decodeReply(data)?.episode == episode else { return }
+        cancelWatcher()
+        sink?()
+    }
+
+    private func cancelWatcher() {
+        watcher?.cancel()
+        watcher = nil
+        directory = nil
     }
 }

@@ -3683,6 +3683,10 @@ public final class LocalPlaybackSource: ObservableObject {
         KasetVideoKind.setResultSink { [weak self] in
             Task { @MainActor [weak self] in self?.poll() }
         }
+        // 「播客」这一集的文字稿引擎刚写好:马上补一拍,不等下一拍(没在放音乐时一拍 10 秒,02 章决策 351)。
+        ApplePodcastTranscripts.setReplySink { [weak self] in
+            Task { @MainActor [weak self] in self?.poll() }
+        }
         // 默认输出设备一换,探针领先量跟着换(见 probeLeadByDevice 一带注释)。
         AudioOutputRoute.startObserving { [weak self] route in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.outputRouteChanged(to: route) } }
