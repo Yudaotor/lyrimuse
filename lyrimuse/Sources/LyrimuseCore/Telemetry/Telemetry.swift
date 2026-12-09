@@ -226,7 +226,7 @@ public enum TelemetrySettingChoices {
         ("touchBarSecondaryFallback", ["nextLine", "mainOnly"]),
         ("touchBarArtworkSide", ["leading", "trailing"]),
         ("touchBarControlsSide", ["leading", "trailing"]),
-        ("touchBarLyricsAlignment", ["automatic", "leading", "center", "trailing"]),
+        ("touchBarLyricsAlignment", ["automatic", "leading", "center", "absoluteCenter", "trailing"]),
         ("menuBarLyricsAlignment", ["automatic", "leading", "center", "trailing"]),
         ("menuBarLyricsWidthMode", ["fixed", "adaptive"]),
         ("menuBarLyricsIconPosition", ["off", "leading", "trailing"]),

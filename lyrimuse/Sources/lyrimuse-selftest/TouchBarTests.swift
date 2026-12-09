@@ -1247,6 +1247,24 @@ func runTouchBarTests() {
             expectEqual(text.contains("alignment: settings.touchBarLyricsAlignment"), true,
                         "触控栏: \(name)把对齐方式传进规格")
         }
+        // 「绝对居中」(issue #126):触控栏多一档「绝对居中」,本体和预览都按此刻槽位排法算横向位移
+        // (TrueCenterShift = (右内容宽 − 左内容宽) / 2),传到图层行静置落点;其余档传 0。漏一处不报错,
+        // 只表现成选了「绝对居中」还是偏右 / 越格。
+        let appSettingsSource = code(appDir.appendingPathComponent("Settings/AppSettings.swift")) ?? ""
+        let styleSource = code(appDir.appendingPathComponent("LyrimuseCore/Lyrics/TouchBarLyricsStyle.swift")) ?? ""
+        let rowSource = code(appDir.appendingPathComponent("UI/OverlayScrollingLyricRow.swift")) ?? ""
+        expectEqual(appSettingsSource.contains("static var touchBarOptions: [LyricsRestingAlignment] { [.automatic, .leading, .center, .absoluteCenter, .trailing] }")
+                        && cellSource.contains("case .center, .absoluteCenter: return .center"), true,
+                    "触控栏绝对居中: 枚举加 .absoluteCenter 一档、触控栏选项表带上、渲染侧把 .absoluteCenter 当居中")
+        expectEqual(styleSource.contains("public static func trueCenterShift(leadingWidth: Double, trailingWidth: Double) -> Double")
+                        && controller.contains("restingCenterShift: trueCenterShift(alignment: settings.touchBarLyricsAlignment, layout: layout)")
+                        && preview.contains("restingCenterShift: previewTrueCenterShift"), true,
+                    "触控栏绝对居中: 本体和预览都按槽位排法算位移、传给图层行")
+        expectEqual(rowSource.contains("restingOriginX(viewWidth: viewW, layoutWidth: layoutW) + (spec?.restingCenterShift ?? 0)")
+                        && rowSource.contains("min(max(0, origin), viewW - layoutW)"), true,
+                    "触控栏绝对居中: 位移加在静置落点、再夹进格宽(越格会被裁)")
+        expectEqual(toolbarSource.contains("options: LyricsRestingAlignment.touchBarOptions"), true,
+                    "触控栏绝对居中: 设置行传 touchBarOptions")
         // 广告期间封面那一格贴喇叭:全 App 的封面位在广告期间都让位给同一枚 megaphone.fill(05 章「广告态」⑦),
         // 本体和预览贴同一张图、走同一个判断。
         let cell = code(appDir.appendingPathComponent("TouchBar/TouchBarLyricsCell.swift")) ?? ""

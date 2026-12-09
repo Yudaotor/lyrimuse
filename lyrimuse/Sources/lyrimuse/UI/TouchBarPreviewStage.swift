@@ -98,6 +98,16 @@ struct TouchBarPreviewStage: View {
                                                                   showsControls: settings.touchBarShowsControls,
                                                                   hidesControlStrip: hidesStrip, escapeKey: escapeKey,
                                                                   showsMoreKey: settings.touchBarShowsMoreKey))
+        let previewTrueCenterShift: CGFloat = settings.touchBarLyricsAlignment == .absoluteCenter
+            ? CGFloat(TouchBarLyricsStyle.trueCenterShift(
+                leadingWidth: TouchBarLyricsStyle.leadingSlotWidth(
+                    showsArtwork: settings.touchBarShowsArtwork, showsControls: settings.touchBarShowsControls,
+                    artworkSide: settings.touchBarArtworkSide, controlsSide: settings.touchBarControlsSide),
+                trailingWidth: TouchBarLyricsStyle.trailingSlotWidth(
+                    showsArtwork: settings.touchBarShowsArtwork, showsControls: settings.touchBarShowsControls,
+                    artworkSide: settings.touchBarArtworkSide, controlsSide: settings.touchBarControlsSide,
+                    showsMoreKey: settings.touchBarShowsMoreKey)))
+            : 0
         let inputs = TouchBarLyricsCell.Inputs(
             startMs: snapshot.startMs, dwellMs: snapshot.dwellMs, isPlaying: snapshot.lyricsClockRunning,
             timingEpoch: snapshot.timingEpoch, rate: snapshot.rate, font: font,
@@ -107,6 +117,7 @@ struct TouchBarPreviewStage: View {
             dimLevel: TouchBarLyricsStyle.clampedDimLevel(settings.touchBarLyricsDimLevel),
             karaoke: settings.touchBarLyricsKaraoke,
             alignment: settings.touchBarLyricsAlignment,
+            restingCenterShift: previewTrueCenterShift,
             still: reduceMotion,
             rainbow: settings.touchBarLyricsColorMode == .rainbow)
         var spec = TouchBarLyricsCell.spec(for: content, inputs)

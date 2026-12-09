@@ -126,6 +126,26 @@ public enum TouchBarLyricsStyle {
     /// 「⋯」键连同它前面的间距。
     public static let moreKeySlot: Double = moreKeyWidth + itemSpacing
 
+    /// 歌词格左缘前的槽宽合计(收起键那一格 + 左侧的封面 / 三键):绝对居中的左内容宽。
+    public static func leadingSlotWidth(showsArtwork: Bool, showsControls: Bool,
+                                        artworkSide: TouchBarSide, controlsSide: TouchBarSide) -> Double {
+        var width = firstItemX
+        if showsArtwork && artworkSide == .leading { width += artworkSlot }
+        if showsControls && controlsSide == .leading { width += controlsSlot }
+        return width
+    }
+
+    /// 歌词格右缘后的槽宽合计(右侧的封面 / 三键 + 「⋯」键):绝对居中的右内容宽。
+    public static func trailingSlotWidth(showsArtwork: Bool, showsControls: Bool,
+                                         artworkSide: TouchBarSide, controlsSide: TouchBarSide,
+                                         showsMoreKey: Bool) -> Double {
+        var width: Double = 0
+        if showsArtwork && artworkSide == .trailing { width += artworkSlot }
+        if showsControls && controlsSide == .trailing { width += controlsSlot }
+        if showsMoreKey { width += moreKeySlot }
+        return width
+    }
+
     // MARK: - 1st generation:左端是一颗虚拟 Esc 键(实测)
     //
     // 左端 0~80pt 是系统的 Esc 那一格。系统模态条一展开就占掉它(默认展开时换成系统的 ✕,隐藏功能栏时整条盖住);
@@ -150,5 +170,12 @@ public enum TouchBarLyricsStyle {
             : (hidesControlStrip ? fullWidthModalWidth : systemModalWidth)
         return modal - (escapeKey ? escapeSlotWidth : 0) - firstItemX
             - (showsArtwork ? artworkSlot : 0) - (showsControls ? controlsSlot : 0) - (showsMoreKey ? moreKeySlot : 0)
+    }
+
+    /// 「绝对居中」把这一行摆到整条触控栏中线时,图层行要从格子中心再挪多少点(往左是负)。
+    /// 格子左缘前有收起键 / 封面 / 三键(Esc 那一格在模态条外、不算),右缘后最多一个「⋯」键;
+    /// 左右不等宽,格子中心 ≠ 触控栏中线,两者之差就是 (右内容宽 − 左内容宽) / 2,跟整条宽无关。
+    public static func trueCenterShift(leadingWidth: Double, trailingWidth: Double) -> Double {
+        (trailingWidth - leadingWidth) / 2
     }
 }

@@ -224,6 +224,10 @@ enum LyricsRestingAlignment: String, Codable, Hashable, CaseIterable {
     case automatic
     case leading
     case center
+    /// 触控栏专属:整条触控栏居中。跟 `center`(格子内居中)不同,这一档把这一行摆到整条触控栏的中线上,
+    /// 左侧的 ✕ / 封面 / 三键、右侧的「⋯」都不会再把视觉中线推歪。只有触控栏提供(`touchBarOptions`),
+    /// 菜单栏 / 灵动岛 / 歌词窗口都没有这条;渲染侧把 `.absoluteCenter` 当居中兜底。
+    case absoluteCenter
     case trailing
 }
 
@@ -233,13 +237,15 @@ extension LyricsRestingAlignment {
     /// 菜单栏「对齐方式」给的选项:没有「自动」—— 那一格里的一行字不跟对唱声部走(要给的话
     /// 得把 `compactLine.side` 一路传进 `MenuBarScrollingLabel.present`)。
     static var menuBarOptions: [LyricsRestingAlignment] { [.leading, .center, .trailing] }
+    /// 触控栏「对齐方式」给的选项:在灵动岛四档之外多一档「绝对居中」(整条触控栏居中)。
+    static var touchBarOptions: [LyricsRestingAlignment] { [.automatic, .leading, .center, .absoluteCenter, .trailing] }
 
     /// 歌词窗口完整尺寸用:左 / 中 / 右三档所有行一律按它排,「自动」是 nil(有对唱标记的按声部,其余照宿主的兜底)。
     var forcedDuetSide: LyricDuet.Side? {
         switch self {
         case .automatic: return nil
         case .leading: return .leading
-        case .center: return .center
+        case .center, .absoluteCenter: return .center
         case .trailing: return .trailing
         }
     }
@@ -268,7 +274,7 @@ extension LyricsRestingAlignment {
         // `.automatic` 不该走到这里 —— 消费点先过 `resolved(duetSide:)` 再取这个值
         // (`NotchPlayback.mainLyricAlignment` 那三个)。真走到了给左对齐,跟没有声部信息时的兜底一致。
         case .leading, .automatic: return .leading
-        case .center: return .center
+        case .center, .absoluteCenter: return .center
         case .trailing: return .trailing
         }
     }

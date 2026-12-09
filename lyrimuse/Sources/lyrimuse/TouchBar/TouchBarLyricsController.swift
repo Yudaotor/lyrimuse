@@ -781,6 +781,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             dimLevel: TouchBarLyricsStyle.clampedDimLevel(settings.touchBarLyricsDimLevel),
             karaoke: settings.touchBarLyricsKaraoke,
             alignment: settings.touchBarLyricsAlignment,
+            restingCenterShift: trueCenterShift(alignment: settings.touchBarLyricsAlignment, layout: layout),
             still: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
             rainbow: settings.touchBarLyricsColorMode == .rainbow)
         if let hint {
@@ -840,6 +841,22 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         let symbol = NSImage(systemSymbolName: "gearshape", accessibilityDescription: L10n.t("设置…"))
         return symbol?.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 15, weight: .regular))
             ?? symbol ?? NSImage()
+    }
+
+    /// 「绝对居中」在整条触控栏上居中的横向位移:按此刻的槽位排法(`Layout`)算出左右内容宽,再取
+    /// `(右 − 左) / 2`。其余档不挪。图层行会在格宽内夹紧,越格的位移不生效。
+    private func trueCenterShift(alignment: LyricsRestingAlignment, layout: Layout) -> CGFloat {
+        guard alignment == .absoluteCenter else { return 0 }
+        let slots = layout.slots
+        let settings = AppSettings.shared
+        let leading = TouchBarLyricsStyle.leadingSlotWidth(
+            showsArtwork: slots.contains(.artwork), showsControls: slots.contains(.controls),
+            artworkSide: settings.touchBarArtworkSide, controlsSide: settings.touchBarControlsSide)
+        let trailing = TouchBarLyricsStyle.trailingSlotWidth(
+            showsArtwork: slots.contains(.artwork), showsControls: slots.contains(.controls),
+            artworkSide: settings.touchBarArtworkSide, controlsSide: settings.touchBarControlsSide,
+            showsMoreKey: slots.contains(.more))
+        return CGFloat(TouchBarLyricsStyle.trueCenterShift(leadingWidth: leading, trailingWidth: trailing))
     }
 
     // MARK: - NSTouchBarDelegate
