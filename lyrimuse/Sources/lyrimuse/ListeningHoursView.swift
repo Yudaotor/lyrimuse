@@ -5,8 +5,8 @@ import SwiftUI
 /// 「足迹」段收听时段点开后的完整内容:一天 24 小时一张条形图、一周 7 天一张条形图,底部一行结论。
 ///
 /// 数据是数据源的 `hourlyCounts`(跟热力图日桶同一份:Last.fm 是同一次历史扫描,ListenBrainz 是收听历史汇总),汇总在 Core
-/// `ListeningHours.summarize`。范围由宿主(ListeningFootprintView)持有,跟歌手地区共用一颗切换;ListenBrainz 按自然月、自然年截
-/// (`footprintNaturalSpans`)。
+/// `ListeningHours.summarize`。范围由宿主(ListeningFootprintView)持有,跟歌手地区共用一颗切换;ListenBrainz 收听历史汇总建成之前
+/// 按自然月、自然年截(`footprintNaturalSpans`)。
 struct ListeningHoursView<Stats: ListeningStatsSource & ObservableObject>: View {
     @ObservedObject var stats: Stats
     @Environment(\.colorScheme) private var colorScheme

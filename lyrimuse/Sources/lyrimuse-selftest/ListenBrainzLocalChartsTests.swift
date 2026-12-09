@@ -1,0 +1,155 @@
+import Foundation
+import LyrimuseCore
+
+// ListenBrainz 榜单按本机收听历史算(`ListenBrainzLocalCharts`):滚动窗口与上一期的边界、三种原始行怎么数(合唱署名照原样一行、
+// 没写专辑的不进专辑榜)、窗口收听数、平手排序、服务端统计按名字补 MBID 和封面;以及 App 一侧按汇总建成与否切换口径的接线契约。
+// 见 12 章决策 139。
+
+private typealias L = ListenBrainzLocalCharts
+
+@MainActor
+func runListenBrainzLocalChartsChecks() {
+    var utc = Calendar(identifier: .gregorian)
+    utc.timeZone = TimeZone(identifier: "UTC") ?? .current
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let n = Int64(now.timeIntervalSince1970)
+    let day: Int64 = 86_400
+
+    // ---- 窗口边界 ----
+    do {
+        var agg = ListenBrainzHistory.Aggregate()
+        agg.add(ts: n - day, artist: "A", title: "a1", album: "AA", calendar: utc)
+        agg.add(ts: n - 7 * day + 1, artist: "A", title: "a1", album: "AA", calendar: utc)
+        agg.add(ts: n - 7 * day, artist: "B", title: "b1", calendar: utc)
+        agg.add(ts: n - 10 * day, artist: "B", title: "b1", calendar: utc)
+        agg.add(ts: n - 14 * day, artist: "C", title: "c1", calendar: utc)
+        agg.add(ts: n - 14 * day + 1, artist: "C", title: "c1", calendar: utc)
+        let week = L.period(agg, period: "7day", now: now)
+        expectEqual(week.current.tracks.map { "\($0.artist)/\($0.name)=\($0.count)" }, ["A/a1=2"],
+                    "本机算榜: 近 7 天是 (now-7d, now],刚好 7 天前那条归上一期")
+        expectEqual(week.previous?.tracks.map { "\($0.artist)/\($0.name)=\($0.count)" } ?? [], ["B/b1=2", "C/c1=1"],
+                    "本机算榜: 上一期是 (now-14d, now-7d],刚好 14 天前那条不算")
+        expectEqual(week.current.listens, 2, "本机算榜: 本期收听数")
+        expectEqual(week.previous?.listens, 3, "本机算榜: 上一期收听数(ⓘ 里「上一期无收听记录」看它)")
+        expectEqual(week.previousFrom, Date(timeIntervalSince1970: TimeInterval(n - 14 * day)), "本机算榜: 上一期起点")
+        expectEqual(week.previousTo, Date(timeIntervalSince1970: TimeInterval(n - 7 * day)), "本机算榜: 上一期终点")
+        let month = L.period(agg, period: "1month", now: now)
+        expectEqual(month.current.listens, 6, "本机算榜: 近 30 天(往回数 30 天,不是自然月)")
+        expectEqual(month.previousTo, Date(timeIntervalSince1970: TimeInterval(n - 30 * day)), "本机算榜: 近 30 天的上一期紧挨着它")
+        let year = L.period(agg, period: "12month", now: now)
+        expectEqual(year.previousFrom, Date(timeIntervalSince1970: TimeInterval(n - 730 * day)), "本机算榜: 近一年是 365 天")
+        let all = L.period(agg, period: "overall", now: now)
+        expectEqual(all.previous == nil && all.previousFrom == nil, true, "本机算榜: 全部档没有上一期")
+        expectEqual(all.current.listens, 6, "本机算榜: 全部档数全部收听")
+    }
+
+    // ---- 三种行怎么数 ----
+    do {
+        var agg = ListenBrainzHistory.Aggregate()
+        agg.add(ts: n - 100, artist: "Prince & The Revolution", title: "Purple Rain", album: "Purple Rain", calendar: utc)
+        agg.add(ts: n - 200, artist: "Prince & The Revolution", title: "Purple Rain", album: "Purple Rain (Deluxe)", calendar: utc)
+        agg.add(ts: n - 300, artist: "Prince", title: "Kiss", album: "Parade", calendar: utc)
+        agg.add(ts: n - 400, artist: "Prince", title: "Kiss", calendar: utc)
+        agg.add(ts: n - 500, artist: "Prince", title: "Kiss", album: "  ", calendar: utc)
+        let t = L.tally(agg, after: n - day, through: nil)
+        expectEqual(t.artists.map { "\($0.name)=\($0.count)" }, ["Prince=3", "Prince & The Revolution=2"],
+                    "本机算榜: 歌手行是署名原样(合唱归首位交给引擎),不拆出「The Revolution」")
+        expectEqual(t.artists.allSatisfy { $0.artist.isEmpty }, true, "本机算榜: 歌手行的 artist 为空")
+        expectEqual(t.albums.map { "\($0.artist)/\($0.name)=\($0.count)" }.sorted(),
+                    ["Prince & The Revolution/Purple Rain (Deluxe)=1", "Prince & The Revolution/Purple Rain=1", "Prince/Parade=1"],
+                    "本机算榜: 专辑行按每次收听记的专辑数,没写专辑、只有空白的不进专辑榜")
+        expectEqual(t.tracks.map { "\($0.name)=\($0.count)" }, ["Kiss=3", "Purple Rain=2"], "本机算榜: 歌曲行按写法数")
+        expectEqual(t.rows("albums") == t.albums && t.rows("artists") == t.artists && t.rows("tracks") == t.tracks, true,
+                    "本机算榜: 按种类取行")
+    }
+
+    // ---- 平手排序、老格式 ----
+    do {
+        var agg = ListenBrainzHistory.Aggregate()
+        agg.add(ts: n - 500, artist: "X", title: "old", calendar: utc)
+        agg.add(ts: n - 100, artist: "Y", title: "new", calendar: utc)
+        agg.add(ts: n - 300, artist: "Z", title: "mid", calendar: utc)
+        let t = L.tally(agg, after: nil, through: nil)
+        expectEqual(t.tracks.map(\.name), ["new", "mid", "old"], "本机算榜: 次数相同时最近听过的在前")
+        var legacy = ListenBrainzHistory.Aggregate()
+        legacy.forms["k"] = [ListenBrainzHistory.FormCount(artist: "Old", title: "Form", count: 5, first: n - 10 * day, last: n - day)]
+        legacy.count = 5
+        expectEqual(L.tally(legacy, after: nil, through: nil).listens, 5, "本机算榜: 只有次数的老写法算进全部档")
+        expectEqual(L.tally(legacy, after: n - 30 * day, through: nil).listens, 0, "本机算榜: 只有次数的老写法放不进有界的窗口")
+        var blank = ListenBrainzHistory.Aggregate()
+        blank.forms["b"] = [ListenBrainzHistory.FormCount(artist: "W", title: "w", count: 3, first: n - 30, last: n - 10,
+                                                          plays: [.init(t: n - 30, a: 0), .init(t: n - 20, a: 1), .init(t: n - 10, a: 5)],
+                                                          albums: [" ", "Real"])]
+        expectEqual(L.tally(blank, after: nil, through: nil).albums.map { "\($0.name)=\($0.count)" }, ["Real=1"],
+                    "本机算榜: 文件里存着空白专辑名、专辑号越界的那几次不进专辑榜")
+    }
+
+    // ---- 跟上一期比名次 ----
+    do {
+        var agg = ListenBrainzHistory.Aggregate()
+        for i in 0..<3 { agg.add(ts: n - Int64(i + 1) * 3600, artist: "A", title: "x", calendar: utc) }
+        for i in 0..<2 { agg.add(ts: n - Int64(i + 1) * 7200, artist: "B", title: "y", calendar: utc) }
+        for i in 0..<5 { agg.add(ts: n - 8 * day - Int64(i) * 60, artist: "B", title: "y", calendar: utc) }
+        agg.add(ts: n - 9 * day, artist: "A", title: "x", calendar: utc)
+        let p = L.period(agg, period: "7day", now: now)
+        let rows = ListenBrainzStats.mergedChart(current: p.current.tracks, previous: p.previous?.tracks, limit: 10, key: .songs())
+        expectEqual(rows.map { "\($0.name)#\($0.previousRank ?? -1)" }, ["x#2", "y#1"], "本机算榜: 名次升降对的是上一期窗口的名次")
+    }
+
+    // ---- 服务端补 MBID、封面 ----
+    do {
+        let server = [ListenBrainzStats.Row(name: "晴天", artist: "周杰倫", count: 9, mbid: "rec-1", caaReleaseMBID: "rel-1"),
+                      ListenBrainzStats.Row(name: "No ID", artist: "Nobody", count: 3)]
+        let later = [ListenBrainzStats.Row(name: "晴天", artist: "周杰伦", count: 2, mbid: "rec-2")]
+        let index = L.serverIndex(kind: "tracks", rows: [server, later])
+        expectEqual(index.count, 1, "补 MBID: 没有 MBID、封面的服务端行不收,同一首只收一次")
+        expectEqual(L.enrichment(kind: "tracks", artist: "周杰伦", name: "晴天", variants: [], index: index)?.mbid, "rec-1",
+                    "补 MBID: 繁简不同也认得出,先给的那份优先")
+        expectEqual(L.enrichment(kind: "tracks", artist: "Somebody", name: "Else",
+                                 variants: [ChartRow(artist: "周杰倫", name: "晴天", playcount: 1)], index: index)?.caaReleaseMBID,
+                    "rel-1", "补 MBID: 显示的写法查不到时按并进来的写法查")
+        expectEqual(L.enrichment(kind: "tracks", artist: "Nobody", name: "No ID", variants: [], index: index) == nil, true,
+                    "补 MBID: 查不到 nil")
+        let artists = L.serverIndex(kind: "artists", rows: [[ListenBrainzStats.Row(name: "Jay Chou", artist: "", count: 4, mbid: "art-1")]])
+        let withIDs = L.withMBIDs([ListenBrainzStats.Row(name: "jay chou", artist: "", count: 2),
+                                   ListenBrainzStats.Row(name: "Someone", artist: "", count: 1)], kind: "artists", index: artists)
+        expectEqual(withIDs.map { $0.mbid ?? "-" }, ["art-1", "-"], "补 MBID: 歌手行按歌手键查(大小写不算)")
+        let albums = L.serverIndex(kind: "albums", rows: [[ListenBrainzStats.Row(name: "Parade", artist: "Prince", count: 4, mbid: "rg-1",
+                                                                                 caaReleaseMBID: "rel-9")]])
+        expectEqual(L.enrichment(kind: "albums", artist: "Prince", name: "Parade (Remastered)", variants: [], index: albums)?.mbid, "rg-1",
+                    "补 MBID: 专辑按专辑族键查(再版尾巴不算)")
+    }
+
+    // ---- 接线契约 ----
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ rel: String) -> String {
+            strippingCommentLines((try? String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)) ?? "")
+        }
+        let model = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
+        let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
+        let footprint = code("lyrimuse/ListeningFootprintView.swift")
+        expectEqual(sourceHas(model, "var localMode: Bool { !debugComputing && owner.history.ready && owner.history.detailReady }"), true,
+                    "本机算榜: 收听历史汇总建成、带逐次收听才切过去")
+        expectEqual(sourceHas(model, "static let chartsVersion = 4"), true, "本机算榜: 缓存口径换代")
+        expectEqual(sourceHas(sourceBody("func listens(_ period: ListeningChartPeriod) -> Int? {", in: model),
+                              "if localMode { return localListens[period.rawValue] }"), true,
+                    "本机算榜: 卡底合计是窗口里的收听数,不设下限")
+        expectEqual(sourceHas(model, "if !local, case .success(.ready) = current.map(\\.outcome), let prev = range.previous {")
+                    && sourceHas(model, "if local { refreshLocal(key: key, force: force) } else { refreshActivity(period, force: force) }"),
+                    true, "本机算榜: 服务端只取当期补 MBID,不取上一期和收听合计")
+        expectEqual(sourceHas(sourceBody("private func finishChart(", in: model), "if localMode {\n            loading.remove(key)"), true,
+                    "本机算榜: 服务端回来的统计不盖本机算的榜")
+        expectEqual(sourceHas(sourceBody("func historyIndexChanged() {", in: service), "chartsModel.historyChanged()"), true,
+                    "本机算榜: 汇总换版就重算")
+        expectEqual(sourceHas(service, "func chartPeriodName(_ period: ListeningChartPeriod) -> String { chartsModel.localMode ? period.displayName : period.naturalName }")
+                    && sourceHas(service, "var footprintNaturalSpans: Bool { !chartsModel.localMode }")
+                    && sourceHas(service, "var regionsNaturalSpans: Bool { true }"), true,
+                    "本机算榜: 档名、收听时段跟着换成往回数,歌手地区仍按自然月年")
+        expectEqual(sourceHas(service, "chartsModel.debugComputing || chartsModel.localMode ? nil : chartsModel.meta[ListenBrainzChartsModel.key(kind, period)]?.lastUpdated"),
+                    true, "本机算榜: 没有「统计更新于」")
+        expectEqual(sourceHas(footprint, "guard stats.regionsNaturalSpans, !stats.footprintNaturalSpans else { return nil }")
+                    && sourceHas(footprint, "if let note = regionsSpanNote { GlassInfoButton(text: note) }"), true,
+                    "本机算榜: 歌手地区卡底 ⓘ 说明它按自然月年")
+    }
+}

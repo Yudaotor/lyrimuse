@@ -5,8 +5,9 @@ import SwiftUI
 /// 两个详情页「足迹」段:上半一组大小不一的玻璃方块(当前连续做主角,里程碑、今年至今、单日最高、起点、总数)加一块
 /// 热力图;下半「什么时候听、听谁」两块并排的摘要(收听时段、歌手地区),点开一块换成整宽的完整图表;最后是那年今日。
 /// 两块摘要共用一颗范围切换。数据全部来自数据源(`ListeningStatsSource`,Last.fm 或 ListenBrainz),这里只画;两边不同的地方:
-/// ListenBrainz 的范围是「本月 / 今年 / 全部」(按自然月、年,跟它的歌手地区统计同一个范围),总数叫「累计」不叫 Scrobble,
-/// 歌手地区卡底写「统计更新于 X」。见 12 章决策 63、128。
+/// ListenBrainz 收听历史汇总建成之前范围是「本月 / 今年 / 全部」(按自然月、年),建成后同 Last.fm 往回数;它的歌手地区一直按
+/// 自然月、年(artist-map),跟范围名不同时卡底 ⓘ 单独说明。总数叫「累计」不叫 Scrobble,歌手地区卡底写「统计更新于 X」。
+/// 见 12 章决策 63、128、139。
 struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: View {
     @ObservedObject var stats: Stats
     @Environment(\.colorScheme) private var colorScheme
@@ -559,11 +560,15 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                     ListeningHoursView(stats: stats, span: span)
                 case .regions:
                     ListeningArtistRegionsView(stats: stats, span: span)
-                    Text(L10n.t("按 MusicBrainz 登记的所属国家或地区统计，而非出生地"))
-                        .font(.caption).foregroundStyle(.tertiary)
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, stats.regionsUpdatedAt(span) == nil ? 12 : 2)
-                        .padding(.top, -4)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(L10n.t("按 MusicBrainz 登记的所属国家或地区统计，而非出生地"))
+                            .font(.caption).foregroundStyle(.tertiary)
+                        Spacer(minLength: 0)
+                        if let note = regionsSpanNote { GlassInfoButton(text: note) }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, stats.regionsUpdatedAt(span) == nil ? 12 : 2)
+                    .padding(.top, -4)
                     if let updated = stats.regionsUpdatedAt(span) {
                         Text(String(format: L10n.t("统计更新于 %@"), LastfmStatsSection.coarseRelative(updated)))
                             .font(.caption).foregroundStyle(.tertiary)
@@ -705,7 +710,17 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
         colorScheme == .dark ? ListeningHeatmapLevels.darkColors : ListeningHeatmapLevels.lightColors
     }
 
-    /// 跟榜单同名时段共用文案(`chartPeriodName`:Last.fm「近 30 天」,ListenBrainz「本月」)。
+    /// 歌手地区按自然月、年统计而范围名是往回数的(本机算榜的 ListenBrainz)时,卡底 ⓘ 说明它的口径。
+    private var regionsSpanNote: String? {
+        guard stats.regionsNaturalSpans, !stats.footprintNaturalSpans else { return nil }
+        switch span {
+        case .month: return L10n.t("按 UTC 时间的自然月统计")
+        case .year: return L10n.t("按 UTC 时间的自然年统计")
+        case .overall: return nil
+        }
+    }
+
+    /// 跟榜单同名时段共用文案(`chartPeriodName`:Last.fm「近 30 天」,ListenBrainz 收听历史汇总建成之前「本月」)。
     private func spanLabel(_ span: ListeningHours.Span) -> String {
         switch span {
         case .month: return stats.chartPeriodName(.month)

@@ -109,8 +109,10 @@ final class ListenBrainzHistorySync: ObservableObject {
     private var pendingEnsure = false
     private var indexTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
-    /// `stored` 两段相加的结果,发布时算一次。
-    private var merged = ListenBrainzHistory.Aggregate()
+    /// `stored` 两段相加的结果,发布时算一次。本机算榜读它(`ListenBrainzChartsModel`)。
+    private(set) var merged = ListenBrainzHistory.Aggregate()
+    /// `merged` 每换一次加一,本机算榜按它判要不要重算。
+    private(set) var revision = 0
     /// 本机删掉、还在挡着的收听(`ListenBrainzHistory.deleteHold`)。换账号清空,重新同步不清。
     private var deletes: [ListenBrainzHistory.DeletedListen] = []
 
@@ -154,6 +156,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         families = [:]
         familyMembers = [:]
         merged = .init()
+        revision += 1
         deletes = []
         ready = false
         indexReady = false
@@ -216,6 +219,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         families = [:]
         familyMembers = [:]
         merged = .init()
+        revision += 1
         detailReady = false
         listenCount = 0
         coveredThrough = nil
@@ -232,6 +236,7 @@ final class ListenBrainzHistorySync: ObservableObject {
     private func publish(_ s: Stored) {
         let merged = s.settled.merged(with: s.tail)
         self.merged = merged
+        revision += 1
         detailReady = s.schema == Self.schema
         dailyCounts = merged.days
         hourlyCounts = merged.hours

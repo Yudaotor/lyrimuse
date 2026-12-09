@@ -45,6 +45,7 @@ private let artistMapFixture = #"""
 func runListenBrainzChartsTests() {
     print("\n== ListenBrainz 榜单与足迹 ==")
     runListenBrainzChartBuildChecks()
+    runListenBrainzLocalChartsChecks()
 
     // ---- 各档对应的 range ----
     do {
@@ -246,12 +247,12 @@ func runListenBrainzChartsTests() {
         let charts = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
         expectEqual(sourceHas(service, "var dailyCounts: [String: Int] { history.dailyCounts }")
                     && sourceHas(service, "var hourlyCounts: [String: [Int]] { history.hourlyCounts }")
-                    && sourceHas(service, "var footprintNaturalSpans: Bool { true }")
+                    && sourceHas(service, "var footprintNaturalSpans: Bool { !chartsModel.localMode }")
                     && sourceHas(charts, "ListenBrainzStats.artistMapURL(root: ep.root, user: ep.user, range: range)")
                     && sourceHas(charts, "let windows = OnThisDayPlanner.plan(today: now, years: 3, dailyCounts: history.dailyCounts, synced: true,")
                     && sourceHas(charts, #"operation: "listens-day""#), true,
                     "足迹来源: 热力图、收听时段读本地汇总,歌手地区读 artist-map,那年今日按日桶挑天、读实时的 listens")
-        expectEqual(sourceHas(charts, "if case .success(.ready) = current.map(\\.outcome), let prev = range.previous {")
+        expectEqual(sourceHas(charts, "if !local, case .success(.ready) = current.map(\\.outcome), let prev = range.previous {")
                     && sourceHas(charts, "ListenBrainzStats.needsRefetch(fetchedAt: fetchedAt[key], lastUpdated: meta[key]?.lastUpdated, now: Date())"),
                     true, "榜单: 当期取到了才取上一期排升降,按算出来的时刻判要不要重取")
         // 视图复用:两个详情页同一份视图,Last.fm 专属的按服务开。

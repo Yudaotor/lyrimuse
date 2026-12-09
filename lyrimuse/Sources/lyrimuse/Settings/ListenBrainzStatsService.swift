@@ -560,6 +560,7 @@ final class ListenBrainzStatsService: ObservableObject {
     func historyIndexChanged() {
         reconcileTotal()
         recomputeNowPlaying()
+        chartsModel.historyChanged()
         objectWillChange.send()
     }
 
@@ -941,20 +942,23 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     func chartWindow(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> ListeningChartWindow? {
         chartsModel.windows[ListenBrainzChartsModel.key(kind, period)]
     }
+    // 本机算榜时(`chartsModel.localMode`)服务端那份只补 MBID、封面:它在取、没取到、还在算都不算这张榜的状态,也没有「统计更新于」。
     func chartLoading(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool {
-        chartsModel.loading.contains(ListenBrainzChartsModel.key(kind, period))
+        let key = ListenBrainzChartsModel.key(kind, period)
+        return chartsModel.localMode ? chartsModel.localComputing.contains(key) : chartsModel.loading.contains(key)
     }
     func chartFailed(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool {
-        chartsModel.failed.contains(ListenBrainzChartsModel.key(kind, period))
+        !chartsModel.localMode && chartsModel.failed.contains(ListenBrainzChartsModel.key(kind, period))
     }
     func chartComputing(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Bool {
-        chartsModel.debugComputing || chartsModel.computing.contains(ListenBrainzChartsModel.key(kind, period))
+        chartsModel.debugComputing
+            || (!chartsModel.localMode && chartsModel.computing.contains(ListenBrainzChartsModel.key(kind, period)))
     }
     func chartUpdatedAt(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Date? {
-        chartsModel.debugComputing ? nil : chartsModel.meta[ListenBrainzChartsModel.key(kind, period)]?.lastUpdated
+        chartsModel.debugComputing || chartsModel.localMode ? nil : chartsModel.meta[ListenBrainzChartsModel.key(kind, period)]?.lastUpdated
     }
     func refreshChart(kind: ListeningChartKind, period: ListeningChartPeriod) { chartsModel.refreshChart(kind: kind, period: period) }
-    func chartPeriodName(_ period: ListeningChartPeriod) -> String { period.naturalName }
+    func chartPeriodName(_ period: ListeningChartPeriod) -> String { chartsModel.localMode ? period.displayName : period.naturalName }
     func listens(_ period: ListeningChartPeriod) -> Int? { chartsModel.debugComputing ? nil : chartsModel.listens(period) }
     func appLinks(kind: ListeningChartKind, entry e: ListeningChartEntry) -> ChartAppLinks? {
         appLinks[ChartAppLinksResolver.key(kind: kind, artist: e.detail, name: e.name)]
@@ -978,7 +982,8 @@ extension ListenBrainzStatsService: ListeningStatsSource {
         return ListenBrainzStats.pageURL(entity: entity, mbid: entry.mbid)
     }
     var hourlyCounts: [String: [Int]] { history.hourlyCounts }
-    var footprintNaturalSpans: Bool { true }
+    var footprintNaturalSpans: Bool { !chartsModel.localMode }
+    var regionsNaturalSpans: Bool { true }
     var artistRegions: [String: ArtistRegions.Period] { chartsModel.debugComputing ? [:] : chartsModel.regions }
     func refreshArtistRegionsIfChanged() { chartsModel.refreshRegions() }
     func regionsComputing(_ span: ListeningHours.Span) -> Bool {

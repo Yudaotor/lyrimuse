@@ -1605,6 +1605,8 @@
 "按 ISRC 补查未应答的源" = "ISRC ile: yanıt vermeyen kaynaklar yeniden sorgulandı";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Doğum yerine göre değil, MusicBrainz’de kayıtlı ülke veya bölgeye göre sayılır";
 "按 UTC 时间的自然周、月、年统计" = "UTC’ye göre takvim haftası, ayı ve yılı bazında sayılır";
+"按 UTC 时间的自然年统计" = "UTC’ye göre takvim yılı bazında sayılır";
+"按 UTC 时间的自然月统计" = "UTC’ye göre takvim ayı bazında sayılır";
 "按「署名 - 歌名」拆分" = "“sanatçı - ad” biçiminde bölündü";
 "按下方顺序采用第一个合适的结果" = "Aşağıdaki sırayla ilk uygun sonucu kullanır";
 "按专辑分组" = "Albüme Göre Grupla";

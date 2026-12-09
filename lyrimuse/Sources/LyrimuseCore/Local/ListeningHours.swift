@@ -59,7 +59,7 @@ public enum ListeningHours {
     public static let hoursPerDay = 24
 
     /// 范围内一次都没有时返回 nil。并列时取最早的钟点 / 最靠前的星期几,结果稳定。
-    /// `natural`:按自然月、自然年截(ListenBrainz 那边的「本月 / 今年」,跟它的歌手地区同一个范围),不按往回数的天数。
+    /// `natural`:按自然月、自然年截(ListenBrainz 收听历史汇总建成之前的「本月 / 今年」,跟它的歌手地区同一个范围),不按往回数的天数。
     public static func summarize(
         hourly: [String: [Int]], span: Span, today: Date, natural: Bool = false,
         calendar: Calendar = .current, dayKey: (Date) -> String

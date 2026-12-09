@@ -1605,6 +1605,8 @@
 "按 ISRC 补查未应答的源" = "Theo ISRC: truy vấn lại nguồn chưa phản hồi";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Thống kê theo quốc gia hoặc khu vực của nghệ sĩ trên MusicBrainz, không phải nơi sinh";
 "按 UTC 时间的自然周、月、年统计" = "Tính theo tuần, tháng, năm dương lịch theo giờ UTC";
+"按 UTC 时间的自然年统计" = "Tính theo năm dương lịch theo giờ UTC";
+"按 UTC 时间的自然月统计" = "Tính theo tháng dương lịch theo giờ UTC";
 "按「署名 - 歌名」拆分" = "Tách theo “nghệ sĩ - tên bài”";
 "按下方顺序采用第一个合适的结果" = "Dùng kết quả phù hợp đầu tiên theo thứ tự bên dưới";
 "按专辑分组" = "Nhóm theo album";

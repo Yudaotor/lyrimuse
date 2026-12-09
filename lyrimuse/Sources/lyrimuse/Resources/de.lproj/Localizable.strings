@@ -1693,6 +1693,8 @@
 "按 ISRC 补查未应答的源" = "Per ISRC: Quellen ohne Antwort erneut abgefragt";
 "按 MusicBrainz 登记的所属国家或地区统计，而非出生地" = "Gezählt nach dem Land oder der Region, der ein Künstler auf MusicBrainz zugeordnet ist, nicht nach dem Geburtsort";
 "按 UTC 时间的自然周、月、年统计" = "Gezählt nach Kalenderwoche, -monat und -jahr in UTC";
+"按 UTC 时间的自然年统计" = "Gezählt nach Kalenderjahr in UTC";
+"按 UTC 时间的自然月统计" = "Gezählt nach Kalendermonat in UTC";
 "按「署名 - 歌名」拆分" = "Als „Künstler - Titel“ trennen";
 "按下方顺序采用第一个合适的结果" = "Nimmt das erste passende Ergebnis in der Reihenfolge unten";
 "按专辑分组" = "Nach Album gruppieren";

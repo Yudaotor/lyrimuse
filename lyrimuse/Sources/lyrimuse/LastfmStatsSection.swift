@@ -2134,8 +2134,9 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
     }
 
     /// 卡底一行:左边概况,右边 ⓘ 说明升降箭头跟哪一段比;上一期一条收听都没有时换成橙色感叹号,说明为什么没有箭头。
-    /// ListenBrainz 的统计是离线算的:ⓘ 里先说按 UTC 的自然周、月、年统计和更新时刻(收听合计没取到时左边写「统计更新于 X」),
-    /// 这一档落后太久时换成橙色感叹号、说一句还没重新计算(`ListenBrainzStats.lagging`)。
+    /// ListenBrainz 收听历史汇总建成之前用离线统计(`footprintNaturalSpans`):ⓘ 里先说按 UTC 的自然周、月、年统计和更新时刻
+    /// (收听合计没取到时左边写「统计更新于 X」),这一档落后太久时换成橙色感叹号、说一句还没重新计算(`ListenBrainzStats.lagging`);
+    /// 建成后本机算,同 Last.fm。
     @ViewBuilder
     private func chartFooter(summary: String?, window: ListeningChartWindow?) -> some View {
         let natural = stats.footprintNaturalSpans

@@ -8197,7 +8197,7 @@ private struct MiniHeatmapStrip: View {
 }
 
 /// 「你的常听」榜单面板(系列 #7):种类(歌曲/专辑/歌手)×周期的 Top 10,读统计来源那一边(`ListeningStatsHub.source`):
-/// Last.fm 是「近 7 天 / 近 30 天 / 近一年 / 全部」,ListenBrainz 是「本周 / 本月 / 今年 / 全部」。数据、缓存、单飞在各自服务的
+/// 档名跟着 `chartPeriodName`(ListenBrainz 收听历史汇总建成之前是「本周 / 本月 / 今年 / 全部」,其余「近 7 天 / 近 30 天 / 近一年 / 全部」)。数据、缓存、单飞在各自服务的
 /// `refreshChart`。点条目经 iTunes Search 解析后用 music:// 跳 Apple Music(与「前往专辑/艺人」同一条管线)。两个账号都连着时
 /// 标题旁挂来源小图标、右键能切统计来源。玻璃容器样式由调用处(overlay 那块)统一给,跟简介面板一致。
 private struct ChartsPanelView: View {

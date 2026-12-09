@@ -17,7 +17,7 @@ enum ListeningChartKind: String, CaseIterable, Identifiable {
 }
 
 /// 榜单四档。值沿用 Last.fm 的时段名(存在偏好里);档名两边不同:Last.fm 是滚动窗口(`displayName`),
-/// ListenBrainz 是按 UTC 的自然周、月、年(`ListeningStatsSource.chartPeriodName`)。
+/// ListenBrainz 收听历史汇总建成之前是按 UTC 的自然周、月、年,建成后同 Last.fm(`ListeningStatsSource.chartPeriodName`)。
 enum ListeningChartPeriod: String, CaseIterable, Identifiable {
     case week = "7day", month = "1month", year = "12month", overall = "overall"
     var id: String { rawValue }
@@ -30,7 +30,7 @@ enum ListeningChartPeriod: String, CaseIterable, Identifiable {
         }
     }
 
-    /// ListenBrainz 的档名:自然周、月、年。
+    /// ListenBrainz 收听历史汇总建成之前的档名:自然周、月、年。
     var naturalName: String {
         switch self {
         case .week: return L10n.t("本周")

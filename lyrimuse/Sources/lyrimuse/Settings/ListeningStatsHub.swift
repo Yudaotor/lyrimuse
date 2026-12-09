@@ -70,7 +70,7 @@ protocol ListeningStatsSource: AnyObject {
     /// 这一档统计算出来的时刻(ListenBrainz 的 `last_updated`,卡底写「统计更新于 X」);Last.fm 是实时的,nil。
     func chartUpdatedAt(_ kind: ListeningChartKind, _ period: ListeningChartPeriod) -> Date?
     func refreshChart(kind: ListeningChartKind, period: ListeningChartPeriod)
-    /// 档名:Last.fm「近 7 天 / 近 30 天 / 近一年」,ListenBrainz「本周 / 本月 / 今年」。
+    /// 档名:Last.fm「近 7 天 / 近 30 天 / 近一年」;ListenBrainz 收听历史汇总建成后同 Last.fm,建成之前「本周 / 本月 / 今年」。
     func chartPeriodName(_ period: ListeningChartPeriod) -> String
     /// 这一档一共多少次收听(卡底概况);不知道时 nil、不写。
     func listens(_ period: ListeningChartPeriod) -> Int?
@@ -95,8 +95,11 @@ protocol ListeningStatsSource: AnyObject {
 
     // 足迹(两个详情页的「足迹」段、窄窗停播页)
     var hourlyCounts: [String: [Int]] { get }
-    /// 收听时段、歌手地区的「月 / 年」按自然月、自然年算(ListenBrainz 的统计口径);Last.fm 是往回数 30 / 365 天。
+    /// 榜单和收听时段的「周 / 月 / 年」按 UTC 自然周、月、年算(ListenBrainz 收听历史汇总建成之前的统计口径);Last.fm、
+    /// 本机算榜的 ListenBrainz 是往回数 7 / 30 / 365 天。
     var footprintNaturalSpans: Bool { get }
+    /// 歌手地区的「月 / 年」按 UTC 自然月、年算(ListenBrainz 的 artist-map);跟 `footprintNaturalSpans` 不同时卡底单独说明。
+    var regionsNaturalSpans: Bool { get }
     /// 歌手地区,键是 `ArtistRegions.period(for:)`。
     var artistRegions: [String: ArtistRegions.Period] { get }
     func refreshArtistRegionsIfChanged()
@@ -157,6 +160,7 @@ extension LastfmStatsService: ListeningStatsSource {
         LastfmStatsSection.trackURL(artist: track.artist, title: track.name)
     }
     var footprintNaturalSpans: Bool { false }
+    var regionsNaturalSpans: Bool { false }
     func regionsComputing(_ span: ListeningHours.Span) -> Bool { false }
     func regionsFailed(_ span: ListeningHours.Span) -> Bool { false }
     func regionsUpdatedAt(_ span: ListeningHours.Span) -> Date? { nil }
