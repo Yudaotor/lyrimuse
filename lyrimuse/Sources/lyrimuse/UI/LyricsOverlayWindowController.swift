@@ -1250,12 +1250,14 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
 
 
 
-    /// `debug/state` 的 `overlay` 一项:窗口 frame 和歌词文字命中区(窗口本地、左下原点;nil = 还没上报、退回整窗)。
+    /// `debug/state` 的 `overlay` 一项:窗口 frame 和歌词文字命中区(窗口本地、左下原点;nil = 还没上报、退回整窗),
+    /// 「跟随当前窗口」的盯屏状态(`ActiveScreenFollower.debugState`)。
     var debugState: [String: Any] {
         let frame = window.map { [$0.frame.origin.x, $0.frame.origin.y, $0.frame.width, $0.frame.height] }
         let zone = lyricsHotZoneLocal.map { [$0.origin.x, $0.origin.y, $0.width, $0.height] }
         return ["frame": frame.map { $0 as Any } ?? NSNull(), "visible": window?.isVisible ?? false,
-                "lyricsHotZone": zone.map { $0 as Any } ?? NSNull(), "hoveringLyrics": isHoveringLyrics]
+                "lyricsHotZone": zone.map { $0 as Any } ?? NSNull(), "hoveringLyrics": isHoveringLyrics,
+                "followsActiveScreen": followsActiveScreen, "activeScreen": activeScreen.debugState]
     }
 
     /// 歌词文字那块矩形(SwiftUI 内容坐标),换算在 recomputeHitRegions。

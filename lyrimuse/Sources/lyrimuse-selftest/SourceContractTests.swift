@@ -6384,14 +6384,30 @@ func runSourceContractIdentityTests() {
         let follower = stripComments(code("UI/ActiveScreenFollower.swift"))
         let overlayController = stripComments(code("UI/LyricsOverlayWindowController.swift"))
         let notchController = stripComments(code("UI/NotchLyricsWindowController.swift"))
-        expectEqual(follower.contains("let id = Self.focusedScreen().flatMap(ScreenIdentity.id(of:))")
-                        && follower.contains("guard let screen = Self.focusedScreen(), let id = ScreenIdentity.id(of: screen) else { return }")
-                        && follower.contains("OverlayPlacement.screenIndex(ofWindowBounds: bounds, screens: screens.map(\\.frame))")
-                        && follower.contains("NSWorkspace.shared.frontmostApplication?.processIdentifier")
-                        && follower.contains("switch settle.observe(id, at: Date())")
-                        && follower.contains("guard wanted else { return }\n        settle.start()")
-                        && follower.contains("self.appObserver = nil\n        }\n        settle.stop()"), true,
+        expectEqual(sourceHas(follower, ".flatMap { OverlayPlacement.screenIndex(ofWindowBounds: $0, screens: screens.map(\\.frame)) }")
+                        && sourceHas(follower, "guard let pid = app?.processIdentifier else { return nil }")
+                        && !follower.contains("NSScreen.main")
+                        && sourceHas(follower, "switch settle.observe(id, at: Date())")
+                        && sourceHas(follower, "guard wanted else { return }\n settle.start()")
+                        && sourceHas(follower, "self.appObserver = nil\n }\n settle.stop()"), true,
                     "跟随当前窗口: 焦点屏按前台 App 最前面那扇窗口认,不用 NSScreen.main;换屏判据走 Core")
+        // 读前台进程号、列窗口清单要同步等别的进程回话(04 章决策 131):只在后台队列上的 `frontWindowBounds` 里做,
+        // 主线程只拿 `frontmostApplication` 对象;问回来才判、才跟,关掉 / 重置后之前那一问作废。
+        let followerAsk = sourceBody("private func ask(_ request: ActiveScreenAsk)", in: follower)
+        let followerAnswered = sourceBody("private func answered(", in: follower)
+        expectEqual(sourceCount(follower, ".processIdentifier") == 1
+                        && sourceCount(follower, "CGWindowListCopyWindowInfo(") == 1
+                        && sourceHas(sourceBody("private nonisolated static func frontWindowBounds(", in: follower), "CGWindowListCopyWindowInfo(")
+                        && sourceHas(sourceBody("Self.queue.async", in: followerAsk), "let answer = Self.frontWindowBounds(of: app)")
+                        && sourceHas(followerAsk, "let app = NSWorkspace.shared.frontmostApplication")
+                        && sourceHas(sourceBody("func follow(force: Bool)", in: follower), "ask(.follow(force: force))")
+                        && sourceHas(sourceBody("private func check()", in: follower), "guard canMove() else { return }\n ask(.check)")
+                        && sourceHas(followerAnswered, "guard generation == self.generation, let screen, let id else { return }")
+                        && sourceHas(followerAnswered, "case .follow:\n settle.followed(id)\n onFollow(screen, false)")
+                        && sourceHas(sourceBody("private func dropPendingAsks()", in: follower), "generation += 1\n queued = nil")
+                        && sourceHas(sourceBody("func reset()", in: follower), "dropPendingAsks()")
+                        && sourceHas(sourceBody("private func stop()", in: follower), "dropPendingAsks()"), true,
+                    "跟随当前窗口: 前台进程号和窗口清单在后台队列上读,主线程只拿对象;关掉、重置后之前那一问作废")
         expectEqual(overlayController.contains("private let activeScreen = ActiveScreenFollower()")
                         && overlayController.contains("activeScreen.canMove = { [weak self] in self.map { !$0.isDragArmed } ?? false }")
                         && !overlayController.contains("NSScreen.main"), true,

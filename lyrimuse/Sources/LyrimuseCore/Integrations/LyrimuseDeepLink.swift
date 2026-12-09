@@ -187,6 +187,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 当作前台 App 有一扇这个层级的窗口铺满每块屏(游戏的无边框全屏),悬浮歌词、迷你窗按它抬层,三处「全屏时隐藏」
         /// 按它判全屏:`debug/fullscreen-game?layer=26`,`off=1` 撤掉(nil)。不读真实窗口、不开窗,见 04 章决策 118。
         case fullScreenGame(layer: Int?)
+        /// 当作有一方要读菜单栏两侧占用(`debug/menubar-occupancy?on=1|0`):打开就补读前台菜单、全量扫一轮状态栏图标,之后照常轮询,
+        /// 读数报在 `debug/state` 的 `menuBarOccupancy`。只在内存里,不动设置、不出正中那几扇。
+        case menuBarOccupancy(on: Bool)
         /// 当作屏幕刚锁上:拆掉关着、等锁屏再拆的窗口内容(`debug/release-closed-windows`,同 `ClosedWindowContent.releaseDeferred`)。
         case releaseClosedWindows
         /// 歌词管理的列表做一个动作,做完把列表此刻的样子记进日志(`debug/manager-list?op=<动作>`),验列表、量主线程停顿用;
@@ -940,6 +943,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let layer = value("layer").flatMap(Int.init), (0...Int(Int32.max)).contains(layer) else { return nil }
                 self = .debug(.fullScreenGame(layer: layer))
             }
+        case ("debug", "/menubar-occupancy"):
+            guard let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.menuBarOccupancy(on: on))
         case ("debug", "/release-closed-windows"):
             self = .debug(.releaseClosedWindows)
         case ("debug", "/manager-list"):
@@ -2081,6 +2087,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .fullScreenGame(layer):
                 components.path = "/fullscreen-game"
                 components.queryItems = [layer.map { URLQueryItem(name: "layer", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
+            case let .menuBarOccupancy(on):
+                components.path = "/menubar-occupancy"
+                components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
             case .releaseClosedWindows: components.path = "/release-closed-windows"
             case let .managerList(op):
                 components.path = "/manager-list"

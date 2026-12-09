@@ -1686,7 +1686,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let earLines = NotchEarLyricLines.resolve(
             left: leftEarModule.earLyric, right: rightEarModule.earLyric,
             currentOnLeft: NotchEarLyricLines.currentOnLeft(coordinator.notchLyrics, secondary: shown, showsCurrentLine: current != nil))
-        return ["passThrough": passThrough?.isActive ?? false, "ignoresMouseEvents": window?.ignoresMouseEvents ?? false,
+        return ["activeScreen": activeScreen.debugState,
+                "passThrough": passThrough?.isActive ?? false, "ignoresMouseEvents": window?.ignoresMouseEvents ?? false,
                 "managesHitTesting": passThrough?.managesHitTesting ?? false,
                 "pointerMonitors": passThrough?.monitorsInstalled ?? false, "surfaceVisible": isSurfaceVisible,
                 "windowNumber": window?.windowNumber ?? 0, "onActiveSpace": window?.isOnActiveSpace ?? false,

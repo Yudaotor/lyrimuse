@@ -2424,6 +2424,12 @@ func runOverlayTests() {
         expectEqual(OverlayPlacement.screenIndex(ofWindowBounds: CGRect(x: 5000, y: 5000, width: 100, height: 100), screens: screenFrames), nil,
                     "认焦点屏: 一块屏都不沾时不认")
 
+        // 跟随当前窗口在后台问焦点屏,问着时新来的请求并成一个(ActiveScreenAsk):有一个要跟就跟,有一个要 force 就 force。
+        expectEqual([ActiveScreenAsk.check.merged(with: .check), ActiveScreenAsk.check.merged(with: .follow(force: false)),
+                     ActiveScreenAsk.follow(force: true).merged(with: .check), ActiveScreenAsk.follow(force: false).merged(with: .follow(force: true)),
+                     ActiveScreenAsk.follow(force: false).merged(with: .follow(force: false))],
+                    [.check, .follow(force: false), .follow(force: true), .follow(force: true), .follow(force: false)],
+                    "跟随当前窗口: 排着的请求并成一个,跟和 force 都不丢")
         // 跟随当前窗口的换屏判据(ActiveScreenSettle):换了先等,稳定够久才跟;跟着的那块不再触发。
         do {
             var settle = ActiveScreenSettle()

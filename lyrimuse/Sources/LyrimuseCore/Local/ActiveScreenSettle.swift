@@ -63,3 +63,19 @@ public struct ActiveScreenSettle: Sendable {
         pending = nil
     }
 }
+
+/// 「跟随当前窗口」在后台问焦点屏时的一次请求:`check` 看要不要换屏(走 `ActiveScreenSettle`),`follow` 不等稳定、直接跟。
+/// 上一问还没回来时新来的并成一个排着,问回来再问一次。
+public enum ActiveScreenAsk: Equatable, Sendable {
+    case check
+    case follow(force: Bool)
+
+    /// 两个请求并成一个:有一个是 `follow` 就跟,有一个要 `force` 就 `force`。
+    public func merged(with other: ActiveScreenAsk) -> ActiveScreenAsk {
+        switch (self, other) {
+        case (.check, .check): return .check
+        case let (.follow(force), .check), let (.check, .follow(force)): return .follow(force: force)
+        case let (.follow(a), .follow(b)): return .follow(force: a || b)
+        }
+    }
+}

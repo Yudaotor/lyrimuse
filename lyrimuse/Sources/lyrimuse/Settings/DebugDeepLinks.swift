@@ -616,6 +616,9 @@ enum DebugDeepLinks {
         case let .fullScreenGame(layer):
             FullScreenSpaceMonitor.shared.injectGameWindow(layer: layer)
             logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public)")
+        case let .menuBarOccupancy(on):
+            MenuBarOccupancy.shared.setDebugActive(on)
+            logger.notice("debug menubar occupancy \(on, privacy: .public)")
         case let .menuBarCenter(center, ignoreNotch, screen, hover, click):
             if let ignoreNotch { MenuBarCenterLyrics.ignoresNotchForDebug = ignoreNotch }
             if let center { AppSettings.shared.menuBarLyricsPlacement = center ? .screenCenter : .statusItem }
@@ -1123,6 +1126,7 @@ enum DebugDeepLinks {
             "windows": windows,
             "previews": LyricsPreviewDebugState.snapshot,
             "menuBarCenter": MenuBarStatusItem.shared.centerDebugState,
+            "menuBarOccupancy": MenuBarOccupancy.shared.debugState,
             "statusItem": MenuBarStatusItem.shared.statusItemDebugState,
             // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器和订阅。
             "notch": AppSettings.shared.notchOverlayEnabled ? NotchLyricsWindowController.shared.debugState as Any : NSNull(),

@@ -33,6 +33,8 @@ final class MenuBarOccupancy {
     private(set) var completedScans = 0
     /// 有一轮全量扫描在后台跑着(`scanIfNotReady` 不重复发)。
     private var fullScanInFlight = false
+    /// 最近一轮全量扫描问了哪几家(`debug/state`)。
+    private var lastFullScanPIDs: [pid_t] = []
     private var pendingRescan: DispatchWorkItem?
 
     private var active = false
@@ -132,6 +134,25 @@ final class MenuBarOccupancy {
         !AXIsProcessTrusted() || (firstScanDone && completedScans > mark)
     }
 
+    /// `debug/menubar-occupancy?on=1|0`:当作有一方要读数,不动设置、不出正中那几扇。只给验证用。
+    func setDebugActive(_ on: Bool) {
+        setActive(on, client: ObjectIdentifier(DebugClient.self))
+    }
+
+    private enum DebugClient {}
+
+    /// `debug/state` 的 `menuBarOccupancy`:开没开、首轮扫完没有、落定过几轮、最近一轮全量问了哪几家、哪几家有图标(各几个)、前台菜单几项。
+    var debugState: [String: Any] {
+        [
+            "active": active,
+            "ready": isReady,
+            "completedScans": completedScans,
+            "lastFullScanPIDs": lastFullScanPIDs,
+            "statusItems": Dictionary(uniqueKeysWithValues: statusItemFrames.map { (String($0.key), $0.value.count) }),
+            "frontMenus": frontMenuFrames.count,
+        ]
+    }
+
     /// 屏幕排列变了、自己那一格重建了:半秒后补读已知那几家(含自己)和前台菜单。系统摆好新位置要一会儿。
     func rescanSoon() {
         guard active else { return }
@@ -170,20 +191,26 @@ final class MenuBarOccupancy {
         readFrontMenus()
     }
 
+    /// 主线程只取 App 列表,激活策略、进程号在后台队列上读:读它们要同步等系统服务(06 章决策 128)。取列表别挪进后台:
+    /// 后台线程上查 App 表偶尔返回空,一次全量少了 App 会清掉它的图标位置(02 章决策 262)。
     private func scanAll() {
-        let pids = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy != .prohibited }
-            .map(\.processIdentifier)
-        scan(pids: pids, full: true)
+        let apps = NSWorkspace.shared.runningApplications
+        scan(full: true) { apps.filter { $0.activationPolicy != .prohibited }.map(\.processIdentifier) }
     }
 
-    /// `full`:这一批是全部有界面的 App,没出现在结果里的旧记录一并清掉。
     private func scan(pids: [pid_t], full: Bool) {
-        guard active, AXIsProcessTrusted(), !pids.isEmpty else { return }
+        guard !pids.isEmpty else { return }
+        scan(full: full) { pids }
+    }
+
+    /// `full`:这一批是全部有界面的 App,没出现在结果里的旧记录一并清掉。问哪几家由 `resolvePIDs` 在后台队列上给,空表什么都不动。
+    private func scan(full: Bool, resolvePIDs: @escaping @Sendable () -> [pid_t]) {
+        guard active, AXIsProcessTrusted() else { return }
         let started = Date()
         let generation = generation
         if full { fullScanInFlight = true }
         queue.async { [weak self] in
+            let pids = resolvePIDs()
             var found: [pid_t: [CGRect]] = [:]
             // 读失败(超时、卡住)的那家沿用上一次的读数:当成没有图标的话歌词会铺过去、盖住它的图标还吞掉点击。
             var failed: [pid_t] = []
@@ -199,6 +226,8 @@ final class MenuBarOccupancy {
                 MainActor.assumeIsolated {
                     guard let self, self.active, self.generation == generation else { return }
                     if full { self.fullScanInFlight = false }
+                    guard !pids.isEmpty else { return }
+                    if full { self.lastFullScanPIDs = pids.sorted() }
                     self.completedScans += 1
                     var next = self.statusItemFrames
                     if full {

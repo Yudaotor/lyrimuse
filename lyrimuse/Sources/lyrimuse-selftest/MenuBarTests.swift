@@ -2672,6 +2672,14 @@ func runMenuBarTests() {
         expectEqual(sourceHas(sourceBody("queue.async", in: frontMenus), "let pid = app.processIdentifier")
                     && sourceCount(frontMenus, ".processIdentifier") == 1, true,
                     "菜单栏正中: 前台 App 的进程号在后台队列上读,主线程只拿对象")
+        let scanFull = sourceBody("private func scan(full: Bool, resolvePIDs: @escaping @Sendable () -> [pid_t])", in: center)
+        expectEqual(sourceHas(sourceBody("private func scanAll()", in: center),
+                              "let apps = NSWorkspace.shared.runningApplications\n scan(full: true) { apps.filter { $0.activationPolicy != .prohibited }.map(\\.processIdentifier) }")
+                    && sourceCount(center, ".activationPolicy") == 1
+                    && sourceCount(center, ".processIdentifier") == 2
+                    && sourceHas(sourceBody("queue.async", in: scanFull), "let pids = resolvePIDs()")
+                    && sourceHas(scanFull, "if full { self.fullScanInFlight = false }\n guard !pids.isEmpty else { return }"), true,
+                    "菜单栏正中: 全量扫描主线程只取 App 列表,激活策略、进程号在后台队列上读;后台算出空表什么都不动")
         let item = src("MenuBarStatusItem.swift")
         expectEqual(sourceHas(item, "let centerScreens = centerWanted ? MenuBarCenterLyrics.targetScreens() : []")
                     && sourceHas(item, "MenuBarOccupancy.shared.setActive(\n!centerScreens.isEmpty && !screensHidden && (lyricsActive || centerLyrics.isShowing))\nif !centerScreens.isEmpty {")
