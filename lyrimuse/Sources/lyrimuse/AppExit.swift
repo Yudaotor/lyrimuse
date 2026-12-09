@@ -1,4 +1,5 @@
 import AppKit
+import LyrimuseCore
 import OSLog
 
 /// App 进程的退出出口:每一条退出路径在真正终止前都打一行
@@ -45,9 +46,13 @@ enum AppExit {
     @MainActor private static var sigtermSource: DispatchSourceSignal?
 
     /// 自己发起的退出都走这里:登记原因,再交给 AppKit 的正常终止流程(会回到 applicationShouldTerminate)。
+    ///
+    /// terminate 经 `NestedLoopLaunch` 排到主 run loop 的下一轮再调,别在这里同步调:调用方多半在主队列的 block 里(SIGTERM 的
+    /// DispatchSource、`DispatchQueue.main.asyncAfter`、MainActor 任务),`.terminateLater` 时 terminate 开的嵌套
+    /// run loop 不再排空主队列,而放行回复要经主队列送回来,退出就永远卡住。见 15 章决策 161。
     @MainActor static func request(_ reason: Reason) {
         pendingReason = reason
-        NSApp.terminate(nil)
+        NestedLoopLaunch.nextTurn { NSApp.terminate(nil) }
     }
 
     /// 已经进了退出流程(`applicationShouldTerminate` 走过)。这之后窗口收到的 willClose 是退出带走的,

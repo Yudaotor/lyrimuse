@@ -4816,6 +4816,11 @@ func runSourceContractSettingsTests() {
         if let appExit = try? String(contentsOf: appSources.appendingPathComponent("AppExit.swift"), encoding: .utf8) {
             expectEqual(appExit.contains("exiting reason="), true, "退出原因: AppExit 打的是 `exiting reason=` 前缀(引擎同款,grep 契约)")
             expectEqual(appExit.contains("category: \"lifecycle\""), true, "退出原因: 走 lifecycle 分类的 Logger,不走 NSLog")
+            let request = sourceBody("@MainActor static func request(_ reason: Reason) {", in: appExit)
+            expectEqual(sourceHas(request, "NestedLoopLaunch.nextTurn { NSApp.terminate(nil) }"), true,
+                        "退出原因: request 把 terminate 排到下一轮主 run loop,在主队列 block 里同步调遇上 terminateLater 会卡死(15 章决策 161)")
+            expectEqual(codeLines(appExit).filter { $0.1.contains("NSApp.terminate(") }.count, 1,
+                        "退出原因: AppExit 里只有 request 那一处 terminate")
         } else {
             expectEqual(true, false, "退出原因: 读不到 AppExit.swift(路径挪了?)")
         }
