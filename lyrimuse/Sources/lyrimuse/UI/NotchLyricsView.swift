@@ -244,6 +244,8 @@ struct NotchLyricsView: View {
             // 终态与这里重合)这一道就省掉:两层 mask 在尺寸动画里每帧各重设一次路径,是白付的。
             // 这个环境值对某个宿主是常量(见其 doc),分支不会在运行期切换、不会重建子树。
             .modifier(NotchCardClip(enabled: !hostClipsCard, outline: controller.cardOutline))
+            // 暂停 / 停播时耳朵、歌词行的图层跑马灯原地冻住,不再无限循环提交帧(见 `LayerMarquee`)。
+            .environment(\.marqueePaused, !playback.isPlayingNow)
         }
         // 这扇灵动岛向 `YouTubeMusicAdSkipCenter` 登记「广告态、要门槛结果」,挂在这里。
         //

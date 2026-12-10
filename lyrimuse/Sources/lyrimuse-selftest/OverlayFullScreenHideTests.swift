@@ -31,6 +31,8 @@ func checkOverlayFullScreenHide() {
         (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
     }
     let controller = source("lyrimuse/UI/LyricsOverlayWindowController.swift")
+    let notchController = source("lyrimuse/UI/NotchLyricsWindowController.swift")
+    let monitorSource = source("lyrimuse/UI/FullScreenSpaceMonitor.swift")
     let follower = source("lyrimuse/UI/ActiveScreenFollower.swift")
     let rows = source("lyrimuse/UI/OverlayBehaviorSettingsRows.swift")
     let stage = source("lyrimuse/UI/OverlayEditorStage.swift")
@@ -63,7 +65,56 @@ func checkOverlayFullScreenHide() {
                 true, "悬浮歌词全屏时隐藏: 编辑台「行为」摘要把它算进去")
     expectEqual(SettingsSearchCatalog.entries.contains { $0.sectionValue == "overlay" && $0.titleKey == "全屏时隐藏" },
                 true, "悬浮歌词全屏时隐藏: 设置搜索能搜到")
+    expectEqual(sourceHas(monitorSource, "func setInterested(_ consumer: AnyObject, _ interested: Bool)")
+                && sourceHas(monitorSource, "let wanted = interest.wantsPolling(watching: watching, loudInjection: loudInjection)")
+                && sourceHas(sourceBody("private func syncBorderlessPolling(watching: Bool)", in: monitorSource),
+                             "guard wanted != (borderlessTimer != nil) else { return }"), true,
+                "无边框全屏: 2s 补查只跑给还在看结果的消费者(大声注入的调试假窗口除外),没人看就停表")
+    expectEqual(sourceHas(sourceBody("func whenBorderlessFresh(", in: monitorSource), "if !askingWindows { refreshBorderless() }")
+                && sourceHas(sourceBody("private func applyBorderless(", in: monitorSource), "for waiter in interest.fresh() { waiter() }"), true,
+                "无边框全屏: 停表后要结果的先排队,正在问的那趟没发才补问一趟,问回来逐个回调")
+    expectEqual(sourceHas(controller, "FullScreenSpaceMonitor.shared.setInterested(self, isVisible && (shouldShow || coveredByFullScreen))")
+                && sourceHas(notchController, "FullScreenSpaceMonitor.shared.setInterested(\n self, !presentsOnLockScreen && isVisible && hideInFullScreenEnabled && (shouldShow || coveredByFullScreen))"), true,
+                "全屏消费者: 摆着的窗口和只因全屏藏着的窗口都登记 —— 后者靠这条轮询在全屏退出时被放回来;灵动岛只在「全屏时隐藏」开着时登记")
+    expectEqual(sourceHas(notchController, "if orderFront, !presentsOnLockScreen, hideInFullScreenEnabled {\n FullScreenSpaceMonitor.shared.setInterested(self, true)\n if !FullScreenSpaceMonitor.shared.whenBorderlessFresh(")
+                && sourceHas(sourceBody("private func applyFullScreenCover(", in: notchController), "hideInFullScreenEnabled = enabled")
+                && sourceHas(sourceBody("private func applyFullScreenCover(", in: notchController), "syncFullScreenInterest(shouldShow: lastAppliedShouldShow == true)"), true,
+                "全屏消费者: 灵动岛从藏着到上屏先等一次新的无边框结果;开关从订阅参数拿,翻了当场改登记")
+    checkBorderlessPollInterest()
     checkBorderlessFullScreen(root: root)
+}
+
+private final class PollConsumer {}
+private typealias Interest = B.PollInterest<Int>
+
+/// 无边框全屏补查的消费者登记:谁在看才补查、最后一个走后结果算旧、等新结果的排队。
+private func checkBorderlessPollInterest() {
+    var interest = Interest()
+    let a = PollConsumer(), b = PollConsumer()
+    expectEqual([interest.wantsPolling(watching: true, loudInjection: false), interest.wantsPolling(watching: true, loudInjection: true),
+                 interest.wantsPolling(watching: false, loudInjection: true)], [false, true, false],
+                "补查消费者: 没人看不补查;大声注入自己维持补查;前台不是普通 App 时都不补查")
+    expectEqual([interest.set(a, interested: true, exempt: false), interest.set(a, interested: true, exempt: false),
+                 interest.set(b, interested: true, exempt: false)], [.first, Interest.Change.none, .none],
+                "补查消费者: 第一个来时报 first,重复登记和第二个都不报")
+    expectEqual(interest.count(), 2, "补查消费者: 两个都算人头")
+    expectEqual(interest.wantsPolling(watching: true, loudInjection: false), true, "补查消费者: 有人看就补查")
+    expectEqual([interest.set(a, interested: false, exempt: false), interest.set(b, interested: false, exempt: false)],
+                [Interest.Change.none, .last], "补查消费者: 最后一个走时报 last")
+    expectEqual(interest.stale, true, "补查消费者: 停表后结果算旧")
+    expectEqual([interest.whenFresh(1), interest.whenFresh(2)], [false, false], "补查消费者: 结果旧了要等,回调排队")
+    expectEqual([interest.fresh(), interest.fresh()], [[1, 2], []], "补查消费者: 问回来按先后交出回调,交一次就清空")
+    expectEqual([interest.stale, interest.whenFresh(3)], [false, true], "补查消费者: 新结果到了不用等")
+    _ = interest.set(a, interested: true, exempt: false)
+    expectEqual(interest.set(a, interested: false, exempt: true), .last, "补查消费者: 注入期间最后一个走同样报 last")
+    expectEqual(interest.stale, false, "补查消费者: 大声注入期间停表不算旧(注入自己维持补查)")
+    var weakInterest = Interest()
+    do {
+        let gone = PollConsumer()
+        _ = weakInterest.set(gone, interested: true, exempt: false)
+    }
+    expectEqual(weakInterest.count(), 0, "补查消费者: 消费者释放了没注销也不再算人头")
+    expectEqual(weakInterest.wantsPolling(watching: true, loudInjection: false), false, "补查消费者: 释放后没人看就不补查")
 }
 
 /// 游戏的无边框全屏:判据(铺满、前台、层级区间)、抬层、全屏时隐藏认它、接线。见 04 章决策 118。

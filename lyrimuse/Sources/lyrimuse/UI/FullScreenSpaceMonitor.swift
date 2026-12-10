@@ -11,6 +11,10 @@ import LyrimuseCore
 ///   前台 App 换了、切 Space、屏幕配置变化时当场查一次;同一个 App 在前台里进出全屏系统不发通知,前台是别的普通 App 时
 ///   每 `borderlessPollInterval` 秒补查一次。窗口清单是跟 WindowServer 的同步往返,前台 App 的进程号和激活策略要向系统服务取,
 ///   都在后台队列上问;主线程只拿 `frontmostApplication` 这个对象。见 04 章决策 130。
+///
+/// 每 2 秒的补查只在**有人看结果**时跑(`setInterested`,登记簿是 Core `BorderlessFullScreen.PollInterest`):没人看时停表,
+/// 不白问 WindowServer。「只因全屏被藏着」的窗口也算消费者,它得靠补查才能在全屏退出时被放回来。停表期间结果可能已旧,
+/// 要上屏的一方用 `whenBorderlessFresh` 先等一次新结果。见 04 章决策 132。
 @MainActor
 final class FullScreenSpaceMonitor: ObservableObject {
     static let shared = FullScreenSpaceMonitor()
@@ -21,6 +25,8 @@ final class FullScreenSpaceMonitor: ObservableObject {
     @Published private(set) var borderlessLayers: [String: Int] = [:]
     /// `debug/fullscreen-game` 注入的假窗口层级:每块屏都当作被前台 App 这个层级的窗口铺满。nil = 没注入,看真实窗口。
     private(set) var injectedGameLayer: Int?
+    /// 注入时带了 `quiet=1`:照真实游戏在前台里进出全屏处理,不当场查、不自己维持补查。
+    private(set) var injectedQuietly = false
 
     private static let settleDelay: TimeInterval = 0.6
     static let borderlessPollInterval: TimeInterval = 2
@@ -31,12 +37,18 @@ final class FullScreenSpaceMonitor: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var settleWork: DispatchWorkItem?
     private var borderlessTimer: Timer?
+    /// 谁在看无边框全屏的结果、停表期间旧没旧、谁在等新结果。
+    private var interest = BorderlessFullScreen.PollInterest<@MainActor () -> Void>()
     /// 后台正在问前台 App 和窗口清单;这期间又要查的记一笔,问完再查一次(不堆积请求)。
     private var askingWindows = false
     private var askAgain = false
     /// 最近一次后台问到的前台 App(是 Lyrimuse 自己时为 nil),只给 `debug/state` 看。
     private(set) var lastFront: BorderlessFullScreen.Frontmost?
     var isPollingBorderless: Bool { borderlessTimer != nil }
+    /// 停表以来还没再问过一次,只给 `debug/state` 看。
+    var isBorderlessStale: Bool { interest.stale }
+    /// 登记着的消费者个数,只给 `debug/state` 看。
+    var borderlessConsumerCount: Int { interest.count() }
 
     private init() {
         refresh()
@@ -59,9 +71,34 @@ final class FullScreenSpaceMonitor: ObservableObject {
     }
 
     /// `debug/fullscreen-game?layer=`:当作前台 App 有一扇这个层级的窗口铺满每块屏;nil 撤掉。只给验证用。
-    func injectGameWindow(layer: Int?) {
+    /// `quiet`:照游戏在前台里自己进出全屏(系统不发通知),不当场查,等下一拍补查或有人登记时才看到。
+    func injectGameWindow(layer: Int?, quiet: Bool = false) {
         injectedGameLayer = layer
+        injectedQuietly = layer != nil && quiet
+        if quiet { return }
         refreshBorderless()
+    }
+
+    /// 注入了、又不是安静注入:补查由它自己维持,不看有没有消费者。
+    private var loudInjection: Bool { injectedGameLayer != nil && !injectedQuietly }
+
+    /// 登记 / 注销一个消费者。窗口「全屏时隐藏」开着时它就一直算在内 —— 包括此刻正因全屏被藏着的那扇:
+    /// 退出全屏得靠这条轮询把窗口放回来,不能因为「已经藏起来了」就不登记。
+    func setInterested(_ consumer: AnyObject, _ interested: Bool) {
+        switch interest.set(consumer, interested: interested, exempt: loudInjection) {
+        case .none: break
+        // 刚有人要看:当场查一次,补查开不开由问回来的前台定。
+        case .first: refreshBorderless()
+        case .last: syncBorderlessPolling(watching: false)
+        }
+    }
+
+    /// 结果是新的返回 true,调用方当场做;停表期间结果可能已旧,这时把 `action` 记下、返回 false,问回来再调它。
+    func whenBorderlessFresh(_ action: @escaping @MainActor () -> Void) -> Bool {
+        guard !interest.whenFresh(action) else { return true }
+        // 正在问的那一趟刚发出,问回来就算新的。
+        if !askingWindows { refreshBorderless() }
+        return false
     }
 
     /// `frame`(AppKit 坐标)所在那块屏(按交叠面积)上前台无边框全屏窗口的层级;没有是 nil。`layers` 传订阅收到的那份。
@@ -154,14 +191,17 @@ final class FullScreenSpaceMonitor: ObservableObject {
     private func applyBorderless(_ layers: [String: Int]) {
         if layers != borderlessLayers { borderlessLayers = layers }
         publish()
+        for waiter in interest.fresh() { waiter() }
     }
 
-    /// 前台是别的普通 App(或有注入)时每 `borderlessPollInterval` 秒补查一次;前台换了的通知里重新决定开不开。
+    /// 前台是别的普通 App(或有注入)、而且有人看结果时每 `borderlessPollInterval` 秒补查一次;前台换了的通知里重新决定开不开。
+    /// 注入的调试假窗口不看有没有人(安静注入除外,它照真实游戏处理)。
     private func syncBorderlessPolling(watching: Bool) {
-        guard watching != (borderlessTimer != nil) else { return }
+        let wanted = interest.wantsPolling(watching: watching, loudInjection: loudInjection)
+        guard wanted != (borderlessTimer != nil) else { return }
         borderlessTimer?.invalidate()
         borderlessTimer = nil
-        guard watching else { return }
+        guard wanted else { return }
         let timer = Timer(timeInterval: Self.borderlessPollInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshBorderless() }
         }

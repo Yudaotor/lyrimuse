@@ -628,9 +628,9 @@ enum DebugDeepLinks {
             applyScrobbleHold(minutes: minutes, id: id)
         case let .pushHold(minutes, id):
             applyPushHold(minutes: minutes, id: id)
-        case let .fullScreenGame(layer):
-            FullScreenSpaceMonitor.shared.injectGameWindow(layer: layer)
-            logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public)")
+        case let .fullScreenGame(layer, quiet):
+            FullScreenSpaceMonitor.shared.injectGameWindow(layer: layer, quiet: quiet)
+            logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public) quiet \(quiet, privacy: .public)")
         case let .menuBarOccupancy(on):
             MenuBarOccupancy.shared.setDebugActive(on)
             logger.notice("debug menubar occupancy \(on, privacy: .public)")
@@ -1182,7 +1182,11 @@ enum DebugDeepLinks {
                            "front": FullScreenSpaceMonitor.shared.lastFront.map {
                                ["pid": $0.pid, "regular": $0.isRegularApp] as [String: Any]
                            } ?? NSNull(),
-                           "borderlessPolling": FullScreenSpaceMonitor.shared.isPollingBorderless]
+                           "borderlessPolling": FullScreenSpaceMonitor.shared.isPollingBorderless,
+                           // 补查的消费者个数、停表以来结果旧没旧、注入是不是安静注入。
+                           "borderlessConsumers": FullScreenSpaceMonitor.shared.borderlessConsumerCount,
+                           "borderlessStale": FullScreenSpaceMonitor.shared.isBorderlessStale,
+                           "injectedQuietly": FullScreenSpaceMonitor.shared.injectedQuietly]
                 as [String: Any],
             "lyricsWindowChrome": LyricsWindowRemote.shared.chromeDebugState,
             // 歌词窗口半透明背景读到的壁纸亮度(后台读,见 `DesktopWallpaperLuma`)。

@@ -193,7 +193,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case saveConfig
         /// 当作前台 App 有一扇这个层级的窗口铺满每块屏(游戏的无边框全屏),悬浮歌词、迷你窗按它抬层,三处「全屏时隐藏」
         /// 按它判全屏:`debug/fullscreen-game?layer=26`,`off=1` 撤掉(nil)。不读真实窗口、不开窗,见 04 章决策 118。
-        case fullScreenGame(layer: Int?)
+        /// 带 `quiet=1` 照游戏在前台里自己进出全屏:不当场查、不自己维持补查(04 章决策 132)。
+        case fullScreenGame(layer: Int?, quiet: Bool)
         /// 当作有一方要读菜单栏两侧占用(`debug/menubar-occupancy?on=1|0`):打开就补读前台菜单、全量扫一轮状态栏图标,之后照常轮询,
         /// 读数报在 `debug/state` 的 `menuBarOccupancy`。只在内存里,不动设置、不出正中那几扇。
         case menuBarOccupancy(on: Bool)
@@ -963,11 +964,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/config-save"):
             self = .debug(.saveConfig)
         case ("debug", "/fullscreen-game"):
+            let quiet = value("quiet").flatMap(Self.parseBool) ?? false
             if value("off").flatMap(Self.parseBool) == true {
-                self = .debug(.fullScreenGame(layer: nil))
+                self = .debug(.fullScreenGame(layer: nil, quiet: quiet))
             } else {
                 guard let layer = value("layer").flatMap(Int.init), (0...Int(Int32.max)).contains(layer) else { return nil }
-                self = .debug(.fullScreenGame(layer: layer))
+                self = .debug(.fullScreenGame(layer: layer, quiet: quiet))
             }
         case ("debug", "/menubar-occupancy"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
@@ -2165,9 +2167,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/notify-test-result"
                 components.queryItems = [id.map { URLQueryItem(name: "id", value: $0) } ?? URLQueryItem(name: "off", value: "1")]
             case .saveConfig: components.path = "/config-save"
-            case let .fullScreenGame(layer):
+            case let .fullScreenGame(layer, quiet):
                 components.path = "/fullscreen-game"
                 components.queryItems = [layer.map { URLQueryItem(name: "layer", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
+                    + (quiet ? [URLQueryItem(name: "quiet", value: "1")] : [])
             case let .menuBarOccupancy(on):
                 components.path = "/menubar-occupancy"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]

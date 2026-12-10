@@ -39,6 +39,9 @@ final class NotchLyricRowPassThrough {
     private var maskTop: CALayer?
     /// 只显示那一截,透明度在 1 与 `NotchPassThroughFade.opacity` 之间渐变。
     private var maskBand: CALayer?
+    /// 上一次应用过的遮罩几何(宿主 bounds / 只显示那一截的上沿)。4Hz 兜底每拍都调 `fade`,指针与卡片都没动时
+    /// 几何一个数都不变 —— 这时不必再改一次遮罩、让 WindowServer 白重合成一遍整卡。
+    private var appliedMaskGeometry: (bounds: CGSize, bandTop: CGFloat)?
 
     /// 兜底复查的间隔:指针移到本 App 别的窗口上时两个监听器都可能收不到。
     private static let fallbackInterval: TimeInterval = 0.25
@@ -178,6 +181,14 @@ final class NotchLyricRowPassThrough {
         guard let hostView, let layer = hostView.layer else { return }
         let opening = maskLayer == nil
         if opening { installMask(on: layer) }
+        // 几何和状态都没变、遮罩也已经淡到位:跳过。正在淡回(刚离开又压回来)时 `maskBand.opacity`
+        // 模型值已经是 1,这里自然落不过判等,照旧接着淡下去。
+        let geometry = (bounds: layer.bounds.size, bandTop: bandTop)
+        if !opening, let applied = appliedMaskGeometry, applied == geometry,
+           abs((maskBand?.opacity ?? 0) - NotchPassThroughFade.opacity) < 0.001 {
+            return
+        }
+        appliedMaskGeometry = geometry
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let bounds = layer.bounds
@@ -237,6 +248,7 @@ final class NotchLyricRowPassThrough {
                 self.maskLayer = nil
                 self.maskTop = nil
                 self.maskBand = nil
+                self.appliedMaskGeometry = nil
             }
         }
     }

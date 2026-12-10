@@ -93,6 +93,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 「全屏时隐藏」(`NotchVisibility.fullScreenHides`)的结论,由 `applyFullScreenCover` 写入,进
     /// updateActualVisibility 的判据。主实例和镜像副本各看自己那块屏,别的屏全屏不算。
     private var coveredByFullScreen = false
+    /// 「全屏时隐藏」开关,由 `applyFullScreenCover` 按订阅参数写入(回读 AppSettings 在订阅回调里是旧值)。
+    private var hideInFullScreenEnabled = AppSettings.shared.notchHideInFullScreen
     /// 「纯音乐/无歌词时收起歌词行」开着、这首没有歌词(`NoLyricsAutoHide.hides`),由 init 里 `$notchCollapseLyricsWhenNoLyrics` 那条订阅写入,
     /// 跟三档一起算出 `showsLyrics`。每个实例(含镜像副本)各自订阅。
     private var lyricsCollapsedForNoLyrics = false
@@ -2143,6 +2145,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     static let debugGeometryChanged = Notification.Name("me.yudaotor.lyrimuse.notch-debug-geometry")
 
     private func updateActualVisibility(isPlayingNow: Bool) {
+        // 该做哪一步由 Core 的 NotchVisibility 决定(selftest 覆盖),这里只执行。
+        let shouldShow = NotchVisibility.shouldShow(isVisible: isVisible, hideWhenNotPlaying: hideWhenNotPlaying,
+                                                    isPlaying: isPlayingNow, alertHold: alertHold,
+                                                    coveredByFullScreen: coveredByFullScreen)
         // 跟随当前窗口:显示状态定下来之后同步要不要盯焦点屏(主实例才盯),换屏放在这一步执行完之后。
         defer {
             syncFeedGate()
@@ -2152,17 +2158,24 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                     alertHold: alertHold, coveredByFullScreen: false)
                 syncActiveScreenTracking()
             }
+            syncFullScreenInterest(shouldShow: shouldShow)
         }
-        // 该做哪一步由 Core 的 NotchVisibility 决定(selftest 覆盖),这里只执行。
-        let shouldShow = NotchVisibility.shouldShow(isVisible: isVisible, hideWhenNotPlaying: hideWhenNotPlaying,
-                                                    isPlaying: isPlayingNow, alertHold: alertHold,
-                                                    coveredByFullScreen: coveredByFullScreen)
         let step = NotchVisibility.step(shouldShow: shouldShow, isVisible: isVisible,
                                         lastApplied: lastAppliedShouldShow, isVanished: isVanished,
                                         reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
                                         hasPendingHide: pendingHideWork != nil)
         switch step {
         case .show(let orderFront, let replayReveal):
+            // 补查停表期间前台可能已进无边框全屏:等一次新结果再上屏,不然 .screenSaver 层的卡片先在游戏上闪一下再藏。
+            if orderFront, !presentsOnLockScreen, hideInFullScreenEnabled {
+                FullScreenSpaceMonitor.shared.setInterested(self, true)
+                if !FullScreenSpaceMonitor.shared.whenBorderlessFresh({ [weak self] in
+                    guard let self else { return }
+                    self.updateActualVisibility(isPlayingNow: self.isPlayingNow)
+                }) {
+                    return
+                }
+            }
             // 中途又播放了:挂着的延迟隐藏作废。
             cancelPendingHide()
             // 先加出场动画计数再 orderFront / 翻 isVanished —— 同一事务里 SwiftUI 看到的第一帧就是裁剪到
@@ -2417,15 +2430,27 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     }
 
     private func applyFullScreenCover(enabled: Bool, displays: Set<String>) {
+        hideInFullScreenEnabled = enabled
         let screen = resolvedScreen()
         let covered = FullScreenSpaces.covers(
             screenID: screen.flatMap(ScreenIdentity.id(of:)),
             isMainScreen: screen != nil && screen == NSScreen.screens.first,
             fullScreenDisplays: displays)
         let hide = !presentsOnLockScreen && NotchVisibility.fullScreenHides(enabled: enabled, coveredByFullScreenApp: covered)
-        guard hide != coveredByFullScreen else { return }
+        guard hide != coveredByFullScreen else {
+            // 开关翻了、遮挡结论没变(没在全屏里):登记跟着开关走。
+            syncFullScreenInterest(shouldShow: lastAppliedShouldShow == true)
+            return
+        }
         coveredByFullScreen = hide
         updateActualVisibility(isPlayingNow: PlaybackCoordinator.shared.isPlayingSmoothed)
+    }
+
+    /// 无边框全屏补查的消费者:「全屏时隐藏」开着,窗口摆着或只因全屏藏着(后者靠补查在全屏退出时放回来)。开关关着时
+    /// 灵动岛在 `.screenSaver` 层、不用抬,补查结果它用不上。见 04 章决策 132。
+    private func syncFullScreenInterest(shouldShow: Bool) {
+        FullScreenSpaceMonitor.shared.setInterested(
+            self, !presentsOnLockScreen && isVisible && hideInFullScreenEnabled && (shouldShow || coveredByFullScreen))
     }
 
     /// 这个实例贴哪块屏:副本贴它被钉的那块,主实例走全局的 targetScreen()。
@@ -2477,6 +2502,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     func teardown() {
         cancelPendingHide()
         ListenMilestoneCenter.shared.unregisterSurface(self)
+        FullScreenSpaceMonitor.shared.setInterested(self, false)
         pendingShrinkWork?.cancel()
         pendingShrinkWork = nil
         window?.orderOut(nil)

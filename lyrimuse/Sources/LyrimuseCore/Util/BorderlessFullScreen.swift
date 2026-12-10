@@ -108,3 +108,67 @@ public enum BorderlessFullScreen {
         return CGRect(x: x, y: y, width: width, height: height)
     }
 }
+
+extension BorderlessFullScreen {
+    /// 每 2 秒补查的登记簿(App 侧 `FullScreenSpaceMonitor` 持有):谁在看结果、停表期间结果旧没旧、谁在等新结果。
+    /// 消费者弱引用,释放前没注销也不会让补查一直跑。见 04 章决策 132。
+    public struct PollInterest<Waiter> {
+        private final class Box {
+            weak var object: AnyObject?
+            init(_ object: AnyObject) { self.object = object }
+        }
+
+        private var consumers: [ObjectIdentifier: Box] = [:]
+        /// 最后一个消费者走了、补查停了以来还没再问过:前台可能已在同一个 Space 里进出无边框全屏,系统不发通知。
+        public private(set) var stale = false
+        private var waiters: [Waiter] = []
+
+        public init() {}
+
+        public enum Change: Equatable, Sendable {
+            /// 有没有人看没翻。
+            case none
+            /// 第一个消费者来了:当场问一次。
+            case first
+            /// 最后一个走了:停表。
+            case last
+        }
+
+        /// 还在看结果的消费者个数,顺手清掉已释放的。
+        public mutating func count() -> Int {
+            consumers = consumers.filter { $0.value.object != nil }
+            return consumers.count
+        }
+
+        /// 登记 / 注销一个消费者。`exempt`:注入的调试假窗口自己维持补查,最后一个走了也不算旧。
+        public mutating func set(_ consumer: AnyObject, interested: Bool, exempt: Bool) -> Change {
+            let had = count() > 0
+            consumers[ObjectIdentifier(consumer)] = interested ? Box(consumer) : nil
+            let has = count() > 0
+            guard had != has else { return .none }
+            if has { return .first }
+            if !exempt { stale = true }
+            return .last
+        }
+
+        /// 开不开每 2 秒的补查:前台是别的普通 App(`watching`)且有人看结果;`loudInjection`(调试假窗口)不看有没有人。
+        public mutating func wantsPolling(watching: Bool, loudInjection: Bool) -> Bool {
+            watching && (loudInjection || count() > 0)
+        }
+
+        /// 结果是新的返回 true,调用方当场做;旧了把 `waiter` 记下、返回 false,下一次问回来由 `fresh()` 交出去。
+        public mutating func whenFresh(_ waiter: Waiter) -> Bool {
+            guard stale else { return true }
+            waiters.append(waiter)
+            return false
+        }
+
+        /// 问回来了一次:结果是新的,按登记顺序交出等着的回调。
+        public mutating func fresh() -> [Waiter] {
+            stale = false
+            let ready = waiters
+            waiters.removeAll()
+            return ready
+        }
+    }
+}

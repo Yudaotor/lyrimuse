@@ -192,3 +192,29 @@ public struct MarqueeCycle: Equatable {
         return r < 0 ? r + period : r
     }
 }
+
+/// 图层跑马灯什么时候停在原地(App 侧 `LayerMarqueeNSView`):暂停 / 停播,或开着悬停暂停时光标压在上面。两样任一还在就
+/// 接着停,都没了才从停住的偏移接着滚(`MarqueeCycle.resumeTime`),不跳回句首。见 07 章决策 229。
+public struct MarqueeHold: Equatable, Sendable {
+    public var paused: Bool
+    public var pausesOnHover: Bool
+    public var hovering: Bool
+
+    public init(paused: Bool = false, pausesOnHover: Bool = false, hovering: Bool = false) {
+        self.paused = paused
+        self.pausesOnHover = pausesOnHover
+        self.hovering = hovering
+    }
+
+    public var holds: Bool { paused || (pausesOnHover && hovering) }
+
+    public enum Change: Equatable, Sendable {
+        case none, freeze, resume
+    }
+
+    /// 从 `old` 变到现在该停住、接着滚,还是不动。
+    public func change(from old: MarqueeHold) -> Change {
+        guard old.holds != holds else { return .none }
+        return holds ? .freeze : .resume
+    }
+}
