@@ -258,6 +258,12 @@ public enum ListenSyncRules {
         return counts.sourceGrouped ? counts.selected > 0 : counts.eligible > 0
     }
 
+    /// 自动一轮跑完要不要马上重数那一行:那一行数过,且这一轮交了收听、或停手原因跟那一行的空跑结果不同。不重数的话那一行停在
+    /// 这一轮之前的结论上(「需要 Last.fm Pro」、还列着刚交掉的收听),跟下面「自动同步」那句对不上(见 12 章决策 162)。
+    public static func recountAfterAuto(rowCounted: Bool, rowBlocked: String?, autoAccepted: Int, autoBlocked: String?) -> Bool {
+        rowCounted && (autoAccepted > 0 || autoBlocked != rowBlocked)
+    }
+
     /// 自动同步两轮之间至少隔多久(引擎 `listenSyncAutoInterval`,手动真跑也算一轮)。
     public static let autoInterval: TimeInterval = 3600
 

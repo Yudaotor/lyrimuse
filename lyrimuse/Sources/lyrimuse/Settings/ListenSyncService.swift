@@ -447,6 +447,10 @@ final class ListenSyncService: ObservableObject {
                 """)
             guard let out, !out.skipped else { return }
             countedAt = nil
+            if ListenSyncRules.recountAfterAuto(rowCounted: pending != nil, rowBlocked: pending?.blocked,
+                                                autoAccepted: out.accepted, autoBlocked: out.blocked) {
+                refreshPending()
+            }
             if out.accepted > 0, direction == .lastfmToListenBrainz {
                 ListenBrainzStatsService.shared.refreshBaseline(force: true)
                 ListenBrainzStatsService.shared.history.rescan(from: out.oldest, to: out.newest)

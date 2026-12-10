@@ -1462,6 +1462,9 @@ struct SettingsRow<Trailing: View>: View {
     /// 尾部控件跟标题排一行放不下(标题单行宽 + 控件宽超出行宽)时,把控件挪到标题和副标题下面、跟文字左对齐。
     /// 给定宽、压不扁的宽控件用(四档分段这类):并排硬挤会把左边的标题和副标题压成一两个字一行。
     var trailingWrapsBelow = false
+    /// 配 `trailingWrapsBelow`:副标题单行宽也要跟控件排得下才并排,不然整块挪到下面。尾部是好几颗按钮、副标题是一整句时用:
+    /// 只比标题宽的话,副标题被挤到折行、末行只剩一两个词。
+    var subtitleKeepsLine = false
     /// 标题先排满一行,尾部控件拿剩下的宽。配会截断的尾部用(`SettingsGlassMenuPicker(truncatesTitle: true)`):
     /// 选项多长运行时才知道(屏幕名)时,标题不被压扁的下拉挤成一字一行。只给没有副标题的行用,副标题会跟标题一起先占宽。
     var titleKeepsLine = false
@@ -1472,7 +1475,7 @@ struct SettingsRow<Trailing: View>: View {
             if trailingWrapsBelow {
                 // 判据靠并排那一档里副标题、footer 的理想宽度是 0(只拿标题单行宽去比),别去掉那个 idealWidth。
                 ViewThatFits(in: .horizontal) {
-                    inlineRow(measuringTitleOnly: true)
+                    inlineRow(measuringTitleOnly: !subtitleKeepsLine)
                     stackedRow
                 }
             } else {

@@ -30,7 +30,7 @@ struct ListenSyncRow: View {
     var body: some View {
         let state = state
         SettingsRow(icon: "arrow.triangle.2.circlepath", title: title, subtitle: subtitle(state), help: help,
-                    trailingWrapsBelow: true) {
+                    trailingWrapsBelow: true, subtitleKeepsLine: true) {
             trailing(state)
         }
         .onAppear {

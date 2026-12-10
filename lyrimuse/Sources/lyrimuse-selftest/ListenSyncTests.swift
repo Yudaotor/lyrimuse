@@ -171,6 +171,19 @@ private func runListenSyncAutoTests(row: String, service: String, app: (String) 
     expectEqual(ListenSyncAutoState.paused(.noSources).problem == .noSources && ListenSyncAutoState.waiting.problem == nil, true,
                 "自动同步: 只有停下来的才算出错")
 
+    // ---- 自动一轮跑完重数那一行 ----
+    let needsPro = ListenSyncBlock.lastfmReadNeedsPro.rawValue
+    expectEqual(SyncRules.recountAfterAuto(rowCounted: true, rowBlocked: needsPro, autoAccepted: 2, autoBlocked: nil)
+                && SyncRules.recountAfterAuto(rowCounted: true, rowBlocked: needsPro, autoAccepted: 0, autoBlocked: nil)
+                && SyncRules.recountAfterAuto(rowCounted: true, rowBlocked: nil, autoAccepted: 0, autoBlocked: needsPro), true,
+                "自动同步: 这一轮的停手原因跟那一行的空跑结果不同时重数,那一行不会写要 Pro、下面却写已同步")
+    expectEqual(SyncRules.recountAfterAuto(rowCounted: true, rowBlocked: nil, autoAccepted: 3, autoBlocked: nil), true,
+                "自动同步: 这一轮交了收听就重数,那一行不再列着刚交掉的")
+    expectEqual(SyncRules.recountAfterAuto(rowCounted: true, rowBlocked: needsPro, autoAccepted: 0, autoBlocked: needsPro)
+                || SyncRules.recountAfterAuto(rowCounted: true, rowBlocked: nil, autoAccepted: 0, autoBlocked: nil)
+                || SyncRules.recountAfterAuto(rowCounted: false, rowBlocked: nil, autoAccepted: 5, autoBlocked: nil), false,
+                "自动同步: 什么都没变、或那一行还没数过(下次打开再数)时不重数")
+
     // ---- 开关 ----
     expectEqual(SyncRules.autoNeedsConfirmation(.listenBrainzToLastfm, turningOn: true), true, "自动同步: 往 Last.fm 打开先确认(删不掉)")
     expectEqual(SyncRules.autoNeedsConfirmation(.listenBrainzToLastfm, turningOn: false)
@@ -238,4 +251,9 @@ private func runListenSyncAutoTests(row: String, service: String, app: (String) 
                 && sourceHas(sourceBody("func setListenSyncAuto(", in: store), "guard (listenSyncAutoSince(direction) > 0) != on else { return true }"),
                 true, "自动同步: 开关记在 features.json(打开的那一刻),已经开着再开不刷新起点")
     expectEqual(sourceHas(app("lyrimuse/AppDelegate.swift"), "ListenSyncService.startAutoScheduler()"), true, "自动同步: App 启动就开始看点")
+    expectEqual(sourceHas(sourceBody("private func runAuto(since: Int64) {", in: service),
+                          "countedAt = nil\nif ListenSyncRules.recountAfterAuto(rowCounted: pending != nil, rowBlocked: pending?.blocked,\nautoAccepted: out.accepted, autoBlocked: out.blocked) {\nrefreshPending()\n}"),
+                true, "自动同步: 一轮跑完按规则马上重数那一行,不等下次打开")
+    expectEqual(sourceHas(sourceBody("var body: some View", in: row), "trailingWrapsBelow: true, subtitleKeepsLine: true) {"), true,
+                "收听同步那一行: 按钮跟副标题排不下一行时挪到副标题下面,副标题不被挤成末行一两个词")
 }
