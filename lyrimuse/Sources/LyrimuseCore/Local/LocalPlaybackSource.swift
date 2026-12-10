@@ -479,6 +479,7 @@ public final class LocalPlaybackSource: ObservableObject {
         switch bundleID {
         case PlaybackPlayer.kaset.bundleIdentifier: return MediaControlClient.kasetVideoID(forTrackKey: trackKey)
         case PlaybackPlayer.pearDesktop.bundleIdentifier: return PearDesktopAPI.shared.videoID(forTrackKey: trackKey)
+        case PlaybackPlayer.ytmRs.bundleIdentifier: return YtmRsRemote.shared.videoID(forTrackKey: trackKey)
         default: return nil
         }
     }
@@ -3770,6 +3771,19 @@ public final class LocalPlaybackSource: ObservableObject {
         // Pear Desktop 的推送:换歌、播放 / 暂停、拖进度同样补查一次 poll()(见 PearDesktopPush)。
         PearDesktopPush.shared.setEventHandler { [weak self] event in
             guard !SourceKnockout.isOut(.pearPush) else { return }
+            Task { @MainActor [weak self] in
+                switch event {
+                case .trackChanged:
+                    self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false)
+                case .playState(let playing):
+                    self?.handlePlayerInfoChanged(freezeExtrapolation: !playing, stateSignal: true, resumeSignal: playing)
+                case .seeked:
+                    self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: true)
+                }
+            }
+        }
+        // ytm-rs 的遥控接口:换歌、加载完开播 / 暂停、拖进度同样补查一次 poll()(见 YtmRsRemote;拔腿开关在它保活那一处)。
+        YtmRsRemote.shared.setEventHandler { [weak self] event in
             Task { @MainActor [weak self] in
                 switch event {
                 case .trackChanged:

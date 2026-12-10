@@ -245,6 +245,7 @@
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse is running from a disk image";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse is now available in English";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse reads the current song’s ID and type and the play queue from Pear Desktop through this API";
+"Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse reads ytm-rs’s playback state and controls shuffle, repeat, favorite and volume through this API";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse reads LX Music’s playback position and adjusts its volume through this API";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse needs to send Apple Events to media players and browsers to read the currently playing track and show synced lyrics.";
 "MV" = "Music Video";
@@ -330,6 +331,7 @@
 "mode 可选 list、shuffle、repeat-all、repeat-one" = "mode can be list, shuffle, repeat-all or repeat-one";
 "ms 单位为毫秒，正值提前、负值延后，范围为 ±10000" = "ms is in milliseconds: positive moves lyrics earlier, negative later, within ±10000";
 "overlay、notch、menubar 设为 1 表示显示、0 表示隐藏，仅需包含要更改的参数" = "Set overlay, notch or menubar to 1 to show or 0 to hide. Include only the ones to change";
+"ytm-rs 接口" = "ytm-rs API";
 "—《%1$@》%2$@" = "— “%1$@” %2$@";
 "⌘S 保存 · Esc 放弃" = "⌘S Save · Esc Discard";
 "⌘S 保存 · Esc 放弃 · ↑↓ 换句" = "⌘S Save · Esc Discard · ↑↓ Next line";
@@ -1056,6 +1058,7 @@
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Create an app at api.slack.com/apps (From scratch) and pick your workspace. Turn on Incoming Webhooks, click “Add New Webhook”, choose the channel to post to, then copy the Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "Found a Lyrimuse backup in iCloud";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "Install the Bark app on your iPhone — the home screen shows your personal push URL. Just copy and paste it here; no extra setup needed";
+"在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "In ytm-rs’s Settings, find Connections and turn on Stream Deck";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Uses %2$@ lyrics when played in %1$@ (%3$@ s earlier)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Uses %2$@ lyrics when played in %1$@ (%3$@ s later)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Unchecks Spotify in Players to Scrobble. Spotify plays on your other devices are still recorded";
@@ -1363,6 +1366,7 @@
 "已开启" = "On";
 "已开启 %@ / %@" = "%@ of %@ on";
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "On · Can’t connect right now, make sure Pear Desktop is running";
+"已开启 · 暂时连不上，请确认 ytm-rs 正在运行" = "On · Can’t connect right now, make sure ytm-rs is running";
 "已开启「隐藏歌曲信息」" = "“Hide Song Details” is on";
 "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效" = "“Hide Song Details” is on, so the song-related options have no effect for now";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）" = "Restored %d lyrics files (%d added, %d overwritten)";
@@ -1640,6 +1644,7 @@
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Opens the ListenBrainz website: choose Disable under Spotify and save. After that, only Spotify played on this Mac is submitted";
 "打开 Pear Desktop" = "Open Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Go to sct.ftqq.com and log in by scanning the QR code with WeChat — your SendKey will appear on the home page. The full URL is https://sctapi.ftqq.com/YourSendKey.send; paste that whole string above";
+"打开 ytm-rs" = "Open ytm-rs";
 "打开/收起菜单栏面板" = "Open/Close Menu Bar Panel";
 "打开「%@」设置" = "Open %@ settings";
 "打开备份文件夹" = "Open Backup Folder";
@@ -2163,6 +2168,7 @@
 "未展开时显示播放进度" = "Shows playback progress when not expanded";
 "未应答" = "No response";
 "未开启" = "Off";
+"未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" = "Off · Turn it on for shuffle, repeat, favorite and volume, and more accurate timing";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Off · Turn it on for more accurate timing and LX Music volume control";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Off · Turn it on to recognize music videos and podcasts and get lyrics ready for the next songs";
 "未开通 Pro" = "Pro not active";

@@ -2097,7 +2097,11 @@ func (p *poller) applyAppPlaybackTick(now time.Time, t appPlaybackTick) (reancho
 	p.curStale, p.curHeld = t.holding, t.holding
 	noteAppReportedAd(p.cur, t.ad)
 	noteAmazonCurrentTrack(p.cur.Bundle, p.cur.Artist, p.cur.Title, t.amazonTrackID)
-	noteKasetCurrentTrack(p.cur.Bundle, p.cur.Artist, p.cur.Title, t.youtubeMusicVideoID)
+	videoID := t.youtubeMusicVideoID
+	if videoID == "" && p.cur.Bundle == ytmRsBundleID {
+		videoID = ytmRsVideoIDFor(p.cur.Artist, p.cur.Title, time.Now())
+	}
+	noteKasetCurrentTrack(p.cur.Bundle, p.cur.Artist, p.cur.Title, videoID)
 	localFile := t.localFile
 	if localFile == "" && p.cur.Bundle == lxMusicBundleID {
 		localFile = lxMusicLocalFilePath(p.cur.Artist, p.cur.Title, p.cur.Duration)

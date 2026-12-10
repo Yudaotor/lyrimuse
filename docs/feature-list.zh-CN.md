@@ -710,18 +710,19 @@ Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音�
 
 ### 按需申请权限
 
-Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Apple Podcasts 需要该权限逐词显示单集文字稿；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、reAMP、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。其他播放器无需权限。设置中会标明每项的当前授权状态。VLC 的「自动化」权限只用来调音量，以及在其他 App 占用「正在播放」时控制播放。VLC 的随机、循环按钮和读它的播放列表预取接下来的歌词，只在 Lyrimuse 已有「辅助功能」权限时才有。
+Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Apple Podcasts 需要该权限逐词显示单集文字稿；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、reAMP、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。在 ytm-rs 设置的「连接」中打开 Stream Deck 后，Lyrimuse 可读写它的随机、循环、喜欢和音量，播放进度也更准确。其他播放器无需权限。设置中会标明每项的当前授权状态。VLC 的「自动化」权限只用来调音量，以及在其他 App 占用「正在播放」时控制播放。VLC 的随机、循环按钮和读它的播放列表预取接下来的歌词，只在 Lyrimuse 已有「辅助功能」权限时才有。
 
 - 设置位置：播放器 › 权限与服务 › 自动化权限
 - 设置位置：播放器 › 权限与服务 › 完全磁盘访问权限
 - 设置位置：播放器 › 权限与服务 › 辅助功能权限
 - 设置位置：播放器 › 权限与服务 › Pear Desktop 接口
+- 设置位置：播放器 › 权限与服务 › ytm-rs 接口
 
 <a id="feature-controls"></a>
 
 ### 播放控制与进度跳转
 
-在歌词窗口和展开的灵动岛上播放、暂停、切歌，拖动进度条跳转。随机、循环、喜欢和音量取决于播放器的支持情况：Apple Music、Spotify、Kaset、QQ 音乐、酷我音乐、Amazon Music、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、Pear Desktop、IINA、Any Listen、VLC 和浏览器中的 YouTube Music 支持其中部分或全部功能，网易云音乐、酷狗音乐、汽水音乐、洛雪音乐和 MyGo Music 支持喜欢，洛雪音乐在其设置中开启开放 API 后还可调节音量。播放、暂停、切歌和喜欢也可绑定全局快捷键。浏览器视频等 App 占用系统「正在播放」时，QQ 音乐、酷我音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放、暂停和切歌改为通过其自身的菜单或播放条操作，此时无法拖动进度跳转。VLC 则改为通过它的 AppleScript 操作。
+在歌词窗口和展开的灵动岛上播放、暂停、切歌，拖动进度条跳转。随机、循环、喜欢和音量取决于播放器的支持情况：Apple Music、Spotify、Kaset、QQ 音乐、酷我音乐、Amazon Music、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、Pear Desktop、ytm-rs、IINA、Any Listen、VLC 和浏览器中的 YouTube Music 支持其中部分或全部功能，网易云音乐、酷狗音乐、汽水音乐、洛雪音乐和 MyGo Music 支持喜欢，洛雪音乐在其设置中开启开放 API 后还可调节音量。播放、暂停、切歌和喜欢也可绑定全局快捷键。浏览器视频等 App 占用系统「正在播放」时，QQ 音乐、酷我音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放、暂停和切歌改为通过其自身的菜单或播放条操作，此时无法拖动进度跳转。VLC 则改为通过它的 AppleScript 操作。
 
 - 设置位置：歌词显示 › 灵动岛 › 展开时 › 显示播放控制
 - 设置位置：快捷键 › 播放/暂停
@@ -1018,7 +1019,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 ## 全部设置项
 
-设置窗口里的每一项，按所在位置列出，共 381 项。在设置窗口侧栏顶部的搜索框里输入名称，可以直接跳到那一项。
+设置窗口里的每一项，按所在位置列出，共 382 项。在设置窗口侧栏顶部的搜索框里输入名称，可以直接跳到那一项。
 
 ### 歌词 › 来源
 
@@ -1078,6 +1079,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 - **辅助功能权限**
 - **洛雪音乐开放 API**：Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量
 - **Pear Desktop 接口**：Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列
+- **ytm-rs 接口**：Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量
 - **歌词引擎**：读取播放状态，获取歌词和封面
 
 ### 播放器 › 联动

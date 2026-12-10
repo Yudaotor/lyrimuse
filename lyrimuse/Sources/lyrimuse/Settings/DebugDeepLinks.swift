@@ -1204,6 +1204,8 @@ enum DebugDeepLinks {
             "knockedOut": SourceKnockout.knockedOut,
             // Serato DJ 遥控协议:监听端口、连接、配对着没有、能不能当真、屏上哪一台、各台推来的样子。
             "seratoRemote": SeratoRemote.shared.debugState,
+            // ytm-rs 遥控接口:连没连上、最近一帧、夹出来的开播时刻、这一拍位置用的哪一份(system / waiting / clock)。
+            "ytmRsRemote": YtmRsRemote.shared.debugState,
             "softwareUpdate": SparkleUpdaterManager.shared.debugState,
             // 设置窗口节日彩蛋:此刻是哪个节日(festival,none = 没有)、调试深链强制的(festivalOverride,auto = 跟日期走)、
             // 按日期是哪个(festivalByDate);christmas* 三项是圣诞那一份:强制的开关(null = 跟日期走)、按日期在不在季节里、此刻开不开。

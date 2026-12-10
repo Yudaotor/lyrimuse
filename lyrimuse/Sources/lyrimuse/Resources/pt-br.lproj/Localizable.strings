@@ -245,6 +245,7 @@
 "Lyrimuse 正在从磁盘映像运行" = "O Lyrimuse está sendo executado a partir de uma imagem de disco";
 "Lyrimuse 现已支持简体中文" = "O Lyrimuse agora está disponível em português";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "O Lyrimuse lê do Pear Desktop o ID e o tipo da música atual e a fila de reprodução por esta API";
+"Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量" = "O Lyrimuse lê o estado de reprodução do ytm-rs e controla aleatório, repetir, favoritar e volume por esta API";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "O Lyrimuse lê a posição de reprodução do LX Music e ajusta o volume dele por esta API";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "O Lyrimuse precisa enviar Apple Events a players e navegadores para ler a música em reprodução e mostrar a letra sincronizada.";
 "MV" = "Videoclipe";
@@ -330,6 +331,7 @@
 "mode 可选 list、shuffle、repeat-all、repeat-one" = "mode pode ser list, shuffle, repeat-all ou repeat-one";
 "ms 单位为毫秒，正值提前、负值延后，范围为 ±10000" = "ms é em milissegundos: positivo adianta a letra, negativo atrasa, dentro de ±10000";
 "overlay、notch、menubar 设为 1 表示显示、0 表示隐藏，仅需包含要更改的参数" = "Defina overlay, notch ou menubar como 1 para mostrar ou 0 para ocultar. Inclua só os que quer mudar";
+"ytm-rs 接口" = "API do ytm-rs";
 "—《%1$@》%2$@" = "— “%1$@” %2$@";
 "⌘S 保存 · Esc 放弃" = "⌘S Salvar · Esc Descartar";
 "⌘S 保存 · Esc 放弃 · ↑↓ 换句" = "⌘S Salvar · Esc Descartar · ↑↓ Mudar de linha";
@@ -1056,6 +1058,7 @@
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Crie um app em api.slack.com/apps (From scratch) e escolha seu workspace. Ative Incoming Webhooks, clique em “Add New Webhook”, escolha o canal onde publicar e copie a URL do webhook";
 "在 iCloud 中发现 Lyrimuse 备份" = "Backup do Lyrimuse encontrado no iCloud";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "Instale o app Bark no iPhone: a tela inicial mostra sua URL de push pessoal. Basta copiá-la e colar aqui, sem outra configuração";
+"在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "Em “Configurações” do ytm-rs, encontre “Conexões” e ative “Stream Deck”";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Usa a letra de %2$@ ao tocar em %1$@ (%3$@ s antes)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Usa a letra de %2$@ ao tocar em %1$@ (%3$@ s depois)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Desmarca o Spotify em “Players com scrobble”. O que você ouvir no Spotify em outros dispositivos continua sendo registrado";
@@ -1363,6 +1366,7 @@
 "已开启" = "Ativado";
 "已开启 %@ / %@" = "%@ de %@ em uso";
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "Ativada · Não foi possível conectar agora, verifique se o Pear Desktop está aberto";
+"已开启 · 暂时连不上，请确认 ytm-rs 正在运行" = "Ativada · Não foi possível conectar agora, verifique se o ytm-rs está aberto";
 "已开启「隐藏歌曲信息」" = "“Ocultar detalhes da música” está ativado";
 "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效" = "“Ocultar detalhes da música” está ativado, então as opções da música não têm efeito por enquanto";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）" = "%d arquivos de letra restaurados (adicionados: %d, substituídos: %d)";
@@ -1640,6 +1644,7 @@
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Abre o site do ListenBrainz: escolha Disable em Spotify e salve. Depois disso, só o Spotify tocado neste Mac é enviado";
 "打开 Pear Desktop" = "Abrir o Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Acesse sct.ftqq.com e entre escaneando o código QR com o WeChat — sua SendKey aparece na página inicial. A URL completa é https://sctapi.ftqq.com/SuaSendKey.send; cole esse texto inteiro acima";
+"打开 ytm-rs" = "Abrir o ytm-rs";
 "打开/收起菜单栏面板" = "Abrir/fechar painel da barra de menus";
 "打开「%@」设置" = "Abrir ajustes de %@";
 "打开备份文件夹" = "Abrir pasta de backup";
@@ -2163,6 +2168,7 @@
 "未展开时显示播放进度" = "Mostra o progresso da reprodução quando não está expandido";
 "未应答" = "Sem resposta";
 "未开启" = "Desativado";
+"未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" = "Desativada · Ative para aleatório, repetir, favoritar e volume, e um tempo mais preciso";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Desativada · Ative para um tempo mais preciso e controle de volume do LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Desativada · Ative para reconhecer clipes e podcasts e deixar pronta a letra das próximas músicas";
 "未开通 Pro" = "Sem Pro";

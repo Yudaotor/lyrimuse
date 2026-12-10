@@ -1799,7 +1799,7 @@ func runPlayerIdentityTests() {
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .vlc: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .applePodcasts: (nil, [.learnsAnchorLag]),
-            .ytmRs: (nil, [.lateAnchorProbe, .learnsAnchorLag, .snapsToReportedPosition]),
+            .ytmRs: (nil, [.extendedControls, .repeatOne, .favorite, .lateAnchorProbe, .learnsAnchorLag, .snapsToReportedPosition]),
             .anyListen: (nil, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed,
                                 .seedsLagOnLoopRestart, .lagScalesWithRate, .arrivesWhole]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
@@ -2145,10 +2145,10 @@ func runPlayerIdentityTests() {
                     [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .mygoMusic, .anyListen].filter { PlaybackPlayer.allCases.contains($0) },
                     "读别处状态的喜欢: QQ 音乐、网易云、酷狗、酷我(cloud.db)、汽水、Amazon、MyGo 和 any-listen(本地库)")
         expectEqual(PlaybackPlayer.allCases.filter(C.hidesFavoriteWhenWriteIgnored),
-                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .pearDesktop, .mygoMusic, .anyListen].filter { PlaybackPlayer.allCases.contains($0) },
-                    "喜欢按了没生效藏心: 读别处状态的那几家加 Pear Desktop(登出后接口照报没赞、赞不理)")
-        expectEqual(PlaybackPlayer.allCases.filter(C.shortcutAwaitsFavoriteWrite), [.pearDesktop],
-                    "快捷键喜欢等写入结果再提示: 只有本机接口几毫秒就有结果的 Pear Desktop")
+                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .pearDesktop, .mygoMusic, .anyListen, .ytmRs].filter { PlaybackPlayer.allCases.contains($0) },
+                    "喜欢按了没生效藏心: 读别处状态的那几家加 Pear Desktop、ytm-rs(登出后接口照报没赞、赞不理)")
+        expectEqual(PlaybackPlayer.allCases.filter(C.shortcutAwaitsFavoriteWrite), [.pearDesktop, .ytmRs],
+                    "快捷键喜欢等写入结果再提示: 只有本机接口几毫秒就有结果的 Pear Desktop、ytm-rs")
         // 汽水底部那颗心两张图标,带 show 的是正在显示的那张:第一张 = 喜欢了(07 章决策 151)。
         expectEqual([Soda.favorited(iconClasses: [["icon", "show"], ["icon"]]), Soda.favorited(iconClasses: [["icon"], ["icon", "show"]]),
                      Soda.favorited(iconClasses: [["icon", "show"], ["icon", "show"]]), Soda.favorited(iconClasses: [["icon"]])],

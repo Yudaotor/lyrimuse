@@ -154,6 +154,9 @@ public enum MediaControlClient {
             PearDesktopAPI.shared.noteAppRunning(
                 !NSRunningApplication.runningApplications(withBundleIdentifier: PlaybackPlayer.pearDesktop.bundleIdentifier).isEmpty)
         }
+        // ytm-rs 开着就连它的遥控接口(它没打开这项时连不上,隔几秒静默再试)。
+        YtmRsRemote.shared.keepAlive(wanted: (players.contains(.auto) || players.contains(.ytmRs))
+            && !NSRunningApplication.runningApplications(withBundleIdentifier: PlaybackPlayer.ytmRs.bundleIdentifier).isEmpty)
         if players.contains(.auto) {
             let found = fetchAutoDetectedSnapshot()
             noteSystemReading(found)
@@ -182,7 +185,7 @@ public enum MediaControlClient {
     /// 播客单集,见 `NeteasePodcastQueue`;Spotify 的播客单集与 DJ 口播,见 `spotifyNoticeSaysNotMusic`;reAMP 电台流连上、攒缓冲
     /// 那几拍,见 `PlayerTitleSplit.streamPlaceholder`;Pine 放网络电台、放视频,见 `PinePlayerInfo.isNetworkRadio` / `isVideo`;
     /// Swinsian 的播客单集,见 `SwinsianPlayerInfo.isPodcastEpisode`;IINA、VLC 放视频(VLC 还有网络电台、播客单集),见 `IINAPlayerInfo`、`VLCPlayerInfo`;
-    /// macOS 自带的「播客」放的一切,见 `applePodcastsContent`;
+    /// macOS 自带的「播客」放的一切,见 `applePodcastsContent`;ytm-rs 的播客单集,见 `YtmRsRemote.withholds`;
     /// 网易云放 MV 时拿 App 名当歌名,见 `TrustedPlayers.appNameAsTitle`)就当没在放:
     /// 切歌间隙保持当场放手(不然会把上一首撑满整个窗口),调用方直接交回 nil、不退回去问别家的暂停会话。
     private static func playerContentNotMusic(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
@@ -200,6 +203,8 @@ public enum MediaControlClient {
                 || IINAPlayerInfo.classify(snapshot) == .video
                 || [.video, .radio, .podcast].contains(VLCPlayerInfo.classify(snapshot))
                 || applePodcastsContent(bundleID: bundleID, snapshot: snapshot)
+                || (bundleID == PlaybackPlayer.ytmRs.bundleIdentifier
+                    && YtmRsRemote.shared.withholds(title: snapshot.title, artist: snapshot.artist))
         else { return false }
         setSnapshotFailure(.targetNotPlayingMusic)
         gapHoldLock.lock()
@@ -2986,6 +2991,8 @@ public enum MediaControlClient {
         guard mediaControl.isRadio != true || perTrackRadio else { return mediaControl }
         // Pear Desktop 不读脚本,按它的本机接口补几样,不进下面那个只放脚本读数的 switch(决定表的源码契约按它点名的几家核对)。
         if bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier { return pearDesktopReading(mediaControl) }
+        // ytm-rs 同样不读脚本,开着遥控接口时按它补加载中和开播时刻。
+        if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier { return ytmRsRemoteReading(mediaControl) }
         // 拿不到(没授「自动化」权限 / 播放器不可达 / 超时)一律退回 media-control 这份,不整个放弃。
         switch bundleID {
         case PlaybackPlayer.appleMusic.bundleIdentifier:
@@ -3275,19 +3282,42 @@ public enum MediaControlClient {
         return snapshot
     }
 
-    /// 按 bundle id 单问到的 ytm-rs 那份(焦点被别的 App 占着时):锚点过主路同一套挪法(`YtmRsSessionAnchor.probedPosition`);
-    /// 没在放、缺锚点的原样交回。
+    /// 按 bundle id 单问到的 ytm-rs 那份(焦点被别的 App 占着时):锚点过主路同一套挪法(`YtmRsSessionAnchor.probedPosition`),
+    /// 没在放、缺锚点的不挪;再同主路按遥控接口补(`ytmRsRemoteReading`)。
     private static func ytmRsProbedSnapshot(_ probed: MediaControlSnapshot, anchor: NowPlayingClientsProbe.SessionAnchor,
                                             now: Date) -> MediaControlSnapshot {
         guard let position = YtmRsSessionAnchor.probedPosition(
             identity: [probed.title ?? "", probed.artist ?? "", probed.album ?? ""].joined(separator: "|"),
             playing: probed.playing, elapsed: probed.anchorElapsedTime, anchorAt: anchor.timestamp,
             rate: probed.playbackRate, duration: probed.duration, now: now)
-        else { return probed }
+        else { return ytmRsRemoteReading(probed, now: now) }
         var snapshot = probed.withPlayerClock(position, capturedAt: now)
         snapshot.processIdentifier = probed.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
         snapshot.nowPlayingItemID = probed.nowPlayingItemID
-        return snapshot
+        return ytmRsRemoteReading(snapshot, now: now)
+    }
+
+    /// ytm-rs 开着遥控接口时按它补系统那份(`YtmRsRemote`):它说没在放、系统那份报在放的(加载中,或者暂停先到)停在它的位置、
+    /// 标成等着出声;系统那份的开播时刻跟它夹出来的对不上的,位置换成它那块表。没连上、不是同一首的原样交回。
+    private static func ytmRsRemoteReading(_ snapshot: MediaControlSnapshot, now: Date = Date()) -> MediaControlSnapshot {
+        var out: MediaControlSnapshot
+        switch YtmRsRemote.shared.reading(
+            trackKey: snapshot.trackKey, title: snapshot.title, artist: snapshot.artist, playing: snapshot.playing == true,
+            elapsed: snapshot.elapsedTime, capturedAt: snapshot.capturedAt, now: now) {
+        case .system:
+            return snapshot
+        case .waiting(let position):
+            out = snapshot.withLXMusicClock(position: position, playing: true, rate: 1, waiting: true)
+            out.capturedAt = now
+        case .clock(let position):
+            out = snapshot.withPlayerClock(position, capturedAt: now)
+        }
+        // 换位置的副本不带这几样。
+        out.isMusicVideo = snapshot.isMusicVideo
+        out.processIdentifier = snapshot.processIdentifier
+        out.nowPlayingItemID = snapshot.nowPlayingItemID
+        out.mediaType = snapshot.mediaType
+        return out
     }
 
     /// 按 bundle id 单问到的酷我那份(焦点被别的 App 占着时):位置同主路扣掉在放锚点比出声早的那一截

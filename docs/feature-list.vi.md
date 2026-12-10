@@ -710,18 +710,19 @@ Trình phát không có trong danh sách có thể được thêm vào trình ph
 
 ### Chỉ xin quyền khi cần
 
-Apple Music, Spotify, Kaset, VOX, Swinsian và Audirvana cần quyền Tự động hóa để đọc bài đang phát. QQ Music, Kuwo, NetEase Cloud Music và Kugou cần Quyền truy cập đầy đủ vào ổ đĩa cho lời đã lưu và hàng đợi, còn Soda Music, VOX và Cog cần quyền này cho hàng đợi; Kuwo còn dùng quyền này cho danh sách ưa thích và ảnh bìa trên máy. Apple Podcasts cần quyền này để hiện bản ghi lời của các tập theo từng từ. Những thứ sau cần quyền Trợ năng: hiệu chỉnh tiến độ của Amazon Music, Pine Player, Cog và IINA, danh sách phát của Pine Player, các nút xáo trộn, lặp lại và thích của QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen và IINA, âm lượng của foobar2000 và Cog, và các nút phát của QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen và IINA khi một ứng dụng khác đang giữ Đang phát. Trình phát web cần quyền Tự động hóa cho trình duyệt và tùy chọn “Cho phép JavaScript từ Sự kiện Apple” của trình duyệt. Serato DJ cần quyền truy cập “Mạng cục bộ” trong lần dùng đầu. Sau khi bật máy chủ API của Pear Desktop và bấm “Cho phép” trong Pear Desktop, Lyrimuse nhận ra MV và podcast, và chuẩn bị sẵn lời cho vài bài tiếp theo. Các trình phát khác không cần gì. Cài đặt hiển thị trạng thái hiện tại của từng quyền. VLC chỉ dùng quyền Tự động hóa để chỉnh âm lượng và cho các nút điều khiển phát khi ứng dụng khác đang giữ Đang phát. Nút xáo trộn, lặp lại của VLC và việc đọc danh sách phát của nó để chuẩn bị lời các bài tiếp theo chỉ hoạt động khi Lyrimuse đã có quyền Trợ năng.
+Apple Music, Spotify, Kaset, VOX, Swinsian và Audirvana cần quyền Tự động hóa để đọc bài đang phát. QQ Music, Kuwo, NetEase Cloud Music và Kugou cần Quyền truy cập đầy đủ vào ổ đĩa cho lời đã lưu và hàng đợi, còn Soda Music, VOX và Cog cần quyền này cho hàng đợi; Kuwo còn dùng quyền này cho danh sách ưa thích và ảnh bìa trên máy. Apple Podcasts cần quyền này để hiện bản ghi lời của các tập theo từng từ. Những thứ sau cần quyền Trợ năng: hiệu chỉnh tiến độ của Amazon Music, Pine Player, Cog và IINA, danh sách phát của Pine Player, các nút xáo trộn, lặp lại và thích của QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen và IINA, âm lượng của foobar2000 và Cog, và các nút phát của QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen và IINA khi một ứng dụng khác đang giữ Đang phát. Trình phát web cần quyền Tự động hóa cho trình duyệt và tùy chọn “Cho phép JavaScript từ Sự kiện Apple” của trình duyệt. Serato DJ cần quyền truy cập “Mạng cục bộ” trong lần dùng đầu. Sau khi bật máy chủ API của Pear Desktop và bấm “Cho phép” trong Pear Desktop, Lyrimuse nhận ra MV và podcast, và chuẩn bị sẵn lời cho vài bài tiếp theo. Sau khi bật Stream Deck trong mục “Kết nối” ở phần cài đặt của ytm-rs, Lyrimuse đọc và chỉnh được xáo trộn, lặp lại, thích và âm lượng, tiến trình cũng chính xác hơn. Các trình phát khác không cần gì. Cài đặt hiển thị trạng thái hiện tại của từng quyền. VLC chỉ dùng quyền Tự động hóa để chỉnh âm lượng và cho các nút điều khiển phát khi ứng dụng khác đang giữ Đang phát. Nút xáo trộn, lặp lại của VLC và việc đọc danh sách phát của nó để chuẩn bị lời các bài tiếp theo chỉ hoạt động khi Lyrimuse đã có quyền Trợ năng.
 
 - Cài đặt: Trình phát › Quyền & dịch vụ › Quyền Tự động hóa
 - Cài đặt: Trình phát › Quyền & dịch vụ › Quyền truy cập đầy đủ vào ổ đĩa
 - Cài đặt: Trình phát › Quyền & dịch vụ › Quyền Trợ năng
 - Cài đặt: Trình phát › Quyền & dịch vụ › API của Pear Desktop
+- Cài đặt: Trình phát › Quyền & dịch vụ › API của ytm-rs
 
 <a id="feature-controls"></a>
 
 ### Điều khiển phát và tua
 
-Phát, tạm dừng, chuyển bài và kéo thanh tiến trình từ cửa sổ lời hoặc Notch khi mở rộng. Xáo trộn, lặp lại, thích và âm lượng tùy theo trình phát: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, IINA, Any Listen, VLC và YouTube Music trong trình duyệt hỗ trợ một phần hoặc tất cả; NetEase Cloud Music, Kugou Music, Soda Music, LX Music và MyGo Music có nút thích, LX Music còn có âm lượng khi bật Open API trong cài đặt của nó. Phát, tạm dừng, chuyển bài và thích có thể gán phím tắt toàn cục. Khi một thứ như video trong trình duyệt đang giữ Đang phát, việc phát, tạm dừng và chuyển bài của QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen và IINA đi qua menu hoặc thanh phát của chính chúng, và không tua được. Với VLC, các thao tác này đi qua AppleScript của nó.
+Phát, tạm dừng, chuyển bài và kéo thanh tiến trình từ cửa sổ lời hoặc Notch khi mở rộng. Xáo trộn, lặp lại, thích và âm lượng tùy theo trình phát: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, ytm-rs, IINA, Any Listen, VLC và YouTube Music trong trình duyệt hỗ trợ một phần hoặc tất cả; NetEase Cloud Music, Kugou Music, Soda Music, LX Music và MyGo Music có nút thích, LX Music còn có âm lượng khi bật Open API trong cài đặt của nó. Phát, tạm dừng, chuyển bài và thích có thể gán phím tắt toàn cục. Khi một thứ như video trong trình duyệt đang giữ Đang phát, việc phát, tạm dừng và chuyển bài của QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen và IINA đi qua menu hoặc thanh phát của chính chúng, và không tua được. Với VLC, các thao tác này đi qua AppleScript của nó.
 
 - Cài đặt: Hiển thị lời › Notch › Khi mở rộng › Hiện điều khiển
 - Cài đặt: Phím tắt › Phát/Tạm dừng
@@ -1018,7 +1019,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 381 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 382 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1078,6 +1079,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 381
 - **Quyền Trợ năng**
 - **LX Music Open API**: Lyrimuse đọc vị trí phát của LX Music và chỉnh âm lượng qua API này
 - **API của Pear Desktop**: Lyrimuse đọc ID, loại của bài đang phát và hàng chờ phát từ Pear Desktop qua API này
+- **API của ytm-rs**: Lyrimuse đọc trạng thái phát của ytm-rs và điều khiển xáo trộn, lặp lại, ưa thích và âm lượng qua API này
 - **Công cụ lời bài hát**: Đọc trạng thái phát, lấy lời bài hát và ảnh bìa
 
 ### Trình phát › Mở & thoát

@@ -710,18 +710,19 @@ Players que não estão na lista podem ser adicionados aos seus players confiáv
 
 ### Permissões, só onde necessário
 
-Apple Music, Spotify, Kaset, VOX, Swinsian e Audirvana precisam da permissão de “Automação” para ler o que está tocando. QQ Music, Kuwo, NetEase Cloud Music e Kugou precisam de “Acesso Total ao Disco” para as letras salvas e as filas, e Soda Music, VOX e Cog, para as filas; o Kuwo também o usa para os favoritos e as capas locais. O Apple Podcasts precisa dele para mostrar palavra por palavra as transcrições dos episódios. A calibração do progresso no Amazon Music, no Pine Player, no Cog e no IINA, a playlist do Pine Player, os botões de aleatório, repetir e favoritar do QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen e IINA, o volume do foobar2000 e do Cog e os botões de reprodução do QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen e IINA enquanto outro app ocupa o Reproduzindo precisam de “Acessibilidade”. Os players na web precisam de “Automação” para o navegador e da opção “Permitir JavaScript de Eventos Apple” dele. O Serato DJ precisa de acesso à “Rede local” na primeira vez. Depois de ativar o servidor de API do Pear Desktop e clicar em “Permitir” nele, o Lyrimuse reconhece videoclipes e podcasts e prepara a letra das próximas músicas. Os outros players não precisam de nada. Os Ajustes mostram o estado atual de cada um. O VLC só usa a permissão de “Automação” para o volume e para os botões de reprodução enquanto outro app ocupa o Reproduzindo. Os botões de aleatório e repetir do VLC e a leitura da playlist dele para preparar as próximas letras só funcionam se o Lyrimuse já tiver “Acessibilidade”.
+Apple Music, Spotify, Kaset, VOX, Swinsian e Audirvana precisam da permissão de “Automação” para ler o que está tocando. QQ Music, Kuwo, NetEase Cloud Music e Kugou precisam de “Acesso Total ao Disco” para as letras salvas e as filas, e Soda Music, VOX e Cog, para as filas; o Kuwo também o usa para os favoritos e as capas locais. O Apple Podcasts precisa dele para mostrar palavra por palavra as transcrições dos episódios. A calibração do progresso no Amazon Music, no Pine Player, no Cog e no IINA, a playlist do Pine Player, os botões de aleatório, repetir e favoritar do QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen e IINA, o volume do foobar2000 e do Cog e os botões de reprodução do QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen e IINA enquanto outro app ocupa o Reproduzindo precisam de “Acessibilidade”. Os players na web precisam de “Automação” para o navegador e da opção “Permitir JavaScript de Eventos Apple” dele. O Serato DJ precisa de acesso à “Rede local” na primeira vez. Depois de ativar o servidor de API do Pear Desktop e clicar em “Permitir” nele, o Lyrimuse reconhece videoclipes e podcasts e prepara a letra das próximas músicas. Depois de ativar o Stream Deck em “Conexões”, nas configurações do ytm-rs, o Lyrimuse lê e ajusta aleatório, repetir, favoritar e volume, e o tempo fica mais preciso. Os outros players não precisam de nada. Os Ajustes mostram o estado atual de cada um. O VLC só usa a permissão de “Automação” para o volume e para os botões de reprodução enquanto outro app ocupa o Reproduzindo. Os botões de aleatório e repetir do VLC e a leitura da playlist dele para preparar as próximas letras só funcionam se o Lyrimuse já tiver “Acessibilidade”.
 
 - Ajustes: Player › Permissões e serviços › Permissão de automação
 - Ajustes: Player › Permissões e serviços › Acesso Total ao Disco
 - Ajustes: Player › Permissões e serviços › Acessibilidade
 - Ajustes: Player › Permissões e serviços › API do Pear Desktop
+- Ajustes: Player › Permissões e serviços › API do ytm-rs
 
 <a id="feature-controls"></a>
 
 ### Controles de reprodução e posição
 
-Reproduza, pause, pule e arraste a barra de progresso na janela da letra ou no notch expandido. Aleatório, repetir, favoritar e volume dependem do player: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, IINA, Any Listen, VLC e YouTube Music no navegador têm alguns ou todos eles, e NetEase Cloud Music, Kugou Music, Soda Music, LX Music e MyGo Music têm favoritar, com volume também no LX Music depois que a Open API é ativada nos ajustes dele. Reproduzir, pausar, pular e favoritar podem ter atalhos globais. Enquanto algo como um vídeo no navegador ocupa o Reproduzindo, reproduzir, pausar e pular no QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen e IINA passam pelos próprios menus ou pela barra de reprodução deles, e não é possível mudar a posição. No VLC, eles passam pelo AppleScript dele.
+Reproduza, pause, pule e arraste a barra de progresso na janela da letra ou no notch expandido. Aleatório, repetir, favoritar e volume dependem do player: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, ytm-rs, IINA, Any Listen, VLC e YouTube Music no navegador têm alguns ou todos eles, e NetEase Cloud Music, Kugou Music, Soda Music, LX Music e MyGo Music têm favoritar, com volume também no LX Music depois que a Open API é ativada nos ajustes dele. Reproduzir, pausar, pular e favoritar podem ter atalhos globais. Enquanto algo como um vídeo no navegador ocupa o Reproduzindo, reproduzir, pausar e pular no QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen e IINA passam pelos próprios menus ou pela barra de reprodução deles, e não é possível mudar a posição. No VLC, eles passam pelo AppleScript dele.
 
 - Ajustes: Exibição da letra › Notch › Expandido › Mostrar controles
 - Ajustes: Atalhos de teclado › Reproduzir/Pausar
@@ -1018,7 +1019,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 381 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 382 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1078,6 +1079,7 @@ Todos os ajustes da janela Ajustes, por local: 381 no total. Digite um nome no c
 - **Acessibilidade**
 - **Open API do LX Music**: O Lyrimuse lê a posição de reprodução do LX Music e ajusta o volume dele por esta API
 - **API do Pear Desktop**: O Lyrimuse lê do Pear Desktop o ID e o tipo da música atual e a fila de reprodução por esta API
+- **API do ytm-rs**: O Lyrimuse lê o estado de reprodução do ytm-rs e controla aleatório, repetir, favoritar e volume por esta API
 - **Motor de letras**: Lê o status de reprodução e obtém a letra e a capa
 
 ### Player › Abrir e encerrar

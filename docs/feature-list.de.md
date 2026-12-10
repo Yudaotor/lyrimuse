@@ -710,18 +710,19 @@ Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme�
 
 ### Berechtigungen nur, wo nötig
 
-Apple Music, Spotify, Kaset, VOX, Swinsian und Audirvana brauchen die Berechtigung „Automation“, um zu lesen, was läuft. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen Festplattenvollzugriff für ihre gespeicherten Liedtexte und Warteschlangen, Soda Music, VOX und Cog für ihre Warteschlangen; Kuwo braucht ihn auch für Favoriten und lokale Cover. Apple Podcasts braucht ihn, um Episodentranskripte Wort für Wort anzuzeigen. Die Fortschrittskalibrierung für Amazon Music, Pine Player, Cog und IINA, die Playlist von Pine Player, die Tasten für Zufallswiedergabe, Wiederholen und Favorit von QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen und IINA, die Lautstärke von foobar2000 und Cog sowie die Wiedergabetasten von QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen und IINA, während eine andere App „Jetzt läuft“ belegt, brauchen „Bedienungshilfen“. Web-Player brauchen „Automation“ für den Browser und dessen Option „JavaScript von Apple Events erlauben“. Serato DJ braucht beim ersten Mal Zugriff auf das „Lokale Netzwerk“. Wenn du in Pear Desktop den API-Server aktivierst und dort auf „Erlauben“ klickst, erkennt Lyrimuse Musikvideos und Podcasts und bereitet den Liedtext der nächsten Songs vor. Die übrigen Player brauchen nichts. Die Einstellungen zeigen jeweils den aktuellen Stand. VLC braucht „Automation“ nur für die Lautstärke und für die Wiedergabetasten, solange eine andere App „Jetzt läuft“ belegt. Die Tasten für Zufallswiedergabe und Wiederholen bei VLC und das Auslesen seiner Wiedergabeliste für die nächsten Liedtexte gibt es nur, wenn Lyrimuse „Bedienungshilfen“ schon hat.
+Apple Music, Spotify, Kaset, VOX, Swinsian und Audirvana brauchen die Berechtigung „Automation“, um zu lesen, was läuft. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen Festplattenvollzugriff für ihre gespeicherten Liedtexte und Warteschlangen, Soda Music, VOX und Cog für ihre Warteschlangen; Kuwo braucht ihn auch für Favoriten und lokale Cover. Apple Podcasts braucht ihn, um Episodentranskripte Wort für Wort anzuzeigen. Die Fortschrittskalibrierung für Amazon Music, Pine Player, Cog und IINA, die Playlist von Pine Player, die Tasten für Zufallswiedergabe, Wiederholen und Favorit von QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen und IINA, die Lautstärke von foobar2000 und Cog sowie die Wiedergabetasten von QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen und IINA, während eine andere App „Jetzt läuft“ belegt, brauchen „Bedienungshilfen“. Web-Player brauchen „Automation“ für den Browser und dessen Option „JavaScript von Apple Events erlauben“. Serato DJ braucht beim ersten Mal Zugriff auf das „Lokale Netzwerk“. Wenn du in Pear Desktop den API-Server aktivierst und dort auf „Erlauben“ klickst, erkennt Lyrimuse Musikvideos und Podcasts und bereitet den Liedtext der nächsten Songs vor. Wenn du in den ytm-rs-Einstellungen unter „Verbindungen“ Stream Deck aktivierst, liest und steuert Lyrimuse Zufallswiedergabe, Wiederholen, Favorit und Lautstärke, und das Timing wird genauer. Die übrigen Player brauchen nichts. Die Einstellungen zeigen jeweils den aktuellen Stand. VLC braucht „Automation“ nur für die Lautstärke und für die Wiedergabetasten, solange eine andere App „Jetzt läuft“ belegt. Die Tasten für Zufallswiedergabe und Wiederholen bei VLC und das Auslesen seiner Wiedergabeliste für die nächsten Liedtexte gibt es nur, wenn Lyrimuse „Bedienungshilfen“ schon hat.
 
 - Einstellungen: Player › Berechtigungen & Dienste › Automation-Berechtigung
 - Einstellungen: Player › Berechtigungen & Dienste › Festplattenvollzugriff
 - Einstellungen: Player › Berechtigungen & Dienste › Bedienungshilfen
 - Einstellungen: Player › Berechtigungen & Dienste › Pear Desktop-API
+- Einstellungen: Player › Berechtigungen & Dienste › ytm-rs-API
 
 <a id="feature-controls"></a>
 
 ### Wiedergabesteuerung und Spulen
 
-Wiedergabe, Pause, Titel überspringen und den Fortschrittsbalken ziehen – im Liedtextfenster oder in der ausgeklappten Notch. Zufallswiedergabe, Wiederholen, Favorit und Lautstärke hängen vom Player ab: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, IINA, Any Listen, VLC und YouTube Music im Browser unterstützen jeweils einige oder alle davon, und NetEase Cloud Music, Kugou Music, Soda Music, LX Music und MyGo Music haben Favorit, LX Music zusätzlich Lautstärke, sobald „Open API“ in seinen Einstellungen aktiviert ist. Wiedergabe, Pause, Überspringen und Favorit können globale Tastaturkurzbefehle bekommen. Belegt etwa ein Browservideo „Jetzt läuft“, laufen Wiedergabe, Pause und Überspringen für QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen und IINA über deren eigene Menüs oder Wiedergabeleiste, und Spulen ist nicht möglich. Bei VLC laufen sie über sein AppleScript.
+Wiedergabe, Pause, Titel überspringen und den Fortschrittsbalken ziehen – im Liedtextfenster oder in der ausgeklappten Notch. Zufallswiedergabe, Wiederholen, Favorit und Lautstärke hängen vom Player ab: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, ytm-rs, IINA, Any Listen, VLC und YouTube Music im Browser unterstützen jeweils einige oder alle davon, und NetEase Cloud Music, Kugou Music, Soda Music, LX Music und MyGo Music haben Favorit, LX Music zusätzlich Lautstärke, sobald „Open API“ in seinen Einstellungen aktiviert ist. Wiedergabe, Pause, Überspringen und Favorit können globale Tastaturkurzbefehle bekommen. Belegt etwa ein Browservideo „Jetzt läuft“, laufen Wiedergabe, Pause und Überspringen für QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen und IINA über deren eigene Menüs oder Wiedergabeleiste, und Spulen ist nicht möglich. Bei VLC laufen sie über sein AppleScript.
 
 - Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Steuerung
 - Einstellungen: Tastaturkurzbefehle › Wiedergabe/Pause
@@ -1018,7 +1019,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 381. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 382. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1078,6 +1079,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 381. Gib einen N
 - **Bedienungshilfen**
 - **LX Music Open API**: Lyrimuse liest über diese API die Wiedergabeposition von LX Music und regelt seine Lautstärke
 - **Pear Desktop-API**: Lyrimuse liest über diese API ID und Typ des aktuellen Titels sowie die Warteschlange aus Pear Desktop
+- **ytm-rs-API**: Lyrimuse liest über diese API den Wiedergabestatus von ytm-rs und steuert Zufallswiedergabe, Wiederholen, Favorit und Lautstärke
 - **Liedtext-Engine**: Liest den Wiedergabestatus und lädt Liedtext und Cover
 
 ### Player › Starten & Beenden

@@ -710,18 +710,19 @@ Listede olmayan çalarlar Uygulamalar klasöründen güvenilen çalarlarınıza 
 
 ### İzinler, yalnızca gerektiği yerde
 
-Apple Music, Spotify, Kaset, VOX, Swinsian ve Audirvana’da çalanı okumak için Otomasyon izni gerekir. QQ Music, Kuwo, NetEase Cloud Music ve Kugou’da kaydedilmiş şarkı sözleri ve çalma sıraları için, Soda Music, VOX ve Cog’da ise çalma sıraları için Tam Disk Erişimi gerekir; Kuwo bu izni favorileri ve yerel kapakları için de kullanır. Apple Podcasts bu izni bölüm dökümlerini kelime kelime göstermek için kullanır. Amazon Music, Pine Player, Cog ve IINA’da ilerleme kalibrasyonu, Pine Player’ın çalma listesi; QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen ve IINA’da karıştırma, yineleme ve beğenme düğmeleri; foobar2000 ve Cog’da ses yüksekliği ve başka bir uygulama Şu An Çalınan’ı tutarken QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen ve IINA’da çalma düğmeleri için Erişilebilirlik gerekir. Web çalarlar için tarayıcıda Otomasyon izni ve tarayıcının “Apple Olayları’ndan JavaScript’e izin ver” seçeneği gerekir. Serato DJ ilk kullanımda Yerel Ağ erişimi ister. Pear Desktop’ta API sunucusunu açıp İzin Ver’e tıkladığınızda Lyrimuse müzik videolarını ve podcast’leri ayırt eder, sıradaki birkaç şarkının sözlerini önceden hazırlar. Diğer çalarlar hiçbir şey gerektirmez. Ayarlar her birinin güncel durumunu gösterir. VLC, Otomasyon iznini yalnızca ses düzeyi ve Şu An Çalınan başka bir uygulamadayken oynatma düğmeleri için kullanır. VLC’nin karıştırma ve yineleme düğmeleri ile sonraki sözleri hazırlamak için çalma listesinin okunması yalnızca Lyrimuse’un Erişilebilirlik izni zaten varsa çalışır.
+Apple Music, Spotify, Kaset, VOX, Swinsian ve Audirvana’da çalanı okumak için Otomasyon izni gerekir. QQ Music, Kuwo, NetEase Cloud Music ve Kugou’da kaydedilmiş şarkı sözleri ve çalma sıraları için, Soda Music, VOX ve Cog’da ise çalma sıraları için Tam Disk Erişimi gerekir; Kuwo bu izni favorileri ve yerel kapakları için de kullanır. Apple Podcasts bu izni bölüm dökümlerini kelime kelime göstermek için kullanır. Amazon Music, Pine Player, Cog ve IINA’da ilerleme kalibrasyonu, Pine Player’ın çalma listesi; QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen ve IINA’da karıştırma, yineleme ve beğenme düğmeleri; foobar2000 ve Cog’da ses yüksekliği ve başka bir uygulama Şu An Çalınan’ı tutarken QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen ve IINA’da çalma düğmeleri için Erişilebilirlik gerekir. Web çalarlar için tarayıcıda Otomasyon izni ve tarayıcının “Apple Olayları’ndan JavaScript’e izin ver” seçeneği gerekir. Serato DJ ilk kullanımda Yerel Ağ erişimi ister. Pear Desktop’ta API sunucusunu açıp İzin Ver’e tıkladığınızda Lyrimuse müzik videolarını ve podcast’leri ayırt eder, sıradaki birkaç şarkının sözlerini önceden hazırlar. ytm-rs ayarlarında Bağlantılar altında Stream Deck’i açtığınızda Lyrimuse karıştırma, yineleme, beğenme ve ses yüksekliğini okur ve değiştirir, zamanlama da daha doğru olur. Diğer çalarlar hiçbir şey gerektirmez. Ayarlar her birinin güncel durumunu gösterir. VLC, Otomasyon iznini yalnızca ses düzeyi ve Şu An Çalınan başka bir uygulamadayken oynatma düğmeleri için kullanır. VLC’nin karıştırma ve yineleme düğmeleri ile sonraki sözleri hazırlamak için çalma listesinin okunması yalnızca Lyrimuse’un Erişilebilirlik izni zaten varsa çalışır.
 
 - Ayarlar: Çalar › İzinler ve Hizmetler › Otomasyon İzni
 - Ayarlar: Çalar › İzinler ve Hizmetler › Tam Disk Erişimi
 - Ayarlar: Çalar › İzinler ve Hizmetler › Erişilebilirlik
 - Ayarlar: Çalar › İzinler ve Hizmetler › Pear Desktop API
+- Ayarlar: Çalar › İzinler ve Hizmetler › ytm-rs API
 
 <a id="feature-controls"></a>
 
 ### Oynatma denetimleri ve sarma
 
-Şarkı sözü penceresinden veya genişletilmiş çentikten çalın, duraklatın, parça atlayın ve ilerleme çubuğunu sürükleyin. Karıştırma, yineleme, beğenme ve ses yüksekliği çalara bağlıdır: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, IINA, Any Listen, VLC ve tarayıcıdaki YouTube Music bunların bir kısmını ya da tümünü destekler; NetEase Cloud Music, Kugou Music, Soda Music, LX Music ve MyGo Music’te beğenme vardır, LX Music’te ayrıca kendi ayarlarında Open API açılınca ses yüksekliği de vardır. Çalma, duraklatma, parça atlama ve beğenmeye sistem genelinde klavye kestirmeleri atanabilir. Tarayıcıdaki bir video gibi başka bir şey Şu An Çalınan’ı tutarken QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen ve IINA’da çalma, duraklatma ve parça atlama bu çalarların kendi menüleri veya çalma çubuğu üzerinden yapılır ve sarma kullanılamaz. VLC’de bunlar onun AppleScript’i üzerinden gider.
+Şarkı sözü penceresinden veya genişletilmiş çentikten çalın, duraklatın, parça atlayın ve ilerleme çubuğunu sürükleyin. Karıştırma, yineleme, beğenme ve ses yüksekliği çalara bağlıdır: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, ytm-rs, IINA, Any Listen, VLC ve tarayıcıdaki YouTube Music bunların bir kısmını ya da tümünü destekler; NetEase Cloud Music, Kugou Music, Soda Music, LX Music ve MyGo Music’te beğenme vardır, LX Music’te ayrıca kendi ayarlarında Open API açılınca ses yüksekliği de vardır. Çalma, duraklatma, parça atlama ve beğenmeye sistem genelinde klavye kestirmeleri atanabilir. Tarayıcıdaki bir video gibi başka bir şey Şu An Çalınan’ı tutarken QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen ve IINA’da çalma, duraklatma ve parça atlama bu çalarların kendi menüleri veya çalma çubuğu üzerinden yapılır ve sarma kullanılamaz. VLC’de bunlar onun AppleScript’i üzerinden gider.
 
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Genişletildiğinde › Denetimleri Göster
 - Ayarlar: Klavye Kestirmeleri › Çal/Duraklat
@@ -1018,7 +1019,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 381. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 382. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1078,6 +1079,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 381. Bir ayara 
 - **Erişilebilirlik**
 - **LX Music Open API**: Lyrimuse, LX Music’in çalma konumunu bu API üzerinden okur ve ses yüksekliğini ayarlar
 - **Pear Desktop API**: Lyrimuse bu API üzerinden Pear Desktop’tan geçerli parçanın kimliğini, türünü ve çalma sırasını okur
+- **ytm-rs API**: Lyrimuse, ytm-rs’in çalma durumunu bu API üzerinden okur; karıştırma, yineleme, beğenme ve ses yüksekliğini denetler
 - **Şarkı Sözü Motoru**: Oynatma durumunu okur; şarkı sözlerini ve kapağı alır
 
 ### Çalar › Açılış ve Çıkış

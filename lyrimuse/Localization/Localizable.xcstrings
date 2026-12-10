@@ -362356,6 +362356,612 @@
           }
         }
       }
+    },
+    "ytm-rs 接口" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs-API"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs API"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API de ytm-rs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API de ytm-rs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs API"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API di ytm-rs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs API"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs API"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API do ytm-rs"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API ytm-rs"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API ของ ytm-rs"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs API"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API ytm-rs"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API của ytm-rs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs 接口"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs 介面"
+          }
+        }
+      }
+    },
+    "未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus · Aktiviere sie für Zufallswiedergabe, Wiederholen, Favorit und Lautstärke sowie genaueres Timing"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off · Turn it on for shuffle, repeat, favorite and volume, and more accurate timing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivada · Actívala para usar aleatorio, repetición, favorito y volumen, y sincronizar con más precisión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivée · Activez-la pour Aléatoire, Répéter, Favori et le volume, et une synchro plus précise"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बंद · चालू करने पर शफ़ल, दोहराएँ, पसंद और वॉल्यूम मिलते हैं और टाइमिंग ज़्यादा सटीक होती है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivata · Attivala per Casuale, Ripeti, Preferito e volume, e una posizione più precisa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ · オンにするとシャッフル、リピート、お気に入り、音量が使え、再生位置がより正確になります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "꺼짐 · 켜면 임의 재생, 반복, 즐겨찾기, 음량을 쓸 수 있고 재생 위치가 더 정확해집니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativada · Ative para aleatório, repetir, favoritar e volume, e um tempo mais preciso"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выкл. · Включите для перемешивания, повтора, Избранного и громкости, а также более точного тайминга"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิดอยู่ · เปิดเพื่อใช้สุ่ม เล่นซ้ำ รายการโปรด และระดับเสียง และให้ตำแหน่งการเล่นแม่นยำขึ้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalı · Karıştırma, yineleme, beğenme ve ses yüksekliği ile daha doğru zamanlama için açın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимкнено · Увімкніть для тасування, повтору, вподобання й гучності, а також точнішого таймінгу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa bật · Bật để dùng xáo trộn, lặp lại, ưa thích và âm lượng, tiến trình cũng chính xác hơn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未開啟 · 開啟後可用隨機、循環、喜歡和音量，播放進度更準確"
+          }
+        }
+      }
+    },
+    "已开启 · 暂时连不上，请确认 ytm-rs 正在运行" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An · Gerade keine Verbindung, prüfe, ob ytm-rs läuft"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On · Can’t connect right now, make sure ytm-rs is running"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activada · No se puede conectar ahora, comprueba que ytm-rs esté abierto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activée · Connexion impossible pour l’instant, vérifiez que ytm-rs est ouvert"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चालू · अभी कनेक्ट नहीं हो पा रहा, पक्का करें कि ytm-rs चल रहा है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivata · Al momento non si collega, verifica che ytm-rs sia aperto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン · 今は接続できません。ytm-rsが起動しているか確認してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜짐 · 지금은 연결할 수 없습니다. ytm-rs가 실행 중인지 확인하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativada · Não foi possível conectar agora, verifique se o ytm-rs está aberto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вкл. · Сейчас не удается подключиться, убедитесь, что ytm-rs запущен"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดอยู่ · เชื่อมต่อไม่ได้ในขณะนี้ โปรดตรวจสอบว่า ytm-rs กำลังทำงานอยู่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık · Şu an bağlanılamıyor, ytm-rs’in çalıştığından emin olun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкнено · Наразі не вдається підʼєднатися; переконайтеся, що ytm-rs запущено"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã bật · Tạm thời không kết nối được, hãy kiểm tra ytm-rs có đang chạy không"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启 · 暂时连不上，请确认 ytm-rs 正在运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟 · 暫時連不上，請確認 ytm-rs 正在執行"
+          }
+        }
+      }
+    },
+    "Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse liest über diese API den Wiedergabestatus von ytm-rs und steuert Zufallswiedergabe, Wiederholen, Favorit und Lautstärke"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse reads ytm-rs’s playback state and controls shuffle, repeat, favorite and volume through this API"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse lee el estado de reproducción de ytm-rs y controla aleatorio, repetición, favorito y volumen mediante esta API"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse lit l’état de lecture de ytm-rs et contrôle Aléatoire, Répéter, Favori et le volume via cette API"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse इस API से ytm-rs की प्लेबैक स्थिति पढ़ता है और शफ़ल, दोहराएँ, पसंद और वॉल्यूम कंट्रोल करता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse legge lo stato di riproduzione di ytm-rs e controlla Casuale, Ripeti, Preferito e volume tramite questa API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LyrimuseはこのAPIを通じてytm-rsの再生状態を読み取り、シャッフル、リピート、お気に入り、音量を操作します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse는 이 API를 통해 ytm-rs의 재생 상태를 읽고 임의 재생, 반복, 즐겨찾기, 음량을 제어합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Lyrimuse lê o estado de reprodução do ytm-rs e controla aleatório, repetir, favoritar e volume por esta API"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Через этот API Lyrimuse получает состояние воспроизведения ytm-rs и управляет перемешиванием, повтором, Избранным и громкостью"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse อ่านสถานะการเล่นของ ytm-rs และควบคุมสุ่ม เล่นซ้ำ รายการโปรด และระดับเสียงผ่าน API นี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse, ytm-rs’in çalma durumunu bu API üzerinden okur; karıştırma, yineleme, beğenme ve ses yüksekliğini denetler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Через цей API Lyrimuse зчитує стан відтворення в ytm-rs і керує тасуванням, повтором, уподобанням і гучністю"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse đọc trạng thái phát của ytm-rs và điều khiển xáo trộn, lặp lại, ưa thích và âm lượng qua API này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse 透過此介面讀取 ytm-rs 的播放狀態，並控制隨機、循環、喜歡和音量"
+          }
+        }
+      }
+    },
+    "在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche in ytm-rs unter „Einstellungen“ nach „Verbindungen“ und aktiviere „Stream Deck“"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In ytm-rs’s Settings, find Connections and turn on Stream Deck"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En «Ajustes» de ytm-rs, busca «Conexiones» y activa «Stream Deck»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans « Paramètres » de ytm-rs, trouvez « Connexions » et activez « Stream Deck »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs की “सेटिंग” में “कनेक्शन” ढूँढें और “Stream Deck” चालू करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelle “Impostazioni” di ytm-rs, trova “Collegamenti” e attiva “Stream Deck”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rsの「設定」で「連携」を見つけ、「Stream Deck」をオンにします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs의 ‘설정’에서 ‘연결’을 찾아 ‘Stream Deck’을 켭니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em “Configurações” do ytm-rs, encontre “Conexões” e ative “Stream Deck”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «Настройки» ytm-rs найдите «Подключения» и включите «Stream Deck»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน “การตั้งค่า” ของ ytm-rs ให้หา “การเชื่อมต่อ” แล้วเปิด “Stream Deck”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs’in “Ayarlar” bölümünde “Bağlantılar”ı bulun ve “Stream Deck”i açın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У розділі «Налаштування» ytm-rs знайдіть «Підключення» й увімкніть «Stream Deck»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong “Cài đặt” của ytm-rs, tìm “Kết nối” rồi bật “Stream Deck”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 ytm-rs 的「設定」中找到「連線」，打開「Stream Deck」"
+          }
+        }
+      }
+    },
+    "打开 ytm-rs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open ytm-rs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir ytm-rs"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir ytm-rs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs खोलें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri ytm-rs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rsを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs 열기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o ytm-rs"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть ytm-rs"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด ytm-rs"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ytm-rs’i Aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити ytm-rs"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở ytm-rs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 ytm-rs"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開 ytm-rs"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

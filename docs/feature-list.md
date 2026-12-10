@@ -710,18 +710,19 @@ Players not on the list can be added to your trusted players from Applications, 
 
 ### Permissions, only where needed
 
-Apple Music, Spotify, Kaset, VOX, Swinsian and Audirvana need Automation permission to read what is playing. QQ Music, Kuwo, NetEase Cloud Music and Kugou need Full Disk Access for their saved lyrics and queues, and Soda Music, VOX and Cog for their queues; Kuwo also needs it for its favorites and local artwork. Apple Podcasts needs it to show episode transcripts word by word. Progress calibration for Amazon Music, Pine Player, Cog and IINA, Pine Player's playlist, the shuffle, repeat and like buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen and IINA, the volume of foobar2000 and Cog, and the playback buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen and IINA while another app holds Now Playing need Accessibility. Web players need Automation for the browser and its Allow JavaScript from Apple Events option. Serato DJ needs Local Network access the first time. Once you turn on Pear Desktop's API server and click Allow in Pear Desktop, Lyrimuse can tell music videos and podcasts apart and prepare lyrics for the next few songs. The other players need nothing. Settings shows the current state of each. VLC needs Automation only for its volume and for its playback buttons while another app holds Now Playing. VLC's shuffle and repeat buttons, and reading its playlist to fetch upcoming lyrics, work only if Lyrimuse already has Accessibility.
+Apple Music, Spotify, Kaset, VOX, Swinsian and Audirvana need Automation permission to read what is playing. QQ Music, Kuwo, NetEase Cloud Music and Kugou need Full Disk Access for their saved lyrics and queues, and Soda Music, VOX and Cog for their queues; Kuwo also needs it for its favorites and local artwork. Apple Podcasts needs it to show episode transcripts word by word. Progress calibration for Amazon Music, Pine Player, Cog and IINA, Pine Player's playlist, the shuffle, repeat and like buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, Any Listen and IINA, the volume of foobar2000 and Cog, and the playback buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen and IINA while another app holds Now Playing need Accessibility. Web players need Automation for the browser and its Allow JavaScript from Apple Events option. Serato DJ needs Local Network access the first time. Once you turn on Pear Desktop's API server and click Allow in Pear Desktop, Lyrimuse can tell music videos and podcasts apart and prepare lyrics for the next few songs. Once you turn on Stream Deck under Connections in ytm-rs's settings, Lyrimuse can read and set its shuffle, repeat, like and volume, and its timing gets more accurate. The other players need nothing. Settings shows the current state of each. VLC needs Automation only for its volume and for its playback buttons while another app holds Now Playing. VLC's shuffle and repeat buttons, and reading its playlist to fetch upcoming lyrics, work only if Lyrimuse already has Accessibility.
 
 - Settings: Player › Permissions & Services › Automation Permission
 - Settings: Player › Permissions & Services › Full Disk Access
 - Settings: Player › Permissions & Services › Accessibility
 - Settings: Player › Permissions & Services › Pear Desktop API
+- Settings: Player › Permissions & Services › ytm-rs API
 
 <a id="feature-controls"></a>
 
 ### Playback controls and seeking
 
-Play, pause, skip and drag the progress bar from the lyrics window or the expanded notch. Shuffle, repeat, like and volume depend on the player: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, IINA, Any Listen, VLC and YouTube Music in a browser each support some or all of them, and NetEase Cloud Music, Kugou Music, Soda Music, LX Music and MyGo Music have like, with LX Music volume too once Open API is on in its settings. Play, pause, skipping and like can have global shortcuts. While something like a browser video holds Now Playing, play, pause and skipping for QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen and IINA go through their own menus or play bar, and seeking isn't available. For VLC they go through its AppleScript instead.
+Play, pause, skip and drag the progress bar from the lyrics window or the expanded notch. Shuffle, repeat, like and volume depend on the player: Apple Music, Spotify, Kaset, QQ Music, Kuwo Music, Amazon Music, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, Pear Desktop, ytm-rs, IINA, Any Listen, VLC and YouTube Music in a browser each support some or all of them, and NetEase Cloud Music, Kugou Music, Soda Music, LX Music and MyGo Music have like, with LX Music volume too once Open API is on in its settings. Play, pause, skipping and like can have global shortcuts. While something like a browser video holds Now Playing, play, pause and skipping for QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, Any Listen and IINA go through their own menus or play bar, and seeking isn't available. For VLC they go through its AppleScript instead.
 
 - Settings: Lyrics Display › Notch › Expanded › Show Playback Controls
 - Settings: Keyboard Shortcuts › Play/Pause
@@ -1018,7 +1019,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 381 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 382 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1078,6 +1079,7 @@ Every setting in the Settings window, by where it lives: 381 in all. Type a name
 - **Accessibility**
 - **LX Music Open API**: Lyrimuse reads LX Music’s playback position and adjusts its volume through this API
 - **Pear Desktop API**: Lyrimuse reads the current song’s ID and type and the play queue from Pear Desktop through this API
+- **ytm-rs API**: Lyrimuse reads ytm-rs’s playback state and controls shuffle, repeat, favorite and volume through this API
 - **Lyrics Engine**: Reads playback state and fetches lyrics and artwork
 
 ### Player › Launch & Quit

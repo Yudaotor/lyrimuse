@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 )
 
 // ytm-rs 的播放队列:没有脚本字典,对外遥控接口(Stream Deck 用的 WebSocket)默认关、也不给队列,读它设置文件 `app.ron`
@@ -13,8 +15,8 @@ import (
 // 窗口在后台时可能几小时不存:当前这首在快照里对不上就不认、退回同专辑预取。队列就是播放顺序(随机时另存一份
 // 原顺序用来还原),循环档在同一个文件的 `repeat` 键。开着「放 MV 的歌曲版」(`play_songs`)、没开「显示视频」(`show_video`)
 // 时 MV 那一格(`music_video`)放的是配对的歌曲版、歌名事先不知道,跳过不预取;上传的视频(`video`)照自己的名字放。
-// 快照只存当前这首前 50、后 150 首(ytm-rs `SAVED_BEFORE` / `SAVED_AFTER`)。videoId 不交出去:交了解析时会按它问
-// YouTube Music(是不是播客单集、原名署名),这是新的对外请求。见 02 章决策 352。
+// 快照只存当前这首前 50、后 150 首(ytm-rs `SAVED_BEFORE` / `SAVED_AFTER`)。见 02 章决策 352。
+// 当前这首的 videoId 也从快照认(ytmRsVideoIDFor),只用引擎看到这一首之后才存的快照。见 02 章决策 354。
 
 // ytmRsDataDirOverride:测试用,非空时代替 `~/Library/Application Support/ytm-rs`。
 var ytmRsDataDirOverride string
@@ -37,6 +39,7 @@ type ytmRsSession struct {
 }
 
 type ytmRsTrack struct {
+	ID      string `json:"id"`
 	Title   string `json:"title"`
 	Artists []struct {
 		Name string `json:"name"`
@@ -152,6 +155,65 @@ func ytmRsUpcomingFrom(s ytmRsSettings, artist, title string, n int) ([]upcoming
 		return nil, false
 	}
 	return out, true
+}
+
+// ytmRsVideoIDFrom:快照里当前这首的 videoId。只看快照记的序号那一格:它真在放的另一版(`playing_as`:MV 配对的歌曲版、
+// 歌曲配对的视频)记了就按那一版,没记按那一格本身;歌名歌手跟播放器报的对不上、id 不是 videoId 的形状都为空。
+// 不在队列里按名字找:同名的另一版 id 不同。纯函数,单测覆盖。
+func ytmRsVideoIDFrom(s ytmRsSettings, artist, title string) string {
+	i := s.session.Index
+	if i == nil || *i < 0 || *i >= len(s.session.Queue) {
+		return ""
+	}
+	t := s.session.Queue[*i]
+	if s.session.PlayingAs != nil {
+		t = *s.session.PlayingAs
+	}
+	if !ytmRsSameSong(t, artist, title) || youtubeMusicWatchURL(t.ID) == "" {
+		return ""
+	}
+	return t.ID
+}
+
+var (
+	ytmRsVideoMu sync.Mutex
+	// ytmRsVideoMemo:播放器报的这一首(key)从哪一刻起看到的(since)、读过的快照是哪一次存的(mtime)、认出来的 videoId。
+	ytmRsVideoMemo struct {
+		key          string
+		since, mtime time.Time
+		id           string
+	}
+)
+
+// ytmRsVideoIDFor:ytm-rs 这一首的 videoId,从它存的会话快照认(ytmRsVideoIDFrom);App 没带来时用(歌曲版的封面里没有
+// videoId)。只用引擎看到这一首之后才存的快照:它约 30 秒存一次、窗口在后台不重画时可能几小时不存,旧快照记的序号是当时
+// 那首。认出来就记到换歌为止;没认出来的,快照没再存过就不重读。
+func ytmRsVideoIDFor(artist, title string, now time.Time) string {
+	key := artist + "\x00" + title
+	ytmRsVideoMu.Lock()
+	defer ytmRsVideoMu.Unlock()
+	m := &ytmRsVideoMemo
+	if m.key != key {
+		m.key, m.since, m.mtime, m.id = key, now, time.Time{}, ""
+	}
+	if m.id != "" {
+		return m.id
+	}
+	dir := ytmRsDataDir()
+	if dir == "" {
+		return ""
+	}
+	info, err := os.Stat(filepath.Join(dir, "app.ron"))
+	if err != nil || info.ModTime().Before(m.since) || info.ModTime().Equal(m.mtime) {
+		return ""
+	}
+	m.mtime = info.ModTime()
+	s, ok := ytmRsReadSettings()
+	if !ok {
+		return ""
+	}
+	m.id = ytmRsVideoIDFrom(s, artist, title)
+	return m.id
 }
 
 // ytmRsSavedWhole:快照存的是不是整条队列:记的序号小于 50(从真开头存起),当前之后不满 150 首(存到了真末尾)。

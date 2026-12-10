@@ -212,6 +212,7 @@
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse bir disk görüntüsünden çalışıyor";
 "Lyrimuse 现已支持简体中文" = "Lyrimuse artık Türkçe olarak kullanılabilir";
 "Lyrimuse 通过此接口读取 Pear Desktop 当前歌曲的 ID、类型和播放队列" = "Lyrimuse bu API üzerinden Pear Desktop’tan geçerli parçanın kimliğini, türünü ve çalma sırasını okur";
+"Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量" = "Lyrimuse, ytm-rs’in çalma durumunu bu API üzerinden okur; karıştırma, yineleme, beğenme ve ses yüksekliğini denetler";
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse, LX Music’in çalma konumunu bu API üzerinden okur ve ses yüksekliğini ayarlar";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse’un eşzamanlı şarkı sözlerini gösterebilmesi için çalarlarda ve tarayıcılarda çalan parçayı okuması gerekir";
 "MV" = "Video Klip";
@@ -296,6 +297,7 @@
 "mode 可选 list、shuffle、repeat-all、repeat-one" = "mode şunlardan biri olabilir: list, shuffle, repeat-all, repeat-one";
 "ms 单位为毫秒，正值提前、负值延后，范围为 ±10000" = "ms milisaniye cinsindendir: pozitif değer sözleri öne, negatif değer geriye alır; aralık ±10000";
 "overlay、notch、menubar 设为 1 表示显示、0 表示隐藏，仅需包含要更改的参数" = "Göstermek için overlay, notch veya menubar değerini 1, gizlemek için 0 yapın; yalnızca değiştirilecek parametreleri ekleyin";
+"ytm-rs 接口" = "ytm-rs API";
 "—《%1$@》%2$@" = "— “%1$@” %2$@";
 "⌘S 保存 · Esc 放弃" = "⌘S Kaydet · Esc Vazgeç";
 "⌘S 保存 · Esc 放弃 · ↑↓ 换句" = "⌘S Kaydet · Esc Vazgeç · ↑↓ Satır değiştir";
@@ -993,6 +995,7 @@
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/apps adresinde bir uygulama oluşturun (From scratch) ve çalışma alanınızı seçin. “Incoming Webhooks” özelliğini açın, “Add New Webhook” düğmesini tıklayıp gönderilecek kanalı seçin, yetkilendirdikten sonra Webhook URL’sini kopyalayın";
 "在 iCloud 中发现 Lyrimuse 备份" = "iCloud’da Lyrimuse yedeği bulundu";
 "在 iPhone 上安装 Bark App，首页即显示专属推送地址，拷贝后粘贴到此处即可，无需额外设置" = "iPhone’unuza Bark uygulamasını yükleyin; ana ekranında size özel anlık bildirim URL’si gösterilir. Kopyalayıp buraya yapıştırmanız yeterli, başka ayar gerekmez";
+"在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」" = "ytm-rs’in “Ayarlar” bölümünde “Bağlantılar”ı bulun ve “Stream Deck”i açın";
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "%1$@ uygulamasında çalarken %2$@ şarkı sözleri kullanılır (%3$@ sn erken)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "%1$@ uygulamasında çalarken %2$@ şarkı sözleri kullanılır (%3$@ sn geç)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "“Skroplanacak Çalarlar” listesinde Spotify’ın işaretini kaldırır. Telefon gibi diğer aygıtlarda dinlenen Spotify parçaları yine kaydedilir";
@@ -1286,6 +1289,7 @@
 "已开启" = "Açık";
 "已开启 %@ / %@" = "%@ / %@ açık";
 "已开启 · 暂时连不上，请确认 Pear Desktop 正在运行" = "Açık · Şu an bağlanılamıyor, Pear Desktop’un çalıştığından emin olun";
+"已开启 · 暂时连不上，请确认 ytm-rs 正在运行" = "Açık · Şu an bağlanılamıyor, ytm-rs’in çalıştığından emin olun";
 "已开启「隐藏歌曲信息」" = "“Parça Bilgilerini Gizle” açık";
 "已开启「隐藏歌曲信息」，与歌曲相关的选项暂不生效" = "“Parça Bilgilerini Gizle” açık; parçayla ilgili seçenekler şimdilik etkisiz";
 "已恢复 %d 个歌词文件（新增 %d、覆盖 %d）" = "%d şarkı sözü dosyası geri yüklendi (%d eklendi, %d üzerine yazıldı)";
@@ -1552,6 +1556,7 @@
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "ListenBrainz web sitesini açar: Spotify bölümünde Disable’ı seçip kaydedin. Bundan sonra yalnızca bu Mac’te çalınan Spotify parçaları gönderilir";
 "打开 Pear Desktop" = "Pear Desktop’u Aç";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "sct.ftqq.com adresine gidin ve WeChat ile QR kodu tarayarak giriş yapın; SendKey ana sayfada görünür. Tam URL https://sctapi.ftqq.com/SendKey’iniz.send biçimindedir; bu tam adresi yukarıya yapıştırın";
+"打开 ytm-rs" = "ytm-rs’i Aç";
 "打开/收起菜单栏面板" = "Menü Çubuğu Panelini Aç/Kapat";
 "打开「%@」设置" = "“%@” ayarlarını aç";
 "打开备份文件夹" = "Yedek Klasörünü Aç";
@@ -2066,6 +2071,7 @@
 "未展开时显示播放进度" = "Genişletilmemişken çalma ilerlemesini gösterir";
 "未应答" = "Yanıt yok";
 "未开启" = "Kapalı";
+"未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" = "Kapalı · Karıştırma, yineleme, beğenme ve ses yüksekliği ile daha doğru zamanlama için açın";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Kapalı · Daha doğru zamanlama ve LX Music ses denetimi için açın";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Kapalı · Açarsanız müzik videoları ve podcast’ler tanınır, sonraki parçaların sözleri önceden hazırlanır";
 "未开通 Pro" = "Pro yok";

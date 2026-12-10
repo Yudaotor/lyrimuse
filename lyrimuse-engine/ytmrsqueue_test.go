@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // ytmRsTestRON 拼一份 eframe 存法的 app.ron:session 是 JSON 文本按 Rust 规则转义后的字符串。
@@ -182,5 +183,151 @@ func TestYtmRsUpcomingRepeatAllOnlyWrapsWholeQueue(t *testing.T) {
 		if got := ytmRsSavedWhole(ytmRsSession{Index: c.index}, c.size); got != c.whole {
 			t.Errorf("ytmRsSavedWhole(size %d, index %v) = %v, want %v", c.size, c.index, got, c.whole)
 		}
+	}
+}
+
+// 当前这首的 videoId 只看快照记的序号那一格:真在放的另一版(playing_as)记了按那一版,没记按那一格;对不上、不是 videoId 形状的为空。
+func TestYtmRsVideoIDFromSession(t *testing.T) {
+	s, ok := ytmRsParseSettings(ytmRsTestRON(ytmRsTestSession, "off", "1"))
+	if !ok {
+		t.Fatal("session did not parse")
+	}
+	if got := ytmRsVideoIDFrom(s, "Kenny Loggins", `Footloose (From "Footloose" Soundtrack)`); got != "cZci6M4e0WE" {
+		t.Errorf("playing_as wins over the listed slot: %q", got)
+	}
+	if got := ytmRsVideoIDFrom(s, "Taylor Swift", "Taylor’s Song"); got != "" {
+		t.Errorf("a song listed away from the current index must not be used: %q", got)
+	}
+	s.session.PlayingAs = nil
+	if got := ytmRsVideoIDFrom(s, "Kenny Loggins", "Footloose (Official Video)"); got != "ltrMfT4Qz5Y" {
+		t.Errorf("listed slot: %q", got)
+	}
+	if got := ytmRsVideoIDFrom(s, "Daft Punk, Pharrell Williams", "Get Lucky (feat. Pharrell Williams and Nile Rodgers)"); got != "" {
+		t.Errorf("index points elsewhere: %q", got)
+	}
+	one := 1
+	s.session.Index = &one
+	if got := ytmRsVideoIDFrom(s, "Daft Punk, Pharrell Williams", "Get Lucky (feat. Pharrell Williams and Nile Rodgers)"); got != "aaaaaaaaaaa" {
+		t.Errorf("index 1: %q", got)
+	}
+	s.session.Queue[1].ID = "x1"
+	if got := ytmRsVideoIDFrom(s, "Daft Punk, Pharrell Williams", "Get Lucky (feat. Pharrell Williams and Nile Rodgers)"); got != "" {
+		t.Errorf("an id that is not a videoId must not be used: %q", got)
+	}
+	for _, bad := range []int{-1, 4} {
+		bad := bad
+		s.session.Index = &bad
+		if got := ytmRsVideoIDFrom(s, "Kenny Loggins", "Footloose (Official Video)"); got != "" {
+			t.Errorf("index %d out of range: %q", bad, got)
+		}
+	}
+	s.session.Index = nil
+	if got := ytmRsVideoIDFrom(s, "Kenny Loggins", "Footloose (Official Video)"); got != "" {
+		t.Errorf("no index: %q", got)
+	}
+}
+
+// 只用引擎看到这一首之后才存的快照;认出来记到换歌为止;没认出来的,快照没再存过不重读。
+func TestYtmRsVideoIDForNeedsSnapshotSavedAfterTrackSeen(t *testing.T) {
+	dir := t.TempDir()
+	old := ytmRsDataDirOverride
+	ytmRsDataDirOverride = dir
+	ytmRsVideoMemo.key = ""
+	t.Cleanup(func() { ytmRsDataDirOverride, ytmRsVideoMemo.key = old, "" })
+	file := filepath.Join(dir, "app.ron")
+	write := func(session string, at time.Time) {
+		t.Helper()
+		if err := os.WriteFile(file, []byte(ytmRsTestRON(session, "off", "1")), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(file, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const artist, title = "Daft Punk, Pharrell Williams", "Get Lucky (feat. Pharrell Williams and Nile Rodgers)"
+	current := strings.Replace(ytmRsTestSession, `"index":0`, `"index":1`, 1)
+	current = current[:strings.Index(current, `,"playing_as"`)] + "}"
+	base := time.Unix(1_800_000_000, 0)
+	if got := ytmRsVideoIDFor(artist, title, base); got != "" {
+		t.Errorf("no app.ron: %q", got)
+	}
+	write(current, base.Add(-time.Second))
+	if got := ytmRsVideoIDFor(artist, title, base.Add(time.Second)); got != "" {
+		t.Errorf("a snapshot saved before this song was seen must not be used: %q", got)
+	}
+	// 之后存的那份序号还指着别的歌:不认;同一次存的不重读(内容换了、时刻没变)。
+	write(ytmRsTestSession, base.Add(5*time.Second))
+	if got := ytmRsVideoIDFor(artist, title, base.Add(6*time.Second)); got != "" {
+		t.Errorf("index points at another song: %q", got)
+	}
+	write(current, base.Add(5*time.Second))
+	if got := ytmRsVideoIDFor(artist, title, base.Add(7*time.Second)); got != "" {
+		t.Errorf("an unchanged snapshot must not be read again: %q", got)
+	}
+	write(current, base.Add(30*time.Second))
+	if got := ytmRsVideoIDFor(artist, title, base.Add(31*time.Second)); got != "aaaaaaaaaaa" {
+		t.Errorf("fresh snapshot: %q", got)
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if got := ytmRsVideoIDFor(artist, title, base.Add(40*time.Second)); got != "aaaaaaaaaaa" {
+		t.Errorf("a recognised id stays until the song changes: %q", got)
+	}
+	// 换歌重新起算:换歌之前存的快照哪怕序号正好对得上也不用。
+	write(ytmRsTestSession[:strings.Index(ytmRsTestSession, `,"playing_as"`)]+"}", base.Add(45*time.Second))
+	if got := ytmRsVideoIDFor("Kenny Loggins", "Footloose (Official Video)", base.Add(50*time.Second)); got != "" {
+		t.Errorf("song changed after the snapshot was saved: %q", got)
+	}
+	if got := ytmRsVideoIDFor(artist, title, base.Add(51*time.Second)); got != "" {
+		t.Errorf("the memo must not outlive a song change: %q", got)
+	}
+}
+
+// ytm-rs 跟 Kaset、Pear 同走按 videoId 的那几条路;App 没带来 id 时轮询按会话快照认。
+func TestYtmRsVideoIDWiring(t *testing.T) {
+	if youtubeMusicClient(ytmRsBundleID) || !carriesYouTubeMusicVideoID(ytmRsBundleID) {
+		t.Error("ytm-rs brings a videoId but stays out of the paths that fetch by it")
+	}
+	t.Cleanup(func() { noteKasetCurrentTrack("", "", "", "") })
+	noteKasetCurrentTrack(ytmRsBundleID, "a-ha", "Take On Me (Official Video)", "djV11Xbc914")
+	if got := notedVideoIDFor(ytmRsBundleID, "a-ha", "Take On Me"); got != "djV11Xbc914" {
+		t.Errorf("videoId for the current ytm-rs song: %q", got)
+	}
+	if got := notedVideoIDFor(ytmRsBundleID, "a-ha", "The Sun Always Shines on T.V."); got != "" {
+		t.Errorf("another song must not get the noted videoId: %q", got)
+	}
+	if got := notedVideoIDFor(ytmRsBundleID, "Weezer", "Take On Me"); got != "" {
+		t.Errorf("the same title by another artist must not get the noted videoId: %q", got)
+	}
+	if got := kasetVideoIDFor(ytmRsBundleID, "a-ha", "Take On Me"); got != "" {
+		t.Errorf("album and lyric paths must not see a ytm-rs videoId: %q", got)
+	}
+	noteKasetCurrentTrack(pearDesktopBundleID, "a-ha", "Take On Me", "djV11Xbc914")
+	if got := kasetVideoIDFor(pearDesktopBundleID, "a-ha", "Take On Me"); got != "djV11Xbc914" {
+		t.Errorf("Pear keeps the full videoId path: %q", got)
+	}
+	noteKasetCurrentTrack(spotifyBundleID, "a-ha", "Take On Me", "djV11Xbc914")
+	if got := notedVideoIDFor(spotifyBundleID, "a-ha", "Take On Me"); got != "" {
+		t.Errorf("players without a videoId must not keep one: %q", got)
+	}
+	noteKasetCurrentTrack(ytmRsBundleID, "a-ha", "Take On Me (Official Video)", "djV11Xbc914")
+	gate, err := os.ReadFile("enrich.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !containsCode(string(gate), "if kasetPodcastEpisodeCached(notedVideoIDFor(bundleID, artist, title)) {\n\t\treturn nil\n\t}") {
+		t.Error("the podcast gate must cover every player that brings a videoId")
+	}
+	if got := youtubeMusicTrackURLFor(ytmRsBundleID, "a-ha", "Take On Me"); got != "https://music.youtube.com/watch?v=djV11Xbc914" {
+		t.Errorf("song page: %q", got)
+	}
+	src, err := os.ReadFile("poller.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire := "videoID := t.youtubeMusicVideoID\n\tif videoID == \"\" && p.cur.Bundle == ytmRsBundleID {\n\t\tvideoID = ytmRsVideoIDFor(p.cur.Artist, p.cur.Title, time.Now())\n\t}\n\tnoteKasetCurrentTrack(p.cur.Bundle, p.cur.Artist, p.cur.Title, videoID)"
+	if !containsCode(string(src), wire) {
+		t.Error("poller must fall back to the saved session only when the app brought no videoId")
 	}
 }

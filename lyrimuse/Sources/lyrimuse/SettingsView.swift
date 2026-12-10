@@ -5730,6 +5730,9 @@ private struct PlayerSettingsTab: View {
     @State private var pearLink: PearDesktopAPI.Link = .off
     @State private var pearConfig: PearDesktopAPI.Config?
     @State private var showsPearAPIGuide = false
+    /// ytm-rs 遥控接口那一行:开没开、连不连得上(`YtmRsRemote.link`)。
+    @State private var ytmRsLink: YtmRsRemote.Link = .off
+    @State private var showsYtmRsRemoteGuide = false
     @State private var isTogglingEngineService = false
     // 只在"这次点了启用、结果没启动起来"时才为真,切走这个 tab 就清掉,不会把上一次失败的
     // 提示留着误导下一次操作。没有它的话,点"启用"失败后前台只会看到红叉+"未运行",跟从没
@@ -7056,6 +7059,8 @@ private struct PlayerSettingsTab: View {
             && InstalledPlayersCache.current().contains(.lxMusic)
         let showsPearAPI = (stores.players.contains(.pearDesktop) || stores.players.contains(.auto))
             && InstalledPlayersCache.current().contains(.pearDesktop)
+        let showsYtmRsRemote = (stores.players.contains(.ytmRs) || stores.players.contains(.auto))
+            && InstalledPlayersCache.current().contains(.ytmRs)
         let permissionRows = !automationTargets.isEmpty || !diskTargets.isEmpty || !accessibilityTargets.isEmpty
         return SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("权限与服务")) {
@@ -7069,7 +7074,8 @@ private struct PlayerSettingsTab: View {
             accessibilityRows(accessibilityTargets, afterRows: !automationTargets.isEmpty || !diskTargets.isEmpty)
             lxOpenAPIRows(showsLXOpenAPI, afterRows: permissionRows)
             pearAPIRows(showsPearAPI, afterRows: permissionRows || showsLXOpenAPI)
-            if permissionRows || showsLXOpenAPI || showsPearAPI {
+            ytmRsRemoteRows(showsYtmRsRemote, afterRows: permissionRows || showsLXOpenAPI || showsPearAPI)
+            if permissionRows || showsLXOpenAPI || showsPearAPI || showsYtmRsRemote {
                 CardDivider()
             }
             engineRows
@@ -7082,6 +7088,7 @@ private struct PlayerSettingsTab: View {
             if !accessibilityTargets.isEmpty { accessibility.refresh() }
             if showsLXOpenAPI { lxOpenAPIConfig = LXMusicOpenAPI.shared.currentConfig() }
             if showsPearAPI { refreshPearAPI() }
+            if showsYtmRsRemote { refreshYtmRsRemote() }
             refreshEngineState()
             refreshEngineVersionCheck()
             refreshEngineFolderFindings()
@@ -7101,6 +7108,7 @@ private struct PlayerSettingsTab: View {
                 let config = LXMusicOpenAPI.shared.currentConfig()
                 if config != lxOpenAPIConfig { lxOpenAPIConfig = config }
             }
+            if showsYtmRsRemote { refreshYtmRsRemote() }
             if showsPearAPI { refreshPearAPI() }
             // 用户在系统设置里打开「允许在后台」时引擎状态不变、下面那条 onReceive 不触发,只能跟着这一拍重查。
             refreshEngineBackgroundItem()
@@ -7292,6 +7300,41 @@ private struct PlayerSettingsTab: View {
                     Text(L10n.t("已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func refreshYtmRsRemote() {
+        let link = YtmRsRemote.shared.link()
+        if link != ytmRsLink { ytmRsLink = link }
+    }
+
+    /// ytm-rs 的遥控接口(在它「设置 › 连接」里打开 Stream Deck 那一项):开了能读写随机、循环、喜欢和音量,进度按它报的校准。
+    /// 不是权限、不开也照常能用,所以没开时灰着、不算故障,侧栏不报。选了 ytm-rs(或自动识别)、本机装了才出现。见 02 章决策 354。
+    @ViewBuilder
+    private func ytmRsRemoteRows(_ shows: Bool, afterRows: Bool) -> some View {
+        if shows {
+            let link = ytmRsLink
+            if afterRows { CardDivider() }
+            SettingsRow(
+                icon: link == .connected ? "checkmark.circle.fill" : "minus.circle.fill",
+                iconTint: link == .connected ? .green : .secondary,
+                title: L10n.t("ytm-rs 接口"),
+                subtitle: {
+                    switch link {
+                    case .off: return L10n.t("未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确")
+                    case .unreachable: return L10n.t("已开启 · 暂时连不上，请确认 ytm-rs 正在运行")
+                    case .connected: return L10n.t("已连接")
+                    }
+                }(),
+                help: L10n.t("Lyrimuse 通过此接口读取 ytm-rs 的播放状态，并控制随机、循环、喜欢和音量")
+            ) {
+                if link == .off {
+                    Button(L10n.t("开启方法")) { showsYtmRsRemoteGuide = true }
+                        .popover(isPresented: $showsYtmRsRemoteGuide, arrowEdge: .bottom) {
+                            YtmRsRemoteGuide { showsYtmRsRemoteGuide = false }
+                        }
                 }
             }
         }
@@ -8725,6 +8768,28 @@ private struct PearAPIGuide: View {
             .fixedSize(horizontal: false, vertical: true)
             Button(L10n.t("打开 Pear Desktop")) {
                 if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: PlaybackPlayer.pearDesktop.bundleIdentifier) {
+                    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+                }
+                dismiss()
+            }
+            .settingsGlassButtons()
+        }
+        .padding(14)
+        .frame(width: 300, alignment: .leading)
+    }
+}
+
+/// 「开启方法」那个气泡:在 ytm-rs 里要点的一步(分区名取自 ytm-rs 自己的界面),和一颗把它拉到前台的键。
+private struct YtmRsRemoteGuide: View {
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.t("在 ytm-rs 的「设置」中找到「连接」，打开「Stream Deck」"))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(L10n.t("打开 ytm-rs")) {
+                if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: PlaybackPlayer.ytmRs.bundleIdentifier) {
                     NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
                 }
                 dismiss()

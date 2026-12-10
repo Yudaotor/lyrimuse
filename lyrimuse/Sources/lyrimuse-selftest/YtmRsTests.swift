@@ -133,4 +133,5 @@ func runYtmRsTests() {
         expectEqual(PlaybackPlayer.ytmRs.needsAutomationPermission || PlaybackPlayer.ytmRs.needsFullDiskAccess
                         || PlaybackPlayer.ytmRs.needsAccessibilityPermission, false, "ytm-rs: 不要任何权限(只读系统会话)")
     }
+    checkYtmRsRemote()
 }

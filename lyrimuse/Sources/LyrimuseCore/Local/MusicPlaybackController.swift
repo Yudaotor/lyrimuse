@@ -416,14 +416,15 @@ public enum MusicPlaybackController {
     /// 音量读它窗口里的滑块、按它「Control」菜单里的 Volume Up / Down 逐下调(`CogVolume`);IINA 只有两种循环,读菜单的勾、按它音乐模式
     /// 窗口里的循环键(`IINAControls`),随机读不出、音量写不进,不接;any-listen 的播放顺序读它的 config.json、按它网页播放条上的
     /// 播放顺序键写(`AnyListenControls`),音量只读(`PlaybackCoordinator` 里灰着的音量胶囊);VLC 的音量走脚本的 `audio volume`,
-    /// 随机、两种循环按它菜单栏「播放」里的三项(`VLCMenuControl`,已有辅助功能权限才读得到)。网易云、酷狗等没有
+    /// 随机、两种循环按它菜单栏「播放」里的三项(`VLCMenuControl`,已有辅助功能权限才读得到);ytm-rs 开着遥控接口时有随机、
+    /// 两种循环和音量(`YtmRsRemote`)。网易云、酷狗等没有
     /// .sdef(不可脚本化),而
     /// media-control 走的系统级 MediaRemote 只有播放控制 —— 对它们只能不显示这些控件(各家实测见 07 章决策 130)。
     public static func supportsExtendedControls(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .spotify || player == .kaset || player == .qqMusic || player == .amazonMusic
             || player == .reamp || player == .lxMusic || player == .vox || player == .pinePlayer || player == .foobar2000
             || player == .pearDesktop || player == .swinsian || player == .plexamp || player == .audirvana || player == .kuwo
-            || player == .cog || player == .iina || player == .anyListen || player == .vlc
+            || player == .cog || player == .iina || player == .anyListen || player == .vlc || player == .ytmRs
     }
 
     /// 这个播放器的循环档位里有没有「单曲循环」。见 MusicPlaybackMode.nextRepeat。
@@ -431,15 +432,17 @@ public enum MusicPlaybackController {
         player == .appleMusic || player == .kaset || player == .qqMusic || player == .amazonMusic || player == .vox
             || player == .pinePlayer || player == .foobar2000 || player == .pearDesktop || player == .swinsian || player == .plexamp
             || player == .audirvana || player == .kuwo || player == .cog || player == .iina || player == .anyListen || player == .vlc
+            || player == .ytmRs
     }
 
     /// 这个播放器有没有「喜欢」:Apple Music(收藏)、Kaset(YouTube Music 的赞)、QQ 音乐、网易云音乐和酷狗音乐(菜单栏「喜欢歌曲」)、
     /// Amazon Music(加进资料库)、汽水音乐(底部播放条那颗心)、洛雪音乐(「我的收藏」)、Pear Desktop(本机接口的赞)、
-    /// MyGo Music(本机曲目的喜欢,插件音源读不到、不显示)、酷我音乐(「我喜欢听」)、any-listen(「我喜欢」列表,按它播放条上的收藏键写)。
+    /// MyGo Music(本机曲目的喜欢,插件音源读不到、不显示)、酷我音乐(「我喜欢听」)、any-listen(「我喜欢」列表,按它播放条上的收藏键写)、
+    /// ytm-rs(遥控接口的赞,开着才有)。
     public static func supportsFavorite(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .kaset || player == .qqMusic || player == .netease || player == .kugou
             || player == .amazonMusic || player == .soda || player == .lxMusic || player == .pearDesktop || player == .mygoMusic
-            || player == .kuwo || player == .anyListen
+            || player == .kuwo || player == .anyListen || player == .ytmRs
     }
 
     /// 「喜欢」不走脚本接口、读的是别处的播放器:菜单栏那一项(`MenuTitleFavorite`,酷狗是播放条那颗心)、Amazon 的日志加资料库、
@@ -452,16 +455,16 @@ public enum MusicPlaybackController {
             || player == .mygoMusic || player == .kuwo || player == .anyListen
     }
 
-    /// 按了「喜欢」没生效(没登录等)这一首藏起心、不再按:上面那几家,加上 Pear Desktop(登出后本机接口照报没赞、赞的请求不理)。
-    /// 见 07 章决策 147、193。
+    /// 按了「喜欢」没生效(没登录等)这一首藏起心、不再按:上面那几家,加上 Pear Desktop(登出后本机接口照报没赞、赞的请求不理)
+    /// 和 ytm-rs(没登录时遥控接口的赞同样不理)。见 07 章决策 147、193。
     public static func hidesFavoriteWhenWriteIgnored(_ player: PlaybackPlayer) -> Bool {
-        favoriteSettlesAfterTrackChange(player) || player == .pearDesktop
+        favoriteSettlesAfterTrackChange(player) || player == .pearDesktop || player == .ytmRs
     }
 
-    /// 快捷键「喜欢」等写入有了结果再提示:写入是本机接口一来一回、几毫秒就知道成没成的(Pear Desktop),没成提示不支持。
+    /// 快捷键「喜欢」等写入有了结果再提示:写入是本机接口一来一回、几毫秒就知道成没成的(Pear Desktop、ytm-rs),没成提示不支持。
     /// 其余照旧先提示,写入要等标题翻、等滞后的不拖慢提示。见 07 章决策 193。
     public static func shortcutAwaitsFavoriteWrite(_ player: PlaybackPlayer) -> Bool {
-        player == .pearDesktop
+        player == .pearDesktop || player == .ytmRs
     }
 
     /// 换歌后多久那份状态才算换成了新那首的。
@@ -511,6 +514,7 @@ public enum MusicPlaybackController {
         case .mygoMusic: return MyGoFavoriteControl.readFavorited()
         case .kuwo: return KuwoFavoriteControl.readFavorited()
         case .anyListen: return AnyListenControls.canWrite ? AnyListenPlayerInfo.readFavorited() : nil
+        case .ytmRs: return YtmRsRemote.shared.liked()
         default: return nil
         }
     }
@@ -549,6 +553,8 @@ public enum MusicPlaybackController {
             return KuwoFavoriteControl.setFavorited(value)
         case .anyListen:
             return AnyListenControls.setFavorited(value)
+        case .ytmRs:
+            return YtmRsRemote.shared.setLiked(value)
         default:
             return false
         }
@@ -1009,6 +1015,10 @@ public enum MusicPlaybackController {
             // 随机、循环、音量和赞只有用户打开了它的本机接口才有(`PearDesktopAPI`)。
             return ExtendedControlsState(favorited: includeFavorited ? PearDesktopAPI.shared.liked() : nil,
                                          mode: PearDesktopAPI.shared.playbackMode(), volume: PearDesktopAPI.shared.volume())
+        case .ytmRs:
+            // 随机、循环、音量和赞只有用户打开了它的遥控接口才有(`YtmRsRemote`)。
+            return ExtendedControlsState(favorited: includeFavorited ? YtmRsRemote.shared.liked() : nil,
+                                         mode: YtmRsRemote.shared.playbackMode(), volume: YtmRsRemote.shared.volume())
         // 其余播放器一律没有这些控件 —— 它们的 .app 里根本没有 .sdef(不可脚本化),
         // 而 media-control 走的系统级 MediaRemote 只有播放控制、没有音量和模式的概念。
         // 写成 default 而不是逐个列举,是为了让「接一个新播放器」只需要改
@@ -1144,6 +1154,8 @@ public enum MusicPlaybackController {
             return nil
         case .pearDesktop:
             return PearDesktopAPI.shared.playbackMode()
+        case .ytmRs:
+            return YtmRsRemote.shared.playbackMode()
         case .anyListen:
             guard AnyListenControls.canWrite else { return nil }
             return AnyListenPlayerInfo.currentSettings()?.mode.map { PlaybackModeState(mode: $0, options: AnyListenPlayerInfo.modeOptions) }
@@ -1249,6 +1261,8 @@ public enum MusicPlaybackController {
             return false
         case .pearDesktop:
             return PearDesktopAPI.shared.setPlaybackMode(mode)
+        case .ytmRs:
+            return YtmRsRemote.shared.setPlaybackMode(mode)
         case .anyListen:
             return AnyListenControls.setMode(mode)
         default: // 同上:没有可写 AppleScript 属性的播放器一律落这里。
@@ -1307,6 +1321,8 @@ public enum MusicPlaybackController {
             return LXMusicOpenAPI.shared.currentState().flatMap(LXMusicOpenAPI.volumePercent)
         case .pearDesktop: // 本机接口开着才有,按它播放条滑块的位置(`PearDesktopAPI.sliderVolume`)。
             return PearDesktopAPI.shared.volume()
+        case .ytmRs: // 遥控接口开着才有。
+            return YtmRsRemote.shared.volume()
         default: // 同上:没有可写 AppleScript 属性的播放器一律落这里。
             return nil
         }
@@ -1352,6 +1368,8 @@ public enum MusicPlaybackController {
             return LXMusicOpenAPI.shared.setVolume(v)
         case .pearDesktop:
             return PearDesktopAPI.shared.setVolume(v)
+        case .ytmRs:
+            return YtmRsRemote.shared.setVolume(v)
         default: // 同上:没有可写 AppleScript 属性的播放器一律落这里。
             return false
         }

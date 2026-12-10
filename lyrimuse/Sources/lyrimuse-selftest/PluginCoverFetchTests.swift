@@ -133,7 +133,8 @@ func runPluginCoverFetchTests() {
                 "Discord 第 4 档里缓存那张经 PresenceCover.cachedCover,自定义来源交的不用")
 
     // 读到封面地址的地方都要按来源名记来路,不然那张图会被当成普通地址直接下载。
-    let exempt: Set<String> = ["LyrimuseCore/Local/NotificationPreview.swift"] // 周报里 Last.fm / ListenBrainz 的专辑图
+    let exempt: Set<String> = ["LyrimuseCore/Local/NotificationPreview.swift", // 周报里 Last.fm / ListenBrainz 的专辑图
+                               "LyrimuseCore/Local/YtmRsRemote.swift"] // ytm-rs 遥控帧里的封面地址只用来取 videoId,不下载
     var unrouted: [String] = []
     if let walker = FileManager.default.enumerator(at: src, includingPropertiesForKeys: nil) {
         for case let file as URL in walker where file.pathExtension == "swift" {
