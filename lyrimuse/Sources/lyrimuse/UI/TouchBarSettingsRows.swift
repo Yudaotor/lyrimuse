@@ -184,7 +184,7 @@ struct TouchBarColorRows: View {
 }
 
 /// 「布局」组:对齐方式,封面、播放控制各自显不显示、摆在歌词哪一边(`TouchBarSide`,两项各管各的,开着那一块才挂左 / 右下拉),
-/// 「⋯」键,展开时隐藏功能栏,以及去系统设置里调功能栏的入口。
+/// 「⋯」键,展开时隐藏功能栏(开着时多一块「隐藏收起键」),以及去系统设置里调功能栏的入口。
 struct TouchBarLayoutRows: View {
     @ObservedObject private var settings = AppSettings.shared
 
@@ -225,6 +225,10 @@ struct TouchBarLayoutRows: View {
                 SettingsToggleTile(icon: "arrow.left.and.right", title: L10n.t("展开时隐藏功能栏"),
                                    help: L10n.t("歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词"),
                                    isOn: $settings.touchBarHidesControlStrip)
+                // 不隐藏功能栏时左端是系统的 ✕,藏不掉,这一块不显示(17 章决策 67)。
+                if settings.touchBarHidesControlStrip {
+                    TouchBarHideCollapseKeyTile()
+                }
             }
             SettingsRowGroup {
                 // 右边那排是系统的功能栏,放哪些按钮由用户在系统设置里调,App 没有接口改。链接带 `TouchBarSettings` 锚点,
@@ -242,6 +246,27 @@ struct TouchBarLayoutRows: View {
         }
         .animation(.default, value: settings.touchBarShowsArtwork)
         .animation(.default, value: settings.touchBarShowsControls)
+        .animation(.default, value: settings.touchBarHidesControlStrip)
+    }
+}
+
+/// 「隐藏收起键」那一块:歌词那一页左端不放收起键。没有别的收起入口(「⋯」键关着、也没录「展开/收起触控栏歌词」快捷键)时
+/// 置灰、小字写缺什么,判据同本体(`TouchBarSlot.hasOtherCollapseRoute`)。
+private struct TouchBarHideCollapseKeyTile: View {
+    @ObservedObject private var settings = AppSettings.shared
+    @State private var hotkeyRecorded = TouchBarCollapseHotkey.isRecorded
+
+    var body: some View {
+        let usable = TouchBarSlot.hasOtherCollapseRoute(showsMoreKey: settings.touchBarShowsMoreKey,
+                                                         hotkeyRecorded: hotkeyRecorded)
+        SettingsToggleTile(icon: "xmark.circle", title: L10n.t("隐藏收起键"),
+                           help: L10n.t("歌词左端不显示收起键，可在「更多」页左端或用快捷键收起"),
+                           detail: usable ? nil : L10n.t("需先显示「更多」按钮或设置展开/收起快捷键"),
+                           isOn: $settings.touchBarHidesCollapseKey)
+            .disabled(!usable)
+            .onReceive(NotificationCenter.default.publisher(for: TouchBarCollapseHotkey.changeNotification)) { _ in
+                hotkeyRecorded = TouchBarCollapseHotkey.isRecorded
+            }
     }
 }
 
@@ -340,7 +365,7 @@ struct TouchBarSidePicker: View {
 
 // MARK: - 恢复默认
 
-/// 「重置 ▾」和抽屉里「恢复默认」共用的动作:四组十九项回到默认值,总开关不动。默认值跟 `AppSettings.init()` 的
+/// 「重置 ▾」和抽屉里「恢复默认」共用的动作:四组二十项回到默认值,总开关不动。默认值跟 `AppSettings.init()` 的
 /// fallback 读同一组常量(`AppSettings.defaultTouchBarXxx`,字号是 Core 的 `TouchBarLyricsStyle.defaultFontSize`)。
 @MainActor
 enum TouchBarStyleDefaults {
@@ -366,6 +391,7 @@ enum TouchBarStyleDefaults {
         settings.touchBarControlsSide = AppSettings.defaultTouchBarControlsSide
         settings.touchBarHidesControlStrip = AppSettings.defaultTouchBarHidesControlStrip
         settings.touchBarShowsMoreKey = AppSettings.defaultTouchBarShowsMoreKey
+        settings.touchBarHidesCollapseKey = AppSettings.defaultTouchBarHidesCollapseKey
         // 「行为」
         settings.touchBarExpandOnPlay = AppSettings.defaultTouchBarExpandOnPlay
         settings.touchBarCollapseWhenPaused = AppSettings.defaultTouchBarCollapseWhenPaused
@@ -480,6 +506,7 @@ struct TouchBarEditorToolbar: View {
             }
             if settings.touchBarShowsMoreKey { parts.append(L10n.t("更多")) }
             if settings.touchBarHidesControlStrip { parts.append(L10n.t("隐藏功能栏")) }
+            if settings.touchBarHidesControlStrip && settings.touchBarHidesCollapseKey { parts.append(L10n.t("隐藏收起键")) }
             guard !parts.isEmpty else { return L10n.t("全部关闭") }
             return L10n.list(parts)
         case .behavior:

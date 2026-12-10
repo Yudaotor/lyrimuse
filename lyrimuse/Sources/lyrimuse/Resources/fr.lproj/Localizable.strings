@@ -2384,6 +2384,7 @@
 "歌词在灵动岛下面另起一行，卡片变高" = "Les paroles ont leur propre ligne en dessous et la carte s’agrandit";
 "歌词大部分不同" = "Paroles en grande partie différentes";
 "歌词导入" = "Importation de paroles";
+"歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "Le bouton Réduire n’apparaît plus à gauche des paroles. Réduisez depuis l’extrémité gauche de la page « Plus » ou avec le raccourci";
 "歌词已同步显示" = "Paroles affichées";
 "歌词布局" = "Disposition des paroles";
 "歌词库" = "Bibliothèque de paroles";
@@ -3505,11 +3506,13 @@
 "隐藏…" = "Masquer…";
 "隐藏全部歌词" = "Masquer toutes les paroles";
 "隐藏功能栏" = "Masquer la Control Strip";
+"隐藏收起键" = "Masquer le bouton Réduire";
 "隐藏歌曲信息" = "Masquer les détails du morceau";
 "隐藏歌词" = "Masquer les paroles";
 "隐藏译文" = "Masquer la traduction";
 "隐藏读音" = "Masquer la romanisation";
 "需先打开灵动岛歌词" = "Activez d’abord les paroles de l’encoche";
+"需先显示「更多」按钮或设置展开/收起快捷键" = "Nécessite le bouton « Plus » ou un raccourci pour développer/réduire";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Déployez d’abord l’app web et obtenez un jeton d’accès. Étapes dans le README du projet : https://github.com/Yudaotor/lyrimuse";
 "需等待 %@ 秒" = "Attente demandée : %@ s";
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Nécessite un serveur de synchronisation que vous déployez. Avec ListenBrainz connecté, la page web peut quand même afficher la lecture en cours";

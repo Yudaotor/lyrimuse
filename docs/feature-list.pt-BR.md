@@ -1018,7 +1018,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 380 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 381 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1308,6 +1308,7 @@ Todos os ajustes da janela Ajustes, por local: 380 no total. Digite um nome no c
 - **Posição dos controles**
 - **Mostrar botão “Mais”**: Toque nele para alternar para posição de reprodução, calibração da letra, favorito, aleatório/repetir e volume. Itens que o player atual não suporta ficam ocultos
 - **Ocultar Control Strip ao expandir**: A letra ocupa a Touch Bar inteira. Para acessar brilho, volume e outros botões do sistema, toque primeiro em ✕ à esquerda para recolher a letra
+- **Ocultar botão Recolher**: O botão Recolher deixa de aparecer à esquerda da letra. Recolha pela ponta esquerda da página “Mais” ou pelo atalho
 - **Control Strip**: Adicione, remova ou reordene os botões de brilho, volume e outros do sistema à direita da Touch Bar em Ajustes do Sistema › Teclado › Ajustes da Touch Bar…
 
 ### Exibição da letra › Touch Bar › Cor

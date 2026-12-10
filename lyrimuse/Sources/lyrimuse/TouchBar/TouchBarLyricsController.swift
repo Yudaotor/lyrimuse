@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import KeyboardShortcuts
 import LyrimuseCore
 import OSLog
 
@@ -56,19 +57,24 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         }
     }
 
-    /// 展开态的排法:从左到右排哪几项,展开条占不占满整条(开了「展开时隐藏功能栏」、系统入口也在),左端 Esc 那一格
-    /// 放不放自己的 esc 键(1st generation 触控栏、收得起来时)。
+    /// 展开态的排法:歌词那一页从左到右排哪几项,展开条占不占满整条(开了「展开时隐藏功能栏」、系统入口也在),左端 Esc 那一格
+    /// 放不放自己的 esc 键(1st generation 触控栏、收得起来时),「隐藏收起键」生效没有(歌词那一页不放收起键,「更多」页照旧放)。
     private struct Layout: Equatable {
         var slots: [TouchBarSlot]
         var fullWidth: Bool
         var escapeKey: Bool
+        var hidesCollapseKey = false
 
-        /// 这种排法下歌词那一格分到的宽(估算)。收起键(系统的 ✕ 或自己那一颗)算在 `TouchBarLyricsStyle.firstItemX` 里,不另进账;
-        /// esc 键那一格另算。
+        /// 「更多」那一页左端放不放收起键:歌词那一页放着,或者只是被「隐藏收起键」藏了。
+        var morePageCollapseKey: Bool { slots.contains(.collapse) || hidesCollapseKey }
+
+        /// 这种排法下歌词那一格分到的宽(估算)。收起键(系统的 ✕ 或自己那一颗)算在 `TouchBarLyricsStyle.firstItemX` 里,不另进账,
+        /// 藏了就不扣;esc 键那一格另算。
         var estimatedLyricsWidth: Double {
             TouchBarLyricsStyle.lyricsWidth(showsArtwork: slots.contains(.artwork),
                                             showsControls: slots.contains(.controls), hidesControlStrip: fullWidth,
-                                            escapeKey: escapeKey, showsMoreKey: slots.contains(.more))
+                                            escapeKey: escapeKey, showsMoreKey: slots.contains(.more),
+                                            hidesCollapseKey: hidesCollapseKey)
         }
     }
 
@@ -227,11 +233,13 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             Publishers.CombineLatest4(
                 Publishers.CombineLatest4(settings.$touchBarShowsArtwork, settings.$touchBarArtworkSide,
                                           settings.$touchBarShowsControls, settings.$touchBarControlsSide),
-                settings.$touchBarHidesControlStrip.combineLatest(settings.$touchBarShowsMoreKey), Self.appIsActive(),
-                availability.$hasEscapeKey)
+                settings.$touchBarHidesControlStrip.combineLatest(settings.$touchBarShowsMoreKey,
+                                                                  settings.$touchBarHidesCollapseKey,
+                                                                  TouchBarCollapseHotkey.recordedPublisher()),
+                Self.appIsActive(), availability.$hasEscapeKey)
                 // 隐藏功能栏只在系统入口在时才算数,不然左端会同时有系统的 ✕ 和这颗收起键。
-                .map { items, stripAndMore, active, hasEscapeKey in
-                    let (hides, showsMore) = stripAndMore
+                .map { items, strip, active, hasEscapeKey in
+                    let (hides, showsMore, hideCollapseRequested, hotkeyRecorded) = strip
                     let fullWidth = hides && TouchBarPrivateAPI.supportsHidingControlStrip
                     // 1st generation:左端 Esc 那一格放自己的 esc 键,系统的 ✕ 跟着没了、收起靠自己那一颗,所以收不起来
                     // (入口缺了)时不放。
@@ -239,10 +247,15 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
                     let collapse = TouchBarSlot.showsCollapseKey(
                         fullWidth: fullWidth, appIsActive: active, replacesEscapeKey: escapeKey,
                         canMinimize: TouchBarPrivateAPI.supportsHidingControlStrip)
+                    // 「隐藏收起键」:只藏歌词那一页的,还得有别的收起入口(「⋯」键或快捷键),见 17 章决策 67。
+                    let hidesCollapse = collapse && TouchBarSlot.hidesCollapseKey(
+                        requested: hideCollapseRequested, fullWidth: fullWidth, showsMoreKey: showsMore,
+                        hotkeyRecorded: hotkeyRecorded)
                     return Layout(slots: TouchBarSlot.order(artworkSide: items.1, controlsSide: items.3,
                                                             showsArtwork: items.0, showsControls: items.2,
-                                                            showsCollapseKey: collapse, showsMoreKey: showsMore),
-                                  fullWidth: fullWidth, escapeKey: escapeKey)
+                                                            showsCollapseKey: collapse && !hidesCollapse,
+                                                            showsMoreKey: showsMore),
+                                  fullWidth: fullWidth, escapeKey: escapeKey, hidesCollapseKey: hidesCollapse)
                 }
                 .removeDuplicates()
                 .sink { [weak self] in self?.setLayout($0) },
@@ -308,10 +321,11 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         scheduleRefresh()
     }
 
-    /// 按此刻是哪一页排展开条:歌词那一页照 `layout`;「更多」那一页左端收起键照旧(有的话),后面是这一页的几项。
+    /// 按此刻是哪一页排展开条:歌词那一页照 `layout`;「更多」那一页左端收起键照旧(有的话,「隐藏收起键」藏的只是歌词那一页的),
+    /// 后面是这一页的几项。
     private func applyItems() {
         if showingMorePage {
-            bar.defaultItemIdentifiers = (layout.slots.contains(.collapse) ? [Item.collapse] : []) + morePage.identifiers()
+            bar.defaultItemIdentifiers = (layout.morePageCollapseKey ? [Item.collapse] : []) + morePage.identifiers()
         } else {
             bar.defaultItemIdentifiers = layout.slots.map(Item.identifier(for:))
         }
@@ -350,7 +364,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     /// 系统不重排换上去的那一页,放不放得下看 `debug/touchbar-more-layout`。
     var debugState: [String: Any] {
         ["enabled": enabled, "visible": bar.isVisible, "fullWidth": layout.fullWidth,
-         "page": showingMorePage ? "more" : "lyrics",
+         "hidesCollapseKey": layout.hidesCollapseKey, "page": showingMorePage ? "more" : "lyrics",
          "items": bar.defaultItemIdentifiers.map { TouchBarMorePageLayoutProbe.shortName($0) }]
     }
 
@@ -819,7 +833,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             alignment: settings.touchBarLyricsAlignment,
             still: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
             rainbow: settings.touchBarLyricsColorMode == .rainbow,
-            centerShift: TouchBarLyricsStyle.centerShift(slots: layout.slots, escapeKey: layout.escapeKey))
+            centerShift: TouchBarLyricsStyle.centerShift(slots: layout.slots, escapeKey: layout.escapeKey,
+                                                         hidesCollapseKey: layout.hidesCollapseKey))
         if let hint {
             var row = inputs
             row.startMs = hint.startMs
@@ -904,5 +919,26 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         }
         items[identifier] = item
         return item
+    }
+}
+
+/// 全局快捷键「展开/收起触控栏歌词」录了没有。「隐藏收起键」要它或「⋯」键兜底(`TouchBarSlot.hasOtherCollapseRoute`),
+/// 控制器和设置页读同一份。
+@MainActor
+enum TouchBarCollapseHotkey {
+    static var isRecorded: Bool {
+        KeyboardShortcuts.getShortcut(for: KeyboardShortcuts.Name(LyrimuseAction.toggleTouchBarLyricsHotkey)) != nil
+    }
+
+    /// KeyboardShortcuts 录制 / 清掉任何一个快捷键都发这条通知,收到就重读。
+    static let changeNotification = Notification.Name("KeyboardShortcuts_shortcutByNameDidChange")
+
+    /// 订阅那一刻的值,之后快捷键一变就重读。
+    static func recordedPublisher() -> AnyPublisher<Bool, Never> {
+        NotificationCenter.default.publisher(for: changeNotification)
+            .map { _ in isRecorded }
+            .prepend(isRecorded)
+            .removeDuplicates()
+            .eraseToAnyPublisher()
     }
 }

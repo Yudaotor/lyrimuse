@@ -1018,7 +1018,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 380. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 381. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1308,6 +1308,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 380. Bir ayara 
 - **Denetimlerin Konumu**
 - **“Daha Fazla” Düğmesini Göster**: Dokununca çalma konumu, şarkı sözü kalibrasyonu, Favori, Karıştır/Yinele ve Ses Yüksekliği arasında geçiş yapar. Geçerli çaların desteklemediği öğeler gizlenir
 - **Genişletilmişken Control Strip’i Gizle**: Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce soldaki ✕ simgesine dokunarak sözleri daraltın
+- **Daralt Düğmesini Gizle**: Sözlerin solunda Daralt düğmesi gösterilmez. “Daha Fazla” sayfasının sol ucundan veya kestirmeyle daraltabilirsiniz
 - **Sistem Control Strip’i**: Touch Bar’ın sağındaki parlaklık, ses ve diğer sistem düğmelerini “Sistem Ayarları › Klavye › Touch Bar Ayarları…” bölümünden ekleyin, kaldırın veya yeniden sıralayın
 
 ### Şarkı Sözü Görünümü › Touch Bar › Renk

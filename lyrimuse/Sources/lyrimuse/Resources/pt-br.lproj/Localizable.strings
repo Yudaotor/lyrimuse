@@ -2384,6 +2384,7 @@
 "歌词在灵动岛下面另起一行，卡片变高" = "A letra ganha uma linha própria abaixo e o cartão fica mais alto";
 "歌词大部分不同" = "Letra quase toda diferente";
 "歌词导入" = "Importação de letras";
+"歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "O botão Recolher deixa de aparecer à esquerda da letra. Recolha pela ponta esquerda da página “Mais” ou pelo atalho";
 "歌词已同步显示" = "A letra está aparecendo";
 "歌词布局" = "Layout da letra";
 "歌词库" = "Biblioteca de letras";
@@ -3505,11 +3506,13 @@
 "隐藏…" = "Ocultar…";
 "隐藏全部歌词" = "Ocultar todas as letras";
 "隐藏功能栏" = "Ocultar Control Strip";
+"隐藏收起键" = "Ocultar botão Recolher";
 "隐藏歌曲信息" = "Ocultar detalhes da música";
 "隐藏歌词" = "Ocultar letra";
 "隐藏译文" = "Ocultar tradução";
 "隐藏读音" = "Ocultar pronúncia";
 "需先打开灵动岛歌词" = "Ative primeiro a letra no notch";
+"需先显示「更多」按钮或设置展开/收起快捷键" = "Requer o botão “Mais” ou um atalho para expandir/recolher";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Primeiro implante o app web e obtenha um token de acesso. Os passos estão no README do projeto: https://github.com/Yudaotor/lyrimuse";
 "需等待 %@ 秒" = "Pede para esperar %@ s";
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Requer um servidor de sincronização implantado por você. Com o ListenBrainz conectado, a página web também mostra o que está tocando";

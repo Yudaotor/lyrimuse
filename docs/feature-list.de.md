@@ -1018,7 +1018,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 380. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 381. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1308,6 +1308,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 380. Gib einen N
 - **Position der Steuerung**
 - **Taste „Mehr“ anzeigen**: Tippe darauf, um zu Wiedergabeposition, Kalibrierung, Favorit, Zufall/Wiederholen und Lautstärke zu wechseln. Was der Player nicht unterstützt, wird ausgeblendet
 - **Control Strip beim Ausklappen ausblenden**: Der Liedtext füllt die ganze Touch Bar. Um Helligkeit, Lautstärke und andere Systemtasten zu erreichen, tippe zuerst links auf ✕, um den Text einzuklappen
+- **Einklapptaste ausblenden**: Links neben dem Liedtext erscheint keine Einklapptaste. Klappe über den linken Rand der Seite „Mehr“ oder per Tastaturkurzbefehl ein
 - **Control Strip**: Füge die Tasten für Helligkeit, Lautstärke und mehr rechts in der Touch Bar in „Systemeinstellungen › Tastatur › Touch Bar-Einstellungen …“ hinzu, entferne oder ordne sie neu
 
 ### Liedtext-Anzeige › Touch Bar › Farbe

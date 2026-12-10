@@ -143,22 +143,24 @@ public enum TouchBarLyricsStyle {
     public static let fullWidthModalWidthWithEscapeKey: Double = 1085
 
     /// 歌词那一格分到的宽:收起键、封面、三键、「⋯」键之后剩下的全给它。`escapeKey`(1st generation,左端放了自己的
-    /// esc 键)时前面多一个 Esc 那一格。
+    /// esc 键)时前面多一个 Esc 那一格。`hidesCollapseKey`(「隐藏收起键」生效,`TouchBarSlot.hidesCollapseKey`)时
+    /// 左端没有收起键那一段,第一项贴左缘(或贴着 Esc 那一格)。
     public static func lyricsWidth(showsArtwork: Bool, showsControls: Bool, hidesControlStrip: Bool = false,
-                                   escapeKey: Bool = false, showsMoreKey: Bool = false) -> Double {
+                                   escapeKey: Bool = false, showsMoreKey: Bool = false,
+                                   hidesCollapseKey: Bool = false) -> Double {
         let modal = escapeKey
             ? (hidesControlStrip ? fullWidthModalWidthWithEscapeKey : systemModalWidthWithEscapeKey)
             : (hidesControlStrip ? fullWidthModalWidth : systemModalWidth)
-        return modal - (escapeKey ? escapeSlotWidth : 0) - firstItemX
+        return modal - (escapeKey ? escapeSlotWidth : 0) - (hidesCollapseKey ? 0 : firstItemX)
             - (showsArtwork ? artworkSlot : 0) - (showsControls ? controlsSlot : 0) - (showsMoreKey ? moreKeySlot : 0)
     }
 
     /// 「居中」时歌词那一格的中心要挪多少点才对上展开条的中心(负 = 往左;`LyricLayerRowSpec.centerShift`)。
     /// 歌词格填满左右两侧之间的宽,它的中心比展开条中心偏 (左侧占的宽 − 右侧占的宽) / 2,跟展开条多宽无关。
-    /// 左侧:收起键那一段(系统的 ✕ 或自己那颗,`firstItemX`,`slots` 里有没有 `.collapse` 都算)、`escapeKey` 时的
-    /// Esc 那一格,加摆在歌词左边的封面 / 三键;右侧:摆在右边的封面 / 三键和「⋯」键。展开条不占满时对齐的是给 App 的
-    /// 那一块(右边的功能栏不算)。见 17 章决策 66。
-    public static func centerShift(slots: [TouchBarSlot], escapeKey: Bool) -> Double {
+    /// 左侧:收起键那一段(系统的 ✕ 或自己那颗,`firstItemX`,`slots` 里有没有 `.collapse` 都算;「隐藏收起键」生效时
+    /// `hidesCollapseKey` 不算)、`escapeKey` 时的 Esc 那一格,加摆在歌词左边的封面 / 三键;右侧:摆在右边的封面 / 三键
+    /// 和「⋯」键。展开条不占满时对齐的是给 App 的那一块(右边的功能栏不算)。见 17 章决策 66。
+    public static func centerShift(slots: [TouchBarSlot], escapeKey: Bool, hidesCollapseKey: Bool = false) -> Double {
         guard let lyrics = slots.firstIndex(of: .lyrics) else { return 0 }
         func width(_ slot: TouchBarSlot) -> Double {
             switch slot {
@@ -168,7 +170,8 @@ public enum TouchBarLyricsStyle {
             case .collapse, .lyrics: return 0
             }
         }
-        let leading = (escapeKey ? escapeSlotWidth : 0) + firstItemX + slots[..<lyrics].map(width).reduce(0, +)
+        let leading = (escapeKey ? escapeSlotWidth : 0) + (hidesCollapseKey ? 0 : firstItemX)
+            + slots[..<lyrics].map(width).reduce(0, +)
         let trailing = slots[(lyrics + 1)...].map(width).reduce(0, +)
         return (trailing - leading) / 2
     }

@@ -45,4 +45,18 @@ public enum TouchBarSlot: Hashable, Sendable {
                                         canMinimize: Bool) -> Bool {
         canMinimize && (fullWidth || appIsActive || replacesEscapeKey)
     }
+
+    /// 「隐藏收起键」此刻算不算数:歌词那一页左端不放收起键,「更多」页左端照旧放。只在展开条占满整条时管用(这时
+    /// 左端那颗是 App 自己的;不占满时是系统的 ✕,藏不掉),而且还得有别的收起入口(`hasOtherCollapseRoute`)——
+    /// 占满整条时功能栏整个收起,功能栏图标点不到。见 17 章决策 67。
+    public static func hidesCollapseKey(requested: Bool, fullWidth: Bool, showsMoreKey: Bool,
+                                        hotkeyRecorded: Bool) -> Bool {
+        requested && fullWidth && hasOtherCollapseRoute(showsMoreKey: showsMoreKey, hotkeyRecorded: hotkeyRecorded)
+    }
+
+    /// 藏了歌词页的收起键还收得起来:「⋯」键在(点开「更多」页,左端有收起键),或录了「展开/收起触控栏歌词」快捷键。
+    /// 设置页那个开关拨不拨得动也看它。
+    public static func hasOtherCollapseRoute(showsMoreKey: Bool, hotkeyRecorded: Bool) -> Bool {
+        showsMoreKey || hotkeyRecorded
+    }
 }

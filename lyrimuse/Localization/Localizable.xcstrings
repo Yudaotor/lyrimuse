@@ -361548,6 +361548,309 @@
           }
         }
       }
+    },
+    "隐藏收起键" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einklapptaste ausblenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Collapse Button"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar botón Contraer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer le bouton Réduire"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समेटें बटन छिपाएँ"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi pulsante Contrai"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折りたたみボタンを隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "접기 버튼 가리기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar botão Recolher"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывать кнопку «Свернуть»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนปุ่มยุบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daralt Düğmesini Gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ховати кнопку «Згорнути»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn nút thu gọn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏收起键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏收起鍵"
+          }
+        }
+      }
+    },
+    "歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links neben dem Liedtext erscheint keine Einklapptaste. Klappe über den linken Rand der Seite „Mehr“ oder per Tastaturkurzbefehl ein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The collapse button no longer appears left of the lyrics. Collapse from the left end of the More page or with the shortcut"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El botón Contraer deja de aparecer a la izquierda de la letra. Contrae desde el extremo izquierdo de la página «Más» o con el atajo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bouton Réduire n’apparaît plus à gauche des paroles. Réduisez depuis l’extrémité gauche de la page « Plus » ou avec le raccourci"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल के बाईं ओर समेटें बटन नहीं दिखता। “अधिक” पेज के बाएँ सिरे से या शॉर्टकट से समेटें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pulsante Contrai non compare più a sinistra del testo. Contrai dall’estremità sinistra della pagina “Altro” o con la scorciatoia da tastiera"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞の左端に折りたたみボタンを表示しません。「その他」ページの左端またはショートカットで折りたためます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사 왼쪽 끝에 접기 버튼을 표시하지 않습니다. ‘더 보기’ 페이지 왼쪽 끝이나 단축키로 접을 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O botão Recolher deixa de aparecer à esquerda da letra. Recolha pela ponta esquerda da página “Mais” ou pelo atalho"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка «Свернуть» не показывается слева от текста. Свернуть можно с левого края страницы «Еще» или сочетанием клавиш"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่แสดงปุ่มยุบทางซ้ายของเนื้อเพลง ยุบได้จากด้านซ้ายของหน้า “เพิ่มเติม” หรือด้วยปุ่มลัด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sözlerin solunda Daralt düğmesi gösterilmez. “Daha Fazla” sayfasının sol ucundan veya kestirmeyle daraltabilirsiniz"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка «Згорнути» не показується ліворуч від тексту. Згорнути можна з лівого краю сторінки «Ще» або клавіатурним скороченням"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không hiện nút thu gọn ở đầu trái lời bài hát. Có thể thu gọn ở đầu trái trang “Thêm” hoặc bằng phím tắt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词左端不显示收起键，可在「更多」页左端或用快捷键收起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞左端不顯示收起鍵，可在「更多」頁左端或用快速鍵收起"
+          }
+        }
+      }
+    },
+    "需先显示「更多」按钮或设置展开/收起快捷键" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfordert die Taste „Mehr“ oder einen Tastaturkurzbefehl zum Ein-/Ausklappen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires the More button or an expand/collapse shortcut"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requiere el botón «Más» o un atajo para expandir/contraer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite le bouton « Plus » ou un raccourci pour développer/réduire"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“अधिक” बटन या विस्तारित/समेटने का शॉर्टकट चाहिए"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede il pulsante “Altro” o una scorciatoia da tastiera per espandere/contrarre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「その他」ボタンを表示するか、展開/折りたたみのショートカットを設定してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘더 보기’ 버튼을 표시하거나 펼치기/접기 단축키를 설정해야 합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requer o botão “Mais” ou um atalho para expandir/recolher"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужна кнопка «Еще» или сочетание клавиш для разворачивания/сворачивания"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ต้องแสดงปุ่ม “เพิ่มเติม” หรือตั้งปุ่มลัดขยาย/ยุบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Daha Fazla” düğmesi veya genişletme/daraltma kestirmesi gerekir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрібна кнопка «Ще» або клавіатурне скорочення для розгортання/згортання"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần hiện nút “Thêm” hoặc đặt phím tắt mở rộng/thu gọn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需先显示「更多」按钮或设置展开/收起快捷键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需先顯示「更多」按鈕或設定展開/收起快速鍵"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1018,7 +1018,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 380 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 381 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1308,6 +1308,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 380
 - **Vị trí nút điều khiển**
 - **Hiện nút “Thêm”**: Chạm để chuyển sang vị trí phát, hiệu chỉnh lời, Ưa thích, Xáo trộn/Lặp lại và Âm lượng. Mục nào trình phát hiện tại không hỗ trợ sẽ bị ẩn
 - **Ẩn Control Strip khi mở rộng**: Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy chạm vào ✕ ở đầu bên trái để thu gọn lời trước
+- **Ẩn nút thu gọn**: Không hiện nút thu gọn ở đầu trái lời bài hát. Có thể thu gọn ở đầu trái trang “Thêm” hoặc bằng phím tắt
 - **Control Strip hệ thống**: Các nút hệ thống như độ sáng, âm lượng ở bên phải Touch Bar; có thể thêm, bớt hoặc sắp xếp lại trong Cài đặt hệ thống › Bàn phím › Cài đặt Touch Bar…
 
 ### Hiển thị lời › Touch Bar › Màu

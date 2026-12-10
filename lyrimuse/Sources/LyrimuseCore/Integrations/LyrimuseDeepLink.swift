@@ -335,6 +335,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 触控栏「暂停时自动收起」开关和暂停多久收起,跟设置页走同一个设置(`debug/touchbar-pause-collapse?delay=10|20|30|60&on=1|0`,
         /// 两项至少带一项;秒数只认 `TouchBarAutoPresent.pauseCollapseDelayChoices` 里的)。nil = 不动那一项。
         case touchBarPauseCollapse(on: Bool?, delaySecs: Int?)
+        /// 触控栏「隐藏收起键」开关,跟设置页走同一个设置(`debug/touchbar-hide-collapse?on=1|0`)。
+        case touchBarHideCollapseKey(on: Bool)
         /// 触控栏自动展开 / 收起当作在放 / 停了,不看播放器(`debug/touchbar-playing?state=on|off|auto`,`auto` = 交还给它)。
         /// 不碰播放器、不盖掉歌词就能造「展开着 → 暂停」验自动收起。nil = auto。
         case touchBarPlaying(override: Bool?)
@@ -1617,6 +1619,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             }
             guard on != nil || delaySecs != nil else { return nil }
             self = .debug(.touchBarPauseCollapse(on: on, delaySecs: delaySecs))
+        case ("debug", "/touchbar-hide-collapse"):
+            guard let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.touchBarHideCollapseKey(on: on))
         case ("debug", "/touchbar-playing"):
             switch value("state")?.lowercased() {
             case "on": self = .debug(.touchBarPlaying(override: true))
@@ -2643,6 +2648,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let delaySecs { items.append(URLQueryItem(name: "delay", value: String(delaySecs))) }
                 if let on { items.append(URLQueryItem(name: "on", value: on ? "1" : "0")) }
                 components.queryItems = items
+            case let .touchBarHideCollapseKey(on):
+                components.path = "/touchbar-hide-collapse"
+                components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
             case let .touchBarPlaying(override):
                 components.path = "/touchbar-playing"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]

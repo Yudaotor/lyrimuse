@@ -1018,7 +1018,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 380 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 381 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1308,6 +1308,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 380 en total. Esc
 - **Posición de los controles**
 - **Mostrar botón «Más»**: Tócalo para cambiar a posición de reproducción, calibración de letra, favorito, aleatorio/repetir y volumen. Se ocultan los elementos que el reproductor actual no admite
 - **Ocultar Control Strip al expandir**: La letra ocupa toda la Touch Bar. Para acceder al brillo, el volumen y otros botones del sistema, toca primero ✕ a la izquierda para contraer la letra
+- **Ocultar botón Contraer**: El botón Contraer deja de aparecer a la izquierda de la letra. Contrae desde el extremo izquierdo de la página «Más» o con el atajo
 - **Control Strip**: Añade, quita o reordena los botones de brillo, volumen y otros del sistema a la derecha de la Touch Bar en Ajustes del Sistema › Teclado › Ajustes de la Touch Bar…
 
 ### Mostrar letra › Touch Bar › Color

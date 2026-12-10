@@ -247,6 +247,13 @@ func runTouchBarTests() {
                     "触控栏版面: 1st generation 默认展开、两样都藏起")
         expectEqual(S.lyricsWidth(showsArtwork: false, showsControls: false, hidesControlStrip: true, escapeKey: true), 941,
                     "触控栏版面: 1st generation 隐藏功能栏、两样都藏起")
+        // 「隐藏收起键」生效(17 章决策 67):左端没有收起键那一段,歌词格多出 firstItemX;Esc 那一格照旧扣。
+        expectEqual(S.lyricsWidth(showsArtwork: true, showsControls: false, hidesControlStrip: true, showsMoreKey: true,
+                                  hidesCollapseKey: true), 914, "触控栏版面: 隐藏收起键、封面 + 「⋯」键")
+        expectEqual(S.lyricsWidth(showsArtwork: false, showsControls: false, hidesControlStrip: true, hidesCollapseKey: true),
+                    S.fullWidthModalWidth, "触控栏版面: 隐藏收起键、什么都不放时歌词占满整条")
+        expectEqual(S.lyricsWidth(showsArtwork: false, showsControls: false, hidesControlStrip: true, escapeKey: true,
+                                  hidesCollapseKey: true), 1005, "触控栏版面: 1st generation 隐藏收起键,Esc 那一格照旧")
 
         // 「居中」对齐整条展开条的中心(17 章决策 66):歌词格中心挪 (右侧占的宽 − 左侧占的宽) / 2。
         func centerSlots(artwork: TouchBarSide? = nil, controls: TouchBarSide? = nil, more: Bool = false,
@@ -268,6 +275,12 @@ func runTouchBarTests() {
         expectEqual(S.centerShift(slots: centerSlots(artwork: .leading), escapeKey: true), -91,
                     "触控栏居中: 1st generation 左端多 Esc 那一格")
         expectEqual(S.centerShift(slots: [.collapse, .artwork], escapeKey: false), 0, "触控栏居中: 排法里没有歌词格时不挪")
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, collapse: false), escapeKey: false,
+                                  hidesCollapseKey: true), -19, "触控栏居中: 隐藏收起键后左侧只剩封面")
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, more: true, collapse: false), escapeKey: false,
+                                  hidesCollapseKey: true), 7, "触控栏居中: 隐藏收起键、左封面右「⋯」键,往右挪")
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, collapse: false), escapeKey: true,
+                                  hidesCollapseKey: true), -59, "触控栏居中: 1st generation 隐藏收起键,Esc 那一格照旧算进左侧")
         // 跟 `lyricsWidth` 对账:每种排法下,歌词格中心挪过之后正好落在展开条中心。
         var offCenter: [String] = []
         for artwork in [nil, TouchBarSide.leading, .trailing] {
@@ -275,15 +288,22 @@ func runTouchBarTests() {
                 for more in [false, true] {
                     for hides in [false, true] {
                         for esc in [false, true] {
-                            let slots = centerSlots(artwork: artwork, controls: controls, more: more)
-                            let modal = esc ? (hides ? S.fullWidthModalWidthWithEscapeKey : S.systemModalWidthWithEscapeKey)
-                                : (hides ? S.fullWidthModalWidth : S.systemModalWidth)
-                            let left = (esc ? S.escapeSlotWidth : 0) + S.firstItemX
-                                + (artwork == .leading ? S.artworkSlot : 0) + (controls == .leading ? S.controlsSlot : 0)
-                            let width = S.lyricsWidth(showsArtwork: artwork != nil, showsControls: controls != nil,
-                                                      hidesControlStrip: hides, escapeKey: esc, showsMoreKey: more)
-                            let center = left + width / 2 + S.centerShift(slots: slots, escapeKey: esc)
-                            if abs(center - modal / 2) > 0.001 { offCenter.append("\(slots) hides=\(hides) esc=\(esc)") }
+                            // 「隐藏收起键」只在占满整条时生效。
+                            for noCollapse in hides ? [false, true] : [false] {
+                                let slots = centerSlots(artwork: artwork, controls: controls, more: more, collapse: !noCollapse)
+                                let modal = esc ? (hides ? S.fullWidthModalWidthWithEscapeKey : S.systemModalWidthWithEscapeKey)
+                                    : (hides ? S.fullWidthModalWidth : S.systemModalWidth)
+                                let left = (esc ? S.escapeSlotWidth : 0) + (noCollapse ? 0 : S.firstItemX)
+                                    + (artwork == .leading ? S.artworkSlot : 0) + (controls == .leading ? S.controlsSlot : 0)
+                                let width = S.lyricsWidth(showsArtwork: artwork != nil, showsControls: controls != nil,
+                                                          hidesControlStrip: hides, escapeKey: esc, showsMoreKey: more,
+                                                          hidesCollapseKey: noCollapse)
+                                let center = left + width / 2
+                                    + S.centerShift(slots: slots, escapeKey: esc, hidesCollapseKey: noCollapse)
+                                if abs(center - modal / 2) > 0.001 {
+                                    offCenter.append("\(slots) hides=\(hides) esc=\(esc) noCollapse=\(noCollapse)")
+                                }
+                            }
                         }
                     }
                 }
@@ -325,11 +345,12 @@ func runTouchBarTests() {
             let row = read("lyrimuse/UI/OverlayScrollingLyricRow.swift")
             let cell = read("lyrimuse/TouchBar/TouchBarLyricsCell.swift")
             expectEqual(sourceHas(sourceBody("private func refresh()", in: controller),
-                                  "centerShift: TouchBarLyricsStyle.centerShift(slots: layout.slots, escapeKey: layout.escapeKey)")
+                                  "centerShift: TouchBarLyricsStyle.centerShift(slots: layout.slots, escapeKey: layout.escapeKey,\nhidesCollapseKey: layout.hidesCollapseKey))")
                         && sourceHas(sourceBody("private func setLayout(_ new: Layout)", in: controller), "scheduleRefresh()"),
                         true, "触控栏居中(契约): 本体按排法给偏移,换排法重给规格")
             expectEqual(sourceHas(preview, "centerShift: TouchBarLyricsStyle.centerShift(")
-                        && sourceHas(preview, "escapeKey: escapeKey))"), true, "触控栏居中(契约): 预览同一个算法")
+                        && sourceHas(preview, "escapeKey: escapeKey, hidesCollapseKey: hidesCollapseKey))"), true,
+                        "触控栏居中(契约): 预览同一个算法(含隐藏收起键)")
             expectEqual(sourceHas(cell, "spec.centerShift = CGFloat(inputs.centerShift)"), true,
                         "触控栏居中(契约): 主行、副行、回声的规格都带上偏移")
             expectEqual(sourceHas(sourceBody("private func restingOriginX(viewWidth: CGFloat, layoutWidth: CGFloat)", in: row),
@@ -561,6 +582,23 @@ func runTouchBarTests() {
         expectEqual([true, false].allSatisfy { fullWidth in
             [true, false].allSatisfy { !Slot.showsCollapseKey(fullWidth: fullWidth, appIsActive: $0, canMinimize: false) }
         }, true, "触控栏收起键: 收起的系统入口缺了就不放")
+        // 「隐藏收起键」(17 章决策 67):要用户开着、占满整条,还得有「⋯」键或快捷键兜底。
+        var hideTable: [String] = []
+        for requested in [false, true] {
+            for fullWidth in [false, true] {
+                for more in [false, true] {
+                    for hotkey in [false, true] where Slot.hidesCollapseKey(requested: requested, fullWidth: fullWidth,
+                                                                            showsMoreKey: more, hotkeyRecorded: hotkey) {
+                        hideTable.append("more=\(more) hotkey=\(hotkey)")
+                        expectEqual(requested && fullWidth, true, "触控栏隐藏收起键: 只在开着且占满整条时生效")
+                    }
+                }
+            }
+        }
+        expectEqual(hideTable, ["more=false hotkey=true", "more=true hotkey=false", "more=true hotkey=true"],
+                    "触控栏隐藏收起键: 「⋯」键关着又没录快捷键时不藏")
+        expectEqual(Slot.hasOtherCollapseRoute(showsMoreKey: false, hotkeyRecorded: false), false,
+                    "触控栏隐藏收起键: 没有别的收起入口时设置页置灰")
         expectEqual(TouchBarSide.allCases.map(\.rawValue), ["leading", "trailing"],
                     "触控栏排列: rawValue 是存量配置的一部分,别动")
     }
@@ -1094,7 +1132,7 @@ func runTouchBarTests() {
         for key in ["touchBarLyricsKaraoke", "touchBarLyricsColorMode", "touchBarLyricsColorHex", "touchBarLyricsDimLevel",
                     "touchBarLyricsFontSize",
                     "touchBarShowsArtwork", "touchBarShowsControls", "touchBarSecondaryLine", "touchBarSecondaryFallback",
-                    "touchBarArtworkSide", "touchBarControlsSide", "touchBarHidesControlStrip",
+                    "touchBarArtworkSide", "touchBarControlsSide", "touchBarHidesControlStrip", "touchBarHidesCollapseKey",
                     "touchBarLyricsAlignment", "touchBarShowsMoreKey", "touchBarExpandOnPlay", "touchBarCollapseWhenPaused",
                     "touchBarPauseCollapseDelaySecs", "touchBarCollapseWhenNoLyrics"] {
             expectEqual(rowViews.contains("settings.\(key)"), true, "触控栏: \(key) 的设置行在三组行视图里")
@@ -1195,7 +1233,8 @@ func runTouchBarTests() {
         // 「更多」页(17 章决策 47):换页改 defaultItemIdentifiers(弹出式触控栏项在系统模态条里弹不出来);「更多」页左端收起键照旧;
         // 返回、8 秒没有操作、收起、换歌、停用都回到歌词;这一页的键由 TouchBarMorePageBar 建。漏一处不报错,只表现成点了没反应、
         // 回不到歌词,或者收起键没了。
-        expectEqual(controller.contains("bar.defaultItemIdentifiers = (layout.slots.contains(.collapse) ? [Item.collapse] : []) + morePage.identifiers()")
+        expectEqual(controller.contains("bar.defaultItemIdentifiers = (layout.morePageCollapseKey ? [Item.collapse] : []) + morePage.identifiers()")
+                        && controller.contains("var morePageCollapseKey: Bool { slots.contains(.collapse) || hidesCollapseKey }")
                         && sourceHas(controller, "case Item.more:\n            item.view = moreButton")
                         && controller.contains("return morePage.makeItem(for: identifier)")
                         && controller.contains("page.onBack = { [weak self] in self?.showLyricsPage(reason: \"back\") }")
@@ -1369,7 +1408,7 @@ func runTouchBarTests() {
                         && preview.contains("var group: TouchBarSettingsGroup { self == .lyrics ? .content : .layout }")
                         && preview.contains("spot.group.popoverContent()")
                         && preview.contains(".environment(\\.colorScheme, colorScheme)")
-                        && preview.contains(".padding(.leading, escapeSlot + CGFloat(TouchBarLyricsStyle.firstItemX))")
+                        && preview.contains(".padding(.leading, escapeSlot + (hidesCollapse ? 0 : CGFloat(TouchBarLyricsStyle.firstItemX)))")
                         && !preview.contains(".offset(x: CGFloat(TouchBarLyricsStyle.firstItemX))"), true,
                     "触控栏预览: 点歌词开「内容」,点封面 / 三键 / 收起键 / 功能栏开「布局」")
         for spot in ["lyrics", "artwork", "controls", "more", "collapse", "controlStrip"] {
@@ -1471,6 +1510,21 @@ func runTouchBarTests() {
                         && controller.contains("center.publisher(for: NSApplication.didBecomeActiveNotification)")
                         && controller.contains("center.publisher(for: NSApplication.didResignActiveNotification)"), true,
                     "触控栏: 本 App 在前台时左端放自己的收起键,跟着激活 / 失活变")
+        // 「隐藏收起键」(17 章决策 67):本体、预览、设置页三处同一个判据;快捷键录 / 清要跟着重排;歌词页去掉收起键、
+        // 「更多」页照旧;不隐藏功能栏时那一块不出现,没有别的收起入口时置灰。漏一处不报错,只表现成收不起来或预览跟本体对不上。
+        expectEqual(sourceHas(controller, "showsCollapseKey: collapse && !hidesCollapse,")
+                        && sourceHas(controller, "settings.$touchBarHidesCollapseKey,\nTouchBarCollapseHotkey.recordedPublisher()")
+                        && sourceHas(controller, "NotificationCenter.default.publisher(for: changeNotification)")
+                        && sourceHas(controller, "requested: hideCollapseRequested, fullWidth: fullWidth, showsMoreKey: showsMore,"),
+                    true, "触控栏隐藏收起键: 控制器按判据去掉歌词页的收起键,快捷键变了重排")
+        expectEqual(sourceHas(preview, "if !hidesCollapse {\ncloseBox")
+                        && sourceHas(preview, ".padding(.leading, escapeSlot + (hidesCollapse ? 0 : CGFloat(TouchBarLyricsStyle.firstItemX)))")
+                        && sourceHas(preview, "TouchBarSlot.hidesCollapseKey("),
+                    true, "触控栏隐藏收起键: 预览不画收起键、那一排贴左缘")
+        expectEqual(sourceHas(rows, "if settings.touchBarHidesControlStrip {\nTouchBarHideCollapseKeyTile()")
+                        && sourceHas(rows, ".disabled(!usable)")
+                        && sourceHas(rows, "TouchBarSlot.hasOtherCollapseRoute(showsMoreKey: settings.touchBarShowsMoreKey,"),
+                    true, "触控栏隐藏收起键: 设置页只在隐藏功能栏时出现,没有别的收起入口时置灰")
         expectEqual(controller.contains("TouchBarPrivateAPI.showCloseBoxWhenFrontmost(false)")
                         && !controller.contains("showCloseBoxWhenFrontmost(true)"), true,
                     "触控栏: 「前台时给 ✕」明确传 false,不跟自己那颗收起键同时出现")
@@ -1543,7 +1597,8 @@ func runTouchBarTests() {
                         && controller.contains("bar.escapeKeyReplacementItemIdentifier = new.escapeKey ? Item.escape : nil")
                         && sourceHas(controller, "case Item.escape:\n            item.view = escapeButton"), true,
                     "触控栏 esc 键: 1st generation 上放进左端 Esc 那一格,收得起来时才放,放了就带上自己的收起键")
-        expectEqual(controller.contains("escapeKey: escapeKey)"), true, "触控栏 esc 键: 估算宽带上 Esc 那一格")
+        expectEqual(sourceHas(controller, "escapeKey: escapeKey, showsMoreKey: slots.contains(.more),\nhidesCollapseKey: hidesCollapseKey)"),
+                    true, "触控栏 esc 键: 估算宽带上 Esc 那一格")
         if let guardAt = escape.range(of: "guard AccessibilitySkipPress.isTrusted else {"),
            let postAt = escape.range(of: ".post(tap: .cghidEventTap)") {
             expectEqual(guardAt.lowerBound < postAt.lowerBound

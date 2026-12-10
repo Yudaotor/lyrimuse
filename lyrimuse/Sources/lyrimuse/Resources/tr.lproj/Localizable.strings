@@ -2284,6 +2284,7 @@
 "歌词在灵动岛下面另起一行，卡片变高" = "Sözler altta ayrı bir satırda görünür, kart uzar";
 "歌词大部分不同" = "Şarkı sözleri büyük ölçüde farklı";
 "歌词导入" = "Şarkı Sözü İçe Aktarma";
+"歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "Sözlerin solunda Daralt düğmesi gösterilmez. “Daha Fazla” sayfasının sol ucundan veya kestirmeyle daraltabilirsiniz";
 "歌词已同步显示" = "Şarkı sözleri gösteriliyor";
 "歌词布局" = "Şarkı Sözü Yerleşimi";
 "歌词库" = "Şarkı Sözü Arşivi";
@@ -3390,11 +3391,13 @@
 "隐藏…" = "Gizle…";
 "隐藏全部歌词" = "Tüm Sözleri Gizle";
 "隐藏功能栏" = "Control Strip’i Gizle";
+"隐藏收起键" = "Daralt Düğmesini Gizle";
 "隐藏歌曲信息" = "Parça Bilgilerini Gizle";
 "隐藏歌词" = "Şarkı Sözlerini Gizle";
 "隐藏译文" = "Çeviriyi Gizle";
 "隐藏读音" = "Telaffuzu Gizle";
 "需先打开灵动岛歌词" = "Önce çentik sözlerini açın";
+"需先显示「更多」按钮或设置展开/收起快捷键" = "“Daha Fazla” düğmesi veya genişletme/daraltma kestirmesi gerekir";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Önce web uygulamasını kurun ve bir erişim jetonu alın. Kurulum adımları projenin README dosyasında: https://github.com/Yudaotor/lyrimuse";
 "需等待 %@ 秒" = "%@ sn beklenmesi istendi";
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Kendi kurduğunuz bir eşzamanlama sunucusu gerekir. Yalnızca ListenBrainz bağlıyken de web sayfası şu an çalınanı gösterebilir";

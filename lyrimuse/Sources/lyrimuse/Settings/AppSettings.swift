@@ -377,6 +377,7 @@ final class AppSettings: ObservableObject {
         static let touchBarHidesControlStrip = "np:touchBarHidesControlStrip"
         static let touchBarExpandOnPlay = "np:touchBarExpandOnPlay"
         static let touchBarShowsMoreKey = "np:touchBarShowsMoreKey"
+        static let touchBarHidesCollapseKey = "np:touchBarHidesCollapseKey"
         static let touchBarCollapseWhenPaused = "np:touchBarCollapseWhenPaused"
         static let touchBarPauseCollapseDelaySecs = "np:touchBarPauseCollapseDelaySecs"
         static let touchBarCollapseWhenNoLyrics = "np:touchBarCollapseWhenNoLyrics"
@@ -843,6 +844,7 @@ final class AppSettings: ObservableObject {
     static let defaultTouchBarHidesControlStrip = true
     static let defaultTouchBarExpandOnPlay = false
     static let defaultTouchBarShowsMoreKey = true
+    static let defaultTouchBarHidesCollapseKey = false
     static let defaultTouchBarCollapseWhenPaused = false
     static let defaultTouchBarPauseCollapseDelaySecs = TouchBarAutoPresent.defaultPauseCollapseDelaySecs
     static let defaultTouchBarCollapseWhenNoLyrics = false
@@ -1285,6 +1287,11 @@ final class AppSettings: ObservableObject {
     /// 歌词旁边的「⋯」键:点一下换成「更多」那一页(歌词校准、喜欢、随机 / 循环、音量,`TouchBarMorePage`)。默认开。
     @Published var touchBarShowsMoreKey: Bool {
         didSet { defaults.set(touchBarShowsMoreKey, forKey: Keys.touchBarShowsMoreKey) }
+    }
+    /// 隐藏收起键:占满整条时歌词那一页左端不放收起键,「更多」页照旧放。默认关;要还有别的收起入口才生效
+    /// (Core `TouchBarSlot.hidesCollapseKey`)。
+    @Published var touchBarHidesCollapseKey: Bool {
+        didSet { defaults.set(touchBarHidesCollapseKey, forKey: Keys.touchBarHidesCollapseKey) }
     }
     /// 触控栏歌词的自动展开 / 收起(「行为」那三项,默认都关),怎么判见 Core `TouchBarAutoPresent`。
     @Published var touchBarExpandOnPlay: Bool {
@@ -3098,6 +3105,8 @@ final class AppSettings: ObservableObject {
             ?? Self.defaultTouchBarHidesControlStrip
         touchBarShowsMoreKey = (defaults.object(forKey: Keys.touchBarShowsMoreKey) as? Bool)
             ?? Self.defaultTouchBarShowsMoreKey
+        touchBarHidesCollapseKey = (defaults.object(forKey: Keys.touchBarHidesCollapseKey) as? Bool)
+            ?? Self.defaultTouchBarHidesCollapseKey
         touchBarExpandOnPlay = (defaults.object(forKey: Keys.touchBarExpandOnPlay) as? Bool)
             ?? Self.defaultTouchBarExpandOnPlay
         touchBarCollapseWhenPaused = (defaults.object(forKey: Keys.touchBarCollapseWhenPaused) as? Bool)

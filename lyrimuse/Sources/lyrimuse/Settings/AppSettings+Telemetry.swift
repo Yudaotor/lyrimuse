@@ -94,6 +94,7 @@ extension AppSettings {
             ("touchBarLyricsAlignment", touchBarLyricsAlignment),
             ("touchBarHidesControlStrip", touchBarHidesControlStrip),
             ("touchBarShowsMoreKey", touchBarShowsMoreKey),
+            ("touchBarHidesCollapseKey", touchBarHidesCollapseKey),
             ("touchBarExpandOnPlay", touchBarExpandOnPlay),
             ("touchBarCollapseWhenPaused", touchBarCollapseWhenPaused),
             ("touchBarPauseCollapseDelaySecs", touchBarPauseCollapseDelaySecs),

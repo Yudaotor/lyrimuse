@@ -2384,6 +2384,7 @@
 "歌词在灵动岛下面另起一行，卡片变高" = "Der Liedtext bekommt darunter eine eigene Zeile, die Karte wird höher";
 "歌词大部分不同" = "Text größtenteils anders";
 "歌词导入" = "Liedtext-Import";
+"歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "Links neben dem Liedtext erscheint keine Einklapptaste. Klappe über den linken Rand der Seite „Mehr“ oder per Tastaturkurzbefehl ein";
 "歌词已同步显示" = "Liedtext wird angezeigt";
 "歌词布局" = "Liedtext-Layout";
 "歌词库" = "Liedtext-Bibliothek";
@@ -3505,11 +3506,13 @@
 "隐藏…" = "Ausblenden …";
 "隐藏全部歌词" = "Alle Liedtexte ausblenden";
 "隐藏功能栏" = "Control Strip ausblenden";
+"隐藏收起键" = "Einklapptaste ausblenden";
 "隐藏歌曲信息" = "Titeldetails ausblenden";
 "隐藏歌词" = "Liedtext ausblenden";
 "隐藏译文" = "Übersetzung ausblenden";
 "隐藏读音" = "Umschrift ausblenden";
 "需先打开灵动岛歌词" = "Zuerst Notch-Text einschalten";
+"需先显示「更多」按钮或设置展开/收起快捷键" = "Erfordert die Taste „Mehr“ oder einen Tastaturkurzbefehl zum Ein-/Ausklappen";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Stelle zuerst die Web-App bereit und hole ein Zugriffstoken. Die Schritte stehen im README des Projekts: https://github.com/Yudaotor/lyrimuse";
 "需等待 %@ 秒" = "Wartezeit verlangt: %@ s";
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Erfordert einen selbst betriebenen Sync-Server. Mit verbundenem ListenBrainz zeigt die Webseite trotzdem, was gerade läuft";

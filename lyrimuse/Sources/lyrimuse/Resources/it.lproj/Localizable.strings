@@ -2384,6 +2384,7 @@
 "歌词在灵动岛下面另起一行，卡片变高" = "Il testo ha una riga tutta sua sotto e la scheda diventa più alta";
 "歌词大部分不同" = "Testo in gran parte diverso";
 "歌词导入" = "Importazione testi";
+"歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "Il pulsante Contrai non compare più a sinistra del testo. Contrai dall’estremità sinistra della pagina “Altro” o con la scorciatoia da tastiera";
 "歌词已同步显示" = "Testo visualizzato";
 "歌词布局" = "Layout testo";
 "歌词库" = "Libreria testi";
@@ -3505,11 +3506,13 @@
 "隐藏…" = "Nascondi…";
 "隐藏全部歌词" = "Nascondi tutti i testi";
 "隐藏功能栏" = "Nascondi Control Strip";
+"隐藏收起键" = "Nascondi pulsante Contrai";
 "隐藏歌曲信息" = "Nascondi dettagli brano";
 "隐藏歌词" = "Nascondi testo";
 "隐藏译文" = "Nascondi traduzione";
 "隐藏读音" = "Nascondi pronuncia";
 "需先打开灵动岛歌词" = "Attiva prima il testo nel notch";
+"需先显示「更多」按钮或设置展开/收起快捷键" = "Richiede il pulsante “Altro” o una scorciatoia da tastiera per espandere/contrarre";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Installa prima l’app web e ottieni un token di accesso. I passaggi sono nel README del progetto: https://github.com/Yudaotor/lyrimuse";
 "需等待 %@ 秒" = "Attesa richiesta: %@ s";
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Richiede un server di sincronizzazione configurato da te. Con ListenBrainz collegato, la pagina web mostra comunque cosa stai ascoltando";

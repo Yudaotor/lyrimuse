@@ -2284,6 +2284,7 @@
 "歌词在灵动岛下面另起一行，卡片变高" = "Lời hiện ở một dòng riêng bên dưới, thẻ cao hơn";
 "歌词大部分不同" = "Phần lớn lời khác";
 "歌词导入" = "Nhập lời";
+"歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "Không hiện nút thu gọn ở đầu trái lời bài hát. Có thể thu gọn ở đầu trái trang “Thêm” hoặc bằng phím tắt";
 "歌词已同步显示" = "Lời bài hát đang hiển thị đồng bộ";
 "歌词布局" = "Bố cục lời";
 "歌词库" = "Thư viện lời";
@@ -3390,11 +3391,13 @@
 "隐藏…" = "Ẩn…";
 "隐藏全部歌词" = "Ẩn mọi lời";
 "隐藏功能栏" = "Ẩn Control Strip";
+"隐藏收起键" = "Ẩn nút thu gọn";
 "隐藏歌曲信息" = "Ẩn thông tin bài hát";
 "隐藏歌词" = "Ẩn lời";
 "隐藏译文" = "Ẩn bản dịch";
 "隐藏读音" = "Ẩn phát âm";
 "需先打开灵动岛歌词" = "Hãy bật Lời trên Notch trước";
+"需先显示「更多」按钮或设置展开/收起快捷键" = "Cần hiện nút “Thêm” hoặc đặt phím tắt mở rộng/thu gọn";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Cần triển khai ứng dụng web trước và lấy token truy cập. Các bước có trong README của dự án: https://github.com/Yudaotor/lyrimuse";
 "需等待 %@ 秒" = "Yêu cầu chờ %@ giây";
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Cần tự triển khai máy chủ đồng bộ; nếu chỉ kết nối ListenBrainz, trang web vẫn hiện được bài đang phát";

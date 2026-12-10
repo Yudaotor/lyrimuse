@@ -2384,6 +2384,7 @@
 "歌词在灵动岛下面另起一行，卡片变高" = "Lyrics get a row of their own below, making the card taller";
 "歌词大部分不同" = "Mostly different lyrics";
 "歌词导入" = "Lyrics Import";
+"歌词左端不显示收起键，可在「更多」页左端或用快捷键收起" = "The collapse button no longer appears left of the lyrics. Collapse from the left end of the More page or with the shortcut";
 "歌词已同步显示" = "Lyrics are showing";
 "歌词布局" = "Lyrics Layout";
 "歌词库" = "Lyrics Library";
@@ -3505,11 +3506,13 @@
 "隐藏…" = "Hide…";
 "隐藏全部歌词" = "Hide All Lyrics";
 "隐藏功能栏" = "Hide Control Strip";
+"隐藏收起键" = "Hide Collapse Button";
 "隐藏歌曲信息" = "Hide Song Details";
 "隐藏歌词" = "Hide Lyrics";
 "隐藏译文" = "Hide Translation";
 "隐藏读音" = "Hide Romanization";
 "需先打开灵动岛歌词" = "Turn on Notch Lyrics first";
+"需先显示「更多」按钮或设置展开/收起快捷键" = "Requires the More button or an expand/collapse shortcut";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Deploy the web app first and get an access token. Setup steps are in the project README: https://github.com/Yudaotor/lyrimuse";
 "需等待 %@ 秒" = "Asked to wait %@s";
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Requires a sync server you deploy yourself. With ListenBrainz connected, the web page can still show what’s playing";

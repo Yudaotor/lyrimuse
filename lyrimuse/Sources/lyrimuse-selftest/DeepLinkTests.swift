@@ -949,6 +949,11 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/touchbar-pause-collapse?on=0")],
                     [.debug(.touchBarPauseCollapse(on: nil, delaySecs: 20)), .debug(.touchBarPauseCollapse(on: true, delaySecs: 60)),
                      .debug(.touchBarPauseCollapse(on: false, delaySecs: nil))], "debug: 触控栏暂停多久收起、暂停收起开关")
+        expectEqual([link("lyrimuse://debug/touchbar-hide-collapse?on=1"), link("lyrimuse://debug/touchbar-hide-collapse?on=0")],
+                    [.debug(.touchBarHideCollapseKey(on: true)), .debug(.touchBarHideCollapseKey(on: false))],
+                    "debug: 触控栏隐藏收起键开关")
+        expectEqual([link("lyrimuse://debug/touchbar-hide-collapse"), link("lyrimuse://debug/touchbar-hide-collapse?on=maybe")],
+                    [nil, nil], "debug: 触控栏隐藏收起键缺 on 或 on 认不出时不认")
         expectEqual([link("lyrimuse://debug/touchbar-pause-collapse"), link("lyrimuse://debug/touchbar-pause-collapse?delay=15"),
                      link("lyrimuse://debug/touchbar-pause-collapse?delay=abc&on=1"), link("lyrimuse://debug/touchbar-pause-collapse?on=maybe")],
                     [nil, nil, nil, nil], "debug: 暂停多久收起两项都没带、秒数不在档里或认不出都不认")
@@ -2006,6 +2011,7 @@ func runDeepLinkTests() {
             .debug(.touchBarTyping(override: true)), .debug(.touchBarTyping(override: false)), .debug(.touchBarTyping(override: nil)),
             .debug(.touchBarPauseCollapse(on: nil, delaySecs: 30)), .debug(.touchBarPauseCollapse(on: true, delaySecs: 60)),
             .debug(.touchBarPauseCollapse(on: false, delaySecs: nil)),
+            .debug(.touchBarHideCollapseKey(on: true)), .debug(.touchBarHideCollapseKey(on: false)),
             .debug(.touchBarPlaying(override: true)), .debug(.touchBarPlaying(override: false)), .debug(.touchBarPlaying(override: nil)),
             .debug(.touchBarMorePage(open: true, allItems: true)), .debug(.touchBarMorePage(open: true, allItems: false)),
             .debug(.touchBarMorePage(open: false, allItems: false)),
