@@ -327,6 +327,11 @@ func runDeepLinkTests() {
                      .debug(.fullScreenGame(layer: 26, quiet: true)), .debug(.fullScreenGame(layer: nil, quiet: true)),
                      .debug(.fullScreenGame(layer: 26, quiet: false))],
                     "debug: 假无边框全屏窗口认层级和 off=1、quiet=1,没带层级、负数、不是数都不认")
+        expectEqual([link("lyrimuse://debug/lyrics-mini?on=1"), link("lyrimuse://debug/lyrics-mini?on=0"),
+                     link("lyrimuse://debug/lyrics-mini?on=1&invisible=1"), link("lyrimuse://debug/lyrics-mini"),
+                     link("lyrimuse://debug/lyrics-mini?on=maybe")],
+                    [.debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)), .debug(.lyricsMiniPanel(on: true)), nil, nil],
+                    "debug: 另开迷你面板认 on=1 / 0,带 invisible 照认,没带 on、认不出的值不认")
         expectEqual([link("lyrimuse://debug/fullscreen-hide?overlay=1&notch=0&mini=1"), link("lyrimuse://debug/fullscreen-hide?mini=0"),
                      link("lyrimuse://debug/fullscreen-hide"), link("lyrimuse://debug/fullscreen-hide?overlay=maybe")],
                     [.debug(.fullScreenHide(overlay: true, notch: false, mini: true)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: false)),
@@ -1716,6 +1721,17 @@ func runDeepLinkTests() {
                                #"if !(WindowActivation.isInvisible && LyricsMiniPanelHost.panel?.isVisible == true) { WindowActivation.prepareOpen("lyrics-window") }"#)],
                     [true, true, true, true, true, true],
                     "隐身开窗: 深链处理完都扫一次、搜索连带歌词窗口、新面板上屏前就压下、压着的窗口当 key 时还原、面板开着时不预压完整那扇")
+        // `debug/lyrics-mini` 另开的面板:隐身时压下,收掉后还原开之前记下的键、登记的那扇和遥控绑定,`debug/restore` 一并收掉。
+        let miniDebug = source("lyrimuse/UI/LyricsMiniPanel.swift")
+        expectEqual([sourceHas(sourceBody("private static func invisibleScenes(", in: invisibleRouter),
+                               #"if case .debug(.lyricsMiniPanel(on: true)) = link { scenes.insert("lyrics-window") }"#),
+                     sourceHas(sourceBody("private static func open() {", in: miniDebug), "guard LyricsMiniPanelHost.panel == nil else {"),
+                     sourceHas(sourceBody("private static func close() {", in: miniDebug),
+                               "for key in LyricsWindowSession.debugMiniPanelKeys { if let value = opened.defaults[key] { store.set(value, forKey: key) } else { store.removeObject(forKey: key) } } LyricsWindowSession.window = opened.sessionWindow LyricsWindowRemote.shared.rebind(opened.remote)"),
+                     sourceHas(sourceBody("private static func restore() {", in: source("lyrimuse/Settings/DebugDeepLinks.swift")),
+                               "endSimulation() LyricsMiniPanelDebug.set(false)")],
+                    [true, true, true, true],
+                    "debug/lyrics-mini: 隐身时压下、已有面板不开、收掉后还原键和绑定、debug/restore 一并收掉")
         // App 切到前台时 AppKit 把隐身开窗时记下的 key 窗口重新当 key:这一下不还原层级,切完 key 交给看得见的窗口;
         // 点 Dock 不把压着的窗口摆出来(14 章决策 313)。
         let watch = sourceBody("private static func watchActivation() {", in: activation)
@@ -2177,6 +2193,7 @@ func runDeepLinkTests() {
                              playingDuration: 430.853)),
             .debug(.fullScreenGame(layer: 26, quiet: false)), .debug(.fullScreenGame(layer: nil, quiet: false)),
             .debug(.fullScreenGame(layer: 26, quiet: true)), .debug(.fullScreenGame(layer: nil, quiet: true)),
+            .debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)),
             .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),
             .setPlayMode(.repeatOne, expect: "vlc"), .action(.nextTrackHotkey, on: nil, stepSeconds: nil, expect: "apple_music"),

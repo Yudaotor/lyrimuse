@@ -631,6 +631,8 @@ enum DebugDeepLinks {
         case let .fullScreenGame(layer, quiet):
             FullScreenSpaceMonitor.shared.injectGameWindow(layer: layer, quiet: quiet)
             logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public) quiet \(quiet, privacy: .public)")
+        case let .lyricsMiniPanel(on):
+            LyricsMiniPanelDebug.set(on)
         case let .menuBarOccupancy(on):
             MenuBarOccupancy.shared.setDebugActive(on)
             logger.notice("debug menubar occupancy \(on, privacy: .public)")
@@ -1224,6 +1226,7 @@ enum DebugDeepLinks {
                            "injectedQuietly": FullScreenSpaceMonitor.shared.injectedQuietly]
                 as [String: Any],
             "lyricsWindowChrome": LyricsWindowRemote.shared.chromeDebugState,
+            "lyricsMiniPanel": LyricsMiniPanelDebug.state,
             // 歌词窗口半透明背景读到的壁纸亮度(后台读,见 `DesktopWallpaperLuma`)。
             "wallpaperLuma": DesktopWallpaperLuma.shared.debugState,
             "discord": DiscordPresenceController.shared.debugState,
@@ -1671,6 +1674,7 @@ enum DebugDeepLinks {
     /// 只可能是验证开的。还在等列表的 `debug/lyrics-search` 作废,悬停气泡收回。见 14 章决策 227。
     private static func restore() {
         endSimulation()
+        LyricsMiniPanelDebug.set(false)
         WindowSurfaceState.setDebugScreenLocked(false)
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
         // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器。

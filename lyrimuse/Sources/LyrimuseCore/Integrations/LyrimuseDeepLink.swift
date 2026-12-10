@@ -34,6 +34,7 @@ import LyrimuseCoreLyrics
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
+///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
 ///
@@ -195,6 +196,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 按它判全屏:`debug/fullscreen-game?layer=26`,`off=1` 撤掉(nil)。不读真实窗口、不开窗,见 04 章决策 118。
         /// 带 `quiet=1` 照游戏在前台里自己进出全屏:不当场查、不自己维持补查(04 章决策 132)。
         case fullScreenGame(layer: Int?, quiet: Bool)
+        /// 不动用户那扇歌词窗口,另开一扇迷你面板(`debug/lyrics-mini?on=1`,`on=0` 收掉),走「直接打开迷你」同一条路
+        /// (`LyricsMiniPanelHost.show`);带 `invisible=1` 压在墙纸后面。已经有迷你面板时不开、收的时候只收这条开的那扇。
+        /// 收掉后「开着 / 是迷你 / 迷你位置」几个键还原成开之前的样子。见 04 章决策 132。
+        case lyricsMiniPanel(on: Bool)
         /// 当作有一方要读菜单栏两侧占用(`debug/menubar-occupancy?on=1|0`):打开就补读前台菜单、全量扫一轮状态栏图标,之后照常轮询,
         /// 读数报在 `debug/state` 的 `menuBarOccupancy`。只在内存里,不动设置、不出正中那几扇。
         case menuBarOccupancy(on: Bool)
@@ -978,6 +983,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let layer = value("layer").flatMap(Int.init), (0...Int(Int32.max)).contains(layer) else { return nil }
                 self = .debug(.fullScreenGame(layer: layer, quiet: quiet))
             }
+        case ("debug", "/lyrics-mini"):
+            guard let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricsMiniPanel(on: on))
         case ("debug", "/menubar-occupancy"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.menuBarOccupancy(on: on))
@@ -2202,6 +2210,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/fullscreen-game"
                 components.queryItems = [layer.map { URLQueryItem(name: "layer", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
                     + (quiet ? [URLQueryItem(name: "quiet", value: "1")] : [])
+            case let .lyricsMiniPanel(on):
+                components.path = "/lyrics-mini"
+                components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
             case let .menuBarOccupancy(on):
                 components.path = "/menubar-occupancy"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]

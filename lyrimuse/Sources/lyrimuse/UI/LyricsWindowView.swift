@@ -429,6 +429,11 @@ enum LyricsWindowSession {
         }
     }
 
+    /// `debug/lyrics-mini` 开面板之前记下、收掉之后还原的键:开着、是迷你、隐身标记,和迷你位置那几个。
+    static var debugMiniPanelKeys: [String] {
+        [openKey, miniModeKey, LyricsWindowOpenRecord.invisibleOpenKey] + LyricsWindowController.miniPlacementKeys
+    }
+
     /// 直接打开迷你面板时摆哪,见 `LyricsWindowController.miniFrameToOpen`。
     @MainActor static func miniFrameToOpen() -> NSRect { LyricsWindowController.miniFrameToOpen() }
 
@@ -599,6 +604,8 @@ private final class LyricsWindowController: ObservableObject {
     /// 机器照样有意义,坐标和屏幕 ID 不是(所以这两个在配置备份的排除表里,尺寸不在)。
     private static let miniOriginKey = "np:lyricsWindowMiniOrigin"
     private static let miniScreenKey = "np:lyricsWindowMiniScreenID"
+    /// 迷你窗的尺寸、位置、所在屏三个键(`LyricsWindowSession.debugMiniPanelKeys`)。
+    static let miniPlacementKeys = [miniSizeKey, miniOriginKey, miniScreenKey]
 
     /// 上次迷你窗待过的位置,按这次的尺寸摆回去。**先认屏幕**:那块屏不在了就返回 nil,交回
     /// "顶边钉在原位"的默认摆法 —— 跟完整窗口 `restorePersistedFrame` 同一条不变量,绝不拿旧
@@ -8563,6 +8570,14 @@ final class LyricsWindowRemote: ObservableObject {
     private var live: LyricsWindowController? {
         guard let controller, controller.isOnScreen else { return nil }
         return controller
+    }
+
+    /// 此刻绑着的那份控制器。`debug/lyrics-mini` 另开的面板挂上来会换成它的,开之前记下、收掉之后用 `rebind` 交回。
+    var boundController: AnyObject? { controller }
+
+    func rebind(_ controller: AnyObject?) {
+        guard let controller = controller as? LyricsWindowController else { return }
+        bind(controller)
     }
 
     fileprivate func bind(_ controller: LyricsWindowController) {

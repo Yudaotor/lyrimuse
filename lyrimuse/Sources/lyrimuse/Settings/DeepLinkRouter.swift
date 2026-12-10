@@ -103,11 +103,13 @@ enum DeepLinkRouter {
         return scene
     }
 
-    /// `invisible=1` 时要压到墙纸后面的场景:开的那扇,「歌词窗口 › 搜索」连带它先开的歌词窗口(迷你时是面板)。见 14 章决策 221。
+    /// `invisible=1` 时要压到墙纸后面的场景:开的那扇,「歌词窗口 › 搜索」连带它先开的歌词窗口(迷你时是面板),
+    /// `debug/lyrics-mini` 另开的迷你面板(不算开窗类链接:用户那扇完整窗口开着也照开)。见 14 章决策 221。
     /// 菜单栏面板不是场景窗,由面板自己认这个场景名压下(`MenuBarPanelController.isInvisible`,14 章决策 262)。
     private static func invisibleScenes(for link: LyrimuseDeepLink) -> Set<String> {
         var scenes = Set([sceneID(for: link)].compactMap { $0 })
         if case .lyricsWindowSearch = link { scenes.insert("lyrics-window") }
+        if case .debug(.lyricsMiniPanel(on: true)) = link { scenes.insert("lyrics-window") }
         if opensMenuBarPanel(link) { scenes.insert(MenuBarPanelController.invisibleScene) }
         return scenes
     }

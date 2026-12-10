@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import LyrimuseCore
+import os
 import SwiftUI
 
 /// 迷你尺寸的歌词窗口:一扇不激活 App 的面板(07 章决策 133)。
@@ -110,5 +111,72 @@ enum LyricsMiniPanelHost {
         spaceGuard = nil
         panel.contentView = nil
         self.panel = nil
+    }
+}
+
+/// `debug/lyrics-mini`:不动用户那扇歌词窗口,另开一扇迷你面板验面板自己的行为(上屏、按无边框全屏抬层、「全屏时隐藏」)。
+/// 走 `LyricsMiniPanelHost.show` 同一条路;面板挂上来会改写「开着 / 是迷你 / 迷你位置」几个键、换掉歌词窗口登记的那扇和
+/// 遥控绑着的控制器,开之前全记下,收掉之后还原。只收这条开的那扇;已经有迷你面板时不开。
+@MainActor
+enum LyricsMiniPanelDebug {
+    private struct Opened {
+        weak var panel: NSWindow?
+        let defaults: [String: Any]
+        weak var sessionWindow: NSWindow?
+        weak var remote: AnyObject?
+    }
+
+    private static var opened: Opened?
+    private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "deep-link")
+
+    static func set(_ on: Bool) {
+        on ? open() : close()
+    }
+
+    private static func open() {
+        guard LyricsMiniPanelHost.panel == nil else {
+            logger.notice("debug lyrics mini skipped, a mini panel already exists")
+            return
+        }
+        let store = UserDefaults.standard
+        let saved = LyricsWindowSession.debugMiniPanelKeys.reduce(into: [String: Any]()) { $0[$1] = store.object(forKey: $1) }
+        let sessionWindow = LyricsWindowSession.window
+        let remote = LyricsWindowRemote.shared.boundController
+        LyricsMiniPanelHost.show()
+        opened = Opened(panel: LyricsMiniPanelHost.panel, defaults: saved, sessionWindow: sessionWindow, remote: remote)
+        logger.notice("debug lyrics mini opened window=\(LyricsMiniPanelHost.panel?.windowNumber ?? 0, privacy: .public)")
+    }
+
+    private static func close() {
+        guard let opened else { return }
+        self.opened = nil
+        guard let panel = opened.panel, panel === LyricsMiniPanelHost.panel else {
+            logger.notice("debug lyrics mini off: the panel it opened is gone")
+            return
+        }
+        panel.close()
+        // 关窗记账(`forgetOpen`)在 willClose 里,面板放掉在下一拍:都过了再还原。
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                let store = UserDefaults.standard
+                for key in LyricsWindowSession.debugMiniPanelKeys {
+                    if let value = opened.defaults[key] { store.set(value, forKey: key) } else { store.removeObject(forKey: key) }
+                }
+                LyricsWindowSession.window = opened.sessionWindow
+                LyricsWindowRemote.shared.rebind(opened.remote)
+                logger.notice("debug lyrics mini closed")
+            }
+        }
+    }
+
+    /// `debug/state` 的 `lyricsMiniPanel`:没有面板是 null。`level` 隐身压着时取压下去之前那一层;`heldByRule` 是规则藏着的。
+    static var state: Any {
+        guard let panel = LyricsMiniPanelHost.panel else { return NSNull() }
+        return ["visible": panel.isVisible,
+                "level": (WindowActivation.levelBeforeHiding(panel) ?? panel.level).rawValue,
+                "invisible": WindowActivation.isHidden(panel),
+                "windowNumber": panel.windowNumber,
+                "heldByRule": LyricsMiniPanelAutoHide.shared.isHoldingPanel,
+                "debugOpened": opened?.panel === panel] as [String: Any]
     }
 }
