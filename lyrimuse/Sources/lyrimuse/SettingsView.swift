@@ -2206,9 +2206,9 @@ private struct LyricsSettingsTab: View {
                 }
             }
             CardDivider()
-            // 只管按组标在字旁边的读音;整行显示的读音一直在正文下面。见 10 章决策 78。
+            // 按组标在字旁边的读音和整行显示的读音都跟它(菜单栏、触控栏的副行除外)。见 10 章决策 78、79。
             SettingsRow(icon: "arrow.up.arrow.down", title: L10n.t("注音位置"),
-                        subtitle: L10n.t("整行显示的读音始终在下方")) {
+                        subtitle: L10n.t("逐词和整行显示的读音都按这里放")) {
                 SettingsGlassTabPicker(
                     selection: $settings.perWordReadingPosition,
                     options: PerWordReadingPosition.allCases,

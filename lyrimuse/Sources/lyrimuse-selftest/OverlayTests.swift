@@ -94,13 +94,13 @@ func runOverlayTests() {
                               "alternatePlacement == nil || line != nil ? rowPlan.translation?.text : nil")
                     && sourceHas(sourceBody("private var romanizationRowText: String?", in: view),
                                  "alternatePlacement == nil || line != nil ? rowPlan.romanization?.text : nil")
-                    && sourceHas(sourceBody("private var alternateMainSlot: some View", in: view),
+                    && sourceHas(sourceBody("@ViewBuilder private var alternateMainReadingRow: some View", in: view),
                                  "romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)")
                     && sourceHas(sourceBody("private var alternateMainSlot: some View", in: view),
                                  "translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)"),
                     true, "上下交替(契约): 当前句带自己的整行读音和译文,「•••」那一格不带")
-        expectEqual(sourceHas(sourceBody("@ViewBuilder private var alternateNextSlot: some View", in: view),
-                              "if let roma = alternateNextRomanization {\n                alternateNextSecondaryRow(roma, translation: false)")
+        expectEqual(sourceHas(sourceBody("@ViewBuilder private var alternateNextReadingRow: some View", in: view),
+                              "if let roma = alternateNextRomanization {\n            alternateNextSecondaryRow(roma, translation: false)")
                     && sourceHas(sourceBody("@ViewBuilder private var alternateNextSlot: some View", in: view),
                                  "if let tr = alternateNextTranslation {\n                alternateNextSecondaryRow(tr, translation: true)")
                     && sourceHas(sourceBody("private var alternateNextRomanization: String?", in: view),
@@ -112,11 +112,20 @@ func runOverlayTests() {
                               "alternatePlacement != nil && (translationRowText != nil || alternateNextTranslation != nil)")
                     && sourceHas(sourceBody("private var alternateReservesRomanization: Bool", in: view),
                                  "alternatePlacement != nil && (romanizationRowText != nil || alternateNextRomanization != nil)")
-                    && sourceBody("private var alternateMainSlot: some View", in: view)
-                        .components(separatedBy: "alternateSecondaryPlaceholder(translation: ").count == 3
-                    && sourceBody("@ViewBuilder private var alternateNextSlot: some View", in: view)
-                        .components(separatedBy: "alternateSecondaryPlaceholder(translation: ").count == 3,
+                    && ["private var alternateMainSlot: some View", "@ViewBuilder private var alternateMainReadingRow: some View",
+                        "@ViewBuilder private var alternateNextSlot: some View", "@ViewBuilder private var alternateNextReadingRow: some View"]
+                        .allSatisfy { sourceBody($0, in: view).components(separatedBy: "alternateSecondaryPlaceholder(translation: ").count == 2 },
                     true, "上下交替(契约): 两句里有一句带读音 / 译文,两格都留出那一行,唱着的那句不被挤动")
+        // 注音位置选上方时两格的读音行(或占位)都排在句子上面,句子顶上隔读音那一项;下方时排在句子下面(04 章决策 133)。
+        expectEqual(["private var alternateMainSlot: some View": "alternateMainReadingRow",
+                     "@ViewBuilder private var alternateNextSlot: some View": "alternateNextReadingRow"].allSatisfy { slot, row in
+                        let body = sourceBody(slot, in: view)
+                        return sourceHas(body, "if alternateReadingRowsAbove { \(row) }")
+                            && sourceHas(body, "if !alternateReadingRowsAbove {\n                \(row).padding(.top, CGFloat(rowSpacing.romanization))")
+                            && sourceHas(body, ".padding(.top, alternateReadingRowsAbove && alternateReservesRomanization ? CGFloat(rowSpacing.romanization) : 0)")
+                    }
+                    && sourceHas(sourceBody("private var alternateReadingRowsAbove: Bool", in: view), "playback.readingPosition == .above"),
+                    true, "上下交替(契约): 整行读音跟「注音位置」排在句子上面或下面")
         expectEqual(sourceHas(sourceBody("@ViewBuilder private func alternateNextSecondaryRow(_ text: String, translation: Bool) -> some View", in: view),
                               "still: true")
                     && sourceHas(sourceBody("@ViewBuilder private func alternateNextSecondaryRow(_ text: String, translation: Bool) -> some View", in: view),
@@ -881,6 +890,35 @@ func runOverlayTests() {
         let curNoRoma = P.resolve(.init(overflow: .scroll, hasLine: true, lineRomanization: nil,
                                         showRomanization: true, nextRomanization: "next-roma"))
         expectEqual(curNoRoma.romanization == nil, true, "行排版: 当前行没有罗马音时不借下一句的")
+
+        // 「下一句」开关 × 有没有当前行 × 接下来那句分不分得出词组 × 注音位置(04 章决策 133)。
+        // 前奏 / 间奏(没有当前行)时下面几行全是接下来那句的:「下一句」关着就只剩「•••」,读音、译文都不提前出来。
+        for nextOn in [true, false] {
+            for hasLine in [true, false] {
+                for nextGroups in [true, false] {
+                    for position in [PerWordReadingPosition.above, .below] {
+                        let r = P.resolve(.init(overflow: .scroll, hasLine: hasLine, lineHasWords: true,
+                                                lineRomanization: "cur-roma", lineTranslation: "cur-tr",
+                                                showRomanization: true, showTranslation: true,
+                                                showNextLinePreview: nextOn,
+                                                nextText: "next", nextRomanization: "next-roma", nextTranslation: "next-tr",
+                                                nextHasWordGroups: nextGroups, readingPosition: position))
+                        let tag = "next=\(nextOn) line=\(hasLine) groups=\(nextGroups) \(position)"
+                        let roma: String? = hasLine ? "cur-roma" : (nextOn && !nextGroups ? "next-roma" : nil)
+                        let tr: String? = hasLine ? "cur-tr" : (nextOn ? "next-tr" : nil)
+                        expectEqual(r.romanization?.text, roma, "行排版: 整行罗马音 \(tag)")
+                        expectEqual(r.translation?.text, tr, "行排版: 译文 \(tag)")
+                        expectEqual(r.next?.text, nextOn ? "next" : nil, "行排版: 下一句 \(tag)")
+                        expectEqual(r.nextPerWordRomanization, nextOn && nextGroups, "行排版: 下一句逐词读音 \(tag)")
+                        expectEqual(r.romanizationAbove, roma != nil && position == .above,
+                                    "行排版: 整行罗马音跟「注音位置」走 \(tag)")
+                    }
+                }
+            }
+        }
+        expectEqual(P.resolve(.init(overflow: .scroll, hasLine: true, lineRomanization: "cur-roma",
+                                    showRomanization: true)).romanizationAbove, false,
+                    "行排版: 注音位置默认下方")
     }
 
     // ---- OverlayRowLayout:图层行的横向排版(字的起止、读音落点、长图总宽) ----
@@ -995,17 +1033,9 @@ func runOverlayTests() {
         expectEqual(OverlayRowSpacing.Values.standard.perWordReadingGap, 0, "行间距: 默认一组的逐词读音偏移为 0")
         expectEqual(OverlayRowSpacing.Item.romanization.range, OverlayRowSpacing.romanizationRange, "行间距: 读音那一项用读音的范围")
         expectEqual(OverlayRowSpacing.Item.nextLine.range, OverlayRowSpacing.range, "行间距: 下一句那一项用通用范围")
-        // 前奏 / 间奏紧接在「•••」下面的那一行:负值夹到 0,不小于 0 的原样(没调成负的人排版不变)。见 04 章决策 122。
-        let dotsValues = Array(stride(from: OverlayRowSpacing.range.lowerBound, through: OverlayRowSpacing.range.upperBound, by: 0.5))
-        expectEqual(dotsValues.filter { OverlayRowSpacing.spacing(belowIntroDots: $0) < 0 }, [],
-                    "行间距: 紧接在「•••」下面的那一行间距调到最小也不往圆点上挤")
-        expectEqual(dotsValues.filter { $0 >= 0 && OverlayRowSpacing.spacing(belowIntroDots: $0) != $0 }, [],
-                    "行间距: 紧接在「•••」下面的那一行不小于 0 的间距原样")
-        expectEqual([OverlayRowSpacing.spacing(belowIntroDots: -8), OverlayRowSpacing.spacing(belowIntroDots: -4), OverlayRowSpacing.spacing(belowIntroDots: -0.5),
-                     OverlayRowSpacing.spacing(belowIntroDots: 0), OverlayRowSpacing.spacing(belowIntroDots: 4), OverlayRowSpacing.spacing(belowIntroDots: 20)],
-                    [0, 0, 0, 0, 4, 20], "行间距: 紧接在「•••」下面时只把负值夹到 0")
         // 「下一句」那一行:紧挨着圆点、读音带,或它自己顶上是读音时负值夹到 0;都不是时原样(两行字之间的负间距照用)。
         // 不小于 0 的值任何组合都原样:没调成负的人排版不变。见 04 章决策 123。
+        let dotsValues = Array(stride(from: OverlayRowSpacing.range.lowerBound, through: OverlayRowSpacing.range.upperBound, by: 0.5))
         let flags = [false, true]
         var nextLineBad: [String] = []
         for dots in flags { for band in flags { for top in flags { for v in dotsValues {
@@ -1056,12 +1086,18 @@ func runOverlayTests() {
                 if current.perWordReadings == next.perWordReadings, got.currentTranslation != got.nextTranslation {
                     altBad.append("两格行结构一样、译文间距不一样: " + tag)
                 }
-                // 不压到读音上:读音行(真行或占位)下面的译文、最后是读音带的那一格下面、顶上是读音的那一格。
-                if reading, min(got.currentTranslation, got.nextTranslation) < 0 { altBad.append("译文压到读音行上: " + tag) }
+                // 不压到读音上:读音行(真行或占位)下面的译文、最后是读音带的那一格下面、顶上是读音的那一格。读音行跟「注音位置」
+                // 排在原文下面或上面:上面时译文紧跟原文,两格之间下面那一格顶上是读音行。
+                if reading, position == .below, min(got.currentTranslation, got.nextTranslation) < 0 {
+                    altBad.append("译文压到读音行上: " + tag)
+                }
+                if reading, position == .above, min(got.gapBelowCurrent, got.gapBelowNext) < 0 {
+                    altBad.append("顶上是读音行的那一格被压: " + tag)
+                }
                 if !reading, current.perWordReadings, position == .below, got.currentTranslation < 0 {
                     altBad.append("当前句译文压到逐词读音上: " + tag)
                 }
-                if !translation, reading || (current.perWordReadings && position == .below), got.gapBelowCurrent < 0 {
+                if !translation, (reading || current.perWordReadings) && position == .below, got.gapBelowCurrent < 0 {
                     altBad.append("下一格压到当前句的读音带上: " + tag)
                 }
                 if next.perWordReadings, position == .above, got.gapBelowCurrent < 0 { altBad.append("下一句顶上的读音被压: " + tag) }
@@ -1115,6 +1151,20 @@ func runOverlayTests() {
                                            values: OverlayRowSpacing.Values(romanization: 0, translation: -8, nextLine: -8), readingPosition: .below)
         expectEqual([readingOnly.gapBelowCurrent, readingOnly.gapBelowNext], [0, 0],
                     "行间距: 上下交替读音占位行下面跟真读音行下面一样夹到 0")
+        // 「注音位置」选上方:整行读音排在原文上面,译文紧跟原文照设置值;两格之间下面那一格顶上是读音行(真行或占位),夹到 0(04 章决策 133)。
+        let wholeLineAbove = OverlayRowSpacing.alternateSlots(current: Slot(perWordReadings: false, readingRow: true, translationRow: false),
+                                              next: Slot(perWordReadings: false, readingRow: true, translationRow: true),
+                                              values: OverlayRowSpacing.Values(romanization: 0, translation: -8, nextLine: -8),
+                                              readingPosition: .above)
+        expectEqual([wholeLineAbove.currentTranslation, wholeLineAbove.nextTranslation, wholeLineAbove.gapBelowCurrent,
+                     wholeLineAbove.gapBelowNext], [-8, -8, 0, 0],
+                    "行间距: 上下交替读音在上方时译文照设置值,两格之间顶上是读音行、夹到 0")
+        let plainAbove = OverlayRowSpacing.alternateSlots(current: Slot(perWordReadings: false, readingRow: false, translationRow: true),
+                                          next: Slot(perWordReadings: false, readingRow: false, translationRow: true),
+                                          values: OverlayRowSpacing.Values(romanization: 0, translation: -8, nextLine: -8),
+                                          readingPosition: .above)
+        expectEqual([plainAbove.gapBelowCurrent, plainAbove.gapBelowNext], [-8, -8],
+                    "行间距: 上下交替读音在上方、两句都没读音时两格之间照设置值")
         // 图层行一行字的高度:位图、换行模式行距、滚动模式行框三处共用。
         expectEqual(OverlayRowLayout.blockHeight(main: 43, roma: nil, romaGap: 6), 43, "行间距: 没有逐词读音时行高只有主行,读音间距不起作用")
         expectEqual(OverlayRowLayout.blockHeight(main: 43, roma: 26), 69, "行间距: 逐词读音默认紧贴主行")
@@ -1602,17 +1652,21 @@ func runOverlayTests() {
                     "行间距接线: 图层行的主行跟读音之间隔出读音间距")
         expectEqual(view.contains("VStack(alignment: duetAlignment, spacing: 0)"), true,
                     "行间距接线: 卡片的 VStack 不加间距,不然跟各行自己的间距叠在一起")
-        let rows: [(String, String)] = [
-            (".reportsContentRow(.romanization, in: contentRowRectsSpace)", ".padding(.top, CGFloat(rowSpacing.romanization))"),
-            (".reportsContentRow(.translation, in: contentRowRectsSpace)", ".padding(.top, translationSpacing(afterReadings:"),
-            (".reportsContentRow(.nextLine, in: contentRowRectsSpace)", ".padding(.top, nextLineSpacing)"),
+        // 下一句那一行:唱着时照「下一句」那一项;前奏 / 间奏读音排在它上面时隔读音那一项(`upcomingPlainRows`)。
+        let rows: [(String, [String])] = [
+            (".reportsContentRow(.romanization, in: contentRowRectsSpace)", [".padding(.top, CGFloat(rowSpacing.romanization))"]),
+            (".reportsContentRow(.translation, in: contentRowRectsSpace)", [".padding(.top, translationSpacing(afterReadings:"]),
+            (".reportsContentRow(.nextLine, in: contentRowRectsSpace)",
+             [".padding(.top, nextLineSpacing)",
+              ".padding(.top, romanizationRowAbove ? CGFloat(rowSpacing.romanization) : nextLineSpacing)"]),
         ]
         // 按去掉缩进之后的文本数:关着换句动画时两种行序各一处,开着时那两格里读音、译文又各一处(下一句的间距挂在格子外面)。
         let flatView = view.split(separator: "\n", omittingEmptySubsequences: false)
             .map { $0.drop(while: { $0 == " " }) }.joined(separator: "\n")
-        for (report, padding) in rows {
-            expectEqual(flatView.components(separatedBy: report + "\n" + padding).count - 1 >= 2, true,
-                        "行间距接线: 两种行序下这一行都在上报矩形之后加自己的间距(" + padding + ")")
+        for (report, paddings) in rows {
+            let found = paddings.reduce(0) { $0 + flatView.components(separatedBy: report + "\n" + $1).count - 1 }
+            expectEqual(found >= 2, true,
+                        "行间距接线: 两种行序下这一行都在上报矩形之后加自己的间距(" + paddings.joined(separator: " / ") + ")")
         }
         expectEqual(view.contains("VStack(alignment: .leading, spacing: cell.gap) {")
                     && sourceHas(sourceBody("private var upcomingReadingCell: OverlayRowLayout.UpcomingReadingCell", in: view),
@@ -2754,6 +2808,18 @@ func runOverlayTests() {
                     "换句起步: 未唱色比预览还淡时不再压,最多 1")
         expectEqual(OverlayLineRise.startOpacity(strokeEnabled: false, mainUsesUnsungColor: true, unsungAlpha: 0), 1,
                     "换句起步: 未唱色全透明时不压")
+        // 换句舞台四块(主句上面的读音、主句、主句下面的读音和译文、下一句那一格)从上往下摆;读音在上方时主句往下让出 head 那块(04 章决策 133)。
+        let column = OverlayLineRise.stageColumn(head: 20, main: 40, tail: 30, spacing: 6, next: 25)
+        expectEqual([column.headY, column.mainY, column.tailY, column.nextY, column.height], [0, 20, 60, 96, 121],
+                    "换句舞台: head 在最上,主句、tail、间距、下一句依次往下,总高是各块之和")
+        let noHead = OverlayLineRise.stageColumn(head: 0, main: 40, tail: 30, spacing: -4, next: 25)
+        expectEqual([noHead.headY, noHead.mainY, noHead.tailY, noHead.nextY, noHead.height], [0, 0, 40, 66, 91],
+                    "换句舞台: 没有 head 时主句贴顶,负间距照算")
+        expectEqual([OverlayLineRise.riseAlignsHead(fromLeadsWithHead: true, hasHead: true),
+                     OverlayLineRise.riseAlignsHead(fromLeadsWithHead: true, hasHead: false),
+                     OverlayLineRise.riseAlignsHead(fromLeadsWithHead: false, hasHead: true),
+                     OverlayLineRise.riseAlignsHead(fromLeadsWithHead: false, hasHead: false)], [true, false, false, false],
+                    "换句起步: 上一拍那一格顶上是读音、这一句也有 head 时读音对读音,否则主句对上一拍那句")
         expectEqual(OverlayLineRise.duration, 0.25, "换句时序: 走上来 0.25 秒(同 LyricsX)")
         expectEqual(OverlayLineRise.curve.x1 == 0.4 && OverlayLineRise.curve.y1 == 0 && OverlayLineRise.curve.x2 == 0.2 && OverlayLineRise.curve.y2 == 1, true,
                     "换句时序: cubic-bezier(0.4, 0, 0.2, 1)")

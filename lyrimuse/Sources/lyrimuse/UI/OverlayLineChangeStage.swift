@@ -23,12 +23,17 @@ struct OverlayLineChangeStage: NSViewRepresentable {
         /// 留白各不相同,新主句的落点跟上一拍预览的落点可能横向错开,按整格取会在起步那一帧横跳(见 04 章决策 59)。
         var insets: (leading: CGFloat, trailing: CGFloat) = (0, 0)
         var content: AnyView
+        /// 这一句那一格:「注音位置」选上方时主句上面的整行读音,单独放一个托管视图,摆在主句正上方。走上来时跟主句、`tail`
+        /// 同一个变换;上一拍下一句那一格没带着读音时同样从透明渐显。
+        var head: AnyView? = nil
         /// 这一句那一格:主句下面的读音、译文,单独放一个托管视图。走上来时跟主句同一个变换,另外从透明渐显 ——
         /// 它起步时落在上一拍下一句的下面,常在窗口底边以外,整块实着走会先露出被裁掉的半截。
         var tail: AnyView? = nil
         /// 下一句那一格:读音、译文是不是跟着它一起显示着(前奏 / 间奏时)。这样的格子接上来,读音、译文本来就看得见,
         /// 不再渐显。
         var carriesAnnotations = false
+        /// 下一句那一格:带着的读音排在那句上面(格子最顶上是读音,不是那句)。下一拍新主句走上来时按 `head` 的顶边对齐这一格的顶边。
+        var annotationsAbove = false
     }
 
     let main: Slot
@@ -133,12 +138,15 @@ final class OverlayLineChangeStageView: NSView {
     private final class Cell {
         let id: String
         let host: NSHostingController<AnyView>
+        /// 主句上面的整行读音(只有这一句那一格、读音排在上方时有),摆在 `host` 正上方。
+        private(set) var headHost: NSHostingController<AnyView>?
         /// 主句下面的读音、译文(只有这一句那一格有),摆在 `host` 正下方。
         private(set) var tailHost: NSHostingController<AnyView>?
         var alignment: HorizontalAlignment
         var insets: (leading: CGFloat, trailing: CGFloat)
         var carriesAnnotations: Bool
         private var heights: [CGFloat: CGFloat] = [:]
+        private var headHeights: [CGFloat: CGFloat] = [:]
         private var tailHeights: [CGFloat: CGFloat] = [:]
 
         init(_ slot: OverlayLineChangeStage.Slot) {
@@ -149,6 +157,7 @@ final class OverlayLineChangeStageView: NSView {
             host = NSHostingController(rootView: Self.root(slot.content, slot.alignment))
             host.sizingOptions = []
             host.safeAreaRegions = []
+            if let head = slot.head { headHost = Self.makeHost(Self.root(head, slot.alignment)) }
             if let tail = slot.tail { tailHost = Self.makeHost(Self.root(tail, slot.alignment)) }
         }
 
@@ -159,7 +168,10 @@ final class OverlayLineChangeStageView: NSView {
             CGRect(x: frame.minX + insets.leading, y: frame.minY,
                    width: max(0, frame.width - insets.leading - insets.trailing), height: frame.height)
         }
+        var headView: NSView? { headHost?.view }
         var tailView: NSView? { tailHost?.view }
+        /// 主句上面那块读音上报矩形用的编号。
+        var headID: String { id + "#head" }
         /// 读音、译文那一块上报矩形用的编号。
         var tailID: String { id + "#tail" }
 
@@ -169,18 +181,26 @@ final class OverlayLineChangeStageView: NSView {
             carriesAnnotations = slot.carriesAnnotations
             host.rootView = Self.root(slot.content, slot.alignment)
             heights.removeAll()
+            headHeights.removeAll()
             tailHeights.removeAll()
-            if let tail = slot.tail {
-                if let tailHost {
-                    tailHost.rootView = Self.root(tail, slot.alignment)
+            Self.sync(&headHost, slot.head, slot.alignment, superview: host.view.superview)
+            Self.sync(&tailHost, slot.tail, slot.alignment, superview: host.view.superview)
+        }
+
+        /// 附属托管视图跟着这一拍的内容:有就换内容(没有就新建并挂上舞台),没了就拆掉。
+        private static func sync(_ accessory: inout NSHostingController<AnyView>?, _ content: AnyView?,
+                                 _ alignment: HorizontalAlignment, superview: NSView?) {
+            if let content {
+                if let accessory {
+                    accessory.rootView = root(content, alignment)
                 } else {
-                    let made = Self.makeHost(Self.root(tail, slot.alignment))
-                    tailHost = made
-                    host.view.superview?.addSubview(made.view)
+                    let made = makeHost(root(content, alignment))
+                    accessory = made
+                    superview?.addSubview(made.view)
                 }
-            } else if let tailHost {
-                tailHost.view.removeFromSuperview()
-                self.tailHost = nil
+            } else if let existing = accessory {
+                existing.view.removeFromSuperview()
+                accessory = nil
             }
         }
 
@@ -191,11 +211,16 @@ final class OverlayLineChangeStageView: NSView {
             return h
         }
 
-        func tailHeight(width: CGFloat) -> CGFloat {
-            guard let tailHost else { return 0 }
-            if let h = tailHeights[width] { return h }
-            let h = tailHost.sizeThatFits(in: CGSize(width: width, height: 100_000)).height
-            tailHeights[width] = h
+        func headHeight(width: CGFloat) -> CGFloat { Self.measure(headHost, width: width, cache: &headHeights) }
+
+        func tailHeight(width: CGFloat) -> CGFloat { Self.measure(tailHost, width: width, cache: &tailHeights) }
+
+        private static func measure(_ accessory: NSHostingController<AnyView>?, width: CGFloat,
+                                    cache: inout [CGFloat: CGFloat]) -> CGFloat {
+            guard let accessory else { return 0 }
+            if let h = cache[width] { return h }
+            let h = accessory.sizeThatFits(in: CGSize(width: width, height: 100_000)).height
+            cache[width] = h
             return h
         }
 
@@ -217,9 +242,9 @@ final class OverlayLineChangeStageView: NSView {
     /// 换句那一拍排好版之后要装的进场动画。
     private enum Entry {
         /// 从上一拍下一句那一格里字那一块(`from`,舞台坐标)按它的字号比例、跟预览一样的亮度起步,走上来、放大到位、变实。只有这一份:
-        /// 旧的下一句当场收掉,别加回跟它叠着交叉淡化,路上看得出两份在替换(见 04 章决策 52)。`tailFades`:读音、译文从透明渐显
-        /// (上一拍下一句那一格没带着它们时)。
-        case rise(from: CGRect, scale: CGFloat, tailFades: Bool)
+        /// 旧的下一句当场收掉,别加回跟它叠着交叉淡化,路上看得出两份在替换(见 04 章决策 52)。`annotationsFade`:主句上下的读音、
+        /// 译文从透明渐显(上一拍下一句那一格没带着它们时)。`fromLeadsWithHead`:`from` 的顶边是读音、不是那句,按 `head` 的顶边对齐。
+        case rise(from: CGRect, scale: CGFloat, annotationsFade: Bool, fromLeadsWithHead: Bool)
         /// 原地淡入(跳句、拖进度、换歌、没开下一句)。
         case fade
     }
@@ -230,7 +255,7 @@ final class OverlayLineChangeStageView: NSView {
     private var main: Cell?
     private var next: Cell?
     private var spacing: CGFloat = 0
-    private var lastNextRow: (id: String?, scale: CGFloat, carriesAnnotations: Bool) = (nil, 1, false)
+    private var lastNextRow: (id: String?, scale: CGFloat, carriesAnnotations: Bool, annotationsAbove: Bool) = (nil, 1, false, false)
     private var riseStartOpacity: Double = 1
     private var pendingEntry: Entry?
     private var pendingLateIn = false
@@ -270,7 +295,8 @@ final class OverlayLineChangeStageView: NSView {
             if let old = main {
                 if lastNextRow.id == m.id, let oldNext = next, oldNext.id == m.id {
                     pendingEntry = .rise(from: oldNext.contentBox(in: oldNext.view.frame), scale: lastNextRow.scale,
-                                         tailFades: !lastNextRow.carriesAnnotations)
+                                         annotationsFade: !lastNextRow.carriesAnnotations,
+                                         fromLeadsWithHead: lastNextRow.carriesAnnotations && lastNextRow.annotationsAbove)
                 } else {
                     pendingEntry = .fade
                 }
@@ -287,7 +313,7 @@ final class OverlayLineChangeStageView: NSView {
             next = install(n)
             pendingLateIn = !firstUpdate
         }
-        lastNextRow = (nextRowID, nextRowScale, n.carriesAnnotations)
+        lastNextRow = (nextRowID, nextRowScale, n.carriesAnnotations, n.annotationsAbove)
         needsLayout = true
     }
 
@@ -308,6 +334,7 @@ final class OverlayLineChangeStageView: NSView {
         for view in retiring { view.removeFromSuperview() }
         retiring.removeAll()
         main?.view.removeFromSuperview()
+        main?.headView?.removeFromSuperview()
         main?.tailView?.removeFromSuperview()
         next?.view.removeFromSuperview()
         main = nil
@@ -319,39 +346,50 @@ final class OverlayLineChangeStageView: NSView {
         let width = bounds.width
         guard width > 0 else { return }
         lastWidth = width
+        let headHeight = main?.headHeight(width: width) ?? 0
         let mainHeight = main?.height(width: width) ?? 0
         let tailHeight = main?.tailHeight(width: width) ?? 0
-        let mainFrame = CGRect(x: 0, y: 0, width: width, height: mainHeight)
-        let tailFrame = CGRect(x: 0, y: mainHeight, width: width, height: tailHeight)
-        let nextFrame = CGRect(x: 0, y: mainHeight + tailHeight + spacing, width: width, height: next?.height(width: width) ?? 0)
+        let nextHeight = next?.height(width: width) ?? 0
+        let column = OverlayLineRise.stageColumn(head: headHeight, main: mainHeight, tail: tailHeight, spacing: spacing,
+                                                 next: nextHeight)
+        let headFrame = CGRect(x: 0, y: column.headY, width: width, height: headHeight)
+        let mainFrame = CGRect(x: 0, y: column.mainY, width: width, height: mainHeight)
+        let tailFrame = CGRect(x: 0, y: column.tailY, width: width, height: tailHeight)
+        let nextFrame = CGRect(x: 0, y: column.nextY, width: width, height: nextHeight)
+        if let head = main?.headView, head.frame != headFrame { head.frame = headFrame }
         if let main, main.view.frame != mainFrame { main.view.frame = mainFrame }
         if let tail = main?.tailView, tail.frame != tailFrame { tail.frame = tailFrame }
         if let next, next.view.frame != nextFrame { next.view.frame = nextFrame }
         var origins: [String: CGPoint] = [:]
         if let main {
             origins[main.id] = mainFrame.origin
+            if main.headView != nil { origins[main.headID] = headFrame.origin }
             if main.tailView != nil { origins[main.tailID] = tailFrame.origin }
         }
         if let next { origins[next.id] = nextFrame.origin }
         reports?.setOrigins(origins)
-        installEntry(mainFrame: mainFrame)
+        installEntry(headFrame: headFrame, mainFrame: mainFrame)
     }
 
     private func contentHeight(width: CGFloat) -> CGFloat {
-        (main?.height(width: width) ?? 0) + (main?.tailHeight(width: width) ?? 0) + spacing + (next?.height(width: width) ?? 0)
+        OverlayLineRise.stageColumn(head: main?.headHeight(width: width) ?? 0, main: main?.height(width: width) ?? 0,
+                                    tail: main?.tailHeight(width: width) ?? 0, spacing: spacing,
+                                    next: next?.height(width: width) ?? 0).height
     }
 
     private func install(_ slot: OverlayLineChangeStage.Slot) -> Cell {
         let cell = Cell(slot)
         cell.view.wantsLayer = true
         addSubview(cell.view)
+        if let head = cell.headView { addSubview(head) }
         if let tail = cell.tailView { addSubview(tail) }
         return cell
     }
 
-    /// 旧的一句(连同读音、译文)原地淡完再拆。
+    /// 旧的一句(连同上下的读音、译文)原地淡完再拆。
     private func retire(_ cell: Cell) {
         retire(view: cell.view)
+        if let head = cell.headView { retire(view: head) }
         if let tail = cell.tailView { retire(view: tail) }
     }
 
@@ -384,27 +422,29 @@ final class OverlayLineChangeStageView: NSView {
         }
     }
 
-    private func installEntry(mainFrame: CGRect) {
+    private func installEntry(headFrame: CGRect, mainFrame: CGRect) {
         if let entry = pendingEntry, let main, let layer = main.view.layer {
             pendingEntry = nil
             lineChangeLogger.debug("overlay line change entry started")
             // 格子图层挂在舞台自己的图层下(刚加进来的格子这一刻可能还没挂上),舞台图层跟舞台视图一样上下翻转时,
             // 舞台视图坐标就是格子 `position` 所在的坐标系。没翻转时坐标对不上,退回原地淡入,别按错的起点走。
             let flipped = self.layer?.isGeometryFlipped == true
-            let tailLayer = main.tailView?.layer
+            let annotationLayers = [main.headView?.layer, main.tailView?.layer].compactMap { $0 }
             switch entry {
-            case .rise(let from, let scale, let tailFades) where flipped:
-                // 主句和下面的读音、译文是同一个变换:以终点那一块顶边上按对齐取的一点为中心缩放、整体挪到上一拍下一句
+            case .rise(let from, let scale, let annotationsFade, let fromLeadsWithHead) where flipped:
+                // 主句和上下的读音、译文是同一个变换:以终点那一块顶边上按对齐取的一点为中心缩放、整体挪到上一拍下一句
                 // 那一块上同一个对齐点。横向也要挪:对唱换声部时两头的留白不同,只挪纵向的话起步那一帧横跳。
+                // 上一拍那一块顶上是读音时,终点那一块从 `head` 的顶边算,读音对读音、那句对那句。
                 let fraction = Self.anchorFraction(main.alignment)
-                let box = main.contentBox(in: mainFrame)
+                let alignsHead = OverlayLineRise.riseAlignsHead(fromLeadsWithHead: fromLeadsWithHead, hasHead: main.headView != nil)
+                let box = main.contentBox(in: alignsHead ? headFrame : mainFrame)
                 let anchor = CGPoint(x: box.minX + box.width * fraction, y: box.minY)
                 let offset = CGVector(dx: from.minX + from.width * fraction - anchor.x, dy: from.minY - box.minY)
                 if riseStartOpacity < 1 {
                     layer.add(Self.fade(from: Float(riseStartOpacity), to: 1, duration: OverlayLineRise.duration,
                                         curve: Self.riseCurve), forKey: "lineBrighten")
                 }
-                for target in [layer, tailLayer].compactMap({ $0 }) {
+                for target in [layer] + annotationLayers {
                     let start = OverlayLineRise.startTransform(scale: scale, anchor: anchor, position: target.position,
                                                                offset: offset)
                     let rise = CABasicAnimation(keyPath: "transform")
@@ -414,12 +454,14 @@ final class OverlayLineChangeStageView: NSView {
                     rise.timingFunction = Self.riseCurve
                     target.add(rise, forKey: "lineRise")
                 }
-                if tailFades, let tailLayer {
-                    tailLayer.add(Self.fade(from: 0, to: 1, duration: OverlayLineRise.duration, curve: Self.riseCurve),
-                                  forKey: "lineTailFadeIn")
+                if annotationsFade {
+                    for target in annotationLayers {
+                        target.add(Self.fade(from: 0, to: 1, duration: OverlayLineRise.duration, curve: Self.riseCurve),
+                                   forKey: "lineTailFadeIn")
+                    }
                 }
             case .rise, .fade:
-                for target in [layer, tailLayer].compactMap({ $0 }) {
+                for target in [layer] + annotationLayers {
                     target.add(Self.fade(from: 0, to: 1, duration: OverlayLineRise.duration, curve: Self.riseCurve),
                                forKey: "lineFadeIn")
                 }

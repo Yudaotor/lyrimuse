@@ -137,7 +137,7 @@ func runReadingPositionTests() {
                 "注音位置: 下一句逐词列的读音格、间距和读音在下方时的字格,按开唱后图层行、下一句比例缩小")
     expectEqual([sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))"),
                  sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings, "
-                                      + "afterRomanizationRow: romanizationRowText != nil))"),
+                                      + "afterRomanizationRow: romanizationRowBelow))"),
                  sourceCount(overlay, "translationSpacing(afterReadings: translationFollowsNextReadings))"),
                  sourceCount(overlay, ".padding(.top, CGFloat(alternateSpacing.currentTranslation))"),
                  sourceCount(overlay, ".padding(.top, CGFloat(alternateSpacing.nextTranslation))"),
@@ -149,7 +149,7 @@ func runReadingPositionTests() {
                  sourceHas(sourceBody("private func translationSpacing(", in: overlay),
                            "belowReadings: afterRomanizationRow ? .below : afterReadings ? playback.readingPosition : nil))"),
                  sourceHas(sourceBody("private var upcomingTranslationSpacing: CGFloat", in: overlay),
-                           ": translationSpacing(afterReadings: translationFollowsNextReadings, afterRomanizationRow: romanizationRowText != nil)"),
+                           "translationSpacing(afterReadings: translationFollowsNextReadings, afterRomanizationRow: romanizationRowBelow)"),
                  sourceHas(sourceBody("private var translationFollowsLineReadings: Bool", in: overlay),
                            "line != nil && usesPerWordRomanization && romanizationRowText == nil"),
                  sourceHas(sourceBody("private var translationFollowsNextReadings: Bool", in: overlay),
@@ -189,26 +189,35 @@ func runReadingPositionTests() {
         expectEqual([translationTop(rubyUp: false, perWord: true), translationTop(rubyUp: true, perWord: true),
                      translationTop(rubyUp: false, perWord: false, roma: false), translationTop(rubyUp: true, perWord: false, roma: false),
                      translationTop(rubyUp: true, perWord: false)],
-                    ["0", "-8", "-8", "-8", "0"],
-                    "注音位置: OBS 页逐词读音在字下方时紧跟的译文负间距夹到 0,在上方时跟没有读音的行一样原样(行里带着整行读音也一样),整行读音那一行下面照旧夹")
-        // 前奏 / 间奏「下一句」没画时这几行直接接在「•••」下面(04 章决策 122):紧跟圆点的那一行负间距夹到 0。
-        // 返回每一行的 margin-top。
-        func dotsTops(afterDots: Bool, roma: Bool) -> [String] {
+                    ["0", "-8", "-8", "-8", "-8"],
+                    "注音位置: OBS 页读音在字下方时紧跟的译文负间距夹到 0,在上方时(逐词或整行)译文上面是字、跟没有读音的行一样原样")
+        // 原文下面的几行:整行读音只在下方档出现在这里(上方档由 render 排在原文上面)。返回每一行的 margin-top。
+        func belowTops(rubyUp: Bool) -> [String] {
             let ctx = JSContext()
-            ctx?.evaluateScript("var style = { karaoke: true, roma: true, tr: true, rubyUp: false, rainbow: null, "
+            ctx?.evaluateScript("var style = { karaoke: true, roma: true, tr: true, rubyUp: \(rubyUp), rainbow: null, "
                                 + "weights: [700, 500, 400, 300], scale: [.6, .65, .7], spacing: [-4, -8, 6] }; function unit() { return 1; }")
             for part in [helper, rows] { if let part { ctx?.evaluateScript(part) } }
-            let html = ctx?.evaluateScript("secondaryRows({ text: 'Billie Jean', tr: 'x'\(roma ? ", roma: 'b'" : "") }, null, '', \(afterDots))")?
-                .toString() ?? ""
+            let html = ctx?.evaluateScript("secondaryRows({ text: 'Billie Jean', tr: 'x', roma: 'b' }, null, '') + '|' + "
+                                           + "romaAbove({ text: 'Billie Jean', roma: 'b' })")?.toString() ?? ""
             guard ctx?.exception == nil else { return ["exception"] }
+            let parts = html.components(separatedBy: "|")
             return html.components(separatedBy: "margin-top:").dropFirst().map { String($0.prefix { $0 != "p" && $0 != "\"" }) }
+                + [parts.last ?? ""]
         }
-        expectEqual([dotsTops(afterDots: true, roma: false), dotsTops(afterDots: false, roma: false),
-                     dotsTops(afterDots: true, roma: true), dotsTops(afterDots: false, roma: true)],
-                    [["0"], ["-8"], ["0", "0"], ["-4", "0"]],
-                    "悬浮歌词前奏: OBS 页「下一句」没画时紧跟「•••」的译文 / 整行读音负间距夹到 0,画了时原样")
-        expectEqual(sourceHas(page, "html += secondaryRows(up, up.s, 'sub', !style.next);"), true,
-                    "悬浮歌词前奏: OBS 页前奏只在「下一句」关着时按接在「•••」下面算")
+        expectEqual([belowTops(rubyUp: false), belowTops(rubyUp: true)],
+                    [["-4", "0", "false"], ["-8", "true"]],
+                    "注音位置: OBS 页整行读音下方档排在原文下面、译文紧跟它夹到 0;上方档不在原文下面,译文原样")
+        // 前奏 / 间奏:读音、译文跟着下一句的预览走,「下一句」关着时只显示「•••」;上方档读音接在「•••」下面(「下一句」那一项夹到 0),
+        // 下一句顶上是读音那一项。唱着时上方档读音排在原文上面。
+        let render = slice("          function render(v) {", "          function rainbowDelay() {") ?? ""
+        expectEqual([sourceHas(render, "if (up && style.next) {"),
+                     sourceHas(render, "html += romaRow(up, up.s, 'sub', Math.max(0, style.spacing[2]));"),
+                     sourceHas(render, "html += nextRow(up, 1, style.weights[0], true, style.spacing[0]);"),
+                     sourceHas(render, "html += secondaryRows(up, up.s, 'sub');"),
+                     sourceHas(render, "if (romaAbove(line)) html += romaRow(line, line.s, 'sub', 0);"),
+                     sourceHas(render, "html += mainRow(line, romaAbove(line) ? style.spacing[0] : 0) + secondaryRows(line, line.s, 'sub');")],
+                    Array(repeating: true, count: 6),
+                    "悬浮歌词前奏: OBS 页「下一句」关着时前奏只显示「•••」;整行读音上方档排在原文上面")
         // 下一句那一行(04 章决策 123):紧跟「•••」、紧跟读音带(没有译文时的整行读音 / 标在字下方的逐词读音),或它自己顶上是逐词读音时
         // 负间距夹到 0。返回唱着时当前句之后那一行下一句的 margin-top。
         let nextRows = slice("          function nextRow(", "          function render(")
@@ -234,10 +243,11 @@ func runReadingPositionTests() {
                      nextTop(line: perWordLine, next: plainNext, rubyUp: true, tr: false),
                      nextTop(line: plainLine, next: perWordNext, rubyUp: true, tr: true),
                      nextTop(line: plainLine, next: perWordNext, rubyUp: false, tr: true),
-                     nextTop(line: plainLine, next: plainNext, rubyUp: false, tr: true, tight: "true")],
-                    ["0", "0", "-8", "-8", "-8", "-8", "0", "-8", "0"],
-                    "行间距: OBS 页下一句紧跟读音带(逐词在下 / 整行读音)、顶上是逐词读音、紧跟「•••」时负间距夹到 0,两行字之间原样")
-        expectEqual([sourceHas(page, "if (style.next) html += nextRow(up, 1, style.weights[0], true);"),
+                     nextTop(line: plainLine, next: plainNext, rubyUp: false, tr: true, tight: "true"),
+                     nextTop(line: wholeLine, next: plainNext, rubyUp: true, tr: false)],
+                    ["0", "0", "-8", "-8", "-8", "-8", "0", "-8", "0", "-8"],
+                    "行间距: OBS 页下一句紧跟读音带(逐词在下 / 整行读音在下)、顶上是逐词读音、紧跟「•••」时负间距夹到 0,两行字之间(整行读音在上方)原样")
+        expectEqual([sourceHas(page, "html += nextRow(up, 1, style.weights[0], true);"),
                      sourceHas(page, "html += nextRow(next, big ? 1 : rowEm(2), style.weights[big ? 0 : 3], endsWithReading(line));")],
                     [true, true], "行间距: OBS 页前奏的下一句按紧跟「•••」算,唱着时按当前句最后是不是读音带算")
     }

@@ -1793,7 +1793,6 @@
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Sửa toàn bộ để dán thay thế, thêm hoặc xóa dòng; đầu mỗi dòng là dấu thời gian của dòng đó";
 "整行" = "Theo dòng";
 "整行时间轴" = "Mốc thời gian theo dòng";
-"整行显示的读音始终在下方" = "Phiên âm cả dòng luôn ở bên dưới";
 "文件不是 UTF-8 编码的文本" = "Tệp không phải văn bản UTF-8";
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Tệp chứa thông tin xác thực tài khoản và khóa ở dạng văn bản thuần, hãy giữ an toàn và đừng chia sẻ. Thư viện lời được lưu thành tệp thứ hai cùng tên, khi chuyển máy hãy sao chép cả hai";
 "文件中尚无歌词，未保存" = "Tệp chưa có lời, chưa lưu";
@@ -3327,6 +3326,7 @@
 "逐行" = "Từng dòng";
 "逐行歌词" = "Lời theo từng dòng";
 "逐行歌词对比" = "So sánh lời từng dòng";
+"逐词和整行显示的读音都按这里放" = "Áp dụng cho phiên âm theo từng từ và cả dòng";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Tìm trực tuyến từng bài, cách nhau khoảng 5 giây; bỏ qua nhạc không lời và bài đã chỉnh thủ công";
 "通常为暂时性问题，请稍后重试" = "Thường chỉ là sự cố tạm thời, hãy thử lại sau";
 "通用" = "Cài đặt chung";

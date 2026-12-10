@@ -101,7 +101,8 @@ struct NotchExpandedLyricList: View {
                          centered: false, wordRise: false, reduceMotion: reduceMotion,
                          duetInsetUnit: LyricDuetLayout.insets(for: .leading, availableWidth: column, fontSize: fontSize).trailing,
                          scale: displayScale, weight: feed.fontWeight,
-                         forcedSide: feed.alignment.forcedDuetSide),
+                         forcedSide: feed.alignment.forcedDuetSide,
+                         readingPosition: feed.readingPosition),
             lineSpacing: NotchExpandedMetrics.lyricListLineSpacing,
             showsScrollIndicator: false,
             leading: Self.horizontalInset, trailing: Self.horizontalInset,
@@ -137,6 +138,7 @@ private final class NotchLyricListFeed: ObservableObject {
     @Published private(set) var fontFamily = AppSettings.shared.notchFontFamilyName
     @Published private(set) var fontWeight = AppSettings.shared.notchFontWeight
     @Published private(set) var secondaryLine = AppSettings.shared.notchSecondaryLine
+    @Published private(set) var readingPosition = AppSettings.shared.perWordReadingPosition
     @Published private(set) var alignment = AppSettings.shared.notchLyricsAlignment
     /// 这首歌每句下面真有那行小字(`LyricSecondaryLine.showsLyricListSecondary(in:)`),摆法按它算行距。
     @Published private(set) var showsSecondaryRow = false
@@ -183,6 +185,7 @@ private final class NotchLyricListFeed: ObservableObject {
             s.$notchFontFamilyName.removeDuplicates().sink { [weak self] in self?.fontFamily = $0 },
             s.$notchFontWeight.removeDuplicates().sink { [weak self] in self?.fontWeight = $0 },
             s.$notchSecondaryLine.removeDuplicates().sink { [weak self] in self?.secondaryLine = $0 },
+            s.$perWordReadingPosition.removeDuplicates().sink { [weak self] in self?.readingPosition = $0 },
             s.$notchLyricsAlignment.removeDuplicates().sink { [weak self] in self?.alignment = $0 },
             // 跟 `lines` 同一份来源(压成整行之后),小字在不在跟列表真正排出来的一致。
             Publishers.CombineLatest3(p.$allLines, s.$notchLyricsKaraoke, s.$notchSecondaryLine)

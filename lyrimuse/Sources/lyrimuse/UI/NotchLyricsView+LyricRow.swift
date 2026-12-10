@@ -260,15 +260,22 @@ extension NotchLyricsView {
     /// 主行那一格的高度随「字号」走(`playback.mainLineHeight`,11…17pt → 13…19pt),两行最多 35pt,
     /// 仍在 44 里、上下各余 ≥ 4pt —— 字号范围就是按这条倒推的,Core 有 selftest 钉着。
     /// 排一行还是两行看这首实际用的那一档(`shownSecondaryLine`):整首没有译文 / 读音、选了只显示歌词时只排主行,
-    /// 行高仍按设置,主行在里面竖直居中。
+    /// 行高仍按设置,主行在里面竖直居中。副行是读音、「注音位置」选上方时两行对调,读音在上(同悬浮歌词的整行读音)。
     @ViewBuilder
     private var lyricTextColumn: some View {
         if playback.shownSecondaryLine.showsSecondaryRow {
+            let readingOnTop = playback.shownSecondaryLine == .romanization && playback.readingAbove
             VStack(alignment: .leading, spacing: NotchLyricRowMetrics.lineSpacing) {
+                if readingOnTop {
+                    secondaryLyricLine
+                        .frame(height: NotchLyricRowMetrics.secondaryLineHeight)
+                }
                 mainLyricLine(restingAlignment: playback.mainLyricAlignment)
                     .frame(height: playback.mainLineHeight)
-                secondaryLyricLine
-                    .frame(height: NotchLyricRowMetrics.secondaryLineHeight)
+                if !readingOnTop {
+                    secondaryLyricLine
+                        .frame(height: NotchLyricRowMetrics.secondaryLineHeight)
+                }
             }
         } else {
             mainLyricLine(restingAlignment: playback.mainLyricAlignment)

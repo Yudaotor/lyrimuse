@@ -67,6 +67,8 @@ final class NotchPlayback: ObservableObject {
     /// 副行这一首实际用哪一档(`PlaybackCoordinator.shownSecondaryLine`):整首没有译文 / 读音时按「无译文时 / 无读音时」
     /// 换成下一句或不显示。视图据此决定歌词行走单行排法还是双行排法、副行的透明度和排字;行高仍按设置(见 05 章决策 148)。
     @Published private(set) var shownSecondaryLine: LyricSecondaryLine = AppSettings.defaultNotchSecondaryLine
+    /// 「注音位置」选上方:副行显示读音时排在主行上面。
+    @Published private(set) var readingAbove = false
     @Published private(set) var hasLyricsContent = false
     @Published private(set) var isCurrentTrackInstrumental = false
     @Published private(set) var currentTrackHasNoLyrics = false
@@ -407,6 +409,7 @@ final class NotchPlayback: ObservableObject {
                 .gated(by: live, assign: \.secondaryText, on: self),
             s.$notchSecondaryLine.removeDuplicates().sink { [weak self] in self?.secondaryLine = $0 },
             shown.sink { [weak self] in self?.shownSecondaryLine = $0 },
+            s.$perWordReadingPosition.map { $0 == .above }.removeDuplicates().sink { [weak self] in self?.readingAbove = $0 },
             // 展开区「下一句」预览:接主行显示的那一句往后数;副行这首显示的就是下一句时留空(`expandedPreviewText`)。
             Publishers.CombineLatest(p.$notchLyrics, shown)
                 .map { lyrics, secondary in secondary.expandedPreviewText(next: lyrics.nextText, afterCompact: lyrics.compactNextText) }

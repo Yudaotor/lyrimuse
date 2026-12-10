@@ -347666,103 +347666,103 @@
         }
       }
     },
-    "整行显示的读音始终在下方" : {
+    "逐词和整行显示的读音都按这里放" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeilenweise Umschrift steht immer unten"
+            "value" : "Gilt für wortweise und zeilenweise Umschrift"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Readings shown as a whole line always stay below"
+            "value" : "Applies to readings shown per word and as a whole line"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La pronunciación de línea completa siempre va debajo"
+            "value" : "Se aplica a la pronunciación por palabra y de línea completa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La prononciation sur une ligne entière reste toujours dessous"
+            "value" : "S’applique à la prononciation par mot et sur une ligne entière"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पूरी पंक्ति वाला उच्चारण हमेशा नीचे रहता है"
+            "value" : "शब्द-दर-शब्द और पूरी पंक्ति वाले उच्चारण दोनों पर लागू"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La pronuncia a riga intera resta sempre sotto"
+            "value" : "Vale per la pronuncia parola per parola e a riga intera"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "行単位で表示する読みは常に下に表示"
+            "value" : "単語ごとの読みも行単位の読みもこの位置に表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "줄 단위로 표시되는 발음은 항상 아래에 표시"
+            "value" : "단어별 발음과 줄 단위 발음 모두 이 위치에 표시"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A pronúncia em linha inteira fica sempre abaixo"
+            "value" : "Vale para a pronúncia por palavra e em linha inteira"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Произношение целой строкой всегда снизу"
+            "value" : "Для произношения по словам и целой строкой"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำอ่านแบบทั้งบรรทัดอยู่ด้านล่างเสมอ"
+            "value" : "ใช้กับคำอ่านแบบรายคำและแบบทั้งบรรทัด"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Satır hâlindeki telaffuz her zaman altta"
+            "value" : "Kelime kelime ve satır hâlindeki telaffuz için geçerli"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вимова цілим рядком завжди знизу"
+            "value" : "Для вимови по словах і цілим рядком"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Phiên âm cả dòng luôn ở bên dưới"
+            "value" : "Áp dụng cho phiên âm theo từng từ và cả dòng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整行显示的读音始终在下方"
+            "value" : "逐词和整行显示的读音都按这里放"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "整行顯示的讀音始終在下方"
+            "value" : "逐詞和整行顯示的讀音都按這裡放"
           }
         }
       }

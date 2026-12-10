@@ -471,6 +471,16 @@ extension LyricsLayerRowPlan {
         var y: CGFloat = 0
         var textFrame = CGRect.zero
         let perWordRoma = style.showRomanization && line.wordGroups?.isEmpty == false && line.words != nil
+        // 整行读音跟「注音位置」:上方时顺序是读音、正文、背景人声的读音、背景人声、译文,下方时读音排在正文(和背景人声)下面。
+        let readingsAbove = style.readingPosition == .above
+        let romaPara = style.showRomanization && !perWordRoma
+            ? line.romanization.flatMap { $0.isEmpty ? nil : paragraph($0, font: ink.roma, color: ink.romanization, translation: false,
+                                                                       width: blockW, side: side, scale: style.scale) }
+            : nil
+        if readingsAbove, let para = romaPara {
+            pictures += placed(para, x: blockX, y: y)
+            y += para.text.height + style.layout.romanizationGap(style.fontSize)
+        }
         if let words = line.words, !words.isEmpty {
             let block = wordBlock(words: words, groups: perWordRoma ? line.wordGroups : nil, font: ink.main,
                                   romaFont: ink.roma, romaColor: ink.perWordRomanization, color: ink.text, activeColor: ink.activeText,
@@ -487,6 +497,21 @@ extension LyricsLayerRowPlan {
             y += para.text.height
         }
         let backgroundShown = style.wordRise ? SyncedLyricLine.backgroundDisplayWords(line.backgroundWords) : nil
+        // 背景人声的读音跟背景人声一样淡(同 SwiftUI 版 `LyricsLineRow`),排在背景人声上面或主句读音下面。
+        let backgroundRomaPara = style.showRomanization && backgroundShown != nil
+            ? line.backgroundRomanization.flatMap {
+                $0.isEmpty ? nil : paragraph($0, font: ink.roma,
+                                             color: ink.romanization.copy(alpha: ink.romanization.alpha
+                                                                          * CGFloat(LyricsLayerRowStyle.backgroundOpacity))
+                                                 ?? ink.romanization,
+                                             translation: false, width: blockW, side: side, scale: style.scale)
+            }
+            : nil
+        if readingsAbove, let para = backgroundRomaPara {
+            y += LyricsLayerRowStyle.blockSpacing
+            pictures += placed(para, x: blockX, y: y)
+            y += para.text.height
+        }
         if let bg = backgroundShown, line.words == nil {
             // 整行形态(「卡拉OK效果」关着):背景人声整句静态画,同正文那一行;淡的那一层直接压进颜色。
             y += LyricsLayerRowStyle.blockSpacing
@@ -504,19 +529,12 @@ extension LyricsLayerRowPlan {
             background = block.elements
             y += block.height
         }
-        if style.showRomanization, !perWordRoma, let roma = line.romanization, !roma.isEmpty,
-           let para = paragraph(roma, font: ink.roma, color: ink.romanization, translation: false, width: blockW,
-                                side: side, scale: style.scale) {
+        if !readingsAbove, let para = romaPara {
             y += style.layout.romanizationGap(style.fontSize)
             pictures += placed(para, x: blockX, y: y)
             y += para.text.height
         }
-        // 背景人声的读音排在主句读音下面,跟背景人声一样淡(同 SwiftUI 版 `LyricsLineRow`)。
-        if style.showRomanization, backgroundShown != nil, let roma = line.backgroundRomanization, !roma.isEmpty,
-           let para = paragraph(roma, font: ink.roma,
-                                color: ink.romanization.copy(alpha: ink.romanization.alpha * CGFloat(LyricsLayerRowStyle.backgroundOpacity))
-                                    ?? ink.romanization,
-                                translation: false, width: blockW, side: side, scale: style.scale) {
+        if !readingsAbove, let para = backgroundRomaPara {
             y += LyricsLayerRowStyle.blockSpacing
             pictures += placed(para, x: blockX, y: y)
             y += para.text.height

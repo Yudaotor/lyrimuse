@@ -1891,7 +1891,6 @@
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Modifica tutto il testo per incollare, aggiungere o rimuovere righe; ogni riga inizia con il suo timestamp";
 "整行" = "Per riga";
 "整行时间轴" = "Timing per riga";
-"整行显示的读音始终在下方" = "La pronuncia a riga intera resta sempre sotto";
 "文件不是 UTF-8 编码的文本" = "Il file non è testo UTF-8";
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Il file contiene in chiaro le credenziali e le chiavi dei tuoi account. Conservalo al sicuro e non condividerlo. La libreria testi viene salvata in un secondo file con nome corrispondente; copiali entrambi quando passi a un nuovo Mac";
 "文件中尚无歌词，未保存" = "Il file non contiene ancora un testo; non salvato";
@@ -3446,6 +3445,7 @@
 "逐行" = "Riga per riga";
 "逐行歌词" = "Riga per riga";
 "逐行歌词对比" = "Confronto riga per riga";
+"逐词和整行显示的读音都按这里放" = "Vale per la pronuncia parola per parola e a riga intera";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Cerca un brano alla volta, a circa 5 secondi di distanza. Gli strumentali e i brani modificati a mano vengono saltati";
 "通常为暂时性问题，请稍后重试" = "Di solito è temporaneo. Riprova più tardi";
 "通用" = "Generali";

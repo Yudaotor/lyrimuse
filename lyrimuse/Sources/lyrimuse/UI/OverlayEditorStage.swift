@@ -852,7 +852,7 @@ struct OverlayEditorStage: View {
     /// 横向铺满卡片露在舞台里的那一截(超宽时两端在舞台外,点不到),纵向是那几行的上下沿 —— 真视图报的,
     /// 换行、滚动、对唱都量得到。关着的那一行在预览里不存在,要打开它走工具栏「内容」。见 04 章决策 43。
     private struct CardHotspot: Identifiable {
-        enum Kind: Hashable { case mainLine, content }
+        enum Kind: Hashable { case mainLine, content, readingAbove }
         let kind: Kind
         let rect: CGRect
         let target: StagePopover
@@ -875,7 +875,13 @@ struct OverlayEditorStage: View {
         }
         var spots: [CardHotspot] = []
         if let rect = band([.main]) { spots.append(CardHotspot(kind: .mainLine, rect: rect, target: .type)) }
-        if let rect = band([.romanization, .translation, .nextLine]) {
+        // 整行读音排在正文上方时单独成一块:跟下面几行并成一块会把正文那块整个盖住。
+        let readingAbove = contentRowRects[.romanization].flatMap { roma in
+            contentRowRects[.main].map { roma.maxY <= $0.minY } } ?? false
+        if readingAbove, let rect = band([.romanization]) {
+            spots.append(CardHotspot(kind: .readingAbove, rect: rect, target: .content))
+        }
+        if let rect = band(readingAbove ? [.translation, .nextLine] : [.romanization, .translation, .nextLine]) {
             spots.append(CardHotspot(kind: .content, rect: rect, target: .content))
         }
         return spots

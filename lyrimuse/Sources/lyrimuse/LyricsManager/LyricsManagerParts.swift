@@ -1383,8 +1383,12 @@ private struct LyricsCompareOtherLine: View {
         }
     }
 
+    @AppStorage("np:perWordReadingPosition") private var readingPositionRaw = PerWordReadingPosition.standard.rawValue
+
     private var plain: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        let secondaryOnTop = mode == .romanization && PerWordReadingPosition.stored(readingPositionRaw) == .above
+        return VStack(alignment: .leading, spacing: 3) {
+            if secondaryOnTop, let secondary { secondaryText(secondary) }
             Text(LyricsCompareLayout.marked(row.text, marks: isCurrent ? [] : marks))
                 .font(.system(size: 16))
                 .foregroundStyle(textColor)
@@ -1396,14 +1400,16 @@ private struct LyricsCompareOtherLine: View {
                     }
                 }
                 .animation(LyricsManagerPreviewMotion.line, value: isCurrent)
-            if let secondary {
-                Text(verbatim: LyricTextDirection.paragraphPrefix(secondary) + secondary)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            if !secondaryOnTop, let secondary { secondaryText(secondary) }
         }
         .textSelection(.enabled)
+    }
+
+    private func secondaryText(_ secondary: String) -> some View {
+        Text(verbatim: LyricTextDirection.paragraphPrefix(secondary) + secondary)
+            .font(.system(size: 13))
+            .foregroundStyle(.tertiary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var secondary: String? {
@@ -1496,6 +1502,8 @@ private struct LyricsManagerPreviewRow: View {
     var karaokeOffsetMs: Int? = nil
     var showsTimeColumn = true
     let canSeek: Bool
+    /// 同 `AppSettings.perWordReadingPosition` 的键,只订这一个键。
+    @AppStorage("np:perWordReadingPosition") private var readingPositionRaw = PerWordReadingPosition.standard.rawValue
     let onSeek: (Int) -> Void
     var compare: LyricsCompareCell? = nil
     /// 对照栏(当前使用那份)此刻唱到第几句,按它自己的时间轴。
@@ -1591,7 +1599,9 @@ private struct LyricsManagerPreviewRow: View {
     }
 
     private var plainColumn: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        let secondaryOnTop = mode == .romanization && PerWordReadingPosition.stored(readingPositionRaw) == .above
+        return VStack(alignment: .leading, spacing: 3) {
+            if secondaryOnTop, let secondary { secondaryText(secondary) }
             // 逐字染色时这一层保持正文色,唱过的部分由 overlay 那层盖上强调色;两层同一段字、同一个字号、同一个字重。
             // 对照时对不上的字标色(当前句不标)。换句时颜色按 `LyricsManagerPreviewMotion.line` 过渡;那一层
             // 进场直接出现、退场淡出(`karaokeLayer`):唱完的那句从实色淡回正文色,不是一下子跳回去。
@@ -1607,14 +1617,16 @@ private struct LyricsManagerPreviewRow: View {
                     }
                 }
                 .animation(LyricsManagerPreviewMotion.line, value: isCurrent)
-            if let secondary {
-                Text(verbatim: LyricTextDirection.paragraphPrefix(secondary) + secondary)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            if !secondaryOnTop, let secondary { secondaryText(secondary) }
         }
         .textSelection(.enabled)
+    }
+
+    private func secondaryText(_ secondary: String) -> some View {
+        Text(verbatim: LyricTextDirection.paragraphPrefix(secondary) + secondary)
+            .font(.system(size: 13))
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var secondary: String? {

@@ -1518,7 +1518,8 @@ func runLyricsWindowTests() {
                     && sourceBytes(layerRows, contain: "if let bg = backgroundShown, line.words == nil {"),
                     true, "背景人声: 两版列表在整行形态下都画背景人声(静态)")
         expectEqual(sourceBytes(window, contain: "if showRomanization, backgroundDisplayWords != nil, let bgRoma = item.line.backgroundRomanization {")
-                    && sourceBytes(layerRows, contain: "if style.showRomanization, backgroundShown != nil, let roma = line.backgroundRomanization"),
+                    && sourceBytes(layerRows, contain: "let backgroundRomaPara = style.showRomanization && backgroundShown != nil")
+                    && sourceBytes(layerRows, contain: "? line.backgroundRomanization.flatMap {"),
                     true, "背景人声读音: 两版列表都在显示背景人声、开着读音时画它")
         expectEqual(sourceHas(window, "rises: false,\n                    weight: weight\n"), true,
                     "背景人声: SwiftUI 版逐字的背景人声也跟「粗细」走")

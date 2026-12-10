@@ -313,6 +313,12 @@ struct LyricShareCardView: View {
         }
     }
 
+    private func wholeLineReading(_ roma: String, fontSize: CGFloat) -> some View {
+        Text(roma)
+            .font(.system(size: fontSize * 0.5))
+            .foregroundStyle(.white.opacity(0.72))
+    }
+
     private func lyricBlock(fontSize: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: fontSize * 0.85) {
             ForEach(card.lines) { line in
@@ -320,13 +326,16 @@ struct LyricShareCardView: View {
                     if card.showsRomanization, let groups = line.rubyGroups {
                         rubyLine(groups, fontSize: fontSize)
                     } else {
+                        let roma = card.showsRomanization ? line.romanization : nil
+                        let romaAbove = card.readingPosition == .above
+                        if romaAbove, let roma {
+                            wholeLineReading(roma, fontSize: fontSize)
+                        }
                         Text(verbatim: LyricTextDirection.paragraphPrefix(line.text) + line.text)
                             .font(.system(size: fontSize, weight: .bold))
                             .foregroundStyle(.white)
-                        if card.showsRomanization, let roma = line.romanization {
-                            Text(roma)
-                                .font(.system(size: fontSize * 0.5))
-                                .foregroundStyle(.white.opacity(0.72))
+                        if !romaAbove, let roma {
+                            wholeLineReading(roma, fontSize: fontSize)
                         }
                     }
                     if card.showsTranslation, let tr = line.translation {

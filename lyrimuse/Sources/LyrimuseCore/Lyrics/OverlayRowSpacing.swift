@@ -5,6 +5,8 @@ import LyrimuseCoreBase
 ///
 /// 每一项管的是**那一行顶上**的间距,那一行不显示时它也不占地方。前奏 / 间奏时卡片里是「•••」→ 下一句 →
 /// 它的读音 → 它的译文,各行照样用各自那一项。
+/// 「注音位置」选上方时整行读音排在它那一句上面,读音这一项改管读音和原文之间(同逐词读音);
+/// 前奏 / 间奏时读音那一行接在「•••」下面,顶上用「下一句」那一项。
 ///
 /// 读音有两种形态,一项设置管两种:整行读音是卡片里单独一行,间距就是设置值;逐词读音画在主行同一张位图里,
 /// 原本紧贴主行,按设置值比默认值多出的那一截挪(`perWordReadingGap`)。默认值下两种排版都跟没有这项设置时一样。
@@ -30,7 +32,7 @@ public enum OverlayRowSpacing {
     }
 
     /// 紧挨在带逐词读音的那一块下面的一行(译文)顶上的间距。`readings`:那一块的读音标在哪儿,上面不是这种块时传 nil;
-    /// 上面是整行读音那一行时传 `.below`(整行读音恒在字下方,那一行本身就是读音带)。
+    /// 上面是整行读音那一行时传 `.below`(那一行本身就是读音带)。整行读音排在原文上面时,译文上面是原文,不算读音带。
     /// 读音标在字下方时,那一块的底边就是读音带:读音字小,底下的空白远比主行字底下少,负的间距会把这一行压到读音上,
     /// 所以夹到不小于 0。读音在字上方、上面不是读音时原样。见 04 章决策 120、123。
     public static func spacing(_ value: Double, belowReadings readings: PerWordReadingPosition?) -> Double {
@@ -50,13 +52,6 @@ public enum OverlayRowSpacing {
     /// 都夹到 0;画着时同 `spacing(nextLine:…)` 已算好的值。见 04 章决策 123。
     public static func spacing(lineChangeStage value: Double, nextLineDrawn: Bool) -> Double {
         nextLineDrawn ? value : max(value, 0)
-    }
-
-    /// 紧接在前奏 / 间奏「•••」下面的一行(「下一句」那一行没画出来时,接下来那句的整行读音或译文)顶上的间距。
-    /// 圆点那一行的行框只比圆点高一点,底下没有字那样的空白,负的间距会把这一行的字压到圆点上,所以夹到不小于 0。
-    /// 见 04 章决策 122。
-    public static func spacing(belowIntroDots value: Double) -> Double {
-        max(value, 0)
     }
 
     /// 上下交替(04 章决策 98)一格里画的那一句:带不带逐词读音,真画了没有整行读音那一行、译文那一行(替另一格占的位不算)。
@@ -91,19 +86,22 @@ public enum OverlayRowSpacing {
     /// 上下交替两格的间距。两格都留出这一对句子里任一句带的整行读音行 / 译文行,没带的那一格画同高的占位行(04 章决策 100),
     /// 所以这里只看这一行位上画不画东西,不看哪一格是真行、哪一格是占位行:行结构一样的两格一样高,换句时另一格不上下挪。
     /// 读音行(真行或占位)下面的译文、上面那一格最后是读音行或标在字下方的逐词读音(两格都没有译文行)、下面那一格顶上是
-    /// 标在字上方的逐词读音时,负值夹到 0;占位行是空白,夹到 0 只是比设定多留一点空。见 04 章决策 123、124。
+    /// 读音(排在原文上面的读音行,或标在字上方的逐词读音)时,负值夹到 0;占位行是空白,夹到 0 只是比设定多留一点空。
+    /// 读音行跟着 `readingPosition` 排在原文上面或下面。见 04 章决策 123、124。
     public static func alternateSlots(current: AlternateSlotLine, next: AlternateSlotLine,
                                       values: Values, readingPosition: PerWordReadingPosition) -> AlternateSlotSpacing {
+        let above = readingPosition == .above
         let reservesReadingRow = current.readingRow || next.readingRow
         let reservesTranslationRow = current.translationRow || next.translationRow
         func translation(_ slot: AlternateSlotLine) -> Double {
-            spacing(values.translation, belowReadings: reservesReadingRow ? .below : slot.perWordReadings ? readingPosition : nil)
+            spacing(values.translation,
+                    belowReadings: reservesReadingRow && !above ? .below : slot.perWordReadings ? readingPosition : nil)
         }
         func gap(upper: AlternateSlotLine, lower: AlternateSlotLine) -> Double {
             let upperEndsWithReadings = !reservesTranslationRow
-                && (reservesReadingRow || (upper.perWordReadings && readingPosition == .below))
+                && ((reservesReadingRow && !above) || (upper.perWordReadings && !above))
             return spacing(nextLine: values.nextLine, belowIntroDots: false, belowReadings: upperEndsWithReadings,
-                           readingsOnTop: lower.perWordReadings && readingPosition == .above)
+                           readingsOnTop: above && (reservesReadingRow || lower.perWordReadings))
         }
         return AlternateSlotSpacing(currentTranslation: translation(current), nextTranslation: translation(next),
                                     gapBelowCurrent: gap(upper: current, lower: next),

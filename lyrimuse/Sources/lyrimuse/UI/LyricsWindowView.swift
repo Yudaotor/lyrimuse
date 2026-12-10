@@ -2621,6 +2621,7 @@ struct LyricsWindowView: View {
                 fill: karaokeFillColor,
                 showRomanization: playback.showRomanization,
                 showTranslation: playback.showTranslation,
+                readingsAbove: playback.readingPosition == .above,
                 lineOverflow: playback.miniLineOverflow,
                 timing: miniReelTiming,
                 isPlaying: playback.lyricsClockRunning && windowController.isSurfaceVisible,
@@ -5821,6 +5822,8 @@ private struct MiniLyricsReel: View, Equatable {
     let fill: Color?
     let showRomanization: Bool
     let showTranslation: Bool
+    /// 「注音位置」选上方:读音那一行排在这一句上面(读音、原文、译文)。
+    let readingsAbove: Bool
     /// 换行 / 滚动。滚动时每一行(含译文、罗马音)都只占一行高,放不下的横向滚动;带逐字时间轴的
     /// 当前行走悬浮歌词那条图层版跟唱滚动(`OverlayScrollingLyricRow`),跟着唱到哪滚到哪。
     let lineOverflow: OverlayLineOverflow
@@ -5878,10 +5881,13 @@ private struct MiniLyricsReel: View, Equatable {
         let subLines = MiniLyricsSelection.showsSubLines(isCurrentRow: row.role == .current,
                                                          hasCurrentLine: current != nil)
         MiniReelRowBox(scale: scale, trailingSpace: isLast ? 0 : fontSize * 0.34) {
+            let roma = subLines && showRomanization ? row.line.line.romanization.flatMap { $0.isEmpty ? nil : $0 } : nil
             VStack(spacing: fontSize * 0.16) {
+                if readingsAbove, let roma {
+                    subLine(roma, size: fontSize * 0.54, weight: weight.lighter(by: OverlayFontWeight.lyricsWindowRomanizationSteps))
+                }
                 lineText(row)
-                if subLines, showRomanization,
-                   let roma = row.line.line.romanization, !roma.isEmpty {
+                if !readingsAbove, let roma {
                     subLine(roma, size: fontSize * 0.54, weight: weight.lighter(by: OverlayFontWeight.lyricsWindowRomanizationSteps))
                 }
                 if subLines, showTranslation,

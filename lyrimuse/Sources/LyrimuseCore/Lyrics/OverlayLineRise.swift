@@ -38,4 +38,25 @@ public enum OverlayLineRise {
         let v = CGPoint(x: point.x - position.x, y: point.y - position.y).applying(transform)
         return CGPoint(x: position.x + v.x, y: position.y + v.y)
     }
+
+    /// 换句舞台从上往下四块的顶边:主句上面的整行读音(`head`,「注音位置」选上方时才有)、主句、主句下面的读音和译文(`tail`)、
+    /// 隔 `spacing` 的下一句那一格。各块高度为 0 时不占位。
+    public struct StageColumn: Equatable, Sendable {
+        public let headY: CGFloat
+        public let mainY: CGFloat
+        public let tailY: CGFloat
+        public let nextY: CGFloat
+        public let height: CGFloat
+    }
+
+    public static func stageColumn(head: CGFloat, main: CGFloat, tail: CGFloat, spacing: CGFloat, next: CGFloat) -> StageColumn {
+        StageColumn(headY: 0, mainY: head, tailY: head + main, nextY: head + main + tail + spacing,
+                    height: head + main + tail + spacing + next)
+    }
+
+    /// 新主句走上来时终点那一块从哪一格的顶边算:上一拍下一句那一格顶上是读音(前奏 / 间奏、读音排在上方)、这一句也有 `head` 时
+    /// 从 `head` 算,读音对读音、那句对那句;否则从主句算,主句落在上一拍那句上。
+    public static func riseAlignsHead(fromLeadsWithHead: Bool, hasHead: Bool) -> Bool {
+        fromLeadsWithHead && hasHead
+    }
 }

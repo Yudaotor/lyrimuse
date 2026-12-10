@@ -1116,39 +1116,41 @@ enum WebLyricsPages {
             if (i < line.w.length) html += `<span class="col"><span>${wordSpans(line.w.slice(i), fill, lineRtl)}</span></span>`;
             return html;
           }
-          function mainRow(line) {
-            const opts = { em: 1, weight: style.weights[0], color: 'var(--sung)', side: line.s, cls: 'main', rtl: rtlText(line.text) };
+          function mainRow(line, top) {
+            const opts = { em: 1, weight: style.weights[0], color: 'var(--sung)', side: line.s, cls: 'main', rtl: rtlText(line.text), top };
             if (perWord(line)) return row(columns(line, true, 1), { ...opts, cols: true });
             return row(style.karaoke && line.w ? wordSpans(line.w, true, opts.rtl) : esc(line.text), opts);
           }
-          // afterDots:前奏 / 间奏「下一句」没画时,这几行直接接在「•••」下面:圆点那一行底下没有字那样的空白,
-          // 紧跟圆点的那一行负间距夹到 0(同 `OverlayRowSpacing.spacing(belowIntroDots:)`)。
-          function secondaryRows(line, side, cls, afterDots) {
+          // 整行读音那一行(没有逐词读音时)。「注音位置」选上方(rubyUp)时排在原文上面:读音、原文、译文
+          // (同 `OverlayRowPlan.Plan.romanizationAbove`)。
+          function wholeReading(line) { return !!(style.roma && line.roma && !perWord(line)); }
+          function romaAbove(line) { return wholeReading(line) && !!style.rubyUp; }
+          function romaRow(line, side, cls, top) {
+            return row(esc(line.roma), { em: rowEm(0), weight: style.weights[1], color: color(60), pct: 60, top, side, cls,
+                                         rtl: rtlText(line.roma) });
+          }
+          // 原文下面的几行:排在原文下面的整行读音、译文。
+          function secondaryRows(line, side, cls) {
             let html = '';
-            if (style.roma && line.roma && !perWord(line)) {
-              const romaTop = afterDots ? Math.max(0, style.spacing[0]) : style.spacing[0];
-              html += row(esc(line.roma), { em: rowEm(0), weight: style.weights[1], color: color(60), pct: 60, top: romaTop, side, cls,
-                                            rtl: rtlText(line.roma) });
-            }
+            if (wholeReading(line) && !style.rubyUp) html += romaRow(line, side, cls, style.spacing[0]);
             // 紧跟读音(整行或逐词)的译文不往上挤:网页的行框比原生卡片里的窄,负的行距会让读音的下伸部(g、p)压到译文上。
-            // 逐词读音标在字上方(rubyUp)时那一块的底边是字,译文跟没有读音的行一样(同 `OverlayRowSpacing.spacing`)。
-            // 逐词那种行同样带着整行读音 `line.roma`(只是不画那一行),第一项要排除它,不然上方档照样夹。
-            const afterReading = (style.roma && line.roma && !perWord(line)) || (perWord(line) && !style.rubyUp);
-            const trTop = afterReading || afterDots ? Math.max(0, style.spacing[1]) : style.spacing[1];
+            // 读音标在字上方(rubyUp,整行或逐词)时译文上面是字,跟没有读音的行一样(同 `OverlayRowSpacing.spacing`)。
+            const afterReading = !style.rubyUp && (wholeReading(line) || perWord(line));
+            const trTop = afterReading ? Math.max(0, style.spacing[1]) : style.spacing[1];
             if (style.tr && line.tr) html += row(esc(line.tr), { em: rowEm(1), weight: style.weights[2], color: color(75), pct: 75, top: trTop, side, cls,
                                                                  rtl: rtlText(line.tr) });
             return html;
           }
-          // 这一句下面最后一行是读音带:没有译文那一行,最后是整行读音那一行,或标在字下方的逐词读音。
+          // 这一句下面最后一行是读音带:没有译文那一行,读音在字下方,最后是整行读音那一行或逐词读音。
           function endsWithReading(line) {
-            return !(style.tr && line.tr) && ((style.roma && line.roma && !perWord(line)) || (perWord(line) && !style.rubyUp));
+            return !(style.tr && line.tr) && !style.rubyUp && (wholeReading(line) || perWord(line));
           }
           // 下一句同样逐词标读音,读音按这一行的字号缩(columns 的 mainEm 传 1):开唱那一刻各列不挪位,整块放大。
           // 下一句那一块最宽只到行宽 × 字号比例:按小字号折行的断点跟开唱后主句按整宽折的一致(04 章决策 84)。
           // tight:上面紧挨着「•••」或读音带(endsWithReading)。它或这一行顶上是逐词读音(rubyUp)时负间距夹到 0
-          // (同 `OverlayRowSpacing.spacing(nextLine:…)`)。
-          function nextRow(next, em, weight, tight) {
-            const top = tight || (perWord(next) && style.rubyUp) ? Math.max(0, style.spacing[2]) : style.spacing[2];
+          // (同 `OverlayRowSpacing.spacing(nextLine:…)`)。top 给了就用它(前奏时上面是排在它上面的整行读音,读音那一项)。
+          function nextRow(next, em, weight, tight, top) {
+            if (top === undefined) top = tight || (perWord(next) && style.rubyUp) ? Math.max(0, style.spacing[2]) : style.spacing[2];
             const opts = { em, weight, color: color(40), pct: 40, top, side: next.s, rtl: rtlText(next.text), cls: 'next', fit: em };
             if (perWord(next)) return row(columns(next, false, 1), { ...opts, cols: true });
             return row(esc(next.text), opts);
@@ -1158,14 +1160,21 @@ enum WebLyricsPages {
             let html = '';
             if (v.gap) {
               html += '<div class="row dots"><i></i><i></i><i></i></div>';
+              // 读音、译文是接下来那句的,跟着那句的预览走:「下一句」关着时只显示「•••」。
               const up = lines[v.next];
-              if (up) {
-                if (style.next) html += nextRow(up, 1, style.weights[0], true);
-                html += secondaryRows(up, up.s, 'sub', !style.next);
+              if (up && style.next) {
+                if (romaAbove(up)) {
+                  html += romaRow(up, up.s, 'sub', Math.max(0, style.spacing[2]));
+                  html += nextRow(up, 1, style.weights[0], true, style.spacing[0]);
+                } else {
+                  html += nextRow(up, 1, style.weights[0], true);
+                }
+                html += secondaryRows(up, up.s, 'sub');
               }
             } else {
               const line = lines[v.line];
-              html += mainRow(line) + secondaryRows(line, line.s, 'sub');
+              if (romaAbove(line)) html += romaRow(line, line.s, 'sub', 0);
+              html += mainRow(line, romaAbove(line) ? style.spacing[0] : 0) + secondaryRows(line, line.s, 'sub');
               const next = lines[v.next];
               if (style.next && next) {
                 // 下一句换了个人唱时用主行的字号,换过去那一刻不跳。

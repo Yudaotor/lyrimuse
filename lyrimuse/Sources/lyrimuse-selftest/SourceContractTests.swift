@@ -2760,35 +2760,38 @@ func runSourceContractSurfaceTests() {
                         "悬浮换句动画: 减弱动态效果开着时设置那一格说明不会播放,开关不置灰,跟视图的判断读同一个环境值")
             // 前奏 / 间奏「•••」下方那句的整行读音、译文按那一句的声部和对唱留白摆(04 章决策 121):换句动画关着、开着两条路
             // 都套 `upcomingLineAnnotation`。按当前句摆时对唱歌里落到正中或卡片边上,界面照常能用,别的测试不会红。
+            // 读音排在那句上面、下面各一处,译文一处。
             let annotation = sourceBody("private func upcomingLineAnnotation<", in: view)
             let plainRows = sourceBody("private var lyricsRows: some View", in: view)
+            let upcomingRows = sourceBody("private var upcomingPlainRows: AnyView", in: view)
+            let singingRows = sourceBody("private var singingPlainRows: AnyView", in: view)
             let stageRows = sourceBody("private var lineChangeRows: some View", in: view)
             expectEqual([sourceHas(annotation, "row.frame(maxWidth: .infinity, alignment: frameAlignment(for: nextLineDuetSide))"),
                          sourceHas(annotation, ".multilineTextAlignment(textAlignment(for: nextLineDuetSide))"),
                          sourceHas(annotation, ".padding(.leading, nextLineInsetsDelta.leading)"),
                          sourceHas(annotation, ".padding(.trailing, nextLineInsetsDelta.trailing)")]
-                        + [plainRows, stageRows].flatMap { rows in
-                            ["romanizationRow", "translationRow"].map { sourceCount(rows, "upcomingLineAnnotation(" + $0 + ")") == 1 }
+                        + [upcomingRows, stageRows].flatMap { rows in
+                            [sourceCount(rows, "upcomingLineAnnotation(romanizationRow)") == 2,
+                             sourceCount(rows, "upcomingLineAnnotation(translationRow)") == 1]
                         },
                         Array(repeating: true, count: 8),
                         "悬浮歌词前奏: 「•••」下方那句的读音、译文按那一句的声部和对唱留白摆,换句动画关着、开着都是")
-            // 「下一句」那一行没画时,那句的整行读音或译文直接接在「•••」下面,负间距夹到 0(04 章决策 122):换句动画关着、开着
-            // 两条路都走同一对间距。漏了的话负间距压到圆点上,别的测试不会红。
-            let followsDots = sourceBody("private var upcomingAnnotationFollowsDots: Bool", in: view)
+            // 前奏 / 间奏「•••」下方那句的整行读音、译文只在「下一句」画着时出现(`OverlayRowPlan`),不会直接接在圆点下面。读音排在
+            // 那句上面时它顶上用「下一句」那一项(负值夹到 0),那句顶上用读音那一项;换句动画里排在上面的读音是下一格最顶上那一行,
+            // 顶上由两格之间的间距给(04 章决策 133)。
             let romaGap = sourceBody("private var upcomingRomanizationSpacing: CGFloat", in: view)
             let trGap = sourceBody("private var upcomingTranslationSpacing: CGFloat", in: view)
-            expectEqual([sourceHas(followsDots, "line == nil && !(playback.showNextLinePreview && nextLineText != nil)"),
-                         sourceHas(romaGap, "upcomingAnnotationFollowsDots ? CGFloat(OverlayRowSpacing.spacing(belowIntroDots: rowSpacing.romanization))"),
-                         sourceHas(trGap, "upcomingAnnotationFollowsDots && romanizationRowText == nil"),
-                         sourceHas(trGap, "? CGFloat(OverlayRowSpacing.spacing(belowIntroDots: rowSpacing.translation))"),
-                         sourceHas(trGap, ": translationSpacing(afterReadings: translationFollowsNextReadings, afterRomanizationRow: romanizationRowText != nil)")]
-                        + [plainRows, stageRows].flatMap { rows in
-                            ["upcomingRomanizationSpacing", "upcomingTranslationSpacing"].map {
-                                sourceCount(rows, ".padding(.top, " + $0 + ")") == 1
-                            }
-                        },
+            expectEqual([sourceHas(romaGap, "romanizationRowAbove ? nextLineSpacing : CGFloat(rowSpacing.romanization)"),
+                         sourceHas(trGap, "translationSpacing(afterReadings: translationFollowsNextReadings, afterRomanizationRow: romanizationRowBelow)"),
+                         !view.contains("upcomingAnnotationFollowsDots"),
+                         sourceCount(upcomingRows, ".padding(.top, upcomingRomanizationSpacing)") == 2,
+                         sourceCount(stageRows, ".padding(.top, upcomingRomanizationSpacing)") == 1,
+                         sourceHas(stageRows, ".padding(.top, line == nil && romanizationRowAbove ? CGFloat(rowSpacing.romanization) : 0)"),
+                         sourceCount(upcomingRows, ".padding(.top, upcomingTranslationSpacing)") == 1,
+                         sourceCount(stageRows, ".padding(.top, upcomingTranslationSpacing)") == 1,
+                         sourceHas(stageRows, "annotationsAbove: line == nil && romanizationRowAbove),")],
                         Array(repeating: true, count: 9),
-                        "悬浮歌词前奏: 「下一句」没画时紧跟「•••」的整行读音 / 译文负间距夹到 0,换句动画关着、开着都是")
+                        "悬浮歌词前奏: 「•••」下方那句的读音按「注音位置」排在那句上面或下面,间距换句动画关着、开着同一套")
             // 「下一句」那一行顶上的间距(04 章决策 123):紧跟「•••」、紧跟读音带,或它自己顶上是逐词读音时负值夹到 0;换句动画两格之间
             // 下一格没画「下一句」时同样夹;上下交替两格之间按上面那一格的底边、下面那一格的顶边判。漏了的话负间距压到圆点或读音上,
             // 别的测试不会红。
@@ -2800,11 +2803,12 @@ func runSourceContractSurfaceTests() {
             expectEqual([sourceHas(nextGap, "OverlayRowSpacing.spacing(nextLine: rowSpacing.nextLine, belowIntroDots: line == nil,"),
                          sourceHas(nextGap, "belowReadings: nextLineFollowsLineReadings, readingsOnTop: nextLineReadingsOnTop"),
                          sourceHas(followsReadings, "line != nil && translationRowText == nil"),
-                         sourceHas(followsReadings, "(romanizationRowText != nil || (usesPerWordRomanization && playback.readingPosition == .below))"),
+                         sourceHas(followsReadings, "(romanizationRowBelow || (usesPerWordRomanization && playback.readingPosition == .below))"),
                          sourceHas(readingsOnTop, "upcomingWordGroups != nil && playback.readingPosition == .above"),
                          sourceHas(stageGap, "OverlayRowSpacing.spacing(lineChangeStage: Double(nextLineSpacing), nextLineDrawn: nextRowNow.id != nil)"),
                          sourceHas(stageRows, "spacing: lineChangeStageSpacing,"),
-                         sourceCount(plainRows, ".padding(.top, nextLineSpacing)") == 2,
+                         sourceHas(upcomingRows, ".padding(.top, romanizationRowAbove ? CGFloat(rowSpacing.romanization) : nextLineSpacing)"),
+                         sourceCount(singingRows, ".padding(.top, nextLineSpacing)") == 1,
                          sourceHas(altGap, "current: .init(perWordReadings: line != nil && usesPerWordRomanization,"),
                          sourceHas(altGap, "readingRow: romanizationRowText != nil, translationRow: translationRowText != nil),"),
                          sourceHas(altGap, "next: .init(perWordReadings: nextLineText != nil && upcomingWordGroups != nil,"),
@@ -2812,7 +2816,7 @@ func runSourceContractSurfaceTests() {
                          sourceHas(plainRows, "alternateNextSlot.padding(.top, CGFloat(alternateSpacing.gapBelowCurrent))"),
                          sourceHas(plainRows, "alternateMainSlot.padding(.top, CGFloat(alternateSpacing.gapBelowNext))"),
                          sourceCount(view, "CGFloat(rowSpacing.nextLine)") == 0],
-                        Array(repeating: true, count: 15),
+                        Array(repeating: true, count: 16),
                         "悬浮歌词下一句: 紧跟「•••」/ 读音带、顶上是读音时负间距夹到 0,换句动画、上下交替、不交替三条路都是")
             if let stage = read("UI/OverlayLineChangeStage.swift") {
                 // 新主句跟上一拍下一句同号才从它那一格、按它的字号起步,否则原地淡入。
@@ -2827,12 +2831,27 @@ func runSourceContractSurfaceTests() {
                             && view.contains("riseStartOpacity: OverlayLineRise.startOpacity(")
                             && view.contains(": playback.displayForegroundColor.opacity(OverlayLineRise.previewOpacity)"), true,
                             "悬浮换句动画: 走上来的那一句按预览的亮度起步、边走边变实,不跟旧下一句交叉淡化")
-                // 主句下面的读音、译文跟主句同一个变换走上来,另外从透明渐显(起步时常在窗口底边以外,整块实着走会露出被裁掉的半截);
-                // 上一拍下一句那一格本来就带着它们(前奏 / 间奏)时不渐显。
-                expectEqual(stage.contains("tailFades: !lastNextRow.carriesAnnotations)")
-                            && stage.contains("for target in [layer, tailLayer].compactMap({ $0 }) {")
-                            && stage.contains("if tailFades, let tailLayer {"), true,
-                            "悬浮换句动画: 读音、译文跟主句一起走上来、从透明渐显;间奏接回时不渐显")
+                // 主句上下的读音、译文跟主句同一个变换走上来,另外从透明渐显(起步时常在窗口底边以外,整块实着走会露出被裁掉的半截);
+                // 上一拍下一句那一格本来就带着它们(前奏 / 间奏)时不渐显。读音排在上方时单独一格(head)摆在主句正上方,
+                // 摆放、上报位置、撑高、淡出、拆除都跟 tail 一样带上(04 章决策 133)。
+                expectEqual([stage.contains("annotationsFade: !lastNextRow.carriesAnnotations,"),
+                             stage.contains("fromLeadsWithHead: lastNextRow.carriesAnnotations && lastNextRow.annotationsAbove)"),
+                             stage.contains("let annotationLayers = [main.headView?.layer, main.tailView?.layer].compactMap { $0 }"),
+                             sourceCount(stage, "for target in [layer] + annotationLayers {") == 2,
+                             stage.contains("if annotationsFade {\n                    for target in annotationLayers {"),
+                             stage.contains("OverlayLineRise.riseAlignsHead(fromLeadsWithHead: fromLeadsWithHead, hasHead: main.headView != nil)"),
+                             stage.contains("if let head = main?.headView, head.frame != headFrame { head.frame = headFrame }"),
+                             stage.contains("if main.headView != nil { origins[main.headID] = headFrame.origin }"),
+                             stage.contains("OverlayLineRise.stageColumn(head: main?.headHeight(width: width) ?? 0,"),
+                             stage.contains("if let head = cell.headView { addSubview(head) }"),
+                             stage.contains("if let head = cell.headView { retire(view: head) }"),
+                             stage.contains("main?.headView?.removeFromSuperview()"),
+                             stage.contains("Self.sync(&headHost, slot.head, slot.alignment, superview: host.view.superview)"),
+                             sourceHas(stageRows, "head: line == nil || !romanizationRowAbove ? nil"),
+                             sourceHas(stageRows, "AnyView(lineChangeSlot(mainSlotID + \"#head\", alignment: duetFrameAlignment, insets: pad) {"),
+                             sourceHas(stageRows, "if !romanizationRowAbove {\n                                    romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)")],
+                            Array(repeating: true, count: 16),
+                            "悬浮换句动画: 读音、译文跟主句一起走上来、从透明渐显;间奏接回时不渐显;读音在上方时单独一格摆在主句上面")
                 // 走上来的那行路上不挡东西:旧下一句当场收掉,新的后半程才淡入,旧主句原地淡完。
                 expectEqual(sourceHas(stage, "next?.view.removeFromSuperview()\n            next = install(n)")
                             && stage.contains("lateIn.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + OverlayLineRise.lateInDelay")

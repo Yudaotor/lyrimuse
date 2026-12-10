@@ -1891,7 +1891,6 @@
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Bearbeite den ganzen Text, um Zeilen einzufügen, hinzuzufügen oder zu entfernen; jede Zeile beginnt mit ihrem Zeitstempel";
 "整行" = "Zeilenweise";
 "整行时间轴" = "Zeilen-Timing";
-"整行显示的读音始终在下方" = "Zeilenweise Umschrift steht immer unten";
 "文件不是 UTF-8 编码的文本" = "Die Datei ist kein UTF-8-Text";
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Die Datei enthält deine Zugangsdaten und Schlüssel im Klartext. Bewahre sie sicher auf und teile sie nicht. Die Liedtext-Bibliothek wird als zweite Datei mit passendem Namen gesichert; kopiere beide beim Umzug auf einen neuen Mac";
 "文件中尚无歌词，未保存" = "Die Datei enthält noch keinen Liedtext; nicht gesichert";
@@ -3446,6 +3445,7 @@
 "逐行" = "Zeile für Zeile";
 "逐行歌词" = "Zeile für Zeile";
 "逐行歌词对比" = "Liedtextvergleich Zeile für Zeile";
+"逐词和整行显示的读音都按这里放" = "Gilt für wortweise und zeilenweise Umschrift";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Sucht Titel für Titel im Abstand von etwa 5 Sekunden. Instrumentals und manuell bearbeitete Titel werden übersprungen";
 "通常为暂时性问题，请稍后重试" = "Meist vorübergehend. Versuche es später erneut";
 "通用" = "Allgemein";
