@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../assets/sub.js?v=202612091415" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202612101121" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -687,6 +687,27 @@ color: #d6d6d8; font: normal 400 calc(14 * var(--u)) / 1 var(--font);
 .tb-lyr { width: calc(420 * var(--u)); }
 .tb-row { width: calc(1025 * var(--u)); }
 }
+.h-lw { position: absolute; z-index: 1; left: calc(22 * var(--u)); top: calc(48 * var(--u)); width: calc(300 * var(--u)); height: calc(190.2 * var(--u)); container-type: size; }
+.h-lw .lw { filter: drop-shadow(0 calc(10 * var(--u)) calc(14 * var(--u)) rgba(40, 10, 40, .38)); }
+.h-tb { container-type: inline-size; width: 96%; margin: clamp(26px, 3.4vw, 40px) auto 0; perspective: 1100px; }
+.h-tb .tbz { transform: rotateX(14deg); transform-origin: 50% 0; }
+.tb-deck.h-deck {
+padding-bottom: 0; border-radius: calc(16 * var(--u)) calc(16 * var(--u)) 0 0;
+background: linear-gradient(#e6e7eb, #d2d3d8 75%);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(0, 0, 0, .06);
+-webkit-mask: linear-gradient(#000 60%, transparent 99%); mask: linear-gradient(#000 60%, transparent 99%);
+}
+.h-deck .tb-glass { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 0 0 1px rgba(0, 0, 0, .25); }
+.h-deck .tb-row i { background: linear-gradient(#232325, #161618); }
+.h-tbz .tb-lyr { flex: 1 1 0; width: auto; min-width: 0; }
+.tb-lyr.tb-two { position: relative; text-align: left; height: calc(30 * var(--u)); line-height: normal; }
+.tb-two p { position: absolute; left: 0; right: 0; margin: 0; white-space: nowrap; overflow: hidden; }
+.tb-two .tb-m { top: calc(-1.5 * var(--u)); height: calc(19 * var(--u)); font-size: calc(14 * var(--u)); font-weight: 500; line-height: calc(19 * var(--u)); }
+.tb-two .tb-n { top: calc(16 * var(--u)); height: calc(15 * var(--u)); font-size: calc(11 * var(--u)); line-height: calc(15 * var(--u)); color: rgba(255, 255, 255, .45); }
+.h-tb figcaption { margin-top: 6px; }
+.h-cap { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 8px; row-gap: 2px; font-size: 13px; line-height: 1.45; color: var(--ink-3); text-align: center; }
+.h-cap b { font-weight: 600; color: var(--ink-2); }
+@media (max-width: 480px) { .h-tb .tbz { transform: none; } }
 .v-dc { padding-bottom: 6%; }
 .dcz { --dw: 566; --dh: 330; width: min(100cqw, 100cqh * var(--dw) / var(--dh), 800px); container-type: inline-size; }
 .dc-win {

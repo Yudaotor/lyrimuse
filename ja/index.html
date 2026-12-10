@@ -30,7 +30,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../assets/lp.js?v=202612091415" defer fetchpriority="high"></script>
+<script src="../assets/lp.js?v=202612101121" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -689,6 +689,27 @@ color: #d6d6d8; font: normal 400 calc(14 * var(--u)) / 1 var(--font);
 .tb-lyr { width: calc(420 * var(--u)); }
 .tb-row { width: calc(1025 * var(--u)); }
 }
+.h-lw { position: absolute; z-index: 1; left: calc(22 * var(--u)); top: calc(48 * var(--u)); width: calc(300 * var(--u)); height: calc(190.2 * var(--u)); container-type: size; }
+.h-lw .lw { filter: drop-shadow(0 calc(10 * var(--u)) calc(14 * var(--u)) rgba(40, 10, 40, .38)); }
+.h-tb { container-type: inline-size; width: 96%; margin: clamp(26px, 3.4vw, 40px) auto 0; perspective: 1100px; }
+.h-tb .tbz { transform: rotateX(14deg); transform-origin: 50% 0; }
+.tb-deck.h-deck {
+padding-bottom: 0; border-radius: calc(16 * var(--u)) calc(16 * var(--u)) 0 0;
+background: linear-gradient(#e6e7eb, #d2d3d8 75%);
+box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(0, 0, 0, .06);
+-webkit-mask: linear-gradient(#000 60%, transparent 99%); mask: linear-gradient(#000 60%, transparent 99%);
+}
+.h-deck .tb-glass { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 0 0 1px rgba(0, 0, 0, .25); }
+.h-deck .tb-row i { background: linear-gradient(#232325, #161618); }
+.h-tbz .tb-lyr { flex: 1 1 0; width: auto; min-width: 0; }
+.tb-lyr.tb-two { position: relative; text-align: left; height: calc(30 * var(--u)); line-height: normal; }
+.tb-two p { position: absolute; left: 0; right: 0; margin: 0; white-space: nowrap; overflow: hidden; }
+.tb-two .tb-m { top: calc(-1.5 * var(--u)); height: calc(19 * var(--u)); font-size: calc(14 * var(--u)); font-weight: 500; line-height: calc(19 * var(--u)); }
+.tb-two .tb-n { top: calc(16 * var(--u)); height: calc(15 * var(--u)); font-size: calc(11 * var(--u)); line-height: calc(15 * var(--u)); color: rgba(255, 255, 255, .45); }
+.h-tb figcaption { margin-top: 6px; }
+.h-cap { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 8px; row-gap: 2px; font-size: 13px; line-height: 1.45; color: var(--ink-3); text-align: center; }
+.h-cap b { font-weight: 600; color: var(--ink-2); }
+@media (max-width: 480px) { .h-tb .tbz { transform: none; } }
 .v-dc { padding-bottom: 6%; }
 .dcz { --dw: 566; --dh: 330; width: min(100cqw, 100cqh * var(--dw) / var(--dh), 800px); container-type: inline-size; }
 .dc-win {
@@ -1702,7 +1723,7 @@ html { scroll-behavior: auto; }
     <p class="try-hint" aria-hidden="true"><span>↓</span> <em class="h-mouse">ノッチにポインタを置いて試す</em><em class="h-touch">ノッチをタップして試す</em></p>
     <div class="device">
       <div class="lid">
-        <div class="mac live" role="img" aria-label="MacのデスクトップのLyrimuse：メニューバーに2行の歌詞、ノッチの下に歌詞カード、デスクトップに単語ごとに光るフローティング歌詞">
+        <div class="mac live" role="img" aria-label="MacのデスクトップのLyrimuse：メニューバーに2行の歌詞、ノッチの下に歌詞カード、左上に歌詞ウインドウ、デスクトップに単語ごとに光るフローティング歌詞">
           <div class="canvas">
             <div class="wall"></div>
 
@@ -1738,12 +1759,29 @@ html { scroll-behavior: auto; }
           <p class="ov-main"><span class="ov-stroke" data-l="main" data-paint="0" aria-hidden="true"></span><span class="ov-fill" data-l="main"></span></p>
           <p class="ov-next"><span class="ov-stroke" data-l="next" aria-hidden="true"></span><span class="ov-fill" data-l="next"></span></p>
         </div>
+
+            <div class="h-lw" aria-hidden="true" inert><div class="lw live" ><div class="lw-in">
+        <div class="lw-bg" data-blur="plain"></div><div class="lw-tint"></div>
+        <div class="lw-chrome"><i class="tl r"></i><i class="tl y"></i><i class="tl g"></i><span class="lw-cap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6M8 3v5l-3 3h10l-3-3V3M10 11v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9V4h5M16 11v5h-5M4 4l5 5M16 16l-5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><button class="lw-pip" type="button" data-mini="1" aria-label="ミニサイズにする"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="10.2" y="10" width="5.3" height="4" rx="1" fill="currentColor"/><path d="M5.6 6.8 8.6 9.8M8.6 7.2v2.6H6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div>
+        <div class="lw-vol"><span class="lw-cap"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 13.5a6 6 0 1 1 9 0M7.8 11.2a3 3 0 1 1 4.4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12.5 6.5 17h7z" fill="currentColor"/></svg><i class="lw-slider"><b></b></i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.3 5.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+        <div class="lw-left">
+          <i class="lw-cover" data-cover></i>
+          <div class="lw-meta"><div class="lw-name"><b data-t="title"></b><span><span data-t="artist"></span> – <span data-t="album"></span></span></div>
+            <span class="lw-btns"><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 3 2.2 4.6 5 .7-3.6 3.5.9 5L10 14.4 5.5 16.8l.9-5L2.8 8.3l5-.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><i><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.6" fill="currentColor"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><circle cx="15.5" cy="10" r="1.6" fill="currentColor"/></svg></i><i><svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M8.6 1.5h2.8l.5 2.3 1.6.7 2-1.2 2 2-1.3 2 .7 1.6 2.3.5v2.8l-2.3.5-.7 1.6 1.3 2-2 2-2-1.3-1.6.7-.5 2.3H8.6l-.5-2.3-1.6-.7-2 1.3-2-2 1.3-2-.7-1.6-2.3-.5V8.6l2.3-.5.7-1.6-1.3-2 2-2 2 1.2 1.6-.7zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor"/></svg></i></span></div>
+          <div class="lw-prog"><i data-l="prog"></i></div>
+          <div class="lw-time"><span data-l="cur"></span><span>再生回数：38</span><span>4:15</span></div>
+          <div class="lw-ctrl"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h3l7 8h4M3 14h3l2.2-2.5M11.8 8.5 14 6h3M15 4l2 2-2 2M15 12l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 24 16"><path d="M11 2v12L3 8zM21 2v12l-8-6z"/></svg><svg viewBox="0 0 16 16"><rect x="3.5" y="2" width="3" height="12" rx="1"/><rect x="9.5" y="2" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 24 16"><path d="M3 2v12l8-6zM13 2v12l8-6z"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9V7a2 2 0 0 1 2-2h9M13 3l2 2-2 2M16 11v2a2 2 0 0 1-2 2H5M7 17l-2-2 2-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="lw-list"><div class="lw-track"></div></div>
+        <div class="lw-tools"><i class="lw-tr"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h7M6.5 2.5V4M4.5 4c.4 2.6 2 4.6 4.5 5.6M8.5 4c-.4 2.6-2 4.6-4.8 5.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m10.5 17 3-7.5 3 7.5M11.6 14.5h3.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span class="lw-cap2"><i class="on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 16 14h-6l-3.5 2.8V14H4A1.5 1.5 0 0 1 2.5 12.5V6A1.5 1.5 0 0 1 4 4.5z" fill="currentColor"/><circle cx="7" cy="9.3" r="1.1" fill="#000" opacity=".55"/><circle cx="10" cy="9.3" r="1.1" fill="#000" opacity=".55"/></svg></i><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></div>
+      </div></div></div>
           </div>
         </div>
       </div>
       <div class="base" aria-hidden="true"></div>
       <a class="dock" href="players/" aria-label="全25種類のプレーヤー" style="--cols:13;--rows:2"><span class="dk-in"><img class="dk-i" data-icon="../assets/img/players/AppleMusic.webp" alt="" title="Apple Music" style="--k:0"><img class="dk-i" data-icon="../assets/img/players/Spotify.webp" alt="" title="Spotify" style="--k:1"><img class="dk-i" data-icon="../assets/img/players/AmazonMusic.webp" alt="" title="Amazon Music" style="--k:2"><img class="dk-i" data-icon="../assets/img/players/YouTubeMusic.webp" alt="" title="YouTube Music" style="--k:3"><img class="dk-i" data-icon="../assets/img/players/Foobar2000.webp" alt="" title="foobar2000" style="--k:4"><img class="dk-i" data-icon="../assets/img/players/Audirvana.webp" alt="" title="Audirvana" style="--k:5"><img class="dk-i" data-icon="../assets/img/players/Plexamp.webp" alt="" title="Plexamp" style="--k:6"><img class="dk-i" data-icon="../assets/img/players/IINA.webp" alt="" title="IINA" style="--k:7"><img class="dk-i" data-icon="../assets/img/players/Swinsian.webp" alt="" title="Swinsian" style="--k:8"><img class="dk-i" data-icon="../assets/img/players/KKBOX.webp" alt="" title="KKBOX" style="--k:9"><img class="dk-i" data-icon="../assets/img/players/QQMusic.webp" alt="" title="QQ Music" style="--k:10"><img class="dk-i" data-icon="../assets/img/players/Netease.webp" alt="" title="NetEase Cloud Music" style="--k:11"><img class="dk-i" data-icon="../assets/img/players/Kugou.webp" alt="" title="Kugou Music" style="--k:12"><img class="dk-i" data-icon="../assets/img/players/Kuwo.webp" alt="" title="Kuwo Music" style="--k:13"><img class="dk-i" data-icon="../assets/img/players/SodaMusic.webp" alt="" title="Soda Music" style="--k:14"><img class="dk-i" data-icon="../assets/img/players/LXMusic.webp" alt="" title="LX Music" style="--k:15"><img class="dk-i" data-icon="../assets/img/players/Reamp.webp" alt="" title="reAMP" style="--k:16"><img class="dk-i" data-icon="../assets/img/players/Vox.webp" alt="" title="VOX" style="--k:17"><img class="dk-i" data-icon="../assets/img/players/PinePlayer.webp" alt="" title="Pine Player" style="--k:18"><img class="dk-i" data-icon="../assets/img/players/Cog.webp" alt="" title="Cog" style="--k:19"><img class="dk-i" data-icon="../assets/img/players/PearDesktop.webp" alt="" title="Pear Desktop" style="--k:20"><img class="dk-i" data-icon="../assets/img/players/MyGoMusic.webp" alt="" title="MyGo Music" style="--k:21"><img class="dk-i" data-icon="../assets/img/players/SeratoDJ.webp" alt="" title="Serato DJ" style="--k:22"><img class="dk-i" data-icon="../assets/img/players/AnyListen.webp" alt="" title="Any Listen" style="--k:23"><img class="dk-i" data-icon="../assets/img/players/WeRead.webp" alt="" title="WeRead" style="--k:24"></span></a>
     </div>
+    <figure class="h-tb"><div class="tbz h-tbz live" role="img" aria-label="Touch Barの歌詞。アートワークと再生コントロールの横で、単語ごとに光ります"><div class="tb-deck h-deck"><div class="tb-glass"><div class="tb-bar"><span class="tb-x"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><i class="tb-art" data-cover></i><span class="tb-ctl"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 5v10L8 10zM5 5h2v10H5z" fill="currentColor"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4.5h3v11H5zM12 4.5h3v11h-3z" fill="currentColor"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5v10l7-5zM13 5h2v10h-2z" fill="currentColor"/></svg><svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M8.6 1.5h2.8l.5 2.3 1.6.7 2-1.2 2 2-1.3 2 .7 1.6 2.3.5v2.8l-2.3.5-.7 1.6 1.3 2-2 2-2-1.3-1.6.7-.5 2.3H8.6l-.5-2.3-1.6-.7-2 1.3-2-2 1.3-2-.7-1.6-2.3-.5V8.6l2.3-.5.7-1.6-1.3-2 2-2 2 1.2 1.6-.7zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor"/></svg></span><div class="tb-lyr tb-two"><p class="tb-m" data-l="main" data-scroll></p><p class="tb-n" data-l="next"></p></div><span class="tb-strip"><span class="tb-chev"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 7 10l5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb-sk"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span class="tb-sk"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.3 5.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="tb-sk"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="m13 7.5 5 5M18 7.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="tb-sk"><i class="tb-siri"></i></span></span></div></div><div class="tb-keys" aria-hidden="true"><div class="tb-row"><i><b>~</b><b>`</b></i><i><b>!</b><b>1</b></i><i><b>@</b><b>2</b></i><i><b>#</b><b>3</b></i><i><b>$</b><b>4</b></i><i><b>%</b><b>5</b></i><i><b>^</b><b>6</b></i><i><b>&amp;</b><b>7</b></i><i><b>*</b><b>8</b></i><i><b>(</b><b>9</b></i><i><b>)</b><b>0</b></i><i><b>_</b><b>-</b></i><i><b>+</b><b>=</b></i><i class="wide"><b>delete</b></i></div></div></div></div><figcaption><p class="h-cap"><b>Touch Bar</b><span>Touch Bar搭載のMacBook Proで使えます</span></p></figcaption></figure>
   </div>
 </section>
 
