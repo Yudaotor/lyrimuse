@@ -2634,8 +2634,11 @@ public final class LocalPlaybackSource: ObservableObject {
     private var lastPlayedAtWrite: (key: String, at: Date) = ("", .distantPast)
 
     /// 测试播放(测试期开关开着、或歌手在测试曲名单里)不记成「上次在听」。租约在 `start()` 里后台读一次,
-    /// `debug/scrobble-hold` 改完送进来(`scrobbleHoldChanged`)。见 12 章决策 102。
-    private var lastTrackRecordGate = ScrobbleHold.RecordGate()
+    /// `debug/scrobble-hold` 改完送进来(`scrobbleHoldChanged`)。见 12 章决策 102。停着的测试曲(`ScrobbleHold.ParkedTracks`)
+    /// 存在 `parkedTestTracksDefaultsKey`,App 重启后接着认。
+    private var lastTrackRecordGate = ScrobbleHold.RecordGate(
+        parked: ScrobbleHold.ParkedTracks(json: UserDefaults.standard.string(forKey: LocalPlaybackSource.parkedTestTracksDefaultsKey)))
+    public static let parkedTestTracksDefaultsKey = "np:lastTrackParkedTestTracks"
 
     /// 测试期开关的租约表改了(`debug/scrobble-hold` 写完调这里)。
     public func scrobbleHoldChanged(_ leases: [ScrobbleHold.Lease]) {
@@ -4999,8 +5002,12 @@ public final class LocalPlaybackSource: ObservableObject {
             && (spotifyNotificationHint.map { $0.isAd && $0.matches(title: snapshot.title, artist: snapshot.artist) } ?? false)
         let knownAdThisTrack = isCurrentTrackAdBreak && snapshot.identityKey == lastKey
         // 测试播放同样不记成「上次在听」,下面两处落盘共用这一拍的判定(见 12 章决策 102)。
+        let parkedBefore = lastTrackRecordGate.parked
         let recordsLastTrack = !newTitle.isEmpty
-            && lastTrackRecordGate.allows(track: snapshot.trackKey, artist: newArtist, title: newTitle, now: Date())
+            && lastTrackRecordGate.allows(track: snapshot.trackKey, bundle: bid, artist: newArtist, title: newTitle, now: Date())
+        if lastTrackRecordGate.parked != parkedBefore {
+            UserDefaults.standard.set(lastTrackRecordGate.parked.json, forKey: Self.parkedTestTracksDefaultsKey)
+        }
         if !newTitle.isEmpty, !adByFields, !spotifyNoticeSaysAd, !knownAdThisTrack, recordsLastTrack,
            newTitle != lastPersistedTrackTitle || (!bid.isEmpty && bid != lastPersistedTrackPlayerBundleID),
            !PlaybackSimulation.isActive {

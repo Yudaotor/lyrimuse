@@ -16,6 +16,8 @@ import (
 //     每条租约最长 scrobbleHoldMax,从写入时刻(since)算起,until 写得再远也按这个封顶:忘了关最多吞掉这么久的真实收听。
 //   - 测试曲名单(testtracks_generated.go,生成自 shared/test-tracks.json,App 的 Discord「正在听」读同一份):
 //     合成测试曲按歌手认;没写歌手标签的现成素材按歌名整串认(歌手为空才看,13 章决策 17)。开关没开也不记。
+//   - 停在播放器里的测试曲(parkedTestTracks):开关开着时认上的那一首,开关收掉之后那个播放器只要还停在这首,
+//     App、引擎、播放器重启之后照旧挡;那个播放器换成别的歌才放掉。见 12 章决策 164。
 //
 // 判定挂在会话上、只往上棘轮(playSession.scrobbleHold,跟 isAd 同一个形状):开关中途到期或被关掉,已经认成测试的那一首
 // 照旧不记;开关中途才打开,下一个出口(正在播放、到点提交、退出兜底、中继推送)就认上。歌词的首次解析照常;
@@ -117,10 +119,16 @@ func isTestTrack(artist, title string) bool {
 	return false
 }
 
+// testTrackHoldReason:命中测试曲名单时的挡因。名单本身不随开关走,不用记成停着的测试曲。
+const testTrackHoldReason = "test track"
+
+// parkedTestTrackHoldReason:开关已经收掉、播放器还停在开关开着时认上的那一首。
+const parkedTestTrackHoldReason = "parked test track"
+
 // scrobbleHoldReason:这一首此刻该不该挡、因为什么;空串 = 照常记。名单优先,命中名单的不用看开关。
 func scrobbleHoldReason(artist, title string, now time.Time) string {
 	if isTestTrack(artist, title) {
-		return "test track"
+		return testTrackHoldReason
 	}
 	if until := scrobbleHoldUntil(now); !until.IsZero() {
 		return "test mode until " + until.UTC().Format(time.RFC3339)
@@ -128,25 +136,149 @@ func scrobbleHoldReason(artist, title string, now time.Time) string {
 	return ""
 }
 
+// testHoldReason:scrobbleHoldReason 之外再看播放器 bundle 是不是还停在开关期间认上的那一首。
+func (p *poller) testHoldReason(bundle, artist, title string, now time.Time) string {
+	if reason := scrobbleHoldReason(artist, title, now); reason != "" {
+		return reason
+	}
+	if p.parked.holds(bundle, artist, title) {
+		return parkedTestTrackHoldReason
+	}
+	return ""
+}
+
 // heldForTest:会话 s(这一拍的歌手是 artist)要不要挡。第一次判成要挡时记进会话并打一行日志,之后一直挡。
-func heldForTest(s *playSession, artist, title string, now time.Time) bool {
+// 不是因为名单挡的,记成这个播放器停着的测试曲(开关收掉之后、重启之后照旧认)。
+func (p *poller) heldForTest(s *playSession, artist, title string, now time.Time) bool {
 	if s.scrobbleHold != "" {
 		return true
 	}
-	reason := scrobbleHoldReason(artist, title, now)
+	reason := p.testHoldReason(s.meta.Bundle, artist, title, now)
 	if reason == "" {
 		return false
 	}
 	s.scrobbleHold = reason
+	if reason != testTrackHoldReason {
+		p.parked.park(s.meta.Bundle, artist, title, now)
+	}
 	log.Printf("scrobble hold (%s): %s - %s, no now playing, listens, local listen log or relay card", reason, artist, title)
 	return true
 }
 
 // curHeldForTest:此刻的曲目(p.cur)是不是测试播放。会话就是这一首时按会话判(认上之后不回落,跟打卡同一个结论);
-// 会话还没跟上这一首时直接看名单和开关,不记账。
+// 会话还没跟上这一首时直接看名单、开关和停着的测试曲,不记账。
 func (p *poller) curHeldForTest(now time.Time) bool {
 	if p.sess != nil && p.sess.key == p.cur.key() {
-		return heldForTest(p.sess, p.cur.Artist, p.cur.Title, now)
+		return p.heldForTest(p.sess, p.cur.Artist, p.cur.Title, now)
 	}
-	return scrobbleHoldReason(p.cur.Artist, p.cur.Title, now) != ""
+	return p.testHoldReason(p.cur.Bundle, p.cur.Artist, p.cur.Title, now) != ""
+}
+
+// scrobbleHoldParkedPath 由 main() 设定;为空(单测、一次性子命令)时停着的测试曲只记在内存里。
+var scrobbleHoldParkedPath string
+
+// parkedTestTracksMax:最多记几个播放器,多了丢记得最早的。
+const parkedTestTracksMax = 32
+
+type parkedTestTrack struct {
+	Bundle string `json:"bundle"`
+	Artist string `json:"artist"`
+	Title  string `json:"title"`
+	At     int64  `json:"at"`
+}
+
+type parkedTestTracksFile struct {
+	Tracks []parkedTestTrack `json:"tracks"`
+}
+
+// parkedTestTracks:每个播放器(bundle)停着的测试曲,一个播放器只记一首,按歌手 + 歌名认(去首尾空白、不分大小写,
+// 不看专辑:专辑晚到、播放器重启后补上都还是这一首)。开关开着时认上一首就记下(heldForTest);那个播放器报出别的歌时
+// 放掉(moveOn)。只在主循环上读写;第一次用到时从 scrobbleHoldParkedPath 读,改了就整份写回。
+type parkedTestTracks struct {
+	loaded   bool
+	byBundle map[string]parkedTestTrack
+}
+
+func parkedTrackIdentity(artist, title string) string {
+	return strings.ToLower(strings.TrimSpace(artist)) + "\x1f" + strings.ToLower(strings.TrimSpace(title))
+}
+
+func (pk *parkedTestTracks) load() {
+	if pk.loaded {
+		return
+	}
+	pk.loaded = true
+	pk.byBundle = map[string]parkedTestTrack{}
+	if scrobbleHoldParkedPath == "" {
+		return
+	}
+	data, err := os.ReadFile(scrobbleHoldParkedPath)
+	if err != nil {
+		noteFileErr("read", scrobbleHoldParkedPath, err)
+		return
+	}
+	var f parkedTestTracksFile
+	if err := json.Unmarshal(data, &f); err != nil {
+		warnf("scrobble hold: cannot parse %s, no parked test tracks: %v", scrobbleHoldParkedPath, err)
+		return
+	}
+	for _, t := range f.Tracks {
+		pk.byBundle[t.Bundle] = t
+	}
+}
+
+func (pk *parkedTestTracks) save() {
+	if scrobbleHoldParkedPath == "" {
+		return
+	}
+	f := parkedTestTracksFile{Tracks: make([]parkedTestTrack, 0, len(pk.byBundle))}
+	for _, t := range pk.byBundle {
+		f.Tracks = append(f.Tracks, t)
+	}
+	slices.SortFunc(f.Tracks, func(a, b parkedTestTrack) int { return strings.Compare(a.Bundle, b.Bundle) })
+	data, err := json.Marshal(f)
+	if err != nil {
+		return
+	}
+	if err := writeFileAtomic(scrobbleHoldParkedPath, data); err != nil {
+		warnf("scrobble hold: saving parked test tracks failed (%v), a restart forgets them", err)
+	}
+}
+
+// holds:bundle 那个播放器停着的测试曲是不是这一首。
+func (pk *parkedTestTracks) holds(bundle, artist, title string) bool {
+	pk.load()
+	t, ok := pk.byBundle[bundle]
+	return ok && parkedTrackIdentity(t.Artist, t.Title) == parkedTrackIdentity(artist, title)
+}
+
+// park:记下 bundle 那个播放器停在这一首测试播放上,换掉它之前记的那首。
+func (pk *parkedTestTracks) park(bundle, artist, title string, now time.Time) {
+	if pk.holds(bundle, artist, title) {
+		return
+	}
+	if len(pk.byBundle) >= parkedTestTracksMax {
+		oldest := ""
+		for b, t := range pk.byBundle {
+			if oldest == "" || t.At < pk.byBundle[oldest].At {
+				oldest = b
+			}
+		}
+		delete(pk.byBundle, oldest)
+	}
+	pk.byBundle[bundle] = parkedTestTrack{Bundle: bundle, Artist: artist, Title: title, At: now.Unix()}
+	pk.save()
+}
+
+// moveOn:bundle 那个播放器报出了这一首;跟它停着的测试曲不是同一首就放掉。歌手歌名都空的读数不算换歌。
+func (pk *parkedTestTracks) moveOn(bundle, artist, title string) {
+	pk.load()
+	t, ok := pk.byBundle[bundle]
+	if !ok || strings.TrimSpace(artist) == "" && strings.TrimSpace(title) == "" ||
+		parkedTrackIdentity(t.Artist, t.Title) == parkedTrackIdentity(artist, title) {
+		return
+	}
+	delete(pk.byBundle, bundle)
+	pk.save()
+	log.Printf("scrobble hold: %s moved on from the parked test track %s - %s", bundle, t.Artist, t.Title)
 }

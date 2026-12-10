@@ -79,23 +79,88 @@ public enum ScrobbleHold {
         return normalizedPrefixes.contains { !$0.isEmpty && a.hasPrefix($0) } || normalizedArtists.contains(a)
     }
 
-    private static func normalized(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    static func normalized(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
     private static let normalizedPrefixes = testArtistPrefixes.map(normalized)
     private static let normalizedArtists = Set(testArtists.map(normalized))
     private static let normalizedUntaggedTitles = Set(testUntaggedTitles.map(normalized))
 
-    /// 按曲目棘轮的判定,跟引擎按会话的 `heldForTest` 同一个形状:这一首第一次判成测试播放(名单命中或开关开着)之后一直算,
-    /// 开关中途到期或被收掉也不回落;换了一首重新判。
-    public struct TrackGate: Sendable {
-        public private(set) var heldTrack: String?
+    /// 各播放器停着的测试曲:开关开着时认上的那一首,开关收掉之后那个播放器只要还停在这首,App 重启、播放器重启之后
+    /// 照旧算测试播放;那个播放器报出别的歌才放掉。一个播放器(bundle id)记一首,按歌手 + 歌名认(去首尾空白、不分大小写,
+    /// 不看专辑)。跟引擎 `parkedTestTracks` 同一套规则,两侧各记一份。见 12 章决策 164。
+    public struct ParkedTracks: Codable, Equatable, Sendable {
+        public struct Entry: Codable, Equatable, Sendable {
+            public var artist: String
+            public var title: String
+            public var at: Int64
+        }
+
+        /// 最多记几个播放器,多了丢记得最早的。跟引擎 `parkedTestTracksMax` 相同。
+        public static let maxPlayers = 32
+
+        public private(set) var byBundle: [String: Entry] = [:]
 
         public init() {}
 
-        public mutating func isHeld(track: String, artist: String, title: String, leases: [Lease], now: Date) -> Bool {
+        /// 从 `json` 读回;没有、读不了当一首都没记。
+        public init(json: String?) {
+            guard let data = json?.data(using: .utf8), let decoded = try? JSONDecoder().decode(Self.self, from: data) else { return }
+            self = decoded
+        }
+
+        /// 存进 UserDefaults 的写法(字符串,`np:` 键不存 Data)。
+        public var json: String {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            return (try? encoder.encode(self)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        }
+
+        private static func identity(_ artist: String, _ title: String) -> String {
+            ScrobbleHold.normalized(artist) + "\u{1F}" + ScrobbleHold.normalized(title)
+        }
+
+        public func holds(bundle: String, artist: String, title: String) -> Bool {
+            guard let entry = byBundle[bundle] else { return false }
+            return Self.identity(entry.artist, entry.title) == Self.identity(artist, title)
+        }
+
+        public mutating func park(bundle: String, artist: String, title: String, now: Date) {
+            guard !holds(bundle: bundle, artist: artist, title: title) else { return }
+            if byBundle[bundle] == nil, byBundle.count >= Self.maxPlayers,
+               let oldest = byBundle.min(by: { $0.value.at < $1.value.at })?.key {
+                byBundle[oldest] = nil
+            }
+            byBundle[bundle] = Entry(artist: artist, title: title, at: Int64(now.timeIntervalSince1970))
+        }
+
+        /// `bundle` 那个播放器报出了这一首;跟它停着的测试曲不是同一首就放掉。歌手歌名都空的读数不算换歌。
+        public mutating func moveOn(bundle: String, artist: String, title: String) {
+            guard let entry = byBundle[bundle], !(ScrobbleHold.normalized(artist).isEmpty && ScrobbleHold.normalized(title).isEmpty),
+                  Self.identity(entry.artist, entry.title) != Self.identity(artist, title) else { return }
+            byBundle[bundle] = nil
+        }
+    }
+
+    /// 按曲目棘轮的判定,跟引擎按会话的 `heldForTest` 同一个形状:这一首第一次判成测试播放(名单命中或开关开着)之后一直算,
+    /// 开关中途到期或被收掉也不回落;换了一首重新判。开关开着时认上的那一首另记进 `parked`,换一首之后再回到它、
+    /// App 重启之后,那个播放器只要还停在这首照旧算(`ParkedTracks`);调用方把 `parked` 落盘、启动时传回来。
+    public struct TrackGate: Sendable {
+        public private(set) var heldTrack: String?
+        public private(set) var parked: ParkedTracks
+
+        public init(parked: ParkedTracks = ParkedTracks()) {
+            self.parked = parked
+        }
+
+        public mutating func isHeld(track: String, bundle: String, artist: String, title: String, leases: [Lease], now: Date) -> Bool {
             if heldTrack == track { return true }
             heldTrack = nil
-            guard ScrobbleHold.isTestTrack(artist: artist, title: title) || ScrobbleHold.activeUntil(leases, now: now) != nil else {
-                return false
+            parked.moveOn(bundle: bundle, artist: artist, title: title)
+            if !ScrobbleHold.isTestTrack(artist: artist, title: title) {
+                if ScrobbleHold.activeUntil(leases, now: now) != nil {
+                    parked.park(bundle: bundle, artist: artist, title: title, now: now)
+                } else if !parked.holds(bundle: bundle, artist: artist, title: title) {
+                    return false
+                }
             }
             heldTrack = track
             return true
@@ -107,18 +172,22 @@ public enum ScrobbleHold {
     public struct RecordGate: Sendable {
         public private(set) var leases: [Lease] = []
         public private(set) var leasesKnown = false
-        private var hold = TrackGate()
+        private var hold: TrackGate
 
-        public init() {}
+        public init(parked: ParkedTracks = ParkedTracks()) {
+            hold = TrackGate(parked: parked)
+        }
+
+        public var parked: ParkedTracks { hold.parked }
 
         public mutating func leasesChanged(_ leases: [Lease]) {
             self.leases = leases
             leasesKnown = true
         }
 
-        public mutating func allows(track: String, artist: String, title: String, now: Date) -> Bool {
+        public mutating func allows(track: String, bundle: String, artist: String, title: String, now: Date) -> Bool {
             guard leasesKnown else { return false }
-            return !hold.isHeld(track: track, artist: artist, title: title, leases: leases, now: now)
+            return !hold.isHeld(track: track, bundle: bundle, artist: artist, title: title, leases: leases, now: now)
         }
     }
 

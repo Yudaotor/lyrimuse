@@ -125,6 +125,9 @@ func (p *poller) resumeSession(s *playSession, now time.Time) bool {
 	s.listenSent, s.lastfmSettled = r.ListenSent, r.LastfmSettled
 	if r.ScrobbleHold != "" {
 		s.scrobbleHold = r.ScrobbleHold
+		if r.ScrobbleHold != testTrackHoldReason {
+			p.parked.park(s.meta.Bundle, s.meta.Artist, s.meta.Title, now)
+		}
 	}
 	if r.LastfmPending && !r.LastfmSettled && !s.lastfmExcluded {
 		s.lastfmPending = &pendingLastfmListen{artistName: lbMeta(s.meta).ArtistName, meta: s.meta, startedAt: r.StartedAt}

@@ -187,6 +187,9 @@ func TestSessionResumeKeepsScrobbleHold(t *testing.T) {
 		t.Fatalf("续接回来照旧挡: hold=%q announcing=%v inflight=%d sent=%v",
 			p.sess.scrobbleHold, p.sess.announcing, len(p.submitsInflight), p.sess.listenSent)
 	}
+	if !p.parked.holds(song.Bundle, song.Artist, song.Title) {
+		t.Fatal("续接回来的开关期测试播放记成这个播放器停着的测试曲")
+	}
 	path := filepath.Join(t.TempDir(), "resume.json")
 	saved := sessionResumePath
 	sessionResumePath = path

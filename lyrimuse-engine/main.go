@@ -517,6 +517,8 @@ func main() {
 	lbRetryPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-retry.json")
 	// 测试期开关(scrobblehold.go):App 的调试深链写,开着时测试播放不记收听。
 	scrobbleHoldPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-scrobble-hold.json")
+	// 停在播放器里的测试曲(scrobblehold.go 的 parkedTestTracks):开关收掉、重启之后照旧挡,换歌才放掉。
+	scrobbleHoldParkedPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-scrobble-hold-parked.json")
 	// 推送暂停(pushhold.go):App 的调试深链写,开着时听歌报告不推。
 	pushHoldPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-push-hold.json")
 	lfmRetryPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-retry.json")

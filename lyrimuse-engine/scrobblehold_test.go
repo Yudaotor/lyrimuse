@@ -444,3 +444,157 @@ func TestBridgeSkipsTestTracks(t *testing.T) {
 		t.Fatalf("真歌转发一条: %v", r)
 	}
 }
+
+// withParkedTestTracks 把停着的测试曲那份文件指到临时目录(开始时不存在)。
+func withParkedTestTracks(t *testing.T) string {
+	t.Helper()
+	saved := scrobbleHoldParkedPath
+	scrobbleHoldParkedPath = filepath.Join(t.TempDir(), "scrobble-hold-parked.json")
+	t.Cleanup(func() { scrobbleHoldParkedPath = saved })
+	return scrobbleHoldParkedPath
+}
+
+func pausedSong(artist, title string, pos float64, at time.Time) snapshot {
+	s := heldSong(artist, title, pos, at)
+	s.Playing, s.Rate = false, 0
+	return s
+}
+
+// relayKeyNow:handle 用的测试 poller 平时不推中继;这里临时接上一个连不上的中继地址推一次,返回去重 key。
+func relayKeyNow(t *testing.T, p *poller, now time.Time) string {
+	t.Helper()
+	cfg := p.cfg
+	p.cfg = &config{StateRelayURL: "http://127.0.0.1:9"}
+	p.relayDoneCh, p.relayInflight = make(chan relayPushResult, 1), false
+	defer func() { p.cfg = cfg }()
+	return relayKeyAfterPush(t, p, now)
+}
+
+// 开关开着时放过的歌:开关收掉、App 和引擎重启之后,那个播放器还停在这首就照旧不推中继、不宣布正在播放、不提交;
+// 那个播放器换成别的歌之后恢复正常,再切回这首也照常。别的播放器换歌不算。从没在开关期间放过的歌照常推。
+func TestParkedTestTrackStaysHeldAfterHoldOff(t *testing.T) {
+	at := handleClock()
+	withScrobbleHold(t, lease("t", at(0), at(0).Add(time.Hour)))
+	parkedPath := withParkedTestTracks(t)
+	holdEnrichResolution(t, enrichKey("陈奕迅", "浮夸", "测试专辑"), enrichKey("陈奕迅", "十年", "测试专辑"))
+	a, b := heldSong("陈奕迅", "浮夸", 0, at(0)), heldSong("陈奕迅", "十年", 0, at(0))
+	other := handleSong("好久不见", 0, at(0))
+
+	p := handleTestPoller(t, a, b, other)
+	for s := 0; s <= 10; s += 5 {
+		handleTick(p, at(s), heldSong("陈奕迅", "浮夸", float64(s), at(s)))
+	}
+	if p.sess.scrobbleHold == "" {
+		t.Fatal("开关开着认上")
+	}
+	if _, err := os.Stat(parkedPath); err != nil {
+		t.Fatalf("开关期认上的这一首落盘: %v", err)
+	}
+	if err := os.Remove(scrobbleHoldPath); err != nil {
+		t.Fatal(err)
+	}
+
+	// 重启:新进程、新会话,开关已经收掉,播放器还暂停在这首。
+	q := handleTestPoller(t, a, b, other)
+	handleTick(q, at(60), pausedSong("陈奕迅", "浮夸", 12, at(60)))
+	if key := relayKeyNow(t, q, at(60).Add(relayStartupWait)); key != "empty" {
+		t.Fatalf("重启后还停在开关期那一首,不推「Mac 暂停」: key=%q", key)
+	}
+	if q.sess.scrobbleHold != parkedTestTrackHoldReason {
+		t.Fatalf("按停着的测试曲挡: hold=%q", q.sess.scrobbleHold)
+	}
+	q.announce(at(61), "test")
+	if q.sess.announcing {
+		t.Fatal("停着的测试曲不宣布正在播放")
+	}
+	for s := 70; s <= 110; s += 5 {
+		handleTick(q, at(s), heldSong("陈奕迅", "浮夸", float64(s-58), at(s)))
+	}
+	if len(q.submitsInflight) != 0 || !q.sess.listenSent {
+		t.Fatalf("接着放这一首也不提交: inflight=%d sent=%v", len(q.submitsInflight), q.sess.listenSent)
+	}
+
+	// 会话还没跟上(换歌那一拍)时也认得出停着的测试曲。
+	q.cur = pausedSong("陈奕迅", "浮夸", 12, at(111))
+	q.sess.key = "上一首"
+	if !q.curHeldForTest(at(111)) {
+		t.Fatal("会话没跟上时也按停着的测试曲挡")
+	}
+
+	// 别的播放器换歌不放掉。
+	r := handleTestPoller(t, a, b, other)
+	handleTick(r, at(120), other)
+	if r.sess.scrobbleHold != "" || !r.parked.holds(a.Bundle, a.Artist, a.Title) {
+		t.Fatalf("别的播放器的歌照常、不放掉停着的: hold=%q", r.sess.scrobbleHold)
+	}
+	handleTick(r, at(130), pausedSong("陈奕迅", "浮夸", 12, at(130)))
+	if key := relayKeyNow(t, r, at(130).Add(relayStartupWait)); key != "empty" {
+		t.Fatalf("切回那个播放器、还是那首,照旧不推: key=%q", key)
+	}
+
+	// 那个播放器换成别的歌:恢复正常,落盘的也放掉;再切回原来那首照常推。
+	handleTick(r, at(140), pausedSong("陈奕迅", "十年", 0, at(140)))
+	if key := relayKeyNow(t, r, at(140).Add(relayStartupWait)); !strings.HasPrefix(key, "macpause|") {
+		t.Fatalf("换歌之后恢复推送: key=%q", key)
+	}
+	if data, err := os.ReadFile(parkedPath); err != nil || strings.Contains(string(data), "浮夸") {
+		t.Fatalf("换歌之后落盘的也放掉: %s %v", data, err)
+	}
+	handleTick(r, at(150), pausedSong("陈奕迅", "浮夸", 12, at(150)))
+	if key := relayKeyNow(t, r, at(150).Add(relayStartupWait)); !strings.HasPrefix(key, "macpause|浮夸") {
+		t.Fatalf("换过歌再切回原来那首照常推: key=%q", key)
+	}
+	s := handleTestPoller(t, a, b, other)
+	handleTick(s, at(160), pausedSong("陈奕迅", "浮夸", 12, at(160)))
+	if key := relayKeyNow(t, s, at(160).Add(relayStartupWait)); !strings.HasPrefix(key, "macpause|浮夸") {
+		t.Fatalf("放掉之后再重启也照常推: key=%q", key)
+	}
+}
+
+// 名单里的测试曲不记成停着的(名单本身就一直挡);读不了的文件当没有;最多记 parkedTestTracksMax 个播放器,多了丢最早的。
+func TestParkedTestTracksBookkeeping(t *testing.T) {
+	at := handleClock()
+	withScrobbleHold(t)
+	path := withParkedTestTracks(t)
+	p := handleTestPoller(t, heldSong("Lyrimuse测试", "对时测试", 0, at(0)))
+	handleTick(p, at(0), heldSong("Lyrimuse测试", "对时测试", 0, at(0)))
+	if !p.curHeldForTest(at(0)) {
+		t.Fatal("测试曲照挡")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("名单里的测试曲不落盘: %v", err)
+	}
+
+	if err := os.WriteFile(path, []byte("{坏"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var bad parkedTestTracks
+	if bad.holds("org.cogx.cog", "陈奕迅", "浮夸") || len(bad.byBundle) != 0 {
+		t.Fatal("坏文件当没有")
+	}
+
+	var pk parkedTestTracks
+	for i := 0; i < parkedTestTracksMax; i++ {
+		pk.park(fmt.Sprintf("b%02d", i), "歌手", "歌", at(i))
+	}
+	pk.park("b-new", " 歌手 ", "歌", at(100))
+	if len(pk.byBundle) != parkedTestTracksMax || pk.holds("b00", "歌手", "歌") || !pk.holds("b-new", "歌手", "歌") || !pk.holds("b01", "歌手", "歌") {
+		t.Fatalf("满了丢最早的: %d", len(pk.byBundle))
+	}
+	var reread parkedTestTracks
+	if !reread.holds("b-new", "  歌手", "歌  ") || reread.holds("b00", "歌手", "歌") {
+		t.Fatal("落盘之后重读一致,歌手歌名去空白")
+	}
+	pk.park("b-en", "Pet Shop Boys", "West End Girls", at(101))
+	if !pk.holds("b-en", "pet shop boys", "WEST END GIRLS") {
+		t.Fatal("不分大小写")
+	}
+	pk.moveOn("b-new", "", "")
+	if !pk.holds("b-new", "歌手", "歌") {
+		t.Fatal("空读数不算换歌")
+	}
+	pk.moveOn("b-new", "歌手", "别的歌")
+	if pk.holds("b-new", "歌手", "歌") {
+		t.Fatal("换成别的歌放掉")
+	}
+}

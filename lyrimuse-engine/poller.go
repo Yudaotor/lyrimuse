@@ -340,6 +340,8 @@ type poller struct {
 	recentFinalizedAt time.Time
 	// resume:上一个进程退出时记下的那首(sessionresume.go),只给本进程第一次开的会话用;nil = 没有或已用掉。
 	resume *sessionResumeFile
+	// parked:各播放器停着的测试曲(scrobblehold.go),开关收掉之后照旧当测试播放挡,换歌才放掉。
+	parked parkedTestTracks
 	// app:读 App 写的播放状态当这一拍的快照(见 appsource.go);nil = 不读(测试)。
 	app *appPlayback
 
@@ -1134,7 +1136,7 @@ func (p *poller) submitSingleAsync(sess *playSession, meta snapshot, startedAt i
 	}
 	// 测试播放:两边都不提交,本地收听日志、待重发队列也不进(它们都挂在这个漏斗后面)。「本机刚放过」照记:播放器自己
 	// 往 Last.fm 打卡的那条回声要靠它认出来,不然桥接会当成 iPhone 的收听转发(见 12 章决策 101)。
-	if heldForTest(sess, meta.Artist, meta.Title, time.Now()) {
+	if p.heldForTest(sess, meta.Artist, meta.Title, time.Now()) {
 		log.Printf("listen skipped (%s): %s - %s", sess.scrobbleHold, meta.Artist, meta.Title)
 		sess.listenSent = true
 		p.recordRecentMacListen(meta.Artist, meta.Title, startedAt)
@@ -1357,7 +1359,7 @@ func (p *poller) announce(now time.Time, why string) {
 		return
 	}
 	// 测试播放不宣布正在播放(LB 与 Last.fm 两路)。
-	if heldForTest(p.sess, p.cur.Artist, p.cur.Title, now) {
+	if p.heldForTest(p.sess, p.cur.Artist, p.cur.Title, now) {
 		return
 	}
 	// 没有歌手就别宣布"正在播放" —— 同一道闸(见 submitSingleAsync):两个平台都把 artist 当必填,
@@ -1485,6 +1487,8 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 	// New track: finalize previous, open a session, announce playing_now.
 	if p.sess == nil || p.sess.key != key {
 		p.finalize(now)
+		// 这个播放器换成了别的歌:它停着的测试曲放掉(见 parkedTestTracks)。
+		p.parked.moveOn(p.cur.Bundle, p.cur.Artist, p.cur.Title)
 		if p.recentFinalized != nil && p.recentFinalized.key == key && now.Sub(p.recentFinalizedAt) < nullResumeGraceWindow {
 			// 短暂读空(比如 App 重启、更新那几秒)误判停播后同一首歌很快复现:续接旧
 			// session(播放进度/是否已提交过 listen 都带过去),不清零重开——否则这次
@@ -2182,7 +2186,7 @@ func (p *poller) applyAppPlaybackTick(now time.Time, t appPlaybackTick) (reancho
 
 // exitFlushHeldForTest:退出兜底这一首是测试播放,不同步提交。它不经过 submitSingleAsync,所以单独挡一次。
 func (p *poller) exitFlushHeldForTest() bool {
-	if !heldForTest(p.sess, p.sess.meta.Artist, p.sess.meta.Title, time.Now()) {
+	if !p.heldForTest(p.sess, p.sess.meta.Artist, p.sess.meta.Title, time.Now()) {
 		return false
 	}
 	log.Printf("listen skipped (%s): %s - %s", p.sess.scrobbleHold, p.sess.meta.Artist, p.sess.meta.Title)
