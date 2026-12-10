@@ -361787,7 +361787,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Richiede il pulsante “Altro” o una scorciatoia da tastiera per espandere/contrarre"
+            "value" : "Serve il pulsante “Altro” o la scorciatoia Espandi/Contrai"
           }
         },
         "ja" : {
@@ -361811,7 +361811,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нужна кнопка «Еще» или сочетание клавиш для разворачивания/сворачивания"
+            "value" : "Нужна кнопка «Еще» или сочетание клавиш «Развернуть/свернуть»"
           }
         },
         "th" : {
