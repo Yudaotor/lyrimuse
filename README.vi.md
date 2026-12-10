@@ -34,7 +34,7 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.jpg" alt="Các cách hiển thị lời của Lyrimuse — cửa sổ lời kiểu Apple Music, khung kiểu Dynamic Island, lời nổi tô sáng theo từng chữ, lời trên thanh menu, lời trên Touch Bar">
+<img src="docs/images/hero-surfaces.vi.jpg" alt="Các cách hiển thị lời của Lyrimuse — cửa sổ lời kiểu Apple Music, khung kiểu Dynamic Island, lời nổi tô sáng theo từng chữ, lời trên thanh menu, lời trên Touch Bar">
 <p align="center"><sub>Năm cách hiển thị lời: Cửa sổ lời, khung kiểu Dynamic Island, lời nổi tô sáng theo từng chữ, thanh menu và Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Công cụ lời bài hát của Lyrimuse — Quản lý lời, bảng quyết định chọn lời cho từng bài với điểm của mọi ứng viên">
