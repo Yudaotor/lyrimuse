@@ -8,9 +8,9 @@ import LyrimuseCore
 /// 遮挡物只算**不透明的普通窗口**(layer 0、alpha ≥ 0.95):程序坞那扇是全屏透明窗(layer 20),灵动岛 /
 /// 悬浮歌词是透明的浮动窗(layer 3 / 1000),把它们算进来会让任何窗口都「被盖住」。
 ///
-/// 什么时候重算:窗口在屏上时每 2 秒一次(别的 App 挪窗口没有通知可听;收起后停表);另外切换前台 App、这扇窗获得 / 失去焦点、
-/// 移动 / 缩放、上屏 / 收起(`isVisible` 的 KVO)、屏幕锁上 / 解锁(`WindowSurfaceState.screenHidden`)时立刻重算 —— 最常见的
-/// 「切回来看歌词」不用等那 2 秒。一次重算是一次
+/// 什么时候重算:窗口在屏上时每 2 秒一次(别的 App 挪窗口没有通知可听;收起后停表),窗口上没有动画、也没在播放时降到
+/// 10 秒一次(`setActive`);另外切换前台 App、这扇窗获得 / 失去焦点、移动 / 缩放、上屏 / 收起(`isVisible` 的 KVO)、
+/// 屏幕锁上 / 解锁(`WindowSurfaceState.screenHidden`)时立刻重算 —— 最常见的「切回来看歌词」不用等那 2 秒。一次重算是一次
 /// `CGWindowListCopyWindowInfo(.optionOnScreenAboveWindow)` + 4pt 网格采样,平时毫秒级;这两次窗口清单是跟 WindowServer
 /// 的同步往返,放在后台队列上问,WindowServer 卡住时卡的是那条队列、不是主线程(14 章决策 194)。
 ///
@@ -18,10 +18,17 @@ import LyrimuseCore
 /// 不一定补发「又看得见了」那一条通知,只靠通知的宿主会一直停在看不见(见 11 章决策 188)。
 @MainActor
 final class WindowCoverageMonitor {
+    /// 窗口上有东西要尽快跟上(逐字填色、滚动、正在播放)时的补查间隔。
+    static let activeInterval: TimeInterval = 2
+    /// 静态 / 无播放空闲时的补查间隔:窗口内容不跟着别的 App 挪窗口变,2s 一次就是白问 WindowServer。
+    static let idleInterval: TimeInterval = 10
+
     private weak var window: NSWindow?
     private let onUpdate: (Bool) -> Void
     private(set) var isCovered = false
     private var timer: Timer?
+    /// 当前补查间隔(`activeInterval` / `idleInterval`),由 `setActive` 换。
+    private var interval = WindowCoverageMonitor.activeInterval
     private var observers: [NSObjectProtocol] = []
     private var workspaceObserver: NSObjectProtocol?
     private var visibleObservation: NSKeyValueObservation?
@@ -74,12 +81,23 @@ final class WindowCoverageMonitor {
     private var stopped = false
 
     private func startTimer() {
-        let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        t.tolerance = 0.5
+        t.tolerance = interval * 0.25
         RunLoop.main.add(t, forMode: .common)
         timer = t
+    }
+
+    /// 外部告知窗口上还有没有需要尽快跟上的东西(宿主按「在播放 / 有逐帧动画」给)。
+    /// 没有时补查降到 10 秒一次 —— 系统遮挡通知、锁屏 / 解锁重核不受它影响,照样立刻算。
+    func setActive(_ active: Bool) {
+        let wanted = active ? Self.activeInterval : Self.idleInterval
+        guard wanted != interval else { return }
+        interval = wanted
+        guard timer != nil else { return }
+        timer?.invalidate()
+        startTimer()
     }
 
     /// 窗口收起(设置窗口关掉只是隐藏、视图不销毁)就停表,不然一直每 2 秒醒一次到 App 退出。再露面时

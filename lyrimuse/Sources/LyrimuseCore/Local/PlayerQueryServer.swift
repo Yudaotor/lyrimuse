@@ -31,8 +31,9 @@ public final class PlayerQueryServer: @unchecked Sendable {
     public static var replyURL: URL { LyrimusePaths.configFile(replyFileName) }
 
     public static let schema = 2
-    /// 盯不了配置目录时多久看一次请求文件(一次 stat,变了才读)。
-    public static let pollInterval: TimeInterval = 0.5
+    /// 盯不了配置目录时多久看一次请求文件(一次 stat,变了才读)。目录事件是主路,退化后才走这条;
+    /// 须留足余量小于引擎侧 `appQueryShuffleTimeout`(4 秒,减去本侧 2 秒 `shuffleTimeout`),否则退化路径会超时。
+    public static let pollInterval: TimeInterval = 1.5
     /// 盯着配置目录时的兜底轮询:目录事件漏掉的请求最晚这么久后被看到。
     public static let fallbackPollInterval: TimeInterval = 5
     /// 请求写出之后超过这么久才看到就不答。引擎那边最多等 8 秒(`appQueryScriptTimeout`)。

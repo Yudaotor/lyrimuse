@@ -809,6 +809,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             surfaceFeed.set(false)
         }
         syncActiveScreenTracking()
+        // 全屏状态有人看才值得每 2s 问一次 WindowServer:摆着,或只因全屏藏着(后者要靠轮询放回来)。
+        FullScreenSpaceMonitor.shared.setInterested(self, isVisible && (shouldShow || coveredByFullScreen))
         refreshSurfaceVisible()
         // 兜底:万一上屏之后系统没发遮挡变化通知,这里过一小会儿再核一次,别让填色停在「看不见」。
         if shouldShow {

@@ -31,6 +31,8 @@ func checkOverlayFullScreenHide() {
         (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
     }
     let controller = source("lyrimuse/UI/LyricsOverlayWindowController.swift")
+    let notchController = source("lyrimuse/UI/NotchLyricsWindowController.swift")
+    let monitorSource = source("lyrimuse/UI/FullScreenSpaceMonitor.swift")
     let follower = source("lyrimuse/UI/ActiveScreenFollower.swift")
     let rows = source("lyrimuse/UI/OverlayBehaviorSettingsRows.swift")
     let stage = source("lyrimuse/UI/OverlayEditorStage.swift")
@@ -63,6 +65,19 @@ func checkOverlayFullScreenHide() {
                 true, "悬浮歌词全屏时隐藏: 编辑台「行为」摘要把它算进去")
     expectEqual(SettingsSearchCatalog.entries.contains { $0.sectionValue == "overlay" && $0.titleKey == "全屏时隐藏" },
                 true, "悬浮歌词全屏时隐藏: 设置搜索能搜到")
+    expectEqual(sourceHas(monitorSource, "func setInterested(_ consumer: AnyObject, _ interested: Bool)")
+                && sourceHas(monitorSource, "let wanted = watching && (injectedGameLayer != nil || hasConsumers)")
+                && sourceHas(sourceBody("private func syncBorderlessPolling(watching: Bool)", in: monitorSource),
+                             "guard wanted != (borderlessTimer != nil) else { return }"), true,
+                "无边框全屏: 2s 补查只跑给还在看结果的消费者(注入的调试假窗口除外),没人看就停表")
+    expectEqual(sourceHas(controller, "FullScreenSpaceMonitor.shared.setInterested(self, isVisible && (shouldShow || coveredByFullScreen))")
+                && sourceHas(notchController, "FullScreenSpaceMonitor.shared.setInterested(\n self, !presentsOnLockScreen && isVisible && (shouldShow || coveredByFullScreen))"), true,
+                "全屏消费者: 摆着的窗口和只因全屏藏着的窗口都登记 —— 后者靠这条轮询在全屏退出时被放回来")
+    expectEqual(sourceHas(follower, "FocusedScreenPoll.shared.join(self)")
+                && sourceHas(follower, "FocusedScreenSampler.beginBeat()")
+                && sourceHas(follower, "for participant in participants.values {\n participant.follower?.check()\n }")
+                && sourceHas(follower, "let wantsPoll = wanted && NSScreen.screens.count > 1"), true,
+                "跟随当前窗口: 两个 follower 共用一个每秒节拍、一拍只列一遍窗口清单;单屏照样不开兜底")
     checkBorderlessFullScreen(root: root)
 }
 

@@ -10,6 +10,9 @@ import LyrimuseCore
 /// - 无边框全屏:前台 App 有一扇窗口铺满这块屏、层级高于悬浮歌词(判据在 Core `BorderlessFullScreen`,04 章决策 118)。
 ///   前台 App 换了、切 Space、屏幕配置变化时当场查一次;同一个 App 在前台里进出全屏系统不发通知,前台是别的普通 App 时
 ///   每 `borderlessPollInterval` 秒补查一次。窗口清单是跟 WindowServer 的同步往返,在后台队列上问。
+///
+/// 每秒那一类补查只在**有人看结果**时跑(`setInterested`):没人关心全屏状态时停表,不白问 WindowServer。
+/// 「只因全屏被藏着」的窗口也算消费者 —— 它得靠这条轮询才能在全屏退出去时被放回来。
 @MainActor
 final class FullScreenSpaceMonitor: ObservableObject {
     static let shared = FullScreenSpaceMonitor()
@@ -30,9 +33,18 @@ final class FullScreenSpaceMonitor: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var settleWork: DispatchWorkItem?
     private var borderlessTimer: Timer?
+    /// 关心「是不是全屏」的消费者(弱引用):一个都没有时停掉 2s 补查。
+    private var consumers: [ObjectIdentifier: Consumer] = [:]
+    private final class Consumer {
+        weak var object: AnyObject?
+        init(_ object: AnyObject) { self.object = object }
+    }
     /// 后台正在问窗口清单;这期间又要查的记一笔,问完再查一次(不堆积请求)。
     private var askingWindows = false
     private var askAgain = false
+    /// 停表期间前台可能在同一 Space 进出无边框全屏;有消费者回来时先等一轮新结果再上屏。
+    private var borderlessStale = false
+    private var freshWaiters: [() -> Void] = []
 
     private init() {
         refresh()
@@ -58,6 +70,40 @@ final class FullScreenSpaceMonitor: ObservableObject {
     func injectGameWindow(layer: Int?) {
         injectedGameLayer = layer
         refreshBorderless()
+    }
+
+    /// 登记 / 注销一个消费者。窗口「全屏时隐藏」开着时它就一直算在内 —— 包括此刻正因全屏被藏着的那扇:
+    /// 退出全屏得靠这条轮询把窗口放回来,不能因为「已经藏起来了」就不登记。
+    func setInterested(_ consumer: AnyObject, _ interested: Bool) {
+        let key = ObjectIdentifier(consumer)
+        let had = hasConsumers
+        if interested {
+            consumers[key] = Consumer(consumer)
+        } else {
+            consumers[key] = nil
+        }
+        guard had != hasConsumers else { return }
+        if hasConsumers {
+            // 刚有人要看:当场查一次,别等下一拍。
+            refreshBorderless()
+        } else {
+            if injectedGameLayer == nil { borderlessStale = true }
+            syncBorderlessPolling(watching: false)
+        }
+    }
+
+    /// 停表期间无边框全屏状态可能已陈旧:若新鲜返回 true(调用方可立刻上屏);否则挂起回调并在本轮查询回包后触发。
+    func whenBorderlessFresh(_ action: @escaping @MainActor () -> Void) -> Bool {
+        guard borderlessStale else { return true }
+        freshWaiters.append(action)
+        if !askingWindows { refreshBorderless() }
+        return false
+    }
+
+    /// 还有活着的消费者吗。顺手清掉已释放的(消费者释放前没注销也不会让轮询一直跑)。
+    private var hasConsumers: Bool {
+        consumers = consumers.filter { $0.value.object != nil }
+        return !consumers.isEmpty
     }
 
     /// `frame`(AppKit 坐标)所在那块屏(按交叠面积)上前台无边框全屏窗口的层级;没有是 nil。`layers` 传订阅收到的那份。
@@ -144,16 +190,25 @@ final class FullScreenSpaceMonitor: ObservableObject {
     }
 
     private func applyBorderless(_ layers: [String: Int]) {
+        borderlessStale = false
         if layers != borderlessLayers { borderlessLayers = layers }
         publish()
+        if !freshWaiters.isEmpty {
+            let waiters = freshWaiters
+            freshWaiters.removeAll()
+            for waiter in waiters { waiter() }
+        }
     }
 
     /// 前台是别的普通 App(或有注入)时每 `borderlessPollInterval` 秒补查一次;前台换了的通知里重新决定开不开。
+    /// 没人关心全屏状态时不跑:窗口清单是跟 WindowServer 的同步往返,没人看结果就是白问
+    ///(注入的调试假窗口例外 —— 验证要看它撤掉后的下一拍)。
     private func syncBorderlessPolling(watching: Bool) {
-        guard watching != (borderlessTimer != nil) else { return }
+        let wanted = watching && (injectedGameLayer != nil || hasConsumers)
+        guard wanted != (borderlessTimer != nil) else { return }
         borderlessTimer?.invalidate()
         borderlessTimer = nil
-        guard watching else { return }
+        guard wanted else { return }
         let timer = Timer(timeInterval: Self.borderlessPollInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshBorderless() }
         }

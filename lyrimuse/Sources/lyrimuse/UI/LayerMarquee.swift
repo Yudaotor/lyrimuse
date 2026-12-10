@@ -3,6 +3,19 @@ import LyrimuseCore
 import QuartzCore
 import SwiftUI
 
+/// 「这一块此刻暂停着」:宿主在窗口内容上设一次(暂停 / 停播),里面所有图层跑马灯停在原地,不再按 60fps 提交
+/// Core Animation 帧。不写进每个 `LayerMarquee` 的参数表 —— 同一扇窗里所有调用点该传同一个值,环境值只在根上写一次。
+private struct MarqueePausedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var marqueePaused: Bool {
+        get { self[MarqueePausedKey.self] }
+        set { self[MarqueePausedKey.self] = newValue }
+    }
+}
+
 /// 图层版跑马灯:内容放进一个独立的 `NSHostingView`;滚动和两端渐隐各是一条 `CAKeyframeAnimation`,装好之后由渲染服务播,
 /// 主线程不参与(同 `LayerFloating`)。节奏、右端渐隐、「装得下就不动」、装得下时靠哪边、滚一遍停住都同 `MarqueeText`,
 /// 左端渐隐随滚动长出来(07 章决策 114);周期见 `MarqueeCycle`。别换回 `MarqueeText`:进程里有 SwiftUI `ScrollView` 时,SwiftUI 的
@@ -11,7 +24,8 @@ import SwiftUI
 /// 滚动挪的是内层 `scroller` 图层的 `sublayerTransform`,内容视图本身没动,AppKit 的命中还在原位;渐隐遮罩挂在外层
 /// 本视图的图层上。两样别挂在同一个图层:`sublayerTransform` 连遮罩一起挪,渐隐带跟着文字走,文字滑出左边界、
 /// 左端也不淡出(07 章决策 113)。`pausesOnHover` 开着时,光标一进这一块就停住、把此刻的偏移落成内容视图的真实位置,
-/// 里面能点的东西才点得准;光标离开后从停住的地方接着滚。
+/// 里面能点的东西才点得准;光标离开后从停住的地方接着滚。暂停 / 停播时同理(环境值 `EnvironmentValues.marqueePaused`):
+/// 原地冻住、不跳回句首、也不再按 60fps 提交 Core Animation 帧,恢复时从冻住的地方接着滚。
 ///
 /// 内容嵌在自己的宿主视图里,不继承外面的 SwiftUI 环境:字体、颜色这类要在 `content` 里显式写上。
 struct LayerMarquee<Content: View>: NSViewRepresentable {
@@ -31,13 +45,15 @@ struct LayerMarquee<Content: View>: NSViewRepresentable {
     var pausesOnHover: Bool = false
     @ViewBuilder let content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 暂停 / 停播(宿主经环境值 `marqueePaused` 给):原地冻住,不装无限循环的动画;恢复时从停住的地方接着滚。
+    @Environment(\.marqueePaused) private var paused
 
     func makeNSView(context: Context) -> LayerMarqueeNSView { LayerMarqueeNSView() }
 
     func updateNSView(_ view: LayerMarqueeNSView, context: Context) {
         view.update(rootView: AnyView(content().fixedSize(horizontal: true, vertical: false)),
                     id: id, edgeFadeWidth: edgeFadeWidth, leadingFadeWidth: leadingFadeWidth,
-                    restingAnchor: restingAnchor, loops: loops,
+                    restingAnchor: restingAnchor, loops: loops, paused: paused,
                     animating: isActive && !reduceMotion, pausesOnHover: pausesOnHover)
     }
 
@@ -74,6 +90,8 @@ final class LayerMarqueeNSView: NSView {
     private var restingAnchor: CGFloat = 0
     private var loops = true
     private var animating = false
+    /// 暂停 / 停播:跟光标停住一样原地冻住;恢复时从冻住的地方接着滚。
+    private var paused = false
     private var pausesOnHover = false
     /// 内容的固有尺寸(点)。
     private(set) var contentSize: CGSize = .zero
@@ -107,18 +125,20 @@ final class LayerMarqueeNSView: NSView {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func update(rootView: AnyView, id: AnyHashable, edgeFadeWidth: CGFloat, leadingFadeWidth: CGFloat,
-                restingAnchor: CGFloat, loops: Bool, animating: Bool, pausesOnHover: Bool) {
+                restingAnchor: CGFloat, loops: Bool, paused: Bool, animating: Bool, pausesOnHover: Bool) {
         hosting.rootView = rootView
         let idChanged = id != self.id
         let changed = idChanged || edgeFadeWidth != self.edgeFadeWidth || leadingFadeWidth != self.leadingFadeWidth
             || loops != self.loops || animating != self.animating || pausesOnHover != self.pausesOnHover
         let anchorChanged = restingAnchor != self.restingAnchor
+        let pausedChanged = paused != self.paused
         self.id = id
         self.edgeFadeWidth = edgeFadeWidth
         self.leadingFadeWidth = leadingFadeWidth
         self.restingAnchor = restingAnchor
         self.loops = loops
         self.animating = animating
+        self.paused = paused
         if pausesOnHover != self.pausesOnHover {
             self.pausesOnHover = pausesOnHover
             updateTrackingAreas()
@@ -131,6 +151,11 @@ final class LayerMarqueeNSView: NSView {
             restart()
         } else if resized {
             refit()
+            if pausedChanged {
+                if paused { freeze() } else { resume() }
+            }
+        } else if pausedChanged {
+            if paused { freeze() } else { resume() }
         } else if anchorChanged, cycle == nil {
             settle()
         }
@@ -201,7 +226,7 @@ final class LayerMarqueeNSView: NSView {
         placeHosting(offset: 0)
         CATransaction.commit()
         guard animating, let cycle, window != nil else { return }
-        if pausesOnHover, hovering {
+        if paused || (pausesOnHover && hovering) {
             frozenOffset = 0
             return
         }
@@ -265,9 +290,9 @@ final class LayerMarqueeNSView: NSView {
         return loops ? phase : min(phase, cycle.singlePassEnd)
     }
 
-    /// 停在此刻屏幕上的位置,并把偏移落成内容视图的真实位置。
+    /// 停在此刻屏幕上的位置,并把偏移落成内容视图的真实位置。光标停住(`pausesOnHover`)和暂停 / 停播都走这里。
     private func freeze() {
-        guard pausesOnHover, frozenOffset == nil, let cycle,
+        guard frozenOffset == nil, let cycle,
               scroller.layer?.animation(forKey: Self.scrollKey) != nil else { return }
         let shown = (scroller.layer?.presentation()?.value(forKeyPath: Self.scrollKeyPath) as? NSNumber)?.doubleValue ?? 0
         let offset = min(max(CGFloat(-shown), 0), cycle.distance)
@@ -283,9 +308,10 @@ final class LayerMarqueeNSView: NSView {
         frozenOffset = offset
     }
 
-    /// 从停住的偏移接着滚。
+    /// 从停住的偏移接着滚。光标还压在上面(`pausesOnHover`)或还在暂停时继续冻着,别解回开头。
     private func resume() {
         guard let offset = frozenOffset else { return }
+        guard !paused, !(pausesOnHover && hovering) else { return }
         frozenOffset = nil
         guard animating, let cycle, window != nil else {
             restart()
