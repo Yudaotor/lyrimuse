@@ -156,6 +156,8 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     private(set) var builtinProDebugOverride: Bool?
     /// `debug/lastfm-key-source` 盖上去的账号卡标注:true = 当作内置 key 换的 session,false = 当作自己的 key,nil = 没盖。
     @Published private(set) var keySourceDebugOverride: Bool?
+    /// `debug/lastfm-link?state=disconnected` 盖上去的:Last.fm 页当作没连接来画(不动配置、不断开,打卡照常)。
+    @Published private(set) var connectionDebugHidden = false
     static let builtinProDefaultsKey = "np:lastfmBuiltinPro"
 
     /// 用个人 key 时已连接账号开没开通 Pro,问到的结论(跟内置 key 所属账号那份分开存,`ownProDefaultsKey`);账号卡按
@@ -379,6 +381,11 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     /// 本机验证用(`debug/lastfm-key-source`):只换账号卡上标的是哪把 key,不改写入用的 key。
     func setKeySourceDebugOverride(builtin: Bool?) {
         keySourceDebugOverride = builtin
+    }
+
+    /// 本机验证用(`debug/lastfm-link`):true = Last.fm 页当作没连接,false = 交还。
+    func setConnectionDebugHidden(_ hidden: Bool) {
+        connectionDebugHidden = hidden
     }
 
     /// 什么时候问的 Pro 结论(Unix 秒);没有就 nil。`debug/state` 用。

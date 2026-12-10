@@ -175,6 +175,21 @@ func runListenBrainzRulesTests() {
                 && sourceHas(sourceBody("private var listenBrainzSubmitToggleRow: some View {", in: tab),
                              "set: { features.listenBrainzSubmit = $0; Task { await features.save() } }"), true,
                 "提交规则: 「提交收听到 ListenBrainz」在连接卡、连着账号才出现,拨了就存")
+    let submitRow = sourceBody("private var listenBrainzSubmitToggleRow: some View {", in: tab)
+    expectEqual(sourceHas(submitRow, #"subtitle: !features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，开启后可补交") : lbStatus.info != nil ? L10n.t("已暂停：Token 已失效，更换 Token 后自动补发") : nil"#)
+                && sourceCount(tab, "已暂停：Token 已失效，更换 Token 后自动补发") == 1, true,
+                "提交开关: 开着而引擎报 Token 被拒时写已暂停和原因(同 Last.fm 那一行),关着时写只记本机")
+    let page = sourceBody("private var listenBrainzPage: some View {", in: tab)
+    let suggestions = sourceBody("private var listenBrainzSuggestionsGroup: some View {", in: tab)
+    expectEqual(sourceHas(page, "listenBrainzFields\nlistenBrainzSuggestionsGroup\nif config.isListenBrainzReadable")
+                && sourceHas(suggestions, "let hints = listenBrainzSavedToken.isEmpty ? [] : lbServices.hints")
+                && sourceHas(suggestions, "accountSuggestionsGroup {") && sourceHas(suggestions, "ListenBrainzServicesHintRow(hint: hint)")
+                && !sourceHas(rules, "ListenBrainzServicesHintRow") && sourceHas(fields, "lbServices.refreshIfStale()"), true,
+                "建议: 音乐服务连接的提示在「账号信息」卡下面的「建议」分组(同 Last.fm 页),四段都看得到,规则卡里不再放")
+    let cardToken = sourceBody("private var listenBrainzCardTokenState: ListenBrainzTokenState {", in: tab)
+    expectEqual(sourceHas(fields, "listenBrainzTokenStatus(listenBrainzCardTokenState)")
+                && sourceHas(cardToken, "case .checking, .invalid: if listenBrainzSavedToken.isEmpty || !listenBrainzFieldOpen { return .empty }"), true,
+                "Token 状态: 页头胶囊已报的正在验证 / 无效卡里不再写一遍,改着已存 Token 时草稿的结论仍写在卡里")
     expectEqual(sourceHas(rules, "if features.listenBrainzSubmit {\nlistenBrainzSubmitRules\n} else {")
                 && sourceHas(backfillRow, ".disabled(lbBackfill.busy || lbBackfill.debugPreview != nil || !features.listenBrainzSubmit)"), true,
                 "提交规则: 关着时规则四行换成提示、「补交」按钮置灰")

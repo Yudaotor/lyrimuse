@@ -981,6 +981,9 @@ enum DebugDeepLinks {
         case let .lastfmKeySource(builtin):
             LastfmMirrorStatusWatcher.shared.setKeySourceDebugOverride(builtin: builtin)
             logger.notice("debug lastfm key source override=\(builtin.map { $0 ? "builtin" : "own" } ?? "auto", privacy: .public)")
+        case let .lastfmLink(disconnected):
+            LastfmMirrorStatusWatcher.shared.setConnectionDebugHidden(disconnected)
+            logger.notice("debug lastfm link disconnected=\(disconnected, privacy: .public)")
         case let .lastfmWizard(editingKeys):
             AppActions.shared.requestLastfmWizard(editingKeys: editingKeys)
             logger.notice("debug lastfm wizard open keys=\(editingKeys, privacy: .public)")
@@ -1081,6 +1084,7 @@ enum DebugDeepLinks {
         out["builtinKeyState"] = "\(watcher.builtinKeyState)"
         out["scrobbleKeySource"] = config.lastfmScrobbleKeySource
         out["keySourceDebugOverride"] = watcher.keySourceDebugOverride.map { ($0 ? "builtin" : "own") as Any } ?? NSNull()
+        out["connectionDebugHidden"] = watcher.connectionDebugHidden
         out["builtinPro"] = watcher.builtinPro.map { $0 as Any } ?? NSNull()
         out["builtinProCheckedAt"] = watcher.builtinProCheckedAt.map { $0 as Any } ?? NSNull()
         out["builtinProDebugOverride"] = watcher.builtinProDebugOverride.map { $0 as Any } ?? NSNull()

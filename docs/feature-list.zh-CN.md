@@ -58,7 +58,7 @@ Lyrimuse 是一款开源（GPL-3.0）的 macOS 逐字歌词 App，支持 macOS 1
 | [浏览器中的 YouTube Music、Spotify 网页版](#feature-web-players) | 设置 › 播放器 › 网页版 |
 | [自动跳过 YouTube Music 广告](#feature-skip-youtube-ads) | 设置 › 播放器 › 网页版 › 自动跳过 YouTube Music 广告 |
 | [随播放器启动和退出](#feature-player-linkage) | 设置 › 播放器 › 联动 › 启动时打开播放器 |
-| [Last.fm 打卡与收听档案](#feature-lastfm) | 设置 › Last.fm › 统计 › 最近记录 |
+| [Last.fm 打卡与收听档案](#feature-lastfm) | 设置 › Last.fm › 账号信息 |
 | [同步到 ListenBrainz](#feature-listenbrainz) | 设置 › ListenBrainz › 账号信息 |
 | [在 Discord 上显示正在收听的歌曲](#feature-discord) | 设置 › Discord › 在 Discord 上显示 |
 | [可分享的「正在收听」网页](#feature-now-playing-page) | 设置 › 实验室 › 网页推送 › 连接信息 |
@@ -764,6 +764,8 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 一键连接 Last.fm，无需复制 token。可查看今日、近 7 天和累计收听次数，歌手、专辑、歌曲榜单及排名变化；「足迹」中提供全年热力图（点按某一天可查看当天收听最多的歌曲）、收听时段、常听歌手的国家和地区以及「那年今日」。最近播放中的每首歌曲都可点按红心标记喜欢。统计不可用时，最近播放改为列出本机上传的歌曲，今日和近 7 天按本机上传的次数显示。
 
 - 默认关闭
+- 设置位置：Last.fm › 账号信息
+- 设置位置：Last.fm › Scrobble 到 Last.fm
 - 设置位置：Last.fm › 统计 › 最近记录
 - 设置位置：Last.fm › 榜单 › 收听最多
 - 设置位置：Last.fm › 足迹 › 收听足迹
@@ -1016,7 +1018,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 ## 全部设置项
 
-设置窗口里的每一项，按所在位置列出，共 378 项。在设置窗口侧栏顶部的搜索框里输入名称，可以直接跳到那一项。
+设置窗口里的每一项，按所在位置列出，共 380 项。在设置窗口侧栏顶部的搜索框里输入名称，可以直接跳到那一项。
 
 ### 歌词 › 来源
 
@@ -1552,6 +1554,11 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 - **提交收听的播放器**
 - **补交本机记录**：本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入
 - **从 Last.fm 导入**
+
+### Last.fm
+
+- **账号信息**
+- **Scrobble 到 Last.fm**
 
 ### Last.fm › 统计
 

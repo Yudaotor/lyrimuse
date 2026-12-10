@@ -556,6 +556,14 @@ private func lyricPluginRemovalCleanup() {
     expectEqual(sourceHas(body, "artistTracksFetched = [:]") && sourceHas(body, "if persistedStateLoaded { scheduleSnapshotSave() }"), true,
                 "歌手榜过期: 展开行一并过期,快照里的新鲜戳跟着去掉(启动时的快照还没并进来时不存)")
     expectEqual(body.contains("charts["), false, "歌手榜过期: 榜上现有的行留着显示")
+    // ListenBrainz 歌手榜同一个引擎合并函数,跟着重算(12 章决策 157)。
+    let lbStale = remove.range(of: "ListenBrainzStatsService.shared.chartsModel.artistMergeWentStale()")?.lowerBound
+    expectEqual(sent != nil && lbStale != nil && sent! < lbStale!, true, "移除来源: 引擎做完后 ListenBrainz 歌手榜也重算")
+    let lbModel = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/ListenBrainzChartsModel.swift")
+    let lbBody = sourceBody("func artistMergeWentStale() {", in: lbModel)
+    expectEqual(sourceHas(lbBody, "for key in localStamps.keys where Self.parse(key)?.kind == .artists { refreshLocal(key: key, force: true) }")
+                && sourceHas(lbBody, "for (key, pool) in artistPools { remergeServerArtists(key: key, pool: pool) }"), true,
+                "ListenBrainz 歌手榜重算: 本机算榜的歌手档强制重算,服务端口径的歌手档按原始行重新交给引擎合并")
 }
 
 private func lyricPluginPrivacy() {

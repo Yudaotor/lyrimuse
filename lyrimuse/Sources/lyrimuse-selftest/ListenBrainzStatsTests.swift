@@ -439,6 +439,10 @@ func runListenBrainzStatsTests() {
                     && sourceHas(service, "guard LastfmRequestGate.isTransportFailure(error) else { return nil } return gate.noteTransportFailure(now: Date())")
                     && sourceHas(service, #"logger.notice("listenbrainz unreachable (repeated"#), true,
                     "连不上(契约): 请求和下载没拿到回包都记进限速闸(取消不算),开始退避记一行日志,停着时报连不上")
+        // 最近记录一条都没有且读失败:卡里有「重试」,同 Last.fm 那张卡(12 章决策 157)。
+        let recentContent = sourceBody("@ViewBuilder private var recentContent: some View {", in: lbSection)
+        expectEqual(sourceHas(recentContent, #"Text(L10n.t("未能获取最近记录")) Button(L10n.t("重试")) { stats.refreshBaseline(force: true) } .buttonStyle(.link)"#), true,
+                    "最近记录(契约): 空列表且读失败时说未能获取、旁边一颗重试")
         // Spotify 记录两次:两颗按钮留哪一边,同 Last.fm 那条(12 章决策 129)。
         let monitor = code("lyrimuse/Settings/ListenBrainzServicesMonitor.swift")
         let hintRow = sourceBody("struct ListenBrainzServicesHintRow: View {", in: monitor)

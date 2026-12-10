@@ -184,7 +184,12 @@ struct ListenBrainzStatsSection: View {
                 if stats.refreshing || stats.recentPaging {
                     ProgressView().controlSize(.small)
                 } else if stats.baselineFailed {
-                    Text(L10n.t("未能获取最近记录"))
+                    // 同 Last.fm 那张卡的「加载失败 · 重试」(LastfmStatsSection.retryRow);统计卡的重试只在一个数都没取到时才有。
+                    HStack(spacing: 8) {
+                        Text(L10n.t("未能获取最近记录"))
+                        Button(L10n.t("重试")) { stats.refreshBaseline(force: true) }
+                            .buttonStyle(.link)
+                    }
                 } else if stats.recentUpdatedAt != nil {
                     Text(L10n.t("暂无收听记录"))
                 } else {

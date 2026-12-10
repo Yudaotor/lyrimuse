@@ -58,7 +58,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [YouTube Music e Spotify Web no navegador](#feature-web-players) | Ajustes › Player › Web |
 | [Pular anúncios do YouTube Music automaticamente](#feature-skip-youtube-ads) | Ajustes › Player › Web › Pular anúncios do YouTube Music |
 | [Abrir e encerrar junto com o player](#feature-player-linkage) | Ajustes › Player › Abrir e encerrar › Abrir players ao iniciar |
-| [Scrobble no Last.fm e perfil de audição](#feature-lastfm) | Ajustes › Last.fm › Estatísticas › Scrobbles recentes |
+| [Scrobble no Last.fm e perfil de audição](#feature-lastfm) | Ajustes › Last.fm › Dados da conta |
 | [Scrobble também no ListenBrainz](#feature-listenbrainz) | Ajustes › ListenBrainz › Dados da conta |
 | [Mostrar no Discord o que você está ouvindo](#feature-discord) | Ajustes › Discord › Mostrar no Discord |
 | [Uma página web do que está tocando, para compartilhar](#feature-now-playing-page) | Ajustes › Labs › Push web › Dados da conexão |
@@ -764,6 +764,8 @@ Por player: abrir o player quando o Lyrimuse abre, abrir o Lyrimuse quando o pla
 Conecte o Last.fm com um clique, sem token para copiar. Veja as reproduções de hoje, dos últimos 7 dias e de sempre, as Paradas de artistas, álbuns e músicas com a variação de posição, e a “Pegada”: um mapa de calor do ano em que clicar em um dia lista as músicas mais tocadas, as horas de audição, de onde vêm seus artistas e “Neste dia”. Curta qualquer música recente com um clique. Quando as estatísticas não estão disponíveis, os scrobbles recentes mostram o que foi enviado deste Mac, e Hoje e Últimos 7 dias contam os scrobbles deste Mac.
 
 - Desativado por padrão
+- Ajustes: Last.fm › Dados da conta
+- Ajustes: Last.fm › Scrobble no Last.fm
 - Ajustes: Last.fm › Estatísticas › Scrobbles recentes
 - Ajustes: Last.fm › Paradas › Mais ouvidas
 - Ajustes: Last.fm › Pegada › Pegada de audição
@@ -1016,7 +1018,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 378 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 380 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1552,6 +1554,11 @@ Todos os ajustes da janela Ajustes, por local: 378 no total. Digite um nome no c
 - **Players enviados**
 - **Enviar audições locais pendentes**: Este Mac guarda as audições feitas sem o Last.fm conectado e as não enviadas ao ListenBrainz; importe as anteriores do Last.fm no site do ListenBrainz
 - **Importar do Last.fm**
+
+### Last.fm
+
+- **Dados da conta**
+- **Scrobble no Last.fm**
 
 ### Last.fm › Estatísticas
 

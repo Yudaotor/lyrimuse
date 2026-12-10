@@ -2950,6 +2950,20 @@
     {
       "dest" : "account:lastfm",
       "path" : [
+        "Last.fm"
+      ],
+      "title" : "账号信息"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm"
+      ],
+      "title" : "Scrobble 到 Last.fm"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
         "Last.fm",
         "统计"
       ],

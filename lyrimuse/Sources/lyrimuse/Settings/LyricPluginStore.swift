@@ -611,6 +611,7 @@ final class LyricPluginStore: ObservableObject {
         let op = purge ? "purge_plugin_source" : "forget_plugin_source"
         _ = await EnrichEditChannel.send(op, ["source": LyricPluginSource.sourceName(id: id)])
         LastfmStatsService.shared.mergedArtistChartsWentStale()
+        ListenBrainzStatsService.shared.chartsModel.artistMergeWentStale()
     }
 
     /// 它名下有几首歌的歌词;问不到引擎时 nil。

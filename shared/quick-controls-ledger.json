@@ -576,6 +576,18 @@
    "notch": [],
    "note": "不加:原工具栏「屏幕」并进「行为」浮层最上面,选哪块屏是一次性的,跟机器走(05 章决策 178)"
   },
+  "Last.fm › 账号信息": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:同 ListenBrainz「账号信息」,断开、重新连接、改用自己的 key 都是低频的账号动作,断开还要二次确认,留在设置页(12 章决策 156)"
+  },
+  "Last.fm › Scrobble 到 Last.fm": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:同 ListenBrainz「提交收听到 ListenBrainz」,面板和灵动岛都没有这个开关;暂停是少有的账号级动作,关着时收听记在本机、要在这一页补交,放在设置里看得到后果"
+  },
   "ListenBrainz › 账号信息": {
    "panel": [],
    "panelQuick": [],

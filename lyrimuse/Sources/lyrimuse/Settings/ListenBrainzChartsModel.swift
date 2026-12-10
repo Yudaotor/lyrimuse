@@ -697,6 +697,17 @@ final class ListenBrainzChartsModel: ObservableObject {
         }
     }
 
+    /// 引擎合并歌手用的证据变了(移除自定义歌词来源时,从它自报的署名推出来的歌手别名没了),同 Last.fm 那边的
+    /// `LastfmStatsService.mergedArtistChartsWentStale`:本机算榜时算过的歌手档重算,服务端口径的歌手档按手上的原始行重新交给
+    /// 引擎合并。专辑、歌曲榜不经引擎合并,不动。见 12 章决策 157。
+    func artistMergeWentStale() {
+        if localMode {
+            for key in localStamps.keys where Self.parse(key)?.kind == .artists { refreshLocal(key: key, force: true) }
+            return
+        }
+        for (key, pool) in artistPools { remergeServerArtists(key: key, pool: pool) }
+    }
+
     /// 别名表变了:本机算榜时算过的档重算;否则专辑 / 歌曲榜按手上的原始行重新合并,歌手展开行重新归。只有这次运行里取过的才有原始行。
     func aliasTablesChanged() {
         if localMode {

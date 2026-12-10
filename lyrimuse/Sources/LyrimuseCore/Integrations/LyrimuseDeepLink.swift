@@ -483,6 +483,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 账号卡当作这次 session 用的是内置 key / 自己的 key(`debug/lastfm-key-source?state=builtin|own|auto`,`auto` = 交还)。
         /// 只换账号卡上标的那把,不改写入签名用的 key、不写 config.json。true = 内置,false = 自己的,nil = auto。
         case lastfmKeySource(builtin: Bool?)
+        /// Last.fm 页当作没连接来画:「账号信息」卡换成欢迎内容、页头胶囊报未配置(`debug/lastfm-link?state=disconnected|auto`,
+        /// `auto` = 交还)。只改 App 内存,不动配置和钥匙串、不断开账号,打卡照常。true = 当作没连接。
+        case lastfmLink(disconnected: Bool)
         /// 打开「连接 Last.fm」向导,跟账号建议里「重新连接…」走同一条路(`debug/lastfm-wizard`,`keys=1` 打开时第一步展开成
         /// 填密钥那一档,同点「更改」):只摆出向导,不发授权请求、不改密钥和 session。向导是 Last.fm 设置页的 sheet,那一页
         /// 要先开着(`settings/account/lastfm?invisible=1`),没开着的话下次进那一页时弹。
@@ -1932,6 +1935,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.lastfmKeySource(builtin: nil))
             default: return nil
             }
+        case ("debug", "/lastfm-link"):
+            switch value("state")?.lowercased() {
+            case "disconnected": self = .debug(.lastfmLink(disconnected: true))
+            case "auto": self = .debug(.lastfmLink(disconnected: false))
+            default: return nil
+            }
         case ("debug", "/lastfm-wizard"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.lastfmWizardClose)
@@ -2814,6 +2823,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lastfmKeySource(builtin):
                 components.path = "/lastfm-key-source"
                 components.queryItems = [URLQueryItem(name: "state", value: builtin.map { $0 ? "builtin" : "own" } ?? "auto")]
+            case let .lastfmLink(disconnected):
+                components.path = "/lastfm-link"
+                components.queryItems = [URLQueryItem(name: "state", value: disconnected ? "disconnected" : "auto")]
             case let .lastfmWizard(editingKeys):
                 components.path = "/lastfm-wizard"
                 if editingKeys { components.queryItems = [URLQueryItem(name: "keys", value: "1")] }

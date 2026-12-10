@@ -1316,6 +1316,7 @@
 "已显示菜单栏歌词" = "Đã hiện lời trên thanh menu";
 "已显示译文" = "Đã hiện bản dịch";
 "已显示读音" = "Đã hiện phát âm";
+"已暂停：Token 已失效，更换 Token 后自动补发" = "Đã tạm dừng: token không còn hợp lệ. Các lượt nghe đang chờ sẽ được gửi sau khi đổi token";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Đã tạm dừng: API Key tích hợp cần Pro. Các lượt scrobble đang chờ sẽ được gửi sau khi nâng cấp";
 "已暂停：授权失效，重新连接后恢复" = "Đã tạm dừng: quyền đã bị thu hồi. Kết nối lại để tiếp tục";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "Đã tạm dừng: cần Last.fm Pro. Các lượt scrobble đang chờ sẽ được gửi sau khi đăng ký";
@@ -1431,7 +1432,6 @@
 "开启方法" = "Cách bật";
 "开始" = "Bắt đầu";
 "开始…" = "Bắt đầu…";
-"开始你的听歌档案" = "Bắt đầu ghi lịch sử nghe";
 "开始使用" = "Bắt đầu";
 "开始扫描" = "Bắt đầu quét";
 "开始播放时自动展开" = "Tự mở rộng khi bắt đầu phát";
@@ -3219,7 +3219,6 @@
 "连接 Last.fm 或 ListenBrainz 后才显示" = "Chỉ hiện khi đã kết nối Last.fm hoặc ListenBrainz";
 "连接 Last.fm 账号" = "Kết nối tài khoản Last.fm";
 "连接 Last.fm…" = "Kết nối Last.fm…";
-"连接 Last.fm，记录你收听的每一首歌" = "Kết nối Last.fm để ghi lại mọi bài hát bạn nghe";
 "连接 ListenBrainz…" = "Kết nối ListenBrainz…";
 "连接信息" = "Thông tin kết nối";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Kết nối để lấy lời chính thức của Apple Music, cần gói đăng ký Apple Music";

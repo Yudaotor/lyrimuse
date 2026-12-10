@@ -58,7 +58,7 @@ Lyrimuse のすべての機能について、何ができるか、設定のど�
 | [ブラウザのYouTube MusicとSpotify Web版](#feature-web-players) | 設定 › プレーヤー › Web版 |
 | [YouTube Musicの広告を自動的にスキップ](#feature-skip-youtube-ads) | 設定 › プレーヤー › Web版 › YouTube Musicの広告を自動的にスキップ |
 | [プレーヤーと一緒に起動・終了](#feature-player-linkage) | 設定 › プレーヤー › 起動と終了 › 起動時にプレーヤーを開く |
-| [Last.fmのScrobbleとリスニングプロフィール](#feature-lastfm) | 設定 › Last.fm › 統計 › 最近のScrobble |
+| [Last.fmのScrobbleとリスニングプロフィール](#feature-lastfm) | 設定 › Last.fm › アカウント情報 |
 | [ListenBrainzに同期](#feature-listenbrainz) | 設定 › ListenBrainz › アカウント情報 |
 | [Discordに再生中の曲を表示](#feature-discord) | 設定 › Discord › Discordに表示 |
 | [共有できる「再生中」Webページ](#feature-now-playing-page) | 設定 › ラボ › Webプッシュ › 接続情報 |
@@ -764,6 +764,8 @@ Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を�
 ワンクリックでLast.fmに接続でき、トークンをコピーする必要はありません。今日、過去7日間、累計の再生回数や、アーティスト、アルバム、曲のランキングと順位の変動を確認できます。「足跡」では、1年分のヒートマップ（日付をクリックするとその日に最も再生した曲を表示）、再生時間帯、よく聴くアーティストの国と地域、「過去のこの日」を確認できます。最近再生した曲は、それぞれハートをクリックしてLoveできます。統計を利用できないときは、最近の再生にこのMacから送信した曲を表示し、今日と過去7日間はこのMacから送信した回数で表示します。
 
 - 初期設定でオフ
+- 設定の場所：Last.fm › アカウント情報
+- 設定の場所：Last.fm › Last.fmにScrobble
 - 設定の場所：Last.fm › 統計 › 最近のScrobble
 - 設定の場所：Last.fm › ランキング › 最も多く再生
 - 設定の場所：Last.fm › 足跡 › リスニングの足跡
@@ -1016,7 +1018,7 @@ Macにログインしたときに自動的にLyrimuseを開きます。
 
 ## すべての設定項目
 
-設定ウインドウの全項目を場所ごとに並べています。全部で 378 項目です。設定ウインドウのサイドバー上部の検索欄に名前を入力すると、その項目へ直接移動できます。
+設定ウインドウの全項目を場所ごとに並べています。全部で 380 項目です。設定ウインドウのサイドバー上部の検索欄に名前を入力すると、その項目へ直接移動できます。
 
 ### 歌詞 › ソース
 
@@ -1552,6 +1554,11 @@ Macにログインしたときに自動的にLyrimuseを開きます。
 - **送信するプレーヤー**
 - **このMacの記録を後から送信**：このMacはLast.fmに未接続の間の再生と、ListenBrainzに送信されなかった再生を記録します。それ以前の再生はListenBrainzのWebサイトでLast.fmから読み込めます
 - **Last.fmから読み込む**
+
+### Last.fm
+
+- **アカウント情報**
+- **Last.fmにScrobble**
 
 ### Last.fm › 統計
 

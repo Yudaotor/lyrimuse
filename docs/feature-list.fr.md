@@ -58,7 +58,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [YouTube Music et Spotify Web dans votre navigateur](#feature-web-players) | Réglages › Lecteur › Web |
 | [Passer les pubs YouTube Music automatiquement](#feature-skip-youtube-ads) | Réglages › Lecteur › Web › Passer les pubs |
 | [Ouvrir et quitter avec votre lecteur](#feature-player-linkage) | Réglages › Lecteur › Lancer et quitter › Ouvrir les lecteurs au lancement |
-| [Scrobbles Last.fm et profil d’écoute](#feature-lastfm) | Réglages › Last.fm › Statistiques › Scrobbles récents |
+| [Scrobbles Last.fm et profil d’écoute](#feature-lastfm) | Réglages › Last.fm › Infos du compte |
 | [Scrobbler aussi vers ListenBrainz](#feature-listenbrainz) | Réglages › ListenBrainz › Infos du compte |
 | [Afficher sur Discord ce que vous écoutez](#feature-discord) | Réglages › Discord › Afficher sur Discord |
 | [Une page web « À l’écoute » à partager](#feature-now-playing-page) | Réglages › Labo › Push web › Infos de connexion |
@@ -764,6 +764,8 @@ Pour chaque lecteur : ouvrir le lecteur à l’ouverture de Lyrimuse, ouvrir Ly
 Connectez Last.fm en un clic, sans jeton à copier. Consultez vos écoutes du jour, des 7 derniers jours et de tous les temps, des classements d’artistes, d’albums et de morceaux avec leur évolution, et l’Empreinte : une carte thermique de l’année où cliquer sur un jour liste ses morceaux les plus écoutés, vos heures d’écoute, l’origine de vos artistes, et « Ce jour-là ». Adorez n’importe quel morceau récent d’un clic. Quand les statistiques sont indisponibles, les scrobbles récents listent ce qui a été envoyé depuis ce Mac, et Aujourd’hui et 7 derniers jours comptent les scrobbles de ce Mac.
 
 - Désactivée par défaut
+- Réglages : Last.fm › Infos du compte
+- Réglages : Last.fm › Scrobbler sur Last.fm
 - Réglages : Last.fm › Statistiques › Scrobbles récents
 - Réglages : Last.fm › Classements › Les plus écoutés
 - Réglages : Last.fm › Empreinte › Empreinte d’écoute
@@ -1016,7 +1018,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 378 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 380 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1552,6 +1554,11 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 378 au 
 - **Lecteurs à envoyer**
 - **Rattraper les écoutes locales** : Ce Mac conserve les écoutes faites sans Last.fm connecté et celles non envoyées à ListenBrainz ; importez les plus anciennes depuis Last.fm sur le site ListenBrainz
 - **Importer depuis Last.fm**
+
+### Last.fm
+
+- **Infos du compte**
+- **Scrobbler sur Last.fm**
 
 ### Last.fm › Statistiques
 

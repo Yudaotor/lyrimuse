@@ -58,7 +58,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [YouTube Music und Spotify Web im Browser](#feature-web-players) | Einstellungen › Player › Web |
 | [YouTube Music-Werbung automatisch überspringen](#feature-skip-youtube-ads) | Einstellungen › Player › Web › Werbung in YouTube Music überspringen |
 | [Zusammen mit dem Player starten und beenden](#feature-player-linkage) | Einstellungen › Player › Starten & Beenden › Player beim Start öffnen |
-| [Scrobbeln zu Last.fm und Hörprofil](#feature-lastfm) | Einstellungen › Last.fm › Statistik › Letzte Scrobbles |
+| [Scrobbeln zu Last.fm und Hörprofil](#feature-lastfm) | Einstellungen › Last.fm › Account-Infos |
 | [Auch zu ListenBrainz scrobbeln](#feature-listenbrainz) | Einstellungen › ListenBrainz › Account-Infos |
 | [Auf Discord zeigen, was du hörst](#feature-discord) | Einstellungen › Discord › Auf Discord anzeigen |
 | [Eine teilbare Webseite mit dem, was du hörst](#feature-now-playing-page) | Einstellungen › Labor › Web-Push › Verbindungsinfo |
@@ -764,6 +764,8 @@ Pro Player: den Player öffnen, wenn Lyrimuse startet, Lyrimuse öffnen, wenn de
 Verbinde Last.fm mit einem Klick, ohne Token zu kopieren. Sieh deine Wiedergaben von heute, der letzten 7 Tage und insgesamt, Charts für Künstler, Alben und Titel mit Auf- und Abstiegen sowie „Hörspuren“: eine Jahres-Heatmap, in der ein Klick auf einen Tag dessen meistgespielte Titel zeigt, deine Hörzeiten, die Herkunft deiner Künstler und „An diesem Tag“. Jeden kürzlich gehörten Titel kannst du mit einem Klick auf Last.fm lieben. Sind die Statistiken nicht verfügbar, zeigen die letzten Scrobbles, was von diesem Mac gescrobbelt wurde, und Heute und Letzte 7 Tage zählen die Scrobbles dieses Macs.
 
 - Standardmäßig aus
+- Einstellungen: Last.fm › Account-Infos
+- Einstellungen: Last.fm › An Last.fm scrobbeln
 - Einstellungen: Last.fm › Statistik › Letzte Scrobbles
 - Einstellungen: Last.fm › Charts › Meistgespielt
 - Einstellungen: Last.fm › Spuren › Hörspuren
@@ -1016,7 +1018,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 378. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 380. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1552,6 +1554,11 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 378. Gib einen N
 - **Player zum Senden**
 - **Lokale Wiedergaben nachtragen**: Dieser Mac speichert Wiedergaben ohne verbundenes Last.fm und solche, die nicht an ListenBrainz gesendet wurden; ältere Wiedergaben kannst du auf der ListenBrainz-Website aus Last.fm importieren
 - **Aus Last.fm importieren**
+
+### Last.fm
+
+- **Account-Infos**
+- **An Last.fm scrobbeln**
 
 ### Last.fm › Statistik
 

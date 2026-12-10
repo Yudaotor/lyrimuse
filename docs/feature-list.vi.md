@@ -58,7 +58,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [YouTube Music và Spotify Web trong trình duyệt](#feature-web-players) | Cài đặt › Trình phát › Web |
 | [Tự động bỏ qua quảng cáo YouTube Music](#feature-skip-youtube-ads) | Cài đặt › Trình phát › Web › Tự bỏ qua quảng cáo |
 | [Mở và thoát cùng trình phát](#feature-player-linkage) | Cài đặt › Trình phát › Mở & thoát › Mở trình phát khi khởi động |
-| [Scrobble lên Last.fm và hồ sơ nghe nhạc](#feature-lastfm) | Cài đặt › Last.fm › Thống kê › Scrobble gần đây |
+| [Scrobble lên Last.fm và hồ sơ nghe nhạc](#feature-lastfm) | Cài đặt › Last.fm › Thông tin tài khoản |
 | [Scrobble cả lên ListenBrainz](#feature-listenbrainz) | Cài đặt › ListenBrainz › Thông tin tài khoản |
 | [Hiển thị bài bạn đang phát trên Discord](#feature-discord) | Cài đặt › Discord › Hiện trên Discord |
 | [Trang web đang phát có thể chia sẻ](#feature-now-playing-page) | Cài đặt › Thử nghiệm › Đẩy web › Thông tin kết nối |
@@ -764,6 +764,8 @@ Bấm vào tên bài hát, nghệ sĩ hoặc album trong cửa sổ lời hoặc
 Kết nối Last.fm bằng một lần bấm, không cần sao chép token. Xem lượt nghe hôm nay, 7 ngày qua và từ trước đến nay, bảng xếp hạng nghệ sĩ, album và bài hát kèm thay đổi thứ hạng, và “Dấu chân”: bản đồ nhiệt cả năm (bấm vào một ngày để xem các bài phát nhiều nhất hôm đó), khung giờ nghe, nơi các nghệ sĩ bạn nghe đến từ, và “Ngày này năm xưa”. Yêu thích bất kỳ bài nào vừa nghe chỉ bằng một lần bấm. Khi không dùng được thống kê, mục Scrobble gần đây liệt kê các bài đã gửi từ máy Mac này, còn Hôm nay và 7 ngày qua đếm số Scrobble từ máy Mac này.
 
 - Tắt theo mặc định
+- Cài đặt: Last.fm › Thông tin tài khoản
+- Cài đặt: Last.fm › Scrobble lên Last.fm
 - Cài đặt: Last.fm › Thống kê › Scrobble gần đây
 - Cài đặt: Last.fm › Bảng xếp hạng › Nghe nhiều nhất
 - Cài đặt: Last.fm › Dấu chân › Dấu chân nghe nhạc
@@ -1016,7 +1018,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 378 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 380 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1552,6 +1554,11 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 378
 - **Trình phát được gửi**
 - **Gửi bù lượt nghe trên máy**: Máy này ghi lượt nghe khi chưa kết nối Last.fm và lượt nghe chưa gửi lên ListenBrainz; lượt nghe cũ hơn có thể nhập từ Last.fm trên trang web ListenBrainz
 - **Nhập từ Last.fm**
+
+### Last.fm
+
+- **Thông tin tài khoản**
+- **Scrobble lên Last.fm**
 
 ### Last.fm › Thống kê
 

@@ -58,7 +58,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [YouTube Music y Spotify Web en el navegador](#feature-web-players) | Ajustes › Reproductor › Web |
 | [Omitir anuncios de YouTube Music automáticamente](#feature-skip-youtube-ads) | Ajustes › Reproductor › Web › Omitir anuncios de YouTube Music |
 | [Abrir y salir junto con el reproductor](#feature-player-linkage) | Ajustes › Reproductor › Abrir y salir › Abrir reproductores al iniciar |
-| [Scrobble y perfil de escucha en Last.fm](#feature-lastfm) | Ajustes › Last.fm › Estadísticas › Scrobbles recientes |
+| [Scrobble y perfil de escucha en Last.fm](#feature-lastfm) | Ajustes › Last.fm › Información de la cuenta |
 | [Sincronizar con ListenBrainz](#feature-listenbrainz) | Ajustes › ListenBrainz › Información de la cuenta |
 | [Mostrar en Discord lo que escuchas](#feature-discord) | Ajustes › Discord › Mostrar en Discord |
 | [Página web «Escuchando» para compartir](#feature-now-playing-page) | Ajustes › Laboratorio › Push web › Datos de conexión |
@@ -764,6 +764,8 @@ Se ajusta por reproductor: abrir el reproductor al abrir Lyrimuse, abrir Lyrimus
 Conecta Last.fm con un clic, sin copiar ningún token. Consulta tus reproducciones de hoy, de los últimos 7 días y en total, y las listas de artistas, álbumes y canciones con sus cambios de puesto; «Huella» ofrece un mapa de calor del año (haz clic en un día para ver lo que más escuchaste), las horas de escucha, los países y regiones de tus artistas habituales y «Un día como hoy». Cualquier canción reciente se puede marcar como favorita con el corazón. Cuando las estadísticas no están disponibles, los scrobbles recientes muestran lo que se ha enviado desde este Mac, y Hoy y Últimos 7 días cuentan los scrobbles de este Mac.
 
 - Desactivada por omisión
+- Ajustes: Last.fm › Información de la cuenta
+- Ajustes: Last.fm › Hacer scrobble en Last.fm
 - Ajustes: Last.fm › Estadísticas › Scrobbles recientes
 - Ajustes: Last.fm › Listas › Ranking
 - Ajustes: Last.fm › Huella › Huella de escucha
@@ -1016,7 +1018,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 378 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 380 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1552,6 +1554,11 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 378 en total. Esc
 - **Reproductores que se envían**
 - **Enviar escuchas locales pendientes**: Este Mac guarda las escuchas hechas sin Last.fm conectado y las que no se enviaron a ListenBrainz; importa las anteriores desde Last.fm en el sitio web de ListenBrainz
 - **Importar desde Last.fm**
+
+### Last.fm
+
+- **Información de la cuenta**
+- **Hacer scrobble en Last.fm**
 
 ### Last.fm › Estadísticas
 

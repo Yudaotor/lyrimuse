@@ -58,7 +58,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [YouTube Music e Spotify Web nel browser](#feature-web-players) | Impostazioni › Player › Web |
 | [Salta automaticamente la pubblicità di YouTube Music](#feature-skip-youtube-ads) | Impostazioni › Player › Web › Salta pubblicità |
 | [Apri e chiudi insieme al player](#feature-player-linkage) | Impostazioni › Player › Avvio e uscita › Apri player all’avvio |
-| [Scrobble su Last.fm e profilo d’ascolto](#feature-lastfm) | Impostazioni › Last.fm › Statistiche › Scrobble recenti |
+| [Scrobble su Last.fm e profilo d’ascolto](#feature-lastfm) | Impostazioni › Last.fm › Info account |
 | [Scrobble anche su ListenBrainz](#feature-listenbrainz) | Impostazioni › ListenBrainz › Info account |
 | [Mostra su Discord cosa stai ascoltando](#feature-discord) | Impostazioni › Discord › Mostra su Discord |
 | [Una pagina web “In riproduzione” da condividere](#feature-now-playing-page) | Impostazioni › Lab › Push web › Info connessione |
@@ -764,6 +764,8 @@ Per ogni player: apri il player all’apertura di Lyrimuse, apri Lyrimuse all’
 Collega Last.fm con un clic, senza token da copiare. Guarda gli ascolti di oggi, degli ultimi 7 giorni e di sempre, le classifiche di artisti, album e brani con le variazioni di posizione, e “Impronta”: una mappa di calore dell’anno in cui, facendo clic su un giorno, vedi i brani più ascoltati, le ore di ascolto, la provenienza dei tuoi artisti e “Accadde oggi”. Metti Mi piace a qualsiasi brano recente con un clic. Quando le statistiche non sono disponibili, gli scrobble recenti mostrano ciò che è stato inviato da questo Mac, e Oggi e Ultimi 7 giorni contano gli scrobble di questo Mac.
 
 - Disattivata di default
+- Impostazioni: Last.fm › Info account
+- Impostazioni: Last.fm › Scrobble su Last.fm
 - Impostazioni: Last.fm › Statistiche › Scrobble recenti
 - Impostazioni: Last.fm › Classifiche › Più ascoltati
 - Impostazioni: Last.fm › Impronta › Impronta d’ascolto
@@ -1016,7 +1018,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 378 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 380 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1552,6 +1554,11 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 378 in tutto. 
 - **Player da inviare**
 - **Recupera ascolti locali**: Questo Mac registra gli ascolti fatti senza Last.fm connesso e quelli non inviati a ListenBrainz; importa quelli precedenti da Last.fm sul sito di ListenBrainz
 - **Importa da Last.fm**
+
+### Last.fm
+
+- **Info account**
+- **Scrobble su Last.fm**
 
 ### Last.fm › Statistiche
 

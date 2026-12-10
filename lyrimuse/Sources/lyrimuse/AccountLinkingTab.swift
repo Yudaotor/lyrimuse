@@ -592,36 +592,27 @@ struct AccountLinkingTab: View {
         // SettingsRawRow,拿到跟其它行一致的内边距即可。
         VStack(spacing: 0) {
             SettingsPageCustomHeader {
-                if destination == .lastfm {
-                    // Last.fm 页用「账号卡」页头(图标和名字在左,右边两行分别是开关和状态):居中大徽标 + 大标题 +
-                    // 说明再加一张连接卡,光是页头就占掉近 200pt,而这页真正要看的是下面的统计。其它目的地是表单页、
-                    // 没有"身份 + 开关"这组东西,维持居中页头。
-                    VStack(spacing: 14) {
-                        lastfmProfileCard
-                        lastfmSponsorNote
-                        lastfmSuggestionsGroup
+                // 各目的地同一种居中页头:图标、名字、一句介绍、状态胶囊。账号、开关、待补交在下面的「账号信息」卡里,
+                // 连接状态只在胶囊里写。见 12 章决策 156。
+                VStack(spacing: 6) {
+                    accountIconBadge(destination, size: 52, cornerRadius: 12)
+                        .padding(.bottom, 2)
+                    Text(destination.title)
+                        .font(.system(size: 22, weight: .bold))
+                    if let intro = cardIntroText {
+                        Text(intro)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 380)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                } else {
-                    VStack(spacing: 6) {
-                        accountIconBadge(destination, size: 52, cornerRadius: 12)
-                            .padding(.bottom, 2)
-                        Text(destination.title)
-                            .font(.system(size: 22, weight: .bold))
-                        if let intro = cardIntroText {
-                            Text(intro)
-                                .font(.system(size: 13))
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: 380)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        if destination == .discord {
-                            discordAccountChip
-                                .padding(.top, 4)
-                        } else if destination != .lastfm {
-                            labsStatusChip
-                                .padding(.top, 4)
-                        }
+                    if destination == .discord {
+                        discordAccountChip
+                            .padding(.top, 4)
+                    } else {
+                        labsStatusChip
+                            .padding(.top, 4)
                     }
                 }
             } content: {
@@ -918,6 +909,7 @@ struct AccountLinkingTab: View {
     @ViewBuilder
     private var listenBrainzPage: some View {
         listenBrainzFields
+        listenBrainzSuggestionsGroup
         if config.isListenBrainzReadable, lbPreview.state?.hidesConnection != true {
             SettingsPageTabPicker(
                 selection: Binding(get: { listenBrainzSection }, set: { listenBrainzSectionRaw = $0.rawValue }),
@@ -932,8 +924,8 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// ListenBrainz 页「规则」段统计来源下面那张卡:卡头「提交规则」、「提交收听的播放器」(跟 Last.fm 那份各管各的)、ListenBrainz
-    /// 网站上的音乐服务连接造成重复或漏记时的提示、「补交本机记录」、「从 Last.fm 导入」。见 12 章决策 129。
+    /// ListenBrainz 页「规则」段统计来源下面那张卡:卡头「提交规则」、「提交收听的播放器」(跟 Last.fm 那份各管各的)、
+    /// 「补交本机记录」、「从 Last.fm 导入」。见 12 章决策 129。
     private var listenBrainzRulesCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("提交规则"))
@@ -942,10 +934,6 @@ struct AccountLinkingTab: View {
                 listenBrainzSubmitRules
             } else {
                 SettingsNote { Text(L10n.t("上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效")) }
-            }
-            ForEach(lbServices.hints, id: \.self) { hint in
-                CardDivider()
-                ListenBrainzServicesHintRow(hint: hint)
             }
             // 账号卡已经列着补交那一行时这里不重复(两张卡在「规则」段同屏)。
             if listenBrainzSavedToken.isEmpty || !Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {
@@ -961,11 +949,22 @@ struct AccountLinkingTab: View {
             }
         }
         .background { LastfmGlassGlow() }
-        .onAppear {
-            lbServices.refreshIfStale()
-            lbBackfill.refreshIfLogChanged()
-        }
+        .onAppear { lbBackfill.refreshIfLogChanged() }
         .settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }
+    }
+
+    /// 「账号信息」卡下面的「建议」分组(同 Last.fm 页 lastfmSuggestionsGroup):ListenBrainz 网站上的音乐服务连接造成重复或漏记时的提示。
+    @ViewBuilder
+    private var listenBrainzSuggestionsGroup: some View {
+        let hints = listenBrainzSavedToken.isEmpty ? [] : lbServices.hints
+        if !hints.isEmpty {
+            accountSuggestionsGroup {
+                ForEach(Array(hints.enumerated()), id: \.element) { index, hint in
+                    if index > 0 { CardDivider() }
+                    ListenBrainzServicesHintRow(hint: hint)
+                }
+            }
+        }
     }
 
     /// 「规则」卡上半截:写法、提交时机、短曲目、提交收听的播放器,跟 Last.fm「Scrobble 规则」那四行一一对应、各存一份
@@ -1032,12 +1031,14 @@ struct AccountLinkingTab: View {
     }
 
     /// 连接卡「提交收听到 ListenBrainz」,同 Last.fm 账号卡的「Scrobble 到 Last.fm」。关着时引擎什么都不发,收听只记本机,
-    /// 打开后由「补交本机记录」补上(引擎 features.go ListenBrainzSubmit)。只在连着账号时出现。
+    /// 打开后由「补交本机记录」补上(引擎 features.go ListenBrainzSubmit)。开着而引擎报 Token 被拒时副标题写已暂停:
+    /// 被拒的收听留在待重发队列,换了 Token 引擎热重读后补发。只在连着账号时出现。
     private var listenBrainzSubmitToggleRow: some View {
         SettingsRow(
             icon: "paperplane",
             title: L10n.t("提交收听到 ListenBrainz"),
-            subtitle: features.listenBrainzSubmit ? nil : L10n.t("收听仅记录在本机，开启后可补交")
+            subtitle: !features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，开启后可补交")
+                : lbStatus.info != nil ? L10n.t("已暂停：Token 已失效，更换 Token 后自动补发") : nil
         ) {
             Toggle("", isOn: Binding(
                 get: { features.listenBrainzSubmit },
@@ -1203,6 +1204,19 @@ struct AccountLinkingTab: View {
         }
     }
 
+    /// 「账号信息」卡里 Token 那一行下面的校验结论。页头胶囊报的是同一个 Token(没连接时报草稿,连着时报已存的)的正在验证、
+    /// Token 无效时这里不再写一遍;改着已存的 Token 时胶囊报已存那个,草稿的结论写在这里。
+    private var listenBrainzCardTokenState: ListenBrainzTokenState {
+        let state = listenBrainzFieldOpen ? listenBrainzDraftState : tokenCheck.state
+        switch state {
+        case .checking, .invalid:
+            if listenBrainzSavedToken.isEmpty || !listenBrainzFieldOpen { return .empty }
+        default:
+            break
+        }
+        return state
+    }
+
     /// 「获取 Token →」:输入框展开着、或已存的 Token 这次校验判了无效时出现;连上之后用不着。
     private var listenBrainzTokenNeeded: Bool {
         if listenBrainzFieldOpen { return true }
@@ -1268,7 +1282,7 @@ struct AccountLinkingTab: View {
                 VStack(alignment: .leading, spacing: 8) {
                     listenBrainzTokenRow
                     HStack(spacing: 8) {
-                        listenBrainzTokenStatus(listenBrainzFieldOpen ? listenBrainzDraftState : tokenCheck.state)
+                        listenBrainzTokenStatus(listenBrainzCardTokenState)
                         Spacer(minLength: 0)
                         if listenBrainzTokenNeeded {
                             Link(L10n.t("获取 Token →"), destination: ListenBrainzLinks.tokenPage)
@@ -1285,6 +1299,7 @@ struct AccountLinkingTab: View {
             .onAppear {
                 checkListenBrainzToken()
                 if lbPreview.state != nil { applyListenBrainzPreview() }
+                lbServices.refreshIfStale()
             }
             .onChange(of: config.listenbrainzToken) { _, _ in checkListenBrainzToken() }
             .onChange(of: lbTokenEdit.draft) { _, _ in listenBrainzDraftChanged() }
@@ -1360,8 +1375,9 @@ struct AccountLinkingTab: View {
 
     // MARK: - 实验室三页的页头胶囊
 
-    /// ListenBrainz / 网页推送 / 推送提醒页头说明下面那枚状态胶囊,位置和样子同 Discord 页那枚(`discordAccountChip`):
+    /// ListenBrainz / Last.fm / 网页推送 / 推送提醒页头说明下面那枚状态胶囊,位置和样子同 Discord 页那枚(`discordAccountChip`):
     /// 一个状态点 + 一句话。状态跟侧栏徽标同一个来源(`destinationStatus`),ListenBrainz 另外先看这一次 Token 校验的结果。
+    /// 连接状态只在这里写,「账号信息」卡里只放账号和动作。
     private var labsStatusChip: some View {
         let chip = labsChipContent
         return HStack(spacing: 6) {
@@ -1381,9 +1397,23 @@ struct AccountLinkingTab: View {
         .padding(.vertical, 6)
         .padding(.horizontal, 12)
         .settingsCardBackground(cornerRadius: 15)
+        .help(labsChipHelp ?? "")
+    }
+
+    /// 胶囊的悬停说明:Last.fm 拒绝写入时说原因和出路;别的状态没有。
+    private var labsChipHelp: String? {
+        guard destination == .lastfm, lastfmConnected, let info = mirrorStatus.info else { return nil }
+        if info.ownKeyNeedsRelogin { return L10n.t("Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发") }
+        if info.builtinKeyRejected {
+            return L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key")
+        }
+        if info.keyRejected { return L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复") }
+        return L10n.t("Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销")
     }
 
     private var labsChipContent: (tint: Color, primary: String, secondary: String?) {
+        // `debug/lastfm-link?state=disconnected` 盖着时整页按没连接画,胶囊跟着。
+        if destination == .lastfm, mirrorStatus.connectionDebugHidden { return (.secondary, L10n.t("未配置（可选）"), nil) }
         if destination == .listenBrainz {
             // 还没连接时报草稿的校验;已连接时报已存那个的,改着的草稿判无效不影响「已连接」(没存,原来那个照用)。
             let unlinked = listenBrainzSavedToken.isEmpty
@@ -1418,7 +1448,10 @@ struct AccountLinkingTab: View {
                 return (.green, L10n.t("已设置"), host.isEmpty ? nil : host)
             case .bark:
                 return (.green, notificationChannelSummary(config.activeNotificationChannels), L10n.t("已设置"))
-            case .lastfm, .discord:
+            case .lastfm:
+                if lastfmDisplayName.isEmpty { return (.green, L10n.t("已连接"), nil) }
+                return (.green, lastfmDisplayName, L10n.t("已连接"))
+            case .discord:
                 return (.green, L10n.t("已连接"), nil)
             }
         }
@@ -1714,9 +1747,11 @@ struct AccountLinkingTab: View {
 
     @ViewBuilder
     private var lastfmFields: some View {
-        // 连接状态常驻在 tab 选择器**外面**,不随下面几段切换——理由见 LastfmSection
-        // 头注:开关这种"一直该碰得到"的东西不该只在点开某一个 tab 时才看得见。
-        // 它就是页头本身(lastfmProfileCard,见 body),这里不重复放一张卡。
+        // 「账号信息」卡、赞助说明、「建议」常驻在 tab 选择器**外面**,不随下面几段切换——理由见 LastfmSection
+        // 头注:开关这种"一直该碰得到"的东西不该只在点开某一个 tab 时才看得见。排法同 ListenBrainz 页(listenBrainzPage)。
+        lastfmProfileCard
+        lastfmSponsorNote
+        lastfmSuggestionsGroup
         if lastfmConnected {
             lastfmSectionPicker
             // LastfmStatsSection 自己的刷新逻辑靠的是这个 View 不因为切 tab 被卸载
@@ -1730,7 +1765,7 @@ struct AccountLinkingTab: View {
                 lastfmScrobbleSettingsCard
             }
         }
-        // 未连接时下面什么都不放:连上能看到什么,页头的欢迎卡(lastfmWelcomeContent)已经说了。
+        // 未连接时下面什么都不放:连上能看到什么,「账号信息」卡里的欢迎内容(lastfmWelcomeContent)已经说了。
     }
 
     /// 规则卡每一行在通用行距之外上下再各留的空隙:这张卡单独放在一段里,行距放松一点。
@@ -1912,46 +1947,27 @@ struct AccountLinkingTab: View {
         return FeatureSettingsStore.appDisplayName(forBundleID: bundleID) ?? bundleID
     }
 
-    /// 页头卡里的分隔线从卡片左内边距起画:这张卡的行没有图标列,用 CardDivider 的缩进会让线悬在半空。
+    /// 待补清单、补交结果这几行没有图标列,分隔线从卡片左内边距起画:用 CardDivider 的缩进会让线悬在半空。
     private var lastfmProfileDivider: some View {
         Divider().padding(.leading, SettingsRowMetrics.horizontalPadding)
     }
 
-    /// Last.fm 页的页头「账号卡」。已连接时第一行:品牌图标 + 用户名(后面跟去个人主页的小图标)+「Last.fm 账号」和用的哪把 key
-    /// (lastfmAccountSubtitle),右边是连接
-    /// 状态与动作(断开 / 重新连接);第二行是「Scrobble 到 Last.fm」开关。未连接时整张换成欢迎卡(lastfmWelcomeContent)。待处理的建议不进这张卡,在卡下面单独一组
-    /// (lastfmSuggestionsGroup)。待补清单、「Last.fm 拒绝了写入」红条和补提交的结果也在这张卡里。
+    /// Last.fm 页的「账号信息」卡,排法同 ListenBrainz 页那张(listenBrainzFields)。已连接时第一行是账号(lastfmAccountRow:
+    /// 用户名、去个人主页的小图标、「Last.fm 账号」和用的哪把 key,右边是动作),第二行「Scrobble 到 Last.fm」开关;
+    /// 未连接时卡里是欢迎内容(lastfmWelcomeContent)。连接状态在页头胶囊(labsStatusChip)。待处理的建议不进这张卡,
+    /// 在卡下面单独一组(lastfmSuggestionsGroup)。待补清单、「Last.fm 拒绝了写入」红条和补提交的结果也在这张卡里。
     ///
     /// refreshPending 必须挂在**这整张卡**上,不能挂在待补清单 / 红条那两行里:那两行的显示条件都是
     /// `eligible > 0`,而 eligible 又只有 refreshPending 跑过才不是 0 —— 把刷新挂在它们自己的 .onAppear 上,
     /// 就成了"不显示 → 不刷新 → 永远是 0 → 永远不显示"。
     private var lastfmProfileCard: some View {
         SettingsCard(cornerRadius: 18) {
+            SettingsCardHeader(title: L10n.t("账号信息"))
             if lastfmConnected {
-                HStack(alignment: .center, spacing: 14) {
-                    accountIconBadge(.lastfm, size: 44, cornerRadius: 10)
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 5) {
-                            // 不让右边的状态挤成省略号(Last.fm 用户名最多 15 个字符),窄了让右边的按钮字截断。
-                            Text(lastfmDisplayName.isEmpty ? destination.title : lastfmDisplayName)
-                                .font(.system(size: 15, weight: .semibold))
-                                .lineLimit(1)
-                                .fixedSize()
-                            // 主页链接紧挨着用户名:这个动作是「去看这个人的页面」。
-                            lastfmProfileLinkButton
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                        }
-                        lastfmAccountSubtitle
-                    }
-                    Spacer(minLength: 16)
-                    // 状态和按钮先排,副标题拿剩下的宽度换行;反过来副标题一长就把「已连接」挤成省略号。
-                    lastfmProfileStatusLine
-                        .layoutPriority(1)
+                SettingsRawRow(insetToText: true, icon: "person.crop.circle") {
+                    lastfmAccountRow
                 }
-                .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-                .padding(.vertical, 12)
-                lastfmProfileDivider
+                CardDivider()
                 lastfmScrobbleToggleRow
             } else {
                 lastfmWelcomeContent
@@ -2042,29 +2058,18 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 未连接时页头卡的全部内容:一句话、三行说明、连接按钮。Scrobble 开关不画:没连账号时拨它只能打开向导,
-    /// 跟按钮是同一个入口。没连账号时听的歌先记在本机(见下面的待补那一行),连上后补交。
-    /// 整张卡只有 logo 一处品牌色:说明行的图标用灰色单色,按钮用系统强调色,别再加彩色方块或品牌红按钮。
+    /// 未连接时「账号信息」卡里的全部内容:三行说明、连接按钮(图标、名字和介绍在页头)。Scrobble 开关不画:没连账号时拨它只能
+    /// 打开向导,跟按钮是同一个入口。没连账号时听的歌先记在本机(见下面的待补那一行),连上后补交。
+    /// 说明行的图标用灰色单色,按钮用系统强调色,别加彩色方块或品牌红按钮。
     private var lastfmWelcomeContent: some View {
         VStack(spacing: 16) {
-            VStack(spacing: 6) {
-                accountIconBadge(.lastfm, size: 56, cornerRadius: 13)
-                Text(L10n.t("开始你的听歌档案"))
-                    .font(.system(size: 17, weight: .bold))
-                    .padding(.top, 4)
-                Text(L10n.t("连接 Last.fm，记录你收听的每一首歌"))
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             // 一行放得下时每行不折、整块按最宽那行居中;放不下(德语等)时说明那列折行,不撑出卡片。
             accountWelcomeFeatures(submitTitle: L10n.t("自动 Scrobble"))
             lastfmWelcomeActions
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-        .padding(.top, 20)
+        .padding(.top, 6)
         .padding(.bottom, 18)
     }
 
@@ -2408,46 +2413,58 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 页头右边一行(只在已连接时画):连接状态 + 对应动作。
-    ///  - key 被拒(状态文件 reason 是 key_rejected):红点「需要 Last.fm Pro」+「了解 Last.fm Pro」+「断开…」,悬停看原因和出路;
-    ///    重新连接、更改 API Key 都不给:用的还是同一个账号申请的 key,一样被拒(12 章决策 100、113);
-    ///  - 授权失效(引擎落了 lyrimuse-lastfm-status.json):红点「授权已失效」+「重新连接…」,悬停看原因;
-    ///  - 其余:绿点「已连接」+「断开…」(断开走确认框,理由见 showLastfmDisconnectConfirm)。
+    /// 「账号信息」卡第一行:用户名、紧挨着的去个人主页小图标、下面「Last.fm 账号」和用的哪把 key(lastfmAccountSubtitle),
+    /// 右边是这时该有的动作(lastfmProfileActions)。连接状态在页头胶囊,这里不写。
+    private var lastfmAccountRow: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    // Last.fm 用户名最多 15 个字符,不截断;窄了让右边的按钮换行。
+                    Text(lastfmDisplayName.isEmpty ? L10n.t("已连接") : lastfmDisplayName)
+                        .lineLimit(1)
+                        .fixedSize()
+                    lastfmProfileLinkButton
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                lastfmAccountSubtitle
+            }
+            Spacer(minLength: 8)
+            // 按钮先排,副标题拿剩下的宽度换行;反过来副标题一长就把按钮挤成省略号。
+            lastfmProfileActions
+                .layoutPriority(1)
+        }
+    }
+
+    /// 账号那一行右边的动作,状态由页头胶囊报(labsChipContent,悬停看原因):
+    ///  - 自己的 key 被拒、内置的能用:「重新登录」(内置 key 换 session,待重发的记录随后补交)+「断开…」;
+    ///  - 内置 key 被拒:「使用自己的 API Key」+「断开…」;
+    ///  - key 被拒(状态文件 reason 是 key_rejected):「了解 Last.fm Pro」+「断开…」。重新连接、更改 API Key 都不给:
+    ///    用的还是同一个账号申请的 key,一样被拒(12 章决策 100、113);
+    ///  - 授权失效(引擎落了 lyrimuse-lastfm-status.json):「重新连接…」;
+    ///  - 其余:「断开…」(断开走确认框,理由见 showLastfmDisconnectConfirm)。
     @ViewBuilder
-    private var lastfmProfileStatusLine: some View {
-        HStack(spacing: 10) {
+    private var lastfmProfileActions: some View {
+        Group {
             if mirrorStatus.info?.ownKeyNeedsRelogin == true {
-                // 自己的 key 被拒、内置的能用:重新登录(内置 key 换 session)就能继续写,待重发的记录随后补交。
-                lastfmStatusWithActions {
-                    lastfmStatusDot(.orange, L10n.t("需重新登录"))
-                        .help(L10n.t("Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发"))
-                } actions: {
+                lastfmActionsWrapping {
                     Button(L10n.t("重新登录")) { startLastfmBuiltinLogin() }
                         .settingsProminentGlassButton(tint: .accentColor)
                     Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
                 }
             } else if mirrorStatus.info?.builtinKeyRejected == true {
-                lastfmStatusWithActions {
-                    lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))
-                        .foregroundStyle(.red)
-                        .help(L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key"))
-                } actions: {
+                lastfmActionsWrapping {
                     Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
                     Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
                 }
             } else if mirrorStatus.info?.keyRejected == true {
-                // 放不下三样时先省掉红点旁的字:下面 Scrobble 开关的副标题同样写着要 Pro,悬停仍看得到原因。
-                ViewThatFits(in: .horizontal) {
-                    lastfmKeyRejectedStatusLine(showsLabel: true)
-                    lastfmKeyRejectedStatusLine(showsLabel: false)
+                lastfmActionsWrapping {
+                    Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
+                    Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
                 }
             } else if mirrorStatus.info != nil {
-                lastfmStatusDot(.red, L10n.t("授权已失效"))
-                    .foregroundStyle(.red)
-                    .help(L10n.t("Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销"))
                 Button(L10n.t("重新连接…")) { openLastfmWizard(builtin: lastfmPrefersBuiltin) }
             } else {
-                lastfmStatusDot(.green, L10n.t("已连接"))
                 Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
             }
         }
@@ -2457,47 +2474,15 @@ struct AccountLinkingTab: View {
         .buttonBorderShape(.capsule)
     }
 
-    /// 页头状态字 + 按钮:一行放不下时按钮挪到状态字下面一行、靠右,状态字不截断;两行还放不下(窗口拖到最窄)才让状态字折行、按钮字截断。
-    private func lastfmStatusWithActions<Status: View, Actions: View>(@ViewBuilder status: () -> Status,
-                                                                      @ViewBuilder actions: () -> Actions) -> some View {
-        let status = status()
+    /// 两颗按钮一行放不下时竖着排、靠右,按钮字不截断。
+    private func lastfmActionsWrapping<Actions: View>(@ViewBuilder _ actions: () -> Actions) -> some View {
         let actions = actions()
         return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                status
-                actions
-            }
-            .fixedSize()
-            VStack(alignment: .trailing, spacing: 6) {
-                status
-                HStack(spacing: 10) { actions }
-            }
-            .fixedSize()
-            VStack(alignment: .trailing, spacing: 6) {
-                status
-                    .lineLimit(2)
-                    .multilineTextAlignment(.trailing)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 10) { actions }
-            }
+            HStack(spacing: 10) { actions }
+                .fixedSize()
+            VStack(alignment: .trailing, spacing: 6) { actions }
+                .fixedSize()
         }
-    }
-
-    private func lastfmKeyRejectedStatusLine(showsLabel: Bool) -> some View {
-        HStack(spacing: 10) {
-            Group {
-                if showsLabel {
-                    lastfmStatusDot(.red, L10n.t("需要 Last.fm Pro"))
-                } else {
-                    Circle().fill(Color.red).frame(width: 8, height: 8)
-                }
-            }
-            .foregroundStyle(.red)
-            .help(L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复"))
-            Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
-            Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
-        }
-        .fixedSize()
     }
 
     private func lastfmStatusDot(_ color: Color, _ text: String) -> some View {
@@ -2510,23 +2495,17 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 页头卡第二行「Scrobble 到 Last.fm」。没连账号时拨开就是打开连接向导:开关本身是配置入口,视觉上不先扳过去
-    /// (get 算出来仍是 false),等向导真正连接成功再亮。授权失效时副标题写暂停的原因。
+    /// 「账号信息」卡第二行「Scrobble 到 Last.fm」,同 ListenBrainz 那张卡的「提交收听到 ListenBrainz」(listenBrainzSubmitToggleRow)。
+    /// 没连账号时拨开就是打开连接向导:开关本身是配置入口,视觉上不先扳过去(get 算出来仍是 false),等向导真正连接成功再亮。
+    /// 被拒、授权失效时副标题写暂停的原因。
     private var lastfmScrobbleToggleRow: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.t("Scrobble 到 Last.fm"))
-                    .font(.system(size: 13))
-                if lastfmConnected, let info = mirrorStatus.info {
-                    Text((info.ownKeyNeedsRelogin ? L10n.t("已暂停：需重新登录 Last.fm")
-                          : info.builtinKeyRejected ? L10n.t("已暂停：内置 API Key 未开通 Pro，开通后自动补发")
-                          : info.keyRejected ? L10n.t("已暂停：需要 Last.fm Pro，订阅后自动补发") : L10n.t("已暂停：授权失效，重新连接后恢复"))
-                        .keepingLastfmTermsTogether)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: 8)
+        let paused: String? = (lastfmConnected ? mirrorStatus.info : nil).map { info in
+            (info.ownKeyNeedsRelogin ? L10n.t("已暂停：需重新登录 Last.fm")
+             : info.builtinKeyRejected ? L10n.t("已暂停：内置 API Key 未开通 Pro，开通后自动补发")
+             : info.keyRejected ? L10n.t("已暂停：需要 Last.fm Pro，订阅后自动补发") : L10n.t("已暂停：授权失效，重新连接后恢复"))
+                .keepingLastfmTermsTogether
+        }
+        return SettingsRow(icon: "paperplane", title: L10n.t("Scrobble 到 Last.fm"), subtitle: paused) {
             Toggle("", isOn: Binding(
                 get: { lastfmConnected && features.lastfmMirrorScrobble },
                 set: { on in
@@ -2543,30 +2522,35 @@ struct AccountLinkingTab: View {
                     }
                 }
             ))
-            .labelsHidden()
-            .toggleStyle(.switch)
         }
-        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-        .padding(.vertical, SettingsRowMetrics.verticalPadding)
     }
 
-    /// 页头卡下面的「建议」分组,分组标题在卡片外面(系统设置的写法)。只放 Spotify 那条:授权失效已经在页头的状态里。
+    /// 「账号信息」卡下面的「建议」分组。只放 Spotify 那条:授权失效已经在页头的状态里。
     @ViewBuilder
     private var lastfmSuggestionsGroup: some View {
         if let hint = spotifyLink.hint {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("建议"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, SettingsRowMetrics.horizontalPadding)
-                SettingsCard {
-                    LastfmSpotifySuggestionRow(hint: hint)
-                }
+            accountSuggestionsGroup {
+                LastfmSpotifySuggestionRow(hint: hint)
             }
         }
     }
 
-    private var lastfmConnected: Bool { !config.lastfmScrobbleSessionKey.isEmpty }
+    /// Last.fm、ListenBrainz 两页「账号信息」卡下面同一种「建议」分组,分组标题在卡片外面(系统设置的写法),四段都看得到。
+    private func accountSuggestionsGroup<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        let rows = rows()
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(L10n.t("建议"))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .padding(.leading, SettingsRowMetrics.horizontalPadding)
+            SettingsCard {
+                rows
+            }
+        }
+    }
+
+    /// `debug/lastfm-link?state=disconnected` 盖着时当作没连接(只改这一页的样子,不动配置)。
+    private var lastfmConnected: Bool { !config.lastfmScrobbleSessionKey.isEmpty && !mirrorStatus.connectionDebugHidden }
 
     /// 断开的完整不变量集:清凭据、清"授权失效"红标(描述的是刚扔掉的旧钥匙)、
     /// 统计归零(数字/榜单/头像都是这个账号的,重连别人不该看到前任数据)、关掉

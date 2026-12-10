@@ -567,16 +567,20 @@ func lbNewArtistsFrom(listens, gap []lbListenEntry, snapshot map[string]int, at,
 	return len(fresh), names
 }
 
-// lbStatsLink:点开去 ListenBrainz 网页上看。日报去收听记录页,周、月、年报去对应的统计页(它的 week / month / year 就是
-// 上一个整周 / 月 / 年,跟报告是同一期)。只认官方服务器:自建的 API 地址推不出网页地址。
+// lbStatsLink:点开去 ListenBrainz 网页上看。日报去收听记录页、落到报告那一天:`max_ts` 是那一天结束的时刻(开区间),
+// 网站从它往前列,同网站日期选择器的写法。周、月、年报去对应的统计页(它的 week / month / year 就是上一个整周 / 月 / 年,
+// 跟报告是同一期)。只认官方服务器:自建的 API 地址推不出网页地址。见 12 章决策 157。
 func lbStatsLink(root, user string, p digestPeriod) string {
 	u, err := neturl.Parse(root)
 	if err != nil || u.Host != "api.listenbrainz.org" {
 		return ""
 	}
 	base := "https://listenbrainz.org/user/" + neturl.PathEscape(user) + "/"
-	if p.lbRange == "" {
+	if p.lbRange != "" {
+		return base + "stats/?range=" + p.lbRange
+	}
+	if p.to.IsZero() {
 		return base
 	}
-	return base + "stats/?range=" + p.lbRange
+	return base + "?max_ts=" + strconv.FormatInt(p.to.Unix(), 10)
 }

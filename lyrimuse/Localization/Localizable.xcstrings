@@ -202427,208 +202427,6 @@
         }
       }
     },
-    "开始你的听歌档案" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Starte deinen Hörverlauf"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start Your Listening History"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza tu historial de escucha"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commencez votre historique d’écoute"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अपनी सुनने की हिस्ट्री शुरू करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inizia la tua cronologia ascolti"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再生履歴を始めましょう"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "청취 기록 시작하기"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comece seu histórico de reprodução"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Начните историю прослушиваний"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เริ่มบันทึกประวัติการฟัง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dinleme Geçmişinizi Tutun"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Почніть історію прослуховувань"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bắt đầu ghi lịch sử nghe"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开始你的听歌档案"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開始你的聆聽檔案"
-          }
-        }
-      }
-    },
-    "连接 Last.fm，记录你收听的每一首歌" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbinde Last.fm, um jeden gespielten Titel festzuhalten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect Last.fm to keep a record of every song you play"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecta Last.fm para registrar cada canción que escuchas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connectez Last.fm pour garder une trace de chaque morceau écouté"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "चलाए गए हर गीत का रिकॉर्ड रखने के लिए Last.fm कनेक्ट करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collega Last.fm per tenere traccia di ogni brano che ascolti"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last.fmに接続して、再生したすべての曲を記録します"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last.fm에 연결하여 재생하는 모든 노래를 기록합니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conecte o Last.fm para registrar cada música que você ouve"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подключите Last.fm, чтобы сохранять каждую прослушанную песню"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เชื่อมต่อ Last.fm เพื่อบันทึกทุกเพลงที่คุณฟัง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çaldığınız her parçanın kaydını tutmak için Last.fm’e bağlanın"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Підʼєднайте Last.fm, щоб вести історію всіх пісень, які ви слухаєте"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kết nối Last.fm để ghi lại mọi bài hát bạn nghe"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接 Last.fm，记录你收听的每一首歌"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連線至 Last.fm，記錄你聆聽的每一首歌"
-          }
-        }
-      }
-    },
     "自动 Scrobble" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -361646,6 +361444,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在補入 ListenBrainz 上新增的收聽"
+          }
+        }
+      }
+    },
+    "已暂停：Token 已失效，更换 Token 后自动补发" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert: Token abgelehnt. Ausstehende Wiedergaben werden nach dem Tokenwechsel gesendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused: token rejected. Queued listens are sent once you change the token"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pausa: token rechazado. Las escuchas pendientes se enviarán al cambiar el token"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause : jeton refusé. Les écoutes en attente seront envoyées après le changement de jeton"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रोका गया : टोकन अमान्य है। टोकन बदलने के बाद बाकी सुने गए गाने अपने-आप भेज दिए जाएँगे"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In pausa: token rifiutato. Gli ascolti in sospeso verranno inviati dopo aver cambiato il token"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一時停止中：トークンが無効です。トークンを変更すると未送信分を自動で送信します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일시 정지됨: 토큰이 거부됨. 토큰을 바꾸면 밀린 기록을 자동으로 보냅니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausado: token rejeitado. As audições pendentes serão enviadas depois que você trocar o token"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приостановлено: токен недействителен. Накопившиеся прослушивания отправятся после смены токена"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดพัก: โทเค็นใช้ไม่ได้แล้ว รายการที่ค้างไว้จะส่งให้เองหลังเปลี่ยนโทเค็น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duraklatıldı: jeton reddedildi. Bekleyen dinlemeler jeton değişince gönderilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Призупинено: токен недійсний. Відкладені прослуховування надішлються після зміни токена"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tạm dừng: token không còn hợp lệ. Các lượt nghe đang chờ sẽ được gửi sau khi đổi token"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停：Token 已失效，更换 Token 后自动补发"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暫停：Token 已失效，更換 Token 後自動補發"
           }
         }
       }

@@ -58,7 +58,7 @@ Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지,
 | [브라우저의 YouTube Music, Spotify 웹 플레이어](#feature-web-players) | 설정 › 플레이어 › 웹 |
 | [YouTube Music 광고 자동 건너뛰기](#feature-skip-youtube-ads) | 설정 › 플레이어 › 웹 › YouTube Music 광고 자동 건너뛰기 |
 | [플레이어와 함께 실행 및 종료](#feature-player-linkage) | 설정 › 플레이어 › 실행 및 종료 › 실행 시 플레이어 열기 |
-| [Last.fm 스크로블과 청취 프로필](#feature-lastfm) | 설정 › Last.fm › 통계 › 최근 스크로블 |
+| [Last.fm 스크로블과 청취 프로필](#feature-lastfm) | 설정 › Last.fm › 계정 정보 |
 | [ListenBrainz에 동기화](#feature-listenbrainz) | 설정 › ListenBrainz › 계정 정보 |
 | [Discord에 지금 듣는 노래 표시](#feature-discord) | 설정 › Discord › Discord에 표시 |
 | [공유할 수 있는 ‘지금 듣는 중’ 웹 페이지](#feature-now-playing-page) | 설정 › 실험실 › 웹 푸시 › 연결 정보 |
@@ -764,6 +764,8 @@ Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana는 재생 상태를 읽으
 Last.fm을 원클릭으로 연결하며, token을 복사할 필요가 없습니다. 오늘, 최근 7일, 누적 청취 횟수와 아티스트, 앨범, 노래 차트 및 순위 변화를 볼 수 있습니다. ‘발자취’에서는 1년 히트맵(날짜를 클릭하면 그날 가장 많이 들은 노래 표시), 청취 시간대, 자주 듣는 아티스트의 국가 및 지역, ‘오늘의 추억’을 제공합니다. 최근 재생의 모든 노래는 하트를 클릭해 즐겨찾기할 수 있습니다.통계를 사용할 수 없을 때는 최근 재생에 이 Mac에서 보낸 노래를 표시하고, 오늘과 최근 7일은 이 Mac에서 보낸 횟수로 표시합니다.
 
 - 기본으로 꺼짐
+- 설정 위치: Last.fm › 계정 정보
+- 설정 위치: Last.fm › Last.fm에 스크로블
 - 설정 위치: Last.fm › 통계 › 최근 스크로블
 - 설정 위치: Last.fm › 차트 › 가장 많이 재생
 - 설정 위치: Last.fm › 발자취 › 재생 발자취
@@ -1016,7 +1018,7 @@ Mac에 로그인하면 Lyrimuse를 자동으로 엽니다.
 
 ## 모든 설정 항목
 
-설정 윈도우의 모든 항목을 위치별로 나열했습니다. 모두 378개입니다. 설정 윈도우 사이드바 위쪽의 검색 필드에 이름을 입력하면 해당 항목으로 바로 이동합니다.
+설정 윈도우의 모든 항목을 위치별로 나열했습니다. 모두 380개입니다. 설정 윈도우 사이드바 위쪽의 검색 필드에 이름을 입력하면 해당 항목으로 바로 이동합니다.
 
 ### 가사 › 출처
 
@@ -1552,6 +1554,11 @@ Mac에 로그인하면 Lyrimuse를 자동으로 엽니다.
 - **재생 기록을 전송할 플레이어**
 - **이 Mac의 기록 추가 전송**: 이 Mac은 Last.fm에 연결되지 않은 동안의 재생과 ListenBrainz로 전송되지 않은 재생을 기록합니다. 이전 재생 기록은 ListenBrainz 웹사이트에서 Last.fm으로부터 가져올 수 있습니다
 - **Last.fm에서 가져오기**
+
+### Last.fm
+
+- **계정 정보**
+- **Last.fm에 스크로블**
 
 ### Last.fm › 통계
 

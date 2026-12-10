@@ -1312,6 +1312,11 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/lastfm-builtin-pro?state=rejected") == nil && link("lyrimuse://debug/lastfm-builtin-pro") == nil
                     && link("lyrimuse://debug/lastfm-key-source?state=other") == nil, true,
                     "debug: Pro 状态 / key 来源认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/lastfm-link?state=disconnected"), link("lyrimuse://debug/lastfm-link?state=AUTO")],
+                    [.debug(.lastfmLink(disconnected: true)), .debug(.lastfmLink(disconnected: false))],
+                    "debug: Last.fm 页当作没连接 / 交还")
+        expectEqual(link("lyrimuse://debug/lastfm-link?state=connected") == nil && link("lyrimuse://debug/lastfm-link") == nil, true,
+                    "debug: Last.fm 页连接预览认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-wizard"), link("lyrimuse://debug/lastfm-wizard?keys=1"),
                      link("lyrimuse://debug/lastfm-wizard?keys=0"), link("lyrimuse://debug/Lastfm-Wizard?off=1&keys=1")],
                     [.debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)),
@@ -2063,6 +2068,7 @@ func runDeepLinkTests() {
             .debug(.listenBrainzRecentPage(page: 1)), .debug(.listenBrainzRecentPage(page: 812)),
             .debug(.feature(key: "listenbrainz_submit", value: "false")), .debug(.feature(key: "players", value: "[\"music\", \"auto\"]")),
             .debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil)),
+            .debug(.lastfmLink(disconnected: true)), .debug(.lastfmLink(disconnected: false)),
             .debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)), .debug(.lastfmWizardClose),
             .debug(.onboardingStep(.welcome)), .debug(.onboardingStep(.playerChoice)), .debug(.onboardingStep(.browserPairing)),
             .debug(.onboardingStep(.background)), .debug(.onboardingStep(.displayMode)), .debug(.onboardingStep(.notchStyle)),

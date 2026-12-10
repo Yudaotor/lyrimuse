@@ -228,8 +228,12 @@ func TestLbStatsLink(t *testing.T) {
 	if got := lbStatsLink("https://api.listenbrainz.org", "a b", weeklyDigestPeriod(0, 1)); got != "https://listenbrainz.org/user/a%20b/stats/?range=week" {
 		t.Errorf("got %q", got)
 	}
-	if got := lbStatsLink("https://api.listenbrainz.org", "u", dailyDigestPeriod(time.Unix(0, 0), time.Unix(1, 0))); got != "https://listenbrainz.org/user/u/" {
-		t.Errorf("got %q", got)
+	day := time.Date(2026, 12, 9, 0, 0, 0, 0, time.FixedZone("UTC+8", 8*3600))
+	if got := lbStatsLink("https://api.listenbrainz.org", "u", dailyDigestPeriod(day, day.AddDate(0, 0, 1))); got != "https://listenbrainz.org/user/u/?max_ts=1796832000" {
+		t.Errorf("日报落到报告那一天(次日零点开区间): %q", got)
+	}
+	if got := lbStatsLink("https://api.listenbrainz.org", "u", digestPeriod{}); got != "https://listenbrainz.org/user/u/" {
+		t.Errorf("没有期末时刻只到主页: %q", got)
 	}
 	if got := lbStatsLink("https://lb.example.com", "u", weeklyDigestPeriod(0, 1)); got != "" {
 		t.Errorf("自建服务器推不出网页地址: %q", got)

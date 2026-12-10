@@ -3995,6 +3995,14 @@
           "settings": [
             [
               "Last.fm",
+              "账号信息"
+            ],
+            [
+              "Last.fm",
+              "Scrobble 到 Last.fm"
+            ],
+            [
+              "Last.fm",
               "统计",
               "最近记录"
             ],

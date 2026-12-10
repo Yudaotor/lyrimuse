@@ -1316,6 +1316,7 @@
 "已显示菜单栏歌词" = "Menü çubuğu sözleri gösteriliyor";
 "已显示译文" = "Çeviri gösteriliyor";
 "已显示读音" = "Telaffuz gösteriliyor";
+"已暂停：Token 已失效，更换 Token 后自动补发" = "Duraklatıldı: jeton reddedildi. Bekleyen dinlemeler jeton değişince gönderilir";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Duraklatıldı: Yerleşik API Key için Pro gerekli. Bekleyen skroplamalar sonra gönderilir";
 "已暂停：授权失效，重新连接后恢复" = "Duraklatıldı: yetki iptal edildi. Devam etmek için yeniden bağlanın";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "Duraklatıldı: Last.fm Pro gerekli. Bekleyen skroplamalar abone olunca gönderilir";
@@ -1431,7 +1432,6 @@
 "开启方法" = "Nasıl Açılır";
 "开始" = "Başlat";
 "开始…" = "Başlat…";
-"开始你的听歌档案" = "Dinleme Geçmişinizi Tutun";
 "开始使用" = "Başla";
 "开始扫描" = "Taramayı Başlat";
 "开始播放时自动展开" = "Çalma Başlayınca Genişlet";
@@ -3219,7 +3219,6 @@
 "连接 Last.fm 或 ListenBrainz 后才显示" = "Yalnızca Last.fm veya ListenBrainz bağlıyken gösterilir";
 "连接 Last.fm 账号" = "Last.fm Hesabını Bağla";
 "连接 Last.fm…" = "Last.fm’e Bağlan…";
-"连接 Last.fm，记录你收听的每一首歌" = "Çaldığınız her parçanın kaydını tutmak için Last.fm’e bağlanın";
 "连接 ListenBrainz…" = "ListenBrainz’e Bağlan…";
 "连接信息" = "Bağlantı Bilgileri";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Apple Music’in resmi şarkı sözlerini almak için bağlanın. Apple Music aboneliği gerekir";

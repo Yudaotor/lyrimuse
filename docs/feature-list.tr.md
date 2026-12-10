@@ -58,7 +58,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Tarayıcınızda YouTube Music ve Spotify Web](#feature-web-players) | Ayarlar › Çalar › Web |
 | [YouTube Music reklamlarını otomatik atlama](#feature-skip-youtube-ads) | Ayarlar › Çalar › Web › YouTube Music Reklamlarını Otomatik Atla |
 | [Çalarınızla birlikte açılma ve kapanma](#feature-player-linkage) | Ayarlar › Çalar › Açılış ve Çıkış › Açılışta Çalarları Aç |
-| [Last.fm skroplama ve dinleme profili](#feature-lastfm) | Ayarlar › Last.fm › İstatistikler › Son Skroplamalar |
+| [Last.fm skroplama ve dinleme profili](#feature-lastfm) | Ayarlar › Last.fm › Hesap Bilgileri |
 | [ListenBrainz’e de skroplama](#feature-listenbrainz) | Ayarlar › ListenBrainz › Hesap Bilgileri |
 | [Çaldığınızı Discord’da gösterme](#feature-discord) | Ayarlar › Discord › Discord’da Göster |
 | [Ne dinlediğinizi gösteren paylaşılabilir bir web sayfası](#feature-now-playing-page) | Ayarlar › Deneysel › Web Anlık Bildirimleri › Bağlantı Bilgileri |
@@ -764,6 +764,8 @@ Her çalar için ayrı: Lyrimuse açılınca çaları açma, çalar açılınca 
 Last.fm’i tek tıkla bağlayın, kopyalanacak jeton yok. Bugünkü, son 7 günün ve tüm zamanların dinlemelerini, sıralama değişimleriyle sanatçı, albüm ve parça listelerini ve Geçmişe Bakış’ı görün: bir güne tıklayınca o günün en çok çalınan parçalarını listeleyen yıllık ısı haritası, dinleme saatleri, sanatçılarınızın nereden geldiği ve Geçmişte Bugün. Son parçalardan herhangi birini tek tıkla beğenin. İstatistikler kullanılamadığında Son Skroplamalar bu Mac’ten gönderilenleri listeler; Bugün ve Son 7 gün de bu Mac’ten gönderilenleri sayar.
 
 - Saptanmış olarak kapalı
+- Ayarlar: Last.fm › Hesap Bilgileri
+- Ayarlar: Last.fm › Last.fm’e Skropla
 - Ayarlar: Last.fm › İstatistikler › Son Skroplamalar
 - Ayarlar: Last.fm › Listeler › En Çok Dinlenenler
 - Ayarlar: Last.fm › Geçmişe Bakış › Geçmişe Bakış
@@ -1016,7 +1018,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 378. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 380. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1552,6 +1554,11 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 378. Bir ayara 
 - **Gönderilecek Çalarlar**
 - **Yerel Dinlemeleri Sonradan Gönder**: Bu Mac, Last.fm bağlı değilken yapılan ve ListenBrainz’e gönderilmeyen dinlemeleri kaydeder; daha eski dinlemeleri ListenBrainz web sitesinde Last.fm’den içe aktarabilirsiniz
 - **Last.fm’den İçe Aktar**
+
+### Last.fm
+
+- **Hesap Bilgileri**
+- **Last.fm’e Skropla**
 
 ### Last.fm › İstatistikler
 

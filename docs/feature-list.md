@@ -58,7 +58,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [YouTube Music and Spotify Web in your browser](#feature-web-players) | Settings › Player › Web |
 | [Skip YouTube Music ads automatically](#feature-skip-youtube-ads) | Settings › Player › Web › Skip YouTube Music Ads Automatically |
 | [Start and quit together with your player](#feature-player-linkage) | Settings › Player › Launch & Quit › Open Players at Launch |
-| [Last.fm scrobbling and listening profile](#feature-lastfm) | Settings › Last.fm › Stats › Recent Scrobbles |
+| [Last.fm scrobbling and listening profile](#feature-lastfm) | Settings › Last.fm › Account Info |
 | [Scrobble to ListenBrainz too](#feature-listenbrainz) | Settings › ListenBrainz › Account Info |
 | [Show what you're playing on Discord](#feature-discord) | Settings › Discord › Show on Discord |
 | [A shareable now-playing web page](#feature-now-playing-page) | Settings › Labs › Web Push › Connection Info |
@@ -764,6 +764,8 @@ Per player: open the player when Lyrimuse opens, open Lyrimuse when the player o
 Connect Last.fm in one click, no token to copy. See today's, last-7-days and all-time listening, artist, album and track charts with movement, and Footprints: a year heatmap where clicking a day lists its most played songs, listening hours, where your artists come from, and On This Day. Love any recent track with a click. When stats are unavailable, Recent Scrobbles lists what this Mac has scrobbled, and Today and Past 7 Days count scrobbles from this Mac.
 
 - Off by default
+- Settings: Last.fm › Account Info
+- Settings: Last.fm › Scrobble to Last.fm
 - Settings: Last.fm › Stats › Recent Scrobbles
 - Settings: Last.fm › Charts › Most Played
 - Settings: Last.fm › Footprint › Listening Footprint
@@ -1016,7 +1018,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 378 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 380 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1552,6 +1554,11 @@ Every setting in the Settings window, by where it lives: 378 in all. Type a name
 - **Players to Submit**
 - **Backfill Local Listens**: This Mac keeps listens made while Last.fm isn’t connected and any not submitted to ListenBrainz; import earlier listens from Last.fm on the ListenBrainz website
 - **Import from Last.fm**
+
+### Last.fm
+
+- **Account Info**
+- **Scrobble to Last.fm**
 
 ### Last.fm › Stats
 

@@ -3246,18 +3246,23 @@ func runLastfmTests() {
         let tab = sourceText("lyrimuse/AccountLinkingTab.swift")
         expectEqual(sourceHas(tab, #"mirrorInfo.keyRejected ? L10n.t("需要 Last.fm Pro") : L10n.t("授权已失效")"#), true,
                     "key 被拒: 账号状态红标说要 Pro,不说授权失效")
-        let keyRejectedLine = sourceBody("private func lastfmKeyRejectedStatusLine(showsLabel: Bool) -> some View", in: tab)
-        expectEqual(sourceHas(keyRejectedLine, "openLastfmPro()") && sourceHas(keyRejectedLine, "showLastfmDisconnectConfirm = true")
-                    && !sourceHas(keyRejectedLine, "showLastfmWizard = true"), true,
-                    "key 被拒: 页头留着「断开…」,不给重新连接")
-        expectEqual(sourceHas(sourceBody("private var lastfmProfileStatusLine: some View", in: tab),
-                              "lastfmKeyRejectedStatusLine(showsLabel: true)\n                    lastfmKeyRejectedStatusLine(showsLabel: false)"), true,
-                    "key 被拒: 页头放不下时先省掉红点旁的字")
-        let statusLine = sourceBody("private var lastfmProfileStatusLine: some View", in: tab)
-        expectEqual(sourceHas(statusLine, #"lastfmStatusWithActions { lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))"#)
-                    && sourceHas(statusLine, #"lastfmStatusWithActions { lastfmStatusDot(.orange, L10n.t("需重新登录"))"#)
-                    && sourceHas(sourceBody("private func lastfmStatusWithActions<", in: tab), "ViewThatFits(in: .horizontal)"), true,
-                    "内置 key 被拒 / 需重新登录: 页头放不下时按钮挪到下一行,状态字不截断")
+        let profileActions = sourceBody("private var lastfmProfileActions: some View", in: tab)
+        let keyRejectedActions = sourceBody("} else if mirrorStatus.info?.keyRejected == true {", in: profileActions)
+        expectEqual(sourceHas(keyRejectedActions, "openLastfmPro()") && sourceHas(keyRejectedActions, "showLastfmDisconnectConfirm = true")
+                    && !sourceHas(keyRejectedActions, "openLastfmWizard("), true,
+                    "key 被拒: 账号那一行留着「断开…」,不给重新连接")
+        expectEqual(sourceHas(profileActions, #"lastfmActionsWrapping { Button(L10n.t("重新登录")) { startLastfmBuiltinLogin() }"#)
+                    && sourceHas(profileActions, #"lastfmActionsWrapping { Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }"#)
+                    && sourceHas(profileActions, #"lastfmActionsWrapping { Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }"#)
+                    && sourceHas(sourceBody("private func lastfmActionsWrapping<", in: tab), "ViewThatFits(in: .horizontal)")
+                    && !sourceHas(profileActions, "lastfmStatusDot("), true,
+                    "Last.fm 账号那一行: 只放动作、两颗放不下竖着排,状态点不在这里(在页头胶囊)")
+        let chipHelp = sourceBody("private var labsChipHelp: String?", in: tab)
+        expectEqual(sourceHas(chipHelp, "guard destination == .lastfm, lastfmConnected, let info = mirrorStatus.info else { return nil }")
+                    && sourceHas(chipHelp, #"L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复")"#)
+                    && sourceHas(chipHelp, #"L10n.t("Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销")"#)
+                    && sourceHas(sourceBody("private var labsStatusChip: some View", in: tab), #".help(labsChipHelp ?? "")"#), true,
+                    "Last.fm 页头胶囊: 被拒、授权失效时悬停看原因和出路")
         expectEqual(sourceHas(sourceBody("private func lastfmProNote(", in: tab), ".keepingLastfmTermsTogether")
                     && sourceHas(sourceBody("private func lastfmStatusDot(", in: tab), "Text(text.keepingLastfmTermsTogether)"), true,
                     "Last.fm 说明文字: API Key / Last.fm Pro 折行时不拆开")
@@ -3846,7 +3851,7 @@ func runLastfmTests() {
         }
         let tab = sourceText("lyrimuse/AccountLinkingTab.swift")
         let subtitle = sourceBody("private var lastfmAccountSubtitle: some View", in: tab)
-        expectEqual(sourceHas(sourceBody("private var lastfmProfileCard: some View", in: tab), "lastfmAccountSubtitle")
+        expectEqual(sourceHas(sourceBody("private var lastfmAccountRow: some View", in: tab), "lastfmAccountSubtitle")
                     && sourceHas(subtitle, "ViewThatFits(in: .horizontal)")
                     && sourceHas(subtitle, "case .builtin: mirrorStatus.refreshBuiltinProIfStale()")
                     && sourceHas(subtitle, "case .own: mirrorStatus.refreshOwnProIfStale(account: lastfmDisplayName, ownKey: lastfmOwnKey)")
@@ -3856,10 +3861,10 @@ func runLastfmTests() {
                     && sourceHas(sourceBody("private var lastfmKeyBadge: LastfmKeyBadge", in: tab),
                                  "ownPro: mirrorStatus.ownPro(account: lastfmDisplayName, ownKey: lastfmOwnKey)"), true,
                     "账号卡(契约): 个人 key 标「个人 API Key」和已连接账号的 Pro 状态")
-        expectEqual(sourceHas(sourceBody("private var lastfmProfileCard: some View", in: tab), "lastfmProfileStatusLine .layoutPriority(1)")
+        expectEqual(sourceHas(sourceBody("private var lastfmAccountRow: some View", in: tab), "lastfmProfileActions .layoutPriority(1)")
                     && sourceHas(subtitle, "let keyOnly = badge != .builtin(.rejected)")
                     && sourceHas(subtitle, "if keyOnly { HStack(spacing: 4) { key"), true,
-                    "账号卡(契约): 页头状态先排、副标题最窄一档只留账号和 key,「已连接」和按钮不被副标题挤成省略号")
+                    "账号卡(契约): 按钮先排、副标题最窄一档只留账号和 key,按钮不被副标题挤成省略号")
         let watcher = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
         expectEqual(sourceHas(sourceBody("func refreshBuiltinProIfStale()", in: watcher), "LastfmAccountPro.due(")
                     && sourceHas(sourceBody("func refreshBuiltinProIfStale()", in: watcher), "UserDefaults.standard.set(data, forKey: Self.builtinProDefaultsKey)")
@@ -3882,7 +3887,7 @@ func runLastfmTests() {
                     && sourceHas(keys, "builtin?.account ?? LastfmBuiltinCredentials.defaultAccount"), true,
                     "账号卡(契约): 查的是内置 key 所属账号,文件里没写账号用常量")
         let sponsorNote = sourceBody("private var lastfmSponsorNote: some View", in: tab)
-        expectEqual(sourceHas(tab, "lastfmProfileCard lastfmSponsorNote lastfmSuggestionsGroup")
+        expectEqual(sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "lastfmProfileCard lastfmSponsorNote lastfmSuggestionsGroup")
                     && sourceHas(sponsorNote, "lastfmKeyBadge.showsSponsorNote(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)")
                     && sourceHas(sponsorNote, "lastfmSponsorNoteDismissed = true")
                     && sourceHas(sponsorNote, ".keepingLastfmTermsTogether")
@@ -3933,6 +3938,25 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
                     && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
                     "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")
+        // 页头:Last.fm 页跟 ListenBrainz 等页同一种居中页头,账号、开关进「账号信息」卡,连接状态只在胶囊里(12 章决策 156)。
+        let pageBody = sourceBody("SettingsPageCustomHeader {", in: tab)
+        expectEqual(sourceHas(pageBody, "accountIconBadge(destination, size: 52, cornerRadius: 12)")
+                    && sourceHas(pageBody, "if destination == .discord { discordAccountChip .padding(.top, 4) } else { labsStatusChip .padding(.top, 4) }")
+                    && !sourceHas(pageBody, "lastfmProfileCard") && !sourceHas(pageBody, "destination == .lastfm")
+                    && !sourceHas(pageBody, "destination != .lastfm"), true,
+                    "Last.fm 页头(契约): 跟别的账号页同一种居中页头和状态胶囊,不另造一份")
+        let profileCard = sourceBody("private var lastfmProfileCard: some View", in: tab)
+        expectEqual(sourceHas(profileCard, #"SettingsCard(cornerRadius: 18) { SettingsCardHeader(title: L10n.t("账号信息")) if lastfmConnected { SettingsRawRow(insetToText: true, icon: "person.crop.circle") { lastfmAccountRow } CardDivider() lastfmScrobbleToggleRow } else { lastfmWelcomeContent }"#)
+                    && sourceHas(sourceBody("private var listenBrainzFields: some View", in: tab), #"SettingsCardHeader(title: L10n.t("账号信息"))"#)
+                    && sourceHas(sourceBody("private var lastfmScrobbleToggleRow: some View", in: tab),
+                                 #"SettingsRow(icon: "paperplane", title: L10n.t("Scrobble 到 Last.fm"), subtitle: paused)"#)
+                    && sourceHas(sourceBody("private var lastfmAccountRow: some View", in: tab), "lastfmProfileLinkButton")
+                    && !sourceHas(sourceBody("private var lastfmWelcomeContent: some View", in: tab), "accountIconBadge("), true,
+                    "Last.fm 页头(契约): 「账号信息」卡同 ListenBrainz 那张:账号一行(用户名、主页、key)、开关一行,没连时卡里是欢迎内容,不再画一遍图标")
+        expectEqual(sourceHas(sourceBody("private var labsChipContent:", in: tab),
+                              #"case .lastfm: if lastfmDisplayName.isEmpty { return (.green, L10n.t("已连接"), nil) } return (.green, lastfmDisplayName, L10n.t("已连接"))"#)
+                    && sourceHas(tab, "private var lastfmConnected: Bool { !config.lastfmScrobbleSessionKey.isEmpty && !mirrorStatus.connectionDebugHidden }"), true,
+                    "Last.fm 页头(契约): 胶囊连着时写用户名 · 已连接,同 ListenBrainz;debug/lastfm-link 盖着时整页按没连接画")
     }
 
     // ---- Spotify 连接提示的接线(契约) ----
@@ -3949,13 +3973,14 @@ func runLastfmTests() {
                     "Spotify 连接(契约): 点通知分流到 Last.fm 账号页")
         let tab = src("lyrimuse/AccountLinkingTab.swift")
         let card = tab.range(of: "private var lastfmProfileCard: some View {")?.upperBound
-        let cardEnd = tab.range(of: "private var lastfmProfileStatusLine: some View {")?.lowerBound
+        let cardEnd = tab.range(of: "private var lastfmWelcomeContent: some View {")?.lowerBound
         let body = card.flatMap { start in cardEnd.map { String(tab[start..<$0]) } } ?? ""
         let groupStart = tab.range(of: "private var lastfmSuggestionsGroup: some View {")?.upperBound
         let group = groupStart.map { String(tab[$0...].prefix(700)) } ?? ""
         expectEqual(group.contains("if let hint = spotifyLink.hint {") && group.contains("LastfmSpotifySuggestionRow(hint: hint)")
-                        && sourceHas(tab, "lastfmProfileCard\n                        lastfmSponsorNote\n                        lastfmSuggestionsGroup"), true,
-                    "Spotify 连接(契约): 建议在页头卡下面单独一组")
+                        && sourceHas(group, "accountSuggestionsGroup {")
+                        && sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "lastfmProfileCard lastfmSponsorNote lastfmSuggestionsGroup"), true,
+                    "Spotify 连接(契约): 建议在「账号信息」卡下面单独一组")
         let settingsView = src("lyrimuse/SettingsView.swift")
         expectEqual(settingsView.contains("if !suggestions.items.isEmpty {")
                         && sourceHas(settingsView, "LastfmSuggestionsSidebarRow(count: suggestions.items.count)\n                    .tag(SettingsSidebarItem.lastfmSuggestions)"),

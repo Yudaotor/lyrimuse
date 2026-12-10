@@ -1394,6 +1394,7 @@
 "已显示菜单栏歌词" = "Menüleisten-Text eingeblendet";
 "已显示译文" = "Übersetzung eingeblendet";
 "已显示读音" = "Umschrift eingeblendet";
+"已暂停：Token 已失效，更换 Token 后自动补发" = "Pausiert: Token abgelehnt. Ausstehende Wiedergaben werden nach dem Tokenwechsel gesendet";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Pausiert: Integrierter API Key benötigt Pro. Ausstehende Scrobbles werden danach gesendet";
 "已暂停：授权失效，重新连接后恢复" = "Pausiert: Autorisierung widerrufen. Verbinde dich erneut, um fortzufahren";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "Pausiert: Last.fm Pro erforderlich. Ausstehende Scrobbles werden nach dem Abo gesendet";
@@ -1517,7 +1518,6 @@
 "开启方法" = "So aktivierst du sie";
 "开始" = "Starten";
 "开始…" = "Starten …";
-"开始你的听歌档案" = "Starte deinen Hörverlauf";
 "开始使用" = "Los geht’s";
 "开始扫描" = "Scan starten";
 "开始播放时自动展开" = "Bei Wiedergabe ausklappen";
@@ -3332,7 +3332,6 @@
 "连接 Last.fm 或 ListenBrainz 后才显示" = "Nur sichtbar, wenn Last.fm oder ListenBrainz verbunden ist";
 "连接 Last.fm 账号" = "Last.fm-Account verbinden";
 "连接 Last.fm…" = "Last.fm verbinden …";
-"连接 Last.fm，记录你收听的每一首歌" = "Verbinde Last.fm, um jeden gespielten Titel festzuhalten";
 "连接 ListenBrainz…" = "ListenBrainz verbinden …";
 "连接信息" = "Verbindungsinfo";
 "连接后可获取 Apple Music 官方歌词，需要 Apple Music 订阅" = "Verbinde dich, um offizielle Liedtexte von Apple Music zu erhalten. Erfordert ein Apple Music-Abo";
