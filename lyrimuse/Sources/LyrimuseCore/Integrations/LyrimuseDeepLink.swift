@@ -389,8 +389,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// (`debug/lastfm-local-recent?state=empty`、`?state=pending&count=2`,`state=auto` = 交还文件里的)。只改 App 内存里那一份:
         /// 不写记录文件和队列文件、不碰引擎。nil = auto;count 1…`LastfmLocalRecent.perUserLimit`。
         case lastfmLocalRecent(LastfmLocalRecent.Preview?)
-        /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过(`debug/listenbrainz-link?state=
-        /// disconnected|checking|invalid|unreachable|rejected|validated`,`off` = 交还,nil)。不写配置和钥匙串、不发校验请求、
+        /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过 / 已存的 Token 判无效 / 已存的连不上
+        /// (`debug/listenbrainz-link?state=disconnected|checking|invalid|unreachable|rejected|validated|saved-invalid|saved-unreachable`,
+        /// `off` = 交还,nil)。不写配置和钥匙串、不发校验请求、
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
         case listenBrainzLink(ListenBrainzLinkPreview?)

@@ -2081,6 +2081,7 @@
 "更换或手动修改歌词时，其他 %d 个条目一并更新" = "Ersetzungen und manuelle Änderungen gelten auch für die %d anderen Einträge";
 "更换或手动修改歌词时，其他 %d 个条目一并更新#one" = "Ersetzungen und manuelle Änderungen gelten auch für den %d anderen Eintrag";
 "更改" = "Ändern";
+"更改 Token…" = "Token ändern …";
 "更改…" = "Ändern …";
 "更改位置后，已有文件不会随之移动" = "Vorhandene Dateien bleiben, wo sie sind, wenn du den Ort änderst";
 "更改后需同步修改 OBS 中的地址" = "Aktualisiere danach die URL in OBS";

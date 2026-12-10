@@ -171,7 +171,7 @@ func runListenBrainzRulesTests() {
     let fields = sourceBody("private var listenBrainzFields: some View {", in: tab)
     let rules = sourceBody("private var listenBrainzRulesCard: some View {", in: tab)
     let backfillRow = sourceBody("private var listenBrainzBackfillRow: some View {", in: tab)
-    expectEqual(sourceHas(fields, "if !listenBrainzSavedToken.isEmpty {\nCardDivider()\nlistenBrainzSubmitToggleRow\n")
+    expectEqual(sourceHas(fields, "if listenBrainzFieldOpen {") && sourceHas(fields, "} else {\nlistenBrainzSubmitToggleRow\n")
                 && sourceHas(sourceBody("private var listenBrainzSubmitToggleRow: some View {", in: tab),
                              "set: { features.listenBrainzSubmit = $0; Task { await features.save() } }"), true,
                 "提交规则: 「提交收听到 ListenBrainz」在连接卡、连着账号才出现,拨了就存")
@@ -192,7 +192,8 @@ func runListenBrainzRulesTests() {
                 "建议: 音乐服务连接的提示在「账号信息」卡下面的「建议」分组(同 Last.fm 页),四段都看得到,规则卡里不再放")
     let cardToken = sourceBody("private var listenBrainzCardTokenState: ListenBrainzTokenState {", in: tab)
     expectEqual(sourceHas(fields, "listenBrainzTokenStatus(listenBrainzCardTokenState)")
-                && sourceHas(cardToken, "case .checking, .invalid: if listenBrainzSavedToken.isEmpty || !listenBrainzFieldOpen { return .empty }"), true,
+                && sourceHas(cardToken, "let state = listenBrainzDraftState")
+                && sourceHas(cardToken, "case .checking, .invalid: if listenBrainzSavedToken.isEmpty { return .empty }"), true,
                 "Token 状态: 页头胶囊已报的正在验证 / 无效卡里不再写一遍,改着已存 Token 时草稿的结论仍写在卡里")
     expectEqual(sourceHas(rules, "if features.listenBrainzSubmit {\nlistenBrainzSubmitRules\n} else {")
                 && sourceHas(backfillRow, ".disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)")

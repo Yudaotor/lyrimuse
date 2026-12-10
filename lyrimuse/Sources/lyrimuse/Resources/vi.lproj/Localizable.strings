@@ -1987,6 +1987,7 @@
 "更换备份文件夹…" = "Đổi thư mục sao lưu…";
 "更换或手动修改歌词时，其他 %d 个条目一并更新" = "Khi thay hoặc sửa lời thủ công, %d mục khác cũng được cập nhật";
 "更改" = "Thay đổi";
+"更改 Token…" = "Thay đổi token…";
 "更改…" = "Thay đổi…";
 "更改位置后，已有文件不会随之移动" = "Sau khi đổi vị trí, các tệp hiện có sẽ không được di chuyển theo";
 "更改后需同步修改 OBS 中的地址" = "Sau khi đổi, cần cập nhật địa chỉ trong OBS";

@@ -115,6 +115,10 @@ public enum ListenBrainzLinkPreview: String, CaseIterable, Equatable, Sendable {
     case rejected
     /// 点了「更改」、粘贴的 Token 校验通过:走一遍真的收尾(撤红标、收起输入框),只是不写配置。
     case validated
+    /// 连着账号、已存的 Token 这一次校验判了无效(没点「更改」)。
+    case savedInvalid = "saved-invalid"
+    /// 连着账号、已存的 Token 这一次校验连不上 ListenBrainz(没点「更改」)。
+    case savedUnreachable = "saved-unreachable"
 
     /// 页面当作还没连接。
     public var hidesConnection: Bool { self == .disconnected || self == .checking }
@@ -125,7 +129,16 @@ public enum ListenBrainzLinkPreview: String, CaseIterable, Equatable, Sendable {
         case .checking: return .checking
         case .invalid: return .invalid
         case .unreachable: return .unreachable
-        case .disconnected, .rejected, .validated: return nil
+        case .disconnected, .rejected, .validated, .savedInvalid, .savedUnreachable: return nil
+        }
+    }
+
+    /// 已存那个 Token 当作这个校验结论;nil = 不盖。
+    public var savedState: ListenBrainzTokenState? {
+        switch self {
+        case .savedInvalid: return .invalid
+        case .savedUnreachable: return .unreachable
+        default: return nil
         }
     }
 

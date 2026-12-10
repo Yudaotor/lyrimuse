@@ -1987,6 +1987,7 @@
 "更换备份文件夹…" = "Yedek Klasörünü Değiştir…";
 "更换或手动修改歌词时，其他 %d 个条目一并更新" = "Şarkı sözlerini değiştirdiğinizde veya elle düzenlediğinizde diğer %d kayıt da güncellenir";
 "更改" = "Değiştir";
+"更改 Token…" = "Jetonu Değiştir…";
 "更改…" = "Değiştir…";
 "更改位置后，已有文件不会随之移动" = "Konum değiştirildiğinde mevcut dosyalar yerinde kalır";
 "更改后需同步修改 OBS 中的地址" = "Değiştirdikten sonra OBS’deki URL’yi de güncelleyin";

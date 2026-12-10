@@ -91,6 +91,9 @@ func runListenBrainzLinkChecks() {
         expectEqual(P.allCases.compactMap(\.draftState), [.checking, .invalid, .unreachable], "调试预览: 盖草稿校验结论的三档")
         expectEqual(P.allCases.filter { $0.draftPlaceholder != nil }, [.checking, .invalid, .unreachable, .validated],
                     "调试预览: 输入框里有圆点的几档")
+        expectEqual(P.allCases.compactMap(\.savedState), [.invalid, .unreachable], "调试预览: 盖已存 Token 校验结论的两档")
+        expectEqual(P(rawValue: "saved-invalid") == .savedInvalid && P(rawValue: "saved-unreachable") == .savedUnreachable, true,
+                    "调试预览: 已存 Token 那两档的深链写法")
     }
 
     // ---- 契约:App 侧怎么接 ----
@@ -134,25 +137,42 @@ func runListenBrainzLinkChecks() {
                     "提交入口(契约): 调试预览不写配置;写进去的 Token 已经查过,不再转圈")
         // 更改清空、粘贴按钮点了才读剪贴板。
         let row = sourceBody("private var listenBrainzTokenRow: some View", in: tab)
-        expectEqual(sourceHas(row, "Button(L10n.t(\"更改\")) { lbTokenEdit.beginChange() }")
+        let headerActions = sourceBody("private var listenBrainzHeaderActions: some View", in: tab)
+        expectEqual(sourceHas(headerActions, "Button(L10n.t(\"更改 Token…\")) { lbTokenEdit.beginChange() }")
                     && sourceHas(row, "Button(L10n.t(\"粘贴\")) { lbTokenEdit.paste(NSPasteboard.general.string(forType: .string)) }")
                     && sourceCount(tab, "NSPasteboard.general.string(") == 1, true,
                     "更改 / 粘贴(契约): 更改从空的开始,剪贴板只在点「粘贴」时读")
-        // 断开:确认框里的「断开」才调,已连接那一行有主页和「断开…」。
+        // 断开:确认框里的「断开」才调,页头胶囊旁的「断开…」只开确认框。
         let fields = sourceBody("private var listenBrainzFields: some View", in: tab)
-        let accountRow = sourceBody("private var listenBrainzAccountRow: some View", in: tab)
         expectEqual(sourceHas(fields, "Button(L10n.t(\"断开\"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }")
-                    && sourceHas(accountRow, "showListenBrainzDisconnectConfirm = true"), true,
+                    && sourceHas(headerActions, "Button(L10n.t(\"断开…\")) { showListenBrainzDisconnectConfirm = true }"), true,
                     "断开(契约): 走确认框")
-        // 主页:用户名后面紧挨着小图标,跟 Last.fm 账号那一行同一份视图,不再是文字按钮(12 章决策 158)。
-        expectEqual(sourceHas(accountRow, #"HStack(spacing: 5) { Text(verbatim: user.isEmpty ? L10n.t("已连接") : "@" + user)"#)
-                    && sourceHas(accountRow, #"accountProfileLink(ListenBrainzLinks.profileURL(user: user), help: L10n.t("在 ListenBrainz 上查看")) .font(.system(size: 12)) .foregroundStyle(.secondary) } Spacer(minLength: 8)"#)
-                    && !sourceHas(accountRow, #"Button(L10n.t("在 ListenBrainz 上查看"))"#)
+        // 已连接的常态:Token 那一行和账号那一行不占「账号信息」卡,账号名、主页、「更改 Token…」「断开…」收进页头胶囊那一块(12 章决策 159)。
+        let chipAccount = sourceBody("private var labsChipAccount: (name: String, url: URL?, help: String)?", in: tab)
+        expectEqual(sourceHas(fields, "if listenBrainzFieldOpen { SettingsRawRow(insetToText: true, icon: \"key.fill\") {")
+                    && sourceHas(fields, "} else { listenBrainzSubmitToggleRow")
+                    && !sourceHas(fields, "person.crop.circle") && !sourceHas(fields, "已设置") && !sourceHas(fields, "断开…")
+                    && !sourceHas(row, "已设置") && !sourceHas(row, "beginChange()")
+                    && sourceHas(sourceBody("private var accountHeaderActions: some View", in: tab),
+                                 "case .listenBrainz: if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen { listenBrainzHeaderActions }")
+                    && sourceHas(chipAccount, #"guard !listenBrainzSavedToken.isEmpty, !user.isEmpty else { return nil } return ("@" + user, ListenBrainzLinks.profileURL(user: user), L10n.t("在 ListenBrainz 上查看"))"#), true,
+                    "页头收拢(契约): 连着时卡里没有 Token、账号两行,胶囊里是 @用户名和主页小图标,旁边「更改 Token…」「断开…」;改 Token 时输入框在卡里、页头不再给这两颗")
+        // 主页:用户名后面紧挨着小图标,两页同一份视图,不是文字按钮(12 章决策 158)。
+        expectEqual(sourceHas(sourceBody("private var labsStatusChip: some View", in: tab),
+                              "Text(verbatim: account.name) accountProfileLink(account.url, help: account.help) .font(.system(size: 11)) .foregroundStyle(.secondary)")
+                    && !sourceHas(tab, #"Button(L10n.t("在 ListenBrainz 上查看"))"#)
                     && sourceHas(sourceBody("private func accountProfileLink(_ url: URL?, help: String) -> some View", in: tab),
-                                 #"if let url { Link(destination: url) { Image(systemName: "arrow.up.forward.square") } .help(help) }"#)
+                                 #"if let url { Link(destination: url) { Image(systemName: "arrow.up.forward.square") } .help(help) .accessibilityLabel(help) }"#)
                     && sourceHas(sourceBody("private var lastfmProfileLinkButton: some View", in: tab),
                                  #"accountProfileLink(lastfmProfileURL, help: L10n.t("在 Last.fm 网站查看主页"))"#), true,
-                    "主页(契约): 已连接那一行用户名后是去主页的小图标、悬停说去 ListenBrainz 上查看,同 Last.fm 那一行,没有文字按钮")
+                    "主页(契约): 胶囊里用户名后是去主页的小图标、悬停说去 ListenBrainz 上查看,同 Last.fm,没有文字按钮")
+        // 连着账号时 Token 连不上 / 判了无效,胶囊下面一行小字说(连不上胶囊照旧报已连接,无效给获取 Token 的链接)。
+        let headerDetail = sourceBody("private var listenBrainzHeaderDetail: some View", in: tab)
+        expectEqual(sourceHas(headerDetail, "if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen { switch listenBrainzSavedState { case .unreachable: listenBrainzTokenStatus(.unreachable)")
+                    && sourceHas(sourceBody("private var listenBrainzSavedState: ListenBrainzTokenState", in: tab), "lbPreview.state?.savedState ?? tokenCheck.state")
+                    && sourceHas(headerDetail, #"case .invalid: Link(L10n.t("获取 Token →"), destination: ListenBrainzLinks.tokenPage)"#)
+                    && sourceHas(sourceBody("private var accountHeaderDetail: some View", in: tab), "case .listenBrainz: listenBrainzHeaderDetail"), true,
+                    "页头收拢(契约): 连着时 Token 连不上、判无效的说明和获取 Token 链接在胶囊下面,不随 Token 那一行一起丢")
         // 有 Token 没用户名时报已连接(页面上没有用户名这一栏)。
         expectEqual(!sourceHas(tab, "缺少用户名，无法生成听歌报告")
                     && sourceHas(sourceBody("func destinationStatus(for destination: AccountDestination", in: tab),
