@@ -39,10 +39,42 @@ public struct ListenBrainzTokenEdit: Equatable, Sendable {
         changing || Self.trimmed(savedToken).isEmpty
     }
 
-    /// 「更改」:输入框从空的开始,粘贴不会接在旧值后面。
-    public mutating func beginChange() {
+    /// 「更改」:输入框预填已存的那把(界面上全选着,粘贴整个换掉)。草稿等于已存的那把时不校验、不提交(`draftUnchanged`)。
+    /// 见 12 章决策 166。
+    public mutating func beginChange(savedToken: String) {
         changing = true
-        draft = ""
+        draft = Self.trimmed(savedToken)
+    }
+
+    /// 草稿跟已存的那把一样(去掉首尾空白后):等于没改。
+    public func draftUnchanged(savedToken: String) -> Bool {
+        let saved = Self.trimmed(savedToken)
+        return !saved.isEmpty && Self.trimmed(draft) == saved
+    }
+
+    /// 改着已存的 Token 时,草稿是在已存那把的某处插进了一整把 Token(全选被点掉、光标落在框里再粘贴拼成的):
+    /// 只留插进去的那把。插进去的不像一把完整 Token(`looksLikeToken`)就不动。返回改没改。
+    @discardableResult
+    public mutating func dropSplicedSavedToken(savedToken: String) -> Bool {
+        let saved = Array(Self.trimmed(savedToken))
+        let text = Array(draft)
+        guard changing, !saved.isEmpty, text.count > saved.count else { return false }
+        let inserted = text.count - saved.count
+        for split in 0...saved.count {
+            guard text[..<split].elementsEqual(saved[..<split]),
+                  text[(split + inserted)...].elementsEqual(saved[split...]) else { continue }
+            let pasted = Self.trimmed(String(text[split..<(split + inserted)]))
+            guard Self.looksLikeToken(pasted) else { continue }
+            draft = pasted
+            return true
+        }
+        return false
+    }
+
+    /// ListenBrainz 的用户 Token 是一个 UUID(36 个字符、带连字符的那种写法)。
+    public static func looksLikeToken(_ text: String) -> Bool {
+        let value = trimmed(text)
+        return value.count == 36 && UUID(uuidString: value) != nil
     }
 
     /// 「取消」:收起,配置里的 Token 不动。
@@ -119,6 +151,8 @@ public enum ListenBrainzLinkPreview: String, CaseIterable, Equatable, Sendable {
     case savedInvalid = "saved-invalid"
     /// 连着账号、已存的 Token 这一次校验连不上 ListenBrainz(没点「更改」)。
     case savedUnreachable = "saved-unreachable"
+    /// 连着账号、点了「更改 Token…」:输入框预填已存的那把、拿焦点并全选。草稿变了也不发校验请求。
+    case change
 
     /// 页面当作还没连接。
     public var hidesConnection: Bool { self == .disconnected || self == .checking }
@@ -129,7 +163,7 @@ public enum ListenBrainzLinkPreview: String, CaseIterable, Equatable, Sendable {
         case .checking: return .checking
         case .invalid: return .invalid
         case .unreachable: return .unreachable
-        case .disconnected, .rejected, .validated, .savedInvalid, .savedUnreachable: return nil
+        case .disconnected, .rejected, .validated, .savedInvalid, .savedUnreachable, .change: return nil
         }
     }
 

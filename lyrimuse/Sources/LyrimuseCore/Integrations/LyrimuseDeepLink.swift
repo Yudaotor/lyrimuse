@@ -400,8 +400,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// Last.fm 页待补交胶囊和清单当作本机有 `count` 次收听待补交(`debug/lastfm-backfill?state=pending&count=12`,`state=auto` = 交还
         /// 引擎空跑的结果,nil)。只改 App 内存里那一份:不写收听日志、不碰引擎;清单行照常按歌手、歌名查封面。count 1…`maxLastfmBackfillDebugCount`。
         case lastfmBackfill(count: Int?)
-        /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过 / 已存的 Token 判无效 / 已存的连不上
-        /// (`debug/listenbrainz-link?state=disconnected|checking|invalid|unreachable|rejected|validated|saved-invalid|saved-unreachable`,
+        /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过 / 已存的 Token 判无效 / 已存的连不上 /
+        /// 点了「更改 Token…」(`debug/listenbrainz-link?state=disconnected|checking|invalid|unreachable|rejected|validated|saved-invalid|saved-unreachable|change`,
         /// `off` = 交还,nil)。不写配置和钥匙串、不发校验请求、
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。

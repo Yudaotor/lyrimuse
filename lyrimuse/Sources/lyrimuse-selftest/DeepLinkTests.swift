@@ -1140,9 +1140,10 @@ func runDeepLinkTests() {
                     [.debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.rejected)),
                      .debug(.listenBrainzLink(.validated)), .debug(.listenBrainzLink(nil))],
                     "debug: ListenBrainz 页当作没连接 / Token 无效 / 被拒 / 校验通过 / 交还")
-        expectEqual([link("lyrimuse://debug/listenbrainz-link?state=saved-invalid"), link("lyrimuse://debug/listenbrainz-link?state=Saved-Unreachable")],
-                    [.debug(.listenBrainzLink(.savedInvalid)), .debug(.listenBrainzLink(.savedUnreachable))],
-                    "debug: ListenBrainz 页当作已存的 Token 判无效 / 连不上")
+        expectEqual([link("lyrimuse://debug/listenbrainz-link?state=saved-invalid"), link("lyrimuse://debug/listenbrainz-link?state=Saved-Unreachable"),
+                     link("lyrimuse://debug/listenbrainz-link?state=change")],
+                    [.debug(.listenBrainzLink(.savedInvalid)), .debug(.listenBrainzLink(.savedUnreachable)), .debug(.listenBrainzLink(.change))],
+                    "debug: ListenBrainz 页当作已存的 Token 判无效 / 连不上 / 点了「更改 Token…」")
         expectEqual(link("lyrimuse://debug/listenbrainz-link?state=connected") == nil
                     && link("lyrimuse://debug/listenbrainz-link") == nil, true, "debug: ListenBrainz 页状态认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-stats?state=empty"), link("lyrimuse://debug/listenbrainz-stats?state=Stale"),
@@ -2122,6 +2123,7 @@ func runDeepLinkTests() {
             .debug(.listenBrainzLink(nil)), .debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.checking)),
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
             .debug(.listenBrainzLink(.validated)), .debug(.listenBrainzLink(.savedInvalid)), .debug(.listenBrainzLink(.savedUnreachable)),
+            .debug(.listenBrainzLink(.change)),
             .debug(.listenBrainzStats(.empty)), .debug(.listenBrainzStats(.stale)), .debug(.listenBrainzStats(.failed)),
             .debug(.listenBrainzStats(.rateLimited)), .debug(.listenBrainzStats(nil)),
             .debug(.listeningSource(source: "lastfm", lastfm: nil, listenBrainz: nil)),

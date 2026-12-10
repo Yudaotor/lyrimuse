@@ -1,8 +1,8 @@
 import Foundation
 import LyrimuseCore
 
-// 连接 ListenBrainz:Token 草稿校验通过才存、换了 Token 当场撤红标、「更改」从空的开始、断开、Last.fm 拒收提示不推荐 ListenBrainz。
-// 见 12 章决策 113、152。
+// 连接 ListenBrainz:Token 草稿校验通过才存、换了 Token 当场撤红标、「更改」预填已存那把并全选、断开、Last.fm 拒收提示不推荐 ListenBrainz。
+// 见 12 章决策 113、152、166。
 
 private typealias LB = ListenBrainzSubmitStatus
 private typealias P = ListenBrainzLinkPreview
@@ -31,7 +31,7 @@ func runListenBrainzLinkChecks() {
                     "Token 草稿: 校验通过才交出,去掉首尾空白,换了 Token 要撤红标")
         expectEqual(edit.draft.isEmpty && !edit.changing, true, "Token 草稿: 存了就清空草稿、收起")
 
-        edit.beginChange()
+        edit.beginChange(savedToken: token)
         edit.draft = token
         expectEqual(edit.resolve(.valid(user: "alice"), checkedToken: token, savedToken: " \(token) ")?.clearsRejection, false,
                     "Token 草稿: 粘回同一个 Token 不撤红标(引擎拒的就是它)")
@@ -39,13 +39,17 @@ func runListenBrainzLinkChecks() {
         expectEqual(empty.resolve(.valid(user: "alice"), checkedToken: "", savedToken: ""), nil, "Token 草稿: 草稿是空的不交")
     }
 
-    // ---- 「更改」从空的开始,「粘贴」整个换掉,「取消」不动 Token ----
+    // ---- 「更改」预填已存那把,没改动等于没改;「粘贴」整个换掉,「取消」不动 Token ----
     do {
         var edit = ListenBrainzTokenEdit()
         edit.draft = "leftover"
-        edit.beginChange()
-        expectEqual(edit.draft, "", "更改: 输入框清空,粘贴不会接在旧值后面")
+        edit.beginChange(savedToken: " \(token)\n")
+        expectEqual(edit.draft, token, "更改: 输入框预填已存那把(去掉首尾空白)")
         expectEqual(edit.fieldOpen(savedToken: token), true, "更改: 有 Token 也展开")
+        expectEqual(edit.draftUnchanged(savedToken: token) && edit.draftUnchanged(savedToken: "\(token) "), true,
+                    "更改: 预填的草稿等于没改(不校验、不提交)")
+        expectEqual(edit.resolve(.empty, checkedToken: "", savedToken: token), nil, "更改: 没改动不交")
+        expectEqual(ListenBrainzTokenEdit().draftUnchanged(savedToken: ""), false, "更改: 没有已存的 Token 时空草稿不算没改")
         edit.draft = "abc"
         edit.paste("\t\(other) \n")
         expectEqual(edit.draft, other, "粘贴: 整个换掉草稿,去掉首尾空白")
@@ -59,11 +63,37 @@ func runListenBrainzLinkChecks() {
     // ---- 断开 ----
     do {
         var edit = ListenBrainzTokenEdit()
-        edit.beginChange()
+        edit.beginChange(savedToken: token)
         edit.draft = other
         expectEqual(edit.disconnect(), ListenBrainzTokenEdit.Commit(token: "", user: "", clearsRejection: true),
                     "断开: 清掉 Token 和用户名,撤红标")
         expectEqual(edit.draft == "" && edit.fieldOpen(savedToken: ""), true, "断开: 草稿清空、输入框回到没连接的样子")
+    }
+
+    // ---- 全选被点掉后粘贴拼成「旧 + 新」:只留粘进来的那把 ----
+    do {
+        func spliced(_ draft: String, changing: Bool = true) -> (Bool, String) {
+            var edit = ListenBrainzTokenEdit()
+            if changing { edit.beginChange(savedToken: token) }
+            edit.draft = draft
+            let changed = edit.dropSplicedSavedToken(savedToken: token)
+            return (changed, edit.draft)
+        }
+        let mid = token.index(token.startIndex, offsetBy: 10)
+        expectEqual(spliced(token + other).1, other, "拼接: 光标在末尾粘贴,只留新的")
+        expectEqual(spliced(other + token).1, other, "拼接: 光标在开头粘贴,只留新的")
+        expectEqual(spliced(String(token[..<mid]) + other + String(token[mid...])).1, other, "拼接: 光标在中间粘贴,只留新的")
+        expectEqual(spliced(token + "\n\(other) \n").1, other, "拼接: 粘进来的带首尾空白也认")
+        expectEqual(spliced(token + token).1, token, "拼接: 粘回同一把,剩下的就是它(等于没改)")
+        expectEqual(spliced(token + "a").0 || spliced(token + "abc-def").0, false, "拼接: 粘进来的不像一把完整 Token 不动")
+        expectEqual(spliced(other).0 || spliced("").0, false, "拼接: 整个换掉、清空的不动")
+        expectEqual(spliced(token + other, changing: false).0, false, "拼接: 没在改已存的 Token 不动")
+        var noSaved = ListenBrainzTokenEdit()
+        noSaved.draft = token + other
+        expectEqual(noSaved.dropSplicedSavedToken(savedToken: ""), false, "拼接: 没有已存的 Token 不动")
+        expectEqual(ListenBrainzTokenEdit.looksLikeToken(" \(token.uppercased())\n") && !ListenBrainzTokenEdit.looksLikeToken(token + "0")
+                    && !ListenBrainzTokenEdit.looksLikeToken(token.replacingOccurrences(of: "-", with: "")), true,
+                    "拼接: 完整 Token = 36 个字符、带连字符的 UUID")
     }
 
     // ---- 换了 Token 撤掉的那一次被拒不再报,引擎之后再被拒照报 ----
@@ -94,6 +124,9 @@ func runListenBrainzLinkChecks() {
         expectEqual(P.allCases.compactMap(\.savedState), [.invalid, .unreachable], "调试预览: 盖已存 Token 校验结论的两档")
         expectEqual(P(rawValue: "saved-invalid") == .savedInvalid && P(rawValue: "saved-unreachable") == .savedUnreachable, true,
                     "调试预览: 已存 Token 那两档的深链写法")
+        expectEqual(P(rawValue: "change") == .change && !P.change.hidesConnection && P.change.draftState == nil
+                    && P.change.draftPlaceholder == nil && P.change.savedState == nil, true,
+                    "调试预览: 点了「更改 Token…」那一档当作已连接、草稿是已存那把、不盖校验结论")
     }
 
     // ---- 契约:App 侧怎么接 ----
@@ -135,13 +168,26 @@ func runListenBrainzLinkChecks() {
                     "校验通过清红标(契约): 换了 Token 当场撤红标,通知跟着状态文件那份撤")
         expectEqual(sourceHas(apply, "if lbPreview.state == nil {") && sourceHas(apply, "tokenCheck.adopt(token: commit.token, user: commit.user)"), true,
                     "提交入口(契约): 调试预览不写配置;写进去的 Token 已经查过,不再转圈")
-        // 更改清空、粘贴按钮点了才读剪贴板。
+        // 更改预填并全选、拼接修复与没改动不校验、粘贴按钮点了才读剪贴板。
         let row = sourceBody("private var listenBrainzTokenRow: some View", in: tab)
         let headerActions = sourceBody("private var listenBrainzHeaderActions: some View", in: tab)
-        expectEqual(sourceHas(headerActions, "Button(L10n.t(\"更改 Token…\")) { lbTokenEdit.beginChange() }")
-                    && sourceHas(row, "Button(L10n.t(\"粘贴\")) { lbTokenEdit.paste(NSPasteboard.general.string(forType: .string)) }")
+        let selectAll = app("Settings/SecureFieldSelectAll.swift")
+        expectEqual(sourceHas(headerActions, "Button(L10n.t(\"更改 Token…\")) { beginListenBrainzTokenChange() }")
+                    && sourceHas(sourceBody("private func beginListenBrainzTokenChange()", in: tab),
+                                 "lbTokenEdit.beginChange(savedToken: listenBrainzSavedToken)\n lbTokenSelectAllPending = true")
+                    && sourceHas(row, "SecureField(L10n.t(\"账号 Token\"), text: $lbTokenEdit.draft) .labelsHidden() "
+                                 + ".background(SecureFieldSelectAll(pending: $lbTokenSelectAllPending, probe: .listenBrainzToken))")
+                    && sourceHas(sourceBody("fileprivate func selectAll(retries: Int, done: @escaping () -> Void)", in: selectAll),
+                                 "if window.firstResponder !== field.currentEditor() { window.makeFirstResponder(field) }\n field.currentEditor()?.selectAll(nil)"), true,
+                    "更改(契约): 预填已存那把,输入框拿焦点并全选")
+        let draftChanged = sourceBody("private func listenBrainzDraftChanged()", in: tab)
+        expectEqual(sourceHas(draftChanged, "if lbTokenEdit.dropSplicedSavedToken(savedToken: listenBrainzSavedToken) { return }\n guard lbPreview.state == nil else { return }")
+                    && sourceHas(draftChanged, "if lbTokenEdit.draftUnchanged(savedToken: listenBrainzSavedToken) { lbDraftCheck.tokenChanged(\"\") { _ in }\n return }")
+                    && sourceHas(row, ".onSubmit { if lbTokenEdit.draftUnchanged(savedToken: listenBrainzSavedToken) { lbTokenEdit.cancel() } }"), true,
+                    "更改(契约): 拼进来的整把新 Token 只留新的;没改动不校验,回车等于取消")
+        expectEqual(sourceHas(row, "Button(L10n.t(\"粘贴\")) { lbTokenEdit.paste(NSPasteboard.general.string(forType: .string)) }")
                     && sourceCount(tab, "NSPasteboard.general.string(") == 1, true,
-                    "更改 / 粘贴(契约): 更改从空的开始,剪贴板只在点「粘贴」时读")
+                    "粘贴(契约): 整个换掉草稿,剪贴板只在点「粘贴」时读")
         // 断开:确认框里的「断开」才调,页头胶囊旁的「断开…」只开确认框。
         let fields = sourceBody("private var listenBrainzFields: some View", in: tab)
         expectEqual(sourceHas(fields, "Button(L10n.t(\"断开\"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }")

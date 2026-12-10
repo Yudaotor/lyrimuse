@@ -1041,7 +1041,8 @@ enum DebugDeepLinks {
     // MARK: 状态快照
 
     /// debug/state 的 stateFiles.listenBrainz:令牌被拒(界面报的、状态文件那份、调试覆盖、换 Token 时撤掉的那一次)、
-    /// 连没连(已存的配置里有没有 Token、有没有用户名,不带值)、`debug/listenbrainz-link` 此刻的状态。
+    /// 连没连(已存的配置里有没有 Token、有没有用户名,不带值)、`debug/listenbrainz-link` 此刻的状态、
+    /// 「账号 Token」输入框此刻的样子(`tokenField`:在不在、有没有焦点、是否全选、是不是已存那把,不带框里的字)。
     private static func listenBrainzState() -> [String: Any] {
         let watcher = ListenBrainzSubmitStatusWatcher.shared
         let config = ConfigStore.shared
@@ -1051,6 +1052,7 @@ enum DebugDeepLinks {
                 "dismissedSince": watcher.dismissedSince.map { $0 as Any } ?? NSNull(),
                 "configured": config.isListenBrainzConfigured, "readable": config.isListenBrainzReadable,
                 "preview": ListenBrainzLinkPreviewStore.shared.state?.rawValue ?? NSNull(),
+                "tokenField": SecureFieldProbe.listenBrainzToken.snapshot(saved: config.listenbrainzToken),
                 "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull(),
                 "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState(),
                 "sync": [ListenSyncDirection.lastfmToListenBrainz.rawValue: listenSyncState(.lastfmToListenBrainz),

@@ -568,6 +568,8 @@ struct AccountLinkingTab: View {
     @StateObject private var tokenCheck = ListenBrainzTokenCheck()
     /// ListenBrainz「账号 Token」那一行的草稿和它自己的校验:输入框只改草稿,校验通过才写进配置(`applyListenBrainzCommit`)。
     @State private var lbTokenEdit = ListenBrainzTokenEdit()
+    /// 「更改 Token…」之后输入框该拿焦点并全选(`SecureFieldSelectAll` 做完置回 false)。
+    @State private var lbTokenSelectAllPending = false
     @StateObject private var lbDraftCheck = ListenBrainzTokenCheck()
     @State private var showListenBrainzDisconnectConfirm = false
     @ObservedObject private var lbPreview = ListenBrainzLinkPreviewStore.shared
@@ -1178,10 +1180,22 @@ struct AccountLinkingTab: View {
         lbPreview.state?.draftState ?? lbDraftCheck.state
     }
 
-    /// 草稿变了:交给草稿自己的校验。调试预览时不发请求。
+    /// 草稿变了:已存那把里拼进了一整把新 Token 就只留新的(改了草稿会再来一次);跟已存的一样等于没改,不校验;
+    /// 别的交给草稿自己的校验。调试预览时不发请求。见 12 章决策 166。
     private func listenBrainzDraftChanged() {
+        if lbTokenEdit.dropSplicedSavedToken(savedToken: listenBrainzSavedToken) { return }
         guard lbPreview.state == nil else { return }
+        if lbTokenEdit.draftUnchanged(savedToken: listenBrainzSavedToken) {
+            lbDraftCheck.tokenChanged("") { _ in }
+            return
+        }
         lbDraftCheck.tokenChanged(lbTokenEdit.draft) { _ in }
+    }
+
+    /// 「更改 Token…」:输入框预填已存那把,拿焦点并全选,粘贴整个换掉。
+    private func beginListenBrainzTokenChange() {
+        lbTokenEdit.beginChange(savedToken: listenBrainzSavedToken)
+        lbTokenSelectAllPending = true
     }
 
     /// 草稿的校验结论到了:有效、且校验的就是眼下的草稿才写进配置,无效、连不上的不存,原来那个 Token 照用
@@ -1207,9 +1221,12 @@ struct AccountLinkingTab: View {
     private func applyListenBrainzPreview() {
         let preview = lbPreview.state
         var edit = ListenBrainzTokenEdit()
-        if let preview, !preview.hidesConnection, preview.draftPlaceholder != nil { edit.beginChange() }
+        if let preview, !preview.hidesConnection, preview.draftPlaceholder != nil || preview == .change {
+            edit.beginChange(savedToken: listenBrainzSavedToken)
+        }
         edit.paste(preview?.draftPlaceholder)
         lbTokenEdit = edit
+        if preview == .change { lbTokenSelectAllPending = true }
         if preview == .validated {
             listenBrainzDraftResolved(.valid(user: config.listenbrainzUser.isEmpty ? "preview" : config.listenbrainzUser),
                                       checkedToken: lbTokenEdit.draft)
@@ -1258,12 +1275,16 @@ struct AccountLinkingTab: View {
     }
 
     /// 「账号 Token」那一行,只在没连接、或点了页头「更改 Token…」时有:输入框只改草稿,旁边「粘贴」(点了才读剪贴板:App 自己去读
-    /// 会弹系统的粘贴板隐私确认),已有 Token 时还有「取消」。
+    /// 会弹系统的粘贴板隐私确认),已有 Token 时还有「取消」。草稿没改动时按回车等于「取消」。
     private var listenBrainzTokenRow: some View {
         HStack {
             Text(L10n.t("账号 Token")).fixedSize()
             SecureField(L10n.t("账号 Token"), text: $lbTokenEdit.draft)
                 .labelsHidden()
+                .background(SecureFieldSelectAll(pending: $lbTokenSelectAllPending, probe: .listenBrainzToken))
+                .onSubmit {
+                    if lbTokenEdit.draftUnchanged(savedToken: listenBrainzSavedToken) { lbTokenEdit.cancel() }
+                }
                 .settingsGlassTextField()
             Group {
                 Button(L10n.t("粘贴")) { lbTokenEdit.paste(NSPasteboard.general.string(forType: .string)) }
@@ -1279,7 +1300,7 @@ struct AccountLinkingTab: View {
     /// 连着账号、没在改 Token 时页头胶囊旁的动作:「更改 Token…」展开卡里的输入框,「断开…」走确认框。
     private var listenBrainzHeaderActions: some View {
         HStack(spacing: 8) {
-            Button(L10n.t("更改 Token…")) { lbTokenEdit.beginChange() }
+            Button(L10n.t("更改 Token…")) { beginListenBrainzTokenChange() }
             Button(L10n.t("断开…")) { showListenBrainzDisconnectConfirm = true }
         }
         .lineLimit(1)
