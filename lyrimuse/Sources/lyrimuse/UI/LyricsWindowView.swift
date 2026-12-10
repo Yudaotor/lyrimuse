@@ -682,6 +682,10 @@ private final class LyricsWindowController: ObservableObject {
     /// 用户亲手挪过、拉过窗口:下一次落盘照写,借屏就此作罢。判据是 willMove,或者 didMove / didResize
     /// 发出时鼠标左键按着;程序自己的 setFrame 不发 willMove,系统在拔屏时搬窗口也不会按着鼠标。
     private var userRepositioned = false
+    /// 启动恢复摆好的完整 frame 和落定期的截止时刻:这期间窗口被挪离记的那块屏就送回去(见 resettleIfDisplaced)。
+    private var settleHome: NSRect?
+    private var settleDeadline: Date?
+    private static let settleDuration: TimeInterval = 5
     private var willMoveObserver: NSObjectProtocol?
     private var screenParametersObserver: NSObjectProtocol?
     /// 迷你面板置顶时的抬层(`pinnedLevel(of:)`):无边框全屏层级和迷你「全屏时隐藏」存订阅收到的值(willSet 坑),
@@ -733,6 +737,7 @@ private final class LyricsWindowController: ObservableObject {
         guard let window, !isActive, !isNativeFullScreen, !isNativeFullScreenTransition else { return }
         // 窗口还没真正上屏时 frame 可能是 SwiftUI 给的中间值,不足为据。
         guard window.isVisible else { return }
+        if resettleIfDisplaced(window) { return }
         // 先对账再写:拔屏时系统挪窗口的 didMove 可能比屏幕变化的通知先到。用户亲手挪过就以它为准。
         if userRepositioned {
             userRepositioned = false
@@ -773,6 +778,8 @@ private final class LyricsWindowController: ObservableObject {
     private func restorePersistedFrame(_ window: NSWindow) -> Bool {
         guard let frame = Self.restoredFullFrame() else { return false }
         window.setFrame(frame, display: false)
+        settleHome = frame
+        settleDeadline = Date().addingTimeInterval(Self.settleDuration)
         // 系统自己也按场景 id 存了一份 frame(`NSWindow Frame lyrics-window`),而且在我们恢复之后才
         // 套用 —— 它不分迷你与否,迷你期间照存。不改写它的话,完整布局打开时窗口会先被我们摆成完整
         // 尺寸、再被它摆回迷你尺寸,成了一扇迷你大小的完整布局窗(07 章决策 88)。
@@ -791,6 +798,27 @@ private final class LyricsWindowController: ObservableObject {
               let id = defaults.string(forKey: screenKey),
               let screen = ScreenIdentity.screen(withID: id) else { return nil }
         return WindowFrameFit.clamp(saved, into: WindowFrameFit.reachableFrame(screen: screen.frame, visible: screen.visibleFrame))
+    }
+
+    /// 落定期里窗口被挪离了记的那块屏(不是用户挪的,记的屏还接着):摆回启动恢复的 frame,返回 true。
+    /// 用户挪过、过了截止时刻、进了迷你,落定期就结束。
+    @discardableResult
+    private func resettleIfDisplaced(_ window: NSWindow) -> Bool {
+        guard let home = settleHome, let deadline = settleDeadline else { return false }
+        guard !userRepositioned, !isMini, Date() < deadline else {
+            settleHome = nil
+            settleDeadline = nil
+            return false
+        }
+        let connected = Set(NSScreen.screens.compactMap { ScreenIdentity.id(of: $0) })
+        guard WindowScreenAffinity.shouldResettle(
+            savedScreenID: UserDefaults.standard.string(forKey: Self.screenKey),
+            windowScreenID: window.screen.flatMap { ScreenIdentity.id(of: $0) },
+            connected: connected, userMoved: userRepositioned) else { return false }
+        persistFrameTask?.cancel()
+        persistFrameTask = nil
+        window.setFrame(home, display: true)
+        return true
     }
 
     /// 屏幕变了(插拔、改分辨率),或者要落盘之前:窗口跟盘上记的那块屏对一次账。迷你、完整各认各的键,
@@ -1179,6 +1207,8 @@ private final class LyricsWindowController: ObservableObject {
         // 换了一扇窗(完整和迷你互切):借屏按新窗口那组键重新判,下一次落盘或屏幕变化时再对账。
         isBorrowingScreen = false
         userRepositioned = false
+        settleHome = nil
+        settleDeadline = nil
         // 迷你面板挂上来就是迷你形态,默认置顶;不进窗口菜单、不恢复完整尺寸的 frame、不再按「上次是迷你」切(07 章决策 133)。
         let isMiniPanel = window is LyricsMiniPanel
         if isMiniPanel {
@@ -1250,8 +1280,10 @@ private final class LyricsWindowController: ObservableObject {
         // 产生这两个通知 —— 分开挂只会写两遍。
         let persist: @Sendable (Notification) -> Void = { [weak self] _ in
             MainActor.assumeIsolated {
-                if NSEvent.pressedMouseButtons & 1 != 0 { self?.userRepositioned = true }
-                self?.schedulePersistFrame()
+                guard let self else { return }
+                if NSEvent.pressedMouseButtons & 1 != 0 { self.userRepositioned = true }
+                if let window = self.window, self.resettleIfDisplaced(window) { return }
+                self.schedulePersistFrame()
             }
         }
         frameObserver = NotificationCenter.default.addObserver(

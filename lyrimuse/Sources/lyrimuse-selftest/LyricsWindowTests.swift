@@ -1729,6 +1729,38 @@ func runLyricsWindowTests() {
                     .keep, "借屏: 已经在借屏、屏还没回来 → 不动")
         expectEqual(WindowScreenAffinity.onScreensChanged(savedScreenID: "外接", connected: both, borrowing: true),
                     .returnHome, "借屏: 记的屏插回来了 → 送回去")
+        expectEqual(WindowScreenAffinity.shouldResettle(savedScreenID: "外接", windowScreenID: "内建", connected: both,
+                                                        userMoved: false),
+                    true, "落定期: 记的屏接着、窗口被挪到别的屏 → 送回去")
+        expectEqual(WindowScreenAffinity.shouldResettle(savedScreenID: "外接", windowScreenID: "外接", connected: both,
+                                                        userMoved: false),
+                    false, "落定期: 窗口就在记的屏上 → 不动")
+        expectEqual(WindowScreenAffinity.shouldResettle(savedScreenID: "外接", windowScreenID: "内建", connected: both,
+                                                        userMoved: true),
+                    false, "落定期: 用户亲手挪的 → 不动")
+        expectEqual(WindowScreenAffinity.shouldResettle(savedScreenID: "外接", windowScreenID: "内建", connected: builtin,
+                                                        userMoved: false),
+                    false, "落定期: 记的屏不在 → 交给借屏")
+        expectEqual(WindowScreenAffinity.shouldResettle(savedScreenID: nil, windowScreenID: "内建", connected: builtin,
+                                                        userMoved: false),
+                    false, "落定期: 没存过位置不管")
+        expectEqual(WindowScreenAffinity.shouldResettle(savedScreenID: "外接", windowScreenID: nil, connected: both,
+                                                        userMoved: false),
+                    true, "落定期: 窗口所在屏认不出、记的屏接着 → 送回去")
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/UI/LyricsWindowView.swift"),
+                                  encoding: .utf8)) ?? ""
+        let restore = sourceBody("private func restorePersistedFrame(_ window: NSWindow) -> Bool", in: source)
+        expectEqual(sourceHas(restore, "window.setFrame(frame, display: false)\n settleHome = frame"), true,
+                    "落定期(契约): 启动恢复摆好位置就开落定期")
+        let persist = sourceBody("private func persistFrame()", in: source)
+        expectEqual(sourceHas(persist, "if resettleIfDisplaced(window) { return }\n // 先对账再写"), true,
+                    "落定期(契约): 落盘之前先过落定期,被挪走的位置不写盘")
+        let manager = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/LyricsManager/LyricsManagerView.swift"),
+                                   encoding: .utf8)) ?? ""
+        let managerPersist = sourceBody("private func persistFrame()", in: manager)
+        expectEqual(sourceHas(managerPersist, "reconcileScreens(window)\n guard !isBorrowingScreen else { return }"), true,
+                    "借屏(契约): 歌词管理落盘前同样对账,拔屏时系统搬的位置不写盘")
     }
 
     // MARK: - 窗口位置恢复

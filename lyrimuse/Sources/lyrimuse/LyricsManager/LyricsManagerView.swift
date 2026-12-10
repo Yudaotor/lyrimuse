@@ -456,6 +456,12 @@ private final class LyricsManagerWindowFramePersistence: ObservableObject {
     private var keyObservers: [NSObjectProtocol] = []
     private var firstResponderObservation: NSKeyValueObservation?
     private var persistFrameTask: Task<Void, Never>?
+    /// 记的那块屏不在了,窗口在别的屏上借住:这期间不写盘,那块屏回来就送回去。规则同歌词窗口(07 章决策 145)。
+    private var isBorrowingScreen = false
+    /// 用户亲手挪过、拉过窗口(willMove,或 didMove / didResize 时鼠标左键按着):下一次落盘照写,借屏作罢。
+    private var userRepositioned = false
+    private var willMoveObserver: NSObjectProtocol?
+    private var screenParametersObserver: NSObjectProtocol?
 
     /// 列表此刻有没有键盘焦点:窗口是主窗口,第一响应者是那张表格。这时选中行铺实心强调色,行里彩色的字要换成白字那一套。
     /// `.inset` 样式的列表里 backgroundProminence 不跟着变,所以看 AppKit 自己的状态。
@@ -466,6 +472,8 @@ private final class LyricsManagerWindowFramePersistence: ObservableObject {
     func attach(_ window: NSWindow) {
         guard self.window !== window else { return }
         self.window = window
+        isBorrowingScreen = false
+        userRepositioned = false
         // 先恢复再挂观察者:顺序反过来的话,恢复这一次 setFrame 会立刻触发 didMove/
         // didResize、把刚读出来的值原样再写一遍(无害但没意义),更糟的是恢复失败
         // (屏幕不在了)时会把系统摆的那个默认位置当成用户意图存下来。
@@ -487,12 +495,31 @@ private final class LyricsManagerWindowFramePersistence: ObservableObject {
         // didMove 和 didResize 合用一个回调:两者要存的东西完全一样,而拖动窗口边角同时
         // 产生这两个通知,分开挂只会写两遍。
         let persist: @Sendable (Notification) -> Void = { [weak self] _ in
-            MainActor.assumeIsolated { self?.schedulePersistFrame() }
+            MainActor.assumeIsolated {
+                if NSEvent.pressedMouseButtons & 1 != 0 { self?.userRepositioned = true }
+                self?.schedulePersistFrame()
+            }
         }
         frameObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didMoveNotification, object: window, queue: .main, using: persist)
         resizeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didResizeNotification, object: window, queue: .main, using: persist)
+        if let willMoveObserver { NotificationCenter.default.removeObserver(willMoveObserver) }
+        willMoveObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willMoveNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.userRepositioned = true }
+        }
+        if screenParametersObserver == nil {
+            screenParametersObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self, let window = self.window, window.isVisible else { return }
+                    self.reconcileScreens(window)
+                }
+            }
+        }
         observeListFocus(window)
     }
 
@@ -562,6 +589,14 @@ private final class LyricsManagerWindowFramePersistence: ObservableObject {
     private func persistFrame() {
         // 窗口还没真正上屏时 frame 可能是 SwiftUI 给的中间值,不足为据。
         guard let window, window.isVisible else { return }
+        // 先对账再写:拔屏时系统挪窗口的 didMove 比屏幕变化的通知先到。用户亲手挪过就以它为准。
+        if userRepositioned {
+            userRepositioned = false
+            isBorrowingScreen = false
+        } else {
+            reconcileScreens(window)
+            guard !isBorrowingScreen else { return }
+        }
         let defaults = UserDefaults.standard
         defaults.set(NSStringFromRect(window.frame), forKey: Self.frameKey)
         // 屏幕认不出来(极少数情况 window.screen 为 nil)时把旧值清掉,而不是留一个跟
@@ -575,19 +610,38 @@ private final class LyricsManagerWindowFramePersistence: ObservableObject {
 
     @discardableResult
     private func restorePersistedFrame(_ window: NSWindow) -> Bool {
-        let defaults = UserDefaults.standard
-        guard let raw = defaults.string(forKey: Self.frameKey) else { return false }
-        let saved = NSRectFromString(raw)
-        guard saved.width > 0, saved.height > 0 else { return false }
-        // 认屏幕:存过 ID 就必须那块屏还在。不在 = 用户换了显示器配置,旧坐标没有
-        // 任何意义。
-        guard let id = defaults.string(forKey: Self.screenKey),
-              let screen = ScreenIdentity.screen(withID: id) else { return false }
-        // 夹进那块屏能待的范围(`WindowFrameFit.reachableFrame`)。存的时候屏幕分辨率可能跟现在不同
-        // (接同一块屏但改了缩放),不夹的话窗口会有一部分挂在屏幕外。
-        let reachable = WindowFrameFit.reachableFrame(screen: screen.frame, visible: screen.visibleFrame)
-        window.setFrame(WindowFrameFit.clamp(saved, into: reachable), display: false)
+        guard let frame = Self.restoredFrame() else { return false }
+        window.setFrame(frame, display: false)
         return true
+    }
+
+    /// 存的 frame 摆回去该在哪。认屏幕:存过 ID 就必须那块屏还在,不在 = 显示器配置换了,旧坐标没有意义,返回 nil。
+    /// 夹进那块屏能待的范围(`WindowFrameFit.reachableFrame`):存的时候分辨率 / 缩放可能跟现在不同,不夹会有一截挂在屏幕外。
+    private static func restoredFrame() -> NSRect? {
+        let defaults = UserDefaults.standard
+        guard let raw = defaults.string(forKey: frameKey) else { return nil }
+        let saved = NSRectFromString(raw)
+        guard saved.width > 0, saved.height > 0,
+              let id = defaults.string(forKey: screenKey),
+              let screen = ScreenIdentity.screen(withID: id) else { return nil }
+        return WindowFrameFit.clamp(saved, into: WindowFrameFit.reachableFrame(screen: screen.frame, visible: screen.visibleFrame))
+    }
+
+    /// 屏幕变了(插拔、改分辨率),或者要落盘之前:窗口跟盘上记的那块屏对一次账(判断在 `WindowScreenAffinity`)。
+    private func reconcileScreens(_ window: NSWindow) {
+        let connected = Set(NSScreen.screens.compactMap { ScreenIdentity.id(of: $0) })
+        switch WindowScreenAffinity.onScreensChanged(savedScreenID: UserDefaults.standard.string(forKey: Self.screenKey),
+                                                     connected: connected, borrowing: isBorrowingScreen) {
+        case .keep:
+            break
+        case .startBorrowing:
+            isBorrowingScreen = true
+            persistFrameTask?.cancel()
+            persistFrameTask = nil
+        case .returnHome:
+            isBorrowingScreen = false
+            if let home = Self.restoredFrame(), home != window.frame { window.setFrame(home, display: true) }
+        }
     }
 }
 

@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -123,5 +124,63 @@ func TestYtmRsUpcomingReadsDataDir(t *testing.T) {
 	}
 	if _, ok := ytmRsUpcoming("Kenny Loggins", "Footloose (Official Video)", 5); ok {
 		t.Error("app.ron without a session must fall back")
+	}
+}
+
+// 只对 MV(music_video)换歌曲版,而且要「显示视频」关着(ytm-rs allows_song_versions);上传的视频照自己的名字放、照常预取。
+func TestYtmRsUpcomingSkipsOnlyMusicVideosPlayedAsSongs(t *testing.T) {
+	raw := strings.Replace(ytmRsTestRON(ytmRsTestSession, "off", "1"), "\n}", "\n    \"show_video\": \"1\",\n}", 1)
+	s, ok := ytmRsParseSettings(raw)
+	if !ok || !s.showVideo {
+		t.Fatalf("show_video not read: %+v ok=%v", s, ok)
+	}
+	if got, _ := ytmRsUpcomingFrom(s, "Kenny Loggins", "Footloose (Official Video)", 5); len(got) != 3 || got[1].title != "Take On Me" {
+		t.Errorf("show_video on: music videos play as themselves, got %+v", got)
+	}
+	s.showVideo = false
+	s.session.Queue[2].MusicVideo = false
+	if got, _ := ytmRsUpcomingFrom(s, "Kenny Loggins", "Footloose (Official Video)", 5); len(got) != 3 || got[1].title != "Take On Me" {
+		t.Errorf("an uploaded video (video, not music_video) must be prefetched, got %+v", got)
+	}
+	s.session.Queue[2].MusicVideo = true
+	if got, _ := ytmRsUpcomingFrom(s, "Kenny Loggins", "Footloose (Official Video)", 5); len(got) != 2 {
+		t.Errorf("music video played as its song version must be skipped, got %+v", got)
+	}
+}
+
+// 快照只存当前前 50、后 150 首:被截过时第一格不是真开头、最后一格不是真末尾,列表循环停在末尾不接回。
+func TestYtmRsUpcomingRepeatAllOnlyWrapsWholeQueue(t *testing.T) {
+	build := func(size int) ytmRsSettings {
+		q := make([]ytmRsTrack, size)
+		for i := range q {
+			q[i] = ytmRsTrack{Title: "Song " + strconv.Itoa(i), Artists: []struct {
+				Name string `json:"name"`
+			}{{Name: "Band"}}}
+		}
+		last := size - 1
+		return ytmRsSettings{session: ytmRsSession{Queue: q, Index: &last}, repeat: "all"}
+	}
+	// 当前这首在最后一格:记的序号 49(从真开头存起)接回开头,50 起(前面被截过)停在末尾。
+	if got, ok := ytmRsUpcomingFrom(build(50), "Band", "Song 49", 3); !ok || len(got) != 3 || got[0].title != "Song 0" {
+		t.Errorf("index 49 at the end: wraps to the real start, got %+v ok=%v", got, ok)
+	}
+	if got, ok := ytmRsUpcomingFrom(build(51), "Band", "Song 50", 3); !ok || len(got) != 0 {
+		t.Errorf("index 50 at the end: the first saved song is not the real start, got %+v ok=%v", got, ok)
+	}
+	idx := func(i int) *int { return &i }
+	for _, c := range []struct {
+		size  int
+		index *int
+		whole bool
+	}{
+		{size: 199, index: idx(49), whole: true},
+		{size: 200, index: idx(49), whole: false},
+		{size: 10, index: idx(0), whole: true},
+		{size: 10, index: nil, whole: false},
+		{size: 10, index: idx(10), whole: false},
+	} {
+		if got := ytmRsSavedWhole(ytmRsSession{Index: c.index}, c.size); got != c.whole {
+			t.Errorf("ytmRsSavedWhole(size %d, index %v) = %v, want %v", c.size, c.index, got, c.whole)
+		}
 	}
 }

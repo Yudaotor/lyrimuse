@@ -113,7 +113,7 @@ func runYtmRsTests() {
         expectEqual([LocalPlaybackSource.resumeReadingNeverLeads(bundleID: ytm),
                      LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: ytm),
                      LocalPlaybackSource.snapsToReportedPosition(bundleID: ytm)], [true, false, true],
-                    "ytm-rs: 开着暂停淡出,恢复锚点比暂停帧多出淡出那一截且是准的,不封顶;报的时长是整秒,不按连续性估自然切歌;"
+                    "ytm-rs: 开着暂停淡出,恢复锚点比暂停帧多出淡出那一截且是准的,不封顶;换歌锚点晚半秒,按连续性估出负数,不估自然切歌(晚的那截交开播锚点那道);"
                         + "挪过的开播锚点跟换会话那一拍起的表差在伺服门槛以下,偏差过线直接对齐")
     }
 

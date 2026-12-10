@@ -154,7 +154,7 @@ func upcomingFromQueue(artist, title, album, bundleID string, durationSecs float
 		// 「播客」放的全是播客单集,App 整个当没在放音乐、不写播放状态,走不到这里;真走到也没有可预取的歌,不退回同专辑预取。
 		return nil, true
 	case ytmRsBundleID:
-		// 读它设置文件里的会话快照(ytmrsqueue.go;最多晚 30 秒,当前这首对不上就退回同专辑预取)。
+		// 读它设置文件里的会话快照(ytmrsqueue.go;窗口在后台时可能几小时不更新,当前这首对不上就退回同专辑预取)。
 		return ytmRsUpcoming(artist, title, n)
 	}
 	return browserUpcoming(artist, title, bundleID, durationSecs, n)
