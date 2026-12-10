@@ -66,8 +66,14 @@ extension FeatureSettingsStore {
             ("listenBrainzWriteMode", listenBrainzWriteMode),
             ("networkProxy", networkProxy),
             ("networkProxyServer", networkProxyServer),
+            ("listenSyncAutoLastfmToListenBrainzSince", effectiveListenSyncAutoLastfmToListenBrainz),
+            ("listenSyncAutoListenBrainzToLastfmSince", effectiveListenSyncAutoListenBrainzToLastfm),
         ]
     }
+
+    /// 自动同步只比开没开,打开的那一刻不进比较。
+    var effectiveListenSyncAutoLastfmToListenBrainz: Bool { listenSyncAutoLastfmToListenBrainzSince > 0 }
+    var effectiveListenSyncAutoListenBrainzToLastfm: Bool { listenSyncAutoListenBrainzToLastfmSince > 0 }
 
     /// 顺序表里去掉自定义歌词来源那几项:排没排它们不进「改过默认值的设置」的比较,同 lyric_plugins(telemetryExcludedSettings)。
     var effectiveBuiltinLyricsPriorityOrder: [LyricsPriorityEntry] { lyricsPriorityOrder.filter { $0.pluginID == nil } }

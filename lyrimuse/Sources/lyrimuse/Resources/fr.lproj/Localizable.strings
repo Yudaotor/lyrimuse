@@ -238,6 +238,7 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz a confirmé cette écoute";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz est connecté à Spotify et importe ses écoutes ; excluez Spotify ici";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz importe depuis Last.fm : chaque morceau est enregistré deux fois";
+"ListenBrainz 网站正从 Last.fm 导入" = "ListenBrainz importe depuis Last.fm";
 "ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz importe depuis Last.fm : la synchronisation est en pause";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse : confiez vos paroles à la Muse";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (recherché via YouTube Music)";
@@ -395,6 +396,7 @@
 "上次保存：%@" = "Dernier enregistrement : %@";
 "上次刷新失败，当前显示 %@ 的内容" = "Échec de la dernière actualisation : contenu de %@ affiché";
 "上次刷新：%@" = "Dernière actualisation : %@";
+"上次同步：%@" = "Dernière synchronisation : %@";
 "上次已保存但未应用的内容已另存为「%@」" = "La copie enregistrée mais non appliquée a été conservée sous « %@ »";
 "上次播放 · %@" = "Dernière lecture · %@";
 "上次收听" = "Dernière écoute";
@@ -537,6 +539,7 @@
 "仅含署名行，无正文" = "Crédits seuls, sans paroles";
 "仅在 Last.fm 上的收听" = "Écoutes uniquement sur Last.fm";
 "仅在 ListenBrainz 上的收听" = "Écoutes uniquement sur ListenBrainz";
+"仅在 ListenBrainz 上的收听会每小时自动添加到 Last.fm，添加后无法删除" = "Les écoutes présentes uniquement sur ListenBrainz seront ajoutées à Last.fm toutes les heures. Une fois ajoutées, elles ne peuvent pas être supprimées";
 "仅在播放和搜索歌词时使用" = "Seulement pendant la lecture et la recherche de paroles";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Requis uniquement si la sécurité du bot active « Vérification de signature » : les messages arrivent aussi sans";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Requis uniquement si la sécurité du bot active « Signature » ; laissez vide pour traiter comme non signé";
@@ -1419,6 +1422,7 @@
 "已显示菜单栏歌词" = "Paroles de la barre des menus affichées";
 "已显示译文" = "Traduction affichée";
 "已显示读音" = "Romanisation affichée";
+"已暂停：%@" = "En pause : %@";
 "已暂停：Token 已失效，更换 Token 后自动补发" = "En pause : jeton refusé. Les écoutes en attente seront envoyées après le changement de jeton";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "En pause : l’API Key intégrée requiert Pro. Les scrobbles en attente seront envoyés après le passage à Pro";
 "已暂停：授权失效，重新连接后恢复" = "En pause : autorisation révoquée. Reconnectez-vous pour reprendre";
@@ -1531,6 +1535,7 @@
 "延后" = "Retarder";
 "延后 %@ 秒显示" = "Afficher %@ s plus tard";
 "建议" = "Suggestions";
+"开启" = "Activer";
 "开启「自动识别」时，将识别所有已知和已信任的播放器，上方的勾选暂不生效。如只需识别部分播放器，请取消勾选此项。" = "« Détection auto » reconnaît tous les lecteurs connus et de confiance : les cases ci-dessus sont sans effet pour l’instant. Décochez-la pour ne reconnaître que ceux que vous choisissez";
 "开启全部" = "Tout activer";
 "开启动态封面" = "Activer l’illustration animée";
@@ -1847,6 +1852,7 @@
 "播放进度" = "Position de lecture";
 "收听仅记录在本机，可随时补交" = "Les écoutes restent sur ce Mac et peuvent être rattrapées à tout moment";
 "收听历史" = "Historique d’écoute";
+"收听同步已暂停：%@" = "Synchronisation des écoutes en pause : %@";
 "收听提交失败，%@ 首待重发" = "Échec de l’envoi : %@ écoutes en attente de renvoi";
 "收听提交失败，%@ 首待重发#one" = "Échec de l’envoi : %@ écoute en attente de renvoi";
 "收听时段" = "Heures d’écoute";
@@ -2173,6 +2179,7 @@
 "服务的响应格式不符合脚本预期" = "La réponse du service n’a pas le format attendu par le script";
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Les apps non listées ici sont proposées une fois détectées. Elles ne sont pas prises en charge spécifiquement : la compatibilité n’est pas garantie et certaines fonctions peuvent être indisponibles";
 "未加密连接" = "Connexion non chiffrée";
+"未勾选要同步的来源" = "Aucune source à synchroniser n’est cochée";
 "未发现无效记录" = "Aucune entrée non valide";
 "未启用" = "Non activé";
 "未启用的来源" = "Sources désactivées";
@@ -2584,6 +2591,7 @@
 "每天 %@ 推送当天的报告" = "Envoyé chaque jour à %@ avec les écoutes du jour";
 "每天检查一次新版本" = "Recherche une nouvelle version une fois par jour";
 "每天检查一次，发现新版本后由你决定是否更新" = "Vérifie une fois par jour ; si une nouvelle version existe, vous décidez de l’installer ou non";
+"每小时同步一次开启后的收听" = "Synchronise toutes les heures les écoutes faites après l’activation";
 "每小时额度" = "quota horaire";
 "每年 1 月 1 日 %@ 推送上一年的小结" = "Envoyé le 1er janvier à %@ avec le récap de l’année dernière";
 "每按一次调整的幅度" = "Écart par appui";
@@ -3009,6 +3017,8 @@
 "自动匹配正在进行，可在左下角查看进度" = "Association automatique en cours ; progression en bas à gauche";
 "自动匹配的歌词与当前条目同步：更换歌词时一并更新，手动修改也会同步" = "Les paroles associées automatiquement restent synchronisées avec l’entrée actuelle : remplacements et modifications manuelles s’appliquent aux deux";
 "自动匹配缺失歌词" = "Associer les paroles manquantes";
+"自动同步" = "Synchroniser automatiquement";
+"自动同步到 Last.fm？" = "Synchroniser automatiquement vers Last.fm ?";
 "自动备份失败，为避免数据无法恢复，本次未执行删除。请检查磁盘空间和配置文件夹的写入权限后重试" = "La sauvegarde automatique a échoué : rien n’a été supprimé, pour que tout reste récupérable. Vérifiez l’espace disque et l’accès en écriture au dossier de configuration, puis réessayez";
 "自动备份失败，为避免数据无法恢复，本次未执行导入。请检查磁盘空间和配置文件夹的写入权限后重试" = "La sauvegarde automatique a échoué ; rien n’a été importé pour que vos données restent récupérables. Vérifiez l’espace disque et l’accès en écriture au dossier de configuration, puis réessayez";
 "自动对齐" = "Alignement auto";

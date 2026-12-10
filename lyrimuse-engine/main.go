@@ -522,6 +522,8 @@ func main() {
 	lfmRetryPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-retry.json")
 	// 已收下的收听(lastfmscrobbled.go),设置页「最近记录」在只读请求用不了时列它。补交子命令写同一个文件。
 	lastfmScrobbledPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-scrobbled.json")
+	// 收听同步的防回流台账(listensync.go):sync-listens 子命令写,桥接转发前读,同步搬过去的不再转。
+	listenSyncLedgerPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-listen-sync.json")
 	lastfmStatusPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-status.json")
 	clearLegacyLastfmReadStatus()
 	// 各把 Last.fm key 最近的结论(自己的 / 内置的),App 读它挑 key、显示内置 key 的状态(lastfmkeystate.go)。

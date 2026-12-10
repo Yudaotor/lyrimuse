@@ -3618,7 +3618,7 @@ func runLastfmTests() {
                      #"case .readsNeedPro: return L10n.t("统计类功能已暂停，Scrobble 照常")"#].allSatisfy { sourceHas(message, $0) }, true,
                     "侧栏提示(契约): 每种一句,先说是哪种问题,再说 Scrobble 怎样了")
         let store = sourceBody("final class LastfmAccountAlertStore: ObservableObject {", in: suggestions)
-        expectEqual(sourceHas(store, "readsBlocked: LastfmStatsService.shared.keyRejected)")
+        expectEqual(sourceHas(store, "readsBlocked: LastfmStatsService.shared.keyRejected,")
                     && sourceHas(store, "scrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble,")
                     && sourceHas(store, "scrobbleBacklog: LastfmRetryQueue.backlog(LastfmMirrorStatusWatcher.shared.retryQueue,")
                     && sourceHas(store, "watcher.$retryQueue.map")

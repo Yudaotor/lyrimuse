@@ -15,6 +15,9 @@ import (
 // 「从 Last.fm 同步」「从 ListenBrainz 同步」调的一次性子命令,形态同 backfill-listenbrainz:stdout 只输出一行 JSON(listenSyncOutcome),
 // stderr 留给日志。-sources 是 lb2lfm 按来源分组时勾选了的组键(逗号分隔),没给就一组都不交。
 //
+// -auto 是自动同步的一轮(listensyncauto.go):-since 给打开自动同步的那一刻,-interval 给两轮的间隔(秒,缺省 1 小时,只在本机验证时
+// 调短);没到下一轮就回 skipped,不联网。
+//
 // 本机验证:-api-root / -user 指到假 ListenBrainz(令牌经环境变量 LISTENBRAINZ_TOKEN 给),-lastfm-root / -lastfm-user 指到假 Last.fm
 // (写入用一套假凭据)。指了任一个假服务器时台账、进度写进 *-debug 那两份文件,Last.fm 的 key 结论、已收下清单、编目结论都不落盘,
 // 不碰真实的那几份。
@@ -29,6 +32,8 @@ func runSyncListensCLI(args []string) {
 	user := fs.String("user", "", "ListenBrainz user name to use instead of the configured one")
 	lastfmRoot := fs.String("lastfm-root", "", "Last.fm API root to use instead of the real one (local verification only)")
 	lastfmUser := fs.String("lastfm-user", "", "Last.fm user name to use with -lastfm-root")
+	auto := fs.Bool("auto", false, "one round of automatic sync: -since is when it was turned on; skipped until the next round is due")
+	interval := fs.Int("interval", 0, "with -auto, seconds between rounds (default: one hour)")
 	timeoutSecs := fs.Int("timeout", 1200, "overall timeout in seconds")
 	_ = fs.Parse(args)
 	ctx, cancel := backfillCLIContext(time.Duration(*timeoutSecs) * time.Second)
@@ -38,6 +43,13 @@ func runSyncListensCLI(args []string) {
 	if *dir != listenSyncLFMToLB && *dir != listenSyncLBToLFM {
 		emit(listenSyncOutcome{Dir: *dir, AbortedReason: "invalid -dir"})
 		return
+	}
+	if *auto && *since <= 0 {
+		emit(listenSyncOutcome{Dir: *dir, AbortedReason: "-auto needs -since"})
+		return
+	}
+	if *auto {
+		*dryRun = false
 	}
 	cfgDir := configDir()
 	if cfgDir == "" {
@@ -106,7 +118,11 @@ func runSyncListensCLI(args []string) {
 			selected[k] = true
 		}
 	}
-	emit(runListenSync(ctx, t, listenSyncOptions{Dir: *dir, DryRun: *dryRun, List: *list, Sources: selected, Since: *since}))
+	o := listenSyncOptions{Dir: *dir, DryRun: *dryRun, List: *list, Sources: selected, Since: *since}
+	if *auto {
+		o.Auto, o.EnabledAt, o.Interval = true, *since, listenSyncAutoIntervalOr(*interval)
+	}
+	emit(runListenSync(ctx, t, o))
 }
 
 // listenSyncDebugLastfmKey:对着本机假 Last.fm 时用的 key / secret / session,不带真实凭据出去。

@@ -201,6 +201,7 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz đã xác nhận lượt phát này";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz đã kết nối Spotify và tự nhập lượt nghe; có thể loại trừ Spotify tại đây";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz đang nhập từ Last.fm nên mỗi bài hát bị ghi hai lần";
+"ListenBrainz 网站正从 Last.fm 导入" = "ListenBrainz đang nhập từ Last.fm";
 "ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz đang nhập từ Last.fm nên đã tạm dừng đồng bộ";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: trao lời ca cho nàng thơ";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (tìm qua YouTube Music)";
@@ -357,6 +358,7 @@
 "上次保存：%@" = "Lưu lần cuối lúc %@";
 "上次刷新失败，当前显示 %@ 的内容" = "Lần làm mới trước không thành công, đang hiển thị nội dung lúc %@";
 "上次刷新：%@" = "Làm mới lần cuối: %@";
+"上次同步：%@" = "Lần đồng bộ gần nhất: %@";
 "上次已保存但未应用的内容已另存为「%@」" = "Nội dung đã lưu lần trước nhưng chưa áp dụng đã được lưu riêng thành “%@”";
 "上次播放 · %@" = "Phát lần cuối · %@";
 "上次收听" = "Nghe lần cuối";
@@ -496,6 +498,7 @@
 "仅含署名行，无正文" = "Chỉ có dòng ghi công, không có lời";
 "仅在 Last.fm 上的收听" = "Lượt nghe chỉ có trên Last.fm";
 "仅在 ListenBrainz 上的收听" = "Lượt nghe chỉ có trên ListenBrainz";
+"仅在 ListenBrainz 上的收听会每小时自动添加到 Last.fm，添加后无法删除" = "Các lượt nghe chỉ có trên ListenBrainz sẽ được tự động thêm vào Last.fm mỗi giờ. Đã thêm thì không thể xóa";
 "仅在播放和搜索歌词时使用" = "Chỉ dùng khi phát và khi tìm lời bài hát";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Chỉ cần điền khi cài đặt bảo mật của bot bật “Xác minh chữ ký”; nếu không bật, tin nhắn vẫn được nhận bình thường";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Chỉ cần điền khi cài đặt bảo mật của bot chọn “Chữ ký”; để trống thì xem như không có chữ ký";
@@ -1335,6 +1338,7 @@
 "已显示菜单栏歌词" = "Đã hiện lời trên thanh menu";
 "已显示译文" = "Đã hiện bản dịch";
 "已显示读音" = "Đã hiện phát âm";
+"已暂停：%@" = "Đã tạm dừng: %@";
 "已暂停：Token 已失效，更换 Token 后自动补发" = "Đã tạm dừng: token không còn hợp lệ. Các lượt nghe đang chờ sẽ được gửi sau khi đổi token";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Đã tạm dừng: API Key tích hợp cần Pro. Các lượt scrobble đang chờ sẽ được gửi sau khi nâng cấp";
 "已暂停：授权失效，重新连接后恢复" = "Đã tạm dừng: quyền đã bị thu hồi. Kết nối lại để tiếp tục";
@@ -1439,6 +1443,7 @@
 "延后" = "Muộn hơn";
 "延后 %@ 秒显示" = "Hiện chậm %@ giây";
 "建议" = "Gợi ý";
+"开启" = "Bật";
 "开启「自动识别」时，将识别所有已知和已信任的播放器，上方的勾选暂不生效。如只需识别部分播放器，请取消勾选此项。" = "Khi bật “Tự động nhận diện”, mọi trình phát đã biết và đã tin cậy đều được nhận diện, các ô chọn ở trên tạm không có tác dụng. Nếu chỉ muốn nhận diện một số trình phát, hãy bỏ chọn mục này";
 "开启全部" = "Bật tất cả";
 "开启动态封面" = "Bật ảnh bìa động";
@@ -1750,6 +1755,7 @@
 "播放进度" = "Vị trí phát";
 "收听仅记录在本机，可随时补交" = "Lượt nghe chỉ được ghi trên máy, có thể gửi bù bất cứ lúc nào";
 "收听历史" = "Lịch sử nghe";
+"收听同步已暂停：%@" = "Đã tạm dừng đồng bộ lượt nghe: %@";
 "收听提交失败，%@ 首待重发" = "Gửi lượt nghe không thành công, %@ lượt chờ gửi lại";
 "收听时段" = "Giờ nghe nhạc";
 "收听时段与歌手" = "Giờ nghe và nghệ sĩ";
@@ -2070,6 +2076,7 @@
 "服务的响应格式不符合脚本预期" = "Phản hồi của dịch vụ không đúng định dạng mà tập lệnh mong đợi";
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Ứng dụng không có trong danh sách sẽ được gợi ý thêm khi phát hiện. Các ứng dụng này chưa được hỗ trợ riêng nên không đảm bảo tương thích, một số tính năng có thể không dùng được";
 "未加密连接" = "Kết nối không mã hóa";
+"未勾选要同步的来源" = "Chưa chọn nguồn để đồng bộ";
 "未发现无效记录" = "Không có mục không hợp lệ";
 "未启用" = "Chưa bật";
 "未启用的来源" = "Nguồn chưa bật";
@@ -2478,6 +2485,7 @@
 "每天 %@ 推送当天的报告" = "Gửi báo cáo trong ngày lúc %@ hằng ngày";
 "每天检查一次新版本" = "Kiểm tra phiên bản mới mỗi ngày một lần";
 "每天检查一次，发现新版本后由你决定是否更新" = "Kiểm tra mỗi ngày một lần; khi có phiên bản mới, bạn quyết định có cập nhật hay không";
+"每小时同步一次开启后的收听" = "Mỗi giờ đồng bộ các lượt nghe kể từ khi bật";
 "每小时额度" = "hạn mức theo giờ";
 "每年 1 月 1 日 %@ 推送上一年的小结" = "Gửi tổng kết năm trước lúc %@ ngày 1 tháng 1";
 "每按一次调整的幅度" = "Mức điều chỉnh mỗi lần nhấn";
@@ -2894,6 +2902,8 @@
 "自动匹配正在进行，可在左下角查看进度" = "Đang tự động tìm, xem tiến độ ở góc dưới bên trái";
 "自动匹配的歌词与当前条目同步：更换歌词时一并更新，手动修改也会同步" = "Lời khớp tự động được đồng bộ với mục hiện tại: thay lời hay sửa thủ công đều áp dụng cho cả hai";
 "自动匹配缺失歌词" = "Tự động tìm lời còn thiếu";
+"自动同步" = "Tự động đồng bộ";
+"自动同步到 Last.fm？" = "Tự động đồng bộ lên Last.fm?";
 "自动备份失败，为避免数据无法恢复，本次未执行删除。请检查磁盘空间和配置文件夹的写入权限后重试" = "Sao lưu tự động không thành công nên lần này không xóa gì, để tránh mất dữ liệu không khôi phục được. Hãy kiểm tra dung lượng ổ đĩa và quyền ghi của thư mục cấu hình rồi thử lại";
 "自动备份失败，为避免数据无法恢复，本次未执行导入。请检查磁盘空间和配置文件夹的写入权限后重试" = "Sao lưu tự động thất bại nên chưa nhập, để dữ liệu vẫn khôi phục được. Hãy kiểm tra dung lượng ổ đĩa và quyền ghi vào thư mục cấu hình rồi thử lại";
 "自动对齐" = "Tự căn chỉnh";

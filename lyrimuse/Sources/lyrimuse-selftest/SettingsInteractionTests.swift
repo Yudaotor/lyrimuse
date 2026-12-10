@@ -1435,10 +1435,10 @@ func runSettingsInteractionTests() {
                         && !sourceBytes(row, contain: "children: .contain"), true,
                     "关联平台(契约): 旁白动作挂在合并的整行上:默认进 rowTarget,每个平台一个「打开 …」")
         expectEqual(sourceBytes(linked, contain: "LastfmStatsService.shared"), false, "关联平台(契约): 不碰 Last.fm 统计服务")
-        expectEqual(sourceHas(linked, "guard destination == .listenBrainz, LinkedPlatforms.listenBrainzState(snapshot.state, duplicateHints: lbHints.count) != snapshot.state else { return snapshot }")
+        expectEqual(sourceHas(linked, "guard destination == .listenBrainz else { return snapshot } if LinkedPlatforms.listenBrainzState(snapshot.state, duplicateHints: lbHints.count) != snapshot.state {")
                         && sourceHas(linked, #"status: .warning(lbHints.map(\.sidebarText).joined(separator: " · ")),"#)
-                        && sourceHas(row, "lbHints: lbServices.hints)")
-                        && sourceHas(appSource("Settings/DebugDeepLinks.swift"), "lbHints: ListenBrainzServicesMonitor.shared.hints)"), true,
+                        && sourceHas(row, "lbHints: lbServices.hints,")
+                        && sourceHas(appSource("Settings/DebugDeepLinks.swift"), "lbHints: ListenBrainzServicesMonitor.shared.hints,"), true,
                     "关联平台(契约): ListenBrainz 的重复记录提示进行尾提示,悬停写是哪一种,debug/state 同一份")
     }
 

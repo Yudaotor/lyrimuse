@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -105,10 +107,12 @@ func TestApplyBridgeResultForwardsWithoutResolving(t *testing.T) {
 	before := inflightSnapshot()
 	dir := t.TempDir()
 	now := time.Now()
+	lbSrv := httptest.NewServer(bridgeLBHandler(nil, nil))
+	t.Cleanup(lbSrv.Close)
 	p := &poller{
 		ctx:                 context.Background(),
 		cfg:                 &config{LastfmUser: "someone", LastfmAPIKey: "key", User: "lb-user", Token: "lb-token"},
-		lb:                  &lbClient{dryRun: true},
+		lb:                  &lbClient{root: lbSrv.URL, user: "lb-user", hc: &http.Client{}, dryRun: true},
 		fwdSeeded:           true,
 		forwarded:           map[int64]bool{},
 		lfmMirrored:         map[int64]bool{},
@@ -116,7 +120,7 @@ func TestApplyBridgeResultForwardsWithoutResolving(t *testing.T) {
 		lfmMirroredSet:      persistedTTLSet{path: dir + "/mirrored.json", ttl: lfmMirroredTTL},
 		bridgeForwardDoneCh: make(chan []bridgeForwardResult, 1),
 	}
-	uts := now.Unix() - 60
+	uts := now.Add(-bridgeEchoSettle - time.Minute).Unix()
 	p.applyBridgeResult(bridgeFetchResult{now: now, ok: true, page: lastfmRecentPage{
 		NowPlaying: &lastfmTrack{Artist: "Crowd Lu", Title: "PAZ", Album: "100種生活"},
 		Done:       []lastfmTrack{{Artist: "Crowd Lu", Title: "Boring", Album: "100種生活", UTS: uts}},

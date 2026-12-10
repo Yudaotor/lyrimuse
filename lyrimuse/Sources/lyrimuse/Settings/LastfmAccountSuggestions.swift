@@ -44,7 +44,8 @@ final class LastfmSuggestionsStore: ObservableObject {
 }
 
 /// 此刻侧栏身份区 Last.fm 那一行行尾要不要挂提示、挂哪一种。判据在 Core `LastfmAccountAlert.current`,这里只盯来源:
-/// 写入状态文件、待重发队列、只读请求结论、账号与 Scrobble 开关;积压按时间算,每分钟再判一次。见 14 章决策 308。
+/// 写入状态文件、待重发队列、只读请求结论、账号与 Scrobble 开关、ListenBrainz → Last.fm 自动同步最近一轮;积压按时间算,每分钟再判一次。
+/// 见 14 章决策 308、12 章决策 161。
 @MainActor
 final class LastfmAccountAlertStore: ObservableObject {
     static let shared = LastfmAccountAlertStore()
@@ -62,6 +63,8 @@ final class LastfmAccountAlertStore: ObservableObject {
             stats.$keyRejectedByRequest.map { _ in () }.eraseToAnyPublisher(),
             stats.$engineReadBlock.map { _ in () }.eraseToAnyPublisher(),
             FeatureSettingsStore.shared.$lastfmMirrorScrobble.map { _ in () }.eraseToAnyPublisher(),
+            FeatureSettingsStore.shared.$listenSyncAutoListenBrainzToLastfmSince.map { _ in () }.eraseToAnyPublisher(),
+            ListenSyncService.listenBrainzToLastfm.$autoRun.map { _ in () }.eraseToAnyPublisher(),
             ConfigStore.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             Timer.publish(every: 60, tolerance: 10, on: .main, in: .common).autoconnect().map { _ in () }.eraseToAnyPublisher(),
         ]
@@ -86,7 +89,8 @@ final class LastfmAccountAlertStore: ObservableObject {
             scrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble,
             scrobbleBacklog: LastfmRetryQueue.backlog(LastfmMirrorStatusWatcher.shared.retryQueue,
                                                       user: lastfmDisplayName(config: config), now: Date()),
-            readsBlocked: LastfmStatsService.shared.keyRejected)
+            readsBlocked: LastfmStatsService.shared.keyRejected,
+            listenSync: ListenSyncService.listenBrainzToLastfm.autoState(lastfmReadsBlocked: false).problem)
         if next != alert { alert = next }
     }
 }
@@ -101,6 +105,7 @@ extension LastfmAccountAlert {
         case .builtinKeyRejected: return L10n.t("内置 API Key 未开通 Pro，Scrobble 已暂停")
         case .scrobbleBacklog(let count):
             return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), "\(count)")
+        case .listenSyncPaused(let problem): return problem.sidebarText
         case .readsNeedPro: return L10n.t("统计类功能已暂停，Scrobble 照常")
         }
     }

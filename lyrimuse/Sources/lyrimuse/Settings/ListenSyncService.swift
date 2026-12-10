@@ -14,6 +14,10 @@ struct LastfmDebugServer: Equatable, Sendable {
 /// 空跑数「N 次收听只在对面」(要联网读两边,打开「规则」段时超过 10 分钟没数过才数),点「同步」才真交;往 Last.fm 写之前确认。
 /// Last.fm 读不了时 ListenBrainz → Last.fm 按来源分组,勾选记在 `np:listenSyncLastfmSources`,默认一组都不勾。
 /// `debug/listenbrainz-server` 和 `debug/lastfm-server` 换上了本机假服务器时子命令也发往那里;只换了一个时不真跑。见 12 章决策 160。
+///
+/// 下面的「自动同步」(每个方向一个开关,默认关,打开的那一刻记在 features.json):App 启动后每隔几分钟读一次台账
+/// (`lyrimuse-listen-sync.json` 的 `auto` / `runs`),距上一轮满一小时就起一轮 `sync-listens -auto -since <打开的那一刻>`,引擎拿着运行锁
+/// 再判一次节流。结果只在那一行和侧栏写,不弹通知。往 Last.fm 打开时先确认。见 12 章决策 161。
 @MainActor
 final class ListenSyncService: ObservableObject {
     static let lastfmToListenBrainz = ListenSyncService(direction: .lastfmToListenBrainz)
@@ -94,6 +98,8 @@ final class ListenSyncService: ObservableObject {
         var remaining = 0
         var abortedReason: String?
         var items: [Item]?
+        /// 自动同步还没到下一轮,子命令什么都没做。
+        var skipped = false
 
         init() {}
 
@@ -120,6 +126,7 @@ final class ListenSyncService: ObservableObject {
             case remaining
             case abortedReason
             case items
+            case skipped
         }
 
         // Go 那边带 omitempty 的字段缺 key 时不能 throw,一律 decodeIfPresent(同 ListenBrainzBackfillService.Outcome)。
@@ -147,6 +154,7 @@ final class ListenSyncService: ObservableObject {
             remaining = try c.decodeIfPresent(Int.self, forKey: .remaining) ?? 0
             abortedReason = try c.decodeIfPresent(String.self, forKey: .abortedReason)
             items = try c.decodeIfPresent([Item].self, forKey: .items)
+            skipped = try c.decodeIfPresent(Bool.self, forKey: .skipped) ?? false
         }
 
         var runResult: ListenSyncRunResult {
@@ -187,6 +195,12 @@ final class ListenSyncService: ObservableObject {
     /// 按来源分组时勾选了的组键(只 ListenBrainz → Last.fm 用)。
     @Published private(set) var selectedSources: Set<String>
 
+    /// 打开自动同步(往 Last.fm 那个方向)的确认框开着没有。
+    @Published var autoConfirmPresented = false
+    /// 台账里这个方向最近一轮自动同步;nil = 没跑过。
+    @Published private(set) var autoRun: ListenSyncAutoRun?
+    @Published private(set) var autoRunning = false
+
     private var countedAt: Date?
     private var refreshQueued = false
 
@@ -199,6 +213,10 @@ final class ListenSyncService: ObservableObject {
         self.direction = direction
         selectedSources = direction == .listenBrainzToLastfm
             ? Set(UserDefaults.standard.stringArray(forKey: Self.sourcesKey) ?? []) : []
+    }
+
+    static func ledgerURL(debug: Bool) -> URL {
+        LyrimusePaths.configFile(debug ? ListenSyncLedgerSummary.debugFileName : ListenSyncLedgerSummary.fileName)
     }
 
     static func progressURL(debug: Bool) -> URL {
@@ -321,6 +339,121 @@ final class ListenSyncService: ObservableObject {
         }
     }
 
+    // MARK: 自动同步
+
+    /// 「自动同步」那一行此刻的样子(Core `ListenSyncRules.autoState`)。换上假 Last.fm 时不看 App 记的只读结论。
+    func autoState(lastfmReadsBlocked: Bool) -> ListenSyncAutoState {
+        ListenSyncRules.autoState(direction: direction, enabledSince: FeatureSettingsStore.shared.listenSyncAutoSince(direction),
+                                  run: autoRun, lastfmReadsBlocked: lastfmReadsBlocked && Self.debugLastfm == nil)
+    }
+
+    var autoEnabled: Bool { FeatureSettingsStore.shared.listenSyncAutoSince(direction) > 0 }
+
+    /// App 记的只读结论:能用的 Last.fm key 读接口都被拒(要 Pro)。同那一行(`ListenSyncRow`)的判法。
+    static var lastfmReadsBlocked: Bool {
+        let config = ConfigStore.shared
+        let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
+        return LastfmMirrorStatusWatcher.shared.readBlock(ownKey: own).blocked
+    }
+
+    /// Last.fm → ListenBrainz 自动同步此刻停下来的原因,侧栏「关联平台」ListenBrainz 那一格用。
+    static var lastfmToListenBrainzAutoProblem: ListenSyncAutoProblem? {
+        lastfmToListenBrainz.autoState(lastfmReadsBlocked: lastfmReadsBlocked).problem
+    }
+
+    /// 拨「自动同步」开关:往 Last.fm 打开先弹确认框,别的直接改。
+    func requestAuto(_ on: Bool) {
+        if ListenSyncRules.autoNeedsConfirmation(direction, turningOn: on && !autoEnabled) {
+            autoConfirmPresented = true
+        } else {
+            applyAuto(on)
+        }
+    }
+
+    /// 真改开关(确认框里点了「开启」,或不用确认的)。打开后马上看一次到没到点。
+    func applyAuto(_ on: Bool) {
+        autoConfirmPresented = false
+        Task { @MainActor in
+            guard await FeatureSettingsStore.shared.setListenSyncAuto(direction, on: on) else { return }
+            logger.notice("listen sync auto dir=\(self.direction.rawValue, privacy: .public) on=\(on, privacy: .public)")
+            if on { Self.checkAuto() }
+        }
+    }
+
+    /// `debug/listen-sync?action=auto-interval` 调的间隔(秒),nil = 一小时。两个方向共用,只在内存里。
+    private(set) static var debugAutoInterval: TimeInterval?
+    private static var autoTimer: Timer?
+    /// 平时多久看一次到没到点。
+    static let autoCheckEvery: TimeInterval = 300
+
+    static var autoInterval: TimeInterval { debugAutoInterval ?? ListenSyncRules.autoInterval }
+
+    /// App 启动时调一次:之后每隔 `autoCheckEvery`(间隔调短时更勤)看一次两个方向。
+    static func startAutoScheduler() {
+        guard autoTimer == nil else { return }
+        scheduleAutoTimer()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            checkAuto()
+        }
+    }
+
+    private static func scheduleAutoTimer() {
+        autoTimer?.invalidate()
+        let every = min(autoCheckEvery, max(autoInterval / 2, 15))
+        let timer = Timer(timeInterval: every, repeats: true) { _ in
+            Task { @MainActor in ListenSyncService.checkAuto() }
+        }
+        timer.tolerance = every / 5
+        RunLoop.main.add(timer, forMode: .common)
+        autoTimer = timer
+    }
+
+    /// 读一次台账,更新两个方向的 `autoRun`;开着、到点、没在跑的起一轮。只换了一个假服务器时不跑(另一边会写到真账号上)。
+    static func checkAuto() {
+        let debug = usingDebugServers
+        let url = ledgerURL(debug: debug)
+        Task { @MainActor in
+            let summary = await Task.detached(priority: .utility) { ListenSyncLedgerSummary.decode(FileIO.read(url)) }.value
+            for service in [lastfmToListenBrainz, listenBrainzToLastfm] {
+                service.applyLedger(summary, now: Date())
+            }
+        }
+    }
+
+    private func applyLedger(_ summary: ListenSyncLedgerSummary, now: Date) {
+        let run = summary.auto[direction.rawValue]
+        if run != autoRun { autoRun = run }
+        let since = FeatureSettingsStore.shared.listenSyncAutoSince(direction)
+        guard since > 0, !running, !autoRunning, Self.debugServersConsistent,
+              ListenSyncRules.autoDue(enabledSince: since, lastAttempt: summary.lastAttempt(direction), now: now,
+                                      interval: Self.autoInterval) else { return }
+        runAuto(since: since)
+    }
+
+    private func runAuto(since: Int64) {
+        autoRunning = true
+        let debug = Self.usingDebugServers
+        Task { @MainActor in
+            let out = await run(dryRun: false, list: false, autoSince: since)
+            autoRunning = false
+            let url = Self.ledgerURL(debug: debug)
+            let summary = await Task.detached(priority: .utility) { ListenSyncLedgerSummary.decode(FileIO.read(url)) }.value
+            autoRun = summary.auto[direction.rawValue]
+            logger.notice("""
+                listen sync auto finished dir=\(self.direction.rawValue, privacy: .public) skipped=\(out?.skipped ?? false, privacy: .public) \
+                blocked=\(out?.blocked ?? "-", privacy: .public) accepted=\(out?.accepted ?? -1, privacy: .public) \
+                aborted=\(out?.abortedReason ?? "-", privacy: .public)
+                """)
+            guard let out, !out.skipped else { return }
+            countedAt = nil
+            if out.accepted > 0, direction == .lastfmToListenBrainz {
+                ListenBrainzStatsService.shared.refreshBaseline(force: true)
+                ListenBrainzStatsService.shared.history.rescan(from: out.oldest, to: out.newest)
+            }
+        }
+    }
+
     func dismissLastRun() {
         lastRun = nil
         runFailed = false
@@ -339,6 +472,26 @@ final class ListenSyncService: ObservableObject {
             }
             if action == .sync { requestSync() } else { startSync() }
         case .confirm(false): confirmPresented = false
+        case let .auto(on):
+            guard !on || Self.usingDebugServers else {
+                logger.notice("debug listen sync auto refused: no debug servers dir=\(self.direction.rawValue, privacy: .public)")
+                return
+            }
+            requestAuto(on)
+        case let .confirmAuto(on):
+            guard on else {
+                autoConfirmPresented = false
+                return
+            }
+            guard Self.usingDebugServers else {
+                logger.notice("debug listen sync auto refused: no debug servers dir=\(self.direction.rawValue, privacy: .public)")
+                return
+            }
+            applyAuto(true)
+        case let .autoInterval(secs):
+            Self.debugAutoInterval = secs.map(TimeInterval.init)
+            if Self.autoTimer != nil { Self.scheduleAutoTimer() }
+        case .autoCheck: Self.checkAuto()
         }
     }
 
@@ -371,11 +524,15 @@ final class ListenSyncService: ObservableObject {
         }
     }
 
-    private func run(dryRun: Bool, list: Bool) async -> Outcome? {
+    private func run(dryRun: Bool, list: Bool, autoSince: Int64? = nil) async -> Outcome? {
         let path = LyrimusePaths.bundledEnginePath
         var args = [Self.subcommand, "-dir", direction.rawValue]
         if dryRun { args.append("-dry-run") }
         if dryRun, list { args.append("-list") }
+        if let autoSince {
+            args += ["-auto", "-since", String(autoSince)]
+            if let interval = Self.debugAutoInterval { args += ["-interval", String(Int(interval))] }
+        }
         if direction == .listenBrainzToLastfm, !selectedSources.isEmpty {
             args += ["-sources", selectedSources.sorted().joined(separator: ",")]
         }

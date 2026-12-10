@@ -62,6 +62,7 @@ func TestMain(m *testing.M) {
 	// 系统时区不跟:用例都按启动时的 time.Local 拼时间,中途被换掉会对不上(换时区的用例自己设,digestschedule_test.go)。
 	localZoneLink = ""
 	canonicalMemoTTL = 0 // 各用例直接换 enrichCache,不让上一个用例记下的宽松匹配漏到下一个(见 canonicalMemoTTL)
+	lbBackfillPause = 0  // ListenBrainz 补交、收听同步、桥接查重读 listens 每页之间的间隔;测间隔本身的用例自己设
 	_ = os.Unsetenv("LYRIMUSE_CONFIG_DIR")
 	_ = os.Unsetenv("LYRIMUSE_CACHE_DIR")
 	_ = os.Setenv("HOME", sandbox)

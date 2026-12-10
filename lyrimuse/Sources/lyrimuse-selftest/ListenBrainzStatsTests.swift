@@ -362,7 +362,7 @@ func runListenBrainzStatsTests() {
                     && sourceHas(accounts, "case .stateRelay: return true case .listenBrainz, .lastfm, .discord, .bark: return false")
                     && sourceHas(accounts, "static let linkedPlatforms: [AccountDestination] = [.listenBrainz, .discord]")
                     && sourceHas(accounts, "if config.isListenBrainzConfigured, lbSubmitting, lbBacklog > 0 {")
-                    && sourceHas(linked, "LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog, lbSubmitting: features.listenBrainzSubmit, lbHints: lbServices.hints)"), true,
+                    && sourceHas(linked, "LinkedPlatformSnapshot.current(config: config, lbInfo: lbStatus.info, lbBacklog: lbStatus.backlog, lbSubmitting: features.listenBrainzSubmit, lbHints: lbServices.hints, lbSync: ListenSyncService.lastfmToListenBrainzAutoProblem)"), true,
                     "侧栏: ListenBrainz 在身份区「关联平台」里、不在实验室里,待重发积压报橙")
         // 最近记录行对齐 Last.fm(12 章决策 130):点开、悬停、右键、连播折组、相对时间,两页同一份小件。
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")

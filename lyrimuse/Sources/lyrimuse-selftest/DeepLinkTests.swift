@@ -1200,6 +1200,22 @@ func runDeepLinkTests() {
                      .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirm(false))),
                      .debug(.listenSync(direction: .listenBrainzToLastfm, action: .select(source: "spotify", on: true)))],
                     "debug: 收听同步那一行的重数、浮层、同步、确认、勾来源")
+        expectEqual([link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=auto&on=1"), link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=auto&on=0"),
+                     link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=auto-confirm"), link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=auto-cancel"),
+                     link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=auto-interval&secs=60"),
+                     link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=auto-interval"), link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=auto-check")],
+                    [.debug(.listenSync(direction: .listenBrainzToLastfm, action: .auto(true))),
+                     .debug(.listenSync(direction: .lastfmToListenBrainz, action: .auto(false))),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirmAuto(true))),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirmAuto(false))),
+                     .debug(.listenSync(direction: .lastfmToListenBrainz, action: .autoInterval(60))),
+                     .debug(.listenSync(direction: .lastfmToListenBrainz, action: .autoInterval(nil))),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .autoCheck))],
+                    "debug: 自动同步的开关、确认、间隔、马上看一次")
+        expectEqual(link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=auto") == nil
+                    && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=auto-interval&secs=0") == nil
+                    && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=auto-interval&secs=x") == nil, true,
+                    "debug: 自动同步的开关要带 on,间隔要是正整数")
         expectEqual(link("lyrimuse://debug/listen-sync?dir=both&action=count") == nil
                     && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=run") == nil
                     && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=select&on=1") == nil
@@ -2109,6 +2125,9 @@ func runDeepLinkTests() {
             .debug(.listenSync(direction: .listenBrainzToLastfm, action: .list(false))), .debug(.listenSync(direction: .lastfmToListenBrainz, action: .sync)),
             .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirm(true))), .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirm(false))),
             .debug(.listenSync(direction: .listenBrainzToLastfm, action: .select(source: "pano scrobbler", on: false))),
+            .debug(.listenSync(direction: .listenBrainzToLastfm, action: .auto(true))), .debug(.listenSync(direction: .lastfmToListenBrainz, action: .confirmAuto(false))),
+            .debug(.listenSync(direction: .lastfmToListenBrainz, action: .autoInterval(90))), .debug(.listenSync(direction: .lastfmToListenBrainz, action: .autoInterval(nil))),
+            .debug(.listenSync(direction: .listenBrainzToLastfm, action: .autoCheck)),
             .debug(.listeningLoveToggle(row: nil)), .debug(.listeningLoveToggle(row: 2)),
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
             .debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),

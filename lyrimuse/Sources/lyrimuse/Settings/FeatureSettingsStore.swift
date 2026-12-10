@@ -431,6 +431,10 @@ struct FeatureFlagsFile: Codable, Equatable {
     var networkProxy: String?
     /// 手动档的代理服务器,原样存(NetworkProxyServer.isValid 不过的不存)。空 = 没填。
     var networkProxyServer: String?
+    /// 两页「规则」段收听同步那一行下面的「自动同步」,值是打开的那一刻(Unix 秒),缺失 = 关。App 按它每小时起一轮
+    /// `sync-listens -auto`(ListenSyncService);引擎读 Last.fm → ListenBrainz 那个,开着时桥接不再转发完成收听。见 12 章决策 161。
+    var listenSyncAutoLastfmToListenBrainzSince: Int64?
+    var listenSyncAutoListenBrainzToLastfmSince: Int64?
     /// 「网页播放器」配对关系的镜像:平台 id → 浏览器 bundle id(已排序)。真源是 AppSettings.browserPlatformPairs,
     /// 这里只为让引擎知道 —— 它那几路网页平台探针只对配对过的浏览器跑(引擎 browserpairs.go)。
     /// 缺失 = 还没写过,引擎沿用所有浏览器都探;空对象 = 一个都没配。
@@ -505,6 +509,8 @@ struct FeatureFlagsFile: Codable, Equatable {
         case songEntityShareLyrics = "song_entity_share_lyrics"
         case networkProxy = "network_proxy"
         case networkProxyServer = "network_proxy_server"
+        case listenSyncAutoLastfmToListenBrainzSince = "listen_sync_auto_lfm2lb_since"
+        case listenSyncAutoListenBrainzToLastfmSince = "listen_sync_auto_lb2lfm_since"
     }
 
     /// 这个版本认识的全部 JSON 键。见 FeatureSettingsStore.unknownFileKeys 的注释。
@@ -741,6 +747,10 @@ public final class FeatureSettingsStore: ObservableObject {
     /// 见 FeatureFlagsFile.networkProxy / networkProxyServer。引擎按 mtime 热重读,改了不用重启。
     @Published public var networkProxy: NetworkProxyMode = .auto
     @Published public var networkProxyServer = ""
+    /// 见 FeatureFlagsFile.listenSyncAutoLastfmToListenBrainzSince / listenSyncAutoListenBrainzToLastfmSince,0 = 关。改它走
+    /// setListenSyncAuto(立刻落盘,引擎按 mtime 热重读)。
+    @Published public private(set) var listenSyncAutoLastfmToListenBrainzSince: Int64 = 0
+    @Published public private(set) var listenSyncAutoListenBrainzToLastfmSince: Int64 = 0
     /// 见 FeatureFlagsFile.songEntityPhase1。读进来原样写回,界面上不改。
     public private(set) var songEntityPhase1: Bool?
     public var songEntityPhase1Enabled: Bool { songEntityPhase1 ?? true }
@@ -911,8 +921,28 @@ public final class FeatureSettingsStore: ObservableObject {
             songEntityShareLyrics: songEntityShareLyrics,
             networkProxy: networkProxy.rawValue,
             networkProxyServer: networkProxyServer.isEmpty ? nil : networkProxyServer,
+            listenSyncAutoLastfmToListenBrainzSince: listenSyncAutoLastfmToListenBrainzSince > 0 ? listenSyncAutoLastfmToListenBrainzSince : nil,
+            listenSyncAutoListenBrainzToLastfmSince: listenSyncAutoListenBrainzToLastfmSince > 0 ? listenSyncAutoListenBrainzToLastfmSince : nil,
             browserPlatformPairs: browserPlatformPairs
         )
+    }
+
+    /// 某个方向的自动同步打开的那一刻(Unix 秒),0 = 关。
+    func listenSyncAutoSince(_ direction: ListenSyncDirection) -> Int64 {
+        direction == .lastfmToListenBrainz ? listenSyncAutoLastfmToListenBrainzSince : listenSyncAutoListenBrainzToLastfmSince
+    }
+
+    /// 打开(记下此刻)或关掉某个方向的自动同步,立刻落盘。已经是这个状态就不动(打开的时刻不刷新)。
+    @discardableResult
+    func setListenSyncAuto(_ direction: ListenSyncDirection, on: Bool, now: Date = Date()) async -> Bool {
+        guard (listenSyncAutoSince(direction) > 0) != on else { return true }
+        let since: Int64 = on ? Int64(now.timeIntervalSince1970) : 0
+        if direction == .lastfmToListenBrainz {
+            listenSyncAutoLastfmToListenBrainzSince = since
+        } else {
+            listenSyncAutoListenBrainzToLastfmSince = since
+        }
+        return await save()
     }
 
     /// 把 AppSettings 里的配对关系镜像进 features.json(AppDelegate 订阅着推过来)。跟上次写下的一样就什么都不做,
@@ -1239,6 +1269,8 @@ public final class FeatureSettingsStore: ObservableObject {
         EnrichCacheReader.sharesEntityLyrics = songEntityShareLyrics
         networkProxy = f.networkProxy.flatMap(NetworkProxyMode.init(rawValue:)) ?? .auto
         networkProxyServer = f.networkProxyServer ?? ""
+        listenSyncAutoLastfmToListenBrainzSince = max(f.listenSyncAutoLastfmToListenBrainzSince ?? 0, 0)
+        listenSyncAutoListenBrainzToLastfmSince = max(f.listenSyncAutoListenBrainzToLastfmSince ?? 0, 0)
         lyricsDir = f.lyricsDir ?? ""
         lyricsWordFormats = LyricsWordFormat.resolve(f.lyricsWordFormats)
         motionCoverSources = MotionCoverSource.resolve(f.motionCoverSources)

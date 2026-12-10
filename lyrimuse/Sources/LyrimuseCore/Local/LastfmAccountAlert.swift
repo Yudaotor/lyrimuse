@@ -14,6 +14,8 @@ public enum LastfmAccountAlert: Equatable, Sendable {
     case builtinKeyRejected
     /// 待重发队列里有收听排了 `LastfmRetryQueue.stuckAfter` 以上还没交上去(网络或 Last.fm 服务异常),带当前账号名下的条数。
     case scrobbleBacklog(Int)
+    /// ListenBrainz → Last.fm 的自动同步停下来了(带原因,见 `ListenSyncRules.autoState`)。
+    case listenSyncPaused(ListenSyncAutoProblem)
     /// 只读请求能用的 key 都被拒:统计类功能暂停,Scrobble 照常。
     case readsNeedPro
 
@@ -26,7 +28,7 @@ public enum LastfmAccountAlert: Equatable, Sendable {
     public var level: Level {
         switch self {
         case .authRevoked, .keyRejected, .relogin, .builtinKeyRejected: return .actionNeeded
-        case .scrobbleBacklog, .readsNeedPro: return .degraded
+        case .scrobbleBacklog, .listenSyncPaused, .readsNeedPro: return .degraded
         }
     }
 
@@ -38,22 +40,25 @@ public enum LastfmAccountAlert: Equatable, Sendable {
         case .relogin: return "relogin"
         case .builtinKeyRejected: return "builtin-key-rejected"
         case .scrobbleBacklog: return "scrobble-backlog"
+        case .listenSyncPaused: return "listen-sync-paused"
         case .readsNeedPro: return "reads-need-pro"
         }
     }
 
     /// 此刻该亮哪一种,没有就 nil。只在连着账号时有:没连时这一行是「连接 Last.fm」,连接失败归账号建议。写入那条线四种的判定
     /// 顺序跟 `LastfmAccountSuggestion.current` 一样(key 被拒压过授权失效,再按被拒的是哪把 key 细分);都没有时积压先于统计暂停。
-    /// 积压只在 Scrobble 开关开着时算:关着时引擎不重发,队列停着是用户自己的选择。Spotify 那条是建议、不是异常,不在这里。
+    /// 积压只在 Scrobble 开关开着时算:关着时引擎不重发,队列停着是用户自己的选择。积压之后是自动同步停下来(用户自己打开的功能停了,
+    /// 比统计暂停具体)。Spotify 那条是建议、不是异常,不在这里。
     public static func current(connected: Bool, authRevoked: Bool, keyRejected: Bool, ownKeyNeedsRelogin: Bool,
                                builtinKeyRejected: Bool, scrobbling: Bool, scrobbleBacklog: Int,
-                               readsBlocked: Bool) -> LastfmAccountAlert? {
+                               readsBlocked: Bool, listenSync: ListenSyncAutoProblem? = nil) -> LastfmAccountAlert? {
         guard connected else { return nil }
         if keyRejected, ownKeyNeedsRelogin { return .relogin }
         if keyRejected, builtinKeyRejected { return .builtinKeyRejected }
         if keyRejected { return .keyRejected }
         if authRevoked { return .authRevoked }
         if scrobbling, scrobbleBacklog > 0 { return .scrobbleBacklog(scrobbleBacklog) }
+        if let listenSync { return .listenSyncPaused(listenSync) }
         if readsBlocked { return .readsNeedPro }
         return nil
     }

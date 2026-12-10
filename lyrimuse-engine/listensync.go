@@ -363,9 +363,22 @@ type listenSyncRun struct {
 	Error    string `json:"error,omitempty"`
 }
 
+// listenSyncAutoRun 是某个方向最近一轮自动同步(sync-listens -auto)的结果,含没跑成的:Blocked 是停手原因,Error 是中断原因。
+// App 读它判下一轮什么时候到、在那一行和侧栏写原因(Core ListenSyncAutoRun,字段两边一致)。
+type listenSyncAutoRun struct {
+	At       int64  `json:"at"`
+	Sent     int    `json:"sent"`
+	Accepted int    `json:"accepted"`
+	Rejected int    `json:"rejected,omitempty"`
+	Unknown  int    `json:"unknown,omitempty"`
+	Blocked  string `json:"blocked,omitempty"`
+	Error    string `json:"error,omitempty"`
+}
+
 type listenSyncLedger struct {
-	Entries []listenSyncLedgerEntry  `json:"entries"`
-	Runs    map[string]listenSyncRun `json:"runs,omitempty"`
+	Entries []listenSyncLedgerEntry      `json:"entries"`
+	Runs    map[string]listenSyncRun     `json:"runs,omitempty"`
+	Auto    map[string]listenSyncAutoRun `json:"auto,omitempty"`
 }
 
 var (
@@ -442,6 +455,31 @@ func noteListenSyncRun(dir string, run listenSyncRun) {
 	}
 	led.Runs[dir] = run
 	_ = writeListenSyncLedgerLocked(led)
+}
+
+// noteListenSyncAutoRun 记下这个方向这一轮自动同步的结果。
+func noteListenSyncAutoRun(dir string, run listenSyncAutoRun) {
+	if listenSyncLedgerPath == "" {
+		return
+	}
+	listenSyncLedgerMu.Lock()
+	defer listenSyncLedgerMu.Unlock()
+	unlock := exclusiveFileLock(listenSyncLedgerPath)
+	defer unlock()
+	led := loadListenSyncLedgerLocked()
+	if led.Auto == nil {
+		led.Auto = map[string]listenSyncAutoRun{}
+	}
+	led.Auto[dir] = run
+	_ = writeListenSyncLedgerLocked(led)
+}
+
+// listenSyncLastRuns:这个方向最近一轮自动同步、最近一次手动真跑的时刻(unix 秒,没有为 0)。
+func listenSyncLastRuns(dir string) (auto, manual int64) {
+	listenSyncLedgerMu.Lock()
+	led := loadListenSyncLedgerLocked()
+	listenSyncLedgerMu.Unlock()
+	return led.Auto[dir].At, led.Runs[dir].At
 }
 
 func writeListenSyncLedgerLocked(led listenSyncLedger) error {

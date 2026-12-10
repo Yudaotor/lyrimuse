@@ -560,7 +560,8 @@ func TestParseLBSyncListensReadsSourceFields(t *testing.T) {
 	}
 }
 
-// 结果字段、子命令名、进度文件名、方向和停手原因跟 App 的 ListenSyncService.swift / Core ListenSync.swift 一字不差。
+// 结果字段、子命令名与参数、进度文件和台账的文件名、台账里两种运行记录的字段、方向和停手原因跟 App 的 ListenSyncService.swift /
+// Core ListenSync.swift 一字不差。
 func TestListenSyncOutcomeMatchesSwift(t *testing.T) {
 	raw, err := os.ReadFile("../lyrimuse/Sources/lyrimuse/Settings/ListenSyncService.swift")
 	if err != nil {
@@ -574,8 +575,11 @@ func TestListenSyncOutcomeMatchesSwift(t *testing.T) {
 	want := []string{`"lyrimuse-listen-sync-progress.json"`, `"lyrimuse-listen-sync-progress-debug.json"`, `"sync-listens"`, `"-dry-run"`, `"-list"`,
 		`"-sources"`, `"-lastfm-root"`, `"-lastfm-user"`, `"-api-root"`, `"-user"`, `"LISTENBRAINZ_TOKEN"`,
 		`"` + listenSyncLFMToLB + `"`, `"` + listenSyncLBToLFM + `"`,
-		`"` + listenSyncBlockedNotConnected + `"`, `"` + listenSyncBlockedLBImport + `"`, `"` + listenSyncBlockedLastfmReadPro + `"`}
-	for _, ty := range []reflect.Type{reflect.TypeOf(listenSyncOutcome{}), reflect.TypeOf(listenSyncSource{}), reflect.TypeOf(listenSyncProgress{})} {
+		`"` + listenSyncBlockedNotConnected + `"`, `"` + listenSyncBlockedLBImport + `"`, `"` + listenSyncBlockedLastfmReadPro + `"`,
+		`"` + listenSyncBlockedServicesUnknown + `"`, `"` + listenSyncBlockedNoSources + `"`, `"-auto"`, `"-since"`, `"-interval"`,
+		`"lyrimuse-listen-sync.json"`, `"lyrimuse-listen-sync-debug.json"`, "case auto", "case runs"}
+	for _, ty := range []reflect.Type{reflect.TypeOf(listenSyncOutcome{}), reflect.TypeOf(listenSyncSource{}), reflect.TypeOf(listenSyncProgress{}),
+		reflect.TypeOf(listenSyncAutoRun{}), reflect.TypeOf(listenSyncRun{})} {
 		for i := 0; i < ty.NumField(); i++ {
 			name := strings.Split(ty.Field(i).Tag.Get("json"), ",")[0]
 			if name != "-" {

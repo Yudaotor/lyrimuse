@@ -293,7 +293,7 @@ func TestBridgeSkipsListensWithLocalReceipt(t *testing.T) {
 	t.Cleanup(lbSrv.Close)
 	dir := t.TempDir()
 	now := time.Now()
-	uts := now.Unix() - 120
+	uts := now.Add(-bridgeEchoSettle - 5*time.Minute).Unix()
 	markBackfilled(uts)
 	p := &poller{
 		ctx:                 context.Background(),

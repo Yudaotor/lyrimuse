@@ -394,11 +394,11 @@ func TestHeldListenStillRecordsMacListen(t *testing.T) {
 	}
 }
 
-// bridgeTestPoller:配了 LB 的桥接,LB 那头只数请求。
+// bridgeTestPoller:配了 LB 的桥接,LB 那头上没有收听、只数提交。
 func bridgeTestPoller(t *testing.T) (*poller, *atomic.Int32) {
 	t.Helper()
 	var hits atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(bridgeLBHandler(nil, func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -407,7 +407,7 @@ func bridgeTestPoller(t *testing.T) (*poller, *atomic.Int32) {
 	return &poller{
 		ctx:                 context.Background(),
 		cfg:                 &config{LastfmUser: "someone", LastfmAPIKey: "key", User: "lb-user", Token: "lb-token"},
-		lb:                  &lbClient{root: srv.URL, token: "lb-token", hc: &http.Client{}},
+		lb:                  &lbClient{root: srv.URL, token: "lb-token", user: "lb-user", hc: &http.Client{}},
 		fwdSeeded:           true,
 		forwarded:           map[int64]bool{},
 		lfmMirrored:         map[int64]bool{},
@@ -434,7 +434,7 @@ func TestBridgeSkipsTestTracks(t *testing.T) {
 	}
 
 	q, _ := bridgeTestPoller(t)
-	real := lastfmTrack{Artist: "陈奕迅", Title: "浮夸", UTS: now.Unix() - 60}
+	real := lastfmTrack{Artist: "陈奕迅", Title: "浮夸", UTS: now.Add(-bridgeEchoSettle - time.Minute).Unix()}
 	q.applyBridgeResult(bridgeFetchResult{now: now, ok: true,
 		page: lastfmRecentPage{NowPlaying: &real, Done: []lastfmTrack{real}}})
 	if !q.bridgeForwarding || q.remoteAt.IsZero() {

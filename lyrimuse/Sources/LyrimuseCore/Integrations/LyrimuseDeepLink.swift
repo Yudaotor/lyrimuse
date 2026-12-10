@@ -448,7 +448,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case lastfmServer(root: String?, user: String = "")
         /// 两页「规则」段的收听同步那一行(`debug/listen-sync?dir=lfm2lb|lb2lfm&action=count|list|close|sync|confirm|cancel`,勾来源
         /// `action=select&source=<组键>&on=1|0`):重数、开关「查看…」浮层、当作点了「同步」、在确认框里点「同步」/「取消」。`sync`、
-        /// `confirm` 只在 `debug/listenbrainz-server` 和 `debug/lastfm-server` 都换上本机假服务器时才真跑。
+        /// `confirm` 只在 `debug/listenbrainz-server` 和 `debug/lastfm-server` 都换上本机假服务器时才真跑。下面的「自动同步」:
+        /// `action=auto&on=1|0` 当作拨开关(往 Last.fm 打开时弹确认框),`action=auto-confirm|auto-cancel` 是确认框里的两个按钮,
+        /// `action=auto-interval&secs=<秒>` 把间隔调短(不带 secs = 回到一小时,只在内存里),`action=auto-check` 马上看一次到没到点。
+        /// 打开只在两个假服务器都换上时认,到点那一轮也只在都换上或都没换时跑。见 12 章决策 161。
         case listenSync(direction: ListenSyncDirection, action: ListenSyncDebugAction)
         /// ListenBrainz 页最近记录翻到第几页,同在翻页条里输页码(`debug/listenbrainz-recent-page?page=3`,≥ 1,超出总页数按最后一页)。
         case listenBrainzRecentPage(page: Int)
@@ -1914,6 +1917,19 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "select":
                 guard let source = value("source"), !source.isEmpty, let on = value("on").flatMap(Self.parseBool) else { return nil }
                 action = .select(source: source, on: on)
+            case "auto":
+                guard let on = value("on").flatMap(Self.parseBool) else { return nil }
+                action = .auto(on)
+            case "auto-confirm": action = .confirmAuto(true)
+            case "auto-cancel": action = .confirmAuto(false)
+            case "auto-interval":
+                if let raw = value("secs") {
+                    guard let secs = Int(raw), secs > 0 else { return nil }
+                    action = .autoInterval(secs)
+                } else {
+                    action = .autoInterval(nil)
+                }
+            case "auto-check": action = .autoCheck
             default: return nil
             }
             self = .debug(.listenSync(direction: dir, action: action))
@@ -2858,6 +2874,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 case let .select(source, on):
                     items += [URLQueryItem(name: "action", value: "select"), URLQueryItem(name: "source", value: source),
                               URLQueryItem(name: "on", value: on ? "1" : "0")]
+                case let .auto(on):
+                    items += [URLQueryItem(name: "action", value: "auto"), URLQueryItem(name: "on", value: on ? "1" : "0")]
+                case let .confirmAuto(on): items.append(URLQueryItem(name: "action", value: on ? "auto-confirm" : "auto-cancel"))
+                case let .autoInterval(secs):
+                    items.append(URLQueryItem(name: "action", value: "auto-interval"))
+                    if let secs { items.append(URLQueryItem(name: "secs", value: String(secs))) }
+                case .autoCheck: items.append(URLQueryItem(name: "action", value: "auto-check"))
                 }
                 components.queryItems = items
             case let .listenBrainzServer(root, user, token):

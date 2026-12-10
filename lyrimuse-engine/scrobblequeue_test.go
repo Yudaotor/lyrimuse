@@ -18,7 +18,7 @@ func TestBridgeForwardDoesNotBlockMainLoop(t *testing.T) {
 	withEnrichCache(t, nil)
 	release := make(chan struct{})
 	var hits atomic.Int32
-	lbSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	lbSrv := httptest.NewServer(bridgeLBHandler(nil, func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
 		<-release
 		w.WriteHeader(http.StatusOK)
@@ -36,7 +36,7 @@ func TestBridgeForwardDoesNotBlockMainLoop(t *testing.T) {
 	p := &poller{
 		ctx:                 context.Background(),
 		cfg:                 &config{LastfmUser: "someone", LastfmAPIKey: "key", User: "lb-user", Token: "lb-token"},
-		lb:                  &lbClient{root: lbSrv.URL, token: "lb-token", hc: &http.Client{}},
+		lb:                  &lbClient{root: lbSrv.URL, token: "lb-token", user: "lb-user", hc: &http.Client{}},
 		fwdSeeded:           true,
 		forwarded:           map[int64]bool{},
 		lfmMirrored:         map[int64]bool{},
@@ -44,7 +44,7 @@ func TestBridgeForwardDoesNotBlockMainLoop(t *testing.T) {
 		lfmMirroredSet:      persistedTTLSet{path: dir + "/mirrored.json", ttl: lfmMirroredTTL},
 		bridgeForwardDoneCh: make(chan []bridgeForwardResult, 1),
 	}
-	uts := now.Unix() - 60
+	uts := now.Add(-bridgeEchoSettle - time.Minute).Unix()
 	page := lastfmRecentPage{Done: []lastfmTrack{{Artist: "Crowd Lu", Title: "Boring", UTS: uts}}}
 
 	start := time.Now()
@@ -79,7 +79,7 @@ func TestBridgeForwardDoesNotBlockMainLoop(t *testing.T) {
 // 后台转发按顺序、瞬时失败就停;明确拒收的记进结果(之后不再试)。
 func TestForwardBridgeListensStopsOnTransientFailure(t *testing.T) {
 	var n atomic.Int32
-	lbSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	lbSrv := httptest.NewServer(bridgeLBHandler(nil, func(w http.ResponseWriter, r *http.Request) {
 		// 第 3 条两次尝试都 502(瞬时失败),之后的请求一律 200:没停下的话第 4 条会被送达。
 		switch k := n.Add(1); {
 		case k == 1:
@@ -93,7 +93,7 @@ func TestForwardBridgeListensStopsOnTransientFailure(t *testing.T) {
 		}
 	}))
 	t.Cleanup(lbSrv.Close)
-	p := &poller{ctx: context.Background(), lb: &lbClient{root: lbSrv.URL, token: "t", hc: &http.Client{}},
+	p := &poller{ctx: context.Background(), lb: &lbClient{root: lbSrv.URL, token: "t", user: "u", hc: &http.Client{}},
 		bridgeForwardDoneCh: make(chan []bridgeForwardResult, 1)}
 	items := []bridgeForwardItem{
 		{uts: 1, meta: lbTrackMeta{ArtistName: "a", TrackName: "1"}},

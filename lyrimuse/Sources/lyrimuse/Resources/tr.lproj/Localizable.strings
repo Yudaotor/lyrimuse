@@ -201,6 +201,7 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz bu dinlemeyi aldığını onayladı";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz, Spotify’a bağlı ve dinlemelerini kendisi içe aktarıyor; Spotify’ı buradan hariç tutabilirsiniz";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz, Last.fm’den içe aktarıyor; bu nedenle her şarkı iki kez kaydedilir";
+"ListenBrainz 网站正从 Last.fm 导入" = "ListenBrainz, Last.fm’den içe aktarıyor";
 "ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz, Last.fm’den içe aktarıyor; bu nedenle eşitleme duraklatıldı";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: şarkı sözlerinizi ilham perisine emanet edin";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (YouTube Music üzerinden aranır)";
@@ -357,6 +358,7 @@
 "上次保存：%@" = "Son kaydetme: %@";
 "上次刷新失败，当前显示 %@ 的内容" = "Son yenileme başarısız oldu, gösterilen içerik %@ tarihli";
 "上次刷新：%@" = "Son yenileme: %@";
+"上次同步：%@" = "Son eşitleme: %@";
 "上次已保存但未应用的内容已另存为「%@」" = "Önceden kaydedilmiş ama uygulanmamış kopya “%@” olarak saklandı";
 "上次播放 · %@" = "Son çalma · %@";
 "上次收听" = "Son dinleme";
@@ -496,6 +498,7 @@
 "仅含署名行，无正文" = "Yalnızca emeği geçenler, şarkı sözü yok";
 "仅在 Last.fm 上的收听" = "Yalnızca Last.fm’de olan dinlemeler";
 "仅在 ListenBrainz 上的收听" = "Yalnızca ListenBrainz’de olan dinlemeler";
+"仅在 ListenBrainz 上的收听会每小时自动添加到 Last.fm，添加后无法删除" = "Yalnızca ListenBrainz’de olan dinlemeler saatte bir Last.fm’e eklenir. Eklendikten sonra silinemez";
 "仅在播放和搜索歌词时使用" = "Yalnızca çalma ve şarkı sözü arama sırasında";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Yalnızca botun güvenlik ayarlarında “Signature Verification” açıksa gerekir; açık değilse de mesajlar normal şekilde gelir";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Yalnızca botun güvenlik ayarlarında “Signature” seçiliyse gerekir; boş bırakılırsa imzasız kabul edilir";
@@ -1335,6 +1338,7 @@
 "已显示菜单栏歌词" = "Menü çubuğu sözleri gösteriliyor";
 "已显示译文" = "Çeviri gösteriliyor";
 "已显示读音" = "Telaffuz gösteriliyor";
+"已暂停：%@" = "Duraklatıldı: %@";
 "已暂停：Token 已失效，更换 Token 后自动补发" = "Duraklatıldı: jeton reddedildi. Bekleyen dinlemeler jeton değişince gönderilir";
 "已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Duraklatıldı: Yerleşik API Key için Pro gerekli. Bekleyen skroplamalar sonra gönderilir";
 "已暂停：授权失效，重新连接后恢复" = "Duraklatıldı: yetki iptal edildi. Devam etmek için yeniden bağlanın";
@@ -1439,6 +1443,7 @@
 "延后" = "Geciktir";
 "延后 %@ 秒显示" = "%@ sn sonra göster";
 "建议" = "Öneriler";
+"开启" = "Aç";
 "开启「自动识别」时，将识别所有已知和已信任的播放器，上方的勾选暂不生效。如只需识别部分播放器，请取消勾选此项。" = "“Otomatik Algıla” bilinen ve güvenilen tüm çalarları tanır, bu yüzden yukarıdaki seçimler şu an etkisizdir. Yalnızca seçtiğiniz çalarların tanınması için bunun seçimini kaldırın";
 "开启全部" = "Tümünü Aç";
 "开启动态封面" = "Hareketli Kapağı Aç";
@@ -1750,6 +1755,7 @@
 "播放进度" = "Çalma Konumu";
 "收听仅记录在本机，可随时补交" = "Dinlemeler yalnızca bu Mac’te kaydedilir, istediğiniz zaman sonradan gönderebilirsiniz";
 "收听历史" = "Dinleme Geçmişi";
+"收听同步已暂停：%@" = "Dinleme eşitlemesi duraklatıldı: %@";
 "收听提交失败，%@ 首待重发" = "Gönderim başarısız, %@ dinleme yeniden gönderilmeyi bekliyor";
 "收听时段" = "Dinleme Saatleri";
 "收听时段与歌手" = "Dinleme Saatleri ve Sanatçılar";
@@ -2070,6 +2076,7 @@
 "服务的响应格式不符合脚本预期" = "Servisin yanıtı betiğin beklediği biçimde değil";
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Burada listelenmeyen uygulamalar algılandığında eklenmeleri önerilir. Bu uygulamalar özel olarak desteklenmediğinden uyumluluk garanti edilmez ve bazı özellikler kullanılamayabilir";
 "未加密连接" = "Şifrelenmemiş Bağlantı";
+"未勾选要同步的来源" = "Eşitlenecek kaynak seçilmedi";
 "未发现无效记录" = "Geçersiz Kayıt Yok";
 "未启用" = "Etkin Değil";
 "未启用的来源" = "Kapalı Kaynaklar";
@@ -2478,6 +2485,7 @@
 "每天 %@ 推送当天的报告" = "O günün raporu her gün saat %@ gönderilir";
 "每天检查一次新版本" = "Günde bir kez yeni sürümü denetler";
 "每天检查一次，发现新版本后由你决定是否更新" = "Günde bir kez denetler; yeni sürüm bulunduğunda güncelleyip güncellememeye siz karar verirsiniz";
+"每小时同步一次开启后的收听" = "Açtıktan sonraki dinlemeleri saatte bir eşitler";
 "每小时额度" = "saatlik kota";
 "每年 1 月 1 日 %@ 推送上一年的小结" = "Geçen yılın özeti her yıl 1 Ocak’ta saat %@ gönderilir";
 "每按一次调整的幅度" = "Her basışta ayarlanan miktar";
@@ -2894,6 +2902,8 @@
 "自动匹配正在进行，可在左下角查看进度" = "Otomatik eşleştirme sürüyor; ilerlemeyi sol alt köşede görebilirsiniz";
 "自动匹配的歌词与当前条目同步：更换歌词时一并更新，手动修改也会同步" = "Otomatik eşleşen sözler geçerli kayıtla eşzamanlıdır: sözleri değiştirdiğinizde birlikte güncellenir, elle düzenlemeler de eşzamanlanır";
 "自动匹配缺失歌词" = "Eksik Sözleri Otomatik Eşleştir";
+"自动同步" = "Otomatik eşitle";
+"自动同步到 Last.fm？" = "Last.fm’e otomatik eşitlensin mi?";
 "自动备份失败，为避免数据无法恢复，本次未执行删除。请检查磁盘空间和配置文件夹的写入权限后重试" = "Otomatik yedek yazılamadı; verilerin kurtarılabilir kalması için bu kez hiçbir şey silinmedi. Disk alanını ve yapılandırma klasörünün yazma iznini denetleyip yeniden deneyin";
 "自动备份失败，为避免数据无法恢复，本次未执行导入。请检查磁盘空间和配置文件夹的写入权限后重试" = "Otomatik yedekleme başarısız oldu; verilerinizin geri yüklenebilir kalması için hiçbir şey içe aktarılmadı. Disk alanını ve yapılandırma klasörüne yazma iznini denetleyip yeniden deneyin";
 "自动对齐" = "Otomatik Hizala";

@@ -36,6 +36,11 @@ type listenSyncOptions struct {
 	Sources map[string]bool
 	Since   int64
 	Now     time.Time
+	// Auto:自动同步的一轮(listensyncauto.go),不跟 DryRun 一起用。EnabledAt 是打开的那一刻,Interval 是两轮的间隔;Since 由
+	// listenSyncAutoWindow 算,给了也不看。
+	Auto      bool
+	EnabledAt int64
+	Interval  time.Duration
 }
 
 // 停手 / 不能跑的原因,App 按它挑文案(ListenSyncService.Outcome.blocked)。
@@ -77,6 +82,8 @@ type listenSyncOutcome struct {
 	Remaining     int          `json:"remaining"`
 	AbortedReason string       `json:"abortedReason,omitempty"`
 	Items         []syncListen `json:"items,omitempty"`
+	// Skipped:自动同步还没到下一轮,什么都没做、没记台账。
+	Skipped bool `json:"skipped,omitempty"`
 }
 
 // errListenSyncLastfmRejected:Last.fm 的读接口被拒(要 Pro、key 失效)。
@@ -89,11 +96,38 @@ var (
 )
 
 // runListenSync 跑一次同步(DryRun 只数、不写)。lfm2lb 读不了 Last.fm 时 Blocked;ListenBrainz 网站开着 Last.fm 导入时两个方向都 Blocked。
+// Auto 时先判节流,没到下一轮就 Skipped;跑了的(含停手)结果记进台账 auto[dir]。
 func runListenSync(ctx context.Context, t listenSyncTarget, o listenSyncOptions) listenSyncOutcome {
 	now := o.Now
 	if now.IsZero() {
 		now = time.Now()
 	}
+	if o.Auto {
+		o.DryRun = false
+	}
+	if !o.DryRun && listenSyncLedgerPath != "" {
+		// 真跑一次只跑一个(手动、自动、两个方向都算):后一个拿到锁时读到的台账已经有前一个交过的,不会重复交。
+		unlock := exclusiveFileLock(listenSyncLedgerPath + ".run")
+		defer unlock()
+	}
+	if !o.Auto {
+		return runListenSyncOnce(ctx, t, o, now)
+	}
+	lastAuto, lastManual := listenSyncLastRuns(o.Dir)
+	since, due := listenSyncAutoWindow(o.EnabledAt, lastAuto, lastManual, now, o.Interval)
+	if !due {
+		return listenSyncOutcome{Dir: o.Dir, Skipped: true}
+	}
+	o.Since = since
+	out := runListenSyncOnce(ctx, t, o, now)
+	noteListenSyncAutoRun(o.Dir, listenSyncAutoRun{At: now.Unix(), Sent: out.Accepted + out.Rejected + out.Unknown,
+		Accepted: out.Accepted, Rejected: out.Rejected, Unknown: out.Unknown, Blocked: out.Blocked, Error: out.AbortedReason})
+	log.Printf("listen sync auto: dir=%s since=%d blocked=%q eligible=%d accepted=%d error=%q",
+		o.Dir, since, out.Blocked, out.Eligible, out.Accepted, out.AbortedReason)
+	return out
+}
+
+func runListenSyncOnce(ctx context.Context, t listenSyncTarget, o listenSyncOptions, now time.Time) listenSyncOutcome {
 	out := listenSyncOutcome{Dir: o.Dir}
 	if t.lbUser == "" || t.lfmUser == "" {
 		out.Blocked = listenSyncBlockedNotConnected
@@ -111,6 +145,10 @@ func runListenSync(ctx context.Context, t listenSyncTarget, o listenSyncOptions)
 		}
 	} else {
 		out.ServicesUnknown = true
+	}
+	if o.Auto && out.ServicesUnknown {
+		out.Blocked = listenSyncBlockedServicesUnknown
+		return out
 	}
 	since := o.Since
 	if since <= 0 {
@@ -149,6 +187,10 @@ func runListenSync(ctx context.Context, t listenSyncTarget, o listenSyncOptions)
 	out.SourceGrouped = plan.SourceGrouped
 	if plan.SourceGrouped {
 		send, out.Sources = listenSyncSelectSources(plan.Send, plan.Sources, o.Sources)
+		if o.Auto && len(o.Sources) == 0 && len(plan.Send) > 0 {
+			out.Blocked = listenSyncBlockedNoSources
+			return out
+		}
 	}
 	out.Selected = len(send)
 	out.Remaining = len(send)

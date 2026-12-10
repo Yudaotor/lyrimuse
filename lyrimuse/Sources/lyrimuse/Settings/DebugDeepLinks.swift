@@ -1043,7 +1043,8 @@ enum DebugDeepLinks {
     }
 
     /// stateFiles.listenBrainz.sync:两个方向的收听同步此刻画的样子(`ListenSyncRowState`)、空跑结果、上一次真跑、勾选的来源、
-    /// 浮层和确认框开没开、假 Last.fm 地址。
+    /// 浮层和确认框开没开、假 Last.fm 地址;`auto` 是下面「自动同步」那一行:打开的那一刻、画的样子、台账里最近一轮、在不在跑、
+    /// 确认框开没开、此刻的间隔(秒)。
     private static func listenSyncState(_ direction: ListenSyncDirection) -> [String: Any] {
         let service = ListenSyncService.shared(direction)
         let config = ConfigStore.shared
@@ -1066,7 +1067,19 @@ enum DebugDeepLinks {
                 "selectedSources": service.selectedSources.sorted(), "listPresented": service.listPresented,
                 "listCount": service.listedItems.map { $0.count as Any } ?? NSNull(), "confirmPresented": service.confirmPresented,
                 "canSync": ListenSyncRules.canSync(state, counts: service.counts),
-                "debugLastfmServer": ListenSyncService.debugLastfm?.root ?? NSNull()]
+                "debugLastfmServer": ListenSyncService.debugLastfm?.root ?? NSNull(),
+                "auto": listenSyncAutoState(service, lastfmReadsBlocked: LastfmMirrorStatusWatcher.shared.readBlock(ownKey: own).blocked)]
+    }
+
+    private static func listenSyncAutoState(_ service: ListenSyncService, lastfmReadsBlocked: Bool) -> [String: Any] {
+        let run: Any = service.autoRun.map {
+            ["at": $0.at, "sent": $0.sent, "accepted": $0.accepted, "rejected": $0.rejected, "unknown": $0.unknown,
+             "blocked": $0.blocked ?? NSNull(), "error": $0.error ?? NSNull()] as [String: Any]
+        } ?? NSNull()
+        return ["since": FeatureSettingsStore.shared.listenSyncAutoSince(service.direction),
+                "state": String(describing: service.autoState(lastfmReadsBlocked: lastfmReadsBlocked)), "run": run,
+                "running": service.autoRunning, "confirmPresented": service.autoConfirmPresented,
+                "interval": ListenSyncService.autoInterval]
     }
 
     /// stateFiles.linkedPlatforms:侧栏「关联平台」那一行此刻每个平台的状态和悬停说明那一句、行尾提示报的是哪个平台(没有为 null)、
@@ -1075,7 +1088,8 @@ enum DebugDeepLinks {
         let watcher = ListenBrainzSubmitStatusWatcher.shared
         let platforms = LinkedPlatformSnapshot.current(config: ConfigStore.shared, lbInfo: watcher.info, lbBacklog: watcher.backlog,
                                                        lbSubmitting: FeatureSettingsStore.shared.listenBrainzSubmit,
-                                                       lbHints: ListenBrainzServicesMonitor.shared.hints)
+                                                       lbHints: ListenBrainzServicesMonitor.shared.hints,
+                                                       lbSync: ListenSyncService.lastfmToListenBrainzAutoProblem)
         let alert = LinkedPlatforms.alertIndex(platforms.map(\.state)).map { platforms[$0] }
         let remembered = UserDefaults.standard.string(forKey: LinkedPlatforms.lastPlatformKey)
         return ["platforms": platforms.map { ["id": $0.destination.title, "state": $0.state.id, "summary": $0.summary] },

@@ -270,6 +270,11 @@ type featureFlagsFile struct {
 	NetworkProxy string `json:"network_proxy,omitempty"`
 	// NetworkProxyServer:manual 档的代理服务器,host:port,可带 http:// / socks5:// 前缀(parseProxyServer)。
 	NetworkProxyServer string `json:"network_proxy_server,omitempty"`
+	// ListenSyncAutoLFMToLBSince / ListenSyncAutoLBToLFMSince:两页「规则」段收听同步那一行下面的「自动同步」,值是打开的那一刻
+	// (unix 秒),缺失或 0 = 关。每小时一轮由 App 起 sync-listens -auto;引擎只读 Last.fm → ListenBrainz 那一个:开着时桥接不再
+	// 转发完成收听(listenSyncTakesOverBridge)。另一个声明在这里只为两侧键镜像契约。见 12 章决策 161。
+	ListenSyncAutoLFMToLBSince int64 `json:"listen_sync_auto_lfm2lb_since,omitempty"`
+	ListenSyncAutoLBToLFMSince int64 `json:"listen_sync_auto_lb2lfm_since,omitempty"`
 	// LyricPlugins:各歌词源插件的开关,`{"plugins": [开着的插件 id…], "independent": [独立来源的插件 id…]}`。缺失、
 	// 形状不对 = 一个都没开(resolveLyricPlugins)。原文留到那里才解:它写坏了不能连累整份设置解析失败。见 pluginloader.go。
 	LyricPlugins json.RawMessage `json:"lyric_plugins,omitempty"`
@@ -396,6 +401,9 @@ type featureFlags struct {
 	// BrowserPlatformPairs:平台 id → 配对过的浏览器集合。nil = 文件里没有这个键(沿用所有浏览器都探),
 	// 空 map = App 写过、一个都没配。只被 browserpairs.go 的 browserPlatformPaired 读取。
 	BrowserPlatformPairs map[string]map[string]bool
+	// ListenSyncAutoLFMToLB:Last.fm → ListenBrainz 自动同步开着(featureFlagsFile.ListenSyncAutoLFMToLBSince > 0),
+	// 只经 listenSyncTakesOverBridge 读。
+	ListenSyncAutoLFMToLB bool
 }
 
 // 这里原本是 `var features featureFlags` —— 启动时赋值一次、运行期再也不变,于是设置页
@@ -528,6 +536,7 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 		NetworkProxy:                 resolveNetworkProxy(f.NetworkProxy),
 		NetworkProxyServer:           strings.TrimSpace(f.NetworkProxyServer),
 		LyricPlugins:                 resolveLyricPlugins(f.LyricPlugins),
+		ListenSyncAutoLFMToLB:        f.ListenSyncAutoLFMToLBSince > 0,
 	}
 }
 

@@ -3,7 +3,8 @@ import SwiftUI
 
 /// 两页「规则」段的「从 Last.fm 同步」(ListenBrainz 页)/「从 ListenBrainz 同步」(Last.fm 页)那一行,两个账号都连着时才放。
 /// 状态机在 `ListenSyncService`,画哪一种由 Core `ListenSyncRules.rowState` 定;进度、结果、「查看…」浮层的写法同「补交本机记录」。
-/// ListenBrainz → Last.fm 读不了 Last.fm 时下面按来源一组一个勾选框,点「同步」先弹确认框。见 12 章决策 160。
+/// ListenBrainz → Last.fm 读不了 Last.fm 时下面按来源一组一个勾选框,点「同步」先弹确认框。最下面是这个方向的「自动同步」
+/// (`ListenSyncAutoRow`)。见 12 章决策 160、161。
 struct ListenSyncRow: View {
     let direction: ListenSyncDirection
     @ObservedObject private var service: ListenSyncService
@@ -49,6 +50,8 @@ struct ListenSyncRow: View {
                 }
             }
         }
+        CardDivider()
+        ListenSyncAutoRow(direction: direction, service: service, lastfmReadsBlocked: lastfmReadsBlocked)
     }
 
     /// 按来源分组时勾选框在不在:分组那一态,和跑完之后结果那一句下面(剩下的来源接着勾)。
@@ -177,6 +180,64 @@ struct ListenSyncRow: View {
         default: return source.name.isEmpty ? L10n.t("未知来源") : source.name
         }
     }
+}
+
+/// 收听同步那一行下面的「自动同步」:开关,和上一轮的结果或停下来的原因(只在这里和侧栏写,不弹通知)。往 Last.fm 打开时先确认;
+/// Last.fm → ListenBrainz 读不了 Last.fm 时打不开。见 12 章决策 161。
+struct ListenSyncAutoRow: View {
+    let direction: ListenSyncDirection
+    @ObservedObject var service: ListenSyncService
+    @ObservedObject private var features = FeatureSettingsStore.shared
+    let lastfmReadsBlocked: Bool
+
+    var body: some View {
+        let state = service.autoState(lastfmReadsBlocked: lastfmReadsBlocked)
+        let isOn = features.listenSyncAutoSince(direction) > 0
+        SettingsSubRow(title: L10n.t("自动同步"), subtitle: Self.subtitle(state)) {
+            Toggle("", isOn: Binding(get: { isOn }, set: { service.requestAuto($0) }))
+                .labelsHidden()
+                .disabled(!ListenSyncRules.autoToggleEnabled(direction, isOn: isOn,
+                                                             lastfmReadsBlocked: lastfmReadsBlocked && ListenSyncService.debugLastfm == nil))
+                .alert(L10n.t("自动同步到 Last.fm？"), isPresented: $service.autoConfirmPresented) {
+                    Button(L10n.t("开启")) { service.applyAuto(true) }
+                    Button(L10n.t("取消"), role: .cancel) { service.autoConfirmPresented = false }
+                } message: {
+                    Text(L10n.t("仅在 ListenBrainz 上的收听会每小时自动添加到 Last.fm，添加后无法删除"))
+                }
+        }
+        .onAppear { ListenSyncService.checkAuto() }
+    }
+
+    static func subtitle(_ state: ListenSyncAutoState) -> String? {
+        switch state {
+        case .off: return nil
+        case .waiting: return L10n.t("每小时同步一次开启后的收听")
+        case let .synced(at, accepted):
+            let style = Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.locale)
+            var parts = [String(format: L10n.t("上次同步：%@"), Date(timeIntervalSince1970: TimeInterval(at)).formatted(style))]
+            if accepted > 0 {
+                parts.append(String(format: L10n.plural("已同步 %@ 次收听", count: accepted), accepted.formatted()))
+            }
+            return parts.joined(separator: L10n.clauseSeparator)
+        case let .paused(problem): return String(format: L10n.t("已暂停：%@"), problem.text)
+        }
+    }
+}
+
+extension ListenSyncAutoProblem {
+    /// 原因那半句(「已暂停：…」「收听同步已暂停：…」)。中断原因是引擎的英文短句,原样写。
+    var text: String {
+        switch self {
+        case .importing: return L10n.t("ListenBrainz 网站正从 Last.fm 导入")
+        case .needsPro: return L10n.t("需要 Last.fm Pro")
+        case .servicesUnknown: return L10n.t("未能确认 ListenBrainz 网站的 Last.fm 导入状态")
+        case .noSources: return L10n.t("未勾选要同步的来源")
+        case let .failed(reason): return reason
+        }
+    }
+
+    /// 侧栏那一句。
+    var sidebarText: String { String(format: L10n.t("收听同步已暂停：%@"), text) }
 }
 
 /// 「查看…」浮层:只读列出只在对面的收听(从新到旧),同「补交本机记录」那份。

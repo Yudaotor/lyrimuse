@@ -10,11 +10,147 @@ public enum ListenSyncDirection: String, CaseIterable, Sendable {
     public var writesLastfm: Bool { self == .listenBrainzToLastfm }
 }
 
-/// 引擎报的「这个方向此刻不能跑」(`listenSyncOutcome.blocked`)。
+/// 引擎报的「这个方向此刻不能跑」(`listenSyncOutcome.blocked`)。后两种只有自动同步报。
 public enum ListenSyncBlock: String, Sendable {
     case notConnected = "not_connected"
     case listenBrainzImportsLastfm = "lb_lastfm_import"
     case lastfmReadNeedsPro = "lastfm_read_rejected"
+    case servicesUnknown = "lb_services_unknown"
+    case noSources = "no_sources"
+}
+
+/// 台账(`lyrimuse-listen-sync.json`,引擎 listensync.go)里某个方向最近一轮自动同步(`listenSyncAutoRun`),含没跑成的:`blocked` 是停手
+/// 原因,`error` 是中断原因。
+public struct ListenSyncAutoRun: Decodable, Equatable, Sendable {
+    public var at: Int64
+    public var sent: Int
+    public var accepted: Int
+    public var rejected: Int
+    public var unknown: Int
+    public var blocked: String?
+    public var error: String?
+
+    public init(at: Int64, sent: Int = 0, accepted: Int = 0, rejected: Int = 0, unknown: Int = 0, blocked: String? = nil, error: String? = nil) {
+        self.at = at
+        self.sent = sent
+        self.accepted = accepted
+        self.rejected = rejected
+        self.unknown = unknown
+        self.blocked = blocked
+        self.error = error
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case at
+        case sent
+        case accepted
+        case rejected
+        case unknown
+        case blocked
+        case error
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        at = try c.decodeIfPresent(Int64.self, forKey: .at) ?? 0
+        sent = try c.decodeIfPresent(Int.self, forKey: .sent) ?? 0
+        accepted = try c.decodeIfPresent(Int.self, forKey: .accepted) ?? 0
+        rejected = try c.decodeIfPresent(Int.self, forKey: .rejected) ?? 0
+        unknown = try c.decodeIfPresent(Int.self, forKey: .unknown) ?? 0
+        blocked = try c.decodeIfPresent(String.self, forKey: .blocked)
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+    }
+}
+
+/// 台账里某个方向最近一次真跑(手动或自动,引擎 `listenSyncRun`),自动同步的节流也算它。
+public struct ListenSyncLastRun: Decodable, Equatable, Sendable {
+    public var at: Int64
+    public var sent: Int
+    public var accepted: Int
+    public var error: String?
+
+    public init(at: Int64, sent: Int = 0, accepted: Int = 0, error: String? = nil) {
+        self.at = at
+        self.sent = sent
+        self.accepted = accepted
+        self.error = error
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case at
+        case sent
+        case accepted
+        case error
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        at = try c.decodeIfPresent(Int64.self, forKey: .at) ?? 0
+        sent = try c.decodeIfPresent(Int.self, forKey: .sent) ?? 0
+        accepted = try c.decodeIfPresent(Int.self, forKey: .accepted) ?? 0
+        error = try c.decodeIfPresent(String.self, forKey: .error)
+    }
+}
+
+/// 台账里 App 要看的两样(条目本身不解):每个方向最近一轮自动同步、最近一次真跑。键是方向的 rawValue。
+public struct ListenSyncLedgerSummary: Decodable, Equatable, Sendable {
+    public static let fileName = "lyrimuse-listen-sync.json"
+    /// 子命令对着本机假服务器时写的那份。
+    public static let debugFileName = "lyrimuse-listen-sync-debug.json"
+
+    public var auto: [String: ListenSyncAutoRun]
+    public var runs: [String: ListenSyncLastRun]
+
+    public init(auto: [String: ListenSyncAutoRun] = [:], runs: [String: ListenSyncLastRun] = [:]) {
+        self.auto = auto
+        self.runs = runs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case auto
+        case runs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        auto = try c.decodeIfPresent([String: ListenSyncAutoRun].self, forKey: .auto) ?? [:]
+        runs = try c.decodeIfPresent([String: ListenSyncLastRun].self, forKey: .runs) ?? [:]
+    }
+
+    /// 文件不在、读不出、格式不对都当空的。
+    public static func decode(_ data: Data?) -> ListenSyncLedgerSummary {
+        guard let data, let summary = try? JSONDecoder().decode(ListenSyncLedgerSummary.self, from: data) else { return .init() }
+        return summary
+    }
+
+    /// 这个方向最近一轮(自动或真跑)的时刻,Unix 秒;没有为 0。
+    public func lastAttempt(_ direction: ListenSyncDirection) -> Int64 {
+        max(auto[direction.rawValue]?.at ?? 0, runs[direction.rawValue]?.at ?? 0)
+    }
+}
+
+/// 自动同步停下来的原因(那一行写「已暂停：…」,侧栏写「收听同步已暂停：…」)。
+public enum ListenSyncAutoProblem: Equatable, Sendable {
+    case importing
+    case needsPro
+    case servicesUnknown
+    case noSources
+    /// 引擎的中断原因原样(`last.fm unavailable`、`token rejected` 这类短句)。
+    case failed(String)
+}
+
+/// 「自动同步」那一行此刻的样子。
+public enum ListenSyncAutoState: Equatable, Sendable {
+    case off
+    /// 开着,打开之后还没跑过一轮。
+    case waiting
+    case synced(at: Int64, accepted: Int)
+    case paused(ListenSyncAutoProblem)
+
+    public var problem: ListenSyncAutoProblem? {
+        if case let .paused(problem) = self { return problem }
+        return nil
+    }
 }
 
 /// 空跑数出来的那几样(引擎 `listenSyncOutcome` 的子集)。
@@ -122,6 +258,43 @@ public enum ListenSyncRules {
         return counts.sourceGrouped ? counts.selected > 0 : counts.eligible > 0
     }
 
+    /// 自动同步两轮之间至少隔多久(引擎 `listenSyncAutoInterval`,手动真跑也算一轮)。
+    public static let autoInterval: TimeInterval = 3600
+
+    /// 自动同步这一轮到没到:开着,距上一轮自动或手动真跑满 `interval`。引擎拿着运行锁会再判一次。
+    public static func autoDue(enabledSince: Int64, lastAttempt: Int64, now: Date, interval: TimeInterval = autoInterval) -> Bool {
+        guard enabledSince > 0 else { return false }
+        return lastAttempt <= 0 || now.timeIntervalSince1970 - Double(lastAttempt) >= interval
+    }
+
+    /// 「自动同步」那一行。Last.fm → ListenBrainz 读不了 Last.fm 时(App 记的只读结论)不等引擎跑一轮就写要 Pro;打开之前的那一轮不算。
+    public static func autoState(direction: ListenSyncDirection, enabledSince: Int64, run: ListenSyncAutoRun?,
+                                 lastfmReadsBlocked: Bool) -> ListenSyncAutoState {
+        guard enabledSince > 0 else { return .off }
+        if direction == .lastfmToListenBrainz, lastfmReadsBlocked { return .paused(.needsPro) }
+        guard let run, run.at >= enabledSince else { return .waiting }
+        switch run.blocked.flatMap(ListenSyncBlock.init(rawValue:)) {
+        case .listenBrainzImportsLastfm: return .paused(.importing)
+        case .lastfmReadNeedsPro: return .paused(.needsPro)
+        case .servicesUnknown: return .paused(.servicesUnknown)
+        case .noSources: return .paused(.noSources)
+        case .notConnected: return .waiting
+        case nil: break
+        }
+        if let error = run.error?.trimmingCharacters(in: .whitespacesAndNewlines), !error.isEmpty { return .paused(.failed(error)) }
+        return .synced(at: run.at, accepted: run.accepted)
+    }
+
+    /// 打开自动同步时要不要先确认:往 Last.fm 写的那个方向要(写进去的删不掉),关掉、往 ListenBrainz 写都不要。
+    public static func autoNeedsConfirmation(_ direction: ListenSyncDirection, turningOn: Bool) -> Bool {
+        turningOn && direction.writesLastfm
+    }
+
+    /// 开关能不能拨:Last.fm → ListenBrainz 读不了 Last.fm 时打不开(关掉照样能关)。
+    public static func autoToggleEnabled(_ direction: ListenSyncDirection, isOn: Bool, lastfmReadsBlocked: Bool) -> Bool {
+        isOn || !(direction == .lastfmToListenBrainz && lastfmReadsBlocked)
+    }
+
     /// 按来源分组时勾选了的组里一共多少次(勾选在 App 这边改,不重新空跑)。
     public static func selectedCount(sources: [(key: String, count: Int)], selected: Set<String>) -> Int {
         sources.reduce(0) { $0 + (selected.contains($1.key) ? $1.count : 0) }
@@ -140,4 +313,12 @@ public enum ListenSyncDebugAction: Equatable, Sendable {
     case confirm(Bool)
     /// 勾上 / 取消一个来源。
     case select(source: String, on: Bool)
+    /// 当作拨了「自动同步」开关(往 Last.fm 打开时弹确认框)。
+    case auto(Bool)
+    /// 当作在打开自动同步的确认框里点了「开启」/「取消」。
+    case confirmAuto(Bool)
+    /// 自动同步的间隔改成这么多秒(nil = 回到一小时),只在内存里。
+    case autoInterval(Int?)
+    /// 马上看一次自动同步到没到点。
+    case autoCheck
 }

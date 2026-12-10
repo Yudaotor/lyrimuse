@@ -502,6 +502,11 @@ const nearDuplicateWindow = 30 * time.Minute
 // 这道闸**无状态**:不读任何集合、不受 trim 影响,所以永久有效,不像 TTL 那样会过期。
 const bridgeMaxListenAge = 3 * 24 * time.Hour
 
+// bridgeEchoSettle:桥接转发 iPhone 完成收听前的观察期,开播不到这么久的这一轮先不交、不记,下一轮再看。另一台 Mac 上的 Lyrimuse
+// 连着同一组账号时,它镜像到 Last.fm 的收听在这边看来跟 iPhone 收听一样;交之前查 ListenBrainz 同一秒有没有(bridgeListensOnLB),
+// 那台的 ListenBrainz 提交有时比 Last.fm 那条晚到,观察期等它入库。见 12 章决策 161。
+const bridgeEchoSettle = 10 * time.Minute
+
 // recentMacListenRetention：recentMacListens 缓冲区实际保留多久。故意跟
 // nearDuplicateWindow（判重阈值）解耦：FastScrobbler 把 scrobble 转发到 Last.fm
 // 服务器这一步可能顺延数小时甚至跨夜，如果保留时长也只有 30 分钟，早的那条 Mac 记录
@@ -1784,18 +1789,29 @@ type bridgeForwardItem struct {
 	track snapshot
 }
 
-// bridgeForwardResult:rejected = LB 明确拒收(4xx,记进 forwarded 不再试);否则就是送达了。
-// 没送达的瞬时失败不出现在结果里,下一轮从它重试。
+// bridgeForwardResult:rejected = LB 明确拒收(4xx,记进 forwarded 不再试);onLB = ListenBrainz 上同一秒已经有一条(别的设备交的),
+// 没交、记进 forwarded;否则就是送达了。没送达的瞬时失败不出现在结果里,下一轮从它重试。
 type bridgeForwardResult struct {
 	item     bridgeForwardItem
 	rejected bool
+	onLB     bool
 }
 
-// forwardBridgeListens 在后台按从旧到新的顺序逐条提交,瞬时失败就停(停在这一条,下一轮从它重试),
-// 结果经 bridgeForwardDoneCh 回主循环。
+// forwardBridgeListens 在后台先查 ListenBrainz 上这一批的同一秒有没有收听(bridgeListensOnLB),有的不交;其余按从旧到新的顺序
+// 逐条提交,瞬时失败就停(停在这一条,下一轮从它重试)。查不成这一轮一条都不交。结果经 bridgeForwardDoneCh 回主循环。
 func (p *poller) forwardBridgeListens(items []bridgeForwardItem) {
 	var out []bridgeForwardResult
+	onLB, err := p.bridgeListensOnLB(items)
+	if err != nil {
+		warnf("bridge: cannot check listenbrainz before forwarding, will retry: %v", err)
+		items = nil
+	}
 	for _, it := range items {
+		if onLB[it.uts] {
+			log.Printf("bridge: skip lastfm listen already on listenbrainz %q - %q", it.track.Artist, it.track.Title)
+			out = append(out, bridgeForwardResult{item: it, onLB: true})
+			continue
+		}
 		err := p.lb.submit(p.ctx, "single", it.uts, it.meta)
 		if err != nil {
 			if errors.Is(err, errListenRejected) {
@@ -1815,6 +1831,43 @@ func (p *poller) forwardBridgeListens(items []bridgeForwardItem) {
 	}
 }
 
+// bridgeListensOnLB:ListenBrainz 上同一秒已经有收听的那几个时刻(公开接口,按这一批最早到最晚取)。同一秒不看名字:另一台 Mac
+// 交的那条带时长、专辑,桥接这条没有,两条的 msid 不同,ListenBrainz 会都存下。±10 秒同名的不算:回放里那些全是相邻两首同一歌手。
+func (p *poller) bridgeListensOnLB(items []bridgeForwardItem) (map[int64]bool, error) {
+	if len(items) == 0 {
+		return nil, nil
+	}
+	user := p.lb.apiUser()
+	if user == "" {
+		return nil, errors.New("no listenbrainz user")
+	}
+	from, to := items[0].uts, items[0].uts
+	for _, it := range items {
+		from, to = min(from, it.uts), max(to, it.uts)
+	}
+	t := lbBackfillTarget{root: p.lb.apiRoot(), user: user, hc: p.lb.hc}
+	existing, err := t.existingListens(p.ctx, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return bridgeSameSecond(existing, items), nil
+}
+
+// bridgeSameSecond:items 里在 existing 有同一秒收听的那几个时刻。
+func bridgeSameSecond(existing []lbExistingListen, items []bridgeForwardItem) map[int64]bool {
+	at := make(map[int64]bool, len(existing))
+	for _, e := range existing {
+		at[e.at] = true
+	}
+	out := map[int64]bool{}
+	for _, it := range items {
+		if at[it.uts] {
+			out[it.uts] = true
+		}
+	}
+	return out
+}
+
 // applyBridgeForwardResults 在主循环上把后台那一轮的结果记进 forwarded。
 func (p *poller) applyBridgeForwardResults(results []bridgeForwardResult) {
 	p.bridgeForwarding = false
@@ -1823,7 +1876,7 @@ func (p *poller) applyBridgeForwardResults(results []bridgeForwardResult) {
 	}
 	for _, r := range results {
 		p.forwarded[r.item.uts] = true
-		if !r.rejected {
+		if !r.rejected && !r.onLB {
 			log.Printf("bridge: listen from iPhone/Last.fm: %s - %s", r.item.track.Artist, r.item.track.Title)
 			p.pushScrobble(r.item.track, r.item.uts, "iphone")
 		}
@@ -1897,7 +1950,7 @@ func (p *poller) applyBridgeResult(r bridgeFetchResult) {
 
 	// 把 Last.fm 上"没转发过"的完成收听转成 LB listen(集合去重,天然兼容乱序/迟到:
 	// 第三方客户端后台漏了、之后补同步的旧时间戳记录,只要不在集合里就会被补上)。首次(无持久化
-	// 文件)只 seed 当前窗口、不回灌整段历史。
+	// 文件)只 seed 当前窗口、不回灌整段历史。Last.fm → ListenBrainz 自动同步开着时这一半交给它(listenSyncTakesOverBridge)。
 	fwdChanged := false
 	var pending []bridgeForwardItem
 	if !p.fwdSeeded {
@@ -1907,7 +1960,7 @@ func (p *poller) applyBridgeResult(r bridgeFetchResult) {
 			}
 		}
 		p.fwdSeeded, fwdChanged = true, true
-	} else {
+	} else if !listenSyncTakesOverBridge() {
 		for i := len(done) - 1; i >= 0; i-- { // oldest → newest
 			s := done[i]
 			// 年龄闸,见 bridgeMaxListenAge。放在所有集合判断**之前**:它无状态,
@@ -1939,6 +1992,9 @@ func (p *poller) applyBridgeResult(r bridgeFetchResult) {
 				p.forwarded[s.UTS], fwdChanged = true, true
 				continue
 			}
+			if now.Unix()-s.UTS < int64(bridgeEchoSettle/time.Second) {
+				continue // 观察期,见 bridgeEchoSettle
+			}
 			m := lbMeta(snapshot{Title: s.Title, Artist: s.Artist, Album: s.Album, Remote: true})
 			m.AdditionalInfo["source"] = "iphone"                     // 来源:iPhone(经 Last.fm 桥接)
 			m.AdditionalInfo["media_player"] = mediaPlayerLabelIPhone // 这条桥接固定是 iPhone 上的 Apple Music,不受本地 Mac 播放器选择影响
@@ -1946,12 +2002,14 @@ func (p *poller) applyBridgeResult(r bridgeFetchResult) {
 		}
 		// 本机经回填 / 重发队列补进 Last.fm 的收听:它们的时间戳不在 lfmMirrored 里(回填是独立的子命令进程,
 		// 重发队列补的可能是早被修剪掉的旧条目),却有收听日志里的 "s" 回执。不排除的话会被当成 iPhone 新收听
-		// 再转发给 ListenBrainz 一次(LB 已经从 Mac 路径收过)。只在真有候选时读一次日志。
+		// 再转发给 ListenBrainz 一次(LB 已经从 Mac 路径收过)。收听同步交过的(台账)同样不转:自动同步关掉之后桥接接回来,
+		// 不把同步已经搬过去的再交一次。只在真有候选时读一次日志和台账。
 		if len(pending) > 0 {
 			receipts := listenLogReceiptTimestamps()
+			synced := listenSyncLedgerTimes(now)
 			kept := pending[:0]
 			for _, it := range pending {
-				if receipts[it.uts] {
+				if receipts[it.uts] || synced[it.uts] {
 					p.forwarded[it.uts], fwdChanged = true, true
 					continue
 				}

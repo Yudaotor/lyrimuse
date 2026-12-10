@@ -1,8 +1,9 @@
 import Foundation
 import LyrimuseCore
 
-// Last.fm 与 ListenBrainz 之间的收听同步(手动):那一行画哪一种、什么时候能点「同步」、往 Last.fm 写之前确认、
-// 两页规则卡的接线、调试深链只在两个假服务器上真跑。判重本身在引擎(listensync_test.go)。见 12 章决策 160。
+// Last.fm 与 ListenBrainz 之间的收听同步:那一行画哪一种、什么时候能点「同步」、往 Last.fm 写之前确认、两页规则卡的接线、
+// 调试深链只在两个假服务器上真跑;下面的「自动同步」:到没到点、那一行和侧栏写什么、往 Last.fm 打开先确认、读不了 Last.fm 时打不开。
+// 判重、节流本身在引擎(listensync_test.go、listensyncauto_test.go)。见 12 章决策 160、161。
 
 private typealias SyncRules = ListenSyncRules
 
@@ -107,9 +108,9 @@ func runListenSyncTests() {
     expectEqual(sourceHas(sourceBody("func startSync() {", in: service), "guard Self.debugServersConsistent else {")
                 && sourceHas(sourceBody("func debug(_ action: ListenSyncDebugAction) {", in: service), "guard Self.usingDebugServers else {"), true,
                 "调试: 只换了一个假服务器时不真跑,深链真跑要两个都换上")
-    expectEqual(sourceHas(sourceBody("private func run(dryRun: Bool, list: Bool)", in: service),
+    expectEqual(sourceHas(sourceBody("private func run(dryRun: Bool, list: Bool", in: service),
                           "if let lfm = Self.debugLastfm {\nargs += [\"-lastfm-root\", lfm.root, \"-lastfm-user\", lfm.user]\n}")
-                && sourceHas(sourceBody("private func run(dryRun: Bool, list: Bool)", in: service), "env[\"LISTENBRAINZ_TOKEN\"] = lb.token"), true,
+                && sourceHas(sourceBody("private func run(dryRun: Bool, list: Bool", in: service), "env[\"LISTENBRAINZ_TOKEN\"] = lb.token"), true,
                 "调试: 子命令跟着假服务器走,ListenBrainz 令牌经环境变量给")
     expectEqual(sourceHas(sourceBody("func startSync() {", in: service),
                           "if let out, out.accepted > 0, direction == .lastfmToListenBrainz {\nListenBrainzStatsService.shared.refreshBaseline(force: true)\nListenBrainzStatsService.shared.history.rescan(from: out.oldest, to: out.newest)\n}"),
@@ -120,7 +121,121 @@ func runListenSyncTests() {
         decodeCount += 1
         rest = rest[r.upperBound...]
     }
-    expectEqual(decodeCount, 26, "同步结果: 每个字段都 decodeIfPresent(Go 那边 omitempty 的缺 key 不 throw)")
+    expectEqual(decodeCount, 27, "同步结果: 每个字段都 decodeIfPresent(Go 那边 omitempty 的缺 key 不 throw)")
     expectEqual(sourceHas(sourceBody("var body: some View", in: row), ".onAppear {\nservice.refreshIfStale()\nmonitor.refreshIfStale()\n}"),
                 true, "打开「规则」段时按 10 分钟节流重数、顺带看网站服务")
+
+    runListenSyncAutoTests(row: row, service: service, app: app)
+}
+
+@MainActor
+private func runListenSyncAutoTests(row: String, service: String, app: (String) -> String) {
+    // ---- 到没到点 ----
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    let t = Int64(now.timeIntervalSince1970)
+    expectEqual(SyncRules.autoDue(enabledSince: 0, lastAttempt: 0, now: now), false, "自动同步: 关着不跑")
+    expectEqual(SyncRules.autoDue(enabledSince: t - 60, lastAttempt: 0, now: now), true, "自动同步: 打开后还没跑过,马上跑一轮")
+    expectEqual(SyncRules.autoDue(enabledSince: t - 9_000, lastAttempt: t - 3_599, now: now), false, "自动同步: 一小时之内不再跑")
+    expectEqual(SyncRules.autoDue(enabledSince: t - 9_000, lastAttempt: t - 3_600, now: now), true, "自动同步: 满一小时再跑")
+    expectEqual(SyncRules.autoDue(enabledSince: t - 9_000, lastAttempt: t - 61, now: now, interval: 60), true,
+                "自动同步: 调试把间隔调短时照短的算")
+
+    // ---- 那一行的样子 ----
+    func auto(_ dir: ListenSyncDirection, since: Int64 = t - 7_200, run: ListenSyncAutoRun?, blocked: Bool = false) -> ListenSyncAutoState {
+        SyncRules.autoState(direction: dir, enabledSince: since, run: run, lastfmReadsBlocked: blocked)
+    }
+    for dir in ListenSyncDirection.allCases {
+        expectEqual(auto(dir, since: 0, run: ListenSyncAutoRun(at: t, error: "x")), .off, "自动同步(\(dir.rawValue)): 关着就是关着")
+        expectEqual(auto(dir, run: nil), .waiting, "自动同步(\(dir.rawValue)): 打开后还没跑过")
+        expectEqual(auto(dir, run: ListenSyncAutoRun(at: t - 9_000, error: "rate limited")), .waiting,
+                    "自动同步(\(dir.rawValue)): 打开之前那一轮的原因不算")
+        expectEqual(auto(dir, run: ListenSyncAutoRun(at: t, sent: 3, accepted: 3)), .synced(at: t, accepted: 3),
+                    "自动同步(\(dir.rawValue)): 跑完写上次同步")
+        expectEqual(auto(dir, run: ListenSyncAutoRun(at: t, blocked: ListenSyncBlock.listenBrainzImportsLastfm.rawValue)), .paused(.importing),
+                    "自动同步(\(dir.rawValue)): 网站开着 Last.fm 导入时两个方向都停、写原因")
+        expectEqual(auto(dir, run: ListenSyncAutoRun(at: t, blocked: ListenSyncBlock.servicesUnknown.rawValue)), .paused(.servicesUnknown),
+                    "自动同步(\(dir.rawValue)): 没能确认网站导入状态时停")
+        expectEqual(auto(dir, run: ListenSyncAutoRun(at: t, error: "token rejected")), .paused(.failed("token rejected")),
+                    "自动同步(\(dir.rawValue)): 中断写引擎的原因")
+        expectEqual(auto(dir, run: ListenSyncAutoRun(at: t, blocked: ListenSyncBlock.notConnected.rawValue)), .waiting,
+                    "自动同步(\(dir.rawValue)): 没连账号不当出错(那一行本来就不在)")
+    }
+    expectEqual(auto(.lastfmToListenBrainz, run: ListenSyncAutoRun(at: t, accepted: 2), blocked: true), .paused(.needsPro),
+                "自动同步: 读不了 Last.fm 时 Last.fm → ListenBrainz 不等引擎就写要 Pro")
+    expectEqual(auto(.lastfmToListenBrainz, run: ListenSyncAutoRun(at: t, blocked: ListenSyncBlock.lastfmReadNeedsPro.rawValue)),
+                .paused(.needsPro), "自动同步: 引擎报读被拒同样写要 Pro")
+    expectEqual(auto(.listenBrainzToLastfm, run: ListenSyncAutoRun(at: t, accepted: 2), blocked: true), .synced(at: t, accepted: 2),
+                "自动同步: 读不了 Last.fm 不挡 ListenBrainz → Last.fm(按勾过的来源交)")
+    expectEqual(auto(.listenBrainzToLastfm, run: ListenSyncAutoRun(at: t, blocked: ListenSyncBlock.noSources.rawValue)), .paused(.noSources),
+                "自动同步: 没 Pro 又没勾过来源时不推、写明原因")
+    expectEqual(ListenSyncAutoState.paused(.noSources).problem == .noSources && ListenSyncAutoState.waiting.problem == nil, true,
+                "自动同步: 只有停下来的才算出错")
+
+    // ---- 开关 ----
+    expectEqual(SyncRules.autoNeedsConfirmation(.listenBrainzToLastfm, turningOn: true), true, "自动同步: 往 Last.fm 打开先确认(删不掉)")
+    expectEqual(SyncRules.autoNeedsConfirmation(.listenBrainzToLastfm, turningOn: false)
+                || SyncRules.autoNeedsConfirmation(.lastfmToListenBrainz, turningOn: true), false, "自动同步: 关掉、往 ListenBrainz 打开不确认")
+    expectEqual(SyncRules.autoToggleEnabled(.lastfmToListenBrainz, isOn: false, lastfmReadsBlocked: true), false,
+                "自动同步: 读不了 Last.fm 时 Last.fm → ListenBrainz 打不开")
+    expectEqual(SyncRules.autoToggleEnabled(.lastfmToListenBrainz, isOn: true, lastfmReadsBlocked: true)
+                && SyncRules.autoToggleEnabled(.listenBrainzToLastfm, isOn: false, lastfmReadsBlocked: true), true,
+                "自动同步: 开着的照样能关,ListenBrainz → Last.fm 不受读接口影响")
+
+    // ---- 台账 ----
+    let ledger = Data(#"{"entries":[{"dir":"lb2lfm","uts":1,"artist":"a","title":"b","at":2}],"runs":{"lb2lfm":{"at":500,"sent":1,"accepted":1}},"auto":{"lb2lfm":{"at":400,"sent":0,"accepted":0,"blocked":"no_sources"},"lfm2lb":{"at":900,"sent":2,"accepted":2}}}"#.utf8)
+    let summary = ListenSyncLedgerSummary.decode(ledger)
+    expectEqual(summary.auto["lb2lfm"]?.blocked == "no_sources" && summary.auto["lfm2lb"]?.accepted == 2
+                && summary.lastAttempt(.listenBrainzToLastfm) == 500 && summary.lastAttempt(.lastfmToListenBrainz) == 900, true,
+                "台账: 读出两个方向最近一轮自动同步,节流按自动和手动里晚的那次")
+    expectEqual(ListenSyncLedgerSummary.decode(Data("nope".utf8)) == ListenSyncLedgerSummary() && ListenSyncLedgerSummary.decode(nil).auto.isEmpty,
+                true, "台账: 读不出当没有")
+
+    // ---- 侧栏 ----
+    func lastfmAlert(backlog: Int = 0, reads: Bool = false, sync: ListenSyncAutoProblem?) -> LastfmAccountAlert? {
+        LastfmAccountAlert.current(connected: true, authRevoked: false, keyRejected: false, ownKeyNeedsRelogin: false, builtinKeyRejected: false,
+                                   scrobbling: true, scrobbleBacklog: backlog, readsBlocked: reads, listenSync: sync)
+    }
+    expectEqual(lastfmAlert(reads: true, sync: .noSources), .listenSyncPaused(.noSources), "侧栏: 自动同步停下来压过统计暂停")
+    expectEqual(lastfmAlert(backlog: 3, sync: .noSources), .scrobbleBacklog(3), "侧栏: Scrobble 积压压过自动同步停下来")
+    expectEqual(LastfmAccountAlert.listenSyncPaused(.importing).level, .degraded, "侧栏: 自动同步停下来是橙色")
+
+    // ---- 接线契约 ----
+    let autoRow = sourceBody("struct ListenSyncAutoRow: View {", in: row)
+    expectEqual(sourceHas(sourceBody("var body: some View", in: row), "CardDivider()\nListenSyncAutoRow(direction: direction, service: service, lastfmReadsBlocked: lastfmReadsBlocked)")
+                && sourceHas(autoRow, "Toggle(\"\", isOn: Binding(get: { isOn }, set: { service.requestAuto($0) }))")
+                && sourceHas(autoRow, ".disabled(!ListenSyncRules.autoToggleEnabled(direction, isOn: isOn,"), true,
+                "自动同步: 每个方向那一行下面一个开关,拨它走 requestAuto,读不了 Last.fm 时按规则置灰")
+    expectEqual(sourceHas(autoRow, ".alert(L10n.t(\"自动同步到 Last.fm？\"), isPresented: $service.autoConfirmPresented) {\nButton(L10n.t(\"开启\")) { service.applyAuto(true) }")
+                && sourceHas(autoRow, "Text(L10n.t(\"仅在 ListenBrainz 上的收听会每小时自动添加到 Last.fm，添加后无法删除\"))")
+                && sourceHas(sourceBody("func requestAuto(_ on: Bool) {", in: service),
+                             "if ListenSyncRules.autoNeedsConfirmation(direction, turningOn: on && !autoEnabled) {\nautoConfirmPresented = true\n} else {\napplyAuto(on)\n}"),
+                true, "自动同步: 往 Last.fm 打开先弹确认框、写明以后自动写且删不掉,点「开启」才打开")
+    expectEqual(sourceHas(sourceBody("static func subtitle(", in: row), "case let .paused(problem): return String(format: L10n.t(\"已暂停：%@\"), problem.text)")
+                && sourceHas(sourceBody("static func subtitle(", in: row), "String(format: L10n.t(\"上次同步：%@\")")
+                && sourceHas(row, "var sidebarText: String { String(format: L10n.t(\"收听同步已暂停：%@\"), text) }"), true,
+                "自动同步: 那一行写上次同步或停下来的原因,侧栏同一个原因")
+    let sidebar = app("lyrimuse/Settings/LinkedPlatformsRow.swift")
+    let alerts = app("lyrimuse/Settings/LastfmAccountSuggestions.swift")
+    expectEqual(sourceHas(sidebar, "lbSync: ListenSyncService.lastfmToListenBrainzAutoProblem)")
+                && sourceHas(sidebar, "guard let lbSync, snapshot.state == .connected else { return snapshot }")
+                && sourceHas(alerts, "listenSync: ListenSyncService.listenBrainzToLastfm.autoState(lastfmReadsBlocked: false).problem)")
+                && sourceHas(alerts, "ListenSyncService.listenBrainzToLastfm.$autoRun"), true,
+                "侧栏: Last.fm → ListenBrainz 停下来报在「关联平台」ListenBrainz 那一格,ListenBrainz → Last.fm 报在 Last.fm 那一行,跟着台账变")
+    let applyLedger = sourceBody("private func applyLedger(", in: service)
+    expectEqual(sourceHas(applyLedger, "guard since > 0, !running, !autoRunning, Self.debugServersConsistent,")
+                && sourceHas(applyLedger, "ListenSyncRules.autoDue(enabledSince: since, lastAttempt: summary.lastAttempt(direction), now: now,")
+                && sourceHas(sourceBody("private func run(dryRun: Bool, list: Bool", in: service), "args += [\"-auto\", \"-since\", String(autoSince)]")
+                && sourceHas(sourceBody("private func run(dryRun: Bool, list: Bool", in: service),
+                             "if let interval = Self.debugAutoInterval { args += [\"-interval\", String(Int(interval))] }"), true,
+                "自动同步: 开着、到点、没在跑、两个假服务器要么都换要么都没换才起一轮,带打开的那一刻;调试间隔传给引擎")
+    let debug = sourceBody("func debug(_ action: ListenSyncDebugAction) {", in: service)
+    expectEqual(sourceHas(debug, "case let .auto(on):\nguard !on || Self.usingDebugServers else {")
+                && sourceHas(debug, "case let .confirmAuto(on):\nguard on else {\nautoConfirmPresented = false\nreturn\n}\nguard Self.usingDebugServers else {"),
+                true, "调试: 深链只在两个假服务器都换上时打开自动同步")
+    let store = app("lyrimuse/Settings/FeatureSettingsStore.swift")
+    expectEqual(sourceHas(store, "case listenSyncAutoLastfmToListenBrainzSince = \"listen_sync_auto_lfm2lb_since\"")
+                && sourceHas(store, "case listenSyncAutoListenBrainzToLastfmSince = \"listen_sync_auto_lb2lfm_since\"")
+                && sourceHas(sourceBody("func setListenSyncAuto(", in: store), "guard (listenSyncAutoSince(direction) > 0) != on else { return true }"),
+                true, "自动同步: 开关记在 features.json(打开的那一刻),已经开着再开不刷新起点")
+    expectEqual(sourceHas(app("lyrimuse/AppDelegate.swift"), "ListenSyncService.startAutoScheduler()"), true, "自动同步: App 启动就开始看点")
 }
