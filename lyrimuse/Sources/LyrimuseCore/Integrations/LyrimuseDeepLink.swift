@@ -275,6 +275,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case japaneseReading(JapaneseReadingStyle)
         /// 逐词读音标在字的上方还是下方,跟设置页「注音位置」走同一条路(`debug/reading-position?position=above|below`)。
         case readingPosition(PerWordReadingPosition)
+        /// 悬浮歌词的「卡拉OK效果」,跟设置页走同一个设置(`debug/overlay-karaoke?on=0|1`),`debug/restore` 还原。
+        case overlayKaraoke(Bool)
         /// 歌词窗口完整尺寸的「控件大小」百分比,跟设置页走同一个设置(`debug/lyrics-window-controls?percent=130`,
         /// 100…200,`LyricsWindowControlScale.percentRange`)。带 `draft=1` 时跟拖滑杆途中一样,只给设置页预览、不写设置。
         case lyricsWindowControls(percent: Double, draft: Bool = false)
@@ -1471,6 +1473,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/reading-position"):
             guard let position = value("position").flatMap({ PerWordReadingPosition(rawValue: $0.lowercased()) }) else { return nil }
             self = .debug(.readingPosition(position))
+        case ("debug", "/overlay-karaoke"):
+            guard let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.overlayKaraoke(on))
         case ("debug", "/lyrics-window-controls"):
             guard let percent = value("percent").flatMap(Double.init),
                   LyricsWindowControlScale.percentRange.contains(percent) else { return nil }
@@ -2582,6 +2587,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .readingPosition(position):
                 components.path = "/reading-position"
                 components.queryItems = [URLQueryItem(name: "position", value: position.rawValue)]
+            case let .overlayKaraoke(on):
+                components.path = "/overlay-karaoke"
+                components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
             case let .lyricsWindowControls(percent, draft):
                 components.path = "/lyrics-window-controls"
                 let text = percent == percent.rounded() ? String(Int(percent)) : String(percent)

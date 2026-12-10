@@ -776,6 +776,10 @@ func runDeepLinkTests() {
                     "debug: 注音位置切到上方,大小写不敏感")
         expectEqual(link("lyrimuse://debug/reading-position?position=over") == nil
                     && link("lyrimuse://debug/reading-position") == nil, true, "debug: 注音位置认不出的值、没带都不认")
+        expectEqual([link("lyrimuse://debug/overlay-karaoke?on=0"), link("lyrimuse://debug/overlay-karaoke?on=1")],
+                    [.debug(.overlayKaraoke(false)), .debug(.overlayKaraoke(true))], "debug: 悬浮歌词卡拉OK效果开关")
+        expectEqual(link("lyrimuse://debug/overlay-karaoke?on=maybe") == nil
+                    && link("lyrimuse://debug/overlay-karaoke") == nil, true, "debug: 卡拉OK开关认不出的值、没带都不认")
         expectEqual(link("lyrimuse://debug/lyrics-window-controls?percent=135"), .debug(.lyricsWindowControls(percent: 135)),
                     "debug: 歌词窗口控件大小设成 135%")
         expectEqual(link("lyrimuse://debug/lyrics-window-controls?percent=150&draft=1"),
@@ -2039,6 +2043,7 @@ func runDeepLinkTests() {
             .debug(.menuBarPopover(open: "behavior")), .debug(.menuBarPopover(open: nil)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
             .debug(.readingPosition(.above)), .debug(.readingPosition(.below)),
+            .debug(.overlayKaraoke(false)), .debug(.overlayKaraoke(true)),
             .debug(.lyricsWindowControls(percent: 100)), .debug(.lyricsWindowControls(percent: 162.5)),
             .debug(.lyricsWindowControls(percent: 140, draft: true)),
             .debug(.lyricsWindowTypesetting(values: [.fontScale: 100])),

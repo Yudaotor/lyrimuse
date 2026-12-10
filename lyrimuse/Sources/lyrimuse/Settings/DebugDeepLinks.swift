@@ -676,6 +676,9 @@ enum DebugDeepLinks {
         case let .readingPosition(position):
             AppSettings.shared.perWordReadingPosition = position
             logger.notice("debug reading position \(position.rawValue, privacy: .public)")
+        case let .overlayKaraoke(on):
+            AppSettings.shared.overlayLyricsKaraoke = on
+            logger.notice("debug overlay karaoke \(on, privacy: .public)")
         case let .lyricsWindowControls(percent, draft):
             if draft {
                 LyricsWindowControlScaleDraft.shared.percent = percent
@@ -1583,6 +1586,7 @@ enum DebugDeepLinks {
         let windowRomanization: Bool
         let japaneseReading: JapaneseReadingStyle
         let readingPosition: PerWordReadingPosition
+        let overlayKaraoke: Bool
         let nextLinePreview: Bool
         let overlayRowSpacing: (romanization: Double, translation: Double, nextLine: Double)
         let lyricsWindow: DebugLyricsWindowForm?
@@ -1635,6 +1639,7 @@ enum DebugDeepLinks {
             overlayRomanization: s.overlayShowRomanization, windowRomanization: s.showRomanization,
             japaneseReading: s.japaneseReadingStyle,
             readingPosition: s.perWordReadingPosition,
+            overlayKaraoke: s.overlayLyricsKaraoke,
             nextLinePreview: s.showNextLinePreview,
             overlayRowSpacing: (s.overlayRomanizationSpacing, s.overlayTranslationSpacing, s.overlayNextLineSpacing),
             lyricsWindow: lyricsWindowForm(),
@@ -1739,6 +1744,7 @@ enum DebugDeepLinks {
             LocalPlaybackSource.shared.japaneseReading = saved.japaneseReading
         }
         if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }
+        if s.overlayLyricsKaraoke != saved.overlayKaraoke { s.overlayLyricsKaraoke = saved.overlayKaraoke }
         if s.showNextLinePreview != saved.nextLinePreview { s.showNextLinePreview = saved.nextLinePreview }
         let gaps = saved.overlayRowSpacing
         if s.overlayRomanizationSpacing != gaps.romanization { s.overlayRomanizationSpacing = gaps.romanization }
