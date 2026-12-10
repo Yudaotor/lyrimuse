@@ -21,7 +21,7 @@ import (
 //
 // 不会重复上送:收听提交过的(listenSent,含退出兜底那一刻交给 LB 或待重发队列的)续接回来不再提交;Last.fm 发过的
 // (lastfmSettled)不再发,还挂着的照原来的开播时刻接着等 scrobble 时点。开播时刻沿用原值,Last.fm 那一路的 uts
-// 守卫(lfmMirrored)和 ListenBrainz 按 listened_at 去重也还认得是同一次。见 12 章决策 89。
+// 守卫(lfmMirrored)和 ListenBrainz 按 listened_at + msid(同一份载荷)去重也还认得是同一次。见 12 章决策 89。
 //
 // 文件只读一次:新进程读到就删,不管用没用上。
 var sessionResumePath string

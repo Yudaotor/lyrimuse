@@ -22,8 +22,9 @@ import (
 
 // ListenBrainz 补交 —— 把本地收听日志(listenlog.go)里 ListenBrainz 还没有的收听按 listen_type=import 交上去。
 //
-// 跟 Last.fm 回填(backfill.go)的差别都来自服务本身:ListenBrainz 按「用户 + listened_at + 曲名」去重,同一条交两次只存一条,
-// 所以超时、断网都可以原样重交,没有隔离那一套;import 一次最多 1000 条,没有两周的回溯上限。
+// 跟 Last.fm 回填(backfill.go)的差别都来自服务本身:ListenBrainz 的唯一索引是「用户 + listened_at + recording_msid」,msid 由曲名、
+// 歌手、专辑、音轨号、时长(不分大小写)算出,同一份载荷交两次只存一条,所以超时、断网都可以原样重交,没有隔离那一套;
+// 任一项写法不同就是两条,别的客户端交的同一次收听它不认。import 一次最多 1000 条,没有两周的回溯上限。
 //
 // 哪些算「还没交」(pendingLBBackfillListens):收听日志里的 "l" 行,去掉 ListenBrainz 已有的("b" 行、"l" 行带 B=1)、
 // 拒收过的("bx")、测试曲(isTestTrack)、短于 30 秒的(ListenBrainz 那一路本来就不交)、播放器在「提交收听的播放器」里
@@ -38,7 +39,7 @@ const (
 	lbImportMaxListens = 1000
 	// lbBackfillRequestTimeout:单个请求的时限。import 一批 1000 条,ListenBrainz 处理得慢,给宽一些。
 	lbBackfillRequestTimeout = 60 * time.Second
-	// lbExistingMaxPages:交一批之前比对时,同一时间窗最多往回翻几页(每页 1000 条)。翻不完的那段不比对,照交,靠服务端去重。
+	// lbExistingMaxPages:交一批之前比对时,同一时间窗最多往回翻几页(每页 1000 条)。翻不完的那段不比对,照交:服务端只挡同一份载荷。
 	lbExistingMaxPages = 10
 	// lbExistingMatchSlack:比对时 listened_at 容许差几秒。别的客户端(Spotify 导入、Last.fm 导入)记的开始时刻跟本机差几秒。
 	lbExistingMatchSlack = 10
@@ -252,7 +253,7 @@ func (t lbBackfillTarget) backfillBatch(ctx context.Context, batch []listenLogLi
 	if t.user != "" {
 		existing, err := t.existingListens(ctx, batch[0].UTS, batch[len(batch)-1].UTS)
 		if err != nil {
-			// 比对不成不挡补交:ListenBrainz 按 listened_at + 曲名去重,原样交过去最多是服务端丢掉重复的那条。
+			// 比对不成不挡补交:本机这一条以前交过的话载荷相同、msid 相同,服务端只存一条;别的客户端交过的那一份它不认,会多一条。
 			infoFailf("lb backfill: cannot compare with existing listens, submitting anyway: %v", err)
 		}
 		send = send[:0:0]

@@ -16,6 +16,8 @@
 "%1$@ 年前的今天收听 %2$@ 次，循环最多的是以下歌曲" = "%1$@ yıl önce bugün: %2$@ dinleme, en çok tekrarlanan parçalar";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "%1$@ yıl önce bu hafta: %2$@ dinleme, en çok tekrarlananlar";
 "%1$@ 年同期 %2$@ 次" = "%1$@ yılında aynı dönem: %2$@";
+"%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "Yalnızca Last.fm’de olan %1$@ dinleme (%2$@ – %3$@)";
+"%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "Yalnızca ListenBrainz’de olan %1$@ dinleme (%2$@ – %3$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）" = "Sonradan gönderilecek %1$@ dinleme (%2$@ – %3$@)";
 "%1$@ 等 %2$d 个" = "%1$@ ve %2$d tane daha";
 "%1$@ 首 · %2$@" = "%1$@ parça · %2$@";
@@ -61,6 +63,8 @@
 "%@ 次" = "×%@";
 "%@ 次收听" = "%@ dinleme";
 "%@ 次收听待补交" = "Sonradan gönderilecek %@ dinleme";
+"%@ 次结果未知，不再重复发送" = "%@ dinlemenin sonucu bilinmiyor, yeniden gönderilmeyecek";
+"%@ 次被 Last.fm 拒收" = "%@ dinleme Last.fm tarafından reddedildi";
 "%@ 次被 ListenBrainz 拒收" = "%@ dinleme ListenBrainz tarafından reddedildi";
 "%@ 点" = "%@:00";
 "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ uygulaması bölüm dökümlerini korumalı bir klasörde tutar. İzin verirseniz dökümü olan bölümler kelime kelime gösterilir; izin vermezseniz bölümler gösterilmez";
@@ -197,6 +201,7 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz bu dinlemeyi aldığını onayladı";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz, Spotify’a bağlı ve dinlemelerini kendisi içe aktarıyor; Spotify’ı buradan hariç tutabilirsiniz";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz, Last.fm’den içe aktarıyor; bu nedenle her şarkı iki kez kaydedilir";
+"ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz, Last.fm’den içe aktarıyor; bu nedenle eşitleme duraklatıldı";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: şarkı sözlerinizi ilham perisine emanet edin";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (YouTube Music üzerinden aranır)";
 "Lyrimuse" = "Lyrimuse";
@@ -262,6 +267,7 @@
 "Spotify 歌曲页" = "Spotify parça sayfası";
 "Spotify 的每首歌曲会被记录两次" = "Her Spotify parçası iki kez skroplanıyor";
 "Spotify 的网页播放器，网址 open.spotify.com" = "Spotify’ın open.spotify.com adresindeki web çaları";
+"Spotify（ListenBrainz 网站导入）" = "Spotify (ListenBrainz içe aktardı)";
 "Telegram 机器人：通过 @BotFather 创建，报告将发送给你本人或你所在的群组" = "Telegram botu: @BotFather ile oluşturun; raporlar size veya üyesi olduğunuz bir gruba gönderilir";
 "Telegram 群组" = "Telegram Grubu";
 "Token 已失效" = "Jeton reddedildi";
@@ -488,6 +494,8 @@
 "仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算" = "Yalnızca işaretli çalarlar ListenBrainz’e gönderilir; web çalarları için çaldıkları tarayıcı sayılır";
 "仅勾选的播放器会显示在 Discord 上；网页播放器按所在浏览器计算" = "Yalnızca işaretli çalarlar Discord’da görünür; web çalarları için çaldıkları tarayıcı sayılır";
 "仅含署名行，无正文" = "Yalnızca emeği geçenler, şarkı sözü yok";
+"仅在 Last.fm 上的收听" = "Yalnızca Last.fm’de olan dinlemeler";
+"仅在 ListenBrainz 上的收听" = "Yalnızca ListenBrainz’de olan dinlemeler";
 "仅在播放和搜索歌词时使用" = "Yalnızca çalma ve şarkı sözü arama sırasında";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Yalnızca botun güvenlik ayarlarında “Signature Verification” açıksa gerekir; açık değilse de mesajlar normal şekilde gelir";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Yalnızca botun güvenlik ayarlarında “Signature” seçiliyse gerekir; boş bırakılırsa imzasız kabul edilir";
@@ -523,7 +531,8 @@
 "今日请求额度已用完" = "Günlük istek kotası doldu";
 "今日请求额度已用完，%@ 恢复" = "Günlük istek kotası doldu, saat %@ itibarıyla devam eder";
 "仍然补交" = "Yine de Gönder";
-"从 Last.fm 导入" = "Last.fm’den İçe Aktar";
+"从 Last.fm 同步" = "Last.fm’den eşitle";
+"从 ListenBrainz 同步" = "ListenBrainz’den eşitle";
 "从 Windows 移植来的老牌本地音乐播放器" = "Windows’tan Mac’e taşınan klasik yerel müzik çalar";
 "从「%@」导出的备份" = "“%@” aygıtından dışa aktarılan yedek";
 "从「应用程序」中选择，无需等待其开始播放" = "“Uygulamalar” klasöründen seçin; çalmaya başlamasını beklemenize gerek yok";
@@ -778,6 +787,7 @@
 "前往连接" = "Bağlan";
 "前往配置「%@」" = "“%@” Ayarlarını Aç";
 "前进" = "İleri";
+"剩余 %@ 次收听，可稍后继续" = "%@ dinleme kaldı, daha sonra devam edebilirsiniz";
 "剩余时长" = "Kalan";
 "副行" = "İkinci Satır";
 "副行：%@" = "İkinci Satır: %@";
@@ -911,6 +921,7 @@
 "同曲条目 %d" = "Bu Parçanın Kayıtları: %d";
 "同曲条目…" = "Bu Parçanın Kayıtları…";
 "同曲条目共用歌词" = "Aynı Parçada Sözleri Paylaş";
+"同步" = "Eşitle";
 "同步失败" = "Eşzamanlama başarısız";
 "同步已关闭" = "Eşzamanlama Kapalı";
 "同步播放记录" = "Dinlemelerinizi eşzamanlayın";
@@ -988,7 +999,6 @@
 "在 ListenBrainz 上喜欢" = "ListenBrainz’de Beğen";
 "在 ListenBrainz 上打开" = "ListenBrainz’de Aç";
 "在 ListenBrainz 上查看" = "ListenBrainz’de Görüntüle";
-"在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Last.fm geçmişinizi ListenBrainz web sitesinde içe aktarın; zaten gönderilmiş dönemlerdeki dinlemeler iki kez kaydedilebilir";
 "在 Lyrimuse 中提交 Spotify" = "Spotify’ı Lyrimuse’dan Gönder";
 "在 MusicBrainz 上搜索" = "MusicBrainz’de Ara";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegram’da @BotFather’a /newbot göndererek bir bot oluşturun ve verdiği jetonu “Bot Jetonu” alanına yapıştırın. Sonra botunuza bir mesaj gönderin ve tarayıcıda https://api.telegram.org/bot<jetonunuz>/getUpdates adresini açın. chat altındaki id, Chat ID’nizdir";
@@ -1149,7 +1159,10 @@
 "封面位置" = "Kapak Konumu";
 "封面色卡片，左耳封面，歌词在下方" = "Kapak renginde kart, solda kapak, sözler altta";
 "封面角标" = "Kapak Rozeti";
+"将 %@ 次收听添加到 Last.fm？" = "%@ dinleme Last.fm’e eklensin mi?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Başvuru sayfasına uygulama adı olarak yapıştırabilmeniz için “Lyrimuse” adını kopyalar";
+"将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加" = "Yalnızca Last.fm’de olan dinlemeleri ListenBrainz’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez";
+"将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Yalnızca ListenBrainz’de olan dinlemeleri Last.fm’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "“%@” şarkısının bu dinlemesi bir sonraki saat başında ListenBrainz'den silinecek";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Yerel %d kaydın tümü silinir; elle düzenlediğiniz veya adaylardan seçtiğiniz şarkı sözleri ve dışa aktarılmış şarkı sözü dosyaları da silinir. Temizlemeden önce otomatik olarak yedek alınır; bu menüdeki “Otomatik Yedekten Geri Yükle” ile geri getirilebilir. Bundan sonra çalınan parçalar için şarkı sözleri yeniden eşleştirilir";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Hareketli kapaklar ve çevrimiçi sorgu önbelleği silinir, Lyrimuse hemen yeniden başlar; bunlar gerektiğinde yeniden alınır. Ayarlar, şarkı sözleri ve dinleme geçmişi etkilenmez";
@@ -1846,6 +1859,7 @@
 "无法写入歌词文件：%@" = "Şarkı sözü dosyası yazılamadı: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Betik korumalı alanda çalıştırılamadı; güvenlik nedeniyle yüklenmeyecek";
 "无法在沙箱中运行，出于安全考虑未加载" = "Korumalı alanda çalıştırılamadı; güvenlik nedeniyle yüklenmedi";
+"无法完成同步" = "Eşitleme tamamlanamadı";
 "无法完成补交" = "Sonradan gönderme tamamlanamadı";
 "无法打开「%1$@」：%2$@" = "“%1$@” açılamadı: %2$@";
 "无法打开此文件夹：%@" = "Bu klasör açılamadı: %@";
@@ -1871,6 +1885,7 @@
 "无法识别的链接" = "Tanınmayan bağlantı";
 "无法读取 %@ 的歌词缓存" = "%@ uygulamasının şarkı sözü önbelleği okunamıyor";
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "%@ uygulamasının şarkı sözü önbelleği okunamıyor, ne yapılacağını görmek için tıklayın";
+"无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm dinlemeleri okunamıyor. Last.fm’de olmayan kaynakları seçin";
 "无法读取所选文件" = "Seçilen dosya okunamadı";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Bu yedek okunamıyor. iCloud Drive kapalı olabilir veya klasör henüz eşzamanlanmadı";
 "无法读取此文件" = "Bu dosya okunamadı";
@@ -1898,6 +1913,7 @@
 "无译文时自动翻译" = "Çeviri Yoksa Otomatik Çevir";
 "无读音时" = "Telaffuz Yoksa";
 "无需自动匹配的歌曲" = "Otomatik eşleştirme gereken parça yoktu";
+"无需要同步的收听" = "Eşitlenecek dinleme yok";
 "日均 %1$@ · %2$@ 天" = "Günde %1$@ · %2$@ gün";
 "日文歌词自带读音，同水平候选间优先" = "Telaffuz içeren Japonca şarkı sözleri; diğer açılardan eşit adaylar arasında tercih edilir";
 "日本 SyncPower 运营的同步歌词服务" = "Japonya’daki SyncPower şirketinin işlettiği eşzamanlı şarkı sözü hizmeti";
@@ -2096,10 +2112,12 @@
 "未注明专辑" = "Albüm yok";
 "未演唱部分的文字颜色。默认跟随系统：自动适配浅色 / 深色菜单栏，打开菜单时自动反白" = "Henüz söylenmemiş metnin rengi. Saptanmış olarak sisteme uyar: açık / koyu menü çubuğuna göre ayarlanır, menü açıkken ters çevrilir";
 "未知专辑" = "Bilinmeyen Albüm";
+"未知来源" = "Bilinmeyen kaynak";
 "未知歌手" = "Bilinmeyen Sanatçı";
 "未知错误" = "bilinmeyen hata";
 "未签名" = "İmzasız";
 "未能同步到 %@" = "%@ ile eşzamanlanamadı";
+"未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "ListenBrainz’in Last.fm’den içe aktarıp aktarmadığı denetlenemedi";
 "未能获取最近记录" = "Son skroplamalar yüklenemedi";
 "未能获取歌手地区，稍后将自动重试" = "Sanatçı bölgeleri yüklenemedi, otomatik olarak yeniden denenecek";
 "未能识别歌词内容" = "Dosyada şarkı sözü tanınmadı";
@@ -2376,6 +2394,7 @@
 "正在同步…" = "Eşzamanlanıyor…";
 "正在同步历史" = "Geçmiş eşzamanlanıyor";
 "正在同步历史（%1$@/%2$@ 页）" = "Geçmiş eşzamanlanıyor (sayfa %1$@/%2$@)";
+"正在同步（%1$@/%2$@）" = "Eşitleniyor (%1$@/%2$@)";
 "正在启用…" = "Başlatılıyor…";
 "正在备份歌词库…" = "Şarkı Sözü Arşivi Yedekleniyor…";
 "正在安装…" = "Yükleniyor…";
@@ -2526,6 +2545,7 @@
 "添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务" = "Bir kanal ekleyin, dinleme raporlarınız telefonunuza, grup sohbetine veya kendi hizmetinize gönderilsin";
 "添加中…" = "Ekleniyor…";
 "添加到 %@ 的稍后播放" = "%@ ile Sonra Çal";
+"添加到 Last.fm 的收听无法删除" = "Last.fm’e eklenen dinlemeler silinemez";
 "添加到其他 App" = "Diğer Uygulamalara Ekle";
 "添加到资料库" = "Arşiv’e Ekle";
 "添加后与内置播放器相同：显示歌词，并计入收听记录" = "Eklendikten sonra yerleşik bir çalar gibi çalışır: şarkı sözleri gösterilir ve dinlemeler dinleme geçmişine eklenir";
@@ -3073,6 +3093,7 @@
 "请稍后重试" = "Daha sonra yeniden deneyin";
 "读不到 QQ 音乐的播放信息" = "QQ Music’te neyin çaldığı okunamıyor";
 "读不到网易云音乐的播放信息" = "NetEase Cloud Music’te neyin çaldığı okunamıyor";
+"读取 Last.fm 收听记录需要 Last.fm Pro" = "Last.fm dinlemelerini okumak için Last.fm Pro gerekir";
 "读取 Last.fm 数据需要 Pro，先用测试数据示意" = "Last.fm verilerini okumak için Pro gerekli, örnek veri gösteriliyor";
 "读取失败，请重试" = "Klasör okunamadı. Yeniden deneyin";
 "读取所选文件夹中的歌词文件" = "Seçtiğiniz klasördeki şarkı sözü dosyalarını okur";

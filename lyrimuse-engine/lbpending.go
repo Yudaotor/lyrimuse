@@ -77,7 +77,7 @@ func (p *poller) settleLBPending(s *playSession, now time.Time) bool {
 }
 
 // settleLBPendingSync 是 settleLBPending 的同步变体,只给进程退出前的 flush 用(后台 goroutine 活不过紧接着的 return)。
-// 不看 submitting:退出时还在路上的那次请求随 p.ctx 一起被取消了,真送到了的 ListenBrainz 按 listened_at 去重。
+// 不看 submitting:退出时还在路上的那次请求随 p.ctx 一起被取消了,真送到了的原样再交,ListenBrainz 按 listened_at + msid 只存一条。
 func (p *poller) settleLBPendingSync(ctx context.Context, s *playSession) {
 	l := s.lbPending
 	if l == nil || !lbScrobblePointReached(s) {

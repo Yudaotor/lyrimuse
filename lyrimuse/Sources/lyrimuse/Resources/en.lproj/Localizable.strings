@@ -21,6 +21,10 @@
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "This week %1$@ years ago: %2$@ plays, most on repeat";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲#one" = "This week %1$@ years ago: %2$@ play, most on repeat";
 "%1$@ 年同期 %2$@ 次" = "%2$@ in the same span of %1$@";
+"%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "%1$@ listens only on Last.fm (%2$@ – %3$@)";
+"%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）#one" = "%1$@ listen only on Last.fm (%2$@ – %3$@)";
+"%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ listens only on ListenBrainz (%2$@ – %3$@)";
+"%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）#one" = "%1$@ listen only on ListenBrainz (%2$@ – %3$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）" = "%1$@ listens to backfill (%2$@ – %3$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）#one" = "%1$@ listen to backfill (%2$@ – %3$@)";
 "%1$@ 等 %2$d 个" = "%1$@ + %2$d more";
@@ -84,6 +88,10 @@
 "%@ 次收听#one" = "%@ play";
 "%@ 次收听待补交" = "%@ listens to backfill";
 "%@ 次收听待补交#one" = "%@ listen to backfill";
+"%@ 次结果未知，不再重复发送" = "%@ listens with no confirmation, not sent again";
+"%@ 次结果未知，不再重复发送#one" = "%@ listen with no confirmation, not sent again";
+"%@ 次被 Last.fm 拒收" = "%@ listens rejected by Last.fm";
+"%@ 次被 Last.fm 拒收#one" = "%@ listen rejected by Last.fm";
 "%@ 次被 ListenBrainz 拒收" = "%@ listens rejected by ListenBrainz";
 "%@ 次被 ListenBrainz 拒收#one" = "%@ listen rejected by ListenBrainz";
 "%@ 点" = "%@:00";
@@ -230,6 +238,7 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz has acknowledged this play";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz is connected to Spotify and imports its listens; exclude Spotify here";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz is importing from Last.fm, so each song is recorded twice";
+"ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz is importing from Last.fm, so syncing is paused";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: hand your lyrics to the Muse";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (searched via YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
@@ -296,6 +305,7 @@
 "Spotify 歌曲页" = "Spotify song page";
 "Spotify 的每首歌曲会被记录两次" = "Each Spotify song is scrobbled twice";
 "Spotify 的网页播放器，网址 open.spotify.com" = "Spotify’s web player at open.spotify.com";
+"Spotify（ListenBrainz 网站导入）" = "Spotify (imported by ListenBrainz)";
 "Telegram 机器人：通过 @BotFather 创建，报告将发送给你本人或你所在的群组" = "A Telegram bot. Create one with @BotFather; reports go to you or to a group you’re in";
 "Telegram 群组" = "Telegram Group";
 "Token 已失效" = "Token rejected";
@@ -525,6 +535,8 @@
 "仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算" = "Only selected players submit to ListenBrainz; web players count as their browser";
 "仅勾选的播放器会显示在 Discord 上；网页播放器按所在浏览器计算" = "Only checked players show on Discord; web players count as the browser they play in";
 "仅含署名行，无正文" = "Credits only, no lyrics";
+"仅在 Last.fm 上的收听" = "Listens only on Last.fm";
+"仅在 ListenBrainz 上的收听" = "Listens only on ListenBrainz";
 "仅在播放和搜索歌词时使用" = "Only while playing and when you search for lyrics";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Only needed if the bot’s security settings have “Signature Verification” enabled — messages still arrive without it";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Only needed if the bot’s security settings have “Signature” enabled; leave it blank to treat it as unsigned";
@@ -563,7 +575,8 @@
 "今日请求额度已用完" = "Daily request limit reached";
 "今日请求额度已用完，%@ 恢复" = "Daily request limit reached, resumes at %@";
 "仍然补交" = "Backfill Anyway";
-"从 Last.fm 导入" = "Import from Last.fm";
+"从 Last.fm 同步" = "Sync from Last.fm";
+"从 ListenBrainz 同步" = "Sync from ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "The classic local music player from Windows, ported to Mac";
 "从「%@」导出的备份" = "Backup exported from “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Pick one from Applications — no need to wait until it’s playing";
@@ -835,6 +848,8 @@
 "前往连接" = "Connect";
 "前往配置「%@」" = "Configure “%@”";
 "前进" = "Forward";
+"剩余 %@ 次收听，可稍后继续" = "%@ listens left, continue later";
+"剩余 %@ 次收听，可稍后继续#one" = "%@ listen left, continue later";
 "剩余时长" = "Remaining";
 "副行" = "Second Line";
 "副行：%@" = "Second Line: %@";
@@ -974,6 +989,7 @@
 "同曲条目 %d" = "%d Entries for This Song";
 "同曲条目…" = "Entries for This Song…";
 "同曲条目共用歌词" = "Share Lyrics Across Entries of a Song";
+"同步" = "Sync";
 "同步失败" = "Sync failed";
 "同步已关闭" = "Sync Off";
 "同步播放记录" = "Sync your plays";
@@ -1051,7 +1067,6 @@
 "在 ListenBrainz 上喜欢" = "Love on ListenBrainz";
 "在 ListenBrainz 上打开" = "Open on ListenBrainz";
 "在 ListenBrainz 上查看" = "View on ListenBrainz";
-"在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Import your Last.fm history on the ListenBrainz website; listens from periods already submitted may be recorded twice";
 "在 Lyrimuse 中提交 Spotify" = "Submit Spotify from Lyrimuse";
 "在 MusicBrainz 上搜索" = "Search on MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "In Telegram, message @BotFather with /newbot to create a bot and paste the token it gives you into “Bot Token”. Then send your bot a message and open https://api.telegram.org/bot<your token>/getUpdates in a browser. The id under chat is your Chat ID";
@@ -1214,7 +1229,11 @@
 "封面位置" = "Artwork Position";
 "封面色卡片，左耳封面，歌词在下方" = "Artwork-colored card, artwork on the left, lyrics below";
 "封面角标" = "Artwork Badge";
+"将 %@ 次收听添加到 Last.fm？" = "Add %@ listens to Last.fm?";
+"将 %@ 次收听添加到 Last.fm？#one" = "Add %@ listen to Last.fm?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copies “Lyrimuse” so you can paste it as the application name";
+"将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加" = "Adds listens that are only on Last.fm to ListenBrainz; listens on both are not added again";
+"将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Adds listens that are only on ListenBrainz to Last.fm; listens on both are not added again";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "This listen of “%@” will be deleted from ListenBrainz at the top of the hour";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "This deletes all %d local records, including lyrics you edited or adopted from candidates, along with their exported lyrics files. A backup is made automatically first and can be restored from “Restore from Auto Backup” in this menu. Songs are matched again when they play";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词#one" = "This deletes the %d local record, including lyrics you edited or adopted from candidates, along with its exported lyrics file. A backup is made automatically first and can be restored from “Restore from Auto Backup” in this menu. Songs are matched again when they play";
@@ -1938,6 +1957,7 @@
 "无法写入歌词文件：%@" = "Couldn’t write the lyrics file: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Couldn’t run the script in the sandbox, so it won’t be loaded for safety";
 "无法在沙箱中运行，出于安全考虑未加载" = "Couldn’t run it in the sandbox, so it wasn’t loaded for safety";
+"无法完成同步" = "Couldn’t finish syncing";
 "无法完成补交" = "Couldn’t finish the backfill";
 "无法打开「%1$@」：%2$@" = "Couldn’t open %1$@: %2$@";
 "无法打开此文件夹：%@" = "Couldn’t open this folder: %@";
@@ -1963,6 +1983,7 @@
 "无法识别的链接" = "Unrecognized link";
 "无法读取 %@ 的歌词缓存" = "Can’t read %@’s lyrics cache";
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Can’t read %@’s lyrics cache — click to see what to do";
+"无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm listens can’t be read. Choose the sources that aren’t on Last.fm";
 "无法读取所选文件" = "Couldn’t read the selected file";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Can’t read this backup. iCloud Drive may be off, or the folder hasn’t synced yet";
 "无法读取此文件" = "Couldn’t read this file";
@@ -1990,6 +2011,7 @@
 "无译文时自动翻译" = "Translate When None Is Provided";
 "无读音时" = "Without Romanization";
 "无需自动匹配的歌曲" = "No songs needed auto-matching";
+"无需要同步的收听" = "No listens to sync";
 "日均 %1$@ · %2$@ 天" = "%1$@/day · %2$@ days";
 "日均 %1$@ · %2$@ 天#one" = "%1$@/day · %2$@ day";
 "日文歌词自带读音，同水平候选间优先" = "Japanese lyrics with romanization; preferred among otherwise-equal candidates";
@@ -2193,10 +2215,12 @@
 "未注明专辑" = "No album";
 "未演唱部分的文字颜色。默认跟随系统：自动适配浅色 / 深色菜单栏，打开菜单时自动反白" = "Color of the not-yet-sung text. Defaults to system: adapts to light/dark menu bars and inverts while the menu is open";
 "未知专辑" = "Unknown Album";
+"未知来源" = "Unknown source";
 "未知歌手" = "Unknown Artist";
 "未知错误" = "no reason given";
 "未签名" = "Not Signed";
 "未能同步到 %@" = "Couldn’t sync to %@";
+"未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "Couldn’t check whether ListenBrainz is importing from Last.fm";
 "未能获取最近记录" = "Couldn’t load recent scrobbles";
 "未能获取歌手地区，稍后将自动重试" = "Couldn’t load artist regions, will retry automatically";
 "未能识别歌词内容" = "No lyrics recognized in the file";
@@ -2476,6 +2500,7 @@
 "正在同步…" = "Syncing…";
 "正在同步历史" = "Syncing history";
 "正在同步历史（%1$@/%2$@ 页）" = "Syncing history (page %1$@ of %2$@)";
+"正在同步（%1$@/%2$@）" = "Syncing (%1$@/%2$@)";
 "正在启用…" = "Starting…";
 "正在备份歌词库…" = "Backing Up Lyrics Library…";
 "正在安装…" = "Installing…";
@@ -2628,6 +2653,7 @@
 "添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务" = "Add a channel and your listening reports will be pushed to your phone, a group chat or your own service";
 "添加中…" = "Adding…";
 "添加到 %@ 的稍后播放" = "Play Later in %@";
+"添加到 Last.fm 的收听无法删除" = "Listens added to Last.fm can’t be deleted";
 "添加到其他 App" = "Add to Other Apps";
 "添加到资料库" = "Add to Library";
 "添加后与内置播放器相同：显示歌词，并计入收听记录" = "Once added, it works like a built-in player: lyrics show up and plays count toward your listening history";
@@ -3184,6 +3210,7 @@
 "请稍后重试" = "Try again later";
 "读不到 QQ 音乐的播放信息" = "Can’t read what QQ Music is playing";
 "读不到网易云音乐的播放信息" = "Can’t read what NetEase Cloud Music is playing";
+"读取 Last.fm 收听记录需要 Last.fm Pro" = "Reading Last.fm listens requires Last.fm Pro";
 "读取 Last.fm 数据需要 Pro，先用测试数据示意" = "Reading Last.fm data requires Pro, so sample data is shown";
 "读取失败，请重试" = "Couldn’t read the folder. Try again";
 "读取所选文件夹中的歌词文件" = "Reads lyrics files in the folder you choose";

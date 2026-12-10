@@ -1177,6 +1177,29 @@ func runDeepLinkTests() {
                      .debug(.listenBrainzServer(root: "http://localhost:9/", user: "u", token: "t")),
                      .debug(.listenBrainzServer(root: nil))],
                     "debug: ListenBrainz 请求改发本机假服务器 / 交还")
+        expectEqual([link("lyrimuse://debug/lastfm-server?root=http://127.0.0.1:8766/2.0/&user=fake"), link("lyrimuse://debug/lastfm-server?off=1")],
+                    [.debug(.lastfmServer(root: "http://127.0.0.1:8766/2.0/", user: "fake")), .debug(.lastfmServer(root: nil))],
+                    "debug: 假 Last.fm 只认本机回环地址,off=1 交还")
+        expectEqual(link("lyrimuse://debug/lastfm-server?root=https://ws.audioscrobbler.com/2.0/&user=u") == nil
+                    && link("lyrimuse://debug/lastfm-server?root=http://127.0.0.1:1/") == nil, true,
+                    "debug: 假 Last.fm 不认真地址、要用户名")
+        expectEqual([link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=count"), link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=list"),
+                     link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=close"), link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=sync"),
+                     link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=Confirm"), link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=cancel"),
+                     link("lyrimuse://debug/listen-sync?dir=lb2lfm&action=select&source=spotify&on=1")],
+                    [.debug(.listenSync(direction: .lastfmToListenBrainz, action: .count)),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .list(true))),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .list(false))),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .sync)),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirm(true))),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirm(false))),
+                     .debug(.listenSync(direction: .listenBrainzToLastfm, action: .select(source: "spotify", on: true)))],
+                    "debug: 收听同步那一行的重数、浮层、同步、确认、勾来源")
+        expectEqual(link("lyrimuse://debug/listen-sync?dir=both&action=count") == nil
+                    && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=run") == nil
+                    && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=select&on=1") == nil
+                    && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=select&source=x&on=maybe") == nil, true,
+                    "debug: 收听同步认不出方向、动作、来源时不认")
         expectEqual(link("lyrimuse://debug/listenbrainz-server?root=https://api.listenbrainz.org&user=u&token=t") == nil
                     && link("lyrimuse://debug/listenbrainz-server?root=http://127.0.0.1:1&user=&token=t") == nil
                     && link("lyrimuse://debug/listenbrainz-server?root=http://127.0.0.1:1&user=u") == nil, true,
@@ -2065,6 +2088,11 @@ func runDeepLinkTests() {
             .debug(.listenBrainzHistory(.init(state: .paging, progress: 0.25))), .debug(.listenBrainzHistory(.init(state: .exportFailed))),
             .debug(.listenBrainzHistory(.init(state: .done))), .debug(.listenBrainzHistory(nil)),
             .debug(.listenBrainzServer(root: "http://127.0.0.1:8765", user: "fake", token: "t")), .debug(.listenBrainzServer(root: nil)),
+            .debug(.lastfmServer(root: "http://127.0.0.1:8766/2.0/", user: "fake")), .debug(.lastfmServer(root: nil)),
+            .debug(.listenSync(direction: .lastfmToListenBrainz, action: .count)), .debug(.listenSync(direction: .listenBrainzToLastfm, action: .list(true))),
+            .debug(.listenSync(direction: .listenBrainzToLastfm, action: .list(false))), .debug(.listenSync(direction: .lastfmToListenBrainz, action: .sync)),
+            .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirm(true))), .debug(.listenSync(direction: .listenBrainzToLastfm, action: .confirm(false))),
+            .debug(.listenSync(direction: .listenBrainzToLastfm, action: .select(source: "pano scrobbler", on: false))),
             .debug(.listeningLoveToggle(row: nil)), .debug(.listeningLoveToggle(row: 2)),
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
             .debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),

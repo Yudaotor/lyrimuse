@@ -8,7 +8,7 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "backfi
 /// ListenBrainz 还没有的收听按 import 交上去。
 ///
 /// 跟 Last.fm 那份(`ScrobbleBackfillService`)同样两次调用:`-dry-run` 只数、不发请求,打开「规则」段、收听日志又写过时重数;点「补交」
-/// 才真交。跟 Last.fm 不同的是 ListenBrainz 按 listened_at + 曲名去重,中途停手留下的下次接着交,不会重复。
+/// 才真交。跟 Last.fm 不同的是 ListenBrainz 对同一份载荷(listened_at + msid)只存一条,中途停手留下的下次原样接着交,不会重复。
 /// `debug/listenbrainz-server` 换上了本机假服务器时,子命令也发往那里(`-api-root` / `-user`,令牌经环境变量给),写只在它上面验。
 /// 见 12 章决策 129。
 @MainActor

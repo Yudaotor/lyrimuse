@@ -910,6 +910,12 @@ enum DebugDeepLinks {
                 ListenBrainzEndpoint(root: ListenBrainzReadAPI.root($0), user: user, token: token, isDebugServer: true)
             })
             logger.notice("debug listenbrainz server root=\(root ?? "off", privacy: .public)")
+        case let .lastfmServer(root, user):
+            ListenSyncService.setDebugLastfm(root.map { LastfmDebugServer(root: $0, user: user) })
+            logger.notice("debug lastfm server root=\(root ?? "off", privacy: .public)")
+        case let .listenSync(direction, action):
+            ListenSyncService.shared(direction).debug(action)
+            logger.notice("debug listen sync dir=\(direction.rawValue, privacy: .public) action=\(String(describing: action), privacy: .public)")
         case let .listenBrainzRecentPage(page):
             ListenBrainzStatsService.shared.goToPage(page)
             logger.notice("debug listenbrainz recent page=\(page, privacy: .public)")
@@ -1029,7 +1035,36 @@ enum DebugDeepLinks {
                 "configured": config.isListenBrainzConfigured, "readable": config.isListenBrainzReadable,
                 "preview": ListenBrainzLinkPreviewStore.shared.state?.rawValue ?? NSNull(),
                 "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull(),
-                "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState()]
+                "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState(),
+                "sync": [ListenSyncDirection.lastfmToListenBrainz.rawValue: listenSyncState(.lastfmToListenBrainz),
+                         ListenSyncDirection.listenBrainzToLastfm.rawValue: listenSyncState(.listenBrainzToLastfm)]]
+    }
+
+    /// stateFiles.listenBrainz.sync:两个方向的收听同步此刻画的样子(`ListenSyncRowState`)、空跑结果、上一次真跑、勾选的来源、
+    /// 浮层和确认框开没开、假 Last.fm 地址。
+    private static func listenSyncState(_ direction: ListenSyncDirection) -> [String: Any] {
+        let service = ListenSyncService.shared(direction)
+        let config = ConfigStore.shared
+        let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
+        let state = service.rowState(
+            websiteImportsLastfm: ListenBrainzServicesMonitor.shared.services?.contains(ListenBrainzServices.lastfm) == true,
+            lastfmReadsBlocked: LastfmMirrorStatusWatcher.shared.readBlock(ownKey: own).blocked)
+        func outcome(_ o: ListenSyncService.Outcome?) -> Any {
+            guard let o else { return NSNull() }
+            return ["blocked": o.blocked ?? NSNull(), "lastfmReadable": o.lastfmReadable, "servicesUnknown": o.servicesUnknown,
+                    "eligible": o.eligible, "selected": o.selected, "matched": o.matched, "excluded": o.excluded,
+                    "inFlight": o.inFlight, "tooOld": o.tooOld, "sourceGrouped": o.sourceGrouped,
+                    "sources": o.sources.map { ["key": $0.key, "name": $0.name, "count": $0.count] },
+                    "accepted": o.accepted, "rejected": o.rejected, "unknown": o.unknown, "remaining": o.remaining,
+                    "abortedReason": o.abortedReason ?? NSNull()] as [String: Any]
+        }
+        return ["state": String(describing: state), "pending": outcome(service.pending), "lastRun": outcome(service.lastRun),
+                "countFailed": service.countFailed, "runFailed": service.runFailed, "running": service.running, "busy": service.busy,
+                "progress": service.progress.map { ["total": $0.total, "done": $0.done] as Any } ?? NSNull(),
+                "selectedSources": service.selectedSources.sorted(), "listPresented": service.listPresented,
+                "listCount": service.listedItems.map { $0.count as Any } ?? NSNull(), "confirmPresented": service.confirmPresented,
+                "canSync": ListenSyncRules.canSync(state, counts: service.counts),
+                "debugLastfmServer": ListenSyncService.debugLastfm?.root ?? NSNull()]
     }
 
     /// stateFiles.linkedPlatforms:侧栏「关联平台」那一行此刻每个平台的状态和悬停说明那一句、行尾提示报的是哪个平台(没有为 null)、

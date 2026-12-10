@@ -21,6 +21,10 @@
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "Cette semaine il y a %1$@ ans : %2$@ écoutes, vos morceaux les plus écoutés";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲#one" = "Cette semaine il y a %1$@ ans : %2$@ écoute, vos morceaux les plus écoutés";
 "%1$@ 年同期 %2$@ 次" = "%2$@ sur la même période en %1$@";
+"%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "%1$@ écoutes uniquement sur Last.fm (%2$@ – %3$@)";
+"%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）#one" = "%1$@ écoute uniquement sur Last.fm (%2$@ – %3$@)";
+"%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ écoutes uniquement sur ListenBrainz (%2$@ – %3$@)";
+"%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）#one" = "%1$@ écoute uniquement sur ListenBrainz (%2$@ – %3$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）" = "%1$@ écoutes à rattraper (%2$@ – %3$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）#one" = "%1$@ écoute à rattraper (%2$@ – %3$@)";
 "%1$@ 等 %2$d 个" = "%1$@ (+%2$d)";
@@ -84,6 +88,10 @@
 "%@ 次收听#one" = "%@ écoute";
 "%@ 次收听待补交" = "%@ écoutes à rattraper";
 "%@ 次收听待补交#one" = "%@ écoute à rattraper";
+"%@ 次结果未知，不再重复发送" = "%@ écoutes sans confirmation, non renvoyées";
+"%@ 次结果未知，不再重复发送#one" = "%@ écoute sans confirmation, non renvoyée";
+"%@ 次被 Last.fm 拒收" = "%@ écoutes refusées par Last.fm";
+"%@ 次被 Last.fm 拒收#one" = "%@ écoute refusée par Last.fm";
 "%@ 次被 ListenBrainz 拒收" = "%@ écoutes refusées par ListenBrainz";
 "%@ 次被 ListenBrainz 拒收#one" = "%@ écoute refusée par ListenBrainz";
 "%@ 点" = "%@ h";
@@ -230,6 +238,7 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz a confirmé cette écoute";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz est connecté à Spotify et importe ses écoutes ; excluez Spotify ici";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz importe depuis Last.fm : chaque morceau est enregistré deux fois";
+"ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz importe depuis Last.fm : la synchronisation est en pause";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse : confiez vos paroles à la Muse";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (recherché via YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
@@ -296,6 +305,7 @@
 "Spotify 歌曲页" = "Page du morceau sur Spotify";
 "Spotify 的每首歌曲会被记录两次" = "Chaque morceau Spotify est scrobblé deux fois";
 "Spotify 的网页播放器，网址 open.spotify.com" = "Le lecteur web de Spotify, à l’adresse open.spotify.com";
+"Spotify（ListenBrainz 网站导入）" = "Spotify (importé par ListenBrainz)";
 "Telegram 机器人：通过 @BotFather 创建，报告将发送给你本人或你所在的群组" = "Bot Telegram. Créez-le avec @BotFather ; les bilans sont envoyés à vous-même ou à un groupe dont vous êtes membre";
 "Telegram 群组" = "Groupe Telegram";
 "Token 已失效" = "Jeton refusé";
@@ -525,6 +535,8 @@
 "仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算" = "Seuls les lecteurs cochés sont envoyés à ListenBrainz ; les lecteurs web comptent comme leur navigateur";
 "仅勾选的播放器会显示在 Discord 上；网页播放器按所在浏览器计算" = "Seuls les lecteurs cochés s’affichent sur Discord ; les lecteurs web comptent comme leur navigateur";
 "仅含署名行，无正文" = "Crédits seuls, sans paroles";
+"仅在 Last.fm 上的收听" = "Écoutes uniquement sur Last.fm";
+"仅在 ListenBrainz 上的收听" = "Écoutes uniquement sur ListenBrainz";
 "仅在播放和搜索歌词时使用" = "Seulement pendant la lecture et la recherche de paroles";
 "仅在机器人安全设置开启「签名校验」时需要填写，未开启时也能正常接收消息" = "Requis uniquement si la sécurité du bot active « Vérification de signature » : les messages arrivent aussi sans";
 "仅在机器人安全设置选择「加签」时需要填写，留空则按未加签处理" = "Requis uniquement si la sécurité du bot active « Signature » ; laissez vide pour traiter comme non signé";
@@ -563,7 +575,8 @@
 "今日请求额度已用完" = "Quota quotidien de requêtes atteint";
 "今日请求额度已用完，%@ 恢复" = "Quota quotidien de requêtes atteint, reprise à %@";
 "仍然补交" = "Envoyer quand même";
-"从 Last.fm 导入" = "Importer depuis Last.fm";
+"从 Last.fm 同步" = "Synchroniser depuis Last.fm";
+"从 ListenBrainz 同步" = "Synchroniser depuis ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "Le lecteur de musique local classique de Windows, porté sur Mac";
 "从「%@」导出的备份" = "Sauvegarde exportée depuis « %@ »";
 "从「应用程序」中选择，无需等待其开始播放" = "Choisissez-en une dans Applications, sans attendre qu’elle joue";
@@ -835,6 +848,8 @@
 "前往连接" = "Connecter";
 "前往配置「%@」" = "Configurer « %@ »";
 "前进" = "Suivant";
+"剩余 %@ 次收听，可稍后继续" = "%@ écoutes restantes, reprise possible plus tard";
+"剩余 %@ 次收听，可稍后继续#one" = "%@ écoute restante, reprise possible plus tard";
 "剩余时长" = "Restant";
 "副行" = "Seconde ligne";
 "副行：%@" = "Seconde ligne : %@";
@@ -974,6 +989,7 @@
 "同曲条目 %d" = "%d entrées de ce morceau";
 "同曲条目…" = "Entrées de ce morceau…";
 "同曲条目共用歌词" = "Partager les paroles entre entrées d’un morceau";
+"同步" = "Synchroniser";
 "同步失败" = "Échec de synchronisation";
 "同步已关闭" = "Synchro désactivée";
 "同步播放记录" = "Synchronisez vos écoutes";
@@ -1051,7 +1067,6 @@
 "在 ListenBrainz 上喜欢" = "Coup de cœur sur ListenBrainz";
 "在 ListenBrainz 上打开" = "Ouvrir sur ListenBrainz";
 "在 ListenBrainz 上查看" = "Voir sur ListenBrainz";
-"在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录" = "Importez votre historique Last.fm sur le site ListenBrainz ; les écoutes des périodes déjà envoyées peuvent être enregistrées deux fois";
 "在 Lyrimuse 中提交 Spotify" = "Envoyer Spotify depuis Lyrimuse";
 "在 MusicBrainz 上搜索" = "Rechercher sur MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Dans Telegram, envoyez /newbot à @BotFather pour créer un bot et collez le jeton obtenu dans « Jeton du bot ». Envoyez ensuite un message au bot et ouvrez https://api.telegram.org/bot<votre jeton>/getUpdates dans un navigateur. L’id sous chat est votre Chat ID";
@@ -1214,7 +1229,11 @@
 "封面位置" = "Position de l’illustration";
 "封面色卡片，左耳封面，歌词在下方" = "Carte aux couleurs de l’illustration, illustration à gauche, paroles en dessous";
 "封面角标" = "Badge d’illustration";
+"将 %@ 次收听添加到 Last.fm？" = "Ajouter %@ écoutes à Last.fm ?";
+"将 %@ 次收听添加到 Last.fm？#one" = "Ajouter %@ écoute à Last.fm ?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copie « Lyrimuse » pour le coller comme nom de l’app";
+"将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加" = "Ajoute à ListenBrainz les écoutes présentes uniquement sur Last.fm ; celles présentes des deux côtés ne sont pas ajoutées à nouveau";
+"将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Ajoute à Last.fm les écoutes présentes uniquement sur ListenBrainz ; celles présentes des deux côtés ne sont pas ajoutées à nouveau";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "Cette écoute de « %@ » sera supprimée de ListenBrainz à la prochaine heure pile";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Supprime les %d enregistrements locaux, y compris les paroles modifiées ou choisies parmi les résultats, ainsi que leurs fichiers de paroles exportés. Une sauvegarde est faite automatiquement avant, restaurable via « Restaurer depuis la sauvegarde auto » dans ce menu. Les morceaux seront réassociés à leur prochaine lecture";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词#one" = "Supprime %d enregistrement local, y compris les paroles modifiées ou choisies parmi les résultats, ainsi que son fichier de paroles exporté. Une sauvegarde est faite automatiquement avant, restaurable via « Restaurer depuis la sauvegarde auto » dans ce menu. Les morceaux seront réassociés à leur prochaine lecture";
@@ -1938,6 +1957,7 @@
 "无法写入歌词文件：%@" = "Impossible d’écrire le fichier de paroles : %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Impossible d’exécuter le script dans la sandbox : non chargé par sécurité";
 "无法在沙箱中运行，出于安全考虑未加载" = "Exécution dans la sandbox impossible : non chargé par sécurité";
+"无法完成同步" = "Impossible de terminer la synchronisation";
 "无法完成补交" = "Impossible de terminer le rattrapage";
 "无法打开「%1$@」：%2$@" = "Impossible d’ouvrir « %1$@ » : %2$@";
 "无法打开此文件夹：%@" = "Impossible d’ouvrir ce dossier : %@";
@@ -1963,6 +1983,7 @@
 "无法识别的链接" = "Lien non reconnu";
 "无法读取 %@ 的歌词缓存" = "Impossible de lire le cache de paroles de %@";
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Impossible de lire le cache de paroles de %@ : cliquez pour savoir quoi faire";
+"无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Impossible de lire les écoutes Last.fm. Choisissez les sources absentes de Last.fm";
 "无法读取所选文件" = "Impossible de lire le fichier sélectionné";
 "无法读取此备份：可能未开启 iCloud Drive，或该文件夹尚未同步" = "Impossible de lire cette sauvegarde. iCloud Drive est peut-être désactivé ou le dossier pas encore synchronisé";
 "无法读取此文件" = "Impossible de lire ce fichier";
@@ -1990,6 +2011,7 @@
 "无译文时自动翻译" = "Traduire si non fournie";
 "无读音时" = "Sans romanisation";
 "无需自动匹配的歌曲" = "Aucun morceau à associer";
+"无需要同步的收听" = "Aucune écoute à synchroniser";
 "日均 %1$@ · %2$@ 天" = "%1$@/jour · %2$@ jours";
 "日均 %1$@ · %2$@ 天#one" = "%1$@/jour · %2$@ jour";
 "日文歌词自带读音，同水平候选间优先" = "Paroles japonaises avec romanisation ; préférées à niveau égal";
@@ -2193,10 +2215,12 @@
 "未注明专辑" = "Sans album";
 "未演唱部分的文字颜色。默认跟随系统：自动适配浅色 / 深色菜单栏，打开菜单时自动反白" = "Couleur du texte pas encore chanté. Par défaut, suit le système : s’adapte aux barres des menus claires ou sombres et s’inverse quand le menu est ouvert";
 "未知专辑" = "Album inconnu";
+"未知来源" = "Source inconnue";
 "未知歌手" = "Artiste inconnu";
 "未知错误" = "aucune raison indiquée";
 "未签名" = "Non signé";
 "未能同步到 %@" = "Impossible de synchroniser avec %@";
+"未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "Impossible de vérifier si ListenBrainz importe depuis Last.fm";
 "未能获取最近记录" = "Impossible de charger les scrobbles récents";
 "未能获取歌手地区，稍后将自动重试" = "Impossible de charger l’origine des artistes ; nouvel essai automatique bientôt";
 "未能识别歌词内容" = "Aucune parole reconnue dans le fichier";
@@ -2476,6 +2500,7 @@
 "正在同步…" = "Synchronisation…";
 "正在同步历史" = "Synchronisation de l’historique";
 "正在同步历史（%1$@/%2$@ 页）" = "Synchronisation de l’historique (page %1$@ sur %2$@)";
+"正在同步（%1$@/%2$@）" = "Synchronisation (%1$@/%2$@)";
 "正在启用…" = "Démarrage…";
 "正在备份歌词库…" = "Sauvegarde de la bibliothèque…";
 "正在安装…" = "Installation…";
@@ -2628,6 +2653,7 @@
 "添加一个渠道，听歌报告就会推到你的手机、群聊或自建服务" = "Ajoutez un canal pour recevoir vos bilans d’écoute sur votre téléphone, dans un groupe ou sur votre propre service";
 "添加中…" = "Ajout…";
 "添加到 %@ 的稍后播放" = "Lire plus tard dans %@";
+"添加到 Last.fm 的收听无法删除" = "Les écoutes ajoutées à Last.fm ne peuvent pas être supprimées";
 "添加到其他 App" = "Ajouter à d’autres apps";
 "添加到资料库" = "Ajouter à la bibliothèque";
 "添加后与内置播放器相同：显示歌词，并计入收听记录" = "Une fois ajouté, il fonctionne comme un lecteur intégré : les paroles s’affichent et les écoutes comptent dans votre historique d’écoute";
@@ -3184,6 +3210,7 @@
 "请稍后重试" = "Réessayez plus tard";
 "读不到 QQ 音乐的播放信息" = "Impossible de lire la lecture en cours de QQ Music";
 "读不到网易云音乐的播放信息" = "Impossible de lire la lecture en cours de NetEase Cloud Music";
+"读取 Last.fm 收听记录需要 Last.fm Pro" = "La lecture des écoutes Last.fm nécessite Last.fm Pro";
 "读取 Last.fm 数据需要 Pro，先用测试数据示意" = "La lecture des données Last.fm nécessite Pro, données d’exemple affichées";
 "读取失败，请重试" = "Impossible de lire le dossier. Réessayez";
 "读取所选文件夹中的歌词文件" = "Lecture des fichiers de paroles du dossier que vous choisissez";

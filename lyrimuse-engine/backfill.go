@@ -305,6 +305,7 @@ func markBackfilledChecked(uts int64) error {
 type scrobbleBatchResult struct {
 	accepted map[int64]bool
 	ignored  map[int64]string // uts -> ignoredMessage
+	codes    map[int64]string // uts -> ignoredMessage 的 code(被忽略的才有)
 }
 
 // scrobbleBatch 批量提交一批收听。
@@ -321,7 +322,7 @@ type scrobbleBatchResult struct {
 //     codes in the future" —— 把没见过的码当成功是自造漏洞。
 func (s *lastfmScrobbler) scrobbleBatch(ctx context.Context, items []listenLogLine) (*scrobbleBatchResult, error) {
 	if len(items) == 0 {
-		return &scrobbleBatchResult{accepted: map[int64]bool{}, ignored: map[int64]string{}}, nil
+		return &scrobbleBatchResult{accepted: map[int64]bool{}, ignored: map[int64]string{}, codes: map[int64]string{}}, nil
 	}
 	if len(items) > backfillBatchSize {
 		return nil, fmt.Errorf("scrobbleBatch: %d items exceeds the %d limit", len(items), backfillBatchSize)
@@ -401,7 +402,7 @@ func (s *lastfmScrobbler) callBatch(ctx context.Context, method string, params m
 	ctx, cancel := context.WithTimeout(ctx, backfillRequestTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		"https://ws.audioscrobbler.com/2.0/", strings.NewReader(form.Encode()))
+		lastfmAPIRoot, strings.NewReader(form.Encode()))
 	if err != nil {
 		return nil, err
 	}
@@ -436,7 +437,7 @@ func (s *lastfmScrobbler) callBatch(ctx context.Context, method string, params m
 		return nil, fmt.Errorf("lastfm %s: response has no scrobbles element", method)
 	}
 
-	out := &scrobbleBatchResult{accepted: map[int64]bool{}, ignored: map[int64]string{}}
+	out := &scrobbleBatchResult{accepted: map[int64]bool{}, ignored: map[int64]string{}, codes: map[int64]string{}}
 	for _, e := range parseScrobbleEntries(envelope.Scrobbles.Scrobble) {
 		uts, err := strconv.ParseInt(strings.TrimSpace(e.Timestamp), 10, 64)
 		if err != nil || uts <= 0 {
@@ -452,6 +453,7 @@ func (s *lastfmScrobbler) callBatch(ctx context.Context, method string, params m
 			msg = "ignored code " + code
 		}
 		out.ignored[uts] = msg
+		out.codes[uts] = code
 	}
 	return out, nil
 }

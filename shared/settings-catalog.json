@@ -2963,7 +2963,7 @@
         "ListenBrainz",
         "规则"
       ],
-      "title" : "从 Last.fm 导入"
+      "title" : "从 Last.fm 同步"
     },
     {
       "dest" : "account:lastfm",
@@ -3090,6 +3090,14 @@
         "规则"
       ],
       "title" : "Scrobble 的播放器"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm",
+        "规则"
+      ],
+      "title" : "从 ListenBrainz 同步"
     },
     {
       "dest" : "account:stateRelay",

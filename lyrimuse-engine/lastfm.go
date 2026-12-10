@@ -794,6 +794,7 @@ type lastfmRecentPage struct {
 	NowPlaying *lastfmTrack
 	Done       []lastfmTrack // 已完成的 scrobble,新→旧
 	Total      int           // @attr.total,解析不到时为 0
+	TotalPages int           // @attr.totalPages,解析不到时为 0
 }
 
 // lastfmRecent fetches a user's recent Last.fm tracks: the currently-playing one
@@ -921,7 +922,8 @@ func parseLastfmRecent(body []byte) (lastfmRecentPage, error) {
 	var out struct {
 		RecentTracks struct {
 			Attr struct {
-				Total string `json:"total"`
+				Total      string `json:"total"`
+				TotalPages string `json:"totalPages"`
 			} `json:"@attr"`
 			Track json.RawMessage `json:"track"`
 		} `json:"recenttracks"`
@@ -944,6 +946,7 @@ func parseLastfmRecent(body []byte) (lastfmRecentPage, error) {
 	}
 	var page lastfmRecentPage
 	page.Total, _ = strconv.Atoi(out.RecentTracks.Attr.Total)
+	page.TotalPages, _ = strconv.Atoi(out.RecentTracks.Attr.TotalPages)
 	for _, t := range tracks {
 		if t.Name == "" {
 			continue

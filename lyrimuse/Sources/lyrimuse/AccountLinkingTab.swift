@@ -925,7 +925,7 @@ struct AccountLinkingTab: View {
     }
 
     /// ListenBrainz 页「规则」段统计来源下面那张卡:卡头「提交规则」、「提交收听的播放器」(跟 Last.fm 那份各管各的)、
-    /// 「补交本机记录」、「从 Last.fm 导入」。见 12 章决策 129。
+    /// 「补交本机记录」、「从 Last.fm 同步」(连着 Last.fm 时)。见 12 章决策 129、160。
     private var listenBrainzRulesCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("提交规则"))
@@ -940,12 +940,9 @@ struct AccountLinkingTab: View {
                 CardDivider()
                 listenBrainzBackfillRow
             }
-            CardDivider()
-            SettingsRow(icon: "square.and.arrow.down", title: L10n.t("从 Last.fm 导入"),
-                        subtitle: L10n.t("在 ListenBrainz 网站导入 Last.fm 的历史收听；与已提交的收听时段重叠时可能重复记录")) {
-                Button(L10n.t("前往 ListenBrainz…")) { NSWorkspace.shared.open(ListenBrainzLinks.importPage) }
-                    .settingsGlassButtons()
-                    .buttonBorderShape(.capsule)
+            if lastfmConnected {
+                CardDivider()
+                ListenSyncRow(direction: .lastfmToListenBrainz)
             }
         }
         .background { LastfmGlassGlow() }
@@ -1692,11 +1689,9 @@ struct AccountLinkingTab: View {
         .padding(.bottom, 14)
     }
 
-    // fileprivate 而不是 private——PendingListenRow(同文件里的独立 struct)也要用同一份
-    // 格式化,理由跟下面那个 struct 头注一致:hover 状态下沉之后它拿不到 AccountLinkingTab
-    // 的 private 成员(Swift 的 private 按"所在声明"限定,不是按文件)。
+    // 不是 private——PendingListenRow(同文件里的独立 struct)和收听同步的清单(ListenSyncRow.swift)也要用同一份格式化。
     // 今天 / 昨天写成「今天 20:20」,更早的写日期;按界面语言排。
-    fileprivate static func listenTimeText(_ uts: Int64) -> String {
+    static func listenTimeText(_ uts: Int64) -> String {
         let formatter = DateFormatter()
         formatter.locale = L10n.locale
         formatter.dateStyle = .short
@@ -1979,6 +1974,11 @@ struct AccountLinkingTab: View {
                 .padding(.vertical, Self.lastfmRuleRowExtraPadding)
             } else {
                 SettingsNote { Text(L10n.t("上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效")) }
+            }
+            // 收听同步是一次性动作,Scrobble 关着时照样能点(同补交)。见 12 章决策 160。
+            if config.isListenBrainzReadable {
+                CardDivider()
+                ListenSyncRow(direction: .listenBrainzToLastfm)
             }
         }
         // 玻璃要背后有东西才看得出来,垫一层跟足迹页同一份的淡色光。

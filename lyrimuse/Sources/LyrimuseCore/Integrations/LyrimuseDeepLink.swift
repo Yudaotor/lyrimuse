@@ -438,6 +438,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// &user=<名字>&token=<令牌>`,`off=1` = 交还配置,root 为 nil)。只认本机回环地址;只改 App 内存,不写配置、不落盘缓存,引擎不受影响。
         /// 喜欢、导出这类写只在它上面验。
         case listenBrainzServer(root: String?, user: String = "", token: String = "")
+        /// 收听同步的子命令改发本机假 Last.fm(`debug/lastfm-server?root=http://127.0.0.1:8766/2.0/&user=<名字>`,`off=1` = 交还,
+        /// root 为 nil)。只认本机回环地址;只改 App 内存,写入用一套假凭据、不带真实的出去。见 12 章决策 160。
+        case lastfmServer(root: String?, user: String = "")
+        /// 两页「规则」段的收听同步那一行(`debug/listen-sync?dir=lfm2lb|lb2lfm&action=count|list|close|sync|confirm|cancel`,勾来源
+        /// `action=select&source=<组键>&on=1|0`):重数、开关「查看…」浮层、当作点了「同步」、在确认框里点「同步」/「取消」。`sync`、
+        /// `confirm` 只在 `debug/listenbrainz-server` 和 `debug/lastfm-server` 都换上本机假服务器时才真跑。
+        case listenSync(direction: ListenSyncDirection, action: ListenSyncDebugAction)
         /// ListenBrainz 页最近记录翻到第几页,同在翻页条里输页码(`debug/listenbrainz-recent-page?page=3`,≥ 1,超出总页数按最后一页)。
         case listenBrainzRecentPage(page: Int)
         /// 改 features.json 里的一个开关(`debug/feature?key=listenbrainz_submit&value=false`):`key` 是文件里的键名,`value` 是那一项的
@@ -1878,6 +1885,30 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/feature"):
             guard let key = value("key"), Self.isFeatureFileKey(key), let raw = value("value"), !raw.isEmpty else { return nil }
             self = .debug(.feature(key: key, value: raw))
+        case ("debug", "/lastfm-server"):
+            if value("off") == "1" {
+                self = .debug(.lastfmServer(root: nil))
+            } else {
+                guard let root = value("root"), Self.isLoopbackRoot(root),
+                      let user = value("user")?.trimmingCharacters(in: .whitespaces), !user.isEmpty else { return nil }
+                self = .debug(.lastfmServer(root: root, user: user))
+            }
+        case ("debug", "/listen-sync"):
+            guard let dir = value("dir").flatMap(ListenSyncDirection.init(rawValue:)) else { return nil }
+            let action: ListenSyncDebugAction
+            switch value("action")?.lowercased() {
+            case "count": action = .count
+            case "list": action = .list(true)
+            case "close": action = .list(false)
+            case "sync": action = .sync
+            case "confirm": action = .confirm(true)
+            case "cancel": action = .confirm(false)
+            case "select":
+                guard let source = value("source"), !source.isEmpty, let on = value("on").flatMap(Self.parseBool) else { return nil }
+                action = .select(source: source, on: on)
+            default: return nil
+            }
+            self = .debug(.listenSync(direction: dir, action: action))
         case ("debug", "/listenbrainz-server"):
             if value("off") == "1" {
                 self = .debug(.listenBrainzServer(root: nil))
@@ -2801,6 +2832,23 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .feature(key, value):
                 components.path = "/feature"
                 components.queryItems = [URLQueryItem(name: "key", value: key), URLQueryItem(name: "value", value: value)]
+            case let .lastfmServer(root, user):
+                components.path = "/lastfm-server"
+                components.queryItems = root.map { [URLQueryItem(name: "root", value: $0), URLQueryItem(name: "user", value: user)] }
+                    ?? [URLQueryItem(name: "off", value: "1")]
+            case let .listenSync(direction, action):
+                components.path = "/listen-sync"
+                var items = [URLQueryItem(name: "dir", value: direction.rawValue)]
+                switch action {
+                case .count: items.append(URLQueryItem(name: "action", value: "count"))
+                case let .list(on): items.append(URLQueryItem(name: "action", value: on ? "list" : "close"))
+                case .sync: items.append(URLQueryItem(name: "action", value: "sync"))
+                case let .confirm(on): items.append(URLQueryItem(name: "action", value: on ? "confirm" : "cancel"))
+                case let .select(source, on):
+                    items += [URLQueryItem(name: "action", value: "select"), URLQueryItem(name: "source", value: source),
+                              URLQueryItem(name: "on", value: on ? "1" : "0")]
+                }
+                components.queryItems = items
             case let .listenBrainzServer(root, user, token):
                 components.path = "/listenbrainz-server"
                 components.queryItems = root.map {

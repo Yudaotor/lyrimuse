@@ -797,7 +797,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化�
 
 ### 同步到 ListenBrainz
 
-每次播放基於同一份播放狀態分別傳送到 Last.fm 和 ListenBrainz，兩邊記錄一致。還可將 iPhone 透過 Last.fm 記錄的播放匯入 ListenBrainz。ListenBrainz 頁還顯示今天、近 7 天和累計的收聽數，以及附封面的最近收聽。跟 Last.fm 頁一樣，點一列開啟它的錄音頁，連續聽同一首會折成一列，按右鍵可在播放器 App 中開啟或播放。還可在 ListenBrainz 上喜歡歌曲、查看目前歌曲是第幾次聆聽，並依全部歷史顯示聆聽熱力圖。還有近 7 天、近 30 天、近一年和全部的常聽歌手、專輯、歌曲榜單，以及聆聽時段、歌手地區和那年今日，跟 Last.fm 頁是同一套；榜單、聆聽時段和歌手地區由本機依聆聽歷史、照 Last.fm 的口徑計算。可依播放器選擇哪些提交到 ListenBrainz（跟 Last.fm 各一份），補交本機記下的聆聽，並在 ListenBrainz 已連接 Spotify 或正從 Last.fm 匯入時提示重複記錄。提交時機和短於 30 秒的曲目跟 Last.fm 各設一份；預設附上 MusicBrainz 的錄音與歌手 ID、去掉「- Single」等後綴，也可依原樣或依 MusicBrainz 的寫法傳送。可暫停提交，期間的聆聽記在本機，之後可補交。「第 N 次」點開可看每次聆聽的日期，按右鍵可刪除一筆聆聽；ListenBrainz 不再匯入 Spotify 而這裡又排除了 Spotify 時會提醒。沒連帳號時，頁面列出連上後能做什麼；補交前可點「檢視…」看會交哪幾首。位於「關聯平台」中。
+每次播放基於同一份播放狀態分別傳送到 Last.fm 和 ListenBrainz，兩邊記錄一致。還可將 iPhone 透過 Last.fm 記錄的播放匯入 ListenBrainz。ListenBrainz 頁還顯示今天、近 7 天和累計的收聽數，以及附封面的最近收聽。跟 Last.fm 頁一樣，點一列開啟它的錄音頁，連續聽同一首會折成一列，按右鍵可在播放器 App 中開啟或播放。還可在 ListenBrainz 上喜歡歌曲、查看目前歌曲是第幾次聆聽，並依全部歷史顯示聆聽熱力圖。還有近 7 天、近 30 天、近一年和全部的常聽歌手、專輯、歌曲榜單，以及聆聽時段、歌手地區和那年今日，跟 Last.fm 頁是同一套；榜單、聆聽時段和歌手地區由本機依聆聽歷史、照 Last.fm 的口徑計算。可依播放器選擇哪些提交到 ListenBrainz（跟 Last.fm 各一份），補交本機記下的聆聽，並在 ListenBrainz 已連接 Spotify 或正從 Last.fm 匯入時提示重複記錄。提交時機和短於 30 秒的曲目跟 Last.fm 各設一份；預設附上 MusicBrainz 的錄音與歌手 ID、去掉「- Single」等後綴，也可依原樣或依 MusicBrainz 的寫法傳送。可暫停提交，期間的聆聽記在本機，之後可補交。「第 N 次」點開可看每次聆聽的日期，按右鍵可刪除一筆聆聽；ListenBrainz 不再匯入 Spotify 而這裡又排除了 Spotify 時會提醒。沒連帳號時，頁面列出連上後能做什麼；補交前可點「檢視…」看會交哪幾首。兩個帳號都連著時，可手動把只在一邊的聆聽同步到另一邊；從 Last.fm 同步需要 Last.fm Pro，同步到 Last.fm 前會先確認。位於「關聯平台」中。
 
 - 預設關閉
 - 設定位置：ListenBrainz › 帳號資訊
@@ -816,7 +816,8 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化�
 - 設定位置：ListenBrainz › 規則 › 提交短於 30 秒的曲目
 - 設定位置：ListenBrainz › 規則 › 提交聆聽的播放器
 - 設定位置：ListenBrainz › 規則 › 補交本機記錄
-- 設定位置：ListenBrainz › 規則 › 從 Last.fm 匯入
+- 設定位置：ListenBrainz › 規則 › 從 Last.fm 同步
+- 設定位置：Last.fm › 規則 › 從 ListenBrainz 同步
 
 <a id="feature-discord"></a>
 
@@ -1019,7 +1020,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 
 ## 全部設定項目
 
-設定視窗裡的每一項，依所在位置列出，共 382 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
+設定視窗裡的每一項，依所在位置列出，共 383 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
 
 ### 歌詞 › 來源
 
@@ -1556,7 +1557,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **提交短於 30 秒的曲目**：開啟後播放過半即提交
 - **提交聆聽的播放器**
 - **補交本機記錄**：本機記錄未連接 Last.fm 時的聆聽和未提交到 ListenBrainz 的聆聽；更早的聆聽可在 ListenBrainz 網站從 Last.fm 匯入
-- **從 Last.fm 匯入**
+- **從 Last.fm 同步**
 
 ### Last.fm
 
@@ -1588,6 +1589,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **Scrobble 時機**
 - **Scrobble 短於 30 秒的曲目**：開啟後播放過半即記錄；Last.fm 官方規則不記錄
 - **Scrobble 的播放器**
+- **從 ListenBrainz 同步**
 
 ### 實驗室 › 網頁推送
 

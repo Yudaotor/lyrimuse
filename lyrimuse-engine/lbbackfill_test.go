@@ -226,7 +226,7 @@ func TestLBBackfillDedupsResubmittedBatchOnServer(t *testing.T) {
 		appendListen("", "Artist", "Song "+strconv.Itoa(i), "", base+int64(i)*300, 200)
 	}
 	f, srv := newFakeLBServer(t)
-	// 不比对(没给用户名)、收听日志又没记上标记时原样重交:服务端按 listened_at + 曲名去重,不会多出一条。
+	// 不比对(没给用户名)、收听日志又没记上标记时原样重交:同一份载荷 msid 相同,服务端只存一条(假服务器按 listened_at + 曲名近似)。
 	tgt := lbTarget(srv)
 	tgt.user = ""
 	if out := runLBBackfill(context.Background(), tgt, false); out.Accepted != 5 {

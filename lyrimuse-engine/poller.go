@@ -1176,7 +1176,7 @@ func (p *poller) submitSingleAsync(sess *playSession, meta snapshot, startedAt i
 
 // drainSubmitsOnExit 是退出兜底的第一步:已经回来的提交结果照常处理;还在飞的(请求随 p.ctx 一起被取消,
 // 结果多半到不了 submitDoneCh)按「没发成」处理 —— applySubmitOutcome 会照常走 Last.fm 那一路,会话已经结束
-// 的再交给 LB 待重发队列(下次启动由 lbretry.go 重发;万一其实已经送到,LB 按 listened_at 去重)。
+// 的再交给 LB 待重发队列(下次启动由 lbretry.go 重发;万一其实已经送到,原样载荷 LB 按 listened_at + msid 只存一条)。
 // 当前会话不在这里管,由 run() 里紧接着的同步提交兜底。
 func (p *poller) drainSubmitsOnExit() {
 	for drained := false; !drained; {
