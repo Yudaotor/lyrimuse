@@ -17,17 +17,17 @@ import SwiftUI
 /// `AppIconResolver.icon(forBundleID:)`、缓存 key 多一段 bundle id。Lyrimuse 自己那枚走 `NotchOwnAppIcon`。
 @MainActor
 enum NotchIdleAppIcon {
-    private static var cache: [String: CGImage] = [:]
+    private static var cache: [String: (source: NSImage, bitmap: CGImage)] = [:]
 
-    /// 任意一张 App 图标按目标像素边长预先光栅化一次。`cacheKey` 区分源图(App 图标在进程生命周期内不变,
-    /// 按 bundle id 分开缓存即可),像素边长再叠进 key:2x / 3x 屏各自一份。
+    /// 任意一张 App 图标按目标像素边长预先光栅化一次。`cacheKey` 按 bundle id 分开,像素边长再叠进 key:2x / 3x 屏各自一份。
+    /// 命中还要源图是同一个对象:App 换了图标,`AppIconCache` 重读后给的是新图,这里跟着重画(14 章决策 324)。
     static func bitmap(of source: NSImage, cacheKey: String, pixelSide: Int) -> CGImage? {
         // 占位图不进缓存:按 bundle id 缓存下来,读好之后也一直是空的。
         guard pixelSide > 0, source !== AppIconCache.pendingPlaceholder else { return nil }
         let key = "\(cacheKey)@\(pixelSide)"
-        if let hit = cache[key] { return hit }
+        if let hit = cache[key], hit.source === source { return hit.bitmap }
         guard let image = rasterize(source, pixelSide: pixelSide) else { return nil }
-        cache[key] = image
+        cache[key] = (source, image)
         return image
     }
 

@@ -1012,7 +1012,7 @@ func runMainThreadIOTests() {
                     "App 图标(契约): App 代码里不再读 NSApplication.applicationIconImage / NSImage.applicationIconName")
         expectEqual(appCodeOccurrences(of: "icon(forFile:"), ["lyrimuse/Settings/AppIconResolver.swift"],
                     "App 图标(契约): NSWorkspace.icon(forFile:) 只在 AppIconResolver 里取")
-        let installed = sourceBody("nonisolated static func loadInstalledIcon(bundleID: String) -> NSImage? {", in: resolverFile)
+        let installed = sourceBody("nonisolated static func loadInstalledIcon(bundleID: String) -> InstalledIconRead {", in: resolverFile)
         expectEqual(sourceHas(installed, "rasterizedRepresentations(of: NSWorkspace.shared.icon(forFile: url.path), maxPixels: 256)"), true,
                     "App 图标(契约): 系统给的图标在读它的那条后台线程上逐张画成位图,主线程画它不再找 iconservicesagent")
         expectEqual(sourceHas(sourceBody("static func icon(forBundleID bundleID: String) -> NSImage? {", in: resolverFile),
@@ -1020,9 +1020,9 @@ func runMainThreadIOTests() {
                         && !sourceHas(sourceBody("static func icon(forBundleID bundleID: String) -> NSImage? {", in: resolverFile), "NSWorkspace"), true,
                     "App 图标(契约): AppIconResolver.icon(forBundleID:) 只读缓存")
         expectEqual(sourceHas(sourceBody("private func load(_ bundleID: String, priority: Operation.QueuePriority) {", in: cache),
-                              "enqueue(key: bundleID, priority: priority, read: { AppIconResolver.loadInstalledIcon(bundleID: bundleID) }) { cache, image in\ncache.stage(bundleID, image)"), true,
+                              "enqueue(key: bundleID, priority: priority, read: { AppIconResolver.loadInstalledIcon(bundleID: bundleID) }) { cache, read in\ncache.stage(bundleID, read)"), true,
                     "App 图标(契约): 播放器图标在后台读,回主线程才放进缓存")
-        let stage = sourceBody("private func stage(_ bundleID: String, _ image: NSImage?) {", in: cache)
+        let stage = sourceBody("private func stage(_ bundleID: String, _ read: AppIconResolver.InstalledIconRead) {", in: cache)
         expectEqual(sourceHas(stage, "stagedIcons[bundleID] = image") && !sourceHas(stage, "icons[bundleID] = image")
                         && sourceHas(stage, "guard !flushScheduled else { return }")
                         && sourceHas(stage, "DispatchQueue.main.asyncAfter(deadline: .now() + Self.publishDelay)"), true,
@@ -1039,7 +1039,7 @@ func runMainThreadIOTests() {
         expectEqual(sourceHas(sourceBody("private func loadOwnIcon(priority: Operation.QueuePriority) {", in: cache),
                               "enqueue(key: Self.ownKey, priority: priority, read: {\nAppIconResolver.bundledOwnIcon().map { AppIconResolver.rasterizedRepresentations(of: $0, maxPixels: 512) }"), true,
                     "App 图标(契约): Lyrimuse 自己的图标从包里的 icns 在后台读")
-        let enqueue = sourceBody("private func enqueue(key: String, priority: Operation.QueuePriority,", in: cache)
+        let enqueue = sourceBody("private func enqueue<Value>(key: String, priority: Operation.QueuePriority,", in: cache)
         expectEqual(sourceHas(enqueue, "let operation = BlockOperation {\nlet image = LoadedIcon(image: read())\nDispatchQueue.main.async {")
                         && sourceHas(enqueue, "Self.loadQueue.addOperation(operation)")
                         && sourceHas(cache, "queue.maxConcurrentOperationCount = 2")
@@ -1116,6 +1116,78 @@ func runMainThreadIOTests() {
             }
         }
         expectEqual(closureReads, [], "App 图标(契约): CompactTileLabel / ChipButton 的闭包里不直接读播放器图标(用 InstalledAppIcon)")
+    }
+
+    do {
+        print("\n== App 图标:换了图标不用重启就跟着换(14 章决策 324) ==")
+        // 造一个 .app,像 App 自带的「换图标」那样用 NSWorkspace.setIcon 设 / 去掉 Finder 自定义图标。
+        let appURL = tmp.appendingPathComponent("IconProbe.app")
+        try? FileManager.default.createDirectory(at: appURL.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+        let plistURL = appURL.appendingPathComponent("Contents/Info.plist")
+        let plist: NSDictionary = ["CFBundleIdentifier": "me.yudaotor.lyrimuse.selftest.icon-probe", "CFBundlePackageType": "APPL"]
+        _ = plist.write(to: plistURL, atomically: true)
+        func centerColor() -> (r: CGFloat, g: CGFloat, b: CGFloat) {
+            guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 32, pixelsHigh: 32, bitsPerSample: 8,
+                                             samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                             bytesPerRow: 0, bitsPerPixel: 0) else { return (-1, -1, -1) }
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            NSWorkspace.shared.icon(forFile: appURL.path).draw(in: NSRect(x: 0, y: 0, width: 32, height: 32))
+            NSGraphicsContext.restoreGraphicsState()
+            guard let c = rep.colorAt(x: 16, y: 16)?.usingColorSpace(.deviceRGB) else { return (-1, -1, -1) }
+            return (c.redComponent, c.greenComponent, c.blueComponent)
+        }
+        let solidRed = NSImage(size: NSSize(width: 256, height: 256), flipped: false) { rect in
+            NSColor.red.setFill()
+            rect.fill()
+            return true
+        }
+        let key = "probe"
+        let before = AppIconSourceStamp.current(appPath: appURL.path)
+        expectEqual(AppIconSourceStamp.changed([key: before]), [], "App 图标换了(行为): 什么都没动,戳不变、不重读")
+        let plain = centerColor()
+        expectEqual(NSWorkspace.shared.setIcon(solidRed, forFile: appURL.path, options: []), true, "App 图标换了(行为): 设上自定义图标")
+        expectEqual(AppIconSourceStamp.changed([key: before]), [key], "App 图标换了(行为): 设了自定义图标,戳变了")
+        let red = centerColor()
+        expectEqual(red.r > 0.9 && red.g < 0.1 && red.b < 0.1 && !(plain.r > 0.9 && plain.g < 0.1), true,
+                    "App 图标换了(行为): 同一个进程里再取就是新图标,不用重启(换前 \(plain),换后 \(red))")
+        let custom = AppIconSourceStamp.current(appPath: appURL.path)
+        expectEqual(NSWorkspace.shared.setIcon(nil, forFile: appURL.path, options: []), true, "App 图标换了(行为): 去掉自定义图标")
+        expectEqual(AppIconSourceStamp.changed([key: custom]), [key], "App 图标换了(行为): 去掉自定义图标,戳变了")
+        let restored = centerColor()
+        expectEqual(abs(restored.r - plain.r) < 0.05 && abs(restored.g - plain.g) < 0.05, true,
+                    "App 图标换了(行为): 去掉之后再取是原来的图标")
+        let cleared = AppIconSourceStamp.current(appPath: appURL.path)
+        _ = plist.write(to: plistURL, atomically: true)
+        expectEqual(AppIconSourceStamp.changed([key: cleared]), [key], "App 图标换了(行为): 包里的 Info.plist 换了(原地更新),戳变了")
+        let updated = AppIconSourceStamp.current(appPath: appURL.path)
+        try? FileManager.default.removeItem(at: appURL)
+        expectEqual(AppIconSourceStamp.changed([key: updated]), [key], "App 图标换了(行为): .app 不在了,戳变了")
+
+        let resolverFile = app("Settings/AppIconResolver.swift")
+        let cache = sourceBody("final class AppIconCache: ObservableObject {", in: resolverFile)
+        let installed = sourceBody("nonisolated static func loadInstalledIcon(bundleID: String) -> InstalledIconRead {", in: resolverFile)
+        expectEqual(sourceHas(installed, "let source = AppIconSourceStamp.current(appPath: url.path)\nlet image = fullBleedLegacyIcon(appURL: url)"), true,
+                    "App 图标换了(契约): 取图标之前先记下 .app 的戳(取的过程中又换了,下一轮还能判出来)")
+        expectEqual(sourceHas(sourceBody("private func stage(_ bundleID: String, _ read: AppIconResolver.InstalledIconRead) {", in: cache),
+                              "sources[bundleID] = read.source"), true,
+                    "App 图标换了(契约): 读好的图标记下来源戳")
+        expectEqual(sourceHas(sourceBody("private init() {", in: cache),
+                              "forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main\n) { _ in\nMainActor.assumeIsolated { AppIconCache.shared.revalidateSources() }"), true,
+                    "App 图标换了(契约): 有 App 切到前台时比一遍戳")
+        let revalidate = sourceBody("func revalidateSources() {", in: cache)
+        expectEqual(sourceHas(revalidate, "let operation = BlockOperation {\nlet changed = AppIconSourceStamp.changed(recorded)")
+                        && sourceHas(revalidate, "Self.loadQueue.addOperation(operation)")
+                        && sourceHas(revalidate, "guard !revalidating else {\nrevalidateAgain = true\nreturn\n}")
+                        && !sourceHas(cache, "Timer"), true,
+                    "App 图标换了(契约): 比戳在后台队列上、一次只跑一轮,不定时轮询")
+        let reload = sourceBody("private func reloadChanged(_ changed: [String]) {", in: cache)
+        expectEqual(sourceHas(reload, "sources[bundleID] = nil\nload(bundleID, priority: .normal)") && !sourceHas(reload, "icons["), true,
+                    "App 图标换了(契约): 戳变了的重读,读好之前照旧显示旧图(不先拿掉,那一格不闪)")
+        expectEqual(sourceHas(sourceBody("static func bitmap(of source: NSImage, cacheKey: String, pixelSide: Int) -> CGImage? {",
+                                         in: app("UI/NotchIdleAppIcon.swift")),
+                              "if let hit = cache[key], hit.source === source { return hit.bitmap }"), true,
+                    "App 图标换了(契约): 灵动岛按 bundle id 存的位图,源图换了就重画")
     }
 
     do {

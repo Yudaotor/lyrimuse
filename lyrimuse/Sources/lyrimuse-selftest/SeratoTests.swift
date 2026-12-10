@@ -1178,9 +1178,9 @@ func runSeratoTests() {
         expectEqual(sourceHas(code("lyrimuse/UI/NotchEarExtras.swift"),
                               "return LocalPlaybackSource.shared.lastResolvedBundleID\n}"),
                     true, "Serato 两版契约: 灵动岛左耳的位图缓存按 bundle id,不分版本")
-        expectEqual(sourceHas(sourceBody("nonisolated static func loadInstalledIcon(bundleID: String) -> NSImage? {",
+        expectEqual(sourceHas(sourceBody("nonisolated static func loadInstalledIcon(bundleID: String) -> InstalledIconRead {",
                                          in: code("lyrimuse/Settings/AppIconResolver.swift")),
-                              "if SeratoEdition.handles(iconKey: bundleID) {\nguard let pro = SeratoEdition.iconApplicationURL(installed: SeratoEdition.installedApplications()) else {\nreturn PlaybackPlayer.seratoDJ.bundledIconResourceName.flatMap(loadBundledIcon(named:))"),
+                              "if SeratoEdition.handles(iconKey: bundleID) {\nguard let pro = SeratoEdition.iconApplicationURL(installed: SeratoEdition.installedApplications()) else {\nreturn InstalledIconRead(image: PlaybackPlayer.seratoDJ.bundledIconResourceName.flatMap(loadBundledIcon(named:)),"),
                     true, "Serato 两版契约: 取图标只认 Pro 的 .app,没装 Pro 用随包的 Pro 图")
         let meta = code("lyrimuse/Settings/PlaybackPlayerMeta+Generated.swift")
         expectEqual(sourceHas(meta, "case .seratoDJ: return \"Serato DJ\"\n") && sourceHas(meta, "case .seratoDJ: return \"SeratoDJIcon\""), true,

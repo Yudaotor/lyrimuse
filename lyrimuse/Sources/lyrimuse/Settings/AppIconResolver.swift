@@ -30,20 +30,33 @@ enum AppIconResolver {
     ///
     /// Serato DJ 一律用 Pro 的图标:装了 Pro 取它的 .app,没装 Pro(只装 Lite 也算)用随包的 Pro 图,不按 bundle id 问
     /// (Lite、Pro 同一个 bundle id,问到哪一个不定)。
-    nonisolated static func loadInstalledIcon(bundleID: String) -> NSImage? {
-        guard !bundleID.isEmpty else { return nil }
+    ///
+    /// 从 .app 取的图标带上取之前那一刻的文件戳(`source`),缓存拿它判图标换没换;随包图和取不到时没有戳。
+    nonisolated static func loadInstalledIcon(bundleID: String) -> InstalledIconRead {
+        guard !bundleID.isEmpty else { return InstalledIconRead(image: nil, source: nil) }
         let url: URL
         if SeratoEdition.handles(iconKey: bundleID) {
             guard let pro = SeratoEdition.iconApplicationURL(installed: SeratoEdition.installedApplications()) else {
-                return PlaybackPlayer.seratoDJ.bundledIconResourceName.flatMap(loadBundledIcon(named:))
+                return InstalledIconRead(image: PlaybackPlayer.seratoDJ.bundledIconResourceName.flatMap(loadBundledIcon(named:)),
+                                         source: nil)
             }
             url = pro
         } else {
-            guard let found = PlayerBundleAliases.applicationURL(forBundleID: bundleID) else { return nil }
+            guard let found = PlayerBundleAliases.applicationURL(forBundleID: bundleID) else {
+                return InstalledIconRead(image: nil, source: nil)
+            }
             url = found
         }
-        return fullBleedLegacyIcon(appURL: url).map(fittedToIconGrid)
+        let source = AppIconSourceStamp.current(appPath: url.path)
+        let image = fullBleedLegacyIcon(appURL: url).map(fittedToIconGrid)
             ?? rasterizedRepresentations(of: NSWorkspace.shared.icon(forFile: url.path), maxPixels: 256)
+        return InstalledIconRead(image: image, source: source)
+    }
+
+    /// `loadInstalledIcon` 读到的图标和它的来源戳。
+    struct InstalledIconRead {
+        let image: NSImage?
+        let source: AppIconSourceStamp?
     }
 
     /// build.sh 拷进 `Contents/Resources/` 的 `AppIcon.icns`(Info.plist 的 `CFBundleIconFile`),哪条线程上调都行。
@@ -205,9 +218,20 @@ enum AppIconResolver {
 /// 队列用 userInitiated,别降到 utility / background:iconservicesagent 按请求方的 QoS 生成各档图、读盘,
 /// 它的缓存在 LaunchServices 登记变了(装、更新任何 App)之后整个作废,机器忙时 utility 档冷读一批图标会被压得很慢
 /// (14 章决策 224)。
+///
+/// 读好的图标不是一直用到重启:每次有 App 切到前台(含 Lyrimuse 自己),后台把读过的 .app 各 `stat` 一遍,
+/// 文件戳(`AppIconSourceStamp`)变了的重读,换上之前照旧显示旧图(14 章决策 324)。别改成定时轮询。
 @MainActor
 final class AppIconCache: ObservableObject {
     static let shared = AppIconCache()
+
+    private init() {
+        _ = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { AppIconCache.shared.revalidateSources() }
+        }
+    }
 
     /// 还在后台读时给的占位:1×1 的透明图。调用方照常画它,那一格先空着,外面的 frame 照旧占位、布局不跳。
     static let pendingPlaceholder: NSImage = {
@@ -232,6 +256,10 @@ final class AppIconCache: ObservableObject {
     @Published private(set) var icons: [String: NSImage] = [:]
     @Published private(set) var own: NSImage?
     private var missingSince: [String: Date] = [:]
+    /// 读好的播放器图标各自来源 .app 的文件戳;随包图没有。
+    private var sources: [String: AppIconSourceStamp] = [:]
+    private var revalidating = false
+    private var revalidateAgain = false
     /// 排着或正在读的那一次,按 bundle id;自家图标的 key 是 `ownKey`。
     private var inFlight: [String: Operation] = [:]
     private var ownRequested = false
@@ -295,18 +323,22 @@ final class AppIconCache: ObservableObject {
     }
 
     private func load(_ bundleID: String, priority: Operation.QueuePriority) {
-        enqueue(key: bundleID, priority: priority, read: { AppIconResolver.loadInstalledIcon(bundleID: bundleID) }) { cache, image in
-            cache.stage(bundleID, image)
+        enqueue(key: bundleID, priority: priority, read: { AppIconResolver.loadInstalledIcon(bundleID: bundleID) }) { cache, read in
+            cache.stage(bundleID, read)
         }
     }
 
     /// 记下读的结果,攒一会儿再发布。头一次读到没装也要发布:那一格正画着占位图,得重画一次才落到调用方的兜底图;
     /// 本来就记着没装、重查还是没装的只更新时间,不发布(那一格已经是兜底图,发布只会让观察者整页白算一遍)。
-    private func stage(_ bundleID: String, _ image: NSImage?) {
-        if let image {
+    /// 读过图标的 App 重读时取不到(卸掉了)就拿掉旧图,落到调用方的兜底。
+    private func stage(_ bundleID: String, _ read: AppIconResolver.InstalledIconRead) {
+        sources[bundleID] = read.source
+        if let image = read.image {
             missingSince[bundleID] = nil
             stagedIcons[bundleID] = image
         } else {
+            stagedIcons[bundleID] = nil
+            if icons[bundleID] != nil { icons[bundleID] = nil }
             let alreadyMissing = missingSince[bundleID] != nil
             missingSince[bundleID] = Date()
             if alreadyMissing { return }
@@ -328,6 +360,37 @@ final class AppIconCache: ObservableObject {
         stagedIcons = [:]
     }
 
+    /// 后台比一遍读过的图标的来源戳,变了的重读。重读期间 `icons` 里还是旧图,读好随下一次发布换上,那一格不闪。
+    /// 上一轮还没比完时只记一笔,比完再来一轮。
+    func revalidateSources() {
+        guard !sources.isEmpty else { return }
+        guard !revalidating else {
+            revalidateAgain = true
+            return
+        }
+        revalidating = true
+        let recorded = sources
+        let operation = BlockOperation {
+            let changed = AppIconSourceStamp.changed(recorded)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { AppIconCache.shared.reloadChanged(changed) }
+            }
+        }
+        operation.queuePriority = .low
+        Self.loadQueue.addOperation(operation)
+    }
+
+    private func reloadChanged(_ changed: [String]) {
+        revalidating = false
+        for bundleID in changed {
+            sources[bundleID] = nil
+            load(bundleID, priority: .normal)
+        }
+        guard revalidateAgain else { return }
+        revalidateAgain = false
+        revalidateSources()
+    }
+
     private func loadOwnIcon(priority: Operation.QueuePriority) {
         if ownRequested {
             if let queued = inFlight[Self.ownKey], queued.queuePriority.rawValue < priority.rawValue { queued.queuePriority = priority }
@@ -342,8 +405,8 @@ final class AppIconCache: ObservableObject {
     }
 
     /// 在 `loadQueue` 上跑 `read`,回主线程交给 `apply`。同一个 key 已经排着就不重派,只把优先级提上去(视图当场要的插到预热前面)。
-    private func enqueue(key: String, priority: Operation.QueuePriority, read: @escaping @Sendable () -> NSImage?,
-                         apply: @escaping @MainActor (AppIconCache, NSImage?) -> Void) {
+    private func enqueue<Value>(key: String, priority: Operation.QueuePriority, read: @escaping @Sendable () -> Value,
+                                apply: @escaping @MainActor (AppIconCache, Value) -> Void) {
         if let queued = inFlight[key] {
             if queued.queuePriority.rawValue < priority.rawValue { queued.queuePriority = priority }
             return
@@ -365,8 +428,8 @@ final class AppIconCache: ObservableObject {
 }
 
 /// 后台读好的图标交回主线程:只在读的那条线程和主线程上各碰一次,不并发访问。
-private struct LoadedIcon: @unchecked Sendable {
-    let image: NSImage?
+private struct LoadedIcon<Value>: @unchecked Sendable {
+    let image: Value
 }
 
 /// Lyrimuse 自己的图标,已经 `.resizable()`,外面照旧加 frame。读好之前那一格空着。
