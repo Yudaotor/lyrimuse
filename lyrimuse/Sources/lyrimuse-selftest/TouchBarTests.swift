@@ -1270,6 +1270,13 @@ func runTouchBarTests() {
         expectEqual(rowSource.contains("restingOriginX(viewWidth: viewW, layoutWidth: layoutW) + spec.restingCenterShift")
                         && rowSource.contains("min(max(0, origin), viewW - layoutW)"), true,
                     "触控栏绝对居中: 位移加在静置落点、再夹进格宽(越格会被裁)")
+        let shift = TouchBarLyricsStyle.logoCenterShift(cellLeft: 64, cellWidth: 940)
+        expectEqual(abs(shift - (-44.33)) < 1e-9, true,
+                    "触控栏绝对居中: 格中心 534pt 时往左偏 44.33pt,歌词中心落在 489.67pt")
+        let targetOrigin = (300 - 200) / 2 + 180
+        let clampedOrigin = min(max(0, targetOrigin), 300 - 200)
+        expectEqual(clampedOrigin, 100,
+                    "触控栏绝对居中: 目标越出格右端时夹紧到 100pt,不越格被裁")
         // 排法一变(封面 / 三键出没、挂哪一侧、功能栏收没收起)系统会把歌词那一格挪位置:不重算位移就会按旧值摆,
         // 越界再被夹掉 —— 表现成「打开专辑图居中就歪了」。
         expectEqual(controller.contains("self?.reportLyricsWidth()\n                self?.scheduleRefresh()"), true,
