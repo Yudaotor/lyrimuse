@@ -80,6 +80,9 @@ const (
 	// Megalobiz(见 megalobiz.go 头注)。用户上传的逐行 LRC,官方公开接口;欧洲各语种的歌补一点。条款不许批量下载,
 	// 只在播放那一侧问(lyricSourceAllowedForRound)。默认排在最后。
 	lyricSourceMegalobiz = "megalobiz"
+	// Better Lyrics(见 betterlyrics.go 头注)。只读它公开缓存里的 Apple 格式 TTML,不带 key;补的是没连 Apple Music 时
+	// 西文热门歌的逐字。只在播放那一侧问(lyricSourceAllowedForRound)。
+	lyricSourceBetterLyrics = "betterlyrics"
 )
 
 const (

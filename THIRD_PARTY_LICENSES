@@ -20,6 +20,7 @@ Contents/Resources/。
 运行时联网取用、不随包分发的数据:
 
   7. SponsorBlock 片段数据                  — CC-BY-NC-SA-4.0 (App 运行时按需查询,只在本机使用)
+  16. Better Lyrics 公开歌词缓存            — 署名致谢    (引擎运行时按需查询,只在本机使用)
 
 静态链接进辅助可执行文件 lyrimuse-plugin-host 的 Go 模块(这个可执行文件由仓库构建,随 .app 分发,
 在 Contents/Resources/lyrimuse-plugin-host;引擎和 App 的可执行文件里不带它们):
@@ -766,3 +767,13 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+================================================================================
+16. Better Lyrics
+   https://better-lyrics.boidu.dev/
+   https://github.com/better-lyrics/better-lyrics (浏览器扩展,GPL-3.0)
+   引擎把歌名、歌手、专辑和时长发给它的公开接口 api.betterlyrics.org/getLyrics,只读别人
+   已经缓存过的那份歌词(TTML),不带 API key、不调其它接口(见 lyrimuse-engine/betterlyrics.go)。
+   Lyrimuse 没有包含、改编或分发 Better Lyrics 的任何代码;歌词只在运行时按需取、只在本机
+   使用,不打包进 .app、不存进仓库、不经任何 Lyrimuse 自己的服务转发。
+================================================================================

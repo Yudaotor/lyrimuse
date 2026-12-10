@@ -73,9 +73,9 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 
 <a id="feature-lyric-sources"></a>
 
-### Dieciséis fuentes de letras con búsqueda automática
+### Diecisiete fuentes de letras con búsqueda automática
 
-NetEase Cloud Music, QQ Music, Kugou, Kuwo, Migu, LRCLIB, LyricFind, Deezer, AMLL, Soda Music, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz y Apple Music. Cada fuente se puede desactivar, reordenar o probar para ver si está accesible ahora mismo.
+NetEase Cloud Music, QQ Music, Kugou, Kuwo, Migu, LRCLIB, LyricFind, Deezer, AMLL, Soda Music, VIBE, Genie, PetitLyrics, Zing MP3, Megalobiz, Better Lyrics y Apple Music. Cada fuente se puede desactivar, reordenar o probar para ver si está accesible ahora mismo.
 
 - Activada por omisión
 - Ajustes: Letra › Fuente › Fuentes de letras

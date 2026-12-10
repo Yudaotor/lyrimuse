@@ -16,11 +16,11 @@ import (
 // LyricsSource.allCases 比:那张表保持整张写在一行里,这个文件里别处(含注释)不要再出现它的声明写法。
 
 // lyricSourceNames:联网歌词源,按源名单里的先后(ProviderDescriptor.Order)。
-var lyricSourceNames = []string{"netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz"}
+var lyricSourceNames = []string{"netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics"}
 
 // lyricCandidateTieOrder:全部来源的同分决胜序(ProviderDescriptor.TieRank)。
 var lyricCandidateTieOrder = []string{
-	"netease", "qq", "kugou", "lrclib", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz",
+	"netease", "qq", "kugou", "lrclib", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics",
 	kkboxLocalLyricsSource, amazonLocalLyricsSource, lxMusicLocalLyricsSource, anyListenLocalLyricsSource, localFileLyricsSource, importLyricsSource,
 	spotifyLocalLyricsSource,
 	"amll",
@@ -31,11 +31,11 @@ var lyricsSourceDefaultOrder = []string{
 	lyricSourceKugou, lyricSourceNetease, lyricSourceQQ, lyricSourceLRCLIB,
 	lyricSourceAMLL, lyricSourceLyricFind, lyricSourceKuwo, lyricSourceMigu, lyricSourceDeezer,
 	lyricSourceAppleMusic, lyricSourceSoda, lyricSourceVibe, lyricSourceGenie, lyricSourcePetitLyrics, lyricSourceZing,
-	lyricSourceMegalobiz,
+	lyricSourceMegalobiz, lyricSourceBetterLyrics,
 }
 
 // lyricSourceOnDemandOnly:只在用户实际在听、在找的时候问的源(ProviderDescriptor.Rounds 是 roundsOnDemand)。
-var lyricSourceOnDemandOnly = map[string]bool{lyricSourceMegalobiz: true}
+var lyricSourceOnDemandOnly = map[string]bool{lyricSourceMegalobiz: true, lyricSourceBetterLyrics: true}
 
 // isPlayerLocalLyricSource:读播放器本机数据的那几路(ProviderDescriptor.Kind 是 providerKindPlayerLocal),导入库不算。
 func isPlayerLocalLyricSource(source string) bool {
@@ -52,8 +52,9 @@ var lyricSourcePeerGroups = [][]string{
 
 // lyricSourceOwnProbeTracks:配了专用探测曲的源和各自那一首(ProviderDescriptor.Probe)。
 var lyricSourceOwnProbeTracks = map[string]ProbeTrack{
-	lyricSourceZing: {Artist: "Sơn Tùng M-TP", Title: "Lạc Trôi"},
-	lyricSourceSoda: {Artist: "陈奕迅", Title: "十年"},
+	lyricSourceZing:         {Artist: "Sơn Tùng M-TP", Title: "Lạc Trôi"},
+	lyricSourceSoda:         {Artist: "陈奕迅", Title: "十年"},
+	lyricSourceBetterLyrics: {Artist: "The Weeknd", Title: "Blinding Lights", Album: "After Hours", DurationSecs: 200},
 }
 
 // lyricSourcePageURL:source 这个源的歌词页地址核过之后的样子(ProviderDescriptor.PageURL);不是要链回的源、地址不对时为空。
@@ -76,16 +77,17 @@ var isrcIndexedSources = []string{"amll"}
 // lyricSourceOwnProbeCalls:各源的专用探测在源码里问的那一句(OwnProbeProvider.ProbeOwnTrack 的函数体里)。汽水走搜索那条路,
 // 不看本地队列缓存。
 var lyricSourceOwnProbeCalls = map[string]string{
-	lyricSourceZing: `return zingLyric(ctx, t.Artist, t.Title, "", 0).lyrics != ""`,
-	lyricSourceSoda: `r, _ := sodaLyricBySearch(ctx, t.Artist, t.Title, "", 0)`,
+	lyricSourceZing:         `return zingLyric(ctx, t.Artist, t.Title, "", 0).lyrics != ""`,
+	lyricSourceSoda:         `r, _ := sodaLyricBySearch(ctx, t.Artist, t.Title, "", 0)`,
+	lyricSourceBetterLyrics: `return !betterLyricsLyric(ctx, t.Artist, t.Title, t.Album, t.DurationSecs).empty()`,
 }
 
 // lyricSourceQueryIndependentFailers:带着「跟检索词无关的失败原因」时补查轮不问的源(实现 QueryIndependentFailer 的)。
-var lyricSourceQueryIndependentFailers = []string{"lyricfind", "deezer", "applemusic", "zing", "lrclib", "amll", "petitlyrics", "vibe", "genie", "megalobiz"}
+var lyricSourceQueryIndependentFailers = []string{"lyricfind", "deezer", "applemusic", "zing", "lrclib", "amll", "petitlyrics", "vibe", "genie", "megalobiz", "betterlyrics"}
 
 // lyricSourceFailureDiagnosers:手动搜索的可用情况和设置页「测试」显示专属失败原因的源(实现 FailureDiagnoser 的)。
 // 跟上面那一组不是同一组。
-var lyricSourceFailureDiagnosers = []string{"netease", "qq", "kugou", "kuwo", "migu", "lyricfind", "deezer", "soda", "zing", "lrclib", "amll", "applemusic", "petitlyrics", "vibe", "genie", "megalobiz"}
+var lyricSourceFailureDiagnosers = []string{"netease", "qq", "kugou", "kuwo", "migu", "lyricfind", "deezer", "soda", "zing", "lrclib", "amll", "applemusic", "petitlyrics", "vibe", "genie", "megalobiz", "betterlyrics"}
 
 // expectedHostRateFor:各主机的令牌桶参数(歌词源主机的出自 ProviderDescriptor.HostRates,另两个不是歌词源的主机写在
 // hostRateFor 里)。
@@ -103,6 +105,9 @@ func expectedHostRateFor(host string) hostRate {
 	case "api.megalobiz.com":
 		// 不带 key 时每个 IP 每分钟 30 次:攒满 6 个再按每秒 0.4 个补,任意一分钟里最多 6 + 24 = 30 个(megalobiz.go 头注)。
 		return hostRate{perSec: 0.4, burst: 6, reserve: 2}
+	case "api.betterlyrics.org":
+		// 只问正在放的那一首,两秒一次上下就够,远低于它报的每分钟上限(betterlyrics.go 头注)。
+		return hostRate{perSec: 0.5, burst: 3, reserve: 1}
 	}
 	return hostRateDefault
 }
@@ -136,7 +141,7 @@ const (
 var lyricSourceProxyFallbackSources = map[string]bool{
 	lyricSourceLRCLIB: true, lyricSourceAMLL: true, lyricSourceLyricFind: true, lyricSourceDeezer: true,
 	lyricSourceAppleMusic: true, lyricSourceVibe: true, lyricSourceGenie: true, lyricSourcePetitLyrics: true,
-	lyricSourceZing: true, lyricSourceMegalobiz: true,
+	lyricSourceZing: true, lyricSourceMegalobiz: true, lyricSourceBetterLyrics: true,
 }
 
 // lyricSourceForHost:请求主机归到哪个歌词源(ProviderDescriptor.Hosts),不是歌词源的主机返回空串。
@@ -208,6 +213,9 @@ func lyricSourceForHost(host string) string {
 		// Megalobiz 的公开接口(megalobiz.go),搜索和取词都在这一个主机上,全仓只有这一源请求它。歌词页 megalobiz.com 只给 App
 		// 做来源链接、引擎不请求,不进来。
 		return "megalobiz"
+	case h == "api.betterlyrics.org":
+		// Better Lyrics 的公开接口(betterlyrics.go),全仓只有这一源请求它,只读 /getLyrics。
+		return "betterlyrics"
 	}
 	return ""
 }
@@ -228,6 +236,8 @@ func lyricSourceConsensusFamily(source string) string {
 	switch source {
 	case lyricSourceDeezer, lyricSourceLyricFind:
 		return lyricSourceLyricFind
+	case lyricSourceBetterLyrics:
+		return lyricSourceAppleMusic
 	}
 	return source
 }
@@ -391,6 +401,7 @@ var lyricSourceCandidateShapes = map[string]lyricSourceCandidateShape{
 	lyricSourcePetitLyrics:     {reads: "逐字 自报曲长 专辑 封面 纯文本 ISRC"},
 	lyricSourceZing:            {reads: "逐字 自报曲长 专辑 封面"},
 	lyricSourceMegalobiz:       {reads: "自报曲长 来源链接"},
+	lyricSourceBetterLyrics:    {reads: "逐字 读音 专辑 背景人声轨", translation: "declared", unnamed: "query"},
 	kkboxLocalLyricsSource:     {reads: "自报曲长 专辑 封面 本机身份"},
 	amazonLocalLyricsSource:    {reads: "自报曲长 专辑 封面 本机身份"},
 	lxMusicLocalLyricsSource:   {reads: "逐字 读音 自报曲长 专辑 本机身份", translation: "zh"},

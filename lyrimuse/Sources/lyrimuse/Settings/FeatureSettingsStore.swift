@@ -5,7 +5,7 @@ import SwiftUI
 
 private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "feature-settings")
 
-// 十六个歌词源——rawValue 必须跟 lyrimuse-engine/features.go 的 lyricSourceXxx 常量逐字对应,
+// 十七个歌词源——rawValue 必须跟 lyrimuse-engine/features.go 的 lyricSourceXxx 常量逐字对应,
 // 这是两侧通过共享 json 文件交换的字符串。displayName/color 直接委托给
 // LyricsManagerView.swift 已有的 sourceDisplayName/sourceColor(那两个函数也在给
 // "歌词管理"窗口的来源筛选/列表用),不重复维护第二份名字/颜色映射。
@@ -24,7 +24,7 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "featur
 // deezer 跟 lyricfind 数据同源(都是 LyricFind 供词),但两条管道各走各的接口:接它既是
 // 给那家版权方补条后路,也因为 Deezer 的法语曲库覆盖更好,见 lyrimuse-engine/deezer.go 头注。
 public enum LyricsSource: String, CaseIterable, Identifiable, Codable, Hashable {
-    case kugou, netease, qq, lrclib, amll, lyricfind, kuwo, migu, deezer, applemusic, soda, vibe, genie, petitlyrics, zing, megalobiz
+    case kugou, netease, qq, lrclib, amll, lyricfind, kuwo, migu, deezer, applemusic, soda, vibe, genie, petitlyrics, zing, megalobiz, betterlyrics
     public var id: Self { self }
     public var displayName: String { sourceDisplayName(rawValue) }
     public var color: Color { sourceColor(rawValue) }
@@ -60,6 +60,7 @@ extension LyricsSource {
         case .petitlyrics: return L10n.t("日本 SyncPower 运营的同步歌词服务")
         case .zing: return L10n.t("越南 VNG 旗下的音乐平台")
         case .megalobiz: return L10n.t("网友上传的逐行歌词站")
+        case .betterlyrics: return L10n.t("开源浏览器扩展 Better Lyrics 的公开歌词缓存")
         }
     }
 }
@@ -368,6 +369,7 @@ struct FeatureFlagsFile: Codable, Equatable {
     var petitLyrics: Bool?
     var zingLyrics: Bool?
     var megalobizLyrics: Bool?
+    var betterLyricsLyrics: Bool?
     var lyricsSourceMode: String?
     var lyricsSourceOrder: [String]?
     // 放本机文件时先用文件自带的歌词。nil = 没写过,按匹配算法取缺省(见 effectivePreferLocalFileLyrics)。
@@ -476,6 +478,7 @@ struct FeatureFlagsFile: Codable, Equatable {
         case petitLyrics = "petitlyrics_lyrics"
         case zingLyrics = "zing_lyrics"
         case megalobizLyrics = "megalobiz_lyrics"
+        case betterLyricsLyrics = "betterlyrics_lyrics"
         case lyricsSourceMode = "lyrics_source_mode"
         case lyricsSourceOrder = "lyrics_source_order"
         case preferLocalFileLyrics = "prefer_local_file_lyrics"
@@ -882,6 +885,8 @@ public final class FeatureSettingsStore: ObservableObject {
             zingLyrics: lyricsSources.contains(.zing),
             // 同上,megalobiz 的迁移标记独立生效一次。
             megalobizLyrics: lyricsSources.contains(.megalobiz),
+            // 同上,betterlyrics 的迁移标记独立生效一次。
+            betterLyricsLyrics: lyricsSources.contains(.betterlyrics),
             lyricsSourceMode: lyricsSourceMode.rawValue,
             lyricsSourceOrder: lyricsPriorityOrder.map(\.rawValue) + unknownLyricsOrder,
             preferLocalFileLyrics: preferLocalFileLyrics,
@@ -1197,6 +1202,10 @@ public final class FeatureSettingsStore: ObservableObject {
             if f.megalobizLyrics == nil {
                 // 同上,见 FeatureFlagsFile.megalobizLyrics。
                 enabled.insert(.megalobiz)
+            }
+            if f.betterLyricsLyrics == nil {
+                // 同上,见 FeatureFlagsFile.betterLyricsLyrics。
+                enabled.insert(.betterlyrics)
             }
         }
         lyricsSources = enabled

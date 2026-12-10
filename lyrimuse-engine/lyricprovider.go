@@ -366,9 +366,11 @@ const (
 	isrcLookupIndexed
 )
 
-// ProbeTrack:曲库盖不到共用探测曲的源自己的那一首。
+// ProbeTrack:曲库盖不到共用探测曲的源自己的那一首。Album、DurationSecs 只给按专辑、时长做缓存键的源用,其余源留空。
 type ProbeTrack struct {
 	Artist, Title string
+	Album         string
+	DurationSecs  float64
 }
 
 // builtinPrivileges:只给编在核心里的源的能力,一位一种。

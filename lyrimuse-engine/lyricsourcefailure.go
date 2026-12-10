@@ -111,6 +111,12 @@ const (
 	// megalobiz_endpoint_changed:Megalobiz 答了 200,应答却解不开、或不是认识的形状(搜索没有 results,取词既没有 lines 也没有 lrc)。
 	// 只有跟着改 megalobiz.go 才好。之后任何一次正常答了就清掉。
 	lyricFailureReasonMegalobizEndpointChanged = "megalobiz_endpoint_changed"
+	// betterlyrics_rejected:Better Lyrics 回了 403 / 451,或 200 却是空应答体、网页(betterLyricsReportRejected)。之后任何一次
+	// 正常答了就清掉。401 是没缓存,不在里面。
+	lyricFailureReasonBetterLyricsRejected = "betterlyrics_rejected"
+	// betterlyrics_endpoint_changed:Better Lyrics 答了 200,应答却解不开、或没有 ttml。只有跟着改 betterlyrics.go 才好。
+	// 之后任何一次正常答了就清掉。
+	lyricFailureReasonBetterLyricsEndpointChanged = "betterlyrics_endpoint_changed"
 )
 
 // 传输层通用代码。由 sourcebreaker.go

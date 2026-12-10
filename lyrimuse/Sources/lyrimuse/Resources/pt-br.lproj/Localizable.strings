@@ -178,6 +178,8 @@
 "Apple 按曲名反查" = "Busca na Apple por título";
 "Apple 目录署名" = "Crédito do catálogo da Apple";
 "Beta" = "Beta";
+"Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "O Better Lyrics recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver";
+"Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "A API do Better Lyrics retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir";
 "CV 声优" = "Dublador (CV)";
 "CV 署名里的团体" = "Grupo no crédito de CV";
 "Chat ID" = "ID do chat";
@@ -1525,6 +1527,7 @@
 "开机启动" = "Abrir ao iniciar sessão";
 "开机时自动启动 Lyrimuse" = "Abrir o Lyrimuse ao iniciar sessão";
 "开源推送服务：在手机或电脑上安装 ntfy 并订阅主题即可接收，无需注册，也可自建服务器" = "Serviço push de código aberto. Instale o ntfy no celular ou computador e assine um tópico; sem cadastro, e você pode hospedá-lo";
+"开源浏览器扩展 Better Lyrics 的公开歌词缓存" = "Cache público de letras da extensão de navegador de código aberto Better Lyrics";
 "开源的 YouTube Music 桌面客户端" = "Cliente de desktop de código aberto para o YouTube Music";
 "开源的多音源音乐播放器" = "Um player de música de código aberto com várias fontes de áudio";
 "开源的私人音乐播放器" = "Player de música pessoal de código aberto";

@@ -314,6 +314,8 @@ func sourceColor(_ source: String) -> Color {
     case "zing": return Color(hue: 0.72, saturation: 0.45, brightness: 0.9)
     // Megalobiz(见 lyrimuse-engine/megalobiz.go 头注)。系统色都被占了,取 .blue(Apple Music)和 .purple(LRCLIB)之间、偏蓝的靛青。
     case "megalobiz": return Color(hue: 0.68, saturation: 0.65, brightness: 0.85)
+    // Better Lyrics(见 lyrimuse-engine/betterlyrics.go 头注)。系统色都被占了,取比 .pink(LyricFind)暗、比梅紫(VIBE)偏红的暗玫红。
+    case "betterlyrics": return Color(hue: 0.95, saturation: 0.65, brightness: 0.6)
     // KKBOX 本地歌词(不是歌词源:用 KKBOX 放歌时读它自己缓存里的那份,见 lyrimuse-engine/kkboxlyrics.go 头注)。
     // 品牌色是青蓝一系,.cyan / .teal / .blue 都被占了,取最后一个未占用色 .yellow。
     case "kkbox": return .yellow
@@ -386,6 +388,7 @@ func sourceDisplayName(_ source: String) -> String {
     case "zing": return "Zing MP3"
     // Megalobiz——用户上传同步歌词的网站,品牌名,保留原名。
     case "megalobiz": return "Megalobiz"
+    case "betterlyrics": return "Better Lyrics"
     // KKBOX 本地歌词——品牌名,中文界面里也写 KKBOX,保留原名。不在 LyricsSource 里(设置里没有它的开关),
     // 只在这份词确实来自 KKBOX 时显示出来。
     case "kkbox": return "KKBOX"

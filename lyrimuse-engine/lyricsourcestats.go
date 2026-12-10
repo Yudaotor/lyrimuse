@@ -144,6 +144,8 @@ type lyricSourceDayCounts struct {
 	PeerHitsCJK   int `json:"peer_hits_cjk,omitempty"`
 	// Trips:熔断跳闸次数,按原因(sourcebreaker.go 的 lyricSourceCooldownReason*)。
 	Trips map[string]int `json:"trips,omitempty"`
+	// CacheStatus:对方应答头 X-Cache-Status 的计数(HIT / MISS / NEGATIVE_HIT / STALE),只读别人缓存的源记(betterlyrics.go)。
+	CacheStatus map[string]int `json:"cache_status,omitempty"`
 }
 
 // classPeers:这一类的同类条件轮数和命中数。
@@ -874,6 +876,24 @@ func noteLyricSourceTrip(source, reason string) {
 		c.Trips = map[string]int{}
 	}
 	c.Trips[reason]++
+	s.dirty = true
+}
+
+// noteLyricSourceCacheStatus:对方报的这次应答是不是缓存命中(X-Cache-Status 原文,转大写),按源按天计数。空值不记;
+// 一次性子命令里是空操作。
+func noteLyricSourceCacheStatus(source, status string) {
+	status = strings.ToUpper(strings.TrimSpace(status))
+	s := lyricSourceStatsShared.Load()
+	if s == nil || source == "" || status == "" || len(status) > 32 {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.today().counts(source)
+	if c.CacheStatus == nil {
+		c.CacheStatus = map[string]int{}
+	}
+	c.CacheStatus[status]++
 	s.dirty = true
 }
 
