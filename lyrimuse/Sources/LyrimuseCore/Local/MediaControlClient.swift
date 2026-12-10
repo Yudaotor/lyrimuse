@@ -3298,7 +3298,8 @@ public enum MediaControlClient {
     }
 
     /// ytm-rs 开着遥控接口时按它补系统那份(`YtmRsRemote`):它说没在放、系统那份报在放的(加载中,或者暂停先到)停在它的位置、
-    /// 标成等着出声;系统那份的开播时刻跟它夹出来的对不上的,位置换成它那块表。没连上、不是同一首的原样交回。
+    /// 标成等着出声;系统那份的开播时刻跟它夹出来的对不上的,位置换成它那块表;倍速不是 1、量得出速度的,位置和速度都换成它量出来的。
+    /// 没连上、不是同一首的原样交回。
     private static func ytmRsRemoteReading(_ snapshot: MediaControlSnapshot, now: Date = Date()) -> MediaControlSnapshot {
         var out: MediaControlSnapshot
         switch YtmRsRemote.shared.reading(
@@ -3311,6 +3312,8 @@ public enum MediaControlClient {
             out.capturedAt = now
         case .clock(let position):
             out = snapshot.withPlayerClock(position, capturedAt: now)
+        case .tempo(let position, let rate):
+            out = snapshot.withPlayerClock(position, capturedAt: now, rate: rate)
         }
         // 换位置的副本不带这几样。
         out.isMusicVideo = snapshot.isMusicVideo

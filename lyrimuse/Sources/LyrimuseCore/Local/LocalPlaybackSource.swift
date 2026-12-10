@@ -3785,11 +3785,11 @@ public final class LocalPlaybackSource: ObservableObject {
                 }
             }
         }
-        // ytm-rs 的遥控接口:换歌、加载完开播 / 暂停、拖进度同样补查一次 poll()(见 YtmRsRemote;拔腿开关在它保活那一处)。
+        // ytm-rs 的遥控接口:换歌、加载完开播 / 暂停、拖进度、量出来的速度变了同样补查一次 poll()(见 YtmRsRemote;拔腿开关在它保活那一处)。
         YtmRsRemote.shared.setEventHandler { [weak self] event in
             Task { @MainActor [weak self] in
                 switch event {
-                case .trackChanged:
+                case .trackChanged, .rateChanged:
                     self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false)
                 case .playState(let playing):
                     self?.handlePlayerInfoChanged(freezeExtrapolation: !playing, stateSignal: true, resumeSignal: playing)
