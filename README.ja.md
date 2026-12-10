@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.ja.jpg" alt="Lyrimuseの歌詞表示 — Apple Music風の歌詞ウインドウ、Dynamic Island風カプセル、単語ごとにハイライトするフローティング表示、メニューバーの歌詞">
-<p align="center"><sub>歌詞の表示方法は4通り：歌詞ウインドウ、Dynamic Island風カプセル、単語ごとにハイライトするフローティング表示、メニューバー</sub></p>
+<img src="docs/images/hero-surfaces.ja.jpg" alt="Lyrimuseの歌詞表示 — Apple Music風の歌詞ウインドウ、Dynamic Island風カプセル、単語ごとにハイライトするフローティング表示、メニューバーの歌詞、Touch Barの歌詞">
+<p align="center"><sub>歌詞の表示方法は5通り：歌詞ウインドウ、Dynamic Island風カプセル、単語ごとにハイライトするフローティング表示、メニューバー、Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Lyrimuseの歌詞エンジン — 歌詞マネージャ、すべての候補をスコア付けした曲ごとの選定パネル">
 <p align="center"><sub>歌詞マネージャ、すべての結果にスコアが付く手動検索、そしてその曲がなぜその歌詞になったのかを示すパネル</sub></p>

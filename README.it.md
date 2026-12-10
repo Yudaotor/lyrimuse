@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.jpg" alt="Dove Lyrimuse mostra il testo — finestra testo in stile Apple Music, capsula in stile Dynamic Island, testo fluttuante evidenziato parola per parola, testo nella barra dei menu">
-<p align="center"><sub>Quattro modi per mostrare il testo: la Finestra testo, la capsula in stile Dynamic Island, il testo fluttuante evidenziato parola per parola e la barra dei menu</sub></p>
+<img src="docs/images/hero-surfaces.jpg" alt="Dove Lyrimuse mostra il testo — finestra testo in stile Apple Music, capsula in stile Dynamic Island, testo fluttuante evidenziato parola per parola, testo nella barra dei menu, testo nella Touch Bar">
+<p align="center"><sub>Cinque modi per mostrare il testo: la Finestra testo, la capsula in stile Dynamic Island, il testo fluttuante evidenziato parola per parola, la barra dei menu e la Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Il motore dei testi di Lyrimuse — Gestione testi, pannello che spiega la scelta del testo per ogni brano con il punteggio di ogni risultato">
 <p align="center"><sub>Gestione testi, la ricerca manuale con un punteggio su ogni risultato e il pannello che spiega perché un brano ha ricevuto proprio quel testo</sub></p>

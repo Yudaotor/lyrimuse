@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.jpg" alt="Lyrimuse şarkı sözü görünümleri — Apple Music tarzı şarkı sözü penceresi, Dynamic Island tarzı kapsül, kelime kelime vurgulu yüzen şarkı sözleri, menü çubuğu sözleri">
-<p align="center"><sub>Şarkı sözlerini göstermenin dört yolu: Şarkı Sözü Penceresi, Dynamic Island tarzı kapsül, kelime kelime vurgulu yüzen şarkı sözleri ve menü çubuğu</sub></p>
+<img src="docs/images/hero-surfaces.jpg" alt="Lyrimuse şarkı sözü görünümleri — Apple Music tarzı şarkı sözü penceresi, Dynamic Island tarzı kapsül, kelime kelime vurgulu yüzen şarkı sözleri, menü çubuğu sözleri, Touch Bar sözleri">
+<p align="center"><sub>Şarkı sözlerini göstermenin beş yolu: Şarkı Sözü Penceresi, Dynamic Island tarzı kapsül, kelime kelime vurgulu yüzen şarkı sözleri, menü çubuğu ve Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Lyrimuse şarkı sözü motoru — Şarkı Sözü Yöneticisi, her adayın puanlandığı parça bazında karar paneli">
 <p align="center"><sub>Şarkı Sözü Yöneticisi, her sonuca puan veren elle arama ve bir parçanın neden o şarkı sözlerini aldığını gösteren panel</sub></p>

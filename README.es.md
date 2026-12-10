@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.es.jpg" alt="Formas de mostrar la letra en Lyrimuse: ventana de letra al estilo Apple Music, cápsula al estilo Dynamic Island, letra flotante con resaltado palabra por palabra y letra en la barra de menús">
-<p align="center"><sub>Cuatro formas de mostrar la letra: la ventana de letra, la cápsula al estilo Dynamic Island, la letra flotante con resaltado palabra por palabra y la barra de menús</sub></p>
+<img src="docs/images/hero-surfaces.es.jpg" alt="Formas de mostrar la letra en Lyrimuse: ventana de letra al estilo Apple Music, cápsula al estilo Dynamic Island, letra flotante con resaltado palabra por palabra, letra en la barra de menús y letra en la Touch Bar">
+<p align="center"><sub>Cinco formas de mostrar la letra: la ventana de letra, la cápsula al estilo Dynamic Island, la letra flotante con resaltado palabra por palabra, la barra de menús y la Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Motor de letras de Lyrimuse: gestor de letras y panel de decisión de cada canción con la puntuación de cada candidata">
 <p align="center"><sub>El gestor de letras, la búsqueda manual con una puntuación en cada resultado y el panel que explica por qué una canción tiene la letra que tiene</sub></p>

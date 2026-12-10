@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.de.jpg" alt="Liedtext-Ansichten von Lyrimuse — Liedtextfenster im Stil von Apple Music, Kapsel im Stil der Dynamic Island, schwebender Text mit Wort-für-Wort-Hervorhebung, Liedtext in der Menüleiste">
-<p align="center"><sub>Vier Arten, den Liedtext anzuzeigen: das Liedtextfenster, die Kapsel im Stil der Dynamic Island, der schwebende Text mit Wort-für-Wort-Hervorhebung und die Menüleiste</sub></p>
+<img src="docs/images/hero-surfaces.de.jpg" alt="Liedtext-Ansichten von Lyrimuse — Liedtextfenster im Stil von Apple Music, Kapsel im Stil der Dynamic Island, schwebender Text mit Wort-für-Wort-Hervorhebung, Liedtext in der Menüleiste, Liedtext auf der Touch Bar">
+<p align="center"><sub>Fünf Arten, den Liedtext anzuzeigen: das Liedtextfenster, die Kapsel im Stil der Dynamic Island, der schwebende Text mit Wort-für-Wort-Hervorhebung, die Menüleiste und die Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Liedtext-Engine von Lyrimuse — Liedtext-Verwaltung, Entscheidungsübersicht pro Titel mit der Bewertung jedes Treffers">
 <p align="center"><sub>Die Liedtext-Verwaltung, die manuelle Suche mit einer Bewertung für jedes Ergebnis und die Übersicht, die zeigt, warum ein Titel genau diesen Liedtext bekommen hat</sub></p>

@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.fr.jpg" alt="Les affichages de paroles de Lyrimuse — fenêtre des paroles façon Apple Music, capsule façon Dynamic Island, paroles flottantes surlignées mot à mot, paroles dans la barre des menus">
-<p align="center"><sub>Quatre façons d’afficher les paroles : la Fenêtre des paroles, la capsule façon Dynamic Island, les paroles flottantes surlignées mot à mot et la barre des menus</sub></p>
+<img src="docs/images/hero-surfaces.fr.jpg" alt="Les affichages de paroles de Lyrimuse — fenêtre des paroles façon Apple Music, capsule façon Dynamic Island, paroles flottantes surlignées mot à mot, paroles dans la barre des menus, paroles sur la Touch Bar">
+<p align="center"><sub>Cinq façons d’afficher les paroles : la Fenêtre des paroles, la capsule façon Dynamic Island, les paroles flottantes surlignées mot à mot, la barre des menus et la Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Le moteur de paroles de Lyrimuse — Gestionnaire de paroles, panneau de décision par morceau avec le score de chaque candidat">
 <p align="center"><sub>Le Gestionnaire de paroles, la recherche manuelle avec un score pour chaque résultat, et le panneau qui explique pourquoi un morceau a reçu ces paroles-là</sub></p>

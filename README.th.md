@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.jpg" alt="รูปแบบการแสดงเนื้อเพลงของ Lyrimuse — หน้าต่างเนื้อเพลงสไตล์ Apple Music แคปซูลสไตล์ Dynamic Island เนื้อเพลงแบบลอยที่ไฮไลท์ทีละคำ และเนื้อเพลงในแถบเมนู">
-<p align="center"><sub>แสดงเนื้อเพลงได้ 4 แบบ: หน้าต่างเนื้อเพลง แคปซูลสไตล์ Dynamic Island เนื้อเพลงแบบลอยที่ไฮไลท์ทีละคำ และแถบเมนู</sub></p>
+<img src="docs/images/hero-surfaces.jpg" alt="รูปแบบการแสดงเนื้อเพลงของ Lyrimuse — หน้าต่างเนื้อเพลงสไตล์ Apple Music แคปซูลสไตล์ Dynamic Island เนื้อเพลงแบบลอยที่ไฮไลท์ทีละคำ เนื้อเพลงในแถบเมนู และเนื้อเพลงใน Touch Bar">
+<p align="center"><sub>แสดงเนื้อเพลงได้ 5 แบบ: หน้าต่างเนื้อเพลง แคปซูลสไตล์ Dynamic Island เนื้อเพลงแบบลอยที่ไฮไลท์ทีละคำ แถบเมนู และ Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="เอนจินเนื้อเพลงของ Lyrimuse — ตัวจัดการเนื้อเพลง และแผงที่แสดงการตัดสินใจของแต่ละเพลงพร้อมคะแนนของผลลัพธ์ทุกรายการ">
 <p align="center"><sub>ตัวจัดการเนื้อเพลง การค้นหาด้วยตนเองที่ให้คะแนนทุกผลลัพธ์ และแผงที่บอกว่าทำไมเพลงหนึ่งจึงได้เนื้อเพลงชุดนั้น</sub></p>
