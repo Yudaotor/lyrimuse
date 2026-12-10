@@ -115,6 +115,14 @@ private func checkBorderlessPollInterest() {
     }
     expectEqual(weakInterest.count(), 0, "补查消费者: 消费者释放了没注销也不再算人头")
     expectEqual(weakInterest.wantsPolling(watching: true, loudInjection: false), false, "补查消费者: 释放后没人看就不补查")
+    expectEqual(weakInterest.stale, false, "补查消费者: 只被释放、没注销的最后一个不算走,不记旧(所以消费者释放前必须注销)")
+    var closedInterest = Interest()
+    do {
+        let panel = PollConsumer()
+        _ = closedInterest.set(panel, interested: true, exempt: false)
+        expectEqual(closedInterest.set(panel, interested: false, exempt: false), .last, "补查消费者: 释放前注销的最后一个报 last")
+    }
+    expectEqual(closedInterest.stale, true, "补查消费者: 释放前注销了,停表后记旧")
 }
 
 /// 游戏的无边框全屏:判据(铺满、前台、层级区间)、抬层、全屏时隐藏认它、接线。见 04 章决策 118。
@@ -218,6 +226,8 @@ private func checkBorderlessFullScreen(root: URL) {
                              "guard window is LyricsMiniPanel else { return .floating }")
                 && sourceHas(window, ".combineLatest(AppSettings.shared.$lyricsWindowMiniHideInFullScreen)\n .sink { [weak self] layers, hide in"),
                 true, "无边框全屏接线: 迷你面板置顶时抬层(完整尺寸不抬),迷你「全屏时隐藏」开着时不抬")
+    expectEqual(sourceHas(window, "if let self, note.object is LyricsMiniPanel { FullScreenSpaceMonitor.shared.setInterested(self, false) }"),
+                true, "无边框全屏接线: 迷你面板关窗时注销补查消费者(释放前不注销就不记旧)")
     expectEqual(sourceHas(sourceBody("private func refreshPinnedLevel()", in: window), "WindowActivation.setLevel(level, of: window)"),
                 true, "无边框全屏接线: 迷你面板重摆层级走 WindowActivation(隐身压着时只记下)")
 }

@@ -1397,6 +1397,9 @@ private final class LyricsWindowController: ObservableObject {
                 // 置顶只在这次打开期间有效:用户关掉完整那扇才清(SwiftUI 复用同一扇窗和这份控制器,层级会带到下次)。
                 // 切迷你的交接不算,回到完整尺寸时照旧置顶。
                 if !handoff, !(note.object is LyricsMiniPanel) { self?.setAlwaysOnTop(false) }
+                // 迷你面板关掉后整棵树放掉、这份控制器跟着释放:置顶时登记的补查消费者要在这里注销,
+                // 只靠弱引用清掉的话登记簿收不到「最后一个走了」,停表后不记旧(04 章决策 132)。
+                if let self, note.object is LyricsMiniPanel { FullScreenSpaceMonitor.shared.setInterested(self, false) }
                 // 关窗之后说明条上的「撤销」作废;切迷你的交接不算。
                 if !handoff { LyricsWindowActionNotes.shared.dropUndo() }
                 self?.closeCount += 1
