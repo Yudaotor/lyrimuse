@@ -521,6 +521,8 @@ private final class LyricsWindowController: ObservableObject {
     private var occlusionVisible = true
     private var coveredByOthers = false
     private var coverageMonitor: WindowCoverageMonitor?
+    /// 播放 / 停播:告诉遮挡补查要不要按 2s 跑(暂停、停播时窗口上没有逐帧动画,10s 一次就够)。
+    private var coverageActivityObserver: AnyCancellable?
     /// 空格 / ← / → 三个按键(`LyricsWindowTransportKeys`),attach 时装上。
     private let transportKeys = LyricsWindowTransportKeys()
     /// 迷你窗「悬浮淡化」(`LyricsWindowHoverFade`),窗口第一次 attach 时接上。
@@ -1188,6 +1190,8 @@ private final class LyricsWindowController: ObservableObject {
         } else {
             LyricsWindowSession.sceneWindow = window
         }
+        // 这扇不是迷你面板:没有按无边框全屏抬层的需求了(是的话上面 setAlwaysOnTop 已经登记)。
+        if !isMiniPanel { FullScreenSpaceMonitor.shared.setInterested(self, false) }
         MainActor.assumeIsolated { transportKeys.install(on: window) }
         MainActor.assumeIsolated { hoverFade.attach(window, isMini: $isMini.eraseToAnyPublisher()) }
         MainActor.assumeIsolated { chromeFade.attach(window, isMini: $isMini.eraseToAnyPublisher()) }
@@ -1471,6 +1475,11 @@ private final class LyricsWindowController: ObservableObject {
             self?.coveredByOthers = covered
             self?.refreshSurfaceVisible()
         }
+        // 暂停 / 停播时窗口上没有逐帧动画、内容也不再变:2s 补查降到 10s(每次都是一趟 WindowServer 往返)。
+        // 订阅时先报一次当前值,窗口刚接上就是对的。
+        coverageActivityObserver = PlaybackCoordinator.shared.$isPlayingNow
+            .removeDuplicates()
+            .sink { [weak self] playing in self?.coverageMonitor?.setActive(playing) }
     }
 
     func toggleAlwaysOnTop() {
@@ -1491,6 +1500,8 @@ private final class LyricsWindowController: ObservableObject {
     private func setAlwaysOnTop(_ on: Bool) {
         guard let window else { return }
         isAlwaysOnTop = on
+        // 迷你面板置顶时要按无边框全屏抬层:置顶期间才登记成全屏补查的消费者,不置顶就没人看。
+        if window is LyricsMiniPanel { FullScreenSpaceMonitor.shared.setInterested(self, on) }
         let level: NSWindow.Level = on ? pinnedLevel(of: window) : .normal
         // 变形动画期间真窗口藏在桌面层级以下,层级等动画收尾一起还(见 LyricsWindowFormMorph.levelAfterMorph)。
         if formMorph.isRunning { formMorph.levelAfterMorph = level } else { WindowActivation.setLevel(level, of: window) }
@@ -1888,6 +1899,8 @@ struct LyricsWindowView: View {
         }
         .background(FrameClockHost(clock: frameClock).frame(width: 0, height: 0))
         .environment(\.frameClock, frameClock)
+        // 暂停 / 停播时这扇窗里所有图层跑马灯(歌名、副标题)原地冻住,不再无限循环提交帧(见 `LayerMarquee`)。
+        .environment(\.marqueePaused, !playback.isPlayingNow)
         // 见 AuxiliaryWindowActivation 注释——只记账,不碰 Dock 图标。
         // 这扇窗设计成"跟随播放持续显示"、用户中途切去别的 App 很常见,所以它曾是借 Dock
         // 图标最有理由的一扇;用户仍然选择让「在 Dock 中显示」这个开关说了算,切走之后靠

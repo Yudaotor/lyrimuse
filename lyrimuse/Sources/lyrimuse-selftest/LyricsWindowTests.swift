@@ -1049,7 +1049,15 @@ func runLyricsWindowTests() {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let monitor = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/UI/WindowCoverageMonitor.swift"),
                                    encoding: .utf8)) ?? ""
+        let window = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/UI/LyricsWindowView.swift"),
+                                  encoding: .utf8)) ?? ""
         expectEqual(monitor.isEmpty, false, "覆盖(契约): 读到源码")
+        expectEqual(sourceHas(monitor, "static let activeInterval: TimeInterval = 2")
+                        && sourceHas(monitor, "static let idleInterval: TimeInterval = 10")
+                        && sourceHas(sourceBody("func setActive(_ active: Bool)", in: monitor), "interval = wanted"), true,
+                    "覆盖(契约): 静态 / 无播放空闲时 2s 补查降到 10s —— 一次重算是一趟 WindowServer 往返")
+        expectEqual(sourceHas(window, "coverageActivityObserver = PlaybackCoordinator.shared.$isPlayingNow\n .removeDuplicates()\n .sink { [weak self] playing in self?.coverageMonitor?.setActive(playing) }"), true,
+                    "覆盖(契约): 歌词窗口按播放状态告诉遮挡补查要不要按 2s 跑(暂停 / 停播时没有逐帧动画)")
         expectEqual(sourceBytes(monitor, contain: "guard window.isVisible, !window.isMiniaturized, WindowSurfaceState.occlusionVisible(window) else { return true }"), true,
                     "覆盖(契约): 没上屏 / 最小化 / 被遮住 / 屏幕锁着直接算盖住 —— 窗口一上屏就被整扇盖住时系统不发遮挡通知,宿主的初值停在「可见」")
     }
@@ -1125,6 +1133,14 @@ func runLyricsWindowTests() {
         expectEqual(sourceHas(marquee, "move.beginTime = (scroller.layer?.convertTime(now, from: nil) ?? now) - played")
                     && sourceHas(marquee, "animation.isRemovedOnCompletion = false"), true,
                     "图层跑马灯(契约): 只滚一遍时往前拨 beginTime、停在末帧,不用 timeOffset(会从头补上跳过的那段)")
+        expectEqual(sourceHas(marquee, "private func freeze() {\n guard frozenOffset == nil, let cycle,")
+                    && sourceHas(marquee, "guard !paused, !(pausesOnHover && hovering) else { return }")
+                    && sourceHas(marquee, "if paused || (pausesOnHover && hovering) {"), true,
+                    "图层跑马灯(契约): 暂停 / 停播时原地冻住、恢复时从停住的地方接着滚,不跳回句首")
+        expectEqual(sourceHas(marquee, "else if resized {\n refit()\n if pausedChanged {\n if paused { freeze() } else { resume() }\n }"), true,
+                    "图层跑马灯(契约): 同一 id 下恢复播放与内容由短变长同时发生时先 refit 再处理暂停态切换")
+        expectEqual(sourceHas(window, ".environment(\\.marqueePaused, !playback.isPlayingNow)"), true,
+                    "图层跑马灯(契约): 歌词窗口暂停 / 停播时窗里所有跑马灯原地冻住")
     }
 
     // MARK: - 迷你两行选取

@@ -2132,6 +2132,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     static let debugGeometryChanged = Notification.Name("me.yudaotor.lyrimuse.notch-debug-geometry")
 
     private func updateActualVisibility(isPlayingNow: Bool) {
+        // 该做哪一步由 Core 的 NotchVisibility 决定(selftest 覆盖),这里只执行。
+        let shouldShow = NotchVisibility.shouldShow(isVisible: isVisible, hideWhenNotPlaying: hideWhenNotPlaying,
+                                                    isPlaying: isPlayingNow, alertHold: alertHold,
+                                                    coveredByFullScreen: coveredByFullScreen)
         // 跟随当前窗口:显示状态定下来之后同步要不要盯焦点屏(主实例才盯),换屏放在这一步执行完之后。
         defer {
             syncFeedGate()
@@ -2141,17 +2145,26 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                     alertHold: alertHold, coveredByFullScreen: false)
                 syncActiveScreenTracking()
             }
+            // 全屏状态有人看才值得每 2s 问一次 WindowServer:摆着,或只因全屏藏着(后者要靠轮询放回来)。
+            FullScreenSpaceMonitor.shared.setInterested(
+                self, !presentsOnLockScreen && isVisible && (shouldShow || coveredByFullScreen))
         }
-        // 该做哪一步由 Core 的 NotchVisibility 决定(selftest 覆盖),这里只执行。
-        let shouldShow = NotchVisibility.shouldShow(isVisible: isVisible, hideWhenNotPlaying: hideWhenNotPlaying,
-                                                    isPlaying: isPlayingNow, alertHold: alertHold,
-                                                    coveredByFullScreen: coveredByFullScreen)
         let step = NotchVisibility.step(shouldShow: shouldShow, isVisible: isVisible,
                                         lastApplied: lastAppliedShouldShow, isVanished: isVanished,
                                         reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
                                         hasPendingHide: pendingHideWork != nil)
         switch step {
         case .show(let orderFront, let replayReveal):
+            // 停表期间前台可能已进无边框全屏:先拿到本轮最新全屏判定再上屏,避免 .screenSaver 层先闪盖一帧。
+            if orderFront, !presentsOnLockScreen, AppSettings.shared.notchHideInFullScreen {
+                FullScreenSpaceMonitor.shared.setInterested(self, true)
+                if !FullScreenSpaceMonitor.shared.whenBorderlessFresh({ [weak self] in
+                    guard let self else { return }
+                    self.updateActualVisibility(isPlayingNow: self.isPlayingNow)
+                }) {
+                    return
+                }
+            }
             // 中途又播放了:挂着的延迟隐藏作废。
             cancelPendingHide()
             // 先加出场动画计数再 orderFront / 翻 isVanished —— 同一事务里 SwiftUI 看到的第一帧就是裁剪到
@@ -2466,6 +2479,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     func teardown() {
         cancelPendingHide()
         ListenMilestoneCenter.shared.unregisterSurface(self)
+        FullScreenSpaceMonitor.shared.setInterested(self, false)
         pendingShrinkWork?.cancel()
         pendingShrinkWork = nil
         window?.orderOut(nil)

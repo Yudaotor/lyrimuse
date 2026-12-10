@@ -1634,7 +1634,7 @@ final class MenuBarStatusItem: NSObject {
                           lineIndex: rowState.lineIndex, icon: icon,
                           secondaryText: rowState.secondaryText, secondaryKind: rowState.kind,
                           inlineTranslationStart: rowState.inlineTranslationStart,
-                          gapWindow: gap, holdsStill: karaoke && !PlaybackCoordinator.shared.isPlayingNow)
+                          gapWindow: gap, holdsStill: karaoke && lyricHoldsStill)
         }
         centerLyrics.keep(only: placed)
         // 同 showFixedWidth 末尾:换句后立刻按真实播放位置对一次表。

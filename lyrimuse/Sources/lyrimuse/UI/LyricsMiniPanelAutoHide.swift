@@ -60,6 +60,7 @@ final class LyricsMiniPanelAutoHide {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.reevaluate() }
         }
+        syncFullScreenInterest()
     }
 
     /// 面板放掉时调。
@@ -67,6 +68,7 @@ final class LyricsMiniPanelAutoHide {
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         screenObserver = nil
         isHoldingPanel = false
+        FullScreenSpaceMonitor.shared.setInterested(self, false)
     }
 
     /// 用户打开了歌词窗口(面板亮出来):不再算是这里藏着的。
@@ -84,6 +86,8 @@ final class LyricsMiniPanelAutoHide {
 
     private func reevaluate() {
         guard primed else { return }
+        // 开关开着才要每 2s 的无边框全屏补查;被规则藏着的那扇也算 —— 退出全屏得靠它放回来。
+        syncFullScreenInterest()
         let now = currentHides()
         guard now != hides else { return }
         hides = now
@@ -106,6 +110,11 @@ final class LyricsMiniPanelAutoHide {
                                        hideDuringAds: hideDuringAds, isAdBreak: isAdBreak,
                                        hideInFullScreen: hideInFullScreen,
                                        coveredByFullScreen: hideInFullScreen && panelScreenIsFullScreen())
+    }
+
+    /// 「全屏时隐藏」开着且面板在时,才登记成全屏补查的消费者。
+    private func syncFullScreenInterest() {
+        FullScreenSpaceMonitor.shared.setInterested(self, hideInFullScreen && LyricsMiniPanelHost.panel != nil)
     }
 
     /// 面板所在屏幕此刻是否被全屏 App 占着。按 frame 跟各块屏的交叠面积找屏:藏着(orderOut)的面板 `screen` 不可靠。

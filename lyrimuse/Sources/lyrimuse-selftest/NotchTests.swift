@@ -1852,6 +1852,8 @@ func runNotchTests() {
                         "灵动岛接线: 没有逐字时间的歌词行走图层跑马灯、滚到句尾就停,按窗口可见性停,字体在里面再写一次(05 章决策 99)")
             expectEqual(sourceHas(view, "return LayerMarquee(id: text, restingAlignment: alignment, isActive: surfaceVisible) {"), true,
                         "灵动岛接线: 耳朵里的歌名 / 歌手走图层跑马灯、按窗口可见性停(05 章决策 99)")
+            expectEqual(sourceHas(view, ".environment(\\.marqueePaused, !playback.isPlayingNow)"), true,
+                        "灵动岛接线: 暂停 / 停播时耳朵和歌词行的图层跑马灯原地冻住(不再无限循环提交帧)")
             expectEqual(sourceBytes(view, contain: "MarqueeText("), false,
                         "灵动岛接线: 灵动岛里不再有 SwiftUI 跑马灯 —— 逐帧 SwiftUI 动画每帧带整窗布局、提交(05 章决策 99)")
             expectEqual(sourceHas(view, "fallback()\n .modifier(NotchCardLayerActive(active: transients.banner == nil))")
@@ -4218,6 +4220,11 @@ func runNotchTests() {
                     "歌词行穿透: 穿透结束时清掉模拟的指针,下次真指针进来不再按它判")
         expectEqual(sourceHas(sourceBody("private func animateBand(", in: pass), "CATransaction.setDisableActions(true)"), true,
                     "歌词行穿透: 淡化只走显式动画,关掉独立 layer 改模型值自带的隐式动画")
+        expectEqual(sourceHas(sourceBody("private func fade(bandTop: CGFloat, cardSize: CGSize)", in: pass),
+                              "let applied = appliedMaskGeometry, applied == geometry")
+                    && sourceHas(sourceBody("private func fade(bandTop: CGFloat, cardSize: CGSize)", in: pass),
+                                 "appliedMaskGeometry = geometry"), true,
+                    "歌词行穿透: 4Hz 兜底每拍进来时几何与状态没变就跳过,不白发一次遮罩几何、白让 WindowServer 重合成")
         expectEqual(sourceHas(sourceBody("private func installMask(on layer: CALayer)", in: pass), "layer.mask = container")
                         && !root.contains(".mask"), true,
                     "歌词行穿透: 淡化只在穿透期间挂在 layer 上,SwiftUI 里不常驻遮罩")

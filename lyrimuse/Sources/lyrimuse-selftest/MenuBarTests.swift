@@ -2551,7 +2551,7 @@ func runMenuBarTests() {
         expectEqual(sourceHas(src("MenuBarScrollingLabel.swift"), "if applyFollowScroll() { return }\nguard !plan.holdsStill, let pacing = plan.pacing,")
                     && sourceCount(item, "gapWindow: gapWindow(for: lineText), holdsStill: lyricHoldsStill)") == 2
                     && sourceHas(item, "!titleFallbackActive && !PlaybackCoordinator.shared.isPlayingNow")
-                    && sourceHas(item, "gapWindow: gap, holdsStill: karaoke && !PlaybackCoordinator.shared.isPlayingNow)"), true,
+                    && sourceHas(item, "gapWindow: gap, holdsStill: karaoke && lyricHoldsStill)"), true,
                     "菜单栏: 暂停时保留的那句不按时钟走就不装墙钟循环,状态栏那一格和正中都停在对齐位置")
         let label = src("MenuBarScrollingLabel.swift")
         expectEqual(sourceHas(sourceBody("func present(text: String", in: label), "&& $0.holdsStill == next.holdsStill\n} ?? false)")

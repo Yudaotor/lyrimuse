@@ -143,6 +143,9 @@ func runPlayerQueryTests() {
         withExtendedLifetime(watcher) {}
         expectEqual(DirectoryChangeWatcher(directory: dir, queue: watchQueue, onChange: {}, onGone: {}) == nil, true,
                     "盯目录: 目录不存在时返回 nil(调用方退回轮询)")
+        expectEqual(S.pollInterval, 1.5, "盯目录: 盯不了时退化轮询降到 1.5 秒一次(比 0.5 秒省 3 倍唤醒)")
+        expectEqual(S.pollInterval + S.shuffleTimeout < 4, true,
+                    "盯目录: 退化轮询 + shuffleTimeout 必须小于引擎侧 4 秒超时上限")
     }
 
     // ---- 网页队列 JS:能嵌进 AppleScript,输出形状跟 PlayerQueryTracks 的解析对得上 ----
