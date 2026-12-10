@@ -62,6 +62,8 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case vlc = "vlc"
     /// macOS 自带的「播客」(Mac Catalyst,带沙盒,没有 AppleScript 字典),走 media-control。系统会话的歌名是单集名、歌手是节目名、专辑是按界面语言写的发布日期(「2026年7月8日」),媒体类型报 MRMediaRemoteMediaTypePodcast,uniqueIdentifier 是单集的商店 id;换单集先发一帧「正在加载…」占位(歌手空、没有时长)。放的是播客单集,不当歌:本机缓存里有「播客」自己下载的文字稿(逐词 TTML)的单集当有声内容,显示文字稿、逐词高亮(引擎读,要完全磁盘访问,见 applepodcaststranscript.go、ApplePodcastTranscripts);没有的整个当没在放音乐(MediaControlClient.playerContentNotMusic)。两种都不搜歌词、不记收听、不推 Discord。锚点带小数、倍速照报(0.8~2 倍),暂停后 0.07～0.16 秒补一份带位置的锚点;下一首 / 上一首是前进 30 秒 / 后退 15 秒、不换集。processName 8 字节。
     case applePodcasts = "apple_podcasts"
+    /// YouTube Music 的原生桌面客户端(Rust、egui 界面,GitHub 发行、ad-hoc 签名,没有 AppleScript 字典、没有沙盒),走 media-control。系统会话报歌名、歌手、时长、封面,歌曲版带专辑;锚点只在开播、暂停、恢复、跳转时发,播放中只在偏差过 1 秒时重发,归 cleanExtrapolated。换歌不撤会话,先报新歌名(在放、没有位置),约半秒后才发 0 秒锚点,紧接着常原样重发一次 0 秒锚点。
+    case ytmRs = "ytm_rs"
     /// 不是一个具体 App——把「谁在报 Now Playing」交给系统仲裁。bundleID 空字符串是刻意的,调用方据此 no-op 掉需要具体 App 的联动。
     case auto = "auto"
 
@@ -98,6 +100,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .anyListen: return "cn.toside.anylisten.desktop"
         case .vlc: return "org.videolan.vlc"
         case .applePodcasts: return "com.apple.podcasts"
+        case .ytmRs: return "io.github.grapedjuice.ytm-rs"
         case .auto: return ""
         }
     }
@@ -164,6 +167,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .anyListen: return "cleanExtrapolated"
         case .vlc: return "precise"
         case .applePodcasts: return "precise"
+        case .ytmRs: return "cleanExtrapolated"
         default: return nil
         }
     }
@@ -237,6 +241,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .foobar2000: return true
         case .iina: return true
         case .vlc: return true
+        case .ytmRs: return true
         default: return false
         }
     }

@@ -1521,6 +1521,9 @@ public enum MediaControlClient {
             if target.bundleID == PlaybackPlayer.kuwo.bundleIdentifier {
                 snapshot = kuwoProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
+            if target.bundleID == PlaybackPlayer.ytmRs.bundleIdentifier {
+                snapshot = ytmRsProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
             if let reading = amazonMusicReading(
                 bundleID: target.bundleID, trackKey: probed.snapshot.trackKey, title: probed.snapshot.title,
                 metadataTimestamp: probed.anchor.timestamp.map { Date(timeIntervalSince1970: $0) },
@@ -1992,13 +1995,18 @@ public enum MediaControlClient {
             let mygo = MyGoSessionAnchor.filled(
                 bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
                 playing: playing, elapsed: plexamp.elapsed, timestamp: plexamp.timestamp, rate: plexamp.rate)
+            // ytm-rs 换歌、循环回到开头时晚半秒才补的开播锚点挪回真起点,带过来的旧钟不当位置(见 YtmRsSessionAnchor)。
+            let ytmRs = YtmRsSessionAnchor.filled(
+                bundleID: bundleIdentifier, identity: [title ?? "", artist ?? "", album ?? ""].joined(separator: "|"),
+                playing: playing, elapsed: mygo.elapsed, timestamp: mygo.timestamp, rate: plexamp.rate, duration: names.duration)
             // 酷我在放时报的进度比出声早一截,时刻往后挪,外推值同扣(见 KuwoSessionAnchor)。
             let kuwoLead = KuwoSessionAnchor.lead(bundleID: bundleIdentifier, playing: playing)
-            timestamp = KuwoSessionAnchor.shifted(mygo.timestamp, by: kuwoLead)
+            timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)
             // VOX 那份播放中缺位置、恢复后速率报 0,补成能外推的锚点(见 VoxPlayerInfo.systemAnchor)。
             let anchor = VoxPlayerInfo.systemAnchor(
-                bundleID: bundleIdentifier, playing: playing, elapsed: mygo.elapsed,
+                bundleID: bundleIdentifier, playing: playing, elapsed: ytmRs.elapsed,
                 elapsedNow: !kugouRewrote && plexamp.elapsed == names.elapsed && mygo.timestamp == plexamp.timestamp
+                    && ytmRs.timestamp == mygo.timestamp && ytmRs.elapsed == mygo.elapsed
                     ? times.elapsedTimeNow.map { $0 + lead - kuwoLead * (plexamp.rate ?? 1) } : nil,
                 rate: plexamp.rate, hasTimestamp: plexamp.timestamp != nil)
             elapsedTime = anchor.elapsed
@@ -2633,6 +2641,9 @@ public enum MediaControlClient {
             if target.bundleID == PlaybackPlayer.kuwo.bundleIdentifier {
                 snapshot = kuwoProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
+            if target.bundleID == PlaybackPlayer.ytmRs.bundleIdentifier {
+                snapshot = ytmRsProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
             if let reading = amazonMusicReading(
                 bundleID: target.bundleID, trackKey: probed.snapshot.trackKey, title: probed.snapshot.title,
                 metadataTimestamp: probed.anchor.timestamp.map { Date(timeIntervalSince1970: $0) },
@@ -3261,6 +3272,21 @@ public enum MediaControlClient {
         snapshot.nowPlayingItemID = itemID
         snapshot.republishDueBy = foobarLoopCheckAt(bundleID: probed.bundleIdentifier, playing: probed.playing,
                                                     position: position, duration: probed.duration, now: now)
+        return snapshot
+    }
+
+    /// 按 bundle id 单问到的 ytm-rs 那份(焦点被别的 App 占着时):锚点过主路同一套挪法(`YtmRsSessionAnchor.probedPosition`);
+    /// 没在放、缺锚点的原样交回。
+    private static func ytmRsProbedSnapshot(_ probed: MediaControlSnapshot, anchor: NowPlayingClientsProbe.SessionAnchor,
+                                            now: Date) -> MediaControlSnapshot {
+        guard let position = YtmRsSessionAnchor.probedPosition(
+            identity: [probed.title ?? "", probed.artist ?? "", probed.album ?? ""].joined(separator: "|"),
+            playing: probed.playing, elapsed: probed.anchorElapsedTime, anchorAt: anchor.timestamp,
+            rate: probed.playbackRate, duration: probed.duration, now: now)
+        else { return probed }
+        var snapshot = probed.withPlayerClock(position, capturedAt: now)
+        snapshot.processIdentifier = probed.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
+        snapshot.nowPlayingItemID = probed.nowPlayingItemID
         return snapshot
     }
 

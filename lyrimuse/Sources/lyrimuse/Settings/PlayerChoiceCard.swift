@@ -101,6 +101,7 @@ struct PlayerChoiceCard: View {
         case .anyListen: return L10n.t("开源的私人音乐播放器")
         case .vlc: return L10n.t("VideoLAN 出品的开源全能播放器")
         case .applePodcasts: return L10n.t("macOS 自带的播客 App")
+        case .ytmRs: return L10n.t("用 Rust 写的原生 YouTube Music 客户端")
         case .auto: return nil
         }
     }

@@ -60,6 +60,7 @@ func TestPlayersNeedFullDiskAccessMatchesClientPaths(t *testing.T) {
 		playerAnyListen:     "anylisten",
 		playerVLC:           "",
 		playerApplePodcasts: "apple_podcasts",
+		playerYtmRs:         "",
 	}
 	paths := localCacheClientPaths()
 	for _, player := range allPlayerIDs {

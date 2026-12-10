@@ -1217,6 +1217,7 @@ public final class LocalPlaybackSource: ObservableObject {
             || bundleID == PlaybackPlayer.audirvana.bundleIdentifier || bundleID == PlaybackPlayer.cog.bundleIdentifier
             || bundleID == PlaybackPlayer.seratoDJ.bundleIdentifier || bundleID == PlaybackPlayer.iina.bundleIdentifier
             || bundleID == PlaybackPlayer.anyListen.bundleIdentifier || bundleID == PlaybackPlayer.vlc.bundleIdentifier
+            || bundleID == PlaybackPlayer.ytmRs.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
             || client == KugouIPadNowPlaying.bundleID
     }
@@ -1326,6 +1327,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if bundleID == PlaybackPlayer.lxMusic.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.anyListen.bundleIdentifier { return false }
+        if bundleID == PlaybackPlayer.ytmRs.bundleIdentifier { return false }
         return tier == .cleanExtrapolated || bundleID == PlaybackPlayer.spotify.bundleIdentifier
     }
 
@@ -2068,7 +2070,7 @@ public final class LocalPlaybackSource: ObservableObject {
         followsRepublishedAnchors(bundleID: bundleID) || bundleID == PlaybackPlayer.amazonMusic.bundleIdentifier
             || bundleID == PlaybackPlayer.pinePlayer.bundleIdentifier || bundleID == PlaybackPlayer.swinsian.bundleIdentifier
             || bundleID == PlaybackPlayer.cog.bundleIdentifier || bundleID == PlaybackPlayer.iina.bundleIdentifier
-            || bundleID == PlaybackPlayer.vlc.bundleIdentifier
+            || bundleID == PlaybackPlayer.vlc.bundleIdentifier || bundleID == PlaybackPlayer.ytmRs.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
     }
 

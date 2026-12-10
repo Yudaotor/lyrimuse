@@ -1,0 +1,136 @@
+import Foundation
+import LyrimuseCore
+
+private typealias A = YtmRsSessionAnchor
+
+private struct Frame {
+    var identity: String
+    var moving: Bool
+    var elapsed: Double?
+    var at: Double
+    var duration: Double? = nil
+}
+
+/// ytm-rs:换歌、循环回到开头时晚半秒的开播锚点挪回换会话那一帧、原样重发的 0 秒锚点沿用、MV 换歌曲版时带过来的旧钟
+/// 不当位置、暂停清状态;登记与接线契约。帧序列照真机录到的(16 章 ytm-rs 一节,时刻取 1796874000 以后的秒)。
+@MainActor
+func runYtmRsTests() {
+    func replay(_ frames: [Frame]) -> [(elapsed: Double?, at: Double?)] {
+        var state = A.State()
+        var out: [(elapsed: Double?, at: Double?)] = []
+        for f in frames {
+            let r = A.fill(identity: f.identity, moving: f.moving, elapsed: f.elapsed, at: f.at, duration: f.duration, state: state)
+            state = r.state
+            out.append((r.elapsed, r.at))
+        }
+        return out
+    }
+    func near(_ a: Double?, _ b: Double, _ tol: Double = 1e-6) -> Bool { a.map { abs($0 - b) < tol } ?? false }
+    let crush = "Crush On You|The Jets|", crushMV = "Crush On You (Official Music Video)|The Jets|"
+    let doobie = "What a Fool Believes|The Doobie Brothers|Minute by Minute"
+    let doobieAudio = "The Doobie Brothers - What a Fool Believes (Official Audio)|The Doobie Brothers|"
+
+    // ---- 按下一首:MV 名那一帧在放、没有位置(334.762,真值 334.785),0.53 秒后歌曲版名带 0 秒锚点、再 1 秒原样重发 ----
+    do {
+        let out = replay([Frame(identity: crushMV, moving: true, elapsed: nil, at: 334.762),
+                          Frame(identity: crushMV, moving: true, elapsed: nil, at: 334.762),
+                          Frame(identity: crush, moving: true, elapsed: 0, at: 335.296),
+                          Frame(identity: crush, moving: true, elapsed: 0, at: 335.296),
+                          Frame(identity: crush, moving: true, elapsed: 0, at: 336.263)])
+        expectEqual(out[0].elapsed == nil && near(out[0].at, 334.762), true, "ytm-rs: 换会话那一帧原样交出")
+        expectEqual([near(out[2].at, 334.762), near(out[3].at, 334.762), near(out[4].at, 334.762)], [true, true, true],
+                    "ytm-rs: 晚到的 0 秒锚点挪回换会话那一刻(歌名从 MV 换成歌曲版也算),重复解码、原样重发都沿用")
+    }
+
+    // ---- 单曲循环回到开头:同一首、位置清空那一帧(538.240,真值 538.251)之后 0.535 秒补 0 秒锚点 ----
+    do {
+        let song = "Earth Wind & Fire - September | Cover by RoneyBoys|RoneyBoys|"
+        let out = replay([Frame(identity: song, moving: true, elapsed: 120, at: 510),
+                          Frame(identity: song, moving: true, elapsed: nil, at: 538.240),
+                          Frame(identity: song, moving: true, elapsed: 0, at: 538.775)])
+        expectEqual([near(out[0].at, 510), near(out[2].at, 538.240)], [true, true],
+                    "ytm-rs: 播放中的锚点不挪;循环回到开头的 0 秒锚点挪回位置清空那一刻")
+    }
+
+    // ---- 加载完才开播:新歌名先报、0.5 秒后来一份假的 0 秒锚点,31 秒后换成歌曲版名、带着按那份外推出的 31.1 秒 ----
+    do {
+        let out = replay([Frame(identity: doobieAudio, moving: true, elapsed: nil, at: 610.525),
+                          Frame(identity: doobieAudio, moving: true, elapsed: 0, at: 611.058),
+                          Frame(identity: doobie, moving: true, elapsed: nil, at: 641.634),
+                          Frame(identity: doobie, moving: true, elapsed: 31.106608, at: 642.162),
+                          Frame(identity: doobie, moving: true, elapsed: 31.106608, at: 642.162),
+                          Frame(identity: doobie, moving: true, elapsed: 0.134, at: 643.161)])
+        expectEqual([out[3].elapsed == nil, out[4].elapsed == nil], [true, true],
+                    "ytm-rs: 歌名换了、位置正好是上一份锚点外推到此刻的,是带过来的旧钟,不当位置")
+        expectEqual([near(out[5].elapsed, 0.134), near(out[5].at, 643.161)], [true, true],
+                    "ytm-rs: 之后真开播那份锚点(离换会话那帧 1.5 秒,超出晚到区间)原样用")
+    }
+
+    // ---- 不挪的情况:暂停帧、恢复、播放中跳转、隔太久才到的 0 秒锚点 ----
+    do {
+        let song = "Footloose (From \"Footloose\" Soundtrack)|Kenny Loggins|Footloose (Original Motion Picture Soundtrack)"
+        let out = replay([Frame(identity: song, moving: true, elapsed: 0, at: 36.542),
+                          Frame(identity: song, moving: false, elapsed: 114.428, at: 267.653),
+                          Frame(identity: song, moving: true, elapsed: 114.707, at: 274.249),
+                          Frame(identity: song, moving: true, elapsed: 150, at: 307.431),
+                          Frame(identity: song, moving: true, elapsed: nil, at: 310),
+                          Frame(identity: song, moving: true, elapsed: 0, at: 311.5)])
+        expectEqual([near(out[1].at, 267.653), near(out[2].at, 274.249), near(out[3].at, 307.431), near(out[5].at, 311.5)],
+                    [true, true, true, true], "ytm-rs: 暂停帧、恢复、跳转原样;位置清空 1.5 秒后才到的 0 秒锚点不挪")
+        let other = replay([Frame(identity: song, moving: true, elapsed: 60, at: 100),
+                            Frame(identity: crush, moving: true, elapsed: 75, at: 120)])
+        expectEqual(near(other[1].elapsed, 75), true, "ytm-rs: 换歌后的锚点跟上一份外推值对不上(差 5 秒)照常当位置")
+        let paused = replay([Frame(identity: crushMV, moving: true, elapsed: nil, at: 10),
+                             Frame(identity: crushMV, moving: false, elapsed: 0, at: 10.2),
+                             Frame(identity: crush, moving: true, elapsed: 0, at: 10.5)])
+        expectEqual(near(paused[2].at, 10.5), true, "ytm-rs: 中间夹了暂停帧,不拿暂停前那一帧当起点")
+    }
+
+    // ---- 无缝接上下一首、循环回到开头没有换会话那一帧:上一份锚点推到此刻到了曲尾,往前挪 0.5 秒 ----
+    // 跳到曲尾 225 秒(610.115)后,新歌名和 0 秒锚点同一帧到(610.950,真值 610.421);循环那次 596.663 → 597.490(真值 596.941)。
+    do {
+        let take = "Take on Me|a-ha|", ymca = "Village People - Y.M.C.A.|Village People|"
+        let natural = replay([Frame(identity: take, moving: true, elapsed: 225, at: 610.115, duration: 225),
+                              Frame(identity: ymca, moving: true, elapsed: 0, at: 610.950, duration: 300),
+                              Frame(identity: ymca, moving: true, elapsed: 0, at: 611.710, duration: 300)])
+        expectEqual([near(natural[1].at, 610.450), near(natural[2].at, 610.450)], [true, true],
+                    "ytm-rs: 自然连播没有换会话那一帧,0 秒锚点往前挪 0.5 秒,原样重发的沿用")
+        let loop = replay([Frame(identity: take, moving: true, elapsed: 225, at: 596.663, duration: 225),
+                           Frame(identity: take, moving: true, elapsed: 0, at: 597.490, duration: 225)])
+        expectEqual(near(loop[1].at, 596.990), true, "ytm-rs: 单曲循环回到开头同样往前挪")
+        // 曲中按「上一首」从头放:锚点当场发、本来就准(真机 598.880,真值 598.881),不挪。
+        let restart = replay([Frame(identity: take, moving: true, elapsed: 14.7, at: 590, duration: 225),
+                              Frame(identity: take, moving: true, elapsed: 0, at: 598.880, duration: 225)])
+        expectEqual(near(restart[1].at, 598.880), true, "ytm-rs: 曲中从头放不挪")
+        let noLength = replay([Frame(identity: take, moving: true, elapsed: 225, at: 610.115),
+                               Frame(identity: ymca, moving: true, elapsed: 0, at: 610.950)])
+        expectEqual(near(noLength[1].at, 610.950), true, "ytm-rs: 上一份没报时长时不按曲尾挪")
+    }
+
+    // ---- 恢复锚点原样采信、自然切歌估计关掉 ----
+    do {
+        let ytm = PlaybackPlayer.ytmRs.bundleIdentifier
+        expectEqual([LocalPlaybackSource.resumeReadingNeverLeads(bundleID: ytm),
+                     LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: ytm),
+                     LocalPlaybackSource.snapsToReportedPosition(bundleID: ytm)], [true, false, true],
+                    "ytm-rs: 开着暂停淡出,恢复锚点比暂停帧多出淡出那一截且是准的,不封顶;报的时长是整秒,不按连续性估自然切歌;"
+                        + "挪过的开播锚点跟换会话那一拍起的表差在伺服门槛以下,偏差过线直接对齐")
+    }
+
+    // ---- 只认 ytm-rs、单问那份同一套 ----
+    do {
+        let raw = MediaControlMicros.timestampString(1000 * 1_000_000)
+        let untouched = A.filled(bundleID: PlaybackPlayer.mygoMusic.bundleIdentifier, identity: "x", playing: true, elapsed: 0,
+                                 timestamp: raw, rate: 1)
+        expectEqual(untouched.timestamp == raw && untouched.elapsed == 0, true, "ytm-rs: 别家的锚点原样交回")
+        let src = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(src, "let ytmRs = YtmRsSessionAnchor.filled("), true, "ytm-rs 接线: 主路解码过这道")
+        expectEqual(sourceHas(src, "timestamp = KuwoSessionAnchor.shifted(ytmRs.timestamp, by: kuwoLead)"), true,
+                    "ytm-rs 接线: 挪过的时刻往下传")
+        expectEqual(src.components(separatedBy: "snapshot = ytmRsProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)").count - 1,
+                    2, "ytm-rs 接线: 焦点被占时单问的两条路(暂停焦点顶替、焦点回退第二级)都接")
+        expectEqual(PlaybackPlayer.ytmRs.needsAutomationPermission || PlaybackPlayer.ytmRs.needsFullDiskAccess
+                        || PlaybackPlayer.ytmRs.needsAccessibilityPermission, false, "ytm-rs: 不要任何权限(只读系统会话)")
+    }
+}

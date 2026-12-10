@@ -35,6 +35,7 @@ const (
 	playerAnyListen     = "any_listen"
 	playerVLC           = "vlc"
 	playerApplePodcasts = "apple_podcasts"
+	playerYtmRs         = "ytm_rs"
 	playerAuto          = "auto"
 )
 
@@ -67,6 +68,7 @@ const (
 	anyListenBundleID     = "cn.toside.anylisten.desktop"
 	vlcBundleID           = "org.videolan.vlc"
 	applePodcastsBundleID = "com.apple.podcasts"
+	ytmRsBundleID         = "io.github.grapedjuice.ytm-rs"
 )
 
 // allPlayerIDs 是 "players" 字段的全部合法取值(含 auto),isValidPlayerValue 用。
@@ -98,6 +100,7 @@ var allPlayerIDs = []string{
 	playerAnyListen,
 	playerVLC,
 	playerApplePodcasts,
+	playerYtmRs,
 	playerAuto,
 }
 
@@ -131,6 +134,7 @@ var playerBundleIDs = map[string]string{
 	playerAnyListen:     anyListenBundleID,
 	playerVLC:           vlcBundleID,
 	playerApplePodcasts: applePodcastsBundleID,
+	playerYtmRs:         ytmRsBundleID,
 }
 
 // builtinPlayerBundleIDs 是内置播放器的 bundle id 集合 —— isKnownPlayerBundleID
@@ -163,6 +167,7 @@ var builtinPlayerBundleIDs = map[string]bool{
 	anyListenBundleID:     true,
 	vlcBundleID:           true,
 	applePodcastsBundleID: true,
+	ytmRsBundleID:         true,
 }
 
 // playerProcessNames 是「播放器标识 → 可执行文件名」,companion-launch 的 pgrep -x 用。
@@ -195,6 +200,7 @@ var playerProcessNames = map[string]string{
 	playerAnyListen:     "any-listen",
 	playerVLC:           "VLC",
 	playerApplePodcasts: "Podcasts",
+	playerYtmRs:         "ytm-rs",
 }
 
 // playerOtherProcessNames 是同一个播放器其他版本的可执行文件名,跟随启动跟上表一起盯。
@@ -206,7 +212,7 @@ var playerOtherProcessNames = map[string][]string{
 }
 
 // knownPlayerProcessNames 是上面两张表的全部取值 —— 选了「自动识别」时盯全部。
-var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts"}
+var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs"}
 
 // playerScrobbleLabels 是「bundle id → ListenBrainz 的 media_player 标签」。
 var playerScrobbleLabels = map[string]string{
@@ -237,6 +243,7 @@ var playerScrobbleLabels = map[string]string{
 	anyListenBundleID:     "Any Listen (macOS)",
 	vlcBundleID:           "VLC (macOS)",
 	applePodcastsBundleID: "Apple Podcasts (macOS)",
+	ytmRsBundleID:         "ytm-rs (macOS)",
 }
 
 // defaultScrobbleLabel:既不是内置播放器、也不在信任列表里时的兜底标签。
