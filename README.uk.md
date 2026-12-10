@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.uk.jpg" alt="Способи показу тексту в Lyrimuse — вікно тексту в стилі Apple Music, капсула в стилі Dynamic Island, плаваючий текст із пословним підсвічуванням, текст на смузі меню">
-<p align="center"><sub>Чотири способи показу тексту: вікно тексту, капсула в стилі Dynamic Island, плаваючий текст із пословним підсвічуванням і смуга меню</sub></p>
+<img src="docs/images/hero-surfaces.uk.jpg" alt="Способи показу тексту в Lyrimuse — вікно тексту в стилі Apple Music, капсула в стилі Dynamic Island, плаваючий текст із пословним підсвічуванням, текст на смузі меню, текст на Touch Bar">
+<p align="center"><sub>П’ять способів показу тексту: вікно тексту, капсула в стилі Dynamic Island, плаваючий текст із пословним підсвічуванням, смуга меню і Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Рушій текстів Lyrimuse — менеджер текстів і панель вибору тексту для треку з оцінкою кожного варіанта">
 <p align="center"><sub>Менеджер текстів, ручний пошук з оцінкою кожного результату й панель, яка показує, чому пісня отримала саме такий текст</sub></p>

@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.jpg" alt="Lyrimuse में बोल दिखाने की जगहें — Apple Music जैसी बोल विंडो, Dynamic Island जैसा कैप्सूल, शब्द-दर-शब्द हाइलाइट वाले फ़्लोटिंग बोल, मेन्यू बार में बोल">
-<p align="center"><sub>बोल दिखाने के चार तरीक़े : बोल विंडो, Dynamic Island जैसा कैप्सूल, शब्द-दर-शब्द हाइलाइट वाले फ़्लोटिंग बोल और मेन्यू बार</sub></p>
+<img src="docs/images/hero-surfaces.jpg" alt="Lyrimuse में बोल दिखाने की जगहें — Apple Music जैसी बोल विंडो, Dynamic Island जैसा कैप्सूल, शब्द-दर-शब्द हाइलाइट वाले फ़्लोटिंग बोल, मेन्यू बार में बोल, Touch Bar पर बोल">
+<p align="center"><sub>बोल दिखाने के पाँच तरीक़े : बोल विंडो, Dynamic Island जैसा कैप्सूल, शब्द-दर-शब्द हाइलाइट वाले फ़्लोटिंग बोल, मेन्यू बार और Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Lyrimuse का बोल इंजन — बोल मैनेजर, हर गीत के फ़ैसले का पैनल जिसमें हर विकल्प का स्कोर है">
 <p align="center"><sub>बोल मैनेजर, हर नतीजे पर स्कोर दिखाने वाली मैन्युअल खोज, और वह पैनल जो बताता है कि किसी गीत को यही बोल क्यों मिले</sub></p>

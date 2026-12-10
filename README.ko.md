@@ -34,8 +34,8 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.ko.jpg" alt="Lyrimuse의 가사 표시 방식: Apple Music 스타일 가사 윈도우, 다이내믹 아일랜드 스타일 캡슐, 단어별 하이라이트가 적용된 플로팅 가사, 메뉴 막대 가사">
-<p align="center"><sub>가사를 보여 주는 네 가지 방식: 가사 윈도우, 다이내믹 아일랜드 스타일 캡슐, 단어별 하이라이트가 적용된 플로팅 가사, 메뉴 막대</sub></p>
+<img src="docs/images/hero-surfaces.ko.jpg" alt="Lyrimuse의 가사 표시 방식: Apple Music 스타일 가사 윈도우, 다이내믹 아일랜드 스타일 캡슐, 단어별 하이라이트가 적용된 플로팅 가사, 메뉴 막대 가사, Touch Bar 가사">
+<p align="center"><sub>가사를 보여 주는 다섯 가지 방식: 가사 윈도우, 다이내믹 아일랜드 스타일 캡슐, 단어별 하이라이트가 적용된 플로팅 가사, 메뉴 막대, Touch Bar</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Lyrimuse 가사 엔진: 가사 관리자, 모든 후보의 점수를 보여 주는 곡별 매칭 결정 패널">
 <p align="center"><sub>가사 관리자, 모든 결과에 점수가 표시되는 수동 검색, 그리고 노래마다 왜 그 가사가 선택되었는지 보여 주는 패널</sub></p>
