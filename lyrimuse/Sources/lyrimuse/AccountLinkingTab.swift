@@ -938,7 +938,7 @@ struct AccountLinkingTab: View {
                 SettingsNote { Text(L10n.t("上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效")) }
             }
             // 账号卡已经列着补交那一行时这里不重复(两张卡在「规则」段同屏)。
-            if listenBrainzSavedToken.isEmpty || !Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {
+            if listenBrainzSavedToken.isEmpty || !Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown, listOpen: lbBackfill.listPresented) {
                 CardDivider()
                 listenBrainzBackfillRow
             }
@@ -1127,10 +1127,13 @@ struct AccountLinkingTab: View {
         return parts.joined(separator: L10n.clauseSeparator)
     }
 
+    /// 「补交本机记录」那一行列在账号卡上还是规则卡上。`listOpen`:「查看…」浮层开着时留在账号卡,在浮层里删到一条不剩
+    /// 这一行也不挪走,浮层不跟着锚点一起关掉(12 章决策 167)。
     static func listenBrainzBackfillShowsOnAccountCard(
-        _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
+        _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?),
+        listOpen: Bool
     ) -> Bool {
-        shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil
+        listOpen || shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil
     }
 
     private func listenBrainzBackfillSubtitle(
@@ -1352,7 +1355,7 @@ struct AccountLinkingTab: View {
             } else {
                 listenBrainzSubmitToggleRow
                 // 有待补交、正在补交或刚补交完时也列在这里(同 Last.fm 资料卡的待补交那一行):暂停提交再打开后不用翻到「规则」段。
-                if Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {
+                if Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown, listOpen: lbBackfill.listPresented) {
                     CardDivider()
                     listenBrainzBackfillRow
                 }

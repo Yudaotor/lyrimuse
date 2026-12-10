@@ -100,13 +100,13 @@ func runListenBrainzRulesTests() {
                 "规则卡: 第一行是卡头「提交规则」(同 Last.fm「Scrobble 规则」)")
     // 账号卡里的补交行:有待补交、正在补交、刚补交完都列(同 Last.fm 资料卡),只在连着账号时。
     let accountFields = sourceBody("private var listenBrainzFields: some View", in: tab)
-    expectEqual(sourceHas(accountFields, "listenBrainzSubmitToggleRow\nif Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {\nCardDivider()\nlistenBrainzBackfillRow\n}")
+    expectEqual(sourceHas(accountFields, "listenBrainzSubmitToggleRow\nif Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown, listOpen: lbBackfill.listPresented) {\nCardDivider()\nlistenBrainzBackfillRow\n}")
                 && sourceHas(accountFields, ".settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }")
                 && sourceHas(sourceBody("static func listenBrainzBackfillShowsOnAccountCard(", in: tab),
-                             "shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil"), true,
-                "账号卡: 有待补交时看得到补交那一行")
+                             "listOpen || shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil"), true,
+                "账号卡: 有待补交时看得到补交那一行;「查看…」浮层开着时留在账号卡,浮层里删空不挪走、浮层不关")
     expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
-                          "if listenBrainzSavedToken.isEmpty || !Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown) {\nCardDivider()\nlistenBrainzBackfillRow\n}"), true,
+                          "if listenBrainzSavedToken.isEmpty || !Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown, listOpen: lbBackfill.listPresented) {\nCardDivider()\nlistenBrainzBackfillRow\n}"), true,
                 "规则卡: 账号卡已列补交时不重复,没有待补交时补交行留在规则卡")
     expectEqual(sourceHas(tab, "L10n.t(\"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交\")")
                 && !sourceHas(tab, "重新连接后自动补交"), true,
