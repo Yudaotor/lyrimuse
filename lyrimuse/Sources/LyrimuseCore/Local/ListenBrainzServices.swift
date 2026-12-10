@@ -58,6 +58,12 @@ public enum ListenBrainzServicesPreview: String, CaseIterable, Sendable {
     public var services: Set<String> { self == .linked ? [ListenBrainzServices.spotify] : [] }
 }
 
+/// 待补交清单在哪一页:Last.fm 页卡片里的,或 ListenBrainz 页「查看…」浮层里的(`debug/pending-listen?page=…`)。
+public enum PendingListenPage: String, Equatable, Sendable {
+    case lastfm
+    case listenbrainz
+}
+
 /// `debug/listenbrainz-backfill?state=pending&count=12|running|done|aborted` 盖上的「补交本机记录」状态(只改 App 内存,不跑引擎);
 /// `aborted` = 补交完一部分、有拒收、中途中断还剩几次;`auto` 交还(nil)。
 public enum ListenBrainzBackfillPreview: Equatable, Sendable {

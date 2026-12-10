@@ -128,11 +128,30 @@ func lbRetryMeta(meta lbTrackMeta) lbTrackMeta {
 	return meta
 }
 
+// dropLBRetryTimestamps 把这些收听时刻从待重发队列里拿掉(dismiss-listen、delete-listen 用),返回拿掉几条。
+// 常驻进程这一轮已经读进内存的那几条由 processLBRetry 交之前核对 "bd" 挡住。
+func dropLBRetryTimestamps(drop map[int64]bool) int {
+	lbRetryMu.Lock()
+	defer lbRetryMu.Unlock()
+	items := loadLBRetryLocked()
+	kept := items[:0]
+	for _, it := range items {
+		if !drop[it.ListenedAt] {
+			kept = append(kept, it)
+		}
+	}
+	removed := len(items) - len(kept)
+	if removed > 0 {
+		saveLBRetryLocked(kept)
+	}
+	return removed
+}
+
 // lbRetrySubmitter 是重发时用的提交函数(生产是 lbClient.submit,测试注入假的)。
 type lbRetrySubmitter func(ctx context.Context, listenedAt int64, meta lbTrackMeta) error
 
 // processLBRetry 按入队顺序重发一轮:成功或被 LB 明确拒收(4xx,重发多少次都一样)就移出,
-// 瞬时失败就停下、留到下一轮。返回这一轮送达的条数。
+// 瞬时失败就停下、留到下一轮。用户在 ListenBrainz 待补清单里删掉的("bd")不交、移出。返回这一轮送达的条数。
 func processLBRetry(ctx context.Context, submit lbRetrySubmitter) int {
 	lbRetryMu.Lock()
 	items := loadLBRetryLocked()
@@ -140,11 +159,17 @@ func processLBRetry(ctx context.Context, submit lbRetrySubmitter) int {
 	if len(items) == 0 {
 		return 0
 	}
+	dismissed := foldListenLog(readListenLog()).lbDismissed
 	done := map[string]bool{}
 	sent := 0
 	for _, it := range items {
 		if ctx.Err() != nil {
 			break
+		}
+		if dismissed[it.ListenedAt] {
+			done[it.key()] = true
+			log.Printf("lb retry: dropping %q - %q, removed from the ListenBrainz backfill list", it.Meta.ArtistName, it.Meta.TrackName)
+			continue
 		}
 		err := submit(ctx, it.ListenedAt, it.Meta)
 		if err == nil {

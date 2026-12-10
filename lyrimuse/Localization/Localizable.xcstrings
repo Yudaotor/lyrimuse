@@ -22961,103 +22961,103 @@
         }
       }
     },
-    "从待补交清单中移除此条（无法撤销）" : {
+    "不再补交到 Last.fm" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus der Nachtragsliste entfernen (nicht widerrufbar)"
+            "value" : "Nicht bei Last.fm nachtragen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove this from the backfill queue (cannot be undone)"
+            "value" : "Don’t backfill to Last.fm"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quitar de la cola de envíos pendientes (no se puede deshacer)"
+            "value" : "No enviar a Last.fm"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirer de la file des envois en attente (irréversible)"
+            "value" : "Ne pas rattraper sur Last.fm"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इसे लंबित स्क्रॉबल की क़तार से हटाएँ (पहले जैसा नहीं किया जा सकता)"
+            "value" : "Last.fm पर न भेजें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rimuovi dalla coda degli invii in sospeso (irreversibile)"
+            "value" : "Non recuperare su Last.fm"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "後送信キューからこの項目を削除（取り消し不可）"
+            "value" : "Last.fm に後から送信しない"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "제출 대기열에서 이 항목 제거(실행 취소할 수 없음)"
+            "value" : "Last.fm에 추가 전송하지 않음"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remover dos scrobbles pendentes (não é possível desfazer)"
+            "value" : "Não enviar ao Last.fm"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Убрать из очереди отправки (нельзя отменить)"
+            "value" : "Не досылать в Last.fm"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เอารายการนี้ออกจากรายการรอส่งย้อนหลัง (เลิกทำไม่ได้)"
+            "value" : "ไม่ส่งย้อนหลังไปยัง Last.fm"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bunu bekleyenler listesinden sil (geri alınamaz)"
+            "value" : "Last.fm’e sonradan gönderme"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вилучити з черги на відправлення (не можна скасувати)"
+            "value" : "Не досилати в Last.fm"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xóa mục này khỏi hàng chờ gửi bù (không thể hoàn tác)"
+            "value" : "Không gửi bù lên Last.fm"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从待补交清单中移除此条（无法撤销）"
+            "value" : "不再补交到 Last.fm"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從待補交清單中移除此筆（無法復原）"
+            "value" : "不再補交到 Last.fm"
           }
         }
       }
@@ -366649,6 +366649,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟"
+          }
+        }
+      }
+    },
+    "不再补交到 ListenBrainz" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht bei ListenBrainz nachtragen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t backfill to ListenBrainz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No enviar a ListenBrainz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas rattraper sur ListenBrainz"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz पर न भेजें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non recuperare su ListenBrainz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz に後から送信しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz에 추가 전송하지 않음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não enviar ao ListenBrainz"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не досылать в ListenBrainz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ส่งย้อนหลังไปยัง ListenBrainz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz’e sonradan gönderme"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не досилати в ListenBrainz"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không gửi bù lên ListenBrainz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再补交到 ListenBrainz"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再補交到 ListenBrainz"
           }
         }
       }

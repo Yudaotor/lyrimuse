@@ -101,6 +101,8 @@ final class ListenBrainzBackfillService: ObservableObject {
     /// 子命令写进度的文件(lbbackfillcli.go 的 lbBackfillProgressPath,两边必须一致),跑完它自己删。
     static let progressURL = LyrimusePaths.configFile("lyrimuse-lb-backfill-progress.json")
     private static let subcommand = "backfill-listenbrainz"
+    /// 盖着调试待补时「查看…」浮层最多列几条造出来的。
+    private static let debugListLimit = 1000
 
     private var refreshQueued = false
     private var countedLogAt: Date?
@@ -153,14 +155,55 @@ final class ListenBrainzBackfillService: ObservableObject {
     }
 
     /// 读一次待补清单(空跑加 `-list`,不发请求)给「查看…」浮层。不占 busy:跟重数、补交各跑各的子进程,只读日志。
+    /// 盖着 `debug/listenbrainz-backfill?state=pending` 时列造出来的那几条(歌手 `Lyrimuse测试`),不跑引擎。
     func loadList() {
         listedItems = nil
         listFailed = false
+        if case .pending(let count)? = debugPreview {
+            let now = Int64(Date().timeIntervalSince1970)
+            listedItems = (0..<min(count, Self.debugListLimit)).map {
+                Outcome.Item(uts: now - Int64($0 + 1) * 600, artist: "Lyrimuse测试", title: "Debug \($0 + 1)", album: nil, player: nil)
+            }
+            return
+        }
         Task { @MainActor in
             let out = await Self.run(dryRun: true, list: true, server: nil)
             listedItems = out.map { ($0.items ?? []).reversed() }
             listFailed = (out == nil)
         }
+    }
+
+    /// 从 ListenBrainz 的待补里拿掉一条(引擎 `dismiss-listen -service listenbrainz`),Last.fm 那边的待补不动。删完重读清单和条数。
+    /// 盖着 `debug/listenbrainz-backfill?state=pending` 时只从造出来的清单里拿掉、条数减一,不碰引擎。
+    func deleteListen(uts: Int64) {
+        if case .pending(let count)? = debugPreview {
+            listedItems?.removeAll { $0.uts == uts }
+            debugPreview = .pending(count: max(count - 1, 0))
+            return
+        }
+        guard !busy else { return }
+        busy = true
+        Task { @MainActor in
+            let ok = await ScrobbleBackfillService.runDismiss(service: "listenbrainz", uts: uts)
+            // 不管成没成都按磁盘重读:界面显示的是日志里的真实状态,不是以为删掉之后的样子。
+            refreshQueued = false
+            let out = await Self.run(dryRun: true, list: true, server: nil)
+            if let out {
+                pending = out
+                listedItems = (out.items ?? []).reversed()
+            }
+            finishBusy()
+            logger.notice("dismiss listen listenbrainz uts=\(uts, privacy: .public) ok=\(ok, privacy: .public)")
+        }
+    }
+
+    /// `debug/pending-listen?page=listenbrainz&delete=N`:「查看…」浮层第 N 行(0 起,从新到旧)走删除按钮。浮层没读出清单时不动。
+    func debugDelete(index: Int) {
+        guard let items = listedItems, items.indices.contains(index) else {
+            logger.notice("debug pending delete listenbrainz index=\(index, privacy: .public) out of range")
+            return
+        }
+        deleteListen(uts: items[index].uts)
     }
 
     /// 真补交。完成后重数一次;收下了就让 ListenBrainz 统计强刷。

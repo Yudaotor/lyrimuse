@@ -1298,6 +1298,15 @@ func runDeepLinkTests() {
                     [.debug(.listenBrainzBackfillList(true)), .debug(.listenBrainzBackfillList(false))],
                     "debug: 补交本机记录的「查看…」浮层开 / 关")
         expectEqual(link("lyrimuse://debug/listenbrainz-backfill?list=maybe") == nil, true, "debug: 浮层开关认不出不认")
+        expectEqual([link("lyrimuse://debug/pending-listen?reveal=1"), link("lyrimuse://debug/pending-listen?reveal=0"),
+                     link("lyrimuse://debug/pending-listen?page=lastfm&delete=0"), link("lyrimuse://debug/pending-listen?page=ListenBrainz&delete=3")],
+                    [.debug(.pendingListenReveal(true)), .debug(.pendingListenReveal(false)),
+                     .debug(.pendingListenDelete(page: .lastfm, index: 0)), .debug(.pendingListenDelete(page: .listenbrainz, index: 3))],
+                    "debug: 待补交清单删除按钮常亮 / 交还,按页、行号删")
+        expectEqual([link("lyrimuse://debug/pending-listen"), link("lyrimuse://debug/pending-listen?reveal=maybe"),
+                     link("lyrimuse://debug/pending-listen?page=spotify&delete=0"), link("lyrimuse://debug/pending-listen?page=lastfm"),
+                     link("lyrimuse://debug/pending-listen?page=lastfm&delete=-1")].allSatisfy { $0 == nil },
+                    true, "debug: 待补交清单删除不带参数、开关认不出、页名不认、没行号、负数都不认")
         expectEqual(link("lyrimuse://debug/listenbrainz-backfill?state=pending") == nil
                     && link("lyrimuse://debug/listenbrainz-backfill?state=pending&count=-1") == nil
                     && link("lyrimuse://debug/listenbrainz-backfill?state=pending&count=100001") == nil
@@ -2124,6 +2133,8 @@ func runDeepLinkTests() {
             .debug(.listenBrainzBackfill(.running)), .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(.aborted)),
             .debug(.listenBrainzBackfill(nil)), .debug(.listenBrainzBackfillRun),
             .debug(.listenBrainzBackfillList(true)), .debug(.listenBrainzBackfillList(false)),
+            .debug(.pendingListenReveal(true)), .debug(.pendingListenReveal(false)),
+            .debug(.pendingListenDelete(page: .lastfm, index: 0)), .debug(.pendingListenDelete(page: .listenbrainz, index: 2)),
             .debug(.listenBrainzRebuildTiming(confirm: 60, interval: 0)), .debug(.listenBrainzRebuildTiming(confirm: nil, interval: nil)),
             .debug(.listenBrainzRescan(from: 1_700_000_000, to: 1_700_086_400)),
             .debug(.listenBrainzServices(.linked)), .debug(.listenBrainzServices(.unlinked)), .debug(.listenBrainzServices(nil)),

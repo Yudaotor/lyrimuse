@@ -185,7 +185,7 @@ const (
 // backfillWanted:这条收听此刻该不该补交(不看隔离,隔离由调用方各自判)。pendingBackfillListens 和
 // releaseUnverifiableBatch 共用,两处口径必须一致。queued 是常驻进程重发队列里的时间戳。
 func backfillWanted(f listenLogFold, l listenLogLine, user string, cutoff int64, queued map[int64]bool) backfillWantVerdict {
-	if f.submitted[l.UTS] || queued[l.UTS] {
+	if f.submitted[l.UTS] || queued[l.UTS] || f.lfmDismissed[l.UTS] {
 		return backfillSkip
 	}
 	if l.U != "" && !strings.EqualFold(l.U, user) {
@@ -217,6 +217,9 @@ type listenLogFold struct {
 	lbDone     map[int64]bool
 	lbRejected map[int64]bool
 	lbNotDue   map[int64]bool
+	// lfmDismissed / lbDismissed:用户在 Last.fm / ListenBrainz 的待补清单里删掉的("sd" / "bd" 行),只挡那一边。
+	lfmDismissed map[int64]bool
+	lbDismissed  map[int64]bool
 }
 
 func foldListenLog(lines []listenLogLine) listenLogFold {
@@ -230,6 +233,8 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 		lbDone:        map[int64]bool{},
 		lbRejected:    map[int64]bool{},
 		lbNotDue:      map[int64]bool{},
+		lfmDismissed:  map[int64]bool{},
+		lbDismissed:   map[int64]bool{},
 	}
 	for _, l := range lines {
 		if l.UTS <= 0 {
@@ -279,6 +284,10 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 			f.lbRejected[l.UTS] = true
 		case "bn":
 			f.lbNotDue[l.UTS] = true
+		case listenDismissLastfm:
+			f.lfmDismissed[l.UTS] = true
+		case listenDismissListenBrainz:
+			f.lbDismissed[l.UTS] = true
 		}
 	}
 	return f

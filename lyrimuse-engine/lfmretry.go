@@ -77,8 +77,8 @@ func loadLfmRetryLocked() []lfmRetryItem {
 	return items
 }
 
-// dropLfmRetryTimestamps 把这些时间戳从重发队列里拿掉(delete-listen 用:用户在待补清单里删掉的收听,
-// 不能再被后台重发交上去)。返回拿掉几条。常驻进程那边的重发在交之前还会再核一次收听日志(见 lfmRetryHooks.logged),
+// dropLfmRetryTimestamps 把这些时间戳从重发队列里拿掉(dismiss-listen、delete-listen 用:删掉的收听不能再被后台重发交上去)。
+// 返回拿掉几条。常驻进程那边的重发在交之前还会再核一次收听日志(lfmRetryHooks 的 handled、logged),
 // 两道一起挡住「这边刚删、那边这一轮已经读进内存」的窗口。
 func dropLfmRetryTimestamps(drop map[int64]bool) int {
 	lfmRetryMu.Lock()
@@ -177,15 +177,15 @@ type lfmRetrySubmitter func(ctx context.Context, it lfmRetryItem) error
 
 // lfmRetryHooks 是重发一轮要碰的收听日志操作,测试换成假的。
 type lfmRetryHooks struct {
-	// handled:这个时间戳在收听日志里已经有回执,或者还隔离着(按 foldListenLog 折叠:"r" 解除过的不算)。
+	// handled:这个时间戳在收听日志里已经有回执、还隔离着(按 foldListenLog 折叠:"r" 解除过的不算),或用户在 Last.fm 待补清单里
+	// 删掉了它("sd",dismiss-listen 撤队列之前这一轮已经读进内存的那条靠这里挡)。
 	handled func() map[int64]bool
 	// submitted:重发成功,写回执(markBackfilledChecked)。返回写盘错误。
 	submitted func(ts int64) error
 	// quarantine:重发时撞上「不确定有没有写进去」,隔离(markQuarantined),等隔离够久再核对。
 	quarantine func(ts int64)
 	// logged:收听日志里还留着收听行("l")的时间戳;第二个返回值 = 收听日志在用。为 nil 时不查(单测)。
-	// 进队列的每一条都先经 recordFailedMirror 写过 "l",这一行不在了只能是用户在待补清单里删掉了它
-	// (delete-listen 按整个时间戳删)—— 那条就不该再交上去。
+	// 进队列的每一条都先经 recordFailedMirror 写过 "l",这一行不在了只能是被 delete-listen 按整个时间戳删掉了 —— 那条就不该再交上去。
 	logged func() (map[int64]bool, bool)
 }
 
@@ -194,11 +194,14 @@ func defaultLfmRetryHooks(user string) lfmRetryHooks {
 	return lfmRetryHooks{
 		handled: func() map[int64]bool {
 			f := foldListenLog(readListenLog())
-			out := make(map[int64]bool, len(f.submitted)+len(f.quarantined))
+			out := make(map[int64]bool, len(f.submitted)+len(f.quarantined)+len(f.lfmDismissed))
 			for uts := range f.submitted {
 				out[uts] = true
 			}
 			for uts := range f.quarantined {
+				out[uts] = true
+			}
+			for uts := range f.lfmDismissed {
 				out[uts] = true
 			}
 			return out

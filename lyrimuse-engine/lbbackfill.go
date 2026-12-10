@@ -125,7 +125,7 @@ func clearLBBackfillProgress() {
 
 // lbBackfillWanted:这一行收听要不要补交到 ListenBrainz(不看待重发队列和留档,那两样由调用方查)。
 func lbBackfillWanted(f listenLogFold, l listenLogLine) bool {
-	if f.lbDone[l.UTS] || f.lbRejected[l.UTS] || f.lbNotDue[l.UTS] {
+	if f.lbDone[l.UTS] || f.lbRejected[l.UTS] || f.lbNotDue[l.UTS] || f.lbDismissed[l.UTS] {
 		return false
 	}
 	if isTestTrack(l.AR, l.TI) {

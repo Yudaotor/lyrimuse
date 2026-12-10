@@ -425,6 +425,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case listenBrainzBackfillRun
         /// 「补交本机记录」那一行的「查看…」浮层开 / 关(`debug/listenbrainz-backfill?list=1|0`),开时空跑读一次清单,不发请求。
         case listenBrainzBackfillList(Bool)
+        /// 待补交清单每行的删除按钮不用悬停也显示(`debug/pending-listen?reveal=1|0`),两页一起。只改 App 内存。
+        case pendingListenReveal(Bool)
+        /// 待补交清单第 `index` 行(0 起,按界面上的顺序)走删除按钮(`debug/pending-listen?page=lastfm|listenbrainz&delete=0`),
+        /// ListenBrainz 那页要「查看…」浮层读出了清单。跟点按钮同一条路:盖着 `debug/lastfm-backfill` / `debug/listenbrainz-backfill?state=pending`
+        /// 时只从造出来的清单里拿掉,否则真写收听日志(从那一边的待补里拿掉)。
+        case pendingListenDelete(page: PendingListenPage, index: Int)
         /// 收听历史自动重建的两次观测间隔、两次重建间隔改成几秒(`debug/listenbrainz-rebuild?confirm=<秒>&interval=<秒>`,
         /// `off=1` = 交还,两个都 nil)。只在 `debug/listenbrainz-server` 换上了本机假服务器时生效。
         case listenBrainzRebuildTiming(confirm: Int?, interval: Int?)
@@ -1857,6 +1863,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else {
                 return nil
             }
+        case ("debug", "/pending-listen"):
+            if let raw = value("reveal") {
+                guard let on = Self.parseBool(raw) else { return nil }
+                self = .debug(.pendingListenReveal(on))
+                break
+            }
+            guard let page = value("page").flatMap({ PendingListenPage(rawValue: $0.lowercased()) }),
+                  let index = value("delete").flatMap({ Int($0) }), index >= 0 else { return nil }
+            self = .debug(.pendingListenDelete(page: page, index: index))
         case ("debug", "/listenbrainz-delete"):
             guard let index = value("index").flatMap({ Int($0) }), index >= 0 else { return nil }
             self = .debug(.listenBrainzDelete(index: index, confirm: value("confirm").flatMap(Self.parseBool) ?? false))
@@ -2856,6 +2871,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .listenBrainzLove(preview):
                 components.path = "/listenbrainz-love"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]
+            case let .pendingListenReveal(on):
+                components.path = "/pending-listen"
+                components.queryItems = [URLQueryItem(name: "reveal", value: on ? "1" : "0")]
+            case let .pendingListenDelete(page, index):
+                components.path = "/pending-listen"
+                components.queryItems = [URLQueryItem(name: "page", value: page.rawValue), URLQueryItem(name: "delete", value: String(index))]
             case let .listenBrainzDelete(index, confirm):
                 components.path = "/listenbrainz-delete"
                 components.queryItems = [URLQueryItem(name: "index", value: String(index))]

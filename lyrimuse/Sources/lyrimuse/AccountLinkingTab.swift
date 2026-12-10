@@ -1088,14 +1088,17 @@ struct AccountLinkingTab: View {
                            trailingWrapsBelow: true, subtitleKeepsLine: true) {
             if shown.running {
                 ProgressView().controlSize(.small)
-            } else if let n = shown.pending, n > 0 {
+            } else if let n = shown.pending, n > 0 || lbBackfill.listPresented {
+                // 浮层开着时「查看…」留着:在浮层里删到一条不剩,浮层停在空状态,不跟着按钮一起消失。
                 HStack(spacing: 6) {
                     Button(L10n.t("查看…")) { lbBackfill.listPresented = true }
                         .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) {
                             ListenBrainzBackfillListView(service: lbBackfill)
                         }
-                    Button(L10n.t("补交")) { lbBackfill.runBackfill() }
-                        .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)
+                    if n > 0 {
+                        Button(L10n.t("补交")) { lbBackfill.runBackfill() }
+                            .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)
+                    }
                 }
                 .settingsGlassButtons()
                 .buttonBorderShape(.capsule)
@@ -3490,8 +3493,8 @@ struct AccountLinkingTab: View {
     }
 }
 
-/// ListenBrainz「补交本机记录」的「查看…」浮层:只读列出待补的收听(从新到旧),不能删。
-/// 删的是两边共用的本机收听日志,会连带改掉 Last.fm 的待补,所以这里只看不删(12 章决策 138)。
+/// ListenBrainz「补交本机记录」的「查看…」浮层:列出待补的收听(从新到旧),每行能删。删只从 ListenBrainz 的待补里拿掉,
+/// Last.fm 那边的待补不动(PendingListenDeleteButton)。
 private struct ListenBrainzBackfillListView: View {
     @ObservedObject var service: ListenBrainzBackfillService
 
@@ -3505,8 +3508,10 @@ private struct ListenBrainzBackfillListView: View {
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                                ListenBrainzBackfillListRow(item: item)
+                            ForEach(items, id: \.uts) { item in
+                                ListenBrainzBackfillListRow(item: item, busy: service.busy) {
+                                    service.deleteListen(uts: item.uts)
+                                }
                             }
                         }
                     }
@@ -3524,9 +3529,12 @@ private struct ListenBrainzBackfillListView: View {
     }
 }
 
-/// 待补清单的一行:封面(`PendingListenCovers`)、歌名、歌手 · 播放器、收听时刻。
+/// 待补清单的一行:封面(`PendingListenCovers`)、歌名、歌手 · 播放器、收听时刻、删除。悬停状态是这一行自己的(同 PendingListenRow)。
 private struct ListenBrainzBackfillListRow: View {
     let item: ListenBrainzBackfillService.Outcome.Item
+    let busy: Bool
+    let onDelete: () -> Void
+    @State private var isHovered = false
     @ObservedObject private var covers = PendingListenCovers.shared
 
     var body: some View {
@@ -3558,9 +3566,58 @@ private struct ListenBrainzBackfillListRow: View {
                 .font(.system(size: 10.5))
                 .foregroundStyle(.tertiary)
                 .monospacedDigit()
+            PendingListenDeleteButton(rowHovered: isHovered, busy: busy, help: L10n.t("不再补交到 ListenBrainz"), action: onDelete)
         }
         .padding(.vertical, 5)
+        .contentShape(Rectangle())
+        .onHover { inside in isHovered = inside }
+        .pendingListenDeleteMenu(busy: busy, action: onDelete)
     }
+}
+
+/// 待补交清单(Last.fm 页卡片里的、ListenBrainz「查看…」浮层里的)每行末尾的删除:悬停这一行才出现。
+/// 删只从这一页那个服务的待补里拿掉(引擎 dismiss-listen),另一边的待补和本机记录都在,12 章决策 167。
+private struct PendingListenDeleteButton: View {
+    let rowHovered: Bool
+    let busy: Bool
+    let help: String
+    let action: () -> Void
+    @ObservedObject private var reveal = PendingListenDeleteReveal.shared
+
+    var body: some View {
+        let shown = rowHovered || reveal.on
+        Button(action: action) {
+            Image(systemName: "xmark.circle.fill")
+                .foregroundStyle(.tertiary)
+        }
+        .buttonStyle(.plain)
+        .font(.caption)
+        // 槽位常驻、只改 opacity:按钮跟着 hover 出现/消失的话,整行会跟着变宽
+        // 变窄,鼠标扫过清单时每一行都在抖。
+        .opacity(shown ? 1 : 0)
+        // 藏起来的时候必须同时不接受点击 —— 否则清单右侧会有一条看不见却挡手
+        // 的区域。
+        .allowsHitTesting(shown && !busy)
+        .help(help)
+    }
+}
+
+private extension View {
+    /// 待补交清单一行的右键菜单:「删除」,跟行末的删除按钮同一个动作。
+    func pendingListenDeleteMenu(busy: Bool, action: @escaping () -> Void) -> some View {
+        contextMenu {
+            Button(L10n.t("删除"), role: .destructive, action: action)
+                .disabled(busy)
+        }
+    }
+}
+
+/// `debug/pending-listen?reveal=1`:待补交清单每行的删除按钮不用悬停也显示(截图用),只在内存里。
+@MainActor
+final class PendingListenDeleteReveal: ObservableObject {
+    static let shared = PendingListenDeleteReveal()
+    @Published var on = false
+    private init() {}
 }
 
 // 「待补提交」清单里的一行,从 AccountLinkingTab.pendingListensRow 拆出来——独立成
@@ -3609,23 +3666,12 @@ private struct PendingListenRow: View {
                 .font(.system(size: 10.5))
                 .foregroundStyle(.tertiary)
                 .monospacedDigit()
-            // 槽位常驻、只改 opacity:按钮跟着 hover 出现/消失的话,整行会跟着变宽
-            // 变窄,鼠标扫过清单时每一行都在抖。
-            Button(action: onDelete) {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.tertiary)
-            }
-            .buttonStyle(.plain)
-            .font(.caption)
-            .opacity(isHovered ? 1 : 0)
-            // 藏起来的时候必须同时不接受点击 —— 否则清单右侧会有一条看不见却挡手
-            // 的区域。
-            .allowsHitTesting(isHovered && !busy)
-            .help(L10n.t("从待补交清单中移除此条（无法撤销）"))
+            PendingListenDeleteButton(rowHovered: isHovered, busy: busy, help: L10n.t("不再补交到 Last.fm"), action: onDelete)
         }
         .padding(.vertical, 5)
         .contentShape(Rectangle())
         .onHover { inside in isHovered = inside }
+        .pendingListenDeleteMenu(busy: busy, action: onDelete)
     }
 }
 

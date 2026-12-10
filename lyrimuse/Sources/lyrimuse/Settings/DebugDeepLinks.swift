@@ -939,6 +939,15 @@ enum DebugDeepLinks {
         case let .listenBrainzBackfillList(on):
             ListenBrainzBackfillService.shared.listPresented = on
             logger.notice("debug listenbrainz backfill list=\(on, privacy: .public)")
+        case let .pendingListenReveal(on):
+            PendingListenDeleteReveal.shared.on = on
+            logger.notice("debug pending listen reveal=\(on, privacy: .public)")
+        case let .pendingListenDelete(page, index):
+            switch page {
+            case .lastfm: ScrobbleBackfillService.shared.debugDelete(index: index)
+            case .listenbrainz: ListenBrainzBackfillService.shared.debugDelete(index: index)
+            }
+            logger.notice("debug pending listen delete page=\(page.rawValue, privacy: .public) index=\(index, privacy: .public)")
         case let .listenBrainzRebuildTiming(confirm, interval):
             ListenBrainzStatsService.shared.history.setDebugRebuildTiming(confirm: confirm.map(Int64.init), interval: interval.map(Int64.init))
             logger.notice("debug listenbrainz rebuild timing confirm=\(confirm ?? -1, privacy: .public) interval=\(interval ?? -1, privacy: .public)")
@@ -1723,6 +1732,7 @@ enum DebugDeepLinks {
         MenuBarStatusItem.shared.closeInvisiblePanel()
         MenuBarPanelDebugState.forcesUnavailable = false
         MenuBarPanelDebugState.appearance = nil
+        PendingListenDeleteReveal.shared.on = false
         guard let saved else {
             logger.notice("debug restore: no checkpoint")
             return

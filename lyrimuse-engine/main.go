@@ -159,10 +159,15 @@ func main() {
 		runSyncListensCLI(os.Args[2:])
 		return
 	}
-	// `lyrimuse-engine delete-listen -uts <秒>`:从本地收听日志里删掉指定记录(见
-	// deletelistencli.go)。给"本地已记录 N 首"那个清单上的删除按钮用。
+	// `lyrimuse-engine delete-listen -uts <秒>`:从本地收听日志里整条删掉指定记录(见 deletelistencli.go),命令行手工用。
 	if len(os.Args) > 1 && os.Args[1] == "delete-listen" {
 		runDeleteListenCLI(os.Args[2:])
+		return
+	}
+	// `lyrimuse-engine dismiss-listen -service lastfm|listenbrainz -uts <秒>`:待补清单上的删除,只对那一边生效
+	// (见 dismisslistencli.go)。
+	if len(os.Args) > 1 && os.Args[1] == "dismiss-listen" {
+		runDismissListenCLI(os.Args[2:])
 		return
 	}
 	// `lyrimuse-engine healthcheck [-json] [-local-only] [-probe-timeout 10s]`:一次性诊断"歌词为什么不出来"

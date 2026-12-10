@@ -429,6 +429,8 @@
 "不再仅限播放和搜索歌词时使用" = "Não se limita mais à reprodução e à busca de letras";
 "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "As reproduções não serão mais enviadas ao ListenBrainz. As que ainda não foram enviadas ficam neste Mac e podem ser enviadas depois que você reconectar";
 "不再悬停显示播放控制" = "Não mostrar controles ao passar o ponteiro";
+"不再补交到 Last.fm" = "Não enviar ao Last.fm";
+"不再补交到 ListenBrainz" = "Não enviar ao ListenBrainz";
 "不分组" = "Sem agrupar";
 "不可用" = "Excluídos";
 "不可用：%@" = "Inutilizável: %@";
@@ -588,7 +590,6 @@
 "从左侧选择一首歌曲" = "Selecione uma música à esquerda";
 "从左到右" = "Da esquerda para a direita";
 "从应用程序中选择…" = "Escolher em Aplicativos…";
-"从待补交清单中移除此条（无法撤销）" = "Remover dos scrobbles pendentes (não é possível desfazer)";
 "从文件导入 · %@ 行" = "Importada de arquivo · %@ linhas";
 "从文件导入 · %@ 行#one" = "Importada de arquivo · %@ linha";
 "从文件导入…" = "Importar de arquivo…";

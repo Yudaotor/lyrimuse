@@ -217,14 +217,26 @@ func runListenBrainzRulesTests() {
     expectEqual(sourceHas(backfillRow, "trailingWrapsBelow: true, subtitleKeepsLine: true) {"), true,
                 "补交本机记录: 「查看…」「补交」跟带日期的副标题排不下一行时挪到副标题下面,副标题不折出一小截日期")
     let backfillList = sourceBody("private struct ListenBrainzBackfillListView: View {", in: tab)
+    let pendingRowForDelete = sourceBody("private struct PendingListenRow: View {", in: tab)
     let backfillListRow = sourceBody("private struct ListenBrainzBackfillListRow: View {", in: tab)
     expectEqual(sourceHas(backfillRow, #"Button(L10n.t("查看…")) { lbBackfill.listPresented = true } .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) { ListenBrainzBackfillListView(service: lbBackfill) }"#)
                 && sourceHas(sourceBody("func loadList() {", in: backfill), "let out = await Self.run(dryRun: true, list: true, server: nil)")
                 && sourceHas(backfill, #"if dryRun, list { args.append("-list") }"#)
                 && sourceHas(backfillListRow, "item.player.map(SongVersionsSheet.playerDisplayName)")
-                && sourceHas(backfillListRow, "AccountLinkingTab.listenTimeText(item.uts)")
-                && !(backfillList + backfillListRow).contains("Button") && !(backfillList + backfillListRow).contains("delete"), true,
-                "补交: 「查看…」浮层空跑加 -list 读清单,只读列出时刻、歌手、歌名、播放器,没有删除")
+                && sourceHas(backfillListRow, "AccountLinkingTab.listenTimeText(item.uts)"), true,
+                "补交: 「查看…」浮层空跑加 -list 读清单,列出时刻、歌手、歌名、播放器")
+    let lastfmBackfill = app("lyrimuse/Settings/ScrobbleBackfillService.swift")
+    let dismissCLI = engine("dismisslistencli.go")
+    expectEqual(sourceHas(backfillList, "ListenBrainzBackfillListRow(item: item, busy: service.busy) { service.deleteListen(uts: item.uts) }")
+                && sourceHas(backfillListRow, #"PendingListenDeleteButton(rowHovered: isHovered, busy: busy, help: L10n.t("不再补交到 ListenBrainz"), action: onDelete)"#)
+                && sourceHas(pendingRowForDelete, #"PendingListenDeleteButton(rowHovered: isHovered, busy: busy, help: L10n.t("不再补交到 Last.fm"), action: onDelete)"#)
+                && [backfillListRow, pendingRowForDelete].allSatisfy { sourceHas($0, ".pendingListenDeleteMenu(busy: busy, action: onDelete)") }
+                && sourceHas(sourceBody("func deleteListen(uts: Int64) {", in: backfill), #"await ScrobbleBackfillService.runDismiss(service: "listenbrainz", uts: uts)"#)
+                && sourceHas(sourceBody("func deleteListen(uts: Int64) {", in: lastfmBackfill), #"await Self.runDismiss(service: "lastfm", uts: uts)"#)
+                && sourceHas(lastfmBackfill, #"path, ["dismiss-listen", "-service", service, "-uts", String(uts)], timeout: 15,"#)
+                && sourceHas(dismissCLI, #"dismissServiceLastfm       = "lastfm""#) && sourceHas(dismissCLI, #"dismissServiceListenBrainz = "listenbrainz""#)
+                && !lastfmBackfill.contains("\"delete-listen\""), true,
+                "待补删除: 两页每行悬停出删除、右键「删除」,各自只从这一边的待补里拿掉(引擎 dismiss-listen -service 两个值两边一致,App 不再整条删)")
     let pendingCovers = app("lyrimuse/Settings/PendingListenCovers.swift")
     let pendingRow = sourceBody("private struct PendingListenRow: View {", in: tab)
     let pendingPanel = app("lyrimuse/UI/RecentListensPanel.swift").components(separatedBy: "struct PendingListensPanel: View {").dropFirst().joined()

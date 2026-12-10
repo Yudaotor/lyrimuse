@@ -391,6 +391,8 @@
 "不再仅限播放和搜索歌词时使用" = "Artık yalnızca çalma ve şarkı sözü aramayla sınırlı değil";
 "不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交" = "Dinlemeler artık ListenBrainz’e gönderilmeyecek. Henüz gönderilmeyenler bu Mac’te kalır ve yeniden bağlandıktan sonra sonradan gönderilebilir";
 "不再悬停显示播放控制" = "Üzerine Gelince Denetimleri Gösterme";
+"不再补交到 Last.fm" = "Last.fm’e sonradan gönderme";
+"不再补交到 ListenBrainz" = "ListenBrainz’e sonradan gönderme";
 "不分组" = "Gruplama Yok";
 "不可用" = "Uygun Değil";
 "不可用：%@" = "Kullanılamaz: %@";
@@ -545,7 +547,6 @@
 "从左侧选择一首歌曲" = "Soldan Bir Parça Seçin";
 "从左到右" = "Soldan Sağa";
 "从应用程序中选择…" = "Uygulamalar’dan Seç…";
-"从待补交清单中移除此条（无法撤销）" = "Bunu bekleyenler listesinden sil (geri alınamaz)";
 "从文件导入 · %@ 行" = "Dosyadan içe aktarıldı · %@ satır";
 "从文件导入…" = "Dosyadan İçe Aktar…";
 "从暂停恢复播放时展开歌词；播放中切歌不展开，手动收起后保持收起" = "Duraklatmadan sürdürüldüğünde şarkı sözlerini gösterir. Çalarken parça değişince genişlemez; daralttığınız sözler daraltılmış kalır";

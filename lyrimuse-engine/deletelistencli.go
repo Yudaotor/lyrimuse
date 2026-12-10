@@ -10,10 +10,9 @@ import (
 	"strings"
 )
 
-// `lyrimuse-engine delete-listen -uts <秒> [-uts ...]`:从本地收听日志里删掉指定的几条。
-//
-// 给"本地已记录 N 首，连接后可补提交"那个清单上的删除按钮用 —— 用户看见里面有不想补
-// 提交的条目(误记的、不想让它出现在 Last.fm 上的),得有办法拿掉。
+// `lyrimuse-engine delete-listen -uts <秒> [-uts ...]`:从本地收听日志里整条删掉指定的几条,Last.fm、ListenBrainz 两边的待补、
+// 重发队列和本机这条记录一起没了。App 不调它:待补清单上的删除只对一边生效,走 dismiss-listen(dismisslistencli.go)。
+// 留着给命令行手工清掉误记的收听。
 //
 // 为什么这件事必须由引擎做,而不是 Swift 那边直接改文件:这份 jsonl 是引擎
 // 的东西,它一边在往里**追加**(每首播完写一行),格式和折叠语义也都在这边(见 listenlog.go
@@ -54,6 +53,7 @@ func runDeleteListenCLI(args []string) {
 	// Last.fm 重发队列跟收听日志在同一个目录。删掉的收听要从队列里一并拿掉,不然凭据失效 / 限流期间听的、
 	// 同时排在队列里的那些,重新授权之后照样会被后台重发交上去 —— 而 Last.fm 上的记录几乎删不掉。
 	lfmRetryPath = filepath.Join(filepath.Dir(resolved), clientName+"-lastfm-retry.json")
+	lbRetryPath = filepath.Join(filepath.Dir(resolved), clientName+"-lb-retry.json")
 
 	deleted, remaining, err := deleteListensByUTS(utsList)
 	if err != nil {
@@ -65,6 +65,7 @@ func runDeleteListenCLI(args []string) {
 		drop[u] = true
 	}
 	dropLfmRetryTimestamps(drop)
+	dropLBRetryTimestamps(drop)
 	if *asJSON {
 		_ = json.NewEncoder(os.Stdout).Encode(struct {
 			Deleted   int `json:"deleted"`

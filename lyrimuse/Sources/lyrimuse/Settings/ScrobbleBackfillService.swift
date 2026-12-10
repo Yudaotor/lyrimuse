@@ -263,39 +263,56 @@ final class ScrobbleBackfillService: ObservableObject {
         lastRunFailed = false
     }
 
-    /// 从本地收听日志里删掉一条(按 uts)。删完顺手刷新清单。
-    ///
-    /// 走引擎的 `delete-listen` 子命令,不在这边直接改那个 jsonl:那份文件是
-    /// 引擎的,它一边还在往里追加(每首播完写一行),格式和折叠语义也都在那边。
-    /// 让 App 去读-改-写一个正在被追加的文件是在自找竞态。
+    /// 从 Last.fm 的待补里拿掉一条(按 uts),ListenBrainz 那边的待补不动。删完顺手刷新清单。
+    /// 盖着 `debug/lastfm-backfill` 时只从造出来的清单里拿掉,不碰引擎。
     func deleteListen(uts: Int64) {
+        if debugPendingCount != nil, var out = pending {
+            out.items.removeAll { $0.uts == uts }
+            out.eligible = out.items.count
+            debugPendingCount = out.items.count
+            pending = out
+            return
+        }
         guard !busy else { return }
         busy = true
         Task { @MainActor in
-            let ok = await Self.runDelete(uts: uts)
+            let ok = await Self.runDismiss(service: "lastfm", uts: uts)
             // 不管成没成都重新拉一次清单 —— 界面显示的必须是磁盘上的真实状态,
             // 而不是我们以为删掉之后的样子。
             refreshQueued = false
             setPending(await Self.run(dryRun: true))
             finishBusy()
-            logger.notice("delete listen uts=\(uts, privacy: .public) ok=\(ok, privacy: .public)")
+            logger.notice("dismiss listen lastfm uts=\(uts, privacy: .public) ok=\(ok, privacy: .public)")
         }
     }
 
-    private static func runDelete(uts: Int64) async -> Bool {
+    /// `debug/pending-listen?page=lastfm&delete=N`:清单第 N 行(0 起,界面上的顺序)走删除按钮。
+    func debugDelete(index: Int) {
+        guard let items = pending?.items, items.indices.contains(index) else {
+            logger.notice("debug pending delete lastfm index=\(index, privacy: .public) out of range")
+            return
+        }
+        deleteListen(uts: items[index].uts)
+    }
+
+    /// 引擎 `dismiss-listen`:把这次收听从 `service`(lastfm / listenbrainz)那一边的待补里拿掉,两页的待补清单共用。
+    ///
+    /// 走引擎子命令,不在这边直接改那个 jsonl:那份文件是引擎的,它一边还在往里追加(每首播完写一行),
+    /// 格式和折叠语义也都在那边。
+    static func runDismiss(service: String, uts: Int64) async -> Bool {
         let path = enginePath
         return await Task.detached(priority: .userInitiated) { () -> Bool in
             // 用 ProcessRunner:带超时,而且 stdout 会被先读空再等退出(见它的注释)。
             //
-            // **environment 必须显式传**:delete-listen 要跟 App 读的是同一份收听日志,不传就按引擎自己的
-            // 默认规则找配置目录(见 LyrimusePaths.engineEnvironment)。删错了目录的表现是 deleted:0 →
+            // **environment 必须显式传**:dismiss-listen 要跟 App 读的是同一份收听日志,不传就按引擎自己的
+            // 默认规则找配置目录(见 LyrimusePaths.engineEnvironment)。写错了目录的表现是 dismissed:0 →
             // ok=false → 列表原样重拉一遍,界面上就是"点了没反应"。
             guard let r = ProcessRunner.run(
-                path, ["delete-listen", "-uts", String(uts)], timeout: 15,
+                path, ["dismiss-listen", "-service", service, "-uts", String(uts)], timeout: 15,
                 environment: LyrimusePaths.engineProcessEnvironment()), r.succeeded
             else { return false }
-            struct Result: Decodable { let deleted: Int }
-            return (try? JSONDecoder().decode(Result.self, from: r.stdout))?.deleted ?? 0 > 0
+            struct Result: Decodable { let dismissed: Int }
+            return ((try? JSONDecoder().decode(Result.self, from: r.stdout))?.dismissed ?? 0) > 0
         }.value
     }
 
