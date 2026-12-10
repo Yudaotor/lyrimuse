@@ -431,7 +431,7 @@ final class OverlayLyricScrollView: NSView {
         // 先对齐再减出血(出血本身在整像素上):出血随字形出框变宽时,字落的像素跟没加宽时一样。
         let restingX: CGFloat
         if layoutW <= viewW {
-            let origin = restingOriginX(viewWidth: viewW, layoutWidth: layoutW) + (spec?.restingCenterShift ?? 0)
+            let origin = restingOriginX(viewWidth: viewW, layoutWidth: layoutW) + spec.restingCenterShift
             restingX = pixelAligned(min(max(0, origin), viewW - layoutW)) - bleed
         } else {
             restingX = -bleed
