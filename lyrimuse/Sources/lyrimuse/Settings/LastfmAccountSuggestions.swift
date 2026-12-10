@@ -133,6 +133,8 @@ extension String {
 }
 
 /// 一条建议的排法(仿系统设置「Apple 账户建议」里的一行):左边彩色方块图标,中间标题和一句说明,右边按钮并排、同一种样式。
+/// 按钮跟文字排一行放不下时(标题单行宽、说明至少 `detailMinWidth`,加上按钮宽超出行宽),按钮挪到说明下面、跟文字左对齐,
+/// 同 `SettingsRow(trailingWrapsBelow:)`(12 章决策 165)。
 struct LastfmSuggestionRowLayout<Actions: View>: View {
     let icon: String
     let tint: Color
@@ -140,25 +142,55 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
     let detail: String
     @ViewBuilder let actions: () -> Actions
 
+    /// 并排时说明至少留这么宽,再窄就一两个词一行。
+    static var detailMinWidth: CGFloat { 220 }
+
     var body: some View {
-        HStack(spacing: 12) {
-            iconBadge(icon, tint: tint, size: 28, cornerRadius: 7)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.keepingLastfmTermsTogether)
-                    .font(.system(size: 13))
-                Text(detail.keepingLastfmTermsTogether)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+        // 判据靠并排那一档里说明的理想宽度是固定的 detailMinWidth(只拿标题单行宽和它去比),别去掉那个 idealWidth。
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                iconBadge(icon, tint: tint, size: 28, cornerRadius: 7)
+                VStack(alignment: .leading, spacing: 2) {
+                    titleText
+                    detailText
+                        .frame(minWidth: 0, idealWidth: Self.detailMinWidth, alignment: .leading)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                buttons
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            HStack(spacing: 8) {
-                actions()
+            HStack(alignment: .top, spacing: 12) {
+                iconBadge(icon, tint: tint, size: 28, cornerRadius: 7)
+                VStack(alignment: .leading, spacing: 2) {
+                    titleText
+                    detailText
+                    buttons
+                        .padding(.top, 6)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
-            .fixedSize()
         }
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.vertical, SettingsRowMetrics.verticalPadding)
+    }
+
+    private var titleText: some View {
+        Text(title.keepingLastfmTermsTogether)
+            .font(.system(size: 13))
+    }
+
+    private var detailText: some View {
+        Text(detail.keepingLastfmTermsTogether)
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 8) {
+            actions()
+        }
+        .fixedSize()
     }
 }
 

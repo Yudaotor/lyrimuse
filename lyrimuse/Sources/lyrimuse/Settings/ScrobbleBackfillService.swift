@@ -65,6 +65,9 @@ final class ScrobbleBackfillService: ObservableObject {
             case items, eligible, accepted, ignored, skippedTooOld, quarantined, abortedReason, unverifiable, leftToCheck
         }
 
+        /// 全是默认值的一份(`setDebugPending` 造清单用)。
+        init() {}
+
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             items = try c.decodeIfPresent([Item].self, forKey: .items) ?? []
@@ -79,9 +82,29 @@ final class ScrobbleBackfillService: ObservableObject {
         }
     }
 
-    /// 空跑得到的待补条数(nil = 还没查过)。
+    /// 空跑得到的待补条数(nil = 还没查过)。`debug/lastfm-backfill` 开着时是造出来的那一份,空跑的结果不覆盖它。
     @Published private(set) var pending: Outcome? {
         didSet { pendingGeneration &+= 1 }
+    }
+    private var debugPendingCount: Int?
+
+    /// `debug/lastfm-backfill?state=pending&count=N`:待补清单当作 N 条测试曲(歌手 `Lyrimuse测试`);nil = 交还,重新空跑一次。
+    func setDebugPending(count: Int?) {
+        debugPendingCount = count
+        guard let count else {
+            refreshPending()
+            return
+        }
+        let now = Int64(Date().timeIntervalSince1970)
+        var out = Outcome()
+        out.items = (0..<count).map { Item(uts: now - Int64($0 + 1) * 600, artist: "Lyrimuse测试", title: "Debug \($0 + 1)", album: nil, dur: 200) }
+        out.eligible = count
+        pending = out
+    }
+
+    private func setPending(_ out: Outcome?) {
+        guard debugPendingCount == nil else { return }
+        pending = out
     }
     /// `pending` 换过几次。界面按它记住从这份清单派生出来的东西(排序、按天分组),不用每次 body 都比一遍整份清单。
     private(set) var pendingGeneration = 0
@@ -136,7 +159,7 @@ final class ScrobbleBackfillService: ObservableObject {
         busy = true
         Task { @MainActor in
             let out = await Self.run(dryRun: true)
-            pending = out
+            setPending(out)
             finishBusy()
         }
     }
@@ -180,7 +203,7 @@ final class ScrobbleBackfillService: ObservableObject {
             lastRun = out
             lastRunFailed = (out == nil)
             refreshQueued = false
-            pending = await Self.run(dryRun: true)
+            setPending(await Self.run(dryRun: true))
             finishBusy()
             logger.notice("""
                 backfill finished: accepted=\(out?.accepted ?? -1, privacy: .public) \
@@ -253,7 +276,7 @@ final class ScrobbleBackfillService: ObservableObject {
             // 不管成没成都重新拉一次清单 —— 界面显示的必须是磁盘上的真实状态,
             // 而不是我们以为删掉之后的样子。
             refreshQueued = false
-            pending = await Self.run(dryRun: true)
+            setPending(await Self.run(dryRun: true))
             finishBusy()
             logger.notice("delete listen uts=\(uts, privacy: .public) ok=\(ok, privacy: .public)")
         }

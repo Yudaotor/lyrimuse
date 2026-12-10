@@ -64,10 +64,7 @@ Last.fm 的规则 *"The track must be longer than 30 seconds"* 是给客户端�
 
 ## 3. 不做改写的部分
 
-两边的「原始」档，歌手名、歌名、专辑名都按播放器报的原样提交。ListenBrainz 默认的「智能」档同样不动
-歌手名和歌名，只去掉专辑名末尾的 ` - Single` / ` - EP`。（Last.fm 的「智能」「自定义」档和 ListenBrainz
-的「匹配条目」档会改名字，见 §4 和 §7c。）
-
+两边的「原始」档，歌手名、歌名、专辑名都按播放器报的原样提交。（两边的「智能」「自定义」档都会改名字，见 §4 和 §7c。）
 唯一经过的处理是**不可见字符清洗**：不换行空格和全角空格换成普通空格、删掉零宽字符和 BOM、
 连续空白折成一个、去掉首尾空白。不洗的话，一个肉眼看不见的不换行空格会在 Last.fm 上建出一个
 独立的艺人实体。
@@ -90,8 +87,7 @@ Last.fm 的规则 *"The track must be longer than 30 seconds"* 是给客户端�
 
 ## 4. 匹配模式
 
-这一节讲 Last.fm。ListenBrainz 的匹配模式是另一份，见 §7c。
-
+这一节讲 Last.fm。ListenBrainz 用同样的档位、同一套编目匹配，发出去的写法一样，见 §7c。
 设置 → Last.fm → *规则* → **匹配模式**
 （`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` 里的 `lastfm_match_mode`）：
 
@@ -206,8 +202,8 @@ Last.fm 上就会显示两个艺人。
 | `duration_ms` | 拿得到才发 |
 | `media_player`、`submission_client`、`submission_client_version`、`source` | 总是；`source` 是 `mac`，从 iPhone 转来的是 `iphone` |
 | `isrc` | 播放器报了 ISRC，或者 ISRC 核对过 |
-| `recording_mbid` | 这个 ISRC 在 MusicBrainz 里只对上一条录音时；或者「智能」「匹配条目」档查到了录音（§7c） |
-| `artist_mbids`、`release_mbid` | 「智能」「匹配条目」档查到时（§7c） |
+| `recording_mbid` | 这个 ISRC 在 MusicBrainz 里只对上一条录音时；或者「智能」「自定义」档查到了录音（§7c） |
+| `artist_mbids`、`release_mbid` | 「智能」「自定义」档查到时（§7c） |
 | `spotify_id`、`origin_url`、`music_service` | 只在这次是在 Spotify 上放的时候（客户端或网页版） |
 | `lyrics`、`lyrics_tr`、`lyrics_roma`、`lyrics_yrc` | 有缓存时：歌词原文、翻译、罗马音、逐字时间轴。一条收听最多 10 KB，超了就从这串的末尾往前丢，直到放得下 |
 | `cover_url`、`accent_color`、各平台歌曲链接（`apple_music_url`、`spotify_url` 等）、`cover_source`、`lyrics_source` | 拿得到才发。自定义歌词来源给的封面不发，自定义来源的名字只写 `plugin` |
@@ -231,9 +227,7 @@ Last.fm 上就会显示两个艺人。
 
 | 档位 | 值 | 作用 |
 |---|---|---|
-| **智能**（默认） | `smart` | 歌手名、歌名原样，专辑名去掉 ` - Single` / ` - EP`。按这组标签在 ListenBrainz 查到的录音附上 `recording_mbid` 和 `artist_mbids`，专辑名对得上时再附 `release_mbid` |
-| 匹配条目 | `match` | 在「智能」的基础上，把歌手名、歌名、专辑名换成 MusicBrainz 的写法 |
-| 原始 | `raw` | 播放器报什么交什么，不查 |
+| **智能**（默认） | `smart` | 歌手名、歌名、专辑名跟 Last.fm 的「智能」同一种写法（§4）：歌手和歌名按 Last.fm 编目条目的写法，专辑名去掉 ` - Single` / ` - EP`；没连 Last.fm 也照样查编目。按原样的标签在 ListenBrainz 查到的录音附上 `recording_mbid` 和 `artist_mbids`，专辑名对得上时再附 `release_mbid`；歌手或歌名改过时，录音还得跟改后的写法对得上才附 || 自定义 | `custom` | 「歌名」「歌手」分别设置，选项和结果跟 Last.fm 的「自定义」一样（§4）；MusicBrainz ID 同「智能」 || 原始 | `raw` | 播放器报什么交什么，不查 |
 
 查的是 ListenBrainz 自己的 `GET /1/metadata/lookup/`，带 Token，最多等 3 秒。查到的结果缓存 7 天，查不到的
 缓存 1 天。超时、出错、查不到，或者查到的歌手和歌名跟原样两样都对不上，这条就按原样交。ISRC 已经指向另一条
@@ -283,8 +277,7 @@ Last.fm 那边也合并，需要去那边编辑那些打卡记录。
 **能在发送前把名字清理一下吗？**
 能，按编目里的写法改，不是按你自己写的规则。Last.fm 的「智能」档（全新装机默认）把歌手和曲名
 换成 Last.fm 编目里这首歌的写法，「自定义」档可以单独选改曲名、改歌手，或只发合唱串的第一位（§4）。
-老机器默认「原始」，要改去设置 → Last.fm → *规则* → **匹配模式**。ListenBrainz 的「匹配条目」档
-换成 MusicBrainz 的写法（§7c）。没有自己写替换规则的表。
+老机器默认「原始」，要改去设置 → Last.fm → *规则* → **匹配模式**。ListenBrainz 的档位和发出去的写法跟 Last.fm 一样（§7c）。没有自己写替换规则的表。
 
 **iPhone 上听的怎么算？**
 Lyrimuse 不会把它们提交给 Last.fm，那些记录是经 Apple 自己的打卡链路进去的。Lyrimuse 会把它们

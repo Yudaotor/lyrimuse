@@ -17,12 +17,12 @@ import (
 	"unicode/utf8"
 )
 
-// 提交到 ListenBrainz 的写法(features().ListenBrainzWriteMode,ListenBrainz 页「规则」段「匹配模式」,12 章决策 133)。
+// 提交到 ListenBrainz 的写法(ListenBrainz 页「规则」段「匹配模式」,档位跟 Last.fm 同一套,12 章决策 133、165)。
 //
-//   - lbWriteRaw:播放器报什么交什么。
-//   - lbWriteSmart(默认):歌手、曲名照原样;专辑去掉 Apple Music 的「 - Single」「 - EP」尾巴;按 ListenBrainz 自己的
-//     `GET /1/metadata/lookup/` 查到的 MusicBrainz 录音,附上 recording_mbid / release_mbid / artist_mbids。
-//   - lbWriteMatch:再把歌手、曲名、专辑换成 MusicBrainz 的写法。
+//   - 原始:播放器报什么交什么,不联网。
+//   - 智能(默认)/ 自定义:歌手、歌名、专辑的写法跟 Last.fm 共用 applyMatchRule / matchAlbumTag 和同一份 Last.fm 编目结论
+//     (lbCatalog,features().ListenBrainzMatch 摊平后的三个布尔);另外按 ListenBrainz 自己的 `GET /1/metadata/lookup/`
+//     查到的 MusicBrainz 录音附上 recording_mbid / release_mbid / artist_mbids。
 //
 // 查询只读、带令牌(这个接口不带令牌回 401),走出站限速闸(doHTTPTracked 对 GET 按主机限速);结果按写法缓存,查不到也缓存。
 // 查询拖不慢提交:提交最多等 lbLookupTimeout(退出兜底按剩余时间再收窄),没等到就按原样交,查询在后台接着跑完
@@ -32,11 +32,82 @@ import (
 //
 // 写法只在 lbClient 发出去那一刻套(submitWithReceipt、补交 lbImportItem):挂起的、待重发队列里的、留档的都是原样载荷,
 // 改了写法之后发出去的按新写法。正在播放(playing_now)同样套,先查再发。
-const (
-	lbWriteRaw   = "raw"
-	lbWriteSmart = "smart"
-	lbWriteMatch = "match"
-)
+// lbWriteLegacyMatch:listenbrainz_write_mode 的旧值(MusicBrainz 写法那一档),只在读文件时认,见 resolveLBMatch。
+const lbWriteLegacyMatch = "match"
+
+// lbAttachesMBIDs:这一档要不要查 MusicBrainz 录音、附 MBID(智能和自定义都附,原始不附)。
+func lbAttachesMBIDs() bool {
+	mode := features().ListenBrainzWriteMode
+	return mode == lastfmMatchSmart || mode == lastfmMatchCustom
+}
+
+// lbCatalog:ListenBrainz 写法用的 Last.fm 编目匹配器(refreshLBCatalog 设);nil 时歌手、歌名一律按原样。
+var lbCatalog atomic.Pointer[lastfmCatalogMatcher]
+
+// refreshLBCatalog:连着 Last.fm 时跟它共用同一个匹配器;没连时用常驻那个(key 相同)或新建一个,登记成常驻的,
+// 作废编目结论(forgetLastfmCatalogMatches)照样作用到它。
+func refreshLBCatalog(cfg *config, lfm *lastfmScrobbler) {
+	if lfm != nil && lfm.catalog != nil {
+		lbCatalog.Store(lfm.catalog)
+		return
+	}
+	key := ""
+	if cfg != nil {
+		key = cfg.lastfmReadPrimaryKey()
+	}
+	if cur := residentLastfmCatalog.Load(); cur != nil && cur.apiKey == key {
+		lbCatalog.Store(cur)
+		return
+	}
+	c := newLastfmCatalogMatcher(key)
+	if c != nil {
+		residentLastfmCatalog.Store(c)
+	}
+	lbCatalog.Store(c)
+}
+
+// lbCatalogPersist:ListenBrainz 判出的编目结论写不写盘。Last.fm 在用编目、作用域又跟 ListenBrainz 不同时不写:盘上每首
+// 只存一条、带作用域,两边轮流重判会互相顶掉。
+func lbCatalogPersist(rule lastfmMatchSettings) bool {
+	f := features()
+	lfm := lastfmMatchRule().scope()
+	return !f.LastfmMirrorScrobble || lfm == (matchScope{}) || lfm == rule.scope()
+}
+
+// lbCatalogDuration:编目时长闸用的曲长(秒)。MV 这类不是音频的按未知,同 Last.fm 那一路的 withCatalogDurationUnknown。
+func lbCatalogDuration(m lbTrackMeta) float64 {
+	if m.notAudio {
+		return 0
+	}
+	switch v := m.AdditionalInfo["duration_ms"].(type) {
+	case int64:
+		return float64(v) / 1000
+	case int:
+		return float64(v) / 1000
+	case float64:
+		return v / 1000
+	}
+	return 0
+}
+
+// prefetchLBCatalog:按 ListenBrainz 的写法判一次编目(联网、可能等到 lastfmCatalogBudget,ctx 带期限时只用剩余的三分之一),
+// 结论进缓存,applyLBWriteMode 再只读缓存套用。判不成按原样交。
+func prefetchLBCatalog(ctx context.Context, m lbTrackMeta) {
+	if !lbAttachesMBIDs() {
+		return
+	}
+	rule := features().ListenBrainzMatch
+	c := lbCatalog.Load()
+	if c == nil || rule.scope() == (matchScope{}) {
+		return
+	}
+	if dl, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, time.Until(dl)/3)
+		defer cancel()
+	}
+	c.resolveWith(ctx, m.ArtistName, m.TrackName, lbCatalogDuration(m), rule.scope(), lbCatalogPersist(rule))
+}
 
 // lbLookupTimeout:提交最多等一次查询多久(测试里调短)。
 var lbLookupTimeout = 3 * time.Second
@@ -52,18 +123,6 @@ const (
 	lbLookupMaxLength = 250 // ListenBrainz MAX_MAPPING_QUERY_LENGTH:三个参数按字符数加起来超过它回 400
 	lbLookupBatchMax  = 50  // ListenBrainz MAX_LOOKUPS_PER_POST
 )
-
-// resolveLBWriteMode 把文件里的写法校验成三个常量之一;缺失兜底 lbWriteSmart,非法值同样兜底但记一行日志。
-func resolveLBWriteMode(raw string) string {
-	switch raw {
-	case lbWriteRaw, lbWriteSmart, lbWriteMatch:
-		return raw
-	case "":
-	default:
-		log.Printf("feature flags: unknown listenbrainz_write_mode %q (falling back)", raw)
-	}
-	return lbWriteSmart
-}
 
 // lbMBMatch 是 metadata/lookup 的回包(查不到时 ListenBrainz 回 200 + `{}`)。
 type lbMBMatch struct {
@@ -154,8 +213,7 @@ func lbLookupBudget(ctx context.Context) time.Duration {
 
 // prefetchLBLookup:写法不是原样、这条还没查过时,在后台查一次放进缓存,最多等 lbLookupBudget。出错只记退避,不往外报。
 func (c *lbClient) prefetchLBLookup(ctx context.Context, m lbTrackMeta) {
-	mode := features().ListenBrainzWriteMode
-	if mode != lbWriteSmart && mode != lbWriteMatch {
+	if !lbAttachesMBIDs() {
 		return
 	}
 	q, ok := newLBLookupQuery(m)
@@ -317,11 +375,20 @@ func lookupLBRecordings(ctx context.Context, hc *http.Client, root, tok string, 
 	return out, nil
 }
 
-// prefetchLBLookups:补交之前把这一批还没查过的写法按批查好。出错就停,剩下的按原样交。
+// prefetchLBLookups:补交之前把这一批的编目写法一首一首判好(prefetchLBCatalog),还没查过的 MusicBrainz 录音按批查好。
+// 查录音出错就停,剩下的不附 MBID。
 func prefetchLBLookups(ctx context.Context, hc *http.Client, root, tok string, metas []lbTrackMeta) {
-	mode := features().ListenBrainzWriteMode
-	if (mode != lbWriteSmart && mode != lbWriteMatch) || tok == "" {
+	if !lbAttachesMBIDs() || tok == "" {
 		return
+	}
+	seenTags := map[string]bool{}
+	for _, m := range metas {
+		k := m.ArtistName + "\n" + m.TrackName
+		if seenTags[k] || ctx.Err() != nil {
+			continue
+		}
+		seenTags[k] = true
+		prefetchLBCatalog(ctx, m)
 	}
 	var todo []lbLookupQuery
 	seen := map[string]bool{}
@@ -372,19 +439,28 @@ func lbCreditNamesArtist(credit, artist string) bool {
 
 // applyLBWriteMode 按当前写法把一条载荷改写成要发出去的样子,只读缓存、不联网(联网由 prefetch 先做)。不改入参:
 // AdditionalInfo 有改动时换成一份拷贝。
+//
+// 歌手、歌名、专辑跟 Last.fm 同一套写法(applyMatchRule / matchAlbumTag,同一份编目结论)。MBID 按原样的写法查;改写过歌手或
+// 歌名时,查到的录音还得跟改写后的写法对得上(lbLookupPlausible)才附,对不上就一个 MBID 都不附,宁缺不错(12 章决策 165)。
 func applyLBWriteMode(m lbTrackMeta) lbTrackMeta {
-	mode := features().ListenBrainzWriteMode
-	if mode != lbWriteSmart && mode != lbWriteMatch {
+	if !lbAttachesMBIDs() {
 		return m
 	}
+	rule := features().ListenBrainzMatch
 	out := m
-	out.ReleaseName = trimSingleOrEPSuffix(m.ReleaseName)
+	a, t, settled, _ := lbCatalog.Load().cachedResolve(m.ArtistName, m.TrackName, lbCatalogDuration(m), rule.scope(), lbCatalogPersist(rule))
+	out.ArtistName, out.TrackName = applyMatchRule(rule, a, t, settled)
+	out.ReleaseName = matchAlbumTag(rule, m.ReleaseName)
+	renamed := out.ArtistName != m.ArtistName || out.TrackName != m.TrackName
+	if renamed {
+		noteLBRewrite(m, out)
+	}
 	q, ok := newLBLookupQuery(m)
 	if !ok {
 		return out
 	}
 	r, found, _ := cachedLBLookup(q)
-	if !found || !lbLookupPlausible(m, r) {
+	if !found || !lbLookupPlausible(m, r) || (renamed && !lbLookupPlausible(out, r)) {
 		return out
 	}
 	// 播放器给了 ISRC、MusicBrainz 唯一命中的录音(lbMeta 已经带上 recording_mbid)跟查到的不是同一条:录音、发行信 ISRC,
@@ -404,23 +480,10 @@ func applyLBWriteMode(m lbTrackMeta) lbTrackMeta {
 	if len(r.ArtistMBIDs) > 0 {
 		info["artist_mbids"] = r.ArtistMBIDs
 	}
-	// 发行只在专辑名对得上(或换成 MusicBrainz 写法)时附:查到的可能是同一录音的另一张专辑。
-	sameRelease := r.ReleaseName != "" && normLoose(r.ReleaseName) == normLoose(out.ReleaseName)
-	if r.ReleaseMBID != "" && (sameRelease || mode == lbWriteMatch) {
+	// 发行只在专辑名(去掉单曲 / EP 尾巴后)对得上时附:查到的可能是同一录音的另一张专辑。
+	if r.ReleaseMBID != "" && r.ReleaseName != "" && normLoose(r.ReleaseName) == normLoose(trimSingleOrEPSuffix(m.ReleaseName)) {
 		info["release_mbid"] = r.ReleaseMBID
 	}
 	out.AdditionalInfo = info
-	if mode == lbWriteMatch {
-		if r.ArtistCreditName != "" {
-			out.ArtistName = r.ArtistCreditName
-		}
-		if r.RecordingName != "" {
-			out.TrackName = r.RecordingName
-		}
-		if r.ReleaseName != "" {
-			out.ReleaseName = r.ReleaseName
-		}
-		noteLBRewrite(m, out)
-	}
 	return out
 }

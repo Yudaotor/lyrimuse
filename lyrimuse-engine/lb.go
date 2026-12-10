@@ -102,6 +102,8 @@ type lbTrackMeta struct {
 	TrackName      string         `json:"track_name"`
 	ReleaseName    string         `json:"release_name,omitempty"`
 	AdditionalInfo map[string]any `json:"additional_info,omitempty"`
+	// notAudio:这一首不是音乐音频(snapshot.NotAudio),编目判定按曲长未知(lbCatalogDuration)。不进载荷。
+	notAudio bool
 }
 
 func lbMeta(s snapshot) lbTrackMeta {
@@ -205,6 +207,7 @@ func lbMetaWith(s snapshot, enr map[string]string) lbTrackMeta {
 		// 播放器没报专辑名时用 Apple 目录回填的(snapshot.albumForUpload);报了就原样。
 		ReleaseName:    s.albumForUpload(),
 		AdditionalInfo: info,
+		notAudio:       s.NotAudio,
 	}
 }
 
@@ -295,11 +298,12 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 			delete(meta.AdditionalInfo, k)
 		}
 	}
-	// 录音身份:带 ISRC 还没有 recording_mbid 的先按 ISRC 现查(lbisrc.go);再按写法(lbwritemode.go)查一次 MusicBrainz 录音
-	// (限时,查不到按原样)并改写。两步并行查,各自限时。
+	// 录音身份:带 ISRC 还没有 recording_mbid 的先按 ISRC 现查(lbisrc.go);再按写法(lbwritemode.go)判一次 Last.fm 编目写法、
+	// 查一次 MusicBrainz 录音(限时,查不到按原样)并改写。三步并行查,各自限时。
 	if listenType == "single" || listenType == "playing_now" {
 		var wg sync.WaitGroup
 		wg.Go(func() { prefetchISRCRecording(ctx, meta) })
+		wg.Go(func() { prefetchLBCatalog(ctx, meta) })
 		c.prefetchLBLookup(ctx, meta)
 		wg.Wait()
 		meta = applyLBWriteMode(withISRCRecording(meta))

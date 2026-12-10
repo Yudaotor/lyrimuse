@@ -866,6 +866,9 @@ enum DebugDeepLinks {
         case let .lastfmLocalRecent(preview):
             LastfmLocalRecentStore.shared.setPreview(preview)
             logger.notice("debug lastfm local recent preview=\(String(describing: preview), privacy: .public)")
+        case let .lastfmBackfill(count):
+            ScrobbleBackfillService.shared.setDebugPending(count: count)
+            logger.notice("debug lastfm backfill pending=\(count.map(String.init) ?? "auto", privacy: .public)")
         case let .listenBrainzLink(preview):
             ListenBrainzLinkPreviewStore.shared.set(preview)
             logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")

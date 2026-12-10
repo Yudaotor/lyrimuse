@@ -114,8 +114,6 @@
 "%@ 项开启" = "Activés : %@";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ morceaux restent verrouillés ; désormais, les morceaux choisis manuellement ne sont plus verrouillés automatiquement";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定#one" = "%@ morceau reste verrouillé ; désormais, les morceaux choisis manuellement ne sont plus verrouillés automatiquement";
-"%@ 首待补交" = "%@ écoutes à envoyer";
-"%@ 首待补交#one" = "%@ écoute à envoyer";
 "%@ 首本次无法判断，扫描结束后将重试" = "%@ non vérifiés cette fois, nouvel essai à la fin";
 "%@ 首歌" = "%@ morceaux";
 "%@ 首歌#one" = "%@ morceau";
@@ -918,7 +916,7 @@
 "反馈问题…" = "Signaler un problème…";
 "发布于 %@" = "Publication : %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "L’artiste et le titre envoyés à Last.fm\nIntelligent : utilise la graphie la plus écoutée sur Last.fm, ou l’envoie tel quel faute de correspondance. Pour les albums, « - Single » / « - EP » est retiré\nPersonnalisé : titre et artiste réglés séparément\nBrut : envoie exactement ce que le lecteur indique";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "L’artiste, le titre et l’album envoyés à ListenBrainz\nIntelligent : lie l’entrée MusicBrainz et envoie l’artiste et le titre tels quels. Pour les albums, « - Single » / « - EP » est retiré\nCorrespondance : lie l’entrée MusicBrainz et utilise sa graphie, ou envoie tel quel si MusicBrainz ne la connaît pas\nBrut : envoie exactement ce que le lecteur indique";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "L’artiste, le titre et l’album envoyés à ListenBrainz\nIntelligent : utilise la graphie la plus écoutée sur Last.fm, ou l’envoie tel quel faute de correspondance. Pour les albums, « - Single » / « - EP » est retiré. Lie l’entrée MusicBrainz\nPersonnalisé : titre et artiste réglés séparément, l’entrée MusicBrainz est aussi liée\nBrut : envoie exactement ce que le lecteur indique";
 "发送匿名使用数据" = "Partager des données d’utilisation anonymes";
 "发送测试" = "Envoyer un test";
 "发送过于频繁，已被限流" = "Limite atteinte : trop de messages";
@@ -2269,8 +2267,8 @@
 "本机上传的收听" = "Scrobbles envoyés depuis ce Mac";
 "本机地址" = "Adresse locale";
 "本机学到的署名" = "Crédit appris sur ce Mac";
-"本机已记录 %@ 首" = "%@ écoutes enregistrées sur ce Mac";
-"本机已记录 %@ 首#one" = "%@ écoute enregistrée sur ce Mac";
+"本机已记录 %@ 次收听" = "%@ écoutes enregistrées sur ce Mac";
+"本机已记录 %@ 次收听#one" = "%@ écoute enregistrée sur ce Mac";
 "本机或局域网" = "Ce Mac ou réseau local";
 "本机或局域网主机须指定端口" = "Les hôtes sur ce Mac ou le réseau local doivent préciser le port";
 "本机文件" = "Fichier local";

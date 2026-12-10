@@ -971,19 +971,52 @@ struct AccountLinkingTab: View {
         SettingsRow(
             icon: "text.magnifyingglass",
             title: L10n.t("匹配模式"),
-            help: L10n.t("发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送")
+            help: L10n.t("发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送")
         ) {
             SettingsGlassTabPicker(
                 selection: Binding(
                     get: { features.listenBrainzWriteMode },
                     set: { features.listenBrainzWriteMode = $0; Task { await features.save() } }
                 ),
-                options: ListenBrainzWriteMode.allCases,
+                options: LastfmMatchMode.allCases,
                 label: \.displayName,
                 compact: true
             )
         }
         .padding(.vertical, Self.lastfmRuleRowExtraPadding)
+        // 「自定义」的歌名、歌手两行,跟 Last.fm「Scrobble 规则」卡同样只在选了自定义时挂,说明文案也是同一句(12 章决策 165)。
+        if features.listenBrainzWriteMode == .custom {
+            SettingsSubRow(
+                title: L10n.t("歌名"),
+                help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」，未收录时按原样发送；专辑名同时去除「 - Single」「 - EP」\n原始：按播放器报告的内容原样发送")
+            ) {
+                SettingsGlassTabPicker(
+                    selection: Binding(
+                        get: { features.listenBrainzTrackRule },
+                        set: { features.listenBrainzTrackRule = $0; Task { await features.save() } }
+                    ),
+                    options: LastfmTrackRule.allCases,
+                    label: \.displayName,
+                    compact: true
+                )
+            }
+            .padding(.vertical, Self.lastfmRuleRowExtraPadding)
+            SettingsSubRow(
+                title: L10n.t("歌手"),
+                help: L10n.t("匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」，未收录时按原样发送\n仅第一位：合唱歌曲仅发送第一位歌手，如「陶喆, 卢广仲」→「陶喆」；歌名设为「匹配条目」且 Last.fm 已收录该歌曲时不截取\n原始：按播放器报告的内容原样发送")
+            ) {
+                SettingsGlassTabPicker(
+                    selection: Binding(
+                        get: { features.listenBrainzArtistRule },
+                        set: { features.listenBrainzArtistRule = $0; Task { await features.save() } }
+                    ),
+                    options: LastfmArtistRule.allCases,
+                    label: \.displayName,
+                    compact: true
+                )
+            }
+            .padding(.vertical, Self.lastfmRuleRowExtraPadding)
+        }
         CardDivider()
         SettingsRow(
             icon: "hourglass",
@@ -1622,8 +1655,8 @@ struct AccountLinkingTab: View {
                         Image(systemName: "music.note")
                             .foregroundStyle(.secondary)
                         Text(lastfmConnected
-                             ? String(format: L10n.plural("%@ 首待补交", count: items.count), "\(items.count)")
-                             : String(format: L10n.plural("本机已记录 %@ 首", count: items.count), "\(items.count)"))
+                             ? String(format: L10n.plural("%@ 次收听待补交", count: items.count), items.count.formatted())
+                             : String(format: L10n.plural("本机已记录 %@ 次收听", count: items.count), items.count.formatted()))
                         Image(systemName: "chevron.down")
                             .font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(.secondary)

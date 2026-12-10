@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// lbRewritesPath:ListenBrainz「匹配条目」档实际改过歌手或曲名的对应,App 读它把上送写法并进本机这首的写法族
+// lbRewritesPath:ListenBrainz 按编目写法(applyLBWriteMode)实际改过歌手或曲名的对应,App 读它把上送写法并进本机这首的写法族
 // (ScrobbleRewriteFamilies,跟 Last.fm 编目结论 lyrimuse-lastfm-catalog.json 同一个形状:键「歌手串\n曲名」,
 // 值 {verdict:"match", artist, track, ts})。常驻引擎和补交子命令都写,各自设路径;空 = 不记。
 var lbRewritesPath string

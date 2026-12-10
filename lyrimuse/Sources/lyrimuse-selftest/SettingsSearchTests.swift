@@ -529,8 +529,11 @@ func runSettingsSearchTests() {
         expectEqual(gate(lastfm, "歌名", false: ["lastfm.mirror", "lastfm.matchCustom"]), "Scrobble 规则",
                     "搜索门: Scrobble 关着时落到「Scrobble 规则」")
         let listenBrainz = ["ListenBrainz", "规则"]
-        expectEqual(["匹配模式", "提交时机", "提交短于 30 秒的曲目", "提交收听的播放器"].map { gate(listenBrainz, $0, false: ["listenBrainz.submit"]) },
-                    Array(repeating: "补交本机记录", count: 4), "搜索门: ListenBrainz 提交关着时规则四行落到「补交本机记录」")
+        expectEqual(["匹配模式", "歌名", "歌手", "提交时机", "提交短于 30 秒的曲目", "提交收听的播放器"].map { gate(listenBrainz, $0, false: ["listenBrainz.submit"]) },
+                    Array(repeating: "补交本机记录", count: 6), "搜索门: ListenBrainz 提交关着时规则几行落到「补交本机记录」")
+        expectEqual([gate(listenBrainz, "歌名", false: ["listenBrainz.matchCustom"]), gate(listenBrainz, "歌手", false: ["listenBrainz.matchCustom"]),
+                     gate(listenBrainz, "歌名", false: ["lastfm.matchCustom"])],
+                    ["匹配模式", "匹配模式", nil], "搜索门: ListenBrainz 歌名、歌手没选自定义时落到「匹配模式」,只看自己那一页的档位")
         expectEqual([gate(listenBrainz, "匹配模式", false: ["lastfm.mirror"]), gate(lastfm, "匹配模式", false: ["listenBrainz.submit"])],
                     [nil, nil], "搜索门: 两页同名的「匹配模式」各看各的开关")
         expectEqual([gate(["ListenBrainz"], "提交收听到 ListenBrainz", false: ["listenBrainz.linked"]),

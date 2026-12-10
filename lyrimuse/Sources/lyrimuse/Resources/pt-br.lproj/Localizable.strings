@@ -114,8 +114,6 @@
 "%@ 项开启" = "Ativados: %@";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ músicas continuam bloqueadas; daqui em diante, músicas escolhidas manualmente não são mais bloqueadas automaticamente";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定#one" = "%@ música continua bloqueada; daqui em diante, músicas escolhidas manualmente não são mais bloqueadas automaticamente";
-"%@ 首待补交" = "Reproduções a enviar: %@";
-"%@ 首待补交#one" = "Reproduções a enviar: %@";
 "%@ 首本次无法判断，扫描结束后将重试" = "Não verificadas desta vez: %@; nova tentativa no final";
 "%@ 首歌" = "%@ músicas";
 "%@ 首歌#one" = "%@ música";
@@ -918,7 +916,7 @@
 "反馈问题…" = "Comunicar problema…";
 "发布于 %@" = "Publicada em %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "O artista e o título enviados ao Last.fm\nInteligente: usa a grafia mais ouvida no Last.fm, ou envia como está quando não há correspondência. Álbuns perdem “ - Single” / “ - EP”\nPersonalizado: defina título e artista separadamente\nBruto: envia exatamente o que o player informa";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "O artista, o título e o álbum enviados ao ListenBrainz\nInteligente: vincula a entrada do MusicBrainz e envia artista e título como estão. Álbuns perdem “ - Single” / “ - EP”\nCorrespondência: vincula a entrada do MusicBrainz e usa a grafia dela, ou envia como está quando o MusicBrainz não a tem\nBruto: envia exatamente o que o player informa";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "O artista, o título e o álbum enviados ao ListenBrainz\nInteligente: usa a grafia mais ouvida no Last.fm, ou envia como está quando não há correspondência. Álbuns perdem “ - Single” / “ - EP”. Vincula a entrada do MusicBrainz\nPersonalizado: defina título e artista separadamente; a entrada do MusicBrainz também é vinculada\nBruto: envia exatamente o que o player informa";
 "发送匿名使用数据" = "Compartilhar dados de uso anônimos";
 "发送测试" = "Enviar teste";
 "发送过于频繁，已被限流" = "Limite atingido: mensagens demais";
@@ -2269,8 +2267,8 @@
 "本机上传的收听" = "Scrobbles enviados deste Mac";
 "本机地址" = "Endereço local";
 "本机学到的署名" = "Crédito aprendido neste Mac";
-"本机已记录 %@ 首" = "Reproduções salvas neste Mac: %@";
-"本机已记录 %@ 首#one" = "Reproduções salvas neste Mac: %@";
+"本机已记录 %@ 次收听" = "Reproduções salvas neste Mac: %@";
+"本机已记录 %@ 次收听#one" = "Reproduções salvas neste Mac: %@";
 "本机或局域网" = "Este Mac ou rede local";
 "本机或局域网主机须指定端口" = "Hosts neste Mac ou na rede local precisam indicar a porta";
 "本机文件" = "Arquivo local";

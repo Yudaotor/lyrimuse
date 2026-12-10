@@ -2931,6 +2931,22 @@
         "ListenBrainz",
         "规则"
       ],
+      "title" : "歌名"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "歌手"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
       "title" : "提交时机"
     },
     {

@@ -744,6 +744,18 @@
    "notch": [],
    "note": "不加:同 Last.fm「匹配模式」,一次设好就不动,改了只影响以后提交的收听(12 章决策 133)"
   },
+  "ListenBrainz › 规则 › 歌名": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:同 Last.fm「匹配模式」下自定义的歌名、歌手,一次设好就不动,改了只影响以后提交的收听(12 章决策 165)"
+  },
+  "ListenBrainz › 规则 › 歌手": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:同 Last.fm「匹配模式」下自定义的歌名、歌手,一次设好就不动,改了只影响以后提交的收听(12 章决策 165)"
+  },
   "ListenBrainz › 规则 › 提交时机": {
    "panel": [],
    "panelQuick": [],

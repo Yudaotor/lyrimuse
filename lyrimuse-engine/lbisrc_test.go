@@ -46,7 +46,7 @@ func TestLBSubmitLooksUpISRCRecording(t *testing.T) {
 	calls := withISRCLookup(t, func(context.Context, string) (mbISRCRecord, bool) { return gemRecord, true })
 	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteRaw)
+	withLBWriteMode(t, lastfmMatchRaw)
 	for i := range 2 {
 		if err := cl.submit(context.Background(), "single", 1790000000+int64(i), gemMeta()); err != nil {
 			t.Fatal(err)
@@ -77,7 +77,7 @@ func TestLBSubmitISRCLookupOutlivesBudget(t *testing.T) {
 	})
 	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteRaw)
+	withLBWriteMode(t, lastfmMatchRaw)
 	saved := lbLookupTimeout
 	lbLookupTimeout = 30 * time.Millisecond
 	t.Cleanup(func() { lbLookupTimeout = saved })
@@ -105,7 +105,7 @@ func TestLBSubmitISRCLookupFailureBacksOff(t *testing.T) {
 	calls := withISRCLookup(t, func(context.Context, string) (mbISRCRecord, bool) { return mbISRCRecord{}, false })
 	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteRaw)
+	withLBWriteMode(t, lastfmMatchRaw)
 	if err := cl.submit(context.Background(), "single", 1790000000, gemMeta()); err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestLBLookupRetriesWithAliasCredit(t *testing.T) {
 			"recording_name": "多遠都要在一起", "release_mbid": "rel-gem", "release_name": "新的心跳"}
 	}}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteSmart)
+	withLBWriteMode(t, lastfmMatchSmart)
 	var aliasCalls atomic.Int32
 	credit := "G.E.M."
 	saved := lbAliasCredit
@@ -289,7 +289,7 @@ func TestLBLookupRetriesWithAliasCredit(t *testing.T) {
 func TestLBLookupOutlivesSubmitBudget(t *testing.T) {
 	f := &fakeLBLookup{answer: eason, delay: 150 * time.Millisecond}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteSmart)
+	withLBWriteMode(t, lastfmMatchSmart)
 	saved := lbLookupTimeout
 	lbLookupTimeout = 20 * time.Millisecond
 	t.Cleanup(func() { lbLookupTimeout = saved })
@@ -319,7 +319,7 @@ func TestLBSubmitSkipsISRCLookupWithRecording(t *testing.T) {
 	calls := withISRCLookup(t, func(context.Context, string) (mbISRCRecord, bool) { return gemRecord, true })
 	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteRaw)
+	withLBWriteMode(t, lastfmMatchRaw)
 	meta := gemMeta()
 	meta.AdditionalInfo["recording_mbid"] = "rec-known"
 	if err := cl.submit(context.Background(), "single", 1790000000, meta); err != nil {

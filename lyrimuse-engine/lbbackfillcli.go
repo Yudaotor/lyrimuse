@@ -41,6 +41,7 @@ func runBackfillListenBrainzCLI(args []string) {
 	if !*dryRun {
 		lbBackfillProgressPath = filepath.Join(cfgDir, clientName+"-lb-backfill-progress.json")
 		lbRewritesPath = filepath.Join(cfgDir, clientName+lbRewritesFileName)
+		lastfmCatalogPath = filepath.Join(cfgDir, clientName+"-lastfm-catalog.json")
 	}
 
 	cfg, err := loadConfig(filepath.Join(cfgDir, "config.json"))
@@ -48,6 +49,7 @@ func runBackfillListenBrainzCLI(args []string) {
 		emitLBBackfillOutcome(lbBackfillOutcome{AbortedReason: fmt.Sprintf("load config: %v", err)})
 		return
 	}
+	refreshLBCatalog(cfg, nil)
 	t := lbBackfillTarget{root: cfg.APIRoot, token: cfg.Token, user: cfg.User, hc: lbHTTPClient()}
 	if r := strings.TrimRight(strings.TrimSpace(*apiRoot), "/"); r != "" {
 		t.root = r

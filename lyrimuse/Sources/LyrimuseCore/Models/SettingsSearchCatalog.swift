@@ -200,8 +200,8 @@ public enum SettingsSearchCatalog {
         for title in ["匹配模式", "歌名", "歌手", "Scrobble 时机", "Scrobble 短于 30 秒的曲目", "Scrobble 的播放器"] {
             gates.append(RowGate(lastfm, title, "lastfm.mirror", "Scrobble 规则"))
         }
-        // ListenBrainz「规则」:连接卡上的「提交收听到 ListenBrainz」关着时这四行换成一句提示,落到同一张卡的「补交本机记录」。
-        for title in ["匹配模式", "提交时机", "提交短于 30 秒的曲目", "提交收听的播放器"] {
+        // ListenBrainz「规则」:连接卡上的「提交收听到 ListenBrainz」关着时这几行换成一句提示,落到同一张卡的「补交本机记录」。
+        for title in ["匹配模式", "歌名", "歌手", "提交时机", "提交短于 30 秒的曲目", "提交收听的播放器"] {
             gates.append(RowGate(listenBrainz, title, "listenBrainz.submit", "补交本机记录"))
         }
         // 「提交收听到 ListenBrainz」只在连着账号时出现。
@@ -241,6 +241,8 @@ public enum SettingsSearchCatalog {
             RowGate(["歌词", "语言"], "翻译语言包", "translation.machine", "无译文时自动翻译"),
             RowGate(lastfm, "歌名", "lastfm.matchCustom", "匹配模式"),
             RowGate(lastfm, "歌手", "lastfm.matchCustom", "匹配模式"),
+            RowGate(listenBrainz, "歌名", "listenBrainz.matchCustom", "匹配模式"),
+            RowGate(listenBrainz, "歌手", "listenBrainz.matchCustom", "匹配模式"),
             RowGate(["歌词", "语言"], "日语读音", "romanization.japanese", "标注读音的语言"),
         ]
         return gates
@@ -823,7 +825,12 @@ public enum SettingsSearchCatalog {
                 kw: ["ListenBrainz", "Last.fm", "数据来源", "停播页", "播放记录", "今日收听", "自动", "喜欢"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交规则", kw: ["ListenBrainz", "scrobble", "提交", "记录", "规则"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "匹配模式",
-                kw: ["ListenBrainz", "MusicBrainz", "MBID", "写法", "匹配", "专辑", "Single", "EP"]),
+                kw: ["ListenBrainz", "MusicBrainz", "MBID", "写法", "匹配", "专辑", "Single", "EP", "合唱", "歌手", "歌名", "繁简"]),
+        // 「匹配模式」选了「自定义」才出现的两行,同 Last.fm 页。
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "歌名",
+                kw: ["ListenBrainz", "歌名", "曲名", "繁简", "改写", "匹配", "编目", "自定义"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "歌手",
+                kw: ["ListenBrainz", "歌手", "合唱", "第一位", "改写", "匹配", "编目", "自定义"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交时机",
                 kw: ["ListenBrainz", "scrobble", "50%", "曲终"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交短于 30 秒的曲目",

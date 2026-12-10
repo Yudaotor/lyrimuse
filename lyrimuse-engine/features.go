@@ -243,9 +243,13 @@ type featureFlagsFile struct {
 	// ListenBrainzScrobblePoint:ListenBrainz 那一路的提交时机,取值同 LastfmScrobblePoint,缺失 = scrobblePointHalf。
 	// 见 poller.go lbScrobblePointReached / settleLBPending。
 	ListenBrainzScrobblePoint string `json:"listenbrainz_scrobble_point,omitempty"`
-	// ListenBrainzWriteMode:提交到 ListenBrainz 的写法,lbWriteRaw / lbWriteSmart / lbWriteMatch,缺失 = lbWriteSmart。
-	// 见 lbwritemode.go。
-	ListenBrainzWriteMode string `json:"listenbrainz_write_mode,omitempty"`
+	// ListenBrainzWriteMode:ListenBrainz 页「规则」段「匹配模式」,取值同 LastfmMatchMode(smart / custom / raw),缺失 = smart;
+	// 旧值 "match" 按「自定义、歌名歌手都匹配条目」读(App 加载时改写成那样,见 resolveLBMatch)。
+	// 下面三个只在 custom 下读,语义同 LastfmMatchArtist / LastfmMatchTrack / LastfmMatchFirstArtistOnly。见 lbwritemode.go。
+	ListenBrainzWriteMode            string `json:"listenbrainz_write_mode,omitempty"`
+	ListenBrainzMatchArtist          *bool  `json:"listenbrainz_match_artist,omitempty"`
+	ListenBrainzMatchTrack           *bool  `json:"listenbrainz_match_track,omitempty"`
+	ListenBrainzMatchFirstArtistOnly *bool  `json:"listenbrainz_match_first_artist_only,omitempty"`
 	// BrowserPlatformPairs:「网页播放器」里的配对关系,平台 id → 浏览器 bundle id 列表(Swift 侧
 	// FeatureFlagsFile.browserPlatformPairs,App 从 AppSettings 镜像过来)。只决定网页平台探针对哪些浏览器跑,
 	// 见 browserpairs.go;键缺失 = 老配置,所有浏览器都探。
@@ -396,8 +400,10 @@ type featureFlags struct {
 	ListenBrainzShortTracks bool
 	// 见 featureFlagsFile.ListenBrainzScrobblePoint。读文件时恒为 scrobblePointHalf/75/90/End 之一;零值按 scrobblePointHalf。
 	ListenBrainzScrobblePoint string
-	// 见 featureFlagsFile.ListenBrainzWriteMode。读文件时恒为 lbWriteRaw/Smart/Match 之一;零值按 lbWriteRaw。
+	// 见 featureFlagsFile.ListenBrainzWriteMode。读文件时恒为 lastfmMatchSmart/Custom/Raw 之一;零值按原始。
+	// 只给日志、诊断和「附不附 MBID」看,歌手、歌名怎么写读 ListenBrainzMatch(resolveLBMatch 摊平过)。
 	ListenBrainzWriteMode string
+	ListenBrainzMatch     lastfmMatchSettings
 	// BrowserPlatformPairs:平台 id → 配对过的浏览器集合。nil = 文件里没有这个键(沿用所有浏览器都探),
 	// 空 map = App 写过、一个都没配。只被 browserpairs.go 的 browserPlatformPaired 读取。
 	BrowserPlatformPairs map[string]map[string]bool
@@ -476,6 +482,7 @@ func readFeatureFlags(path string) (featureFlags, error) {
 // 两条读取路径(启动 / 热重读)共用它,免得缺省值在两边各写一份、迟早漂移。
 func buildFeatureFlags(f featureFlagsFile) featureFlags {
 	match := resolveLastfmMatch(f)
+	lbMatch := resolveLBMatch(f)
 	motionApple, motionOther := resolveMotionCoverSources(f.MotionCoverSources)
 	return featureFlags{
 		Players:        resolvePlayers(f.Players),
@@ -502,7 +509,8 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 		ListenBrainzPaused:           !boolOr(f.ListenBrainzSubmit, true),
 		ListenBrainzShortTracks:      boolOr(f.ListenBrainzShortTracks, false),
 		ListenBrainzScrobblePoint:    resolveScrobblePoint(f.ListenBrainzScrobblePoint),
-		ListenBrainzWriteMode:        resolveLBWriteMode(f.ListenBrainzWriteMode),
+		ListenBrainzWriteMode:        lbMatch.Mode,
+		ListenBrainzMatch:            lbMatch,
 		WeeklyDigest:                 boolOr(f.WeeklyDigest, false),
 		DailyDigest:                  boolOr(f.DailyDigest, false),
 		WeeklyDigestSource:           f.WeeklyDigestSource,
@@ -614,19 +622,41 @@ type lastfmMatchSettings struct {
 // 全新装机默认「智能」由 App 判(判据要看 UserDefaults,引擎读不到),加载设置时写进文件;老写法
 // (lastfm_scrobble_artist_mode / lastfm_scrobble_first_artist_only)也由 App 加载时改写成档位。这里只认档位。
 func resolveLastfmMatch(f featureFlagsFile) lastfmMatchSettings {
-	switch f.LastfmMatchMode {
+	return resolveMatchSettings("lastfm_match_mode", f.LastfmMatchMode, lastfmMatchRaw,
+		f.LastfmMatchArtist, f.LastfmMatchTrack, f.LastfmMatchFirstArtistOnly)
+}
+
+// resolveLBMatch 是 ListenBrainz 那一份(listenbrainz_write_mode 和三个子键),档位跟 Last.fm 同一套,缺失按「智能」。
+// 旧值 "match"(MusicBrainz 写法那一档)按「自定义、歌名歌手都匹配条目」读,跟 App 加载时的迁移结果相同,
+// 迁移写回之前引擎读到的也是这一份(见 12 章决策 165)。
+func resolveLBMatch(f featureFlagsFile) lastfmMatchSettings {
+	if f.ListenBrainzWriteMode == lbWriteLegacyMatch {
+		return lastfmMatchSettings{Mode: lastfmMatchCustom, Artist: true, Track: true}
+	}
+	return resolveMatchSettings("listenbrainz_write_mode", f.ListenBrainzWriteMode, lastfmMatchSmart,
+		f.ListenBrainzMatchArtist, f.ListenBrainzMatchTrack, f.ListenBrainzMatchFirstArtistOnly)
+}
+
+// resolveMatchSettings:两个服务共用的档位摊平。缺失按 fallback;非法值同样按 fallback,另记一行日志。
+func resolveMatchSettings(key, mode, fallback string, artist, track, firstOnly *bool) lastfmMatchSettings {
+	switch mode {
+	case lastfmMatchSmart, lastfmMatchCustom, lastfmMatchRaw:
+	case "":
+		mode = fallback
+	default:
+		log.Printf("feature flags: unknown %s %q (falling back)", key, mode)
+		mode = fallback
+	}
+	switch mode {
 	case lastfmMatchSmart:
 		return lastfmMatchSettings{Mode: lastfmMatchSmart, Artist: true, Track: true}
 	case lastfmMatchCustom:
 		return lastfmMatchSettings{
 			Mode:            lastfmMatchCustom,
-			Artist:          boolOr(f.LastfmMatchArtist, false),
-			Track:           boolOr(f.LastfmMatchTrack, false),
-			FirstArtistOnly: boolOr(f.LastfmMatchFirstArtistOnly, false),
+			Artist:          boolOr(artist, false),
+			Track:           boolOr(track, false),
+			FirstArtistOnly: boolOr(firstOnly, false),
 		}
-	case lastfmMatchRaw, "":
-	default:
-		log.Printf("feature flags: unknown lastfm_match_mode %q (falling back)", f.LastfmMatchMode)
 	}
 	return lastfmMatchSettings{Mode: lastfmMatchRaw}
 }
@@ -1015,6 +1045,9 @@ func logFeatureSnapshot() {
 		"listenbrainz_short_tracks", features().ListenBrainzShortTracks,
 		"listenbrainz_scrobble_point", orDash(features().ListenBrainzScrobblePoint),
 		"listenbrainz_write_mode", orDash(features().ListenBrainzWriteMode),
+		"listenbrainz_match_artist", features().ListenBrainzMatch.Artist,
+		"listenbrainz_match_track", features().ListenBrainzMatch.Track,
+		"listenbrainz_match_first_artist_only", features().ListenBrainzMatch.FirstArtistOnly,
 		"weekly_digest", features().WeeklyDigest,
 		"weekly_digest_source", orDash(features().WeeklyDigestSource),
 		"daily_digest", features().DailyDigest,

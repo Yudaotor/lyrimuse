@@ -65164,7 +65164,7 @@
         }
       }
     },
-    "本机已记录 %@ 首" : {
+    "本机已记录 %@ 次收听" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -65284,7 +65284,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 Mac에 %@곡 기록됨"
+            "value" : "이 Mac에 재생 %@회 기록됨"
           }
         },
         "pt-BR" : {
@@ -65338,7 +65338,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บันทึกไว้ใน Mac เครื่องนี้ %@ เพลง"
+            "value" : "บันทึกการฟังไว้ใน Mac เครื่องนี้ %@ ครั้ง"
           }
         },
         "tr" : {
@@ -65386,246 +65386,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本机已记录 %@ 首"
+            "value" : "本机已记录 %@ 次收听"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本機已記錄 %@ 首"
-          }
-        }
-      }
-    },
-    "%@ 首待补交" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ Wiedergabe zu übermitteln"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ Wiedergaben zu übermitteln"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ play to submit"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ plays to submit"
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ reproducción por enviar"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ reproducciones por enviar"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ écoute à envoyer"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ écoutes à envoyer"
-                }
-              }
-            }
-          }
-        },
-        "hi" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ स्क्रॉबल भेजना बाक़ी है"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ स्क्रॉबल भेजने बाक़ी हैं"
-                }
-              }
-            }
-          }
-        },
-        "it" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ ascolto da inviare"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ ascolti da inviare"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未送信%@件"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "전송 대기 중 %@곡"
-          }
-        },
-        "pt-BR" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Reproduções a enviar: %@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Reproduções a enviar: %@"
-                }
-              }
-            }
-          }
-        },
-        "ru" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ прослушивание к отправке"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ прослушивания к отправке"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ прослушиваний к отправке"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ прослушивания к отправке"
-                }
-              }
-            }
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "รอส่งย้อนหลัง %@ เพลง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gönderilecek %@ dinleme"
-          }
-        },
-        "uk" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ прослуховування чекає надсилання"
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ прослуховування чекають надсилання"
-                }
-              },
-              "many" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ прослуховувань чекають надсилання"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ прослуховування чекає надсилання"
-                }
-              }
-            }
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ lượt phát chờ gửi bù"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 首待补交"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 首待補交"
+            "value" : "本機已記錄 %@ 次聆聽"
           }
         }
       }
@@ -359094,103 +358861,103 @@
         }
       }
     },
-    "发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" : {
+    "发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Künstler, Titel und Album für ListenBrainz\nSmart: verknüpft den MusicBrainz-Eintrag und sendet Künstler und Titel unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg\nAbgleich: verknüpft den MusicBrainz-Eintrag und nutzt dessen Schreibweise, sonst unverändert\nOriginal: sendet genau, was der Player meldet"
+            "value" : "Künstler, Titel und Album für ListenBrainz\nSmart: nutzt die meistgehörte Schreibweise auf Last.fm, sonst unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg. Verknüpft den MusicBrainz-Eintrag\nEigene: Titel und Künstler getrennt festlegen, der MusicBrainz-Eintrag wird ebenfalls verknüpft\nOriginal: sendet genau, was der Player meldet"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The artist, title and album sent to ListenBrainz\nSmart: links the MusicBrainz entry and sends artist and title as-is. Albums drop “ - Single” / “ - EP”\nMatch: links the MusicBrainz entry and uses its spelling, or sends it as-is when MusicBrainz doesn’t have it\nRaw: sends exactly what the player reports"
+            "value" : "The artist, title and album sent to ListenBrainz\nSmart: uses the most-listened spelling on Last.fm, or sends it as-is when there’s no match. Albums drop “ - Single” / “ - EP”. Links the MusicBrainz entry\nCustom: set title and artist separately; the MusicBrainz entry is linked too\nRaw: sends exactly what the player reports"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El artista, el título y el álbum que se envían a ListenBrainz\nInteligente: vincula la entrada de MusicBrainz y envía artista y título tal cual. En los álbumes se quita « - Single» / « - EP»\nCoincidencia: vincula la entrada de MusicBrainz y usa su grafía, o lo envía tal cual si MusicBrainz no lo tiene\nSin procesar: envía exactamente lo que indica el reproductor"
+            "value" : "El artista, el título y el álbum que se envían a ListenBrainz\nInteligente: usa la grafía más escuchada en Last.fm o la envía tal cual si no hay coincidencia. En los álbumes se quita « - Single» / « - EP». Vincula la entrada de MusicBrainz\nPersonalizado: define título y artista por separado; también vincula la entrada de MusicBrainz\nSin procesar: envía exactamente lo que indica el reproductor"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’artiste, le titre et l’album envoyés à ListenBrainz\nIntelligent : lie l’entrée MusicBrainz et envoie l’artiste et le titre tels quels. Pour les albums, « - Single » / « - EP » est retiré\nCorrespondance : lie l’entrée MusicBrainz et utilise sa graphie, ou envoie tel quel si MusicBrainz ne la connaît pas\nBrut : envoie exactement ce que le lecteur indique"
+            "value" : "L’artiste, le titre et l’album envoyés à ListenBrainz\nIntelligent : utilise la graphie la plus écoutée sur Last.fm, ou l’envoie tel quel faute de correspondance. Pour les albums, « - Single » / « - EP » est retiré. Lie l’entrée MusicBrainz\nPersonnalisé : titre et artiste réglés séparément, l’entrée MusicBrainz est aussi liée\nBrut : envoie exactement ce que le lecteur indique"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz पर भेजे जाने वाले कलाकार, शीर्षक और ऐल्बम\nस्मार्ट : MusicBrainz की प्रविष्टि जोड़ता है और कलाकार व शीर्षक जैसे हैं वैसे भेजता है। ऐल्बम के नाम से “ - Single” / “ - EP” हटाता है\nमैच : MusicBrainz की प्रविष्टि जोड़ता है और उसकी लिखावट इस्तेमाल करता है; MusicBrainz में न होने पर जैसा है वैसा भेजता है\nमूल : प्लेयर जो बताता है, वही भेजता है"
+            "value" : "ListenBrainz पर भेजे जाने वाले कलाकार, शीर्षक और ऐल्बम\nस्मार्ट : Last.fm पर सबसे ज़्यादा सुनी गई लिखावट इस्तेमाल करता है; मैच न मिलने पर जैसा है वैसा भेजता है। ऐल्बम के नाम से “ - Single” / “ - EP” हटाता है। MusicBrainz की प्रविष्टि जोड़ता है\nकस्टम : शीर्षक और कलाकार अलग-अलग सेट करें; MusicBrainz की प्रविष्टि भी जोड़ी जाती है\nमूल : प्लेयर जो बताता है, वही भेजता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Artista, titolo e album inviati a ListenBrainz\nSmart: collega la voce di MusicBrainz e invia artista e titolo così come sono. Dagli album vengono tolti “ - Single” / “ - EP”\nCorrispondenza: collega la voce di MusicBrainz e ne usa la grafia, oppure li invia così come sono se MusicBrainz non la contiene\nOriginale: invia esattamente ciò che riporta il player"
+            "value" : "Artista, titolo e album inviati a ListenBrainz\nSmart: usa la grafia più ascoltata su Last.fm, oppure li invia così come sono se non c’è corrispondenza. Dagli album vengono tolti “ - Single” / “ - EP”. Collega la voce di MusicBrainz\nPersonalizzato: imposta titolo e artista separatamente; collega anche la voce di MusicBrainz\nOriginale: invia esattamente ciò che riporta il player"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainzに送信するアーティスト名、曲名、アルバム名\nスマート：MusicBrainzの項目を関連付け、アーティスト名と曲名はそのまま送信します。アルバム名からは「 - Single」「 - EP」を除きます\n一致する項目：MusicBrainzの項目を関連付けてその表記を使い、収録されていない場合はそのまま送信します\nそのまま：プレーヤーが報告した内容をそのまま送信します"
+            "value" : "ListenBrainzに送信するアーティスト名、曲名、アルバム名\nスマート：Last.fmで最もリスナーの多い表記を使い、一致しない場合はそのまま送信します。アルバム名からは「 - Single」「 - EP」を除きます。MusicBrainzの項目を関連付けます\nカスタム：曲名とアーティストを個別に設定します。MusicBrainzの項目も関連付けます\nそのまま：プレーヤーが報告した内容をそのまま送信します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz로 전송되는 아티스트 이름, 제목, 앨범 이름\n스마트: MusicBrainz 항목을 연결하고 아티스트 이름과 제목은 그대로 전송합니다. 앨범 이름에서 ‘ - Single’, ‘ - EP’를 제거합니다\n매칭 항목: MusicBrainz 항목을 연결하고 그 표기를 사용하며, 수록되지 않은 경우 그대로 전송합니다\n원본: 플레이어가 보고한 내용을 그대로 전송합니다"
+            "value" : "ListenBrainz로 전송되는 아티스트 이름, 제목, 앨범 이름\n스마트: Last.fm에서 청취자가 가장 많은 표기를 사용하며, 일치하는 항목이 없으면 그대로 전송합니다. 앨범 이름에서 ‘ - Single’, ‘ - EP’를 제거합니다. MusicBrainz 항목을 연결합니다\n사용자 지정: 제목과 아티스트를 각각 설정하며, MusicBrainz 항목도 연결합니다\n원본: 플레이어가 보고한 내용을 그대로 전송합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O artista, o título e o álbum enviados ao ListenBrainz\nInteligente: vincula a entrada do MusicBrainz e envia artista e título como estão. Álbuns perdem “ - Single” / “ - EP”\nCorrespondência: vincula a entrada do MusicBrainz e usa a grafia dela, ou envia como está quando o MusicBrainz não a tem\nBruto: envia exatamente o que o player informa"
+            "value" : "O artista, o título e o álbum enviados ao ListenBrainz\nInteligente: usa a grafia mais ouvida no Last.fm, ou envia como está quando não há correspondência. Álbuns perdem “ - Single” / “ - EP”. Vincula a entrada do MusicBrainz\nPersonalizado: defina título e artista separadamente; a entrada do MusicBrainz também é vinculada\nBruto: envia exatamente o que o player informa"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Артист, название и альбом, отправляемые в ListenBrainz\nСмарт: привязывается запись MusicBrainz, артист и название отправляются как есть. У альбомов убирается « - Single» / « - EP»\nСовпадение: привязывается запись MusicBrainz и берётся её написание, а если её нет — отправляется как есть\nИсходное: отправляется ровно то, что сообщает плеер"
+            "value" : "Артист, название и альбом, отправляемые в ListenBrainz\nСмарт: самое популярное написание в Last.fm, а без совпадения — как есть. У альбомов убирается « - Single» / « - EP». Привязывается запись MusicBrainz\nСвой: название и артист задаются отдельно, запись MusicBrainz тоже привязывается\nИсходное: отправляется ровно то, что сообщает плеер"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ชื่อศิลปิน ชื่อเพลง และชื่ออัลบั้มที่ส่งไปยัง ListenBrainz\nอัจฉริยะ: เชื่อมโยงรายการ MusicBrainz และส่งชื่อศิลปินกับชื่อเพลงตามเดิม ชื่ออัลบั้มจะตัด “ - Single” และ “ - EP” ออก\nจับคู่: เชื่อมโยงรายการ MusicBrainz และใช้การสะกดของรายการนั้น หาก MusicBrainz ไม่มีจะส่งตามเดิม\nต้นฉบับ: ส่งตามที่เครื่องเล่นรายงานทุกตัวอักษร"
+            "value" : "ชื่อศิลปิน ชื่อเพลง และชื่ออัลบั้มที่ส่งไปยัง ListenBrainz\nอัจฉริยะ: ใช้การสะกดที่มีผู้ฟังมากที่สุดบน Last.fm หากไม่ตรงจะส่งตามเดิม ชื่ออัลบั้มจะตัด “ - Single” และ “ - EP” ออก และเชื่อมโยงรายการ MusicBrainz\nกำหนดเอง: ตั้งค่าชื่อเพลงและศิลปินแยกกัน และเชื่อมโยงรายการ MusicBrainz ด้วย\nต้นฉบับ: ส่งตามที่เครื่องเล่นรายงานทุกตัวอักษร"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz’e gönderilen sanatçı, parça ve albüm adı\nAkıllı: MusicBrainz kaydını bağlar, sanatçı ve parça adını olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır\nEşleşme: MusicBrainz kaydını bağlar ve onun yazımını kullanır, MusicBrainz’de yoksa olduğu gibi gönderir\nHam: çaların bildirdiğini aynen gönderir"
+            "value" : "ListenBrainz’e gönderilen sanatçı, parça ve albüm adı\nAkıllı: Last.fm’de en çok dinlenen yazımı kullanır, eşleşme yoksa olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır. MusicBrainz kaydını bağlar\nÖzel: parça adını ve sanatçıyı ayrı ayrı ayarlayın; MusicBrainz kaydı da bağlanır\nHam: çaların bildirdiğini aynen gönderir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виконавець, назва й альбом, що надсилаються до ListenBrainz\nРозумний: привʼязує запис MusicBrainz, виконавець і назва надсилаються як є. З назв альбомів прибирається « - Single» / « - EP»\nПідбір: привʼязує запис MusicBrainz і бере його написання, а якщо запису немає — надсилає як є\nЯк є: надсилає саме те, що повідомляє програвач"
+            "value" : "Виконавець, назва й альбом, що надсилаються до ListenBrainz\nРозумний: найпопулярніше на Last.fm написання, а без збігу — як є. З назв альбомів прибирається « - Single» / « - EP». Привʼязує запис MusicBrainz\nВласний: назва й виконавець налаштовуються окремо, запис MusicBrainz теж привʼязується\nЯк є: надсилає саме те, що повідомляє програвач"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tên nghệ sĩ, tên bài và tên album gửi lên ListenBrainz\nThông minh: liên kết mục MusicBrainz, tên nghệ sĩ và tên bài gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP”\nKhớp: liên kết mục MusicBrainz và dùng cách viết của mục đó, nếu MusicBrainz chưa có thì gửi nguyên như cũ\nNguyên bản: gửi đúng nội dung trình phát báo"
+            "value" : "Tên nghệ sĩ, tên bài và tên album gửi lên ListenBrainz\nThông minh: dùng cách viết có nhiều người nghe nhất trên Last.fm, nếu không khớp thì gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP”; liên kết mục MusicBrainz\nTùy chỉnh: đặt riêng tên bài và nghệ sĩ, đồng thời liên kết mục MusicBrainz\nNguyên bản: gửi đúng nội dung trình phát báo"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送"
+            "value" : "发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "傳送到 ListenBrainz 的歌手名、歌名和專輯名\n智慧：關聯 MusicBrainz 條目，歌手名和歌名按原樣傳送；專輯名去除「 - Single」「 - EP」\n比對條目：關聯 MusicBrainz 條目並使用它的寫法，未收錄時按原樣傳送\n原始：按播放器報告的內容原樣傳送"
+            "value" : "傳送到 ListenBrainz 的歌手名、歌名和專輯名\n智慧：使用 Last.fm 上聆聽人數最多的寫法，未比對時按原樣傳送；專輯名去除「 - Single」「 - EP」；關聯 MusicBrainz 條目\n自訂：分別設定歌名和歌手，同樣關聯 MusicBrainz 條目\n原始：按播放器報告的內容原樣傳送"
           }
         }
       }

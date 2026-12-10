@@ -114,8 +114,6 @@
 "%@ 项开启" = "%@ On";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ songs stay locked; from now on, manually picked songs are no longer locked automatically";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定#one" = "%@ song stays locked; from now on, manually picked songs are no longer locked automatically";
-"%@ 首待补交" = "%@ plays to submit";
-"%@ 首待补交#one" = "%@ play to submit";
 "%@ 首本次无法判断，扫描结束后将重试" = "%@ couldn’t be checked this time, will retry at the end";
 "%@ 首歌" = "%@ songs";
 "%@ 首歌#one" = "%@ song";
@@ -918,7 +916,7 @@
 "反馈问题…" = "Report an Issue…";
 "发布于 %@" = "Released %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "The artist and title sent to Last.fm\nSmart: uses the most-listened spelling on Last.fm, or sends it as-is when there’s no match. Albums drop “ - Single” / “ - EP”\nCustom: set title and artist separately\nRaw: sends exactly what the player reports";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "The artist, title and album sent to ListenBrainz\nSmart: links the MusicBrainz entry and sends artist and title as-is. Albums drop “ - Single” / “ - EP”\nMatch: links the MusicBrainz entry and uses its spelling, or sends it as-is when MusicBrainz doesn’t have it\nRaw: sends exactly what the player reports";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "The artist, title and album sent to ListenBrainz\nSmart: uses the most-listened spelling on Last.fm, or sends it as-is when there’s no match. Albums drop “ - Single” / “ - EP”. Links the MusicBrainz entry\nCustom: set title and artist separately; the MusicBrainz entry is linked too\nRaw: sends exactly what the player reports";
 "发送匿名使用数据" = "Share Anonymous Usage Data";
 "发送测试" = "Send Test";
 "发送过于频繁，已被限流" = "Rate limited: too many messages";
@@ -2269,8 +2267,8 @@
 "本机上传的收听" = "Scrobbled from this Mac";
 "本机地址" = "Local Address";
 "本机学到的署名" = "Credit learned on this Mac";
-"本机已记录 %@ 首" = "%@ plays saved on this Mac";
-"本机已记录 %@ 首#one" = "%@ play saved on this Mac";
+"本机已记录 %@ 次收听" = "%@ plays saved on this Mac";
+"本机已记录 %@ 次收听#one" = "%@ play saved on this Mac";
 "本机或局域网" = "This Mac or local network";
 "本机或局域网主机须指定端口" = "Hosts on this Mac or the local network must specify a port";
 "本机文件" = "Local File";

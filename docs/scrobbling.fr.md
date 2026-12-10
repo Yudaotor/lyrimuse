@@ -52,8 +52,7 @@ Rien d’autre n’arrive à Last.fm. Son API accepte aussi `mbid`, `albumArtist
 
 ## 3. Ce qui n’est pas réécrit
 
-En mode *Brut*, sur l’un ou l’autre service, les noms d’artiste, de morceau et d’album sont envoyés exactement comme le lecteur les a indiqués. Le mode *Intelligent* de ListenBrainz, celui par défaut, garde lui aussi l’artiste et le morceau tels quels et retire seulement ` - Single` / ` - EP` de l’album. (Les modes *Intelligent* et *Personnalisé* de Last.fm et le mode *Correspondance* de ListenBrainz peuvent modifier les noms : voir §4 et §7c.)
-
+En mode *Brut*, sur l’un ou l’autre service, les noms d’artiste, de morceau et d’album sont envoyés exactement comme le lecteur les a indiqués. (*Intelligent* et *Personnalisé* peuvent modifier les noms sur les deux services : voir §4 et §7c.)
 Le seul traitement appliqué est le nettoyage des caractères invisibles : les espaces insécables et pleine chasse deviennent des espaces ordinaires, les caractères de largeur nulle et les BOM sont supprimés, les suites d’espaces sont réduites à une seule, et les espaces en début et en fin sont retirés. Sans cela, une espace insécable invisible crée une entité d’artiste distincte sur Last.fm.
 
 Rien de visible n’est modifié : ni la casse, ni le chinois traditionnel ou simplifié, ni les sous-titres entre parenthèses, ni les crédits à plusieurs artistes. `PRINCE` reste `PRINCE`, `無所謂` reste `無所謂`, et `一口 (The Day You Left Me)` garde son sous-titre.
@@ -66,8 +65,7 @@ Pourquoi une installation existante reste en *Brut*, et pourquoi *Intelligent* n
 
 ## 4. Mode de correspondance
 
-Cette section concerne Last.fm. ListenBrainz a son propre mode de correspondance, décrit au §7c.
-
+Cette section concerne Last.fm. ListenBrainz utilise les mêmes modes, la même consultation du catalogue et la même graphie (§7c).
 Réglages → Last.fm → *Règles* → **Mode de correspondance** (`lastfm_match_mode` dans `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`) :
 
 | Mode | Valeur | Effet |
@@ -155,8 +153,8 @@ Une écoute terminée est envoyée comme écoute `single` avec son heure `listen
 | `duration_ms` | quand elle est connue |
 | `media_player`, `submission_client`, `submission_client_version`, `source` | toujours ; `source` vaut `mac`, ou `iphone` pour les écoutes copiées depuis votre iPhone |
 | `isrc` | quand le lecteur a indiqué l’ISRC ou qu’il a été vérifié |
-| `recording_mbid` | quand cet ISRC correspond à un seul enregistrement MusicBrainz, ou quand *Intelligent* / *Correspondance* trouve l’enregistrement (§7c) |
-| `artist_mbids`, `release_mbid` | quand *Intelligent* / *Correspondance* les trouve (§7c) |
+| `recording_mbid` | quand cet ISRC correspond à un seul enregistrement MusicBrainz, ou quand *Intelligent* / *Personnalisé* trouve l’enregistrement (§7c) |
+| `artist_mbids`, `release_mbid` | quand *Intelligent* / *Personnalisé* les trouve (§7c) |
 | `spotify_id`, `origin_url`, `music_service` | seulement quand cette écoute a eu lieu sur Spotify, dans l’app ou le lecteur web |
 | `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | s’ils sont en cache : les paroles, la traduction, la romanisation et le minutage mot à mot. Une écoute ne peut pas dépasser 10 Ko, ils sont donc retirés en partant de la fin de cette liste jusqu’à ce qu’elle tienne |
 | `cover_url`, `accent_color`, liens vers le morceau (`apple_music_url`, `spotify_url`, etc.), `cover_source`, `lyrics_source` | quand ils sont connus. La pochette d’une source de paroles personnalisée n’est jamais envoyée, et le nom d’une source personnalisée est envoyé seulement comme `plugin` |
@@ -180,9 +178,7 @@ Sans jeton, les écoutes sont notées dans le journal local comme lorsque l’en
 
 | Mode | Valeur | Effet |
 |---|---|---|
-| **Intelligent** (par défaut) | `smart` | Artiste et titre tels quels, ` - Single` / ` - EP` retiré de l’album. L’enregistrement que ListenBrainz trouve pour ces tags ajoute `recording_mbid` et `artist_mbids`, plus `release_mbid` si le nom de l’album correspond |
-| Correspondance | `match` | Comme Intelligent, et l’artiste, le titre et l’album sont remplacés par la graphie de MusicBrainz |
-| Brut | `raw` | Exactement ce que le lecteur indique, sans recherche |
+| **Intelligent** (par défaut) | `smart` | Artiste, titre et album avec la même graphie que l’*Intelligent* de Last.fm (§4) : l’artiste et le titre de l’entrée du catalogue Last.fm, ` - Single` / ` - EP` retiré de l’album ; la consultation a lieu même sans Last.fm connecté. L’enregistrement que ListenBrainz trouve pour les tags d’origine ajoute `recording_mbid` et `artist_mbids`, plus `release_mbid` si le nom de l’album correspond ; si l’artiste ou le titre a changé, seulement si l’enregistrement correspond aussi à la nouvelle graphie || Personnalisé | `custom` | *Titre* et *Artiste* réglés séparément, avec les mêmes choix et résultats que le *Personnalisé* de Last.fm (§4) ; identifiants MusicBrainz ajoutés comme en Intelligent || Brut | `raw` | Exactement ce que le lecteur indique, sans recherche |
 
 La recherche passe par le `GET /1/metadata/lookup/` de ListenBrainz, avec votre jeton et 3 secondes au plus. Les résultats sont mis en cache 7 jours, ou 1 jour si rien n’a été trouvé. Un délai dépassé, une erreur, aucun résultat ou un résultat dont l’artiste et le titre diffèrent tous deux des tags : l’écoute part telle quelle. Si l’ISRC désigne déjà un autre enregistrement, l’ISRC l’emporte. Le mode s’applique au moment de l’envoi, donc les écoutes en file et le rattrapage utilisent le mode choisi à cet instant. Les écoutes déjà envoyées ne sont jamais modifiées. Intelligent est aussi le mode par défaut sur les installations existantes.
 
@@ -217,7 +213,7 @@ Oui, c’est le comportement par défaut : rien n’est scrobblé tant que vous
 Votre lecteur a indiqué deux noms différents, et les deux ont été envoyés tels quels. Lyrimuse les fusionne dans ses propres statistiques ; pour les fusionner sur Last.fm, il faut y modifier les scrobbles.
 
 **Les noms peuvent-ils être nettoyés avant l’envoi ?**
-Oui, d’après un catalogue, pas avec vos propres règles. Sur Last.fm, *Intelligent* (par défaut sur une nouvelle installation) envoie l’artiste et le titre tels que le catalogue de Last.fm les écrit pour ce morceau, et *Personnalisé* vous laisse choisir le titre, l’artiste ou seulement le premier artiste crédité (§4). Une installation existante reste en *Brut* ; cela se change dans Réglages → Last.fm → *Règles* → **Mode de correspondance**. Sur ListenBrainz, *Correspondance* reprend l’orthographe de MusicBrainz (§7c). Il n’y a pas de table de règles de remplacement personnelles.
+Oui, d’après un catalogue, pas avec vos propres règles. Sur Last.fm, *Intelligent* (par défaut sur une nouvelle installation) envoie l’artiste et le titre tels que le catalogue de Last.fm les écrit pour ce morceau, et *Personnalisé* vous laisse choisir le titre, l’artiste ou seulement le premier artiste crédité (§4). Une installation existante reste en *Brut* ; cela se change dans Réglages → Last.fm → *Règles* → **Mode de correspondance**. ListenBrainz a les mêmes modes et envoie la même graphie (§7c). Il n’y a pas de table de règles de remplacement personnelles.
 
 **Et les écoutes de mon iPhone ?**
 Lyrimuse ne les envoie jamais à Last.fm ; elles y arrivent par le scrobbling propre à Apple. Lyrimuse les relit pour qu’elles figurent dans ses statistiques à côté des écoutes sur Mac. Avec ListenBrainz connecté, il les copie aussi dans ListenBrainz, avec `source` à `iphone`.

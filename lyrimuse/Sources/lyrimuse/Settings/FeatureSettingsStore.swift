@@ -198,8 +198,8 @@ public enum LyricsSourceMode: String, CaseIterable, Identifiable, Codable {
 // - raw:原样发播放器报的标签,一个字都不动、不打网络;老装机(features.json 已存在)的
 //   默认档,两条默认值的分野见 `FeatureSettingsStore` 里 `isFreshInstall` 那段。
 //
-// **case 的声明顺序就是分段控件上从左到右的顺序** —— 唯一的消费点是
-// `AccountLinkingTab.lastfmScrobbleSettingsCard` 里那个 `ForEach(allCases)`,所以「智能」写在最前。
+// **case 的声明顺序就是分段控件上从左到右的顺序**(Last.fm、ListenBrainz 两页「匹配模式」共用),所以「智能」写在最前。
+// ListenBrainz 那一份(listenbrainz_write_mode)用同一组 rawValue,见引擎 resolveLBMatch。
 // rawValue 才是跟引擎的契约,与顺序无关:重排不动已存的值,也不动两侧的默认档。
 public enum LastfmMatchMode: String, CaseIterable, Identifiable, Codable {
     case smart, custom, raw
@@ -267,21 +267,6 @@ public enum LastfmScrobblePoint: String, CaseIterable, Identifiable, Codable {
         case .threeQuarters: return "75%"
         case .ninety: return "90%"
         case .end: return L10n.t("曲终")
-        }
-    }
-}
-
-// 提交到 ListenBrainz 的写法,rawValue 跟引擎 lbwritemode.go 的 lbWriteRaw / lbWriteSmart / lbWriteMatch 逐字相同。
-// smart:专辑名去掉「 - Single」「 - EP」,查到 MusicBrainz 条目时附上 MBID,歌手名和歌名不动;match:再把歌手名、歌名、
-// 专辑名换成 MusicBrainz 的写法;raw:原样。缺失 = smart(12 章决策 133)。
-public enum ListenBrainzWriteMode: String, CaseIterable, Identifiable, Codable {
-    case smart, match, raw
-    public var id: Self { self }
-    public var displayName: String {
-        switch self {
-        case .smart: return L10n.t("智能")
-        case .match: return L10n.t("匹配条目")
-        case .raw: return L10n.t("原始")
         }
     }
 }
@@ -418,8 +403,12 @@ struct FeatureFlagsFile: Codable, Equatable {
     var listenBrainzShortTracks: Bool?
     /// ListenBrainz 的提交时机,LastfmScrobblePoint 的 rawValue,缺失 = 官方规则。
     var listenBrainzScrobblePoint: String?
-    /// ListenBrainzWriteMode 的 rawValue,缺失 = smart。
+    /// ListenBrainz「匹配模式」,LastfmMatchMode 的 rawValue,缺失 = smart。旧值 "match"(MusicBrainz 写法那一档)
+    /// load() 迁成 custom、歌名歌手都匹配条目。下面三个跟 lastfmMatch* 同义,落盘的是按档位算出的有效值。
     var listenBrainzWriteMode: String?
+    var listenBrainzMatchArtist: Bool?
+    var listenBrainzMatchTrack: Bool?
+    var listenBrainzMatchFirstArtistOnly: Bool?
     /// 歌曲实体阶段 1:「第 N 次收听」的写法族并上实体、「⋯」菜单链接向同一首歌的其它写法借(18 章决策 9、10);单曲偏移按
     /// 同一首歌读穿(决策 27)。缺失 = 开;设置界面不露出来,排查时手改文件关掉。只 App 读(启动时),引擎 features.go 声明
     /// 同名键只为两侧键镜像契约。
@@ -504,6 +493,9 @@ struct FeatureFlagsFile: Codable, Equatable {
         case listenBrainzShortTracks = "listenbrainz_short_tracks"
         case listenBrainzScrobblePoint = "listenbrainz_scrobble_point"
         case listenBrainzWriteMode = "listenbrainz_write_mode"
+        case listenBrainzMatchArtist = "listenbrainz_match_artist"
+        case listenBrainzMatchTrack = "listenbrainz_match_track"
+        case listenBrainzMatchFirstArtistOnly = "listenbrainz_match_first_artist_only"
         case browserPlatformPairs = "browser_platform_pairs"
         case songEntityPhase1 = "song_entity_phase1"
         case songEntityShareLyrics = "song_entity_share_lyrics"
@@ -741,7 +733,43 @@ public final class FeatureSettingsStore: ObservableObject {
     @Published public var listenBrainzSubmit = true
     @Published public var listenBrainzShortTracks = false
     @Published public var listenBrainzScrobblePoint: LastfmScrobblePoint = .half
-    @Published public var listenBrainzWriteMode: ListenBrainzWriteMode = .smart
+    @Published public var listenBrainzWriteMode: LastfmMatchMode = .smart
+    /// ListenBrainz「自定义」档的三个维度,同 lastfmMatchArtist / lastfmMatchTrack / lastfmMatchFirstArtistOnly(12 章决策 165)。
+    @Published public var listenBrainzMatchArtist = false
+    @Published public var listenBrainzMatchTrack = false
+    @Published public var listenBrainzMatchFirstArtistOnly = false
+    public var listenBrainzTrackRule: LastfmTrackRule {
+        get { listenBrainzMatchTrack ? .catalog : .raw }
+        set { listenBrainzMatchTrack = newValue == .catalog }
+    }
+    public var listenBrainzArtistRule: LastfmArtistRule {
+        get {
+            if listenBrainzMatchArtist { return .catalog }
+            return listenBrainzMatchFirstArtistOnly ? .firstOnly : .raw
+        }
+        set {
+            listenBrainzMatchArtist = newValue == .catalog
+            listenBrainzMatchFirstArtistOnly = newValue == .firstOnly
+        }
+    }
+    /// 按档位算出的有效值,跟引擎 resolveLBMatch 同一份规则(两侧一起改)。
+    public var effectiveListenBrainzMatchArtist: Bool {
+        switch listenBrainzWriteMode {
+        case .smart: return true
+        case .custom: return listenBrainzMatchArtist
+        case .raw: return false
+        }
+    }
+    public var effectiveListenBrainzMatchTrack: Bool {
+        switch listenBrainzWriteMode {
+        case .smart: return true
+        case .custom: return listenBrainzMatchTrack
+        case .raw: return false
+        }
+    }
+    public var effectiveListenBrainzMatchFirstArtistOnly: Bool {
+        listenBrainzWriteMode == .custom && listenBrainzMatchFirstArtistOnly
+    }
     /// 见 FeatureFlagsFile.browserPlatformPairs。只经 syncBrowserPlatformPairs 改。
     public private(set) var browserPlatformPairs: [String: [String]]?
     /// 见 FeatureFlagsFile.networkProxy / networkProxyServer。引擎按 mtime 热重读,改了不用重启。
@@ -917,6 +945,9 @@ public final class FeatureSettingsStore: ObservableObject {
             listenBrainzShortTracks: listenBrainzShortTracks,
             listenBrainzScrobblePoint: listenBrainzScrobblePoint.rawValue,
             listenBrainzWriteMode: listenBrainzWriteMode.rawValue,
+            listenBrainzMatchArtist: effectiveListenBrainzMatchArtist,
+            listenBrainzMatchTrack: effectiveListenBrainzMatchTrack,
+            listenBrainzMatchFirstArtistOnly: effectiveListenBrainzMatchFirstArtistOnly,
             songEntityPhase1: songEntityPhase1,
             songEntityShareLyrics: songEntityShareLyrics,
             networkProxy: networkProxy.rawValue,
@@ -1259,7 +1290,18 @@ public final class FeatureSettingsStore: ObservableObject {
         listenBrainzSubmit = f.listenBrainzSubmit ?? true
         listenBrainzShortTracks = f.listenBrainzShortTracks ?? false
         listenBrainzScrobblePoint = f.listenBrainzScrobblePoint.flatMap(LastfmScrobblePoint.init(rawValue:)) ?? .half
-        listenBrainzWriteMode = f.listenBrainzWriteMode.flatMap(ListenBrainzWriteMode.init(rawValue:)) ?? .smart
+        // 旧值 "match" 迁成「自定义、歌名歌手都匹配条目」,随整份写回落盘(12 章决策 165)。
+        if f.listenBrainzWriteMode == "match" {
+            listenBrainzWriteMode = .custom
+            listenBrainzMatchArtist = true
+            listenBrainzMatchTrack = true
+            listenBrainzMatchFirstArtistOnly = false
+        } else {
+            listenBrainzWriteMode = f.listenBrainzWriteMode.flatMap(LastfmMatchMode.init(rawValue:)) ?? .smart
+            listenBrainzMatchArtist = f.listenBrainzMatchArtist ?? false
+            listenBrainzMatchTrack = f.listenBrainzMatchTrack ?? false
+            listenBrainzMatchFirstArtistOnly = f.listenBrainzMatchFirstArtistOnly ?? false
+        }
         browserPlatformPairs = f.browserPlatformPairs
         songEntityPhase1 = f.songEntityPhase1
         EnrichCacheReader.borrowsEntityLinks = songEntityPhase1Enabled

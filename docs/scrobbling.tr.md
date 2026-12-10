@@ -52,8 +52,7 @@ Last.fm’e bunlardan başka hiçbir şey gitmez. Last.fm API’si bir skroplama
 
 ## 3. Neler yeniden yazılmaz
 
-İki hizmetin de *Ham* modunda sanatçı, parça ve albüm adları tam olarak çaların bildirdiği gibi gönderilir. ListenBrainz’in saptanmış *Akıllı* modu da sanatçıyı ve parça adını olduğu gibi bırakır, yalnızca albüm adının sonundaki ` - Single` / ` - EP` ekini kaldırır. (Last.fm’in *Akıllı* ve *Özel* modları ile ListenBrainz’in *Eşleşme* modu adları değiştirebilir; bkz. §4 ve §7c.)
-
+İki hizmetin de *Ham* modunda sanatçı, parça ve albüm adları tam olarak çaların bildirdiği gibi gönderilir. (İki hizmette de *Akıllı* ve *Özel* modlar adları değiştirebilir; bkz. §4 ve §7c.)
 Uygulanan tek işlem görünmez karakter temizliğidir: bölünemez boşluklar ve tam genişlikli boşluklar sıradan boşluğa dönüştürülür, sıfır genişlikli karakterler ve BOM’lar silinir, art arda gelen boşluklar teke indirilir, baştaki ve sondaki boşluklar kırpılır. Bu temizlik yapılmazsa görünmez bir bölünemez boşluk Last.fm’de ayrı bir sanatçı kaydı oluşturur.
 
 Görünen hiçbir şey değiştirilmez: büyük/küçük harf, Geleneksel ya da Basitleştirilmiş Çince, parantez içindeki alt başlıklar ve birden çok sanatçılı künyeler olduğu gibi kalır. `PRINCE` yine `PRINCE`, `無所謂` yine `無所謂` olarak kalır; `一口 (The Day You Left Me)` da alt başlığını korur.
@@ -66,8 +65,7 @@ Mevcut kurulumlar neden *Ham* modda kalıyor ve *Akıllı* neden yalnızca katal
 
 ## 4. Eşleştirme modu
 
-Bu bölüm Last.fm ile ilgilidir. ListenBrainz’in kendi eşleştirme modu vardır, §7c’de anlatılır.
-
+Bu bölüm Last.fm ile ilgilidir. ListenBrainz aynı modları, aynı katalog sorgusunu ve aynı yazımı kullanır (§7c).
 Ayarlar → Last.fm → *Kurallar* → **Eşleştirme Modu** (`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json` içindeki `lastfm_match_mode`):
 
 | Mod | Değer | Etkisi |
@@ -155,8 +153,8 @@ Biten bir dinleme, `listened_at` zamanıyla birlikte `single` olarak gönderilir
 | `duration_ms` | biliniyorsa |
 | `media_player`, `submission_client`, `submission_client_version`, `source` | her zaman; `source` `mac`, iPhone’dan kopyalanan dinlemeler için `iphone` |
 | `isrc` | çalar ISRC’yi bildirdiğinde ya da ISRC doğrulandığında |
-| `recording_mbid` | bu ISRC MusicBrainz’de tek bir kayda denk geldiğinde ya da *Akıllı* / *Eşleşme* kaydı bulduğunda (§7c) |
-| `artist_mbids`, `release_mbid` | *Akıllı* / *Eşleşme* bunları bulduğunda (§7c) |
+| `recording_mbid` | bu ISRC MusicBrainz’de tek bir kayda denk geldiğinde ya da *Akıllı* / *Özel* kaydı bulduğunda (§7c) |
+| `artist_mbids`, `release_mbid` | *Akıllı* / *Özel* bunları bulduğunda (§7c) |
 | `spotify_id`, `origin_url`, `music_service` | yalnızca bu dinleme Spotify’da (uygulamada veya web çalarda) yapıldıysa |
 | `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | önbellekte varsa: şarkı sözü, çeviri, Latin harfli okunuş ve kelime kelime zamanlama. Bir dinleme en fazla 10 KB olabilir, bu yüzden sığana kadar bu listenin sonundan başlanarak çıkarılır |
 | `cover_url`, `accent_color`, şarkı bağlantıları (`apple_music_url`, `spotify_url` vb.), `cover_source`, `lyrics_source` | biliniyorsa. Özel şarkı sözü kaynağından gelen kapak hiç gönderilmez, özel kaynağın adı yalnızca `plugin` olarak gönderilir |
@@ -180,9 +178,7 @@ Jeton yokken de dinlemeler, gönderim duraklatıldığındaki gibi yerel günlü
 
 | Mod | Değer | Etkisi |
 |---|---|---|
-| **Akıllı** (saptanmış) | `smart` | Sanatçı ve başlık bildirildiği gibi, albümden ` - Single` / ` - EP` kaldırılır. ListenBrainz’in bu etiketler için bulduğu kayıt `recording_mbid` ve `artist_mbids` ekler, albüm adı tutarsa `release_mbid` de eklenir |
-| Eşleşme | `match` | Akıllı gibi, ayrıca sanatçı, başlık ve albüm MusicBrainz’deki yazılışla değiştirilir |
-| Ham | `raw` | Tam olarak çaların bildirdiği, sorgu yapılmaz |
+| **Akıllı** (saptanmış) | `smart` | Sanatçı, başlık ve albüm Last.fm’deki *Akıllı* ile aynı yazımla gider (§4): Last.fm katalog kaydının sanatçısı ve başlığı, albümden ` - Single` / ` - EP` kaldırılır; Last.fm bağlı olmasa da sorgulanır. ListenBrainz’in özgün etiketler için bulduğu kayıt `recording_mbid` ve `artist_mbids` ekler, albüm adı tutarsa `release_mbid` de eklenir; sanatçı ya da başlık değiştiyse yalnızca kayıt yeni yazımla da tutuyorsa || Özel | `custom` | *Başlık* ve *Sanatçı* ayrı ayrı ayarlanır, seçenekler ve sonuçlar Last.fm’deki *Özel* ile aynıdır (§4); MusicBrainz kimlikleri Akıllı’daki gibi eklenir || Ham | `raw` | Tam olarak çaların bildirdiği, sorgu yapılmaz |
 
 Sorgu, ListenBrainz’in kendi `GET /1/metadata/lookup/` uç noktasıdır; jetonunuzla gönderilir ve en fazla 3 saniye beklenir. Sonuçlar 7 gün, hiçbir şey bulunamadıysa 1 gün önbellekte tutulur. Zaman aşımı, hata, sonuç olmaması ya da hem sanatçısı hem başlığı etiketlerden farklı bir sonuç gelmesi durumunda dinleme bildirildiği gibi gider. ISRC zaten başka bir kaydı gösteriyorsa ISRC esas alınır. Mod, dinleme gerçekten gönderildiği anda uygulanır; bu yüzden kuyruktaki ve sonradan gönderilen dinlemeler o anda seçili olan modu kullanır. Gönderilmiş dinlemeler hiçbir zaman değiştirilmez. Mevcut kurulumlarda da saptanmış mod Akıllı’dır.
 
@@ -217,7 +213,7 @@ Evet, saptanmış durum budur: Ayarlar’da Last.fm’i ya da ListenBrainz’i b
 Çalarınız iki farklı ad bildirdi ve ikisi de bildirildiği gibi gönderildi. Lyrimuse bunları kendi istatistiklerinde birleştirir; Last.fm’de birleştirmek için oradaki skroplamaları düzenlemeniz gerekir.
 
 **Adlar göndermeden önce düzeltilebilir mi?**
-Evet, ama kendi yazdığınız kurallarla değil, bir kataloğa göre. Last.fm’de *Akıllı* (yeni kurulumlarda saptanmış) sanatçıyı ve başlığı bu parçanın Last.fm kataloğundaki yazılışıyla gönderir; *Özel* ile başlığın mı, sanatçının mı değişeceğini ya da yalnızca ilk sanatçının mı gönderileceğini seçersiniz (§4). Mevcut kurulumlar *Ham* modda kalır; bunu Ayarlar → Last.fm → *Kurallar* → **Eşleştirme Modu** bölümünden değiştirebilirsiniz. ListenBrainz’de *Eşleşme*, MusicBrainz’deki yazılışı kullanır (§7c). Kendi değiştirme kurallarınızı yazacağınız bir tablo yoktur.
+Evet, ama kendi yazdığınız kurallarla değil, bir kataloğa göre. Last.fm’de *Akıllı* (yeni kurulumlarda saptanmış) sanatçıyı ve başlığı bu parçanın Last.fm kataloğundaki yazılışıyla gönderir; *Özel* ile başlığın mı, sanatçının mı değişeceğini ya da yalnızca ilk sanatçının mı gönderileceğini seçersiniz (§4). Mevcut kurulumlar *Ham* modda kalır; bunu Ayarlar → Last.fm → *Kurallar* → **Eşleştirme Modu** bölümünden değiştirebilirsiniz. ListenBrainz’de aynı modlar vardır ve aynı yazım gönderilir (§7c). Kendi değiştirme kurallarınızı yazacağınız bir tablo yoktur.
 
 **iPhone’umdaki dinlemeler ne olacak?**
 Lyrimuse bunları hiçbir zaman Last.fm’e göndermez; oraya Apple’ın kendi skroplamasıyla ulaşırlar. Lyrimuse bunları geri okur, böylece istatistiklerde Mac’teki dinlemelerle birlikte görünürler. ListenBrainz bağlıysa onları `source` değeri `iphone` olacak şekilde ListenBrainz’e de kopyalar.

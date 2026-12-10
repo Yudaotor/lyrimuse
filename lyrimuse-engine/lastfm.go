@@ -497,13 +497,29 @@ func durationParam(p map[string]string, key string, durationSecs float64) {
 // now-playing、scrobble、回填三条路径必须调**同一个**函数:否则会出现 "now playing 显示 A、
 // 落库却是 A & B" 的自相矛盾状态。匹配下唯一允许的分歧见 lastfmcatalog.go「一致性」一节。
 func resolveScrobbleTags(ctx context.Context, c *lastfmCatalogMatcher, artist, track string, durationSecs float64) (string, string) {
-	scope := matchScope{artist: features().LastfmMatchArtist, track: features().LastfmMatchTrack}
+	rule := lastfmMatchRule()
 	matchDuration := durationSecs
 	if catalogDurationUnknown(ctx) {
 		matchDuration = 0
 	}
-	artist, track, settled := c.resolve(ctx, artist, track, matchDuration, scope)
-	if settled || !features().LastfmMatchFirstArtistOnly {
+	a, t, settled := c.resolveWith(ctx, artist, track, matchDuration, rule.scope(), true)
+	return applyMatchRule(rule, a, t, settled)
+}
+
+// lastfmMatchRule:Last.fm 这一份写法(features().LastfmMatch*,档位已摊平)。
+func lastfmMatchRule() lastfmMatchSettings {
+	f := features()
+	return lastfmMatchSettings{Mode: f.LastfmMatchMode, Artist: f.LastfmMatchArtist, Track: f.LastfmMatchTrack, FirstArtistOnly: f.LastfmMatchFirstArtistOnly}
+}
+
+// scope:这份写法允许编目改写哪几个字段。
+func (r lastfmMatchSettings) scope() matchScope { return matchScope{artist: r.Artist, track: r.Track} }
+
+// applyMatchRule 是 Last.fm 和 ListenBrainz 共用的歌手、歌名写法(12 章决策 165):artist / track 是编目判定(matcher
+// resolveWith / cachedResolve)给出的写法,settled 是结论落在了编目条目上。落在条目上就照它发;没落上、又选了「仅第一位」
+// 时把合唱串截成第一位。两边都只经这里,同一份写法、同一份编目结论发出去的字一样。
+func applyMatchRule(rule lastfmMatchSettings, artist, track string, settled bool) (string, string) {
+	if settled || !rule.FirstArtistOnly {
 		return artist, track
 	}
 	if first := firstCreditedArtist(artist); first != "" {
@@ -512,15 +528,15 @@ func resolveScrobbleTags(ctx context.Context, c *lastfmCatalogMatcher, artist, t
 	return artist, track
 }
 
-// lastfmAlbumTag 决定往 Last.fm 发的专辑名。曲名按 Last.fm 编目写法发时(LastfmMatchTrack:
-// 智能档恒开、自定义档的「曲名：匹配条目」)同时剥掉 Apple 给单曲 / EP 加的「 - Single」「 - EP」
-// 后缀(trimSingleOrEPSuffix):Last.fm 把带后缀和不带后缀的当成两张专辑,专辑榜会被拆成两条。
-// 曲名原样发时专辑名也原样。
-//
-// now-playing、scrobble、回填三条路径必须调这同一个函数(同 resolveScrobbleTags)。只管 Last.fm:
-// ListenBrainz 的 release_name 与本地收听日志一律记原样,回填时再经这里改。见 12 章 §4。
-func lastfmAlbumTag(album string) string {
-	if !features().LastfmMatchTrack {
+// lastfmAlbumTag 决定往 Last.fm 发的专辑名,见 matchAlbumTag。now-playing、scrobble、回填三条路径必须调这同一个函数
+// (同 resolveScrobbleTags)。
+func lastfmAlbumTag(album string) string { return matchAlbumTag(lastfmMatchRule(), album) }
+
+// matchAlbumTag:曲名按编目写法发时(智能档恒开、自定义档的「歌名：匹配条目」)同时剥掉 Apple 给单曲 / EP 加的
+// 「 - Single」「 - EP」后缀(trimSingleOrEPSuffix):Last.fm 把带后缀和不带后缀的当成两张专辑,专辑榜会被拆成两条。
+// 曲名原样发时专辑名也原样。Last.fm 和 ListenBrainz 共用(见 applyMatchRule)。
+func matchAlbumTag(rule lastfmMatchSettings, album string) string {
+	if !rule.Track {
 		return album
 	}
 	return trimSingleOrEPSuffix(album)

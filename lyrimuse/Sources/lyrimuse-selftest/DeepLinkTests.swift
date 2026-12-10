@@ -1268,6 +1268,12 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/listening-source") == nil && link("lyrimuse://debug/listening-source?source=spotify") == nil
                     && link("lyrimuse://debug/listening-source?lastfm=yes") == nil, true,
                     "debug: 数据源一项都没带、取值认不出都不认")
+        expectEqual([link("lyrimuse://debug/lastfm-backfill?state=pending&count=12"), link("lyrimuse://debug/lastfm-backfill?state=auto")],
+                    [.debug(.lastfmBackfill(count: 12)), .debug(.lastfmBackfill(count: nil))],
+                    "debug: Last.fm 待补交当作几次收听 / 交还空跑结果")
+        expectEqual(link("lyrimuse://debug/lastfm-backfill?state=pending") == nil && link("lyrimuse://debug/lastfm-backfill?state=pending&count=0") == nil
+                    && link("lyrimuse://debug/lastfm-backfill?state=pending&count=1001") == nil && link("lyrimuse://debug/lastfm-backfill") == nil,
+                    true, "debug: Last.fm 待补交缺条数、越界、没带状态都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-retry?count=5&minutes=45"), link("lyrimuse://debug/listenbrainz-retry?off=1")],
                     [.debug(.listenBrainzRetry(count: 5, minutes: 45)), .debug(.listenBrainzRetry(count: nil))],
                     "debug: ListenBrainz 待重发积压当作几首、几分钟前入队 / 交还")
@@ -2103,6 +2109,7 @@ func runDeepLinkTests() {
             .debug(.lastfmStatus(keyRejected: true, key: "own")), .debug(.lastfmStatus(keyRejected: true, key: "builtin")),
             .debug(.lastfmRetry(count: 12, minutes: 45)), .debug(.lastfmRetry(count: 1, minutes: 0)), .debug(.lastfmRetry(count: nil)),
             .debug(.lastfmLocalRecent(.empty)), .debug(.lastfmLocalRecent(.pending(3))), .debug(.lastfmLocalRecent(nil)),
+            .debug(.lastfmBackfill(count: 12)), .debug(.lastfmBackfill(count: nil)),
             .debug(.listenBrainzLink(nil)), .debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.checking)),
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
             .debug(.listenBrainzLink(.validated)), .debug(.listenBrainzLink(.savedInvalid)), .debug(.listenBrainzLink(.savedUnreachable)),

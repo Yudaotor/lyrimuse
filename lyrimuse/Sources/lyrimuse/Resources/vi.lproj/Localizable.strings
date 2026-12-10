@@ -83,7 +83,6 @@
 "%@ 行无时间戳，未写入逐字歌词" = "%@ dòng không có dấu thời gian, chưa được thêm vào lời theo từng chữ";
 "%@ 项开启" = "Đã bật %@";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ bài vẫn được khóa; từ nay bài chọn thủ công sẽ không tự động khóa nữa";
-"%@ 首待补交" = "%@ lượt phát chờ gửi bù";
 "%@ 首本次无法判断，扫描结束后将重试" = "%@ bài chưa kiểm tra được lần này, sẽ thử lại khi quét xong";
 "%@ 首歌" = "%@ bài hát";
 "%@pt" = "%@pt";
@@ -854,7 +853,7 @@
 "反馈问题…" = "Báo cáo sự cố…";
 "发布于 %@" = "Phát hành: %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "Tên nghệ sĩ và tên bài gửi lên Last.fm\nThông minh: dùng cách viết có nhiều người nghe nhất trên Last.fm, nếu không khớp thì gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP”\nTùy chỉnh: đặt riêng tên bài và nghệ sĩ\nNguyên bản: gửi đúng nội dung trình phát báo";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "Tên nghệ sĩ, tên bài và tên album gửi lên ListenBrainz\nThông minh: liên kết mục MusicBrainz, tên nghệ sĩ và tên bài gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP”\nKhớp: liên kết mục MusicBrainz và dùng cách viết của mục đó, nếu MusicBrainz chưa có thì gửi nguyên như cũ\nNguyên bản: gửi đúng nội dung trình phát báo";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "Tên nghệ sĩ, tên bài và tên album gửi lên ListenBrainz\nThông minh: dùng cách viết có nhiều người nghe nhất trên Last.fm, nếu không khớp thì gửi nguyên như cũ; tên album bỏ “ - Single”, “ - EP”; liên kết mục MusicBrainz\nTùy chỉnh: đặt riêng tên bài và nghệ sĩ, đồng thời liên kết mục MusicBrainz\nNguyên bản: gửi đúng nội dung trình phát báo";
 "发送匿名使用数据" = "Gửi dữ liệu sử dụng ẩn danh";
 "发送测试" = "Gửi thử";
 "发送过于频繁，已被限流" = "Gửi quá nhiều, đã bị giới hạn tốc độ";
@@ -2166,7 +2165,7 @@
 "本机上传的收听" = "Scrobble gửi từ máy Mac này";
 "本机地址" = "Địa chỉ cục bộ";
 "本机学到的署名" = "Tên học được trên máy Mac này";
-"本机已记录 %@ 首" = "Đã lưu %@ lượt phát trên máy này";
+"本机已记录 %@ 次收听" = "Đã lưu %@ lượt phát trên máy này";
 "本机或局域网" = "Máy Mac này hoặc mạng cục bộ";
 "本机或局域网主机须指定端口" = "Máy chủ trên máy Mac này hoặc trong mạng cục bộ phải ghi rõ cổng";
 "本机文件" = "Tệp cục bộ";

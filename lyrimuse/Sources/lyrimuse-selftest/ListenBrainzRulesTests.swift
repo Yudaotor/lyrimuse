@@ -149,7 +149,10 @@ func runListenBrainzRulesTests() {
     let lbKeys: [(swift: String, json: String)] = [("listenBrainzSubmit", "listenbrainz_submit"),
                                                    ("listenBrainzShortTracks", "listenbrainz_short_tracks"),
                                                    ("listenBrainzScrobblePoint", "listenbrainz_scrobble_point"),
-                                                   ("listenBrainzWriteMode", "listenbrainz_write_mode")]
+                                                   ("listenBrainzWriteMode", "listenbrainz_write_mode"),
+                                                   ("listenBrainzMatchArtist", "listenbrainz_match_artist"),
+                                                   ("listenBrainzMatchTrack", "listenbrainz_match_track"),
+                                                   ("listenBrainzMatchFirstArtistOnly", "listenbrainz_match_first_artist_only")]
     for key in lbKeys {
         expectEqual(store.contains("case \(key.swift) = \"\(key.json)\"") && features.contains("json:\"\(key.json),omitempty\"")
                     && count(store, key.swift) >= 5, true,
@@ -158,16 +161,27 @@ func runListenBrainzRulesTests() {
     expectEqual([sourceHas(store, "listenBrainzSubmit = f.listenBrainzSubmit ?? true"),
                  sourceHas(store, "listenBrainzShortTracks = f.listenBrainzShortTracks ?? false"),
                  sourceHas(store, "listenBrainzScrobblePoint = f.listenBrainzScrobblePoint.flatMap(LastfmScrobblePoint.init(rawValue:)) ?? .half"),
-                 sourceHas(store, "listenBrainzWriteMode = f.listenBrainzWriteMode.flatMap(ListenBrainzWriteMode.init(rawValue:)) ?? .smart"),
+                 sourceHas(store, "listenBrainzWriteMode = f.listenBrainzWriteMode.flatMap(LastfmMatchMode.init(rawValue:)) ?? .smart"),
                  sourceHas(store, "@Published public var listenBrainzSubmit = true"),
-                 sourceHas(store, "@Published public var listenBrainzWriteMode: ListenBrainzWriteMode = .smart")],
+                 sourceHas(store, "@Published public var listenBrainzWriteMode: LastfmMatchMode = .smart")],
                 [true, true, true, true, true, true],
                 "提交规则: 缺键时照常提交、短曲目关、官方时机、写法智能,跟引擎缺键的默认一致")
     let writeMode = engine("lbwritemode.go")
-    expectEqual(sourceHas(store, "case smart, match, raw") && writeMode.contains("lbWriteRaw   = \"raw\"")
-                && writeMode.contains("lbWriteSmart = \"smart\"") && writeMode.contains("lbWriteMatch = \"match\"")
+    expectEqual(sourceHas(sourceBody("public enum LastfmMatchMode: String, CaseIterable, Identifiable, Codable {", in: store), "case smart, custom, raw")
+                && sourceHas(sourceBody("public enum LastfmTrackRule: String, CaseIterable, Identifiable, Codable {", in: store), "case catalog, raw")
+                && sourceHas(sourceBody("public enum LastfmArtistRule: String, CaseIterable, Identifiable, Codable {", in: store), "case catalog, firstOnly, raw")
+                && features.contains("lastfmMatchSmart = \"smart\"") && features.contains("lastfmMatchCustom = \"custom\"")
+                && features.contains("lastfmMatchRaw = \"raw\"") && writeMode.contains("const lbWriteLegacyMatch = \"match\"")
                 && sourceHas(features, "ListenBrainzPaused:           !boolOr(f.ListenBrainzSubmit, true),"), true,
-                "提交规则: 写法三档的存盘值跟引擎常量逐字相同,开关缺键 = 照常提交")
+                "提交规则: 匹配模式跟 Last.fm 同一组三档(智能 / 自定义 / 原始)、存盘值跟引擎常量逐字相同,开关缺键 = 照常提交")
+    let lbLoad = sourceBody("public func load() {", in: store)
+    expectEqual(sourceHas(lbLoad, "if f.listenBrainzWriteMode == \"match\" {\nlistenBrainzWriteMode = .custom\nlistenBrainzMatchArtist = true\nlistenBrainzMatchTrack = true\nlistenBrainzMatchFirstArtistOnly = false")
+                && sourceHas(features, "if f.ListenBrainzWriteMode == lbWriteLegacyMatch {\nreturn lastfmMatchSettings{Mode: lastfmMatchCustom, Artist: true, Track: true}"), true,
+                "匹配模式迁移: 旧值「匹配条目」读成自定义、歌名歌手都匹配条目,App 写回前引擎也这样读(12 章决策 165)")
+    expectEqual(sourceHas(sourceBody("public var effectiveListenBrainzMatchArtist: Bool {", in: store), "case .smart: return true\ncase .custom: return listenBrainzMatchArtist\ncase .raw: return false")
+                && sourceHas(sourceBody("public var effectiveListenBrainzMatchTrack: Bool {", in: store), "case .smart: return true\ncase .custom: return listenBrainzMatchTrack\ncase .raw: return false")
+                && sourceHas(store, "listenBrainzMatchArtist: effectiveListenBrainzMatchArtist,"), true,
+                "匹配模式: 三个子键落盘按档位算出的有效值,同 Last.fm(智能恒为匹配条目)")
     let fields = sourceBody("private var listenBrainzFields: some View {", in: tab)
     let rules = sourceBody("private var listenBrainzRulesCard: some View {", in: tab)
     let backfillRow = sourceBody("private var listenBrainzBackfillRow: some View {", in: tab)
@@ -228,9 +242,27 @@ func runListenBrainzRulesTests() {
                 "待补清单封面: 补查先过退避账本、停留一会儿再查、同时最多两个,目录挑不出才记退避(超时不记)")
     let submitRules = sourceBody("private var listenBrainzSubmitRules: some View {", in: tab)
     expectEqual(["get: { features.listenBrainzWriteMode }", "get: { features.listenBrainzScrobblePoint }",
-                 "get: { features.listenBrainzShortTracks }", "excluded: features.listenBrainzExcludedBundles"].allSatisfy { submitRules.contains($0) }
-                && count(submitRules, "Task { await features.save() }") == 3, true,
-                "提交规则: 写法、时机、短曲目三行写 ListenBrainz 自己的键,不碰 Last.fm 那份")
+                 "get: { features.listenBrainzShortTracks }", "excluded: features.listenBrainzExcludedBundles",
+                 "get: { features.listenBrainzTrackRule }", "get: { features.listenBrainzArtistRule }"].allSatisfy { submitRules.contains($0) }
+                && count(submitRules, "Task { await features.save() }") == 5 && !submitRules.contains("lastfmMatch")
+                && !submitRules.contains("lastfmTrackRule") && !submitRules.contains("lastfmArtistRule"), true,
+                "提交规则: 匹配模式(连自定义的歌名、歌手)、时机、短曲目写 ListenBrainz 自己的键,不碰 Last.fm 那份")
+    let lastfmRules = sourceBody("private var lastfmScrobbleSettingsCard: some View", in: tab)
+    expectEqual(sourceHas(submitRules, "options: LastfmMatchMode.allCases,") && sourceHas(lastfmRules, "options: LastfmMatchMode.allCases,")
+                && sourceHas(submitRules, "if features.listenBrainzWriteMode == .custom {\nSettingsSubRow(\ntitle: L10n.t(\"歌名\"),")
+                && sourceHas(submitRules, "options: LastfmTrackRule.allCases,") && sourceHas(submitRules, "options: LastfmArtistRule.allCases,")
+                && sourceCount(tab, "help: L10n.t(\"匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」") == 2
+                && sourceCount(tab, "help: L10n.t(\"匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」") == 2, true,
+                "匹配模式: ListenBrainz 页跟 Last.fm 页同三档,选自定义才展开歌名、歌手两行,两页说明是同一句(12 章决策 165)")
+    expectEqual(sourceHas(tab, "L10n.plural(\"%@ 次收听待补交\", count: items.count), items.count.formatted())")
+                && sourceHas(tab, "L10n.plural(\"本机已记录 %@ 次收听\", count: items.count), items.count.formatted())")
+                && !tab.contains("首待补交") && !tab.contains("本机已记录 %@ 首"), true,
+                "待补交胶囊: Last.fm 页跟 ListenBrainz 一样按收听次数写「N 次收听待补交」,数的是收听不是歌")
+    let suggestionLayout = sourceBody("struct LastfmSuggestionRowLayout<Actions: View>: View {", in: app("lyrimuse/Settings/LastfmAccountSuggestions.swift"))
+    expectEqual(sourceHas(suggestionLayout, "ViewThatFits(in: .horizontal) {")
+                && sourceHas(suggestionLayout, ".frame(minWidth: 0, idealWidth: Self.detailMinWidth, alignment: .leading)")
+                && sourceHas(suggestionLayout, "buttons\n.padding(.top, 6)"), true,
+                "建议行: 按钮跟标题、说明排不下一行时挪到说明下面,说明不被挤成一词一行(12 章决策 165)")
 
     let onboarding = app("lyrimuse/OnboardingView.swift")
     let tiles = sourceBody("private var scrobbleTiles: some View {", in: onboarding)

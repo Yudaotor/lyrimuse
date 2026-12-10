@@ -19,7 +19,7 @@ extension FeatureSettingsStore {
         TelemetrySettingSnapshot(telemetrySettingEntries())
     }
 
-    /// Last.fm 「自定义」档的三个维度取按档位算出的有效值(`effectiveMatch…`):界面上那三个布尔在别的档位里只是残留,
+    /// Last.fm、ListenBrainz「自定义」档的三个维度取按档位算出的有效值(`effectiveMatch…`、`effectiveListenBrainzMatch…`):界面上那三个布尔在别的档位里只是残留,
     /// 智能档读盘后是 true / true / false,直接比会把没碰过的机器记成改过。
     private func telemetrySettingEntries() -> [(String, Any)] {
         [
@@ -64,6 +64,9 @@ extension FeatureSettingsStore {
             ("listenBrainzShortTracks", listenBrainzShortTracks),
             ("listenBrainzScrobblePoint", listenBrainzScrobblePoint),
             ("listenBrainzWriteMode", listenBrainzWriteMode),
+            ("listenBrainzMatchArtist", effectiveListenBrainzMatchArtist),
+            ("listenBrainzMatchTrack", effectiveListenBrainzMatchTrack),
+            ("listenBrainzMatchFirstArtistOnly", effectiveListenBrainzMatchFirstArtistOnly),
             ("networkProxy", networkProxy),
             ("networkProxyServer", networkProxyServer),
             ("listenSyncAutoLastfmToListenBrainzSince", effectiveListenSyncAutoLastfmToListenBrainz),

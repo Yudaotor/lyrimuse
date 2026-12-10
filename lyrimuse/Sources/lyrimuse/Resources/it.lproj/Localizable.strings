@@ -114,8 +114,6 @@
 "%@ 项开启" = "Attivi: %@";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ brani restano bloccati; d’ora in poi i brani scelti manualmente non vengono più bloccati automaticamente";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定#one" = "%@ brano resta bloccato; d’ora in poi i brani scelti manualmente non vengono più bloccati automaticamente";
-"%@ 首待补交" = "%@ ascolti da inviare";
-"%@ 首待补交#one" = "%@ ascolto da inviare";
 "%@ 首本次无法判断，扫描结束后将重试" = "Non verificati stavolta: %@, nuovo tentativo alla fine";
 "%@ 首歌" = "%@ brani";
 "%@ 首歌#one" = "%@ brano";
@@ -918,7 +916,7 @@
 "反馈问题…" = "Segnala un problema…";
 "发布于 %@" = "Pubblicato il %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "Artista e titolo inviati a Last.fm\nSmart: usa la grafia più ascoltata su Last.fm, oppure li invia così come sono se non c’è corrispondenza. Dagli album vengono tolti “ - Single” / “ - EP”\nPersonalizzato: imposta titolo e artista separatamente\nOriginale: invia esattamente ciò che riporta il player";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "Artista, titolo e album inviati a ListenBrainz\nSmart: collega la voce di MusicBrainz e invia artista e titolo così come sono. Dagli album vengono tolti “ - Single” / “ - EP”\nCorrispondenza: collega la voce di MusicBrainz e ne usa la grafia, oppure li invia così come sono se MusicBrainz non la contiene\nOriginale: invia esattamente ciò che riporta il player";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "Artista, titolo e album inviati a ListenBrainz\nSmart: usa la grafia più ascoltata su Last.fm, oppure li invia così come sono se non c’è corrispondenza. Dagli album vengono tolti “ - Single” / “ - EP”. Collega la voce di MusicBrainz\nPersonalizzato: imposta titolo e artista separatamente; collega anche la voce di MusicBrainz\nOriginale: invia esattamente ciò che riporta il player";
 "发送匿名使用数据" = "Condividi dati di utilizzo anonimi";
 "发送测试" = "Invia prova";
 "发送过于频繁，已被限流" = "Limite superato: troppi messaggi";
@@ -2269,8 +2267,8 @@
 "本机上传的收听" = "Scrobble inviati da questo Mac";
 "本机地址" = "Indirizzo locale";
 "本机学到的署名" = "Crediti appresi su questo Mac";
-"本机已记录 %@ 首" = "%@ ascolti salvati su questo Mac";
-"本机已记录 %@ 首#one" = "%@ ascolto salvato su questo Mac";
+"本机已记录 %@ 次收听" = "%@ ascolti salvati su questo Mac";
+"本机已记录 %@ 次收听#one" = "%@ ascolto salvato su questo Mac";
 "本机或局域网" = "Questo Mac o rete locale";
 "本机或局域网主机须指定端口" = "Gli host su questo Mac o nella rete locale devono indicare la porta";
 "本机文件" = "File locale";

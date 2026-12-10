@@ -71,10 +71,7 @@ Nothing else reaches Last.fm. Their API also accepts `mbid`, `albumArtist`, `tra
 ## 3. What is not rewritten
 
 In *Raw* mode, on either service, artist, track and album names are submitted exactly as the
-player reported them. ListenBrainz's default *Smart* mode also keeps the artist and track as
-reported and only drops ` - Single` / ` - EP` from the album. (Last.fm's *Smart* and *Custom* modes
-and ListenBrainz's *Match* mode can change the names — see §4 and §7c.)
-
+player reported them. (*Smart* and *Custom* can change the names on either service — see §4 and §7c.)
 The only processing applied is invisible-character cleanup: non-breaking and full-width spaces
 become ordinary spaces, zero-width characters and BOMs are removed, runs of whitespace collapse to
 one, and leading/trailing whitespace is trimmed. Without it, an invisible non-breaking space
@@ -100,8 +97,7 @@ Why existing installs stay on *Raw*, and why *Smart* only takes an entry the cat
 
 ## 4. Matching mode
 
-This section is about Last.fm. ListenBrainz has its own matching mode, described in §7c.
-
+This section is about Last.fm. ListenBrainz uses the same modes, the same catalogue lookup and the same spelling (§7c).
 Settings → Last.fm → *Rules* → **Matching Mode**
 (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
@@ -237,8 +233,8 @@ A finished play is sent as a `single` listen with its `listened_at` time. `playi
 | `duration_ms` | when known |
 | `media_player`, `submission_client`, `submission_client_version`, `source` | always; `source` is `mac`, or `iphone` for plays copied from your iPhone |
 | `isrc` | when the player reported the ISRC or it was verified |
-| `recording_mbid` | when that ISRC matches exactly one MusicBrainz recording, or when *Smart* / *Match* finds the recording (§7c) |
-| `artist_mbids`, `release_mbid` | when *Smart* / *Match* finds them (§7c) |
+| `recording_mbid` | when that ISRC matches exactly one MusicBrainz recording, or when *Smart* / *Custom* finds the recording (§7c) |
+| `artist_mbids`, `release_mbid` | when *Smart* / *Custom* finds them (§7c) |
 | `spotify_id`, `origin_url`, `music_service` | only when this play was on Spotify, in the app or the web player |
 | `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | when cached: the lyrics, translation, romanization and word timing. A listen may be at most 10 KB, so they are dropped from the end of this list until it fits |
 | `cover_url`, `accent_color`, song links (`apple_music_url`, `spotify_url` and so on), `cover_source`, `lyrics_source` | when known. A cover from a custom lyrics source is never sent, and a custom source's name is sent only as `plugin` |
@@ -263,14 +259,11 @@ Without a token, plays go into the local log the same way as while submitting is
 
 | Mode | Value | Effect |
 |---|---|---|
-| **Smart** (default) | `smart` | Artist and title as reported, ` - Single` / ` - EP` dropped from the album. The recording ListenBrainz finds for these tags adds `recording_mbid` and `artist_mbids`, plus `release_mbid` when the album name matches |
-| Match | `match` | Like Smart, and the artist, title and album are replaced with MusicBrainz's spelling |
-| Raw | `raw` | Exactly what the player reports, no lookup |
+| **Smart** (default) | `smart` | Artist, title and album spelled exactly as with Last.fm's *Smart* (§4): the artist and title of the Last.fm catalogue entry, ` - Single` / ` - EP` dropped from the album; the catalogue is looked up even when Last.fm is not connected. The recording ListenBrainz finds for the reported tags adds `recording_mbid` and `artist_mbids`, plus `release_mbid` when the album name matches; if the artist or title was changed, only when the recording also matches the new spelling || Custom | `custom` | *Title* and *Artist* set separately, with the same options and results as Last.fm's *Custom* (§4); MusicBrainz IDs are added as in Smart || Raw | `raw` | Exactly what the player reports, no lookup |
 
 The lookup is ListenBrainz's own `GET /1/metadata/lookup/`, sent with your token and given at most
 3 seconds. Results are cached for 7 days, or 1 day when nothing was found. A timeout, an error, no
-result, or a result whose artist and title both differ from the tags means the listen goes out as
-reported. If the ISRC already points to a different recording, the ISRC wins. The mode is applied
+result, or a result whose artist and title both differ from the tags means the listen goes out without these IDs. If the ISRC already points to a different recording, the ISRC wins. The mode is applied
 when a listen is actually sent, so queued listens and backfill use the mode chosen at that moment.
 Listens already submitted are never changed. Smart is the default on existing installs too.
 
@@ -326,8 +319,7 @@ in its own statistics; merging them on Last.fm requires editing the scrobbles th
 Yes, by matching against a catalogue rather than with rules you write. On Last.fm, *Smart* (the
 default on fresh installs) sends the artist and title the way Last.fm's catalogue spells that track,
 and *Custom* lets you choose the title, the artist, or only the first credited artist (§4). Existing
-installs stay on *Raw*; change it under Settings → Last.fm → *Rules* → **Matching Mode**. On
-ListenBrainz, *Match* uses MusicBrainz's spelling (§7c). There is no table of your own
+installs stay on *Raw*; change it under Settings → Last.fm → *Rules* → **Matching Mode**. ListenBrainz has the same modes and sends the same spelling (§7c). There is no table of your own
 find-and-replace rules.
 
 **What about plays from my iPhone?**

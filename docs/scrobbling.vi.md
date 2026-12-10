@@ -52,8 +52,7 @@ Không có gì khác được gửi tới Last.fm. API của Last.fm cũng nhậ
 
 ## 3. Những gì không bị viết lại
 
-Ở chế độ *Nguyên bản* của cả hai dịch vụ, tên nghệ sĩ, bài hát và album được gửi đúng như trình phát báo. Chế độ *Thông minh* mặc định của ListenBrainz cũng giữ nguyên nghệ sĩ và bài hát, chỉ bỏ ` - Single` / ` - EP` khỏi tên album. (Chế độ *Thông minh* và *Tùy chỉnh* của Last.fm và chế độ *Khớp* của ListenBrainz có thể đổi tên: xem §4 và §7c.)
-
+Ở chế độ *Nguyên bản* của cả hai dịch vụ, tên nghệ sĩ, bài hát và album được gửi đúng như trình phát báo. (Chế độ *Thông minh* và *Tùy chỉnh* của cả hai dịch vụ có thể đổi tên: xem §4 và §7c.)
 Xử lý duy nhất là dọn ký tự vô hình: khoảng trắng không ngắt và khoảng trắng toàn độ rộng được đổi thành khoảng trắng thường, ký tự độ rộng bằng 0 và BOM bị xóa, nhiều khoảng trắng liên tiếp được gộp thành một, khoảng trắng ở đầu và cuối bị cắt bỏ. Nếu không làm vậy, một khoảng trắng không ngắt vô hình sẽ tạo ra một nghệ sĩ riêng trên Last.fm.
 
 Không có gì nhìn thấy được bị thay đổi: không đổi chữ hoa chữ thường, không đổi giữa chữ Hán phồn thể và giản thể, không bỏ tiêu đề phụ trong ngoặc, không tách tên nhiều nghệ sĩ. `PRINCE` vẫn là `PRINCE`, `無所謂` vẫn là `無所謂`, và `一口 (The Day You Left Me)` giữ nguyên tiêu đề phụ.
@@ -67,8 +66,7 @@ Vì sao bản đã cài từ trước vẫn ở *Nguyên bản* và *Thông minh
 
 ## 4. Chế độ khớp
 
-Phần này nói về Last.fm. ListenBrainz có chế độ khớp riêng, mô tả ở §7c.
-
+Phần này nói về Last.fm. ListenBrainz dùng cùng các chế độ, cùng cách tra danh mục và cùng cách viết (§7c).
 Cài đặt → Last.fm → *Quy tắc* → **Chế độ khớp**
 (`lastfm_match_mode` trong `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
@@ -163,8 +161,8 @@ Một lượt phát đã xong được gửi dưới dạng lượt nghe `single
 | `duration_ms` | khi biết |
 | `media_player`, `submission_client`, `submission_client_version`, `source` | luôn luôn; `source` là `mac`, hoặc `iphone` với lượt phát chép từ iPhone |
 | `isrc` | khi trình phát báo ISRC hoặc ISRC đã được kiểm tra |
-| `recording_mbid` | khi ISRC đó khớp đúng một bản thu trên MusicBrainz, hoặc khi *Thông minh* / *Khớp* tìm thấy bản thu (§7c) |
-| `artist_mbids`, `release_mbid` | khi *Thông minh* / *Khớp* tìm thấy (§7c) |
+| `recording_mbid` | khi ISRC đó khớp đúng một bản thu trên MusicBrainz, hoặc khi *Thông minh* / *Tùy chỉnh* tìm thấy bản thu (§7c) |
+| `artist_mbids`, `release_mbid` | khi *Thông minh* / *Tùy chỉnh* tìm thấy (§7c) |
 | `spotify_id`, `origin_url`, `music_service` | chỉ khi lượt phát này diễn ra trên Spotify, trong ứng dụng hoặc trình phát web |
 | `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | khi có trong bộ nhớ đệm: lời bài hát, bản dịch, phiên âm và thời gian từng từ. Mỗi lượt nghe tối đa 10 KB, nên chúng bị bỏ từ cuối danh sách này cho đến khi vừa |
 | `cover_url`, `accent_color`, liên kết tới bài hát (`apple_music_url`, `spotify_url`, v.v.), `cover_source`, `lyrics_source` | khi biết. Ảnh bìa từ nguồn lời tùy chỉnh không bao giờ được gửi, và tên nguồn tùy chỉnh chỉ được gửi là `plugin` |
@@ -188,9 +186,7 @@ Khi không có token, lượt phát cũng được ghi vào nhật ký cục b�
 
 | Chế độ | Giá trị | Tác dụng |
 |---|---|---|
-| **Thông minh** (mặc định) | `smart` | Nghệ sĩ và tên bài giữ nguyên, bỏ ` - Single` / ` - EP` khỏi album. Bản thu mà ListenBrainz tìm được cho các thẻ này thêm `recording_mbid` và `artist_mbids`, thêm `release_mbid` khi tên album khớp |
-| Khớp | `match` | Như Thông minh, và thay nghệ sĩ, tên bài, album bằng cách viết của MusicBrainz |
-| Nguyên bản | `raw` | Đúng như trình phát báo, không tra cứu |
+| **Thông minh** (mặc định) | `smart` | Nghệ sĩ, tên bài và album theo cùng cách viết với *Thông minh* của Last.fm (§4): nghệ sĩ và tên bài của mục trong danh mục Last.fm, bỏ ` - Single` / ` - EP` khỏi album; vẫn tra cứu khi chưa kết nối Last.fm. Bản thu mà ListenBrainz tìm được cho thẻ gốc thêm `recording_mbid` và `artist_mbids`, thêm `release_mbid` khi tên album khớp; nếu nghệ sĩ hoặc tên bài đã đổi, chỉ thêm khi bản thu cũng khớp với cách viết mới || Tùy chỉnh | `custom` | Đặt riêng *Tên bài* và *Nghệ sĩ*, cùng lựa chọn và kết quả như *Tùy chỉnh* của Last.fm (§4); ID MusicBrainz được thêm như ở Thông minh || Nguyên bản | `raw` | Đúng như trình phát báo, không tra cứu |
 
 Việc tra cứu dùng chính `GET /1/metadata/lookup/` của ListenBrainz, kèm token của bạn và chờ tối đa 3 giây. Kết quả được lưu đệm 7 ngày, hoặc 1 ngày nếu không tìm thấy gì. Hết thời gian, lỗi, không có kết quả, hoặc kết quả có cả nghệ sĩ lẫn tên bài đều khác thẻ: lượt nghe được gửi như trình phát báo. Nếu ISRC đã trỏ tới một bản thu khác, ISRC được ưu tiên. Chế độ được áp dụng lúc thực sự gửi, nên lượt nghe trong hàng đợi và lượt gửi bù dùng chế độ đang chọn vào lúc đó. Lượt nghe đã gửi không bao giờ bị sửa. Bản cài đặt sẵn có cũng mặc định Thông minh.
 
@@ -225,7 +221,7 @@ Có, đó là mặc định: không có gì được scrobble cho đến khi b�
 Trình phát của bạn báo hai tên khác nhau, và cả hai đều được gửi đúng như được báo. Lyrimuse gộp chúng trong thống kê của chính nó; muốn gộp trên Last.fm thì phải sửa các lượt scrobble ở đó.
 
 **Có thể làm sạch tên trước khi gửi không?**
-Có, nhưng theo danh mục chứ không theo quy tắc bạn tự viết. Trên Last.fm, *Thông minh* (mặc định khi cài mới) gửi nghệ sĩ và tên bài theo cách viết của bài này trong danh mục Last.fm, còn *Tùy chỉnh* cho bạn chọn đổi tên bài, đổi nghệ sĩ hay chỉ gửi nghệ sĩ đầu tiên (§4). Bản đã cài từ trước vẫn ở *Nguyên bản*; đổi trong Cài đặt → Last.fm → *Quy tắc* → **Chế độ khớp**. Trên ListenBrainz, *Khớp* dùng cách viết của MusicBrainz (§7c). Không có bảng quy tắc thay thế do bạn tự viết.
+Có, nhưng theo danh mục chứ không theo quy tắc bạn tự viết. Trên Last.fm, *Thông minh* (mặc định khi cài mới) gửi nghệ sĩ và tên bài theo cách viết của bài này trong danh mục Last.fm, còn *Tùy chỉnh* cho bạn chọn đổi tên bài, đổi nghệ sĩ hay chỉ gửi nghệ sĩ đầu tiên (§4). Bản đã cài từ trước vẫn ở *Nguyên bản*; đổi trong Cài đặt → Last.fm → *Quy tắc* → **Chế độ khớp**. ListenBrainz có cùng các chế độ và gửi cùng cách viết (§7c). Không có bảng quy tắc thay thế do bạn tự viết.
 
 **Còn lượt phát từ iPhone thì sao?**
 Lyrimuse không bao giờ gửi chúng lên Last.fm; chúng đến đó qua tính năng scrobble riêng của Apple. Lyrimuse đọc lại chúng để chúng hiện trong thống kê cùng với lượt phát trên máy Mac. Khi đã kết nối ListenBrainz, Lyrimuse còn chép chúng sang ListenBrainz, với `source` là `iphone`.

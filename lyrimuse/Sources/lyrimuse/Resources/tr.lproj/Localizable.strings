@@ -83,7 +83,6 @@
 "%@ 行无时间戳，未写入逐字歌词" = "Zaman damgası olmayan %@ satır kelime kelime şarkı sözlerine eklenmedi";
 "%@ 项开启" = "%@ açık";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ parça kilitli kalır; bundan sonra elle seçilen parçalar artık otomatik kilitlenmez";
-"%@ 首待补交" = "Gönderilecek %@ dinleme";
 "%@ 首本次无法判断，扫描结束后将重试" = "%@ parça bu kez denetlenemedi, tarama sonunda yeniden denenecek";
 "%@ 首歌" = "%@ parça";
 "%@pt" = "%@ pt";
@@ -854,7 +853,7 @@
 "反馈问题…" = "Sorun Bildir…";
 "发布于 %@" = "Çıkış tarihi: %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "Last.fm’e gönderilen sanatçı ve parça adı\nAkıllı: Last.fm’de en çok dinlenen yazımı kullanır, eşleşme yoksa olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır\nÖzel: parça adını ve sanatçıyı ayrı ayrı ayarlayın\nHam: çaların bildirdiğini aynen gönderir";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "ListenBrainz’e gönderilen sanatçı, parça ve albüm adı\nAkıllı: MusicBrainz kaydını bağlar, sanatçı ve parça adını olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır\nEşleşme: MusicBrainz kaydını bağlar ve onun yazımını kullanır, MusicBrainz’de yoksa olduğu gibi gönderir\nHam: çaların bildirdiğini aynen gönderir";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "ListenBrainz’e gönderilen sanatçı, parça ve albüm adı\nAkıllı: Last.fm’de en çok dinlenen yazımı kullanır, eşleşme yoksa olduğu gibi gönderir. Albüm adlarından “ - Single” / “ - EP” çıkarılır. MusicBrainz kaydını bağlar\nÖzel: parça adını ve sanatçıyı ayrı ayrı ayarlayın; MusicBrainz kaydı da bağlanır\nHam: çaların bildirdiğini aynen gönderir";
 "发送匿名使用数据" = "Anonim Kullanım Verilerini Paylaş";
 "发送测试" = "Test Gönder";
 "发送过于频繁，已被限流" = "Çok sık gönderildi, hız sınırına takıldı";
@@ -2166,7 +2165,7 @@
 "本机上传的收听" = "Bu Mac’ten gönderilen skroplamalar";
 "本机地址" = "Yerel Adres";
 "本机学到的署名" = "Bu Mac’te öğrenilen künye";
-"本机已记录 %@ 首" = "Bu Mac’te %@ dinleme kayıtlı";
+"本机已记录 %@ 次收听" = "Bu Mac’te %@ dinleme kayıtlı";
 "本机或局域网" = "Bu Mac veya yerel ağ";
 "本机或局域网主机须指定端口" = "Bu Mac’teki veya yerel ağdaki sunucular için kapı belirtilmelidir";
 "本机文件" = "Yerel Dosya";

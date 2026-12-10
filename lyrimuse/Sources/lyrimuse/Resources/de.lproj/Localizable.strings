@@ -114,8 +114,6 @@
 "%@ 项开启" = "%@ aktiv";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ Titel bleiben gesperrt; ab jetzt werden manuell gewählte Titel nicht mehr automatisch gesperrt";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定#one" = "%@ Titel bleibt gesperrt; ab jetzt werden manuell gewählte Titel nicht mehr automatisch gesperrt";
-"%@ 首待补交" = "%@ Wiedergaben zu übermitteln";
-"%@ 首待补交#one" = "%@ Wiedergabe zu übermitteln";
 "%@ 首本次无法判断，扫描结束后将重试" = "%@ diesmal nicht prüfbar, neuer Versuch am Ende";
 "%@ 首歌" = "%@ Titel";
 "%@ 首歌#one" = "%@ Titel";
@@ -918,7 +916,7 @@
 "反馈问题…" = "Problem melden …";
 "发布于 %@" = "Veröffentlicht: %@";
 "发送到 Last.fm 的歌手名和歌名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」\n自定义：分别设置歌名和歌手\n原始：按播放器报告的内容原样发送" = "Künstler und Titel für Last.fm\nSmart: nutzt die meistgehörte Schreibweise auf Last.fm, sonst unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg\nEigene: Titel und Künstler getrennt festlegen\nOriginal: sendet genau, was der Player meldet";
-"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：关联 MusicBrainz 条目，歌手名和歌名按原样发送；专辑名去除「 - Single」「 - EP」\n匹配条目：关联 MusicBrainz 条目并使用它的写法，未收录时按原样发送\n原始：按播放器报告的内容原样发送" = "Künstler, Titel und Album für ListenBrainz\nSmart: verknüpft den MusicBrainz-Eintrag und sendet Künstler und Titel unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg\nAbgleich: verknüpft den MusicBrainz-Eintrag und nutzt dessen Schreibweise, sonst unverändert\nOriginal: sendet genau, was der Player meldet";
+"发送到 ListenBrainz 的歌手名、歌名和专辑名\n智能：使用 Last.fm 上收听人数最多的写法，未匹配时按原样发送；专辑名去除「 - Single」「 - EP」；关联 MusicBrainz 条目\n自定义：分别设置歌名和歌手，同样关联 MusicBrainz 条目\n原始：按播放器报告的内容原样发送" = "Künstler, Titel und Album für ListenBrainz\nSmart: nutzt die meistgehörte Schreibweise auf Last.fm, sonst unverändert. Bei Alben fällt „ - Single“ / „ - EP“ weg. Verknüpft den MusicBrainz-Eintrag\nEigene: Titel und Künstler getrennt festlegen, der MusicBrainz-Eintrag wird ebenfalls verknüpft\nOriginal: sendet genau, was der Player meldet";
 "发送匿名使用数据" = "Anonyme Nutzungsdaten senden";
 "发送测试" = "Test senden";
 "发送过于频繁，已被限流" = "Ratenlimit: zu viele Nachrichten";
@@ -2269,8 +2267,8 @@
 "本机上传的收听" = "Von diesem Mac gescrobbelt";
 "本机地址" = "Lokale Adresse";
 "本机学到的署名" = "Auf diesem Mac gelernte Nennung";
-"本机已记录 %@ 首" = "%@ Wiedergaben auf diesem Mac gespeichert";
-"本机已记录 %@ 首#one" = "%@ Wiedergabe auf diesem Mac gespeichert";
+"本机已记录 %@ 次收听" = "%@ Wiedergaben auf diesem Mac gespeichert";
+"本机已记录 %@ 次收听#one" = "%@ Wiedergabe auf diesem Mac gespeichert";
 "本机或局域网" = "Dieser Mac oder lokales Netzwerk";
 "本机或局域网主机须指定端口" = "Hosts auf diesem Mac oder im lokalen Netzwerk brauchen eine Portangabe";
 "本机文件" = "Lokale Datei";

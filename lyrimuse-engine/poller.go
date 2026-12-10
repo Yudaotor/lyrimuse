@@ -2276,6 +2276,7 @@ func run(ctx context.Context, cfg *config, lb *lbClient) error {
 	}
 	enrichNotify = make(chan struct{}, 1) // 后台 enrich 完成后触发一次重推
 	lfmRetryTarget.Store(p.lfm)
+	refreshLBCatalog(cfg, p.lfm)
 	appState := newAppStateReader(configFilePath(clientName + "-playback-state.json"))
 	p.app = &appPlayback{reader: appState, judge: liveAppPlaybackJudge}
 	setAppPlaybackArtworkSource(appState, configFilePath(clientName+"-now-playing-artwork"))

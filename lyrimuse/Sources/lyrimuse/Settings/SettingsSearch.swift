@@ -267,6 +267,7 @@ final class SettingsSearchRouter: ObservableObject {
         case "lastfm.mirror": return features.lastfmMirrorScrobble
         case "lastfm.matchCustom": return features.lastfmMatchMode == .custom
         case "listenBrainz.submit": return features.listenBrainzSubmit
+        case "listenBrainz.matchCustom": return features.listenBrainzWriteMode == .custom
         case "listenBrainz.linked": return !ConfigStore.shared.listenbrainzToken.isEmpty
         case "romanization.japanese": return s.romanizationScripts.contains(.japanese)
         default: return true

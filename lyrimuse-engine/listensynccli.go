@@ -112,6 +112,7 @@ func runSyncListensCLI(args []string) {
 	if t.lfm != nil {
 		t.lfm.user = t.lfmUser
 	}
+	refreshLBCatalog(cfg, t.lfm)
 	selected := map[string]bool{}
 	for _, k := range strings.Split(*sources, ",") {
 		if k = strings.TrimSpace(k); k != "" {

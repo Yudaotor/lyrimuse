@@ -68,10 +68,7 @@ ListenBrainz에는 같은 네 가지 선택지가 있는 **전송 시점**이 �
 ## 3. 바꾸지 않는 것
 
 두 서비스 모두 *원본* 모드에서는 아티스트, 트랙, 앨범 이름을 플레이어가 보고한 그대로
-제출합니다. ListenBrainz의 기본 *스마트* 모드도 아티스트와 트랙은 그대로 두고 앨범 이름 끝의
-` - Single` / ` - EP`만 뗍니다. (Last.fm의 *스마트*·*사용자 지정* 모드와 ListenBrainz의 *매칭 항목*
-모드는 이름을 바꿀 수 있습니다. §4와 §7c 참조)
-
+제출합니다. (두 서비스 모두 *스마트*·*사용자 지정* 모드는 이름을 바꿀 수 있습니다. §4와 §7c 참조)
 적용하는 처리는 보이지 않는 문자 정리뿐입니다. 줄 바꿈 없는 공백과 전각 공백은 일반 공백으로
 바꾸고, 폭 없는 문자와 BOM은 제거하며, 연속된 공백은 하나로 합치고,
 앞뒤 공백은 잘라 냅니다. 이 처리가 없으면 보이지 않는 줄 바꿈 없는 공백 하나 때문에
@@ -96,8 +93,7 @@ Last.fm에 별도의 아티스트가 생깁니다.
 
 ## 4. 매칭 모드
 
-이 섹션은 Last.fm에 관한 내용입니다. ListenBrainz의 매칭 모드는 따로 있으며 §7c에서 설명합니다.
-
+이 섹션은 Last.fm에 관한 내용입니다. ListenBrainz도 같은 모드, 같은 카탈로그 조회, 같은 표기를 씁니다(§7c).
 설정 → Last.fm → *규칙* → **매칭 모드**
 (`~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`의 `lastfm_match_mode`):
 
@@ -228,8 +224,8 @@ Lyrimuse 안에서는 재생 횟수, 차트, ‘N번째 재생’ 숫자에서 �
 | `duration_ms` | 알 수 있을 때 |
 | `media_player`, `submission_client`, `submission_client_version`, `source` | 항상. `source`는 `mac`, iPhone에서 옮겨 온 재생은 `iphone` |
 | `isrc` | 플레이어가 ISRC를 보고했거나 ISRC를 확인했을 때 |
-| `recording_mbid` | 그 ISRC가 MusicBrainz 녹음 하나에만 일치할 때, 또는 *스마트*·*매칭 항목*이 녹음을 찾았을 때(§7c) |
-| `artist_mbids`, `release_mbid` | *스마트*·*매칭 항목*이 찾았을 때(§7c) |
+| `recording_mbid` | 그 ISRC가 MusicBrainz 녹음 하나에만 일치할 때, 또는 *스마트*·*사용자 지정*이 녹음을 찾았을 때(§7c) |
+| `artist_mbids`, `release_mbid` | *스마트*·*사용자 지정*이 찾았을 때(§7c) |
 | `spotify_id`, `origin_url`, `music_service` | 이번 재생이 Spotify(앱 또는 웹 플레이어)였을 때만 |
 | `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | 캐시가 있을 때: 가사, 번역, 로마자 표기, 단어별 타이밍. 재생 기록 하나는 최대 10 KB이므로 들어갈 때까지 이 목록의 끝에서부터 뺍니다 |
 | `cover_url`, `accent_color`, 각 서비스의 곡 링크(`apple_music_url`, `spotify_url` 등), `cover_source`, `lyrics_source` | 알 수 있을 때. 사용자 지정 가사 소스의 커버는 보내지 않고, 사용자 지정 소스의 이름은 `plugin`으로만 보냅니다 |
@@ -253,9 +249,7 @@ Lyrimuse 안에서는 재생 횟수, 차트, ‘N번째 재생’ 숫자에서 �
 
 | 모드 | 값 | 동작 |
 |---|---|---|
-| **스마트**(기본값) | `smart` | 아티스트와 제목은 그대로, 앨범에서 ` - Single` / ` - EP`를 뗍니다. 이 태그로 ListenBrainz가 찾은 녹음의 `recording_mbid`와 `artist_mbids`를 붙이고, 앨범 이름이 일치하면 `release_mbid`도 붙입니다 |
-| 매칭 항목 | `match` | 스마트에 더해 아티스트, 제목, 앨범을 MusicBrainz 표기로 바꿉니다 |
-| 원본 | `raw` | 플레이어가 보고한 그대로. 조회하지 않습니다 |
+| **스마트**(기본값) | `smart` | 아티스트, 제목, 앨범을 Last.fm *스마트*와 같은 표기로 보냅니다(§4). Last.fm 카탈로그 항목의 아티스트와 제목을 쓰고 앨범에서 ` - Single` / ` - EP`를 뗍니다. Last.fm을 연결하지 않아도 조회합니다. 원래 태그로 ListenBrainz가 찾은 녹음의 `recording_mbid`와 `artist_mbids`를 붙이고, 앨범 이름이 일치하면 `release_mbid`도 붙입니다. 아티스트나 제목을 바꿨다면 녹음이 새 표기와도 일치할 때만 붙입니다 || 사용자 지정 | `custom` | *제목*과 *아티스트*를 따로 정하며, 선택지와 결과는 Last.fm *사용자 지정*과 같습니다(§4). MusicBrainz ID는 스마트처럼 붙입니다 || 원본 | `raw` | 플레이어가 보고한 그대로. 조회하지 않습니다 |
 
 조회에는 ListenBrainz 자체의 `GET /1/metadata/lookup/`을 쓰며, 토큰을 붙여 최대 3초 기다립니다. 결과는 7일, 찾지 못한 경우는 1일 캐시합니다. 시간 초과, 오류, 결과 없음, 또는 아티스트와 제목이 둘 다 태그와 맞지 않는 결과면 보고된 그대로 보냅니다. ISRC가 이미 다른 녹음을 가리키면 ISRC를 따릅니다. 모드는 실제로 보내는 순간에 적용되므로 재전송 대기열의 기록과 추가 전송하는 기록은 그 순간에 고른 모드를 따릅니다. 이미 제출한 기록은 바꾸지 않습니다. 기존 설치에서도 기본값은 스마트입니다.
 
@@ -297,8 +291,7 @@ ListenBrainz 페이지의 최근 기록에서 재생 기록을 오른쪽 클릭�
 예. 다만 직접 쓰는 규칙이 아니라 카탈로그 표기에 맞추는 방식입니다. Last.fm에서는 *스마트*(새로 설치한
 경우 기본값)가 아티스트와 제목을 Last.fm 카탈로그에 있는 이 트랙의 표기로 보내고, *사용자 지정*에서는
 제목, 아티스트, 또는 첫 번째 아티스트만 보낼지를 고를 수 있습니다(§4). 기존 설치는 *원본*으로 남으며
-설정 → Last.fm → *규칙* → **매칭 모드**에서 바꿀 수 있습니다. ListenBrainz에서는 *매칭 항목*이
-MusicBrainz 표기를 씁니다(§7c). 직접 바꾸기 규칙을 적는 표는 없습니다.
+설정 → Last.fm → *규칙* → **매칭 모드**에서 바꿀 수 있습니다. ListenBrainz도 같은 모드로 같은 표기를 보냅니다(§7c). 직접 바꾸기 규칙을 적는 표는 없습니다.
 
 **iPhone에서 재생한 곡은 어떻게 됩니까?**
 Lyrimuse는 이를 Last.fm에 제출하지 않습니다. Apple 자체의 스크로블을 통해 Last.fm에 전달됩니다. Lyrimuse는

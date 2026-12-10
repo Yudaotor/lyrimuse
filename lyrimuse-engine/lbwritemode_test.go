@@ -125,9 +125,26 @@ func resetLBLookupForTest(t *testing.T) {
 	t.Cleanup(reset)
 }
 
+// withLBWriteMode 换 ListenBrainz 的档位(智能 / 原始;自定义的子选项用 withLBCustom)。
 func withLBWriteMode(t *testing.T, mode string) {
 	t.Helper()
-	setFeatureForTest(t, func(f *featureFlags) { f.ListenBrainzWriteMode = mode })
+	m := resolveMatchSettings("listenbrainz_write_mode", mode, lastfmMatchSmart, nil, nil, nil)
+	setFeatureForTest(t, func(f *featureFlags) { f.ListenBrainzWriteMode, f.ListenBrainzMatch = m.Mode, m })
+}
+
+// withLBCustom:「自定义」档,歌名、歌手各自的子选项。
+func withLBCustom(t *testing.T, artist, track, firstOnly bool) {
+	t.Helper()
+	m := lastfmMatchSettings{Mode: lastfmMatchCustom, Artist: artist, Track: track, FirstArtistOnly: firstOnly}
+	setFeatureForTest(t, func(f *featureFlags) { f.ListenBrainzWriteMode, f.ListenBrainzMatch = m.Mode, m })
+}
+
+// withLBCatalog 换 ListenBrainz 用的编目匹配器(nil = 没有编目,歌手、歌名按原样),测完还原。
+func withLBCatalog(t *testing.T, c *lastfmCatalogMatcher) {
+	t.Helper()
+	saved := lbCatalog.Load()
+	lbCatalog.Store(c)
+	t.Cleanup(func() { lbCatalog.Store(saved) })
 }
 
 func newWriteModeClient(t *testing.T, f *fakeLBLookup) *lbClient {
@@ -136,6 +153,7 @@ func newWriteModeClient(t *testing.T, f *fakeLBLookup) *lbClient {
 	withLBReceiptsFile(t)
 	withLBStatusFiles(t)
 	resetLBLookupForTest(t)
+	withLBCatalog(t, nil)
 	srv := f.serve(t)
 	return &lbClient{root: srv.URL, token: "tok", hc: srv.Client()}
 }
@@ -145,23 +163,30 @@ func easonMeta() lbTrackMeta {
 		AdditionalInfo: map[string]any{"submission_client": clientName}}
 }
 
-// features.json → 写法:缺省、非法都兜底成「智能」;三个合法值原样过,字符串跟 Swift 侧 rawValue 是契约。
+// features.json → 写法:缺省、非法都兜底成「智能」;档位跟 Last.fm 同一套字符串(Swift 侧 LastfmMatchMode.rawValue 是契约);
+// 自定义读三个子键;旧值 "match" 读成「自定义、歌名歌手都匹配条目」(跟 App 的迁移结果一样)。
 func TestLBWriteModeFlagRoundTrip(t *testing.T) {
 	const key = "listenbrainz_write_mode"
-	for body, want := range map[string]string{
-		`{}`:                        lbWriteSmart,
-		`{"` + key + `":"raw"}`:     lbWriteRaw,
-		`{"` + key + `":"smart"}`:   lbWriteSmart,
-		`{"` + key + `":"match"}`:   lbWriteMatch,
-		`{"` + key + `":"strict"}`:  lbWriteSmart,
-		`{"listenbrainz_submit":1}`: lbWriteSmart,
+	smart := lastfmMatchSettings{Mode: lastfmMatchSmart, Artist: true, Track: true}
+	for body, want := range map[string]lastfmMatchSettings{
+		`{}`:                        smart,
+		`{"` + key + `":"raw"}`:     {Mode: lastfmMatchRaw},
+		`{"` + key + `":"smart"}`:   smart,
+		`{"` + key + `":"strict"}`:  smart,
+		`{"listenbrainz_submit":1}`: smart,
+		`{"` + key + `":"match"}`:   {Mode: lastfmMatchCustom, Artist: true, Track: true},
+		`{"` + key + `":"custom"}`:  {Mode: lastfmMatchCustom},
+		`{"` + key + `":"custom","listenbrainz_match_track":true,"listenbrainz_match_first_artist_only":true}`: {
+			Mode: lastfmMatchCustom, Track: true, FirstArtistOnly: true},
+		`{"` + key + `":"smart","listenbrainz_match_artist":false,"listenbrainz_match_first_artist_only":true}`: smart,
 	} {
-		if got := loadFeatureFlagsFromJSON(t, body).ListenBrainzWriteMode; got != want {
-			t.Errorf("%s → %q, want %q", body, got, want)
+		got := loadFeatureFlagsFromJSON(t, body)
+		if got.ListenBrainzMatch != want || got.ListenBrainzWriteMode != want.Mode {
+			t.Errorf("%s → %+v (%q), want %+v", body, got.ListenBrainzMatch, got.ListenBrainzWriteMode, want)
 		}
 	}
-	if lbWriteRaw+lbWriteSmart+lbWriteMatch != "rawsmartmatch" {
-		t.Error("写法字符串跟 Swift 侧 ListenBrainzWriteMode.rawValue 是契约,变了两边一起改")
+	if lastfmMatchSmart+lastfmMatchCustom+lastfmMatchRaw+lbWriteLegacyMatch != "smartcustomrawmatch" {
+		t.Error("档位字符串跟 Swift 侧 LastfmMatchMode.rawValue、迁移前的旧值是契约,变了两边一起改")
 	}
 	f := loadFeatureFlagsFromJSON(t, `{}`)
 	if f.ListenBrainzPaused || f.ListenBrainzShortTracks || f.ListenBrainzScrobblePoint != scrobblePointHalf {
@@ -177,7 +202,7 @@ func TestLBWriteModeFlagRoundTrip(t *testing.T) {
 func TestLBWriteRawSendsAsIs(t *testing.T) {
 	f := &fakeLBLookup{answer: eason}
 	c := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteRaw)
+	withLBWriteMode(t, lastfmMatchRaw)
 	if err := c.submit(context.Background(), "single", 1790000000, easonMeta()); err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +219,7 @@ func TestLBWriteRawSendsAsIs(t *testing.T) {
 func TestLBWriteSmartAttachesMBIDs(t *testing.T) {
 	f := &fakeLBLookup{answer: eason}
 	c := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteSmart)
+	withLBWriteMode(t, lastfmMatchSmart)
 	meta := easonMeta()
 	for i := 0; i < 2; i++ {
 		if err := c.submit(context.Background(), "single", 1790000000+int64(i), meta); err != nil {
@@ -220,20 +245,6 @@ func TestLBWriteSmartAttachesMBIDs(t *testing.T) {
 	}
 }
 
-// 匹配:歌手、曲名、专辑换成 MusicBrainz 的写法。
-func TestLBWriteMatchUsesMusicBrainzNames(t *testing.T) {
-	f := &fakeLBLookup{answer: eason}
-	c := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteMatch)
-	if err := c.submit(context.Background(), "playing_now", 0, easonMeta()); err != nil {
-		t.Fatal(err)
-	}
-	got := f.lastSubmit(t)
-	if got.ArtistName != "陳奕迅" || got.TrackName != "浮誇" || got.ReleaseName != "U87" || got.AdditionalInfo["recording_mbid"] != "rec-1" {
-		t.Fatalf("匹配档该换成 MusicBrainz 写法(正在播放同样套),got %+v", got)
-	}
-}
-
 // 查不到、对不上、跟 ISRC 认的录音不是同一条:不附 MBID(智能档专辑照样去尾巴);查不到的也缓存。
 func TestLBWriteSmartFallsBack(t *testing.T) {
 	f := &fakeLBLookup{answer: func(artist, recording, release string) map[string]any {
@@ -249,7 +260,7 @@ func TestLBWriteSmartFallsBack(t *testing.T) {
 		return map[string]any{}
 	}}
 	c := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteSmart)
+	withLBWriteMode(t, lastfmMatchSmart)
 	send := func(title, album string, info map[string]any) lbTrackMeta {
 		t.Helper()
 		if info == nil {
@@ -290,7 +301,7 @@ func TestLBWriteLookupFailureDoesNotBlockSubmit(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			f := &fakeLBLookup{answer: eason, status: c.status, delay: c.delay}
 			cl := newWriteModeClient(t, f)
-			withLBWriteMode(t, lbWriteSmart)
+			withLBWriteMode(t, lastfmMatchSmart)
 			saved := lbLookupTimeout
 			lbLookupTimeout = 50 * time.Millisecond
 			t.Cleanup(func() { lbLookupTimeout = saved })
@@ -337,7 +348,7 @@ func TestLBBackfillAppliesWriteMode(t *testing.T) {
 	setUpLBBackfill(t)
 	f := &fakeLBLookup{answer: eason}
 	c := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteSmart)
+	withLBWriteMode(t, lastfmMatchSmart)
 	base := time.Now().Add(-48 * time.Hour).Unix()
 	appendListen("", "陈奕迅", "浮夸", "U87 - Single", base, 200)
 	appendListen("", "陈奕迅", "浮夸", "U87 - Single", base+600, 200)
@@ -383,7 +394,7 @@ func TestLBWriteSmartISRCMismatchKeepsArtistMBIDs(t *testing.T) {
 		return map[string]any{}
 	}}
 	c := newWriteModeClient(t, f)
-	withLBWriteMode(t, lbWriteSmart)
+	withLBWriteMode(t, lastfmMatchSmart)
 	send := func(artist, title string) lbTrackMeta {
 		t.Helper()
 		m := lbTrackMeta{ArtistName: artist, TrackName: title, ReleaseName: "Purple Rain",
@@ -405,8 +416,8 @@ func TestLBWriteSmartISRCMismatchKeepsArtistMBIDs(t *testing.T) {
 	}
 }
 
-// 匹配档改了歌手或曲名时,把「播放器写法 → 上送写法」记进 lyrimuse-listenbrainz-rewrites.json(App 读它算「第 N 次」);
-// 智能档、没改写法的不记;同一条不重复写盘。
+// 按编目改了歌手或曲名时,把「播放器写法 → 上送写法」记进 lyrimuse-listenbrainz-rewrites.json(App 读它算「第 N 次」);
+// 没改写法的不记;同一条不重复写盘。
 func TestLBWriteMatchRecordsRewrite(t *testing.T) {
 	f := &fakeLBLookup{answer: eason}
 	c := newWriteModeClient(t, f)
@@ -422,21 +433,21 @@ func TestLBWriteMatchRecordsRewrite(t *testing.T) {
 		lbRewritesMu.Unlock()
 	})
 
-	withLBWriteMode(t, lbWriteSmart)
+	withLBWriteMode(t, lastfmMatchSmart)
 	if err := c.submit(context.Background(), "single", 1790000000, easonMeta()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(path); err == nil {
-		t.Fatal("智能档不改歌手曲名,不该记")
+		t.Fatal("编目里没有结论、写法没改,不该记")
 	}
-	withLBWriteMode(t, lbWriteMatch)
+	withLBCatalog(t, seededCatalog(t, "陈奕迅\n浮夸", lastfmCatalogDecision{Verdict: verdictMatch, Artist: "陳奕迅", Track: "浮誇"}))
 	if err := c.submit(context.Background(), "single", 1790000001, easonMeta()); err != nil {
 		t.Fatal(err)
 	}
 	var got map[string]lbRewriteEntry
 	data, err := os.ReadFile(path)
 	if err != nil || json.Unmarshal(data, &got) != nil {
-		t.Fatalf("匹配档改了写法该记下: %v", err)
+		t.Fatalf("按编目改了写法该记下: %v", err)
 	}
 	e, ok := got["陈奕迅\n浮夸"]
 	if len(got) != 1 || !ok || e.Verdict != "match" || e.Artist != "陳奕迅" || e.Track != "浮誇" || e.TS == 0 {

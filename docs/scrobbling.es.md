@@ -66,10 +66,7 @@ No llega nada más a Last.fm. Su API también acepta `mbid`, `albumArtist`, `tra
 ## 3. Qué no se reescribe
 
 En el modo *Sin procesar* de cualquiera de los dos servicios, los nombres de artista, canción y álbum se envían
-exactamente como los informó el reproductor. El modo *Inteligente* de ListenBrainz, el predeterminado, también deja el
-artista y la canción como llegan y solo quita ` - Single` / ` - EP` del álbum. (Los modos *Inteligente* y
-*Personalizado* de Last.fm y el modo *Coincidencia* de ListenBrainz pueden cambiar los nombres: consulta §4 y §7c.)
-
+exactamente como los informó el reproductor. (*Inteligente* y *Personalizado* pueden cambiar los nombres en ambos servicios: consulta §4 y §7c.)
 El único procesamiento que se aplica es la limpieza de caracteres invisibles: los espacios de no separación y los de ancho completo
 pasan a ser espacios normales, se eliminan los caracteres de ancho cero y los BOM, las secuencias de espacios se reducen
 a uno y se recortan los espacios del principio y del final. Sin esto, un espacio de no separación invisible
@@ -95,8 +92,7 @@ Por qué las instalaciones existentes siguen en *Sin procesar* y por qué *Intel
 
 ## 4. Modo de coincidencia
 
-Esta sección trata de Last.fm. ListenBrainz tiene su propio modo de coincidencia, descrito en §7c.
-
+Esta sección trata de Last.fm. ListenBrainz usa los mismos modos, la misma consulta al catálogo y la misma grafía (§7c).
 Ajustes → Last.fm → *Reglas* → **Modo de coincidencia**
 (`lastfm_match_mode` en `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
@@ -229,8 +225,8 @@ Una reproducción terminada se envía como escucha `single` con su hora en `list
 | `duration_ms` | cuando se conoce |
 | `media_player`, `submission_client`, `submission_client_version`, `source` | siempre; `source` es `mac`, o `iphone` para las reproducciones copiadas desde tu iPhone |
 | `isrc` | cuando el reproductor indicó el ISRC o este se verificó |
-| `recording_mbid` | cuando ese ISRC coincide con una sola grabación de MusicBrainz, o cuando *Inteligente* / *Coincidencia* encuentra la grabación (§7c) |
-| `artist_mbids`, `release_mbid` | cuando *Inteligente* / *Coincidencia* los encuentra (§7c) |
+| `recording_mbid` | cuando ese ISRC coincide con una sola grabación de MusicBrainz, o cuando *Inteligente* / *Personalizado* encuentra la grabación (§7c) |
+| `artist_mbids`, `release_mbid` | cuando *Inteligente* / *Personalizado* los encuentra (§7c) |
 | `spotify_id`, `origin_url`, `music_service` | solo cuando esta reproducción fue en Spotify, en la app o en el reproductor web |
 | `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | si están en caché: la letra, la traducción, la romanización y la sincronización por palabra. Una escucha puede ocupar como mucho 10 KB, así que se quitan desde el final de esta lista hasta que cabe |
 | `cover_url`, `accent_color`, enlaces a la canción (`apple_music_url`, `spotify_url`, etc.), `cover_source`, `lyrics_source` | cuando se conocen. La portada de una fuente de letras personalizada nunca se envía, y el nombre de una fuente personalizada se envía solo como `plugin` |
@@ -254,9 +250,7 @@ Sin token, las reproducciones se anotan en el registro local igual que con el en
 
 | Modo | Valor | Efecto |
 |---|---|---|
-| **Inteligente** (por omisión) | `smart` | Artista y título tal cual, sin ` - Single` / ` - EP` en el álbum. La grabación que ListenBrainz encuentra para estas etiquetas añade `recording_mbid` y `artist_mbids`, y `release_mbid` si el nombre del álbum coincide |
-| Coincidencia | `match` | Como Inteligente, y además el artista, el título y el álbum se sustituyen por la grafía de MusicBrainz |
-| Sin procesar | `raw` | Exactamente lo que informa el reproductor, sin consulta |
+| **Inteligente** (por omisión) | `smart` | Artista, título y álbum con la misma grafía que *Inteligente* de Last.fm (§4): el artista y el título de la entrada del catálogo de Last.fm, sin ` - Single` / ` - EP` en el álbum; se consulta aunque Last.fm no esté conectado. La grabación que ListenBrainz encuentra para las etiquetas originales añade `recording_mbid` y `artist_mbids`, y `release_mbid` si el nombre del álbum coincide; si cambió el artista o el título, solo cuando la grabación también coincide con la nueva grafía || Personalizado | `custom` | *Título* y *Artista* por separado, con las mismas opciones y resultados que *Personalizado* de Last.fm (§4); los ID de MusicBrainz se añaden como en Inteligente || Sin procesar | `raw` | Exactamente lo que informa el reproductor, sin consulta |
 
 La consulta es el propio `GET /1/metadata/lookup/` de ListenBrainz, con tu token y un máximo de 3 segundos. Los resultados se guardan en caché 7 días, o 1 día si no se encontró nada. Si se agota el tiempo, hay un error, no hay resultado o el resultado no coincide ni en artista ni en título con las etiquetas, la escucha sale tal cual. Si el ISRC ya apunta a otra grabación, manda el ISRC. El modo se aplica en el momento de enviar, así que las escuchas en cola y las del envío pendiente usan el modo elegido en ese momento. Las escuchas ya enviadas no se modifican nunca. Inteligente también es el modo por omisión en instalaciones existentes.
 
@@ -299,8 +293,7 @@ Sí, según un catálogo, no con reglas propias. En Last.fm, *Inteligente* (por 
 instalaciones nuevas) envía el artista y el título como los escribe el catálogo de Last.fm para esa
 canción, y *Personalizado* te deja elegir el título, el artista o solo el primer artista acreditado
 (§4). Las instalaciones existentes siguen en *Sin procesar*; se cambia en Ajustes → Last.fm →
-*Reglas* → **Modo de coincidencia**. En ListenBrainz, *Coincidencia* usa la grafía de MusicBrainz
-(§7c). No hay una tabla de reglas de reemplazo propias.
+*Reglas* → **Modo de coincidencia**. ListenBrainz tiene los mismos modos y envía la misma grafía (§7c). No hay una tabla de reglas de reemplazo propias.
 
 **¿Y las reproducciones de mi iPhone?**
 Lyrimuse nunca las envía a Last.fm; llegan allí mediante el propio scrobbling de Apple. Lyrimuse

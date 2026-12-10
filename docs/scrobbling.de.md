@@ -52,8 +52,7 @@ Sonst erreicht nichts Last.fm. Die API akzeptiert bei einem Scrobble auch `mbid`
 
 ## 3. Was nicht umgeschrieben wird
 
-Im Modus *Original* werden bei beiden Diensten Künstler-, Titel- und Albumnamen genau so übermittelt, wie der Player sie gemeldet hat. Der Standardmodus *Smart* von ListenBrainz lässt Künstler und Titel ebenfalls unverändert und entfernt nur ` - Single` / ` - EP` aus dem Album. (Die Last.fm-Modi *Smart* und *Eigene* sowie der ListenBrainz-Modus *Abgleich* können die Namen ändern – siehe §4 und §7c.)
-
+Im Modus *Original* werden bei beiden Diensten Künstler-, Titel- und Albumnamen genau so übermittelt, wie der Player sie gemeldet hat. (*Smart* und *Eigene* können bei beiden Diensten die Namen ändern – siehe §4 und §7c.)
 Die einzige Verarbeitung ist das Bereinigen unsichtbarer Zeichen: Geschützte und vollbreite Leerzeichen werden zu normalen Leerzeichen, Nullbreitenzeichen und BOMs werden entfernt, mehrere Leerzeichen hintereinander werden zu einem zusammengefasst, und Leerzeichen am Anfang und Ende werden abgeschnitten. Ohne diesen Schritt legt ein unsichtbares geschütztes Leerzeichen auf Last.fm einen eigenen Künstlereintrag an.
 
 Nichts Sichtbares wird verändert – weder Groß- und Kleinschreibung noch traditionelles oder vereinfachtes Chinesisch, weder Untertitel in Klammern noch Angaben mehrerer Künstler. `PRINCE` bleibt `PRINCE`, `無所謂` bleibt `無所謂`, und `一口 (The Day You Left Me)` behält seinen Untertitel.
@@ -66,8 +65,7 @@ Warum bestehende Installationen bei *Original* bleiben und *Smart* nur einen Ein
 
 ## 4. Abgleichmodus
 
-Dieser Abschnitt betrifft Last.fm. ListenBrainz hat einen eigenen Abgleichmodus, beschrieben in §7c.
-
+Dieser Abschnitt betrifft Last.fm. ListenBrainz nutzt dieselben Modi, denselben Katalogabgleich und dieselbe Schreibweise (§7c).
 Einstellungen → Last.fm → *Regeln* → **Abgleichmodus** (`lastfm_match_mode` in `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
 | Modus | Wert | Wirkung |
@@ -155,8 +153,8 @@ Eine beendete Wiedergabe geht als `single`-Listen mit ihrer `listened_at`-Zeit h
 | `duration_ms` | wenn bekannt |
 | `media_player`, `submission_client`, `submission_client_version`, `source` | immer; `source` ist `mac`, oder `iphone` für Wiedergaben, die von deinem iPhone übernommen wurden |
 | `isrc` | wenn der Player die ISRC gemeldet hat oder sie geprüft wurde |
-| `recording_mbid` | wenn diese ISRC genau eine MusicBrainz-Aufnahme trifft, oder wenn *Smart* / *Abgleich* die Aufnahme findet (§7c) |
-| `artist_mbids`, `release_mbid` | wenn *Smart* / *Abgleich* sie findet (§7c) |
+| `recording_mbid` | wenn diese ISRC genau eine MusicBrainz-Aufnahme trifft, oder wenn *Smart* / *Eigene* die Aufnahme findet (§7c) |
+| `artist_mbids`, `release_mbid` | wenn *Smart* / *Eigene* sie findet (§7c) |
 | `spotify_id`, `origin_url`, `music_service` | nur wenn diese Wiedergabe auf Spotify lief, in der App oder im Web-Player |
 | `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | wenn im Cache: Liedtext, Übersetzung, Umschrift und Wort-Timing. Eine Listen darf höchstens 10 KB groß sein, deshalb fallen sie vom Ende dieser Liste her weg, bis sie passt |
 | `cover_url`, `accent_color`, Links zum Song (`apple_music_url`, `spotify_url` usw.), `cover_source`, `lyrics_source` | wenn bekannt. Das Cover einer eigenen Liedtextquelle wird nie gesendet, und der Name einer eigenen Quelle nur als `plugin` |
@@ -180,9 +178,7 @@ Ohne Token landen Wiedergaben genauso im lokalen Protokoll wie bei pausiertem Se
 
 | Modus | Wert | Wirkung |
 |---|---|---|
-| **Smart** (Standard) | `smart` | Künstler und Titel wie gemeldet, ` - Single` / ` - EP` aus dem Album entfernt. Die Aufnahme, die ListenBrainz zu diesen Tags findet, ergänzt `recording_mbid` und `artist_mbids`, dazu `release_mbid`, wenn der Albumname passt |
-| Abgleich | `match` | Wie Smart, zusätzlich werden Künstler, Titel und Album durch die MusicBrainz-Schreibweise ersetzt |
-| Original | `raw` | Genau das, was der Player meldet, ohne Abfrage |
+| **Smart** (Standard) | `smart` | Künstler, Titel und Album in derselben Schreibweise wie bei Last.fm-*Smart* (§4): Künstler und Titel des Last.fm-Katalogeintrags, ` - Single` / ` - EP` aus dem Album entfernt; abgefragt wird auch ohne verbundenes Last.fm. Die Aufnahme, die ListenBrainz zu den gemeldeten Tags findet, ergänzt `recording_mbid` und `artist_mbids`, dazu `release_mbid`, wenn der Albumname passt; wurden Künstler oder Titel geändert, nur wenn die Aufnahme auch zur neuen Schreibweise passt || Eigene | `custom` | *Titel* und *Künstler* getrennt festlegen, mit denselben Optionen und Ergebnissen wie Last.fm-*Eigene* (§4); MusicBrainz-IDs wie bei Smart || Original | `raw` | Genau das, was der Player meldet, ohne Abfrage |
 
 Abgefragt wird ListenBrainz’ eigenes `GET /1/metadata/lookup/`, mit deinem Token und höchstens 3 Sekunden Wartezeit. Ergebnisse werden 7 Tage zwischengespeichert, 1 Tag, wenn nichts gefunden wurde. Bei Zeitüberschreitung, Fehler, keinem Ergebnis oder einem Ergebnis, bei dem Künstler und Titel beide von den Tags abweichen, geht die Listen unverändert hinaus. Zeigt die ISRC bereits auf eine andere Aufnahme, gilt die ISRC. Der Modus wird erst beim tatsächlichen Senden angewandt, Listens in der Warteschlange und beim Nachtragen nutzen also den Modus, der in diesem Moment gewählt ist. Bereits übermittelte Listens werden nie geändert. Smart ist auch bei bestehenden Installationen der Standard.
 
@@ -217,7 +213,7 @@ Ja, das ist der Standard – es wird nichts gescrobbelt, bis du in den Einstellu
 Dein Player hat zwei verschiedene Namen gemeldet, und beide wurden wie gemeldet übermittelt. Lyrimuse führt sie in seiner eigenen Statistik zusammen; um sie auf Last.fm zusammenzuführen, musst du die Scrobbles dort bearbeiten.
 
 **Können Namen vor dem Senden bereinigt werden?**
-Ja – anhand eines Katalogs, nicht mit eigenen Regeln. Bei Last.fm sendet *Smart* (Standard bei Neuinstallationen) Künstler und Titel so, wie der Last.fm-Katalog diesen Titel schreibt; mit *Eigene* wählst du, ob der Titel, der Künstler oder nur der erste genannte Künstler angepasst wird (§4). Bestehende Installationen bleiben bei *Original*; ändern lässt sich das unter Einstellungen → Last.fm → *Regeln* → **Abgleichmodus**. Bei ListenBrainz übernimmt *Abgleich* die Schreibweise von MusicBrainz (§7c). Eine Tabelle mit eigenen Ersetzungsregeln gibt es nicht.
+Ja – anhand eines Katalogs, nicht mit eigenen Regeln. Bei Last.fm sendet *Smart* (Standard bei Neuinstallationen) Künstler und Titel so, wie der Last.fm-Katalog diesen Titel schreibt; mit *Eigene* wählst du, ob der Titel, der Künstler oder nur der erste genannte Künstler angepasst wird (§4). Bestehende Installationen bleiben bei *Original*; ändern lässt sich das unter Einstellungen → Last.fm → *Regeln* → **Abgleichmodus**. ListenBrainz hat dieselben Modi und sendet dieselbe Schreibweise (§7c). Eine Tabelle mit eigenen Ersetzungsregeln gibt es nicht.
 
 **Was ist mit Wiedergaben auf meinem iPhone?**
 Lyrimuse übermittelt sie nie an Last.fm; sie gelangen über Apples eigenes Scrobbling dorthin. Lyrimuse liest sie zurück, damit sie in seiner Statistik neben den Wiedergaben auf dem Mac erscheinen. Ist ListenBrainz verbunden, kopiert Lyrimuse sie auch dorthin, mit `source` = `iphone`.

@@ -127,6 +127,8 @@ const (
 	// 判定口径版本。判据变了之后旧结论必须重判 —— 老结论是按「只看歌手」那套判出来的,
 	// 直接沿用就等于新口径永远生效不了(keep/match 永不重查)。加载时版本不符一律丢弃。
 	lastfmCatalogDecisionVersion = 2
+	// 不落盘那份结论(side)最多存多少条,满了整份清掉重来(只是多联网判几次)。
+	lastfmCatalogSideMax = 4000
 )
 
 // lastfmCatalogPath 由 main.go / backfillcli.go 跟其它落盘路径一起设置;空 = 不落盘(单测)。
@@ -232,6 +234,12 @@ type lastfmCatalogMatcher struct {
 	forgetSeen int64
 	// 歌手 → 编目曲目表,进程内复用,不落盘(见 topTracks)。
 	tops map[string][]lastfmTopTrack
+	// side:不落盘的那份结论(resolveWith persist=false),键 sideKey。ListenBrainz 的写法跟 Last.fm 的作用域不同时用它:
+	// 盘上每首只存一条、带作用域,两边轮流按各自作用域重判会互相顶掉、每次都联网。c.mu 保护。
+	side map[string]lastfmCatalogDecision
+	// inflight:正在判的(flightKey → 判完关上的通道)。Last.fm 和 ListenBrainz 同一刻交同一首时只联网判一次,
+	// 后到的等它判完再读缓存。c.mu 保护。
+	inflight map[string]chan struct{}
 }
 
 func newLastfmCatalogMatcher(apiKey string) *lastfmCatalogMatcher {
@@ -246,6 +254,15 @@ func newLastfmCatalogMatcher(apiKey string) *lastfmCatalogMatcher {
 	}
 	c.load()
 	return c
+}
+
+func sideKey(key string, scope matchScope) string { return scope.id() + "\x00" + key }
+
+func flightKey(key string, scope matchScope, persist bool) string {
+	if persist {
+		return "p\x00" + sideKey(key, scope)
+	}
+	return "s\x00" + sideKey(key, scope)
 }
 
 // matchScope 说明这次判定允许改写哪些字段(「自定义」档可以只放开一个)。
@@ -274,6 +291,74 @@ func (s matchScope) id() string {
 // 任何一步不确定都返回原串 —— 改写不可逆,默认行为必须是「维持现状」。nil 接收者
 // (没配只读 api_key)整体退化成原样返回。
 func (c *lastfmCatalogMatcher) resolve(ctx context.Context, artist, track string, durationSecs float64, scope matchScope) (string, string, bool) {
+	return c.resolveWith(ctx, artist, track, durationSecs, scope, true)
+}
+
+// cachedResolve 是 resolveWith 只读缓存的那一半,不联网:known=false 是这条(这个作用域下)还没有可用的结论,
+// 这时返回原串、settled=false,跟查询失败时一样。
+func (c *lastfmCatalogMatcher) cachedResolve(artist, track string, durationSecs float64, scope matchScope, persist bool) (a, t string, settled, known bool) {
+	if c == nil || (!scope.artist && !scope.track) {
+		return artist, track, false, true
+	}
+	trimmedArtist, trimmedTrack := strings.TrimSpace(artist), strings.TrimSpace(track)
+	if trimmedArtist == "" || trimmedTrack == "" {
+		return artist, track, false, true
+	}
+	c.reloadIfForgottenElsewhere()
+	if d, ok := c.cachedDecision(trimmedArtist+"\n"+trimmedTrack, durationSecs, scope, persist); ok {
+		return d.Artist, orDefault(d.Track, trimmedTrack), d.Verdict == verdictMatch || d.Verdict == verdictKeep, true
+	}
+	return artist, track, false, false
+}
+
+// cachedDecision:这个作用域下可用的结论。persist=false 时先看不落盘的那份,再看盘上那份(作用域对得上就能用)。
+func (c *lastfmCatalogMatcher) cachedDecision(key string, durationSecs float64, scope matchScope, persist bool) (lastfmCatalogDecision, bool) {
+	usable := func(d lastfmCatalogDecision, ok bool) bool {
+		// 没时长时判出的 defer 挡不住这次带时长的判定(先放了 MV、再放录音室版,不能让前者的 90 天 defer 管住后者)。
+		return ok && !(d.Verdict == verdictDefer && d.NoDuration && durationSecs > 0)
+	}
+	now := time.Now()
+	if !persist {
+		c.mu.Lock()
+		d, ok := c.side[sideKey(key, scope)]
+		c.mu.Unlock()
+		if ok {
+			if d, ok := decisionUsable(d, key, now, scope); usable(d, ok) {
+				return d, true
+			}
+		}
+	}
+	if d, ok := c.lookup(key, now, scope); usable(d, ok) {
+		return d, true
+	}
+	return lastfmCatalogDecision{}, false
+}
+
+// claimFlight:这一条没人在判时登记成自己判(leader=true,判完调 release);有人在判时交回它判完会关上的通道。
+func (c *lastfmCatalogMatcher) claimFlight(fk string) (ch chan struct{}, leader bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if ch, ok := c.inflight[fk]; ok {
+		return ch, false
+	}
+	if c.inflight == nil {
+		c.inflight = map[string]chan struct{}{}
+	}
+	ch = make(chan struct{})
+	c.inflight[fk] = ch
+	return ch, true
+}
+
+func (c *lastfmCatalogMatcher) releaseFlight(fk string, ch chan struct{}) {
+	c.mu.Lock()
+	delete(c.inflight, fk)
+	c.mu.Unlock()
+	close(ch)
+}
+
+// resolveWith 同 resolve,persist=false 时结论只放进进程内那份(side)、不写盘、不顶掉盘上别的作用域的结论。
+// 同一条(同作用域、同去处)同时只联网判一次:后到的等先到的判完再读缓存,先到的没判成时自己再判。
+func (c *lastfmCatalogMatcher) resolveWith(ctx context.Context, artist, track string, durationSecs float64, scope matchScope, persist bool) (string, string, bool) {
 	if c == nil || (!scope.artist && !scope.track) {
 		return artist, track, false
 	}
@@ -285,9 +370,24 @@ func (c *lastfmCatalogMatcher) resolve(ctx context.Context, artist, track string
 	key := trimmedArtist + "\n" + trimmedTrack
 	forgetGen := lastfmCatalogForgetGen.Load()
 	c.reloadIfForgottenElsewhere()
-	// 没时长时判出的 defer 挡不住这次带时长的判定(先放了 MV、再放录音室版,不能让前者的 90 天 defer 管住后者)。
-	if d, ok := c.lookup(key, time.Now(), scope); ok && !(d.Verdict == verdictDefer && d.NoDuration && durationSecs > 0) {
+	if d, ok := c.cachedDecision(key, durationSecs, scope, persist); ok {
 		return d.Artist, orDefault(d.Track, trimmedTrack), d.Verdict == verdictMatch || d.Verdict == verdictKeep
+	}
+	fk := flightKey(key, scope, persist)
+	ch, leader := c.claimFlight(fk)
+	if !leader {
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return artist, track, false
+		}
+		if d, ok := c.cachedDecision(key, durationSecs, scope, persist); ok {
+			return d.Artist, orDefault(d.Track, trimmedTrack), d.Verdict == verdictMatch || d.Verdict == verdictKeep
+		}
+		ch, leader = c.claimFlight(fk)
+	}
+	if leader {
+		defer c.releaseFlight(fk, ch)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, lastfmCatalogBudget)
@@ -311,7 +411,11 @@ func (c *lastfmCatalogMatcher) resolve(ctx context.Context, artist, track string
 	if d.Verdict == verdictDefer && durationSecs <= 0 {
 		d.NoDuration = true
 	}
-	c.storeSince(key, d, forgetGen)
+	if persist {
+		c.storeSince(key, d, forgetGen)
+	} else {
+		c.storeSide(key, scope, d, forgetGen)
+	}
 	switch d.Verdict {
 	case verdictMatch:
 		log.Printf("lastfm catalog: %q / %q -> %q / %q (own: %s; chosen: %s; via %s)",
@@ -611,9 +715,17 @@ func atoiOrZero(s string) (int, error) {
 // keep / match 不受 Ext 影响,永不重查。
 func (c *lastfmCatalogMatcher) lookup(key string, now time.Time, scope matchScope) (lastfmCatalogDecision, bool) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	d, ok := c.cache[key]
-	if !ok || d.V != lastfmCatalogDecisionVersion || d.Scope != scope.id() {
+	c.mu.Unlock()
+	if !ok {
+		return d, false
+	}
+	return decisionUsable(d, key, now, scope)
+}
+
+// decisionUsable:一条结论在这个作用域下、此刻还能不能用(口径版本、作用域、尾巴口径、defer 的重判期限)。
+func decisionUsable(d lastfmCatalogDecision, key string, now time.Time, scope matchScope) (lastfmCatalogDecision, bool) {
+	if d.V != lastfmCatalogDecisionVersion || d.Scope != scope.id() {
 		return d, false
 	}
 	if d.Tail < lastfmCatalogTailVersion && catalogKeyHasReleaseTail(key) {
@@ -667,6 +779,26 @@ func (c *lastfmCatalogMatcher) storeSince(key string, d lastfmCatalogDecision, f
 	c.save(key, d, snapshot)
 }
 
+// storeSide 把一条结论放进不落盘的那份(resolveWith persist=false)。判定期间有结论被作废过就不存,同 storeSince。
+func (c *lastfmCatalogMatcher) storeSide(key string, scope matchScope, d lastfmCatalogDecision, forgetGen int64) {
+	if lastfmCatalogForgetGen.Load() != forgetGen {
+		return
+	}
+	d.TS = time.Now().Unix()
+	d.V = lastfmCatalogDecisionVersion
+	d.Ext = lastfmCatalogExtVersion
+	d.Tail = lastfmCatalogTailVersion
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.side == nil {
+		c.side = map[string]lastfmCatalogDecision{}
+	}
+	if len(c.side) >= lastfmCatalogSideMax {
+		clear(c.side)
+	}
+	c.side[sideKey(key, scope)] = d
+}
+
 // lastfmCatalogUsable:读盘时认不认这条结论。旧口径的结论不认、丢掉重判 —— 它们是按「只看歌手、只查播放器报的
 // 那个曲名」判出来的,keep/match 又永不重查,沿用就等于新口径对这些歌永远不生效。
 func lastfmCatalogUsable(d lastfmCatalogDecision) bool {
@@ -705,6 +837,7 @@ func (c *lastfmCatalogMatcher) load() {
 	}
 	c.mu.Lock()
 	c.cache = m
+	clear(c.side)
 	c.mu.Unlock()
 }
 

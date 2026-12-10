@@ -94,6 +94,7 @@ func forgetLastfmCatalogMatches(stale func(key string, d lastfmCatalogDecision) 
 			}
 		}
 		c.forgetSeen = fileGen
+		clear(c.side)
 		c.mu.Unlock()
 	}
 	for _, k := range dropLastfmCatalogFileKeys(path, stale) {

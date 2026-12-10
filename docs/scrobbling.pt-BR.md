@@ -68,10 +68,7 @@ Nada mais chega ao Last.fm. A API do Last.fm também aceita `mbid`, `albumArtist
 ## 3. O que não é reescrito
 
 No modo *Bruto*, em qualquer um dos dois serviços, os nomes de artista, música e álbum são enviados exatamente como
-o player os informou. O modo *Inteligente* do ListenBrainz, o padrão, também mantém o artista e a música como vieram e
-só tira ` - Single` / ` - EP` do álbum. (Os modos *Inteligente* e *Personalizado* do Last.fm e o modo *Correspondência*
-do ListenBrainz podem mudar os nomes: veja §4 e §7c.)
-
+o player os informou. (*Inteligente* e *Personalizado* podem mudar os nomes nos dois serviços: veja §4 e §7c.)
 O único processamento aplicado é a limpeza de caracteres invisíveis: espaços não separáveis e de largura total
 viram espaços comuns, caracteres de largura zero e BOMs são removidos, sequências de espaços em branco viram
 um só, e os espaços no início e no fim são cortados. Sem isso, um espaço não separável invisível
@@ -97,8 +94,7 @@ Por que instalações existentes ficam em *Bruto* e por que *Inteligente* só ac
 
 ## 4. Modo de correspondência
 
-Esta seção trata do Last.fm. O ListenBrainz tem o seu próprio modo de correspondência, descrito no §7c.
-
+Esta seção trata do Last.fm. O ListenBrainz usa os mesmos modos, a mesma consulta ao catálogo e a mesma grafia (§7c).
 Ajustes → Last.fm → *Regras* → **Modo de correspondência**
 (`lastfm_match_mode` em `~/Library/Application Support/me.yudaotor.lyrimuse/lyrimuse-features.json`):
 
@@ -231,8 +227,8 @@ Uma reprodução concluída é enviada como audição `single`, com o horário e
 | `duration_ms` | quando é conhecida |
 | `media_player`, `submission_client`, `submission_client_version`, `source` | sempre; `source` é `mac`, ou `iphone` para as reproduções copiadas do seu iPhone |
 | `isrc` | quando o player informou o ISRC ou ele foi conferido |
-| `recording_mbid` | quando esse ISRC corresponde a uma única gravação do MusicBrainz, ou quando *Inteligente* / *Correspondência* encontra a gravação (§7c) |
-| `artist_mbids`, `release_mbid` | quando *Inteligente* / *Correspondência* os encontra (§7c) |
+| `recording_mbid` | quando esse ISRC corresponde a uma única gravação do MusicBrainz, ou quando *Inteligente* / *Personalizado* encontra a gravação (§7c) |
+| `artist_mbids`, `release_mbid` | quando *Inteligente* / *Personalizado* os encontra (§7c) |
 | `spotify_id`, `origin_url`, `music_service` | só quando esta reprodução foi no Spotify, no app ou no player web |
 | `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | quando estão em cache: a letra, a tradução, a romanização e a sincronia palavra por palavra. Uma audição pode ter no máximo 10 KB, então eles saem a partir do fim desta lista até caber |
 | `cover_url`, `accent_color`, links para a música (`apple_music_url`, `spotify_url` etc.), `cover_source`, `lyrics_source` | quando são conhecidos. A capa de uma fonte de letras personalizada nunca é enviada, e o nome de uma fonte personalizada vai só como `plugin` |
@@ -256,9 +252,7 @@ Sem token, as reproduções vão para o registro local do mesmo jeito que com o 
 
 | Modo | Valor | Efeito |
 |---|---|---|
-| **Inteligente** (padrão) | `smart` | Artista e título como vieram, ` - Single` / ` - EP` tirado do álbum. A gravação que o ListenBrainz encontra para essas tags acrescenta `recording_mbid` e `artist_mbids`, e `release_mbid` quando o nome do álbum confere |
-| Correspondência | `match` | Como Inteligente, e ainda troca artista, título e álbum pela grafia do MusicBrainz |
-| Bruto | `raw` | Exatamente o que o player informa, sem consulta |
+| **Inteligente** (padrão) | `smart` | Artista, título e álbum com a mesma grafia do *Inteligente* do Last.fm (§4): artista e título da entrada do catálogo do Last.fm, ` - Single` / ` - EP` tirado do álbum; a consulta acontece mesmo sem o Last.fm conectado. A gravação que o ListenBrainz encontra para as tags originais acrescenta `recording_mbid` e `artist_mbids`, e `release_mbid` quando o nome do álbum confere; se o artista ou o título mudou, só quando a gravação também confere com a nova grafia || Personalizado | `custom` | *Título* e *Artista* definidos separadamente, com as mesmas opções e resultados do *Personalizado* do Last.fm (§4); IDs do MusicBrainz acrescentados como no Inteligente || Bruto | `raw` | Exatamente o que o player informa, sem consulta |
 
 A consulta é o próprio `GET /1/metadata/lookup/` do ListenBrainz, com o seu token e no máximo 3 segundos de espera. Os resultados ficam em cache por 7 dias, ou 1 dia quando nada foi encontrado. Tempo esgotado, erro, nenhum resultado ou um resultado em que artista e título diferem ambos das tags: a audição sai como veio. Se o ISRC já aponta para outra gravação, vale o ISRC. O modo é aplicado no momento em que a audição é enviada de fato, então as audições na fila e as pendentes usam o modo escolhido naquele momento. Audições já enviadas nunca são alteradas. Inteligente também é o padrão em instalações existentes.
 
@@ -300,8 +294,7 @@ nas próprias estatísticas; para mesclá-los no Last.fm, é preciso editar os s
 Sim, com base num catálogo, não com regras suas. No Last.fm, *Inteligente* (padrão em instalações
 novas) envia artista e título como o catálogo do Last.fm escreve essa música, e *Personalizado*
 deixa você escolher o título, o artista ou só o primeiro artista creditado (§4). Instalações
-existentes ficam em *Bruto*; mude em Ajustes → Last.fm → *Regras* → **Modo de correspondência**. No
-ListenBrainz, *Correspondência* usa a grafia do MusicBrainz (§7c). Não há uma tabela de regras de
+existentes ficam em *Bruto*; mude em Ajustes → Last.fm → *Regras* → **Modo de correspondência**. O ListenBrainz tem os mesmos modos e envia a mesma grafia (§7c). Não há uma tabela de regras de
 substituição próprias.
 
 **E as reproduções do meu iPhone?**

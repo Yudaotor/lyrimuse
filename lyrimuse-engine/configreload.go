@@ -206,6 +206,7 @@ func (p *poller) syncLiveConfig() {
 		p.lfmKey = want
 		p.lfm = lastfmScrobblerIfEnabled(p.cfg)
 		lfmRetryTarget.Store(p.lfm)
+		refreshLBCatalog(p.cfg, p.lfm)
 		log.Printf("config: lastfm mirror writer rebuilt enabled=%v dead_retry=%v", p.lfm != nil, deadRetry)
 	}
 }
