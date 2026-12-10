@@ -200,6 +200,8 @@ func runListenBrainzRulesTests() {
                 && !sourceHas(backfillRow, "listenBrainzSubmit")
                 && !sourceHas(sourceBody("func runLBBackfill(", in: engine("lbbackfill.go")), "lbSubmitPaused()"), true,
                 "提交规则: 关着时规则四行换成提示;「补交」照样能点、引擎补交也不看开关(同 Last.fm 待补清单,12 章决策 158)")
+    expectEqual(sourceHas(backfillRow, "trailingWrapsBelow: true, subtitleKeepsLine: true) {"), true,
+                "补交本机记录: 「查看…」「补交」跟带日期的副标题排不下一行时挪到副标题下面,副标题不折出一小截日期")
     let backfillList = sourceBody("private struct ListenBrainzBackfillListView: View {", in: tab)
     let backfillListRow = sourceBody("private struct ListenBrainzBackfillListRow: View {", in: tab)
     expectEqual(sourceHas(backfillRow, #"Button(L10n.t("查看…")) { lbBackfill.listPresented = true } .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) { ListenBrainzBackfillListView(service: lbBackfill) }"#)

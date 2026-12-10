@@ -1046,11 +1046,13 @@ struct AccountLinkingTab: View {
 
     /// 「补交本机记录」:本机收听日志里 ListenBrainz 还没有的收听,点「补交」才交(`ListenBrainzBackfillService`)。
     /// 「提交收听到 ListenBrainz」关着时照样能点,同 Last.fm 待补清单的「补交」。
+    /// 两颗按钮跟带日期的副标题排不下一行时挪到副标题下面(同收听同步那一行,12 章决策 163)。
     private var listenBrainzBackfillRow: some View {
         let shown = lbBackfill.shown
         return SettingsRow(icon: "tray.and.arrow.up", title: L10n.t("补交本机记录"),
                            subtitle: listenBrainzBackfillSubtitle(shown),
-                           help: L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入")) {
+                           help: L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入"),
+                           trailingWrapsBelow: true, subtitleKeepsLine: true) {
             if shown.running {
                 ProgressView().controlSize(.small)
             } else if let n = shown.pending, n > 0 {
