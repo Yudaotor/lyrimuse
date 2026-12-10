@@ -139,7 +139,8 @@ struct TouchBarPreviewStage: View {
         let scrolls = !reduceMotion && (TouchBarLyricsCell.text(for: content).map {
             MenuBarMarqueeRenderer.width(of: $0, font: font) > lyricsWidth + 0.5
         } ?? false)
-        let rows = LyricRows(main: spec, secondary: secondarySpec, twoRows: snapshot.secondary.showsSecondaryRow)
+        let rows = LyricRows(main: spec, secondary: secondarySpec, twoRows: snapshot.secondary.showsSecondaryRow,
+                             readingOnTop: snapshot.secondary.readingSitsAboveMain(settings.perWordReadingPosition))
         return VStack(spacing: SectionPreviewMetrics.captionSpacing) {
             stage(rows: rows, lyricsWidth: lyricsWidth, hidesStrip: hidesStrip, escapeKey: escapeKey, snapshot: snapshot)
             Text(scrolls ? L10n.t("预览 · 左右滚动查看完整内容 · 本句较长，将横向滚动") : L10n.t("预览 · 左右滚动查看完整内容"))
@@ -161,11 +162,12 @@ struct TouchBarPreviewStage: View {
                                mainText: L10n.t("这里是一句歌词示例"), words: nil, wordGroups: nil, side: nil))
     }
 
-    /// 歌词那一格的两行规格;一行时 `secondary` 恒为 nil。
+    /// 歌词那一格的两行规格;一行时 `secondary` 恒为 nil。`readingOnTop` 同本体:副行是读音、「注音位置」选上方时两格对调。
     private struct LyricRows {
         var main: OverlayScrollingLyricRow.Spec?
         var secondary: OverlayScrollingLyricRow.Spec?
         var twoRows: Bool
+        var readingOnTop: Bool
     }
 
     private func stage(rows: LyricRows, lyricsWidth: CGFloat, hidesStrip: Bool, escapeKey: Bool,
@@ -278,18 +280,19 @@ struct TouchBarPreviewStage: View {
         }
     }
 
-    /// 歌词那一格:一行时占满整条高、垂直居中;副行开着时两行各占一格,落点同本体(`TouchBarLyricsStyle.twoRow*`,
-    /// 两格上下叠一点、各探出触控栏一点,探出去的只是位图的留白)。
+    /// 歌词那一格:一行时占满整条高、垂直居中;副行开着时两行各占一格,落点同本体(`TouchBarLyricsStyle.twoRowTops`,
+    /// 两格上下叠一点、各探出触控栏一点,探出去的只是位图的留白;读音在上时两格对调)。
     @ViewBuilder
     private func lyricCell(_ rows: LyricRows) -> some View {
         if rows.twoRows {
+            let tops = TouchBarLyricsStyle.twoRowTops(readingOnTop: rows.readingOnTop)
             ZStack(alignment: .topLeading) {
                 lyricRow(rows.main)
                     .frame(height: CGFloat(TouchBarLyricsStyle.twoRowMainHeight))
-                    .offset(y: CGFloat(TouchBarLyricsStyle.twoRowMainTop))
+                    .offset(y: CGFloat(tops.main))
                 lyricRow(rows.secondary)
                     .frame(height: CGFloat(TouchBarLyricsStyle.twoRowSecondaryHeight))
-                    .offset(y: CGFloat(TouchBarLyricsStyle.twoRowSecondaryTop))
+                    .offset(y: CGFloat(tops.secondary))
             }
         } else {
             lyricRow(rows.main)

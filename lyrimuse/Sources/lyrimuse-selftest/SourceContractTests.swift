@@ -1978,6 +1978,13 @@ func runSourceContractSurfaceTests() {
             expectEqual(label.contains("MenuBarLyricRows.secondaryOpacity(for:"), true, "菜单栏双排: 副行透明度读 Core 那张表")
             expectEqual(label.contains("secondaryKind.showsSecondaryRow == next.secondaryKind.showsSecondaryRow"), true,
                         "菜单栏双排: 单双排切换算滚动参数变化(主行字体变了,滚动距离也变),只换副行文字不算")
+            expectEqual(label.contains("buttonHeight: bounds.height, secondaryOnTop: plan.secondaryOnTop)"), true,
+                        "菜单栏双排: 读音在上时把那一位传进 MenuBarLyricRows.layout,别在渲染侧另算落点")
+            expectEqual(label.contains("secondaryKind.readingSitsAboveMain(")
+                            && label.contains("AppSettings.shared.perWordReadingPosition"), true,
+                        "菜单栏双排: 读音排哪一边走 LyricSecondaryLine.readingSitsAboveMain,跟逐词读音同一个设置")
+            expectEqual(label.contains("plan?.secondaryOnTop == next.secondaryOnTop"), false,
+                        "菜单栏双排: 对调不进重排位图的判定(两张图一个像素没变,只是落位换了)")
         }
         if let renderer = read("MenuBar/MenuBarMarqueeRenderer.swift") {
             expectEqual(renderer.contains("let system = NSFont.menuBarFont(ofSize: font.pointSize)")
@@ -1986,9 +1993,21 @@ func runSourceContractSurfaceTests() {
             expectEqual(renderer.contains("draw(with: NSRect(x: 0, y: rowMetrics.baseline"), true,
                         "菜单栏双排: 文字画在系统字体的基线上,不用 draw(at:) 按字体自己的文本框落位")
         }
+        for (name, path) in [("灵动岛", "UI/NotchLyricsView+LyricRow.swift"),
+                             ("菜单栏", "MenuBar/MenuBarScrollingLabel.swift"),
+                             ("触控栏", "TouchBar/TouchBarLyricsController.swift")] {
+            guard let text = read(path) else {
+                expectEqual(true, false, "读音在上: 读不到 \(path)(路径挪了?)")
+                continue
+            }
+            expectEqual(text.contains("readingSitsAboveMain("), true,
+                        "读音在上: \(name)的副行排哪一边走 Core 那一个判据,别各写一遍 == .romanization && 上方")
+        }
         if let preview = read("UI/SectionPreviewBars.swift") {
             expectEqual(preview.components(separatedBy: "secondaryText: secondaryText, secondaryKind: secondaryKind").count - 1, 2,
                         "菜单栏双排: 预览两条 Representable 都要把副行传进去")
+            expectEqual(sourceHas(preview, "if readingOnTop { hotspot(.secondaryLine) }\nhotspot(.mainLine)\nif twoRows, !readingOnTop { hotspot(.secondaryLine) }"), true,
+                        "菜单栏双排: 预览上主行 / 副行那两块可点区域跟着两行一起换上下")
             expectEqual(sourceHas(preview, "MenuBarSlotPolicy.adaptiveDrawsWithLayers(\nhasFillPath: karaokeFillPath != nil, hasIcon: previewIconBadge != nil, twoRows: twoRows,"), true,
                         "菜单栏双排: 预览跟真机同一条岔路,双排走图层")
         }

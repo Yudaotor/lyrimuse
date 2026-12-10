@@ -185,9 +185,12 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
     private let lyricsContainer = NSView()
     private let lyricsView = OverlayLyricScrollView()
     private let secondaryView = OverlayLyricScrollView()
-    /// 主行那一格的上缘和高:一行时占满整条高,两行时挪到上面那一格(`setRowLayout`)。
+    /// 主行那一格的上缘和高:一行时占满整条高,两行时挪到两格里的一格(`setRowLayout`)。
     private lazy var mainRowTop = lyricsView.topAnchor.constraint(equalTo: lyricsContainer.topAnchor)
     private lazy var mainRowHeight = lyricsView.heightAnchor.constraint(equalToConstant: TouchBarLyricsCell.barHeight)
+    /// 副行那一格的上缘:平时在主行下面,副行是读音、「注音位置」选上方时跟主行对调(`setRowLayout`)。
+    private lazy var secondaryRowTop = secondaryView.topAnchor.constraint(
+        equalTo: lyricsContainer.topAnchor, constant: CGFloat(TouchBarLyricsStyle.twoRowSecondaryTop))
     /// 「文字颜色」选「跟随封面」时歌词的颜色(`TouchBarLyricsCell.coverAccent(hex:)`);取不到封面主色时 nil,退回白色。
     private var coverAccent: NSColor?
     /// 展开态那三项,建一次留着(触控栏重新展开时会再问代理要)。
@@ -276,6 +279,9 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             settings.$touchBarSecondaryLine.dropFirst().removeDuplicates()
                 .sink { [weak self] _ in self?.scheduleRefresh() },
             settings.$touchBarSecondaryFallback.dropFirst().removeDuplicates()
+                .sink { [weak self] _ in self?.scheduleRefresh() },
+            // 「注音位置」:副行是读音时它决定两格哪一格在上(`LyricSecondaryLine.readingSitsAboveMain`)。
+            settings.$perWordReadingPosition.dropFirst().removeDuplicates()
                 .sink { [weak self] _ in self?.scheduleRefresh() },
             settings.$touchBarLyricsAlignment.dropFirst().removeDuplicates()
                 .sink { [weak self] _ in self?.scheduleRefresh() },
@@ -378,13 +384,18 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         }
     }
 
-    /// 一行 / 两行:主行那一格占满整条高(位图垂直居中),或者挪到上面那一格(`TouchBarLyricsStyle.twoRowMain*`)。
-    /// 副行那一格位置不变,一行时藏着。
-    private func setRowLayout(twoRows: Bool) {
-        let top = twoRows ? CGFloat(TouchBarLyricsStyle.twoRowMainTop) : 0
+    /// 一行 / 两行:主行那一格占满整条高(位图垂直居中),或者挪进两格里的一格(`TouchBarLyricsStyle.twoRowTops`)。
+    /// `readingOnTop` = 副行是读音、「注音位置」选上方:两格对调,读音在上、歌词在下。一行时副行藏着,它那一格
+    /// 仍按两行档摆着,下一次拨开关不用等重排。
+    private func setRowLayout(twoRows: Bool, readingOnTop: Bool) {
+        let tops = TouchBarLyricsStyle.twoRowTops(readingOnTop: readingOnTop)
+        let top = twoRows ? CGFloat(tops.main) : 0
         let height = twoRows ? CGFloat(TouchBarLyricsStyle.twoRowMainHeight) : TouchBarLyricsCell.barHeight
         if mainRowTop.constant != top { mainRowTop.constant = top }
         if mainRowHeight.constant != height { mainRowHeight.constant = height }
+        if secondaryRowTop.constant != CGFloat(tops.secondary) {
+            secondaryRowTop.constant = CGFloat(tops.secondary)
+        }
     }
 
     private func configureViews() {
@@ -417,8 +428,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             lyricsContainer.heightAnchor.constraint(equalToConstant: TouchBarLyricsCell.barHeight),
             mainRowTop,
             mainRowHeight,
-            secondaryView.topAnchor.constraint(equalTo: lyricsContainer.topAnchor,
-                                               constant: CGFloat(TouchBarLyricsStyle.twoRowSecondaryTop)),
+            secondaryRowTop,
             secondaryView.heightAnchor.constraint(equalToConstant: CGFloat(TouchBarLyricsStyle.twoRowSecondaryHeight)),
         ])
         updateArtwork(TouchBarLyricsCell.placeholderArtwork)
@@ -812,7 +822,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
                                                      fallback: settings.touchBarSecondaryFallback)
         updatePlayPause(playing: p.isPlayingNow)
         updateTransportEnabled(p.playbackControlsWithheldReason == nil)
-        setRowLayout(twoRows: secondary.showsSecondaryRow)
+        setRowLayout(twoRows: secondary.showsSecondaryRow,
+                     readingOnTop: secondary.readingSitsAboveMain(settings.perWordReadingPosition))
         let content = TouchBarLyricsCell.content(p, secondary: secondary)
         updateArtwork(TouchBarLyricsCell.artworkTile(p, content: content))
         let nowMs = p.lyricsTimelineMs()

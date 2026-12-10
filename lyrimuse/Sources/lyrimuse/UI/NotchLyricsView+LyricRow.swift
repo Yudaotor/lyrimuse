@@ -264,7 +264,7 @@ extension NotchLyricsView {
     @ViewBuilder
     private var lyricTextColumn: some View {
         if playback.shownSecondaryLine.showsSecondaryRow {
-            let readingOnTop = playback.shownSecondaryLine == .romanization && playback.readingAbove
+            let readingOnTop = playback.shownSecondaryLine.readingSitsAboveMain(readingAbove: playback.readingAbove)
             VStack(alignment: .leading, spacing: NotchLyricRowMetrics.lineSpacing) {
                 if readingOnTop {
                     secondaryLyricLine

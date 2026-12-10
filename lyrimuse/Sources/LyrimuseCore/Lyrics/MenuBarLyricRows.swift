@@ -28,6 +28,15 @@ public enum MenuBarLyricRows {
     /// 副行装不下时右端渐隐的宽度。副行**不滚**:两行各滚各的会乱,而副行本来就是辅助信息,
     /// 尾部看不全可以接受(跟灵动岛副行同一条规则)。
     public static let tailFadeWidth: CGFloat = 14
+    /// 读音排在上面时,两格各往按钮外让多少。
+    ///
+    /// 22pt 里塞 12 + 11 两格,总得重叠 1pt。原文在上时那 1pt 落在原文那行底下的留白和读音那行顶上的
+    /// 留白之间,墨迹不碰;**对调之后碰**:读音是罗马音(拉丁小写),g / y / p 的下伸顶到位图底、底下不留白,
+    /// 而原文的汉字 / 假名 / 带重音大写顶到位图顶、上面也不留白 —— 实测十六种字体 × 两档字重,两行墨迹
+    /// 一律叠 1pt。两格各往外让 1pt,净出 1pt 空隙;让出去的是各自另一头的留白(系统字体下读音那行顶上
+    /// 留 1.5～2pt、原文那行底下留 1pt,墨迹都还在按钮里,根图层 `masksToBounds` 裁掉的只是空白)。
+    /// 见 06 章决策 129。
+    public static let readingAboveOverhang: CGFloat = 1
 
     /// 一行位图的高度与基线(基线 = 离位图底边多高)。
     ///
@@ -41,7 +50,7 @@ public enum MenuBarLyricRows {
         (ceil(ascender - descender), ceil(-descender))
     }
 
-    /// 两行在按钮里的纵向落点(视图坐标,原点左下、y 向上)。主行在上、副行在下。
+    /// 两行在按钮里的纵向落点(视图坐标,原点左下、y 向上)。哪一行在上看 `layout` 的 `secondaryOnTop`。
     public struct Layout: Equatable, Sendable {
         public let mainY: CGFloat
         public let mainHeight: CGFloat
@@ -52,16 +61,28 @@ public enum MenuBarLyricRows {
     /// - Parameters:
     ///   - mainHeight / secondaryHeight: 两行位图的点高(= `rowMetrics` 的 height)。
     ///   - buttonHeight: 按钮高(22)。
+    ///   - secondaryOnTop: 副行排在主行上面(副行是整行读音、「注音位置」选上方,
+    ///     `LyricSecondaryLine.readingSitsAboveMain`)。两行只换上下,高度、重叠量、按钮高都不变。
     ///
     /// 装得下(两行合计 ≤ 按钮高):整块垂直居中(余量取整到整点,跟单行那条 `((h − lineHeight) / 2).rounded()`
-    /// 同一口径),主行在上。装不下(10pt/9pt 实测 12 + 11 = 23 > 22):主行贴顶、副行贴底,中间重叠
-    /// 合计 − 按钮高(=1pt)—— 重叠落在主行的下伸区与副行的上伸区,墨迹不撞(见类型注释里的字面高账)。
-    public static func layout(mainHeight: CGFloat, secondaryHeight: CGFloat, buttonHeight: CGFloat) -> Layout {
+    /// 同一口径),两格不重叠,谁在上只换顺序。装不下(10pt/9pt 实测 12 + 11 = 23 > 22):原文在上时原文
+    /// 贴顶、读音贴底,中间重叠合计 − 按钮高(=1pt),重叠落在两头的留白里(见类型注释里的字面高账);
+    /// 读音在上时两格各往按钮外让 `readingAboveOverhang`,净出 1pt 空隙(那条常量的注释讲了为什么不能
+    /// 照原来那样贴边)。
+    public static func layout(mainHeight: CGFloat, secondaryHeight: CGFloat, buttonHeight: CGFloat,
+                              secondaryOnTop: Bool = false) -> Layout {
         let total = mainHeight + secondaryHeight
         if total <= buttonHeight {
             let gap = ((buttonHeight - total) / 2).rounded()
-            return Layout(mainY: buttonHeight - gap - mainHeight, mainHeight: mainHeight,
-                          secondaryY: gap, secondaryHeight: secondaryHeight)
+            let topHeight = secondaryOnTop ? secondaryHeight : mainHeight
+            let topY = buttonHeight - gap - topHeight
+            return Layout(mainY: secondaryOnTop ? gap : topY, mainHeight: mainHeight,
+                          secondaryY: secondaryOnTop ? topY : gap, secondaryHeight: secondaryHeight)
+        }
+        if secondaryOnTop {
+            return Layout(mainY: -readingAboveOverhang, mainHeight: mainHeight,
+                          secondaryY: buttonHeight - secondaryHeight + readingAboveOverhang,
+                          secondaryHeight: secondaryHeight)
         }
         return Layout(mainY: buttonHeight - mainHeight, mainHeight: mainHeight,
                       secondaryY: 0, secondaryHeight: secondaryHeight)

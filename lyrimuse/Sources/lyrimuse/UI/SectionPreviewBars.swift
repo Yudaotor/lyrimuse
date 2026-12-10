@@ -164,6 +164,11 @@ struct MenuBarPreviewBar<Lane: View>: View {
                                                       fallback: settings.menuBarSecondaryFallback)
     }
     private var twoRows: Bool { secondaryKind.showsSecondaryRow && !songTitleOnly }
+    /// 副行排在主行上面:副行是读音、「注音位置」选上方。本体由 `MenuBarScrollingLabel.Plan.secondaryOnTop`
+    /// 现读同一个设置,这里只用来把两块可点区域跟着换上下。
+    private var readingOnTop: Bool {
+        twoRows && secondaryKind.readingSitsAboveMain(settings.perWordReadingPosition)
+    }
     /// 主行字体:双排 10pt / 单行跟设置 —— 跟本体同一个入口(`mainFont(for:twoRows:)`),测宽、排版、
     /// 逐字边界三处都用它。
     private var mainFont: NSFont { MenuBarMarqueeRenderer.mainFont(for: fullText, twoRows: twoRows) }
@@ -611,14 +616,16 @@ struct MenuBarPreviewBar<Lane: View>: View {
         return region.map { "\($0) · \(open)" } ?? open
     }
 
-    /// 歌词格上的可点区域:主行、副行(双排时上下各占一半)、歌词旁的图标(靠哪边就占哪一段,宽同 `reservedIconWidth`)。
+    /// 歌词格上的可点区域:主行、副行(双排时上下各占一半,读音在上时两块跟着换上下)、歌词旁的图标
+    /// (靠哪边就占哪一段,宽同 `reservedIconWidth`)。
     private var slotHotspots: some View {
         let iconOnLeading = previewIconBadge?.position == .leading
         return HStack(spacing: 0) {
             if reservedIconWidth > 0, iconOnLeading { hotspot(.icon).frame(width: reservedIconWidth) }
             VStack(spacing: 0) {
+                if readingOnTop { hotspot(.secondaryLine) }
                 hotspot(.mainLine)
-                if twoRows { hotspot(.secondaryLine) }
+                if twoRows, !readingOnTop { hotspot(.secondaryLine) }
             }
             if reservedIconWidth > 0, !iconOnLeading { hotspot(.icon).frame(width: reservedIconWidth) }
         }

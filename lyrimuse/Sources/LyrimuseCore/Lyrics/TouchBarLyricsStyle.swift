@@ -54,6 +54,20 @@ public enum TouchBarLyricsStyle {
     public static let twoRowSecondaryTop: Double = 16
     public static let twoRowSecondaryHeight: Double = 15
 
+    /// 读音在上(副行是整行读音、「注音位置」选上方)时两格的上缘。**不是把上面那两个数镜像过来**:两行字号不同、
+    /// 墨迹在各自那一格里也不居中 —— 14pt 那张位图的 g / y 下伸到格内 18.0(格高 19)、底下只剩 1pt,镜像过去
+    /// 整条触控栏的下缘就把它裁了。按同一套量法重定:读音那一格贴着上缘(大写字母上的重音符正好顶到边),歌词那一格
+    /// 往下排到下伸离下缘还剩 0.5pt。量出来读音汉字顶离上缘 1.5pt、歌词汉字底离下缘 2.0pt、两行汉字之间空 2.0pt、
+    /// 读音的 g / y 下伸离歌词汉字顶 1.5pt。见 17 章决策 68。
+    public static let twoRowReadingAboveSecondaryTop: Double = 0
+    public static let twoRowReadingAboveMainTop: Double = 11.5
+
+    /// 两行各自那一格的上缘,按读音排在上面还是下面取。
+    public static func twoRowTops(readingOnTop: Bool) -> (main: Double, secondary: Double) {
+        readingOnTop ? (twoRowReadingAboveMainTop, twoRowReadingAboveSecondaryTop)
+                     : (twoRowMainTop, twoRowSecondaryTop)
+    }
+
     /// 副行的不透明度(乘在歌词色上),同灵动岛副行那三档:译文 75%、读音 60%、下一句 45%(它是预告,不跟正在唱的
     /// 这一句抢眼)。不显示是 0。
     public static func secondaryRowOpacity(for kind: LyricSecondaryLine) -> Double {

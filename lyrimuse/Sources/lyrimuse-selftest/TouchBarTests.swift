@@ -496,19 +496,33 @@ func runTouchBarTests() {
         }
         let cjk = ["我们的歌词", "歌詞の光が", "사랑해요"]
         let latin = ["Thy gypsy"]
-        let mainCJK = span(cjk, font: mainFont, rowTop: S.twoRowMainTop)
-        let mainLatin = span(latin, font: mainFont, rowTop: S.twoRowMainTop)
-        let secondaryCJK = span(cjk, font: secondaryFont, rowTop: S.twoRowSecondaryTop)
-        let secondaryLatin = span(latin, font: secondaryFont, rowTop: S.twoRowSecondaryTop)
-        expectEqual(min(mainCJK.top, mainLatin.top) >= 1, true,
-                    "触控栏两行: 主行的字顶离触控栏上缘至少 1pt(\(min(mainCJK.top, mainLatin.top)))")
-        expectEqual(secondaryCJK.bottom <= 29, true, "触控栏两行: 副行汉字底离下缘至少 1pt(\(secondaryCJK.bottom))")
-        expectEqual(secondaryLatin.bottom <= 29.5, true,
-                    "触控栏两行: 副行 g / y 的下伸不出下缘(\(secondaryLatin.bottom))")
-        expectEqual(secondaryCJK.top - mainCJK.bottom >= 2, true,
-                    "触控栏两行: 两行汉字之间至少空 2pt(\(secondaryCJK.top - mainCJK.bottom))")
-        expectEqual(min(secondaryCJK.top, secondaryLatin.top) - mainLatin.bottom >= 0.5, true,
-                    "触控栏两行: 主行 g / y 的下伸碰不到副行的字(\(min(secondaryCJK.top, secondaryLatin.top) - mainLatin.bottom))")
+        // 两档都量:读音在下(默认)时上面那行是主行,读音在上(副行是读音 +「注音位置」上方)时上下对调。
+        // 对调档的落点不是把默认档镜像过来 —— 14pt 那张位图的 g / y 下伸顶到格内 18.0(格高 19),镜像过去
+        // 会被触控栏下缘裁掉,所以按同一套量法重定(见 `twoRowReadingAboveMainTop` 的注释)。
+        for readingOnTop in [false, true] {
+            let tops = S.twoRowTops(readingOnTop: readingOnTop)
+            let upperFont = readingOnTop ? secondaryFont : mainFont
+            let lowerFont = readingOnTop ? mainFont : secondaryFont
+            let upperTop = readingOnTop ? tops.secondary : tops.main
+            let lowerTop = readingOnTop ? tops.main : tops.secondary
+            let which = readingOnTop ? "读音在上" : "读音在下"
+            let upperCJK = span(cjk, font: upperFont, rowTop: upperTop)
+            let upperLatin = span(latin, font: upperFont, rowTop: upperTop)
+            let lowerCJK = span(cjk, font: lowerFont, rowTop: lowerTop)
+            let lowerLatin = span(latin, font: lowerFont, rowTop: lowerTop)
+            expectEqual(min(upperCJK.top, upperLatin.top) >= 1, true,
+                        "触控栏两行(\(which)): 上面那行的字顶离触控栏上缘至少 1pt(\(min(upperCJK.top, upperLatin.top)))")
+            expectEqual(lowerCJK.bottom <= 29, true,
+                        "触控栏两行(\(which)): 下面那行汉字底离下缘至少 1pt(\(lowerCJK.bottom))")
+            expectEqual(lowerLatin.bottom <= 29.5, true,
+                        "触控栏两行(\(which)): 下面那行 g / y 的下伸不出下缘(\(lowerLatin.bottom))")
+            expectEqual(lowerCJK.top - upperCJK.bottom >= 2, true,
+                        "触控栏两行(\(which)): 两行汉字之间至少空 2pt(\(lowerCJK.top - upperCJK.bottom))")
+            expectEqual(min(lowerCJK.top, lowerLatin.top) - upperLatin.bottom >= 0.5, true,
+                        "触控栏两行(\(which)): 上面那行 g / y 的下伸碰不到下面那行的字(\(min(lowerCJK.top, lowerLatin.top) - upperLatin.bottom))")
+        }
+        expectEqual(S.twoRowTops(readingOnTop: false) == (S.twoRowMainTop, S.twoRowSecondaryTop), true,
+                    "触控栏两行: 读音在下就是原来那两个落点")
     }
 
     // ---- 「⋯」键一直在最右端;「更多」页放哪几项(决策 47)----
@@ -1349,9 +1363,10 @@ func runTouchBarTests() {
                             && !text.contains("let secondary = settings.touchBarSecondaryLine")
                             && !text.contains("let secondary = AppSettings.shared.touchBarSecondaryLine"), true,
                         "触控栏: \(name)副行用哪一档走 TouchBarLyricsCell.secondary(整首没有译文 / 读音时退成下一句)")
-            expectEqual(text.contains("TouchBarLyricsStyle.twoRowMainTop")
-                            && text.contains("TouchBarLyricsStyle.twoRowSecondaryTop"), true,
-                        "触控栏: \(name)两行的落点读 TouchBarLyricsStyle")
+            expectEqual(text.contains("TouchBarLyricsStyle.twoRowTops(readingOnTop:"), true,
+                        "触控栏: \(name)两行的落点走 TouchBarLyricsStyle.twoRowTops,读音在上时跟着对调")
+            expectEqual(text.contains("readingSitsAboveMain(settings.perWordReadingPosition)"), true,
+                        "触控栏: \(name)读音排哪一边走 LyricSecondaryLine.readingSitsAboveMain,跟逐词读音同一个设置")
             expectEqual(text.contains("TouchBarSlot.order("), true, "触控栏: \(name)从左到右的排法走 TouchBarSlot.order")
             expectEqual(text.contains("TouchBarPrivateAPI.supportsHidingControlStrip"), true,
                         "触控栏: \(name)只在系统入口在时才当隐藏功能栏算")

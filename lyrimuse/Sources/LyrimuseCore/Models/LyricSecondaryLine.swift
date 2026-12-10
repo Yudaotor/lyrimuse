@@ -53,6 +53,18 @@ public enum LyricSecondaryLine: String, CaseIterable, Sendable {
     /// 副行的字是不是逐句跟着歌词带的(译文 / 读音):这一档有的歌整首都没有,那时按 `LyricSecondaryFallback` 处理。
     public var isPerLineText: Bool { self == .translation || self == .romanization }
 
+    /// 副行排在主行上面还是下面:副行是整行读音、「注音位置」又选了上方时排上面(顺序读音、原文),别的情况照旧在下面。
+    /// 跟逐词读音同一个设置、同一个口径,灵动岛紧凑副行、菜单栏双排、触控栏两行三处共用,见 10 章决策 79。
+    /// 译文、下一句不跟这一项:「注音位置」只管读音。
+    public func readingSitsAboveMain(_ position: PerWordReadingPosition) -> Bool {
+        readingSitsAboveMain(readingAbove: position == .above)
+    }
+
+    /// 同上,给手里只有「是不是上方」这个布尔值的调用方(灵动岛的 `NotchPlayback.readingAbove`)。
+    public func readingSitsAboveMain(readingAbove: Bool) -> Bool {
+        self == .romanization && readingAbove
+    }
+
     /// 这首歌副行实际用哪一档:选了译文 / 读音、这首有词却一句都没有(按 `secondaryText` 的口径)时按 `fallback` 换成
     /// 「下一句」或「不显示」,不然整首副行都空着;别的情况原样。没有词(还在找、没找到、没曲目)时原样,那时哪档都没字。
     /// 触控栏、灵动岛、菜单栏都用(各存各的 `fallback`),App 侧经 `PlaybackCoordinator.shownSecondaryLine` 取,见 17 章决策 58。

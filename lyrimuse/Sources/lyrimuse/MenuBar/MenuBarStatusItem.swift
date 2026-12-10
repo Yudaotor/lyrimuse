@@ -300,6 +300,10 @@ final class MenuBarStatusItem: NSObject {
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
         settings.$menuBarTranslationInline.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
+        // 「注音位置」:副行是读音时它决定读音排在主行上面还是下面(`LyricSecondaryLine.readingSitsAboveMain`)。
+        // 位图和槽宽都不变,但 Plan 里那一位要翻过来,得走一次 present —— 别的档位到 present() 是同参数空操作。
+        settings.$perWordReadingPosition.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.scheduleRefresh() }.store(in: &cancellables)
         // 「无译文时 / 无读音时」和整首歌词(译文后到也算)决定这首实际排几行(`shownSecondaryLine`),同副行档位走 refresh()。
         coordinator.shownSecondaryLinePublisher(setting: settings.$menuBarSecondaryLine, fallback: settings.$menuBarSecondaryFallback)
             .dropFirst().receive(on: DispatchQueue.main)

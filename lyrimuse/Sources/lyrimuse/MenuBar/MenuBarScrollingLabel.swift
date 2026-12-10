@@ -199,6 +199,9 @@ final class MenuBarScrollingLabel: NSView {
         /// 副行四选一。`.off` = 单行排法;其余 = 双排,主行换成 10pt、副行 9pt
         /// (见 MenuBarLyricRows)。它同时决定副行图层的透明度(译文 / 罗马音 / 下一句各一档)。
         var secondaryKind: LyricSecondaryLine
+        /// 副行排在主行上面(副行是整行读音、「注音位置」选上方,`LyricSecondaryLine.readingSitsAboveMain`)。
+        /// 只换两行上下,位图、宽度、字号都不变。
+        var secondaryOnTop = false
         /// 主行接着译文排成一行时,译文那段(含分隔符)从第几个 UTF-16 单元起,那段画淡(`MenuBarLyricText`);nil = 没有。
         var inlineTranslationStart: Int?
         /// 这一档是前奏/间奏三点时,那段间奏的起止(歌词时间轴毫秒)。点亮进度按它算。
@@ -404,6 +407,8 @@ final class MenuBarScrollingLabel: NSView {
                         pacing: pacing, fillPath: fillPath, followPath: followPath,
                         clockPaced: clockPaced, lineIndex: lineIndex, icon: icon,
                         secondaryText: secondaryText, secondaryKind: secondaryKind,
+                        secondaryOnTop: secondaryKind.readingSitsAboveMain(
+                            AppSettings.shared.perWordReadingPosition),
                         inlineTranslationStart: inlineTranslationStart,
                         gapWindow: gapWindow, holdsStill: holdsStill)
         guard next != plan else {
@@ -427,6 +432,8 @@ final class MenuBarScrollingLabel: NSView {
             && plan?.fontSize == next.fontSize
             && plan?.fontFamily == next.fontFamily
             // 副行文字 / 档位变了要重出位图(副行那张,以及单双排切换时主行那张 —— 字号变了)。
+            // 两行上下对调(`secondaryOnTop`)**不进**这道判定,也不算滚动参数:两张位图一个像素都没变、
+            // 滚动距离也没变,只是落位换了 —— 下面那句 `needsLayout = true` 会把两格重摆一遍。
             && plan?.secondaryText == next.secondaryText
             && plan?.secondaryKind == next.secondaryKind
             && plan?.inlineTranslationStart == next.inlineTranslationStart
@@ -717,7 +724,8 @@ final class MenuBarScrollingLabel: NSView {
     func contentGeometry() -> ContentGeometry? {
         guard let plan else { return nil }
         // 双排(副行开着):主行位图高 = 10pt 字面高取整,副行同理;两行纵向按 MenuBarLyricRows.layout
-        // 落位(10/9pt 实测 12 + 11 = 23 > 22,主行贴顶、副行贴底、中间重叠 1pt)。副行**没有文字**时那一格
+        // 落位(10/9pt 实测 12 + 11 = 23 > 22,上面那行贴顶、下面那行贴底、中间重叠 1pt;副行是读音、
+        // 「注音位置」选上方时两行对调)。副行**没有文字**时那一格
         // 照样占位(高度按副行字体算),主行不会因为这一句缺译文就上下跳。单行:主行在按钮里垂直居中。
         let twoRows = plan.secondaryKind.showsSecondaryRow
         let height = prepared?.pointHeight
@@ -727,7 +735,7 @@ final class MenuBarScrollingLabel: NSView {
             mainHeight: height,
             secondaryHeight: preparedSecondary?.pointHeight
                 ?? MenuBarMarqueeRenderer.boxHeight(for: MenuBarMarqueeRenderer.doubleRowSecondaryFont),
-            buttonHeight: bounds.height) : nil
+            buttonHeight: bounds.height, secondaryOnTop: plan.secondaryOnTop) : nil
         // 可视窗口跟 NSStatusBarButton 画 image 的位置对齐:水平居中 + 垂直居中。
         // 宽度用 plan.windowWidth 而不是 bounds.width —— 按钮比它宽一圈(系统给状态栏项
         // 留的左右内边距),文字必须落在中间那一块,否则会顶到相邻图标上。

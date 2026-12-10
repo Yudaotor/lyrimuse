@@ -1837,7 +1837,8 @@ func runMenuBarTests() {
     // ---- 菜单栏双排(副行，用户选 B 方案:主 10pt / 副 9pt)----
     //
     // 几何在 Core(MenuBarLyricRows),渲染侧只是照着摆图层。钉住的是:字号常量、两行落位(装不下时
-    // 主行贴顶副行贴底、重叠恰 1pt;装得下时整块居中)、副行透明度的梯度、以及跟灵动岛共用的取值规则。
+    // 原文贴顶读音贴底、重叠恰 1pt;读音在上时两格各往外让 1pt;装得下时整块居中)、副行透明度的梯度、
+    // 以及跟灵动岛共用的取值规则。
     do {
         expectEqual(Rows.buttonHeight, 22, "双排: 状态栏项按钮恒 22pt")
         expectEqual(Rows.mainPointSize, 10, "双排: 主行 10pt(B 方案)")
@@ -1862,6 +1863,84 @@ func runMenuBarTests() {
             expectEqual(l.secondaryY >= 0, true, "双排: 副行不出按钮底 \(m)/\(s)")
             expectEqual(l.mainHeight, m, "双排: 主行位图高原样带回 \(m)")
             expectEqual(l.secondaryHeight, s, "双排: 副行位图高原样带回 \(s)")
+        }
+        // 读音在上(副行是罗马音 +「注音位置」上方):两格对调,各往按钮外让 readingAboveOverhang
+        let above = Rows.layout(mainHeight: 12, secondaryHeight: 11, buttonHeight: 22, secondaryOnTop: true)
+        expectEqual(above.secondaryY, 22 - 11 + Rows.readingAboveOverhang, "双排读音在上: 读音那一格往上让 1pt")
+        expectEqual(above.mainY, -Rows.readingAboveOverhang, "双排读音在上: 原文那一格往下让 1pt")
+        expectEqual(above.secondaryY - (above.mainY + above.mainHeight), 1,
+                    "双排读音在上: 两格之间空 1pt(不再重叠)")
+        expectEqual([above.mainHeight, above.secondaryHeight], [12, 11], "双排读音在上: 两格的高不变")
+        let aboveLoose = Rows.layout(mainHeight: 10, secondaryHeight: 8, buttonHeight: 22, secondaryOnTop: true)
+        expectEqual([aboveLoose.secondaryY, aboveLoose.mainY], [12, 2],
+                    "双排读音在上: 装得下时整块照旧居中、只换上下,不往外让")
+        for (m, s): (CGFloat, CGFloat) in [(12, 11), (10, 8), (13, 12), (16, 9), (11, 11)] {
+            let l = Rows.layout(mainHeight: m, secondaryHeight: s, buttonHeight: 22, secondaryOnTop: true)
+            expectEqual(l.secondaryY >= l.mainY, true, "双排读音在上: 读音在原文之上 \(m)/\(s)")
+            expectEqual(l.mainHeight, m, "双排读音在上: 原文位图高原样带回 \(m)")
+            expectEqual(l.secondaryHeight, s, "双排读音在上: 读音位图高原样带回 \(s)")
+        }
+        // 两格对调之后两行墨迹还碰不碰:照渲染侧的画法(格子和基线恒按同字号系统字体,字画在基线上)离屏画一遍,
+        // 量上面那行的墨迹底到下面那行的墨迹顶。原文在上时那 1pt 重叠落在两头的留白里;对调之后挨着的换成
+        // 读音的 g / y / p 下伸(位图底下不留白)和原文的汉字顶(位图顶上不留白),不往外让就会叠 1pt。
+        // 字体取系统的和两款高度两极的中文字体(冬青黑体格子比墨迹小、楷体最宽松),各两档字重。
+        do {
+            func metrics(_ size: CGFloat) -> (height: CGFloat, baseline: CGFloat) {
+                let system = NSFont.menuBarFont(ofSize: size)
+                return Rows.rowMetrics(ascender: system.ascender, descender: system.descender)
+            }
+            /// 一串字画进那一格后,墨迹离格顶 / 格底各多少点(格高按 `metrics`,字画在它给的基线上)。
+            func pads(_ texts: [String], font: NSFont) -> (top: CGFloat, bottom: CGFloat)? {
+                let m = metrics(font.pointSize)
+                let scale: CGFloat = 2
+                let width = 320
+                let height = Int(m.height * scale)
+                guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                      let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                ctx.scaleBy(x: scale, y: scale)
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+                for text in texts {
+                    NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.white])
+                        .draw(with: NSRect(x: 0, y: m.baseline, width: CGFloat(width), height: m.height), options: [])
+                }
+                NSGraphicsContext.restoreGraphicsState()
+                guard let data = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+                let inked = (0..<height).filter { row in (0..<width).contains { data[(row * width + $0) * 4 + 3] > 20 } }
+                guard let first = inked.first, let last = inked.last else { return nil }
+                return (CGFloat(first) / scale, m.height - CGFloat(last + 1) / scale)
+            }
+            let originals = ["歌詞の光が", "我们的歌词", "사랑해요"]
+            let readings = ["kagayaku hikari ga", "jypg quietly"]
+            let families: [String?] = [nil, "Hiragino Sans GB", "Kaiti SC"]
+            for family in families {
+                for weight: NSFont.Weight in [.regular, .bold] {
+                    func font(_ size: CGFloat) -> NSFont {
+                        guard let family else { return NSFont.systemFont(ofSize: size, weight: weight) }
+                        let desc = NSFontDescriptor(fontAttributes: [
+                            .family: family, .traits: [NSFontDescriptor.TraitKey.weight: weight],
+                        ])
+                        return NSFont(descriptor: desc, size: size) ?? NSFont.menuBarFont(ofSize: size)
+                    }
+                    let name = "\(family ?? "系统")/\(weight == .bold ? "bold" : "regular")"
+                    guard let main = pads(originals, font: font(Rows.mainPointSize)),
+                          let reading = pads(readings, font: font(Rows.secondaryPointSize)) else {
+                        expectEqual(true, false, "双排读音在上: 量到了墨迹(\(name))")
+                        continue
+                    }
+                    let l = Rows.layout(mainHeight: metrics(Rows.mainPointSize).height,
+                                        secondaryHeight: metrics(Rows.secondaryPointSize).height,
+                                        buttonHeight: Rows.buttonHeight, secondaryOnTop: true)
+                    // 视图坐标 y 向上:读音的墨迹底 = 它那一格的 y + 底下那截留白;原文的墨迹顶 = 格顶 − 上面那截留白。
+                    let gap = (l.secondaryY + reading.bottom) - (l.mainY + l.mainHeight - main.top)
+                    expectEqual(gap >= 1, true, "双排读音在上: 两行墨迹之间至少空 1pt(\(name) \(gap))")
+                    let readingInkTop = l.secondaryY + l.secondaryHeight - reading.top
+                    expectEqual(readingInkTop <= Rows.buttonHeight, true,
+                                "双排读音在上: 读音的字顶没被按钮顶裁掉(\(name) \(readingInkTop))")
+                }
+            }
         }
         // 行高与基线(按系统字体的上伸 / 下伸):本机 SF 10pt 9.67 / -2.11 → 12 / 3,9pt 8.70 / -1.90 → 11 / 2
         // (系统字体 draw(at:) 的实际落点,逐字节比对过)
@@ -2806,7 +2885,7 @@ func runMenuBarTests() {
                     true, "菜单栏预览: 主行开「字体」,副行和图标开「内容」,正中时的图标开「布局」")
         expectEqual(sourceHas(preview, "lyricsSlot(p)\n// 歌词格里是 AppKit 视图,不关掉它自己的点按,盖在上面的可点区域收不到点击。\n.allowsHitTesting(false)\n.accessibilityHidden(true)\n.overlay { slotHotspots }")
                         && preview.contains(".overlay { hotspot(.statusIcon) }")
-                        && sourceHas(preview, "hotspot(.mainLine)\nif twoRows { hotspot(.secondaryLine) }"), true,
+                        && sourceHas(preview, "if readingOnTop { hotspot(.secondaryLine) }\nhotspot(.mainLine)\nif twoRows, !readingOnTop { hotspot(.secondaryLine) }"), true,
                     "菜单栏预览: 歌词格和正中时的图标挂了可点区域")
         expectEqual(sourceHas(preview, ".onReceive(PlaybackCoordinator.shared.$menuBarSongRowWidth) { songRowWidth = $0 }\n}"), true,
                     "菜单栏预览: 整条不再整棵藏起来,可点区域要进无障碍树")
