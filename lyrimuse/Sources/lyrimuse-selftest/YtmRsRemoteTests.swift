@@ -108,6 +108,28 @@ func checkYtmRsRemote() {
                     "ytm-rs 遥控: 暂停着拖到哪停在哪")
     }
 
+    // ---- 0 秒处暂停再恢复:落在第一秒里的哪儿不知道,不算夹准 ----
+    do {
+        var c = R.Clock()
+        _ = c.handle(take, at: 861.342)
+        _ = c.handle(at(take, 0), at: 895.253)
+        expectEqual(c.handle(at(take, 0, playing: false), at: 895.853), .playState(playing: false), "ytm-rs 遥控: 第一秒里暂停")
+        expectEqual(c.handle(at(take, 0), at: 900.0), .playState(playing: true), "ytm-rs 遥控: 第一秒里恢复")
+        expectEqual(c.settled, false, "ytm-rs 遥控: 放起来过的这一首再从 0 秒翻成在放不算夹准")
+        var fresh = R.Clock()
+        _ = fresh.handle(dream, at: 840)
+        _ = fresh.handle(at(dream, 0), at: 850)
+        expectEqual(fresh.handle(take, at: 861.342), .trackChanged, "ytm-rs 遥控: 换到加载中的下一首")
+        _ = fresh.handle(at(take, 0), at: 895.253)
+        expectEqual(fresh.settled, true, "ytm-rs 遥控: 上一首放起来过,换歌后头一回从 0 秒翻成在放照样夹准")
+        var gapless = R.Clock()
+        _ = gapless.handle(at(dream, 5), at: 850)
+        expectEqual(gapless.handle(at(take, 0), at: 861.342), .trackChanged, "ytm-rs 遥控: 换歌时已经在放")
+        _ = gapless.handle(at(take, 0, playing: false), at: 861.942)
+        _ = gapless.handle(at(take, 0), at: 870.0)
+        expectEqual(gapless.settled, false, "ytm-rs 遥控: 换歌时就在放的这一首,第一秒里暂停再恢复不算夹准")
+    }
+
     // ---- 恢复、跳转后的第一帧落在一秒里的哪儿不知道:先放宽,下一个整秒帧夹准 ----
     do {
         var c = R.Clock()
@@ -197,6 +219,8 @@ func checkYtmRsRemote() {
         let remote = src("LyrimuseCore/Local/YtmRsRemote.swift")
         expectEqual(sourceHas(sourceBody("public func keepAlive(", in: remote), "SourceKnockout.isOut(.ytmRsRemote)"), true,
                     "ytm-rs 接线: 拔腿开关断开连接")
+        expectEqual(sourceHas(sourceBody("public func setPlaybackMode(", in: remote), "modeGate.lock()\n        defer { modeGate.unlock() }\n        guard let frame = frame()"), true,
+                    "ytm-rs 接线: 换模式排队,读帧在排到之后")
         expectEqual(sourceHas(sourceBody("public func withholds(", in: remote), "return verdict != .notPodcast"), true,
                     "ytm-rs 接线: 播客单集和还没问出结论的都不报")
         let source = src("LyrimuseCore/Local/LocalPlaybackSource.swift")

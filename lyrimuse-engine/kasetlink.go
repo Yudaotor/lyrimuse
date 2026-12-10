@@ -6,7 +6,7 @@ import "sync"
 // (`track.youtube_music_video_id`),这里记下这一拍的曲目,解析歌词那一轮按歌名歌手认出是同一首才拼成链接存进缓存。
 // 名字里的 kaset 是先接它留下的;按 videoId 做的事 Kaset 和 Pear 一样(Pear 的 videoId 来自它的本机接口,见 02 章决策 226)。
 // ytm-rs 的 videoId 来自它遥控接口的视频封面,没有时引擎按它存的会话快照认(ytmRsVideoIDFor),只用来认播客单集和拼歌曲页
-// 链接(notedVideoIDFor),别的按 videoId 做的事不对它开,见 02 章决策 354。
+// 链接(notedVideoIDFor),别的按 videoId 做的事不对它开,它记下的歌曲页另标只当链接用(applyYouTubeMusicURL),见 02 章决策 354。
 
 // youtubeMusicClient:这个播放器放的是 YouTube Music 曲库、带得来 videoId,按 videoId 做的事全开。
 func youtubeMusicClient(bundleID string) bool {
@@ -78,6 +78,26 @@ func kasetListedAlbumFor(videoID string, playedSecs float64, artist, title strin
 		return ""
 	}
 	return v.album
+}
+
+// applyYouTubeMusicURL:把这一拍认出的歌曲页记进条目,返回有没有改。linkOnly(ytm-rs)只在条目还没有歌曲页、或者存着的
+// 也只当链接用时写,记成只当链接用;Kaset、Pear Desktop 的照常盖,并清掉那个标记。
+func applyYouTubeMusicURL(e *enrichEntry, url string, linkOnly bool) bool {
+	if url == "" {
+		return false
+	}
+	if linkOnly {
+		if e.YouTubeMusicURL == url || (e.YouTubeMusicURL != "" && !e.YouTubeMusicLinkOnly) {
+			return false
+		}
+		e.YouTubeMusicURL, e.YouTubeMusicLinkOnly = url, true
+		return true
+	}
+	if e.YouTubeMusicURL == url && !e.YouTubeMusicLinkOnly {
+		return false
+	}
+	e.YouTubeMusicURL, e.YouTubeMusicLinkOnly = url, false
+	return true
 }
 
 // youtubeMusicTrackURLFor:正放的这首的 YouTube Music 歌曲页(认这一首的规则见 notedVideoIDFor)。

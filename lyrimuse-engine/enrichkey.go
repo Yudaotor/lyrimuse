@@ -301,8 +301,9 @@ func mergePeripheralInto(winner, loser enrichEntry) enrichEntry {
 	if winner.AmazonURL == "" {
 		winner.AmazonURL = loser.AmazonURL
 	}
-	if winner.YouTubeMusicURL == "" {
-		winner.YouTubeMusicURL = loser.YouTubeMusicURL
+	// 只当链接用的标记跟着歌曲页走;winner 的只当链接用、loser 的能拿去查时换成 loser 的。
+	if winner.YouTubeMusicURL == "" || (winner.YouTubeMusicLinkOnly && loser.youtubeMusicLookupVideoID() != "") {
+		winner.YouTubeMusicURL, winner.YouTubeMusicLinkOnly = loser.YouTubeMusicURL, loser.YouTubeMusicLinkOnly
 	}
 	if winner.SodaURL == "" {
 		winner.SodaURL = loser.SodaURL

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -322,6 +324,14 @@ func TestYtmRsVideoIDWiring(t *testing.T) {
 	if got := youtubeMusicTrackURLFor(ytmRsBundleID, "a-ha", "Take On Me"); got != "https://music.youtube.com/watch?v=djV11Xbc914" {
 		t.Errorf("song page: %q", got)
 	}
+	for _, want := range []string{
+		"youtubeMusicURL := youtubeMusicTrackURLFor(bundleID, artist, title)",
+		"if applyYouTubeMusicURL(&e, youtubeMusicURL, !youtubeMusicClient(bundleID)) {\n\t\t\tspotifyHintDirty = true",
+	} {
+		if !containsCode(string(gate), want) {
+			t.Errorf("the song page must reach the cache entry: %q", want)
+		}
+	}
 	src, err := os.ReadFile("poller.go")
 	if err != nil {
 		t.Fatal(err)
@@ -329,5 +339,81 @@ func TestYtmRsVideoIDWiring(t *testing.T) {
 	wire := "videoID := t.youtubeMusicVideoID\n\tif videoID == \"\" && p.cur.Bundle == ytmRsBundleID {\n\t\tvideoID = ytmRsVideoIDFor(p.cur.Artist, p.cur.Title, time.Now())\n\t}\n\tnoteKasetCurrentTrack(p.cur.Bundle, p.cur.Artist, p.cur.Title, videoID)"
 	if !containsCode(string(src), wire) {
 		t.Error("poller must fall back to the saved session only when the app brought no videoId")
+	}
+}
+
+// ytm-rs 记下的歌曲页只当链接用:不盖 Kaset、Pear Desktop 记的,从存过的歌曲页取 videoId 的那几条路不认它;Kaset、Pear Desktop
+// 再放到时照常盖并清掉标记。
+func TestYtmRsSongPageIsLinkOnly(t *testing.T) {
+	const a, b = "https://music.youtube.com/watch?v=djV11Xbc914", "https://music.youtube.com/watch?v=Qt2mbGP6vFI"
+	for _, c := range []struct {
+		name         string
+		have         enrichEntry
+		url          string
+		linkOnly     bool
+		changed      bool
+		wantURL      string
+		wantLinkOnly bool
+	}{
+		{"ytm-rs 写进空条目", enrichEntry{}, a, true, true, a, true},
+		{"ytm-rs 没认出 id", enrichEntry{}, "", true, false, "", false},
+		{"ytm-rs 同一首再放", enrichEntry{YouTubeMusicURL: a, YouTubeMusicLinkOnly: true}, a, true, false, a, true},
+		{"ytm-rs 换了一版", enrichEntry{YouTubeMusicURL: b, YouTubeMusicLinkOnly: true}, a, true, true, a, true},
+		{"ytm-rs 不盖能拿去查的", enrichEntry{YouTubeMusicURL: b}, a, true, false, b, false},
+		{"ytm-rs 不给能拿去查的打标记", enrichEntry{YouTubeMusicURL: a}, a, true, false, a, false},
+		{"Kaset 写进空条目", enrichEntry{}, a, false, true, a, false},
+		{"Kaset 同一首再放", enrichEntry{YouTubeMusicURL: a}, a, false, false, a, false},
+		{"Kaset 清掉标记", enrichEntry{YouTubeMusicURL: a, YouTubeMusicLinkOnly: true}, a, false, true, a, false},
+		{"Kaset 盖掉只当链接用的", enrichEntry{YouTubeMusicURL: b, YouTubeMusicLinkOnly: true}, a, false, true, a, false},
+		{"Kaset 没认出 id 不动标记", enrichEntry{YouTubeMusicURL: a, YouTubeMusicLinkOnly: true}, "", false, false, a, true},
+	} {
+		e := c.have
+		if got := applyYouTubeMusicURL(&e, c.url, c.linkOnly); got != c.changed || e.YouTubeMusicURL != c.wantURL || e.YouTubeMusicLinkOnly != c.wantLinkOnly {
+			t.Errorf("%s: changed=%v url=%q linkOnly=%v", c.name, got, e.YouTubeMusicURL, e.YouTubeMusicLinkOnly)
+		}
+	}
+	if got := (enrichEntry{YouTubeMusicURL: a, YouTubeMusicLinkOnly: true}).youtubeMusicLookupVideoID(); got != "" {
+		t.Errorf("a link-only song page must not be looked up: %q", got)
+	}
+	if got := (enrichEntry{YouTubeMusicURL: a}).youtubeMusicLookupVideoID(); got != "djV11Xbc914" {
+		t.Errorf("lookup id of a full song page: %q", got)
+	}
+	withEnrichCache(t, map[string]enrichEntry{
+		"a-ha|Take On Me|":                {YouTubeMusicURL: a, YouTubeMusicLinkOnly: true},
+		"菲尔·科林斯|Another Day In Paradise|": {YouTubeMusicURL: b},
+	})
+	enrichMu.Lock()
+	sweep := kasetAlbumSweepCandidatesLocked("zh-Hans")
+	cached := youTubeMusicVideoIDFrom(withCachedYouTubeMusicVideoIDLocked(context.Background(), "a-ha|Take On Me|"))
+	full := youTubeMusicVideoIDFrom(withCachedYouTubeMusicVideoIDLocked(context.Background(), "菲尔·科林斯|Another Day In Paradise|"))
+	enrichMu.Unlock()
+	if !reflect.DeepEqual(sweep, []string{"菲尔·科林斯|Another Day In Paradise|"}) {
+		t.Errorf("album sweep must skip link-only song pages: %v", sweep)
+	}
+	if cached != "" || full != "Qt2mbGP6vFI" {
+		t.Errorf("videoId from the cached song page: link-only %q, full %q", cached, full)
+	}
+	src, err := os.ReadFile("kasetalbum.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !containsCode(string(src), "kasetAlbumVerdictWith(lookups, e.youtubeMusicLookupVideoID(), e.DurationSecs, parts[0], title)") {
+		t.Error("the album sweep must read the videoId through youtubeMusicLookupVideoID")
+	}
+	for _, c := range []struct {
+		name          string
+		winner, loser enrichEntry
+		wantURL       string
+		wantLinkOnly  bool
+	}{
+		{"借来的带着标记", enrichEntry{}, enrichEntry{YouTubeMusicURL: a, YouTubeMusicLinkOnly: true}, a, true},
+		{"借来能拿去查的", enrichEntry{}, enrichEntry{YouTubeMusicURL: a}, a, false},
+		{"只当链接用的让给能拿去查的", enrichEntry{YouTubeMusicURL: a, YouTubeMusicLinkOnly: true}, enrichEntry{YouTubeMusicURL: b}, b, false},
+		{"能拿去查的不让", enrichEntry{YouTubeMusicURL: a}, enrichEntry{YouTubeMusicURL: b, YouTubeMusicLinkOnly: true}, a, false},
+		{"两边都只当链接用留自己的", enrichEntry{YouTubeMusicURL: a, YouTubeMusicLinkOnly: true}, enrichEntry{YouTubeMusicURL: b, YouTubeMusicLinkOnly: true}, a, true},
+	} {
+		if got := mergePeripheralInto(c.winner, c.loser); got.YouTubeMusicURL != c.wantURL || got.YouTubeMusicLinkOnly != c.wantLinkOnly {
+			t.Errorf("merge %s: url=%q linkOnly=%v", c.name, got.YouTubeMusicURL, got.YouTubeMusicLinkOnly)
+		}
 	}
 }

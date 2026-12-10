@@ -4,7 +4,7 @@ import LyrimuseCoreBase
 
 private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "ytm-rs-remote")
 
-/// ytm-rs 自带的遥控接口(WebSocket,只听本机 `127.0.0.1:26540`,它设置里「Remote control」开着才有,不带鉴权)。
+/// ytm-rs 自带的遥控接口(WebSocket,只听本机 `127.0.0.1:26540`,它设置里「连接 › Stream Deck」开着才有,不带鉴权)。
 /// 连上先推一份快照,之后快照变了才推:歌名、歌手、专辑、封面地址、在不在放、喜欢、循环、随机、音量、整秒位置、时长;
 /// 在放时每秒一帧。命令是一行 JSON(`{"cmd":"like","value":true}` 这类),没有跳转、没有倍速。
 ///
@@ -97,7 +97,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
     /// 按一帧帧的整秒位置夹出这一段连续播放的开播时刻。
     ///
     /// 位置是向下取整的秒数,所以每一帧的「到达时刻 − 位置」都不早于真开播时刻;取这一段里最小的那个(`startBound`)当上界。
-    /// 从 0 秒加载完翻成在放的那一帧、和紧跟上一帧走了一秒的帧,离真值不到 0.2 秒,算夹准了(`settled`);暂停后恢复、跳转后的
+    /// 这一首头一回从 0 秒翻成在放的那一帧(加载完)、和紧跟上一帧走了一秒的帧,离真值不到 0.2 秒,算夹准了(`settled`);暂停后恢复、跳转后的
     /// 第一帧落在一秒里的哪儿不知道,上界可能晚到 1 秒,等下一个整秒帧再夹准。
     /// 倍速不是 1 时位置走得比时钟快或慢,上界跟着每帧挪,读数是锯齿状的。纯数据,selftest 覆盖。
     public struct Clock: Equatable, Sendable {
@@ -118,6 +118,8 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         public private(set) var playing = false
         public private(set) var startBound: Double?
         public private(set) var settled = false
+        /// 这一首放起来过没有。
+        public private(set) var played = false
         public private(set) var heldPosition: Double = 0
         public private(set) var lastPosition: Double = 0
         public private(set) var lastAt: Double = 0
@@ -137,6 +139,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
                 playing = frame.playing
                 startBound = frame.playing ? bound : nil
                 settled = false
+                played = frame.playing
                 heldPosition = frame.position
                 return first ? nil : .trackChanged
             }
@@ -155,7 +158,8 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
             guard playing, let known = startBound else {
                 playing = true
                 startBound = bound
-                settled = frame.position == 0 && lastPosition == 0
+                settled = frame.position == 0 && lastPosition == 0 && !played
+                played = true
                 return .playState(playing: true)
             }
             let jump = bound - known
@@ -229,6 +233,8 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
     public static let writeWaitSecs: TimeInterval = 1.5
 
     private let state = NSCondition()
+    /// 换模式一次只做一个:随机只有切换命令,两次同时按同一帧算会切两回。
+    private let modeGate = NSLock()
     private var task: URLSessionWebSocketTask?
     private var session: URLSession?
     private var opened = false
@@ -424,6 +430,8 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
     }
 
     public func setPlaybackMode(_ mode: MusicPlaybackController.MusicPlaybackMode) -> Bool {
+        modeGate.lock()
+        defer { modeGate.unlock() }
         guard let frame = frame() else { return false }
         let plan = Self.modeCommands(from: frame, to: mode)
         return write(plan.commands) { $0.shuffle == plan.shuffle && $0.repeatMode == plan.repeatMode }

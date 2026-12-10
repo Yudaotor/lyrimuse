@@ -41,7 +41,7 @@ func withCachedYouTubeMusicVideoIDLocked(ctx context.Context, key string) contex
 	if youTubeMusicVideoIDFrom(ctx) != "" {
 		return ctx
 	}
-	id := youtubeMusicVideoIDOfURL(enrichCache[key].YouTubeMusicURL)
+	id := enrichCache[key].youtubeMusicLookupVideoID()
 	if id == "" {
 		return ctx
 	}
@@ -55,6 +55,14 @@ func playerReportedYouTubeMusicVideoID(ctx context.Context) string {
 		return ""
 	}
 	return youTubeMusicVideoIDFrom(ctx)
+}
+
+// youtubeMusicLookupVideoID:这条存过的歌曲页里能拿去按 videoId 查登记专辑、取词的那个 id;只当链接用的那种返回空。
+func (e enrichEntry) youtubeMusicLookupVideoID() string {
+	if e.YouTubeMusicLinkOnly {
+		return ""
+	}
+	return youtubeMusicVideoIDOfURL(e.YouTubeMusicURL)
 }
 
 // youtubeMusicVideoIDOfURL:歌曲页里的 videoId。不是 youtubeMusicWatchURL 拼得出来的形状返回空。

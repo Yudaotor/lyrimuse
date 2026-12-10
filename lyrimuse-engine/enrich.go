@@ -519,9 +519,12 @@ type enrichEntry struct {
 	// (`https://music.amazon.com/tracks/<ASIN>`,见 amazonmusic.go amazonTrackURLFor)。App 和网页都原样用。
 	AmazonURL string `json:"amazon_url,omitempty"`
 
-	// YouTubeMusicURL:用 Kaset 放这首歌时,它报的 videoId 拼成的 YouTube Music 歌曲页
+	// YouTubeMusicURL:用 Kaset、Pear Desktop、ytm-rs 放这首歌时,它报的 videoId 拼成的 YouTube Music 歌曲页
 	// (`https://music.youtube.com/watch?v=<id>`,见 kasetlink.go youtubeMusicTrackURLFor)。App 和网页都原样用。
 	YouTubeMusicURL string `json:"youtube_music_url,omitempty"`
+	// YouTubeMusicLinkOnly:YouTubeMusicURL 是 ytm-rs 放这首时记下的,只当链接用:从存过的歌曲页取 videoId 去查登记专辑、
+	// 取词的那几条路(youtubeMusicLookupVideoID)不认它。Kaset、Pear Desktop 写下歌曲页时清掉(applyYouTubeMusicURL)。
+	YouTubeMusicLinkOnly bool `json:"youtube_music_link_only,omitempty"`
 
 	// PlayerCovers:各播放器自己给这首记下的封面地址(公网 https),键是播放器 bundle id,只从播放器本机的数据里读
 	// (见 playercover.go)。跟 CoverURL 分开存:那个常是设备直送、存在本机的文件,离开这台机器打不开,设备封面覆盖它时
@@ -951,7 +954,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 	lxMusicLyricsAvail, anyListenLyricsAvail := storedPlayerLyricsAvailable(bundleID, artist, title, durationSecs)
 	localFileLyricsAvail := localFileLyricsAvailable(bundleID, artist, title)
 	localFileFollowPath := localFileLyricsFollowPath(bundleID, artist, reported.Title)
-	youtubeMusicURL := youtubeMusicWatchURL(kasetVideoID)
+	youtubeMusicURL := youtubeMusicTrackURLFor(bundleID, artist, title)
 	// 播放器自己给这首记下的封面地址:读它本机的数据,同样放在锁外(见 playercover.go)。
 	playerCover := playerCoverURLFor(bundleID, artist, reported.Title, album, durationSecs, kkboxInfo)
 	ytmVerdict, ytmSettled := kasetAlbumVerdictFor(kasetVideoID, durationSecs, artist, title)
@@ -1060,8 +1063,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			e.AmazonURL = amazonURL
 			spotifyHintDirty = true
 		}
-		if youtubeMusicURL != "" && e.YouTubeMusicURL != youtubeMusicURL {
-			e.YouTubeMusicURL = youtubeMusicURL
+		if applyYouTubeMusicURL(&e, youtubeMusicURL, !youtubeMusicClient(bundleID)) {
 			spotifyHintDirty = true
 		}
 		if applyPlayerCoverLocked(&e, bundleID, playerCover) {
@@ -6402,7 +6404,7 @@ func noteReportedNameLocked(e *enrichEntry, key, bundleID string, r reportedName
 
 // playerIDFields:只在用某个播放器放这首时才写进条目的那几样 id,和那个播放器。条目有其中一样,就说明那个播放器放过,
 // 跟 notePlayerLocked 当场记下的一样算数。别把按歌名搜出来的链接(NeteaseURL、QQURL、AppleURL、SpotifyURL)加进来,
-// 那几样不说明谁放过;YouTubeMusicURL 也不进:Kaset 和 Pear Desktop 都会写它,分不出是谁放的(02 章决策 228)。
+// 那几样不说明谁放过;YouTubeMusicURL 也不进:Kaset、Pear Desktop、ytm-rs 都会写它,分不出是谁放的(02 章决策 228)。
 // App 侧 SongVersions.players 没有记录时按同一张表推断,两处同步改。
 var playerIDFields = []struct {
 	bundleID string

@@ -261,7 +261,7 @@ func startKasetAlbumSweep(ctx context.Context) {
 		parts := strings.SplitN(key, "|", 3)
 		if ok && len(parts) == 3 {
 			title, _, _ := strings.Cut(parts[1], "~dur")
-			v, settled := kasetAlbumVerdictWith(lookups, youtubeMusicVideoIDOfURL(e.YouTubeMusicURL), e.DurationSecs, parts[0], title)
+			v, settled := kasetAlbumVerdictWith(lookups, e.youtubeMusicLookupVideoID(), e.DurationSecs, parts[0], title)
 			if settled {
 				enrichMu.Lock()
 				if cur, ok := enrichCache[key]; ok && applyKasetAlbumVerdict(&cur, v, hl) {
@@ -283,12 +283,12 @@ func startKasetAlbumSweep(ctx context.Context) {
 	log.Printf("kaset album sweep: %d of %d entries updated (hl=%s)", updated, len(keys), hl)
 }
 
-// kasetAlbumSweepCandidatesLocked:存过 YouTube Music 歌曲页(用 Kaset 放过)、键里没有专辑、还没按 hl 和当前判法判过的
+// kasetAlbumSweepCandidatesLocked:存过能拿去查的 YouTube Music 歌曲页(用 Kaset、Pear Desktop 放过)、键里没有专辑、还没按 hl 和当前判法判过的
 // 条目,按 key 排序。调用方持有 enrichMu。
 func kasetAlbumSweepCandidatesLocked(hl string) []string {
 	var keys []string
 	for k, e := range enrichCache {
-		if e.YouTubeMusicURL == "" || (e.YouTubeMusicAlbumLang == hl && e.YouTubeMusicAlbumRev >= kasetAlbumVerdictRev) {
+		if e.youtubeMusicLookupVideoID() == "" || (e.YouTubeMusicAlbumLang == hl && e.YouTubeMusicAlbumRev >= kasetAlbumVerdictRev) {
 			continue
 		}
 		if parts := strings.SplitN(k, "|", 3); len(parts) != 3 || parts[2] != "" {
