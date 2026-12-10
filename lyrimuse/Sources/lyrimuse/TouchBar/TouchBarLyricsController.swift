@@ -304,6 +304,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         if showingMorePage, !new.slots.contains(.more) { showLyricsPage(reason: "more key off") }
         applyItems()
         if !bar.isVisible { reportLyricsWidth() }
+        // 居中偏移按排法算(`TouchBarLyricsStyle.centerShift`),排法变了要重给一次规格。
+        scheduleRefresh()
     }
 
     /// 按此刻是哪一页排展开条:歌词那一页照 `layout`;「更多」那一页左端收起键照旧(有的话),后面是这一页的几项。
@@ -816,7 +818,8 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             karaoke: settings.touchBarLyricsKaraoke,
             alignment: settings.touchBarLyricsAlignment,
             still: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-            rainbow: settings.touchBarLyricsColorMode == .rainbow)
+            rainbow: settings.touchBarLyricsColorMode == .rainbow,
+            centerShift: TouchBarLyricsStyle.centerShift(slots: layout.slots, escapeKey: layout.escapeKey))
         if let hint {
             var row = inputs
             row.startMs = hint.startMs

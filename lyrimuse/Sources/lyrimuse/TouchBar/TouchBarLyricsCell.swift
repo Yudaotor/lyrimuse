@@ -68,6 +68,8 @@ enum TouchBarLyricsCell {
         /// 「文字颜色」选了彩虹:歌词句和副行按白字画、透明度照旧打折,颜色交给图层行的彩虹(`Spec.rainbow`)。
         /// 歌名、广告、间奏、快捷键回声不跟。见 17 章决策 54。
         var rainbow: Bool = false
+        /// 「居中」时往哪挪、挪多少,让字对上整条展开条的中心,不是歌词这一格的(`TouchBarLyricsStyle.centerShift`)。
+        var centerShift: Double = 0
     }
 
     /// 设置里选的对齐方式落到这一行:「自动」按这一行的对唱声部走,没有声部时靠左(`LyricsRestingAlignment.resolved`,
@@ -310,7 +312,7 @@ enum TouchBarLyricsCell {
     private static func makeSpec(key: String, words: [SyncedLyricWord], base: NSColor, fill: NSColor,
                                  window: OverlayScrollingLyricRow.PacedWindow?, alignment: LyricDuet.Side,
                                  _ inputs: Inputs) -> OverlayScrollingLyricRow.Spec {
-        OverlayScrollingLyricRow.Spec(
+        var spec = OverlayScrollingLyricRow.Spec(
             lineKey: key, words: words, groups: nil,
             font: inputs.font, romaFont: inputs.font,
             baseColor: base, fillColor: fill, romaBaseColor: base, romaFillColor: fill,
@@ -321,6 +323,8 @@ enum TouchBarLyricsCell {
             timingEpoch: inputs.timingEpoch,
             rate: inputs.rate,
             still: inputs.still)
+        spec.centerShift = CGFloat(inputs.centerShift)
+        return spec
     }
 }
 

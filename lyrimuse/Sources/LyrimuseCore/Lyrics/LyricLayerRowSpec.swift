@@ -71,6 +71,10 @@ public struct LyricLayerRowSpec: Equatable {
     /// 恢复播放按位置接着跟唱。面板「正在播放」卡传(06 章决策 123);别的宿主暂停时停在滚到的地方。
     /// 只在播放器暂停时传 true,唱完一句停表(`paused` 也为真)时别传,不然「滚到底又跳回开头」。
     public var restsAtLineStart: Bool
+    /// 居中(`alignment == .center`)时这一行的中心比视图中心挪多少点(负 = 往左,按看到的方向,从右往左的行也一样)。
+    /// 视图两侧挨着别的控件、要对齐的是更大一块的中心时传(触控栏,`TouchBarLyricsStyle.centerShift`);挪过去出了视图就
+    /// 贴着出界那一边(`centeredOriginX`)。只影响摆位,不重画位图。
+    public var centerShift: CGFloat = 0
 
     /// 这一行按从右往左排(镜像、逐词量宽和画字都按它)。
     public var rightToLeft: Bool {
@@ -139,7 +143,7 @@ public struct LyricLayerRowSpec: Equatable {
     }
 
     /// 两份输入画出来的长图是不是同一张 —— 除了 `paused` / `pacedWindow` / `timingEpoch` / `rate` / `still` / `rainbowPaused` /
-    /// `restsAtLineStart` 全都一样。
+    /// `restsAtLineStart` / `centerShift` 全都一样。
     /// 这几项只影响动画和摆位,不重画位图。
     public static func sameImages(_ a: LyricLayerRowSpec, _ b: LyricLayerRowSpec) -> Bool {
         var a = a
@@ -150,6 +154,7 @@ public struct LyricLayerRowSpec: Equatable {
         a.still = b.still
         a.rainbowPaused = b.rainbowPaused
         a.restsAtLineStart = b.restsAtLineStart
+        a.centerShift = b.centerShift
         return a == b
     }
 
@@ -182,9 +187,17 @@ public struct LyricLayerRowSpec: Equatable {
         let x: CGFloat
         switch alignment {
         case .leading: x = 0
-        case .center: x = (width - w) / 2
+        case .center: x = Self.centeredOriginX(viewWidth: width, layoutWidth: w, shift: centerShift)
         case .trailing: x = width - w
         }
         return CGRect(x: x, y: 0, width: w, height: height)
+    }
+
+    /// 放得下的一行居中时左缘落在哪:视图中心挪 `shift` 点再居中,出了视图就贴着出界那一边,所以放得下的行一直整行可见,
+    /// 挪不到位时尽量靠近要对齐的中心。`layoutWidth` 比视图宽时返回 0(放不下的从左起滚,不归这里管)。
+    public static func centeredOriginX(viewWidth: CGFloat, layoutWidth: CGFloat, shift: CGFloat) -> CGFloat {
+        let room = viewWidth - layoutWidth
+        guard room > 0 else { return 0 }
+        return min(max(room / 2 + (shift.isFinite ? shift : 0), 0), room)
     }
 }

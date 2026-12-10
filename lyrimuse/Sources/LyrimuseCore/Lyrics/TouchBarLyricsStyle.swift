@@ -152,4 +152,24 @@ public enum TouchBarLyricsStyle {
         return modal - (escapeKey ? escapeSlotWidth : 0) - firstItemX
             - (showsArtwork ? artworkSlot : 0) - (showsControls ? controlsSlot : 0) - (showsMoreKey ? moreKeySlot : 0)
     }
+
+    /// 「居中」时歌词那一格的中心要挪多少点才对上展开条的中心(负 = 往左;`LyricLayerRowSpec.centerShift`)。
+    /// 歌词格填满左右两侧之间的宽,它的中心比展开条中心偏 (左侧占的宽 − 右侧占的宽) / 2,跟展开条多宽无关。
+    /// 左侧:收起键那一段(系统的 ✕ 或自己那颗,`firstItemX`,`slots` 里有没有 `.collapse` 都算)、`escapeKey` 时的
+    /// Esc 那一格,加摆在歌词左边的封面 / 三键;右侧:摆在右边的封面 / 三键和「⋯」键。展开条不占满时对齐的是给 App 的
+    /// 那一块(右边的功能栏不算)。见 17 章决策 66。
+    public static func centerShift(slots: [TouchBarSlot], escapeKey: Bool) -> Double {
+        guard let lyrics = slots.firstIndex(of: .lyrics) else { return 0 }
+        func width(_ slot: TouchBarSlot) -> Double {
+            switch slot {
+            case .artwork: return artworkSlot
+            case .controls: return controlsSlot
+            case .more: return moreKeySlot
+            case .collapse, .lyrics: return 0
+            }
+        }
+        let leading = (escapeKey ? escapeSlotWidth : 0) + firstItemX + slots[..<lyrics].map(width).reduce(0, +)
+        let trailing = slots[(lyrics + 1)...].map(width).reduce(0, +)
+        return (trailing - leading) / 2
+    }
 }

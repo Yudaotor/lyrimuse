@@ -219,6 +219,8 @@ final class OverlayLyricScrollView: NSView {
         let timingChanged = spec?.paused != next.paused || spec?.pacedWindow != next.pacedWindow
             || spec?.timingEpoch != next.timingEpoch || spec?.rate != next.rate || spec?.still != next.still
             || spec?.rainbowPaused != next.rainbowPaused || spec?.restsAtLineStart != next.restsAtLineStart
+        // 居中偏移只改摆位、不算换图,同一句显示着时换了排法也要当场挪过去。
+        let placementChanged = spec?.centerShift != next.centerShift
         spec = next
         if imagesChanged { rebuildImages(spec: next) }
         // 在跑时动画不在(首次装上 / 上一轮判成不用滚)要重装;停着时本来就不装动画,不算缺。
@@ -227,7 +229,7 @@ final class OverlayLyricScrollView: NSView {
         let missing = !next.paused && !nothingToAnimate
             && contentLayer.animation(forKey: Self.scrollKey) == nil
             && fillClipLayer.animation(forKey: Self.fillKey) == nil
-        guard imagesChanged || timingChanged || missing || drifted(nowMs: nowMs) else { return }
+        guard imagesChanged || timingChanged || placementChanged || missing || drifted(nowMs: nowMs) else { return }
         place(nowMs: nowMs, reinstall: true)
     }
 
@@ -490,11 +492,15 @@ final class OverlayLyricScrollView: NSView {
         pixelAligned((bounds.height - (boxHeight - inkPadTop - inkPadBottom)) / 2) - inkPadBottom
     }
 
-    /// 从右往左的行在翻转过的坐标里摆,左右对调,落在用户选的那一侧。
+    /// 从右往左的行在翻转过的坐标里摆,左右对调,落在用户选的那一侧;居中偏移(`Spec.centerShift`)按看到的方向给,
+    /// 翻转过的坐标里取反。
     private func restingOriginX(viewWidth: CGFloat, layoutWidth: CGFloat) -> CGFloat {
         switch spec?.alignment ?? .center {
         case .leading: return rightToLeft ? viewWidth - layoutWidth : 0
-        case .center: return (viewWidth - layoutWidth) / 2
+        case .center:
+            let shift = spec?.centerShift ?? 0
+            return OverlayScrollingLyricRow.Spec.centeredOriginX(viewWidth: viewWidth, layoutWidth: layoutWidth,
+                                                                 shift: rightToLeft ? -shift : shift)
         case .trailing: return rightToLeft ? 0 : viewWidth - layoutWidth
         }
     }

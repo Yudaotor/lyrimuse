@@ -108,7 +108,14 @@ struct TouchBarPreviewStage: View {
             karaoke: settings.touchBarLyricsKaraoke,
             alignment: settings.touchBarLyricsAlignment,
             still: reduceMotion,
-            rainbow: settings.touchBarLyricsColorMode == .rainbow)
+            rainbow: settings.touchBarLyricsColorMode == .rainbow,
+            centerShift: TouchBarLyricsStyle.centerShift(
+                slots: TouchBarSlot.order(artworkSide: settings.touchBarArtworkSide,
+                                          controlsSide: settings.touchBarControlsSide,
+                                          showsArtwork: settings.touchBarShowsArtwork,
+                                          showsControls: settings.touchBarShowsControls,
+                                          showsCollapseKey: false, showsMoreKey: settings.touchBarShowsMoreKey),
+                escapeKey: escapeKey))
         var spec = TouchBarLyricsCell.spec(for: content, inputs)
         var secondarySpec = TouchBarLyricsCell.secondarySpec(
             for: content, kind: snapshot.secondary,
