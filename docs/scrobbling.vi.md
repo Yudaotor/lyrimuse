@@ -176,7 +176,7 @@ Tất cả nằm trên trang ListenBrainz: công tắc đầu tiên ở thẻ k�
 
 | Cài đặt | Khóa | Mặc định | Tác dụng |
 |---|---|---|---|
-| **Gửi lượt nghe lên ListenBrainz** | `listenbrainz_submit` | bật | Tắt: không gửi gì, kể cả “đang phát”, và hàng đợi gửi lại tạm dừng. Mỗi lượt phát đạt thời điểm gửi được ghi vào nhật ký cục bộ thay vào đó; bật lại rồi dùng **Gửi bù lượt nghe trên máy** (§7e) |
+| **Gửi lượt nghe lên ListenBrainz** | `listenbrainz_submit` | bật | Tắt: không gửi gì, kể cả “đang phát”, và hàng đợi gửi lại tạm dừng. Mỗi lượt phát đạt thời điểm gửi được ghi vào nhật ký cục bộ thay vào đó; gửi bất cứ lúc nào bằng **Gửi bù lượt nghe trên máy** (§7e), kể cả khi công tắc đang tắt |
 | **Thời điểm gửi** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / Hết bài, xét như §1b |
 | **Gửi bài ngắn hơn 30 giây** | `listenbrainz_short_tracks` | tắt | như §1a |
 | **Trình phát được gửi** | `listenbrainz_excluded_bundles` | mọi trình phát | Trình phát bị tắt ở đây không gửi gì lên ListenBrainz. Tách riêng với *Trình phát được Scrobble* của Last.fm |

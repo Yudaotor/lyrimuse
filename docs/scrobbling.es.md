@@ -242,7 +242,7 @@ Todo está en la página de ListenBrainz: el primer interruptor en la tarjeta de
 
 | Ajuste | Clave | Por omisión | Efecto |
 |---|---|---|---|
-| **Enviar escuchas a ListenBrainz** | `listenbrainz_submit` | activado | Desactivado: no se envía nada, ni siquiera «escuchando ahora», y la cola de reenvío espera. Cada reproducción que llega al momento de envío se anota en el registro local; vuelve a activarlo y usa **Enviar escuchas locales pendientes** (§7e) |
+| **Enviar escuchas a ListenBrainz** | `listenbrainz_submit` | activado | Desactivado: no se envía nada, ni siquiera «escuchando ahora», y la cola de reenvío espera. Cada reproducción que llega al momento de envío se anota en el registro local; envíalas cuando quieras con **Enviar escuchas locales pendientes** (§7e), aunque el interruptor esté desactivado |
 | **Momento del envío** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / Al final, igual que en §1b |
 | **Enviar canciones de menos de 30 s** | `listenbrainz_short_tracks` | desactivado | igual que en §1a |
 | **Reproductores que se envían** | `listenbrainz_excluded_bundles` | todos | Un reproductor desactivado aquí no envía nada a ListenBrainz. Es aparte de *Reproductores para scrobble* de Last.fm |

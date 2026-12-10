@@ -168,7 +168,7 @@ Tutto è nella pagina di ListenBrainz: il primo interruttore nella scheda di con
 
 | Impostazione | Chiave | Predefinito | Effetto |
 |---|---|---|---|
-| **Invia ascolti a ListenBrainz** | `listenbrainz_submit` | attivo | Disattivato: non viene inviato nulla, nemmeno “in ascolto ora”, e la coda di reinvio resta ferma. Ogni ascolto che raggiunge il momento dell’invio viene annotato nel registro locale; riattivalo e usa **Recupera ascolti locali** (§7e) |
+| **Invia ascolti a ListenBrainz** | `listenbrainz_submit` | attivo | Disattivato: non viene inviato nulla, nemmeno “in ascolto ora”, e la coda di reinvio resta ferma. Ogni ascolto che raggiunge il momento dell’invio viene annotato nel registro locale; inviali quando vuoi con **Recupera ascolti locali** (§7e), anche con l’interruttore spento |
 | **Momento dell’invio** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / Fine brano, valutato come nel §1b |
 | **Invia brani sotto i 30 secondi** | `listenbrainz_short_tracks` | disattivato | come nel §1a |
 | **Player da inviare** | `listenbrainz_excluded_bundles` | tutti i player | Un player disattivato qui non invia nulla a ListenBrainz. Separato da *Player da scrobblare* di Last.fm |

@@ -1818,7 +1818,7 @@
 "播放记录" = "Play History";
 "播放过的歌曲将显示在这里" = "Songs you play will show up here automatically";
 "播放进度" = "Playback Position";
-"收听仅记录在本机，开启后可补交" = "Listens are kept on this Mac and can be backfilled once you turn this on";
+"收听仅记录在本机，可随时补交" = "Listens are kept on this Mac and can be backfilled anytime";
 "收听历史" = "Listening History";
 "收听提交失败，%@ 首待重发" = "Submitting failed — %@ listens waiting to resend";
 "收听提交失败，%@ 首待重发#one" = "Submitting failed — %@ listen waiting to resend";

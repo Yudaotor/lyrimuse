@@ -359094,103 +359094,103 @@
         }
       }
     },
-    "收听仅记录在本机，开启后可补交" : {
+    "收听仅记录在本机，可随时补交" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wiedergaben bleiben auf diesem Mac und lassen sich nach dem Einschalten nachtragen"
+            "value" : "Wiedergaben bleiben auf diesem Mac und lassen sich jederzeit nachtragen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listens are kept on this Mac and can be backfilled once you turn this on"
+            "value" : "Listens are kept on this Mac and can be backfilled anytime"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las escuchas se guardan en este Mac y podrás enviarlas al activarlo"
+            "value" : "Las escuchas se guardan en este Mac y puedes enviarlas cuando quieras"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les écoutes restent sur ce Mac et pourront être rattrapées une fois l’option activée"
+            "value" : "Les écoutes restent sur ce Mac et peuvent être rattrapées à tout moment"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सुने गए गाने सिर्फ़ इस Mac पर दर्ज होते हैं; चालू करने पर बाद में भेजे जा सकते हैं"
+            "value" : "सुने गए गाने सिर्फ़ इस Mac पर दर्ज होते हैं; इन्हें कभी भी बाद में भेजा जा सकता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli ascolti restano su questo Mac e potrai recuperarli dopo averlo attivato"
+            "value" : "Gli ascolti restano su questo Mac e puoi recuperarli in qualsiasi momento"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再生はこのMacにのみ記録され、オンにすると後から送信できます"
+            "value" : "再生はこのMacにのみ記録され、いつでも後から送信できます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "재생 기록은 이 Mac에만 남으며, 켜면 추가 전송할 수 있습니다"
+            "value" : "재생 기록은 이 Mac에만 남으며, 언제든 추가 전송할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As audições ficam neste Mac e podem ser enviadas depois que você ativar"
+            "value" : "As audições ficam neste Mac e podem ser enviadas a qualquer momento"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прослушивания сохраняются только на этом Mac, после включения их можно дослать"
+            "value" : "Прослушивания сохраняются только на этом Mac, их можно дослать в любой момент"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การฟังจะบันทึกไว้ใน Mac เครื่องนี้เท่านั้น เปิดแล้วส่งย้อนหลังได้"
+            "value" : "การฟังจะบันทึกไว้ใน Mac เครื่องนี้เท่านั้น ส่งย้อนหลังได้ทุกเมื่อ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dinlemeler yalnızca bu Mac’te kaydedilir, açınca sonradan gönderebilirsiniz"
+            "value" : "Dinlemeler yalnızca bu Mac’te kaydedilir, istediğiniz zaman sonradan gönderebilirsiniz"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прослуховування зберігаються лише на цьому Mac, після ввімкнення їх можна дослати"
+            "value" : "Прослуховування зберігаються лише на цьому Mac, їх можна дослати будь-коли"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe chỉ được ghi trên máy, bật lại để gửi bù"
+            "value" : "Lượt nghe chỉ được ghi trên máy, có thể gửi bù bất cứ lúc nào"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "收听仅记录在本机，开启后可补交"
+            "value" : "收听仅记录在本机，可随时补交"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "聆聽僅記錄在本機，開啟後可補交"
+            "value" : "聆聽僅記錄在本機，可隨時補交"
           }
         }
       }

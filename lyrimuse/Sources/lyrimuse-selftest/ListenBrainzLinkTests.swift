@@ -140,10 +140,19 @@ func runListenBrainzLinkChecks() {
                     "更改 / 粘贴(契约): 更改从空的开始,剪贴板只在点「粘贴」时读")
         // 断开:确认框里的「断开」才调,已连接那一行有主页和「断开…」。
         let fields = sourceBody("private var listenBrainzFields: some View", in: tab)
+        let accountRow = sourceBody("private var listenBrainzAccountRow: some View", in: tab)
         expectEqual(sourceHas(fields, "Button(L10n.t(\"断开\"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }")
-                    && sourceHas(sourceBody("private var listenBrainzAccountRow: some View", in: tab), "showListenBrainzDisconnectConfirm = true")
-                    && sourceHas(sourceBody("private var listenBrainzAccountRow: some View", in: tab), "ListenBrainzLinks.profileURL(user: user)"), true,
-                    "断开(契约): 走确认框;已连接那一行有主页链接")
+                    && sourceHas(accountRow, "showListenBrainzDisconnectConfirm = true"), true,
+                    "断开(契约): 走确认框")
+        // 主页:用户名后面紧挨着小图标,跟 Last.fm 账号那一行同一份视图,不再是文字按钮(12 章决策 158)。
+        expectEqual(sourceHas(accountRow, #"HStack(spacing: 5) { Text(verbatim: user.isEmpty ? L10n.t("已连接") : "@" + user)"#)
+                    && sourceHas(accountRow, #"accountProfileLink(ListenBrainzLinks.profileURL(user: user), help: L10n.t("在 ListenBrainz 上查看")) .font(.system(size: 12)) .foregroundStyle(.secondary) } Spacer(minLength: 8)"#)
+                    && !sourceHas(accountRow, #"Button(L10n.t("在 ListenBrainz 上查看"))"#)
+                    && sourceHas(sourceBody("private func accountProfileLink(_ url: URL?, help: String) -> some View", in: tab),
+                                 #"if let url { Link(destination: url) { Image(systemName: "arrow.up.forward.square") } .help(help) }"#)
+                    && sourceHas(sourceBody("private var lastfmProfileLinkButton: some View", in: tab),
+                                 #"accountProfileLink(lastfmProfileURL, help: L10n.t("在 Last.fm 网站查看主页"))"#), true,
+                    "主页(契约): 已连接那一行用户名后是去主页的小图标、悬停说去 ListenBrainz 上查看,同 Last.fm 那一行,没有文字按钮")
         // 有 Token 没用户名时报已连接(页面上没有用户名这一栏)。
         expectEqual(!sourceHas(tab, "缺少用户名，无法生成听歌报告")
                     && sourceHas(sourceBody("func destinationStatus(for destination: AccountDestination", in: tab),

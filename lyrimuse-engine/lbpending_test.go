@@ -98,9 +98,10 @@ func (e *lbRulesEnv) lastfmDone(t *testing.T) {
 	}
 }
 
-// 连着 Last.fm、ListenBrainz 暂停:LB 一个请求都不发(收听、正在播放、待重发队列、补交),Last.fm 照交;本地收听日志
-// 留一行 M=1、不带 B(Last.fm 回填不补它)。打开之后补交本机记录把它交上,再补一次没有可交的。
-func TestLBPausedWithLastfmKeepsLocalRowThenBackfills(t *testing.T) {
+// 连着 Last.fm、ListenBrainz 暂停:实时提交、正在播放、待重发队列一个请求都不发,Last.fm 照交;本地收听日志留一行 M=1、
+// 不带 B(Last.fm 回填不补它)。补交本机记录不看开关(同 Last.fm 回填,12 章决策 158):暂停中照样交上,补过的不再列,
+// 待重发队列不碰;打开之后也没有可补的。
+func TestLBPausedWithLastfmKeepsLocalRowAndStillBackfills(t *testing.T) {
 	track := lbRulesTrack("暂停中")
 	env := newLBRulesEnv(t, true, track)
 	env.waitLastfm(t)
@@ -129,34 +130,37 @@ func TestLBPausedWithLastfmKeepsLocalRowThenBackfills(t *testing.T) {
 	processLBRetry(context.Background(), func(ctx context.Context, at int64, m lbTrackMeta) error {
 		return env.p.lb.submit(ctx, "single", at, m)
 	})
-	lbRetryMu.Lock()
-	queued := len(loadLBRetryLocked())
-	lbRetryMu.Unlock()
-	if queued != 1 {
-		t.Fatalf("暂停时待重发队列原样留着,剩 %d 条", queued)
+	queuedRetries := func() int {
+		lbRetryMu.Lock()
+		defer lbRetryMu.Unlock()
+		return len(loadLBRetryLocked())
 	}
-	if out := runLBBackfill(context.Background(), lbTarget(env.srv), false); out.AbortedReason == "" || out.Accepted != 0 {
-		t.Fatalf("暂停时补交该直接停手: %+v", out)
+	if n := queuedRetries(); n != 1 {
+		t.Fatalf("暂停时待重发队列原样留着,剩 %d 条", n)
 	}
 	if n := env.lbPosts(); n != 0 {
-		t.Fatalf("暂停时 ListenBrainz 一个请求都不该收到,收到 %d", n)
+		t.Fatalf("暂停时实时提交、正在播放、待重发都不该发,收到 %d", n)
 	}
 
-	setFeatureForTest(t, func(f *featureFlags) { f.ListenBrainzPaused = false })
-	lbRetryMu.Lock()
-	saveLBRetryLocked(nil)
-	lbRetryMu.Unlock()
 	if got := pendingLBBackfillListens(); len(got) != 1 || got[0].UTS != uts {
-		t.Fatalf("打开之后补交清单里该有这一条,got %+v", got)
+		t.Fatalf("暂停时补交清单里该有这一条,got %+v", got)
 	}
-	if out := runLBBackfill(context.Background(), lbTarget(env.srv), false); out.Accepted != 1 {
-		t.Fatalf("打开之后补交该交上 1 条: %+v", out)
+	if out := runLBBackfill(context.Background(), lbTarget(env.srv), false); out.Accepted != 1 || out.AbortedReason != "" {
+		t.Fatalf("暂停时补交该照常交上 1 条: %+v", out)
 	}
-	if !env.lbStored(uts, "暂停中") {
-		t.Fatal("补交之后 ListenBrainz 上该有这一条")
+	if !env.lbStored(uts, "暂停中") || env.lbPosts() != 1 {
+		t.Fatalf("补交之后 ListenBrainz 上该有这一条、只收到这一次提交,收到 %d", env.lbPosts())
+	}
+	if !lbSubmitPaused() || queuedRetries() != 1 {
+		t.Fatalf("补交不改开关、不碰待重发队列:paused=%v queued=%d", lbSubmitPaused(), queuedRetries())
 	}
 	if got := pendingLBBackfillListens(); len(got) != 0 {
 		t.Fatalf("补过的不该再列: %+v", got)
+	}
+
+	setFeatureForTest(t, func(f *featureFlags) { f.ListenBrainzPaused = false })
+	if out := runLBBackfill(context.Background(), lbTarget(env.srv), false); out.Eligible != 0 || out.Accepted != 0 {
+		t.Fatalf("打开之后没有可补的: %+v", out)
 	}
 }
 

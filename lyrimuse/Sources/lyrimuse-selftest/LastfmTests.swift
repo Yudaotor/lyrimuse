@@ -3949,7 +3949,7 @@ func runLastfmTests() {
         expectEqual(sourceHas(profileCard, #"SettingsCard(cornerRadius: 18) { SettingsCardHeader(title: L10n.t("账号信息")) if lastfmConnected { SettingsRawRow(insetToText: true, icon: "person.crop.circle") { lastfmAccountRow } CardDivider() lastfmScrobbleToggleRow } else { lastfmWelcomeContent }"#)
                     && sourceHas(sourceBody("private var listenBrainzFields: some View", in: tab), #"SettingsCardHeader(title: L10n.t("账号信息"))"#)
                     && sourceHas(sourceBody("private var lastfmScrobbleToggleRow: some View", in: tab),
-                                 #"SettingsRow(icon: "paperplane", title: L10n.t("Scrobble 到 Last.fm"), subtitle: paused)"#)
+                                 #"SettingsRow(icon: "paperplane", title: L10n.t("Scrobble 到 Last.fm"), subtitle: subtitle)"#)
                     && sourceHas(sourceBody("private var lastfmAccountRow: some View", in: tab), "lastfmProfileLinkButton")
                     && !sourceHas(sourceBody("private var lastfmWelcomeContent: some View", in: tab), "accountIconBadge("), true,
                     "Last.fm 页头(契约): 「账号信息」卡同 ListenBrainz 那张:账号一行(用户名、主页、key)、开关一行,没连时卡里是欢迎内容,不再画一遍图标")

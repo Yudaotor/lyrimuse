@@ -1818,7 +1818,7 @@
 "播放记录" = "Cronologia ascolti";
 "播放过的歌曲将显示在这里" = "I brani che riproduci appariranno qui automaticamente";
 "播放进度" = "Posizione di riproduzione";
-"收听仅记录在本机，开启后可补交" = "Gli ascolti restano su questo Mac e potrai recuperarli dopo averlo attivato";
+"收听仅记录在本机，可随时补交" = "Gli ascolti restano su questo Mac e puoi recuperarli in qualsiasi momento";
 "收听历史" = "Cronologia ascolti";
 "收听提交失败，%@ 首待重发" = "Invio non riuscito: %@ ascolti da reinviare";
 "收听提交失败，%@ 首待重发#one" = "Invio non riuscito: %@ ascolto da reinviare";

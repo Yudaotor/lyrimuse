@@ -1727,7 +1727,7 @@
 "播放记录" = "Dinleme Geçmişi";
 "播放过的歌曲将显示在这里" = "Çaldığınız parçalar burada görünür";
 "播放进度" = "Çalma Konumu";
-"收听仅记录在本机，开启后可补交" = "Dinlemeler yalnızca bu Mac’te kaydedilir, açınca sonradan gönderebilirsiniz";
+"收听仅记录在本机，可随时补交" = "Dinlemeler yalnızca bu Mac’te kaydedilir, istediğiniz zaman sonradan gönderebilirsiniz";
 "收听历史" = "Dinleme Geçmişi";
 "收听提交失败，%@ 首待重发" = "Gönderim başarısız, %@ dinleme yeniden gönderilmeyi bekliyor";
 "收听时段" = "Dinleme Saatleri";

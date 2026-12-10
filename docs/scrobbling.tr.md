@@ -168,7 +168,7 @@ Hepsi ListenBrainz sayfasındadır: ilk anahtar bağlantı kartında, gerisi *Ku
 
 | Ayar | Anahtar | Saptanmış | Etkisi |
 |---|---|---|---|
-| **Dinlemeleri ListenBrainz’e Gönder** | `listenbrainz_submit` | açık | Kapalıyken hiçbir şey gönderilmez, “şimdi çalıyor” bile; yeniden gönderme kuyruğu bekler. Gönderme zamanına ulaşan her dinleme bunun yerine yerel günlüğe yazılır; anahtarı yeniden açıp **Yerel Dinlemeleri Sonradan Gönder** ile gönderin (§7e) |
+| **Dinlemeleri ListenBrainz’e Gönder** | `listenbrainz_submit` | açık | Kapalıyken hiçbir şey gönderilmez, “şimdi çalıyor” bile; yeniden gönderme kuyruğu bekler. Gönderme zamanına ulaşan her dinleme bunun yerine yerel günlüğe yazılır; anahtar kapalıyken bile **Yerel Dinlemeleri Sonradan Gönder** ile istediğiniz zaman gönderin (§7e) |
 | **Gönderme Zamanı** | `listenbrainz_scrobble_point` | %50 | %50 / %75 / %90 / Parça Sonu, §1b’deki gibi değerlendirilir |
 | **30 Saniyeden Kısa Parçaları Gönder** | `listenbrainz_short_tracks` | kapalı | §1a’daki gibi |
 | **Gönderilecek Çalarlar** | `listenbrainz_excluded_bundles` | tüm çalarlar | Burada kapatılan çalar ListenBrainz’e hiçbir şey göndermez. Last.fm’in *Skroplanacak Çalarlar* listesinden ayrıdır |

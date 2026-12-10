@@ -251,7 +251,7 @@ Everything here is on the ListenBrainz page: the first switch on the connection 
 
 | Setting | Key | Default | Effect |
 |---|---|---|---|
-| **Submit Listens to ListenBrainz** | `listenbrainz_submit` | on | Off: nothing is sent, not even "playing now", and the retry queue waits. Each play that reaches the submit point goes into the local log instead; turn the switch back on and use **Backfill Local Listens** (§7e) |
+| **Submit Listens to ListenBrainz** | `listenbrainz_submit` | on | Off: nothing is sent, not even "playing now", and the retry queue waits. Each play that reaches the submit point goes into the local log instead; send them anytime with **Backfill Local Listens** (§7e), even while the switch is off |
 | **Submit At** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / Track End, judged as in §1b |
 | **Submit Tracks Under 30 Seconds** | `listenbrainz_short_tracks` | off | as in §1a |
 | **Players to Submit** | `listenbrainz_excluded_bundles` | every player | A player switched off here sends nothing to ListenBrainz. Separate from Last.fm's *Players to Scrobble* |

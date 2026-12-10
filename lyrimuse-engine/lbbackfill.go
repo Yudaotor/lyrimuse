@@ -213,10 +213,8 @@ func runLBBackfill(ctx context.Context, t lbBackfillTarget, dryRun bool) lbBackf
 		out.AbortedReason = "listenbrainz not connected"
 		return out
 	}
-	if lbSubmitPaused() {
-		out.AbortedReason = "listenbrainz submission turned off"
-		return out
-	}
+	// 不看「提交收听到 ListenBrainz」(lbSubmitPaused):补交是用户点的一次性动作,关着时照样交,同 Last.fm 回填
+	// (backfillcli.go)。那个开关只挡实时提交、待重发和 playing_now;这里自己发 import,不经 lbClient。见 12 章决策 158
 	writeLBBackfillProgress(len(pending), 0)
 	defer clearLBBackfillProgress()
 	done := 0

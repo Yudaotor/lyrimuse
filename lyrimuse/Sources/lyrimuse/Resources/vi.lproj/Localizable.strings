@@ -1727,7 +1727,7 @@
 "播放记录" = "Lịch sử phát";
 "播放过的歌曲将显示在这里" = "Bài hát đã phát sẽ hiện ở đây";
 "播放进度" = "Vị trí phát";
-"收听仅记录在本机，开启后可补交" = "Lượt nghe chỉ được ghi trên máy, bật lại để gửi bù";
+"收听仅记录在本机，可随时补交" = "Lượt nghe chỉ được ghi trên máy, có thể gửi bù bất cứ lúc nào";
 "收听历史" = "Lịch sử nghe";
 "收听提交失败，%@ 首待重发" = "Gửi lượt nghe không thành công, %@ lượt chờ gửi lại";
 "收听时段" = "Giờ nghe nhạc";

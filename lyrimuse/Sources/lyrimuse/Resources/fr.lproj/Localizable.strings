@@ -1818,7 +1818,7 @@
 "播放记录" = "Historique de lecture";
 "播放过的歌曲将显示在这里" = "Les morceaux écoutés apparaîtront ici automatiquement";
 "播放进度" = "Position de lecture";
-"收听仅记录在本机，开启后可补交" = "Les écoutes restent sur ce Mac et pourront être rattrapées une fois l’option activée";
+"收听仅记录在本机，可随时补交" = "Les écoutes restent sur ce Mac et peuvent être rattrapées à tout moment";
 "收听历史" = "Historique d’écoute";
 "收听提交失败，%@ 首待重发" = "Échec de l’envoi : %@ écoutes en attente de renvoi";
 "收听提交失败，%@ 首待重发#one" = "Échec de l’envoi : %@ écoute en attente de renvoi";

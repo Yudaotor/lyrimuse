@@ -1030,14 +1030,14 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 连接卡「提交收听到 ListenBrainz」,同 Last.fm 账号卡的「Scrobble 到 Last.fm」。关着时引擎什么都不发,收听只记本机,
-    /// 打开后由「补交本机记录」补上(引擎 features.go ListenBrainzSubmit)。开着而引擎报 Token 被拒时副标题写已暂停:
-    /// 被拒的收听留在待重发队列,换了 Token 引擎热重读后补发。只在连着账号时出现。
+    /// 连接卡「提交收听到 ListenBrainz」,同 Last.fm 账号卡的「Scrobble 到 Last.fm」。关着时引擎不自动发,收听只记本机,
+    /// 「补交本机记录」随时能交(引擎 features.go ListenBrainzSubmit;补交不看开关,见 12 章决策 158)。开着而引擎报 Token 被拒时
+    /// 副标题写已暂停:被拒的收听留在待重发队列,换了 Token 引擎热重读后补发。只在连着账号时出现。
     private var listenBrainzSubmitToggleRow: some View {
         SettingsRow(
             icon: "paperplane",
             title: L10n.t("提交收听到 ListenBrainz"),
-            subtitle: !features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，开启后可补交")
+            subtitle: !features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，可随时补交")
                 : lbStatus.info != nil ? L10n.t("已暂停：Token 已失效，更换 Token 后自动补发") : nil
         ) {
             Toggle("", isOn: Binding(
@@ -1048,7 +1048,7 @@ struct AccountLinkingTab: View {
     }
 
     /// 「补交本机记录」:本机收听日志里 ListenBrainz 还没有的收听,点「补交」才交(`ListenBrainzBackfillService`)。
-    /// 提交关着时按钮置灰:引擎那边同样拒绝补交。
+    /// 「提交收听到 ListenBrainz」关着时照样能点,同 Last.fm 待补清单的「补交」。
     private var listenBrainzBackfillRow: some View {
         let shown = lbBackfill.shown
         return SettingsRow(icon: "tray.and.arrow.up", title: L10n.t("补交本机记录"),
@@ -1063,7 +1063,7 @@ struct AccountLinkingTab: View {
                             ListenBrainzBackfillListView(service: lbBackfill)
                         }
                     Button(L10n.t("补交")) { lbBackfill.runBackfill() }
-                        .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil || !features.listenBrainzSubmit)
+                        .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)
                 }
                 .settingsGlassButtons()
                 .buttonBorderShape(.capsule)
@@ -1256,22 +1256,22 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 连上之后的一行:账号名、ListenBrainz 上的主页、「断开…」(走确认框)。
+    /// 连上之后的一行:账号名、紧挨着的去 ListenBrainz 主页小图标(同 Last.fm 账号那一行)、「断开…」(走确认框)。
     private var listenBrainzAccountRow: some View {
         let user = config.listenbrainzUser
-        return HStack {
-            Text(verbatim: user.isEmpty ? L10n.t("已连接") : "@" + user)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: 8)
-            Group {
-                if let profile = ListenBrainzLinks.profileURL(user: user) {
-                    Button(L10n.t("在 ListenBrainz 上查看")) { NSWorkspace.shared.open(profile) }
-                }
-                Button(L10n.t("断开…")) { showListenBrainzDisconnectConfirm = true }
+        return HStack(spacing: 8) {
+            HStack(spacing: 5) {
+                Text(verbatim: user.isEmpty ? L10n.t("已连接") : "@" + user)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                accountProfileLink(ListenBrainzLinks.profileURL(user: user), help: L10n.t("在 ListenBrainz 上查看"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
             }
-            .buttonBorderShape(.capsule)
-            .settingsGlassButtons()
+            Spacer(minLength: 8)
+            Button(L10n.t("断开…")) { showListenBrainzDisconnectConfirm = true }
+                .buttonBorderShape(.capsule)
+                .settingsGlassButtons()
         }
     }
 
@@ -2497,7 +2497,8 @@ struct AccountLinkingTab: View {
 
     /// 「账号信息」卡第二行「Scrobble 到 Last.fm」,同 ListenBrainz 那张卡的「提交收听到 ListenBrainz」(listenBrainzSubmitToggleRow)。
     /// 没连账号时拨开就是打开连接向导:开关本身是配置入口,视觉上不先扳过去(get 算出来仍是 false),等向导真正连接成功再亮。
-    /// 被拒、授权失效时副标题写暂停的原因。
+    /// 关着时副标题同 ListenBrainz 那一行:收听记本机,待补清单的「补交」随时能点(引擎回填不看这个开关);开着而被拒、
+    /// 授权失效时写暂停的原因。
     private var lastfmScrobbleToggleRow: some View {
         let paused: String? = (lastfmConnected ? mirrorStatus.info : nil).map { info in
             (info.ownKeyNeedsRelogin ? L10n.t("已暂停：需重新登录 Last.fm")
@@ -2505,7 +2506,8 @@ struct AccountLinkingTab: View {
              : info.keyRejected ? L10n.t("已暂停：需要 Last.fm Pro，订阅后自动补发") : L10n.t("已暂停：授权失效，重新连接后恢复"))
                 .keepingLastfmTermsTogether
         }
-        return SettingsRow(icon: "paperplane", title: L10n.t("Scrobble 到 Last.fm"), subtitle: paused) {
+        let subtitle = lastfmConnected && !features.lastfmMirrorScrobble ? L10n.t("收听仅记录在本机，可随时补交") : paused
+        return SettingsRow(icon: "paperplane", title: L10n.t("Scrobble 到 Last.fm"), subtitle: subtitle) {
             Toggle("", isOn: Binding(
                 get: { lastfmConnected && features.lastfmMirrorScrobble },
                 set: { on in
@@ -2920,17 +2922,19 @@ struct AccountLinkingTab: View {
         return URL(string: "https://www.last.fm/user/\(encoded)")
     }
 
-    // 跳转按钮而不是单独一行——"查看主页"这个动作最自然的落点就是紧挨着"已连接"这行
-    // 状态信息,不需要在页面里单占一整行。图标用而不是文字,保持这一行紧凑;两处调用点
-    // (lastfmConnectArea 的 .idle 已连接分支 + .success 分支)都嵌进各自那个 HStack 的
-    // Spacer 之后,跟"断开"按钮同一行。
-    @ViewBuilder
+    /// Last.fm 去个人主页的小图标:「账号信息」卡账号那一行紧挨着用户名,连接向导最后一步跟在「已连接」后面。
     private var lastfmProfileLinkButton: some View {
-        if let profileURL = lastfmProfileURL {
-            Link(destination: profileURL) {
+        accountProfileLink(lastfmProfileURL, help: L10n.t("在 Last.fm 网站查看主页"))
+    }
+
+    /// 账号那一行用户名后面去个人主页的小图标,Last.fm、ListenBrainz 两页同一份;没有地址时不画。
+    @ViewBuilder
+    private func accountProfileLink(_ url: URL?, help: String) -> some View {
+        if let url {
+            Link(destination: url) {
                 Image(systemName: "arrow.up.forward.square")
             }
-            .help(L10n.t("在 Last.fm 网站查看主页"))
+            .help(help)
         }
     }
 

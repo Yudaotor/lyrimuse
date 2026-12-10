@@ -219,7 +219,7 @@ Last.fm 上就会显示两个艺人。
 
 | 设置 | 键 | 默认 | 作用 |
 |---|---|---|---|
-| **提交收听到 ListenBrainz** | `listenbrainz_submit` | 开 | 关掉后什么都不发，"正在播放"也不发，待重发队列停着。每次播放到了提交时机就改记进本地收听日志；重新打开后用**补交本机记录**（§7e）交上去 |
+| **提交收听到 ListenBrainz** | `listenbrainz_submit` | 开 | 关掉后什么都不发，"正在播放"也不发，待重发队列停着。每次播放到了提交时机就改记进本地收听日志；随时可用**补交本机记录**（§7e）交上去，开关关着也行 |
 | **提交时机** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / 曲终，判法同 §1b |
 | **提交短于 30 秒的曲目** | `listenbrainz_short_tracks` | 关 | 同 §1a |
 | **提交收听的播放器** | `listenbrainz_excluded_bundles` | 全部播放器 | 在这里关掉的播放器不往 ListenBrainz 发任何东西。跟 Last.fm 的「Scrobble 的播放器」各管各的 |

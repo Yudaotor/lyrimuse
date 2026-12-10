@@ -176,9 +176,13 @@ func runListenBrainzRulesTests() {
                              "set: { features.listenBrainzSubmit = $0; Task { await features.save() } }"), true,
                 "提交规则: 「提交收听到 ListenBrainz」在连接卡、连着账号才出现,拨了就存")
     let submitRow = sourceBody("private var listenBrainzSubmitToggleRow: some View {", in: tab)
-    expectEqual(sourceHas(submitRow, #"subtitle: !features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，开启后可补交") : lbStatus.info != nil ? L10n.t("已暂停：Token 已失效，更换 Token 后自动补发") : nil"#)
+    expectEqual(sourceHas(submitRow, #"subtitle: !features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，可随时补交") : lbStatus.info != nil ? L10n.t("已暂停：Token 已失效，更换 Token 后自动补发") : nil"#)
                 && sourceCount(tab, "已暂停：Token 已失效，更换 Token 后自动补发") == 1, true,
-                "提交开关: 开着而引擎报 Token 被拒时写已暂停和原因(同 Last.fm 那一行),关着时写只记本机")
+                "提交开关: 开着而引擎报 Token 被拒时写已暂停和原因(同 Last.fm 那一行),关着时写只记本机、可随时补交")
+    expectEqual(sourceHas(sourceBody("private var lastfmScrobbleToggleRow: some View", in: tab),
+                          #"let subtitle = lastfmConnected && !features.lastfmMirrorScrobble ? L10n.t("收听仅记录在本机，可随时补交") : paused"#)
+                && sourceCount(tab, #"L10n.t("收听仅记录在本机，可随时补交")"#) == 2, true,
+                "提交开关: 两页开关关着时写同一句(Last.fm「Scrobble 到 Last.fm」、ListenBrainz「提交收听到 ListenBrainz」,12 章决策 158)")
     let page = sourceBody("private var listenBrainzPage: some View {", in: tab)
     let suggestions = sourceBody("private var listenBrainzSuggestionsGroup: some View {", in: tab)
     expectEqual(sourceHas(page, "listenBrainzFields\nlistenBrainzSuggestionsGroup\nif config.isListenBrainzReadable")
@@ -191,8 +195,10 @@ func runListenBrainzRulesTests() {
                 && sourceHas(cardToken, "case .checking, .invalid: if listenBrainzSavedToken.isEmpty || !listenBrainzFieldOpen { return .empty }"), true,
                 "Token 状态: 页头胶囊已报的正在验证 / 无效卡里不再写一遍,改着已存 Token 时草稿的结论仍写在卡里")
     expectEqual(sourceHas(rules, "if features.listenBrainzSubmit {\nlistenBrainzSubmitRules\n} else {")
-                && sourceHas(backfillRow, ".disabled(lbBackfill.busy || lbBackfill.debugPreview != nil || !features.listenBrainzSubmit)"), true,
-                "提交规则: 关着时规则四行换成提示、「补交」按钮置灰")
+                && sourceHas(backfillRow, ".disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)")
+                && !sourceHas(backfillRow, "listenBrainzSubmit")
+                && !sourceHas(sourceBody("func runLBBackfill(", in: engine("lbbackfill.go")), "lbSubmitPaused()"), true,
+                "提交规则: 关着时规则四行换成提示;「补交」照样能点、引擎补交也不看开关(同 Last.fm 待补清单,12 章决策 158)")
     let backfillList = sourceBody("private struct ListenBrainzBackfillListView: View {", in: tab)
     let backfillListRow = sourceBody("private struct ListenBrainzBackfillListRow: View {", in: tab)
     expectEqual(sourceHas(backfillRow, #"Button(L10n.t("查看…")) { lbBackfill.listPresented = true } .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) { ListenBrainzBackfillListView(service: lbBackfill) }"#)

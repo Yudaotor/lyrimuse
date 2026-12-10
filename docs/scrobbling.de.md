@@ -168,7 +168,7 @@ Alles steht auf der ListenBrainz-Seite: der erste Schalter auf der Verbindungska
 
 | Einstellung | Schlüssel | Standard | Wirkung |
 |---|---|---|---|
-| **Wiedergaben an ListenBrainz senden** | `listenbrainz_submit` | an | Aus: Es wird nichts gesendet, auch kein „Läuft gerade“, und die Warteschlange zum erneuten Senden ruht. Jede Wiedergabe, die den Sendezeitpunkt erreicht, landet stattdessen im lokalen Protokoll; schalte es wieder ein und nutze **Lokale Wiedergaben nachtragen** (§7e) |
+| **Wiedergaben an ListenBrainz senden** | `listenbrainz_submit` | an | Aus: Es wird nichts gesendet, auch kein „Läuft gerade“, und die Warteschlange zum erneuten Senden ruht. Jede Wiedergabe, die den Sendezeitpunkt erreicht, landet stattdessen im lokalen Protokoll; mit **Lokale Wiedergaben nachtragen** (§7e) lassen sie sich jederzeit senden, auch wenn der Schalter aus ist |
 | **Senden bei** | `listenbrainz_scrobble_point` | 50 % | 50 % / 75 % / 90 % / Titelende, beurteilt wie in §1b |
 | **Titel unter 30 Sekunden senden** | `listenbrainz_short_tracks` | aus | wie in §1a |
 | **Player zum Senden** | `listenbrainz_excluded_bundles` | alle Player | Ein hier ausgeschalteter Player sendet nichts an ListenBrainz. Getrennt von *Player zum Scrobbeln* bei Last.fm |

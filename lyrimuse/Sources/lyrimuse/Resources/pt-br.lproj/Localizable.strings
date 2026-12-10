@@ -1818,7 +1818,7 @@
 "播放记录" = "Histórico de reprodução";
 "播放过的歌曲将显示在这里" = "As músicas que você tocar aparecerão aqui automaticamente";
 "播放进度" = "Posição de reprodução";
-"收听仅记录在本机，开启后可补交" = "As audições ficam neste Mac e podem ser enviadas depois que você ativar";
+"收听仅记录在本机，可随时补交" = "As audições ficam neste Mac e podem ser enviadas a qualquer momento";
 "收听历史" = "Histórico de reproduções";
 "收听提交失败，%@ 首待重发" = "Falha no envio; %@ audições aguardando reenvio";
 "收听提交失败，%@ 首待重发#one" = "Falha no envio; %@ audição aguardando reenvio";

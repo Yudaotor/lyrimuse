@@ -168,7 +168,7 @@ Tout se trouve sur la page ListenBrainz : le premier interrupteur sur la carte 
 
 | Réglage | Clé | Par défaut | Effet |
 |---|---|---|---|
-| **Envoyer les écoutes à ListenBrainz** | `listenbrainz_submit` | activé | Désactivé : rien n’est envoyé, pas même « en cours d’écoute », et la file de renvoi attend. Chaque écoute qui atteint le moment d’envoi est notée dans le journal local ; réactivez-le puis utilisez **Rattraper les écoutes locales** (§7e) |
+| **Envoyer les écoutes à ListenBrainz** | `listenbrainz_submit` | activé | Désactivé : rien n’est envoyé, pas même « en cours d’écoute », et la file de renvoi attend. Chaque écoute qui atteint le moment d’envoi est notée dans le journal local ; envoyez-les à tout moment avec **Rattraper les écoutes locales** (§7e), même interrupteur désactivé |
 | **Moment de l’envoi** | `listenbrainz_scrobble_point` | 50 % | 50 % / 75 % / 90 % / Fin du morceau, jugé comme au §1b |
 | **Envoyer les morceaux de moins de 30 s** | `listenbrainz_short_tracks` | désactivé | comme au §1a |
 | **Lecteurs à envoyer** | `listenbrainz_excluded_bundles` | tous | Un lecteur désactivé ici n’envoie rien à ListenBrainz. Distinct de *Lecteurs à scrobbler* côté Last.fm |

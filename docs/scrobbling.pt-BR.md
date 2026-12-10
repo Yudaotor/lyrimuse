@@ -244,7 +244,7 @@ Tudo fica na página do ListenBrainz: a primeira chave no cartão de conexão, o
 
 | Ajuste | Chave | Padrão | Efeito |
 |---|---|---|---|
-| **Enviar audições ao ListenBrainz** | `listenbrainz_submit` | ativado | Desativado: nada é enviado, nem o “ouvindo agora”, e a fila de reenvio fica parada. Cada reprodução que chega ao momento do envio vai para o registro local; ative de novo e use **Enviar audições locais pendentes** (§7e) |
+| **Enviar audições ao ListenBrainz** | `listenbrainz_submit` | ativado | Desativado: nada é enviado, nem o “ouvindo agora”, e a fila de reenvio fica parada. Cada reprodução que chega ao momento do envio vai para o registro local; envie a qualquer momento com **Enviar audições locais pendentes** (§7e), mesmo com o interruptor desligado |
 | **Momento do envio** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / No fim, avaliado como no §1b |
 | **Enviar músicas com menos de 30 segundos** | `listenbrainz_short_tracks` | desativado | como no §1a |
 | **Players enviados** | `listenbrainz_excluded_bundles` | todos | Um player desativado aqui não envia nada ao ListenBrainz. Separado de *Players com scrobble* do Last.fm |

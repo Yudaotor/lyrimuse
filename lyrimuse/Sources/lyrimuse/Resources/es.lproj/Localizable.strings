@@ -1818,7 +1818,7 @@
 "播放记录" = "Historial de reproducción";
 "播放过的歌曲将显示在这里" = "Las canciones que reproduzcas aparecerán aquí automáticamente";
 "播放进度" = "Posición de reproducción";
-"收听仅记录在本机，开启后可补交" = "Las escuchas se guardan en este Mac y podrás enviarlas al activarlo";
+"收听仅记录在本机，可随时补交" = "Las escuchas se guardan en este Mac y puedes enviarlas cuando quieras";
 "收听历史" = "Historial de escucha";
 "收听提交失败，%@ 首待重发" = "Error al enviar: %@ escuchas pendientes de reenvío";
 "收听提交失败，%@ 首待重发#one" = "Error al enviar: %@ escucha pendiente de reenvío";

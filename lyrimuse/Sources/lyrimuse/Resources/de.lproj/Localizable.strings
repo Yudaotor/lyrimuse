@@ -1818,7 +1818,7 @@
 "播放记录" = "Wiedergabeverlauf";
 "播放过的歌曲将显示在这里" = "Gespielte Titel erscheinen hier automatisch";
 "播放进度" = "Wiedergabeposition";
-"收听仅记录在本机，开启后可补交" = "Wiedergaben bleiben auf diesem Mac und lassen sich nach dem Einschalten nachtragen";
+"收听仅记录在本机，可随时补交" = "Wiedergaben bleiben auf diesem Mac und lassen sich jederzeit nachtragen";
 "收听历史" = "Hörverlauf";
 "收听提交失败，%@ 首待重发" = "Senden fehlgeschlagen – %@ Wiedergaben werden erneut gesendet";
 "收听提交失败，%@ 首待重发#one" = "Senden fehlgeschlagen – %@ Wiedergabe wird erneut gesendet";
