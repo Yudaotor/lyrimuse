@@ -54,6 +54,10 @@ type syncListen struct {
 	Source     string `json:"-"`
 	Service    string `json:"-"`
 	SyncedFrom string `json:"-"`
+	// TrackMBID / ArtistMBID / ReleaseMBID:Last.fm 导出文件里带的 MBID,只在从文件导入的收听上有(listenimportfile.go)。
+	TrackMBID   string `json:"-"`
+	ArtistMBID  string `json:"-"`
+	ReleaseMBID string `json:"-"`
 	// SourceKey:按来源分组时的组键(listenSyncSourceOf),只在 ListenBrainz 那边的收听上有。
 	SourceKey string `json:"src,omitempty"`
 }
@@ -506,6 +510,8 @@ type listenSyncProgress struct {
 	Dir   string `json:"dir"`
 	Total int    `json:"total"`
 	Done  int    `json:"done"`
+	// Phase:"read" = 从文件导入时还在读 ListenBrainz 已有的收听,Done 是读到的条数、Total 为 0;空 = 在交。
+	Phase string `json:"phase,omitempty"`
 }
 
 func writeListenSyncProgress(dir string, total, done int) {

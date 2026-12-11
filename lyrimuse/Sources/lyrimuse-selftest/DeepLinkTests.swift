@@ -1236,6 +1236,17 @@ func runDeepLinkTests() {
                     && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=select&on=1") == nil
                     && link("lyrimuse://debug/listen-sync?dir=lfm2lb&action=select&source=x&on=maybe") == nil, true,
                     "debug: 收听同步认不出方向、动作、来源时不认")
+        expectEqual([link("lyrimuse://debug/listen-import?file=/tmp/a%20b/recenttracks.json"), link("lyrimuse://debug/listen-import?action=list"),
+                     link("lyrimuse://debug/listen-import?action=close"), link("lyrimuse://debug/listen-import?action=Import"),
+                     link("lyrimuse://debug/listen-import?action=stop"), link("lyrimuse://debug/listen-import?action=reset")],
+                    [.debug(.listenImport(.open(path: "/tmp/a b/recenttracks.json"))), .debug(.listenImport(.list(true))),
+                     .debug(.listenImport(.list(false))), .debug(.listenImport(.start)), .debug(.listenImport(.stop)),
+                     .debug(.listenImport(.reset))],
+                    "debug: 从文件导入那一行的选文件、浮层、补交、停止、回到没选文件")
+        expectEqual(link("lyrimuse://debug/listen-import?file=recenttracks.json") == nil
+                    && link("lyrimuse://debug/listen-import") == nil
+                    && link("lyrimuse://debug/listen-import?action=sync") == nil, true,
+                    "debug: 从文件导入只认绝对路径和认得出的动作")
         expectEqual(link("lyrimuse://debug/listenbrainz-server?root=https://api.listenbrainz.org&user=u&token=t") == nil
                     && link("lyrimuse://debug/listenbrainz-server?root=http://127.0.0.1:1&user=&token=t") == nil
                     && link("lyrimuse://debug/listenbrainz-server?root=http://127.0.0.1:1&user=u") == nil, true,
@@ -2168,6 +2179,8 @@ func runDeepLinkTests() {
             .debug(.listenSync(direction: .listenBrainzToLastfm, action: .auto(true))), .debug(.listenSync(direction: .lastfmToListenBrainz, action: .confirmAuto(false))),
             .debug(.listenSync(direction: .lastfmToListenBrainz, action: .autoInterval(90))), .debug(.listenSync(direction: .lastfmToListenBrainz, action: .autoInterval(nil))),
             .debug(.listenSync(direction: .listenBrainzToLastfm, action: .autoCheck)),
+            .debug(.listenImport(.open(path: "/Users/x/Downloads/recenttracks-x 1.csv"))), .debug(.listenImport(.list(true))),
+            .debug(.listenImport(.list(false))), .debug(.listenImport(.start)), .debug(.listenImport(.stop)), .debug(.listenImport(.reset)),
             .debug(.listeningLoveToggle(row: nil)), .debug(.listeningLoveToggle(row: 2)),
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
             .debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),

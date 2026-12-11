@@ -295,6 +295,8 @@ under the account shows how many listens are waiting; click it to list them (tim
 player) with their dates, and remove any you don't want sent (that only skips them for ListenBrainz).
 Nothing is sent until you click **Backfill** next to it.
 
+**Import from File**, in the Rules card, does the same for a Last.fm history you exported yourself: choose a JSON or CSV file exported with lastfm.ghan.nl (Last.fm's own data export isn't supported). The file is read only on your Mac. Lyrimuse reads your public listens for the period the file covers and counts a listen as already there by the same rule as above; the row then shows how many listens aren't on ListenBrainz and their date range, and you can list them. Nothing is sent until you click **Backfill**: they go out as `import` listens, up to 1,000 per request, you can stop and continue later, and a listen sent once isn't sent again. While Last.fm importing is on for your account on the ListenBrainz website, the row stays disabled, because those listens would be recorded twice.
+
 ### 7f. Deleting a listen
 
 On the ListenBrainz page, right-click a listen under recent listens and choose **Delete This

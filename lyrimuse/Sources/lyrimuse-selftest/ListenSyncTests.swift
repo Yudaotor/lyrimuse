@@ -121,11 +121,12 @@ func runListenSyncTests() {
         decodeCount += 1
         rest = rest[r.upperBound...]
     }
-    expectEqual(decodeCount, 27, "同步结果: 每个字段都 decodeIfPresent(Go 那边 omitempty 的缺 key 不 throw)")
+    expectEqual(decodeCount, 35, "同步结果: 每个字段都 decodeIfPresent(Go 那边 omitempty 的缺 key 不 throw)")
     expectEqual(sourceHas(sourceBody("var body: some View", in: row), ".onAppear {\nservice.refreshIfStale()\nmonitor.refreshIfStale()\n}"),
                 true, "打开「规则」段时按 10 分钟节流重数、顺带看网站服务")
 
     runListenSyncAutoTests(row: row, service: service, app: app)
+    runListenImportTests(tab: tab, syncRow: row, app: app)
 }
 
 @MainActor

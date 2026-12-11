@@ -21,6 +21,8 @@
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "This week %1$@ years ago: %2$@ plays, most on repeat";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲#one" = "This week %1$@ years ago: %2$@ play, most on repeat";
 "%1$@ 年同期 %2$@ 次" = "%2$@ in the same span of %1$@";
+"%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ listens not on ListenBrainz (%2$@ – %3$@)";
+"%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）#one" = "%1$@ listen not on ListenBrainz (%2$@ – %3$@)";
 "%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "%1$@ listens only on Last.fm (%2$@ – %3$@)";
 "%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）#one" = "%1$@ listen only on Last.fm (%2$@ – %3$@)";
 "%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ listens only on ListenBrainz (%2$@ – %3$@)";
@@ -84,6 +86,8 @@
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ with unknown status; they’ll be checked against Last.fm automatically";
 "%@ 条被 Last.fm 拒绝" = "%@ rejected by Last.fm";
 "%@ 次" = "×%@";
+"%@ 次已在 ListenBrainz 上" = "%@ already on ListenBrainz";
+"%@ 次已在 ListenBrainz 上#one" = "%@ already on ListenBrainz";
 "%@ 次收听" = "%@ plays";
 "%@ 次收听#one" = "%@ play";
 "%@ 次收听待补交" = "%@ listens to backfill";
@@ -439,6 +443,7 @@
 "不含宽度和「菜单栏歌词」开关" = "Width and the Menu Bar Lyrics switch stay as they are";
 "不含播放时实时生成的读音" = "Excludes romanization generated during playback";
 "不含时间戳" = "No timestamps";
+"不在 ListenBrainz 上的收听" = "Listens not on ListenBrainz";
 "不往下伸，歌词在刘海两侧轮流显示" = "Stays in the menu bar row, lyrics alternate on both sides of the notch";
 "不提交任何播放器" = "Nothing is submitted";
 "不显示" = "None";
@@ -581,6 +586,7 @@
 "从 Last.fm 同步" = "Sync from Last.fm";
 "从 ListenBrainz 同步" = "Sync from ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "The classic local music player from Windows, ported to Mac";
+"从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Adds listens that aren’t on ListenBrainz from a JSON or CSV exported with lastfm.ghan.nl; the file is read only on this Mac";
 "从「%@」导出的备份" = "Backup exported from “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Pick one from Applications — no need to wait until it’s playing";
 "从上到下" = "Top to Bottom";
@@ -590,6 +596,7 @@
 "从左侧选择一首歌曲" = "Select a Song on the Left";
 "从左到右" = "Left to Right";
 "从应用程序中选择…" = "Choose from Applications…";
+"从文件导入" = "Import from File";
 "从文件导入 · %@ 行" = "Imported from file · %@ lines";
 "从文件导入 · %@ 行#one" = "Imported from file · %@ line";
 "从文件导入…" = "Import from File…";
@@ -1070,6 +1077,7 @@
 "在 ListenBrainz 上喜欢" = "Love on ListenBrainz";
 "在 ListenBrainz 上打开" = "Open on ListenBrainz";
 "在 ListenBrainz 上查看" = "View on ListenBrainz";
+"在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" = "Turning on Last.fm import requires signing in to the ListenBrainz website, and imported listens will duplicate the ones Lyrimuse submits";
 "在 Lyrimuse 中提交 Spotify" = "Submit Spotify from Lyrimuse";
 "在 MusicBrainz 上搜索" = "Search on MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "In Telegram, message @BotFather with /newbot to create a bot and paste the token it gives you into “Bot Token”. Then send your bot a message and open https://api.telegram.org/bot<your token>/getUpdates in a browser. The id under chat is your Chat ID";
@@ -1331,6 +1339,7 @@
 "已信任的播放器" = "Trusted Players";
 "已修改 %@ 处" = "%@ changes";
 "已修改 %@ 处#one" = "%@ change";
+"已停止" = "Stopped";
 "已停止重新匹配" = "Re-matching stopped";
 "已停用" = "Off";
 "已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop" = "Local network access is allowed without authorization, so devices on the same network can also control Pear Desktop";
@@ -1897,6 +1906,9 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "The file contains your account credentials and keys in plain text. Keep it safe and don’t share it. The lyrics library is saved as a second file with a matching name; copy both when moving to a new Mac";
 "文件中尚无歌词，未保存" = "The file has no lyrics yet; not saved";
 "文件中已有的歌词将被替换" = "The lyrics already in the file will be replaced";
+"文件中没有收听记录" = "No listens in this file";
+"文件中的 %@ 次收听都已在 ListenBrainz 上" = "All %@ listens in this file are already on ListenBrainz";
+"文件中的 %@ 次收听都已在 ListenBrainz 上#one" = "The %@ listen in this file is already on ListenBrainz";
 "文件大小" = "file size";
 "文件大小超过 %@" = "The file is larger than %@";
 "文件夹" = "Folder";
@@ -1907,6 +1919,7 @@
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "The file doesn’t start with an @lyrimuse-plugin manifest comment";
 "文件所在的磁盘是只读的" = "The disk the file is on is read-only";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Too many files (limit %@ files, 200 MB). Import them in batches";
+"文件过大" = "File is too large";
 "文件过大，不像是歌词，未保存" = "The file is too large to be lyrics; not saved";
 "文件过大，无法导入" = "The file is too large to import";
 "文字" = "Text";
@@ -1988,6 +2001,7 @@
 "无法获取末句时间" = "No timestamp on the last line";
 "无法识别歌词 %@" = "Lyrics not recognized %@";
 "无法识别的链接" = "Unrecognized link";
+"无法识别这个文件" = "Couldn’t recognize this file";
 "无法读取 %@ 的歌词缓存" = "Can’t read %@’s lyrics cache";
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Can’t read %@’s lyrics cache — click to see what to do";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm listens can’t be read. Choose the sources that aren’t on Last.fm";
@@ -1996,6 +2010,7 @@
 "无法读取此文件" = "Couldn’t read this file";
 "无法读取该应用的标识，请选择其他应用" = "Couldn’t read this app’s identifier. Try another one";
 "无法读取该文件（需保存为 UTF-8 文本），未保存" = "Couldn’t read the file (save it as UTF-8 text); not saved";
+"无法读取这个文件" = "Couldn’t read this file";
 "无法读取这份备份" = "This backup could not be read";
 "无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳" = "Can’t read this song’s lyrics (the lyrics file is missing or damaged), so saving is disabled to avoid overwriting what’s on disk. Use Search for Lyrics to adopt a new copy";
 "无法读取这首歌曲的解析记录" = "Can’t read the lyrics decision for this song";
@@ -2278,7 +2293,7 @@
 "本机或局域网主机须指定端口" = "Hosts on this Mac or the local network must specify a port";
 "本机文件" = "Local File";
 "本机翻译所需的系统语言包" = "System languages used for on-device translation";
-"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "This Mac keeps listens made while Last.fm isn’t connected and any not submitted to ListenBrainz; import earlier listens from Last.fm on the ListenBrainz website";
+"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "This Mac keeps listens made while Last.fm isn’t connected and any not submitted to ListenBrainz; import earlier Last.fm listens from a file under Rules";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” didn’t respond this round, so nothing was changed to avoid a downgrade. Try again later";
 "本轮候选明细已不可用" = "This round’s candidate details are no longer available";
 "本轮共查询 %d 组" = "%d query sets this round";
@@ -2546,6 +2561,8 @@
 "正在补入 ListenBrainz 上新增的收听" = "Adding new listens from ListenBrainz";
 "正在解析收听次数" = "Play count is still being resolved";
 "正在记录" = "Scrobbling now";
+"正在读取 ListenBrainz 上的收听（%@）" = "Reading listens on ListenBrainz (%@)";
+"正在读取…" = "Reading…";
 "正在读取其余歌曲…" = "Loading the rest…";
 "正在读取并匹配歌词文件…" = "Reading and matching lyrics files…";
 "正在连接 Discord…" = "Connecting to Discord…";
@@ -2625,6 +2642,7 @@
 "没有写入这个文件的权限" = "No permission to write to this file";
 "没有封面时显示「%@」" = "Shows “%@” when there’s no artwork";
 "没有封面时显示所选图标" = "Shows the chosen icon when there is no artwork";
+"没有要补交的收听" = "No listens to backfill";
 "没能写入歌曲文件" = "Couldn’t Write to the Song File";
 "没能取到真实数据（网络或后台服务未响应），先用测试数据示意" = "Couldn’t fetch real data (network or background service not responding), so sample data is shown";
 "没能移到「应用程序」文件夹" = "Couldn’t move Lyrimuse to Applications";
@@ -3347,6 +3365,7 @@
 "这就是实际 POST 的内容，发送时是一行。" = "This is exactly what gets POSTed, sent as a single line. ";
 "这排按钮可在设置里自定义" = "Customize these buttons in Settings";
 "这是 Lyrimuse 本身" = "That’s Lyrimuse itself";
+"这是喜欢的歌曲列表，不是收听记录" = "This is a list of loved tracks, not listening history";
 "这条候选歌词无译文" = "No translation in this candidate";
 "这条候选歌词无读音" = "No romanization in this candidate";
 "这条记录没有保存推送内容" = "This record has no saved content";

@@ -2997,6 +2997,14 @@
       "title" : "自动同步"
     },
     {
+      "dest" : "account:listenBrainz",
+      "path" : [
+        "ListenBrainz",
+        "规则"
+      ],
+      "title" : "从文件导入"
+    },
+    {
       "dest" : "account:lastfm",
       "path" : [
         "Last.fm"

@@ -120,9 +120,6 @@ public enum ListenBrainzLinks {
     /// 管理连接的音乐服务(Spotify、Last.fm 导入等)的设置页。
     public static let musicServicesPage = URL(string: "https://listenbrainz.org/settings/music-services/details/")!
 
-    /// 导入历史收听(从 Last.fm 等)的设置页。
-    public static let importPage = URL(string: "https://listenbrainz.org/settings/import/")!
-
     /// 这个用户在 ListenBrainz 上的主页;用户名为空时为 nil。
     public static func profileURL(user: String) -> URL? {
         let name = user.trimmingCharacters(in: .whitespacesAndNewlines)

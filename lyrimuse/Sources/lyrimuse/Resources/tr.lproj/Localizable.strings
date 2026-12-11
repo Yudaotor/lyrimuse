@@ -16,6 +16,7 @@
 "%1$@ 年前的今天收听 %2$@ 次，循环最多的是以下歌曲" = "%1$@ yıl önce bugün: %2$@ dinleme, en çok tekrarlanan parçalar";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "%1$@ yıl önce bu hafta: %2$@ dinleme, en çok tekrarlananlar";
 "%1$@ 年同期 %2$@ 次" = "%1$@ yılında aynı dönem: %2$@";
+"%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）" = "ListenBrainz’de olmayan %1$@ dinleme (%2$@ – %3$@)";
 "%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "Yalnızca Last.fm’de olan %1$@ dinleme (%2$@ – %3$@)";
 "%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "Yalnızca ListenBrainz’de olan %1$@ dinleme (%2$@ – %3$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）" = "Sonradan gönderilecek %1$@ dinleme (%2$@ – %3$@)";
@@ -61,6 +62,7 @@
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "Durumu bilinmeyen %@ skroplama daha sonra Last.fm ile otomatik olarak karşılaştırılacak";
 "%@ 条被 Last.fm 拒绝" = "%@ skroplama Last.fm tarafından reddedildi";
 "%@ 次" = "×%@";
+"%@ 次已在 ListenBrainz 上" = "%@ tanesi zaten ListenBrainz’de";
 "%@ 次收听" = "%@ dinleme";
 "%@ 次收听待补交" = "Sonradan gönderilecek %@ dinleme";
 "%@ 次结果未知，不再重复发送" = "%@ dinlemenin sonucu bilinmiyor, yeniden gönderilmeyecek";
@@ -401,6 +403,7 @@
 "不含宽度和「菜单栏歌词」开关" = "Genişlik ve “Menü Çubuğu Sözleri” anahtarı değişmez";
 "不含播放时实时生成的读音" = "Çalma sırasında anlık oluşturulan telaffuz dahil değildir";
 "不含时间戳" = "Zaman damgası yok";
+"不在 ListenBrainz 上的收听" = "ListenBrainz’de olmayan dinlemeler";
 "不往下伸，歌词在刘海两侧轮流显示" = "Aşağı uzanmaz, sözler çentiğin iki yanında sırayla görünür";
 "不提交任何播放器" = "Hiçbir şey gönderilmez";
 "不显示" = "Yok";
@@ -538,6 +541,7 @@
 "从 Last.fm 同步" = "Last.fm’den eşitle";
 "从 ListenBrainz 同步" = "ListenBrainz’den eşitle";
 "从 Windows 移植来的老牌本地音乐播放器" = "Windows’tan Mac’e taşınan klasik yerel müzik çalar";
+"从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "lastfm.ghan.nl ile dışa aktarılan JSON veya CSV dosyasından ListenBrainz’de olmayan dinlemeleri ekler; dosya yalnızca bu Mac’te okunur";
 "从「%@」导出的备份" = "“%@” aygıtından dışa aktarılan yedek";
 "从「应用程序」中选择，无需等待其开始播放" = "“Uygulamalar” klasöründen seçin; çalmaya başlamasını beklemenize gerek yok";
 "从上到下" = "Yukarıdan Aşağıya";
@@ -547,6 +551,7 @@
 "从左侧选择一首歌曲" = "Soldan Bir Parça Seçin";
 "从左到右" = "Soldan Sağa";
 "从应用程序中选择…" = "Uygulamalar’dan Seç…";
+"从文件导入" = "Dosyadan İçe Aktar";
 "从文件导入 · %@ 行" = "Dosyadan içe aktarıldı · %@ satır";
 "从文件导入…" = "Dosyadan İçe Aktar…";
 "从暂停恢复播放时展开歌词；播放中切歌不展开，手动收起后保持收起" = "Duraklatmadan sürdürüldüğünde şarkı sözlerini gösterir. Çalarken parça değişince genişlemez; daralttığınız sözler daraltılmış kalır";
@@ -1003,6 +1008,7 @@
 "在 ListenBrainz 上喜欢" = "ListenBrainz’de Beğen";
 "在 ListenBrainz 上打开" = "ListenBrainz’de Aç";
 "在 ListenBrainz 上查看" = "ListenBrainz’de Görüntüle";
+"在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" = "Last.fm içe aktarmasını açmak için ListenBrainz web sitesinde oturum açmak gerekir ve içe aktarılan dinlemeler Lyrimuse’un gönderdikleriyle çakışır";
 "在 Lyrimuse 中提交 Spotify" = "Spotify’ı Lyrimuse’dan Gönder";
 "在 MusicBrainz 上搜索" = "MusicBrainz’de Ara";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegram’da @BotFather’a /newbot göndererek bir bot oluşturun ve verdiği jetonu “Bot Jetonu” alanına yapıştırın. Sonra botunuza bir mesaj gönderin ve tarayıcıda https://api.telegram.org/bot<jetonunuz>/getUpdates adresini açın. chat altındaki id, Chat ID’nizdir";
@@ -1254,6 +1260,7 @@
 "已保存的版本 · %@ 行" = "Kaydedilen sürüm · %@ satır";
 "已信任的播放器" = "Güvenilen Çalarlar";
 "已修改 %@ 处" = "%@ değişiklik";
+"已停止" = "Durduruldu";
 "已停止重新匹配" = "Yeniden eşleştirme durduruldu";
 "已停用" = "Kapalı";
 "已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop" = "Yerel ağ erişimine yetkilendirme olmadan izin veriliyor; aynı ağdaki aygıtlar da Pear Desktop’u denetleyebilir";
@@ -1800,6 +1807,8 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Dosya, hesap kimlik bilgilerinizi ve anahtarlarınızı düz metin olarak içerir. Güvende tutun ve paylaşmayın. Şarkı sözü arşivi aynı adlı ikinci bir dosyaya kaydedilir; yeni bir Mac’e taşırken ikisini de kopyalayın";
 "文件中尚无歌词，未保存" = "Dosyada henüz şarkı sözü yok; kaydedilmedi";
 "文件中已有的歌词将被替换" = "Dosyadaki mevcut şarkı sözleri değiştirilecek";
+"文件中没有收听记录" = "Dosyada dinleme yok";
+"文件中的 %@ 次收听都已在 ListenBrainz 上" = "Dosyadaki %@ dinlemenin tümü zaten ListenBrainz’de";
 "文件大小" = "dosya boyutu";
 "文件大小超过 %@" = "Dosya %@ sınırını aşıyor";
 "文件夹" = "Klasör";
@@ -1810,6 +1819,7 @@
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "Dosya @lyrimuse-plugin manifest yorumuyla başlamıyor";
 "文件所在的磁盘是只读的" = "Dosyanın bulunduğu disk salt okunur";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Çok fazla dosya (sınır: %@ dosya, 200 MB). Gruplar hâlinde içe aktarın";
+"文件过大" = "Dosya çok büyük";
 "文件过大，不像是歌词，未保存" = "Dosya şarkı sözü olamayacak kadar büyük; kaydedilmedi";
 "文件过大，无法导入" = "Dosya içe aktarılamayacak kadar büyük";
 "文字" = "Metin";
@@ -1891,6 +1901,7 @@
 "无法获取末句时间" = "Son satırda zaman damgası yok";
 "无法识别歌词 %@" = "Şarkı sözü tanınmadı %@";
 "无法识别的链接" = "Tanınmayan bağlantı";
+"无法识别这个文件" = "Bu dosya tanınmadı";
 "无法读取 %@ 的歌词缓存" = "%@ uygulamasının şarkı sözü önbelleği okunamıyor";
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "%@ uygulamasının şarkı sözü önbelleği okunamıyor, ne yapılacağını görmek için tıklayın";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Last.fm dinlemeleri okunamıyor. Last.fm’de olmayan kaynakları seçin";
@@ -1899,6 +1910,7 @@
 "无法读取此文件" = "Bu dosya okunamadı";
 "无法读取该应用的标识，请选择其他应用" = "Bu uygulamanın kimliği okunamadı. Başka bir uygulama seçin";
 "无法读取该文件（需保存为 UTF-8 文本），未保存" = "Dosya okunamadı (UTF-8 metin olarak kaydedin); kaydedilmedi";
+"无法读取这个文件" = "Bu dosya okunamadı";
 "无法读取这份备份" = "Bu yedek okunamadı";
 "无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳" = "Bu parçanın şarkı sözleri okunamıyor (şarkı sözü dosyası eksik veya hasarlı); diskteki içeriğin üzerine yazılmaması için kaydetme şimdilik kapalı. Yeni bir kopya seçmek için “Şarkı Sözü Ara” özelliğini kullanın";
 "无法读取这首歌曲的解析记录" = "Bu parçanın şarkı sözü karar kaydı okunamıyor";
@@ -2175,7 +2187,7 @@
 "本机或局域网主机须指定端口" = "Bu Mac’teki veya yerel ağdaki sunucular için kapı belirtilmelidir";
 "本机文件" = "Yerel Dosya";
 "本机翻译所需的系统语言包" = "Aygıt üzerinde çeviri için gereken sistem dilleri";
-"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Bu Mac, Last.fm bağlı değilken yapılan ve ListenBrainz’e gönderilmeyen dinlemeleri kaydeder; daha eski dinlemeleri ListenBrainz web sitesinde Last.fm’den içe aktarabilirsiniz";
+"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "Bu Mac, Last.fm bağlı değilken yapılan ve ListenBrainz’e gönderilmeyen dinlemeleri kaydeder; daha eski Last.fm dinlemelerini “Kurallar” bölümünde dosyadan içe aktarabilirsiniz";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” kaynağı bu turda yanıt vermedi; yanlışlıkla daha kötüsüne geçmemek için hiçbir şey değiştirilmedi. Daha sonra yeniden deneyin";
 "本轮候选明细已不可用" = "Bu turun aday ayrıntıları artık kullanılamıyor";
 "本轮共查询 %d 组" = "Bu turda %d sorgu grubu";
@@ -2441,6 +2453,8 @@
 "正在补入 ListenBrainz 上新增的收听" = "ListenBrainz'deki yeni dinlemeler ekleniyor";
 "正在解析收听次数" = "Dinleme sayısı hâlâ belirleniyor";
 "正在记录" = "Şu an skroplanıyor";
+"正在读取 ListenBrainz 上的收听（%@）" = "ListenBrainz’deki dinlemeler okunuyor (%@)";
+"正在读取…" = "Okunuyor…";
 "正在读取其余歌曲…" = "Diğer parçalar yükleniyor…";
 "正在读取并匹配歌词文件…" = "Şarkı sözü dosyaları okunuyor ve eşleştiriliyor…";
 "正在连接 Discord…" = "Discord’a bağlanılıyor…";
@@ -2518,6 +2532,7 @@
 "没有写入这个文件的权限" = "Bu dosyaya yazma izni yok";
 "没有封面时显示「%@」" = "Kapak yoksa “%@” gösterilir";
 "没有封面时显示所选图标" = "Kapak yoksa seçilen simgeyi gösterir";
+"没有要补交的收听" = "Sonradan gönderilecek dinleme yok";
 "没能写入歌曲文件" = "Parça Dosyasına Yazılamadı";
 "没能取到真实数据（网络或后台服务未响应），先用测试数据示意" = "Gerçek veriler alınamadı (ağ veya arka plan hizmeti yanıt vermiyor), örnek veri gösteriliyor";
 "没能移到「应用程序」文件夹" = "Lyrimuse “Uygulamalar” klasörüne taşınamadı";
@@ -3229,6 +3244,7 @@
 "这就是实际 POST 的内容，发送时是一行。" = "Gerçekte POST edilen içerik tam olarak budur, tek satır olarak gönderilir. ";
 "这排按钮可在设置里自定义" = "Bu düğmeleri Ayarlar’da özelleştirebilirsiniz";
 "这是 Lyrimuse 本身" = "Bu, Lyrimuse’un kendisi";
+"这是喜欢的歌曲列表，不是收听记录" = "Bu, dinleme geçmişi değil, sevilen parçalar listesi";
 "这条候选歌词无译文" = "Bu adayda çeviri yok";
 "这条候选歌词无读音" = "Bu adayda telaffuz yok";
 "这条记录没有保存推送内容" = "Bu kayıtta gönderim içeriği saklanmamış";

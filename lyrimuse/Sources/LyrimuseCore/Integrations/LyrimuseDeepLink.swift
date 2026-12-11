@@ -477,6 +477,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `action=auto-interval&secs=<秒>` 把间隔调短(不带 secs = 回到一小时,只在内存里),`action=auto-check` 马上看一次到没到点。
         /// 打开只在两个假服务器都换上时认,到点那一轮也只在都换上或都没换时跑。见 12 章决策 161。
         case listenSync(direction: ListenSyncDirection, action: ListenSyncDebugAction)
+        /// ListenBrainz 页「规则」段「从文件导入」那一行(`debug/listen-import?file=<绝对路径>` 当作选了这个文件、马上预览,不弹选文件面板;
+        /// `action=list|close|import|stop|reset` 开关「查看…」浮层、当作点「补交」/「停止」、回到没选文件)。`import` 只在
+        /// `debug/listenbrainz-server` 换上本机假服务器时才真跑。见 12 章决策 171。
+        case listenImport(ListenImportDebugAction)
         /// ListenBrainz 页最近记录翻到第几页,同在翻页条里输页码(`debug/listenbrainz-recent-page?page=3`,≥ 1,超出总页数按最后一页)。
         case listenBrainzRecentPage(page: Int)
         /// 改 features.json 里的一个开关(`debug/feature?key=listenbrainz_submit&value=false`):`key` 是文件里的键名,`value` 是那一项的
@@ -2006,6 +2010,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             default: return nil
             }
             self = .debug(.listenSync(direction: dir, action: action))
+        case ("debug", "/listen-import"):
+            if let path = value("file") {
+                guard path.hasPrefix("/") else { return nil }
+                self = .debug(.listenImport(.open(path: path)))
+                return
+            }
+            switch value("action")?.lowercased() {
+            case "list": self = .debug(.listenImport(.list(true)))
+            case "close": self = .debug(.listenImport(.list(false)))
+            case "import": self = .debug(.listenImport(.start))
+            case "stop": self = .debug(.listenImport(.stop))
+            case "reset": self = .debug(.listenImport(.reset))
+            default: return nil
+            }
         case ("debug", "/listenbrainz-server"):
             if value("off") == "1" {
                 self = .debug(.listenBrainzServer(root: nil))
@@ -2980,6 +2998,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 case .autoCheck: items.append(URLQueryItem(name: "action", value: "auto-check"))
                 }
                 components.queryItems = items
+            case let .listenImport(action):
+                components.path = "/listen-import"
+                switch action {
+                case let .open(path): components.queryItems = [URLQueryItem(name: "file", value: path)]
+                case let .list(on): components.queryItems = [URLQueryItem(name: "action", value: on ? "list" : "close")]
+                case .start: components.queryItems = [URLQueryItem(name: "action", value: "import")]
+                case .stop: components.queryItems = [URLQueryItem(name: "action", value: "stop")]
+                case .reset: components.queryItems = [URLQueryItem(name: "action", value: "reset")]
+                }
             case let .listenBrainzServer(root, user, token):
                 components.path = "/listenbrainz-server"
                 components.queryItems = root.map {

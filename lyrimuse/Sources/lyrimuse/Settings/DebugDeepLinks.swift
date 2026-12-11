@@ -926,6 +926,9 @@ enum DebugDeepLinks {
         case let .listenSync(direction, action):
             ListenSyncService.shared(direction).debug(action)
             logger.notice("debug listen sync dir=\(direction.rawValue, privacy: .public) action=\(String(describing: action), privacy: .public)")
+        case let .listenImport(action):
+            ListenImportService.shared.debug(action)
+            logger.notice("debug listen import action=\(String(describing: action), privacy: .public)")
         case let .listenBrainzRecentPage(page):
             ListenBrainzStatsService.shared.goToPage(page)
             logger.notice("debug listenbrainz recent page=\(page, privacy: .public)")
@@ -1061,7 +1064,32 @@ enum DebugDeepLinks {
                 "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull(),
                 "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState(),
                 "sync": [ListenSyncDirection.lastfmToListenBrainz.rawValue: listenSyncState(.lastfmToListenBrainz),
-                         ListenSyncDirection.listenBrainzToLastfm.rawValue: listenSyncState(.listenBrainzToLastfm)]]
+                         ListenSyncDirection.listenBrainzToLastfm.rawValue: listenSyncState(.listenBrainzToLastfm)],
+                "import": listenImportState()]
+    }
+
+    /// stateFiles.listenBrainz.import:「从文件导入」那一行此刻画的样子(`ListenImportRowState`)、选的文件、文件里有什么、预览和上一次补交、
+    /// 进度、浮层开没开。
+    private static func listenImportState() -> [String: Any] {
+        let service = ListenImportService.shared
+        func outcome(_ o: ListenSyncService.Outcome?) -> Any {
+            guard let o else { return NSNull() }
+            let file: Any = o.file.map {
+                ["format": $0.format, "rows": $0.rows, "listens": $0.listens, "nowPlaying": $0.nowPlaying, "invalid": $0.invalid,
+                 "duplicates": $0.duplicates] as [String: Any]
+            } ?? NSNull()
+            return ["blocked": o.blocked ?? NSNull(), "fileError": o.fileError ?? NSNull(), "file": file, "eligible": o.eligible,
+                    "matched": o.matched, "excluded": o.excluded, "inFlight": o.inFlight, "servicesUnknown": o.servicesUnknown,
+                    "accepted": o.accepted, "rejected": o.rejected, "unknown": o.unknown, "remaining": o.remaining,
+                    "abortedReason": o.abortedReason ?? NSNull()] as [String: Any]
+        }
+        return ["state": String(describing: service.state), "file": service.fileURL?.path ?? NSNull(),
+                "preview": outcome(service.preview), "lastRun": outcome(service.lastRun), "previewing": service.previewing,
+                "previewFailed": service.previewFailed, "readCount": service.readCount, "running": service.running,
+                "runFailed": service.runFailed,
+                "progress": service.progress.map { ["total": $0.total, "done": $0.done] as Any } ?? NSNull(),
+                "listPresented": service.listPresented, "listCount": service.listedItems.map { $0.count as Any } ?? NSNull(),
+                "canImport": ListenImportRules.canImport(service.state), "canResume": ListenImportRules.canResume(service.state)]
     }
 
     /// stateFiles.listenBrainz.sync:两个方向的收听同步此刻画的样子(`ListenSyncRowState`)、空跑结果、上一次真跑、勾选的来源、

@@ -1,0 +1,78 @@
+import Foundation
+import LyrimuseCore
+
+// ListenBrainz 页「从文件导入」那一行:画哪一种、什么时候能点「补交」/「继续」、读不成文件的原因、规则卡接线、子命令参数、
+// 停止发 SIGTERM、调试深链只在假 ListenBrainz 上真补交;顺带「从 Last.fm 同步」读不了 Last.fm 那档的「前往 ListenBrainz…」、页头待补交胶囊的悬停说明。
+// 解析、判重、分批、续传本身在引擎(listenimportfile_test.go)。见 12 章决策 171。
+
+@MainActor
+func runListenImportTests(tab: String, syncRow: String, app: (String) -> String) {
+    func state(previewing: Bool = false, read: Int = 0, preview: ListenImportPreview? = nil, previewFailed: Bool = false,
+               running: Bool = false, progress: (done: Int, total: Int)? = nil, lastRun: ListenSyncRunResult? = nil,
+               runFailed: Bool = false) -> ListenImportRowState {
+        ListenImportRules.rowState(previewing: previewing, readCount: read, preview: preview, previewFailed: previewFailed, running: running,
+                                   progress: progress, lastRun: lastRun, runFailed: runFailed)
+    }
+    let pending = ListenImportPreview(listens: 30, eligible: 12, already: 18, oldest: 100, newest: 200)
+
+    // ---- 那一行的样子 ----
+    expectEqual(state(), .idle, "导入: 没选文件")
+    expectEqual(state(previewing: true, read: 3000, preview: pending), .reading(read: 3000), "导入: 预览中报读到的条数,压过上一份预览")
+    expectEqual(state(previewFailed: true), .loadFailed(reason: nil), "导入: 子命令没跑成")
+    expectEqual(state(preview: ListenImportPreview(fileError: .lovedTracks)), .fileError(.lovedTracks), "导入: 读不成文件报原因")
+    expectEqual(ListenImportFileError(code: "too_large"), .tooLarge, "导入: 引擎的原因码")
+    expectEqual(ListenImportFileError(code: "whatever"), .unrecognized, "导入: 认不出的原因码按认不出这个文件")
+    expectEqual(state(preview: ListenImportPreview(eligible: 5, blocked: ListenSyncBlock.listenBrainzImportsLastfm.rawValue)), .importing,
+                "导入: ListenBrainz 网站开着 Last.fm 导入时不补交")
+    expectEqual(state(preview: ListenImportPreview(aborted: "listenbrainz history too long")),
+                .loadFailed(reason: "listenbrainz history too long"), "导入: 读 ListenBrainz 没读完照实报")
+    expectEqual(state(preview: ListenImportPreview(blocked: ListenSyncBlock.notConnected.rawValue)), .loadFailed(reason: nil),
+                "导入: 别的停手原因按加载失败")
+    expectEqual(state(preview: ListenImportPreview(listens: 30)), .nothing(listens: 30), "导入: 文件里的都已在 ListenBrainz 上")
+    expectEqual(state(preview: pending), .pending(count: 12, already: 18, oldest: 100, newest: 200, servicesUnknown: false), "导入: 预览")
+    expectEqual(state(preview: pending, running: true, progress: (done: 3, total: 12)), .running(done: 3, total: 12), "导入: 补交中报进度")
+    let stopped = ListenSyncRunResult(accepted: 1000, remaining: 500, aborted: ListenImportRules.cancelledReason)
+    expectEqual(state(preview: pending, lastRun: stopped), .finished(stopped), "导入: 补交结果压过预览")
+    expectEqual(state(runFailed: true), .runFailed, "导入: 补交没跑成")
+
+    // ---- 能不能点 ----
+    expectEqual(ListenImportRules.canImport(state(preview: pending)), true, "导入: 有要补交的才能点「补交」")
+    expectEqual([state(), state(preview: ListenImportPreview(listens: 30)), state(previewing: true), state(preview: pending, running: true)]
+        .contains(where: ListenImportRules.canImport), false, "导入: 没选文件、都已有、预览中、补交中都点不了")
+    expectEqual(ListenImportRules.canResume(.finished(stopped)) && ListenImportRules.stoppedByUser(stopped), true,
+                "导入: 停下后还有剩下的给「继续」,写「已停止」")
+    expectEqual(ListenImportRules.canResume(.finished(ListenSyncRunResult(accepted: 3, remaining: 2)))
+                || ListenImportRules.canResume(.finished(ListenSyncRunResult(accepted: 3, aborted: "x"))), false,
+                "导入: 没中断、或中断时已没有剩下的不给「继续」")
+
+    // ---- 接线 ----
+    let row = app("lyrimuse/Settings/ListenImportRow.swift")
+    let service = app("lyrimuse/Settings/ListenImportService.swift")
+    expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
+                          "ListenSyncRow(direction: .lastfmToListenBrainz)\n}\nCardDivider()\nListenImportRow()\n}"), true,
+                "规则卡: 「从文件导入」接在「从 Last.fm 同步」后面,不要求连 Last.fm")
+    let run = sourceBody("private func run(_ file: URL, dryRun: Bool, list: Bool)", in: service)
+    expectEqual(sourceHas(run, "var args = [Self.subcommand, \"-dir\", ListenSyncDirection.lastfmToListenBrainz.rawValue, \"-file\", file.path, \"-timeout\", String(seconds)]")
+                && sourceHas(run, "env[\"LISTENBRAINZ_TOKEN\"] = lb.token")
+                && !sourceBytes(run, contain: "-lastfm-root"), true,
+                "子命令: 带文件路径、跟着假 ListenBrainz 走,不碰 Last.fm")
+    expectEqual(sourceHas(sourceBody("func stop() {", in: service), "kill(pid, SIGTERM)")
+                && sourceHas(run, "onLaunch: { child?.set($0) })"), true, "停止: 给正在跑的补交子命令发 SIGTERM")
+    expectEqual(sourceHas(sourceBody("func debug(_ action: ListenImportDebugAction) {", in: service),
+                          "case .start:\nguard ListenBrainzStatsService.shared.debugServer != nil else {"), true,
+                "调试: 深链真补交只在换上假 ListenBrainz 时认")
+    expectEqual(sourceHas(service, "panel.allowedContentTypes = ListenImportRules.fileExtensions.compactMap { UTType(filenameExtension: $0) }")
+                && ListenImportRules.fileExtensions == ["json", "csv"], true, "选文件: 只给选 JSON、CSV")
+    expectEqual(ListenImportFileError.allCases.allSatisfy { sourceBytes(sourceBody("static func fileErrorText(", in: row), contain: "case .\($0):") },
+                true, "读不成文件: 每种原因都有一句")
+
+    // ---- 从 Last.fm 同步读不了 Last.fm 那档 ----
+    let needsPro = sourceBody("private func trailing(", in: syncRow)
+    expectEqual(sourceHas(needsPro, "Button(L10n.t(\"前往 ListenBrainz…\")) { NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage) }\n.hoverNote(")
+                && !sourceBytes(syncRow, contain: "importPage"), true,
+                "要 Pro 那档: 「前往 ListenBrainz…」开音乐服务页、悬停写明要登录网站和会重复")
+    expectEqual(sourceHas(sourceBody("private func listenBrainzPendingControls(", in: tab),
+                          ".help(L10n.t(\"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入\"))")
+                && !sourceBytes(tab, contain: "网站从 Last.fm 导入\")"), true,
+                "待补交胶囊: 悬停指向「从文件导入」,不引导去网站开 Last.fm 导入")
+}

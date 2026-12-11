@@ -850,6 +850,8 @@ public enum SettingsSearchCatalog {
                 kw: ["ListenBrainz", "Last.fm", "同步", "导入", "iPhone", "历史", "重复", "Pro"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "自动同步",
                 kw: ["ListenBrainz", "Last.fm", "同步", "自动", "每小时", "iPhone", "桥接", "Pro"]),
+        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "从文件导入",
+                kw: ["ListenBrainz", "Last.fm", "导入", "文件", "导出", "JSON", "CSV", "历史", "补交"]),
         account("lastfm", path: ["Last.fm"], "账号信息", kw: ["Last.fm", "账号", "用户名", "连接", "断开", "API Key", "Pro"]),
         account("lastfm", path: ["Last.fm"], "Scrobble 到 Last.fm", kw: ["Last.fm", "scrobble", "提交", "暂停", "关闭"]),
         account("lastfm", path: ["Last.fm"], "待补交的收听",

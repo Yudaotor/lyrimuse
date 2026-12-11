@@ -189,9 +189,38 @@ type syncFakeLB struct {
 	services []string
 	imports  [][]map[string]any
 	auth     []string
+	// failImport:第几次 import(从 1 数)回 503;hangImport:第几次 import 不回、等客户端断开;dropImports:收下但不存(重跑时只能靠
+	// 台账排除);onImport / onListens:收到请求时先调一下(锁外)。
+	failImport  int
+	hangImport  int
+	dropImports bool
+	onImport    func(n int)
+	onListens   func()
+	importCalls int
 }
 
 func (f *syncFakeLB) serve(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost && f.onImport != nil {
+		f.mu.Lock()
+		n := f.importCalls + 1
+		f.mu.Unlock()
+		f.onImport(n)
+		if n == f.hangImport {
+			f.mu.Lock()
+			f.importCalls++
+			f.mu.Unlock()
+			// 读完请求体服务端才察觉得到客户端断开。
+			_, _ = io.Copy(io.Discard, r.Body)
+			select {
+			case <-r.Context().Done():
+			case <-time.After(5 * time.Second):
+			}
+			return
+		}
+	}
+	if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/listens") && f.onListens != nil {
+		f.onListens()
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	switch {
@@ -210,6 +239,9 @@ func (f *syncFakeLB) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		sort.Slice(rows, func(i, j int) bool { return rows[i]["listened_at"].(int64) > rows[j]["listened_at"].(int64) })
+		if n, _ := strconv.Atoi(r.URL.Query().Get("count")); n > 0 && len(rows) > n {
+			rows = rows[:n]
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"payload": map[string]any{"count": len(rows), "listens": rows}})
 	case r.Method == http.MethodPost && r.URL.Path == "/1/submit-listens":
 		f.auth = append(f.auth, r.Header.Get("Authorization"))
@@ -222,7 +254,16 @@ func (f *syncFakeLB) serve(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "bad", http.StatusBadRequest)
 			return
 		}
+		f.importCalls++
+		if f.importCalls == f.failImport {
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return
+		}
 		f.imports = append(f.imports, body.Payload)
+		if f.dropImports {
+			_, _ = w.Write([]byte(`{"status":"ok"}`))
+			return
+		}
 		for _, p := range body.Payload {
 			at, _ := p["listened_at"].(float64)
 			f.listens = append(f.listens, map[string]any{"listened_at": int64(at), "track_metadata": p["track_metadata"]})
@@ -571,15 +612,26 @@ func TestListenSyncOutcomeMatchesSwift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	swift := string(raw) + string(core)
-	want := []string{`"lyrimuse-listen-sync-progress.json"`, `"lyrimuse-listen-sync-progress-debug.json"`, `"sync-listens"`, `"-dry-run"`, `"-list"`,
+	imp, err := os.ReadFile("../lyrimuse/Sources/lyrimuse/Settings/ListenImportService.swift")
+	if err != nil {
+		t.Fatal(err)
+	}
+	impCore, err := os.ReadFile("../lyrimuse/Sources/LyrimuseCore/Util/ListenImport.swift")
+	if err != nil {
+		t.Fatal(err)
+	}
+	swift := string(raw) + string(core) + string(imp) + string(impCore)
+	want := []string{`"-file"`, `"-timeout"`, `"lyrimuse-listen-import-progress.json"`, `"lyrimuse-listen-import-progress-debug.json"`, `"read"`,
+		"case " + listenImportErrUnreadable, `"` + listenImportErrTooLarge + `"`, `"` + listenImportErrLovedTracks + `"`,
+		"case " + listenImportErrUnrecognized, "case " + listenImportErrEmpty, `"cancelled"`,
+		`"lyrimuse-listen-sync-progress.json"`, `"lyrimuse-listen-sync-progress-debug.json"`, `"sync-listens"`, `"-dry-run"`, `"-list"`,
 		`"-sources"`, `"-lastfm-root"`, `"-lastfm-user"`, `"-api-root"`, `"-user"`, `"LISTENBRAINZ_TOKEN"`,
 		`"` + listenSyncLFMToLB + `"`, `"` + listenSyncLBToLFM + `"`,
 		`"` + listenSyncBlockedNotConnected + `"`, `"` + listenSyncBlockedLBImport + `"`, `"` + listenSyncBlockedLastfmReadPro + `"`,
 		`"` + listenSyncBlockedServicesUnknown + `"`, `"` + listenSyncBlockedNoSources + `"`, `"-auto"`, `"-since"`, `"-interval"`,
 		`"lyrimuse-listen-sync.json"`, `"lyrimuse-listen-sync-debug.json"`, "case auto", "case runs"}
 	for _, ty := range []reflect.Type{reflect.TypeOf(listenSyncOutcome{}), reflect.TypeOf(listenSyncSource{}), reflect.TypeOf(listenSyncProgress{}),
-		reflect.TypeOf(listenSyncAutoRun{}), reflect.TypeOf(listenSyncRun{})} {
+		reflect.TypeOf(listenSyncAutoRun{}), reflect.TypeOf(listenSyncRun{}), reflect.TypeOf(listenImportFileStats{})} {
 		for i := 0; i < ty.NumField(); i++ {
 			name := strings.Split(ty.Field(i).Tag.Get("json"), ",")[0]
 			if name != "-" {
@@ -602,5 +654,8 @@ func TestListenSyncOutcomeMatchesSwift(t *testing.T) {
 	b, err := os.ReadFile("listensynccli.go")
 	if err != nil || !strings.Contains(string(b), `clientName+"-listen-sync-progress"+suffix+".json"`) {
 		t.Fatal("listensynccli.go should write progress to lyrimuse-listen-sync-progress[-debug].json")
+	}
+	if !strings.Contains(string(b), `clientName+"-listen-import-progress"+suffix+".json"`) {
+		t.Fatal("listensynccli.go should write file import progress to lyrimuse-listen-import-progress[-debug].json")
 	}
 }

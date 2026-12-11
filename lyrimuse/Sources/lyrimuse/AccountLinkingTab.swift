@@ -950,7 +950,7 @@ struct AccountLinkingTab: View {
     }
 
     /// ListenBrainz 页「规则」段那张卡:卡头「提交规则」、「提交收听的播放器」(跟 Last.fm 那份各管各的)、
-    /// 「从 Last.fm 同步」(连着 Last.fm 时)。补交在页头(listenBrainzHeaderControls)。见 12 章决策 129、160、169。
+    /// 「从 Last.fm 同步」(连着 Last.fm 时)、「从文件导入」。补交在页头(listenBrainzHeaderControls)。见 12 章决策 129、160、169、171。
     private var listenBrainzRulesCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("提交规则"))
@@ -964,6 +964,8 @@ struct AccountLinkingTab: View {
                 CardDivider()
                 ListenSyncRow(direction: .lastfmToListenBrainz)
             }
+            CardDivider()
+            ListenImportRow()
         }
         .background { LastfmGlassGlow() }
     }
@@ -1104,7 +1106,7 @@ struct AccountLinkingTab: View {
             Button { lbBackfill.listPresented = true } label: {
                 accountHeaderPendingLabel(listenBrainzPendingPillText(shown), running: shown.running)
             }
-            .help(L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入"))
+            .help(L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入"))
             .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) {
                 ListenBrainzBackfillListView(service: lbBackfill, summary: n > 0 && !shown.running ? listenBrainzBackfillSubtitle(shown) : nil)
             }

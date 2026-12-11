@@ -16,6 +16,7 @@
 "%1$@ 年前的今天收听 %2$@ 次，循环最多的是以下歌曲" = "Ngày này %1$@ năm trước: %2$@ lượt phát, nghe nhiều nhất là các bài sau";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "Tuần này %1$@ năm trước: %2$@ lượt phát, nghe lặp lại nhiều nhất là các bài sau";
 "%1$@ 年同期 %2$@ 次" = "%2$@ lượt cùng kỳ năm %1$@";
+"%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ lượt nghe chưa có trên ListenBrainz (%2$@ – %3$@)";
 "%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "%1$@ lượt nghe chỉ có trên Last.fm (%2$@ – %3$@)";
 "%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ lượt nghe chỉ có trên ListenBrainz (%2$@ – %3$@)";
 "%1$@ 次收听待补交（%2$@ 至 %3$@）" = "%1$@ lượt nghe cần gửi bù (%2$@ – %3$@)";
@@ -61,6 +62,7 @@
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ lượt chưa rõ trạng thái, sẽ tự đối chiếu với Last.fm sau";
 "%@ 条被 Last.fm 拒绝" = "%@ lượt bị Last.fm từ chối";
 "%@ 次" = "%@ lượt";
+"%@ 次已在 ListenBrainz 上" = "%@ lượt đã có trên ListenBrainz";
 "%@ 次收听" = "%@ lượt phát";
 "%@ 次收听待补交" = "%@ lượt nghe cần gửi bù";
 "%@ 次结果未知，不再重复发送" = "%@ lượt nghe chưa rõ kết quả, sẽ không gửi lại";
@@ -401,6 +403,7 @@
 "不含宽度和「菜单栏歌词」开关" = "Không gồm chiều rộng và công tắc “Lời trên thanh menu”";
 "不含播放时实时生成的读音" = "Không gồm phát âm tạo ra khi phát";
 "不含时间戳" = "Không có dấu thời gian";
+"不在 ListenBrainz 上的收听" = "Lượt nghe chưa có trên ListenBrainz";
 "不往下伸，歌词在刘海两侧轮流显示" = "Không kéo xuống, lời lần lượt hiện ở hai bên notch";
 "不提交任何播放器" = "Không gửi trình phát nào";
 "不显示" = "Không hiện";
@@ -538,6 +541,7 @@
 "从 Last.fm 同步" = "Đồng bộ từ Last.fm";
 "从 ListenBrainz 同步" = "Đồng bộ từ ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "Trình phát nhạc trên máy lâu đời, chuyển từ Windows sang Mac";
+"从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng lastfm.ghan.nl; tệp chỉ được đọc trên máy Mac này";
 "从「%@」导出的备份" = "Bản sao lưu xuất từ “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Chọn từ “Ứng dụng”, không cần đợi ứng dụng bắt đầu phát";
 "从上到下" = "Trên xuống dưới";
@@ -547,6 +551,7 @@
 "从左侧选择一首歌曲" = "Chọn một bài hát ở bên trái";
 "从左到右" = "Trái sang phải";
 "从应用程序中选择…" = "Chọn từ Ứng dụng…";
+"从文件导入" = "Nhập từ tệp";
 "从文件导入 · %@ 行" = "Nhập từ tệp · %@ dòng";
 "从文件导入…" = "Nhập từ tệp…";
 "从暂停恢复播放时展开歌词；播放中切歌不展开，手动收起后保持收起" = "Hiện lời khi tiếp tục phát sau khi tạm dừng. Chuyển bài trong lúc phát không mở rộng, lời bạn đã thu gọn sẽ giữ thu gọn";
@@ -1003,6 +1008,7 @@
 "在 ListenBrainz 上喜欢" = "Yêu thích trên ListenBrainz";
 "在 ListenBrainz 上打开" = "Mở trên ListenBrainz";
 "在 ListenBrainz 上查看" = "Xem trên ListenBrainz";
+"在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" = "Bật nhập từ Last.fm cần đăng nhập trang web ListenBrainz, và các lượt nghe được nhập sẽ trùng với lượt nghe Lyrimuse đã gửi";
 "在 Lyrimuse 中提交 Spotify" = "Gửi Spotify từ Lyrimuse";
 "在 MusicBrainz 上搜索" = "Tìm trên MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Trong Telegram, gửi /newbot cho @BotFather để tạo bot rồi dán token nhận được vào “Token bot”. Sau đó gửi một tin nhắn bất kỳ cho bot và mở https://api.telegram.org/bot<token của bạn>/getUpdates trong trình duyệt; id bên dưới chat chính là Chat ID";
@@ -1254,6 +1260,7 @@
 "已保存的版本 · %@ 行" = "Phiên bản đã lưu · %@ dòng";
 "已信任的播放器" = "Trình phát đã tin cậy";
 "已修改 %@ 处" = "%@ thay đổi";
+"已停止" = "Đã dừng";
 "已停止重新匹配" = "Đã dừng tìm lại";
 "已停用" = "Đã tắt";
 "已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop" = "Đã cho phép truy cập mạng cục bộ mà không cần xác thực, thiết bị trong cùng mạng cũng điều khiển được Pear Desktop";
@@ -1800,6 +1807,8 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Tệp chứa thông tin xác thực tài khoản và khóa ở dạng văn bản thuần, hãy giữ an toàn và đừng chia sẻ. Thư viện lời được lưu thành tệp thứ hai cùng tên, khi chuyển máy hãy sao chép cả hai";
 "文件中尚无歌词，未保存" = "Tệp chưa có lời, chưa lưu";
 "文件中已有的歌词将被替换" = "Lời hiện có trong tệp sẽ bị thay thế";
+"文件中没有收听记录" = "Tệp không có lượt nghe nào";
+"文件中的 %@ 次收听都已在 ListenBrainz 上" = "Cả %@ lượt nghe trong tệp đều đã có trên ListenBrainz";
 "文件大小" = "kích thước tệp";
 "文件大小超过 %@" = "Tệp vượt quá %@";
 "文件夹" = "Thư mục";
@@ -1810,6 +1819,7 @@
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "Đầu tệp không có chú thích manifest @lyrimuse-plugin";
 "文件所在的磁盘是只读的" = "Ổ đĩa chứa tệp ở chế độ chỉ đọc";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Quá nhiều tệp (tối đa %@ tệp, 200 MB), hãy nhập từng đợt";
+"文件过大" = "Tệp quá lớn";
 "文件过大，不像是歌词，未保存" = "Tệp quá lớn, không giống lời bài hát, chưa lưu";
 "文件过大，无法导入" = "Tệp quá lớn, không thể nhập";
 "文字" = "Chữ";
@@ -1891,6 +1901,7 @@
 "无法获取末句时间" = "Không lấy được thời gian của dòng cuối";
 "无法识别歌词 %@" = "Không nhận diện được lời %@";
 "无法识别的链接" = "Liên kết không nhận diện được";
+"无法识别这个文件" = "Không nhận dạng được tệp này";
 "无法读取 %@ 的歌词缓存" = "Không đọc được bộ nhớ đệm lời của %@";
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "Không đọc được bộ nhớ đệm lời của %@, bấm để xem cách xử lý";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "Không đọc được lượt nghe trên Last.fm. Hãy chọn các nguồn chưa có trên Last.fm";
@@ -1899,6 +1910,7 @@
 "无法读取此文件" = "Không đọc được tệp này";
 "无法读取该应用的标识，请选择其他应用" = "Không đọc được mã định danh của ứng dụng này. Hãy chọn ứng dụng khác";
 "无法读取该文件（需保存为 UTF-8 文本），未保存" = "Không thể đọc tệp (cần lưu dưới dạng văn bản UTF-8), chưa lưu";
+"无法读取这个文件" = "Không thể đọc tệp này";
 "无法读取这份备份" = "Không đọc được bản sao lưu này";
 "无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳" = "Không thể đọc nội dung lời của bài hát này (tệp lời bị thiếu hoặc hỏng). Để tránh ghi đè nội dung trên ổ đĩa, tạm thời không thể lưu thay đổi. Có thể dùng “Tìm lời bài hát” để chọn lại";
 "无法读取这首歌曲的解析记录" = "Không đọc được bản ghi phân tích lời của bài hát này";
@@ -2175,7 +2187,7 @@
 "本机或局域网主机须指定端口" = "Máy chủ trên máy Mac này hoặc trong mạng cục bộ phải ghi rõ cổng";
 "本机文件" = "Tệp cục bộ";
 "本机翻译所需的系统语言包" = "Gói ngôn ngữ hệ thống cần cho dịch trên máy";
-"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Máy này ghi lượt nghe khi chưa kết nối Last.fm và lượt nghe chưa gửi lên ListenBrainz; lượt nghe cũ hơn có thể nhập từ Last.fm trên trang web ListenBrainz";
+"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "Máy này ghi lượt nghe khi chưa kết nối Last.fm và lượt nghe chưa gửi lên ListenBrainz; lượt nghe Last.fm cũ hơn có thể nhập từ tệp trong “Quy tắc”";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "Lần này “%@” không phản hồi nên chưa thay đổi để tránh hạ cấp nhầm, hãy thử lại sau";
 "本轮候选明细已不可用" = "Chi tiết kết quả của lượt này không còn khả dụng";
 "本轮共查询 %d 组" = "Vòng này truy vấn %d nhóm";
@@ -2441,6 +2453,8 @@
 "正在补入 ListenBrainz 上新增的收听" = "Đang thêm lượt nghe mới từ ListenBrainz";
 "正在解析收听次数" = "Đang xác định số lượt phát";
 "正在记录" = "Đang scrobble";
+"正在读取 ListenBrainz 上的收听（%@）" = "Đang đọc lượt nghe trên ListenBrainz (%@)";
+"正在读取…" = "Đang đọc…";
 "正在读取其余歌曲…" = "Đang tải các bài còn lại…";
 "正在读取并匹配歌词文件…" = "Đang đọc và khớp tệp lời…";
 "正在连接 Discord…" = "Đang kết nối với Discord…";
@@ -2518,6 +2532,7 @@
 "没有写入这个文件的权限" = "Không có quyền ghi vào tệp này";
 "没有封面时显示「%@」" = "Hiện “%@” khi không có ảnh bìa";
 "没有封面时显示所选图标" = "Hiện biểu tượng đã chọn khi không có ảnh bìa";
+"没有要补交的收听" = "Không có lượt nghe cần gửi bù";
 "没能写入歌曲文件" = "Không ghi được vào tệp bài hát";
 "没能取到真实数据（网络或后台服务未响应），先用测试数据示意" = "Không lấy được dữ liệu thật (mạng hoặc dịch vụ nền không phản hồi), tạm dùng dữ liệu mẫu";
 "没能移到「应用程序」文件夹" = "Không thể di chuyển Lyrimuse vào “Ứng dụng”";
@@ -3229,6 +3244,7 @@
 "这就是实际 POST 的内容，发送时是一行。" = "Đây chính là nội dung được POST, gửi đi trên một dòng. ";
 "这排按钮可在设置里自定义" = "Tùy chỉnh các nút này trong Cài đặt";
 "这是 Lyrimuse 本身" = "Đây là chính Lyrimuse";
+"这是喜欢的歌曲列表，不是收听记录" = "Đây là danh sách bài hát yêu thích, không phải lịch sử nghe";
 "这条候选歌词无译文" = "Kết quả này không có bản dịch";
 "这条候选歌词无读音" = "Kết quả này không có phát âm";
 "这条记录没有保存推送内容" = "Bản ghi này không lưu nội dung đã gửi";

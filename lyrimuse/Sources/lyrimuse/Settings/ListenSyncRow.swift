@@ -85,7 +85,8 @@ struct ListenSyncRow: View {
         case .needsPro:
             HStack(spacing: 6) {
                 Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
-                Button(L10n.t("前往 ListenBrainz…")) { NSWorkspace.shared.open(ListenBrainzLinks.importPage) }
+                Button(L10n.t("前往 ListenBrainz…")) { NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage) }
+                    .hoverNote(L10n.t("在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复"))
                 Button(L10n.t("同步")) {}.disabled(true)
             }
             .fixedSize()
@@ -279,8 +280,8 @@ private struct ListenSyncListView: View {
     }
 }
 
-/// 清单的一行:封面(`PendingListenCovers`)、歌名、歌手 · 来源、收听时刻。
-private struct ListenSyncListRow: View {
+/// 清单的一行:封面(`PendingListenCovers`)、歌名、歌手 · 来源、收听时刻。「从文件导入」的浮层也用。
+struct ListenSyncListRow: View {
     let item: ListenSyncService.Outcome.Item
     let sourceName: String?
     @ObservedObject private var covers = PendingListenCovers.shared

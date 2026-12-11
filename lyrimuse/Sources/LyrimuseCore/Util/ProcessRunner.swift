@@ -52,13 +52,15 @@ public enum ProcessRunner {
     /// - Parameter captureStderr: 把 stderr 也接出来(默认不接,见类型头注)。
     /// - Parameter input: 喂给子进程标准输入的内容,写完即关。只给几 KB 以内的:整份在起进程后一次写进管道,
     ///   超过管道缓冲区(64KB)而子进程又不读时会卡在这里。不给时标准输入照旧继承本进程的。
+    /// - Parameter onLaunch: 进程起来后马上在调用线程上调一次,给的是 pid(调用方要中途停它时自己发信号)。
     public static func run(
         _ executable: String,
         _ arguments: [String],
         timeout: TimeInterval,
         environment: [String: String]? = nil,
         captureStderr: Bool = false,
-        input: Data? = nil
+        input: Data? = nil,
+        onLaunch: ((Int32) -> Void)? = nil
     ) -> Result? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
@@ -73,6 +75,7 @@ public enum ProcessRunner {
         if let inPipe { process.standardInput = inPipe }
 
         guard FileIO.attempt("launch", URL(fileURLWithPath: executable), { try process.run() }) else { return nil }
+        onLaunch?(process.processIdentifier)
         if let inPipe, let input {
             // 子进程没读完就退出时,写管道不能给本进程发 SIGPIPE(默认动作是把整个 App 杀掉)。
             let writer = inPipe.fileHandleForWriting

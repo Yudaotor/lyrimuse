@@ -21,6 +21,8 @@
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲" = "Esta semana hace %1$@ años: %2$@ reproducciones; lo más repetido";
 "%1$@ 年前的这一周收听 %2$@ 次，循环最多的是以下歌曲#one" = "Esta semana hace %1$@ años: %2$@ reproducción; lo más repetido";
 "%1$@ 年同期 %2$@ 次" = "%2$@ en el mismo periodo de %1$@";
+"%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ escuchas no están en ListenBrainz (%2$@ – %3$@)";
+"%1$@ 次收听不在 ListenBrainz 上（%2$@ 至 %3$@）#one" = "%1$@ escucha no está en ListenBrainz (%2$@ – %3$@)";
 "%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）" = "%1$@ escuchas solo en Last.fm (%2$@ – %3$@)";
 "%1$@ 次收听仅在 Last.fm 上（%2$@ 至 %3$@）#one" = "%1$@ escucha solo en Last.fm (%2$@ – %3$@)";
 "%1$@ 次收听仅在 ListenBrainz 上（%2$@ 至 %3$@）" = "%1$@ escuchas solo en ListenBrainz (%2$@ – %3$@)";
@@ -84,6 +86,8 @@
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ con estado desconocido; se comprobarán automáticamente con Last.fm";
 "%@ 条被 Last.fm 拒绝" = "%@ rechazados por Last.fm";
 "%@ 次" = "×%@";
+"%@ 次已在 ListenBrainz 上" = "%@ ya están en ListenBrainz";
+"%@ 次已在 ListenBrainz 上#one" = "%@ ya está en ListenBrainz";
 "%@ 次收听" = "%@ escuchas";
 "%@ 次收听#one" = "%@ escucha";
 "%@ 次收听待补交" = "%@ escuchas pendientes";
@@ -439,6 +443,7 @@
 "不含宽度和「菜单栏歌词」开关" = "El ancho y el interruptor «Letra en la barra de menús» no cambian";
 "不含播放时实时生成的读音" = "Sin la romanización generada durante la reproducción";
 "不含时间戳" = "Sin marcas de tiempo";
+"不在 ListenBrainz 上的收听" = "Escuchas que no están en ListenBrainz";
 "不往下伸，歌词在刘海两侧轮流显示" = "No baja de la barra de menús, la letra se alterna a ambos lados del notch";
 "不提交任何播放器" = "No se envía nada";
 "不显示" = "Ninguno";
@@ -581,6 +586,7 @@
 "从 Last.fm 同步" = "Sincronizar desde Last.fm";
 "从 ListenBrainz 同步" = "Sincronizar desde ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "El veterano reproductor de música local de Windows, adaptado a Mac";
+"从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Añade las escuchas que no están en ListenBrainz desde un JSON o CSV exportado con lastfm.ghan.nl; el archivo solo se lee en este Mac";
 "从「%@」导出的备份" = "Copia de seguridad exportada desde «%@»";
 "从「应用程序」中选择，无需等待其开始播放" = "Elige una en Aplicaciones, sin esperar a que empiece a reproducir";
 "从上到下" = "De arriba abajo";
@@ -590,6 +596,7 @@
 "从左侧选择一首歌曲" = "Selecciona una canción a la izquierda";
 "从左到右" = "De izquierda a derecha";
 "从应用程序中选择…" = "Elegir de Aplicaciones…";
+"从文件导入" = "Importar desde archivo";
 "从文件导入 · %@ 行" = "Importada de un archivo · %@ líneas";
 "从文件导入 · %@ 行#one" = "Importada de un archivo · %@ línea";
 "从文件导入…" = "Importar desde archivo…";
@@ -1070,6 +1077,7 @@
 "在 ListenBrainz 上喜欢" = "Me encanta en ListenBrainz";
 "在 ListenBrainz 上打开" = "Abrir en ListenBrainz";
 "在 ListenBrainz 上查看" = "Ver en ListenBrainz";
+"在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" = "Activar la importación de Last.fm requiere iniciar sesión en el sitio web de ListenBrainz, y las escuchas importadas duplicarán las que envía Lyrimuse";
 "在 Lyrimuse 中提交 Spotify" = "Enviar Spotify desde Lyrimuse";
 "在 MusicBrainz 上搜索" = "Buscar en MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "En Telegram, envía /newbot a @BotFather para crear un bot y pega el token que te dé en «Token del bot». Luego envía un mensaje a tu bot y abre https://api.telegram.org/bot<tu token>/getUpdates en un navegador. El id dentro de chat es tu ID del chat";
@@ -1331,6 +1339,7 @@
 "已信任的播放器" = "Reproductores de confianza";
 "已修改 %@ 处" = "%@ cambios";
 "已修改 %@ 处#one" = "%@ cambio";
+"已停止" = "Detenido";
 "已停止重新匹配" = "Nueva búsqueda detenida";
 "已停用" = "Desactivado";
 "已允许局域网访问且无需授权，同一网络中的设备也可控制 Pear Desktop" = "Se permite el acceso desde la red local sin autorización, así que los dispositivos de la misma red también pueden controlar Pear Desktop";
@@ -1897,6 +1906,9 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "El archivo contiene las credenciales y claves de tus cuentas en texto sin cifrar. Guárdalo en un lugar seguro y no lo compartas. La biblioteca de letras se guarda como un segundo archivo con el mismo nombre; copia ambos al pasar a un Mac nuevo";
 "文件中尚无歌词，未保存" = "El archivo aún no tiene letra; no se guardó";
 "文件中已有的歌词将被替换" = "Se reemplazará la letra que ya tiene el archivo";
+"文件中没有收听记录" = "El archivo no tiene escuchas";
+"文件中的 %@ 次收听都已在 ListenBrainz 上" = "Las %@ escuchas del archivo ya están en ListenBrainz";
+"文件中的 %@ 次收听都已在 ListenBrainz 上#one" = "La %@ escucha del archivo ya está en ListenBrainz";
 "文件大小" = "tamaño del archivo";
 "文件大小超过 %@" = "El archivo supera %@";
 "文件夹" = "Carpeta";
@@ -1907,6 +1919,7 @@
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "El archivo no empieza con el comentario de manifiesto @lyrimuse-plugin";
 "文件所在的磁盘是只读的" = "El disco donde está el archivo es de solo lectura";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Demasiados archivos (límite de %@ archivos, 200 MB). Impórtalos por partes";
+"文件过大" = "El archivo es demasiado grande";
 "文件过大，不像是歌词，未保存" = "El archivo es demasiado grande para ser una letra; no se guardó";
 "文件过大，无法导入" = "El archivo es demasiado grande para importarlo";
 "文字" = "Texto";
@@ -1988,6 +2001,7 @@
 "无法获取末句时间" = "Sin marca de tiempo en la última línea";
 "无法识别歌词 %@" = "Letra no reconocida %@";
 "无法识别的链接" = "Enlace no reconocido";
+"无法识别这个文件" = "No se reconoce este archivo";
 "无法读取 %@ 的歌词缓存" = "No se puede leer la caché de letras de %@";
 "无法读取 %@ 的歌词缓存，点按查看处理方法" = "No se puede leer la caché de letras de %@. Haz clic para ver qué hacer";
 "无法读取 Last.fm 收听记录，请选择 Last.fm 上没有的来源" = "No se pueden leer las escuchas de Last.fm. Elige las fuentes que no están en Last.fm";
@@ -1996,6 +2010,7 @@
 "无法读取此文件" = "No se pudo leer este archivo";
 "无法读取该应用的标识，请选择其他应用" = "No se pudo leer el identificador de esta app. Prueba con otra";
 "无法读取该文件（需保存为 UTF-8 文本），未保存" = "No se pudo leer el archivo (guárdalo como texto UTF-8); no se guardó";
+"无法读取这个文件" = "No se pudo leer este archivo";
 "无法读取这份备份" = "No se pudo leer esta copia de seguridad";
 "无法读取这首歌曲的歌词内容（歌词文件缺失或损坏）。为避免覆盖磁盘上的内容，暂时无法保存修改。可通过「搜索候选歌词」重新采纳" = "No se puede leer la letra de esta canción (falta el archivo o está dañado), así que no se puede guardar para no sobrescribir lo que hay en el disco. Usa «Buscar letra» para adoptar una copia nueva";
 "无法读取这首歌曲的解析记录" = "No se puede leer la decisión de letra de esta canción";
@@ -2278,7 +2293,7 @@
 "本机或局域网主机须指定端口" = "Los hosts de este Mac o de la red local deben indicar el puerto";
 "本机文件" = "Archivo local";
 "本机翻译所需的系统语言包" = "Idiomas del sistema usados para la traducción en el dispositivo";
-"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入" = "Este Mac guarda las escuchas hechas sin Last.fm conectado y las que no se enviaron a ListenBrainz; importa las anteriores desde Last.fm en el sitio web de ListenBrainz";
+"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "Este Mac guarda las escuchas hechas sin Last.fm conectado y las que no se enviaron a ListenBrainz; importa las anteriores de Last.fm desde un archivo en Reglas";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "«%@» no respondió en esta ronda, así que no se cambió nada para no empeorar el resultado. Inténtalo más tarde";
 "本轮候选明细已不可用" = "Los detalles de candidatas de esta ronda ya no están disponibles";
 "本轮共查询 %d 组" = "%d grupos de consultas en esta ronda";
@@ -2546,6 +2561,8 @@
 "正在补入 ListenBrainz 上新增的收听" = "Añadiendo escuchas nuevas de ListenBrainz";
 "正在解析收听次数" = "Aún se está calculando el número de reproducciones";
 "正在记录" = "Haciendo scrobble";
+"正在读取 ListenBrainz 上的收听（%@）" = "Leyendo escuchas en ListenBrainz (%@)";
+"正在读取…" = "Leyendo…";
 "正在读取其余歌曲…" = "Cargando el resto…";
 "正在读取并匹配歌词文件…" = "Leyendo y emparejando archivos de letra…";
 "正在连接 Discord…" = "Conectando con Discord…";
@@ -2625,6 +2642,7 @@
 "没有写入这个文件的权限" = "No hay permiso para escribir en este archivo";
 "没有封面时显示「%@」" = "Muestra «%@» si no hay ilustración";
 "没有封面时显示所选图标" = "Muestra el icono elegido si no hay ilustración";
+"没有要补交的收听" = "No hay escuchas pendientes";
 "没能写入歌曲文件" = "No se pudo escribir en el archivo de la canción";
 "没能取到真实数据（网络或后台服务未响应），先用测试数据示意" = "No se pudieron obtener datos reales (la red o el servicio en segundo plano no responde), así que se muestran datos de ejemplo";
 "没能移到「应用程序」文件夹" = "No se pudo mover Lyrimuse a Aplicaciones";
@@ -3347,6 +3365,7 @@
 "这就是实际 POST 的内容，发送时是一行。" = "Esto es exactamente lo que se envía por POST, en una sola línea. ";
 "这排按钮可在设置里自定义" = "Personaliza estos botones en Ajustes";
 "这是 Lyrimuse 本身" = "Es el propio Lyrimuse";
+"这是喜欢的歌曲列表，不是收听记录" = "Es una lista de canciones favoritas, no un historial de escuchas";
 "这条候选歌词无译文" = "Esta candidata no tiene traducción";
 "这条候选歌词无读音" = "Esta candidata no tiene romanización";
 "这条记录没有保存推送内容" = "Este registro no guarda el contenido";

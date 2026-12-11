@@ -26,6 +26,8 @@ type listenSyncTarget struct {
 	lfmFixedKey    bool
 	lfmHC          *http.Client
 	lfm            *lastfmScrobbler
+	// rawNames:往 ListenBrainz 交时歌手、曲名、专辑照原样,不按「匹配模式」改写、不查 MusicBrainz(从文件导入,见 listenimportfile.go)。
+	rawNames bool
 }
 
 // listenSyncOptions:一次同步的参数。Sources 只在 lb2lfm 按来源分组时用(勾选了的组键);Since 为 0 时看最近 listenSyncLookback。
@@ -41,6 +43,8 @@ type listenSyncOptions struct {
 	Auto      bool
 	EnabledAt int64
 	Interval  time.Duration
+	// File:从这份 Last.fm 导出文件导入(只配 lfm2lb,不读 Last.fm 账号),见 runListenImportFile。
+	File string
 }
 
 // 停手 / 不能跑的原因,App 按它挑文案(ListenSyncService.Outcome.blocked)。
@@ -84,6 +88,9 @@ type listenSyncOutcome struct {
 	Items         []syncListen `json:"items,omitempty"`
 	// Skipped:自动同步还没到下一轮,什么都没做、没记台账。
 	Skipped bool `json:"skipped,omitempty"`
+	// File / FileError:从文件导入时文件里有什么、读不成的原因(listenImportErr* 常量)。
+	File      *listenImportFileStats `json:"file,omitempty"`
+	FileError string                 `json:"fileError,omitempty"`
 }
 
 // errListenSyncLastfmRejected:Last.fm 的读接口被拒(要 Pro、key 失效)。
@@ -109,6 +116,9 @@ func runListenSync(ctx context.Context, t listenSyncTarget, o listenSyncOptions)
 		// 真跑一次只跑一个(手动、自动、两个方向都算):后一个拿到锁时读到的台账已经有前一个交过的,不会重复交。
 		unlock := exclusiveFileLock(listenSyncLedgerPath + ".run")
 		defer unlock()
+	}
+	if o.File != "" {
+		return runListenImportFile(ctx, t, o, now)
 	}
 	if !o.Auto {
 		return runListenSyncOnce(ctx, t, o, now)
@@ -301,15 +311,21 @@ func (t listenSyncTarget) lbServicesHasLastfm(ctx context.Context) (bool, error)
 
 // lbListens 取 ListenBrainz 上 [from, to] 这段的收听:从 to 往回按 max_ts 翻,每页 1000 条,最多 listenSyncLBMaxPages 页。
 func (t listenSyncTarget) lbListens(ctx context.Context, from, to int64) ([]syncListen, error) {
+	out, _, err := t.lbListensPaged(ctx, from, to, listenSyncLBMaxPages, nil)
+	return out, err
+}
+
+// lbListensPaged 同 lbListens,最多翻 maxPages 页;complete = 读到了 from(没被页数截断)。onPage 每读完一页报一次累计条数。
+func (t listenSyncTarget) lbListensPaged(ctx context.Context, from, to int64, maxPages int, onPage func(read int)) ([]syncListen, bool, error) {
 	var out []syncListen
 	maxTS := to + 1
-	for page := 0; page < listenSyncLBMaxPages; page++ {
+	for page := 0; page < maxPages; page++ {
 		if !sleepCtx(ctx, lbBackfillPause) {
-			return nil, ctx.Err()
+			return nil, false, ctx.Err()
 		}
 		rows, err := t.lbListensPage(ctx, maxTS)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		oldest := maxTS
 		for _, l := range rows {
@@ -318,12 +334,15 @@ func (t listenSyncTarget) lbListens(ctx context.Context, from, to int64) ([]sync
 			}
 			oldest = min(oldest, l.UTS)
 		}
+		if onPage != nil {
+			onPage(len(out))
+		}
 		if len(rows) < lbImportMaxListens || oldest < from || oldest >= maxTS {
-			return out, nil
+			return out, true, nil
 		}
 		maxTS = oldest
 	}
-	return out, nil
+	return out, false, nil
 }
 
 func (t listenSyncTarget) lbListensPage(ctx context.Context, maxTS int64) ([]syncListen, error) {
@@ -525,6 +544,12 @@ func listenSyncLBMeta(l syncListen) lbTrackMeta {
 	if l.DurationMs > 0 {
 		info["duration_ms"] = l.DurationMs
 	}
+	// 键名同 ListenBrainz 自己的 Last.fm 导入器。
+	for k, v := range map[string]string{"lastfm_track_mbid": l.TrackMBID, "lastfm_artist_mbid": l.ArtistMBID, "lastfm_release_mbid": l.ReleaseMBID} {
+		if v != "" {
+			info[k] = v
+		}
+	}
 	return lbTrackMeta{ArtistName: l.Artist, TrackName: l.Title, ReleaseName: l.Album, AdditionalInfo: info}
 }
 
@@ -592,10 +617,16 @@ func (t listenSyncTarget) importSynced(ctx context.Context, items []syncListen) 
 	for _, l := range items {
 		metas = append(metas, listenSyncLBMeta(l))
 	}
-	prefetchLBLookups(ctx, t.lbHC, t.lbRoot, t.lbToken, metas)
+	if !t.rawNames {
+		prefetchLBLookups(ctx, t.lbHC, t.lbRoot, t.lbToken, metas)
+	}
 	payload := make([]any, 0, len(items))
 	for i, l := range items {
-		payload = append(payload, map[string]any{"listened_at": l.UTS, "track_metadata": applyLBWriteMode(metas[i])})
+		meta := metas[i]
+		if !t.rawNames {
+			meta = applyLBWriteMode(meta)
+		}
+		payload = append(payload, map[string]any{"listened_at": l.UTS, "track_metadata": meta})
 	}
 	body, err := json.Marshal(map[string]any{"listen_type": "import", "payload": payload})
 	if err != nil {

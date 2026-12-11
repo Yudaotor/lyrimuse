@@ -76,6 +76,35 @@ final class ListenSyncService: ObservableObject {
             }
         }
 
+        /// 从文件导入时文件里有什么(引擎 `listenImportFileStats`)。
+        struct FileStats: Decodable, Equatable {
+            var format = ""
+            var rows = 0
+            var listens = 0
+            var nowPlaying = 0
+            var invalid = 0
+            var duplicates = 0
+
+            private enum CodingKeys: String, CodingKey {
+                case format
+                case rows
+                case listens
+                case nowPlaying
+                case invalid
+                case duplicates
+            }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                format = try c.decodeIfPresent(String.self, forKey: .format) ?? ""
+                rows = try c.decodeIfPresent(Int.self, forKey: .rows) ?? 0
+                listens = try c.decodeIfPresent(Int.self, forKey: .listens) ?? 0
+                nowPlaying = try c.decodeIfPresent(Int.self, forKey: .nowPlaying) ?? 0
+                invalid = try c.decodeIfPresent(Int.self, forKey: .invalid) ?? 0
+                duplicates = try c.decodeIfPresent(Int.self, forKey: .duplicates) ?? 0
+            }
+        }
+
         var dir = ""
         var blocked: String?
         var lastfmReadable = false
@@ -100,6 +129,9 @@ final class ListenSyncService: ObservableObject {
         var items: [Item]?
         /// 自动同步还没到下一轮,子命令什么都没做。
         var skipped = false
+        var file: FileStats?
+        /// 从文件导入时读不成文件的原因(Core `ListenImportFileError`)。
+        var fileError: String?
 
         init() {}
 
@@ -127,6 +159,8 @@ final class ListenSyncService: ObservableObject {
             case abortedReason
             case items
             case skipped
+            case file
+            case fileError
         }
 
         // Go 那边带 omitempty 的字段缺 key 时不能 throw,一律 decodeIfPresent(同 ListenBrainzBackfillService.Outcome)。
@@ -155,6 +189,8 @@ final class ListenSyncService: ObservableObject {
             abortedReason = try c.decodeIfPresent(String.self, forKey: .abortedReason)
             items = try c.decodeIfPresent([Item].self, forKey: .items)
             skipped = try c.decodeIfPresent(Bool.self, forKey: .skipped) ?? false
+            file = try c.decodeIfPresent(FileStats.self, forKey: .file)
+            fileError = try c.decodeIfPresent(String.self, forKey: .fileError)
         }
 
         var runResult: ListenSyncRunResult {
@@ -162,16 +198,18 @@ final class ListenSyncService: ObservableObject {
         }
     }
 
-    /// 进度文件里的一份(引擎 `listenSyncProgress`)。
+    /// 进度文件里的一份(引擎 `listenSyncProgress`)。`phase` 为 "read" 时是从文件导入还在读 ListenBrainz,`done` 是读到的条数。
     struct Progress: Decodable, Equatable {
         var dir: String
         var total: Int
         var done: Int
+        var phase: String?
 
         private enum CodingKeys: String, CodingKey {
             case dir
             case total
             case done
+            case phase
         }
     }
 

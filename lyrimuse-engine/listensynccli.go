@@ -15,6 +15,9 @@ import (
 // 「从 Last.fm 同步」「从 ListenBrainz 同步」调的一次性子命令,形态同 backfill-listenbrainz:stdout 只输出一行 JSON(listenSyncOutcome),
 // stderr 留给日志。-sources 是 lb2lfm 按来源分组时勾选了的组键(逗号分隔),没给就一组都不交。
 //
+// -file 是从文件导入 Last.fm 历史(listenimportfile.go):只配 -dir lfm2lb,读这份导出文件而不读 Last.fm 账号,-dry-run 同样
+// 只数不交;进度写进 lyrimuse-listen-import-progress[-debug].json(空跑读 ListenBrainz 时也写)。
+//
 // -auto 是自动同步的一轮(listensyncauto.go):-since 给打开自动同步的那一刻,-interval 给两轮的间隔(秒,缺省 1 小时,只在本机验证时
 // 调短);没到下一轮就回 skipped,不联网。
 //
@@ -34,6 +37,7 @@ func runSyncListensCLI(args []string) {
 	lastfmUser := fs.String("lastfm-user", "", "Last.fm user name to use with -lastfm-root")
 	auto := fs.Bool("auto", false, "one round of automatic sync: -since is when it was turned on; skipped until the next round is due")
 	interval := fs.Int("interval", 0, "with -auto, seconds between rounds (default: one hour)")
+	file := fs.String("file", "", "with -dir lfm2lb, import listens from this Last.fm export file (lastfm.ghan.nl JSON or CSV) instead of the Last.fm account")
 	timeoutSecs := fs.Int("timeout", 1200, "overall timeout in seconds")
 	_ = fs.Parse(args)
 	ctx, cancel := backfillCLIContext(time.Duration(*timeoutSecs) * time.Second)
@@ -42,6 +46,10 @@ func runSyncListensCLI(args []string) {
 	emit := func(out listenSyncOutcome) { _ = json.NewEncoder(os.Stdout).Encode(out) }
 	if *dir != listenSyncLFMToLB && *dir != listenSyncLBToLFM {
 		emit(listenSyncOutcome{Dir: *dir, AbortedReason: "invalid -dir"})
+		return
+	}
+	if *file != "" && (*dir != listenSyncLFMToLB || *auto) {
+		emit(listenSyncOutcome{Dir: *dir, AbortedReason: "-file needs -dir lfm2lb without -auto"})
 		return
 	}
 	if *auto && *since <= 0 {
@@ -77,7 +85,10 @@ func runSyncListensCLI(args []string) {
 		lastfmFeedNudgePath = filepath.Join(cfgDir, clientName+"-lastfm-feed-nudge")
 	}
 	listenSyncLedgerPath = filepath.Join(cfgDir, clientName+"-listen-sync"+suffix+".json")
-	if !*dryRun {
+	switch {
+	case *file != "":
+		listenSyncProgressPath = filepath.Join(cfgDir, clientName+"-listen-import-progress"+suffix+".json")
+	case !*dryRun:
 		listenSyncProgressPath = filepath.Join(cfgDir, clientName+"-listen-sync-progress"+suffix+".json")
 	}
 	_ = loadTopArtistsCaches(0)
@@ -119,7 +130,7 @@ func runSyncListensCLI(args []string) {
 			selected[k] = true
 		}
 	}
-	o := listenSyncOptions{Dir: *dir, DryRun: *dryRun, List: *list, Sources: selected, Since: *since}
+	o := listenSyncOptions{Dir: *dir, DryRun: *dryRun, List: *list, Sources: selected, Since: *since, File: *file}
 	if *auto {
 		o.Auto, o.EnabledAt, o.Interval = true, *since, listenSyncAutoIntervalOr(*interval)
 	}

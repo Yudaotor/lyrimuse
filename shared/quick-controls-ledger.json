@@ -654,6 +654,12 @@
    "notch": [],
    "note": "不加:同「从 Last.fm 同步」,写进 Last.fm 的删不掉,要在设置里看清条数、勾选来源并确认后才写(12 章决策 160)"
   },
+  "ListenBrainz › 规则 › 从文件导入": {
+   "panel": [],
+   "panelQuick": [],
+   "notch": [],
+   "note": "不加:一次性动作,要在设置里选文件、看清不在 ListenBrainz 上的条数再点补交;往账号写数据(12 章决策 171)"
+  },
   "ListenBrainz › 规则 › 自动同步": {
    "panel": [],
    "panelQuick": [],
