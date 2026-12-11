@@ -205,7 +205,7 @@ func runListenBrainzLinkChecks() {
                     && sourceHas(sourceBody("private var accountHeaderActions: some View", in: tab),
                                  "case .listenBrainz: if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen { listenBrainzHeaderActions }")
                     && sourceHas(chipAccount, #"guard !listenBrainzSavedToken.isEmpty, !user.isEmpty else { return nil } return ("@" + user, ListenBrainzLinks.profileURL(user: user), L10n.t("在 ListenBrainz 上查看"))"#), true,
-                    "页头收拢(契约): 连着时没有账号卡,胶囊里是 @用户名和主页小图标,旁边「更改 Token…」「断开…」,下面开关和待补交;改 Token 时输入框在卡里、页头不再给这些")
+                    "页头收拢(契约): 连着时没有账号卡,胶囊里是 @用户名和主页小图标,旁边「更改 Token…」「断开…」和提交开关,下面待补交;改 Token 时输入框在卡里、页头不再给这些")
         // 主页:用户名后面紧挨着小图标,两页同一份视图,不是文字按钮(12 章决策 158)。
         expectEqual(sourceHas(sourceBody("private var labsStatusChip: some View", in: tab),
                               "Text(verbatim: account.name) accountProfileLink(account.url, help: account.help) .font(.system(size: 11)) .foregroundStyle(.secondary)")

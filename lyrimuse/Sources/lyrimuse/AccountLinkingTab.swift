@@ -1425,26 +1425,33 @@ struct AccountLinkingTab: View {
 
     // MARK: - 实验室三页的页头胶囊
 
-    /// 页头胶囊那一块。ListenBrainz、Last.fm 连着账号时胶囊打头是用户名和去主页的小图标(labsChipAccount),旁边是这时该有的
-    /// 动作(accountHeaderActions),下面一行小字(accountHeaderDetail),再下面是提交开关和待补交(accountHeaderControls):
-    /// 账号、Token、开关、补交都不占「账号信息」卡,连着账号时那张卡不出现,见 12 章决策 159、169。别的页只有胶囊。
-    /// 动作跟胶囊一行放不下时挪到胶囊下面。
+    /// 页头胶囊那一块。ListenBrainz、Last.fm 连着账号时胶囊打头是用户名和去主页的小图标(labsChipAccount),同一排是这时该有的
+    /// 动作(accountHeaderActions)和提交开关(accountHeaderSubmitToggle),下面一行小字(accountHeaderDetail),再下面是待补交和
+    /// 说明小字(accountHeaderControls):账号、Token、开关、补交都不占「账号信息」卡,连着账号时那张卡不出现,见 12 章决策 159、169、170。
+    /// 别的页只有胶囊。一排放不下时从后往前折到下一行(`AccountHeaderWrapRow`)。
     private var accountHeaderStatus: some View {
         VStack(spacing: 6) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    labsStatusChip
-                    accountHeaderActions
-                }
-                .fixedSize()
-                VStack(spacing: 6) {
-                    labsStatusChip
-                    accountHeaderActions
-                }
+            AccountHeaderWrapRow(spacing: 8, lineSpacing: 6) {
+                labsStatusChip
+                accountHeaderActions
+                accountHeaderSubmitToggle
             }
             .settingsSearchHighlight(title: accountHeaderReplacesCard ? L10n.t("账号信息") : nil)
             accountHeaderDetail
             accountHeaderControls
+        }
+    }
+
+    /// 页头第一排末尾的提交开关:ListenBrainz 连着、没在改 Token 时,Last.fm 连着时才有。
+    @ViewBuilder
+    private var accountHeaderSubmitToggle: some View {
+        switch destination {
+        case .listenBrainz:
+            if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen { listenBrainzSubmitToggle }
+        case .lastfm:
+            if lastfmConnected { lastfmScrobbleToggle }
+        default:
+            EmptyView()
         }
     }
 
@@ -1457,29 +1464,26 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 页头最下面:提交开关一颗胶囊、待补交一颗胶囊加「补交」,下面是说明小字。ListenBrainz 连着、没在改 Token 时,
-    /// Last.fm 连着时才有。
+    /// 页头最下面:待补交一颗胶囊加「补交」,下面是说明小字(提交开关的那句、补交结果)。ListenBrainz 连着、没在改 Token 时,
+    /// Last.fm 连着时才有;两样都没有时整块不出现,不留空白。
     @ViewBuilder
     private var accountHeaderControls: some View {
         switch destination {
         case .listenBrainz:
             if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen {
                 let shown = lbBackfill.shown
-                accountHeaderControlsBlock(notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 }) {
-                    listenBrainzSubmitToggle
-                    if Self.listenBrainzBackfillShowsInHeader(shown, listOpen: lbBackfill.listPresented) {
-                        listenBrainzPendingControls(shown)
-                    }
+                let pendingShown = Self.listenBrainzBackfillShowsInHeader(shown, listOpen: lbBackfill.listPresented)
+                accountHeaderControlsBlock(pending: pendingShown,
+                                           notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 }) {
+                    listenBrainzPendingControls(shown)
                 }
             }
         case .lastfm:
             if lastfmConnected {
-                accountHeaderControlsBlock(notes: lastfmHeaderNotes) {
-                    lastfmScrobbleToggle
-                    if Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil,
-                                                        listOpen: backfill.listPresented) {
-                        lastfmPendingControls
-                    }
+                let pendingShown = Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil,
+                                                                   listOpen: backfill.listPresented)
+                accountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) {
+                    lastfmPendingControls
                 }
                 if (backfill.pending?.unverifiable ?? 0) > 0 {
                     lastfmUnverifiableControls
@@ -1490,23 +1494,27 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 开关和待补交排一行放得下就并排,放不下各占一行,都居中(`AccountHeaderWrapRow`:换排法时子视图不重建,
-    /// 待补交胶囊上的浮层不会被关掉)。说明小字一句一行。
-    private func accountHeaderControlsBlock<Items: View>(notes: [String], @ViewBuilder items: () -> Items) -> some View {
-        VStack(spacing: 6) {
-            AccountHeaderWrapRow(spacing: 8, lineSpacing: 6) {
-                items()
+    /// 待补交胶囊一行居中,说明小字一句一行。`pending` 为真时胶囊一直在同一个位置(外层条件也为真),浮层开着时
+    /// 胶囊不重建、浮层不被关掉(12 章决策 167)。
+    @ViewBuilder
+    private func accountHeaderControlsBlock<Pending: View>(pending: Bool, notes: [String],
+                                                           @ViewBuilder items: () -> Pending) -> some View {
+        if pending || !notes.isEmpty {
+            VStack(spacing: 6) {
+                if pending {
+                    items()
+                }
+                ForEach(notes, id: \.self) { note in
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 420)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            ForEach(notes, id: \.self) { note in
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 420)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .padding(.top, 2)
         }
-        .padding(.top, 2)
     }
 
     /// 页头的提交开关:一颗跟状态胶囊同底的胶囊,标题在左、小号开关在右。
@@ -1923,7 +1931,7 @@ struct AccountLinkingTab: View {
         listOpen || running || eligible > 0
     }
 
-    /// Last.fm 页头开关和待补交下面的小字:Scrobble 关着、被拒或授权失效时的那句,上一次补交的结果或过旧的条数。
+    /// Last.fm 页头待补交下面的小字:Scrobble 关着、被拒或授权失效时的那句,上一次补交的结果或过旧的条数。
     private var lastfmHeaderNotes: [String] {
         [lastfmScrobbleNote, backfillStatusLine()].compactMap { $0 }
     }
@@ -2612,7 +2620,7 @@ struct AccountLinkingTab: View {
         ))
     }
 
-    /// 开关下面那句,同 ListenBrainz:关着时收听记本机,待补交的「补交」随时能点(引擎回填不看这个开关);开着而被拒、
+    /// 页头小字里开关的那句,同 ListenBrainz:关着时收听记本机,待补交的「补交」随时能点(引擎回填不看这个开关);开着而被拒、
     /// 授权失效时写暂停的原因。
     private var lastfmScrobbleNote: String? {
         if !features.lastfmMirrorScrobble { return L10n.t("收听仅记录在本机，可随时补交") }
@@ -3554,50 +3562,61 @@ struct AccountLinkingTab: View {
     }
 }
 
-/// 页头开关和待补交那一排:几项并排放得下就排一行、整行居中;放不下每项各占一行、各自居中。用 Layout 而不是
-/// `ViewThatFits`:换排法时子视图不重建,挂在待补交胶囊上的浮层不会被关掉(12 章决策 167)。
+/// 页头第一排(胶囊、账号动作、提交开关):按顺序往一行里排,排不下的从那一项起折到下一行,每行居中、行内各项竖直居中。
+/// 用 Layout 而不是 `ViewThatFits`:换排法时子视图不重建,开关的动画和悬停状态不因窗口变宽变窄重来(12 章决策 170)。
 private struct AccountHeaderWrapRow: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
 
-    private func idealSizes(_ subviews: Subviews) -> [CGSize] {
-        subviews.map { $0.sizeThatFits(.unspecified) }
+    /// 按理想宽度分行;一行只剩一项还放不下时按可用宽度再量这一项(账号动作两颗按钮竖着排),不撑出页面。
+    private func arrange(_ subviews: Subviews, width: CGFloat?) -> (rows: [Range<Int>], sizes: [CGSize]) {
+        var sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let rows = lines(sizes, width: width)
+        if let width, width > 0 {
+            for row in rows where row.count == 1 && sizes[row.lowerBound].width > width {
+                sizes[row.lowerBound] = subviews[row.lowerBound].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            }
+        }
+        return (rows, sizes)
     }
 
-    private func lineWidth(_ sizes: [CGSize]) -> CGFloat {
+    private func lineWidth(_ sizes: ArraySlice<CGSize>) -> CGFloat {
         sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(sizes.count - 1, 0))
     }
 
-    /// 没给宽度时当一行放得下;提议宽度 0 是父布局在问最窄能到多少,按各占一行算。
-    private func fitsOneLine(_ sizes: [CGSize], width: CGFloat?) -> Bool {
-        guard let width else { return true }
-        return lineWidth(sizes) <= width
+    /// 各行的下标范围。没给宽度时排一行;提议宽度 0 是父布局在问最窄能到多少,每项各占一行。
+    private func lines(_ sizes: [CGSize], width: CGFloat?) -> [Range<Int>] {
+        guard !sizes.isEmpty else { return [] }
+        guard let width else { return [0..<sizes.count] }
+        var result: [Range<Int>] = []
+        var start = 0
+        for index in 1..<sizes.count where lineWidth(sizes[start...index]) > width {
+            result.append(start..<index)
+            start = index
+        }
+        result.append(start..<sizes.count)
+        return result
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let sizes = idealSizes(subviews)
-        guard !sizes.isEmpty else { return .zero }
-        if fitsOneLine(sizes, width: proposal.width) {
-            return CGSize(width: lineWidth(sizes), height: sizes.map(\.height).max() ?? 0)
-        }
-        return CGSize(width: sizes.map(\.width).max() ?? 0,
-                      height: sizes.map(\.height).reduce(0, +) + lineSpacing * CGFloat(sizes.count - 1))
+        let (rows, sizes) = arrange(subviews, width: proposal.width)
+        guard !rows.isEmpty else { return .zero }
+        let width = rows.map { lineWidth(sizes[$0]) }.max() ?? 0
+        let height = rows.map { sizes[$0].map(\.height).max() ?? 0 }.reduce(0, +) + lineSpacing * CGFloat(rows.count - 1)
+        return CGSize(width: width, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let sizes = idealSizes(subviews)
-        if fitsOneLine(sizes, width: proposal.width ?? bounds.width) {
-            var x = bounds.midX - lineWidth(sizes) / 2
-            for (index, size) in sizes.enumerated() {
-                subviews[index].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
-                x += size.width + spacing
+        let (rows, sizes) = arrange(subviews, width: proposal.width ?? bounds.width)
+        var y = bounds.minY
+        for row in rows {
+            let rowHeight = sizes[row].map(\.height).max() ?? 0
+            var x = bounds.midX - lineWidth(sizes[row]) / 2
+            for index in row {
+                subviews[index].place(at: CGPoint(x: x, y: y + rowHeight / 2), anchor: .leading, proposal: ProposedViewSize(sizes[index]))
+                x += sizes[index].width + spacing
             }
-        } else {
-            var y = bounds.minY
-            for (index, size) in sizes.enumerated() {
-                subviews[index].place(at: CGPoint(x: bounds.midX, y: y), anchor: .top, proposal: ProposedViewSize(size))
-                y += size.height + lineSpacing
-            }
+            y += rowHeight + lineSpacing
         }
     }
 }

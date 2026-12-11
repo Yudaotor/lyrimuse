@@ -100,7 +100,8 @@ func runListenBrainzRulesTests() {
                 "规则卡: 第一行是卡头「提交规则」(同 Last.fm「Scrobble 规则」)")
     // 页头的待补交:有待补交、正在补交、刚补交完时出现(同 Last.fm 页),只在连着账号时;规则卡里不再有补交(12 章决策 169)。
     let headerControls = sourceBody("private var accountHeaderControls: some View", in: tab)
-    expectEqual(sourceHas(headerControls, "listenBrainzSubmitToggle if Self.listenBrainzBackfillShowsInHeader(shown, listOpen: lbBackfill.listPresented) { listenBrainzPendingControls(shown) }")
+    expectEqual(sourceHas(headerControls, "let pendingShown = Self.listenBrainzBackfillShowsInHeader(shown, listOpen: lbBackfill.listPresented)")
+                && sourceHas(headerControls, "accountHeaderControlsBlock(pending: pendingShown, notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 }) { listenBrainzPendingControls(shown) }")
                 && sourceHas(sourceBody("private var listenBrainzPage: some View", in: tab), ".settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }")
                 && sourceHas(sourceBody("static func listenBrainzBackfillShowsInHeader(", in: tab),
                              "listOpen || shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil")
@@ -184,13 +185,16 @@ func runListenBrainzRulesTests() {
     let rules = sourceBody("private var listenBrainzRulesCard: some View {", in: tab)
     let backfillRow = sourceBody("private func listenBrainzPendingControls(", in: tab)
     expectEqual(sourceHas(headerControls, "case .listenBrainz: if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen {")
+                && sourceHas(sourceBody("private var accountHeaderSubmitToggle: some View", in: tab),
+                             "case .listenBrainz: if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen { listenBrainzSubmitToggle }")
+                && !sourceHas(headerControls, "listenBrainzSubmitToggle")
                 && sourceHas(sourceBody("private var listenBrainzSubmitToggle: some View {", in: tab),
                              "set: { features.listenBrainzSubmit = $0; Task { await features.save() } }"), true,
-                "提交规则: 「提交收听到 ListenBrainz」在页头、连着账号才出现,拨了就存")
+                "提交规则: 「提交收听到 ListenBrainz」在页头第一排「断开…」后面、连着账号才出现,拨了就存")
     let submitNote = sourceBody("private var listenBrainzSubmitNote: String? {", in: tab)
     expectEqual(sourceHas(submitNote, #"!features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，可随时补交") : lbStatus.info != nil ? L10n.t("已暂停：Token 已失效，更换 Token 后自动补发") : nil"#)
                 && sourceCount(tab, "已暂停：Token 已失效，更换 Token 后自动补发") == 1
-                && sourceHas(headerControls, "accountHeaderControlsBlock(notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 })"), true,
+                && sourceHas(headerControls, "notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 })"), true,
                 "提交开关: 开着而引擎报 Token 被拒时开关下面写已暂停和原因(同 Last.fm),关着时写只记本机、可随时补交")
     expectEqual(sourceHas(sourceBody("private var lastfmScrobbleNote: String? {", in: tab),
                           #"if !features.lastfmMirrorScrobble { return L10n.t("收听仅记录在本机，可随时补交") }"#)
