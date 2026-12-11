@@ -290,7 +290,7 @@
 "Scrobble 发送失败，%@ 首待重发#one" = "Scrobbling failed — %@ play waiting to resend";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Scrobbling is paused until the built-in API key is upgraded to Pro";
 "Scrobble 时机" = "Scrobble At";
-"Scrobble 照常，内置 API Key 靠赞助开通 Pro 后自动恢复" = "Scrobbling works as usual, and stats resume automatically once sponsorships get the built-in API key Pro";
+"Scrobble 照常，内置 API Key 靠赞助开通 Pro 后自动恢复" = "Scrobbling continues; stats resume automatically once sponsors fund Pro for the built-in API key";
 "Scrobble 的播放器" = "Players to Scrobble";
 "Scrobble 短于 30 秒的曲目" = "Scrobble Tracks Under 30 Seconds";
 "Scrobble 规则" = "Scrobble Rules";

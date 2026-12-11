@@ -191,10 +191,13 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
             .font(.system(size: 13))
     }
 
+    /// 说明折成多行时按均衡宽度排(`SettingsBalancedLines`),末行不只剩一两个字。
     private var detailText: some View {
-        Text(detail.keepingLastfmTermsTogether)
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
+        SettingsBalancedLines {
+            Text(detail.keepingLastfmTermsTogether)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+        }
     }
 
     private var buttons: some View {

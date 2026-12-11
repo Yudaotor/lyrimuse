@@ -3400,6 +3400,58 @@ func runLastfmTests() {
                                "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))")],
                     [true, true, true, true, true],
                     "只读被拒: 统计、榜单两段顶部同一张 Pro 卡:标题说要 Pro,说明写 Scrobble 照常、内置 key 靠赞助开通后恢复;右边「赞助」强调色玻璃按钮 + 「了解 Last.fm Pro」;没内置 key 的构建只写个人 key 那句、不显示赞助")
+        // 均衡折行:按字宽 1pt、空格 1pt 的贪心折行模拟文字排版,行高 10pt。
+        func greedyLines(_ words: [String], _ width: CGFloat) -> [String] {
+            var lines: [String] = []
+            var cur = ""
+            for w in words {
+                let next = cur.isEmpty ? w : cur + " " + w
+                if CGFloat(next.count) <= width || cur.isEmpty { cur = next } else { lines.append(cur); cur = w }
+            }
+            if !cur.isEmpty { lines.append(cur) }
+            return lines
+        }
+        let balanceWords = "Scrobbling continues; stats resume automatically once sponsors fund Pro for the built-in API key"
+            .split(separator: " ").map(String.init)
+        let balanceNatural = CGFloat(balanceWords.joined(separator: " ").count)
+        var balanceRows: [[Bool]] = []
+        for available in [50, 60, 70, 90, 60.5, 71.25, 89.75] as [CGFloat] {
+            let greedy = greedyLines(balanceWords, available)
+            var calls = 0
+            guard let w = BalancedLineWidth.width(available: available, naturalWidth: balanceNatural, height: {
+                calls += 1
+                return calls > 40 ? 0 : CGFloat(greedyLines(balanceWords, $0).count) * 10
+            }), calls <= 40 else {
+                balanceRows.append([false]); continue
+            }
+            let balanced = greedyLines(balanceWords, w)
+            let lengths = balanced.map(\.count)
+            balanceRows.append([w <= available, balanced.count == greedy.count,
+                                greedyLines(balanceWords, w - 1).count > greedy.count,
+                                (lengths.max() ?? 0) - (lengths.min() ?? 0) <= (lengths.max() ?? 0) / 2,
+                                balanced.last!.split(separator: " ").count >= 2])
+        }
+        expectEqual(balanceRows, Array(repeating: [true, true, true, true, true], count: 7),
+                    "均衡折行: 行数不变、再窄 1pt 就多一行;各行长短接近,末行至少两个词;宽度带小数也在 40 次量高内收住")
+        expectEqual([BalancedLineWidth.width(available: 200, naturalWidth: balanceNatural, height: { _ in 10 }) == nil,
+                     BalancedLineWidth.width(available: .infinity, naturalWidth: balanceNatural, height: { _ in 10 }) == nil,
+                     BalancedLineWidth.width(available: 0, naturalWidth: balanceNatural, height: { _ in 10 }) == nil],
+                    [true, true, true], "均衡折行: 一行放得下、宽度无穷或为 0 时照原样排")
+        var tightCalls = 0
+        let tight = BalancedLineWidth.width(available: 100.5, naturalWidth: 150) {
+            tightCalls += 1
+            return tightCalls > 40 || $0 >= 100.5 ? 10 : 20
+        }
+        expectEqual([tight == 100.5, tightCalls <= 40], [true, true],
+                    "均衡折行: 一点都窄不了(给的宽度带小数)时原样返回,二分不原地打转")
+        let rowLayout = sourceBody("struct LastfmSuggestionRowLayout<Actions: View>: View {", in: suggestionsSource)
+        let balancedLayout = sourceBody("struct SettingsBalancedLines: Layout {", in: sourceText("lyrimuse/Settings/SettingsDesignSystem.swift"))
+        expectEqual([sourceHas(sourceBody("private var detailText: some View", in: rowLayout),
+                               "SettingsBalancedLines { Text(detail.keepingLastfmTermsTogether)"),
+                     sourceHas(balancedLayout, "BalancedLineWidth.width(available: width, naturalWidth: text.sizeThatFits(.unspecified).width)")
+                        && sourceCount(balancedLayout, "balancedWidth(") == 3],
+                    [true, true],
+                    "均衡折行: 账号建议 / Pro 卡的说明走 SettingsBalancedLines,量和放用同一个宽度")
         let useBuiltinRow = sourceBody("struct LastfmReadsUseBuiltinRow: View", in: suggestionsSource)
         expectEqual(sourceHas(useBuiltinRow, #"L10n.t("统计已改用内置 API Key")"#)
                     && sourceHas(useBuiltinRow, #"L10n.t("你的 API Key 未开通 Pro，订阅后自动换回")"#), true,

@@ -2216,6 +2216,29 @@ struct SettingsTrailingAccessoryRow: Layout {
     }
 }
 
+/// 包一段会折行的文字:多行时按行数不变的最窄宽度排(`BalancedLineWidth`),各行长短接近,末行不只剩一两个字;
+/// 一行放得下时照原样排。只包一个子视图,靠左上放。见 12 章决策 174。
+struct SettingsBalancedLines: Layout {
+    private func balancedWidth(_ width: CGFloat?, _ text: LayoutSubview) -> CGFloat? {
+        guard let width else { return nil }
+        return BalancedLineWidth.width(available: width, naturalWidth: text.sizeThatFits(.unspecified).width) {
+            text.sizeThatFits(ProposedViewSize(width: $0, height: nil)).height
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let text = subviews.first else { return .zero }
+        guard let width = balancedWidth(proposal.width, text) else { return text.sizeThatFits(proposal) }
+        return text.sizeThatFits(ProposedViewSize(width: width, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let text = subviews.first else { return }
+        let width = balancedWidth(bounds.width, text) ?? bounds.width
+        text.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: width, height: nil))
+    }
+}
+
 // MARK: - 不画刻度的量化滑杆
 
 /// 滑杆拖动中的节流提交:拖的时候最多每 `interval` 秒真写一次(写设置会连带重排真窗口和编辑台,逐格写会卡,
