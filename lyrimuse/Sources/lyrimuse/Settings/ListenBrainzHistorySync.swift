@@ -849,7 +849,8 @@ final class ListenBrainzHistorySync: ObservableObject {
         debugRebuildTiming = (max(0, confirm), max(0, interval))
     }
 
-    /// `debug/listenbrainz-history?state=…`:当作这种状态来画,只改内存、不发请求;nil(`auto`)交还。
+    /// `debug/listenbrainz-history?state=…`:当作这种状态来画,只改内存、不发请求;nil(`auto`)交还。已同步、重建中两档在本机有一份、
+    /// 被前一档清掉时先把那一份重新发布。
     func setDebugPreview(_ preview: ListenBrainzHistoryPreview?) {
         debugPreview = preview
         guard let preview else {
@@ -896,11 +897,16 @@ final class ListenBrainzHistorySync: ObservableObject {
             phase = .failed
             ready = false
         case .rebuilding:
+            if let s = stored, !ready { publish(s) }
             phase = .paging(page: 5, total: 14)
             rebuilding = ready
         case .done:
             phase = .done
-            if stored == nil { ready = !dailyCounts.isEmpty }
+            if let s = stored {
+                if !ready { publish(s) }
+            } else {
+                ready = !dailyCounts.isEmpty
+            }
         }
         if !ready {
             dailyCounts = [:]

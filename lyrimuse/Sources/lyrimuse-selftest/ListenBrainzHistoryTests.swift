@@ -591,8 +591,9 @@ func runListenBrainzHistoryTests() {
                     "统计段: 没有收听历史卡;统计卡右键重新读取全部收听历史(同步在跑时不能点),设置搜索「收听历史」落在统计卡;进「统计」段照旧起同步")
         expectEqual(sourceHas(sourceBody("var headerStatus: ListenBrainzHistory.HeaderStatus? {", in: sync),
                               "case .exporting, .downloading: stage = .exporting")
-                    && sourceHas(sourceBody("func setDebugPreview(", in: sync), "case .rebuilding: phase = .paging(page: 5, total: 14) rebuilding = ready"), true,
-                    "页头胶囊: 下载并进导出;调试深链能造出重建中(手上有一份时)")
+                    && sourceHas(sourceBody("func setDebugPreview(", in: sync), "case .rebuilding: if let s = stored, !ready { publish(s) } phase = .paging(page: 5, total: 14) rebuilding = ready")
+                    && sourceHas(sourceBody("func setDebugPreview(", in: sync), "case .done: phase = .done if let s = stored { if !ready { publish(s) } } else {"), true,
+                    "页头胶囊: 下载并进导出;调试深链能造出重建中(手上有一份时);先造过没建成的几档再造已同步 / 重建中,本机那一份重新发布")
     }
 
     // ---- 接线契约 ----
