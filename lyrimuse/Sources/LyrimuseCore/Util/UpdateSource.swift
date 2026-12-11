@@ -46,15 +46,17 @@ public enum UpdateSource {
         preference == .auto && !alreadyFellBack
     }
 
-    /// Sparkle 的这个错误是不是「没拿到能用的 appcast」:取不下来(1002)、续检时取不下来(1004)、拿到的不是 appcast
-    /// (1000,镜像或代理回了一张网页)。下载更新包失败(2001)不算:换源也只换 appcast,包地址跟着 appcast 走。
-    /// 错误码见 Sparkle `SUErrors.h`;`sparkleDomain` 由 App 传进来,Core 不链接 Sparkle。
-    public static func isAppcastFetchFailure(_ error: NSError?, sparkleDomain: String) -> Bool {
-        guard let error, error.domain == sparkleDomain else { return false }
+    /// Sparkle 的这个错误是不是「没拿到能用的 appcast」。`appcastLoaded` = 这一轮 Sparkle 已经回调过
+    /// `didFinishLoadingAppcast`:读到之后的错误(下载更新包、验签、安装)都不算,换源也只换 appcast,包地址跟着 appcast 走。
+    /// 没读到时 1000(拿到的不是 appcast,镜像或代理回了一张网页)、1002 / 1004 和 2001 都算:Sparkle 2.9 取 appcast
+    /// 连不上报的就是 2001(`SUAppcastDriver` 的 `downloadDriverDidFailToDownloadFileWithError`),跟下载更新包失败同一个码,
+    /// 只能靠 `appcastLoaded` 分开。错误码见 Sparkle `SUErrors.h`;`sparkleDomain` 由 App 传进来,Core 不链接 Sparkle。
+    public static func isAppcastFetchFailure(_ error: NSError?, sparkleDomain: String, appcastLoaded: Bool) -> Bool {
+        guard let error, !appcastLoaded, error.domain == sparkleDomain else { return false }
         return appcastFetchErrorCodes.contains(error.code)
     }
 
-    public static let appcastFetchErrorCodes: Set<Int> = [1000, 1002, 1004]
+    public static let appcastFetchErrorCodes: Set<Int> = [1000, 1002, 1004, 2001]
 
     /// 心跳里「上次检查读的源」(`TelemetryUpdateStatus.source`):`*_fallback` = 先试的另一个源取 appcast 失败,换到这个源才查成。
     public static func telemetryValue(kind: Kind, fellBack: Bool) -> String {

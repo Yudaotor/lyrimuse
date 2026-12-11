@@ -390,13 +390,22 @@ func runUpdateChannelTests() {
                      UpdateSource.shouldFallBack(.mirror, alreadyFellBack: false), UpdateSource.shouldFallBack(.github, alreadyFellBack: false)],
                     [true, false, false, false], "换源: 只有自动档换,每次检查最多换一次")
         let domain = "SUSparkleErrorDomain"
-        func fetchFailed(_ code: Int, _ d: String = "SUSparkleErrorDomain") -> Bool {
-            UpdateSource.isAppcastFetchFailure(NSError(domain: d, code: code), sparkleDomain: domain)
+        func fetchFailed(_ code: Int, _ d: String = "SUSparkleErrorDomain", loaded: Bool = false) -> Bool {
+            UpdateSource.isAppcastFetchFailure(NSError(domain: d, code: code), sparkleDomain: domain, appcastLoaded: loaded)
         }
         expectEqual([fetchFailed(1000), fetchFailed(1002), fetchFailed(1004), fetchFailed(2001), fetchFailed(1001), fetchFailed(3001),
-                     fetchFailed(1002, NSURLErrorDomain), UpdateSource.isAppcastFetchFailure(nil, sparkleDomain: domain)],
-                    [true, true, true, false, false, false, false, false],
-                    "换源: 取不下 appcast、拿到的不是 appcast 才换;下载包失败、没有新版、验签失败、别的域不换")
+                     fetchFailed(1002, NSURLErrorDomain), UpdateSource.isAppcastFetchFailure(nil, sparkleDomain: domain, appcastLoaded: false)],
+                    [true, true, true, true, false, false, false, false],
+                    "换源: 这一轮没读到 appcast 时取不下(Sparkle 2.9 连不上报 2001)、拿到的不是 appcast 才换;没有新版、验签失败、别的域不换")
+        expectEqual([fetchFailed(2001, loaded: true), fetchFailed(1002, loaded: true), fetchFailed(1000, loaded: true)],
+                    [false, false, false], "换源: 读到 appcast 之后的错误(下载更新包失败)不换,包地址跟着 appcast 走")
+        let sparkleSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/Settings/SparkleUpdaterManager.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sparkleSource, "func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) { emit(.appcastLoaded) }")
+                        && sourceHas(sparkleSource, "case .appcastLoaded: appcastLoadedThisCycle = true")
+                        && sourceHas(sourceBody("private func resetSourceForNextCheck()", in: sparkleSource), "appcastLoadedThisCycle = false")
+                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "appcastLoadedThisCycle = false"),
+                    true, "换源(契约): 读到 appcast 时记下,新一轮检查和换源重查前清掉")
         expectEqual([UpdateSource.mirrorAppcastURL(beta: false).absoluteString, UpdateSource.mirrorAppcastURL(beta: true).absoluteString],
                     ["https://dl.yudaotor.me/lyrimuse/latest/appcast.xml", "https://dl.yudaotor.me/lyrimuse/beta/appcast.xml"],
                     "地址: 镜像上正式版、测试版各一份固定地址")

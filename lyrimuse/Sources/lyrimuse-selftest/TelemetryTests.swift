@@ -2205,7 +2205,9 @@ func runTelemetryTests() {
                     ["1-3d", "1-3d", "none"], "待装: 比现在新的测试版算;版本号认不出时不同就算;比正式版旧的测试版不算")
 
         let domain = "SUSparkleErrorDomain", reasonKey = "SPUNoUpdateFoundReason"
-        func result(_ error: NSError?) -> String? { U.checkResult(error: error, sparkleDomain: domain, noUpdateReasonKey: reasonKey) }
+        func result(_ error: NSError?, appcastLoaded: Bool = true) -> String? {
+            U.checkResult(error: error, sparkleDomain: domain, noUpdateReasonKey: reasonKey, appcastLoaded: appcastLoaded)
+        }
         func sparkle(_ code: Int, _ info: [String: Any] = [:]) -> NSError { NSError(domain: domain, code: code, userInfo: info) }
         let urlError = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
         expectEqual([result(nil), result(sparkle(1001)), result(sparkle(1001, [reasonKey: NSNumber(value: 1)])),
@@ -2218,6 +2220,10 @@ func runTelemetryTests() {
                      result(sparkle(3000, [NSUnderlyingErrorKey: urlError]))],
                     ["error_download", "error_download", "error_network", "error_network"],
                     "检查结果: 下载失败单列;别的环节下层是网络错误的算网络")
+        expectEqual([result(sparkle(2001, [NSUnderlyingErrorKey: urlError]), appcastLoaded: false), result(sparkle(2001), appcastLoaded: false),
+                     result(sparkle(1001), appcastLoaded: false), result(sparkle(3001), appcastLoaded: false)],
+                    ["error_appcast", "error_appcast", "up_to_date", "error_signature"],
+                    "检查结果: 这一轮还没读到 appcast 时的 2001 是取 appcast 连不上(Sparkle 2.9 跟下载包失败同一个码),别的码不受影响")
         expectEqual([result(sparkle(3001)), result(sparkle(3002)), result(sparkle(1)), result(sparkle(2))],
                     ["error_signature", "error_signature", "error_signature", "error_signature"], "检查结果: 签名、校验算签名")
         expectEqual([result(sparkle(1003)), result(sparkle(4005)), result(sparkle(4012)), result(sparkle(4007))],
@@ -2277,7 +2283,7 @@ func runTelemetryTests() {
         let updater = sourceText("lyrimuse/Settings/SparkleUpdaterManager.swift")
         expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
                               "update: SparkleUpdaterManager.shared.telemetryStatus())")
-                        && sourceHas(updater, "recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain,")
+                        && sourceHas(updater, "recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain, noUpdateReasonKey: SPUNoUpdateFoundReasonKey, appcastLoaded: appcastLoadedThisCycle))")
                         && sourceHas(updater, "emit(.cycleFinished(error: error.map { $0 as NSError }))")
                         && sourceHas(sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: updater),
                                   "case .found(let version): // 已下好的那版被攥着时这一轮不结束(等答复),在这里先记「有新版」。 recordCheckResult(TelemetryUpdateStatus.available, version: version)"),

@@ -550,6 +550,7 @@ final class SparkleUpdaterManager: ObservableObject {
                 "primary": UpdateSource.primary(preference, regionCode: regionCode).rawValue,
                 "active": activeSource.rawValue,
                 "fellBack": fellBackThisCheck,
+                "appcastLoaded": appcastLoadedThisCycle,
                 "retryPending": fallbackRetry != nil,
                 "feedURL": currentFeedURLString() ?? NSNull(),
                 "lastCheckSource": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckSource) ?? NSNull(),
@@ -842,6 +843,9 @@ final class SparkleUpdaterManager: ObservableObject {
     private var activeSource: UpdateSource.Kind = .github
     /// 这一次检查已经换过一次源。
     private var fellBackThisCheck = false
+    /// 这一轮 Sparkle 已经读到 appcast(`didFinishLoadingAppcast`)。之后的错误是下载、验签或安装,不换源;
+    /// Sparkle 取 appcast 连不上和下载更新包失败报同一个码,只能靠它分开(Core `UpdateSource.isAppcastFetchFailure`)。
+    private var appcastLoadedThisCycle = false
     /// 取 appcast 失败、要换源重查:页面发起的记下意图(`.none` = 周期检查),一轮结束时据此再发一次。
     private var fallbackRetry: PageIntent?
     /// `debug/update-source?fail=`:这个源的 appcast 换成取不到的地址。
@@ -857,6 +861,7 @@ final class SparkleUpdaterManager: ObservableObject {
     private func resetSourceForNextCheck() {
         activeSource = UpdateSource.primary(AppSettings.shared.updateSource, regionCode: regionCode)
         fellBackThisCheck = false
+        appcastLoadedThisCycle = false
     }
 
     /// Sparkle 这一刻该读的 appcast;nil = Info.plist 的默认地址(GitHub 上最新正式版)。
@@ -879,7 +884,7 @@ final class SparkleUpdaterManager: ObservableObject {
 
     /// 这个错误要不要换另一个源立刻再查一次。
     private func fallbackApplies(_ error: NSError?) -> Bool {
-        UpdateSource.isAppcastFetchFailure(error, sparkleDomain: SUSparkleErrorDomain)
+        UpdateSource.isAppcastFetchFailure(error, sparkleDomain: SUSparkleErrorDomain, appcastLoaded: appcastLoadedThisCycle)
             && UpdateSource.shouldFallBack(AppSettings.shared.updateSource, alreadyFellBack: fellBackThisCheck)
     }
 
@@ -890,6 +895,7 @@ final class SparkleUpdaterManager: ObservableObject {
         let failed = activeSource
         activeSource = failed.other
         fellBackThisCheck = true
+        appcastLoadedThisCycle = false
         logger.notice("appcast from \(failed.rawValue, privacy: .public) failed (\(error?.code ?? 0, privacy: .public)), checking \(self.activeSource.rawValue, privacy: .public) instead")
         let generation = checkGeneration
         DispatchQueue.main.async { [weak self] in
@@ -1070,13 +1076,16 @@ final class SparkleUpdaterManager: ObservableObject {
                 return
             }
             recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain,
-                                                                noUpdateReasonKey: SPUNoUpdateFoundReasonKey))
+                                                                noUpdateReasonKey: SPUNoUpdateFoundReasonKey,
+                                                                appcastLoaded: appcastLoadedThisCycle))
             resetSourceForNextCheck()
             // 「软件更新」页的「上次检查」读的是 Sparkle 那份(lastUpdateCheckDate),不会自己发变化:一轮跑完让页面重读。
             objectWillChange.send()
             if needsGitHubBetaFeed {
                 Task { await refreshBetaFeed(force: false) }
             }
+        case .appcastLoaded:
+            appcastLoadedThisCycle = true
         case .scheduled(let delay):
             // 周期检查一天一次,地址只在一轮跑完后刷新的话,测试版发布后第一次周期检查拿的还是上一份 appcast,要晚一轮
             // 才看得到。在 Sparkle 排定的那一刻之前先按 TTL 刷一遍,它来问 feedURLString 时拿到的是新的。
@@ -1247,6 +1256,7 @@ private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
         case willInstall
         case cycleFinished(error: NSError?)
         case scheduled(delay: TimeInterval)
+        case appcastLoaded
     }
 
     var onEvent: (@MainActor (Event) -> Void)?
@@ -1258,6 +1268,10 @@ private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
 
     private func emit(_ event: Event) {
         MainActor.assumeIsolated { onEvent?(event) }
+    }
+
+    func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
+        emit(.appcastLoaded)
     }
 
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {

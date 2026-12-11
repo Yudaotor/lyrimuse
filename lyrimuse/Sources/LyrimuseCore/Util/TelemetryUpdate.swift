@@ -85,9 +85,9 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
     /// Sparkle 一轮检查结束(`didFinishUpdateCycle`)时的 error → 记下的结果;nil = 这一轮不记(用户取消)。
     /// `sparkleDomain` / `noUpdateReasonKey` 由 App 传 Sparkle 的常量进来,Core 不链接 Sparkle。
     /// 错误码见 Sparkle `SUErrors.h`:1001 没有新版(带 `SPUNoUpdateFoundReason`,3 = 系统太旧);1000 / 1002 / 1004 取 appcast
-    /// (`UpdateSource.appcastFetchErrorCodes`);2001 下载;1 / 2 / 3001 / 3002 签名与校验;1003(从磁盘映像运行)和 4000 段安装;
-    /// 其余的下层错误链里有 NSURLErrorDomain 的算网络。
-    public static func checkResult(error: NSError?, sparkleDomain: String, noUpdateReasonKey: String) -> String? {
+    /// (`UpdateSource.appcastFetchErrorCodes`);2001 在这一轮读到 appcast(`appcastLoaded`)之后是下载更新包,之前是取 appcast;
+    /// 1 / 2 / 3001 / 3002 签名与校验;1003(从磁盘映像运行)和 4000 段安装;其余的下层错误链里有 NSURLErrorDomain 的算网络。
+    public static func checkResult(error: NSError?, sparkleDomain: String, noUpdateReasonKey: String, appcastLoaded: Bool) -> String? {
         guard let error else { return available }
         if error.domain == NSCocoaErrorDomain, error.code == NSUserCancelledError { return nil }
         if error.domain == sparkleDomain {
@@ -97,7 +97,7 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
                 return reason == 3 ? osTooOld : upToDate
             case 1, 2, 3001, 3002: return errorSignature
             case 1003, 4000..<5000: return errorInstall
-            case 2001: return errorDownload
+            case 2001: return appcastLoaded ? errorDownload : errorAppcast
             case let code where UpdateSource.appcastFetchErrorCodes.contains(code): return errorAppcast
             default: break
             }
