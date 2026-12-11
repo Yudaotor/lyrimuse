@@ -66,6 +66,8 @@ public enum ListenImportRules {
     public static let fileExtensions = ["json", "csv"]
     /// 用户点「停止」时引擎报的中断原因。
     public static let cancelledReason = "cancelled"
+    /// ListenBrainz 上这段时间的收听翻页读不完时引擎报的中断原因(重跑一轮也读不完)。跟 listenimportfile.go 同步改。
+    public static let historyTooLongReason = "listenbrainz history too long"
 
     /// 判据依次:正在补交、补交的结果、正在预览、预览没跑成、预览结果。
     public static func rowState(previewing: Bool, readCount: Int, preview: ListenImportPreview?, previewFailed: Bool, running: Bool,
@@ -91,9 +93,15 @@ public enum ListenImportRules {
     }
 
     /// 补交被停下或中断、还有剩下的:给「继续」(重跑一轮;交过的由台账和 ListenBrainz 上的同一秒排除)。
+    /// 读 ListenBrainz 时就停下的,引擎还没算出剩几条,同样给;读不完历史的不给。
     public static func canResume(_ state: ListenImportRowState) -> Bool {
-        guard case let .finished(run) = state else { return false }
-        return run.remaining > 0 && !(run.aborted ?? "").isEmpty
+        guard case let .finished(run) = state, !(run.aborted ?? "").isEmpty else { return false }
+        return run.remaining > 0 || (stoppedBeforeSending(run) && run.aborted != historyTooLongReason)
+    }
+
+    /// 中断在读 ListenBrainz 这一步,一条都还没交(四个数全是 0)。
+    public static func stoppedBeforeSending(_ run: ListenSyncRunResult) -> Bool {
+        !(run.aborted ?? "").isEmpty && run.accepted == 0 && run.rejected == 0 && run.unknown == 0 && run.remaining == 0
     }
 
     /// 是不是用户点了停止。

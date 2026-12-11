@@ -44,9 +44,24 @@ func runListenImportTests(tab: String, syncRow: String, app: (String) -> String)
     expectEqual(ListenImportRules.canResume(.finished(ListenSyncRunResult(accepted: 3, remaining: 2)))
                 || ListenImportRules.canResume(.finished(ListenSyncRunResult(accepted: 3, aborted: "x"))), false,
                 "导入: 没中断、或中断时已没有剩下的不给「继续」")
+    let readFailed = ListenSyncRunResult(aborted: "listenbrainz unavailable")
+    expectEqual(ListenImportRules.canResume(.finished(readFailed))
+                && ListenImportRules.canResume(.finished(ListenSyncRunResult(aborted: ListenImportRules.cancelledReason)))
+                && ListenImportRules.stoppedBeforeSending(readFailed), true,
+                "导入: 读 ListenBrainz 时就中断或停下(还没算出剩几条)也给「继续」")
+    expectEqual(ListenImportRules.canResume(.finished(ListenSyncRunResult(aborted: ListenImportRules.historyTooLongReason))), false,
+                "导入: 读不完历史的重跑也读不完,不给「继续」")
+    let engineDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse-engine")
+    let importGo = (try? String(contentsOf: engineDir.appendingPathComponent("listenimportfile.go"), encoding: .utf8)) ?? ""
+    expectEqual(sourceBytes(importGo, contain: "out.AbortedReason = \"\(ListenImportRules.historyTooLongReason)\""), true,
+                "导入: 「读不完历史」的原因串跟引擎一致")
 
     // ---- 接线 ----
     let row = app("lyrimuse/Settings/ListenImportRow.swift")
+    expectEqual(sourceHas(sourceBody("private func resultText(", in: row),
+                          "var parts: [String] = []\nif !ListenImportRules.stoppedBeforeSending(run) {"), true,
+                "结果: 读 ListenBrainz 时就中断的不写「已补交 0 次收听」")
     let service = app("lyrimuse/Settings/ListenImportService.swift")
     expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
                           "ListenSyncRow(direction: .lastfmToListenBrainz)\n}\nCardDivider()\nListenImportRow()\n}"), true,

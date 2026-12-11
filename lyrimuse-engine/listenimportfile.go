@@ -407,6 +407,7 @@ func runListenImportFile(ctx context.Context, t listenSyncTarget, o listenSyncOp
 		out.AbortedReason = listenImportAbortReason(ctx, errors.New("listenbrainz unavailable"))
 		return out
 	case !complete:
+		// 原因串跟 App 的 ListenImportRules.historyTooLongReason 同步改。
 		out.AbortedReason = "listenbrainz history too long"
 		return out
 	}

@@ -97,7 +97,10 @@ struct ListenImportRow: View {
     }
 
     private func resultText(_ run: ListenSyncRunResult) -> String {
-        var parts = [String(format: L10n.plural("已补交 %@ 次收听", count: run.accepted), run.accepted.formatted())]
+        var parts: [String] = []
+        if !ListenImportRules.stoppedBeforeSending(run) {
+            parts.append(String(format: L10n.plural("已补交 %@ 次收听", count: run.accepted), run.accepted.formatted()))
+        }
         if run.rejected > 0 {
             parts.append(String(format: L10n.plural("%@ 次被 ListenBrainz 拒收", count: run.rejected), run.rejected.formatted()))
         }
