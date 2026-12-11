@@ -1,8 +1,10 @@
 import Foundation
 
-/// 软件更新的现状(心跳功能快照里的 `update`):两个开关、已下好的更新等了多久、上次检查的结果、App 放在哪、这次运行了多久。
+/// 软件更新的现状(心跳功能快照里的 `update`):两个开关、已下好的更新等了多久、上次检查的结果、App 放在哪、这次运行了多久、
+/// 更新源设的哪一档、上次检查读的哪个源。
 /// 只发开关和分档,不发路径、版本号以外的任何东西。各档名单跟 Worker(telemetry-worker/src/index.js 的 `UPDATE_PENDING`
-/// `UPDATE_LAST_CHECK` `UPDATE_LOCATIONS` `UPDATE_UPTIME`)逐字一致,selftest telemetry 组核对。见 14 章决策 257。
+/// `UPDATE_LAST_CHECK` `UPDATE_LOCATIONS` `UPDATE_UPTIME` `UPDATE_SOURCES` `UPDATE_SOURCE_SETTINGS`)逐字一致,selftest telemetry 组核对。
+/// 见 14 章决策 257、15 章决策 167。
 public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
     /// Sparkle「自动检查更新」。
     public var autoCheck: Bool
@@ -16,18 +18,26 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
     public var location: String
     /// 这次运行了多久(墙钟,含睡眠),`uptimeBuckets` 之一。
     public var uptime: String
+    /// 上次检查读的源,`sources` 之一。
+    public var source: String
+    /// 「更新源」设的哪一档,`sourceSettings` 之一。
+    public var sourceSetting: String
 
-    public init(autoCheck: Bool, autoDownload: Bool, pending: String, lastCheck: String, location: String, uptime: String) {
+    public init(autoCheck: Bool, autoDownload: Bool, pending: String, lastCheck: String, location: String, uptime: String,
+                source: String = noSource, sourceSetting: String = UpdateSource.Preference.auto.rawValue) {
         self.autoCheck = autoCheck
         self.autoDownload = autoDownload
         self.pending = Self.pendingBuckets.contains(pending) ? pending : Self.noPending
         self.lastCheck = Self.lastCheckResults.contains(lastCheck) ? lastCheck : Self.unknown
         self.location = Self.locations.contains(location) ? location : Self.otherLocation
         self.uptime = Self.uptimeBuckets.contains(uptime) ? uptime : Self.uptimeBuckets[0]
+        self.source = Self.sources.contains(source) ? source : Self.noSource
+        self.sourceSetting = Self.sourceSettings.contains(sourceSetting) ? sourceSetting : UpdateSource.Preference.auto.rawValue
     }
 
     enum CodingKeys: String, CodingKey {
         case autoCheck = "auto_check", autoDownload = "auto_download", pending, lastCheck = "last_check", location, uptime
+        case source, sourceSetting = "source_setting"
     }
 
     // MARK: - 已下好待装
@@ -60,16 +70,23 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
     /// 没有能装的新版:appcast 里最新那版要求的系统比这台高。
     public static let osTooOld = "os_too_old"
     public static let available = "available"
+    /// 没拿到能用的 appcast(取不下来,或拿到的不是 appcast);换过源的是两个源都没拿到。
+    public static let errorAppcast = "error_appcast"
+    /// 更新包没下下来。
+    public static let errorDownload = "error_download"
+    /// 别的环节出错、下层是网络错误。
     public static let errorNetwork = "error_network"
     public static let errorSignature = "error_signature"
     public static let errorInstall = "error_install"
     public static let errorOther = "error_other"
-    public static let lastCheckResults = [never, unknown, upToDate, osTooOld, available, errorNetwork, errorSignature, errorInstall, errorOther]
+    public static let lastCheckResults = [never, unknown, upToDate, osTooOld, available, errorNetwork, errorSignature, errorInstall, errorOther,
+                                          errorAppcast, errorDownload]
 
     /// Sparkle 一轮检查结束(`didFinishUpdateCycle`)时的 error → 记下的结果;nil = 这一轮不记(用户取消)。
     /// `sparkleDomain` / `noUpdateReasonKey` 由 App 传 Sparkle 的常量进来,Core 不链接 Sparkle。
-    /// 错误码见 Sparkle `SUErrors.h`:1001 没有新版(带 `SPUNoUpdateFoundReason`,3 = 系统太旧);1002 / 1004 / 2001 取 appcast、
-    /// 下载失败;1 / 2 / 3001 / 3002 签名与校验;1003(从磁盘映像运行)和 4000 段安装;下层错误链里有 NSURLErrorDomain 的一律算网络。
+    /// 错误码见 Sparkle `SUErrors.h`:1001 没有新版(带 `SPUNoUpdateFoundReason`,3 = 系统太旧);1000 / 1002 / 1004 取 appcast
+    /// (`UpdateSource.appcastFetchErrorCodes`);2001 下载;1 / 2 / 3001 / 3002 签名与校验;1003(从磁盘映像运行)和 4000 段安装;
+    /// 其余的下层错误链里有 NSURLErrorDomain 的算网络。
     public static func checkResult(error: NSError?, sparkleDomain: String, noUpdateReasonKey: String) -> String? {
         guard let error else { return available }
         if error.domain == NSCocoaErrorDomain, error.code == NSUserCancelledError { return nil }
@@ -80,7 +97,8 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
                 return reason == 3 ? osTooOld : upToDate
             case 1, 2, 3001, 3002: return errorSignature
             case 1003, 4000..<5000: return errorInstall
-            case 1002, 1004, 2001: return errorNetwork
+            case 2001: return errorDownload
+            case let code where UpdateSource.appcastFetchErrorCodes.contains(code): return errorAppcast
             default: break
             }
         }
@@ -116,6 +134,15 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
         guard let found = ReleaseVersion(tag: availableVersion), let current = ReleaseVersion(tag: currentVersion) else { return false }
         return !(current < found)
     }
+
+    // MARK: - 更新源
+
+    /// 还没记下过读的哪个源(没查过,或记下之前那一版查的)。
+    public static let noSource = "none"
+    public static let sources = [noSource, UpdateSource.Kind.mirror.rawValue, UpdateSource.Kind.github.rawValue,
+                                 UpdateSource.telemetryValue(kind: .mirror, fellBack: true),
+                                 UpdateSource.telemetryValue(kind: .github, fellBack: true)]
+    public static let sourceSettings = UpdateSource.Preference.allCases.map(\.rawValue)
 
     // MARK: - App 放在哪
 

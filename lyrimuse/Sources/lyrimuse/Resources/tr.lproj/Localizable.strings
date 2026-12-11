@@ -968,6 +968,7 @@
 "固定在 Dock 上方正中，无法拖动" = "Dock’un üstünde ortaya sabitlenir, sürüklenemez";
 "固定在菜单栏下方正中，无法拖动" = "Menü çubuğunun altında ortaya sabitlenir, sürüklenemez";
 "固定：所有歌曲使用设定的宽度\n自适应：按每首歌曲的歌词确定宽度，不超过设定宽度" = "Sabit: her parça ayarlanan genişliği kullanır\nUyarlanabilir: her parçanın genişliği şarkı sözlerine göre belirlenir, ayarlanan genişliği aşmaz";
+"国内镜像" = "Çin Yansısı";
 "图标动画" = "Simge Animasyonu";
 "图标大小" = "Simge Boyutu";
 "图标换成专辑封面" = "Simge Yerine Kapak";
@@ -1641,6 +1642,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Bu simgeyi menü çubuğunda istediğiniz yere taşımak için ⌘ tuşunu basılı tutup sürükleyin";
 "按住歌词即可拖动位置" = "Taşımak için şarkı sözlerini basılı tutun";
 "按你写的模板，以纯文本推送" = "Şablonunuz kullanılır, düz metin olarak gönderilir";
+"按地区选择，连不上时换另一个" = "Bölgeye göre seçilir; erişilemezse diğerine geçer";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Çaların bildirdiği süreye uyan kullanılabilir aday yok; bu, süreye bakılmadan bulundu: başka bir sürüm olabilir ya da çaların bildirdiği süre yanlış olabilir";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Çalardan gelen sese göre hareket eder; Lyrimuse’un sistem sesini kaydetmesine izin vermeniz gerekir. Yalnızca ses düzeyi okunur, ses kaydedilmez";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "En çok dinlenen %1$@ sanatçıya göre (bu dönemdeki dinlemelerin %2$@ kadarı)";
@@ -2034,6 +2036,7 @@
 "更新失败" = "Güncelleme başarısız oldu";
 "更新时间 新→旧" = "Güncellenme Yeni→Eski";
 "更新时间 旧→新" = "Güncellenme Eski→Yeni";
+"更新源" = "Güncelleme Kaynağı";
 "更新设置" = "Güncelleme Ayarları";
 "更早的记录尚未加载，这些行暂不编号" = "Daha eski dinlemeler henüz yüklenmedi, bu satırlar numaralandırılmadı";
 "更高的请求频率" = "Daha yüksek istek hızı";
@@ -2667,6 +2670,7 @@
 "监视文件夹不能是歌词文件夹，也不能包含它或在它里面" = "İzlenen klasör, şarkı sözü klasörünün kendisi olamaz, onu içeremez veya onun içinde olamaz";
 "监视文件夹与歌词文件夹重叠，已暂停自动导入" = "İzlenen klasör şarkı sözü klasörüyle çakışıyor, otomatik içe aktarma duraklatıldı";
 "监视的文件夹已不存在" = "İzlenen klasör artık yok";
+"直接从 GitHub 获取更新" = "Güncellemeleri doğrudan GitHub'dan al";
 "直连失败时，经下方代理服务器重试" = "Doğrudan bağlantı başarısız olursa aşağıdaki vekil sunucu üzerinden yeniden dener";
 "直连失败时，经系统代理或本机检测到的代理重试" = "Doğrudan bağlantı başarısız olursa sistem vekil sunucusu veya bu Mac’te algılanan bir vekil sunucu üzerinden yeniden dener";
 "相邻短句可容纳于一行时合并显示" = "Bitişik kısa satırlar tek satıra sığıyorsa birleştirilir";
@@ -3290,6 +3294,7 @@
 "退出时安装" = "Çıkarken Yükle";
 "退出码 %@" = "çıkış kodu %@";
 "退出迷你尺寸" = "Mini Boyuttan Çık";
+"适合访问 GitHub 较慢的网络" = "GitHub'ın yavaş olduğu ağlar için";
 "选中的候选" = "Seçili Aday";
 "选定之后" = "Seçildikten Sonra";
 "选择" = "Seç";

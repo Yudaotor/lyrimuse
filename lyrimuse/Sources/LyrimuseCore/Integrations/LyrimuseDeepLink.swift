@@ -37,6 +37,7 @@ import LyrimuseCoreLyrics
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
+///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 让某个源的 appcast 取不到 / 当作在某个地区(见 `UpdateSourceDebug`)
 ///
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
 /// `background=1`:窗口摆出来,但不激活 App、不抢键盘焦点(`wantsBackground(_:)`)。窗口仍在用户屏幕上。
@@ -107,6 +108,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
 
     public enum FakeInstall: String, Equatable, Sendable {
         case reply, immediate, fail, off
+    }
+
+    /// `debug/update-source` 的几种动作(15 章决策 167)。
+    public enum UpdateSourceDebug: Equatable, Sendable {
+        /// `set=auto|mirror|github`:改「更新源」那一档,跟设置页同一个偏好。
+        case set(UpdateSource.Preference)
+        /// `fail=mirror|github`:这个源的 appcast 换成取不到的地址;`fail=off` 收掉。只在内存里。
+        case fail(UpdateSource.Kind?)
+        /// `region=<两位字母>`:自动档当作系统地区是这个;`region=off` 回到系统的。只在内存里。
+        case region(String?)
     }
 
     /// 本机验证用的命令(`lyrimuse://debug/…`)。只给开发机上的验证脚本用,发布出去的 App 默认不认(见 `DebugDeepLinks`)。
@@ -550,6 +561,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case fullScreenHide(overlay: Bool?, notch: Bool?, mini: Bool?)
         /// 已下好待装的更新(15 章决策 137),一条链接做一件事,见 `UpdateAutoInstallDebug`。
         case updateAutoInstall(UpdateAutoInstallDebug)
+        /// 更新源(`debug/update-source`),一条链接做一件事,见 `UpdateSourceDebug`。
+        case updateSource(UpdateSourceDebug)
         /// 悬浮歌词、菜单栏的「无歌词时显示歌名」,跟设置页走同两个设置(`debug/no-lyrics-title?overlay=0|1&menubar=0|1`,
         /// 至少带一个)。
         case noLyricsTitle(overlay: Bool?, menuBar: Bool?)
@@ -1633,6 +1646,27 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                       raw.unicodeScalars.allSatisfy({ $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "." || $0 == "-") })
                 else { return nil }
                 self = .debug(.updateAutoInstall(.notifyAvailable(version: raw)))
+            } else {
+                return nil
+            }
+        case ("debug", "/update-source"):
+            if let raw = value("set") {
+                guard let preference = UpdateSource.Preference(rawValue: raw.lowercased()) else { return nil }
+                self = .debug(.updateSource(.set(preference)))
+            } else if let raw = value("fail")?.lowercased() {
+                if raw == "off" {
+                    self = .debug(.updateSource(.fail(nil)))
+                } else {
+                    guard let kind = UpdateSource.Kind(rawValue: raw) else { return nil }
+                    self = .debug(.updateSource(.fail(kind)))
+                }
+            } else if let raw = value("region") {
+                if raw.lowercased() == "off" {
+                    self = .debug(.updateSource(.region(nil)))
+                } else {
+                    guard raw.count == 2, raw.unicodeScalars.allSatisfy({ $0.isASCII && CharacterSet.letters.contains($0) }) else { return nil }
+                    self = .debug(.updateSource(.region(raw.uppercased())))
+                }
             } else {
                 return nil
             }
@@ -2728,6 +2762,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 case .install: components.queryItems = [URLQueryItem(name: "install", value: "1")]
                 case let .fakeInstall(fake): components.queryItems = [URLQueryItem(name: "fake-install", value: fake.rawValue)]
                 case let .notifyAvailable(version): components.queryItems = [URLQueryItem(name: "notify-available", value: version)]
+                }
+            case let .updateSource(action):
+                components.path = "/update-source"
+                switch action {
+                case let .set(preference): components.queryItems = [URLQueryItem(name: "set", value: preference.rawValue)]
+                case let .fail(kind): components.queryItems = [URLQueryItem(name: "fail", value: kind?.rawValue ?? "off")]
+                case let .region(code): components.queryItems = [URLQueryItem(name: "region", value: code ?? "off")]
                 }
             case let .noLyricsTitle(overlay, menuBar):
                 components.path = "/no-lyrics-title"

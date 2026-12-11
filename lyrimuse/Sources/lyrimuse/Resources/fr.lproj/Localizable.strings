@@ -1035,6 +1035,7 @@
 "固定在 Dock 上方正中，无法拖动" = "Fixé au centre au-dessus du Dock ; non déplaçable";
 "固定在菜单栏下方正中，无法拖动" = "Fixé au centre sous la barre des menus ; non déplaçable";
 "固定：所有歌曲使用设定的宽度\n自适应：按每首歌曲的歌词确定宽度，不超过设定宽度" = "Fixe : tous les morceaux utilisent la largeur définie\nAdaptative : chaque morceau prend une largeur selon ses paroles, sans dépasser la largeur définie";
+"国内镜像" = "Miroir en Chine";
 "图标动画" = "Animer l’icône";
 "图标大小" = "Taille de l’icône";
 "图标换成专辑封面" = "Illustration comme icône";
@@ -1734,6 +1735,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Maintenez ⌘ et faites glisser cette icône pour la placer n’importe où dans la barre des menus";
 "按住歌词即可拖动位置" = "Maintenez le clic sur les paroles pour les déplacer";
 "按你写的模板，以纯文本推送" = "Utilise votre modèle, envoyé en texte brut";
+"按地区选择，连不上时换另一个" = "Selon la région ; bascule sur l'autre en cas d'échec";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Aucun résultat utilisable ne correspondait à la durée indiquée par le lecteur, celui-ci a donc été trouvé sans en tenir compte : autre version possible, ou durée du lecteur erronée";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Suit le son du lecteur et nécessite l’autorisation d’enregistrer l’audio du système ; seul le volume est lu, aucun son n’est enregistré";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Selon vos %1$@ artistes les plus écoutés, %2$@ de vos écoutes sur la période";
@@ -2133,6 +2135,7 @@
 "更新失败" = "Échec de la mise à jour";
 "更新时间 新→旧" = "Mis à jour : récent→ancien";
 "更新时间 旧→新" = "Mis à jour : ancien→récent";
+"更新源" = "Source des mises à jour";
 "更新设置" = "Réglages de mise à jour";
 "更早的记录尚未加载，这些行暂不编号" = "Les écoutes plus anciennes ne sont pas encore chargées, ces lignes ne sont donc pas numérotées";
 "更高的请求频率" = "Fréquence des requêtes plus élevée";
@@ -2775,6 +2778,7 @@
 "监视文件夹不能是歌词文件夹，也不能包含它或在它里面" = "Le dossier surveillé ne peut pas être le dossier des paroles, le contenir ni s’y trouver";
 "监视文件夹与歌词文件夹重叠，已暂停自动导入" = "Le dossier surveillé chevauche le dossier des paroles : l’importation automatique est en pause";
 "监视的文件夹已不存在" = "Le dossier surveillé n’existe plus";
+"直接从 GitHub 获取更新" = "Récupérer les mises à jour directement sur GitHub";
 "直连失败时，经下方代理服务器重试" = "Si la connexion directe échoue, réessayer via le serveur proxy ci-dessous";
 "直连失败时，经系统代理或本机检测到的代理重试" = "Si la connexion directe échoue, réessayer via le proxy du système ou un proxy détecté sur ce Mac";
 "相邻短句可容纳于一行时合并显示" = "Les lignes courtes voisines sont fusionnées si elles tiennent sur une ligne";
@@ -3408,6 +3412,7 @@
 "退出时安装" = "Installer en quittant";
 "退出码 %@" = "code de sortie %@";
 "退出迷你尺寸" = "Quitter la taille mini";
+"适合访问 GitHub 较慢的网络" = "Pour les réseaux où GitHub est lent";
 "选中的候选" = "Résultat sélectionné";
 "选定之后" = "Après le choix";
 "选择" = "Choisir";

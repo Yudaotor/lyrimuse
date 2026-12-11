@@ -360,6 +360,16 @@ func runDeepLinkTests() {
                     [.debug(.updateAutoInstall(.notifyAvailable(version: "1.0.0"))),
                      .debug(.updateAutoInstall(.notifyAvailable(version: "1.2.0-beta.1"))), nil, nil, nil],
                     "debug: 发一条「有新版本」通知,版本只认字母数字点和连字符、不空、不超 40 个字符")
+        expectEqual([link("lyrimuse://debug/update-source?set=Mirror"), link("lyrimuse://debug/update-source?fail=github"),
+                     link("lyrimuse://debug/update-source?fail=OFF"), link("lyrimuse://debug/update-source?region=cn"),
+                     link("lyrimuse://debug/update-source?region=off")],
+                    [.debug(.updateSource(.set(.mirror))), .debug(.updateSource(.fail(.github))), .debug(.updateSource(.fail(nil))),
+                     .debug(.updateSource(.region("CN"))), .debug(.updateSource(.region(nil)))],
+                    "debug: 更新源改一档 / 让某个源取不到 / 当作在某个地区,大小写不敏感,地区码转大写")
+        expectEqual([link("lyrimuse://debug/update-source"), link("lyrimuse://debug/update-source?set=gitee"),
+                     link("lyrimuse://debug/update-source?fail=r2"), link("lyrimuse://debug/update-source?region=CHN"),
+                     link("lyrimuse://debug/update-source?region=c1")], [nil, nil, nil, nil, nil],
+                    "debug: 更新源不带参数、档名 / 源名认不出、地区码不是两位字母都不认")
         expectEqual([link("lyrimuse://debug/update-autoinstall"), link("lyrimuse://debug/update-autoinstall?simulate=sleep"),
                      link("lyrimuse://debug/update-autoinstall?pending-hours=-1"), link("lyrimuse://debug/update-autoinstall?pending-hours=x"),
                      link("lyrimuse://debug/update-autoinstall?check=0")], [nil, nil, nil, nil, nil],
@@ -2238,6 +2248,8 @@ func runDeepLinkTests() {
             .debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.immediate))),
             .debug(.updateAutoInstall(.fakeInstall(.fail))), .debug(.updateAutoInstall(.fakeInstall(.off))),
             .debug(.updateAutoInstall(.notifyAvailable(version: "1.0.0"))),
+            .debug(.updateSource(.set(.auto))), .debug(.updateSource(.set(.github))), .debug(.updateSource(.fail(.mirror))),
+            .debug(.updateSource(.fail(nil))), .debug(.updateSource(.region("CN"))), .debug(.updateSource(.region(nil))),
             .debug(.simulate(title: "长 版", artist: "Lyrimuse测试", album: "", duration: 420, position: 410, playing: true,
                              playingDuration: 430.853)),
             .debug(.fullScreenGame(layer: 26, quiet: false)), .debug(.fullScreenGame(layer: nil, quiet: false)),

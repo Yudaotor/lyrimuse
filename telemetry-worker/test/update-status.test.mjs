@@ -46,18 +46,18 @@ test("update 只收布尔开关和名单里的档位,不认的记 null、陌生�
   const id = randomUUID(), old = randomUUID(), junk = randomUUID();
   assert.equal((await beat(id, { update: update({ pending: "3-7d", last_check: "error_network", path: "/Users/x/Applications/Lyrimuse.app" }) })).status, 200);
   assert.deepEqual(storedFeatures(id).update, { auto_check: true, auto_download: true, pending: "3-7d", last_check: "error_network",
-                                                location: "applications", uptime: "<1h" });
+                                                location: "applications", uptime: "<1h", source: null, source_setting: null });
   assert.equal((await beat(old, { settings_changed: [] })).status, 200);
   assert.equal("update" in storedFeatures(old), false);
   assert.equal((await beat(junk, { update: { auto_check: "yes", auto_download: 1, pending: "2d", last_check: "SUError 3001",
                                              location: "/Applications", uptime: 12 } })).status, 200);
   assert.deepEqual(storedFeatures(junk).update, { auto_check: null, auto_download: null, pending: null, last_check: null,
-                                                  location: null, uptime: null });
+                                                  location: null, uptime: null, source: null, source_setting: null });
   for (const bad of [null, "on", ["none"]]) {
     const other = randomUUID();
     assert.equal((await beat(other, { update: bad })).status, 200);
     assert.deepEqual(storedFeatures(other).update, { auto_check: null, auto_download: null, pending: null, last_check: null,
-                                                     location: null, uptime: null });
+                                                     location: null, uptime: null, source: null, source_setting: null });
   }
 });
 
@@ -88,8 +88,24 @@ test("统计按每台最近一次上报、按版本分开;每台归到一步,先
                                        not_downloaded: 1, os_too_old: 0, up_to_date: 0, not_checked: 1 });
   assert.deepEqual(old.auto_check, [[true, 6], [false, 2]]);
   assert.deepEqual(pairs(old.last_check), { never: 1, unknown: 0, up_to_date: 1, os_too_old: 1, available: 2, error_network: 1,
-                                            error_signature: 1, error_install: 1, error_other: 0 });
+                                            error_signature: 1, error_install: 1, error_other: 0, error_appcast: 0, error_download: 0 });
   assert.deepEqual(pairs(old.pending), { none: 6, "<1d": 0, "1-3d": 0, "3-7d": 0, "7-30d": 1, "30d+": 1 });
   assert.deepEqual(pairs(old.location), { applications: 6, user_applications: 0, translocated: 1, volume: 1, other: 0 });
   assert.deepEqual(pairs(old.uptime), { "<1h": 7, "1-24h": 0, "1-3d": 0, "3-7d": 0, "7-30d": 0, "30d+": 1 });
+});
+
+test("update 收更新源两项和取 appcast / 下载两种失败;取 appcast 失败照样归到检查出错那一步", async () => {
+  db.exec("DELETE FROM heartbeats; DELETE FROM installs; DELETE FROM ingest_quota;");
+  const id = randomUUID(), bad = randomUUID();
+  await beatVersion(id, "1.16.0", { update: update({ last_check: "error_appcast", source: "github_fallback", source_setting: "auto" }) });
+  assert.deepEqual(storedFeatures(id).update, { auto_check: true, auto_download: true, pending: "none", last_check: "error_appcast",
+                                                location: "applications", uptime: "<1h", source: "github_fallback", source_setting: "auto" });
+  await beatVersion(bad, "1.16.0", { update: update({ last_check: "error_download", source: "r2", source_setting: "china" }) });
+  const u = storedFeatures(bad).update;
+  assert.deepEqual([u.last_check, u.source, u.source_setting], ["error_download", null, null]);
+  const [v] = (await stats()).update_status.versions;
+  assert.equal(pairs(v.stage).check_error, 2);
+  assert.deepEqual(pairs(v.source), { none: 0, mirror: 0, github: 0, mirror_fallback: 0, github_fallback: 1 });
+  assert.deepEqual(pairs(v.source_setting), { auto: 1, mirror: 0, github: 0 });
+  assert.deepEqual([pairs(v.last_check).error_appcast, pairs(v.last_check).error_download], [1, 1]);
 });

@@ -1002,6 +1002,14 @@ Recibe antes las versiones preliminares para probar las novedades primero.
 - Desactivada por omisión
 - Ajustes: Actualización de software › Ajustes de actualización › Actualizaciones beta
 
+<a id="feature-update-source"></a>
+
+### Origen de actualizaciones
+
+Obtén las actualizaciones de GitHub o de una réplica en China. En Automático, en China continental se prueba primero la réplica y en otras regiones GitHub; si uno no responde, se consulta el otro.
+
+- Ajustes: Actualización de software › Ajustes de actualización › Origen de actualizaciones
+
 <a id="feature-diagnostics"></a>
 
 ### Exportar diagnóstico e informar de problemas con un clic
@@ -1023,7 +1031,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 387 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 388 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1506,6 +1514,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 387 en total. Esc
 - **Comprobar automáticamente**: Busca una nueva versión una vez al día
 - **Descargar e instalar automáticamente**: Se descarga en segundo plano y se instala cuando no estás usando el Mac
 - **Actualizaciones beta**: Versiones preliminares; pueden ser inestables
+- **Origen de actualizaciones**
 
 ### Acerca de › Actualizaciones y ayuda
 

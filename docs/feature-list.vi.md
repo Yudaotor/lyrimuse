@@ -1002,6 +1002,14 @@ Nhận sớm các bản phát hành trước để dùng thử tính năng mới
 - Tắt theo mặc định
 - Cài đặt: Cập nhật phần mềm › Cài đặt cập nhật › Bản cập nhật beta
 
+<a id="feature-update-source"></a>
+
+### Nguồn cập nhật
+
+Nhận bản cập nhật từ GitHub hoặc máy chủ nhân bản tại Trung Quốc. Ở chế độ Tự động, Trung Quốc đại lục ưu tiên máy chủ nhân bản, các khu vực khác ưu tiên GitHub; nếu một bên không kết nối được thì kiểm tra bên còn lại.
+
+- Cài đặt: Cập nhật phần mềm › Cài đặt cập nhật › Nguồn cập nhật
+
 <a id="feature-diagnostics"></a>
 
 ### Chẩn đoán và báo lỗi bằng một lần bấm
@@ -1023,7 +1031,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 387 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 388 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1506,6 +1514,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 387
 - **Tự động kiểm tra**: Kiểm tra phiên bản mới mỗi ngày một lần
 - **Tự động tải về và cài đặt**: Tải về trong nền, cài đặt khi bạn không dùng máy
 - **Bản cập nhật beta**: Bản phát hành trước, có thể không ổn định
+- **Nguồn cập nhật**
 
 ### Giới thiệu › Cập nhật & trợ giúp
 

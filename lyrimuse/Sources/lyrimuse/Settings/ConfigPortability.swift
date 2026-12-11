@@ -176,6 +176,8 @@ enum ConfigPortability {
         // 让那台机器默认收测试版,正好把这道闸绕开;而且它开着时 Sparkle 会多查一次 GitHub Release 列表,
         // 新机器上的人未必知道自己在收什么。宁可在新机器上自己再开一次。
         "np:receiveBetaUpdates",
+        // 「更新源」跟这台机器所在的网络有关,换到别的网络下的机器未必合适;新机器默认自动档按地区挑。
+        "np:updateSource",
         // 「这台机器上哪个浏览器的 JS 自检通过过、在什么时候」。是这台机器上那几个浏览器的状态,不是偏好:
         // 带去新机器的话,那边从没开过 JS 开关的浏览器也会显示「上次检测已生效」。
         "np:browserJSVerifiedAtJSON",

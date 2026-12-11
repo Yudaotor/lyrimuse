@@ -449,6 +449,42 @@ jobs:
             echo "ok  ${BASE}/${name}"
           done
 
+      # Mirror the update archives and the appcast to Cloudflare R2 (dl.yudaotor.me), which the app's
+      # "Update source" reads instead of GitHub when set to the China mirror (or on Auto in mainland China).
+      # Only after the GitHub release is public, so the mirror never offers a version GitHub does not have.
+      # The mirror appcast is this appcast with only the enclosure directory swapped; signatures and lengths
+      # are untouched (mirror_to_r2.py asserts it). Archives are uploaded and checked before either appcast
+      # is written; beta/ is only overwritten by a version at least as new as the one already there.
+      # --keep 6 prunes older version directories (never the ones latest/ or beta/ point at): Sparkle only
+      # ever downloads what the current appcast lists, so older archives exist only for a rollback.
+      # A mirror failure must not fail the release (GitHub already serves it and Auto falls back to it),
+      # but it must be loud: the step is continue-on-error and the next step turns a failure into an
+      # error annotation plus a job-summary block. Rerun by hand with backfill (docs/releasing.md).
+      - name: Mirror to R2
+        id: mirror
+        if: startsWith(github.ref, 'refs/tags/')
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --appcast appcast.xml \
+            --archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}.tar.xz" \
+            --archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.tar.xz" --keep 6
+
+      - name: Report mirror failure
+        if: startsWith(github.ref, 'refs/tags/') && steps.mirror.outcome == 'failure'
+        run: |
+          TAG="${{ steps.version.outputs.version }}"
+          echo "::error title=R2 mirror not updated::${TAG} is published on GitHub, but dl.yudaotor.me was not updated. Users on the China mirror stay on the previous version until it is backfilled (docs/releasing.md, 'R2 mirror')."
+          {
+            echo "## R2 mirror NOT updated for ${TAG}"
+            echo
+            echo "The GitHub release is public. The mirror at https://dl.yudaotor.me/lyrimuse/ still serves the previous version."
+            echo "Check the Mirror to R2 step log, then backfill as described in docs/releasing.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # English notes to the Discord server's #announcements, one message per version segment of the
       # display notes (newest first). The release is already public by now, so
       # a Discord failure must not fail the job; with the secret unset the script only logs a line.

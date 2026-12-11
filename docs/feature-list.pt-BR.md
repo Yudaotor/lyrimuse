@@ -1002,6 +1002,14 @@ Receba as versões de pré-lançamento antes para experimentar as novidades prim
 - Desativado por padrão
 - Ajustes: Atualização de software › Ajustes de atualização › Atualizações beta
 
+<a id="feature-update-source"></a>
+
+### Origem das atualizações
+
+Receba atualizações do GitHub ou de um espelho na China. No modo Automático, a China continental usa primeiro o espelho e as demais regiões o GitHub; se um não responder, o outro é consultado.
+
+- Ajustes: Atualização de software › Ajustes de atualização › Origem das atualizações
+
 <a id="feature-diagnostics"></a>
 
 ### Diagnóstico e relato de bugs com um clique
@@ -1023,7 +1031,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 387 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 388 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1506,6 +1514,7 @@ Todos os ajustes da janela Ajustes, por local: 387 no total. Digite um nome no c
 - **Verificar automaticamente**: Busca uma nova versão uma vez por dia
 - **Baixar e instalar automaticamente**: Baixa em segundo plano e instala quando você está ausente
 - **Atualizações beta**: Versões de pré-lançamento; podem ser instáveis
+- **Origem das atualizações**
 
 ### Sobre › Atualizações e ajuda
 

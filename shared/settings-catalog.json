@@ -2714,6 +2714,14 @@
       "title" : "测试版更新"
     },
     {
+      "dest" : "softwareUpdate",
+      "path" : [
+        "软件更新",
+        "更新设置"
+      ],
+      "title" : "更新源"
+    },
+    {
       "dest" : "tab:about",
       "path" : [
         "关于",

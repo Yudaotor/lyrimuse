@@ -1002,6 +1002,14 @@ Erhalte Vorabversionen früher, um neue Funktionen vorab auszuprobieren.
 - Standardmäßig aus
 - Einstellungen: Softwareupdate › Update-Einstellungen › Beta-Updates
 
+<a id="feature-update-source"></a>
+
+### Update-Quelle
+
+Lade Updates von GitHub oder einem Mirror in China. Auf „Automatisch“ wird in Festlandchina zuerst der Mirror und anderswo zuerst GitHub verwendet; ist eine Quelle nicht erreichbar, wird die andere geprüft.
+
+- Einstellungen: Softwareupdate › Update-Einstellungen › Update-Quelle
+
 <a id="feature-diagnostics"></a>
 
 ### Diagnose und Fehlerberichte mit einem Klick
@@ -1023,7 +1031,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 387. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 388. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1506,6 +1514,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 387. Gib einen N
 - **Automatisch prüfen**: Sucht einmal täglich nach einer neuen Version
 - **Automatisch laden und installieren**: Lädt im Hintergrund und installiert, wenn du nicht am Mac bist
 - **Beta-Updates**: Vorabversionen, möglicherweise instabil
+- **Update-Quelle**
 
 ### Über › Updates & Hilfe
 

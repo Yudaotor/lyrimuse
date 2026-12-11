@@ -628,6 +628,7 @@ final class AppSettings: ObservableObject {
         static let browserJSVerifiedAtJSON = "np:browserJSVerifiedAtJSON"
         /// 「接收测试版更新」。这台机器的偏好,不随配置搬家(见 ConfigPortability.machineLocalDefaultsKeys)。
         static let receiveBetaUpdates = "np:receiveBetaUpdates"
+        static let updateSource = "np:updateSource"
         static let youTubeMusicAutoSkipAds = "np:youTubeMusicAutoSkipAds"
         /// 「发送匿名使用数据」。随配置搬家;安装 ID 等遥测记账键是机器专属的(TelemetryService.Keys)。
         static let telemetryEnabled = "np:telemetryEnabled"
@@ -891,6 +892,16 @@ final class AppSettings: ObservableObject {
         didSet {
             defaults.set(receiveBetaUpdates, forKey: Keys.receiveBetaUpdates)
             SparkleUpdaterManager.shared.betaChannelPreferenceChanged(enabled: receiveBetaUpdates)
+        }
+    }
+
+    /// 「更新源」:检查更新读镜像还是 GitHub,自动档按系统地区挑、取不到再换另一个(Core `UpdateSource`、15 章决策 167)。
+    /// didSet 让 SparkleUpdaterManager 换源后在后台查一次。
+    @Published var updateSource: UpdateSource.Preference {
+        didSet {
+            guard updateSource != oldValue else { return }
+            defaults.set(updateSource.rawValue, forKey: Keys.updateSource)
+            SparkleUpdaterManager.shared.updateSourcePreferenceChanged()
         }
     }
 
@@ -2983,6 +2994,7 @@ final class AppSettings: ObservableObject {
         launchAtLoginEnabled = (defaults.object(forKey: Keys.launchAtLoginEnabled) as? Bool) ?? true
         silentLaunch = (defaults.object(forKey: Keys.silentLaunch) as? Bool) ?? false
         receiveBetaUpdates = (defaults.object(forKey: Keys.receiveBetaUpdates) as? Bool) ?? false
+        updateSource = defaults.string(forKey: Keys.updateSource).flatMap(UpdateSource.Preference.init(rawValue:)) ?? .auto
         youTubeMusicAutoSkipAds = (defaults.object(forKey: Keys.youTubeMusicAutoSkipAds) as? Bool) ?? false
         telemetryEnabled = (defaults.object(forKey: Keys.telemetryEnabled) as? Bool) ?? true
         if let raw = defaults.array(forKey: Keys.launchPlayersOnLyrimuseOpen) as? [String] {

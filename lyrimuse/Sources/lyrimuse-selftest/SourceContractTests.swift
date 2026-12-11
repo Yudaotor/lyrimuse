@@ -6079,6 +6079,26 @@ func runSourceContractSettingsTests() {
         expectEqual(yml.contains("<sparkle:channel>beta</sparkle:channel>"), true, "发布链路: 预发布 item 带 beta channel")
         expectEqual(yml.contains("scripts/build-version.sh"), true, "发布链路: tag 形态与构建号走同一份脚本")
         expectEqual(yml.contains("check_appcast.py appcast.xml --tag"), true, "发布链路: appcast 自检带 tag / 版本 / 预发布参数")
+        // 国内镜像(15 章决策 167):Release 公开之后才同步、失败不拦发布但要报出来;脚本里的公开地址跟 App 读的同一个前缀
+        let mirrorScript = read(".github/scripts/mirror_to_r2.py")
+        let mirrorAt = yml.range(of: "- name: Mirror to R2")?.lowerBound
+        let verifiedAt = yml.range(of: "- name: Verify published download URLs")?.lowerBound
+        expectEqual(mirrorAt != nil && verifiedAt != nil && verifiedAt! < mirrorAt!, true, "国内镜像: 同步步排在公开下载地址校验之后")
+        expectEqual(yml.contains("python3 .github/scripts/mirror_to_r2.py --tag"), true, "国内镜像: release.yml 调 mirror_to_r2.py")
+        if let m = mirrorAt {
+            let tail = String(yml[m...].prefix(1600))
+            expectEqual(tail.contains("continue-on-error: true"), true, "国内镜像: 同步失败不拦发布")
+            expectEqual(tail.contains("steps.mirror.outcome == 'failure'") && tail.contains("::error"), true,
+                        "国内镜像: 同步失败打 error 注解")
+        }
+        expectEqual(mirrorScript.contains("PUBLIC_BASE = \"\(UpdateSource.mirrorBase)\""), true,
+                    "国内镜像: 脚本写进 appcast 的地址前缀 = App 读的 UpdateSource.mirrorBase")
+        expectEqual(mirrorScript.contains("key = f\"{PREFIX}/{t}/appcast.xml\"")
+                    && mirrorScript.contains("targets = [] if prerelease else [\"latest\"]")
+                    && mirrorScript.contains("targets.append(\"beta\")")
+                    && UpdateSource.mirrorAppcastURL(beta: false).absoluteString == UpdateSource.mirrorBase + "/latest/appcast.xml"
+                    && UpdateSource.mirrorAppcastURL(beta: true).absoluteString == UpdateSource.mirrorBase + "/beta/appcast.xml", true,
+                    "国内镜像: 脚本写的 latest/ beta/ 两份 appcast 路径跟 App 读的一致")
         let buildSh = read("lyrimuse/build.sh")
         expectEqual(buildSh.contains("scripts/build-version.sh"), true, "发布链路: build.sh 的 CFBundleVersion 走同一份脚本")
         expectEqual(sourceHas(buildSh, "<key>CFBundleVersion</key>\n    <string>${BUILD_VERSION}</string>"), true,

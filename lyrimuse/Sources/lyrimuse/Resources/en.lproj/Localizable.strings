@@ -1035,6 +1035,7 @@
 "固定在 Dock 上方正中，无法拖动" = "Pinned centered above the Dock; can’t be dragged";
 "固定在菜单栏下方正中，无法拖动" = "Pinned centered below the menu bar; can’t be dragged";
 "固定：所有歌曲使用设定的宽度\n自适应：按每首歌曲的歌词确定宽度，不超过设定宽度" = "Fixed: every song uses the set width\nAdaptive: each song gets its own width from its lyrics, up to the set width";
+"国内镜像" = "China Mirror";
 "图标动画" = "Animate Icon";
 "图标大小" = "Icon Size";
 "图标换成专辑封面" = "Use Artwork as Icon";
@@ -1734,6 +1735,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Hold ⌘ and drag this icon to move it anywhere in the menu bar";
 "按住歌词即可拖动位置" = "Hold the lyrics to reposition";
 "按你写的模板，以纯文本推送" = "Uses your template, sent as plain text";
+"按地区选择，连不上时换另一个" = "Chosen by region; switches to the other if unreachable";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "No usable result matched the length the player reports, so this one was found without it: it may be another version, or the player’s length may be wrong";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Follows the sound from the player and needs permission to record system audio; only the volume is read, no audio is saved";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Based on your top %1$@ artists, %2$@ of your plays in this period";
@@ -2133,6 +2135,7 @@
 "更新失败" = "Update failed";
 "更新时间 新→旧" = "Updated Newest→Oldest";
 "更新时间 旧→新" = "Updated Oldest→Newest";
+"更新源" = "Update Source";
 "更新设置" = "Update Settings";
 "更早的记录尚未加载，这些行暂不编号" = "Older plays aren’t loaded yet, so those rows aren’t numbered";
 "更高的请求频率" = "A higher request rate";
@@ -2775,6 +2778,7 @@
 "监视文件夹不能是歌词文件夹，也不能包含它或在它里面" = "The watched folder can’t be the lyrics folder, contain it, or be inside it";
 "监视文件夹与歌词文件夹重叠，已暂停自动导入" = "The watched folder overlaps the lyrics folder, so automatic import is paused";
 "监视的文件夹已不存在" = "The watched folder no longer exists";
+"直接从 GitHub 获取更新" = "Get updates directly from GitHub";
 "直连失败时，经下方代理服务器重试" = "If a direct connection fails, retry through the proxy server below";
 "直连失败时，经系统代理或本机检测到的代理重试" = "If a direct connection fails, retry through the system proxy or a proxy detected on this Mac";
 "相邻短句可容纳于一行时合并显示" = "Adjacent short lines are merged when they fit on one line";
@@ -3408,6 +3412,7 @@
 "退出时安装" = "Install on Quit";
 "退出码 %@" = "exit code %@";
 "退出迷你尺寸" = "Exit Mini Size";
+"适合访问 GitHub 较慢的网络" = "For networks where GitHub is slow";
 "选中的候选" = "Selected Candidate";
 "选定之后" = "After Lyrics Are Picked";
 "选择" = "Choose";

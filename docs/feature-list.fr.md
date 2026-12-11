@@ -1002,6 +1002,14 @@ Recevez les préversions en avance pour essayer les nouveautés avant tout le mo
 - Désactivée par défaut
 - Réglages : Mise à jour du logiciel › Réglages de mise à jour › Mises à jour bêta
 
+<a id="feature-update-source"></a>
+
+### Source des mises à jour
+
+Récupérez les mises à jour sur GitHub ou sur un miroir en Chine. En mode Automatique, le miroir est essayé en premier en Chine continentale et GitHub ailleurs ; si l'un est injoignable, l'autre est consulté.
+
+- Réglages : Mise à jour du logiciel › Réglages de mise à jour › Source des mises à jour
+
 <a id="feature-diagnostics"></a>
 
 ### Diagnostic et signalement de bugs en un clic
@@ -1023,7 +1031,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 387 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 388 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1506,6 +1514,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 387 au 
 - **Vérifier automatiquement** : Recherche une nouvelle version une fois par jour
 - **Télécharger et installer automatiquement** : Téléchargement en arrière-plan, installation quand vous êtes absent
 - **Mises à jour bêta** : Préversions, parfois instables
+- **Source des mises à jour**
 
 ### À propos › Mises à jour et aide
 

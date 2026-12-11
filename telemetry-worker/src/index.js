@@ -142,9 +142,12 @@ const ICON_ARTWORK = "artwork";
 // 软件更新的现状(心跳功能快照的 update,Core TelemetryUpdateStatus):各档名单跟 Core 逐字一致,selftest telemetry 组核对。
 // 存在心跳的 features 里,不加列。见 14 章决策 257。
 const UPDATE_PENDING = ["none", "<1d", "1-3d", "3-7d", "7-30d", "30d+"];
-const UPDATE_LAST_CHECK = ["never", "unknown", "up_to_date", "os_too_old", "available", "error_network", "error_signature", "error_install", "error_other"];
+const UPDATE_LAST_CHECK = ["never", "unknown", "up_to_date", "os_too_old", "available", "error_network", "error_signature", "error_install", "error_other", "error_appcast", "error_download"];
 const UPDATE_LOCATIONS = ["applications", "user_applications", "translocated", "volume", "other"];
 const UPDATE_UPTIME = ["<1h", "1-24h", "1-3d", "3-7d", "7-30d", "30d+"];
+// 上次检查读的源(*_fallback = 先试的另一个源取 appcast 失败、换到这个源才查成)、「更新源」设的哪一档;旧版 App 不发,记 null。
+const UPDATE_SOURCES = ["none", "mirror", "github", "mirror_fallback", "github_fallback"];
+const UPDATE_SOURCE_SETTINGS = ["auto", "mirror", "github"];
 // 统计里每台归到的一步(updateStage),按这个顺序判、按这个顺序列。
 const UPDATE_STAGES = ["location", "waiting_install", "auto_check_off", "check_error", "download_off", "not_downloaded", "os_too_old", "up_to_date", "not_checked"];
 const SONG_LANGUAGES = ["zh", "yue", "ja", "ko", "ru", "uk", "bg", "be", "sr", "mk", "kk", "el", "th", "ar", "hi", "bn", "pa", "gu", "ta", "te", "kn", "ml", "si", "en", "es", "pt", "fr", "de", "it", "nl", "sv", "pl", "tr", "vi", "he", "other"];
@@ -380,6 +383,7 @@ function cleanUpdate(u) {
     auto_check: bool(u.auto_check), auto_download: bool(u.auto_download),
     pending: oneOf(u.pending, UPDATE_PENDING), last_check: oneOf(u.last_check, UPDATE_LAST_CHECK),
     location: oneOf(u.location, UPDATE_LOCATIONS), uptime: oneOf(u.uptime, UPDATE_UPTIME),
+    source: oneOf(u.source, UPDATE_SOURCES), source_setting: oneOf(u.source_setting, UPDATE_SOURCE_SETTINGS),
   };
 }
 
@@ -1137,7 +1141,8 @@ function updateStage(u) {
 function updateStatusStats(rows) {
   const reported = rows.filter((r) => r.features.update && typeof r.features.update === "object");
   const fields = { stage: UPDATE_STAGES, auto_check: [true, false], auto_download: [true, false], pending: UPDATE_PENDING,
-                   last_check: UPDATE_LAST_CHECK, location: UPDATE_LOCATIONS, uptime: UPDATE_UPTIME };
+                   last_check: UPDATE_LAST_CHECK, location: UPDATE_LOCATIONS, uptime: UPDATE_UPTIME,
+                   source: UPDATE_SOURCES, source_setting: UPDATE_SOURCE_SETTINGS };
   const byVersion = new Map();
   for (const r of reported) {
     const v = r.app_version || "(unknown)";

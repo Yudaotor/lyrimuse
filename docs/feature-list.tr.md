@@ -1002,6 +1002,14 @@ Yeni özellikleri önce denemek için yayın öncesi sürümleri erkenden alın.
 - Saptanmış olarak kapalı
 - Ayarlar: Yazılım Güncelleme › Güncelleme Ayarları › Beta Güncellemeleri
 
+<a id="feature-update-source"></a>
+
+### Güncelleme kaynağı
+
+Güncellemeleri GitHub'dan veya Çin'deki bir yansıdan alın. Otomatik modda Çin anakarasında önce yansı, diğer bölgelerde önce GitHub kullanılır; biri erişilemezse diğeri denetlenir.
+
+- Ayarlar: Yazılım Güncelleme › Güncelleme Ayarları › Güncelleme Kaynağı
+
 <a id="feature-diagnostics"></a>
 
 ### Tek tıkla tanılar ve hata raporları
@@ -1023,7 +1031,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 387. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 388. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1506,6 +1514,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 387. Bir ayara 
 - **Otomatik Olarak Denetle**: Günde bir kez yeni sürümü denetler
 - **Otomatik Olarak İndir ve Yükle**: Arka planda indirir, bilgisayardan uzaktayken yükler
 - **Beta Güncellemeleri**: Yayın öncesi sürümler; kararsız olabilir
+- **Güncelleme Kaynağı**
 
 ### Hakkında › Güncellemeler ve Yardım
 

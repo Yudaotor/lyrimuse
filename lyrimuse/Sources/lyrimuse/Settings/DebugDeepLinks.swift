@@ -624,6 +624,8 @@ enum DebugDeepLinks {
             LocalPlaybackSource.shared.simulationChanged()
         case let .updateAutoInstall(action):
             SparkleUpdaterManager.shared.debugAutoInstall(action)
+        case let .updateSource(action):
+            SparkleUpdaterManager.shared.debugUpdateSource(action)
         case let .scrobbleHold(minutes, id):
             applyScrobbleHold(minutes: minutes, id: id)
         case let .pushHold(minutes, id):
@@ -1711,6 +1713,8 @@ enum DebugDeepLinks {
     private static func restore() {
         endSimulation()
         LyricsMiniPanelDebug.set(false)
+        SparkleUpdaterManager.shared.debugUpdateSource(.fail(nil))
+        SparkleUpdaterManager.shared.debugUpdateSource(.region(nil))
         WindowSurfaceState.setDebugScreenLocked(false)
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
         // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器。

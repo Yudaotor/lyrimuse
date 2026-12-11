@@ -1002,6 +1002,14 @@ Get prerelease versions early to try new features first.
 - Off by default
 - Settings: Software Update › Update Settings › Beta Updates
 
+<a id="feature-update-source"></a>
+
+### Update source
+
+Get updates from GitHub or a mirror in China. On Automatic, the mirror is tried first in mainland China and GitHub elsewhere, and if one can't be reached the other is checked.
+
+- Settings: Software Update › Update Settings › Update Source
+
 <a id="feature-diagnostics"></a>
 
 ### One-click diagnostics and bug reports
@@ -1023,7 +1031,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 387 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 388 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1506,6 +1514,7 @@ Every setting in the Settings window, by where it lives: 387 in all. Type a name
 - **Check Automatically**: Checks for a new version once a day
 - **Download and Install Automatically**: Downloads in the background and installs when you’re away
 - **Beta Updates**: Pre-release builds; may be unstable
+- **Update Source**
 
 ### About › Updates & Help
 

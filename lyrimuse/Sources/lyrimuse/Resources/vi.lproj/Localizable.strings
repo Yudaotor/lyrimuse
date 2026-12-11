@@ -968,6 +968,7 @@
 "固定在 Dock 上方正中，无法拖动" = "Cố định ở giữa, ngay trên Dock; không kéo được";
 "固定在菜单栏下方正中，无法拖动" = "Cố định ở giữa, ngay dưới thanh menu; không kéo được";
 "固定：所有歌曲使用设定的宽度\n自适应：按每首歌曲的歌词确定宽度，不超过设定宽度" = "Cố định: mọi bài hát dùng chiều rộng đã đặt\nThích ứng: chiều rộng theo lời của từng bài, không vượt quá chiều rộng đã đặt";
+"国内镜像" = "Máy chủ nhân bản Trung Quốc";
 "图标动画" = "Hoạt ảnh biểu tượng";
 "图标大小" = "Cỡ biểu tượng";
 "图标换成专辑封面" = "Dùng ảnh bìa làm biểu tượng";
@@ -1641,6 +1642,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Giữ ⌘ và kéo biểu tượng này để di chuyển đến bất kỳ vị trí nào trên thanh menu";
 "按住歌词即可拖动位置" = "Nhấn giữ lời để kéo đến vị trí khác";
 "按你写的模板，以纯文本推送" = "Theo mẫu của bạn, gửi dạng văn bản thuần túy";
+"按地区选择，连不上时换另一个" = "Chọn theo khu vực; chuyển sang nguồn kia nếu không kết nối được";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Không có kết quả dùng được khớp với thời lượng trình phát báo, nên bản này được tìm mà không xét thời lượng: có thể là phiên bản khác, hoặc thời lượng trình phát báo bị sai";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Nhảy theo âm thanh đang phát từ trình phát, cần cho phép ghi âm thanh hệ thống; chỉ đọc âm lượng, không lưu âm thanh";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Dựa trên %1$@ nghệ sĩ được nghe nhiều nhất, chiếm %2$@ lượt phát trong giai đoạn này";
@@ -2034,6 +2036,7 @@
 "更新失败" = "Cập nhật không thành công";
 "更新时间 新→旧" = "Cập nhật: mới→cũ";
 "更新时间 旧→新" = "Cập nhật: cũ→mới";
+"更新源" = "Nguồn cập nhật";
 "更新设置" = "Cài đặt cập nhật";
 "更早的记录尚未加载，这些行暂不编号" = "Lượt phát cũ hơn chưa được tải, nên tạm chưa đánh số các hàng này";
 "更高的请求频率" = "Tốc độ yêu cầu cao hơn";
@@ -2667,6 +2670,7 @@
 "监视文件夹不能是歌词文件夹，也不能包含它或在它里面" = "Thư mục theo dõi không được là thư mục lời, chứa nó hoặc nằm trong nó";
 "监视文件夹与歌词文件夹重叠，已暂停自动导入" = "Thư mục theo dõi trùng với thư mục lời, đã tạm dừng tự động nhập";
 "监视的文件夹已不存在" = "Thư mục theo dõi không còn tồn tại";
+"直接从 GitHub 获取更新" = "Nhận bản cập nhật trực tiếp từ GitHub";
 "直连失败时，经下方代理服务器重试" = "Khi kết nối trực tiếp thất bại, thử lại qua máy chủ proxy bên dưới";
 "直连失败时，经系统代理或本机检测到的代理重试" = "Khi kết nối trực tiếp thất bại, thử lại qua proxy hệ thống hoặc proxy phát hiện trên máy Mac này";
 "相邻短句可容纳于一行时合并显示" = "Gộp các dòng ngắn liền kề khi vừa một dòng";
@@ -3290,6 +3294,7 @@
 "退出时安装" = "Cài đặt khi thoát";
 "退出码 %@" = "mã thoát %@";
 "退出迷你尺寸" = "Thoát cỡ Mini";
+"适合访问 GitHub 较慢的网络" = "Dành cho mạng truy cập GitHub chậm";
 "选中的候选" = "Kết quả đã chọn";
 "选定之后" = "Sau khi chọn lời";
 "选择" = "Chọn";

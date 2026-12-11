@@ -1002,6 +1002,14 @@ Ricevi in anticipo le versioni preliminari per provare le novità prima degli al
 - Disattivata di default
 - Impostazioni: Aggiornamento software › Impostazioni aggiornamenti › Aggiornamenti beta
 
+<a id="feature-update-source"></a>
+
+### Origine aggiornamenti
+
+Ricevi gli aggiornamenti da GitHub o da un mirror per la Cina. In Automatico, nella Cina continentale si prova prima il mirror e altrove GitHub; se uno non è raggiungibile si controlla l'altro.
+
+- Impostazioni: Aggiornamento software › Impostazioni aggiornamenti › Origine aggiornamenti
+
 <a id="feature-diagnostics"></a>
 
 ### Diagnosi e segnalazione dei bug con un clic
@@ -1023,7 +1031,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 387 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 388 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1506,6 +1514,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 387 in tutto. 
 - **Verifica automaticamente**: Cerca una nuova versione una volta al giorno
 - **Scarica e installa automaticamente**: Scarica in background e installa quando non usi il Mac
 - **Aggiornamenti beta**: Versioni preliminari; possono essere instabili
+- **Origine aggiornamenti**
 
 ### Info › Aggiornamenti e aiuto
 

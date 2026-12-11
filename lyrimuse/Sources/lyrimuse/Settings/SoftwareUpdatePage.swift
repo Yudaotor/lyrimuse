@@ -293,6 +293,37 @@ struct SoftwareUpdatePage: View {
                     set: { settings.receiveBetaUpdates = $0 }
                 ))
             }
+            CardDivider()
+            // 取值语义、自动档按地区挑与失败换源见 UpdateSource 与 SparkleUpdaterManager 头注(15 章决策 167)。
+            SettingsRow(icon: "server.rack", title: L10n.t("更新源"),
+                        subtitle: Self.updateSourceSubtitle(settings.updateSource)) {
+                SettingsGlassMenuPicker(
+                    selection: Binding(
+                        get: { settings.updateSource },
+                        set: { value in
+                            guard settings.updateSource != value else { return }
+                            settings.updateSource = value
+                        }),
+                    options: UpdateSource.Preference.allCases,
+                    label: Self.updateSourceLabel,
+                    compact: true)
+            }
+        }
+    }
+
+    static func updateSourceLabel(_ value: UpdateSource.Preference) -> String {
+        switch value {
+        case .auto: return L10n.t("自动")
+        case .mirror: return L10n.t("国内镜像")
+        case .github: return "GitHub"
+        }
+    }
+
+    static func updateSourceSubtitle(_ value: UpdateSource.Preference) -> String {
+        switch value {
+        case .auto: return L10n.t("按地区选择，连不上时换另一个")
+        case .mirror: return L10n.t("适合访问 GitHub 较慢的网络")
+        case .github: return L10n.t("直接从 GitHub 获取更新")
         }
     }
 

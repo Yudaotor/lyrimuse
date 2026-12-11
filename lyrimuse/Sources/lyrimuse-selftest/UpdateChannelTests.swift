@@ -377,6 +377,33 @@ func runUpdateChannelTests() {
         expectEqual(sourceHas(notifier, "if response.notification.request.content.categoryIdentifier == SoftwareUpdateReminder.categoryID { if response.actionIdentifier == UNNotificationDefaultActionIdentifier { await MainActor.run { NSApp.activate(ignoringOtherApps: true) SparkleUpdaterManager.shared.showUpdatePage() } } return }"),
                     true, "提醒(契约): 点通知打开「软件更新」页")
     }
+
+    // ---- 更新源(镜像 / GitHub)----
+    do {
+        print("\n== 更新源 ==")
+        expectEqual([UpdateSource.primary(.auto, regionCode: "CN"), UpdateSource.primary(.auto, regionCode: "cn"), UpdateSource.primary(.auto, regionCode: "HK"),
+                     UpdateSource.primary(.auto, regionCode: "US"), UpdateSource.primary(.auto, regionCode: nil), UpdateSource.primary(.mirror, regionCode: "US"),
+                     UpdateSource.primary(.github, regionCode: "CN")],
+                    [.mirror, .mirror, .github, .github, .github, .mirror, .github],
+                    "首选: 自动档系统地区是中国先试镜像,别处和读不到地区先试 GitHub;另两档就是自己")
+        expectEqual([UpdateSource.shouldFallBack(.auto, alreadyFellBack: false), UpdateSource.shouldFallBack(.auto, alreadyFellBack: true),
+                     UpdateSource.shouldFallBack(.mirror, alreadyFellBack: false), UpdateSource.shouldFallBack(.github, alreadyFellBack: false)],
+                    [true, false, false, false], "换源: 只有自动档换,每次检查最多换一次")
+        let domain = "SUSparkleErrorDomain"
+        func fetchFailed(_ code: Int, _ d: String = "SUSparkleErrorDomain") -> Bool {
+            UpdateSource.isAppcastFetchFailure(NSError(domain: d, code: code), sparkleDomain: domain)
+        }
+        expectEqual([fetchFailed(1000), fetchFailed(1002), fetchFailed(1004), fetchFailed(2001), fetchFailed(1001), fetchFailed(3001),
+                     fetchFailed(1002, NSURLErrorDomain), UpdateSource.isAppcastFetchFailure(nil, sparkleDomain: domain)],
+                    [true, true, true, false, false, false, false, false],
+                    "换源: 取不下 appcast、拿到的不是 appcast 才换;下载包失败、没有新版、验签失败、别的域不换")
+        expectEqual([UpdateSource.mirrorAppcastURL(beta: false).absoluteString, UpdateSource.mirrorAppcastURL(beta: true).absoluteString],
+                    ["https://dl.yudaotor.me/lyrimuse/latest/appcast.xml", "https://dl.yudaotor.me/lyrimuse/beta/appcast.xml"],
+                    "地址: 镜像上正式版、测试版各一份固定地址")
+        expectEqual([UpdateSource.telemetryValue(kind: .mirror, fellBack: false), UpdateSource.telemetryValue(kind: .github, fellBack: true)],
+                    ["mirror", "github_fallback"], "遥测: 换过源的带 _fallback")
+        expectEqual(UpdateSource.Preference.allCases.map(\.rawValue), ["auto", "mirror", "github"], "偏好: 三档原始值落盘,别改")
+    }
 }
 
 /// 并发跑脚本时各自写自己那一格,互不重叠。

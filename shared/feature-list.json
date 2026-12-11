@@ -5586,6 +5586,52 @@
           ]
         },
         {
+          "id": "update-source",
+          "title": {
+            "en": "Update source",
+            "zh-Hans": "更新源",
+            "zh-Hant": "更新來源",
+            "ja": "アップデートの取得元",
+            "ko": "업데이트 소스",
+            "es": "Origen de actualizaciones",
+            "fr": "Source des mises à jour",
+            "de": "Update-Quelle",
+            "it": "Origine aggiornamenti",
+            "pt-BR": "Origem das atualizações",
+            "vi": "Nguồn cập nhật",
+            "ru": "Источник обновлений",
+            "uk": "Джерело оновлень",
+            "th": "แหล่งอัปเดต",
+            "tr": "Güncelleme kaynağı",
+            "hi": "अपडेट स्रोत"
+          },
+          "desc": {
+            "en": "Get updates from GitHub or a mirror in China. On Automatic, the mirror is tried first in mainland China and GitHub elsewhere, and if one can't be reached the other is checked.",
+            "zh-Hans": "可从 GitHub 或国内镜像获取更新。自动模式下，中国大陆优先用国内镜像、其他地区优先用 GitHub，一边连不上时换另一边再查。",
+            "zh-Hant": "可從 GitHub 或中國大陸鏡像取得更新。自動模式下，中國大陸優先使用鏡像、其他地區優先使用 GitHub，一邊連不上時換另一邊再查。",
+            "ja": "GitHub または中国本土ミラーからアップデートを取得できます。「自動」では中国本土ではミラー、それ以外の地域では GitHub を先に使い、つながらない場合はもう一方で確認します。",
+            "ko": "GitHub 또는 중국 미러에서 업데이트를 받을 수 있습니다. 자동으로 두면 중국 본토에서는 미러를, 그 밖의 지역에서는 GitHub를 먼저 쓰고, 연결되지 않으면 다른 쪽에서 다시 확인합니다.",
+            "es": "Obtén las actualizaciones de GitHub o de una réplica en China. En Automático, en China continental se prueba primero la réplica y en otras regiones GitHub; si uno no responde, se consulta el otro.",
+            "fr": "Récupérez les mises à jour sur GitHub ou sur un miroir en Chine. En mode Automatique, le miroir est essayé en premier en Chine continentale et GitHub ailleurs ; si l'un est injoignable, l'autre est consulté.",
+            "de": "Lade Updates von GitHub oder einem Mirror in China. Auf „Automatisch“ wird in Festlandchina zuerst der Mirror und anderswo zuerst GitHub verwendet; ist eine Quelle nicht erreichbar, wird die andere geprüft.",
+            "it": "Ricevi gli aggiornamenti da GitHub o da un mirror per la Cina. In Automatico, nella Cina continentale si prova prima il mirror e altrove GitHub; se uno non è raggiungibile si controlla l'altro.",
+            "pt-BR": "Receba atualizações do GitHub ou de um espelho na China. No modo Automático, a China continental usa primeiro o espelho e as demais regiões o GitHub; se um não responder, o outro é consultado.",
+            "vi": "Nhận bản cập nhật từ GitHub hoặc máy chủ nhân bản tại Trung Quốc. Ở chế độ Tự động, Trung Quốc đại lục ưu tiên máy chủ nhân bản, các khu vực khác ưu tiên GitHub; nếu một bên không kết nối được thì kiểm tra bên còn lại.",
+            "ru": "Получайте обновления с GitHub или с зеркала для Китая. В режиме «Автоматически» в материковом Китае сначала используется зеркало, в других регионах — GitHub; если один источник недоступен, проверяется другой.",
+            "uk": "Отримуйте оновлення з GitHub або з дзеркала для Китаю. У режимі «Автоматично» в материковому Китаї спершу використовується дзеркало, в інших регіонах — GitHub; якщо одне джерело недоступне, перевіряється інше.",
+            "th": "รับอัปเดตจาก GitHub หรือมิเรอร์ในจีน ในโหมดอัตโนมัติ จีนแผ่นดินใหญ่จะใช้มิเรอร์ก่อน ภูมิภาคอื่นใช้ GitHub ก่อน หากแหล่งหนึ่งเชื่อมต่อไม่ได้จะตรวจสอบอีกแหล่ง",
+            "tr": "Güncellemeleri GitHub'dan veya Çin'deki bir yansıdan alın. Otomatik modda Çin anakarasında önce yansı, diğer bölgelerde önce GitHub kullanılır; biri erişilemezse diğeri denetlenir.",
+            "hi": "अपडेट GitHub या चीन मिरर से पाएँ। ऑटोमैटिक में मुख्यभूमि चीन में पहले मिरर और बाकी क्षेत्रों में पहले GitHub आज़माया जाता है; एक तक न पहुँच पाने पर दूसरे से जाँचा जाता है।"
+          },
+          "settings": [
+            [
+              "软件更新",
+              "更新设置",
+              "更新源"
+            ]
+          ]
+        },
+        {
           "id": "diagnostics",
           "title": {
             "en": "One-click diagnostics and bug reports",

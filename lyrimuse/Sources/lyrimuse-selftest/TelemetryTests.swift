@@ -1540,7 +1540,7 @@ func runTelemetryTests() {
         expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values", "update"]
                         .allSatisfy(keys(features).contains),
                     true, "心跳: 功能快照带安装渠道、改过的设置、缺的权限、逐字歌词格式、多选一设置的取值、软件更新的现状")
-        expectEqual(keys(features.update!), ["auto_check", "auto_download", "last_check", "location", "pending", "uptime"],
+        expectEqual(keys(features.update!), ["auto_check", "auto_download", "last_check", "location", "pending", "source", "source_setting", "uptime"],
                     "心跳: 软件更新现状的键名")
         let missing = fields.filter { !worker.contains($0) }
         expectEqual(missing, [], "Worker: 认得 App 发的每个字段")
@@ -2211,15 +2211,18 @@ func runTelemetryTests() {
         expectEqual([result(nil), result(sparkle(1001)), result(sparkle(1001, [reasonKey: NSNumber(value: 1)])),
                      result(sparkle(1001, [reasonKey: NSNumber(value: 3)]))],
                     ["available", "up_to_date", "up_to_date", "os_too_old"], "检查结果: 没出错 = 有新版;没有新版看原因,系统太旧单列")
-        expectEqual([result(sparkle(1002)), result(sparkle(2001)), result(sparkle(1004)), result(urlError),
-                     result(sparkle(1000, [NSUnderlyingErrorKey: urlError]))],
-                    ["error_network", "error_network", "error_network", "error_network", "error_network"],
-                    "检查结果: 取 appcast、下载失败,下层是网络错误的一律算网络")
+        expectEqual([result(sparkle(1002)), result(sparkle(1004)), result(sparkle(1000)), result(sparkle(1000, [NSUnderlyingErrorKey: urlError]))],
+                    ["error_appcast", "error_appcast", "error_appcast", "error_appcast"],
+                    "检查结果: 取不下 appcast、拿到的不是 appcast 都算取 appcast 失败,不看下层错误")
+        expectEqual([result(sparkle(2001)), result(sparkle(2001, [NSUnderlyingErrorKey: urlError])), result(urlError),
+                     result(sparkle(3000, [NSUnderlyingErrorKey: urlError]))],
+                    ["error_download", "error_download", "error_network", "error_network"],
+                    "检查结果: 下载失败单列;别的环节下层是网络错误的算网络")
         expectEqual([result(sparkle(3001)), result(sparkle(3002)), result(sparkle(1)), result(sparkle(2))],
                     ["error_signature", "error_signature", "error_signature", "error_signature"], "检查结果: 签名、校验算签名")
         expectEqual([result(sparkle(1003)), result(sparkle(4005)), result(sparkle(4012)), result(sparkle(4007))],
                     ["error_install", "error_install", "error_install", "error_install"], "检查结果: 从磁盘映像运行、4000 段算安装")
-        expectEqual([result(sparkle(1000)), result(sparkle(5000)), result(NSError(domain: "Other", code: 9))],
+        expectEqual([result(sparkle(3000)), result(sparkle(5000)), result(NSError(domain: "Other", code: 9))],
                     ["error_other", "error_other", "error_other"], "检查结果: 其余算其他")
         expectEqual(result(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)), nil, "检查结果: 用户取消的不记")
         expectEqual([U.lastCheck(recorded: nil, everChecked: false), U.lastCheck(recorded: nil, everChecked: true),
@@ -2248,9 +2251,13 @@ func runTelemetryTests() {
         let uptimes: [TimeInterval] = [59 * 60, 3600, 23.9 * 3600, 24 * 3600, 72 * 3600, 7 * 86_400, 30 * 86_400]
         expectEqual(uptimes.map { U.uptimeBucket(seconds: $0) },
                     ["<1h", "1-24h", "1-24h", "1-3d", "3-7d", "7-30d", "30d+"], "运行时长: 分档")
-        let odd = U(autoCheck: true, autoDownload: true, pending: "2d", lastCheck: "SUError", location: "/Users/x", uptime: "5h")
-        expectEqual([odd.pending, odd.lastCheck, odd.location, odd.uptime], ["none", "unknown", "other", "<1h"],
-                    "现状: 名单外的取值发不出去")
+        let odd = U(autoCheck: true, autoDownload: true, pending: "2d", lastCheck: "SUError", location: "/Users/x", uptime: "5h",
+                    source: "r2", sourceSetting: "china")
+        expectEqual([odd.pending, odd.lastCheck, odd.location, odd.uptime, odd.source, odd.sourceSetting],
+                    ["none", "unknown", "other", "<1h", "none", "auto"], "现状: 名单外的取值发不出去")
+        expectEqual([U.sources, U.sourceSettings],
+                    [["none", "mirror", "github", "mirror_fallback", "github_fallback"], ["auto", "mirror", "github"]],
+                    "现状: 读的源(换过源的带 _fallback)与更新源三档")
 
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         func sourceText(_ path: String) -> String {
@@ -2261,8 +2268,9 @@ func runTelemetryTests() {
             "const \(name) = [" + values.map { "\"\($0)\"" }.joined(separator: ", ") + "];"
         }
         expectEqual([jsList("UPDATE_PENDING", U.pendingBuckets), jsList("UPDATE_LAST_CHECK", U.lastCheckResults),
-                     jsList("UPDATE_LOCATIONS", U.locations), jsList("UPDATE_UPTIME", U.uptimeBuckets)].filter { !worker.contains($0) }, [],
-                    "Worker: 软件更新现状的四份名单跟 Core 逐字一致(含顺序)")
+                     jsList("UPDATE_LOCATIONS", U.locations), jsList("UPDATE_UPTIME", U.uptimeBuckets),
+                     jsList("UPDATE_SOURCES", U.sources), jsList("UPDATE_SOURCE_SETTINGS", U.sourceSettings)].filter { !worker.contains($0) }, [],
+                    "Worker: 软件更新现状的六份名单跟 Core 逐字一致(含顺序)")
         expectEqual(sourceHas(worker, "update: cleanUpdate(f.update),") && sourceHas(worker, "update_status: updateStatusStats(rows),"),
                     true, "Worker: 按名单收 update(旧版不发时不带),统计带 update_status(行为单测在 telemetry-worker/test/update-status.test.mjs)")
         let service = sourceText("lyrimuse/Settings/TelemetryService.swift")
