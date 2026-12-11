@@ -262,27 +262,43 @@ func runTouchBarTests() {
                        showsArtwork: artwork != nil, showsControls: controls != nil, showsCollapseKey: collapse,
                        showsMoreKey: more)
         }
-        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading), escapeKey: false), -51,
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading), escapeKey: false, fullWidth: false), -51,
                     "触控栏居中: 收起键 + 左边封面、右边没东西,往左挪 51pt")
-        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, collapse: false), escapeKey: false), -51,
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, collapse: false), escapeKey: false, fullWidth: false), -51,
                     "触控栏居中: 系统的 ✕(排法里没有自己的收起键)同样算进左侧")
-        expectEqual(S.centerShift(slots: centerSlots(more: true), escapeKey: false), -6,
+        expectEqual(S.centerShift(slots: centerSlots(more: true), escapeKey: false, fullWidth: false), -6,
                     "触控栏居中: 只有收起键和「⋯」键")
-        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, controls: .leading, more: true), escapeKey: false),
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, controls: .leading, more: true), escapeKey: false, fullWidth: false),
                     -120, "触控栏居中: 封面、三键都在左边")
-        expectEqual(S.centerShift(slots: centerSlots(artwork: .trailing, controls: .trailing, more: true), escapeKey: false),
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .trailing, controls: .trailing, more: true), escapeKey: false, fullWidth: false),
                     108, "触控栏居中: 封面、三键都在右边,往右挪")
-        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading), escapeKey: true), -91,
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading), escapeKey: true, fullWidth: false), -91,
                     "触控栏居中: 1st generation 左端多 Esc 那一格")
-        expectEqual(S.centerShift(slots: [.collapse, .artwork], escapeKey: false), 0, "触控栏居中: 排法里没有歌词格时不挪")
-        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, collapse: false), escapeKey: false,
-                                  hidesCollapseKey: true), -19, "触控栏居中: 隐藏收起键后左侧只剩封面")
+        expectEqual(S.centerShift(slots: [.collapse, .artwork], escapeKey: false, fullWidth: false), 0, "触控栏居中: 排法里没有歌词格时不挪")
+        let gen2Machine = S.machineCenterOffset(escapeKey: false, fullWidth: true)
+        let gen1Machine = S.machineCenterOffset(escapeKey: true, fullWidth: true)
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, collapse: false), escapeKey: false, fullWidth: true,
+                                  hidesCollapseKey: true) - gen2Machine, -19, "触控栏居中: 隐藏收起键后左侧只剩封面")
         expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, more: true, collapse: false), escapeKey: false,
-                                  hidesCollapseKey: true), 7, "触控栏居中: 隐藏收起键、左封面右「⋯」键,往右挪")
-        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, collapse: false), escapeKey: true,
-                                  hidesCollapseKey: true), -59, "触控栏居中: 1st generation 隐藏收起键,Esc 那一格照旧算进左侧")
-        // 跟 `lyricsWidth` 对账:每种排法下,歌词格中心挪过之后正好落在展开条中心。
+                                  fullWidth: true, hidesCollapseKey: true) - gen2Machine, 7,
+                    "触控栏居中: 隐藏收起键、左封面右「⋯」键,往右挪")
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .leading, collapse: false), escapeKey: true, fullWidth: true,
+                                  hidesCollapseKey: true) - gen1Machine, -59,
+                    "触控栏居中: 1st generation 隐藏收起键,Esc 那一格照旧算进左侧")
+        // 占满整条时对准机身中线(17 章决策 69):2nd generation 489.67pt(栏中点 502 往左 12.33),1st generation 546pt
+        // (栏中点 542.5 往右 3.5);不占满时不加这一段。
+        expectEqual(abs(gen2Machine - -12.33) < 0.001 && gen1Machine == 3.5
+                        && S.machineCenterOffset(escapeKey: false, fullWidth: false) == 0
+                        && S.machineCenterOffset(escapeKey: true, fullWidth: false) == 0, true,
+                    "触控栏居中: 机身中线修正只在占满整条时有,2nd generation -12.33、1st generation +3.5")
+        expectEqual(S.centerShift(slots: centerSlots(artwork: .trailing), escapeKey: false, fullWidth: true) - gen2Machine,
+                    S.centerShift(slots: centerSlots(artwork: .trailing), escapeKey: false, fullWidth: false),
+                    "触控栏居中: 占满整条只多出机身中线那一段,排法部分不变")
+        // 跟 `lyricsWidth` 对账:每种排法下,歌词格中心挪过之后正好落在要对准的那一点:占满整条时是机身中线
+        // (2nd generation 489.67、1st generation 546),不占满时是给 App 的那一块的中心(改前的落点)。放得下的短句
+        // 再经落点函数摆一次,从左往右、从右往左的行(图层行在镜像坐标里取反偏移,`x = viewW − x'`)都落在那一点。
         var offCenter: [String] = []
+        var offMachine: [String] = []
         for artwork in [nil, TouchBarSide.leading, .trailing] {
             for controls in [nil, TouchBarSide.leading, .trailing] {
                 for more in [false, true] {
@@ -298,10 +314,29 @@ func runTouchBarTests() {
                                 let width = S.lyricsWidth(showsArtwork: artwork != nil, showsControls: controls != nil,
                                                           hidesControlStrip: hides, escapeKey: esc, showsMoreKey: more,
                                                           hidesCollapseKey: noCollapse)
-                                let center = left + width / 2
-                                    + S.centerShift(slots: slots, escapeKey: esc, hidesCollapseKey: noCollapse)
-                                if abs(center - modal / 2) > 0.001 {
-                                    offCenter.append("\(slots) hides=\(hides) esc=\(esc) noCollapse=\(noCollapse)")
+                                let shift = S.centerShift(slots: slots, escapeKey: esc, fullWidth: hides,
+                                                          hidesCollapseKey: noCollapse)
+                                let center = left + width / 2 + shift
+                                let target = hides ? (esc ? 546 : 489.67) : modal / 2
+                                let tag = "\(slots) hides=\(hides) esc=\(esc) noCollapse=\(noCollapse)"
+                                if abs(center - target) > 0.01 { offCenter.append(tag) }
+                                for lineWidth in [40.0, 200.0] {
+                                    let view = CGFloat(width), line = CGFloat(lineWidth)
+                                    // 挪不到位(会贴边)的只在不占满时有,改前就这样;占满整条时每种排法都要挪得到位。
+                                    let reach = (view - line) / 2 + CGFloat(shift)
+                                    guard reach >= 0, reach <= view - line else {
+                                        if hides { offMachine.append("挪不到位 \(Int(lineWidth))pt " + tag) }
+                                        continue
+                                    }
+                                    let ltr = LyricLayerRowSpec.centeredOriginX(viewWidth: view, layoutWidth: line,
+                                                                                shift: CGFloat(shift))
+                                    let mirrored = LyricLayerRowSpec.centeredOriginX(viewWidth: view, layoutWidth: line,
+                                                                                     shift: CGFloat(-shift))
+                                    let rtl = view - mirrored - line
+                                    for (dir, x) in [("ltr", ltr), ("rtl", rtl)]
+                                    where abs(Double(x + line / 2) + left - target) > 0.01 {
+                                        offMachine.append("\(dir) \(Int(lineWidth))pt " + tag)
+                                    }
                                 }
                             }
                         }
@@ -309,7 +344,8 @@ func runTouchBarTests() {
                 }
             }
         }
-        expectEqual(offCenter, [], "触控栏居中: 挪过之后歌词格中心 = 展开条中心(各种排法)")
+        expectEqual(offCenter, [], "触控栏居中: 挪过之后歌词格中心 = 机身中线(占满整条)/ 给 App 那一块的中心(各种排法)")
+        expectEqual(offMachine, [], "触控栏居中: 挪得到位的短句经落点函数摆完,从左往右、从右往左都落在同一点;占满整条时都挪得到位")
         // 落点:挪过去出了格就贴着出界那一边,放得下的一直整行可见;放不下的从左起滚,不归它管。
         expectEqual(LyricLayerRowSpec.centeredOriginX(viewWidth: 902, layoutWidth: 600, shift: -51), 100,
                     "触控栏居中落点: 放得下、挪得到位")
@@ -345,12 +381,12 @@ func runTouchBarTests() {
             let row = read("lyrimuse/UI/OverlayScrollingLyricRow.swift")
             let cell = read("lyrimuse/TouchBar/TouchBarLyricsCell.swift")
             expectEqual(sourceHas(sourceBody("private func refresh()", in: controller),
-                                  "centerShift: TouchBarLyricsStyle.centerShift(slots: layout.slots, escapeKey: layout.escapeKey,\nhidesCollapseKey: layout.hidesCollapseKey))")
+                                  "centerShift: TouchBarLyricsStyle.centerShift(slots: layout.slots, escapeKey: layout.escapeKey,\nfullWidth: layout.fullWidth,\nhidesCollapseKey: layout.hidesCollapseKey))")
                         && sourceHas(sourceBody("private func setLayout(_ new: Layout)", in: controller), "scheduleRefresh()"),
                         true, "触控栏居中(契约): 本体按排法给偏移,换排法重给规格")
             expectEqual(sourceHas(preview, "centerShift: TouchBarLyricsStyle.centerShift(")
-                        && sourceHas(preview, "escapeKey: escapeKey, hidesCollapseKey: hidesCollapseKey))"), true,
-                        "触控栏居中(契约): 预览同一个算法(含隐藏收起键)")
+                        && sourceHas(preview, "escapeKey: escapeKey, fullWidth: hidesStrip, hidesCollapseKey: hidesCollapseKey))"), true,
+                        "触控栏居中(契约): 预览同一个算法(含隐藏收起键、占满整条对准机身中线)")
             expectEqual(sourceHas(cell, "spec.centerShift = CGFloat(inputs.centerShift)"), true,
                         "触控栏居中(契约): 主行、副行、回声的规格都带上偏移")
             expectEqual(sourceHas(sourceBody("private func restingOriginX(viewWidth: CGFloat, layoutWidth: CGFloat)", in: row),

@@ -845,6 +845,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             still: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
             rainbow: settings.touchBarLyricsColorMode == .rainbow,
             centerShift: TouchBarLyricsStyle.centerShift(slots: layout.slots, escapeKey: layout.escapeKey,
+                                                         fullWidth: layout.fullWidth,
                                                          hidesCollapseKey: layout.hidesCollapseKey))
         if let hint {
             var row = inputs

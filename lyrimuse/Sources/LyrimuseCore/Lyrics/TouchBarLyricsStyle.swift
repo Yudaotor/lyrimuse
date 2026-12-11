@@ -169,12 +169,27 @@ public enum TouchBarLyricsStyle {
             - (showsArtwork ? artworkSlot : 0) - (showsControls ? controlsSlot : 0) - (showsMoreKey ? moreKeySlot : 0)
     }
 
+    /// 机身中线落在整条触控栏的哪一点(从触控栏左缘算)。触控栏在机身上不居中:2nd generation 左边的实体 esc 比右边的
+    /// Touch ID 宽,中线在栏中点左边;1st generation 的虚拟 Esc 那一格算在栏里,中线在栏中点右边一点。见 17 章决策 69。
+    public static let machineCenterX: Double = 489.67
+    public static let machineCenterXWithEscapeKey: Double = 546
+
+    /// 占满整条时「居中」对准机身中线而不是栏中点,要在栏中点的基础上再挪多少点(负 = 往左)。不占满时对齐的是给 App
+    /// 的那一块,不加这一段。
+    public static func machineCenterOffset(escapeKey: Bool, fullWidth: Bool) -> Double {
+        guard fullWidth else { return 0 }
+        return escapeKey ? machineCenterXWithEscapeKey - fullWidthModalWidthWithEscapeKey / 2
+            : machineCenterX - fullWidthModalWidth / 2
+    }
+
     /// 「居中」时歌词那一格的中心要挪多少点才对上展开条的中心(负 = 往左;`LyricLayerRowSpec.centerShift`)。
     /// 歌词格填满左右两侧之间的宽,它的中心比展开条中心偏 (左侧占的宽 − 右侧占的宽) / 2,跟展开条多宽无关。
     /// 左侧:收起键那一段(系统的 ✕ 或自己那颗,`firstItemX`,`slots` 里有没有 `.collapse` 都算;「隐藏收起键」生效时
     /// `hidesCollapseKey` 不算)、`escapeKey` 时的 Esc 那一格,加摆在歌词左边的封面 / 三键;右侧:摆在右边的封面 / 三键
-    /// 和「⋯」键。展开条不占满时对齐的是给 App 的那一块(右边的功能栏不算)。见 17 章决策 66。
-    public static func centerShift(slots: [TouchBarSlot], escapeKey: Bool, hidesCollapseKey: Bool = false) -> Double {
+    /// 和「⋯」键。展开条不占满时对齐的是给 App 的那一块(右边的功能栏不算);`fullWidth`(隐藏功能栏、占满整条)时
+    /// 再加 `machineCenterOffset`,对准机身中线。偏移是看到的方向,从右往左的行由图层行取反。见 17 章决策 66、69。
+    public static func centerShift(slots: [TouchBarSlot], escapeKey: Bool, fullWidth: Bool,
+                                   hidesCollapseKey: Bool = false) -> Double {
         guard let lyrics = slots.firstIndex(of: .lyrics) else { return 0 }
         func width(_ slot: TouchBarSlot) -> Double {
             switch slot {
@@ -187,6 +202,6 @@ public enum TouchBarLyricsStyle {
         let leading = (escapeKey ? escapeSlotWidth : 0) + (hidesCollapseKey ? 0 : firstItemX)
             + slots[..<lyrics].map(width).reduce(0, +)
         let trailing = slots[(lyrics + 1)...].map(width).reduce(0, +)
-        return (trailing - leading) / 2
+        return (trailing - leading) / 2 + machineCenterOffset(escapeKey: escapeKey, fullWidth: fullWidth)
     }
 }

@@ -126,7 +126,7 @@ struct TouchBarPreviewStage: View {
                                           showsArtwork: settings.touchBarShowsArtwork,
                                           showsControls: settings.touchBarShowsControls,
                                           showsCollapseKey: false, showsMoreKey: settings.touchBarShowsMoreKey),
-                escapeKey: escapeKey, hidesCollapseKey: hidesCollapseKey))
+                escapeKey: escapeKey, fullWidth: hidesStrip, hidesCollapseKey: hidesCollapseKey))
         var spec = TouchBarLyricsCell.spec(for: content, inputs)
         var secondarySpec = TouchBarLyricsCell.secondarySpec(
             for: content, kind: snapshot.secondary,
