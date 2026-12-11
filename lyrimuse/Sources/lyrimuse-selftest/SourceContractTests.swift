@@ -4757,6 +4757,47 @@ func runSourceContractSettingsTests() {
                     "原生控件闸: 下拉用 SettingsGlassMenuPicker、几选一用 SettingsGlassTabPicker、按钮用 settingsGlassButtons,菜单套 settingsGlassMenu / settingsGlassMenuCapsule(AGENTS.md「设置及相关界面的改动优先用液态玻璃」)")
     }
 
+    // ---- glassRow 标签边距(14 章决策 325)----
+    //
+    // `.glassRow` 的淡底按标签往里收 4pt:行内边距写在 Button 外面时,标签只有字那么高,悬停淡底只剩一条扁横条。
+    // 每处 `.buttonStyle(.glassRow)` 的 Button,标签收尾那几行修饰符里必须有 `.padding(.vertical`。
+    do {
+        let appSources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse")
+        let style = ".buttonStyle(.glassRow)"
+        /// 从 `.buttonStyle(.glassRow)` 往上找标签的收尾 `}`,看它前面最近 6 行代码里有没有上下边距。
+        func labelPadded(_ lines: [String], styleLine: Int) -> Bool {
+            var i = styleLine - 1
+            while i >= 0, lines[i] != "}" { i -= 1 }
+            guard i > 0 else { return false }
+            let tail = lines[..<i].reversed().filter { !$0.isEmpty && !$0.hasPrefix("//") }.prefix(6)
+            return tail.contains { $0.hasPrefix(".padding(.vertical") }
+        }
+        let bad = ["Button {", "} label: {", "Text(\"x\")", ".padding(.horizontal, 14)", ".padding(.top, 12)",
+                   ".contentShape(Rectangle())", "}", style]
+        let good = ["Button {", "} label: {", "Text(\"x\")", ".padding(.vertical, 12)", ".contentShape(Rectangle())", "}", style]
+        expectEqual(labelPadded(bad, styleLine: bad.count - 1), false, "glassRow 标签边距: 只有上边距的标签判成没垫")
+        expectEqual(labelPadded(good, styleLine: good.count - 1), true, "glassRow 标签边距: 标签里垫了上下边距判成垫了")
+        var offenders: [String] = []
+        var sites = 0
+        if let files = FileManager.default.enumerator(at: appSources, includingPropertiesForKeys: nil) {
+            for case let url as URL in files where url.pathExtension == "swift" {
+                guard let text = try? String(contentsOf: url, encoding: .utf8), sourceBytes(text, contain: style) else { continue }
+                let rel = url.path.replacingOccurrences(of: appSources.path + "/", with: "")
+                let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+                    .map { String($0).trimmingCharacters(in: .whitespaces) }
+                for (index, line) in lines.enumerated() where line == style {
+                    sites += 1
+                    if !labelPadded(lines, styleLine: index) { offenders.append("\(rel):\(index + 1)") }
+                }
+            }
+        }
+        expectEqual(sites >= 8, true, "glassRow 标签边距: 扫到了各处 .glassRow(守卫自身没跑空)")
+        expectEqual(offenders.sorted(), [],
+                    "glassRow 标签边距: 行内上下边距写进 Button 的标签里(标签收尾的 .padding(.vertical, …)),别写在 Button 外面")
+    }
+
     // ---- 玻璃输入框(AGENTS.md「设置及相关界面的改动优先用液态玻璃」那条,14 章决策 289)----
     //
     // 设置及相关界面里卡片、面板、浮层中的单行输入框都套 `settingsGlassTextField`:App target 里不许再写原生描边

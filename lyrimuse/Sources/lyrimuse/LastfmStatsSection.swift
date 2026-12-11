@@ -938,6 +938,10 @@ struct LastfmStatsSection: View {
                     .layoutPriority(1)
                     if help == nil && accessory == nil { Spacer(minLength: 12) }
                 }
+                // 行内边距放在标签里:`.glassRow` 的淡底按标签往里收 4pt,标签只有字那么高时淡底只剩一条扁横条。
+                // 其余几格各自垫同样的上下边距,整排高度不变。
+                .padding(.leading, SettingsRowMetrics.horizontalPadding)
+                .padding(.vertical, SettingsRowMetrics.verticalPadding)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.glassRow)
@@ -945,6 +949,7 @@ struct LastfmStatsSection: View {
             // 紧跟标题的控件(榜单的「Top N」):放在折叠按钮外面,空白处就不再是折叠的点击区
             if let accessory {
                 accessory.settingsGlassButtons()
+                    .padding(.vertical, SettingsRowMetrics.verticalPadding)
                 Spacer(minLength: 12)
             }
             if let help {
@@ -953,14 +958,15 @@ struct LastfmStatsSection: View {
                 QuickHelpLabel(text: help) { EmptyView() }
                     .font(.system(size: 11))
                     .padding(.top, 2)
+                    .padding(.vertical, SettingsRowMetrics.verticalPadding)
                 Spacer(minLength: 12)
             }
             // trailing 一律渲染:收起时要不要藏由各卡自己决定(榜单的分段选择器收起后
             // 没有意义要藏;最近记录的"几分钟前更新"收起时照样有用,不藏)。
             trailing().labelsHidden().settingsGlassButtons()
+                .padding(.vertical, SettingsRowMetrics.verticalPadding)
         }
-        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-        .padding(.vertical, SettingsRowMetrics.verticalPadding)
+        .padding(.trailing, SettingsRowMetrics.horizontalPadding)
     }
 
     private func pagerButton(systemImage: String, label: String,

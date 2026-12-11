@@ -2714,6 +2714,7 @@ extension ButtonStyle where Self == SettingsGlassHoverButtonStyle {
     }
 
     /// 整行可点、标签自带行内边距的(「全部设置」抽屉头、卡片里的折叠标题):圆角淡底往里收一点,不碰卡片边。
+    /// 上下边距必须写在 Button 的标签里:写在 Button 外面时淡底按字高再收 8pt,只剩一条扁横条(selftest contracts-settings「glassRow 标签边距」守着,14 章决策 325)。
     static var glassRow: SettingsGlassHoverButtonStyle {
         SettingsGlassHoverButtonStyle(cornerRadius: 8, fillInset: -4)
     }
