@@ -200,12 +200,18 @@ public enum SettingsSearchCatalog {
         for title in ["匹配模式", "歌名", "歌手", "Scrobble 时机", "Scrobble 短于 30 秒的曲目", "Scrobble 的播放器"] {
             gates.append(RowGate(lastfm, title, "lastfm.mirror", "Scrobble 规则"))
         }
-        // ListenBrainz「规则」:连接卡上的「提交收听到 ListenBrainz」关着时这几行换成一句提示,落到同一张卡的「补交本机记录」。
+        // ListenBrainz「规则」:页头的「提交收听到 ListenBrainz」关着时这几行换成一句提示,落到卡头「提交规则」。
         for title in ["匹配模式", "歌名", "歌手", "提交时机", "提交短于 30 秒的曲目", "提交收听的播放器"] {
-            gates.append(RowGate(listenBrainz, title, "listenBrainz.submit", "补交本机记录"))
+            gates.append(RowGate(listenBrainz, title, "listenBrainz.submit", "提交规则"))
         }
-        // 「提交收听到 ListenBrainz」只在连着账号时出现。
+        // 页头的「提交收听到 ListenBrainz」和待补交只在连着账号时出现,没连时那里是「账号信息」卡。
         gates.append(RowGate(["ListenBrainz"], "提交收听到 ListenBrainz", "listenBrainz.linked", "账号信息"))
+        gates.append(RowGate(["ListenBrainz"], "待补交的收听", "listenBrainz.linked", "账号信息"))
+        // Last.fm 页头的「Scrobble 到 Last.fm」和待补交只在连着账号时出现,没连时那里是欢迎卡。
+        gates.append(RowGate(["Last.fm"], "Scrobble 到 Last.fm", "lastfm.linked", "账号信息"))
+        gates.append(RowGate(["Last.fm"], "待补交的收听", "lastfm.linked", "账号信息"))
+        // 歌词窗口那张卡的「统计来源」只在两个账号都连着时出现。
+        gates.append(RowGate(window, "统计来源", "listening.bothConnected", "歌词窗口"))
         gates += [
             RowGate(notch, "封面位置", "notch.lyricRowArtwork", "显示封面"),
             RowGate(notch, "展开时预览下一句", "notch.lyricListOff", "多行歌词"),
@@ -643,6 +649,8 @@ public enum SettingsSearchCatalog {
         // ---- 歌词显示 › 歌词窗口 ----
         // 预览下面那张卡「歌词窗口 [打开]」。搜「打开歌词窗口」另有快捷键那一条,各跳各的。
         lyricsWindow("歌词窗口", kw: ["打开", "打开歌词窗口", "窗口"]),
+        // 「歌词窗口」那张卡的第二行,两种尺寸都有;停播页、播放记录、菜单栏「今日收听」读哪个账号。
+        lyricsWindow("统计来源", kw: ["Last.fm", "ListenBrainz", "数据来源", "停播页", "播放记录", "今日收听", "收听次数", "你的常听", "自动", "喜欢"]),
         // 「网页歌词」那一组:编辑台工具栏「网页歌词」浮层和「全部设置」抽屉「网页歌词」组(19 章),两种尺寸都有。
         // 开关那一行跟组同名,不再挂组名,路径停在「歌词窗口」。
         lyricsWindow("网页歌词", sub: "在浏览器中显示歌词窗口",
@@ -807,6 +815,8 @@ public enum SettingsSearchCatalog {
         // ---- 账号 ----
         account("listenBrainz", path: ["ListenBrainz"], "账号信息", kw: ["ListenBrainz", "token", "令牌", "用户名", "连接"]),
         account("listenBrainz", path: ["ListenBrainz"], "提交收听到 ListenBrainz", kw: ["ListenBrainz", "scrobble", "提交", "暂停", "关闭"]),
+        account("listenBrainz", path: ["ListenBrainz"], "待补交的收听",
+                kw: ["ListenBrainz", "补交", "补提交", "回填", "本机", "历史", "收听日志", "补交本机记录", "删除"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "最近记录",
                 kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放", "第 N 次", "喜欢", "删除", "翻页", "收起"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "收听历史",
@@ -821,8 +831,6 @@ public enum SettingsSearchCatalog {
                 kw: ["ListenBrainz", "足迹", "地区", "国家", "歌手"]),
         account("listenBrainz", path: ["ListenBrainz", "足迹"], sectionValue: "footprint", "那年今日",
                 kw: ["ListenBrainz", "足迹", "去年今天", "回顾"]),
-        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "统计来源",
-                kw: ["ListenBrainz", "Last.fm", "数据来源", "停播页", "播放记录", "今日收听", "自动", "喜欢"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交规则", kw: ["ListenBrainz", "scrobble", "提交", "记录", "规则"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "匹配模式",
                 kw: ["ListenBrainz", "MusicBrainz", "MBID", "写法", "匹配", "专辑", "Single", "EP", "合唱", "歌手", "歌名", "繁简"]),
@@ -837,14 +845,14 @@ public enum SettingsSearchCatalog {
                 kw: ["ListenBrainz", "scrobble", "短曲"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交收听的播放器",
                 kw: ["ListenBrainz", "scrobble", "播放器", "排除", "不提交", "浏览器", "Spotify", "重复"]),
-        account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "补交本机记录",
-                kw: ["ListenBrainz", "补交", "补提交", "回填", "本机", "历史", "收听日志"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "从 Last.fm 同步",
                 kw: ["ListenBrainz", "Last.fm", "同步", "导入", "iPhone", "历史", "重复", "Pro"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "自动同步",
                 kw: ["ListenBrainz", "Last.fm", "同步", "自动", "每小时", "iPhone", "桥接", "Pro"]),
         account("lastfm", path: ["Last.fm"], "账号信息", kw: ["Last.fm", "账号", "用户名", "连接", "断开", "API Key", "Pro"]),
         account("lastfm", path: ["Last.fm"], "Scrobble 到 Last.fm", kw: ["Last.fm", "scrobble", "提交", "暂停", "关闭"]),
+        account("lastfm", path: ["Last.fm"], "待补交的收听",
+                kw: ["Last.fm", "scrobble", "补交", "补提交", "回填", "本机", "两周", "删除"]),
         account("lastfm", path: ["Last.fm", "统计"], sectionValue: "stats", "最近记录",
                 kw: ["Last.fm", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放", "第 N 次", "喜欢"]),
         account("lastfm", path: ["Last.fm", "榜单"], sectionValue: "chart", "收听最多",
@@ -857,8 +865,6 @@ public enum SettingsSearchCatalog {
                 kw: ["Last.fm", "足迹", "地区", "国家", "歌手"]),
         account("lastfm", path: ["Last.fm", "足迹"], sectionValue: "onThisDay", "那年今日",
                 kw: ["Last.fm", "足迹", "去年今天", "回顾"]),
-        account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "统计来源",
-                kw: ["Last.fm", "ListenBrainz", "数据来源", "停播页", "播放记录", "今日收听", "自动", "喜欢"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "Scrobble 规则", kw: ["Last.fm", "scrobble", "记录", "规则"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "匹配模式", kw: ["Last.fm", "scrobble", "合唱", "歌手", "歌名", "曲名", "繁简", "匹配"]),
         // 「匹配模式」选了「自定义」才出现的两个维度。照样登记:用户搜「繁简」「合唱」时

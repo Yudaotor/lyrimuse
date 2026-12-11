@@ -87,11 +87,11 @@ final class ListenBrainzBackfillService: ObservableObject {
     @Published private(set) var busy = false
     @Published private(set) var running = false
     @Published private(set) var progress: Progress?
-    /// 「查看…」浮层的清单(按收听时刻从新到旧);nil = 正在读或没读过。
+    /// 待补交清单浮层的清单(按收听时刻从新到旧);nil = 正在读或没读过。
     @Published private(set) var listedItems: [Outcome.Item]?
     /// 读清单失败(子进程起不来、输出解不出)。
     @Published private(set) var listFailed = false
-    /// 「查看…」浮层开着没有;`debug/listenbrainz-backfill?list=1` 也能开。
+    /// 页头待补交胶囊的清单浮层开着没有;`debug/listenbrainz-backfill?list=1` 也能开。
     @Published var listPresented = false {
         didSet { if listPresented, !oldValue { loadList() } }
     }
@@ -101,7 +101,7 @@ final class ListenBrainzBackfillService: ObservableObject {
     /// 子命令写进度的文件(lbbackfillcli.go 的 lbBackfillProgressPath,两边必须一致),跑完它自己删。
     static let progressURL = LyrimusePaths.configFile("lyrimuse-lb-backfill-progress.json")
     private static let subcommand = "backfill-listenbrainz"
-    /// 盖着调试待补时「查看…」浮层最多列几条造出来的。
+    /// 盖着调试待补时清单浮层最多列几条造出来的。
     private static let debugListLimit = 1000
 
     private var refreshQueued = false
@@ -154,7 +154,7 @@ final class ListenBrainzBackfillService: ObservableObject {
         }
     }
 
-    /// 读一次待补清单(空跑加 `-list`,不发请求)给「查看…」浮层。不占 busy:跟重数、补交各跑各的子进程,只读日志。
+    /// 读一次待补清单(空跑加 `-list`,不发请求)给待补交的清单浮层。不占 busy:跟重数、补交各跑各的子进程,只读日志。
     /// 盖着 `debug/listenbrainz-backfill?state=pending` 时列造出来的那几条(歌手 `Lyrimuse测试`),不跑引擎。
     func loadList() {
         listedItems = nil
@@ -197,7 +197,7 @@ final class ListenBrainzBackfillService: ObservableObject {
         }
     }
 
-    /// `debug/pending-listen?page=listenbrainz&delete=N`:「查看…」浮层第 N 行(0 起,从新到旧)走删除按钮。浮层没读出清单时不动。
+    /// `debug/pending-listen?page=listenbrainz&delete=N`:清单浮层第 N 行(0 起,从新到旧)走删除按钮。浮层没读出清单时不动。
     func debugDelete(index: Int) {
         guard let items = listedItems, items.indices.contains(index) else {
             logger.notice("debug pending delete listenbrainz index=\(index, privacy: .public) out of range")

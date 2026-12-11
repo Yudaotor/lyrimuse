@@ -773,7 +773,6 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 - 设置位置：Last.fm › 足迹 › 收听时段
 - 设置位置：Last.fm › 足迹 › 歌手地区分布
 - 设置位置：Last.fm › 足迹 › 那年今日
-- 设置位置：Last.fm › 规则 › 统计来源
 - 设置位置：Last.fm › 规则 › Scrobble 规则
 
 <a id="feature-scrobble-rules"></a>
@@ -791,13 +790,16 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 
 ### 每次播放先记录在本机
 
-未连接 Last.fm 时，收听记录先保存在本机；连接后，在 Last.fm 页面的「待补交的收听」中点按「补交」即可上传。已连接期间可能未成功上传的记录，会自动与 Last.fm 核对并补交。Last.fm 只读接口不可用时无法核对，这些记录列在 Last.fm 页面，点按「仍然补交」才上传，可能产生重复记录。Last.fm 仅接受约两周内的收听记录。ListenBrainz 暂停提交或未填 Token 时，收听同样先记在本机，之后在 ListenBrainz 页面的「补交本机记录」中补交。
+未连接 Last.fm 时，收听记录先保存在本机；连接后，在 Last.fm 页面的「待补交的收听」中点按「补交」即可上传。已连接期间可能未成功上传的记录，会自动与 Last.fm 核对并补交。Last.fm 只读接口不可用时无法核对，这些记录列在 Last.fm 页面，点按「仍然补交」才上传，可能产生重复记录。Last.fm 仅接受约两周内的收听记录。ListenBrainz 暂停提交或未填 Token 时，收听同样先记在本机，之后在 ListenBrainz 页面的「待补交的收听」中补交。
+
+- 设置位置：Last.fm › 待补交的收听
+- 设置位置：ListenBrainz › 待补交的收听
 
 <a id="feature-listenbrainz"></a>
 
 ### 同步到 ListenBrainz
 
-每次播放基于同一份播放状态分别发送到 Last.fm 和 ListenBrainz，两边记录一致。还可将 iPhone 通过 Last.fm 记录的播放导入 ListenBrainz。ListenBrainz 页还显示今天、近 7 天和累计的收听数，以及带封面的最近收听。跟 Last.fm 页一样，点一行打开它的录音页，连续听同一首会折成一行，右键可在播放器 App 中打开或播放。还可在 ListenBrainz 上喜欢歌曲、查看当前歌曲是第几次收听，并按全部历史显示收听热力图。还有近 7 天、近 30 天、近一年和全部的常听歌手、专辑、歌曲榜单，以及收听时段、歌手地区和那年今日，跟 Last.fm 页是同一套；榜单、收听时段和歌手地区由本机按收听历史、照 Last.fm 的口径算。可按播放器选择哪些提交到 ListenBrainz（跟 Last.fm 各一份），补交本机记下的收听，并在 ListenBrainz 已连接 Spotify 或正从 Last.fm 导入时提示重复记录。提交时机和短于 30 秒的曲目跟 Last.fm 各设一份；匹配模式跟 Last.fm 一样分智能、自定义、原始三档，歌手和歌名的写法跟 Last.fm 一致，另附 MusicBrainz 的录音与歌手 ID。可暂停提交，期间的收听记在本机，之后可补交。「第 N 次」点开可看每次收听的日期，右键可删除一条收听；ListenBrainz 不再导入 Spotify 而这里又排除了 Spotify 时会提醒。没连账号时，页面列出连上后能做什么；补交前可点「查看…」看会交哪几首。两个账号都连着时，可手动把只在一边的收听同步到另一边；从 Last.fm 同步需要 Last.fm Pro，同步到 Last.fm 前会先确认。每个方向还可开启自动同步，每小时一次、只同步开启后的收听，停下时在那一行和侧栏写明原因。位于「关联平台」中。
+每次播放基于同一份播放状态分别发送到 Last.fm 和 ListenBrainz，两边记录一致。还可将 iPhone 通过 Last.fm 记录的播放导入 ListenBrainz。ListenBrainz 页还显示今天、近 7 天和累计的收听数，以及带封面的最近收听。跟 Last.fm 页一样，点一行打开它的录音页，连续听同一首会折成一行，右键可在播放器 App 中打开或播放。还可在 ListenBrainz 上喜欢歌曲、查看当前歌曲是第几次收听，并按全部历史显示收听热力图。还有近 7 天、近 30 天、近一年和全部的常听歌手、专辑、歌曲榜单，以及收听时段、歌手地区和那年今日，跟 Last.fm 页是同一套；榜单、收听时段和歌手地区由本机按收听历史、照 Last.fm 的口径算。可按播放器选择哪些提交到 ListenBrainz（跟 Last.fm 各一份），补交本机记下的收听，并在 ListenBrainz 已连接 Spotify 或正从 Last.fm 导入时提示重复记录。提交时机和短于 30 秒的曲目跟 Last.fm 各设一份；匹配模式跟 Last.fm 一样分智能、自定义、原始三档，歌手和歌名的写法跟 Last.fm 一致，另附 MusicBrainz 的录音与歌手 ID。可暂停提交，期间的收听记在本机，之后可补交。「第 N 次」点开可看每次收听的日期，右键可删除一条收听；ListenBrainz 不再导入 Spotify 而这里又排除了 Spotify 时会提醒。没连账号时，页面列出连上后能做什么；补交前可点开「待补交的收听」看会交哪几首。两个账号都连着时，可手动把只在一边的收听同步到另一边；从 Last.fm 同步需要 Last.fm Pro，同步到 Last.fm 前会先确认。每个方向还可开启自动同步，每小时一次、只同步开启后的收听，停下时在那一行和侧栏写明原因。位于「关联平台」中。
 
 - 默认关闭
 - 设置位置：ListenBrainz › 账号信息
@@ -809,13 +811,12 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 - 设置位置：ListenBrainz › 足迹 › 收听时段
 - 设置位置：ListenBrainz › 足迹 › 歌手地区分布
 - 设置位置：ListenBrainz › 足迹 › 那年今日
-- 设置位置：ListenBrainz › 规则 › 统计来源
+- 设置位置：歌词显示 › 歌词窗口 › 统计来源
 - 设置位置：ListenBrainz › 规则 › 提交规则
 - 设置位置：ListenBrainz › 规则 › 匹配模式
 - 设置位置：ListenBrainz › 规则 › 提交时机
 - 设置位置：ListenBrainz › 规则 › 提交短于 30 秒的曲目
 - 设置位置：ListenBrainz › 规则 › 提交收听的播放器
-- 设置位置：ListenBrainz › 规则 › 补交本机记录
 - 设置位置：ListenBrainz › 规则 › 从 Last.fm 同步
 - 设置位置：Last.fm › 规则 › 从 ListenBrainz 同步
 - 设置位置：ListenBrainz › 规则 › 自动同步
@@ -1333,6 +1334,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 ### 歌词显示 › 歌词窗口
 
 - **歌词窗口**
+- **统计来源**
 - **网页歌词**：在浏览器中显示歌词窗口
 - **恢复默认**
 
@@ -1533,6 +1535,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 - **账号信息**
 - **提交收听到 ListenBrainz**
+- **待补交的收听**
 
 ### ListenBrainz › 统计
 
@@ -1552,7 +1555,6 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 ### ListenBrainz › 规则
 
-- **统计来源**
 - **提交规则**
 - **匹配模式**
 - **歌名**
@@ -1560,7 +1562,6 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 - **提交时机**
 - **提交短于 30 秒的曲目**：开启后播放过半即提交
 - **提交收听的播放器**
-- **补交本机记录**：本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入
 - **从 Last.fm 同步**
 - **自动同步**
 
@@ -1568,6 +1569,7 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 - **账号信息**
 - **Scrobble 到 Last.fm**
+- **待补交的收听**
 
 ### Last.fm › 统计
 
@@ -1586,7 +1588,6 @@ lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理�
 
 ### Last.fm › 规则
 
-- **统计来源**
 - **Scrobble 规则**
 - **匹配模式**
 - **歌名**

@@ -234,7 +234,7 @@ Una reproducción terminada se envía como escucha `single` con su hora en `list
 
 ### 7b. Reglas
 
-Todo está en la página de ListenBrainz: el primer interruptor en la tarjeta de conexión y el resto en *Reglas*. Las claves están en `lyrimuse-features.json`.
+Todo está en la página de ListenBrainz: el primer interruptor arriba, bajo la cuenta, y el resto en *Reglas*. Las claves están en `lyrimuse-features.json`.
 
 | Ajuste | Clave | Por omisión | Efecto |
 |---|---|---|---|
@@ -269,8 +269,7 @@ Reenviar es seguro porque ListenBrainz guarda una sola escucha por usuario, hora
 
 ### 7e. Enviar escuchas locales pendientes
 
-*Reglas* → **Enviar escuchas locales pendientes** envía las reproducciones del registro local que ListenBrainz aún no tiene: las de cuando el envío estaba en pausa o no había token, y las anotadas porque Last.fm no estaba conectado o falló un scrobble. Omite las canciones de prueba, las de menos de 30 segundos (salvo que *Enviar canciones de menos de 30 s* esté activado), las de reproductores desactivados en *Reproductores que se envían* y las que siguen en la cola de reenvío o en el archivo. Antes de enviar, lee tus escuchas públicas del mismo periodo; una escucha en el mismo segundo, o a menos de 10 segundos con el mismo título o artista, se da por existente. El resto se envía como escuchas `import`, hasta 1000 por petición. La fila muestra primero cuántas escuchas esperan y de qué fechas; no se envía nada hasta que pulsas **Enviar pendientes**.
-**Ver…**, a su lado, lista esas escuchas (hora, artista, título, reproductor); solo las muestra y no permite borrar ninguna.
+**Enviar escuchas locales pendientes** (arriba en la página, bajo la cuenta) envía las reproducciones del registro local que ListenBrainz aún no tiene: las de cuando el envío estaba en pausa o no había token, y las anotadas porque Last.fm no estaba conectado o falló un scrobble. Omite las canciones de prueba, las de menos de 30 segundos (salvo que *Enviar canciones de menos de 30 s* esté activado), las de reproductores desactivados en *Reproductores que se envían* y las que siguen en la cola de reenvío o en el archivo. Antes de enviar, lee tus escuchas públicas del mismo periodo; una escucha en el mismo segundo, o a menos de 10 segundos con el mismo título o artista, se da por existente. El resto se envía como escuchas `import`, hasta 1000 por petición. La cápsula bajo la cuenta muestra cuántas escuchas esperan; al pulsarla se listan con sus fechas (hora, artista, título, reproductor) y puedes quitar las que no quieras enviar (solo dejan de enviarse a ListenBrainz). No se envía nada hasta que pulsas **Enviar pendientes**, a su lado.
 
 ### 7f. Eliminar una escucha
 

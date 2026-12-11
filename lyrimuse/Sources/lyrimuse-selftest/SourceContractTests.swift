@@ -6563,13 +6563,12 @@ func runSourceContractIdentityTests() {
     // ---- 补提交的反馈不许长在会消失的容器里----
     //
     // 现象是「补提交之后没有反馈」。根因不是忘了写文案,而是那句「已补 N 条」长在
-    // pendingListensRow 的副标题里,而那一行的出现条件是 `eligible > 0`(lastfmProfileCard
-    // 里的 if)—— 补得越干净 eligible 越接近 0,整行连同结果一起从界面上消失。
-    // **补全成功 = 零反馈**,最该庆祝的那一次最安静。
+    // 待补清单那一块里,而它的出现条件是 `eligible > 0` —— 补得越干净 eligible 越接近 0,
+    // 整块连同结果一起从界面上消失。**补全成功 = 零反馈**,最该庆祝的那一次最安静。
     //
     // 钉三件事,任何一条被拆掉都会把「点完没动静」放回来:
-    // ① 结果文案有独立产出点 backfillRunResultText(),且**至少两处消费**(清单还在时作副标题、
-    //    清单空了时作独立行)——只剩一处就说明它又被塞回某个会消失的条件容器里了;
+    // ① 结果文案有独立产出点 backfillRunResultText(),经 backfillStatusLine() 进页头小字
+    //    (lastfmHeaderNotes),而小字不在待补交胶囊的出现条件里面;
     // ② lastRunFailed 还在:它是「跑了但失败」跟「还没跑过」的唯一区分(两者的 lastRun 都是 nil),
     //    没它失败就是静默的;
     // ③ abortedReason 在界面层有消费点 —— 限流(29)/凭据失效/服务端拒收整批**只**经由它出声,
@@ -6595,11 +6594,12 @@ func runSourceContractIdentityTests() {
         if tab.isEmpty || svc.isEmpty {
             expectEqual(true, false, "补提交反馈: 读不到 AccountLinkingTab / ScrobbleBackfillService —— 守卫本身失效了")
         } else {
-            let produced = codeHits(tab, "backfillRunResultText(")
-            expectEqual(produced >= 3, true,
-                        "补提交反馈: 结果文案要 1 处产出 + 至少 2 处消费(清单在/清单空各一处),实际 \(produced)")
-            expectEqual(codeHits(tab, "backfillResultRow") >= 2, true,
-                        "补提交反馈: 清单空掉之后那一行还在(声明 + 挂载两处)")
+            expectEqual(sourceHas(sourceBody("private func backfillStatusLine() -> String?", in: tab),
+                                  "if let result = backfillRunResultText() { return result }")
+                        && sourceHas(sourceBody("private var lastfmHeaderNotes: [String]", in: tab), "[lastfmScrobbleNote, backfillStatusLine()].compactMap { $0 }")
+                        && sourceHas(sourceBody("private var accountHeaderControls: some View", in: tab),
+                                     "accountHeaderControlsBlock(notes: lastfmHeaderNotes) { lastfmScrobbleToggle if Self.lastfmPendingShowsInHeader("), true,
+                        "补提交反馈: 结果那句在页头小字里,不随待补交胶囊收起(补干净了胶囊没了,结果还在)")
             expectEqual(svc.contains("var lastRunFailed"), true,
                         "补提交反馈: lastRunFailed 还在 —— 没它「跑了但失败」跟「还没跑过」是同一个状态")
             expectEqual(codeHits(tab, "abortedReason") >= 1, true,
@@ -6608,8 +6608,8 @@ func runSourceContractIdentityTests() {
             let cli = read("lyrimuse-engine/backfillcli.go")
             expectEqual(sourceHas(svc, "(unverifiable ? [\"-unverifiable\"] : [])")
                         && sourceHas(cli, "fs.Bool(\"unverifiable\"")
-                        && sourceHas(tab, "if lastfmConnected, (backfill.pending?.unverifiable ?? 0) > 0 {")
-                        && sourceHas(sourceBody("private var unverifiableListensRow: some View", in: tab),
+                        && sourceHas(tab, "if (backfill.pending?.unverifiable ?? 0) > 0 { lastfmUnverifiableControls }")
+                        && sourceHas(sourceBody("private var lastfmUnverifiableControls: some View", in: tab),
                                      "Button(L10n.t(\"仍然补交\")) { backfill.runBackfill(unverifiable: true) }"), true,
                         "补提交反馈: 核对不了的隔离收听有一行和「仍然补交」(跟待补清单的「补交」分开叫),按下只交它们(backfill-lastfm -unverifiable)")
             // 「仍然补交」途中只读接口恢复、剩下的留给自动核对(引擎 leftToCheck):结果那句说清,不是只报「已补 0 条」。

@@ -1275,6 +1275,10 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/lastfm-backfill?state=pending") == nil && link("lyrimuse://debug/lastfm-backfill?state=pending&count=0") == nil
                     && link("lyrimuse://debug/lastfm-backfill?state=pending&count=1001") == nil && link("lyrimuse://debug/lastfm-backfill") == nil,
                     true, "debug: Last.fm 待补交缺条数、越界、没带状态都不认")
+        expectEqual([link("lyrimuse://debug/lastfm-backfill?list=1"), link("lyrimuse://debug/lastfm-backfill?list=0")],
+                    [.debug(.lastfmBackfillList(true)), .debug(.lastfmBackfillList(false))],
+                    "debug: Last.fm 页头待补交的清单浮层开 / 关")
+        expectEqual(link("lyrimuse://debug/lastfm-backfill?list=maybe") == nil, true, "debug: Last.fm 清单浮层开关认不出不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-retry?count=5&minutes=45"), link("lyrimuse://debug/listenbrainz-retry?off=1")],
                     [.debug(.listenBrainzRetry(count: 5, minutes: 45)), .debug(.listenBrainzRetry(count: nil))],
                     "debug: ListenBrainz 待重发积压当作几首、几分钟前入队 / 交还")
@@ -1297,7 +1301,7 @@ func runDeepLinkTests() {
                     true, "debug: 自动重建间隔缺一个、负数、off=0、区间倒着都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-backfill?list=1"), link("lyrimuse://debug/listenbrainz-backfill?list=0")],
                     [.debug(.listenBrainzBackfillList(true)), .debug(.listenBrainzBackfillList(false))],
-                    "debug: 补交本机记录的「查看…」浮层开 / 关")
+                    "debug: ListenBrainz 页头待补交的清单浮层开 / 关")
         expectEqual(link("lyrimuse://debug/listenbrainz-backfill?list=maybe") == nil, true, "debug: 浮层开关认不出不认")
         expectEqual([link("lyrimuse://debug/pending-listen?reveal=1"), link("lyrimuse://debug/pending-listen?reveal=0"),
                      link("lyrimuse://debug/pending-listen?page=lastfm&delete=0"), link("lyrimuse://debug/pending-listen?page=ListenBrainz&delete=3")],
@@ -2120,6 +2124,7 @@ func runDeepLinkTests() {
             .debug(.lastfmRetry(count: 12, minutes: 45)), .debug(.lastfmRetry(count: 1, minutes: 0)), .debug(.lastfmRetry(count: nil)),
             .debug(.lastfmLocalRecent(.empty)), .debug(.lastfmLocalRecent(.pending(3))), .debug(.lastfmLocalRecent(nil)),
             .debug(.lastfmBackfill(count: 12)), .debug(.lastfmBackfill(count: nil)),
+            .debug(.lastfmBackfillList(true)), .debug(.lastfmBackfillList(false)),
             .debug(.listenBrainzLink(nil)), .debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.checking)),
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
             .debug(.listenBrainzLink(.validated)), .debug(.listenBrainzLink(.savedInvalid)), .debug(.listenBrainzLink(.savedUnreachable)),

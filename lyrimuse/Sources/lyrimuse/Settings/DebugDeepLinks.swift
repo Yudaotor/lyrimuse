@@ -936,6 +936,9 @@ enum DebugDeepLinks {
         case .listenBrainzBackfillRun:
             ListenBrainzBackfillService.shared.runAgainstDebugServer()
             logger.notice("debug listenbrainz backfill run")
+        case let .lastfmBackfillList(on):
+            ScrobbleBackfillService.shared.listPresented = on
+            logger.notice("debug lastfm backfill list=\(on, privacy: .public)")
         case let .listenBrainzBackfillList(on):
             ListenBrainzBackfillService.shared.listPresented = on
             logger.notice("debug listenbrainz backfill list=\(on, privacy: .public)")

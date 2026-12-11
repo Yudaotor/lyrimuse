@@ -595,7 +595,7 @@ struct AccountLinkingTab: View {
         VStack(spacing: 0) {
             SettingsPageCustomHeader {
                 // 各目的地同一种居中页头:图标、名字、一句介绍、状态胶囊。连接状态只在胶囊里写;ListenBrainz、Last.fm 连着账号时
-                // 账号名、主页和账号动作也在胶囊这一块(accountHeaderStatus),开关、待补交在下面的「账号信息」卡里。见 12 章决策 156、159。
+                // 账号名、主页、账号动作、提交开关和待补交也在胶囊这一块(accountHeaderStatus)。见 12 章决策 156、159、169。
                 VStack(spacing: 6) {
                     accountIconBadge(destination, size: 52, cornerRadius: 12)
                         .padding(.bottom, 2)
@@ -879,8 +879,8 @@ struct AccountLinkingTab: View {
 
     // MARK: - ListenBrainz
 
-    /// ListenBrainz 页的分段:「统计」(统计卡 + 最近记录 + 收听历史)、「榜单」、「足迹」、「规则」(统计来源),同 Last.fm 页的四段。
-    /// 连接卡常驻在分段外面(同 Last.fm 页的账号卡)。
+    /// ListenBrainz 页的分段:「统计」(统计卡 + 最近记录 + 收听历史)、「榜单」、「足迹」、「规则」(提交规则),同 Last.fm 页的四段。
+    /// 开关和待补交在页头、不随分段切换(同 Last.fm 页)。
     private enum ListenBrainzSection: String, CaseIterable, Identifiable {
         case stats, chart, footprint, settings
         var id: Self { self }
@@ -907,27 +907,50 @@ struct AccountLinkingTab: View {
     private var listenBrainzSectionRaw = SettingsSearchCatalog.listenBrainzSectionDefault
     private var listenBrainzSection: ListenBrainzSection { ListenBrainzSection(rawValue: listenBrainzSectionRaw) ?? .stats }
 
-    /// 连接卡;连上(已存的 Token 和用户名都在)之后下面是分段和分段内容(`ListenBrainzStatsSection`)。见 12 章决策 126。
-    @ViewBuilder
+    /// 没连接、或在改 Token 时最上面是「账号信息」卡(Token 那一行);连着账号时没有这张卡,提交开关和待补交在页头
+    /// (accountHeaderControls)。连上(已存的 Token 和用户名都在)之后下面是分段和分段内容(`ListenBrainzStatsSection`)。
+    /// 见 12 章决策 126、169。Token 校验、补交计数和断开确认挂在整页这一层上:卡片连着账号时不画,挂在卡上就收不到。
+    /// 这一层的间距同 `SettingsPageCustomHeader` 内容那一列(14),排出来跟直接列在那一列里一样。
     private var listenBrainzPage: some View {
-        listenBrainzFields
-        listenBrainzSuggestionsGroup
-        if config.isListenBrainzReadable, lbPreview.state?.hidesConnection != true {
-            SettingsPageTabPicker(
-                selection: Binding(get: { listenBrainzSection }, set: { listenBrainzSectionRaw = $0.rawValue }),
-                options: ListenBrainzSection.allCases,
-                label: \.title
-            )
-            .padding(.bottom, 2)
-            ListenBrainzStatsSection(selected: listenBrainzSection.tab)
-            if listenBrainzSection == .settings {
-                listenBrainzRulesCard
+        VStack(spacing: 14) {
+            if listenBrainzFieldOpen {
+                listenBrainzFields
             }
+            listenBrainzSuggestionsGroup
+            if config.isListenBrainzReadable, lbPreview.state?.hidesConnection != true {
+                SettingsPageTabPicker(
+                    selection: Binding(get: { listenBrainzSection }, set: { listenBrainzSectionRaw = $0.rawValue }),
+                    options: ListenBrainzSection.allCases,
+                    label: \.title
+                )
+                .padding(.bottom, 2)
+                ListenBrainzStatsSection(selected: listenBrainzSection.tab)
+                if listenBrainzSection == .settings {
+                    listenBrainzRulesCard
+                }
+            }
+        }
+        .onAppear {
+            checkListenBrainzToken()
+            if lbPreview.state != nil { applyListenBrainzPreview() }
+            lbServices.refreshIfStale()
+            lbBackfill.refreshIfLogChanged()
+        }
+        .onChange(of: config.listenbrainzToken) { _, _ in checkListenBrainzToken() }
+        .onChange(of: lbTokenEdit.draft) { _, _ in listenBrainzDraftChanged() }
+        .onReceive(lbDraftCheck.$state) { listenBrainzDraftResolved($0, checkedToken: lbDraftCheck.checkedToken) }
+        .onChange(of: lbPreview.revision) { _, _ in applyListenBrainzPreview() }
+        .settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }
+        .alert(L10n.t("断开 ListenBrainz？"), isPresented: $showListenBrainzDisconnectConfirm) {
+            Button(L10n.t("取消"), role: .cancel) {}
+            Button(L10n.t("断开"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }
+        } message: {
+            Text(L10n.t("不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交"))
         }
     }
 
-    /// ListenBrainz 页「规则」段统计来源下面那张卡:卡头「提交规则」、「提交收听的播放器」(跟 Last.fm 那份各管各的)、
-    /// 「补交本机记录」、「从 Last.fm 同步」(连着 Last.fm 时)。见 12 章决策 129、160。
+    /// ListenBrainz 页「规则」段那张卡:卡头「提交规则」、「提交收听的播放器」(跟 Last.fm 那份各管各的)、
+    /// 「从 Last.fm 同步」(连着 Last.fm 时)。补交在页头(listenBrainzHeaderControls)。见 12 章决策 129、160、169。
     private var listenBrainzRulesCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("提交规则"))
@@ -937,22 +960,15 @@ struct AccountLinkingTab: View {
             } else {
                 SettingsNote { Text(L10n.t("上方的「提交收听到 ListenBrainz」已关闭，此处设置暂不生效")) }
             }
-            // 账号卡已经列着补交那一行时这里不重复(两张卡在「规则」段同屏)。
-            if listenBrainzSavedToken.isEmpty || !Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown, listOpen: lbBackfill.listPresented) {
-                CardDivider()
-                listenBrainzBackfillRow
-            }
             if lastfmConnected {
                 CardDivider()
                 ListenSyncRow(direction: .lastfmToListenBrainz)
             }
         }
         .background { LastfmGlassGlow() }
-        .onAppear { lbBackfill.refreshIfLogChanged() }
-        .settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }
     }
 
-    /// 「账号信息」卡下面的「建议」分组(同 Last.fm 页 lastfmSuggestionsGroup):ListenBrainz 网站上的音乐服务连接造成重复或漏记时的提示。
+    /// 页头下面的「建议」分组(同 Last.fm 页 lastfmSuggestionsGroup):ListenBrainz 网站上的音乐服务连接造成重复或漏记时的提示。
     @ViewBuilder
     private var listenBrainzSuggestionsGroup: some View {
         let hints = listenBrainzSavedToken.isEmpty ? [] : lbServices.hints
@@ -1062,50 +1078,62 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 连接卡「提交收听到 ListenBrainz」,同 Last.fm 账号卡的「Scrobble 到 Last.fm」。关着时引擎不自动发,收听只记本机,
-    /// 「补交本机记录」随时能交(引擎 features.go ListenBrainzSubmit;补交不看开关,见 12 章决策 158)。开着而引擎报 Token 被拒时
-    /// 副标题写已暂停:被拒的收听留在待重发队列,换了 Token 引擎热重读后补发。只在连着账号时出现。
-    private var listenBrainzSubmitToggleRow: some View {
-        SettingsRow(
-            icon: "paperplane",
-            title: L10n.t("提交收听到 ListenBrainz"),
-            subtitle: !features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，可随时补交")
-                : lbStatus.info != nil ? L10n.t("已暂停：Token 已失效，更换 Token 后自动补发") : nil
-        ) {
-            Toggle("", isOn: Binding(
-                get: { features.listenBrainzSubmit },
-                set: { features.listenBrainzSubmit = $0; Task { await features.save() } }
-            ))
-        }
+    /// 页头「提交收听到 ListenBrainz」,同 Last.fm 页的「Scrobble 到 Last.fm」。关着时引擎不自动发,收听只记本机,
+    /// 待补交随时能交(引擎 features.go ListenBrainzSubmit;补交不看开关,见 12 章决策 158)。开着而引擎报 Token 被拒时
+    /// 下面小字写已暂停:被拒的收听留在待重发队列,换了 Token 引擎热重读后补发。只在连着账号时出现。
+    private var listenBrainzSubmitToggle: some View {
+        accountHeaderToggle(L10n.t("提交收听到 ListenBrainz"), isOn: Binding(
+            get: { features.listenBrainzSubmit },
+            set: { features.listenBrainzSubmit = $0; Task { await features.save() } }
+        ))
     }
 
-    /// 「补交本机记录」:本机收听日志里 ListenBrainz 还没有的收听,点「补交」才交(`ListenBrainzBackfillService`)。
-    /// 「提交收听到 ListenBrainz」关着时照样能点,同 Last.fm 待补清单的「补交」。
-    /// 两颗按钮跟带日期的副标题排不下一行时挪到副标题下面(同收听同步那一行,12 章决策 163)。
-    private var listenBrainzBackfillRow: some View {
-        let shown = lbBackfill.shown
-        return SettingsRow(icon: "tray.and.arrow.up", title: L10n.t("补交本机记录"),
-                           subtitle: listenBrainzBackfillSubtitle(shown),
-                           help: L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入"),
-                           trailingWrapsBelow: true, subtitleKeepsLine: true) {
-            if shown.running {
-                ProgressView().controlSize(.small)
-            } else if let n = shown.pending, n > 0 || lbBackfill.listPresented {
-                // 浮层开着时「查看…」留着:在浮层里删到一条不剩,浮层停在空状态,不跟着按钮一起消失。
-                HStack(spacing: 6) {
-                    Button(L10n.t("查看…")) { lbBackfill.listPresented = true }
-                        .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) {
-                            ListenBrainzBackfillListView(service: lbBackfill)
-                        }
-                    if n > 0 {
-                        Button(L10n.t("补交")) { lbBackfill.runBackfill() }
-                            .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)
-                    }
-                }
-                .settingsGlassButtons()
-                .buttonBorderShape(.capsule)
+    private var listenBrainzSubmitNote: String? {
+        !features.listenBrainzSubmit ? L10n.t("收听仅记录在本机，可随时补交")
+            : lbStatus.info != nil ? L10n.t("已暂停：Token 已失效，更换 Token 后自动补发") : nil
+    }
+
+    /// 页头的待补交:胶囊写几次收听待补交,点开是清单浮层(`ListenBrainzBackfillListView`,日期范围、每行删除);旁边「补交」。
+    /// 「提交收听到 ListenBrainz」关着时照样能点,同 Last.fm 页。浮层挂在胶囊上,胶囊在浮层开着时一直在
+    /// (`listenBrainzBackfillShowsInHeader` 的 `listOpen`),删到一条不剩浮层停在空状态,不跟着锚点一起消失(12 章决策 167)。
+    private func listenBrainzPendingControls(
+        _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
+    ) -> some View {
+        let n = shown.pending ?? 0
+        return HStack(spacing: 6) {
+            Button { lbBackfill.listPresented = true } label: {
+                accountHeaderPendingLabel(listenBrainzPendingPillText(shown), running: shown.running)
+            }
+            .help(L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的收听可在 ListenBrainz 网站从 Last.fm 导入"))
+            .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) {
+                ListenBrainzBackfillListView(service: lbBackfill, summary: n > 0 && !shown.running ? listenBrainzBackfillSubtitle(shown) : nil)
+            }
+            if n > 0, !shown.running {
+                Button(L10n.t("补交")) { lbBackfill.runBackfill() }
+                    .disabled(lbBackfill.busy || lbBackfill.debugPreview != nil)
             }
         }
+        .accountHeaderPendingStyle()
+        .settingsSearchHighlight(title: L10n.t("待补交的收听"))
+    }
+
+    /// 待补交胶囊上的字:正在补交时报进度,有待补的报次数,删空了、刚补交完写没有待补的。
+    private func listenBrainzPendingPillText(
+        _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
+    ) -> String {
+        if shown.running { return listenBrainzBackfillSubtitle(shown) }
+        guard let n = shown.pending, n > 0 else { return L10n.t("无待补交的收听") }
+        return String(format: L10n.plural("%@ 次收听待补交", count: n), n.formatted())
+    }
+
+    /// 待补交胶囊下面那句:上一次补交的结果、没跑成。次数和进度在胶囊上,日期范围在浮层里。
+    private func listenBrainzBackfillNote(
+        _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
+    ) -> String? {
+        guard !shown.running else { return nil }
+        if let run = shown.lastRun, let text = listenBrainzBackfillResultText(run, pending: shown.pending) { return text }
+        if lbBackfill.lastRunFailed, lbBackfill.debugPreview == nil { return L10n.t("无法完成补交") }
+        return nil
     }
 
     /// 上一次补交的结果:补上几次、被拒几次、为什么中断、还剩几次(同 Last.fm 的 backfillRunResultText);没有可报的给 nil。
@@ -1127,9 +1155,9 @@ struct AccountLinkingTab: View {
         return parts.joined(separator: L10n.clauseSeparator)
     }
 
-    /// 「补交本机记录」那一行列在账号卡上还是规则卡上。`listOpen`:「查看…」浮层开着时留在账号卡,在浮层里删到一条不剩
-    /// 这一行也不挪走,浮层不跟着锚点一起关掉(12 章决策 167)。
-    static func listenBrainzBackfillShowsOnAccountCard(
+    /// 页头的待补交胶囊出不出现:有待补交、正在补交或刚补交完时出现。`listOpen`:清单浮层开着时一直在,在浮层里删到一条不剩
+    /// 胶囊也不收起,浮层不跟着锚点一起关掉(12 章决策 167)。
+    static func listenBrainzBackfillShowsInHeader(
         _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?),
         listOpen: Bool
     ) -> Bool {
@@ -1329,56 +1357,29 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 「账号信息」卡。连着账号时账号名、主页、「更改 Token…」「断开…」在页头(accountHeaderStatus),卡里是提交开关和补交;
-    /// 没连接、或在改 Token 时卡里是 Token 那一行。见 12 章决策 159。
-    /// 校验和预览的几个回调挂在整张卡上:Token 那一行连着账号时不画,挂在它上面就收不到。
+    /// 「账号信息」卡,只在没连接、或点了「更改 Token…」时出现(listenBrainzPage):卡里是 Token 那一行。连着账号时账号名、主页、
+    /// 「更改 Token…」「断开…」、提交开关和待补交都在页头(accountHeaderStatus)。见 12 章决策 159、169。
     private var listenBrainzFields: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("账号信息"))
-            if listenBrainzFieldOpen {
-                SettingsRawRow(insetToText: true, icon: "key.fill") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        listenBrainzTokenRow
-                        HStack(spacing: 8) {
-                            listenBrainzTokenStatus(listenBrainzCardTokenState)
-                            Spacer(minLength: 0)
-                            Link(L10n.t("获取 Token →"), destination: ListenBrainzLinks.tokenPage)
-                        }
-                        .font(.caption)
-                        // 没连账号时照 Last.fm 欢迎卡列三行功能介绍(12 章决策 138)。
-                        if listenBrainzSavedToken.isEmpty {
-                            accountWelcomeFeatures(submitTitle: L10n.t("自动提交"))
-                                .padding(.top, 6)
-                        }
+            SettingsRawRow(insetToText: true, icon: "key.fill") {
+                VStack(alignment: .leading, spacing: 8) {
+                    listenBrainzTokenRow
+                    HStack(spacing: 8) {
+                        listenBrainzTokenStatus(listenBrainzCardTokenState)
+                        Spacer(minLength: 0)
+                        Link(L10n.t("获取 Token →"), destination: ListenBrainzLinks.tokenPage)
                     }
-                }
-            } else {
-                listenBrainzSubmitToggleRow
-                // 有待补交、正在补交或刚补交完时也列在这里(同 Last.fm 资料卡的待补交那一行):暂停提交再打开后不用翻到「规则」段。
-                if Self.listenBrainzBackfillShowsOnAccountCard(lbBackfill.shown, listOpen: lbBackfill.listPresented) {
-                    CardDivider()
-                    listenBrainzBackfillRow
+                    .font(.caption)
+                    // 没连账号时照 Last.fm 欢迎卡列三行功能介绍(12 章决策 138)。
+                    if listenBrainzSavedToken.isEmpty {
+                        accountWelcomeFeatures(submitTitle: L10n.t("自动提交"))
+                            .padding(.top, 6)
+                    }
                 }
             }
         }
         .background { LastfmGlassGlow() }
-        .onAppear {
-            checkListenBrainzToken()
-            if lbPreview.state != nil { applyListenBrainzPreview() }
-            lbServices.refreshIfStale()
-            lbBackfill.refreshIfLogChanged()
-        }
-        .onChange(of: config.listenbrainzToken) { _, _ in checkListenBrainzToken() }
-        .onChange(of: lbTokenEdit.draft) { _, _ in listenBrainzDraftChanged() }
-        .onReceive(lbDraftCheck.$state) { listenBrainzDraftResolved($0, checkedToken: lbDraftCheck.checkedToken) }
-        .onChange(of: lbPreview.revision) { _, _ in applyListenBrainzPreview() }
-        .settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }
-        .alert(L10n.t("断开 ListenBrainz？"), isPresented: $showListenBrainzDisconnectConfirm) {
-            Button(L10n.t("取消"), role: .cancel) {}
-            Button(L10n.t("断开"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }
-        } message: {
-            Text(L10n.t("不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后可补交"))
-        }
     }
 
     // MARK: - 状态中继
@@ -1425,8 +1426,9 @@ struct AccountLinkingTab: View {
     // MARK: - 实验室三页的页头胶囊
 
     /// 页头胶囊那一块。ListenBrainz、Last.fm 连着账号时胶囊打头是用户名和去主页的小图标(labsChipAccount),旁边是这时该有的
-    /// 动作(accountHeaderActions),下面一行小字(accountHeaderDetail):账号那一行、ListenBrainz 的 Token 那一行不再占「账号信息」卡,
-    /// 见 12 章决策 159。别的页只有胶囊。动作跟胶囊一行放不下时挪到胶囊下面。
+    /// 动作(accountHeaderActions),下面一行小字(accountHeaderDetail),再下面是提交开关和待补交(accountHeaderControls):
+    /// 账号、Token、开关、补交都不占「账号信息」卡,连着账号时那张卡不出现,见 12 章决策 159、169。别的页只有胶囊。
+    /// 动作跟胶囊一行放不下时挪到胶囊下面。
     private var accountHeaderStatus: some View {
         VStack(spacing: 6) {
             ViewThatFits(in: .horizontal) {
@@ -1440,8 +1442,106 @@ struct AccountLinkingTab: View {
                     accountHeaderActions
                 }
             }
+            .settingsSearchHighlight(title: accountHeaderReplacesCard ? L10n.t("账号信息") : nil)
             accountHeaderDetail
+            accountHeaderControls
         }
+    }
+
+    /// 连着账号、「账号信息」卡不出现的时候:设置搜索搜到「账号信息」落在页头胶囊上。
+    private var accountHeaderReplacesCard: Bool {
+        switch destination {
+        case .listenBrainz: return !listenBrainzSavedToken.isEmpty && !listenBrainzFieldOpen
+        case .lastfm: return lastfmConnected
+        default: return false
+        }
+    }
+
+    /// 页头最下面:提交开关一颗胶囊、待补交一颗胶囊加「补交」,下面是说明小字。ListenBrainz 连着、没在改 Token 时,
+    /// Last.fm 连着时才有。
+    @ViewBuilder
+    private var accountHeaderControls: some View {
+        switch destination {
+        case .listenBrainz:
+            if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen {
+                let shown = lbBackfill.shown
+                accountHeaderControlsBlock(notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 }) {
+                    listenBrainzSubmitToggle
+                    if Self.listenBrainzBackfillShowsInHeader(shown, listOpen: lbBackfill.listPresented) {
+                        listenBrainzPendingControls(shown)
+                    }
+                }
+            }
+        case .lastfm:
+            if lastfmConnected {
+                accountHeaderControlsBlock(notes: lastfmHeaderNotes) {
+                    lastfmScrobbleToggle
+                    if Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil,
+                                                        listOpen: backfill.listPresented) {
+                        lastfmPendingControls
+                    }
+                }
+                if (backfill.pending?.unverifiable ?? 0) > 0 {
+                    lastfmUnverifiableControls
+                }
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    /// 开关和待补交排一行放得下就并排,放不下各占一行,都居中(`AccountHeaderWrapRow`:换排法时子视图不重建,
+    /// 待补交胶囊上的浮层不会被关掉)。说明小字一句一行。
+    private func accountHeaderControlsBlock<Items: View>(notes: [String], @ViewBuilder items: () -> Items) -> some View {
+        VStack(spacing: 6) {
+            AccountHeaderWrapRow(spacing: 8, lineSpacing: 6) {
+                items()
+            }
+            ForEach(notes, id: \.self) { note in
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 420)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    /// 页头的提交开关:一颗跟状态胶囊同底的胶囊,标题在左、小号开关在右。
+    private func accountHeaderToggle(_ title: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+        }
+        .toggleStyle(.switch)
+        .controlSize(.mini)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.vertical, 4)
+        .padding(.leading, 12)
+        .padding(.trailing, 8)
+        .settingsCardBackground(cornerRadius: 15)
+        .settingsSearchHighlight(title: title)
+    }
+
+    /// 待补交胶囊里的样子:图标(正在补交时转圈)、字、向下的小箭头(点开是清单浮层)。
+    private func accountHeaderPendingLabel(_ text: String, running: Bool) -> some View {
+        HStack(spacing: 5) {
+            if running {
+                ProgressView().controlSize(.mini)
+            } else {
+                Image(systemName: "tray.and.arrow.up")
+                    .foregroundStyle(.secondary)
+            }
+            Text(text)
+                .monospacedDigit()
+            Image(systemName: "chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .font(.system(size: 12))
     }
 
     @ViewBuilder
@@ -1598,16 +1698,15 @@ struct AccountLinkingTab: View {
     // 「统计」里同时画统计卡和最近记录(见 LastfmStatsSection.body 里 `.stats` 分支):这两个数字/列表是连着看的一件事。
     //
     // 「连接」**不是**一个 tab:Scrobble 开关/连接状态是这一页唯一"不看哪个 tab 都该一直看得见"的东西,
-    // 塞进某一个 tab 里等于只有点开那个 tab 才碰得到它。lastfmProfileCard(页头账号卡)在 tab 选择器
-    // **外面**、无条件渲染;下面这几段只负责"已连接之后想细看的几件事"。
+    // 塞进某一个 tab 里等于只有点开那个 tab 才碰得到它。它在页头(accountHeaderControls),没连账号时是 tab 选择器
+    // **外面**的欢迎卡;下面这几段只负责"已连接之后想细看的几件事"。
     private enum LastfmSection: String, CaseIterable, Identifiable {
         case stats, chart, onThisDay
         /// 「规则」段(深链和存下来的值仍是 settings)。
         ///
         /// 装的是**跟 Last.fm 上送行为有关、但不是开关本身**的那些配置。为什么不摆在
-        /// 上面那张常驻的连接卡里:那张卡的定位是"不看哪个 tab 都该一直看得见的东西"
-        /// (Scrobble 开关、连接状态、待补清单),往里加设置项会把它撑成一张什么都装的卡;
-        /// 而这些设置恰恰是"想调的时候才去找"的类型,归到一段里正合适。
+        /// 页头:页头放的是"不看哪个 tab 都该一直看得见的东西"(Scrobble 开关、连接状态、待补交),
+        /// 往里加设置项会把它撑满;而这些设置恰恰是"想调的时候才去找"的类型,归到一段里正合适。
         case settings
         var id: Self { self }
         var title: String {
@@ -1652,16 +1751,15 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 本地已记录的收听清单。**有待补内容就出现,不分连没连账号。**
+    /// 没连账号时欢迎卡里本地已记录的收听清单,有待补内容就出现。连着账号时同一份清单在页头待补交胶囊的浮层里
+    /// (lastfmPendingControls),那边带「补交」。
     ///
     /// 一颗玻璃胶囊(显示条数)+ 下面的清单,默认展开;清单最高 180pt、自己滚,攒到几十首也不会把整页顶开。
     ///
-    /// 出现条件是「有待补内容」,不是「未连接」:**数据层**攒不攒歌看的是另一个谓词
+    /// 页头那颗的出现条件同样是「有待补内容」,不看 Scrobble 开关:**数据层**攒不攒歌看的是另一个谓词
     /// ——引擎侧 lastfmScrobblerIfEnabled 一见 `!features.LastfmMirrorScrobble`
     /// 就返回 nil,于是 `p.lfm == nil` 到 appendListen 开始写(lastfm.go / poller.go)。「已连接、但 Scrobble
-    /// 开关关掉」同样在攒歌,两个谓词必须对齐,否则这条路径下用户只能看到另一行干巴巴的条数、点不开清单。
-    ///
-    /// 「补交」按钮跟计数放在一起:两者说的是同一个数字。
+    /// 开关关掉」同样在攒歌,两个谓词必须对齐,否则这条路径下用户看不到攒了什么。
     ///
     /// 保留的那条设计决定:回填**必须人工点一下**,不做连接成功自动弹窗。这一步往用户的
     /// Last.fm 写数据,而 scrobble 落进去基本删不掉(只能在网页上一条条手删);自动弹窗
@@ -1670,7 +1768,7 @@ struct AccountLinkingTab: View {
     private var pendingListensRow: some View {
         let items = backfill.pending?.items ?? []
         VStack(spacing: 10) {
-            // 整块收成一颗玻璃胶囊居中,点开在下面列出清单;连着账号时旁边再一颗「补交」。
+            // 整块收成一颗玻璃胶囊居中,点开在下面列出清单。
             HStack(spacing: 8) {
                 // 展开/收起必须走**显式动画事务**:清单瞬间多出一百多 pt,外层 GlassEffectContainer
                 // (见 SettingsGlassContainer)的几何随之突变、玻璃折射区域被要求在同一帧内重算,
@@ -1681,31 +1779,13 @@ struct AccountLinkingTab: View {
                     HStack(spacing: 5) {
                         Image(systemName: "music.note")
                             .foregroundStyle(.secondary)
-                        Text(lastfmConnected
-                             ? String(format: L10n.plural("%@ 次收听待补交", count: items.count), items.count.formatted())
-                             : String(format: L10n.plural("本机已记录 %@ 次收听", count: items.count), items.count.formatted()))
+                        Text(String(format: L10n.plural("本机已记录 %@ 次收听", count: items.count), items.count.formatted()))
                         Image(systemName: "chevron.down")
                             .font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(.secondary)
                             .rotationEffect(.degrees(pendingListensExpanded ? 180 : 0))
                     }
                     .font(.system(size: 12))
-                }
-                // 「补交」就在这颗胶囊旁边:计数、清单、动作都在一处。只在连着账号时给:没连账号提交不到任何地方去,
-                // 那时这里只是"本地攒了些什么"。
-                if lastfmConnected {
-                    if backfill.busy { ProgressView().controlSize(.small) }
-                    // 真补交时转圈旁边报处理到第几首:发送前要逐首取写法(按限速问 Last.fm),几十首就要一两分钟。
-                    if let p = backfill.progress {
-                        Text(String(format: L10n.t("补交中 %@/%@"), "\(p.done)", "\(p.total)"))
-                            .font(.system(size: 12))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    Button(L10n.t("补交")) { backfill.runBackfill() }
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
-                        .disabled(backfill.busy || items.isEmpty)
                 }
             }
             .settingsGlassButtons()
@@ -1717,37 +1797,15 @@ struct AccountLinkingTab: View {
                     .multilineTextAlignment(.center)
             }
             if pendingListensExpanded {
-                VStack(alignment: .leading, spacing: 0) {
-                    // 高度封顶 + 自己滚:清单可能几十上百条,不能让它无限撑高这张卡。hover 状态是每一行自己的
-                    // @State(见 PendingListenRow),别提到 AccountLinkingTab 上共享:滚轮把行滑过光标时每一行都会
-                    // 写一次,牵连整个 tab 重算。
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(items, id: \.uts) { item in
-                                PendingListenRow(item: item, busy: backfill.busy) {
-                                    backfill.deleteListen(uts: item.uts)
-                                }
-                            }
-                        }
-                    }
-                    .frame(maxHeight: 180)
-                    .fixedSize(horizontal: false, vertical: true)
-                    // Last.fm 只接受约两周内的时间戳,更老的会被服务端静默 ignore
-                    // (backfill.go 的 backfillMaxAge = 13 天,留了一天余量)。
-                    Text(L10n.t("Last.fm 仅接受两周内的收听记录"))
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 6)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.04)))
-                .transition(.opacity)
+                LastfmPendingList(service: backfill, maxHeight: 180)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.04)))
+                    .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-        .padding(.top, lastfmConnected ? 12 : 0)
         .padding(.bottom, 14)
     }
 
@@ -1761,12 +1819,10 @@ struct AccountLinkingTab: View {
         formatter.doesRelativeDateFormatting = true
         return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(uts)))
     }
-    /// 待补那一行的第二行小字。nil = 没有额外要说的(最常见的情形)。
+    /// 待补交那块的小字(页头待补交胶囊下面、欢迎卡里清单胶囊下面)。nil = 没有额外要说的(最常见的情形)。
     ///
     /// 只把**确实还有信息量**的两种情况留了下来:刚跑完的结果、以及有多少条已经太旧。
-    ///
-    /// 不需要 pending == 0 的分支("没有待补的收听…"):那一行的出现条件本来就是
-    /// `eligible > 0`,pending == 0 永远进不来。
+    /// 次数在胶囊上,这里不写「没有待补的收听」。
     private func backfillStatusLine() -> String? {
         // 刚跑完就报这次的结果,比"还剩几条"更是用户此刻想知道的。
         if let result = backfillRunResultText() { return result }
@@ -1777,9 +1833,9 @@ struct AccountLinkingTab: View {
 
     /// 「补提交」跑完之后的那句结果。nil = 这一趟还没跑过。
     ///
-    /// 这句话**必须在待补清单消失之后仍然显示**:pendingListensRow 那一行的出现
-    /// 条件是 `eligible > 0`——**全部补成功**(eligible 归 0)恰恰是唯一什么都看不到的
-    /// 情况,不单独持有这句结果的话,点一下,整行连同结果一起从界面上消失,跟没点过一样。
+    /// 这句话**必须在待补交胶囊消失之后仍然显示**:胶囊的出现条件是 `eligible > 0`——
+    /// **全部补成功**(eligible 归 0)恰恰是唯一什么都看不到的情况,不单独持有这句结果的话,
+    /// 点一下,胶囊连同结果一起从页头消失,跟没点过一样。所以页头小字不看胶囊在不在(lastfmHeaderNotes)。
     ///
     /// 同源的另外两种情况也要有一句话:
     /// - 子进程压根没跑成(spawn 失败/非零退出/输出解不出来)时 `lastRun` 是 nil,靠 `lastRunFailed` 跟
@@ -1792,7 +1848,7 @@ struct AccountLinkingTab: View {
         // 一个答案;别加"三项之和 > 0 才出声"的门槛,那样"什么都没发生"这种最需要解释的情况反而最安静。
         var parts = [String(format: L10n.t("已补 %@ 条"), "\(last.accepted)")]
         // 隔离的条目常驻引擎会自己去 Last.fm 核对、确认没有就重交,不用再点;核对不了时(只读请求全被拒)它们在
-        // unverifiableListensRow 那一行,这里不说「稍后核对」。
+        // 页头 lastfmUnverifiableControls 那一块,这里不说「稍后核对」。
         if last.quarantined > 0, (backfill.pending?.unverifiable ?? 0) == 0 {
             parts.append(String(format: L10n.t("%@ 条状态未知，稍后将自动与 Last.fm 核对"), "\(last.quarantined)"))
         }
@@ -1810,75 +1866,159 @@ struct AccountLinkingTab: View {
     }
 
     /// 核对不了的隔离收听:补交时结果不明(超时、中断)的收听隔离着,本该由引擎去 Last.fm 按时间戳核对,可只读请求
-    /// 每把 key 都被拒(没订 Pro),核对发不出去。引擎不替用户定,一直隔离着;这一行报条数,用户点「仍然补交」才交
-    /// (`runBackfill(unverifiable: true)`),当初其实已经落库的那几条会各多一条重复的。按钮不叫「补交」:待补清单那一行的
-    /// 按钮叫「补交」,两行同时出现时分不清各交哪些。见 12 章决策 114。
-    private var unverifiableListensRow: some View {
+    /// 每把 key 都被拒(没订 Pro),核对发不出去。引擎不替用户定,一直隔离着;页头这一块报条数,用户点「仍然补交」才交
+    /// (`runBackfill(unverifiable: true)`),当初其实已经落库的那几条会各多一条重复的。按钮不叫「补交」:待补交胶囊旁的
+    /// 按钮叫「补交」,两处同时出现时分不清各交哪些。见 12 章决策 114。
+    private var lastfmUnverifiableControls: some View {
         let count = backfill.pending?.unverifiable ?? 0
-        return SettingsRawRow(insetToText: true, icon: "questionmark.circle") {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(String(format: L10n.plural("%@ 条收听状态未知", count: count), "\(count)"))
-                        .font(.callout)
-                    Text(L10n.t("无法与 Last.fm 核对，补交可能产生重复记录"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                if backfill.busy { ProgressView().controlSize(.small) }
+        return VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                Label(String(format: L10n.plural("%@ 条收听状态未知", count: count), "\(count)"), systemImage: "questionmark.circle")
+                    .font(.system(size: 12))
                 Button(L10n.t("仍然补交")) { backfill.runBackfill(unverifiable: true) }
                     .disabled(backfill.busy)
             }
-            .settingsGlassButtons()
+            .accountHeaderPendingStyle()
+            Text(L10n.t("无法与 Last.fm 核对，补交可能产生重复记录"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    /// 补提交跑完、而待补清单已经空掉时的那一行。
+    /// 页头的待补交(Last.fm):胶囊写几次收听待补交,点开是清单浮层(`LastfmBackfillListView`,每行删除);旁边「补交」。
+    /// 「Scrobble 到 Last.fm」关着时照样能点(引擎回填不看这个开关)。回填必须人工点一下,不做连接成功自动弹窗:
+    /// 这一步往用户的 Last.fm 写数据,scrobble 落进去基本删不掉,顺手点掉的代价是永久污染听歌历史。
+    /// 浮层挂在胶囊上,浮层开着时胶囊一直在(`lastfmPendingShowsInHeader` 的 `listOpen`),删空了浮层停在空状态(12 章决策 167)。
+    private var lastfmPendingControls: some View {
+        let items = backfill.pending?.items ?? []
+        return HStack(spacing: 6) {
+            Button { backfill.listPresented = true } label: {
+                accountHeaderPendingLabel(lastfmPendingPillText(count: items.count), running: backfill.progress != nil)
+            }
+            .popover(isPresented: $backfill.listPresented, arrowEdge: .bottom) {
+                LastfmBackfillListView(service: backfill)
+            }
+            if !items.isEmpty {
+                Button(L10n.t("补交")) { backfill.runBackfill() }
+                    .disabled(backfill.busy)
+            }
+        }
+        .accountHeaderPendingStyle()
+        .settingsSearchHighlight(title: L10n.t("待补交的收听"))
+    }
+
+    /// Last.fm 待补交胶囊上的字:真补交时报处理到第几首(发送前要逐首取写法,按限速问 Last.fm,几十首就要一两分钟),
+    /// 有待补的报次数,删空了写没有待补的。
+    private func lastfmPendingPillText(count: Int) -> String {
+        if let p = backfill.progress { return String(format: L10n.t("补交中 %@/%@"), "\(p.done)", "\(p.total)") }
+        guard count > 0 else { return L10n.t("无待补交的收听") }
+        return String(format: L10n.plural("%@ 次收听待补交", count: count), count.formatted())
+    }
+
+    /// Last.fm 页头的待补交胶囊出不出现:有待补的、正在补交时出现;清单浮层开着时一直在,删到一条不剩浮层不跟着锚点关掉
+    /// (12 章决策 167)。
+    static func lastfmPendingShowsInHeader(eligible: Int, running: Bool, listOpen: Bool) -> Bool {
+        listOpen || running || eligible > 0
+    }
+
+    /// Last.fm 页头开关和待补交下面的小字:Scrobble 关着、被拒或授权失效时的那句,上一次补交的结果或过旧的条数。
+    private var lastfmHeaderNotes: [String] {
+        [lastfmScrobbleNote, backfillStatusLine()].compactMap { $0 }
+    }
+
+    /// 没连账号时的欢迎卡、赞助说明、「建议」常驻在 tab 选择器**外面**,不随下面几段切换——理由见 LastfmSection
+    /// 头注:开关这种"一直该碰得到"的东西不该只在点开某一个 tab 时才看得见(连着账号时开关在页头)。排法同 ListenBrainz 页
+    /// (listenBrainzPage),同样套一层同间距的 VStack 挂回调。
     ///
-    /// 只在清单消失之后才出现:清单还在的话同一句话由 pendingListensRow 的副标题给出,
-    /// 不把同一件事摆两遍(那正是合并掉「补提交历史收听」独立行的理由)。
-    @ViewBuilder
-    private func backfillResultRow(_ text: String) -> some View {
-        SettingsRawRow(insetToText: true,
-                       icon: backfill.lastRunFailed ? "exclamationmark.triangle" : "checkmark.circle") {
-            HStack(spacing: 6) {
-                Text(text)
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Button { backfill.dismissLastRun() } label: {
-                    // 锁拉丁语区,理由同 SettingsRawRow 里那处注释。
-                    Image(systemName: "xmark").environment(\.locale, Locale(identifier: "en"))
-                }
-                .buttonStyle(.glassIcon())
-                .controlSize(.small)
-                .accessibilityLabel(L10n.t("关闭"))
-            }
-        }
-    }
-
-    @ViewBuilder
+    /// refreshPending 必须挂在**整页这一层**上,不能挂在待补胶囊 / 清单那几处:它们的显示条件都是 `eligible > 0`,
+    /// 而 eligible 又只有 refreshPending 跑过才不是 0 —— 挂在它们自己的 .onAppear 上,就成了"不显示 → 不刷新 →
+    /// 永远是 0 → 永远不显示"。
     private var lastfmFields: some View {
-        // 「账号信息」卡、赞助说明、「建议」常驻在 tab 选择器**外面**,不随下面几段切换——理由见 LastfmSection
-        // 头注:开关这种"一直该碰得到"的东西不该只在点开某一个 tab 时才看得见。排法同 ListenBrainz 页(listenBrainzPage)。
-        lastfmProfileCard
-        lastfmSponsorNote
-        lastfmSuggestionsGroup
-        if lastfmConnected {
-            lastfmSectionPicker
-            // LastfmStatsSection 自己的刷新逻辑靠的是这个 View 不因为切 tab 被卸载
-            // 重建(见它的类型头注),这里整段只在断开时才不挂载,不随三段切换隐藏。
-            LastfmStatsSection(selected: lastfmStatsTab)
-            // 「设置」段的内容由这里画,不进 LastfmStatsSection —— 那个 View 管的是统计
-            // 数据,这些设置读的是 FeatureSettingsStore,两回事。而它仍然常驻挂载(那一段
-            // 只是画空),否则切过来一趟就会把已拉到的统计丢掉、回来重拉(见它的类型头注)。
-            if lastfmSection == .settings {
-                ListeningStatsSourceCard(onlyWhenBothConnected: true)
-                lastfmScrobbleSettingsCard
+        VStack(spacing: 14) {
+            if !lastfmConnected {
+                lastfmWelcomeCard
+            }
+            lastfmSponsorNote
+            lastfmSuggestionsGroup
+            if lastfmConnected {
+                lastfmSectionPicker
+                // LastfmStatsSection 自己的刷新逻辑靠的是这个 View 不因为切 tab 被卸载
+                // 重建(见它的类型头注),这里整段只在断开时才不挂载,不随三段切换隐藏。
+                LastfmStatsSection(selected: lastfmStatsTab)
+                // 「设置」段的内容由这里画,不进 LastfmStatsSection —— 那个 View 管的是统计
+                // 数据,这些设置读的是 FeatureSettingsStore,两回事。而它仍然常驻挂载(那一段
+                // 只是画空),否则切过来一趟就会把已拉到的统计丢掉、回来重拉(见它的类型头注)。
+                if lastfmSection == .settings {
+                    lastfmScrobbleSettingsCard
+                }
+            }
+            // 未连接时下面什么都不放:连上能看到什么,「账号信息」卡里的欢迎内容(lastfmWelcomeContent)已经说了。
+        }
+        .onAppear {
+            backfill.refreshPending()
+            // 上一趟留下的那句结果不跟着用户跑:重新进这一页不该还挂着"已补 12 条"。
+            // (跑完那一刻用户必然就在这一页上 —— 按钮就在这儿 —— 所以不会漏看。)
+            backfill.dismissLastRun()
+            LastfmSpotifyLinkMonitor.shared.refreshIfStale()
+            if AppActions.shared.pendingLastfmWizard {
+                AppActions.shared.pendingLastfmWizard = false
+                lastfmWizardBuiltin = lastfmPrefersBuiltin
+                showLastfmWizard = true
             }
         }
-        // 未连接时下面什么都不放:连上能看到什么,「账号信息」卡里的欢迎内容(lastfmWelcomeContent)已经说了。
+        // 连接状态一变就重算:刚断开的那一刻要立刻列出本地已记的歌,刚连上的那一刻要立刻
+        // 露出补提交那一行。只靠 .onAppear 的话,用户不离开这一页就什么都不会变。
+        .onChange(of: lastfmConnected) { _, _ in backfill.refreshPending() }
+        // Scrobble 开关一变也要重算 —— 关掉它就是"开始往本地攒"的那一刻(引擎侧
+        // p.lfm 变 nil),这一页却完全不知道,得等用户离开再回来才刷新。
+        .onChange(of: features.lastfmMirrorScrobble) { _, _ in backfill.refreshPending() }
+        // 只读 key 结论一变也重算:「N 条收听状态未知」那一行看的是每把 key 是不是都被拒(引擎空跑时读同一份结论文件)。
+        // 见 12 章决策 116。
+        .onChange(of: LastfmKeyPolicy.verdictSignature(mirrorStatus.keyHealth)) { _, _ in backfill.refreshPending() }
+        // 页面开着的这段时间里盯住收听日志:每攒进一首,待补数就该跟着涨。
+        //
+        // 上面两个 onChange 只在"状态翻转那一瞬"触发,而后续每首歌播完是引擎单方面往磁盘追加,界面这边
+        // 没有任何信号 —— 停在这一页干等,数字就一直是旧的。
+        //
+        // 只 stat mtime、不无脑重跑:算待补数要 spawn 一个引擎子进程(dry-run),
+        // 按秒轮询它太重;stat 一个文件几乎免费,变了才真去算。busy 时不推进 seen,
+        // 下一拍还会再来一次(refreshPending 自己会因 busy 早退)。
+        .task(id: windowVisible) {
+            guard windowVisible else { return }
+            if listenLogSeen == nil { listenLogSeen = .some(ScrobbleBackfillService.listenLogModifiedAt()) }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled else { break }
+                let now = ScrobbleBackfillService.listenLogModifiedAt()
+                guard now != listenLogSeen, !backfill.busy else { continue }
+                listenLogSeen = .some(now)
+                backfill.refreshPending()
+            }
+        }
+        .sheet(isPresented: $showLastfmWizard) { lastfmWizardSheet }
+        .onReceive(AppActions.shared.lastfmWizardRequests) { _ in
+            AppActions.shared.pendingLastfmWizard = false
+            // 向导已经开着时 onAppear 不会再跑,展开密钥那一档在这里取走。
+            if showLastfmWizard, AppActions.shared.takeLastfmWizardKeyEditing() {
+                lastfmKeysEditing = true
+                lastfmWizardBuiltin = false
+            }
+            if !showLastfmWizard { lastfmWizardBuiltin = lastfmPrefersBuiltin }
+            showLastfmWizard = true
+        }
+        .onReceive(AppActions.shared.lastfmWizardDismissals) { _ in
+            guard showLastfmWizard else { return }
+            lastfmConnect.reset()
+            showLastfmWizard = false
+        }
+        .alert(L10n.t("断开 Last.fm？"), isPresented: $showLastfmDisconnectConfirm) {
+            Button(L10n.t("取消"), role: .cancel) {}
+            Button(L10n.t("断开"), role: .destructive) { performLastfmDisconnect() }
+        } message: {
+            Text(L10n.t("重新连接需要再次在浏览器中授权"))
+        }
     }
 
     /// 规则卡每一行在通用行距之外上下再各留的空隙:这张卡单独放在一段里,行距放松一点。
@@ -1886,8 +2026,8 @@ struct AccountLinkingTab: View {
 
     /// 「设置」段的内容:「Scrobble 规则」卡(匹配模式 / 时机 / 短曲目 / 播放器,各自的说明见卡里)。
     ///
-    /// 单开一段装,不塞进页头那张账号卡:账号卡的定位是"不看哪个 tab 都该一直看得见的东西"(见
-    /// LastfmSection.settings 的注释),不该长成一张什么都装的卡。
+    /// 单开一段装,不塞进页头:页头的定位是"不看哪个 tab 都该一直看得见的东西"(见
+    /// LastfmSection.settings 的注释),不该长成什么都装的一块。
     ///
     /// 这一段**只在已连接时才挂载**(见 lastfmFields),所以这里不必再判 lastfmConnected;
     /// 但 Scrobble 开关关着时这些规则无从谈起(没有上送),那种情况给一句说明而不是一排
@@ -2065,111 +2205,20 @@ struct AccountLinkingTab: View {
         return FeatureSettingsStore.appDisplayName(forBundleID: bundleID) ?? bundleID
     }
 
-    /// 待补清单、补交结果这几行没有图标列,分隔线从卡片左内边距起画:用 CardDivider 的缩进会让线悬在半空。
-    private var lastfmProfileDivider: some View {
-        Divider().padding(.leading, SettingsRowMetrics.horizontalPadding)
-    }
-
-    /// Last.fm 页的「账号信息」卡,排法同 ListenBrainz 页那张(listenBrainzFields)。已连接时是「Scrobble 到 Last.fm」开关,用户名、
-    /// 去个人主页的小图标、用的哪把 key 和账号动作在页头胶囊那一块(accountHeaderStatus,12 章决策 159);未连接时卡里是欢迎内容
-    /// (lastfmWelcomeContent)。连接状态在页头胶囊(labsStatusChip)。待处理的建议不进这张卡,
-    /// 在卡下面单独一组(lastfmSuggestionsGroup)。待补清单、「Last.fm 拒绝了写入」红条和补提交的结果也在这张卡里。
-    ///
-    /// refreshPending 必须挂在**这整张卡**上,不能挂在待补清单 / 红条那两行里:那两行的显示条件都是
-    /// `eligible > 0`,而 eligible 又只有 refreshPending 跑过才不是 0 —— 把刷新挂在它们自己的 .onAppear 上,
-    /// 就成了"不显示 → 不刷新 → 永远是 0 → 永远不显示"。
-    private var lastfmProfileCard: some View {
+    /// Last.fm 页没连账号时的「账号信息」卡:欢迎内容(lastfmWelcomeContent),本机攒了收听时下面是待补清单(pendingListensRow)。
+    /// 连着账号时没有这张卡:用户名、主页、key、账号动作、「Scrobble 到 Last.fm」和待补交都在页头(accountHeaderStatus,
+    /// 12 章决策 159、169)。待处理的建议不进这张卡,在卡下面单独一组(lastfmSuggestionsGroup)。
+    private var lastfmWelcomeCard: some View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("账号信息"))
-            if lastfmConnected {
-                lastfmScrobbleToggleRow
-            } else {
-                lastfmWelcomeContent
-            }
-            // 只要本地攒了东西就把它们列出来 —— 不看连没连账号,理由见 pendingListensRow
-            // 的文档注释。
-            //
-            // 光说"会记在本地"是空头承诺 —— 用户没法验证到底记了没有、记了什么。列出来
-            // 之后这件事就是可核对的,连账号时也能预期"补上去大概是这些"。
+            lastfmWelcomeContent
+            // 只要本地攒了东西就把它们列出来,理由见 pendingListensRow 的文档注释。
             if (backfill.pending?.eligible ?? 0) > 0 {
-                // 欢迎卡底下不画分隔线:胶囊直接挂在连接按钮下面。
-                if lastfmConnected { lastfmProfileDivider }
                 pendingListensRow
-            } else if let result = backfillRunResultText() {
-                // 清单空了 = 这一次把能补的都补上去了。这恰恰是最该说一句话的时刻(见 backfillRunResultText)。
-                lastfmProfileDivider
-                backfillResultRow(result)
-            }
-            if lastfmConnected, (backfill.pending?.unverifiable ?? 0) > 0 {
-                lastfmProfileDivider
-                unverifiableListensRow
             }
         }
         // 玻璃要背后有东西才看得出来,跟下面各段同一份淡色光(12 章决策 63)。
         .background { LastfmGlassGlow() }
-        .onAppear {
-            backfill.refreshPending()
-            // 上一趟留下的那句结果不跟着用户跑:重新进这一页不该还挂着"已补 12 条"。
-            // (跑完那一刻用户必然就在这一页上 —— 按钮就在这儿 —— 所以不会漏看。)
-            backfill.dismissLastRun()
-            LastfmSpotifyLinkMonitor.shared.refreshIfStale()
-            if AppActions.shared.pendingLastfmWizard {
-                AppActions.shared.pendingLastfmWizard = false
-                lastfmWizardBuiltin = lastfmPrefersBuiltin
-                showLastfmWizard = true
-            }
-        }
-        // 连接状态一变就重算:刚断开的那一刻要立刻列出本地已记的歌,刚连上的那一刻要立刻
-        // 露出补提交那一行。只靠 .onAppear 的话,用户不离开这一页就什么都不会变。
-        .onChange(of: lastfmConnected) { _, _ in backfill.refreshPending() }
-        // Scrobble 开关一变也要重算 —— 关掉它就是"开始往本地攒"的那一刻(引擎侧
-        // p.lfm 变 nil),这一页却完全不知道,得等用户离开再回来才刷新。
-        .onChange(of: features.lastfmMirrorScrobble) { _, _ in backfill.refreshPending() }
-        // 只读 key 结论一变也重算:「N 条收听状态未知」那一行看的是每把 key 是不是都被拒(引擎空跑时读同一份结论文件)。
-        // 见 12 章决策 116。
-        .onChange(of: LastfmKeyPolicy.verdictSignature(mirrorStatus.keyHealth)) { _, _ in backfill.refreshPending() }
-        // 页面开着的这段时间里盯住收听日志:每攒进一首,待补数就该跟着涨。
-        //
-        // 上面两个 onChange 只在"状态翻转那一瞬"触发,而后续每首歌播完是引擎单方面往磁盘追加,界面这边
-        // 没有任何信号 —— 停在这一页干等,数字就一直是旧的。
-        //
-        // 只 stat mtime、不无脑重跑:算待补数要 spawn 一个引擎子进程(dry-run),
-        // 按秒轮询它太重;stat 一个文件几乎免费,变了才真去算。busy 时不推进 seen,
-        // 下一拍还会再来一次(refreshPending 自己会因 busy 早退)。
-        .task(id: windowVisible) {
-            guard windowVisible else { return }
-            if listenLogSeen == nil { listenLogSeen = .some(ScrobbleBackfillService.listenLogModifiedAt()) }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(5))
-                guard !Task.isCancelled else { break }
-                let now = ScrobbleBackfillService.listenLogModifiedAt()
-                guard now != listenLogSeen, !backfill.busy else { continue }
-                listenLogSeen = .some(now)
-                backfill.refreshPending()
-            }
-        }
-        .sheet(isPresented: $showLastfmWizard) { lastfmWizardSheet }
-        .onReceive(AppActions.shared.lastfmWizardRequests) { _ in
-            AppActions.shared.pendingLastfmWizard = false
-            // 向导已经开着时 onAppear 不会再跑,展开密钥那一档在这里取走。
-            if showLastfmWizard, AppActions.shared.takeLastfmWizardKeyEditing() {
-                lastfmKeysEditing = true
-                lastfmWizardBuiltin = false
-            }
-            if !showLastfmWizard { lastfmWizardBuiltin = lastfmPrefersBuiltin }
-            showLastfmWizard = true
-        }
-        .onReceive(AppActions.shared.lastfmWizardDismissals) { _ in
-            guard showLastfmWizard else { return }
-            lastfmConnect.reset()
-            showLastfmWizard = false
-        }
-        .alert(L10n.t("断开 Last.fm？"), isPresented: $showLastfmDisconnectConfirm) {
-            Button(L10n.t("取消"), role: .cancel) {}
-            Button(L10n.t("断开"), role: .destructive) { performLastfmDisconnect() }
-        } message: {
-            Text(L10n.t("重新连接需要再次在浏览器中授权"))
-        }
     }
 
     /// 未连接时「账号信息」卡里的全部内容:三行说明、连接按钮(图标、名字和介绍在页头)。Scrobble 开关不画:没连账号时拨它只能
@@ -2266,8 +2315,8 @@ struct AccountLinkingTab: View {
 
     @AppStorage(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey) private var lastfmSponsorNoteDismissed = false
 
-    /// 已连接时账号卡下面单独一张卡:Pro 与赞助说明,两段文案同欢迎卡(lastfmProNote),第一段加粗当标题行,「赞助 Pro 订阅」接在第二段末尾,
-    /// 「隐藏」在卡内右上角。卡片样式、圆角和背后的色光跟账号卡一致。显示条件见 `LastfmKeyBadge.showsSponsorNote`:
+    /// 已连接时页头下面单独一张卡:Pro 与赞助说明,两段文案同欢迎卡(lastfmProNote),第一段加粗当标题行,「赞助 Pro 订阅」接在第二段末尾,
+    /// 「隐藏」在卡内右上角。卡片样式、圆角和背后的色光跟欢迎卡一致。显示条件见 `LastfmKeyBadge.showsSponsorNote`:
     /// 只有个人 key 已开通 Pro 时不显示;点「隐藏」记进本机偏好,之后不再显示,直到点页头 key 那行小字里的 ⓘ(`lastfmSponsorNoteRestoreButton`)。
     @ViewBuilder
     private var lastfmSponsorNote: some View {
@@ -2555,39 +2604,27 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 「账号信息」卡第二行「Scrobble 到 Last.fm」,同 ListenBrainz 那张卡的「提交收听到 ListenBrainz」(listenBrainzSubmitToggleRow)。
-    /// 没连账号时拨开就是打开连接向导:开关本身是配置入口,视觉上不先扳过去(get 算出来仍是 false),等向导真正连接成功再亮。
-    /// 关着时副标题同 ListenBrainz 那一行:收听记本机,待补清单的「补交」随时能点(引擎回填不看这个开关);开着而被拒、
+    /// 页头「Scrobble 到 Last.fm」,同 ListenBrainz 页的「提交收听到 ListenBrainz」(listenBrainzSubmitToggle),只在连着账号时有。
+    private var lastfmScrobbleToggle: some View {
+        accountHeaderToggle(L10n.t("Scrobble 到 Last.fm"), isOn: Binding(
+            get: { features.lastfmMirrorScrobble },
+            set: { features.lastfmMirrorScrobble = $0; Task { await features.save() } }
+        ))
+    }
+
+    /// 开关下面那句,同 ListenBrainz:关着时收听记本机,待补交的「补交」随时能点(引擎回填不看这个开关);开着而被拒、
     /// 授权失效时写暂停的原因。
-    private var lastfmScrobbleToggleRow: some View {
-        let paused: String? = (lastfmConnected ? mirrorStatus.info : nil).map { info in
+    private var lastfmScrobbleNote: String? {
+        if !features.lastfmMirrorScrobble { return L10n.t("收听仅记录在本机，可随时补交") }
+        return mirrorStatus.info.map { info in
             (info.ownKeyNeedsRelogin ? L10n.t("已暂停：需重新登录 Last.fm")
              : info.builtinKeyRejected ? L10n.t("已暂停：内置 API Key 未开通 Pro，开通后自动补发")
              : info.keyRejected ? L10n.t("已暂停：需要 Last.fm Pro，订阅后自动补发") : L10n.t("已暂停：授权失效，重新连接后恢复"))
                 .keepingLastfmTermsTogether
         }
-        let subtitle = lastfmConnected && !features.lastfmMirrorScrobble ? L10n.t("收听仅记录在本机，可随时补交") : paused
-        return SettingsRow(icon: "paperplane", title: L10n.t("Scrobble 到 Last.fm"), subtitle: subtitle) {
-            Toggle("", isOn: Binding(
-                get: { lastfmConnected && features.lastfmMirrorScrobble },
-                set: { on in
-                    if on {
-                        if lastfmConnected {
-                            features.lastfmMirrorScrobble = true
-                            Task { await features.save() }
-                        } else {
-                            openLastfmWizard(builtin: lastfmPrefersBuiltin)
-                        }
-                    } else {
-                        features.lastfmMirrorScrobble = false
-                        Task { await features.save() }
-                    }
-                }
-            ))
-        }
     }
 
-    /// 「账号信息」卡下面的「建议」分组。只放 Spotify 那条:授权失效已经在页头的状态里。
+    /// 页头(没连账号时欢迎卡)下面的「建议」分组。只放 Spotify 那条:授权失效已经在页头的状态里。
     @ViewBuilder
     private var lastfmSuggestionsGroup: some View {
         if let hint = spotifyLink.hint {
@@ -2597,7 +2634,7 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// Last.fm、ListenBrainz 两页「账号信息」卡下面同一种「建议」分组,分组标题在卡片外面(系统设置的写法),四段都看得到。
+    /// Last.fm、ListenBrainz 两页页头下面同一种「建议」分组,分组标题在卡片外面(系统设置的写法),四段都看得到。
     private func accountSuggestionsGroup<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
         let rows = rows()
         return VStack(alignment: .leading, spacing: 6) {
@@ -3517,15 +3554,123 @@ struct AccountLinkingTab: View {
     }
 }
 
-/// ListenBrainz「补交本机记录」的「查看…」浮层:列出待补的收听(从新到旧),每行能删。删只从 ListenBrainz 的待补里拿掉,
-/// Last.fm 那边的待补不动(PendingListenDeleteButton)。
-private struct ListenBrainzBackfillListView: View {
-    @ObservedObject var service: ListenBrainzBackfillService
+/// 页头开关和待补交那一排:几项并排放得下就排一行、整行居中;放不下每项各占一行、各自居中。用 Layout 而不是
+/// `ViewThatFits`:换排法时子视图不重建,挂在待补交胶囊上的浮层不会被关掉(12 章决策 167)。
+private struct AccountHeaderWrapRow: Layout {
+    var spacing: CGFloat
+    var lineSpacing: CGFloat
+
+    private func idealSizes(_ subviews: Subviews) -> [CGSize] {
+        subviews.map { $0.sizeThatFits(.unspecified) }
+    }
+
+    private func lineWidth(_ sizes: [CGSize]) -> CGFloat {
+        sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(sizes.count - 1, 0))
+    }
+
+    /// 没给宽度时当一行放得下;提议宽度 0 是父布局在问最窄能到多少,按各占一行算。
+    private func fitsOneLine(_ sizes: [CGSize], width: CGFloat?) -> Bool {
+        guard let width else { return true }
+        return lineWidth(sizes) <= width
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = idealSizes(subviews)
+        guard !sizes.isEmpty else { return .zero }
+        if fitsOneLine(sizes, width: proposal.width) {
+            return CGSize(width: lineWidth(sizes), height: sizes.map(\.height).max() ?? 0)
+        }
+        return CGSize(width: sizes.map(\.width).max() ?? 0,
+                      height: sizes.map(\.height).reduce(0, +) + lineSpacing * CGFloat(sizes.count - 1))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = idealSizes(subviews)
+        if fitsOneLine(sizes, width: proposal.width ?? bounds.width) {
+            var x = bounds.midX - lineWidth(sizes) / 2
+            for (index, size) in sizes.enumerated() {
+                subviews[index].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+        } else {
+            var y = bounds.minY
+            for (index, size) in sizes.enumerated() {
+                subviews[index].place(at: CGPoint(x: bounds.midX, y: y), anchor: .top, proposal: ProposedViewSize(size))
+                y += size.height + lineSpacing
+            }
+        }
+    }
+}
+
+/// Last.fm 页头待补交胶囊的浮层:列出待补的收听(`LastfmPendingList`,每行能删),同 ListenBrainz 那份
+/// (`ListenBrainzBackfillListView`)。删到一条不剩停在空状态。
+private struct LastfmBackfillListView: View {
+    @ObservedObject var service: ScrobbleBackfillService
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L10n.t("待补交的收听"))
                 .font(.system(size: 13, weight: .semibold))
+            if service.pending?.items.isEmpty ?? true {
+                Text(L10n.t("无待补交的收听")).font(.system(size: 12)).foregroundStyle(.secondary)
+            } else {
+                LastfmPendingList(service: service, maxHeight: 320)
+            }
+        }
+        .padding(14)
+        .frame(width: 380, alignment: .leading)
+    }
+}
+
+/// Last.fm 待补交清单:每行封面、歌名、歌手 · 专辑、时刻、删除(PendingListenRow),高度封顶、自己滚,底下一句两周的限制。
+/// 没连账号时欢迎卡里那份和连着时页头浮层里那份共用。
+private struct LastfmPendingList: View {
+    @ObservedObject var service: ScrobbleBackfillService
+    let maxHeight: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // hover 状态是每一行自己的 @State(见 PendingListenRow),别提到外面共享:滚轮把行滑过光标时每一行都会
+            // 写一次,牵连整页重算。
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(service.pending?.items ?? [], id: \.uts) { item in
+                        PendingListenRow(item: item, busy: service.busy) {
+                            service.deleteListen(uts: item.uts)
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: maxHeight)
+            .fixedSize(horizontal: false, vertical: true)
+            // Last.fm 只接受约两周内的时间戳,更老的会被服务端静默 ignore
+            // (backfill.go 的 backfillMaxAge = 13 天,留了一天余量)。
+            Text(L10n.t("Last.fm 仅接受两周内的收听记录"))
+                .font(.system(size: 10.5))
+                .foregroundStyle(.tertiary)
+                .padding(.top, 6)
+        }
+    }
+}
+
+/// ListenBrainz 页头待补交胶囊的浮层:列出待补的收听(从新到旧),每行能删。删只从 ListenBrainz 的待补里拿掉,
+/// Last.fm 那边的待补不动(PendingListenDeleteButton)。`summary` 是次数和日期范围,标题下面一行。
+private struct ListenBrainzBackfillListView: View {
+    @ObservedObject var service: ListenBrainzBackfillService
+    let summary: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.t("待补交的收听"))
+                    .font(.system(size: 13, weight: .semibold))
+                if let summary {
+                    Text(summary)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if let items = service.listedItems {
                 if items.isEmpty {
                     Text(L10n.t("无待补交的收听")).font(.system(size: 12)).foregroundStyle(.secondary)
@@ -3549,7 +3694,7 @@ private struct ListenBrainzBackfillListView: View {
             }
         }
         .padding(14)
-        .frame(width: 380)
+        .frame(width: 380, alignment: .leading)
     }
 }
 
@@ -3599,7 +3744,7 @@ private struct ListenBrainzBackfillListRow: View {
     }
 }
 
-/// 待补交清单(Last.fm 页卡片里的、ListenBrainz「查看…」浮层里的)每行末尾的删除:悬停这一行才出现。
+/// 待补交清单(Last.fm 欢迎卡和页头浮层里的、ListenBrainz 页头浮层里的)每行末尾的删除:悬停这一行才出现。
 /// 删只从这一页那个服务的待补里拿掉(引擎 dismiss-listen),另一边的待补和本机记录都在,12 章决策 167。
 private struct PendingListenDeleteButton: View {
     let rowHovered: Bool
@@ -3627,6 +3772,14 @@ private struct PendingListenDeleteButton: View {
 }
 
 private extension View {
+    /// 页头待补交那一组(胶囊、「补交」「仍然补交」)的按钮样子:玻璃胶囊,字不折不截。
+    func accountHeaderPendingStyle() -> some View {
+        lineLimit(1)
+            .fixedSize()
+            .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
+    }
+
     /// 待补交清单一行的右键菜单:「删除」,跟行末的删除按钮同一个动作。
     func pendingListenDeleteMenu(busy: Bool, action: @escaping () -> Void) -> some View {
         contextMenu {
@@ -3644,7 +3797,7 @@ final class PendingListenDeleteReveal: ObservableObject {
     private init() {}
 }
 
-// 「待补提交」清单里的一行,从 AccountLinkingTab.pendingListensRow 拆出来——独立成
+// 「待补提交」清单里的一行(LastfmPendingList),独立成
 // struct 才能让 hover 状态变成这一行自己的本地 @State,不挂在整个 AccountLinkingTab
 // 上的共享值:共享值会让鼠标划过时每一行的 .onHover 进出都触发 AccountLinkingTab.body
 // 整体重算(连带整张 Last.fm 卡片、统计图表这些跟这份清单毫不相关的内容),列表越长

@@ -462,13 +462,17 @@ func runListenBrainzStatsTests() {
         expectEqual(sourceHas(pendingHeader, #"ViewThatFits(in: .horizontal) { HStack(spacing: 6) { connectButton(L10n.t("连接 Last.fm…"), to: .lastfm) connectButton(L10n.t("连接 ListenBrainz…"), to: .listenBrainz) } connectButton(L10n.t("连接账号…"), to: .lastfm) connectIconButton }"#)
                     && sourceHas(recentPanel, "AppActions.shared.requestSettings(.account(destination))"), true,
                     "待补交(契约): 卡头两颗连接按钮,放不下退成一颗进 Last.fm 页,再窄只留图标")
-        // 统计来源:Last.fm 页「规则」段也放,只在两个账号都连着时;ListenBrainz 页常驻。同一个偏好。
+        // 统计来源:在设置「歌词窗口」页「歌词窗口 [打开]」那张卡的第二行,只在两个账号都连着时;两个账号页的「规则」段不放(12 章决策 169)。
         let accountsTab = code("lyrimuse/AccountLinkingTab.swift")
-        expectEqual(sourceHas(accountsTab, "if lastfmSection == .settings { ListeningStatsSourceCard(onlyWhenBothConnected: true) lastfmScrobbleSettingsCard }")
-                    && sourceHas(lbSection, "case .settings: ListeningStatsSourceCard(onlyWhenBothConnected: false)")
-                    && sourceHas(lbSection, "if !onlyWhenBothConnected || hub.bothConnected { card }")
+        let settingsView = code("lyrimuse/SettingsView.swift")
+        expectEqual(sourceHas(accountsTab, "if lastfmSection == .settings { lastfmScrobbleSettingsCard }")
+                    && sourceHas(lbSection, "case .settings: EmptyView()")
+                    && !sourceHas(accountsTab, "ListeningStatsSource")
+                    && sourceHas(settingsView, #"SettingsRow(icon: "macwindow", title: L10n.t("歌词窗口")) {"#)
+                    && sourceHas(settingsView, ".buttonBorderShape(.capsule) } ListeningStatsSourceRow() }")
+                    && sourceHas(lbSection, "if hub.bothConnected { CardDivider() SettingsRow(icon: \"chart.bar.xaxis\", title: L10n.t(\"统计来源\"),")
                     && sourceHas(lbSection, "SettingsGlassTabPicker(selection: $settings.listeningStatsSource,"), true,
-                    "统计来源(契约): Last.fm 页两个账号都连着时也放同一张卡,ListenBrainz 页常驻")
+                    "统计来源(契约): 在歌词窗口页那张卡的第二行、两个账号都连着才有,账号页规则段不再放")
         // 引擎写的待重发队列文件名、入队时刻字段跟 App 读的一样。
         let engine = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse-engine")
         func engineCode(_ name: String) -> String { (try? String(contentsOf: engine.appendingPathComponent(name), encoding: .utf8)) ?? "" }

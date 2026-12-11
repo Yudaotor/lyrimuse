@@ -773,7 +773,6 @@ Conecte o Last.fm com um clique, sem token para copiar. Veja as reproduções de
 - Ajustes: Last.fm › Pegada › Horários de audição
 - Ajustes: Last.fm › Pegada › Regiões dos artistas
 - Ajustes: Last.fm › Pegada › Neste dia
-- Ajustes: Last.fm › Regras › Origem das estatísticas
 - Ajustes: Last.fm › Regras › Regras de scrobble
 
 <a id="feature-scrobble-rules"></a>
@@ -791,13 +790,16 @@ Conte uma reprodução aos 50%, 75%, 90% ou só no fim; decida o que fazer com m
 
 ### Toda reprodução é registrada primeiro no Mac
 
-As reproduções feitas enquanto o Last.fm não está conectado ficam registradas no seu Mac; depois de conectar, clique em “Enviar pendentes” em “Scrobbles pendentes” na página do Last.fm. Uma reprodução que talvez não tenha chegado ao Last.fm enquanto conectado é conferida com o Last.fm e reenviada automaticamente. Quando a API de leitura do Last.fm não está disponível, elas não podem ser conferidas: aparecem na página do Last.fm e só são enviadas ao clicar em “Enviar mesmo assim”, o que pode gerar duplicados. O Last.fm só aceita reproduções das últimas duas semanas, aproximadamente. O mesmo vale para o ListenBrainz: enquanto o envio está pausado ou sem token, as reproduções ficam no seu Mac e podem ser enviadas depois em “Enviar audições locais pendentes” na página do ListenBrainz.
+As reproduções feitas enquanto o Last.fm não está conectado ficam registradas no seu Mac; depois de conectar, clique em “Enviar pendentes” em “Scrobbles pendentes” na página do Last.fm. Uma reprodução que talvez não tenha chegado ao Last.fm enquanto conectado é conferida com o Last.fm e reenviada automaticamente. Quando a API de leitura do Last.fm não está disponível, elas não podem ser conferidas: aparecem na página do Last.fm e só são enviadas ao clicar em “Enviar mesmo assim”, o que pode gerar duplicados. O Last.fm só aceita reproduções das últimas duas semanas, aproximadamente. O mesmo vale para o ListenBrainz: enquanto o envio está pausado ou sem token, as reproduções ficam no seu Mac e podem ser enviadas depois em “Scrobbles pendentes” na página do ListenBrainz.
+
+- Ajustes: Last.fm › Scrobbles pendentes
+- Ajustes: ListenBrainz › Scrobbles pendentes
 
 <a id="feature-listenbrainz"></a>
 
 ### Scrobble também no ListenBrainz
 
-Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma leitura, então os dois batem. As reproduções que seu iPhone envia ao Last.fm também podem ser copiadas para o ListenBrainz. A página dele também mostra suas audições de hoje, dos últimos 7 dias e no total, além das audições recentes com capa. Como na página do Last.fm, uma linha abre a página da gravação, audições seguidas da mesma música viram uma só linha e o clique com o botão direito abre ou toca a música no seu app de música. Você também pode curtir músicas no ListenBrainz, ver quantas vezes ouviu a música atual e conferir um mapa de calor das reproduções feito com todo o seu histórico. Também mostra as paradas dos seus artistas, álbuns e músicas mais ouvidos dos últimos 7 dias, dos últimos 30 dias, do último ano ou de todos os tempos, além dos horários de audição, das regiões dos artistas e de “Neste dia”, com as mesmas vistas da página do Last.fm; as paradas, os horários de audição e as regiões dos artistas são calculados neste Mac a partir do seu histórico, do mesmo jeito que no Last.fm. Você pode escolher quais players enviam ao ListenBrainz (separado do Last.fm), enviar as audições guardadas neste Mac e ser avisado quando o ListenBrainz estiver conectado ao Spotify ou importando do Last.fm, o que registraria as músicas duas vezes. O momento de envio e as músicas de menos de 30 segundos são definidos à parte do Last.fm; o modo de correspondência tem as mesmas opções do Last.fm (Inteligente, Personalizado, Bruto) e envia artista e título com a mesma grafia, além dos IDs de gravação e de artista do MusicBrainz. Dá para pausar o envio; as reproduções ficam neste Mac e podem ser enviadas depois. Clique no número de reproduções para ver a data de cada uma e clique com o botão direito para apagar uma reprodução. Você também é avisado quando o ListenBrainz não importa mais do Spotify, mas o Spotify está excluído aqui. Antes de conectar, a página mostra o que a conexão oferece. Antes de enviar as audições pendentes, “Ver…” lista as que serão enviadas. Com as duas contas conectadas, você pode sincronizar manualmente as audições que estão só de um lado; sincronizar do Last.fm requer Last.fm Pro, e antes de enviar ao Last.fm é pedida confirmação. Cada sentido também pode sincronizar automaticamente a cada hora, só com as audições feitas depois de ativar; se parar, o motivo aparece nessa linha e na barra lateral. Em “Serviços conectados”.
+Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma leitura, então os dois batem. As reproduções que seu iPhone envia ao Last.fm também podem ser copiadas para o ListenBrainz. A página dele também mostra suas audições de hoje, dos últimos 7 dias e no total, além das audições recentes com capa. Como na página do Last.fm, uma linha abre a página da gravação, audições seguidas da mesma música viram uma só linha e o clique com o botão direito abre ou toca a música no seu app de música. Você também pode curtir músicas no ListenBrainz, ver quantas vezes ouviu a música atual e conferir um mapa de calor das reproduções feito com todo o seu histórico. Também mostra as paradas dos seus artistas, álbuns e músicas mais ouvidos dos últimos 7 dias, dos últimos 30 dias, do último ano ou de todos os tempos, além dos horários de audição, das regiões dos artistas e de “Neste dia”, com as mesmas vistas da página do Last.fm; as paradas, os horários de audição e as regiões dos artistas são calculados neste Mac a partir do seu histórico, do mesmo jeito que no Last.fm. Você pode escolher quais players enviam ao ListenBrainz (separado do Last.fm), enviar as audições guardadas neste Mac e ser avisado quando o ListenBrainz estiver conectado ao Spotify ou importando do Last.fm, o que registraria as músicas duas vezes. O momento de envio e as músicas de menos de 30 segundos são definidos à parte do Last.fm; o modo de correspondência tem as mesmas opções do Last.fm (Inteligente, Personalizado, Bruto) e envia artista e título com a mesma grafia, além dos IDs de gravação e de artista do MusicBrainz. Dá para pausar o envio; as reproduções ficam neste Mac e podem ser enviadas depois. Clique no número de reproduções para ver a data de cada uma e clique com o botão direito para apagar uma reprodução. Você também é avisado quando o ListenBrainz não importa mais do Spotify, mas o Spotify está excluído aqui. Antes de conectar, a página mostra o que a conexão oferece. Antes de enviar as audições pendentes, “Scrobbles pendentes” lista as que serão enviadas. Com as duas contas conectadas, você pode sincronizar manualmente as audições que estão só de um lado; sincronizar do Last.fm requer Last.fm Pro, e antes de enviar ao Last.fm é pedida confirmação. Cada sentido também pode sincronizar automaticamente a cada hora, só com as audições feitas depois de ativar; se parar, o motivo aparece nessa linha e na barra lateral. Em “Serviços conectados”.
 
 - Desativado por padrão
 - Ajustes: ListenBrainz › Dados da conta
@@ -809,13 +811,12 @@ Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma lei
 - Ajustes: ListenBrainz › Pegada › Horários de audição
 - Ajustes: ListenBrainz › Pegada › Regiões dos artistas
 - Ajustes: ListenBrainz › Pegada › Neste dia
-- Ajustes: ListenBrainz › Regras › Origem das estatísticas
+- Ajustes: Exibição da letra › Janela da letra › Origem das estatísticas
 - Ajustes: ListenBrainz › Regras › Regras de envio
 - Ajustes: ListenBrainz › Regras › Modo de correspondência
 - Ajustes: ListenBrainz › Regras › Momento do envio
 - Ajustes: ListenBrainz › Regras › Enviar músicas com menos de 30 segundos
 - Ajustes: ListenBrainz › Regras › Players enviados
-- Ajustes: ListenBrainz › Regras › Enviar audições locais pendentes
 - Ajustes: ListenBrainz › Regras › Sincronizar do Last.fm
 - Ajustes: Last.fm › Regras › Sincronizar do ListenBrainz
 - Ajustes: ListenBrainz › Regras › Sincronizar automaticamente
@@ -1333,6 +1334,7 @@ Todos os ajustes da janela Ajustes, por local: 387 no total. Digite um nome no c
 ### Exibição da letra › Janela da letra
 
 - **Janela da letra**
+- **Origem das estatísticas**
 - **Letra na web**: Mostrar a janela da letra em um navegador
 - **Restaurar padrões**
 
@@ -1533,6 +1535,7 @@ Todos os ajustes da janela Ajustes, por local: 387 no total. Digite um nome no c
 
 - **Dados da conta**
 - **Enviar audições ao ListenBrainz**
+- **Scrobbles pendentes**
 
 ### ListenBrainz › Estatísticas
 
@@ -1552,7 +1555,6 @@ Todos os ajustes da janela Ajustes, por local: 387 no total. Digite um nome no c
 
 ### ListenBrainz › Regras
 
-- **Origem das estatísticas**
 - **Regras de envio**
 - **Modo de correspondência**
 - **Título**
@@ -1560,7 +1562,6 @@ Todos os ajustes da janela Ajustes, por local: 387 no total. Digite um nome no c
 - **Momento do envio**
 - **Enviar músicas com menos de 30 segundos**: Quando ativado, essas músicas são enviadas ao chegar à metade
 - **Players enviados**
-- **Enviar audições locais pendentes**: Este Mac guarda as audições feitas sem o Last.fm conectado e as não enviadas ao ListenBrainz; importe as anteriores do Last.fm no site do ListenBrainz
 - **Sincronizar do Last.fm**
 - **Sincronizar automaticamente**
 
@@ -1568,6 +1569,7 @@ Todos os ajustes da janela Ajustes, por local: 387 no total. Digite um nome no c
 
 - **Dados da conta**
 - **Scrobble no Last.fm**
+- **Scrobbles pendentes**
 
 ### Last.fm › Estatísticas
 
@@ -1586,7 +1588,6 @@ Todos os ajustes da janela Ajustes, por local: 387 no total. Digite um nome no c
 
 ### Last.fm › Regras
 
-- **Origem das estatísticas**
 - **Regras de scrobble**
 - **Modo de correspondência**
 - **Título**

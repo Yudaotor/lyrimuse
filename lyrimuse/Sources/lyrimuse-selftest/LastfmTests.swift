@@ -3990,7 +3990,7 @@ func runLastfmTests() {
                     && sourceHas(keys, "builtin?.account ?? LastfmBuiltinCredentials.defaultAccount"), true,
                     "账号卡(契约): 查的是内置 key 所属账号,文件里没写账号用常量")
         let sponsorNote = sourceBody("private var lastfmSponsorNote: some View", in: tab)
-        expectEqual(sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "lastfmProfileCard lastfmSponsorNote lastfmSuggestionsGroup")
+        expectEqual(sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "if !lastfmConnected { lastfmWelcomeCard } lastfmSponsorNote lastfmSuggestionsGroup")
                     && sourceHas(sponsorNote, "lastfmKeyBadge.showsSponsorNote(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)")
                     && sourceHas(sponsorNote, "lastfmSponsorNoteDismissed = true")
                     && sourceHas(sponsorNote, ".keepingLastfmTermsTogether")
@@ -4042,27 +4042,37 @@ func runLastfmTests() {
                     && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
                     "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")
         // 页头:Last.fm 页跟 ListenBrainz 等页同一种居中页头,连接状态只在胶囊里(12 章决策 156);用户名、主页、key 和账号动作
-        // 收在胶囊那一块,「账号信息」卡里只剩开关(12 章决策 159)。
+        // 收在胶囊那一块(12 章决策 159),开关和待补交在它下面,连着时没有「账号信息」卡(12 章决策 169)。
         let pageBody = sourceBody("SettingsPageCustomHeader {", in: tab)
         expectEqual(sourceHas(pageBody, "accountIconBadge(destination, size: 52, cornerRadius: 12)")
                     && sourceHas(pageBody, "if destination == .discord { discordAccountChip .padding(.top, 4) } else { accountHeaderStatus .padding(.top, 4) }")
-                    && !sourceHas(pageBody, "lastfmProfileCard") && !sourceHas(pageBody, "destination == .lastfm")
+                    && !sourceHas(pageBody, "lastfmWelcomeCard") && !sourceHas(pageBody, "destination == .lastfm")
                     && !sourceHas(pageBody, "destination != .lastfm"), true,
                     "Last.fm 页头(契约): 跟别的账号页同一种居中页头和状态胶囊,不另造一份")
-        let profileCard = sourceBody("private var lastfmProfileCard: some View", in: tab)
-        expectEqual(sourceHas(profileCard, #"SettingsCard(cornerRadius: 18) { SettingsCardHeader(title: L10n.t("账号信息")) if lastfmConnected { lastfmScrobbleToggleRow } else { lastfmWelcomeContent }"#)
-                    && !sourceHas(profileCard, "person.crop.circle") && !sourceHas(profileCard, "lastfmProfileActions")
-                    && !sourceHas(profileCard, "lastfmHeaderKeyLine")
+        let welcomeCard = sourceBody("private var lastfmWelcomeCard: some View", in: tab)
+        let headerControls = sourceBody("private var accountHeaderControls: some View", in: tab)
+        expectEqual(sourceHas(welcomeCard, #"SettingsCard(cornerRadius: 18) { SettingsCardHeader(title: L10n.t("账号信息")) lastfmWelcomeContent"#)
+                    && !sourceHas(welcomeCard, "lastfmScrobbleToggle") && !sourceHas(welcomeCard, "lastfmProfileActions")
+                    && !sourceHas(welcomeCard, "lastfmHeaderKeyLine")
                     && sourceHas(sourceBody("private var listenBrainzFields: some View", in: tab), #"SettingsCardHeader(title: L10n.t("账号信息"))"#)
-                    && sourceHas(sourceBody("private var lastfmScrobbleToggleRow: some View", in: tab),
-                                 #"SettingsRow(icon: "paperplane", title: L10n.t("Scrobble 到 Last.fm"), subtitle: subtitle)"#)
+                    && sourceHas(headerControls, "case .lastfm: if lastfmConnected { accountHeaderControlsBlock(notes: lastfmHeaderNotes) { lastfmScrobbleToggle")
+                    && sourceHas(sourceBody("private var lastfmScrobbleToggle: some View", in: tab), #"accountHeaderToggle(L10n.t("Scrobble 到 Last.fm"), isOn:"#)
                     && !sourceHas(sourceBody("private var lastfmWelcomeContent: some View", in: tab), "accountIconBadge("), true,
-                    "Last.fm 页头(契约): 连着时「账号信息」卡里只有开关,没有账号那一行(用户名、主页、key、断开在页头);没连时卡里是欢迎内容,不再画一遍图标")
+                    "Last.fm 页头(契约): 连着时没有「账号信息」卡,开关在页头胶囊下面(用户名、主页、key、断开在胶囊那一块);没连时卡里是欢迎内容,不再画一遍图标")
+        // 开关、待补交在页头一排,放不下各占一行;换排法不重建子视图,待补交胶囊上的浮层不被关掉(12 章决策 167)。
+        expectEqual(sourceHas(sourceBody("private func accountHeaderControlsBlock<Items: View>(", in: tab), "AccountHeaderWrapRow(spacing: 8, lineSpacing: 6) { items() }")
+                    && sourceHas(sourceBody("private struct AccountHeaderWrapRow: Layout {", in: tab), "func placeSubviews(")
+                    && sourceHas(sourceBody("private var lastfmPendingControls: some View", in: tab),
+                                 ".popover(isPresented: $backfill.listPresented, arrowEdge: .bottom) { LastfmBackfillListView(service: backfill) }")
+                    && sourceHas(sourceBody("static func lastfmPendingShowsInHeader(", in: tab), "listOpen || running || eligible > 0")
+                    && sourceHas(headerControls, "if Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil, listOpen: backfill.listPresented) { lastfmPendingControls }")
+                    && sourceHas(sourceBody("private struct LastfmBackfillListView: View {", in: tab), #"if service.pending?.items.isEmpty ?? true { Text(L10n.t("无待补交的收听"))"#), true,
+                    "Last.fm 页头(契约): 待补交胶囊点开是清单浮层,浮层开着时胶囊不收起、删空停在空状态;开关和待补交换排法不重建")
         let headerStatus = sourceBody("private var accountHeaderStatus: some View", in: tab)
         let headerActions = sourceBody("private var accountHeaderActions: some View", in: tab)
         let chip = sourceBody("private var labsStatusChip: some View", in: tab)
         let chipAccount = sourceBody("private var labsChipAccount: (name: String, url: URL?, help: String)?", in: tab)
-        expectEqual(sourceHas(headerStatus, "ViewThatFits(in: .horizontal) { HStack(spacing: 8) { labsStatusChip accountHeaderActions } .fixedSize() VStack(spacing: 6) { labsStatusChip accountHeaderActions } } accountHeaderDetail")
+        expectEqual(sourceHas(headerStatus, #"ViewThatFits(in: .horizontal) { HStack(spacing: 8) { labsStatusChip accountHeaderActions } .fixedSize() VStack(spacing: 6) { labsStatusChip accountHeaderActions } } .settingsSearchHighlight(title: accountHeaderReplacesCard ? L10n.t("账号信息") : nil) accountHeaderDetail accountHeaderControls"#)
                     && sourceHas(headerActions, "case .lastfm: if lastfmConnected { lastfmProfileActions }")
                     && sourceHas(chip, "if let account = labsChipAccount { Text(verbatim: account.name) accountProfileLink(account.url, help: account.help)")
                     && sourceHas(chipAccount, #"guard lastfmConnected, !lastfmDisplayName.isEmpty else { return nil } return (lastfmDisplayName, lastfmProfileURL, L10n.t("在 Last.fm 网站查看主页"))"#)
@@ -4085,15 +4095,15 @@ func runLastfmTests() {
                         .contains("category == LastfmSpotifyLinkMonitor.categoryID"), true,
                     "Spotify 连接(契约): 点通知分流到 Last.fm 账号页")
         let tab = src("lyrimuse/AccountLinkingTab.swift")
-        let card = tab.range(of: "private var lastfmProfileCard: some View {")?.upperBound
-        let cardEnd = tab.range(of: "private var lastfmWelcomeContent: some View {")?.lowerBound
+        let card = tab.range(of: "private var lastfmFields: some View {")?.upperBound
+        let cardEnd = tab.range(of: "/// 规则卡每一行在通用行距之外")?.lowerBound
         let body = card.flatMap { start in cardEnd.map { String(tab[start..<$0]) } } ?? ""
         let groupStart = tab.range(of: "private var lastfmSuggestionsGroup: some View {")?.upperBound
         let group = groupStart.map { String(tab[$0...].prefix(700)) } ?? ""
         expectEqual(group.contains("if let hint = spotifyLink.hint {") && group.contains("LastfmSpotifySuggestionRow(hint: hint)")
                         && sourceHas(group, "accountSuggestionsGroup {")
-                        && sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "lastfmProfileCard lastfmSponsorNote lastfmSuggestionsGroup"), true,
-                    "Spotify 连接(契约): 建议在「账号信息」卡下面单独一组")
+                        && sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "if !lastfmConnected { lastfmWelcomeCard } lastfmSponsorNote lastfmSuggestionsGroup"), true,
+                    "Spotify 连接(契约): 建议在页头(没连时欢迎卡)下面单独一组")
         let settingsView = src("lyrimuse/SettingsView.swift")
         expectEqual(settingsView.contains("if !suggestions.items.isEmpty {")
                         && sourceHas(settingsView, "LastfmSuggestionsSidebarRow(count: suggestions.items.count)\n                    .tag(SettingsSidebarItem.lastfmSuggestions)"),

@@ -1713,6 +1713,14 @@
         "歌词显示",
         "歌词窗口"
       ],
+      "title" : "统计来源"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "歌词窗口"
+      ],
       "subtitle" : "在浏览器中显示歌词窗口",
       "title" : "网页歌词"
     },
@@ -2848,6 +2856,13 @@
     {
       "dest" : "account:listenBrainz",
       "path" : [
+        "ListenBrainz"
+      ],
+      "title" : "待补交的收听"
+    },
+    {
+      "dest" : "account:listenBrainz",
+      "path" : [
         "ListenBrainz",
         "统计"
       ],
@@ -2900,14 +2915,6 @@
         "足迹"
       ],
       "title" : "那年今日"
-    },
-    {
-      "dest" : "account:listenBrainz",
-      "path" : [
-        "ListenBrainz",
-        "规则"
-      ],
-      "title" : "统计来源"
     },
     {
       "dest" : "account:listenBrainz",
@@ -2971,14 +2978,6 @@
         "ListenBrainz",
         "规则"
       ],
-      "title" : "补交本机记录"
-    },
-    {
-      "dest" : "account:listenBrainz",
-      "path" : [
-        "ListenBrainz",
-        "规则"
-      ],
       "title" : "从 Last.fm 同步"
     },
     {
@@ -3002,6 +3001,13 @@
         "Last.fm"
       ],
       "title" : "Scrobble 到 Last.fm"
+    },
+    {
+      "dest" : "account:lastfm",
+      "path" : [
+        "Last.fm"
+      ],
+      "title" : "待补交的收听"
     },
     {
       "dest" : "account:lastfm",
@@ -3050,14 +3056,6 @@
         "足迹"
       ],
       "title" : "那年今日"
-    },
-    {
-      "dest" : "account:lastfm",
-      "path" : [
-        "Last.fm",
-        "规则"
-      ],
-      "title" : "统计来源"
     },
     {
       "dest" : "account:lastfm",

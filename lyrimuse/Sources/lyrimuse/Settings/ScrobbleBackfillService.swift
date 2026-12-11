@@ -122,6 +122,8 @@ final class ScrobbleBackfillService: ObservableObject {
     @Published private(set) var progress: Progress?
     /// `debug/lastfm-unverifiable?action=dry-run` 问到的「补交会交哪几条」(引擎空跑,不写不发);nil = 没问过。
     @Published private(set) var unverifiableDryRun: Outcome?
+    /// Last.fm 页头待补交胶囊的清单浮层开着没有;`debug/lastfm-backfill?list=1` 也能开。清单就是 `pending` 的条目,不另读。
+    @Published var listPresented = false
 
     struct Progress: Decodable, Equatable {
         var total: Int

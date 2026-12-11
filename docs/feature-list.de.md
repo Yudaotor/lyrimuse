@@ -773,7 +773,6 @@ Verbinde Last.fm mit einem Klick, ohne Token zu kopieren. Sieh deine Wiedergaben
 - Einstellungen: Last.fm › Spuren › Hörzeiten
 - Einstellungen: Last.fm › Spuren › Herkunft der Künstler
 - Einstellungen: Last.fm › Spuren › An diesem Tag
-- Einstellungen: Last.fm › Regeln › Statistikquelle
 - Einstellungen: Last.fm › Regeln › Scrobble-Regeln
 
 <a id="feature-scrobble-rules"></a>
@@ -791,13 +790,16 @@ Zähle eine Wiedergabe bei 50 %, 75 %, 90 % oder erst am Ende; entscheide über 
 
 ### Jede Wiedergabe wird zuerst lokal erfasst
 
-Wiedergaben, während Last.fm nicht verbunden ist, werden auf deinem Mac gespeichert; klicke nach dem Verbinden auf der Last.fm-Seite unter „Ausstehende Scrobbles“ auf „Nachtragen“. Eine Wiedergabe, die Last.fm bei bestehender Verbindung womöglich nicht erreicht hat, wird mit Last.fm abgeglichen und automatisch erneut gesendet. Ist die Lese-API von Last.fm nicht verfügbar, lassen sie sich nicht abgleichen: Sie erscheinen auf der Last.fm-Seite und werden erst mit „Trotzdem nachtragen“ gesendet, wobei Duplikate entstehen können. Last.fm nimmt nur Wiedergaben aus etwa den letzten zwei Wochen an. Bei ListenBrainz ebenso: Solange das Übermitteln pausiert ist oder kein Token eingetragen ist, bleiben Wiedergaben auf deinem Mac und lassen sich später über „Lokale Wiedergaben nachtragen“ auf der ListenBrainz-Seite senden.
+Wiedergaben, während Last.fm nicht verbunden ist, werden auf deinem Mac gespeichert; klicke nach dem Verbinden auf der Last.fm-Seite unter „Ausstehende Scrobbles“ auf „Nachtragen“. Eine Wiedergabe, die Last.fm bei bestehender Verbindung womöglich nicht erreicht hat, wird mit Last.fm abgeglichen und automatisch erneut gesendet. Ist die Lese-API von Last.fm nicht verfügbar, lassen sie sich nicht abgleichen: Sie erscheinen auf der Last.fm-Seite und werden erst mit „Trotzdem nachtragen“ gesendet, wobei Duplikate entstehen können. Last.fm nimmt nur Wiedergaben aus etwa den letzten zwei Wochen an. Bei ListenBrainz ebenso: Solange das Übermitteln pausiert ist oder kein Token eingetragen ist, bleiben Wiedergaben auf deinem Mac und lassen sich später über „Ausstehende Scrobbles“ auf der ListenBrainz-Seite senden.
+
+- Einstellungen: Last.fm › Ausstehende Scrobbles
+- Einstellungen: ListenBrainz › Ausstehende Scrobbles
 
 <a id="feature-listenbrainz"></a>
 
 ### Auch zu ListenBrainz scrobbeln
 
-Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass beide übereinstimmen. Wiedergaben, die dein iPhone an Last.fm sendet, lassen sich ebenfalls in ListenBrainz übernehmen. Die Seite zeigt außerdem deine Wiedergaben von heute, der letzten 7 Tage und insgesamt sowie die letzten Wiedergaben mit Cover. Wie auf der Last.fm-Seite öffnet eine Zeile die Seite der Aufnahme, aufeinanderfolgende Wiedergaben desselben Songs werden zu einer Zeile zusammengefasst, und per Rechtsklick öffnest oder spielst du den Song in deiner Musik-App. Du kannst Songs auch auf ListenBrainz lieben, sehen, wie oft du den aktuellen Song gehört hast, und eine Hör-Heatmap aus deinem gesamten Verlauf ansehen. Dazu kommen Charts deiner meistgehörten Künstler, Alben und Songs der letzten 7 Tage, 30 Tage, 12 Monate oder insgesamt sowie Hörzeiten, Herkunft der Künstler und „An diesem Tag“ – in denselben Ansichten wie auf der Last.fm-Seite; Charts, Hörzeiten und Herkunft der Künstler werden auf diesem Mac aus deinem Hörverlauf berechnet, genauso wie bei Last.fm. Du kannst getrennt von Last.fm wählen, welche Player an ListenBrainz senden, auf diesem Mac gespeicherte Wiedergaben nachtragen und wirst gewarnt, wenn ListenBrainz mit Spotify verbunden ist oder aus Last.fm importiert und Titel dadurch doppelt erfasst würden. Übermittlungszeitpunkt und Titel unter 30 Sekunden stellst du getrennt von Last.fm ein; der Abgleichmodus bietet dieselben Stufen wie Last.fm (Smart, Eigene, Original) und sendet Künstler und Titel in derselben Schreibweise, dazu die MusicBrainz-IDs von Aufnahme und Künstlern. Du kannst das Übermitteln pausieren; Wiedergaben bleiben auf diesem Mac und lassen sich später nachreichen. Ein Klick auf die Wiedergabezahl zeigt das Datum jeder Wiedergabe, per Rechtsklick lässt sich eine Wiedergabe löschen. Außerdem gibt es einen Hinweis, wenn ListenBrainz nicht mehr von Spotify importiert, Spotify hier aber ausgeschlossen ist. Vor dem Verbinden zeigt die Seite, was die Verbindung bringt. Vor dem Nachtragen listet „Anzeigen …“ die Wiedergaben auf, die gesendet werden. Sind beide Konten verbunden, lassen sich Wiedergaben, die nur auf einer Seite sind, manuell auf die andere synchronisieren; die Synchronisierung von Last.fm erfordert Last.fm Pro, vor dem Senden an Last.fm wird nachgefragt. Jede Richtung lässt sich auch automatisch stündlich synchronisieren, nur für Wiedergaben ab dem Einschalten; hält sie an, steht der Grund in dieser Zeile und in der Seitenleiste. Unter „Verknüpfte Dienste“.
+Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass beide übereinstimmen. Wiedergaben, die dein iPhone an Last.fm sendet, lassen sich ebenfalls in ListenBrainz übernehmen. Die Seite zeigt außerdem deine Wiedergaben von heute, der letzten 7 Tage und insgesamt sowie die letzten Wiedergaben mit Cover. Wie auf der Last.fm-Seite öffnet eine Zeile die Seite der Aufnahme, aufeinanderfolgende Wiedergaben desselben Songs werden zu einer Zeile zusammengefasst, und per Rechtsklick öffnest oder spielst du den Song in deiner Musik-App. Du kannst Songs auch auf ListenBrainz lieben, sehen, wie oft du den aktuellen Song gehört hast, und eine Hör-Heatmap aus deinem gesamten Verlauf ansehen. Dazu kommen Charts deiner meistgehörten Künstler, Alben und Songs der letzten 7 Tage, 30 Tage, 12 Monate oder insgesamt sowie Hörzeiten, Herkunft der Künstler und „An diesem Tag“ – in denselben Ansichten wie auf der Last.fm-Seite; Charts, Hörzeiten und Herkunft der Künstler werden auf diesem Mac aus deinem Hörverlauf berechnet, genauso wie bei Last.fm. Du kannst getrennt von Last.fm wählen, welche Player an ListenBrainz senden, auf diesem Mac gespeicherte Wiedergaben nachtragen und wirst gewarnt, wenn ListenBrainz mit Spotify verbunden ist oder aus Last.fm importiert und Titel dadurch doppelt erfasst würden. Übermittlungszeitpunkt und Titel unter 30 Sekunden stellst du getrennt von Last.fm ein; der Abgleichmodus bietet dieselben Stufen wie Last.fm (Smart, Eigene, Original) und sendet Künstler und Titel in derselben Schreibweise, dazu die MusicBrainz-IDs von Aufnahme und Künstlern. Du kannst das Übermitteln pausieren; Wiedergaben bleiben auf diesem Mac und lassen sich später nachreichen. Ein Klick auf die Wiedergabezahl zeigt das Datum jeder Wiedergabe, per Rechtsklick lässt sich eine Wiedergabe löschen. Außerdem gibt es einen Hinweis, wenn ListenBrainz nicht mehr von Spotify importiert, Spotify hier aber ausgeschlossen ist. Vor dem Verbinden zeigt die Seite, was die Verbindung bringt. Vor dem Nachtragen listet „Ausstehende Scrobbles“ die Wiedergaben auf, die gesendet werden. Sind beide Konten verbunden, lassen sich Wiedergaben, die nur auf einer Seite sind, manuell auf die andere synchronisieren; die Synchronisierung von Last.fm erfordert Last.fm Pro, vor dem Senden an Last.fm wird nachgefragt. Jede Richtung lässt sich auch automatisch stündlich synchronisieren, nur für Wiedergaben ab dem Einschalten; hält sie an, steht der Grund in dieser Zeile und in der Seitenleiste. Unter „Verknüpfte Dienste“.
 
 - Standardmäßig aus
 - Einstellungen: ListenBrainz › Account-Infos
@@ -809,13 +811,12 @@ Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass
 - Einstellungen: ListenBrainz › Spuren › Hörzeiten
 - Einstellungen: ListenBrainz › Spuren › Herkunft der Künstler
 - Einstellungen: ListenBrainz › Spuren › An diesem Tag
-- Einstellungen: ListenBrainz › Regeln › Statistikquelle
+- Einstellungen: Liedtext-Anzeige › Liedtextfenster › Statistikquelle
 - Einstellungen: ListenBrainz › Regeln › Regeln zum Senden
 - Einstellungen: ListenBrainz › Regeln › Abgleichmodus
 - Einstellungen: ListenBrainz › Regeln › Senden bei
 - Einstellungen: ListenBrainz › Regeln › Titel unter 30 Sekunden senden
 - Einstellungen: ListenBrainz › Regeln › Player zum Senden
-- Einstellungen: ListenBrainz › Regeln › Lokale Wiedergaben nachtragen
 - Einstellungen: ListenBrainz › Regeln › Von Last.fm synchronisieren
 - Einstellungen: Last.fm › Regeln › Von ListenBrainz synchronisieren
 - Einstellungen: ListenBrainz › Regeln › Automatisch synchronisieren
@@ -1333,6 +1334,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 387. Gib einen N
 ### Liedtext-Anzeige › Liedtextfenster
 
 - **Liedtextfenster**
+- **Statistikquelle**
 - **Web-Liedtext**: Liedtextfenster im Webbrowser anzeigen
 - **Standard**
 
@@ -1533,6 +1535,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 387. Gib einen N
 
 - **Account-Infos**
 - **Wiedergaben an ListenBrainz senden**
+- **Ausstehende Scrobbles**
 
 ### ListenBrainz › Statistik
 
@@ -1552,7 +1555,6 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 387. Gib einen N
 
 ### ListenBrainz › Regeln
 
-- **Statistikquelle**
 - **Regeln zum Senden**
 - **Abgleichmodus**
 - **Titel**
@@ -1560,7 +1562,6 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 387. Gib einen N
 - **Senden bei**
 - **Titel unter 30 Sekunden senden**: Wenn aktiv, werden diese Titel nach der Hälfte gesendet
 - **Player zum Senden**
-- **Lokale Wiedergaben nachtragen**: Dieser Mac speichert Wiedergaben ohne verbundenes Last.fm und solche, die nicht an ListenBrainz gesendet wurden; ältere Wiedergaben kannst du auf der ListenBrainz-Website aus Last.fm importieren
 - **Von Last.fm synchronisieren**
 - **Automatisch synchronisieren**
 
@@ -1568,6 +1569,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 387. Gib einen N
 
 - **Account-Infos**
 - **An Last.fm scrobbeln**
+- **Ausstehende Scrobbles**
 
 ### Last.fm › Statistik
 
@@ -1586,7 +1588,6 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 387. Gib einen N
 
 ### Last.fm › Regeln
 
-- **Statistikquelle**
 - **Scrobble-Regeln**
 - **Abgleichmodus**
 - **Titel**

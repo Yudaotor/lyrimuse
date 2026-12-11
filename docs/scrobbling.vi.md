@@ -170,7 +170,7 @@ Một lượt phát đã xong được gửi dưới dạng lượt nghe `single
 
 ### 7b. Quy tắc
 
-Tất cả nằm trên trang ListenBrainz: công tắc đầu tiên ở thẻ kết nối, phần còn lại ở *Quy tắc*. Các khóa nằm trong `lyrimuse-features.json`.
+Tất cả nằm trên trang ListenBrainz: công tắc đầu tiên ở trên cùng, dưới tài khoản, phần còn lại ở *Quy tắc*. Các khóa nằm trong `lyrimuse-features.json`.
 
 | Cài đặt | Khóa | Mặc định | Tác dụng |
 |---|---|---|---|
@@ -205,8 +205,7 @@ Gửi lại là an toàn vì ListenBrainz chỉ giữ một lượt nghe cho m�
 
 ### 7e. Gửi bù lượt nghe trên máy
 
-*Quy tắc* → **Gửi bù lượt nghe trên máy** gửi những lượt phát trong nhật ký cục bộ mà ListenBrainz chưa có: lượt ghi lúc tạm dừng gửi hoặc chưa có token, và lượt ghi vì Last.fm chưa kết nối hoặc scrobble thất bại. Bỏ qua bài thử nghiệm, bài ngắn hơn 30 giây (trừ khi bật *Gửi bài ngắn hơn 30 giây*), lượt phát từ trình phát đã tắt trong *Trình phát được gửi*, và lượt còn trong hàng đợi gửi lại hoặc kho lưu. Trước khi gửi, nó đọc các lượt nghe công khai của bạn trong cùng khoảng thời gian; lượt nghe cùng giây, hoặc cách nhau dưới 10 giây với cùng tên bài hoặc nghệ sĩ, được coi là đã có. Phần còn lại được gửi dưới dạng `import`, tối đa 1.000 lượt mỗi yêu cầu. Dòng này trước hết cho biết có bao nhiêu lượt đang chờ và từ những ngày nào; không gửi gì cho đến khi bạn bấm **Gửi bù**.
-Nút **Xem…** bên cạnh liệt kê các lượt nghe này (thời điểm, nghệ sĩ, tên bài, trình phát); chỉ để xem, không xóa được lượt nào.
+**Gửi bù lượt nghe trên máy** (ở đầu trang, dưới tài khoản) gửi những lượt phát trong nhật ký cục bộ mà ListenBrainz chưa có: lượt ghi lúc tạm dừng gửi hoặc chưa có token, và lượt ghi vì Last.fm chưa kết nối hoặc scrobble thất bại. Bỏ qua bài thử nghiệm, bài ngắn hơn 30 giây (trừ khi bật *Gửi bài ngắn hơn 30 giây*), lượt phát từ trình phát đã tắt trong *Trình phát được gửi*, và lượt còn trong hàng đợi gửi lại hoặc kho lưu. Trước khi gửi, nó đọc các lượt nghe công khai của bạn trong cùng khoảng thời gian; lượt nghe cùng giây, hoặc cách nhau dưới 10 giây với cùng tên bài hoặc nghệ sĩ, được coi là đã có. Phần còn lại được gửi dưới dạng `import`, tối đa 1.000 lượt mỗi yêu cầu. Viên nhộng dưới tài khoản cho biết có bao nhiêu lượt đang chờ; bấm vào sẽ liệt kê các lượt nghe này kèm khoảng ngày (thời điểm, nghệ sĩ, tên bài, trình phát), và có thể xóa lượt không muốn gửi (chỉ là không gửi lên ListenBrainz nữa). Không gửi gì cho đến khi bạn bấm **Gửi bù** bên cạnh.
 
 ### 7f. Xóa một lượt nghe
 

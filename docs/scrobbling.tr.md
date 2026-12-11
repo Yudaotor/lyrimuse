@@ -162,7 +162,7 @@ Biten bir dinleme, `listened_at` zamanıyla birlikte `single` olarak gönderilir
 
 ### 7b. Kurallar
 
-Hepsi ListenBrainz sayfasındadır: ilk anahtar bağlantı kartında, gerisi *Kurallar* altında. Anahtarlar `lyrimuse-features.json` dosyasındadır.
+Hepsi ListenBrainz sayfasındadır: ilk anahtar üstte, hesabın altında, gerisi *Kurallar* altında. Anahtarlar `lyrimuse-features.json` dosyasındadır.
 
 | Ayar | Anahtar | Saptanmış | Etkisi |
 |---|---|---|---|
@@ -197,8 +197,7 @@ Yeniden göndermek güvenlidir, çünkü ListenBrainz aynı kullanıcı, zaman d
 
 ### 7e. Yerel Dinlemeleri Sonradan Gönder
 
-*Kurallar* → **Yerel Dinlemeleri Sonradan Gönder**, yerel günlükteki dinlemelerden ListenBrainz’de henüz olmayanları gönderir: gönderim duraklatılmışken ya da jeton yokken yazılanlar ve Last.fm bağlı olmadığı ya da bir skroplama başarısız olduğu için yazılanlar. Test parçalarını, 30 saniyeden kısa parçaları (*30 Saniyeden Kısa Parçaları Gönder* açık değilse), *Gönderilecek Çalarlar*’da kapatılan çalarların dinlemelerini ve hâlâ kuyrukta ya da arşivde olanları atlar. Göndermeden önce aynı döneme ait herkese açık dinlemelerinizi okur; aynı saniyedeki ya da 10 saniye içinde aynı başlık veya sanatçıya sahip bir dinleme zaten var sayılır. Kalanlar `import` olarak, istek başına en fazla 1.000 dinleme halinde gönderilir. Satır önce kaç dinlemenin beklediğini ve hangi tarihlerden olduğunu gösterir; **Sonradan Gönder**’e tıklayana kadar hiçbir şey gönderilmez.
-Yanındaki **Görüntüle…** bu dinlemeleri listeler (zaman, sanatçı, başlık, çalar); yalnızca gösterir, hiçbirini silemezsiniz.
+**Yerel Dinlemeleri Sonradan Gönder** (sayfanın üstünde, hesabın altında), yerel günlükteki dinlemelerden ListenBrainz’de henüz olmayanları gönderir: gönderim duraklatılmışken ya da jeton yokken yazılanlar ve Last.fm bağlı olmadığı ya da bir skroplama başarısız olduğu için yazılanlar. Test parçalarını, 30 saniyeden kısa parçaları (*30 Saniyeden Kısa Parçaları Gönder* açık değilse), *Gönderilecek Çalarlar*’da kapatılan çalarların dinlemelerini ve hâlâ kuyrukta ya da arşivde olanları atlar. Göndermeden önce aynı döneme ait herkese açık dinlemelerinizi okur; aynı saniyedeki ya da 10 saniye içinde aynı başlık veya sanatçıya sahip bir dinleme zaten var sayılır. Kalanlar `import` olarak, istek başına en fazla 1.000 dinleme halinde gönderilir. Hesabın altındaki kapsül kaç dinlemenin beklediğini gösterir; tıklayınca bu dinlemeler tarih aralığıyla listelenir (zaman, sanatçı, başlık, çalar) ve göndermek istemediklerinizi silebilirsiniz (yalnızca ListenBrainz’e gönderilmez). Yanındaki **Sonradan Gönder**’e tıklayana kadar hiçbir şey gönderilmez.
 
 ### 7f. Bir dinlemeyi silmek
 

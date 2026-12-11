@@ -3,7 +3,7 @@ import LyrimuseCore
 import SwiftUI
 
 /// 设置 ListenBrainz 页连接卡下面的分段内容:「统计」(统计卡今天 / 近 7 天 / 累计 + 最近记录,带正在播放、封面、「第 N 次」、每行的心,
-/// 行的点开、悬停、连播折组、相对时间和右键菜单同 Last.fm 页;收听历史的同步状态)、「榜单」「足迹」(跟 Last.fm 页同一份视图 `ListeningChartCard` / `ListeningFootprintView`)和「规则」(「统计来源」)。
+/// 行的点开、悬停、连播折组、相对时间和右键菜单同 Last.fm 页;收听历史的同步状态)、「榜单」「足迹」(跟 Last.fm 页同一份视图 `ListeningChartCard` / `ListeningFootprintView`)和「规则」(这里不画,规则卡由 `AccountLinkingTab` 画)。
 /// 数据只读 `ListenBrainzStatsService` / `ListenBrainzLoveModel`,不受「统计来源」偏好影响(详情页各看各的)。
 /// 这个视图在连着时常驻挂载(切段只换 `selected`),热力图年份、歌手展开这些界面状态切段不丢。见 12 章决策 126、127、128。
 struct ListenBrainzStatsSection: View {
@@ -80,7 +80,7 @@ struct ListenBrainzStatsSection: View {
                 }
                 .onChange(of: history.ready) { _, ready in if ready { stats.refreshOnThisDay(force: false) } }
         case .settings:
-            ListeningStatsSourceCard(onlyWhenBothConnected: false)
+            EmptyView()
         }
     }
 
@@ -413,7 +413,7 @@ struct ListenBrainzStatsSection: View {
         .disabled(!usable)
     }
 
-    // MARK: - 规则:统计来源
+    // MARK: - 统计来源
 
     static func sourceLabel(_ preference: ListeningStatsSourcePreference) -> String {
         switch preference {
@@ -627,23 +627,17 @@ private struct ListenBrainzRowHeart: View {
     }
 }
 
-/// 「规则」段的「统计来源」卡:共用展示面(停播页、歌词窗口、灵动岛……)的收听统计和喜欢读哪一边(`AppSettings.listeningStatsSource`)。
-/// ListenBrainz 页常驻;Last.fm 页只在两个账号都连着时放(`onlyWhenBothConnected`,`ListeningStatsHub.bothConnected`),同一个偏好。
-/// 见 12 章决策 131。
-struct ListeningStatsSourceCard: View {
-    let onlyWhenBothConnected: Bool
-
+/// 设置「歌词显示 › 歌词窗口」那张「歌词窗口 [打开]」卡的第二行「统计来源」:停播页收听总览、播放记录、「你的常听」、
+/// 收听次数(还有菜单栏「今日收听」、灵动岛)读哪一边(`AppSettings.listeningStatsSource`)。只在两个账号都连着时有
+/// (`ListeningStatsHub.bothConnected`,只连一个时选哪档都一样),分隔线跟着这一行出没。自己观察 hub,统计数据刷新时
+/// 不让整个设置页跟着重算。见 12 章决策 131、169。
+struct ListeningStatsSourceRow: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var hub = ListeningStatsHub.shared
 
     var body: some View {
-        if !onlyWhenBothConnected || hub.bothConnected {
-            card
-        }
-    }
-
-    private var card: some View {
-        SettingsCard(cornerRadius: 18) {
+        if hub.bothConnected {
+            CardDivider()
             SettingsRow(icon: "chart.bar.xaxis", title: L10n.t("统计来源"),
                         subtitle: ListenBrainzStatsSection.sourceSubtitle(settings.listeningStatsSource)) {
                 SettingsGlassTabPicker(selection: $settings.listeningStatsSource,

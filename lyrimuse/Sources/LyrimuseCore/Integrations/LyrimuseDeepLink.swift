@@ -400,6 +400,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// Last.fm 页待补交胶囊和清单当作本机有 `count` 次收听待补交(`debug/lastfm-backfill?state=pending&count=12`,`state=auto` = 交还
         /// 引擎空跑的结果,nil)。只改 App 内存里那一份:不写收听日志、不碰引擎;清单行照常按歌手、歌名查封面。count 1…`maxLastfmBackfillDebugCount`。
         case lastfmBackfill(count: Int?)
+        /// Last.fm 页头待补交胶囊的清单浮层开 / 关(`debug/lastfm-backfill?list=1|0`),同点胶囊;要 Last.fm 页开着、胶囊在。只改 App 内存。
+        case lastfmBackfillList(Bool)
         /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过 / 已存的 Token 判无效 / 已存的连不上 /
         /// 点了「更改 Token…」(`debug/listenbrainz-link?state=disconnected|checking|invalid|unreachable|rejected|validated|saved-invalid|saved-unreachable|change`,
         /// `off` = 交还,nil)。不写配置和钥匙串、不发校验请求、
@@ -423,12 +425,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 真跑一次补交(`debug/listenbrainz-backfill?action=run`),跟点「补交」走同一条路。只在 `debug/listenbrainz-server` 换上了
         /// 本机假服务器时才跑,引擎子命令也发往那里;没换就只记一行、不跑。
         case listenBrainzBackfillRun
-        /// 「补交本机记录」那一行的「查看…」浮层开 / 关(`debug/listenbrainz-backfill?list=1|0`),开时空跑读一次清单,不发请求。
+        /// ListenBrainz 页头待补交胶囊的清单浮层开 / 关(`debug/listenbrainz-backfill?list=1|0`),开时空跑读一次清单,不发请求。
         case listenBrainzBackfillList(Bool)
         /// 待补交清单每行的删除按钮不用悬停也显示(`debug/pending-listen?reveal=1|0`),两页一起。只改 App 内存。
         case pendingListenReveal(Bool)
         /// 待补交清单第 `index` 行(0 起,按界面上的顺序)走删除按钮(`debug/pending-listen?page=lastfm|listenbrainz&delete=0`),
-        /// ListenBrainz 那页要「查看…」浮层读出了清单。跟点按钮同一条路:盖着 `debug/lastfm-backfill` / `debug/listenbrainz-backfill?state=pending`
+        /// ListenBrainz 那页要清单浮层读出了清单。跟点按钮同一条路:盖着 `debug/lastfm-backfill` / `debug/listenbrainz-backfill?state=pending`
         /// 时只从造出来的清单里拿掉,否则真写收听日志(从那一边的待补里拿掉)。
         case pendingListenDelete(page: PendingListenPage, index: Int)
         /// 收听历史自动重建的两次观测间隔、两次重建间隔改成几秒(`debug/listenbrainz-rebuild?confirm=<秒>&interval=<秒>`,
@@ -1772,6 +1774,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             default: return nil
             }
         case ("debug", "/lastfm-backfill"):
+            if let raw = value("list") {
+                guard let on = Self.parseBool(raw) else { return nil }
+                self = .debug(.lastfmBackfillList(on))
+                break
+            }
             switch value("state")?.lowercased() {
             case "pending":
                 guard let count = value("count").flatMap(Int.init), (1...Self.maxLastfmBackfillDebugCount).contains(count) else { return nil }
@@ -2823,6 +2830,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = count.map {
                     [URLQueryItem(name: "state", value: "pending"), URLQueryItem(name: "count", value: String($0))]
                 } ?? [URLQueryItem(name: "state", value: "auto")]
+            case let .lastfmBackfillList(on):
+                components.path = "/lastfm-backfill"
+                components.queryItems = [URLQueryItem(name: "list", value: on ? "1" : "0")]
             case let .listenBrainzLink(preview):
                 components.path = "/listenbrainz-link"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]

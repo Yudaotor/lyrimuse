@@ -162,7 +162,7 @@ Un ascolto concluso viene inviato come ascolto `single` con il suo orario `liste
 
 ### 7b. Regole
 
-Tutto è nella pagina di ListenBrainz: il primo interruttore nella scheda di connessione, il resto sotto *Regole*. Le chiavi sono in `lyrimuse-features.json`.
+Tutto è nella pagina di ListenBrainz: il primo interruttore in alto, sotto l’account, il resto sotto *Regole*. Le chiavi sono in `lyrimuse-features.json`.
 
 | Impostazione | Chiave | Predefinito | Effetto |
 |---|---|---|---|
@@ -197,8 +197,7 @@ Reinviare è sicuro perché ListenBrainz tiene un solo ascolto per utente, orari
 
 ### 7e. Recupera ascolti locali
 
-*Regole* → **Recupera ascolti locali** invia gli ascolti del registro locale che ListenBrainz non ha ancora: quelli di quando l’invio era in pausa o mancava il token, e quelli annotati perché Last.fm non era collegato o uno scrobble non è riuscito. Salta i brani di prova, i brani sotto i 30 secondi (a meno che *Invia brani sotto i 30 secondi* sia attivo), gli ascolti dei player disattivati in *Player da inviare* e quelli ancora nella coda di reinvio o nell’archivio. Prima di inviare legge i tuoi ascolti pubblici dello stesso periodo; un ascolto allo stesso secondo, o entro 10 secondi con lo stesso titolo o artista, conta come già presente. Il resto parte come ascolti `import`, fino a 1000 per richiesta. La riga mostra prima quanti ascolti sono in attesa e di quali date; non viene inviato nulla finché non fai clic su **Recupera**.
-**Visualizza…**, accanto, elenca questi ascolti (ora, artista, titolo, player); serve solo a vederli e non permette di eliminarne nessuno.
+**Recupera ascolti locali** (in cima alla pagina, sotto l’account) invia gli ascolti del registro locale che ListenBrainz non ha ancora: quelli di quando l’invio era in pausa o mancava il token, e quelli annotati perché Last.fm non era collegato o uno scrobble non è riuscito. Salta i brani di prova, i brani sotto i 30 secondi (a meno che *Invia brani sotto i 30 secondi* sia attivo), gli ascolti dei player disattivati in *Player da inviare* e quelli ancora nella coda di reinvio o nell’archivio. Prima di inviare legge i tuoi ascolti pubblici dello stesso periodo; un ascolto allo stesso secondo, o entro 10 secondi con lo stesso titolo o artista, conta come già presente. Il resto parte come ascolti `import`, fino a 1000 per richiesta. La capsula sotto l’account mostra quanti ascolti sono in attesa; facendo clic li elenca con le date (ora, artista, titolo, player) e puoi togliere quelli da non inviare (vengono solo saltati per ListenBrainz). Non viene inviato nulla finché non fai clic su **Recupera**, accanto.
 
 ### 7f. Eliminare un ascolto
 

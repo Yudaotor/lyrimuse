@@ -162,7 +162,7 @@ Une écoute terminée est envoyée comme écoute `single` avec son heure `listen
 
 ### 7b. Règles
 
-Tout se trouve sur la page ListenBrainz : le premier interrupteur sur la carte de connexion, le reste sous *Règles*. Les clés sont dans `lyrimuse-features.json`.
+Tout se trouve sur la page ListenBrainz : le premier interrupteur en haut, sous le compte, le reste sous *Règles*. Les clés sont dans `lyrimuse-features.json`.
 
 | Réglage | Clé | Par défaut | Effet |
 |---|---|---|---|
@@ -197,8 +197,7 @@ Renvoyer est sans risque, car ListenBrainz ne garde qu’une écoute par utilisa
 
 ### 7e. Rattraper les écoutes locales
 
-*Règles* → **Rattraper les écoutes locales** envoie les écoutes du journal local que ListenBrainz n’a pas encore : celles d’une période où l’envoi était suspendu ou sans jeton, et celles notées parce que Last.fm n’était pas connecté ou qu’un scrobble a échoué. Il ignore les morceaux de test, les morceaux de moins de 30 secondes (sauf si *Envoyer les morceaux de moins de 30 s* est activé), les écoutes des lecteurs désactivés dans *Lecteurs à envoyer* et celles qui sont encore dans la file de renvoi ou l’archive. Avant l’envoi, il lit vos écoutes publiques sur la même période ; une écoute à la même seconde, ou à moins de 10 secondes avec le même titre ou le même artiste, est considérée comme déjà présente. Le reste part en écoutes `import`, jusqu’à 1 000 par requête. La ligne indique d’abord combien d’écoutes attendent et de quelles dates ; rien n’est envoyé avant que vous cliquiez sur **Rattraper**.
-**Afficher…**, à côté, liste ces écoutes (heure, artiste, titre, lecteur) ; elle sert seulement à les consulter et ne permet d’en supprimer aucune.
+**Rattraper les écoutes locales** (en haut de la page, sous le compte) envoie les écoutes du journal local que ListenBrainz n’a pas encore : celles d’une période où l’envoi était suspendu ou sans jeton, et celles notées parce que Last.fm n’était pas connecté ou qu’un scrobble a échoué. Il ignore les morceaux de test, les morceaux de moins de 30 secondes (sauf si *Envoyer les morceaux de moins de 30 s* est activé), les écoutes des lecteurs désactivés dans *Lecteurs à envoyer* et celles qui sont encore dans la file de renvoi ou l’archive. Avant l’envoi, il lit vos écoutes publiques sur la même période ; une écoute à la même seconde, ou à moins de 10 secondes avec le même titre ou le même artiste, est considérée comme déjà présente. Le reste part en écoutes `import`, jusqu’à 1 000 par requête. La pastille sous le compte indique combien d’écoutes attendent ; un clic les liste avec leurs dates (heure, artiste, titre, lecteur), et vous pouvez retirer celles à ne pas envoyer (elles sont seulement ignorées pour ListenBrainz). Rien n’est envoyé avant que vous cliquiez sur **Rattraper**, à côté.
 
 ### 7f. Supprimer une écoute
 

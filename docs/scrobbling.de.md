@@ -162,7 +162,7 @@ Eine beendete Wiedergabe geht als `single`-Listen mit ihrer `listened_at`-Zeit h
 
 ### 7b. Regeln
 
-Alles steht auf der ListenBrainz-Seite: der erste Schalter auf der Verbindungskarte, der Rest unter *Regeln*. Die Schlüssel stehen in `lyrimuse-features.json`.
+Alles steht auf der ListenBrainz-Seite: der erste Schalter oben unter dem Konto, der Rest unter *Regeln*. Die Schlüssel stehen in `lyrimuse-features.json`.
 
 | Einstellung | Schlüssel | Standard | Wirkung |
 |---|---|---|---|
@@ -197,8 +197,7 @@ Erneutes Senden ist sicher, weil ListenBrainz pro Nutzer, Zeitstempel und Titeln
 
 ### 7e. Lokale Wiedergaben nachtragen
 
-*Regeln* → **Lokale Wiedergaben nachtragen** sendet die Wiedergaben aus dem lokalen Protokoll, die ListenBrainz noch nicht hat: die aus der Zeit, in der das Senden pausiert oder kein Token gesetzt war, und die, die protokolliert wurden, weil Last.fm nicht verbunden war oder ein Scrobble fehlschlug. Ausgelassen werden Testtitel, Titel unter 30 Sekunden (außer *Titel unter 30 Sekunden senden* ist an), Wiedergaben von Playern, die in *Player zum Senden* ausgeschaltet sind, und Listens, die noch in der Warteschlange oder im Archiv liegen. Vor dem Senden liest es deine öffentlichen Listens aus demselben Zeitraum; eine Listen in derselben Sekunde, oder innerhalb von 10 Sekunden mit gleichem Titel oder Künstler, gilt als schon vorhanden. Der Rest geht als `import`-Listens hinaus, bis zu 1.000 pro Anfrage. Die Zeile zeigt zuerst, wie viele Listens warten und aus welchem Zeitraum; gesendet wird erst, wenn du auf **Nachtragen** klickst.
-**Anzeigen …** daneben listet diese Listens auf (Zeit, Künstler, Titel, Player); die Liste ist nur zum Ansehen, löschen lässt sich darin nichts.
+**Lokale Wiedergaben nachtragen** (oben auf der Seite unter dem Konto) sendet die Wiedergaben aus dem lokalen Protokoll, die ListenBrainz noch nicht hat: die aus der Zeit, in der das Senden pausiert oder kein Token gesetzt war, und die, die protokolliert wurden, weil Last.fm nicht verbunden war oder ein Scrobble fehlschlug. Ausgelassen werden Testtitel, Titel unter 30 Sekunden (außer *Titel unter 30 Sekunden senden* ist an), Wiedergaben von Playern, die in *Player zum Senden* ausgeschaltet sind, und Listens, die noch in der Warteschlange oder im Archiv liegen. Vor dem Senden liest es deine öffentlichen Listens aus demselben Zeitraum; eine Listen in derselben Sekunde, oder innerhalb von 10 Sekunden mit gleichem Titel oder Künstler, gilt als schon vorhanden. Der Rest geht als `import`-Listens hinaus, bis zu 1.000 pro Anfrage. Die Kapsel unter dem Konto zeigt, wie viele Listens warten; ein Klick listet sie samt Zeitraum auf (Zeit, Künstler, Titel, Player), und was nicht gesendet werden soll, lässt sich entfernen (es wird dann nur für ListenBrainz übersprungen). Gesendet wird erst, wenn du daneben auf **Nachtragen** klickst.
 
 ### 7f. Eine Wiedergabe löschen
 

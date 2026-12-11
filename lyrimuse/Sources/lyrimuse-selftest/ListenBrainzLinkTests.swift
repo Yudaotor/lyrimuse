@@ -190,19 +190,22 @@ func runListenBrainzLinkChecks() {
                     "粘贴(契约): 整个换掉草稿,剪贴板只在点「粘贴」时读")
         // 断开:确认框里的「断开」才调,页头胶囊旁的「断开…」只开确认框。
         let fields = sourceBody("private var listenBrainzFields: some View", in: tab)
-        expectEqual(sourceHas(fields, "Button(L10n.t(\"断开\"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }")
+        let page = sourceBody("private var listenBrainzPage: some View", in: tab)
+        expectEqual(sourceHas(page, "Button(L10n.t(\"断开\"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }")
                     && sourceHas(headerActions, "Button(L10n.t(\"断开…\")) { showListenBrainzDisconnectConfirm = true }"), true,
                     "断开(契约): 走确认框")
-        // 已连接的常态:Token 那一行和账号那一行不占「账号信息」卡,账号名、主页、「更改 Token…」「断开…」收进页头胶囊那一块(12 章决策 159)。
+        // 已连接的常态:没有「账号信息」卡,账号名、主页、「更改 Token…」「断开…」、提交开关和待补交都在页头那一块(12 章决策 159、169)。
         let chipAccount = sourceBody("private var labsChipAccount: (name: String, url: URL?, help: String)?", in: tab)
-        expectEqual(sourceHas(fields, "if listenBrainzFieldOpen { SettingsRawRow(insetToText: true, icon: \"key.fill\") {")
-                    && sourceHas(fields, "} else { listenBrainzSubmitToggleRow")
+        expectEqual(sourceHas(fields, #"SettingsCardHeader(title: L10n.t("账号信息")) SettingsRawRow(insetToText: true, icon: "key.fill") {"#)
+                    && sourceHas(page, "VStack(spacing: 14) { if listenBrainzFieldOpen { listenBrainzFields } listenBrainzSuggestionsGroup")
+                    && sourceHas(sourceBody("private var accountHeaderControls: some View", in: tab),
+                                 "case .listenBrainz: if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen {")
                     && !sourceHas(fields, "person.crop.circle") && !sourceHas(fields, "已设置") && !sourceHas(fields, "断开…")
                     && !sourceHas(row, "已设置") && !sourceHas(row, "beginChange()")
                     && sourceHas(sourceBody("private var accountHeaderActions: some View", in: tab),
                                  "case .listenBrainz: if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen { listenBrainzHeaderActions }")
                     && sourceHas(chipAccount, #"guard !listenBrainzSavedToken.isEmpty, !user.isEmpty else { return nil } return ("@" + user, ListenBrainzLinks.profileURL(user: user), L10n.t("在 ListenBrainz 上查看"))"#), true,
-                    "页头收拢(契约): 连着时卡里没有 Token、账号两行,胶囊里是 @用户名和主页小图标,旁边「更改 Token…」「断开…」;改 Token 时输入框在卡里、页头不再给这两颗")
+                    "页头收拢(契约): 连着时没有账号卡,胶囊里是 @用户名和主页小图标,旁边「更改 Token…」「断开…」,下面开关和待补交;改 Token 时输入框在卡里、页头不再给这些")
         // 主页:用户名后面紧挨着小图标,两页同一份视图,不是文字按钮(12 章决策 158)。
         expectEqual(sourceHas(sourceBody("private var labsStatusChip: some View", in: tab),
                               "Text(verbatim: account.name) accountProfileLink(account.url, help: account.help) .font(.system(size: 11)) .foregroundStyle(.secondary)")

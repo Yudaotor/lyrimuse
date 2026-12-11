@@ -512,7 +512,7 @@ enum RelativeDayFormat {
 /// 两个外观参数跟 RecentListensPanel 同一套,理由见那边的声明处注释。
 ///
 /// 只读:不提供补提交/删除。补提交需要连账号(没连提交不到任何地方去,跟
-/// pendingListensRow 里"按钮只在连着账号时给"同一个理由);删除留给设置页那边
+/// 设置 Last.fm 页「补交」只在连着账号时给同一个理由);删除留给设置页那边
 /// 已有的、更完整的管理入口(能悬停删单条),这里给一个"前往连接"的入口就够了。
 struct PendingListensPanel: View {
     /// 点一行 = 在 Apple Music 里打开这首歌——跟 RecentListensPanel 的 onOpenTrack 同一个

@@ -773,7 +773,6 @@ Connectez Last.fm en un clic, sans jeton à copier. Consultez vos écoutes du jo
 - Réglages : Last.fm › Empreinte › Heures d’écoute
 - Réglages : Last.fm › Empreinte › Régions des artistes
 - Réglages : Last.fm › Empreinte › Ce jour-là
-- Réglages : Last.fm › Règles › Source des statistiques
 - Réglages : Last.fm › Règles › Règles de scrobble
 
 <a id="feature-scrobble-rules"></a>
@@ -791,13 +790,16 @@ Comptez une écoute à 50 %, 75 %, 90 % ou seulement à la fin ; décidez du
 
 ### Chaque écoute d’abord enregistrée en local
 
-Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur votre Mac ; une fois connecté, cliquez sur Rattraper sous « Scrobbles en attente » dans la page Last.fm. Une écoute qui n’a peut-être pas atteint Last.fm alors que le compte était connecté est vérifiée auprès de Last.fm et renvoyée automatiquement. Si l’API de lecture de Last.fm est indisponible, elles ne peuvent pas être vérifiées : elles apparaissent dans la page Last.fm et ne sont envoyées qu’en cliquant sur « Envoyer quand même », ce qui peut créer des doublons. Last.fm n’accepte que les écoutes des deux dernières semaines environ. Il en va de même pour ListenBrainz : tant que l’envoi est suspendu ou qu’aucun jeton n’est saisi, les écoutes restent sur votre Mac et peuvent être envoyées plus tard avec « Rattraper les écoutes locales » sur la page ListenBrainz.
+Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur votre Mac ; une fois connecté, cliquez sur Rattraper sous « Scrobbles en attente » dans la page Last.fm. Une écoute qui n’a peut-être pas atteint Last.fm alors que le compte était connecté est vérifiée auprès de Last.fm et renvoyée automatiquement. Si l’API de lecture de Last.fm est indisponible, elles ne peuvent pas être vérifiées : elles apparaissent dans la page Last.fm et ne sont envoyées qu’en cliquant sur « Envoyer quand même », ce qui peut créer des doublons. Last.fm n’accepte que les écoutes des deux dernières semaines environ. Il en va de même pour ListenBrainz : tant que l’envoi est suspendu ou qu’aucun jeton n’est saisi, les écoutes restent sur votre Mac et peuvent être envoyées plus tard depuis « Scrobbles en attente » sur la page ListenBrainz.
+
+- Réglages : Last.fm › Scrobbles en attente
+- Réglages : ListenBrainz › Scrobbles en attente
 
 <a id="feature-listenbrainz"></a>
 
 ### Scrobbler aussi vers ListenBrainz
 
-Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Comme sur la page Last.fm, une ligne ouvre la page de son enregistrement, les écoutes successives d’un même morceau sont regroupées en une ligne et un clic droit l’ouvre ou le lit dans votre app de musique. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés sur les 7 derniers jours, les 30 derniers jours, les 12 derniers mois ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm ; classements, heures d’écoute et origine des artistes sont calculés sur ce Mac à partir de votre historique, de la même façon que sur Last.fm. Vous pouvez choisir les lecteurs envoyés à ListenBrainz (séparément de Last.fm), rattraper les écoutes conservées sur ce Mac et être averti lorsque ListenBrainz est connecté à Spotify ou importe depuis Last.fm, ce qui enregistrerait les morceaux deux fois. Le moment d’envoi et les morceaux de moins de 30 secondes se règlent à part de Last.fm ; le mode de correspondance offre les mêmes choix que Last.fm (Intelligent, Personnalisé, Brut) et envoie l’artiste et le titre avec la même graphie, ainsi que les identifiants MusicBrainz de l’enregistrement et des artistes. Vous pouvez suspendre l’envoi ; les écoutes restent sur ce Mac et pourront être envoyées plus tard. Cliquez sur le nombre d’écoutes pour voir la date de chacune, et faites un clic droit pour supprimer une écoute. Vous êtes aussi prévenu quand ListenBrainz n’importe plus depuis Spotify alors que Spotify est exclu ici. Avant la connexion, la page présente ce qu’elle apporte. Avant de rattraper les écoutes, « Afficher… » liste celles qui seront envoyées. Avec les deux comptes connectés, vous pouvez synchroniser manuellement les écoutes présentes d’un seul côté ; la synchronisation depuis Last.fm nécessite Last.fm Pro, et une confirmation est demandée avant d’envoyer vers Last.fm. Chaque sens peut aussi se synchroniser automatiquement toutes les heures, uniquement pour les écoutes faites après l’activation ; s’il s’arrête, la raison s’affiche sur cette ligne et dans la barre latérale. Dans Plateformes liées.
+Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, pour que les deux concordent. Les écoutes que votre iPhone envoie à Last.fm peuvent aussi être copiées dans ListenBrainz. Sa page affiche aussi vos écoutes du jour, des 7 derniers jours et au total, ainsi que les écoutes récentes avec pochette. Comme sur la page Last.fm, une ligne ouvre la page de son enregistrement, les écoutes successives d’un même morceau sont regroupées en une ligne et un clic droit l’ouvre ou le lit dans votre app de musique. Vous pouvez aussi mettre un coup de cœur sur ListenBrainz, voir combien de fois vous avez écouté le morceau en cours et parcourir une carte thermique d’écoute tirée de tout votre historique. Elle affiche aussi les classements de vos artistes, albums et morceaux les plus écoutés sur les 7 derniers jours, les 30 derniers jours, les 12 derniers mois ou depuis toujours, ainsi que vos heures d’écoute, l’origine de vos artistes et Ce jour-là, avec les mêmes vues que la page Last.fm ; classements, heures d’écoute et origine des artistes sont calculés sur ce Mac à partir de votre historique, de la même façon que sur Last.fm. Vous pouvez choisir les lecteurs envoyés à ListenBrainz (séparément de Last.fm), rattraper les écoutes conservées sur ce Mac et être averti lorsque ListenBrainz est connecté à Spotify ou importe depuis Last.fm, ce qui enregistrerait les morceaux deux fois. Le moment d’envoi et les morceaux de moins de 30 secondes se règlent à part de Last.fm ; le mode de correspondance offre les mêmes choix que Last.fm (Intelligent, Personnalisé, Brut) et envoie l’artiste et le titre avec la même graphie, ainsi que les identifiants MusicBrainz de l’enregistrement et des artistes. Vous pouvez suspendre l’envoi ; les écoutes restent sur ce Mac et pourront être envoyées plus tard. Cliquez sur le nombre d’écoutes pour voir la date de chacune, et faites un clic droit pour supprimer une écoute. Vous êtes aussi prévenu quand ListenBrainz n’importe plus depuis Spotify alors que Spotify est exclu ici. Avant la connexion, la page présente ce qu’elle apporte. Avant de rattraper les écoutes, « Scrobbles en attente » liste celles qui seront envoyées. Avec les deux comptes connectés, vous pouvez synchroniser manuellement les écoutes présentes d’un seul côté ; la synchronisation depuis Last.fm nécessite Last.fm Pro, et une confirmation est demandée avant d’envoyer vers Last.fm. Chaque sens peut aussi se synchroniser automatiquement toutes les heures, uniquement pour les écoutes faites après l’activation ; s’il s’arrête, la raison s’affiche sur cette ligne et dans la barre latérale. Dans Plateformes liées.
 
 - Désactivée par défaut
 - Réglages : ListenBrainz › Infos du compte
@@ -809,13 +811,12 @@ Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, 
 - Réglages : ListenBrainz › Empreinte › Heures d’écoute
 - Réglages : ListenBrainz › Empreinte › Régions des artistes
 - Réglages : ListenBrainz › Empreinte › Ce jour-là
-- Réglages : ListenBrainz › Règles › Source des statistiques
+- Réglages : Affichage des paroles › Fenêtre des paroles › Source des statistiques
 - Réglages : ListenBrainz › Règles › Règles d’envoi
 - Réglages : ListenBrainz › Règles › Mode de correspondance
 - Réglages : ListenBrainz › Règles › Moment de l’envoi
 - Réglages : ListenBrainz › Règles › Envoyer les morceaux de moins de 30 s
 - Réglages : ListenBrainz › Règles › Lecteurs à envoyer
-- Réglages : ListenBrainz › Règles › Rattraper les écoutes locales
 - Réglages : ListenBrainz › Règles › Synchroniser depuis Last.fm
 - Réglages : Last.fm › Règles › Synchroniser depuis ListenBrainz
 - Réglages : ListenBrainz › Règles › Synchroniser automatiquement
@@ -1333,6 +1334,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 387 au 
 ### Affichage des paroles › Fenêtre des paroles
 
 - **Fenêtre des paroles**
+- **Source des statistiques**
 - **Paroles web** : Afficher la fenêtre des paroles dans un navigateur web
 - **Par défaut**
 
@@ -1533,6 +1535,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 387 au 
 
 - **Infos du compte**
 - **Envoyer les écoutes à ListenBrainz**
+- **Scrobbles en attente**
 
 ### ListenBrainz › Statistiques
 
@@ -1552,7 +1555,6 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 387 au 
 
 ### ListenBrainz › Règles
 
-- **Source des statistiques**
 - **Règles d’envoi**
 - **Mode de correspondance**
 - **Titre**
@@ -1560,7 +1562,6 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 387 au 
 - **Moment de l’envoi**
 - **Envoyer les morceaux de moins de 30 s** : Si activé, ces morceaux sont envoyés à mi-lecture
 - **Lecteurs à envoyer**
-- **Rattraper les écoutes locales** : Ce Mac conserve les écoutes faites sans Last.fm connecté et celles non envoyées à ListenBrainz ; importez les plus anciennes depuis Last.fm sur le site ListenBrainz
 - **Synchroniser depuis Last.fm**
 - **Synchroniser automatiquement**
 
@@ -1568,6 +1569,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 387 au 
 
 - **Infos du compte**
 - **Scrobbler sur Last.fm**
+- **Scrobbles en attente**
 
 ### Last.fm › Statistiques
 
@@ -1586,7 +1588,6 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 387 au 
 
 ### Last.fm › Règles
 
-- **Source des statistiques**
 - **Règles de scrobble**
 - **Mode de correspondance**
 - **Titre**

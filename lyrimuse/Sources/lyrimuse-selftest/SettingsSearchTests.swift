@@ -402,7 +402,11 @@ func runSettingsSearchTests() {
     expectEqual(accountHits("热力图"), ["listenBrainz/footprint/收听足迹", "lastfm/onThisDay/收听足迹"],
                 "目录: 搜「热力图」落到两个账号页的「收听足迹」,不再落到 ListenBrainz 的收听历史")
     expectEqual(accountHits("最近记录"), ["listenBrainz/stats/最近记录", "lastfm/stats/最近记录"], "目录: 「最近记录」两个账号页的统计段都登记")
-    expectEqual(accountHits("统计来源"), ["listenBrainz/settings/统计来源", "lastfm/settings/统计来源"], "目录: 「统计来源」两个账号页的规则段都登记")
+    expectEqual(accountHits("统计来源"), [], "目录: 「统计来源」不在账号页")
+    expectEqual(entries.filter { $0.titleKey == "统计来源" }.map { $0.pathKeys + [$0.sectionValue ?? "-"] },
+                [["歌词显示", "歌词窗口", SettingsSearchCatalog.lyricsWindowSectionValue]], "目录: 「统计来源」在歌词窗口那一段")
+    expectEqual(accountHits("补交").contains("listenBrainz/-/待补交的收听") && accountHits("补交").contains("lastfm/-/待补交的收听"), true,
+                "目录: 搜「补交」落到两个账号页页头的待补交")
     expectEqual(entries.first { $0.titleKey == "收听里程碑" }?.keywords.contains("ListenBrainz"), true, "目录: 收听里程碑搜 ListenBrainz 也找得到")
     let qqHits = SettingsSearchMatcher.ranked(entries, query: "QQ", title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
     expectEqual(qqHits.map(\.titleKey).contains("歌词来源"), true, "目录: 搜「QQ」能落到「歌词来源」卡")
@@ -530,7 +534,7 @@ func runSettingsSearchTests() {
                     "搜索门: Scrobble 关着时落到「Scrobble 规则」")
         let listenBrainz = ["ListenBrainz", "规则"]
         expectEqual(["匹配模式", "歌名", "歌手", "提交时机", "提交短于 30 秒的曲目", "提交收听的播放器"].map { gate(listenBrainz, $0, false: ["listenBrainz.submit"]) },
-                    Array(repeating: "补交本机记录", count: 6), "搜索门: ListenBrainz 提交关着时规则几行落到「补交本机记录」")
+                    Array(repeating: "提交规则", count: 6), "搜索门: ListenBrainz 提交关着时规则几行落到卡头「提交规则」")
         expectEqual([gate(listenBrainz, "歌名", false: ["listenBrainz.matchCustom"]), gate(listenBrainz, "歌手", false: ["listenBrainz.matchCustom"]),
                      gate(listenBrainz, "歌名", false: ["lastfm.matchCustom"])],
                     ["匹配模式", "匹配模式", nil], "搜索门: ListenBrainz 歌名、歌手没选自定义时落到「匹配模式」,只看自己那一页的档位")
@@ -539,9 +543,17 @@ func runSettingsSearchTests() {
         expectEqual([gate(["ListenBrainz"], "提交收听到 ListenBrainz", false: ["listenBrainz.linked"]),
                      gate(["ListenBrainz"], "提交收听到 ListenBrainz", false: [])],
                     ["账号信息", nil], "搜索门: 没连账号时「提交收听到 ListenBrainz」落到「账号信息」")
-        expectEqual(sourceHas(source("Settings/SettingsSearch.swift"), "case \"listenBrainz.submit\": return features.listenBrainzSubmit")
-                    && sourceHas(source("Settings/SettingsSearch.swift"), "case \"listenBrainz.linked\": return !ConfigStore.shared.listenbrainzToken.isEmpty"),
-                    true, "搜索门(契约): ListenBrainz 两个门跟那几行自己的显隐同一个判据")
+        expectEqual([gate(["ListenBrainz"], "待补交的收听", false: ["listenBrainz.linked"]), gate(["Last.fm"], "待补交的收听", false: ["lastfm.linked"]),
+                     gate(["Last.fm"], "Scrobble 到 Last.fm", false: ["lastfm.linked"]), gate(["Last.fm"], "待补交的收听", false: [])],
+                    ["账号信息", "账号信息", "账号信息", nil], "搜索门: 没连账号时两页页头的开关、待补交落到「账号信息」卡")
+        expectEqual([gate(["歌词显示", "歌词窗口"], "统计来源", false: ["listening.bothConnected"]), gate(["歌词显示", "歌词窗口"], "统计来源", false: [])],
+                    ["歌词窗口", nil], "搜索门: 只连一个账号时「统计来源」落到「歌词窗口」那张卡")
+        let searchGates = source("Settings/SettingsSearch.swift")
+        expectEqual(sourceHas(searchGates, "case \"listenBrainz.submit\": return features.listenBrainzSubmit")
+                    && sourceHas(searchGates, "case \"listenBrainz.linked\": return !ConfigStore.shared.listenbrainzToken.isEmpty")
+                    && sourceHas(searchGates, "case \"lastfm.linked\": return !ConfigStore.shared.lastfmScrobbleSessionKey.isEmpty")
+                    && sourceHas(searchGates, "case \"listening.bothConnected\": return ListeningStatsHub.shared.bothConnected"),
+                    true, "搜索门(契约): 账号页、歌词窗口页这几个门跟那几行自己的显隐同一个判据")
         let window = ["歌词显示", "歌词窗口"]
         let overlay = ["歌词显示", "悬浮歌词"]
         for title in ["访问链接", "备用链接（IP 地址）", "重置访问密钥"] {

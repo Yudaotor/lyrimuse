@@ -242,7 +242,7 @@ A finished play is sent as a `single` listen with its `listened_at` time. `playi
 
 ### 7b. Rules
 
-Everything here is on the ListenBrainz page: the first switch on the connection card, the rest under
+Everything here is on the ListenBrainz page: the first switch at the top, under the account, the rest under
 *Rules*. Keys are in `lyrimuse-features.json`.
 
 | Setting | Key | Default | Effect |
@@ -284,17 +284,16 @@ turns orange once the oldest queued listen has waited 30 minutes.
 
 ### 7e. Backfill Local Listens
 
-*Rules* → **Backfill Local Listens** sends the plays in the local log that ListenBrainz doesn't have
+**Backfill Local Listens**, under the account at the top of the page, sends the plays in the local log that ListenBrainz doesn't have
 yet: those from while submitting was paused or no token was set, and those logged because Last.fm
 wasn't connected or a scrobble failed. It skips test tracks, tracks under 30 seconds (unless
 *Submit Tracks Under 30 Seconds* is on), plays from players switched off in *Players to Submit*, and
 listens still in the retry queue or the archive. Before sending, it reads your public listens for
 the same period; a listen at the same second, or within 10 seconds with the same title or artist,
-counts as already there. The rest go out as `import` listens, up to 1,000 per request. The row
-first shows how many listens are waiting and from which dates; nothing is sent until you click
-**Backfill**.
-**View…** next to it lists those listens (time, artist, title, player); it only shows them and can't
-delete any.
+counts as already there. The rest go out as `import` listens, up to 1,000 per request. The pill
+under the account shows how many listens are waiting; click it to list them (time, artist, title,
+player) with their dates, and remove any you don't want sent (that only skips them for ListenBrainz).
+Nothing is sent until you click **Backfill** next to it.
 
 ### 7f. Deleting a listen
 

@@ -236,7 +236,7 @@ Uma reprodução concluída é enviada como audição `single`, com o horário e
 
 ### 7b. Regras
 
-Tudo fica na página do ListenBrainz: a primeira chave no cartão de conexão, o resto em *Regras*. As chaves de configuração ficam em `lyrimuse-features.json`.
+Tudo fica na página do ListenBrainz: a primeira chave no topo, abaixo da conta, o resto em *Regras*. As chaves de configuração ficam em `lyrimuse-features.json`.
 
 | Ajuste | Chave | Padrão | Efeito |
 |---|---|---|---|
@@ -271,8 +271,7 @@ Reenviar é seguro porque o ListenBrainz guarda uma só audição por usuário, 
 
 ### 7e. Enviar audições locais pendentes
 
-*Regras* → **Enviar audições locais pendentes** envia as reproduções do registro local que o ListenBrainz ainda não tem: as de quando o envio estava pausado ou sem token, e as registradas porque o Last.fm não estava conectado ou um scrobble falhou. Ficam de fora as músicas de teste, as músicas com menos de 30 segundos (a menos que *Enviar músicas com menos de 30 segundos* esteja ativado), as reproduções de players desativados em *Players enviados* e as que ainda estão na fila de reenvio ou no arquivo. Antes de enviar, lê as suas audições públicas do mesmo período; uma audição no mesmo segundo, ou a até 10 segundos com o mesmo título ou artista, conta como já existente. O resto vai como audições `import`, até 1.000 por requisição. A linha mostra primeiro quantas audições estão esperando e de quais datas; nada é enviado até você clicar em **Enviar pendentes**.
-**Ver…**, ao lado, lista essas audições (hora, artista, título, player); só mostra e não deixa apagar nenhuma.
+**Enviar audições locais pendentes** (no topo da página, abaixo da conta) envia as reproduções do registro local que o ListenBrainz ainda não tem: as de quando o envio estava pausado ou sem token, e as registradas porque o Last.fm não estava conectado ou um scrobble falhou. Ficam de fora as músicas de teste, as músicas com menos de 30 segundos (a menos que *Enviar músicas com menos de 30 segundos* esteja ativado), as reproduções de players desativados em *Players enviados* e as que ainda estão na fila de reenvio ou no arquivo. Antes de enviar, lê as suas audições públicas do mesmo período; uma audição no mesmo segundo, ou a até 10 segundos com o mesmo título ou artista, conta como já existente. O resto vai como audições `import`, até 1.000 por requisição. A cápsula abaixo da conta mostra quantas audições estão esperando; clicar nela lista essas audições com as datas (hora, artista, título, player), e você pode remover as que não quer enviar (só deixam de ir para o ListenBrainz). Nada é enviado até você clicar em **Enviar pendentes**, ao lado.
 
 ### 7f. Apagar uma audição
 

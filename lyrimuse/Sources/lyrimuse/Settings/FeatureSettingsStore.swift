@@ -397,7 +397,7 @@ struct FeatureFlagsFile: Codable, Equatable {
     /// **不**提交到 ListenBrainz 的播放器(bundle id 列表),ListenBrainz 页「提交收听的播放器」。缺失 / 空 = 全部提交。跟
     /// lastfmExcludedBundles 各管各的,与引擎的 featureFlagsFile.ListenBrainzExcludedBundles 一一对应(lastfmexclude.go 头注)。
     var listenBrainzExcludedBundles: [String]?
-    /// ListenBrainz 页连接卡「提交收听到 ListenBrainz」,缺失 = true。关着时引擎什么都不发,收听只记本机,见引擎 features.go。
+    /// ListenBrainz 页头「提交收听到 ListenBrainz」,缺失 = true。关着时引擎什么都不发,收听只记本机,见引擎 features.go。
     var listenBrainzSubmit: Bool?
     /// ListenBrainz 页「规则」段「提交短于 30 秒的曲目」,缺失 = false,跟 scrobbleShortTracks 各管各的。
     var listenBrainzShortTracks: Bool?
