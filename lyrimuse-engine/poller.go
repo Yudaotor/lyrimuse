@@ -1850,7 +1850,7 @@ func (p *poller) bridgeListensOnLB(items []bridgeForwardItem) (map[int64]bool, e
 		from, to = min(from, it.uts), max(to, it.uts)
 	}
 	t := lbBackfillTarget{root: p.lb.apiRoot(), user: user, hc: p.lb.hc}
-	existing, err := t.existingListens(p.ctx, from, to)
+	existing, err := t.existingListens(p.ctx, from, to, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -6,6 +6,7 @@ import LyrimuseCore
 // ListenBrainz 项。见 12 章决策 129。
 
 private typealias ServicesAPI = ListenBrainzServices
+private typealias Running = ListenBrainzBackfillRunning
 
 @MainActor
 func runListenBrainzRulesTests() {
@@ -81,6 +82,26 @@ func runListenBrainzRulesTests() {
                           "guard ListenBrainzStatsService.shared.debugServer != nil else {"), true,
                 "补交: 调试深链真跑只在本机假服务器上")
     expectEqual(count(backfill, "decodeIfPresent(") == 9, true, "补交: 结果每个字段都 decodeIfPresent(Go 那边 omitempty 的缺 key 不 throw)")
+
+    // 正在补交时胶囊报什么:读 ListenBrainz 上已有的收听那一步报读到几条,不停在「0/N」(12 章决策 172)。
+    expectEqual([Running.state(total: nil, done: 0, phase: nil, read: 0), Running.state(total: 0, done: 0, phase: Running.readPhase, read: 5),
+                 Running.state(total: 299, done: 0, phase: Running.readPhase, read: 0)],
+                [.starting, .starting, .starting], "补交进度: 没有进度、总数为 0、刚开始读还一条没读到都写「正在补交…」")
+    expectEqual([Running.state(total: 299, done: 0, phase: Running.readPhase, read: 3000),
+                 Running.state(total: 2500, done: 1000, phase: Running.readPhase, read: 1000)],
+                [.reading(read: 3000), .reading(read: 1000)], "补交进度: 在读 ListenBrainz 上已有的收听时报读到几条,后面几批也一样")
+    expectEqual([Running.state(total: 2500, done: 1000, phase: Running.readPhase, read: 0), Running.state(total: 299, done: 257, phase: nil, read: 0),
+                 Running.state(total: 299, done: 0, phase: "", read: 0)],
+                [.submitting(done: 1000, total: 2500), .submitting(done: 257, total: 299), .submitting(done: 0, total: 299)],
+                "补交进度: 后面一批刚开始读时报已有着落的条数,在交时报 n/m")
+    let goBackfill = engine("lbbackfill.go")
+    expectEqual(goBackfill.contains("const lbBackfillPhaseRead = \"\(Running.readPhase)\"")
+                && goBackfill.contains("`json:\"phase,omitempty\"`") && goBackfill.contains("`json:\"read,omitempty\"`"),
+                true, "补交进度: 引擎进度文件的 phase / read 字段名和「在读」的值跟 App 一致")
+    let tabForProgress = app("lyrimuse/AccountLinkingTab.swift")
+    expectEqual(sourceHas(sourceBody("private func listenBrainzBackfillSubtitle(", in: tabForProgress), "switch shown.progress?.running ?? .starting {")
+                && sourceHas(tabForProgress, "case let .reading(read): return String(format: L10n.t(\"正在读取 ListenBrainz 上的收听（%@）\"), read.formatted())"),
+                true, "补交进度: 页头胶囊按进度文件的 phase 报在读还是在交")
 
     let tab = app("lyrimuse/AccountLinkingTab.swift")
     expectEqual(sourceHas(tab, "excluded: features.listenBrainzExcludedBundles")

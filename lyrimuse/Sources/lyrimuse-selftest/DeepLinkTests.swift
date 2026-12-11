@@ -1307,11 +1307,12 @@ func runDeepLinkTests() {
                     true, "debug: ListenBrainz 积压条数越界、缺分钟数都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-backfill?state=pending&count=12"), link("lyrimuse://debug/listenbrainz-backfill?state=Running"),
                      link("lyrimuse://debug/listenbrainz-backfill?state=done"), link("lyrimuse://debug/listenbrainz-backfill?state=auto"),
-                     link("lyrimuse://debug/listenbrainz-backfill?action=run"), link("lyrimuse://debug/listenbrainz-backfill?state=aborted")],
+                     link("lyrimuse://debug/listenbrainz-backfill?action=run"), link("lyrimuse://debug/listenbrainz-backfill?state=aborted"),
+                     link("lyrimuse://debug/listenbrainz-backfill?state=reading")],
                     [.debug(.listenBrainzBackfill(.pending(count: 12))), .debug(.listenBrainzBackfill(.running)),
                      .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(nil)), .debug(.listenBrainzBackfillRun),
-                     .debug(.listenBrainzBackfill(.aborted))],
-                    "debug: 补交本机记录当作待补几条 / 正在补交 / 补交完 / 中断 / 交还,action=run 真跑")
+                     .debug(.listenBrainzBackfill(.aborted)), .debug(.listenBrainzBackfill(.reading))],
+                    "debug: 补交本机记录当作待补几条 / 正在补交 / 在读 ListenBrainz / 补交完 / 中断 / 交还,action=run 真跑")
         expectEqual([link("lyrimuse://debug/listenbrainz-rebuild?confirm=60&interval=0"), link("lyrimuse://debug/listenbrainz-rebuild?off=1"),
                      link("lyrimuse://debug/listenbrainz-rebuild?from=1700000000&to=1700086400")],
                     [.debug(.listenBrainzRebuildTiming(confirm: 60, interval: 0)), .debug(.listenBrainzRebuildTiming(confirm: nil, interval: nil)),
@@ -2158,7 +2159,8 @@ func runDeepLinkTests() {
             .debug(.listeningSource(source: "off", lastfm: "off", listenBrainz: "off")),
             .debug(.listenBrainzRetry(count: 5, minutes: 45)), .debug(.listenBrainzRetry(count: nil)),
             .debug(.listenBrainzBackfill(.pending(count: 12))), .debug(.listenBrainzBackfill(.pending(count: 0))),
-            .debug(.listenBrainzBackfill(.running)), .debug(.listenBrainzBackfill(.done)), .debug(.listenBrainzBackfill(.aborted)),
+            .debug(.listenBrainzBackfill(.running)), .debug(.listenBrainzBackfill(.reading)), .debug(.listenBrainzBackfill(.done)),
+            .debug(.listenBrainzBackfill(.aborted)),
             .debug(.listenBrainzBackfill(nil)), .debug(.listenBrainzBackfillRun),
             .debug(.listenBrainzBackfillList(true)), .debug(.listenBrainzBackfillList(false)),
             .debug(.pendingListenReveal(true)), .debug(.pendingListenReveal(false)),

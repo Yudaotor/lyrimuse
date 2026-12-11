@@ -1158,7 +1158,7 @@ enum DebugDeepLinks {
                     "remaining": o.remaining, "abortedReason": o.abortedReason ?? NSNull()] as [String: Any]
         }
         return ["pending": shown.pending.map { $0 as Any } ?? NSNull(), "running": shown.running,
-                "progress": shown.progress.map { ["total": $0.total, "done": $0.done] as Any } ?? NSNull(),
+                "progress": shown.progress.map { ["total": $0.total, "done": $0.done, "phase": $0.phase.map { $0 as Any } ?? NSNull(), "read": $0.read ?? 0] as Any } ?? NSNull(),
                 "lastRun": outcome(shown.lastRun), "lastRunFailed": service.lastRunFailed,
                 "debugPreview": service.debugPreview?.state ?? NSNull()]
     }

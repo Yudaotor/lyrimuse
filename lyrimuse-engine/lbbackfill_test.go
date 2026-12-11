@@ -481,3 +481,105 @@ func TestSubmitSingleSkipsListenBrainzForExcludedPlayerAndMarksAccepted(t *testi
 		t.Fatalf("accepted listen line should carry B=1 and the player: %+v", l)
 	}
 }
+
+// 进度不等整批交完:比对时每读完一页报读到几条(phase=read),记下已有的那一刻、每交成一份就报着落了几条。
+// 服务器在收到每个请求时读一次进度文件,看到的就是 App 那一刻轮询得到的。
+func TestLBBackfillReportsProgressWhileComparingAndBeforeSubmitting(t *testing.T) {
+	setUpLBBackfill(t)
+	base := time.Now().Add(-30 * 24 * time.Hour).Unix()
+	const n = 10
+	for i := 0; i < n; i++ {
+		appendListen("", "Artist", "Song "+strconv.Itoa(i), "Album", base+int64(i)*3000, 200)
+	}
+	already := map[int64]bool{base: true, base + 3000: true, base + 6000: true}
+
+	var mu sync.Mutex
+	var seenAtGet []lbBackfillProgress
+	var seenAtPost []lbBackfillProgress
+	gets := 0
+	readProgress := func() lbBackfillProgress {
+		var p lbBackfillProgress
+		b, err := os.ReadFile(lbBackfillProgressPath)
+		if err != nil || json.Unmarshal(b, &p) != nil {
+			return lbBackfillProgress{Total: -1}
+		}
+		return p
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.Method == http.MethodGet {
+			seenAtGet = append(seenAtGet, readProgress())
+			gets++
+			maxTS, _ := strconv.ParseInt(r.URL.Query().Get("max_ts"), 10, 64)
+			var listens []map[string]any
+			if gets <= 2 {
+				// 前两页各 1000 条别人的收听,跟本机哪条都不同一秒,翻页接着往回翻。
+				for j := 0; len(listens) < lbImportMaxListens; j++ {
+					at := maxTS - 1 - int64(j)
+					if (at-base)%3000 == 0 {
+						continue
+					}
+					listens = append(listens, map[string]any{"listened_at": at,
+						"track_metadata": map[string]any{"artist_name": "Other", "track_name": "Other"}})
+				}
+			} else {
+				for at := range already {
+					listens = append(listens, map[string]any{"listened_at": at,
+						"track_metadata": map[string]any{"artist_name": "Artist", "track_name": "x"}})
+				}
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"payload": map[string]any{"listens": listens}})
+			return
+		}
+		seenAtPost = append(seenAtPost, readProgress())
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	out := runLBBackfill(context.Background(), lbTarget(srv), false)
+	if out.Accepted != n-3 || out.AlreadyThere != 3 || out.Remaining != 0 {
+		t.Fatalf("outcome: %+v", out)
+	}
+	wantGets := []lbBackfillProgress{
+		{Total: n, Phase: lbBackfillPhaseRead},
+		{Total: n, Phase: lbBackfillPhaseRead, Read: 1000},
+		{Total: n, Phase: lbBackfillPhaseRead, Read: 2000},
+	}
+	if !reflect.DeepEqual(seenAtGet, wantGets) {
+		t.Fatalf("progress seen while comparing = %+v, want %+v", seenAtGet, wantGets)
+	}
+	if want := []lbBackfillProgress{{Total: n, Done: 3}}; !reflect.DeepEqual(seenAtPost, want) {
+		t.Fatalf("progress seen when submitting = %+v, want %+v (listens already there count before the import)", seenAtPost, want)
+	}
+}
+
+// 一批对半拆开重交时,前一半交成就报,不等后一半。
+func TestLBBackfillReportsProgressBetweenSplitHalves(t *testing.T) {
+	setUpLBBackfill(t)
+	base := time.Now().Add(-48 * time.Hour).Unix()
+	for i := 0; i < 4; i++ {
+		appendListen("", "A", "Song "+strconv.Itoa(i), "", base+int64(i)*300, 200)
+	}
+	f, srv := newFakeLBServer(t)
+	f.reject["Song 3"] = true
+	var seen []int
+	wrapped := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			var p lbBackfillProgress
+			if b, err := os.ReadFile(lbBackfillProgressPath); err == nil && json.Unmarshal(b, &p) == nil {
+				seen = append(seen, p.Done)
+			}
+		}
+		srv.Config.Handler.ServeHTTP(w, r)
+	}))
+	t.Cleanup(wrapped.Close)
+	out := runLBBackfill(context.Background(), lbTarget(wrapped), false)
+	if out.Accepted != 3 || out.Rejected != 1 {
+		t.Fatalf("outcome: %+v", out)
+	}
+	// 整批 4 条被拒 → 前 2 条交成 → 后 2 条被拒 → 第 3 条交成 → 第 4 条单条被拒。
+	if want := []int{0, 0, 2, 2, 3}; !reflect.DeepEqual(seen, want) {
+		t.Fatalf("done seen at each import = %v, want %v", seen, want)
+	}
+}

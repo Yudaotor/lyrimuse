@@ -73,9 +73,17 @@ final class ListenBrainzBackfillService: ObservableObject {
         }
     }
 
+    /// 进度文件一份(引擎 `lbBackfillProgress`)。`phase` 为 `ListenBrainzBackfillRunning.readPhase` 时在读 ListenBrainz 上已有的收听,
+    /// `read` 是这一批读到的条数。
     struct Progress: Decodable, Equatable {
         var total: Int
         var done: Int
+        var phase: String?
+        var read: Int?
+
+        var running: ListenBrainzBackfillRunning {
+            ListenBrainzBackfillRunning.state(total: total, done: done, phase: phase, read: read ?? 0)
+        }
     }
 
     /// 空跑得到的待补(nil = 还没数过)。
@@ -116,6 +124,8 @@ final class ListenBrainzBackfillService: ObservableObject {
             return (count, false, nil, nil)
         case .running?:
             return (12, true, Progress(total: 12, done: 5), nil)
+        case .reading?:
+            return (12, true, Progress(total: 12, done: 0, phase: ListenBrainzBackfillRunning.readPhase, read: 3000), nil)
         case .done?:
             var o = Outcome()
             o.accepted = 12

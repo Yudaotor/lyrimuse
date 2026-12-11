@@ -1170,8 +1170,11 @@ struct AccountLinkingTab: View {
         _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
     ) -> String {
         if shown.running {
-            guard let p = shown.progress else { return L10n.t("正在补交…") }
-            return String(format: L10n.t("正在补交（%1$@/%2$@）"), p.done.formatted(), p.total.formatted())
+            switch shown.progress?.running ?? .starting {
+            case .starting: return L10n.t("正在补交…")
+            case let .reading(read): return String(format: L10n.t("正在读取 ListenBrainz 上的收听（%@）"), read.formatted())
+            case let .submitting(done, total): return String(format: L10n.t("正在补交（%1$@/%2$@）"), done.formatted(), total.formatted())
+            }
         }
         if let run = shown.lastRun, let text = listenBrainzBackfillResultText(run, pending: shown.pending) { return text }
         if lbBackfill.lastRunFailed, lbBackfill.debugPreview == nil { return L10n.t("无法完成补交") }

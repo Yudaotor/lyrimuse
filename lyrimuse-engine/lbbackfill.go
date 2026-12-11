@@ -92,8 +92,15 @@ func lbBackfillItems(pending []listenLogLine) []lbBackfillItem {
 
 type lbBackfillProgress struct {
 	Total int `json:"total"`
-	Done  int `json:"done"`
+	// Done:已有着落(ListenBrainz 已有、收下、拒收)的条数,这一批里每有一步着落就更新,不等整批交完。
+	Done int `json:"done"`
+	// Phase:lbBackfillPhaseRead = 交这一批之前还在读 ListenBrainz 上同一段已有的收听,Read 是这一批已读到的条数;空 = 在交。
+	Phase string `json:"phase,omitempty"`
+	Read  int    `json:"read,omitempty"`
 }
+
+// lbBackfillPhaseRead:进度文件里「在读 ListenBrainz 上已有的收听」那一步,跟 App 的 ListenBrainzBackfillProgress.readPhase 同步改。
+const lbBackfillPhaseRead = "read"
 
 var lbBackfillProgressState struct {
 	mu sync.Mutex
@@ -101,9 +108,17 @@ var lbBackfillProgressState struct {
 }
 
 func writeLBBackfillProgress(total, done int) {
+	writeLBBackfillProgressState(lbBackfillProgress{Total: total, Done: min(done, total)})
+}
+
+func writeLBBackfillReadProgress(total, done, read int) {
+	writeLBBackfillProgressState(lbBackfillProgress{Total: total, Done: min(done, total), Phase: lbBackfillPhaseRead, Read: read})
+}
+
+func writeLBBackfillProgressState(p lbBackfillProgress) {
 	lbBackfillProgressState.mu.Lock()
 	defer lbBackfillProgressState.mu.Unlock()
-	lbBackfillProgressState.p = lbBackfillProgress{Total: total, Done: min(done, total)}
+	lbBackfillProgressState.p = p
 	if lbBackfillProgressPath == "" {
 		return
 	}
@@ -225,11 +240,15 @@ func runLBBackfill(ctx context.Context, t lbBackfillTarget, dryRun bool) lbBackf
 			out.AbortedReason = "cancelled"
 			break
 		}
-		r, err := t.backfillBatch(ctx, batch)
+		base, total := done, len(pending)
+		r, err := t.backfillBatch(ctx, batch, lbBatchProgress{
+			read:    func(n int) { writeLBBackfillReadProgress(total, base, n) },
+			settled: func(r lbBatchResult) { writeLBBackfillProgress(total, base+r.settled()) },
+		})
 		out.Accepted += r.accepted
 		out.AlreadyThere += r.already
 		out.Rejected += r.rejected
-		done += r.accepted + r.already + r.rejected
+		done += r.settled()
 		out.Remaining = len(pending) - done
 		writeLBBackfillProgress(len(pending), done)
 		if err != nil {
@@ -246,12 +265,34 @@ type lbBatchResult struct {
 	accepted, already, rejected int
 }
 
+func (r lbBatchResult) settled() int { return r.accepted + r.already + r.rejected }
+
+// lbBatchProgress:一批里报进度的两处。read 在比对前开读和每读完一页时调(参数是这一批已读到的条数);settled 在记下已有的、
+// 每交成或拒收一份之后调。别改回整批交完才报:比对往回翻页、交前查匹配条目都要时间,界面会一直停在 0(见 12 章决策 172)。
+type lbBatchProgress struct {
+	read    func(n int)
+	settled func(r lbBatchResult)
+}
+
+func (p lbBatchProgress) onRead(n int) {
+	if p.read != nil {
+		p.read(n)
+	}
+}
+
+func (p lbBatchProgress) onSettled(r lbBatchResult) {
+	if p.settled != nil {
+		p.settled(r)
+	}
+}
+
 // backfillBatch 交一批(≤1000 条):先比对、记下已有的,再交剩下的。交回停手的错误时,这一批没记标记的下次再交。
-func (t lbBackfillTarget) backfillBatch(ctx context.Context, batch []listenLogLine) (lbBatchResult, error) {
+func (t lbBackfillTarget) backfillBatch(ctx context.Context, batch []listenLogLine, progress lbBatchProgress) (lbBatchResult, error) {
 	var r lbBatchResult
 	send := batch
 	if t.user != "" {
-		existing, err := t.existingListens(ctx, batch[0].UTS, batch[len(batch)-1].UTS)
+		progress.onRead(0)
+		existing, err := t.existingListens(ctx, batch[0].UTS, batch[len(batch)-1].UTS, progress.onRead)
 		if err != nil {
 			// 比对不成不挡补交:本机这一条以前交过的话载荷相同、msid 相同,服务端只存一条;别的客户端交过的那一份它不认,会多一条。
 			infoFailf("lb backfill: cannot compare with existing listens, submitting anyway: %v", err)
@@ -271,13 +312,14 @@ func (t lbBackfillTarget) backfillBatch(ctx context.Context, batch []listenLogLi
 			}
 			r.already = len(there)
 		}
+		progress.onSettled(r)
 	}
-	err := t.submitSplitting(ctx, send, &r)
+	err := t.submitSplitting(ctx, send, &r, progress)
 	return r, err
 }
 
 // submitSplitting 交 items;整批 400 / 413 时对半拆开各交一次,拆到单条还拒收就记 "bx"。
-func (t lbBackfillTarget) submitSplitting(ctx context.Context, items []listenLogLine, r *lbBatchResult) error {
+func (t lbBackfillTarget) submitSplitting(ctx context.Context, items []listenLogLine, r *lbBatchResult, progress lbBatchProgress) error {
 	if len(items) == 0 {
 		return nil
 	}
@@ -288,6 +330,7 @@ func (t lbBackfillTarget) submitSplitting(ctx context.Context, items []listenLog
 			return &errLBBackfillStop{"cannot record receipts: " + err.Error()}
 		}
 		r.accepted += len(items)
+		progress.onSettled(*r)
 		return nil
 	case lbContentRejected(status):
 		if len(items) == 1 {
@@ -296,13 +339,14 @@ func (t lbBackfillTarget) submitSplitting(ctx context.Context, items []listenLog
 				return &errLBBackfillStop{"cannot record receipts: " + err.Error()}
 			}
 			r.rejected++
+			progress.onSettled(*r)
 			return nil
 		}
 		half := len(items) / 2
-		if err := t.submitSplitting(ctx, items[:half], r); err != nil {
+		if err := t.submitSplitting(ctx, items[:half], r, progress); err != nil {
 			return err
 		}
-		return t.submitSplitting(ctx, items[half:], r)
+		return t.submitSplitting(ctx, items[half:], r, progress)
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		return &errLBBackfillStop{"token rejected"}
 	case status == http.StatusTooManyRequests:
@@ -396,8 +440,9 @@ type lbExistingListen struct {
 }
 
 // existingListens 拉 ListenBrainz 上 [from, to] 这段的收听(公开接口,不带令牌):从 to 往回按 max_ts 翻,每页 1000 条,
-// 翻到早于 from 或翻满 lbExistingMaxPages 页为止。容差 lbExistingMatchSlack 秒,两头各放宽这么多。
-func (t lbBackfillTarget) existingListens(ctx context.Context, from, to int64) ([]lbExistingListen, error) {
+// 翻到早于 from 或翻满 lbExistingMaxPages 页为止。容差 lbExistingMatchSlack 秒,两头各放宽这么多。onPage 不为 nil 时每读完一页
+// 调一次,参数是已读到的条数。
+func (t lbBackfillTarget) existingListens(ctx context.Context, from, to int64, onPage func(read int)) ([]lbExistingListen, error) {
 	var out []lbExistingListen
 	maxTS := to + lbExistingMatchSlack + 1
 	for page := 0; page < lbExistingMaxPages; page++ {
@@ -409,6 +454,9 @@ func (t lbBackfillTarget) existingListens(ctx context.Context, from, to int64) (
 		for _, l := range listens {
 			out = append(out, l)
 			oldest = min(oldest, l.at)
+		}
+		if onPage != nil {
+			onPage(len(out))
 		}
 		if len(listens) < lbImportMaxListens || oldest < from-lbExistingMatchSlack || oldest >= maxTS {
 			return out, nil

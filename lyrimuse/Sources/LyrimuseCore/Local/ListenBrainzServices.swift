@@ -64,11 +64,12 @@ public enum PendingListenPage: String, Equatable, Sendable {
     case listenbrainz
 }
 
-/// `debug/listenbrainz-backfill?state=pending&count=12|running|done|aborted` 盖上的「补交本机记录」状态(只改 App 内存,不跑引擎);
-/// `aborted` = 补交完一部分、有拒收、中途中断还剩几次;`auto` 交还(nil)。
+/// `debug/listenbrainz-backfill?state=pending&count=12|running|reading|done|aborted` 盖上的「补交本机记录」状态(只改 App 内存,不跑引擎);
+/// `reading` = 正在补交、还在读 ListenBrainz 上已有的收听,`aborted` = 补交完一部分、有拒收、中途中断还剩几次;`auto` 交还(nil)。
 public enum ListenBrainzBackfillPreview: Equatable, Sendable {
     case pending(count: Int)
     case running
+    case reading
     case done
     case aborted
 
@@ -79,8 +80,30 @@ public enum ListenBrainzBackfillPreview: Equatable, Sendable {
         switch self {
         case .pending: return "pending"
         case .running: return "running"
+        case .reading: return "reading"
         case .done: return "done"
         case .aborted: return "aborted"
         }
+    }
+}
+
+/// 正在补交时页头待补交胶囊报什么,由引擎写的进度(lbbackfill.go `lbBackfillProgress`:total、done、phase、read)算出。
+/// 一批交之前要先读 ListenBrainz 上同一段已有的收听,那一步报读到的条数,不报停着不动的「0/N」(12 章决策 172)。
+public enum ListenBrainzBackfillRunning: Equatable, Sendable {
+    /// 还没读到进度,或刚开始读、一条都还没读到也还没有着落的。
+    case starting
+    /// 在读 ListenBrainz 上已有的收听,这一批读到 `read` 条。
+    case reading(read: Int)
+    /// 已有着落(ListenBrainz 已有、收下、拒收)的 `done` 条 / 共 `total` 条。
+    case submitting(done: Int, total: Int)
+
+    /// 进度里「在读」那一步的 phase,跟 lbbackfill.go 的 lbBackfillPhaseRead 同步改。
+    public static let readPhase = "read"
+
+    public static func state(total: Int?, done: Int, phase: String?, read: Int) -> Self {
+        guard let total, total > 0 else { return .starting }
+        guard phase == readPhase else { return .submitting(done: done, total: total) }
+        if read > 0 { return .reading(read: read) }
+        return done > 0 ? .submitting(done: done, total: total) : .starting
     }
 }
