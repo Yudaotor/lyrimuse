@@ -551,6 +551,7 @@ final class SparkleUpdaterManager: ObservableObject {
                 "active": activeSource.rawValue,
                 "fellBack": fellBackThisCheck,
                 "appcastLoaded": appcastLoadedThisCycle,
+                "sessionInProgress": updater.sessionInProgress,
                 "retryPending": fallbackRetry != nil,
                 "feedURL": currentFeedURLString() ?? NSNull(),
                 "lastCheckSource": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckSource) ?? NSNull(),
@@ -898,7 +899,7 @@ final class SparkleUpdaterManager: ObservableObject {
         appcastLoadedThisCycle = false
         logger.notice("appcast from \(failed.rawValue, privacy: .public) failed (\(error?.code ?? 0, privacy: .public)), checking \(self.activeSource.rawValue, privacy: .public) instead")
         let generation = checkGeneration
-        DispatchQueue.main.async { [weak self] in
+        afterSessionEnds { [weak self] in
             guard let self else { return }
             guard intent != .none else {
                 self.updater.checkForUpdatesInBackground()
@@ -910,6 +911,23 @@ final class SparkleUpdaterManager: ObservableObject {
             }
             self.pageIntent = intent
             self.startCheck()
+        }
+    }
+
+    /// Sparkle 还占着会话时调 `checkForUpdates*` 会被它直接丢掉(只打一行 sessionInProgress 的错误日志),
+    /// 一轮结束的回调之后会话不一定已经清掉:每 0.1 秒看一次,清掉了再发;10 秒还没清就不再换源,下次检查从首选源开始。
+    private func afterSessionEnds(attempt: Int = 0, _ body: @escaping () -> Void) {
+        guard updater.sessionInProgress else {
+            body()
+            return
+        }
+        guard attempt < 100 else {
+            logger.error("update session still in progress, dropping the \(self.activeSource.rawValue, privacy: .public) retry")
+            resetSourceForNextCheck()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            self?.afterSessionEnds(attempt: attempt + 1, body)
         }
     }
 

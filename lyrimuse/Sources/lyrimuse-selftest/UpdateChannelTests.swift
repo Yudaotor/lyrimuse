@@ -406,6 +406,10 @@ func runUpdateChannelTests() {
                         && sourceHas(sourceBody("private func resetSourceForNextCheck()", in: sparkleSource), "appcastLoadedThisCycle = false")
                         && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "appcastLoadedThisCycle = false"),
                     true, "换源(契约): 读到 appcast 时记下,新一轮检查和换源重查前清掉")
+        expectEqual(sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "afterSessionEnds { [weak self] in")
+                        && sourceHas(sourceBody("private func afterSessionEnds(attempt: Int = 0, _ body: @escaping () -> Void)", in: sparkleSource),
+                                     "guard updater.sessionInProgress else { body() return }"),
+                    true, "换源(契约): 等 Sparkle 的会话清掉再重查,不然重查当场被丢掉")
         expectEqual([UpdateSource.mirrorAppcastURL(beta: false).absoluteString, UpdateSource.mirrorAppcastURL(beta: true).absoluteString],
                     ["https://dl.yudaotor.me/lyrimuse/latest/appcast.xml", "https://dl.yudaotor.me/lyrimuse/beta/appcast.xml"],
                     "地址: 镜像上正式版、测试版各一份固定地址")
