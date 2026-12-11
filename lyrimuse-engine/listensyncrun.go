@@ -559,16 +559,27 @@ func (t listenSyncTarget) submitToLB(ctx context.Context, items []syncListen, ou
 	if t.lbToken == "" {
 		return errors.New("listenbrainz not connected")
 	}
-	done := 0
+	total := len(items)
+	settled := func() { writeListenSyncProgress(listenSyncLFMToLB, total, out.Accepted+out.Rejected) }
 	for start := 0; start < len(items); start += lbImportMaxListens {
 		if err := ctx.Err(); err != nil {
 			return errors.New("cancelled")
 		}
 		batch := items[start:min(start+lbImportMaxListens, len(items))]
-		err := t.submitToLBSplitting(ctx, batch, out, now)
-		done = out.Accepted + out.Rejected
-		out.Remaining = len(items) - done
-		writeListenSyncProgress(listenSyncLFMToLB, len(items), done)
+		if !t.rawNames {
+			metas := make([]lbTrackMeta, 0, len(batch))
+			for _, l := range batch {
+				metas = append(metas, listenSyncLBMeta(l))
+			}
+			base := out.Accepted + out.Rejected
+			prefetchLBLookups(ctx, t.lbHC, t.lbRoot, t.lbToken, metas, func(n, of int) {
+				writeListenSyncLookupProgress(listenSyncLFMToLB, total, base, n, of)
+			})
+			settled()
+		}
+		err := t.submitToLBSplitting(ctx, batch, out, now, settled)
+		out.Remaining = len(items) - (out.Accepted + out.Rejected)
+		settled()
 		if err != nil {
 			return err
 		}
@@ -576,7 +587,8 @@ func (t listenSyncTarget) submitToLB(ctx context.Context, items []syncListen, ou
 	return nil
 }
 
-func (t listenSyncTarget) submitToLBSplitting(ctx context.Context, items []syncListen, out *listenSyncOutcome, now time.Time) error {
+// submitToLBSplitting 交 items;每交成或拒收一份(含对半拆开的每一半)调一次 settled,不等整批交完(见 12 章决策 173)。
+func (t listenSyncTarget) submitToLBSplitting(ctx context.Context, items []syncListen, out *listenSyncOutcome, now time.Time, settled func()) error {
 	if len(items) == 0 {
 		return nil
 	}
@@ -587,6 +599,7 @@ func (t listenSyncTarget) submitToLBSplitting(ctx context.Context, items []syncL
 			return errors.New("cannot record sync ledger: " + err.Error())
 		}
 		out.Accepted += len(items)
+		settled()
 		return nil
 	case lbContentRejected(status):
 		if len(items) == 1 {
@@ -594,13 +607,14 @@ func (t listenSyncTarget) submitToLBSplitting(ctx context.Context, items []syncL
 				return errors.New("cannot record sync ledger: " + err.Error())
 			}
 			out.Rejected++
+			settled()
 			return nil
 		}
 		half := len(items) / 2
-		if err := t.submitToLBSplitting(ctx, items[:half], out, now); err != nil {
+		if err := t.submitToLBSplitting(ctx, items[:half], out, now, settled); err != nil {
 			return err
 		}
-		return t.submitToLBSplitting(ctx, items[half:], out, now)
+		return t.submitToLBSplitting(ctx, items[half:], out, now, settled)
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		return errors.New("token rejected")
 	case status == http.StatusTooManyRequests:
@@ -611,18 +625,12 @@ func (t listenSyncTarget) submitToLBSplitting(ctx context.Context, items []syncL
 	}
 }
 
-// importSynced 发一次 import。交回 HTTP 状态码(没拿到响应时为 0)和错误(200 时为 nil)。写法按 ListenBrainz「匹配模式」改写,同补交。
+// importSynced 发一次 import。交回 HTTP 状态码(没拿到响应时为 0)和错误(200 时为 nil)。写法按 ListenBrainz「匹配模式」改写,同补交;
+// 匹配条目由 submitToLB 先按批查好,这里只读缓存。
 func (t listenSyncTarget) importSynced(ctx context.Context, items []syncListen) (int, error) {
-	metas := make([]lbTrackMeta, 0, len(items))
-	for _, l := range items {
-		metas = append(metas, listenSyncLBMeta(l))
-	}
-	if !t.rawNames {
-		prefetchLBLookups(ctx, t.lbHC, t.lbRoot, t.lbToken, metas)
-	}
 	payload := make([]any, 0, len(items))
-	for i, l := range items {
-		meta := metas[i]
+	for _, l := range items {
+		meta := listenSyncLBMeta(l)
 		if !t.rawNames {
 			meta = applyLBWriteMode(meta)
 		}
@@ -681,7 +689,11 @@ func (t listenSyncTarget) submitToLastfm(ctx context.Context, items []syncListen
 		for _, l := range batch {
 			lines = append(lines, listenLogLine{UTS: l.UTS, AR: l.Artist, TI: l.Title, AL: l.Album, DUR: math.Round(float64(l.DurationMs) / 1000)})
 		}
-		res, err := t.lfm.scrobbleBatch(ctx, lines)
+		tagged := 0
+		res, err := t.lfm.scrobbleBatchReporting(ctx, lines, func() {
+			tagged++
+			writeListenSyncProgress(listenSyncLBToLFM, len(items), done+tagged)
+		})
 		if err != nil {
 			warnf("listen sync: last.fm scrobble batch failed: %v", err)
 			var apiErr *lastfmAPIError

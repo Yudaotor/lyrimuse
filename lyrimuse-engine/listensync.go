@@ -510,15 +510,27 @@ type listenSyncProgress struct {
 	Dir   string `json:"dir"`
 	Total int    `json:"total"`
 	Done  int    `json:"done"`
-	// Phase:"read" = 从文件导入时还在读 ListenBrainz 已有的收听,Done 是读到的条数、Total 为 0;空 = 在交。
-	Phase string `json:"phase,omitempty"`
+	// Phase:lbBackfillPhaseRead = 从文件导入时还在读 ListenBrainz 已有的收听,Done 是读到的条数、Total 为 0;
+	// lbBackfillPhaseLookup = 往 ListenBrainz 交之前在查匹配条目,这一批要查 LookupTotal 首、查完 LookupDone 首;空 = 在交。
+	Phase       string `json:"phase,omitempty"`
+	LookupDone  int    `json:"lookupDone,omitempty"`
+	LookupTotal int    `json:"lookupTotal,omitempty"`
 }
 
 func writeListenSyncProgress(dir string, total, done int) {
+	writeListenSyncProgressState(listenSyncProgress{Dir: dir, Total: total, Done: min(done, total)})
+}
+
+func writeListenSyncLookupProgress(dir string, total, done, lookupDone, lookupTotal int) {
+	writeListenSyncProgressState(listenSyncProgress{Dir: dir, Total: total, Done: min(done, total), Phase: lbBackfillPhaseLookup,
+		LookupDone: lookupDone, LookupTotal: lookupTotal})
+}
+
+func writeListenSyncProgressState(p listenSyncProgress) {
 	if listenSyncProgressPath == "" {
 		return
 	}
-	b, err := json.Marshal(listenSyncProgress{Dir: dir, Total: total, Done: min(done, total)})
+	b, err := json.Marshal(p)
 	if err != nil {
 		return
 	}

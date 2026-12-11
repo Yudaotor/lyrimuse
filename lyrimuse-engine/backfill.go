@@ -330,6 +330,12 @@ type scrobbleBatchResult struct {
 //  3. **未知的 ignoredCode 一律按"未接受"处理**。官方明写"We may add additional ignored
 //     codes in the future" —— 把没见过的码当成功是自造漏洞。
 func (s *lastfmScrobbler) scrobbleBatch(ctx context.Context, items []listenLogLine) (*scrobbleBatchResult, error) {
+	return s.scrobbleBatchReporting(ctx, items, func() { advanceBackfillProgress(1) })
+}
+
+// scrobbleBatchReporting 同 scrobbleBatch,每取完一首的写法调一次 tagged:智能档下取写法可能联网,一批 50 首要不少时间,
+// 进度按首报,不等整批交完(补交写自己的进度文件,收听同步写它的,见 12 章决策 173)。
+func (s *lastfmScrobbler) scrobbleBatchReporting(ctx context.Context, items []listenLogLine, tagged func()) (*scrobbleBatchResult, error) {
 	if len(items) == 0 {
 		return &scrobbleBatchResult{accepted: map[int64]bool{}, ignored: map[int64]string{}, codes: map[int64]string{}}, nil
 	}
@@ -359,7 +365,7 @@ func (s *lastfmScrobbler) scrobbleBatch(ctx context.Context, items []listenLogLi
 		// 补活路径的 duration 时统一的,免得"只发正数、整数秒"这条规则在两处各写一份、
 		// 以后改一处漏一处。
 		durationParam(p, "duration["+idx+"]", it.DUR)
-		advanceBackfillProgress(1)
+		tagged()
 	}
 	// 取标签那一步可能已经把总时限耗完:这时请求还没发出去,别让 callBatch 带着过期的 ctx 失败、
 	// 被当成「可能已经落库」整批隔离。剩下的不够一次完整请求(backfillRequestTimeout)也不发:请求发到一半被总时限

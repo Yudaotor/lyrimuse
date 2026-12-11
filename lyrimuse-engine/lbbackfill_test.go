@@ -583,3 +583,68 @@ func TestLBBackfillReportsProgressBetweenSplitHalves(t *testing.T) {
 		t.Fatalf("done seen at each import = %v, want %v", seen, want)
 	}
 }
+
+// 交之前查匹配条目也报进度(phase=lookup):这一批要查几首、查完几首,done 停在已有着落的条数;每 50 首一组查,服务器在收到每组
+// 查询时读进度文件,看到的是前几组查完的首数。查完再交时回到在交那一步。
+func TestLBBackfillReportsProgressWhileLookingUpMatches(t *testing.T) {
+	setUpLBBackfill(t)
+	resetLBLookupForTest(t)
+	withLBCatalog(t, nil)
+	withLBWriteMode(t, lastfmMatchSmart)
+	base := time.Now().Add(-30 * 24 * time.Hour).Unix()
+	const n = 120
+	for i := 0; i < n; i++ {
+		appendListen("", "Artist", "Song "+strconv.Itoa(i), "Album", base+int64(i)*300, 200)
+	}
+	readProgress := func() lbBackfillProgress {
+		var p lbBackfillProgress
+		b, err := os.ReadFile(lbBackfillProgressPath)
+		if err != nil || json.Unmarshal(b, &p) != nil {
+			return lbBackfillProgress{Total: -1}
+		}
+		return p
+	}
+	var mu sync.Mutex
+	var atLookup, atImport []lbBackfillProgress
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case r.Method == http.MethodGet:
+			listens := []map[string]any{}
+			for _, at := range []int64{base, base + 300} {
+				listens = append(listens, map[string]any{"listened_at": at, "track_metadata": map[string]any{"artist_name": "Artist", "track_name": "x"}})
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"payload": map[string]any{"listens": listens}})
+		case r.URL.Path == "/1/metadata/lookup/":
+			atLookup = append(atLookup, readProgress())
+			var body struct {
+				Recordings []map[string]string `json:"recordings"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			out := make([]map[string]any, len(body.Recordings))
+			for i := range out {
+				out[i] = map[string]any{}
+			}
+			_ = json.NewEncoder(w).Encode(out)
+		default:
+			atImport = append(atImport, readProgress())
+			_, _ = w.Write([]byte(`{"status":"ok"}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	out := runLBBackfill(context.Background(), lbTarget(srv), false)
+	if out.Accepted != n-2 || out.AlreadyThere != 2 || out.Remaining != 0 {
+		t.Fatalf("outcome: %+v", out)
+	}
+	lookup := func(done int) lbBackfillProgress {
+		return lbBackfillProgress{Total: n, Done: 2, Phase: lbBackfillPhaseLookup, LookupDone: done, LookupTotal: n - 2}
+	}
+	if want := []lbBackfillProgress{lookup(0), lookup(50), lookup(100)}; !reflect.DeepEqual(atLookup, want) {
+		t.Fatalf("progress seen at each lookup = %+v, want %+v", atLookup, want)
+	}
+	if want := []lbBackfillProgress{{Total: n, Done: 2}}; !reflect.DeepEqual(atImport, want) {
+		t.Fatalf("progress seen when submitting = %+v, want %+v", atImport, want)
+	}
+}

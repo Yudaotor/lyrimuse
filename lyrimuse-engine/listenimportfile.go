@@ -452,7 +452,7 @@ func writeListenImportReadProgress(read int) {
 	if listenSyncProgressPath == "" {
 		return
 	}
-	b, err := json.Marshal(listenSyncProgress{Dir: listenSyncLFMToLB, Done: read, Phase: "read"})
+	b, err := json.Marshal(listenSyncProgress{Dir: listenSyncLFMToLB, Done: read, Phase: lbBackfillPhaseRead})
 	if err != nil {
 		return
 	}

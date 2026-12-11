@@ -1087,7 +1087,7 @@ enum DebugDeepLinks {
                 "preview": outcome(service.preview), "lastRun": outcome(service.lastRun), "previewing": service.previewing,
                 "previewFailed": service.previewFailed, "readCount": service.readCount, "running": service.running,
                 "runFailed": service.runFailed,
-                "progress": service.progress.map { ["total": $0.total, "done": $0.done] as Any } ?? NSNull(),
+                "progress": service.progress.map { ["total": $0.total, "done": $0.done, "phase": $0.phase.map { $0 as Any } ?? NSNull()] as Any } ?? NSNull(),
                 "listPresented": service.listPresented, "listCount": service.listedItems.map { $0.count as Any } ?? NSNull(),
                 "canImport": ListenImportRules.canImport(service.state), "canResume": ListenImportRules.canResume(service.state)]
     }
@@ -1113,7 +1113,8 @@ enum DebugDeepLinks {
         }
         return ["state": String(describing: state), "pending": outcome(service.pending), "lastRun": outcome(service.lastRun),
                 "countFailed": service.countFailed, "runFailed": service.runFailed, "running": service.running, "busy": service.busy,
-                "progress": service.progress.map { ["total": $0.total, "done": $0.done] as Any } ?? NSNull(),
+                "progress": service.progress.map { ["total": $0.total, "done": $0.done, "phase": $0.phase.map { $0 as Any } ?? NSNull(),
+                                                    "lookupDone": $0.lookupDone ?? 0, "lookupTotal": $0.lookupTotal ?? 0] as Any } ?? NSNull(),
                 "selectedSources": service.selectedSources.sorted(), "listPresented": service.listPresented,
                 "listCount": service.listedItems.map { $0.count as Any } ?? NSNull(), "confirmPresented": service.confirmPresented,
                 "canSync": ListenSyncRules.canSync(state, counts: service.counts),
@@ -1158,7 +1159,8 @@ enum DebugDeepLinks {
                     "remaining": o.remaining, "abortedReason": o.abortedReason ?? NSNull()] as [String: Any]
         }
         return ["pending": shown.pending.map { $0 as Any } ?? NSNull(), "running": shown.running,
-                "progress": shown.progress.map { ["total": $0.total, "done": $0.done, "phase": $0.phase.map { $0 as Any } ?? NSNull(), "read": $0.read ?? 0] as Any } ?? NSNull(),
+                "progress": shown.progress.map { ["total": $0.total, "done": $0.done, "phase": $0.phase.map { $0 as Any } ?? NSNull(), "read": $0.read ?? 0,
+                                                  "lookupDone": $0.lookupDone ?? 0, "lookupTotal": $0.lookupTotal ?? 0] as Any } ?? NSNull(),
                 "lastRun": outcome(shown.lastRun), "lastRunFailed": service.lastRunFailed,
                 "debugPreview": service.debugPreview?.state ?? NSNull()]
     }

@@ -2542,6 +2542,7 @@
 "正在改存为 %1$@… %2$@ / %3$@ 首" = "Wird als %1$@ gesichert … %2$@ von %3$@ Titeln";
 "正在改存为 %@…" = "Wird als %@ gesichert …";
 "正在更新" = "Wird aktualisiert";
+"正在查找匹配条目（%1$@/%2$@）" = "Abgleiche werden gesucht (%1$@/%2$@)";
 "正在查找歌词…" = "Liedtext wird gesucht …";
 "正在查询各个歌词源…" = "Liedtextquellen werden durchsucht …";
 "正在查询当天的收听记录…" = "Scrobbles dieses Tages werden abgerufen …";

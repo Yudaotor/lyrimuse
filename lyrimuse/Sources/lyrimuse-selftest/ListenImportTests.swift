@@ -31,6 +31,10 @@ func runListenImportTests(tab: String, syncRow: String, app: (String) -> String)
     expectEqual(state(preview: ListenImportPreview(listens: 30)), .nothing(listens: 30), "导入: 文件里的都已在 ListenBrainz 上")
     expectEqual(state(preview: pending), .pending(count: 12, already: 18, oldest: 100, newest: 200, servicesUnknown: false), "导入: 预览")
     expectEqual(state(preview: pending, running: true, progress: (done: 3, total: 12)), .running(done: 3, total: 12), "导入: 补交中报进度")
+    expectEqual([state(read: 2000, preview: pending, running: true), state(read: 2000, running: true, progress: (done: 0, total: 12)),
+                 state(preview: pending, running: true)],
+                [.runningRead(read: 2000), .running(done: 0, total: 12), .running(done: 0, total: 0)],
+                "导入: 补交中还在读 ListenBrainz 时报读到几条,算出要交几条后报 n/m(12 章决策 173)")
     let stopped = ListenSyncRunResult(accepted: 1000, remaining: 500, aborted: ListenImportRules.cancelledReason)
     expectEqual(state(preview: pending, lastRun: stopped), .finished(stopped), "导入: 补交结果压过预览")
     expectEqual(state(runFailed: true), .runFailed, "导入: 补交没跑成")

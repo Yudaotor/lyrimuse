@@ -198,18 +198,29 @@ final class ListenSyncService: ObservableObject {
         }
     }
 
-    /// 进度文件里的一份(引擎 `listenSyncProgress`)。`phase` 为 "read" 时是从文件导入还在读 ListenBrainz,`done` 是读到的条数。
+    /// 进度文件里的一份(引擎 `listenSyncProgress`)。`phase` 为 "read" 时是从文件导入还在读 ListenBrainz,`done` 是读到的条数;
+    /// 为 "lookup" 时往 ListenBrainz 交之前在查匹配条目,这一批要查 `lookupTotal` 首、查完 `lookupDone` 首。
     struct Progress: Decodable, Equatable {
         var dir: String
         var total: Int
         var done: Int
         var phase: String?
+        var lookupDone: Int?
+        var lookupTotal: Int?
 
         private enum CodingKeys: String, CodingKey {
             case dir
             case total
             case done
             case phase
+            case lookupDone
+            case lookupTotal
+        }
+
+        /// 在查匹配条目那一步的查完几首 / 要查几首;别的阶段 nil。
+        var lookup: (done: Int, total: Int)? {
+            guard phase == ListenBrainzBackfillRunning.lookupPhase else { return nil }
+            return (lookupDone ?? 0, lookupTotal ?? 0)
         }
     }
 
@@ -266,7 +277,7 @@ final class ListenSyncService: ObservableObject {
         ListenSyncRules.rowState(direction: direction, websiteImportsLastfm: websiteImportsLastfm,
                                  lastfmReadsBlocked: lastfmReadsBlocked && Self.debugLastfm == nil,
                                  counts: counts, countFailed: countFailed, running: running,
-                                 progress: progress.map { (done: $0.done, total: $0.total) },
+                                 progress: progress.map { (done: $0.done, total: $0.total) }, lookup: progress?.lookup,
                                  lastRun: lastRun?.runResult, runFailed: runFailed)
     }
 

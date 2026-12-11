@@ -57,6 +57,8 @@ public enum ListenImportRowState: Equatable, Sendable {
     case nothing(listens: Int)
     case pending(count: Int, already: Int, oldest: Int64, newest: Int64, servicesUnknown: Bool)
     case running(done: Int, total: Int)
+    /// 补交中、交之前还在读 ListenBrainz 那一段(`read` = 已读到的条数,还没算出要交几条)。
+    case runningRead(read: Int)
     case finished(ListenSyncRunResult)
     case runFailed
 }
@@ -69,10 +71,14 @@ public enum ListenImportRules {
     /// ListenBrainz 上这段时间的收听翻页读不完时引擎报的中断原因(重跑一轮也读不完)。跟 listenimportfile.go 同步改。
     public static let historyTooLongReason = "listenbrainz history too long"
 
-    /// 判据依次:正在补交、补交的结果、正在预览、预览没跑成、预览结果。
+    /// 判据依次:正在补交(还没有交的进度、读 ListenBrainz 读到了条数时报读到几条)、补交的结果、正在预览、预览没跑成、预览结果。
+    /// `readCount` 是这一轮(预览或补交)读 ListenBrainz 读到的条数。
     public static func rowState(previewing: Bool, readCount: Int, preview: ListenImportPreview?, previewFailed: Bool, running: Bool,
                                 progress: (done: Int, total: Int)?, lastRun: ListenSyncRunResult?, runFailed: Bool) -> ListenImportRowState {
-        if running { return .running(done: progress?.done ?? 0, total: progress?.total ?? 0) }
+        if running {
+            if (progress?.total ?? 0) == 0, readCount > 0 { return .runningRead(read: readCount) }
+            return .running(done: progress?.done ?? 0, total: progress?.total ?? 0)
+        }
         if runFailed { return .runFailed }
         if let lastRun { return .finished(lastRun) }
         if previewing { return .reading(read: readCount) }

@@ -190,17 +190,21 @@ type syncFakeLB struct {
 	imports  [][]map[string]any
 	auth     []string
 	// failImport:第几次 import(从 1 数)回 503;hangImport:第几次 import 不回、等客户端断开;dropImports:收下但不存(重跑时只能靠
-	// 台账排除);onImport / onListens:收到请求时先调一下(锁外)。
+	// 台账排除);rejectTitle:含这个曲名的 import 整批回 400;onImport / onListens / onLookup:收到请求时先调一下(锁外)。
+	// metadata/lookup 一律回查不到。
 	failImport  int
 	hangImport  int
 	dropImports bool
+	rejectTitle string
 	onImport    func(n int)
 	onListens   func()
+	onLookup    func()
 	importCalls int
+	lookups     int
 }
 
 func (f *syncFakeLB) serve(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodPost && f.onImport != nil {
+	if r.Method == http.MethodPost && r.URL.Path == "/1/submit-listens" && f.onImport != nil {
 		f.mu.Lock()
 		n := f.importCalls + 1
 		f.mu.Unlock()
@@ -221,9 +225,23 @@ func (f *syncFakeLB) serve(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/listens") && f.onListens != nil {
 		f.onListens()
 	}
+	if r.URL.Path == "/1/metadata/lookup/" && f.onLookup != nil {
+		f.onLookup()
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	switch {
+	case r.Method == http.MethodPost && r.URL.Path == "/1/metadata/lookup/":
+		f.lookups++
+		var body struct {
+			Recordings []map[string]string `json:"recordings"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		out := make([]map[string]any, len(body.Recordings))
+		for i := range out {
+			out[i] = map[string]any{}
+		}
+		_ = json.NewEncoder(w).Encode(out)
 	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/services"):
 		if r.Header.Get("Authorization") != "Token tok" {
 			http.Error(w, "no", http.StatusUnauthorized)
@@ -259,6 +277,12 @@ func (f *syncFakeLB) serve(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "unavailable", http.StatusServiceUnavailable)
 			return
 		}
+		for _, p := range body.Payload {
+			if md, _ := p["track_metadata"].(map[string]any); f.rejectTitle != "" && md["track_name"] == f.rejectTitle {
+				http.Error(w, "invalid listen", http.StatusBadRequest)
+				return
+			}
+		}
 		f.imports = append(f.imports, body.Payload)
 		if f.dropImports {
 			_, _ = w.Write([]byte(`{"status":"ok"}`))
@@ -288,6 +312,7 @@ type syncFakeLFM struct {
 	hang      bool             // scrobble 不回(超时)
 	scrobbled []int64
 	posts     int
+	onPost    func() // 收到 scrobble 时先调一下(锁内)
 }
 
 func (f *syncFakeLFM) serve(w http.ResponseWriter, r *http.Request) {
@@ -323,6 +348,9 @@ func (f *syncFakeLFM) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f.posts++
+	if f.onPost != nil {
+		f.onPost()
+	}
 	_ = r.ParseForm()
 	if f.hang {
 		f.mu.Unlock()
@@ -657,5 +685,98 @@ func TestListenSyncOutcomeMatchesSwift(t *testing.T) {
 	}
 	if !strings.Contains(string(b), `clientName+"-listen-import-progress"+suffix+".json"`) {
 		t.Fatal("listensynccli.go should write file import progress to lyrimuse-listen-import-progress[-debug].json")
+	}
+}
+
+// Last.fm → ListenBrainz:交之前查匹配条目报 phase=lookup(查完几首 / 要查几首),查完回到在交;交的时候每交成或拒收一份就报,
+// 拆半时前一半交成就报,不等整批。假服务器在收到每个请求时读进度文件。
+func TestListenSyncToListenBrainzReportsLookupAndEachPiece(t *testing.T) {
+	e := setUpListenSync(t)
+	resetLBLookupForTest(t)
+	withLBCatalog(t, nil)
+	withLBWriteMode(t, lastfmMatchSmart)
+	for i := 0; i < 4; i++ {
+		e.lfm.tracks = append(e.lfm.tracks, lastfmTrack{UTS: syncAt(300 + 10*i), Artist: "A", Title: fmt.Sprint("Song ", i)})
+	}
+	var atLookup, atImport []listenSyncProgress
+	peek := func(into *[]listenSyncProgress) {
+		var p listenSyncProgress
+		if b, err := os.ReadFile(listenSyncProgressPath); err == nil && json.Unmarshal(b, &p) == nil {
+			*into = append(*into, p)
+		}
+	}
+	e.lb.onLookup = func() { peek(&atLookup) }
+	e.lb.onImport = func(int) { peek(&atImport) }
+	e.lb.rejectTitle = "Song 2"
+	out := e.run(listenSyncLFMToLB, false)
+	if out.Accepted != 3 || out.Rejected != 1 || out.Remaining != 0 {
+		t.Fatalf("run: %+v", out)
+	}
+	want := []listenSyncProgress{{Dir: listenSyncLFMToLB, Total: 4, Phase: lbBackfillPhaseLookup, LookupTotal: 4}}
+	if !reflect.DeepEqual(atLookup, want) {
+		t.Fatalf("progress seen at lookup = %+v, want %+v", atLookup, want)
+	}
+	// 从新到旧交(3、2、1、0):整批 4 条被拒 → 前 2 条被拒 → 第 1 条交成 → 第 2 条单条被拒 → 后 2 条交成。
+	var done []int
+	for _, p := range atImport {
+		if p.Phase != "" || p.Total != 4 {
+			t.Fatalf("progress seen when submitting = %+v", atImport)
+		}
+		done = append(done, p.Done)
+	}
+	if want := []int{0, 0, 0, 1, 2}; !reflect.DeepEqual(done, want) {
+		t.Fatalf("done seen at each import = %v, want %v", done, want)
+	}
+}
+
+// ListenBrainz → Last.fm:智能档下每首取写法可能联网,进度每取完一首就报,不等一批 50 首交完。假 Last.fm 编目在收到每个请求时
+// 读进度文件:判第 k 首(按发送顺序)时看到 done = k;交的时候已是整批的条数。
+func TestListenSyncToLastfmReportsEachSongWhileResolvingTags(t *testing.T) {
+	e := setUpListenSync(t)
+	setMatch(t, lastfmMatchSmart, true, true, false)
+	responses := map[string]probeResp{}
+	for i := 0; i < 3; i++ {
+		title := fmt.Sprint("Song ", i)
+		e.lb.add(syncAt(300+10*i), "A", title, "Pano Scrobbler", "")
+		responses[infoKey("A", title)] = probeResp{body: notFoundJSON}
+	}
+	col, cs := newCatalogServer(t, responses)
+	e.t.lfm.catalog = col
+	seen := map[string]int{}
+	inner := cs.srv.Config.Handler
+	cs.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var p listenSyncProgress
+		if b, err := os.ReadFile(listenSyncProgressPath); err == nil && json.Unmarshal(b, &p) == nil {
+			if tr := r.URL.Query().Get("track"); tr != "" {
+				cs.mu.Lock()
+				seen[lastfmEndpointDecode(tr)] = p.Done
+				cs.mu.Unlock()
+			}
+		}
+		inner.ServeHTTP(w, r)
+	})
+	var atPost []int
+	e.lfm.onPost = func() {
+		var p listenSyncProgress
+		if b, err := os.ReadFile(listenSyncProgressPath); err == nil && json.Unmarshal(b, &p) == nil {
+			atPost = append(atPost, p.Done)
+		}
+	}
+	out := e.run(listenSyncLBToLFM, false)
+	if out.Accepted != 3 {
+		t.Fatalf("run: %+v", out)
+	}
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+	var done []int
+	for _, d := range seen {
+		done = append(done, d)
+	}
+	sort.Ints(done)
+	if len(seen) != 3 || !reflect.DeepEqual(done, []int{0, 1, 2}) {
+		t.Fatalf("done seen while resolving each song = %v, want one song each at 0, 1, 2", seen)
+	}
+	if !reflect.DeepEqual(atPost, []int{3}) {
+		t.Fatalf("done seen when the batch is sent = %v, want [3]", atPost)
 	}
 }

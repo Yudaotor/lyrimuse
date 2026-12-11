@@ -18,7 +18,7 @@ final class ListenImportService: ObservableObject {
     @Published private(set) var preview: ListenSyncService.Outcome?
     @Published private(set) var previewing = false
     @Published private(set) var previewFailed = false
-    /// 预览时读 ListenBrainz 读到的条数。
+    /// 这一轮(预览或补交)读 ListenBrainz 读到的条数。
     @Published private(set) var readCount = 0
     @Published private(set) var running = false
     @Published private(set) var progress: ListenSyncService.Progress?
@@ -128,6 +128,7 @@ final class ListenImportService: ObservableObject {
         let state = state
         guard ListenImportRules.canImport(state) || ListenImportRules.canResume(state) else { return }
         running = true
+        readCount = 0
         lastRun = nil
         runFailed = false
         listPresented = false
@@ -184,7 +185,7 @@ final class ListenImportService: ObservableObject {
             while !Task.isCancelled {
                 let p = await Task.detached(priority: .utility) { FileIO.decodeJSON(ListenSyncService.Progress.self, from: url) }.value
                 if let p, !Task.isCancelled {
-                    if p.phase == "read" {
+                    if p.phase == ListenBrainzBackfillRunning.readPhase {
                         self?.readCount = p.done
                     } else if p.total > 0 {
                         self?.progress = p

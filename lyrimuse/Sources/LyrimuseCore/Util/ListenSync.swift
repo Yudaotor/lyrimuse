@@ -207,6 +207,8 @@ public enum ListenSyncRowState: Equatable, Sendable {
     /// ListenBrainz → Last.fm、读不了 Last.fm:按来源勾选,`selected` 是勾了的那几组的条数。
     case grouped(count: Int, selected: Int, tooOld: Int)
     case running(done: Int, total: Int)
+    /// 往 ListenBrainz 交之前在查匹配条目,这一批要查 `total` 首、查完 `done` 首。
+    case lookingUp(done: Int, total: Int)
     case finished(ListenSyncRunResult)
     case runFailed
 }
@@ -226,15 +228,18 @@ public enum ListenSyncRules {
     }
 
     /// 那一行此刻的样子。判据依次:ListenBrainz 网站开着 Last.fm 导入(监视器查到的,或引擎报的)、Last.fm → ListenBrainz 读不了
-    /// Last.fm(App 记的只读结论,或引擎报的)、正在跑、上一次真跑的结果、空跑结果。
+    /// Last.fm(App 记的只读结论,或引擎报的)、正在跑(`lookup` = 进度里在查匹配条目那一步的查完几首 / 要查几首)、上一次真跑的结果、
+    /// 空跑结果。
     public static func rowState(direction: ListenSyncDirection, websiteImportsLastfm: Bool, lastfmReadsBlocked: Bool,
                                 counts: ListenSyncCounts?, countFailed: Bool, running: Bool, progress: (done: Int, total: Int)?,
+                                lookup: (done: Int, total: Int)? = nil,
                                 lastRun: ListenSyncRunResult?, runFailed: Bool) -> ListenSyncRowState {
         let blocked = counts?.blocked.flatMap(ListenSyncBlock.init(rawValue:))
         if websiteImportsLastfm || blocked == .listenBrainzImportsLastfm { return .importing }
         if direction == .lastfmToListenBrainz, lastfmReadsBlocked || blocked == .lastfmReadNeedsPro { return .needsPro }
         if running {
             guard let progress, progress.total > 0 else { return .running(done: 0, total: 0) }
+            if let lookup, lookup.total > 0 { return .lookingUp(done: min(lookup.done, lookup.total), total: lookup.total) }
             return .running(done: progress.done, total: progress.total)
         }
         if let lastRun { return .finished(lastRun) }
@@ -251,7 +256,7 @@ public enum ListenSyncRules {
     /// 「同步」能不能点:有只在对面的收听(按来源分组时要勾了至少一组有收听的来源),没在跑,没被挡。
     public static func canSync(_ state: ListenSyncRowState, counts: ListenSyncCounts?) -> Bool {
         switch state {
-        case .importing, .needsPro, .running, .counting, .countFailed: return false
+        case .importing, .needsPro, .running, .lookingUp, .counting, .countFailed: return false
         default: break
         }
         guard let counts, counts.blocked == nil else { return false }

@@ -1173,6 +1173,7 @@ struct AccountLinkingTab: View {
             switch shown.progress?.running ?? .starting {
             case .starting: return L10n.t("正在补交…")
             case let .reading(read): return String(format: L10n.t("正在读取 ListenBrainz 上的收听（%@）"), read.formatted())
+            case let .lookingUp(done, total): return String(format: L10n.t("正在查找匹配条目（%1$@/%2$@）"), done.formatted(), total.formatted())
             case let .submitting(done, total): return String(format: L10n.t("正在补交（%1$@/%2$@）"), done.formatted(), total.formatted())
             }
         }

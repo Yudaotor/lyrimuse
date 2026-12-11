@@ -21,7 +21,7 @@ struct ListenImportRow: View {
         switch state {
         case .reading:
             ProgressView().controlSize(.small)
-        case .running:
+        case .running, .runningRead:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
                 Button(L10n.t("停止")) { service.stop() }
@@ -78,6 +78,8 @@ struct ListenImportRow: View {
             }
             if servicesUnknown { parts.append(L10n.t("未能确认 ListenBrainz 网站的 Last.fm 导入状态")) }
             return withFile(joined(parts))
+        case let .runningRead(read):
+            return String(format: L10n.t("正在读取 ListenBrainz 上的收听（%@）"), read.formatted())
         case let .running(done, total):
             guard total > 0 else { return L10n.t("正在补交…") }
             return String(format: L10n.t("正在补交（%1$@/%2$@）"), done.formatted(), total.formatted())

@@ -92,7 +92,7 @@ struct ListenSyncRow: View {
             .fixedSize()
             .settingsGlassButtons()
             .buttonBorderShape(.capsule)
-        case .running, .counting:
+        case .running, .lookingUp, .counting:
             ProgressView().controlSize(.small)
         default:
             if hasList {
@@ -130,6 +130,8 @@ struct ListenSyncRow: View {
         case let .running(done, total):
             guard total > 0 else { return L10n.t("正在同步…") }
             return String(format: L10n.t("正在同步（%1$@/%2$@）"), done.formatted(), total.formatted())
+        case let .lookingUp(done, total):
+            return String(format: L10n.t("正在查找匹配条目（%1$@/%2$@）"), done.formatted(), total.formatted())
         case let .finished(run): return resultText(run)
         case let .nothing(tooOld): return joined([L10n.t("无需要同步的收听")] + tooOldText(tooOld))
         case let .grouped(_, _, tooOld):

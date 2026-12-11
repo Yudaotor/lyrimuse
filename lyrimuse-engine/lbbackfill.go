@@ -94,13 +94,20 @@ type lbBackfillProgress struct {
 	Total int `json:"total"`
 	// Done:已有着落(ListenBrainz 已有、收下、拒收)的条数,这一批里每有一步着落就更新,不等整批交完。
 	Done int `json:"done"`
-	// Phase:lbBackfillPhaseRead = 交这一批之前还在读 ListenBrainz 上同一段已有的收听,Read 是这一批已读到的条数;空 = 在交。
-	Phase string `json:"phase,omitempty"`
-	Read  int    `json:"read,omitempty"`
+	// Phase:lbBackfillPhaseRead = 交这一批之前还在读 ListenBrainz 上同一段已有的收听,Read 是这一批已读到的条数;
+	// lbBackfillPhaseLookup = 交之前在查匹配条目(prefetchLBLookups),这一批要查 LookupTotal 首、查完 LookupDone 首;空 = 在交。
+	Phase       string `json:"phase,omitempty"`
+	Read        int    `json:"read,omitempty"`
+	LookupDone  int    `json:"lookupDone,omitempty"`
+	LookupTotal int    `json:"lookupTotal,omitempty"`
 }
 
-// lbBackfillPhaseRead:进度文件里「在读 ListenBrainz 上已有的收听」那一步,跟 App 的 ListenBrainzBackfillProgress.readPhase 同步改。
-const lbBackfillPhaseRead = "read"
+// lbBackfillPhaseRead / lbBackfillPhaseLookup:进度文件里「在读 ListenBrainz 上已有的收听」「在查匹配条目」两步,跟 App 的
+// ListenBrainzBackfillRunning.readPhase / lookupPhase 同步改;收听同步、从文件导入的进度文件(listenSyncProgress)用同样的值。
+const (
+	lbBackfillPhaseRead   = "read"
+	lbBackfillPhaseLookup = "lookup"
+)
 
 var lbBackfillProgressState struct {
 	mu sync.Mutex
@@ -113,6 +120,11 @@ func writeLBBackfillProgress(total, done int) {
 
 func writeLBBackfillReadProgress(total, done, read int) {
 	writeLBBackfillProgressState(lbBackfillProgress{Total: total, Done: min(done, total), Phase: lbBackfillPhaseRead, Read: read})
+}
+
+func writeLBBackfillLookupProgress(total, done, lookupDone, lookupTotal int) {
+	writeLBBackfillProgressState(lbBackfillProgress{Total: total, Done: min(done, total), Phase: lbBackfillPhaseLookup,
+		LookupDone: lookupDone, LookupTotal: lookupTotal})
 }
 
 func writeLBBackfillProgressState(p lbBackfillProgress) {
@@ -243,6 +255,7 @@ func runLBBackfill(ctx context.Context, t lbBackfillTarget, dryRun bool) lbBackf
 		base, total := done, len(pending)
 		r, err := t.backfillBatch(ctx, batch, lbBatchProgress{
 			read:    func(n int) { writeLBBackfillReadProgress(total, base, n) },
+			lookup:  func(settled, n, of int) { writeLBBackfillLookupProgress(total, base+settled, n, of) },
 			settled: func(r lbBatchResult) { writeLBBackfillProgress(total, base+r.settled()) },
 		})
 		out.Accepted += r.accepted
@@ -267,10 +280,12 @@ type lbBatchResult struct {
 
 func (r lbBatchResult) settled() int { return r.accepted + r.already + r.rejected }
 
-// lbBatchProgress:一批里报进度的两处。read 在比对前开读和每读完一页时调(参数是这一批已读到的条数);settled 在记下已有的、
-// 每交成或拒收一份之后调。别改回整批交完才报:比对往回翻页、交前查匹配条目都要时间,界面会一直停在 0(见 12 章决策 172)。
+// lbBatchProgress:一批里报进度的三处。read 在比对前开读和每读完一页时调(参数是这一批已读到的条数);lookup 在交之前查匹配条目时
+// 开查和每查完一首调(这一批已有着落的条数、查完几首、要查几首);settled 在记下已有的、每交成或拒收一份之后调。别改回整批交完
+// 才报:比对往回翻页、交前查匹配条目都要时间,界面会一直停在同一个数(见 12 章决策 172,查匹配条目见 12 章决策 173)。
 type lbBatchProgress struct {
 	read    func(n int)
+	lookup  func(settled, n, of int)
 	settled func(r lbBatchResult)
 }
 
@@ -278,6 +293,13 @@ func (p lbBatchProgress) onRead(n int) {
 	if p.read != nil {
 		p.read(n)
 	}
+}
+
+func (p lbBatchProgress) onLookup(settled int) func(n, of int) {
+	if p.lookup == nil {
+		return nil
+	}
+	return func(n, of int) { p.lookup(settled, n, of) }
 }
 
 func (p lbBatchProgress) onSettled(r lbBatchResult) {
@@ -312,6 +334,14 @@ func (t lbBackfillTarget) backfillBatch(ctx context.Context, batch []listenLogLi
 			}
 			r.already = len(there)
 		}
+		progress.onSettled(r)
+	}
+	if len(send) > 0 {
+		metas := make([]lbTrackMeta, 0, len(send))
+		for _, l := range send {
+			metas = append(metas, lbImportMeta(l))
+		}
+		prefetchLBLookups(ctx, t.hc, t.root, t.token, metas, progress.onLookup(r.settled()))
 		progress.onSettled(r)
 	}
 	err := t.submitSplitting(ctx, send, &r, progress)
@@ -367,7 +397,7 @@ func markLBBackfilled(items []listenLogLine, kind string) error {
 	return err
 }
 
-// lbImportItem 是 import 载荷里的一条,按当前写法改写(applyLBWriteMode,只读缓存;importListens 先按批查好)。
+// lbImportItem 是 import 载荷里的一条,按当前写法改写(applyLBWriteMode,只读缓存;backfillBatch 先按批查好)。
 func lbImportItem(l listenLogLine) map[string]any {
 	return map[string]any{"listened_at": l.UTS, "track_metadata": applyLBWriteMode(lbImportMeta(l))}
 }
@@ -397,13 +427,9 @@ func lbImportBody(items []listenLogLine) ([]byte, error) {
 	return json.Marshal(map[string]any{"listen_type": "import", "payload": payload})
 }
 
-// importListens 发一次 import。交回 HTTP 状态码(没拿到响应时为 0)和错误(200 时为 nil)。
+// importListens 发一次 import。交回 HTTP 状态码(没拿到响应时为 0)和错误(200 时为 nil)。匹配条目由 backfillBatch 先查好
+// (prefetchLBLookups),这里改写载荷只读缓存。
 func (t lbBackfillTarget) importListens(ctx context.Context, items []listenLogLine) (int, error) {
-	metas := make([]lbTrackMeta, 0, len(items))
-	for _, l := range items {
-		metas = append(metas, lbImportMeta(l))
-	}
-	prefetchLBLookups(ctx, t.hc, t.root, t.token, metas)
 	body, err := lbImportBody(items)
 	if err != nil {
 		return 0, err

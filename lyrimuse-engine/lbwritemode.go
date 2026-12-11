@@ -375,47 +375,117 @@ func lookupLBRecordings(ctx context.Context, hc *http.Client, root, tok string, 
 	return out, nil
 }
 
-// prefetchLBLookups:补交之前把这一批的编目写法一首一首判好(prefetchLBCatalog),还没查过的 MusicBrainz 录音按批查好。
-// 查录音出错就停,剩下的不附 MBID。
-func prefetchLBLookups(ctx context.Context, hc *http.Client, root, tok string, metas []lbTrackMeta) {
+// prefetchLBLookups:补交之前把这一批要联网的查好:编目写法一首一首判(prefetchLBCatalog),还没查过的 MusicBrainz 录音每
+// lbLookupBatchMax 首一组按批查(一组先查录音、再逐首判编目)。查录音出错就停,剩下的不附 MBID,编目照判。onProgress 不为 nil 时
+// 开查前报一次 (0, 要查的首数),之后每查完一组录音、每判完一首编目报一次查完了几首;要查的首数只算还要联网的(编目没判过或录音
+// 没查过),都查过的这一步不报。
+func prefetchLBLookups(ctx context.Context, hc *http.Client, root, tok string, metas []lbTrackMeta, onProgress func(done, total int)) {
 	if !lbAttachesMBIDs() || tok == "" {
 		return
 	}
-	seenTags := map[string]bool{}
-	for _, m := range metas {
-		k := m.ArtistName + "\n" + m.TrackName
-		if seenTags[k] || ctx.Err() != nil {
-			continue
-		}
-		seenTags[k] = true
-		prefetchLBCatalog(ctx, m)
+	work := lbPrefetchWork(metas)
+	if len(work) == 0 {
+		return
 	}
-	var todo []lbLookupQuery
-	seen := map[string]bool{}
-	for _, m := range metas {
-		q, ok := newLBLookupQuery(m)
-		if !ok || seen[q.key()] {
-			continue
-		}
-		seen[q.key()] = true
-		if _, _, known := cachedLBLookup(q); !known {
-			todo = append(todo, q)
+	report := func(done int) {
+		if onProgress != nil {
+			onProgress(done, len(work))
 		}
 	}
-	for start := 0; start < len(todo); start += lbLookupBatchMax {
-		if lbLookupBackingOff() {
+	report(0)
+	lookups, done := true, 0
+	for start := 0; start < len(work); start += lbLookupBatchMax {
+		if ctx.Err() != nil {
 			return
 		}
-		batch := todo[start:min(start+lbLookupBatchMax, len(todo))]
-		res, err := lookupLBRecordings(ctx, hc, root, tok, batch)
-		if err != nil {
-			noteLBLookupFailure(err)
-			return
+		chunk := work[start:min(start+lbLookupBatchMax, len(work))]
+		if lookups {
+			lookups = fetchLBLookups(ctx, hc, root, tok, chunk)
 		}
-		for i, q := range batch {
-			storeLBLookup(q, res[i])
+		var catalog []lbPrefetchItem
+		for _, it := range chunk {
+			if it.catalog {
+				catalog = append(catalog, it)
+			}
+		}
+		if n := len(chunk) - len(catalog); n > 0 {
+			done += n
+			report(done)
+		}
+		for _, it := range catalog {
+			if ctx.Err() != nil {
+				return
+			}
+			prefetchLBCatalog(ctx, it.meta)
+			done++
+			report(done)
 		}
 	}
+}
+
+// lbPrefetchItem:prefetchLBLookups 要联网查的一首。catalog = 编目写法还没判过;lookup 有值 = 录音还没查过。
+type lbPrefetchItem struct {
+	meta    lbTrackMeta
+	catalog bool
+	lookup  *lbLookupQuery
+}
+
+// lbPrefetchWork 挑出 metas 里还要联网的(同一首只算第一次出现)。
+func lbPrefetchWork(metas []lbTrackMeta) []lbPrefetchItem {
+	var work []lbPrefetchItem
+	seenTags, seenQueries := map[string]bool{}, map[string]bool{}
+	for _, m := range metas {
+		it := lbPrefetchItem{meta: m}
+		if k := m.ArtistName + "\n" + m.TrackName; !seenTags[k] {
+			seenTags[k] = true
+			it.catalog = lbCatalogPending(m)
+		}
+		if q, ok := newLBLookupQuery(m); ok && !seenQueries[q.key()] {
+			seenQueries[q.key()] = true
+			if _, _, known := cachedLBLookup(q); !known {
+				it.lookup = &q
+			}
+		}
+		if it.catalog || it.lookup != nil {
+			work = append(work, it)
+		}
+	}
+	return work
+}
+
+// lbCatalogPending:这一首的编目写法还要联网判(prefetchLBCatalog 会发请求)。
+func lbCatalogPending(m lbTrackMeta) bool {
+	rule := features().ListenBrainzMatch
+	if rule.scope() == (matchScope{}) {
+		return false
+	}
+	_, _, _, known := lbCatalog.Load().cachedResolve(m.ArtistName, m.TrackName, lbCatalogDuration(m), rule.scope(), lbCatalogPersist(rule))
+	return !known
+}
+
+// fetchLBLookups 把 items 里还没查过的录音一次查好(≤ lbLookupBatchMax 条)。正在退避或这次查失败时交回 false,后面的不再查。
+func fetchLBLookups(ctx context.Context, hc *http.Client, root, tok string, items []lbPrefetchItem) bool {
+	var qs []lbLookupQuery
+	for _, it := range items {
+		if it.lookup != nil {
+			qs = append(qs, *it.lookup)
+		}
+	}
+	if len(qs) == 0 {
+		return true
+	}
+	if lbLookupBackingOff() {
+		return false
+	}
+	res, err := lookupLBRecordings(ctx, hc, root, tok, qs)
+	if err != nil {
+		noteLBLookupFailure(err)
+		return false
+	}
+	for i, q := range qs {
+		storeLBLookup(q, res[i])
+	}
+	return true
 }
 
 // lbLookupPlausible:查到的录音跟原样的歌手或曲名至少一样对得上(繁简、大小写、标点不算差别)。两样都对不上的多半是

@@ -11,9 +11,10 @@ private typealias SyncRules = ListenSyncRules
 func runListenSyncTests() {
     func state(_ dir: ListenSyncDirection, importing: Bool = false, blocked: Bool = false, counts: ListenSyncCounts? = nil,
                countFailed: Bool = false, running: Bool = false, progress: (done: Int, total: Int)? = nil,
-               lastRun: ListenSyncRunResult? = nil, runFailed: Bool = false) -> ListenSyncRowState {
+               lookup: (done: Int, total: Int)? = nil, lastRun: ListenSyncRunResult? = nil, runFailed: Bool = false) -> ListenSyncRowState {
         SyncRules.rowState(direction: dir, websiteImportsLastfm: importing, lastfmReadsBlocked: blocked, counts: counts,
-                           countFailed: countFailed, running: running, progress: progress, lastRun: lastRun, runFailed: runFailed)
+                           countFailed: countFailed, running: running, progress: progress, lookup: lookup, lastRun: lastRun,
+                           runFailed: runFailed)
     }
     let pending = ListenSyncCounts(eligible: 12, selected: 12, oldest: 100, newest: 200)
 
@@ -29,6 +30,10 @@ func runListenSyncTests() {
         expectEqual(state(dir, counts: pending, running: true, progress: (done: 3, total: 12)), .running(done: 3, total: 12),
                     "同步(\(dir.rawValue)): 正在跑时报进度")
         expectEqual(state(dir, counts: pending, running: true), .running(done: 0, total: 0), "同步(\(dir.rawValue)): 还没有进度文件")
+        expectEqual([state(dir, counts: pending, running: true, progress: (done: 3, total: 12), lookup: (done: 4, total: 9)),
+                     state(dir, counts: pending, running: true, progress: (done: 3, total: 12), lookup: (done: 0, total: 0))],
+                    [.lookingUp(done: 4, total: 9), .running(done: 3, total: 12)],
+                    "同步(\(dir.rawValue)): 交之前查匹配条目时报查完几首 / 要查几首(12 章决策 173)")
         expectEqual(state(dir, counts: pending, lastRun: ListenSyncRunResult(accepted: 12)), .finished(ListenSyncRunResult(accepted: 12)),
                     "同步(\(dir.rawValue)): 跑完报结果")
         expectEqual(state(dir, counts: pending, runFailed: true), .runFailed, "同步(\(dir.rawValue)): 子命令没跑成")
@@ -53,7 +58,8 @@ func runListenSyncTests() {
     picked.selected = 3
     expectEqual(SyncRules.canSync(.grouped(count: 5, selected: 3, tooOld: 0), counts: picked), true, "同步: 勾了有收听的来源才能点")
     expectEqual(SyncRules.canSync(.needsPro, counts: pending) || SyncRules.canSync(.importing, counts: pending)
-                || SyncRules.canSync(.running(done: 0, total: 1), counts: pending) || SyncRules.canSync(.counting, counts: pending), false,
+                || SyncRules.canSync(.running(done: 0, total: 1), counts: pending) || SyncRules.canSync(.lookingUp(done: 0, total: 1), counts: pending)
+                || SyncRules.canSync(.counting, counts: pending), false,
                 "同步: 置灰、停着、在跑、在数时不能点")
     expectEqual(SyncRules.canSync(.finished(ListenSyncRunResult(accepted: 1)), counts: pending), true, "同步: 跑完重数后还有剩的照样能点")
     expectEqual(SyncRules.canSync(.nothing(tooOld: 0), counts: ListenSyncCounts()), false, "同步: 没有要同步的不能点")

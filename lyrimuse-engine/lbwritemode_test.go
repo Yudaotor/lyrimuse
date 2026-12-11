@@ -524,3 +524,51 @@ func TestLBRewritesPruneOldest(t *testing.T) {
 		t.Error("新的一条该留下")
 	}
 }
+
+// 查匹配条目报进度:开查前报 (0, 要查的首数),一组录音查完报只差录音的那几首,之后每判完一首编目报一次;编目、录音都查过的
+// 和同一首第二次出现的不算。报的时候看假服务器已收到的请求,对得上「查完几首」。
+func TestPrefetchLBLookupsReportsEachSongAsItIsLookedUp(t *testing.T) {
+	f := &fakeLBLookup{answer: eason}
+	c := newWriteModeClient(t, f)
+	withLBWriteMode(t, lastfmMatchSmart)
+	responses := map[string]probeResp{}
+	for _, s := range []string{"S0", "S1", "S2"} {
+		responses[infoKey("A", s)] = probeResp{body: notFoundJSON}
+	}
+	col, cs := newCatalogServer(t, responses)
+	for _, s := range []string{"S3", "S4"} {
+		d := lastfmCatalogDecision{Verdict: verdictKeep, Artist: "A", Track: s, Scope: scopeAll.id(), TS: time.Now().Unix(),
+			V: lastfmCatalogDecisionVersion, Ext: lastfmCatalogExtVersion, Tail: lastfmCatalogTailVersion}
+		col.cache[infoKey("A", s)] = d
+	}
+	withLBCatalog(t, col)
+	known, _ := newLBLookupQuery(lbTrackMeta{ArtistName: "A", TrackName: "S4"})
+	storeLBLookup(known, lbMBMatch{})
+	metas := []lbTrackMeta{{ArtistName: "A", TrackName: "S0"}, {ArtistName: "A", TrackName: "S1"}, {ArtistName: "A", TrackName: "S0"},
+		{ArtistName: "A", TrackName: "S2"}, {ArtistName: "A", TrackName: "S3"}, {ArtistName: "A", TrackName: "S4"}}
+	type seen struct{ done, total, catalogSongs, lookupPosts int }
+	var got []seen
+	prefetchLBLookups(context.Background(), c.hc, c.root, "tok", metas, func(done, total int) {
+		cs.mu.Lock()
+		songs := 0
+		for k := range cs.calls {
+			if strings.HasPrefix(k, "A\n") {
+				songs++
+			}
+		}
+		cs.mu.Unlock()
+		f.mu.Lock()
+		posts := f.posts
+		f.mu.Unlock()
+		got = append(got, seen{done, total, songs, posts})
+	})
+	want := []seen{{0, 4, 0, 0}, {1, 4, 0, 1}, {2, 4, 1, 1}, {3, 4, 2, 1}, {4, 4, 3, 1}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("progress = %+v, want %+v", got, want)
+	}
+	var none []seen
+	prefetchLBLookups(context.Background(), c.hc, c.root, "tok", metas, func(done, total int) { none = append(none, seen{done, total, 0, 0}) })
+	if len(none) != 0 || f.posts != 1 {
+		t.Fatalf("都查过了不该再报、再查:%+v posts=%d", none, f.posts)
+	}
+}

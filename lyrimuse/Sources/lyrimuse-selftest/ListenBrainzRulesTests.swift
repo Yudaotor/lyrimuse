@@ -94,14 +94,33 @@ func runListenBrainzRulesTests() {
                  Running.state(total: 299, done: 0, phase: "", read: 0)],
                 [.submitting(done: 1000, total: 2500), .submitting(done: 257, total: 299), .submitting(done: 0, total: 299)],
                 "补交进度: 后面一批刚开始读时报已有着落的条数,在交时报 n/m")
+    // 交之前查匹配条目那一步报查完几首 / 要查几首(12 章决策 173)。
+    expectEqual([Running.state(total: 299, done: 257, phase: Running.lookupPhase, read: 0, lookupDone: 50, lookupTotal: 42),
+                 Running.state(total: 299, done: 257, phase: Running.lookupPhase, read: 0, lookupDone: 0, lookupTotal: 42),
+                 Running.state(total: 299, done: 257, phase: Running.lookupPhase, read: 0)],
+                [.lookingUp(done: 42, total: 42), .lookingUp(done: 0, total: 42), .submitting(done: 257, total: 299)],
+                "补交进度: 查匹配条目时报查完几首 / 要查几首,没有要查的按在交")
     let goBackfill = engine("lbbackfill.go")
-    expectEqual(goBackfill.contains("const lbBackfillPhaseRead = \"\(Running.readPhase)\"")
-                && goBackfill.contains("`json:\"phase,omitempty\"`") && goBackfill.contains("`json:\"read,omitempty\"`"),
-                true, "补交进度: 引擎进度文件的 phase / read 字段名和「在读」的值跟 App 一致")
+    expectEqual(goBackfill.contains("lbBackfillPhaseRead   = \"\(Running.readPhase)\"")
+                && goBackfill.contains("lbBackfillPhaseLookup = \"\(Running.lookupPhase)\"")
+                && goBackfill.contains("`json:\"phase,omitempty\"`") && goBackfill.contains("`json:\"read,omitempty\"`")
+                && goBackfill.contains("`json:\"lookupDone,omitempty\"`") && goBackfill.contains("`json:\"lookupTotal,omitempty\"`"),
+                true, "补交进度: 引擎进度文件的 phase / read / lookupDone / lookupTotal 字段名和两步的值跟 App 一致")
     let tabForProgress = app("lyrimuse/AccountLinkingTab.swift")
-    expectEqual(sourceHas(sourceBody("private func listenBrainzBackfillSubtitle(", in: tabForProgress), "switch shown.progress?.running ?? .starting {")
-                && sourceHas(tabForProgress, "case let .reading(read): return String(format: L10n.t(\"正在读取 ListenBrainz 上的收听（%@）\"), read.formatted())"),
-                true, "补交进度: 页头胶囊按进度文件的 phase 报在读还是在交")
+    let subtitle = sourceBody("private func listenBrainzBackfillSubtitle(", in: tabForProgress)
+    expectEqual(sourceHas(subtitle, "switch shown.progress?.running ?? .starting {")
+                && sourceHas(tabForProgress, "case let .reading(read): return String(format: L10n.t(\"正在读取 ListenBrainz 上的收听（%@）\"), read.formatted())")
+                && sourceHas(subtitle, "case let .lookingUp(done, total): return String(format: L10n.t(\"正在查找匹配条目（%1$@/%2$@）\"), done.formatted(), total.formatted())"),
+                true, "补交进度: 页头胶囊按进度文件的 phase 报在读、在查匹配条目还是在交")
+    let syncRowForProgress = app("lyrimuse/Settings/ListenSyncRow.swift")
+    expectEqual(sourceHas(syncRowForProgress, "case let .lookingUp(done, total):")
+                && sourceHas(syncRowForProgress, "case .running, .lookingUp, .counting:")
+                && sourceHas(app("lyrimuse/Settings/ListenSyncService.swift"), "guard phase == ListenBrainzBackfillRunning.lookupPhase else { return nil }"),
+                true, "收听同步进度: 交之前查匹配条目时那一行报查完几首,照样转圈")
+    let importRowForProgress = app("lyrimuse/Settings/ListenImportRow.swift")
+    expectEqual(sourceHas(importRowForProgress, "case .running, .runningRead:") && sourceHas(importRowForProgress, "case let .runningRead(read):")
+                && sourceHas(sourceBody("func startImport(", in: app("lyrimuse/Settings/ListenImportService.swift")), "readCount = 0"),
+                true, "从文件导入进度: 补交时读 ListenBrainz 那一段报读到几条、照样给「停止」,读数从 0 起")
 
     let tab = app("lyrimuse/AccountLinkingTab.swift")
     expectEqual(sourceHas(tab, "excluded: features.listenBrainzExcludedBundles")

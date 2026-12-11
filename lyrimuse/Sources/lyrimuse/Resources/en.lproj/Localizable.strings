@@ -2542,6 +2542,7 @@
 "正在改存为 %1$@… %2$@ / %3$@ 首" = "Saving as %1$@… %2$@ of %3$@ songs";
 "正在改存为 %@…" = "Saving as %@…";
 "正在更新" = "Updating";
+"正在查找匹配条目（%1$@/%2$@）" = "Looking up matches (%1$@/%2$@)";
 "正在查找歌词…" = "Finding lyrics…";
 "正在查询各个歌词源…" = "Searching lyrics sources…";
 "正在查询当天的收听记录…" = "Looking up that day’s scrobbles…";
