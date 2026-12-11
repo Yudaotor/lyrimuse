@@ -1550,6 +1550,14 @@ func runDeepLinkTests() {
                      .debug(.hoverNote(query: nil)), .debug(.hoverNote(query: nil)),
                      .debug(.hoverNote(query: nil)), .debug(.hoverNote(query: nil))],
                     "debug: 悬停气泡,匹配文字去首尾空白、原样不转小写;没带、空、off=1 都是收回")
+        expectEqual([link("lyrimuse://debug/force-hover?style=glass-row"), link("lyrimuse://debug/force-hover?style=Glass-List-Row"),
+                     link("lyrimuse://debug/force-hover?style=glass-icon"), link("lyrimuse://debug/force-hover?style=glass-row&off=1"),
+                     link("lyrimuse://debug/force-hover?off=1"), link("lyrimuse://debug/force-hover"),
+                     link("lyrimuse://debug/force-hover?style=glass"), link("lyrimuse://debug/force-hover?style=glass-row&off=0")],
+                    [.debug(.forceHover(style: .glassRow)), .debug(.forceHover(style: .glassListRow)),
+                     .debug(.forceHover(style: .glassIcon)), .debug(.forceHover(style: nil)),
+                     .debug(.forceHover(style: nil)), nil, nil, .debug(.forceHover(style: .glassRow))],
+                    "debug: 强制悬停淡底,样式名不分大小写,off=1 收回,没带或认不出的样式不认")
         expectEqual(link("lyrimuse://debug/settings-search?q=%E7%BD%91%E9%A1%B5%E6%AD%8C%E8%AF%8D"),
                     .debug(.settingsSearch(query: "网页歌词")), "debug: 设置搜索,搜索词原样(不转小写)")
         expectEqual(link("lyrimuse://debug/settings-search") == nil && link("lyrimuse://debug/settings-search?q=%20") == nil, true,
@@ -2242,6 +2250,8 @@ func runDeepLinkTests() {
             .debug(.menuBarDisplay(artwork: nil, content: nil, keepsLyricsWhenPaused: false)),
             .debug(.settingsSearch(query: "OBS 输出")),
             .debug(.hoverNote(query: "越南 VNG")), .debug(.hoverNote(query: nil)),
+            .debug(.forceHover(style: .glassRow)), .debug(.forceHover(style: .glassListRow)),
+            .debug(.forceHover(style: .glassIcon)), .debug(.forceHover(style: nil)),
             .debug(.importLyrics(paths: ["/tmp/歌 词.lrc", "/tmp/歌 词.tr.lrc"])),
             .debug(.importLyrics(paths: [])),
             .debug(.importLyricsFolder(path: "/tmp/歌 词")),

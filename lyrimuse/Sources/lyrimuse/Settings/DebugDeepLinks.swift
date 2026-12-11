@@ -24,6 +24,10 @@ enum DebugDeepLinks {
     static let hoverNoteNotification = Notification.Name("lyrimuse.debug.hoverNote")
     /// 最近一次 `debug/hover-note` 的匹配文字,晚于它出现的气泡锚点挂载时也按它比对。
     static var hoverNoteQuery = ""
+    /// `debug/force-hover` 改了强制悬停的样式,玻璃悬停按钮收到后按 `forcedHoverStyle` 重比一次自己的样式。
+    static let forceHoverNotification = Notification.Name("lyrimuse.debug.forceHover")
+    /// 最近一次 `debug/force-hover` 的样式(nil = 不强制),晚于它挂上的按钮也照它画。
+    static var forcedHoverStyle: LyrimuseDeepLink.ForcedHoverStyle?
     /// `debug/notch-popover`:object 是浮层名(String,nil = 收起),灵动岛编辑台收到后从工具栏打开那个浮层。
     static let notchPopoverNotification = Notification.Name("lyrimuse.debug.notchPopover")
     static let menuBarPopoverNotification = Notification.Name("lyrimuse.debug.menuBarPopover")
@@ -177,6 +181,10 @@ enum DebugDeepLinks {
             hoverNoteQuery = query ?? ""
             NotificationCenter.default.post(name: hoverNoteNotification, object: hoverNoteQuery)
             logger.notice("debug hover note \(query ?? "off", privacy: .public)")
+        case let .forceHover(style):
+            forcedHoverStyle = style
+            NotificationCenter.default.post(name: forceHoverNotification, object: nil)
+            logger.notice("debug force hover \(style?.rawValue ?? "off", privacy: .public)")
         case let .editNotifyChannel(id):
             NotificationCenter.default.post(name: editNotifyChannelNotification, object: id ?? "")
             logger.notice("debug edit notify channel")
@@ -1787,6 +1795,10 @@ enum DebugDeepLinks {
         if !hoverNoteQuery.isEmpty {
             hoverNoteQuery = ""
             NotificationCenter.default.post(name: hoverNoteNotification, object: hoverNoteQuery)
+        }
+        if forcedHoverStyle != nil {
+            forcedHoverStyle = nil
+            NotificationCenter.default.post(name: forceHoverNotification, object: nil)
         }
         let saved = checkpointSaved
         for (id, window) in openSceneWindows() where WindowActivation.isHidden(window) || saved?.sceneWindows.contains(id) == false {

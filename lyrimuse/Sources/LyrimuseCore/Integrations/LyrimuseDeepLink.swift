@@ -32,6 +32,7 @@ import LyrimuseCoreLyrics
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
 ///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
+///     debug/force-hover?style=glass-row   这一种玻璃按钮样式的淡底一律画成悬停态,不看指针(`off=1` 收掉)
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
@@ -109,6 +110,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
 
     public enum FakeInstall: String, Equatable, Sendable {
         case reply, immediate, fail, off
+    }
+
+    /// `debug/force-hover` 认的样式名,对应 App 里 `SettingsGlassHoverButtonStyle` 的 `.glassRow` / `.glassListRow` / `.glassIcon`。
+    public enum ForcedHoverStyle: String, CaseIterable, Equatable, Sendable {
+        case glassRow = "glass-row"
+        case glassListRow = "glass-list-row"
+        case glassIcon = "glass-icon"
     }
 
     /// `debug/update-source` 的几种动作(15 章决策 167)。
@@ -193,6 +201,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `off=1` 或没带 q 就全部收回,nil 即收回。设置窗口要先开着、翻到那一页。歌词管理和「搜索歌词…」里点不了的显示档
         /// 那句说明(`UnavailableModeNote`)也认,那扇窗要先开着、选中那首。见 14 章决策 205。
         case hoverNote(query: String?)
+        /// 这一种玻璃按钮样式的淡底一律画成悬停态,不看 `onHover` 和指针(`debug/force-hover?style=glass-row`);
+        /// `off=1` 收回,nil 即收回。晚于它挂上的按钮也照它画,`debug/restore` 同样收回。验悬停淡底的形状用。见 14 章决策 326。
+        case forceHover(style: ForcedHoverStyle?)
         /// 打开推送提醒页「推送渠道」里这个渠道的编辑弹窗,跟点那一行走同一条路(`debug/notify-channel?id=`,没带 id 是第一个)。
         /// 设置窗口要先翻到推送提醒页(`settings/account/bark`)。
         case editNotifyChannel(id: String?)
@@ -1152,6 +1163,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let text = value("q")?.trimmingCharacters(in: .whitespaces) ?? ""
             let off = value("off").flatMap(Self.parseBool) ?? false
             self = .debug(.hoverNote(query: off || text.isEmpty ? nil : text))
+        case ("debug", "/force-hover"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.forceHover(style: nil))
+            } else {
+                guard let style = value("style").flatMap({ ForcedHoverStyle(rawValue: $0.lowercased()) }) else { return nil }
+                self = .debug(.forceHover(style: style))
+            }
         case ("debug", "/notify-channel"):
             self = .debug(.editNotifyChannel(id: value("id").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/notify-preview"):
@@ -2295,6 +2313,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .hoverNote(query):
                 components.path = "/hover-note"
                 components.queryItems = [query.map { URLQueryItem(name: "q", value: $0) } ?? URLQueryItem(name: "off", value: "1")]
+            case let .forceHover(style):
+                components.path = "/force-hover"
+                components.queryItems = [style.map { URLQueryItem(name: "style", value: $0.rawValue) } ?? URLQueryItem(name: "off", value: "1")]
             case let .scrobbleHold(minutes, id), let .pushHold(minutes, id):
                 if case .pushHold = command { components.path = "/push-hold" } else { components.path = "/scrobble-hold" }
                 components.queryItems = [minutes > 0 ? URLQueryItem(name: "minutes", value: String(minutes)) : URLQueryItem(name: "off", value: "1")]

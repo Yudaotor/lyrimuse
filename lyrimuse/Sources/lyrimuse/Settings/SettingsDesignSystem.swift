@@ -2700,28 +2700,31 @@ struct SettingsGlassHoverButtonStyle: ButtonStyle {
     var cornerRadius: CGFloat?
     /// 淡底比按钮标签往外扩多少(负数往里收),不改布局。小图标、文字按钮的标签贴着字形,不扩的话淡底只有字那么大。
     var fillInset: CGFloat = 0
+    /// 下面几个具名样式的名字,`debug/force-hover?style=` 按它挑出要画成悬停态的按钮;nil = 不认这条深链。
+    var debugStyle: LyrimuseDeepLink.ForcedHoverStyle?
 
     func makeBody(configuration: Configuration) -> some View {
         SettingsGlassHoverButtonBody(configuration: configuration, isOpen: isOpen, showsFill: showsFill,
-                                     pressScale: pressScale, cornerRadius: cornerRadius, fillInset: fillInset)
+                                     pressScale: pressScale, cornerRadius: cornerRadius, fillInset: fillInset,
+                                     debugStyle: debugStyle)
     }
 }
 
 extension ButtonStyle where Self == SettingsGlassHoverButtonStyle {
     /// 没有底的小图标 / 文字按钮(行尾的 ⓘ、拷贝、移除、刷新这类):淡底往外扩一圈,按下略缩。
     static func glassIcon(isOpen: Bool = false) -> SettingsGlassHoverButtonStyle {
-        SettingsGlassHoverButtonStyle(isOpen: isOpen, pressScale: 0.9, fillInset: 4)
+        SettingsGlassHoverButtonStyle(isOpen: isOpen, pressScale: 0.9, fillInset: 4, debugStyle: .glassIcon)
     }
 
     /// 整行可点、标签自带行内边距的(「全部设置」抽屉头、卡片里的折叠标题):圆角淡底往里收一点,不碰卡片边。
     /// 上下边距必须写在 Button 的标签里:写在 Button 外面时淡底按字高再收 8pt,只剩一条扁横条(selftest contracts-settings「glassRow 标签边距」守着,14 章决策 325)。
     static var glassRow: SettingsGlassHoverButtonStyle {
-        SettingsGlassHoverButtonStyle(cornerRadius: 8, fillInset: -4)
+        SettingsGlassHoverButtonStyle(cornerRadius: 8, fillInset: -4, debugStyle: .glassRow)
     }
 
     /// 弹层 / 列表里一行一个选项的(字体列表、单选表、记录行):圆角淡底贴着行。
     static var glassListRow: SettingsGlassHoverButtonStyle {
-        SettingsGlassHoverButtonStyle(cornerRadius: 6)
+        SettingsGlassHoverButtonStyle(cornerRadius: 6, debugStyle: .glassListRow)
     }
 }
 
@@ -2732,7 +2735,10 @@ private struct SettingsGlassHoverButtonBody: View {
     let pressScale: CGFloat
     let cornerRadius: CGFloat?
     let fillInset: CGFloat
+    let debugStyle: LyrimuseDeepLink.ForcedHoverStyle?
     @State private var hovering = false
+    /// `debug/force-hover` 点到了这个样式:不看指针,淡底按悬停画。
+    @State private var debugForced = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -2744,16 +2750,25 @@ private struct SettingsGlassHoverButtonBody: View {
                 .padding(-fillInset))
             .scaleEffect(configuration.isPressed && !reduceMotion ? pressScale : 1)
             .onHover { hovering = $0 }
+            .onAppear { debugForced = matchesForcedHover() }
+            .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.forceHoverNotification)) { _ in
+                debugForced = matchesForcedHover()
+            }
             .animation(.easeOut(duration: 0.12), value: hovering)
+            .animation(.easeOut(duration: 0.12), value: debugForced)
             .animation(.easeOut(duration: 0.12), value: isOpen)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+    }
+
+    private func matchesForcedHover() -> Bool {
+        debugStyle != nil && DebugDeepLinks.forcedHoverStyle == debugStyle
     }
 
     private var fillLevel: Double {
         guard showsFill, isEnabled else { return 0 }
         if configuration.isPressed { return 0.13 }
         if isOpen { return 0.09 }
-        return hovering ? 0.06 : 0
+        return hovering || debugForced ? 0.06 : 0
     }
 }
 
