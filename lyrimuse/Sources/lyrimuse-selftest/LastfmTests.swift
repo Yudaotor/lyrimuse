@@ -3286,8 +3286,7 @@ func runLastfmTests() {
         let needPro = sourceBody("struct LastfmReadsNeedProRow: View {", in: suggestions)
         let lockIcon = sourceBody("struct LastfmProLockIcon: View {", in: suggestions)
         let footprintRow = sourceBody("struct LastfmFootprintNeedsProRow: View {", in: suggestions)
-        expectEqual([sourceHas(needPro, "detail: Self.detail(builtin: builtin, builtinAlsoRejected: builtinAlsoRejected), proLock: true) {")
-                        && !sourceHas(needPro, "\"exclamationmark\""),
+        expectEqual([sourceHas(needPro, "proLock: true) {") && !sourceHas(needPro, "\"exclamationmark\""),
                      sourceHas(sourceBody("struct LastfmSuggestionRowLayout<Actions: View>: View {", in: suggestions), "if proLock {\nLastfmProLockIcon()\n} else {\niconBadge(icon, tint: tint, size: 28, cornerRadius: 7)"),
                      sourceHas(lockIcon, "Image(systemName: \"lock.fill\")") && sourceHas(lockIcon, "Circle().fill(Self.tint.opacity(dark ? 0.34 : 0.15))")
                         && sourceHas(lockIcon, "Circle().strokeBorder(Self.top.opacity(dark ? 0.55 : 0.28)")
@@ -3383,16 +3382,24 @@ func runLastfmTests() {
                                  "var showsLocalFallback: Bool { LastfmLocalRecent.source(readsBlocked: keyRejected) == .local }"),
                     true, "key 被拒: 统计页给出说明,最近播放改列本机上传的记录(判据在 Last.fm 那一份数据源上)")
         let notice = sourceBody("private var keyRejectedNotice: some View", in: section)
-        expectEqual(sourceHas(notice, "LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)")
+        expectEqual(sourceHas(notice, "LastfmReadsNeedProRow()")
                     && sourceHas(notice, "} else if stats.readsUseBuiltinKey {") && sourceHas(notice, "LastfmReadsUseBuiltinRow()")
                     && !sourceHas(notice, ".padding("), true,
-                    "只读被拒: 统计页说明卡跟账号建议页同一种卡,不再叠一层行距,按被拒的 key 选内置 / 个人那条;改用内置 key 时换告知那条")
+                    "只读被拒: 统计页说明卡跟账号建议页同一种卡,不再叠一层行距,哪把 key 被拒都同一张;改用内置 key 时换告知那条")
         let suggestionsSource = sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift")
-        let readsRow = sourceBody("static func detail(builtin: Bool, builtinAlsoRejected: Bool) -> String", in: suggestionsSource)
-        expectEqual(sourceHas(readsRow, #"L10n.t("内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key")"#)
-                    && sourceHas(readsRow, #"L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#)
-                    && sourceHas(readsRow, #"L10n.t("你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#),
-                    true, "只读被拒: 统计页说明卡写「统计类功能已暂停,Scrobble 照常」,不说暂停接收 Scrobble;两把都被拒时写明内置的也没开通")
+        let readsRow = sourceBody("struct LastfmReadsNeedProRow: View {", in: suggestionsSource)
+        expectEqual([sourceHas(readsRow, #"title: L10n.t("统计类功能需要 Last.fm Pro")"#),
+                     sourceHas(readsRow, #"detail: hasBuiltinKey ? L10n.t("Scrobble 照常，内置 API Key 靠赞助开通 Pro 后自动恢复")"#)
+                        && sourceHas(readsRow, #": L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#),
+                     sourceHas(readsRow, #"if hasBuiltinKey { Button(L10n.t("赞助")) { openLyrimuseSponsorPage() } .settingsProminentGlassButton(tint: .accentColor) }"#)
+                        && sourceHas(readsRow, #"} Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }"#)
+                        && sourceCount(readsRow, "Button(L10n.t(") == 2,
+                     sourceHas(readsRow, "var hasBuiltinKey = LastfmAppKeys.builtin != nil")
+                        && !sourceHas(readsRow, "requestLastfmWizard") && !sourceHas(readsRow, "builtinAlsoRejected"),
+                     sourceHas(sourceBody("func openLyrimuseSponsorPage()", in: suggestionsSource),
+                               "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))")],
+                    [true, true, true, true, true],
+                    "只读被拒: 统计、榜单两段顶部同一张 Pro 卡:标题说要 Pro,说明写 Scrobble 照常、内置 key 靠赞助开通后恢复;右边「赞助」强调色玻璃按钮 + 「了解 Last.fm Pro」;没内置 key 的构建只写个人 key 那句、不显示赞助")
         let useBuiltinRow = sourceBody("struct LastfmReadsUseBuiltinRow: View", in: suggestionsSource)
         expectEqual(sourceHas(useBuiltinRow, #"L10n.t("统计已改用内置 API Key")"#)
                     && sourceHas(useBuiltinRow, #"L10n.t("你的 API Key 未开通 Pro，订阅后自动换回")"#), true,
@@ -3931,34 +3938,28 @@ func runLastfmTests() {
         expectEqual(badge("builtin", pro: true), .builtin(.pro), "账号卡: 内置 key 已开通 Pro")
         expectEqual(badge("builtin", rejected: true, pro: true), .builtin(.rejected), "账号卡: 内置 key 被拒压过查到的 Pro")
         expectEqual(badge("builtin", builtin: nil, pro: false), .builtin(.notPro), "账号卡: 这次构建没有内置 key,session 仍是内置的")
-        let shown: [LastfmKeyBadge] = [.own(.notPro), .own(.unknown), .own(.rejected),
-                                       .builtin(.notPro), .builtin(.pro), .builtin(.unknown), .builtin(.rejected)]
-        expectEqual(shown.map { $0.showsSponsorNote(hasBuiltinKey: true, dismissed: false) }, Array(repeating: true, count: shown.count),
-                    "赞助说明: 已连接时除了个人 key 已开通 Pro 都显示(内置 key 已开通、个人 key 未知或被拒也显示)")
-        expectEqual(LastfmKeyBadge.own(.pro).showsSponsorNote(hasBuiltinKey: true, dismissed: false), false,
-                    "赞助说明: 个人 key 已开通 Pro 不显示")
-        expectEqual((shown + [.own(.pro)]).contains { $0.showsSponsorNote(hasBuiltinKey: true, dismissed: true) }, false,
-                    "赞助说明: 点过隐藏就一直不显示")
-        expectEqual(LastfmKeyBadge.own(.notPro).showsSponsorNote(hasBuiltinKey: false, dismissed: false), false,
-                    "赞助说明: 没有内置 key 的构建不显示")
-        expectEqual(shown.map { $0.showsSponsorNoteRestore(hasBuiltinKey: true, dismissed: true) }, Array(repeating: true, count: shown.count),
-                    "赞助说明: 隐藏后凡是本该显示的状态都有恢复入口")
-        expectEqual((shown + [.own(.pro)]).contains { $0.showsSponsorNoteRestore(hasBuiltinKey: true, dismissed: false) }
-                    || LastfmKeyBadge.own(.pro).showsSponsorNoteRestore(hasBuiltinKey: true, dismissed: true)
-                    || LastfmKeyBadge.builtin(.notPro).showsSponsorNoteRestore(hasBuiltinKey: false, dismissed: true), false,
-                    "赞助说明: 没隐藏、个人 key 已开通 Pro、没有内置 key 时都没有恢复入口")
+        let sponsored: [LastfmKeyBadge] = [.builtin(.notPro), .builtin(.rejected)]
+        let unsponsored: [LastfmKeyBadge] = [.builtin(.pro), .builtin(.unknown), .own(.notPro), .own(.pro), .own(.unknown), .own(.rejected)]
+        expectEqual(sponsored.map { $0.showsSponsorLink(statsNeedPro: false) }, [true, true],
+                    "页头赞助: 内置 key 未开通 Pro 或被拒、统计读得通时页头 key 那行带「赞助」")
+        expectEqual((sponsored + unsponsored).contains { $0.showsSponsorLink(statsNeedPro: true) }, false,
+                    "页头赞助: 统计、榜单有要 Pro 的说明卡时赞助入口在卡上,页头不带「赞助」")
+        expectEqual(unsponsored.contains { $0.showsSponsorLink(statsNeedPro: false) }, false,
+                    "页头赞助: 内置 key 已开通 / 还没问到、个人 key 都不带「赞助」")
 
         func sourceText(_ path: String) -> String {
             (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent(path), encoding: .utf8)) ?? ""
         }
         let tab = sourceText("lyrimuse/AccountLinkingTab.swift")
-        let subtitle = sourceBody("private var lastfmHeaderKeyLine: some View", in: tab)
+        let headerLine = sourceBody("private var lastfmHeaderKeyLine: some View", in: tab)
+        let subtitle = sourceBody("private struct LastfmHeaderKeyLine: View {", in: tab)
         expectEqual(sourceHas(sourceBody("private var accountHeaderDetail: some View", in: tab), "case .lastfm: if lastfmConnected { lastfmHeaderKeyLine }")
+                    && sourceHas(headerLine, "LastfmHeaderKeyLine(badge: lastfmKeyBadge)")
                     && sourceHas(subtitle, "ViewThatFits(in: .horizontal)")
-                    && sourceHas(subtitle, "case .builtin: mirrorStatus.refreshBuiltinProIfStale()")
-                    && sourceHas(subtitle, "case .own: mirrorStatus.refreshOwnProIfStale(account: lastfmDisplayName, ownKey: lastfmOwnKey)")
-                    && sourceHas(subtitle, ".task(id: lastfmProQueryID)"), true,
+                    && sourceHas(headerLine, "case .builtin: mirrorStatus.refreshBuiltinProIfStale()")
+                    && sourceHas(headerLine, "case .own: mirrorStatus.refreshOwnProIfStale(account: lastfmDisplayName, ownKey: lastfmOwnKey)")
+                    && sourceHas(headerLine, ".task(id: lastfmProQueryID)"), true,
                     "页头 key 那行(契约): 胶囊下面一行标 key 和 Pro,放不下换行不截断,按标的那把 key 问对应账号的 Pro,换账号 / key 马上重问")
         expectEqual(sourceHas(subtitle, #"L10n.t("个人 API Key")"#) && !sourceHas(tab, #"L10n.t("自己的 API Key")"#)
                     && sourceHas(sourceBody("private var lastfmKeyBadge: LastfmKeyBadge", in: tab),
@@ -3989,46 +3990,39 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("static func checkBuiltinPro()", in: keys), #"URLQueryItem(name: "user", value: builtinAccount)"#)
                     && sourceHas(keys, "builtin?.account ?? LastfmBuiltinCredentials.defaultAccount"), true,
                     "账号卡(契约): 查的是内置 key 所属账号,文件里没写账号用常量")
-        let sponsorNote = sourceBody("private var lastfmSponsorNote: some View", in: tab)
-        expectEqual(sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "if !lastfmConnected { lastfmWelcomeCard } lastfmSponsorNote lastfmSuggestionsGroup")
-                    && sourceHas(sponsorNote, "lastfmKeyBadge.showsSponsorNote(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)")
-                    && sourceHas(sponsorNote, "lastfmSponsorNoteDismissed = true")
-                    && sourceHas(sponsorNote, ".keepingLastfmTermsTogether")
-                    && sourceHas(sponsorNote, "SettingsCard(cornerRadius: 18) {")
-                    && sourceHas(sponsorNote, "SettingsRawRow(insetToText: true, icon:")
-                    && sourceHas(sponsorNote, ".background { LastfmGlassGlow() }")
-                    && sourceHas(tab, "@AppStorage(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey) private var lastfmSponsorNoteDismissed")
-                    && sourceHas(watcher, #"static let sponsorNoteDismissedDefaultsKey = "np:lastfmSponsorNoteDismissed""#)
-                    && sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmSponsorNoteDismissed","#), true,
-                    "赞助说明(契约): 挂在账号卡下面、自成一张跟账号卡同样式的卡,按 key 和 Pro 判显示,点隐藏记本机偏好、不随配置搬家")
-        let restoreButton = sourceBody("private var lastfmSponsorNoteRestoreButton: some View", in: tab)
-        expectEqual(sourceHas(subtitle, "let restore = badge.showsSponsorNoteRestore(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)")
-                    && sourceCount(subtitle, "lastfmSponsorNoteRestoreButton") == 3
-                    && sourceHas(restoreButton, "UserDefaults.standard.removeObject(forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)")
-                    && sourceHas(restoreButton, #".help(L10n.t("显示 Pro 说明"))"#)
-                    && sourceHas(restoreButton, #".accessibilityLabel(L10n.t("显示 Pro 说明"))"#), true,
-                    "赞助说明(契约): 隐藏后页头 key 那行两档都有 ⓘ 恢复入口,清的是 × 写的同一个偏好键")
-        expectEqual(sourceHas(sponsorNote, "Text(L10n.t(\"2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key\").keepingLastfmTermsTogether)\n                                .fontWeight(.semibold)")
-                    && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab), "AttributedString(Self.unbreakable(L10n.t(\"赞助 Pro 订阅\")))")
-                    && sourceHas(sourceBody("private static func unbreakable(", in: tab),
-                                 "replacingOccurrences(of: \" \", with: noBreakSpace).map(String.init).joined(separator: wordJoiner)"), true,
-                    "赞助说明(契约): 卡里第一句加粗当标题行,第二句末尾的链接写「赞助 Pro 订阅」,链接文字空格换不换行空格、字间插 U+2060,不在中间折行")
+        expectEqual([sourceHas(subtitle, "let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected)")
+                        && sourceHas(subtitle, "@ObservedObject private var stats = LastfmStatsService.shared")
+                        && sourceCount(subtitle, "if sponsors { sponsorLink") == 2,
+                     sourceHas(subtitle, "if showsKey || hasPro || sponsors {"),
+                     sourceHas(sourceBody("private var sponsorLink: some View", in: subtitle), "Button(L10n.t(\"赞助\")) { openLyrimuseSponsorPage() }")],
+                    [true, true, true],
+                    "页头 key 那行(契约): 统计读得通时两档都带「赞助」,统计、榜单有要 Pro 的说明卡时不带;什么都不剩时整行不画")
+        let lastfmDebug = sourceText("lyrimuse/Settings/DebugDeepLinks.swift") + sourceText("LyrimuseCore/Integrations/LyrimuseDeepLink.swift")
+        expectEqual([sourceHas(tab, "lastfmSponsorNote"), sourceHas(tab, "sponsorNoteDismissed"), sourceHas(tab, "info.circle"),
+                     sourceHas(tab, "lastfmSponsorNoteRestoreButton"), sourceHas(tab, "unbreakable("),
+                     sourceHas(watcher, "sponsorNoteDismissedDefaultsKey"), sourceHas(lastfmDebug, "lastfmSponsorNote"),
+                     sourceHas(lastfmDebug, "sponsor-note"), sourceHas(lastfmDebug, "sponsorNoteDismissed"),
+                     sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "if !lastfmConnected { lastfmWelcomeCard } lastfmSuggestionsGroup")],
+                    [false, false, false, false, false, false, false, false, false, true],
+                    "赞助入口(契约): 已连接页没有可关的赞助横幅、页头没有找回横幅的 ⓘ,偏好键和调试深链一并去掉;赞助在统计 / 榜单的 Pro 卡和页头 key 那行")
+        let retiredKeys = sourceText("lyrimuse/Settings/ConfigPortability.swift")
+            .components(separatedBy: "static let obsoleteDefaultsKeys: Set<String> = [").dropFirst().first ?? ""
+        expectEqual(sourceHas(retiredKeys, #""np:lastfmSponsorNoteDismissed","#), true,
+                    "赞助入口(契约): 横幅「隐藏」写过的偏好键登记成死键,启动时清掉")
         let lastfmL10nLiterals = [tab, sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift"),
                                   sourceText("lyrimuse/Settings/LastfmAuthFlow.swift"), sourceText("lyrimuse/UI/RecentListensPanel.swift"),
                                   sourceText("lyrimuse/Settings/LastfmMirrorNotifier.swift")]
             .flatMap { $0.components(separatedBy: "L10n.t(\"").dropFirst() }
             .map { literal in String(literal.prefix(while: { $0 != "\"" })) }
         expectEqual(lastfmL10nLiterals.filter { $0.contains("持有人") }, [],
-                    "赞助说明(契约): 欢迎卡、赞助说明和 key 被拒的说明(内置 key、个人 key)都不写「API Key 持有人」")
+                    "赞助说明(契约): 欢迎卡和 key 被拒的说明(内置 key、个人 key)都不写「API Key 持有人」")
         expectEqual(sourceHas(sourceBody("private func lastfmSponsorBody(builtinRejected: Bool) -> String", in: tab),
                               #"return builtinRejected ? sponsor : L10n.t("内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。") + sponsor"#)
                     && sourceHas(sourceBody("private func lastfmProNote(builtinRejected: Bool) -> some View", in: tab),
                                  "Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)")
-                    && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab),
-                                 "lastfmSponsorBody(builtinRejected: lastfmBuiltinKeyRejected)")
                     && sourceHas(sourceBody("private var lastfmWelcomeActions: some View", in: tab), "lastfmProNote(builtinRejected: true)")
                     && sourceHas(sourceBody("private var lastfmKeyBadge: LastfmKeyBadge", in: tab), "builtinRejected: lastfmBuiltinKeyRejected,"), true,
-                    "赞助说明(契约): 内置 key 已被拒时欢迎卡和说明卡只留赞助句,不再说一遍「还未开通 Pro」和「届时」;没被拒时状态句接赞助句")
+                    "赞助说明(契约): 内置 key 已被拒时欢迎卡只留赞助句,不再说一遍「还未开通 Pro」和「届时」;没被拒时状态句接赞助句")
         expectEqual(sourceHas(sourceBody("private var lastfmWelcomeContent: some View", in: tab),
                               #"accountWelcomeFeatures(submitTitle: L10n.t("自动 Scrobble"))"#)
                     && sourceHas(sourceBody("private func accountWelcomeFeatures(submitTitle: String) -> some View", in: tab),
@@ -4109,7 +4103,7 @@ func runLastfmTests() {
         let group = groupStart.map { String(tab[$0...].prefix(700)) } ?? ""
         expectEqual(group.contains("if let hint = spotifyLink.hint {") && group.contains("LastfmSpotifySuggestionRow(hint: hint)")
                         && sourceHas(group, "accountSuggestionsGroup {")
-                        && sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "if !lastfmConnected { lastfmWelcomeCard } lastfmSponsorNote lastfmSuggestionsGroup"), true,
+                        && sourceHas(sourceBody("private var lastfmFields: some View", in: tab), "if !lastfmConnected { lastfmWelcomeCard } lastfmSuggestionsGroup"), true,
                     "Spotify 连接(契约): 建议在页头(没连时欢迎卡)下面单独一组")
         let settingsView = src("lyrimuse/SettingsView.swift")
         expectEqual(settingsView.contains("if !suggestions.items.isEmpty {")

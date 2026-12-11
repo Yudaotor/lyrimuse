@@ -290,6 +290,7 @@
 "Scrobble 发送失败，%@ 首待重发#one" = "Échec du scrobble : %@ écoute en attente de renvoi";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Scrobble en pause jusqu’au passage de l’API Key intégrée à Pro";
 "Scrobble 时机" = "Moment du scrobble";
+"Scrobble 照常，内置 API Key 靠赞助开通 Pro 后自动恢复" = "Le scrobble fonctionne toujours, et les statistiques reprendront automatiquement dès que les soutiens auront activé Pro pour l’API Key intégrée";
 "Scrobble 的播放器" = "Lecteurs à scrobbler";
 "Scrobble 短于 30 秒的曲目" = "Scrobbler les morceaux de moins de 30 s";
 "Scrobble 规则" = "Règles de scrobble";
@@ -629,7 +630,6 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "S’applique aux paroles, à l’en-tête et aux commandes de lecture. « Auto » alterne entre clair et sombre selon la luminosité du fond";
 "作者" = "Auteur";
 "你" = "Vous";
-"你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Ni votre API Key ni l’API Key intégrée n’ont Pro, les fonctions de statistiques sont donc suspendues. Le scrobble fonctionne toujours. Elles reprendront automatiquement après l’abonnement à Pro";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Votre API Key n’a pas Pro, les fonctions de statistiques sont donc suspendues. Le scrobble fonctionne toujours. Elles reprendront automatiquement après l’abonnement à Pro";
 "你的 API Key 未开通 Pro，订阅后自动换回" = "Votre API Key n’a pas Pro. Elle sera réutilisée automatiquement après l’abonnement";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "Votre API Key n’a pas Pro, Last.fm ne l’accepte donc plus. Tout reprend automatiquement après l’abonnement à Pro";
@@ -765,7 +765,6 @@
 "内置 API Key" = "API Key intégrée";
 "内置 API Key 未开通 Pro" = "L’API Key intégrée requiert Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "L’API Key intégrée requiert Pro : scrobble en pause";
-"内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "L’API Key intégrée n’a pas Pro, les fonctions de statistiques sont donc suspendues. Le scrobble fonctionne toujours. Elles reprendront automatiquement dès qu’elle l’aura. Les membres Pro peuvent passer à une API Key personnelle";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "L’API Key intégrée n’a pas encore Pro, Last.fm a donc suspendu la réception des scrobbles. Tout reprendra automatiquement dès qu’elle l’aura. Les membres Pro peuvent passer à une API Key personnelle";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Si le compte développeur de l’API Key intégrée n’a pas Pro, les statistiques, les classements et les fonctions similaires sont suspendus. ";
 "内部数据不是有效的 JSON，已取消保存" = "Les données ne sont pas un JSON valide, rien n’a été enregistré";
@@ -2058,7 +2057,6 @@
 "昨天" = "Hier";
 "显示" = "Afficher";
 "显示 10 首" = "Afficher 10 morceaux";
-"显示 Pro 说明" = "Afficher la note sur Pro";
 "显示/隐藏悬浮歌词" = "Afficher/masquer les paroles flottantes";
 "显示/隐藏灵动岛歌词" = "Afficher/masquer les paroles de l’encoche";
 "显示/隐藏菜单栏歌词" = "Afficher/masquer les paroles de la barre des menus";
@@ -2920,6 +2918,7 @@
 "统计更新于 %@" = "Statistiques mises à jour %@";
 "统计来源" = "Source des statistiques";
 "统计类功能已暂停，Scrobble 照常" = "Fonctions de statistiques suspendues : le scrobble fonctionne toujours";
+"统计类功能需要 Last.fm Pro" = "Les fonctions de statistiques nécessitent Last.fm Pro";
 "统计还在计算" = "Les statistiques sont encore en cours de calcul";
 "继续" = "Continuer";
 "继续即表示你已了解" = "En continuant, vous reconnaissez avoir lu";
@@ -3267,7 +3266,6 @@
 "贴顶" = "Au ras";
 "资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」" = "Le « ×× » de « Écoute ×× » sur votre profil. Discord sur iOS et le web l’ignore et affiche toujours le lecteur\nAvec « Titre » ou « Artiste » ici, « Sous votre nom » ne peut pas afficher le lecteur";
 "赞助" = "Soutenir";
-"赞助 Pro 订阅" = "Soutenir l’abonnement Pro";
 "超薄" = "Ultrafin";
 "越南 VNG 旗下的音乐平台" = "Service musical vietnamien de VNG";
 "足迹" = "Empreinte";

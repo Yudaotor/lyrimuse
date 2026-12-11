@@ -1942,7 +1942,7 @@ struct AccountLinkingTab: View {
         [lastfmScrobbleNote, backfillStatusLine()].compactMap { $0 }
     }
 
-    /// 没连账号时的欢迎卡、赞助说明、「建议」常驻在 tab 选择器**外面**,不随下面几段切换——理由见 LastfmSection
+    /// 没连账号时的欢迎卡、「建议」常驻在 tab 选择器**外面**,不随下面几段切换——理由见 LastfmSection
     /// 头注:开关这种"一直该碰得到"的东西不该只在点开某一个 tab 时才看得见(连着账号时开关在页头)。排法同 ListenBrainz 页
     /// (listenBrainzPage),同样套一层同间距的 VStack 挂回调。
     ///
@@ -1954,7 +1954,6 @@ struct AccountLinkingTab: View {
             if !lastfmConnected {
                 lastfmWelcomeCard
             }
-            lastfmSponsorNote
             lastfmSuggestionsGroup
             if lastfmConnected {
                 lastfmSectionPicker
@@ -2300,7 +2299,7 @@ struct AccountLinkingTab: View {
                 Text(L10n.t("2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key").keepingLastfmTermsTogether)
             }
             Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)
-            Button(L10n.t("赞助")) { openSponsorPage() }
+            Button(L10n.t("赞助")) { openLyrimuseSponsorPage() }
                 .buttonStyle(.link)
         }
         .font(.system(size: 11))
@@ -2310,74 +2309,17 @@ struct AccountLinkingTab: View {
         .frame(maxWidth: 400)
     }
 
-    /// 欢迎卡和已连接说明卡共用的正文:内置 key 写入 / 登录没被拒时状态句(未开通 Pro 时统计类功能暂停)接赞助句,连成一段;
+    /// 欢迎卡的正文:内置 key 写入 / 登录没被拒时状态句(未开通 Pro 时统计类功能暂停)接赞助句,连成一段;
     /// 已经被拒时只留赞助句,状态由红字那行说。状态句的键带句号、译文带句末标点和空格,两句直接相接。见 12 章决策 104、110。
     private func lastfmSponsorBody(builtinRejected: Bool) -> String {
         let sponsor = L10n.t("Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢")
         return builtinRejected ? sponsor : L10n.t("内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。") + sponsor
     }
 
-    /// 内置 key 写入 / 登录被拒:引擎状态文件标的是内置那把,或用内置 key 登录被拒。页头的 key 标记和说明卡正文都按它;
+    /// 内置 key 写入 / 登录被拒:引擎状态文件标的是内置那把,或用内置 key 登录被拒。页头的 key 标记按它;
     /// 只读请求被拒不算(那只说明没开通 Pro,页头标「未开通 Pro」)。
     private var lastfmBuiltinKeyRejected: Bool {
         mirrorStatus.info?.builtinKeyRejected == true || mirrorStatus.builtinKeyState == .rejected
-    }
-
-    private func openSponsorPage() {
-        NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))
-    }
-
-    @AppStorage(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey) private var lastfmSponsorNoteDismissed = false
-
-    /// 已连接时页头下面单独一张卡:Pro 与赞助说明,两段文案同欢迎卡(lastfmProNote),第一段加粗当标题行,「赞助 Pro 订阅」接在第二段末尾,
-    /// 「隐藏」在卡内右上角。卡片样式、圆角和背后的色光跟欢迎卡一致。显示条件见 `LastfmKeyBadge.showsSponsorNote`:
-    /// 只有个人 key 已开通 Pro 时不显示;点「隐藏」记进本机偏好,之后不再显示,直到点页头 key 那行小字里的 ⓘ(`lastfmSponsorNoteRestoreButton`)。
-    @ViewBuilder
-    private var lastfmSponsorNote: some View {
-        if lastfmConnected,
-           lastfmKeyBadge.showsSponsorNote(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed) {
-            SettingsCard(cornerRadius: 18) {
-                SettingsRawRow(insetToText: true, icon: "heart") {
-                    HStack(alignment: .top, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.t("2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key").keepingLastfmTermsTogether)
-                                .fontWeight(.semibold)
-                            Text(lastfmSponsorNoteText)
-                        }
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        Button { lastfmSponsorNoteDismissed = true } label: {
-                            // 锁拉丁语区,理由同 SettingsRawRow 里那处注释。
-                            Image(systemName: "xmark").environment(\.locale, Locale(identifier: "en"))
-                        }
-                        .buttonStyle(.glassIcon())
-                        .controlSize(.small)
-                        .help(L10n.t("隐藏"))
-                        .accessibilityLabel(L10n.t("隐藏"))
-                    }
-                }
-            }
-            .background { LastfmGlassGlow() }
-        }
-    }
-
-    /// 第二段说明后面接一个强调色的「赞助 Pro 订阅」链接,链接整体不拆,放不下就整个换到下一行。内置 key 被拒时第二段只有赞助句(`lastfmSponsorBody`)。
-    private var lastfmSponsorNoteText: AttributedString {
-        var text = AttributedString(lastfmSponsorBody(builtinRejected: lastfmBuiltinKeyRejected).keepingLastfmTermsTogether + "  ")
-        var link = AttributedString(Self.unbreakable(L10n.t("赞助 Pro 订阅")))
-        link.link = FeedbackLinks.donatePageURL(language: L10n.current)
-        link.swiftUI.foregroundColor = .accentColor
-        text += link
-        return text
-    }
-
-    /// 普通空格换成不换行空格,每个字之间插 U+2060,折行时整串不拆(中文没有空格,靠 U+2060)。只给显示用。
-    private static func unbreakable(_ text: String) -> String {
-        let noBreakSpace = "\u{00A0}"
-        let wordJoiner = "\u{2060}"
-        return text.replacingOccurrences(of: " ", with: noBreakSpace).map(String.init).joined(separator: wordJoiner)
     }
 
     /// 用户自己填的 key(写入用的那把优先)。
@@ -2408,94 +2350,18 @@ struct AccountLinkingTab: View {
         return "\(kind)|\(lastfmDisplayName)|\(LastfmKeyPolicy.fingerprint(lastfmOwnKey))"
     }
 
-    /// 页头胶囊下面那行小字:用的哪把 key 和它的 Pro 状态,「内置 API Key · 未开通 Pro  赞助」/「内置 API Key · [Pro]」/
-    /// 「个人 API Key · 未开通 Pro」/「个人 API Key · [Pro]」。个人 key 查的是已连接账号自己,没有「赞助」。
-    /// 这把 key 被拒时胶囊已报状态(内置的「内置 API Key 未开通 Pro」,个人的「需重新登录」/「需要 Last.fm Pro」),这里不写 Pro 状态;
-    /// 内置的被拒时 key 也不写,只留「赞助」。一行放不下时 Pro 状态和「赞助」换到第二行,字不截断。
-    /// 说明卡被隐藏时 Pro 状态后面(没有 Pro 状态时接在 key 后面)多一颗 ⓘ,点了说明卡重新出现。见 12 章决策 104、159。
+    /// 页头胶囊下面那行小字(`LastfmHeaderKeyLine`),按标的那把 key 问对应账号的 Pro,换账号 / key 马上重问。
     private var lastfmHeaderKeyLine: some View {
-        let badge = lastfmKeyBadge
-        let isBuiltin: Bool
-        if case .builtin = badge { isBuiltin = true } else { isBuiltin = false }
-        let key = Text(isBuiltin ? L10n.t("内置 API Key") : L10n.t("个人 API Key"))
-        let showsKey = badge != .builtin(.rejected)
-        let hasPro = badge.pro == .notPro || badge.pro == .pro
-        let sponsors = badge == .builtin(.notPro) || badge == .builtin(.rejected)
-        let restore = badge.showsSponsorNoteRestore(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
-                if showsKey { key }
-                if hasPro {
-                    lastfmSubtitleSeparator
-                    lastfmProStatus(badge)
-                }
-                if restore { lastfmSponsorNoteRestoreButton }
-                if sponsors { lastfmSponsorLink.padding(.leading, showsKey ? 4 : 0) }
-            }
-            .fixedSize()
-            VStack(spacing: 2) {
-                if showsKey {
-                    HStack(spacing: 4) {
-                        key
-                        if restore && !hasPro { lastfmSponsorNoteRestoreButton }
+        LastfmHeaderKeyLine(badge: lastfmKeyBadge)
+            .task(id: lastfmProQueryID) {
+                while !Task.isCancelled {
+                    switch lastfmKeyBadge {
+                    case .builtin: mirrorStatus.refreshBuiltinProIfStale()
+                    case .own: mirrorStatus.refreshOwnProIfStale(account: lastfmDisplayName, ownKey: lastfmOwnKey)
                     }
-                }
-                if hasPro || sponsors {
-                    HStack(spacing: 4) {
-                        if hasPro { lastfmProStatus(badge) }
-                        if restore && (hasPro || !showsKey) { lastfmSponsorNoteRestoreButton }
-                        if sponsors { lastfmSponsorLink.padding(.leading, hasPro ? 4 : 0) }
-                    }
+                    try? await Task.sleep(for: .seconds(60))
                 }
             }
-            .fixedSize()
-        }
-        .font(.system(size: 12))
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .task(id: lastfmProQueryID) {
-            while !Task.isCancelled {
-                switch lastfmKeyBadge {
-                case .builtin: mirrorStatus.refreshBuiltinProIfStale()
-                case .own: mirrorStatus.refreshOwnProIfStale(account: lastfmDisplayName, ownKey: lastfmOwnKey)
-                }
-                try? await Task.sleep(for: .seconds(60))
-            }
-        }
-    }
-
-    private var lastfmSubtitleSeparator: some View {
-        Text(verbatim: "·").foregroundStyle(.tertiary)
-    }
-
-    /// 副标题里这把 key 的 Pro 状态:未开通是一段字,已开通是「Pro」小标。
-    @ViewBuilder
-    private func lastfmProStatus(_ badge: LastfmKeyBadge) -> some View {
-        switch badge.pro {
-        case .notPro: Text(L10n.t("未开通 Pro"))
-        case .pro: SettingsProBadge()
-        default: EmptyView()
-        }
-    }
-
-    /// 说明卡被隐藏后唯一能把它找回来的地方:清掉的是 × 写的同一个偏好键(同 `debug/lastfm-sponsor-note?state=shown`)。
-    private var lastfmSponsorNoteRestoreButton: some View {
-        Button {
-            UserDefaults.standard.removeObject(forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)
-        } label: {
-            Image(systemName: "info.circle")
-        }
-        .buttonStyle(.borderless)
-        .foregroundStyle(.secondary)
-        .help(L10n.t("显示 Pro 说明"))
-        .accessibilityLabel(L10n.t("显示 Pro 说明"))
-    }
-
-    /// 副标题整行是次要色,链接要自己带强调色才看得出能点。
-    private var lastfmSponsorLink: some View {
-        Button(L10n.t("赞助")) { openSponsorPage() }
-            .buttonStyle(.link)
-            .foregroundStyle(Color.accentColor)
     }
 
     /// 打开向导前定用哪种 key:内置 key 能用,且用户没有自己的 key、自己的被拒了、或现在的 session 本来就是内置 key 换的。
@@ -3898,5 +3764,75 @@ extension AccountDestination {
         case .discord:
             return L10n.t("向 Discord 好友展示正在收听的歌曲")
         }
+    }
+}
+
+/// Last.fm 页头胶囊下面那行小字:用的哪把 key 和它的 Pro 状态,「内置 API Key · 未开通 Pro  赞助」/「内置 API Key · [Pro]」/
+/// 「个人 API Key · 未开通 Pro」/「个人 API Key · [Pro]」。个人 key 查的是已连接账号自己,没有「赞助」。
+/// 这把 key 被拒时胶囊已报状态(内置的「内置 API Key 未开通 Pro」,个人的「需重新登录」/「需要 Last.fm Pro」),这里不写 Pro 状态;
+/// 内置的被拒时 key 也不写,只留「赞助」。统计、榜单两段顶部有要 Pro 的说明卡时(`LastfmStatsService.keyRejected`)赞助入口在卡上,
+/// 这里不带「赞助」(`LastfmKeyBadge.showsSponsorLink`),什么都不剩时整行不画。一行放不下时 Pro 状态和「赞助」换到第二行,字不截断。
+/// 单独成一个视图:只有它看统计服务,统计数据刷新不牵动整个账号页。见 12 章决策 104、159、174。
+private struct LastfmHeaderKeyLine: View {
+    let badge: LastfmKeyBadge
+    @ObservedObject private var stats = LastfmStatsService.shared
+
+    var body: some View {
+        let showsKey = badge != .builtin(.rejected)
+        let hasPro = badge.pro == .notPro || badge.pro == .pro
+        let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected)
+        if showsKey || hasPro || sponsors {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    if showsKey { key }
+                    if hasPro {
+                        separator
+                        proStatus
+                    }
+                    if sponsors { sponsorLink.padding(.leading, showsKey ? 4 : 0) }
+                }
+                .fixedSize()
+                VStack(spacing: 2) {
+                    if showsKey { key }
+                    if hasPro || sponsors {
+                        HStack(spacing: 4) {
+                            if hasPro { proStatus }
+                            if sponsors { sponsorLink.padding(.leading, hasPro ? 4 : 0) }
+                        }
+                    }
+                }
+                .fixedSize()
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
+    }
+
+    private var key: some View {
+        let isBuiltin: Bool
+        if case .builtin = badge { isBuiltin = true } else { isBuiltin = false }
+        return Text(isBuiltin ? L10n.t("内置 API Key") : L10n.t("个人 API Key"))
+    }
+
+    private var separator: some View {
+        Text(verbatim: "·").foregroundStyle(.tertiary)
+    }
+
+    /// 这把 key 的 Pro 状态:未开通是一段字,已开通是「Pro」小标。
+    @ViewBuilder
+    private var proStatus: some View {
+        switch badge.pro {
+        case .notPro: Text(L10n.t("未开通 Pro"))
+        case .pro: SettingsProBadge()
+        default: EmptyView()
+        }
+    }
+
+    /// 整行是次要色,链接要自己带强调色才看得出能点。
+    private var sponsorLink: some View {
+        Button(L10n.t("赞助")) { openLyrimuseSponsorPage() }
+            .buttonStyle(.link)
+            .foregroundStyle(Color.accentColor)
     }
 }

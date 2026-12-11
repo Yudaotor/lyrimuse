@@ -251,6 +251,7 @@
 "Scrobble 发送失败，%@ 首待重发" = "Scrobble không gửi được, %@ lượt phát chờ gửi lại";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Đã tạm dừng scrobble đến khi API Key tích hợp có Pro";
 "Scrobble 时机" = "Thời điểm Scrobble";
+"Scrobble 照常，内置 API Key 靠赞助开通 Pro 后自动恢复" = "Scrobble vẫn hoạt động bình thường, thống kê sẽ tự hoạt động lại khi API Key tích hợp có Pro nhờ tài trợ";
 "Scrobble 的播放器" = "Trình phát được Scrobble";
 "Scrobble 短于 30 秒的曲目" = "Scrobble bài ngắn hơn 30 giây";
 "Scrobble 规则" = "Quy tắc Scrobble";
@@ -583,7 +584,6 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Áp dụng cho lời bài hát, thông tin phía trên và điều khiển phát; “Tự động” chuyển giữa sáng và tối theo độ sáng của nền";
 "作者" = "Tác giả";
 "你" = "Bạn";
-"你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Cả API Key của bạn lẫn API Key tích hợp đều chưa có Pro nên các tính năng thống kê đang tạm dừng. Scrobble vẫn hoạt động bình thường. Sau khi đăng ký Pro sẽ tự động hoạt động lại";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "API Key của bạn chưa có Pro nên các tính năng thống kê đang tạm dừng. Scrobble vẫn hoạt động bình thường. Sau khi đăng ký Pro sẽ tự động hoạt động lại";
 "你的 API Key 未开通 Pro，订阅后自动换回" = "API Key của bạn chưa có Pro. Sau khi đăng ký sẽ tự động dùng lại";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "API Key của bạn chưa có Pro nên Last.fm đã ngừng nhận. Sau khi đăng ký Pro sẽ tự động hoạt động lại";
@@ -706,7 +706,6 @@
 "内置 API Key" = "API Key tích hợp";
 "内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "API Key tích hợp cần Pro, Scrobble đã tạm dừng";
-"内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "API Key tích hợp chưa có Pro nên các tính năng thống kê đang tạm dừng. Scrobble vẫn hoạt động bình thường. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "API Key tích hợp chưa có Pro nên Last.fm tạm dừng nhận Scrobble. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Nếu tài khoản nhà phát triển của API Key tích hợp chưa có Pro, thống kê, bảng xếp hạng và các tính năng tương tự sẽ tạm dừng. ";
 "内部数据不是有效的 JSON，已取消保存" = "Dữ liệu nội bộ không phải JSON hợp lệ, đã hủy lưu";
@@ -1957,7 +1956,6 @@
 "昨天" = "Hôm qua";
 "显示" = "Hiện";
 "显示 10 首" = "Hiện 10 bài";
-"显示 Pro 说明" = "Hiện ghi chú về Pro";
 "显示/隐藏悬浮歌词" = "Hiện/ẩn Lời nổi";
 "显示/隐藏灵动岛歌词" = "Hiện/ẩn lời trên Notch";
 "显示/隐藏菜单栏歌词" = "Hiện/ẩn lời trên thanh menu";
@@ -2805,6 +2803,7 @@
 "统计更新于 %@" = "Thống kê cập nhật %@";
 "统计来源" = "Nguồn thống kê";
 "统计类功能已暂停，Scrobble 照常" = "Các tính năng thống kê đang tạm dừng, Scrobble vẫn hoạt động bình thường";
+"统计类功能需要 Last.fm Pro" = "Tính năng thống kê cần Last.fm Pro";
 "统计还在计算" = "Thống kê vẫn đang được tính";
 "继续" = "Tiếp tục";
 "继续即表示你已了解" = "Tiếp tục nghĩa là bạn đã đọc";
@@ -3148,7 +3147,6 @@
 "贴顶" = "Sát mép";
 "资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」" = "Phần ×× trong “Đang nghe ××” trên hồ sơ. Discord trên iOS và web không hỗ trợ mục này, vẫn hiện tên trình phát\nKhi chọn tên bài hát hoặc nghệ sĩ ở đây, “Hiện dưới tên của bạn” không thể chọn “Trình phát” nữa";
 "赞助" = "Tài trợ";
-"赞助 Pro 订阅" = "Tài trợ gói Pro";
 "超薄" = "Siêu mỏng";
 "越南 VNG 旗下的音乐平台" = "Nền tảng nhạc của VNG (Việt Nam)";
 "足迹" = "Dấu chân";

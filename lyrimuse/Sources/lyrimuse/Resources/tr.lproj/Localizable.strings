@@ -251,6 +251,7 @@
 "Scrobble 发送失败，%@ 首待重发" = "Skroplama başarısız, %@ dinleme yeniden gönderilmeyi bekliyor";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Skroplama, yerleşik API Key Pro’ya geçene kadar duraklatıldı";
 "Scrobble 时机" = "Skroplama Zamanı";
+"Scrobble 照常，内置 API Key 靠赞助开通 Pro 后自动恢复" = "Skroplama her zamanki gibi çalışıyor, destekler yerleşik API Key’e Pro kazandırınca istatistikler otomatik olarak geri gelir";
 "Scrobble 的播放器" = "Skroplanacak Çalarlar";
 "Scrobble 短于 30 秒的曲目" = "30 Saniyeden Kısa Parçaları Skropla";
 "Scrobble 规则" = "Skroplama Kuralları";
@@ -583,7 +584,6 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Şarkı sözleri, üst bilgi ve oynatma denetimleri için geçerli. “Otomatik”, arka planın parlaklığına göre açık ve koyu arasında geçiş yapar";
 "作者" = "Yazar";
 "你" = "Siz";
-"你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Ne API Key’iniz ne de yerleşik API Key Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "API Key’iniz Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
 "你的 API Key 未开通 Pro，订阅后自动换回" = "API Key’iniz Pro değil. Abone olduktan sonra otomatik olarak ona geri dönülür";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
@@ -706,7 +706,6 @@
 "内置 API Key" = "Yerleşik API Key";
 "内置 API Key 未开通 Pro" = "Yerleşik API Key için Pro gerekli";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "Yerleşik API Key için Pro gerekli, skroplama duraklatıldı";
-"内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "Yerleşik API Key Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "Yerleşik API Key henüz Pro değil, bu yüzden Last.fm skroplama almayı duraklattı. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Yerleşik API Key’in geliştirici hesabında Pro yoksa istatistikler, listeler ve benzeri özellikler duraklatılır. ";
 "内部数据不是有效的 JSON，已取消保存" = "Veri geçerli bir JSON değil, hiçbir şey kaydedilmedi";
@@ -1957,7 +1956,6 @@
 "昨天" = "Dün";
 "显示" = "Göster";
 "显示 10 首" = "10 parça göster";
-"显示 Pro 说明" = "Pro notunu göster";
 "显示/隐藏悬浮歌词" = "Yüzen Sözleri Göster/Gizle";
 "显示/隐藏灵动岛歌词" = "Çentik Sözlerini Göster/Gizle";
 "显示/隐藏菜单栏歌词" = "Menü Çubuğu Sözlerini Göster/Gizle";
@@ -2805,6 +2803,7 @@
 "统计更新于 %@" = "İstatistik güncellemesi: %@";
 "统计来源" = "İstatistik kaynağı";
 "统计类功能已暂停，Scrobble 照常" = "İstatistik özellikleri duraklatıldı, skroplama her zamanki gibi çalışıyor";
+"统计类功能需要 Last.fm Pro" = "İstatistik özellikleri Last.fm Pro gerektirir";
 "统计还在计算" = "İstatistikler hâlâ hesaplanıyor";
 "继续" = "Sürdür";
 "继续即表示你已了解" = "Devam ederseniz şunu okumuş sayılırsınız:";
@@ -3148,7 +3147,6 @@
 "贴顶" = "Kenara Yaslı";
 "资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」" = "Profilinizdeki “×× dinliyor” ifadesindeki ××. iOS ve web’deki Discord bunu yok sayar, çalar adını göstermeye devam eder\nParça adı veya sanatçı seçildiğinde “Adınızın Altında” için “Çalar” seçilemez";
 "赞助" = "Destek Ol";
-"赞助 Pro 订阅" = "Pro Aboneliğine Destek Ol";
 "超薄" = "Ultra İnce";
 "越南 VNG 旗下的音乐平台" = "Vietnamlı VNG şirketine ait müzik hizmeti";
 "足迹" = "Geçmişe Bakış";

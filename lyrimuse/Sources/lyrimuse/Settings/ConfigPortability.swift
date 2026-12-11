@@ -128,8 +128,6 @@ enum ConfigPortability {
         "np:lastfmBuiltinPro",
         // 用个人 key 时已连接账号开没开通 Pro(LastfmMirrorStatusWatcher.ownProDefaultsKey):同上一条。
         "np:lastfmOwnPro",
-        // 已连接页 Pro 与赞助说明点过「隐藏」(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey):这台机器上的提示状态。
-        "np:lastfmSponsorNoteDismissed",
         // 收听里程碑报过哪几档、累计数上次看到多少(ListenMilestoneCenter)—— 跟上面
         // np:unknownPlayerNotices 同一类「这台机器报过没有」。
         "np:listenMilestoneLedger",
@@ -252,6 +250,8 @@ enum ConfigPortability {
         // 「标注读音的语言」的两个一次性标记:新加的语言要不要默认打开,由 np:romanizationScriptsKnown 判。
         "np:romanizationWorldMigrated",
         "np:romanizationScriptsWorldAware",
+        // Last.fm 已连接页 Pro 与赞助说明卡点过「隐藏」:那张卡撤掉了,赞助入口并进统计、榜单的说明卡(12 章决策 174)。
+        "np:lastfmSponsorNoteDismissed",
     ]
 
     /// 改了名的键:旧键 → 新键。启动时旧值搬到新键(新键已有值时以新键为准)、删掉旧键。

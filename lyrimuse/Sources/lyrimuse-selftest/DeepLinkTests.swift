@@ -1384,11 +1384,8 @@ func runDeepLinkTests() {
                     "debug: 核对不了的隔离收听认不出的动作、没带都不认")
         expectEqual(link("lyrimuse://debug/lastfm-own-pro?state=rejected") == nil && link("lyrimuse://debug/lastfm-own-pro") == nil, true,
                     "debug: 个人 key 的 Pro 状态认不出的、没带都不认")
-        expectEqual([link("lyrimuse://debug/lastfm-sponsor-note?state=dismissed"), link("lyrimuse://debug/lastfm-sponsor-note?state=SHOWN")],
-                    [.debug(.lastfmSponsorNote(dismissed: true)), .debug(.lastfmSponsorNote(dismissed: false))],
-                    "debug: 赞助说明当作点过 / 没点过隐藏")
-        expectEqual(link("lyrimuse://debug/lastfm-sponsor-note?state=auto") == nil && link("lyrimuse://debug/lastfm-sponsor-note") == nil, true,
-                    "debug: 赞助说明状态认不出的、没带都不认")
+        expectEqual(link("lyrimuse://debug/lastfm-sponsor-note?state=dismissed") == nil && link("lyrimuse://debug/lastfm-sponsor-note") == nil, true,
+                    "debug: 赞助横幅撤掉了,它的调试深链不再认")
         expectEqual([link("lyrimuse://debug/lastfm-recent-page?page=2"), link("lyrimuse://debug/lastfm-recent-page?page=1")],
                     [.debug(.lastfmRecentPage(page: 2)), .debug(.lastfmRecentPage(page: 1))], "debug: 最近记录翻到第几页")
         expectEqual(link("lyrimuse://debug/lastfm-recent-page?page=0") == nil && link("lyrimuse://debug/lastfm-recent-page?page=x") == nil
@@ -2194,7 +2191,6 @@ func runDeepLinkTests() {
             .debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil)),
             .debug(.lastfmUnverifiable(action: "submit")), .debug(.lastfmUnverifiable(action: "dry-run")),
             .debug(.lastfmUnverifiable(action: "refresh")), .debug(.lastfmUnverifiable(action: "preview-left")),
-            .debug(.lastfmSponsorNote(dismissed: true)), .debug(.lastfmSponsorNote(dismissed: false)),
             .debug(.lastfmRecentPage(page: 1)), .debug(.lastfmRecentPage(page: 37)),
             .debug(.listenBrainzRecentPage(page: 1)), .debug(.listenBrainzRecentPage(page: 812)),
             .debug(.feature(key: "listenbrainz_submit", value: "false")), .debug(.feature(key: "players", value: "[\"music\", \"auto\"]")),

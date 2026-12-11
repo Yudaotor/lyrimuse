@@ -274,7 +274,7 @@ func runOpsDiagnosticsTests() {
             .components(separatedBy: "\n    ]\n").first ?? ""
         let retired = ["np:lastfmOnThisDayCollapsed", "np:lastfmFootprintCollapsed", "np:lastfmHeatmapCollapsed",
                        "np:lastfmHoursCollapsed", "np:lastfmRegionsCollapsed", "np:lastfmRegionsSpan",
-                       "np:debugHUD", "np:menuBarLyricsScroll", "np:notchShowArtwork"]
+                       "np:debugHUD", "np:menuBarLyricsScroll", "np:notchShowArtwork", "np:lastfmSponsorNoteDismissed"]
         expectEqual(retired.filter { !obsolete.contains("\"\($0)\",") }, [],
                     "设置备份(契约): 发布版留下的死键都登记进 obsoleteDefaultsKeys")
     }

@@ -66,12 +66,12 @@ final class LastfmStatsService: ObservableObject {
     private var engineReadBlockSub: AnyCancellable?
 
     /// 被拒的是内置 key:引擎结论里只读请求只走内置 key 且它被拒,或这边被拒的那次请求用的就是内置 key(只读请求的 key 由
-    /// `LastfmAppKeys.readKey` 挑,没填个人 key 或个人 key 被拒时就是内置的)。统计页、最近记录按它选内置 / 个人 key 那条说明。
+    /// `LastfmAppKeys.readKey` 挑,没填个人 key 或个人 key 被拒时就是内置的)。`debug/state` 报它。
     var builtinKeyRejected: Bool {
         (engineReadBlock.blocked && engineReadBlock.builtin) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin && !readsOverridden)
     }
 
-    /// 个人 key 那条说明要写明内置 key 也被拒(换回内置 key 同样读不通)。
+    /// 个人 key 被拒、内置 key 也被拒(换回内置 key 同样读不通)。`debug/state` 报它。
     var builtinAlsoRejected: Bool { keyRejected && !builtinKeyRejected && engineReadBlock.builtinAlsoRejected }
 
     /// 个人 key 被拒、只读请求已改用内置 key,统计照常:统计、榜单两段顶部说一句。引擎结论里是这样(`fallback`,

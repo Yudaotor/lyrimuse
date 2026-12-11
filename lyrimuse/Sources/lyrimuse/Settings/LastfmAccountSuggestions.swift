@@ -233,32 +233,24 @@ struct LastfmKeyRejectedSuggestionRow: View {
     }
 }
 
-/// 只读请求被拒(统计类接口要 key 的所有者订阅 Last.fm Pro)时统计、榜单两段顶部那一条:统计类功能已暂停、Scrobble 照常。
-/// 内置 key 的出路是等它开通或换个人 key,个人 key 的是订阅 Pro;个人 key 被拒时内置 key 也被拒就写明两把都没开通,
-/// 免得用户以为换回内置 key 就能恢复。图标是淡橙圆底的锁(`LastfmProLockIcon`),不是写入被拒那种红色实色块。见 12 章决策 110、115、168。
+/// 只读请求被拒(统计类接口要 key 的所有者订阅 Last.fm Pro)时统计、榜单两段顶部那一张卡:统计类功能要 Pro、Scrobble 照常,
+/// 恢复靠赞助给内置 key 开通 Pro。赞助入口只在这张卡上(这时页头 key 那行不带「赞助」),右边「赞助」是强调色玻璃按钮、
+/// 「了解 Last.fm Pro」普通按钮。哪把 key 被拒都是同一张;个人 key 被拒而内置 key 能读时那处换成 `LastfmReadsUseBuiltinRow`。
+/// 没有内置 key 的构建只剩个人 key,不提赞助,写个人 key 那句。图标是淡橙圆底的锁(`LastfmProLockIcon`),不是写入被拒那种
+/// 红色实色块。见 12 章决策 110、168、174。
 struct LastfmReadsNeedProRow: View {
-    let builtin: Bool
-    var builtinAlsoRejected = false
-
-    /// 说明句,最近记录空着时同一句。
-    static func detail(builtin: Bool, builtinAlsoRejected: Bool) -> String {
-        if builtin { return L10n.t("内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key") }
-        return builtinAlsoRejected ? L10n.t("你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")
-            : L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")
-    }
+    var hasBuiltinKey = LastfmAppKeys.builtin != nil
 
     var body: some View {
-        LastfmSuggestionRowLayout(icon: "lock.fill", tint: .orange,
-                                  title: builtin ? L10n.t("内置 API Key 未开通 Pro") : L10n.t("需要 Last.fm Pro"),
-                                  detail: Self.detail(builtin: builtin, builtinAlsoRejected: builtinAlsoRejected), proLock: true) {
-            if builtin {
-                Button(L10n.t("使用自己的 API Key")) {
-                    AppActions.shared.requestLastfmWizard(editingKeys: true)
-                    AppActions.shared.requestSettings(.account(.lastfm))
-                }
-            } else {
-                Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
+        LastfmSuggestionRowLayout(icon: "lock.fill", tint: .orange, title: L10n.t("统计类功能需要 Last.fm Pro"),
+                                  detail: hasBuiltinKey ? L10n.t("Scrobble 照常，内置 API Key 靠赞助开通 Pro 后自动恢复")
+                                      : L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复"),
+                                  proLock: true) {
+            if hasBuiltinKey {
+                Button(L10n.t("赞助")) { openLyrimuseSponsorPage() }
+                    .settingsProminentGlassButton(tint: .accentColor)
             }
+            Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
         }
     }
 }
@@ -330,6 +322,11 @@ struct LastfmBuiltinKeyRejectedSuggestionRow: View {
 @MainActor
 func openLastfmPro() {
     NSWorkspace.shared.open(URL(string: "https://www.last.fm/pro")!)
+}
+
+/// Lyrimuse 的赞助页(按界面语言)。Last.fm 欢迎卡、页头 key 那行、统计 / 榜单要 Pro 的说明卡共用。
+func openLyrimuseSponsorPage() {
+    NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))
 }
 
 /// Last.fm 跟 Spotify 的连接让 Spotify 重复记或漏记时的那一条建议,按钮点了才改,不替用户改勾选。Last.fm 账号页的「建议」

@@ -521,9 +521,6 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `stateFiles.lastfmMirror.unverifiableDryRun`);`refresh` 重读一次待补数;`preview-left` 把上一次补交结果当作途中读接口
         /// 恢复、剩下的留给自动核对(`leftToCheck`),只改界面内存、不跑引擎。
         case lastfmUnverifiable(action: String)
-        /// 已连接页账号卡下面那段 Pro 与赞助说明当作点过 / 没点过「隐藏」(`debug/lastfm-sponsor-note?state=dismissed|shown`):
-        /// 写本机偏好 `np:lastfmSponsorNoteDismissed`,`shown` 删掉它。
-        case lastfmSponsorNote(dismissed: Bool)
         /// 最近记录翻到第几页,同点翻页条(`debug/lastfm-recent-page?page=2`,≥ 1,超出总页数按最后一页)。设置页、停播页、
         /// 歌词窗口播放记录看的是同一个页码。
         case lastfmRecentPage(page: Int)
@@ -2075,12 +2072,6 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.lastfmOwnPro(pro: nil))
             default: return nil
             }
-        case ("debug", "/lastfm-sponsor-note"):
-            switch value("state")?.lowercased() {
-            case "dismissed": self = .debug(.lastfmSponsorNote(dismissed: true))
-            case "shown": self = .debug(.lastfmSponsorNote(dismissed: false))
-            default: return nil
-            }
         case ("debug", "/lastfm-recent-page"):
             guard let page = value("page").flatMap({ Int($0) }), page >= 1 else { return nil }
             self = .debug(.lastfmRecentPage(page: page))
@@ -3034,9 +3025,6 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lastfmUnverifiable(action):
                 components.path = "/lastfm-unverifiable"
                 components.queryItems = [URLQueryItem(name: "action", value: action)]
-            case let .lastfmSponsorNote(dismissed):
-                components.path = "/lastfm-sponsor-note"
-                components.queryItems = [URLQueryItem(name: "state", value: dismissed ? "dismissed" : "shown")]
             case let .lastfmRecentPage(page):
                 components.path = "/lastfm-recent-page"
                 components.queryItems = [URLQueryItem(name: "page", value: String(page))]

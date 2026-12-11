@@ -299,15 +299,10 @@ public enum LastfmKeyBadge: Equatable, Sendable {
             : .own(pro(rejected: ownRejected, ownReadsRejected ? false : ownPro))
     }
 
-    /// 已连接时账号卡下面那段 Pro 与赞助说明显不显示:构建里有内置 key、用户没点过「隐藏」,且不是「个人 key 已开通 Pro」。
-    /// 内置 key 开没开通、个人 key 被拒或还没问到,都照样显示。见 12 章决策 104。
-    public func showsSponsorNote(hasBuiltinKey: Bool, dismissed: Bool) -> Bool {
-        hasBuiltinKey && !dismissed && self != .own(.pro)
-    }
-
-    /// 账号卡副标题里「显示 Pro 说明」那颗按钮出不出:说明被隐藏了,且没隐藏时本该显示。见 12 章决策 104。
-    public func showsSponsorNoteRestore(hasBuiltinKey: Bool, dismissed: Bool) -> Bool {
-        dismissed && showsSponsorNote(hasBuiltinKey: hasBuiltinKey, dismissed: false)
+    /// 页头 key 那行小字带不带「赞助」:标的是内置 key 且它没开通 Pro(只读被拒或写入 / 登录被拒),统计、榜单两段顶部
+    /// 又没有要 Pro 的说明卡(`statsNeedPro`,赞助入口在卡上)。个人 key 查的是已连接账号自己,不带。见 12 章决策 104、174。
+    public func showsSponsorLink(statsNeedPro: Bool) -> Bool {
+        !statsNeedPro && (self == .builtin(.notPro) || self == .builtin(.rejected))
     }
 
     private static func pro(rejected: Bool, _ pro: Bool?) -> Pro {

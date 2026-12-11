@@ -3889,12 +3889,12 @@ func runSourceContractSurfaceTests() {
                     && sourceBytes(read("LyricsManager/LyricsSearchSheet.swift"), contain: "FeedbackReporter.openLyricsIssue(")
                     && sourceBytes(read("Settings/PlayerPicker.swift"), contain: "FeedbackLinks.playerRequestURL(appVersion: FeedbackReporter.appVersion())"),
                     true, "反馈链接: 「关于」页、菜单栏右键菜单、歌词搜索面板、选播放器弹层都走 FeedbackReporter")
-        let accountSrc = read("AccountLinkingTab.swift")
+        let accountSrc = read("AccountLinkingTab.swift") + read("Settings/LastfmAccountSuggestions.swift")
         expectEqual([sourceBytes(settingsSrc, contain: "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))"),
                      sourceBytes(accountSrc, contain: "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))"),
-                     sourceBytes(accountSrc, contain: "link.link = FeedbackLinks.donatePageURL(language: L10n.current)"),
+                     sourceBytes(read("AccountLinkingTab.swift"), contain: "FeedbackLinks.donatePageURL("),
                      sourceBytes(settingsSrc + accountSrc, contain: "yudaotor.github.io/donate")],
-                    [true, true, true, false], "捐赠链接: 「关于」页和 Last.fm 那几处「赞助」都走 donatePageURL,不再写死不带语言的地址")
+                    [true, true, false, false], "捐赠链接: 「关于」页和 Last.fm 那几处「赞助」都走 donatePageURL(Last.fm 的统一走 openLyrimuseSponsorPage),不再写死不带语言的地址")
         // App 主菜单(显示 Dock 图标时)跟状态栏菜单对齐:「关于」翻到设置关于页、帮助换成反馈问题 / 重新运行引导,系统插的
         // 「发送反馈给 Apple」按 action 移掉,引导和搜索小窗不进「窗口」菜单。这几样退回去都不会编译报错。
         let mainMenuSrc = read("MenuBar/AppMainMenu.swift")
