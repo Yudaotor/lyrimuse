@@ -352677,103 +352677,103 @@
         }
       }
     },
-    "重新同步" : {
+    "重新读取全部收听历史" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neu synchronisieren"
+            "value" : "Gesamten Hörverlauf neu laden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resync"
+            "value" : "Reload Full Listening History"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resincronizar"
+            "value" : "Volver a cargar todo el historial de escucha"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resynchroniser"
+            "value" : "Recharger tout l’historique d’écoute"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फिर से सिंक करें"
+            "value" : "सुनने का पूरा इतिहास फिर से लोड करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Risincronizza"
+            "value" : "Ricarica tutta la cronologia ascolti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "再同期"
+            "value" : "再生履歴をすべて再読み込み"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다시 동기화"
+            "value" : "재생 기록 전체 다시 불러오기"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ressincronizar"
+            "value" : "Recarregar todo o histórico de reproduções"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Синхронизировать заново"
+            "value" : "Заново загрузить всю историю прослушиваний"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เชื่อมข้อมูลใหม่"
+            "value" : "โหลดประวัติการฟังทั้งหมดใหม่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yeniden Eşzamanla"
+            "value" : "Tüm Dinleme Geçmişini Yeniden Yükle"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Синхронізувати знову"
+            "value" : "Повторно завантажити всю історію прослуховувань"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đồng bộ lại"
+            "value" : "Tải lại toàn bộ lịch sử nghe"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新同步"
+            "value" : "重新读取全部收听历史"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新同步"
+            "value" : "重新讀取全部聆聽歷史"
           }
         }
       }

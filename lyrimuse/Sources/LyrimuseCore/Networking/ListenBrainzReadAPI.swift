@@ -9,10 +9,10 @@ public enum ListenBrainzStatsPreview: String, CaseIterable, Sendable {
 }
 
 /// 本机验证用的盖法(`debug/listenbrainz-history?state=…`):收听历史当作正在导出 / 正在逐页读取(`progress` 0…1)/ 导出失败、
-/// 改为逐页读取 / 被限速 / 同步失败 / 已同步。只改 App 内存,不发请求。
+/// 改为逐页读取 / 被限速 / 同步失败 / 已同步 / 后台重建中(手上那份照常用)。只改 App 内存,不发请求。
 public struct ListenBrainzHistoryPreview: Equatable, Sendable {
     public enum State: String, CaseIterable, Sendable {
-        case exporting, paging, done, failed
+        case exporting, paging, done, failed, rebuilding
         case exportFailed = "exportfailed"
         case rateLimited = "ratelimited"
     }

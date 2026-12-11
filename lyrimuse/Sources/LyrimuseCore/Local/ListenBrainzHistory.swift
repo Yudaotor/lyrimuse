@@ -543,6 +543,46 @@ public enum ListenBrainzHistory {
         return (agg, files.count, newest)
     }
 
+    // MARK: - 页头胶囊
+
+    /// 收听历史同步走到哪一步(App `ListenBrainzHistorySync.Phase` 去掉进度说明,下载并进导出)。
+    public enum SyncStage: Equatable, Sendable {
+        case idle
+        case exporting
+        /// 往回翻 listens:第几页 / 大约共几页(nil = 还不知道)。
+        case paging(page: Int, total: Int?)
+        case done
+        case failed
+    }
+
+    /// 设置 ListenBrainz 页页头的收听历史胶囊报什么。
+    public enum HeaderStatus: Equatable, Sendable {
+        case exporting
+        /// `fellBack`:导出失败后改成的逐页读取。
+        case paging(page: Int, total: Int?, fellBack: Bool)
+        /// 还没建成、这一轮还没开始导出或翻页。
+        case starting
+        /// 后台自动重建,手上那份照常用。
+        case rebuilding
+        case rateLimited
+        /// 带「重试」。
+        case failed
+    }
+
+    /// 页头胶囊:同步好了(建成、没在重建、没失败、没被限速)给 nil,页头不出现;首次同步、旧格式升级、重建、被限速、失败各报一种。
+    /// 被限速排最前(停着等的时候不管走到哪一步都报它),重建只在手上已有一份时报(没有就是首次同步那几种)。见 12 章决策 176。
+    public static func headerStatus(stage: SyncStage, ready: Bool, rebuilding: Bool, rateLimited: Bool,
+                                    exportFellBack: Bool) -> HeaderStatus? {
+        if rateLimited { return .rateLimited }
+        if rebuilding, ready { return .rebuilding }
+        switch stage {
+        case .exporting: return .exporting
+        case let .paging(page, total): return .paging(page: page, total: total, fellBack: exportFellBack)
+        case .failed: return .failed
+        case .idle, .done: return ready ? nil : .starting
+        }
+    }
+
     // MARK: - 导出任务
 
     /// 导出任务的状态(`/1/export/` 各接口回的 `status`)。

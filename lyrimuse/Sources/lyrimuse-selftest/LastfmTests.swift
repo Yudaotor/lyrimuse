@@ -4107,12 +4107,12 @@ func runLastfmTests() {
                     && !sourceHas(sourceBody("private var lastfmWelcomeContent: some View", in: tab), "accountIconBadge("), true,
                     "Last.fm 页头(契约): 连着时没有「账号信息」卡,开关在页头第一排「断开…」后面(用户名、主页、key、断开在胶囊那一块);没连时卡里是欢迎内容,不再画一遍图标")
         // 待补交在页头第一排下面,胶囊出现时外层条件也成立,浮层开着时胶囊不重建、不被关掉(12 章决策 167)。
-        expectEqual(sourceHas(sourceBody("private func accountHeaderControlsBlock<Pending: View>(", in: tab),
-                              "if pending || !notes.isEmpty { VStack(spacing: 6) { if pending { items() }")
+        expectEqual(sourceHas(sourceBody("private struct AccountHeaderControlsBlock<Items: View>: View {", in: tab),
+                              "if pending || !notes.isEmpty { VStack(spacing: 6) { if pending { items }")
                     && sourceHas(sourceBody("private var lastfmPendingControls: some View", in: tab),
                                  ".popover(isPresented: $backfill.listPresented, arrowEdge: .bottom) { LastfmBackfillListView(service: backfill) }")
                     && sourceHas(sourceBody("static func lastfmPendingShowsInHeader(", in: tab), "listOpen || running || eligible > 0")
-                    && sourceHas(headerControls, "let pendingShown = Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil, listOpen: backfill.listPresented) accountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) { lastfmPendingControls }")
+                    && sourceHas(headerControls, "let pendingShown = Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil, listOpen: backfill.listPresented) AccountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) { lastfmPendingControls }")
                     && sourceHas(sourceBody("private struct LastfmBackfillListView: View {", in: tab), #"if service.pending?.items.isEmpty ?? true { Text(L10n.t("无待补交的收听"))"#), true,
                     "Last.fm 页头(契约): 待补交胶囊点开是清单浮层,浮层开着时胶囊不收起、删空停在空状态")
         let headerStatus = sourceBody("private var accountHeaderStatus: some View", in: tab)

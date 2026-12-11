@@ -821,7 +821,7 @@ public enum SettingsSearchCatalog {
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "最近记录",
                 kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放", "第 N 次", "喜欢", "删除", "翻页", "收起"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "收听历史",
-                kw: ["ListenBrainz", "第 N 次", "收听次数", "同步", "导出", "重新同步"]),
+                kw: ["ListenBrainz", "第 N 次", "收听次数", "同步", "导出", "重新同步", "重新读取", "右键"]),
         account("listenBrainz", path: ["ListenBrainz", "榜单"], sectionValue: "chart", "收听最多",
                 kw: ["ListenBrainz", "榜单", "排行", "Top", "歌曲", "专辑", "歌手", "排名变化"]),
         account("listenBrainz", path: ["ListenBrainz", "足迹"], sectionValue: "footprint", "收听足迹",

@@ -463,8 +463,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// ListenBrainz 页最近记录当前这页第 `index` 行(0 起)走右键「删除这条收听…」(`debug/listenbrainz-delete?index=2`,弹确认框);
         /// `confirm=1` 当作在确认框里点了「删除」,真发删除请求,只在 `listenbrainz-server` 换上本机假服务器时才认。
         case listenBrainzDelete(index: Int, confirm: Bool)
-        /// ListenBrainz 收听历史当作正在导出 / 正在逐页读取(`progress` 0…1)/ 导出失败、改为逐页读取 / 被限速 / 同步失败 / 已同步
-        /// (`debug/listenbrainz-history?state=exporting|paging&progress=0.4|exportfailed|ratelimited|failed|done`,`auto` = 交还,nil)。
+        /// ListenBrainz 收听历史当作正在导出 / 正在逐页读取(`progress` 0…1)/ 导出失败、改为逐页读取 / 被限速 / 同步失败 / 已同步 /
+        /// 后台重建中(`debug/listenbrainz-history?state=exporting|paging&progress=0.4|exportfailed|ratelimited|failed|done|rebuilding`,
+        /// `auto` = 交还,nil)。
         /// 只改 App 内存,不发请求。见 `ListenBrainzHistoryPreview`。
         case listenBrainzHistory(ListenBrainzHistoryPreview?)
         /// App 这一侧的 ListenBrainz 请求(统计、收听历史、喜欢)改发本机假服务器(`debug/listenbrainz-server?root=http://127.0.0.1:8765

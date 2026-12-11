@@ -168,6 +168,25 @@ final class ListenBrainzHistorySync: ObservableObject {
         return nil
     }
 
+    /// 设置 ListenBrainz 页页头的收听历史胶囊;同步好了是 nil,页头不出现(`ListenBrainzHistory.headerStatus`)。
+    var headerStatus: ListenBrainzHistory.HeaderStatus? {
+        let stage: ListenBrainzHistory.SyncStage
+        switch phase {
+        case .idle: stage = .idle
+        case .exporting, .downloading: stage = .exporting
+        case let .paging(page, total): stage = .paging(page: page, total: total)
+        case .done: stage = .done
+        case .failed: stage = .failed
+        }
+        return ListenBrainzHistory.headerStatus(stage: stage, ready: ready, rebuilding: rebuilding,
+                                                rateLimited: rateLimitedUntil != nil, exportFellBack: exportFellBack)
+    }
+
+    /// 统计卡右键「重新读取全部收听历史」能不能点:建成了、没有同步在跑(`resync` 同一个条件)。
+    var canResync: Bool {
+        ready && debugPreview == nil && syncTask == nil && owner.endpoint != nil
+    }
+
     // MARK: - 账号
 
     /// 账号变了(连上、断开、换人、切到假服务器):清空,有账号就读盘上那份。
@@ -876,6 +895,9 @@ final class ListenBrainzHistorySync: ObservableObject {
         case .failed:
             phase = .failed
             ready = false
+        case .rebuilding:
+            phase = .paging(page: 5, total: 14)
+            rebuilding = ready
         case .done:
             phase = .done
             if stored == nil { ready = !dailyCounts.isEmpty }

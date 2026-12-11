@@ -6618,8 +6618,8 @@ func runSourceContractIdentityTests() {
                                   "if let result = backfillRunResultText() { return result }")
                         && sourceHas(sourceBody("private var lastfmHeaderNotes: [String]", in: tab), "[lastfmScrobbleNote, backfillStatusLine()].compactMap { $0 }")
                         && sourceHas(sourceBody("private var accountHeaderControls: some View", in: tab),
-                                     "accountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) { lastfmPendingControls }")
-                        && sourceHas(sourceBody("private func accountHeaderControlsBlock<Pending: View>(", in: tab), "if pending || !notes.isEmpty {"), true,
+                                     "AccountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) { lastfmPendingControls }")
+                        && sourceHas(sourceBody("private struct AccountHeaderControlsBlock<Items: View>: View {", in: tab), "if pending || !notes.isEmpty {"), true,
                         "补提交反馈: 结果那句在页头小字里,不随待补交胶囊收起(补干净了胶囊没了,结果还在)")
             expectEqual(svc.contains("var lastRunFailed"), true,
                         "补提交反馈: lastRunFailed 还在 —— 没它「跑了但失败」跟「还没跑过」是同一个状态")

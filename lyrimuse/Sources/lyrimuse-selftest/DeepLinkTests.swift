@@ -1186,12 +1186,14 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/listenbrainz-history?state=paging"),
                      link("lyrimuse://debug/listenbrainz-history?state=ExportFailed"),
                      link("lyrimuse://debug/listenbrainz-history?state=ratelimited"), link("lyrimuse://debug/listenbrainz-history?state=failed"),
-                     link("lyrimuse://debug/listenbrainz-history?state=done"), link("lyrimuse://debug/listenbrainz-history?state=auto")],
+                     link("lyrimuse://debug/listenbrainz-history?state=done"), link("lyrimuse://debug/listenbrainz-history?state=auto"),
+                     link("lyrimuse://debug/listenbrainz-history?state=rebuilding")],
                     [.debug(.listenBrainzHistory(.init(state: .exporting))), .debug(.listenBrainzHistory(.init(state: .paging, progress: 0.25))),
                      .debug(.listenBrainzHistory(.init(state: .paging, progress: 0.4))), .debug(.listenBrainzHistory(.init(state: .exportFailed))),
                      .debug(.listenBrainzHistory(.init(state: .rateLimited))), .debug(.listenBrainzHistory(.init(state: .failed))),
-                     .debug(.listenBrainzHistory(.init(state: .done))), .debug(.listenBrainzHistory(nil))],
-                    "debug: ListenBrainz 收听历史当作导出中 / 翻页中(带进度)/ 导出失败改翻页 / 限速 / 失败 / 已同步 / 交还")
+                     .debug(.listenBrainzHistory(.init(state: .done))), .debug(.listenBrainzHistory(nil)),
+                     .debug(.listenBrainzHistory(.init(state: .rebuilding)))],
+                    "debug: ListenBrainz 收听历史当作导出中 / 翻页中(带进度)/ 导出失败改翻页 / 限速 / 失败 / 已同步 / 交还 / 重建中")
         expectEqual(link("lyrimuse://debug/listenbrainz-history?state=paging&progress=1.5") == nil
                     && link("lyrimuse://debug/listenbrainz-history?state=syncing") == nil, true,
                     "debug: ListenBrainz 收听历史进度越界、状态认不出不认")
@@ -2175,6 +2177,7 @@ func runDeepLinkTests() {
             .debug(.listenBrainzDelete(index: 3, confirm: false)), .debug(.listenBrainzDelete(index: 0, confirm: true)),
             .debug(.listenBrainzHistory(.init(state: .paging, progress: 0.25))), .debug(.listenBrainzHistory(.init(state: .exportFailed))),
             .debug(.listenBrainzHistory(.init(state: .done))), .debug(.listenBrainzHistory(nil)),
+            .debug(.listenBrainzHistory(.init(state: .rebuilding))),
             .debug(.listenBrainzServer(root: "http://127.0.0.1:8765", user: "fake", token: "t")), .debug(.listenBrainzServer(root: nil)),
             .debug(.lastfmServer(root: "http://127.0.0.1:8766/2.0/", user: "fake")), .debug(.lastfmServer(root: nil)),
             .debug(.listenSync(direction: .lastfmToListenBrainz, action: .count)), .debug(.listenSync(direction: .listenBrainzToLastfm, action: .list(true))),

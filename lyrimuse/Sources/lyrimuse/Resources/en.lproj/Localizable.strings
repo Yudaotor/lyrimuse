@@ -3515,7 +3515,6 @@
 "重新匹配整个歌词库已完成" = "Library Re-Match Finished";
 "重新匹配整个歌词库已暂停" = "Library Re-Match Paused";
 "重新匹配整个歌词库？" = "Re-match the whole lyrics library?";
-"重新同步" = "Resync";
 "重新打开授权页面" = "Reopen Authorization Page";
 "重新授权" = "Reauthorize";
 "重新搜索" = "Search Again";
@@ -3527,6 +3526,7 @@
 "重新自动匹配" = "Auto re-match";
 "重新自动匹配选中的 %@ 首" = "Auto Re-Match %@ Selected";
 "重新请求" = "Ask Again";
+"重新读取全部收听历史" = "Reload Full Listening History";
 "重新运行引导…" = "Run Setup Guide Again…";
 "重新连接" = "Reconnect";
 "重新连接…" = "Reconnect…";

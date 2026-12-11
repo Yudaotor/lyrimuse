@@ -3515,7 +3515,6 @@
 "重新匹配整个歌词库已完成" = "Bibliothek neu zugeordnet";
 "重新匹配整个歌词库已暂停" = "Neuzuordnung der Bibliothek pausiert";
 "重新匹配整个歌词库？" = "Gesamte Liedtext-Bibliothek neu zuordnen?";
-"重新同步" = "Neu synchronisieren";
 "重新打开授权页面" = "Autorisierungsseite erneut öffnen";
 "重新授权" = "Erneut autorisieren";
 "重新搜索" = "Erneut suchen";
@@ -3527,6 +3526,7 @@
 "重新自动匹配" = "Automatisch neu zuordnen";
 "重新自动匹配选中的 %@ 首" = "Auswahl neu zuordnen (%@)";
 "重新请求" = "Erneut anfragen";
+"重新读取全部收听历史" = "Gesamten Hörverlauf neu laden";
 "重新运行引导…" = "Einrichtung erneut ausführen …";
 "重新连接" = "Neu verbinden";
 "重新连接…" = "Erneut verbinden …";

@@ -2,8 +2,9 @@ import AppKit
 import LyrimuseCore
 import SwiftUI
 
-/// 设置 ListenBrainz 页连接卡下面的分段内容:「统计」(统计卡今天 / 近 7 天 / 累计 + 最近记录,带正在播放、封面、「第 N 次」、每行的心,
-/// 行的点开、悬停、连播折组、相对时间和右键菜单同 Last.fm 页;收听历史的同步状态)、「榜单」「足迹」(跟 Last.fm 页同一份视图 `ListeningChartCard` / `ListeningFootprintView`)和「规则」(这里不画,规则卡由 `AccountLinkingTab` 画)。
+/// 设置 ListenBrainz 页连接卡下面的分段内容:「统计」(统计卡今天 / 近 7 天 / 累计,右键重新读取收听历史 + 最近记录,带正在播放、封面、
+/// 「第 N 次」、每行的心,行的点开、悬停、连播折组、相对时间和右键菜单同 Last.fm 页;收听历史的同步状态在页头胶囊,
+/// `ListenBrainzHistoryHeaderPill`)、「榜单」「足迹」(跟 Last.fm 页同一份视图 `ListeningChartCard` / `ListeningFootprintView`)和「规则」(这里不画,规则卡由 `AccountLinkingTab` 画)。
 /// 数据只读 `ListenBrainzStatsService` / `ListenBrainzLoveModel`,不受「统计来源」偏好影响(详情页各看各的)。
 /// 这个视图在连着时常驻挂载(切段只换 `selected`),热力图年份、歌手展开这些界面状态切段不丢。见 12 章决策 126、127、128。
 struct ListenBrainzStatsSection: View {
@@ -56,14 +57,13 @@ struct ListenBrainzStatsSection: View {
         switch selected {
         case .stats:
             statsCard
+                .task(id: stats.user ?? "") { history.ensureSynced(force: false) }
             recentCard
                 .settingsPolling(every: 60, runsOnAppear: true) { stats.refreshBaseline() }
                 // 本机缓存自己会变(引擎补上链接、封面):输入没变时只是一次比较。
                 .settingsPolling(every: 10) { stats.refreshAppLinks() }
                 .modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible && !recentCollapsed))
                 .modifier(DeleteListenAlerts(stats: stats))
-            historyCard
-                .task(id: stats.user ?? "") { history.ensureSynced(force: false) }
         case .chart:
             ListeningChartCard(stats: stats, keys: .listenBrainz, expandedArtist: $expandedArtist, artistShowsTen: $artistShowsTen)
                 .background { LastfmGlassGlow() }
@@ -86,6 +86,7 @@ struct ListenBrainzStatsSection: View {
 
     // MARK: - 三个数
 
+    /// 右键「重新读取全部收听历史」(丢掉本机汇总从头再建,同首次全量,会走导出);同步状态在页头胶囊。见 12 章决策 176。
     private var statsCard: some View {
         SettingsCard(cornerRadius: 18) {
             HStack(spacing: 0) {
@@ -108,6 +109,11 @@ struct ListenBrainzStatsSection: View {
                 .padding(.vertical, 10)
             }
         }
+        .contextMenu {
+            Button(L10n.t("重新读取全部收听历史")) { history.resync() }
+                .disabled(!history.canResync)
+        }
+        .settingsSearchHighlight(title: L10n.t("收听历史"))
     }
 
     private func statCell(_ text: String?, label: String) -> some View {
@@ -298,60 +304,6 @@ struct ListenBrainzStatsSection: View {
                 .alert(L10n.t("删除失败，请重试"), isPresented: $stats.deleteFailed) {
                     Button(L10n.t("好"), role: .cancel) {}
                 }
-        }
-    }
-
-    // MARK: - 收听历史
-
-    /// 同步状态;建成之后热力图、收听时段在「足迹」段。
-    private var historyCard: some View {
-        SettingsCard(cornerRadius: 18) {
-            SettingsRow(icon: "clock.arrow.circlepath", title: L10n.t("收听历史"), subtitle: historySubtitle) {
-                historyTrailing
-            }
-        }
-    }
-
-    private var historySubtitle: String {
-        if history.rateLimitedUntil != nil { return L10n.t("请求过多，稍后将自动重试") }
-        if history.rebuilding, history.ready {
-            return String(format: L10n.plural("已同步 %@ 次收听", count: history.listenCount), history.listenCount.formatted())
-                + " · " + L10n.t("正在补入 ListenBrainz 上新增的收听")
-        }
-        switch history.phase {
-        case .exporting, .downloading: return L10n.t("正在导出收听历史")
-        case .paging(let page, let total):
-            let progress = total.map { String(format: L10n.t("首次同步历史中（%1$@/%2$@ 页）"), "\(page)", "\(max($0, page))") }
-                ?? L10n.t("正在同步历史")
-            return history.exportFellBack ? L10n.t("导出失败，改为逐页读取") + " · " + progress : progress
-        case .failed: return L10n.t("同步失败")
-        case .done, .idle:
-            if history.ready {
-                return String(format: L10n.plural("已同步 %@ 次收听", count: history.listenCount), history.listenCount.formatted())
-            }
-            return L10n.t("正在同步…")
-        }
-    }
-
-    @ViewBuilder private var historyTrailing: some View {
-        switch history.phase {
-        case .exporting, .downloading, .paging:
-            ProgressView().controlSize(.small)
-        case .failed:
-            Button(L10n.t("重试")) { history.ensureSynced(force: true) }
-                .controlSize(.small)
-                .buttonBorderShape(.capsule)
-                .settingsGlassButtons()
-        case .done, .idle:
-            if history.ready {
-                Button(L10n.t("重新同步")) { history.resync() }
-                    .controlSize(.small)
-                    .buttonBorderShape(.capsule)
-                    .settingsGlassButtons()
-                    .disabled(history.debugPreview != nil)
-            } else {
-                ProgressView().controlSize(.small)
-            }
         }
     }
 

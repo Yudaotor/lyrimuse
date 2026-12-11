@@ -537,6 +537,64 @@ func runListenBrainzHistoryTests() {
         expectEqual(Set(caseOnly.variants.map(\.id)).count, 2, "合并明细: 只差大小写的两种写法是两条,id 不撞")
     }
 
+    // ---- 页头收听历史胶囊:同步好了不出现,首次同步 / 重建 / 限速 / 失败各报一种(12 章决策 176) ----
+    do {
+        func status(_ stage: H.SyncStage, ready: Bool = false, rebuilding: Bool = false, limited: Bool = false,
+                    fellBack: Bool = false) -> H.HeaderStatus? {
+            H.headerStatus(stage: stage, ready: ready, rebuilding: rebuilding, rateLimited: limited, exportFellBack: fellBack)
+        }
+        expectEqual([status(.done, ready: true), status(.idle, ready: true)], [nil, nil],
+                    "页头胶囊: 建成了、没在重建、没失败、没被限速时不出现")
+        expectEqual([status(.exporting), status(.paging(page: 3, total: 14)), status(.paging(page: 3, total: 14), fellBack: true),
+                     status(.paging(page: 1, total: nil)), status(.idle), status(.done), status(.failed)],
+                    [.exporting, .paging(page: 3, total: 14, fellBack: false), .paging(page: 3, total: 14, fellBack: true),
+                     .paging(page: 1, total: nil, fellBack: false), .starting, .starting, .failed],
+                    "页头胶囊: 首次同步导出中 / 逐页读取(带页数、导出失败改逐页)/ 还没开始 / 失败")
+        expectEqual([status(.paging(page: 5, total: 14), ready: true, rebuilding: true), status(.exporting, ready: true, rebuilding: true),
+                     status(.done, ready: true, rebuilding: true), status(.exporting, rebuilding: true)],
+                    [.rebuilding, .rebuilding, .rebuilding, .exporting],
+                    "页头胶囊: 手上有一份时后台重建报正在补入,不管走到导出还是翻页;没有那份时按首次同步报")
+        expectEqual([status(.paging(page: 6, total: 14), limited: true), status(.done, ready: true, limited: true),
+                     status(.paging(page: 2, total: 9), ready: true, rebuilding: true, limited: true)],
+                    [.rateLimited, .rateLimited, .rateLimited],
+                    "页头胶囊: 被限速排最前,建成后尾段被限速也报")
+        expectEqual(status(.paging(page: 4, total: 9), ready: true), .paging(page: 4, total: 9, fellBack: false),
+                    "页头胶囊: 旧格式升级时手上那份照用,页头照报逐页读取的进度")
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ rel: String) -> String {
+            strippingCommentLines((try? String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)) ?? "")
+        }
+        let tab = code("lyrimuse/AccountLinkingTab.swift")
+        let section = code("lyrimuse/ListenBrainzStatsSection.swift")
+        let sync = code("lyrimuse/Settings/ListenBrainzHistorySync.swift")
+        let controls = sourceBody("private struct ListenBrainzHeaderControls<Pending: View>: View {", in: tab)
+        let pill = sourceBody("private struct ListenBrainzHistoryHeaderPill: View {", in: tab)
+        expectEqual(sourceHas(controls, "@ObservedObject var history: ListenBrainzHistorySync")
+                    && sourceHas(controls, "let status = history.headerStatus AccountHeaderControlsBlock(pending: pending || status != nil, notes: notes) { AccountHeaderWrapRow(spacing: 8, lineSpacing: 6) { if pending { pendingItems } if let status { ListenBrainzHistoryHeaderPill(status: status) { history.ensureSynced(force: true) } } } }")
+                    && !sourceBytes(sourceBody("struct AccountLinkingTab: View {", in: tab), contain: "@ObservedObject private var history"), true,
+                    "页头胶囊: 跟待补交同一排、待补交在前(放不下时收听历史折到下一行),自己观察收听历史、整页不跟着刷新")
+        expectEqual(sourceHas(pill, #"case .exporting: return L10n.t("正在导出收听历史")"#)
+                    && sourceHas(pill, #"let progress = total.map { String(format: L10n.t("首次同步历史中（%1$@/%2$@ 页）"), "\(page)", "\(max($0, page))") } ?? L10n.t("正在同步历史")"#)
+                    && sourceHas(pill, #"return fellBack ? L10n.t("导出失败，改为逐页读取") + " · " + progress : progress"#)
+                    && sourceHas(pill, #"case .starting: return L10n.t("收听历史") + " · " + L10n.t("正在同步…")"#)
+                    && sourceHas(pill, #"case .rateLimited: return L10n.t("收听历史") + " · " + L10n.t("请求过多，稍后将自动重试")"#)
+                    && sourceHas(pill, #"case .failed: return L10n.t("收听历史") + " · " + L10n.t("同步失败")"#)
+                    && sourceHas(pill, #"if status == .failed { Button(L10n.t("重试"), action: retry)"#)
+                    && sourceHas(pill, "default: ProgressView().controlSize(.mini)"), true,
+                    "页头胶囊: 各状态的字沿用原来收听历史卡那几句,进行中转圈,失败带「重试」")
+        expectEqual(!sourceBytes(section, contain: "historyCard") && !sourceBytes(section, contain: "historySubtitle")
+                    && sourceHas(sourceBody("private var statsCard: some View {", in: section),
+                                 #".contextMenu { Button(L10n.t("重新读取全部收听历史")) { history.resync() } .disabled(!history.canResync) } .settingsSearchHighlight(title: L10n.t("收听历史"))"#)
+                    && sourceHas(section, #"statsCard .task(id: stats.user ?? "") { history.ensureSynced(force: false) }"#)
+                    && sourceHas(sync, "var canResync: Bool { ready && debugPreview == nil && syncTask == nil && owner.endpoint != nil }"), true,
+                    "统计段: 没有收听历史卡;统计卡右键重新读取全部收听历史(同步在跑时不能点),设置搜索「收听历史」落在统计卡;进「统计」段照旧起同步")
+        expectEqual(sourceHas(sourceBody("var headerStatus: ListenBrainzHistory.HeaderStatus? {", in: sync),
+                              "case .exporting, .downloading: stage = .exporting")
+                    && sourceHas(sourceBody("func setDebugPreview(", in: sync), "case .rebuilding: phase = .paging(page: 5, total: 14) rebuilding = ready"), true,
+                    "页头胶囊: 下载并进导出;调试深链能造出重建中(手上有一份时)")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -631,8 +689,8 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(sync, "if mode == .rebuild { watch.finished(succeeded: true) }")
                     && sourceHas(sourceBody("private func finishTail(", in: sync),
                                  "if settling { watch.settleResidual(localCount: next.settled.merged(with: next.tail).count, heldDeletes: heldDeleteCount) }")
-                    && sourceHas(code("lyrimuse/ListenBrainzStatsSection.swift"), #"+ " · " + L10n.t("正在补入 ListenBrainz 上新增的收听")"#), true,
-                    "接线: 自动重建没成照用手上那份;建成后第一次尾段数完记下剩下的差;重建时历史卡照常显示次数")
+                    && sourceHas(code("lyrimuse/AccountLinkingTab.swift"), #"case .rebuilding: return L10n.t("正在补入 ListenBrainz 上新增的收听")"#), true,
+                    "接线: 自动重建没成照用手上那份;建成后第一次尾段数完记下剩下的差;重建时页头胶囊报正在补入")
         expectEqual(sourceHas(code("lyrimuse/Settings/ListenBrainzBackfillService.swift"),
                               "ListenBrainzStatsService.shared.history.rescan(from: out.oldest, to: out.newest)")
                     && sourceHas(sourceBody("func rescan(from: Int64, to: Int64) {", in: sync), "let hi = min(to, s.settledThrough)")

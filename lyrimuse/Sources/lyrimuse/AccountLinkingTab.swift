@@ -1470,8 +1470,8 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 页头最下面:待补交一颗胶囊加「补交」,下面是说明小字(提交开关的那句、补交结果)。ListenBrainz 连着、没在改 Token 时,
-    /// Last.fm 连着时才有;两样都没有时整块不出现,不留空白。
+    /// 页头最下面:待补交一颗胶囊加「补交」(ListenBrainz 同一排再加收听历史胶囊,`ListenBrainzHeaderControls`),下面是说明小字
+    /// (提交开关的那句、补交结果)。ListenBrainz 连着、没在改 Token 时,Last.fm 连着时才有;都没有时整块不出现,不留空白。
     @ViewBuilder
     private var accountHeaderControls: some View {
         switch destination {
@@ -1479,7 +1479,7 @@ struct AccountLinkingTab: View {
             if !listenBrainzSavedToken.isEmpty, !listenBrainzFieldOpen {
                 let shown = lbBackfill.shown
                 let pendingShown = Self.listenBrainzBackfillShowsInHeader(shown, listOpen: lbBackfill.listPresented)
-                accountHeaderControlsBlock(pending: pendingShown,
+                ListenBrainzHeaderControls(history: ListenBrainzStatsService.shared.history, pending: pendingShown,
                                            notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 }) {
                     listenBrainzPendingControls(shown)
                 }
@@ -1488,7 +1488,7 @@ struct AccountLinkingTab: View {
             if lastfmConnected {
                 let pendingShown = Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil,
                                                                    listOpen: backfill.listPresented)
-                accountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) {
+                AccountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) {
                     lastfmPendingControls
                 }
                 if (backfill.pending?.unverifiable ?? 0) > 0 {
@@ -1497,29 +1497,6 @@ struct AccountLinkingTab: View {
             }
         default:
             EmptyView()
-        }
-    }
-
-    /// 待补交胶囊一行居中,说明小字一句一行。`pending` 为真时胶囊一直在同一个位置(外层条件也为真),浮层开着时
-    /// 胶囊不重建、浮层不被关掉(12 章决策 167)。
-    @ViewBuilder
-    private func accountHeaderControlsBlock<Pending: View>(pending: Bool, notes: [String],
-                                                           @ViewBuilder items: () -> Pending) -> some View {
-        if pending || !notes.isEmpty {
-            VStack(spacing: 6) {
-                if pending {
-                    items()
-                }
-                ForEach(notes, id: \.self) { note in
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 420)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.top, 2)
         }
     }
 
@@ -3434,7 +3411,126 @@ struct AccountLinkingTab: View {
     }
 }
 
-/// 页头第一排(胶囊、账号动作、提交开关):按顺序往一行里排,排不下的从那一项起折到下一行,每行居中、行内各项竖直居中。
+/// 页头最下面那一块:胶囊那一排居中(待补交和旁边的按钮,ListenBrainz 再加收听历史胶囊),说明小字一句一行。`pending` 为真时
+/// 那一排一直在同一个位置(外层条件也为真),浮层开着时待补交胶囊不重建、浮层不被关掉(12 章决策 167)。
+private struct AccountHeaderControlsBlock<Items: View>: View {
+    let pending: Bool
+    let notes: [String]
+    let items: Items
+
+    init(pending: Bool, notes: [String], @ViewBuilder items: () -> Items) {
+        self.pending = pending
+        self.notes = notes
+        self.items = items()
+    }
+
+    var body: some View {
+        if pending || !notes.isEmpty {
+            VStack(spacing: 6) {
+                if pending {
+                    items
+                }
+                ForEach(notes, id: \.self) { note in
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 420)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+}
+
+/// ListenBrainz 页头最下面那一块:待补交胶囊在前、收听历史胶囊在后同一排,放不下时收听历史折到下一行(`AccountHeaderWrapRow`),
+/// 待补交胶囊不挪位置。自己观察收听历史,整页不跟着它刷新。同步好了没有收听历史胶囊(12 章决策 176)。
+private struct ListenBrainzHeaderControls<Pending: View>: View {
+    @ObservedObject var history: ListenBrainzHistorySync
+    let pending: Bool
+    let notes: [String]
+    let pendingItems: Pending
+
+    init(history: ListenBrainzHistorySync, pending: Bool, notes: [String], @ViewBuilder pendingItems: () -> Pending) {
+        self.history = history
+        self.pending = pending
+        self.notes = notes
+        self.pendingItems = pendingItems()
+    }
+
+    var body: some View {
+        let status = history.headerStatus
+        AccountHeaderControlsBlock(pending: pending || status != nil, notes: notes) {
+            AccountHeaderWrapRow(spacing: 8, lineSpacing: 6) {
+                if pending {
+                    pendingItems
+                }
+                if let status {
+                    ListenBrainzHistoryHeaderPill(status: status) { history.ensureSynced(force: true) }
+                }
+            }
+        }
+    }
+}
+
+/// 页头的收听历史胶囊:转圈和状态(被限速时是沙漏、失败时是叹号),失败时旁边「重试」。字本身没说是收听历史的那几种前面加「收听历史 · 」。
+private struct ListenBrainzHistoryHeaderPill: View {
+    let status: ListenBrainzHistory.HeaderStatus
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 5) {
+                switch status {
+                case .failed:
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                case .rateLimited:
+                    Image(systemName: "hourglass")
+                        .foregroundStyle(.orange)
+                default:
+                    ProgressView().controlSize(.mini)
+                }
+                Text(Self.text(status))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.system(size: 12))
+            .padding(.vertical, 5)
+            .padding(.horizontal, 12)
+            .settingsCardBackground(cornerRadius: 15)
+            .help(L10n.t("收听历史"))
+            if status == .failed {
+                Button(L10n.t("重试"), action: retry)
+                    .accountHeaderPendingStyle()
+            }
+        }
+    }
+
+    static func text(_ status: ListenBrainzHistory.HeaderStatus) -> String {
+        switch status {
+        case .exporting:
+            return L10n.t("正在导出收听历史")
+        case let .paging(page, total, fellBack):
+            let progress = total.map { String(format: L10n.t("首次同步历史中（%1$@/%2$@ 页）"), "\(page)", "\(max($0, page))") }
+                ?? L10n.t("正在同步历史")
+            return fellBack ? L10n.t("导出失败，改为逐页读取") + " · " + progress : progress
+        case .starting:
+            return L10n.t("收听历史") + " · " + L10n.t("正在同步…")
+        case .rebuilding:
+            return L10n.t("正在补入 ListenBrainz 上新增的收听")
+        case .rateLimited:
+            return L10n.t("收听历史") + " · " + L10n.t("请求过多，稍后将自动重试")
+        case .failed:
+            return L10n.t("收听历史") + " · " + L10n.t("同步失败")
+        }
+    }
+}
+
+/// 页头第一排(胶囊、账号动作、提交开关)和 ListenBrainz 待补交、收听历史那一排:按顺序往一行里排,排不下的从那一项起折到下一行,
+/// 每行居中、行内各项竖直居中。
 /// 用 Layout 而不是 `ViewThatFits`:换排法时子视图不重建,开关的动画和悬停状态不因窗口变宽变窄重来(12 章决策 170)。
 private struct AccountHeaderWrapRow: Layout {
     var spacing: CGFloat

@@ -141,7 +141,7 @@ func runListenBrainzRulesTests() {
     // 页头的待补交:有待补交、正在补交、刚补交完时出现(同 Last.fm 页),只在连着账号时;规则卡里不再有补交(12 章决策 169)。
     let headerControls = sourceBody("private var accountHeaderControls: some View", in: tab)
     expectEqual(sourceHas(headerControls, "let pendingShown = Self.listenBrainzBackfillShowsInHeader(shown, listOpen: lbBackfill.listPresented)")
-                && sourceHas(headerControls, "accountHeaderControlsBlock(pending: pendingShown, notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 }) { listenBrainzPendingControls(shown) }")
+                && sourceHas(headerControls, "ListenBrainzHeaderControls(history: ListenBrainzStatsService.shared.history, pending: pendingShown, notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 }) { listenBrainzPendingControls(shown) }")
                 && sourceHas(sourceBody("private var listenBrainzPage: some View", in: tab), ".settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }")
                 && sourceHas(sourceBody("static func listenBrainzBackfillShowsInHeader(", in: tab),
                              "listOpen || shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil")

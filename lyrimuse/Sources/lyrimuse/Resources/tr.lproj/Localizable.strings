@@ -3392,7 +3392,6 @@
 "重新匹配整个歌词库已完成" = "Arşiv Yeniden Eşleştirmesi Bitti";
 "重新匹配整个歌词库已暂停" = "Arşiv Yeniden Eşleştirmesi Duraklatıldı";
 "重新匹配整个歌词库？" = "Tüm şarkı sözü arşivi yeniden eşleştirilsin mi?";
-"重新同步" = "Yeniden Eşzamanla";
 "重新打开授权页面" = "Yetkilendirme Sayfasını Yeniden Aç";
 "重新授权" = "Yeniden Yetkilendir";
 "重新搜索" = "Yeniden Ara";
@@ -3404,6 +3403,7 @@
 "重新自动匹配" = "Otomatik yeniden eşleştir";
 "重新自动匹配选中的 %@ 首" = "Seçili %@ Parçayı Otomatik Yeniden Eşleştir";
 "重新请求" = "Yeniden İste";
+"重新读取全部收听历史" = "Tüm Dinleme Geçmişini Yeniden Yükle";
 "重新运行引导…" = "Kurulum Kılavuzunu Yeniden Çalıştır…";
 "重新连接" = "Yeniden Bağlan";
 "重新连接…" = "Yeniden Bağlan…";
