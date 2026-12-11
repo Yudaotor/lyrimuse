@@ -250,7 +250,7 @@ public enum PlaybackStateFile {
         public var ad: Bool
         /// 此刻的播放位置(秒);没有位置(播着但还没有时长的那一拍)为 nil。
         public var positionSecs: Double?
-        /// 在放时的播放速度;nil 按 1 倍。只有速度是量出来的播放器才给(`playbackRate(bundleID:anchorRate:)`)。
+        /// 在放时的播放速度;nil 按 1 倍。只有核过速率的播放器才给(`playbackRate(bundleID:anchorRate:)`)。
         public var rate: Double?
         public var spotifyTrackID: String?
         public var amazonTrackID: String?
@@ -301,11 +301,19 @@ public enum PlaybackStateFile {
         var identityKey: String { "\(title)|\(artist)|\(album)" }
     }
 
-    /// 写给引擎的播放速度:ytm-rs、foobar2000 的速度是 App 自己量的(它们照报 1 倍),照量出来的写,引擎和网页按它外推;
-    /// 别的播放器一律 nil(按 1 倍),它们报的速率没有逐家核过,别放开成不分播放器。见 02 章决策 356。纯函数,selftest 覆盖。
+    /// 锚点速率可以写给引擎的播放器:非 1 倍时锚点速率就是真实速度,有真机测量。ytm-rs、foobar2000、Cog 是 App 自己量的
+    /// (它们照报 1 倍或不报);洛雪、any-listen 是系统会话照报、中途改速按配置文件修正;IINA、VLC、Apple Podcasts 是系统会话照报。
+    /// 别的播放器没逐家核过,别放开成不分播放器;要加一家先按 02 章决策 358 核过再加。
+    public static let playbackRatePlayers: Set<String> = [
+        PlaybackPlayer.ytmRs.bundleIdentifier, PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier,
+        PlaybackPlayer.lxMusic.bundleIdentifier, PlaybackPlayer.anyListen.bundleIdentifier, PlaybackPlayer.iina.bundleIdentifier,
+        PlaybackPlayer.vlc.bundleIdentifier, PlaybackPlayer.applePodcasts.bundleIdentifier,
+    ]
+
+    /// 写给引擎的播放速度:`playbackRatePlayers` 里的播放器照锚点速率写,引擎和网页按它外推;别的一律 nil(按 1 倍)。
+    /// 见 02 章决策 356、358。纯函数,selftest 覆盖。
     public static func playbackRate(bundleID: String, anchorRate: Double?) -> Double? {
-        guard bundleID == PlaybackPlayer.ytmRs.bundleIdentifier || bundleID == PlaybackPlayer.foobar2000.bundleIdentifier,
-              let anchorRate, anchorRate > 0, anchorRate != 1 else { return nil }
+        guard playbackRatePlayers.contains(bundleID), let anchorRate, anchorRate > 0, anchorRate != 1 else { return nil }
         return anchorRate
     }
 

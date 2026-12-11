@@ -334,16 +334,27 @@ func runPlaybackStateTests() {
         expectEqual(encode(input).contains(#""stream":true"#), true, "放流标记: 流 + 补上的曲长照写 stream(引擎 appStateTrack.Stream 同一个键)")
     }
 
-    // ---- 写给引擎的播放速度:只有速度是 App 自己量的播放器(ytm-rs、foobar2000)才写,别的按 1 倍 ----
+    // ---- 写给引擎的播放速度:只有核过速率的播放器才写,别的按 1 倍(02 章决策 356、358) ----
     do {
         let ytm = PlaybackPlayer.ytmRs.bundleIdentifier, foobar = PlaybackPlayer.foobar2000.bundleIdentifier
         expectEqual([F.playbackRate(bundleID: ytm, anchorRate: 1.5), F.playbackRate(bundleID: foobar, anchorRate: 0.8),
                      F.playbackRate(bundleID: ytm, anchorRate: 0.5), F.playbackRate(bundleID: ytm, anchorRate: 1), F.playbackRate(bundleID: ytm, anchorRate: nil),
                      F.playbackRate(bundleID: ytm, anchorRate: 0), F.playbackRate(bundleID: foobar, anchorRate: -1)],
                     [1.5, 0.8, 0.5, nil, nil, nil, nil], "播放速度: ytm-rs、foobar2000 量出来不是 1 倍的照写;1 倍、没有、不是正数的不写")
-        for other in [PlaybackPlayer.spotify.bundleIdentifier, PlaybackPlayer.appleMusic.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier, ""] {
-            expectEqual(F.playbackRate(bundleID: other, anchorRate: 1.5), nil, "播放速度: 别的播放器(\(other))一律不写")
+        let allowed: [PlaybackPlayer] = [.ytmRs, .foobar2000, .cog, .lxMusic, .anyListen, .iina, .vlc, .applePodcasts]
+        expectEqual(F.playbackRatePlayers, Set(allowed.map(\.bundleIdentifier)),
+                    "播放速度: 放开名单就是这八家,加一家先核过它的速率再改这里")
+        for player in allowed {
+            expectEqual([F.playbackRate(bundleID: player.bundleIdentifier, anchorRate: 1.25),
+                         F.playbackRate(bundleID: player.bundleIdentifier, anchorRate: 1),
+                         F.playbackRate(bundleID: player.bundleIdentifier, anchorRate: 0)],
+                        [1.25, nil, nil], "播放速度: \(player.rawValue) 非 1 倍照写,1 倍、0 不写")
         }
+        for other in PlaybackPlayer.allCases where !allowed.contains(other) {
+            expectEqual(F.playbackRate(bundleID: other.bundleIdentifier, anchorRate: 1.5), nil,
+                        "播放速度: 没核过的播放器(\(other.rawValue))一律不写")
+        }
+        expectEqual(F.playbackRate(bundleID: "", anchorRate: 1.5), nil, "播放速度: 没有 bundle id 不写")
         var tracker = F.Tracker()
         var input = F.Input(player: ytm, title: "Song", artist: "Band", album: "", raw: .init(title: "Song", artist: "Band", album: ""),
                             appliedFixRev: 0, playing: true, durationSecs: 180, positionSecs: 10)
