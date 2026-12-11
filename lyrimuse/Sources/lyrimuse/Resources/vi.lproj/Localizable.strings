@@ -1769,6 +1769,7 @@
 "收听统计（Last.fm / ListenBrainz）" = "Thống kê nghe (Last.fm / ListenBrainz)";
 "收听记录" = "Lịch sử nghe";
 "收听足迹" = "Dấu chân nghe nhạc";
+"收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示" = "Dấu chân nghe nhạc cần đọc lượt nghe trên Last.fm và sẽ tự hiển thị khi có Pro";
 "收听里程碑" = "Cột mốc nghe nhạc";
 "收听高峰" = "Giờ cao điểm";
 "收听高峰 %@" = "Cao điểm %@";

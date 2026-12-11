@@ -8361,6 +8361,14 @@ private struct ChartsPanelView: View {
                     }
                 }
                 .frame(minHeight: reservedMinHeight, alignment: .top)
+            } else if stats?.readsAvailable == false {
+                // 只读请求被拒(要 Pro):不发请求,也不写「重试」「暂无数据」。见 12 章决策 168。
+                Text(L10n.t("需要 Last.fm Pro"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .frame(minHeight: reservedMinHeight, alignment: .center)
             } else if stats?.chartLoading(kind, period) == true {
                 // .center:这三档都是"内容缺席"的占位态,居中比贴顶更自然——不会看着像
                 // 一个 spinner 孤零零钉在一大块空白的最上头。

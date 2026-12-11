@@ -1866,6 +1866,7 @@
 "收听统计（Last.fm / ListenBrainz）" = "Listening Stats (Last.fm / ListenBrainz)";
 "收听记录" = "Listening history";
 "收听足迹" = "Listening Footprint";
+"收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示" = "Your listening footprint needs to read your Last.fm listens and appears automatically once Pro is active";
 "收听里程碑" = "Listening Milestones";
 "收听高峰" = "Busiest hour";
 "收听高峰 %@" = "Busiest %@";

@@ -1866,6 +1866,7 @@
 "收听统计（Last.fm / ListenBrainz）" = "Estadísticas de escucha (Last.fm / ListenBrainz)";
 "收听记录" = "Historial de escucha";
 "收听足迹" = "Huella de escucha";
+"收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示" = "Tu huella de escucha necesita leer las escuchas de Last.fm y aparecerá automáticamente cuando se active Pro";
 "收听里程碑" = "Hitos de escucha";
 "收听高峰" = "Hora más activa";
 "收听高峰 %@" = "Máximo %@";

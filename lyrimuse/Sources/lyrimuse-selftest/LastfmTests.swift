@@ -3200,6 +3200,109 @@ func runLastfmTests() {
                     "统计 track.getinfo 接线: 四处都走 requestTrackInfo、进门和发出前各看歇没歇、问成撤 / 被拒记、按账号和 key 认、简介兜底不走这里")
     }
 
+    // ---- 只读请求被拒(要 Pro)时统计这边歇着:不发请求、不记失败、界面写说明;读通后照常(12 章决策 168) ----
+    do {
+        let t0 = Date(timeIntervalSince1970: 2_000_000_000)
+        let paused = LastfmKeyPolicy.readsPaused
+        expectEqual([paused(true, nil, false, t0), paused(true, t0, true, t0), paused(false, nil, false, t0)], [true, true, false],
+                    "只读歇着: 引擎结论说都被拒就歇(盖着调试覆盖也照引擎那份),没有结论不歇")
+        expectEqual([paused(false, t0, false, t0.addingTimeInterval(LastfmKeyPolicy.recheck - 1)),
+                     paused(false, t0, false, t0.addingTimeInterval(LastfmKeyPolicy.recheck)),
+                     paused(false, t0, true, t0.addingTimeInterval(1)),
+                     paused(false, t0, false, t0.addingTimeInterval(-1))], [true, false, false, false],
+                    "只读歇着: 这边被拒歇满 recheck 再放一个探测;盖着调试覆盖不算这边的结果;时钟回拨不歇")
+        // 一天里各入口按自己的节奏调(设置页 2 分钟一轮那年今日 + 历史同步,榜单卡 / 你的常听 15 分钟一次,点开 30 个日子),
+        // 每一问发出去前看 readsPaused;发出去的被拒就记下那一刻。返回一天发出去几个。
+        func day(engineBlocked: Bool, answers: Bool) -> Int {
+            var rejectedAt: Date?
+            var sent = 0
+            var calls: [TimeInterval] = []
+            for m in stride(from: 0, to: 86_400, by: 120) { calls.append(TimeInterval(m)); calls.append(TimeInterval(m) + 1) }
+            for m in stride(from: 0, to: 86_400, by: 900) { calls.append(TimeInterval(m) + 2) }
+            for d in 0..<30 { calls.append(TimeInterval(d * 2_000 + 3)) }
+            for at in calls.sorted() {
+                let now = t0.addingTimeInterval(at)
+                guard !paused(engineBlocked, rejectedAt, false, now) else { continue }
+                sent += 1
+                rejectedAt = answers ? nil : now
+            }
+            return sent
+        }
+        expectEqual(day(engineBlocked: true, answers: false), 0, "只读歇着: 引擎说都被拒时一天里一个只读请求都不发(调研时 24 小时 209 个 403)")
+        expectEqual(day(engineBlocked: false, answers: false), 24, "只读歇着: 只有这边撞上被拒时每小时只放一个探测")
+        expectEqual(day(engineBlocked: false, answers: true), 1_566, "只读歇着: 读得通时照常,每一问都发")
+
+        let round = LastfmKeyPolicy.ReadRound.classify
+        expectEqual([round(3, 3, true), round(0, 3, true), round(2, 3, true), round(0, 3, false), round(0, 1, false)],
+                    [.complete, .paused, .paused, .failed, .failed],
+                    "只读被拒: 那年今日 / 历史同步 / 某天没拿全时,被拒算暂停(不写未响应、不给重试),别的没回来才算失败;都回来了照常下结论")
+
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent(path), encoding: .utf8)) ?? ""
+        }
+        /// `a` 在 `text` 里出现、且在 `b` 之前。
+        func appearsBefore(_ a: String, _ b: String, in text: String) -> Bool {
+            guard let x = text.range(of: a), let y = text.range(of: b) else { return false }
+            return x.lowerBound < y.lowerBound
+        }
+        let stats = sourceText("lyrimuse/Settings/LastfmStatsService.swift")
+        expectEqual(sourceHas(stats, "rejectedByRequestAt: keyRejectedByRequest ? keyRejectedByRequestAt : nil,")
+                    && sourceHas(stats, "LastfmKeyPolicy.readsPaused(engineBlocked: engineReadBlock.blocked,")
+                    && sourceHas(sourceBody("private func noteKeyRejection(", in: stats), "keyRejectedByRequestAt = rejected ? Date() : nil"), true,
+                    "只读歇着(契约): 判据接引擎结论和这边被拒的那一刻,成功一次就撤")
+        let request = sourceBody("private func requestDetailed(", in: stats)
+        expectEqual(sourceHas(request, "guard !readsPaused else {\nlogger.debug(") && sourceHas(request, "if readsPaused { return (nil, false) }"), true,
+                    "只读歇着(契约): 统计这边的每个只读请求进门和排到限速队列之后各看一次,歇着就不发")
+        let chart = sourceBody("func refreshChart(kind: ChartKind, period: Period) {", in: stats)
+        let onThisDay = sourceBody("func refreshOnThisDay(force: Bool = false) {", in: stats)
+        let dayListens = sourceBody("func loadDayListens(_ dayKey: String, force: Bool = false) {", in: stats)
+        let history = sourceBody("private func syncHistoryIfNeeded() {", in: stats)
+        expectEqual([sourceHas(chart, "// 只读请求歇着(要 Pro):不起引擎进程、不发请求、不记失败,读通后榜单卡露面时照常取。\nguard !readsPaused else { return }\nlet key ="),
+                     sourceHas(onThisDay, "guard !readsPaused else { return }\n// 这一轮开始:") && appearsBefore("guard !readsPaused", "fetchedAt[\"onthisday\"] = now", in: onThisDay),
+                     sourceHas(dayListens, "guard let cred = credentials, !readsPaused else { return }"),
+                     sourceHas(history, "guard !readsPaused else { return }") && appearsBefore("guard !readsPaused", "heatmapLooksTruncated()", in: history)],
+                    [true, true, true, true],
+                    "只读歇着(契约): 榜单、那年今日(占 TTL 之前)、某天的收听、历史同步(清空自愈之前)在入口就不起这一轮")
+        expectEqual([sourceHas(onThisDay, "switch LastfmKeyPolicy.ReadRound.classify(answered: responses, planned: windows.count, readsRejected: keyRejected) {"),
+                     sourceHas(onThisDay, "case .paused:\n// 没回来的是被拒(要 Pro),不是没响应:不记失败、交还 TTL,读通后照常再取。\nfetchedAt[\"onthisday\"] = nil\ncase .failed:\nonThisDayOutcome = .failed"),
+                     sourceCount(dayListens, "dayListens[dayKey] = dayListensUnanswered()") == 2 && !sourceHas(dayListens, "dayListens[dayKey] = .failed }"),
+                     sourceHas(history, "if limit != LastfmHistoryPaging.fallbackPageSize, !keyRejected,"),
+                     sourceHas(history, "if paused {\ntitleFormsLastTopUp = nil\n} else {\ndailySyncFailed = true\n}")
+                        && sourceHas(history, "bootstrapState = paused ? .notStarted : .failed")],
+                    [true, true, true, true, true],
+                    "只读被拒(契约): 那年今日、某天的收听、历史同步没拿全时被拒不记失败(不写未响应 / 同步失败),历史同步被拒不换小页重试")
+
+        let section = sourceText("lyrimuse/LastfmStatsSection.swift")
+        let body = sourceBody("var body: some View {", in: section)
+        expectEqual([sourceHas(body, "keyRejectedNotice\n// 只读请求被拒(要 Pro)时整段只留上面那张说明卡")
+                        && sourceHas(body, "if !stats.keyRejected {\nListeningChartCard(stats: stats, keys: .lastfm,"),
+                     sourceHas(body, "if stats.keyRejected {\nSettingsCard(cornerRadius: 18) {\nLastfmFootprintNeedsProRow()\n}")
+                        && sourceHas(body, "} else {\nListeningFootprintView(stats: stats, keys: .lastfm, heatmapYear: $heatmapYear)\n}"),
+                     sourceCount(body, "keyRejectedNotice") == 2],
+                    [true, true, true],
+                    "只读被拒: 榜单段只留说明卡、足迹段整段换成一句说明;要 Pro 的说明卡只放统计、榜单两段")
+        let suggestions = sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift")
+        let needPro = sourceBody("struct LastfmReadsNeedProRow: View {", in: suggestions)
+        let lockIcon = sourceBody("struct LastfmProLockIcon: View {", in: suggestions)
+        let footprintRow = sourceBody("struct LastfmFootprintNeedsProRow: View {", in: suggestions)
+        expectEqual([sourceHas(needPro, "detail: Self.detail(builtin: builtin, builtinAlsoRejected: builtinAlsoRejected), proLock: true) {")
+                        && !sourceHas(needPro, "\"exclamationmark\""),
+                     sourceHas(sourceBody("struct LastfmSuggestionRowLayout<Actions: View>: View {", in: suggestions), "if proLock {\nLastfmProLockIcon()\n} else {\niconBadge(icon, tint: tint, size: 28, cornerRadius: 7)"),
+                     sourceHas(lockIcon, "Image(systemName: \"lock.fill\")") && sourceHas(lockIcon, "Circle().fill(Self.tint.opacity(dark ? 0.34 : 0.15))")
+                        && sourceHas(lockIcon, "Circle().strokeBorder(Self.top.opacity(dark ? 0.55 : 0.28)")
+                        && sourceHas(lockIcon, ".foregroundStyle(dark ? Color.white.opacity(0.92) : Self.tint)")
+                        && sourceHas(lockIcon, "static let tint = settingsHex(0xFF9100)") && !sourceHas(lockIcon, "Gradient") && !sourceHas(lockIcon, ".shadow("),
+                     sourceHas(footprintRow, "LastfmProLockIcon()") && sourceHas(footprintRow, "L10n.t(\"收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示\")")
+                        && !sourceHas(footprintRow, "ListenBrainz") && !sourceHas(footprintRow, "Button(")],
+                    [true, true, true, true],
+                    "只读被拒: 说明卡图标是淡橙圆底锁(淡彩画法,无渐变阴影),建议页其余各条照旧实色块;足迹那一句同一个锁、不带按钮、不提 ListenBrainz")
+        let lyricsWindow = sourceText("lyrimuse/UI/LyricsWindowView.swift")
+        expectEqual(sourceHas(lyricsWindow, "} else if stats?.readsAvailable == false {\n// 只读请求被拒(要 Pro):不发请求,也不写「重试」「暂无数据」。")
+                    && appearsBefore("} else if stats?.readsAvailable == false {", "} else if stats?.chartFailed(kind, period) == true {", in: lyricsWindow), true,
+                    "只读被拒: 歌词窗口「你的常听」选了 Last.fm 又读不了时写要 Pro,先于「重试」判")
+    }
+
     // ---- key 被拒接到界面(契约):统计请求读非 200 的应答体、账号状态 / 通知 / 页头按 keyRejected 分文案 ----
     do {
         func sourceText(_ path: String) -> String {
@@ -4140,8 +4243,8 @@ func runLastfmTests() {
            let end = stats.range(of: "let top = Array(Self.rankDayTracks(rows)", range: start.upperBound..<stats.endIndex) {
             let body = String(stats[start.upperBound..<end.lowerBound])
             expectEqual(body.contains("else { break }"), false, "这一天(契约): 缺页不再 break 后照常存成取到了")
-            expectEqual(sourceHas(body, "if epoch == accountEpoch { dayListens[dayKey] = .failed }\n                        return"),
-                        true, "这一天(契约): 缺页记失败")
+            expectEqual(sourceHas(body, "if epoch == accountEpoch { dayListens[dayKey] = dayListensUnanswered() }\n                        return"),
+                        true, "这一天(契约): 缺页记失败(被拒要 Pro 时不记,见 dayListensUnanswered)")
         } else {
             expectEqual(false, true, "这一天(契约): 找不到 loadDayListens")
         }

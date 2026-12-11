@@ -99,11 +99,22 @@ struct LastfmStatsSection: View {
             case .chart:
                 VStack(spacing: 14) {
                     keyRejectedNotice
-                    ListeningChartCard(stats: stats, keys: .lastfm, expandedArtist: $expandedArtist, artistShowsTen: $artistShowsTen)
+                    // 只读请求被拒(要 Pro)时整段只留上面那张说明卡:榜单读不了,不画骨架、不画「加载失败 · 重试」。见 12 章决策 168。
+                    if !stats.keyRejected {
+                        ListeningChartCard(stats: stats, keys: .lastfm, expandedArtist: $expandedArtist, artistShowsTen: $artistShowsTen)
+                    }
                 }
                 .background { LastfmGlassGlow() }
             case .onThisDay:
-                ListeningFootprintView(stats: stats, keys: .lastfm, heatmapYear: $heatmapYear)
+                // 足迹全靠读收听记录:被拒(要 Pro)时整段换成一句说明,不画方块、热力图和那年今日。见 12 章决策 168。
+                if stats.keyRejected {
+                    SettingsCard(cornerRadius: 18) {
+                        LastfmFootprintNeedsProRow()
+                    }
+                    .background { LastfmGlassGlow() }
+                } else {
+                    ListeningFootprintView(stats: stats, keys: .lastfm, heatmapYear: $heatmapYear)
+                }
             // 见 Tab.settings:内容由 AccountLinkingTab 画,这里只保持挂载不掉线。
             case .settings: EmptyView()
             }

@@ -47,6 +47,16 @@ final class LastfmStatsService: ObservableObject {
     var keyRejected: Bool { (keyRejectedByRequest && !readsOverridden) || engineReadBlock.blocked }
     /// 这边最近一次请求被归成 key 被拒;下一次请求成功就复位。
     @Published private(set) var keyRejectedByRequest = false
+    /// `keyRejectedByRequest` 置上的那一刻,`readsPaused` 从它起歇 `LastfmKeyPolicy.recheck`。
+    private var keyRejectedByRequestAt: Date?
+
+    /// 只读请求此刻歇着(判据 `LastfmKeyPolicy.readsPaused`):`requestDetailed` 一个都不发;榜单、那年今日、历史同步、
+    /// 热力图上点开的那一天在入口就不起这一轮(不占 TTL、不记失败),界面按 `keyRejected` 写要 Pro 的说明。见 12 章决策 168。
+    var readsPaused: Bool {
+        LastfmKeyPolicy.readsPaused(engineBlocked: engineReadBlock.blocked,
+                                    rejectedByRequestAt: keyRejectedByRequest ? keyRejectedByRequestAt : nil,
+                                    overridden: readsOverridden, now: Date())
+    }
     /// `track.getinfo` 在 key 被拒后歇着的记录(`requestTrackInfo`)。
     private var trackInfoHold = LastfmKeyPolicy.RejectionHold()
     /// 引擎记的只读请求结论(lyrimuse-lastfm-keys.json),`debug/lastfm-reads` 盖着时用它。
@@ -96,6 +106,7 @@ final class LastfmStatsService: ObservableObject {
 
     /// 一次应答归成 key 被拒时记下(连同用的是不是内置 key);这边的请求成功就撤掉。
     private func noteKeyRejection(_ rejected: Bool, key: String? = nil) {
+        keyRejectedByRequestAt = rejected ? Date() : nil
         if keyRejectedByRequest != rejected { keyRejectedByRequest = rejected }
         let builtin = rejected && key != nil && key == LastfmAppKeys.builtin?.key
         if requestRejectedKeyIsBuiltin != builtin { requestRejectedKeyIsBuiltin = builtin }
@@ -183,6 +194,7 @@ final class LastfmStatsService: ObservableObject {
          "feedNowPlaying": lastFeed?.nowPlaying.map { $0.title as Any } ?? NSNull(),
          "recentRows": recent.count,
          "keyRejected": ["byRequest": keyRejectedByRequest, "byEngine": engineReadBlock.blocked, "builtin": builtinKeyRejected],
+         "readsPaused": readsPaused,
          "familyIndex": familyIndexDebugState,
          "localAliases": ["revision": localAliasRevision, "refreshes": localAliasRefreshes, "applied": localAliasesApplied, "titleFormsLoaded": titleFormsLoaded,
                           "credentialsHidden": debugCredentialsHidden]]
@@ -1573,6 +1585,8 @@ final class LastfmStatsService: ObservableObject {
             else { return }
         }
         guard let cred = credentials else { return }
+        // 只读请求歇着(要 Pro):不起这一轮、不占 TTL,读通后下一次调用照常取;界面那时写的是要 Pro 的说明。
+        guard !readsPaused else { return }
         // 这一轮开始:先回到 pending,界面显示"正在查"而不是继续挂着上一轮的失败提示。
         // **不清 onThisDay 本身** —— 手上已有内容时重取(跨天/手动重试),清了会让那张卡
         // 先闪成空再回来;取到新的自然会覆盖,取不到也该继续显示旧的那份而不是变空。
@@ -1656,10 +1670,14 @@ final class LastfmStatsService: ObservableObject {
             //     这一支尤其要紧:失败已经占住了 6 小时 TTL(见函数开头),不给重试按钮
             //     就只能等 6 小时或重启 App,点进去一直是空白。
             guard epoch == accountEpoch, generation == onThisDayGeneration else { return }
-            if responses == windows.count {
+            switch LastfmKeyPolicy.ReadRound.classify(answered: responses, planned: windows.count, readsRejected: keyRejected) {
+            case .complete:
                 onThisDay = nil // 确认没有:别让另一天的旧卡继续挂着(见上面 windows.isEmpty 那支)
                 onThisDayOutcome = .empty
-            } else {
+            case .paused:
+                // 没回来的是被拒(要 Pro),不是没响应:不记失败、交还 TTL,读通后照常再取。
+                fetchedAt["onthisday"] = nil
+            case .failed:
                 onThisDayOutcome = .failed
             }
         }
@@ -1712,7 +1730,7 @@ final class LastfmStatsService: ObservableObject {
         case .failed?, nil:
             break
         }
-        guard let cred = credentials else { return }
+        guard let cred = credentials, !readsPaused else { return }
         // 不用 dayKeyFormatter 解析:零点切夏令时的那一天它解出 nil,浮层会一直转圈。
         guard let start = ListeningMilestones.parseDay(dayKey, calendar: .current),
               let end = Calendar.current.date(byAdding: .day, value: 1, to: start).map({ Calendar.current.startOfDay(for: $0) })
@@ -1726,7 +1744,7 @@ final class LastfmStatsService: ObservableObject {
                     "limit": String(onThisDayPageSize)]
         Task {
             guard let first = await request(method: "user.getrecenttracks", cred: cred, extra: base) else {
-                if epoch == accountEpoch { dayListens[dayKey] = .failed }
+                if epoch == accountEpoch { dayListens[dayKey] = dayListensUnanswered() }
                 return
             }
             guard epoch == accountEpoch else { return }
@@ -1739,7 +1757,7 @@ final class LastfmStatsService: ObservableObject {
                     guard let more = await request(method: "user.getrecenttracks", cred: cred,
                                                    extra: base.merging(["page": String(page)]) { _, new in new })
                     else {
-                        if epoch == accountEpoch { dayListens[dayKey] = .failed }
+                        if epoch == accountEpoch { dayListens[dayKey] = dayListensUnanswered() }
                         return
                     }
                     guard epoch == accountEpoch else { return }
@@ -1757,6 +1775,11 @@ final class LastfmStatsService: ObservableObject {
             refreshLocalCovers()
             resolvePlayCounts(for: top.map(\.track))
         }
+    }
+
+    /// 点开的那一天没取全:被拒(要 Pro)时不记失败、撤掉这一格的状态,读通后点开照常取;别的才是失败(带重试)。
+    private func dayListensUnanswered() -> DayListensState? {
+        LastfmKeyPolicy.ReadRound.classify(answered: 0, planned: 1, readsRejected: keyRejected) == .paused ? nil : .failed
     }
 
     // MARK: - 播放热力图(每日计数)
@@ -1980,6 +2003,8 @@ final class LastfmStatsService: ObservableObject {
     private func syncHistoryIfNeeded() {
         guard !dailySyncing else { return }
         guard let cred = credentials else { return }
+        // 只读请求歇着(要 Pro)时整轮不起,也不做下面的截断自愈、钟点补齐那两种清空:清了扫不回来,日桶就一直空着。
+        guard !readsPaused else { return }
         if !dailyLoaded { loadDailySnapshot() }
         if !titleFormsLoaded { loadTitleForms() }
         if !historyCheckpointLoaded { loadHistoryCheckpoint() }
@@ -2082,8 +2107,8 @@ final class LastfmStatsService: ObservableObject {
                     return
                 }
                 guard let obj = response, let (rows, pages) = LastfmRecentTracksPage.parse(obj) else {
-                    // 大页失败(超时 / 5xx)先换小页从同一条记录接着取,小页也失败才算这一轮失败。
-                    if limit != LastfmHistoryPaging.fallbackPageSize,
+                    // 大页失败(超时 / 5xx)先换小页从同一条记录接着取,小页也失败才算这一轮失败。被拒(要 Pro)换小页一样被拒,不换。
+                    if limit != LastfmHistoryPaging.fallbackPageSize, !keyRejected,
                        let smaller = LastfmHistoryPaging.page(
                            page, convertingFrom: limit, to: LastfmHistoryPaging.fallbackPageSize) {
                         logger.notice("history sync: page \(page, privacy: .public) × \(limit, privacy: .public) failed, retrying as page \(smaller, privacy: .public) × \(LastfmHistoryPaging.fallbackPageSize, privacy: .public)")
@@ -2139,7 +2164,13 @@ final class LastfmStatsService: ObservableObject {
             }
             dailySyncProgress = nil
             if failed {
-                dailySyncFailed = true
+                // 被拒(要 Pro)不是同步失败:不记失败、不占 15 分钟节流,首次全量也不标失败,读通后照常接着扫。
+                let paused = LastfmKeyPolicy.ReadRound.classify(answered: 0, planned: 1, readsRejected: keyRejected) == .paused
+                if paused {
+                    titleFormsLastTopUp = nil
+                } else {
+                    dailySyncFailed = true
+                }
                 if full {
                     // 首次全量失败在半途:落一次断点,下次从这里接着扫,不回到第 1 页。
                     // page 此刻是"正要扫但失败了"的那一页,退一格才是"已确认成功"的页。
@@ -2149,7 +2180,7 @@ final class LastfmStatsService: ObservableObject {
                         saveHistoryCheckpoint()
                     }
                     saveDailySnapshot()
-                    bootstrapState = .failed
+                    bootstrapState = paused ? .notStarted : .failed
                 }
                 return
             }
@@ -4304,6 +4335,8 @@ final class LastfmStatsService: ObservableObject {
     }
 
     func refreshChart(kind: ChartKind, period: Period) {
+        // 只读请求歇着(要 Pro):不起引擎进程、不发请求、不记失败,读通后榜单卡露面时照常取。
+        guard !readsPaused else { return }
         let key = "\(kind.rawValue)|\(period.rawValue)"
         refreshPeriodListens(period)
         // 切到一档还新鲜的歌手榜也要补头像:合并榜一次拉回四档,当时只补了正在看的那一档,
@@ -4940,6 +4973,11 @@ final class LastfmStatsService: ObservableObject {
                                  held: (() -> Bool)? = nil)
         async -> (json: [String: Any]?, notFound: Bool)
     {
+        // 只读请求歇着时一个都不发,交回没答上来(跟真的被拒同一个结果);到点放出去的那一个就是探测。
+        guard !readsPaused else {
+            logger.debug("\(method, privacy: .public): reads paused after the API key was rejected")
+            return (nil, false)
+        }
         var comps = URLComponents(string: "https://ws.audioscrobbler.com/2.0/")!
         var pairs: [(name: String, value: String)] = [
             ("method", method),
@@ -4974,6 +5012,7 @@ final class LastfmStatsService: ObservableObject {
         for attempt in 0...backoffCooldowns.count {
             await LastfmRateLimiter.shared.acquire(priority: priority)
             if held?() == true { return (nil, false) }
+            if readsPaused { return (nil, false) }
             // 每一次实际发出去的请求(含重试)都单独记一笔——见 NetworkAuditLog 头部
             // 注释,这是"所有对外请求都要记日志"里的一个调用点。
             let requestStart = Date()

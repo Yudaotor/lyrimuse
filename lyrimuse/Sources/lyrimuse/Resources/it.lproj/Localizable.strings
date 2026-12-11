@@ -1866,6 +1866,7 @@
 "收听统计（Last.fm / ListenBrainz）" = "Statistiche di ascolto (Last.fm / ListenBrainz)";
 "收听记录" = "Cronologia ascolti";
 "收听足迹" = "Impronta d’ascolto";
+"收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示" = "La tua impronta d’ascolto deve leggere gli ascolti di Last.fm e apparirà automaticamente quando Pro sarà attivo";
 "收听里程碑" = "Traguardi di ascolto";
 "收听高峰" = "Ora di punta";
 "收听高峰 %@" = "Picco %@";

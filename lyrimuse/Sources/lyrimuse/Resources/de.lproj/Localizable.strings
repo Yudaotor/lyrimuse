@@ -1866,6 +1866,7 @@
 "收听统计（Last.fm / ListenBrainz）" = "Hörstatistik (Last.fm / ListenBrainz)";
 "收听记录" = "Hörverlauf";
 "收听足迹" = "Hörspuren";
+"收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示" = "Deine Hörspuren brauchen die Last.fm-Wiedergaben und erscheinen automatisch, sobald Pro aktiv ist";
 "收听里程碑" = "Meilensteine";
 "收听高峰" = "Aktivste Stunde";
 "收听高峰 %@" = "Spitzenzeit %@";

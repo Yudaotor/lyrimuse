@@ -140,6 +140,8 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
     let tint: Color
     let title: String
     let detail: String
+    /// 图标画成淡橙圆底的锁(`LastfmProLockIcon`),不用 `icon` / `tint` 的实色块。
+    var proLock = false
     @ViewBuilder let actions: () -> Actions
 
     /// 并排时说明至少留这么宽,再窄就一两个词一行。
@@ -149,7 +151,7 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
         // 判据靠并排那一档里说明的理想宽度是固定的 detailMinWidth(只拿标题单行宽和它去比),别去掉那个 idealWidth。
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
-                iconBadge(icon, tint: tint, size: 28, cornerRadius: 7)
+                badge
                 VStack(alignment: .leading, spacing: 2) {
                     titleText
                     detailText
@@ -160,7 +162,7 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
                 buttons
             }
             HStack(alignment: .top, spacing: 12) {
-                iconBadge(icon, tint: tint, size: 28, cornerRadius: 7)
+                badge
                 VStack(alignment: .leading, spacing: 2) {
                     titleText
                     detailText
@@ -173,6 +175,15 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
         }
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.vertical, SettingsRowMetrics.verticalPadding)
+    }
+
+    @ViewBuilder
+    private var badge: some View {
+        if proLock {
+            LastfmProLockIcon()
+        } else {
+            iconBadge(icon, tint: tint, size: 28, cornerRadius: 7)
+        }
     }
 
     private var titleText: some View {
@@ -224,7 +235,7 @@ struct LastfmKeyRejectedSuggestionRow: View {
 
 /// 只读请求被拒(统计类接口要 key 的所有者订阅 Last.fm Pro)时统计、榜单两段顶部那一条:统计类功能已暂停、Scrobble 照常。
 /// 内置 key 的出路是等它开通或换个人 key,个人 key 的是订阅 Pro;个人 key 被拒时内置 key 也被拒就写明两把都没开通,
-/// 免得用户以为换回内置 key 就能恢复。橙色,不是写入被拒那种红色。见 12 章决策 110、115。
+/// 免得用户以为换回内置 key 就能恢复。图标是淡橙圆底的锁(`LastfmProLockIcon`),不是写入被拒那种红色实色块。见 12 章决策 110、115、168。
 struct LastfmReadsNeedProRow: View {
     let builtin: Bool
     var builtinAlsoRejected = false
@@ -237,9 +248,9 @@ struct LastfmReadsNeedProRow: View {
     }
 
     var body: some View {
-        LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .orange,
+        LastfmSuggestionRowLayout(icon: "lock.fill", tint: .orange,
                                   title: builtin ? L10n.t("内置 API Key 未开通 Pro") : L10n.t("需要 Last.fm Pro"),
-                                  detail: Self.detail(builtin: builtin, builtinAlsoRejected: builtinAlsoRejected)) {
+                                  detail: Self.detail(builtin: builtin, builtinAlsoRejected: builtinAlsoRejected), proLock: true) {
             if builtin {
                 Button(L10n.t("使用自己的 API Key")) {
                     AppActions.shared.requestLastfmWizard(editingKeys: true)
@@ -249,6 +260,46 @@ struct LastfmReadsNeedProRow: View {
                 Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
             }
         }
+    }
+}
+
+/// 只读请求被拒时「足迹」段整段换成的这一句:跟统计、榜单两段说明卡同一个锁图标,没有标题和按钮(为什么、怎么办那两段的卡上有)。
+/// 不提改用 ListenBrainz(12 章决策 152)。见 12 章决策 168。
+struct LastfmFootprintNeedsProRow: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            LastfmProLockIcon()
+            Text(L10n.t("收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示").keepingLastfmTermsTogether)
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+        .padding(.vertical, SettingsRowMetrics.verticalPadding)
+    }
+}
+
+/// 「需要 Last.fm Pro」一类说明的图标:淡橙圆底 + 锁。只是降级、不是报错,不用实色警示块。淡彩画法同自定义歌词来源的首字母块
+/// (14 章决策 290):浅色外观底 15%、描边 28%、锁用橙色;深色外观底 34%、描边取上端色 55%、锁用白 92%;不加渐变和阴影。见 12 章决策 168。
+struct LastfmProLockIcon: View {
+    var size: CGFloat = 28
+    @Environment(\.colorScheme) private var scheme
+
+    static let tint = settingsHex(0xFF9100)
+    static let top = settingsHex(0xFFA21F)
+
+    var body: some View {
+        let dark = scheme == .dark
+        Image(systemName: "lock.fill")
+            .font(.system(size: size * 0.46, weight: .semibold))
+            .foregroundStyle(dark ? Color.white.opacity(0.92) : Self.tint)
+            .frame(width: size, height: size)
+            .background {
+                Circle().fill(Self.tint.opacity(dark ? 0.34 : 0.15))
+                    .overlay(Circle().strokeBorder(Self.top.opacity(dark ? 0.55 : 0.28), lineWidth: max(0.5, size / 40)))
+            }
+            .accessibilityHidden(true)
     }
 }
 

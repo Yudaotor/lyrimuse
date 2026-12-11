@@ -1769,6 +1769,7 @@
 "收听统计（Last.fm / ListenBrainz）" = "Dinleme istatistikleri (Last.fm / ListenBrainz)";
 "收听记录" = "Dinleme geçmişi";
 "收听足迹" = "Geçmişe Bakış";
+"收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示" = "Geçmişe bakış için Last.fm dinlemelerinin okunması gerekir, Pro’ya geçince otomatik olarak görünür";
 "收听里程碑" = "Dinleme Dönüm Noktaları";
 "收听高峰" = "En yoğun saat";
 "收听高峰 %@" = "En yoğun saat: %@";

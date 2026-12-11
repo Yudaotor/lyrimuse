@@ -171,6 +171,28 @@ public enum LastfmKeyPolicy {
                          fallback: ownRejected && !builtinRejected, builtinAlsoRejected: ownRejected && builtinRejected)
     }
 
+    /// 统计这边的只读请求此刻歇着、一个都不发:引擎结论里能用的 key 都被拒(`engineBlocked`;引擎歇满 `recheck` 自己去探,读通就撤),
+    /// 或这边的请求被拒(`rejectedByRequestAt`)还不到 `recheck`,到点放出去的那一个就是探测,还被拒就从那一刻再歇一轮。
+    /// 盖着 `debug/lastfm-reads`(`overridden`)时这边请求的真实结果不算。时钟回拨(那一刻在未来)按没歇算。见 12 章决策 168。纯函数。
+    public static func readsPaused(engineBlocked: Bool, rejectedByRequestAt: Date?, overridden: Bool, now: Date) -> Bool {
+        if engineBlocked { return true }
+        guard !overridden, let at = rejectedByRequestAt else { return false }
+        let age = now.timeIntervalSince(at)
+        return age >= 0 && age < recheck
+    }
+
+    /// 一轮只读请求(那年今日、历史同步、热力图上点开的那一天)没拿全时算什么:`answered` 个回来了、计划 `planned` 个。
+    /// 没回来的赶上只读请求被拒(`readsRejected`,要 Pro)是 `paused`:不记失败、不占 TTL,界面写要 Pro 的说明,读通后照常再取;
+    /// 否则是 `failed`(界面写未响应、给重试)。见 12 章决策 168。纯函数。
+    public enum ReadRound: Equatable, Sendable {
+        case complete, paused, failed
+
+        public static func classify(answered: Int, planned: Int, readsRejected: Bool) -> ReadRound {
+            if answered >= planned { return .complete }
+            return readsRejected ? .paused : .failed
+        }
+    }
+
     /// 统计这边按首发的只读请求(`track.getinfo` 取收听次数、封面)在 key 被拒后歇多久(只在内存):被拒就歇 `recheck`,
     /// 期间不发;问成了(有应答或明确没有)撤掉。按「账号|key」认:换了账号或 key 的请求不算歇着,它被拒时改记它。
     /// 别的失败(超时、限速重试用完)不在这里记,调用处照旧下一轮重问。见 12 章决策 119。纯值类型,selftest 覆盖。

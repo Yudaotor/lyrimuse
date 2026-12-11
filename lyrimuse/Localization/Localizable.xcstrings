@@ -366753,6 +366753,107 @@
           }
         }
       }
+    },
+    "收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Hörspuren brauchen die Last.fm-Wiedergaben und erscheinen automatisch, sobald Pro aktiv ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your listening footprint needs to read your Last.fm listens and appears automatically once Pro is active"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu huella de escucha necesita leer las escuchas de Last.fm y aparecerá automáticamente cuando se active Pro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre empreinte d’écoute a besoin de lire les écoutes Last.fm et s’affichera automatiquement une fois Pro activé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संगीत का सफ़र दिखाने के लिए Last.fm के गाने पढ़ने होते हैं, Pro मिलते ही यह अपने-आप दिखने लगेगा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua impronta d’ascolto deve leggere gli ascolti di Last.fm e apparirà automaticamente quando Pro sarà attivo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リスニングの足跡にはLast.fmの再生記録の読み込みが必要です。Proになると自動的に表示されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생 발자취를 표시하려면 Last.fm 재생 기록을 읽어야 합니다. Pro로 전환되면 자동으로 표시됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua pegada de audição precisa ler as audições do Last.fm e aparece automaticamente quando o Pro estiver ativo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хроника прослушиваний строится по прослушиваниям Last.fm и появится автоматически, когда будет подключён Pro"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย้อนรอยการฟังต้องอ่านประวัติการฟังจาก Last.fm และจะแสดงเองเมื่อได้ Pro"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçmişe bakış için Last.fm dinlemelerinin okunması gerekir, Pro’ya geçince otomatik olarak görünür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хроніка прослуховувань будується за прослуховуваннями Last.fm і зʼявиться автоматично, щойно буде підключено Pro"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dấu chân nghe nhạc cần đọc lượt nghe trên Last.fm và sẽ tự hiển thị khi có Pro"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聆聽足跡需要讀取 Last.fm 聆聽記錄，開通 Pro 後自動顯示"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1866,6 +1866,7 @@
 "收听统计（Last.fm / ListenBrainz）" = "Estatísticas de audição (Last.fm / ListenBrainz)";
 "收听记录" = "Histórico de reprodução";
 "收听足迹" = "Pegada de audição";
+"收听足迹需要读取 Last.fm 收听记录，开通 Pro 后自动显示" = "Sua pegada de audição precisa ler as audições do Last.fm e aparece automaticamente quando o Pro estiver ativo";
 "收听里程碑" = "Marcos de audição";
 "收听高峰" = "Horário de pico";
 "收听高峰 %@" = "Pico %@";
