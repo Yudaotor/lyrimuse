@@ -282,6 +282,31 @@ func TestAppStateSnapshotClampsToDuration(t *testing.T) {
 	}
 }
 
+// App 写的 position.rate 不是 1 时(量得出播放速度的播放器,Swift PlaybackStateFile.playbackRate)位置按它外推,
+// 速率原样交给 playing_now 的 playback_rate;暂停(0)不往前推。
+func TestAppStateSnapshotExtrapolatesAtWrittenRate(t *testing.T) {
+	d := 200.0
+	at := time.UnixMilli(1_790_000_000_000)
+	for _, c := range []struct {
+		state      string
+		rate, want float64
+	}{{"playing", 1.5, 13}, {"playing", 0.75, 11.5}, {"playing", 1, 12}, {"paused", 0, 10}} {
+		rec := appStateRecord{
+			Schema: 1, AppPID: 1, State: c.state, Player: "io.github.grapedjuice.ytm-rs",
+			Track:    &appStateTrack{Title: "A", Artist: "B", DurationSecs: &d},
+			Position: &appStatePosition{Secs: 10, AtMs: at.UnixMilli(), Rate: c.rate},
+		}
+		s := appStateSnapshot(rec, at.Add(2*time.Second))
+		if s.Position != c.want || s.Rate != c.rate {
+			t.Fatalf("rate %.2f: position %.3f rate %.2f, want %.3f", c.rate, s.Position, s.Rate, c.want)
+		}
+		info := lbMetaWith(s, nil).AdditionalInfo
+		if info["playback_rate"] != c.rate || info["progress_ms"] != int64(c.want*1000) {
+			t.Fatalf("rate %.2f: playback_rate %v progress_ms %v", c.rate, info["playback_rate"], info["progress_ms"])
+		}
+	}
+}
+
 // App 写的 stream 键(Swift PlaybackStateFile.Track.stream,selftest 钉同一个键名)读进快照的 Stream。
 func TestAppStateStreamKey(t *testing.T) {
 	var rec appStateRecord

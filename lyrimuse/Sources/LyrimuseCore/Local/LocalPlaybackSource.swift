@@ -4416,7 +4416,8 @@ public final class LocalPlaybackSource: ObservableObject {
             spoken: Self.spokenAudioPlayers.contains(bundleID) && spokenAudioKey == snapshot.identityKey
                 ? spokenAudioVerdict : nil,
             appleCatalogStream: appleLibraryTrack?.catalogStream == true ? true : nil,
-            stream: lastSnapshotReportsStream ? true : nil)
+            stream: lastSnapshotReportsStream ? true : nil,
+            rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate))
         NowPlayingLocalFileModel.shared.update(input.localFile.map { NowPlayingLocalFile(player: bundleID, path: $0) })
         followLocalFileArtwork(path: input.localFile, snapshot: snapshot)
         PlaybackStatePublisher.shared.publish(input, now: now)

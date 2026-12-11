@@ -334,6 +334,40 @@ func runPlaybackStateTests() {
         expectEqual(encode(input).contains(#""stream":true"#), true, "放流标记: 流 + 补上的曲长照写 stream(引擎 appStateTrack.Stream 同一个键)")
     }
 
+    // ---- 写给引擎的播放速度:只有速度是 App 自己量的播放器(ytm-rs、foobar2000)才写,别的按 1 倍 ----
+    do {
+        let ytm = PlaybackPlayer.ytmRs.bundleIdentifier, foobar = PlaybackPlayer.foobar2000.bundleIdentifier
+        expectEqual([F.playbackRate(bundleID: ytm, anchorRate: 1.5), F.playbackRate(bundleID: foobar, anchorRate: 0.8),
+                     F.playbackRate(bundleID: ytm, anchorRate: 0.5), F.playbackRate(bundleID: ytm, anchorRate: 1), F.playbackRate(bundleID: ytm, anchorRate: nil),
+                     F.playbackRate(bundleID: ytm, anchorRate: 0), F.playbackRate(bundleID: foobar, anchorRate: -1)],
+                    [1.5, 0.8, 0.5, nil, nil, nil, nil], "播放速度: ytm-rs、foobar2000 量出来不是 1 倍的照写;1 倍、没有、不是正数的不写")
+        for other in [PlaybackPlayer.spotify.bundleIdentifier, PlaybackPlayer.appleMusic.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier, ""] {
+            expectEqual(F.playbackRate(bundleID: other, anchorRate: 1.5), nil, "播放速度: 别的播放器(\(other))一律不写")
+        }
+        var tracker = F.Tracker()
+        var input = F.Input(player: ytm, title: "Song", artist: "Band", album: "", raw: .init(title: "Song", artist: "Band", album: ""),
+                            appliedFixRev: 0, playing: true, durationSecs: 180, positionSecs: 10)
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        func step(_ secs: Double, rate: Double?, playing: Bool = true, after: Double) -> [Double] {
+            input.positionSecs = secs
+            input.rate = rate
+            input.playing = playing
+            let position = tracker.advance(input, now: t0.addingTimeInterval(after)).position
+            return [position?.rate ?? -1, Double(position?.anchorSeq ?? -1), position?.secs ?? -1]
+        }
+        let first = step(10, rate: nil, after: 0), seq = first[1]
+        expectEqual(first, [1, seq, 10], "播放速度: 没给速度的在放时写 1")
+        expectEqual(step(13, rate: 1.5, after: 2), [1.5, seq + 1, 13], "播放速度: 给了速度的照写,速度变了重写位置")
+        expectEqual(step(16, rate: 1.5, after: 4), [1.5, seq + 1, 13], "播放速度: 位置按写出去的速度外推对得上就不重写")
+        expectEqual(step(19, rate: 1.51, after: 6), [1.5, seq + 1, 13], "播放速度: 速度差不到 0.02 不为它重写")
+        expectEqual(step(22, rate: 1.53, after: 8), [1.53, seq + 2, 22], "播放速度: 差过 0.02 就重写")
+        expectEqual(step(24, rate: 1.53, after: 10), [1.53, seq + 3, 24], "播放速度: 位置比按速度外推的偏出 0.25 秒照样重写")
+        expectEqual(step(24, rate: 1.53, playing: false, after: 11), [0, seq + 4, 24], "播放速度: 暂停写 0")
+        expectEqual(step(24, rate: 0.02, after: 12), [0.02, seq + 5, 24], "播放速度: 从暂停翻成在放,位置没动、速度再小也重写")
+        let written = (try? JSONEncoder().encode(tracker.advance(input, now: t0.addingTimeInterval(12)).position)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual(written.contains(#""rate":0.02"#), true, "播放速度: 写在 position.rate 里(引擎 appStatePosition.Rate 同一个键)")
+    }
+
     // ---- 放歌时持有系统活动(防 App Nap 推迟保活),别的状态不持有(02 章决策 89)----
     expectEqual(PlaybackStatePublisher.holdsActivity(for: .playing), true, "防节能: 放歌时持有活动")
     for state in [F.State.paused, .idle, .exiting] {

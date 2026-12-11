@@ -32,6 +32,8 @@ public enum PlaybackStateFile {
 
     /// 位置跟上一份写出的外推值差出这么多才重写位置(并让 `anchor_seq` 加一)。
     public static let positionRepublishToleranceSecs = 0.25
+    /// 在放时速率变了不到这么多不为它重写(量出来的速度末位会来回跳一格);位置偏出上面那个量时照样重写。
+    public static let rateRepublishTolerance = 0.02
     /// 单曲循环判据:上一拍放到曲长的这个比例之后、这一拍回到开头这么多秒以内,算同一首重新起播(play_seq 加一)。
     public static let loopRestartMinElapsedFrac = 0.9
     public static let loopRestartMaxNewElapsedSecs = 10.0
@@ -248,6 +250,8 @@ public enum PlaybackStateFile {
         public var ad: Bool
         /// 此刻的播放位置(秒);没有位置(播着但还没有时长的那一拍)为 nil。
         public var positionSecs: Double?
+        /// 在放时的播放速度;nil 按 1 倍。只有速度是量出来的播放器才给(`playbackRate(bundleID:anchorRate:)`)。
+        public var rate: Double?
         public var spotifyTrackID: String?
         public var amazonTrackID: String?
         public var youtubeMusicVideoID: String?
@@ -261,7 +265,8 @@ public enum PlaybackStateFile {
                     catalogTrackID: Int64? = nil, trackNumber: Int? = nil, mediaType: String? = nil,
                     musicVideo: Bool = false, radio: Radio? = nil, ad: Bool = false, positionSecs: Double?,
                     spotifyTrackID: String? = nil, amazonTrackID: String? = nil, youtubeMusicVideoID: String? = nil,
-                    localFile: String? = nil, spoken: Bool? = nil, appleCatalogStream: Bool? = nil, stream: Bool? = nil) {
+                    localFile: String? = nil, spoken: Bool? = nil, appleCatalogStream: Bool? = nil, stream: Bool? = nil,
+                    rate: Double? = nil) {
             self.player = player
             self.title = title
             self.artist = artist
@@ -284,6 +289,7 @@ public enum PlaybackStateFile {
             self.spoken = spoken
             self.appleCatalogStream = appleCatalogStream
             self.stream = stream
+            self.rate = rate
         }
 
         public static func idle() -> Input {
@@ -293,6 +299,14 @@ public enum PlaybackStateFile {
 
         /// 身份比较用的 key,与引擎会话 key(`Title|Artist|Album`)同形。
         var identityKey: String { "\(title)|\(artist)|\(album)" }
+    }
+
+    /// 写给引擎的播放速度:ytm-rs、foobar2000 的速度是 App 自己量的(它们照报 1 倍),照量出来的写,引擎和网页按它外推;
+    /// 别的播放器一律 nil(按 1 倍),它们报的速率没有逐家核过,别放开成不分播放器。见 02 章决策 356。纯函数,selftest 覆盖。
+    public static func playbackRate(bundleID: String, anchorRate: Double?) -> Double? {
+        guard bundleID == PlaybackPlayer.ytmRs.bundleIdentifier || bundleID == PlaybackPlayer.foobar2000.bundleIdentifier,
+              let anchorRate, anchorRate > 0, anchorRate != 1 else { return nil }
+        return anchorRate
     }
 
     /// 把每拍的输入推成要写出的内容:序号、位置要不要重写、封面对应哪一首。纯状态机,selftest 直接覆盖。
@@ -327,7 +341,7 @@ public enum PlaybackStateFile {
             }
             lastObservedSecs = input.positionSecs
             if let secs = input.positionSecs {
-                let rate = input.playing ? 1.0 : 0.0
+                let rate = input.playing ? input.rate ?? 1.0 : 0.0
                 if restarted || Self.needsRepublish(published, secs: secs, rate: rate, now: now) {
                     anchorSeq += 1
                     published = Position(secs: (secs * 1000).rounded() / 1000, atMs: PlaybackStateFile.millis(now),
@@ -364,7 +378,7 @@ public enum PlaybackStateFile {
 
         static func needsRepublish(_ published: Position?, secs: Double, rate: Double, now: Date) -> Bool {
             guard let published else { return true }
-            if published.rate != rate { return true }
+            if (published.rate == 0) != (rate == 0) || abs(published.rate - rate) > rateRepublishTolerance { return true }
             let elapsed = Double(PlaybackStateFile.millis(now) - published.atMs) / 1000
             let expected = published.secs + elapsed * published.rate
             return abs(secs - expected) > positionRepublishToleranceSecs

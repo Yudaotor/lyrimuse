@@ -20,7 +20,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         case trackChanged
         case playState(playing: Bool)
         case seeked
-        /// 量出来的播放速度变了(含量出、量不出之间的来回)。
+        /// 读数按的播放速度变了(量出、量不出之间的来回,步速变了,下一帧逾期了)。
         case rateChanged
     }
 
@@ -94,7 +94,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         case waiting(position: Double)
         /// 位置换成按遥控接口的开播时刻算出来的。
         case clock(position: Double)
-        /// 倍速不是 1:位置和速度都按遥控接口进格的节奏算(`Tempo`)。
+        /// 倍速不是 1、或者走慢了还没量出来:位置和速度都按遥控接口进格的节奏算(`Tempo`)。
         case tempo(position: Double, rate: Double)
     }
 
@@ -102,10 +102,18 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
     ///
     /// 在放时位置每过一个整秒来一帧,这一帧(一格)的到达时刻比真过整秒的时刻晚不到 `jitter`。速度只取它滑杆上有的那些档(`grid`):
     /// 把窗口里每一格按某一档折回「歌内 0 秒的时刻」,最新一格不比最早的晚出 `jitter`、晚出的不超过八分之一,这一档就算对得上。
-    /// 1 倍对得上就是 1 倍(`rate` 为 nil,位置照 `Clock` 原来的算);否则取对得上的最慢一档:别改成取最接近的,估慢了只落后
-    /// 一点,估快了会超前。连着两格哪一档都对不上(速度变了、小幅跳转)就只留最近两格重新量。
+    ///
+    /// 当它是 1 倍时(`offUnit` 为假)攒够 `minSteps` 格才量:1 倍对得上就是 1 倍(位置照 `Clock` 原来的算),否则取对得上的
+    /// 最慢一档;连着两格哪一档都对不上(小幅跳转)就只留最近两格重新量。
+    /// 量出过不是 1 倍就进变速上下文(`offUnit`):两格起就取对得上的最慢一档,哪一档都对不上只留最近两格再取;
+    /// 不够 `minSteps` 格的只当步速(`pace`,不超过之前的步速,之前没有就不超过 1),读数从最近一帧的整秒起按步速走;
+    /// 够 `minSteps` 格、对得上的最慢一档就是 1 倍,才算回到 1 倍。暂停、换歌、跳转不出变速上下文,步速带过去(它的倍速跨歌保留)。
+    /// 比读数正在用的速度(`pacing`)走得慢的迹象有三种:一格比按它该到的时候晚出 `jitter`、窗口里最新一格按它折回比最早的
+    /// 晚出 `jitter`、下一格逾期没来(`expire`)。有了就进变速上下文、落到最慢一档,只从这之后的格重新量:
+    /// 之前的格是按旧速度到的,留着会把步速带高。
+    /// 一律取最慢的,别改成取最接近的:估慢了只落后一点,估快了会超前。
     /// 相位取最近 `phaseSteps` 格里最早的折回时刻,不取整个窗口的:速度刚调慢、还没量出来时,老的格会把位置顶到前面去。
-    /// 纯数据,selftest 覆盖。见 02 章决策 355。
+    /// 纯数据,selftest 覆盖。见 02 章决策 355、356。
     public struct Tempo: Equatable, Sendable {
         public struct Step: Equatable, Sendable {
             public var at: Double
@@ -117,11 +125,17 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
             }
         }
 
+        /// 确认回到 1 倍的那一格交出来的:这一段按 1 倍折回的歌内 0 秒时刻,和量它用的最早一格的时刻。
+        public struct Unit: Equatable, Sendable {
+            public var start: Double
+            public var since: Double
+        }
+
         /// 它的速度滑杆:0.5~2.0,一档 0.05。
         public static let grid: [Double] = (10...40).map { Double($0) / 20 }
         /// 一格的到达时刻最多晚这么久(实录里同一速度下散开约 0.15 秒)。
         public static let jitter: Double = 0.25
-        /// 至少这么多格才量。
+        /// 至少这么多格才算量出来。
         public static let minSteps = 6
         /// 窗口:最近这么多秒、最多这么多格。
         public static let windowSecs: Double = 12
@@ -129,26 +143,38 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         public static let phaseSteps = 4
 
         public private(set) var steps: [Step] = []
-        /// 量出来的速度;没量出、或者就是 1 倍时 nil。
+        /// 够 `minSteps` 格量出来的速度;没量出、或者就是 1 倍时 nil。
         public private(set) var rate: Double?
         /// 按 `rate` 折回的歌内 0 秒时刻。
         public private(set) var start: Double = 0
+        /// 变速上下文:量出过不是 1 倍、或者有走慢了的迹象,之后还没确认回到 1 倍。
+        public private(set) var offUnit = false
+        /// 变速上下文里读数的步速:量出 `rate` 时等于它,没量出时是临时取的;nil 时按最慢一档。
+        public private(set) var pace: Double?
         private var mark: Step?
         private var misses = 0
 
         public init() {}
 
-        /// 暂停、换歌、另起一段播放时清掉。
-        public mutating func reset() { self = Tempo() }
+        /// 读数这一段按哪个速度走:量出来的,或变速上下文里的步速;照 `Clock` 原来的算(1 倍)时 nil。
+        public var effective: Double? { offUnit ? pace ?? Self.grid[0] : nil }
+
+        /// 暂停、换歌、另起一段播放时清掉格子;变速上下文和步速留着。
+        public mutating func reset() {
+            let kept = (offUnit, pace)
+            self = Tempo()
+            (offUnit, pace) = kept
+        }
 
         /// 在放时的一帧。头一帧(翻成在放、换歌)只记下来当起点;位置没变的帧(别的项变了)不算;位置走得比最快一档还快、
-        /// 比最慢一档还慢的是跳转或卡顿,从这一帧重新数。
-        public mutating func observe(position: Double, at now: Double) {
+        /// 比最慢一档还慢的是跳转或卡顿,从这一帧重新数。这一格确认回到 1 倍时交出 `Unit`,其余为 nil。
+        @discardableResult
+        public mutating func observe(position: Double, at now: Double) -> Unit? {
             guard let last = mark else {
                 mark = Step(at: now, position: position)
-                return
+                return nil
             }
-            guard position != last.position else { return }
+            guard position != last.position else { return nil }
             mark = Step(at: now, position: position)
             let moved = position - last.position
             let took = now - last.at
@@ -157,14 +183,22 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
                 steps = []
                 rate = nil
                 misses = 0
-                return
+                return nil
             }
             steps.append(Step(at: now, position: position))
             steps.removeAll { now - $0.at > Self.windowSecs }
             if steps.count > Self.maxSteps { steps.removeFirst(steps.count - Self.maxSteps) }
+            if let pacing, took > moved / pacing + Self.jitter || Self.lags(steps, rate: pacing) {
+                steps.removeFirst(steps.count - 1)
+                slowDown()
+            }
+            return offUnit ? measureOffUnit() : measureUnit()
+        }
+
+        private mutating func measureUnit() -> Unit? {
             guard steps.count >= Self.minSteps else {
                 rate = nil
-                return
+                return nil
             }
             guard let measured = Self.measure(steps) else {
                 rate = nil
@@ -173,14 +207,66 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
                     steps.removeFirst(steps.count - 2)
                     misses = 0
                 }
-                return
+                return nil
             }
             misses = 0
-            rate = measured.rate == 1 ? nil : measured.rate
             start = measured.start
+            guard measured.rate != 1 else {
+                rate = nil
+                return nil
+            }
+            rate = measured.rate
+            pace = measured.rate
+            offUnit = true
+            return nil
         }
 
-        /// 这几格按 `rate` 对不对得上;对得上返回相位(最近几格里最早的折回时刻)。
+        private mutating func measureOffUnit() -> Unit? {
+            misses = 0
+            var fit = steps.count >= 2 ? Self.slowest(steps) : nil
+            if fit == nil, steps.count > 2 {
+                steps.removeFirst(steps.count - 2)
+                fit = Self.slowest(steps)
+            }
+            guard let fit else {
+                rate = nil
+                return nil
+            }
+            guard steps.count >= Self.minSteps else {
+                rate = nil
+                pace = min(fit.rate, pace ?? 1)
+                return nil
+            }
+            start = fit.start
+            guard fit.rate == 1 else {
+                rate = fit.rate
+                pace = fit.rate
+                return nil
+            }
+            offUnit = false
+            rate = nil
+            pace = nil
+            return Unit(start: fit.start, since: steps[0].at)
+        }
+
+        /// 读数正在用的速度:变速上下文里的步速、当它是 1 倍时的 1;已经按最慢一档走时 nil。
+        private var pacing: Double? { offUnit ? pace : 1 }
+
+        private mutating func slowDown() {
+            offUnit = true
+            rate = nil
+            pace = nil
+            misses = 0
+        }
+
+        /// 最新一格按 `rate` 折回的时刻比窗口里最早的晚出 `jitter`:走得比它慢。
+        public static func lags(_ steps: [Step], rate: Double) -> Bool {
+            let starts = steps.map { $0.at - $0.position / rate }
+            guard let earliest = starts.min(), let newest = starts.last else { return false }
+            return newest - earliest > jitter
+        }
+
+        /// 这些格按 `rate` 对不对得上;对得上时交出按它折回的歌内 0 秒时刻(最近 `phaseSteps` 格里最早的)。
         public static func start(of steps: [Step], rate: Double) -> Double? {
             let starts = steps.map { $0.at - $0.position / rate }
             guard let earliest = starts.min(), let newest = starts.last, newest - earliest <= jitter else { return nil }
@@ -189,20 +275,43 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
             return starts.suffix(phaseSteps).min()
         }
 
-        /// 对得上的那一档:1 倍优先,其次最慢的。
+        /// 1 倍对得上就是 1 倍,否则取对得上的最慢一档;哪一档都对不上为 nil。
         public static func measure(_ steps: [Step]) -> (rate: Double, start: Double)? {
             if let start = start(of: steps, rate: 1) { return (1, start) }
+            return slowest(steps)
+        }
+
+        /// 对得上的最慢一档;哪一档都对不上为 nil。
+        public static func slowest(_ steps: [Step]) -> (rate: Double, start: Double)? {
             for rate in grid {
                 if let start = start(of: steps, rate: rate) { return (rate, start) }
             }
             return nil
         }
 
-        /// 这一拍按量出来的速度算的位置。不超过最近一格的下一个整秒(下一格没到,位置就还没过它);下一格过了该到的时候
-        /// 还没来(速度调慢了、卡住了)就不给。
+        /// 变速上下文里下一格最晚该到的时刻:过了它还没来,就是速度调慢了、或者卡住了(`expire`)。当它是 1 倍时(归 `Clock` 算)、
+        /// 已经按最慢一档走时为 nil。
+        public var overdueAt: Double? {
+            guard let mark else { return nil }
+            if let rate { return start + (mark.position + 1) / rate + Self.jitter }
+            guard offUnit, let pace, pace > Self.grid[0] else { return nil }
+            return mark.at + 1 / pace + Self.jitter
+        }
+
+        /// 下一格逾期了:进变速上下文,量出来的速度、步速和攒下的格都不要了(读数落到最慢一档),等后面的格重新量。
+        public mutating func expire() {
+            steps = []
+            slowDown()
+        }
+
+        /// 这一拍的位置和速度;照 `Clock` 原来的算(1 倍)时 nil。量出速度的按那条线走;变速上下文里没量出的,从最近一帧的整秒起
+        /// 按步速走;下一格逾期了按最慢一档走。都不超过最近一帧的下一个整秒(下一格没到,位置就还没过它)。
         public func reading(at now: Double) -> (position: Double, rate: Double)? {
-            guard let rate, let last = steps.last, now - last.at <= 1 / rate + Self.jitter else { return nil }
-            return (max(0, min(rate * (now - start), last.position + 1)), rate)
+            guard offUnit, let mark else { return nil }
+            let inTime = overdueAt.map { now <= $0 } ?? true
+            if let rate, inTime { return (max(0, min(rate * (now - start), mark.position + 1)), rate) }
+            let pace = (rate == nil && inTime ? pace : nil) ?? Self.grid[0]
+            return (min(mark.position + pace * max(0, now - mark.at), mark.position + 1), pace)
         }
     }
 
@@ -211,7 +320,8 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
     /// 位置是向下取整的秒数,所以每一帧的「到达时刻 − 位置」都不早于真开播时刻;取这一段里最小的那个(`startBound`)当上界。
     /// 这一首头一回从 0 秒翻成在放的那一帧(加载完)、和紧跟上一帧走了一秒的帧,离真值不到 0.2 秒,算夹准了(`settled`);暂停后恢复、跳转后的
     /// 第一帧落在一秒里的哪儿不知道,上界可能晚到 1 秒,等下一个整秒帧再夹准。
-    /// 倍速不是 1 时位置走得比时钟快或慢,上界跟着每帧挪,按它算的读数是锯齿状的;量得出速度时(`tempo`)读数改按速度算。
+    /// 倍速不是 1 时位置走得比时钟快或慢,上界跟着每帧挪,按它算的读数是锯齿状的,走慢时还会超前;`tempo` 在变速上下文里时
+    /// 读数改按它算,它确认回到 1 倍的那一格把上界重夹到那一段上(`unitSince`)。
     /// 纯数据,selftest 覆盖。
     public struct Clock: Equatable, Sendable {
         /// 系统那份的开播时刻比上界晚出这么多,就是它晚了(上界不会早于真值)。
@@ -226,13 +336,16 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         public static let seekEventSecs: Double = 2.5
         /// 在放时这么久没有新帧,这块表就不用(它在放时每秒一帧)。
         public static let staleSecs: Double = 3.5
-        /// 按量出来的速度算的位置比系统那份(量速度这段时间里发的锚点,按同一速度推到这一拍)超前这么多,这一拍就不按速度算。
+        /// 按量出来的速度算的位置比系统那份(量速度这段时间里发的锚点,按同一速度推到这一拍)超前这么多,这一拍的位置就照系统那份
+        /// (不早于最近一帧的整秒)。
         public static let tempoLeadSlack: Double = 0.3
 
         public private(set) var song: String?
         public private(set) var playing = false
         public private(set) var startBound: Double?
         public private(set) var settled = false
+        /// 上界是从变速回到 1 倍时重夹的:量那一段用的最早一格的时刻。系统那份更早的锚点是变速时发的,不采信。
+        public private(set) var unitSince: Double?
         /// 这一首放起来过没有。
         public private(set) var played = false
         public private(set) var heldPosition: Double = 0
@@ -244,9 +357,9 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
 
         /// 一帧进来(`at`:到达时刻,1970 秒),返回要发的事件(没有为 nil)。
         public mutating func handle(_ frame: Frame, at now: Double) -> Event? {
-            let rate = tempo.rate
+            let pace = tempo.effective
             let event = step(frame, at: now)
-            return event ?? (tempo.rate != rate ? .rateChanged : nil)
+            return event ?? (tempo.effective != pace ? .rateChanged : nil)
         }
 
         private mutating func step(_ frame: Frame, at now: Double) -> Event? {
@@ -261,6 +374,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
                 playing = frame.playing
                 startBound = frame.playing ? bound : nil
                 settled = false
+                unitSince = nil
                 played = frame.playing
                 heldPosition = frame.position
                 tempo.reset()
@@ -268,12 +382,15 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
                 return first ? nil : .trackChanged
             }
             guard frame.playing else {
+                let paced = tempo.reading(at: now)?.position
                 tempo.reset()
                 if playing {
                     playing = false
-                    heldPosition = startBound.map { min(max(now - $0, frame.position), frame.position + 1) } ?? frame.position
+                    heldPosition = (paced ?? startBound.map { now - $0 })
+                        .map { min(max($0, frame.position), frame.position + 1) } ?? frame.position
                     startBound = nil
                     settled = false
+                    unitSince = nil
                     return .playState(playing: false)
                 }
                 guard frame.position != lastPosition else { return nil }
@@ -284,20 +401,28 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
                 playing = true
                 startBound = bound
                 settled = frame.position == 0 && lastPosition == 0 && !played
+                unitSince = nil
                 played = true
                 tempo.observe(position: frame.position, at: now)
                 return .playState(playing: true)
             }
-            tempo.observe(position: frame.position, at: now)
+            if let unit = tempo.observe(position: frame.position, at: now) {
+                startBound = unit.start
+                settled = true
+                unitSince = unit.since
+                return nil
+            }
             let jump = bound - known
             if frame.position < lastPosition || jump > Self.stallSecs {
                 startBound = bound
                 settled = false
+                unitSince = nil
                 return frame.position < lastPosition || jump > Self.seekEventSecs ? .seeked : nil
             }
             if jump < -(settled ? Self.settledEarlySlack : Self.stallSecs) {
                 startBound = bound
                 settled = false
+                unitSince = nil
                 return jump < -Self.seekEventSecs ? .seeked : nil
             }
             if frame.position == lastPosition + 1, (0.7...1.4).contains(now - lastAt) { settled = true }
@@ -312,22 +437,40 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
             guard systemSong == song, systemPlaying else { return .system }
             guard playing else { return .waiting(position: heldPosition) }
             guard let known = startBound, now - lastAt <= Self.staleSecs else { return .system }
-            if let paced = tempo.reading(at: now), !tempoLeads(paced, systemStart: systemStart, systemAt: systemAt, now: now) {
-                return .tempo(position: paced.position, rate: paced.rate)
+            if let paced = tempo.reading(at: now) {
+                let anchored = systemAnchored(rate: paced.rate, systemStart: systemStart, systemAt: systemAt, now: now)
+                let leads = anchored.map { paced.position - $0 > Self.tempoLeadSlack } ?? false
+                return .tempo(position: leads ? max(lastPosition, anchored ?? 0) : paced.position, rate: paced.rate)
             }
-            if let systemStart, systemStart <= known + Self.lateSlack,
+            let current = unitSince.map { since in systemAt.map { $0 >= since } ?? false } ?? true
+            if current, let systemStart, systemStart <= known + Self.lateSlack,
                systemStart >= known - (settled ? Self.settledEarlySlack : Self.looseEarlySlack) {
                 return .system
             }
             return .clock(position: max(0, now - known))
         }
 
-        /// 系统那份锚点是量速度这段时间里发的(它倍速时每偏出 1 秒重发一份,位置带小数)、按同一速度推到这一拍,
-        /// 按速度算的位置比它超前出 `tempoLeadSlack`。更早的锚点是别的速度下发的,不比。
-        private func tempoLeads(_ paced: (position: Double, rate: Double), systemStart: Double?, systemAt: Double?, now: Double) -> Bool {
-            guard let systemStart, let systemAt, let first = tempo.steps.first, systemAt >= first.at, systemAt <= now else { return false }
-            let anchored = systemAt - systemStart + paced.rate * (now - systemAt)
-            return paced.position - anchored > Self.tempoLeadSlack
+        /// 系统那份锚点按 `rate` 推到这一拍的位置。只认量速度这段时间里发的(它倍速时每偏出 1 秒重发一份,位置带小数);
+        /// 更早的是别的速度下发的,为 nil。
+        private func systemAnchored(rate: Double, systemStart: Double?, systemAt: Double?, now: Double) -> Double? {
+            guard let systemStart, let systemAt, let first = tempo.steps.first, systemAt >= first.at, systemAt <= now else { return nil }
+            return systemAt - systemStart + rate * (now - systemAt)
+        }
+
+        /// 在放时下一帧最晚该到的时刻:过了它还没来,就是走慢了或者卡住了(`expire`)。变速上下文照 `Tempo.overdueAt`;
+        /// 当它是 1 倍时按上界算。没在放、没有可逾期的为 nil。
+        public var overdueAt: Double? {
+            guard playing, let known = startBound else { return nil }
+            if tempo.offUnit { return tempo.overdueAt }
+            return known + lastPosition + 1 + Tempo.jitter
+        }
+
+        /// 到了 `overdueAt` 还没有新帧时调:读数落到从最近一帧的整秒起按最慢一档走。返回要发的事件;还没逾期、这块表已经
+        /// 不用了(`staleSecs`)为 nil。
+        public mutating func expire(at now: Double) -> Event? {
+            guard let due = overdueAt, now >= due, now - lastAt <= Self.staleSecs else { return nil }
+            tempo.expire()
+            return .rateChanged
         }
     }
 
@@ -371,6 +514,8 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
     public static let pingSecs: TimeInterval = 20
     /// 发了命令等它推回新快照的上限。
     public static let writeWaitSecs: TimeInterval = 1.5
+    /// 过了 `Clock.overdueAt` 再等这么久才查逾期(帧和定时器同时到时让帧先进)。
+    public static let overdueMarginSecs: TimeInterval = 0.02
 
     private let state = NSCondition()
     /// 换模式一次只做一个:随机只有切换命令,两次同时按同一帧算会切两回。
@@ -381,6 +526,8 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
     private var lastAttempt: Date?
     private var lastPing: Date?
     private var clock = Clock()
+    /// 每来一帧加一;排着的逾期检查见它变了就作废。
+    private var overdueToken = 0
     private var latest: Frame?
     private var lastVideo: (trackKey: String, videoID: String)?
     private var lastReading: String?
@@ -447,8 +594,9 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
                 if mine, let frame = text.flatMap(Self.frame(from:)) {
                     event = self.clock.handle(frame, at: Date().timeIntervalSince1970)
                     if event == .rateChanged {
-                        logger.notice("ytm-rs remote: tempo \(self.clock.tempo.rate ?? 1, format: .fixed(precision: 2), privacy: .public)x")
+                        logger.notice("ytm-rs remote: tempo \(self.clock.tempo.effective ?? 1, format: .fixed(precision: 2), privacy: .public)x")
                     }
+                    self.scheduleOverdueLocked()
                     self.latest = frame
                     self.state.broadcast()
                 }
@@ -461,6 +609,25 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
                 self.dropped(task)
             }
         }
+    }
+
+    /// 排一次逾期检查:到 `Clock.overdueAt` 还没有新帧,读数就落到最慢一档、发事件让播放源立刻补查(不然它照旧速度外推到下一拍)。
+    private func scheduleOverdueLocked() {
+        overdueToken &+= 1
+        guard let due = clock.overdueAt else { return }
+        let token = overdueToken
+        let delay = max(0, due - Date().timeIntervalSince1970) + Self.overdueMarginSecs
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay) { [weak self] in self?.overdue(token) }
+    }
+
+    private func overdue(_ token: Int) {
+        state.lock()
+        let event = token == overdueToken ? clock.expire(at: Date().timeIntervalSince1970) : nil
+        let handler = onEvent
+        state.unlock()
+        guard let event else { return }
+        logger.notice("ytm-rs remote: next frame overdue, pacing from the last one")
+        handler?(event)
     }
 
     private func dropped(_ task: URLSessionWebSocketTask) {
@@ -489,6 +656,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         session = nil
         opened = false
         clock = Clock()
+        overdueToken &+= 1
         latest = nil
         lastVideo = nil
         lastReading = nil
@@ -639,6 +807,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         out["settled"] = clock.settled
         if let bound = clock.startBound { out["startBound"] = bound }
         if let rate = clock.tempo.rate { out["tempoRate"] = rate }
+        if let pace = clock.tempo.effective { out["tempoPace"] = pace }
         out["tempoSteps"] = clock.tempo.steps.count
         if let lastReading { out["reading"] = lastReading }
         if let id = Self.videoID(fromCoverURL: frame.coverURL) { out["videoID"] = id }
