@@ -22,7 +22,7 @@ var lyricSourceNames = []string{"netease", "qq", "kugou", "lrclib", "amll", "lyr
 var lyricCandidateTieOrder = []string{
 	"netease", "qq", "kugou", "lrclib", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "betterlyrics",
 	kkboxLocalLyricsSource, amazonLocalLyricsSource, lxMusicLocalLyricsSource, anyListenLocalLyricsSource, localFileLyricsSource, importLyricsSource,
-	spotifyLocalLyricsSource,
+	spotifyLocalLyricsSource, ytmRsLocalLyricsSource,
 	"amll",
 }
 
@@ -40,7 +40,7 @@ var lyricSourceOnDemandOnly = map[string]bool{lyricSourceMegalobiz: true, lyricS
 // isPlayerLocalLyricSource:读播放器本机数据的那几路(ProviderDescriptor.Kind 是 providerKindPlayerLocal),导入库不算。
 func isPlayerLocalLyricSource(source string) bool {
 	return source == kkboxLocalLyricsSource || source == spotifyLocalLyricsSource || source == amazonLocalLyricsSource ||
-		source == lxMusicLocalLyricsSource || source == anyListenLocalLyricsSource ||
+		source == lxMusicLocalLyricsSource || source == anyListenLocalLyricsSource || source == ytmRsLocalLyricsSource ||
 		source == localFileLyricsSource
 }
 
@@ -301,7 +301,7 @@ var lyricSourcePreSearchNoVocalsHinters = []string{lyricSourceNetease}
 // 是「播放器自带歌词」那一个名次里的播放器本地歌词,priorityPlayerLocalTier 是那一个名次包括哪些来源(文件自带的歌词不优先时
 // 也在里面),expectedPriorityTiers 是实际的取用先后,expectedPriorityPick 是按它挑(用户导入的歌词排在各名次之前)。
 var priorityPlayerCacheSources = []string{kkboxLocalLyricsSource, spotifyLocalLyricsSource, amazonLocalLyricsSource,
-	lxMusicLocalLyricsSource, anyListenLocalLyricsSource}
+	lxMusicLocalLyricsSource, anyListenLocalLyricsSource, ytmRsLocalLyricsSource}
 
 func priorityPlayerLocalTier(preferLocalFile bool) []string {
 	if preferLocalFile {
@@ -406,6 +406,7 @@ var lyricSourceCandidateShapes = map[string]lyricSourceCandidateShape{
 	amazonLocalLyricsSource:    {reads: "自报曲长 专辑 封面 本机身份"},
 	lxMusicLocalLyricsSource:   {reads: "逐字 读音 自报曲长 专辑 本机身份", translation: "zh"},
 	anyListenLocalLyricsSource: {reads: "逐字 读音 自报曲长 本机身份", translation: "zh"},
+	ytmRsLocalLyricsSource:     {reads: "逐字 读音 自报曲长 本机身份 纯文本 背景人声轨", translation: "declared"},
 	localFileLyricsSource:      {reads: "逐字 自报曲长 本机身份 纯文本", translation: "zh", baked: "adopt"},
 	importLyricsSource:         {reads: "逐字 读音 专辑 背景人声轨", translation: "declared"},
 	spotifyLocalLyricsSource:   {reads: "自报曲长 专辑 封面"},

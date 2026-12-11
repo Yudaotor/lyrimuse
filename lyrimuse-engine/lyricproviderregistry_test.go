@@ -1380,6 +1380,7 @@ func TestProviderRegistryPrivilegesMatchExpected(t *testing.T) {
 		amazonLocalLyricsSource:    privLocalClientIdentity,
 		lxMusicLocalLyricsSource:   privLocalClientIdentity,
 		anyListenLocalLyricsSource: privLocalClientIdentity,
+		ytmRsLocalLyricsSource:     privLocalClientIdentity,
 		localFileLyricsSource:      privLocalClientIdentity,
 		importLyricsSource:         privLocalClientIdentity,
 		spotifyLocalLyricsSource:   privLocalClientIdentity | privPlayerNoVocals,

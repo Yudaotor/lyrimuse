@@ -275,6 +275,7 @@ var playerNativeLyricSources = map[string]string{
 	playerIINA:        "localfile",
 	playerAnyListen:   "anylisten",
 	playerVLC:         "localfile",
+	playerYtmRs:       "ytmrs",
 }
 
 // playerNeedsFullDiskAccess 是「播放器标识 → 引擎读它的客户端文件要不要

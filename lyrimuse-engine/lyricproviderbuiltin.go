@@ -69,7 +69,7 @@ func builtinLyricProviderList() []LyricProvider {
 	}, 0)})
 
 	r.implement(amllProvider{desc: r.registerBuiltin(&ProviderDescriptor{
-		Name: lyricSourceAMLL, Order: 5, TieRank: 24, DefaultPriorityRank: 5,
+		Name: lyricSourceAMLL, Order: 5, TieRank: 25, DefaultPriorityRank: 5,
 		// raw.githubusercontent.com 和 jsDelivr 两个是 amll-ttml-db 的镜像(sourcefallback.go 的 amllBases),api.amll.dev 是 AMLL
 		// 官方接口(amllttml.go 的 amllAPIBase),全仓只有 amll 请求它们。
 		Hosts: []HostRule{
@@ -288,6 +288,14 @@ func builtinLyricProviderList() []LyricProvider {
 		Assembly: &CandidateAssembly{
 			Reads:       fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldLocalIdentity,
 			Translation: translationFixed, TranslationLang: "zh",
+		},
+	}, privLocalClientIdentity)})
+	r.implement(ytmRsLocalProvider{desc: r.registerBuiltin(&ProviderDescriptor{
+		Name: ytmRsLocalLyricsSource, Kind: providerKindPlayerLocal, TieRank: 24, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityWithPlayerLocal,
+		// 存下的是 ytm-rs 屏上那份:逐字的带背景人声轨,译文按行标了语言,也可能只有不带时间的正文。
+		Assembly: &CandidateAssembly{
+			Reads:       fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldLocalIdentity | fieldPlainText | fieldBackground,
+			Translation: translationDeclared,
 		},
 	}, privLocalClientIdentity)})
 	r.implement(importLibraryProvider{desc: r.registerBuiltin(&ProviderDescriptor{

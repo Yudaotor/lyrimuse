@@ -20,18 +20,18 @@ func carriesYouTubeMusicVideoID(bundleID string) bool {
 
 var (
 	kasetCurrentMu sync.Mutex
-	// kasetCurrentTrack:App 此刻报的 Kaset 那首(歌手 / 歌名 + videoId)。
-	kasetCurrentTrack struct{ artist, title, videoID string }
+	// kasetCurrentTrack:App 此刻报的那首(播放器、歌手 / 歌名 + videoId)。
+	kasetCurrentTrack struct{ bundleID, artist, title, videoID string }
 )
 
 // noteKasetCurrentTrack 记下 App 这一拍报的当前曲目。不是带 videoId 的播放器、或者没带 videoId 就清空。
 func noteKasetCurrentTrack(bundleID, artist, title, videoID string) {
 	if !carriesYouTubeMusicVideoID(bundleID) || videoID == "" {
-		artist, title, videoID = "", "", ""
+		bundleID, artist, title, videoID = "", "", "", ""
 	}
 	kasetCurrentMu.Lock()
 	defer kasetCurrentMu.Unlock()
-	kasetCurrentTrack.artist, kasetCurrentTrack.title, kasetCurrentTrack.videoID = artist, title, videoID
+	kasetCurrentTrack.bundleID, kasetCurrentTrack.artist, kasetCurrentTrack.title, kasetCurrentTrack.videoID = bundleID, artist, title, videoID
 }
 
 // youtubeMusicWatchURL:videoId 换成 YouTube Music 歌曲页。videoId 是 11 位字母数字加 `-` `_`,别的形状不给
@@ -57,13 +57,19 @@ func kasetVideoIDFor(bundleID, artist, title string) string {
 }
 
 // notedVideoIDFor:正用带 videoId 的播放器放、而且这一拍记下了这首的 videoId,返回它。解析那一轮拿到的歌名已经过 normEnrichTitle
-// (MV 标记这类尾巴剥掉了),App 报的是原样的,两边都归一了再比。只给认播客单集和拼歌曲页链接用,别的走 kasetVideoIDFor。
+// (MV 标记这类尾巴剥掉了),App 报的是原样的,两边都归一了再比。只给认播客单集、拼歌曲页链接和读 ytm-rs 本机歌词
+// (ytmRsNotedVideoID)用,别的走 kasetVideoIDFor。
 func notedVideoIDFor(bundleID, artist, title string) string {
 	if !carriesYouTubeMusicVideoID(bundleID) {
 		return ""
 	}
 	kasetCurrentMu.Lock()
 	defer kasetCurrentMu.Unlock()
+	return notedVideoIDLocked(artist, title)
+}
+
+// notedVideoIDLocked:记下的那首跟 artist / title 是同一首时它的 videoId。调用方持有 kasetCurrentMu。
+func notedVideoIDLocked(artist, title string) string {
 	if kasetCurrentTrack.artist != artist || normEnrichTitle(kasetCurrentTrack.title) != normEnrichTitle(title) {
 		return ""
 	}
@@ -103,4 +109,15 @@ func applyYouTubeMusicURL(e *enrichEntry, url string, linkOnly bool) bool {
 // youtubeMusicTrackURLFor:正放的这首的 YouTube Music 歌曲页(认这一首的规则见 notedVideoIDFor)。
 func youtubeMusicTrackURLFor(bundleID, artist, title string) string {
 	return youtubeMusicWatchURL(notedVideoIDFor(bundleID, artist, title))
+}
+
+// ytmRsNotedVideoID:这一拍记下的是 ytm-rs 报的这一首时,它的 videoId(认法见 notedVideoIDFor、决策 354 的两条来路)。
+// 记下的是别的播放器的就为空,不拿 Kaset、Pear 的 id 去找 ytm-rs 的文件。
+func ytmRsNotedVideoID(artist, title string) string {
+	kasetCurrentMu.Lock()
+	defer kasetCurrentMu.Unlock()
+	if kasetCurrentTrack.bundleID != ytmRsBundleID {
+		return ""
+	}
+	return notedVideoIDLocked(artist, title)
 }

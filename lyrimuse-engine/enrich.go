@@ -953,6 +953,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 	amazonLyricsAvail := amazonLocalLyricsAvailable(bundleID, artist, title, album)
 	lxMusicLyricsAvail, anyListenLyricsAvail := storedPlayerLyricsAvailable(bundleID, artist, title, durationSecs)
 	localFileLyricsAvail := localFileLyricsAvailable(bundleID, artist, title)
+	ytmRsLyricsAvail := ytmRsLyricsAvailable(bundleID, artist, title)
 	localFileFollowPath := localFileLyricsFollowPath(bundleID, artist, reported.Title)
 	youtubeMusicURL := youtubeMusicTrackURLFor(bundleID, artist, title)
 	// 播放器自己给这首记下的封面地址:读它本机的数据,同样放在锁外(见 playercover.go)。
@@ -1161,6 +1162,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			album: album, bundleID: bundleID, kasetVideoID: kasetVideoID, pinned: pinned, wrongDuration: wrongDuration,
 			kkboxLyrics: kkboxInfo.lyrics, amazonLyrics: amazonLyricsAvail, spotifyLyrics: spotifyLyricsAvail,
 			localFileLyrics: localFileLyricsAvail, lxMusicLyrics: lxMusicLyricsAvail, anyListenLyrics: anyListenLyricsAvail,
+			ytmRsLyrics: ytmRsLyricsAvail,
 		})
 		// 一次只跑一路后台任务(都会重新取锁改同一条记录):这条链每次调用最多起一个分支,排在后面的等下一次调用。
 		// 同一次播放里的调用:开播那一次(isNewTrack)、取设备封面让出的那一次(见下面第一个分支)、挂起的首条每拍重试、

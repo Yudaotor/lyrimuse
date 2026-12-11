@@ -102,14 +102,14 @@ func renderRoundDecisions(r *lyricProviderRegistry) string {
 	return b.String()
 }
 
-const builtinRegistryFrozen = `descriptors: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox spotify amazon localfile lxmusic anylisten import
-providers: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox spotify amazon localfile lxmusic anylisten import
+const builtinRegistryFrozen = `descriptors: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox spotify amazon localfile lxmusic anylisten ytmrs import
+providers: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox spotify amazon localfile lxmusic anylisten ytmrs import
 network: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics
-tie: netease qq kugou lrclib lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox amazon lxmusic anylisten localfile import spotify amll
+tie: netease qq kugou lrclib lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics kkbox amazon lxmusic anylisten localfile import spotify ytmrs amll
 defaultPriority: kugou netease qq lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics
 instrumental: lrclib qq netease migu kugou
 songwriters: applemusic amll deezer
-priorityPlayerLocal: kkbox spotify amazon lxmusic anylisten
+priorityPlayerLocal: kkbox spotify amazon lxmusic anylisten ytmrs
 priorityFile: localfile
 playerNoVocals: netease qq applemusic spotify
 peerGroup chinese: netease qq kugou kuwo migu soda
@@ -152,22 +152,22 @@ domainOwner kuwo.cn: kuwo
 domainOwner lrclib.net: lrclib
 domainOwner migu.cn: migu
 domainOwner qq.com: qq
-primary=true onDemand=true only=false cooling=false: 000000000000000000000000
-primary=true onDemand=true only=false cooling=true: 222222222222222220000000
-primary=true onDemand=true only=true cooling=false: 001111111111111110000000
-primary=true onDemand=true only=true cooling=true: 221111111111111110000000
-primary=true onDemand=false only=false cooling=false: 000000000000000110000000
-primary=true onDemand=false only=false cooling=true: 222222222222222110000000
-primary=true onDemand=false only=true cooling=false: 001111111111111110000000
-primary=true onDemand=false only=true cooling=true: 221111111111111110000000
-primary=false onDemand=true only=false cooling=false: 000000000000000001111111
-primary=false onDemand=true only=false cooling=true: 222222222222222221111111
-primary=false onDemand=true only=true cooling=false: 001111111111111111111111
-primary=false onDemand=true only=true cooling=true: 221111111111111111111111
-primary=false onDemand=false only=false cooling=false: 000000000000000111111111
-primary=false onDemand=false only=false cooling=true: 222222222222222111111111
-primary=false onDemand=false only=true cooling=false: 001111111111111111111111
-primary=false onDemand=false only=true cooling=true: 221111111111111111111111
+primary=true onDemand=true only=false cooling=false: 0000000000000000000000000
+primary=true onDemand=true only=false cooling=true: 2222222222222222200000000
+primary=true onDemand=true only=true cooling=false: 0011111111111111100000000
+primary=true onDemand=true only=true cooling=true: 2211111111111111100000000
+primary=true onDemand=false only=false cooling=false: 0000000000000001100000000
+primary=true onDemand=false only=false cooling=true: 2222222222222221100000000
+primary=true onDemand=false only=true cooling=false: 0011111111111111100000000
+primary=true onDemand=false only=true cooling=true: 2211111111111111100000000
+primary=false onDemand=true only=false cooling=false: 0000000000000000011111111
+primary=false onDemand=true only=false cooling=true: 2222222222222222211111111
+primary=false onDemand=true only=true cooling=false: 0011111111111111111111111
+primary=false onDemand=true only=true cooling=true: 2211111111111111111111111
+primary=false onDemand=false only=false cooling=false: 0000000000000001111111111
+primary=false onDemand=false only=false cooling=true: 2222222222222221111111111
+primary=false onDemand=false only=true cooling=false: 0011111111111111111111111
+primary=false onDemand=false only=true cooling=true: 2211111111111111111111111
 enabledLyricSourceCount: 17
 enabledNetworkLyricSources: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz betterlyrics
 `
@@ -231,7 +231,7 @@ func TestRegistryIsImmutableOnceBuilt(t *testing.T) {
 		copies[label] = slices.Clone(names)
 	}
 	extra := &stubLyricProvider{desc: &ProviderDescriptor{
-		Name: "stub-extra", Order: 18, TieRank: 24, DefaultPriorityRank: 18, InstrumentalRank: 6, SongwritersRank: 4,
+		Name: "stub-extra", Order: 18, TieRank: 26, DefaultPriorityRank: 18, InstrumentalRank: 6, SongwritersRank: 4,
 		PeerGroup: peerGroupGlobal, Hosts: []HostRule{{"stub-extra.example", hostWithSubdomains}},
 		HostRates: map[string]hostRate{"stub-extra.example": {perSec: 1, burst: 1}},
 	}}
