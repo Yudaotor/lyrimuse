@@ -850,15 +850,18 @@ final class ListenBrainzHistorySync: ObservableObject {
     }
 
     /// `debug/listenbrainz-history?state=…`:当作这种状态来画,只改内存、不发请求;nil(`auto`)交还。已同步、重建中两档在本机有一份、
-    /// 被前一档清掉时先把那一份重新发布。
+    /// 被前一档清掉时先把那一份重新发布。交还时预览盖过的标记(`rebuilding` 等)一律清掉,被它掐断的升级、重建由 `ensureSynced` 接着做,
+    /// 别只重新发布那一份:`rebuilding` 留着为真,页头会一直报「正在补入」(12 章决策 177)。
     func setDebugPreview(_ preview: ListenBrainzHistoryPreview?) {
         debugPreview = preview
         guard let preview else {
             rateLimitedUntil = nil
             exportFellBack = false
+            rebuilding = false
             if let s = stored {
                 publish(s)
                 phase = .done
+                ensureSynced(force: false)
             } else {
                 ready = false
                 indexReady = false

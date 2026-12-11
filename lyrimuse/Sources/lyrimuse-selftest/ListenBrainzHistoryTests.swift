@@ -594,6 +594,9 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(sourceBody("func setDebugPreview(", in: sync), "case .rebuilding: if let s = stored, !ready { publish(s) } phase = .paging(page: 5, total: 14) rebuilding = ready")
                     && sourceHas(sourceBody("func setDebugPreview(", in: sync), "case .done: phase = .done if let s = stored { if !ready { publish(s) } } else {"), true,
                     "页头胶囊: 下载并进导出;调试深链能造出重建中(手上有一份时);先造过没建成的几档再造已同步 / 重建中,本机那一份重新发布")
+        expectEqual(sourceHas(sourceBody("func setDebugPreview(", in: sync),
+                              "guard let preview else { rateLimitedUntil = nil exportFellBack = false rebuilding = false if let s = stored { publish(s) phase = .done ensureSynced(force: false) } else {"), true,
+                    "页头胶囊: 调试深链交还(auto)清掉预览造的重建中,被掐断的升级 / 重建由 ensureSynced 接着做;重建中预览交还后页头不再一直报「正在补入」")
     }
 
     // ---- 接线契约 ----
