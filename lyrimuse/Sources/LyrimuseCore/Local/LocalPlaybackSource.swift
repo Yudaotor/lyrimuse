@@ -2645,6 +2645,14 @@ public final class LocalPlaybackSource: ObservableObject {
         lastTrackRecordGate.leasesChanged(leases)
     }
 
+    /// 放掉 `bundle` 那个播放器停着的测试曲(`debug/scrobble-hold-parked?drop=`),改了就存。原来没记返回 false。
+    @discardableResult
+    public func dropParkedTestTrack(bundle: String) -> Bool {
+        guard lastTrackRecordGate.dropParked(bundle: bundle) else { return false }
+        UserDefaults.standard.set(lastTrackRecordGate.parked.json, forKey: Self.parkedTestTracksDefaultsKey)
+        return true
+    }
+
     /// 「上次在听」这一拍写进去之前的样子(见 apply 里 np:lastTrack* 那一段)。只留最近一次。
     private var lastTrackBeforeWrite: (key: String, title: String?, artist: String?, album: String?, player: String?,
                                        playedAt: Double?, persistedTitle: String?, persistedPlayer: String?)?
@@ -5005,7 +5013,8 @@ public final class LocalPlaybackSource: ObservableObject {
         // 测试播放同样不记成「上次在听」,下面两处落盘共用这一拍的判定(见 12 章决策 102)。
         let parkedBefore = lastTrackRecordGate.parked
         let recordsLastTrack = !newTitle.isEmpty
-            && lastTrackRecordGate.allows(track: snapshot.trackKey, bundle: bid, artist: newArtist, title: newTitle, now: Date())
+            && lastTrackRecordGate.allows(track: snapshot.trackKey, bundle: bid, artist: newArtist, title: newTitle,
+                                          playing: newIsPlayingNow, now: Date())
         if lastTrackRecordGate.parked != parkedBefore {
             UserDefaults.standard.set(lastTrackRecordGate.parked.json, forKey: Self.parkedTestTracksDefaultsKey)
         }

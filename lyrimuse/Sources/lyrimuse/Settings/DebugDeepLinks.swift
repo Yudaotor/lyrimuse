@@ -630,6 +630,8 @@ enum DebugDeepLinks {
             applyScrobbleHold(minutes: minutes, id: id)
         case let .pushHold(minutes, id):
             applyPushHold(minutes: minutes, id: id)
+        case let .scrobbleHoldParked(drop):
+            applyScrobbleHoldParked(drop: drop)
         case let .fullScreenGame(layer, quiet):
             FullScreenSpaceMonitor.shared.injectGameWindow(layer: layer, quiet: quiet)
             logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public) quiet \(quiet, privacy: .public)")
@@ -1475,6 +1477,36 @@ enum DebugDeepLinks {
             _ = FileIO.write(report, to: outputDir.appendingPathComponent("scrobble-hold.json"))
         }
         logger.notice("debug scrobble hold minutes=\(minutes, privacy: .public) id=\(id ?? "-", privacy: .public) saved=\(saved, privacy: .public) holds=\(leases.count, privacy: .public)")
+    }
+
+    /// `debug/scrobble-hold-parked`:带 `drop` 时 App 两份(Discord、「上次在听」)当场放掉那个播放器停着的测试曲,引擎那份
+    /// 写请求 `ScrobbleHold.unparkRequestFileName`、下一拍放掉;再把此刻三份写进回执 `scrobble-hold-parked.json`
+    /// (引擎那份是它最近落盘的样子,请求还没处理时仍带着要放掉的那一首)。
+    private static func applyScrobbleHoldParked(drop: String?) {
+        var requested = false
+        if let drop {
+            DiscordPresenceController.shared.dropParkedTestTrack(bundle: drop)
+            LocalPlaybackSource.shared.dropParkedTestTrack(bundle: drop)
+            let request = SafeSerialization.jsonData(["bundles": [drop]], options: [.sortedKeys]) ?? Data()
+            requested = FileIO.write(request, to: LyrimusePaths.configFile(ScrobbleHold.unparkRequestFileName))
+        }
+        let defaults = UserDefaults.standard
+        func object(_ json: String?) -> Any {
+            json.flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0) } ?? [String: Any]()
+        }
+        let engine = FileIO.read(LyrimusePaths.configFile(ScrobbleHold.parkedFileName))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) } ?? [String: Any]()
+        let report: [String: Any] = [
+            "discord": object(defaults.string(forKey: DiscordPresenceController.parkedTestTracksKey)),
+            "lastTrack": object(defaults.string(forKey: LocalPlaybackSource.parkedTestTracksDefaultsKey)),
+            "engine": engine,
+            "dropRequested": requested,
+        ]
+        if FileIO.createDirectory(outputDir),
+           let data = SafeSerialization.jsonData(report, options: [.sortedKeys, .prettyPrinted]) {
+            _ = FileIO.write(data, to: outputDir.appendingPathComponent("scrobble-hold-parked.json"))
+        }
+        logger.notice("debug scrobble hold parked drop=\(drop ?? "-", privacy: .public) requested=\(requested, privacy: .public)")
     }
 
     /// 推送暂停:只写租约表,引擎每次推送前读它(pushhold.go)。当前租约写进 `push-hold.json` 回执。

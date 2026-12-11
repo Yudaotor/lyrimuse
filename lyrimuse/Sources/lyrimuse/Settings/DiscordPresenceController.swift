@@ -181,6 +181,15 @@ final class DiscordPresenceController: ObservableObject {
         if !observers.isEmpty { refresh() }
     }
 
+    /// 放掉 `bundle` 那个播放器停着的测试曲(`debug/scrobble-hold-parked?drop=`),改了就存、重算一次。原来没记返回 false。
+    @discardableResult
+    func dropParkedTestTrack(bundle: String) -> Bool {
+        guard testHold.dropParked(bundle: bundle) else { return false }
+        UserDefaults.standard.set(testHold.parked.json, forKey: Self.parkedTestTracksKey)
+        if !observers.isEmpty { refresh() }
+        return true
+    }
+
     private func signal<P: Publisher>(_ publisher: P) -> AnyPublisher<Void, Never> where P.Failure == Never {
         publisher.map { _ in () }.eraseToAnyPublisher()
     }
@@ -602,7 +611,8 @@ final class DiscordPresenceController: ObservableObject {
         let wasHeld = testHold.heldTrack
         let parkedBefore = testHold.parked
         let held = testHold.isHeld(track: "\(playback.title)\u{1F}\(playback.artist)\u{1F}\(playback.album)", bundle: reported ?? "",
-                                   artist: playback.artist, title: playback.title, leases: holdLeases, now: now)
+                                   artist: playback.artist, title: playback.title, playing: playback.isPlayingNow,
+                                   leases: holdLeases, now: now)
         if testHold.parked != parkedBefore {
             UserDefaults.standard.set(testHold.parked.json, forKey: Self.parkedTestTracksKey)
         }

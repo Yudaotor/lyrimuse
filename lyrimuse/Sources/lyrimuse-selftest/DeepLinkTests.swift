@@ -311,6 +311,11 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/scrobble-hold?minutes=45&id=pe-1"), .debug(.scrobbleHold(minutes: 45, id: "pe-1")),
                     "debug: 测试期开关开 45 分钟")
         expectEqual(link("lyrimuse://debug/scrobble-hold"), .debug(.scrobbleHold(minutes: 30, id: nil)), "debug: 测试期开关不带分钟按默认")
+        expectEqual([link("lyrimuse://debug/scrobble-hold-parked"), link("lyrimuse://debug/scrobble-hold-parked?drop=com.apple.Music"),
+                     link("lyrimuse://debug/scrobble-hold-parked?drop=")],
+                    [.debug(.scrobbleHoldParked(drop: nil)), .debug(.scrobbleHoldParked(drop: "com.apple.Music")),
+                     .debug(.scrobbleHoldParked(drop: nil))],
+                    "debug: 停着的测试曲只写回执 / 放掉一个播放器的,drop 空串当没带")
         expectEqual([link("lyrimuse://debug/push-hold?minutes=60&id=b1"), link("lyrimuse://debug/push-hold"),
                      link("lyrimuse://debug/push-hold?off=1&id=b1"), link("lyrimuse://debug/push-hold?off=1"),
                      link("lyrimuse://debug/push-hold?minutes=121"), link("lyrimuse://debug/push-hold?minutes=0")],
@@ -2254,6 +2259,7 @@ func runDeepLinkTests() {
             .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
             .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),
             .debug(.pushHold(minutes: 60, id: "b1")), .debug(.pushHold(minutes: 0, id: nil)),
+            .debug(.scrobbleHoldParked(drop: nil)), .debug(.scrobbleHoldParked(drop: "io.github.grapedjuice.ytm-rs")),
             .debug(.updateAutoInstall(.simulate(.locked))), .debug(.updateAutoInstall(.simulate(.idle))),
             .debug(.updateAutoInstall(.simulate(nil))), .debug(.updateAutoInstall(.pendingHours(25))),
             .debug(.updateAutoInstall(.pendingHours(0.5))), .debug(.updateAutoInstall(.check)), .debug(.updateAutoInstall(.install)),

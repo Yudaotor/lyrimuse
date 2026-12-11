@@ -97,50 +97,92 @@ private func checkDiscordTestHold() {
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     let open = [ScrobbleHold.Lease(id: "t", since: 1_800_000_000, until: 1_800_000_600)]
     var gate = ScrobbleHold.TrackGate()
-    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", leases: [], now: t0), false, "Discord 测试播放: 真歌、开关关着照常显示")
-    expectEqual(gate.isHeld(track: "对时", bundle: "b", artist: "Lyrimuse测试", title: "对时", leases: [], now: t0), true, "Discord 测试播放: 测试曲不显示")
-    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", leases: open, now: t0), true, "Discord 测试播放: 开关开着真歌也不显示")
-    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", leases: [], now: t0.addingTimeInterval(60)), true,
+    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: t0), false, "Discord 测试播放: 真歌、开关关着照常显示")
+    expectEqual(gate.isHeld(track: "对时", bundle: "b", artist: "Lyrimuse测试", title: "对时", playing: true, leases: [], now: t0), true, "Discord 测试播放: 测试曲不显示")
+    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, leases: open, now: t0), true, "Discord 测试播放: 开关开着真歌也不显示")
+    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: t0.addingTimeInterval(60)), true,
                 "Discord 测试播放: 认上之后开关收掉,这一首照旧不显示")
-    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", leases: open, now: t0.addingTimeInterval(600)), true,
+    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, leases: open, now: t0.addingTimeInterval(600)), true,
                 "Discord 测试播放: 认上之后开关到期,这一首照旧不显示")
-    expectEqual(gate.isHeld(track: "十年", bundle: "b", artist: "陈奕迅", title: "十年", leases: open, now: t0.addingTimeInterval(600)), false,
+    expectEqual(gate.isHeld(track: "十年", bundle: "b", artist: "陈奕迅", title: "十年", playing: true, leases: open, now: t0.addingTimeInterval(600)), false,
                 "Discord 测试播放: 开关到期后的下一首照常显示")
-    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", leases: [], now: t0.addingTimeInterval(700)), false,
+    expectEqual(gate.isHeld(track: "浮夸", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: t0.addingTimeInterval(700)), false,
                 "Discord 测试播放: 换过一首再回来重新判")
-    expectEqual(gate.isHeld(track: "ToneClick", bundle: "b", artist: "", title: "ToneClick", leases: [], now: t0.addingTimeInterval(800)), true,
+    expectEqual(gate.isHeld(track: "ToneClick", bundle: "b", artist: "", title: "ToneClick", playing: true, leases: [], now: t0.addingTimeInterval(800)), true,
                 "Discord 测试播放: 没写歌手标签的测试素材不显示")
     parkedTestTrackGateTests(t0: t0, open: open)
+    pausedUnderHoldGateTests(t0: t0, open: open)
+}
+
+/// 开关打开时已经停着、开关期间一直没放的歌(12 章决策 175):开关开着那段照挡,但不棘轮、不记成停着的测试曲;
+/// 开关期间放了才认上。`dropParked` 放掉停着的测试曲,正因为它挡着的那一首一起放掉。
+private func pausedUnderHoldGateTests(t0: Date, open: [ScrobbleHold.Lease]) {
+    let later = t0.addingTimeInterval(900)
+    var gate = ScrobbleHold.TrackGate()
+    expectEqual(gate.isHeld(track: "春风吹", bundle: "m", artist: "方大同", title: "春风吹", playing: false, leases: open, now: t0), true,
+                "停着没放: 开关开着那段照样不显示")
+    expectEqual(gate.parked, ScrobbleHold.ParkedTracks(), "停着没放: 不记成停着的测试曲")
+    expectEqual(gate.isHeld(track: "春风吹", bundle: "m", artist: "方大同", title: "春风吹", playing: false, leases: [], now: later), false,
+                "停着没放: 收掉开关之后照常显示(没棘轮)")
+    expectEqual(gate.isHeld(track: "春风吹", bundle: "m", artist: "方大同", title: "春风吹", playing: true, leases: [], now: later), false,
+                "停着没放: 收掉开关之后按播放照常显示")
+    var restarted = ScrobbleHold.TrackGate(parked: ScrobbleHold.ParkedTracks(json: gate.parked.json))
+    expectEqual(restarted.isHeld(track: "春风吹", bundle: "m", artist: "方大同", title: "春风吹", playing: false, leases: [], now: later), false,
+                "停着没放: 重启之后照常显示")
+
+    var played = ScrobbleHold.TrackGate()
+    _ = played.isHeld(track: "浮夸", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: false, leases: open, now: t0)
+    expectEqual(played.isHeld(track: "浮夸", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: open, now: t0), true,
+                "开关期间放了: 不显示")
+    expectEqual(played.parked.holds(bundle: "x", artist: "陈奕迅", title: "浮夸"), true, "开关期间放了: 记成停着的测试曲")
+    expectEqual(played.isHeld(track: "浮夸", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: false, leases: [], now: later), true,
+                "开关期间放了: 收掉开关停着照旧不显示")
+
+    var other = ScrobbleHold.ParkedTracks(json: played.parked.json)
+    other.park(bundle: "y", artist: "Kenny Loggins", title: "Footloose", now: t0)
+    var dropping = ScrobbleHold.TrackGate(parked: other)
+    expectEqual(dropping.isHeld(track: "浮夸", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: false, leases: [], now: later), true,
+                "放掉: 放掉之前按停着的测试曲不显示")
+    expectEqual(dropping.dropParked(bundle: "x"), true, "放掉: 记着的返回 true")
+    expectEqual(dropping.isHeld(track: "浮夸", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: false, leases: [], now: later), false,
+                "放掉: 正挡着的那一首一起放掉,照常显示")
+    expectEqual(dropping.parked.holds(bundle: "y", artist: "Kenny Loggins", title: "Footloose"), true, "放掉: 别的播放器那份不动")
+    expectEqual(dropping.dropParked(bundle: "x"), false, "放掉: 没记的返回 false")
+    var named = ScrobbleHold.TrackGate(parked: other)
+    _ = named.isHeld(track: "对时", bundle: "x", artist: "Lyrimuse测试", title: "对时", playing: false, leases: [], now: later)
+    named.dropParked(bundle: "x")
+    expectEqual(named.isHeld(track: "对时", bundle: "x", artist: "Lyrimuse测试", title: "对时", playing: false, leases: [], now: later), true,
+                "放掉: 名单里的测试曲照旧不显示")
 }
 
 /// 停着的测试曲(12 章决策 164):开关期认上的那一首,开关收掉、App 重启后那个播放器还停在这首就照旧不显示;那个播放器换歌才放掉。
 private func parkedTestTrackGateTests(t0: Date, open: [ScrobbleHold.Lease]) {
     let later = t0.addingTimeInterval(900)
     var gate = ScrobbleHold.TrackGate()
-    _ = gate.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", leases: open, now: t0)
+    _ = gate.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: open, now: t0)
     expectEqual(gate.parked.holds(bundle: "x", artist: "陈奕迅", title: "浮夸"), true, "停着的测试曲: 开关开着认上的那一首记下")
     // App 重启:从落盘那份接着认。
     var restarted = ScrobbleHold.TrackGate(parked: ScrobbleHold.ParkedTracks(json: gate.parked.json))
-    expectEqual(restarted.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", leases: [], now: later), true,
+    expectEqual(restarted.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: later), true,
                 "停着的测试曲: 开关收掉、重启后还停在这首,照旧不显示")
-    expectEqual(restarted.isHeld(track: "浮夸|", bundle: "x", artist: " 陈奕迅 ", title: "浮夸", leases: [], now: later), true,
+    expectEqual(restarted.isHeld(track: "浮夸|", bundle: "x", artist: " 陈奕迅 ", title: "浮夸", playing: true, leases: [], now: later), true,
                 "停着的测试曲: 专辑晚到、歌手带空白还是这一首")
-    expectEqual(restarted.isHeld(track: "好久不见", bundle: "y", artist: "陈奕迅", title: "好久不见", leases: [], now: later), false,
+    expectEqual(restarted.isHeld(track: "好久不见", bundle: "y", artist: "陈奕迅", title: "好久不见", playing: true, leases: [], now: later), false,
                 "停着的测试曲: 别的播放器的歌照常显示")
-    expectEqual(restarted.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", leases: [], now: later), true,
+    expectEqual(restarted.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: later), true,
                 "停着的测试曲: 别的播放器换歌不放掉,切回来照旧不显示")
-    _ = restarted.isHeld(track: "", bundle: "x", artist: "", title: "", leases: [], now: later)
+    _ = restarted.isHeld(track: "", bundle: "x", artist: "", title: "", playing: true, leases: [], now: later)
     expectEqual(restarted.parked.holds(bundle: "x", artist: "陈奕迅", title: "浮夸"), true, "停着的测试曲: 空读数不算换歌,还记着")
-    expectEqual(restarted.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", leases: [], now: later), true,
+    expectEqual(restarted.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: later), true,
                 "停着的测试曲: 空读数之后回到这首照旧不显示")
-    expectEqual(restarted.isHeld(track: "十年", bundle: "x", artist: "陈奕迅", title: "十年", leases: [], now: later), false,
+    expectEqual(restarted.isHeld(track: "十年", bundle: "x", artist: "陈奕迅", title: "十年", playing: true, leases: [], now: later), false,
                 "停着的测试曲: 那个播放器换成别的歌恢复显示")
-    expectEqual(restarted.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", leases: [], now: later), false,
+    expectEqual(restarted.isHeld(track: "浮夸|U87", bundle: "x", artist: "陈奕迅", title: "浮夸", playing: true, leases: [], now: later), false,
                 "停着的测试曲: 换过歌再切回原来那首照常显示")
     expectEqual(restarted.parked, ScrobbleHold.ParkedTracks(), "停着的测试曲: 换歌之后放掉")
 
     var named = ScrobbleHold.TrackGate()
-    _ = named.isHeld(track: "对时", bundle: "x", artist: "Lyrimuse测试", title: "对时", leases: open, now: t0)
+    _ = named.isHeld(track: "对时", bundle: "x", artist: "Lyrimuse测试", title: "对时", playing: true, leases: open, now: t0)
     expectEqual(named.parked, ScrobbleHold.ParkedTracks(), "停着的测试曲: 名单里的测试曲不另记")
 
     var full = ScrobbleHold.ParkedTracks()
@@ -1484,7 +1526,7 @@ private func checkDiscordWiring() {
     // 12 章决策 99:测试播放在组曲目时就挡掉(预览同一条路);租约启动时读一次,深链改完送进来。
     let makeTrackBody = sourceBody("private func makeTrack(", in: controller)
     expectEqual(sourceBytes(makeTrackBody, contain: "testHold.isHeld(track:")
-                && sourceBytes(makeTrackBody, contain: "artist: playback.artist,")
+                && sourceBytes(makeTrackBody, contain: "artist: playback.artist, title: playback.title, playing: playback.isPlayingNow,")
                 && sourceBytes(makeTrackBody, contain: "leases: holdLeases, now: now)")
                 && makeTrackBody.range(of: "testHold.isHeld(")!.lowerBound < makeTrackBody.range(of: "return DiscordPresence.Track(")!.lowerBound,
                 true, "Discord 接线: 测试播放(名单、测试期开关)不组曲目")

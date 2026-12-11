@@ -363,6 +363,18 @@ func TestScrobbleHoldMatchesSwift(t *testing.T) {
 	if !containsCode(string(hold), `public static let fileName = "`+clientName+`-scrobble-hold.json"`) {
 		t.Error("ScrobbleHold.fileName 跟引擎的文件名不一致")
 	}
+	if !containsCode(string(hold), `public static let parkedFileName = "`+clientName+`-scrobble-hold-parked.json"`) ||
+		!containsCode(string(hold), `public static let unparkRequestFileName = "`+clientName+`-scrobble-hold-unpark-request.json"`) {
+		t.Error("ScrobbleHold.parkedFileName / unparkRequestFileName 跟引擎的文件名(main.go)不一致")
+	}
+	mainSrc, err := os.ReadFile("main.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !containsCode(string(mainSrc), `scrobbleHoldParkedPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-scrobble-hold-parked.json")`) ||
+		!containsCode(string(mainSrc), `scrobbleHoldUnparkPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-scrobble-hold-unpark-request.json")`) {
+		t.Error("main.go 里停着的测试曲两份文件名变了,App 的 ScrobbleHold 要一起改")
+	}
 	wantMax := fmt.Sprintf("public static let maxScrobbleHoldMinutes = %d", int(scrobbleHoldMax/time.Minute))
 	if !containsCode(string(link), wantMax) {
 		t.Errorf("深链上限跟 scrobbleHoldMax 不一致,要有 %s", wantMax)
@@ -596,5 +608,150 @@ func TestParkedTestTracksBookkeeping(t *testing.T) {
 	pk.moveOn("b-new", "歌手", "别的歌")
 	if pk.holds("b-new", "歌手", "歌") {
 		t.Fatal("换成别的歌放掉")
+	}
+}
+
+// 开关打开时播放器已经停在一首真歌上、开关期间一直没放:开关开着那段照挡(不推中继、不宣布),但不记进会话、不记成
+// 停着的测试曲;收掉开关之后照常推,用户直接在这首上按播放照常宣布、提交,App 和引擎重启之后也照常。
+// 开关期间放过的那一首照旧认上、记下,收掉开关停着照旧挡。
+func TestHoldOnWhilePausedDoesNotParkTrack(t *testing.T) {
+	at := handleClock()
+	withScrobbleHold(t, lease("t", at(0), at(0).Add(time.Hour)))
+	parkedPath := withParkedTestTracks(t)
+	holdEnrichResolution(t, enrichKey("方大同", "春风吹", "测试专辑"), enrichKey("陈奕迅", "浮夸", "测试专辑"))
+	user := heldSong("方大同", "春风吹", 0, at(0))
+
+	p := handleTestPoller(t, user)
+	for s := 0; s <= 30; s += 5 {
+		handleTick(p, at(s), pausedSong("方大同", "春风吹", 42, at(s)))
+	}
+	if key := relayKeyNow(t, p, at(30).Add(relayStartupWait)); key != "empty" {
+		t.Fatalf("开关开着时停着的歌也不推: key=%q", key)
+	}
+	p.announce(at(31), "test")
+	if p.sess.announcing {
+		t.Fatal("开关开着时停着的歌不宣布正在播放")
+	}
+	if p.sess.scrobbleHold != "" {
+		t.Fatalf("停着没放的不记进会话: hold=%q", p.sess.scrobbleHold)
+	}
+	if _, err := os.Stat(parkedPath); !os.IsNotExist(err) {
+		t.Fatalf("停着没放的不记成停着的测试曲: %v", err)
+	}
+
+	writeScrobbleHold(t)
+	handleTick(p, at(40), pausedSong("方大同", "春风吹", 42, at(40)))
+	if key := relayKeyNow(t, p, at(40).Add(relayStartupWait)); !strings.HasPrefix(key, "macpause|春风吹") {
+		t.Fatalf("收掉开关之后照常推暂停卡: key=%q", key)
+	}
+	for s := 45; s <= 90; s += 5 {
+		handleTick(p, at(s), heldSong("方大同", "春风吹", float64(s-3), at(s)))
+	}
+	if p.sess.scrobbleHold != "" || len(p.submitsInflight) == 0 {
+		t.Fatalf("用户直接在这首上按播放照常提交: hold=%q inflight=%d", p.sess.scrobbleHold, len(p.submitsInflight))
+	}
+	q := handleTestPoller(t, user)
+	handleTick(q, at(100), pausedSong("方大同", "春风吹", 42, at(100)))
+	if key := relayKeyNow(t, q, at(100).Add(relayStartupWait)); !strings.HasPrefix(key, "macpause|春风吹") || q.sess.scrobbleHold != "" {
+		t.Fatalf("重启之后照常推: key=%q hold=%q", key, q.sess.scrobbleHold)
+	}
+
+	// 开关开着时先停着、后来放了:放的那一拍认上并记下,收掉开关停着照旧挡,重启之后也挡。
+	writeScrobbleHold(t, lease("t2", at(200), at(200).Add(time.Hour)))
+	test := heldSong("陈奕迅", "浮夸", 0, at(200))
+	r := handleTestPoller(t, test)
+	handleTick(r, at(200), pausedSong("陈奕迅", "浮夸", 0, at(200)))
+	if relayKeyNow(t, r, at(200).Add(relayStartupWait)) != "empty" || r.sess.scrobbleHold != "" {
+		t.Fatalf("放之前只挡这一拍: hold=%q", r.sess.scrobbleHold)
+	}
+	for s := 205; s <= 215; s += 5 {
+		handleTick(r, at(s), heldSong("陈奕迅", "浮夸", float64(s-205), at(s)))
+	}
+	if key := relayKeyNow(t, r, at(215).Add(relayStartupWait)); key != "empty" || r.sess.scrobbleHold == "" {
+		t.Fatalf("开关期间放了就认上: key=%q hold=%q", key, r.sess.scrobbleHold)
+	}
+	if data, err := os.ReadFile(parkedPath); err != nil || !strings.Contains(string(data), "浮夸") || strings.Contains(string(data), "春风吹") {
+		t.Fatalf("只记开关期间放过的那一首: %s %v", data, err)
+	}
+	writeScrobbleHold(t)
+	handleTick(r, at(220), pausedSong("陈奕迅", "浮夸", 10, at(220)))
+	if key := relayKeyNow(t, r, at(220).Add(relayStartupWait)); key != "empty" {
+		t.Fatalf("收掉开关之后停着照旧不推: key=%q", key)
+	}
+	s := handleTestPoller(t, test)
+	handleTick(s, at(230), pausedSong("陈奕迅", "浮夸", 10, at(230)))
+	if key := relayKeyNow(t, s, at(230).Add(relayStartupWait)); key != "empty" || s.sess.scrobbleHold != parkedTestTrackHoldReason {
+		t.Fatalf("重启之后停着照旧按停着的测试曲挡: key=%q hold=%q", key, s.sess.scrobbleHold)
+	}
+}
+
+// App 的 debug/scrobble-hold-parked?drop=<bundle>:引擎下一拍放掉那个播放器停着的测试曲、落盘、删掉请求;此刻的会话正因为
+// 它挡着的一起放掉,别的播放器那份不动。读不懂的请求不动任何一份。
+func TestUnparkRequestDropsParkedTrack(t *testing.T) {
+	at := handleClock()
+	withScrobbleHold(t)
+	parkedPath := withParkedTestTracks(t)
+	saved := scrobbleHoldUnparkPath
+	scrobbleHoldUnparkPath = filepath.Join(t.TempDir(), "unpark.json")
+	t.Cleanup(func() { scrobbleHoldUnparkPath = saved })
+	holdEnrichResolution(t, enrichKey("方大同", "春风吹", "测试专辑"))
+	user := heldSong("方大同", "春风吹", 0, at(0))
+
+	p := handleTestPoller(t, user)
+	p.parked.park(user.Bundle, "方大同", "春风吹", at(0))
+	p.parked.park("io.github.grapedjuice.ytm-rs", "Kenny Loggins", "Footloose", at(0))
+	handleTick(p, at(0), pausedSong("方大同", "春风吹", 42, at(0)))
+	if key := relayKeyNow(t, p, at(0).Add(relayStartupWait)); key != "empty" || p.sess.scrobbleHold != parkedTestTrackHoldReason {
+		t.Fatalf("放掉之前按停着的测试曲挡: key=%q hold=%q", key, p.sess.scrobbleHold)
+	}
+
+	if err := os.WriteFile(scrobbleHoldUnparkPath, []byte("{坏"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p.takeUnparkRequest()
+	if !p.parked.holds(user.Bundle, "方大同", "春风吹") || p.sess.scrobbleHold == "" {
+		t.Fatal("读不懂的请求不动")
+	}
+
+	body := fmt.Sprintf(`{"bundles":[%q]}`, user.Bundle)
+	if err := os.WriteFile(scrobbleHoldUnparkPath, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	handleTick(p, at(5), pausedSong("方大同", "春风吹", 42, at(5)))
+	p.takeUnparkRequest()
+	if _, err := os.Stat(scrobbleHoldUnparkPath); !os.IsNotExist(err) {
+		t.Fatalf("请求读走就删: %v", err)
+	}
+	if p.parked.holds(user.Bundle, "方大同", "春风吹") || p.sess.scrobbleHold != "" {
+		t.Fatalf("放掉那个播放器的、会话一起放掉: hold=%q", p.sess.scrobbleHold)
+	}
+	if key := relayKeyNow(t, p, at(5).Add(relayStartupWait)); !strings.HasPrefix(key, "macpause|春风吹") {
+		t.Fatalf("放掉之后照常推: key=%q", key)
+	}
+	data, err := os.ReadFile(parkedPath)
+	if err != nil || strings.Contains(string(data), "春风吹") || !strings.Contains(string(data), "Footloose") {
+		t.Fatalf("落盘只去掉那一个播放器的: %s %v", data, err)
+	}
+	if p.parked.drop(user.Bundle) {
+		t.Fatal("已经放掉的再放返回 false")
+	}
+
+	// 开关期间正在放、因开关认上的会话不跟着放掉:放掉的只是停着的测试曲那份记录。
+	writeScrobbleHold(t, lease("t", at(100), at(100).Add(time.Hour)))
+	q := handleTestPoller(t, user)
+	for s := 100; s <= 110; s += 5 {
+		handleTick(q, at(s), heldSong("方大同", "春风吹", float64(s-100), at(s)))
+	}
+	relayKeyNow(t, q, at(110).Add(relayStartupWait))
+	held := q.sess.scrobbleHold
+	if held == "" || held == parkedTestTrackHoldReason {
+		t.Fatalf("开关期间放的由开关认上: hold=%q", held)
+	}
+	if err := os.WriteFile(scrobbleHoldUnparkPath, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	q.takeUnparkRequest()
+	if q.sess.scrobbleHold != held {
+		t.Fatalf("开关认上的会话不放: hold=%q", q.sess.scrobbleHold)
 	}
 }

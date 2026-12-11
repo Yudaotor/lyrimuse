@@ -7,6 +7,10 @@ import LyrimuseCoreLyrics
 /// 两处一起改。App 这边按同一套判定(租约 + 测试曲名单)挡 Discord「正在听」和「上次在听」(`np:lastTrack*`)。见 12 章决策 98、99、102。
 public enum ScrobbleHold {
     public static let fileName = "lyrimuse-scrobble-hold.json"
+    /// 引擎那份停着的测试曲(scrobblehold.go `parkedTestTracks`),App 只读。
+    public static let parkedFileName = "lyrimuse-scrobble-hold-parked.json"
+    /// 请引擎放掉某些播放器停着的测试曲:`{"bundles":[…]}`,引擎下一拍读走、删掉(`debug/scrobble-hold-parked?drop=`)。
+    public static let unparkRequestFileName = "lyrimuse-scrobble-hold-unpark-request.json"
     /// 推送暂停的租约表(`debug/push-hold` 写,引擎 pushhold.go 读):格式、上限、增删算法跟测试期开关同一套,
     /// 任一条没到期,引擎除「发送测试」外不推任何消息。见 15 章决策 163。
     public static let pushHoldFileName = "lyrimuse-push-hold.json"
@@ -84,8 +88,8 @@ public enum ScrobbleHold {
     private static let normalizedArtists = Set(testArtists.map(normalized))
     private static let normalizedUntaggedTitles = Set(testUntaggedTitles.map(normalized))
 
-    /// 各播放器停着的测试曲:开关开着时认上的那一首,开关收掉之后那个播放器只要还停在这首,App 重启、播放器重启之后
-    /// 照旧算测试播放;那个播放器报出别的歌才放掉。一个播放器(bundle id)记一首,按歌手 + 歌名认(去首尾空白、不分大小写,
+    /// 各播放器停着的测试曲:开关开着、那个播放器正在放时认上的那一首,开关收掉之后那个播放器只要还停在这首,App 重启、
+    /// 播放器重启之后照旧算测试播放;那个播放器报出别的歌、或 `debug/scrobble-hold-parked?drop=` 才放掉。一个播放器(bundle id)记一首,按歌手 + 歌名认(去首尾空白、不分大小写,
     /// 不看专辑)。跟引擎 `parkedTestTracks` 同一套规则,两侧各记一份。见 12 章决策 164。
     public struct ParkedTracks: Codable, Equatable, Sendable {
         public struct Entry: Codable, Equatable, Sendable {
@@ -138,32 +142,56 @@ public enum ScrobbleHold {
                   Self.identity(entry.artist, entry.title) != Self.identity(artist, title) else { return }
             byBundle[bundle] = nil
         }
+
+        /// 放掉 `bundle` 那个播放器停着的测试曲;原来没记返回 false。
+        @discardableResult
+        public mutating func drop(bundle: String) -> Bool {
+            byBundle.removeValue(forKey: bundle) != nil
+        }
     }
 
-    /// 按曲目棘轮的判定,跟引擎按会话的 `heldForTest` 同一个形状:这一首第一次判成测试播放(名单命中或开关开着)之后一直算,
-    /// 开关中途到期或被收掉也不回落;换了一首重新判。开关开着时认上的那一首另记进 `parked`,换一首之后再回到它、
-    /// App 重启之后,那个播放器只要还停在这首照旧算(`ParkedTracks`);调用方把 `parked` 落盘、启动时传回来。
+    /// 按曲目棘轮的判定,跟引擎按会话的 `heldForTest` 同一个形状:这一首第一次判成测试播放(名单命中,或开关开着时正在放)
+    /// 之后一直算,开关中途到期或被收掉也不回落;换了一首重新判。开关开着、这一拍停着的歌只挡这一拍,不棘轮、不记成停着的
+    /// 测试曲:开关打开前就停在那里、开关期间一直没放的歌是用户的。开关开着时放过的那一首另记进 `parked`,换一首之后再回到它、
+    /// App 重启之后,那个播放器只要还停在这首照旧算(`ParkedTracks`);调用方把 `parked` 落盘、启动时传回来。见 12 章决策 175。
     public struct TrackGate: Sendable {
         public private(set) var heldTrack: String?
         public private(set) var parked: ParkedTracks
+        /// `heldTrack` 是因为这个播放器停着的测试曲认上的:`dropParked` 放掉它时一起放掉。
+        private var heldViaParkedBundle: String?
 
         public init(parked: ParkedTracks = ParkedTracks()) {
             self.parked = parked
         }
 
-        public mutating func isHeld(track: String, bundle: String, artist: String, title: String, leases: [Lease], now: Date) -> Bool {
+        public mutating func isHeld(track: String, bundle: String, artist: String, title: String, playing: Bool,
+                                    leases: [Lease], now: Date) -> Bool {
             if heldTrack == track { return true }
             heldTrack = nil
+            heldViaParkedBundle = nil
             parked.moveOn(bundle: bundle, artist: artist, title: title)
             if !ScrobbleHold.isTestTrack(artist: artist, title: title) {
                 if ScrobbleHold.activeUntil(leases, now: now) != nil {
+                    guard playing else { return true }
                     parked.park(bundle: bundle, artist: artist, title: title, now: now)
-                } else if !parked.holds(bundle: bundle, artist: artist, title: title) {
+                } else if parked.holds(bundle: bundle, artist: artist, title: title) {
+                    heldViaParkedBundle = bundle
+                } else {
                     return false
                 }
             }
             heldTrack = track
             return true
+        }
+
+        /// 放掉 `bundle` 停着的测试曲;此刻正因为它挡着的那一首一起放掉。原来没记返回 false。
+        @discardableResult
+        public mutating func dropParked(bundle: String) -> Bool {
+            if heldViaParkedBundle == bundle {
+                heldTrack = nil
+                heldViaParkedBundle = nil
+            }
+            return parked.drop(bundle: bundle)
         }
     }
 
@@ -185,9 +213,14 @@ public enum ScrobbleHold {
             leasesKnown = true
         }
 
-        public mutating func allows(track: String, bundle: String, artist: String, title: String, now: Date) -> Bool {
+        public mutating func allows(track: String, bundle: String, artist: String, title: String, playing: Bool, now: Date) -> Bool {
             guard leasesKnown else { return false }
-            return !hold.isHeld(track: track, bundle: bundle, artist: artist, title: title, leases: leases, now: now)
+            return !hold.isHeld(track: track, bundle: bundle, artist: artist, title: title, playing: playing, leases: leases, now: now)
+        }
+
+        @discardableResult
+        public mutating func dropParked(bundle: String) -> Bool {
+            hold.dropParked(bundle: bundle)
         }
     }
 

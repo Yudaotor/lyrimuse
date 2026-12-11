@@ -16,11 +16,12 @@ import (
 //     每条租约最长 scrobbleHoldMax,从写入时刻(since)算起,until 写得再远也按这个封顶:忘了关最多吞掉这么久的真实收听。
 //   - 测试曲名单(testtracks_generated.go,生成自 shared/test-tracks.json,App 的 Discord「正在听」读同一份):
 //     合成测试曲按歌手认;没写歌手标签的现成素材按歌名整串认(歌手为空才看,13 章决策 17)。开关没开也不记。
-//   - 停在播放器里的测试曲(parkedTestTracks):开关开着时认上的那一首,开关收掉之后那个播放器只要还停在这首,
-//     App、引擎、播放器重启之后照旧挡;那个播放器换成别的歌才放掉。见 12 章决策 164。
+//   - 停在播放器里的测试曲(parkedTestTracks):开关开着时放过的那一首,开关收掉之后那个播放器只要还停在这首,
+//     App、引擎、播放器重启之后照旧挡;那个播放器换成别的歌、或 App 送来放掉请求才放掉。见 12 章决策 164、175。
 //
 // 判定挂在会话上、只往上棘轮(playSession.scrobbleHold,跟 isAd 同一个形状):开关中途到期或被关掉,已经认成测试的那一首
-// 照旧不记;开关中途才打开,下一个出口(正在播放、到点提交、退出兜底、中继推送)就认上。歌词的首次解析照常;
+// 照旧不记;开关中途才打开,下一个出口(正在播放、到点提交、退出兜底、中继推送)就认上。因为开关认上的只在这一拍会话
+// 正在放时棘轮、记成停着的测试曲;停着的只挡这一拍,开关打开前就停着、开关期间一直没放的歌收掉开关之后照常记。歌词的首次解析照常;
 // 已有条目的后台任务分派(trackEnrichment 那条链)少了正在播放、到点提交、中继推送带来的那几次调用,测试播放里
 // 只在开播那一次和取设备封面让出的那一次过(见 09 章决策 486)。
 
@@ -148,7 +149,8 @@ func (p *poller) testHoldReason(bundle, artist, title string, now time.Time) str
 }
 
 // heldForTest:会话 s(这一拍的歌手是 artist)要不要挡。第一次判成要挡时记进会话并打一行日志,之后一直挡。
-// 不是因为名单挡的,记成这个播放器停着的测试曲(开关收掉之后、重启之后照旧认)。
+// 不是因为名单挡的,记成这个播放器停着的测试曲(开关收掉之后、重启之后照旧认)。因为开关挡、这一拍会话没在放的
+// 只挡这一拍,不记进会话、不记成停着的测试曲。
 func (p *poller) heldForTest(s *playSession, artist, title string, now time.Time) bool {
 	if s.scrobbleHold != "" {
 		return true
@@ -157,12 +159,28 @@ func (p *poller) heldForTest(s *playSession, artist, title string, now time.Time
 	if reason == "" {
 		return false
 	}
+	if reason != testTrackHoldReason && reason != parkedTestTrackHoldReason && !p.sessionPlaying(s) {
+		return true
+	}
 	s.scrobbleHold = reason
 	if reason != testTrackHoldReason {
 		p.parked.park(s.meta.Bundle, artist, title, now)
 	}
 	log.Printf("scrobble hold (%s): %s - %s, no now playing, listens, local listen log or relay card", reason, artist, title)
 	return true
+}
+
+// sessionPlaying:会话 s 就是此刻的曲目,而且这一拍在放。
+func (p *poller) sessionPlaying(s *playSession) bool {
+	return s == p.sess && p.cur.Playing && p.cur.key() == s.key
+}
+
+// heldReasonLabel:日志里写的挡因;只挡这一拍(没记进会话)的写成 test mode。
+func heldReasonLabel(s *playSession) string {
+	if s.scrobbleHold == "" {
+		return "test mode"
+	}
+	return s.scrobbleHold
 }
 
 // curHeldForTest:此刻的曲目(p.cur)是不是测试播放。会话就是这一首时按会话判(认上之后不回落,跟打卡同一个结论);
@@ -281,4 +299,47 @@ func (pk *parkedTestTracks) moveOn(bundle, artist, title string) {
 	delete(pk.byBundle, bundle)
 	pk.save()
 	log.Printf("scrobble hold: %s moved on from the parked test track %s - %s", bundle, t.Artist, t.Title)
+}
+
+// drop:放掉 bundle 那个播放器停着的测试曲;原来没记返回 false。
+func (pk *parkedTestTracks) drop(bundle string) bool {
+	pk.load()
+	t, ok := pk.byBundle[bundle]
+	if !ok {
+		return false
+	}
+	delete(pk.byBundle, bundle)
+	pk.save()
+	log.Printf("scrobble hold: dropped the parked test track of %s on request: %s - %s", bundle, t.Artist, t.Title)
+	return true
+}
+
+// scrobbleHoldUnparkPath 由 main() 设定:App 的 `debug/scrobble-hold-parked?drop=<bundle>` 写 {"bundles":[…]},
+// 主循环每拍看一次(takeUnparkRequest),读走就删。为空时不看。
+var scrobbleHoldUnparkPath string
+
+type unparkRequest struct {
+	Bundles []string `json:"bundles"`
+}
+
+// takeUnparkRequest:有放掉请求就放掉那几个播放器停着的测试曲;此刻的会话正因为其中一首挡着的,一起放掉。
+func (p *poller) takeUnparkRequest() {
+	if scrobbleHoldUnparkPath == "" {
+		return
+	}
+	data, err := claimRequestFile(scrobbleHoldUnparkPath)
+	if err != nil {
+		return
+	}
+	var req unparkRequest
+	if err := json.Unmarshal(data, &req); err != nil {
+		warnf("scrobble hold: cannot parse the unpark request: %v", err)
+		return
+	}
+	for _, bundle := range req.Bundles {
+		p.parked.drop(bundle)
+		if p.sess != nil && p.sess.meta.Bundle == bundle && p.sess.scrobbleHold == parkedTestTrackHoldReason {
+			p.sess.scrobbleHold = ""
+		}
+	}
 }

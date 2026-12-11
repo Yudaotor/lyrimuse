@@ -1137,7 +1137,7 @@ func (p *poller) submitSingleAsync(sess *playSession, meta snapshot, startedAt i
 	// 测试播放:两边都不提交,本地收听日志、待重发队列也不进(它们都挂在这个漏斗后面)。「本机刚放过」照记:播放器自己
 	// 往 Last.fm 打卡的那条回声要靠它认出来,不然桥接会当成 iPhone 的收听转发(见 12 章决策 101)。
 	if p.heldForTest(sess, meta.Artist, meta.Title, time.Now()) {
-		log.Printf("listen skipped (%s): %s - %s", sess.scrobbleHold, meta.Artist, meta.Title)
+		log.Printf("listen skipped (%s): %s - %s", heldReasonLabel(sess), meta.Artist, meta.Title)
 		sess.listenSent = true
 		p.recordRecentMacListen(meta.Artist, meta.Title, startedAt)
 		return
@@ -2107,6 +2107,7 @@ func nullStreakMeansStopped(streak int, since, now time.Time) bool {
 func (p *poller) poll() {
 	p.syncLiveConfig()
 	now, reanchored, loopRestart := p.readAppPlayback()
+	p.takeUnparkRequest()
 	p.handle(now, reanchored, loopRestart)
 	p.bridge(now)
 	p.pushRelayState(now, reanchored)
@@ -2189,7 +2190,7 @@ func (p *poller) exitFlushHeldForTest() bool {
 	if !p.heldForTest(p.sess, p.sess.meta.Artist, p.sess.meta.Title, time.Now()) {
 		return false
 	}
-	log.Printf("listen skipped (%s): %s - %s", p.sess.scrobbleHold, p.sess.meta.Artist, p.sess.meta.Title)
+	log.Printf("listen skipped (%s): %s - %s", heldReasonLabel(p.sess), p.sess.meta.Artist, p.sess.meta.Title)
 	return true
 }
 

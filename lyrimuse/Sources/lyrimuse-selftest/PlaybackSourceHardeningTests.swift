@@ -39,37 +39,52 @@ private func lastTrackTestHoldTests() {
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     let open = [ScrobbleHold.Lease(id: "t", since: 1_800_000_000, until: 1_800_000_600)]
     var gate = ScrobbleHold.RecordGate()
-    expectEqual(gate.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", now: t0), false,
+    expectEqual(gate.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, now: t0), false,
                 "上次在听(测试播放): 租约还没读回来时真歌也先不写")
     gate.leasesChanged([])
-    expectEqual(gate.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", now: t0), true,
+    expectEqual(gate.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, now: t0), true,
                 "上次在听(测试播放): 租约读回来、开关关着,真歌照写")
-    expectEqual(gate.allows(track: "k2", bundle: "b", artist: "Lyrimuse Test", title: "Clean Local LRC", now: t0), false,
+    expectEqual(gate.allows(track: "k2", bundle: "b", artist: "Lyrimuse Test", title: "Clean Local LRC", playing: true, now: t0), false,
                 "上次在听(测试播放): 测试曲(Lyrimuse Test)不写")
-    expectEqual(gate.allows(track: "k3", bundle: "b", artist: "Lyrimuse测试", title: "对时", now: t0), false,
+    expectEqual(gate.allows(track: "k3", bundle: "b", artist: "Lyrimuse测试", title: "对时", playing: true, now: t0), false,
                 "上次在听(测试播放): 测试曲(Lyrimuse测试)不写")
-    expectEqual(gate.allows(track: "k4", bundle: "b", artist: "", title: "ToneClick", now: t0), false,
+    expectEqual(gate.allows(track: "k4", bundle: "b", artist: "", title: "ToneClick", playing: true, now: t0), false,
                 "上次在听(测试播放): 没写歌手标签的测试素材不写")
     gate.leasesChanged(open)
-    expectEqual(gate.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", now: t0), false,
+    expectEqual(gate.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, now: t0), false,
                 "上次在听(测试播放): 测试期开关开着,真歌也不写")
     gate.leasesChanged([])
-    expectEqual(gate.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", now: t0.addingTimeInterval(60)), false,
+    expectEqual(gate.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, now: t0.addingTimeInterval(60)), false,
                 "上次在听(测试播放): 认上之后开关收掉,这一首照旧不写")
-    expectEqual(gate.allows(track: "k5", bundle: "b", artist: "陈奕迅", title: "十年", now: t0.addingTimeInterval(60)), true,
+    expectEqual(gate.allows(track: "k5", bundle: "b", artist: "陈奕迅", title: "十年", playing: true, now: t0.addingTimeInterval(60)), true,
                 "上次在听(测试播放): 开关收掉后的下一首照写")
     // 停着的测试曲(12 章决策 164):开关期认上的那一首,重启后那个播放器还停在这首照旧不写,换歌之后照写。
     var before = ScrobbleHold.RecordGate()
     before.leasesChanged(open)
-    _ = before.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", now: t0)
+    _ = before.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, now: t0)
     var restarted = ScrobbleHold.RecordGate(parked: ScrobbleHold.ParkedTracks(json: before.parked.json))
     restarted.leasesChanged([])
-    expectEqual(restarted.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", now: t0.addingTimeInterval(600)), false,
+    expectEqual(restarted.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, now: t0.addingTimeInterval(600)), false,
                 "上次在听(测试播放): 开关收掉、重启后还停在开关期那一首,照旧不写")
-    expectEqual(restarted.allows(track: "k5", bundle: "b", artist: "陈奕迅", title: "十年", now: t0.addingTimeInterval(600)), true,
+    expectEqual(restarted.allows(track: "k5", bundle: "b", artist: "陈奕迅", title: "十年", playing: true, now: t0.addingTimeInterval(600)), true,
                 "上次在听(测试播放): 那个播放器换歌之后照写")
-    expectEqual(restarted.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", now: t0.addingTimeInterval(600)), true,
+    expectEqual(restarted.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: true, now: t0.addingTimeInterval(600)), true,
                 "上次在听(测试播放): 换过歌再切回原来那首照写")
+    // 开关打开时已经停着、开关期间一直没放的歌:开关开着那段不写,收掉开关之后照写,不记成停着的测试曲(12 章决策 175)。
+    var paused = ScrobbleHold.RecordGate()
+    paused.leasesChanged(open)
+    expectEqual(paused.allows(track: "k6", bundle: "m", artist: "方大同", title: "春风吹", playing: false, now: t0), false,
+                "上次在听(测试播放): 开关开着时停着的歌也不写")
+    paused.leasesChanged([])
+    expectEqual(paused.allows(track: "k6", bundle: "m", artist: "方大同", title: "春风吹", playing: false, now: t0.addingTimeInterval(60)), true,
+                "上次在听(测试播放): 开关期间没放过的,收掉开关照写")
+    expectEqual(paused.parked, ScrobbleHold.ParkedTracks(), "上次在听(测试播放): 停着没放的不记成停着的测试曲")
+    expectEqual(restarted.dropParked(bundle: "b"), false, "上次在听(测试播放): 换歌已经放掉的再放返回 false")
+    var dropped = ScrobbleHold.RecordGate(parked: before.parked)
+    dropped.leasesChanged([])
+    expectEqual(dropped.dropParked(bundle: "b"), true, "上次在听(测试播放): 放掉停着的测试曲")
+    expectEqual(dropped.allows(track: "k1", bundle: "b", artist: "陈奕迅", title: "浮夸", playing: false, now: t0.addingTimeInterval(600)), true,
+                "上次在听(测试播放): 放掉之后这一首照写")
 
     let sourcesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func code(_ path: String) -> String {
@@ -78,7 +93,7 @@ private func lastTrackTestHoldTests() {
     }
     let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
     let apply = sourceBody("private func apply(_ rawSnapshot: MediaControlSnapshot) {", in: source)
-    let gateLine = "let recordsLastTrack = !newTitle.isEmpty\n&& lastTrackRecordGate.allows(track: snapshot.trackKey, bundle: bid, artist: newArtist, title: newTitle, now: Date())"
+    let gateLine = "let recordsLastTrack = !newTitle.isEmpty\n&& lastTrackRecordGate.allows(track: snapshot.trackKey, bundle: bid, artist: newArtist, title: newTitle,\nplaying: newIsPlayingNow, now: Date())"
     let titleWriteHead = "if !newTitle.isEmpty, !adByFields, !spotifyNoticeSaysAd, !knownAdThisTrack, recordsLastTrack,\n"
     let titleWrite = titleWriteHead
         + "newTitle != lastPersistedTrackTitle || (!bid.isEmpty && bid != lastPersistedTrackPlayerBundleID),\n!PlaybackSimulation.isActive {"

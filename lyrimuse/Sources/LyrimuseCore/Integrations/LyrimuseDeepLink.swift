@@ -31,6 +31,7 @@ import LyrimuseCoreLyrics
 ///     lastfm-auth-callback          Last.fm 浏览器授权回跳(内部用)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
+///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
@@ -245,6 +246,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 推送暂停(`debug/push-hold?minutes=<分钟>&id=<名字>`,取值、默认、上限、`off=1` 同 `scrobbleHold`):开着时引擎除
         /// 「发送测试」外不推,听歌报告不记水位,关掉或到期后照常推。租约表 `ScrobbleHold.pushHoldFileName`,15 章决策 163。
         case pushHold(minutes: Int, id: String?)
+        /// 停着的测试曲(`debug/scrobble-hold-parked`,12 章决策 164):不带参数只把 App 两份和引擎那份写进回执
+        /// `scrobble-hold-parked.json`;`drop=<bundle id>` 放掉那个播放器停着的那一首(App 两份当场改,引擎下一拍改)。
+        case scrobbleHoldParked(drop: String?)
         /// 跟引擎 scrobblehold.go 的 scrobbleHoldMax 相同,两处一起改。
         public static let maxScrobbleHoldMinutes = 120
         public static let defaultScrobbleHoldMinutes = 30
@@ -1174,6 +1178,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let minutes, (1...DebugCommand.maxScrobbleHoldMinutes).contains(minutes) else { return nil }
                 self = .debug(make(minutes, id))
             }
+        case ("debug", "/scrobble-hold-parked"):
+            self = .debug(.scrobbleHoldParked(drop: value("drop").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/reporting-switch-hint"):
             guard let bundleID = value("bundle"), !bundleID.isEmpty else { return nil }
             self = .debug(.reportingSwitchHint(bundleID: bundleID))
@@ -2292,6 +2298,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if case .pushHold = command { components.path = "/push-hold" } else { components.path = "/scrobble-hold" }
                 components.queryItems = [minutes > 0 ? URLQueryItem(name: "minutes", value: String(minutes)) : URLQueryItem(name: "off", value: "1")]
                 if let id { components.queryItems?.append(URLQueryItem(name: "id", value: id)) }
+            case let .scrobbleHoldParked(drop):
+                components.path = "/scrobble-hold-parked"
+                if let drop { components.queryItems = [URLQueryItem(name: "drop", value: drop)] }
             case let .editNotifyChannel(id):
                 components.path = "/notify-channel"
                 if let id { components.queryItems = [URLQueryItem(name: "id", value: id)] }
