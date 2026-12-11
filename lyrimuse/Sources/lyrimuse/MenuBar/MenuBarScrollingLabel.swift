@@ -834,7 +834,7 @@ final class MenuBarScrollingLabel: NSView {
             switch plan.alignment {
             // `.automatic` 菜单栏不提供(`LyricsRestingAlignment.menuBarOptions`),真进来当左对齐兜底。
             case .leading, .automatic: x = 0
-            case .center: x = (slack / 2).rounded()
+            case .center, .absoluteCenter: x = (slack / 2).rounded()
             case .trailing: x = slack.rounded()
             }
             secondaryClipLayer.mask = nil
@@ -1294,7 +1294,7 @@ final class MenuBarScrollingLabel: NSView {
             switch plan.alignment {
             // `.automatic` 菜单栏不提供(见 LyricsRestingAlignment.menuBarOptions),真进来当左对齐兜底。
             case .leading, .automatic: alignedX = rightToLeft ? slack.rounded() : 0
-            case .center: alignedX = (slack / 2).rounded()
+            case .center, .absoluteCenter: alignedX = (slack / 2).rounded()
             case .trailing: alignedX = rightToLeft ? 0 : slack.rounded()
             }
             CATransaction.begin()

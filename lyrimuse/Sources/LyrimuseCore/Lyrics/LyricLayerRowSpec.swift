@@ -36,6 +36,9 @@ public struct LyricLayerRowSpec: Equatable {
     /// nil = 不描边。
     public var stroke: LyricLayerStroke?
     public var alignment: LyricDuet.Side
+    /// 触控栏「整条居中」:静置时把这一行的中心从格子中心再往左/右挪这么多点(图层行会在格宽内夹紧)。
+    /// 只影响摆位、不重画位图,所以 `sameImages` 把它抹平。
+    public var restingCenterShift: CGFloat
     public var paused: Bool
     /// 非 nil = 按显示时长配速(没有逐字时间轴的行、译文 / 罗马音 / 下一句这些副行):不填色、
     /// 整行按 `fillColor` 画,滚动路径由 `MenuBarMarquee.pacedScrollPath` 按这个窗口算。
@@ -102,7 +105,7 @@ public struct LyricLayerRowSpec: Equatable {
                 readingPosition: PerWordReadingPosition = .standard,
                 font: NSFont, romaFont: NSFont, baseColor: NSColor, fillColor: NSColor,
                 romaBaseColor: NSColor, romaFillColor: NSColor, stroke: LyricLayerStroke? = nil,
-                alignment: LyricDuet.Side, paused: Bool, pacedWindow: PacedWindow? = nil, shadow: TextShadow? = nil,
+                alignment: LyricDuet.Side, restingCenterShift: CGFloat = 0, paused: Bool, pacedWindow: PacedWindow? = nil, shadow: TextShadow? = nil,
                 edgeFadeWidth: CGFloat = 0, timingEpoch: Int = 0, rate: Double = 1, translation: Bool = false,
                 still: Bool = false, rainbow: Bool = false, rainbowPaused: Bool? = nil, lineRightToLeft: Bool? = nil) {
         self.lineKey = lineKey
@@ -118,6 +121,7 @@ public struct LyricLayerRowSpec: Equatable {
         self.romaFillColor = romaFillColor
         self.stroke = stroke
         self.alignment = alignment
+        self.restingCenterShift = restingCenterShift
         self.paused = paused
         self.pacedWindow = pacedWindow
         self.shadow = shadow
@@ -141,6 +145,7 @@ public struct LyricLayerRowSpec: Equatable {
         a.rate = b.rate
         a.still = b.still
         a.rainbowPaused = b.rainbowPaused
+        a.restingCenterShift = b.restingCenterShift
         return a == b
     }
 

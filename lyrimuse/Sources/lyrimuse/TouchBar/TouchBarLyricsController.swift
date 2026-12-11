@@ -207,7 +207,13 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         lyricsContainer.postsFrameChangedNotifications = true
         widthObserver = NotificationCenter.default
             .publisher(for: NSView.frameDidChangeNotification, object: lyricsContainer)
-            .sink { [weak self] _ in self?.reportLyricsWidth() }
+            .sink { [weak self] _ in
+                self?.reportLyricsWidth()
+                // 「绝对居中」的位移是量这一格在屏幕上的位置算出来的:封面 / 三键 / 「⋯」键出没、挂哪一侧、
+                // 功能栏收没收起,都会让系统把这一格挪到别处。不重算就还按上一次的位移摆,越界的部分再被
+                // 格宽夹掉 —— 看上去就是「打开专辑图居中就歪了」。frame 变了就重排一次。
+                self?.scheduleRefresh()
+            }
         // sink 里只用收到的值:@Published 在 willSet 时发布,这时回读发布方自己的属性还是旧值(另一个对象的照读)。
         settingsObservers = [
             // 用户拨开开关的那一下直接展开。
@@ -296,6 +302,10 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         if showingMorePage, !new.slots.contains(.more) { showLyricsPage(reason: "more key off") }
         applyItems()
         if !bar.isVisible { reportLyricsWidth() }
+        // 排法变了就重排一次:「绝对居中」的位移靠 `layout.escapeKey` 定整条有多宽(第一代多出 Esc 那一格),
+        // 也在 refresh 里按此刻格子的位置现量。frame 变了的那些情况订阅会兜住,这里补上 frame 没变的那种
+        // (例如只是 Esc 键那一档翻了)。
+        scheduleRefresh()
     }
 
     /// 按此刻是哪一页排展开条:歌词那一页照 `layout`;「更多」那一页左端收起键照旧(有的话),后面是这一页的几项。
@@ -781,6 +791,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             dimLevel: TouchBarLyricsStyle.clampedDimLevel(settings.touchBarLyricsDimLevel),
             karaoke: settings.touchBarLyricsKaraoke,
             alignment: settings.touchBarLyricsAlignment,
+            restingCenterShift: trueCenterShift(alignment: settings.touchBarLyricsAlignment),
             still: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
             rainbow: settings.touchBarLyricsColorMode == .rainbow)
         if let hint {
@@ -840,6 +851,19 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
         let symbol = NSImage(systemSymbolName: "gearshape", accessibilityDescription: L10n.t("设置…"))
         return symbol?.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 15, weight: .regular))
             ?? symbol ?? NSImage()
+    }
+
+    /// 「绝对居中」要挪多少点,让歌词中心压在 MacBook 屏幕下方 logo 那一列。
+    ///
+    /// 目标列由真机校准写死为 `TouchBarLyricsStyle.touchBarLogoCenterX`,不按屏幕宽度 / Touch Bar 宽度 / 2 推导。
+    /// 歌词格此刻落在哪由系统按实际排法分：封面 / 三键出没、挂哪一侧、收起键、「⋯」键、功能栏收没收起,
+    /// 全都会改变格子的位置,量出来再相减。frameDidChange 和按钮变化时都会重算。
+    /// 其余档不挪。
+    private func trueCenterShift(alignment: LyricsRestingAlignment) -> CGFloat {
+        guard alignment == .absoluteCenter else { return 0 }
+        guard let window = lyricsContainer.window, lyricsContainer.bounds.width > 0 else { return 0 }
+        let cellInWindow = lyricsContainer.convert(lyricsContainer.bounds, to: nil)
+        return CGFloat(TouchBarLyricsStyle.touchBarLogoCenterX) - cellInWindow.midX
     }
 
     // MARK: - NSTouchBarDelegate

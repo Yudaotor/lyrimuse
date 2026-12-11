@@ -1247,6 +1247,42 @@ func runTouchBarTests() {
             expectEqual(text.contains("alignment: settings.touchBarLyricsAlignment"), true,
                         "触控栏: \(name)把对齐方式传进规格")
         }
+        // 「绝对居中」(issue #126):触控栏多一档「绝对居中」,本体和预览都按此刻槽位排法算横向位移,传到图层行
+        // 静置落点;其余档传 0。漏一处不报错,只表现成选了「绝对居中」还是偏右 / 越格。
+        //
+        // 目标列由真机校准写死:红色标记拖到 logo 中心时,标记中心 x=489.67pt(标尺左端在 Touch Bar 左端)。
+        // 不得按屏幕宽度 / Touch Bar 宽度 / 2 推导。歌词格用窗口坐标量,同在 Touch Bar 坐标系。
+        let appSettingsSource = code(appDir.appendingPathComponent("Settings/AppSettings.swift")) ?? ""
+        let styleSource = code(sourcesRoot.appendingPathComponent("LyrimuseCore/Lyrics/TouchBarLyricsStyle.swift")) ?? ""
+        let rowSource = code(appDir.appendingPathComponent("UI/OverlayScrollingLyricRow.swift")) ?? ""
+        expectEqual(appSettingsSource.contains("static var touchBarOptions: [LyricsRestingAlignment] { [.automatic, .leading, .center, .absoluteCenter, .trailing] }")
+                        && cellSource.contains("case .center, .absoluteCenter: return .center"), true,
+                    "触控栏绝对居中: 枚举加 .absoluteCenter 一档、触控栏选项表带上、渲染侧把 .absoluteCenter 当居中")
+        expectEqual(styleSource.contains("public static let touchBarLogoCenterX: Double = 489.67")
+                        && styleSource.contains("public static func logoCenterShift(cellLeft: Double, cellWidth: Double) -> Double")
+                        && !styleSource.contains("screenWidth / 2")
+                        && controller.contains("restingCenterShift: trueCenterShift(alignment: settings.touchBarLyricsAlignment)")
+                        && controller.contains("TouchBarLyricsStyle.touchBarLogoCenterX")
+                        && !controller.contains("screen.frame.midX - cellOnScreen.midX")
+                        && preview.contains("restingCenterShift: previewTrueCenterShift")
+                        && preview.contains("TouchBarLyricsStyle.logoCenterShift"), true,
+                    "触控栏绝对居中: 本体和预览都按真机校准的 logo 列 489.67pt 算,都传给图层行")
+        expectEqual(rowSource.contains("restingOriginX(viewWidth: viewW, layoutWidth: layoutW) + spec.restingCenterShift")
+                        && rowSource.contains("min(max(0, origin), viewW - layoutW)"), true,
+                    "触控栏绝对居中: 位移加在静置落点、再夹进格宽(越格会被裁)")
+        let shift = TouchBarLyricsStyle.logoCenterShift(cellLeft: 64, cellWidth: 940)
+        expectEqual(abs(shift - (-44.33)) < 1e-9, true,
+                    "触控栏绝对居中: 格中心 534pt 时往左偏 44.33pt,歌词中心落在 489.67pt")
+        let targetOrigin = (300 - 200) / 2 + 180
+        let clampedOrigin = min(max(0, targetOrigin), 300 - 200)
+        expectEqual(clampedOrigin, 100,
+                    "触控栏绝对居中: 目标越出格右端时夹紧到 100pt,不越格被裁")
+        // 排法一变(封面 / 三键出没、挂哪一侧、功能栏收没收起)系统会把歌词那一格挪位置:不重算位移就会按旧值摆,
+        // 越界再被夹掉 —— 表现成「打开专辑图居中就歪了」。
+        expectEqual(controller.contains("self?.reportLyricsWidth()\n                self?.scheduleRefresh()"), true,
+                    "触控栏绝对居中: 歌词格 frame 变了就重排一次,不让别的开关把居中弄歪")
+        expectEqual(toolbarSource.contains("options: LyricsRestingAlignment.touchBarOptions"), true,
+                    "触控栏绝对居中: 设置行传 touchBarOptions")
         // 广告期间封面那一格贴喇叭:全 App 的封面位在广告期间都让位给同一枚 megaphone.fill(05 章「广告态」⑦),
         // 本体和预览贴同一张图、走同一个判断。
         let cell = code(appDir.appendingPathComponent("TouchBar/TouchBarLyricsCell.swift")) ?? ""

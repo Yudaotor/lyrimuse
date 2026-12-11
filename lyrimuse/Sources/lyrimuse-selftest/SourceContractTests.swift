@@ -2880,7 +2880,7 @@ func runSourceContractSurfaceTests() {
                         && row.contains("imageWidth: alignedUp(r.boxWidth, scale: scale)")
                         && row.contains("Int((g.imageWidth * g.scale).rounded(.up))"), true,
                         "图层滚动行: 位图宽高对齐到整像素,贴图不拉伸")
-            expectEqual(row.contains("let restingX = pixelAligned(") && row.contains("pixelAligned((bounds.height - (boxHeight - inkPadTop - inkPadBottom)) / 2) - inkPadBottom"), true,
+            expectEqual(row.contains("restingX = pixelAligned(min(max(0, origin), viewW - layoutW)) - bleed") && row.contains("pixelAligned((bounds.height - (boxHeight - inkPadTop - inkPadBottom)) / 2) - inkPadBottom"), true,
                         "图层滚动行: 静置落点对齐到整像素")
             // 暂停时外推要冻住,否则停着也会每 250ms 判一次漂移重装。
             expectEqual(row.contains("if spec?.paused == true { return installed }"), true,

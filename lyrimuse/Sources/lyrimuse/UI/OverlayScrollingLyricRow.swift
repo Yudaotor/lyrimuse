@@ -219,6 +219,7 @@ final class OverlayLyricScrollView: NSView {
         let timingChanged = spec?.paused != next.paused || spec?.pacedWindow != next.pacedWindow
             || spec?.timingEpoch != next.timingEpoch || spec?.rate != next.rate || spec?.still != next.still
             || spec?.rainbowPaused != next.rainbowPaused
+            || spec?.restingCenterShift != next.restingCenterShift
         spec = next
         if imagesChanged { rebuildImages(spec: next) }
         // 在跑时动画不在(首次装上 / 上一轮判成不用滚)要重装;停着时本来就不装动画,不算缺。
@@ -425,9 +426,16 @@ final class OverlayLyricScrollView: NSView {
         installedAtMs = nowMs
         installedAtTime = CACurrentMediaTime()
         // 装不下才滚;装得下时按对齐方式静置。溢出时一律从左起滚:靠右摆等于一上来就把开头几个字
-        // 挂到可视窗外面(同 `MarqueeText.restingAlignment`)。先对齐再减出血(出血本身在整像素上):
-        // 出血随字形出框变宽时,字落的像素跟没加宽时一样。
-        let restingX = pixelAligned(layoutW <= viewW ? restingOriginX(viewWidth: viewW, layoutWidth: layoutW) : 0) - bleed
+        // 挂到可视窗外面(同 `MarqueeText.restingAlignment`)。「绝对居中」的横向位移(`restingCenterShift`)
+        // 也只在装得下时生效,并且夹进格子:越格会被 NSTouchBarItem 裁掉、还可能盖住封面/三键。
+        // 先对齐再减出血(出血本身在整像素上):出血随字形出框变宽时,字落的像素跟没加宽时一样。
+        let restingX: CGFloat
+        if layoutW <= viewW {
+            let origin = restingOriginX(viewWidth: viewW, layoutWidth: layoutW) + spec.restingCenterShift
+            restingX = pixelAligned(min(max(0, origin), viewW - layoutW)) - bleed
+        } else {
+            restingX = -bleed
+        }
         // 静置时(暂停 / 这一句唱完、等下一句)必须摆在**此刻该在的滚动位置**,不能摆回起点:
         // 唱完那一刻 `paused` 翻 true、动画被摘掉,摆回起点就是"滚到底又跳回开头"。
         // 过了路径末尾 `karaokeFillX` 取末值(= 最大偏移),正好停在句尾。

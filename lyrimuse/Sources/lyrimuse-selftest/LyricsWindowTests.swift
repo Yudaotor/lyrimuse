@@ -1527,7 +1527,7 @@ func runLyricsWindowTests() {
                     true, "完整尺寸接线: 粗细、已唱颜色、对齐都订阅完整尺寸那一套")
         // 对齐:「自动」和迷你不强制,左 / 中 / 右时所有行按它排、不给对唱留白,间奏点和末尾创作者跟着走。
         expectEqual(sourceBytes(window, contain: "private var lyricForcedSide: LyricDuet.Side? { showsMiniLayout ? nil : playback.fullAlignment.forcedDuetSide }")
-                    && sourceHas(appSettings, "case .automatic: return nil\n        case .leading: return .leading\n        case .center: return .center\n        case .trailing: return .trailing"),
+                    && sourceHas(appSettings, "case .automatic: return nil\n        case .leading: return .leading\n        case .center, .absoluteCenter: return .center\n        case .trailing: return .trailing"),
                     true, "完整对齐: 只在完整尺寸强制,自动 = 不强制")
         expectEqual(sourceBytes(window, contain: "private var side: LyricDuet.Side { forcedSide ?? item.line.side ?? (centered ? .center : .leading) }")
                     && sourceBytes(window, contain: "guard forcedSide == nil, let s = item.line.side else { return (0, 0) }")
