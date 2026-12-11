@@ -1,9 +1,10 @@
+import AppKit
 import LyrimuseCore
 import SwiftUI
 
 /// ListenBrainz 页「规则」段「从文件导入」那一行(连着 ListenBrainz 就有,不要求连 Last.fm):选 Last.fm 导出的收听记录文件,
 /// 预览有几次不在 ListenBrainz 上,点「补交」才交;进度、结果、「查看…」浮层的写法同「从 Last.fm 同步」。状态机在 `ListenImportService`,
-/// 画哪一种由 Core `ListenImportRules.rowState` 定。见 12 章决策 171。
+/// 画哪一种由 Core `ListenImportRules.rowState` 定。还没选文件时副标题写第一步、前面多一颗「打开导出页…」。见 12 章决策 171、178。
 struct ListenImportRow: View {
     @ObservedObject private var service = ListenImportService.shared
 
@@ -43,6 +44,10 @@ struct ListenImportRow: View {
             .buttonBorderShape(.capsule)
         default:
             HStack(spacing: 6) {
+                if Self.showsExportPage(state) {
+                    Button(L10n.t("打开导出页…")) { NSWorkspace.shared.open(ListenBrainzLastfmHistoryHint.exportPage) }
+                        .help(L10n.t("打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV"))
+                }
                 Button(L10n.t("选择文件…")) { service.chooseFile() }
                 if ListenImportRules.canResume(state) {
                     Button(L10n.t("继续")) { service.startImport() }
@@ -54,9 +59,17 @@ struct ListenImportRow: View {
         }
     }
 
+    /// 「打开导出页…」在不在:还没选文件(第一步是去导出),和选的文件认不出、不是收听记录时(多半要重新导出)。
+    static func showsExportPage(_ state: ListenImportRowState) -> Bool {
+        switch state {
+        case .idle, .fileError: return true
+        default: return false
+        }
+    }
+
     private func subtitle(_ state: ListenImportRowState) -> String? {
         switch state {
-        case .idle: return nil
+        case .idle: return L10n.t("先在 lastfm.ghan.nl 导出收听记录")
         case let .reading(read):
             guard read > 0 else { return withFile(L10n.t("正在读取…")) }
             return withFile(String(format: L10n.t("正在读取 ListenBrainz 上的收听（%@）"), read.formatted()))

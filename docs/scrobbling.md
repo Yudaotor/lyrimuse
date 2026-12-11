@@ -304,6 +304,20 @@ Listen…**. Lyrimuse sends `POST /1/delete-listen` with the listen's time and `
 your token. ListenBrainz removes it at the top of the next hour; Lyrimuse takes it out of its own
 counts right away. Last.fm has no public API for deleting a scrobble, so its page has no such item.
 
+### 7g. Coming from Last.fm
+
+ListenBrainz starts empty: it only has what is sent to it after you connect. If you've only used Last.fm so far:
+
+1. Connect ListenBrainz. From then on every play goes to both services.
+2. Export your Last.fm history with lastfm.ghan.nl as JSON or CSV. **Open Export Page…** in the *Import from File* row opens it.
+3. Choose the file under **Import from File** and click **Backfill** (§7e). Listens already on ListenBrainz are skipped.
+
+While Last.fm is connected and nothing has been imported, *Suggestions* on the ListenBrainz page points to these steps; hide it there once you don't need it.
+
+With both accounts connected, **Sync from Last.fm** in the *Rules* card adds listens from the last 30 days that are only on Last.fm, by the same rule as §7e; use Import from File for older ones. It reads your Last.fm scrobbles, so it needs Last.fm Pro; without Pro the row points to Import from File. **Sync automatically** runs it once an hour, only for listens after you turn it on.
+
+Lyrimuse reads your full listening history through a ListenBrainz export: the first time, and again (at most once a day) when ListenBrainz has many listens Lyrimuse hasn't seen, such as after an import. ListenBrainz emails you each time an export is ready; you don't need to do anything. Meanwhile the page header shows "Exporting listening history".
+
 ## 8. Common questions
 
 **Can I use Lyrimuse without scrobbling?**
@@ -326,7 +340,7 @@ find-and-replace rules.
 **What about plays from my iPhone?**
 Lyrimuse never submits them to Last.fm; they get there through Apple's own scrobbling. Lyrimuse
 reads them back so they appear in its statistics alongside Mac plays. With ListenBrainz connected,
-it also copies them into ListenBrainz, with `source` set to `iphone`.
+it also copies them into ListenBrainz, with `source` set to `iphone`. Both need Last.fm Pro, because they read your scrobbles back from Last.fm; without it, iPhone plays stay only on Last.fm.
 
 **Can artists be merged on Last.fm without rewriting names?**
 Not through the API. Last.fm's `mbid` parameter identifies a *track*, not an artist, so there is no

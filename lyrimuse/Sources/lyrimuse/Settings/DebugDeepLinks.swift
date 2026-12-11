@@ -976,6 +976,9 @@ enum DebugDeepLinks {
             }
             ListenBrainzStatsService.shared.history.rescan(from: from, to: to)
             logger.notice("debug listenbrainz rescan from=\(from, privacy: .public) to=\(to, privacy: .public)")
+        case let .listenBrainzLastfmHistory(preview):
+            ListenBrainzLastfmHistoryStore.shared.setDebugPreview(preview)
+            logger.notice("debug listenbrainz lastfm history state=\(preview?.rawValue ?? "auto", privacy: .public)")
         case let .listenBrainzServices(preview):
             ListenBrainzServicesMonitor.shared.setDebugPreview(preview)
             logger.notice("debug listenbrainz services spotify=\(preview?.rawValue ?? "auto", privacy: .public)")
@@ -1066,6 +1069,7 @@ enum DebugDeepLinks {
                 "tokenField": SecureFieldProbe.listenBrainzToken.snapshot(saved: config.listenbrainzToken),
                 "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull(),
                 "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState(),
+                "lastfmHistory": listenBrainzLastfmHistoryState(),
                 "sync": [ListenSyncDirection.lastfmToListenBrainz.rawValue: listenSyncState(.lastfmToListenBrainz),
                          ListenSyncDirection.listenBrainzToLastfm.rawValue: listenSyncState(.listenBrainzToLastfm)],
                 "import": listenImportState()]
@@ -1166,6 +1170,15 @@ enum DebugDeepLinks {
                                                   "lookupDone": $0.lookupDone ?? 0, "lookupTotal": $0.lookupTotal ?? 0] as Any } ?? NSNull(),
                 "lastRun": outcome(shown.lastRun), "lastRunFailed": service.lastRunFailed,
                 "debugPreview": service.debugPreview?.state ?? NSNull()]
+    }
+
+    /// stateFiles.listenBrainz.lastfmHistory:「Last.fm 上更早的收听」那一条此刻指哪条路(建议分组 / 最近记录空着时)、两个标记和调试盖法。
+    private static func listenBrainzLastfmHistoryState() -> [String: Any] {
+        let store = ListenBrainzLastfmHistoryStore.shared
+        return ["hint": store.hint()?.rawValue ?? NSNull(), "emptyStateHint": store.hint(ignoringDismissed: true)?.rawValue ?? NSNull(),
+                "dismissed": store.dismissed, "imported": store.imported,
+                "lastfmReadsBlocked": ListenBrainzLastfmHistoryStore.lastfmReadsBlocked(),
+                "debugPreview": store.debugPreview?.rawValue ?? NSNull()]
     }
 
     /// stateFiles.listenBrainz.services:ListenBrainz 网站上连着的服务、此刻的提示和调试盖法。

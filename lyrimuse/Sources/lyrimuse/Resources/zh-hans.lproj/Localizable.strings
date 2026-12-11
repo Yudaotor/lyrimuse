@@ -183,6 +183,7 @@
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词";
 "LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词";
 "Last.fm 上无当天的收听记录" = "Last.fm 上无当天的收听记录";
+"Last.fm 上更早的收听不在 ListenBrainz 上" = "Last.fm 上更早的收听不在 ListenBrainz 上";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm 仅接受两周内的收听记录";
 "Last.fm 导入造成重复记录" = "Last.fm 导入造成重复记录";
@@ -540,8 +541,10 @@
 "今日请求额度已用完，%@ 恢复" = "今日请求额度已用完，%@ 恢复";
 "仍然补交" = "仍然补交";
 "从 Last.fm 同步" = "从 Last.fm 同步";
+"从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" = "从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入";
 "从 ListenBrainz 同步" = "从 ListenBrainz 同步";
 "从 Windows 移植来的老牌本地音乐播放器" = "从 Windows 移植来的老牌本地音乐播放器";
+"从 lastfm.ghan.nl 导出后导入，不会重复记录" = "从 lastfm.ghan.nl 导出后导入，不会重复记录";
 "从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取";
 "从「%@」导出的备份" = "从「%@」导出的备份";
 "从「应用程序」中选择，无需等待其开始播放" = "从「应用程序」中选择，无需等待其开始播放";
@@ -623,6 +626,8 @@
 "僧伽罗语" = "僧伽罗语";
 "允许局域网访问" = "允许局域网访问";
 "允许远程控制" = "允许远程控制";
+"先在 lastfm.ghan.nl 导出收听记录" = "先在 lastfm.ghan.nl 导出收听记录";
+"先在 lastfm.ghan.nl 导出，再在下方选择文件" = "先在 lastfm.ghan.nl 导出，再在下方选择文件";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限";
 "光盘" = "光盘";
 "免费、格式支持很全的本地音乐播放器" = "免费、格式支持很全的本地音乐播放器";
@@ -938,6 +943,7 @@
 "同步服务拒绝推送（%d）" = "同步服务拒绝推送（%d）";
 "同步服务持续出错（%d），网页上的状态未更新" = "同步服务持续出错（%d），网页上的状态未更新";
 "同步策略" = "同步策略";
+"同步进度显示在页头，统计卡右键可重新读取" = "同步进度显示在页头，统计卡右键可重新读取";
 "名次与上一期相同" = "名次与上一期相同";
 "名称" = "名称";
 "后退" = "后退";
@@ -1007,7 +1013,6 @@
 "在 ListenBrainz 上喜欢" = "在 ListenBrainz 上喜欢";
 "在 ListenBrainz 上打开" = "在 ListenBrainz 上打开";
 "在 ListenBrainz 上查看" = "在 ListenBrainz 上查看";
-"在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" = "在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复";
 "在 Lyrimuse 中提交 Spotify" = "在 Lyrimuse 中提交 Spotify";
 "在 MusicBrainz 上搜索" = "在 MusicBrainz 上搜索";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID";
@@ -1116,6 +1121,7 @@
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列";
 "完成" = "完成";
+"完成后 ListenBrainz 会发一封导出邮件，无需处理" = "完成后 ListenBrainz 会发一封导出邮件，无需处理";
 "完成调整宽度" = "完成调整宽度";
 "完成，开始 Scrobble" = "完成，开始 Scrobble";
 "完整" = "完整";
@@ -1136,6 +1142,7 @@
 "对齐方式" = "对齐方式";
 "导入" = "导入";
 "导入 %@ 首" = "导入 %@ 首";
+"导入 Last.fm 上的收听" = "导入 Last.fm 上的收听";
 "导入…" = "导入…";
 "导入前已自动备份歌词库，可在歌词管理的「⋯」菜单中恢复" = "导入前已自动备份歌词库，可在歌词管理的「⋯」菜单中恢复";
 "导入失败，请重试" = "导入失败，请重试";
@@ -1170,7 +1177,6 @@
 "封面角标" = "封面角标";
 "将 %@ 次收听添加到 Last.fm？" = "将 %@ 次收听添加到 Last.fm？";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称";
-"将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加" = "将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "将从 ListenBrainz 删除「%@」的这次收听，整点后生效";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词";
@@ -1188,6 +1194,7 @@
 "将播放记录同步到 Last.fm" = "将播放记录同步到 Last.fm";
 "将播放记录同步到 ListenBrainz" = "将播放记录同步到 ListenBrainz";
 "将文件夹中的歌词文件对应到歌词库中的歌曲，导入前可预览" = "将文件夹中的歌词文件对应到歌词库中的歌曲，导入前可预览";
+"将最近 30 天仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的不会重复添加；更早的可从文件导入" = "将最近 30 天仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的不会重复添加；更早的可从文件导入";
 "将歌词写入歌曲文件？" = "将歌词写入歌曲文件？";
 "将此句恢复为编辑前的内容" = "将此句恢复为编辑前的内容";
 "将消息转发到微信的服务：使用微信扫码登录获取 SendKey，报告将显示在微信「方糖」服务号中" = "将消息转发到微信的服务：使用微信扫码登录获取 SendKey，报告将显示在微信「方糖」服务号中";
@@ -1580,11 +1587,13 @@
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify";
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify";
 "打开 Pear Desktop" = "打开 Pear Desktop";
+"打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" = "打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方";
 "打开 ytm-rs" = "打开 ytm-rs";
 "打开/收起菜单栏面板" = "打开/收起菜单栏面板";
 "打开「%@」设置" = "打开「%@」设置";
 "打开备份文件夹" = "打开备份文件夹";
+"打开导出页…" = "打开导出页…";
 "打开并登录后将自动连接" = "打开并登录后将自动连接";
 "打开引导" = "打开引导";
 "打开授权页" = "打开授权页";

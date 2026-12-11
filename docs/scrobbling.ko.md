@@ -276,6 +276,20 @@ ListenBrainz는 사용자, 시각, 곡 이름이 같은 기록을 하나만 저�
 
 ListenBrainz 페이지의 최근 기록에서 재생 기록을 오른쪽 클릭하고 **이 재생 기록 삭제…**를 고릅니다. Lyrimuse는 토큰을 붙여 `POST /1/delete-listen`을 보내고, 그 기록의 시각과 `recording_msid`를 전달합니다. ListenBrainz에서는 다음 정시에 삭제되고, Lyrimuse 자체 집계에서는 바로 빠집니다. Last.fm에는 스크로블을 삭제하는 공개 API가 없어 Last.fm 페이지에는 이 항목이 없습니다.
 
+### 7g. Last.fm에서 옮겨 오기
+
+ListenBrainz는 연결한 시점에는 비어 있고, 연결한 뒤 보낸 재생 기록만 들어갑니다. 지금까지 Last.fm만 썼다면:
+
+1. ListenBrainz를 연결합니다. 이후 모든 재생이 두 서비스에 모두 전송됩니다.
+2. lastfm.ghan.nl에서 Last.fm 기록을 JSON 또는 CSV로 내보냅니다. *파일에서 가져오기* 행의 **내보내기 페이지 열기…**로 열 수 있습니다.
+3. **파일에서 가져오기**에서 그 파일을 고르고 **추가 전송**을 누릅니다(§7e). ListenBrainz에 이미 있는 기록은 건너뜁니다.
+
+Last.fm이 연결되어 있고 아직 가져온 적이 없으면 ListenBrainz 페이지의 *제안*에 이 단계가 표시됩니다. 필요 없어지면 거기서 가릴 수 있습니다.
+
+두 계정이 모두 연결되어 있으면 *규칙* 카드의 **Last.fm에서 동기화**가 최근 30일 중 Last.fm에만 있는 재생 기록을 추가합니다. 중복 판정은 §7e와 같고, 그 이전 기록은 파일에서 가져오기를 쓰세요. Last.fm 기록을 읽어야 하므로 Last.fm Pro가 필요하며, Pro가 없으면 이 행은 파일에서 가져오기를 안내합니다. **자동 동기화**는 1시간마다 실행되며 켠 이후의 재생 기록만 동기화합니다.
+
+Lyrimuse는 전체 재생 기록을 ListenBrainz 내보내기로 읽습니다. 처음 한 번, 그리고 Lyrimuse가 보지 못한 재생 기록이 ListenBrainz에 많이 늘었을 때(가져오기 직후 등) 하루 한 번까지 다시 내보냅니다. 내보내기가 끝날 때마다 ListenBrainz에서 메일이 오지만 따로 처리할 필요는 없습니다. 내보내는 동안 페이지 상단에 “재생 기록 내보내는 중”이 표시됩니다.
+
 ## 8. 자주 묻는 질문
 
 **스크로블 없이 Lyrimuse를 사용할 수 있습니까?**
@@ -297,7 +311,7 @@ ListenBrainz 페이지의 최근 기록에서 재생 기록을 오른쪽 클릭�
 **iPhone에서 재생한 곡은 어떻게 됩니까?**
 Lyrimuse는 이를 Last.fm에 제출하지 않습니다. Apple 자체의 스크로블을 통해 Last.fm에 전달됩니다. Lyrimuse는
 이를 다시 읽어 와 Mac에서 재생한 곡과 함께 통계에 표시합니다. ListenBrainz가 연결되어 있으면
-`source`를 `iphone`으로 해서 ListenBrainz에도 복사합니다.
+`source`를 `iphone`으로 해서 ListenBrainz에도 복사합니다. 둘 다 Last.fm에서 기록을 다시 읽어야 하므로 Last.fm Pro가 필요합니다. Pro가 없으면 iPhone 재생은 Last.fm에만 남습니다.
 
 **이름을 바꾸지 않고 Last.fm에서 아티스트를 합칠 수 있습니까?**
 API로는 할 수 없습니다. Last.fm의 `mbid` 매개변수는 아티스트가 아니라 *트랙*을 식별하므로, 두 이름을

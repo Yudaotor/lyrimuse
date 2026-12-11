@@ -205,6 +205,20 @@ Renvoyer est sans risque, car ListenBrainz ne garde qu’une écoute par utilisa
 
 Sur la page ListenBrainz, faites un clic droit sur une écoute récente et choisissez **Supprimer cette écoute…**. Lyrimuse envoie `POST /1/delete-listen` avec l’heure de l’écoute et son `recording_msid`, en utilisant votre jeton. ListenBrainz la supprime à l’heure pile suivante ; Lyrimuse la retire tout de suite de ses propres comptes. Last.fm n’a pas d’API publique pour supprimer un scrobble, sa page n’a donc pas cette option.
 
+### 7g. Venir de Last.fm
+
+ListenBrainz démarre vide : il n’a que ce qu’on lui envoie après la connexion. Si vous n’utilisiez que Last.fm jusqu’ici :
+
+1. Connectez ListenBrainz. Ensuite, chaque écoute part vers les deux services.
+2. Exportez votre historique Last.fm avec lastfm.ghan.nl en JSON ou CSV. **Ouvrir la page d’export…**, dans la ligne *Importer depuis un fichier*, l’ouvre.
+3. Choisissez le fichier dans **Importer depuis un fichier** et cliquez sur **Rattraper** (§7e). Les écoutes déjà sur ListenBrainz sont ignorées.
+
+Tant que Last.fm est connecté et que rien n’a été importé, *Suggestions* sur la page ListenBrainz rappelle ces étapes ; masquez la suggestion à cet endroit quand vous n’en avez plus besoin.
+
+Avec les deux comptes connectés, **Synchroniser depuis Last.fm**, dans la carte *Règles*, ajoute les écoutes des 30 derniers jours présentes uniquement sur Last.fm, selon la même règle qu’au §7e ; pour les plus anciennes, utilisez Importer depuis un fichier. Elle lit vos scrobbles Last.fm et demande donc Last.fm Pro ; sans Pro, la ligne renvoie vers Importer depuis un fichier. **Synchroniser automatiquement** la lance une fois par heure, uniquement pour les écoutes postérieures à l’activation.
+
+Lyrimuse lit votre historique complet via un export ListenBrainz : la première fois, puis de nouveau (au plus une fois par jour) quand ListenBrainz a beaucoup d’écoutes que Lyrimuse n’a pas vues, par exemple après un import. ListenBrainz vous envoie un e-mail à chaque export terminé ; vous n’avez rien à faire. Pendant ce temps, l’en-tête affiche « Exportation de l’historique d’écoute ».
+
 ## 8. Questions fréquentes
 
 **Puis-je utiliser Lyrimuse sans scrobbler ?**
@@ -217,7 +231,7 @@ Votre lecteur a indiqué deux noms différents, et les deux ont été envoyés t
 Oui, d’après un catalogue, pas avec vos propres règles. Sur Last.fm, *Intelligent* (par défaut sur une nouvelle installation) envoie l’artiste et le titre tels que le catalogue de Last.fm les écrit pour ce morceau, et *Personnalisé* vous laisse choisir le titre, l’artiste ou seulement le premier artiste crédité (§4). Une installation existante reste en *Brut* ; cela se change dans Réglages → Last.fm → *Règles* → **Mode de correspondance**. ListenBrainz a les mêmes modes et envoie la même graphie (§7c). Il n’y a pas de table de règles de remplacement personnelles.
 
 **Et les écoutes de mon iPhone ?**
-Lyrimuse ne les envoie jamais à Last.fm ; elles y arrivent par le scrobbling propre à Apple. Lyrimuse les relit pour qu’elles figurent dans ses statistiques à côté des écoutes sur Mac. Avec ListenBrainz connecté, il les copie aussi dans ListenBrainz, avec `source` à `iphone`.
+Lyrimuse ne les envoie jamais à Last.fm ; elles y arrivent par le scrobbling propre à Apple. Lyrimuse les relit pour qu’elles figurent dans ses statistiques à côté des écoutes sur Mac. Avec ListenBrainz connecté, il les copie aussi dans ListenBrainz, avec `source` à `iphone`. Les deux demandent Last.fm Pro, car elles relisent vos scrobbles sur Last.fm ; sans Pro, les écoutes de l’iPhone restent uniquement sur Last.fm.
 
 **Peut-on fusionner des artistes sur Last.fm sans réécrire les noms ?**
 Pas via l’API. Le paramètre `mbid` de Last.fm identifie un *morceau*, pas un artiste : aucun champ ne permet de dire « ces deux noms sont la même personne » en gardant les deux noms intacts.

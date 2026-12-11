@@ -109,7 +109,7 @@ brew install --cask lyrimuse
 
 下面這些預設都關著，想用哪個就在設定裡打開哪個：
 
-- **同時同步到 [ListenBrainz](https://listenbrainz.org)**。每次播放都用同一份讀到的播放狀態，分別送給 Last.fm 和 ListenBrainz，兩邊的記錄不會對不上。iPhone 上經 Last.fm 記下的播放也會自動轉進 ListenBrainz，Mac 和 iPhone 的記錄就合成了一份。ListenBrainz 頁跟 Last.fm 頁一樣有統計、排行榜和足跡，還能刪掉一筆聆聽，ListenBrainz 整點後生效。可以暫停提交，期間的播放記在本機，之後補交。沒送出去的聆聽進待重送佇列，稍後再送。ListenBrainz 有自己的一份「提交聆聽的播放器」（跟 Last.fm 那份分開），能補交本機記下的播放；ListenBrainz 網站上連著 Spotify 或正從 Last.fm 匯入、每首會記兩次時也會提醒你。
+- **同時同步到 [ListenBrainz](https://listenbrainz.org)**。每次播放都用同一份讀到的播放狀態，分別送給 Last.fm 和 ListenBrainz，兩邊的記錄不會對不上。有 Last.fm Pro 時，iPhone 上經 Last.fm 記下的播放也會自動轉進 ListenBrainz，Mac 和 iPhone 的記錄就合成了一份。ListenBrainz 頁跟 Last.fm 頁一樣有統計、排行榜和足跡，還能刪掉一筆聆聽，ListenBrainz 整點後生效。可以暫停提交，期間的播放記在本機，之後補交。沒送出去的聆聽進待重送佇列，稍後再送。ListenBrainz 有自己的一份「提交聆聽的播放器」（跟 Last.fm 那份分開），能補交本機記下的播放；ListenBrainz 網站上連著 Spotify 或正從 Last.fm 匯入、每首會記兩次時也會提醒你。
 - **一個能分享出去的「正在聽什麼」網頁**：即時播放、歷史記錄、留言牆、表情回應、訪客計數、Top10 歌手排行榜、黑膠唱片效果、深淺色主題，傳到聊天軟體裡還會展開成預覽卡片。效果展示和從零搭建的步驟見 **[網頁玩法教學](https://github.com/Yudaotor/nowplaying-workers#readme)**。
 - **日報、週報、月報和年度聆聽小結**，推播到你設定的管道，可以同時設定多個（Bark、ntfy、Server酱、飛書、釘釘、企業微信、Telegram、Discord、Slack，或通用 Webhook）。每個管道都能傳送測試，推播記錄裡看得到是否送達。
 - **在 Discord 上顯示你正在聽的歌**。個人檔案和好友列表裡顯示你在用的播放器、歌名、歌手、專輯封面和進度條，點歌名、歌手打開這個播放器網站上對應的頁面；專輯那一行可以換成正在唱的這句歌詞，還能加最多兩個按鈕。封面角上可以帶 Lyrimuse 或播放器的小圖像，暫停時留著的話換成暫停圖像。哪些播放器算、暫停時留不留、角標放什麼，都可以自己選；也可以只顯示播放器、不寫是哪首歌，還能暫時隱藏一段時間。

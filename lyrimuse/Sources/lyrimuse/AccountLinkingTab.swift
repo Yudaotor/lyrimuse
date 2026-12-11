@@ -536,6 +536,7 @@ struct AccountLinkingTab: View {
     @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var spotifyLink = LastfmSpotifyLinkMonitor.shared
     @ObservedObject private var lbServices = ListenBrainzServicesMonitor.shared
+    @ObservedObject private var lastfmHistory = ListenBrainzLastfmHistoryStore.shared
     @ObservedObject private var lbBackfill = ListenBrainzBackfillService.shared
     @ObservedObject private var lastfmConnect = LastfmConnectController.shared
     @ObservedObject private var backfill = ScrobbleBackfillService.shared
@@ -970,15 +971,21 @@ struct AccountLinkingTab: View {
         .background { LastfmGlassGlow() }
     }
 
-    /// 页头下面的「建议」分组(同 Last.fm 页 lastfmSuggestionsGroup):ListenBrainz 网站上的音乐服务连接造成重复或漏记时的提示。
+    /// 页头下面的「建议」分组(同 Last.fm 页 lastfmSuggestionsGroup):ListenBrainz 网站上的音乐服务连接造成重复或漏记时的提示,
+    /// 和 Last.fm 上更早的收听怎么带过来(`ListenBrainzLastfmHistoryHintRow`)。
     @ViewBuilder
     private var listenBrainzSuggestionsGroup: some View {
         let hints = listenBrainzSavedToken.isEmpty ? [] : lbServices.hints
-        if !hints.isEmpty {
+        let history = lastfmHistory.hint()
+        if !hints.isEmpty || history != nil {
             accountSuggestionsGroup {
                 ForEach(Array(hints.enumerated()), id: \.element) { index, hint in
                     if index > 0 { CardDivider() }
                     ListenBrainzServicesHintRow(hint: hint)
+                }
+                if let history {
+                    if !hints.isEmpty { CardDivider() }
+                    ListenBrainzLastfmHistoryHintRow(hint: history)
                 }
             }
         }
@@ -3501,7 +3508,8 @@ private struct ListenBrainzHistoryHeaderPill: View {
             .padding(.vertical, 5)
             .padding(.horizontal, 12)
             .settingsCardBackground(cornerRadius: 15)
-            .help(L10n.t("收听历史"))
+            .help(status == .exporting ? "" : L10n.t("收听历史"))
+            .hoverNote(status == .exporting ? L10n.t("完成后 ListenBrainz 会发一封导出邮件，无需处理") : nil)
             if status == .failed {
                 Button(L10n.t("重试"), action: retry)
                     .accountHeaderPendingStyle()

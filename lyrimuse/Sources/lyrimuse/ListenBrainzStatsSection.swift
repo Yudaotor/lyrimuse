@@ -20,6 +20,10 @@ struct ListenBrainzStatsSection: View {
     @ObservedObject private var history = ListenBrainzStatsService.shared.history
     @ObservedObject private var love = ListenBrainzLoveModel.shared
     @ObservedObject private var settings = AppSettings.shared
+    // 最近记录空着时那个「导入 Last.fm 上的收听」入口的判据来源:两个标记、账号、只读结论。
+    @ObservedObject private var lastfmHistory = ListenBrainzLastfmHistoryStore.shared
+    @ObservedObject private var config = ConfigStore.shared
+    @ObservedObject private var mirrorStatus = LastfmMirrorStatusWatcher.shared
     @State private var ordinalMemo = RecentListMemo()
     /// 展开着的连播组(组里最新那一行的 id)。
     @State private var expandedRuns: Set<String> = []
@@ -197,7 +201,14 @@ struct ListenBrainzStatsSection: View {
                             .buttonStyle(.link)
                     }
                 } else if stats.recentUpdatedAt != nil {
-                    Text(L10n.t("暂无收听记录"))
+                    // 连着 Last.fm、还没把那边的历史带过来时,给一个去「规则」段对应那一行的入口(判据同「建议」那一条,不看隐藏过)。
+                    HStack(spacing: 8) {
+                        Text(L10n.t("暂无收听记录"))
+                        if let hint = lastfmHistory.hint(ignoringDismissed: true) {
+                            Button(L10n.t("导入 Last.fm 上的收听")) { ListenBrainzLastfmHistoryStore.reveal(hint) }
+                                .buttonStyle(.link)
+                        }
+                    }
                 } else {
                     Color.clear.frame(height: 1)
                 }

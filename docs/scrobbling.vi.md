@@ -213,6 +213,20 @@ Gửi lại là an toàn vì ListenBrainz chỉ giữ một lượt nghe cho m�
 
 Trên trang ListenBrainz, nhấp chuột phải vào một lượt nghe gần đây và chọn **Xóa lượt nghe này…**. Lyrimuse gửi `POST /1/delete-listen` kèm thời điểm của lượt nghe và `recording_msid`, dùng token của bạn. ListenBrainz xóa nó vào đầu giờ tiếp theo; Lyrimuse bỏ nó khỏi số đếm của chính mình ngay lập tức. Last.fm không có API công khai để xóa scrobble, nên trang Last.fm không có mục này.
 
+### 7g. Chuyển từ Last.fm sang
+
+ListenBrainz lúc mới kết nối là trống: chỉ có những gì được gửi sau khi kết nối. Nếu trước giờ bạn chỉ dùng Last.fm:
+
+1. Kết nối ListenBrainz. Từ đó mỗi lượt phát được gửi tới cả hai dịch vụ.
+2. Xuất lịch sử Last.fm bằng lastfm.ghan.nl dưới dạng JSON hoặc CSV. **Mở trang xuất…** ở dòng *Nhập từ tệp* sẽ mở trang này.
+3. Chọn tệp ở **Nhập từ tệp** rồi bấm **Gửi bù** (§7e). Các lượt nghe đã có trên ListenBrainz sẽ được bỏ qua.
+
+Khi Last.fm đang kết nối và chưa nhập lần nào, mục *Gợi ý* trên trang ListenBrainz sẽ nhắc các bước này; không cần nữa thì ẩn ở đó.
+
+Khi cả hai tài khoản đều kết nối, **Đồng bộ từ Last.fm** trong thẻ *Quy tắc* thêm các lượt nghe trong 30 ngày gần nhất chỉ có trên Last.fm, theo cùng quy tắc ở §7e; lượt nghe cũ hơn hãy dùng Nhập từ tệp. Tính năng này đọc scrobble trên Last.fm nên cần Last.fm Pro; không có Pro thì dòng này chỉ sang Nhập từ tệp. **Tự động đồng bộ** chạy mỗi giờ một lần, chỉ với các lượt nghe sau khi bật.
+
+Lyrimuse đọc toàn bộ lịch sử nghe qua một bản xuất của ListenBrainz: lần đầu, và xuất lại (tối đa mỗi ngày một lần) khi ListenBrainz có nhiều lượt nghe Lyrimuse chưa thấy, chẳng hạn ngay sau khi nhập. Mỗi lần xuất xong ListenBrainz sẽ gửi email; bạn không cần làm gì. Trong lúc đó, đầu trang hiện “Đang xuất lịch sử nghe”.
+
 ## 8. Câu hỏi thường gặp
 
 **Có dùng được Lyrimuse mà không scrobble không?**
@@ -225,7 +239,7 @@ Trình phát của bạn báo hai tên khác nhau, và cả hai đều được 
 Có, nhưng theo danh mục chứ không theo quy tắc bạn tự viết. Trên Last.fm, *Thông minh* (mặc định khi cài mới) gửi nghệ sĩ và tên bài theo cách viết của bài này trong danh mục Last.fm, còn *Tùy chỉnh* cho bạn chọn đổi tên bài, đổi nghệ sĩ hay chỉ gửi nghệ sĩ đầu tiên (§4). Bản đã cài từ trước vẫn ở *Nguyên bản*; đổi trong Cài đặt → Last.fm → *Quy tắc* → **Chế độ khớp**. ListenBrainz có cùng các chế độ và gửi cùng cách viết (§7c). Không có bảng quy tắc thay thế do bạn tự viết.
 
 **Còn lượt phát từ iPhone thì sao?**
-Lyrimuse không bao giờ gửi chúng lên Last.fm; chúng đến đó qua tính năng scrobble riêng của Apple. Lyrimuse đọc lại chúng để chúng hiện trong thống kê cùng với lượt phát trên máy Mac. Khi đã kết nối ListenBrainz, Lyrimuse còn chép chúng sang ListenBrainz, với `source` là `iphone`.
+Lyrimuse không bao giờ gửi chúng lên Last.fm; chúng đến đó qua tính năng scrobble riêng của Apple. Lyrimuse đọc lại chúng để chúng hiện trong thống kê cùng với lượt phát trên máy Mac. Khi đã kết nối ListenBrainz, Lyrimuse còn chép chúng sang ListenBrainz, với `source` là `iphone`. Cả hai việc này đều cần Last.fm Pro vì phải đọc lại scrobble từ Last.fm; không có Pro thì lượt phát trên iPhone chỉ nằm trên Last.fm.
 
 **Có thể gộp nghệ sĩ trên Last.fm mà không viết lại tên không?**
 Không thể qua API. Tham số `mbid` của Last.fm xác định một *bài hát*, không phải một nghệ sĩ, nên không có trường nào để nói “hai tên này là cùng một người” mà vẫn giữ nguyên cả hai tên.

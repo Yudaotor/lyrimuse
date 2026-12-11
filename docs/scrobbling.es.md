@@ -277,6 +277,20 @@ Reenviar es seguro porque ListenBrainz guarda una sola escucha por usuario, hora
 
 En la página de ListenBrainz, haz clic derecho en una escucha de las recientes y elige **Eliminar esta escucha…**. Lyrimuse envía `POST /1/delete-listen` con la hora de la escucha y su `recording_msid`, usando tu token. ListenBrainz la borra a la siguiente hora en punto; Lyrimuse la quita de sus propios recuentos al momento. Last.fm no tiene una API pública para borrar scrobbles, así que su página no tiene esta opción.
 
+### 7g. Si vienes de Last.fm
+
+ListenBrainz empieza vacío: solo tiene lo que se le envía después de conectarlo. Si hasta ahora solo usabas Last.fm:
+
+1. Conecta ListenBrainz. A partir de ahí, cada reproducción va a los dos servicios.
+2. Exporta tu historial de Last.fm con lastfm.ghan.nl en JSON o CSV. **Abrir página de exportación…**, en la fila *Importar desde archivo*, lo abre.
+3. Elige el archivo en **Importar desde archivo** y haz clic en **Enviar pendientes** (§7e). Las escuchas que ya están en ListenBrainz se omiten.
+
+Mientras Last.fm esté conectado y no hayas importado nada, *Sugerencias* en la página de ListenBrainz muestra estos pasos; ocúltalo ahí cuando ya no lo necesites.
+
+Con las dos cuentas conectadas, **Sincronizar desde Last.fm**, en la tarjeta *Reglas*, añade las escuchas de los últimos 30 días que solo están en Last.fm, con el mismo criterio que en §7e; para las anteriores usa Importar desde archivo. Lee tus scrobbles de Last.fm, así que necesita Last.fm Pro; sin él, la fila remite a Importar desde archivo. **Sincronizar automáticamente** la ejecuta una vez por hora, solo con las escuchas posteriores a activarla.
+
+Lyrimuse lee tu historial completo mediante una exportación de ListenBrainz: la primera vez, y de nuevo (como mucho una vez al día) cuando ListenBrainz tiene muchas escuchas que Lyrimuse no ha visto, por ejemplo después de importar. ListenBrainz te envía un correo cada vez que una exportación está lista; no tienes que hacer nada. Mientras tanto, la cabecera muestra «Exportando historial de escucha».
+
 ## 8. Preguntas frecuentes
 
 **¿Puedo usar Lyrimuse sin hacer scrobble?**
@@ -299,7 +313,7 @@ canción, y *Personalizado* te deja elegir el título, el artista o solo el prim
 **¿Y las reproducciones de mi iPhone?**
 Lyrimuse nunca las envía a Last.fm; llegan allí mediante el propio scrobbling de Apple. Lyrimuse
 las lee de vuelta para que aparezcan en sus estadísticas junto a las reproducciones del Mac. Con
-ListenBrainz conectado, también las copia en ListenBrainz, con `source` igual a `iphone`.
+ListenBrainz conectado, también las copia en ListenBrainz, con `source` igual a `iphone`. Ambas cosas necesitan Last.fm Pro, porque leen tus scrobbles de vuelta desde Last.fm; sin él, las reproducciones del iPhone se quedan solo en Last.fm.
 
 **¿Se pueden fusionar artistas en Last.fm sin reescribir los nombres?**
 No a través de la API. El parámetro `mbid` de Last.fm identifica una *canción*, no un artista, así que no hay

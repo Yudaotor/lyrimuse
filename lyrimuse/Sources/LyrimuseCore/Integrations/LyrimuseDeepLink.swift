@@ -468,6 +468,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// ListenBrainz 账号当作在网站上连着 / 没连 Spotify(`debug/listenbrainz-services?spotify=1|0`,`auto` = 交还并重查,nil)。
         /// 只改 App 内存,不发请求。见 `ListenBrainzServicesPreview`。
         case listenBrainzServices(ListenBrainzServicesPreview?)
+        /// ListenBrainz 页「Last.fm 上更早的收听」那一条当作没隐藏、没导入过 / 隐藏过 / 导入过
+        /// (`debug/listenbrainz-lastfm-history?state=fresh|dismissed|imported`,`auto` = 交还,nil)。只改 App 内存,不写偏好。
+        /// 见 `ListenBrainzLastfmHistoryPreview`。
+        case listenBrainzLastfmHistory(ListenBrainzLastfmHistoryPreview?)
         /// 当前这一首在 ListenBrainz 上当作已喜欢 / 没喜欢 / 上次写入失败(`debug/listenbrainz-love?state=loved|unloved|failed`,
         /// `auto` = 交还并重读,nil)。只改 App 内存;盖着时点喜欢只翻这份状态,不发请求。见 `ListenBrainzLovePreview`。
         case listenBrainzLove(ListenBrainzLovePreview?)
@@ -1923,6 +1927,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let confirm = value("confirm").flatMap(Int.init), let interval = value("interval").flatMap(Int.init),
                   (0...172_800).contains(confirm), (0...172_800).contains(interval) else { return nil }
             self = .debug(.listenBrainzRebuildTiming(confirm: confirm, interval: interval))
+        case ("debug", "/listenbrainz-lastfm-history"):
+            guard let raw = value("state")?.lowercased() else { return nil }
+            if raw == "auto" {
+                self = .debug(.listenBrainzLastfmHistory(nil))
+            } else if let preview = ListenBrainzLastfmHistoryPreview(rawValue: raw) {
+                self = .debug(.listenBrainzLastfmHistory(preview))
+            } else {
+                return nil
+            }
         case ("debug", "/listenbrainz-services"):
             guard let raw = value("spotify")?.lowercased() else { return nil }
             if raw == "auto" {
@@ -2958,6 +2971,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .listenBrainzRescan(from, to):
                 components.path = "/listenbrainz-rebuild"
                 components.queryItems = [URLQueryItem(name: "from", value: String(from)), URLQueryItem(name: "to", value: String(to))]
+            case let .listenBrainzLastfmHistory(preview):
+                components.path = "/listenbrainz-lastfm-history"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]
             case let .listenBrainzServices(preview):
                 components.path = "/listenbrainz-services"
                 components.queryItems = [URLQueryItem(name: "spotify", value: preview?.rawValue ?? "auto")]

@@ -17,10 +17,8 @@ struct ListenSyncRow: View {
         _service = ObservedObject(wrappedValue: ListenSyncService.shared(direction))
     }
 
-    private var lastfmReadsBlocked: Bool {
-        let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
-        return mirrorStatus.readBlock(ownKey: own).blocked
-    }
+    // config、mirrorStatus 留着订阅:换 key、只读结论变了要重画。
+    private var lastfmReadsBlocked: Bool { ListenBrainzLastfmHistoryStore.lastfmReadsBlocked() }
 
     private var state: ListenSyncRowState {
         service.rowState(websiteImportsLastfm: monitor.services?.contains(ListenBrainzServices.lastfm) == true,
@@ -68,7 +66,7 @@ struct ListenSyncRow: View {
 
     private var help: String {
         direction == .lastfmToListenBrainz
-            ? L10n.t("将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加")
+            ? L10n.t("将最近 30 天仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的不会重复添加；更早的可从文件导入")
             : L10n.t("将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加")
     }
 
@@ -85,8 +83,9 @@ struct ListenSyncRow: View {
         case .needsPro:
             HStack(spacing: 6) {
                 Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
-                Button(L10n.t("前往 ListenBrainz…")) { NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage) }
-                    .hoverNote(L10n.t("在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复"))
+                // 没 Pro 时把历史带过来走下面「从文件导入」,不指 ListenBrainz 网站的 Last.fm 导入(会跟这边提交的重复)。
+                Button(L10n.t("从文件导入")) { ListenBrainzLastfmHistoryStore.reveal(.importFile) }
+                    .hoverNote(L10n.t("先在 lastfm.ghan.nl 导出，再在下方选择文件"))
                 Button(L10n.t("同步")) {}.disabled(true)
             }
             .fixedSize()

@@ -108,6 +108,7 @@ final class ListenImportService: ObservableObject {
             previewing = false
             preview = out
             previewFailed = (out == nil)
+            ListenBrainzLastfmHistoryStore.shared.noteImport(state)
         }
     }
 
@@ -142,6 +143,7 @@ final class ListenImportService: ObservableObject {
             runFailed = (out == nil)
             preview = nil
             listedItems = nil
+            ListenBrainzLastfmHistoryStore.shared.noteImport(state)
             logger.notice("""
                 listen import finished accepted=\(out?.accepted ?? -1, privacy: .public) rejected=\(out?.rejected ?? -1, privacy: .public) \
                 unknown=\(out?.unknown ?? -1, privacy: .public) remaining=\(out?.remaining ?? -1, privacy: .public) \

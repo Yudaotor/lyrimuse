@@ -183,6 +183,7 @@
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "KKBOX, Spotify, Amazon Music ve LX Music’in kendi önbelleğe aldığı şarkı sözleri";
 "LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIB isteği reddetti (ağınız veya bölgeniz engellenmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez";
 "Last.fm 上无当天的收听记录" = "Last.fm’de o güne ait skroplama yok";
+"Last.fm 上更早的收听不在 ListenBrainz 上" = "Last.fm’deki eski dinlemeleriniz ListenBrainz’de yok";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Last.fm’in Spotify bağlantısının süresi %@ tarihinde doldu ve Lyrimuse’da da Spotify işaretli değil";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm yalnızca son iki haftanın dinlemelerini kabul eder";
 "Last.fm 导入造成重复记录" = "Last.fm içe aktarımı yinelenen kayıt oluşturuyor";
@@ -540,8 +541,10 @@
 "今日请求额度已用完，%@ 恢复" = "Günlük istek kotası doldu, saat %@ itibarıyla devam eder";
 "仍然补交" = "Yine de Gönder";
 "从 Last.fm 同步" = "Last.fm’den eşitle";
+"从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" = "Last.fm’den eşitle yalnızca son 30 günü kapsar; daha eskileri lastfm.ghan.nl ile dışa aktarıp içe aktarın";
 "从 ListenBrainz 同步" = "ListenBrainz’den eşitle";
 "从 Windows 移植来的老牌本地音乐播放器" = "Windows’tan Mac’e taşınan klasik yerel müzik çalar";
+"从 lastfm.ghan.nl 导出后导入，不会重复记录" = "lastfm.ghan.nl ile dışa aktarıp içe aktarın; hiçbir şey iki kez kaydedilmez";
 "从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "lastfm.ghan.nl ile dışa aktarılan JSON veya CSV dosyasından ListenBrainz’de olmayan dinlemeleri ekler; dosya yalnızca bu Mac’te okunur";
 "从「%@」导出的备份" = "“%@” aygıtından dışa aktarılan yedek";
 "从「应用程序」中选择，无需等待其开始播放" = "“Uygulamalar” klasöründen seçin; çalmaya başlamasını beklemenize gerek yok";
@@ -623,6 +626,8 @@
 "僧伽罗语" = "Sinhali Dili";
 "允许局域网访问" = "Yerel Ağ Erişimine İzin Ver";
 "允许远程控制" = "Uzaktan Denetime İzin Ver";
+"先在 lastfm.ghan.nl 导出收听记录" = "Önce dinlemelerinizi lastfm.ghan.nl ile dışa aktarın";
+"先在 lastfm.ghan.nl 导出，再在下方选择文件" = "Önce lastfm.ghan.nl ile dışa aktarın, ardından aşağıdan dosyayı seçin";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "İmleç bir metin alanındayken daralır, böylece giriş yöntemi adayları ve yazma önerileri görünür; alandan çıkınca yeniden genişler. Erişilebilirlik izni gerekir";
 "光盘" = "Disk";
 "免费、格式支持很全的本地音乐播放器" = "Neredeyse her biçimi çalan ücretsiz yerel müzik çalar";
@@ -938,6 +943,7 @@
 "同步服务拒绝推送（%d）" = "Eşzamanlama sunucusu gönderimi reddetti (%d)";
 "同步服务持续出错（%d），网页上的状态未更新" = "Eşzamanlama sunucusu sürekli hata veriyor (%d), web sayfası güncellenmiyor";
 "同步策略" = "Eşzamanlama İlkesi";
+"同步进度显示在页头，统计卡右键可重新读取" = "Eşitleme ilerlemesi sayfa başlığında görünür; yeniden okumak için istatistik kartına sağ tıklayın";
 "名次与上一期相同" = "Sırası önceki dönemle aynı";
 "名称" = "Ad";
 "后退" = "Geri";
@@ -1007,7 +1013,6 @@
 "在 ListenBrainz 上喜欢" = "ListenBrainz’de Beğen";
 "在 ListenBrainz 上打开" = "ListenBrainz’de Aç";
 "在 ListenBrainz 上查看" = "ListenBrainz’de Görüntüle";
-"在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" = "Last.fm içe aktarmasını açmak için ListenBrainz web sitesinde oturum açmak gerekir ve içe aktarılan dinlemeler Lyrimuse’un gönderdikleriyle çakışır";
 "在 Lyrimuse 中提交 Spotify" = "Spotify’ı Lyrimuse’dan Gönder";
 "在 MusicBrainz 上搜索" = "MusicBrainz’de Ara";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegram’da @BotFather’a /newbot göndererek bir bot oluşturun ve verdiği jetonu “Bot Jetonu” alanına yapıştırın. Sonra botunuza bir mesaj gönderin ve tarayıcıda https://api.telegram.org/bot<jetonunuz>/getUpdates adresini açın. chat altındaki id, Chat ID’nizdir";
@@ -1116,6 +1121,7 @@
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "Tam Disk Erişimi, %@ uygulamasındaki bölüm dökümlerinin kelime kelime gösterilmesini sağlar; yalnızca döküm önbelleği okunur";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "Tam Disk Erişimi, %@ uygulamasında sıradaki parçaların önceden hazırlanmasını sağlar; yalnızca çalma sırası okunur";
 "完成" = "Bitti";
+"完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Bitince ListenBrainz dışa aktarma hakkında bir e-posta gönderir; bir şey yapmanız gerekmez";
 "完成调整宽度" = "Genişlik Ayarını Bitir";
 "完成，开始 Scrobble" = "Bitti, Skroplamaya Başla";
 "完整" = "Tam";
@@ -1136,6 +1142,7 @@
 "对齐方式" = "Hizalama";
 "导入" = "İçe Aktar";
 "导入 %@ 首" = "%@ Parçayı İçe Aktar";
+"导入 Last.fm 上的收听" = "Last.fm dinlemelerini içe aktar";
 "导入…" = "İçe Aktar…";
 "导入前已自动备份歌词库，可在歌词管理的「⋯」菜单中恢复" = "İçe aktarmadan önce şarkı sözü arşivi otomatik olarak yedeklendi. Şarkı Sözü Yöneticisi’ndeki “⋯” menüsünden geri yükleyebilirsiniz";
 "导入失败，请重试" = "İçe aktarılamadı. Yeniden deneyin";
@@ -1170,7 +1177,6 @@
 "封面角标" = "Kapak Rozeti";
 "将 %@ 次收听添加到 Last.fm？" = "%@ dinleme Last.fm’e eklensin mi?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Başvuru sayfasına uygulama adı olarak yapıştırabilmeniz için “Lyrimuse” adını kopyalar";
-"将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加" = "Yalnızca Last.fm’de olan dinlemeleri ListenBrainz’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Yalnızca ListenBrainz’de olan dinlemeleri Last.fm’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "“%@” şarkısının bu dinlemesi bir sonraki saat başında ListenBrainz'den silinecek";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Yerel %d kaydın tümü silinir; elle düzenlediğiniz veya adaylardan seçtiğiniz şarkı sözleri ve dışa aktarılmış şarkı sözü dosyaları da silinir. Temizlemeden önce otomatik olarak yedek alınır; bu menüdeki “Otomatik Yedekten Geri Yükle” ile geri getirilebilir. Bundan sonra çalınan parçalar için şarkı sözleri yeniden eşleştirilir";
@@ -1188,6 +1194,7 @@
 "将播放记录同步到 Last.fm" = "Çaldıklarınızı Last.fm ile eşzamanlar";
 "将播放记录同步到 ListenBrainz" = "Çaldıklarınızı ListenBrainz ile eşzamanlar";
 "将文件夹中的歌词文件对应到歌词库中的歌曲，导入前可预览" = "Bir klasördeki şarkı sözü dosyalarını arşivinizdeki parçalarla eşleştirir; içe aktarmadan önce önizleyebilirsiniz";
+"将最近 30 天仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的不会重复添加；更早的可从文件导入" = "Son 30 günde yalnızca Last.fm’de olan dinlemeleri ListenBrainz’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez. Daha eskileri için Dosyadan İçe Aktar’ı kullanın";
 "将歌词写入歌曲文件？" = "Şarkı sözleri parça dosyasına yazılsın mı?";
 "将此句恢复为编辑前的内容" = "Bu satırı düzenlemeye başlamadan önceki hâline döndür";
 "将消息转发到微信的服务：使用微信扫码登录获取 SendKey，报告将显示在微信「方糖」服务号中" = "İletileri WeChat’e ileten bir hizmet: SendKey almak için WeChat ile QR kodunu tarayarak giriş yapın; raporlar WeChat’teki “Fangtang” resmî hesabında görünür";
@@ -1580,11 +1587,13 @@
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Last.fm web sitesini açar: “Spotify Scrobbling” bölümünde Disconnect’i tıklayın. Bundan sonra yalnızca bu Mac’te çalınan Spotify parçaları kaydedilir";
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "ListenBrainz web sitesini açar: Spotify bölümünde Disable’ı seçip kaydedin. Bundan sonra yalnızca bu Mac’te çalınan Spotify parçaları gönderilir";
 "打开 Pear Desktop" = "Pear Desktop’u Aç";
+"打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" = "lastfm.ghan.nl’yi açar; Last.fm kullanıcı adınızı girip JSON veya CSV olarak dışa aktarın";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "sct.ftqq.com adresine gidin ve WeChat ile QR kodu tarayarak giriş yapın; SendKey ana sayfada görünür. Tam URL https://sctapi.ftqq.com/SendKey’iniz.send biçimindedir; bu tam adresi yukarıya yapıştırın";
 "打开 ytm-rs" = "ytm-rs’i Aç";
 "打开/收起菜单栏面板" = "Menü Çubuğu Panelini Aç/Kapat";
 "打开「%@」设置" = "“%@” ayarlarını aç";
 "打开备份文件夹" = "Yedek Klasörünü Aç";
+"打开导出页…" = "Dışa Aktarma Sayfasını Aç…";
 "打开并登录后将自动连接" = "Açılıp oturum açtığınızda otomatik olarak bağlanır";
 "打开引导" = "Kurulum Kılavuzunu Aç";
 "打开授权页" = "Yetkilendirme Sayfasını Aç";

@@ -205,6 +205,20 @@ Yeniden göndermek güvenlidir, çünkü ListenBrainz aynı kullanıcı, zaman d
 
 ListenBrainz sayfasında son dinlemelerden birine sağ tıklayıp **Bu Dinlemeyi Sil…** seçeneğini seçin. Lyrimuse jetonunuzla `POST /1/delete-listen` gönderir ve dinlemenin zamanını ve `recording_msid` değerini iletir. ListenBrainz dinlemeyi bir sonraki saat başında siler; Lyrimuse onu kendi sayımlarından hemen çıkarır. Last.fm’in skroplama silmek için herkese açık bir API’si yoktur, bu yüzden Last.fm sayfasında bu öğe bulunmaz.
 
+### 7g. Last.fm’den geçiş
+
+ListenBrainz başta boştur: yalnızca bağladıktan sonra gönderilenler oradadır. Şimdiye kadar yalnızca Last.fm kullandıysanız:
+
+1. ListenBrainz’i bağlayın. Bundan sonra her dinleme iki hizmete de gider.
+2. Last.fm geçmişinizi lastfm.ghan.nl ile JSON veya CSV olarak dışa aktarın. *Dosyadan İçe Aktar* satırındaki **Dışa Aktarma Sayfasını Aç…** bu sayfayı açar.
+3. **Dosyadan İçe Aktar**’da dosyayı seçip **Sonradan Gönder**’e tıklayın (§7e). ListenBrainz’de zaten olan dinlemeler atlanır.
+
+Last.fm bağlıyken ve henüz bir şey içe aktarılmadıysa ListenBrainz sayfasındaki *Öneriler* bu adımları gösterir; gerek kalmayınca oradan gizleyebilirsiniz.
+
+İki hesap da bağlıyken *Kurallar* kartındaki **Last.fm’den eşitle**, son 30 günde yalnızca Last.fm’de olan dinlemeleri §7e’deki kuralla ekler; daha eskileri için Dosyadan İçe Aktar’ı kullanın. Last.fm’deki skroplarınızı okuduğu için Last.fm Pro gerekir; Pro yoksa satır Dosyadan İçe Aktar’ı gösterir. **Otomatik eşitle** bunu saatte bir, yalnızca açtıktan sonraki dinlemeler için çalıştırır.
+
+Lyrimuse tüm dinleme geçmişinizi bir ListenBrainz dışa aktarımıyla okur: ilk seferde ve ListenBrainz’de Lyrimuse’un görmediği çok sayıda dinleme olduğunda (örneğin bir içe aktarmadan sonra) yeniden, en fazla günde bir kez. Her dışa aktarma bittiğinde ListenBrainz size bir e-posta gönderir; bir şey yapmanız gerekmez. Bu sırada sayfa başlığında “Dinleme geçmişi dışa aktarılıyor” görünür.
+
 ## 8. Sık sorulan sorular
 
 **Lyrimuse’u skroplama olmadan kullanabilir miyim?**
@@ -217,7 +231,7 @@ Evet, saptanmış durum budur: Ayarlar’da Last.fm’i ya da ListenBrainz’i b
 Evet, ama kendi yazdığınız kurallarla değil, bir kataloğa göre. Last.fm’de *Akıllı* (yeni kurulumlarda saptanmış) sanatçıyı ve başlığı bu parçanın Last.fm kataloğundaki yazılışıyla gönderir; *Özel* ile başlığın mı, sanatçının mı değişeceğini ya da yalnızca ilk sanatçının mı gönderileceğini seçersiniz (§4). Mevcut kurulumlar *Ham* modda kalır; bunu Ayarlar → Last.fm → *Kurallar* → **Eşleştirme Modu** bölümünden değiştirebilirsiniz. ListenBrainz’de aynı modlar vardır ve aynı yazım gönderilir (§7c). Kendi değiştirme kurallarınızı yazacağınız bir tablo yoktur.
 
 **iPhone’umdaki dinlemeler ne olacak?**
-Lyrimuse bunları hiçbir zaman Last.fm’e göndermez; oraya Apple’ın kendi skroplamasıyla ulaşırlar. Lyrimuse bunları geri okur, böylece istatistiklerde Mac’teki dinlemelerle birlikte görünürler. ListenBrainz bağlıysa onları `source` değeri `iphone` olacak şekilde ListenBrainz’e de kopyalar.
+Lyrimuse bunları hiçbir zaman Last.fm’e göndermez; oraya Apple’ın kendi skroplamasıyla ulaşırlar. Lyrimuse bunları geri okur, böylece istatistiklerde Mac’teki dinlemelerle birlikte görünürler. ListenBrainz bağlıysa onları `source` değeri `iphone` olacak şekilde ListenBrainz’e de kopyalar. İkisi de skroplarınızı Last.fm’den geri okuduğu için Last.fm Pro gerektirir; Pro yoksa iPhone dinlemeleri yalnızca Last.fm’de kalır.
 
 **Sanatçılar adları yeniden yazmadan Last.fm’de birleştirilebilir mi?**
 API üzerinden olmaz. Last.fm’in `mbid` parametresi bir sanatçıyı değil, bir *parçayı* tanımlar; bu yüzden iki adı da olduğu gibi bırakıp “bu iki ad aynı kişi” demeye yarayan bir alan yoktur.

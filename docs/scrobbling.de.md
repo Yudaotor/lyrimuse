@@ -205,6 +205,20 @@ Erneutes Senden ist sicher, weil ListenBrainz pro Nutzer, Zeitstempel und Titeln
 
 Klicke auf der ListenBrainz-Seite unter den letzten Wiedergaben mit der rechten Maustaste auf eine Wiedergabe und wähle **Diese Wiedergabe löschen …**. Lyrimuse sendet mit deinem Token `POST /1/delete-listen` mit der Zeit der Wiedergabe und ihrer `recording_msid`. ListenBrainz entfernt sie zur nächsten vollen Stunde; aus Lyrimuses eigenen Zählungen verschwindet sie sofort. Last.fm hat keine öffentliche API zum Löschen von Scrobbles, deshalb gibt es diesen Eintrag auf der Last.fm-Seite nicht.
 
+### 7g. Von Last.fm kommen
+
+ListenBrainz ist anfangs leer: Es hat nur, was nach dem Verbinden gesendet wird. Wenn du bisher nur Last.fm benutzt hast:
+
+1. Verbinde ListenBrainz. Ab dann geht jede Wiedergabe an beide Dienste.
+2. Exportiere deinen Last.fm-Verlauf mit lastfm.ghan.nl als JSON oder CSV. **Exportseite öffnen…** in der Zeile *Aus Datei importieren* öffnet die Seite.
+3. Wähle die Datei unter **Aus Datei importieren** und klicke auf **Nachtragen** (§7e). Wiedergaben, die schon auf ListenBrainz sind, werden übersprungen.
+
+Solange Last.fm verbunden ist und noch nichts importiert wurde, weist *Vorschläge* auf der ListenBrainz-Seite auf diese Schritte hin; dort lässt sich der Hinweis ausblenden.
+
+Mit beiden Konten verbunden fügt **Von Last.fm synchronisieren** in der Karte *Regeln* Wiedergaben der letzten 30 Tage hinzu, die nur auf Last.fm sind, nach derselben Regel wie in §7e; ältere über Aus Datei importieren. Es liest deine Last.fm-Scrobbles und braucht deshalb Last.fm Pro; ohne Pro verweist die Zeile auf Aus Datei importieren. **Automatisch synchronisieren** führt es stündlich aus, nur für Wiedergaben nach dem Einschalten.
+
+Lyrimuse liest deinen vollständigen Verlauf über einen ListenBrainz-Export: beim ersten Mal und erneut (höchstens einmal am Tag), wenn ListenBrainz viele Wiedergaben hat, die Lyrimuse nicht kennt, etwa nach einem Import. ListenBrainz schickt dir bei jedem fertigen Export eine E-Mail; du musst nichts tun. Währenddessen zeigt der Seitenkopf „Hörverlauf wird exportiert“.
+
 ## 8. Häufige Fragen
 
 **Kann ich Lyrimuse ohne Scrobbeln nutzen?**
@@ -217,7 +231,7 @@ Dein Player hat zwei verschiedene Namen gemeldet, und beide wurden wie gemeldet 
 Ja – anhand eines Katalogs, nicht mit eigenen Regeln. Bei Last.fm sendet *Smart* (Standard bei Neuinstallationen) Künstler und Titel so, wie der Last.fm-Katalog diesen Titel schreibt; mit *Eigene* wählst du, ob der Titel, der Künstler oder nur der erste genannte Künstler angepasst wird (§4). Bestehende Installationen bleiben bei *Original*; ändern lässt sich das unter Einstellungen → Last.fm → *Regeln* → **Abgleichmodus**. ListenBrainz hat dieselben Modi und sendet dieselbe Schreibweise (§7c). Eine Tabelle mit eigenen Ersetzungsregeln gibt es nicht.
 
 **Was ist mit Wiedergaben auf meinem iPhone?**
-Lyrimuse übermittelt sie nie an Last.fm; sie gelangen über Apples eigenes Scrobbling dorthin. Lyrimuse liest sie zurück, damit sie in seiner Statistik neben den Wiedergaben auf dem Mac erscheinen. Ist ListenBrainz verbunden, kopiert Lyrimuse sie auch dorthin, mit `source` = `iphone`.
+Lyrimuse übermittelt sie nie an Last.fm; sie gelangen über Apples eigenes Scrobbling dorthin. Lyrimuse liest sie zurück, damit sie in seiner Statistik neben den Wiedergaben auf dem Mac erscheinen. Ist ListenBrainz verbunden, kopiert Lyrimuse sie auch dorthin, mit `source` = `iphone`. Beides braucht Last.fm Pro, weil dafür deine Scrobbles von Last.fm gelesen werden; ohne Pro bleiben iPhone-Wiedergaben nur auf Last.fm.
 
 **Lassen sich Künstler auf Last.fm zusammenführen, ohne Namen umzuschreiben?**
 Nicht über die API. Der Last.fm-Parameter `mbid` bezeichnet einen *Titel*, keinen Künstler, es gibt also kein Feld, mit dem man „diese zwei Namen sind dieselbe Person“ sagen und dabei beide Namen unverändert lassen könnte.

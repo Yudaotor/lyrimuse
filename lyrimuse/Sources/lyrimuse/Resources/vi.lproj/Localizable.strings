@@ -183,6 +183,7 @@
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "Lời do KKBOX, Spotify, Amazon Music và LX Music tự lưu vào bộ nhớ đệm";
 "LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIB từ chối yêu cầu (có thể mạng hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời";
 "Last.fm 上无当天的收听记录" = "Last.fm không có lịch sử nghe của ngày này";
+"Last.fm 上更早的收听不在 ListenBrainz 上" = "Các lượt nghe cũ hơn trên Last.fm chưa có trên ListenBrainz";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Kết nối giữa Last.fm và Spotify đã hết hạn vào %@, và Spotify cũng chưa được chọn trong Lyrimuse";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm chỉ nhận lượt phát trong vòng hai tuần";
 "Last.fm 导入造成重复记录" = "Nhập từ Last.fm gây ghi trùng";
@@ -540,8 +541,10 @@
 "今日请求额度已用完，%@ 恢复" = "Đã hết hạn mức yêu cầu hôm nay, khôi phục lúc %@";
 "仍然补交" = "Vẫn gửi bù";
 "从 Last.fm 同步" = "Đồng bộ từ Last.fm";
+"从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" = "Đồng bộ từ Last.fm chỉ bù 30 ngày gần nhất; lượt nghe cũ hơn hãy xuất bằng lastfm.ghan.nl rồi nhập";
 "从 ListenBrainz 同步" = "Đồng bộ từ ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "Trình phát nhạc trên máy lâu đời, chuyển từ Windows sang Mac";
+"从 lastfm.ghan.nl 导出后导入，不会重复记录" = "Xuất bằng lastfm.ghan.nl rồi nhập; không bị ghi trùng";
 "从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng lastfm.ghan.nl; tệp chỉ được đọc trên máy Mac này";
 "从「%@」导出的备份" = "Bản sao lưu xuất từ “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Chọn từ “Ứng dụng”, không cần đợi ứng dụng bắt đầu phát";
@@ -623,6 +626,8 @@
 "僧伽罗语" = "Tiếng Sinhala";
 "允许局域网访问" = "Cho phép truy cập mạng cục bộ";
 "允许远程控制" = "Cho phép điều khiển từ xa";
+"先在 lastfm.ghan.nl 导出收听记录" = "Trước tiên hãy xuất lịch sử nghe bằng lastfm.ghan.nl";
+"先在 lastfm.ghan.nl 导出，再在下方选择文件" = "Trước tiên xuất bằng lastfm.ghan.nl, rồi chọn tệp ở bên dưới";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Thu gọn khi con trỏ ở trong ô nhập để hiện gợi ý của bộ gõ và gợi ý nhập, mở rộng lại khi rời ô nhập. Cần quyền “Trợ năng”";
 "光盘" = "Đĩa";
 "免费、格式支持很全的本地音乐播放器" = "Trình phát nhạc trên máy miễn phí, hỗ trợ gần như mọi định dạng";
@@ -938,6 +943,7 @@
 "同步服务拒绝推送（%d）" = "Máy chủ đồng bộ từ chối lần đẩy (%d)";
 "同步服务持续出错（%d），网页上的状态未更新" = "Máy chủ đồng bộ liên tục gặp lỗi (%d), trạng thái trên trang web không được cập nhật";
 "同步策略" = "Chính sách đồng bộ";
+"同步进度显示在页头，统计卡右键可重新读取" = "Tiến độ đồng bộ hiển thị ở đầu trang; nhấp chuột phải vào thẻ thống kê để đọc lại";
 "名次与上一期相同" = "Giữ nguyên hạng so với kỳ trước";
 "名称" = "Tên";
 "后退" = "Quay lại";
@@ -1007,7 +1013,6 @@
 "在 ListenBrainz 上喜欢" = "Yêu thích trên ListenBrainz";
 "在 ListenBrainz 上打开" = "Mở trên ListenBrainz";
 "在 ListenBrainz 上查看" = "Xem trên ListenBrainz";
-"在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" = "Bật nhập từ Last.fm cần đăng nhập trang web ListenBrainz, và các lượt nghe được nhập sẽ trùng với lượt nghe Lyrimuse đã gửi";
 "在 Lyrimuse 中提交 Spotify" = "Gửi Spotify từ Lyrimuse";
 "在 MusicBrainz 上搜索" = "Tìm trên MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Trong Telegram, gửi /newbot cho @BotFather để tạo bot rồi dán token nhận được vào “Token bot”. Sau đó gửi một tin nhắn bất kỳ cho bot và mở https://api.telegram.org/bot<token của bạn>/getUpdates trong trình duyệt; id bên dưới chat chính là Chat ID";
@@ -1116,6 +1121,7 @@
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "Quyền truy cập đầy đủ vào ổ đĩa cho phép hiện bản ghi lời của các tập trong %@ theo từng từ, chỉ đọc bộ nhớ đệm bản ghi lời";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "Quyền truy cập đầy đủ vào ổ đĩa cho phép xử lý trước các bài sắp phát trong %@, chỉ đọc hàng đợi phát của nó";
 "完成" = "Xong";
+"完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Khi xong, ListenBrainz sẽ gửi một email về bản xuất; bạn không cần làm gì";
 "完成调整宽度" = "Xong chỉnh độ rộng";
 "完成，开始 Scrobble" = "Xong, bắt đầu Scrobble";
 "完整" = "Đầy đủ";
@@ -1136,6 +1142,7 @@
 "对齐方式" = "Căn chỉnh";
 "导入" = "Nhập";
 "导入 %@ 首" = "Nhập %@ bài";
+"导入 Last.fm 上的收听" = "Nhập lượt nghe từ Last.fm";
 "导入…" = "Nhập…";
 "导入前已自动备份歌词库，可在歌词管理的「⋯」菜单中恢复" = "Đã tự động sao lưu thư viện lời trước khi nhập, có thể khôi phục từ menu “⋯” trong Quản lý lời";
 "导入失败，请重试" = "Không nhập được, hãy thử lại";
@@ -1170,7 +1177,6 @@
 "封面角标" = "Huy hiệu ảnh bìa";
 "将 %@ 次收听添加到 Last.fm？" = "Thêm %@ lượt nghe vào Last.fm?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Sao chép “Lyrimuse” để dán làm tên ứng dụng";
-"将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加" = "Thêm vào ListenBrainz các lượt nghe chỉ có trên Last.fm; lượt nghe đã có ở cả hai bên sẽ không được thêm lại";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Thêm vào Last.fm các lượt nghe chỉ có trên ListenBrainz; lượt nghe đã có ở cả hai bên sẽ không được thêm lại";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "Lượt nghe “%@” này sẽ bị xóa khỏi ListenBrainz vào đầu giờ tới";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Thao tác này xóa toàn bộ %d bản ghi cục bộ, gồm lời bạn đã sửa thủ công hoặc chọn từ kết quả, cùng tệp lời đã xuất. Bản sao lưu được tạo tự động trước khi xóa, có thể khôi phục bằng “Khôi phục từ bản sao lưu tự động” trong menu này. Lời của các bài hát sẽ được tìm lại khi phát";
@@ -1188,6 +1194,7 @@
 "将播放记录同步到 Last.fm" = "Đồng bộ lịch sử phát lên Last.fm";
 "将播放记录同步到 ListenBrainz" = "Đồng bộ lịch sử phát lên ListenBrainz";
 "将文件夹中的歌词文件对应到歌词库中的歌曲，导入前可预览" = "Ghép tệp lời trong thư mục với bài hát trong thư viện lời, có xem trước khi nhập";
+"将最近 30 天仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的不会重复添加；更早的可从文件导入" = "Thêm vào ListenBrainz các lượt nghe trong 30 ngày gần nhất chỉ có trên Last.fm; lượt nghe đã có ở cả hai bên sẽ không được thêm lại. Lượt nghe cũ hơn có thể dùng Nhập từ tệp";
 "将歌词写入歌曲文件？" = "Ghi lời vào tệp bài hát?";
 "将此句恢复为编辑前的内容" = "Khôi phục dòng này về nội dung trước khi sửa";
 "将消息转发到微信的服务：使用微信扫码登录获取 SendKey，报告将显示在微信「方糖」服务号中" = "Dịch vụ chuyển tiếp tin nhắn tới WeChat: quét mã bằng WeChat để đăng nhập và lấy SendKey, báo cáo sẽ hiện trong tài khoản dịch vụ “Fangtang” trên WeChat";
@@ -1580,11 +1587,13 @@
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Mở trang web Last.fm, bấm Disconnect ở mục “Spotify Scrobbling”; sau đó chỉ ghi Spotify phát trên máy Mac này";
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Mở trang web ListenBrainz, chọn Disable ở mục Spotify rồi lưu; sau đó chỉ gửi Spotify phát trên máy Mac này";
 "打开 Pear Desktop" = "Mở Pear Desktop";
+"打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" = "Mở lastfm.ghan.nl; nhập tên người dùng Last.fm rồi xuất JSON hoặc CSV";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Truy cập sct.ftqq.com, quét mã QR bằng WeChat để đăng nhập, SendKey sẽ hiện ở trang chủ. Địa chỉ đầy đủ là https://sctapi.ftqq.com/SendKeyCủaBạn.send, hãy dán toàn bộ địa chỉ đó vào ô phía trên";
 "打开 ytm-rs" = "Mở ytm-rs";
 "打开/收起菜单栏面板" = "Mở/đóng bảng trên thanh menu";
 "打开「%@」设置" = "Mở cài đặt “%@”";
 "打开备份文件夹" = "Mở thư mục sao lưu";
+"打开导出页…" = "Mở trang xuất…";
 "打开并登录后将自动连接" = "Sẽ tự động kết nối sau khi mở và đăng nhập";
 "打开引导" = "Mở hướng dẫn thiết lập";
 "打开授权页" = "Mở trang cấp quyền";

@@ -221,6 +221,7 @@
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "Letras em cache do próprio KKBOX, Spotify, Amazon Music e LX Music";
 "LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "O LRCLIB recusou a solicitação (talvez sua rede ou região esteja bloqueada). Isso não significa que a música não tenha letra";
 "Last.fm 上无当天的收听记录" = "O Last.fm não tem scrobbles deste dia";
+"Last.fm 上更早的收听不在 ListenBrainz 上" = "Suas audições anteriores do Last.fm não estão no ListenBrainz";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "A conexão do Last.fm com o Spotify expirou em %@, e o Spotify também não está marcado no Lyrimuse";
 "Last.fm 仅接受两周内的收听记录" = "O Last.fm só aceita reproduções das últimas duas semanas";
 "Last.fm 导入造成重复记录" = "A importação do Last.fm gera duplicatas";
@@ -585,8 +586,10 @@
 "今日请求额度已用完，%@ 恢复" = "Limite diário de solicitações atingido; volta às %@";
 "仍然补交" = "Enviar mesmo assim";
 "从 Last.fm 同步" = "Sincronizar do Last.fm";
+"从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" = "Sincronizar do Last.fm cobre só os últimos 30 dias; exporte as anteriores com o lastfm.ghan.nl e importe";
 "从 ListenBrainz 同步" = "Sincronizar do ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "O clássico player de música local do Windows, adaptado para Mac";
+"从 lastfm.ghan.nl 导出后导入，不会重复记录" = "Exporte com o lastfm.ghan.nl e depois importe; nada é registrado duas vezes";
 "从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Adiciona as audições que não estão no ListenBrainz a partir de um JSON ou CSV exportado com lastfm.ghan.nl; o arquivo é lido só neste Mac";
 "从「%@」导出的备份" = "Backup exportado de “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Escolha um em Aplicativos, sem esperar que comece a tocar";
@@ -669,6 +672,8 @@
 "僧伽罗语" = "Cingalês";
 "允许局域网访问" = "Permitir acesso pela rede local";
 "允许远程控制" = "Permitir controle remoto";
+"先在 lastfm.ghan.nl 导出收听记录" = "Primeiro exporte suas audições com o lastfm.ghan.nl";
+"先在 lastfm.ghan.nl 导出，再在下方选择文件" = "Primeiro exporte com o lastfm.ghan.nl e depois escolha o arquivo abaixo";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Recolhe enquanto o cursor está em um campo de texto para mostrar os candidatos do método de entrada e as sugestões de digitação, e expande ao sair dele. Requer a permissão de “Acessibilidade”";
 "光盘" = "Disco";
 "免费、格式支持很全的本地音乐播放器" = "Player de música local gratuito que toca quase todos os formatos";
@@ -1007,6 +1012,7 @@
 "同步服务拒绝推送（%d）" = "O servidor de sincronização rejeitou o envio (%d)";
 "同步服务持续出错（%d），网页上的状态未更新" = "O servidor de sincronização continua falhando (%d), então a página web não está sendo atualizada";
 "同步策略" = "Política de sincronização";
+"同步进度显示在页头，统计卡右键可重新读取" = "O progresso da sincronização aparece no cabeçalho da página; clique com o botão direito no cartão de estatísticas para recarregar";
 "名次与上一期相同" = "Mesma posição do período anterior";
 "名称" = "Nome";
 "后退" = "Voltar";
@@ -1076,7 +1082,6 @@
 "在 ListenBrainz 上喜欢" = "Curtir no ListenBrainz";
 "在 ListenBrainz 上打开" = "Abrir no ListenBrainz";
 "在 ListenBrainz 上查看" = "Ver no ListenBrainz";
-"在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" = "Ativar a importação do Last.fm exige entrar no site do ListenBrainz, e as audições importadas vão duplicar as enviadas pelo Lyrimuse";
 "在 Lyrimuse 中提交 Spotify" = "Enviar o Spotify pelo Lyrimuse";
 "在 MusicBrainz 上搜索" = "Pesquisar no MusicBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "No Telegram, envie /newbot para @BotFather para criar um bot e cole o token recebido em “Token do bot”. Depois envie uma mensagem ao seu bot e abra https://api.telegram.org/bot<seu token>/getUpdates em um navegador. O id dentro de chat é o seu ID do chat";
@@ -1186,6 +1191,7 @@
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "O Acesso Total ao Disco permite mostrar palavra por palavra as transcrições de episódios de %@; só o cache de transcrições é lido";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "O Acesso Total ao Disco permite preparar com antecedência a letra das próximas músicas de %@; só a fila de reprodução é lida";
 "完成" = "OK";
+"完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Ao terminar, o ListenBrainz envia um e-mail sobre a exportação; não é preciso fazer nada";
 "完成调整宽度" = "Concluir ajuste de largura";
 "完成，开始 Scrobble" = "Concluir e fazer scrobble";
 "完整" = "Completo";
@@ -1207,6 +1213,7 @@
 "导入" = "Importar";
 "导入 %@ 首" = "Importar %@ músicas";
 "导入 %@ 首#one" = "Importar %@ música";
+"导入 Last.fm 上的收听" = "Importar suas audições do Last.fm";
 "导入…" = "Importar…";
 "导入前已自动备份歌词库，可在歌词管理的「⋯」菜单中恢复" = "Um backup da biblioteca de letras foi feito automaticamente antes de importar. Você pode restaurá-lo no menu ⋯ do Gerenciador de letras";
 "导入失败，请重试" = "Não foi possível importar. Tente de novo";
@@ -1242,7 +1249,6 @@
 "将 %@ 次收听添加到 Last.fm？" = "Adicionar %@ audições ao Last.fm?";
 "将 %@ 次收听添加到 Last.fm？#one" = "Adicionar %@ audição ao Last.fm?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copia “Lyrimuse” para você colar como nome do aplicativo";
-"将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加" = "Adiciona ao ListenBrainz as audições que estão só no Last.fm; as que estão nos dois não são adicionadas de novo";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Adiciona ao Last.fm as audições que estão só no ListenBrainz; as que estão nos dois não são adicionadas de novo";
 "将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "Esta reprodução de “%@” será apagada do ListenBrainz na próxima hora cheia";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Isto apaga todos os %d registros locais, incluindo letras que você editou ou adotou dos resultados, junto com os arquivos de letra exportados. Antes é feito um backup automático, que pode ser restaurado em “Restaurar do backup automático” neste menu. As músicas serão buscadas de novo quando tocarem";
@@ -1261,6 +1267,7 @@
 "将播放记录同步到 Last.fm" = "Sincroniza o que você ouve com o Last.fm";
 "将播放记录同步到 ListenBrainz" = "Sincroniza o que você ouve com o ListenBrainz";
 "将文件夹中的歌词文件对应到歌词库中的歌曲，导入前可预览" = "Associa os arquivos de letra de uma pasta às músicas da sua biblioteca, com prévia antes de importar";
+"将最近 30 天仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的不会重复添加；更早的可从文件导入" = "Adiciona ao ListenBrainz as audições dos últimos 30 dias que estão só no Last.fm; as que estão nos dois não são adicionadas de novo. Para as anteriores, use Importar de arquivo";
 "将歌词写入歌曲文件？" = "Gravar a letra no arquivo da música?";
 "将此句恢复为编辑前的内容" = "Reverter esta linha para como estava no início da edição";
 "将消息转发到微信的服务：使用微信扫码登录获取 SendKey，报告将显示在微信「方糖」服务号中" = "Serviço que encaminha mensagens ao WeChat. Escaneie o código QR com o WeChat para obter uma SendKey; os relatórios chegam à conta oficial Fangtang";
@@ -1675,11 +1682,13 @@
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Abre o site do Last.fm: clique em Disconnect ao lado de “Spotify Scrobbling”. Depois disso, só o Spotify tocado neste Mac é registrado";
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Abre o site do ListenBrainz: escolha Disable em Spotify e salve. Depois disso, só o Spotify tocado neste Mac é enviado";
 "打开 Pear Desktop" = "Abrir o Pear Desktop";
+"打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" = "Abre o lastfm.ghan.nl; digite seu usuário do Last.fm e exporte em JSON ou CSV";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Acesse sct.ftqq.com e entre escaneando o código QR com o WeChat — sua SendKey aparece na página inicial. A URL completa é https://sctapi.ftqq.com/SuaSendKey.send; cole esse texto inteiro acima";
 "打开 ytm-rs" = "Abrir o ytm-rs";
 "打开/收起菜单栏面板" = "Abrir/fechar painel da barra de menus";
 "打开「%@」设置" = "Abrir ajustes de %@";
 "打开备份文件夹" = "Abrir pasta de backup";
+"打开导出页…" = "Abrir página de exportação…";
 "打开并登录后将自动连接" = "Conecta automaticamente quando ele estiver aberto e você tiver iniciado sessão";
 "打开引导" = "Abrir assistente";
 "打开授权页" = "Abrir página de autorização";

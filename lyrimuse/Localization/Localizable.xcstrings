@@ -362326,103 +362326,103 @@
         }
       }
     },
-    "将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加" : {
+    "将最近 30 天仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的不会重复添加；更早的可从文件导入" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fügt Wiedergaben, die nur auf Last.fm sind, zu ListenBrainz hinzu; Wiedergaben auf beiden Seiten werden nicht erneut hinzugefügt"
+            "value" : "Fügt Wiedergaben der letzten 30 Tage, die nur auf Last.fm sind, zu ListenBrainz hinzu; Wiedergaben auf beiden Seiten werden nicht erneut hinzugefügt. Ältere über Aus Datei importieren"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adds listens that are only on Last.fm to ListenBrainz; listens on both are not added again"
+            "value" : "Adds listens from the last 30 days that are only on Last.fm to ListenBrainz; listens on both are not added again. Use Import from File for older ones"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade a ListenBrainz las escuchas que solo están en Last.fm; las que están en ambos no se añaden de nuevo"
+            "value" : "Añade a ListenBrainz las escuchas de los últimos 30 días que solo están en Last.fm; las que están en ambos no se añaden de nuevo. Las anteriores, con Importar desde archivo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoute à ListenBrainz les écoutes présentes uniquement sur Last.fm ; celles présentes des deux côtés ne sont pas ajoutées à nouveau"
+            "value" : "Ajoute à ListenBrainz les écoutes des 30 derniers jours présentes uniquement sur Last.fm ; celles présentes des deux côtés ne sont pas ajoutées à nouveau. Pour les plus anciennes, utilisez Importer depuis un fichier"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सिर्फ़ Last.fm पर मौजूद गाने ListenBrainz में जोड़ता है; दोनों पर मौजूद गाने दोबारा नहीं जोड़े जाते"
+            "value" : "पिछले 30 दिनों के सिर्फ़ Last.fm पर मौजूद गाने ListenBrainz में जोड़ता है; दोनों पर मौजूद गाने दोबारा नहीं जोड़े जाते। पुराने गानों के लिए फ़ाइल से इंपोर्ट करें इस्तेमाल करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiunge a ListenBrainz gli ascolti presenti solo su Last.fm; quelli presenti su entrambi non vengono aggiunti di nuovo"
+            "value" : "Aggiunge a ListenBrainz gli ascolti degli ultimi 30 giorni presenti solo su Last.fm; quelli presenti su entrambi non vengono aggiunti di nuovo. Per quelli precedenti usa Importa da file"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fmにだけある再生をListenBrainzに追加します。両方にある再生は重複して追加しません"
+            "value" : "直近30日のうちLast.fmにだけある再生をListenBrainzに追加します。両方にある再生は重複して追加しません。それ以前の再生は「ファイルから読み込む」で追加できます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm에만 있는 재생 기록을 ListenBrainz에 추가합니다. 양쪽에 모두 있는 기록은 다시 추가하지 않습니다"
+            "value" : "최근 30일 중 Last.fm에만 있는 재생 기록을 ListenBrainz에 추가합니다. 양쪽에 모두 있는 기록은 다시 추가하지 않습니다. 그 이전 기록은 파일에서 가져오기로 추가할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adiciona ao ListenBrainz as audições que estão só no Last.fm; as que estão nos dois não são adicionadas de novo"
+            "value" : "Adiciona ao ListenBrainz as audições dos últimos 30 dias que estão só no Last.fm; as que estão nos dois não são adicionadas de novo. Para as anteriores, use Importar de arquivo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавляет в ListenBrainz прослушивания, которые есть только в Last.fm; прослушивания, которые есть в обоих сервисах, повторно не добавляются"
+            "value" : "Добавляет в ListenBrainz прослушивания за последние 30 дней, которые есть только в Last.fm; прослушивания, которые есть в обоих сервисах, повторно не добавляются. Более ранние — через «Импорт из файла»"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เพิ่มการฟังที่มีเฉพาะใน Last.fm ไปยัง ListenBrainz การฟังที่มีอยู่ทั้งสองฝั่งจะไม่ถูกเพิ่มซ้ำ"
+            "value" : "เพิ่มการฟังใน 30 วันล่าสุดที่มีเฉพาะใน Last.fm ไปยัง ListenBrainz การฟังที่มีอยู่ทั้งสองฝั่งจะไม่ถูกเพิ่มซ้ำ การฟังที่เก่ากว่านั้นใช้นำเข้าจากไฟล์ได้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca Last.fm’de olan dinlemeleri ListenBrainz’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez"
+            "value" : "Son 30 günde yalnızca Last.fm’de olan dinlemeleri ListenBrainz’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez. Daha eskileri için Dosyadan İçe Aktar’ı kullanın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додає до ListenBrainz прослуховування, які є лише в Last.fm; прослуховування, що є в обох сервісах, повторно не додаються"
+            "value" : "Додає до ListenBrainz прослуховування за останні 30 днів, які є лише в Last.fm; прослуховування, що є в обох сервісах, повторно не додаються. Давніші — через «Імпорт із файлу»"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thêm vào ListenBrainz các lượt nghe chỉ có trên Last.fm; lượt nghe đã có ở cả hai bên sẽ không được thêm lại"
+            "value" : "Thêm vào ListenBrainz các lượt nghe trong 30 ngày gần nhất chỉ có trên Last.fm; lượt nghe đã có ở cả hai bên sẽ không được thêm lại. Lượt nghe cũ hơn có thể dùng Nhập từ tệp"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的收听不会重复添加"
+            "value" : "将最近 30 天仅在 Last.fm 上的收听添加到 ListenBrainz，两边都有的不会重复添加；更早的可从文件导入"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "將僅在 Last.fm 上的聆聽加入 ListenBrainz，兩邊都有的聆聽不會重複加入"
+            "value" : "將最近 30 天僅在 Last.fm 上的聆聽加入 ListenBrainz，兩邊都有的不會重複加入；更早的可從檔案匯入"
           }
         }
       }
@@ -368168,103 +368168,103 @@
         }
       }
     },
-    "在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复" : {
+    "先在 lastfm.ghan.nl 导出，再在下方选择文件" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für den Last.fm-Import musst du dich auf der ListenBrainz-Website anmelden, und importierte Wiedergaben doppeln die von Lyrimuse übermittelten"
+            "value" : "Zuerst mit lastfm.ghan.nl exportieren, dann unten die Datei auswählen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turning on Last.fm import requires signing in to the ListenBrainz website, and imported listens will duplicate the ones Lyrimuse submits"
+            "value" : "Export with lastfm.ghan.nl first, then choose the file below"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activar la importación de Last.fm requiere iniciar sesión en el sitio web de ListenBrainz, y las escuchas importadas duplicarán las que envía Lyrimuse"
+            "value" : "Primero exporta con lastfm.ghan.nl y luego elige el archivo abajo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activer l’import Last.fm nécessite de se connecter au site de ListenBrainz, et les écoutes importées feront doublon avec celles envoyées par Lyrimuse"
+            "value" : "Exportez d’abord avec lastfm.ghan.nl, puis choisissez le fichier ci-dessous"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm इंपोर्ट चालू करने के लिए ListenBrainz वेबसाइट पर साइन इन करना होगा, और इंपोर्ट हुए गाने Lyrimuse के भेजे गानों से दोहराए जाएँगे"
+            "value" : "पहले lastfm.ghan.nl से एक्सपोर्ट करें, फिर नीचे फ़ाइल चुनें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attivare l’importazione da Last.fm richiede l’accesso al sito di ListenBrainz e gli ascolti importati duplicheranno quelli inviati da Lyrimuse"
+            "value" : "Prima esporta con lastfm.ghan.nl, poi scegli il file qui sotto"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainzのサイトでLast.fmの読み込みを有効にするにはサイトへのログインが必要で、読み込まれた再生はLyrimuseが送信した再生と重複します"
+            "value" : "まずlastfm.ghan.nlで書き出してから、下でファイルを選択します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz 웹사이트에서 Last.fm 가져오기를 켜려면 웹사이트에 로그인해야 하며, 가져온 재생은 Lyrimuse가 제출한 재생과 중복됩니다"
+            "value" : "먼저 lastfm.ghan.nl에서 내보낸 뒤 아래에서 파일을 선택하세요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ativar a importação do Last.fm exige entrar no site do ListenBrainz, e as audições importadas vão duplicar as enviadas pelo Lyrimuse"
+            "value" : "Primeiro exporte com o lastfm.ghan.nl e depois escolha o arquivo abaixo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чтобы включить импорт из Last.fm, нужно войти на сайт ListenBrainz, а импортированные прослушивания будут дублировать отправленные Lyrimuse"
+            "value" : "Сначала экспортируйте через lastfm.ghan.nl, затем выберите файл ниже"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การเปิดนำเข้าจาก Last.fm ต้องเข้าสู่ระบบเว็บไซต์ ListenBrainz และการฟังที่นำเข้าจะซ้ำกับที่ Lyrimuse ส่งไป"
+            "value" : "ส่งออกด้วย lastfm.ghan.nl ก่อน แล้วเลือกไฟล์ด้านล่าง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm içe aktarmasını açmak için ListenBrainz web sitesinde oturum açmak gerekir ve içe aktarılan dinlemeler Lyrimuse’un gönderdikleriyle çakışır"
+            "value" : "Önce lastfm.ghan.nl ile dışa aktarın, ardından aşağıdan dosyayı seçin"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Щоб увімкнути імпорт із Last.fm, треба увійти на сайт ListenBrainz, а імпортовані прослуховування дублюватимуть надіслані Lyrimuse"
+            "value" : "Спершу експортуйте через lastfm.ghan.nl, потім виберіть файл нижче"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bật nhập từ Last.fm cần đăng nhập trang web ListenBrainz, và các lượt nghe được nhập sẽ trùng với lượt nghe Lyrimuse đã gửi"
+            "value" : "Trước tiên xuất bằng lastfm.ghan.nl, rồi chọn tệp ở bên dưới"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 ListenBrainz 网站开启 Last.fm 导入需登录网站，导入的收听会与 Lyrimuse 提交的重复"
+            "value" : "先在 lastfm.ghan.nl 导出，再在下方选择文件"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 ListenBrainz 網站開啟 Last.fm 匯入需登入網站，匯入的聆聽會與 Lyrimuse 提交的重複"
+            "value" : "先在 lastfm.ghan.nl 匯出，再在下方選擇檔案"
           }
         }
       }
@@ -369267,6 +369267,915 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scrobble 照常，內建 API Key 靠贊助開通 Pro 後自動恢復"
+          }
+        }
+      }
+    },
+    "Last.fm 上更早的收听不在 ListenBrainz 上" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine älteren Last.fm-Wiedergaben sind nicht auf ListenBrainz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your older Last.fm listens aren’t on ListenBrainz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus escuchas anteriores de Last.fm no están en ListenBrainz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos anciennes écoutes Last.fm ne sont pas sur ListenBrainz"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm पर आपके पुराने प्ले ListenBrainz पर नहीं हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi ascolti precedenti su Last.fm non sono su ListenBrainz"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fmの以前の再生はListenBrainzにありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm의 이전 재생 기록은 ListenBrainz에 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas audições anteriores do Last.fm não estão no ListenBrainz"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Более ранних прослушиваний из Last.fm нет в ListenBrainz"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การฟังก่อนหน้านี้บน Last.fm ยังไม่มีใน ListenBrainz"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm’deki eski dinlemeleriniz ListenBrainz’de yok"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Давніших прослуховувань із Last.fm немає в ListenBrainz"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các lượt nghe cũ hơn trên Last.fm chưa có trên ListenBrainz"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm 上更早的收听不在 ListenBrainz 上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm 上更早的聆聽不在 ListenBrainz 上"
+          }
+        }
+      }
+    },
+    "打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet lastfm.ghan.nl; gib deinen Last.fm-Benutzernamen ein und exportiere JSON oder CSV"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens lastfm.ghan.nl; enter your Last.fm username and export JSON or CSV"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre lastfm.ghan.nl; escribe tu usuario de Last.fm y exporta JSON o CSV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre lastfm.ghan.nl ; saisissez votre nom d’utilisateur Last.fm et exportez en JSON ou CSV"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lastfm.ghan.nl खोलता है; अपना Last.fm यूज़रनेम डालकर JSON या CSV एक्सपोर्ट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre lastfm.ghan.nl; inserisci il tuo nome utente Last.fm ed esporta in JSON o CSV"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lastfm.ghan.nlを開きます。Last.fmのユーザー名を入力してJSONまたはCSVを書き出します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lastfm.ghan.nl을 엽니다. Last.fm 사용자 이름을 입력한 뒤 JSON 또는 CSV로 내보냅니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o lastfm.ghan.nl; digite seu usuário do Last.fm e exporte em JSON ou CSV"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает lastfm.ghan.nl: введите имя пользователя Last.fm и экспортируйте JSON или CSV"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด lastfm.ghan.nl ใส่ชื่อผู้ใช้ Last.fm แล้วส่งออกเป็น JSON หรือ CSV"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lastfm.ghan.nl’yi açar; Last.fm kullanıcı adınızı girip JSON veya CSV olarak dışa aktarın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкриває lastfm.ghan.nl: введіть ім’я користувача Last.fm і експортуйте JSON або CSV"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở lastfm.ghan.nl; nhập tên người dùng Last.fm rồi xuất JSON hoặc CSV"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 lastfm.ghan.nl，輸入 Last.fm 使用者名稱後匯出 JSON 或 CSV"
+          }
+        }
+      }
+    },
+    "从 lastfm.ghan.nl 导出后导入，不会重复记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit lastfm.ghan.nl exportieren, dann importieren; nichts wird doppelt erfasst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export them with lastfm.ghan.nl, then import; nothing is recorded twice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expórtalas con lastfm.ghan.nl e impórtalas; nada se registra dos veces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportez-les avec lastfm.ghan.nl, puis importez-les ; rien n’est enregistré deux fois"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lastfm.ghan.nl से एक्सपोर्ट करके इंपोर्ट करें; कुछ भी दो बार दर्ज नहीं होगा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportali con lastfm.ghan.nl e poi importali; niente viene registrato due volte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lastfm.ghan.nlで書き出してから読み込みます。重複して記録されません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lastfm.ghan.nl에서 내보낸 뒤 가져옵니다. 중복으로 기록되지 않습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporte com o lastfm.ghan.nl e depois importe; nada é registrado duas vezes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспортируйте их через lastfm.ghan.nl и импортируйте; дубликатов не будет"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งออกด้วย lastfm.ghan.nl แล้วนำเข้า โดยไม่บันทึกซ้ำ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lastfm.ghan.nl ile dışa aktarıp içe aktarın; hiçbir şey iki kez kaydedilmez"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Експортуйте їх через lastfm.ghan.nl та імпортуйте; дублікатів не буде"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xuất bằng lastfm.ghan.nl rồi nhập; không bị ghi trùng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 lastfm.ghan.nl 导出后导入，不会重复记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 lastfm.ghan.nl 匯出後匯入，不會重複記錄"
+          }
+        }
+      }
+    },
+    "从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Last.fm synchronisieren deckt nur die letzten 30 Tage ab; ältere mit lastfm.ghan.nl exportieren und importieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync from Last.fm covers only the last 30 days; export older listens with lastfm.ghan.nl and import them"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar desde Last.fm solo cubre los últimos 30 días; exporta las anteriores con lastfm.ghan.nl e impórtalas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchroniser depuis Last.fm ne couvre que les 30 derniers jours ; exportez les plus anciennes avec lastfm.ghan.nl, puis importez-les"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm से सिंक सिर्फ़ पिछले 30 दिन भरता है; पुराने प्ले lastfm.ghan.nl से एक्सपोर्ट करके इंपोर्ट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizza da Last.fm copre solo gli ultimi 30 giorni; esporta quelli precedenti con lastfm.ghan.nl e importali"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fmから同期で補えるのは直近30日分のみです。それ以前の再生はlastfm.ghan.nlで書き出してから読み込みます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm에서 동기화는 최근 30일만 채웁니다. 그 이전 기록은 lastfm.ghan.nl에서 내보낸 뒤 가져오세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizar do Last.fm cobre só os últimos 30 dias; exporte as anteriores com o lastfm.ghan.nl e importe"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронизация из Last.fm охватывает только последние 30 дней; более ранние экспортируйте через lastfm.ghan.nl и импортируйте"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซิงค์จาก Last.fm ครอบคลุมแค่ 30 วันล่าสุด การฟังที่เก่ากว่านั้นให้ส่งออกด้วย lastfm.ghan.nl แล้วนำเข้า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm’den eşitle yalnızca son 30 günü kapsar; daha eskileri lastfm.ghan.nl ile dışa aktarıp içe aktarın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронізація з Last.fm охоплює лише останні 30 днів; давніші експортуйте через lastfm.ghan.nl та імпортуйте"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đồng bộ từ Last.fm chỉ bù 30 ngày gần nhất; lượt nghe cũ hơn hãy xuất bằng lastfm.ghan.nl rồi nhập"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 Last.fm 同步只補最近 30 天，更早的從 lastfm.ghan.nl 匯出後匯入"
+          }
+        }
+      }
+    },
+    "完成后 ListenBrainz 会发一封导出邮件，无需处理" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Abschluss schickt ListenBrainz eine E-Mail zum Export; du musst nichts tun"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ListenBrainz will email you when the export is done; no action needed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al terminar, ListenBrainz te enviará un correo de la exportación; no tienes que hacer nada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois l’export terminé, ListenBrainz vous enverra un e-mail ; aucune action n’est nécessaire"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूरा होने पर ListenBrainz एक्सपोर्ट का ईमेल भेजेगा; कुछ करने की ज़रूरत नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al termine ListenBrainz ti invierà un’email sull’esportazione; non serve fare nulla"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了するとListenBrainzから書き出しのメールが届きます。対応は不要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료되면 ListenBrainz에서 내보내기 메일을 보냅니다. 따로 처리할 필요는 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao terminar, o ListenBrainz envia um e-mail sobre a exportação; não é preciso fazer nada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По завершении ListenBrainz пришлет письмо об экспорте; ничего делать не нужно"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อเสร็จแล้ว ListenBrainz จะส่งอีเมลแจ้งเรื่องการส่งออก ไม่ต้องทำอะไร"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitince ListenBrainz dışa aktarma hakkında bir e-posta gönderir; bir şey yapmanız gerekmez"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Після завершення ListenBrainz надішле лист про експорт; нічого робити не потрібно"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi xong, ListenBrainz sẽ gửi một email về bản xuất; bạn không cần làm gì"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成后 ListenBrainz 会发一封导出邮件，无需处理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成後 ListenBrainz 會寄一封匯出郵件，無需處理"
+          }
+        }
+      }
+    },
+    "打开导出页…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportseite öffnen…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Export Page…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir página de exportación…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la page d’export…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक्सपोर्ट पेज खोलें…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri pagina di esportazione…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出しページを開く…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내보내기 페이지 열기…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir página de exportação…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть страницу экспорта…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดหน้าส่งออก…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dışa Aktarma Sayfasını Aç…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити сторінку експорту…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở trang xuất…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开导出页…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟匯出頁…"
+          }
+        }
+      }
+    },
+    "先在 lastfm.ghan.nl 导出收听记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportiere zuerst deine Wiedergaben mit lastfm.ghan.nl"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First export your listens with lastfm.ghan.nl"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero exporta tus escuchas con lastfm.ghan.nl"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportez d’abord vos écoutes avec lastfm.ghan.nl"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहले lastfm.ghan.nl से अपने प्ले एक्सपोर्ट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima esporta i tuoi ascolti con lastfm.ghan.nl"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まずlastfm.ghan.nlで再生履歴を書き出します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 lastfm.ghan.nl에서 재생 기록을 내보내세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primeiro exporte suas audições com o lastfm.ghan.nl"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала экспортируйте прослушивания через lastfm.ghan.nl"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งออกประวัติการฟังด้วย lastfm.ghan.nl ก่อน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce dinlemelerinizi lastfm.ghan.nl ile dışa aktarın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу експортуйте прослуховування через lastfm.ghan.nl"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trước tiên hãy xuất lịch sử nghe bằng lastfm.ghan.nl"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先在 lastfm.ghan.nl 导出收听记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先在 lastfm.ghan.nl 匯出聆聽記錄"
+          }
+        }
+      }
+    },
+    "导入 Last.fm 上的收听" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm-Wiedergaben importieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Your Last.fm Listens"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar tus escuchas de Last.fm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer vos écoutes Last.fm"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm के प्ले इंपोर्ट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa i tuoi ascolti di Last.fm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fmの再生を読み込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm 재생 기록 가져오기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar suas audições do Last.fm"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать прослушивания из Last.fm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำเข้าการฟังจาก Last.fm"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm dinlemelerini içe aktar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпортувати прослуховування з Last.fm"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập lượt nghe từ Last.fm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入 Last.fm 上的收听"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入 Last.fm 上的聆聽"
+          }
+        }
+      }
+    },
+    "同步进度显示在页头，统计卡右键可重新读取" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sync-Fortschritt steht im Seitenkopf; per Rechtsklick auf die Statistikkarte lässt sich alles neu laden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync progress shows in the page header; right-click the stats card to reload it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El progreso de la sincronización aparece en la cabecera de la página; haz clic derecho en la tarjeta de estadísticas para volver a cargarlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La progression de la synchronisation s’affiche en haut de la page ; faites un clic droit sur la carte des statistiques pour la recharger"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिंक की प्रगति पेज के हेडर में दिखती है; दोबारा पढ़ने के लिए आँकड़ों वाले कार्ड पर राइट-क्लिक करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’avanzamento della sincronizzazione appare nell’intestazione della pagina; fai clic destro sulla scheda delle statistiche per ricaricarlo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同期の進行状況はページ上部に表示されます。統計カードを右クリックすると読み込み直せます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동기화 진행 상황은 페이지 상단에 표시됩니다. 통계 카드를 오른쪽 클릭하면 다시 읽을 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O progresso da sincronização aparece no cabeçalho da página; clique com o botão direito no cartão de estatísticas para recarregar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ход синхронизации показан в шапке страницы; чтобы перечитать, щелкните правой кнопкой по карточке статистики"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความคืบหน้าการซิงค์แสดงที่ส่วนหัวของหน้า คลิกขวาที่การ์ดสถิติเพื่ออ่านใหม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşitleme ilerlemesi sayfa başlığında görünür; yeniden okumak için istatistik kartına sağ tıklayın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хід синхронізації показано в шапці сторінки; щоб перечитати, клацніть правою кнопкою на картці статистики"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiến độ đồng bộ hiển thị ở đầu trang; nhấp chuột phải vào thẻ thống kê để đọc lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步进度显示在页头，统计卡右键可重新读取"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同步進度顯示在頁首，統計卡按右鍵可重新讀取"
           }
         }
       }

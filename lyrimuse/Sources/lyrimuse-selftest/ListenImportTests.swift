@@ -2,7 +2,7 @@ import Foundation
 import LyrimuseCore
 
 // ListenBrainz 页「从文件导入」那一行:画哪一种、什么时候能点「补交」/「继续」、读不成文件的原因、规则卡接线、子命令参数、
-// 停止发 SIGTERM、调试深链只在假 ListenBrainz 上真补交;顺带「从 Last.fm 同步」读不了 Last.fm 那档的「前往 ListenBrainz…」、页头待补交胶囊的悬停说明。
+// 停止发 SIGTERM、调试深链只在假 ListenBrainz 上真补交;顺带「从 Last.fm 同步」读不了 Last.fm 那档不指网站导入、页头待补交胶囊的悬停说明。
 // 解析、判重、分批、续传本身在引擎(listenimportfile_test.go)。见 12 章决策 171。
 
 @MainActor
@@ -87,11 +87,12 @@ func runListenImportTests(tab: String, syncRow: String, app: (String) -> String)
 
     // ---- 从 Last.fm 同步读不了 Last.fm 那档 ----
     let needsPro = sourceBody("private func trailing(", in: syncRow)
-    expectEqual(sourceHas(needsPro, "Button(L10n.t(\"前往 ListenBrainz…\")) { NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage) }\n.hoverNote(")
+    expectEqual(sourceHas(needsPro, "Button(L10n.t(\"从文件导入\")) { ListenBrainzLastfmHistoryStore.reveal(.importFile) }\n.hoverNote(")
                 && !sourceBytes(syncRow, contain: "importPage"), true,
-                "要 Pro 那档: 「前往 ListenBrainz…」开音乐服务页、悬停写明要登录网站和会重复")
+                "要 Pro 那档: 指向下面「从文件导入」,不引导去网站开 Last.fm 导入")
     expectEqual(sourceHas(sourceBody("private func listenBrainzPendingControls(", in: tab),
                           ".help(L10n.t(\"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入\"))")
                 && !sourceBytes(tab, contain: "网站从 Last.fm 导入\")"), true,
                 "待补交胶囊: 悬停指向「从文件导入」,不引导去网站开 Last.fm 导入")
+    runListenBrainzLastfmHistoryHintTests(tab: tab, syncRow: syncRow, app: app)
 }

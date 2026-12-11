@@ -265,6 +265,20 @@ ListenBrainz 上公开的收听，同一秒的、或者差 10 秒以内且歌名
 带上这条的时刻和 `recording_msid`。ListenBrainz 整点后才真的删；Lyrimuse 自己的计数当场就减掉。Last.fm
 没有删除打卡的公开接口，所以 Last.fm 页没有这一项。
 
+### 7g. 从 Last.fm 过来
+
+ListenBrainz 连上时是空的，只有连上之后发给它的收听。之前只用 Last.fm 的话：
+
+1. 连上 ListenBrainz。之后每次播放两边都会收到。
+2. 用 lastfm.ghan.nl 把 Last.fm 历史导出成 JSON 或 CSV。「从文件导入」那一行的 **打开导出页…** 会打开它。
+3. 在 **从文件导入** 里选这个文件，点 **补交**（§7e）。ListenBrainz 上已有的会跳过。
+
+连着 Last.fm、还没导入过时，ListenBrainz 页「建议」里会提示这几步，用不上了可以在那里隐藏。
+
+两个账号都连着时，「规则」卡片里的 **从 Last.fm 同步** 会补上最近 30 天只在 Last.fm 上的收听，判重规则同 §7e；更早的用从文件导入。它要读取 Last.fm 上的记录，所以需要 Last.fm Pro；没有 Pro 时这一行改为指向从文件导入。**自动同步** 每小时跑一次，只同步开启之后的收听。
+
+Lyrimuse 通过 ListenBrainz 的导出读取完整收听历史：第一次读，以及 ListenBrainz 上多出很多 Lyrimuse 没见过的收听（比如刚导入过）时会再导出一次，最多一天一次。每次导出完成 ListenBrainz 会发一封邮件，不用处理；导出期间页头显示「正在导出收听历史」。
+
 ## 8. 常见问题
 
 **能不打卡、只用 Lyrimuse 吗？**
@@ -284,7 +298,7 @@ Last.fm 那边也合并，需要去那边编辑那些打卡记录。
 **iPhone 上听的怎么算？**
 Lyrimuse 不会把它们提交给 Last.fm，那些记录是经 Apple 自己的打卡链路进去的。Lyrimuse 会把它们
 读回来，好让它们和 Mac 上的播放一起出现在统计里。连着 ListenBrainz 时，还会把它们转进 ListenBrainz，
-`source` 写 `iphone`。
+`source` 写 `iphone`。这两件都要读 Last.fm 上的记录，所以需要 Last.fm Pro；没有 Pro 时 iPhone 上的播放只留在 Last.fm 上。
 
 **有没有办法在 Last.fm 上归并艺人、又不改写名字？**
 通过 API 做不到。Last.fm 的 `mbid` 参数标识的是**曲目**、不是艺人，没有任何字段可以在保留两个

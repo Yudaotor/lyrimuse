@@ -1353,6 +1353,16 @@ func runDeepLinkTests() {
                     "debug: ListenBrainz 网站上当作连着 / 没连 Spotify / 交还")
         expectEqual(link("lyrimuse://debug/listenbrainz-services?spotify=yes") == nil && link("lyrimuse://debug/listenbrainz-services") == nil,
                     true, "debug: services 取值认不出、没带都不认")
+        expectEqual([link("lyrimuse://debug/listenbrainz-lastfm-history?state=fresh"),
+                     link("lyrimuse://debug/listenbrainz-lastfm-history?state=Dismissed"),
+                     link("lyrimuse://debug/listenbrainz-lastfm-history?state=imported"),
+                     link("lyrimuse://debug/listenbrainz-lastfm-history?state=auto")],
+                    [.debug(.listenBrainzLastfmHistory(.fresh)), .debug(.listenBrainzLastfmHistory(.dismissed)),
+                     .debug(.listenBrainzLastfmHistory(.imported)), .debug(.listenBrainzLastfmHistory(nil))],
+                    "debug: Last.fm 历史那一条当作没隐藏没导入 / 隐藏过 / 导入过 / 交还")
+        expectEqual(link("lyrimuse://debug/listenbrainz-lastfm-history?state=gone") == nil
+                    && link("lyrimuse://debug/listenbrainz-lastfm-history") == nil, true,
+                    "debug: Last.fm 历史取值认不出、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-status?state=key-rejected&key=Builtin"),
                      link("lyrimuse://debug/lastfm-builtin?state=rejected"), link("lyrimuse://debug/lastfm-builtin?state=auto")],
                     [.debug(.lastfmStatus(keyRejected: true, key: "builtin")), .debug(.lastfmBuiltin(rejected: true)),
@@ -2181,6 +2191,8 @@ func runDeepLinkTests() {
             .debug(.listenBrainzRebuildTiming(confirm: 60, interval: 0)), .debug(.listenBrainzRebuildTiming(confirm: nil, interval: nil)),
             .debug(.listenBrainzRescan(from: 1_700_000_000, to: 1_700_086_400)),
             .debug(.listenBrainzServices(.linked)), .debug(.listenBrainzServices(.unlinked)), .debug(.listenBrainzServices(nil)),
+            .debug(.listenBrainzLastfmHistory(.fresh)), .debug(.listenBrainzLastfmHistory(.dismissed)),
+            .debug(.listenBrainzLastfmHistory(.imported)), .debug(.listenBrainzLastfmHistory(nil)),
             .debug(.listenBrainzLove(.loved)), .debug(.listenBrainzLove(.unloved)), .debug(.listenBrainzLove(.failed)), .debug(.listenBrainzLove(nil)),
             .debug(.listenBrainzDelete(index: 3, confirm: false)), .debug(.listenBrainzDelete(index: 0, confirm: true)),
             .debug(.listenBrainzHistory(.init(state: .paging, progress: 0.25))), .debug(.listenBrainzHistory(.init(state: .exportFailed))),
