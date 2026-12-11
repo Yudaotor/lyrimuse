@@ -145,8 +145,8 @@ public struct PlatformLinks: Sendable, Equatable {
     ///
     /// - Apple Music 播放 → Apple Music 曲目页(`music://`,进 App);QQ 音乐 → QQ 歌曲页;网易云 →
     ///   网易云歌曲页;Spotify(原生客户端,或浏览器里配对成 `spotifyWeb` 的网页版)→ Spotify 曲目页。
-    /// - Kaset → YouTube Music 歌曲页(用它放的时候引擎才存)。汽水 → 汽水的网页分享页、酷狗 → 酷狗网页歌曲页(同样是用它
-    ///   放的时候才存)。
+    /// - Kaset、Pear Desktop、ytm-rs → YouTube Music 歌曲页(用它们放的时候引擎才存)。汽水 → 汽水的网页分享页、酷狗 → 酷狗
+    ///   网页歌曲页(同样是用它放的时候才存)。
     /// - 洛雪音乐 → 这一首所属平台(QQ / 网易云 / 酷我)的歌曲页,见 `lxMusicPlatform(songID:)`;来自别的平台时 nil。
     /// - 浏览器里的 YouTube Music / 认不出来的播放器 → nil:浏览器里放的 YouTube Music 没存链接。调用方据 nil 整行隐藏,
     ///   不拿别的平台顶上。
@@ -166,7 +166,7 @@ public struct PlatformLinks: Sendable, Equatable {
         case PlaybackPlayer.spotify.bundleIdentifier: return spotifySong.map { (.spotify, $0) }
         case PlaybackPlayer.kkbox.bundleIdentifier: return kkboxSong.map { (.kkbox, $0) }
         case PlaybackPlayer.amazonMusic.bundleIdentifier: return amazonSong.map { (.amazonMusic, $0) }
-        case PlaybackPlayer.kaset.bundleIdentifier, PlaybackPlayer.pearDesktop.bundleIdentifier:
+        case PlaybackPlayer.kaset.bundleIdentifier, PlaybackPlayer.pearDesktop.bundleIdentifier, PlaybackPlayer.ytmRs.bundleIdentifier:
             return youtubeMusicSong.map { (.youtubeMusic, $0) }
         case PlaybackPlayer.soda.bundleIdentifier: return sodaSong.map { (.soda, $0) }
         case PlaybackPlayer.kugou.bundleIdentifier: return kugouSong.map { (.kugou, $0) }
@@ -244,7 +244,8 @@ public struct PlatformLinks: Sendable, Equatable {
         case PlaybackPlayer.spotify.bundleIdentifier: return spotifyArtist
         case PlaybackPlayer.kkbox.bundleIdentifier: return kkboxArtistWeb
         case PlaybackPlayer.amazonMusic.bundleIdentifier: return amazonArtist
-        case PlaybackPlayer.kaset.bundleIdentifier, PlaybackPlayer.pearDesktop.bundleIdentifier: return youtubeMusicArtist
+        case PlaybackPlayer.kaset.bundleIdentifier, PlaybackPlayer.pearDesktop.bundleIdentifier, PlaybackPlayer.ytmRs.bundleIdentifier:
+            return youtubeMusicArtist
         case PlaybackPlayer.soda.bundleIdentifier: return sodaArtist
         default: return nil
         }

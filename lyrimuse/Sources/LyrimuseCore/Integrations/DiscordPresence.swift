@@ -89,7 +89,7 @@ public enum DiscordPresence {
     /// 发什么内容都改不了,所以按播放器分开建,名字和图标用那个播放器的。
     public enum Application: String, CaseIterable, Sendable {
         case lyrimuse, appleMusic, youtubeMusic, spotify, qqMusic, netease, kugou, soda, kkbox, amazonMusic, reamp, lxMusic, vox,
-            pinePlayer, foobar2000, pearDesktop, swinsian, plexamp, mygoMusic, audirvana, kuwo, cog, seratoDJ, iina, anyListen, vlc
+            pinePlayer, foobar2000, pearDesktop, swinsian, plexamp, mygoMusic, audirvana, kuwo, cog, seratoDJ, iina, anyListen, vlc, ytmRs
 
         /// 在开发者后台注册的名字:activity 没覆盖应用名时 Discord 显示它。
         public var registeredName: String {
@@ -120,6 +120,7 @@ public enum DiscordPresence {
             case .iina: return "IINA"
             case .anyListen: return "Any Listen"
             case .vlc: return "VLC"
+            case .ytmRs: return "ytm-rs"
             }
         }
     }
@@ -152,6 +153,7 @@ public enum DiscordPresence {
         .iina: "1576850152323424318",
         .anyListen: "1577627372096847922",
         .vlc: "1578448383008317500",
+        .ytmRs: "1580803972791533640",
     ]
 
     /// 这个播放器归哪个应用。网页平台优先(浏览器的 bundle id 不对应任何平台);Kaset 归 YouTube Music。
@@ -187,6 +189,7 @@ public enum DiscordPresence {
         case .iina?: return .iina
         case .anyListen?: return .anyListen
         case .vlc?: return .vlc
+        case .ytmRs?: return .ytmRs
         default: return .lyrimuse
         }
     }
@@ -286,6 +289,7 @@ public enum DiscordPresence {
         .iina: "3d7c52c29891eb752548d69dbbc1ea53",
         .anyListen: "5430e8fd7d0850586a321e0917a06078",
         .vlc: "354cc70fd4523d52d77ff9d431d15df4",
+        .ytmRs: "107180005c55ed16fbeaa11c6ab6fe88",
     ]
 
     /// 这个应用的 APP 图标在 Discord 图床上的地址。

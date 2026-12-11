@@ -401,6 +401,9 @@ private func checkDiscordActivity() {
     expectEqual([app(.vlc).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.vlc.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.vlc.registeredName], ["vlc", "1578448383008317500", "VLC"],
                 "Discord 应用: VLC 归自己的应用")
+    expectEqual([app(.ytmRs).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.ytmRs.bundleIdentifier, webPlatformID: nil),
+                 DiscordPresence.Application.ytmRs.registeredName], ["ytmRs", "1580803972791533640", "ytm-rs"],
+                "Discord 应用: ytm-rs 归自己的应用")
     expectEqual(DiscordPresence.application(forBundleID: "com.example.player", webPlatformID: nil), .lyrimuse,
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,
@@ -414,7 +417,7 @@ private func checkDiscordActivity() {
     }
     // 还没在 Discord 开发者后台建应用的播放器(建应用要作者过人机验证),暂时用 Lyrimuse 那个;建好之后把 ID 补进
     // DiscordPresence 再从这里拿掉。
-    let awaitingApplication: Set<PlaybackPlayer> = [.ytmRs]
+    let awaitingApplication: Set<PlaybackPlayer> = []
     // 定了不单建、一直用 Lyrimuse 那个的播放器。
     let sharesLyrimuseApplication: Set<PlaybackPlayer> = []
     for player in awaitingApplication {
@@ -591,6 +594,8 @@ private func checkDiscordArtistLinks() {
         (PlaybackPlayer.kkbox.bundleIdentifier, nil, "kkbox"),
         (PlaybackPlayer.amazonMusic.bundleIdentifier, nil, "amazon"),
         (PlaybackPlayer.kaset.bundleIdentifier, nil, "ytm"),
+        (PlaybackPlayer.pearDesktop.bundleIdentifier, nil, "ytm"),
+        (PlaybackPlayer.ytmRs.bundleIdentifier, nil, "ytm"),
         (PlaybackPlayer.soda.bundleIdentifier, nil, "soda"),
         ("com.google.Chrome", "spotifyWeb", "spotify"),
         (PlaybackPlayer.appleMusic.bundleIdentifier, nil, nil),
@@ -601,6 +606,12 @@ private func checkDiscordArtistLinks() {
     for c in cases {
         expectEqual(links.artistWebLink(forPlayerBundleID: c.bundleID, webPlatformID: c.web), c.want.flatMap(page),
                     "Discord 歌手链接: \(c.bundleID ?? "nil") / \(c.web ?? "nil") 取它自己那个平台的网页歌手页")
+    }
+    let ytmSong = PlatformLinks(appleMusic: nil, qqSong: nil, qqAlbum: nil, qqArtist: nil, neteaseSong: nil,
+                                youtubeMusicSong: page("ytm-song"))
+    for player in [PlaybackPlayer.kaset, .pearDesktop, .ytmRs] {
+        expectEqual(ytmSong.songWebLink(forPlayerBundleID: player.bundleIdentifier), page("ytm-song"),
+                    "Discord 歌曲链接: \(player) 放时给引擎存的 YouTube Music 歌曲页")
     }
 }
 
