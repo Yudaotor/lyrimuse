@@ -384,6 +384,7 @@ function cleanUpdate(u) {
     pending: oneOf(u.pending, UPDATE_PENDING), last_check: oneOf(u.last_check, UPDATE_LAST_CHECK),
     location: oneOf(u.location, UPDATE_LOCATIONS), uptime: oneOf(u.uptime, UPDATE_UPTIME),
     source: oneOf(u.source, UPDATE_SOURCES), source_setting: oneOf(u.source_setting, UPDATE_SOURCE_SETTINGS),
+    download_source: oneOf(u.download_source, UPDATE_SOURCES),
   };
 }
 
@@ -1142,7 +1143,7 @@ function updateStatusStats(rows) {
   const reported = rows.filter((r) => r.features.update && typeof r.features.update === "object");
   const fields = { stage: UPDATE_STAGES, auto_check: [true, false], auto_download: [true, false], pending: UPDATE_PENDING,
                    last_check: UPDATE_LAST_CHECK, location: UPDATE_LOCATIONS, uptime: UPDATE_UPTIME,
-                   source: UPDATE_SOURCES, source_setting: UPDATE_SOURCE_SETTINGS };
+                   source: UPDATE_SOURCES, source_setting: UPDATE_SOURCE_SETTINGS, download_source: UPDATE_SOURCES };
   const byVersion = new Map();
   for (const r of reported) {
     const v = r.app_version || "(unknown)";

@@ -39,7 +39,8 @@ import LyrimuseCoreLyrics
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
-///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 让某个源的 appcast 取不到 / 当作在某个地区(见 `UpdateSourceDebug`)
+///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 让某个源的 appcast 或更新包取不到 / 当作在某个地区 /
+///                                   补查间隔 / 把已装版本当成旧版(见 `UpdateSourceDebug`)
 ///
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
 /// `background=1`:窗口摆出来,但不激活 App、不抢键盘焦点(`wantsBackground(_:)`)。窗口仍在用户屏幕上。
@@ -119,14 +120,33 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case glassIcon = "glass-icon"
     }
 
-    /// `debug/update-source` 的几种动作(15 章决策 167)。
+    /// `debug/update-source` 的几种动作(15 章决策 167、168)。
     public enum UpdateSourceDebug: Equatable, Sendable {
         /// `set=auto|mirror|github`:改「更新源」那一档,跟设置页同一个偏好。
         case set(UpdateSource.Preference)
-        /// `fail=mirror|github`:这个源的 appcast 换成取不到的地址;`fail=off` 收掉。只在内存里。
-        case fail(UpdateSource.Kind?)
+        /// `fail=mirror|github|both`:这些源的 appcast 换成取不到的地址;`fail=off`(空集)收掉。只在内存里。
+        case fail(Set<UpdateSource.Kind>)
+        /// `fail-download=mirror|github|both`:从这些源下更新包时换成取不到的地址;`off` 收掉。只在内存里。
+        case failDownload(Set<UpdateSource.Kind>)
         /// `region=<两位字母>`:自动档当作系统地区是这个;`region=off` 回到系统的。只在内存里。
         case region(String?)
+        /// `retry-after=<秒>`(1～86400):网络失败后的补查间隔换成这么多秒;`off` 回到 30～60 分钟。只在内存里。
+        case retryAfter(TimeInterval?)
+        /// `pretend-older=1|0`:把已装版本当成比 appcast 里同号的旧,验证真下载;下好一律不装,后台检查一律拦下。只在内存里。
+        case pretendOlder(Bool)
+
+        /// `fail` / `fail-download` 的取值:`off` 空集、`both` 两个源、源名一个源;认不出为 nil。
+        static func kinds(_ raw: String) -> Set<UpdateSource.Kind>? {
+            switch raw.lowercased() {
+            case "off": return []
+            case "both": return [.mirror, .github]
+            default: return UpdateSource.Kind(rawValue: raw.lowercased()).map { [$0] }
+            }
+        }
+
+        static func kindsValue(_ kinds: Set<UpdateSource.Kind>) -> String {
+            kinds.count > 1 ? "both" : kinds.first?.rawValue ?? "off"
+        }
     }
 
     /// 本机验证用的命令(`lyrimuse://debug/…`)。只给开发机上的验证脚本用,发布出去的 App 默认不认(见 `DebugDeepLinks`)。
@@ -1683,13 +1703,22 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             if let raw = value("set") {
                 guard let preference = UpdateSource.Preference(rawValue: raw.lowercased()) else { return nil }
                 self = .debug(.updateSource(.set(preference)))
-            } else if let raw = value("fail")?.lowercased() {
-                if raw == "off" {
-                    self = .debug(.updateSource(.fail(nil)))
+            } else if let raw = value("fail") {
+                guard let kinds = UpdateSourceDebug.kinds(raw) else { return nil }
+                self = .debug(.updateSource(.fail(kinds)))
+            } else if let raw = value("fail-download") {
+                guard let kinds = UpdateSourceDebug.kinds(raw) else { return nil }
+                self = .debug(.updateSource(.failDownload(kinds)))
+            } else if let raw = value("retry-after") {
+                if raw.lowercased() == "off" {
+                    self = .debug(.updateSource(.retryAfter(nil)))
                 } else {
-                    guard let kind = UpdateSource.Kind(rawValue: raw) else { return nil }
-                    self = .debug(.updateSource(.fail(kind)))
+                    guard let seconds = Int(raw), (1...86_400).contains(seconds) else { return nil }
+                    self = .debug(.updateSource(.retryAfter(TimeInterval(seconds))))
                 }
+            } else if let raw = value("pretend-older") {
+                guard let on = Self.parseBool(raw) else { return nil }
+                self = .debug(.updateSource(.pretendOlder(on)))
             } else if let raw = value("region") {
                 if raw.lowercased() == "off" {
                     self = .debug(.updateSource(.region(nil)))
@@ -2822,8 +2851,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/update-source"
                 switch action {
                 case let .set(preference): components.queryItems = [URLQueryItem(name: "set", value: preference.rawValue)]
-                case let .fail(kind): components.queryItems = [URLQueryItem(name: "fail", value: kind?.rawValue ?? "off")]
+                case let .fail(kinds): components.queryItems = [URLQueryItem(name: "fail", value: UpdateSourceDebug.kindsValue(kinds))]
+                case let .failDownload(kinds):
+                    components.queryItems = [URLQueryItem(name: "fail-download", value: UpdateSourceDebug.kindsValue(kinds))]
                 case let .region(code): components.queryItems = [URLQueryItem(name: "region", value: code ?? "off")]
+                case let .retryAfter(seconds):
+                    components.queryItems = [URLQueryItem(name: "retry-after", value: seconds.map { String(Int($0)) } ?? "off")]
+                case let .pretendOlder(on): components.queryItems = [URLQueryItem(name: "pretend-older", value: on ? "1" : "0")]
                 }
             case let .noLyricsTitle(overlay, menuBar):
                 components.path = "/no-lyrics-title"

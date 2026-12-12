@@ -1,7 +1,7 @@
 import Foundation
 
 /// 软件更新的现状(心跳功能快照里的 `update`):两个开关、已下好的更新等了多久、上次检查的结果、App 放在哪、这次运行了多久、
-/// 更新源设的哪一档、上次检查读的哪个源。
+/// 更新源设的哪一档、上次检查读的哪个源、上次下载更新包用的哪个源。
 /// 只发开关和分档,不发路径、版本号以外的任何东西。各档名单跟 Worker(telemetry-worker/src/index.js 的 `UPDATE_PENDING`
 /// `UPDATE_LAST_CHECK` `UPDATE_LOCATIONS` `UPDATE_UPTIME` `UPDATE_SOURCES` `UPDATE_SOURCE_SETTINGS`)逐字一致,selftest telemetry 组核对。
 /// 见 14 章决策 257、15 章决策 167。
@@ -22,9 +22,12 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
     public var source: String
     /// 「更新源」设的哪一档,`sourceSettings` 之一。
     public var sourceSetting: String
+    /// 上次下载更新包用的源,`sources` 之一(`*_fallback` = 另一个源上没下下来、换到这个源);没下过为 `none`。
+    public var downloadSource: String
 
     public init(autoCheck: Bool, autoDownload: Bool, pending: String, lastCheck: String, location: String, uptime: String,
-                source: String = noSource, sourceSetting: String = UpdateSource.Preference.auto.rawValue) {
+                source: String = noSource, sourceSetting: String = UpdateSource.Preference.auto.rawValue,
+                downloadSource: String = noSource) {
         self.autoCheck = autoCheck
         self.autoDownload = autoDownload
         self.pending = Self.pendingBuckets.contains(pending) ? pending : Self.noPending
@@ -33,11 +36,12 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
         self.uptime = Self.uptimeBuckets.contains(uptime) ? uptime : Self.uptimeBuckets[0]
         self.source = Self.sources.contains(source) ? source : Self.noSource
         self.sourceSetting = Self.sourceSettings.contains(sourceSetting) ? sourceSetting : UpdateSource.Preference.auto.rawValue
+        self.downloadSource = Self.sources.contains(downloadSource) ? downloadSource : Self.noSource
     }
 
     enum CodingKeys: String, CodingKey {
         case autoCheck = "auto_check", autoDownload = "auto_download", pending, lastCheck = "last_check", location, uptime
-        case source, sourceSetting = "source_setting"
+        case source, sourceSetting = "source_setting", downloadSource = "download_source"
     }
 
     // MARK: - 已下好待装

@@ -1540,7 +1540,7 @@ func runTelemetryTests() {
         expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values", "update"]
                         .allSatisfy(keys(features).contains),
                     true, "心跳: 功能快照带安装渠道、改过的设置、缺的权限、逐字歌词格式、多选一设置的取值、软件更新的现状")
-        expectEqual(keys(features.update!), ["auto_check", "auto_download", "last_check", "location", "pending", "source", "source_setting", "uptime"],
+        expectEqual(keys(features.update!), ["auto_check", "auto_download", "download_source", "last_check", "location", "pending", "source", "source_setting", "uptime"],
                     "心跳: 软件更新现状的键名")
         let missing = fields.filter { !worker.contains($0) }
         expectEqual(missing, [], "Worker: 认得 App 发的每个字段")
@@ -2258,9 +2258,15 @@ func runTelemetryTests() {
         expectEqual(uptimes.map { U.uptimeBucket(seconds: $0) },
                     ["<1h", "1-24h", "1-24h", "1-3d", "3-7d", "7-30d", "30d+"], "运行时长: 分档")
         let odd = U(autoCheck: true, autoDownload: true, pending: "2d", lastCheck: "SUError", location: "/Users/x", uptime: "5h",
-                    source: "r2", sourceSetting: "china")
-        expectEqual([odd.pending, odd.lastCheck, odd.location, odd.uptime, odd.source, odd.sourceSetting],
-                    ["none", "unknown", "other", "<1h", "none", "auto"], "现状: 名单外的取值发不出去")
+                    source: "r2", sourceSetting: "china", downloadSource: "github_retry")
+        expectEqual([odd.pending, odd.lastCheck, odd.location, odd.uptime, odd.source, odd.sourceSetting, odd.downloadSource],
+                    ["none", "unknown", "other", "<1h", "none", "auto", "none"], "现状: 名单外的取值发不出去")
+        let downloaded = U(autoCheck: true, autoDownload: true, pending: "none", lastCheck: "up_to_date", location: "applications",
+                           uptime: "<1h", downloadSource: "github_fallback")
+        let encoded = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(downloaded))) as? [String: Any]
+        expectEqual([encoded?["download_source"] as? String, U(autoCheck: true, autoDownload: true, pending: "none", lastCheck: "up_to_date",
+                                                               location: "applications", uptime: "<1h").downloadSource],
+                    ["github_fallback", "none"], "现状: 上次下载用的源按 download_source 发,没下过是 none")
         expectEqual([U.sources, U.sourceSettings],
                     [["none", "mirror", "github", "mirror_fallback", "github_fallback"], ["auto", "mirror", "github"]],
                     "现状: 读的源(换过源的带 _fallback)与更新源三档")
@@ -2277,17 +2283,19 @@ func runTelemetryTests() {
                      jsList("UPDATE_LOCATIONS", U.locations), jsList("UPDATE_UPTIME", U.uptimeBuckets),
                      jsList("UPDATE_SOURCES", U.sources), jsList("UPDATE_SOURCE_SETTINGS", U.sourceSettings)].filter { !worker.contains($0) }, [],
                     "Worker: 软件更新现状的六份名单跟 Core 逐字一致(含顺序)")
-        expectEqual(sourceHas(worker, "update: cleanUpdate(f.update),") && sourceHas(worker, "update_status: updateStatusStats(rows),"),
+        expectEqual(sourceHas(worker, "update: cleanUpdate(f.update),") && sourceHas(worker, "update_status: updateStatusStats(rows),")
+                        && sourceHas(worker, "download_source: oneOf(u.download_source, UPDATE_SOURCES),"),
                     true, "Worker: 按名单收 update(旧版不发时不带),统计带 update_status(行为单测在 telemetry-worker/test/update-status.test.mjs)")
         let service = sourceText("lyrimuse/Settings/TelemetryService.swift")
         let updater = sourceText("lyrimuse/Settings/SparkleUpdaterManager.swift")
         expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
                               "update: SparkleUpdaterManager.shared.telemetryStatus())")
-                        && sourceHas(updater, "recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain, noUpdateReasonKey: SPUNoUpdateFoundReasonKey, appcastLoaded: appcastLoadedThisCycle))")
+                        && sourceHas(updater, "let result = TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain, noUpdateReasonKey: SPUNoUpdateFoundReasonKey, appcastLoaded: appcastLoadedThisCycle) recordCheckResult(result) scheduleRetry(after: result)")
+                        && sourceHas(updater, "downloadSource: defaults.string(forKey: UpdateKeys.lastDownloadSource) ?? TelemetryUpdateStatus.noSource)")
                         && sourceHas(updater, "emit(.cycleFinished(error: error.map { $0 as NSError }))")
                         && sourceHas(sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: updater),
                                   "case .found(let version): // 已下好的那版被攥着时这一轮不结束(等答复),在这里先记「有新版」。 recordCheckResult(TelemetryUpdateStatus.available, version: version)"),
-                    true, "接线: 心跳带软件更新现状;一轮检查结束按 Sparkle 的错误记结果,查到新版(已下好被攥着、这一轮不结束)时先记有新版")
+                    true, "接线: 心跳带软件更新现状(含上次下载用的源);一轮检查结束按 Sparkle 的错误记结果、据结果排补查,查到新版(已下好被攥着、这一轮不结束)时先记有新版")
         let record = sourceBody("private func recordCheckResult(_ result: String?, version: String? = nil)", in: updater)
         expectEqual(sourceHas(sourceBody("func telemetryStatus(now: Date = Date()) -> TelemetryUpdateStatus", in: updater),
                               "availableVersion: defaults.string(forKey: UpdateKeys.lastCheckAvailableVersion), currentVersion: Self.appVersionString")

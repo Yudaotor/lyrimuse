@@ -1788,8 +1788,11 @@ enum DebugDeepLinks {
     private static func restore() {
         endSimulation()
         LyricsMiniPanelDebug.set(false)
-        SparkleUpdaterManager.shared.debugUpdateSource(.fail(nil))
+        SparkleUpdaterManager.shared.debugUpdateSource(.fail([]))
+        SparkleUpdaterManager.shared.debugUpdateSource(.failDownload([]))
         SparkleUpdaterManager.shared.debugUpdateSource(.region(nil))
+        SparkleUpdaterManager.shared.debugUpdateSource(.retryAfter(nil))
+        SparkleUpdaterManager.shared.debugUpdateSource(.pretendOlder(false))
         WindowSurfaceState.setDebugScreenLocked(false)
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
         // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器。

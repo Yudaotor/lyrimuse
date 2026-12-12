@@ -416,6 +416,76 @@ func runUpdateChannelTests() {
         expectEqual([UpdateSource.telemetryValue(kind: .mirror, fellBack: false), UpdateSource.telemetryValue(kind: .github, fellBack: true)],
                     ["mirror", "github_fallback"], "遥测: 换过源的带 _fallback")
         expectEqual(UpdateSource.Preference.allCases.map(\.rawValue), ["auto", "mirror", "github"], "偏好: 三档原始值落盘,别改")
+
+        // 下载更新包换源
+        let mirrorPkg = URL(string: "https://dl.yudaotor.me/lyrimuse/v1.15.1/Lyrimuse-v1.15.1-macos.tar.xz")!
+        let githubPkg = URL(string: "https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.1/Lyrimuse-v1.15.1-macos.tar.xz")!
+        let betaPkg = URL(string: "https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0-beta.2/Lyrimuse-v1.16.0-beta.2-macos-intel.tar.xz")!
+        expectEqual([UpdateSource.downloadKind(of: mirrorPkg), UpdateSource.downloadKind(of: githubPkg), UpdateSource.downloadKind(of: betaPkg)],
+                    [.mirror, .github, .github], "下载换源: 认得出两个源上的包地址(含测试版 tag)")
+        let odd = ["https://dl.yudaotor.me/lyrimuse/latest/appcast.xml", "https://dl.yudaotor.me/lyrimuse/v1.15.1/a/b.tar.xz",
+                   "https://dl.yudaotor.me/lyrimuse/v1.15.1/", "https://dl.yudaotor.me/lyrimuse/1.15.1/x.tar.xz",
+                   "https://dl.yudaotor.me/lyrimuse/v1.15.1/x.tar.xz?sig=1", "https://github.com/someone/lyrimuse/releases/download/v1.15.1/x.tar.xz",
+                   "https://example.com/lyrimuse/v1.15.1/x.tar.xz", "http://dl.yudaotor.me/lyrimuse/v1.15.1/x.tar.xz"]
+        expectEqual(odd.map { UpdateSource.downloadKind(of: URL(string: $0)!) }, Array(repeating: nil, count: odd.count),
+                    "下载换源: 不是 <根>/v<版本>/<文件名>、带查询串、别的仓库或主机、http 都认不出,认不出就照 appcast 写的下")
+        expectEqual([UpdateSource.downloadURL(mirrorPkg, on: .github), UpdateSource.downloadURL(githubPkg, on: .mirror),
+                     UpdateSource.downloadURL(mirrorPkg, on: .mirror), UpdateSource.downloadURL(URL(string: odd[0])!, on: .github)],
+                    [githubPkg, mirrorPkg, mirrorPkg, nil], "下载换源: 只换根,tag 和文件名原样;认不出的不改")
+        expectEqual([UpdateSource.downloadSource(enclosure: .mirror, preference: .auto, lastFailed: nil),
+                     UpdateSource.downloadSource(enclosure: .mirror, preference: .auto, lastFailed: .mirror),
+                     UpdateSource.downloadSource(enclosure: .mirror, preference: .auto, lastFailed: .github),
+                     UpdateSource.downloadSource(enclosure: .github, preference: .auto, lastFailed: .github),
+                     UpdateSource.downloadSource(enclosure: .mirror, preference: .mirror, lastFailed: .mirror),
+                     UpdateSource.downloadSource(enclosure: .github, preference: .github, lastFailed: .github)],
+                    [.mirror, .github, .mirror, .mirror, .mirror, .github],
+                    "下载换源: 自动档上次在这个源上没下下来就换另一个,两个源轮着来;手动两档不换")
+
+        // 网络失败后补查
+        expectEqual([UpdateSource.retryDelay(unit: 0), UpdateSource.retryDelay(unit: 0.5), UpdateSource.retryDelay(unit: 1),
+                     UpdateSource.retryDelay(unit: -3), UpdateSource.retryDelay(unit: 9)],
+                    [1800, 2700, 3600, 1800, 3600], "补查: 间隔在 30～60 分钟里取,随机数越界夹回来")
+        func retries(_ result: String?, auto: Bool = true, recent: Int = 0) -> Bool {
+            UpdateSource.shouldScheduleRetry(result: result, autoCheck: auto, recentRetries: recent)
+        }
+        expectEqual([retries("error_appcast"), retries("error_download"), retries("error_network"), retries("error_network", recent: 3)],
+                    [true, true, true, true], "补查: 两个源都取不到 appcast、包没下下来、网络错误都补查,24 小时内第 4 次照样排")
+        expectEqual([retries("error_network", recent: 4), retries("error_appcast", auto: false), retries("up_to_date"), retries("available"),
+                     retries("error_signature"), retries("error_install"), retries("error_other"), retries(nil)],
+                    [false, false, false, false, false, false, false, false],
+                    "补查: 24 小时满 4 次、自动检查关着、查成了、验签 / 安装 / 其他错误、用户取消都不补查")
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        expectEqual(UpdateSource.recentRetries([now.addingTimeInterval(-86_400), now.addingTimeInterval(-86_399), now.addingTimeInterval(-60),
+                                                now, now.addingTimeInterval(30)], now: now).count,
+                    3, "补查: 只数 24 小时窗口里的,比现在还晚的(时钟往回拨过)不算")
+
+        let manager = sparkleSource
+        expectEqual(sourceHas(sourceBody("func updater(_ updater: SPUUpdater, willDownloadUpdate item: SUAppcastItem, with request: NSMutableURLRequest)", in: manager),
+                              "if let replaced = downloadURLProvider?(url) { request.url = replaced }")
+                        && sourceHas(sourceBody("private func downloadURL(for original: URL) -> URL?", in: manager),
+                                     "UpdateSource.downloadSource(enclosure: enclosure, preference: AppSettings.shared.updateSource, lastFailed: lastFailedDownloadSource)")
+                        && sourceHas(manager, "case .downloadFailed(let error): downloadFailedThisCycle = true lastFailedDownloadSource = downloadSourceThisCycle")
+                        && sourceHas(manager, "case .downloaded(let version): lastFailedDownloadSource = nil"),
+                    true, "下载换源(契约): 下载前按上次失败的源改写地址,失败记下源,下好清掉")
+        expectEqual(sourceHas(sourceBody("private func resetSourceForNextCheck()", in: manager), "downloadFellBackThisCheck = false downloadFailedThisCycle = false")
+                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: manager), "case .download: downloadFellBackThisCheck = true")
+                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: manager), "downloadFailedThisCycle = false")
+                        && sourceHas(sourceBody("private func sourceRetry(for error: NSError?) -> SourceRetry?", in: manager),
+                                     "if fallbackApplies(error) { return .appcast } return downloadFallbackApplies ? .download : nil"),
+                    true, "下载换源(契约): 下载换源每次检查最多一次,跟 appcast 换源各算各的,重查前清掉这一轮的下载失败")
+        expectEqual(sourceHas(sourceBody("private func runRetry()", in: manager), "guard automaticallyChecksForUpdates else {")
+                        && sourceHas(sourceBody("private func runRetry()", in: manager), "afterSessionEnds { [weak self] in")
+                        && sourceHas(sourceBody("private func scheduleRetry(after result: String?)", in: manager), "guard let result else { return }"),
+                    true, "补查(契约): 到点时自动检查关了就不查,等 Sparkle 的会话清掉再查;用户取消的一轮不动排着的补查")
+        let readyCase = manager.range(of: "case .readyToInstall(let reply):").map { String(manager[$0.upperBound...].prefix(1200)) } ?? ""
+        expectEqual(sourceHas(readyCase, "if debugPretendOlder {") && sourceHas(readyCase, "reply(.skip) return }")
+                        && (readyCase.range(of: "reply(.skip)")?.lowerBound ?? readyCase.endIndex) < (readyCase.range(of: "installTriggerWhenReady {")?.lowerBound ?? readyCase.startIndex)
+                        && sourceHas(sourceBody("func updater(_ updater: SPUUpdater, shouldProceedWithUpdate updateItem: SUAppcastItem, updateCheck: SPUUpdateCheck) throws", in: manager),
+                                     "guard updateCheck == .updatesInBackground, pretendsOlder else { return }"),
+                    true, "当成旧版(契约): 下好一律答 skip、排在「已答过 install」之前;后台检查一律拦下,只有页面上点的会下")
+        let failDownloadCase = manager.range(of: "case let .failDownload(kinds):").map { String(manager[$0.upperBound...].prefix(400)) } ?? ""
+        expectEqual(sourceHas(failDownloadCase, "debugFailingDownloads.contains(failed), !kinds.contains(failed) { lastFailedDownloadSource = nil }"),
+                    true, "下载换源(契约): 收掉调试失败时清掉它造成的「上次没下下来」,下一次真下载不白换源")
     }
 }
 

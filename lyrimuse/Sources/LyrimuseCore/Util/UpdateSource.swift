@@ -41,7 +41,7 @@ public enum UpdateSource {
         }
     }
 
-    /// 取 appcast 失败后要不要换另一个源立刻再查一次:只有自动档,而且这一次检查还没换过。
+    /// 取 appcast 失败(或下载更新包失败)后要不要换另一个源立刻再查一次:只有自动档,而且这一次检查还没因为同一类失败换过。
     public static func shouldFallBack(_ preference: Preference, alreadyFellBack: Bool) -> Bool {
         preference == .auto && !alreadyFellBack
     }
@@ -59,7 +59,76 @@ public enum UpdateSource {
     public static let appcastFetchErrorCodes: Set<Int> = [1000, 1002, 1004, 2001]
 
     /// 心跳里「上次检查读的源」(`TelemetryUpdateStatus.source`):`*_fallback` = 先试的另一个源取 appcast 失败,换到这个源才查成。
+    /// 「上次下载用的源」(`downloadSource`)同一套写法:`*_fallback` = 另一个源上的包没下下来,换到这个源下。
     public static func telemetryValue(kind: Kind, fellBack: Bool) -> String {
         fellBack ? kind.rawValue + "_fallback" : kind.rawValue
+    }
+
+    // MARK: - 下载更新包
+
+    /// GitHub 上更新包的根,跟 appcast enclosure 的写法一致:`<根>/v<版本>/<文件名>`;镜像上是 `mirrorBase/v<版本>/<文件名>`。
+    public static let githubDownloadBase = "https://github.com/Yudaotor/lyrimuse/releases/download"
+
+    /// 更新包地址在哪个源上;认不出(别的主机、不是 `<根>/v<版本>/<文件名>`、带查询串)为 nil。
+    public static func downloadKind(of url: URL) -> Kind? {
+        downloadParts(url)?.kind
+    }
+
+    /// 同一个包在另一个源上的地址:tag 和文件名原样,只换根。两边文件名相同,EdDSA 签名在 appcast 里,换源不影响验签。认不出为 nil。
+    public static func downloadURL(_ url: URL, on kind: Kind) -> URL? {
+        guard let parts = downloadParts(url) else { return nil }
+        return URL(string: downloadBase(kind) + "/" + parts.tag + "/" + parts.file)
+    }
+
+    /// 这次从哪个源下包:自动档里上一次下载失败的(`lastFailed`)正是 appcast 指的这个源就换另一个;手动两档不换,只等补查。
+    public static func downloadSource(enclosure: Kind, preference: Preference, lastFailed: Kind?) -> Kind {
+        preference == .auto && lastFailed == enclosure ? enclosure.other : enclosure
+    }
+
+    private static func downloadBase(_ kind: Kind) -> String {
+        kind == .mirror ? mirrorBase : githubDownloadBase
+    }
+
+    private static func downloadParts(_ url: URL) -> (kind: Kind, tag: String, file: String)? {
+        guard url.query == nil, url.fragment == nil else { return nil }
+        let text = url.absoluteString
+        for kind in [Kind.mirror, .github] {
+            let prefix = downloadBase(kind) + "/"
+            guard text.hasPrefix(prefix) else { continue }
+            let rest = text.dropFirst(prefix.count).split(separator: "/", omittingEmptySubsequences: false)
+            guard rest.count == 2, rest[0].count > 1, rest[0].hasPrefix("v"), !rest[1].isEmpty else { return nil }
+            return (kind, String(rest[0]), String(rest[1]))
+        }
+        return nil
+    }
+
+    // MARK: - 失败后补查
+
+    /// 一轮检查网络失败后隔多久在后台再查一次:30～60 分钟里随机取,一批机器不在同一刻一起来。
+    /// Sparkle 自己要等一个检查周期(一天)才再查,下载也不续传。见 15 章决策 168。
+    public static let retryDelayRange: ClosedRange<TimeInterval> = (30 * 60)...(60 * 60)
+    /// 24 小时里最多补查几次(`retryWindow` 内按补查发出的时刻数)。
+    public static let retryLimitPerDay = 4
+    public static let retryWindow: TimeInterval = 24 * 3600
+    /// 算网络失败、值得补查的检查结果(`TelemetryUpdateStatus.checkResult` 的取值):两个源都没取到 appcast、包没下下来、
+    /// 别的环节下层是网络错误。验签、安装、没有新版不补查。
+    public static let retryableResults: Set<String> = [TelemetryUpdateStatus.errorAppcast, TelemetryUpdateStatus.errorDownload,
+                                                       TelemetryUpdateStatus.errorNetwork]
+
+    /// 这一轮的结果要不要排一次补查。`autoCheck` = 「自动检查更新」开着(关着的不替用户在后台查);`recentRetries` = 窗口内已经补查过几次。
+    public static func shouldScheduleRetry(result: String?, autoCheck: Bool, recentRetries: Int) -> Bool {
+        guard let result, autoCheck else { return false }
+        return retryableResults.contains(result) && recentRetries < retryLimitPerDay
+    }
+
+    /// 补查间隔。`unit` 是 0～1 的随机数(App 传 `Double.random(in: 0...1)`),越界的夹回来。
+    public static func retryDelay(unit: Double) -> TimeInterval {
+        let u = min(max(unit, 0), 1)
+        return retryDelayRange.lowerBound + (retryDelayRange.upperBound - retryDelayRange.lowerBound) * u
+    }
+
+    /// 记着的补查时刻里还在窗口内的;比现在还晚的(时钟往回拨过)不算。
+    public static func recentRetries(_ dates: [Date], now: Date) -> [Date] {
+        dates.filter { $0 <= now && now.timeIntervalSince($0) < retryWindow }
     }
 }
