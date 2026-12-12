@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
-"""把一个版本的更新包和 appcast 镜像到 Cloudflare R2(dl.yudaotor.me),给「更新源」的国内镜像用。
+"""把一个版本的更新包和 appcast 镜像到 Cloudflare R2(dl.yudaotor.me),给「更新源」的国内镜像用;
+增量包(.delta)和崩溃符号包只放 R2、不进 GitHub Release,也由它上传。
 
 用法:
-  mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--keep 6] [--dry-run]
+  只传文件(release.yml 在 appcast 公开之前传增量包和符号包,不写 appcast、不清理):
+    mirror_to_r2.py --tag v1.16.0 [--archive A-from-v1.15.1.delta …] [--symbols symbols-for-crash-reports-v1.16.0-arm64.zip …]
+  镜像(Release 公开之后):
+    mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--keep 6]
+  都可以加 --dry-run:只打印要传的清单和镜像 appcast 的 enclosure,不连 R2。
 
 桶里的布局(App 侧 `UpdateSource.mirrorBase` 读的就是这几个固定地址):
   lyrimuse/<tag>/<更新包>      这一版的 .tar.xz 和增量包 .delta(appcast 里列的每一个都要传),一年缓存、不可变
   lyrimuse/latest/appcast.xml  最新正式版的 appcast(正式版才写)
   lyrimuse/beta/appcast.xml    含测试版在内最高的那一版的 appcast(版本号不低于桶里那份才覆盖)
-镜像 appcast = GitHub 那份只把 enclosure 的 releases/download/<tag>/ 换成 lyrimuse/<tag>/,签名、长度、其余字节不动;
-签名是对更新包算的,包原样搬过去,签名照样对得上。
+  lyrimuse/symbols/<符号包>    symbols-for-crash-reports-v<版本>-arm64|intel.zip,不随 --keep 清理(老版本的崩溃还要还原)
+镜像 appcast = GitHub 那份只把整包 enclosure 的 releases/download/<tag>/ 换成 lyrimuse/<tag>/,签名、长度、其余字节不动;
+增量包 enclosure 在 GitHub 那份里就已经指着 lyrimuse/<tag>/,原样不动。签名是对文件算的,原样搬过去照样对得上。
 
 先传包、HEAD 核对大小和 sha256 元数据,再写 appcast:appcast 永远不会指向还没传上去的包。
 --keep N:只留版本号最高的 N 个版本目录,latest / beta 两份 appcast 指着的目录永远不删。
 
 凭据从环境变量读:R2_ACCOUNT_ID、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY(只能读写 lyrimuse-dl 这个桶的 S3 凭据)。
-只用标准库,本机补传和 release.yml 用同一份。决策见 docs/features 15 章决策 167。
+只用标准库,本机补传和 release.yml 用同一份。决策见 docs/features 15 章决策 167、170。
 """
 from __future__ import annotations
 
@@ -29,7 +35,10 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import tempfile
 import xml.etree.ElementTree as ET
+
+import check_appcast
 
 BUCKET = "lyrimuse-dl"
 PREFIX = "lyrimuse"
@@ -125,12 +134,19 @@ class S3:
 
 
 def mirror_appcast(text: str, tag: str) -> str:
-    """enclosure 地址换到镜像,别的字节不动;每个 enclosure 都必须换到,换完不许再有 GitHub 下载地址。"""
+    """整包 enclosure 地址换到镜像,别的字节不动;增量包必须本来就在镜像上;换完不许再有 GitHub 下载地址。"""
     github_dir = f'url="{GITHUB_DOWNLOAD}/{tag}/'
-    count = text.count("<enclosure ")
-    if count == 0 or text.count(github_dir) != count:
-        raise ValueError(f"appcast 里 {count} 个 enclosure,指向 {GITHUB_DOWNLOAD}/{tag}/ 的有 {text.count(github_dir)} 个,对不上")
-    out = text.replace(github_dir, f'url="{PUBLIC_BASE}/{tag}/')
+    mirror_dir = f'url="{PUBLIC_BASE}/{tag}/'
+    urls = re.findall(r'<enclosure url="([^"]+)"', text)
+    if text.count("<enclosure ") != len(urls):
+        raise ValueError("有 enclosure 的第一个属性不是 url,认不出")
+    full = [u for u in urls if not u.endswith(".delta")]
+    deltas = [u for u in urls if u.endswith(".delta")]
+    if not full or text.count(github_dir) != len(full):
+        raise ValueError(f"appcast 里 {len(full)} 个整包 enclosure,指向 {GITHUB_DOWNLOAD}/{tag}/ 的有 {text.count(github_dir)} 个,对不上")
+    if text.count(mirror_dir) != len(deltas):
+        raise ValueError(f"appcast 里 {len(deltas)} 个增量包,在 {PUBLIC_BASE}/{tag}/ 的有 {text.count(mirror_dir)} 个:增量包只放镜像")
+    out = text.replace(github_dir, mirror_dir)
     if GITHUB_DOWNLOAD in out:
         raise ValueError("换完还有 GitHub 下载地址")
     attrs = lambda t: re.findall(r'(sparkle:edSignature|length|sparkle:version)="([^"]*)"', t)
@@ -175,24 +191,43 @@ def tag_version(tag: str) -> tuple[int, ...]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tag", required=True)
-    ap.add_argument("--appcast", required=True, help="GitHub Release 上那份 appcast.xml")
-    ap.add_argument("--archive", action="append", required=True, help="appcast 里列的每个更新包")
+    ap.add_argument("--appcast", help="GitHub Release 上那份 appcast.xml;不给 = 只传文件,不写 appcast、不清理")
+    ap.add_argument("--archive", action="append", default=[], help="传到 <tag>/ 的更新包;给了 --appcast 时必须正好是它列的每一个")
+    ap.add_argument("--symbols", action="append", default=[], help="崩溃符号包,传到 symbols/")
     ap.add_argument("--keep", type=int, default=0, help="只留版本号最高的 N 个版本目录(0 = 不删)")
-    ap.add_argument("--dry-run", action="store_true", help="只生成镜像 appcast 并核对,不连 R2")
+    ap.add_argument("--dry-run", action="store_true", help="只打印要传的清单、生成镜像 appcast 并核对,不连 R2")
     args = ap.parse_args()
 
     tag = args.tag
     if not TAG_RE.match(tag):
         sys.exit(f"tag 形状不对: {tag!r}")
     prerelease = "-" in tag
-    source = open(args.appcast, encoding="utf-8").read()
-    mirrored = mirror_appcast(source, tag)
     archives = {os.path.basename(p): p for p in args.archive}
-    if sorted(enclosure_names(source)) != sorted(archives):
-        sys.exit(f"appcast 列的包 {enclosure_names(source)} 跟给的 {sorted(archives)} 对不上")
-    for line in mirrored.splitlines():
-        if "<enclosure " in line:
-            print("镜像 enclosure:", re.sub(r'sparkle:edSignature="([^"]{8})[^"]*"', r'sparkle:edSignature="\1…"', line.strip()))
+    uploads = [(f"{PREFIX}/{tag}/{name}", path) for name, path in archives.items()]
+    uploads += [(f"{PREFIX}/symbols/{os.path.basename(p)}", p) for p in args.symbols]
+    if any(not re.fullmatch(r"symbols-for-crash-reports-v[^/]+-(arm64|intel)\.zip", os.path.basename(p)) for p in args.symbols):
+        sys.exit(f"--symbols 只收 symbols-for-crash-reports-v<版本>-arm64|intel.zip: {args.symbols}")
+    if not uploads:
+        sys.exit("没有要传的文件")
+    mirrored = None
+    if args.appcast:
+        source = open(args.appcast, encoding="utf-8").read()
+        mirrored = mirror_appcast(source, tag)
+        if sorted(enclosure_names(source)) != sorted(archives):
+            sys.exit(f"appcast 列的包 {enclosure_names(source)} 跟给的 {sorted(archives)} 对不上")
+        with tempfile.NamedTemporaryFile("w", suffix=".xml", encoding="utf-8", delete=False) as f:
+            f.write(mirrored)
+        try:
+            problems = check_appcast.check(f.name, tag=tag, source="mirror")
+        finally:
+            os.remove(f.name)
+        if problems:
+            sys.exit("镜像 appcast 自检失败:\n  - " + "\n  - ".join(problems))
+        for line in mirrored.splitlines():
+            if "<enclosure " in line:
+                print("镜像 enclosure:", re.sub(r'sparkle:edSignature="([^"]{8})[^"]*"', r'sparkle:edSignature="\1…"', line.strip()))
+    for key, path in uploads:
+        print(f"要传  {PUBLIC_BASE.rsplit('/', 1)[0]}/{key}({os.path.getsize(path)} 字节)")
     if args.dry_run:
         return 0
 
@@ -201,21 +236,24 @@ def main() -> int:
     except KeyError as e:
         sys.exit(f"缺环境变量 {e}")
 
-    for name, path in archives.items():
+    for key, path in uploads:
+        name = os.path.basename(path)
         data = open(path, "rb").read()
         digest = hashlib.sha256(data).hexdigest()
-        key = f"{PREFIX}/{tag}/{name}"
         have = s3.head(key)
         if have and have.get("content-length") == str(len(data)) and have.get("x-amz-meta-sha256") == digest:
             print(f"已在  {key}({len(data)} 字节,sha256 相同)")
             continue
-        content_type = "application/x-xz" if name.endswith(".tar.xz") else "application/octet-stream"
+        content_type = ("application/x-xz" if name.endswith(".tar.xz") else
+                        "application/zip" if name.endswith(".zip") else "application/octet-stream")
         s3.put(key, data, content_type, ARCHIVE_CACHE, {"x-amz-meta-sha256": digest})
         got = s3.head(key) or {}
         if got.get("content-length") != str(len(data)) or got.get("x-amz-meta-sha256") != digest:
             raise RuntimeError(f"{key} 传完核对不上: {got.get('content-length')} / {got.get('x-amz-meta-sha256')}")
         print(f"上传  {key}({len(data)} 字节,sha256 {digest[:12]}…)")
 
+    if mirrored is None:
+        return 0
     body = mirrored.encode("utf-8")
     new_version = feed_version(body)
     targets = [] if prerelease else ["latest"]

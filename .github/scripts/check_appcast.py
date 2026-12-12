@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """校验 release.yml 生成的 appcast.xml 形状对不对。
 
-用法:  python3 .github/scripts/check_appcast.py appcast.xml [--tag vX.Y.Z[-beta.N]] [--display-version X.Y.Z[-beta.N]] [--build-version X.Y.Z.B] [--prerelease true|false] [--deltas deltas.txt]
+用法:  python3 .github/scripts/check_appcast.py appcast.xml [--tag vX.Y.Z[-beta.N]] [--display-version X.Y.Z[-beta.N]] [--build-version X.Y.Z.B] [--prerelease true|false] [--deltas deltas.txt] [--source github|mirror]
 
 # 为什么需要这道闸
 
@@ -34,21 +34,23 @@ Tests/SUAppcastTest.swift testARM64Requirement。"版本相同取先出现的那
 bestItemFromAppcastItems: 的注释 "if two items are equal, we must select the first
 matching one" —— 这就是顺序必须 arm64 在前的原因。
 
-# 加的四个可选参数(release.yml 全部传;本地只传文件名也能跑基础形状检查)
+# 可选参数(release.yml 全部传;本地只传文件名也能跑基础形状检查)
 
-  --tag             enclosure 必须落在 releases/download/<tag>/ 目录下,**不许**再指 releases/latest/:
-                    预发布不是 latest,latest 链接在它的 appcast 里会解析到最新正式版的目录、404。
+  --tag             enclosure 必须落在 releases/download/<tag>/ 目录下(--source mirror 时是 R2 的 <tag>/),**不许**再指
+                    releases/latest/:预发布不是 latest,latest 链接在它的 appcast 里会解析到最新正式版的目录、404。
   --display-version sparkle:shortVersionString 与更新包文件名里的版本(Lyrimuse-v<版本>-macos[-intel].tar.xz)。
   --build-version   sparkle:version(元素与 enclosure 属性)必须等于它,且是四段纯数字 —— Sparkle 的比较器
                     实测把 "-" 之后全忽略,展示版本不能直接当比较用的版本(见 lyrimuse/scripts/build-version.sh)。
   --prerelease      true 时每个 item 必须带 <sparkle:channel>beta</sparkle:channel>,false 时一个都不许带:
                     这是「预发布不推给没打开测试版开关的用户」的第二道保险(第一道是 GitHub 的 latest 不含 prerelease)。
   --deltas          make_deltas.py 写的 deltas.txt:appcast 里的增量包必须正好是这些文件,一个不多一个不少。
+  --source          github(默认,GitHub Release 上那份)或 mirror(mirror_to_r2.py 写到 R2 的那份):整包 enclosure 该在哪个源。
 
 # 增量包(<sparkle:deltas>,见 15 章决策 169)
 
-每个 item 可以带一段 <sparkle:deltas>,里面每个 enclosure 是「从某个旧版升到这一版」的增量包。不管带不带
---deltas 都查:url 在同一个 tag 目录下、以 .delta 结尾、架构跟所在 item 一致(arm64 item 不许挂 -intel 的增量,
+每个 item 可以带一段 <sparkle:deltas>,里面每个 enclosure 是「从某个旧版升到这一版」的增量包。增量包只放 R2,
+两份 appcast 都一样(15 章决策 170)。不管带不带 --deltas 都查:url 是 R2 上跟整包同名的 tag 目录
+(MIRROR_BASE/<tag>/)、以 .delta 结尾、架构跟所在 item 一致(arm64 item 不许挂 -intel 的增量,
 反过来也不行:Sparkle 应用增量时按旧包的文件逐个打补丁,架构不对就应用失败、退回整包,白下一份)、
 sparkle:version 跟 item 一致、sparkle:deltaFrom 是比这一版小的四段构建号且同一 item 里不重复、edSignature 和
 length 不空。增量坏了 Sparkle 会退回整包,所以这些错不会让用户装不上,只会让每个用户多下一份。
@@ -65,13 +67,15 @@ BUILD_VERSION_RE = re.compile(r"^\d+\.\d+\.\d+\.\d+$")
 # appcast 的 enclosure 指向的更新包格式,跟 lyrimuse/package.sh 产出的那份一致。
 UPDATE_SUFFIX = ".tar.xz"
 DELTA_SUFFIX = ".delta"
+# R2 镜像的根(App 的 UpdateSource.mirrorBase):增量包只在这里,镜像 appcast 的整包也在这里。
+MIRROR_BASE = "https://dl.yudaotor.me/lyrimuse"
 
 
 def build_tuple(version: str) -> tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
-def check_deltas(item: ET.Element, where: str, item_version: str, base_dir: str, intel: bool) -> tuple[list[str], list[str]]:
+def check_deltas(item: ET.Element, where: str, item_version: str, tag_dir: str, intel: bool) -> tuple[list[str], list[str]]:
     """查一个 item 里 <sparkle:deltas> 的每个 enclosure;返回 (问题, 增量文件名)。"""
     problems: list[str] = []
     names: list[str] = []
@@ -90,8 +94,8 @@ def check_deltas(item: ET.Element, where: str, item_version: str, base_dir: str,
             here = f"{where} 增量 {name!r}"
             if not url.endswith(DELTA_SUFFIX):
                 problems.append(f"{here} url 不是 {DELTA_SUFFIX}: {url!r}")
-            if base_dir and url.rsplit("/", 1)[0] != base_dir:
-                problems.append(f"{here} 不在整包同一个目录({base_dir})下: {url!r}")
+            if tag_dir and url.rsplit("/", 1)[0] != f"{MIRROR_BASE}/{tag_dir}":
+                problems.append(f"{here} 不在 R2 的 {MIRROR_BASE}/{tag_dir}/ 下(增量包只放 R2,GitHub Release 上没有): {url!r}")
             if intel != ("-intel-" in name):
                 problems.append(f"{here} 架构跟所在 item 不一致:{'intel' if intel else 'arm64'} item 挂了"
                                 f"{'' if intel else ' -intel'} 的增量,应用时会失败、退回整包,白下一份")
@@ -121,7 +125,7 @@ def check_deltas(item: ET.Element, where: str, item_version: str, base_dir: str,
 
 def check(path: str, tag: str | None = None, display_version: str | None = None,
           build_version: str | None = None, prerelease: bool | None = None,
-          expected_deltas: list[str] | None = None) -> list[str]:
+          expected_deltas: list[str] | None = None, source: str = "github") -> list[str]:
     problems: list[str] = []
     try:
         root = ET.parse(path).getroot()
@@ -159,7 +163,11 @@ def check(path: str, tag: str | None = None, display_version: str | None = None,
             problems.append(
                 f"{where} enclosure url 指向 releases/latest/ —— 预发布不是 latest,这个链接在它的 appcast 里"
                 f"会落到最新正式版的目录、404;必须是 releases/download/<tag>/: {url!r}")
-        if tag and f"/releases/download/{tag}/" not in url:
+        if source == "mirror":
+            want_dir = f"{MIRROR_BASE}/{tag}/" if tag else f"{MIRROR_BASE}/v"
+            if not url.startswith(want_dir):
+                problems.append(f"{where} 镜像 appcast 的 enclosure url 不在 {want_dir} 下: {url!r}")
+        elif tag and f"/releases/download/{tag}/" not in url:
             problems.append(f"{where} enclosure url 不在 releases/download/{tag}/ 目录下: {url!r}")
         if display_version:
             expected_name = f"Lyrimuse-v{display_version}-macos{'-intel' if i == 1 else ''}{UPDATE_SUFFIX}"
@@ -183,7 +191,8 @@ def check(path: str, tag: str | None = None, display_version: str | None = None,
             problems.append(f"{where} 预发布 item 必须且只能带一个 <sparkle:channel>beta</sparkle:channel>,实际 {channels!r}")
         if prerelease is False and channels:
             problems.append(f"{where} 正式版 item 不该带 sparkle:channel,实际 {channels!r} —— 带了正式用户就收不到这一版")
-        delta_problems, names = check_deltas(item, where, item_version, url.rsplit("/", 1)[0] if "/" in url else "", i == 1)
+        tag_dir = url.rsplit("/", 2)[-2] if url.count("/") >= 2 else ""
+        delta_problems, names = check_deltas(item, where, item_version, tag or tag_dir, i == 1)
         problems += delta_problems
         delta_names += names
 
@@ -238,20 +247,21 @@ def main() -> int:
     parser.add_argument("--build-version", help="四段纯数字构建号,对 sparkle:version")
     parser.add_argument("--prerelease", type=parse_bool, default=None, help="true/false:预发布 item 必须带 beta channel,正式版不许带")
     parser.add_argument("--deltas", help="make_deltas.py 写的 deltas.txt,appcast 里的增量包必须正好是这些")
+    parser.add_argument("--source", choices=("github", "mirror"), default="github", help="这份 appcast 是哪个源的:整包 enclosure 该在哪")
     args = parser.parse_args()
     expected = None
     if args.deltas:
         with open(args.deltas, encoding="utf-8") as f:
             expected = [line.strip() for line in f if line.strip()]
     problems = check(args.path, tag=args.tag, display_version=args.display_version,
-                     build_version=args.build_version, prerelease=args.prerelease, expected_deltas=expected)
+                     build_version=args.build_version, prerelease=args.prerelease, expected_deltas=expected, source=args.source)
     if problems:
         print("appcast 自检失败:", file=sys.stderr)
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
         return 1
-    print("appcast 自检通过:2 个 item,arm64 在前带 hardwareRequirements,intel 在后不带;"
-          f"增量包 {len(expected) if expected is not None else '(未核对清单)'} 份")
+    print(f"appcast 自检通过({args.source}):2 个 item,arm64 在前带 hardwareRequirements,intel 在后不带;"
+          f"增量包 {len(expected) if expected is not None else '(未核对清单)'} 份,都在 {MIRROR_BASE}")
     return 0
 
 

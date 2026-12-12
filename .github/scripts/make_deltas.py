@@ -8,7 +8,10 @@
 产物(都在 --out 下):
   Lyrimuse-v<新>-macos-from-v<旧>.delta、Lyrimuse-v<新>-macos-intel-from-v<旧>.delta
   deltas-arm64.xml / deltas-intel.xml   插进对应 item 的 <sparkle:deltas> 片段;一个增量都没有时是空文件
-  deltas.txt                            生成了哪些 .delta(一行一个文件名),release.yml 上传、核对、镜像都按它
+  deltas.txt                            生成了哪些 .delta(一行一个文件名),release.yml 传 R2、写 appcast、镜像都按它
+
+增量包只放 R2(dl.yudaotor.me),不进 GitHub Release:两份 appcast 里的增量地址都是 MIRROR_BASE/<tag>/<文件名>,
+release.yml 在 appcast 公开之前把它们传上去,传不上就这一版不带增量。见 docs/features 15 章决策 170。
 
 旧版本:默认取 GitHub 上已发布、版本号比这一版低的最近 --count 个 Release;这一版是正式版时只取正式版。
 每个旧版本两种架构各做一份,旧包从 Release 下载 tar.xz(跟用户装上的是同一份字节)。
@@ -40,7 +43,8 @@ import tempfile
 import time
 
 REPO = "Yudaotor/lyrimuse"
-GITHUB_DOWNLOAD = f"https://github.com/{REPO}/releases/download"
+# 增量包的根,跟 App 的 UpdateSource.mirrorBase、mirror_to_r2.py 的 PUBLIC_BASE 是同一个地址。
+MIRROR_BASE = "https://dl.yudaotor.me/lyrimuse"
 TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?$")
 ARCHES = (("arm64", ""), ("intel", "-intel"))
 # BinaryDelta create 一份 universal 包峰值约 1.7 GB 内存;CI 的 macOS 机器 7 GB,两种架构各一条线,同时最多两份。
@@ -193,7 +197,7 @@ def main() -> int:
     ap.add_argument("--count", type=int, default=3)
     ap.add_argument("--previous", help="逗号分隔的旧 tag,不查 GitHub(本机演练用)")
     ap.add_argument("--old-archives", help="旧版 tar.xz 所在目录,不从 GitHub 下载(本机演练用)")
-    ap.add_argument("--download-base", default=GITHUB_DOWNLOAD, help="appcast 里增量包地址的根,后面接 /<tag>/<文件名>")
+    ap.add_argument("--download-base", default=MIRROR_BASE, help="appcast 里增量包地址的根,后面接 /<tag>/<文件名>")
     args = ap.parse_args()
 
     if not TAG_RE.match(args.tag):

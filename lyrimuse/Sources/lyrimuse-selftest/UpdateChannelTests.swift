@@ -432,7 +432,7 @@ func runUpdateChannelTests() {
         expectEqual([UpdateSource.downloadURL(mirrorPkg, on: .github), UpdateSource.downloadURL(githubPkg, on: .mirror),
                      UpdateSource.downloadURL(mirrorPkg, on: .mirror), UpdateSource.downloadURL(URL(string: odd[0])!, on: .github)],
                     [githubPkg, mirrorPkg, mirrorPkg, nil], "下载换源: 只换根,tag 和文件名原样;认不出的不改")
-        // 增量包跟整包放在同一个 tag 目录,同一条规则换源(15 章决策 169)
+        // 增量包只在镜像上,同一条规则换源:换到 GitHub 拼出的地址 404,Sparkle 退回整包(15 章决策 169、170)
         let mirrorDelta = URL(string: "https://dl.yudaotor.me/lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos-intel-from-v1.15.1.delta")!
         let githubDelta = URL(string: "https://github.com/Yudaotor/lyrimuse/releases/download/v1.16.0/Lyrimuse-v1.16.0-macos-intel-from-v1.15.1.delta")!
         expectEqual([UpdateSource.downloadKind(of: mirrorDelta), UpdateSource.downloadKind(of: githubDelta)], [.mirror, .github],

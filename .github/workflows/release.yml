@@ -239,7 +239,8 @@ jobs:
       # make_deltas.py stops starting new deltas after 8 minutes; timeout-minutes is the backstop.
       # The step is continue-on-error so a GitHub API hiccup or a timeout never blocks a release --
       # the appcast step then ships without deltas and every user downloads the full archive.
-      # See docs/features chapter 15, decision 169.
+      # The deltas are never attached to the GitHub Release: they go to R2 only (next steps).
+      # See docs/features chapter 15, decisions 169 and 170.
       - name: Generate delta updates
         if: startsWith(github.ref, 'refs/tags/')
         id: deltas
@@ -253,6 +254,61 @@ jobs:
           chmod +x "$SPARKLE_BIN/BinaryDelta" "$SPARKLE_BIN/sign_update"
           python3 .github/scripts/make_deltas.py --tag "${{ steps.version.outputs.version }}" --dist lyrimuse/dist \
             --out "$RUNNER_TEMP/deltas" --binary-delta "$SPARKLE_BIN/BinaryDelta" --sign-update "$SPARKLE_BIN/sign_update" --count 3
+
+      # Tag builds only. The GitHub Release carries only what people download and the full update archives
+      # (dmg, zip, zip.sha256, tar.xz for each architecture) plus appcast.xml; the .delta files and the two
+      # crash-report symbol zips live only on R2 (dl.yudaotor.me). This artifact keeps a copy of those for
+      # 90 days so a failed R2 upload can still be backfilled (docs/releasing.md, "R2 mirror").
+      - name: Keep the R2-only files as a workflow artifact
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.version.outputs.asset_base }}-r2-only
+          path: |
+            lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip
+            lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip
+            ${{ runner.temp }}/deltas/*.delta
+          if-no-files-found: warn
+          retention-days: 90
+
+      # Both appcasts (GitHub's and the mirror's) list the deltas at dl.yudaotor.me/lyrimuse/<tag>/, so they
+      # must be on R2 before either appcast is public: uploaded here, before the draft release exists. If this
+      # fails the appcast ships without <sparkle:deltas> (every user downloads the full archive) rather than
+      # listing files that 404. mirror_to_r2.py without --appcast only uploads and HEAD-checks; it writes no
+      # appcast and prunes nothing.
+      - name: Upload delta updates to R2
+        id: r2deltas
+        if: startsWith(github.ref, 'refs/tags/') && steps.deltas.outcome == 'success'
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          ARGS=()
+          while IFS= read -r delta; do ARGS+=(--archive "$RUNNER_TEMP/deltas/$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
+          if [ "${#ARGS[@]}" -eq 0 ]; then
+            echo "no delta updates this release"
+            exit 0
+          fi
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" "${ARGS[@]}"
+
+      # Crash-report symbols for exactly this build (package.sh checks the UUIDs) go to R2 symbols/, which
+      # --keep never prunes: crashes from old versions keep arriving. Releases up to v1.15.1 still have theirs
+      # on the GitHub Release. No user needs them, so a failure is reported below and the release goes on;
+      # the artifact above keeps a copy for the backfill.
+      - name: Upload crash-report symbols to R2
+        id: r2symbols
+        if: startsWith(github.ref, 'refs/tags/')
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" \
+            --symbols "lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip" \
+            --symbols "lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip"
 
       # Tag builds only (needs SPARKLE_PRIVATE_KEY; enclosure URLs only exist once published).
       #
@@ -269,7 +325,8 @@ jobs:
       #   - sparkle:version is the numeric CFBundleVersion read back from the archive;
       #   - pre-release items carry <sparkle:channel>beta</sparkle:channel>;
       #   - each item may carry a <sparkle:deltas> block from make_deltas.py, -intel deltas only in
-      #     the -intel item; check_appcast.py --deltas asserts the feed lists exactly the files made;
+      #     the -intel item, every URL on R2 (dl.yudaotor.me/lyrimuse/<tag>/), never on GitHub; only when
+      #     the R2 upload above succeeded. check_appcast.py --deltas asserts the feed lists exactly those files;
       #   - release notes are split into <description xml:lang="en|zh-Hans"> by
       #     split_release_notes.py (check_release_tag.sh already ran it, so the single-description
       #     fallback is only a safety valve).
@@ -296,8 +353,9 @@ jobs:
           fi
           chmod +x "$SIGN_UPDATE"
           DELTA_DIR="$RUNNER_TEMP/deltas"
-          if [ "${{ steps.deltas.outcome }}" != "success" ] || [ ! -f "$DELTA_DIR/deltas.txt" ]; then
-            echo "::warning::no delta updates this release (Generate delta updates: ${{ steps.deltas.outcome }}); every user downloads the full archive"
+          # deltas.txt is rewritten empty when the deltas are dropped; every later step reads it as "the deltas in the appcast".
+          if [ "${{ steps.deltas.outcome }}" != "success" ] || [ "${{ steps.r2deltas.outcome }}" != "success" ] || [ ! -f "$DELTA_DIR/deltas.txt" ]; then
+            echo "::warning::no delta updates this release (Generate delta updates: ${{ steps.deltas.outcome }}, Upload delta updates to R2: ${{ steps.r2deltas.outcome }}); every user downloads the full archive"
             rm -rf "$DELTA_DIR"
             mkdir -p "$DELTA_DIR"
             : > "$DELTA_DIR/deltas.txt"
@@ -417,9 +475,8 @@ jobs:
           prerelease: ${{ steps.version.outputs.is_prerelease == 'true' }}
           # The unsuffixed assets are arm64-only; -intel is universal. Each ships as a .tar.xz (the
           # Sparkle update), a zip (Homebrew cask, hashed by its .sha256) and a dmg for manual downloads.
-          # The symbols-for-crash-reports zips symbolicate crash reports from exactly this build (package.sh
-          # checks the UUIDs). They are named so they sort after the app downloads and do not look like one.
-          # The .delta files are Sparkle delta updates (Lyrimuse-v<new>-macos[-intel]-from-v<old>.delta).
+          # Exactly these 8 plus appcast.xml (the GitHub source's feed); the delta updates and the crash-report
+          # symbols are on R2 only (steps above). Verify draft assets fails on anything else attached.
           files: |
             lyrimuse/dist/${{ steps.version.outputs.asset_base }}.tar.xz
             lyrimuse/dist/${{ steps.version.outputs.asset_base }}.zip
@@ -429,15 +486,13 @@ jobs:
             lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.zip
             lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.zip.sha256
             lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.dmg
-            lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip
-            lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip
-            ${{ runner.temp }}/deltas/*.delta
             appcast.xml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # Every file must be attached to the draft with exactly the local byte size before anything
-      # goes public. A failure leaves an unpublished draft behind; rerunning the job updates it.
+      # Every file must be attached to the draft with exactly the local byte size, and nothing else may be,
+      # before anything goes public. A failure leaves an unpublished draft behind; rerunning the job updates
+      # it (an extra asset left by an earlier attempt has to be deleted from the draft by hand).
       - name: Verify draft assets
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -445,7 +500,6 @@ jobs:
         run: |
           TAG="${{ steps.version.outputs.version }}"
           BASE="${{ steps.version.outputs.asset_base }}"
-          SYMBOLS="${{ steps.version.outputs.symbols_base }}"
           gh release view "$TAG" --json isDraft,assets > "$RUNNER_TEMP/release.json"
           if [ "$(jq -r .isDraft "$RUNNER_TEMP/release.json")" != "true" ]; then
             echo "::error::release $TAG is not a draft -- refusing to continue" >&2
@@ -453,8 +507,12 @@ jobs:
           fi
           FILES=("lyrimuse/dist/$BASE.tar.xz" "lyrimuse/dist/$BASE.zip" "lyrimuse/dist/$BASE.zip.sha256" "lyrimuse/dist/$BASE.dmg"
                  "lyrimuse/dist/$BASE-intel.tar.xz" "lyrimuse/dist/$BASE-intel.zip" "lyrimuse/dist/$BASE-intel.zip.sha256" "lyrimuse/dist/$BASE-intel.dmg"
-                 "lyrimuse/dist/$SYMBOLS-arm64.zip" "lyrimuse/dist/$SYMBOLS-intel.zip" appcast.xml)
-          while IFS= read -r delta; do FILES+=("$RUNNER_TEMP/deltas/$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
+                 appcast.xml)
+          ATTACHED="$(jq '.assets | length' "$RUNNER_TEMP/release.json")"
+          if [ "$ATTACHED" != "${#FILES[@]}" ]; then
+            echo "::error::draft has $ATTACHED assets, expected exactly ${#FILES[@]}: $(jq -r '[.assets[].name] | join(", ")' "$RUNNER_TEMP/release.json")" >&2
+            exit 1
+          fi
           for f in "${FILES[@]}"; do
             name="$(basename "$f")"
             want="$(stat -f%z "$f")"
@@ -481,7 +539,6 @@ jobs:
           BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
           NAMES=("${{ steps.version.outputs.asset_base }}.tar.xz" "${{ steps.version.outputs.asset_base }}-intel.tar.xz"
                  "${{ steps.version.outputs.asset_base }}.zip" "${{ steps.version.outputs.asset_base }}-intel.zip" appcast.xml)
-          while IFS= read -r delta; do NAMES+=("$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
           for name in "${NAMES[@]}"; do
             ok=""
             for _ in 1 2 3 4 5 6; do
@@ -494,11 +551,21 @@ jobs:
             fi
             echo "ok  ${BASE}/${name}"
           done
+          # The deltas in the appcast, on R2. Not fatal: a missing delta only makes Sparkle fall back to the full archive.
+          while IFS= read -r delta; do
+            url="https://dl.yudaotor.me/lyrimuse/${TAG}/${delta}"
+            if curl -sSfIL --max-time 30 "$url" -o /dev/null; then
+              echo "ok  $url"
+            else
+              echo "::warning::$url is not downloadable; users fall back to the full archive"
+            fi
+          done < "$RUNNER_TEMP/deltas/deltas.txt"
 
-      # Mirror the update archives, the delta updates and the appcast to Cloudflare R2 (dl.yudaotor.me), which the app's
+      # Mirror the update archives and the appcast to Cloudflare R2 (dl.yudaotor.me), which the app's
       # "Update source" reads instead of GitHub when set to the China mirror (or on Auto in mainland China).
       # Only after the GitHub release is public, so the mirror never offers a version GitHub does not have.
-      # The mirror appcast is this appcast with only the enclosure directory swapped; signatures and lengths
+      # The mirror appcast is this appcast with only the full archives' directory swapped (the deltas already point
+      # at R2 and were uploaded before the draft; here they only get HEAD-checked); signatures and lengths
       # are untouched (mirror_to_r2.py asserts it). Archives are uploaded and checked before either appcast
       # is written; beta/ is only overwritten by a version at least as new as the one already there.
       # --keep 6 prunes older version directories (never the ones latest/ or beta/ point at): Sparkle only
@@ -520,17 +587,26 @@ jobs:
           while IFS= read -r delta; do ARGS+=(--archive "$RUNNER_TEMP/deltas/$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
           python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --appcast appcast.xml "${ARGS[@]}" --keep 6
 
-      - name: Report mirror failure
-        if: startsWith(github.ref, 'refs/tags/') && steps.mirror.outcome == 'failure'
+      - name: Report R2 failures
+        if: startsWith(github.ref, 'refs/tags/') && (steps.mirror.outcome == 'failure' || steps.r2deltas.outcome == 'failure' || steps.r2symbols.outcome == 'failure')
         run: |
           TAG="${{ steps.version.outputs.version }}"
-          echo "::error title=R2 mirror not updated::${TAG} is published on GitHub, but dl.yudaotor.me was not updated. Users on the China mirror stay on the previous version until it is backfilled (docs/releasing.md, 'R2 mirror')."
-          {
-            echo "## R2 mirror NOT updated for ${TAG}"
-            echo
-            echo "The GitHub release is public. The mirror at https://dl.yudaotor.me/lyrimuse/ still serves the previous version."
-            echo "Check the Mirror to R2 step log, then backfill as described in docs/releasing.md."
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.mirror.outcome }}" = "failure" ]; then
+            echo "::error title=R2 mirror not updated::${TAG} is published on GitHub, but dl.yudaotor.me was not updated. Users on the China mirror stay on the previous version until it is backfilled (docs/releasing.md, 'R2 mirror')."
+            {
+              echo "## R2 mirror NOT updated for ${TAG}"
+              echo
+              echo "The GitHub release is public. The mirror at https://dl.yudaotor.me/lyrimuse/ still serves the previous version."
+              echo "Check the Mirror to R2 step log, then backfill as described in docs/releasing.md."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${{ steps.r2symbols.outcome }}" = "failure" ]; then
+            echo "::error title=Crash-report symbols not on R2::${TAG}'s symbols-for-crash-reports zips are only in the workflow artifact (90 days). Backfill them (docs/releasing.md, 'R2 mirror')."
+            echo "## Crash-report symbols for ${TAG} NOT on R2 -- backfill from the -r2-only workflow artifact within 90 days" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${{ steps.r2deltas.outcome }}" = "failure" ]; then
+            echo "::warning title=No delta updates::uploading ${TAG}'s delta updates to R2 failed, so the appcast has none; every user downloads the full archive."
+          fi
 
       # English notes to the Discord server's #announcements, one message per version segment of the
       # display notes (newest first). The release is already public by now, so

@@ -81,6 +81,7 @@ public enum UpdateSource {
     }
 
     /// 这次从哪个源下包:自动档里上一次下载失败的(`lastFailed`)正是 appcast 指的这个源就换另一个;手动两档不换,只等补查。
+    /// 增量包也走这条:它只放镜像,换到 GitHub 的地址 404,Sparkle 当场退回整包、整包照样换源,别给增量另开不换源的分支(15 章决策 170)。
     public static func downloadSource(enclosure: Kind, preference: Preference, lastFailed: Kind?) -> Kind {
         preference == .auto && lastFailed == enclosure ? enclosure.other : enclosure
     }

@@ -6135,9 +6135,37 @@ func runSourceContractSettingsTests() {
             expectEqual(false, true, "增量更新: release.yml 有生成增量那一步")
         }
         expectEqual(yml.contains("--deltas \"$DELTA_DIR/deltas.txt\"")
-                    && yml.contains("${{ runner.temp }}/deltas/*.delta")
                     && yml.components(separatedBy: "done < \"$RUNNER_TEMP/deltas/deltas.txt\"").count - 1 == 3, true,
-                    "增量更新: appcast 自检、草稿核对、上线探测、R2 镜像都带上增量包")
+                    "增量更新: appcast 自检、传 R2、上线探测、R2 镜像都按同一份 deltas.txt")
+        // 增量包和崩溃符号包只放 R2,GitHub Release 只留 8 个包加 appcast.xml(15 章决策 170)。
+        if let r2DeltasAt = yml.range(of: "- name: Upload delta updates to R2")?.lowerBound,
+           let r2SymbolsAt = yml.range(of: "- name: Upload crash-report symbols to R2")?.lowerBound,
+           let deltasAt = yml.range(of: "- name: Generate delta updates")?.lowerBound,
+           let appcastAt = yml.range(of: "- name: Generate signed appcast")?.lowerBound,
+           let draftAt = yml.range(of: "- name: Create GitHub Release")?.lowerBound,
+           let verifyDraftAt = yml.range(of: "- name: Verify draft assets")?.lowerBound,
+           let publishAt = yml.range(of: "- name: Publish")?.lowerBound {
+            expectEqual(deltasAt < r2DeltasAt && r2DeltasAt < appcastAt && r2SymbolsAt < draftAt, true,
+                        "R2 独有: 增量包在写 appcast 之前、符号包在建草稿之前传 R2")
+            let appcastStep = String(yml[appcastAt..<draftAt])
+            expectEqual(appcastStep.contains("[ \"${{ steps.r2deltas.outcome }}\" != \"success\" ]"), true,
+                        "R2 独有: 增量包没传上 R2 就不进 appcast")
+            let draftStep = String(yml[draftAt..<verifyDraftAt])
+            expectEqual(draftStep.contains(".delta") || draftStep.contains("symbols_base"), false,
+                        "R2 独有: 增量包和符号包不挂 GitHub Release")
+            expectEqual(draftStep.components(separatedBy: "lyrimuse/dist/${{ steps.version.outputs.asset_base }}").count - 1 == 8
+                        && draftStep.contains("appcast.xml"), true, "R2 独有: Release 只挂 8 个包加 appcast.xml")
+            let verifyDraft = String(yml[verifyDraftAt..<publishAt])
+            expectEqual(verifyDraft.contains("jq '.assets | length'") && !verifyDraft.contains("symbols"), true,
+                        "R2 独有: 草稿核对卡死附件个数")
+        } else {
+            expectEqual(false, true, "R2 独有: release.yml 有传增量包、传符号包两步")
+        }
+        let mirrorBaseLine = "MIRROR_BASE = \"\(UpdateSource.mirrorBase)\""
+        expectEqual(read(".github/scripts/make_deltas.py").contains(mirrorBaseLine)
+                    && read(".github/scripts/make_deltas.py").contains("default=MIRROR_BASE")
+                    && read(".github/scripts/check_appcast.py").contains(mirrorBaseLine), true,
+                    "R2 独有: appcast 里的增量地址根、自检判的根 = App 读的 UpdateSource.mirrorBase")
         expectEqual(yml.contains("<sparkle:channel>beta</sparkle:channel>"), true, "发布链路: 预发布 item 带 beta channel")
         expectEqual(yml.contains("scripts/build-version.sh"), true, "发布链路: tag 形态与构建号走同一份脚本")
         expectEqual(yml.contains("check_appcast.py appcast.xml --tag"), true, "发布链路: appcast 自检带 tag / 版本 / 预发布参数")
@@ -6155,6 +6183,9 @@ func runSourceContractSettingsTests() {
         }
         expectEqual(mirrorScript.contains("PUBLIC_BASE = \"\(UpdateSource.mirrorBase)\""), true,
                     "国内镜像: 脚本写进 appcast 的地址前缀 = App 读的 UpdateSource.mirrorBase")
+        expectEqual(mirrorScript.contains("(f\"{PREFIX}/symbols/{os.path.basename(p)}\", p)")
+                    && mirrorScript.contains("keys = s3.list_keys(f\"{PREFIX}/v\")"), true,
+                    "R2 独有: 符号包放 symbols/,不在 --keep 清理的 v* 目录里")
         expectEqual(mirrorScript.contains("key = f\"{PREFIX}/{t}/appcast.xml\"")
                     && mirrorScript.contains("targets = [] if prerelease else [\"latest\"]")
                     && mirrorScript.contains("targets.append(\"beta\")")

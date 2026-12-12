@@ -10,7 +10,7 @@
 #   Lyrimuse-v<版本>-macos-intel.tar.xz
 #   Lyrimuse-v<版本>-macos-intel.dmg
 #   symbols-for-crash-reports-v<版本>-arm64.zip   两份包里三个 Swift 可执行文件的 dSYM,还原用户崩溃报告用
-#   symbols-for-crash-reports-v<版本>-intel.zip   不以 Lyrimuse- 开头:Release 页按名字排,这样排在安装包后面,也不像安装包
+#   symbols-for-crash-reports-v<版本>-intel.zip   只传 R2 的 lyrimuse/symbols/,不挂 GitHub Release(release.yml)
 #
 # 用法:
 #   LYRIMUSE_VERSION=1.2.1 ./package.sh
