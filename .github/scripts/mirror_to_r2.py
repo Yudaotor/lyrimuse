@@ -2,10 +2,10 @@
 """把一个版本的更新包和 appcast 镜像到 Cloudflare R2(dl.yudaotor.me),给「更新源」的国内镜像用。
 
 用法:
-  mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--keep 6] [--dry-run]
+  mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--keep 6] [--dry-run]
 
 桶里的布局(App 侧 `UpdateSource.mirrorBase` 读的就是这几个固定地址):
-  lyrimuse/<tag>/<更新包>      这一版的 .tar.xz,一年缓存、不可变
+  lyrimuse/<tag>/<更新包>      这一版的 .tar.xz 和增量包 .delta(appcast 里列的每一个都要传),一年缓存、不可变
   lyrimuse/latest/appcast.xml  最新正式版的 appcast(正式版才写)
   lyrimuse/beta/appcast.xml    含测试版在内最高的那一版的 appcast(版本号不低于桶里那份才覆盖)
 镜像 appcast = GitHub 那份只把 enclosure 的 releases/download/<tag>/ 换成 lyrimuse/<tag>/,签名、长度、其余字节不动;
@@ -209,7 +209,8 @@ def main() -> int:
         if have and have.get("content-length") == str(len(data)) and have.get("x-amz-meta-sha256") == digest:
             print(f"已在  {key}({len(data)} 字节,sha256 相同)")
             continue
-        s3.put(key, data, "application/x-xz", ARCHIVE_CACHE, {"x-amz-meta-sha256": digest})
+        content_type = "application/x-xz" if name.endswith(".tar.xz") else "application/octet-stream"
+        s3.put(key, data, content_type, ARCHIVE_CACHE, {"x-amz-meta-sha256": digest})
         got = s3.head(key) or {}
         if got.get("content-length") != str(len(data)) or got.get("x-amz-meta-sha256") != digest:
             raise RuntimeError(f"{key} 传完核对不上: {got.get('content-length')} / {got.get('x-amz-meta-sha256')}")

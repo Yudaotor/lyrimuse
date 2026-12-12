@@ -140,8 +140,8 @@ enum AppIconResolver {
     ///
     /// 不用按需绘制的 `NSImage(size:flipped:drawingHandler:)`:SwiftUI 只按布局尺寸把它画一次(24pt 画成 48×48
     /// 像素),`scaleEffect` 放大的是这张小图,Discord 预览里放大 1.22 倍的播放器角标就糊了。也不直接用随包那张
-    /// 512 像素的 PNG:缩到几十像素满是锯齿。最大 512 像素,够画到 256pt;这些图标最大画到 64pt。随包的 PNG 因此
-    /// 最多 512 见方,再大用不上、只占安装包体积(见 15 章决策 33)。
+    /// PNG:缩到几十像素满是锯齿。最大 512 像素,够画到 256pt;这些图标最大画到 64pt,Discord 预览放大 1.22 倍、
+    /// 2x 屏上约 156 像素。随包的 PNG 因此最多 256 见方,再大用不上、只占安装包体积(见 15 章决策 169)。
     /// 画布用 Display P3:广色域的图(系统给的 App 图标就是)画进 sRGB 会发灰。
     nonisolated static func prerendered(size: NSSize, draw: (CGRect) -> Void) -> NSImage {
         let image = NSImage(size: size)

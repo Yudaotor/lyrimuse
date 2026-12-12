@@ -201,6 +201,11 @@ jobs:
       # and the universal -intel variant, and refuses to package unless every Mach-O has exactly the
       # expected architectures, the SDK field is >= 26, `codesign -v --deep --strict` passes and
       # (on tag builds) the signature requirement is certificate-based.
+      # package.sh compresses the -intel .tar.xz with the xz CLI (256 MiB dictionary + x86 BCJ filter);
+      # macOS ships no xz binary and the runner image does not promise one.
+      - name: Install xz
+        run: command -v xz || brew install xz
+
       - name: Build + package release assets
         env:
           LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
@@ -226,6 +231,29 @@ jobs:
           path: lyrimuse/dist/*
           retention-days: 14
 
+      # Tag builds only. Sparkle delta updates from the last 3 published releases (stable releases
+      # only for a stable tag), both architectures, made with the BinaryDelta this build's Sparkle
+      # ships, each one applied back onto the old app and compared file by file before it is kept.
+      # A delta that fails to build or to round-trip is dropped with a warning; one that is 80% of the
+      # full archive or more is dropped too (and older releases of that architecture are not tried).
+      # make_deltas.py stops starting new deltas after 8 minutes; timeout-minutes is the backstop.
+      # The step is continue-on-error so a GitHub API hiccup or a timeout never blocks a release --
+      # the appcast step then ships without deltas and every user downloads the full archive.
+      # See docs/features chapter 15, decision 169.
+      - name: Generate delta updates
+        if: startsWith(github.ref, 'refs/tags/')
+        id: deltas
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          SPARKLE_BIN=$(dirname "$(find lyrimuse/.build -type f -name sign_update -path '*/artifacts/sparkle/Sparkle/bin/sign_update' | head -1)")
+          chmod +x "$SPARKLE_BIN/BinaryDelta" "$SPARKLE_BIN/sign_update"
+          python3 .github/scripts/make_deltas.py --tag "${{ steps.version.outputs.version }}" --dist lyrimuse/dist \
+            --out "$RUNNER_TEMP/deltas" --binary-delta "$SPARKLE_BIN/BinaryDelta" --sign-update "$SPARKLE_BIN/sign_update" --count 3
+
       # Tag builds only (needs SPARKLE_PRIVATE_KEY; enclosure URLs only exist once published).
       #
       # Feed shape (check_appcast.py asserts all of it; the reasons are in docs/releasing.md):
@@ -240,6 +268,8 @@ jobs:
       #     nothing and hands the arm64 archive to Intel clients;
       #   - sparkle:version is the numeric CFBundleVersion read back from the archive;
       #   - pre-release items carry <sparkle:channel>beta</sparkle:channel>;
+      #   - each item may carry a <sparkle:deltas> block from make_deltas.py, -intel deltas only in
+      #     the -intel item; check_appcast.py --deltas asserts the feed lists exactly the files made;
       #   - release notes are split into <description xml:lang="en|zh-Hans"> by
       #     split_release_notes.py (check_release_tag.sh already ran it, so the single-description
       #     fallback is only a safety valve).
@@ -265,6 +295,15 @@ jobs:
             exit 1
           fi
           chmod +x "$SIGN_UPDATE"
+          DELTA_DIR="$RUNNER_TEMP/deltas"
+          if [ "${{ steps.deltas.outcome }}" != "success" ] || [ ! -f "$DELTA_DIR/deltas.txt" ]; then
+            echo "::warning::no delta updates this release (Generate delta updates: ${{ steps.deltas.outcome }}); every user downloads the full archive"
+            rm -rf "$DELTA_DIR"
+            mkdir -p "$DELTA_DIR"
+            : > "$DELTA_DIR/deltas.txt"
+            : > "$DELTA_DIR/deltas-arm64.xml"
+            : > "$DELTA_DIR/deltas-intel.xml"
+          fi
           VERSION="${{ steps.version.outputs.bundle_version }}"
           UPDATE_NAME="${{ steps.version.outputs.asset_base }}.tar.xz"
           INTEL_UPDATE_NAME="${{ steps.version.outputs.asset_base }}-intel.tar.xz"
@@ -323,9 +362,9 @@ jobs:
             )
           fi
           # Built line by line with echo rather than a heredoc, for the same YAML reason.
-          # $4 = "yes" adds hardwareRequirements (arm64-only item).
+          # $4 = "yes" adds hardwareRequirements (arm64-only item); $5 is that item's <sparkle:deltas> fragment file.
           emit_item() {
-            local url="$1" sig="$2" len="$3" arm64_only="$4"
+            local url="$1" sig="$2" len="$3" arm64_only="$4" deltas_xml="$5"
             echo '    <item>'
             echo "      <title>${{ steps.version.outputs.version }}</title>"
             echo "      <pubDate>${PUB_DATE}</pubDate>"
@@ -340,6 +379,7 @@ jobs:
               echo '      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>'
             fi
             echo "      <enclosure url=\"${url}\" sparkle:version=\"${BUILD_VERSION}\" sparkle:edSignature=\"${sig}\" length=\"${len}\" type=\"application/octet-stream\" />"
+            cat "$deltas_xml"
             echo '    </item>'
           }
           {
@@ -351,14 +391,15 @@ jobs:
             echo '    <description>Lyrimuse release feed</description>'
             echo '    <language>en</language>'
             # arm64 item first -- see the feed-shape note above.
-            emit_item "$DOWNLOAD_URL" "$SIGNATURE" "$LENGTH" yes
-            emit_item "$INTEL_DOWNLOAD_URL" "$INTEL_SIGNATURE" "$INTEL_LENGTH" no
+            emit_item "$DOWNLOAD_URL" "$SIGNATURE" "$LENGTH" yes "$DELTA_DIR/deltas-arm64.xml"
+            emit_item "$INTEL_DOWNLOAD_URL" "$INTEL_SIGNATURE" "$INTEL_LENGTH" no "$DELTA_DIR/deltas-intel.xml"
             echo '  </channel>'
             echo '</rss>'
           } > appcast.xml
           echo "---- appcast.xml ----"
           cat appcast.xml
-          python3 .github/scripts/check_appcast.py appcast.xml --tag "$TAG" --display-version "$VERSION" --build-version "$BUILD_VERSION" --prerelease "${{ steps.version.outputs.is_prerelease }}"
+          python3 .github/scripts/check_appcast.py appcast.xml --tag "$TAG" --display-version "$VERSION" --build-version "$BUILD_VERSION" --prerelease "${{ steps.version.outputs.is_prerelease }}" \
+            --deltas "$DELTA_DIR/deltas.txt"
 
       # Created as a draft: nothing is visible to users (and releases/latest does not move) until
       # the asset check below passes. The body is the display notes (the tag annotation with its
@@ -378,6 +419,7 @@ jobs:
           # Sparkle update), a zip (Homebrew cask, hashed by its .sha256) and a dmg for manual downloads.
           # The symbols-for-crash-reports zips symbolicate crash reports from exactly this build (package.sh
           # checks the UUIDs). They are named so they sort after the app downloads and do not look like one.
+          # The .delta files are Sparkle delta updates (Lyrimuse-v<new>-macos[-intel]-from-v<old>.delta).
           files: |
             lyrimuse/dist/${{ steps.version.outputs.asset_base }}.tar.xz
             lyrimuse/dist/${{ steps.version.outputs.asset_base }}.zip
@@ -389,6 +431,7 @@ jobs:
             lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.dmg
             lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip
             lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip
+            ${{ runner.temp }}/deltas/*.delta
             appcast.xml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -408,10 +451,11 @@ jobs:
             echo "::error::release $TAG is not a draft -- refusing to continue" >&2
             exit 1
           fi
-          for f in "lyrimuse/dist/$BASE.tar.xz" "lyrimuse/dist/$BASE.zip" "lyrimuse/dist/$BASE.zip.sha256" "lyrimuse/dist/$BASE.dmg" \
-                   "lyrimuse/dist/$BASE-intel.tar.xz" "lyrimuse/dist/$BASE-intel.zip" "lyrimuse/dist/$BASE-intel.zip.sha256" "lyrimuse/dist/$BASE-intel.dmg" \
-                   "lyrimuse/dist/$SYMBOLS-arm64.zip" "lyrimuse/dist/$SYMBOLS-intel.zip" \
-                   appcast.xml; do
+          FILES=("lyrimuse/dist/$BASE.tar.xz" "lyrimuse/dist/$BASE.zip" "lyrimuse/dist/$BASE.zip.sha256" "lyrimuse/dist/$BASE.dmg"
+                 "lyrimuse/dist/$BASE-intel.tar.xz" "lyrimuse/dist/$BASE-intel.zip" "lyrimuse/dist/$BASE-intel.zip.sha256" "lyrimuse/dist/$BASE-intel.dmg"
+                 "lyrimuse/dist/$SYMBOLS-arm64.zip" "lyrimuse/dist/$SYMBOLS-intel.zip" appcast.xml)
+          while IFS= read -r delta; do FILES+=("$RUNNER_TEMP/deltas/$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
+          for f in "${FILES[@]}"; do
             name="$(basename "$f")"
             want="$(stat -f%z "$f")"
             got="$(jq -r --arg n "$name" '.assets[] | select(.name == $n) | .size' "$RUNNER_TEMP/release.json")"
@@ -435,8 +479,10 @@ jobs:
         run: |
           TAG="${{ steps.version.outputs.version }}"
           BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
-          for name in "${{ steps.version.outputs.asset_base }}.tar.xz" "${{ steps.version.outputs.asset_base }}-intel.tar.xz" \
-                      "${{ steps.version.outputs.asset_base }}.zip" "${{ steps.version.outputs.asset_base }}-intel.zip" appcast.xml; do
+          NAMES=("${{ steps.version.outputs.asset_base }}.tar.xz" "${{ steps.version.outputs.asset_base }}-intel.tar.xz"
+                 "${{ steps.version.outputs.asset_base }}.zip" "${{ steps.version.outputs.asset_base }}-intel.zip" appcast.xml)
+          while IFS= read -r delta; do NAMES+=("$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
+          for name in "${NAMES[@]}"; do
             ok=""
             for _ in 1 2 3 4 5 6; do
               if curl -sSfIL --max-time 30 "${BASE}/${name}" -o /dev/null; then ok=1; break; fi
@@ -449,7 +495,7 @@ jobs:
             echo "ok  ${BASE}/${name}"
           done
 
-      # Mirror the update archives and the appcast to Cloudflare R2 (dl.yudaotor.me), which the app's
+      # Mirror the update archives, the delta updates and the appcast to Cloudflare R2 (dl.yudaotor.me), which the app's
       # "Update source" reads instead of GitHub when set to the China mirror (or on Auto in mainland China).
       # Only after the GitHub release is public, so the mirror never offers a version GitHub does not have.
       # The mirror appcast is this appcast with only the enclosure directory swapped; signatures and lengths
@@ -469,9 +515,10 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --appcast appcast.xml \
-            --archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}.tar.xz" \
-            --archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.tar.xz" --keep 6
+          ARGS=(--archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}.tar.xz"
+                --archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.tar.xz")
+          while IFS= read -r delta; do ARGS+=(--archive "$RUNNER_TEMP/deltas/$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --appcast appcast.xml "${ARGS[@]}" --keep 6
 
       - name: Report mirror failure
         if: startsWith(github.ref, 'refs/tags/') && steps.mirror.outcome == 'failure'

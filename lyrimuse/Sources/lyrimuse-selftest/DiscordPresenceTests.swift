@@ -1634,6 +1634,19 @@ private func checkDiscordWiring() {
     for (path, source) in [("AppIconResolver", resolver), ("WebPlatformIcon", webIcons)] {
         expectEqual(sourceBytes(source, contain: "flipped: false) {"), false, "Discord(接线): \(path) 不用按需绘制的图")
     }
+    // 随包 PNG 最多 256 见方:图标最大画到 64pt,Discord 预览 2x 屏约 156 像素,再大只占安装包体积(15 章决策 169)。
+    // 读 IHDR 的宽高(第 16～23 字节,大端),不解码。
+    let resourcesDir = sourcesRoot.appendingPathComponent("lyrimuse/Resources")
+    let pngNames = ((try? FileManager.default.contentsOfDirectory(atPath: resourcesDir.path)) ?? []).filter { $0.hasSuffix(".png") }.sorted()
+    let oversized = pngNames.filter { name in
+        guard let head = FileManager.default.contents(atPath: resourcesDir.appendingPathComponent(name).path)?.prefix(24), head.count == 24
+        else { return true }
+        let bytes = [UInt8](head)
+        let side = { (at: Int) in bytes[at ..< at + 4].reduce(0) { $0 << 8 | Int($1) } }
+        return side(16) > 256 || side(20) > 256
+    }
+    expectEqual(pngNames.count >= 30, true, "随包图标: Resources 里读到 \(pngNames.count) 张 PNG")
+    expectEqual(oversized, [], "随包图标: PNG 最多 256 见方,新加的图标缩到 256 再放进来")
     let playbackSource = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
     expectEqual(sourceBytes(playbackSource, contain: "BrowserPositionProbe.shared.setPageVideoFrameSink"), true,
                 "Discord(接线): 网页版的视频截图接到播放源")

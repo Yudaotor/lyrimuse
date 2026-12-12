@@ -6117,6 +6117,27 @@ func runSourceContractSettingsTests() {
         expectEqual(read("lyrimuse/package.sh").contains("-cJf \"$DIST/$base.tar.xz\""), true, "发布链路: package.sh 产出 tar.xz 更新包")
         expectEqual(read(".github/scripts/check_appcast.py").contains("UPDATE_SUFFIX = \".tar.xz\""), true,
                     "发布链路: appcast 自检按 tar.xz 判 enclosure")
+        // -intel 包用 xz 命令行压(大字典加 x86 BCJ),归档自检跟 Sparkle 一样从标准输入解(15 章决策 169)。
+        let packageSh = read("lyrimuse/package.sh")
+        expectEqual(packageSh.contains("\"$XZ_BIN\" -T1 --x86 --lzma2=preset=9e,dict=256MiB > \"$DIST/$base.tar.xz\"")
+                    && packageSh.contains("*.tar.xz) /usr/bin/tar -zxC \"$out\" < \"$archive\" ;;"), true,
+                    "发布链路: -intel 更新包换大字典加 x86 BCJ,自检按 Sparkle 的解法解")
+        expectEqual(yml.contains("command -v xz || brew install xz"), true, "发布链路: CI 先备好 xz 命令行")
+        // 增量更新:生成失败不拦发布,appcast 列的增量跟生成的一致,上传、核对、镜像都按同一份 deltas.txt。
+        if let deltasAt = yml.range(of: "- name: Generate delta updates")?.lowerBound,
+           let packageAt = yml.range(of: "- name: Build + package release assets")?.lowerBound,
+           let appcastAt = yml.range(of: "- name: Generate signed appcast")?.lowerBound {
+            expectEqual(packageAt < deltasAt && deltasAt < appcastAt, true, "增量更新: 打包之后、写 appcast 之前生成")
+            let step = String(yml[deltasAt..<appcastAt])
+            expectEqual(step.contains("continue-on-error: true") && step.contains("make_deltas.py --tag"), true,
+                        "增量更新: 生成失败不拦发布")
+        } else {
+            expectEqual(false, true, "增量更新: release.yml 有生成增量那一步")
+        }
+        expectEqual(yml.contains("--deltas \"$DELTA_DIR/deltas.txt\"")
+                    && yml.contains("${{ runner.temp }}/deltas/*.delta")
+                    && yml.components(separatedBy: "done < \"$RUNNER_TEMP/deltas/deltas.txt\"").count - 1 == 3, true,
+                    "增量更新: appcast 自检、草稿核对、上线探测、R2 镜像都带上增量包")
         expectEqual(yml.contains("<sparkle:channel>beta</sparkle:channel>"), true, "发布链路: 预发布 item 带 beta channel")
         expectEqual(yml.contains("scripts/build-version.sh"), true, "发布链路: tag 形态与构建号走同一份脚本")
         expectEqual(yml.contains("check_appcast.py appcast.xml --tag"), true, "发布链路: appcast 自检带 tag / 版本 / 预发布参数")

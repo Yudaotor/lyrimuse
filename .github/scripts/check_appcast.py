@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """校验 release.yml 生成的 appcast.xml 形状对不对。
 
-用法:  python3 .github/scripts/check_appcast.py appcast.xml [--tag vX.Y.Z[-beta.N]] [--display-version X.Y.Z[-beta.N]] [--build-version X.Y.Z.B] [--prerelease true|false]
+用法:  python3 .github/scripts/check_appcast.py appcast.xml [--tag vX.Y.Z[-beta.N]] [--display-version X.Y.Z[-beta.N]] [--build-version X.Y.Z.B] [--prerelease true|false] [--deltas deltas.txt]
 
 # 为什么需要这道闸
 
@@ -43,6 +43,15 @@ matching one" —— 这就是顺序必须 arm64 在前的原因。
                     实测把 "-" 之后全忽略,展示版本不能直接当比较用的版本(见 lyrimuse/scripts/build-version.sh)。
   --prerelease      true 时每个 item 必须带 <sparkle:channel>beta</sparkle:channel>,false 时一个都不许带:
                     这是「预发布不推给没打开测试版开关的用户」的第二道保险(第一道是 GitHub 的 latest 不含 prerelease)。
+  --deltas          make_deltas.py 写的 deltas.txt:appcast 里的增量包必须正好是这些文件,一个不多一个不少。
+
+# 增量包(<sparkle:deltas>,见 15 章决策 169)
+
+每个 item 可以带一段 <sparkle:deltas>,里面每个 enclosure 是「从某个旧版升到这一版」的增量包。不管带不带
+--deltas 都查:url 在同一个 tag 目录下、以 .delta 结尾、架构跟所在 item 一致(arm64 item 不许挂 -intel 的增量,
+反过来也不行:Sparkle 应用增量时按旧包的文件逐个打补丁,架构不对就应用失败、退回整包,白下一份)、
+sparkle:version 跟 item 一致、sparkle:deltaFrom 是比这一版小的四段构建号且同一 item 里不重复、edSignature 和
+length 不空。增量坏了 Sparkle 会退回整包,所以这些错不会让用户装不上,只会让每个用户多下一份。
 """
 from __future__ import annotations  # 本机 python 3.9 也要能跑:注解里的 `str | None` 靠它延迟求值
 
@@ -55,10 +64,64 @@ SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 BUILD_VERSION_RE = re.compile(r"^\d+\.\d+\.\d+\.\d+$")
 # appcast 的 enclosure 指向的更新包格式,跟 lyrimuse/package.sh 产出的那份一致。
 UPDATE_SUFFIX = ".tar.xz"
+DELTA_SUFFIX = ".delta"
+
+
+def build_tuple(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def check_deltas(item: ET.Element, where: str, item_version: str, base_dir: str, intel: bool) -> tuple[list[str], list[str]]:
+    """查一个 item 里 <sparkle:deltas> 的每个 enclosure;返回 (问题, 增量文件名)。"""
+    problems: list[str] = []
+    names: list[str] = []
+    blocks = item.findall(f"{{{SPARKLE_NS}}}deltas")
+    if len(blocks) > 1:
+        problems.append(f"{where} 有 {len(blocks)} 段 <sparkle:deltas>,只能有一段")
+    seen_from: set[str] = set()
+    for block in blocks:
+        encs = block.findall("enclosure")
+        if not encs:
+            problems.append(f"{where} 的 <sparkle:deltas> 是空的:没有增量就别写这一段")
+        for enc in encs:
+            url = enc.get("url") or ""
+            name = url.rsplit("/", 1)[-1]
+            names.append(name)
+            here = f"{where} 增量 {name!r}"
+            if not url.endswith(DELTA_SUFFIX):
+                problems.append(f"{here} url 不是 {DELTA_SUFFIX}: {url!r}")
+            if base_dir and url.rsplit("/", 1)[0] != base_dir:
+                problems.append(f"{here} 不在整包同一个目录({base_dir})下: {url!r}")
+            if intel != ("-intel-" in name):
+                problems.append(f"{here} 架构跟所在 item 不一致:{'intel' if intel else 'arm64'} item 挂了"
+                                f"{'' if intel else ' -intel'} 的增量,应用时会失败、退回整包,白下一份")
+            if not (enc.get(f"{{{SPARKLE_NS}}}edSignature") or ""):
+                problems.append(f"{here} 没有 sparkle:edSignature")
+            length = enc.get("length") or ""
+            if not length.isdigit() or int(length) <= 0:
+                problems.append(f"{here} length 非法: {length!r}")
+            version = (enc.get(f"{{{SPARKLE_NS}}}version") or "").strip()
+            if version != item_version:
+                problems.append(f"{here} sparkle:version({version!r})跟 item 的({item_version!r})不一致")
+            delta_from = (enc.get(f"{{{SPARKLE_NS}}}deltaFrom") or "").strip()
+            if not BUILD_VERSION_RE.match(delta_from):
+                problems.append(f"{here} sparkle:deltaFrom 不是四段纯数字构建号: {delta_from!r}")
+            elif BUILD_VERSION_RE.match(item_version) and build_tuple(delta_from) >= build_tuple(item_version):
+                problems.append(f"{here} sparkle:deltaFrom {delta_from} 不比这一版 {item_version} 旧")
+            if delta_from in seen_from:
+                problems.append(f"{here} sparkle:deltaFrom {delta_from} 重复")
+            seen_from.add(delta_from)
+            size = enc.get(f"{{{SPARKLE_NS}}}deltaFromSparkleExecutableSize") or ""
+            if not size.isdigit() or int(size) <= 0:
+                problems.append(f"{here} sparkle:deltaFromSparkleExecutableSize 非法: {size!r}")
+            if not (enc.get(f"{{{SPARKLE_NS}}}deltaFromSparkleLocales") or "").strip():
+                problems.append(f"{here} 没有 sparkle:deltaFromSparkleLocales")
+    return problems, names
 
 
 def check(path: str, tag: str | None = None, display_version: str | None = None,
-          build_version: str | None = None, prerelease: bool | None = None) -> list[str]:
+          build_version: str | None = None, prerelease: bool | None = None,
+          expected_deltas: list[str] | None = None) -> list[str]:
     problems: list[str] = []
     try:
         root = ET.parse(path).getroot()
@@ -66,6 +129,7 @@ def check(path: str, tag: str | None = None, display_version: str | None = None,
         return [f"读不了/解析不动 {path}: {e}"]
 
     items = root.findall("./channel/item")
+    delta_names: list[str] = []
     if len(items) != 2:
         problems.append(f"item 数应为 2(arm64 + intel),实际 {len(items)}")
 
@@ -119,6 +183,9 @@ def check(path: str, tag: str | None = None, display_version: str | None = None,
             problems.append(f"{where} 预发布 item 必须且只能带一个 <sparkle:channel>beta</sparkle:channel>,实际 {channels!r}")
         if prerelease is False and channels:
             problems.append(f"{where} 正式版 item 不该带 sparkle:channel,实际 {channels!r} —— 带了正式用户就收不到这一版")
+        delta_problems, names = check_deltas(item, where, item_version, url.rsplit("/", 1)[0] if "/" in url else "", i == 1)
+        problems += delta_problems
+        delta_names += names
 
         if i == 0:
             if hw != ["arm64"]:
@@ -146,6 +213,10 @@ def check(path: str, tag: str | None = None, display_version: str | None = None,
         problems.append(f"两个 item 的 sparkle:version 不一致: {sorted(versions)!r}")
     if "" in versions:
         problems.append("有 item 缺 sparkle:version")
+    if len(delta_names) != len(set(delta_names)):
+        problems.append(f"增量包文件名有重复: {sorted(delta_names)!r}")
+    if expected_deltas is not None and sorted(delta_names) != sorted(expected_deltas):
+        problems.append(f"appcast 里的增量包跟生成的对不上:appcast {sorted(delta_names)!r},生成的 {sorted(expected_deltas)!r}")
 
     return problems
 
@@ -166,15 +237,21 @@ def main() -> int:
     parser.add_argument("--display-version", help="展示版本 = tag 去 v,对 shortVersionString 与更新包文件名")
     parser.add_argument("--build-version", help="四段纯数字构建号,对 sparkle:version")
     parser.add_argument("--prerelease", type=parse_bool, default=None, help="true/false:预发布 item 必须带 beta channel,正式版不许带")
+    parser.add_argument("--deltas", help="make_deltas.py 写的 deltas.txt,appcast 里的增量包必须正好是这些")
     args = parser.parse_args()
+    expected = None
+    if args.deltas:
+        with open(args.deltas, encoding="utf-8") as f:
+            expected = [line.strip() for line in f if line.strip()]
     problems = check(args.path, tag=args.tag, display_version=args.display_version,
-                     build_version=args.build_version, prerelease=args.prerelease)
+                     build_version=args.build_version, prerelease=args.prerelease, expected_deltas=expected)
     if problems:
         print("appcast 自检失败:", file=sys.stderr)
         for p in problems:
             print(f"  - {p}", file=sys.stderr)
         return 1
-    print("appcast 自检通过:2 个 item,arm64 在前带 hardwareRequirements,intel 在后不带")
+    print("appcast 自检通过:2 个 item,arm64 在前带 hardwareRequirements,intel 在后不带;"
+          f"增量包 {len(expected) if expected is not None else '(未核对清单)'} 份")
     return 0
 
 

@@ -58,6 +58,15 @@ case "${LYRIMUSE_PACKAGE_VARIANTS:-}" in
   arm) VARIANTS=("${VARIANTS[0]}") ;;
   *) echo "LYRIMUSE_PACKAGE_VARIANTS 只认 arm,收到: $LYRIMUSE_PACKAGE_VARIANTS" >&2; exit 1 ;;
 esac
+# -intel 的 tar.xz 用 xz 命令行压(系统不带,Homebrew 的 xz;release.yml 缺了会先装)。先查,别等构建完才发现。
+XZ_BIN=""
+if [ "${#VARIANTS[@]}" -gt 1 ]; then
+  XZ_BIN="$(command -v xz || true)"
+  if [ -z "$XZ_BIN" ] || ! "$XZ_BIN" --version >/dev/null 2>&1; then
+    echo "!! 找不到 xz(-intel 的 tar.xz 要用):brew install xz" >&2
+    exit 1
+  fi
+fi
 
 # 发布包里必须有的组件,路径相对 Lyrimuse.app/Contents/。下面的架构闸和签名校验只看包里**已有**的文件,
 # 整件没打进包时一道都不会响;media-control 在 build.sh 里找不到只警告、照常出包(给本地构建用),缺了它
@@ -213,13 +222,13 @@ human_size() {
 
 # verify_archive <label> <归档> <期望架构集>:把刚打好的归档解到临时目录,对解出来的那份重新验一遍签名、主执行文件
 # 架构和旧名 collector 符号链接。上面的闸验的是打包前的 .app,归档这一步把符号链接拆成实体或丢了文件时,解出来的
-# 包签名封不上、Sparkle 装上就打不开 —— 这一步之后再没有别的闸。按扩展名选解包方式:.tar.xz 用 /usr/bin/tar
-# (Sparkle 解包用的也是它),.zip 用 ditto(Homebrew cask 装的是它)。
+# 包签名封不上、Sparkle 装上就打不开 —— 这一步之后再没有别的闸。按扩展名选解包方式:.tar.xz 跟 Sparkle 一样把数据
+# 从标准输入灌进 /usr/bin/tar -zxC,.zip 用 ditto(Homebrew cask 装的是它)。
 verify_archive() {
   local label="$1" archive="$2" want="$3" out a archs
   out="$(mktemp -d "$STAGE/verify.XXXXXX")"
   case "$archive" in
-    *.tar.xz) /usr/bin/tar -xJf "$archive" -C "$out" ;;
+    *.tar.xz) /usr/bin/tar -zxC "$out" < "$archive" ;;
     *.zip) ditto -x -k "$archive" "$out" ;;
     *) echo "!! verify_archive 不认识的归档格式:$archive" >&2; return 1 ;;
   esac
@@ -278,8 +287,16 @@ for v in "${VARIANTS[@]}"; do
   # CI 的 macOS 机器上也不用另装 xz。--no-mac-metadata:不带扩展属性和 ._ 文件,代码签名不依赖它们;
   # 包内的符号链接(Sparkle.framework 的 Versions/Current、Resources/collector)按链接原样保留。
   # 不出 .sha256:Sparkle 验的是 EdDSA 签名,没有别的消费者。见 15 章决策 34。
-  /usr/bin/tar --no-mac-metadata --options xz:compression-level=9 \
-    -cJf "$DIST/$base.tar.xz" -C "$(dirname "$app")" Lyrimuse.app
+  # -intel 是 universal,解开约 120 MB:bsdtar 的 xz 选项设不了字典,用 xz 命令行接管道,256 MiB 字典让两半架构
+  # 压到一起、x86 BCJ 滤镜再省一截(48.8 → 43.0 MB);解包要约 180 MB 内存,x86 BCJ 是 liblzma 5.0 起就有的滤镜。
+  # 主包不换:arm64 包换大字典不见小,ARM64 BCJ 要 liblzma 5.4,macOS 14 / 15 的系统 tar 未必解得开。见 15 章决策 169。
+  if [ -n "$suffix" ]; then
+    /usr/bin/tar --no-mac-metadata -cf - -C "$(dirname "$app")" Lyrimuse.app \
+      | "$XZ_BIN" -T1 --x86 --lzma2=preset=9e,dict=256MiB > "$DIST/$base.tar.xz"
+  else
+    /usr/bin/tar --no-mac-metadata --options xz:compression-level=9 \
+      -cJf "$DIST/$base.tar.xz" -C "$(dirname "$app")" Lyrimuse.app
+  fi
   verify_archive "$label" "$DIST/$base.zip" "$want"
   verify_archive "$label" "$DIST/$base.tar.xz" "$want"
   pack_dsyms "$label" "$app" "$want" "$DIST/$dsym_zip"
