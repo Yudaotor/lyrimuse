@@ -17,9 +17,20 @@ import (
 
 const clashRequestTimeout = 3 * time.Second
 
-// clashControllerSockets:按顺序试的 Clash 控制口(unix socket)。Clash Verge Rev 默认开这一个、权限对本机所有用户开放,
-// 不要密钥。单测换成临时目录里的假控制口。
-var clashControllerSockets = []string{"/tmp/verge/verge-mihomo.sock"}
+// clashControllerSockets:按顺序试的 Clash 控制口(unix socket),都不要密钥。Clash Verge Rev 两种拉内核的方式各开一个:
+// 以本用户身份跑(sidecar)在 /tmp/verge 下;系统服务以 root 拉起时在服务目录下按 uid 分,属主是本用户、权限 0600。
+// 单测换成临时目录里的假控制口。见 09 章决策 518。
+var clashControllerSockets = defaultClashControllerSockets(os.Getuid())
+
+func defaultClashControllerSockets(uid int) []string {
+	return []string{
+		"/tmp/verge/verge-mihomo.sock",
+		fmt.Sprintf("/var/run/clash-verge-service/users/%d/verge-mihomo.sock", uid),
+	}
+}
+
+// clashSocketDialTimeout:挑控制口时试连一次最多等多久(本机 unix socket,正常微秒级)。
+const clashSocketDialTimeout = 500 * time.Millisecond
 
 var (
 	clashProxyMu     sync.Mutex
@@ -68,13 +79,16 @@ func readClashProxyURL() *neturl.URL {
 	return u
 }
 
-// clashClient:连得上的第一个控制口的 HTTP 客户端;都连不上返回 nil。每次调用都新建,所以不留空闲连接:
-// 请求完就断开,不然每个客户端的空闲连接和后台协程都留着、越积越多。
+// clashClient:连得上的第一个控制口的 HTTP 客户端;都连不上返回 nil。只有文件、没人在听(内核换了拉起方式、旧的那个
+// 留下的)不算,接着试下一个。每次调用都新建,所以不留空闲连接:请求完就断开,不然每个客户端的空闲连接和后台协程都
+// 留着、越积越多。
 func clashClient() *http.Client {
 	for _, sock := range clashControllerSockets {
-		if _, err := os.Stat(sock); err != nil {
+		conn, err := net.DialTimeout("unix", sock, clashSocketDialTimeout)
+		if err != nil {
 			continue
 		}
+		_ = conn.Close()
 		path := sock
 		return &http.Client{
 			Timeout: clashRequestTimeout,
