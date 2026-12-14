@@ -343,6 +343,19 @@ func runListenBrainzStatsTests() {
         expectEqual(sourceHas(tile, #"stats.service == .lastfm ? L10n.t("总 Scrobble") : L10n.t("累计")"#)
                     && sourceHas(tile, ".task(id: hub.currentService) { stats.surfaceAppeared() }"), true,
                     "数据源接线: 今日收听格子 ListenBrainz 不写 Scrobble,翻出来时让数据源刷新")
+        // 「近 7 天」跟 Last.fm 同口径:历史汇总建成后按天桶算(跟「较上周」同源),设置页统计卡读同一个数。
+        let lbStats = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
+        let lbSeven = sourceBody("var lastSevenDaysCount: Int? {", in: lbStats)
+        expectEqual(sourceHas(lbSeven, "guard sevenDaysFromHistory else { return overview?.week }")
+                    && sourceHas(lbSeven, "IdleListeningStats.lastSevenDays(dailyCounts: dailyCounts, today: Date(), todayCount: overview?.today,")
+                    && sourceHas(lbStats, "var lastSevenDaysIsLowerBound: Bool { sevenDaysFromHistory ? false : weekIsLowerBound }")
+                    && sourceHas(lbStats, "private var sevenDaysFromHistory: Bool { history.ready && !history.fullSyncing }")
+                    && sourceHas(lbStats, "var dailyCounts: [String: Int] { debugPreview == .empty ? [:] : history.dailyCounts }"), true,
+                    "数据源接线: ListenBrainz 近 7 天在历史建成后按天桶算,empty 预览桶跟着空")
+        let lbWeekCard = sourceBody("private var statsCard: some View {", in: code("lyrimuse/ListenBrainzStatsSection.swift"))
+        expectEqual(sourceHas(lbWeekCard, "statCell(stats.lastSevenDaysCount.map { $0.formatted() + (stats.lastSevenDaysIsLowerBound ? \"+\" : \"\") },")
+                    && !sourceBytes(lbWeekCard, contain: "$0.week"), true,
+                    "数据源接线: ListenBrainz 设置页「近 7 天」读 lastSevenDaysCount,同停播页和菜单栏")
         let hub = code("lyrimuse/Settings/ListeningStatsHub.swift")
         expectEqual(sourceHas(hub, "preference.resolve(lastfmConnected: lastfmConnected, lastfmReadable: lastfm.readsAvailable,")
                     && sourceHas(hub, "var readsAvailable: Bool { !keyRejected }")

@@ -311,7 +311,7 @@ func runListenBrainzChartsTests() {
                     && sourceHas(code("lyrimuse/LastfmStatsSection.swift"),
                                  ": ListenBrainzStats.pageURL(entity: .artists, mbid: e.mbid) == nil ? L10n.t(\"在 MusicBrainz 上搜索\") : L10n.t(\"在 ListenBrainz 上打开\")"), true,
                     "实体页: 榜单、最近记录、歌手展开里的歌,没有 MBID 时都点得开(去 MusicBrainz 搜)")
-        expectEqual(sourceHas(service, "var dailyCounts: [String: Int] { history.dailyCounts }")
+        expectEqual(sourceHas(service, "var dailyCounts: [String: Int] { debugPreview == .empty ? [:] : history.dailyCounts }")
                     && sourceHas(service, "var hourlyCounts: [String: [Int]] { history.hourlyCounts }")
                     && sourceHas(service, "var footprintNaturalSpans: Bool { !chartsModel.localMode }")
                     && sourceHas(charts, "ListenBrainzStats.artistMapURL(root: ep.root, user: ep.user, range: range)")

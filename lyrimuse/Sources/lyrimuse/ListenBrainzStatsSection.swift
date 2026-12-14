@@ -96,7 +96,9 @@ struct ListenBrainzStatsSection: View {
             HStack(spacing: 0) {
                 statCell(stats.overview.map { $0.today.formatted() }, label: L10n.t("今天"))
                 Divider().padding(.vertical, 10)
-                statCell(stats.overview.map { $0.week.formatted() + (stats.weekIsLowerBound ? "+" : "") }, label: L10n.t("近 7 天"))
+                // 跟停播页、菜单栏「今日收听」同一个数(`lastSevenDaysCount`),别直接读 `overview.week`。
+                statCell(stats.lastSevenDaysCount.map { $0.formatted() + (stats.lastSevenDaysIsLowerBound ? "+" : "") },
+                         label: L10n.t("近 7 天"))
                 Divider().padding(.vertical, 10)
                 statCell(stats.overview.map { $0.total.formatted() }, label: L10n.t("累计"))
             }

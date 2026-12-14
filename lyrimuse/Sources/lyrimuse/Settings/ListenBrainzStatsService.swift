@@ -920,11 +920,18 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     var service: ListeningService { .listenBrainz }
     var readsAvailable: Bool { true }
     var showsLocalFallback: Bool { false }
-    var lastSevenDaysCount: Int? { overview?.week }
-    var lastSevenDaysIsLowerBound: Bool { weekIsLowerBound }
+    /// 收听历史汇总建成后跟 Last.fm 一样按天桶算(自然日对齐,跟「较上周」同源,基线刷新失败也还在);建成之前用基线翻页数的 `overview.week`。
+    var lastSevenDaysCount: Int? {
+        guard sevenDaysFromHistory else { return overview?.week }
+        return IdleListeningStats.lastSevenDays(dailyCounts: dailyCounts, today: Date(), todayCount: overview?.today,
+                                                dayKey: { LastfmStatsService.dayKey($0) })
+    }
+    var lastSevenDaysIsLowerBound: Bool { sevenDaysFromHistory ? false : weekIsLowerBound }
+    private var sevenDaysFromHistory: Bool { history.ready && !history.fullSyncing }
     func setLocalCoversConsumer(_ id: UUID, onScreen: Bool) {}
     func surfaceAppeared() { refreshBaseline(force: false) }
-    var dailyCounts: [String: Int] { history.dailyCounts }
+    /// `debug/listenbrainz-stats?state=empty` 当作没有收听来画,按天的桶跟着空。
+    var dailyCounts: [String: Int] { debugPreview == .empty ? [:] : history.dailyCounts }
     var hasDailyCounts: Bool { history.ready }
     var dailyFullSyncing: Bool { history.fullSyncing }
     var dailySyncProgress: String? {
