@@ -441,7 +441,14 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // 尺寸完全由 recomputeGeometry 手动管理(窗口和 hostingView 的 frame 都是),
         // 默认 .standardBounds 的 intrinsic 尺寸汇报没有任何消费者,关掉(悬浮窗那边同样关着)。
         hosting.sizingOptions = []
-        panel.contentView = hosting
+        // 宿主不直接做 contentView,套一层普通容器(崩溃 C12):SwiftUI App 生命周期下,NSHostingView 一旦是窗口的
+        // contentView 就装上窗口尺寸桥(WindowSizeBridge),每次窗口布局都按 SwiftUI 算的最小 / 最大尺寸改窗口,
+        // 跟上面 sizingOptions 设成什么无关(本机逆向 animatesWindowRootSize 的判断条件、探针实测)。这扇窗的尺寸
+        // 全归 recomputeGeometry 管,那座桥只会跟它抢;27.2.1 上它把宽度一趟趟放大到 20 多亿撞 AppKit 断言。
+        // 做子视图时 SwiftUI 不装这座桥。见 05 章决策 209。
+        let container = NotchHostContainerView(frame: NSRect(origin: .zero, size: panel.frame.size))
+        container.addSubview(hosting)
+        panel.contentView = container
         hostingView = hosting
         passThrough = NotchLyricRowPassThrough(
             window: panel, hostView: hosting,
@@ -1025,14 +1032,14 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
     }
 
-    /// 换一扇新窗口摆到当前桌面:托管视图整块搬过去(SwiftUI 树和里面的播放、歌词状态不重建),控制器、换句闸、
+    /// 换一扇新窗口摆到当前桌面:托管视图连同外面那层容器整块搬过去(SwiftUI 树和里面的播放、歌词状态不重建),控制器、换句闸、
     /// 窗口位置都不动。别改成在旧窗口上重设 `collectionBehavior` 或 `orderOut` 再 `orderFront`:出问题的系统上那样回不到
     /// 当前桌面(05 章决策 188)。
     ///
     /// `ignoresMouseEvents` 只在旧窗口是 true 时照搬:新窗口显式设成 false 会连透明处都接点击(05 章决策 126),
     /// 不设时透明像素照旧穿透;显式管点击的由 `passThrough.refresh()` 按此刻的指针位置重设。
     private func replacePanelForActiveSpace(from oldPanel: NotchLyricsWindow) -> NotchLyricsWindow? {
-        guard let hostingView = oldPanel.contentView else {
+        guard let hostContainer = oldPanel.contentView else {
             Self.spaceLog.error("space recovery cannot replace panel without its content view")
             return nil
         }
@@ -1050,7 +1057,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         NotchSoundPanelWindow.shared.close(ifOwner: oldPanel, reason: .spaceChanged)
         NotchQuickAddPanel.shared.close(ifOwner: oldPanel)
         oldPanel.contentView = nil
-        replacement.contentView = hostingView
+        replacement.contentView = hostContainer
         if let occlusionObserver {
             NotificationCenter.default.removeObserver(occlusionObserver)
             self.occlusionObserver = nil

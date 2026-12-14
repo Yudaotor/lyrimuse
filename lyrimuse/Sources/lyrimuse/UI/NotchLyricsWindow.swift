@@ -138,3 +138,13 @@ final class NotchLyricsWindow: ScreenClampedPanel {
         super.sendEvent(event)
     }
 }
+
+/// 灵动岛窗口的 contentView:只是 SwiftUI 宿主外面的一层普通容器,让宿主不当 contentView、SwiftUI 不装窗口尺寸桥
+/// (崩溃 C12,见 `NotchLyricsWindowController` 建宿主那段)。点中它自己(宿主没接的透明处)时返回 nil,
+/// 命中结果跟宿主直接做 contentView 时一样。
+final class NotchHostContainerView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        return hit === self ? nil : hit
+    }
+}

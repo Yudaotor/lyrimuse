@@ -3469,8 +3469,8 @@ func runNotchTests() {
         }()
         let oldCloseAt = replacementBody.range(of: "oldPanel.close()")?.lowerBound
         let controllerAssignmentAt = replacementBody.range(of: "window = replacement")?.lowerBound
-        expectEqual(replacementBody.contains("let hostingView = oldPanel.contentView")
-                    && replacementBody.contains("replacement.contentView = hostingView")
+        expectEqual(replacementBody.contains("let hostContainer = oldPanel.contentView")
+                    && replacementBody.contains("replacement.contentView = hostContainer")
                     && oldCloseAt != nil && controllerAssignmentAt != nil && oldCloseAt! < controllerAssignmentAt!
                     && replacementBody.contains("replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }")
                     && replacementBody.contains("replacement.setFrame(frame, display: false)")
@@ -4807,5 +4807,15 @@ func runNotchTests() {
                      sourceHas(uiText("NotchSoundPanelWindow.swift"), "let panel = ScreenClampedPanel(contentRect: .zero,"),
                      sourceHas(uiText("NotchQuickEdit.swift"), "let panel = ScreenClampedPanel(contentRect: .zero,")],
                     [true, true, true, true], "帧夹取(契约): 灵动岛窗口和编辑面板、声音面板、快捷「+」面板都走夹取入口")
+
+        // 根因:SwiftUI App 生命周期下宿主做 contentView 就装窗口尺寸桥,跟 sizingOptions 无关;做子视图不装。
+        let controller = (try? String(contentsOf: ui.appendingPathComponent("NotchLyricsWindowController.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(controller, "let container = NotchHostContainerView(frame: NSRect(origin: .zero, size: panel.frame.size)) "
+                                          + "container.addSubview(hosting) panel.contentView = container hostingView = hosting")
+                    && !sourceHas(controller, "panel.contentView = hosting")
+                    && !sourceHas(controller, "replacement.contentView = hostingView"), true,
+                    "宿主不做 contentView(契约): 灵动岛窗口的 contentView 是容器,宿主是它的子视图(SwiftUI 不装窗口尺寸桥)")
+        expectEqual(sourceHas(sourceBody("final class NotchHostContainerView: NSView", in: window), "return hit === self ? nil : hit"), true,
+                    "宿主不做 contentView(契约): 点中容器自己时返回 nil,命中结果跟宿主直接做 contentView 时一样")
     }
 }
