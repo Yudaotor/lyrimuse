@@ -363,7 +363,7 @@ func runListenBrainzStatsTests() {
                     && sourceHas(hub, "if service == currentService { objectWillChange.send() }"), true,
                     "数据源接线: 自动档按 Last.fm 只读请求能不能用切,本机记录兜底留在 Last.fm 那一边,只转发当前那一份的变化")
         let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
-        expectEqual(sourceHas(service, "guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }")
+        expectEqual(sourceHas(service, "guard await limiter.acquire(maxWait: maxRateWait, priority: priority) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }")
                     && sourceHas(service, #"NetworkAuditLog.record(service: "listenbrainz", operation: operation"#)
                     && !sourceBytes(service, contain: "Authorization"), true,
                     "ListenBrainz 统计: 每个请求经限速闸、记请求审计,读不带令牌(删除收听的请求在 Core 拼)")
@@ -416,9 +416,11 @@ func runListenBrainzStatsTests() {
                     "ListenBrainz 翻页器: 页码可输入,越界夹住,没翻成时框里回到实际那页")
         let lbServiceCode = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
         let goTo = sourceBody("func goToPage(_ page: Int) {", in: lbServiceCode)
-        expectEqual(sourceHas(goTo, "if resolved == .unknown, let times = history.listenTimesNewestFirst() {\nresolved = cursor.estimatedQuery(for: page, timesNewestFirst: times)")
+        expectEqual(sourceHas(goTo, "let (query, assumedTs) = resolvedQuery(for: page)")
+                    && sourceHas(sourceBody("private func resolvedQuery(for page: Int)", in: lbServiceCode),
+                                 "guard direct == .unknown, let times = history.listenTimesNewestFirst() else { return (direct, nil) }\nlet estimated = cursor.estimatedQuery(for: page, timesNewestFirst: times)")
                     && sourceHas(goTo, "let reachable = (1..<page).last { cursor.query(for: $0) != .unknown } ?? 1")
-                    && sourceHas(sourceBody("private func finishPage(", in: lbServiceCode), "if let assumed { cursor.assume(page: page, maxTs: assumed) }")
+                    && sourceHas(sourceBody("private func storePage(", in: lbServiceCode), "if let assumed { cursor.assume(page: page, maxTs: assumed) }")
                     && sourceHas(sourceBody("func listenTimesNewestFirst() -> [Int64]? {", in: code("lyrimuse/Settings/ListenBrainzHistorySync.swift")),
                                  "guard detailReady, debugPreview == nil, merged.hasPlays, merged.count > 0 else { return nil }"), true,
                     "ListenBrainz 跳页: 前一页没取过时按本机收听历史估 max_ts,估不出时翻到能翻到的最远一页")
@@ -449,7 +451,8 @@ func runListenBrainzStatsTests() {
         let flatService = service.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         expectEqual(flatService.components(separatedBy: "error: error) await noteTransportFailure(error, limiter: limiter) return .failure(.transport)").count - 1 == 2
                     && flatService.components(separatedBy: "else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }").count - 1 == 2
-                    && sourceHas(service, "guard LastfmRequestGate.isTransportFailure(error) else { return nil } return gate.noteTransportFailure(now: Date())")
+                    && sourceHas(code("LyrimuseCore/Networking/ListenBrainzRateLimiter.swift"),
+                                 "guard LastfmRequestGate.isTransportFailure(error) else { return nil } return gate.noteTransportFailure(now: Date())")
                     && sourceHas(service, #"logger.notice("listenbrainz unreachable (repeated"#), true,
                     "连不上(契约): 请求和下载没拿到回包都记进限速闸(取消不算),开始退避记一行日志,停着时报连不上")
         // 最近记录一条都没有且读失败 / 还没取到:同 Last.fm 那张卡的失败行和空状态(12 章决策 157)。

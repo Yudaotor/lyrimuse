@@ -345,6 +345,72 @@ public enum ListenBrainzReadAPI {
         }
     }
 
+    /// 最近收听各页(这一轮会话里取到过的),翻回去直接显示,过了 `ttl` 背后按游标重取。第 1 页刷新后更深的页照留。
+    /// 只在内存里。见 12 章决策 185。
+    public struct RecentPages: Equatable, Sendable {
+        public static let ttl: TimeInterval = 5 * 60
+
+        public private(set) var rows: [Int: [ListeningRecentTrack]] = [:]
+        public private(set) var fetchedAt: [Int: Date] = [:]
+
+        public init() {}
+
+        /// 存一页。第 1 页换了内容(来了新收听)时,更深的页整体错开了:行照留,新鲜戳作废,翻过去时背后重取。
+        public mutating func store(page: Int, rows r: [ListeningRecentTrack], at: Date) {
+            if page == 1, let old = rows[1], old != r {
+                for p in fetchedAt.keys where p != 1 { fetchedAt[p] = .distantPast }
+            }
+            rows[page] = r
+            fetchedAt[page] = at
+        }
+
+        /// 去掉一行(删除生效),不改新鲜戳。
+        public mutating func remove(id: String) {
+            for (p, r) in rows { rows[p] = r.filter { $0.id != id } }
+        }
+
+        public func isFresh(page: Int, now: Date) -> Bool {
+            guard let at = fetchedAt[page] else { return false }
+            return now.timeIntervalSince(at) < Self.ttl && at <= now
+        }
+
+        public mutating func reset() {
+            rows = [:]
+            fetchedAt = [:]
+        }
+    }
+
+    // MARK: - 基线请求数
+
+    /// 收听历史建好时(没在首次全量、没在重建)基线只发 `listen-count`、尾段、`playing-now` 三个请求:
+    /// 「今天」「近 7 天」取本机日桶,第 1 页取尾段最新的一页。见 12 章决策 185。
+    public static func leanBaseline(historyReady: Bool, fullSyncing: Bool, rebuilding: Bool) -> Bool {
+        historyReady && !fullSyncing && !rebuilding
+    }
+
+    /// 按收听时刻新到旧排,同一秒保持原序。
+    public static func newestFirst(_ listens: [Listen]) -> [Listen] {
+        listens.enumerated().sorted { a, b in
+            let ta = a.element.listenedAt ?? .min
+            let tb = b.element.listenedAt ?? .min
+            return ta != tb ? ta > tb : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// 第 1 页从尾段(新到旧)出:取最新 `pageSize` 条。尾段不满一页、而汇总里还有更早的收听(`historyCount` 比尾段多)时 nil,
+    /// 照常请求第 1 页。
+    public static func firstPage(fromTail newestFirst: [Listen], historyCount: Int, pageSize: Int) -> [Listen]? {
+        if newestFirst.count >= pageSize { return Array(newestFirst.prefix(pageSize)) }
+        guard historyCount <= newestFirst.count else { return nil }
+        return newestFirst
+    }
+
+    /// 本机交上一条收听后提前刷什么:有展示面在看,刷整轮基线和尾段;没人看时只刷尾段(收听历史没建好就都不刷,
+    /// 展示面露出来时按 TTL 刷)。见 12 章决策 185。
+    public static func submitNudge(surfaceOnScreen: Bool, historyReady: Bool) -> (baseline: Bool, tail: Bool) {
+        (surfaceOnScreen, historyReady)
+    }
+
     // MARK: - 限速
 
     /// 回包头里的限速信息。头名不分大小写。
@@ -387,8 +453,10 @@ public enum ListenBrainzReadAPI {
         public private(set) var unreachableUntil: Date?
         public private(set) var transportFailures = 0
         private var transportStep = 0
+        /// 两次请求之间至少隔多久(单测调短)。
+        public let interval: TimeInterval
 
-        public init() {}
+        public init(interval: TimeInterval = RateGate.minInterval) { self.interval = interval }
 
         /// 现在发请求要先等多久(秒,0 = 立刻)。
         public func delay(now: Date) -> TimeInterval {
@@ -415,7 +483,7 @@ public enum ListenBrainzReadAPI {
         }
 
         public mutating func noteSent(now: Date) {
-            nextAllowed = now.addingTimeInterval(Self.minInterval)
+            nextAllowed = now.addingTimeInterval(interval)
         }
 
         /// `status` 为 nil = 没拿到回包,不改限速状态;连不上的走 `noteTransportFailure`。拿到回包说明链路通了,连不上的计数和冷却清零。

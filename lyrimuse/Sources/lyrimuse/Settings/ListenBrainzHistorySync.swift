@@ -123,6 +123,8 @@ final class ListenBrainzHistorySync: ObservableObject {
     private var epoch = 0
     private var syncTask: Task<Void, Never>?
     private var tailTask: Task<Void, Never>?
+    /// 最近一次取全的尾段原样(新到旧),基线的「今天」和第 1 页从它出(`tailForBaseline`)。
+    private var lastTail: (listens: [ListenBrainzReadAPI.Listen], at: Int64, epoch: Int)?
     private var rescanTask: Task<Void, Never>?
     /// 最近一次换版(`publish`)的时刻,写盘时记成 `Stored.changedAt`。
     private var publishedAt: Int64?
@@ -467,9 +469,19 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
     }
 
+    /// 基线用:强刷一次尾段(已经有一次在跑就等它),等它落进汇总,交回这次取全的尾段(新到旧)。
+    /// 没刷成、被截断、刷新被挡(旧格式改去重建等)时 nil,调用方照原来的请求数。见 12 章决策 185。
+    func tailForBaseline() async -> [ListenBrainzReadAPI.Listen]? {
+        let asked = Int64(Date().timeIntervalSince1970) - Int64(Self.tailTTL)
+        refreshTail(force: true)
+        if let running = tailTask { await running.value }
+        guard let t = lastTail, t.epoch == epoch, t.at >= asked else { return nil }
+        return t.listens
+    }
+
     private nonisolated static func collectTail(endpoint: ListenBrainzEndpoint, from settledThrough: Int64,
                                                 limiter: ListenBrainzRateLimiter)
-        async -> Result<(listens: [ListenBrainzReadAPI.Listen], at: Int64), ListenBrainzStatsService.FetchError> {
+        async -> Result<(listens: [ListenBrainzReadAPI.Listen], at: Int64, complete: Bool), ListenBrainzStatsService.FetchError> {
         let startedAt = Int64(Date().timeIntervalSince1970)
         var collector = ListenBrainzHistory.TailCollector(settledThrough: settledThrough)
         var minTs: Int64? = collector.firstMinTs
@@ -481,10 +493,11 @@ final class ListenBrainzHistorySync: ObservableObject {
             case .failure(let e): return .failure(e)
             }
         }
-        return .success((collector.listens, startedAt))
+        return .success((collector.listens, startedAt, !collector.truncated && !Task.isCancelled))
     }
 
-    private func finishTail(_ result: Result<(listens: [ListenBrainzReadAPI.Listen], at: Int64), ListenBrainzStatsService.FetchError>,
+    private func finishTail(_ result: Result<(listens: [ListenBrainzReadAPI.Listen], at: Int64, complete: Bool),
+                                             ListenBrainzStatsService.FetchError>,
                             base: Stored, generation g: Int, epoch e: Int) {
         tailTask = nil
         guard e == epoch, g == generation, debugPreview == nil, var s = stored, s.settledThrough == base.settledThrough else { return }
@@ -504,6 +517,7 @@ final class ListenBrainzHistorySync: ObservableObject {
             s.syncedAt = Date()
             stored = s
             rateLimitedUntil = nil
+            lastTail = r.complete ? (ListenBrainzReadAPI.newestFirst(r.listens), r.at, e) : nil
             let settling = watch.residualPending
             if settling { watch.settleResidual(localCount: next.settled.merged(with: next.tail).count, heldDeletes: heldDeleteCount) }
             if sameContent {
@@ -614,14 +628,14 @@ final class ListenBrainzHistorySync: ObservableObject {
             task = ListenBrainzHistory.ExportTask(id: id, status: nil, progress: nil)
         } else {
             switch await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportCreateURL(root: ep.root), ep, method: "POST"),
-                                                       operation: "export-create", limiter: limiter) {
+                                                       operation: "export-create", limiter: limiter, priority: .background) {
             case .success(let r) where (200..<300).contains(r.status):
                 task = ListenBrainzHistory.parseExportTask(r.data)
             case .success(let r) where r.status == 400:
                 // 这个账号已经有一个排着或在做的导出:接着等它。
                 if case .success(let list) = await ListenBrainzStatsService.send(
                     Self.authorized(ListenBrainzHistory.exportListURL(root: ep.root), ep, method: "GET"),
-                    operation: "export-list", limiter: limiter), (200..<300).contains(list.status) {
+                    operation: "export-list", limiter: limiter, priority: .background), (200..<300).contains(list.status) {
                     task = ListenBrainzHistory.pendingExport(inList: list.data)
                 }
             default:
@@ -645,7 +659,7 @@ final class ListenBrainzHistorySync: ObservableObject {
                 return nil
             }
             switch await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportTaskURL(root: ep.root, id: id), ep, method: "GET"),
-                                                       operation: "export-status", limiter: limiter) {
+                                                       operation: "export-status", limiter: limiter, priority: .background) {
             case .success(let r) where (200..<300).contains(r.status):
                 let t = ListenBrainzHistory.parseExportTask(r.data)
                 switch t?.status {
@@ -669,7 +683,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         phase = .downloading
         guard case .success(let file) = await ListenBrainzStatsService.download(
             Self.authorized(ListenBrainzHistory.exportDownloadURL(root: ep.root, id: id), ep, method: "GET"),
-            operation: "export-download", limiter: limiter)
+            operation: "export-download", limiter: limiter, priority: .background)
         else { return nil }
         let cutoff = cp.cutoff
         let parsed: ListenBrainzHistory.Aggregate? = await Task.detached(priority: .utility) {
@@ -687,7 +701,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
         // 用完删掉这份导出(LB 设置页导出列表里不留它);删不掉不影响结果。
         _ = await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportDeleteURL(root: ep.root, id: id), ep, method: "POST"),
-                                                operation: "export-delete", limiter: limiter)
+                                                operation: "export-delete", limiter: limiter, priority: .background)
         return parsed
     }
 
@@ -701,7 +715,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         while !pager.done {
             guard e == epoch, !Task.isCancelled else { return nil }
             let url = ListenBrainzReadAPI.listensURL(root: ep.root, user: ep.user, count: ListenBrainzHistory.pageSize, maxTs: pager.nextMaxTs)
-            switch await ListenBrainzStatsService.fetch(url, operation: "listens-history", limiter: limiter,
+            switch await ListenBrainzStatsService.fetch(url, operation: "listens-history", limiter: limiter, priority: .background,
                                                         parse: { ListenBrainzReadAPI.parseListens($0) }) {
             case .success(let page):
                 failures = 0
@@ -802,7 +816,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         var maxTs: Int64? = collector.nextMaxTs
         while let m = maxTs, !Task.isCancelled {
             let url = ListenBrainzReadAPI.listensURL(root: endpoint.root, user: endpoint.user, count: ListenBrainzHistory.pageSize, maxTs: m)
-            switch await ListenBrainzStatsService.fetch(url, operation: "listens-history-rescan", limiter: limiter,
+            switch await ListenBrainzStatsService.fetch(url, operation: "listens-history-rescan", limiter: limiter, priority: .background,
                                                         parse: { ListenBrainzReadAPI.parseListens($0) }) {
             case .success(let page): maxTs = collector.add(page.listens, requested: ListenBrainzHistory.pageSize)
             case .failure(let e): return .failure(e)

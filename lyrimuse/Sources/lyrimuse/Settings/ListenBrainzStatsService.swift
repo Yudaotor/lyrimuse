@@ -5,46 +5,6 @@ import os
 
 private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listenbrainz-stats")
 
-/// 所有 ListenBrainz 只读请求排同一个队(`ListenBrainzReadAPI.RateGate`):两次之间至少 1 秒,读限速头,429 和用完一窗时停到解禁;
-/// 连续连不上时整条队列退避(同 Last.fm 那条队列)。
-actor ListenBrainzRateLimiter {
-    private var gate = ListenBrainzReadAPI.RateGate()
-
-    /// 拿发请求的许可。要等的时间超过 `maxWait` 就不发,返回 false。
-    func acquire(maxWait: TimeInterval) async -> Bool {
-        while true {
-            let wait = gate.delay(now: Date())
-            if wait <= 0 {
-                gate.noteSent(now: Date())
-                return true
-            }
-            guard wait <= maxWait else { return false }
-            try? await Task.sleep(for: .seconds(wait))
-            if Task.isCancelled { return false }
-        }
-    }
-
-    func note(status: Int?, headers: ListenBrainzReadAPI.RateHeaders) {
-        gate.noteResponse(status: status, headers: headers, now: Date())
-    }
-
-    /// 请求没拿到回包时调。链路层面的失败(`LastfmRequestGate.isTransportFailure`,取消不算)计入退避;返回这次开始停多少秒,没开始停为 nil。
-    func noteFailure(_ error: Error) -> TimeInterval? {
-        guard LastfmRequestGate.isTransportFailure(error) else { return nil }
-        return gate.noteTransportFailure(now: Date())
-    }
-
-    /// 因为连不上停着。
-    func isUnreachable() -> Bool {
-        gate.isUnreachable(now: Date())
-    }
-
-    /// 被 429 或用完一窗停着时到什么时候,没停着 nil。
-    func cooldownUntil() -> Date? {
-        gate.isCoolingDown(now: Date()) ? gate.cooldownUntil : nil
-    }
-}
-
 /// ListenBrainz 请求发往哪里、以谁的身份:配置里的 `api_root`、已保存的用户名和令牌;`debug/listenbrainz-server` 可以换成本机假服务器
 /// (`isDebugServer`,这时不落盘、写请求照发)。
 struct ListenBrainzEndpoint: Equatable, Sendable {
@@ -107,7 +67,7 @@ final class ListenBrainzStatsService: ObservableObject {
     @Published private(set) var recentPage = 1
     @Published private(set) var recentTotalPages = 1
     @Published private(set) var recentPaging = false
-    /// 最近一次刷新成功的时刻。不从快照恢复(那是上次会话的数据)。
+    /// 最近一次刷新成功的时刻。启动时从快照恢复(老快照按落盘时刻)。
     @Published private(set) var recentUpdatedAt: Date?
     /// 上一轮刷新有请求没成(连不上、出错、限速)。手上的数据照留。
     @Published private(set) var baselineFailed = false
@@ -130,8 +90,17 @@ final class ListenBrainzStatsService: ObservableObject {
     /// `debug/listenbrainz-server` 换上的本机假服务器;nil = 照配置。
     @Published private(set) var debugServer: ListenBrainzEndpoint?
     private var nowPlayingKey: (artist: String, title: String)?
-    /// 这一轮会话里取到过的最近记录各页(第 1 页刷新后更深的页作废),「第 N 次」在第 2 页起要减掉前几页里更新的同曲收听。
-    private var pageRows: [Int: [ListeningRecentTrack]] = [:]
+    /// 这一轮会话里取到过的最近记录各页:翻回去直接显示、过期背后重取;「第 N 次」在第 2 页起要减掉前几页里更新的同曲收听。
+    private var pages = ListenBrainzReadAPI.RecentPages()
+    private var pageRows: [Int: [ListeningRecentTrack]] { pages.rows }
+    /// 每次落页加一:晚到的翻页、重取回包只进缓存,不盖掉用户已经翻到的那一页。
+    private var pageGeneration = 0
+    /// 正在后台预读、重取的页码,防同一页连发。
+    private var pageRefreshing: Set<Int> = []
+    /// 挂着的「最近收听」面板(歌词窗口、菜单栏等共用展示面)。
+    private var recentPanels: Set<UUID> = []
+    /// 最近一次共用展示面露出(`surfaceAppeared`);菜单栏格子、歌词窗口欢迎态只在露出时报一次,按租期算还在看。
+    private var lastSurfaceAppearedAt: Date?
     private var lastListenSubmittedAt: Int64?
     private var submitNudgeTask: Task<Void, Never>?
     private var watcherSub: AnyCancellable?
@@ -226,7 +195,9 @@ final class ListenBrainzStatsService: ObservableObject {
         cursor.reset()
         lastTotal = nil
         lastBaselineAt = nil
-        pageRows = [:]
+        pages.reset()
+        pageGeneration += 1
+        pageRefreshing = []
         nowPlayingCount = nil
         nowPlayingSpan = nil
         history.accountChanged(user: next)
@@ -249,6 +220,8 @@ final class ListenBrainzStatsService: ObservableObject {
         let recent: [ListeningRecentTrack]
         let total: Int?
         let savedAt: Date
+        /// 这份数据最近一次刷新成功的时刻。老缓存没有,按 `savedAt` 算(那时每次刷新完两秒内落盘)。
+        var updatedAt: Date?
     }
 
     private func applySnapshot(_ snap: Snapshot?, user: String, epoch: Int) {
@@ -263,12 +236,17 @@ final class ListenBrainzStatsService: ObservableObject {
             ListenBrainzReadAPI.Listen(listenedAt: $0.date.map { Int64($0.timeIntervalSince1970) }, title: $0.title, artist: $0.artist)
         })
         recentTotalPages = cursor.totalPages(total: snap.total)
+        // 卡头直接是「N 分钟前更新」;基线照 TTL 从这一刻算(见 12 章决策 185)。
+        let updated = snap.updatedAt ?? snap.savedAt
+        recentUpdatedAt = updated
+        lastBaselineAt = updated
+        ImageMemoryCache.shared.prewarm(snap.recent.compactMap(\.imageURL))
     }
 
     private func scheduleSnapshotSave() {
         guard persists, let user = loadedUser, recentPage == 1, debugPreview == nil else { return }
         let snap = Snapshot(user: user, overview: overview, weekIsLowerBound: weekIsLowerBound, recent: recent,
-                            total: lastTotal, savedAt: Date())
+                            total: lastTotal, savedAt: Date(), updatedAt: recentUpdatedAt)
         snapshotSaveTask?.cancel()
         let url = Self.snapshotURL
         snapshotSaveTask = Task.detached(priority: .utility) {
@@ -304,11 +282,12 @@ final class ListenBrainzStatsService: ObservableObject {
         case unreadable
     }
 
-    /// 发一个请求(经限速闸,记请求审计),交回状态码和回包;429 算限速。所有到 ListenBrainz 的请求(读统计、收听历史、喜欢)都走这里。
-    nonisolated static func send(_ request: URLRequest?, operation: String,
-                                 limiter: ListenBrainzRateLimiter) async -> Result<(status: Int, data: Data), FetchError> {
+    /// 发一个请求(经限速闸,记请求审计),交回状态码和回包;429 算限速。所有到 ListenBrainz 的请求(读统计、收听历史、喜欢、
+    /// 校验令牌)都走这里。
+    nonisolated static func send(_ request: URLRequest?, operation: String, limiter: ListenBrainzRateLimiter,
+                                 priority: ListenBrainzRateLimiter.Priority = .foreground) async -> Result<(status: Int, data: Data), FetchError> {
         guard let request, let url = request.url else { return .failure(.unreadable) }
-        guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }
+        guard await limiter.acquire(maxWait: maxRateWait, priority: priority) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }
         let host = url.host ?? "api.listenbrainz.org"
         let start = Date()
         do {
@@ -337,11 +316,12 @@ final class ListenBrainzStatsService: ObservableObject {
 
     /// 发一个不带令牌的 GET,2xx 才在后台解析。
     nonisolated static func fetch<T: Sendable>(_ url: URL?, operation: String, limiter: ListenBrainzRateLimiter,
+                                               priority: ListenBrainzRateLimiter.Priority = .foreground,
                                                parse: @escaping @Sendable (Data) -> T?) async -> Result<T, FetchError> {
         guard let url else { return .failure(.unreadable) }
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
-        switch await send(request, operation: operation, limiter: limiter) {
+        switch await send(request, operation: operation, limiter: limiter, priority: priority) {
         case .failure(let e): return .failure(e)
         case .success(let r):
             guard (200..<300).contains(r.status) else { return .failure(.http(r.status)) }
@@ -351,10 +331,10 @@ final class ListenBrainzStatsService: ObservableObject {
     }
 
     /// 下载到临时文件(导出包),2xx 才交回文件。调用方用完删掉。
-    nonisolated static func download(_ request: URLRequest?, operation: String,
-                                     limiter: ListenBrainzRateLimiter) async -> Result<URL, FetchError> {
+    nonisolated static func download(_ request: URLRequest?, operation: String, limiter: ListenBrainzRateLimiter,
+                                     priority: ListenBrainzRateLimiter.Priority = .foreground) async -> Result<URL, FetchError> {
         guard var request, let url = request.url else { return .failure(.unreadable) }
-        guard await limiter.acquire(maxWait: maxRateWait) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }
+        guard await limiter.acquire(maxWait: maxRateWait, priority: priority) else { return .failure(await limiter.isUnreachable() ? .transport : .rateLimited) }
         request.timeoutInterval = 120
         let host = url.host ?? "api.listenbrainz.org"
         let start = Date()
@@ -385,6 +365,8 @@ final class ListenBrainzStatsService: ObservableObject {
         var window: ListenBrainzReadAPI.WindowCount?
         var page: [ListenBrainzReadAPI.Listen]?
         var playing: ListenBrainzReadAPI.Listen??
+        /// 「今天」「近 7 天」取本机日桶(三请求基线)。
+        var fromHistory = false
         var failed = false
         var rateLimited = false
 
@@ -405,22 +387,31 @@ final class ListenBrainzStatsService: ObservableObject {
         var r = BaselineResult()
         r.total = r.note(await Self.fetch(ListenBrainzReadAPI.listenCountURL(root: root, user: user), operation: "listen-count",
                                           limiter: limiter, parse: { ListenBrainzReadAPI.parseListenCount($0) }))
-        let starts = ListenBrainzReadAPI.windowStarts(now: Date(), calendar: .current)
-        var tally = ListenBrainzReadAPI.WindowTally(todayStart: starts.today, weekStart: starts.week)
-        tally.skip = history.deletedIDs
-        var minTs: Int64? = tally.firstMinTs
-        var windowOK = true
-        while let m = minTs, !Task.isCancelled {
-            let url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: ListenBrainzReadAPI.maxCount, minTs: m)
-            guard let listens = r.note(await Self.fetch(url, operation: "listens-window", limiter: limiter,
-                                                        parse: { ListenBrainzReadAPI.parseListens($0) })) else {
-                windowOK = false
-                break
-            }
-            minTs = tally.add(listens.listens, requested: ListenBrainzReadAPI.maxCount)
-        }
-        if windowOK { r.window = tally.result }
         let query = cursor.query(for: page)
+        // 收听历史建好时:今天、近 7 天取本机日桶,第 1 页取尾段最新一页,一轮只剩 listen-count、尾段、playing-now。见 12 章决策 185。
+        if ListenBrainzReadAPI.leanBaseline(historyReady: history.ready, fullSyncing: history.fullSyncing, rebuilding: history.rebuilding),
+           let tail = await history.tailForBaseline() {
+            r.fromHistory = true
+            if query == .newest {
+                r.page = ListenBrainzReadAPI.firstPage(fromTail: tail, historyCount: history.listenCount, pageSize: Self.recentPageSize)
+            }
+        } else {
+            let starts = ListenBrainzReadAPI.windowStarts(now: Date(), calendar: .current)
+            var tally = ListenBrainzReadAPI.WindowTally(todayStart: starts.today, weekStart: starts.week)
+            tally.skip = history.deletedIDs
+            var minTs: Int64? = tally.firstMinTs
+            var windowOK = true
+            while let m = minTs, !Task.isCancelled {
+                let url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: ListenBrainzReadAPI.maxCount, minTs: m)
+                guard let listens = r.note(await Self.fetch(url, operation: "listens-window", limiter: limiter,
+                                                            parse: { ListenBrainzReadAPI.parseListens($0) })) else {
+                    windowOK = false
+                    break
+                }
+                minTs = tally.add(listens.listens, requested: ListenBrainzReadAPI.maxCount)
+            }
+            if windowOK { r.window = tally.result }
+        }
         let pageURL: URL?
         switch query {
         case .newest, .unknown:
@@ -429,8 +420,10 @@ final class ListenBrainzStatsService: ObservableObject {
             pageURL = ListenBrainzReadAPI.listensURL(root: root, user: user, count: Self.recentPageSize, maxTs: ts)
         }
         let fetchedPage = query == .unknown ? 1 : page
-        r.page = r.note(await Self.fetch(pageURL, operation: "listens", limiter: limiter,
-                                         parse: { ListenBrainzReadAPI.parseListens($0) }))?.listens
+        if r.page == nil {
+            r.page = r.note(await Self.fetch(pageURL, operation: "listens", limiter: limiter,
+                                             parse: { ListenBrainzReadAPI.parseListens($0) }))?.listens
+        }
         r.playing = r.note(await Self.fetch(ListenBrainzReadAPI.playingNowURL(root: root, user: user), operation: "playing-now",
                                             limiter: limiter, parse: { ListenBrainzReadAPI.parsePlayingNow($0) }))
         let cooldown = await limiter.cooldownUntil()
@@ -449,6 +442,10 @@ final class ListenBrainzStatsService: ObservableObject {
             let total = r.total ?? overview?.total ?? lastTotal ?? w.week
             overview = ListeningOverview(total: total, today: w.today, week: w.week)
             weekIsLowerBound = w.atLeast
+        } else if r.fromHistory {
+            let c = historyWindowCounts()
+            overview = ListeningOverview(total: r.total ?? overview?.total ?? lastTotal ?? c.week, today: c.today, week: c.week)
+            weekIsLowerBound = false
         } else if let total = r.total, let o = overview {
             overview = ListeningOverview(total: total, today: o.today, week: o.week)
         }
@@ -456,8 +453,7 @@ final class ListenBrainzStatsService: ObservableObject {
             cursor.record(page: page, listens: listens)
             recent = visibleRows(listens)
             recentPage = page
-            if page == 1 { pageRows = [:] }
-            pageRows[page] = recent
+            pages.store(page: page, rows: recent, at: Date())
         }
         recentTotalPages = cursor.totalPages(total: lastTotal)
         if let playing = r.playing { nowPlaying = playing.map { ListenBrainzReadAPI.track($0, dup: 0) } }
@@ -473,6 +469,25 @@ final class ListenBrainzStatsService: ObservableObject {
         // 连着就要有收听历史:没建过的从这里起首次全量,建过的跟着重数尾段;服务端原始 listen-count 拿去看要不要后台重建。
         if let total = r.total { history.observeServerCount(total) }
         if history.ready { history.refreshTail(force: false) } else { history.ensureSynced(force: false) }
+    }
+
+    /// 本机日桶里的今天、近 7 天(自然日对齐,跟 `lastSevenDaysCount` 同源)。
+    private func historyWindowCounts(now: Date = Date()) -> (today: Int, week: Int) {
+        let counts = history.dailyCounts
+        let week = IdleListeningStats.lastSevenDays(dailyCounts: counts, today: now, dayKey: { LastfmStatsService.dayKey($0) })
+        return (counts[LastfmStatsService.dayKey(now)] ?? 0, week)
+    }
+
+    /// 汇总换版后,三请求基线口径下的今天、近 7 天跟着本机日桶走(没人看时只刷尾段,数也是新的)。
+    private func applyHistoryCounts() {
+        guard let o = overview, debugPreview == nil,
+              ListenBrainzReadAPI.leanBaseline(historyReady: history.ready, fullSyncing: history.fullSyncing, rebuilding: history.rebuilding)
+        else { return }
+        let c = historyWindowCounts()
+        guard c.today != o.today || c.week != o.week || weekIsLowerBound else { return }
+        overview = ListeningOverview(total: o.total, today: c.today, week: c.week)
+        weekIsLowerBound = false
+        scheduleSnapshotSave()
     }
 
     /// 一页收听里去掉本机已删、服务端还没删的。
@@ -495,55 +510,110 @@ final class ListenBrainzStatsService: ObservableObject {
         recentTotalPages = cursor.totalPages(total: total)
     }
 
-    /// 翻到第 `page` 页。前一页没取过(输页码跳页)时按本机收听历史估这一页的 `max_ts`,历史没齐就翻到能直接翻到的最远一页。
-    /// 见 12 章决策 137。
+    /// 翻到第 `page` 页。这一轮取到过的页直接显示,过了 `RecentPages.ttl` 背后重取;落页后预读下一页。
+    /// 前一页没取过(输页码跳页)时按本机收听历史估这一页的 `max_ts`,历史没齐就翻到能直接翻到的最远一页。见 12 章决策 137、185。
     func goToPage(_ page: Int) {
-        guard debugPreview == nil, let user, page >= 1, page != recentPage, page <= max(recentTotalPages, 1), pageTask == nil else { return }
-        var resolved = cursor.query(for: page)
-        var assumed: Int64?
-        if resolved == .unknown, let times = history.listenTimesNewestFirst() {
-            resolved = cursor.estimatedQuery(for: page, timesNewestFirst: times)
-            if case .before(let ts) = resolved { assumed = ts }
+        guard debugPreview == nil, let user, page >= 1, page != recentPage, page <= max(recentTotalPages, 1) else { return }
+        if let cached = pages.rows[page] {
+            pageTask?.cancel()
+            pageTask = nil
+            recentPaging = false
+            pageGeneration += 1
+            recent = cached
+            recentPage = page
+            recentTotalPages = cursor.totalPages(total: lastTotal)
+            if !pages.isFresh(page: page, now: Date()) { refreshCachedPage(page, user: user, prefetch: false) }
+            prefetchPage(after: page, user: user)
+            return
         }
-        let query = resolved
-        let assumedTs = assumed
+        guard pageTask == nil else { return }
+        let (query, assumedTs) = resolvedQuery(for: page)
         guard query != .unknown else {
             let reachable = (1..<page).last { cursor.query(for: $0) != .unknown } ?? 1
             if reachable != recentPage { goToPage(reachable) }
             return
         }
-        let root = self.root
-        let limiter = self.limiter
         let epoch = accountEpoch
+        pageGeneration += 1
+        let generation = pageGeneration
         recentPaging = true
         pageTask = Task { [weak self] in
-            let url: URL?
-            switch query {
-            case .before(let ts): url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: Self.recentPageSize, maxTs: ts)
-            default: url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: Self.recentPageSize)
-            }
-            let result = await Self.fetch(url, operation: "listens", limiter: limiter, parse: { ListenBrainzReadAPI.parseListens($0) })
-            let cooldown = await limiter.cooldownUntil()
-            await self?.finishPage(result, page: page, epoch: epoch, cooldown: cooldown, assumed: assumedTs)
+            guard let self else { return }
+            let result = await self.fetchPage(query: query, user: user, priority: .foreground)
+            let cooldown = await self.limiter.cooldownUntil()
+            self.finishPage(result, page: page, epoch: epoch, generation: generation, cooldown: cooldown, assumed: assumedTs)
         }
     }
 
-    private func finishPage(_ result: Result<ListenBrainzReadAPI.ListensPage, FetchError>, page: Int, epoch: Int, cooldown: Date?,
-                            assumed: Int64? = nil) {
-        pageTask = nil
-        recentPaging = false
+    /// 第 `page` 页要带的 `max_ts`;前一页没取过时按本机收听时刻估(估出来的随结果交回,取成功再记进游标)。
+    private func resolvedQuery(for page: Int) -> (ListenBrainzReadAPI.RecentCursor.Query, Int64?) {
+        let direct = cursor.query(for: page)
+        guard direct == .unknown, let times = history.listenTimesNewestFirst() else { return (direct, nil) }
+        let estimated = cursor.estimatedQuery(for: page, timesNewestFirst: times)
+        if case .before(let ts) = estimated { return (estimated, ts) }
+        return (estimated, nil)
+    }
+
+    private func fetchPage(query: ListenBrainzReadAPI.RecentCursor.Query, user: String,
+                           priority: ListenBrainzRateLimiter.Priority) async -> Result<ListenBrainzReadAPI.ListensPage, FetchError> {
+        let url: URL?
+        switch query {
+        case .before(let ts): url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: Self.recentPageSize, maxTs: ts)
+        default: url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: Self.recentPageSize)
+        }
+        return await Self.fetch(url, operation: "listens", limiter: limiter, priority: priority,
+                                parse: { ListenBrainzReadAPI.parseListens($0) })
+    }
+
+    /// 缓存里的那一页过期了:背后重取,不转圈;回来时用户还停在这一页才换上。
+    private func refreshCachedPage(_ page: Int, user: String, prefetch: Bool) {
+        guard !pageRefreshing.contains(page) else { return }
+        let (query, assumedTs) = prefetch ? (cursor.query(for: page), nil) : resolvedQuery(for: page)
+        guard query != .unknown else { return }
+        pageRefreshing.insert(page)
+        let epoch = accountEpoch
+        let generation = pageGeneration
+        Task { [weak self] in
+            guard let self else { return }
+            let result = await self.fetchPage(query: query, user: user, priority: prefetch ? .background : .foreground)
+            self.pageRefreshing.remove(page)
+            guard epoch == self.accountEpoch, self.debugPreview == nil, case .success(let p) = result else { return }
+            self.storePage(p.listens, page: page, assumed: assumedTs)
+            if !prefetch, generation == self.pageGeneration, self.recentPage == page { self.recent = self.pageRows[page] ?? [] }
+        }
+    }
+
+    /// 落页后预读下一页(只进缓存,`.background` 排在前台请求后面);下一页的 `max_ts` 不知道、或缓存还新鲜时不发。
+    private func prefetchPage(after page: Int, user: String) {
+        let next = page + 1
+        guard next <= recentTotalPages, !pages.isFresh(page: next, now: Date()), case .before = cursor.query(for: next) else { return }
+        refreshCachedPage(next, user: user, prefetch: true)
+    }
+
+    /// 取回的一页记进游标和缓存。第 1 页换了内容时更深的页标成过期(翻回去先照旧显示、背后重取)。
+    private func storePage(_ listens: [ListenBrainzReadAPI.Listen], page: Int, assumed: Int64?) {
+        if let assumed { cursor.assume(page: page, maxTs: assumed) }
+        cursor.record(page: page, listens: listens)
+        pages.store(page: page, rows: visibleRows(listens), at: Date())
+        recentTotalPages = cursor.totalPages(total: lastTotal)
+        if page == 1 { scheduleSnapshotSave() }
+    }
+
+    private func finishPage(_ result: Result<ListenBrainzReadAPI.ListensPage, FetchError>, page: Int, epoch: Int, generation: Int,
+                            cooldown: Date?, assumed: Int64? = nil) {
+        if generation == pageGeneration {
+            pageTask = nil
+            recentPaging = false
+        }
         guard epoch == accountEpoch, debugPreview == nil else { return }
         switch result {
         case .success(let p):
-            if let assumed { cursor.assume(page: page, maxTs: assumed) }
-            cursor.record(page: page, listens: p.listens)
-            recent = visibleRows(p.listens)
-            recentPage = page
-            recentTotalPages = cursor.totalPages(total: lastTotal)
             rateLimitedUntil = nil
-            if page == 1 { pageRows = [:] }
-            pageRows[page] = recent
-            if page == 1 { scheduleSnapshotSave() }
+            storePage(p.listens, page: page, assumed: assumed)
+            guard generation == pageGeneration else { return }
+            recent = pageRows[page] ?? []
+            recentPage = page
+            if let user { prefetchPage(after: page, user: user) }
         case .failure(let e):
             if case .rateLimited = e { rateLimitedUntil = cooldown ?? Date().addingTimeInterval(Self.maxRateWait) }
             logger.notice("listenbrainz: page fetch failed page=\(page, privacy: .public)")
@@ -559,13 +629,15 @@ final class ListenBrainzStatsService: ObservableObject {
 
     /// 汇总的写法族索引换了一版(建成、尾段刷新、别名表换代):「第 N 次」重算。
     func historyIndexChanged() {
+        applyHistoryCounts()
         reconcileTotal()
         recomputeNowPlaying()
         chartsModel.historyChanged()
         objectWillChange.send()
     }
 
-    /// 引擎交上一条收听(回执文件的 `last_listen` 变了):约 10 秒后提前拉一次统计(含尾段)。第一次读到回执只记下,不拉。
+    /// 引擎交上一条收听(回执文件的 `last_listen` 变了):约 10 秒后提前刷新,有展示面在看刷整轮统计(含尾段),
+    /// 没人看时只刷尾段(`submitNudge`)。第一次读到回执只记下,不拉。
     private func receiptsChanged(_ receipts: ListenBrainzReceipts.File?) {
         guard let at = receipts?.lastListen?.submittedAt else { return }
         defer { lastListenSubmittedAt = at }
@@ -574,8 +646,9 @@ final class ListenBrainzStatsService: ObservableObject {
         submitNudgeTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.submitNudgeDelay))
             guard let self, !Task.isCancelled else { return }
-            self.refreshBaseline(force: true)
-            if self.history.ready { self.history.refreshTail(force: true) }
+            let nudge = ListenBrainzReadAPI.submitNudge(surfaceOnScreen: self.anySurfaceOnScreen, historyReady: self.history.ready)
+            if nudge.baseline { self.refreshBaseline(force: true) }
+            if nudge.tail { self.history.refreshTail(force: true) }
         }
     }
 
@@ -790,7 +863,7 @@ final class ListenBrainzStatsService: ObservableObject {
         history.removeListen(ts: ts, artist: row.artist, title: row.title, msid: row.recordingMSID)
         chartsModel.listenDeleted(at: d)
         recent.removeAll { $0.id == row.id }
-        for (page, rows) in pageRows { pageRows[page] = rows.filter { $0.id != row.id } }
+        pages.remove(id: row.id)
         if let o = overview {
             let w = ListenBrainzReadAPI.windowCountsAfterRemoving(ts: ts, today: o.today, week: o.week, now: Date(), calendar: .current)
             overview = ListeningOverview(total: max(0, o.total - 1), today: w.today, week: w.week)
@@ -893,6 +966,10 @@ final class ListenBrainzStatsService: ObservableObject {
             "deleteFailed": deleteFailed,
             "lastDelete": (lastDelete as Any?) ?? NSNull(),
             "recentCount": recent.count,
+            "pageCache": pages.rows.keys.sorted().map { p -> [String: Any] in
+                ["page": p, "rows": pages.rows[p]?.count ?? 0, "fresh": pages.isFresh(page: p, now: Date())]
+            },
+            "surfaceOnScreen": anySurfaceOnScreen,
         ]
         if let until = rateLimitedUntil { out["rateLimitedUntil"] = ISO8601DateFormatter().string(from: until) }
         return out
@@ -928,8 +1005,20 @@ extension ListenBrainzStatsService: ListeningStatsSource {
     }
     var lastSevenDaysIsLowerBound: Bool { sevenDaysFromHistory ? false : weekIsLowerBound }
     private var sevenDaysFromHistory: Bool { history.ready && !history.fullSyncing }
-    func setLocalCoversConsumer(_ id: UUID, onScreen: Bool) {}
-    func surfaceAppeared() { refreshBaseline(force: false) }
+    func setLocalCoversConsumer(_ id: UUID, onScreen: Bool) {
+        if onScreen { recentPanels.insert(id) } else { recentPanels.remove(id) }
+    }
+    func surfaceAppeared() {
+        lastSurfaceAppearedAt = Date()
+        refreshBaseline(force: false)
+    }
+    /// 共用展示面露出后按这么久算还在看(歌词窗口欢迎态每 3 分钟报一次)。
+    static let surfaceLease: TimeInterval = 210
+    /// 有 ListenBrainz 的展示面在屏上:设置 ListenBrainz 页、挂着的最近收听面板,或租期内报过露出的共用展示面。
+    var anySurfaceOnScreen: Bool {
+        !appLinksSurfaces.isEmpty || !recentPanels.isEmpty
+            || lastSurfaceAppearedAt.map { Date().timeIntervalSince($0) < Self.surfaceLease } == true
+    }
     /// `debug/listenbrainz-stats?state=empty` 当作没有收听来画,按天的桶跟着空。
     var dailyCounts: [String: Int] { debugPreview == .empty ? [:] : history.dailyCounts }
     var hasDailyCounts: Bool { history.ready }

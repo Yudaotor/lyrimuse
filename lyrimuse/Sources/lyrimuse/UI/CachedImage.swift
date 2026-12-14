@@ -266,7 +266,10 @@ struct CachedImage<Placeholder: View>: View {
             let status = (resp as? HTTPURLResponse)?.statusCode
             NetworkAuditLog.recordSummarized(service: "image", operation: "image", host: url.host ?? "unknown",
                                    statusCode: status, durationMs: Date().timeIntervalSince(start) * 1000, error: nil)
-            if let image = decode(data, maxPixel: maxPixel) { return .image(image) }
+            if let image = decode(data, maxPixel: maxPixel) {
+                RedirectCacheAlias.store(data: data, response: resp, requested: url, in: URLCache.shared)
+                return .image(image)
+            }
             return .failed(statusCode: status, urlErrorCode: nil)
         } catch {
             NetworkAuditLog.recordSummarized(service: "image", operation: "image", host: url.host ?? "unknown",

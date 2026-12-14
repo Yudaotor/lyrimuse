@@ -244,6 +244,20 @@ final class ListenBrainzChartsModel: ObservableObject {
             for key in Set(localStamps.keys).union(charts.keys) { refreshLocal(key: key, force: restored || localStamps[key] == nil) }
             prefetchServerRowsIfMissing()
         }
+        prewarmCachedImages()
+    }
+
+    /// 缓存装回的榜单首屏、头像、那年今日的图提前解码进内存(同 Last.fm 快照),打开榜单卡时不先画一帧占位。
+    private func prewarmCachedImages() {
+        var urls: [URL] = []
+        for key in charts.keys.sorted() {
+            for e in charts[key]?.prefix(ChartVisibleRows.initial) ?? [] {
+                if let u = e.imageURL { urls.append(u) }
+                if e.detail.isEmpty, let u = avatar(for: e) { urls.append(u) }
+            }
+        }
+        urls += onThisDay?.top.compactMap(\.track.imageURL) ?? []
+        ImageMemoryCache.shared.prewarm(urls)
     }
 
     private func scheduleSave() {
@@ -292,11 +306,13 @@ final class ListenBrainzChartsModel: ObservableObject {
         // 三种榜都先合并再取前几十行,原始行取得比露出的多(同 Last.fm):专辑 / 歌曲榜同一首歌的另一种写法常排在一两百名开外,
         // 取到 ChartMerge.poolLimit;歌手榜交给引擎,取 artistPoolCount。
         let count = kind == .artists ? ListenBrainzStats.artistPoolCount : ChartMerge.poolLimit
+        // 本机口径时服务端那份只补号,排在前台请求后面。
+        let priority: ListenBrainzRateLimiter.Priority = local ? .background : .foreground
         Task { [weak self] in
-            let current = await Self.fetchPages(ep, entity: entity, range: range, upTo: count, limiter: limiter)
+            let current = await Self.fetchPages(ep, entity: entity, range: range, upTo: count, limiter: limiter, priority: priority)
             var previous: Result<ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, ListenBrainzStatsService.FetchError>?
             if !local, case .success(.ready) = current.map(\.outcome), let prev = range.previous {
-                previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: count, limiter: limiter).map(\.outcome)
+                previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: count, limiter: limiter, priority: priority).map(\.outcome)
             }
             await self?.finishChart(key: key, kind: kind, period: period, current: current, previous: previous, epoch: e)
         }
@@ -305,7 +321,8 @@ final class ListenBrainzChartsModel: ObservableObject {
     /// 从 `offset` 起一页页取(一页最多 `ListenBrainzStats.maxCount` 条),取到 `upTo` 条、某页不满或到了总数为止。
     /// `complete` = 这一档取全了。第一页没取到照实返回;后面的页没取到,返回已经到手的、`complete` 为 false。
     nonisolated static func fetchPages(_ ep: ListenBrainzEndpoint, entity: ListenBrainzStats.Entity, range: ListenBrainzStats.Range,
-                                       upTo: Int, offset start: Int = 0, limiter: ListenBrainzRateLimiter) async
+                                       upTo: Int, offset start: Int = 0, limiter: ListenBrainzRateLimiter,
+                                       priority: ListenBrainzRateLimiter.Priority = .foreground) async
         -> Result<(outcome: ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, complete: Bool), ListenBrainzStatsService.FetchError> {
         var rows: [ListenBrainzStats.Row] = []
         var meta: ListenBrainzStats.Meta?
@@ -315,7 +332,7 @@ final class ListenBrainzChartsModel: ObservableObject {
         }
         while offset < upTo {
             let n = min(ListenBrainzStats.maxCount, upTo - offset)
-            switch await fetchChart(ep, entity: entity, range: range, count: n, offset: offset, limiter: limiter) {
+            switch await fetchChart(ep, entity: entity, range: range, count: n, offset: offset, limiter: limiter, priority: priority) {
             case .failure(let error):
                 return partial().map { .success($0) } ?? .failure(error)
             case .success(.computing):
@@ -335,13 +352,14 @@ final class ListenBrainzChartsModel: ObservableObject {
 
     private nonisolated static func fetchChart(_ ep: ListenBrainzEndpoint, entity: ListenBrainzStats.Entity,
                                                range: ListenBrainzStats.Range, count: Int, offset: Int = 0,
-                                               limiter: ListenBrainzRateLimiter) async
+                                               limiter: ListenBrainzRateLimiter,
+                                               priority: ListenBrainzRateLimiter.Priority = .foreground) async
         -> Result<ListenBrainzStats.Outcome<ListenBrainzStats.Chart>, ListenBrainzStatsService.FetchError> {
         var request = URLRequest(url: ListenBrainzStats.chartURL(root: ep.root, user: ep.user, entity: entity, range: range, count: count,
                                                                  offset: offset)
             ?? URL(fileURLWithPath: "/"))
         request.timeoutInterval = 20
-        switch await ListenBrainzStatsService.send(request, operation: "stats-\(entity.rawValue)", limiter: limiter) {
+        switch await ListenBrainzStatsService.send(request, operation: "stats-\(entity.rawValue)", limiter: limiter, priority: priority) {
         case .failure(let e): return .failure(e)
         case .success(let r):
             guard (200..<300).contains(r.status) else { return .failure(.http(r.status)) }
@@ -980,7 +998,7 @@ final class ListenBrainzChartsModel: ObservableObject {
                 var request = URLRequest(url: ListenBrainzStats.artistMapURL(root: ep.root, user: ep.user, range: range)
                     ?? URL(fileURLWithPath: "/"))
                 request.timeoutInterval = 30
-                let result = await ListenBrainzStatsService.send(request, operation: "stats-artist-map", limiter: limiter)
+                let result = await ListenBrainzStatsService.send(request, operation: "stats-artist-map", limiter: limiter, priority: .background)
                 self?.finishRegions(key: key, result: result, epoch: e)
             }
         }

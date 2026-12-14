@@ -243,7 +243,7 @@ func runListenBrainzChartBuildChecks() {
         let charts = code("lyrimuse/Settings/ListenBrainzChartsModel.swift")
         let service = code("lyrimuse/Settings/ListenBrainzStatsService.swift")
         expectEqual(sourceHas(charts, "let count = kind == .artists ? ListenBrainzStats.artistPoolCount : ChartMerge.poolLimit")
-                    && sourceHas(charts, "previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: count, limiter: limiter)")
+                    && sourceHas(charts, "previous = await Self.fetchPages(ep, entity: entity, range: prev, upTo: count, limiter: limiter, priority: priority)")
                     && sourceHas(charts, "ListenBrainzStats.mergedChart(current: pool.current, previous: pool.previous, limit: ChartVisibleRows.fetchLimit, key: key,"),
                     true, "合并: 原始行取到合并池的上限(本期、上一期一样),合并后取前几十行")
         let engine = (try? String(contentsOf: root.deletingLastPathComponent().deletingLastPathComponent()

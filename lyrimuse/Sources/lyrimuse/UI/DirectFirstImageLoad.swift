@@ -69,6 +69,7 @@ enum DirectFirstImageLoad {
             NetworkAuditLog.recordSummarized(service: "image", operation: "image-direct", host: url.host ?? "unknown",
                                    statusCode: status, durationMs: Date().timeIntervalSince(start) * 1000, error: nil)
             guard status == 200, let image = ImageMemoryCache.Variant.original.decode(data) else { return .serverAnswered }
+            RedirectCacheAlias.store(data: data, response: resp, requested: url, in: URLCache.shared)
             return .image(image)
         } catch {
             NetworkAuditLog.recordSummarized(service: "image", operation: "image-direct", host: url.host ?? "unknown",
