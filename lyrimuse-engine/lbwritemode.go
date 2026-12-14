@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	neturl "net/url"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -535,6 +536,22 @@ func lbCreditNamesArtist(credit, artist string) bool {
 	return joined != credit && artistMatches(artist, joined)
 }
 
+// lbMBIDKeys:载荷里 Lyrimuse 自己查来附上的 MusicBrainz 身份(lbMeta 按补扫结论附的 recording_mbid、按 ISRC 或录音查询附的)。
+var lbMBIDKeys = []string{"recording_mbid", "artist_mbids", "release_mbid"}
+
+// withoutLBMBIDs:「原始」档按原样交,去掉载荷里的 MBID(组载荷时按补扫缓存附的,或改成原始之前排进队列的)。不改入参。
+func withoutLBMBIDs(m lbTrackMeta) lbTrackMeta {
+	if !slices.ContainsFunc(lbMBIDKeys, func(k string) bool { _, ok := m.AdditionalInfo[k]; return ok }) {
+		return m
+	}
+	info := maps.Clone(m.AdditionalInfo)
+	for _, k := range lbMBIDKeys {
+		delete(info, k)
+	}
+	m.AdditionalInfo = info
+	return m
+}
+
 // applyLBWriteMode 按当前写法把一条载荷改写成要发出去的样子,只读缓存、不联网(联网由 prefetch 先做)。不改入参:
 // AdditionalInfo 有改动时换成一份拷贝。
 //
@@ -542,7 +559,7 @@ func lbCreditNamesArtist(credit, artist string) bool {
 // 歌名时,查到的录音还得跟改写后的写法对得上(lbLookupPlausible)才附,对不上就一个 MBID 都不附,宁缺不错(12 章决策 165)。
 func applyLBWriteMode(m lbTrackMeta) lbTrackMeta {
 	if !lbAttachesMBIDs() {
-		return m
+		return withoutLBMBIDs(m)
 	}
 	rule := features().ListenBrainzMatch
 	out := m

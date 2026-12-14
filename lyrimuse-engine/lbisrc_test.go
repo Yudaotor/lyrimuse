@@ -41,12 +41,13 @@ func gemMeta() lbTrackMeta {
 
 var gemRecord = mbISRCRecord{Recording: "rec-gem", Recordings: 1, Artists: []string{"art-gem"}}
 
-// 补扫还没轮到的号:提交前现查,唯一命中的录音和它的署名歌手一起带上,结论并进补扫文件,下次不再问。原样写法也补。
+// 补扫还没轮到的号:提交前现查,唯一命中的录音和它的署名歌手一起带上,结论并进补扫文件,下次不再问。智能、自定义档才查
+// (原始档不联网,见 TestLBRawSkipsISRCAndStripsMBIDs)。
 func TestLBSubmitLooksUpISRCRecording(t *testing.T) {
 	calls := withISRCLookup(t, func(context.Context, string) (mbISRCRecord, bool) { return gemRecord, true })
 	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lastfmMatchRaw)
+	withLBWriteMode(t, lastfmMatchSmart)
 	for i := range 2 {
 		if err := cl.submit(context.Background(), "single", 1790000000+int64(i), gemMeta()); err != nil {
 			t.Fatal(err)
@@ -64,6 +65,71 @@ func TestLBSubmitLooksUpISRCRecording(t *testing.T) {
 	}
 }
 
+// 「原始」档按原样交、不联网(12 章决策 165、199):不按 ISRC 现查、不查写法,载荷里已有的 MBID(lbMeta 按补扫结论附的、
+// 改档之前排进队列的)也去掉,isrc 照留;调用方的载荷不改。智能、自定义档照旧现查、附上。
+func TestLBRawSkipsISRCAndStripsMBIDs(t *testing.T) {
+	calls := withISRCLookup(t, func(context.Context, string) (mbISRCRecord, bool) { return gemRecord, true })
+	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
+	cl := newWriteModeClient(t, f)
+	withLBWriteMode(t, lastfmMatchRaw)
+	tagged := gemMeta()
+	tagged.AdditionalInfo["recording_mbid"] = "rec-cached"
+	tagged.AdditionalInfo["artist_mbids"] = []string{"art-cached"}
+	tagged.AdditionalInfo["release_mbid"] = "rel-cached"
+	for i, meta := range []lbTrackMeta{gemMeta(), tagged} {
+		for _, kind := range []string{"playing_now", "single"} {
+			if err := cl.submit(context.Background(), kind, 1790000000+int64(i), meta); err != nil {
+				t.Fatal(err)
+			}
+			got := f.lastSubmit(t).AdditionalInfo
+			for _, k := range lbMBIDKeys {
+				if _, ok := got[k]; ok {
+					t.Fatalf("第 %d 条 %s:原始档不该带 %s:%v", i+1, kind, k, got)
+				}
+			}
+			if got["isrc"] != "HKI111500001" || got["submission_client"] != clientName {
+				t.Fatalf("第 %d 条 %s:isrc 等原有字段照留:%v", i+1, kind, got)
+			}
+		}
+	}
+	if n := calls.Load(); n != 0 {
+		t.Fatalf("原始档不该按 ISRC 现查,问了 %d 次", n)
+	}
+	if n := f.getCount(); n != 0 {
+		t.Fatalf("原始档不该查写法,查了 %d 次", n)
+	}
+	if tagged.AdditionalInfo["recording_mbid"] != "rec-cached" {
+		t.Fatal("不该改调用方的载荷(挂起、待重发队列里存的是原样)")
+	}
+	// 补交(lbImportItem)同一个口子。
+	item := lbImportItem(listenLogLine{UTS: 1790000000, AR: "A", TI: "T"})
+	if info := item["track_metadata"].(lbTrackMeta).AdditionalInfo; info["recording_mbid"] != nil {
+		t.Fatalf("补交也不该带:%v", info)
+	}
+	if got := applyLBWriteMode(tagged).AdditionalInfo; got["recording_mbid"] != nil || got["release_mbid"] != nil || got["artist_mbids"] != nil {
+		t.Fatalf("补交载荷带着 MBID 时也去掉:%v", got)
+	}
+
+	for _, tier := range []struct {
+		name string
+		set  func()
+	}{
+		{"智能", func() { withLBWriteMode(t, lastfmMatchSmart) }},
+		{"自定义", func() { withLBCustom(t, true, true, false) }},
+	} {
+		tier.set()
+		if err := cl.submit(context.Background(), "single", 1790000100, gemMeta()); err != nil {
+			t.Fatal(err)
+		}
+		if got := f.lastSubmit(t).AdditionalInfo; got["recording_mbid"] != "rec-gem" || !reflect.DeepEqual(got["artist_mbids"], []any{"art-gem"}) {
+			t.Fatalf("%s档照旧按 ISRC 附录音:%v", tier.name, got)
+		}
+	}
+	if n := calls.Load(); n != 1 {
+		t.Fatalf("智能档现查一次、结论进补扫文件,自定义档直接用,问了 %d 次", n)
+	}
+}
+
 // 现查慢:提交只等 lbLookupBudget,按原样交;查询接着跑完写进文件,同一首随后的提交带上。
 func TestLBSubmitISRCLookupOutlivesBudget(t *testing.T) {
 	release := make(chan struct{})
@@ -77,7 +143,7 @@ func TestLBSubmitISRCLookupOutlivesBudget(t *testing.T) {
 	})
 	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lastfmMatchRaw)
+	withLBWriteMode(t, lastfmMatchSmart)
 	saved := lbLookupTimeout
 	lbLookupTimeout = 30 * time.Millisecond
 	t.Cleanup(func() { lbLookupTimeout = saved })
@@ -105,7 +171,7 @@ func TestLBSubmitISRCLookupFailureBacksOff(t *testing.T) {
 	calls := withISRCLookup(t, func(context.Context, string) (mbISRCRecord, bool) { return mbISRCRecord{}, false })
 	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lastfmMatchRaw)
+	withLBWriteMode(t, lastfmMatchSmart)
 	if err := cl.submit(context.Background(), "single", 1790000000, gemMeta()); err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +385,7 @@ func TestLBSubmitSkipsISRCLookupWithRecording(t *testing.T) {
 	calls := withISRCLookup(t, func(context.Context, string) (mbISRCRecord, bool) { return gemRecord, true })
 	f := &fakeLBLookup{answer: func(string, string, string) map[string]any { return map[string]any{} }}
 	cl := newWriteModeClient(t, f)
-	withLBWriteMode(t, lastfmMatchRaw)
+	withLBWriteMode(t, lastfmMatchSmart)
 	meta := gemMeta()
 	meta.AdditionalInfo["recording_mbid"] = "rec-known"
 	if err := cl.submit(context.Background(), "single", 1790000000, meta); err != nil {

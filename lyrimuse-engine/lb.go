@@ -303,15 +303,17 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 		}
 	}
 	// 录音身份:带 ISRC 还没有 recording_mbid 的先按 ISRC 现查(lbisrc.go);再按写法(lbwritemode.go)判一次 Last.fm 编目写法、
-	// 查一次 MusicBrainz 录音(限时,查不到按原样)并改写。三步并行查,各自限时。
-	if listenType == "single" || listenType == "playing_now" {
+	// 查一次 MusicBrainz 录音(限时,查不到按原样)并改写。三步并行查,各自限时。「原始」档三步都不做、不联网,
+	// applyLBWriteMode 还会去掉载荷里已有的 MBID(12 章决策 165、199)。
+	if (listenType == "single" || listenType == "playing_now") && lbAttachesMBIDs() {
 		var wg sync.WaitGroup
 		wg.Go(func() { prefetchISRCRecording(ctx, meta) })
 		wg.Go(func() { prefetchLBCatalog(ctx, meta) })
 		c.prefetchLBLookup(ctx, meta)
 		wg.Wait()
-		meta = applyLBWriteMode(withISRCRecording(meta))
+		meta = withISRCRecording(meta)
 	}
+	meta = applyLBWriteMode(meta)
 	body, err := lbSubmitBody(listenType, listenedAt, meta)
 	if err != nil {
 		return "", err
