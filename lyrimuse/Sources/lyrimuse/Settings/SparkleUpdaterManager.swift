@@ -858,7 +858,8 @@ final class SparkleUpdaterManager: ObservableObject {
             if fallbackRetry != nil { return }
             // 出错时 Sparkle 在我们 acknowledge 之后会异步再调一次 dismissUpdateInstallation
             // (SPUUIBasedUpdateDriver._abortUpdateWithError):不拦的话「更新失败」和「重试」刚显示就被
-            // 改回 idle,页面反而说「已是最新版本」。失败态由「重试」或离开这一页(见上面那个函数)收回。
+            // 改回 idle,页面反而说「已是最新版本」。失败态由「重试」、离开这一页(见上面那个函数)或之后哪一轮查成了
+            // (`.notFound` / `.cycleFinished` 里的 `flowAfterCheckResult`)收回。
             if case .failed = flow { return }
             flow = .idle
         case .focusRequested:
@@ -1255,6 +1256,10 @@ final class SparkleUpdaterManager: ObservableObject {
             // 已是最新 / 用户点了「跳过此版本」(Sparkle 之后也不会再提它)/ 已开始安装
             // (马上重启,上面那个分支)——三种情况底栏都不该再喊「有新版本」。
             if availableUpdate != nil { availableUpdate = nil }
+            // 页面停在上一次的「更新失败」时,这一轮没查到新版就先回空闲:下面撤待装项、通知那一步要看到空闲才做。
+            if case .notFound = event {
+                flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: TelemetryUpdateStatus.upToDate)
+            }
             // 后台检查没查到时 Sparkle 不经界面驱动报「已是最新」:先前查到、还没下的那版作废,侧栏、圆点、通知一起收(15 章决策 139)。
             // 重启后内存里没有待装项(查到时发的通知还挂着),也照样撤。
             if case .notFound = event, !holdingReply, flow == .idle {
@@ -1279,6 +1284,8 @@ final class SparkleUpdaterManager: ObservableObject {
                                                            appcastLoaded: appcastLoadedThisCycle)
             recordCheckResult(result)
             scheduleRetry(after: result)
+            // 后台检查、补查查成了:页面上那次检查留下的「更新失败」换成新结果,进行中的状态不动(Core `SoftwareUpdateCheckRules`)。
+            flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: result)
             resetSourceForNextCheck()
             // 「软件更新」页的「上次检查」读的是 Sparkle 那份(lastUpdateCheckDate),不会自己发变化:一轮跑完让页面重读。
             objectWillChange.send()

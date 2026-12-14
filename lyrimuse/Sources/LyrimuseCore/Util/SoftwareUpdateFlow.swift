@@ -43,6 +43,18 @@ public enum SoftwareUpdateCheckRules {
         }
     }
 
+    /// 后台检查、补查有了这些结果时,页面上那次检查留下的「更新失败」让位给新结果。
+    public static let resultsClearingFailure: Set<String> = [TelemetryUpdateStatus.upToDate, TelemetryUpdateStatus.osTooOld,
+                                                             TelemetryUpdateStatus.available]
+
+    /// 一轮检查有了结果(`TelemetryUpdateStatus.checkResult` 的取值;nil = 用户取消)之后页面的进行态:停在「更新失败」、
+    /// 这一轮查成了的回空闲,页面按 `pendingItem` / 上次检查时间显示新结果;又失败了、取消了的不动。只动「更新失败」:
+    /// 正在检查、下载、解包、待装、安装中是用户正在看的进行态,后台那一轮的结果不盖掉它们。见 15 章决策 171。
+    public static func flowAfterCheckResult(current: SoftwareUpdateFlow, result: String?) -> SoftwareUpdateFlow {
+        guard case .failed = current, let result, resultsClearingFailure.contains(result) else { return current }
+        return .idle
+    }
+
     /// 收到 `showUpdateInFocus` 时页面该回到的进行态。flowBeforeCheck = 页面发起、Sparkle 还没开始的那次检查
     /// 之前的进行态(nil = 没有这样一次检查)。
     public static func flowAfterFocusRequest(current: SoftwareUpdateFlow,

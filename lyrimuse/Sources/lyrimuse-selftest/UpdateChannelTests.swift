@@ -184,6 +184,37 @@ func runUpdateChannelTests() {
                     "软件更新页(契约): 收到 showUpdateInFocus 时退回发起前的进行态")
         expectEqual(sourceHas(sourceBody("private func beginPageCheck(", in: sparkle), "flowBeforeCheck = flow"), true,
                     "软件更新页(契约): 发起检查时记下之前的进行态")
+
+        print("\n== 软件更新页:后台检查查成了,页面上的「更新失败」让位 ==")
+        let failed = F.failed(message: "x")
+        let ok = [TelemetryUpdateStatus.upToDate, TelemetryUpdateStatus.osTooOld, TelemetryUpdateStatus.available]
+        expectEqual(ok.map { R.flowAfterCheckResult(current: failed, result: $0) }, [.idle, .idle, .idle],
+                    "失败让位: 已是最新、系统太旧、找到新版都把「更新失败」换成空闲(页面按待装项 / 上次检查时间显示)")
+        let failures = [TelemetryUpdateStatus.errorAppcast, TelemetryUpdateStatus.errorDownload, TelemetryUpdateStatus.errorNetwork,
+                        TelemetryUpdateStatus.errorSignature, TelemetryUpdateStatus.errorInstall, TelemetryUpdateStatus.errorOther]
+        expectEqual(failures.map { R.flowAfterCheckResult(current: failed, result: $0) }, failures.map { _ in failed },
+                    "失败让位: 后台那一轮又失败了,页面照旧显示「更新失败」")
+        expectEqual(R.flowAfterCheckResult(current: failed, result: nil), failed, "失败让位: 用户取消(结果 nil)不动")
+        expectEqual(R.resultsClearingFailure.isSubset(of: Set(TelemetryUpdateStatus.lastCheckResults))
+                        && R.resultsClearingFailure.isDisjoint(with: UpdateSource.retryableResults), true,
+                    "失败让位: 让位的结果都是遥测名单里的取值,跟会排补查的网络失败不重叠")
+        let others: [F] = [.checking, .downloading(received: 1, expected: 2), .extracting(progress: 0.5), .readyToInstall,
+                           .installing(applicationTerminated: false), .idle]
+        let overwritten = others.flatMap { flow in (ok + failures + [nil]).compactMap { result -> String? in
+            R.flowAfterCheckResult(current: flow, result: result) == flow ? nil : "\(flow) <- \(result ?? "nil")"
+        } }
+        expectEqual(overwritten, [], "失败让位: 正在检查、下载、解包、待装、安装中、空闲时,后台哪一种结果都不改页面状态")
+        let bridge = sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: sparkle)
+        let cycle = bridge.components(separatedBy: "case .cycleFinished(").dropFirst().first?
+            .components(separatedBy: "case .appcastLoaded:").first ?? ""
+        expectEqual(sourceHas(cycle, "flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: result) resetSourceForNextCheck()"),
+                    true, "失败让位(契约): 一轮检查结束(含补查)按这一轮的结果收回页面上的「更新失败」")
+        let notFound = bridge.components(separatedBy: "case .notFound, .skipped:").dropFirst().first?
+            .components(separatedBy: "case .cycleFinished(").first ?? ""
+        let clearAt = notFound.range(of: "flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: TelemetryUpdateStatus.upToDate)")
+        let withdrawAt = notFound.range(of: "if case .notFound = event, !holdingReply, flow == .idle {")
+        expectEqual(clearAt != nil && withdrawAt != nil && clearAt!.lowerBound < withdrawAt!.lowerBound, true,
+                    "失败让位(契约): 后台没查到新版时先收回「更新失败」,再按空闲撤掉先前查到、还没下的那版")
     }
 
     // ---- 已下好的更新:自己挑时机装、提醒(UpdateAutoInstall,15 章决策 137)----
