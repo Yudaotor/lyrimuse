@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把一个版本的更新包和 appcast 镜像到 Cloudflare R2(dl.yudaotor.me),给「更新源」的国内镜像用;
+"""把一个版本的更新包和 appcast 镜像到 Cloudflare R2(dl.yudaotor.me),给「更新源」的 Cloudflare 那一档用;
 增量包(.delta)和崩溃符号包只放 R2、不进 GitHub Release,也由它上传;两个 dmg 也传一份,给官网中文页直链下载。
 
 用法:

@@ -1007,7 +1007,7 @@ Erhalte Vorabversionen früher, um neue Funktionen vorab auszuprobieren.
 
 ### Update-Quelle
 
-Lade Updates von GitHub oder einem Mirror in China. Auf „Automatisch“ wird in Festlandchina zuerst der Mirror und anderswo zuerst GitHub verwendet; ist eine Quelle nicht erreichbar, wird die andere geprüft.
+Lade Updates von GitHub oder einem Mirror auf Cloudflare. Auf „Automatisch“ wird in Festlandchina zuerst Cloudflare und anderswo zuerst GitHub verwendet; ist eine Quelle nicht erreichbar, wird die andere geprüft.
 
 - Einstellungen: Softwareupdate › Update-Einstellungen › Update-Quelle
 

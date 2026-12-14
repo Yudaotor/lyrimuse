@@ -193,6 +193,7 @@
 "CV 声优" = "CV voice actor";
 "CV 署名里的团体" = "Unit in the CV credit";
 "Chat ID" = "Chat ID";
+"Cloudflare 上的镜像，适合访问 GitHub 较慢的网络" = "A mirror on Cloudflare, for networks where GitHub is slow";
 "Deezer 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Deezer rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps";
 "Deezer 的搜索接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Deezer’s search API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it";
 "Discord 仅支持将第一行、第二行或「正在收听」后的内容显示在用户名下方。歌名和歌手均不在这些位置时，对应选项不可用" = "Discord can only show the first line, the second line, or what follows “Listening to” under your name. If neither the title nor the artist is in one of those, that option is unavailable";
@@ -1053,7 +1054,6 @@
 "固定在 Dock 上方正中，无法拖动" = "Pinned centered above the Dock; can’t be dragged";
 "固定在菜单栏下方正中，无法拖动" = "Pinned centered below the menu bar; can’t be dragged";
 "固定：所有歌曲使用设定的宽度\n自适应：按每首歌曲的歌词确定宽度，不超过设定宽度" = "Fixed: every song uses the set width\nAdaptive: each song gets its own width from its lyrics, up to the set width";
-"国内镜像" = "China Mirror";
 "图标动画" = "Animate Icon";
 "图标大小" = "Icon Size";
 "图标换成专辑封面" = "Use Artwork as Icon";
@@ -1771,7 +1771,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Hold ⌘ and drag this icon to move it anywhere in the menu bar";
 "按住歌词即可拖动位置" = "Hold the lyrics to reposition";
 "按你写的模板，以纯文本推送" = "Uses your template, sent as plain text";
-"按地区选择，连不上时换另一个" = "Chosen by region; switches to the other if unreachable";
+"按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个" = "Picks Cloudflare or GitHub by region and switches if one can’t be reached";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "No usable result matched the length the player reports, so this one was found without it: it may be another version, or the player’s length may be wrong";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Follows the sound from the player and needs permission to record system audio; only the volume is read, no audio is saved";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Based on your top %1$@ artists, %2$@ of your plays in this period";
@@ -2176,6 +2176,7 @@
 "更新地址上的脚本属于其他来源" = "The script at the update URL belongs to a different source";
 "更新备份" = "Update Backup";
 "更新失败" = "Update failed";
+"更新日志" = "Changelog";
 "更新时间 新→旧" = "Updated Newest→Oldest";
 "更新时间 旧→新" = "Updated Oldest→Newest";
 "更新源" = "Update Source";
@@ -2370,7 +2371,6 @@
 "查看专辑简介" = "View Album Notes";
 "查看和删除导入的歌词" = "View and delete imported lyrics";
 "查看和删除导入的歌词，设置监视文件夹" = "Review and remove imported lyrics, and set a watched folder";
-"查看完整说明" = "Full Release Notes";
 "查看官方文档 →" = "View Official Docs →";
 "查看效果与教程 →" = "Preview & Setup Guide →";
 "查看本次更新…" = "What’s New in This Version…";
@@ -3466,7 +3466,6 @@
 "退出时安装" = "Install on Quit";
 "退出码 %@" = "exit code %@";
 "退出迷你尺寸" = "Exit Mini Size";
-"适合访问 GitHub 较慢的网络" = "For networks where GitHub is slow";
 "选中的候选" = "Selected Candidate";
 "选定之后" = "After Lyrics Are Picked";
 "选择" = "Choose";

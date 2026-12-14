@@ -380,6 +380,15 @@ func runDeepLinkTests() {
                     [.debug(.updateAutoInstall(.notifyAvailable(version: "1.0.0"))),
                      .debug(.updateAutoInstall(.notifyAvailable(version: "1.2.0-beta.1"))), nil, nil, nil],
                     "debug: 发一条「有新版本」通知,版本只认字母数字点和连字符、不空、不超 40 个字符")
+        expectEqual([link("lyrimuse://debug/update-notes?scroll=bottom"), link("lyrimuse://debug/update-notes?scroll=top"),
+                     link("lyrimuse://debug/update-notes?scroll=middle"), link("lyrimuse://debug/update-notes")],
+                    [.debug(.updateNotes(.scroll(toBottom: true))), .debug(.updateNotes(.scroll(toBottom: false))), nil, nil],
+                    "debug: 发版说明滚到底 / 回到顶,别的值和不带参数都不认")
+        expectEqual([link("lyrimuse://debug/update-notes?changelog=1"), link("lyrimuse://debug/update-notes?changelog=1&lang=en"),
+                     link("lyrimuse://debug/update-notes?changelog=1&lang=%20")],
+                    [.debug(.updateNotes(.changelog(language: nil))), .debug(.updateNotes(.changelog(language: "en"))),
+                     .debug(.updateNotes(.changelog(language: nil)))],
+                    "debug: 算「更新日志」地址,lang 可省,空白算没给")
         expectEqual([link("lyrimuse://debug/update-source?set=Mirror"), link("lyrimuse://debug/update-source?fail=github"),
                      link("lyrimuse://debug/update-source?fail=OFF"), link("lyrimuse://debug/update-source?region=cn"),
                      link("lyrimuse://debug/update-source?region=off"), link("lyrimuse://debug/update-source?fail=Both"),
@@ -2372,6 +2381,8 @@ func runDeepLinkTests() {
             .debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.immediate))),
             .debug(.updateAutoInstall(.fakeInstall(.fail))), .debug(.updateAutoInstall(.fakeInstall(.off))),
             .debug(.updateAutoInstall(.notifyAvailable(version: "1.0.0"))),
+            .debug(.updateNotes(.scroll(toBottom: true))), .debug(.updateNotes(.scroll(toBottom: false))),
+            .debug(.updateNotes(.changelog(language: nil))), .debug(.updateNotes(.changelog(language: "en"))),
             .debug(.updateSource(.set(.auto))), .debug(.updateSource(.set(.github))), .debug(.updateSource(.fail([.mirror]))),
             .debug(.updateSource(.fail([]))), .debug(.updateSource(.region("CN"))), .debug(.updateSource(.region(nil))),
             .debug(.updateSource(.fail([.mirror, .github]))), .debug(.updateSource(.failDownload([.github]))),

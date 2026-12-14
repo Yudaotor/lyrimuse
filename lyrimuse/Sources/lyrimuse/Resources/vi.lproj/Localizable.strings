@@ -155,6 +155,7 @@
 "CV 声优" = "Diễn viên lồng tiếng (CV)";
 "CV 署名里的团体" = "Nhóm trong tên CV";
 "Chat ID" = "Chat ID";
+"Cloudflare 上的镜像，适合访问 GitHub 较慢的网络" = "Máy chủ nhân bản trên Cloudflare, dành cho mạng truy cập GitHub chậm";
 "Deezer 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Deezer từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Deezer 的搜索接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API tìm kiếm của Deezer trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "Discord 仅支持将第一行、第二行或「正在收听」后的内容显示在用户名下方。歌名和歌手均不在这些位置时，对应选项不可用" = "Discord chỉ hiện Dòng 1, Dòng 2 hoặc phần sau “Đang nghe” dưới tên người dùng. Nếu cả tên bài hát và nghệ sĩ đều không nằm ở các vị trí này, tùy chọn tương ứng sẽ không dùng được";
@@ -984,7 +985,6 @@
 "固定在 Dock 上方正中，无法拖动" = "Cố định ở giữa, ngay trên Dock; không kéo được";
 "固定在菜单栏下方正中，无法拖动" = "Cố định ở giữa, ngay dưới thanh menu; không kéo được";
 "固定：所有歌曲使用设定的宽度\n自适应：按每首歌曲的歌词确定宽度，不超过设定宽度" = "Cố định: mọi bài hát dùng chiều rộng đã đặt\nThích ứng: chiều rộng theo lời của từng bài, không vượt quá chiều rộng đã đặt";
-"国内镜像" = "Máy chủ nhân bản Trung Quốc";
 "图标动画" = "Hoạt ảnh biểu tượng";
 "图标大小" = "Cỡ biểu tượng";
 "图标换成专辑封面" = "Dùng ảnh bìa làm biểu tượng";
@@ -1673,7 +1673,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Giữ ⌘ và kéo biểu tượng này để di chuyển đến bất kỳ vị trí nào trên thanh menu";
 "按住歌词即可拖动位置" = "Nhấn giữ lời để kéo đến vị trí khác";
 "按你写的模板，以纯文本推送" = "Theo mẫu của bạn, gửi dạng văn bản thuần túy";
-"按地区选择，连不上时换另一个" = "Chọn theo khu vực; chuyển sang nguồn kia nếu không kết nối được";
+"按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个" = "Dùng Cloudflare hoặc GitHub theo khu vực, chuyển sang nguồn kia nếu một nguồn không kết nối được";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Không có kết quả dùng được khớp với thời lượng trình phát báo, nên bản này được tìm mà không xét thời lượng: có thể là phiên bản khác, hoặc thời lượng trình phát báo bị sai";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Nhảy theo âm thanh đang phát từ trình phát, cần cho phép ghi âm thanh hệ thống; chỉ đọc âm lượng, không lưu âm thanh";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Dựa trên %1$@ nghệ sĩ được nghe nhiều nhất, chiếm %2$@ lượt phát trong giai đoạn này";
@@ -2071,6 +2071,7 @@
 "更新地址上的脚本属于其他来源" = "Tập lệnh tại URL cập nhật thuộc về một nguồn khác";
 "更新备份" = "Cập nhật bản sao lưu";
 "更新失败" = "Cập nhật không thành công";
+"更新日志" = "Nhật ký thay đổi";
 "更新时间 新→旧" = "Cập nhật: mới→cũ";
 "更新时间 旧→新" = "Cập nhật: cũ→mới";
 "更新源" = "Nguồn cập nhật";
@@ -2260,7 +2261,6 @@
 "查看专辑简介" = "Xem giới thiệu album";
 "查看和删除导入的歌词" = "Xem và xóa lời đã nhập";
 "查看和删除导入的歌词，设置监视文件夹" = "Xem và xóa lời đã nhập, đặt thư mục theo dõi";
-"查看完整说明" = "Ghi chú phát hành đầy đủ";
 "查看官方文档 →" = "Xem tài liệu chính thức →";
 "查看效果与教程 →" = "Xem trước & hướng dẫn →";
 "查看本次更新…" = "Tính năng mới trong bản này…";
@@ -3342,7 +3342,6 @@
 "退出时安装" = "Cài đặt khi thoát";
 "退出码 %@" = "mã thoát %@";
 "退出迷你尺寸" = "Thoát cỡ Mini";
-"适合访问 GitHub 较慢的网络" = "Dành cho mạng truy cập GitHub chậm";
 "选中的候选" = "Kết quả đã chọn";
 "选定之后" = "Sau khi chọn lời";
 "选择" = "Chọn";

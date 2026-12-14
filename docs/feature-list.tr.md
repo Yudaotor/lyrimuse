@@ -1007,7 +1007,7 @@ Yeni özellikleri önce denemek için yayın öncesi sürümleri erkenden alın.
 
 ### Güncelleme kaynağı
 
-Güncellemeleri GitHub'dan veya Çin'deki bir yansıdan alın. Otomatik modda Çin anakarasında önce yansı, diğer bölgelerde önce GitHub kullanılır; biri erişilemezse diğeri denetlenir.
+Güncellemeleri GitHub'dan veya Cloudflare'deki bir yansıdan alın. Otomatik modda Çin anakarasında önce Cloudflare, diğer bölgelerde önce GitHub kullanılır; biri erişilemezse diğeri denetlenir.
 
 - Ayarlar: Yazılım Güncelleme › Güncelleme Ayarları › Güncelleme Kaynağı
 

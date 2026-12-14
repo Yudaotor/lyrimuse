@@ -57,6 +57,15 @@ public enum FeedbackLinks {
         URL(string: websiteURL(language: language).absoluteString + "features/")!
     }
 
+    /// 「软件更新」页发版说明卡右上角的「更新日志」:落地页 changelog/ 按界面语言开那一份,跟官网同一张语言表。
+    /// 正式版(只有数字和点)带 `#v<版本>` 锚点跳到那一节;测试版不在落地页上,只开页面顶部。
+    public static func changelogURL(language: String, version: String) -> URL {
+        let base = websiteURL(language: language).absoluteString + "changelog/"
+        let isRelease = !version.isEmpty && version.allSatisfy { $0.isASCII && ($0.isNumber || $0 == ".") }
+            && !version.hasPrefix(".") && !version.hasSuffix(".")
+        return URL(string: base + (isRelease ? "#v" + version : ""))!
+    }
+
     /// 「关于」页的「官网」:落地页按界面语言开那一份,认不出的语言开英文。日、韩、西、法、德、意、葡、越、俄、乌、泰、土、印地十三种页面跟带这几种界面语言的版本同一次
     /// 上线(落地页源文件的 `langs.LIVE`),用这几种界面的人拿到的版本里官网一定已经有对应那一页。
     public static func websiteURL(language: String) -> URL {

@@ -193,6 +193,7 @@
 "CV 声优" = "CV-Synchronsprecher";
 "CV 署名里的团体" = "Gruppe in der CV-Nennung";
 "Chat ID" = "Chat-ID";
+"Cloudflare 上的镜像，适合访问 GitHub 较慢的网络" = "Mirror auf Cloudflare für Netzwerke, in denen GitHub langsam ist";
 "Deezer 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Deezer hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist";
 "Deezer 的搜索接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Die Such-API von Deezer hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist";
 "Discord 仅支持将第一行、第二行或「正在收听」后的内容显示在用户名下方。歌名和歌手均不在这些位置时，对应选项不可用" = "Discord kann nur die erste Zeile, die zweite Zeile oder den Text nach „Hört“ unter deinem Namen zeigen. Steht weder Titel noch Künstler an einer dieser Stellen, ist die Option nicht verfügbar";
@@ -1053,7 +1054,6 @@
 "固定在 Dock 上方正中，无法拖动" = "Zentriert über dem Dock fixiert; nicht verschiebbar";
 "固定在菜单栏下方正中，无法拖动" = "Zentriert unter der Menüleiste fixiert; nicht verschiebbar";
 "固定：所有歌曲使用设定的宽度\n自适应：按每首歌曲的歌词确定宽度，不超过设定宽度" = "Fest: Alle Titel nutzen die eingestellte Breite\nAdaptiv: Jeder Titel erhält eine eigene Breite nach seinem Liedtext, höchstens die eingestellte";
-"国内镜像" = "China-Mirror";
 "图标动画" = "Symbol animieren";
 "图标大小" = "Symbolgröße";
 "图标换成专辑封面" = "Cover als Symbol";
@@ -1771,7 +1771,7 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Halte ⌘ gedrückt und ziehe dieses Symbol an eine beliebige Stelle in der Menüleiste";
 "按住歌词即可拖动位置" = "Text gedrückt halten, um ihn zu verschieben";
 "按你写的模板，以纯文本推送" = "Nutzt deine Vorlage, als reiner Text gesendet";
-"按地区选择，连不上时换另一个" = "Nach Region gewählt; wechselt bei Nichterreichbarkeit zur anderen";
+"按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个" = "Nutzt je nach Region Cloudflare oder GitHub und wechselt, wenn eine Quelle nicht erreichbar ist";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Zur vom Player gemeldeten Länge gab es keinen brauchbaren Treffer, dieser wurde ohne Länge gefunden: vielleicht eine andere Version, oder die Länge des Players stimmt nicht";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Folgt dem Ton des Players und braucht die Erlaubnis, Systemaudio aufzunehmen; gelesen wird nur die Lautstärke, kein Ton wird gespeichert";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Basierend auf deinen Top-%1$@-Künstlern, %2$@ deiner Wiedergaben in diesem Zeitraum";
@@ -2176,6 +2176,7 @@
 "更新地址上的脚本属于其他来源" = "Das Skript unter der Update-URL gehört zu einer anderen Quelle";
 "更新备份" = "Backup aktualisieren";
 "更新失败" = "Update fehlgeschlagen";
+"更新日志" = "Versionshinweise";
 "更新时间 新→旧" = "Aktualisiert neu→alt";
 "更新时间 旧→新" = "Aktualisiert alt→neu";
 "更新源" = "Update-Quelle";
@@ -2370,7 +2371,6 @@
 "查看专辑简介" = "Albumnotizen ansehen";
 "查看和删除导入的歌词" = "Importierte Liedtexte ansehen und löschen";
 "查看和删除导入的歌词，设置监视文件夹" = "Importierte Liedtexte ansehen und entfernen, überwachten Ordner festlegen";
-"查看完整说明" = "Alle Versionshinweise";
 "查看官方文档 →" = "Offizielle Doku ansehen →";
 "查看效果与教程 →" = "Vorschau & Anleitung →";
 "查看本次更新…" = "Neu in dieser Version …";
@@ -3466,7 +3466,6 @@
 "退出时安装" = "Beim Beenden installieren";
 "退出码 %@" = "Exit-Code %@";
 "退出迷你尺寸" = "Mini beenden";
-"适合访问 GitHub 较慢的网络" = "Für Netzwerke, in denen GitHub langsam ist";
 "选中的候选" = "Ausgewählter Treffer";
 "选定之后" = "Nach der Auswahl";
 "选择" = "Auswählen";

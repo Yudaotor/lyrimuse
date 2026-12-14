@@ -1007,7 +1007,7 @@ Nhận sớm các bản phát hành trước để dùng thử tính năng mới
 
 ### Nguồn cập nhật
 
-Nhận bản cập nhật từ GitHub hoặc máy chủ nhân bản tại Trung Quốc. Ở chế độ Tự động, Trung Quốc đại lục ưu tiên máy chủ nhân bản, các khu vực khác ưu tiên GitHub; nếu một bên không kết nối được thì kiểm tra bên còn lại.
+Nhận bản cập nhật từ GitHub hoặc máy chủ nhân bản trên Cloudflare. Ở chế độ Tự động, Trung Quốc đại lục ưu tiên Cloudflare, các khu vực khác ưu tiên GitHub; nếu một bên không kết nối được thì kiểm tra bên còn lại.
 
 - Cài đặt: Cập nhật phần mềm › Cài đặt cập nhật › Nguồn cập nhật
 

@@ -1007,7 +1007,7 @@ Get prerelease versions early to try new features first.
 
 ### Update source
 
-Get updates from GitHub or a mirror in China. On Automatic, the mirror is tried first in mainland China and GitHub elsewhere, and if one can't be reached the other is checked.
+Get updates from GitHub or from a mirror on Cloudflare. On Automatic, Cloudflare is tried first in mainland China and GitHub elsewhere, and if one can't be reached the other is checked.
 
 - Settings: Software Update › Update Settings › Update Source
 

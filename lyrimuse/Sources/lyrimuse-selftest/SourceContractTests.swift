@@ -3836,6 +3836,14 @@ func runSourceContractSurfaceTests() {
                      "https://yudaotor.github.io/lyrimuse/fr/", "https://yudaotor.github.io/lyrimuse/de/", "https://yudaotor.github.io/lyrimuse/it/",
                      "https://yudaotor.github.io/lyrimuse/pt-BR/", "https://yudaotor.github.io/lyrimuse/vi/", "https://yudaotor.github.io/lyrimuse/ru/", "https://yudaotor.github.io/lyrimuse/uk/", "https://yudaotor.github.io/lyrimuse/th/", "https://yudaotor.github.io/lyrimuse/tr/", "https://yudaotor.github.io/lyrimuse/hi/", "https://yudaotor.github.io/lyrimuse/"],
                     "反馈链接: 官网按界面语言开落地页对应的那一份,认不出的语言开英文")
+        let changelogDirs = ["", "zh/", "zh-Hant/", "ja/", "ko/", "es/", "fr/", "de/", "it/", "pt-BR/", "vi/", "ru/", "uk/", "th/", "tr/", "hi/", ""]
+        expectEqual(["en", "zh-hans", "zh-hant", "ja", "ko", "es", "fr", "de", "it", "pt-br", "vi", "ru", "uk", "th", "tr", "hi", "pl"].map {
+                        FeedbackLinks.changelogURL(language: $0, version: "1.15.1").absoluteString },
+                    changelogDirs.map { "https://yudaotor.github.io/lyrimuse/\($0)changelog/#v1.15.1" },
+                    "反馈链接: 更新日志按界面语言开落地页那一份、带这一版的锚点,认不出的语言开英文")
+        expectEqual(["1.16.0-beta.1", "", "1.15.", "dev"].map { FeedbackLinks.changelogURL(language: "de", version: $0).absoluteString },
+                    Array(repeating: "https://yudaotor.github.io/lyrimuse/de/changelog/", count: 4),
+                    "反馈链接: 测试版、空版本、不像版本号的不带锚点,只开页面顶部")
         // 捐赠页认得的语言代码(Yudaotor/donate 的 index.html 字典键),每种界面语言都要落到其中一个、互不相同。
         let donatePageCodes: Set<String> = ["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "fr", "de", "it", "pt-BR", "vi", "ru",
                                             "uk", "th", "tr", "hi"]
@@ -6169,20 +6177,20 @@ func runSourceContractSettingsTests() {
         expectEqual(yml.contains("<sparkle:channel>beta</sparkle:channel>"), true, "发布链路: 预发布 item 带 beta channel")
         expectEqual(yml.contains("scripts/build-version.sh"), true, "发布链路: tag 形态与构建号走同一份脚本")
         expectEqual(yml.contains("check_appcast.py appcast.xml --tag"), true, "发布链路: appcast 自检带 tag / 版本 / 预发布参数")
-        // 国内镜像(15 章决策 167):Release 公开之后才同步、失败不拦发布但要报出来;脚本里的公开地址跟 App 读的同一个前缀
+        // R2 镜像(15 章决策 167):Release 公开之后才同步、失败不拦发布但要报出来;脚本里的公开地址跟 App 读的同一个前缀
         let mirrorScript = read(".github/scripts/mirror_to_r2.py")
         let mirrorAt = yml.range(of: "- name: Mirror to R2")?.lowerBound
         let verifiedAt = yml.range(of: "- name: Verify published download URLs")?.lowerBound
-        expectEqual(mirrorAt != nil && verifiedAt != nil && verifiedAt! < mirrorAt!, true, "国内镜像: 同步步排在公开下载地址校验之后")
-        expectEqual(yml.contains("python3 .github/scripts/mirror_to_r2.py --tag"), true, "国内镜像: release.yml 调 mirror_to_r2.py")
+        expectEqual(mirrorAt != nil && verifiedAt != nil && verifiedAt! < mirrorAt!, true, "R2 镜像: 同步步排在公开下载地址校验之后")
+        expectEqual(yml.contains("python3 .github/scripts/mirror_to_r2.py --tag"), true, "R2 镜像: release.yml 调 mirror_to_r2.py")
         if let m = mirrorAt {
             let tail = String(yml[m...].prefix(1600))
-            expectEqual(tail.contains("continue-on-error: true"), true, "国内镜像: 同步失败不拦发布")
+            expectEqual(tail.contains("continue-on-error: true"), true, "R2 镜像: 同步失败不拦发布")
             expectEqual(tail.contains("steps.mirror.outcome == 'failure'") && tail.contains("::error"), true,
-                        "国内镜像: 同步失败打 error 注解")
+                        "R2 镜像: 同步失败打 error 注解")
         }
         expectEqual(mirrorScript.contains("PUBLIC_BASE = \"\(UpdateSource.mirrorBase)\""), true,
-                    "国内镜像: 脚本写进 appcast 的地址前缀 = App 读的 UpdateSource.mirrorBase")
+                    "R2 镜像: 脚本写进 appcast 的地址前缀 = App 读的 UpdateSource.mirrorBase")
         expectEqual(mirrorScript.contains("(f\"{PREFIX}/symbols/{os.path.basename(p)}\", p)")
                     && mirrorScript.contains("keys = s3.list_keys(f\"{PREFIX}/v\")"), true,
                     "R2 独有: 符号包放 symbols/,不在 --keep 清理的 v* 目录里")
@@ -6191,7 +6199,7 @@ func runSourceContractSettingsTests() {
                     && mirrorScript.contains("targets.append(\"beta\")")
                     && UpdateSource.mirrorAppcastURL(beta: false).absoluteString == UpdateSource.mirrorBase + "/latest/appcast.xml"
                     && UpdateSource.mirrorAppcastURL(beta: true).absoluteString == UpdateSource.mirrorBase + "/beta/appcast.xml", true,
-                    "国内镜像: 脚本写的 latest/ beta/ 两份 appcast 路径跟 App 读的一致")
+                    "R2 镜像: 脚本写的 latest/ beta/ 两份 appcast 路径跟 App 读的一致")
         let buildSh = read("lyrimuse/build.sh")
         expectEqual(buildSh.contains("scripts/build-version.sh"), true, "发布链路: build.sh 的 CFBundleVersion 走同一份脚本")
         expectEqual(sourceHas(buildSh, "<key>CFBundleVersion</key>\n    <string>${BUILD_VERSION}</string>"), true,

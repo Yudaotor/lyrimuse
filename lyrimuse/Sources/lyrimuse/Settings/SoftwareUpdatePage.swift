@@ -1,11 +1,14 @@
 import AppKit
 import LyrimuseCore
+import os
 import SwiftUI
+
+private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "updates")
 
 /// 设置 → 「软件更新」页(仿系统设置「软件更新」那页,见 14 章决策 #25、78)。
 ///
 /// 从上到下:状态卡(App 图标 + 「Lyrimuse 1.11.0」+ 当前版本 / 大小 / 日期,或检查 / 下载 / 解包进度,或
-/// 「已是最新版本 · 上次检查」+ 右侧动作);有新版本时一张发版说明卡(超过约六行折起,底下「查看完整说明」去发布页),
+/// 「已是最新版本 · 上次检查」+ 右侧动作);有新版本时一张发版说明卡(说明在卡里滚动、全部看得到,右上角「更新日志」去落地页),
 /// 没有时一行「本版更新内容」;最后「更新设置」卡(自动检查 / 自动下载并安装 / 测试版更新)。
 /// 数据与动作全在 `SparkleUpdaterManager`(`flow` 状态机 + `pendingItem`),这里只画。
 ///
@@ -20,8 +23,13 @@ struct SoftwareUpdatePage: View {
     private var appName: String { LyrimuseIdentity.displayName }
     private var currentVersion: String { SparkleUpdaterManager.appVersionString }
 
-    /// 发版说明折起时的高度,约六行 13pt。
-    private static let notesCollapsedHeight: CGFloat = 132
+    /// 发版说明那一块最多这么高(约十五行 13pt),更长的在块里滚动。
+    private static let notesMaxHeight: CGFloat = 240
+
+    /// 卡片右上角「更新日志」打开的地址:落地页 changelog/ 按界面语言选那一份,正式版带这一版的锚点。
+    static func changelogURL(version: String, language: String = L10n.current) -> URL {
+        FeedbackLinks.changelogURL(language: language, version: version)
+    }
 
     var body: some View {
         // 窗口副标题已经写着「软件更新」,页内不再画大标题(跟「歌词显示」页同一个理由)。
@@ -205,32 +213,36 @@ struct SoftwareUpdatePage: View {
 
     // MARK: 发版说明
 
-    /// 新版本的发版说明。超过约六行就折起(底部渐隐),「查看完整说明」去这一版的发布页;appcast 没带说明时只剩这个链接。
+    /// 新版本的发版说明,全部放进卡里、超过 `notesMaxHeight` 就在块里滚动;卡头右侧「更新日志」去落地页(14 章决策 328)。
+    /// appcast 没带说明时卡里只有卡头。
     private func notesCard(_ item: SoftwareUpdateItem) -> some View {
         SettingsCard(cornerRadius: 18) {
-            SettingsCardHeader(title: String(format: L10n.t("%@ 更新内容"), item.version))
+            SettingsCardHeader(title: String(format: L10n.t("%@ 更新内容"), item.version)) {
+                changelogLink(version: item.version)
+            }
             if let notes = item.notesHTML, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                ReleaseNotesView(source: notes, plainText: item.notesArePlainText,
-                                 collapsedHeight: Self.notesCollapsedHeight)
-                    .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-                    .padding(.top, 2)
+                ReleaseNotesView(source: notes, plainText: item.notesArePlainText, maxHeight: Self.notesMaxHeight)
+                    .padding(.bottom, 12)
             }
-            Button {
-                NSWorkspace.shared.open(item.releaseURL)
-            } label: {
-                HStack(spacing: 3) {
-                    Text(L10n.t("查看完整说明"))
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 10, weight: .semibold))
-                }
-            }
-            .buttonStyle(.link)
-            .font(.system(size: 12))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-            .padding(.top, 8)
-            .padding(.bottom, 12)
         }
+    }
+
+    private func changelogLink(version: String) -> some View {
+        Button {
+            let url = Self.changelogURL(version: version)
+            SoftwareUpdateNotesDebug.lastChangelogURL = url.absoluteString
+            logger.notice("opening changelog \(url.absoluteString, privacy: .public)")
+            NSWorkspace.shared.open(url)
+        } label: {
+            HStack(spacing: 3) {
+                Text(L10n.t("更新日志"))
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 10, weight: .semibold))
+            }
+        }
+        .buttonStyle(.link)
+        .font(.system(size: 12))
+        .fixedSize()
     }
 
     /// 没有新版本时的一行:去当前这一版的发布页,装完新版后回头看改了什么。
@@ -299,15 +311,16 @@ struct SoftwareUpdatePage: View {
     static func updateSourceLabel(_ value: UpdateSource.Preference) -> String {
         switch value {
         case .auto: return L10n.t("自动")
-        case .mirror: return L10n.t("国内镜像")
+        // 跟 GitHub 一样写服务商名,各语言都不翻;偏好、遥测、日志里仍叫 mirror(15 章决策 177)。
+        case .mirror: return "Cloudflare"
         case .github: return "GitHub"
         }
     }
 
     static func updateSourceSubtitle(_ value: UpdateSource.Preference) -> String {
         switch value {
-        case .auto: return L10n.t("按地区选择，连不上时换另一个")
-        case .mirror: return L10n.t("适合访问 GitHub 较慢的网络")
+        case .auto: return L10n.t("按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个")
+        case .mirror: return L10n.t("Cloudflare 上的镜像，适合访问 GitHub 较慢的网络")
         case .github: return L10n.t("直接从 GitHub 获取更新")
         }
     }
@@ -342,20 +355,52 @@ struct SoftwareUpdatePage: View {
 /// secondaryLabelColor、标题与加粗用 labelColor(系统「设置 → 软件更新」那块说明就是这个层次:说明文字
 /// 比标题浅一档;HTML 默认的黑字则在深色模式下直接看不见)、链接保留。段落样式(列表缩进 / 段距)SwiftUI Text 不认,
 /// 列表项靠转换时生成的「•⇥」字符仍能看出层次。转换只能在主线程做,结果按原文缓存,同一份说明只解一次。
+///
+/// 高度跟着内容走,最多 `maxHeight`,超出的在这一块里滚动(滚动条贴着卡片右边)。不截断、不渐隐。
 private struct ReleaseNotesView: View {
     let source: String
     let plainText: Bool
-    /// 给了就最多这么高,超出的部分底部渐隐;nil = 全部展开。
-    var collapsedHeight: CGFloat?
+    let maxHeight: CGFloat
     @State private var rendered: AttributedString?
-    @State private var naturalHeight: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
 
-    private var overflows: Bool {
-        guard let collapsedHeight else { return false }
-        return naturalHeight > collapsedHeight + 1
-    }
+    private static let topID = "release-notes-top"
+    private static let bottomID = "release-notes-bottom"
+
+    private var scrolls: Bool { contentHeight > maxHeight + 1 }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 0).id(Self.topID)
+                    notesText
+                        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+                        .padding(.top, 2)
+                    Color.clear.frame(height: 0).id(Self.bottomID)
+                }
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height in
+                    contentHeight = height
+                    SoftwareUpdateNotesDebug.contentHeight = height
+                }
+            }
+            .frame(height: min(max(contentHeight, 1), maxHeight))
+            .scrollIndicators(scrolls ? .automatic : .never)
+            .scrollDisabled(!scrolls)
+            .modifier(ReleaseNotesScrollProbe())
+            .onReceive(NotificationCenter.default.publisher(for: SoftwareUpdateNotesDebug.scrollNotification)) { note in
+                let toBottom = (note.object as? Bool) ?? true
+                proxy.scrollTo(toBottom ? Self.bottomID : Self.topID, anchor: toBottom ? .bottom : .top)
+            }
+        }
+        .onAppear { SoftwareUpdateNotesDebug.maxHeight = maxHeight }
+        .task(id: source) {
+            guard !plainText else { return }
+            rendered = ReleaseNotesRenderer.render(html: source)
+        }
+    }
+
+    private var notesText: some View {
         Group {
             if plainText {
                 Text(source)
@@ -369,19 +414,42 @@ private struct ReleaseNotesView: View {
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { naturalHeight = $0 }
-        .frame(maxHeight: collapsedHeight, alignment: .top)
-        .clipped()
-        .mask {
-            LinearGradient(stops: [.init(color: .black, location: 0),
-                                   .init(color: .black, location: overflows ? 0.7 : 1),
-                                   .init(color: overflows ? .clear : .black, location: 1)],
-                           startPoint: .top, endPoint: .bottom)
+    }
+}
+
+/// 把发版说明那一块滚到哪儿了交给 `debug/state` 的 `updateNotes`。`onScrollGeometryChange` 要 macOS 15,旧系统只报内容高度。
+private struct ReleaseNotesScrollProbe: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.onScrollGeometryChange(for: [CGFloat].self) { geometry in
+                [geometry.contentOffset.y, geometry.containerSize.height, geometry.contentSize.height]
+            } action: { _, value in
+                SoftwareUpdateNotesDebug.offset = value[0]
+                SoftwareUpdateNotesDebug.visibleHeight = value[1]
+            }
+        } else {
+            content
         }
-        .task(id: source) {
-            guard !plainText else { return }
-            rendered = ReleaseNotesRenderer.render(html: source)
-        }
+    }
+}
+
+/// `debug/update-notes` 与 `debug/state` 的 `updateNotes` 一节:发版说明块的高度、滚到哪儿、「更新日志」上次算出的地址。
+@MainActor
+enum SoftwareUpdateNotesDebug {
+    static let scrollNotification = Notification.Name("lyrimuse.debug.updateNotesScroll")
+    static var contentHeight: CGFloat = 0
+    static var maxHeight: CGFloat = 0
+    static var offset: CGFloat?
+    static var visibleHeight: CGFloat?
+    static var lastChangelogURL: String?
+
+    static var state: [String: Any] {
+        ["contentHeight": Double(contentHeight), "maxHeight": Double(maxHeight),
+         "scrollable": contentHeight > maxHeight + 1,
+         "offset": offset.map { Double($0) } as Any? ?? NSNull(),
+         "visibleHeight": visibleHeight.map { Double($0) } as Any? ?? NSNull(),
+         "atBottom": offset.flatMap { y in visibleHeight.map { y + $0 >= contentHeight - 1 } } as Any? ?? NSNull(),
+         "lastChangelogURL": lastChangelogURL as Any? ?? NSNull()]
     }
 }
 

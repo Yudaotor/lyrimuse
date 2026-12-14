@@ -1007,7 +1007,7 @@ Recevez les préversions en avance pour essayer les nouveautés avant tout le mo
 
 ### Source des mises à jour
 
-Récupérez les mises à jour sur GitHub ou sur un miroir en Chine. En mode Automatique, le miroir est essayé en premier en Chine continentale et GitHub ailleurs ; si l'un est injoignable, l'autre est consulté.
+Récupérez les mises à jour sur GitHub ou sur un miroir hébergé chez Cloudflare. En mode Automatique, Cloudflare est essayé en premier en Chine continentale et GitHub ailleurs ; si l'un est injoignable, l'autre est consulté.
 
 - Réglages : Mise à jour du logiciel › Réglages de mise à jour › Source des mises à jour
 

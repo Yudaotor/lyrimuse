@@ -41,6 +41,7 @@ import LyrimuseCoreLyrics
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
 ///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 开关测试版(写真偏好)/ 让某个源的 appcast 或更新包取不到 /
 ///                                   让 appcast 一直连不上 / 当作在某个地区 / 补查间隔 / 把已装版本当成旧版(见 `UpdateSourceDebug`)
+///     debug/update-notes?scroll=bottom   「软件更新」页的发版说明:滚到底 / 回到顶,或算出「更新日志」要开的地址(见 `UpdateNotesDebug`)
 ///
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
 /// `background=1`:窗口摆出来,但不激活 App、不抢键盘焦点(`wantsBackground(_:)`)。窗口仍在用户屏幕上。
@@ -120,6 +121,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case glassRow = "glass-row"
         case glassListRow = "glass-list-row"
         case glassIcon = "glass-icon"
+    }
+
+    /// `debug/update-notes` 的几种动作:「软件更新」页的发版说明卡(14 章决策 328)。
+    public enum UpdateNotesDebug: Equatable, Sendable {
+        /// `scroll=bottom|top`:说明那一块滚到底 / 回到顶。页面要开着、卡片要在(有新版本或预览钩子)。
+        case scroll(toBottom: Bool)
+        /// `changelog=1[&lang=<界面语言>]`:算出卡片右上角「更新日志」会打开的地址,写进日志和 `debug/state`,不真的打开;
+        /// 带 lang 按那种界面语言算(取值同 `L10n.current`),不带按当前界面语言。卡片显示的版本没有时用已装版本。
+        case changelog(language: String?)
     }
 
     /// `debug/update-source` 的几种动作(15 章决策 167、168)。
@@ -646,6 +656,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case updateAutoInstall(UpdateAutoInstallDebug)
         /// 更新源(`debug/update-source`),一条链接做一件事,见 `UpdateSourceDebug`。
         case updateSource(UpdateSourceDebug)
+        /// 「软件更新」页的发版说明卡(`debug/update-notes`),见 `UpdateNotesDebug`。
+        case updateNotes(UpdateNotesDebug)
         /// 悬浮歌词、菜单栏的「无歌词时显示歌名」,跟设置页走同两个设置(`debug/no-lyrics-title?overlay=0|1&menubar=0|1`,
         /// 至少带一个)。
         case noLyricsTitle(overlay: Bool?, menuBar: Bool?)
@@ -1751,6 +1763,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                       raw.unicodeScalars.allSatisfy({ $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "." || $0 == "-") })
                 else { return nil }
                 self = .debug(.updateAutoInstall(.notifyAvailable(version: raw)))
+            } else {
+                return nil
+            }
+        case ("debug", "/update-notes"):
+            if let raw = value("scroll")?.lowercased() {
+                guard raw == "bottom" || raw == "top" else { return nil }
+                self = .debug(.updateNotes(.scroll(toBottom: raw == "bottom")))
+            } else if value("changelog").flatMap(Self.parseBool) == true {
+                let language = value("lang")?.trimmingCharacters(in: .whitespaces) ?? ""
+                self = .debug(.updateNotes(.changelog(language: language.isEmpty ? nil : language)))
             } else {
                 return nil
             }
@@ -2939,6 +2961,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 case .cancel: components.queryItems = [URLQueryItem(name: "cancel", value: "1")]
                 case let .fakeInstall(fake): components.queryItems = [URLQueryItem(name: "fake-install", value: fake.rawValue)]
                 case let .notifyAvailable(version): components.queryItems = [URLQueryItem(name: "notify-available", value: version)]
+                }
+            case let .updateNotes(action):
+                components.path = "/update-notes"
+                switch action {
+                case let .scroll(toBottom):
+                    components.queryItems = [URLQueryItem(name: "scroll", value: toBottom ? "bottom" : "top")]
+                case let .changelog(language):
+                    components.queryItems = [URLQueryItem(name: "changelog", value: "1")]
+                        + (language.map { [URLQueryItem(name: "lang", value: $0)] } ?? [])
                 }
             case let .updateSource(action):
                 components.path = "/update-source"

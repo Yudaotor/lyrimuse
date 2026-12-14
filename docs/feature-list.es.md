@@ -1007,7 +1007,7 @@ Recibe antes las versiones preliminares para probar las novedades primero.
 
 ### Origen de actualizaciones
 
-Obtén las actualizaciones de GitHub o de una réplica en China. En Automático, en China continental se prueba primero la réplica y en otras regiones GitHub; si uno no responde, se consulta el otro.
+Obtén las actualizaciones de GitHub o de una réplica en Cloudflare. En Automático, en China continental se prueba primero Cloudflare y en otras regiones GitHub; si uno no responde, se consulta el otro.
 
 - Ajustes: Actualización de software › Ajustes de actualización › Origen de actualizaciones
 

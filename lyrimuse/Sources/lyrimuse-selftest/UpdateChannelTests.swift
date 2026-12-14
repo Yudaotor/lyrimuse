@@ -139,6 +139,9 @@ func runUpdateChannelTests() {
         expectEqual(page.contains("if let hit = cache.first(where: { $0.html == html }) { return hit.rendered }")
                     && page.contains("private static func parse(html: String) -> AttributedString?"), true,
                     "发版说明(契约): 同一份 HTML 只在主线程上解一次")
+        expectEqual(!page.contains("notesCollapsedHeight") && !page.contains("LinearGradient")
+                    && page.contains("ScrollView(.vertical)") && page.contains("changelogLink(version: item.version)"), true,
+                    "发版说明(契约): 不截断不渐隐、在卡里滚动看全,卡头右侧是「更新日志」")
     }
 
     // ---- 「软件更新」页发起检查:会话正给用户看着时 Sparkle 只回 showUpdateInFocus ----

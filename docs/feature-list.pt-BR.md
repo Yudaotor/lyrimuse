@@ -1007,7 +1007,7 @@ Receba as versões de pré-lançamento antes para experimentar as novidades prim
 
 ### Origem das atualizações
 
-Receba atualizações do GitHub ou de um espelho na China. No modo Automático, a China continental usa primeiro o espelho e as demais regiões o GitHub; se um não responder, o outro é consultado.
+Receba atualizações do GitHub ou de um espelho no Cloudflare. No modo Automático, a China continental usa primeiro o Cloudflare e as demais regiões o GitHub; se um não responder, o outro é consultado.
 
 - Ajustes: Atualização de software › Ajustes de atualização › Origem das atualizações
 

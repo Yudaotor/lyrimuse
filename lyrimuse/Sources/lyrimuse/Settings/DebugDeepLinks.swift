@@ -661,6 +661,15 @@ enum DebugDeepLinks {
             SparkleUpdaterManager.shared.debugAutoInstall(action)
         case let .updateSource(action):
             SparkleUpdaterManager.shared.debugUpdateSource(action)
+        case let .updateNotes(.scroll(toBottom)):
+            NotificationCenter.default.post(name: SoftwareUpdateNotesDebug.scrollNotification, object: toBottom)
+            logger.notice("debug update notes scroll \(toBottom ? "bottom" : "top", privacy: .public)")
+        case let .updateNotes(.changelog(language)):
+            let updater = SparkleUpdaterManager.shared
+            let version = updater.shownItem?.version ?? SparkleUpdaterManager.appVersionString
+            let url = SoftwareUpdatePage.changelogURL(version: version, language: language ?? L10n.current)
+            SoftwareUpdateNotesDebug.lastChangelogURL = url.absoluteString
+            logger.notice("debug update notes changelog \(language ?? L10n.current, privacy: .public) \(url.absoluteString, privacy: .public)")
         case let .scrobbleHold(minutes, id):
             applyScrobbleHold(minutes: minutes, id: id)
         case let .pushHold(minutes, id):
@@ -1393,6 +1402,8 @@ enum DebugDeepLinks {
             // ytm-rs 遥控接口:连没连上、最近一帧、夹出来的开播时刻、这一拍位置用的哪一份(system / waiting / clock)。
             "ytmRsRemote": YtmRsRemote.shared.debugState,
             "softwareUpdate": SparkleUpdaterManager.shared.debugState,
+            // 「软件更新」页发版说明块:内容多高、最多多高、滚到哪儿、「更新日志」上次算出的地址(debug/update-notes)。
+            "updateNotes": SoftwareUpdateNotesDebug.state,
             // 设置窗口节日彩蛋:此刻是哪个节日(festival,none = 没有)、调试深链强制的(festivalOverride,auto = 跟日期走)、
             // 按日期是哪个(festivalByDate);christmas* 三项是圣诞那一份:强制的开关(null = 跟日期走)、按日期在不在季节里、此刻开不开。
             "seasonal": SeasonalEasterEggState.shared.debugState,
