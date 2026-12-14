@@ -133,6 +133,11 @@ func runListenBrainzRulesTests() {
                  Running.state(total: 12, done: 5, phase: nil, read: 0)],
                 [.lookingUp(done: 4, total: 9), .submitting(done: 5, total: 12)],
                 "补交进度(Last.fm): debug/lastfm-backfill?state=lookup|running 那两份分别报查匹配条目 4/9、在交 5/12")
+    let lastfmDebugPending = sourceBody("func setDebugPending(count: Int?) {", in: lastfmBackfillService)
+    expectEqual(lastfmDebugPending.range(of: "debugProgress = nil").map { hit in
+                    lastfmDebugPending.range(of: "guard let count else").map { hit.lowerBound < $0.lowerBound } ?? false
+                } ?? false,
+                true, "补交进度(Last.fm): debug/lastfm-backfill?state=pending 收掉 state=running|lookup 造的进度,同 ListenBrainz 一次只造一档")
     let syncRowForProgress = app("lyrimuse/Settings/ListenSyncRow.swift")
     expectEqual(sourceHas(syncRowForProgress, "case let .lookingUp(done, total):")
                 && sourceHas(syncRowForProgress, "case .running, .lookingUp, .counting:")

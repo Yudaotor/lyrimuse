@@ -88,11 +88,12 @@ final class ScrobbleBackfillService: ObservableObject {
     }
     private var debugPendingCount: Int?
 
-    /// `debug/lastfm-backfill?state=pending&count=N`:待补清单当作 N 条测试曲(歌手 `Lyrimuse测试`);nil = 交还,重新空跑一次。
+    /// `debug/lastfm-backfill?state=pending&count=N`:待补清单当作 N 条测试曲(歌手 `Lyrimuse测试`),同时收掉造出来的补交进度,
+    /// 同 `debug/listenbrainz-backfill` 一次只造一档;nil = 交还,重新空跑一次。
     func setDebugPending(count: Int?) {
         debugPendingCount = count
+        debugProgress = nil
         guard let count else {
-            debugProgress = nil
             refreshPending()
             return
         }
