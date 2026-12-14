@@ -197,7 +197,7 @@ struct TouchBarLayoutRows: View {
                 SettingsRow(icon: "text.alignleft", title: L10n.t("对齐方式"),
                             help: L10n.t("仅作用于能完整显示的句子；「自动」按对唱声部对齐，合唱居中，无对唱信息时靠左")) {
                     LyricsAlignmentSegmentedControl(selection: $settings.touchBarLyricsAlignment,
-                                                    options: LyricsRestingAlignment.notchOptions)
+                                                    options: LyricsRestingAlignment.touchBarOptions)
                 }
             }
             SettingsTileGrid {

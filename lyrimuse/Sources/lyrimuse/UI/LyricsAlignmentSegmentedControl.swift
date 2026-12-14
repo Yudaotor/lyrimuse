@@ -41,6 +41,7 @@ struct LyricsAlignmentSegmentedControl: View {
         case .automatic: return L10n.t("自动")
         case .leading: return L10n.t("左对齐")
         case .center: return L10n.t("居中")
+        case .absoluteCenter: return L10n.t("绝对居中")
         case .trailing: return L10n.t("右对齐")
         }
     }

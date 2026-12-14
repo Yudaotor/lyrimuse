@@ -98,6 +98,16 @@ struct TouchBarPreviewStage: View {
                                                                   showsControls: settings.touchBarShowsControls,
                                                                   hidesControlStrip: hidesStrip, escapeKey: escapeKey,
                                                                   showsMoreKey: settings.touchBarShowsMoreKey))
+        // 「绝对居中」:目标列是真机校准写死的 logo 列,不按主屏宽度或假触控栏宽度 / 2 推导。
+        // 歌词格左缘仍按槽位排法算:封面 / 三键在左、第一代 esc、挂哪一侧都会改位置,跟着设置重算。
+        let previewTrueCenterShift: CGFloat = settings.touchBarLyricsAlignment == .absoluteCenter
+            ? CGFloat(TouchBarLyricsStyle.logoCenterShift(
+                cellLeft: (escapeKey ? CGFloat(TouchBarLyricsStyle.escapeSlotWidth) : 0)
+                    + CGFloat(TouchBarLyricsStyle.lyricsCellLeftX(
+                        showsArtwork: settings.touchBarShowsArtwork, showsControls: settings.touchBarShowsControls,
+                        artworkSide: settings.touchBarArtworkSide, controlsSide: settings.touchBarControlsSide)),
+                cellWidth: lyricsWidth))
+            : 0
         let inputs = TouchBarLyricsCell.Inputs(
             startMs: snapshot.startMs, dwellMs: snapshot.dwellMs, isPlaying: snapshot.lyricsClockRunning,
             timingEpoch: snapshot.timingEpoch, rate: snapshot.rate, font: font,
@@ -107,6 +117,7 @@ struct TouchBarPreviewStage: View {
             dimLevel: TouchBarLyricsStyle.clampedDimLevel(settings.touchBarLyricsDimLevel),
             karaoke: settings.touchBarLyricsKaraoke,
             alignment: settings.touchBarLyricsAlignment,
+            restingCenterShift: previewTrueCenterShift,
             still: reduceMotion,
             rainbow: settings.touchBarLyricsColorMode == .rainbow)
         var spec = TouchBarLyricsCell.spec(for: content, inputs)

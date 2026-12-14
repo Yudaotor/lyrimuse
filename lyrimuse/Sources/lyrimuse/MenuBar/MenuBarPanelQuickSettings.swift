@@ -640,7 +640,7 @@ struct PanelQuickSettings: View {
             toggleRow(L10n.t("显示封面"), isOn: $settings.touchBarShowsArtwork)
             toggleRow(L10n.t("显示播放控制"), isOn: $settings.touchBarShowsControls)
             alignmentRow(selection: $settings.touchBarLyricsAlignment,
-                         options: LyricsRestingAlignment.notchOptions,
+                         options: LyricsRestingAlignment.touchBarOptions,
                          label: LyricsAlignmentSegmentedControl.label(for:))
             secondaryLineRow(selection: $settings.touchBarSecondaryLine)
             // 同设置页:选了译文 / 读音才有「无译文时 / 无读音时」(17 章决策 58)。

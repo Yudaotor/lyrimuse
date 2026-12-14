@@ -163,7 +163,8 @@ enum DebugDeepLinks {
                                 placement, ignoreNotch, leftEar, rightEar, width, expandedWidth, earLyricsAlignment, lyricsLocation,
                                 showsEqualizer, equalizerEar, lyricsAlignment):
             if let earLyricsAlignment { AppSettings.shared.notchEarLyricsAlignment = earLyricsAlignment }
-            if let alignment = lyricsAlignment.flatMap(LyricsRestingAlignment.init(rawValue:)) {
+            if let alignment = lyricsAlignment.flatMap(LyricsRestingAlignment.init(rawValue:)),
+               LyricsRestingAlignment.notchOptions.contains(alignment) {
                 AppSettings.shared.notchLyricsAlignment = alignment
             }
             if let showsEqualizer { AppSettings.shared.notchShowsEqualizer = showsEqualizer }

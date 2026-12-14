@@ -63,6 +63,8 @@ enum TouchBarLyricsCell {
         var karaoke: Bool
         /// 「对齐方式」:装得下的短句靠哪边;「自动」在这里按每一行的对唱声部落成具体方向(`side(_:duetSide:)`)。
         var alignment: LyricsRestingAlignment
+        /// 「绝对居中」整条触控栏居中的横向位移(左负右正),调用方按当前槽位排法算好传进来;其余档传 0。
+        var restingCenterShift: CGFloat
         /// 系统开了「减弱动态效果」:不滚动、不逐字填色(图层行的 `still`,见 17 章决策 43)。
         var still: Bool
         /// 「文字颜色」选了彩虹:歌词句和副行按白字画、透明度照旧打折,颜色交给图层行的彩虹(`Spec.rainbow`)。
@@ -74,7 +76,7 @@ enum TouchBarLyricsCell {
     /// 同灵动岛)。放不下要滚的句子一律从左起滚,对齐只管装得下的。
     static func side(_ alignment: LyricsRestingAlignment, duetSide: LyricDuet.Side?) -> LyricDuet.Side {
         switch alignment.resolved(duetSide: duetSide) {
-        case .center: return .center
+        case .center, .absoluteCenter: return .center
         case .trailing: return .trailing
         case .leading, .automatic: return .leading
         }
@@ -314,7 +316,7 @@ enum TouchBarLyricsCell {
             lineKey: key, words: words, groups: nil,
             font: inputs.font, romaFont: inputs.font,
             baseColor: base, fillColor: fill, romaBaseColor: base, romaFillColor: fill,
-            stroke: nil, alignment: alignment,
+            stroke: nil, alignment: alignment, restingCenterShift: inputs.restingCenterShift,
             paused: !inputs.isPlaying,
             pacedWindow: window,
             edgeFadeWidth: edgeFadeWidth,
