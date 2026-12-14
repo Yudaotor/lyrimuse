@@ -115,8 +115,10 @@ extension View {
 
     /// 页面里那个唯一的强调按钮(「请作者喝杯咖啡」)。macOS 26 起用 .glassProminent,
     /// 更早的系统退回原来的 .borderedProminent —— 两者都吃 .tint。
-    func settingsProminentGlassButton(tint: Color) -> some View {
-        modifier(SettingsProminentGlassButton(tint: tint))
+    /// sheet 里跟 `settingsGlassButtons(inSheet: true)` 并排时传 `inSheet: true`:那边的替身画成胶囊,
+    /// 常规尺寸的 .glassProminent 默认是圆角矩形,不传两颗形状对不上。
+    func settingsProminentGlassButton(tint: Color, inSheet: Bool = false) -> some View {
+        modifier(SettingsProminentGlassButton(tint: tint, inSheet: inSheet))
     }
 
     /// 行尾控件里的按钮统一套玻璃按钮样式。
@@ -415,11 +417,17 @@ private struct SettingsGlassTextField: ViewModifier {
 /// `settingsProminentGlassButton` 的本体,理由同 `SettingsCardBackground`。
 private struct SettingsProminentGlassButton: ViewModifier {
     let tint: Color
+    let inSheet: Bool
     @Environment(\.settingsGlassDisabled) private var glassDisabled
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *), !glassDisabled {
-            content.buttonStyle(.glassProminent).tint(tint)
+            // 只在玻璃这一支换胶囊:旧系统上 sheet 里的取消键也是系统默认样子,保持同形。
+            if inSheet {
+                content.buttonStyle(.glassProminent).tint(tint).buttonBorderShape(.capsule)
+            } else {
+                content.buttonStyle(.glassProminent).tint(tint)
+            }
         } else {
             content.buttonStyle(.borderedProminent).tint(tint)
         }

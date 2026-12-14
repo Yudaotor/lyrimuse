@@ -910,7 +910,7 @@ struct NotificationChannelEditor: View {
             Button(L10n.t("保存")) { onSave(cleaned) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSave)
-                .settingsProminentGlassButton(tint: .accentColor)
+                .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
         }
     }
 

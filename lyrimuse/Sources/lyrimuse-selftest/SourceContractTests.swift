@@ -4782,6 +4782,44 @@ func runSourceContractSettingsTests() {
                     "玻璃控件闸: 这些控件没有任何样式,按钮挂 settingsGlassButtons()(sheet 里传 inSheet: true,提交动作用 settingsProminentGlassButton)、下拉用 SettingsGlassMenuPicker;确要系统样子的进 GlassControlGate.exceptions 并写明理由")
     }
 
+    // ---- sheet 里强调玻璃按钮的形状(14 章决策 331)----
+    //
+    // sheet 里 `settingsGlassButtons(inSheet: true)` 画成胶囊,常规尺寸的 .glassProminent 默认圆角矩形:
+    // 强调按钮前 15 行内有 sheet 玻璃按钮时(同一排的取消 / 次要按钮),它得传 `inSheet: true` 换成胶囊。
+    do {
+        let appSources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse")
+        let prominent = ".settingsProminentGlassButton("
+        let sheetGlass = "settingsGlassButtons(inSheet: true)"
+        func offendingLines(_ lines: [String]) -> [Int] {
+            lines.indices.filter { i in
+                lines[i].contains(prominent) && !lines[i].contains("inSheet: true")
+                    && lines[max(0, i - 15)..<i].contains { $0.contains(sheetGlass) }
+            }
+        }
+        let bad = ["Button(\"取消\") {}", ".settingsGlassButtons(inSheet: true)", "Button(\"保存\") {}",
+                   ".settingsProminentGlassButton(tint: .accentColor)"]
+        let good = bad.dropLast() + [".settingsProminentGlassButton(tint: .accentColor, inSheet: true)"]
+        expectEqual(offendingLines(bad), [3], "sheet 强调按钮形状: 挨着 sheet 胶囊按钮、没传 inSheet 的判出来")
+        expectEqual(offendingLines(Array(good)), [], "sheet 强调按钮形状: 传了 inSheet 的放过")
+        var offenders: [String] = []
+        var sheetSites = 0
+        if let files = FileManager.default.enumerator(at: appSources, includingPropertiesForKeys: nil) {
+            for case let url as URL in files where url.pathExtension == "swift" && url.lastPathComponent != "SettingsDesignSystem.swift" {
+                guard let text = try? String(contentsOf: url, encoding: .utf8),
+                      sourceBytes(text, contain: prominent), sourceBytes(text, contain: sheetGlass) else { continue }
+                let rel = url.path.replacingOccurrences(of: appSources.path + "/", with: "")
+                let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+                sheetSites += lines.filter { $0.contains(prominent) && $0.contains("inSheet: true") }.count
+                offenders += offendingLines(lines).map { "\(rel):\($0 + 1)" }
+            }
+        }
+        expectEqual(sheetSites >= 3, true, "sheet 强调按钮形状: 扫到了 sheet 里的强调按钮(守卫自身没跑空)")
+        expectEqual(offenders.sorted(), [],
+                    "sheet 强调按钮形状: 跟 settingsGlassButtons(inSheet: true) 并排的强调按钮写 settingsProminentGlassButton(tint:, inSheet: true)")
+    }
+
     // ---- glassRow 标签边距(14 章决策 325)----
     //
     // `.glassRow` 的淡底按标签往里收 4pt:行内边距写在 Button 外面时,标签只有字那么高,悬停淡底只剩一条扁横条。

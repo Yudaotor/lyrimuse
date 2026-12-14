@@ -552,7 +552,7 @@ struct LyricsBatchImportSheet: View {
                     Task { await runImport() }
                 }
                 .keyboardShortcut(.defaultAction)
-                .settingsProminentGlassButton(tint: .accentColor)
+                .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
                 .disabled(count == 0 || importPhase != nil)
             }
         }

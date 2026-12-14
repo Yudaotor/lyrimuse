@@ -120,7 +120,7 @@ struct DigestTemplateEditor: View {
                     .keyboardShortcut(.cancelAction)
                 Button(L10n.t("保存")) { onSave(draft) }
                     .keyboardShortcut(.defaultAction)
-                    .settingsProminentGlassButton(tint: .accentColor)
+                    .settingsProminentGlassButton(tint: .accentColor, inSheet: true)
             }
         }
         .padding(20)
