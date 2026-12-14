@@ -90,6 +90,14 @@ test("卡在哪的表次数相同按最近一次排,截掉的类数随表返回"
   assert.ok(s.hangs_all.hotspots.some((h) => h.signature === "lyrimuse+999999"), "最新冒出来的 1 次类排得进表");
   const ones = s.hangs_all.hotspots.filter((h) => h.n === 1).map((h) => h.last_at);
   assert.deepEqual(ones, [...ones].sort((a, b) => b - a));
+  // hangs_all 另带全量清单:每类一条,只有签名、次数、版本范围;前 50 条跟表同序同值,被截掉的也在
+  const cat = s.hangs_all.catalog;
+  assert.equal(cat.length, groups);
+  assert.equal(new Set(cat.map((c) => c.signature)).size, groups);
+  for (const c of cat) assert.deepEqual(Object.keys(c).sort(), ["max_version", "min_version", "n", "signature"]);
+  assert.deepEqual(cat.slice(0, 50), s.hangs_all.hotspots.map(({ signature, n, min_version, max_version }) => ({ signature, n, min_version, max_version })));
+  assert.equal(cat.reduce((n, c) => n + c.n, 0), s.hangs_all.detailed);
+  assert.equal(s.hangs.catalog, undefined, "默认口径不带清单");
 });
 
 test("卡顿概况收主程序 UUID 和记卡顿时的版本:按类列出 UUID 各几次,旧版 App 不带时 UUID 记空、版本退回心跳的", async () => {

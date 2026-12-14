@@ -1087,7 +1087,7 @@ function computeStats(raw, { days, now, includeExcluded }) {
     hangs: { total: hangs, installs: installsWithHangs.size, throttled: throttledHangs,
              ...hangSummary(hangEvents.results.filter((h) => !h.throttled.length)) },
     hangs_all: { total: hangs + throttledHangs, installs: installsWithAnyHangs.size, throttled: throttledHangs,
-                 ...hangSummary(hangEvents.results) },
+                 ...hangSummary(hangEvents.results, true) },
     // 有卡顿的机器日占比,整体和按版本、按芯片、按版本再分芯片各一份,口径见 hangDayStats。
     hang_days: hangDayStats(beats, raw.lastBeatDay),
     // App 与引擎每天的内存峰值、每小时 CPU 秒数的分档,口径见 performanceStats。
@@ -1355,8 +1355,9 @@ function hangDayRow({ m, hm, tm, am, ...g }) {
   return { ...g, machines: m.size, hang_machines: hm.size, throttled_machines: tm.size, any_machines: am.size };
 }
 
-// events 的 windows / stack 已解析(loadStatsRows)。
-function hangSummary(parsed) {
+// events 的 windows / stack 已解析(loadStatsRows)。withCatalog:另给 catalog,每类只带签名、次数、最低 / 最高版本的全量清单
+// (hangs_all 用:含锁屏 / 节流时类数常过 TOP_GROUPS,面板处理状态卡和核对脚本要数全)。只对排进前 TOP_GROUPS 的类算明细。
+function hangSummary(parsed, withCatalog = false) {
   const context = {
     duration: countBy(parsed, (h) => h.duration),
     since_launch: countBy(parsed, (h) => h.since_launch),
@@ -1373,14 +1374,20 @@ function hangSummary(parsed) {
   };
   const groups = {};
   for (const h of parsed) (groups[h.signature] ||= []).push(h);
-  const hotspots = Object.entries(groups).map(([signature, list]) => {
+  const ranked = Object.entries(groups).map(([signature, list]) => {
     const latest = list.reduce((a, b) => (b.received_at > a.received_at ? b : a));
+    return { signature, list, latest };
+  }).sort((a, b) => b.list.length - a.list.length || b.latest.received_at - a.latest.received_at);
+  const versionRange = (list) => {
+    const sorted = [...new Set(list.map((h) => h.app_version).filter(Boolean))].sort(compareVersions);
+    return { min_version: sorted[0] || null, max_version: sorted[sorted.length - 1] || null };
+  };
+  const hotspots = ranked.slice(0, TOP_GROUPS).map(({ signature, list, latest }) => {
     // 别的线程的栈只取最近一条带了的,到这里才解析(行上留原文,不给每行多一份对象,14 章决策 322)。
     const withThreads = list.filter((h) => h.other_threads).reduce((a, b) => (!a || b.received_at > a.received_at ? b : a), null);
-    const sorted = [...new Set(list.map((h) => h.app_version).filter(Boolean))].sort(compareVersions);
     return {
       signature, n: list.length, installs: new Set(list.map((h) => h.ix)).size,
-      min_version: sorted[0] || null, max_version: sorted[sorted.length - 1] || null, last_at: latest.received_at,
+      ...versionRange(list), last_at: latest.received_at,
       stack: latest.stack, other_threads: withThreads ? safeJSON(withThreads.other_threads, null) : null,
       duration: countBy(list, (h) => h.duration), since_wake: countBy(list, (h) => h.since_wake || "(no sleep)"),
       player: countBy(list, (h) => h.player), windows: countBy(list, (h) => (h.windows.length ? h.windows : ["(none)"])),
@@ -1392,9 +1399,9 @@ function hangSummary(parsed) {
       app_memory: countBy(list, (h) => h.app_memory || "(not reported)"),
       ...binaryUUIDCounts(list),
     };
-  }).sort((a, b) => b.n - a.n || b.last_at - a.last_at);
-  return { detailed: parsed.length, context, hotspots: hotspots.slice(0, TOP_GROUPS),
-           hotspots_omitted: Math.max(0, hotspots.length - TOP_GROUPS) };
+  });
+  return { detailed: parsed.length, context, hotspots, hotspots_omitted: Math.max(0, ranked.length - TOP_GROUPS),
+           ...(withCatalog ? { catalog: ranked.map(({ signature, list }) => ({ signature, n: list.length, ...versionRange(list) })) } : {}) };
 }
 
 // 卡顿期间换页次数的分档;旧版 App 没报的单独一档。

@@ -1696,7 +1696,7 @@ func runTelemetryTests() {
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(h.binary_uuid),")
                         && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
-                        && sourceHas(sourceBody("function hangSummary(parsed) {", in: worker), "...binaryUUIDCounts(list),"),
+                        && sourceHas(sourceBody("function hangSummary(parsed, withCatalog = false) {", in: worker), "...binaryUUIDCounts(list),"),
                     true, "Worker: 卡顿概况收主程序 UUID,卡在哪的表按类列出 UUID 各几次(行为单测在 telemetry-worker/test/hangs.test.mjs)")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
                     && sourceHas(worker, "env.INGEST_LIMITER.limit({ key: clientIP(request) })")

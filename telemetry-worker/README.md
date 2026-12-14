@@ -53,7 +53,7 @@ The `hang_events` table (per-hang summaries carried in each day's activity) is c
 npx wrangler d1 execute lyrimuse-telemetry --remote --file schema.sql
 ```
 
-Hangs during which the main thread was held back by the system (screen locked, or App Nap dropping it to background priority) carry a `throttled` flag. `/v1/stats` leaves them out of `hangs` and counts them in `hangs_all`. The two columns for them, added once before deploying:
+Hangs during which the main thread was held back by the system (screen locked, or App Nap dropping it to background priority) carry a `throttled` flag. `/v1/stats` leaves them out of `hangs` and counts them in `hangs_all`. Both list at most 50 hotspot groups (`hotspots_omitted` says how many more); `hangs_all` also carries `catalog`, every group as `{signature, n, min_version, max_version}` without stacks or context, so dashboards can count all of them. The two columns for them, added once before deploying:
 
 ```sh
 npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE activity ADD COLUMN throttled_hangs INTEGER"
