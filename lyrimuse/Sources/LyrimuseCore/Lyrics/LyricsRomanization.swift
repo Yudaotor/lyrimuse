@@ -45,7 +45,7 @@ public enum LyricsRomanization {
         for (tags, body) in prepared.rows {
             guard let reading = Romanizer.lineReading(
                 body,
-                songLooksJapanese: prepared.songLooksJapanese,
+                songLooksJapanese: prepared.hanLinesJapanese,
                 songScript: prepared.songScript,
                 segments: Romanizer.japaneseSegments(
                     body, marks: prepared.annotation?.marks(forLine: body) ?? [],
@@ -158,6 +158,8 @@ public enum LyricsRomanization {
     private struct ReadingRows {
         var rows: [(tags: String, body: String)]
         var songLooksJapanese: Bool
+        /// 纯汉字行按日文读(同引擎的 `hanLinesJapanese`)。
+        var hanLinesJapanese: Bool
         var songScript: LyricScript
         var annotation: KanaAnnotation?
     }
@@ -207,6 +209,7 @@ public enum LyricsRomanization {
             return body.isEmpty ? nil : (tags, body)
         }
         return ReadingRows(rows: readable, songLooksJapanese: songLooksJapanese,
+                           hanLinesJapanese: songLooksJapanese && !Romanizer.hanLinesLookChinese(keptText),
                            songScript: Romanizer.songScript(of: keptText), annotation: annotation)
     }
 }

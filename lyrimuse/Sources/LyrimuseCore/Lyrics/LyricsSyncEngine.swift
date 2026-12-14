@@ -2032,6 +2032,7 @@ public final class LyricsSyncEngine {
         // 整首歌的文字种类,给"按语言开关罗马音"兜底用(逐行判不出来的纯汉字行)。
         // 粒度/样本跟上面完全一致。
         songScript = Romanizer.songScript(of: scriptSample)
+        hanLinesJapanese = songLooksJapanese && !Romanizer.hanLinesLookChinese(scriptSample)
         songTextSample = scriptSample
         // 粤语汉字跟普通话汉字长得一模一样,songScript(of:) 纯靠文字分析永远只会判成
         // .chinese——粤语这一档必须由调用方喂进来的外部信号(引擎的 SongLanguage
@@ -2072,6 +2073,9 @@ public final class LyricsSyncEngine {
     }
 
     private var songLooksJapanese = false
+    /// 纯汉字行按日文读:日文歌,而且纯汉字行不是对照的中文翻译(`Romanizer.hanLinesLookChinese`)。
+    /// 带假名的行的分词上下文仍看 `songLooksJapanese`。
+    private var hanLinesJapanese = false
     private var songScript: LyricScript = .other
     /// 判 `songScript` 用的那份正文(去掉了署名行)。
     private var songTextSample = ""
@@ -2099,7 +2103,7 @@ public final class LyricsSyncEngine {
     /// 这一行按假名标读音:读音样式选了假名、这一行走日文读音(判据同 `Romanizer.lineReading`)。混排行里要换回原文的
     /// 中文片段(`masksHanRuns`)不带假名,整行、逐词都照抄原文,日文片段照样标。
     private func readsAsKana(_ line: String) -> Bool {
-        japaneseReading == .kana && Romanizer.readsAsJapanese(line, songLooksJapanese: songLooksJapanese)
+        japaneseReading == .kana && Romanizer.readsAsJapanese(line, songLooksJapanese: hanLinesJapanese)
     }
 
     /// 这一行里的**中文片段**要不要换回原文 —— 只对混排行(行内既有假名又有汉字)有意义。
@@ -2405,7 +2409,7 @@ public final class LyricsSyncEngine {
         }
         // 日文行源给的 / 存着的预生成读音里单独成词的标点贴到相邻的词上,跟现算同一个写法;缓存里的原样不动。
         // 韩文、中文行不动:逐词读音按整行罗马音的词跟原文对(`readingSpans`)。见 10 章决策 76。
-        guard Romanizer.readsAsJapanese(line, songLooksJapanese: songLooksJapanese) else { return filled }
+        guard Romanizer.readsAsJapanese(line, songLooksJapanese: hanLinesJapanese) else { return filled }
         return Romanizer.attachingPunctuation(filled)
     }
 
@@ -2415,7 +2419,7 @@ public final class LyricsSyncEngine {
     /// 日文歌里按日文读的行,片段里的汉字、假名按日文分词读,开关跟整行走(调用方已按整行判过):孤立的一个简体字
     /// 单独判会判成中文写的(`looksChineseWritten`),拼音关着时留原文、开着时补成普通话。其余片段单独判开关、单独现算。
     private func fillingResidue(_ source: String, line: String) -> String {
-        let japaneseLine = songLooksJapanese && Romanizer.readsAsJapanese(line, songLooksJapanese: true)
+        let japaneseLine = songLooksJapanese && Romanizer.readsAsJapanese(line, songLooksJapanese: hanLinesJapanese)
         let cacheKey = japaneseLine ? "ja\u{1F}" + source : source
         if let cached = residueCache[cacheKey] { return cached }
         let patched = SourceReadingResidue.patched(source) { residue in
@@ -2462,7 +2466,7 @@ public final class LyricsSyncEngine {
         // `cachedJapaneseSegments(for:)` 作为 @autoclosure 传进去,只有真的走日语分支时才求值。
         let result = Romanizer.lineReading(
             plainText,
-            songLooksJapanese: songLooksJapanese,
+            songLooksJapanese: hanLinesJapanese,
             songScript: songScript,
             segments: cachedJapaneseSegments(for: plainText))
         romanizerFallbackCache[plainText] = result

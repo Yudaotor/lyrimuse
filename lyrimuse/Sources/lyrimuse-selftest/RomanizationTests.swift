@@ -1120,6 +1120,86 @@ func runRomanizationTests() {
                     "猜成中文: 数词加量词也读日文")
         expectEqual(Romanizer.looksPinyin("dàzhàngfū"), true, "猜成中文: 声调符号认成拼音")
         expectEqual(Romanizer.looksPinyin("dēto sukāto"), false, "猜成中文: 赫本式长音符号不算拼音")
+        // 只由符号组成的片段不读成词:「-」不读 kara(10 章决策 81)。
+        for line in ["大空港 - 離婚伝説", "大空港-離婚伝説"] {
+            let reading = Romanizer.lineReading(line, songLooksJapanese: true, segments: Romanizer.japaneseSegments(line)) ?? ""
+            expectEqual(reading.contains("kara") || !reading.contains("-"), false, "符号片段: 「-」原样留着: \(line) → \(reading)")
+            let fallback = Romanizer.romanize(line, japanese: true) ?? ""
+            expectEqual(fallback.contains("kara"), false, "符号片段: 兜底路径同样不读: \(line) → \(fallback)")
+        }
+        expectEqual(Romanizer.lineReading("君の手、離さない。", songLooksJapanese: true,
+                                          segments: Romanizer.japaneseSegments("君の手、離さない。")),
+                    "kimi no te, hanasa nai.", "符号片段: 标点照旧换写")
+        // 数词加量词按促音、浊化连读,源自带的假名标注不改(10 章决策 81)。
+        for (text, reading) in [
+            ("九匹", "kyuuhiki"), ("十匹", "juppiki"), ("三十三匹", "sanjuusanbiki"), ("三匹", "sanbiki"), ("一匹", "ippiki"),
+            ("一本", "ippon"), ("三本", "sanbon"), ("六本", "roppon"), ("十本", "juppon"), ("二十本", "nijuppon"),
+            ("一杯", "ippai"), ("三杯", "sanbai"), ("八杯", "happai"),
+            ("一分", "ippun"), ("三分", "sanpun"), ("十分後", "juppun go"),
+            ("一回", "ikkai"), ("六回", "rokkai"), ("十回", "jukkai"), ("百回", "hyakkai"), ("何回", "nankai"),
+            ("一個", "ikko"), ("十個", "jukko"), ("何個", "nanko"),
+            ("3匹", "sanbiki"), ("10本", "juppon"), ("千歩", "senpo"),
+        ] {
+            expectEqual(Romanizer.japaneseSegments(text).map(\.latin).joined(separator: " "), reading, "量词连读: \(text)")
+        }
+        expectEqual(Romanizer.japaneseSegments("十匹").first?.kana, "じゅっぴき", "量词连读: 假名读音跟着连读")
+        for (text, kept) in [("十分な", "juubun"), ("千本桜", "senbon"), ("一本道", "ichi")] {
+            expectEqual(Romanizer.japaneseSegments(text).first?.latin, kept, "量词连读: 本来是一个词的不拆: \(text)")
+        }
+        expectEqual(Romanizer.japaneseSegments("百分").map(\.latin).joined(), "hyakubun", "量词连读: 量词那段不是量词读法不动")
+        expectEqual(Romanizer.japaneseSegments("1.5本").map(\.latin).contains { $0.contains("gohon") }, false,
+                    "量词连读: 小数不连读")
+        expectEqual(Romanizer.japaneseSegments("３．５杯").map(\.latin).contains { $0.contains("gohai") }, false,
+                    "量词连读: 全角小数点后面的数不连读")
+        if let annotation = KanaAnnotation.parse(lrc: "[00:01.00]猫が三匹\n[kana:1ねこ1さん1ひき]") {
+            let marked = Romanizer.japaneseSegments("猫が三匹", marks: annotation.marks(forLine: "猫が三匹"))
+            expectEqual(marked.map(\.latin).joined(separator: " "), "neko ga san hiki", "量词连读: 源标注过的片段不改")
+        } else {
+            expectEqual(false, true, "量词连读: 标注没解析出来")
+        }
+        // 整首判日文:装饰用的单个片假名不算;日中对照的双语歌,纯汉字行按中文读(10 章决策 81)。
+        do {
+            let decorated = ["Οο` KissGoodbye灬メ", "Οο` 不要害怕灬メ", "Οο` 唯一灬メ", "Οο` 一次Kiss Good灬メ",
+                             "Οο` 沉默不离的感觉灬メ", "这些都是我们的歌OH", "可是我还想在写一首我们的歌送给你"].joined(separator: "\n")
+            expectEqual(Romanizer.looksJapaneseSong(decorated), false, "整首判日文: 每行一个装饰片假名的中文歌不算")
+            expectEqual(Romanizer.looksJapaneseSong("明日へ\n僕らの歌を"), true, "整首判日文: 只有一两行的短歌词照旧按假名判")
+            expectEqual(Romanizer.script(ofLine: "不要害怕", song: Romanizer.songScript(of: decorated)), .chinese,
+                        "整首判日文: 装饰片假名歌里的纯汉字行归中文")
+            let bilingual = [
+                "みんな笑（わら）っていた", "大家都笑了",
+                "父（ちち）はそう妹（いもうと）に言（い）った", "爸爸这样对妹妹说“奶奶乘着风，去了很远的地方旅行”",
+                "私（わたし）はそう思（おも）っていた", "我这样觉得",
+                "妹（いもうと）はそう言った", "妈妈听见了说“真是的，在胡说什么”",
+                "隣（となり）のおばさんは", "那时候的风，带着思念的味道",
+            ].joined(separator: "\n")
+            expectEqual(Romanizer.looksJapaneseSong(bilingual), true, "整首判日文: 日中对照的教学歌仍是日文歌")
+            expectEqual(Romanizer.hanLinesLookChinese(bilingual), true, "整首判日文: 对照歌的纯汉字行是中文翻译")
+            expectEqual(Romanizer.script(ofLine: "大家都笑了", song: Romanizer.songScript(of: bilingual)), .chinese,
+                        "整首判日文: 对照歌里认不出中文写法的纯汉字行也归中文")
+            let lrc = bilingual.split(separator: "\n").enumerated()
+                .map { String(format: "[00:%02d.00]", $0.offset + 1) + $0.element }.joined(separator: "\n")
+            func line(_ text: String, _ scripts: RomanizationScripts) -> SyncedLyricLine? {
+                let engine = LyricsSyncEngine()
+                engine.load(lyrics: lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: "", romanizationScripts: scripts)
+                guard let index = bilingual.split(separator: "\n").firstIndex(where: { $0 == text }) else { return nil }
+                return engine.activeLine(atMs: (index + 1) * 1000 + 100)
+            }
+            expectEqual(line("大家都笑了", [.japanese])?.romanization, nil, "整首判日文: 对照歌的中文行拼音关着不标")
+            let pinyin = line("大家都笑了", [.japanese, .chinese])?.romanization ?? ""
+            expectEqual(Romanizer.looksPinyin(pinyin), true, "整首判日文: 对照歌的中文行按拼音标: \(pinyin)")
+            expectEqual(line("みんな笑（わら）っていた", [.japanese])?.romanization?.hasPrefix("min'na") ?? false, true,
+                        "整首判日文: 对照歌的日文行照旧")
+            expectEqual(LyricsRomanization.romanizeLRC(lrc)?.contains("taika") ?? true, false, "整首判日文: 预生成同样不按日文读")
+            let kanjiHeavy = ["心像放映", "東京都渋谷区恵比寿", "未開拓領域", "君の声", "夢を見た", "風に乗って"].joined(separator: "\n")
+            expectEqual(Romanizer.looksJapaneseSong(kanjiHeavy), true, "整首判日文: 汉字多、假名少的日文歌仍是日文歌")
+            expectEqual(Romanizer.hanLinesLookChinese(kanjiHeavy), false, "整首判日文: 日文歌的纯汉字行不算中文翻译")
+            expectEqual(Romanizer.script(ofLine: "心像放映", song: Romanizer.songScript(of: kanjiHeavy)), .japanese,
+                        "整首判日文: 日文歌的纯汉字行仍归日文")
+            let fewChinese = ["心像放映", "我们说过的话", "你还记得吗", "君の声", "夢を見た", "風に乗って"].joined(separator: "\n")
+            expectEqual(["我们说过的话", "你还记得吗"].map(Romanizer.looksChineseWritten), [true, true], "整首判日文: 样本里两行是中文写法")
+            expectEqual(Romanizer.script(ofLine: "心像放映", song: Romanizer.songScript(of: fewChinese)), .japanese,
+                        "整首判日文: 中文写法的纯汉字行不到 3 行,其余纯汉字行仍归日文")
+        }
         // 非日文歌里一整句日文的行不做混排兜底(10 章决策 57)。
         expectEqual(Romanizer.looksJapaneseSentence("手に触れた さよなら"), true, "整句日文: 假名多、汉字都是日文字")
         expectEqual(Romanizer.looksJapaneseSentence("三更半夜 さびし的我"), false, "整句日文: 汉字比假名多不算")
