@@ -671,9 +671,12 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         return latest
     }
 
-    /// 系统会话这份该怎么用(`Clock.reading`),顺带记下这一首的 videoId(封面地址里有才有)。
+    /// 系统会话这份该怎么用(`Clock.reading`),顺带记下这一首的 videoId(封面地址里有才有)。`anchor` 是系统那份原始的锚点
+    /// (位置、发出的时刻,`YtmRsSessionAnchor.latestAnchor`):有就按它倒推开播时刻、当锚点时刻;没有才按 `elapsed` 在
+    /// `capturedAt`(没有为 `now`)那一刻倒推,这时不知道锚点是什么时候发的。快照里的位置是按 1 倍推到读的那一刻的,
+    /// 拿读的时刻当锚点时刻,倍速时会把 1 倍外推值当成刚发的锚点、护栏把按速度算的位置拽回 1 倍。
     public func reading(trackKey: String, title: String?, artist: String?, playing: Bool, elapsed: Double?, capturedAt: Date?,
-                        now: Date = Date()) -> Reading {
+                        anchor: (elapsed: Double, at: Date)? = nil, now: Date = Date()) -> Reading {
         state.lock()
         defer { state.unlock() }
         guard let frame = latest else { return .system }
@@ -683,9 +686,12 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
         } else if lastVideo?.trackKey != trackKey {
             lastVideo = nil
         }
-        let start = elapsed.map { (capturedAt ?? now).timeIntervalSince1970 - $0 }
-        let reading = clock.reading(song: song, systemPlaying: playing, systemStart: start,
-                                    systemAt: elapsed == nil ? nil : capturedAt?.timeIntervalSince1970, now: now.timeIntervalSince1970)
+        let anchor = elapsed == nil ? nil : anchor
+        let start = anchor.map { $0.at.timeIntervalSince1970 - $0.elapsed }
+            ?? elapsed.map { (capturedAt ?? now).timeIntervalSince1970 - $0 }
+        let systemAt = anchor?.at.timeIntervalSince1970 ?? (elapsed == nil ? nil : capturedAt?.timeIntervalSince1970)
+        let reading = clock.reading(song: song, systemPlaying: playing, systemStart: start, systemAt: systemAt,
+                                    now: now.timeIntervalSince1970)
         let label: String
         switch reading {
         case .system: label = "system"

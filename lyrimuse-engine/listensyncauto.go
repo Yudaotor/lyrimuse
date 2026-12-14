@@ -28,10 +28,10 @@ const (
 	listenSyncBlockedNoSources = "no_sources"
 )
 
-// listenSyncAutoWindow:这一轮该不该跑、从哪一刻看起。距上一轮自动或手动真跑不到 interval 不跑。起点是最近
-// listenSyncAutoLookback;上一轮自动同步离得更远时(Mac 睡着、App 没开)从那一轮再往前 listenSyncAutoLookback 看起,最远
-// listenSyncLookback;都不早于打开的那一刻 enabledAt。
-func listenSyncAutoWindow(enabledAt, lastAuto, lastManual int64, now time.Time, interval time.Duration) (since int64, due bool) {
+// listenSyncAutoWindow:这一轮该不该跑、从哪一刻看起。距上一轮自动或手动真跑不到 interval 不跑(停手的那一轮也算)。起点是最近
+// listenSyncAutoLookback;上一次把窗口看完的那一轮(lastCovered,停手、中断的不算)离得更远时(Mac 睡着、App 没开、
+// 停手了几天)从那一轮再往前 listenSyncAutoLookback 看起,最远 listenSyncLookback;都不早于打开的那一刻 enabledAt。
+func listenSyncAutoWindow(enabledAt, lastAuto, lastCovered, lastManual int64, now time.Time, interval time.Duration) (since int64, due bool) {
 	if enabledAt <= 0 {
 		return 0, false
 	}
@@ -41,8 +41,8 @@ func listenSyncAutoWindow(enabledAt, lastAuto, lastManual int64, now time.Time, 
 	}
 	back := int64(listenSyncAutoLookback / time.Second)
 	since = now.Unix() - back
-	if lastAuto > 0 && lastAuto-back < since {
-		since = lastAuto - back
+	if lastCovered > 0 && lastCovered-back < since {
+		since = lastCovered - back
 	}
 	since = max(since, now.Add(-listenSyncLookback).Unix(), enabledAt)
 	return since, true

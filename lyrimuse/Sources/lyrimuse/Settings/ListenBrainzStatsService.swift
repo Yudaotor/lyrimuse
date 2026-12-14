@@ -264,9 +264,10 @@ final class ListenBrainzStatsService: ObservableObject {
         lastBaselineAt = Date()
         let epoch = accountEpoch
         let page = recentPage
+        let generation = pageGeneration
         refreshing = true
         baselineTask = Task { [weak self] in
-            await self?.runBaseline(user: user, page: page, epoch: epoch)
+            await self?.runBaseline(user: user, page: page, epoch: epoch, generation: generation)
         }
     }
 
@@ -381,7 +382,7 @@ final class ListenBrainzStatsService: ObservableObject {
         }
     }
 
-    private func runBaseline(user: String, page: Int, epoch: Int) async {
+    private func runBaseline(user: String, page: Int, epoch: Int, generation: Int) async {
         let root = self.root
         let limiter = self.limiter
         let tailSince = Int64(Date().timeIntervalSince1970 - ListenBrainzHistorySync.baselineTailReuse)
@@ -433,28 +434,34 @@ final class ListenBrainzStatsService: ObservableObject {
             refreshing = false
             return
         }
-        apply(r, page: fetchedPage, cooldown: cooldown)
+        apply(r, page: fetchedPage, cooldown: cooldown, current: generation == pageGeneration)
     }
 
-    private func apply(_ r: BaselineResult, page: Int, cooldown: Date?) {
+    /// `current`:这一轮开跑后用户没翻过页;翻过时取回的那页只进游标和缓存,不把列表和页码拉回去。
+    private func apply(_ r: BaselineResult, page: Int, cooldown: Date?, current: Bool = true) {
         refreshing = false
-        if let total = r.total { lastTotal = total }
+        // 服务端整点才真删:`listen-count` 里还算着本机刚删的那几条,累计先扣掉,不然刚减下去的数下一轮又跳回来。
+        let serverTotal = r.total.map { max(0, $0 - history.heldDeleteCount) }
+        if let total = serverTotal { lastTotal = total }
         if let w = r.window {
-            let total = r.total ?? overview?.total ?? lastTotal ?? w.week
+            let total = serverTotal ?? overview?.total ?? lastTotal ?? w.week
             overview = ListeningOverview(total: total, today: w.today, week: w.week)
             weekIsLowerBound = w.atLeast
         } else if r.fromHistory {
             let c = historyWindowCounts()
-            overview = ListeningOverview(total: r.total ?? overview?.total ?? lastTotal ?? c.week, today: c.today, week: c.week)
+            overview = ListeningOverview(total: serverTotal ?? overview?.total ?? lastTotal ?? c.week, today: c.today, week: c.week)
             weekIsLowerBound = false
-        } else if let total = r.total, let o = overview {
+        } else if let total = serverTotal, let o = overview {
             overview = ListeningOverview(total: total, today: o.today, week: o.week)
         }
         if let listens = r.page {
             cursor.record(page: page, listens: listens)
-            recent = visibleRows(listens)
-            recentPage = page
-            pages.store(page: page, rows: recent, at: Date())
+            let rows = visibleRows(listens)
+            pages.store(page: page, rows: rows, at: Date())
+            if current {
+                recent = rows
+                recentPage = page
+            }
         }
         recentTotalPages = cursor.totalPages(total: lastTotal)
         if let playing = r.playing { nowPlaying = playing.map { ListenBrainzReadAPI.track($0, dup: 0) } }
@@ -542,7 +549,8 @@ final class ListenBrainzStatsService: ObservableObject {
             guard let self else { return }
             let result = await self.fetchPage(query: query, user: user, priority: .foreground)
             let cooldown = await self.limiter.cooldownUntil()
-            self.finishPage(result, page: page, epoch: epoch, generation: generation, cooldown: cooldown, assumed: assumedTs)
+            self.finishPage(result, page: page, epoch: epoch, generation: generation, cooldown: cooldown, assumed: assumedTs,
+                            cancelled: Task.isCancelled)
         }
     }
 
@@ -601,7 +609,7 @@ final class ListenBrainzStatsService: ObservableObject {
     }
 
     private func finishPage(_ result: Result<ListenBrainzReadAPI.ListensPage, FetchError>, page: Int, epoch: Int, generation: Int,
-                            cooldown: Date?, assumed: Int64? = nil) {
+                            cooldown: Date?, assumed: Int64? = nil, cancelled: Bool = false) {
         if generation == pageGeneration {
             pageTask = nil
             recentPaging = false
@@ -616,6 +624,8 @@ final class ListenBrainzStatsService: ObservableObject {
             recentPage = page
             if let user { prefetchPage(after: page, user: user) }
         case .failure(let e):
+            // 翻到缓存页时取消了还在限速闸里排队的这一个,闸交回的「没排上」不是真被限速,不挂限速提示。
+            guard !cancelled else { return }
             if case .rateLimited = e { rateLimitedUntil = cooldown ?? Date().addingTimeInterval(Self.maxRateWait) }
             logger.notice("listenbrainz: page fetch failed page=\(page, privacy: .public)")
         }

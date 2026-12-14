@@ -106,6 +106,27 @@ INSERT INTO cfurl_cache_receiver_data VALUES (54, 1, CAST('../escape' AS BLOB));
 	if len(after) != len(before) {
 		t.Fatalf("在 URL 缓存目录里留下了文件: %d → %d", len(before), len(after))
 	}
+
+	// 没找到的那一集记下库的样子:库没变就不再复制、不再查;库一变(「播客」刚把文字稿存进来)照常查到。
+	if r := resolvePodcastTranscript("4000"); r.Found {
+		t.Fatalf("还没存进来的单集不该找到: %+v", r)
+	}
+	if !podcastURLCacheMiss.same(podcastURLCacheMissKey(cache, "4000")) {
+		t.Fatalf("没找到时该记下库的样子")
+	}
+	if podcastURLCacheMiss.same(podcastURLCacheMissKey(cache, "4001")) {
+		t.Fatalf("别的单集不该算记过")
+	}
+	add := exec.Command("/usr/bin/sqlite3", filepath.Join(cache, "Cache.db"))
+	add.Stdin = strings.NewReader(sqliteBatch(`INSERT INTO cfurl_cache_response(entry_ID, request_key) VALUES (55, 'https://podcasts.itunes.apple.com/itunes-assets/x/transcript_4000.ttml?accessKey=k');
+INSERT INTO cfurl_cache_receiver_data VALUES (55, 1, CAST('D7B7312C-8EFC-4FD0-98C2-B8B502908B06' AS BLOB));
+`))
+	if out, err := add.CombinedOutput(); err != nil {
+		t.Fatalf("补一条: %v %s", err, out)
+	}
+	if r := resolvePodcastTranscript("4000"); !r.Found {
+		t.Fatalf("库变了之后该查到: %+v", r)
+	}
 }
 
 func TestResolvePodcastTranscriptNeedsFullDiskAccess(t *testing.T) {

@@ -35,6 +35,8 @@ final class ListenImportService: ObservableObject {
     private let child = ChildPID()
     /// 换文件、回到没选文件时加一,旧的预览回来就丢掉。
     private var generation = 0
+    /// 清单那一趟的代数:换了文件、又点了一次「查看…」或开始补交时作废还没回来的那一趟。
+    private var listGeneration = 0
     private static let subcommand = "sync-listens"
 
     private init() {}
@@ -84,6 +86,7 @@ final class ListenImportService: ObservableObject {
     func reset() {
         guard !busy else { return }
         generation += 1
+        listGeneration += 1
         fileURL = nil
         preview = nil
         previewFailed = false
@@ -114,10 +117,13 @@ final class ListenImportService: ObservableObject {
 
     func loadList() {
         guard let url = fileURL else { return }
+        listGeneration += 1
+        let gen = listGeneration
         listedItems = nil
         listFailed = false
         Task { @MainActor in
             let out = await run(url, dryRun: true, list: true)
+            guard gen == listGeneration else { return }
             listedItems = out.map { ($0.items ?? []).reversed() }
             listFailed = (out == nil)
         }
@@ -133,6 +139,7 @@ final class ListenImportService: ObservableObject {
         lastRun = nil
         runFailed = false
         listPresented = false
+        listGeneration += 1
         let poll = pollProgress()
         Task { @MainActor in
             let out = await run(url, dryRun: false, list: false)
@@ -143,7 +150,8 @@ final class ListenImportService: ObservableObject {
             runFailed = (out == nil)
             preview = nil
             listedItems = nil
-            ListenBrainzLastfmHistoryStore.shared.noteImport(state)
+            // 按这次补交完的状态记:上面的 `state` 是开始补交前的那份。
+            ListenBrainzLastfmHistoryStore.shared.noteImport(self.state)
             logger.notice("""
                 listen import finished accepted=\(out?.accepted ?? -1, privacy: .public) rejected=\(out?.rejected ?? -1, privacy: .public) \
                 unknown=\(out?.unknown ?? -1, privacy: .public) remaining=\(out?.remaining ?? -1, privacy: .public) \

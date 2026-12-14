@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
@@ -17,6 +18,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -87,12 +89,12 @@ type podcastTranscriptReply struct {
 	YRC     string `json:"yrc,omitempty"`
 }
 
-// setPodcastTranscriptPaths 在 main() 启动时调一次,清掉上一个进程留下的请求和回复。
+// setPodcastTranscriptPaths 在 main() 启动时调一次。上一个进程留下的请求和回复都不删:回复 App 按单集 id 和版本对,
+// 删了的话 App 手上那一集的文字稿跟着没了,整集当没在放音乐、歌词窗口收起,要等 App 重发请求才回来;
+// 重启前后刚写下的请求照常接着找。
 func setPodcastTranscriptPaths() {
 	podcastTranscriptRequestPath = configFilePath(clientName + "-podcast-transcript-request.json")
 	podcastTranscriptReplyPath = configFilePath(clientName + "-podcast-transcript.json")
-	_ = os.Remove(podcastTranscriptRequestPath)
-	_ = os.Remove(podcastTranscriptReplyPath)
 }
 
 // startPodcastTranscriptWatcher 由 run() 单开一个 goroutine,ctx 取消时退出。只在读到新请求和到了重试点时找,
@@ -222,11 +224,61 @@ func readPodcastTranscriptAsset(dir, episode string) []byte {
 }
 
 // readPodcastTranscriptURLCache 在 URL 缓存里找这一集文字稿的响应体。库先连同 -wal 复制到临时目录再查,不在「播客」的目录里开连接。
+// 上一次没找到时库和 -wal 的样子没变(同一集、修改时间和大小都一样)就不再复制、不再起 sqlite3:没有文字稿的单集,App 每分钟
+// 重发一次请求、引擎每次连找一分钟,每 3 秒复制一遍几 MB 的库太费。
 func readPodcastTranscriptURLCache(dir, episode string) []byte {
 	db := filepath.Join(dir, "Cache.db")
 	if _, err := os.Stat(db); err != nil {
 		return nil
 	}
+	key := podcastURLCacheMissKey(dir, episode)
+	if podcastURLCacheMiss.same(key) {
+		return nil
+	}
+	body := queryPodcastTranscriptURLCache(dir, episode)
+	if len(body) == 0 {
+		podcastURLCacheMiss.set(key)
+	}
+	return body
+}
+
+// podcastURLCacheMissMemo 记上一次在 URL 缓存里没找到时的那一集和库文件的样子。
+type podcastURLCacheMissMemo struct {
+	mu  sync.Mutex
+	key string
+}
+
+var podcastURLCacheMiss podcastURLCacheMissMemo
+
+func (m *podcastURLCacheMissMemo) same(key string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return key != "" && m.key == key
+}
+
+func (m *podcastURLCacheMissMemo) set(key string) {
+	m.mu.Lock()
+	m.key = key
+	m.mu.Unlock()
+}
+
+// podcastURLCacheMissKey:目录 + 单集 + 库和 -wal 的修改时间、大小;读不到库的样子时为 ""(不记)。
+func podcastURLCacheMissKey(dir, episode string) string {
+	db := filepath.Join(dir, "Cache.db")
+	info, err := os.Stat(db)
+	if err != nil {
+		return ""
+	}
+	key := fmt.Sprintf("%s|%s|%d|%d", dir, episode, info.ModTime().UnixNano(), info.Size())
+	if wal, err := os.Stat(db + "-wal"); err == nil {
+		key += fmt.Sprintf("|%d|%d", wal.ModTime().UnixNano(), wal.Size())
+	}
+	return key
+}
+
+// queryPodcastTranscriptURLCache 把库连同 -wal 复制到临时目录,查这一集文字稿的响应体。
+func queryPodcastTranscriptURLCache(dir, episode string) []byte {
+	db := filepath.Join(dir, "Cache.db")
 	tmp, err := os.MkdirTemp("", "lyrimuse-podcast-urlcache-")
 	if err != nil {
 		return nil

@@ -2044,8 +2044,11 @@ func runPlayerIdentityTests() {
     do {
         expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess), [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog, .applePodcasts],
                     "完全磁盘访问判据: 客户端文件在私有容器里的就这八家(汽水、酷我是沙盒版,VOX、Cog 是播放列表库,「播客」是文字稿缓存)")
-        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingFullDiskAccess, [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog, .applePodcasts],
-                    "完全磁盘访问判据: 纯 auto 按超集算")
+        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingFullDiskAccess, [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog],
+                    "完全磁盘访问判据: 纯 auto 按超集算,「播客」(只读文字稿、系统自带)不算进超集")
+        expectEqual([PlaybackPlayerSet([.auto, .applePodcasts]).playersNeedingFullDiskAccess.contains(.applePodcasts),
+                     PlaybackPlayerSet([.applePodcasts]).playersNeedingFullDiskAccess == [.applePodcasts]], [true, true],
+                    "完全磁盘访问判据: 明确勾了「播客」才替它要")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.fullDiskAccessUse), [.readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsQueueFavoritesAndCovers, .readsQueue, .readsQueue, .readsQueue, .readsTranscripts],
                     "完全磁盘访问判据: QQ / 网易云 / 酷狗读歌词缓存和队列,酷我另读喜欢列表和封面,汽水、VOX、Cog 只读队列,「播客」只读文字稿,授权说明和体检提示按这个分开写")
         expectEqual(PlaybackPlayerSet([.kugou, .spotify]).playersNeedingFullDiskAccess, [.kugou],

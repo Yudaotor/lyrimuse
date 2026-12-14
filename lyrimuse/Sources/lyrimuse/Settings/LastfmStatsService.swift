@@ -89,7 +89,11 @@ final class LastfmStatsService: ObservableObject {
     private func refreshEngineReadBlock() {
         let c = ConfigStore.shared
         let ownKey = c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey
-        if let last = lastOwnReadKey, last != ownKey, readsFellBackByRequest { readsFellBackByRequest = false }
+        if let last = lastOwnReadKey, last != ownKey {
+            if readsFellBackByRequest { readsFellBackByRequest = false }
+            // 换了 key:上一把被拒的结论不算这一把的,不然新 key 也要跟着歇满 `LastfmKeyPolicy.recheck`。
+            if keyRejectedByRequest { noteKeyRejection(false) }
+        }
         lastOwnReadKey = ownKey
         let block = LastfmMirrorStatusWatcher.shared.readBlock(ownKey: ownKey)
         if block != engineReadBlock { engineReadBlock = block }
@@ -1140,6 +1144,8 @@ final class LastfmStatsService: ObservableObject {
     /// 挂着不清,重连另一个账号后页面会先展示前任的数据。
     func resetAll() {
         accountEpoch += 1
+        // 换账号:上一个账号请求被拒的结论不带过来(歇着的判据 `readsPaused` 只看这一个标记)。
+        noteKeyRejection(false)
         baselineGen += 1
         overview = nil
         recent = []

@@ -193,7 +193,11 @@ final class ListenBrainzLoveModel: ObservableObject {
                         ok = await Self.write(each, loved: newValue, endpoint: ep, limiter: limiter)
                     }
                     if ok {
-                        if newValue { self.lovedRefs.insert(r) } else { self.lovedRefs = [] }
+                        // 写排在队里时可能已经换了歌:lovedRefs 是此刻这一首的,别把上一首的号记进去
+                        // (撤销时按集合全撤,会连带撤掉上一首的喜欢)。
+                        if self.target == target {
+                            if newValue { self.lovedRefs.insert(r) } else { self.lovedRefs = [] }
+                        }
                         for each in refs { self.setRow(each, newValue) }
                     }
                 }

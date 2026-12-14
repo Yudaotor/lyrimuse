@@ -87,6 +87,15 @@ public enum YtmRsSessionAnchor {
         return (elapsed, shifted, State(anchor: Anchor(identity: identity, elapsed: elapsed, rawAt: at, at: shifted, duration: duration)))
     }
 
+    /// 这一首(`identity`)最近一份在走的锚点:位置和挪过之后的时刻(1970 年起的秒数);不是这一首、没在走为 nil。
+    /// `YtmRsRemote` 按它倒推系统那份的开播时刻、认锚点是什么时候发的(倍速时的防超前护栏只认量速度期间发的,02 章决策 355)。
+    public static func latestAnchor(identity: String) -> (elapsed: Double, at: Double)? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let anchor = state.anchor, anchor.identity == identity else { return nil }
+        return (anchor.elapsed, anchor.at)
+    }
+
     /// 焦点被别的 App 占着时按 bundle id 单问到的那份:锚点(1970 年起的秒数)过主路同一套挪法,返回推到 `now` 的位置;
     /// 没在走、缺锚点为 nil(照单问那份原样用)。
     static func probedPosition(identity: String, playing: Bool?, elapsed: Double?, anchorAt: Double?, rate: Double?,

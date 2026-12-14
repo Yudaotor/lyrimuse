@@ -394,6 +394,14 @@ func checkYtmRsRemote() {
         expectEqual([withAnchor(short: 0.5, at: now - 1, stamped: false, gives: free), withAnchor(short: 0.5, at: firstStep - 0.5, gives: free),
                      withAnchor(short: 0.5, at: now + 1, gives: free)],
                     [true, true, true], "ytm-rs 倍速: 不知道时刻、早于量速度那几格、晚于此刻的锚点不拿来比")
+        // 接线那一层交的是系统原始锚点(位置、发出的时刻);拿读的那一刻和按 1 倍推到那一刻的位置顶替,1 倍外推值会被当成
+        // 刚发的锚点,比按速度算的落后过 0.3 秒就被拽回(焦点被占时单问那条路原来就是这样)。
+        let oneX = 1.5 * (now - 1 - 400) + 1
+        expectEqual([fast.reading(song: song.song, systemPlaying: true, systemStart: now - 1 - (oneX - 1), systemAt: now - 1, now: now)
+                        .tempoNear(position: free, rate: 1.5),
+                     fast.reading(song: song.song, systemPlaying: true, systemStart: now - oneX, systemAt: now, now: now)
+                        .tempoNear(position: free, rate: 1.5)],
+                    [true, false], "ytm-rs 倍速: 按原始锚点倒推不拽回;按 1 倍外推到此刻、当成此刻发的会被拽回")
     }
 
     // ---- 倍速:几格对不对得上一档速度 ----
@@ -711,8 +719,9 @@ func checkYtmRsRemote() {
         let reading = sourceBody("private static func ytmRsRemoteReading(", in: client)
         expectEqual(sourceHas(reading, "out = snapshot.withLXMusicClock(position: position, playing: true, rate: 1, waiting: true)")
                         && sourceHas(reading, "out = snapshot.withPlayerClock(position, capturedAt: now)")
-                        && sourceHas(reading, "elapsed: snapshot.elapsedTime, capturedAt: snapshot.capturedAt, now: now)"), true,
-                    "ytm-rs 接线: 加载中标成等着出声,开播时刻对不上换成它的表;系统那份的开播时刻按读到的时刻倒推")
+                        && sourceHas(reading, "let anchor = YtmRsSessionAnchor.latestAnchor(identity: identity)")
+                        && sourceHas(reading, "elapsed: snapshot.elapsedTime, capturedAt: snapshot.capturedAt, anchor: anchor, now: now)"), true,
+                    "ytm-rs 接线: 加载中标成等着出声,开播时刻对不上换成它的表;系统那份的开播时刻和锚点时刻按解码时记下的原始锚点算")
         expectEqual(sourceHas(sourceBody("private static func playerContentNotMusic(", in: client),
                               "|| (bundleID == PlaybackPlayer.ytmRs.bundleIdentifier\n&& YtmRsRemote.shared.withholds(title: snapshot.title, artist: snapshot.artist))"),
                     true, "ytm-rs 接线: 播客单集过「不是音乐」那道公共闸(主路和两条回退都过)")
@@ -730,7 +739,7 @@ func checkYtmRsRemote() {
         expectEqual(sourceHas(source, "case .trackChanged, .rateChanged:"), true, "ytm-rs 接线: 量出来的速度变了也补查")
         expectEqual(sourceHas(reading, "out = snapshot.withPlayerClock(position, capturedAt: now, rate: rate)"), true,
                     "ytm-rs 接线: 量出来的速度跟位置一起交给下游")
-        expectEqual(sourceHas(remote, "systemAt: elapsed == nil ? nil : capturedAt?.timeIntervalSince1970")
+        expectEqual(sourceHas(remote, "let systemAt = anchor?.at.timeIntervalSince1970 ?? (elapsed == nil ? nil : capturedAt?.timeIntervalSince1970)")
                         && sourceHas(remote, "return event ?? (tempo.effective != pace ? .rateChanged : nil)")
                         && sourceHas(remote, #"if let rate = clock.tempo.rate { out["tempoRate"] = rate }"#)
                         && sourceHas(remote, #"if let pace = clock.tempo.effective { out["tempoPace"] = pace }"#), true,

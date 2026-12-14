@@ -79,9 +79,11 @@ extension Set where Element == PlaybackPlayer {
     /// 判据同 `playersNeedingAutomation`:播放器本身要不要(`needsFullDiskAccess`,源头
     /// shared/players.json,引擎侧按真实路径对账)+ 含 `auto` 时按超集全部都算。
     /// 同样**不**在这里按「装没装」过滤,那一层留在视图层。
+    /// 例外:「播客」(只读文字稿,`.readsTranscripts`)是系统自带、永远算装了,文字稿又只是可选增强,含 `auto` 时不算进超集,
+    /// 不然所有默认「自动识别」的用户都多一行权限、没授权的还多一条体检缺口;明确勾了它才列。授权过的机器照常读文字稿。
     public var playersNeedingFullDiskAccess: [PlaybackPlayer] {
         let all = PlaybackPlayer.allCases.filter(\.needsFullDiskAccess)
-        guard !contains(.auto) else { return all }
+        guard !contains(.auto) else { return all.filter { $0.fullDiskAccessUse != .readsTranscripts || contains($0) } }
         return all.filter { contains($0) }
     }
 

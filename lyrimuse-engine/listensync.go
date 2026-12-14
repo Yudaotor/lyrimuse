@@ -36,6 +36,9 @@ const (
 	listenSyncSettle = time.Hour
 	// listenSyncSlack:近邻、曲长偏移两档的容差,秒。
 	listenSyncSlack = 10
+	// listenSyncEndShiftLookback:ListenBrainz → Last.fm 时 Last.fm 往前多读多远,秒。按播完时刻记的候选落在窗口起点后
+	// 一首歌之内时,曲长偏移那一档要找的 Last.fm 开始时刻在起点之前。
+	listenSyncEndShiftLookback = 15 * 60
 	// listenSyncLookback:手动同步看多远。
 	listenSyncLookback = 30 * 24 * time.Hour
 	// listenSyncLedgerKeep:防回流台账留多久。
@@ -377,6 +380,9 @@ type listenSyncAutoRun struct {
 	Unknown  int    `json:"unknown,omitempty"`
 	Blocked  string `json:"blocked,omitempty"`
 	Error    string `json:"error,omitempty"`
+	// Covered:最近一轮把窗口看完了的时刻(没停手、没中断),下一轮的窗口从它往前看;停手、中断的那一轮沿用上一轮的。
+	// 早先的台账没有这一项,按 At 算。
+	Covered int64 `json:"covered,omitempty"`
 }
 
 type listenSyncLedger struct {
@@ -480,10 +486,21 @@ func noteListenSyncAutoRun(dir string, run listenSyncAutoRun) {
 
 // listenSyncLastRuns:这个方向最近一轮自动同步、最近一次手动真跑的时刻(unix 秒,没有为 0)。
 func listenSyncLastRuns(dir string) (auto, manual int64) {
+	auto, _, manual = listenSyncLastRunsCovered(dir)
+	return auto, manual
+}
+
+// listenSyncLastRunsCovered:同 listenSyncLastRuns,另带最近一轮把窗口看完了的时刻(listenSyncAutoRun.Covered)。
+func listenSyncLastRunsCovered(dir string) (auto, covered, manual int64) {
 	listenSyncLedgerMu.Lock()
 	led := loadListenSyncLedgerLocked()
 	listenSyncLedgerMu.Unlock()
-	return led.Auto[dir].At, led.Runs[dir].At
+	run := led.Auto[dir]
+	covered = run.Covered
+	if covered == 0 {
+		covered = run.At
+	}
+	return run.At, covered, led.Runs[dir].At
 }
 
 func writeListenSyncLedgerLocked(led listenSyncLedger) error {

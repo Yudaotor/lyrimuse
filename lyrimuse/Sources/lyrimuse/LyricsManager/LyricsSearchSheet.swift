@@ -2268,6 +2268,9 @@ struct LyricsSearchSheet: View {
             if !todo.isEmpty {
                 Self.logger.notice("row diffs: \(done, privacy: .public)/\(todo.count, privacy: .public) of \(inputs.count, privacy: .public) in \(Self.ms(ContinuousClock.now - started), privacy: .public) ms, worker total \(Self.ms(workerTotal), privacy: .public) ms, slowest \(Self.ms(workerMax), privacy: .public) ms")
             }
+            // 换了一批被取消的这一轮不剪:新一轮可能已经并进了新候选的结果,拿旧一批的 key 剪会把它们删掉、
+            // 新一轮又不再重算,那几行就一直停在「对照中」。剪留给新一轮做。
+            guard !Task.isCancelled else { return }
             let keep = Set(inputs.map(\.key) + [cur.key])
             // 没删掉什么就不写回:每次写回各行的小字都要重画一遍。
             let kept = results.filter { keep.contains(String($0.key.prefix { $0 != "\u{1F}" })) }

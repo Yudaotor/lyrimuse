@@ -309,6 +309,17 @@ func runListenBrainzCacheTests() {
                     && sourceHas(paging, "if !pages.isFresh(page: page, now: Date()) { refreshCachedPage(page, user: user, prefetch: false) }")
                     && sourceHas(paging, "prefetchPage(after: page, user: user)"), true,
                     "翻页(契约): 缓存命中直接显示,过期背后重取,落页预读下一页")
+        let finish = sourceBody("private func finishPage(", in: service)
+        expectEqual([sourceHas(paging, "self.finishPage(result, page: page, epoch: epoch, generation: generation, cooldown: cooldown, assumed: assumedTs,\ncancelled: Task.isCancelled)"),
+                     sourceHas(finish, "case .failure(let e):\nguard !cancelled else { return }\nif case .rateLimited = e {")],
+                    [true, true], "翻页(契约): 翻到缓存页取消的那一个闸里没排上不算被限速,不挂限速提示")
+        expectEqual([sourceHas(sourceBody("func refreshBaseline(force: Bool = false) {", in: service), "let generation = pageGeneration"),
+                     sourceHas(baseline, "apply(r, page: fetchedPage, cooldown: cooldown, current: generation == pageGeneration)"),
+                     sourceHas(sourceBody("private func apply(_ r: BaselineResult,", in: service),
+                               "pages.store(page: page, rows: rows, at: Date())\nif current {\nrecent = rows\nrecentPage = page\n}")],
+                    [true, true, true], "翻页(契约): 基线开跑后用户翻过页,取回的那页只进缓存,不把列表和页码拉回去")
+        expectEqual(sourceCount(historySource, ".failure(.rateLimited):\nguard e == epoch, !Task.isCancelled else { return nil }"), 2,
+                    "限速提示(契约): 历史同步导出轮询、全量分页被取消时闸里没排上不算被限速")
         let check = code("lyrimuse/ListenBrainzTokenCheck.swift")
         expectEqual(sourceHas(check, #"ListenBrainzStatsService.send(request, operation: "validate-token", limiter: ListenBrainzStatsService.shared.limiter)"#)
                     && !sourceBytes(check, contain: "api.listenbrainz.org")

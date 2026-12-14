@@ -86,6 +86,8 @@ func runSyncListensCLI(args []string) {
 	}
 	listenSyncLedgerPath = filepath.Join(cfgDir, clientName+"-listen-sync"+suffix+".json")
 	switch {
+	case *file != "" && *list:
+		// 清单那一趟空跑没人轮询进度,写了会跟同时在跑的预览 / 补交抢同一份文件,收尾还会把它删掉。
 	case *file != "":
 		listenSyncProgressPath = filepath.Join(cfgDir, clientName+"-listen-import-progress"+suffix+".json")
 	case !*dryRun:

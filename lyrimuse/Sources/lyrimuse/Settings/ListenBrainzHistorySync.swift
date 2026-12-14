@@ -614,6 +614,7 @@ final class ListenBrainzHistorySync: ObservableObject {
                 if let s = stored { save(s) }
                 logger.notice("listenbrainz: history rebuild failed, keeping the current history")
             }
+            drainPendingRescan()
             return
         }
         applyDeletes(to: &settled, through: cp.cutoff)
@@ -628,6 +629,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         phase = .done
         logger.notice("listenbrainz: history synced source=\(source, privacy: .public) mode=\(String(describing: mode), privacy: .public) listens=\(settled.count, privacy: .public)")
         refreshTail(force: true)
+        drainPendingRescan()
     }
 
     /// 走导出接口拿全量;任何一步不成返回 nil(调用方改逐页读取)。
@@ -684,6 +686,8 @@ final class ListenBrainzHistorySync: ObservableObject {
             case .success(let r) where r.status == 404:
                 return nil
             case .failure(.rateLimited):
+                // 换账号 / 重建时取消了还在限速闸里排队的这一个:闸交回的「没排上」不是真被限速,不挂提示。
+                guard e == epoch, !Task.isCancelled else { return nil }
                 rateLimitedUntil = await limiter.cooldownUntil() ?? Date().addingTimeInterval(ListenBrainzStatsService.maxRateWait)
             default:
                 break
@@ -738,6 +742,7 @@ final class ListenBrainzHistorySync: ObservableObject {
                     saveCheckpoint(cp)
                 }
             case .failure(.rateLimited):
+                guard e == epoch, !Task.isCancelled else { return nil }
                 let until = await limiter.cooldownUntil() ?? Date().addingTimeInterval(ListenBrainzStatsService.maxRateWait)
                 rateLimitedUntil = until
                 cp.pager = pager
@@ -770,7 +775,7 @@ final class ListenBrainzHistorySync: ObservableObject {
     // MARK: - 早于尾段的变化
 
     /// 本机删掉、服务端还没删的条数(`listen-count` 里还算着)。
-    private var heldDeleteCount: Int { ListenBrainzHistory.activeDeletes(deletes, now: Self.now()).count }
+    var heldDeleteCount: Int { ListenBrainzHistory.activeDeletes(deletes, now: Self.now()).count }
 
     /// 尾段数完多久之内的本机汇总才拿来跟服务端比。
     private static let observeFreshness: Int64 = 3600
@@ -804,7 +809,14 @@ final class ListenBrainzHistorySync: ObservableObject {
 
     /// 补交了本机记录(时刻多半早于尾段):把 `[from, to]` 里定账那一截往回翻一遍,定账里缺的补上。跑着时又来的区间并成一段接着扫。
     func rescan(from: Int64, to: Int64) {
-        guard from > 0, to >= from, debugPreview == nil, let s = stored, s.schema == Self.schema, s.settled.hasPlays else { return }
+        guard from > 0, to >= from, debugPreview == nil else { return }
+        // 首轮同步、自动重建跑着时先记下,建成(或没成)之后接着扫(`drainPendingRescan`):它读的导出或逐页多半早于这批补交,
+        // 丢掉的话这一截从此缺在定账里,差额又不够再触发一次重建。
+        if syncTask != nil {
+            pendingRescan = (min(from, pendingRescan?.from ?? from), max(to, pendingRescan?.to ?? to))
+            return
+        }
+        guard let s = stored, s.schema == Self.schema, s.settled.hasPlays else { return }
         let hi = min(to, s.settledThrough)
         guard from <= hi else { return }
         if rescanTask != nil {
@@ -817,7 +829,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         let limiter = owner.limiter
         rescanTask = Task { [weak self] in
             let result = await Self.collectRange(endpoint: ep, from: from, to: hi, limiter: limiter)
-            await self?.finishRescan(result, generation: g, epoch: e)
+            await self?.finishRescan(result, from: from, to: hi, generation: g, epoch: e)
         }
     }
 
@@ -837,9 +849,13 @@ final class ListenBrainzHistorySync: ObservableObject {
     }
 
     private func finishRescan(_ result: Result<ListenBrainzHistory.RangeCollector, ListenBrainzStatsService.FetchError>,
-                              generation g: Int, epoch e: Int) {
+                              from: Int64, to: Int64, generation g: Int, epoch e: Int) {
         rescanTask = nil
         guard e == epoch else { return }
+        // 扫的时候定账换了一份(重建建成):这一截按新的那份再扫一遍,新那份读的导出或逐页不一定带着这批补交。
+        if g != generation {
+            pendingRescan = (min(from, pendingRescan?.from ?? from), max(to, pendingRescan?.to ?? to))
+        }
         if g == generation, debugPreview == nil, var s = stored {
             switch result {
             case .success(let c):
@@ -857,10 +873,14 @@ final class ListenBrainzHistorySync: ObservableObject {
                 logger.notice("listenbrainz: history rescan failed")
             }
         }
-        if let next = pendingRescan {
-            pendingRescan = nil
-            rescan(from: next.from, to: next.to)
-        }
+        drainPendingRescan()
+    }
+
+    /// 跑着时记下的区间接着扫。
+    private func drainPendingRescan() {
+        guard rescanTask == nil, let next = pendingRescan else { return }
+        pendingRescan = nil
+        rescan(from: next.from, to: next.to)
     }
 
     // MARK: - 调试

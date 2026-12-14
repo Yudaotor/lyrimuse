@@ -29,8 +29,11 @@ public struct ListenSyncAutoRun: Decodable, Equatable, Sendable {
     public var unknown: Int
     public var blocked: String?
     public var error: String?
+    /// 最近一轮把窗口看完了的时刻(停手、中断的那一轮沿用上一轮的),引擎拿它定下一轮从哪看起;早先的台账没有,为 0。
+    public var covered: Int64
 
-    public init(at: Int64, sent: Int = 0, accepted: Int = 0, rejected: Int = 0, unknown: Int = 0, blocked: String? = nil, error: String? = nil) {
+    public init(at: Int64, sent: Int = 0, accepted: Int = 0, rejected: Int = 0, unknown: Int = 0, blocked: String? = nil, error: String? = nil,
+                covered: Int64 = 0) {
         self.at = at
         self.sent = sent
         self.accepted = accepted
@@ -38,6 +41,7 @@ public struct ListenSyncAutoRun: Decodable, Equatable, Sendable {
         self.unknown = unknown
         self.blocked = blocked
         self.error = error
+        self.covered = covered
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -48,6 +52,7 @@ public struct ListenSyncAutoRun: Decodable, Equatable, Sendable {
         case unknown
         case blocked
         case error
+        case covered
     }
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +64,7 @@ public struct ListenSyncAutoRun: Decodable, Equatable, Sendable {
         unknown = try c.decodeIfPresent(Int.self, forKey: .unknown) ?? 0
         blocked = try c.decodeIfPresent(String.self, forKey: .blocked)
         error = try c.decodeIfPresent(String.self, forKey: .error)
+        covered = try c.decodeIfPresent(Int64.self, forKey: .covered) ?? 0
     }
 }
 

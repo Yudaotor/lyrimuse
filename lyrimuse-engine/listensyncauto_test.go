@@ -73,28 +73,31 @@ func bridgeRound(t *testing.T, p *poller, now time.Time, done ...lastfmTrack) {
 	}
 }
 
-// 节流:距上一轮自动或手动真跑不到一小时不跑;起点不早于打开的那一刻,最近 3 天,上一轮更早时从那一轮往前 3 天看起,最远 30 天。
+// 节流:距上一轮自动或手动真跑不到一小时不跑;起点不早于打开的那一刻,最近 3 天,上一次看完窗口的那一轮更早时从那一轮往前
+// 3 天看起,最远 30 天。停手的那一轮只算节流,不推进起点。
 func TestListenSyncAutoWindow(t *testing.T) {
 	now := syncNow
 	h := int64(3600)
 	day := 24 * h
 	cases := []struct {
-		name                          string
-		enabled, lastAuto, lastManual int64
-		wantSince                     int64
-		wantDue                       bool
+		name                                       string
+		enabled, lastAuto, lastCovered, lastManual int64
+		wantSince                                  int64
+		wantDue                                    bool
 	}{
-		{"off", 0, 0, 0, 0, false},
-		{"first round", now.Unix() - 600, 0, 0, now.Unix() - 600, true},
-		{"auto 59 minutes ago", now.Unix() - 10*day, now.Unix() - 59*60, 0, 0, false},
-		{"manual 30 minutes ago", now.Unix() - 10*day, now.Unix() - 2*h, now.Unix() - 30*60, 0, false},
-		{"auto an hour ago", now.Unix() - 10*day, now.Unix() - h, 0, now.Unix() - 3*day - h, true},
-		{"asleep for a week", now.Unix() - 20*day, now.Unix() - 7*day, 0, now.Unix() - 10*day, true},
-		{"asleep for two months", now.Unix() - 90*day, now.Unix() - 60*day, 0, now.Unix() - 30*day, true},
-		{"turned on yesterday", now.Unix() - day, now.Unix() - 2*h, 0, now.Unix() - day, true},
+		{"off", 0, 0, 0, 0, 0, false},
+		{"first round", now.Unix() - 600, 0, 0, 0, now.Unix() - 600, true},
+		{"auto 59 minutes ago", now.Unix() - 10*day, now.Unix() - 59*60, now.Unix() - 59*60, 0, 0, false},
+		{"blocked 59 minutes ago", now.Unix() - 10*day, now.Unix() - 59*60, now.Unix() - 5*day, 0, 0, false},
+		{"manual 30 minutes ago", now.Unix() - 10*day, now.Unix() - 2*h, now.Unix() - 2*h, now.Unix() - 30*60, 0, false},
+		{"auto an hour ago", now.Unix() - 10*day, now.Unix() - h, now.Unix() - h, 0, now.Unix() - 3*day - h, true},
+		{"blocked for five days", now.Unix() - 20*day, now.Unix() - h, now.Unix() - 5*day, 0, now.Unix() - 8*day, true},
+		{"asleep for a week", now.Unix() - 20*day, now.Unix() - 7*day, now.Unix() - 7*day, 0, now.Unix() - 10*day, true},
+		{"asleep for two months", now.Unix() - 90*day, now.Unix() - 60*day, now.Unix() - 60*day, 0, now.Unix() - 30*day, true},
+		{"turned on yesterday", now.Unix() - day, now.Unix() - 2*h, now.Unix() - 2*h, 0, now.Unix() - day, true},
 	}
 	for _, c := range cases {
-		since, due := listenSyncAutoWindow(c.enabled, c.lastAuto, c.lastManual, now, listenSyncAutoInterval)
+		since, due := listenSyncAutoWindow(c.enabled, c.lastAuto, c.lastCovered, c.lastManual, now, listenSyncAutoInterval)
 		if due != c.wantDue || (due && since != c.wantSince) {
 			t.Errorf("%s: since=%d due=%v, want since=%d due=%v", c.name, since, due, c.wantSince, c.wantDue)
 		}
@@ -132,7 +135,8 @@ func TestListenSyncAutoOnlyAfterEnabledAndHourly(t *testing.T) {
 	if out.Skipped || out.Accepted != 1 || len(e.lb.imports) != 1 || e.lb.imports[0][0]["listened_at"].(float64) != float64(syncAt(200)) {
 		t.Fatalf("first round: %+v imports=%v", out, e.lb.imports)
 	}
-	if run := loadAutoRun(listenSyncLFMToLB); run.At != syncNow.Unix() || run.Sent != 1 || run.Accepted != 1 || run.Blocked != "" || run.Error != "" {
+	if run := loadAutoRun(listenSyncLFMToLB); run.At != syncNow.Unix() || run.Covered != syncNow.Unix() || run.Sent != 1 || run.Accepted != 1 ||
+		run.Blocked != "" || run.Error != "" {
 		t.Fatalf("auto run record: %+v", run)
 	}
 	reqs := len(e.lb.auth)
@@ -168,7 +172,7 @@ func TestListenSyncAutoRecordsWhyItStopped(t *testing.T) {
 			if out.Blocked != c.want || len(e.lb.imports) != 0 || e.lfm.posts != 0 {
 				t.Fatalf("%+v imports=%d posts=%d", out, len(e.lb.imports), e.lfm.posts)
 			}
-			if run := loadAutoRun(c.dir); run.Blocked != c.want || run.At != syncNow.Unix() || run.Sent != 0 {
+			if run := loadAutoRun(c.dir); run.Blocked != c.want || run.At != syncNow.Unix() || run.Covered != 0 || run.Sent != 0 {
 				t.Fatalf("auto run record: %+v", run)
 			}
 		})
@@ -362,5 +366,53 @@ func TestBridgeEchoReplay(t *testing.T) {
 		100*float64(blocked)/float64(len(pairs)), wrong, real)
 	if len(pairs) > 0 && float64(blocked)/float64(len(pairs)) < 0.95 || wrong*100 > real {
 		t.Fatalf("replay below the bar")
+	}
+}
+
+// 停手的那一轮不推进窗口:下一轮还从上一次看完的那一轮往前 3 天看起,停手期间到 Last.fm 的收听照样补。
+func TestListenSyncAutoBlockedRoundKeepsWindow(t *testing.T) {
+	e := setUpListenSync(t)
+	day := 24 * time.Hour
+	enabled := syncNow.Add(-20 * day).Unix()
+	first := syncNow.Add(-6 * day)
+	if out := e.auto(listenSyncLFMToLB, first, enabled); out.Blocked != "" || out.AbortedReason != "" {
+		t.Fatalf("first round: %+v", out)
+	}
+	// 停手五天:每小时一轮都只记停手原因。
+	e.lfm.rejectAll = true
+	for at := first.Add(time.Hour); at.Before(syncNow.Add(-day)); at = at.Add(24 * time.Hour) {
+		if out := e.auto(listenSyncLFMToLB, at, enabled); out.Blocked != listenSyncBlockedLastfmReadPro {
+			t.Fatalf("blocked round: %+v", out)
+		}
+	}
+	if run := loadAutoRun(listenSyncLFMToLB); run.Covered != first.Unix() {
+		t.Fatalf("blocked rounds moved the window: %+v", run)
+	}
+	// 停手早期 iPhone 记到 Last.fm 的那一首,恢复后的第一轮补上。
+	early := first.Add(2 * time.Hour).Unix()
+	e.lfm.rejectAll = false
+	reloadLastfmKeyVerdicts()
+	e.lfm.tracks = []lastfmTrack{{UTS: early, Artist: "王菲", Title: "停手期间"}}
+	out := e.auto(listenSyncLFMToLB, syncNow, enabled)
+	if out.Accepted != 1 || len(e.lb.imports) != 1 || e.lb.imports[0][0]["listened_at"].(float64) != float64(early) {
+		t.Fatalf("recovered round should pick up the listen from the blocked days: %+v imports=%v", out, e.lb.imports)
+	}
+	if run := loadAutoRun(listenSyncLFMToLB); run.Covered != syncNow.Unix() {
+		t.Fatalf("a finished round moves the window: %+v", run)
+	}
+}
+
+// ListenBrainz → Last.fm:窗口起点后一首歌之内按播完时刻记的 Spotify 收听,Last.fm 上那条开始时刻在起点之前,照样认领、不重复交。
+func TestListenSyncAutoEndShiftAtWindowStart(t *testing.T) {
+	e := setUpListenSync(t)
+	enabled := syncAt(300)
+	end := enabled + 60
+	e.lb.listens = append(e.lb.listens, map[string]any{"listened_at": end, "track_metadata": map[string]any{
+		"artist_name": "Daft Punk", "track_name": "Get Lucky",
+		"additional_info": map[string]any{"submission_client": "listenbrainz", "music_service": "spotify.com", "duration_ms": 240000}}})
+	e.lfm.tracks = []lastfmTrack{{UTS: end - 240, Artist: "Daft Punk", Title: "Get Lucky"}}
+	out := e.auto(listenSyncLBToLFM, syncNow, enabled)
+	if out.Blocked != "" || out.Eligible != 0 || out.Matched != 1 || e.lfm.posts != 0 {
+		t.Fatalf("the Last.fm start before the window should claim it: %+v posts=%d", out, e.lfm.posts)
 	}
 }

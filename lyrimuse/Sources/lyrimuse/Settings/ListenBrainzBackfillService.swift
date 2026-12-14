@@ -175,9 +175,14 @@ final class ListenBrainzBackfillService: ObservableObject {
         }
     }
 
+    /// 清单那一趟的代数:又点了一次「查看…」时,还没回来的上一趟作废,晚到的旧清单不盖新的。
+    private var listGeneration = 0
+
     /// 读一次待补清单(空跑加 `-list`,不发请求)给待补交的清单浮层。不占 busy:跟重数、补交各跑各的子进程,只读日志。
     /// 盖着 `debug/listenbrainz-backfill?state=pending` 时列造出来的那几条(歌手 `Lyrimuse测试`、专辑 `Debug Album`),不跑引擎。
     func loadList() {
+        listGeneration += 1
+        let gen = listGeneration
         listedItems = nil
         listFailed = false
         if case .pending(let count)? = debugPreview {
@@ -189,6 +194,7 @@ final class ListenBrainzBackfillService: ObservableObject {
         }
         Task { @MainActor in
             let out = await Self.run(dryRun: true, list: true, server: nil)
+            guard gen == listGeneration else { return }
             listedItems = out.map { ($0.items ?? []).reversed() }
             listFailed = (out == nil)
         }

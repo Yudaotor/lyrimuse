@@ -2501,6 +2501,8 @@ func runLyricsManagerTests() {
         let rowDiffRefresh = sourceBody("func refresh(_ candidates: [LyricsSearchService.Candidate], current:", in: rowDiffStore)
         let rowDiffWorker = sourceBody("let out = await Task.detached(priority: .utility)", in: rowDiffRefresh)
         let rowDiffLabel = sourceBody("private struct CandidateRowDiffLabel: View", in: sheet)
+        expectEqual(sourceHas(rowDiffRefresh, "guard !Task.isCancelled else { return }\nlet keep = Set(inputs.map(\\.key) + [cur.key])"), true,
+                    "搜索候选歌词: 换了一批被取消的那一轮不剪结果,剪留给新一轮")
         expectEqual([sourceCount(sheet, "LyricsCandidateComparison.align(") == 2
                          && rowDiffWorker.contains("LyricsCandidateComparison.align(")
                          && sourceBody("private func comparison(_ c: LyricsSearchService.Candidate", in: sheet)

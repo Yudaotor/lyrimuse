@@ -123,6 +123,14 @@ func runYtmRsTests() {
         let untouched = A.filled(bundleID: PlaybackPlayer.mygoMusic.bundleIdentifier, identity: "x", playing: true, elapsed: 0,
                                  timestamp: raw, rate: 1)
         expectEqual(untouched.timestamp == raw && untouched.elapsed == 0, true, "ytm-rs: 别家的锚点原样交回")
+        // 记下的最近一份锚点交给遥控接口那层当系统锚点(位置、时刻);换了一首、停了不交。
+        let ytm = PlaybackPlayer.ytmRs.bundleIdentifier
+        _ = A.filled(bundleID: ytm, identity: "selftest|anchor|", playing: true, elapsed: 42, timestamp: raw, rate: 1)
+        let kept = A.latestAnchor(identity: "selftest|anchor|")
+        let other = A.latestAnchor(identity: "selftest|other|")
+        _ = A.filled(bundleID: ytm, identity: "selftest|anchor|", playing: false, elapsed: 42, timestamp: raw, rate: 0)
+        expectEqual([kept?.elapsed == 42 && kept?.at == 1000, other == nil, A.latestAnchor(identity: "selftest|anchor|") == nil],
+                    [true, true, true], "ytm-rs: 这一首最近一份在走的锚点交出去,别的歌、停了之后不交")
         let src = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(src, "let ytmRs = YtmRsSessionAnchor.filled("), true, "ytm-rs 接线: 主路解码过这道")

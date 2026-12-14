@@ -123,15 +123,22 @@ func runListenSync(ctx context.Context, t listenSyncTarget, o listenSyncOptions)
 	if !o.Auto {
 		return runListenSyncOnce(ctx, t, o, now)
 	}
-	lastAuto, lastManual := listenSyncLastRuns(o.Dir)
-	since, due := listenSyncAutoWindow(o.EnabledAt, lastAuto, lastManual, now, o.Interval)
+	lastAuto, lastCovered, lastManual := listenSyncLastRunsCovered(o.Dir)
+	since, due := listenSyncAutoWindow(o.EnabledAt, lastAuto, lastCovered, lastManual, now, o.Interval)
 	if !due {
 		return listenSyncOutcome{Dir: o.Dir, Skipped: true}
 	}
 	o.Since = since
 	out := runListenSyncOnce(ctx, t, o, now)
+	// 停手、中断的这一轮没看完窗口,下一轮还从上一次看完的那一轮往前看(listenSyncAutoWindow);一组来源都没勾是用户的选择,
+	// 窗口照样算看过。
+	covered := lastCovered
+	if (out.Blocked == "" || out.Blocked == listenSyncBlockedNoSources) && out.AbortedReason == "" {
+		covered = now.Unix()
+	}
 	noteListenSyncAutoRun(o.Dir, listenSyncAutoRun{At: now.Unix(), Sent: out.Accepted + out.Rejected + out.Unknown,
-		Accepted: out.Accepted, Rejected: out.Rejected, Unknown: out.Unknown, Blocked: out.Blocked, Error: out.AbortedReason})
+		Accepted: out.Accepted, Rejected: out.Rejected, Unknown: out.Unknown, Blocked: out.Blocked, Error: out.AbortedReason,
+		Covered: covered})
 	log.Printf("listen sync auto: dir=%s since=%d blocked=%q eligible=%d accepted=%d error=%q",
 		o.Dir, since, out.Blocked, out.Eligible, out.Accepted, out.AbortedReason)
 	return out
@@ -166,7 +173,9 @@ func runListenSyncOnce(ctx context.Context, t listenSyncTarget, o listenSyncOpti
 	}
 	out.From, out.To = since, now.Unix()
 
-	lfm, lfmErr := t.lastfmListens(ctx, since-listenSyncSlack, now.Unix())
+	// Last.fm 那边往前多读一首歌的长度:ListenBrainz 上按播完时刻记的,在 Last.fm 上是开始时刻,早一首歌。
+	// 候选按 Since 过滤,多读的只拿来认领,不会多交。
+	lfm, lfmErr := t.lastfmListens(ctx, since-listenSyncEndShiftLookback, now.Unix())
 	out.LastfmReadable = lfmErr == nil
 	if lfmErr != nil && !errors.Is(lfmErr, errListenSyncLastfmRejected) {
 		warnf("listen sync: cannot read last.fm: %v", lfmErr)
@@ -177,8 +186,8 @@ func runListenSyncOnce(ctx context.Context, t listenSyncTarget, o listenSyncOpti
 		out.Blocked = listenSyncBlockedLastfmReadPro
 		return out
 	}
-	// ListenBrainz 那边往前多读一首歌的长度:按播完时刻记的比开始时刻晚。
-	lb, err := t.lbListens(ctx, since-15*60, now.Unix())
+	// ListenBrainz 上按播完时刻记的比 Last.fm 的开始时刻晚,对面要找的都在 since 之后,只留近邻的容差。
+	lb, err := t.lbListens(ctx, since-listenSyncSlack, now.Unix())
 	if err != nil {
 		warnf("listen sync: cannot read listenbrainz: %v", err)
 		out.AbortedReason = "listenbrainz unavailable"

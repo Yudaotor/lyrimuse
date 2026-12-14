@@ -637,6 +637,8 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(love, "guard !(await Self.testPlaybackHeld(artist: target.artist, title: target.title)) else {")
                     && sourceHas(love, "let allowed = stats.allowsWrites(to: ep)"), true,
                     "接线: 喜欢按统计来源选边、测试曲不发 playing_now、本机验证时挡住真账号的写")
+        expectEqual(sourceHas(love, "if self.target == target {\nif newValue { self.lovedRefs.insert(r) } else { self.lovedRefs = [] }\n}"), true,
+                    "接线: 写排在队里时换了歌,不把上一首的号记进这一首的 lovedRefs")
         let lbStatsSection = code("lyrimuse/ListenBrainzStatsSection.swift")
         expectEqual(sourceHas(love, "readAt: rowReadAt, now: Date())")
                     && sourceHas(love, "ListenBrainzFeedback.rowStates(asked: refs, scores: s, touchedAt: self.rowTouchedAt, now: now)")
@@ -689,6 +691,12 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(sync, "s.rebuild = watch == .init() ? nil : watch")
                     && sourceHas(sync, "if watch.running == true, stored != nil, syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .rebuild) }"), true,
                     "接线: 服务端原始 listen-count 交给观测,两次都多出一大截才后台重建;观测随汇总落盘、没建完的重启后接着建;调试间隔只认假服务器")
+        let apply = sourceBody("private func apply(_ r: BaselineResult, page: Int, cooldown: Date?", in: service)
+        expectEqual(sourceHas(apply, "let serverTotal = r.total.map { max(0, $0 - history.heldDeleteCount) }")
+                    && sourceHas(apply, "if let total = serverTotal { lastTotal = total }")
+                    && !sourceHas(apply, "if let total = r.total { lastTotal = total }")
+                    && sourceCount(apply, "r.total ??") == 0, true,
+                    "接线: 累计用服务端 listen-count 扣掉本机删了、服务端还没删的条数,删一条后下一轮刷新不跳回去")
         expectEqual(sourceHas(sync, "if mode == .rebuild {\nwatch.finished(succeeded: false)")
                     && sourceHas(sync, "if mode == .rebuild { watch.finished(succeeded: true) }")
                     && sourceHas(sourceBody("private func finishTail(", in: sync),
@@ -702,6 +710,14 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(code("lyrimuse/Settings/DebugDeepLinks.swift"),
                                  "case let .listenBrainzRescan(from, to):\nguard ListenBrainzStatsService.shared.debugServer != nil else {"), true,
                     "接线: 补交成功后把补交那段里定账的一截重扫;重扫深链只认本机假服务器")
+        expectEqual(sourceHas(sourceBody("func rescan(from: Int64, to: Int64) {", in: sync),
+                              "if syncTask != nil {\npendingRescan = (min(from, pendingRescan?.from ?? from), max(to, pendingRescan?.to ?? to))\nreturn\n}\nguard let s = stored,")
+                    && sourceHas(sourceBody("private func finishRescan(", in: sync),
+                                 "if g != generation {\npendingRescan = (min(from, pendingRescan?.from ?? from), max(to, pendingRescan?.to ?? to))\n}")
+                    && sourceHas(sourceBody("private func runFirstSync(", in: sync), "refreshTail(force: true)\ndrainPendingRescan()")
+                    && sourceHas(sourceBody("private func runFirstSync(", in: sync),
+                                 "logger.notice(\"listenbrainz: history rebuild failed, keeping the current history\")\n}\ndrainPendingRescan()\nreturn"), true,
+                    "接线: 首轮同步、自动重建跑着时补交的区间先记下,建成或没成之后接着扫;扫的时候定账换了一份就按新那份再扫")
         expectEqual(sourceHas(sync, "cutoff: cutoff, excluding: Set(deletes.map(\\.id)), calendar: .current)")
                     && sourceHas(sync, "applyDeletes(to: &settled, through: cp.cutoff)")
                     && sourceHas(service, "ListenBrainzReadAPI.recentTracks(listens).filter { !history.isDeleted(id: Self.deleteIdentity($0)) }"), true,

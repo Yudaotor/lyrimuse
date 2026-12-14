@@ -3462,8 +3462,12 @@ func runLastfmTests() {
                     && sourceHas(statsService, "(keyRejectedByRequest && !readsOverridden) || engineReadBlock.blocked"), true,
                     "只读被拒(契约): 改用内置 / 两把都被拒按引擎结论判,调试覆盖盖着时不看这边请求的真实结果")
         expectEqual(sourceHas(sourceBody("private func refreshEngineReadBlock() {", in: statsService),
-                              "if let last = lastOwnReadKey, last != ownKey, readsFellBackByRequest { readsFellBackByRequest = false }"), true,
+                              "if let last = lastOwnReadKey, last != ownKey {\nif readsFellBackByRequest { readsFellBackByRequest = false }"), true,
                     "只读被拒(契约): 个人 key 换了 / 清空了就撤掉「统计已改用内置 key」,清空后请求全走内置 key、等不到复位那一次(12 章决策 123)")
+        expectEqual([sourceHas(sourceBody("private func refreshEngineReadBlock() {", in: statsService),
+                               "if keyRejectedByRequest { noteKeyRejection(false) }\n}\nlastOwnReadKey = ownKey"),
+                     sourceHas(sourceBody("func resetAll() {", in: statsService), "noteKeyRejection(false)")],
+                    [true, true], "只读歇着(契约): 换了 key、换了账号就撤掉这边被拒的标记,新 key / 新账号不跟着歇满一小时(12 章决策 168)")
         let statsSection = sourceText("lyrimuse/LastfmStatsSection.swift")
         expectEqual([sourceHas(statsSection, "static func pageInputWidth(totalPages: Int) -> CGFloat {\nCGFloat(max(4, String(max(totalPages, 1)).count)) * 7.5"),
                      sourceHas(statsSection, ".frame(width: Self.pageInputWidth(totalPages: stats.recentTotalPages))\n.settingsGlassTextField()")],

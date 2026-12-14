@@ -315,11 +315,17 @@ final class ListenSyncService: ObservableObject {
         }
     }
 
+    /// 清单那一趟的代数:又点了一次「查看…」时,还没回来的上一趟作废,晚到的旧清单不盖新的。
+    private var listGeneration = 0
+
     func loadList() {
+        listGeneration += 1
+        let gen = listGeneration
         listedItems = nil
         listFailed = false
         Task { @MainActor in
             let out = await run(dryRun: true, list: true)
+            guard gen == listGeneration else { return }
             listedItems = out.map { ($0.items ?? []).reversed() }
             listFailed = (out == nil)
         }

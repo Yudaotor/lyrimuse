@@ -3302,9 +3302,11 @@ public enum MediaControlClient {
     /// 没连上、不是同一首的原样交回。
     private static func ytmRsRemoteReading(_ snapshot: MediaControlSnapshot, now: Date = Date()) -> MediaControlSnapshot {
         var out: MediaControlSnapshot
+        let identity = [snapshot.title ?? "", snapshot.artist ?? "", snapshot.album ?? ""].joined(separator: "|")
+        let anchor = YtmRsSessionAnchor.latestAnchor(identity: identity).map { (elapsed: $0.elapsed, at: Date(timeIntervalSince1970: $0.at)) }
         switch YtmRsRemote.shared.reading(
             trackKey: snapshot.trackKey, title: snapshot.title, artist: snapshot.artist, playing: snapshot.playing == true,
-            elapsed: snapshot.elapsedTime, capturedAt: snapshot.capturedAt, now: now) {
+            elapsed: snapshot.elapsedTime, capturedAt: snapshot.capturedAt, anchor: anchor, now: now) {
         case .system:
             return snapshot
         case .waiting(let position):

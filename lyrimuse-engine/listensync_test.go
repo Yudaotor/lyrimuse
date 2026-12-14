@@ -686,6 +686,10 @@ func TestListenSyncOutcomeMatchesSwift(t *testing.T) {
 	if !strings.Contains(string(b), `clientName+"-listen-import-progress"+suffix+".json"`) {
 		t.Fatal("listensynccli.go should write file import progress to lyrimuse-listen-import-progress[-debug].json")
 	}
+	// 清单那一趟空跑(-file -dry-run -list)不写进度:App 不轮询它,写了会跟同时在跑的预览 / 补交抢同一份文件、收尾时删掉。
+	if i, j := strings.Index(string(b), `case *file != "" && *list:`), strings.Index(string(b), `case *file != "":`); i < 0 || j < i {
+		t.Fatal("listensynccli.go should skip the progress file for -file -list dry runs")
+	}
 }
 
 // Last.fm → ListenBrainz:交之前查匹配条目报 phase=lookup(查完几首 / 要查几首),查完回到在交;交的时候每交成或拒收一份就报,
