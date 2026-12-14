@@ -13,6 +13,8 @@
   function refreshLatest() {
     if (latestChecked) return;
     latestChecked = true;
+    // menus marked data-mirror link a fixed version on the R2 mirror; only the others follow GitHub's latest release
+    if (!document.querySelector('.dl-menu:not([data-mirror]) .dl-item[data-arch]')) return;
     fetch('https://api.github.com/repos/Yudaotor/lyrimuse/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
       .then((r) => (r.ok ? r.json() : null))
       .then((rel) => {
@@ -20,8 +22,8 @@
         const pick = (re) => rel.assets.find((a) => re.test(a.name));
         const arm = pick(/-macos\.dmg$/), x86 = pick(/-macos-intel\.dmg$/);
         const mb = (n) => Math.round(n / 1048576) + ' MB';
-        document.querySelectorAll('.dl-ver').forEach((e) => { e.textContent = rel.tag_name; });
-        document.querySelectorAll('.dl-item[data-arch]').forEach((a) => {
+        document.querySelectorAll('.dl-menu:not([data-mirror]) .dl-ver').forEach((e) => { e.textContent = rel.tag_name; });
+        document.querySelectorAll('.dl-menu:not([data-mirror]) .dl-item[data-arch]').forEach((a) => {
           const asset = a.dataset.arch === 'arm' ? arm : x86;
           if (!asset) return;
           a.href = asset.browser_download_url;
