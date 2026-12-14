@@ -109,10 +109,11 @@ func TestApplyBridgeResultForwardsWithoutResolving(t *testing.T) {
 	now := time.Now()
 	lbSrv := httptest.NewServer(bridgeLBHandler(nil, nil))
 	t.Cleanup(lbSrv.Close)
+	// 真发给本机假服务:dry-run 只打日志、不算转发(lbSubmitDelivered),会留到下一轮。
 	p := &poller{
 		ctx:                 context.Background(),
 		cfg:                 &config{LastfmUser: "someone", LastfmAPIKey: "key", User: "lb-user", Token: "lb-token"},
-		lb:                  &lbClient{root: lbSrv.URL, user: "lb-user", hc: &http.Client{}, dryRun: true},
+		lb:                  &lbClient{root: lbSrv.URL, user: "lb-user", token: "lb-token", hc: &http.Client{}},
 		fwdSeeded:           true,
 		forwarded:           map[int64]bool{},
 		lfmMirrored:         map[int64]bool{},

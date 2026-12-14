@@ -341,6 +341,8 @@ func foldListenLog(lines []listenLogLine) listenLogFold {
 			f.lbRejected[l.UTS] = true
 		case "bn":
 			f.lbNotDue[l.UTS] = true
+		case lbNotDueRevoked:
+			delete(f.lbNotDue, l.UTS)
 		case listenDismissLastfm:
 			f.lfmDismissed[l.UTS] = true
 		case listenDismissListenBrainz:

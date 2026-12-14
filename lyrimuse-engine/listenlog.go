@@ -46,7 +46,8 @@ type listenLogLine struct {
 	// 行类型:"l" = 一次收听;"s" = 一条 Last.fm 提交回执(回填功能写,见下);"q" = 隔离(发出去了但不知道结果,
 	// markQuarantined);"r" = 解除隔离(核对过 Last.fm 上没有,markReleasedChecked);"b" = ListenBrainz 已有这一条
 	// (backfill-listenbrainz 交成功、或交之前查到 ListenBrainz 上已经有);"bx" = ListenBrainz 拒收这一条(400),补交不再交;
-	// "bn" = 这次收听没到 ListenBrainz 自己的提交时点(noteLBNotDue),补交不交;"sd" / "bd" = 用户在 Last.fm / ListenBrainz 的待补
+	// "bn" = 这次收听没到 ListenBrainz 自己的提交时点(noteLBNotDue),补交不交;"bnc" = 撤销之前的 "bn"(会话续接回来了,
+	// revokeLBNotDue);"sd" / "bd" = 用户在 Last.fm / ListenBrainz 的待补
 	// 清单里删掉了这一条(dismiss-listen),只有那一边的补交、重发不再交,收听行留着。折叠见 foldListenLog。
 	T string `json:"t"`
 	// 行级 schema 版本。以后加字段时老行仍能读 —— 不做整文件版本头,那需要读-改-写。

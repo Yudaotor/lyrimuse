@@ -81,13 +81,17 @@ func runListenBrainzLastfmHistoryHintTests(tab: String, syncRow: String, app: (S
                              "ListenBrainzStatsService.shared.debugServer == nil"), true,
                 "导入过: 预览完、补交完都记一次(补交完按跑完之后的状态),换上假 ListenBrainz 时不记")
     let loadList = sourceBody("func loadList() {", in: service)
-    expectEqual(sourceHas(loadList, "listGeneration += 1\nlet gen = listGeneration")
-                && sourceHas(loadList, "let out = await run(url, dryRun: true, list: true)\nguard gen == listGeneration else { return }")
-                && sourceHas(sourceBody("func startImport() {", in: service), "listGeneration += 1")
-                && sourceHas(sourceBody("func reset() {", in: service), "listGeneration += 1")
-                && sourceHas(sourceBody("func loadList() {", in: app("lyrimuse/Settings/ListenSyncService.swift")), "guard gen == listGeneration else { return }")
+    let syncLoadList = sourceBody("func loadList() {", in: app("lyrimuse/Settings/ListenSyncService.swift"))
+    expectEqual(sourceHas(loadList, "cancelList()\nlet gen = listGeneration\nlet lc = ChildPID()\nlistChild = lc")
+                && sourceHas(loadList, "let out = await run(url, dryRun: true, list: true, listChild: lc)\nguard gen == listGeneration else { return }")
+                && sourceHas(sourceBody("private func cancelList() {", in: service), "listGeneration += 1\nlistChild?.terminate()")
+                && sourceHas(sourceBody("func startImport() {", in: service), "cancelList()")
+                && sourceHas(sourceBody("func reset() {", in: service), "cancelList()")
+                && sourceHas(syncLoadList, "listGeneration += 1")
+                && sourceHas(syncLoadList, "listChild?.terminate()\nlet lc = ChildPID()\nlistChild = lc")
+                && sourceHas(syncLoadList, "guard gen == listGeneration else { return }")
                 && sourceHas(sourceBody("func loadList() {", in: app("lyrimuse/Settings/ListenBrainzBackfillService.swift")), "guard gen == listGeneration else { return }"), true,
-                "清单: 换了文件、又点了「查看…」、开始补交后,晚到的旧清单不盖上来")
+                "清单: 换了文件、又点了「查看…」、开始补交后,晚到的旧清单不盖上来,旧那一趟的子命令停掉")
 
     // ---- 「从文件导入」第一步 ----
     let importRow = app("lyrimuse/Settings/ListenImportRow.swift")

@@ -193,6 +193,24 @@ func runListenSyncOnce(ctx context.Context, t listenSyncTarget, o listenSyncOpti
 		out.AbortedReason = "listenbrainz unavailable"
 		return out
 	}
+	// 窗口起点之后播完的长曲目(或中途暂停过的),在 Last.fm 上的开始时刻比上面多读的那 15 分钟还早:补读那一截,
+	// 不然曲长偏移配不上、当成只在 ListenBrainz 上的交到 Last.fm。只拿来认领,候选照旧按 Since 过滤。
+	if o.Dir == listenSyncLBToLFM && out.LastfmReadable {
+		if reach := listenSyncEndShiftReach(lb, since); reach > listenSyncEndShiftLookback {
+			edge := since - listenSyncEndShiftLookback
+			more, err := t.lastfmListens(ctx, since-reach, edge)
+			if err != nil {
+				warnf("listen sync: cannot read earlier last.fm listens: %v", err)
+				out.AbortedReason = "last.fm unavailable"
+				return out
+			}
+			for _, l := range more {
+				if l.UTS < edge { // 交界那一秒上面那次已经读过
+					lfm = append(lfm, l)
+				}
+			}
+		}
+	}
 
 	in := listenSyncPlanInput{Dir: o.Dir, Excl: listenSyncExclusionsFor(o.Dir, now), Now: now, Since: since}
 	if o.Dir == listenSyncLFMToLB {

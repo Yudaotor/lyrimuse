@@ -483,9 +483,37 @@ func fetchLBLookups(ctx context.Context, hc *http.Client, root, tok string, item
 		return false
 	}
 	for i, q := range qs {
-		storeLBLookup(q, res[i])
+		r := res[i]
+		if r.RecordingMBID == "" {
+			r = lbBatchAliasRetry(ctx, hc, root, tok, q, r)
+		}
+		storeLBLookup(q, r)
 	}
 	return true
+}
+
+// lbBatchAliasBudget:批量查(补交、导入、互相同步)这一个进程里最多做几次别名重查。别名那一步走 MusicBrainz 限速
+// (约 1.1 秒一次),几千条的导入逐条重查会多等一个多小时;超出预算的照单条查不到处理(按原样交),跟改之前一样。
+var lbBatchAliasBudget atomic.Int32
+
+func init() { lbBatchAliasBudget.Store(lbBatchAliasMax) }
+
+const lbBatchAliasMax = 200
+
+// lbBatchAliasRetry:批量查到空的那一条,照单条查(startLBLookup)换成 MusicBrainz 署名写法再查一次。没预算、查不到时交回原结论。
+func lbBatchAliasRetry(ctx context.Context, hc *http.Client, root, tok string, q lbLookupQuery, res lbMBMatch) lbMBMatch {
+	if ctx.Err() != nil || lbBatchAliasBudget.Add(-1) < 0 {
+		return res
+	}
+	alias, ok := lbAliasQuery(ctx, q)
+	if !ok {
+		return res
+	}
+	r, err := lookupLBRecording(ctx, hc, root, tok, alias, lbLookupFetchTimeout)
+	if err != nil {
+		return res
+	}
+	return r
 }
 
 // lbLookupPlausible:查到的录音跟原样的歌手或曲名至少一样对得上(繁简、大小写、标点不算差别)。两样都对不上的多半是

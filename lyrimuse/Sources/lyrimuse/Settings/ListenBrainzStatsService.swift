@@ -461,6 +461,9 @@ final class ListenBrainzStatsService: ObservableObject {
             if current {
                 recent = rows
                 recentPage = page
+            } else if page == recentPage, pageTask == nil {
+                // 取的时候翻走又翻回了这一页(代次变了),回来的就是眼前这一页,照样换上,不然一直显示缓存里的旧行。
+                recent = rows
             }
         }
         recentTotalPages = cursor.totalPages(total: lastTotal)
@@ -581,14 +584,16 @@ final class ListenBrainzStatsService: ObservableObject {
         guard query != .unknown else { return }
         pageRefreshing.insert(page)
         let epoch = accountEpoch
-        let generation = pageGeneration
         Task { [weak self] in
             guard let self else { return }
             let result = await self.fetchPage(query: query, user: user, priority: prefetch ? .background : .foreground)
             self.pageRefreshing.remove(page)
             guard epoch == self.accountEpoch, self.debugPreview == nil, case .success(let p) = result else { return }
             self.storePage(p.listens, page: page, assumed: assumedTs)
-            if !prefetch, generation == self.pageGeneration, self.recentPage == page { self.recent = self.pageRows[page] ?? [] }
+            // 用户眼下停在这一页、没有别的翻页在取就换上:取的时候翻走又翻回来(代次变了)、预读的那页已经翻到了都算。
+            if self.recentPage == page, self.pageTask == nil {
+                self.recent = self.pageRows[page] ?? []
+            }
         }
     }
 

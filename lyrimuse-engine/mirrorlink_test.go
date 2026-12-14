@@ -277,12 +277,12 @@ func TestMirrorScrobbleTrackedMarksBeforeSendingAndIsIdempotent(t *testing.T) {
 	}
 	uts := time.Now().Add(-3 * time.Minute).Unix()
 
-	env.p.mirrorScrobbleTracked("Artist", "Song", "Album", uts, "Artist", 200, false)
+	env.p.mirrorScrobbleTracked("Artist", "Song", "Album", uts, "Artist", 200, false, "")
 	waitFor(t, "成功收尾跑完", func() bool {
 		_, err := os.Stat(lastfmStatusPath)
 		return lastfmFeedNudgeAt.Load() != 0 && os.IsNotExist(err)
 	})
-	env.p.mirrorScrobbleTracked("Artist", "Song", "Album", uts, "Artist", 200, false)
+	env.p.mirrorScrobbleTracked("Artist", "Song", "Album", uts, "Artist", 200, false, "")
 	// 守卫失效时第二次提交在 goroutine 里发出,给它时间到达假服务器。
 	time.Sleep(200 * time.Millisecond)
 
@@ -302,7 +302,7 @@ func TestMirrorScrobbleTrackedUncertainFailureIsLoggedAndQuarantined(t *testing.
 	env := newMirrorPoller(t, func() (string, error) { return "", errors.New("connection reset by peer") })
 	uts := time.Now().Add(-3 * time.Minute).Unix()
 
-	env.p.mirrorScrobbleTracked("Folded", "Song", "Album", uts, "Raw A & B", 215, false)
+	env.p.mirrorScrobbleTracked("Folded", "Song", "Album", uts, "Raw A & B", 215, false, "")
 
 	waitFor(t, "留痕写进日志", func() bool { return logKinds(uts) == "lq" })
 	l, _ := listenLine(uts)
@@ -319,7 +319,7 @@ func TestMirrorScrobbleTrackedFatalErrorIsLoggedForBackfill(t *testing.T) {
 	env := newMirrorPoller(t, func() (string, error) { return `{"error":9,"message":"Invalid session key"}`, nil })
 	uts := time.Now().Add(-3 * time.Minute).Unix()
 
-	env.p.mirrorScrobbleTracked("Artist", "Song", "Album", uts, "Artist", 200, false)
+	env.p.mirrorScrobbleTracked("Artist", "Song", "Album", uts, "Artist", 200, false, "")
 
 	waitFor(t, "留痕写进日志", func() bool { return logKinds(uts) != "" })
 	if k := logKinds(uts); k != "l" {
@@ -336,10 +336,10 @@ func TestMirrorScrobbleTrackedFatalErrorIsLoggedForBackfill(t *testing.T) {
 
 func TestMirrorScrobbleTrackedSkipsWithoutScrobblerOrTimestamp(t *testing.T) {
 	env := newMirrorPoller(t, func() (string, error) { return acceptedOne, nil })
-	env.p.mirrorScrobbleTracked("A", "S", "", 0, "A", 200, false)
+	env.p.mirrorScrobbleTracked("A", "S", "", 0, "A", 200, false, "")
 	lfm := env.p.lfm
 	env.p.lfm = nil
-	env.p.mirrorScrobbleTracked("A", "S", "", 1790000000, "A", 200, false)
+	env.p.mirrorScrobbleTracked("A", "S", "", 1790000000, "A", 200, false, "")
 	env.p.lfm = lfm
 	if env.requests.Load() != 0 || len(env.p.lfmMirrored) != 0 {
 		t.Error("没有时间戳或没连账号时不该标记、不该发请求")
@@ -353,7 +353,7 @@ func TestMirrorScrobbleSync(t *testing.T) {
 
 	t.Run("成功:标记、不写日志", func(t *testing.T) {
 		env := newMirrorPoller(t, func() (string, error) { return acceptedOne, nil })
-		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "A", 200, false)
+		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "A", 200, false, "")
 		if env.requests.Load() != 1 || !env.p.lfmMirrored[uts] || !env.markedBeforeSend.Load() {
 			t.Errorf("应先标记再同步发一次: requests=%d", env.requests.Load())
 		}
@@ -364,21 +364,21 @@ func TestMirrorScrobbleSync(t *testing.T) {
 	t.Run("已标记过:不重发", func(t *testing.T) {
 		env := newMirrorPoller(t, func() (string, error) { return acceptedOne, nil })
 		env.p.lfmMirrored[uts] = true
-		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "A", 200, false)
+		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "A", 200, false, "")
 		if env.requests.Load() != 0 {
 			t.Error("已镜像过的时间戳不该再发")
 		}
 	})
 	t.Run("网络中断:l + q", func(t *testing.T) {
 		env := newMirrorPoller(t, func() (string, error) { return "", errors.New("connection reset by peer") })
-		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "Raw", 200, false)
+		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "Raw", 200, false, "")
 		if k := logKinds(uts); k != "lq" {
 			t.Errorf("不确定发没发到应记 lq,got %q", k)
 		}
 	})
 	t.Run("凭据失效:只写 l", func(t *testing.T) {
 		env := newMirrorPoller(t, func() (string, error) { return `{"error":9,"message":"Invalid session key"}`, nil })
-		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "Raw", 200, false)
+		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "Raw", 200, false, "")
 		if k := logKinds(uts); k != "l" {
 			t.Errorf("确定没落库应只写 l,got %q", k)
 		}
@@ -386,7 +386,7 @@ func TestMirrorScrobbleSync(t *testing.T) {
 	t.Run("已熔断:不发、标记、只写 l", func(t *testing.T) {
 		env := newMirrorPoller(t, func() (string, error) { return acceptedOne, nil })
 		env.p.lfm.dead.Store(true)
-		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "Raw", 200, false)
+		env.p.mirrorScrobbleSync(ctx, "A", "S", "", uts, "Raw", 200, false, "")
 		// 标记跟活路径(mirrorScrobbleTracked)一致:这一条之后经回填补进 Last.fm 时 bridge 要认得出是自己的。
 		if env.requests.Load() != 0 || !env.p.lfmMirrored[uts] {
 			t.Error("已熔断不该发请求,但要标记")

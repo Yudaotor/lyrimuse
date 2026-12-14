@@ -81,6 +81,10 @@ func (p *poller) lbArtistIdentityWarm(now time.Time, env digestEnv) {
 	if !lbConfiguredForCharts(env) {
 		return
 	}
+	// 同 topArtistsDigest:配了中继、额度停推期间不取榜,也不记这次检查,到点后的第一轮就推(不然要再等一整个检查间隔)。
+	if env.cfg.StateRelayURL != "" && p.relayQuotaPausedOrHit(now) {
+		return
+	}
 	if !digestCheckDue(now, p.lbArtistWarmLastCheckedAt, topArtistsCheckInterval) {
 		return
 	}

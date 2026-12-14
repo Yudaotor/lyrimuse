@@ -37,6 +37,9 @@ final class ListenImportService: ObservableObject {
     private var generation = 0
     /// 清单那一趟的代数:换了文件、又点了一次「查看…」或开始补交时作废还没回来的那一趟。
     private var listGeneration = 0
+    /// 清单那一趟的子命令(每趟一个):作废时发 SIGTERM 停掉。不停的话它接着把文件那一整段 ListenBrainz 收听翻完(超时一小时),
+    /// 连开几次浮层再点补交,几个进程一起按每秒一次读,补交那一趟撞上 429 整轮中断。
+    private var listChild: ChildPID?
     private static let subcommand = "sync-listens"
 
     private init() {}
@@ -86,7 +89,7 @@ final class ListenImportService: ObservableObject {
     func reset() {
         guard !busy else { return }
         generation += 1
-        listGeneration += 1
+        cancelList()
         fileURL = nil
         preview = nil
         previewFailed = false
@@ -117,12 +120,14 @@ final class ListenImportService: ObservableObject {
 
     func loadList() {
         guard let url = fileURL else { return }
-        listGeneration += 1
+        cancelList()
         let gen = listGeneration
+        let lc = ChildPID()
+        listChild = lc
         listedItems = nil
         listFailed = false
         Task { @MainActor in
-            let out = await run(url, dryRun: true, list: true)
+            let out = await run(url, dryRun: true, list: true, listChild: lc)
             guard gen == listGeneration else { return }
             listedItems = out.map { ($0.items ?? []).reversed() }
             listFailed = (out == nil)
@@ -139,7 +144,7 @@ final class ListenImportService: ObservableObject {
         lastRun = nil
         runFailed = false
         listPresented = false
-        listGeneration += 1
+        cancelList()
         let poll = pollProgress()
         Task { @MainActor in
             let out = await run(url, dryRun: false, list: false)
@@ -206,7 +211,14 @@ final class ListenImportService: ObservableObject {
         }
     }
 
-    private func run(_ file: URL, dryRun: Bool, list: Bool) async -> ListenSyncService.Outcome? {
+    /// 作废还没回来的清单那一趟,并停掉它的子命令。
+    private func cancelList() {
+        listGeneration += 1
+        listChild?.terminate()
+        listChild = nil
+    }
+
+    private func run(_ file: URL, dryRun: Bool, list: Bool, listChild: ChildPID? = nil) async -> ListenSyncService.Outcome? {
         let path = LyrimusePaths.bundledEnginePath
         // 预览要读 ListenBrainz 上文件那一整段(一页 1000 条、页间隔 1 秒);补交还要再读一遍再按批交。
         let seconds = dryRun ? 3600 : 3 * 3600
@@ -218,7 +230,7 @@ final class ListenImportService: ObservableObject {
             args += ["-api-root", lb.root, "-user", lb.user]
             env["LISTENBRAINZ_TOKEN"] = lb.token
         }
-        let child = dryRun ? nil : child
+        let child = list ? listChild : (dryRun ? nil : child)
         return await Task.detached(priority: .userInitiated) { () -> ListenSyncService.Outcome? in
             let result = ProcessRunner.run(path, args, timeout: TimeInterval(seconds + 60), environment: env, captureStderr: true,
                                            onLaunch: { child?.set($0) })
@@ -241,8 +253,8 @@ final class ListenImportService: ObservableObject {
     }
 }
 
-/// 正在跑的补交子命令的 pid:起进程的回调在后台线程上写,「停止」在主线程上读。
-private final class ChildPID: @unchecked Sendable {
+/// 正在跑的子命令的 pid:起进程的回调在后台线程上写,「停止」、作废清单在主线程上读。补交和收听同步(`ListenSyncService`)共用。
+final class ChildPID: @unchecked Sendable {
     private let lock = NSLock()
     private var value: Int32?
 
@@ -256,5 +268,11 @@ private final class ChildPID: @unchecked Sendable {
         lock.lock()
         value = pid
         lock.unlock()
+    }
+
+    /// 还在跑就发 SIGTERM(引擎收到后照常收尾退出)。
+    func terminate() {
+        guard let pid else { return }
+        kill(pid, SIGTERM)
     }
 }

@@ -83,6 +83,11 @@ func runSyncListensCLI(args []string) {
 		lastfmScrobbledPath = filepath.Join(cfgDir, clientName+"-lastfm-scrobbled.json")
 		lastfmCatalogPath = filepath.Join(cfgDir, clientName+"-lastfm-catalog.json")
 		lastfmFeedNudgePath = filepath.Join(cfgDir, clientName+"-lastfm-feed-nudge")
+		// 改写记录(lbrewrites.go):同步交上去的收听按智能 / 自定义档改写了的,跟实时提交、补交一样记一条,ListenBrainz 页
+		// 「最近改写」能看到。空跑不记(同 backfill-listenbrainz)。
+		if !*dryRun {
+			lbRewritesPath = filepath.Join(cfgDir, clientName+lbRewritesFileName)
+		}
 	}
 	listenSyncLedgerPath = filepath.Join(cfgDir, clientName+"-listen-sync"+suffix+".json")
 	switch {

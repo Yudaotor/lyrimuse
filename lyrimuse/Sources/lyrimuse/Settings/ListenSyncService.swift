@@ -317,14 +317,20 @@ final class ListenSyncService: ObservableObject {
 
     /// 清单那一趟的代数:又点了一次「查看…」时,还没回来的上一趟作废,晚到的旧清单不盖新的。
     private var listGeneration = 0
+    /// 清单那一趟的子命令(每趟一个),换一趟时停掉旧的。
+    private var listChild: ChildPID?
 
     func loadList() {
         listGeneration += 1
+        // 上一趟还没回来就停掉它(同 `ListenImportService.loadList`):连开几次浮层不叠几个进程一起读两边。
+        listChild?.terminate()
+        let lc = ChildPID()
+        listChild = lc
         let gen = listGeneration
         listedItems = nil
         listFailed = false
         Task { @MainActor in
-            let out = await run(dryRun: true, list: true)
+            let out = await run(dryRun: true, list: true, listChild: lc)
             guard gen == listGeneration else { return }
             listedItems = out.map { ($0.items ?? []).reversed() }
             listFailed = (out == nil)
@@ -362,10 +368,12 @@ final class ListenSyncService: ObservableObject {
         let debug = Self.usingDebugServers
         let progressURL = Self.progressURL(debug: debug)
         _ = FileIO.remove(progressURL)
+        // 两个方向、手动和自动共用一份进度文件:只认这个方向的,另一个方向那一轮(或排在运行锁后面时跑着的自动同步)的不显示在这一行。
+        let dir = direction.rawValue
         let poll = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 let p = await Task.detached(priority: .utility) { FileIO.decodeJSON(Progress.self, from: progressURL) }.value
-                if let p, p.total > 0, !Task.isCancelled { self?.progress = p }
+                if let p, p.dir == dir, p.total > 0, !Task.isCancelled { self?.progress = p }
                 try? await Task.sleep(nanoseconds: 500_000_000)
             }
         }
@@ -583,7 +591,7 @@ final class ListenSyncService: ObservableObject {
         }
     }
 
-    private func run(dryRun: Bool, list: Bool, autoSince: Int64? = nil) async -> Outcome? {
+    private func run(dryRun: Bool, list: Bool, autoSince: Int64? = nil, listChild: ChildPID? = nil) async -> Outcome? {
         let path = LyrimusePaths.bundledEnginePath
         var args = [Self.subcommand, "-dir", direction.rawValue]
         if dryRun { args.append("-dry-run") }
@@ -607,7 +615,10 @@ final class ListenSyncService: ObservableObject {
         return await Task.detached(priority: .userInitiated) { () -> Outcome? in
             // 空跑要读两边(ListenBrainz 一页 1000、Last.fm 一页 200);真跑往 Last.fm 每批 50 条、隔 2 秒,几百条也要几分钟。
             let timeout: TimeInterval = dryRun ? 120 : 20 * 60
-            guard let result = ProcessRunner.run(path, args, timeout: timeout, environment: env, captureStderr: true) else {
+            let result = ProcessRunner.run(path, args, timeout: timeout, environment: env, captureStderr: true,
+                                           onLaunch: { listChild?.set($0) })
+            listChild?.set(nil)
+            guard let result else {
                 logger.error("listen sync spawn failed: \(path, privacy: .public)")
                 return nil
             }

@@ -92,6 +92,9 @@ type playSession struct {
 	// 「提交收听到 ListenBrainz」关着、没有令牌)挂在这里。到点时开着就交(lbOnly 结果回 applySubmitOutcome),
 	// 关着就记一行给补交用的本地收听日志。交出去之前一直挂着,失败重试也认它。见 settleLBPending。
 	lbPending *pendingLBListen
+	// lbNotDueNoted:会话结束时给挂着的这条记过 "bn"(noteLBNotDue)。null-glitch 续接回来要撤销它(revokeLBNotDue),
+	// 不然续接后到点、却因暂停 / 没令牌只记进日志的那一行永远被 "bn" 挡在补交外面。
+	lbNotDueNoted bool
 	// listenLog / listenLogB:这次收听在本地收听日志里写过哪种 "l" 行、那一行(或之后补的 "b" 行)有没有记上
 	// ListenBrainz 已收下。见 logListenForLastfm / logListenForLB / noteLBAccepted。
 	listenLog  listenLogKind
@@ -295,7 +298,7 @@ func (p *poller) settleLastfmPending(s *playSession) bool {
 	}
 	l := s.lastfmPending
 	s.lastfmPending, s.lastfmSettled = nil, true
-	p.mirrorScrobbleTracked(l.artistName, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Artist, l.meta.Duration, l.meta.NotAudio)
+	p.mirrorScrobbleTracked(l.artistName, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Artist, l.meta.Duration, l.meta.NotAudio, l.meta.Bundle)
 	// 本地收听日志:**只在没有在往 Last.fm 提交时**才记(见 appendListen 的注释);连着账号时
 	// 镜像失败的那条由 recordFailedMirror 留痕。
 	if p.lfm == nil {
@@ -312,7 +315,7 @@ func (p *poller) settleLastfmPendingSync(ctx context.Context, s *playSession) {
 	}
 	l := s.lastfmPending
 	s.lastfmPending, s.lastfmSettled = nil, true
-	p.mirrorScrobbleSync(withCatalogDurationUnknown(ctx, l.meta.NotAudio), l.artistName, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Artist, l.meta.Duration, l.meta.NotAudio)
+	p.mirrorScrobbleSync(withCatalogDurationUnknown(ctx, l.meta.NotAudio), l.artistName, l.meta.Title, l.meta.albumForUpload(), l.startedAt, l.meta.Artist, l.meta.Duration, l.meta.NotAudio, l.meta.Bundle)
 	if p.lfm == nil {
 		logListenForLastfm(s, l.meta, l.startedAt)
 	}
@@ -591,7 +594,7 @@ func (p *poller) isTracked() bool {
 // 见 listenLogLine.AR 的注释,回填会拿它重新跑一遍同样的归一化,喂折叠后的值进去等于
 // 折叠两次。
 // notAudio:这一条是 MV(snapshot.NotAudio),编目匹配按未知时长判,见 withCatalogDurationUnknown。
-func (p *poller) mirrorScrobbleTracked(artist, title, album string, timestamp int64, rawArtist string, durationSecs float64, notAudio bool) {
+func (p *poller) mirrorScrobbleTracked(artist, title, album string, timestamp int64, rawArtist string, durationSecs float64, notAudio bool, bundle string) {
 	if p.lfm == nil || timestamp <= 0 {
 		return
 	}
@@ -614,7 +617,7 @@ func (p *poller) mirrorScrobbleTracked(artist, title, album string, timestamp in
 		}
 		return err
 	}, func(err error) {
-		recordFailedMirror(err, lfm.user, rawArtist, title, album, timestamp, durationSecs)
+		recordFailedMirrorFrom(err, lfm.user, bundle, rawArtist, title, album, timestamp, durationSecs)
 		enqueueLastfmRetryIfSafe(err, lfmRetryItem{User: lfm.user, Timestamp: timestamp, Artist: artist, Title: title, Album: album,
 			Duration: durationSecs, NotAudio: notAudio})
 	})
@@ -651,11 +654,17 @@ func (p *poller) mirrorScrobbleTracked(artist, title, album string, timestamp in
 //
 // user 是这次提交用的 Last.fm 账号,记在隔离行上(markQuarantined)。
 func recordFailedMirror(err error, user, rawArtist, title, album string, timestamp int64, durationSecs float64) {
+	recordFailedMirrorFrom(err, user, "", rawArtist, title, album, timestamp, durationSecs)
+}
+
+// recordFailedMirrorFrom 同 recordFailedMirror,另记播放器(bundle,收听行的 P):补交 ListenBrainz 按它判「不提交到 ListenBrainz」
+// 的播放器(lbExcluded),不记的话那些播放器的收听经这一行漏进 ListenBrainz 补交。
+func recordFailedMirrorFrom(err error, user, bundle, rawArtist, title, album string, timestamp int64, durationSecs float64) {
 	var ignored *lastfmIgnoredError
 	if errors.As(err, &ignored) {
 		return // 服务端看过内容并拒收,补提交没有意义
 	}
-	appendListen(user, rawArtist, title, album, timestamp, durationSecs)
+	appendListenFrom(user, bundle, rawArtist, title, album, timestamp, durationSecs, false)
 
 	// 走到这里都要留痕,只剩"能不能自动补"这一个问题。
 	var apiErr *lastfmAPIError
@@ -673,7 +682,7 @@ func recordFailedMirror(err error, user, rawArtist, title, album string, timesta
 // mirrorScrobbleSync 是 mirrorScrobbleTracked 的**同步**变体,只给进程退出前的最后
 // 一次 flush 用:mirrorAsync 起的 goroutine 活不过紧接着的进程退出(标记已落盘、请求没发出去,
 // 这首歌对 Last.fm 永久丢失),退出路径必须拿 flush 的 ctx 同步把请求发完。
-func (p *poller) mirrorScrobbleSync(ctx context.Context, artist, title, album string, timestamp int64, rawArtist string, durationSecs float64, notAudio bool) {
+func (p *poller) mirrorScrobbleSync(ctx context.Context, artist, title, album string, timestamp int64, rawArtist string, durationSecs float64, notAudio bool, bundle string) {
 	if p.lfm == nil || timestamp <= 0 {
 		return
 	}
@@ -690,7 +699,7 @@ func (p *poller) mirrorScrobbleSync(ctx context.Context, artist, title, album st
 		// 退出兜底的时限在轮到这一条之前就用完了(前面几条同步提交、LB 提交慢):请求根本不会发出去,
 		// 按「确定没发」留痕、排进重发队列,别让下面那次注定失败的调用把它当成「不确定」隔离掉。
 		notSent := errors.Join(errLastfmNotSent, ctx.Err())
-		recordFailedMirror(notSent, p.lfm.user, rawArtist, title, album, timestamp, durationSecs)
+		recordFailedMirrorFrom(notSent, p.lfm.user, bundle, rawArtist, title, album, timestamp, durationSecs)
 		enqueueLastfmRetryIfSafe(notSent, lfmRetryItem{User: p.lfm.user, Timestamp: timestamp, Artist: artist, Title: title, Album: album,
 			Duration: durationSecs, NotAudio: notAudio})
 		return
@@ -699,7 +708,7 @@ func (p *poller) mirrorScrobbleSync(ctx context.Context, artist, title, album st
 		// 同 mirrorAsync 的入口:不发请求,但这一条确定没写进去,该留痕 —— 退出路径尤其
 		// 不能漏,进程正要结束,没有"下一拍"能补。
 		deadErr := &lastfmAPIError{Code: 9, Message: "mirror disabled (credentials judged dead)", Method: "track.scrobble"}
-		recordFailedMirror(deadErr, p.lfm.user, rawArtist, title, album, timestamp, durationSecs)
+		recordFailedMirrorFrom(deadErr, p.lfm.user, bundle, rawArtist, title, album, timestamp, durationSecs)
 		enqueueLastfmRetryIfSafe(deadErr, lfmRetryItem{User: p.lfm.user, Timestamp: timestamp, Artist: artist, Title: title, Album: album,
 			Duration: durationSecs, NotAudio: notAudio})
 		return
@@ -708,7 +717,7 @@ func (p *poller) mirrorScrobbleSync(ctx context.Context, artist, title, album st
 		warnf("lastfm mirror scrobble (final flush) failed: %v", err)
 		// 退出路径同样要留痕 —— 而且这里比活路径更需要:进程正在退出,没有"下一拍"
 		// 可言。这条是同步调用,本来就在主 goroutine 上,不涉及上面那条并发约束。
-		recordFailedMirror(err, p.lfm.user, rawArtist, title, album, timestamp, durationSecs)
+		recordFailedMirrorFrom(err, p.lfm.user, bundle, rawArtist, title, album, timestamp, durationSecs)
 		enqueueLastfmRetryIfSafe(err, lfmRetryItem{User: p.lfm.user, Timestamp: timestamp, Artist: artist, Title: title, Album: album,
 			Duration: durationSecs, NotAudio: notAudio})
 	}
@@ -1497,6 +1506,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 			p.sess.sodaPreviewPending = p.cur.SodaPreviewPending
 			p.sess.pnPending = false // 即将重新走一遍"是否需要挂起等歌词"的判定
 			p.sess.ended = false     // 会话还没完;挂着的 Last.fm 收听(lastfmPending)继续跟着它等到点
+			revokeLBNotDue(p.sess)   // 结束时记的「ListenBrainz 没到点」作废:挂着的那条接着等到点
 		} else {
 			p.sess = &playSession{key: key, meta: p.cur, startedAt: now, lastPlaying: p.cur.Playing,
 				sodaPreviewPending: p.cur.SodaPreviewPending}
@@ -1816,7 +1826,8 @@ func (p *poller) forwardBridgeListens(items []bridgeForwardItem) {
 			out = append(out, bridgeForwardResult{item: it, onLB: true})
 			continue
 		}
-		err := p.lb.submit(p.ctx, "single", it.uts, it.meta)
+		// 用 lbSubmitDelivered:这一轮中途账号被断开(令牌清空)时 submit 返回 nil,不能记成已转发。
+		err := lbSubmitDelivered(p.ctx, p.lb, it.uts, it.meta)
 		if err != nil {
 			if errors.Is(err, errListenRejected) {
 				log.Printf("bridge: skip rejected lastfm listen %q - %q: %v", it.track.Artist, it.track.Title, err)
@@ -2026,7 +2037,8 @@ func (p *poller) applyBridgeResult(r bridgeFetchResult) {
 		// 结果交回主循环再记进 forwarded。上一轮还在飞时不另起一轮:挑出来的条目还没记进 forwarded,
 		// 再起一轮会把它们重复转发。
 		// 「提交收听到 ListenBrainz」关着:这一轮不转发,条目不记进 forwarded,打开后下一轮接着转。
-		if len(pending) > 0 && !p.bridgeForwarding && !lbSubmitPaused() {
+		// 令牌被拒的冷却里、429 冷却里同样不起:submit 反正会跳过,先查的那次 existingListens 是白打的请求(见 lbClient.authRejected / coolingDown)。
+		if len(pending) > 0 && !p.bridgeForwarding && !lbSubmitPaused() && !p.lb.authRejected() && !p.lb.coolingDown() {
 			p.bridgeForwarding = true
 			go p.forwardBridgeListens(pending)
 		}

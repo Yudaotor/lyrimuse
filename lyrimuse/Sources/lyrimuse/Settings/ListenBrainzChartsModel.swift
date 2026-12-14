@@ -64,6 +64,8 @@ final class ListenBrainzChartsModel: ObservableObject {
     private var localRegionsStamp: (revision: Int, at: Date)?
     private var localRegionsVersion: Date?
     private var localRegionsToken: UUID?
+    /// 写歌手地区输入串成一条:后一次等前一次写完、而且只有最新那一次真写(并发写时旧内容可能晚落盘盖掉新的)。
+    private var localRegionsWrite: Task<Bool, Never>?
     private var onThisDayFetchedAt: Date?
     private var onThisDayDay: Date?
     private var onThisDayGeneration = 0
@@ -378,7 +380,9 @@ final class ListenBrainzChartsModel: ObservableObject {
             loading.remove(key)
             return
         }
+        var serverChanged = false
         if case .success(.ready(let chart)) = current.map(\.outcome) {
+            serverChanged = serverRows[key] != chart.rows
             serverRows[key] = chart.rows
             storeServerRows(kind: kind)
         }
@@ -386,7 +390,9 @@ final class ListenBrainzChartsModel: ObservableObject {
             loading.remove(key)
             guard case .success(.ready(let chart)) = current.map(\.outcome) else { return }
             meta[key] = chart.meta
-            // 补 MBID、封面的表是同一种统计各档的并集,歌手展开行的录音 MBID 来自歌曲统计。
+            // 补 MBID、封面的表是同一种统计各档的并集,歌手展开行的录音 MBID 来自歌曲统计。服务端那份没变就不重算
+            // (每次重取都强制重算同一种统计的各档,榜单页开着时是白算一遍)。
+            guard serverChanged else { scheduleSave(); return }
             for k in localStamps.keys where kind == .tracks || k.hasPrefix(kind.rawValue + "|") { refreshLocal(key: k, force: true) }
             scheduleSave()
             return
@@ -828,6 +834,8 @@ final class ListenBrainzChartsModel: ObservableObject {
             let result = await Self.fetchPages(ep, entity: .recordings, range: range, upTo: wanted, offset: start, limiter: limiter)
             guard let self, e == self.epoch else { return }
             self.artistTracksLoading.remove(p)
+            // 取的时候汇总建成、换成本机算榜了:本机那份录音是算榜时交出来的,别拿服务端的盖掉。
+            guard !self.localMode else { return }
             switch result {
             case .success((.ready(let chart), let complete)):
                 self.recordings[p] = Recordings(rows: kept + chart.rows, complete: complete, fetchedAt: Date(),
@@ -1017,7 +1025,8 @@ final class ListenBrainzChartsModel: ObservableObject {
     /// `artistRegionsPoolCount` 行,显示名按「全部」档定(同歌手榜)。同一版汇总、`localTTL` 以内写过的不重写;`force` 给别名表换代。
     /// 内容没变不写(引擎按文件修改时刻判断要不要重算);写了过一会儿读结果(引擎后台任务约 5 秒一拍,查国家另要时间)。
     private func refreshLocalRegions(force: Bool) {
-        guard localMode, let user = owner.endpoint?.user else { return }
+        // 不落盘的实例(预览、调试)不写引擎读的那份输入。
+        guard localMode, owner.persists, let user = owner.endpoint?.user else { return }
         let history = owner.history
         if !force, let s = localRegionsStamp, s.revision == history.revision, Date().timeIntervalSince(s.at) < Self.localTTL { return }
         localRegionsStamp = (history.revision, Date())
@@ -1026,9 +1035,15 @@ final class ListenBrainzChartsModel: ObservableObject {
         let e = epoch
         let input = RegionsInput(aggregate: history.merged, user: user, now: Date(), server: serverLists(.artists),
                                  url: LyrimusePaths.cacheFile(ArtistRegions.listenBrainzInputFileName))
+        let previous = localRegionsWrite
+        let write = Task { [weak self] () -> Bool in
+            _ = await previous?.value
+            guard let self, e == self.epoch, self.localRegionsToken == token else { return false }
+            return await Task.detached(priority: .utility) { Self.writeRegionsInput(input) }.value
+        }
+        localRegionsWrite = write
         Task { [weak self] in
-            let wrote = await Task.detached(priority: .utility) { Self.writeRegionsInput(input) }.value
-            guard wrote else { return }
+            guard await write.value else { return }
             for delay in [8, 75] {
                 try? await Task.sleep(for: .seconds(delay))
                 guard let self, e == self.epoch, self.localRegionsToken == token else { return }

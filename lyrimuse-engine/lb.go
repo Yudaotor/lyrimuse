@@ -11,6 +11,7 @@ import (
 	"io"
 	"log"
 	"log/slog"
+	"maps"
 	"net/http"
 	"sync"
 	"time"
@@ -291,6 +292,9 @@ func (c *lbClient) submitWithReceipt(ctx context.Context, listenType string, lis
 		// main.go 启动时已经打过一次提示,这里静默跳过,不逐条打日志刷屏。
 		return "", nil
 	}
+	// 下面剥歌词、lbSubmitBody 换来源名都会改 AdditionalInfo:先拷一份,不动调用方手里那张 map。退出兜底时同一条收听的 meta
+	// 可能同时在后台那次提交(还没被取消)和 settleLBPendingSync 里用,原地改会 concurrent map writes。
+	meta.AdditionalInfo = maps.Clone(meta.AdditionalInfo)
 	if listenType == "single" {
 		// 歌词只用于“正在播放”的同步显示；历史/完成收听不展示，剥掉全部歌词字段——既省
 		// listens?count=100 历史请求体积，也避免逐字 yrc 让单条超 LB 10KB 上限被 400 拒。

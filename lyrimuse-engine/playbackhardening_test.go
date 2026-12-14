@@ -210,7 +210,7 @@ func TestMirrorScrobbleTrimsMirroredSet(t *testing.T) {
 	now := time.Now().Unix()
 	old := now - int64(lfmMirroredTTL/time.Second) - 3600
 	p := &poller{lfm: lfm, lfmMirrored: map[int64]bool{old: true}, lfmMirroredSet: persistedTTLSet{path: path, ttl: lfmMirroredTTL}}
-	p.mirrorScrobbleTracked("歌手", "歌", "专辑", now, "歌手", 200, false)
+	p.mirrorScrobbleTracked("歌手", "歌", "专辑", now, "歌手", 200, false, "")
 	if p.lfmMirrored[old] || !p.lfmMirrored[now] {
 		t.Fatalf("过期的应当剪掉、新的留下: %v", p.lfmMirrored)
 	}

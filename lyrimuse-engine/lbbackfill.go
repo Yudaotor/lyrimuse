@@ -9,7 +9,6 @@ import (
 	"io"
 	"log"
 	"log/slog"
-	"math"
 	"net/http"
 	neturl "net/url"
 	"os"
@@ -413,7 +412,8 @@ func lbImportMeta(l listenLogLine) lbTrackMeta {
 		info["media_player"] = mediaPlayerLabel(l.P)
 	}
 	if l.DUR > 0 {
-		info["duration_ms"] = int64(math.Round(l.DUR * 1000))
+		// 跟实时提交的 lbMeta 同一个算法(截断,不四舍五入):时长进 msid,差 1 毫秒就是另一条,服务端去重认不出来。
+		info["duration_ms"] = int64(l.DUR * 1000)
 	}
 	return lbTrackMeta{ArtistName: l.AR, TrackName: l.TI, ReleaseName: l.AL, AdditionalInfo: info}
 }

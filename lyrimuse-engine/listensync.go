@@ -23,8 +23,10 @@ import (
 //  2. 还在路上的不碰:1 小时内的收听、排在待重发队列或隔离核对里的。
 //  3. 对面同一秒有一条就算已有,不看名字(Last.fm 自动纠正、繁简、合唱署名都会改名字,不改时间)。
 //  4. ±10 秒内歌手族或曲名族相同算已有(listenSyncSameFamily)。
-//  5. 一方是按播完时刻记的(ListenBrainz 网站的 Spotify 导入),时间差约等于曲长(±10 秒)且同族算已有。
-//  6. 对面一条只能认领一条。
+//  5. 一方是按播完时刻记的(ListenBrainz 网站的 Spotify 导入),时间差约等于曲长(±10 秒)且同族算已有;曲名同族时推回的开始
+//     时刻可以晚到 15 分钟(中途暂停过)。
+//  6. 对面一条只能认领一条。先只认曲名同族的跑一遍 3 → 5 → 4,再放宽成上面的口径跑一遍(listenSyncClaim):连播的 Spotify
+//     收听播完时刻正好是对面下一首的开始时刻,同一秒档先跑会把每一首错配给下一首。
 //
 // 判不准就当已有:宁可少同步,写进 Last.fm 的删不掉。见 12 章决策 160。
 
@@ -39,6 +41,11 @@ const (
 	// listenSyncEndShiftLookback:ListenBrainz → Last.fm 时 Last.fm 往前多读多远,秒。按播完时刻记的候选落在窗口起点后
 	// 一首歌之内时,曲长偏移那一档要找的 Last.fm 开始时刻在起点之前。
 	listenSyncEndShiftLookback = 15 * 60
+	// listenSyncEndShiftPause:曲长偏移在曲名同族那一轮往「更早」那一侧放宽多少秒。中途暂停过的播放,播完时刻减曲长比真正的
+	// 开始时刻晚一段暂停时长;±listenSyncSlack 配不上,就被当成只在一边交过去。Last.fm 往前多读也加上它。
+	listenSyncEndShiftPause = 15 * 60
+	// listenSyncEndShiftMaxLookback:按读到的最长那首往前补读 Last.fm 时最多补多远,秒(几小时的混音、有声书不再往前追)。
+	listenSyncEndShiftMaxLookback = 3 * 60 * 60
 	// listenSyncLookback:手动同步看多远。
 	listenSyncLookback = 30 * 24 * time.Hour
 	// listenSyncLedgerKeep:防回流台账留多久。
@@ -100,6 +107,26 @@ func listenSyncEndTimeListen(l syncListen) bool {
 		return false
 	}
 	return client == "listenbrainz" || strings.Contains(strings.ToLower(l.Service), "spotify")
+}
+
+// listenSyncEndShiftReach:ListenBrainz → Last.fm 时 Last.fm 要往前多读多远(秒),让窗口起点之后播完的每一首按曲长偏移都找得到
+// 它在 Last.fm 上的开始时刻:读到的按播完时刻记的收听里最长那首的时长加暂停容差,至少 listenSyncEndShiftLookback,
+// 至多 listenSyncEndShiftMaxLookback。
+func listenSyncEndShiftReach(lb []syncListen, since int64) int64 {
+	reach := int64(listenSyncEndShiftLookback)
+	for _, l := range lb {
+		if l.UTS < since || !listenSyncEndTimeListen(l) || l.DurationMs <= 0 {
+			continue
+		}
+		reach = max(reach, (l.DurationMs+500)/1000+listenSyncEndShiftPause)
+	}
+	return min(reach, listenSyncEndShiftMaxLookback)
+}
+
+// listenSyncSameTitle:曲名族相同(songFamilyTitle,空的不算)。listenSyncClaim 先严那一轮用。
+func listenSyncSameTitle(a, b syncListen) bool {
+	ta := songFamilyTitle(a.Title)
+	return ta != "" && ta == songFamilyTitle(b.Title)
 }
 
 // listenSyncSameFamily:歌手族或曲名族相同。歌手按 artistMergeNameKeyCached(合唱取首位、已知别名、繁简、大小写、全半角、
@@ -212,8 +239,12 @@ func planListenSync(in listenSyncPlanInput) listenSyncPlan {
 	return plan
 }
 
-// listenSyncClaim 拿对面的收听一对一认领候选,按档先后:同一秒、±listenSyncSlack 秒同族、曲长偏移同族。同一档里候选按时刻
-// 升序各取离得最近的那条。交回没被认领的候选(顺序不变)。
+// listenSyncClaim 拿对面的收听一对一认领候选,按档先后:先只认曲名同族的同一秒、曲长偏移、±listenSyncSlack 秒,再放宽成
+// 同一秒(不看名字)、曲长偏移同族、±listenSyncSlack 秒同族。同一档里候选按时刻升序各取离得最近的那条。交回没被认领的候选(顺序不变)。
+//
+// 先严后宽:按播完时刻记的收听(Spotify 经 ListenBrainz 网站导入)跟对面按开始时刻记的那份差一首歌的时长,连播时它正好落在对面
+// **下一首**的开始时刻上;同一秒档不看名字,先跑就把每一首错配给下一首,连播段最后那首配不上、被当成只在一边交过去(写进
+// Last.fm 的删不掉)。曲名同族的几档先跑,这一首先按曲长偏移配到它自己。
 func listenSyncClaim(dir string, cands, to []syncListen, plan *listenSyncPlan) []syncListen {
 	others := append([]syncListen(nil), to...)
 	sort.Slice(others, func(i, j int) bool { return others[i].UTS < others[j].UTS })
@@ -227,9 +258,17 @@ func listenSyncClaim(dir string, cands, to []syncListen, plan *listenSyncPlan) [
 		counter *int
 		pick    func(c syncListen) int
 	}
+	// strict:只认曲名同族(listenSyncSameTitle);否则同一秒不看名字、另两档歌手或曲名同族(listenSyncSameFamily)。
+	strict := false
+	related := func(a, b syncListen) bool {
+		if strict {
+			return listenSyncSameTitle(a, b)
+		}
+		return listenSyncSameFamily(a, b)
+	}
 	exact := func(c syncListen) int {
 		for i := lowerBound(c.UTS); i < len(others) && others[i].UTS == c.UTS; i++ {
-			if !claimed[i] {
+			if !claimed[i] && (!strict || listenSyncSameTitle(c, others[i])) {
 				return i
 			}
 		}
@@ -238,7 +277,7 @@ func listenSyncClaim(dir string, cands, to []syncListen, plan *listenSyncPlan) [
 	near := func(c syncListen) int {
 		best, bestD := -1, int64(0)
 		for i := lowerBound(c.UTS - listenSyncSlack); i < len(others) && others[i].UTS <= c.UTS+listenSyncSlack; i++ {
-			if claimed[i] || !listenSyncSameFamily(c, others[i]) {
+			if claimed[i] || !related(c, others[i]) {
 				continue
 			}
 			if d := absInt64(others[i].UTS - c.UTS); best < 0 || d < bestD {
@@ -247,16 +286,21 @@ func listenSyncClaim(dir string, cands, to []syncListen, plan *listenSyncPlan) [
 		}
 		return best
 	}
-	// 曲长偏移:按播完时刻记的那一方晚一首歌的时长。lb2lfm 时它是候选(ListenBrainz),lfm2lb 时它是对面。
+	// 曲长偏移:按播完时刻记的那一方晚一首歌的时长。lb2lfm 时它是候选(ListenBrainz),lfm2lb 时它是对面。曲名同族那一轮
+	// 推回的开始时刻可以比对面晚到 listenSyncEndShiftPause(中途暂停过),放宽那一轮只认 ±listenSyncSlack。
 	endShift := func(c syncListen) int {
+		earlier := int64(listenSyncSlack)
+		if strict {
+			earlier = listenSyncEndShiftPause
+		}
 		best, bestD := -1, int64(0)
 		if dir == listenSyncLBToLFM {
 			if !listenSyncEndTimeListen(c) || c.DurationMs <= 0 {
 				return -1
 			}
 			start := c.UTS - (c.DurationMs+500)/1000
-			for i := lowerBound(start - listenSyncSlack); i < len(others) && others[i].UTS <= start+listenSyncSlack; i++ {
-				if claimed[i] || !listenSyncSameFamily(c, others[i]) {
+			for i := lowerBound(start - earlier); i < len(others) && others[i].UTS <= start+listenSyncSlack; i++ {
+				if claimed[i] || !related(c, others[i]) {
 					continue
 				}
 				if d := absInt64(others[i].UTS - start); best < 0 || d < bestD {
@@ -270,27 +314,33 @@ func listenSyncClaim(dir string, cands, to []syncListen, plan *listenSyncPlan) [
 			if o.UTS-c.UTS > 24*60*60 {
 				break
 			}
-			if claimed[i] || !listenSyncEndTimeListen(o) || o.DurationMs <= 0 || !listenSyncSameFamily(c, o) {
+			if claimed[i] || !listenSyncEndTimeListen(o) || o.DurationMs <= 0 || !related(c, o) {
 				continue
 			}
-			d := absInt64(o.UTS - (o.DurationMs+500)/1000 - c.UTS)
-			if d <= listenSyncSlack && (best < 0 || d < bestD) {
+			// 对面按播完时刻推回的开始时刻比候选晚(暂停过)最多 earlier 秒,早最多 listenSyncSlack 秒。
+			shift := o.UTS - (o.DurationMs+500)/1000 - c.UTS
+			d := absInt64(shift)
+			if shift >= -listenSyncSlack && shift <= earlier && (best < 0 || d < bestD) {
 				best, bestD = i, d
 			}
 		}
 		return best
 	}
-	for _, t := range []tier{{&plan.MatchedExact, exact}, {&plan.MatchedNear, near}, {&plan.MatchedEnd, endShift}} {
-		for ci, c := range cands {
-			if matched[ci] {
-				continue
-			}
-			if i := t.pick(c); i >= 0 {
-				claimed[i], matched[ci] = true, true
-				*t.counter++
-				plan.Matched++
-				if t.counter == &plan.MatchedNear && c.UTS != others[i].UTS && songFamilyTitle(c.Title) != songFamilyTitle(others[i].Title) {
-					plan.MatchedNearArtistOnly++
+	tiers := []tier{{&plan.MatchedExact, exact}, {&plan.MatchedEnd, endShift}, {&plan.MatchedNear, near}}
+	for pass := range 2 {
+		strict = pass == 0
+		for _, t := range tiers {
+			for ci, c := range cands {
+				if matched[ci] {
+					continue
+				}
+				if i := t.pick(c); i >= 0 {
+					claimed[i], matched[ci] = true, true
+					*t.counter++
+					plan.Matched++
+					if t.counter == &plan.MatchedNear && c.UTS != others[i].UTS && songFamilyTitle(c.Title) != songFamilyTitle(others[i].Title) {
+						plan.MatchedNearArtistOnly++
+					}
 				}
 			}
 		}

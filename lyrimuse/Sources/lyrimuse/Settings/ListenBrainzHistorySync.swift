@@ -134,12 +134,14 @@ final class ListenBrainzHistorySync: ObservableObject {
     static let coverageSaveInterval: Int64 = 900
     /// 整份汇总换掉(首次全量、升级、重建建成)一次加一;尾段、重扫回来时对不上就丢掉,别把旧那份写回去。
     private var generation = 0
-    /// 重扫跑着时又来的区间,跑完接着扫(并成一段)。
-    private var pendingRescan: (from: Int64, to: Int64)?
+    /// 重扫、首轮同步跑着时又来的区间,跑完接着一段一段扫(相交的并起来,不相连的分开,`ListenBrainzHistory.addRescanRange`)。
+    private var pendingRescan: [ClosedRange<Int64>] = []
     private var lastTailAt: Date?
     private var pendingEnsure = false
     private var indexTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
+    /// 断点的写、删串成一条链(`saveCheckpoint`)。
+    private var checkpointTask: Task<Void, Never>?
     /// `stored` 两段相加的结果,发布时算一次。本机算榜读它(`ListenBrainzChartsModel`)。
     private(set) var merged = ListenBrainzHistory.Aggregate()
     /// `merged` 每换一次加一,本机算榜按它判要不要重算。
@@ -202,7 +204,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         tailTask = nil
         rescanTask?.cancel()
         rescanTask = nil
-        pendingRescan = nil
+        pendingRescan = []
         indexTask?.cancel()
         loadedUser = next
         stored = nil
@@ -281,7 +283,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         tailTask = nil
         rescanTask?.cancel()
         rescanTask = nil
-        pendingRescan = nil
+        pendingRescan = []
         watch.overSince = nil
         watch.running = nil
         stored = nil
@@ -296,11 +298,24 @@ final class ListenBrainzHistorySync: ObservableObject {
         detailReady = false
         listenCount = 0
         coveredThrough = nil
+        indexTask?.cancel()
         if owner.persists {
-            FileIO.remove(Self.storeURL)
-            FileIO.remove(Self.checkpointURL)
-            FileIO.remove(Self.legacyBackupURL)
+            // 删除排在还没落盘的写后面:不然先删、后写,旧汇总 / 旧断点又落回盘上(同 saveCheckpoint)。
+            let store = Self.storeURL, checkpoint = Self.checkpointURL, legacy = Self.legacyBackupURL
+            let previousSave = saveTask
+            saveTask = Task.detached(priority: .utility) {
+                await previousSave?.value
+                FileIO.remove(store)
+                FileIO.remove(legacy)
+            }
+            let previousCheckpoint = checkpointTask
+            checkpointTask = Task.detached(priority: .utility) {
+                await previousCheckpoint?.value
+                FileIO.remove(checkpoint)
+            }
         }
+        // 族索引清空了:本机算榜、第 N 次那些读它的地方跟着撤(同调试预览、accountChanged)。
+        owner.historyIndexChanged()
         startFirstSync()
     }
 
@@ -433,10 +448,14 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
     }
 
+    /// 写、删按调用顺序落盘(串在 `checkpointTask` 上,同 `save`):各起一个不排队的任务时,编码整份历史的写(几十到几百毫秒)
+    /// 会落在紧接着的删除之后,同步建成了盘上却留着一份做完的断点,下次重建拿它当现成结果、定账退回旧快照。
     private func saveCheckpoint(_ cp: Checkpoint?) {
         guard owner.persists else { return }
         let url = Self.checkpointURL
-        Task.detached(priority: .utility) {
+        let previous = checkpointTask
+        checkpointTask = Task.detached(priority: .utility) {
+            await previous?.value
             guard let cp, let data = try? JSONEncoder().encode(cp) else {
                 FileIO.remove(url)
                 return
@@ -774,8 +793,8 @@ final class ListenBrainzHistorySync: ObservableObject {
 
     // MARK: - 早于尾段的变化
 
-    /// 本机删掉、服务端还没删的条数(`listen-count` 里还算着)。
-    var heldDeleteCount: Int { ListenBrainzHistory.activeDeletes(deletes, now: Self.now()).count }
+    /// 本机删掉、服务端还没删的条数(`listen-count` 里还算着):只算最近一个整点之后删的(`ListenBrainzHistory.uncountedDeleteCount`)。
+    var heldDeleteCount: Int { ListenBrainzHistory.uncountedDeleteCount(deletes, now: Self.now()) }
 
     /// 尾段数完多久之内的本机汇总才拿来跟服务端比。
     private static let observeFreshness: Int64 = 3600
@@ -813,14 +832,14 @@ final class ListenBrainzHistorySync: ObservableObject {
         // 首轮同步、自动重建跑着时先记下,建成(或没成)之后接着扫(`drainPendingRescan`):它读的导出或逐页多半早于这批补交,
         // 丢掉的话这一截从此缺在定账里,差额又不够再触发一次重建。
         if syncTask != nil {
-            pendingRescan = (min(from, pendingRescan?.from ?? from), max(to, pendingRescan?.to ?? to))
+            pendingRescan = ListenBrainzHistory.addRescanRange(pendingRescan, from...to)
             return
         }
         guard let s = stored, s.schema == Self.schema, s.settled.hasPlays else { return }
         let hi = min(to, s.settledThrough)
         guard from <= hi else { return }
         if rescanTask != nil {
-            pendingRescan = (min(from, pendingRescan?.from ?? from), max(hi, pendingRescan?.to ?? hi))
+            pendingRescan = ListenBrainzHistory.addRescanRange(pendingRescan, from...hi)
             return
         }
         guard syncTask == nil, let ep = owner.endpoint else { return }
@@ -854,7 +873,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         guard e == epoch else { return }
         // 扫的时候定账换了一份(重建建成):这一截按新的那份再扫一遍,新那份读的导出或逐页不一定带着这批补交。
         if g != generation {
-            pendingRescan = (min(from, pendingRescan?.from ?? from), max(to, pendingRescan?.to ?? to))
+            pendingRescan = ListenBrainzHistory.addRescanRange(pendingRescan, from...to)
         }
         if g == generation, debugPreview == nil, var s = stored {
             switch result {
@@ -878,9 +897,12 @@ final class ListenBrainzHistorySync: ObservableObject {
 
     /// 跑着时记下的区间接着扫。
     private func drainPendingRescan() {
-        guard rescanTask == nil, let next = pendingRescan else { return }
-        pendingRescan = nil
-        rescan(from: next.from, to: next.to)
+        // 定账还没建成(首轮同步、旧格式升级没成):区间留着,下一次建成之后再扫,别在这里清掉(rescan 的守卫会把它丢了)。
+        guard let s = stored, s.schema == Self.schema, s.settled.hasPlays else { return }
+        // 一段扫不起来(整段晚于定账)就接着下一段,直到有一段真的开扫或者没了。
+        while syncTask == nil, rescanTask == nil, let next = pendingRescan.popLast() {
+            rescan(from: next.lowerBound, to: next.upperBound)
+        }
     }
 
     // MARK: - 调试

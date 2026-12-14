@@ -70,7 +70,7 @@ func runListenImportTests(tab: String, syncRow: String, app: (String) -> String)
     expectEqual(sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab),
                           "ListenSyncRow(direction: .lastfmToListenBrainz)\n}\nCardDivider()\nListenImportRow()\n}"), true,
                 "规则卡: 「从文件导入」接在「从 Last.fm 同步」后面,不要求连 Last.fm")
-    let run = sourceBody("private func run(_ file: URL, dryRun: Bool, list: Bool)", in: service)
+    let run = sourceBody("private func run(_ file: URL, dryRun: Bool, list: Bool, listChild: ChildPID? = nil)", in: service)
     expectEqual(sourceHas(run, "var args = [Self.subcommand, \"-dir\", ListenSyncDirection.lastfmToListenBrainz.rawValue, \"-file\", file.path, \"-timeout\", String(seconds)]")
                 && sourceHas(run, "env[\"LISTENBRAINZ_TOKEN\"] = lb.token")
                 && !sourceBytes(run, contain: "-lastfm-root"), true,

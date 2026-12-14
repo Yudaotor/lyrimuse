@@ -300,6 +300,9 @@ func runListenBrainzHistoryTests() {
         var next: Int64? = long.nextMaxTs
         while let m = next { next = long.add([listen(m - 1, "A", "T", msid: "p\(m)")], requested: 1) }
         expectEqual([long.pages, long.truncated ? 1 : 0], [H.rangeMaxPages, 1], "区间重扫: 最多翻 rangeMaxPages 页,翻不完记下截断")
+        let ranges = H.addRescanRange(H.addRescanRange(H.addRescanRange([], 500...600), 100...200), 150...300)
+        expectEqual(ranges, [100...300, 500...600], "待重扫区间: 相交的并起来,不相连的分开放(并成一段会让较早那段被页数上限截掉)")
+        expectEqual(H.addRescanRange(ranges, 301...499), [100...600], "待重扫区间: 首尾相接的也并")
 
         var settled = H.Aggregate()
         settled.add(ts: 100, artist: "A", title: "T", calendar: cal)
@@ -529,6 +532,11 @@ func runListenBrainzHistoryTests() {
         let held = [H.DeletedListen(id: "a", ts: 1, artist: "A", title: "B", at: 1_000),
                     H.DeletedListen(id: "b", ts: 2, artist: "A", title: "B", at: 1_000 + Int64(H.deleteHold))]
         expectEqual(H.activeDeletes(held, now: 1_000 + Int64(H.deleteHold)).map(\.id), ["b"], "删除: 挡满时长就放开")
+        func del(_ id: String, at: Int64) -> H.DeletedListen { H.DeletedListen(id: id, ts: 1, artist: "A", title: "B", at: at) }
+        let hourly = [del("before", at: 36_000 - 60), del("after", at: 36_000 + 60)]
+        expectEqual([H.uncountedDeleteCount(hourly, now: 36_000 + 900), H.uncountedDeleteCount(hourly, now: 36_000 + 300),
+                     H.uncountedDeleteCount(hourly, now: 36_000 + 3_600 + 900)], [1, 2, 0],
+                    "删除: listen-count 只扣最近一个整点之后删的(整点已真删的不再扣);刚过整点 10 分钟内上一小时的也扣")
 
         let caseOnly = PlayCountBreakdownMath.build([
             .init(artist: "Foo", title: "Bar", total: 1, isSelf: true, reasons: [], plays: [(Date(timeIntervalSince1970: 2), nil)]),
@@ -639,6 +647,11 @@ func runListenBrainzHistoryTests() {
                     "接线: 喜欢按统计来源选边、测试曲不发 playing_now、本机验证时挡住真账号的写")
         expectEqual(sourceHas(love, "if self.target == target {\nif newValue { self.lovedRefs.insert(r) } else { self.lovedRefs = [] }\n}"), true,
                     "接线: 写排在队里时换了歌,不把上一首的号记进这一首的 lovedRefs")
+        for (name, text) in [("ListenBrainz", love), ("Last.fm", code("lyrimuse/Settings/LastfmLoveModel.swift"))] {
+            expectEqual(sourceHas(text, "guard pendingWrites == 0 else { return }")
+                        && sourceHas(text, "defer {\nself.pendingWrites -= 1\nif self.pendingWrites == 0 { self.loadIfNeeded() }\n}"), true,
+                        "接线: \(name) 喜欢有写排着时不读,写全落地后再补读(读回来的旧状态不盖乐观显示)")
+        }
         let lbStatsSection = code("lyrimuse/ListenBrainzStatsSection.swift")
         expectEqual(sourceHas(love, "readAt: rowReadAt, now: Date())")
                     && sourceHas(love, "ListenBrainzFeedback.rowStates(asked: refs, scores: s, touchedAt: self.rowTouchedAt, now: now)")
@@ -711,17 +724,23 @@ func runListenBrainzHistoryTests() {
                                  "case let .listenBrainzRescan(from, to):\nguard ListenBrainzStatsService.shared.debugServer != nil else {"), true,
                     "接线: 补交成功后把补交那段里定账的一截重扫;重扫深链只认本机假服务器")
         expectEqual(sourceHas(sourceBody("func rescan(from: Int64, to: Int64) {", in: sync),
-                              "if syncTask != nil {\npendingRescan = (min(from, pendingRescan?.from ?? from), max(to, pendingRescan?.to ?? to))\nreturn\n}\nguard let s = stored,")
+                              "if syncTask != nil {\npendingRescan = ListenBrainzHistory.addRescanRange(pendingRescan, from...to)\nreturn\n}\nguard let s = stored,")
                     && sourceHas(sourceBody("private func finishRescan(", in: sync),
-                                 "if g != generation {\npendingRescan = (min(from, pendingRescan?.from ?? from), max(to, pendingRescan?.to ?? to))\n}")
+                                 "if g != generation {\npendingRescan = ListenBrainzHistory.addRescanRange(pendingRescan, from...to)\n}")
+                    && sourceHas(sourceBody("private func drainPendingRescan(", in: sync),
+                                 "guard let s = stored, s.schema == Self.schema, s.settled.hasPlays else { return }")
                     && sourceHas(sourceBody("private func runFirstSync(", in: sync), "refreshTail(force: true)\ndrainPendingRescan()")
                     && sourceHas(sourceBody("private func runFirstSync(", in: sync),
                                  "logger.notice(\"listenbrainz: history rebuild failed, keeping the current history\")\n}\ndrainPendingRescan()\nreturn"), true,
-                    "接线: 首轮同步、自动重建跑着时补交的区间先记下,建成或没成之后接着扫;扫的时候定账换了一份就按新那份再扫")
+                    "接线: 首轮同步、自动重建跑着时补交的区间先记下,建成之后接着扫(没建成留着);扫的时候定账换了一份就按新那份再扫")
         expectEqual(sourceHas(sync, "cutoff: cutoff, excluding: Set(deletes.map(\\.id)), calendar: .current)")
                     && sourceHas(sync, "applyDeletes(to: &settled, through: cp.cutoff)")
                     && sourceHas(service, "ListenBrainzReadAPI.recentTracks(listens).filter { !history.isDeleted(id: Self.deleteIdentity($0)) }"), true,
                     "接线: 删掉的收听整点前尾段重数、重建、最近记录都挡掉")
+        expectEqual(sourceHas(sourceBody("private func saveCheckpoint(", in: sync), "let previous = checkpointTask\ncheckpointTask = Task.detached(priority: .utility) {\nawait previous?.value")
+                    && sourceHas(sourceBody("func resync() {", in: sync), "await previousCheckpoint?.value\nFileIO.remove(checkpoint)")
+                    && sourceHas(sourceBody("func resync() {", in: sync), "owner.historyIndexChanged()\nstartFirstSync()"), true,
+                    "接线: 断点的写、删按调用顺序落盘(做完的断点不会晚于删除落回盘上);重新同步清掉族索引后通知本机算榜")
         let delete = sourceBody("func confirmDelete(_ row: ListeningRecentTrack) {", in: service)
         expectEqual(sourceHas(delete, "guard allowsWrites(to: ep),")
                     && sourceHas(delete, "let req = ListenBrainzHistory.deleteListenRequest(root: ep.root, token: ep.token, listenedAt: ts, msid: msid) else {")
@@ -749,7 +768,9 @@ func runListenBrainzHistoryTests() {
         expectEqual(["lyrimuse-listenbrainz-history.json", "lyrimuse-listenbrainz-history-checkpoint.json",
                      "lyrimuse-listenbrainz-history-v1.json"].allSatisfy(StorageLayout.cacheFileNames.contains)
                     && sourceHas(sourceBody("func resync() {", in: code("lyrimuse/Settings/ListenBrainzHistorySync.swift")),
-                                 "FileIO.remove(Self.storeURL)\nFileIO.remove(Self.checkpointURL)\nFileIO.remove(Self.legacyBackupURL)"), true,
+                                 "let store = Self.storeURL, checkpoint = Self.checkpointURL, legacy = Self.legacyBackupURL")
+                    && sourceHas(sourceBody("func resync() {", in: code("lyrimuse/Settings/ListenBrainzHistorySync.swift")),
+                                 "await previousSave?.value\nFileIO.remove(store)\nFileIO.remove(legacy)"), true,
                     "收听历史: 汇总、断点、旧格式备份都进「清理缓存」;重新同步连旧格式备份一起删")
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
         let lfSection = code("lyrimuse/LastfmStatsSection.swift")

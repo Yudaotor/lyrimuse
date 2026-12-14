@@ -52,6 +52,23 @@ extension ListenBrainzHistory {
         let ts: Int64
     }
 
+    /// 待重扫的区间里加一段:相交或首尾相接的并起来,不相连的分开放(按 from 升序)。并成一个大区间的话,中间隔着几万条时
+    /// 重扫翻到页数上限就截断,较早那一段一页都扫不到。
+    public static func addRescanRange(_ ranges: [ClosedRange<Int64>], _ r: ClosedRange<Int64>) -> [ClosedRange<Int64>] {
+        var lo = r.lowerBound, hi = r.upperBound
+        var out: [ClosedRange<Int64>] = []
+        for x in ranges {
+            if x.upperBound + 1 < lo || x.lowerBound > hi + 1 {
+                out.append(x)
+            } else {
+                lo = min(lo, x.lowerBound)
+                hi = max(hi, x.upperBound)
+            }
+        }
+        out.append(lo...hi)
+        return out.sorted { $0.lowerBound < $1.lowerBound }
+    }
+
     /// 重扫到的一段并进定账:同一写法、同一时刻,服务端比定账里多几次就补几次,所以重复并同一段不会多算。只并 `settledThrough`
     /// 及以前的(之后的归尾段);`excluding` 里的(本机已删、服务端整点才删)不记。定账只有次数(没有逐条、对不了时刻)时不动。
     public static func mergeRescan(settled: Aggregate, settledThrough: Int64, listens: [ListenBrainzReadAPI.Listen],

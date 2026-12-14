@@ -391,6 +391,18 @@ public enum ListenBrainzHistory {
         deletes.filter { now - $0.at < Int64(deleteHold) }
     }
 
+    /// 服务端整点跑完删除之后多久之内还当它没跑完(删除任务、`listen-count` 跟上要一会儿)。
+    public static let deletePurgeGrace: Int64 = 600
+
+    /// `listen-count` 里还算着的本机删除条数:服务端每个整点真删一次,删于最近一个整点之前的已经不算了,再扣就扣了两次。
+    /// 刚过整点 `deletePurgeGrace` 之内,上一个小时删的也还算(那一轮可能还没跑完)。挡最近记录、尾段用的是 `activeDeletes`(挡满
+    /// `deleteHold`),跟这里不是一回事。
+    public static func uncountedDeleteCount(_ deletes: [DeletedListen], now: Int64) -> Int {
+        let hour = now - ((now % 3600) + 3600) % 3600
+        let cutoff = now - hour < deletePurgeGrace ? hour - 3600 : hour
+        return activeDeletes(deletes, now: now).filter { $0.at >= cutoff }.count
+    }
+
     /// 尾段往后翻:第一页 `min_ts = settledThrough`(不含等号);只带 `min_ts` 时回的是它之后最早的一页、倒序排,满一页就从这一页最新
     /// 那一秒的前一秒接着取,同一条只收一次。最多 `tailMaxPages` 页。
     public struct TailCollector: Equatable, Sendable {

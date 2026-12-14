@@ -486,10 +486,12 @@ func parseLastfmExportCSV(br *bufio.Reader) (*lastfmExportCollector, bool) {
 var listenImportLBMaxPages = 2000
 
 // listenImportLBSlack:读 ListenBrainz 时在文件的时间范围两头各多读这么多秒,判重的近邻档、曲长偏移档要看到边上的。
-const listenImportLBSlack = 15 * 60
+// 曲长偏移在曲名同族那一轮容得下中途暂停 listenSyncEndShiftPause,文件里最晚那首在 ListenBrainz 上的播完时刻最晚到
+// 曲长 + 暂停之后,所以在一首歌的余量上再加暂停容差。
+const listenImportLBSlack = listenSyncEndShiftLookback + listenSyncEndShiftPause
 
-// runListenImportFile:从 Last.fm 导出文件补交进 ListenBrainz。判重同 sync-listens lfm2lb(planListenSync:同一秒、近邻、
-// 曲长偏移三档认领,本机自己交过的、在路上的、台账里的不交),交法同 submitToLB(import,分批,交成功的记进台账)。不读 Last.fm
+// runListenImportFile:从 Last.fm 导出文件补交进 ListenBrainz。判重同 sync-listens lfm2lb(planListenSync:同一秒、曲长偏移、
+// 近邻三档两轮认领,本机自己交过的、在路上的、台账里的不交),交法同 submitToLB(import,分批,交成功的记进台账)。不读 Last.fm
 // 账号,只要求 ListenBrainz 连着;ListenBrainz 网站开着 Last.fm 导入时停手。不记 runs[lfm2lb]:那是自动同步算窗口用的。
 func runListenImportFile(ctx context.Context, t listenSyncTarget, o listenSyncOptions, now time.Time) listenSyncOutcome {
 	out := listenSyncOutcome{Dir: listenSyncLFMToLB}

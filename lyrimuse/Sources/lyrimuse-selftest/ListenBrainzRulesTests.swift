@@ -38,6 +38,10 @@ func runListenBrainzRulesTests() {
     expectEqual(dropped([], listed: false), [], "services: Spotify 不在那一排候选里不提示")
     expectEqual(dropped(["spotify"]), [], "services: 还连着 Spotify 不算断开")
     expectEqual(dropped(nil), [], "services: 还没查成不提示")
+    expectEqual(ServicesAPI.hints(services: ["spotify"], spotifyListed: true, spotifyExcluded: false, lastfmScrobbling: false,
+                                  listenBrainzSubmitting: false), [], "services: 提交关着时 Spotify 不算记两次(只有网站导入那一份)")
+    expectEqual(ServicesAPI.hints(services: [], spotifyListed: true, spotifyExcluded: true, lastfmScrobbling: false, spotifySeenBefore: true,
+                                  listenBrainzSubmitting: false), [], "services: 提交关着时 Spotify 断开不提示(办法是在这边提交 Spotify,用不上)")
     expectEqual(hints(["spotify", "lastfm"], lastfm: true), [.spotifyTwice, .lastfmImportTwice], "services: 两条都成立时都提示,Spotify 在前")
     expectEqual(ListenBrainzServicesPreview.linked.services == ["spotify"] && ListenBrainzServicesPreview.unlinked.services.isEmpty,
                 true, "services: 调试盖法 1 = 连着 Spotify,0 = 什么都没连")

@@ -162,6 +162,7 @@ func processLBRetry(ctx context.Context, submit lbRetrySubmitter) int {
 	dismissed := foldListenLog(readListenLog()).lbDismissed
 	done := map[string]bool{}
 	sent := 0
+	var sentAt []int64
 	for _, it := range items {
 		if ctx.Err() != nil {
 			break
@@ -175,6 +176,7 @@ func processLBRetry(ctx context.Context, submit lbRetrySubmitter) int {
 		if err == nil {
 			done[it.key()] = true
 			sent++
+			sentAt = append(sentAt, it.ListenedAt)
 			log.Printf("lb retry: listen recorded %q - %q (listened_at=%d)", it.Meta.ArtistName, it.Meta.TrackName, it.ListenedAt)
 			continue
 		}
@@ -190,6 +192,7 @@ func processLBRetry(ctx context.Context, submit lbRetrySubmitter) int {
 	if len(done) == 0 {
 		return 0
 	}
+	markLBRetryDelivered(sentAt)
 	// 重新读一遍再删:重发这段时间主循环可能又追加了新条目。
 	lbRetryMu.Lock()
 	defer lbRetryMu.Unlock()
@@ -204,6 +207,44 @@ func processLBRetry(ctx context.Context, submit lbRetrySubmitter) int {
 	return sent
 }
 
+// markLBRetryDelivered:重发送达的这几条,本地收听日志里记过、还没标 ListenBrainz 已有的,补一行 "b"
+// (同 noteLBAccepted),不然它们出了重发队列还挂在 ListenBrainz 待补清单上,补交时再查一遍、交一遍。
+func markLBRetryDelivered(sentAt []int64) {
+	if len(sentAt) == 0 {
+		return
+	}
+	f := foldListenLog(readListenLog())
+	var mark []listenLogLine
+	for _, uts := range sentAt {
+		if _, ok := f.listens[uts]; ok && !f.lbDone[uts] {
+			mark = append(mark, listenLogLine{UTS: uts})
+		}
+	}
+	if len(mark) == 0 {
+		return
+	}
+	if err := markLBBackfilled(mark, "b"); err != nil {
+		warnf("lb retry: cannot mark delivered listens in the listen log: %v", err)
+	}
+}
+
+// errLBNotSent:submit 没报错、却没真的交给 ListenBrainz(这一刻没有令牌,或 -dry-run 只打了日志)。
+// 刻意**不**包 errListenRejected:调用方按瞬时失败处理,条目留着下一轮再交。
+var errLBNotSent = errors.New("listenbrainz: not sent (no token or dry run)")
+
+// lbSubmitDelivered 是给「后台补发」用的 submit:submit 在没令牌 / dry-run 时返回 nil(对实时那一路是「这条路不存在」),
+// 补发队列、桥接转发却会把 nil 当成送达移出或记成已转发——一轮里第一条发出去之后用户在设置里断开账号,剩下的就全丢了。
+// 这里把「没真交出去」改成瞬时错误 errLBNotSent。
+func lbSubmitDelivered(ctx context.Context, lb *lbClient, listenedAt int64, meta lbTrackMeta) error {
+	if err := lb.submit(ctx, "single", listenedAt, meta); err != nil {
+		return err
+	}
+	if !lbTookIt(lb) {
+		return errLBNotSent
+	}
+	return nil
+}
+
 // startLBRetryLoop 后台常驻:启动后先等一轮,之后每 lbRetryInterval 重发一次。LB 还在 429 冷却时
 // submit 自己会直接跳过(返回瞬时错误),这里不用另外判断。
 func startLBRetryLoop(ctx context.Context, lb *lbClient) {
@@ -216,7 +257,8 @@ func startLBRetryLoop(ctx context.Context, lb *lbClient) {
 		case <-t.C:
 			// 这一刻没有令牌:整轮跳过、条目留着。submit 在没令牌时当「这条路不存在」直接返回 nil,
 			// 交给它的话队列会把每条都当成送达移出去。
-			if lb.apiToken() == "" && !lb.dryRun {
+			// -dry-run 同样跳过:submit 只打日志,交给它会把真实队列清空(lbSubmitDelivered 也会把它当瞬时失败停下)。
+			if lb.apiToken() == "" || lb.dryRun {
 				continue
 			}
 			// 「提交收听到 ListenBrainz」关着:同样整轮跳过,打开后下一轮接着发。
@@ -224,7 +266,7 @@ func startLBRetryLoop(ctx context.Context, lb *lbClient) {
 				continue
 			}
 			processLBRetry(ctx, func(ctx context.Context, listenedAt int64, meta lbTrackMeta) error {
-				return lb.submit(ctx, "single", listenedAt, meta)
+				return lbSubmitDelivered(ctx, lb, listenedAt, meta)
 			})
 			refillLBRetryFromUnsent(lbRetryRefillBatch)
 		}

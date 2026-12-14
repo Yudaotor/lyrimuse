@@ -52,6 +52,8 @@ final class ListenBrainzLoveModel: ObservableObject {
     private var loadedTarget: Target?
     private var generation = 0
     private var writeChain: Task<Void, Never>?
+    /// 排着、正在发的写有几次;不为 0 时不读(`loadIfNeeded`)。
+    private var pendingWrites = 0
     private var rowWriteChain: Task<Void, Never>?
     private var rowsUser: String?
     private var cancellables: Set<AnyCancellable> = []
@@ -124,6 +126,9 @@ final class ListenBrainzLoveModel: ObservableObject {
 
     private func loadIfNeeded() {
         guard consumers > 0, debugPreview == nil, let target, loadedTarget != target, let ep = stats.endpoint else { return }
+        // 有写还没落地时不读:读不知道那次写,读回来的旧状态会盖掉点击后乐观显示的那一个,读时加的代次还会压掉写失败时的回滚。
+        // 写全落地之后(toggle 收尾)再补读。
+        guard pendingWrites == 0 else { return }
         loadedTarget = target
         var refs: [ListenBrainzFeedback.RecordingRef] = []
         if let ref { refs.append(ref) }
@@ -173,9 +178,14 @@ final class ListenBrainzLoveModel: ObservableObject {
         let allowed = stats.allowsWrites(to: ep)
         let previous = writeChain
         let limiter = stats.limiter
+        pendingWrites += 1
         writeChain = Task { [weak self] in
             await previous?.value
             guard let self else { return }
+            defer {
+                self.pendingWrites -= 1
+                if self.pendingWrites == 0 { self.loadIfNeeded() }
+            }
             var ok = false
             var usedRef = known
             if allowed {
@@ -312,10 +322,16 @@ final class ListenBrainzLoveModel: ObservableObject {
         let allowed = stats.allowsWrites(to: ep)
         let previous = rowWriteChain
         let limiter = stats.limiter
+        // 行上的写也算进 pendingWrites:同一首时成功会改 loved,读回来的旧状态别盖过它。
+        pendingWrites += 1
         rowWriteChain = Task { [weak self] in
             await previous?.value
             let ok = allowed ? await Self.write(r, loved: newValue, endpoint: ep, limiter: limiter) : false
             guard let self else { return }
+            defer {
+                self.pendingWrites -= 1
+                if self.pendingWrites == 0 { self.loadIfNeeded() }
+            }
             if ok {
                 if self.ref == r {
                     self.loved = newValue

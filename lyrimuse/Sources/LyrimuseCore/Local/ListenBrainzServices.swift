@@ -39,14 +39,15 @@ public enum ListenBrainzServices {
 
     /// `spotifyListed`:Spotify 在那一排候选里;`spotifyExcluded`:被排除了;`lastfmScrobbling`:连着 Last.fm、开着 Scrobble;
     /// `spotifySeenBefore`:这个账号上次查到时连着 Spotify;`listenBrainzSubmitting`:「提交收听到 ListenBrainz」开着
-    /// (关着时 Last.fm 导入是唯一一份,不重复)。
+    /// (关着时 Lyrimuse 一首都不交:网站导入是唯一一份、不重复;Spotify 断开那条给的办法「在 Lyrimuse 中提交 Spotify」也用不上,三条都不出)。
     public static func hints(services: Set<String>?, spotifyListed: Bool, spotifyExcluded: Bool, lastfmScrobbling: Bool,
                              spotifySeenBefore: Bool = false, listenBrainzSubmitting: Bool = true) -> [Hint] {
         guard let services else { return [] }
         var out: [Hint] = []
+        guard listenBrainzSubmitting else { return [] }
         if services.contains(spotify), spotifyListed, !spotifyExcluded { out.append(.spotifyTwice) }
         if !services.contains(spotify), spotifySeenBefore, spotifyListed, spotifyExcluded { out.append(.spotifyDroppedWhileExcluded) }
-        if services.contains(lastfm), lastfmScrobbling, listenBrainzSubmitting { out.append(.lastfmImportTwice) }
+        if services.contains(lastfm), lastfmScrobbling { out.append(.lastfmImportTwice) }
         return out
     }
 

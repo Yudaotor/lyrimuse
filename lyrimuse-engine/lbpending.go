@@ -182,5 +182,20 @@ func noteLBNotDue(s *playSession) {
 	if s.lbPending == nil {
 		return
 	}
-	_ = markLBBackfilled([]listenLogLine{{UTS: s.lbPending.startedAt}}, "bn")
+	if markLBBackfilled([]listenLogLine{{UTS: s.lbPending.startedAt}}, "bn") == nil {
+		s.lbNotDueNoted = true
+	}
+}
+
+// lbNotDueRevoked:撤销同一 uts 之前的 "bn"(会话续接回来了,见 revokeLBNotDue)。折叠时按先后顺序生效,之后再结束没到点会再记一行 "bn"。
+const lbNotDueRevoked = "bnc"
+
+// revokeLBNotDue:会话结束时记过 "bn"、又被 null-glitch 续接回来,记一行 "bnc" 撤销它。
+func revokeLBNotDue(s *playSession) {
+	if !s.lbNotDueNoted || s.lbPending == nil {
+		return
+	}
+	if markLBBackfilled([]listenLogLine{{UTS: s.lbPending.startedAt}}, lbNotDueRevoked) == nil {
+		s.lbNotDueNoted = false
+	}
 }

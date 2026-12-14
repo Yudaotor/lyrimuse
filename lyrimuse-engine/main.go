@@ -539,7 +539,7 @@ func main() {
 	// 「智能」档的编目判定缓存(见 lastfmcatalog.go)。必须在 lastfmScrobblerIfEnabled
 	// 之前设好 —— 匹配器构造时就读它。backfillcli.go 用同一个文件名,两条路径共读一份。
 	lastfmCatalogPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-catalog.json")
-	// ListenBrainz「匹配条目」档改过的写法,App 读它算「第 N 次」(lbrewrites.go)。补交子命令写同一个文件。
+	// ListenBrainz 智能 / 自定义档按 Last.fm 编目结论改过的写法,App 读它算「第 N 次」(lbrewrites.go)。补交、互相同步子命令写同一个文件。
 	lbRewritesPath = filepath.Join(filepath.Dir(*cfgPath), clientName+lbRewritesFileName)
 	// 编目判定里现在的判据不会再判出的 match 删掉、下次放到时重判(lastfmcatalogmigrate.go)。要在匹配器读这份缓存
 	// (run 里建 Last.fm 客户端)之前。

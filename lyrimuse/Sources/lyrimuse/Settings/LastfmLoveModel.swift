@@ -37,6 +37,8 @@ final class LastfmLoveModel: ObservableObject {
     private var generation = 0
     /// 写操作串行链:连点两下(喜欢到取消)时两次写的落地顺序必须跟点击顺序一致。
     private var writeChain: Task<Void, Never>?
+    /// 排着、正在发的写有几次;不为 0 时不读(切走再切回同一首时,读回来的会是写之前的状态)。
+    private var pendingWrites = 0
     private var cancellables: Set<AnyCancellable> = []
 
     private init() {
@@ -74,11 +76,17 @@ final class LastfmLoveModel: ObservableObject {
         generation &+= 1
         let gen = generation
         let previous = writeChain
+        pendingWrites += 1
         writeChain = Task { [weak self] in
             await previous?.value
             let ok = await LastfmLoveAPI.setLoved(newValue, target: target, creds: creds)
             if ok { LastfmLovedTracks.shared.apply(newValue, target: target) }
-            guard let self, !ok, self.generation == gen, self.target == target else { return }
+            guard let self else { return }
+            defer {
+                self.pendingWrites -= 1
+                if self.pendingWrites == 0 { self.loadIfNeeded() }
+            }
+            guard !ok, self.generation == gen, self.target == target else { return }
             self.loved = !newValue
             // 翻回去的同时响一声:只是静默翻回来的话,看上去像点了没反应(授权失效时尤其如此)。
             ListeningFailureBeep.play()
@@ -108,6 +116,8 @@ final class LastfmLoveModel: ObservableObject {
 
     private func loadIfNeeded() {
         guard consumers > 0, let target, loadedTarget != target, let creds = Self.credentials() else { return }
+        // 有写还没落地时不读,写全落地之后(toggle 收尾)再补读。
+        guard pendingWrites == 0 else { return }
         loadedTarget = target
         generation &+= 1
         let gen = generation

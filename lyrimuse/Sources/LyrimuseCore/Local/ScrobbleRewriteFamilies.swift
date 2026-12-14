@@ -2,8 +2,8 @@ import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// 智能档上送的写法并进「第 N 次收听」的写法族(12 章决策 73)。引擎上送前按 Last.fm 编目条目(ListenBrainz「匹配条目」档按
-/// MusicBrainz 录音)改写歌手和曲名,之后这首歌的收听记在改写后的写法下;改写后的写法跟本机写法按歌手、歌名两张别名表和实体那一层折不到一族时(别名表不认得改写后的
+/// 智能档上送的写法并进「第 N 次收听」的写法族(12 章决策 73)。引擎上送前按 Last.fm 编目条目改写歌手和曲名(Last.fm 智能 /
+/// 自定义档;ListenBrainz 智能 / 自定义档同样按 Last.fm 编目结论改,MusicBrainz 录音只用来附 MBID),之后这首歌的收听记在改写后的写法下;改写后的写法跟本机写法按歌手、歌名两张别名表和实体那一层折不到一族时(别名表不认得改写后的
 /// 歌手名),那些收听不算进这首。这一层按引擎的编目结论把两边的族键并起来,接在实体那一层之后。
 ///
 /// 跟实体那一层一样只并不拆,也一样保守:一个上送写法连着两个以上本机族时分不清是哪一首,不并;两边都有实体 id、又互不
@@ -25,12 +25,12 @@ public enum ScrobbleRewriteFamilies {
     }
 
     static let catalogFileName = "lyrimuse-lastfm-catalog.json"
-    /// ListenBrainz「匹配条目」档改过的写法,形状同编目结论(引擎 lbrewrites.go)。
+    /// ListenBrainz 智能 / 自定义档按 Last.fm 编目结论改过的写法,形状同编目结论(引擎 lbrewrites.go)。
     static let listenBrainzRewritesFileName = "lyrimuse-listenbrainz-rewrites.json"
     /// 引擎写的两份改写结论;stamp 和 load 都按这个顺序读。
     static let rewriteFileNames = [catalogFileName, listenBrainzRewritesFileName]
 
-    /// 读引擎的两份改写结论(Last.fm 编目、ListenBrainz 匹配条目),合起来去重。读不到、解不开的那份给空。
+    /// 读引擎的两份改写结论(Last.fm 编目、ListenBrainz 实际改写),合起来去重。读不到、解不开的那份给空。
     public static func load(configDir: URL = LyrimusePaths.configDir) -> [Rewrite] {
         var all = Set<Rewrite>()
         for name in rewriteFileNames {

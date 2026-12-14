@@ -318,6 +318,11 @@ func runListenBrainzCacheTests() {
                      sourceHas(sourceBody("private func apply(_ r: BaselineResult,", in: service),
                                "pages.store(page: page, rows: rows, at: Date())\nif current {\nrecent = rows\nrecentPage = page\n}")],
                     [true, true, true], "翻页(契约): 基线开跑后用户翻过页,取回的那页只进缓存,不把列表和页码拉回去")
+        expectEqual([sourceHas(sourceBody("private func apply(_ r: BaselineResult,", in: service),
+                               "} else if page == recentPage, pageTask == nil {\nrecent = rows\n}"),
+                     sourceHas(sourceBody("private func refreshCachedPage(", in: service),
+                               "if self.recentPage == page, self.pageTask == nil {\nself.recent = self.pageRows[page] ?? []\n}")],
+                    [true, true], "翻页(契约): 取的时候翻走又翻回同一页,取回来的照样换上(不一直显示缓存旧行)")
         expectEqual(sourceCount(historySource, ".failure(.rateLimited):\nguard e == epoch, !Task.isCancelled else { return nil }"), 2,
                     "限速提示(契约): 历史同步导出轮询、全量分页被取消时闸里没排上不算被限速")
         let check = code("lyrimuse/ListenBrainzTokenCheck.swift")
