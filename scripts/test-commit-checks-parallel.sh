@@ -28,7 +28,7 @@ echo 'x.go:1:1: dummy' > "$R/lyrimuse-engine/deadcode-baseline.txt"
 echo '{}' > "$R/lyrimuse/Localization/Localizable.xcstrings"
 for f in scripts/gen-feature-list.py scripts/check-quick-controls.py scripts/check-swift-plus-chains.py scripts/check-swift-local-types.py \
     scripts/check-retired-defaults.py scripts/check-comment-hygiene.py scripts/check-doc-orphans.py \
-    lyrimuse/Localization/generate-strings.py .github/scripts/compose_release_notes.py \
+    lyrimuse/Localization/generate-strings.py .github/scripts/compose_release_notes.py .github/scripts/test_mirror_to_r2.py \
     lyrimuse/scripts/check_strings_parity.py; do
   echo 'import sys; sys.exit(0)' > "$R/$f"
 done

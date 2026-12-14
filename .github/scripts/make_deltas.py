@@ -54,7 +54,9 @@ MAX_SHARE = 0.8
 # 别让发版多等 20 分钟以上。
 BUDGET_SECONDS = 8 * 60
 JOB_TIMEOUT_SECONDS = 8 * 60
-# BinaryDelta 默认写第 4 版增量格式,旧版 App 里的 Sparkle 要 2.7.0 起才应用得了。
+# 增量格式版本显式传给 BinaryDelta create(不跟着 BinaryDelta 的默认值走);第 4 版要旧版 App 里的 Sparkle 2.7.0 起
+# 才应用得了。两个常量一起改:格式升到新版时,MIN_CLIENT_SPARKLE 改成能应用它的最低 Sparkle 版本。
+DELTA_FORMAT = 4
 MIN_CLIENT_SPARKLE = (2, 7, 0)
 
 
@@ -140,8 +142,8 @@ def make_one(job: dict, binary_delta: str, work: str) -> dict:
     """生成一份增量并在旧包副本上应用核对;返回 job 加上结果,出错时带 error,太大时带 too_big。"""
     start = time.time()
     try:
-        run([binary_delta, "create", job["old_app"], job["new_app"], job["delta"]], capture_output=True, text=True,
-            timeout=JOB_TIMEOUT_SECONDS)
+        run([binary_delta, "create", "--version", str(DELTA_FORMAT), job["old_app"], job["new_app"], job["delta"]],
+            capture_output=True, text=True, timeout=JOB_TIMEOUT_SECONDS)
         share = os.path.getsize(job["delta"]) / job["archive_size"]
         if share >= MAX_SHARE:
             raise TooBig(f"{100 * share:.1f}%")
@@ -236,7 +238,7 @@ def main() -> int:
                 old_app = extract(old_archive, os.path.join(work, f"old-{old}-{arch}"))
                 exe_size, locales, sparkle_version = sparkle_facts(old_app)
                 if sparkle_version < MIN_CLIENT_SPARKLE:
-                    warn(f"{old} 带的 Sparkle {'.'.join(map(str, sparkle_version))} 应用不了第 4 版增量,跳过")
+                    warn(f"{old} 带的 Sparkle {'.'.join(map(str, sparkle_version))} 应用不了第 {DELTA_FORMAT} 版增量,跳过")
                     continue
                 jobs.append({"arch": arch, "old": old, "old_app": old_app, "new_app": new_app,
                              "from_version": bundle_version(old_app), "exe_size": exe_size, "locales": locales,

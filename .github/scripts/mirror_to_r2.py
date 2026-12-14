@@ -4,24 +4,27 @@
 
 用法:
   只传文件(release.yml 在 appcast 公开之前传增量包和符号包,不写 appcast、不清理):
-    mirror_to_r2.py --tag v1.16.0 [--archive A-from-v1.15.1.delta …] [--symbols symbols-for-crash-reports-v1.16.0-arm64.zip …]
+    mirror_to_r2.py --tag v1.16.0 --unpublished [--archive A-from-v1.15.1.delta …] [--symbols symbols-for-crash-reports-v1.16.0-arm64.zip …]
   镜像(Release 公开之后):
-    mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--keep 6]
+    mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--keep 6] [--rollback]
   都可以加 --dry-run:只打印要传的清单和镜像 appcast 的 enclosure,不连 R2。
 
 桶里的布局(App 侧 `UpdateSource.mirrorBase` 读的就是这几个固定地址):
   lyrimuse/<tag>/<更新包>      这一版的 .tar.xz 和增量包 .delta(appcast 里列的每一个都要传),一年缓存、不可变
-  lyrimuse/latest/appcast.xml  最新正式版的 appcast(正式版才写)
+  lyrimuse/latest/appcast.xml  最新正式版的 appcast(正式版才写,版本号不低于桶里那份才覆盖)
   lyrimuse/beta/appcast.xml    含测试版在内最高的那一版的 appcast(版本号不低于桶里那份才覆盖)
   lyrimuse/symbols/<符号包>    symbols-for-crash-reports-v<版本>-arm64|intel.zip,不随 --keep 清理(老版本的崩溃还要还原)
 镜像 appcast = GitHub 那份只把整包 enclosure 的 releases/download/<tag>/ 换成 lyrimuse/<tag>/,签名、长度、其余字节不动;
 增量包 enclosure 在 GitHub 那份里就已经指着 lyrimuse/<tag>/,原样不动。签名是对文件算的,原样搬过去照样对得上。
 
 先传包、HEAD 核对大小和 sha256 元数据,再写 appcast:appcast 永远不会指向还没传上去的包。
+<tag>/ 和 symbols/ 下的文件一年 immutable 缓存,桶里已有、内容不同的一律不改写,整批一个都不传就报错退出;
+只有带 --unpublished(这一版的 GitHub Release 还没公开:不存在或是草稿)才换成这次的字节,而且 <tag>/ 下
+已有整包 .tar.xz(只在公开之后才传)时照样拒绝。latest / beta 两份 appcast 不会被更旧的版本盖掉,确要退回加 --rollback。
 --keep N:只留版本号最高的 N 个版本目录,latest / beta 两份 appcast 指着的目录永远不删。
 
 凭据从环境变量读:R2_ACCOUNT_ID、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY(只能读写 lyrimuse-dl 这个桶的 S3 凭据)。
-只用标准库,本机补传和 release.yml 用同一份。决策见 docs/features 15 章决策 167、170。
+只用标准库,本机补传和 release.yml 用同一份。决策见 docs/features 15 章决策 167、170、172。
 """
 from __future__ import annotations
 
@@ -188,30 +191,57 @@ def tag_version(tag: str) -> tuple[int, ...]:
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)), rank, int(m.group(5) or 0))
 
 
-def main() -> int:
+def fmt(version: tuple[int, ...] | None) -> str:
+    return ".".join(map(str, version)) if version else "?"
+
+
+def notice(message: str) -> None:
+    print(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "") + message, flush=True)
+
+
+def stored_digest(s3, key: str, have: dict[str, str], size: int) -> str | None:
+    """桶里那份的 sha256:有元数据就用元数据,没有(wrangler 传的)且大小一样就下回来算;大小不同直接算不同。"""
+    if have.get("x-amz-meta-sha256"):
+        return have["x-amz-meta-sha256"]
+    if have.get("content-length") != str(size):
+        return None
+    body = s3.get(key)
+    return hashlib.sha256(body).hexdigest() if body is not None else None
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--tag", required=True)
     ap.add_argument("--appcast", help="GitHub Release 上那份 appcast.xml;不给 = 只传文件,不写 appcast、不清理")
     ap.add_argument("--archive", action="append", default=[], help="传到 <tag>/ 的更新包;给了 --appcast 时必须正好是它列的每一个")
-    ap.add_argument("--symbols", action="append", default=[], help="崩溃符号包,传到 symbols/")
+    ap.add_argument("--symbols", action="append", default=[], help="这一版的崩溃符号包,传到 symbols/")
     ap.add_argument("--keep", type=int, default=0, help="只留版本号最高的 N 个版本目录(0 = 不删)")
+    ap.add_argument("--unpublished", action="store_true",
+                    help="这一版的 GitHub Release 还没公开:桶里内容不同的同名文件换成这次的(不带时拒绝改写)")
+    ap.add_argument("--rollback", action="store_true", help="latest / beta 的 appcast 比这一版新也照样覆盖(退回旧版用)")
     ap.add_argument("--dry-run", action="store_true", help="只打印要传的清单、生成镜像 appcast 并核对,不连 R2")
-    args = ap.parse_args()
+    return ap.parse_args(argv)
 
+
+def run(args: argparse.Namespace, s3=None) -> int:
     tag = args.tag
     if not TAG_RE.match(tag):
         sys.exit(f"tag 形状不对: {tag!r}")
+    if args.unpublished and args.appcast:
+        sys.exit("--unpublished 只给公开之前的只传文件用,不能跟 --appcast 一起")
     prerelease = "-" in tag
     archives = {os.path.basename(p): p for p in args.archive}
     uploads = [(f"{PREFIX}/{tag}/{name}", path) for name, path in archives.items()]
     uploads += [(f"{PREFIX}/symbols/{os.path.basename(p)}", p) for p in args.symbols]
-    if any(not re.fullmatch(r"symbols-for-crash-reports-v[^/]+-(arm64|intel)\.zip", os.path.basename(p)) for p in args.symbols):
-        sys.exit(f"--symbols 只收 symbols-for-crash-reports-v<版本>-arm64|intel.zip: {args.symbols}")
+    if any(not re.fullmatch(rf"symbols-for-crash-reports-{re.escape(tag)}-(arm64|intel)\.zip", os.path.basename(p))
+           for p in args.symbols):
+        sys.exit(f"--symbols 只收这一版的 symbols-for-crash-reports-{tag}-arm64|intel.zip: {args.symbols}")
     if not uploads:
         sys.exit("没有要传的文件")
     mirrored = None
     if args.appcast:
-        source = open(args.appcast, encoding="utf-8").read()
+        with open(args.appcast, encoding="utf-8") as f:
+            source = f.read()
         mirrored = mirror_appcast(source, tag)
         if sorted(enclosure_names(source)) != sorted(archives):
             sys.exit(f"appcast 列的包 {enclosure_names(source)} 跟给的 {sorted(archives)} 对不上")
@@ -231,17 +261,40 @@ def main() -> int:
     if args.dry_run:
         return 0
 
-    try:
-        s3 = S3(os.environ["R2_ACCOUNT_ID"], os.environ["R2_ACCESS_KEY_ID"], os.environ["R2_SECRET_ACCESS_KEY"])
-    except KeyError as e:
-        sys.exit(f"缺环境变量 {e}")
+    if s3 is None:
+        try:
+            s3 = S3(os.environ["R2_ACCOUNT_ID"], os.environ["R2_ACCESS_KEY_ID"], os.environ["R2_SECRET_ACCESS_KEY"])
+        except KeyError as e:
+            sys.exit(f"缺环境变量 {e}")
 
+    # 先把每个文件跟桶里比一遍,有不许改写的就整批不传。
+    plan = []
     for key, path in uploads:
-        name = os.path.basename(path)
-        data = open(path, "rb").read()
+        with open(path, "rb") as f:
+            data = f.read()
         digest = hashlib.sha256(data).hexdigest()
         have = s3.head(key)
-        if have and have.get("content-length") == str(len(data)) and have.get("x-amz-meta-sha256") == digest:
+        if have is None:
+            state = "new"
+        elif have.get("content-length") == str(len(data)) and stored_digest(s3, key, have, len(data)) == digest:
+            state = "same"
+        else:
+            state = "replace"
+        plan.append((key, path, data, digest, state))
+    replacing = [key for key, _, _, _, state in plan if state == "replace"]
+    if replacing:
+        public_archives = [k for k in s3.list_keys(f"{PREFIX}/{tag}/") if k.endswith(".tar.xz")]
+        if not args.unpublished or public_archives:
+            why = (f"{tag}/ 下已经有整包 {public_archives}(整包只在 Release 公开之后才传),这一版公开过"
+                   if args.unpublished else "没带 --unpublished(Release 公开之后不改写)")
+            sys.exit("R2 上已有这些文件、内容跟这次的不同,一个都没传:\n  - " + "\n  - ".join(replacing)
+                     + f"\n{why}。<tag>/ 和 symbols/ 下的文件带一年 immutable 缓存,改写后边缘节点继续给旧字节、"
+                     "跟 appcast 里的新签名对不上。已公开的版本别重跑发版,缺的文件用 backfill.sh 从 GitHub Release / "
+                     "workflow artifact 补(docs/releasing.md「R2 镜像」)。")
+
+    for key, path, data, digest, state in plan:
+        name = os.path.basename(path)
+        if state == "same":
             print(f"已在  {key}({len(data)} 字节,sha256 相同)")
             continue
         content_type = ("application/x-xz" if name.endswith(".tar.xz") else
@@ -250,25 +303,26 @@ def main() -> int:
         got = s3.head(key) or {}
         if got.get("content-length") != str(len(data)) or got.get("x-amz-meta-sha256") != digest:
             raise RuntimeError(f"{key} 传完核对不上: {got.get('content-length')} / {got.get('x-amz-meta-sha256')}")
-        print(f"上传  {key}({len(data)} 字节,sha256 {digest[:12]}…)")
+        print(f"{'替换' if state == 'replace' else '上传'}  {key}({len(data)} 字节,sha256 {digest[:12]}…)")
 
     if mirrored is None:
         return 0
     body = mirrored.encode("utf-8")
     new_version = feed_version(body)
     targets = [] if prerelease else ["latest"]
-    beta_now = s3.get(f"{PREFIX}/beta/appcast.xml")
-    beta_version = feed_version(beta_now)
-    if beta_version is None or new_version >= beta_version:
-        targets.append("beta")
-    else:
-        print(f"beta/appcast.xml 留着:桶里那份 {'.'.join(map(str, beta_version))} 比这一版新")
+    targets.append("beta")
     for t in targets:
         key = f"{PREFIX}/{t}/appcast.xml"
+        current = feed_version(s3.get(key))
+        if current is not None and new_version < current:
+            if not args.rollback:
+                notice(f"{t}/appcast.xml 留着:桶里那份 {fmt(current)} 比这一版 {fmt(new_version)} 新(确要退回加 --rollback)")
+                continue
+            notice(f"{t}/appcast.xml 退回:{fmt(current)} → {fmt(new_version)}(--rollback)")
         s3.put(key, body, "application/xml; charset=utf-8", APPCAST_CACHE)
         if s3.get(key) != body:
             raise RuntimeError(f"{key} 回读跟上传的不一样")
-        print(f"写入  {key}({'.'.join(map(str, new_version))})")
+        print(f"写入  {key}({fmt(new_version)})")
 
     if args.keep > 0:
         referenced = {tag_from_feed(s3.get(f"{PREFIX}/{t}/appcast.xml")) for t in ("latest", "beta")}
@@ -281,6 +335,10 @@ def main() -> int:
                 print(f"删除  {k}")
         print(f"保留 {len(dirs) - len(stale)} 个版本目录,删了 {len(stale)} 个")
     return 0
+
+
+def main() -> int:
+    return run(parse_args())
 
 
 if __name__ == "__main__":

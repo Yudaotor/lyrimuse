@@ -74,6 +74,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Tag builds only, before anything is built. A published release is never rebuilt: the rebuild has
+      # different bytes, softprops would delete and re-upload the public assets in place (a public release
+      # stays public), and the R2 deltas / symbols are cached as immutable. A draft left by an earlier
+      # attempt is fine to rerun. Checked again right before the first R2 upload. docs/features chapter 15,
+      # decision 172.
+      - name: Refuse to rebuild a published release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/scripts/check_release_unpublished.sh "${GITHUB_REF#refs/tags/}"
+
       # The Go version lives only in lyrimuse-engine/go.mod's toolchain line, which build.sh also reads;
       # older Go emits binaries AMFI rejects on this project's machines.
       - name: Read the Go version pinned in the engine's go.mod
@@ -271,11 +283,22 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+      # The same check as the first step, in case the release went public while this run was building.
+      # The two R2 uploads below pass --unpublished on the strength of it.
+      - name: Make sure the release is still unpublished
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/scripts/check_release_unpublished.sh "${{ steps.version.outputs.version }}"
+
       # Both appcasts (GitHub's and the mirror's) list the deltas at dl.yudaotor.me/lyrimuse/<tag>/, so they
       # must be on R2 before either appcast is public: uploaded here, before the draft release exists. If this
       # fails the appcast ships without <sparkle:deltas> (every user downloads the full archive) rather than
       # listing files that 404. mirror_to_r2.py without --appcast only uploads and HEAD-checks; it writes no
-      # appcast and prunes nothing.
+      # appcast and prunes nothing. --unpublished: nobody has been offered these files yet, so a rerun of a
+      # draft replaces what an earlier attempt uploaded (the script still refuses once the full archives,
+      # uploaded only after publishing, are in <tag>/).
       - name: Upload delta updates to R2
         id: r2deltas
         if: startsWith(github.ref, 'refs/tags/') && steps.deltas.outcome == 'success'
@@ -291,7 +314,7 @@ jobs:
             echo "no delta updates this release"
             exit 0
           fi
-          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" "${ARGS[@]}"
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --unpublished "${ARGS[@]}"
 
       # Crash-report symbols for exactly this build (package.sh checks the UUIDs) go to R2 symbols/, which
       # --keep never prunes: crashes from old versions keep arriving. Releases up to v1.15.1 still have theirs
@@ -306,7 +329,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" \
+          python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --unpublished \
             --symbols "lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip" \
             --symbols "lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip"
 
@@ -440,24 +463,40 @@ jobs:
             cat "$deltas_xml"
             echo '    </item>'
           }
-          {
-            echo '<?xml version="1.0" encoding="utf-8"?>'
-            echo '<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">'
-            echo '  <channel>'
-            echo '    <title>Lyrimuse Updates</title>'
-            echo "    <link>https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml</link>"
-            echo '    <description>Lyrimuse release feed</description>'
-            echo '    <language>en</language>'
-            # arm64 item first -- see the feed-shape note above.
-            emit_item "$DOWNLOAD_URL" "$SIGNATURE" "$LENGTH" yes "$DELTA_DIR/deltas-arm64.xml"
-            emit_item "$INTEL_DOWNLOAD_URL" "$INTEL_SIGNATURE" "$INTEL_LENGTH" no "$DELTA_DIR/deltas-intel.xml"
-            echo '  </channel>'
-            echo '</rss>'
-          } > appcast.xml
-          echo "---- appcast.xml ----"
-          cat appcast.xml
-          python3 .github/scripts/check_appcast.py appcast.xml --tag "$TAG" --display-version "$VERSION" --build-version "$BUILD_VERSION" --prerelease "${{ steps.version.outputs.is_prerelease }}" \
-            --deltas "$DELTA_DIR/deltas.txt"
+          write_appcast() {
+            {
+              echo '<?xml version="1.0" encoding="utf-8"?>'
+              echo '<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">'
+              echo '  <channel>'
+              echo '    <title>Lyrimuse Updates</title>'
+              echo "    <link>https://github.com/${{ github.repository }}/releases/latest/download/appcast.xml</link>"
+              echo '    <description>Lyrimuse release feed</description>'
+              echo '    <language>en</language>'
+              # arm64 item first -- see the feed-shape note above.
+              emit_item "$DOWNLOAD_URL" "$SIGNATURE" "$LENGTH" yes "$DELTA_DIR/deltas-arm64.xml"
+              emit_item "$INTEL_DOWNLOAD_URL" "$INTEL_SIGNATURE" "$INTEL_LENGTH" no "$DELTA_DIR/deltas-intel.xml"
+              echo '  </channel>'
+              echo '</rss>'
+            } > appcast.xml
+            echo "---- appcast.xml ----"
+            cat appcast.xml
+          }
+          check_appcast() {
+            python3 .github/scripts/check_appcast.py appcast.xml --tag "$TAG" --display-version "$VERSION" --build-version "$BUILD_VERSION" --prerelease "${{ steps.version.outputs.is_prerelease }}" \
+              --deltas "$DELTA_DIR/deltas.txt"
+          }
+          write_appcast
+          # A feed that fails the check only because of its deltas ships without them, like every other delta
+          # problem; anything still wrong without deltas fails the release.
+          if ! check_appcast; then
+            if [ ! -s "$DELTA_DIR/deltas.txt" ]; then exit 1; fi
+            echo "::warning::the appcast check failed with delta updates in it (see above); writing it again without them, every user downloads the full archive"
+            : > "$DELTA_DIR/deltas.txt"
+            : > "$DELTA_DIR/deltas-arm64.xml"
+            : > "$DELTA_DIR/deltas-intel.xml"
+            write_appcast
+            check_appcast
+          fi
 
       # Created as a draft: nothing is visible to users (and releases/latest does not move) until
       # the asset check below passes. The body is the display notes (the tag annotation with its
@@ -492,7 +531,8 @@ jobs:
 
       # Every file must be attached to the draft with exactly the local byte size, and nothing else may be,
       # before anything goes public. A failure leaves an unpublished draft behind; rerunning the job updates
-      # it (an extra asset left by an earlier attempt has to be deleted from the draft by hand).
+      # it (an extra asset left by an earlier attempt has to be deleted from the draft by hand). Once the
+      # release is public, rerunning fails in the first step (Refuse to rebuild a published release).
       - name: Verify draft assets
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -524,11 +564,37 @@ jobs:
             echo "ok  $name ($want bytes)"
           done
 
+      # Publishing a draft without make_latest makes it GitHub's latest release (the API default), and
+      # releases/latest/download/appcast.xml is every GitHub-source user's feed: a stable tag published after a
+      # newer one would take those users back. Only a stable tag at least as new as the current latest takes
+      # it; a pre-release never can, so it is left out of the request as before.
       - name: Publish release
+        id: publish
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "${{ steps.version.outputs.version }}" --draft=false
+        run: |
+          TAG="${{ steps.version.outputs.version }}"
+          if [ "${{ steps.version.outputs.is_prerelease }}" = "true" ]; then
+            gh release edit "$TAG" --draft=false
+            exit 0
+          fi
+          if CURRENT="$(gh release view --json tagName --jq .tagName 2>"$RUNNER_TEMP/latest.err")"; then
+            :
+          elif /usr/bin/grep -qx "release not found" "$RUNNER_TEMP/latest.err"; then
+            CURRENT=""
+          else
+            echo "::error::cannot read the current latest release: $(cat "$RUNNER_TEMP/latest.err")" >&2
+            exit 1
+          fi
+          if [ -z "$CURRENT" ] || [ "$(printf '%s\n' "$CURRENT" "$TAG" | sort -V | tail -1)" = "$TAG" ]; then
+            LATEST=true
+          else
+            LATEST=false
+            echo "::warning::$TAG is older than the current latest release $CURRENT; publishing it without moving releases/latest"
+          fi
+          echo "current latest: ${CURRENT:-none}; publishing $TAG with --latest=$LATEST"
+          gh release edit "$TAG" --draft=false --latest="$LATEST"
 
       # The appcast's enclosure URLs only resolve once the release is public. Probe them for real;
       # assets can take a few seconds to appear, so retry.
@@ -567,15 +633,20 @@ jobs:
       # The mirror appcast is this appcast with only the full archives' directory swapped (the deltas already point
       # at R2 and were uploaded before the draft; here they only get HEAD-checked); signatures and lengths
       # are untouched (mirror_to_r2.py asserts it). Archives are uploaded and checked before either appcast
-      # is written; beta/ is only overwritten by a version at least as new as the one already there.
+      # is written; a file already in <tag>/ with other bytes fails the step instead of being rewritten.
+      # latest/ and beta/ are only overwritten by a version at least as new as the one already there (tags run
+      # in parallel, so an older stable tag can finish last; it leaves latest/ alone with a warning); a
+      # deliberate rollback is backfill's --rollback, never this step.
       # --keep 6 prunes older version directories (never the ones latest/ or beta/ point at): Sparkle only
       # ever downloads what the current appcast lists, so older archives exist only for a rollback.
       # A mirror failure must not fail the release (GitHub already serves it and Auto falls back to it),
       # but it must be loud: the step is continue-on-error and the next step turns a failure into an
       # error annotation plus a job-summary block. Rerun by hand with backfill (docs/releasing.md).
+      # It runs whenever the release went public, even if the download probe above failed: the mirror
+      # uploads the local files, and skipping it would leave the mirror on the previous version silently.
       - name: Mirror to R2
         id: mirror
-        if: startsWith(github.ref, 'refs/tags/')
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && steps.publish.outcome == 'success' }}
         continue-on-error: true
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -588,7 +659,7 @@ jobs:
           python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --appcast appcast.xml "${ARGS[@]}" --keep 6
 
       - name: Report R2 failures
-        if: startsWith(github.ref, 'refs/tags/') && (steps.mirror.outcome == 'failure' || steps.r2deltas.outcome == 'failure' || steps.r2symbols.outcome == 'failure')
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && (steps.mirror.outcome == 'failure' || steps.r2deltas.outcome == 'failure' || steps.r2symbols.outcome == 'failure') }}
         run: |
           TAG="${{ steps.version.outputs.version }}"
           if [ "${{ steps.mirror.outcome }}" = "failure" ]; then
