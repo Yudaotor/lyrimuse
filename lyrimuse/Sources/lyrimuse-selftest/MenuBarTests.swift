@@ -1883,7 +1883,9 @@ func runMenuBarTests() {
         // 两格对调之后两行墨迹还碰不碰:照渲染侧的画法(格子和基线恒按同字号系统字体,字画在基线上)离屏画一遍,
         // 量上面那行的墨迹底到下面那行的墨迹顶。原文在上时那 1pt 重叠落在两头的留白里;对调之后挨着的换成
         // 读音的 g / y / p 下伸(位图底下不留白)和原文的汉字顶(位图顶上不留白),不往外让就会叠 1pt。
-        // 字体取系统的和两款高度两极的中文字体(冬青黑体格子比墨迹小、楷体最宽松),各两档字重。
+        // 字体取系统的和两款中文字体(冬青黑体格子比墨迹小;宋体的墨迹余量跟楷体一致),各两档字重。
+        // 只用文件在 /System/Library/Fonts 下的预装字体:楷体、兰亭黑这类按需下载的字体,按族名一取就当场同步下载,
+        // 没下过的机器(CI)上整组卡到子进程超时。见 15 章决策 178。
         do {
             func metrics(_ size: CGFloat) -> (height: CGFloat, baseline: CGFloat) {
                 let system = NSFont.menuBarFont(ofSize: size)
@@ -1914,8 +1916,16 @@ func runMenuBarTests() {
             }
             let originals = ["歌詞の光が", "我们的歌词", "사랑해요"]
             let readings = ["kagayaku hikari ga", "jypg quietly"]
-            let families: [String?] = [nil, "Hiragino Sans GB", "Kaiti SC"]
-            for family in families {
+            let families: [(family: String?, file: String?)] = [
+                (nil, nil),
+                ("Hiragino Sans GB", "/System/Library/Fonts/Hiragino Sans GB.ttc"),
+                ("Songti SC", "/System/Library/Fonts/Supplemental/Songti.ttc"),
+            ]
+            for (family, file) in families {
+                if let file, !FileManager.default.fileExists(atPath: file) {
+                    expectEqual(true, false, "双排读音在上: \(family ?? "") 是预装字体(\(file) 在),不会触发下载")
+                    continue
+                }
                 for weight: NSFont.Weight in [.regular, .bold] {
                     func font(_ size: CGFloat) -> NSFont {
                         guard let family else { return NSFont.systemFont(ofSize: size, weight: weight) }
