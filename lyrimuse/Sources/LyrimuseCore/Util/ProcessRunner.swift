@@ -50,6 +50,8 @@ public enum ProcessRunner {
     ///   `LyrimusePaths.engineProcessEnvironment()`** —— 不传的话子命令会按自己的默认
     ///   规则找配置目录,跟 App 不一定是同一份数据(见 LyrimusePaths.engineEnvironment)。
     /// - Parameter captureStderr: 把 stderr 也接出来(默认不接,见类型头注)。
+    /// - Parameter stderrQueue: 读 stderr 的队列,不给用全局 `helperQoS` 队列。看门狗采栈时给自己的队列,
+    ///   采样里这条线程才认得出、不算进卡顿的别的线程。
     /// - Parameter input: 喂给子进程标准输入的内容,写完即关。只给几 KB 以内的:整份在起进程后一次写进管道,
     ///   超过管道缓冲区(64KB)而子进程又不读时会卡在这里。不给时标准输入照旧继承本进程的。
     /// - Parameter onLaunch: 进程起来后马上在调用线程上调一次,给的是 pid(调用方要中途停它时自己发信号)。
@@ -59,6 +61,7 @@ public enum ProcessRunner {
         timeout: TimeInterval,
         environment: [String: String]? = nil,
         captureStderr: Bool = false,
+        stderrQueue: DispatchQueue? = nil,
         input: Data? = nil,
         onLaunch: ((Int32) -> Void)? = nil
     ) -> Result? {
@@ -113,7 +116,7 @@ public enum ProcessRunner {
         let errBox = DataBox()
         let errDone = DispatchSemaphore(value: 0)
         if let errPipe {
-            DispatchQueue.global(qos: helperQoS).async {
+            (stderrQueue ?? DispatchQueue.global(qos: helperQoS)).async {
                 errBox.set(PipeRead.toEnd(errPipe.fileHandleForReading))
                 errDone.signal()
             }

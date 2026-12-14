@@ -1209,8 +1209,10 @@ func runOpsDiagnosticsTests() {
                      T.Reading(screenLocked: true, priority: 0).reasons, T.Reading(screenLocked: false, priority: nil).reasons],
                     [[], [], [T.lowPriority], [T.locked], [T.locked, T.lowPriority], []],
                     "节流判据: 锁屏,或主线程优先级落到后台档(4 及以下);读不到优先级不算")
-        expectEqual([T.Reading(simulating: T.locked)?.reasons, T.Reading(simulating: T.lowPriority)?.reasons],
-                    [[T.locked], [T.lowPriority]], "节流判据: 调试深链造的读数各对上一种")
+        expectEqual([T.Reading(simulating: T.locked)?.reasons, T.Reading(simulating: T.lowPriority)?.reasons,
+                     T.Reading(simulating: T.notThrottled)?.reasons],
+                    [[T.locked], [T.lowPriority], []], "节流判据: 调试深链造的读数各对上一种,none 是没被压着")
+        expectEqual(T.simulatable.filter { !T.reasons.contains($0) }, [T.notThrottled], "节流判据: 上报的取值里没有 none")
         expectEqual(T.Reading(simulating: "asleep") == nil && T.logNote([], priority: 4) == "", true, "节流判据: 认不出的不造;没看到节流时日志不加说明")
         expectEqual(T.logNote([T.lowPriority, T.locked], priority: 4), " (throttled: locked,low_priority; main thread priority 4)",
                     "节流判据: 日志说明")
@@ -1380,6 +1382,11 @@ func runOpsDiagnosticsTests() {
         sleepDog.simulateStall(seconds: 0.02)
         expectEqual([sleepDog.isSimulatedProbe(sentAt: sleepFrom + 0.01), sleepDog.isSimulatedProbe(sentAt: sleepFrom + 1)],
                     [true, false], "模拟停顿: 睡着停的同样标、同样收起")
+        let lockDog = W(probeInterval: 0.05, stallThreshold: 0.5, sampleAfter: 0.5, hangAfter: 0.8) { _ in }
+        let lockFrom = ProcessInfo.processInfo.systemUptime
+        lockDog.simulateStall(seconds: 0.05, lock: true, unrecovered: true)
+        expectEqual([ProcessInfo.processInfo.systemUptime - lockFrom >= 0.05, lockDog.isSimulatedProbe(sentAt: lockFrom + 0.01)],
+                    [true, true], "模拟停顿: 等后台线程拿着的锁停,停够时长、锁放开就返回,同样标成模拟的")
         let dogSource = (try? String(contentsOf: repoRoot.appendingPathComponent("Sources/LyrimuseCore/Diagnostics/MainThreadWatchdog.swift"),
                                      encoding: .utf8)) ?? ""
         let handleBody = sourceBody("private func handle(_ event: Tracker.Event", in: dogSource)

@@ -145,3 +145,32 @@ test("有卡顿的机器日:分母是后来又来过心跳的机器日,次数每
   const intelRow = s.hang_days.by_arch.find((r) => r.arch === "x86_64");
   assert.ok(intelRow.days >= 1 && intelRow.hang_days === 0);
 });
+
+test("没恢复的卡顿收别的线程的栈:名字按名单收、条数和帧数截断;恢复了的不收;统计热点带最近一条", async () => {
+  const id = randomUUID();
+  const frame = (offset) => ({ image: "lyrimuse", offset });
+  const lockStack = [{ image: "AppKit", symbol: "-[NSViewHierarchyLock lockForReading]" }, ...[1, 2, 3, 4, 5, 6, 7].map(frame)];
+  const threads = [
+    { name: "com.apple.NSEventThread", share: 100, stack: lockStack },
+    { name: "/Users/me/secret", share: 150, stack: [frame(9)] },
+    { name: "me.yudaotor.lyrimuse.automation-permission", share: 40, stack: [] },
+    { name: "a", share: 1, stack: [frame(10)] },
+    { name: "b", share: 2, stack: [frame(11)] },
+    { name: "c", share: 3, stack: [frame(12)] },
+  ];
+  const stuck = { duration: "unrecovered", stack: [{ image: "AppKit", symbol: "-[NSViewHierarchyLock _lockForWriting:]" }] };
+  assert.equal((await beat(id, 2, [hang({ ...stuck, other_threads: threads }), hang({ other_threads: threads })])).status, 200);
+  const rows = db.prepare(`SELECT duration, other_threads FROM hang_events WHERE install_id = ? ORDER BY seq`).all(id);
+  assert.equal(rows[1].other_threads, null);
+  const kept = JSON.parse(rows[0].other_threads);
+  assert.deepEqual(kept.map((t) => [t.name, t.share, t.stack.length]),
+                   [["com.apple.NSEventThread", 100, 6], [null, null, 1], ["a", 1, 1]]);
+  assert.equal(kept[0].stack[0].symbol, "-[NSViewHierarchyLock lockForReading]");
+  const plain = randomUUID();
+  assert.equal((await beat(plain, 1, [hang({ ...stuck, other_threads: "nope" })])).status, 200);
+  assert.equal(db.prepare(`SELECT other_threads FROM hang_events WHERE install_id = ?`).get(plain).other_threads, null);
+  const s = await stats();
+  const hotspot = s.hangs.hotspots.find((h) => h.stack.some((f) => f.symbol === "-[NSViewHierarchyLock _lockForWriting:]"));
+  assert.equal(hotspot.n, 2);
+  assert.deepEqual(hotspot.other_threads.map((t) => t.name), ["com.apple.NSEventThread", null, "a"]);
+});

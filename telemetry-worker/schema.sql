@@ -108,6 +108,9 @@ CREATE TABLE IF NOT EXISTS hang_events (
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN binary_uuid TEXT
   app_memory   TEXT,     -- 报卡顿那一刻 App 的内存分档(index.js 的 PERF_MEMORY);旧版 App 为空。
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN app_memory TEXT
+  other_threads TEXT,    -- 没恢复的卡顿同一份采样里别的线程:[{"name": 队列名 / 线程名或空, "share": 样本占比, "stack": [帧]}](JSON,
+                         -- 最多 MAX_HANG_THREADS 条);恢复了的、旧版 App 为空。
+                         -- 旧库:ALTER TABLE hang_events ADD COLUMN other_threads TEXT
   PRIMARY KEY (day, install_id, seq)
 );
 CREATE INDEX IF NOT EXISTS hang_events_day ON hang_events(day);

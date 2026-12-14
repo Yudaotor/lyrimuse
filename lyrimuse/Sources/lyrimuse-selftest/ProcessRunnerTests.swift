@@ -57,6 +57,12 @@ func runProcessRunnerTests() {
                                      captureStderr: true)
         expectEqual(loud?.stderrText, "oops\n", "ProcessRunner: captureStderr 真的把 stderr 接出来了")
         expectEqual(loud?.status, 4, "ProcessRunner: 接了 stderr 不影响退出码")
+        // 给了读 stderr 的队列(看门狗采栈用自己的队列,采样里认得出这条线程):照样接全。
+        let errQueue = DispatchQueue(label: "selftest.process-runner-stderr")
+        let onQueue = ProcessRunner.run("/bin/sh", ["-c", "echo oops >&2; exit 4"], timeout: 5, captureStderr: true,
+                                        stderrQueue: errQueue)
+        expectEqual([onQueue?.stderrText, onQueue.map { String($0.status) }], ["oops\n", "4"],
+                    "ProcessRunner: 指定读 stderr 的队列时照样接全 stderr 和退出码")
 
         // 两根管子必须并发读空。这一句往 stderr 灌 256KB(远超 64KB 管道缓冲区):
         // 串行读的写法会在这里死锁,超时杀进程之后 stderr 也收不全。

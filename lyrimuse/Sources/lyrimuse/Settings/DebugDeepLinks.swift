@@ -139,7 +139,7 @@ enum DebugDeepLinks {
         case let .snapshot(window): snapshot(window)
         case let .dragRegion(window): writeDragRegion(window)
         case .state: writeState()
-        case .telemetryPreview: writeTelemetryPreview()
+        case let .telemetryPreview(today): writeTelemetryPreview(includingToday: today)
         case let .telemetryFirstDay(rehearsal): writeTelemetryFirstDay(rehearsal: rehearsal)
         case .crash:
             logger.notice("debug crash: terminating on purpose")
@@ -617,10 +617,11 @@ enum DebugDeepLinks {
         case let .mainThreadGaps(on, minMs):
             MainThreadGapProbe.setRunning(on, minMs: minMs ?? 100)
             logger.notice("debug main thread gaps on=\(on, privacy: .public) min=\(minMs ?? 100, privacy: .public)")
-        case let .mainThreadStall(seconds, throttle, busy):
-            logger.notice("debug main thread stall seconds=\(seconds, privacy: .public) throttle=\(throttle ?? "-", privacy: .public) busy=\(busy, privacy: .public)")
+        case let .mainThreadStall(seconds, throttle, busy, lock, unrecovered):
+            logger.notice("debug main thread stall seconds=\(seconds, privacy: .public) throttle=\(throttle ?? "-", privacy: .public) busy=\(busy, privacy: .public) lock=\(lock, privacy: .public) unrecovered=\(unrecovered, privacy: .public)")
             MainThreadWatchdog.shared.simulateStall(seconds: seconds, busy: busy,
-                                                    throttle: throttle.flatMap(MainThreadThrottle.Reading.init(simulating:)))
+                                                    throttle: throttle.flatMap(MainThreadThrottle.Reading.init(simulating:)),
+                                                    lock: lock, unrecovered: unrecovered)
         case .saveConfig:
             Task { @MainActor in
                 let ok = await ConfigStore.shared.save()
@@ -1625,12 +1626,12 @@ enum DebugDeepLinks {
         logger.notice("debug push hold minutes=\(minutes, privacy: .public) id=\(id ?? "-", privacy: .public) saved=\(saved, privacy: .public) holds=\(leases.count, privacy: .public)")
     }
 
-    private static func writeTelemetryPreview() {
+    private static func writeTelemetryPreview(includingToday: Bool) {
         let url = outputDir.appendingPathComponent("telemetry-preview.json")
         Task { @MainActor in
             do {
                 try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
-                try await TelemetryService.shared.previewHeartbeat().write(to: url, options: .atomic)
+                try await TelemetryService.shared.previewHeartbeat(includingToday: includingToday).write(to: url, options: .atomic)
                 logger.notice("debug telemetry preview written: \(url.path, privacy: .public)")
             } catch {
                 logger.error("debug telemetry preview failed: \(error.localizedDescription, privacy: .public)")

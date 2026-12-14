@@ -806,6 +806,101 @@ func runTelemetryTests() {
                                       TelemetryCrash.Frame(image: "AppKit", symbol: "-[NSApplication _doModalLoop:peek:]", offset: nil)]),
                     false, "采样: 在模态循环里等事件不算顶层空闲")
 
+        // 别的线程(14 章决策 329):同一份采样里取主线程以外的;闲着的、看门狗自己的队列、主线程按队列拆出的别段不要,
+        // 碰视图层级锁的排最前,其次界面框架、自家代码;同样的栈只留一条,最多 maxOtherThreads 条。
+        let threadsSample = """
+        Call graph:
+            1000 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)
+            + 1000 start  (in dyld) + 6688  [0x18204be88]
+            +   1000 ???  (in lyrimuse)  load address 0x10022c000 + 0x100  [0x10022c100]
+            +     1000 -[NSViewHierarchyLock _lockForWriting:handler:]  (in AppKit) + 300  [0x186a00000]
+            +       1000 __psynch_mutexwait  (in libsystem_kernel.dylib) + 8  [0x18236c5e8]
+            1000 Thread_2: com.apple.NSEventThread
+            + 1000 thread_start  (in libsystem_pthread.dylib) + 8  [0x18239eb8c]
+            +   1000 _NSEventThread  (in AppKit) + 140  [0x186b00000]
+            +     1000 CFRunLoopRunSpecific  (in CoreFoundation) + 572  [0x1824e0000]
+            +       1000 __CFRunLoopRun  (in CoreFoundation) + 1820  [0x1824e1000]
+            +         1000 __CFRunLoopServiceMachPort  (in CoreFoundation) + 160  [0x1824e2000]
+            +           1000 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x182365c34]
+            1000 Thread_3   DispatchQueue_700: me.yudaotor.lyrimuse.automation-permission  (concurrent)
+            + 1000 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x18239eb80]
+            +   1000 ???  (in lyrimuse)  load address 0x10022c000 + 0x200  [0x10022c200]
+            +     1000 semaphore_wait_trap  (in libsystem_kernel.dylib) + 8  [0x182360000]
+            1000 Thread_4
+            + 1000 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x18239eb80]
+            +   1000 _pthread_wqthread  (in libsystem_pthread.dylib) + 368  [0x18239f000]
+            +     1000 __workq_kernreturn  (in libsystem_kernel.dylib) + 8  [0x182361000]
+            1000 Thread_5   DispatchQueue_271: me.yudaotor.lyrimuse.main-thread-sample  (serial)
+            + 1000 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x18239eb80]
+            +   1000 read  (in libsystem_kernel.dylib) + 8  [0x182362000]
+            500 Thread_6: render pool /Users/me
+            + 500 thread_start  (in libsystem_pthread.dylib) + 8  [0x18239eb8c]
+            +   500 ???  (in lyrimuse)  load address 0x10022c000 + 0x300  [0x10022c300]
+            +     500 -[NSViewHierarchyLock lockForReading]  (in AppKit) + 60  [0x186a00100]
+            +       500 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x18236d000]
+            1000 Thread_7   DispatchQueue_9: com.apple.SwiftUI.AsyncRenderer  (serial)
+            + 1000 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x18239eb80]
+            +   1000 _dispatch_worker_thread2  (in libdispatch.dylib) + 180  [0x1821e1000]
+            +     1000 ???  (in SwiftUI)  load address 0x1c0000000 + 0x10  [0x1c0000010]
+            +       1000 ???  (in SwiftUI)  load address 0x1c0000000 + 0x20  [0x1c0000020]
+            +         1000 ???  (in SwiftUICore)  load address 0x1d0000000 + 0x30  [0x1d0000030]
+            +           1000 ???  (in AttributeGraph)  load address 0x1e0000000 + 0x40  [0x1e0000040]
+            +             1000 ???  (in QuartzCore)  load address 0x1f0000000 + 0x50  [0x1f0000050]
+            +               1000 ???  (in QuartzCore)  load address 0x1f0000000 + 0x60  [0x1f0000060]
+            +                 1000 ???  (in CoreFoundation)  load address 0x182400000 + 0x70  [0x182400070]
+            +                   1000 __ulock_wait  (in libsystem_kernel.dylib) + 8  [0x182363000]
+            1000 Thread_8   DispatchQueue_10: lyrimuse.playback.poll  (serial)
+            + 1000 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x18239eb80]
+            +   1000 ???  (in lyrimuse)  load address 0x10022c000 + 0x200  [0x10022c200]
+            +     1000 semaphore_wait_trap  (in libsystem_kernel.dylib) + 8  [0x182360000]
+            200 Thread_9   DispatchQueue_11: com.apple.root.utility-qos  (concurrent)
+            + 200 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x18239eb80]
+            +   200 -[NSConcreteFileHandle readDataOfLength:]  (in Foundation) + 376  [0x18dbbe170]
+            +     200 read  (in libsystem_kernel.dylib) + 8  [0x182362000]
+            100 Thread_10: com.apple.CFSocket.private
+            + 100 thread_start  (in libsystem_pthread.dylib) + 8  [0x18239eb8c]
+            +   100 select$DARWIN_EXTSN  (in libsystem_kernel.dylib) + 8  [0x182364000]
+            20 Thread_1   DispatchQueue_5: lyrimuse.other  (serial)
+            + 20 ???  (in lyrimuse)  load address 0x10022c000 + 0x400  [0x10022c400]
+        """
+        let others = H.otherThreads(fromSample: threadsSample, executable: "lyrimuse",
+                                    excludingQueues: ["me.yudaotor.lyrimuse.main-thread-sample"])
+        expectEqual(others.map(\.name), [nil, "com.apple.SwiftUI.AsyncRenderer", "me.yudaotor.lyrimuse.automation-permission",
+                                         "com.apple.root.utility-qos"],
+                    "别的线程: 拿视图层级锁的排最前,其次界面框架、自家代码,再按样本数;闲着的、采样队列、同栈的、主线程别段不要,最多 4 条")
+        expectEqual(others.map(\.share), [50, 100, 100, 20], "别的线程: 样本占比按主线程的样本数算")
+        expectEqual(others.first?.stack.map { $0.symbol ?? "+\($0.offset ?? -1)" },
+                    ["__psynch_cvwait", "-[NSViewHierarchyLock lockForReading]", "+768", "thread_start"],
+                    "别的线程: 栈的取法同主线程(最深三帧接自家帧,不够时补系统帧)")
+        expectEqual(others.allSatisfy { $0.stack.count <= 6 } && others[1].stack.count == 6 && others.count == H.maxOtherThreads, true,
+                    "别的线程: 条数、每条的帧数有上限")
+        expectEqual(H.otherThreads(fromSample: threadsSample, executable: "lyrimuse").map(\.name).contains("me.yudaotor.lyrimuse.main-thread-sample"),
+                    true, "别的线程: 不给要排除的队列时照取")
+        expectEqual(H.otherThreads(fromSample: "no call graph here", executable: "lyrimuse"), [], "别的线程: 认不出格式时返回空")
+        // 用 Thread 起的线程栈里有 `__NSThread__start__` 一帧,名字里带 `Thread_`:不能当成又一条线程的开头(真机出过一条拆成两条)。
+        let nsThreadSample = """
+        Call graph:
+            10 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)
+            + 10 __psynch_mutexwait  (in libsystem_kernel.dylib) + 8  [0x18236c5e8]
+            10 Thread_2: me.yudaotor.lyrimuse.debug-stall-lock-holder
+            + 10 thread_start  (in libsystem_pthread.dylib) + 8  [0x18239eb8c]
+            +   10 __NSThread__start__  (in Foundation) + 732  [0x18dbc8c68]
+            +     10 ???  (in lyrimuse)  load address 0x10022c000 + 0x100  [0x10022c100]
+            +       10 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x18c3d0308]
+        """
+        let nsThread = H.otherThreads(fromSample: nsThreadSample, executable: "lyrimuse")
+        expectEqual(nsThread.map { [$0.name ?? "-"] + $0.stack.map { $0.symbol ?? "+\($0.offset ?? -1)" } },
+                    [["me.yudaotor.lyrimuse.debug-stall-lock-holder", "__semwait_signal", "+256", "__NSThread__start__", "thread_start"]],
+                    "别的线程: 栈里的 __NSThread__start__ 不算线程头,这条线程只出一条、栈是全的")
+        expectEqual(["    1704 Thread_30019318   DispatchQueue_1: com.apple.main-thread  (serial)", "    10 Thread_2",
+                     "    +   10 __NSThread__start__  (in Foundation) + 732  [0x18dbc8c68]", "    + 10 Thread_9", "    10 Thread_x",
+                     "    2 Thread_<multiple>   DispatchQueue_63: ls-notificationxpcq  (serial)"]
+                        .map { H.isThreadHeader(Substring($0)) },
+                    [true, true, false, false, false, true], "别的线程: 线程头只认行首空格 + 样本数 + Thread_<号>(或几条合成一行的 <multiple>)")
+        expectEqual(["com.apple.NSEventThread", "lyrimuse.playback.poll", "", "render pool", "/Users/me", "歌词", String(repeating: "a", count: 81)]
+                        .map(H.isReportableThreadName), [true, true, false, false, false, false, false],
+                    "别的线程: 名字只报字母数字和 . _ -、不超过 80 个字符的")
+
         var wake = WakeDetector()
         wake.observe(uptime: 100, continuous: 1000)
         wake.observe(uptime: 102, continuous: 1002.5)
@@ -841,6 +936,67 @@ func runTelemetryTests() {
         details = activity.completedDays(before: d2).first?.hangDetails ?? []
         expectEqual(details.first?.duration, "10-30s", "记账: 恢复后补上时长")
         expectEqual(details.first?.stack.map(\.offset), [42], "记账: 调用栈只补第一份")
+        // 真跑一次 /usr/bin/sample:一条线程拿着锁等采样结束、另一条等这把锁,两条都取得到,栈有自家帧。
+        // 锁拿到采样结束才放,不按固定时长睡:机器负载高时 sample 要好几秒才挂上来,睡够时长两条线程早已退出。
+        if FileManager.default.isExecutableFile(atPath: "/usr/bin/sample") {
+            let lock = NSLock()
+            let held = DispatchSemaphore(value: 0), sampled = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
+            let holder = Thread {
+                lock.lock()
+                held.signal()
+                sampled.wait()
+                lock.unlock()
+                done.signal()
+            }
+            holder.name = "selftest.lock-holder"
+            holder.start()
+            held.wait()
+            let waiter = Thread {
+                lock.lock()
+                lock.unlock()
+                done.signal()
+            }
+            waiter.name = "selftest.lock-waiter"
+            waiter.start()
+            let sampleFile = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-sample-\(getpid()).txt")
+            let ran = ProcessRunner.run("/usr/bin/sample", [String(getpid()), "1", "-file", sampleFile.path], timeout: 20)
+            sampled.signal()
+            done.wait()
+            done.wait()
+            let text = (try? String(contentsOf: sampleFile, encoding: .utf8)) ?? ""
+            unlink(sampleFile.path)
+            let executable = Bundle.main.executableURL?.lastPathComponent ?? "lyrimuse-selftest"
+            let live = H.otherThreads(fromSample: text, executable: executable, limit: 64)
+            let mine = live.filter { $0.name?.hasPrefix("selftest.lock-") == true }
+            expectEqual(ran?.succeeded == true && Set(mine.compactMap(\.name)) == ["selftest.lock-holder", "selftest.lock-waiter"], true,
+                        "别的线程(真采样): 拿着锁的和等锁的线程都取得到(sample 状态 \(ran?.status ?? -1),输出 \(text.utf8.count) 字节,取到 \(live.map { $0.name ?? "-" }))")
+            expectEqual(mine.allSatisfy { thread in thread.stack.contains { $0.image == executable } && thread.stack.count <= 6 }
+                            && H.otherThreads(fromSample: text, executable: executable).count <= H.maxOtherThreads,
+                        true, "别的线程(真采样): 栈里有自家帧,条数、帧数不超上限")
+        }
+
+        // 别的线程的栈只留给没恢复的卡顿:先恢复后补栈、先补栈后恢复都不留。
+        let threadKey = "selftest.telemetryHangThreads.\(getpid())"
+        defer { UserDefaults.standard.removeObject(forKey: threadKey) }
+        let threadActivity = TelemetryActivity(defaults: .standard, key: threadKey)
+        threadActivity.isRecording = true
+        let otherStacks = [H.OtherThread(name: "com.apple.NSEventThread", share: 100, stack: frame(9))]
+        let stuckHang = threadActivity.noteHang(base, now: day1)
+        let recoveredFirst = threadActivity.noteHang(base, now: day1)
+        let recoveredLater = threadActivity.noteHang(base, now: day1)
+        if let stuckHang { threadActivity.attachHangStack(frame(1), otherThreads: otherStacks, to: stuckHang) }
+        if let recoveredFirst {
+            threadActivity.finishHang(recoveredFirst, seconds: 7)
+            threadActivity.attachHangStack(frame(2), otherThreads: otherStacks, to: recoveredFirst)
+        }
+        if let recoveredLater {
+            threadActivity.attachHangStack(frame(3), otherThreads: otherStacks, to: recoveredLater)
+            threadActivity.finishHang(recoveredLater, seconds: 7)
+        }
+        let threadDetails = threadActivity.completedDays(before: d2).first?.hangDetails ?? []
+        expectEqual(threadDetails.map { $0.otherThreads?.first?.name }, ["com.apple.NSEventThread", nil, nil],
+                    "记账: 别的线程的栈只留给没恢复的卡顿")
+        expectEqual(threadDetails.map { $0.stack.first?.offset }, [1, 2, 3], "记账: 主线程的栈照补")
         let more = (0..<5).map { _ in activity.noteHang(base, now: day1) }
         expectEqual(more.map { $0?.detailed }, [true, true, false, false, false], "记账: 名额只有每天前 3 次,之后不占")
         let got = activity.completedDays(before: d2).first
@@ -1512,13 +1668,25 @@ func runTelemetryTests() {
         pagedHang.settingsPage = "lyrics/display"
         expectEqual(Set(keys(pagedHang)).subtracting(keys(hang)).sorted(), ["settings_page"],
                     "卡顿概况: 设置窗口开着时带 settings_page,关着不带")
+        var threadedHang = hang
+        let otherThread = TelemetryHang.OtherThread(name: "com.apple.NSEventThread", share: 50, stack: [])
+        threadedHang.otherThreads = [otherThread]
+        expectEqual(Set(keys(threadedHang)).subtracting(keys(hang)).sorted(), ["other_threads"],
+                    "卡顿概况: 没恢复时带别的线程的栈 other_threads,没有时不带")
+        expectEqual(keys(otherThread), ["name", "share", "stack"], "卡顿概况: 别的线程的键名")
+        expectEqual(worker.contains("const MAX_HANG_THREADS = \(TelemetryHang.maxOtherThreads);")
+                        && worker.contains("const HANG_THREAD_NAME_RE = /^[A-Za-z0-9._-]{1,\(TelemetryHang.threadNameLimit)}$/;")
+                        && sourceHas(worker, "other_threads: duration === \"\(TelemetryHang.unrecovered)\" ? cleanThreads(h.other_threads) : null,")
+                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));")
+                        && sourceHas(worker, "app_memory, other_threads FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
+                    true, "Worker: 别的线程的条数上限、名字规则跟 Core 一致,只收没恢复的卡顿带的,入库、统计读得到")
         expectEqual(sourceHas(worker, "settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),")
-                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory)));")
+                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));")
                         && sourceHas(worker, "settings_page: countBy(parsed, (h) => settingsPageBucket(h)),"),
                     true, "Worker: 设置页按名单收、入库,统计带分布")
         expectEqual(sourceHas(worker, "simulated: h.simulated === true ? 1 : null,")
                         && sourceHas(worker, "FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory)));")
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));")
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
@@ -1527,14 +1695,14 @@ func runTelemetryTests() {
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(h.binary_uuid),")
-                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
+                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
                         && sourceHas(sourceBody("function hangSummary(parsed) {", in: worker), "...binaryUUIDCounts(list),"),
                     true, "Worker: 卡顿概况收主程序 UUID,卡在哪的表按类列出 UUID 各几次(行为单测在 telemetry-worker/test/hangs.test.mjs)")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
                     && sourceHas(worker, "env.INGEST_LIMITER.limit({ key: clientIP(request) })")
                     && !worker.contains("limit({ key: ip })"), true,
                     "Worker: 入口限流和按 IP 的硬限额都按 quotaIPKey 计(IPv6 取前缀),行为单测在 telemetry-worker/test")
-        let fields = keys(regional) + keys(features) + keys(features.update!) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang)
+        let fields = keys(regional) + keys(features) + keys(features.update!) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang) + keys(threadedHang) + keys(otherThread)
             + ["install_id", "origin", "report_id", "exception_type", "termination_indicator", "frames", "exception_frames", "binary_uuid"]
             + TelemetryAction.allCases.map(\.rawValue)
         expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values", "update"]
@@ -1563,7 +1731,7 @@ func runTelemetryTests() {
                     true, "Worker: 内存压力档位(从松到紧)、换页次数上限跟 Core 一致")
         expectEqual(worker.contains("const MAX_HANG_MAIN_CPU_MS = \(MainThreadCPU.maxMilliseconds);")
                         && sourceHas(worker, "main_cpu_ms: int(h.main_cpu_ms, 0, MAX_HANG_MAIN_CPU_MS),")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory)));"),
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));"),
                     true, "Worker: 主线程 CPU 时间按毫秒收 0~上限的整数(上限跟 Core 一致),入库")
         expectEqual(worker.contains("const MAX_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxHangDetailsPerDay);")
                         && worker.contains("const MAX_THROTTLED_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxThrottledHangDetailsPerDay);"),
@@ -1616,7 +1784,8 @@ func runTelemetryTests() {
                                "TelemetryLyricsWriteback.manualKeys(writeError:"),
                      sourceHas(sourceBody("func confirm(_ confirmed: Plan? = nil) async {", in: wbController), "replacedForeign: result.replacedForeign"),
                      sourceHas(sourceBody("func checkNow() async {", in: telemetryService), "activityForHeartbeat(today: today)"),
-                     sourceHas(sourceBody("func previewHeartbeat() async throws -> Data {", in: telemetryService), "activityForHeartbeat(today: today)")],
+                     sourceHas(sourceBody("func previewHeartbeat(includingToday: Bool = false) async throws -> Data {", in: telemetryService),
+                               "activityForHeartbeat(today: cutoff)")],
                     [true, true, true, true, true], "接线: 手动写入的三种结论记进遥测,心跳和预览都并上引擎记的自动写入")
         // 统计端按「改过默认值的设置项里有没有 appLanguage」分界面语言跟随系统还是手动选(14 章决策 177):
         // 属性改名、或挪进不比较的名单,统计端会静默把所有人算成跟随系统。
@@ -1797,7 +1966,9 @@ func runTelemetryTests() {
                     true, "接线: 采栈前后在采样队列上各读一次换页累计,回报给这次停顿")
         let performBody = sourceBody("private static func perform(_ action: StallSample.Action, logger: Logger)", in: watchdog)
         expectEqual(sourceHas(performBody,
-                              "TelemetryActivity.shared.attachHangStack(TelemetryHang.mainThreadStack(fromSample: text, executable: executable), to: hang)")
+                              "let others = TelemetryHang.otherThreads(fromSample: text, executable: executable, excludingQueues: [queueLabel, sampleQueueLabel, sampleStderrQueueLabel])")
+                        && sourceHas(watchdog, "ProcessRunner.run(\"/usr/bin/sample\", args, timeout: 30, captureStderr: true, stderrQueue: stderrQueue)")
+                        && sourceHas(performBody, "TelemetryActivity.shared.attachHangStack(TelemetryHang.mainThreadStack(fromSample: text, executable: executable), otherThreads: others, to: hang)")
                         && sourceHas(handleBody, "settle(early, early.keep(hang))")
                         && sourceHas(handleBody, "settle(job, job.keep(hang))")
                         && sourceHas(sourceBody("private func tick()", in: watchdog), "wake.observe(uptime: now, continuous: WakeDetector.continuousNow)")
@@ -2182,7 +2353,8 @@ func runTelemetryTests() {
                               "settingValues: settingsCompared.choices,")
                         && sourceHas(sourceBody("func telemetrySettingSnapshot() -> TelemetrySettingSnapshot", in: featureSnapshot),
                                      "TelemetrySettingSnapshot(telemetrySettingEntries())")
-                        && sourceHas(sourceBody("func previewHeartbeat() async throws -> Data", in: service), "features: await features(),")
+                        && sourceHas(sourceBody("func previewHeartbeat(includingToday: Bool = false) async throws -> Data", in: service),
+                                     "features: await features(),")
                         && sourceHas(sourceBody("func telemetrySettingSnapshot() -> TelemetrySettingSnapshot", in: snapshot),
                                      "TelemetrySettingSnapshot(telemetrySettingEntries())")
                         && sourceHas(sourceBody("public func choices() -> [String: String]", in: sourceText("LyrimuseCore/Telemetry/Telemetry.swift")),

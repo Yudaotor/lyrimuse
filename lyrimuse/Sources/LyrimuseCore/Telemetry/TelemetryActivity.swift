@@ -361,6 +361,7 @@ public final class TelemetryActivity: @unchecked Sendable {
     /// `hang` 那次卡顿恢复了,一共卡了 `seconds` 秒。`memoryPressure` 是整段停顿里看到的最紧的一档(跟记下时的取紧的),
     /// `pageins` 是整段的换页次数(换掉记下时到报卡顿为止的那个数);nil(读不到、扣不出采栈那几秒的)不改。
     /// `mainCPUMilliseconds` 是整段停顿里主线程用掉的 CPU 时间,同样换掉记下时的那个数,nil 不改。
+    /// 别的线程的栈(`otherThreads`)只给没恢复的卡顿,恢复了就清掉。
     public func finishHang(_ hang: HangTicket, seconds: TimeInterval, memoryPressure: String? = nil, pageins: Int? = nil,
                            mainCPUMilliseconds: Int? = nil) {
         changeOpenHang(hang) {
@@ -368,13 +369,19 @@ public final class TelemetryActivity: @unchecked Sendable {
             $0.memoryPressure = HangMemory.tighter($0.memoryPressure, memoryPressure)
             if let pageins { $0.pageins = pageins }
             if let mainCPUMilliseconds { $0.mainCPUMilliseconds = mainCPUMilliseconds }
+            $0.otherThreads = nil
         }
     }
 
     /// `hang` 那次卡顿采到了调用栈(只补一次)。采样在报卡顿之后好几秒才跑完,这期间可能已经又卡了一次。
-    public func attachHangStack(_ stack: [TelemetryCrash.Frame], to hang: HangTicket) {
+    /// 同一份采样里别的线程的栈(`otherThreads`)跟着补,只在这次卡顿此刻还没恢复时补(恢复了的 `finishHang` 已经定了时长)。
+    public func attachHangStack(_ stack: [TelemetryCrash.Frame], otherThreads: [TelemetryHang.OtherThread] = [], to hang: HangTicket) {
         guard !stack.isEmpty else { return }
-        changeOpenHang(hang) { if $0.stack.isEmpty { $0.stack = stack } }
+        changeOpenHang(hang) {
+            guard $0.stack.isEmpty else { return }
+            $0.stack = stack
+            if $0.duration == TelemetryHang.unrecovered && !otherThreads.isEmpty { $0.otherThreads = otherThreads }
+        }
     }
 
     private func changeOpenHang(_ hang: HangTicket, _ change: (inout TelemetryHang) -> Void) {

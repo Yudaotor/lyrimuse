@@ -237,11 +237,13 @@ final class TelemetryService {
     }
 
     /// 此刻会发的那条心跳(排好版的 JSON),给 `debug/telemetry-preview` 用:不发、不改记账,遥测关着也照样生成。
-    func previewHeartbeat() async throws -> Data {
+    /// `includingToday` 时活动连今天也带上(按明天发的那条取)。
+    func previewHeartbeat(includingToday: Bool = false) async throws -> Data {
         let today = Telemetry.day(Date())
+        let cutoff = includingToday ? Telemetry.day(Date().addingTimeInterval(86_400)) : today
         let beat = TelemetryHeartbeat(installID: defaults.string(forKey: Keys.installID) ?? "(no install id yet)", day: today,
                                       env: environment(), features: await features(),
-                                      activity: activityForHeartbeat(today: today),
+                                      activity: activityForHeartbeat(today: cutoff),
                                       origin: defaults.string(forKey: Keys.installOrigin).flatMap(TelemetryInstallOrigin.init(rawValue:)))
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

@@ -11,6 +11,10 @@ public enum MainThreadThrottle {
     public static let lowPriority = "low_priority"
     /// Worker(telemetry-worker/src/index.js 的 HANG_THROTTLE)认的取值,两处一起改。
     public static let reasons = [locked, lowPriority]
+    /// 调试深链造读数时另认的一种:当作没被压着(锁着屏也一样),不上报。
+    public static let notThrottled = "none"
+    /// 调试深链 `throttle=` 认的取值。
+    public static let simulatable = reasons + [notThrottled]
     /// 后台档的调度优先级;主线程平常在 31～47。
     public static let lowPriorityCeiling: Int32 = 4
 
@@ -32,11 +36,12 @@ public enum MainThreadThrottle {
             return out
         }
 
-        /// 调试深链造的读数:`reason` 是 `reasons` 里的一个。
+        /// 调试深链造的读数:`reason` 是 `simulatable` 里的一个。
         public init?(simulating reason: String) {
             switch reason {
             case MainThreadThrottle.locked: self.init(screenLocked: true, priority: nil)
             case MainThreadThrottle.lowPriority: self.init(screenLocked: false, priority: MainThreadThrottle.lowPriorityCeiling)
+            case MainThreadThrottle.notThrottled: self.init(screenLocked: false, priority: nil)
             default: return nil
             }
         }

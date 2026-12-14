@@ -198,6 +198,10 @@ const FIRST_DAY_PER_IP_PER_MINUTE = 5;
 // 装机后满这么多天还没再来心跳,才算「只活一天」;不到的另算一组(可能还会回来)。
 const FIRST_DAY_SETTLE_DAYS = 2;
 const MAX_HANG_FRAMES = 6;
+// 没恢复的卡顿另带的别的线程(App 侧 TelemetryHang.maxOtherThreads),每条的帧数上限同主线程(MAX_HANG_FRAMES)。
+const MAX_HANG_THREADS = 4;
+// 别的线程的名字(派发队列名 / 线程名),跟 App 侧 TelemetryHang.isReportableThreadName 一致,别的记空。
+const HANG_THREAD_NAME_RE = /^[A-Za-z0-9._-]{1,80}$/;
 const MAX_CRASHES_PER_INSTALL_DAY = 20;
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
@@ -531,12 +535,12 @@ async function heartbeat(request, env) {
     details.map(cleanHang).filter(Boolean).forEach((h, seq) => statements.push(env.DB.prepare(
       `INSERT INTO hang_events (day, install_id, seq, received_at, app_version, os_version, arch, duration, since_launch,
                                 since_wake, player, windows, thermal, stack, signature, throttled, memory_pressure, pageins,
-                                main_cpu_ms, simulated, settings_page, binary_uuid, app_memory)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)`
+                                main_cpu_ms, simulated, settings_page, binary_uuid, app_memory, other_threads)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)`
     ).bind(a.day, installID, seq, now, h.app_version ?? e.app_version, e.os_version, e.arch, h.duration, h.since_launch, h.since_wake,
            h.player, JSON.stringify(h.windows), h.thermal, JSON.stringify(h.stack), hangSignature(h.stack),
            h.throttled.length ? JSON.stringify(h.throttled) : null, h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page,
-           h.binary_uuid, h.app_memory)));
+           h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));
   }
   await env.DB.batch(statements);
   return json({ ok: true });
@@ -621,7 +625,21 @@ function cleanHang(h) {
     binary_uuid: machoUUID(h.binary_uuid),
     // 报卡顿那一刻 App 的内存分档;旧版 App 不发、名单外的记空。
     app_memory: oneOf(h.app_memory, PERF_MEMORY),
+    // 同一份采样里别的线程的栈,只收没恢复的卡顿带的;旧版 App 不发、一条有帧的都没有记空。
+    other_threads: duration === "unrecovered" ? cleanThreads(h.other_threads) : null,
   };
+}
+
+// 卡顿时别的线程:最多 MAX_HANG_THREADS 条,名字按 HANG_THREAD_NAME_RE 收,样本占比取 0~100 的整数,栈同主线程截断;
+// 没有帧的那条丢掉。
+function cleanThreads(v) {
+  if (!Array.isArray(v)) return null;
+  const out = v.slice(0, MAX_HANG_THREADS).filter((t) => t && typeof t === "object" && !Array.isArray(t)).map((t) => ({
+    name: typeof t.name === "string" && HANG_THREAD_NAME_RE.test(t.name) ? t.name : null,
+    share: int(t.share, 0, 100),
+    stack: cleanFrames(t.stack).slice(0, MAX_HANG_FRAMES),
+  })).filter((t) => t.stack.length);
+  return out.length ? out : null;
 }
 
 // 活动里的性能分档 → 存进 activity.performance 的 JSON;只留名单里的档位,一项都没有为 null。
@@ -835,7 +853,7 @@ async function loadStatsRows(db, since) {
                        termination_reasons, exception_frames, binary_uuid FROM crashes WHERE day >= ?1 AND simulated IS NOT 1`)
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, app_version, duration, since_launch, since_wake, player, windows, thermal, stack, signature, received_at,
-                       throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid, app_memory
+                       throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads
                 FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1`).bind(since).all(),
     db.prepare(`SELECT install_id FROM excluded_installs`).all(),
     db.prepare(`SELECT * FROM first_day WHERE day >= ?1`).bind(since).all(),
@@ -1357,11 +1375,14 @@ function hangSummary(parsed) {
   for (const h of parsed) (groups[h.signature] ||= []).push(h);
   const hotspots = Object.entries(groups).map(([signature, list]) => {
     const latest = list.reduce((a, b) => (b.received_at > a.received_at ? b : a));
+    // 别的线程的栈只取最近一条带了的,到这里才解析(行上留原文,不给每行多一份对象,14 章决策 322)。
+    const withThreads = list.filter((h) => h.other_threads).reduce((a, b) => (!a || b.received_at > a.received_at ? b : a), null);
     const sorted = [...new Set(list.map((h) => h.app_version).filter(Boolean))].sort(compareVersions);
     return {
       signature, n: list.length, installs: new Set(list.map((h) => h.ix)).size,
       min_version: sorted[0] || null, max_version: sorted[sorted.length - 1] || null, last_at: latest.received_at,
-      stack: latest.stack, duration: countBy(list, (h) => h.duration), since_wake: countBy(list, (h) => h.since_wake || "(no sleep)"),
+      stack: latest.stack, other_threads: withThreads ? safeJSON(withThreads.other_threads, null) : null,
+      duration: countBy(list, (h) => h.duration), since_wake: countBy(list, (h) => h.since_wake || "(no sleep)"),
       player: countBy(list, (h) => h.player), windows: countBy(list, (h) => (h.windows.length ? h.windows : ["(none)"])),
       throttled: list.filter((h) => h.throttled.length).length,
       memory_pressure: countBy(list, (h) => h.memory_pressure || "(not reported)"),
@@ -1549,7 +1570,9 @@ function render(s) {
            "换页次数: " + (h.pageins || []).map(([k, v]) => k + " " + v).join(" · "),
            "主线程 CPU: " + (h.main_cpu || []).map(([k, v]) => k + " " + v).join(" · "),
            "设置页: " + (h.settings_page || []).map(([k, v]) => k + " " + v).join(" · "),
-           ...uuidLines(h)].join("\\n")) + "</pre></details>").join("") +
+           ...uuidLines(h),
+           ...(h.other_threads || []).flatMap((t) => ["别的线程 " + (t.name || "(无名)") + " " + (t.share ?? "?") + "%:",
+                                                      ...t.stack.map((f) => "  " + frameLine(f))])].join("\\n")) + "</pre></details>").join("") +
       omitted(hg.hotspots_omitted) + "</div>";
   }
   html += '<div class="card"><h2>崩溃(按归并键)</h2>' + (s.crashes.length ? s.crashes.map((c) =>

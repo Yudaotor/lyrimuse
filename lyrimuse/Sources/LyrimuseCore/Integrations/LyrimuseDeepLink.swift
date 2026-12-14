@@ -194,8 +194,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case dragRegion(window: String)
         /// 把界面状态写成 JSON(开着哪些窗口、面板翻在哪一格、当前播放与第几句、各开关)。
         case state
-        /// 把此刻会发的那条遥测心跳写成 JSON(`telemetry-preview.json`),不发出去、不动记账。
-        case telemetryPreview
+        /// 把此刻会发的那条遥测心跳写成 JSON(`telemetry-preview.json`),不发出去、不动记账。`today`(`today=1`)时活动里连今天
+        /// 这天也带上(真发的心跳只带之前几天),看刚造的卡顿、刚记的次数怎么上报。
+        case telemetryPreview(today: Bool = false)
         /// 把装机当天小结的记账、此刻生成的小结和本机的性能累计写成 JSON(`telemetry-first-day.json`),不发出去
         /// (`debug/telemetry-first-day`)。`rehearsal` 为 true(`begin=1`)时先开一份演练记账:照样记、照样到点冻结,但从不发出去,
         /// 本机已经有真的那份时不动;false(`off=1`)去掉演练份。见 14 章决策 310。
@@ -297,12 +298,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 主线程心跳(`debug/main-thread-gaps?on=1|0[&min=<毫秒>]`):每 10 毫秒一拍,两拍隔了 `min`(默认 100)毫秒以上记一行
         /// `gap <毫秒> ms after [<最近一次 manager-list 动作>]`,量一个动作让主线程停了多久。
         case mainThreadGaps(on: Bool, minMs: Int? = nil)
-        /// 让主线程停 `seconds` 秒(`debug/main-thread-stall?seconds=<秒>[&throttle=locked|low_priority][&busy=1]`,
+        /// 让主线程停 `seconds` 秒(`debug/main-thread-stall?seconds=<秒>[&throttle=locked|low_priority|none][&busy=1][&lock=1]
+        /// [&unrecovered=1]`,
         /// 不超过 `maxMainThreadStallSeconds`):卡顿探针照真卡顿记日志、采栈、记概况,概况带 `simulated`
         /// (`MainThreadWatchdog.simulateStall`,不计卡顿次数、接收端统计不算);带 `throttle` 时这段停顿里看门狗的节流读数
-        /// 当作是那一种(`MainThreadThrottle.Reading(simulating:)`),不锁屏就能验节流标记。默认睡着停(不占 CPU),
-        /// `busy=1` 空转着停(占满 CPU),验概况里主线程 CPU 时间的两头。
-        case mainThreadStall(seconds: Double, throttle: String?, busy: Bool = false)
+        /// 当作是那一种(`MainThreadThrottle.Reading(simulating:)`),不锁屏就能验节流标记;`none` 当作没被压着,锁着屏也占普通的概况名额。默认睡着停(不占 CPU),
+        /// `busy=1` 空转着停(占满 CPU),验概况里主线程 CPU 时间的两头;`lock=1` 等一把后台线程拿着的锁,`unrecovered=1` 停完了
+        /// 概况也留成没恢复,两个一起验没恢复的卡顿带上别的线程的栈(`TelemetryHang.otherThreads`)。
+        case mainThreadStall(seconds: Double, throttle: String?, busy: Bool = false, lock: Bool = false, unrecovered: Bool = false)
         /// `mainThreadStall` 最多停几秒:引擎 15 秒收不到保活就判 App 不可用。
         public static let maxMainThreadStallSeconds: Double = 12
         /// 关掉 / 接回一条来源(`debug/knockout?leg=<名字>&on=0|1`,`on=0` 关掉):验证退路撑不撑得住,见 `SourceKnockout`。
@@ -1036,7 +1039,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/state"):
             self = .debug(.state)
         case ("debug", "/telemetry-preview"):
-            self = .debug(.telemetryPreview)
+            var today = false
+            if let raw = value("today") {
+                guard let parsed = Self.parseBool(raw) else { return nil }
+                today = parsed
+            }
+            self = .debug(.telemetryPreview(today: today))
         case ("debug", "/telemetry-first-day"):
             let begin = value("begin").flatMap(Self.parseBool) == true
             let off = value("off").flatMap(Self.parseBool) == true
@@ -1131,13 +1139,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let seconds = value("seconds").flatMap(Double.init), seconds > 0,
                   seconds <= DebugCommand.maxMainThreadStallSeconds else { return nil }
             let throttle = value("throttle")
-            if let throttle, !MainThreadThrottle.reasons.contains(throttle) { return nil }
-            var busy = false
-            if let raw = value("busy") {
+            if let throttle, !MainThreadThrottle.simulatable.contains(throttle) { return nil }
+            var flags: [Bool] = []
+            for name in ["busy", "lock", "unrecovered"] {
+                guard let raw = value(name) else { flags.append(false); continue }
                 guard let parsed = Self.parseBool(raw) else { return nil }
-                busy = parsed
+                flags.append(parsed)
             }
-            self = .debug(.mainThreadStall(seconds: seconds, throttle: throttle, busy: busy))
+            self = .debug(.mainThreadStall(seconds: seconds, throttle: throttle, busy: flags[0], lock: flags[1], unrecovered: flags[2]))
         case ("debug", "/panel-layout"):
             self = .debug(.panelLayout(json: value("json").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/panel-drag"):
@@ -2398,7 +2407,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/drag-region"
                 components.queryItems = [URLQueryItem(name: "window", value: window)]
             case .state: components.path = "/state"
-            case .telemetryPreview: components.path = "/telemetry-preview"
+            case let .telemetryPreview(today):
+                components.path = "/telemetry-preview"
+                if today { components.queryItems = [URLQueryItem(name: "today", value: "1")] }
             case let .telemetryFirstDay(rehearsal):
                 components.path = "/telemetry-first-day"
                 if let rehearsal { components.queryItems = [URLQueryItem(name: rehearsal ? "begin" : "off", value: "1")] }
@@ -2508,11 +2519,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/main-thread-gaps"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
                 if let minMs { components.queryItems?.append(URLQueryItem(name: "min", value: String(minMs))) }
-            case let .mainThreadStall(seconds, throttle, busy):
+            case let .mainThreadStall(seconds, throttle, busy, lock, unrecovered):
                 components.path = "/main-thread-stall"
                 components.queryItems = [URLQueryItem(name: "seconds", value: String(seconds))]
                 if let throttle { components.queryItems?.append(URLQueryItem(name: "throttle", value: throttle)) }
                 if busy { components.queryItems?.append(URLQueryItem(name: "busy", value: "1")) }
+                if lock { components.queryItems?.append(URLQueryItem(name: "lock", value: "1")) }
+                if unrecovered { components.queryItems?.append(URLQueryItem(name: "unrecovered", value: "1")) }
             case let .panelLayout(json):
                 components.path = "/panel-layout"
                 if let json { components.queryItems = [URLQueryItem(name: "json", value: json)] }
