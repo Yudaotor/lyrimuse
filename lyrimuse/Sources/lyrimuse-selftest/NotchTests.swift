@@ -4722,4 +4722,76 @@ func runNotchTests() {
         expectEqual(hits.sorted(), ["NotchLyricsView+Expanded.swift: anchor?.durationMs ?? "],
                     "总时长: 进度条、剩余时间、拖动换算、Discord、菜单栏图标都走 ProgressAnchor.shownDurationMs")
     }
+
+    // ---- 灵动岛窗口改帧先夹在屏幕内(崩溃 C12) ----
+    //
+    // 27.2.1 上 SwiftUI 宿主的窗口尺寸桥把灵动岛窗口宽度一趟趟放大到 20 多亿,撞上 AppKit 帧范围断言中止。
+    // 行为:超大、无穷、NaN、负值、0 都夹回屏幕内或拿当前帧顶上;正常值一个字不改、不算被夹。
+    // 契约:灵动岛窗口三个改帧入口都走 WindowFrameClamp,被夹时记诊断。
+    do {
+        print("\n== 灵动岛窗口改帧夹在屏幕内(崩溃 C12) ==")
+        let main = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let side = CGRect(x: 1512, y: 0, width: 2560, height: 1440)
+        let screens = [main, side]
+        let current = CGRect(x: 1426, y: 688, width: 660, height: 294)
+        let normal = CGRect(x: 426, y: 688, width: 660, height: 294)
+        expectEqual(WindowFrameClamp.clamp(normal, current: current, screens: screens),
+                    WindowFrameClamp.Result(frame: normal, clamped: false), "帧夹取: 正常值原样放行、不算被夹")
+        let edge = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        expectEqual(WindowFrameClamp.clamp(edge, current: current, screens: screens).clamped, false,
+                    "帧夹取: 正好等于屏幕尺寸不算越界")
+        // 崩溃现场那一帧:原点不变,宽度 1.5·w − h 滚到 30 亿。
+        let runaway = CGRect(x: 1426, y: 1146, width: 3_095_069_649, height: 294)
+        expectEqual(WindowFrameClamp.clamp(runaway, current: CGRect(x: 1426, y: 1146, width: 2_063_379_962, height: 294),
+                                           screens: [CGRect(x: 0, y: 0, width: 3008, height: 1440)]),
+                    WindowFrameClamp.Result(frame: CGRect(x: 1426, y: 1146, width: 3008, height: 294), clamped: true),
+                    "帧夹取: 崩溃现场的超大宽度夹到所在屏幕宽,原点、高度不动")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: 1600, y: 0, width: 9000, height: 5000), current: current, screens: screens).frame,
+                    CGRect(x: 1600, y: 0, width: 2560, height: 1440), "帧夹取: 上限按目标原点所在的那块屏")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: 426, y: 688, width: CGFloat.infinity, height: 294), current: current, screens: screens).frame,
+                    CGRect(x: 426, y: 688, width: 660, height: 294), "帧夹取: 宽度无穷拿当前宽顶上")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: 426, y: 688, width: 660, height: CGFloat.nan), current: current, screens: screens).frame,
+                    CGRect(x: 426, y: 688, width: 660, height: 294), "帧夹取: 高度 NaN 拿当前高顶上")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: 426, y: 688, width: -20, height: -1), current: current, screens: screens).frame,
+                    CGRect(x: 426, y: 688, width: 660, height: 294), "帧夹取: 负宽、负高拿当前帧顶上")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: 426, y: 688, width: 0, height: 0), current: current, screens: screens).clamped, false,
+                    "帧夹取: 零尺寸照常放行(面板先按 .zero 建再摆位)")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: CGFloat.nan, y: -CGFloat.infinity, width: 660, height: 294), current: current, screens: screens).frame,
+                    CGRect(x: 1426, y: 688, width: 660, height: 294), "帧夹取: 原点非有限拿当前原点顶上")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: 0, y: 0, width: CGFloat.infinity, height: CGFloat.nan),
+                                           current: CGRect(x: CGFloat.nan, y: 0, width: CGFloat.infinity, height: -1), screens: screens).frame,
+                    CGRect(x: 0, y: 0, width: 1512, height: 982), "帧夹取: 要设的和当前的都坏,落到所在屏幕尺寸")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: 99_999, y: 0, width: 99_999, height: 300), current: current, screens: screens).frame,
+                    CGRect(x: 99_999, y: 0, width: 2560, height: 300), "帧夹取: 原点不在任何屏上,按各屏最大宽高夹")
+        expectEqual(WindowFrameClamp.clamp(CGRect(x: 0, y: 0, width: 1e12, height: 1e12), current: .zero, screens: []).frame.size,
+                    WindowFrameClamp.fallbackLimit, "帧夹取: 一块屏都没有时按兜底上限")
+        let sized = WindowFrameClamp.clamp(size: CGSize(width: 1e10, height: 294), current: current, screens: screens)
+        expectEqual([sized.size.width, sized.size.height], [1512, 294], "帧夹取: setContentSize 那一路按当前原点所在屏夹")
+        expectEqual(sized.clamped, true, "帧夹取: setContentSize 被夹时报出来")
+        expectEqual(WindowFrameClamp.clamp(size: CGSize(width: 660, height: 294), current: current, screens: screens).clamped, false,
+                    "帧夹取: setContentSize 正常值不算被夹")
+
+        let ui = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/UI")
+        func uiText(_ name: String) -> String { (try? String(contentsOf: ui.appendingPathComponent(name), encoding: .utf8)) ?? "" }
+        let window = uiText("NotchLyricsWindow.swift"), clampedPanel = uiText("ScreenClampedPanel.swift")
+        expectEqual(sourceHas(sourceBody("override func setFrame(_ frameRect: NSRect, display flag: Bool)", in: clampedPanel),
+                              "super.setFrame(guardedFrame(frameRect, via: \"setFrame\"), display: flag)")
+                    && sourceHas(sourceBody("override func setFrame(_ frameRect: NSRect, display displayFlag: Bool, animate animateFlag: Bool)", in: clampedPanel),
+                                 "super.setFrame(guardedFrame(frameRect, via: \"setFrameAnimate\"), display: displayFlag, animate: animateFlag)")
+                    && sourceHas(sourceBody("override func setContentSize(_ size: NSSize)", in: clampedPanel),
+                                 "WindowFrameClamp.clamp(size: size, current: frame, screens: NSScreen.screens.map(\\.frame))")
+                    && sourceHas(sourceBody("override func setContentSize(_ size: NSSize)", in: clampedPanel), "super.setContentSize(guarded.size)"), true,
+                    "帧夹取(契约): 三个改帧入口都先夹再交给 super")
+        expectEqual(sourceHas(sourceBody("private func guardedFrame(_ frameRect: NSRect, via entry: String) -> NSRect", in: clampedPanel),
+                              "WindowFrameClamp.clamp(frameRect, current: frame, screens: NSScreen.screens.map(\\.frame))")
+                    && sourceHas(sourceBody("private func guardedFrame(_ frameRect: NSRect, via entry: String) -> NSRect", in: clampedPanel),
+                                 "if result.clamped { noteClamp(via: entry, requested: frameRect) }"), true,
+                    "帧夹取(契约): 被夹住时记一条诊断")
+        expectEqual([sourceHas(window, "final class NotchLyricsWindow: ScreenClampedPanel {"),
+                     sourceHas(uiText("NotchEditorialPanel.swift"), "let panel = ScreenClampedPanel(contentRect: frame,"),
+                     sourceHas(uiText("NotchSoundPanelWindow.swift"), "let panel = ScreenClampedPanel(contentRect: .zero,"),
+                     sourceHas(uiText("NotchQuickEdit.swift"), "let panel = ScreenClampedPanel(contentRect: .zero,")],
+                    [true, true, true, true], "帧夹取(契约): 灵动岛窗口和编辑面板、声音面板、快捷「+」面板都走夹取入口")
+    }
 }

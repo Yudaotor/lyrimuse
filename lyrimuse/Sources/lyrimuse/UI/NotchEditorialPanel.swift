@@ -122,7 +122,7 @@ final class NotchEditorialPanel {
         }
         topEdge = cardFrame.minY - Self.gap
         let frame = NSRect(x: x, y: topEdge - height, width: Self.width, height: height)
-        let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+        let panel = ScreenClampedPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         panel.level = owner.level
         panel.collectionBehavior = owner.collectionBehavior

@@ -270,7 +270,7 @@ final class NotchQuickAddPanel {
             .onHover { onHover($0) }
         let hosting = NotchQuickAddHostingView(rootView: AnyView(content))
         hosting.sizingOptions = []
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+        let panel = ScreenClampedPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         panel.level = owner.level
         panel.collectionBehavior = owner.collectionBehavior

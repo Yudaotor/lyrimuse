@@ -6,7 +6,8 @@ import AppKit
 // 全屏应用可见+不抢焦点),唯一差异:isMovableByWindowBackground = false——灵动岛
 // 的位置是算出来的、贴死在屏幕顶部居中,不像经典悬浮窗那样允许用户拖拽换位置,
 // "锁定位置"这个概念对这个新样式不适用(没有可拖拽的位置需要锁,也没有位置持久化)。
-final class NotchLyricsWindow: NSPanel {
+// 改帧入口先夹在屏幕内(ScreenClampedPanel,崩溃 C12,05 章决策 208)。
+final class NotchLyricsWindow: ScreenClampedPanel {
     /// 灵动岛窗口的 `collectionBehavior`。切桌面后换出来的窗口还不在当前桌面时,控制器去掉再加上这一套(05 章决策 188)。
     static let spaceCollectionBehavior: NSWindow.CollectionBehavior = [
         .canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle
