@@ -419,12 +419,13 @@ final class LyricsLayerRow {
 
     // MARK: - 逐字状态
 
-    /// 非当前行:整行定格全填色;唱过的行字停在上浮的高度(`raised`,07 章决策 83)。
-    func showRest(raised: Bool, style: LyricsLayerRowStyle) {
-        let lifted = LyricsLayerTiming.Pose(lift: style.riseAmplitude, scale: 1, glow: 0)
+    /// 非当前行:整行定格全填色;唱过的行字停在上浮的高度(`pose.raised`,07 章决策 83)。这里读到的入参
+    /// 必须全在 `LyricsLayerRestPose` 里:列表按它判这一行要不要重套,多读一样别的,那一样变了不会重套。
+    func showRest(_ pose: LyricsLayerRestPose) {
+        let lifted = LyricsLayerTiming.Pose(lift: pose.lift, scale: 1, glow: 0)
         for e in elements {
             e.setActive(false)
-            e.setStatic(center: LyricsLayerTiming.sungCenter, pose: raised && e.motion != nil ? lifted : .rest)
+            e.setStatic(center: LyricsLayerTiming.sungCenter, pose: pose.raised && e.motion != nil ? lifted : .rest)
         }
     }
 

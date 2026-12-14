@@ -802,6 +802,34 @@ func runLyricsWindowTests() {
         }
     }
 
+    // MARK: - 图层列表非当前行的定格:只重套样子变了的行(LyricsLayerRestLedger)
+    do {
+        var ledger = LyricsLayerRestLedger()
+        var current = 10, lift = 2.5, rises = true
+        func pose(_ i: Int) -> LyricsLayerRestPose { LyricsLayerRestPose(raised: rises && i <= current, lift: lift) }
+        func step(rows: Int = 100, active: Set<Int>? = nil) -> [Int] {
+            ledger.repaints(rows: rows, active: active ?? [current], pose: pose).map(\.row)
+        }
+        expectEqual(step().count, 99, "定格: 新表除当前行外每行都套一次")
+        expectEqual(step(), [], "定格: 拖完松手(强制重排)、样子都没变 —— 一行也不重套")
+        current = 11
+        expectEqual(step(), [10], "定格: 换句只重套刚唱完的那一行(它之前按时间轴走过)")
+        expectEqual(step(active: [11, 12]), [], "定格: 重叠着唱的下一行转成按时间轴走,不重套别的行")
+        expectEqual(step(), [12], "定格: 重叠那一行退回定格时重套")
+        lift = 3
+        expectEqual(step(), Array(0...10), "定格: 上浮高度变了(字号变)—— 唱过的行全部重套,没唱过的不浮、样子没变")
+        rises = false
+        expectEqual(step(), Array(0...10), "定格: 关掉上浮 —— 唱过的行全部落回")
+        expectEqual(step(rows: 100).count, 0, "定格: 同一张表再来一次不重套")
+        expectEqual(step(rows: 101).count, 100, "定格: 换了一张表(行数变)—— 除当前行外全部重套")
+        var fresh = LyricsLayerRestLedger()
+        _ = fresh.repaints(rows: 5, active: [], pose: { _ in LyricsLayerRestPose(raised: false, lift: 4) })
+        expectEqual(fresh.repaints(rows: 5, active: [], pose: { _ in LyricsLayerRestPose(raised: false, lift: 9) }).count, 0,
+                    "定格: 没唱过的行不看上浮高度")
+        expectEqual(fresh.repaints(rows: 5, active: [], pose: { _ in LyricsLayerRestPose(raised: true, lift: 9) }).count, 5,
+                    "定格: 从没唱过变成唱过,每行都重套")
+    }
+
     // MARK: - 图层版歌词列表的几条硬约束(源码契约)
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -851,6 +879,16 @@ func runLyricsWindowTests() {
                     "图层列表(契约): 建表的排版、画字在后台按行并行算 —— 放回主线程,换歌那一下要卡两三百毫秒")
         expectEqual(sourceBytes(list, contain: "guard rowsCurrent else { return }"), true,
                     "图层列表(契约): 新歌词那张还在后台画时,不拿新下标去动旧的那张")
+        let karaoke = sourceBody("private func updateKaraoke(", in: list)
+        expectEqual(sourceHas(karaoke, "let repaints = restLedger.repaints(rows: rows.count, active: active) {")
+                        && sourceHas(karaoke, "for (i, pose) in repaints { rows[i].showRest(pose) }")
+                        && list.components(separatedBy: ".showRest(").count == 2
+                        && !sourceBytes(karaoke, contain: "force || sungState")
+                        && sourceHas(sourceBody("private func install(", in: list), "restLedger = LyricsLayerRestLedger()"), true,
+                    "图层列表(契约): 非当前行的定格按各行上一次的样子比,强制重排(拖完窗口)也不整张重套;换表时清账")
+        expectEqual(sourceHas(sourceBody("func showRest(_ pose: LyricsLayerRestPose)", in: row), "LyricsLayerTiming.Pose(lift: pose.lift, scale: 1, glow: 0)")
+                        && !sourceBytes(sourceBody("func showRest(_ pose: LyricsLayerRestPose)", in: row), contain: "style"), true,
+                    "图层列表(契约): showRest 只读 LyricsLayerRestPose 里的东西 —— 多读一样,那一样变了列表不会重套")
         expectEqual(sourceBytes(text, contain: "vImageBoxConvolve_Planar8"), true,
                     "图层列表(契约): 辉光在 CPU 上糊 —— 走 Core Image 要排 GPU 的队,整首歌并行也快不了")
         expectEqual(sourceBytes(text, contain: "bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue"), true,

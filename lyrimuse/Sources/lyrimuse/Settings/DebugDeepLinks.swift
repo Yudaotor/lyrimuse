@@ -58,6 +58,33 @@ enum DebugDeepLinks {
         }
     }
 
+    /// 窗口里的图层歌词列表(完整尺寸一份,迷你「多行」一份)。
+    private static func layerLists(in window: NSWindow) -> [LyricsLayerListView] {
+        var out: [LyricsLayerListView] = []
+        var stack = [window.contentView].compactMap { $0 }
+        while let v = stack.popLast() {
+            if let list = v as? LyricsLayerListView { out.append(list) } else { stack += v.subviews }
+        }
+        return out
+    }
+
+    /// `debug/lyrics-window-resize`:改外框尺寸(左上角不动),再对各图层列表补发拖完松手那一下。
+    private static func resizeLyricsWindow(width: Double?, height: Double?) {
+        guard let window = visibleLyricsWindow else {
+            logger.notice("debug lyrics window resize: no lyrics window")
+            return
+        }
+        var frame = window.frame
+        let size = CGSize(width: width.map { CGFloat($0) } ?? frame.width, height: height.map { CGFloat($0) } ?? frame.height)
+        frame.origin.y += frame.height - size.height
+        frame.size = size
+        if frame != window.frame { window.setFrame(frame, display: true) }
+        let lists = layerLists(in: window)
+        for list in lists { list.viewDidEndLiveResize() }
+        let repaints = lists.map { String($0.lastRestRepaints) }.joined(separator: ",")
+        logger.notice("debug lyrics window resize frame=\(NSStringFromRect(window.frame), privacy: .public) lists=\(lists.count, privacy: .public) restRepaints=\(repaints, privacy: .public)")
+    }
+
     /// `debug/lyrics-window-traffic-hover`:当作指针停在歌词窗口红绿灯附近 `point`(窗口坐标,左上原点;nil = 离开)。
     private static func trafficHover(at point: CGPoint?) {
         guard let window = visibleLyricsWindow else {
@@ -766,6 +793,8 @@ enum DebugDeepLinks {
         case let .lyricsWindowPreview(mini):
             UserDefaults.standard.set(mini, forKey: LyricsWindowPreviewStage.showsMiniStorageKey)
             logger.notice("debug lyrics window preview mini=\(mini, privacy: .public)")
+        case let .lyricsWindowResize(width, height):
+            resizeLyricsWindow(width: width, height: height)
         case let .rainbow(overlay, notch, menuBar):
             if let overlay { AppSettings.shared.overlayRainbow = overlay }
             if let notch { AppSettings.shared.notchLyricsColor = notch ? .rainbow : .accent }
@@ -1342,6 +1371,10 @@ enum DebugDeepLinks {
                 as [String: Any],
             "lyricsWindowChrome": LyricsWindowRemote.shared.chromeDebugState,
             "lyricsMiniPanel": LyricsMiniPanelDebug.state,
+            // 屏上那扇歌词窗口里的图层歌词列表:行数,定格重套了几行(最近一次、累计)。
+            "lyricsLayerLists": (visibleLyricsWindow.map(layerLists(in:)) ?? []).map {
+                ["rows": $0.rowCount, "lastRestRepaints": $0.lastRestRepaints, "totalRestRepaints": $0.totalRestRepaints]
+            },
             // 歌词窗口半透明背景读到的壁纸亮度(后台读,见 `DesktopWallpaperLuma`)。
             "wallpaperLuma": DesktopWallpaperLuma.shared.debugState,
             "discord": DiscordPresenceController.shared.debugState,

@@ -405,6 +405,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 设置页「歌词窗口」那一段的预览切到完整 / 迷你尺寸(`debug/lyrics-window-preview?size=full|mini`),跟点预览下面那个
         /// 切换写同一个偏好;下面的配置卡跟着换成那一套。
         case lyricsWindowPreview(mini: Bool)
+        /// 歌词窗口改成给的外框尺寸(点,左上角不动,没带的那一边不变),再对窗口里的图层歌词列表补发一次拖完松手
+        /// (`viewDidEndLiveResize`):`debug/lyrics-window-resize?width=900&height=640`;都不带 = 尺寸不动、只发松手。
+        /// 程序改尺寸不走 live resize。各列表定格重套了几行看 `debug/state` 的 `lyricsLayerLists`(07 章决策 231)。
+        case lyricsWindowResize(width: Double?, height: Double?)
         /// 触控栏「歌词颜色」那一档,跟设置页走同一个设置(`debug/touchbar-display?color=white|cover|custom|rainbow`)。
         case touchBarDisplay(color: TouchBarLyricsColorMode)
         /// 灵动岛「歌词颜色」那一档和自定义色,跟设置页走同一个设置(`debug/notch-lyrics-color?color=accent|custom|rainbow[&hex=RRGGBB]`)。
@@ -1694,6 +1698,17 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "mini": self = .debug(.lyricsWindowPreview(mini: true))
             default: return nil
             }
+        case ("debug", "/lyrics-window-resize"):
+            var size: [Double?] = []
+            for name in ["width", "height"] {
+                guard let raw = value(name) else {
+                    size.append(nil)
+                    continue
+                }
+                guard let v = Double(raw), v.isFinite, v > 0 else { return nil }
+                size.append(v)
+            }
+            self = .debug(.lyricsWindowResize(width: size[0], height: size[1]))
         case ("debug", "/rainbow"):
             let overlay = value("overlay").flatMap(Self.parseBool)
             let notch = value("notch").flatMap(Self.parseBool)
@@ -2886,6 +2901,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricsWindowPreview(mini):
                 components.path = "/lyrics-window-preview"
                 components.queryItems = [URLQueryItem(name: "size", value: mini ? "mini" : "full")]
+            case let .lyricsWindowResize(width, height):
+                components.path = "/lyrics-window-resize"
+                let items = [("width", width), ("height", height)].compactMap { name, v in
+                    v.map { URLQueryItem(name: name, value: String($0)) }
+                }
+                components.queryItems = items.isEmpty ? nil : items
             case let .rainbow(overlay, notch, menuBar):
                 components.path = "/rainbow"
                 var items: [URLQueryItem] = []

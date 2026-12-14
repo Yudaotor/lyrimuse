@@ -161,9 +161,13 @@ final class LyricsLayerListView: NSView {
     private var depthTargets: [Int: (opacity: Float, blur: CGFloat, hovered: Bool)] = [:]
     private var footerDepth: (opacity: Float, blur: CGFloat)?
     private var pendingRepositionWhileHidden = false
-    /// 此刻按时间轴走的行,和其余各行上一次画的「唱过没有」(nil = 当前行 / 还没画过)。
+    /// 此刻按时间轴走的行,和其余各行上一次定格成的样子(只重套变了的行)。
     private var activeRows = Set<Int>()
-    private var sungState: [Bool?] = []
+    private var restLedger = LyricsLayerRestLedger()
+    /// 定格重套了几行:最近一次 `updateKaraoke` 那一笔、累计(`debug/state` 的 `lyricsLayerLists`)。
+    private(set) var lastRestRepaints = 0
+    private(set) var totalRestRepaints = 0
+    var rowCount: Int { rows.count }
     /// 上一次排版时那一排「•••」是哪一段间奏:同一段才跟着别的行一起挪,新出现的只淡入。
     private var laidOutGap: Int?
     private var lastRebuild: CFTimeInterval = 0
@@ -449,7 +453,7 @@ final class LyricsLayerListView: NSView {
         hoveredLine = nil
         landedScroll = nil
         activeRows = []
-        sungState = []
+        restLedger = LyricsLayerRestLedger()
     }
 
     /// 外观、比例变了:建好的和正在画的都不算数,下一次 apply 整张重画(画好之前旧的那张原样留着)。
@@ -807,6 +811,7 @@ final class LyricsLayerListView: NSView {
 
     /// 当前行(滚动锚那一句,和跟它重叠着还在唱的行)按时间轴走;其余行定格全填色,唱过的字停在上浮的高度。
     /// 整行定格只认正在染色的那一句(`currentLineIndex`):滚动锚提前到下一句的空档里,下一句清晰但还没开始染色。
+    /// 定格按各行上一次的样子比,`force` 也不整张重套:只管当前行重装动画(07 章决策 231)。
     private func updateKaraoke(_ s: LyricsLayerList.Spec, previous: LyricsLayerList.Spec?, force: Bool) {
         let anchor = s.scrollLineIndex ?? s.currentLineIndex
         var active = Set<Int>()
@@ -814,15 +819,13 @@ final class LyricsLayerListView: NSView {
             if let anchor, rows.indices.contains(anchor) { active.insert(anchor) }
             for i in s.overlapping where rows.indices.contains(i) { active.insert(i) }
         }
-        if force || sungState.count != rows.count { sungState = Array(repeating: nil, count: rows.count) }
-        for (i, r) in rows.enumerated() where !active.contains(i) {
-            let raised = sung(i, s)
-            if force || activeRows.contains(i) || sungState[i] != raised {
-                r.showRest(raised: raised, style: s.style)
-                sungState[i] = raised
-            }
+        let lift = s.style.riseAmplitude
+        let repaints = restLedger.repaints(rows: rows.count, active: active) {
+            LyricsLayerRestPose(raised: sung($0, s), lift: lift)
         }
-        for i in active { sungState[i] = nil }
+        for (i, pose) in repaints { rows[i].showRest(pose) }
+        lastRestRepaints = repaints.count
+        totalRestRepaints += repaints.count
         let running = s.isPlaying && s.surfaceVisible
         let nowMs = nowProvider?() ?? 0
         let media = CACurrentMediaTime()

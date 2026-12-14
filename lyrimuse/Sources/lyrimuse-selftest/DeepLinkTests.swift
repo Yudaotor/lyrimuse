@@ -932,6 +932,14 @@ func runDeepLinkTests() {
                     "debug: 歌词窗口进 / 出全屏")
         expectEqual(link("lyrimuse://debug/lyrics-window-fullscreen?state=auto") == nil
                     && link("lyrimuse://debug/lyrics-window-fullscreen") == nil, true, "debug: 歌词窗口全屏认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/lyrics-window-resize?width=900&height=640.5"), link("lyrimuse://debug/lyrics-window-resize?width=720"),
+                     link("lyrimuse://debug/lyrics-window-resize")],
+                    [.debug(.lyricsWindowResize(width: 900, height: 640.5)), .debug(.lyricsWindowResize(width: 720, height: nil)),
+                     .debug(.lyricsWindowResize(width: nil, height: nil))],
+                    "debug: 歌词窗口改尺寸 + 补发松手,没带的那一边不变、都不带只发松手")
+        expectEqual(link("lyrimuse://debug/lyrics-window-resize?width=0") == nil && link("lyrimuse://debug/lyrics-window-resize?height=abc") == nil
+                        && link("lyrimuse://debug/lyrics-window-resize?width=inf") == nil, true,
+                    "debug: 歌词窗口改尺寸不认 0、负数、非数字")
         expectEqual([link("lyrimuse://debug/lyrics-window-preview?size=mini"), link("lyrimuse://debug/lyrics-window-preview?size=FULL")],
                     [.debug(.lyricsWindowPreview(mini: true)), .debug(.lyricsWindowPreview(mini: false))],
                     "debug: 设置页歌词窗口预览切迷你 / 完整尺寸")
@@ -2190,6 +2198,8 @@ func runDeepLinkTests() {
             .debug(.lyricsWindowKey(override: true)), .debug(.lyricsWindowKey(override: false)), .debug(.lyricsWindowKey(override: nil)),
             .debug(.lyricsWindowFullScreen(on: true)), .debug(.lyricsWindowFullScreen(on: false)),
             .debug(.lyricsWindowPreview(mini: true)), .debug(.lyricsWindowPreview(mini: false)),
+            .debug(.lyricsWindowResize(width: 900, height: 640.5)), .debug(.lyricsWindowResize(width: nil, height: 700)),
+            .debug(.lyricsWindowResize(width: nil, height: nil)),
             .debug(.touchBarDisplay(color: .rainbow)), .debug(.touchBarDisplay(color: .cover)),
             .debug(.notchLyricsColor(color: .custom, hex: "#FF8000FF")), .debug(.notchLyricsColor(color: .rainbow, hex: nil)),
             .debug(.notchLyricsColor(color: .accent, hex: "")),
