@@ -494,8 +494,6 @@
 "两耳都显示当前句" = "Ambos lados muestran la línea actual";
 "两首探测曲均无响应，该源目前可能不可用" = "Ninguna de las dos canciones de prueba respondió; puede que esta fuente no esté disponible ahora";
 "个人 API Key" = "API Key personal";
-"个人开发的第三方工具" = "Herramienta de terceros hecha por un particular";
-"个人开发的第三方工具，等页面加载完再下载" = "Herramienta de terceros hecha por un particular; espera a que la página termine de cargar antes de descargar";
 "个人是一串数字，群组以 -100 开头" = "Un número para una persona; los grupos empiezan por -100";
 "中" = "Mediano";
 "中国移动旗下的音乐平台" = "Servicio de música de China Mobile";
@@ -879,6 +877,7 @@
 "加签密钥（可选）" = "Secreto de firma (opcional)";
 "加粗" = "Negrita";
 "加载失败" = "No se pudo cargar";
+"加载完成后再下载" = "Espera a que termine de cargar antes de descargar";
 "加载时内存占用过高" = "La carga usó demasiada memoria";
 "加载更早的记录" = "Cargar anteriores";
 "加载超时" = "La carga tardó demasiado";
@@ -1244,6 +1243,7 @@
 "导入歌词文件夹…" = "Importar carpeta de letras…";
 "导入的文件" = "Archivo importado";
 "导入的歌词" = "Letra importada";
+"导出 JSON 或 CSV" = "Exporta JSON o CSV";
 "导出…" = "Exportar…";
 "导出失败，改为逐页读取" = "Error al exportar; se lee página por página";
 "导出失败：%@" = "Error al exportar: %@";
@@ -2870,6 +2870,7 @@
 "第 %@ 次收听" = "Reproducción n.º %@";
 "第 %@ 轮：换个写法再搜" = "Ronda %@: probando otras grafías";
 "第一行" = "Primera línea";
+"第三方网站，非 Last.fm 官方" = "Sitios de terceros, no oficiales de Last.fm";
 "第三方许可" = "Licencias de terceros";
 "第三行" = "Tercera línea";
 "第二行" = "Segunda línea";

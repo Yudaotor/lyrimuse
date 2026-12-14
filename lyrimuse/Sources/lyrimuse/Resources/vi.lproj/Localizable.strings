@@ -454,8 +454,6 @@
 "两耳都显示当前句" = "Cả hai tai hiện dòng hiện tại";
 "两首探测曲均无响应，该源目前可能不可用" = "Cả hai bài thử đều không có phản hồi, nguồn này có thể đang không khả dụng";
 "个人 API Key" = "API Key cá nhân";
-"个人开发的第三方工具" = "Công cụ bên thứ ba do cá nhân phát triển";
-"个人开发的第三方工具，等页面加载完再下载" = "Công cụ bên thứ ba do cá nhân phát triển; đợi trang tải xong rồi mới tải xuống";
 "个人是一串数字，群组以 -100 开头" = "Cá nhân là một dãy số, nhóm bắt đầu bằng -100";
 "中" = "Vừa";
 "中国移动旗下的音乐平台" = "Nền tảng nhạc của China Mobile";
@@ -816,6 +814,7 @@
 "加签密钥（可选）" = "Khóa ký (tùy chọn)";
 "加粗" = "Đậm";
 "加载失败" = "Không tải được";
+"加载完成后再下载" = "Đợi tải xong rồi mới tải xuống";
 "加载时内存占用过高" = "Tải dùng quá nhiều bộ nhớ";
 "加载更早的记录" = "Tải thêm";
 "加载超时" = "Tải mất quá nhiều thời gian";
@@ -1173,6 +1172,7 @@
 "导入歌词文件夹…" = "Nhập thư mục lời…";
 "导入的文件" = "Tệp đã nhập";
 "导入的歌词" = "Lời đã nhập";
+"导出 JSON 或 CSV" = "Xuất JSON hoặc CSV";
 "导出…" = "Xuất…";
 "导出失败，改为逐页读取" = "Xuất thất bại, đang đọc từng trang";
 "导出失败：%@" = "Xuất thất bại: %@";
@@ -2754,6 +2754,7 @@
 "第 %@ 次收听" = "Lượt phát thứ %@";
 "第 %@ 轮：换个写法再搜" = "Lượt %@: thử cách viết khác";
 "第一行" = "Dòng 1";
+"第三方网站，非 Last.fm 官方" = "Trang web bên thứ ba, không phải của Last.fm";
 "第三方许可" = "Giấy phép của bên thứ ba";
 "第三行" = "Dòng 3";
 "第二行" = "Dòng 2";

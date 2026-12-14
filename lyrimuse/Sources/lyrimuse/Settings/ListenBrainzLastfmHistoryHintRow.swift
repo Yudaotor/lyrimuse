@@ -98,8 +98,8 @@ struct ListenBrainzLastfmHistoryHintRow: View {
     }
 }
 
-/// 「从文件导入」那一行的「打开导出页…」和「建议」里的「导出…」:玻璃动作菜单,每家导出网站一项,下面一行说明。
-/// 两家都是个人做的第三方网页,说明里写明;lastfmstats.com 没加载完就能下载、得到的是不完整的文件,说明里提醒等它加载完。
+/// 「从文件导入」那一行的「打开导出页…」和「建议」里的「导出…」:玻璃动作菜单,顶上一行灰字说明两家都是第三方网站,
+/// 每家导出网站一项,下面一行只写这一家的特点;lastfmstats.com 没加载完就能下载、得到的是不完整的文件,说明里提醒等它加载完。
 /// ListenBrainz 上收听还很少时多一项 ListenBrainz 网站自己的导入器(`ListenBrainzWebImportStore.offered`),点了开始五步引导。
 /// 见 12 章决策 179、180。
 struct LastfmExportSiteMenu: View {
@@ -112,9 +112,9 @@ struct LastfmExportSiteMenu: View {
     }
 
     static func entries(webImport: Bool) -> [SettingsGlassMenuEntry] {
-        var out: [SettingsGlassMenuEntry] = []
-        for site in ListenBrainzLastfmHistoryHint.ExportSite.allCases {
-            if !out.isEmpty { out.append(.divider) }
+        var out: [SettingsGlassMenuEntry] = [.note(L10n.t("第三方网站，非 Last.fm 官方"))]
+        for (index, site) in ListenBrainzLastfmHistoryHint.ExportSite.allCases.enumerated() {
+            if index > 0 { out.append(.divider) }
             out.append(.action(site.name) { NSWorkspace.shared.open(site.url) })
             out.append(.note(note(site)))
         }
@@ -128,8 +128,8 @@ struct LastfmExportSiteMenu: View {
 
     static func note(_ site: ListenBrainzLastfmHistoryHint.ExportSite) -> String {
         switch site {
-        case .ghan: return L10n.t("个人开发的第三方工具")
-        case .lastfmstats: return L10n.t("个人开发的第三方工具，等页面加载完再下载")
+        case .ghan: return L10n.t("导出 JSON 或 CSV")
+        case .lastfmstats: return L10n.t("加载完成后再下载")
         }
     }
 }

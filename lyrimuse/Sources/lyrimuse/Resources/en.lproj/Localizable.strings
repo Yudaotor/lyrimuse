@@ -494,8 +494,6 @@
 "两耳都显示当前句" = "Both ears show the current line";
 "两首探测曲均无响应，该源目前可能不可用" = "Neither probe track got a response — this source may currently be unavailable";
 "个人 API Key" = "Personal API Key";
-"个人开发的第三方工具" = "Third-party tool made by an individual";
-"个人开发的第三方工具，等页面加载完再下载" = "Third-party tool made by an individual; wait for the page to finish loading before downloading";
 "个人是一串数字，群组以 -100 开头" = "A number for a person; groups start with -100";
 "中" = "Medium";
 "中国移动旗下的音乐平台" = "China Mobile’s music service";
@@ -879,6 +877,7 @@
 "加签密钥（可选）" = "Signing Secret (Optional)";
 "加粗" = "Bold";
 "加载失败" = "Couldn’t load";
+"加载完成后再下载" = "Wait for it to finish loading before downloading";
 "加载时内存占用过高" = "Loading used too much memory";
 "加载更早的记录" = "Load older";
 "加载超时" = "Loading took too long";
@@ -1244,6 +1243,7 @@
 "导入歌词文件夹…" = "Import Lyrics Folder…";
 "导入的文件" = "Imported file";
 "导入的歌词" = "Imported Lyrics";
+"导出 JSON 或 CSV" = "Exports JSON or CSV";
 "导出…" = "Export…";
 "导出失败，改为逐页读取" = "Export failed, reading page by page";
 "导出失败：%@" = "Export failed: %@";
@@ -2870,6 +2870,7 @@
 "第 %@ 次收听" = "Play #%@";
 "第 %@ 轮：换个写法再搜" = "Round %@: trying other spellings";
 "第一行" = "First Line";
+"第三方网站，非 Last.fm 官方" = "Third-party sites, not run by Last.fm";
 "第三方许可" = "Third-Party Licenses";
 "第三行" = "Third Line";
 "第二行" = "Second Line";

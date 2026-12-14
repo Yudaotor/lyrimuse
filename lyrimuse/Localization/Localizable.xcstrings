@@ -369580,204 +369580,204 @@
         }
       }
     },
-    "个人开发的第三方工具" : {
+    "导出 JSON 或 CSV" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drittanbieter-Tool einer Einzelperson"
+            "value" : "Exportiert JSON oder CSV"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Third-party tool made by an individual"
+            "value" : "Exports JSON or CSV"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herramienta de terceros hecha por un particular"
+            "value" : "Exporta JSON o CSV"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Outil tiers créé par un particulier"
+            "value" : "Export en JSON ou CSV"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "किसी व्यक्ति का बनाया थर्ड-पार्टी टूल"
+            "value" : "JSON या CSV में एक्सपोर्ट"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strumento di terze parti creato da un privato"
+            "value" : "Esporta in JSON o CSV"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "個人が開発したサードパーティ製ツール"
+            "value" : "JSONまたはCSVで書き出し"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "개인이 만든 서드파티 도구"
+            "value" : "JSON 또는 CSV로 내보내기"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ferramenta de terceiros feita por uma pessoa"
+            "value" : "Exporta em JSON ou CSV"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сторонний инструмент от частного разработчика"
+            "value" : "Экспорт в JSON или CSV"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เครื่องมือภายนอกที่บุคคลทั่วไปพัฒนา"
+            "value" : "ส่งออกเป็น JSON หรือ CSV"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir kişinin geliştirdiği üçüncü taraf araç"
+            "value" : "JSON veya CSV olarak dışa aktarır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сторонній інструмент від приватного розробника"
+            "value" : "Експорт у JSON або CSV"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Công cụ bên thứ ba do cá nhân phát triển"
+            "value" : "Xuất JSON hoặc CSV"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "个人开发的第三方工具"
+            "value" : "导出 JSON 或 CSV"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "個人開發的第三方工具"
+            "value" : "匯出 JSON 或 CSV"
           }
         }
       }
     },
-    "个人开发的第三方工具，等页面加载完再下载" : {
+    "加载完成后再下载" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drittanbieter-Tool einer Einzelperson; warte, bis die Seite fertig geladen ist, bevor du herunterlädst"
+            "value" : "Warte, bis alles geladen ist, bevor du herunterlädst"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Third-party tool made by an individual; wait for the page to finish loading before downloading"
+            "value" : "Wait for it to finish loading before downloading"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Herramienta de terceros hecha por un particular; espera a que la página termine de cargar antes de descargar"
+            "value" : "Espera a que termine de cargar antes de descargar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Outil tiers créé par un particulier ; attendez la fin du chargement de la page avant de télécharger"
+            "value" : "Attendez la fin du chargement avant de télécharger"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "किसी व्यक्ति का बनाया थर्ड-पार्टी टूल; डाउनलोड करने से पहले पेज के पूरी तरह लोड होने का इंतज़ार करें"
+            "value" : "पूरा लोड होने के बाद ही डाउनलोड करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strumento di terze parti creato da un privato; attendi che la pagina finisca di caricare prima di scaricare"
+            "value" : "Attendi che finisca di caricare prima di scaricare"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "個人が開発したサードパーティ製ツールです。ページの読み込みが終わってからダウンロードします"
+            "value" : "読み込みが終わってからダウンロードします"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "개인이 만든 서드파티 도구입니다. 페이지 로딩이 끝난 뒤 다운로드하세요"
+            "value" : "로딩이 끝난 뒤 다운로드하세요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ferramenta de terceiros feita por uma pessoa; espere a página terminar de carregar antes de baixar"
+            "value" : "Espere terminar de carregar antes de baixar"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сторонний инструмент от частного разработчика; дождитесь полной загрузки страницы, прежде чем скачивать"
+            "value" : "Дождитесь окончания загрузки, прежде чем скачивать"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เครื่องมือภายนอกที่บุคคลทั่วไปพัฒนา รอให้หน้าเว็บโหลดเสร็จก่อนจึงดาวน์โหลด"
+            "value" : "รอให้โหลดเสร็จก่อนจึงดาวน์โหลด"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir kişinin geliştirdiği üçüncü taraf araç; indirmeden önce sayfanın yüklenmesinin bitmesini bekleyin"
+            "value" : "İndirmeden önce yüklenmesinin bitmesini bekleyin"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сторонній інструмент від приватного розробника; дочекайтеся повного завантаження сторінки, перш ніж завантажувати файл"
+            "value" : "Дочекайтеся завершення завантаження, перш ніж завантажувати файл"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Công cụ bên thứ ba do cá nhân phát triển; đợi trang tải xong rồi mới tải xuống"
+            "value" : "Đợi tải xong rồi mới tải xuống"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "个人开发的第三方工具，等页面加载完再下载"
+            "value" : "加载完成后再下载"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "個人開發的第三方工具，等頁面載入完再下載"
+            "value" : "載入完成後再下載"
           }
         }
       }
@@ -372699,6 +372699,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近聆聽"
+          }
+        }
+      }
+    },
+    "第三方网站，非 Last.fm 官方" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Websites von Drittanbietern, nicht von Last.fm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Third-party sites, not run by Last.fm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitios de terceros, no oficiales de Last.fm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sites tiers, non affiliés à Last.fm"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "थर्ड-पार्टी साइटें, Last.fm की आधिकारिक नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siti di terze parti, non ufficiali di Last.fm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm公式ではないサードパーティのサイト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm 공식이 아닌 서드파티 사이트"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sites de terceiros, não oficiais do Last.fm"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторонние сайты, не связанные с Last.fm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เว็บไซต์ภายนอก ไม่ใช่ของ Last.fm อย่างเป็นทางการ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm’e ait olmayan üçüncü taraf siteler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторонні сайти, не пов’язані з Last.fm"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trang web bên thứ ba, không phải của Last.fm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第三方网站，非 Last.fm 官方"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第三方網站，非 Last.fm 官方"
           }
         }
       }
