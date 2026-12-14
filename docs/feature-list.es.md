@@ -792,8 +792,8 @@ Cuenta una reproducción al llegar al 50 %, 75 % o 90 %, o solo al terminar; 
 
 Sin Last.fm conectado, el historial de escucha se guarda primero en este Mac; tras conectarlo, haz clic en «Enviar pendientes» en «Scrobbles pendientes» de la página de Last.fm para subirlo. Los registros que quizá no llegaron mientras estaba conectado se comprueban con Last.fm y se reenvían automáticamente. Si la API de lectura de Last.fm no está disponible, no se pueden comprobar: aparecen en la página de Last.fm y solo se envían al hacer clic en «Enviar de todos modos», lo que puede crear duplicados. Last.fm solo acepta reproducciones de las dos últimas semanas aproximadamente. Con ListenBrainz pasa lo mismo: mientras el envío está en pausa o no hay token, las escuchas se guardan en el Mac y se pueden enviar después desde «Scrobbles pendientes» en la página de ListenBrainz.
 
-- Ajustes: Last.fm › Scrobbles pendientes
-- Ajustes: ListenBrainz › Scrobbles pendientes
+- Ajustes: Last.fm › Escuchas pendientes
+- Ajustes: ListenBrainz › Escuchas pendientes
 
 <a id="feature-listenbrainz"></a>
 
@@ -804,7 +804,7 @@ Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estad
 - Desactivada por omisión
 - Ajustes: ListenBrainz › Información de la cuenta
 - Ajustes: ListenBrainz › Enviar escuchas a ListenBrainz
-- Ajustes: ListenBrainz › Estadísticas › Scrobbles recientes
+- Ajustes: ListenBrainz › Estadísticas › Escuchas recientes
 - Ajustes: ListenBrainz › Estadísticas › Historial de escucha
 - Ajustes: ListenBrainz › Listas › Ranking
 - Ajustes: ListenBrainz › Huella › Huella de escucha
@@ -1545,11 +1545,11 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 389 en total. Esc
 
 - **Información de la cuenta**
 - **Enviar escuchas a ListenBrainz**
-- **Scrobbles pendientes**
+- **Escuchas pendientes**
 
 ### ListenBrainz › Estadísticas
 
-- **Scrobbles recientes**
+- **Escuchas recientes**
 - **Historial de escucha**: El progreso de la sincronización aparece en la cabecera de la página; haz clic derecho en la tarjeta de estadísticas para volver a cargarlo
 
 ### ListenBrainz › Listas
@@ -1580,7 +1580,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 389 en total. Esc
 
 - **Información de la cuenta**
 - **Hacer scrobble en Last.fm**
-- **Scrobbles pendientes**
+- **Escuchas pendientes**
 
 ### Last.fm › Estadísticas
 

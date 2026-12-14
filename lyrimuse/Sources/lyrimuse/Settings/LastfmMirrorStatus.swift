@@ -124,6 +124,11 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     /// 侧栏提示判积压用的待重发队列:有调试覆盖时是覆盖值,否则是引擎队列文件里读到的。
     @Published private(set) var retryQueue: [LastfmRetryQueue.Entry] = []
     private var fileRetryQueue: [LastfmRetryQueue.Entry] = []
+    /// 当前账号名下积压的待重发条数(`LastfmRetryQueue.backlog`:最早一条排了 30 分钟以上时是全部条数,否则 0)。侧栏提示
+    /// (`LastfmAccountAlertStore`)和页头 / 菜单栏底栏的状态(`destinationStatus` 的 `lastfmBacklog`)读这同一份。
+    var scrobbleBacklog: Int {
+        LastfmRetryQueue.backlog(retryQueue, user: lastfmDisplayName(config: ConfigStore.shared), now: Date())
+    }
     /// `debug/lastfm-retry` 盖上去的那一份;nil = 没盖。不落盘,App 重启即撤。
     private(set) var retryDebugOverride: [LastfmRetryQueue.Entry]?
 

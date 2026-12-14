@@ -804,7 +804,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化�
 - 預設關閉
 - 設定位置：ListenBrainz › 帳號資訊
 - 設定位置：ListenBrainz › 提交聆聽到 ListenBrainz
-- 設定位置：ListenBrainz › 統計 › 最近記錄
+- 設定位置：ListenBrainz › 統計 › 最近聆聽
 - 設定位置：ListenBrainz › 統計 › 聆聽歷史
 - 設定位置：ListenBrainz › 榜單 › 聆聽最多
 - 設定位置：ListenBrainz › 足跡 › 聆聽足跡
@@ -1549,7 +1549,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 
 ### ListenBrainz › 統計
 
-- **最近記錄**
+- **最近聆聽**
 - **聆聽歷史**：同步進度顯示在頁首，統計卡按右鍵可重新讀取
 
 ### ListenBrainz › 榜單

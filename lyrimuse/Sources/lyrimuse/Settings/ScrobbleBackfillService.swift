@@ -88,15 +88,21 @@ final class ScrobbleBackfillService: ObservableObject {
     }
     private var debugPendingCount: Int?
 
-    /// `debug/lastfm-backfill?state=pending&count=N`:待补清单当作 N 条测试曲(歌手 `Lyrimuse测试`),同时收掉造出来的补交进度,
+    /// `debug/lastfm-backfill?state=pending&count=N`:待补清单当作 N 条测试曲(歌手 `Lyrimuse测试`),同时收掉造出来的补交进度和结果,
     /// 同 `debug/listenbrainz-backfill` 一次只造一档;nil = 交还,重新空跑一次。
     func setDebugPending(count: Int?) {
-        debugPendingCount = count
         debugProgress = nil
+        debugLastRun = nil
         guard let count else {
+            debugPendingCount = nil
             refreshPending()
             return
         }
+        applyDebugPending(count)
+    }
+
+    private func applyDebugPending(_ count: Int) {
+        debugPendingCount = count
         let now = Int64(Date().timeIntervalSince1970)
         var out = Outcome()
         out.items = (0..<count).map { Item(uts: now - Int64($0 + 1) * 600, artist: "Lyrimuse测试", title: "Debug \($0 + 1)", album: nil, dur: 200) }
@@ -110,8 +116,15 @@ final class ScrobbleBackfillService: ObservableObject {
     }
     /// `pending` 换过几次。界面按它记住从这份清单派生出来的东西(排序、按天分组),不用每次 body 都比一遍整份清单。
     private(set) var pendingGeneration = 0
-    /// 真跑之后的结果,用来显示"已补 N 条"。
+    /// 真跑之后的结果,用来显示"已补交 N 次收听"。
     @Published private(set) var lastRun: Outcome?
+    /// `debug/lastfm-backfill?state=done|aborted` 盖着的上一次结果;nil = 照真的。
+    @Published private(set) var debugLastRun: Outcome?
+    /// 此刻页头小字要报的上一次结果和「没跑成」(盖着 `debug/lastfm-backfill?state=done|aborted` 时取那一份)。
+    var shownLastRun: (run: Outcome?, failed: Bool) {
+        if let debugLastRun { return (debugLastRun, false) }
+        return (lastRun, lastRunFailed)
+    }
     /// 真跑那次**根本没跑成**(子进程起不来/非零退出/输出解不出来)。
     ///
     /// 跟 `lastRun == nil` 分开表示,是因为那个值在"还没跑过"和"跑了但失败了"两种情形下
@@ -156,10 +169,25 @@ final class ScrobbleBackfillService: ObservableObject {
     /// `debug/lastfm-backfill?state=running|lookup`:页头待补交胶囊当作正在补交(5/12)/ 在查匹配条目(4/9,已有着落 3/12),
     /// 同 `debug/listenbrainz-backfill` 那两档;nil = 交还。只改 App 内存,不跑引擎。
     func setDebugProgress(lookingUp: Bool?) {
+        debugLastRun = nil
         debugProgress = lookingUp.map {
             $0 ? Progress(total: 12, done: 3, phase: ListenBrainzBackfillRunning.lookupPhase, lookupDone: 4, lookupTotal: 9)
                 : Progress(total: 12, done: 5)
         }
+    }
+
+    /// `debug/lastfm-backfill?state=done|aborted`:页头当作刚补交完(补上 12 次、一次不剩)/ 补交完一部分、有拒收、中途中断(还剩 5 次),
+    /// 同 `debug/listenbrainz-backfill` 那两档;同时收掉造出来的进度。只改 App 内存,不跑引擎;`state=auto` 一并交还。
+    func setDebugResult(aborted: Bool) {
+        debugProgress = nil
+        var run = Outcome()
+        run.accepted = 12
+        if aborted {
+            run.ignored = 2
+            run.abortedReason = "last.fm error 29"
+        }
+        debugLastRun = run
+        applyDebugPending(aborted ? 5 : 0)
     }
 
     /// 子命令 `backfill-lastfm` 写进度的文件(lyrimuse-engine/backfillcli.go 的 backfillProgressPath,两边必须一致),

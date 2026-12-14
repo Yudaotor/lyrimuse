@@ -12474,107 +12474,6 @@
         }
       }
     },
-    "%@ 条被 Last.fm 拒绝" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ von Last.fm abgelehnt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ rejected by Last.fm"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ rechazados por Last.fm"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rejetés par Last.fm : %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last.fm ने अस्वीकार किए : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rifiutati da Last.fm: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@件がLast.fmに拒否されました"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@개가 Last.fm에서 거부됨"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recusados pelo Last.fm: %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отклонено Last.fm: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last.fm ปฏิเสธ %@ รายการ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ skroplama Last.fm tarafından reddedildi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Відхилено Last.fm: %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ lượt bị Last.fm từ chối"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 条被 Last.fm 拒绝"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 筆被 Last.fm 拒絕"
-          }
-        }
-      }
-    },
     "%@ 次" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -45999,107 +45898,6 @@
         }
       }
     },
-    "已补 %@ 条" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nachgetragen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ backfilled"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ pendientes enviados"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rattrapés : %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "भेजे गए : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recuperati: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@件を後送信済み"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@개 추가 제출됨"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pendentes enviados: %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отправлено: %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ส่งย้อนหลังแล้ว %@ รายการ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ skroplama gönderildi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дослано: %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đã gửi bù %@ lượt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已补 %@ 条"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已補 %@ 筆"
-          }
-        }
-      }
-    },
     "已解锁 %@ 首" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -49699,55 +49497,55 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ausstehende Scrobbles"
+            "value" : "Nachzutragende Wiedergaben"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pending Scrobbles"
+            "value" : "Listens to Backfill"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrobbles pendientes"
+            "value" : "Escuchas pendientes"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrobbles en attente"
+            "value" : "Écoutes à rattraper"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "लंबित स्क्रॉबल"
+            "value" : "भेजने बाक़ी गाने"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrobble in sospeso"
+            "value" : "Ascolti da recuperare"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未送信のScrobble"
+            "value" : "後から送信する再生"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "보류 중인 스크로블"
+            "value" : "추가 전송할 재생"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrobbles pendentes"
+            "value" : "Audições pendentes"
           }
         },
         "ru" : {
@@ -49765,7 +49563,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bekleyen Skroplamalar"
+            "value" : "Sonradan Gönderilecek Dinlemeler"
           }
         },
         "uk" : {
@@ -73131,55 +72929,55 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Letzte Scrobbles nicht ladbar"
+            "value" : "Letzte Wiedergaben nicht ladbar"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn’t load recent scrobbles"
+            "value" : "Couldn’t load recent listens"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron cargar los scrobbles recientes"
+            "value" : "No se pudieron cargar las escuchas recientes"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de charger les scrobbles récents"
+            "value" : "Impossible de charger les écoutes récentes"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हाल के स्क्रॉबल लोड नहीं हो सके"
+            "value" : "हाल में सुने गए गाने लोड नहीं हो सके"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile caricare gli scrobble recenti"
+            "value" : "Impossibile caricare gli ascolti recenti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近のScrobbleを読み込めませんでした"
+            "value" : "最近の再生を読み込めませんでした"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "최근 스크로블을 불러올 수 없음"
+            "value" : "최근 재생을 불러올 수 없음"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível carregar os scrobbles recentes"
+            "value" : "Não foi possível carregar as audições recentes"
           }
         },
         "ru" : {
@@ -73191,13 +72989,13 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "โหลด Scrobble ล่าสุดไม่ได้"
+            "value" : "โหลดการฟังล่าสุดไม่ได้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Son skroplamalar yüklenemedi"
+            "value" : "Son dinlemeler yüklenemedi"
           }
         },
         "uk" : {
@@ -73209,7 +73007,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không thể tải Scrobble gần đây"
+            "value" : "Không thể tải lượt nghe gần đây"
           }
         },
         "zh-Hans" : {
@@ -94381,31 +94179,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch keine Scrobbles"
+            "value" : "Noch keine Wiedergaben"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No scrobbles yet"
+            "value" : "No listens yet"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aún no hay scrobbles"
+            "value" : "Aún no hay escuchas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun scrobble pour l’instant"
+            "value" : "Aucune écoute pour l’instant"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अभी कोई स्क्रॉबल नहीं"
+            "value" : "अभी तक कोई गाना नहीं सुना गया"
           }
         },
         "it" : {
@@ -94429,7 +94227,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum scrobble ainda"
+            "value" : "Nenhuma audição ainda"
           }
         },
         "ru" : {
@@ -94447,7 +94245,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Henüz skroplama yok"
+            "value" : "Henüz dinleme yok"
           }
         },
         "uk" : {
@@ -128928,107 +128726,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自由"
-          }
-        }
-      }
-    },
-    "补交未完成，请稍后重试" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nachtrag nicht abgeschlossen. Versuch es später erneut"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backfill didn’t finish. Try again later"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El envío de pendientes no terminó. Inténtalo más tarde"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rattrapage inachevé. Réessayez plus tard"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बाक़ी भेजना पूरा नहीं हुआ। बाद में फिर कोशिश करें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recupero non completato. Riprova più tardi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未送信分の送信が完了しませんでした。しばらくしてからもう一度お試しください"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "보완을 완료하지 못했습니다. 잠시 후 다시 시도하십시오"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O envio pendente não terminou. Tente de novo mais tarde"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Досылка не завершена. Повторите попытку позже"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ส่งย้อนหลังไม่เสร็จ โปรดลองอีกครั้งในภายหลัง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gönderim tamamlanmadı. Daha sonra yeniden deneyin"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Досилання не завершено. Повторіть спробу пізніше"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa gửi bù xong, hãy thử lại sau"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "补交未完成，请稍后重试"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "補交未完成，請稍後重試"
           }
         }
       }
@@ -372901,6 +372598,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新記錄"
+          }
+        }
+      }
+    },
+    "最近收听" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Wiedergaben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Listens"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuchas recientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écoutes récentes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाल में सुने गए"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolti recenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の再生"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 재생"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audições recentes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавние прослушивания"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การฟังล่าสุด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son Dinlemeler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавні прослуховування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lượt nghe gần đây"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近收听"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近聆聽"
           }
         }
       }

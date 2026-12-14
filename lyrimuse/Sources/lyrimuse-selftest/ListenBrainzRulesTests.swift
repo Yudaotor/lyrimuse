@@ -209,6 +209,23 @@ func runListenBrainzRulesTests() {
         }
     }
     expectEqual(backlogWithoutSwitch, [], "积压提示: 传积压的地方都一起传提交开关")
+    // Last.fm 待重发积压:页头胶囊、底栏同 ListenBrainz 那支变橙,判据同侧栏提示,Scrobble 关着不报。
+    let linkingTab = app("lyrimuse/AccountLinkingTab.swift")
+    expectEqual(sourceHas(sourceBody("func destinationStatus(for destination: AccountDestination", in: linkingTab),
+                          "if lastfmScrobbling, lastfmBacklog > 0 {\nreturn .warning(String(format: L10n.plural(\"Scrobble 发送失败，%@ 首待重发\", count: lastfmBacklog), \"\\(lastfmBacklog)\"))")
+                && sourceCount(linkingTab, "lastfmBacklog: mirrorStatus.scrobbleBacklog, lastfmScrobbling: features.lastfmMirrorScrobble") == 2
+                && sourceCount(panel, "lastfmBacklog: LastfmMirrorStatusWatcher.shared.scrobbleBacklog, lastfmScrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble") == 2
+                && sourceHas(panelSettings, "lastfmBacklog: LastfmMirrorStatusWatcher.shared.scrobbleBacklog, lastfmScrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble"), true,
+                "积压提示 Last.fm: 页头、侧栏行、菜单栏底栏都按同一份积压判,同 ListenBrainz")
+    var lastfmBacklogWithoutSwitch: [String] = []
+    if let walker = FileManager.default.enumerator(atPath: sources.appendingPathComponent("lyrimuse").path) {
+        for case let rel as String in walker where rel.hasSuffix(".swift") {
+            let text = app("lyrimuse/" + rel)
+            guard sourceBytes(text, contain: "lastfmBacklog:") else { continue }
+            if count(text, "lastfmBacklog:") != count(text, "lastfmScrobbling:") { lastfmBacklogWithoutSwitch.append(rel) }
+        }
+    }
+    expectEqual(lastfmBacklogWithoutSwitch, [], "积压提示 Last.fm: 传积压的地方都一起传 Scrobble 开关")
 
     // ---- 提交规则:暂停开关、短曲目、提交时机、写法(12 章决策 133) ----
     let lbKeys: [(swift: String, json: String)] = [("listenBrainzSubmit", "listenbrainz_submit"),

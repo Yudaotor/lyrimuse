@@ -390,7 +390,7 @@ func runListenBrainzStatsTests() {
         // 最近记录卡收起、翻页器输页码(同 Last.fm 那张)。
         let lbCard = sourceBody("private var recentCard: some View {", in: lbSection)
         expectEqual(sourceHas(lbSection, #"@AppStorage("np:listenBrainzRecentCollapsed") private var recentCollapsed = false"#)
-                    && sourceHas(lbCard, #"LastfmStatsSection.collapsibleHeader(icon: "clock", title: L10n.t("最近记录"),\#ncollapsed: $recentCollapsed, fixedTitle: true) {"#)
+                    && sourceHas(lbCard, #"LastfmStatsSection.collapsibleHeader(icon: "clock", title: L10n.t("最近收听"),\#ncollapsed: $recentCollapsed, fixedTitle: true) {"#)
                     && sourceHas(lbCard, "if !recentCollapsed {\nCardDivider()\nrecentContent\n}")
                     && sourceHas(lbSection, ".modifier(AppLinksOnScreen(stats: stats, surface: .recent, visible: windowVisible && !recentCollapsed))"), true,
                     "ListenBrainz 最近记录: 卡头点着收起,收起时不挂列表、不登记右键链接")
@@ -439,10 +439,17 @@ func runListenBrainzStatsTests() {
                     && sourceHas(service, "guard LastfmRequestGate.isTransportFailure(error) else { return nil } return gate.noteTransportFailure(now: Date())")
                     && sourceHas(service, #"logger.notice("listenbrainz unreachable (repeated"#), true,
                     "连不上(契约): 请求和下载没拿到回包都记进限速闸(取消不算),开始退避记一行日志,停着时报连不上")
-        // 最近记录一条都没有且读失败:卡里有「重试」,同 Last.fm 那张卡(12 章决策 157)。
+        // 最近记录一条都没有且读失败 / 还没取到:同 Last.fm 那张卡的失败行和空状态(12 章决策 157)。
         let recentContent = sourceBody("@ViewBuilder private var recentContent: some View {", in: lbSection)
-        expectEqual(sourceHas(recentContent, #"Text(L10n.t("未能获取最近记录")) Button(L10n.t("重试")) { stats.refreshBaseline(force: true) } .buttonStyle(.link)"#), true,
-                    "最近记录(契约): 空列表且读失败时说未能获取、旁边一颗重试")
+        expectEqual(sourceHas(recentContent, "} else if stats.baselineFailed {\nLastfmStatsSection.retryRow { stats.refreshBaseline(force: true) }")
+                    && sourceHas(recentContent, "} else {\nLastfmStatsSection.placeholderRow(L10n.t(\"暂无收听记录\"))\n}")
+                    && !sourceHas(recentContent, "Color.clear"), true,
+                    "最近记录(契约): 空列表且读失败时用 Last.fm 的「加载失败 · 重试」,没取到数时给占位,不留空白")
+        // 统计卡一个数都没取到:同 Last.fm 那张卡的「加载失败 · 重试」,不提最近记录。
+        let lbStatsCard = sourceBody("if stats.baselineFailed, stats.overview == nil, stats.rateLimitedUntil == nil, !stats.refreshing {", in: lbSection)
+        expectEqual(sourceHas(lbStatsCard, "CardDivider()\nLastfmStatsSection.retryRow { stats.refreshBaseline(force: true) }")
+                    && !sourceHas(lbSection, "L10n.t(\"未能获取最近记录\")"), true,
+                    "统计卡(契约): 取数失败用 Last.fm 的失败行,不说「未能获取最近记录」")
         // Spotify 记录两次:两颗按钮留哪一边,同 Last.fm 那条(12 章决策 129)。
         let monitor = code("lyrimuse/Settings/ListenBrainzServicesMonitor.swift")
         let hintRow = sourceBody("struct ListenBrainzServicesHintRow: View {", in: monitor)

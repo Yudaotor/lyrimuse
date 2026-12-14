@@ -792,8 +792,8 @@ Comptez une écoute à 50 %, 75 %, 90 % ou seulement à la fin ; décidez du
 
 Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur votre Mac ; une fois connecté, cliquez sur Rattraper sous « Scrobbles en attente » dans la page Last.fm. Une écoute qui n’a peut-être pas atteint Last.fm alors que le compte était connecté est vérifiée auprès de Last.fm et renvoyée automatiquement. Si l’API de lecture de Last.fm est indisponible, elles ne peuvent pas être vérifiées : elles apparaissent dans la page Last.fm et ne sont envoyées qu’en cliquant sur « Envoyer quand même », ce qui peut créer des doublons. Last.fm n’accepte que les écoutes des deux dernières semaines environ. Il en va de même pour ListenBrainz : tant que l’envoi est suspendu ou qu’aucun jeton n’est saisi, les écoutes restent sur votre Mac et peuvent être envoyées plus tard depuis « Scrobbles en attente » sur la page ListenBrainz.
 
-- Réglages : Last.fm › Scrobbles en attente
-- Réglages : ListenBrainz › Scrobbles en attente
+- Réglages : Last.fm › Écoutes à rattraper
+- Réglages : ListenBrainz › Écoutes à rattraper
 
 <a id="feature-listenbrainz"></a>
 
@@ -804,7 +804,7 @@ Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, 
 - Désactivée par défaut
 - Réglages : ListenBrainz › Infos du compte
 - Réglages : ListenBrainz › Envoyer les écoutes à ListenBrainz
-- Réglages : ListenBrainz › Statistiques › Scrobbles récents
+- Réglages : ListenBrainz › Statistiques › Écoutes récentes
 - Réglages : ListenBrainz › Statistiques › Historique d’écoute
 - Réglages : ListenBrainz › Classements › Les plus écoutés
 - Réglages : ListenBrainz › Empreinte › Empreinte d’écoute
@@ -1545,11 +1545,11 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 389 au 
 
 - **Infos du compte**
 - **Envoyer les écoutes à ListenBrainz**
-- **Scrobbles en attente**
+- **Écoutes à rattraper**
 
 ### ListenBrainz › Statistiques
 
-- **Scrobbles récents**
+- **Écoutes récentes**
 - **Historique d’écoute** : La progression de la synchronisation s’affiche en haut de la page ; faites un clic droit sur la carte des statistiques pour la recharger
 
 ### ListenBrainz › Classements
@@ -1580,7 +1580,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 389 au 
 
 - **Infos du compte**
 - **Scrobbler sur Last.fm**
-- **Scrobbles en attente**
+- **Écoutes à rattraper**
 
 ### Last.fm › Statistiques
 

@@ -84,7 +84,6 @@
 "%@ 条收听状态未知" = "%@ scrobbles with unknown status";
 "%@ 条收听状态未知#one" = "%@ scrobble with unknown status";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ with unknown status; they’ll be checked against Last.fm automatically";
-"%@ 条被 Last.fm 拒绝" = "%@ rejected by Last.fm";
 "%@ 次" = "×%@";
 "%@ 次已在 ListenBrainz 上" = "%@ already on ListenBrainz";
 "%@ 次已在 ListenBrainz 上#one" = "%@ already on ListenBrainz";
@@ -1486,7 +1485,6 @@
 "已自动停用：连续出错" = "Turned off automatically: repeated errors";
 "已自动跳过广告" = "Ad skipped automatically";
 "已自定义，按纯文本推送" = "Customized, sent as plain text";
-"已补 %@ 条" = "%@ backfilled";
 "已补交 %@ 次收听" = "%@ listens backfilled";
 "已补交 %@ 次收听#one" = "%@ listen backfilled";
 "已补全「%1$@」的歌词（%2$@ 分）" = "Filled in lyrics from “%1$@” (%2$@ pts)";
@@ -1630,7 +1628,7 @@
 "当天收听 %@ 次，以下为收听最多的歌曲#one" = "%@ play that day, most played below";
 "当天最后一次收听：%@" = "Last played that day: %@";
 "彩虹" = "Rainbow";
-"待补交的收听" = "Pending Scrobbles";
+"待补交的收听" = "Listens to Backfill";
 "循环播放" = "Repeat";
 "循环最多：《%1$@》— %2$@（%3$@ 次）" = "Most played: %1$@ — %2$@ (%3$@ plays)";
 "循环最多：《%1$@》— %2$@（%3$@ 次）#one" = "Most played: %1$@ — %2$@ (%3$@ play)";
@@ -2134,7 +2132,7 @@
 "暂无 Scrobble 记录" = "No scrobbles yet";
 "暂无同曲条目" = "No other entries for this song";
 "暂无待处理的建议" = "No Suggestions";
-"暂无收听记录" = "No scrobbles yet";
+"暂无收听记录" = "No listens yet";
 "暂无数据" = "No data yet";
 "暂无本机上传记录" = "No scrobbles from this Mac yet";
 "暂无歌词" = "No Lyrics Found";
@@ -2201,6 +2199,7 @@
 "最近一次评估" = "Latest evaluation";
 "最近完成" = "Recently Finished";
 "最近播放" = "Recently Played";
+"最近收听" = "Recent Listens";
 "最近记录" = "Recent Scrobbles";
 "最长 %@ 天" = "Longest: %@ days";
 "最长 %@ 天#one" = "Longest: %@ day";
@@ -2273,7 +2272,7 @@
 "未签名" = "Not Signed";
 "未能同步到 %@" = "Couldn’t sync to %@";
 "未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "Couldn’t check whether ListenBrainz is importing from Last.fm";
-"未能获取最近记录" = "Couldn’t load recent scrobbles";
+"未能获取最近记录" = "Couldn’t load recent listens";
 "未能获取歌手地区，稍后将自动重试" = "Couldn’t load artist regions, will retry automatically";
 "未能识别歌词内容" = "No lyrics recognized in the file";
 "未能跳过此广告" = "Couldn’t skip this ad";
@@ -3134,7 +3133,6 @@
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Backfill stopped — %@ listens left, continue later";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Backfill stopped — %@ listen left, continue later";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Backfill listens from the pause. Ones already on ListenBrainz are skipped";
-"补交未完成，请稍后重试" = "Backfill didn’t finish. Try again later";
 "补交本机记录" = "Backfill Local Listens";
 "补全曲目信息" = "Track info backfill";
 "西里尔字母、希腊字母、南亚与东南亚文字、阿拉伯字母" = "Cyrillic, Greek, South & Southeast Asian and Arabic scripts";

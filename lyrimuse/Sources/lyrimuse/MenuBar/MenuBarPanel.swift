@@ -929,7 +929,8 @@ private struct MenuBarPanelView: View {
                 lastfmConnect: .shared,
                 // 取观察器此刻发布的值、不订阅:这张面板活不过一次开合,读一次当下的状态正好。不直接读
                 // LastfmMirrorStatus.current:主线程上不 stat 状态文件(14 章决策 194)。
-                mirrorInfo: LastfmMirrorStatusWatcher.shared.info)
+                mirrorInfo: LastfmMirrorStatusWatcher.shared.info,
+                lastfmBacklog: LastfmMirrorStatusWatcher.shared.scrobbleBacklog, lastfmScrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble)
             discordStatus = destinationStatus(for: .discord, config: .shared, lastfmConnect: .shared, mirrorInfo: nil)
             listenBrainzStatus = destinationStatus(for: .listenBrainz, config: .shared, lastfmConnect: .shared, mirrorInfo: nil,
                                                    lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,
@@ -2151,7 +2152,8 @@ private struct MenuBarPanelView: View {
         // Last.fm 那一项只在连着时能加,判据同底栏;这一份不走主面板的 onAppear,自己取一次。
         .onAppear {
             lastfmStatus = destinationStatus(for: .lastfm, config: .shared, lastfmConnect: .shared,
-                                             mirrorInfo: LastfmMirrorStatusWatcher.shared.info)
+                                             mirrorInfo: LastfmMirrorStatusWatcher.shared.info,
+                                             lastfmBacklog: LastfmMirrorStatusWatcher.shared.scrobbleBacklog, lastfmScrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble)
             discordStatus = destinationStatus(for: .discord, config: .shared, lastfmConnect: .shared, mirrorInfo: nil)
             listenBrainzStatus = destinationStatus(for: .listenBrainz, config: .shared, lastfmConnect: .shared, mirrorInfo: nil,
                                                    lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,

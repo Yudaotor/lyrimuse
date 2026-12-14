@@ -87,8 +87,7 @@ final class LastfmAccountAlertStore: ObservableObject {
             ownKeyNeedsRelogin: info?.ownKeyNeedsRelogin == true,
             builtinKeyRejected: info?.builtinKeyRejected == true,
             scrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble,
-            scrobbleBacklog: LastfmRetryQueue.backlog(LastfmMirrorStatusWatcher.shared.retryQueue,
-                                                      user: lastfmDisplayName(config: config), now: Date()),
+            scrobbleBacklog: LastfmMirrorStatusWatcher.shared.scrobbleBacklog,
             readsBlocked: LastfmStatsService.shared.keyRejected,
             listenSync: ListenSyncService.listenBrainzToLastfm.autoState(lastfmReadsBlocked: false).problem)
         if next != alert { alert = next }

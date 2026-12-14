@@ -84,7 +84,6 @@
 "%@ 条收听状态未知" = "%@ Scrobbles mit unbekanntem Status";
 "%@ 条收听状态未知#one" = "%@ Scrobble mit unbekanntem Status";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ mit unbekanntem Status; sie werden automatisch mit Last.fm abgeglichen";
-"%@ 条被 Last.fm 拒绝" = "%@ von Last.fm abgelehnt";
 "%@ 次" = "×%@";
 "%@ 次已在 ListenBrainz 上" = "%@ bereits auf ListenBrainz";
 "%@ 次已在 ListenBrainz 上#one" = "%@ bereits auf ListenBrainz";
@@ -1486,7 +1485,6 @@
 "已自动停用：连续出错" = "Automatisch ausgeschaltet: wiederholte Fehler";
 "已自动跳过广告" = "Werbung automatisch übersprungen";
 "已自定义，按纯文本推送" = "Angepasst, als reiner Text gesendet";
-"已补 %@ 条" = "%@ nachgetragen";
 "已补交 %@ 次收听" = "%@ Wiedergaben nachgetragen";
 "已补交 %@ 次收听#one" = "%@ Wiedergabe nachgetragen";
 "已补全「%1$@」的歌词（%2$@ 分）" = "Liedtext von „%1$@“ ergänzt (%2$@ Pkt.)";
@@ -1630,7 +1628,7 @@
 "当天收听 %@ 次，以下为收听最多的歌曲#one" = "%@ Wiedergabe an diesem Tag, meistgespielte unten";
 "当天最后一次收听：%@" = "Zuletzt gehört an diesem Tag: %@";
 "彩虹" = "Regenbogen";
-"待补交的收听" = "Ausstehende Scrobbles";
+"待补交的收听" = "Nachzutragende Wiedergaben";
 "循环播放" = "Wiederholen";
 "循环最多：《%1$@》— %2$@（%3$@ 次）" = "Meistgespielt: %1$@ – %2$@ (%3$@ Wiedergaben)";
 "循环最多：《%1$@》— %2$@（%3$@ 次）#one" = "Meistgespielt: %1$@ – %2$@ (%3$@ Wiedergabe)";
@@ -2134,7 +2132,7 @@
 "暂无 Scrobble 记录" = "Noch keine Scrobbles";
 "暂无同曲条目" = "Keine weiteren Einträge für diesen Titel";
 "暂无待处理的建议" = "Keine Vorschläge";
-"暂无收听记录" = "Noch keine Scrobbles";
+"暂无收听记录" = "Noch keine Wiedergaben";
 "暂无数据" = "Noch keine Daten";
 "暂无本机上传记录" = "Noch keine Scrobbles von diesem Mac";
 "暂无歌词" = "Kein Liedtext gefunden";
@@ -2201,6 +2199,7 @@
 "最近一次评估" = "Letzte Bewertung";
 "最近完成" = "Zuletzt abgeschlossen";
 "最近播放" = "Zuletzt gespielt";
+"最近收听" = "Letzte Wiedergaben";
 "最近记录" = "Letzte Scrobbles";
 "最长 %@ 天" = "Längste: %@ Tage";
 "最长 %@ 天#one" = "Längste: %@ Tag";
@@ -2273,7 +2272,7 @@
 "未签名" = "Nicht signiert";
 "未能同步到 %@" = "Synchronisierung mit %@ fehlgeschlagen";
 "未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "Es konnte nicht geprüft werden, ob ListenBrainz aus Last.fm importiert";
-"未能获取最近记录" = "Letzte Scrobbles nicht ladbar";
+"未能获取最近记录" = "Letzte Wiedergaben nicht ladbar";
 "未能获取歌手地区，稍后将自动重试" = "Herkunft der Künstler nicht ladbar, wird automatisch erneut versucht";
 "未能识别歌词内容" = "In der Datei wurde kein Liedtext erkannt";
 "未能跳过此广告" = "Diese Werbung konnte nicht übersprungen werden";
@@ -3134,7 +3133,6 @@
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Nachtragen unterbrochen – %@ Wiedergaben übrig, später fortsetzbar";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Nachtragen unterbrochen – %@ Wiedergabe übrig, später fortsetzbar";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Wiedergaben aus der Pause nachtragen; bereits auf ListenBrainz vorhandene werden übersprungen";
-"补交未完成，请稍后重试" = "Nachtrag nicht abgeschlossen. Versuch es später erneut";
 "补交本机记录" = "Lokale Wiedergaben nachtragen";
 "补全曲目信息" = "Titelinfos ergänzen";
 "西里尔字母、希腊字母、南亚与东南亚文字、阿拉伯字母" = "Kyrillische, griechische, süd- und südostasiatische und arabische Schriften";

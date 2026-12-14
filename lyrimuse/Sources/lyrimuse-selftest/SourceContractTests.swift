@@ -6739,6 +6739,20 @@ func runSourceContractIdentityTests() {
                         && sourceHas(sourceBody("private func backfillRunResultText()", in: tab), "L10n.t(\"已能与 Last.fm 核对，其余 %@ 条将自动核对\")")
                         && sourceHas(svc, "leftToCheck = try c.decodeIfPresent(Int.self, forKey: .leftToCheck) ?? 0"), true,
                         "补提交反馈: 「仍然补交」途中读接口恢复,结果那句说剩下的留给自动核对")
+            // 结果那句的说法和次序同 ListenBrainz(按次收听、分单复数,中断时报还剩几次);done / aborted 预览盖在结果上。
+            let resultText = sourceBody("private func backfillRunResultText()", in: tab)
+            expectEqual(["let shown = backfill.shownLastRun",
+                         "if shown.failed { return L10n.t(\"无法完成补交\") }",
+                         "L10n.plural(\"已补交 %@ 次收听\", count: last.accepted)",
+                         "L10n.plural(\"%@ 次被 Last.fm 拒收\", count: last.ignored)",
+                         "L10n.plural(\"%@ 次收听待补交\", count: left)"].allSatisfy { sourceHas(resultText, $0) }
+                        && !sourceHas(resultText, "条被 Last.fm 拒绝") && !sourceHas(resultText, "已补 %@ 条"), true,
+                        "补提交反馈: 结果那句同 ListenBrainz 的说法(已补交 N 次收听 / N 次被拒收 / 中断时还剩 N 次)")
+            expectEqual(sourceHas(sourceBody("func setDebugResult(aborted: Bool)", in: svc), "debugLastRun = run\napplyDebugPending(aborted ? 5 : 0)")
+                        && sourceHas(sourceBody("func setDebugPending(count: Int?)", in: svc), "debugLastRun = nil")
+                        && sourceHas(sourceBody("func setDebugProgress(lookingUp: Bool?)", in: svc), "debugLastRun = nil")
+                        && sourceHas(svc, "if let debugLastRun { return (debugLastRun, false) }"), true,
+                        "补提交反馈: debug/lastfm-backfill?state=done|aborted 盖结果、一次只造一档、state=auto 交还")
         }
     }
 

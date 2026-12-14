@@ -68,7 +68,9 @@ func runListenBrainzLastfmHistoryHintTests(tab: String, syncRow: String, app: (S
                 "导出网站下拉: 每家一项加一行说明(第三方个人工具;lastfmstats 等加载完再下载),项之间分隔线")
     let section = app("lyrimuse/ListenBrainzStatsSection.swift")
     expectEqual(sourceHas(sourceBody("@ViewBuilder private var recentContent: some View", in: section),
-                          "Text(L10n.t(\"暂无收听记录\"))\nif let hint = lastfmHistory.hint(ignoringDismissed: true) {\nButton(L10n.t(\"导入 Last.fm 上的收听\")) { ListenBrainzLastfmHistoryStore.reveal(hint) }"), true,
+                          "} else if stats.recentUpdatedAt != nil, let hint = lastfmHistory.hint(ignoringDismissed: true) {")
+                && sourceHas(sourceBody("@ViewBuilder private var recentContent: some View", in: section),
+                             "Text(L10n.t(\"暂无收听记录\"))\nButton(L10n.t(\"导入 Last.fm 上的收听\")) { ListenBrainzLastfmHistoryStore.reveal(hint) }"), true,
                 "空状态: 最近记录空着时的入口复用同一判据(不看隐藏过)")
     let service = app("lyrimuse/Settings/ListenImportService.swift")
     expectEqual(sourceHas(service, "previewFailed = (out == nil)\nListenBrainzLastfmHistoryStore.shared.noteImport(state)")

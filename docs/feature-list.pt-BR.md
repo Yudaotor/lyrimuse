@@ -792,8 +792,8 @@ Conte uma reprodução aos 50%, 75%, 90% ou só no fim; decida o que fazer com m
 
 As reproduções feitas enquanto o Last.fm não está conectado ficam registradas no seu Mac; depois de conectar, clique em “Enviar pendentes” em “Scrobbles pendentes” na página do Last.fm. Uma reprodução que talvez não tenha chegado ao Last.fm enquanto conectado é conferida com o Last.fm e reenviada automaticamente. Quando a API de leitura do Last.fm não está disponível, elas não podem ser conferidas: aparecem na página do Last.fm e só são enviadas ao clicar em “Enviar mesmo assim”, o que pode gerar duplicados. O Last.fm só aceita reproduções das últimas duas semanas, aproximadamente. O mesmo vale para o ListenBrainz: enquanto o envio está pausado ou sem token, as reproduções ficam no seu Mac e podem ser enviadas depois em “Scrobbles pendentes” na página do ListenBrainz.
 
-- Ajustes: Last.fm › Scrobbles pendentes
-- Ajustes: ListenBrainz › Scrobbles pendentes
+- Ajustes: Last.fm › Audições pendentes
+- Ajustes: ListenBrainz › Audições pendentes
 
 <a id="feature-listenbrainz"></a>
 
@@ -804,7 +804,7 @@ Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma lei
 - Desativado por padrão
 - Ajustes: ListenBrainz › Dados da conta
 - Ajustes: ListenBrainz › Enviar audições ao ListenBrainz
-- Ajustes: ListenBrainz › Estatísticas › Scrobbles recentes
+- Ajustes: ListenBrainz › Estatísticas › Audições recentes
 - Ajustes: ListenBrainz › Estatísticas › Histórico de reproduções
 - Ajustes: ListenBrainz › Paradas › Mais ouvidas
 - Ajustes: ListenBrainz › Pegada › Pegada de audição
@@ -1545,11 +1545,11 @@ Todos os ajustes da janela Ajustes, por local: 389 no total. Digite um nome no c
 
 - **Dados da conta**
 - **Enviar audições ao ListenBrainz**
-- **Scrobbles pendentes**
+- **Audições pendentes**
 
 ### ListenBrainz › Estatísticas
 
-- **Scrobbles recentes**
+- **Audições recentes**
 - **Histórico de reproduções**: O progresso da sincronização aparece no cabeçalho da página; clique com o botão direito no cartão de estatísticas para recarregar
 
 ### ListenBrainz › Paradas
@@ -1580,7 +1580,7 @@ Todos os ajustes da janela Ajustes, por local: 389 no total. Digite um nome no c
 
 - **Dados da conta**
 - **Scrobble no Last.fm**
-- **Scrobbles pendentes**
+- **Audições pendentes**
 
 ### Last.fm › Estatísticas
 

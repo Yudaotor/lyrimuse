@@ -2874,7 +2874,7 @@
         "ListenBrainz",
         "统计"
       ],
-      "title" : "最近记录"
+      "title" : "最近收听"
     },
     {
       "dest" : "account:listenBrainz",

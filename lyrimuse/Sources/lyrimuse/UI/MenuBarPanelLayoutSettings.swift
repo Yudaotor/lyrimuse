@@ -56,7 +56,8 @@ struct MenuBarPanelLayoutRows: View {
         .padding(.top, 2)
         .onAppear {
             lastfmStatus = destinationStatus(for: .lastfm, config: .shared, lastfmConnect: .shared,
-                                             mirrorInfo: LastfmMirrorStatusWatcher.shared.info)
+                                             mirrorInfo: LastfmMirrorStatusWatcher.shared.info,
+                                             lastfmBacklog: LastfmMirrorStatusWatcher.shared.scrobbleBacklog, lastfmScrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble)
             discordStatus = destinationStatus(for: .discord, config: .shared, lastfmConnect: .shared, mirrorInfo: nil)
             listenBrainzStatus = destinationStatus(for: .listenBrainz, config: .shared, lastfmConnect: .shared, mirrorInfo: nil,
                                                    lbInfo: ListenBrainzSubmitStatusWatcher.shared.info,

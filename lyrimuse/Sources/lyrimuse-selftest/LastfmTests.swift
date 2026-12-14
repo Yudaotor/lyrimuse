@@ -3782,7 +3782,9 @@ func runLastfmTests() {
         let store = sourceBody("final class LastfmAccountAlertStore: ObservableObject {", in: suggestions)
         expectEqual(sourceHas(store, "readsBlocked: LastfmStatsService.shared.keyRejected,")
                     && sourceHas(store, "scrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble,")
-                    && sourceHas(store, "scrobbleBacklog: LastfmRetryQueue.backlog(LastfmMirrorStatusWatcher.shared.retryQueue,")
+                    && sourceHas(store, "scrobbleBacklog: LastfmMirrorStatusWatcher.shared.scrobbleBacklog,")
+                    && sourceHas(sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift"),
+                                 "var scrobbleBacklog: Int {\nLastfmRetryQueue.backlog(retryQueue, user: lastfmDisplayName(config: ConfigStore.shared), now: Date())")
                     && sourceHas(store, "watcher.$retryQueue.map")
                     && sourceHas(store, "stats.$engineReadBlock.map") && sourceHas(store, "stats.$keyRejectedByRequest.map")
                     && sourceHas(store, "Timer.publish(every: 60"), true,

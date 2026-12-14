@@ -792,8 +792,8 @@ Count a play at 50%, 75%, 90% or only at the end; decide on tracks under 30 seco
 
 Plays made while Last.fm is not connected are recorded on your Mac; once connected, click Backfill under Pending Scrobbles on the Last.fm page. A play that may not have reached Last.fm while connected is checked against Last.fm and resent automatically. When Last.fm’s read access is unavailable they can’t be checked: they are listed on the Last.fm page and sent only when you click Backfill Anyway, which may create duplicates. Last.fm only accepts plays from about the last two weeks. The same goes for ListenBrainz: while submitting is paused or no token is set, listens are kept on your Mac and can be sent later from Pending Scrobbles on the ListenBrainz page.
 
-- Settings: Last.fm › Pending Scrobbles
-- Settings: ListenBrainz › Pending Scrobbles
+- Settings: Last.fm › Listens to Backfill
+- Settings: ListenBrainz › Listens to Backfill
 
 <a id="feature-listenbrainz"></a>
 
@@ -804,7 +804,7 @@ Each play goes to Last.fm and ListenBrainz from the same reading, so the two agr
 - Off by default
 - Settings: ListenBrainz › Account Info
 - Settings: ListenBrainz › Submit Listens to ListenBrainz
-- Settings: ListenBrainz › Stats › Recent Scrobbles
+- Settings: ListenBrainz › Stats › Recent Listens
 - Settings: ListenBrainz › Stats › Listening History
 - Settings: ListenBrainz › Charts › Most Played
 - Settings: ListenBrainz › Footprint › Listening Footprint
@@ -1545,11 +1545,11 @@ Every setting in the Settings window, by where it lives: 389 in all. Type a name
 
 - **Account Info**
 - **Submit Listens to ListenBrainz**
-- **Pending Scrobbles**
+- **Listens to Backfill**
 
 ### ListenBrainz › Stats
 
-- **Recent Scrobbles**
+- **Recent Listens**
 - **Listening History**: Sync progress shows in the page header; right-click the stats card to reload it
 
 ### ListenBrainz › Charts
@@ -1580,7 +1580,7 @@ Every setting in the Settings window, by where it lives: 389 in all. Type a name
 
 - **Account Info**
 - **Scrobble to Last.fm**
-- **Pending Scrobbles**
+- **Listens to Backfill**
 
 ### Last.fm › Stats
 

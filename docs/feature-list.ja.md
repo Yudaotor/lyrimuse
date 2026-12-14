@@ -792,8 +792,8 @@ Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を�
 
 Last.fmに接続していない間、再生履歴はまずこのMacに保存されます。接続後、Last.fmページの「未送信のScrobble」で「後から送信」をクリックするとアップロードできます。接続中に送信できなかった可能性のある記録は、自動的にLast.fmと照合して送信し直します。Last.fmの読み取りAPIが使えないときは照合できないため、これらの記録はLast.fmページに表示され、「それでも送信」をクリックしたときだけ送信します（記録が重複することがあります）。Last.fmが受け付けるのは約2週間以内の再生履歴のみです。ListenBrainzでも、送信を一時停止している間やトークンが未設定の間の再生はこのMacに記録され、ListenBrainzページの「未送信のScrobble」から送信できます。
 
-- 設定の場所：Last.fm › 未送信のScrobble
-- 設定の場所：ListenBrainz › 未送信のScrobble
+- 設定の場所：Last.fm › 後から送信する再生
+- 設定の場所：ListenBrainz › 後から送信する再生
 
 <a id="feature-listenbrainz"></a>
 
@@ -804,7 +804,7 @@ Last.fmに接続していない間、再生履歴はまずこのMacに保存さ�
 - 初期設定でオフ
 - 設定の場所：ListenBrainz › アカウント情報
 - 設定の場所：ListenBrainz › ListenBrainzに再生を送信
-- 設定の場所：ListenBrainz › 統計 › 最近のScrobble
+- 設定の場所：ListenBrainz › 統計 › 最近の再生
 - 設定の場所：ListenBrainz › 統計 › 再生履歴
 - 設定の場所：ListenBrainz › ランキング › 最も多く再生
 - 設定の場所：ListenBrainz › 足跡 › リスニングの足跡
@@ -1545,11 +1545,11 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 
 - **アカウント情報**
 - **ListenBrainzに再生を送信**
-- **未送信のScrobble**
+- **後から送信する再生**
 
 ### ListenBrainz › 統計
 
-- **最近のScrobble**
+- **最近の再生**
 - **再生履歴**：同期の進行状況はページ上部に表示されます。統計カードを右クリックすると読み込み直せます
 
 ### ListenBrainz › ランキング
@@ -1580,7 +1580,7 @@ GitHub または Cloudflare 上のミラーからアップデートを取得で�
 
 - **アカウント情報**
 - **Last.fmにScrobble**
-- **未送信のScrobble**
+- **後から送信する再生**
 
 ### Last.fm › 統計
 

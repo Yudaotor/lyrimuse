@@ -84,7 +84,6 @@
 "%@ 条收听状态未知" = "%@ scrobble con stato sconosciuto";
 "%@ 条收听状态未知#one" = "%@ scrobble con stato sconosciuto";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ con stato sconosciuto; verranno verificati automaticamente con Last.fm";
-"%@ 条被 Last.fm 拒绝" = "Rifiutati da Last.fm: %@";
 "%@ 次" = "×%@";
 "%@ 次已在 ListenBrainz 上" = "%@ già su ListenBrainz";
 "%@ 次已在 ListenBrainz 上#one" = "%@ già su ListenBrainz";
@@ -1486,7 +1485,6 @@
 "已自动停用：连续出错" = "Disattivato automaticamente: errori ripetuti";
 "已自动跳过广告" = "Pubblicità saltata automaticamente";
 "已自定义，按纯文本推送" = "Personalizzato, inviato come testo semplice";
-"已补 %@ 条" = "Recuperati: %@";
 "已补交 %@ 次收听" = "%@ ascolti recuperati";
 "已补交 %@ 次收听#one" = "%@ ascolto recuperato";
 "已补全「%1$@」的歌词（%2$@ 分）" = "Testo completato da “%1$@” (%2$@ punti)";
@@ -1630,7 +1628,7 @@
 "当天收听 %@ 次，以下为收听最多的歌曲#one" = "%@ ascolto quel giorno, sotto i più ascoltati";
 "当天最后一次收听：%@" = "Ultimo ascolto quel giorno: %@";
 "彩虹" = "Arcobaleno";
-"待补交的收听" = "Scrobble in sospeso";
+"待补交的收听" = "Ascolti da recuperare";
 "循环播放" = "Ripeti";
 "循环最多：《%1$@》— %2$@（%3$@ 次）" = "Più ascoltato: %1$@ — %2$@ (%3$@ ascolti)";
 "循环最多：《%1$@》— %2$@（%3$@ 次）#one" = "Più ascoltato: %1$@ — %2$@ (%3$@ ascolto)";
@@ -2201,6 +2199,7 @@
 "最近一次评估" = "Ultima valutazione";
 "最近完成" = "Completati di recente";
 "最近播放" = "Riprodotte di recente";
+"最近收听" = "Ascolti recenti";
 "最近记录" = "Scrobble recenti";
 "最长 %@ 天" = "Più lunga: %@ giorni";
 "最长 %@ 天#one" = "Più lunga: %@ giorno";
@@ -2273,7 +2272,7 @@
 "未签名" = "Non firmato";
 "未能同步到 %@" = "Impossibile sincronizzare con %@";
 "未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "Impossibile verificare se ListenBrainz importa da Last.fm";
-"未能获取最近记录" = "Impossibile caricare gli scrobble recenti";
+"未能获取最近记录" = "Impossibile caricare gli ascolti recenti";
 "未能获取歌手地区，稍后将自动重试" = "Impossibile caricare la provenienza degli artisti, nuovo tentativo automatico a breve";
 "未能识别歌词内容" = "Nessun testo riconosciuto nel file";
 "未能跳过此广告" = "Impossibile saltare questa pubblicità";
@@ -3134,7 +3133,6 @@
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Recupero interrotto: restano %@ ascolti, puoi continuare più tardi";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Recupero interrotto: resta %@ ascolto, puoi continuare più tardi";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Recupera gli ascolti della pausa; quelli già su ListenBrainz vengono saltati";
-"补交未完成，请稍后重试" = "Recupero non completato. Riprova più tardi";
 "补交本机记录" = "Recupera ascolti locali";
 "补全曲目信息" = "Completamento info brano";
 "西里尔字母、希腊字母、南亚与东南亚文字、阿拉伯字母" = "Alfabeti cirillico, greco, arabo e dell’Asia meridionale e sud-orientale";

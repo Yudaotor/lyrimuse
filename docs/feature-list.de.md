@@ -792,8 +792,8 @@ Zähle eine Wiedergabe bei 50 %, 75 %, 90 % oder erst am Ende; entscheide über 
 
 Wiedergaben, während Last.fm nicht verbunden ist, werden auf deinem Mac gespeichert; klicke nach dem Verbinden auf der Last.fm-Seite unter „Ausstehende Scrobbles“ auf „Nachtragen“. Eine Wiedergabe, die Last.fm bei bestehender Verbindung womöglich nicht erreicht hat, wird mit Last.fm abgeglichen und automatisch erneut gesendet. Ist die Lese-API von Last.fm nicht verfügbar, lassen sie sich nicht abgleichen: Sie erscheinen auf der Last.fm-Seite und werden erst mit „Trotzdem nachtragen“ gesendet, wobei Duplikate entstehen können. Last.fm nimmt nur Wiedergaben aus etwa den letzten zwei Wochen an. Bei ListenBrainz ebenso: Solange das Übermitteln pausiert ist oder kein Token eingetragen ist, bleiben Wiedergaben auf deinem Mac und lassen sich später über „Ausstehende Scrobbles“ auf der ListenBrainz-Seite senden.
 
-- Einstellungen: Last.fm › Ausstehende Scrobbles
-- Einstellungen: ListenBrainz › Ausstehende Scrobbles
+- Einstellungen: Last.fm › Nachzutragende Wiedergaben
+- Einstellungen: ListenBrainz › Nachzutragende Wiedergaben
 
 <a id="feature-listenbrainz"></a>
 
@@ -804,7 +804,7 @@ Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass
 - Standardmäßig aus
 - Einstellungen: ListenBrainz › Account-Infos
 - Einstellungen: ListenBrainz › Wiedergaben an ListenBrainz senden
-- Einstellungen: ListenBrainz › Statistik › Letzte Scrobbles
+- Einstellungen: ListenBrainz › Statistik › Letzte Wiedergaben
 - Einstellungen: ListenBrainz › Statistik › Hörverlauf
 - Einstellungen: ListenBrainz › Charts › Meistgespielt
 - Einstellungen: ListenBrainz › Spuren › Hörspuren
@@ -1545,11 +1545,11 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 389. Gib einen N
 
 - **Account-Infos**
 - **Wiedergaben an ListenBrainz senden**
-- **Ausstehende Scrobbles**
+- **Nachzutragende Wiedergaben**
 
 ### ListenBrainz › Statistik
 
-- **Letzte Scrobbles**
+- **Letzte Wiedergaben**
 - **Hörverlauf**: Der Sync-Fortschritt steht im Seitenkopf; per Rechtsklick auf die Statistikkarte lässt sich alles neu laden
 
 ### ListenBrainz › Charts
@@ -1580,7 +1580,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 389. Gib einen N
 
 - **Account-Infos**
 - **An Last.fm scrobbeln**
-- **Ausstehende Scrobbles**
+- **Nachzutragende Wiedergaben**
 
 ### Last.fm › Statistik
 

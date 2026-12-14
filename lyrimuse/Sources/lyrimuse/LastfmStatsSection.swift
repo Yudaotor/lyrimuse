@@ -1002,14 +1002,14 @@ struct LastfmStatsSection: View {
         }
     }
 
-    fileprivate static func placeholderRow(_ text: String) -> some View {
+    static func placeholderRow(_ text: String) -> some View {
         Text(text)
             .font(.callout).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 18)
     }
 
-    fileprivate static func retryRow(_ action: @escaping () -> Void) -> some View {
+    static func retryRow(_ action: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
             Text(L10n.t("加载失败")).font(.callout).foregroundStyle(.secondary)
             Button(L10n.t("重试"), action: action).buttonStyle(.link)

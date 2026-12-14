@@ -804,7 +804,7 @@ Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng m�
 - Tắt theo mặc định
 - Cài đặt: ListenBrainz › Thông tin tài khoản
 - Cài đặt: ListenBrainz › Gửi lượt nghe lên ListenBrainz
-- Cài đặt: ListenBrainz › Thống kê › Scrobble gần đây
+- Cài đặt: ListenBrainz › Thống kê › Lượt nghe gần đây
 - Cài đặt: ListenBrainz › Thống kê › Lịch sử nghe
 - Cài đặt: ListenBrainz › Bảng xếp hạng › Nghe nhiều nhất
 - Cài đặt: ListenBrainz › Dấu chân › Dấu chân nghe nhạc
@@ -1549,7 +1549,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 389
 
 ### ListenBrainz › Thống kê
 
-- **Scrobble gần đây**
+- **Lượt nghe gần đây**
 - **Lịch sử nghe**: Tiến độ đồng bộ hiển thị ở đầu trang; nhấp chuột phải vào thẻ thống kê để đọc lại
 
 ### ListenBrainz › Bảng xếp hạng

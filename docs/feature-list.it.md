@@ -792,8 +792,8 @@ Conta un ascolto al 50%, al 75%, al 90% o solo alla fine; decidi cosa fare con i
 
 Gli ascolti fatti mentre Last.fm non è collegato vengono registrati sul Mac; una volta collegato, fai clic su “Recupera” sotto “Scrobble in sospeso” nella pagina Last.fm. Un ascolto che potrebbe non essere arrivato a Last.fm mentre l’account era collegato viene verificato con Last.fm e reinviato automaticamente. Se l’API di lettura di Last.fm non è disponibile non possono essere verificati: compaiono nella pagina Last.fm e vengono inviati solo con “Invia comunque”, che può creare duplicati. Last.fm accetta solo gli ascolti delle ultime due settimane circa. Lo stesso vale per ListenBrainz: mentre l’invio è in pausa o manca il token, gli ascolti restano sul Mac e si possono inviare in seguito da “Scrobble in sospeso” nella pagina di ListenBrainz.
 
-- Impostazioni: Last.fm › Scrobble in sospeso
-- Impostazioni: ListenBrainz › Scrobble in sospeso
+- Impostazioni: Last.fm › Ascolti da recuperare
+- Impostazioni: ListenBrainz › Ascolti da recuperare
 
 <a id="feature-listenbrainz"></a>
 
@@ -804,7 +804,7 @@ Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così
 - Disattivata di default
 - Impostazioni: ListenBrainz › Info account
 - Impostazioni: ListenBrainz › Invia ascolti a ListenBrainz
-- Impostazioni: ListenBrainz › Statistiche › Scrobble recenti
+- Impostazioni: ListenBrainz › Statistiche › Ascolti recenti
 - Impostazioni: ListenBrainz › Statistiche › Cronologia ascolti
 - Impostazioni: ListenBrainz › Classifiche › Più ascoltati
 - Impostazioni: ListenBrainz › Impronta › Impronta d’ascolto
@@ -1545,11 +1545,11 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 389 in tutto. 
 
 - **Info account**
 - **Invia ascolti a ListenBrainz**
-- **Scrobble in sospeso**
+- **Ascolti da recuperare**
 
 ### ListenBrainz › Statistiche
 
-- **Scrobble recenti**
+- **Ascolti recenti**
 - **Cronologia ascolti**: L’avanzamento della sincronizzazione appare nell’intestazione della pagina; fai clic destro sulla scheda delle statistiche per ricaricarlo
 
 ### ListenBrainz › Classifiche
@@ -1580,7 +1580,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 389 in tutto. 
 
 - **Info account**
 - **Scrobble su Last.fm**
-- **Scrobble in sospeso**
+- **Ascolti da recuperare**
 
 ### Last.fm › Statistiche
 

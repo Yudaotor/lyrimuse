@@ -388,11 +388,11 @@ public enum SettingsSearchCatalog {
     }
 
     private static func account(_ name: String, path: [String], sectionValue: String? = nil, _ title: String,
-                                sub: String? = nil, kw: [String] = []) -> SettingsSearchEntry {
+                                alt: [String] = [], sub: String? = nil, kw: [String] = []) -> SettingsSearchEntry {
         let key = sectionValue == nil ? nil
             : (name == "discord" ? discordSectionKey : name == "listenBrainz" ? listenBrainzSectionKey : lastfmSectionKey)
         return SettingsSearchEntry(destination: .account(name), sectionKey: key, sectionValue: sectionValue,
-                                   titleKey: title, subtitleKey: sub, keywords: kw, pathKeys: path)
+                                   titleKey: title, alternateTitleKeys: alt, subtitleKey: sub, keywords: kw, pathKeys: path)
     }
 
     // MARK: - 目录本体
@@ -816,10 +816,12 @@ public enum SettingsSearchCatalog {
         // ---- 账号 ----
         account("listenBrainz", path: ["ListenBrainz"], "账号信息", kw: ["ListenBrainz", "token", "令牌", "用户名", "连接"]),
         account("listenBrainz", path: ["ListenBrainz"], "提交收听到 ListenBrainz", kw: ["ListenBrainz", "scrobble", "提交", "暂停", "关闭"]),
-        account("listenBrainz", path: ["ListenBrainz"], "待补交的收听",
-                kw: ["ListenBrainz", "补交", "补提交", "回填", "本机", "历史", "收听日志", "补交本机记录", "删除"]),
-        account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "最近记录",
-                kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放", "第 N 次", "喜欢", "删除", "翻页", "收起"]),
+        // 「补交」作别名标题:各语言的叫法(英文 Backfill)都搜得到,两个账号这一条写法相同。
+        account("listenBrainz", path: ["ListenBrainz"], "待补交的收听", alt: ["补交"],
+                kw: ["ListenBrainz", "补交", "补提交", "回填", "本机", "历史", "收听日志", "补交本机记录", "删除",
+                     "pending", "unsent", "offline"]),
+        account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "最近收听",
+                kw: ["ListenBrainz", "统计", "今天", "近 7 天", "累计", "最近记录", "正在播放", "第 N 次", "喜欢", "删除", "翻页", "收起"]),
         account("listenBrainz", path: ["ListenBrainz", "统计"], sectionValue: "stats", "收听历史",
                 sub: "同步进度显示在页头，统计卡右键可重新读取",
                 kw: ["ListenBrainz", "第 N 次", "收听次数", "同步", "导出", "重新同步", "重新读取", "右键"]),
@@ -848,7 +850,7 @@ public enum SettingsSearchCatalog {
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "提交收听的播放器",
                 kw: ["ListenBrainz", "scrobble", "播放器", "排除", "不提交", "浏览器", "Spotify", "重复"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "从 Last.fm 同步",
-                kw: ["ListenBrainz", "Last.fm", "同步", "导入", "iPhone", "历史", "重复", "Pro", "迁移", "30 天"]),
+                kw: ["ListenBrainz", "Last.fm", "同步", "导入", "iPhone", "历史", "重复", "Pro", "迁移", "30 天", "import", "migrate"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "自动同步",
                 kw: ["ListenBrainz", "Last.fm", "同步", "自动", "每小时", "iPhone", "桥接", "Pro"]),
         account("listenBrainz", path: ["ListenBrainz", "规则"], sectionValue: "settings", "从文件导入",
@@ -856,8 +858,9 @@ public enum SettingsSearchCatalog {
                      "lastfm.ghan.nl", "ghan", "lastfmstats", "lastfmstats.com"]),
         account("lastfm", path: ["Last.fm"], "账号信息", kw: ["Last.fm", "账号", "用户名", "连接", "断开", "API Key", "Pro"]),
         account("lastfm", path: ["Last.fm"], "Scrobble 到 Last.fm", kw: ["Last.fm", "scrobble", "提交", "暂停", "关闭"]),
-        account("lastfm", path: ["Last.fm"], "待补交的收听",
-                kw: ["Last.fm", "scrobble", "补交", "补提交", "回填", "本机", "两周", "删除"]),
+        account("lastfm", path: ["Last.fm"], "待补交的收听", alt: ["补交"],
+                kw: ["Last.fm", "scrobble", "补交", "补提交", "回填", "本机", "两周", "删除",
+                     "pending", "unsent", "offline"]),
         account("lastfm", path: ["Last.fm", "统计"], sectionValue: "stats", "最近记录",
                 kw: ["Last.fm", "统计", "今天", "近 7 天", "累计", "最近收听", "正在播放", "第 N 次", "喜欢"]),
         account("lastfm", path: ["Last.fm", "榜单"], sectionValue: "chart", "收听最多",
@@ -881,7 +884,7 @@ public enum SettingsSearchCatalog {
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "Scrobble 短于 30 秒的曲目", kw: ["Last.fm", "scrobble", "短曲"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "Scrobble 的播放器", kw: ["Last.fm", "scrobble", "播放器", "排除", "不上送", "浏览器"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "从 ListenBrainz 同步",
-                kw: ["Last.fm", "ListenBrainz", "同步", "导入", "Spotify", "来源", "重复"]),
+                kw: ["Last.fm", "ListenBrainz", "同步", "导入", "Spotify", "来源", "重复", "import", "migrate"]),
         account("lastfm", path: ["Last.fm", "规则"], sectionValue: "settings", "自动同步",
                 kw: ["Last.fm", "ListenBrainz", "同步", "自动", "每小时", "Spotify", "来源"]),
         account("stateRelay", path: ["网页推送"], "连接信息", kw: ["中继", "网页", "relay", "worker", "推送"]),

@@ -334,6 +334,7 @@ func lastfmDisplayName(config: ConfigStore) -> String {
 func destinationStatus(for destination: AccountDestination, config: ConfigStore, lastfmConnect: LastfmConnectController, mirrorInfo: LastfmMirrorStatus.Info?,
                        relayVerdict: RelayPushStatus.Verdict = .ok, lbInfo: ListenBrainzSubmitStatus.Info? = nil,
                        lbBacklog: Int = 0, lbSubmitting: Bool = true,
+                       lastfmBacklog: Int = 0, lastfmScrobbling: Bool = true,
                        notifyLatest: [String: NotificationDeliveryLog.Entry] = [:]) -> DestinationStatus {
     switch destination {
     case .listenBrainz:
@@ -373,6 +374,11 @@ func destinationStatus(for destination: AccountDestination, config: ConfigStore,
             if mirrorInfo.ownKeyNeedsRelogin { return .warning(L10n.t("需重新登录")) }
             if mirrorInfo.builtinKeyRejected { return .error(L10n.t("内置 API Key 未开通 Pro")) }
             return .error(mirrorInfo.keyRejected ? L10n.t("需要 Last.fm Pro") : L10n.t("授权已失效"))
+        }
+        // 待重发积压 30 分钟以上:同 ListenBrainz 那支,判据和说法同侧栏提示(LastfmAccountAlert 的 scrobbleBacklog);
+        // Scrobble 关着时不报。
+        if lastfmScrobbling, lastfmBacklog > 0 {
+            return .warning(String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: lastfmBacklog), "\(lastfmBacklog)"))
         }
         let name = lastfmDisplayName(config: config)
         return .active(name.isEmpty ? nil : String(format: L10n.t("已连接 · %@"), name))
@@ -500,6 +506,7 @@ struct AccountSidebarRow: View {
         let status = destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
                                        mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
                                        lbBacklog: lbStatus.backlog, lbSubmitting: features.listenBrainzSubmit,
+                                       lastfmBacklog: mirrorStatus.scrobbleBacklog, lastfmScrobbling: features.lastfmMirrorScrobble,
                                        notifyLatest: notifyLog.latestByChannel)
         switch status {
         case .error, .missingCreds, .warning: return status
@@ -1671,6 +1678,7 @@ struct AccountLinkingTab: View {
         let status = destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
                                        mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
                                        lbBacklog: lbStatus.backlog, lbSubmitting: features.listenBrainzSubmit,
+                                       lastfmBacklog: mirrorStatus.scrobbleBacklog, lastfmScrobbling: features.lastfmMirrorScrobble,
                                        notifyLatest: notifyLog.latestByChannel)
         switch status {
         case .disabled:
@@ -1902,19 +1910,21 @@ struct AccountLinkingTab: View {
     /// - 子进程压根没跑成(spawn 失败/非零退出/输出解不出来)时 `lastRun` 是 nil,靠 `lastRunFailed` 跟
     ///   "还没跑过"区分开;
     /// - `abortedReason`(限流(29)、凭据失效、服务端拒收整批)要显示出来,不然用户同样什么都看不到。
+    /// 补上几次、被拒几次、为什么中断、还剩几次的说法和次序同 ListenBrainz 的 listenBrainzBackfillResultText;隔离、核对两句是 Last.fm 独有的。
     private func backfillRunResultText() -> String? {
-        if backfill.lastRunFailed { return L10n.t("补交未完成，请稍后重试") }
-        guard let last = backfill.lastRun else { return nil }
-        // 无条件先报「已补 N 条」,0 也报。用户要的是"我点的那一下到底发生了什么",而"一条都没补上"同样是
+        let shown = backfill.shownLastRun
+        if shown.failed { return L10n.t("无法完成补交") }
+        guard let last = shown.run else { return nil }
+        // 无条件先报「已补交 N 次收听」,0 也报。用户要的是"我点的那一下到底发生了什么",而"一次都没补上"同样是
         // 一个答案;别加"三项之和 > 0 才出声"的门槛,那样"什么都没发生"这种最需要解释的情况反而最安静。
-        var parts = [String(format: L10n.t("已补 %@ 条"), "\(last.accepted)")]
+        var parts = [String(format: L10n.plural("已补交 %@ 次收听", count: last.accepted), last.accepted.formatted())]
+        if last.ignored > 0 {
+            parts.append(String(format: L10n.plural("%@ 次被 Last.fm 拒收", count: last.ignored), last.ignored.formatted()))
+        }
         // 隔离的条目常驻引擎会自己去 Last.fm 核对、确认没有就重交,不用再点;核对不了时(只读请求全被拒)它们在
         // 页头 lastfmUnverifiableControls 那一块,这里不说「稍后核对」。
         if last.quarantined > 0, (backfill.pending?.unverifiable ?? 0) == 0 {
             parts.append(String(format: L10n.t("%@ 条状态未知，稍后将自动与 Last.fm 核对"), "\(last.quarantined)"))
-        }
-        if last.ignored > 0 {
-            parts.append(String(format: L10n.t("%@ 条被 Last.fm 拒绝"), "\(last.ignored)"))
         }
         // 「仍然补交」途中只读接口恢复了:剩下的没交、留给引擎核对,那一行随即消失,这里说清不是点了没用。
         if last.leftToCheck > 0 {
@@ -1922,6 +1932,10 @@ struct AccountLinkingTab: View {
         }
         if let reason = last.abortedReason, !reason.isEmpty {
             parts.append(String(format: L10n.t("已中断：%@"), reason))
+            let left = backfill.pending?.eligible ?? 0
+            if left > 0 {
+                parts.append(String(format: L10n.plural("%@ 次收听待补交", count: left), left.formatted()))
+            }
         }
         return parts.joined(separator: L10n.clauseSeparator)
     }

@@ -102,15 +102,7 @@ struct ListenBrainzStatsSection: View {
             }
             if stats.baselineFailed, stats.overview == nil, stats.rateLimitedUntil == nil, !stats.refreshing {
                 CardDivider()
-                HStack(spacing: 8) {
-                    Text(L10n.t("未能获取最近记录")).font(.caption).foregroundStyle(.secondary)
-                    Button(L10n.t("重试")) { stats.refreshBaseline(force: true) }
-                        .controlSize(.small)
-                        .buttonBorderShape(.capsule)
-                        .settingsGlassButtons()
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                LastfmStatsSection.retryRow { stats.refreshBaseline(force: true) }
             }
         }
         .contextMenu {
@@ -137,7 +129,7 @@ struct ListenBrainzStatsSection: View {
     /// 卡头整块点着收起 / 展开(`LastfmStatsSection.collapsibleHeader`);收起时更新时刻和刷新照常在。见 12 章决策 137。
     private var recentCard: some View {
         SettingsCard(cornerRadius: 18) {
-            LastfmStatsSection.collapsibleHeader(icon: "clock", title: L10n.t("最近记录"),
+            LastfmStatsSection.collapsibleHeader(icon: "clock", title: L10n.t("最近收听"),
                                                  collapsed: $recentCollapsed, fixedTitle: true) {
                 headerStatus
                 Button {
@@ -190,33 +182,26 @@ struct ListenBrainzStatsSection: View {
         let rows = stats.recent
         let playing = stats.recentPage == 1 ? stats.nowPlaying : nil
         if rows.isEmpty, playing == nil {
-            Group {
-                if stats.refreshing || stats.recentPaging {
-                    ProgressView().controlSize(.small)
-                } else if stats.baselineFailed {
-                    // 同 Last.fm 那张卡的「加载失败 · 重试」(LastfmStatsSection.retryRow);统计卡的重试只在一个数都没取到时才有。
-                    HStack(spacing: 8) {
-                        Text(L10n.t("未能获取最近记录"))
-                        Button(L10n.t("重试")) { stats.refreshBaseline(force: true) }
-                            .buttonStyle(.link)
-                    }
-                } else if stats.recentUpdatedAt != nil {
-                    // 连着 Last.fm、还没把那边的历史带过来时,给一个去「规则」段对应那一行的入口(判据同「建议」那一条,不看隐藏过)。
-                    HStack(spacing: 8) {
-                        Text(L10n.t("暂无收听记录"))
-                        if let hint = lastfmHistory.hint(ignoringDismissed: true) {
-                            Button(L10n.t("导入 Last.fm 上的收听")) { ListenBrainzLastfmHistoryStore.reveal(hint) }
-                                .buttonStyle(.link)
-                        }
-                    }
-                } else {
-                    Color.clear.frame(height: 1)
+            // 失败行、空状态的字号和留白同 Last.fm 那张卡(LastfmStatsSection.retryRow / placeholderRow);统计卡的重试只在一个数都没取到时才有。
+            if stats.refreshing || stats.recentPaging {
+                ProgressView().controlSize(.small)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+            } else if stats.baselineFailed {
+                LastfmStatsSection.retryRow { stats.refreshBaseline(force: true) }
+            } else if stats.recentUpdatedAt != nil, let hint = lastfmHistory.hint(ignoringDismissed: true) {
+                // 连着 Last.fm、还没把那边的历史带过来时,给一个去「规则」段对应那一行的入口(判据同「建议」那一条,不看隐藏过)。
+                HStack(spacing: 8) {
+                    Text(L10n.t("暂无收听记录"))
+                    Button(L10n.t("导入 Last.fm 上的收听")) { ListenBrainzLastfmHistoryStore.reveal(hint) }
+                        .buttonStyle(.link)
                 }
+                .font(.callout).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 18)
+            } else {
+                LastfmStatsSection.placeholderRow(L10n.t("暂无收听记录"))
             }
-            .font(.system(size: 12))
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 22)
         } else {
             LazyVStack(spacing: 0) {
                 if let playing {

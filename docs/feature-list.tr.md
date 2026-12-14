@@ -792,8 +792,8 @@ Bir dinlemeyi parçanın %50, %75 veya %90’ı çalınınca ya da yalnızca son
 
 Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağlandıktan sonra Last.fm sayfasında “Bekleyen Skroplamalar” altındaki “Sonradan Gönder” düğmesini tıklayın. Bağlıyken Last.fm’e ulaşmamış olabilecek bir dinleme Last.fm’le karşılaştırılır ve otomatik olarak yeniden gönderilir. Last.fm’in okuma API’si kullanılamadığında karşılaştırılamazlar: Last.fm sayfasında listelenir ve yalnızca “Yine de Gönder” tıklandığında gönderilir; bu kopyalar oluşturabilir. Last.fm yalnızca yaklaşık son iki haftanın dinlemelerini kabul eder. ListenBrainz için de aynısı geçerli: gönderme duraklatıldığında veya belirteç girilmediğinde dinlemeler Mac’inizde tutulur ve daha sonra ListenBrainz sayfasındaki “Bekleyen Skroplamalar” bölümünden gönderilebilir.
 
-- Ayarlar: Last.fm › Bekleyen Skroplamalar
-- Ayarlar: ListenBrainz › Bekleyen Skroplamalar
+- Ayarlar: Last.fm › Sonradan Gönderilecek Dinlemeler
+- Ayarlar: ListenBrainz › Sonradan Gönderilecek Dinlemeler
 
 <a id="feature-listenbrainz"></a>
 
@@ -804,7 +804,7 @@ Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi
 - Saptanmış olarak kapalı
 - Ayarlar: ListenBrainz › Hesap Bilgileri
 - Ayarlar: ListenBrainz › Dinlemeleri ListenBrainz’e Gönder
-- Ayarlar: ListenBrainz › İstatistikler › Son Skroplamalar
+- Ayarlar: ListenBrainz › İstatistikler › Son Dinlemeler
 - Ayarlar: ListenBrainz › İstatistikler › Dinleme Geçmişi
 - Ayarlar: ListenBrainz › Listeler › En Çok Dinlenenler
 - Ayarlar: ListenBrainz › Geçmişe Bakış › Geçmişe Bakış
@@ -1545,11 +1545,11 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 389. Bir ayara 
 
 - **Hesap Bilgileri**
 - **Dinlemeleri ListenBrainz’e Gönder**
-- **Bekleyen Skroplamalar**
+- **Sonradan Gönderilecek Dinlemeler**
 
 ### ListenBrainz › İstatistikler
 
-- **Son Skroplamalar**
+- **Son Dinlemeler**
 - **Dinleme Geçmişi**: Eşitleme ilerlemesi sayfa başlığında görünür; yeniden okumak için istatistik kartına sağ tıklayın
 
 ### ListenBrainz › Listeler
@@ -1580,7 +1580,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 389. Bir ayara 
 
 - **Hesap Bilgileri**
 - **Last.fm’e Skropla**
-- **Bekleyen Skroplamalar**
+- **Sonradan Gönderilecek Dinlemeler**
 
 ### Last.fm › İstatistikler
 

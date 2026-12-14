@@ -60,7 +60,6 @@
 "%@ 未提供脚本接口。授权后，你点按随机、循环或喜欢时，Lyrimuse 将代为按下其播放条上的播放顺序与收藏按钮；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "%@ betik arabirimi sunmuyor. İzin verirseniz karıştırma, yineleme ya da favoriyi tıkladığınızda Lyrimuse onun çalma çubuğundaki çalma sırası ve favori düğmelerine sizin yerinize basar; sistem medya odağı başka bir uygulamadayken de duraklatabilir, sürdürebilir ve önceki ya da sonraki parçaya geçebilir. İzin vermezseniz şarkı sözleri yine gösterilir, ancak karıştırma, yineleme ve favori düğmeleri olmaz, medya odağı yokken çalma denetlenemez";
 "%@ 条收听状态未知" = "Durumu bilinmeyen %@ skroplama";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "Durumu bilinmeyen %@ skroplama daha sonra Last.fm ile otomatik olarak karşılaştırılacak";
-"%@ 条被 Last.fm 拒绝" = "%@ skroplama Last.fm tarafından reddedildi";
 "%@ 次" = "×%@";
 "%@ 次已在 ListenBrainz 上" = "%@ tanesi zaten ListenBrainz’de";
 "%@ 次收听" = "%@ dinleme";
@@ -1396,7 +1395,6 @@
 "已自动停用：连续出错" = "Otomatik olarak kapatıldı: yinelenen hatalar";
 "已自动跳过广告" = "Reklam otomatik olarak atlandı";
 "已自定义，按纯文本推送" = "Özelleştirildi, düz metin olarak gönderilir";
-"已补 %@ 条" = "%@ skroplama gönderildi";
 "已补交 %@ 次收听" = "%@ dinleme sonradan gönderildi";
 "已补全「%1$@」的歌词（%2$@ 分）" = "Şarkı sözleri “%1$@” kaynağından tamamlandı (%2$@ puan)";
 "已解锁 %@ 首" = "%@ parçanın kilidi açıldı";
@@ -1533,7 +1531,7 @@
 "当天收听 %@ 次，以下为收听最多的歌曲" = "O gün %@ dinleme; en çok dinlenenler aşağıda";
 "当天最后一次收听：%@" = "O gün son dinleme: %@";
 "彩虹" = "Gökkuşağı";
-"待补交的收听" = "Bekleyen Skroplamalar";
+"待补交的收听" = "Sonradan Gönderilecek Dinlemeler";
 "循环播放" = "Yinele";
 "循环最多：《%1$@》— %2$@（%3$@ 次）" = "En çok dinlenen: “%1$@” — %2$@ (%3$@ dinleme)";
 "微信提醒" = "WeChat uyarısı";
@@ -2030,7 +2028,7 @@
 "暂无 Scrobble 记录" = "Henüz skroplama yok";
 "暂无同曲条目" = "Bu parçanın başka kaydı yok";
 "暂无待处理的建议" = "Öneri Yok";
-"暂无收听记录" = "Henüz skroplama yok";
+"暂无收听记录" = "Henüz dinleme yok";
 "暂无数据" = "Henüz veri yok";
 "暂无本机上传记录" = "Bu Mac’ten henüz skroplama yok";
 "暂无歌词" = "Şarkı Sözü Bulunamadı";
@@ -2095,6 +2093,7 @@
 "最近一次评估" = "Son değerlendirme";
 "最近完成" = "Son Tamamlananlar";
 "最近播放" = "Son Çalınanlar";
+"最近收听" = "Son Dinlemeler";
 "最近记录" = "Son Skroplamalar";
 "最长 %@ 天" = "En uzun: %@ gün";
 "有 %@ 首歌曲因此开关而锁定。解锁后将恢复自动搜索和评分更新；手动编辑过歌词的歌曲不受影响，将保持锁定" = "Bu ayar nedeniyle %@ parça kilitli. Kilidi açarsanız otomatik yeniden arama ve puanlama iyileştirmeleri bu parçaları yeniden ayarlayabilir; şarkı sözlerini elle düzenlediğiniz parçalar etkilenmez ve kilitli kalır";
@@ -2165,7 +2164,7 @@
 "未签名" = "İmzasız";
 "未能同步到 %@" = "%@ ile eşzamanlanamadı";
 "未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "ListenBrainz’in Last.fm’den içe aktarıp aktarmadığı denetlenemedi";
-"未能获取最近记录" = "Son skroplamalar yüklenemedi";
+"未能获取最近记录" = "Son dinlemeler yüklenemedi";
 "未能获取歌手地区，稍后将自动重试" = "Sanatçı bölgeleri yüklenemedi, otomatik olarak yeniden denenecek";
 "未能识别歌词内容" = "Dosyada şarkı sözü tanınmadı";
 "未能跳过此广告" = "Bu reklam atlanamadı";
@@ -3013,7 +3012,6 @@
 "补交" = "Sonradan Gönder";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Sonradan gönderme durdu, %@ dinleme kaldı, daha sonra devam edebilirsiniz";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Duraklatma sırasındaki dinlemeleri sonradan gönderin; ListenBrainz’de olanlar atlanır";
-"补交未完成，请稍后重试" = "Gönderim tamamlanmadı. Daha sonra yeniden deneyin";
 "补交本机记录" = "Yerel Dinlemeleri Sonradan Gönder";
 "补全曲目信息" = "Parça bilgisi tamamlama";
 "西里尔字母、希腊字母、南亚与东南亚文字、阿拉伯字母" = "Kiril, Yunan, Güney ve Güneydoğu Asya ile Arap alfabeleri";

@@ -804,7 +804,7 @@ Apple Music, Spotify, Kaset, VOX, Swinsian และ Audirvana ต้องใ�
 - ปิดอยู่ตามค่าเริ่มต้น
 - การตั้งค่า: ListenBrainz › ข้อมูลบัญชี
 - การตั้งค่า: ListenBrainz › ส่งการฟังไปยัง ListenBrainz
-- การตั้งค่า: ListenBrainz › สถิติ › Scrobble ล่าสุด
+- การตั้งค่า: ListenBrainz › สถิติ › การฟังล่าสุด
 - การตั้งค่า: ListenBrainz › สถิติ › ประวัติการฟัง
 - การตั้งค่า: ListenBrainz › ชาร์ต › ฟังมากที่สุด
 - การตั้งค่า: ListenBrainz › ย้อนรอย › ย้อนรอยการฟัง
@@ -1549,7 +1549,7 @@ Apple Music, Spotify, Kaset, VOX, Swinsian และ Audirvana ต้องใ�
 
 ### ListenBrainz › สถิติ
 
-- **Scrobble ล่าสุด**
+- **การฟังล่าสุด**
 - **ประวัติการฟัง**: ความคืบหน้าการซิงค์แสดงที่ส่วนหัวของหน้า คลิกขวาที่การ์ดสถิติเพื่ออ่านใหม่
 
 ### ListenBrainz › ชาร์ต

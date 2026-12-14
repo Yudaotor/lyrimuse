@@ -401,12 +401,22 @@ func runSettingsSearchTests() {
                 "目录: 搜「足迹」落到两个账号页「足迹」段的四张卡")
     expectEqual(accountHits("热力图"), ["listenBrainz/footprint/收听足迹", "lastfm/onThisDay/收听足迹"],
                 "目录: 搜「热力图」落到两个账号页的「收听足迹」,不再落到 ListenBrainz 的收听历史")
-    expectEqual(accountHits("最近记录"), ["listenBrainz/stats/最近记录", "lastfm/stats/最近记录"], "目录: 「最近记录」两个账号页的统计段都登记")
+    expectEqual([accountHits("最近记录"), accountHits("最近收听")],
+                [["lastfm/stats/最近记录", "listenBrainz/stats/最近收听"], ["listenBrainz/stats/最近收听", "lastfm/stats/最近记录"]],
+                "目录: 最近收听(ListenBrainz)和最近记录(Last.fm)两种叫法都落到两个账号页的统计段,标题对上的那页在前")
     expectEqual(accountHits("统计来源"), [], "目录: 「统计来源」不在账号页")
     expectEqual(entries.filter { $0.titleKey == "统计来源" }.map { $0.pathKeys + [$0.sectionValue ?? "-"] },
                 [["歌词显示", "歌词窗口", SettingsSearchCatalog.lyricsWindowSectionValue]], "目录: 「统计来源」在歌词窗口那一段")
     expectEqual(accountHits("补交").contains("listenBrainz/-/待补交的收听") && accountHits("补交").contains("lastfm/-/待补交的收听"), true,
                 "目录: 搜「补交」落到两个账号页页头的待补交")
+    // 「补交」作别名标题(各语言的叫法都进搜索,英文 Backfill);常见英文同义词写进关键词。
+    let backfillEntries = entries.filter { $0.titleKey == "待补交的收听" }
+    expectEqual(backfillEntries.count == 2
+                && backfillEntries.allSatisfy { $0.alternateTitleKeys == ["补交"] && ["pending", "unsent", "offline"].allSatisfy($0.keywords.contains) },
+                true, "目录: 两个账号页的待补交都带别名「补交」和 pending / unsent / offline")
+    expectEqual(entries.filter { ["从 Last.fm 同步", "从 ListenBrainz 同步"].contains($0.titleKey) }
+                    .allSatisfy { ["import", "migrate"].allSatisfy($0.keywords.contains) }, true,
+                "目录: 两个「从 X 同步」带 import / migrate")
     expectEqual(entries.first { $0.titleKey == "收听里程碑" }?.keywords.contains("ListenBrainz"), true, "目录: 收听里程碑搜 ListenBrainz 也找得到")
     let qqHits = SettingsSearchMatcher.ranked(entries, query: "QQ", title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
     expectEqual(qqHits.map(\.titleKey).contains("歌词来源"), true, "目录: 搜「QQ」能落到「歌词来源」卡")

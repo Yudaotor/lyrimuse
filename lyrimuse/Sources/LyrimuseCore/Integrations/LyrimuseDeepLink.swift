@@ -498,6 +498,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// Last.fm 页头待补交胶囊当作正在补交(5/12)/ 正在补交且在查匹配条目(4/9)(`debug/lastfm-backfill?state=running|lookup`,
         /// 同 `debug/listenbrainz-backfill` 那两档;`state=auto` 一并交还)。只改 App 内存,不跑引擎。
         case lastfmBackfillProgress(lookingUp: Bool)
+        /// Last.fm 页头当作刚补交完 / 补交完一部分、有拒收、中途中断(`debug/lastfm-backfill?state=done|aborted`,同
+        /// `debug/listenbrainz-backfill` 那两档;`state=auto` 一并交还)。只改 App 内存,不跑引擎。
+        case lastfmBackfillResult(aborted: Bool)
         /// Last.fm 页头待补交胶囊的清单浮层开 / 关(`debug/lastfm-backfill?list=1|0`),同点胶囊;要 Last.fm 页开着、胶囊在。只改 App 内存。
         case lastfmBackfillList(Bool)
         /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过 / 已存的 Token 判无效 / 已存的连不上 /
@@ -1985,6 +1988,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.lastfmBackfill(count: nil))
             case "running": self = .debug(.lastfmBackfillProgress(lookingUp: false))
             case "lookup": self = .debug(.lastfmBackfillProgress(lookingUp: true))
+            case "done": self = .debug(.lastfmBackfillResult(aborted: false))
+            case "aborted": self = .debug(.lastfmBackfillResult(aborted: true))
             default: return nil
             }
         case ("debug", "/listenbrainz-link"):
@@ -3112,6 +3117,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lastfmBackfillProgress(lookingUp):
                 components.path = "/lastfm-backfill"
                 components.queryItems = [URLQueryItem(name: "state", value: lookingUp ? "lookup" : "running")]
+            case let .lastfmBackfillResult(aborted):
+                components.path = "/lastfm-backfill"
+                components.queryItems = [URLQueryItem(name: "state", value: aborted ? "aborted" : "done")]
             case let .lastfmBackfillList(on):
                 components.path = "/lastfm-backfill"
                 components.queryItems = [URLQueryItem(name: "list", value: on ? "1" : "0")]
