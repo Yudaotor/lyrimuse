@@ -142,7 +142,7 @@ func runListenBrainzRulesTests() {
     let headerControls = sourceBody("private var accountHeaderControls: some View", in: tab)
     expectEqual(sourceHas(headerControls, "let pendingShown = Self.listenBrainzBackfillShowsInHeader(shown, listOpen: lbBackfill.listPresented)")
                 && sourceHas(headerControls, "ListenBrainzHeaderControls(history: ListenBrainzStatsService.shared.history, pending: pendingShown, notes: [listenBrainzSubmitNote, listenBrainzBackfillNote(shown)].compactMap { $0 }) { listenBrainzPendingControls(shown) }")
-                && sourceHas(sourceBody("private var listenBrainzPage: some View", in: tab), ".settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }")
+                && sourceHas(sourceBody("private var listenBrainzPage: some View", in: tab), ".settingsPolling(every: 5) { lbBackfill.refreshIfLogChanged() }")
                 && sourceHas(sourceBody("static func listenBrainzBackfillShowsInHeader(", in: tab),
                              "listOpen || shown.running || (shown.pending ?? 0) > 0 || shown.lastRun != nil")
                 && !sourceHas(sourceBody("private var listenBrainzRulesCard: some View", in: tab), "Backfill"), true,
@@ -267,12 +267,34 @@ func runListenBrainzRulesTests() {
                 && sourceHas(backfillRow, ".popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) {")
                 && sourceHas(sourceBody("func loadList() {", in: backfill), "let out = await Self.run(dryRun: true, list: true, server: nil)")
                 && sourceHas(backfill, #"if dryRun, list { args.append("-list") }"#)
-                && sourceHas(backfillListRow, "item.player.map(SongVersionsSheet.playerDisplayName)")
                 && sourceHas(backfillListRow, "AccountLinkingTab.listenTimeText(item.uts)"), true,
-                "补交: 待补交胶囊的浮层空跑加 -list 读清单,列出时刻、歌手、歌名、播放器")
+                "补交: 待补交胶囊的浮层空跑加 -list 读清单,列出时刻、歌手、歌名、专辑")
+    // 每行第二行两页同一种写法「歌手 · 专辑」(专辑会随收听交上去),不写播放器。
+    let artistAlbum = #"Text([item.artist, item.album ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))"#
+    expectEqual(sourceHas(backfillListRow, artistAlbum) && sourceHas(pendingRowForDelete, artistAlbum)
+                && !backfillListRow.contains("playerDisplayName") && !backfillListRow.contains("item.player"), true,
+                "待补清单: ListenBrainz 每行第二行同 Last.fm 写「歌手 · 专辑」,不写播放器")
+    // 清单抽成一份,页头浮层和没连账号时「账号信息」卡里共用;卡里那份条数变了且对不上才重读 -list。
+    let pendingList = sourceBody("private struct ListenBrainzPendingList: View {", in: tab)
+    let localRow = sourceBody("private var listenBrainzLocalListensRow: some View", in: tab)
+    expectEqual(sourceHas(backfillList, "ListenBrainzPendingList(service: service, maxHeight: 320)")
+                && sourceHas(pendingList, "ListenBrainzBackfillListRow(item: item, busy: service.busy) { service.deleteListen(uts: item.uts) }")
+                && sourceHas(pendingList, ".frame(maxHeight: maxHeight)")
+                && sourceHas(localRow, ".task(id: n) { if lbBackfill.listedItems?.count != n { lbBackfill.loadList() } }")
+                && sourceHas(localRow, "if let note = listenBrainzBackfillNote(shown) {")
+                && sourceHas(sourceBody("private var listenBrainzPage: some View", in: tab), "lbBackfill.refreshIfLogChanged()\n }"), true,
+                "没连账号的本机记录: 清单跟页头浮层同一份,页面出现就空跑数(不要 Token),条数变了重读清单")
+    // 页面开着时盯收听日志:两页都 5 秒一拍、只比修改时刻,正忙时不数也不记下这次的时刻(下一拍再看)。
+    let refreshIf = sourceBody("func refreshIfLogChanged() {", in: backfill)
+    let busyAt = refreshIf.range(of: "guard !busy else { return }"), statAt = refreshIf.range(of: "ScrobbleBackfillService.listenLogModifiedAt()")
+    expectEqual(busyAt != nil && statAt != nil && busyAt!.lowerBound < statAt!.lowerBound
+                && sourceHas(refreshIf, "guard pending == nil || modified != countedLogAt else { return }")
+                && sourceHas(tab, "try? await Task.sleep(for: .seconds(5))\n guard !Task.isCancelled else { break }\n let now = ScrobbleBackfillService.listenLogModifiedAt()\n guard now != listenLogSeen, !backfill.busy else { continue }"), true,
+                "待补次数跟新: ListenBrainz 同 Last.fm 每 5 秒看收听日志的修改时刻,变了才重数,补交进行中不数")
     let lastfmBackfill = app("lyrimuse/Settings/ScrobbleBackfillService.swift")
     let dismissCLI = engine("dismisslistencli.go")
-    expectEqual(sourceHas(backfillList, "ListenBrainzBackfillListRow(item: item, busy: service.busy) { service.deleteListen(uts: item.uts) }")
+    expectEqual(sourceHas(sourceBody("private struct ListenBrainzPendingList: View {", in: tab),
+                          "ListenBrainzBackfillListRow(item: item, busy: service.busy) { service.deleteListen(uts: item.uts) }")
                 && sourceHas(backfillListRow, #"PendingListenDeleteButton(rowHovered: isHovered, busy: busy, help: L10n.t("不再补交到 ListenBrainz"), action: onDelete)"#)
                 && sourceHas(pendingRowForDelete, #"PendingListenDeleteButton(rowHovered: isHovered, busy: busy, help: L10n.t("不再补交到 Last.fm"), action: onDelete)"#)
                 && [backfillListRow, pendingRowForDelete].allSatisfy { sourceHas($0, ".pendingListenDeleteMenu(busy: busy, action: onDelete)") }
@@ -313,7 +335,8 @@ func runListenBrainzRulesTests() {
                 "匹配模式: ListenBrainz 页跟 Last.fm 页同三档,选自定义才展开歌名、歌手两行,两页说明是同一句(12 章决策 165)")
     expectEqual(sourceHas(sourceBody("private func lastfmPendingPillText(count: Int) -> String {", in: tab),
                           "L10n.plural(\"%@ 次收听待补交\", count: count), count.formatted())")
-                && sourceHas(tab, "L10n.plural(\"本机已记录 %@ 次收听\", count: items.count), items.count.formatted())")
+                && sourceHas(sourceBody("private func localListensPill(count: Int, expanded: Binding<Bool>) -> some View", in: tab),
+                             "L10n.plural(\"本机已记录 %@ 次收听\", count: count), count.formatted())")
                 && !tab.contains("首待补交") && !tab.contains("本机已记录 %@ 首"), true,
                 "待补交胶囊: Last.fm 页跟 ListenBrainz 一样按收听次数写「N 次收听待补交」,数的是收听不是歌")
     let suggestionLayout = sourceBody("struct LastfmSuggestionRowLayout<Actions: View>: View {", in: app("lyrimuse/Settings/LastfmAccountSuggestions.swift"))

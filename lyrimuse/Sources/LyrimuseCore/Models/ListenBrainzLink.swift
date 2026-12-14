@@ -32,6 +32,13 @@ public struct ListenBrainzTokenEdit: Equatable, Sendable {
             self.user = user
             self.clearsRejection = clearsRejection
         }
+
+        /// 写进配置后「提交收听到 ListenBrainz」该拨成什么:原来没有 Token、这次存进一把(连上)打开,断开关上,
+        /// 已有 Token 时换一把不动(nil)。同 Last.fm 连接成功打开「Scrobble 到 Last.fm」、断开关上。见 12 章决策 181。
+        public func submitSwitch(savedToken: String) -> Bool? {
+            if token.isEmpty { return false }
+            return ListenBrainzTokenEdit.trimmed(savedToken).isEmpty ? true : nil
+        }
     }
 
     /// 输入框展开着:还没有 Token,或点了「更改」。

@@ -1070,6 +1070,7 @@ enum DebugDeepLinks {
                 "debugOverrideSince": since(watcher.debugOverride),
                 "dismissedSince": watcher.dismissedSince.map { $0 as Any } ?? NSNull(),
                 "configured": config.isListenBrainzConfigured, "readable": config.isListenBrainzReadable,
+                "submit": FeatureSettingsStore.shared.listenBrainzSubmit,
                 "preview": ListenBrainzLinkPreviewStore.shared.state?.rawValue ?? NSNull(),
                 "tokenField": SecureFieldProbe.listenBrainzToken.snapshot(saved: config.listenbrainzToken),
                 "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull(),
@@ -1174,6 +1175,9 @@ enum DebugDeepLinks {
                 "progress": shown.progress.map { ["total": $0.total, "done": $0.done, "phase": $0.phase.map { $0 as Any } ?? NSNull(), "read": $0.read ?? 0,
                                                   "lookupDone": $0.lookupDone ?? 0, "lookupTotal": $0.lookupTotal ?? 0] as Any } ?? NSNull(),
                 "lastRun": outcome(shown.lastRun), "lastRunFailed": service.lastRunFailed,
+                "busy": service.busy, "countedLogAt": service.countedLogAt.map { $0.timeIntervalSince1970 as Any } ?? NSNull(),
+                "countedAt": service.countedAt.map { $0.timeIntervalSince1970 as Any } ?? NSNull(),
+                "listed": service.listedItems.map { $0.count as Any } ?? NSNull(),
                 "debugPreview": service.debugPreview?.state ?? NSNull()]
     }
 

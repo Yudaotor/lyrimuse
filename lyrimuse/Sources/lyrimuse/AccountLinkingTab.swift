@@ -551,6 +551,8 @@ struct AccountLinkingTab: View {
     // 默认展开:一进页面就直接看到清单,想收起自己点一下;清单自己限高滚动(见 pendingListensRow),
     // 攒到几十首也不会把整页顶开。不做成偏好持久化(只是这一次开窗的初始状态)。
     @State private var pendingListensExpanded = true
+    /// ListenBrainz 页没连账号时「账号信息」卡里本机记录清单的展开,默认展开,同 pendingListensExpanded。
+    @State private var lbLocalListensExpanded = true
     // 只为了让手动切换语言时这块详情页重新渲染,同 AccountSidebarRow 的理由。
     @ObservedObject private var languageSettings = AppSettings.shared
     @ObservedObject private var appSettings = AppSettings.shared
@@ -942,7 +944,8 @@ struct AccountLinkingTab: View {
         .onChange(of: lbTokenEdit.draft) { _, _ in listenBrainzDraftChanged() }
         .onReceive(lbDraftCheck.$state) { listenBrainzDraftResolved($0, checkedToken: lbDraftCheck.checkedToken) }
         .onChange(of: lbPreview.revision) { _, _ in applyListenBrainzPreview() }
-        .settingsPolling(every: 30) { lbBackfill.refreshIfLogChanged() }
+        // 页面开着时盯住收听日志:修改时刻变了才重数,补交进行中不数,同 Last.fm 页那段(5 秒)。
+        .settingsPolling(every: 5) { lbBackfill.refreshIfLogChanged() }
         .alert(L10n.t("断开 ListenBrainz？"), isPresented: $showListenBrainzDisconnectConfirm) {
             Button(L10n.t("取消"), role: .cancel) {}
             Button(L10n.t("断开"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }
@@ -1256,9 +1259,14 @@ struct AccountLinkingTab: View {
     }
 
     /// ListenBrainz 页往配置里写 Token 的唯一入口(校验通过的新 Token、断开)。换了 Token 当场撤掉上一把被拒的红标和通知,
-    /// 不等引擎删状态文件;调试预览只走收尾、不写配置。
+    /// 不等引擎删状态文件;连上打开「提交收听到 ListenBrainz」、断开关上(`Commit.submitSwitch`,同 Last.fm);调试预览只走收尾、
+    /// 不写配置和开关。
     private func applyListenBrainzCommit(_ commit: ListenBrainzTokenEdit.Commit) {
         if lbPreview.state == nil {
+            if let submit = commit.submitSwitch(savedToken: config.listenbrainzToken), features.listenBrainzSubmit != submit {
+                features.listenBrainzSubmit = submit
+                Task { await features.save() }
+            }
             if !commit.token.isEmpty { tokenCheck.adopt(token: commit.token, user: commit.user) }
             config.listenbrainzToken = commit.token
             config.listenbrainzUser = commit.user
@@ -1376,7 +1384,8 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 「账号信息」卡,只在没连接、或点了「更改 Token…」时出现(listenBrainzPage):卡里是 Token 那一行。连着账号时账号名、主页、
+    /// 「账号信息」卡,只在没连接、或点了「更改 Token…」时出现(listenBrainzPage):卡里是 Token 那一行,没连接时还有功能介绍和
+    /// 本机已记录的收听(listenBrainzLocalListensRow)。连着账号时账号名、主页、
     /// 「更改 Token…」「断开…」、提交开关和待补交都在页头(accountHeaderStatus)。见 12 章决策 159、169。
     private var listenBrainzFields: some View {
         SettingsCard(cornerRadius: 18) {
@@ -1396,6 +1405,10 @@ struct AccountLinkingTab: View {
                             .padding(.top, 6)
                     }
                 }
+            }
+            // 没连账号、本机攒了收听时列出来,同 Last.fm 欢迎卡。改 Token 时不列:页头有待补交胶囊。
+            if listenBrainzSavedToken.isEmpty, (lbBackfill.shown.pending ?? 0) > 0 {
+                listenBrainzLocalListensRow
             }
         }
         .background { LastfmGlassGlow() }
@@ -1772,28 +1785,7 @@ struct AccountLinkingTab: View {
     private var pendingListensRow: some View {
         let items = backfill.pending?.items ?? []
         VStack(spacing: 10) {
-            // 整块收成一颗玻璃胶囊居中,点开在下面列出清单。
-            HStack(spacing: 8) {
-                // 展开/收起必须走**显式动画事务**:清单瞬间多出一百多 pt,外层 GlassEffectContainer
-                // (见 SettingsGlassContainer)的几何随之突变、玻璃折射区域被要求在同一帧内重算,
-                // 用户看到的就是"整个页面抖一下"。约定见 Animation.settingsCardReveal 的注释。
-                Button {
-                    withAnimation(.settingsCardReveal) { pendingListensExpanded.toggle() }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "music.note")
-                            .foregroundStyle(.secondary)
-                        Text(String(format: L10n.plural("本机已记录 %@ 次收听", count: items.count), items.count.formatted()))
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .rotationEffect(.degrees(pendingListensExpanded ? 180 : 0))
-                    }
-                    .font(.system(size: 12))
-                }
-            }
-            .settingsGlassButtons()
-            .buttonBorderShape(.capsule)
+            localListensPill(count: items.count, expanded: $pendingListensExpanded)
             if let status = backfillStatusLine() {
                 Text(status)
                     .font(.caption)
@@ -1811,6 +1803,64 @@ struct AccountLinkingTab: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.bottom, 14)
+    }
+
+    /// 没连账号时「账号信息」卡里的本机记录(ListenBrainz 页,同 Last.fm 欢迎卡的 pendingListensRow):胶囊「本机已记录 N 次收听」,
+    /// 默认展开清单(`ListenBrainzPendingList`,每行能删,只删 ListenBrainz 这一边),下面一句上次补交的结果。没有「补交」:
+    /// 没连账号交不出去。数据是页面出现时那次空跑,空跑不要 Token。见 12 章决策 181。
+    @ViewBuilder
+    private var listenBrainzLocalListensRow: some View {
+        let shown = lbBackfill.shown
+        let n = shown.pending ?? 0
+        VStack(spacing: 10) {
+            localListensPill(count: n, expanded: $lbLocalListensExpanded)
+            if let note = listenBrainzBackfillNote(shown) {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            if lbLocalListensExpanded {
+                ListenBrainzPendingList(service: lbBackfill, maxHeight: 180)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.04)))
+                    .transition(.opacity)
+                    // 清单要单独空跑带 -list 读;条数变了(又记下一首、删了一条)且清单跟条数对不上时重读。
+                    .task(id: n) {
+                        if lbBackfill.listedItems?.count != n { lbBackfill.loadList() }
+                    }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+        .padding(.bottom, 14)
+    }
+
+    /// 欢迎卡里本机记录那颗胶囊(Last.fm 欢迎卡、ListenBrainz 没连账号时的「账号信息」卡):「本机已记录 N 次收听」,点了展开 / 收起清单。
+    ///
+    /// 展开/收起必须走**显式动画事务**:清单瞬间多出一百多 pt,外层 GlassEffectContainer
+    /// (见 SettingsGlassContainer)的几何随之突变、玻璃折射区域被要求在同一帧内重算,
+    /// 用户看到的就是"整个页面抖一下"。约定见 Animation.settingsCardReveal 的注释。
+    private func localListensPill(count: Int, expanded: Binding<Bool>) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                withAnimation(.settingsCardReveal) { expanded.wrappedValue.toggle() }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "music.note")
+                        .foregroundStyle(.secondary)
+                    Text(String(format: L10n.plural("本机已记录 %@ 次收听", count: count), count.formatted()))
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(expanded.wrappedValue ? 180 : 0))
+                }
+                .font(.system(size: 12))
+            }
+        }
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
     }
 
     // 不是 private——PendingListenRow(同文件里的独立 struct)和收听同步的清单(ListenSyncRow.swift)也要用同一份格式化。
@@ -3672,34 +3722,46 @@ private struct ListenBrainzBackfillListView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if let items = service.listedItems {
-                if items.isEmpty {
-                    Text(L10n.t("无待补交的收听")).font(.system(size: 12)).foregroundStyle(.secondary)
-                } else {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(items, id: \.uts) { item in
-                                ListenBrainzBackfillListRow(item: item, busy: service.busy) {
-                                    service.deleteListen(uts: item.uts)
-                                }
-                            }
-                        }
-                    }
-                    .frame(maxHeight: 320)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-            } else if service.listFailed {
-                Text(L10n.t("加载失败")).font(.system(size: 12)).foregroundStyle(.secondary)
-            } else {
-                ProgressView().controlSize(.small).frame(maxWidth: .infinity)
-            }
+            ListenBrainzPendingList(service: service, maxHeight: 320)
         }
         .padding(14)
         .frame(width: 380, alignment: .leading)
     }
 }
 
-/// 待补清单的一行:封面(`PendingListenCovers`)、歌名、歌手 · 播放器、收听时刻、删除。悬停状态是这一行自己的(同 PendingListenRow)。
+/// ListenBrainz 待补交清单(`service.listedItems`,从新到旧):每行封面、歌名、歌手 · 专辑、时刻、删除(ListenBrainzBackfillListRow),
+/// 高度封顶、自己滚。页头浮层里那份和没连账号时「账号信息」卡里那份共用,同 LastfmPendingList。
+private struct ListenBrainzPendingList: View {
+    @ObservedObject var service: ListenBrainzBackfillService
+    let maxHeight: CGFloat
+
+    var body: some View {
+        if let items = service.listedItems {
+            if items.isEmpty {
+                Text(L10n.t("无待补交的收听")).font(.system(size: 12)).foregroundStyle(.secondary)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(items, id: \.uts) { item in
+                            ListenBrainzBackfillListRow(item: item, busy: service.busy) {
+                                service.deleteListen(uts: item.uts)
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: maxHeight)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        } else if service.listFailed {
+            Text(L10n.t("加载失败")).font(.system(size: 12)).foregroundStyle(.secondary)
+        } else {
+            ProgressView().controlSize(.small).frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// 待补清单的一行:封面(`PendingListenCovers`)、歌名、歌手 · 专辑、收听时刻、删除。悬停状态是这一行自己的(同 PendingListenRow)。
+/// 第二行写专辑不写播放器:专辑会随收听交给 ListenBrainz(`release_name`),补交前在这里看得出专辑名对不对,同 Last.fm 那份。
 private struct ListenBrainzBackfillListRow: View {
     let item: ListenBrainzBackfillService.Outcome.Item
     let busy: Bool
@@ -3726,7 +3788,7 @@ private struct ListenBrainzBackfillListRow: View {
                 Text(item.title)
                     .font(.system(size: 12))
                     .lineLimit(1)
-                Text([item.artist, item.player.map(SongVersionsSheet.playerDisplayName) ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([item.artist, item.album ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

@@ -4084,6 +4084,19 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("private var listenBrainzFields: some View", in: tab),
                               #"if listenBrainzSavedToken.isEmpty { accountWelcomeFeatures(submitTitle: L10n.t("自动提交")) .padding(.top, 6) }"#), true,
                     "ListenBrainz 账号卡(契约): 没连账号时 Token 那一行下面照 Last.fm 欢迎卡列三行功能介绍")
+        let lbLocal = sourceBody("private var listenBrainzLocalListensRow: some View", in: tab)
+        expectEqual(sourceHas(sourceBody("private var listenBrainzFields: some View", in: tab),
+                              "if listenBrainzSavedToken.isEmpty, (lbBackfill.shown.pending ?? 0) > 0 { listenBrainzLocalListensRow }")
+                    && sourceHas(sourceBody("private var lastfmWelcomeCard: some View", in: tab),
+                                 "if (backfill.pending?.eligible ?? 0) > 0 { pendingListensRow }")
+                    && sourceHas(lbLocal, "localListensPill(count: n, expanded: $lbLocalListensExpanded)")
+                    && sourceHas(sourceBody("private var pendingListensRow: some View", in: tab),
+                                 "localListensPill(count: items.count, expanded: $pendingListensExpanded)")
+                    && sourceHas(lbLocal, "ListenBrainzPendingList(service: lbBackfill, maxHeight: 180)")
+                    && sourceHas(sourceBody("private var pendingListensRow: some View", in: tab), "LastfmPendingList(service: backfill, maxHeight: 180)")
+                    && sourceHas(tab, "@State private var lbLocalListensExpanded = true")
+                    && !lbLocal.contains("runBackfill") && !lbLocal.contains("L10n.t(\"补交\")"), true,
+                    "ListenBrainz 账号卡(契约): 没连账号、本机有待补时照 Last.fm 欢迎卡列「本机已记录 N 次收听」胶囊和默认展开的清单,没有「补交」")
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
                     && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
                     "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")

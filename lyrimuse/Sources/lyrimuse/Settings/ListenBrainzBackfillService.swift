@@ -116,7 +116,10 @@ final class ListenBrainzBackfillService: ObservableObject {
     private static let debugListLimit = 1000
 
     private var refreshQueued = false
-    private var countedLogAt: Date?
+    /// 上一次重数时收听日志的修改时刻(debug/state 读)。
+    private(set) var countedLogAt: Date?
+    /// 上一次空跑重数完成的时刻(debug/state 读)。
+    private(set) var countedAt: Date?
 
     private init() {}
 
@@ -148,8 +151,10 @@ final class ListenBrainzBackfillService: ObservableObject {
         }
     }
 
-    /// 收听日志写过才重数(打开「规则」段时、页面开着时盯它)。
+    /// 收听日志写过才重数(页面出现时、页面开着时每 5 秒盯它)。正忙(补交、删除、重数)时不数、也不记下这次的修改时刻,
+    /// 下一拍再看,同 Last.fm 页那段。
     func refreshIfLogChanged() {
+        guard !busy else { return }
         let modified = ScrobbleBackfillService.listenLogModifiedAt()
         guard pending == nil || modified != countedLogAt else { return }
         countedLogAt = modified
@@ -165,19 +170,20 @@ final class ListenBrainzBackfillService: ObservableObject {
         busy = true
         Task { @MainActor in
             pending = await Self.run(dryRun: true, list: false, server: nil)
+            countedAt = Date()
             finishBusy()
         }
     }
 
     /// 读一次待补清单(空跑加 `-list`,不发请求)给待补交的清单浮层。不占 busy:跟重数、补交各跑各的子进程,只读日志。
-    /// 盖着 `debug/listenbrainz-backfill?state=pending` 时列造出来的那几条(歌手 `Lyrimuse测试`),不跑引擎。
+    /// 盖着 `debug/listenbrainz-backfill?state=pending` 时列造出来的那几条(歌手 `Lyrimuse测试`、专辑 `Debug Album`),不跑引擎。
     func loadList() {
         listedItems = nil
         listFailed = false
         if case .pending(let count)? = debugPreview {
             let now = Int64(Date().timeIntervalSince1970)
             listedItems = (0..<min(count, Self.debugListLimit)).map {
-                Outcome.Item(uts: now - Int64($0 + 1) * 600, artist: "Lyrimuse测试", title: "Debug \($0 + 1)", album: nil, player: nil)
+                Outcome.Item(uts: now - Int64($0 + 1) * 600, artist: "Lyrimuse测试", title: "Debug \($0 + 1)", album: "Debug Album", player: nil)
             }
             return
         }

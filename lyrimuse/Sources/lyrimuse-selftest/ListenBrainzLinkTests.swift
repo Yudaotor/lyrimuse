@@ -70,6 +70,24 @@ func runListenBrainzLinkChecks() {
         expectEqual(edit.draft == "" && edit.fieldOpen(savedToken: ""), true, "断开: 草稿清空、输入框回到没连接的样子")
     }
 
+    // ---- 提交开关跟着连接走:连上打开、断开关上、换一把不动(同 Last.fm) ----
+    do {
+        var edit = ListenBrainzTokenEdit()
+        edit.paste(token)
+        let linked = edit.resolve(.valid(user: "u"), checkedToken: token, savedToken: "")
+        expectEqual(linked?.submitSwitch(savedToken: ""), true, "提交开关: 原来没有 Token、存进一把 → 打开")
+        expectEqual(linked?.submitSwitch(savedToken: " \n"), true, "提交开关: 已存的只有空白算没有 Token")
+        var change = ListenBrainzTokenEdit()
+        change.beginChange(savedToken: token)
+        change.draft = other
+        let swapped = change.resolve(.valid(user: "u"), checkedToken: other, savedToken: token)
+        expectEqual(swapped != nil && swapped?.submitSwitch(savedToken: token) == nil, true, "提交开关: 已有 Token 时换一把不动")
+        var unlink = ListenBrainzTokenEdit()
+        let disconnected = unlink.disconnect()
+        expectEqual(disconnected.submitSwitch(savedToken: token), false, "提交开关: 断开关上")
+        expectEqual(disconnected.submitSwitch(savedToken: ""), false, "提交开关: 没 Token 时断开也是关")
+    }
+
     // ---- 全选被点掉后粘贴拼成「旧 + 新」:只留粘进来的那把 ----
     do {
         func spliced(_ draft: String, changing: Bool = true) -> (Bool, String) {
@@ -168,6 +186,17 @@ func runListenBrainzLinkChecks() {
                     "校验通过清红标(契约): 换了 Token 当场撤红标,通知跟着状态文件那份撤")
         expectEqual(sourceHas(apply, "if lbPreview.state == nil {") && sourceHas(apply, "tokenCheck.adopt(token: commit.token, user: commit.user)"), true,
                     "提交入口(契约): 调试预览不写配置;写进去的 Token 已经查过,不再转圈")
+        // 提交开关:写 Token 之前按旧 Token 判(写完再判就分不出连上和换一把),只在调试预览之外拨;Last.fm 连上开、断开关。
+        let switchAt = apply.range(of: "commit.submitSwitch(savedToken: config.listenbrainzToken)")
+        let tokenWriteAt = apply.range(of: "config.listenbrainzToken = commit.token")
+        let previewAt = apply.range(of: "if lbPreview.state == nil {")
+        expectEqual(sourceHas(apply, "if let submit = commit.submitSwitch(savedToken: config.listenbrainzToken), features.listenBrainzSubmit != submit { "
+                              + "features.listenBrainzSubmit = submit\n Task { await features.save() } }")
+                    && switchAt != nil && tokenWriteAt != nil && previewAt != nil
+                    && previewAt!.lowerBound < switchAt!.lowerBound && switchAt!.lowerBound < tokenWriteAt!.lowerBound
+                    && sourceHas(sourceBody("private func performLastfmDisconnect()", in: tab), "features.lastfmMirrorScrobble = false")
+                    && sourceHas(tab, "guard ok else { return }\n // 连接成功 = 想要 scrobble,直接开,不让用户猜\"还差一个开关\"。\n features.lastfmMirrorScrobble = true"), true,
+                    "提交开关(契约): ListenBrainz 写 Token 前按旧 Token 判开关、调试预览不拨;同 Last.fm 连上开、断开关")
         // 更改预填并全选、拼接修复与没改动不校验、粘贴按钮点了才读剪贴板。
         let row = sourceBody("private var listenBrainzTokenRow: some View", in: tab)
         let headerActions = sourceBody("private var listenBrainzHeaderActions: some View", in: tab)
