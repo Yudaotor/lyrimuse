@@ -30,6 +30,7 @@ import LyrimuseCoreLyrics
 ///     x-callback-url/now-playing?x-success=…   把正在播放的信息作为参数打开 x-success(只回给本机 App)
 ///     lastfm-auth-callback          Last.fm 浏览器授权回跳(内部用)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
+///     debug/screen-geometry         各块屏的几何读数、灵动岛几何与窗口层级、屏幕顶边附近别的进程的窗口写成 JSON(只读)
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
 ///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
 ///     debug/force-hover?style=glass-row   这一种玻璃按钮样式的淡底一律画成悬停态,不看指针(`off=1` 收掉)
@@ -194,6 +195,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case dragRegion(window: String)
         /// 把界面状态写成 JSON(开着哪些窗口、面板翻在哪一格、当前播放与第几句、各开关)。
         case state
+        /// 把各块屏的几何读数、灵动岛算出的刘海几何和窗口层级、屏幕顶边附近别的进程的窗口写成 JSON
+        /// (`screen-geometry.json`,`ScreenGeometryReport`),诊断包里同一份。只读,不改任何窗口。
+        case screenGeometry
         /// 把此刻会发的那条遥测心跳写成 JSON(`telemetry-preview.json`),不发出去、不动记账。`today`(`today=1`)时活动里连今天
         /// 这天也带上(真发的心跳只带之前几天),看刚造的卡顿、刚记的次数怎么上报。
         case telemetryPreview(today: Bool = false)
@@ -1041,6 +1045,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.dragRegion(window: window.lowercased()))
         case ("debug", "/state"):
             self = .debug(.state)
+        case ("debug", "/screen-geometry"):
+            self = .debug(.screenGeometry)
         case ("debug", "/telemetry-preview"):
             var today = false
             if let raw = value("today") {
@@ -2412,6 +2418,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/drag-region"
                 components.queryItems = [URLQueryItem(name: "window", value: window)]
             case .state: components.path = "/state"
+            case .screenGeometry: components.path = "/screen-geometry"
             case let .telemetryPreview(today):
                 components.path = "/telemetry-preview"
                 if today { components.queryItems = [URLQueryItem(name: "today", value: "1")] }

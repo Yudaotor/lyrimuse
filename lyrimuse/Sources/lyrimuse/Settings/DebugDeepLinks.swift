@@ -139,6 +139,7 @@ enum DebugDeepLinks {
         case let .snapshot(window): snapshot(window)
         case let .dragRegion(window): writeDragRegion(window)
         case .state: writeState()
+        case .screenGeometry: writeScreenGeometry()
         case let .telemetryPreview(today): writeTelemetryPreview(includingToday: today)
         case let .telemetryFirstDay(rehearsal): writeTelemetryFirstDay(rehearsal: rehearsal)
         case .crash:
@@ -1689,6 +1690,13 @@ enum DebugDeepLinks {
             logger.notice("debug \(name, privacy: .public) written")
         } catch {
             logger.error("debug \(name, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// `debug/screen-geometry`:同诊断包里的 `screen-geometry.json`。
+    private static func writeScreenGeometry() {
+        Task { @MainActor in
+            writeJSON(await ScreenGeometryDiagnostics.report().jsonObject(), name: ScreenGeometryReport.fileName)
         }
     }
 

@@ -83,10 +83,11 @@ enum DiagnosticsExporter {
         let reporting = await Task.detached(priority: .userInitiated) { PlayerReportingDiagnostics.reportLines() }.value
         let permissions = await permissionLines()
         let entityAliasGaps = await EnrichCacheReader.songEntityAliasGapsText()
+        let screenGeometry = await ScreenGeometryDiagnostics.jsonText()
         await Task.detached(priority: .userInitiated) {
             writeDiagnosticsBundle(to: url, bundleName: bundleName, head: head + reporting + [""] + permissions + [""],
                                    secrets: secrets, currentTrackLines: currentTrackLines,
-                                   entityAliasGaps: entityAliasGaps)
+                                   entityAliasGaps: entityAliasGaps, screenGeometry: screenGeometry)
         }.value
     }
 
@@ -556,7 +557,7 @@ enum DiagnosticsExporter {
     /// 日志照样直接 grep,而 3MB 的 txt 两头都不讨好。
     private static func writeDiagnosticsBundle(
         to destination: URL, bundleName: String, head: [String],
-        secrets: [String: String], currentTrackLines: [String]?, entityAliasGaps: String?
+        secrets: [String: String], currentTrackLines: [String]?, entityAliasGaps: String?, screenGeometry: String
     ) {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("lyrimuse-diag-\(UUID().uuidString)")
@@ -585,6 +586,8 @@ enum DiagnosticsExporter {
         if let gaps = entityAliasGaps {
             files.append(("song-entity-alias-gaps.txt", LogRedactor.redactAll(gaps, secrets: secrets)))
         }
+        // 屏幕与灵动岛几何(`ScreenGeometryReport`,05 章决策 210):只有几何、系统信息和窗口归属,不含用户内容。
+        files.append((ScreenGeometryReport.fileName, screenGeometry))
         let home = fm.homeDirectoryForCurrentUser.path
         let pluginTokens = pluginRedactionTokens()
         for (name, text) in files {

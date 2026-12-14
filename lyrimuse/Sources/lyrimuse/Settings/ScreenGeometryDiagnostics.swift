@@ -1,0 +1,79 @@
+import AppKit
+import LyrimuseCore
+
+/// 取 `ScreenGeometryReport` 要的读数:各块屏的 AppKit 几何、灵动岛按同一套函数算出的刘海几何、灵动岛窗口、窗口列表。
+/// 诊断包(`DiagnosticsExporter`)和 `debug/screen-geometry` 共用。只读:不建窗口(不碰灵动岛控制器的单例,一引用就建窗)、
+/// 不改任何窗口。窗口列表只取归属、层级、范围,不要屏幕录制权限。见 05 章决策 210。
+@MainActor
+enum ScreenGeometryDiagnostics {
+    static func report() async -> ScreenGeometryReport {
+        let screens = NSScreen.screens.enumerated().map { index, screen in describe(screen, index: index) }
+        let notchWindows = NSApp.windows.compactMap { $0 as? NotchLyricsWindow }
+        let bands = ScreenGeometryReport.topBands(of: screens.compactMap(\.globalBounds))
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let entries: [ScreenGeometryReport.WindowServerEntry]? = await Task.detached(priority: .userInitiated) {
+            guard let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] else { return nil }
+            return ScreenGeometryReport.entries(fromWindowList: list)
+        }.value
+        let ownLayers = ScreenGeometryReport.ownLayers(entries ?? [], ownPID: ownPID)
+        let info = Bundle.main.infoDictionary
+        let version = "\(info?["CFBundleShortVersionString"] as? String ?? "unknown") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        return ScreenGeometryReport(
+            generatedAt: Date(),
+            hardwareModel: ScreenGeometryReport.sysctlString("hw.model") ?? "unknown",
+            osVersion: osVersion(),
+            appVersion: version,
+            statusBarThickness: NSStatusBar.system.thickness,
+            notchedScreenIdentity: ScreenIdentity.notched.flatMap(ScreenIdentity.id(of:)),
+            ignoresNotchForDebug: NotchLyricsWindowController.ignoresNotchForDebug,
+            screens: screens,
+            notchWindows: notchWindows.map { window in
+                ScreenGeometryReport.OwnWindow(
+                    windowNumber: window.windowNumber, frame: window.frame, level: window.level.rawValue,
+                    windowServerLayer: ownLayers[window.windowNumber], isVisible: window.isVisible,
+                    isOnActiveSpace: window.isOnActiveSpace, screenIdentity: window.screen.flatMap(ScreenIdentity.id(of:)))
+            },
+            windowListAvailable: entries != nil,
+            foreignWindows: ScreenGeometryReport.foreignWindows(entries ?? [], ownPID: ownPID, bands: bands))
+    }
+
+    /// 整份报告排成 JSON 文本(键排序、缩进);排不出来时是一行说明。
+    static func jsonText() async -> String {
+        let object = await report().jsonObject()
+        guard let data = try? SafeSerialization.jsonDataThrowing(object, options: [.prettyPrinted, .sortedKeys]) else {
+            return "(could not serialize the screen geometry report)"
+        }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private static func osVersion() -> String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion) (\(ScreenGeometryReport.sysctlString("kern.osversion") ?? "?"))"
+    }
+
+    private static func describe(_ screen: NSScreen, index: Int) -> ScreenGeometryReport.Screen {
+        let displayID = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
+        let mode = displayID.flatMap { CGDisplayCopyDisplayMode($0) }
+        let insets = screen.safeAreaInsets
+        let geometry = NotchLyricsWindowController.geometry(for: screen)
+        return ScreenGeometryReport.Screen(
+            index: index, name: screen.localizedName, identity: ScreenIdentity.id(of: screen), displayID: displayID,
+            isBuiltIn: ScreenIdentity.isBuiltIn(screen), frame: screen.frame, visibleFrame: screen.visibleFrame,
+            globalBounds: displayID.map { CGDisplayBounds($0) },
+            pixelSize: mode.map { CGSize(width: $0.pixelWidth, height: $0.pixelHeight) },
+            backingScaleFactor: screen.backingScaleFactor,
+            safeAreaInsets: .init(top: insets.top, left: insets.left, bottom: insets.bottom, right: insets.right),
+            auxiliaryTopLeftArea: screen.auxiliaryTopLeftArea, auxiliaryTopRightArea: screen.auxiliaryTopRightArea,
+            menuBarHeight: NotchLyricsWindowController.menuBarHeight(of: screen),
+            touchCapabilities: touchCapabilities(of: screen),
+            notchGeometry: .init(notchHeight: geometry.notchHeight, centerX: geometry.centerX, notchWidth: geometry.notchWidth),
+            notchRange: MenuBarCenterLyrics.notchRange(of: screen))
+    }
+
+    /// `NSScreen.touchCapabilities`(macOS 27.0 起)。按名字取:CI 用的 SDK 里还没有这个符号,直接写编不过;
+    /// 系统没有这个属性时 nil。
+    private static func touchCapabilities(of screen: NSScreen) -> UInt? {
+        guard screen.responds(to: NSSelectorFromString("touchCapabilities")) else { return nil }
+        return (screen.value(forKey: "touchCapabilities") as? NSNumber)?.uintValue
+    }
+}

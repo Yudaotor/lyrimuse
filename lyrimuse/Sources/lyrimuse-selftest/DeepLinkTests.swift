@@ -209,6 +209,8 @@ func runDeepLinkTests() {
     // ---- 本机验证用的 debug/ 与 background=1 ----
     do {
         expectEqual(link("lyrimuse://debug/state"), .debug(.state), "debug: 状态快照")
+        expectEqual([link("lyrimuse://debug/screen-geometry"), link("lyrimuse://DEBUG/Screen-Geometry"), link("lyrimuse://debug/screen-geometry/x")],
+                    [.debug(.screenGeometry), .debug(.screenGeometry), nil], "debug: 屏幕几何诊断,大小写不敏感,多出来的段不认")
         expectEqual(link("lyrimuse://debug/telemetry-preview"), .debug(.telemetryPreview()), "debug: 遥测心跳预览")
         expectEqual([link("lyrimuse://debug/telemetry-preview?today=1"), link("lyrimuse://debug/telemetry-preview?today=0"),
                      link("lyrimuse://debug/telemetry-preview?today=maybe")],
@@ -2068,7 +2070,7 @@ func runDeepLinkTests() {
             .copyLyric(includeTranslation: true), .copyLyric(includeTranslation: false),
             .setSurfaces(overlay: true, notch: false, menuBar: nil), .setLyricsOffset(ms: -300),
             .nowPlayingCallback(success: URL(string: "shortcuts://x-callback-url/ic-success")),
-            .debug(.state), .debug(.telemetryPreview()), .debug(.telemetryPreview(today: true)), .debug(.telemetryFirstDay(rehearsal: nil)),
+            .debug(.state), .debug(.screenGeometry), .debug(.telemetryPreview()), .debug(.telemetryPreview(today: true)), .debug(.telemetryFirstDay(rehearsal: nil)),
             .debug(.telemetryFirstDay(rehearsal: true)), .debug(.telemetryFirstDay(rehearsal: false)), .debug(.crash), .debug(.appMove(source: nil, destination: nil, answer: nil)),
             .debug(.playCountFamily(artist: "張震嶽", title: "愛我別走", counts: false)),
             .debug(.playCountFamily(artist: "陶喆", title: "今天妳要嫁給我 & more", counts: true)),
