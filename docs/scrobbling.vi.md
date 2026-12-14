@@ -223,6 +223,8 @@ ListenBrainz lúc mới kết nối là trống: chỉ có những gì được 
 
 Khi Last.fm đang kết nối và chưa nhập lần nào, mục *Gợi ý* trên trang ListenBrainz sẽ nhắc các bước này; không cần nữa thì ẩn ở đó.
 
+Nếu ListenBrainz có không quá 200 lượt nghe, cùng menu đó còn có **Nhập trên trang ListenBrainz…**: dùng trình nhập Last.fm của chính ListenBrainz, không cần tệp. Trình nhập sẽ tiếp tục lấy mọi scrobble mới trên Last.fm nên mỗi lượt nghe sẽ bị ghi hai lần; vì vậy *Gợi ý* hướng dẫn bạn qua năm bước: tạm dừng gửi lên ListenBrainz (lượt nghe vẫn được ghi trên máy), liên kết Last.fm trên trang và để trống “Start import from”, chờ đến khi hiện “Synced” (dòng đó hiện tiến độ nhập), ngắt kết nối Last.fm trên trang, rồi tiếp tục gửi và gửi bù (§7e). Nếu trang đang nhập từ Last.fm trong khi Lyrimuse vẫn gửi, thông báo trùng lặp có nút **Tạm dừng gửi lên ListenBrainz**.
+
 Khi cả hai tài khoản đều kết nối, **Đồng bộ từ Last.fm** trong thẻ *Quy tắc* thêm các lượt nghe trong 30 ngày gần nhất chỉ có trên Last.fm, theo cùng quy tắc ở §7e; lượt nghe cũ hơn hãy dùng Nhập từ tệp. Tính năng này đọc scrobble trên Last.fm nên cần Last.fm Pro; không có Pro thì dòng này chỉ sang Nhập từ tệp. **Tự động đồng bộ** chạy mỗi giờ một lần, chỉ với các lượt nghe sau khi bật.
 
 Lyrimuse đọc toàn bộ lịch sử nghe qua một bản xuất của ListenBrainz: lần đầu, và xuất lại (tối đa mỗi ngày một lần) khi ListenBrainz có nhiều lượt nghe Lyrimuse chưa thấy, chẳng hạn ngay sau khi nhập. Mỗi lần xuất xong ListenBrainz sẽ gửi email; bạn không cần làm gì. Trong lúc đó, đầu trang hiện “Đang xuất lịch sử nghe”.

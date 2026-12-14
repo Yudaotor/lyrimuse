@@ -1362,6 +1362,14 @@ func runDeepLinkTests() {
                     "debug: ListenBrainz 网站上当作连着 / 没连 Spotify / 交还")
         expectEqual(link("lyrimuse://debug/listenbrainz-services?spotify=yes") == nil && link("lyrimuse://debug/listenbrainz-services") == nil,
                     true, "debug: services 取值认不出、没带都不认")
+        expectEqual([link("lyrimuse://debug/listenbrainz-web-import?state=offered"),
+                     link("lyrimuse://debug/listenbrainz-web-import?state=Importing"),
+                     link("lyrimuse://debug/listenbrainz-web-import?state=auto")],
+                    [.debug(.listenBrainzWebImport(.offered)), .debug(.listenBrainzWebImport(.importing)),
+                     .debug(.listenBrainzWebImport(nil))],
+                    "debug: ListenBrainz 网站导入当作某个状态 / 交还")
+        expectEqual(link("lyrimuse://debug/listenbrainz-web-import?state=done") == nil
+                    && link("lyrimuse://debug/listenbrainz-web-import") == nil, true, "debug: 网站导入状态认不出、没带都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-lastfm-history?state=fresh"),
                      link("lyrimuse://debug/listenbrainz-lastfm-history?state=Dismissed"),
                      link("lyrimuse://debug/listenbrainz-lastfm-history?state=imported"),
@@ -2200,6 +2208,18 @@ func runDeepLinkTests() {
             .debug(.listenBrainzRebuildTiming(confirm: 60, interval: 0)), .debug(.listenBrainzRebuildTiming(confirm: nil, interval: nil)),
             .debug(.listenBrainzRescan(from: 1_700_000_000, to: 1_700_086_400)),
             .debug(.listenBrainzServices(.linked)), .debug(.listenBrainzServices(.unlinked)), .debug(.listenBrainzServices(nil)),
+            .debug(.listenBrainzWebImport(.offered)),
+            .debug(.listenBrainzWebImport(.crowded)),
+            .debug(.listenBrainzWebImport(.pause)),
+            .debug(.listenBrainzWebImport(.connect)),
+            .debug(.listenBrainzWebImport(.queued)),
+            .debug(.listenBrainzWebImport(.importing)),
+            .debug(.listenBrainzWebImport(.synced)),
+            .debug(.listenBrainzWebImport(.error)),
+            .debug(.listenBrainzWebImport(.resume)),
+            .debug(.listenBrainzWebImport(.backfill)),
+            .debug(.listenBrainzWebImport(.twice)),
+            .debug(.listenBrainzWebImport(nil)),
             .debug(.listenBrainzLastfmHistory(.fresh)), .debug(.listenBrainzLastfmHistory(.dismissed)),
             .debug(.listenBrainzLastfmHistory(.imported)), .debug(.listenBrainzLastfmHistory(nil)),
             .debug(.listenBrainzLove(.loved)), .debug(.listenBrainzLove(.unloved)), .debug(.listenBrainzLove(.failed)), .debug(.listenBrainzLove(nil)),

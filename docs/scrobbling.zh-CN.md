@@ -275,6 +275,8 @@ ListenBrainz 连上时是空的，只有连上之后发给它的收听。之前�
 
 连着 Last.fm、还没导入过时，ListenBrainz 页「建议」里会提示这几步，用不上了可以在那里隐藏。
 
+ListenBrainz 上收听不超过 200 条时，同一个下拉里还有「ListenBrainz 网站导入…」：用 ListenBrainz 自己的 Last.fm 导入器，不用下载文件。导入器会一直抓 Last.fm 上的新收听，每首会记两次，所以「建议」里分五步带你做：暂停提交到 ListenBrainz（收听照样记在本机）；在网站关联 Last.fm，「Start import from」留空；等网站显示「Synced」（那一行显示导入进度）；在网站断开 Last.fm；恢复提交并补交（§7e）。网站在从 Last.fm 导入、Lyrimuse 又还在提交时，重复提示里有「暂停提交到 ListenBrainz」。
+
 两个账号都连着时，「规则」卡片里的 **从 Last.fm 同步** 会补上最近 30 天只在 Last.fm 上的收听，判重规则同 §7e；更早的用从文件导入。它要读取 Last.fm 上的记录，所以需要 Last.fm Pro；没有 Pro 时这一行改为指向从文件导入。**自动同步** 每小时跑一次，只同步开启之后的收听。
 
 Lyrimuse 通过 ListenBrainz 的导出读取完整收听历史：第一次读，以及 ListenBrainz 上多出很多 Lyrimuse 没见过的收听（比如刚导入过）时会再导出一次，最多一天一次。每次导出完成 ListenBrainz 会发一封邮件，不用处理；导出期间页头显示「正在导出收听历史」。

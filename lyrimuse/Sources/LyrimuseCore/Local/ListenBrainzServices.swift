@@ -38,15 +38,85 @@ public enum ListenBrainzServices {
     }
 
     /// `spotifyListed`:Spotify 在那一排候选里;`spotifyExcluded`:被排除了;`lastfmScrobbling`:连着 Last.fm、开着 Scrobble;
-    /// `spotifySeenBefore`:这个账号上次查到时连着 Spotify。
+    /// `spotifySeenBefore`:这个账号上次查到时连着 Spotify;`listenBrainzSubmitting`:「提交收听到 ListenBrainz」开着
+    /// (关着时 Last.fm 导入是唯一一份,不重复)。
     public static func hints(services: Set<String>?, spotifyListed: Bool, spotifyExcluded: Bool, lastfmScrobbling: Bool,
-                             spotifySeenBefore: Bool = false) -> [Hint] {
+                             spotifySeenBefore: Bool = false, listenBrainzSubmitting: Bool = true) -> [Hint] {
         guard let services else { return [] }
         var out: [Hint] = []
         if services.contains(spotify), spotifyListed, !spotifyExcluded { out.append(.spotifyTwice) }
         if !services.contains(spotify), spotifySeenBefore, spotifyListed, spotifyExcluded { out.append(.spotifyDroppedWhileExcluded) }
-        if services.contains(lastfm), lastfmScrobbling { out.append(.lastfmImportTwice) }
+        if services.contains(lastfm), lastfmScrobbling, listenBrainzSubmitting { out.append(.lastfmImportTwice) }
         return out
+    }
+
+    /// ListenBrainz 网站从 Last.fm 导入的进度(`GET /1/latest-import?user_name=<名字>&service=lastfm`,公开、不带令牌)。
+    /// 回 `{"musicbrainz_id", "latest_import": <秒,没有为 0>, "status": {"state", "count"} | null, "error": {"retry", "message"} | null}`;
+    /// 导入器写的 state 只有 Importing、Synced、Error 三种(listenbrainz-server `listens_importer/base.py`)。
+    /// 网站上断开之后这一行还在,连没连着只看 `services`。见 12 章决策 180。
+    public struct LatestImport: Equatable, Sendable {
+        public enum State: Equatable, Sendable {
+            case importing
+            case synced
+            case error
+            case other(String)
+        }
+
+        /// nil = 从没开过网站导入(`status` 是 null)。
+        public var state: State?
+        /// 网站这个导入器一共导入了几次收听。
+        public var count: Int
+        /// 导到的最新一条收听的时刻(秒);0 记成 nil。
+        public var latest: Int64?
+        /// 出错时导入器写的原话;没有说明时空串。
+        public var errorMessage: String?
+
+        public init(state: State?, count: Int = 0, latest: Int64? = nil, errorMessage: String? = nil) {
+            self.state = state
+            self.count = count
+            self.latest = latest
+            self.errorMessage = errorMessage
+        }
+
+        /// 出错:state 是 Error,或带着 error 又不是 Importing / Synced(state 认不出时以 error 为准)。
+        public var failed: Bool {
+            switch state {
+            case .error?: return true
+            case .importing?, .synced?: return false
+            case .other?, nil: return errorMessage != nil
+            }
+        }
+    }
+
+    public static func latestImportURL(root: String, user: String) -> URL? {
+        let name = user.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, var components = URLComponents(string: ListenBrainzReadAPI.root(root) + "/1/latest-import") else { return nil }
+        components.queryItems = [URLQueryItem(name: "user_name", value: name), URLQueryItem(name: "service", value: lastfm)]
+        return components.url
+    }
+
+    /// 解 latest-import 回包;没有 `latest_import`、不是 JSON 时 nil。
+    public static func parseLatestImport(_ data: Data) -> LatestImport? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let latestNumber = object["latest_import"] as? NSNumber else { return nil }
+        let latest = latestNumber.int64Value > 0 ? latestNumber.int64Value : nil
+        var errorMessage: String?
+        if let error = object["error"] as? [String: Any] {
+            errorMessage = (error["message"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        }
+        guard let status = object["status"] as? [String: Any] else {
+            return LatestImport(state: nil, latest: latest, errorMessage: errorMessage)
+        }
+        let raw = ((status["state"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
+        let state: LatestImport.State
+        switch raw.lowercased() {
+        case "importing": state = .importing
+        case "synced": state = .synced
+        case "error": state = .error
+        default: state = .other(raw)
+        }
+        let count = max((status["count"] as? NSNumber)?.intValue ?? 0, 0)
+        return LatestImport(state: state, count: count, latest: latest, errorMessage: errorMessage)
     }
 }
 

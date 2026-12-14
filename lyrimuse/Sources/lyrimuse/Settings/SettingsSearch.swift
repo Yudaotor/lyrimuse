@@ -186,6 +186,15 @@ final class SettingsSearchRouter: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: drawerWork)
     }
 
+    /// 同一页里点亮几行并滚过去,不翻页、不经搜索目录(那几行挂着 `.settingsSearchHighlight(title:)`)。
+    func flash(titles: Set<String>) {
+        clearHighlight?.cancel()
+        highlightedTitles = titles
+        let highlightWork = DispatchWorkItem { [weak self] in self?.highlightedTitles = [] }
+        clearHighlight = highlightWork
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.highlightDuration, execute: highlightWork)
+    }
+
     /// 从设置窗里别的地方跳到目录里的某一行:写分段 → 翻面板 → 高亮,同搜索命中那一套(SettingsView.openSettingsSearchHit,
     /// 那边是私有的;翻面板走 AppActions.requestSettings,窗口开着时当场生效)。只处理落在某个设置分类里的条目。
     /// `alsoHighlighting`:同一张卡里一起点亮的别的行(标题键)。同名的行不止一处时用 `sectionValue` 指定哪一段。

@@ -241,6 +241,8 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz has acknowledged this play";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz is connected to Spotify and imports its listens; exclude Spotify here";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz is importing from Last.fm, so each song is recorded twice";
+"ListenBrainz 网站导入…" = "ListenBrainz Website Import…";
+"ListenBrainz 网站导入：第 %@ 步，共 5 步" = "ListenBrainz website import: step %@ of 5";
 "ListenBrainz 网站正从 Last.fm 导入" = "ListenBrainz is importing from Last.fm";
 "ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz is importing from Last.fm, so syncing is paused";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: hand your lyrics to the Muse";
@@ -675,6 +677,7 @@
 "允许远程控制" = "Allow Remote Control";
 "先在导出网站导出收听记录" = "First export your listens on an export site";
 "先在导出网站导出，再在下方选择文件" = "Export on an export site first, then choose the file below";
+"先暂停提交，收听照样记录在本机，最后补交" = "Pause submitting first. Listens are still kept on this Mac and backfilled at the end";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Collapses while the cursor is in a text field so input method candidates and typing suggestions show, and expands after you leave it. Requires Accessibility permission";
 "光盘" = "Disc";
 "免费、格式支持很全的本地音乐播放器" = "A free local music player that plays nearly every format";
@@ -704,6 +707,7 @@
 "全部标为纯音乐" = "Mark All as Instrumental";
 "全部歌手" = "All Artists";
 "全部歌曲" = "All Songs";
+"全部步骤" = "All Steps";
 "全部渠道" = "All Channels";
 "全部源重新查询" = "re-queried every source";
 "全部设置" = "All Settings";
@@ -1120,6 +1124,9 @@
 "在浏览器中播放时同样可显示歌词。点按「+」配对所用浏览器，播放进度直接从网页读取，切歌后立即同步" = "Lyrics also work for music playing in a browser. Click + to pair the browser you use; the position is read directly from the page, so lyrics sync immediately after a song change";
 "在浏览器中显示歌词窗口" = "Show the Lyrics Window in a web browser";
 "在线 — %d" = "Online — %d";
+"在网站关联 Last.fm，「Start import from」留空" = "Connect Last.fm on the website and leave “Start import from” empty";
+"在网站断开 Last.fm" = "Disconnect Last.fm on the website";
+"在网站断开 Last.fm，不断开会一直重复记录" = "Disconnect Last.fm on the website, or every listen keeps being recorded twice";
 "在菜单栏里编辑…" = "Edit in Menu Bar…";
 "在设置中查看 Last.fm" = "View Last.fm in Settings";
 "在设置中查看 ListenBrainz" = "View ListenBrainz in Settings";
@@ -1391,6 +1398,10 @@
 "已安装但未运行" = "Installed but not running";
 "已安装但未运行（上次退出码 %d）" = "Installed but not running (last exit code %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ of %2$@ done";
+"已导入 %1$@ 次收听，导到 %2$@" = "%1$@ listens imported, up to %2$@";
+"已导入 %1$@ 次收听，导到 %2$@#one" = "%1$@ listen imported, up to %2$@";
+"已导入 %@ 次收听" = "%@ listens imported";
+"已导入 %@ 次收听#one" = "%@ listen imported";
 "已导入 %@ 首歌曲的歌词" = "Imported lyrics for %@ songs";
 "已导入 %@ 首歌曲的歌词#one" = "Imported lyrics for %@ song";
 "已导入，另有 %@ 个文件未使用" = "Imported. %@ other files weren’t used";
@@ -1435,6 +1446,7 @@
 "已改用自定义位置" = "Using a custom location";
 "已断开" = "Disconnected";
 "已断开的屏幕" = "Disconnected Display";
+"已断开，恢复提交到 ListenBrainz" = "Disconnected. Resume submitting to ListenBrainz";
 "已是最新版本" = "Up to date";
 "已显示灵动岛歌词" = "Notch lyrics shown";
 "已显示菜单栏歌词" = "Menu bar lyrics shown";
@@ -1494,6 +1506,8 @@
 "已连接 · %@ · 登录有效期至 %@" = "Connected · %@ · Sign-in valid until %@";
 "已连接 · @%@" = "Connected · @%@";
 "已连接为 @%@" = "Connected as @%@";
+"已追上，共导入 %@ 次收听" = "Caught up, %@ listens imported";
+"已追上，共导入 %@ 次收听#one" = "Caught up, %@ listen imported";
 "已送达" = "Delivered";
 "已送达（%.1f 秒），去手机或群聊里看看收到没有" = "Delivered (%.1f s). Check that it arrived on your phone or in the group";
 "已送达（%.1f 秒），取不到收听数据，推的是示例报告" = "Delivered (%.1f s). No listening data yet, so a sample report was sent";
@@ -1636,6 +1650,8 @@
 "恢复" = "Reset";
 "恢复原信息" = "Restore Original Info";
 "恢复合并" = "Merge Back";
+"恢复提交" = "Resume Submitting";
+"恢复提交，补交本机记录" = "Resume submitting and backfill this Mac’s listens";
 "恢复显示" = "Show Again";
 "恢复歌词库" = "Restore Lyrics Library";
 "恢复此备份" = "Restore This Backup";
@@ -2042,6 +2058,7 @@
 "无译文时" = "Without Translation";
 "无译文时自动翻译" = "Translate When None Is Provided";
 "无读音时" = "Without Romanization";
+"无需下载文件，分五步完成" = "No file to download, done in five steps";
 "无需自动匹配的歌曲" = "No songs needed auto-matching";
 "无需要同步的收听" = "No listens to sync";
 "日均 %1$@ · %2$@ 天" = "%1$@/day · %2$@ days";
@@ -2105,6 +2122,7 @@
 "智能算法" = "Smart Matching";
 "暂停后" = "When Paused";
 "暂停多久后收起" = "Delay Before Collapsing";
+"暂停提交到 ListenBrainz" = "Pause Submitting to ListenBrainz";
 "暂停收起" = "Collapse on Pause";
 "暂停时保留歌词" = "Keep Lyrics When Paused";
 "暂停时停在当前这一句，不收起为图标" = "Stays on the current line while paused instead of collapsing to the icon";
@@ -2857,7 +2875,9 @@
 "第二行" = "Second Line";
 "等待 Last.fm 确认（通常几秒内）" = "Waiting for Last.fm to acknowledge (usually a few seconds)";
 "等待下一首…" = "Waiting for the next song…";
+"等待网站开始导入，可能要排队" = "Waiting for the website to start importing, which may be queued";
 "等待重发" = "Waiting to resend";
+"等网站显示「Synced」" = "Wait until the website shows “Synced”";
 "筛选" = "Filter";
 "签名" = "Signature";
 "签名与脚本内容或清单中的公钥不符" = "The signature doesn’t match the script or the public key in its manifest";
@@ -2917,6 +2937,7 @@
 "经典白字" = "Classic White";
 "经典黑字" = "Classic Black";
 "经由其他同曲条目间接关联" = "Linked indirectly through other entries";
+"结束引导" = "End Guide";
 "结束日期" = "End date";
 "结束点获印证" = "End time corroborated";
 "结果" = "Result";
@@ -2962,6 +2983,8 @@
 "网易云音乐的格式" = "NetEase Cloud Music’s format";
 "网易旗下的音乐 App" = "NetEase’s music app";
 "网易旗下的音乐平台" = "NetEase’s music service";
+"网站导入出错" = "Website import failed";
+"网站导入出错：%@" = "Website import failed: %@";
 "网络" = "Network";
 "网络不可用，已搜索 %1$@ 首、找到 %2$@ 首后停止" = "No connection: stopped after %1$@ songs, %2$@ found";
 "网络不可用，已搜索 %1$@ 首、找到 %2$@ 首后停止#one" = "No connection: stopped after %1$@ song, %2$@ found";
@@ -3109,6 +3132,7 @@
 "补交中 %@/%@" = "Submitting %@ of %@";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Backfill stopped — %@ listens left, continue later";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Backfill stopped — %@ listen left, continue later";
+"补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Backfill listens from the pause. Ones already on ListenBrainz are skipped";
 "补交未完成，请稍后重试" = "Backfill didn’t finish. Try again later";
 "补交本机记录" = "Backfill Local Listens";
 "补全曲目信息" = "Track info backfill";

@@ -488,6 +488,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// ListenBrainz 账号当作在网站上连着 / 没连 Spotify(`debug/listenbrainz-services?spotify=1|0`,`auto` = 交还并重查,nil)。
         /// 只改 App 内存,不发请求。见 `ListenBrainzServicesPreview`。
         case listenBrainzServices(ListenBrainzServicesPreview?)
+        /// ListenBrainz 网站 Last.fm 导入那一套当作某个状态(`debug/listenbrainz-web-import?state=…`,`auto` = 交还,nil):
+        /// 下拉第三项、引导各步、导入进度、重复提示。只改 App 内存,不发请求、不拨真开关。见 `ListenBrainzWebImportPreview`。
+        case listenBrainzWebImport(ListenBrainzWebImportPreview?)
         /// ListenBrainz 页「Last.fm 上更早的收听」那一条当作没隐藏、没导入过 / 隐藏过 / 导入过
         /// (`debug/listenbrainz-lastfm-history?state=fresh|dismissed|imported`,`auto` = 交还,nil)。只改 App 内存,不写偏好。
         /// 见 `ListenBrainzLastfmHistoryPreview`。
@@ -1965,6 +1968,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else {
                 return nil
             }
+        case ("debug", "/listenbrainz-web-import"):
+            guard let raw = value("state")?.lowercased() else { return nil }
+            if raw == "auto" {
+                self = .debug(.listenBrainzWebImport(nil))
+            } else if let preview = ListenBrainzWebImportPreview(rawValue: raw) {
+                self = .debug(.listenBrainzWebImport(preview))
+            } else {
+                return nil
+            }
         case ("debug", "/listenbrainz-services"):
             guard let raw = value("spotify")?.lowercased() else { return nil }
             if raw == "auto" {
@@ -3011,6 +3023,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .listenBrainzServices(preview):
                 components.path = "/listenbrainz-services"
                 components.queryItems = [URLQueryItem(name: "spotify", value: preview?.rawValue ?? "auto")]
+            case let .listenBrainzWebImport(preview):
+                components.path = "/listenbrainz-web-import"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]
             case let .listenBrainzLove(preview):
                 components.path = "/listenbrainz-love"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]

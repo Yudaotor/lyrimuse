@@ -241,6 +241,8 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz ha confirmado esta reproducción";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz está conectado a Spotify e importa sus escuchas; excluye Spotify aquí";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz está importando desde Last.fm, así que cada canción se registra dos veces";
+"ListenBrainz 网站导入…" = "Importar en el sitio de ListenBrainz…";
+"ListenBrainz 网站导入：第 %@ 步，共 5 步" = "Importación en el sitio de ListenBrainz: paso %@ de 5";
 "ListenBrainz 网站正从 Last.fm 导入" = "ListenBrainz está importando desde Last.fm";
 "ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz está importando desde Last.fm, así que la sincronización está en pausa";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: entrega tu letra a la musa";
@@ -675,6 +677,7 @@
 "允许远程控制" = "Permitir control remoto";
 "先在导出网站导出收听记录" = "Primero exporta tus escuchas en un sitio de exportación";
 "先在导出网站导出，再在下方选择文件" = "Primero exporta en un sitio de exportación y luego elige el archivo abajo";
+"先暂停提交，收听照样记录在本机，最后补交" = "Primero pausa el envío. Las escuchas se guardan en este Mac y se envían al final";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Se contrae mientras el cursor está en un campo de texto para mostrar los candidatos del método de entrada y las sugerencias de escritura, y se expande al salir. Requiere el permiso de «Accesibilidad»";
 "光盘" = "Disco";
 "免费、格式支持很全的本地音乐播放器" = "Reproductor de música local gratuito que reproduce casi cualquier formato";
@@ -704,6 +707,7 @@
 "全部标为纯音乐" = "Marcar todas como instrumentales";
 "全部歌手" = "Todos los artistas";
 "全部歌曲" = "Todas las canciones";
+"全部步骤" = "Todos los pasos";
 "全部渠道" = "Todos los canales";
 "全部源重新查询" = "se reconsultaron todas las fuentes";
 "全部设置" = "Todos los ajustes";
@@ -1120,6 +1124,9 @@
 "在浏览器中播放时同样可显示歌词。点按「+」配对所用浏览器，播放进度直接从网页读取，切歌后立即同步" = "La letra también funciona con música en un navegador. Haz clic en + para vincular el navegador que usas; la posición se lee directamente de la página, así que la letra se sincroniza al instante tras cambiar de canción";
 "在浏览器中显示歌词窗口" = "Mostrar la ventana de letra en un navegador web";
 "在线 — %d" = "En línea — %d";
+"在网站关联 Last.fm，「Start import from」留空" = "Conecta Last.fm en el sitio y deja «Start import from» vacío";
+"在网站断开 Last.fm" = "Desconecta Last.fm en el sitio";
+"在网站断开 Last.fm，不断开会一直重复记录" = "Desconecta Last.fm en el sitio o cada escucha se seguirá registrando dos veces";
 "在菜单栏里编辑…" = "Editar en la barra de menús…";
 "在设置中查看 Last.fm" = "Ver Last.fm en Ajustes";
 "在设置中查看 ListenBrainz" = "Ver ListenBrainz en Ajustes";
@@ -1391,6 +1398,10 @@
 "已安装但未运行" = "Instalado pero no en ejecución";
 "已安装但未运行（上次退出码 %d）" = "Instalado pero no en ejecución (último código de salida %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ de %2$@ completadas";
+"已导入 %1$@ 次收听，导到 %2$@" = "%1$@ escuchas importadas, hasta %2$@";
+"已导入 %1$@ 次收听，导到 %2$@#one" = "%1$@ escucha importada, hasta %2$@";
+"已导入 %@ 次收听" = "%@ escuchas importadas";
+"已导入 %@ 次收听#one" = "%@ escucha importada";
 "已导入 %@ 首歌曲的歌词" = "Se importó la letra de %@ canciones";
 "已导入 %@ 首歌曲的歌词#one" = "Se importó la letra de %@ canción";
 "已导入，另有 %@ 个文件未使用" = "Importada. No se usaron %@ archivos más";
@@ -1435,6 +1446,7 @@
 "已改用自定义位置" = "Usando una ubicación personalizada";
 "已断开" = "Desconectada";
 "已断开的屏幕" = "Pantalla desconectada";
+"已断开，恢复提交到 ListenBrainz" = "Desconectado. Reanuda el envío a ListenBrainz";
 "已是最新版本" = "Actualizado";
 "已显示灵动岛歌词" = "Letra en el notch visible";
 "已显示菜单栏歌词" = "Letra en la barra de menús visible";
@@ -1494,6 +1506,8 @@
 "已连接 · %@ · 登录有效期至 %@" = "Conectado · %@ · Sesión válida hasta %@";
 "已连接 · @%@" = "Conectado · @%@";
 "已连接为 @%@" = "Conectado como @%@";
+"已追上，共导入 %@ 次收听" = "Al día, %@ escuchas importadas";
+"已追上，共导入 %@ 次收听#one" = "Al día, %@ escucha importada";
 "已送达" = "Entregado";
 "已送达（%.1f 秒），去手机或群聊里看看收到没有" = "Entregado (%.1f s). Comprueba que llegó a tu teléfono o al grupo";
 "已送达（%.1f 秒），取不到收听数据，推的是示例报告" = "Entregado (%.1f s). Aún no hay datos de escucha, así que se envió un informe de ejemplo";
@@ -1636,6 +1650,8 @@
 "恢复" = "Restablecer";
 "恢复原信息" = "Restaurar info original";
 "恢复合并" = "Volver a unir";
+"恢复提交" = "Reanudar envío";
+"恢复提交，补交本机记录" = "Reanuda el envío y envía las escuchas de este Mac";
 "恢复显示" = "Volver a mostrar";
 "恢复歌词库" = "Restaurar biblioteca de letras";
 "恢复此备份" = "Restaurar esta copia";
@@ -2042,6 +2058,7 @@
 "无译文时" = "Sin traducción";
 "无译文时自动翻译" = "Traducir si no hay traducción";
 "无读音时" = "Sin romanización";
+"无需下载文件，分五步完成" = "Sin descargar archivos, en cinco pasos";
 "无需自动匹配的歌曲" = "Ninguna canción necesitaba búsqueda automática";
 "无需要同步的收听" = "No hay escuchas para sincronizar";
 "日均 %1$@ · %2$@ 天" = "%1$@/día · %2$@ días";
@@ -2105,6 +2122,7 @@
 "智能算法" = "Coincidencia inteligente";
 "暂停后" = "Al pausar";
 "暂停多久后收起" = "Tiempo antes de contraer";
+"暂停提交到 ListenBrainz" = "Pausar envío a ListenBrainz";
 "暂停收起" = "Contraer en pausa";
 "暂停时保留歌词" = "Mantener letra en pausa";
 "暂停时停在当前这一句，不收起为图标" = "En pausa se queda en la línea actual en lugar de contraerse al icono";
@@ -2857,7 +2875,9 @@
 "第二行" = "Segunda línea";
 "等待 Last.fm 确认（通常几秒内）" = "Esperando la confirmación de Last.fm (suele tardar unos segundos)";
 "等待下一首…" = "Esperando la siguiente canción…";
+"等待网站开始导入，可能要排队" = "Esperando a que el sitio empiece a importar; puede haber cola";
 "等待重发" = "Pendiente de reenvío";
+"等网站显示「Synced」" = "Espera a que el sitio muestre «Synced»";
 "筛选" = "Filtrar";
 "签名" = "Firma";
 "签名与脚本内容或清单中的公钥不符" = "La firma no coincide con el contenido del script o con la clave pública del manifiesto";
@@ -2917,6 +2937,7 @@
 "经典白字" = "Blanco clásico";
 "经典黑字" = "Negro clásico";
 "经由其他同曲条目间接关联" = "Vinculada indirectamente a través de otras entradas";
+"结束引导" = "Terminar guía";
 "结束日期" = "Fecha de fin";
 "结束点获印证" = "Final confirmado";
 "结果" = "Resultado";
@@ -2962,6 +2983,8 @@
 "网易云音乐的格式" = "Formato de NetEase Cloud Music";
 "网易旗下的音乐 App" = "La app de música de NetEase";
 "网易旗下的音乐平台" = "Servicio de música de NetEase";
+"网站导入出错" = "Error al importar en el sitio";
+"网站导入出错：%@" = "Error al importar en el sitio: %@";
 "网络" = "Red";
 "网络不可用，已搜索 %1$@ 首、找到 %2$@ 首后停止" = "Sin conexión: detenido tras %1$@ canciones; encontradas: %2$@";
 "网络不可用，已搜索 %1$@ 首、找到 %2$@ 首后停止#one" = "Sin conexión: detenido tras %1$@ canción; encontradas: %2$@";
@@ -3109,6 +3132,7 @@
 "补交中 %@/%@" = "Enviando %@ de %@";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Envío interrumpido: quedan %@ escuchas, puedes continuar más tarde";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Envío interrumpido: queda %@ escucha, puedes continuar más tarde";
+"补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Envía las escuchas de la pausa; las que ya están en ListenBrainz se omiten";
 "补交未完成，请稍后重试" = "El envío de pendientes no terminó. Inténtalo más tarde";
 "补交本机记录" = "Enviar escuchas locales pendientes";
 "补全曲目信息" = "Completar datos de la canción";

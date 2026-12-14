@@ -49,10 +49,10 @@ func runListenBrainzLastfmHistoryHintTests(tab: String, syncRow: String, app: (S
                 && sourceHas(syncRow, "private var lastfmReadsBlocked: Bool { ListenBrainzLastfmHistoryStore.lastfmReadsBlocked() }"), true,
                 "Last.fm 历史: 判据走 Core,有没有 Pro 跟「从 Last.fm 同步」那一行同一个判断")
     expectEqual(sourceHas(sourceBody("private var listenBrainzSuggestionsGroup: some View", in: tab),
-                          "let history = lastfmHistory.hint()\nif !hints.isEmpty || history != nil {")
+                          "let history = guide == nil ? lastfmHistory.hint() : nil\nif guide != nil || !hints.isEmpty || history != nil {")
                 && sourceHas(sourceBody("private var listenBrainzSuggestionsGroup: some View", in: tab),
                              "if let history {\nif !hints.isEmpty { CardDivider() }\nListenBrainzLastfmHistoryHintRow(hint: history)\n}"), true,
-                "建议分组: 那一条放进现有「建议」分组,排在网站重复提示后面")
+                "建议分组: 那一条放进现有「建议」分组,排在网站重复提示后面;走着网站导入引导时不出(12 章决策 180)")
     let row = sourceBody("struct ListenBrainzLastfmHistoryHintRow: View {", in: store)
     expectEqual(sourceHas(row, "case .importFile:\nLastfmExportSiteMenu(title: L10n.t(\"导出…\"))")
                 && sourceHas(row, "case .syncFromLastfm:\nButton(L10n.t(\"从 Last.fm 同步\")) { ListenBrainzLastfmHistoryStore.reveal(.syncFromLastfm) }")

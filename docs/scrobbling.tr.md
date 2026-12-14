@@ -215,6 +215,8 @@ ListenBrainz başta boştur: yalnızca bağladıktan sonra gönderilenler oradad
 
 Last.fm bağlıyken ve henüz bir şey içe aktarılmadıysa ListenBrainz sayfasındaki *Öneriler* bu adımları gösterir; gerek kalmayınca oradan gizleyebilirsiniz.
 
+ListenBrainz’de 200 veya daha az dinleme varsa aynı menüde **ListenBrainz Sitesinde İçe Aktar…** da bulunur: ListenBrainz’in kendi Last.fm içe aktarıcısı, dosya gerekmez. İçe aktarıcı her yeni Last.fm scrobble’ını almaya devam eder, bu yüzden her dinleme iki kez kaydedilir; *Öneriler* sizi beş adımda yönlendirir: ListenBrainz’e göndermeyi duraklatın (dinlemeler bu Mac’te kalır), sitede Last.fm’i bağlayıp “Start import from” alanını boş bırakın, “Synced” görünene kadar bekleyin (satır ilerlemeyi gösterir), sitede Last.fm bağlantısını kesin, ardından göndermeyi sürdürüp sonradan gönderin (§7e). Site Last.fm’den içe aktarırken Lyrimuse hâlâ gönderiyorsa yinelenme uyarısı **ListenBrainz’e Göndermeyi Duraklat** seçeneğini sunar.
+
 İki hesap da bağlıyken *Kurallar* kartındaki **Last.fm’den eşitle**, son 30 günde yalnızca Last.fm’de olan dinlemeleri §7e’deki kuralla ekler; daha eskileri için Dosyadan İçe Aktar’ı kullanın. Last.fm’deki skroplarınızı okuduğu için Last.fm Pro gerekir; Pro yoksa satır Dosyadan İçe Aktar’ı gösterir. **Otomatik eşitle** bunu saatte bir, yalnızca açtıktan sonraki dinlemeler için çalıştırır.
 
 Lyrimuse tüm dinleme geçmişinizi bir ListenBrainz dışa aktarımıyla okur: ilk seferde ve ListenBrainz’de Lyrimuse’un görmediği çok sayıda dinleme olduğunda (örneğin bir içe aktarmadan sonra) yeniden, en fazla günde bir kez. Her dışa aktarma bittiğinde ListenBrainz size bir e-posta gönderir; bir şey yapmanız gerekmez. Bu sırada sayfa başlığında “Dinleme geçmişi dışa aktarılıyor” görünür.

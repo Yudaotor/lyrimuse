@@ -537,6 +537,7 @@ struct AccountLinkingTab: View {
     @ObservedObject private var spotifyLink = LastfmSpotifyLinkMonitor.shared
     @ObservedObject private var lbServices = ListenBrainzServicesMonitor.shared
     @ObservedObject private var lastfmHistory = ListenBrainzLastfmHistoryStore.shared
+    @ObservedObject private var webImport = ListenBrainzWebImportStore.shared
     @ObservedObject private var lbBackfill = ListenBrainzBackfillService.shared
     @ObservedObject private var lastfmConnect = LastfmConnectController.shared
     @ObservedObject private var backfill = ScrobbleBackfillService.shared
@@ -972,15 +973,20 @@ struct AccountLinkingTab: View {
     }
 
     /// 页头下面的「建议」分组(同 Last.fm 页 lastfmSuggestionsGroup):ListenBrainz 网站上的音乐服务连接造成重复或漏记时的提示,
-    /// 和 Last.fm 上更早的收听怎么带过来(`ListenBrainzLastfmHistoryHintRow`)。
+    /// 和 Last.fm 上更早的收听怎么带过来(`ListenBrainzLastfmHistoryHintRow`);走着网站导入引导时换成引导那一行
+    /// (`ListenBrainzWebImportGuideRow`),排最前。
     @ViewBuilder
     private var listenBrainzSuggestionsGroup: some View {
-        let hints = listenBrainzSavedToken.isEmpty ? [] : lbServices.hints
-        let history = lastfmHistory.hint()
-        if !hints.isEmpty || history != nil {
+        let guide = listenBrainzSavedToken.isEmpty && webImport.debugPreview == nil ? nil : webImport.step
+        let hints = listenBrainzSavedToken.isEmpty && webImport.debugPreview == nil ? [] : lbServices.hints
+        let history = guide == nil ? lastfmHistory.hint() : nil
+        if guide != nil || !hints.isEmpty || history != nil {
             accountSuggestionsGroup {
+                if let guide {
+                    ListenBrainzWebImportGuideRow(step: guide)
+                }
                 ForEach(Array(hints.enumerated()), id: \.element) { index, hint in
-                    if index > 0 { CardDivider() }
+                    if index > 0 || guide != nil { CardDivider() }
                     ListenBrainzServicesHintRow(hint: hint)
                 }
                 if let history {

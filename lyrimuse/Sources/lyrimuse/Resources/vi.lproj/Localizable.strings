@@ -203,6 +203,8 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz đã xác nhận lượt phát này";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz đã kết nối Spotify và tự nhập lượt nghe; có thể loại trừ Spotify tại đây";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz đang nhập từ Last.fm nên mỗi bài hát bị ghi hai lần";
+"ListenBrainz 网站导入…" = "Nhập trên trang ListenBrainz…";
+"ListenBrainz 网站导入：第 %@ 步，共 5 步" = "Nhập trên trang ListenBrainz: bước %@/5";
 "ListenBrainz 网站正从 Last.fm 导入" = "ListenBrainz đang nhập từ Last.fm";
 "ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz đang nhập từ Last.fm nên đã tạm dừng đồng bộ";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: trao lời ca cho nàng thơ";
@@ -629,6 +631,7 @@
 "允许远程控制" = "Cho phép điều khiển từ xa";
 "先在导出网站导出收听记录" = "Trước tiên hãy xuất lịch sử nghe trên trang xuất dữ liệu";
 "先在导出网站导出，再在下方选择文件" = "Trước tiên xuất trên trang xuất dữ liệu, rồi chọn tệp ở bên dưới";
+"先暂停提交，收听照样记录在本机，最后补交" = "Tạm dừng gửi trước. Lượt nghe vẫn được ghi trên máy và gửi bù ở bước cuối";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Thu gọn khi con trỏ ở trong ô nhập để hiện gợi ý của bộ gõ và gợi ý nhập, mở rộng lại khi rời ô nhập. Cần quyền “Trợ năng”";
 "光盘" = "Đĩa";
 "免费、格式支持很全的本地音乐播放器" = "Trình phát nhạc trên máy miễn phí, hỗ trợ gần như mọi định dạng";
@@ -658,6 +661,7 @@
 "全部标为纯音乐" = "Đánh dấu tất cả là nhạc không lời";
 "全部歌手" = "Tất cả nghệ sĩ";
 "全部歌曲" = "Tất cả bài hát";
+"全部步骤" = "Tất cả các bước";
 "全部渠道" = "Tất cả kênh";
 "全部源重新查询" = "truy vấn lại mọi nguồn";
 "全部设置" = "Tất cả cài đặt";
@@ -1051,6 +1055,9 @@
 "在浏览器中播放时同样可显示歌词。点按「+」配对所用浏览器，播放进度直接从网页读取，切歌后立即同步" = "Phát nhạc trong trình duyệt cũng hiện được lời. Bấm vào “+” để ghép đôi trình duyệt bạn dùng; vị trí phát được đọc trực tiếp từ trang web nên lời đồng bộ ngay sau khi chuyển bài";
 "在浏览器中显示歌词窗口" = "Hiện cửa sổ lời trong trình duyệt web";
 "在线 — %d" = "Trực tuyến — %d";
+"在网站关联 Last.fm，「Start import from」留空" = "Liên kết Last.fm trên trang, để trống “Start import from”";
+"在网站断开 Last.fm" = "Ngắt kết nối Last.fm trên trang";
+"在网站断开 Last.fm，不断开会一直重复记录" = "Ngắt kết nối Last.fm trên trang, nếu không mỗi lượt nghe sẽ tiếp tục bị ghi hai lần";
 "在菜单栏里编辑…" = "Sửa trên thanh menu…";
 "在设置中查看 Last.fm" = "Xem Last.fm trong Cài đặt";
 "在设置中查看 ListenBrainz" = "Xem ListenBrainz trong Cài đặt";
@@ -1309,6 +1316,8 @@
 "已安装但未运行" = "Đã cài nhưng không chạy";
 "已安装但未运行（上次退出码 %d）" = "Đã cài nhưng không chạy (mã thoát lần trước: %d)";
 "已完成 %1$@ / %2$@ 首" = "Đã xong %1$@/%2$@ bài";
+"已导入 %1$@ 次收听，导到 %2$@" = "Đã nhập %1$@ lượt nghe, đến %2$@";
+"已导入 %@ 次收听" = "Đã nhập %@ lượt nghe";
 "已导入 %@ 首歌曲的歌词" = "Đã nhập lời cho %@ bài hát";
 "已导入，另有 %@ 个文件未使用" = "Đã nhập, còn %@ tệp không dùng";
 "已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同" = "Tệp lời đã xuất cũng sẽ bị xóa. Khi phát lại bài này, lời sẽ được tìm lại và kết quả có thể khác";
@@ -1350,6 +1359,7 @@
 "已改用自定义位置" = "Đang dùng vị trí tùy chỉnh";
 "已断开" = "Đã ngắt kết nối";
 "已断开的屏幕" = "Màn hình đã ngắt kết nối";
+"已断开，恢复提交到 ListenBrainz" = "Đã ngắt kết nối. Tiếp tục gửi lên ListenBrainz";
 "已是最新版本" = "Đã là phiên bản mới nhất";
 "已显示灵动岛歌词" = "Đã hiện lời trên Notch";
 "已显示菜单栏歌词" = "Đã hiện lời trên thanh menu";
@@ -1403,6 +1413,7 @@
 "已连接 · %@ · 登录有效期至 %@" = "Đã kết nối · %@ · đăng nhập có hiệu lực đến %@";
 "已连接 · @%@" = "Đã kết nối · @%@";
 "已连接为 @%@" = "Đã kết nối với tên @%@";
+"已追上，共导入 %@ 次收听" = "Đã bắt kịp, nhập tổng cộng %@ lượt nghe";
 "已送达" = "Đã gửi";
 "已送达（%.1f 秒），去手机或群聊里看看收到没有" = "Đã gửi (%.1f giây), hãy kiểm tra trên điện thoại hoặc nhóm chat";
 "已送达（%.1f 秒），取不到收听数据，推的是示例报告" = "Đã gửi (%.1f giây), chưa có dữ liệu nghe nên đã gửi báo cáo mẫu";
@@ -1541,6 +1552,8 @@
 "恢复" = "Đặt lại";
 "恢复原信息" = "Khôi phục thông tin gốc";
 "恢复合并" = "Hợp nhất lại";
+"恢复提交" = "Tiếp tục gửi";
+"恢复提交，补交本机记录" = "Tiếp tục gửi và gửi bù lượt nghe trên máy";
 "恢复显示" = "Hiện lại";
 "恢复歌词库" = "Khôi phục thư viện lời";
 "恢复此备份" = "Khôi phục bản sao lưu này";
@@ -1942,6 +1955,7 @@
 "无译文时" = "Khi không có bản dịch";
 "无译文时自动翻译" = "Tự dịch khi không có bản dịch";
 "无读音时" = "Khi không có phát âm";
+"无需下载文件，分五步完成" = "Không cần tải tệp, xong trong năm bước";
 "无需自动匹配的歌曲" = "Không có bài nào cần tự động tìm";
 "无需要同步的收听" = "Không có lượt nghe cần đồng bộ";
 "日均 %1$@ · %2$@ 天" = "%1$@/ngày · %2$@ ngày";
@@ -2004,6 +2018,7 @@
 "智能算法" = "Khớp thông minh";
 "暂停后" = "Khi tạm dừng";
 "暂停多久后收起" = "Thời gian chờ trước khi thu gọn";
+"暂停提交到 ListenBrainz" = "Tạm dừng gửi lên ListenBrainz";
 "暂停收起" = "Thu gọn khi dừng";
 "暂停时保留歌词" = "Giữ lời khi tạm dừng";
 "暂停时停在当前这一句，不收起为图标" = "Khi tạm dừng, giữ nguyên câu hiện tại thay vì thu gọn thành biểu tượng";
@@ -2744,7 +2759,9 @@
 "第二行" = "Dòng 2";
 "等待 Last.fm 确认（通常几秒内）" = "Đang chờ Last.fm xác nhận (thường vài giây)";
 "等待下一首…" = "Đang chờ bài tiếp theo…";
+"等待网站开始导入，可能要排队" = "Đang chờ trang bắt đầu nhập, có thể phải xếp hàng";
 "等待重发" = "Đang chờ gửi lại";
+"等网站显示「Synced」" = "Chờ đến khi trang hiện “Synced”";
 "筛选" = "Lọc";
 "签名" = "Chữ ký";
 "签名与脚本内容或清单中的公钥不符" = "Chữ ký không khớp với nội dung tập lệnh hoặc khóa công khai trong manifest";
@@ -2802,6 +2819,7 @@
 "经典白字" = "Chữ trắng cổ điển";
 "经典黑字" = "Chữ đen cổ điển";
 "经由其他同曲条目间接关联" = "Liên kết gián tiếp qua các mục cùng bài khác";
+"结束引导" = "Kết thúc hướng dẫn";
 "结束日期" = "Ngày kết thúc";
 "结束点获印证" = "Điểm kết thúc được xác nhận";
 "结果" = "Kết quả";
@@ -2847,6 +2865,8 @@
 "网易云音乐的格式" = "Định dạng của NetEase Cloud Music";
 "网易旗下的音乐 App" = "Ứng dụng nghe nhạc của NetEase";
 "网易旗下的音乐平台" = "Nền tảng nhạc của NetEase";
+"网站导入出错" = "Lỗi khi nhập trên trang";
+"网站导入出错：%@" = "Lỗi khi nhập trên trang: %@";
 "网络" = "Mạng";
 "网络不可用，已搜索 %1$@ 首、找到 %2$@ 首后停止" = "Không có mạng: đã dừng sau khi tìm %1$@ bài, tìm thấy %2$@ bài";
 "网络不可用，已暂停，稍后将自动继续" = "Không có mạng, đã tạm dừng, sẽ tự động tiếp tục sau";
@@ -2991,6 +3011,7 @@
 "补交" = "Gửi bù";
 "补交中 %@/%@" = "Đang gửi bù %@/%@";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Đã dừng gửi bù, còn %@ lượt nghe, có thể tiếp tục sau";
+"补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Gửi bù lượt nghe trong thời gian tạm dừng, lượt đã có trên ListenBrainz sẽ được bỏ qua";
 "补交未完成，请稍后重试" = "Chưa gửi bù xong, hãy thử lại sau";
 "补交本机记录" = "Gửi bù lượt nghe trên máy";
 "补全曲目信息" = "Bổ sung thông tin bài hát";

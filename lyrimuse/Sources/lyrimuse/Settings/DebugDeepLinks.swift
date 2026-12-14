@@ -982,6 +982,9 @@ enum DebugDeepLinks {
         case let .listenBrainzServices(preview):
             ListenBrainzServicesMonitor.shared.setDebugPreview(preview)
             logger.notice("debug listenbrainz services spotify=\(preview?.rawValue ?? "auto", privacy: .public)")
+        case let .listenBrainzWebImport(preview):
+            ListenBrainzWebImportStore.shared.setDebugPreview(preview)
+            logger.notice("debug listenbrainz web import state=\(preview?.rawValue ?? "auto", privacy: .public)")
         case let .listenBrainzRetry(count, minutes):
             ListenBrainzSubmitStatusWatcher.shared.setRetryDebugOverride(count: count, minutes: minutes)
             logger.notice("debug listenbrainz retry override count=\(count.map(String.init) ?? "off", privacy: .public) minutes=\(minutes, privacy: .public)")
@@ -1069,7 +1072,7 @@ enum DebugDeepLinks {
                 "tokenField": SecureFieldProbe.listenBrainzToken.snapshot(saved: config.listenbrainzToken),
                 "retryBacklog": watcher.backlog, "retryDebugOverride": watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull(),
                 "backfill": listenBrainzBackfillState(), "services": listenBrainzServicesState(),
-                "lastfmHistory": listenBrainzLastfmHistoryState(),
+                "lastfmHistory": listenBrainzLastfmHistoryState(), "webImport": listenBrainzWebImportState(),
                 "sync": [ListenSyncDirection.lastfmToListenBrainz.rawValue: listenSyncState(.lastfmToListenBrainz),
                          ListenSyncDirection.listenBrainzToLastfm.rawValue: listenSyncState(.listenBrainzToLastfm)],
                 "import": listenImportState()]
@@ -1187,6 +1190,19 @@ enum DebugDeepLinks {
         return ["services": monitor.services.map { $0.sorted() as Any } ?? NSNull(),
                 "checkedAt": monitor.lastCheck.map { Int($0.at.timeIntervalSince1970) as Any } ?? NSNull(),
                 "hints": monitor.hints.map { "\($0)" }, "debugPreview": monitor.debugPreview?.rawValue ?? NSNull()]
+    }
+
+    /// stateFiles.listenBrainz.webImport:网站 Last.fm 导入:下拉给不给第三项、引导第几步、导入进度、调试盖法。
+    private static func listenBrainzWebImportState() -> [String: Any] {
+        let store = ListenBrainzWebImportStore.shared
+        let status = store.latestImport
+        let state: Any = status?.state.map { "\($0)" as Any } ?? NSNull()
+        return ["offered": store.offered, "guiding": store.guiding, "step": store.step?.rawValue ?? NSNull(),
+                "stepNumber": store.step?.number ?? NSNull(), "submitting": store.submitting,
+                "latestImport": status.map { ["state": state, "count": $0.count, "latest": $0.latest.map { $0 as Any } ?? NSNull(),
+                                              "failed": $0.failed] as Any } ?? NSNull(),
+                "progress": status.map { ListenBrainzWebImport.progress($0).text as Any } ?? NSNull(),
+                "debugPreview": store.debugPreview?.rawValue ?? NSNull()]
     }
 
     /// debug/state 的 stateFiles.lastfmMirror:状态文件、调试覆盖,以及内置 key 那几项(被拒的是哪把 key、内置 key 的状态、

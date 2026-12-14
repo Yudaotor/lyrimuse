@@ -100,20 +100,28 @@ struct ListenBrainzLastfmHistoryHintRow: View {
 
 /// 「从文件导入」那一行的「打开导出页…」和「建议」里的「导出…」:玻璃动作菜单,每家导出网站一项,下面一行说明。
 /// 两家都是个人做的第三方网页,说明里写明;lastfmstats.com 没加载完就能下载、得到的是不完整的文件,说明里提醒等它加载完。
-/// 见 12 章决策 179。
+/// ListenBrainz 上收听还很少时多一项 ListenBrainz 网站自己的导入器(`ListenBrainzWebImportStore.offered`),点了开始五步引导。
+/// 见 12 章决策 179、180。
 struct LastfmExportSiteMenu: View {
     let title: String
+    @ObservedObject private var webImport = ListenBrainzWebImportStore.shared
 
     var body: some View {
-        SettingsGlassActionMenu(title: title, help: L10n.t("在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV"), entries: Self.entries)
+        SettingsGlassActionMenu(title: title, help: L10n.t("在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV"),
+                                entries: Self.entries(webImport: webImport.offered))
     }
 
-    static var entries: [SettingsGlassMenuEntry] {
+    static func entries(webImport: Bool) -> [SettingsGlassMenuEntry] {
         var out: [SettingsGlassMenuEntry] = []
         for site in ListenBrainzLastfmHistoryHint.ExportSite.allCases {
             if !out.isEmpty { out.append(.divider) }
             out.append(.action(site.name) { NSWorkspace.shared.open(site.url) })
             out.append(.note(note(site)))
+        }
+        if webImport {
+            out.append(.divider)
+            out.append(.action(L10n.t("ListenBrainz 网站导入…")) { ListenBrainzWebImportStore.shared.start() })
+            out.append(.note(L10n.t("无需下载文件，分五步完成")))
         }
         return out
     }

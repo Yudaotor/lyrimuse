@@ -314,6 +314,8 @@ ListenBrainz starts empty: it only has what is sent to it after you connect. If 
 
 While Last.fm is connected and nothing has been imported, *Suggestions* on the ListenBrainz page points to these steps; hide it there once you don't need it.
 
+If ListenBrainz has 200 listens or fewer, the same menu also offers **ListenBrainz Website Import…**: ListenBrainz's own Last.fm importer, no file needed. The importer keeps adding every new Last.fm scrobble, so each play would be recorded twice; *Suggestions* walks you through five steps instead: pause submitting to ListenBrainz (plays are still kept on this Mac), connect Last.fm on the website and leave "Start import from" empty, wait until it shows "Synced" (the row shows the import progress), disconnect Last.fm on the website, then resume submitting and backfill (§7e). If the website is importing from Last.fm while Lyrimuse is still submitting, the duplicate notice offers **Pause Submitting to ListenBrainz**.
+
 With both accounts connected, **Sync from Last.fm** in the *Rules* card adds listens from the last 30 days that are only on Last.fm, by the same rule as §7e; use Import from File for older ones. It reads your Last.fm scrobbles, so it needs Last.fm Pro; without Pro the row points to Import from File. **Sync automatically** runs it once an hour, only for listens after you turn it on.
 
 Lyrimuse reads your full listening history through a ListenBrainz export: the first time, and again (at most once a day) when ListenBrainz has many listens Lyrimuse hasn't seen, such as after an import. ListenBrainz emails you each time an export is ready; you don't need to do anything. Meanwhile the page header shows "Exporting listening history".

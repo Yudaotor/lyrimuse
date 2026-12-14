@@ -65,10 +65,10 @@ func runListenBrainzRulesTests() {
     expectEqual(sourceHas(remember, "if services.contains(ListenBrainzServices.spotify) {\ndefaults.set(name, forKey: Self.spotifySeenKey)")
                 && sourceHas(remember, "} else if let seen = defaults.string(forKey: Self.spotifySeenKey), seen != name {")
                 && sourceHas(monitor, "self.rememberSpotify(services, user: ep.user)\nself.refreshHints(announce: true)")
-                && sourceHas(monitor, "spotifySeenBefore: spotifySeenBefore)"), true,
+                && sourceHas(monitor, "spotifySeenBefore: spotifySeenBefore,"), true,
                 "services 监视: 按账号记着上次连没连 Spotify,断开后靠它认出来,换账号清掉")
     let sync = sourceBody("private func syncNotification(announce: Bool) {", in: monitor)
-    expectEqual(sourceHas(sync, "guard debugPreview == nil, let user = lastCheck?.user, services != nil else { return }")
+    expectEqual(sourceHas(sync, "guard debugPreview == nil, ListenBrainzWebImportStore.shared.debugPreview == nil, let user = lastCheck?.user,\nservices != nil else { return }")
                 && sourceHas(sync, "guard announce, UserDefaults.standard.string(forKey: Self.announcedKey) != name else { return }")
                 && sourceHas(app("lyrimuse/Settings/UnknownPlayerNotifier.swift"), "if category == ListenBrainzServicesMonitor.categoryID {"),
                 true, "services 监视: 哪边都不记只在刚查成时弹一次通知,调试盖着不弹,点通知进 ListenBrainz 页")
@@ -243,7 +243,7 @@ func runListenBrainzRulesTests() {
     let page = sourceBody("private var listenBrainzPage: some View {", in: tab)
     let suggestions = sourceBody("private var listenBrainzSuggestionsGroup: some View {", in: tab)
     expectEqual(sourceHas(page, "if listenBrainzFieldOpen { listenBrainzFields } listenBrainzSuggestionsGroup if config.isListenBrainzReadable")
-                && sourceHas(suggestions, "let hints = listenBrainzSavedToken.isEmpty ? [] : lbServices.hints")
+                && sourceHas(suggestions, "let hints = listenBrainzSavedToken.isEmpty && webImport.debugPreview == nil ? [] : lbServices.hints")
                 && sourceHas(suggestions, "accountSuggestionsGroup {") && sourceHas(suggestions, "ListenBrainzServicesHintRow(hint: hint)")
                 && !sourceHas(rules, "ListenBrainzServicesHintRow") && sourceHas(page, "lbServices.refreshIfStale()"), true,
                 "建议: 音乐服务连接的提示在页头下面的「建议」分组(同 Last.fm 页),四段都看得到,规则卡里不再放")

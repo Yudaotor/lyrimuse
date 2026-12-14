@@ -203,6 +203,8 @@
 "ListenBrainz 已确认收到这次播放" = "ListenBrainz bu dinlemeyi aldığını onayladı";
 "ListenBrainz 已连接 Spotify 并自动导入其收听，可在此排除 Spotify" = "ListenBrainz, Spotify’a bağlı ve dinlemelerini kendisi içe aktarıyor; Spotify’ı buradan hariç tutabilirsiniz";
 "ListenBrainz 正从 Last.fm 导入，每首歌曲会记录两次" = "ListenBrainz, Last.fm’den içe aktarıyor; bu nedenle her şarkı iki kez kaydedilir";
+"ListenBrainz 网站导入…" = "ListenBrainz Sitesinde İçe Aktar…";
+"ListenBrainz 网站导入：第 %@ 步，共 5 步" = "ListenBrainz sitesinde içe aktarma: adım %@/5";
 "ListenBrainz 网站正从 Last.fm 导入" = "ListenBrainz, Last.fm’den içe aktarıyor";
 "ListenBrainz 网站正从 Last.fm 导入，同步已暂停" = "ListenBrainz, Last.fm’den içe aktarıyor; bu nedenle eşitleme duraklatıldı";
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: şarkı sözlerinizi ilham perisine emanet edin";
@@ -629,6 +631,7 @@
 "允许远程控制" = "Uzaktan Denetime İzin Ver";
 "先在导出网站导出收听记录" = "Önce dinlemelerinizi bir dışa aktarma sitesinde dışa aktarın";
 "先在导出网站导出，再在下方选择文件" = "Önce bir dışa aktarma sitesinde dışa aktarın, ardından aşağıdan dosyayı seçin";
+"先暂停提交，收听照样记录在本机，最后补交" = "Önce göndermeyi duraklatın. Dinlemeler bu Mac’te kaydedilir, sonda sonradan gönderilir";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "İmleç bir metin alanındayken daralır, böylece giriş yöntemi adayları ve yazma önerileri görünür; alandan çıkınca yeniden genişler. Erişilebilirlik izni gerekir";
 "光盘" = "Disk";
 "免费、格式支持很全的本地音乐播放器" = "Neredeyse her biçimi çalan ücretsiz yerel müzik çalar";
@@ -658,6 +661,7 @@
 "全部标为纯音乐" = "Tümünü Enstrümantal Olarak İşaretle";
 "全部歌手" = "Tüm Sanatçılar";
 "全部歌曲" = "Tüm Parçalar";
+"全部步骤" = "Tüm Adımlar";
 "全部渠道" = "Tüm Kanallar";
 "全部源重新查询" = "tüm kaynaklar yeniden sorgulandı";
 "全部设置" = "Tüm Ayarlar";
@@ -1051,6 +1055,9 @@
 "在浏览器中播放时同样可显示歌词。点按「+」配对所用浏览器，播放进度直接从网页读取，切歌后立即同步" = "Tarayıcıda çalan müzik için de şarkı sözleri gösterilir. Kullandığınız tarayıcıyı eşlemek için “+” düğmesini tıklayın; çalma konumu doğrudan sayfadan okunur, böylece parça değişince sözler hemen eşzamanlanır";
 "在浏览器中显示歌词窗口" = "Şarkı Sözü Penceresi’ni web tarayıcısında gösterir";
 "在线 — %d" = "Çevrimiçi — %d";
+"在网站关联 Last.fm，「Start import from」留空" = "Sitede Last.fm’i bağlayın ve “Start import from” alanını boş bırakın";
+"在网站断开 Last.fm" = "Sitede Last.fm bağlantısını kesin";
+"在网站断开 Last.fm，不断开会一直重复记录" = "Sitede Last.fm bağlantısını kesin, yoksa her dinleme iki kez kaydedilmeye devam eder";
 "在菜单栏里编辑…" = "Menü Çubuğunda Düzenle…";
 "在设置中查看 Last.fm" = "Last.fm’i Ayarlar’da Görüntüle";
 "在设置中查看 ListenBrainz" = "ListenBrainz’i Ayarlar’da Görüntüle";
@@ -1309,6 +1316,8 @@
 "已安装但未运行" = "Yüklü ama çalışmıyor";
 "已安装但未运行（上次退出码 %d）" = "Yüklü ama çalışmıyor (son çıkış kodu: %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ / %2$@ parça tamamlandı";
+"已导入 %1$@ 次收听，导到 %2$@" = "%1$@ dinleme içe aktarıldı, %2$@ tarihine kadar";
+"已导入 %@ 次收听" = "%@ dinleme içe aktarıldı";
 "已导入 %@ 首歌曲的歌词" = "%@ parçanın şarkı sözleri içe aktarıldı";
 "已导入，另有 %@ 个文件未使用" = "İçe aktarıldı. %@ dosya daha kullanılmadı";
 "已导出的歌词文件将一并删除。再次播放这首歌曲时会重新匹配，结果可能不同" = "Dışa aktarılan şarkı sözü dosyası da silinir. Parça bir sonraki çalınışta yeniden eşleştirilir ve sonuç farklı olabilir";
@@ -1350,6 +1359,7 @@
 "已改用自定义位置" = "Özel konum kullanılıyor";
 "已断开" = "Bağlı Değil";
 "已断开的屏幕" = "Bağlantısı Kesilen Ekran";
+"已断开，恢复提交到 ListenBrainz" = "Bağlantı kesildi. ListenBrainz’e göndermeyi sürdürün";
 "已是最新版本" = "Güncel";
 "已显示灵动岛歌词" = "Çentik sözleri gösteriliyor";
 "已显示菜单栏歌词" = "Menü çubuğu sözleri gösteriliyor";
@@ -1403,6 +1413,7 @@
 "已连接 · %@ · 登录有效期至 %@" = "Bağlı · %@ · Oturum %@ tarihine kadar geçerli";
 "已连接 · @%@" = "Bağlı · @%@";
 "已连接为 @%@" = "Bağlı hesap: @%@";
+"已追上，共导入 %@ 次收听" = "Güncel, toplam %@ dinleme içe aktarıldı";
 "已送达" = "Teslim edildi";
 "已送达（%.1f 秒），去手机或群聊里看看收到没有" = "Teslim edildi (%.1f sn); telefonunuza veya gruba ulaşıp ulaşmadığına bakın";
 "已送达（%.1f 秒），取不到收听数据，推的是示例报告" = "Teslim edildi (%.1f sn). Henüz dinleme verisi yok, örnek bir rapor gönderildi";
@@ -1541,6 +1552,8 @@
 "恢复" = "Sıfırla";
 "恢复原信息" = "Özgün Bilgiyi Geri Yükle";
 "恢复合并" = "Yeniden Birleştir";
+"恢复提交" = "Göndermeyi Sürdür";
+"恢复提交，补交本机记录" = "Göndermeyi sürdürün ve bu Mac’teki dinlemeleri gönderin";
 "恢复显示" = "Yeniden Göster";
 "恢复歌词库" = "Şarkı Sözü Arşivini Geri Yükle";
 "恢复此备份" = "Bu Yedeği Geri Yükle";
@@ -1942,6 +1955,7 @@
 "无译文时" = "Çeviri Yoksa";
 "无译文时自动翻译" = "Çeviri Yoksa Otomatik Çevir";
 "无读音时" = "Telaffuz Yoksa";
+"无需下载文件，分五步完成" = "Dosya indirmeden, beş adımda";
 "无需自动匹配的歌曲" = "Otomatik eşleştirme gereken parça yoktu";
 "无需要同步的收听" = "Eşitlenecek dinleme yok";
 "日均 %1$@ · %2$@ 天" = "Günde %1$@ · %2$@ gün";
@@ -2004,6 +2018,7 @@
 "智能算法" = "Akıllı Eşleştirme";
 "暂停后" = "Duraklatınca";
 "暂停多久后收起" = "Daraltma Gecikmesi";
+"暂停提交到 ListenBrainz" = "ListenBrainz’e Göndermeyi Duraklat";
 "暂停收起" = "Duraklamada Daralt";
 "暂停时保留歌词" = "Duraklatınca Sözleri Koru";
 "暂停时停在当前这一句，不收起为图标" = "Duraklatıldığında simgeye daralmak yerine geçerli satırda kalır";
@@ -2744,7 +2759,9 @@
 "第二行" = "İkinci Satır";
 "等待 Last.fm 确认（通常几秒内）" = "Last.fm onayı bekleniyor (genellikle birkaç saniye)";
 "等待下一首…" = "Sonraki parça bekleniyor…";
+"等待网站开始导入，可能要排队" = "Sitenin içe aktarmaya başlaması bekleniyor, sıra olabilir";
 "等待重发" = "Yeniden gönderilmeyi bekliyor";
+"等网站显示「Synced」" = "Sitede “Synced” görünene kadar bekleyin";
 "筛选" = "Filtrele";
 "签名" = "İmza";
 "签名与脚本内容或清单中的公钥不符" = "İmza, betiğin içeriğiyle veya manifestteki açık anahtarla eşleşmiyor";
@@ -2802,6 +2819,7 @@
 "经典白字" = "Klasik Beyaz";
 "经典黑字" = "Klasik Siyah";
 "经由其他同曲条目间接关联" = "Diğer kayıtlar üzerinden dolaylı olarak bağlı";
+"结束引导" = "Rehberi Bitir";
 "结束日期" = "Bitiş tarihi";
 "结束点获印证" = "Bitiş zamanı doğrulandı";
 "结果" = "Sonuç";
@@ -2847,6 +2865,8 @@
 "网易云音乐的格式" = "NetEase Cloud Music’in biçimi";
 "网易旗下的音乐 App" = "NetEase’in müzik uygulaması";
 "网易旗下的音乐平台" = "NetEase’e ait müzik hizmeti";
+"网站导入出错" = "Sitede içe aktarma hatası";
+"网站导入出错：%@" = "Sitede içe aktarma hatası: %@";
 "网络" = "Ağ";
 "网络不可用，已搜索 %1$@ 首、找到 %2$@ 首后停止" = "Bağlantı yok: %1$@ parça arandıktan sonra durduruldu, %2$@ parça bulundu";
 "网络不可用，已暂停，稍后将自动继续" = "Duraklatıldı: bağlantı yok; otomatik olarak devam edecek";
@@ -2991,6 +3011,7 @@
 "补交" = "Sonradan Gönder";
 "补交中 %@/%@" = "Gönderiliyor: %@/%@";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Sonradan gönderme durdu, %@ dinleme kaldı, daha sonra devam edebilirsiniz";
+"补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Duraklatma sırasındaki dinlemeleri sonradan gönderin; ListenBrainz’de olanlar atlanır";
 "补交未完成，请稍后重试" = "Gönderim tamamlanmadı. Daha sonra yeniden deneyin";
 "补交本机记录" = "Yerel Dinlemeleri Sonradan Gönder";
 "补全曲目信息" = "Parça bilgisi tamamlama";
