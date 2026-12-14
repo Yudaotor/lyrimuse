@@ -9,6 +9,8 @@ private typealias R = SoftwareUpdateCheckRules
 private typealias V = ReleaseVersion
 private typealias CS = UpdateSource.CheckState
 private typealias RA = UpdateSource.RetryAction
+private typealias S = UpdateCheckSender
+private typealias L = SoftwareUpdateIdleLine
 
 @MainActor
 func runUpdateChannelTests() {
@@ -325,8 +327,8 @@ func runUpdateChannelTests() {
         }
         let sparkle = read("Settings/SparkleUpdaterManager.swift")
         let driverBody = sourceBody("private func handleDriver(", in: sparkle)
-        expectEqual(sourceHas(driverBody, "if downloaded { hold(InstallHandle(version: next.version, kind: .reply) { reply(.install) }) } else { noticeAvailable(version: next.version) reply(.dismiss) }"),
-                    true, "自己装(契约): 周期检查交来已下好的更新不 dismiss,答复攥着当把手;只有还没下的才 dismiss,dismiss 前先看要不要提醒")
+        expectEqual(sourceHas(driverBody, "if downloaded { let run: () -> Void = debugPretendOlder ? { logger.notice(\"pretend-older: not installing the resumed update\") } : { reply(.install) } hold(InstallHandle(version: next.version, kind: .reply, run: run)) } else { noticeAvailable(version: next.version) reply(.dismiss) }"),
+                    true, "自己装(契约): 周期检查交来已下好的更新不 dismiss,答复攥着当把手(当成旧版时把手不装);只有还没下的才 dismiss,dismiss 前先看要不要提醒")
         let checkCase = driverBody.components(separatedBy: "case .check:").dropFirst().first?
             .components(separatedBy: "case .none:").first ?? ""
         let installCase = driverBody.components(separatedBy: "case .install:").dropFirst().first?
@@ -360,7 +362,7 @@ func runUpdateChannelTests() {
                     true, "自己装(契约): 接管安装、攥着 Sparkle 给的 block(当成旧版时接管的是已装的这一版,把手不装)")
         let foundCase = sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: sparkle)
             .components(separatedBy: "case .found(let version):").dropFirst().first?.components(separatedBy: "case ").first ?? ""
-        expectEqual(sourceHas(foundCase, "recordCheckResult(TelemetryUpdateStatus.available, version: version) cancelRetry() flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: TelemetryUpdateStatus.available)"),
+        expectEqual(sourceHas(foundCase, "recordCheckResult(TelemetryUpdateStatus.available, version: version) retryPlan.cancel() flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: TelemetryUpdateStatus.available)"),
                     true, "失败让位(契约): 找到新版时就收回「更新失败」、收掉排着的补查——自动下载并安装时后台那一轮下好被接管后不结束,等不到一轮结束")
         expectEqual(sourceHas(sourceBody("func installPendingUpdate()", in: sparkle), "if installHandle != nil { install(trigger: .manual) return }"),
                     true, "自己装(契约): 「立即更新 / 立即重启」手里有把手就直接装")
@@ -430,10 +432,10 @@ func runUpdateChannelTests() {
         func fetchFailed(_ code: Int, _ d: String = "SUSparkleErrorDomain", loaded: Bool = false) -> Bool {
             UpdateSource.isAppcastFetchFailure(NSError(domain: d, code: code), sparkleDomain: domain, appcastLoaded: loaded)
         }
-        expectEqual([fetchFailed(1000), fetchFailed(1002), fetchFailed(1004), fetchFailed(2001), fetchFailed(1001), fetchFailed(3001),
+        expectEqual([fetchFailed(1000), fetchFailed(1002), fetchFailed(2001), fetchFailed(1001), fetchFailed(3001), fetchFailed(1004),
                      fetchFailed(1002, NSURLErrorDomain), UpdateSource.isAppcastFetchFailure(nil, sparkleDomain: domain, appcastLoaded: false)],
-                    [true, true, true, true, false, false, false, false],
-                    "换源: 这一轮没读到 appcast 时取不下(Sparkle 2.9 连不上报 2001)、拿到的不是 appcast 才换;没有新版、验签失败、别的域不换")
+                    [true, true, true, false, false, false, false, false],
+                    "换源: 这一轮没读到 appcast 时取不下(Sparkle 2.9 连不上报 2001)、拿到的不是 appcast 才换;没有新版、验签失败、续装拿不到更新项(1004)、别的域不换")
         expectEqual([fetchFailed(2001, loaded: true), fetchFailed(1002, loaded: true), fetchFailed(1000, loaded: true)],
                     [false, false, false], "换源: 读到 appcast 之后的错误(下载更新包失败)不换,包地址跟着 appcast 走")
         let sparkleSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -446,27 +448,48 @@ func runUpdateChannelTests() {
                     true, "换源(契约): 读到 appcast 时记下,新一轮检查和换源重查前清掉(行为见下面 CheckState 几条)")
         let sendCheck = sourceBody("private func sendCheck(_ intent: PageIntent, failure: NSError? = nil, refreshBeta: Bool = true)", in: sparkleSource)
         expectEqual(sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "sendCheck(intent, failure: error)")
-                        && sourceHas(sendCheck, "UpdateSource.whenSessionEnds( busy: { [weak self] in self?.updater.sessionInProgress ?? false },")
-                        && sourceHas(sendCheck, "Task { await refreshBetaFeed(force: false) send() }")
+                        && sourceHas(sendCheck, "checkSender.send(.background, failure: failure, refreshBeta: refreshBeta)")
+                        && sourceHas(sendCheck, "pendingPageIntent = intent checkSender.send(.page(generation: checkGeneration), failure: failure, refreshBeta: refreshBeta)")
                         && sourceHas(sourceBody("private func beginPageCheck(_ intent: PageIntent)", in: sparkleSource), "sendCheck(intent)")
-                        && sourceHas(sourceBody("private func runRetry()", in: sparkleSource), "sendCheck(.none)")
+                        && sourceHas(sparkleSource, "check: { [weak self] in self?.sendCheck(.none) },")
                         && sourceHas(sourceBody("func betaChannelPreferenceChanged(", in: sparkleSource), "sendCheck(.none, refreshBeta: false)"),
-                    true, "换源(契约): 回调之外发的检查(换源重查、页面检查、补查、开测试版)都先刷测试版地址、再等 Sparkle 的会话清掉才发")
-        var directChecks = sparkleSource
-        for body in [sourceBody("private func sendCheckNow(_ intent: PageIntent, generation: Int)", in: sparkleSource),
-                     sourceBody("private func afterLaunch()", in: sparkleSource)] where !body.isEmpty {
-            directChecks = directChecks.replacingOccurrences(of: body, with: "")
-        }
-        expectEqual(sourceBytes(directChecks, contain: "updater.checkForUpdates"), false,
-                    "换源(契约): 只有 sendCheckNow 直接调 Sparkle 的检查(启动时那一次在 start 之后马上调,例外)")
-        let pageDrop = sourceBody("private func dropCheck(_ intent: PageIntent, generation: Int, failure: NSError?)", in: sparkleSource)
-        expectEqual(sourceHas(pageDrop, "flow = failure.map { .failed(message: $0.localizedDescription) } ?? .idle")
+                    true, "换源(契约): 回调之外发的检查(换源重查、页面检查、补查、开测试版)都交给 Core UpdateCheckSender(行为见下面「回调之外发的检查」)")
+        expectEqual(sourceHas(sparkleSource, "return UpdateCheckSender.busy(request, sessionInProgress: updater.sessionInProgress, canCheck: updater.canCheckForUpdates)")
+                        && sourceHas(sparkleSource, "return UpdateCheckSender.readsGitHubBeta(request, receiveBeta: AppSettings.shared.receiveBetaUpdates, preference: AppSettings.shared.updateSource, active: sourceState.active)")
+                        && sourceHas(sparkleSource, "return UpdateCheckSender.PageState(generation: checkGeneration, checking: flow == .checking)")
+                        && sourceHas(sparkleSource, "await self?.refreshBetaFeed(force: false) done()")
+                        && sourceHas(sparkleSource, "drop: { [weak self] request, pageLive, failure in self?.dropCheck(request, pageLive: pageLive, failure: failure) }"),
+                    true, "回调之外发的检查(契约): 忙不忙、刷不刷测试版、页面代次都按 Sparkle 和页面此刻的状态交给 Core 判")
+        let fire = sourceBody("private func fireCheck(_ dispatch: UpdateCheckSender.Dispatch)", in: sparkleSource)
+        expectEqual(sourceHas(fire, "case .background: updater.checkForUpdatesInBackground()")
+                        && sourceHas(fire, "case .page: pageIntent = pendingPageIntent updater.checkForUpdates()")
+                        && sourceHas(fire, "case .abandon: resetSourceForNextCheck()"),
+                    true, "回调之外发的检查(契约): 到点按 Core 给的 Dispatch 发;页面「取消」过的不发、源回到首选")
+        let launchBody = sourceBody("private func afterLaunch()", in: sparkleSource)
+        let directChecks = fire.isEmpty ? sparkleSource : sparkleSource.replacingOccurrences(of: fire, with: "")
+        expectEqual([directChecks.components(separatedBy: "updater.checkForUpdates").count - 1,
+                     launchBody.components(separatedBy: "updater.checkForUpdates").count - 1],
+                    [1, 1], "回调之外发的检查(契约): 除了 fireCheck 只有启动时装好重启的那一次直接调 Sparkle 的检查(在 start 之后马上调)")
+        expectEqual(sourceHas(launchBody, "if installedNow, automaticallyChecksForUpdates { logger.notice(")
+                        && sourceHas(launchBody, "updater.checkForUpdatesInBackground() } }"),
+                    true, "回调之外发的检查(契约): 启动时那一次只在装好重启、自动检查开着时调")
+        let pageDrop = sourceBody("private func dropCheck(_ request: UpdateCheckSender.Request, pageLive: Bool, failure: NSError?)", in: sparkleSource)
+        expectEqual(sourceHas(pageDrop, "guard pageLive else { return }")
+                        && sourceHas(pageDrop, "flow = failure.map { .failed(message: $0.localizedDescription) } ?? .idle")
                         && !sourceBytes(pageDrop, contain: "resetSourceForNextCheck"),
-                    true, "换源(契约): 等不到会话清掉时页面退出「正在检查」,不 reset 源(会话还在跑,它那一轮结束时 reset)")
+                    true, "换源(契约): 等不到会话清掉时还在等的页面退出「正在检查」,不 reset 源(会话还在跑,它那一轮结束时 reset)")
         let preferenceChanged = sourceBody("func updateSourcePreferenceChanged()", in: sparkleSource)
         expectEqual(sourceHas(preferenceChanged, "guard UpdateSource.restartsCheckOnPreferenceChange(sessionInProgress: updater.sessionInProgress, retryPending: fallbackRetry != nil)")
                         && !sourceBytes(preferenceChanged, contain: "canCheckForUpdates"),
                     true, "换档(契约): 按 Sparkle 有没有会话判,不看 canCheckForUpdates(显示「有新版本」、下载中时它也是真)")
+        expectEqual(sourceHas(preferenceChanged, "resetSourceForNextCheck() guard automaticallyChecksForUpdates else {")
+                        && sourceHas(sourceBody("func betaChannelPreferenceChanged(", in: sparkleSource),
+                                     "await refreshBetaFeed(force: true) guard automaticallyChecksForUpdates else {"),
+                    true, "换档(契约): 自动检查关着时换更新源、开测试版只换地址,不在后台查")
+        let buildScript = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("build.sh"), encoding: .utf8)) ?? ""
+        expectEqual([buildScript.isEmpty, sourceBytes(buildScript, contain: "SUAllowsAutomaticUpdates")], [false, false],
+                    "自动下载(契约): Info.plist 不设 SUAllowsAutomaticUpdates,关掉自动检查时 Sparkle 不自动下载(设置页置灰那一项、遥测 auto_download 读的有效值都靠它)")
 
         // 一次检查里换源的状态(行为)
         let sd = "SUSparkleErrorDomain"
@@ -592,12 +615,15 @@ func runUpdateChannelTests() {
                     [RA.cancel, .cancel, .cancel, .cancel, .cancel], "补查: 查成了、次数用完、自动检查关着收掉排着的")
         expectEqual([action(nil), action("error_signature"), action("error_install"), action("error_other")], [RA.keep, .keep, .keep, .keep],
                     "补查: 用户取消(一轮结束 error 是 nil)和验签 / 安装 / 其他错误不动排着的")
-        expectEqual([UpdateSource.retriesAtLaunch(lastResult: "error_network", autoCheck: true), UpdateSource.retriesAtLaunch(lastResult: "error_appcast", autoCheck: true),
-                     UpdateSource.retriesAtLaunch(lastResult: "error_download", autoCheck: true), UpdateSource.retriesAtLaunch(lastResult: "error_network", autoCheck: false),
-                     UpdateSource.retriesAtLaunch(lastResult: "up_to_date", autoCheck: true), UpdateSource.retriesAtLaunch(lastResult: "error_install", autoCheck: true),
-                     UpdateSource.retriesAtLaunch(lastResult: nil, autoCheck: true)],
+        expectEqual([UpdateSource.retriesAtLaunch(lastResult: "error_network", autoCheck: true, recentRetries: 0), UpdateSource.retriesAtLaunch(lastResult: "error_appcast", autoCheck: true, recentRetries: 0),
+                     UpdateSource.retriesAtLaunch(lastResult: "error_download", autoCheck: true, recentRetries: 0), UpdateSource.retriesAtLaunch(lastResult: "error_network", autoCheck: false, recentRetries: 0),
+                     UpdateSource.retriesAtLaunch(lastResult: "up_to_date", autoCheck: true, recentRetries: 0), UpdateSource.retriesAtLaunch(lastResult: "error_install", autoCheck: true, recentRetries: 0),
+                     UpdateSource.retriesAtLaunch(lastResult: nil, autoCheck: true, recentRetries: 0)],
                     [true, true, true, false, false, false, false],
                     "补查: 上次记下网络类失败、自动检查开着,启动时排一次(Sparkle 失败那一轮也写了上次检查时刻,不补要等一天)")
+        expectEqual([UpdateSource.retriesAtLaunch(lastResult: "error_network", autoCheck: true, recentRetries: 3),
+                     UpdateSource.retriesAtLaunch(lastResult: "error_network", autoCheck: true, recentRetries: 4)],
+                    [true, false], "补查: 启动时同样算 24 小时内已补查的次数,满 4 次不排")
 
         let manager = sparkleSource
         expectEqual(sourceHas(sourceBody("func updater(_ updater: SPUUpdater, willDownloadUpdate item: SUAppcastItem, with request: NSMutableURLRequest)", in: manager),
@@ -610,12 +636,14 @@ func runUpdateChannelTests() {
         expectEqual(sourceHas(sourceBody("private func sourceRetry(for error: NSError?) -> UpdateSource.Retry?", in: manager),
                               "sourceState.retry(after: error, sparkleDomain: SUSparkleErrorDomain, preference: AppSettings.shared.updateSource, lastFailedDownload: lastFailedDownloadSource)"),
                     true, "下载换源(契约): 换不换、换什么由 CheckState 判(行为见上面)")
-        expectEqual(sourceHas(sourceBody("private func runRetry()", in: manager), "guard automaticallyChecksForUpdates else {")
-                        && sourceHas(sourceBody("private func scheduleRetry(after result: String?)", in: manager),
-                                     "switch UpdateSource.retryAction(result: result, autoCheck: automaticallyChecksForUpdates, recentRetries: retryDates.count) { case .keep: return")
-                        && sourceHas(sourceBody("private func afterLaunch()", in: manager),
-                                     "if UpdateSource.retriesAtLaunch(lastResult: defaults.string(forKey: UpdateKeys.lastCheckResult), autoCheck: automaticallyChecksForUpdates) {"),
-                    true, "补查(契约): 到点时自动检查关了就不查;一轮结束按 retryAction 三分;启动时按上次结果补排")
+        let cycleBody = sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: manager)
+        expectEqual(sourceHas(sourceBody("private func afterLaunch()", in: manager), "retryPlan.afterLaunch(lastResult: defaults.string(forKey: UpdateKeys.lastCheckResult))")
+                        && sourceHas(cycleBody, "recordCheckResult(result) retryPlan.afterCycle(result: result)")
+                        && sourceHas(manager, "static let retryDates = \"settings:updateRetryDates\"")
+                        && sourceHas(manager, "loadDates: { UserDefaults.standard.array(forKey: UpdateKeys.retryDates) as? [Date] ?? [] },")
+                        && sourceHas(manager, "UserDefaults.standard.set(dates, forKey: UpdateKeys.retryDates)")
+                        && sourceHas(manager, "autoCheck: { [weak self] in self?.automaticallyChecksForUpdates ?? false },"),
+                    true, "补查(契约): 启动时、一轮结束时交给 Core UpdateRetryPlan;补查时刻落盘在 settings: 键(不进配置导出)")
         let readyCase = manager.range(of: "case .readyToInstall(let reply):").map { String(manager[$0.upperBound...].prefix(1200)) } ?? ""
         expectEqual(sourceHas(readyCase, "if debugPretendOlder {") && sourceHas(readyCase, "reply(.skip) return }")
                         && (readyCase.range(of: "reply(.skip)")?.lowerBound ?? readyCase.endIndex) < (readyCase.range(of: "installTriggerWhenReady {")?.lowerBound ?? readyCase.startIndex)
@@ -625,6 +653,189 @@ func runUpdateChannelTests() {
         let failDownloadCase = manager.range(of: "case let .failDownload(kinds):").map { String(manager[$0.upperBound...].prefix(400)) } ?? ""
         expectEqual(sourceHas(failDownloadCase, "debugFailingDownloads.contains(failed), !kinds.contains(failed) { lastFailedDownloadSource = nil }"),
                     true, "下载换源(契约): 收掉调试失败时清掉它造成的「上次没下下来」,下一次真下载不白换源")
+    }
+
+    // ---- 回调之外发的检查(Core UpdateCheckSender,15 章决策 175)----
+    do {
+        print("\n== 回调之外发的检查 ==")
+
+        let plain = SenderRig()
+        plain.sender.send(.background)
+        expectEqual([plain.fired == [.background], plain.sender.waiting, plain.refreshes.isEmpty], [true, false, true],
+                    "回调之外: 不忙、不读测试版地址时当场发后台检查")
+
+        let beta = SenderRig()
+        beta.beta = true
+        beta.sender.send(.background)
+        let beforeRefresh = beta.fired
+        let refreshCount = beta.refreshes.count
+        beta.refreshes.forEach { $0() }
+        expectEqual([[S.Dispatch](repeating: .background, count: refreshCount), beforeRefresh, beta.fired], [[.background], [], [.background]],
+                    "回调之外: 要读 GitHub 测试版地址的后台检查先刷地址、刷完才发")
+        let noRefresh = SenderRig()
+        noRefresh.beta = true
+        noRefresh.sender.send(.background, refreshBeta: false)
+        expectEqual([noRefresh.refreshes.count, noRefresh.fired.count], [0, 1], "回调之外: 调用方已经刷过(refreshBeta: false)就不再刷")
+
+        let dedupe = SenderRig()
+        dedupe.busyFor = 2
+        dedupe.sender.send(.background)
+        dedupe.sender.send(.background)
+        dedupe.sender.send(.background)
+        let chainsWhileBusy = dedupe.queue.count
+        dedupe.drain()
+        expectEqual([chainsWhileBusy, dedupe.fired.count, dedupe.sender.waiting ? 1 : 0], [1, 1, 0],
+                    "回调之外: 等会话期间连发几次只开一条轮询,清掉后只发一次")
+
+        let keepPage = SenderRig()
+        keepPage.busyFor = 1
+        keepPage.sender.send(.page(generation: 1))
+        keepPage.sender.send(.background)
+        keepPage.drain()
+        let pageOverBg = SenderRig()
+        pageOverBg.busyFor = 1
+        pageOverBg.sender.send(.background)
+        pageOverBg.sender.send(.page(generation: 1))
+        pageOverBg.drain()
+        expectEqual([keepPage.fired, pageOverBg.fired], [[.page], [.page]], "回调之外: 还在等的页面检查不被后台检查顶掉;页面检查顶掉排着的后台检查")
+
+        let cancelled = SenderRig()
+        cancelled.busyFor = 1
+        cancelled.sender.send(.page(generation: 1))
+        cancelled.page = S.PageState(generation: 2, checking: true)
+        cancelled.drain()
+        let leftChecking = SenderRig()
+        leftChecking.busyFor = 1
+        leftChecking.sender.send(.page(generation: 1))
+        leftChecking.page = S.PageState(generation: 1, checking: false)
+        leftChecking.drain()
+        expectEqual([cancelled.fired, leftChecking.fired], [[.abandon], [.abandon]],
+                    "回调之外: 等的这段时间页面点了「取消」(代次变了)或已不在「正在检查」,到点不发")
+        let stalePage = SenderRig()
+        stalePage.busyFor = 1
+        stalePage.sender.send(.page(generation: 1))
+        stalePage.page = S.PageState(generation: 2, checking: true)
+        stalePage.sender.send(.background)
+        stalePage.drain()
+        expectEqual(stalePage.fired, [.background], "回调之外: 已作废的页面检查被后来的后台检查顶掉")
+
+        let stuckPage = SenderRig()
+        stuckPage.busyFor = 1000
+        stuckPage.sender.send(.page(generation: 1), failure: NSError(domain: "d", code: 2001))
+        stuckPage.drain()
+        let stuckStale = SenderRig()
+        stuckStale.busyFor = 1000
+        stuckStale.sender.send(.page(generation: 1))
+        stuckStale.page = S.PageState(generation: 2, checking: true)
+        stuckStale.drain()
+        let stuckBg = SenderRig()
+        stuckBg.busyFor = 1000
+        stuckBg.sender.send(.background)
+        stuckBg.drain()
+        expectEqual([stuckPage.dropped, stuckStale.dropped, stuckBg.dropped, stuckPage.fired.map { "\($0)" }],
+                    [["page live=true err=2001"], ["page live=false err=0"], ["bg live=false err=0"], []],
+                    "回调之外: 等满还没清掉就不发;只有代次没变、还在等的页面检查算还作数(带上换源重查的错误)")
+
+        expectEqual([S.busy(.background, sessionInProgress: false, canCheck: false), S.busy(.page(generation: 0), sessionInProgress: false, canCheck: false),
+                     S.busy(.background, sessionInProgress: true, canCheck: true), S.busy(.page(generation: 0), sessionInProgress: true, canCheck: true),
+                     S.busy(.page(generation: 0), sessionInProgress: true, canCheck: false)],
+                    [false, false, true, false, true],
+                    "回调之外: 后台检查有会话就等;页面检查只在会话在跑且不能检查时等(正给用户看着更新时直接发,Sparkle 回 showUpdateInFocus)")
+        func reads(_ request: S.Request, beta: Bool = true, _ preference: UpdateSource.Preference, _ active: UpdateSource.Kind) -> Bool {
+            S.readsGitHubBeta(request, receiveBeta: beta, preference: preference, active: active)
+        }
+        expectEqual([reads(.background, beta: false, .github, .github), reads(.page(generation: 0), beta: false, .github, .github),
+                     reads(.background, .auto, .mirror), reads(.background, .github, .github), reads(.background, .mirror, .github),
+                     reads(.page(generation: 0), .auto, .github), reads(.page(generation: 0), .github, .mirror)],
+                    [false, false, true, true, false, true, false],
+                    "回调之外: 没开测试版不刷;后台检查看首选(只设镜像的不读 GitHub),页面检查看这一刻读的源")
+    }
+
+    // ---- 网络失败后的补查(Core UpdateRetryPlan,15 章决策 168、173、175)----
+    do {
+        print("\n== 补查计划 ==")
+        let launch = RetryPlanRig()
+        launch.plan.afterLaunch(lastResult: TelemetryUpdateStatus.errorNetwork)
+        expectEqual([launch.timers.count == 1, launch.plan.scheduledAt == launch.now.addingTimeInterval(1800)], [true, true],
+                    "补查计划: 启动时上次是网络失败就排一次")
+        let spent = RetryPlanRig()
+        spent.stored = (1...4).map { spent.now.addingTimeInterval(TimeInterval(-600 * $0)) }
+        spent.plan.afterLaunch(lastResult: TelemetryUpdateStatus.errorNetwork)
+        spent.plan.afterCycle(result: TelemetryUpdateStatus.errorAppcast)
+        expectEqual([spent.timers.count, spent.plan.recentCount()], [0, 4], "补查计划: 落盘的 24 小时内已有 4 次时,启动和一轮结束都不再排")
+        let fired = RetryPlanRig()
+        fired.plan.afterCycle(result: TelemetryUpdateStatus.errorNetwork)
+        fired.timers.first?.fire()
+        let relaunched = RetryPlanRig()
+        relaunched.now = fired.now
+        relaunched.stored = fired.stored
+        expectEqual([fired.checks, fired.stored.count, relaunched.plan.recentCount(), fired.plan.scheduledAt == nil ? 1 : 0], [1, 1, 1, 1],
+                    "补查计划: 到点发一次后台检查、把这次记进落盘的窗口,重启后(新实例读同一份存储)照样算上")
+        let off = RetryPlanRig()
+        off.plan.afterCycle(result: TelemetryUpdateStatus.errorNetwork)
+        off.auto = false
+        off.timers.first?.fire()
+        expectEqual([off.checks, off.stored.count], [0, 0], "补查计划: 到点时自动检查关了就不查、不记次数")
+        let prune = RetryPlanRig()
+        prune.stored = [prune.now.addingTimeInterval(-90_000), prune.now.addingTimeInterval(-60)]
+        expectEqual([prune.plan.recentCount(), prune.stored.count], [1, 1], "补查计划: 数次数时把 24 小时外的清出存储")
+        let cancel = RetryPlanRig()
+        cancel.plan.afterCycle(result: TelemetryUpdateStatus.errorNetwork)
+        cancel.plan.afterCycle(result: nil)
+        let keptAfterNil = cancel.plan.scheduledAt != nil
+        cancel.plan.afterCycle(result: TelemetryUpdateStatus.upToDate)
+        expectEqual([keptAfterNil, cancel.plan.scheduledAt == nil, cancel.cancels == 1], [true, true, true],
+                    "补查计划: 用户取消那一轮不动排着的,查成了收掉")
+        let reset = RetryPlanRig()
+        reset.stored = [reset.now]
+        reset.plan.afterCycle(result: TelemetryUpdateStatus.errorNetwork)
+        reset.plan.reset()
+        expectEqual([reset.stored.count, reset.plan.scheduledAt == nil ? 1 : 0], [0, 1], "补查计划: reset 收掉排着的、清空记下的时刻")
+    }
+
+    // ---- 「软件更新」页空闲时第二行(Core SoftwareUpdateIdleLine,15 章决策 175)----
+    do {
+        print("\n== 软件更新页空闲那一行 ==")
+        let t = Date(timeIntervalSince1970: 1_900_000_000)
+        func line(_ result: String?, updated: String? = nil, version: String? = nil, downloaded: Bool = false, last: Date? = t) -> L {
+            L.resolve(updatedTo: updated, availableVersion: version, availableDownloaded: downloaded, lastResult: result, lastCheck: last)
+        }
+        expectEqual([line("error_download", version: "2.0"), line("available", version: "2.0"), line("error_download", version: "2.0", downloaded: true),
+                     line("up_to_date", version: "2.0")],
+                    [.downloadFailed(version: "2.0"), .downloading(version: "2.0"), .downloaded(version: "2.0"), .available(version: "2.0")],
+                    "空闲那一行: 后台查到新版(含页面上的「更新失败」让位之后)写有新版本,下载失败、正在下、已下好分开写,不说「已是最新版本」")
+        expectEqual([line("error_appcast"), line("error_network"), line("error_other")], [.checkFailed(lastCheck: t), .checkFailed(lastCheck: t), .checkFailed(lastCheck: t)],
+                    "空闲那一行: 上次没查成(appcast、网络、其他错误)写无法检查更新")
+        expectEqual([line("up_to_date"), line("os_too_old"), line(nil), line("error_signature"), line("error_download"), line("available")],
+                    [.upToDate(lastCheck: t), .upToDate(lastCheck: t), .upToDate(lastCheck: t), .lastChecked(t), .lastChecked(t), .lastChecked(t)],
+                    "空闲那一行: 查成了、没记过结果写已是最新;验签 / 下载失败、查到过但已不在内存里只写上次检查时间")
+        expectEqual([line("error_download", updated: "1.9", version: "2.0"), line("up_to_date", last: nil)], [.updatedTo("1.9"), .neverChecked],
+                    "空闲那一行: 装好重启那一次写已更新到;没检查过写尚未检查")
+        expectEqual(L.checkFailureResults.isDisjoint(with: [TelemetryUpdateStatus.upToDate, TelemetryUpdateStatus.osTooOld, TelemetryUpdateStatus.available])
+                        && L.checkFailureResults.isSubset(of: Set(TelemetryUpdateStatus.lastCheckResults)),
+                    true, "空闲那一行: 没查成的结果都在遥测名单里,跟查成了的不重叠")
+        func appSource(_ name: String) -> String {
+            (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("lyrimuse/Settings/\(name)"), encoding: .utf8)) ?? ""
+        }
+        let page = appSource("SoftwareUpdatePage.swift")
+        let manager = appSource("SparkleUpdaterManager.swift")
+        expectEqual(sourceHas(page, "} else { SoftwareUpdateIdleLineView(line: updater.idleLine) }")
+                        && sourceHas(page, "case .downloadFailed(let version): Self.secondary(String(format: L10n.t(\"有新版本 %@\"), version) + \" · \" + L10n.t(\"下载失败\"))")
+                        && sourceHas(page, "case .checkFailed(let date): dotLine(.orange, L10n.t(\"无法检查更新\")")
+                        && sourceHas(manager, "lastResult: UserDefaults.standard.string(forKey: UpdateKeys.lastCheckResult),")
+                        && sourceHas(manager, "availableVersion: availableUpdate?.version,"),
+                    true, "空闲那一行(契约): 页面按 Core 判的那一行渲染,结果读落盘的上次检查结果")
+
+        print("\n== 上次检查读的源 ==")
+        func records(_ result: String, _ loaded: Bool) -> Bool { UpdateSource.recordsCheckSource(result: result, appcastLoaded: loaded) }
+        expectEqual([records("available", true), records("up_to_date", true), records("error_appcast", false), records("error_network", false),
+                     records("available", false), records("error_install", false), records("error_download", false)],
+                    [true, true, true, true, false, false, false],
+                    "检查源: 读过 appcast 或取 appcast 失败的一轮才记读的源;续装上一轮留下的更新(没读 appcast)不记")
+        expectEqual(sourceHas(sourceBody("private func recordCheckResult(_ result: String?, version: String? = nil)", in: manager),
+                              "if UpdateSource.recordsCheckSource(result: result, appcastLoaded: sourceState.appcastLoaded) {"),
+                    true, "检查源(契约): 记结果时按 recordsCheckSource 决定写不写源")
     }
 }
 
@@ -639,4 +850,43 @@ private final class UpdateChannelScriptResults: @unchecked Sendable {
         slots.deinitialize()
         slots.deallocate()
     }
+}
+
+/// 「回调之外发的检查」那段的假 hooks:busy 前 busyFor 次答忙,after 排进 queue 由 drain 手动推进。
+private final class SenderRig {
+    var busyFor = 0, busyCalls = 0, pollChains = 0
+    var queue: [() -> Void] = []
+    var refreshes: [() -> Void] = []
+    var beta = false
+    var page = S.PageState(generation: 1, checking: true)
+    var fired: [S.Dispatch] = []
+    var dropped: [String] = []
+    lazy var sender = S(hooks: .init(
+        busy: { [unowned self] _ in self.busyCalls += 1; return self.busyCalls <= self.busyFor },
+        after: { [unowned self] _, next in self.queue.append(next) },
+        readsGitHubBeta: { [unowned self] _ in self.beta },
+        refreshBeta: { [unowned self] done in self.refreshes.append(done) },
+        page: { [unowned self] in self.page },
+        fire: { [unowned self] in self.fired.append($0) },
+        drop: { [unowned self] request, live, failure in self.dropped.append("\(request.isPage ? "page" : "bg") live=\(live) err=\(failure?.code ?? 0)") }))
+    func drain() { while !queue.isEmpty { queue.removeFirst()() } }
+}
+
+/// 「补查计划」那段的假时钟、假存储、假定时器。
+private final class RetryPlanRig {
+    var auto = true
+    var now = Date(timeIntervalSince1970: 2_000_000_000)
+    var stored: [Date] = []
+    var timers: [(delay: TimeInterval, fire: () -> Void)] = []
+    var cancels = 0, checks = 0
+    var logs: [String] = []
+    lazy var plan = UpdateRetryPlan(hooks: .init(
+        autoCheck: { [unowned self] in self.auto }, now: { [unowned self] in self.now }, delay: { 1800 },
+        schedule: { [unowned self] delay, fire in
+            self.timers.append((delay, fire))
+            return { [unowned self] in self.cancels += 1 }
+        },
+        check: { [unowned self] in self.checks += 1 },
+        loadDates: { [unowned self] in self.stored }, saveDates: { [unowned self] in self.stored = $0 },
+        log: { [unowned self] in self.logs.append($0) }))
 }

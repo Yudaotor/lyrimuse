@@ -363,6 +363,10 @@ func runDeepLinkTests() {
                      .debug(.updateSource(.stall([.mirror, .github]))), .debug(.updateSource(.stall([]))),
                      .debug(.updateSource(.pretendBackground(true))), .debug(.updateSource(.pretendBackground(false))), nil, nil, nil],
                     "debug: 测试版开关 / appcast 一直连不上 / 当成旧版时放行后台检查,认不出的开关和源名不认")
+        expectEqual([link("lyrimuse://debug/update-source?decline-takeover=1"), link("lyrimuse://debug/update-source?decline-takeover=0"),
+                     link("lyrimuse://debug/update-source?decline-takeover=x")],
+                    [.debug(.updateSource(.declineTakeover(true))), .debug(.updateSource(.declineTakeover(false))), nil],
+                    "debug: 后台下好时不接管安装,认不出的取值不认")
         expectEqual([link("lyrimuse://debug/update-autoinstall?fake-install=reply"), link("lyrimuse://debug/update-autoinstall?fake-install=Fail"),
                      link("lyrimuse://debug/update-autoinstall?fake-install=off"), link("lyrimuse://debug/update-autoinstall?fake-install=now")],
                     [.debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.fail))),
@@ -2363,6 +2367,7 @@ func runDeepLinkTests() {
             .debug(.updateSource(.pretendBackground(true))), .debug(.updateSource(.pretendBackground(false))),
             .debug(.updateSource(.beta(true))), .debug(.updateSource(.beta(false))),
             .debug(.updateSource(.stall([.github]))), .debug(.updateSource(.stall([.mirror, .github]))), .debug(.updateSource(.stall([]))),
+            .debug(.updateSource(.declineTakeover(true))), .debug(.updateSource(.declineTakeover(false))),
             .debug(.simulate(title: "长 版", artist: "Lyrimuse测试", album: "", duration: 420, position: 410, playing: true,
                              playingDuration: 430.853)),
             .debug(.fullScreenGame(layer: 26, quiet: false)), .debug(.fullScreenGame(layer: nil, quiet: false)),

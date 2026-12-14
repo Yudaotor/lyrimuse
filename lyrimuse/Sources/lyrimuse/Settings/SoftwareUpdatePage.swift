@@ -121,20 +121,8 @@ struct SoftwareUpdatePage: View {
                 } else {
                     secondaryLine(itemMeta(item))
                 }
-            } else if let version = updater.updatedToVersion {
-                secondaryLine(String(format: L10n.t("已更新到 %@"), version))
-            } else if let date = updater.lastUpdateCheckDate {
-                // 上次检查时间放在这里而不是页脚:紧挨着「检查更新」按钮,一眼看得出自动检查是不是真的在跑。
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(Color.green)
-                        .frame(width: 7, height: 7)
-                        .accessibilityHidden(true)
-                    secondaryLine(L10n.t("已是最新版本") + " · "
-                                  + String(format: L10n.t("上次检查：%@"), Self.dateTimeText(date)))
-                }
             } else {
-                secondaryLine(L10n.t("尚未检查更新"))
+                SoftwareUpdateIdleLineView(line: updater.idleLine)
             }
         }
     }
@@ -193,11 +181,7 @@ struct SoftwareUpdatePage: View {
     }
 
     private func secondaryLine(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 12))
-            .foregroundStyle(.secondary)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
+        SoftwareUpdateIdleLineView.secondary(text)
     }
 
     /// 「当前 1.10.0 · 12.3 MB · 发布于 2026年9月13日」;appcast 没写大小 / 日期的那一半就不出现。
@@ -282,7 +266,8 @@ struct SoftwareUpdatePage: View {
                     get: { updater.automaticallyDownloadsUpdates },
                     set: { updater.automaticallyDownloadsUpdates = $0 }
                 ))
-                // 关掉自动检查后这一项在 Sparkle 那边根本不会被读到,置灰而不是藏起来。
+                // 关掉自动检查后这一项不起作用:Info.plist 不设 SUAllowsAutomaticUpdates,Sparkle 读到的自动下载是
+                // 「允许自动更新(随自动检查)」与这一项相与,存着的值留着。置灰而不是藏起来。
                 .disabled(!updater.automaticallyChecksForUpdates)
             }
             CardDivider()
@@ -337,7 +322,7 @@ struct SoftwareUpdatePage: View {
         return formatter.string(from: date)
     }
 
-    private static func dateTimeText(_ date: Date) -> String {
+    static func dateTimeText(_ date: Date) -> String {
         let formatter = DateFormatter()
         // 跟界面语言走,不跟系统 Locale(理由见 L10n.locale 的注释)。
         formatter.locale = L10n.locale
@@ -459,5 +444,52 @@ enum ReleaseNotesRenderer {
         text = text.replacingOccurrences(of: "&lt;", with: "<")
         text = text.replacingOccurrences(of: "&gt;", with: ">")
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// 状态卡空闲、没有待装项时的第二行(Core `SoftwareUpdateIdleLine`)。上次检查时间放在这里而不是页脚:紧挨着「检查更新」按钮,
+/// 一眼看得出自动检查是不是真的在跑。
+struct SoftwareUpdateIdleLineView: View {
+    let line: SoftwareUpdateIdleLine
+
+    var body: some View {
+        switch line {
+        case .updatedTo(let version):
+            Self.secondary(String(format: L10n.t("已更新到 %@"), version))
+        case .downloaded(let version):
+            Self.secondary(String(format: L10n.t("新版本 %@ 已下载好"), version))
+        case .downloading(let version):
+            Self.secondary(String(format: L10n.t("有新版本 %@"), version) + " · " + L10n.t("正在下载…"))
+        case .downloadFailed(let version):
+            Self.secondary(String(format: L10n.t("有新版本 %@"), version) + " · " + L10n.t("下载失败"))
+        case .available(let version):
+            Self.secondary(String(format: L10n.t("有新版本 %@"), version))
+        case .checkFailed(let date):
+            dotLine(.orange, L10n.t("无法检查更新") + " · " + String(format: L10n.t("上次检查：%@"), SoftwareUpdatePage.dateTimeText(date)))
+        case .lastChecked(let date):
+            Self.secondary(String(format: L10n.t("上次检查：%@"), SoftwareUpdatePage.dateTimeText(date)))
+        case .upToDate(let date):
+            dotLine(.green, L10n.t("已是最新版本") + " · " + String(format: L10n.t("上次检查：%@"), SoftwareUpdatePage.dateTimeText(date)))
+        case .neverChecked:
+            Self.secondary(L10n.t("尚未检查更新"))
+        }
+    }
+
+    static func secondary(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func dotLine(_ color: Color, _ text: String) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(color)
+                .frame(width: 7, height: 7)
+                .accessibilityHidden(true)
+            Self.secondary(text)
+        }
     }
 }

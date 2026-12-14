@@ -144,6 +144,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `stall=mirror|github|both`:这些源的 appcast 换成连不上、也不回错的地址(请求一直挂到超时),验检查中途取消;
         /// `stall=off` 收掉。只在内存里。
         case stall(Set<UpdateSource.Kind>)
+        /// `decline-takeover=1|0`:后台下好时不接管安装,Sparkle 让安装器留着等退出,下一次后台检查走计划驱动续装、
+        /// 交来已下好的更新(`.reply` 把手)。只在内存里。
+        case declineTakeover(Bool)
 
         /// `fail` / `fail-download` 的取值:`off` 空集、`both` 两个源、源名一个源;认不出为 nil。
         static func kinds(_ raw: String) -> Set<UpdateSource.Kind>? {
@@ -1762,6 +1765,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else if let raw = value("stall") {
                 guard let kinds = UpdateSourceDebug.kinds(raw) else { return nil }
                 self = .debug(.updateSource(.stall(kinds)))
+            } else if let raw = value("decline-takeover") {
+                guard let on = Self.parseBool(raw) else { return nil }
+                self = .debug(.updateSource(.declineTakeover(on)))
             } else if let raw = value("region") {
                 if raw.lowercased() == "off" {
                     self = .debug(.updateSource(.region(nil)))
@@ -2923,6 +2929,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     components.queryItems = [URLQueryItem(name: "pretend-background", value: on ? "1" : "0")]
                 case let .beta(on): components.queryItems = [URLQueryItem(name: "beta", value: on ? "1" : "0")]
                 case let .stall(kinds): components.queryItems = [URLQueryItem(name: "stall", value: UpdateSourceDebug.kindsValue(kinds))]
+                case let .declineTakeover(on):
+                    components.queryItems = [URLQueryItem(name: "decline-takeover", value: on ? "1" : "0")]
                 }
             case let .noLyricsTitle(overlay, menuBar):
                 components.path = "/no-lyrics-title"

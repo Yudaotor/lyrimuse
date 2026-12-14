@@ -48,15 +48,22 @@ public enum UpdateSource {
 
     /// Sparkle 的这个错误是不是「没拿到能用的 appcast」。`appcastLoaded` = 这一轮 Sparkle 已经回调过
     /// `didFinishLoadingAppcast`:读到之后的错误(下载更新包、验签、安装)都不算,换源也只换 appcast,包地址跟着 appcast 走。
-    /// 没读到时 1000(拿到的不是 appcast,镜像或代理回了一张网页)、1002 / 1004 和 2001 都算:Sparkle 2.9 取 appcast
+    /// 没读到时 1000(拿到的不是 appcast,镜像或代理回了一张网页)、1002 和 2001 都算:Sparkle 2.9 取 appcast
     /// 连不上报的就是 2001(`SUAppcastDriver` 的 `downloadDriverDidFailToDownloadFileWithError`),跟下载更新包失败同一个码,
-    /// 只能靠 `appcastLoaded` 分开。错误码见 Sparkle `SUErrors.h`;`sparkleDomain` 由 App 传进来,Core 不链接 Sparkle。
+    /// 只能靠 `appcastLoaded` 分开。1004(`SUResumeAppcastError`)不算:它只在续装已下好的更新、拿不到更新项时报,
+    /// 这一轮根本不读 appcast,换源没有用。错误码见 Sparkle `SUErrors.h`;`sparkleDomain` 由 App 传进来,Core 不链接 Sparkle。
     public static func isAppcastFetchFailure(_ error: NSError?, sparkleDomain: String, appcastLoaded: Bool) -> Bool {
         guard let error, !appcastLoaded, error.domain == sparkleDomain else { return false }
         return appcastFetchErrorCodes.contains(error.code)
     }
 
-    public static let appcastFetchErrorCodes: Set<Int> = [1000, 1002, 1004, 2001]
+    public static let appcastFetchErrorCodes: Set<Int> = [1000, 1002, 2001]
+
+    /// 这一轮结束时要不要记「上次检查读的源」:读到了 appcast,或者是取 appcast 那一步失败的(`error_appcast` / `error_network`)。
+    /// 续装已下好的更新那一轮(Sparkle 不读 appcast,`resumeUpdate` / `resumeInstallingUpdate`)不记,免得把首选源记成读过的源。
+    public static func recordsCheckSource(result: String, appcastLoaded: Bool) -> Bool {
+        appcastLoaded || result == TelemetryUpdateStatus.errorAppcast || result == TelemetryUpdateStatus.errorNetwork
+    }
 
     /// 心跳里「上次检查读的源」(`TelemetryUpdateStatus.source`):`*_fallback` = 先试的另一个源取 appcast 失败,换到这个源才查成。
     /// 「上次下载用的源」(`downloadSource`)同一套写法:`*_fallback` = 另一个源上的包没下下来,换到这个源下。
@@ -145,11 +152,12 @@ public enum UpdateSource {
         return .keep
     }
 
-    /// 启动时要不要排一次补查:上次记下的结果是网络失败、自动检查开着。排着的补查只在内存里,Sparkle 失败那一轮结束时
-    /// 照样写 `SULastCheckTime`,不补的话重启后要等满一个周期(一天)才再查。见 15 章决策 173。
-    public static func retriesAtLaunch(lastResult: String?, autoCheck: Bool) -> Bool {
-        guard let lastResult, autoCheck else { return false }
-        return retryableResults.contains(lastResult)
+    /// 启动时要不要排一次补查:上次记下的结果是网络失败、自动检查开着、窗口内补查次数没用完(`recentRetries` 落盘,跨重启算)。
+    /// 排着的那次计时只在内存里,Sparkle 失败那一轮结束时照样写 `SULastCheckTime`,不补的话重启后要等满一个周期(一天)才再查。
+    /// 见 15 章决策 173。
+    public static func retriesAtLaunch(lastResult: String?, autoCheck: Bool, recentRetries: Int) -> Bool {
+        guard let lastResult else { return false }
+        return shouldScheduleRetry(result: lastResult, autoCheck: autoCheck, recentRetries: recentRetries)
     }
 
     // MARK: - 一次检查里换源

@@ -2213,8 +2213,8 @@ func runTelemetryTests() {
         expectEqual([result(nil, found: true), result(sparkle(1001)), result(sparkle(1001, [reasonKey: NSNumber(value: 1)])),
                      result(sparkle(1001, [reasonKey: NSNumber(value: 3)]))],
                     ["available", "up_to_date", "up_to_date", "os_too_old"], "检查结果: 没出错 = 有新版;没有新版看原因,系统太旧单列")
-        expectEqual([result(sparkle(1002)), result(sparkle(1004)), result(sparkle(1000)), result(sparkle(1000, [NSUnderlyingErrorKey: urlError]))],
-                    ["error_appcast", "error_appcast", "error_appcast", "error_appcast"],
+        expectEqual([result(sparkle(1002)), result(sparkle(1000)), result(sparkle(1000, [NSUnderlyingErrorKey: urlError]))],
+                    ["error_appcast", "error_appcast", "error_appcast"],
                     "检查结果: 取不下 appcast、拿到的不是 appcast 都算取 appcast 失败,不看下层错误")
         expectEqual([result(sparkle(2001)), result(sparkle(2001, [NSUnderlyingErrorKey: urlError])), result(urlError),
                      result(sparkle(3000, [NSUnderlyingErrorKey: urlError]))],
@@ -2226,8 +2226,9 @@ func runTelemetryTests() {
                     "检查结果: 这一轮还没读到 appcast 时的 2001 是取 appcast 连不上(Sparkle 2.9 跟下载包失败同一个码),别的码不受影响")
         expectEqual([result(sparkle(3001)), result(sparkle(3002)), result(sparkle(1)), result(sparkle(2))],
                     ["error_signature", "error_signature", "error_signature", "error_signature"], "检查结果: 签名、校验算签名")
-        expectEqual([result(sparkle(1003)), result(sparkle(4005)), result(sparkle(4012)), result(sparkle(4007))],
-                    ["error_install", "error_install", "error_install", "error_install"], "检查结果: 从磁盘映像运行、4000 段算安装")
+        expectEqual([result(sparkle(1003)), result(sparkle(1004)), result(sparkle(4005)), result(sparkle(4012)), result(sparkle(4007))],
+                    ["error_install", "error_install", "error_install", "error_install", "error_install"],
+                    "检查结果: 从磁盘映像运行、续装拿不到更新项(1004,只在接着装上一轮留下的更新时出现)、4000 段算安装")
         expectEqual([result(sparkle(3000)), result(sparkle(5000)), result(NSError(domain: "Other", code: 9))],
                     ["error_other", "error_other", "error_other"], "检查结果: 其余算其他")
         expectEqual([result(nil), result(nil, appcastLoaded: false), result(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))],
@@ -2293,7 +2294,7 @@ func runTelemetryTests() {
         let updater = sourceText("lyrimuse/Settings/SparkleUpdaterManager.swift")
         expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
                               "update: SparkleUpdaterManager.shared.telemetryStatus())")
-                        && sourceHas(updater, "let result = sourceState.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain, noUpdateReasonKey: SPUNoUpdateFoundReasonKey) recordCheckResult(result) scheduleRetry(after: result)")
+                        && sourceHas(updater, "let result = sourceState.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain, noUpdateReasonKey: SPUNoUpdateFoundReasonKey) recordCheckResult(result) retryPlan.afterCycle(result: result)")
                         && sourceHas(updater, "downloadSource: defaults.string(forKey: UpdateKeys.lastDownloadSource) ?? TelemetryUpdateStatus.noSource)")
                         && sourceHas(updater, "emit(.cycleFinished(error: error.map { $0 as NSError }))")
                         && sourceHas(sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: updater),

@@ -1818,6 +1818,7 @@ enum DebugDeepLinks {
         SparkleUpdaterManager.shared.debugUpdateSource(.region(nil))
         SparkleUpdaterManager.shared.debugUpdateSource(.retryAfter(nil))
         SparkleUpdaterManager.shared.debugUpdateSource(.pretendOlder(false))
+        SparkleUpdaterManager.shared.debugUpdateSource(.declineTakeover(false))
         WindowSurfaceState.setDebugScreenLocked(false)
         if NotchLockScreenPresenter.hasDebugOverride { NotchLockScreenPresenter.setDebug(state: .system, session: .system) }
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }

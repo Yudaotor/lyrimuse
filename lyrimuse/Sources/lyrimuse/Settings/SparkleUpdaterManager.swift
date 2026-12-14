@@ -182,6 +182,8 @@ final class SparkleUpdaterManager: ObservableObject {
         static let lastCheckSource = "settings:updateLastCheckSource"
         /// 上次下载更新包用的源(`TelemetryUpdateStatus.sources` 之一,换过源的带 `_fallback`),给遥测。
         static let lastDownloadSource = "settings:updateLastDownloadSource"
+        /// `UpdateSource.retryWindow` 内补查发出的时刻(`[Date]`),跨重启算「24 小时最多几次」(Core `UpdateRetryPlan`)。
+        static let retryDates = "settings:updateRetryDates"
     }
 
     /// 已下好、还没装的那一版从什么时候起待装;没有待装的为 nil。
@@ -189,6 +191,14 @@ final class SparkleUpdaterManager: ObservableObject {
         guard pendingItem?.downloaded == true else { return nil }
         return UserDefaults.standard.object(forKey: UpdateKeys.pendingSince) as? Date
     }
+    /// 「软件更新」页空闲、没有待装项时第二行写什么(Core `SoftwareUpdateIdleLine`)。
+    var idleLine: SoftwareUpdateIdleLine {
+        SoftwareUpdateIdleLine.resolve(updatedTo: updatedToVersion, availableVersion: availableUpdate?.version,
+                                       availableDownloaded: availableUpdate?.downloaded ?? false,
+                                       lastResult: UserDefaults.standard.string(forKey: UpdateKeys.lastCheckResult),
+                                       lastCheck: lastUpdateCheckDate)
+    }
+
     /// 已经发过提醒通知的那一版。
     var reminderNotifiedVersion: String? { UserDefaults.standard.string(forKey: UpdateKeys.reminderNotifiedVersion) }
     /// 没开自动下载时已经告诉过用户的那一版新版本。
@@ -228,7 +238,9 @@ final class SparkleUpdaterManager: ObservableObject {
         guard let result else { return }
         let defaults = UserDefaults.standard
         defaults.set(result, forKey: UpdateKeys.lastCheckResult)
-        defaults.set(UpdateSource.telemetryValue(kind: sourceState.active, fellBack: sourceState.fellBack), forKey: UpdateKeys.lastCheckSource)
+        if UpdateSource.recordsCheckSource(result: result, appcastLoaded: sourceState.appcastLoaded) {
+            defaults.set(UpdateSource.telemetryValue(kind: sourceState.active, fellBack: sourceState.fellBack), forKey: UpdateKeys.lastCheckSource)
+        }
         if result != TelemetryUpdateStatus.available {
             defaults.removeObject(forKey: UpdateKeys.lastCheckAvailableVersion)
         } else if let version {
@@ -544,6 +556,7 @@ final class SparkleUpdaterManager: ObservableObject {
                                            "at": ISO8601DateFormatter().string(from: $0.at)] } ?? NSNull(),
                 "lastCheckResult": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckResult) ?? NSNull(),
                 "lastCheckAvailableVersion": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckAvailableVersion) ?? NSNull(),
+                "availableUpdate": availableUpdate.map { "\($0.version):\($0.downloaded ? "downloaded" : "found")" } ?? NSNull(),
                 "telemetryLastCheck": telemetryStatus().lastCheck,
                 "isInstallingUpdate": isInstallingUpdate,
                 "installAttempt": installAttempt,
@@ -573,16 +586,19 @@ final class SparkleUpdaterManager: ObservableObject {
                              "lastFailed": lastFailedDownloadSource?.rawValue ?? NSNull(),
                              "lastSource": UserDefaults.standard.string(forKey: UpdateKeys.lastDownloadSource) ?? NSNull(),
                              "debugFail": debugFailingDownloads.map(\.rawValue).sorted()] as [String: Any],
-                "recheck": ["at": retryAt.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull(),
-                            "inSeconds": retryAt.map { Int($0.timeIntervalSinceNow.rounded()) } ?? NSNull(),
-                            "last24h": UpdateSource.recentRetries(retryDates, now: Date()).count,
+                "recheck": ["at": retryPlan.scheduledAt.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull(),
+                            "inSeconds": retryPlan.scheduledAt.map { Int($0.timeIntervalSinceNow.rounded()) } ?? NSNull(),
+                            "last24h": retryPlan.recentCount(),
                             "limit": UpdateSource.retryLimitPerDay,
                             "debugDelay": debugRetryAfter ?? NSNull()] as [String: Any],
+                "pendingCheck": checkSender.pending.map { "\($0)" } ?? NSNull(),
+                "waitingForSession": checkSender.waiting,
                 "debugFail": debugFailingSources.map(\.rawValue).sorted(),
                 "debugStall": debugStallingSources.map(\.rawValue).sorted(),
                 "debugRegion": debugRegion ?? NSNull(),
                 "pretendOlder": debugPretendOlder,
-                "pretendBackground": debugPretendBackground]
+                "pretendBackground": debugPretendBackground,
+                "declineTakeover": debugDeclineTakeover]
     }
 
     /// `debug/update-source`:改更新源那一档(写真偏好)、让某个源的 appcast 或更新包取不到、当作在某个地区、补查间隔、
@@ -608,8 +624,7 @@ final class SparkleUpdaterManager: ObservableObject {
         case let .retryAfter(seconds):
             // 收掉时连同调试期间排下的补查和计数一起清掉,不留给真实的失败。
             if seconds == nil, debugRetryAfter != nil {
-                cancelRetry()
-                retryDates.removeAll()
+                retryPlan.reset()
             }
             debugRetryAfter = seconds
         case let .pretendOlder(on):
@@ -627,6 +642,8 @@ final class SparkleUpdaterManager: ObservableObject {
             AppSettings.shared.receiveBetaUpdates = on
         case let .stall(kinds):
             debugStallingSources = kinds
+        case let .declineTakeover(on):
+            debugDeclineTakeover = on
         }
     }
 
@@ -766,7 +783,8 @@ final class SparkleUpdaterManager: ObservableObject {
                 // 再立刻 dismiss 让 Sparkle 结束这一轮。
                 flow = .idle
                 if downloaded {
-                    hold(InstallHandle(version: next.version, kind: .reply) { reply(.install) })
+                    let run: () -> Void = debugPretendOlder ? { logger.notice("pretend-older: not installing the resumed update") } : { reply(.install) }
+                    hold(InstallHandle(version: next.version, kind: .reply, run: run))
                 } else {
                     noticeAvailable(version: next.version)
                     reply(.dismiss)
@@ -923,10 +941,55 @@ final class SparkleUpdaterManager: ObservableObject {
     private var downloadSourceThisCycle: UpdateSource.Kind?
     /// 上一次没下下来的源,下好一次就清掉。只在内存里。
     private var lastFailedDownloadSource: UpdateSource.Kind?
-    /// 排着的补查和它的时刻、`retryWindow` 内补查发出的时刻。只在内存里。
-    private var retryTask: Task<Void, Never>?
-    private var retryAt: Date?
-    private var retryDates: [Date] = []
+    /// 网络失败后的补查(Core `UpdateRetryPlan`):排着的那次计时只在内存里,补查发出的时刻落盘在 `UpdateKeys.retryDates`。
+    private lazy var retryPlan = UpdateRetryPlan(hooks: .init(
+        autoCheck: { [weak self] in self?.automaticallyChecksForUpdates ?? false },
+        now: { Date() },
+        delay: { [weak self] in self?.debugRetryAfter ?? UpdateSource.retryDelay(unit: Double.random(in: 0...1)) },
+        schedule: { delay, fire in
+            let task = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                guard !Task.isCancelled else { return }
+                fire()
+            }
+            return { task.cancel() }
+        },
+        check: { [weak self] in self?.sendCheck(.none) },
+        loadDates: { UserDefaults.standard.array(forKey: UpdateKeys.retryDates) as? [Date] ?? [] },
+        saveDates: { dates in
+            if dates.isEmpty {
+                UserDefaults.standard.removeObject(forKey: UpdateKeys.retryDates)
+            } else {
+                UserDefaults.standard.set(dates, forKey: UpdateKeys.retryDates)
+            }
+        },
+        log: { message in logger.notice("\(message, privacy: .public)") }))
+    /// 回调之外发的检查(Core `UpdateCheckSender`):先刷测试版地址、等 Sparkle 的会话清掉,同一时刻只留一份待发的。
+    private lazy var checkSender = UpdateCheckSender(hooks: .init(
+        busy: { [weak self] request in
+            guard let self else { return false }
+            return UpdateCheckSender.busy(request, sessionInProgress: updater.sessionInProgress, canCheck: updater.canCheckForUpdates)
+        },
+        after: { delay, next in DispatchQueue.main.asyncAfter(deadline: .now() + delay) { next() } },
+        readsGitHubBeta: { [weak self] request in
+            guard let self else { return false }
+            return UpdateCheckSender.readsGitHubBeta(request, receiveBeta: AppSettings.shared.receiveBetaUpdates,
+                                                     preference: AppSettings.shared.updateSource, active: sourceState.active)
+        },
+        refreshBeta: { [weak self] done in
+            Task {
+                await self?.refreshBetaFeed(force: false)
+                done()
+            }
+        },
+        page: { [weak self] in
+            guard let self else { return UpdateCheckSender.PageState(generation: 0, checking: false) }
+            return UpdateCheckSender.PageState(generation: checkGeneration, checking: flow == .checking)
+        },
+        fire: { [weak self] dispatch in self?.fireCheck(dispatch) },
+        drop: { [weak self] request, pageLive, failure in self?.dropCheck(request, pageLive: pageLive, failure: failure) }))
+    /// 排着的页面检查的意图,到点发时交给 `pageIntent`(换源重查之前 Sparkle 的失败回调可能已经把它清掉)。
+    private var pendingPageIntent: PageIntent = .none
     /// `debug/update-source?fail=`:这些源的 appcast 换成取不到的地址。
     private var debugFailingSources: Set<UpdateSource.Kind> = []
     /// `debug/update-source?fail-download=`:从这些源下更新包时换成取不到的地址。
@@ -938,6 +1001,8 @@ final class SparkleUpdaterManager: ObservableObject {
     private var debugPretendOlder = false
     /// `debug/update-source?pretend-background=1`:`pretend-older` 开着时后台检查也放行;接管安装的把手不装。
     private var debugPretendBackground = false
+    /// `debug/update-source?decline-takeover=1`:`willInstallUpdateOnQuit` 答 false,不接管。
+    private var debugDeclineTakeover = false
     /// `debug/update-source?stall=`:这些源的 appcast 换成连不上、也不回错的地址。
     private var debugStallingSources: Set<UpdateSource.Kind> = []
     /// `debug/update-source?region=`:当作在这个地区(两位地区码)。
@@ -998,49 +1063,36 @@ final class SparkleUpdaterManager: ObservableObject {
         sendCheck(intent, failure: error)
     }
 
-    /// 发一次检查:`intent` 为 `.none` 是后台检查,否则是页面发起的(找到时按它答)。在 Sparkle 回调之外发的检查都走这里:
-    /// 要读 GitHub 上的测试版地址就先按 TTL 刷一遍(`refreshBeta: false` = 调用方已经刷过),再等 Sparkle 的会话清掉才发
-    /// (Core `UpdateSource.whenSessionEnds`;刷新那一下 `await` 回来时正好撞上它为下一次周期检查占着会话,直接发会被丢掉)。
-    /// 页面发起的,等的这段时间用户点了「取消」、页面已不在「正在检查」就不发,源回到首选;等满还没清掉,页面退出「正在检查」
-    /// (换源重查的带上一个源的错误报「更新失败」),源留给正在跑的那一轮结束时 reset。
+    /// 发一次检查:`intent` 为 `.none` 是后台检查,否则是页面发起的(找到时按它答)。在 Sparkle 回调之外发的检查都走这里
+    /// (Core `UpdateCheckSender`:要读 GitHub 上的测试版地址就先刷一遍,再等 Sparkle 的会话清掉才发,同一时刻只留一份)。
+    /// `refreshBeta: false` = 调用方已经刷过。页面发起的,等的这段时间点了「取消」就不发,源回到首选;等满还没清掉,
+    /// 页面退出「正在检查」(换源重查的带上一个源的错误报「更新失败」),源留给正在跑的那一轮结束时 reset。
     private func sendCheck(_ intent: PageIntent, failure: NSError? = nil, refreshBeta: Bool = true) {
-        let generation = checkGeneration
-        let send = { [weak self] in
-            UpdateSource.whenSessionEnds(
-                busy: { [weak self] in self?.updater.sessionInProgress ?? false },
-                after: { delay, next in DispatchQueue.main.asyncAfter(deadline: .now() + delay) { next() } },
-                body: { [weak self] in self?.sendCheckNow(intent, generation: generation) },
-                giveUp: { [weak self] in self?.dropCheck(intent, generation: generation, failure: failure) })
-        }
-        let readsGitHubBeta = intent == .none
-            ? needsGitHubBetaFeed
-            : AppSettings.shared.receiveBetaUpdates && sourceState.active == .github
-        guard refreshBeta, readsGitHubBeta else {
-            send()
-            return
-        }
-        Task {
-            await refreshBetaFeed(force: false)
-            send()
-        }
-    }
-
-    private func sendCheckNow(_ intent: PageIntent, generation: Int) {
         guard intent != .none else {
-            updater.checkForUpdatesInBackground()
+            checkSender.send(.background, failure: failure, refreshBeta: refreshBeta)
             return
         }
-        guard generation == checkGeneration, case .checking = flow else {
-            resetSourceForNextCheck()
-            return
-        }
-        pageIntent = intent
-        updater.checkForUpdates()
+        pendingPageIntent = intent
+        checkSender.send(.page(generation: checkGeneration), failure: failure, refreshBeta: refreshBeta)
     }
 
-    private func dropCheck(_ intent: PageIntent, generation: Int, failure: NSError?) {
+    /// 到点发(`UpdateCheckSender.dispatch`)。除了启动后装好重启的那一次,只有这里直接调 Sparkle 的检查。
+    private func fireCheck(_ dispatch: UpdateCheckSender.Dispatch) {
+        logger.notice("sending the \(String(describing: dispatch), privacy: .public) check (\(self.sourceState.active.rawValue, privacy: .public))")
+        switch dispatch {
+        case .background:
+            updater.checkForUpdatesInBackground()
+        case .page:
+            pageIntent = pendingPageIntent
+            updater.checkForUpdates()
+        case .abandon:
+            resetSourceForNextCheck()
+        }
+    }
+
+    private func dropCheck(_ request: UpdateCheckSender.Request, pageLive: Bool, failure: NSError?) {
         logger.error("update session still in progress, dropping the \(self.sourceState.active.rawValue, privacy: .public) check")
-        guard intent != .none, generation == checkGeneration, case .checking = flow else { return }
+        guard pageLive else { return }
         pageIntent = .none
         flowBeforeCheck = nil
         flow = failure.map { .failed(message: $0.localizedDescription) } ?? .idle
@@ -1066,54 +1118,6 @@ final class SparkleUpdaterManager: ObservableObject {
         return target == original ? nil : target
     }
 
-    /// 一轮检查结束时按结果处理排着的补查(Core `UpdateSource.retryAction`):网络失败排一次,查成了收掉,用户取消和别的错误不动。
-    private func scheduleRetry(after result: String?) {
-        retryDates = UpdateSource.recentRetries(retryDates, now: Date())
-        switch UpdateSource.retryAction(result: result, autoCheck: automaticallyChecksForUpdates, recentRetries: retryDates.count) {
-        case .keep:
-            return
-        case .cancel:
-            if let result, UpdateSource.retryableResults.contains(result), automaticallyChecksForUpdates {
-                logger.notice("update check ended with \(result, privacy: .public), \(self.retryDates.count, privacy: .public) rechecks in 24h already, waiting for the next scheduled check")
-            }
-            cancelRetry()
-        case .schedule:
-            armRetry(after: "update check ended with \(result ?? "-")")
-        }
-    }
-
-    /// 排一次补查,替掉排着的。`why` 只进日志。
-    private func armRetry(after why: String) {
-        let delay = debugRetryAfter ?? UpdateSource.retryDelay(unit: Double.random(in: 0...1))
-        retryTask?.cancel()
-        retryAt = Date().addingTimeInterval(delay)
-        logger.notice("\(why, privacy: .public), checking again in \(Int(delay), privacy: .public)s (\(self.retryDates.count + 1, privacy: .public)/\(UpdateSource.retryLimitPerDay, privacy: .public) in 24h)")
-        retryTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
-            guard !Task.isCancelled else { return }
-            self?.runRetry()
-        }
-    }
-
-    private func cancelRetry() {
-        retryTask?.cancel()
-        retryTask = nil
-        retryAt = nil
-    }
-
-    /// 补查到点:「自动检查更新」这期间关了就不查;Sparkle 还占着会话就等它清掉(`sendCheck`)。
-    private func runRetry() {
-        retryTask = nil
-        retryAt = nil
-        guard automaticallyChecksForUpdates else {
-            logger.notice("update recheck skipped: automatic checks are off")
-            return
-        }
-        retryDates.append(Date())
-        logger.notice("rechecking for updates after a network failure")
-        sendCheck(.none)
-    }
-
     /// AppSettings.updateSource 的 didSet 调进来:没有会话在跑就从新的首选源开始,在后台查一次;有会话在跑的(含正给用户看着
     /// 「有新版本」、下载中,这时 `canCheckForUpdates` 也是真)不动,这一轮结束时自己回到新的首选源。
     func updateSourcePreferenceChanged() {
@@ -1123,6 +1127,10 @@ final class SparkleUpdaterManager: ObservableObject {
             return
         }
         resetSourceForNextCheck()
+        guard automaticallyChecksForUpdates else {
+            logger.notice("update source changed with automatic checks off, not checking in background")
+            return
+        }
         sendCheck(.none)
     }
 
@@ -1182,6 +1190,10 @@ final class SparkleUpdaterManager: ObservableObject {
 
     /// Sparkle 后台下好、问要不要接管安装:接管,攥着它给的 block(见文件头注「自己挑时机装」)。
     private func takeOverInstall(item: SUAppcastItem, install: @escaping () -> Void) -> Bool {
+        if debugDeclineTakeover {
+            logger.notice("decline-takeover: leaving \(item.displayVersionString, privacy: .public) to Sparkle's installer")
+            return false
+        }
         var next = SoftwareUpdateItem(appcastItem: item, downloaded: true)
         if next.notesHTML == nil, let kept = pendingItem, kept.version == next.version {
             next.notesHTML = kept.notesHTML
@@ -1210,9 +1222,7 @@ final class SparkleUpdaterManager: ObservableObject {
             logger.notice("notified version \(self.availableNotifiedVersion ?? "-", privacy: .public) is not newer than \(current, privacy: .public): withdrawing the notice")
             SoftwareUpdateReminder.withdraw()
         }
-        if UpdateSource.retriesAtLaunch(lastResult: defaults.string(forKey: UpdateKeys.lastCheckResult), autoCheck: automaticallyChecksForUpdates) {
-            armRetry(after: "last update check ended with \(defaults.string(forKey: UpdateKeys.lastCheckResult) ?? "-") before launch")
-        }
+        retryPlan.afterLaunch(lastResult: defaults.string(forKey: UpdateKeys.lastCheckResult))
         let installedNow = defaults.string(forKey: UpdateKeys.lastInstallVersion) == current
         if defaults.bool(forKey: UpdateKeys.recheckOnLaunch) {
             defaults.removeObject(forKey: UpdateKeys.recheckOnLaunch)
@@ -1261,7 +1271,7 @@ final class SparkleUpdaterManager: ObservableObject {
             // 「自动下载并安装」开着时后台那一轮下好后被接管、一直不结束,也不经界面驱动。这一轮之后下载失败的,结束时照样再排。
             sourceState.found = true
             recordCheckResult(TelemetryUpdateStatus.available, version: version)
-            cancelRetry()
+            retryPlan.cancel()
             flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: TelemetryUpdateStatus.available)
             if availableUpdate?.version != version {
                 availableUpdate = AvailableUpdate(version: version, downloaded: false)
@@ -1305,7 +1315,7 @@ final class SparkleUpdaterManager: ObservableObject {
             }
             let result = sourceState.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain, noUpdateReasonKey: SPUNoUpdateFoundReasonKey)
             recordCheckResult(result)
-            scheduleRetry(after: result)
+            retryPlan.afterCycle(result: result)
             // 后台检查、补查查成了:页面上那次检查留下的「更新失败」换成新结果,进行中的状态不动(Core `SoftwareUpdateCheckRules`)。
             flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: result)
             resetSourceForNextCheck()
@@ -1381,6 +1391,10 @@ final class SparkleUpdaterManager: ObservableObject {
         if enabled {
             Task {
                 await refreshBetaFeed(force: true)
+                guard automaticallyChecksForUpdates else {
+                    logger.notice("beta channel on with automatic checks off, not checking in background")
+                    return
+                }
                 sendCheck(.none, refreshBeta: false)
             }
         } else {
