@@ -295,6 +295,12 @@ func runMainThreadIOTests() {
                              ("ScrobbleBackfillService", backfill), ("LastfmStatsService", app("Settings/LastfmStatsService.swift"))] {
             expectEqual(sourceHas(text, "attributesOfItem"), false, "mtime(契约): \(name) 用 FileIO.modificationDate,不用 attributesOfItem")
         }
+        let enrichReader = core("Local/EnrichCacheReader.swift")
+        expectEqual(!sourceHas(enrichReader, "FileManager.default.attributesOfItem")
+                    && sourceHas(sourceBody("private nonisolated static func mtime(of url: URL) -> Date?", in: enrichReader), "FileIO.modificationDate(url)")
+                    && sourceHas(sourceBody("private nonisolated static func fileStat(_ url: URL) -> DiskState.Stat", in: enrichReader),
+                                 "DiskState.Stat(mtime: mtime(of: url), inode: inode(of: url))"), true,
+                    "mtime(契约): 歌词缓存几份文件的 mtime 都走 FileIO.modificationDate、inode 走 lstat,不用每次查属主属组名的 attributesOfItem")
     }
 
     do {

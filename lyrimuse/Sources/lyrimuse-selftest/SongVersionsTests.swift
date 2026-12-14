@@ -150,6 +150,12 @@ func runSongVersionsTests() {
                    "方大同|诗人的情人|愛愛愛": entry(#"{"song":"s_1"}"#), "别人|别的歌|": entry(#"{"song":"s_2"}"#)]
         expectEqual(EnrichCacheReader.headerAliases(song: "s_1", ownKey: "Khalil Fong|The Poet's Lover|This Love", in: all),
                     [LRCParser.HeaderIdentity(title: "诗人的情人", artist: "方大同")], "显示的行: 同曲条目的歌名歌手按写法键取、不含自己、去重")
+        expectEqual(EnrichCacheReader.headerAliases(ownKey: "Khalil Fong|The Poet's Lover|This Love",
+                                                    sortedSongKeys: EnrichCacheReader.buildSongIndex(all)["s_1"] ?? []),
+                    EnrichCacheReader.headerAliases(song: "s_1", ownKey: "Khalil Fong|The Poet's Lover|This Love", in: all),
+                    "显示的行: 按同曲索引取的跟整本筛出来的一样")
+        expectEqual(EnrichCacheReader.headerAliases(ownKey: "x", sortedSongKeys: (0..<20).map { "歌手\($0)|歌名\($0)|" }).count,
+                    12, "显示的行: 同曲写法最多取 12 组(maxHeaderAliases)")
         // 演唱者标注跟歌词窗口一样:行首的剥掉,独占一行的整行不算。
         let duet = "[00:16.02]周杰伦：\n[00:17.34]驯鹿的响铃 和雪花的相遇\n[00:20.93]杨瑞代：当作是我对你离开描绘的旋律\n"
             + "[00:24.47]周杰伦：柴火写了序 暖和童话的过去\n[00:33.37]杨瑞代：该不会是我的卡片（我的卡片）\n"
@@ -335,6 +341,8 @@ func runSongVersionsTests() {
                     && sourceBytes(sheet, contain: "let same = identical + sameText")
                     && sourceBytes(sheet, contain: "case .sameText: return L10n.t(\"文字一致\")")
                     && sourceBytes(playback, contain: "headerAliases: EnrichCacheReader.headerAliases(")
+                    && sourceHas(sourceBody("public static func headerAliases(artist: String, title: String, album: String)", in: read(sources, "LyrimuseCore/Local/EnrichCacheReader.swift")),
+                                 "return headerAliases(ownKey: key, sortedSongKeys: songIndex(in: all)[song] ?? [])")
                     && sourceBytes(sheet, contain: "playerIcons(v, size: 22)") && sourceBytes(sheet, contain: "playerIcons(v, size: 18)")
                     && sourceBytes(sheet, contain: "players.insert(bundle, at: 0)")
                     && sourceBytes(sheet, contain: "if let playing = Self.nowPlayingKey, versions.contains(where: { $0.key == playing }) { return playing }")

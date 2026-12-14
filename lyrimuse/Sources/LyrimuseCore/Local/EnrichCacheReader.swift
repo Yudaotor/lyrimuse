@@ -601,14 +601,20 @@ public enum EnrichCacheReader {
     public static func headerAliases(artist: String, title: String, album: String) -> [LRCParser.HeaderIdentity] {
         let key = EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album)
         guard let song = currentEntry(key)?.song, !song.isEmpty, let all = loadEntries() else { return [] }
-        return headerAliases(song: song, ownKey: key, in: all)
+        // 每次重载歌词都要取:按 songIndex 取同曲写法,别整本缓存逐条比 song(主线程上随条数涨,见 18 章决策 87)。
+        return headerAliases(ownKey: key, sortedSongKeys: songIndex(in: all)[song] ?? [])
     }
 
     static let maxHeaderAliases = 12
 
     public nonisolated static func headerAliases(song: String, ownKey: String, in all: [String: EnrichCacheEntry]) -> [LRCParser.HeaderIdentity] {
+        headerAliases(ownKey: ownKey, sortedSongKeys: all.compactMap { $0.value.song == song ? $0.key : nil }.sorted())
+    }
+
+    /// `sortedSongKeys`:同曲各写法的 key,按键排序(`songIndex` 的一格)。
+    public nonisolated static func headerAliases(ownKey: String, sortedSongKeys: [String]) -> [LRCParser.HeaderIdentity] {
         var out: [LRCParser.HeaderIdentity] = []
-        for k in all.compactMap({ $0.value.song == song && $0.key != ownKey ? $0.key : nil }).sorted() {
+        for k in sortedSongKeys where k != ownKey {
             let parts = k.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
             guard parts.count == 3 else { continue }
             let identity = LRCParser.HeaderIdentity(title: parts[1], artist: parts[0])
@@ -870,8 +876,15 @@ public enum EnrichCacheReader {
     /// relay,本地模式压根不看。一次 stat,比重新解析几 MB 的 JSON 便宜得多。
     public static var fileModificationDate: Date? { currentSource().mtime }
 
+    /// 这几份缓存文件的 mtime 都从这里取(段内段外、前台后台比的是同一种值)。别换回 `attributesOfItem`:它每次都按属主、
+    /// 属组查一遍用户名和组名(getpwuid_r / getgrgid_r),主线程上段外当场 stat 时跟着等目录服务(见 14 章决策 327)。
     private nonisolated static func mtime(of url: URL) -> Date? {
-        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        FileIO.modificationDate(url)
+    }
+
+    private nonisolated static func inode(of url: URL) -> UInt64? {
+        var info = stat()
+        return lstat(url.path, &info) == 0 ? UInt64(info.st_ino) : nil
     }
 
     /// 此刻该读哪一份:精简索引存在、不比主缓存旧(容 5 秒 —— 引擎先写主缓存、最后写索引,中间有
@@ -914,7 +927,7 @@ public enum EnrichCacheReader {
     }
 
     private static func indexIsMainCache() -> Bool {
-        let inodes = scopedDisk.map { ($0.index.inode, $0.cache.inode) } ?? (fileStat(indexURL).inode, fileStat(cacheURL).inode)
+        let inodes = scopedDisk.map { ($0.index.inode, $0.cache.inode) } ?? (inode(of: indexURL), inode(of: cacheURL))
         guard let a = inodes.0, let b = inodes.1 else { return false }
         return a == b
     }
@@ -2118,7 +2131,7 @@ public enum EnrichCacheReader {
     /// 缓存文件的 mtime。给"要不要重算派生表"这类判断用 —— 调用方自己存一份上次的值,
     /// 变了才重算(见 LastfmStatsService.refreshLocalCoversIfCacheChanged)。
     public static func cacheModifiedAt() -> Date? {
-        (try? FileManager.default.attributesOfItem(atPath: cacheURL.path))?[.modificationDate] as? Date
+        mtime(of: cacheURL)
     }
 
     // ---- 解码调度(性能审计重构) --------------------------------------
@@ -2383,9 +2396,7 @@ public enum EnrichCacheReader {
     }
 
     private nonisolated static func fileStat(_ url: URL) -> DiskState.Stat {
-        let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
-        return DiskState.Stat(mtime: attrs?[.modificationDate] as? Date,
-                              inode: (attrs?[.systemFileNumber] as? NSNumber)?.uint64Value)
+        DiskState.Stat(mtime: mtime(of: url), inode: inode(of: url))
     }
 
     /// 每拍 poll 调一次:stat 文件,内容落后时安排后台解码(冷启动那一次见 `decodeColdStart`)。
