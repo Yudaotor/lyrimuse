@@ -673,19 +673,26 @@ public struct TelemetryHeartbeat: Codable, Equatable, Sendable {
     public var activity: [TelemetryActivityDay]
     /// 判不出时不发这个键。
     public var origin: TelemetryInstallOrigin?
+    /// 机型标识(`hw.model`,`TelemetryNotch.hardwareModel` 过滤);取不到不发。只在心跳里,崩溃不带。
+    public var hwModel: String?
+    /// 内建屏有刘海时的几何与附近的系统窗口;没有时不发。
+    public var notch: TelemetryNotch?
 
     public init(installID: String, day: String, env: TelemetryEnvironment, features: TelemetryFeatures,
-                activity: [TelemetryActivityDay], origin: TelemetryInstallOrigin? = nil) {
+                activity: [TelemetryActivityDay], origin: TelemetryInstallOrigin? = nil, hwModel: String? = nil,
+                notch: TelemetryNotch? = nil) {
         self.installID = installID
         self.day = day
         self.env = env
         self.features = features
         self.activity = activity
         self.origin = origin
+        self.hwModel = hwModel
+        self.notch = notch
     }
 
     enum CodingKeys: String, CodingKey {
-        case v, installID = "install_id", day, env, features, activity, origin
+        case v, installID = "install_id", day, env, features, activity, origin, hwModel = "hw_model", notch
     }
 }
 

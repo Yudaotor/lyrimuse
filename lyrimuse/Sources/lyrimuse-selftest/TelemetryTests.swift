@@ -2480,4 +2480,5 @@ func runTelemetryTests() {
                     true, "接线: 记「有新版」时带上查到的版本、别的结果清掉;心跳拿它跟现在的版本比,装上之后不再报有新版")
     }
     telemetryFirstDayChecks()
+    telemetryNotchChecks()
 }

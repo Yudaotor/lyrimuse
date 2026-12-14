@@ -37,6 +37,23 @@ enum ScreenGeometryDiagnostics {
             foreignWindows: ScreenGeometryReport.foreignWindows(entries ?? [], ownPID: ownPID, bands: bands))
     }
 
+    /// 心跳带的机型和内建屏刘海几何(`TelemetryNotch`)。内建屏没有刘海(或合盖只剩外接屏)时 notch 为 nil,不取窗口列表。
+    /// 窗口列表和进程路径在后台取。见 14 章决策 332。
+    static func telemetryHardware() async -> (model: String?, notch: TelemetryNotch?) {
+        let model = TelemetryNotch.hardwareModel(ScreenGeometryReport.sysctlString("hw.model"))
+        guard let index = NSScreen.screens.firstIndex(where: { ScreenIdentity.isBuiltIn($0) && $0.safeAreaInsets.top > 0 }) else {
+            return (model, nil)
+        }
+        let screen = describe(NSScreen.screens[index], index: index)
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let notch = await Task.detached(priority: .utility) { () -> TelemetryNotch? in
+            let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
+            return TelemetryNotch.make(screen: screen, entries: ScreenGeometryReport.entries(fromWindowList: list), ownPID: ownPID,
+                                       executablePath: TelemetryNotch.executablePath(of:))
+        }.value
+        return (model, notch)
+    }
+
     /// 整份报告排成 JSON 文本(键排序、缩进);排不出来时是一行说明。
     static func jsonText() async -> String {
         let object = await report().jsonObject()
@@ -51,7 +68,7 @@ enum ScreenGeometryDiagnostics {
         return "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion) (\(ScreenGeometryReport.sysctlString("kern.osversion") ?? "?"))"
     }
 
-    private static func describe(_ screen: NSScreen, index: Int) -> ScreenGeometryReport.Screen {
+    static func describe(_ screen: NSScreen, index: Int) -> ScreenGeometryReport.Screen {
         let displayID = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
         let mode = displayID.flatMap { CGDisplayCopyDisplayMode($0) }
         let insets = screen.safeAreaInsets

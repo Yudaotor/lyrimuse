@@ -203,6 +203,11 @@ const MAX_HANG_THREADS = 4;
 // 别的线程的名字(派发队列名 / 线程名),跟 App 侧 TelemetryHang.isReportableThreadName 一致,别的记空。
 const HANG_THREAD_NAME_RE = /^[A-Za-z0-9._-]{1,80}$/;
 const MAX_CRASHES_PER_INSTALL_DAY = 20;
+// 心跳顶层的机型标识(hw.model,如 Mac17,3)与内建屏刘海几何,跟 Core TelemetryNotch 一致,selftest telemetry 组核对。
+// 刘海附近窗口的进程名只收这份名单(苹果自带进程,加 apple-other = 名单外、装在系统卷上的),名单外的不存名字。见 14 章决策 332。
+const HW_MODEL_RE = /^[A-Za-z][A-Za-z0-9,._-]{0,31}$/;
+const MAX_NOTCH_WINDOWS = 8;
+const NOTCH_PROCESSES = ["WindowServer", "loginwindow", "Dock", "SystemUIServer", "ControlCenter", "ControlStrip", "NotificationCenter", "Spotlight", "WindowManager", "MenuBarAgent", "TextInputMenuAgent", "TextInputSwitcher", "NowPlayingTouchUI", "Finder", "Siri", "Siri AI", "screencaptureui", "CoreServicesUIAgent", "UserNotificationCenter", "universalAccessAuthWarn", "AirPlayUIAgent", "WallpaperAgent", "apple-other"];
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 // 活动最多收多少天前的(App 本地只留最近 3 天,心跳连着几天发不出去时那几天就更早);再早的丢掉。
@@ -432,6 +437,25 @@ function cleanEnv(e) {
   };
 }
 
+// 刘海几何:整数尺寸各有上下限,超出的那项存 null;touch 旧系统不发时 null;窗口最多 MAX_NOTCH_WINDOWS 扇,缺层级或尺寸的丢掉,
+// 进程名不在名单里的不带。不是对象(旧版 App 不发、没有刘海)时整项 null。
+function cleanNotch(n) {
+  if (!n || typeof n !== "object" || Array.isArray(n)) return null;
+  const windows = Array.isArray(n.windows) ? n.windows.slice(0, MAX_NOTCH_WINDOWS).map((w) => {
+    if (!w || typeof w !== "object") return null;
+    const out = { layer: int(w.layer, -2147483648, 2147483647), w: int(w.w, 0, 100_000), h: int(w.h, 0, 100_000), y: int(w.y, -100_000, 100_000),
+                  on: bool(w.on) };
+    if (out.layer == null || out.w == null || out.h == null) return null;
+    const process = oneOf(w.process, NOTCH_PROCESSES);
+    if (process) out.process = process;
+    return out;
+  }).filter(Boolean) : [];
+  return {
+    safe_top: int(n.safe_top, 0, 500), aux_left: int(n.aux_left, 0, 100_000), aux_right: int(n.aux_right, 0, 100_000),
+    touch: int(n.touch, 0, 65_535), width: int(n.width, 0, 100_000), height: int(n.height, 0, 500), windows,
+  };
+}
+
 function cleanFeatures(f) {
   f = f && typeof f === "object" ? f : {};
   return {
@@ -476,6 +500,9 @@ async function heartbeat(request, env) {
   const country = str(request.cf && request.cf.country, 2);
   // 新装还是从旧版本升级上来的;旧版 App 不发,判不出的也不发。第一次收到的为准。
   const origin = body.origin === "new" || body.origin === "existing" ? body.origin : null;
+  // 机型和刘海几何;旧版 App 不发,存空。
+  const hwModel = typeof body.hw_model === "string" && HW_MODEL_RE.test(body.hw_model) ? body.hw_model : null;
+  const notch = cleanNotch(body.notch);
   const statements = [
     env.DB.prepare(
       `INSERT INTO installs (install_id, first_day, last_day, origin) VALUES (?1, ?2, ?2, ?3)
@@ -485,14 +512,14 @@ async function heartbeat(request, env) {
     ).bind(installID, day, origin),
     env.DB.prepare(
       `INSERT INTO heartbeats (day, install_id, received_at, app_version, build, os_version, arch, ui_language,
-                               system_language, country, features, system_region)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+                               system_language, country, features, system_region, hw_model, notch)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
        ON CONFLICT (day, install_id) DO UPDATE SET received_at = excluded.received_at, app_version = excluded.app_version,
          build = excluded.build, os_version = excluded.os_version, arch = excluded.arch, ui_language = excluded.ui_language,
          system_language = excluded.system_language, country = excluded.country, features = excluded.features,
-         system_region = excluded.system_region`
+         system_region = excluded.system_region, hw_model = excluded.hw_model, notch = excluded.notch`
     ).bind(day, installID, now, e.app_version, e.build, e.os_version, e.arch, e.ui_language, e.system_language,
-           country, features, e.system_region),
+           country, features, e.system_region, hwModel, notch && JSON.stringify(notch)),
   ];
   const activity = Array.isArray(body.activity) ? body.activity.slice(0, 3) : [];
   for (const a of activity) {
@@ -1060,6 +1087,8 @@ function computeStats(raw, { days, now, includeExcluded }) {
       ui_language_manual: countBy(rows.filter((r) => uiLanguageSource(r) === "manual"), (r) => r.ui_language),
       system_language: countBy(rows, (r) => r.system_language),
       system_region: countBy(rows, (r) => r.system_region),
+      // 机型标识(hw.model);旧版 App 不报,记成 (unknown)。
+      hw_model: countBy(rows, (r) => r.hw_model),
       country: countBy(rows, (r) => r.country),
       surfaces: countBy(rows, (r) => r.features.surfaces || []),
       players_selected: countBy(rows, (r) => r.features.players_selected || []),
@@ -1120,6 +1149,9 @@ function computeStats(raw, { days, now, includeExcluded }) {
     // 软件更新的现状:按每台窗口内最近那条心跳算,一台只算一次,按版本分开列(面板挑出比最新正式版旧的那几版,看没升级的
     // 卡在哪一步);reports 是报了这一项的台数(旧版 App 不报,不算进来)。
     update_status: updateStatusStats(rows),
+    // 内建屏刘海几何按机型分:按每台窗口内最近那条心跳算,一台只算一次;reports 是报了机型的台数(旧版 App 不报,不算进来)。
+    // 每个机型列出台数、其中报了刘海的台数、各种尺寸组合(shapes)和刘海附近的窗口(windows,一台里同样的窗口只算一次)各几台。
+    notch_by_model: notchByModel(rows),
     machines: rows.length,
     crashes_omitted: allCrashGroups.length - crashes.results.length,
     crashes: crashes.results.map(({ versions, ...c }) => {
@@ -1127,6 +1159,40 @@ function computeStats(raw, { days, now, includeExcluded }) {
       return { ...c, min_version: sorted[0] || null, max_version: sorted[sorted.length - 1] || null,
                frames: safeJSON(c.frames, []), exception_frames: safeJSON(c.exception_frames, []), reasons: safeJSON(c.reasons, []) };
     }),
+  };
+}
+
+function notchByModel(rows) {
+  const models = new Map();
+  let reports = 0;
+  for (const r of rows) {
+    if (!r.hw_model) continue;
+    reports += 1;
+    const m = models.get(r.hw_model) || { model: r.hw_model, installs: 0, notched: 0, shapes: new Map(), windows: new Map() };
+    models.set(r.hw_model, m);
+    m.installs += 1;
+    const n = r.notch == null ? null : safeJSON(r.notch, null);
+    if (!n) continue;
+    m.notched += 1;
+    const shape = [n.safe_top, n.aux_left, n.aux_right, n.width, n.height, n.touch].map((v) => v ?? "-").join("|");
+    m.shapes.set(shape, (m.shapes.get(shape) || 0) + 1);
+    const seen = new Set((n.windows || []).map((w) => [w.process || "(other)", w.layer, w.w, w.h, w.y, w.on ? 1 : 0].join("|")));
+    for (const k of seen) m.windows.set(k, (m.windows.get(k) || 0) + 1);
+  }
+  const num = (v) => (v === "-" ? null : Number(v));
+  return {
+    reports,
+    models: [...models.values()].sort((a, b) => b.installs - a.installs || byText(a.model, b.model)).map((m) => ({
+      model: m.model, installs: m.installs, notched: m.notched,
+      shapes: [...m.shapes.entries()].sort((a, b) => b[1] - a[1]).map(([k, installs]) => {
+        const [safe_top, aux_left, aux_right, width, height, touch] = k.split("|").map(num);
+        return { safe_top, aux_left, aux_right, width, height, touch, installs };
+      }),
+      windows: [...m.windows.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, installs]) => {
+        const [process, layer, w, h, y, on] = k.split("|");
+        return { process, layer: Number(layer), w: Number(w), h: Number(h), y: Number(y), on: on === "1", installs };
+      }),
+    })),
   };
 }
 
@@ -1512,7 +1578,7 @@ try { $("token").value = localStorage.getItem("lyrimuse-telemetry-token") || "";
 const LABELS = { app_version: "版本", os_version: "macOS 大版本", arch: "芯片", ui_language: "界面语言",
   ui_language_source: "界面语言来源(system 跟随系统 / manual 手动选)", ui_language_system: "界面语言 · 跟随系统",
   ui_language_manual: "界面语言 · 手动选", system_language: "系统语言",
-  system_region: "地区(系统设置)", country: "出口 IP 所在地区", surfaces: "开着的展示面", players_selected: "勾选的播放器", accounts: "连接的账号", trusted_players: "信任的第三方播放器", web_platforms: "网页版平台", lyrics_source_mode: "匹配算法",
+  system_region: "地区(系统设置)", hw_model: "机型(hw.model)", country: "出口 IP 所在地区", surfaces: "开着的展示面", players_selected: "勾选的播放器", accounts: "连接的账号", trusted_players: "信任的第三方播放器", web_platforms: "网页版平台", lyrics_source_mode: "匹配算法",
   flags: "其他开关", install_method: "安装渠道", settings_changed: "改过默认值的设置",
   permissions_missing: "缺的权限", lyrics_word_format: "逐字歌词格式(主格式)", lyrics_word_formats: "逐字歌词格式(勾选的全部)",
   lyrics_word_format_new: "逐字歌词主格式 · 新下载(默认 TTML)", lyrics_word_format_existing: "逐字歌词主格式 · 老用户(默认 YRC)" };
@@ -1560,6 +1626,13 @@ function render(s) {
   html += '<div class="card"><h2>设置取值(台,每台按最近一次上报' + (sv.reports ? ",报了的 " + sv.reports + " 台" : "") + ")</h2>" +
     (sv.reports ? '<div class="grid">' + sv.settings.map((g) => "<div><h2>" + esc(g.setting) + "</h2>" + table(g.values, g.n) + "</div>").join("") +
       "</div>" : '<p class="muted">还没有数据</p>') + "</div>";
+  const nm = s.notch_by_model || { reports: 0, models: [] };
+  html += '<div class="card"><h2>刘海几何(按机型,台,每台按最近一次上报' + (nm.reports ? ",报了机型的 " + nm.reports + " 台" : "") + ")</h2>" +
+    (nm.reports ? nm.models.map((m) => "<details><summary><b>" + esc(m.model) + "</b> " + m.installs + " 台 · 有刘海 " + m.notched + " 台</summary>" +
+      (m.notched ? table(m.shapes.map((x) => ["安全区 " + x.safe_top + " · 左 " + x.aux_left + " · 右 " + x.aux_right + " · 刘海 " +
+        x.width + "×" + x.height + " · touch " + (x.touch ?? "-"), x.installs]), m.notched) +
+        table(m.windows.map((w) => [w.process + " · 层级 " + w.layer + " · " + w.w + "×" + w.h + " @" + w.y + (w.on ? "" : " · 不在屏上"), w.installs]), m.notched)
+        : "") + "</details>").join("") : '<p class="muted">还没有数据</p>') + "</div>";
   const hg = s.hangs || {};
   if (hg.detailed) {
     const ctx = hg.context || {};

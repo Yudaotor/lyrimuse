@@ -212,9 +212,11 @@ final class TelemetryService {
         let today = Telemetry.day(Date())
         if Telemetry.heartbeatDue(today: today, lastSentDay: defaults.string(forKey: Keys.lastHeartbeatDay)) {
             let activity = activityForHeartbeat(today: today)
+            let hardware = await ScreenGeometryDiagnostics.telemetryHardware()
             let beat = TelemetryHeartbeat(installID: installID, day: today, env: env, features: await features(),
                                           activity: activity,
-                                          origin: defaults.string(forKey: Keys.installOrigin).flatMap(TelemetryInstallOrigin.init(rawValue:)))
+                                          origin: defaults.string(forKey: Keys.installOrigin).flatMap(TelemetryInstallOrigin.init(rawValue:)),
+                                          hwModel: hardware.model, notch: hardware.notch)
             if let status = await post(beat, to: Telemetry.heartbeatURL, operation: "heartbeat"), (200..<300).contains(status) {
                 defaults.set(today, forKey: Keys.lastHeartbeatDay)
                 TelemetryActivity.shared.sentBefore = today
@@ -241,10 +243,12 @@ final class TelemetryService {
     func previewHeartbeat(includingToday: Bool = false) async throws -> Data {
         let today = Telemetry.day(Date())
         let cutoff = includingToday ? Telemetry.day(Date().addingTimeInterval(86_400)) : today
+        let hardware = await ScreenGeometryDiagnostics.telemetryHardware()
         let beat = TelemetryHeartbeat(installID: defaults.string(forKey: Keys.installID) ?? "(no install id yet)", day: today,
                                       env: environment(), features: await features(),
                                       activity: activityForHeartbeat(today: cutoff),
-                                      origin: defaults.string(forKey: Keys.installOrigin).flatMap(TelemetryInstallOrigin.init(rawValue:)))
+                                      origin: defaults.string(forKey: Keys.installOrigin).flatMap(TelemetryInstallOrigin.init(rawValue:)),
+                                      hwModel: hardware.model, notch: hardware.notch)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try encoder.encode(beat)

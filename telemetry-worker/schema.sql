@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS heartbeats (
   country         TEXT,
   features        TEXT,
   system_region   TEXT,
+  hw_model        TEXT,  -- 机型标识(hw.model,如 Mac17,3),旧版 App 不报为空;旧库:ALTER TABLE heartbeats ADD COLUMN hw_model TEXT
+  notch           TEXT,  -- 内建屏刘海几何 {"safe_top": 32, "aux_left": 646, …, "windows": [...]},见 index.js 的 cleanNotch;
+                         -- 没有刘海或旧版 App 为空。旧库:ALTER TABLE heartbeats ADD COLUMN notch TEXT
   PRIMARY KEY (day, install_id)
 );
 CREATE INDEX IF NOT EXISTS heartbeats_day ON heartbeats(day);
