@@ -115,6 +115,11 @@ func runListenBrainzWebImportTests() {
                 && !sourceHas(sourceBody("private func fetchLatestImport(", in: monitor), "Authorization"), true,
                 "监视器: 判据带提交开关;连着 Last.fm 或在引导时查导入进度,走同一个限速闸、不带令牌")
     let guide = app("Settings/ListenBrainzWebImportGuide.swift")
+    let storeInit = sourceBody("private init() {", in: guide)
+    expectEqual(sourceHas(storeInit, "Task { @MainActor [weak self] in self?.refresh() }")
+                && !sourceHas(storeInit, ".sink { [weak self] in self?.refresh() })\nrefresh()")
+                && sourceHas(monitor, "if let web = ListenBrainzWebImportStore.shared.debugPreview { return web.inputs.services }"), true,
+                "单例: 引导 store 的 init 不同步 refresh(monitor.services 反过来读 store.shared,同步调会递归 dispatch_once 崩)")
     expectEqual(sourceHas(guide, "guard debugPreview == nil else { return }\nlet features = FeatureSettingsStore.shared\nfeatures.listenBrainzSubmit = on\nTask { await features.save() }")
                 && sourceHas(guide, "let total = inputs?.listenCount ?? ListenBrainzStatsService.shared.overview?.total"), true,
                 "引导: 暂停 / 恢复就是拨页头那颗提交开关,调试盖着时不拨;门槛看 ListenBrainz 上的收听总数")

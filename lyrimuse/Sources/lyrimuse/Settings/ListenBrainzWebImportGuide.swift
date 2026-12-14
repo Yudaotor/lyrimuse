@@ -34,7 +34,8 @@ final class ListenBrainzWebImportStore: ObservableObject {
         observers.append(Publishers.MergeMany(pings)
             .debounce(for: .milliseconds(200), scheduler: RunLoop.main)
             .sink { [weak self] in self?.refresh() })
-        refresh()
+        // 别在 init 里同步调 refresh():它读 monitor.services,services 又读 Self.shared,单例还没建完就递归 dispatch_once 崩
+        Task { @MainActor [weak self] in self?.refresh() }
     }
 
     /// 当前 ListenBrainz 账号(小写);没连、没令牌时 nil。
