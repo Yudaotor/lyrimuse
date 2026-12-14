@@ -7,6 +7,8 @@ import Foundation
 private typealias F = SoftwareUpdateFlow
 private typealias R = SoftwareUpdateCheckRules
 private typealias V = ReleaseVersion
+private typealias CS = UpdateSource.CheckState
+private typealias RA = UpdateSource.RetryAction
 
 @MainActor
 func runUpdateChannelTests() {
@@ -354,8 +356,12 @@ func runUpdateChannelTests() {
         expectEqual(sourceHas(sparkle, "func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool { MainActor.assumeIsolated { installOnQuitHandler?(item, immediateInstallHandler) ?? false } }"),
                     true, "自己装(契约): 桥实现 willInstallUpdateOnQuit,答管理器的决定")
         expectEqual(sourceHas(sourceBody("private func takeOverInstall(", in: sparkle),
-                              "hold(InstallHandle(version: next.version, kind: .immediate, run: install)) return true"),
-                    true, "自己装(契约): 接管安装、攥着 Sparkle 给的 block")
+                              "let run: () -> Void = debugPretendOlder ? { logger.notice(\"pretend-older: not installing the taken-over update\") } : install hold(InstallHandle(version: next.version, kind: .immediate, run: run)) return true"),
+                    true, "自己装(契约): 接管安装、攥着 Sparkle 给的 block(当成旧版时接管的是已装的这一版,把手不装)")
+        let foundCase = sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: sparkle)
+            .components(separatedBy: "case .found(let version):").dropFirst().first?.components(separatedBy: "case ").first ?? ""
+        expectEqual(sourceHas(foundCase, "recordCheckResult(TelemetryUpdateStatus.available, version: version) cancelRetry() flow = SoftwareUpdateCheckRules.flowAfterCheckResult(current: flow, result: TelemetryUpdateStatus.available)"),
+                    true, "失败让位(契约): 找到新版时就收回「更新失败」、收掉排着的补查——自动下载并安装时后台那一轮下好被接管后不结束,等不到一轮结束")
         expectEqual(sourceHas(sourceBody("func installPendingUpdate()", in: sparkle), "if installHandle != nil { install(trigger: .manual) return }"),
                     true, "自己装(契约): 「立即更新 / 立即重启」手里有把手就直接装")
         let readyCase = driverBody.components(separatedBy: "case .readyToInstall(let reply):").dropFirst().first?
@@ -433,14 +439,94 @@ func runUpdateChannelTests() {
         let sparkleSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/Settings/SparkleUpdaterManager.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(sparkleSource, "func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) { emit(.appcastLoaded) }")
-                        && sourceHas(sparkleSource, "case .appcastLoaded: appcastLoadedThisCycle = true")
-                        && sourceHas(sourceBody("private func resetSourceForNextCheck()", in: sparkleSource), "appcastLoadedThisCycle = false")
-                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "appcastLoadedThisCycle = false"),
-                    true, "换源(契约): 读到 appcast 时记下,新一轮检查和换源重查前清掉")
-        expectEqual(sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "afterSessionEnds { [weak self] in")
-                        && sourceHas(sourceBody("private func afterSessionEnds(attempt: Int = 0, _ body: @escaping () -> Void)", in: sparkleSource),
-                                     "guard updater.sessionInProgress else { body() return }"),
-                    true, "换源(契约): 等 Sparkle 的会话清掉再重查,不然重查当场被丢掉")
+                        && sourceHas(sparkleSource, "case .appcastLoaded: sourceState.appcastLoaded = true")
+                        && sourceHas(sourceBody("private func resetSourceForNextCheck()", in: sparkleSource),
+                                     "sourceState.reset(preference: AppSettings.shared.updateSource, regionCode: regionCode)")
+                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "sourceState.prepare(reason)"),
+                    true, "换源(契约): 读到 appcast 时记下,新一轮检查和换源重查前清掉(行为见下面 CheckState 几条)")
+        let sendCheck = sourceBody("private func sendCheck(_ intent: PageIntent, failure: NSError? = nil, refreshBeta: Bool = true)", in: sparkleSource)
+        expectEqual(sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: sparkleSource), "sendCheck(intent, failure: error)")
+                        && sourceHas(sendCheck, "UpdateSource.whenSessionEnds( busy: { [weak self] in self?.updater.sessionInProgress ?? false },")
+                        && sourceHas(sendCheck, "Task { await refreshBetaFeed(force: false) send() }")
+                        && sourceHas(sourceBody("private func beginPageCheck(_ intent: PageIntent)", in: sparkleSource), "sendCheck(intent)")
+                        && sourceHas(sourceBody("private func runRetry()", in: sparkleSource), "sendCheck(.none)")
+                        && sourceHas(sourceBody("func betaChannelPreferenceChanged(", in: sparkleSource), "sendCheck(.none, refreshBeta: false)"),
+                    true, "换源(契约): 回调之外发的检查(换源重查、页面检查、补查、开测试版)都先刷测试版地址、再等 Sparkle 的会话清掉才发")
+        var directChecks = sparkleSource
+        for body in [sourceBody("private func sendCheckNow(_ intent: PageIntent, generation: Int)", in: sparkleSource),
+                     sourceBody("private func afterLaunch()", in: sparkleSource)] where !body.isEmpty {
+            directChecks = directChecks.replacingOccurrences(of: body, with: "")
+        }
+        expectEqual(sourceBytes(directChecks, contain: "updater.checkForUpdates"), false,
+                    "换源(契约): 只有 sendCheckNow 直接调 Sparkle 的检查(启动时那一次在 start 之后马上调,例外)")
+        let pageDrop = sourceBody("private func dropCheck(_ intent: PageIntent, generation: Int, failure: NSError?)", in: sparkleSource)
+        expectEqual(sourceHas(pageDrop, "flow = failure.map { .failed(message: $0.localizedDescription) } ?? .idle")
+                        && !sourceBytes(pageDrop, contain: "resetSourceForNextCheck"),
+                    true, "换源(契约): 等不到会话清掉时页面退出「正在检查」,不 reset 源(会话还在跑,它那一轮结束时 reset)")
+        let preferenceChanged = sourceBody("func updateSourcePreferenceChanged()", in: sparkleSource)
+        expectEqual(sourceHas(preferenceChanged, "guard UpdateSource.restartsCheckOnPreferenceChange(sessionInProgress: updater.sessionInProgress, retryPending: fallbackRetry != nil)")
+                        && !sourceBytes(preferenceChanged, contain: "canCheckForUpdates"),
+                    true, "换档(契约): 按 Sparkle 有没有会话判,不看 canCheckForUpdates(显示「有新版本」、下载中时它也是真)")
+
+        // 一次检查里换源的状态(行为)
+        let sd = "SUSparkleErrorDomain"
+        let e2001 = NSError(domain: sd, code: 2001), e1002 = NSError(domain: sd, code: 1002)
+        var st = CS(preference: .auto, regionCode: "CN")
+        expectEqual([st.active == .mirror, st.fellBack, st.appcastLoaded, st.found, st.downloadFailed, st.downloadFellBack],
+                    [true, false, false, false, false, false], "CheckState: 从首选的源开始,记录全空")
+        expectEqual([st.retry(after: e2001, sparkleDomain: sd, preference: .auto, lastFailedDownload: nil),
+                     st.retry(after: e1002, sparkleDomain: sd, preference: .auto, lastFailedDownload: nil),
+                     st.retry(after: e2001, sparkleDomain: sd, preference: .mirror, lastFailedDownload: nil)],
+                    [.appcast, .appcast, nil], "CheckState: 没读到 appcast 时 2001 / 1002 换 appcast 的源,手动档不换")
+        st.prepare(.appcast)
+        expectEqual([st.active == .github, st.fellBack, st.retry(after: e1002, sparkleDomain: sd, preference: .auto, lastFailedDownload: nil) == nil],
+                    [true, true, true], "CheckState: 换过一次 appcast 的源就不再换")
+        // 读到 appcast、找到新版、下载失败:换下载源,不换 appcast 的源
+        st.appcastLoaded = true
+        st.found = true
+        st.downloadFailed = true
+        var reset = st
+        expectEqual(st.retry(after: e2001, sparkleDomain: sd, preference: .auto, lastFailedDownload: .mirror), .download,
+                    "CheckState: 读到 appcast 之后的 2001 是包没下下来,换下载源")
+        expectEqual([st.retry(after: e2001, sparkleDomain: sd, preference: .auto, lastFailedDownload: nil) == nil,
+                     st.checkResult(error: e2001, sparkleDomain: sd, noUpdateReasonKey: "k") == "error_download"],
+                    [true, true], "CheckState: 下载地址认不出(没记下失败的源)不换;结果记下载失败")
+        reset.reset(preference: .auto, regionCode: "CN")
+        expectEqual([reset.retry(after: e2001, sparkleDomain: sd, preference: .auto, lastFailedDownload: .mirror) == .appcast,
+                     reset.checkResult(error: e2001, sparkleDomain: sd, noUpdateReasonKey: "k") == "error_appcast"],
+                    [true, true], "CheckState(对照): 会话中途 reset 会把下载失败误判成取 appcast 失败、换错源、记错结果——会话在跑时别 reset")
+        st.prepare(.download)
+        expectEqual([st.downloadFellBack, st.appcastLoaded, st.found, st.downloadFailed, st.active == .github, st.fellBack],
+                    [true, false, false, false, true, true], "CheckState: 下载换源重查是新的一轮,清掉这一轮的记录,读的源和换过的标记留着")
+        st.appcastLoaded = true
+        st.downloadFailed = true
+        expectEqual(st.retry(after: e2001, sparkleDomain: sd, preference: .auto, lastFailedDownload: .github), nil,
+                    "CheckState: 下载源每次检查最多换一次")
+        var cancelled = CS(preference: .github, regionCode: nil)
+        expectEqual(cancelled.checkResult(error: nil, sparkleDomain: sd, noUpdateReasonKey: "k"), nil, "CheckState: 没找到新版就结束(用户取消检查)不记")
+        cancelled.found = true
+        expectEqual(cancelled.checkResult(error: nil, sparkleDomain: sd, noUpdateReasonKey: "k"), "available", "CheckState: 找到新版后结束(含取消下载)记有新版")
+
+        // 换档、等会话(行为)
+        expectEqual([UpdateSource.restartsCheckOnPreferenceChange(sessionInProgress: false, retryPending: false),
+                     UpdateSource.restartsCheckOnPreferenceChange(sessionInProgress: true, retryPending: false),
+                     UpdateSource.restartsCheckOnPreferenceChange(sessionInProgress: false, retryPending: true)],
+                    [true, false, false], "换档: 只有没有会话、没有排着的换源重查时当场从新源重来")
+        func poll(busyFor: Int) -> (ran: Bool, gaveUp: Bool, polls: Int, waited: TimeInterval) {
+            var calls = 0, ran = false, gaveUp = false, waited: TimeInterval = 0
+            var queue: [() -> Void] = []
+            UpdateSource.whenSessionEnds(busy: { calls += 1; return calls <= busyFor },
+                                         after: { delay, next in waited += delay; queue.append(next) },
+                                         body: { ran = true }, giveUp: { gaveUp = true })
+            while !queue.isEmpty { queue.removeFirst()() }
+            return (ran, gaveUp, calls, waited)
+        }
+        let idle = poll(busyFor: 0), busy3 = poll(busyFor: 3), stuck = poll(busyFor: 1000)
+        expectEqual([idle.ran, idle.gaveUp, busy3.ran, busy3.gaveUp, stuck.ran, stuck.gaveUp], [true, false, true, false, false, true],
+                    "等会话: 不忙当场发;忙几次等到清掉再发;一直忙就放弃、不发")
+        expectEqual([idle.polls, busy3.polls, stuck.polls], [1, 4, UpdateSource.sessionPollAttempts + 1], "等会话: 每次只看一眼,放弃前看满次数")
+        expectEqual(abs(stuck.waited - Double(UpdateSource.sessionPollAttempts) * UpdateSource.sessionPollInterval) < 1e-9, true,
+                    "等会话: 最多等 10 秒")
         expectEqual([UpdateSource.mirrorAppcastURL(beta: false).absoluteString, UpdateSource.mirrorAppcastURL(beta: true).absoluteString],
                     ["https://dl.yudaotor.me/lyrimuse/latest/appcast.xml", "https://dl.yudaotor.me/lyrimuse/beta/appcast.xml"],
                     "地址: 镜像上正式版、测试版各一份固定地址")
@@ -497,29 +583,44 @@ func runUpdateChannelTests() {
                                                 now, now.addingTimeInterval(30)], now: now).count,
                     3, "补查: 只数 24 小时窗口里的,比现在还晚的(时钟往回拨过)不算")
 
+        func action(_ result: String?, auto: Bool = true, recent: Int = 0) -> RA {
+            UpdateSource.retryAction(result: result, autoCheck: auto, recentRetries: recent)
+        }
+        expectEqual([action("error_network"), action("error_appcast"), action("error_download")], [RA.schedule, .schedule, .schedule],
+                    "补查: 网络类失败排补查")
+        expectEqual([action("up_to_date"), action("available"), action("os_too_old"), action("error_network", recent: 4), action("error_appcast", auto: false)],
+                    [RA.cancel, .cancel, .cancel, .cancel, .cancel], "补查: 查成了、次数用完、自动检查关着收掉排着的")
+        expectEqual([action(nil), action("error_signature"), action("error_install"), action("error_other")], [RA.keep, .keep, .keep, .keep],
+                    "补查: 用户取消(一轮结束 error 是 nil)和验签 / 安装 / 其他错误不动排着的")
+        expectEqual([UpdateSource.retriesAtLaunch(lastResult: "error_network", autoCheck: true), UpdateSource.retriesAtLaunch(lastResult: "error_appcast", autoCheck: true),
+                     UpdateSource.retriesAtLaunch(lastResult: "error_download", autoCheck: true), UpdateSource.retriesAtLaunch(lastResult: "error_network", autoCheck: false),
+                     UpdateSource.retriesAtLaunch(lastResult: "up_to_date", autoCheck: true), UpdateSource.retriesAtLaunch(lastResult: "error_install", autoCheck: true),
+                     UpdateSource.retriesAtLaunch(lastResult: nil, autoCheck: true)],
+                    [true, true, true, false, false, false, false],
+                    "补查: 上次记下网络类失败、自动检查开着,启动时排一次(Sparkle 失败那一轮也写了上次检查时刻,不补要等一天)")
+
         let manager = sparkleSource
         expectEqual(sourceHas(sourceBody("func updater(_ updater: SPUUpdater, willDownloadUpdate item: SUAppcastItem, with request: NSMutableURLRequest)", in: manager),
                               "if let replaced = downloadURLProvider?(url) { request.url = replaced }")
                         && sourceHas(sourceBody("private func downloadURL(for original: URL) -> URL?", in: manager),
                                      "UpdateSource.downloadSource(enclosure: enclosure, preference: AppSettings.shared.updateSource, lastFailed: lastFailedDownloadSource)")
-                        && sourceHas(manager, "case .downloadFailed(let error): downloadFailedThisCycle = true lastFailedDownloadSource = downloadSourceThisCycle")
+                        && sourceHas(manager, "case .downloadFailed(let error): sourceState.downloadFailed = true lastFailedDownloadSource = downloadSourceThisCycle")
                         && sourceHas(manager, "case .downloaded(let version): lastFailedDownloadSource = nil"),
                     true, "下载换源(契约): 下载前按上次失败的源改写地址,失败记下源,下好清掉")
-        expectEqual(sourceHas(sourceBody("private func resetSourceForNextCheck()", in: manager), "downloadFellBackThisCheck = false downloadFailedThisCycle = false")
-                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: manager), "case .download: downloadFellBackThisCheck = true")
-                        && sourceHas(sourceBody("private func retryWithOtherSource(error: NSError?)", in: manager), "downloadFailedThisCycle = false")
-                        && sourceHas(sourceBody("private func sourceRetry(for error: NSError?) -> SourceRetry?", in: manager),
-                                     "if fallbackApplies(error) { return .appcast } return downloadFallbackApplies ? .download : nil"),
-                    true, "下载换源(契约): 下载换源每次检查最多一次,跟 appcast 换源各算各的,重查前清掉这一轮的下载失败")
+        expectEqual(sourceHas(sourceBody("private func sourceRetry(for error: NSError?) -> UpdateSource.Retry?", in: manager),
+                              "sourceState.retry(after: error, sparkleDomain: SUSparkleErrorDomain, preference: AppSettings.shared.updateSource, lastFailedDownload: lastFailedDownloadSource)"),
+                    true, "下载换源(契约): 换不换、换什么由 CheckState 判(行为见上面)")
         expectEqual(sourceHas(sourceBody("private func runRetry()", in: manager), "guard automaticallyChecksForUpdates else {")
-                        && sourceHas(sourceBody("private func runRetry()", in: manager), "afterSessionEnds { [weak self] in")
-                        && sourceHas(sourceBody("private func scheduleRetry(after result: String?)", in: manager), "guard let result else { return }"),
-                    true, "补查(契约): 到点时自动检查关了就不查,等 Sparkle 的会话清掉再查;用户取消的一轮不动排着的补查")
+                        && sourceHas(sourceBody("private func scheduleRetry(after result: String?)", in: manager),
+                                     "switch UpdateSource.retryAction(result: result, autoCheck: automaticallyChecksForUpdates, recentRetries: retryDates.count) { case .keep: return")
+                        && sourceHas(sourceBody("private func afterLaunch()", in: manager),
+                                     "if UpdateSource.retriesAtLaunch(lastResult: defaults.string(forKey: UpdateKeys.lastCheckResult), autoCheck: automaticallyChecksForUpdates) {"),
+                    true, "补查(契约): 到点时自动检查关了就不查;一轮结束按 retryAction 三分;启动时按上次结果补排")
         let readyCase = manager.range(of: "case .readyToInstall(let reply):").map { String(manager[$0.upperBound...].prefix(1200)) } ?? ""
         expectEqual(sourceHas(readyCase, "if debugPretendOlder {") && sourceHas(readyCase, "reply(.skip) return }")
                         && (readyCase.range(of: "reply(.skip)")?.lowerBound ?? readyCase.endIndex) < (readyCase.range(of: "installTriggerWhenReady {")?.lowerBound ?? readyCase.startIndex)
                         && sourceHas(sourceBody("func updater(_ updater: SPUUpdater, shouldProceedWithUpdate updateItem: SUAppcastItem, updateCheck: SPUUpdateCheck) throws", in: manager),
-                                     "guard updateCheck == .updatesInBackground, pretendsOlder else { return }"),
+                                     "guard updateCheck == .updatesInBackground, pretendsOlder, !MainActor.assumeIsolated({ pretendBackgroundProvider?() ?? false }) else { return }"),
                     true, "当成旧版(契约): 下好一律答 skip、排在「已答过 install」之前;后台检查一律拦下,只有页面上点的会下")
         let failDownloadCase = manager.range(of: "case let .failDownload(kinds):").map { String(manager[$0.upperBound...].prefix(400)) } ?? ""
         expectEqual(sourceHas(failDownloadCase, "debugFailingDownloads.contains(failed), !kinds.contains(failed) { lastFailedDownloadSource = nil }"),

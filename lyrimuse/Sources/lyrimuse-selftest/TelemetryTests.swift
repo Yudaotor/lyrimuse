@@ -2205,12 +2205,12 @@ func runTelemetryTests() {
                     ["1-3d", "1-3d", "none"], "待装: 比现在新的测试版算;版本号认不出时不同就算;比正式版旧的测试版不算")
 
         let domain = "SUSparkleErrorDomain", reasonKey = "SPUNoUpdateFoundReason"
-        func result(_ error: NSError?, appcastLoaded: Bool = true) -> String? {
-            U.checkResult(error: error, sparkleDomain: domain, noUpdateReasonKey: reasonKey, appcastLoaded: appcastLoaded)
+        func result(_ error: NSError?, appcastLoaded: Bool = true, found: Bool = false) -> String? {
+            U.checkResult(error: error, sparkleDomain: domain, noUpdateReasonKey: reasonKey, appcastLoaded: appcastLoaded, found: found)
         }
         func sparkle(_ code: Int, _ info: [String: Any] = [:]) -> NSError { NSError(domain: domain, code: code, userInfo: info) }
         let urlError = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
-        expectEqual([result(nil), result(sparkle(1001)), result(sparkle(1001, [reasonKey: NSNumber(value: 1)])),
+        expectEqual([result(nil, found: true), result(sparkle(1001)), result(sparkle(1001, [reasonKey: NSNumber(value: 1)])),
                      result(sparkle(1001, [reasonKey: NSNumber(value: 3)]))],
                     ["available", "up_to_date", "up_to_date", "os_too_old"], "检查结果: 没出错 = 有新版;没有新版看原因,系统太旧单列")
         expectEqual([result(sparkle(1002)), result(sparkle(1004)), result(sparkle(1000)), result(sparkle(1000, [NSUnderlyingErrorKey: urlError]))],
@@ -2230,7 +2230,10 @@ func runTelemetryTests() {
                     ["error_install", "error_install", "error_install", "error_install"], "检查结果: 从磁盘映像运行、4000 段算安装")
         expectEqual([result(sparkle(3000)), result(sparkle(5000)), result(NSError(domain: "Other", code: 9))],
                     ["error_other", "error_other", "error_other"], "检查结果: 其余算其他")
-        expectEqual(result(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)), nil, "检查结果: 用户取消的不记")
+        expectEqual([result(nil), result(nil, appcastLoaded: false), result(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))],
+                    [nil, nil, nil], "检查结果: 没报过找到新版、error 又是 nil 的一轮是用户取消了检查(Sparkle 2.10.1 取消时 error 是 nil),不记")
+        expectEqual([result(nil, found: true), result(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError), found: true)],
+                    ["available", nil], "检查结果: 找到新版后用户取消下载(error 照样是 nil)算有新版")
         expectEqual([U.lastCheck(recorded: nil, everChecked: false), U.lastCheck(recorded: nil, everChecked: true),
                      U.lastCheck(recorded: "error_network", everChecked: true), U.lastCheck(recorded: "garbage", everChecked: true)],
                     ["never", "unknown", "error_network", "unknown"], "检查结果: 没查过 never,查过没记下 unknown,记下的不认识也算 unknown")
@@ -2290,11 +2293,11 @@ func runTelemetryTests() {
         let updater = sourceText("lyrimuse/Settings/SparkleUpdaterManager.swift")
         expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
                               "update: SparkleUpdaterManager.shared.telemetryStatus())")
-                        && sourceHas(updater, "let result = TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain, noUpdateReasonKey: SPUNoUpdateFoundReasonKey, appcastLoaded: appcastLoadedThisCycle) recordCheckResult(result) scheduleRetry(after: result)")
+                        && sourceHas(updater, "let result = sourceState.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain, noUpdateReasonKey: SPUNoUpdateFoundReasonKey) recordCheckResult(result) scheduleRetry(after: result)")
                         && sourceHas(updater, "downloadSource: defaults.string(forKey: UpdateKeys.lastDownloadSource) ?? TelemetryUpdateStatus.noSource)")
                         && sourceHas(updater, "emit(.cycleFinished(error: error.map { $0 as NSError }))")
                         && sourceHas(sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: updater),
-                                  "case .found(let version): // 已下好的那版被攥着时这一轮不结束(等答复),在这里先记「有新版」。 recordCheckResult(TelemetryUpdateStatus.available, version: version)"),
+                                  "sourceState.found = true recordCheckResult(TelemetryUpdateStatus.available, version: version)"),
                     true, "接线: 心跳带软件更新现状(含上次下载用的源);一轮检查结束按 Sparkle 的错误记结果、据结果排补查,查到新版(已下好被攥着、这一轮不结束)时先记有新版")
         let record = sourceBody("private func recordCheckResult(_ result: String?, version: String? = nil)", in: updater)
         expectEqual(sourceHas(sourceBody("func telemetryStatus(now: Date = Date()) -> TelemetryUpdateStatus", in: updater),

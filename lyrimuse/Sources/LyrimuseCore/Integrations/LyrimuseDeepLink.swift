@@ -37,10 +37,10 @@ import LyrimuseCoreLyrics
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
-///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 假把手装一次 /
+///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 取消 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
-///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 让某个源的 appcast 或更新包取不到 / 当作在某个地区 /
-///                                   补查间隔 / 把已装版本当成旧版(见 `UpdateSourceDebug`)
+///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 开关测试版(写真偏好)/ 让某个源的 appcast 或更新包取不到 /
+///                                   让 appcast 一直连不上 / 当作在某个地区 / 补查间隔 / 把已装版本当成旧版(见 `UpdateSourceDebug`)
 ///
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
 /// `background=1`:窗口摆出来,但不激活 App、不抢键盘焦点(`wantsBackground(_:)`)。窗口仍在用户屏幕上。
@@ -101,6 +101,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case check
         /// `install=1`:跟「软件更新」页的「立即更新 / 立即重启」同一个入口。
         case install
+        /// `cancel=1`:跟「软件更新」页的「取消」同一个入口(正在检查、正在下载时才有这颗按钮)。
+        case cancel
         /// `fake-install=reply|immediate|fail|off`:手里没有待装的更新时,攥一个不会重启的假把手(`reply` / `immediate` 两种)
         /// 走一遍用把手装;`fail` 是装到一半 Sparkle 报失败。`off` 收掉假把手、交还装之前的状态和记下的安装信息。见 15 章决策 138。
         case fakeInstall(FakeInstall)
@@ -134,6 +136,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case retryAfter(TimeInterval?)
         /// `pretend-older=1|0`:把已装版本当成比 appcast 里同号的旧,验证真下载;下好一律不装,后台检查一律拦下。只在内存里。
         case pretendOlder(Bool)
+        /// `pretend-background=1|0`:`pretend-older` 开着时后台检查也放行,「自动下载并安装」开着就会下好、交来接管安装;
+        /// 接管的把手不装、也不按时机自己装。只在内存里。
+        case pretendBackground(Bool)
+        /// `beta=1|0`:开关「接收测试版更新」,跟设置页同一个偏好。
+        case beta(Bool)
+        /// `stall=mirror|github|both`:这些源的 appcast 换成连不上、也不回错的地址(请求一直挂到超时),验检查中途取消;
+        /// `stall=off` 收掉。只在内存里。
+        case stall(Set<UpdateSource.Kind>)
 
         /// `fail` / `fail-download` 的取值:`off` 空集、`both` 两个源、源名一个源;认不出为 nil。
         static func kinds(_ raw: String) -> Set<UpdateSource.Kind>? {
@@ -1710,6 +1720,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.updateAutoInstall(.check))
             } else if value("install").flatMap(Self.parseBool) == true {
                 self = .debug(.updateAutoInstall(.install))
+            } else if value("cancel").flatMap(Self.parseBool) == true {
+                self = .debug(.updateAutoInstall(.cancel))
             } else if let raw = value("fake-install") {
                 guard let fake = FakeInstall(rawValue: raw.lowercased()) else { return nil }
                 self = .debug(.updateAutoInstall(.fakeInstall(fake)))
@@ -1741,6 +1753,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else if let raw = value("pretend-older") {
                 guard let on = Self.parseBool(raw) else { return nil }
                 self = .debug(.updateSource(.pretendOlder(on)))
+            } else if let raw = value("pretend-background") {
+                guard let on = Self.parseBool(raw) else { return nil }
+                self = .debug(.updateSource(.pretendBackground(on)))
+            } else if let raw = value("beta") {
+                guard let on = Self.parseBool(raw) else { return nil }
+                self = .debug(.updateSource(.beta(on)))
+            } else if let raw = value("stall") {
+                guard let kinds = UpdateSourceDebug.kinds(raw) else { return nil }
+                self = .debug(.updateSource(.stall(kinds)))
             } else if let raw = value("region") {
                 if raw.lowercased() == "off" {
                     self = .debug(.updateSource(.region(nil)))
@@ -2883,6 +2904,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     components.queryItems = [URLQueryItem(name: "pending-hours", value: String(hours))]
                 case .check: components.queryItems = [URLQueryItem(name: "check", value: "1")]
                 case .install: components.queryItems = [URLQueryItem(name: "install", value: "1")]
+                case .cancel: components.queryItems = [URLQueryItem(name: "cancel", value: "1")]
                 case let .fakeInstall(fake): components.queryItems = [URLQueryItem(name: "fake-install", value: fake.rawValue)]
                 case let .notifyAvailable(version): components.queryItems = [URLQueryItem(name: "notify-available", value: version)]
                 }
@@ -2897,6 +2919,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 case let .retryAfter(seconds):
                     components.queryItems = [URLQueryItem(name: "retry-after", value: seconds.map { String(Int($0)) } ?? "off")]
                 case let .pretendOlder(on): components.queryItems = [URLQueryItem(name: "pretend-older", value: on ? "1" : "0")]
+                case let .pretendBackground(on):
+                    components.queryItems = [URLQueryItem(name: "pretend-background", value: on ? "1" : "0")]
+                case let .beta(on): components.queryItems = [URLQueryItem(name: "beta", value: on ? "1" : "0")]
+                case let .stall(kinds): components.queryItems = [URLQueryItem(name: "stall", value: UpdateSourceDebug.kindsValue(kinds))]
                 }
             case let .noLyricsTitle(overlay, menuBar):
                 components.path = "/no-lyrics-title"

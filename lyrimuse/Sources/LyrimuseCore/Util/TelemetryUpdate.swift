@@ -87,12 +87,14 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
                                           errorAppcast, errorDownload]
 
     /// Sparkle 一轮检查结束(`didFinishUpdateCycle`)时的 error → 记下的结果;nil = 这一轮不记(用户取消)。
+    /// error 为 nil 不等于查到了:Sparkle 2.10.1 用户取消检查或下载时也是 nil,只有这一轮报过找到新版(`found`)才记 `available`。
     /// `sparkleDomain` / `noUpdateReasonKey` 由 App 传 Sparkle 的常量进来,Core 不链接 Sparkle。
     /// 错误码见 Sparkle `SUErrors.h`:1001 没有新版(带 `SPUNoUpdateFoundReason`,3 = 系统太旧);1000 / 1002 / 1004 取 appcast
     /// (`UpdateSource.appcastFetchErrorCodes`);2001 在这一轮读到 appcast(`appcastLoaded`)之后是下载更新包,之前是取 appcast;
     /// 1 / 2 / 3001 / 3002 签名与校验;1003(从磁盘映像运行)和 4000 段安装;其余的下层错误链里有 NSURLErrorDomain 的算网络。
-    public static func checkResult(error: NSError?, sparkleDomain: String, noUpdateReasonKey: String, appcastLoaded: Bool) -> String? {
-        guard let error else { return available }
+    public static func checkResult(error: NSError?, sparkleDomain: String, noUpdateReasonKey: String, appcastLoaded: Bool,
+                                   found: Bool) -> String? {
+        guard let error else { return found ? available : nil }
         if error.domain == NSCocoaErrorDomain, error.code == NSUserCancelledError { return nil }
         if error.domain == sparkleDomain {
             switch error.code {

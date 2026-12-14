@@ -132,4 +132,114 @@ public enum UpdateSource {
     public static func recentRetries(_ dates: [Date], now: Date) -> [Date] {
         dates.filter { $0 <= now && now.timeIntervalSince($0) < retryWindow }
     }
+
+    /// 一轮检查结束后排着的补查怎么办。
+    public enum RetryAction: Equatable, Sendable { case schedule, cancel, keep }
+
+    /// `schedule` = 排一次(替掉排着的);`cancel` = 收掉:查成了(`SoftwareUpdateCheckRules.resultsClearingFailure`)、
+    /// 网络失败但自动检查关着或 24 小时次数用完;`keep` = 不动:用户取消(nil),以及验签、安装、其他错误——它们说明不了网络通没通。
+    public static func retryAction(result: String?, autoCheck: Bool, recentRetries: Int) -> RetryAction {
+        guard let result else { return .keep }
+        if shouldScheduleRetry(result: result, autoCheck: autoCheck, recentRetries: recentRetries) { return .schedule }
+        if retryableResults.contains(result) || SoftwareUpdateCheckRules.resultsClearingFailure.contains(result) { return .cancel }
+        return .keep
+    }
+
+    /// 启动时要不要排一次补查:上次记下的结果是网络失败、自动检查开着。排着的补查只在内存里,Sparkle 失败那一轮结束时
+    /// 照样写 `SULastCheckTime`,不补的话重启后要等满一个周期(一天)才再查。见 15 章决策 173。
+    public static func retriesAtLaunch(lastResult: String?, autoCheck: Bool) -> Bool {
+        guard let lastResult, autoCheck else { return false }
+        return retryableResults.contains(lastResult)
+    }
+
+    // MARK: - 一次检查里换源
+
+    /// 换源重查换的是什么:取 appcast 失败换 appcast 的源;更新包没下下来,appcast 照旧、下一次下载换源。
+    public enum Retry: Equatable, Sendable { case appcast, download }
+
+    /// 一次检查(含换源重查)里判换源要用的状态。App 侧 `SparkleUpdaterManager` 持有一份,在 Sparkle 的回调里改;
+    /// 一轮结束、或没有会话时换了档才 `reset`,会话进行中别 reset:这一轮读到 appcast 的记录一丢,之后的下载失败会被当成取 appcast 失败。
+    public struct CheckState: Equatable, Sendable {
+        /// 这一次检查正在读的源。
+        public var active: Kind
+        /// 这一次检查已经因为取 appcast 失败换过源。
+        public var fellBack = false
+        /// 这一轮 Sparkle 已经读到 appcast(`didFinishLoadingAppcast`)。Sparkle 取 appcast 连不上和下载更新包失败报同一个码,只能靠它分开。
+        public var appcastLoaded = false
+        /// 这一轮 Sparkle 报过找到新版(`didFindValidUpdate`)。用户取消时一轮结束的 error 是 nil,靠它分「查到了」和「取消了」。
+        public var found = false
+        /// 这一轮更新包没下下来(`failedToDownloadUpdate`)。
+        public var downloadFailed = false
+        /// 这一次检查已经因为下载失败换过一次下载源。
+        public var downloadFellBack = false
+
+        public init(preference: Preference, regionCode: String?) {
+            active = UpdateSource.primary(preference, regionCode: regionCode)
+        }
+
+        /// 一次新检查从首选的源开始。
+        public mutating func reset(preference: Preference, regionCode: String?) {
+            self = CheckState(preference: preference, regionCode: regionCode)
+        }
+
+        /// 这一轮要换源重查的话换什么;nil = 不换。取 appcast 回落和下载换源各算各的,每次检查各最多一次,只有自动档换。
+        /// `lastFailedDownload` = 上一次没下下来的源(认不出地址的下载失败为 nil,不换)。
+        public func retry(after error: NSError?, sparkleDomain: String, preference: Preference, lastFailedDownload: Kind?) -> Retry? {
+            if isAppcastFetchFailure(error, sparkleDomain: sparkleDomain, appcastLoaded: appcastLoaded),
+               shouldFallBack(preference, alreadyFellBack: fellBack) {
+                return .appcast
+            }
+            if downloadFailed, lastFailedDownload != nil, shouldFallBack(preference, alreadyFellBack: downloadFellBack) { return .download }
+            return nil
+        }
+
+        /// 换源重查前:取 appcast 失败换到另一个源;下载失败 appcast 照旧、记下换过下载源。重查是新的一轮,这一轮的记录清掉。
+        public mutating func prepare(_ retry: Retry) {
+            switch retry {
+            case .appcast:
+                active = active.other
+                fellBack = true
+            case .download:
+                downloadFellBack = true
+            }
+            appcastLoaded = false
+            found = false
+            downloadFailed = false
+        }
+
+        /// 一轮结束时记下的结果(`TelemetryUpdateStatus.checkResult`),这一轮读没读到 appcast、找没找到新版一起带上。
+        public func checkResult(error: NSError?, sparkleDomain: String, noUpdateReasonKey: String) -> String? {
+            TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: sparkleDomain, noUpdateReasonKey: noUpdateReasonKey,
+                                              appcastLoaded: appcastLoaded, found: found)
+        }
+    }
+
+    /// 改了更新源这一档时要不要当场从新的首选源重来、在后台查一次:Sparkle 没有会话在跑、也没有排着的换源重查才做。
+    /// 用户发起的会话显示「有新版本」、下载中时 `canCheckForUpdates` 仍是真,不能拿它判;会话在跑的等它一轮结束自己 reset。
+    public static func restartsCheckOnPreferenceChange(sessionInProgress: Bool, retryPending: Bool) -> Bool {
+        !sessionInProgress && !retryPending
+    }
+
+    /// 等 Sparkle 的会话清掉再发检查:它占着会话时 `checkForUpdates*` 会被直接丢掉(只打一行 sessionInProgress 的错误日志)。
+    /// 一轮结束的回调之后它马上为下一次周期检查探一次安装状态,这期间也算占着;`await` 过的检查(先刷测试版地址)
+    /// 回来时正好撞上,所以所有在回调之外发的检查都要过这一道。
+    public static let sessionPollInterval: TimeInterval = 0.1
+    public static let sessionPollAttempts = 100
+
+    /// 每 `sessionPollInterval` 看一次 `busy`,不忙就跑 `body`;`sessionPollAttempts` 次还在忙就 `giveUp`。
+    /// `after` 由 App 传主线程延时,selftest 传假时钟。
+    public static func whenSessionEnds(busy: @escaping () -> Bool, after: @escaping (TimeInterval, @escaping () -> Void) -> Void,
+                                       attempt: Int = 0, body: @escaping () -> Void, giveUp: @escaping () -> Void) {
+        guard busy() else {
+            body()
+            return
+        }
+        guard attempt < sessionPollAttempts else {
+            giveUp()
+            return
+        }
+        after(sessionPollInterval) {
+            whenSessionEnds(busy: busy, after: after, attempt: attempt + 1, body: body, giveUp: giveUp)
+        }
+    }
 }

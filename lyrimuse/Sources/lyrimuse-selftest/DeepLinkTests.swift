@@ -352,6 +352,17 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/update-autoinstall?pending-hours=25"), .debug(.updateAutoInstall(.pendingHours(25))),
                     "debug: 待装时刻往前拨 25 小时")
         expectEqual(link("lyrimuse://debug/update-autoinstall?install=1"), .debug(.updateAutoInstall(.install)), "debug: 立即更新")
+        expectEqual([link("lyrimuse://debug/update-autoinstall?cancel=1"), link("lyrimuse://debug/update-autoinstall?cancel=0")],
+                    [.debug(.updateAutoInstall(.cancel)), nil], "debug: 软件更新页的「取消」,cancel=0 不认")
+        expectEqual([link("lyrimuse://debug/update-source?beta=1"), link("lyrimuse://debug/update-source?beta=0"),
+                     link("lyrimuse://debug/update-source?stall=Mirror"), link("lyrimuse://debug/update-source?stall=both"),
+                     link("lyrimuse://debug/update-source?stall=off"), link("lyrimuse://debug/update-source?pretend-background=1"),
+                     link("lyrimuse://debug/update-source?pretend-background=0"), link("lyrimuse://debug/update-source?beta=maybe"),
+                     link("lyrimuse://debug/update-source?stall=r2"), link("lyrimuse://debug/update-source?pretend-background=x")],
+                    [.debug(.updateSource(.beta(true))), .debug(.updateSource(.beta(false))), .debug(.updateSource(.stall([.mirror]))),
+                     .debug(.updateSource(.stall([.mirror, .github]))), .debug(.updateSource(.stall([]))),
+                     .debug(.updateSource(.pretendBackground(true))), .debug(.updateSource(.pretendBackground(false))), nil, nil, nil],
+                    "debug: 测试版开关 / appcast 一直连不上 / 当成旧版时放行后台检查,认不出的开关和源名不认")
         expectEqual([link("lyrimuse://debug/update-autoinstall?fake-install=reply"), link("lyrimuse://debug/update-autoinstall?fake-install=Fail"),
                      link("lyrimuse://debug/update-autoinstall?fake-install=off"), link("lyrimuse://debug/update-autoinstall?fake-install=now")],
                     [.debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.fail))),
@@ -2339,6 +2350,7 @@ func runDeepLinkTests() {
             .debug(.updateAutoInstall(.simulate(.locked))), .debug(.updateAutoInstall(.simulate(.idle))),
             .debug(.updateAutoInstall(.simulate(nil))), .debug(.updateAutoInstall(.pendingHours(25))),
             .debug(.updateAutoInstall(.pendingHours(0.5))), .debug(.updateAutoInstall(.check)), .debug(.updateAutoInstall(.install)),
+            .debug(.updateAutoInstall(.cancel)),
             .debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.immediate))),
             .debug(.updateAutoInstall(.fakeInstall(.fail))), .debug(.updateAutoInstall(.fakeInstall(.off))),
             .debug(.updateAutoInstall(.notifyAvailable(version: "1.0.0"))),
@@ -2348,6 +2360,9 @@ func runDeepLinkTests() {
             .debug(.updateSource(.failDownload([.mirror, .github]))), .debug(.updateSource(.failDownload([]))),
             .debug(.updateSource(.retryAfter(90))), .debug(.updateSource(.retryAfter(nil))),
             .debug(.updateSource(.pretendOlder(true))), .debug(.updateSource(.pretendOlder(false))),
+            .debug(.updateSource(.pretendBackground(true))), .debug(.updateSource(.pretendBackground(false))),
+            .debug(.updateSource(.beta(true))), .debug(.updateSource(.beta(false))),
+            .debug(.updateSource(.stall([.github]))), .debug(.updateSource(.stall([.mirror, .github]))), .debug(.updateSource(.stall([]))),
             .debug(.simulate(title: "长 版", artist: "Lyrimuse测试", album: "", duration: 420, position: 410, playing: true,
                              playingDuration: 430.853)),
             .debug(.fullScreenGame(layer: 26, quiet: false)), .debug(.fullScreenGame(layer: nil, quiet: false)),
