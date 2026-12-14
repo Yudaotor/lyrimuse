@@ -5,12 +5,16 @@
 用法:
   只传文件(release.yml 在 appcast 公开之前传增量包和符号包,不写 appcast、不清理):
     mirror_to_r2.py --tag v1.16.0 --unpublished [--archive A-from-v1.15.1.delta …] [--symbols symbols-for-crash-reports-v1.16.0-arm64.zip …]
+  标记公开(release.yml 公开 Release 之后立刻跑一次,镜像那步也会写):
+    mirror_to_r2.py --tag v1.16.0 --mark-published
   镜像(Release 公开之后):
     mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--keep 6] [--rollback]
   都可以加 --dry-run:只打印要传的清单和镜像 appcast 的 enclosure,不连 R2。
+  backfill.sh 的 --dry-run 自检加 --allow-missing-delta:appcast 列的增量包缺文件只打警告(Sparkle 下不到会退回整包)。
 
 桶里的布局(App 侧 `UpdateSource.mirrorBase` 读的就是这几个固定地址):
   lyrimuse/<tag>/<更新包>      这一版的 .tar.xz 和增量包 .delta(appcast 里列的每一个都要传),一年缓存、不可变
+  lyrimuse/<tag>/PUBLISHED     这一版的 GitHub Release 公开过(公开后立刻写,镜像时再写一次),有它就不许 --unpublished 改写
   lyrimuse/latest/appcast.xml  最新正式版的 appcast(正式版才写,版本号不低于桶里那份才覆盖)
   lyrimuse/beta/appcast.xml    含测试版在内最高的那一版的 appcast(版本号不低于桶里那份才覆盖)
   lyrimuse/symbols/<符号包>    symbols-for-crash-reports-v<版本>-arm64|intel.zip,不随 --keep 清理(老版本的崩溃还要还原)
@@ -20,11 +24,11 @@
 先传包、HEAD 核对大小和 sha256 元数据,再写 appcast:appcast 永远不会指向还没传上去的包。
 <tag>/ 和 symbols/ 下的文件一年 immutable 缓存,桶里已有、内容不同的一律不改写,整批一个都不传就报错退出;
 只有带 --unpublished(这一版的 GitHub Release 还没公开:不存在或是草稿)才换成这次的字节,而且 <tag>/ 下
-已有整包 .tar.xz(只在公开之后才传)时照样拒绝。latest / beta 两份 appcast 不会被更旧的版本盖掉,确要退回加 --rollback。
+已有 PUBLISHED 标记或整包 .tar.xz(两样都只在公开之后才写)时照样拒绝。latest / beta 两份 appcast 不会被更旧的版本盖掉,确要退回加 --rollback。
 --keep N:只留版本号最高的 N 个版本目录,latest / beta 两份 appcast 指着的目录永远不删。
 
 凭据从环境变量读:R2_ACCOUNT_ID、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY(只能读写 lyrimuse-dl 这个桶的 S3 凭据)。
-只用标准库,本机补传和 release.yml 用同一份。决策见 docs/features 15 章决策 167、170、172。
+只用标准库,本机补传和 release.yml 用同一份。决策见 docs/features 15 章决策 167、170、172、174。
 """
 from __future__ import annotations
 
@@ -51,6 +55,7 @@ ARCHIVE_CACHE = "public, max-age=31536000, immutable"
 APPCAST_CACHE = "public, max-age=300"
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$")
+PUBLISHED_MARKER = "PUBLISHED"
 
 
 class S3:
@@ -219,6 +224,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--unpublished", action="store_true",
                     help="这一版的 GitHub Release 还没公开:桶里内容不同的同名文件换成这次的(不带时拒绝改写)")
     ap.add_argument("--rollback", action="store_true", help="latest / beta 的 appcast 比这一版新也照样覆盖(退回旧版用)")
+    ap.add_argument("--mark-published", action="store_true",
+                    help="往 <tag>/ 写 PUBLISHED 标记:这一版公开过,之后 --unpublished 不许改写它的文件")
+    ap.add_argument("--allow-missing-delta", action="store_true",
+                    help="appcast 列的增量包没给 --archive 时只打警告(只配 --dry-run,backfill 用)")
     ap.add_argument("--dry-run", action="store_true", help="只打印要传的清单、生成镜像 appcast 并核对,不连 R2")
     return ap.parse_args(argv)
 
@@ -227,8 +236,10 @@ def run(args: argparse.Namespace, s3=None) -> int:
     tag = args.tag
     if not TAG_RE.match(tag):
         sys.exit(f"tag 形状不对: {tag!r}")
-    if args.unpublished and args.appcast:
-        sys.exit("--unpublished 只给公开之前的只传文件用,不能跟 --appcast 一起")
+    if args.unpublished and (args.appcast or args.mark_published):
+        sys.exit("--unpublished 只给公开之前的只传文件用,不能跟 --appcast / --mark-published 一起")
+    if args.allow_missing_delta and not (args.appcast and args.dry_run):
+        sys.exit("--allow-missing-delta 只配 --appcast --dry-run(backfill 的自检)")
     prerelease = "-" in tag
     archives = {os.path.basename(p): p for p in args.archive}
     uploads = [(f"{PREFIX}/{tag}/{name}", path) for name, path in archives.items()]
@@ -236,14 +247,19 @@ def run(args: argparse.Namespace, s3=None) -> int:
     if any(not re.fullmatch(rf"symbols-for-crash-reports-{re.escape(tag)}-(arm64|intel)\.zip", os.path.basename(p))
            for p in args.symbols):
         sys.exit(f"--symbols 只收这一版的 symbols-for-crash-reports-{tag}-arm64|intel.zip: {args.symbols}")
-    if not uploads:
+    if not uploads and not args.mark_published:
         sys.exit("没有要传的文件")
     mirrored = None
     if args.appcast:
         with open(args.appcast, encoding="utf-8") as f:
             source = f.read()
         mirrored = mirror_appcast(source, tag)
-        if sorted(enclosure_names(source)) != sorted(archives):
+        listed = enclosure_names(source)
+        missing = [n for n in listed if n not in archives]
+        if args.allow_missing_delta and missing and all(n.endswith(".delta") for n in missing):
+            notice(f"appcast 列的增量包没有文件、不传: {missing}(镜像上 404,Sparkle 退回整包)")
+            listed = [n for n in listed if n not in missing]
+        if sorted(listed) != sorted(archives):
             sys.exit(f"appcast 列的包 {enclosure_names(source)} 跟给的 {sorted(archives)} 对不上")
         with tempfile.NamedTemporaryFile("w", suffix=".xml", encoding="utf-8", delete=False) as f:
             f.write(mirrored)
@@ -256,8 +272,11 @@ def run(args: argparse.Namespace, s3=None) -> int:
         for line in mirrored.splitlines():
             if "<enclosure " in line:
                 print("镜像 enclosure:", re.sub(r'sparkle:edSignature="([^"]{8})[^"]*"', r'sparkle:edSignature="\1…"', line.strip()))
+    marker = f"{PREFIX}/{tag}/{PUBLISHED_MARKER}"
     for key, path in uploads:
         print(f"要传  {PUBLIC_BASE.rsplit('/', 1)[0]}/{key}({os.path.getsize(path)} 字节)")
+    if args.mark_published or args.appcast:
+        print(f"要写  {marker}")
     if args.dry_run:
         return 0
 
@@ -266,6 +285,14 @@ def run(args: argparse.Namespace, s3=None) -> int:
             s3 = S3(os.environ["R2_ACCOUNT_ID"], os.environ["R2_ACCESS_KEY_ID"], os.environ["R2_SECRET_ACCESS_KEY"])
         except KeyError as e:
             sys.exit(f"缺环境变量 {e}")
+
+    # 公开之后的两条路(--mark-published、镜像)先写标记,后面哪一步失败都不影响它。
+    if args.mark_published or args.appcast:
+        if s3.head(marker) is None:
+            s3.put(marker, f"{tag} published\n".encode(), "text/plain; charset=utf-8", "no-store")
+            print(f"写入  {marker}")
+        else:
+            print(f"已在  {marker}")
 
     # 先把每个文件跟桶里比一遍,有不许改写的就整批不传。
     plan = []
@@ -283,9 +310,9 @@ def run(args: argparse.Namespace, s3=None) -> int:
         plan.append((key, path, data, digest, state))
     replacing = [key for key, _, _, _, state in plan if state == "replace"]
     if replacing:
-        public_archives = [k for k in s3.list_keys(f"{PREFIX}/{tag}/") if k.endswith(".tar.xz")]
-        if not args.unpublished or public_archives:
-            why = (f"{tag}/ 下已经有整包 {public_archives}(整包只在 Release 公开之后才传),这一版公开过"
+        public = [k for k in s3.list_keys(f"{PREFIX}/{tag}/") if k.endswith(".tar.xz") or k == marker]
+        if not args.unpublished or public:
+            why = (f"{tag}/ 下已经有 {public}(公开标记和整包都只在 Release 公开之后才写),这一版公开过"
                    if args.unpublished else "没带 --unpublished(Release 公开之后不改写)")
             sys.exit("R2 上已有这些文件、内容跟这次的不同,一个都没传:\n  - " + "\n  - ".join(replacing)
                      + f"\n{why}。<tag>/ 和 symbols/ 下的文件带一年 immutable 缓存,改写后边缘节点继续给旧字节、"

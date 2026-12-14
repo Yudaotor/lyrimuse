@@ -270,12 +270,14 @@ jobs:
       # Tag builds only. The GitHub Release carries only what people download and the full update archives
       # (dmg, zip, zip.sha256, tar.xz for each architecture) plus appcast.xml; the .delta files and the two
       # crash-report symbol zips live only on R2 (dl.yudaotor.me). This artifact keeps a copy of those for
-      # 90 days so a failed R2 upload can still be backfilled (docs/releasing.md, "R2 mirror").
+      # 90 days so a failed R2 upload can still be backfilled (docs/releasing.md, "R2 mirror"). The name carries
+      # run_attempt: a rerun of a draft builds other bytes, and backfill.sh must be able to tell the attempts apart
+      # (it checks every candidate against the published release instead of trusting the order; docs/features chapter 15, decision 174).
       - name: Keep the R2-only files as a workflow artifact
         if: startsWith(github.ref, 'refs/tags/')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ steps.version.outputs.asset_base }}-r2-only
+          name: ${{ steps.version.outputs.asset_base }}-r2-only-attempt${{ github.run_attempt }}
           path: |
             lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip
             lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip
@@ -333,6 +335,38 @@ jobs:
             --symbols "lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-arm64.zip" \
             --symbols "lyrimuse/dist/${{ steps.version.outputs.symbols_base }}-intel.zip"
 
+      # Tag builds only. The previous published release (stable only for a stable tag, make_deltas.previous_tags) is what
+      # installed copies run; their Sparkle checks this release's signature with the SUPublicEDKey they carry, so the
+      # appcast step compares the new key with that archive's. No previous release = nothing to compare (first release).
+      # Retried; still failing fails the release (the key check is not optional). docs/features chapter 15, decision 174.
+      - name: Fetch the previous release's update archive
+        if: startsWith(github.ref, 'refs/tags/')
+        id: previous
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="${{ steps.version.outputs.version }}"
+          for wait in 0 10 30 60; do
+            sleep "$wait"
+            if PREV="$(python3 -c 'import sys; sys.path.insert(0, ".github/scripts"); import make_deltas; print(*make_deltas.previous_tags(sys.argv[1], 1))' "$TAG")"; then
+              if [ -z "$PREV" ]; then
+                echo "no earlier published release; nothing to compare the signing key with"
+                echo "archive=" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              NAME="Lyrimuse-${PREV}-macos.tar.xz"
+              if gh release download "$PREV" -p "$NAME" -D "$RUNNER_TEMP/previous" --clobber; then
+                echo "previous release: $PREV ($NAME)"
+                echo "archive=$RUNNER_TEMP/previous/$NAME" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            echo "fetching the previous release's archive failed; retrying" >&2
+          done
+          echo "::error::cannot fetch the previous release's update archive, so the signing key cannot be compared with what users have installed" >&2
+          exit 1
+
       # Tag builds only (needs SPARKLE_PRIVATE_KEY; enclosure URLs only exist once published).
       #
       # Feed shape (check_appcast.py asserts all of it; the reasons are in docs/releasing.md):
@@ -356,7 +390,8 @@ jobs:
       # The private key never touches disk: `sign_update --ed-key-file -` reads it from stdin.
       # Both signatures are verified against the SUPublicEDKey embedded in each archive before the
       # feed is written, so a key that does not pair with build.sh's public key fails here instead
-      # of breaking every user's update.
+      # of breaking every user's update; --previous also requires that key to be the previous release's
+      # (a deliberate key change adds --allow-key-change-to for that one release, docs/releasing.md).
       - name: Generate signed appcast
         if: startsWith(github.ref, 'refs/tags/')
         id: appcast
@@ -407,7 +442,10 @@ jobs:
           INTEL_LENGTH=$(stat -f%z "lyrimuse/dist/${INTEL_UPDATE_NAME}")
           INTEL_SIGNATURE=$(echo "$SPARKLE_PRIVATE_KEY" | "$SIGN_UPDATE" --ed-key-file - -p "lyrimuse/dist/${INTEL_UPDATE_NAME}")
           INTEL_DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${INTEL_UPDATE_NAME}"
-          swift .github/scripts/verify_sparkle_signature.swift \
+          PREVIOUS_ARCHIVE="${{ steps.previous.outputs.archive }}"
+          KEY_ARGS=()
+          if [ -n "$PREVIOUS_ARCHIVE" ]; then KEY_ARGS=(--previous "$PREVIOUS_ARCHIVE"); fi
+          swift .github/scripts/verify_sparkle_signature.swift "${KEY_ARGS[@]}" \
             "lyrimuse/dist/${UPDATE_NAME}" "$SIGNATURE" \
             "lyrimuse/dist/${INTEL_UPDATE_NAME}" "$INTEL_SIGNATURE"
           PUB_DATE=$(date -u +"%a, %d %b %Y %H:%M:%S +0000")
@@ -568,6 +606,8 @@ jobs:
       # releases/latest/download/appcast.xml is every GitHub-source user's feed: a stable tag published after a
       # newer one would take those users back. Only a stable tag at least as new as the current latest takes
       # it; a pre-release never can, so it is left out of the request as before.
+      # gh can fail after GitHub already applied the edit. Every later step keys on this step's outcome and a rerun
+      # stops at the first step, so a failed edit is followed by reading isDraft back: public = success (decision 174).
       - name: Publish release
         id: publish
         if: startsWith(github.ref, 'refs/tags/')
@@ -575,8 +615,26 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.version.outputs.version }}"
+          publish() {
+            if gh release edit "$TAG" --draft=false "$@"; then return 0; fi
+            for wait in 5 15 30; do
+              sleep "$wait"
+              if DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft)"; then
+                if [ "$DRAFT" = "false" ]; then
+                  echo "::warning::gh release edit reported an error, but $TAG is public; carrying on"
+                  return 0
+                fi
+                if [ "$DRAFT" = "true" ]; then
+                  echo "::error::publishing $TAG failed and it is still a draft; rerunning the job is safe" >&2
+                  return 1
+                fi
+              fi
+            done
+            echo "::error title=Cannot tell whether ${TAG} is public::gh release edit failed and isDraft could not be read back. If the Releases page shows ${TAG} published, the R2 mirror was skipped: backfill it (docs/releasing.md, 'R2 mirror') and do not rerun." >&2
+            return 1
+          }
           if [ "${{ steps.version.outputs.is_prerelease }}" = "true" ]; then
-            gh release edit "$TAG" --draft=false
+            publish
             exit 0
           fi
           if CURRENT="$(gh release view --json tagName --jq .tagName 2>"$RUNNER_TEMP/latest.err")"; then
@@ -594,7 +652,20 @@ jobs:
             echo "::warning::$TAG is older than the current latest release $CURRENT; publishing it without moving releases/latest"
           fi
           echo "current latest: ${CURRENT:-none}; publishing $TAG with --latest=$LATEST"
-          gh release edit "$TAG" --draft=false --latest="$LATEST"
+          publish --latest="$LATEST"
+
+      # From here on GitHub's appcast may point at the R2 deltas and symbols of this build: the PUBLISHED marker in
+      # <tag>/ makes mirror_to_r2.py --unpublished refuse to rewrite them even if the release is later turned back into
+      # a draft and rerun. Written right away, before the download probe can fail; Mirror to R2 writes it too.
+      - name: Mark the release published on R2
+        id: r2marker
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && steps.publish.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --mark-published
 
       # The appcast's enclosure URLs only resolve once the release is public. Probe them for real;
       # assets can take a few seconds to appear, so retry.
@@ -632,7 +703,8 @@ jobs:
       # Only after the GitHub release is public, so the mirror never offers a version GitHub does not have.
       # The mirror appcast is this appcast with only the full archives' directory swapped (the deltas already point
       # at R2 and were uploaded before the draft; here they only get HEAD-checked); signatures and lengths
-      # are untouched (mirror_to_r2.py asserts it). Archives are uploaded and checked before either appcast
+      # are untouched (mirror_to_r2.py asserts it). It first writes <tag>/PUBLISHED (if the step above could not).
+      # Archives are uploaded and checked before either appcast
       # is written; a file already in <tag>/ with other bytes fails the step instead of being rewritten.
       # latest/ and beta/ are only overwritten by a version at least as new as the one already there (tags run
       # in parallel, so an older stable tag can finish last; it leaves latest/ alone with a warning); a
@@ -659,7 +731,7 @@ jobs:
           python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --appcast appcast.xml "${ARGS[@]}" --keep 6
 
       - name: Report R2 failures
-        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && (steps.mirror.outcome == 'failure' || steps.r2deltas.outcome == 'failure' || steps.r2symbols.outcome == 'failure') }}
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && (steps.mirror.outcome == 'failure' || steps.r2deltas.outcome == 'failure' || steps.r2symbols.outcome == 'failure' || steps.r2marker.outcome == 'failure') }}
         run: |
           TAG="${{ steps.version.outputs.version }}"
           if [ "${{ steps.mirror.outcome }}" = "failure" ]; then
@@ -675,17 +747,20 @@ jobs:
             echo "::error title=Crash-report symbols not on R2::${TAG}'s symbols-for-crash-reports zips are only in the workflow artifact (90 days). Backfill them (docs/releasing.md, 'R2 mirror')."
             echo "## Crash-report symbols for ${TAG} NOT on R2 -- backfill from the -r2-only workflow artifact within 90 days" >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ "${{ steps.r2marker.outcome }}" = "failure" ] && [ "${{ steps.mirror.outcome }}" != "success" ]; then
+            echo "::error title=PUBLISHED marker not on R2::${TAG} is public but lyrimuse/${TAG}/PUBLISHED was not written, so a later draft rerun of ${TAG} could rewrite the deltas and symbols GitHub's appcast already points at. backfill.sh writes it."
+          fi
           if [ "${{ steps.r2deltas.outcome }}" = "failure" ]; then
             echo "::warning title=No delta updates::uploading ${TAG}'s delta updates to R2 failed, so the appcast has none; every user downloads the full archive."
           fi
 
       # English notes to the Discord server's #announcements, one message per version segment of the
-      # display notes (newest first). The release is already public by now, so
+      # display notes (newest first). Runs whenever the release went public, even if the download probe failed, so
       # a Discord failure must not fail the job; with the secret unset the script only logs a line.
       # It has to live here: a release published with GITHUB_TOKEN fires no release event for
       # other workflows.
       - name: Announce on Discord
-        if: startsWith(github.ref, 'refs/tags/') && steps.version.outputs.is_prerelease != 'true'
+        if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') && steps.version.outputs.is_prerelease != 'true' && steps.publish.outcome == 'success' }}
         continue-on-error: true
         env:
           NOTES_RAW: ${{ needs.tag.outputs.display }}

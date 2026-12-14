@@ -5,8 +5,9 @@
     python3 -B .github/scripts/test_mirror_to_r2.py     # 全过打 OK,否则非零退出
 
 钉住几条发版安全约束:<tag>/ 和 symbols/ 下已有、内容不同的文件不改写(草稿阶段 --unpublished 例外,
-但 <tag>/ 下已有整包时照样拒绝),拒绝时整批一个都不传;latest / beta 不被更旧的版本盖掉,--rollback 才退回;
-预发布不写 latest。见 docs/features 15 章决策 172。
+但 <tag>/ 下已有 PUBLISHED 标记或整包时照样拒绝),拒绝时整批一个都不传;公开之后的两条路先写 PUBLISHED 标记;
+latest / beta 不被更旧的版本盖掉,--rollback 才退回;预发布不写 latest;backfill 的自检可以放过缺文件的增量包。
+见 docs/features 15 章决策 172、174。
 """
 from __future__ import annotations
 
@@ -181,6 +182,71 @@ class MirrorTests(unittest.TestCase):
         delta = self.file("Lyrimuse-v1.16.0-macos-from-v1.15.1.delta", b"rebuilt")
         msg = self.refused("--tag", "v1.16.0", "--unpublished", "--archive", delta)
         self.assertIn("公开过", msg)
+        self.assertEqual(self.s3.puts, [])
+
+    # ---- PUBLISHED 标记:公开过的版本,退回草稿重跑也不许改写 ----
+
+    def test_mark_published_writes_only_the_marker(self):
+        out = self.run_mirror("--tag", "v1.16.0", "--mark-published")
+        self.assertEqual(self.s3.puts, ["lyrimuse/v1.16.0/PUBLISHED"])
+        self.assertIn("写入  lyrimuse/v1.16.0/PUBLISHED", out)
+        self.s3.puts.clear()
+        self.assertIn("已在  lyrimuse/v1.16.0/PUBLISHED", self.run_mirror("--tag", "v1.16.0", "--mark-published"))
+        self.assertEqual(self.s3.puts, [], "标记已在就不重写")
+
+    def test_unpublished_refused_once_marker_is_on_r2(self):
+        # 公开过、镜像失败(<tag>/ 下没有整包),之后退回草稿重跑:公开的 appcast 引用过的增量和符号包不改写。
+        self.run_mirror("--tag", "v1.16.0", "--mark-published")
+        self.s3.seed("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos-from-v1.15.1.delta", b"public delta")
+        self.s3.seed("lyrimuse/symbols/symbols-for-crash-reports-v1.16.0-arm64.zip", b"public symbols")
+        self.s3.puts.clear()
+        delta = self.file("Lyrimuse-v1.16.0-macos-from-v1.15.1.delta", b"rebuilt")
+        sym = self.file("symbols-for-crash-reports-v1.16.0-arm64.zip", b"rebuilt symbols")
+        msg = self.refused("--tag", "v1.16.0", "--unpublished", "--archive", delta, "--symbols", sym)
+        self.assertIn("lyrimuse/v1.16.0/PUBLISHED", msg)
+        self.assertIn("公开过", msg)
+        self.assertEqual(self.s3.puts, [])
+        self.assertEqual(self.s3.get("lyrimuse/symbols/symbols-for-crash-reports-v1.16.0-arm64.zip"), b"public symbols")
+
+    def test_unpublished_marker_alone_does_not_block_new_files(self):
+        self.run_mirror("--tag", "v1.16.0", "--mark-published")
+        name = "Lyrimuse-v1.16.0-macos-intel-from-v1.15.1.delta"
+        self.run_mirror("--tag", "v1.16.0", "--unpublished", "--archive", self.file(name, b"new"))
+        self.assertEqual(self.s3.get(f"lyrimuse/v1.16.0/{name}"), b"new", "没有要改写的,新文件照传")
+
+    def test_mirror_writes_marker_even_when_it_refuses(self):
+        self.s3.seed("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.tar.xz", b"other bytes")
+        args = ["--tag", "v1.16.0", "--appcast", self.file("appcast.xml", appcast("v1.16.0").encode()),
+                "--archive", self.file("Lyrimuse-v1.16.0-macos.tar.xz", b"a"),
+                "--archive", self.file("Lyrimuse-v1.16.0-macos-intel.tar.xz", b"b")]
+        self.refused(*args)
+        self.assertEqual(self.s3.puts, ["lyrimuse/v1.16.0/PUBLISHED"], "公开之后先写标记,整包被拒也留着")
+
+    def test_mark_published_with_unpublished_is_rejected(self):
+        self.assertIn("--unpublished", self.refused("--tag", "v1.16.0", "--unpublished", "--mark-published"))
+        self.assertEqual(self.s3.puts, [])
+
+    def test_keep_prunes_the_marker_with_its_directory(self):
+        self.s3.seed("lyrimuse/v1.14.0/Lyrimuse-v1.14.0-macos.tar.xz", b"x")
+        self.s3.seed("lyrimuse/v1.14.0/PUBLISHED", b"v1.14.0 published\n")
+        self.publish("v1.16.0", None, "--keep", "1")
+        self.assertIn("lyrimuse/v1.14.0/PUBLISHED", self.s3.deletes)
+        self.assertIn("lyrimuse/v1.16.0/PUBLISHED", self.s3.objects)
+
+    # ---- backfill 的自检:缺文件的增量包只打警告 ----
+
+    def test_allow_missing_delta_only_in_dry_run_and_only_for_deltas(self):
+        name = "Lyrimuse-v1.16.0-macos-from-v1.15.1.delta"
+        cast = self.file("appcast.xml", appcast("v1.16.0", {"arm64": name}).encode())
+        full = ["--archive", self.file("Lyrimuse-v1.16.0-macos.tar.xz", b"a"),
+                "--archive", self.file("Lyrimuse-v1.16.0-macos-intel.tar.xz", b"b")]
+        self.assertIn("对不上", self.refused("--tag", "v1.16.0", "--appcast", cast, *full, "--dry-run"))
+        out = self.run_mirror("--tag", "v1.16.0", "--appcast", cast, *full, "--dry-run", "--allow-missing-delta")
+        self.assertIn(name, out)
+        self.assertIn("没有文件", out)
+        self.assertIn("只配", self.refused("--tag", "v1.16.0", "--appcast", cast, *full, "--allow-missing-delta"))
+        self.assertIn("对不上", self.refused("--tag", "v1.16.0", "--appcast", cast, *full[:2], "--dry-run",
+                                            "--allow-missing-delta"), "缺整包照样拒")
         self.assertEqual(self.s3.puts, [])
 
     def test_unpublished_with_appcast_is_rejected(self):
