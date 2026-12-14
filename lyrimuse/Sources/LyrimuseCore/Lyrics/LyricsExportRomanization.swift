@@ -44,7 +44,7 @@ public enum LyricsExportRomanization {
 
     /// 规则版本:屏上怎么取读音(`LyricsSyncEngine` 的读音来源链、`Romanizer`、`LyricsRomanization` 的预处理)改了就 +1,
     /// 引擎据此把旧规则算的导出读音重算一遍。跟引擎的 migrationStaleGeneratedRomaVersion 是两回事:那个只管预生成的那份。
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
 
     /// 屏上「读音语言全开」的那一档。
     public static let allScripts: RomanizationScripts = RomanizationScripts.default.union(.world)

@@ -1246,6 +1246,10 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			// 日文歌补借假名标注、让生成的罗马音用上它,不动正文(见 kanabackfill.go)。
 			enrichInflight[key] = true
 			go backfillLyricsKana(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs)
+		} else if needsHokkienRomaBackfill(e) && !enrichInflight[key] && hokkienRomaBackfillOnce(key, e) {
+			// 台语歌没有读音:只问带读音的源借一份源自带的台语读音,不动正文(见 hokkienroma.go)。
+			enrichInflight[key] = true
+			go backfillHokkienRoma(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs)
 		} else if needsPlayerLyricsCheck(e, bundleID, durationSecs) && !enrichInflight[key] && playerLyricsCheckOnce(key, bundleID, e) {
 			// 在这个播放器里放、主歌词不是它自家源:只问它自家那个源、比一次时间轴(见 playerlyrics.go)。
 			enrichInflight[key] = true
@@ -2491,6 +2495,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		e.LyricsBG, e.LyricsBGChecked = bt(picked.LyricsBG), lyricsBGParserVersion
 		e.SongLanguage = entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored)
 		e.dropHokkienRoma()
+		e.gainHokkienRoma(scored)
 		e.dropUnusableCantoneseRoma()
 		e.applyPregeneratedRoma(preparedRoma)
 		lyricsChanged = true
@@ -3002,6 +3007,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			e.LyricsBG, e.LyricsBGChecked = bt(picked.LyricsBG), lyricsBGParserVersion
 			e.SongLanguage = entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored)
 			e.dropHokkienRoma()
+			e.gainHokkienRoma(scored)
 			e.dropUnusableCantoneseRoma()
 			e.applyPregeneratedRoma(preparedRoma)
 			lyricsChanged = true
@@ -4662,6 +4668,9 @@ type scoredLyricCandidateResult struct {
 	// Language:源自己上报的语种(songLanguageMandarin/songLanguageCantonese/空),
 	// 透传,不参与打分,见 lyricCandidate.language。
 	Language string `json:"language,omitempty"`
+	// SongLanguage:单看这条候选判出来的语种(candidateSongLanguage),只有交给「搜索候选歌词」的那份结果带(withCandidateSongLanguage),
+	// App 预览按它决定台语、粤语歌的读音怎么显示。不参与打分。
+	SongLanguage string `json:"song_language,omitempty"`
 	// Title/Artist/Album/CoverURL 是这个源实际匹配到的歌名/歌手/专辑/封面(不参与
 	// 打分,见 lyricCandidate 的同名字段注释)——"搜索候选歌词"弹窗和「解析决策」面板
 	// 靠这几个字段展示每条候选具体对应哪首歌/哪个版本,不是只看来源名字。

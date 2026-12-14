@@ -11,9 +11,8 @@ import (
 //
 // 汉字歌词的罗马音只有两套:粤语歌出粤拼(jyutping.go),其余一律当普通话出拼音。台语歌按普通话拼音读是错的
 // (「袂」台语读 bē,拼音标成 mèi;「毋」读 m̄,标成 wú),而台罗拼音要一份带文白异读的台语词典,没有接。
-// 所以认出是台语歌之后,汉字行干脆不标:引擎不生成拼音、歌词源自带的(给台语歌的只会是普通话拼音)也不留,
-// App 侧看到 SongLanguage == songLanguageHokkien 也不现算(Romanizer / LyricsSyncEngine 的 songIsHokkien)。
-// 夹在歌里的日文、韩文行不受影响。见 10 章决策 24。
+// 所以认出是台语歌之后,引擎不生成读音、App 侧也不现算(Romanizer / LyricsSyncEngine 的 songIsHokkien);歌词源自带的
+// 台语读音留着,普通话拼音清掉(hokkienroma.go)。夹在歌里的日文、韩文行不受影响。见 10 章决策 24、82。
 //
 // songLanguageHokkien 的取值 Swift 侧 EnrichCacheReader.swift 有一份同名常量,两边必须一致(hokkien_test.go 钉着)。
 const songLanguageHokkien = "nan"
@@ -21,11 +20,11 @@ const songLanguageHokkien = "nan"
 // hokkienMarkers:台语书写里的特有字 / 词,普通话歌词里几乎不用。简体转写之后「攏」「閣」会变成「拢」「阁」,两种都认。
 // 「欲」「咧」「予」「遮」「較」「嘛」这类普通话 / 日文 / 粤语里也常见的字不收:单看它们,日文歌(欲しい)和
 // 普通话歌(干嘛)会被成片误判。
-var hokkienMarkers = []string{"阮", "袂", "毋", "佇", "恁", "𪜶", "佮", "攏", "拢", "厝", "遐", "閣", "阁", "按怎", "啥物"}
+var hokkienMarkers = []string{"阮", "袂", "毋", "佇", "伫", "恁", "𪜶", "佮", "攏", "拢", "厝", "遐", "閣", "阁", "按怎", "啥物"}
 
-// hokkienSharedMarkers:hokkienMarkers 里普通话歌词偶尔也会用到的几个(楼阁、靠拢、遐想)。靠「两种特征」判定时,
+// hokkienSharedMarkers:hokkienMarkers 里普通话歌词偶尔也会用到的几个(楼阁、靠拢、遐想、伫立)。靠「两种特征」判定时,
 // 至少要有一种不在这里 —— 否则一首普通话歌里「楼阁」「靠拢」各出现一次就会被判成台语。
-var hokkienSharedMarkers = map[string]bool{"攏": true, "拢": true, "閣": true, "阁": true, "厝": true, "遐": true}
+var hokkienSharedMarkers = map[string]bool{"攏": true, "拢": true, "閣": true, "阁": true, "厝": true, "遐": true, "伫": true}
 
 // hokkienSoloMarkers:单独出现就够说明问题的那几个 —— 任何一个出现 hokkienSoloMinCount 次以上也算台语歌
 // (「阮」「拢」「按怎」是不少台语歌里仅有的特有字,只要求两种特征会漏掉它们)。
@@ -97,14 +96,17 @@ func entrySongLanguage(source, lyrics, roma string, scored []scoredLyricCandidat
 	return lang
 }
 
-// dropHokkienRoma:台语歌不留罗马音(理由见文件头)。用户手改过的歌词不动。
+// dropHokkienRoma:台语歌只留源自带的台语读音,普通话拼音和说明行清掉(hokkienSourceRoma)。用户手改过的歌词不动。
 func (e *enrichEntry) dropHokkienRoma() {
-	if e.SongLanguage == songLanguageHokkien && !e.lyricsHandEdited() {
-		e.LyricsRoma = bodyText{}
+	if e.SongLanguage != songLanguageHokkien || e.LyricsRoma.IsZero() || e.lyricsHandEdited() {
+		return
+	}
+	if kept := hokkienSourceRoma(e.Lyrics.String(), e.LyricsRoma.String()); !e.LyricsRoma.EqualString(kept) {
+		e.LyricsRoma = bt(kept)
 	}
 }
 
-// migrateHokkienSongLanguage:存量条目补记台语、清掉已经生成的普通话拼音。运行期在源头已经这样做
+// migrateHokkienSongLanguage:存量条目补记台语、清掉普通话拼音。运行期在源头已经这样做
 // (entrySongLanguage / dropHokkienRoma / shouldGenerateHelperRoma),所以是一次性的,挂水位闸。
 // 位置(main.go):import 与 export 之间 —— 清掉的罗马音由 exportLyricsFiles 同步成删掉对应的 .roma.lrc。
 func migrateHokkienSongLanguage() {
@@ -120,10 +122,11 @@ func migrateHokkienSongLanguage() {
 			continue
 		}
 		e.SongLanguage = songLanguageHokkien
-		if !e.LyricsRoma.IsZero() && !e.lyricsHandEdited() {
+		before := e.LyricsRoma
+		e.dropHokkienRoma()
+		if !e.LyricsRoma.Equal(before) {
 			cleared++
 		}
-		e.dropHokkienRoma()
 		enrichCache[k] = e
 		marked++
 	}

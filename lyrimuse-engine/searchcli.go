@@ -212,7 +212,7 @@ func runSearchLyricsCLI(args []string) {
 		// networkLooksDown 跟候选一起带上:各源都没查到时,弹窗要分清是这首歌真的没有网络歌词,还是网络整体不通、
 		// 请求全部发不出去,两种给不同的提示文案(见 networkobs.go)。
 		update := searchLyricsUpdate{
-			Candidates:               filterEnabledLyricSources(results),
+			Candidates:               withCandidateSongLanguage(filterEnabledLyricSources(results)),
 			NetworkLooksDown:         networkLooksDown(),
 			SourcesDone:              done,
 			SourcesTotal:             total,

@@ -194,10 +194,10 @@ func checkWorldRomanization() {
     let japanese = RomanizationScripts.japanese.rawValue
     let indicAdded: RomanizationScripts = [.bengali, .gujarati, .telugu, .kannada, .malayalam]
     expectEqual(RomanizationScripts.addingNewLanguages(storedRaw: japanese, knownRaw: nil),
-                RomanizationScripts.japanese.union(.world), "升级: 只认得日 / 韩 / 中的版本存的值,保留原来的选择、新语言一并打开")
+                RomanizationScripts.japanese.union(.world).union(.hokkien), "升级: 只认得日 / 韩 / 中的版本存的值,保留原来的选择、新语言一并打开")
     let knownBefore = RomanizationScripts.legacyKnown.union(RomanizationScripts.world.subtracting(indicAdded))
     expectEqual(RomanizationScripts.addingNewLanguages(storedRaw: japanese, knownRaw: knownBefore.rawValue),
-                RomanizationScripts.japanese.union(indicAdded), "升级: 存值那时已认得、关着的语言不再打开,只开之后新加的")
+                RomanizationScripts.japanese.union(indicAdded).union(.hokkien), "升级: 存值那时已认得、关着的语言不再打开,只开之后新加的")
     expectEqual(RomanizationScripts.addingNewLanguages(storedRaw: japanese, knownRaw: RomanizationScripts.known.rawValue),
                 .japanese, "导入: 这一版导出的照原样(用户关掉的不再打开)")
     for script in LyricScript.allCases {

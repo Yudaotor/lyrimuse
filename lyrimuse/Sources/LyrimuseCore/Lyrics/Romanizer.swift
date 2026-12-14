@@ -1767,6 +1767,8 @@ public struct RomanizationScripts: OptionSet, Sendable, Codable {
     public static let telugu = RomanizationScripts(rawValue: 1 << 20)
     public static let kannada = RomanizationScripts(rawValue: 1 << 21)
     public static let malayalam = RomanizationScripts(rawValue: 1 << 22)
+    /// 台语(闽南语)歌的汉字行:只显示歌词源自带的台语读音,不现算(10 章决策 24)。
+    public static let hokkien = RomanizationScripts(rawValue: 1 << 23)
 
     /// 用西里尔字母写的那几种语言。
     public static let cyrillic: RomanizationScripts = [
@@ -1781,7 +1783,7 @@ public struct RomanizationScripts: OptionSet, Sendable, Codable {
 
     /// 全开。只作 Core 内部的占位初值(`LocalPlaybackSource` / `LyricsSyncEngine` 启动时
     /// 会被 App 的设置覆盖);用户没手动改过时的默认值走 `defaultScripts(chineseUI:)`。
-    public static let `default`: RomanizationScripts = RomanizationScripts([.japanese, .korean, .chinese, .cantonese])
+    public static let `default`: RomanizationScripts = RomanizationScripts([.japanese, .korean, .chinese, .cantonese, .hokkien])
         .union(.world)
 
     /// 用户没手动改过时的默认值,跟界面语言走:中文界面(简体 / 繁体)不标普通话拼音 ——

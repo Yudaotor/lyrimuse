@@ -30,7 +30,7 @@ func repairKRCLanguageLine(e *enrichEntry, target string) bool {
 	tr, roma := krcLanguageTracks(b64, rest)
 	lyrics := e.Lyrics.String()
 	if tr != "" && e.LyricsTr.IsZero() && e.LyricsTrSource == "" {
-		if ok, _ := usableValueAdd(lyrics, tr, "zh", "", target); ok {
+		if usableTranslationForEntry(lyrics, tr, "zh", target) {
 			e.LyricsTr, e.LyricsTrLang = bt(tr), "zh"
 		}
 	}

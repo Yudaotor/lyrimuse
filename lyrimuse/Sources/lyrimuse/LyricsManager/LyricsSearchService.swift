@@ -403,6 +403,8 @@ final class LyricsSearchService {
         var sourceURL = ""
         /// 正文读自本机(引擎 `on_device`;从本机文件导入的也算),采纳时交给 saveEdit,遥测分本机 / 联网用。
         var onDevice = false
+        /// 引擎按这条的正文判的语种(`song_language`),预览按粤语 / 台语处理汉字读音用;「当前使用」那条取条目记的。
+        var songLanguage: PreviewSongLanguage = .other
         // true 时 lyrics 装的是没有时间戳的纯文本(见引擎
         // scoredLyricCandidateResult.PlainTextOnly 头注)。跟别的候选不同,这条**不能**
         // 用来做逐字/逐行同步展示,只能当静态文字读——「搜索候选歌词」弹窗要用它决定
@@ -845,10 +847,12 @@ private struct RawCandidate: Decodable {
     let borrowedDurationFrom: String?
     let sourceURL: String?
     let onDevice: Bool?
+    let songLanguage: String?
 
     enum CodingKeys: String, CodingKey {
         case source, lyrics, score, title, artist, album
         case onDevice = "on_device"
+        case songLanguage = "song_language"
         case sourceURL = "source_url"
         case lyricsTr = "lyrics_tr"
         case lyricsRoma = "lyrics_roma"
@@ -899,6 +903,7 @@ private extension LyricsSearchService.Candidate {
         )
         sourceURL = raw.sourceURL ?? ""
         onDevice = raw.onDevice ?? false
+        songLanguage = PreviewSongLanguage(engineCode: raw.songLanguage ?? "")
     }
 }
 

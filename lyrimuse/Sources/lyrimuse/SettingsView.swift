@@ -2148,7 +2148,7 @@ private struct LyricsSettingsTab: View {
         }
     }
 
-    /// 「读音」卡:示例 → 标注读音的语言(常用四种)→ 日语读音 → 注音位置 → 其他文字(展开后是其余语言)。示例按此刻的设置现算(繁简也算进去),
+    /// 「读音」卡:示例 → 标注读音的语言(常用五种)→ 日语读音 → 注音位置 → 其他文字(展开后是其余语言)。示例按此刻的设置现算(繁简也算进去),
     /// 改一项立刻看到结果。
     private var readingCard: some View {
         SettingsCard(cornerRadius: 18) {
@@ -2164,7 +2164,7 @@ private struct LyricsSettingsTab: View {
             CardDivider()
             // 按语言分别开关 —— 同一个人对不同语言的需求常常是相反的:听日文歌要罗马字才跟得上,听中文歌完全
             // 不需要拼音。这一行只决定哪些语言产出读音、所有展示面共用。选项一律写**语言名**(标题问的就是语言),
-            // 标成什么方案放在各自的悬停说明里;常用四种的格子里再写一个转写示例。
+            // 标成什么方案放在各自的悬停说明里;常用五种的格子里再写一个转写示例。
             SettingsRow(icon: "textformat.alt", title: L10n.t("标注读音的语言")) {
                 Text(String(format: L10n.t("已开启 %@ / %@"),
                             "\(Self.allReadings.filter { settings.romanizationScripts.contains($0.option) }.count)",
@@ -2248,7 +2248,7 @@ private struct LyricsSettingsTab: View {
         let languages: [ReadingLanguage]
     }
 
-    /// 常用的四种:做成两列、格子里带转写示例。固定这四种,不按歌词库里出现过的语言挑:挑出来的会随库变,
+    /// 常用的五种:做成两列、格子里带转写示例。固定这五种,不按歌词库里出现过的语言挑:挑出来的会随库变,
     /// 同一个设置在不同时候出现在不同地方。示例是写死的样例,不随界面语言变。
     private static var commonReadings: [ReadingLanguage] {
         [
@@ -2260,6 +2260,9 @@ private struct LyricsSettingsTab: View {
                             help: L10n.t("拼音，如 你好 → nǐ hǎo"), example: "你好 → nǐ hǎo"),
             ReadingLanguage(title: L10n.t("粤语"), option: .cantonese,
                             help: L10n.t("粤拼（Jyutping），如 你好 → nei5 hou2"), example: "你好 → nei5 hou2"),
+            // 台语读音只用歌词源自带的,不现算(见 10 章决策 24、82)。
+            ReadingLanguage(title: L10n.t("台语"), option: .hokkien,
+                            help: L10n.t("只显示歌词源自带的读音，如 阮 → gún"), example: "阮 → gún"),
         ]
     }
 

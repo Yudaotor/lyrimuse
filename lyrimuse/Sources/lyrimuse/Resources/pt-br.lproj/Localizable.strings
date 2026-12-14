@@ -961,6 +961,7 @@
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Só há suporte a arquivos MP3, M4A, FLAC, OGG, Opus, WAV e AIFF";
 "只显示歌词" = "Só a letra";
 "只显示歌词源自带的读音" = "Mostra só a pronúncia fornecida pela fonte de letras";
+"只显示歌词源自带的读音，如 阮 → gún" = "Só a pronúncia da fonte de letras, ex.: 阮 → gún";
 "只有播放次数、时长和新听了几位歌手" = "Só reproduções, tempo de audição e quantos artistas novos";
 "只给汉字标注平假名" = "Hiragana só nos kanji";
 "只能写入正在播放的本地文件" = "Só é possível gravar em um arquivo local que esteja tocando";
@@ -979,6 +980,8 @@
 "可跳过的广告出现时自动跳过" = "Anúncios puláveis são pulados assim que aparecem";
 "可重新获取的封面与查询结果" = "Capas e consultas que podem ser obtidas de novo";
 "台湾、香港常用的流媒体音乐 App" = "App de streaming de música popular em Taiwan e Hong Kong";
+"台语" = "Hokkien taiwanês";
+"台语歌曲只显示歌词源自带的读音" = "Músicas em hokkien taiwanês só mostram a pronúncia da fonte de letras";
 "右" = "Direita";
 "右侧" = "Direita";
 "右侧颜色" = "Cor direita";
@@ -2513,6 +2516,7 @@
 "歌词源已收录这首歌曲，但暂无歌词" = "Na fonte, mas ainda sem letra";
 "歌词源标注的曲目时长" = "Duração informada pela fonte de letras";
 "歌词源标注的曲目时长，这首歌曲时长 %@" = "Duração informada pela fonte de letras. Esta música tem %@";
+"歌词源自带的台语读音。台语歌曲不会自动标注读音" = "Pronúncia em hokkien taiwanês fornecida pela fonte de letras. Músicas em hokkien taiwanês não recebem pronúncia automática";
 "歌词源自带的读音。无此标记的歌词也将按设置中的「标注读音的语言」自动标注" = "Pronúncia fornecida pela fonte de letras. Letras sem esta marca também recebem pronúncia nos idiomas escolhidos em “Idiomas de pronúncia” nos Ajustes";
 "歌词独立匹配，不随当前条目更换；手动修改也不会同步" = "A letra é buscada à parte e não muda com a entrada atual; edições manuais também não são sincronizadas";
 "歌词确定后，后台是否还会更换" = "Se a letra escolhida ainda pode ser trocada em segundo plano";

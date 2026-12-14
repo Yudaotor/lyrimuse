@@ -961,6 +961,7 @@
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Solo se admiten archivos MP3, M4A, FLAC, OGG, Opus, WAV y AIFF";
 "只显示歌词" = "Solo letra";
 "只显示歌词源自带的读音" = "Solo muestra la romanización que aporta la fuente de letras";
+"只显示歌词源自带的读音，如 阮 → gún" = "Solo la romanización de la fuente de letras, p. ej., 阮 → gún";
 "只有播放次数、时长和新听了几位歌手" = "Solo reproducciones, tiempo de escucha y cuántos artistas nuevos";
 "只给汉字标注平假名" = "Hiragana solo en los kanji";
 "只能写入正在播放的本地文件" = "Solo se puede escribir en un archivo local que se esté reproduciendo";
@@ -979,6 +980,8 @@
 "可跳过的广告出现时自动跳过" = "Los anuncios que se pueden omitir se omiten en cuanto aparecen";
 "可重新获取的封面与查询结果" = "Ilustraciones y consultas que se pueden volver a obtener";
 "台湾、香港常用的流媒体音乐 App" = "App de música en streaming popular en Taiwán y Hong Kong";
+"台语" = "Hokkien taiwanés";
+"台语歌曲只显示歌词源自带的读音" = "Las canciones en hokkien taiwanés solo muestran la romanización de la fuente de letras";
 "右" = "Derecha";
 "右侧" = "Derecha";
 "右侧颜色" = "Color derecho";
@@ -2513,6 +2516,7 @@
 "歌词源已收录这首歌曲，但暂无歌词" = "Está en la fuente, pero aún sin letra";
 "歌词源标注的曲目时长" = "Duración indicada por la fuente de letras";
 "歌词源标注的曲目时长，这首歌曲时长 %@" = "Duración indicada por la fuente de letras. Esta canción dura %@";
+"歌词源自带的台语读音。台语歌曲不会自动标注读音" = "Romanización en hokkien taiwanés proporcionada por la fuente de letras. Las canciones en hokkien taiwanés no se romanizan automáticamente";
 "歌词源自带的读音。无此标记的歌词也将按设置中的「标注读音的语言」自动标注" = "Romanización proporcionada por la fuente de letras. Las letras sin esta etiqueta también se romanizan en los idiomas elegidos en Ajustes › Idiomas de romanización";
 "歌词独立匹配，不随当前条目更换；手动修改也不会同步" = "La letra se busca por separado y no cambia con la entrada actual; las ediciones manuales tampoco se sincronizan";
 "歌词确定后，后台是否还会更换" = "Si la letra elegida aún puede cambiarse en segundo plano";

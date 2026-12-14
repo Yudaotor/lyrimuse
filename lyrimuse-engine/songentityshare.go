@@ -526,6 +526,7 @@ func songShareApplyChoice(e *enrichEntry, c *scoredLyricCandidateResult, r *song
 	e.LyricsBG, e.LyricsBGChecked = bt(c.LyricsBG), lyricsBGParserVersion
 	e.SongLanguage = entrySongLanguage(c.Source, c.Lyrics, c.LyricsRoma, r.Scored)
 	e.dropHokkienRoma()
+	e.gainHokkienRoma(r.Scored)
 	e.dropUnusableCantoneseRoma()
 	e.applyPregeneratedRoma(roma)
 	e.LyricsTrLang, e.LyricsTrSource = c.LyricsTrLang, lyricsTrSourceFor(c)

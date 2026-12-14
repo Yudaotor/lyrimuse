@@ -159,6 +159,8 @@ public final class EnrichCacheStore: ObservableObject {
         let looseKey: String
         /// 条目上的实体 id(`song`),没有为空。同曲写法计数(`songVersionCounts`)按它数。
         let songID: String
+        /// 引擎记的语种(`song_language`)里预览要分开处理的粤语、台语,其余为 `.other`。
+        let songLanguage: PreviewSongLanguage
 
         init(
             key: String,
@@ -199,7 +201,8 @@ public final class EnrichCacheStore: ObservableObject {
             searchAlbumLower: String,
             reportedNames: [SongVersions.ReportedName] = [],
             songID: String = "",
-            lyricsScore: Int = 0
+            lyricsScore: Int = 0,
+            songLanguage: PreviewSongLanguage = .other
         ) {
             self.key = key
             self.artist = artist
@@ -241,6 +244,7 @@ public final class EnrichCacheStore: ObservableObject {
             self.looseKey = EnrichCacheKeys.looseKey(key)
             self.songID = songID
             self.lyricsScore = lyricsScore
+            self.songLanguage = songLanguage
         }
 
         /// 只给排序/筛选归并用(normPrimaryArtist、EnrichCacheStore.artistMap→distinctArtists→筛选下拉),
@@ -1260,7 +1264,8 @@ public final class EnrichCacheStore: ObservableObject {
             searchAlbumLower: displayAlbum.lowercased(),
             reportedNames: SongVersions.reportedNames(entry: entry),
             songID: entry["song"] as? String ?? "",
-            lyricsScore: entry["lyrics_score"] as? Int ?? 0
+            lyricsScore: entry["lyrics_score"] as? Int ?? 0,
+            songLanguage: PreviewSongLanguage(engineCode: entry["song_language"] as? String ?? "")
         )
     }
 

@@ -1138,7 +1138,7 @@ extension SettingsToggleTile where Accessory == EmptyView {
 /// 语言网格(「标注读音的语言」「翻译语言包」)里的一格:圆形状态 + 语言名,两处都排 `SettingsEqualColumns(columns: 4)`。
 /// 开着 / 装好了是玻璃底 + 强调色实心勾,没开 / 没装只剩细线、圆变空心(没装的空心圆里画下载箭头)。两处长一个样,只在这里改。
 /// 能点的那一格外面套 `SettingsGlassHoverButtonStyle(cornerRadius: SettingsLanguageTile.cornerRadius)`。
-/// `detail` 是语言名下面的一行小字(「标注读音的语言」常用四种的转写示例),给了的格子排两列。
+/// `detail` 是语言名下面的一行小字(「标注读音的语言」常用五种的转写示例),给了的格子排两列。
 struct SettingsLanguageTile: View {
     enum Mark: Equatable { case on, off, download, progress }
 

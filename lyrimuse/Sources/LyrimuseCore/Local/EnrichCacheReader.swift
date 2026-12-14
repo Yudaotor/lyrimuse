@@ -1024,6 +1024,8 @@ public enum EnrichCacheReader {
         public var manualPickSHA: String = ""
         /// 这份歌词在源网站上的页面(`lyrics_source_url`),搜索候选歌词面板「当前使用」那条的来源链接用。
         public var lyricsSourceURL: String = ""
+        /// 引擎记的语种(`song_language`:"yue" 粤语 / "nan" 台语 / "cmn" 普通话 / 空)。
+        public var songLanguage: String = ""
 
         /// 当前这份是不是用户手动选定的、锁没锁。正文没读全时不标。
         public var manualPickMark: ManualPickLock.Mark {
@@ -1071,7 +1073,7 @@ public enum EnrichCacheReader {
         return StoredEntry(key: key, lyrics: lyrics, lyricsTr: tr, lyricsRoma: roma, lyricsYRC: yrc, plainLyrics: plain,
                            lyricsKana: entry.lyricsKana ?? "", instrumental: entry.instrumental ?? false, manualLyrics: entry.manualLyrics ?? false,
                            lyricsSource: entry.lyricsSource, complete: complete, manualPickSHA: entry.manualPickSHA ?? "",
-                           lyricsSourceURL: entry.lyricsSourceURL ?? "")
+                           lyricsSourceURL: entry.lyricsSourceURL ?? "", songLanguage: entry.songLanguage ?? "")
     }
 
     /// 精确 key 没命中时,再按"忽略空格/大小写/繁简"找一次。

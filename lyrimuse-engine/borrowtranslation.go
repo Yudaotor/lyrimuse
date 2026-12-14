@@ -184,7 +184,7 @@ func applyBorrowedTranslations(results []scoredLyricCandidateResult) {
 		if r.Score < 0 || r.Lyrics == "" {
 			continue
 		}
-		if own, _ := usableValueAdd(r.Lyrics, r.LyricsTr, r.LyricsTrLang, "", target); own {
+		if usableTranslationForEntry(r.Lyrics, r.LyricsTr, r.LyricsTrLang, target) {
 			continue
 		}
 		for j := range results {
@@ -197,7 +197,7 @@ func applyBorrowedTranslations(results []scoredLyricCandidateResult) {
 			if !ok {
 				continue
 			}
-			if usable, _ := usableValueAdd(r.Lyrics, tr, d.LyricsTrLang, "", target); !usable {
+			if !usableTranslationForEntry(r.Lyrics, tr, d.LyricsTrLang, target) {
 				continue
 			}
 			r.LyricsTr, r.LyricsTrLang, r.LyricsTrFrom = tr, d.LyricsTrLang, d.Source

@@ -372803,6 +372803,410 @@
           }
         }
       }
+    },
+    "台语" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taiwanisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taiwanese Hokkien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hokkien taiwanés"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hokkien taïwanais"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ताइवानी होक्किएन"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hokkien taiwanese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "台湾語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대만어"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hokkien taiwanês"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тайваньский хокло"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไต้หวัน (ฮกเกี้ยน)"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tayvanca"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тайванська хокло"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếng Đài Loan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "台语"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "台語"
+          }
+        }
+      }
+    },
+    "只显示歌词源自带的读音，如 阮 → gún" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Umschrift der Liedtextquelle, z. B. 阮 → gún"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only romanization from the lyrics source, e.g. 阮 → gún"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo la romanización de la fuente de letras, p. ej., 阮 → gún"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement la romanisation de la source de paroles, p. ex. 阮 → gún"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिर्फ़ बोल के स्रोत से मिला उच्चारण, जैसे 阮 → gún"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo la pronuncia della fonte del testo, es. 阮 → gún"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞ソースが提供する読みのみ、例：阮 → gún"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사 소스에서 제공하는 로마자 표기만, 예: 阮 → gún"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só a pronúncia da fonte de letras, ex.: 阮 → gún"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только произношение из источника текста, например 阮 → gún"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฉพาะการออกเสียงที่มากับแหล่งเนื้อเพลง เช่น 阮 → gún"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca şarkı sözü kaynağının telaffuzu, örneğin 阮 → gún"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише вимова від джерела текстів, напр. 阮 → gún"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ phát âm do nguồn lời cung cấp, ví dụ 阮 → gún"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只显示歌词源自带的读音，如 阮 → gún"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只顯示歌詞來源自帶的讀音，如 阮 → gún"
+          }
+        }
+      }
+    },
+    "台语歌曲只显示歌词源自带的读音" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taiwanische Titel zeigen nur die Umschrift der Liedtextquelle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taiwanese Hokkien songs only show romanization from the lyrics source"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las canciones en hokkien taiwanés solo muestran la romanización de la fuente de letras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les morceaux en hokkien taïwanais n’affichent que la romanisation de la source de paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ताइवानी होक्किएन गीतों में सिर्फ़ बोल के स्रोत से मिला उच्चारण दिखता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I brani in hokkien taiwanese mostrano solo la pronuncia della fonte del testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "台湾語の曲は歌詞ソースが提供する読みのみ表示します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대만어 노래는 가사 소스에서 제공하는 로마자 표기만 표시합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Músicas em hokkien taiwanês só mostram a pronúncia da fonte de letras"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для песен на тайваньском хокло — только произношение из источника текста"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพลงภาษาไต้หวันแสดงเฉพาะการออกเสียงที่มากับแหล่งเนื้อเพลง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tayvanca şarkılarda yalnızca şarkı sözü kaynağının telaffuzu gösterilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для пісень тайванською хокло — лише вимова від джерела текстів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bài hát tiếng Đài Loan chỉ hiện phát âm do nguồn lời cung cấp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "台语歌曲只显示歌词源自带的读音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "台語歌曲只顯示歌詞來源自帶的讀音"
+          }
+        }
+      }
+    },
+    "歌词源自带的台语读音。台语歌曲不会自动标注读音" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taiwanische Umschrift der Liedtextquelle. Taiwanische Titel erhalten keine automatische Umschrift"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taiwanese Hokkien romanization supplied by the lyrics source. Taiwanese Hokkien songs aren’t romanized automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Romanización en hokkien taiwanés proporcionada por la fuente de letras. Las canciones en hokkien taiwanés no se romanizan automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Romanisation en hokkien taïwanais fournie par la source de paroles. Les morceaux en hokkien taïwanais ne sont pas romanisés automatiquement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल के स्रोत से मिला ताइवानी होक्किएन उच्चारण। ताइवानी होक्किएन गीतों में उच्चारण अपने-आप नहीं जुड़ता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronuncia in hokkien taiwanese fornita dalla fonte del testo. I brani in hokkien taiwanese non ricevono la pronuncia automatica"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞ソースが提供する台湾語の読みです。台湾語の曲には自動で読みが付きません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사 소스에서 제공한 대만어 로마자 표기입니다. 대만어 노래는 자동으로 표기되지 않습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronúncia em hokkien taiwanês fornecida pela fonte de letras. Músicas em hokkien taiwanês não recebem pronúncia automática"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Произношение на тайваньском хокло от источника текстов. Для песен на тайваньском хокло оно не добавляется автоматически"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การออกเสียงภาษาไต้หวันที่มาจากแหล่งเนื้อเพลง เพลงภาษาไต้หวันจะไม่แสดงการออกเสียงอัตโนมัติ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şarkı sözü kaynağının sağladığı Tayvanca telaffuz. Tayvanca şarkılara telaffuz otomatik eklenmez"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вимова тайванською хокло від джерела текстів. Для пісень тайванською хокло вона не додається автоматично"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát âm tiếng Đài Loan do nguồn lời cung cấp. Bài hát tiếng Đài Loan không được tự động thêm phát âm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词源自带的台语读音。台语歌曲不会自动标注读音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞來源自帶的台語讀音。台語歌曲不會自動標註讀音"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

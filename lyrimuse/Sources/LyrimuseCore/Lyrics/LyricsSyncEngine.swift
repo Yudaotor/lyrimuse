@@ -2079,9 +2079,9 @@ public final class LyricsSyncEngine {
     private var songScript: LyricScript = .other
     /// 判 `songScript` 用的那份正文(去掉了署名行)。
     private var songTextSample = ""
-    /// 台语(闽南语)歌:汉字行不标罗马音。汉字罗马音只有普通话拼音和粤拼两套,按普通话读台语是错的读音
-    /// (「袂」台语读 bē,拼音是 mèi);台罗要带文白异读的台语词典,没有接。引擎那边同样不生成、
-    /// 不留(见 lyrimuse-engine/hokkien.go),这里管的是客户端现算那一路。日文 / 韩文行照常。
+    /// 台语(闽南语)歌:汉字行只显示歌词源自带的台语读音,开关是 `.hokkien`;不现算。汉字罗马音只有普通话拼音和粤拼两套,
+    /// 按普通话读台语是错的读音(「袂」台语读 bē,拼音是 mèi);台罗要带文白异读的台语词典,没有接。引擎那边同样不生成、
+    /// 普通话拼音不留(见 lyrimuse-engine/hokkien.go、hokkienroma.go)。日文 / 韩文行照常。
     private var songIsHokkien = false
     private var romanizationScripts: RomanizationScripts = .default
     private var japaneseReading: JapaneseReadingStyle = .romaji
@@ -2093,7 +2093,7 @@ public final class LyricsSyncEngine {
     /// Romanizer.script(ofLine:song:)。
     private func romanizationAllowed(for line: String) -> Bool {
         let script = Romanizer.script(ofLine: line, song: songScript)
-        if songIsHokkien, script == .chinese { return false }
+        if songIsHokkien, script == .chinese { return romanizationScripts.contains(.hokkien) }
         guard let option = script.option else {
             return true
         }
@@ -2449,6 +2449,7 @@ public final class LyricsSyncEngine {
 
     /// 客户端现算的整行读音:读音样式选了假名的日文行出假名,其余走 `Romanizer.lineReading`。按行文本缓存。
     private func computedReading(_ plainText: String) -> String? {
+        if songIsHokkien, Romanizer.script(ofLine: plainText, song: songScript) == .chinese { return nil }
         if let cached = romanizerFallbackCache[plainText] { return cached }
         if readsAsKana(plainText) {
             let result = Romanizer.kanaReading(plainText, segments: cachedJapaneseSegments(for: plainText))

@@ -961,6 +961,7 @@
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Nur MP3-, M4A-, FLAC-, OGG-, Opus-, WAV- und AIFF-Dateien werden unterstützt";
 "只显示歌词" = "Nur Liedtext";
 "只显示歌词源自带的读音" = "Zeigt nur die Umschrift der Liedtextquelle";
+"只显示歌词源自带的读音，如 阮 → gún" = "Nur Umschrift der Liedtextquelle, z. B. 阮 → gún";
 "只有播放次数、时长和新听了几位歌手" = "Nur Wiedergaben, Hördauer und Anzahl neuer Künstler";
 "只给汉字标注平假名" = "Hiragana nur für Kanji";
 "只能写入正在播放的本地文件" = "Nur in eine gerade wiedergegebene lokale Datei kann geschrieben werden";
@@ -979,6 +980,8 @@
 "可跳过的广告出现时自动跳过" = "Überspringbare Werbung wird sofort übersprungen";
 "可重新获取的封面与查询结果" = "Cover und Abfragen, die erneut geladen werden können";
 "台湾、香港常用的流媒体音乐 App" = "Eine in Taiwan und Hongkong beliebte Streaming-App";
+"台语" = "Taiwanisch";
+"台语歌曲只显示歌词源自带的读音" = "Taiwanische Titel zeigen nur die Umschrift der Liedtextquelle";
 "右" = "Rechts";
 "右侧" = "Rechts";
 "右侧颜色" = "Farbe rechts";
@@ -2513,6 +2516,7 @@
 "歌词源已收录这首歌曲，但暂无歌词" = "Gelistet, aber noch ohne Text";
 "歌词源标注的曲目时长" = "Von der Liedtextquelle angegebene Länge";
 "歌词源标注的曲目时长，这首歌曲时长 %@" = "Von der Liedtextquelle angegebene Länge. Dieser Titel dauert %@";
+"歌词源自带的台语读音。台语歌曲不会自动标注读音" = "Taiwanische Umschrift der Liedtextquelle. Taiwanische Titel erhalten keine automatische Umschrift";
 "歌词源自带的读音。无此标记的歌词也将按设置中的「标注读音的语言」自动标注" = "Von der Liedtextquelle gelieferte Umschrift. Liedtexte ohne diese Markierung erhalten trotzdem eine Umschrift für die Sprachen in „Einstellungen › Sprachen für Umschrift“";
 "歌词独立匹配，不随当前条目更换；手动修改也不会同步" = "Liedtext wird unabhängig zugeordnet und ändert sich nicht mit dem aktuellen Eintrag; manuelle Änderungen werden auch nicht synchronisiert";
 "歌词确定后，后台是否还会更换" = "Ob festgelegte Liedtexte im Hintergrund noch ersetzt werden können";

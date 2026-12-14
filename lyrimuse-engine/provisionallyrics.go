@@ -145,6 +145,7 @@ func lyricsEntryFromScored(decisionPath, artist, title, album string, durationSe
 	refreshKana(&e, scored)
 	e.SongLanguage = entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored)
 	e.dropHokkienRoma()
+	e.gainHokkienRoma(scored)
 	e.dropUnusableCantoneseRoma()
 	// 这里只做粤拼(纯查表)。helper 那一步要起子进程,排在出词之后由 resolveTrackEnrichment 补。
 	e.maybeGenerateJyutpingRoma()

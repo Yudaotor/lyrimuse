@@ -1524,7 +1524,7 @@ func runRomanizationTests() {
         expectEqual(yueRomanization(scripts: [.chinese], isCantonese: false), "nei5 hou2",
                     "开关: 普通话歌走拼音开关")
 
-        // ---- 台语歌:汉字行不标罗马音(拼音按普通话读,对台语是错的读音),日文行照常 ----
+        // ---- 台语歌:汉字行只显示源自带的读音(开关是「台语」),不现算(拼音按普通话读,对台语是错的读音);日文行照常 ----
         do {
             var lines: [String] = []
             for i in 0..<24 {
@@ -1532,21 +1532,50 @@ func runRomanizationTests() {
             }
             lines.append("[00:30.00]サヨナラ")
             let hokLyrics = lines.joined(separator: "\n")
-            func hokRomanization(_ ms: Int, roma: String, isHokkien: Bool) -> String? {
+            func hokRomanization(_ ms: Int, roma: String, isHokkien: Bool,
+                                 scripts: RomanizationScripts = [.chinese, .japanese]) -> String? {
                 let engine = LyricsSyncEngine()
                 engine.load(lyrics: hokLyrics, lyricsTr: "", lyricsRoma: roma, lyricsYRC: "",
-                            romanizationScripts: [.chinese, .japanese], songIsHokkien: isHokkien)
+                            romanizationScripts: scripts, songIsHokkien: isHokkien)
                 return engine.activeLine(atMs: ms)?.romanization
             }
+            let tailo = "[00:01.00]lí bē kì tit gún"
             expectEqual(hokRomanization(1_000, roma: "", isHokkien: true), nil,
                         "台语歌: 开着拼音,汉字行也不现算")
-            expectEqual(hokRomanization(1_000, roma: "[00:01.00]ni mei ji de ruan", isHokkien: true), nil,
-                        "台语歌: 源自带的拼音也不显示")
+            expectEqual(hokRomanization(1_000, roma: "", isHokkien: true, scripts: [.hokkien, .chinese, .japanese]), nil,
+                        "台语歌: 开着「台语」也不现算")
+            expectEqual(hokRomanization(1_000, roma: tailo, isHokkien: true, scripts: [.hokkien]), "lí bē kì tit gún",
+                        "台语歌: 开着「台语」显示源自带的读音")
+            expectEqual(hokRomanization(1_000, roma: tailo, isHokkien: true), nil,
+                        "台语歌: 关着「台语」时源自带的读音也不显示(拼音开关管不着)")
             expectEqual(hokRomanization(1_000, roma: "", isHokkien: false) != nil, true,
                         "对照: 不是台语歌时汉字行照常出拼音")
             let jaRoma = hokRomanization(30_000, roma: "", isHokkien: true)
             expectEqual(jaRoma?.contains("sayonara") ?? false, true,
                         "台语歌: 歌里的日文行照常出罗马字(实际 \(jaRoma ?? "nil"))")
+            // 预览(歌词管理、搜索候选)跟播放走同一条:按语种传 songIsHokkien,开关是「台语」。
+            let preview = LyricsPreviewText.rows(lyrics: hokLyrics, translation: "", romanization: tailo,
+                                                 romanizationScripts: [.hokkien], songLanguage: .hokkien)
+            expectEqual(preview.first { $0.timeMs == 1_000 }?.romanization, "lí bē kì tit gún", "预览: 台语歌显示源自带的读音")
+            let previewNoSource = LyricsPreviewText.rows(lyrics: hokLyrics, translation: "",
+                                                         romanizationScripts: .default, songLanguage: .hokkien)
+            expectEqual(previewNoSource.prefix(24).allSatisfy { $0.romanization == nil }, true,
+                        "预览: 台语歌没有源读音时汉字行不现算")
+            expectEqual(LyricsPreviewText.mayHaveRomanization("你袂记得阮", scripts: [.chinese], songLanguage: .hokkien), false,
+                        "预览: 台语歌只开拼音时汉字行不算可标读音")
+            expectEqual(LyricsPreviewText.mayHaveRomanization("你袂记得阮", scripts: [.hokkien], songLanguage: .hokkien), true,
+                        "预览: 台语歌开着「台语」时汉字行算可标读音")
+            expectEqual(LyricsPreviewText.mayHaveRomanization("你好", scripts: [.cantonese], songLanguage: .cantonese), true,
+                        "预览: 粤语歌只开粤拼时汉字行算可标读音")
+            expectEqual(LyricsPreviewText.mayHaveRomanization("你好", scripts: [.chinese], songLanguage: .cantonese), false,
+                        "预览: 粤语歌只开拼音时汉字行不算可标读音")
+            expectEqual(PreviewSongLanguage(engineCode: "nan"), .hokkien, "语种: nan → 台语")
+            expectEqual(PreviewSongLanguage(engineCode: "yue"), .cantonese, "语种: yue → 粤语")
+            expectEqual(PreviewSongLanguage(engineCode: "cmn"), .other, "语种: 其余 → other")
+            expectEqual(RomanizationScripts.default.contains(.hokkien), true, "默认开着「台语」")
+            expectEqual(RomanizationScripts.addingNewLanguages(storedRaw: RomanizationScripts.japanese.rawValue,
+                                                               knownRaw: RomanizationScripts.world.union(RomanizationScripts.legacyKnown).rawValue)
+                .contains(.hokkien), true, "老用户升级后「台语」默认开")
         }
 
         // ---- 逐字歌词的粤拼对齐:字要跟对应的音节配成一组,不是整行摆在下面 ----
