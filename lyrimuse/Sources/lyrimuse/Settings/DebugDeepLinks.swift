@@ -858,6 +858,8 @@ enum DebugDeepLinks {
         case let .screenLock(locked):
             WindowSurfaceState.setDebugScreenLocked(locked)
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
+        case let .notchLockScreen(state, session):
+            NotchLockScreenPresenter.setDebug(state: state, session: session)
         case let .engineAlive(override):
             LocalPlaybackSource.shared.setEngineDaemonPresenceOverride(override)
         case let .discordDesktop(waiting, delayMs, presence):
@@ -1301,6 +1303,8 @@ enum DebugDeepLinks {
             "statusItem": MenuBarStatusItem.shared.statusItemDebugState,
             // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器和订阅。
             "notch": AppSettings.shared.notchOverlayEnabled ? NotchLyricsWindowController.shared.debugState as Any : NSNull(),
+            // 「锁屏时显示」那份:露没露、解锁兜底轮询在不在跑、有没有一次后台读没回来、`debug/notch-lock-screen` 的模拟值。
+            "notchLockScreen": NotchLockScreenPresenter.debugState,
             // 灵动岛预设:当前对得上哪套(nil = 自定义)、我的预设、有没有「之前的自定义」可恢复、编辑台预览此刻悬停在哪一套。
             "notchPreset": ["current": NotchStylePreset.currentMatch(AppSettings.shared)?.id ?? NSNull(),
                             "hover": NotchPresetHoverPreview.shared.shownID ?? NSNull(),
@@ -1810,6 +1814,7 @@ enum DebugDeepLinks {
         SparkleUpdaterManager.shared.debugUpdateSource(.retryAfter(nil))
         SparkleUpdaterManager.shared.debugUpdateSource(.pretendOlder(false))
         WindowSurfaceState.setDebugScreenLocked(false)
+        if NotchLockScreenPresenter.hasDebugOverride { NotchLockScreenPresenter.setDebug(state: .system, session: .system) }
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
         // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器。
         if AppSettings.shared.notchOverlayEnabled {

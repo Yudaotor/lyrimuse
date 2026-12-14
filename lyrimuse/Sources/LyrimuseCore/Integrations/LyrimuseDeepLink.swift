@@ -149,6 +149,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         }
     }
 
+    /// `debug/notch-lock-screen` 一项的取值:当作锁着 / 没锁,或交还给系统(`state=auto`、`session=real`)。
+    public enum LockOverride: Equatable, Sendable {
+        case locked, unlocked, system
+
+        /// nil = 交还给系统。
+        public var locked: Bool? {
+            switch self {
+            case .locked: true
+            case .unlocked: false
+            case .system: nil
+            }
+        }
+    }
+
     /// 本机验证用的命令(`lyrimuse://debug/…`)。只给开发机上的验证脚本用,发布出去的 App 默认不认(见 `DebugDeepLinks`)。
     public enum DebugCommand: Equatable, Sendable {
         /// 把一扇窗画成 PNG(App 自己画,不需要屏幕录制权限,窗口在别的桌面空间也画得出)。
@@ -418,6 +432,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
         case screenLock(locked: Bool)
+        /// 灵动岛「锁屏时显示」那份当作锁屏 / 解锁了,不锁用户的屏幕(`debug/notch-lock-screen?state=locked|unlocked|auto`):
+        /// 露的是一份压在墙纸后面的实例(不挪进锁屏那层),不看两个开关;解锁兜底轮询照常每 0.5 秒在后台真问一次会话。
+        /// `session=locked|unlocked|real` 把交给解锁判定的那个结果换成这一档。两项至少带一项,没带的那项不动;
+        /// `state=auto` 和 `debug/restore` 交还、拆掉那份实例。不改 `ScreenVisibility`、不停歌词那一拍。见 05 章决策 207。
+        case notchLockScreen(state: LockOverride?, session: LockOverride?)
         /// 歌词引擎常驻进程当作在 / 不在,不看真的进程(`debug/engine-alive?state=present|absent|auto`,`auto` = 交还给它)。
         /// 宽限照算,不停用户的引擎就能验展示面的「歌词引擎未运行」。nil = auto。
         case engineAlive(override: Bool?)
@@ -1804,6 +1823,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "unlocked": self = .debug(.screenLock(locked: false))
             default: return nil
             }
+        case ("debug", "/notch-lock-screen"):
+            let states: [String: LockOverride] = ["locked": .locked, "unlocked": .unlocked, "auto": .system]
+            let sessions: [String: LockOverride] = ["locked": .locked, "unlocked": .unlocked, "real": .system]
+            let state = value("state").map { states[$0.lowercased()] }
+            let session = value("session").map { sessions[$0.lowercased()] }
+            // 带了却认不出的不认,两项都没带也不认。
+            guard state != .some(nil), session != .some(nil), state != nil || session != nil else { return nil }
+            self = .debug(.notchLockScreen(state: state ?? nil, session: session ?? nil))
         case ("debug", "/engine-alive"):
             switch value("state")?.lowercased() {
             case "present": self = .debug(.engineAlive(override: true))
@@ -2932,6 +2959,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .screenLock(locked):
                 components.path = "/screen-lock"
                 components.queryItems = [URLQueryItem(name: "state", value: locked ? "locked" : "unlocked")]
+            case let .notchLockScreen(state, session):
+                components.path = "/notch-lock-screen"
+                func item(_ name: String, _ value: LockOverride?, system: String) -> [URLQueryItem] {
+                    value.map { [URLQueryItem(name: name, value: $0.locked.map { $0 ? "locked" : "unlocked" } ?? system)] } ?? []
+                }
+                components.queryItems = item("state", state, system: "auto") + item("session", session, system: "real")
             case let .engineAlive(override):
                 components.path = "/engine-alive"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "present" : "absent" } ?? "auto")]

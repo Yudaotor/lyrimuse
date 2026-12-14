@@ -1023,6 +1023,18 @@ func runDeepLinkTests() {
                     [.debug(.screenLock(locked: true)), .debug(.screenLock(locked: false))], "debug: 验证窗口当作锁屏 / 解锁")
         expectEqual([link("lyrimuse://debug/screen-lock?state=auto"), link("lyrimuse://debug/screen-lock")], [nil, nil],
                     "debug: 锁屏模拟认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/notch-lock-screen?state=locked&session=Locked"),
+                     link("lyrimuse://debug/notch-lock-screen?session=unlocked"),
+                     link("lyrimuse://debug/notch-lock-screen?state=AUTO&session=real"),
+                     link("lyrimuse://debug/notch-lock-screen?state=unlocked")],
+                    [.debug(.notchLockScreen(state: .locked, session: .locked)), .debug(.notchLockScreen(state: nil, session: .unlocked)),
+                     .debug(.notchLockScreen(state: .system, session: .system)), .debug(.notchLockScreen(state: .unlocked, session: nil))],
+                    "debug: 灵动岛锁屏那份当作锁屏 / 解锁、会话读数换掉、交还,没带的那项不动")
+        expectEqual([link("lyrimuse://debug/notch-lock-screen"), link("lyrimuse://debug/notch-lock-screen?state=real"),
+                     link("lyrimuse://debug/notch-lock-screen?session=auto"), link("lyrimuse://debug/notch-lock-screen?state=locked&session=maybe")],
+                    [nil, nil, nil, nil], "debug: 灵动岛锁屏模拟一项都没带、取值认不出(state 交还写 auto、session 交还写 real)都不认")
+        let presenterSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/UI/NotchLockScreenPresenter.swift"), encoding: .utf8)) ?? ""
         let debugLinks = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(debugLinks, "WindowSurfaceState.setDebugScreenLocked(locked)")
@@ -1031,6 +1043,14 @@ func runDeepLinkTests() {
                                  "if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }")
                     && sourceHas(debugLinks, "\"previews\": LyricsPreviewDebugState.snapshot,"), true,
                     "debug: 锁屏模拟走 WindowSurfaceState、restore 解掉;debug/state 带各份预览的当前句和跟随(11 章决策 188)")
+        expectEqual(sourceHas(debugLinks, "case let .notchLockScreen(state, session):\n NotchLockScreenPresenter.setDebug(state: state, session: session)")
+                    && sourceHas(sourceBody("private static func restore()", in: debugLinks),
+                                 "if NotchLockScreenPresenter.hasDebugOverride { NotchLockScreenPresenter.setDebug(state: .system, session: .system) }")
+                    && sourceHas(debugLinks, "\"notchLockScreen\": NotchLockScreenPresenter.debugState,")
+                    && sourceHas(presenterSource, "static var hasDebugOverride: Bool { debugLocked != nil || debugSession != nil }")
+                    && sourceHas(sourceBody("static var debugState: [String: Any] {", in: presenterSource),
+                                 "[\"presenting\": isPresenting, \"shownScreenID\": shownScreenID ?? NSNull(), \"unlockPolling\": unlockPoll != nil,\n \"readInFlight\": sessionReads.isInFlight,"),
+                    true, "debug: 灵动岛锁屏模拟交给 presenter、restore 交还;debug/state 带 notchLockScreen(露没露、轮询、后台读在不在飞)")
         expectEqual(link("lyrimuse://debug/manager-instrumental?key=a%7Cb%7Cc&on=1"), .debug(.managerInstrumental(key: "a|b|c", on: true)),
                     "debug: 歌词管理把一条标成纯音乐")
         expectEqual(link("lyrimuse://debug/manager-instrumental?on=1") == nil && link("lyrimuse://debug/manager-instrumental?key=a%7Cb%7Cc") == nil,
@@ -2173,6 +2193,8 @@ func runDeepLinkTests() {
             .debug(.seasonalFestival(override: .festival(.valentine))), .debug(.seasonalFestival(override: .festival(.halloween))),
             .debug(.seasonalFestival(override: .festival(.aprilFools))),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
+            .debug(.notchLockScreen(state: .locked, session: .locked)), .debug(.notchLockScreen(state: nil, session: .unlocked)),
+            .debug(.notchLockScreen(state: .system, session: .system)), .debug(.notchLockScreen(state: .unlocked, session: nil)),
             .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)),
             .debug(.discordDesktop(as: .notInstalled, delayMs: 3000, presence: true)), .debug(.discordDesktop(as: .notRunning)),
             .debug(.discordDesktop(as: nil, presence: false)), .debug(.discordDesktop(as: nil)),

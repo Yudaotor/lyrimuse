@@ -4539,11 +4539,25 @@ func runNotchTests() {
                         && initBody.contains("if presentsOnLockScreen {")
                         && sourceHas(initBody, "isVisible = false\n panel.ignoresMouseEvents = true\n }"), true,
                     "锁屏显示: 锁屏那份先藏着(挪进锁屏那层之前不露面)、不接鼠标")
-        expectEqual(sourceHas(presenter, "let instance = NotchLyricsWindowController(pinnedScreenID: screenID, presentsOnLockScreen: true)\n guard let window = instance.window, LockScreenSpace.adopt(window) else {")
-                        && presenter.components(separatedBy: ".teardown()").count - 1 == 1
-                        && sourceHas(presenter, "instances[screenID] = instance"), true,
-                    "锁屏显示: 挪进锁屏那层的窗口留着不销毁,只有没挪进去的才拆")
-        expectEqual(sourceHas(presenter, "instances[shownScreenID]?.syncStateFromSettings(notchEnabled: false)")
+        let adoptBody = sourceBody("private static func instance(for screenID: String) -> NotchLyricsWindowController? {", in: presenter)
+        let debugBody = sourceBody("private static func debugInstance(for screenID: String) -> NotchLyricsWindowController? {", in: presenter)
+        let dropBody = sourceBody("private static func dropDebugInstance() {", in: presenter)
+        func teardowns(_ text: String) -> Int { text.components(separatedBy: ".teardown()").count - 1 }
+        expectEqual(sourceHas(adoptBody, "let instance = NotchLyricsWindowController(pinnedScreenID: screenID, presentsOnLockScreen: true)\n guard let window = instance.window, LockScreenSpace.adopt(window) else {")
+                        && teardowns(adoptBody) == 1
+                        && teardowns(presenter) == teardowns(adoptBody) + teardowns(debugBody) + teardowns(dropBody)
+                        && !presenter.contains("instances[screenID]?.teardown()")
+                        && sourceHas(adoptBody, "instances[screenID] = instance"), true,
+                    "锁屏显示: 挪进锁屏那层的窗口留着不销毁,只有没挪进去的才拆(另外只拆模拟用的那份)")
+        expectEqual(!debugBody.contains("LockScreenSpace.adopt") && !debugBody.contains("instances[")
+                        && sourceHas(debugBody, "WindowActivation.hideOwned(window)\n debugInstance = (screenID, instance)")
+                        && sourceHas(presenter, "let instance = debugLocked != nil ? debugInstance(for: wanted) : instance(for: wanted)")
+                        && sourceHas(sourceBody("static func setDebug(", in: presenter), "if debugLocked == nil { dropDebugInstance() }")
+                        && sourceHas(dropBody, "WindowActivation.releaseOwned(window)"), true,
+                    "锁屏显示: debug/notch-lock-screen 露的那份不挪进锁屏那层(没锁时那层盖在最上面)、上屏前压到墙纸后面,交还时拆掉")
+        expectEqual(sourceHas(presenter, "shownInstance(shownScreenID)?.syncStateFromSettings(notchEnabled: false)")
+                        && sourceHas(sourceBody("private static func shownInstance(", in: presenter),
+                                     "debugLocked != nil ? debugInstance?.controller : instances[screenID]")
                         && sourceHas(presenter, "instance.syncStateFromSettings(notchEnabled: true)")
                         && !presenter.contains("NotchLyricsWindowController.shared"), true,
                     "锁屏显示: 显隐经 syncStateFromSettings 定,不碰灵动岛 .shared")
@@ -4569,7 +4583,7 @@ func runNotchTests() {
                         && sourceHas(presenter, "private static let sessionReads = SingleFlightBackgroundRead<Bool>()")
                         && sourceHas(poll, "Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in\n MainActor.assumeIsolated { pollSession() }\n }")
                         && sourceHas(pollSession, "sessionReads.start(priority: .userInitiated, read: { MainThreadThrottle.screenIsLocked() }) { sessionLocked in")
-                        && sourceHas(pollSession, "guard unlockPoll != nil, unlockWatch.observe(sessionLocked: sessionLocked) else { return }\n log.notice(\"session unlocked before the unlock notification\")\n setLocked(false)"), true,
+                        && sourceHas(pollSession, "guard unlockPoll != nil, unlockWatch.observe(sessionLocked: debugSession ?? sessionLocked) else { return }\n log.notice(\"session unlocked before the unlock notification\")\n if debugLocked != nil { setDebug(state: .unlocked, session: nil) } else { setLocked(false) }"), true,
                     "锁屏显示: 解锁兜底轮询照旧 0.5 秒一拍,会话锁没锁在后台问(单飞:上一拍没回来不叠),回主线程交给 unlockWatch")
         expectEqual(sourceHas(poll, "unlockPoll?.invalidate()\n unlockPoll = nil\n sessionReads.invalidate()\n return"), true,
                     "锁屏显示: 轮询停下时作废还在飞的那次,旧的一拍回来不会在下一轮锁屏里误判解锁")
