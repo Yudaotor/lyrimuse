@@ -99,16 +99,24 @@ func TestDropHokkienRomaAndHelperGate(t *testing.T) {
 func TestMigrateHokkienSongLanguage(t *testing.T) {
 	hok := lrcOf(mandarinFill, "你袂记得阮", "阮毋是你的人")
 	withEnrichCache(t, map[string]enrichEntry{
-		"a|台语|":   {Lyrics: bt(hok), LyricsRoma: bt("[00:01.00]wo zai cheng shi de ye li man man zou zhe xiang qi ni")},
-		"b|手改台语|": {Lyrics: bt(hok), LyricsRoma: bt("[00:01.00]mine"), ManualLyrics: true},
-		"c|粤语|":   {Lyrics: bt(hok), LyricsRoma: bt("[00:01.00]jyut6"), SongLanguage: songLanguageCantonese},
-		"d|普通话|":  {Lyrics: bt(lrcOf(mandarinFill)), LyricsRoma: bt("[00:01.00]wo"), SongLanguage: songLanguageMandarin},
+		"a|台语|":      {Lyrics: bt(hok), LyricsRoma: bt("[00:01.00]wo zai cheng shi de ye li man man zou zhe xiang qi ni")},
+		"b|手改台语|":    {Lyrics: bt(hok), LyricsRoma: bt("[00:01.00]mine"), ManualLyrics: true},
+		"c|粤语|":      {Lyrics: bt(hok), LyricsRoma: bt("[00:01.00]jyut6"), SongLanguage: songLanguageCantonese},
+		"d|普通话|":     {Lyrics: bt(lrcOf(mandarinFill)), LyricsRoma: bt("[00:01.00]wo"), SongLanguage: songLanguageMandarin},
+		"e|已标台语|":    {Lyrics: bt(hok), SongLanguage: songLanguageHokkien},
+		"f|已标台语有读音|": {Lyrics: bt(hok), LyricsRoma: bt(hokTestQQRoma), SongLanguage: songLanguageHokkien},
 	})
 	migrateHokkienSongLanguage()
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if e := enrichCache["a|台语|"]; e.SongLanguage != songLanguageHokkien || !e.LyricsRoma.IsZero() {
-		t.Errorf("台语条目: %+v", e)
+	if e := enrichCache["a|台语|"]; e.SongLanguage != songLanguageHokkien || !e.LyricsRoma.EqualString(tailoLRC(hok)) {
+		t.Errorf("台语条目:普通话拼音换成台罗: %+v", e)
+	}
+	if e := enrichCache["e|已标台语|"]; !e.LyricsRoma.EqualString(tailoLRC(hok)) {
+		t.Errorf("已标台语、没有读音的条目补台罗: %+v", e)
+	}
+	if e := enrichCache["f|已标台语有读音|"]; !e.LyricsRoma.EqualString(hokTestQQRoma) {
+		t.Errorf("已有读音的台语条目不动: %+v", e)
 	}
 	if e := enrichCache["b|手改台语|"]; e.SongLanguage != songLanguageHokkien || e.LyricsRoma.IsZero() {
 		t.Errorf("手改过的只补语种、不清罗马音: %+v", e)

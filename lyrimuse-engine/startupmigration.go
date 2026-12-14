@@ -92,10 +92,10 @@ const (
 	// v2:网易云取词在源头补上归并(netease.go),之前存下的网易云原生逐字里的空白词条重扫一遍,见 09 章决策 303。
 	migrationYRCWhitespace        = "yrc_whitespace"
 	migrationYRCWhitespaceVersion = 2
-	// migrationHokkienSongLanguage:存量台语歌补记 SongLanguage、清掉普通话拼音(hokkien.go)。
-	// 改了 lyricsLookHokkien 的判据就 +1。v3:特征字加简体「伫」。
+	// migrationHokkienSongLanguage:存量台语歌补记 SongLanguage、清掉普通话拼音、没有读音的标上台罗(hokkien.go)。
+	// 改了 lyricsLookHokkien 的判据就 +1。
 	migrationHokkienSongLanguage        = "hokkien_song_language"
-	migrationHokkienSongLanguageVersion = 3
+	migrationHokkienSongLanguageVersion = 4
 	// migrationCantoneseSongLanguage:存量里歌词是粤语口语、或者读音是粤拼的歌补记 SongLanguage、换成粤拼(cantoneselyrics.go)。
 	// 改了 lyricsLookCantonese / romaLooksJyutping 的判据就 +1。
 	migrationCantoneseSongLanguage        = "cantonese_song_language"

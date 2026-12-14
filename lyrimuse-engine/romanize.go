@@ -199,7 +199,7 @@ func hasHelperRomaHan(lyrics string) bool {
 
 // maybeGenerateRoma 是罗马音兜底的**唯一入口**,顺序固定:
 //
-//	① 粤拼(纯查表,本进程算得出,只认粤语);
+//	① 粤拼、台罗(纯查表,本进程算得出,只认粤语、台语,maybeGenerateLookupRoma);
 //	② helper(日/韩/中和 worldroma.go 那几种文字,要 Apple 系统能力)。
 //
 // 顺序不能反。粤拼带数字声调、是专门为粤语做的词典查表,质量高于 helper 那条通用
@@ -210,8 +210,14 @@ func hasHelperRomaHan(lyrics string) bool {
 // 升级重试 / 重评分改动条目时持着锁,走 generatedRomaFor(锁外先算)+ applyPregeneratedRoma(锁里填)。
 // 别在各处单独调①,第二步会被静默漏掉。
 func (e *enrichEntry) maybeGenerateRoma() {
-	e.maybeGenerateJyutpingRoma()
+	e.maybeGenerateLookupRoma()
 	e.maybeGenerateHelperRoma()
+}
+
+// maybeGenerateLookupRoma:纯查表的两种读音,粤语歌的粤拼、台语歌的台罗。持锁调也便宜。
+func (e *enrichEntry) maybeGenerateLookupRoma() {
+	e.maybeGenerateJyutpingRoma()
+	e.maybeGenerateTailoRoma()
 }
 
 // generatedRomaFor 按 maybeGenerateRoma 的规则给这份正文算一份罗马音(sourceRoma 非空就原样返回)。kanaDonor 是条目
@@ -223,7 +229,7 @@ func generatedRomaFor(lyrics, sourceRoma, songLanguage, kanaDonor string) string
 }
 
 // applyPregeneratedRoma 把锁外用 generatedRomaFor 算好的罗马音填进来(本字段为空时才填)。prepared 为空
-// (锁外判断这一轮不会换正文、没算)就只补粤拼:纯查表,持锁也便宜;helper 那一步留给下一次解析。
+// (锁外判断这一轮不会换正文、没算)就只补粤拼、台罗:纯查表,持锁也便宜;helper 那一步留给下一次解析。
 func (e *enrichEntry) applyPregeneratedRoma(prepared string) {
 	if !e.LyricsRoma.IsZero() {
 		return
@@ -232,5 +238,5 @@ func (e *enrichEntry) applyPregeneratedRoma(prepared string) {
 		e.LyricsRoma = bt(prepared)
 		return
 	}
-	e.maybeGenerateJyutpingRoma()
+	e.maybeGenerateLookupRoma()
 }

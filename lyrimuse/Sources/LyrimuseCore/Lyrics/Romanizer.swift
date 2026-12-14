@@ -1767,7 +1767,7 @@ public struct RomanizationScripts: OptionSet, Sendable, Codable {
     public static let telugu = RomanizationScripts(rawValue: 1 << 20)
     public static let kannada = RomanizationScripts(rawValue: 1 << 21)
     public static let malayalam = RomanizationScripts(rawValue: 1 << 22)
-    /// 台语(闽南语)歌的汉字行:只显示歌词源自带的台语读音,不现算(10 章决策 24)。
+    /// 台语(闽南语)歌的汉字行:显示条目里的台语读音(歌词源自带的,没有时引擎标的台罗),客户端不现算(10 章决策 24)。
     public static let hokkien = RomanizationScripts(rawValue: 1 << 23)
 
     /// 用西里尔字母写的那几种语言。

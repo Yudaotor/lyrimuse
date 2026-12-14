@@ -1,0 +1,22 @@
+# 台语词 / 单字 → 台罗,手工维护,盖过 TailoWords.txt 的同一条。只收歌词里常见、词典单字条取了文读或写错的:
+# 单字条取的是文读(落 lo̍k、雨 ú、開 khai),歌词里几乎都读白话音,词典没收的词照样退回这里的单字读音。
+# 跟 Lyrimuse 本身同一许可(GPL-3.0),不是生成产物。
+落	lo̍h
+雨	hōo
+開	khui
+唱	tshiùnn
+過	kuè
+前	tsîng
+星	tshinn
+轉	tńg
+家	ke
+下	ē
+土	thôo
+空	khang
+攏	lóng
+沒	bô
+才	tsiah
+獨	to̍k
+徘徊	pâi-huê
+毋敢	m̄-kánn
+打拚	phah-piànn

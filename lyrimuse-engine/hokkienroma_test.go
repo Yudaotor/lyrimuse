@@ -137,6 +137,12 @@ func TestGainHokkienRoma(t *testing.T) {
 	if !e.LyricsRoma.EqualString(hokTestTailo) {
 		t.Fatalf("台语歌没有读音时该借上: %q", e.LyricsRoma.String())
 	}
+	e = enrichEntry{Lyrics: bt(hokTestLyrics), SongLanguage: songLanguageHokkien}
+	e.maybeGenerateTailoRoma()
+	e.gainHokkienRoma(scored)
+	if !e.LyricsRoma.EqualString(hokTestTailo) {
+		t.Fatalf("引擎标的台罗该换成歌词源的读音: %q", e.LyricsRoma.String())
+	}
 	for name, e := range map[string]enrichEntry{
 		"普通话歌":  {Lyrics: bt(hokTestLyrics), SongLanguage: songLanguageMandarin},
 		"已有读音":  {Lyrics: bt(hokTestLyrics), SongLanguage: songLanguageHokkien, LyricsRoma: bt(hokTestQQRoma)},
@@ -163,6 +169,10 @@ func TestWithCandidateSongLanguage(t *testing.T) {
 	}
 	if out[1].SongLanguage != songLanguageHokkien || out[1].LyricsRoma != "" {
 		t.Errorf("台语候选的普通话拼音该清掉: %+v", out[1])
+	}
+	if out[0].LyricsRomaGenerated != "" || out[1].LyricsRomaGenerated != tailoLRC(hokTestLyrics) || out[2].LyricsRomaGenerated != "" {
+		t.Errorf("只有留不下读音的台语候选带引擎标的台罗: %q / %q / %q",
+			out[0].LyricsRomaGenerated, out[1].LyricsRomaGenerated, out[2].LyricsRomaGenerated)
 	}
 	if out[2].SongLanguage != songLanguageMandarin || out[2].LyricsRoma != in[2].LyricsRoma {
 		t.Errorf("普通话候选只标语种: %+v", out[2])
@@ -212,6 +222,11 @@ func TestNeedsHokkienRomaBackfill(t *testing.T) {
 	base := enrichEntry{Lyrics: bt(hokTestLyrics), SongLanguage: songLanguageHokkien}
 	if !needsHokkienRomaBackfill(base) {
 		t.Error("没有读音的台语歌该补问")
+	}
+	generated := base
+	generated.maybeGenerateTailoRoma()
+	if generated.LyricsRoma.IsZero() || !needsHokkienRomaBackfill(generated) {
+		t.Error("只有引擎标的台罗的台语歌也该补问")
 	}
 	for name, e := range map[string]enrichEntry{
 		"有读音":   {Lyrics: base.Lyrics, SongLanguage: songLanguageHokkien, LyricsRoma: bt(hokTestTailo)},
@@ -267,6 +282,34 @@ func TestBackfillHokkienRoma(t *testing.T) {
 	}
 	if enrichInflight[hokBackfillKey] {
 		t.Error("补完要清掉 inflight")
+	}
+}
+
+// 条目里只有引擎标的台罗:借到歌词源的读音就换掉它;补问期间读音被别处换过就不写。
+func TestBackfillHokkienRomaReplacesGenerated(t *testing.T) {
+	e := enrichEntry{Lyrics: bt(hokTestLyrics), SongLanguage: songLanguageHokkien}
+	e.maybeGenerateTailoRoma()
+	withHokkienBackfillFake(t, func(context.Context) []scoredLyricCandidateResult {
+		return []scoredLyricCandidateResult{{Source: "qq", Score: 1000, Lyrics: hokTestLyrics, LyricsRoma: hokTestQQRoma}}
+	})
+	withEnrichCache(t, map[string]enrichEntry{hokBackfillKey: e})
+	backfillHokkienRoma(context.Background(), hokBackfillKey, "某歌手", "思念", "", 200)
+	if got := enrichCache[hokBackfillKey]; !got.LyricsRoma.EqualString(hokkienSourceRoma(hokTestLyrics, hokTestQQRoma)) {
+		t.Errorf("引擎标的台罗该换成借来的读音: %q", got.LyricsRoma.String())
+	}
+
+	withHokkienBackfillFake(t, func(context.Context) []scoredLyricCandidateResult {
+		enrichMu.Lock()
+		cur := enrichCache[hokBackfillKey]
+		cur.LyricsRoma = bt(hokTestTailo)
+		enrichCache[hokBackfillKey] = cur
+		enrichMu.Unlock()
+		return []scoredLyricCandidateResult{{Source: "qq", Score: 1000, Lyrics: hokTestLyrics, LyricsRoma: hokTestQQRoma}}
+	})
+	withEnrichCache(t, map[string]enrichEntry{hokBackfillKey: e})
+	backfillHokkienRoma(context.Background(), hokBackfillKey, "某歌手", "思念", "", 200)
+	if got := enrichCache[hokBackfillKey]; !got.LyricsRoma.EqualString(hokTestTailo) {
+		t.Errorf("补问期间读音换过了不该写: %q", got.LyricsRoma.String())
 	}
 }
 

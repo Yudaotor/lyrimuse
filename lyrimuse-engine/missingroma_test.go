@@ -29,13 +29,14 @@ func withMissingRomaFixture(t *testing.T, entries map[string]enrichEntry, gen fu
 	missingRomaGenerator = gen
 }
 
-// 该有读音的空条目补上(韩文、粤语);纯英文不问;已有读音、手改过、标了纯音乐的不动。
+// 该有读音的空条目补上(韩文、粤语、台语);纯英文不问;已有读音、手改过、标了纯音乐的不动。
 func TestBackfillMissingRomaFillsOnlyEligible(t *testing.T) {
-	const korean, cantonese, english, hasRoma, manual, instrumental = "A|ko|X", "A|yue|X", "A|en|X", "A|roma|X", "A|manual|X", "A|inst|X"
+	const korean, cantonese, hokkien, english, hasRoma, manual, instrumental = "A|ko|X", "A|yue|X", "A|nan|X", "A|en|X", "A|roma|X", "A|manual|X", "A|inst|X"
 	asked := map[string]string{}
 	withMissingRomaFixture(t, map[string]enrichEntry{
 		korean:       {Lyrics: bt("[00:01.00]사랑해요"), LyricsKana: "[kana:1あ]"},
 		cantonese:    {Lyrics: bt("[00:01.00]我愛你"), SongLanguage: songLanguageCantonese},
+		hokkien:      {Lyrics: bt("[00:01.00]阮愛你"), SongLanguage: songLanguageHokkien},
 		english:      {Lyrics: bt("[00:01.00]hello world")},
 		hasRoma:      {Lyrics: bt("[00:01.00]君の名は"), LyricsRoma: bt("[00:01.00]kimi no na wa")},
 		manual:       {Lyrics: bt("[00:01.00]我爱你"), ManualLyrics: true},
@@ -44,13 +45,13 @@ func TestBackfillMissingRomaFillsOnlyEligible(t *testing.T) {
 		asked[lyrics] = lang + "|" + kana
 		return "[00:01.00]roma", nil
 	})
-	if n := backfillMissingRoma(context.Background()); n != 2 {
-		t.Fatalf("应补 2 条(韩文、粤语),实补 %d", n)
+	if n := backfillMissingRoma(context.Background()); n != 3 {
+		t.Fatalf("应补 3 条(韩文、粤语、台语),实补 %d", n)
 	}
-	if len(asked) != 2 || asked["[00:01.00]사랑해요"] != "|[kana:1あ]" || asked["[00:01.00]我愛你"] != songLanguageCantonese+"|" {
-		t.Errorf("只该问韩文、粤语两条,带上语种和借来的假名,实问 %v", asked)
+	if len(asked) != 3 || asked["[00:01.00]사랑해요"] != "|[kana:1あ]" || asked["[00:01.00]我愛你"] != songLanguageCantonese+"|" || asked["[00:01.00]阮愛你"] != songLanguageHokkien+"|" {
+		t.Errorf("只该问韩文、粤语、台语三条,带上语种和借来的假名,实问 %v", asked)
 	}
-	for _, k := range []string{korean, cantonese} {
+	for _, k := range []string{korean, cantonese, hokkien} {
 		if got := enrichCache[k].LyricsRoma; !got.EqualString("[00:01.00]roma") {
 			t.Errorf("%s 应补上读音,实得 %q", k, got)
 		}

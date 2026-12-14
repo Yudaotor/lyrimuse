@@ -106,8 +106,9 @@ func (e *enrichEntry) dropHokkienRoma() {
 	}
 }
 
-// migrateHokkienSongLanguage:存量条目补记台语、清掉普通话拼音。运行期在源头已经这样做
-// (entrySongLanguage / dropHokkienRoma / shouldGenerateHelperRoma),所以是一次性的,挂水位闸。
+// migrateHokkienSongLanguage:存量条目补记台语、清掉普通话拼音,没有读音的台语歌标上台罗(maybeGenerateTailoRoma)。
+// 运行期在源头已经这样做(entrySongLanguage / dropHokkienRoma / shouldGenerateHelperRoma / maybeGenerateLookupRoma),
+// 所以是一次性的,挂水位闸。
 // 位置(main.go):import 与 export 之间 —— 清掉的罗马音由 exportLyricsFiles 同步成删掉对应的 .roma.lrc。
 func migrateHokkienSongLanguage() {
 	scope := migrationScopeOf(migrationHokkienSongLanguage, migrationHokkienSongLanguageVersion)
@@ -115,27 +116,42 @@ func migrateHokkienSongLanguage() {
 		return
 	}
 	enrichMu.Lock()
-	marked, cleared := 0, 0
+	marked, cleared, generated := 0, 0, 0
 	for k, e := range scope.entries() {
-		if e.Lyrics.IsZero() || e.SongLanguage == songLanguageCantonese || e.SongLanguage == songLanguageHokkien ||
-			!lyricsLookHokkien(e.Lyrics.String()) {
+		if e.Lyrics.IsZero() || e.SongLanguage == songLanguageCantonese {
 			continue
 		}
-		e.SongLanguage = songLanguageHokkien
-		before := e.LyricsRoma
-		e.dropHokkienRoma()
-		if !e.LyricsRoma.Equal(before) {
-			cleared++
+		changed := false
+		if e.SongLanguage != songLanguageHokkien {
+			if !lyricsLookHokkien(e.Lyrics.String()) {
+				continue
+			}
+			e.SongLanguage = songLanguageHokkien
+			before := e.LyricsRoma
+			e.dropHokkienRoma()
+			if !e.LyricsRoma.Equal(before) {
+				cleared++
+			}
+			marked++
+			changed = true
 		}
-		enrichCache[k] = e
-		marked++
+		if e.LyricsRoma.IsZero() {
+			e.maybeGenerateTailoRoma()
+			if !e.LyricsRoma.IsZero() {
+				generated++
+				changed = true
+			}
+		}
+		if changed {
+			enrichCache[k] = e
+		}
 	}
-	if marked > 0 {
+	if marked+generated > 0 {
 		enrichDirty = true // 同 migrateQRCLeftoverTokens:不置脏 saveEnrichCache 不写盘
 	}
 	enrichMu.Unlock()
-	if marked > 0 {
-		log.Printf("hokkien song language: marked %d entries, cleared romanization on %d", marked, cleared)
+	if marked+generated > 0 {
+		log.Printf("hokkien song language: marked %d entries, cleared romanization on %d, generated Tai-lo on %d", marked, cleared, generated)
 		saveEnrichCache()
 	}
 	markMigrationDone(migrationHokkienSongLanguage, migrationHokkienSongLanguageVersion)

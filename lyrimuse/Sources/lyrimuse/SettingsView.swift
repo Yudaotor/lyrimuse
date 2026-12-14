@@ -2260,9 +2260,8 @@ private struct LyricsSettingsTab: View {
                             help: L10n.t("拼音，如 你好 → nǐ hǎo"), example: "你好 → nǐ hǎo"),
             ReadingLanguage(title: L10n.t("粤语"), option: .cantonese,
                             help: L10n.t("粤拼（Jyutping），如 你好 → nei5 hou2"), example: "你好 → nei5 hou2"),
-            // 台语读音只用歌词源自带的,不现算(见 10 章决策 24、82)。
             ReadingLanguage(title: L10n.t("台语"), option: .hokkien,
-                            help: L10n.t("只显示歌词源自带的读音，如 阮 → gún"), example: "阮 → gún"),
+                            help: L10n.t("台罗（Tâi-lô），如 阮 → guán"), example: "阮 → guán"),
         ]
     }
 

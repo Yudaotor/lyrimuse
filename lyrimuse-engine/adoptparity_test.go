@@ -54,7 +54,7 @@ func TestApplySaveEditAdoptCarriesCandidateExtras(t *testing.T) {
 	}
 }
 
-// 采纳候选时罗马音过一遍自动选中时的规则:粤语歌的普通话拼音清掉、补上粤拼,台语歌的罗马音清掉。
+// 采纳候选时罗马音过一遍自动选中时的规则:粤语歌的普通话拼音清掉、补上粤拼,台语歌的换成台罗。
 // 手改保存不动罗马音。
 func TestApplySaveEditAdoptRomaRules(t *testing.T) {
 	pinyin := "[00:01.00]wo ai ni zhong guo shi jie"
@@ -68,8 +68,8 @@ func TestApplySaveEditAdoptRomaRules(t *testing.T) {
 	if e := adopt(songLanguageCantonese, pinyin); e.LyricsRoma.IsZero() || e.LyricsRoma.EqualString(pinyin) {
 		t.Errorf("粤语歌:普通话拼音该换成粤拼: %q", e.LyricsRoma)
 	}
-	if e := adopt(songLanguageHokkien, pinyin); !e.LyricsRoma.IsZero() {
-		t.Errorf("台语歌:罗马音该清掉: %q", e.LyricsRoma)
+	if e := adopt(songLanguageHokkien, pinyin); !e.LyricsRoma.EqualString("[00:01.00]guá ài lí") {
+		t.Errorf("台语歌:普通话拼音该换成台罗: %q", e.LyricsRoma)
 	}
 	if e := adopt(songLanguageMandarin, pinyin); !e.LyricsRoma.EqualString(pinyin) {
 		t.Errorf("国语歌:罗马音照留: %q", e.LyricsRoma)

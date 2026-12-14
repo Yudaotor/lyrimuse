@@ -1978,7 +1978,7 @@ public final class LyricsSyncEngine {
                 adoptLengthRatio: 1...1)
             // 源自带的罗马音给到的行不够多(romaSourceMinCoverage)时整首不用它、全部现算:缺的行不补是为了不混两种写法(见
             // romanizationText),可缺得多了整段副歌都没有读音,还不如统一换成现算的那份(10 章决策 41)。
-            // 台语歌不现算(songIsHokkien),照旧。粤语歌也不清:客户端没有粤拼,清掉之后现算出来的是普通话拼音。
+            // 台语歌、粤语歌不清:客户端没有台罗和粤拼,清掉之后现算出来的是普通话拼音。
             if !songIsHokkien, !songIsCantonese, !romaLines.isEmpty {
                 let displayTexts = usingWords
                     ? wordLines.map { ($0.timeMs, $0.words.map(\.text).joined()) }
@@ -2079,9 +2079,9 @@ public final class LyricsSyncEngine {
     private var songScript: LyricScript = .other
     /// 判 `songScript` 用的那份正文(去掉了署名行)。
     private var songTextSample = ""
-    /// 台语(闽南语)歌:汉字行只显示歌词源自带的台语读音,开关是 `.hokkien`;不现算。汉字罗马音只有普通话拼音和粤拼两套,
-    /// 按普通话读台语是错的读音(「袂」台语读 bē,拼音是 mèi);台罗要带文白异读的台语词典,没有接。引擎那边同样不生成、
-    /// 普通话拼音不留(见 lyrimuse-engine/hokkien.go、hokkienroma.go)。日文 / 韩文行照常。
+    /// 台语(闽南语)歌:汉字行只显示条目里的台语读音(歌词源自带的,没有时引擎按词典标的台罗),开关是 `.hokkien`;
+    /// 客户端不现算:这边的汉字罗马音只有普通话拼音和粤拼,按普通话读台语是错的读音(「袂」台语读 bē,拼音是 mèi)。
+    /// 引擎那边普通话拼音不留(见 lyrimuse-engine/hokkien.go、hokkienroma.go、tailo.go)。日文 / 韩文行照常。
     private var songIsHokkien = false
     private var romanizationScripts: RomanizationScripts = .default
     private var japaneseReading: JapaneseReadingStyle = .romaji

@@ -995,8 +995,6 @@ struct LyricsManagerView: View {
     @State private var romanizationAvailable = false
     /// 灰掉是因为设置里没给这首的语言标读音(缓存里存着读音,或者歌词里有能标读音的字),不是这首本来就标不了。
     @State private var romanizationOffInSettings = false
-    /// 台语歌、设置里开着「台语」,但歌词源没给读音(台语读音不现算)。
-    @State private var romanizationHokkienSourceOnly = false
     /// 只有纯文本兜底的那首,右边显示的就是它。
     @State private var plainLyricsText = ""
     /// 编辑里有没保存的改动时,点到的那一批先记在这里,等用户在提示里选了再换。
@@ -4224,7 +4222,7 @@ struct LyricsManagerView: View {
         case .translation: return L10n.t("这首歌曲无译文")
         case .romanization:
             if romanizationOffInSettings { return L10n.t("这首歌曲的语言未在设置的「标注读音的语言」中开启") }
-            return romanizationHokkienSourceOnly ? L10n.t("台语歌曲只显示歌词源自带的读音") : L10n.t("这首歌曲无读音")
+            return L10n.t("这首歌曲无读音")
         }
     }
 
@@ -4261,10 +4259,7 @@ struct LyricsManagerView: View {
                                      title: summary.title, artist: summary.artist)
             : []
         romanizationAvailable = romanizedRows.contains { !($0.romanization ?? "").isEmpty }
-        // 台语歌开着「台语」还没有读音:源没给,不是设置没开(台语读音不现算)。
-        let hokkienSourceOnly = language == .hokkien && scripts.contains(.hokkien)
-        romanizationHokkienSourceOnly = !romanizationAvailable && hokkienSourceOnly
-        romanizationOffInSettings = !romanizationAvailable && !hokkienSourceOnly && (summary.hasRomanization
+        romanizationOffInSettings = !romanizationAvailable && (summary.hasRomanization
             || LyricsPreviewText.mayHaveRomanization(lyrics, scripts: .default, songLanguage: language))
     }
 

@@ -377,6 +377,8 @@ final class LyricsSearchService {
         let lyrics: String
         let lyricsTr: String
         let lyricsRoma: String
+        /// 台语候选没有歌词源的读音时引擎标的台罗(`lyrics_roma_generated`),只给预览;「自带读音」不算它,采纳时引擎自己再标。
+        var lyricsRomaGenerated = ""
         let lyricsYRC: String
         /// 背景人声轨(引擎的 lyrics_bg)与译文语言(lyrics_tr_lang)。不展示,
         /// 采纳时原样交给 saveEdit,条目跟自动选中这条候选时写的一样。
@@ -826,6 +828,7 @@ private struct RawCandidate: Decodable {
     let lyrics: String
     let lyricsTr: String?
     let lyricsRoma: String?
+    let lyricsRomaGenerated: String?
     let lyricsYRC: String?
     let lyricsBG: String?
     let lyricsTrLang: String?
@@ -856,6 +859,7 @@ private struct RawCandidate: Decodable {
         case sourceURL = "source_url"
         case lyricsTr = "lyrics_tr"
         case lyricsRoma = "lyrics_roma"
+        case lyricsRomaGenerated = "lyrics_roma_generated"
         case lyricsYRC = "lyrics_yrc"
         case lyricsBG = "lyrics_bg"
         case lyricsTrLang = "lyrics_tr_lang"
@@ -904,6 +908,7 @@ private extension LyricsSearchService.Candidate {
         sourceURL = raw.sourceURL ?? ""
         onDevice = raw.onDevice ?? false
         songLanguage = PreviewSongLanguage(engineCode: raw.songLanguage ?? "")
+        lyricsRomaGenerated = raw.lyricsRomaGenerated ?? ""
     }
 }
 

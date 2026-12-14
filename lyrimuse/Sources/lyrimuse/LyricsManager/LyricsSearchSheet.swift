@@ -200,8 +200,6 @@ struct LyricsSearchSheet: View {
         let hasRomanization: Bool
         /// 没有读音只是因为设置里没开这种语言(候选自带读音,或者有能标读音的字)。
         let romanizationOffInSettings: Bool
-        /// 台语候选、设置里开着「台语」,但这条没有歌词源给的读音(台语读音不现算)。
-        let romanizationHokkienSourceOnly: Bool
         /// 有没有一行带时间;纯文本候选没有,不画时间列、不标当前句。
         let timed: Bool
         /// 候选自带的 `[offset:]`,算法同 LyricsSyncEngine.load:先看整行歌词,为 0 再看逐字。
@@ -214,8 +212,8 @@ struct LyricsSearchSheet: View {
 
         func rows(_ c: LyricsSearchService.Candidate, scripts: RomanizationScripts,
                   reading: JapaneseReadingStyle) -> PreviewRows {
-            let inputs = [c.lyrics, c.lyricsTr, c.lyricsRoma, c.lyricsYRC, c.title, c.artist, String(scripts.rawValue),
-                          c.lyricsKana, reading.rawValue, "\(c.songLanguage)"]
+            let inputs = [c.lyrics, c.lyricsTr, c.lyricsRoma, c.lyricsRomaGenerated, c.lyricsYRC, c.title, c.artist,
+                          String(scripts.rawValue), c.lyricsKana, reading.rawValue, "\(c.songLanguage)"]
             if let cached, inputs == self.inputs { return cached }
             // 当前句逐字染色的字取自这条候选自己的逐字轨(见 11 章决策 101)。
             func withKaraoke(_ rows: [LyricsPreviewRow]) -> [LyricsPreviewRow] {
@@ -223,24 +221,24 @@ struct LyricsSearchSheet: View {
             }
             let plain = withKaraoke(
                 LyricsPreviewText.rows(lyrics: c.lyrics, translation: c.lyricsTr, title: c.title, artist: c.artist))
-            let mayRomanize = c.hasRomanization
+            // 台语候选没有歌词源的读音时用引擎标的台罗,跟采纳后条目里存的一样。
+            let roma = c.lyricsRoma.isEmpty ? c.lyricsRomaGenerated : c.lyricsRoma
+            let mayRomanize = !roma.isEmpty
                 || LyricsPreviewText.mayHaveRomanization(c.lyrics, scripts: scripts, songLanguage: c.songLanguage)
             let romanized = mayRomanize
-                ? withKaraoke(LyricsPreviewText.rows(lyrics: c.lyrics, translation: c.lyricsTr, romanization: c.lyricsRoma,
+                ? withKaraoke(LyricsPreviewText.rows(lyrics: c.lyrics, translation: c.lyricsTr, romanization: roma,
                                                      romanizationScripts: scripts, kanaDonor: c.lyricsKana,
                                                      japaneseReading: reading, songLanguage: c.songLanguage,
                                                      title: c.title, artist: c.artist))
                 : []
             let hasRomanization = romanized.contains { !($0.romanization ?? "").isEmpty }
-            let hokkienSourceOnly = c.songLanguage == .hokkien && scripts.contains(.hokkien)
             let embedded = LRCParser.parseOffsetMs(c.lyrics)
             let rows = PreviewRows(
                 plain: plain, romanized: romanized,
                 hasTranslation: plain.contains { !($0.translation ?? "").isEmpty },
                 hasRomanization: hasRomanization,
-                romanizationOffInSettings: !hasRomanization && !hokkienSourceOnly && (c.hasRomanization
+                romanizationOffInSettings: !hasRomanization && (!roma.isEmpty
                     || LyricsPreviewText.mayHaveRomanization(c.lyrics, scripts: .default, songLanguage: c.songLanguage)),
-                romanizationHokkienSourceOnly: !hasRomanization && hokkienSourceOnly,
                 timed: plain.contains { $0.timeMs != nil },
                 embeddedOffsetMs: embedded != 0 ? embedded : LRCParser.parseOffsetMs(c.lyricsYRC))
             self.inputs = inputs
@@ -1538,7 +1536,7 @@ struct LyricsSearchSheet: View {
             }
             if c.hasRomanization {
                 characteristicIcon(L10n.t("自带读音"), "textformat.abc", LyricsFeatureTint.romanization,
-                                   note: Self.sourceRomanizationNote(c), latinIcon: true)
+                                   note: Self.sourceRomanizationNote, latinIcon: true)
             }
             if let duplicate {
                 characteristicIcon(
@@ -2347,11 +2345,9 @@ struct LyricsSearchSheet: View {
         }
     }
 
-    /// 「自带读音」的悬停说明。台语候选的汉字读音不现算,别说「无此标记的也会自动标注」。
-    private static func sourceRomanizationNote(_ c: LyricsSearchService.Candidate) -> String {
-        c.songLanguage == .hokkien
-            ? L10n.t("歌词源自带的台语读音。台语歌曲不会自动标注读音")
-            : L10n.t("歌词源自带的读音。无此标记的歌词也将按设置中的「标注读音的语言」自动标注")
+    /// 「自带读音」的悬停说明。
+    private static var sourceRomanizationNote: String {
+        L10n.t("歌词源自带的读音。无此标记的歌词也将按设置中的「标注读音的语言」自动标注")
     }
 
     private func unavailableModeHelp(_ mode: LyricsManagerDisplayMode, _ rows: PreviewRows) -> String {
@@ -2360,7 +2356,7 @@ struct LyricsSearchSheet: View {
         case .translation: return L10n.t("这条候选歌词无译文")
         case .romanization:
             if rows.romanizationOffInSettings { return L10n.t("这首歌曲的语言未在设置的「标注读音的语言」中开启") }
-            return rows.romanizationHokkienSourceOnly ? L10n.t("台语歌曲只显示歌词源自带的读音") : L10n.t("这条候选歌词无读音")
+            return L10n.t("这条候选歌词无读音")
         }
     }
 
@@ -2493,7 +2489,7 @@ struct LyricsSearchSheet: View {
             // 悬停说清楚,不然看着像标记和预览对不上。
             if c.hasRomanization {
                 characteristicBadge(L10n.t("自带读音"), "textformat.abc", LyricsFeatureTint.romanization, latinIcon: true)
-                    .help(Self.sourceRomanizationNote(c))
+                    .help(Self.sourceRomanizationNote)
             }
             // 来源:用它在别处(歌词管理列表、设置里的来源勾选)一贯的身份色,一眼能对上号。
             sourceBadge(source, link: LyricsSourceLink.url(source: source, stored: c.sourceURL))

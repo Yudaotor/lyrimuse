@@ -16,6 +16,7 @@ Contents/Resources/。
   4. OpenCC 繁简词典数据                   — Apache-2.0    (内嵌于引擎与 App,见 t2s.go / OpenCCT2STable.swift)
   5. rime-cantonese 粤拼词典数据(单字+词级) — CC-BY-4.0     (内嵌于引擎,见 jyutping.go)
   6. koroman 韩文罗马字规则(移植成 Swift)   — MIT           (内嵌于 App 与 lyrics-romanize,见 KoreanRomanization.swift)
+ 17. taibun 台罗词典数据与分词规则          — MIT / CC-BY-SA-4.0 / CC0 (内嵌于引擎,见 tailo.go)
 
 运行时联网取用、不随包分发的数据:
 
@@ -776,4 +777,50 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
    已经缓存过的那份歌词(TTML),不带 API key、不调其它接口(见 lyrimuse-engine/betterlyrics.go)。
    Lyrimuse 没有包含、改编或分发 Better Lyrics 的任何代码;歌词只在运行时按需取、只在本机
    使用,不打包进 .app、不存进仓库、不经任何 Lyrimuse 自己的服务转发。
+================================================================================
+
+================================================================================
+17. taibun 台罗词典(数据整理自 ChhoeTaigi 台语字词资料库)
+   https://github.com/andreihar/taibun
+   https://github.com/ChhoeTaigi/ChhoeTaigiDatabase
+   taibun(提交 40684500b7d3e1c910b300854a0721b2323e83ae)的 taibun/data 词典数据由
+   scripts/gen-tailo-dict.py 转成 lyrimuse-engine/dictionary/TailoWords.txt、TailoChars.txt、
+   TailoS2T.txt、TailoVariants.txt 内嵌在引擎里,用于台语(闽南语)歌词的台罗读音(见
+   lyrimuse-engine/tailo.go)。改动:读音一律小写;单字只留第一个读音的第一种写法;只收全是汉字、
+   音节数等于字数的词条,简转繁、异体只收等长的。分词规则(词数最少,并列时取最后一个词最长的切法)
+   照 taibun 的 Tokeniser 用 Go 重写。lyrimuse-engine/dictionary/TailoOverrides.txt 是本项目手工
+   维护的口语读音,按 GPL-3.0 提供。
+================================================================================
+
+taibun 代码:MIT License
+
+Copyright (c) 2023-2024 Andrei Harbachov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+taibun 词典数据:Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+数据整理自 ChhoeTaigi 台语字词资料库的两份辞典:
+  - 「台華線頂對照典」(台文華文線頂辭典):基础资料提供 鄭良偉(Tēⁿ Liông-úi)教授,
+    资料增加与编修 楊允言(Iûⁿ Ún-giân)教授与众位打字、校对的义工,依据 CC BY-SA 4.0 授权。
+  - 「iTaigi 華台對照典」:iTaigi 团队提供,以 CC0 公众领域贡献宣告释出。
+引擎里的这几份改编数据同样按 CC BY-SA 4.0 提供。CC BY-SA 4.0 是 GPL-3.0 的单向兼容许可证
+(Creative Commons 2015 年公告),可以随本项目以 GPL-3.0 分发。
 ================================================================================

@@ -7,8 +7,8 @@ import (
 )
 
 // 按规则该有预生成读音、实际却空着的条目,补算一份:常驻进程里定期扫,兜住那些改写正文或读音、却不接预生成的路径
-// (导入歌词文件、去遮蔽、拆出内嵌译文、跨专辑 / 同曲共享、helper 当时失败)。判据跟写入时同一套(粤语出粤拼,其余看
-// shouldGenerateHelperRoma),手改过的、标了纯音乐的不动。见 10 章决策 62。
+// (导入歌词文件、去遮蔽、拆出内嵌译文、跨专辑 / 同曲共享、helper 当时失败)。判据跟写入时同一套(粤语出粤拼,台语出台罗,
+// 其余看 shouldGenerateHelperRoma),手改过的、标了纯音乐的不动。见 10 章决策 62。
 
 // missingRomaDelay:启动后等这么久再扫第一遍,排在另外几道读音迁移后面。
 const missingRomaDelay = 5 * time.Minute
@@ -16,10 +16,10 @@ const missingRomaDelay = 5 * time.Minute
 // missingRomaInterval:之后每隔多久再扫一遍。
 const missingRomaInterval = time.Hour
 
-// romaWorthGenerating:这份正文按写入时的规则该不该有预生成读音(粤语歌出粤拼,别的看 shouldGenerateHelperRoma)。
+// romaWorthGenerating:这份正文按写入时的规则该不该有预生成读音(粤语歌出粤拼,台语歌出台罗,别的看 shouldGenerateHelperRoma)。
 func romaWorthGenerating(lyrics, songLanguage string) bool {
 	e := enrichEntry{Lyrics: bt(lyrics), SongLanguage: songLanguage}
-	return songLanguage == songLanguageCantonese || e.shouldGenerateHelperRoma()
+	return songLanguage == songLanguageCantonese || songLanguage == songLanguageHokkien || e.shouldGenerateHelperRoma()
 }
 
 // missingRomaGenerator 是补算实际调用的;测试换成假实现。只交给它 romaWorthGenerating 判过的。没出读音回空串;
@@ -27,6 +27,9 @@ func romaWorthGenerating(lyrics, songLanguage string) bool {
 var missingRomaGenerator = func(lyrics, songLanguage, kana string) (string, error) {
 	if songLanguage == songLanguageCantonese {
 		return jyutpingLRC(lyrics), nil
+	}
+	if songLanguage == songLanguageHokkien {
+		return tailoLRC(lyrics), nil
 	}
 	reply, err := runLyricsRomanize(romanizeRequest{Lyrics: lyrics, KanaDonor: kana})
 	if err != nil || !reply.OK {

@@ -171,9 +171,10 @@ func borrowHokkienRoma(lyrics string, scored []scoredLyricCandidateResult) strin
 	return ""
 }
 
-// gainHokkienRoma:台语歌没有读音时向这一轮的候选借一份(borrowHokkienRoma)。用户手改过的歌词不动。
+// gainHokkienRoma:台语歌没有读音、或只有引擎标的台罗时,向这一轮的候选借一份歌词源的(borrowHokkienRoma)。
+// 用户手改过的歌词不动。
 func (e *enrichEntry) gainHokkienRoma(scored []scoredLyricCandidateResult) {
-	if e.SongLanguage != songLanguageHokkien || e.Lyrics.IsZero() || !e.LyricsRoma.IsZero() || e.lyricsHandEdited() {
+	if e.SongLanguage != songLanguageHokkien || e.Lyrics.IsZero() || !e.hokkienRomaReplaceable() || e.lyricsHandEdited() {
 		return
 	}
 	if roma := borrowHokkienRoma(e.Lyrics.String(), scored); roma != "" {
@@ -190,13 +191,17 @@ func candidateSongLanguage(c scoredLyricCandidateResult, scored []scoredLyricCan
 }
 
 // withCandidateSongLanguage:给「搜索候选歌词」的每条候选标上语种(SongLanguage),台语候选的读音换成留得住的那份
-// (hokkienSourceRoma),跟选它之后写进条目的一样。返回新切片,不改 results。
+// (hokkienSourceRoma),跟选它之后写进条目的一样;留不下读音的台语候选另带一份引擎标的台罗(LyricsRomaGenerated),
+// 预览用,「自带读音」不算它。返回新切片,不改 results。
 func withCandidateSongLanguage(results []scoredLyricCandidateResult) []scoredLyricCandidateResult {
 	out := make([]scoredLyricCandidateResult, len(results))
 	for i, c := range results {
 		c.SongLanguage = candidateSongLanguage(c, results)
 		if c.SongLanguage == songLanguageHokkien {
 			c.LyricsRoma = hokkienSourceRoma(c.Lyrics, c.LyricsRoma)
+			if c.LyricsRoma == "" {
+				c.LyricsRomaGenerated = tailoLRC(c.Lyrics)
+			}
 		}
 		out[i] = c
 	}
@@ -255,10 +260,16 @@ func enabledHokkienRomaSources() []string {
 	return out
 }
 
-// needsHokkienRomaBackfill:台语歌、有词、没有读音、用户没手改过,而且有能问的源。
+// needsHokkienRomaBackfill:台语歌、有词、没有歌词源的读音(hokkienRomaReplaceable)、用户没手改过,而且有能问的源。
 func needsHokkienRomaBackfill(e enrichEntry) bool {
-	return e.SongLanguage == songLanguageHokkien && !e.Instrumental && !e.Lyrics.IsZero() && e.LyricsRoma.IsZero() &&
-		!e.lyricsHandEdited() && len(enabledHokkienRomaSources()) > 0
+	return e.SongLanguage == songLanguageHokkien && !e.Instrumental && !e.Lyrics.IsZero() && !e.lyricsHandEdited() &&
+		len(enabledHokkienRomaSources()) > 0 && e.hokkienRomaReplaceable()
+}
+
+// hokkienRomaReplaceable:读音是空的,或者就是引擎按这份正文标的台罗(跟现在 tailoLRC 生成的一字不差)。歌词源的读音
+// 到了就换掉它。不另记「是生成的」标记:拷条目、同曲同步的各条路径不用跟着带。
+func (e enrichEntry) hokkienRomaReplaceable() bool {
+	return e.LyricsRoma.IsZero() || (!e.Lyrics.IsZero() && e.LyricsRoma.EqualString(tailoLRCMemo(e.Lyrics.String())))
 }
 
 // hokkienRomaBackfillOnce:这一进程里这个 key 在这份正文下第一次问到时返回 true。调用方持 enrichMu。
@@ -297,7 +308,7 @@ func backfillHokkienRoma(base context.Context, key, artist, title, album string,
 	enrichMu.Lock()
 	cur, ok := enrichCache[key]
 	// 补问这段时间里正文或读音被别的路径改过,这一份不再对应它。
-	if !ok || !cur.Lyrics.Equal(e.Lyrics) || !cur.LyricsRoma.IsZero() || cur.SongLanguage != songLanguageHokkien || cur.lyricsHandEdited() {
+	if !ok || !cur.Lyrics.Equal(e.Lyrics) || !cur.LyricsRoma.Equal(e.LyricsRoma) || cur.SongLanguage != songLanguageHokkien || cur.lyricsHandEdited() {
 		enrichMu.Unlock()
 		return
 	}

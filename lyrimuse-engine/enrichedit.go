@@ -537,7 +537,7 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 		// 演唱者标注按新正文重新问一次。
 		e.dropHokkienRoma()
 		e.dropUnusableCantoneseRoma()
-		e.maybeGenerateJyutpingRoma()
+		e.maybeGenerateLookupRoma()
 	}
 	return nil
 }

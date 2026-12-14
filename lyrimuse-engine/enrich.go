@@ -1247,7 +1247,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			enrichInflight[key] = true
 			go backfillLyricsKana(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs)
 		} else if needsHokkienRomaBackfill(e) && !enrichInflight[key] && hokkienRomaBackfillOnce(key, e) {
-			// 台语歌没有读音:只问带读音的源借一份源自带的台语读音,不动正文(见 hokkienroma.go)。
+			// 台语歌没有歌词源的读音:只问带读音的源借一份源自带的台语读音,不动正文(见 hokkienroma.go)。
 			enrichInflight[key] = true
 			go backfillHokkienRoma(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs)
 		} else if needsPlayerLyricsCheck(e, bundleID, durationSecs) && !enrichInflight[key] && playerLyricsCheckOnce(key, bundleID, e) {
@@ -4637,12 +4637,14 @@ type scoredLyricCandidateResult struct {
 	LyricsTr     string `json:"lyrics_tr,omitempty"`
 	LyricsTrLang string `json:"lyrics_tr_lang,omitempty"`
 	// LyricsTrFrom:LyricsTr 是从哪个源的候选借来的(applyBorrowedTranslations),自带的是空串。写进条目时经 lyricsTrSourceFor。
-	LyricsTrFrom  string `json:"lyrics_tr_from,omitempty"`
-	LyricsRoma    string `json:"lyrics_roma,omitempty"`
-	LyricsYRC     string `json:"lyrics_yrc,omitempty"`
-	LyricsBG      string `json:"lyrics_bg,omitempty"` // 背景人声轨(YRC 语法,形状见 amllResult.bg):amll / applemusic 自带的,或从括号里拆出来的(bgparen.go)。不参与打分。
-	HasWordTiming bool   `json:"has_word_timing"`
-	Score         int    `json:"score"`
+	LyricsTrFrom string `json:"lyrics_tr_from,omitempty"`
+	LyricsRoma   string `json:"lyrics_roma,omitempty"`
+	// LyricsRomaGenerated:台语候选没有歌词源的读音时引擎标的台罗,只给「搜索候选歌词」预览(withCandidateSongLanguage)。
+	LyricsRomaGenerated string `json:"lyrics_roma_generated,omitempty"`
+	LyricsYRC           string `json:"lyrics_yrc,omitempty"`
+	LyricsBG            string `json:"lyrics_bg,omitempty"` // 背景人声轨(YRC 语法,形状见 amllResult.bg):amll / applemusic 自带的,或从括号里拆出来的(bgparen.go)。不参与打分。
+	HasWordTiming       bool   `json:"has_word_timing"`
+	Score               int    `json:"score"`
 	// ScoreTerms 是这个分数的构成明细(或者被判 -1 时的唯一那条原因),给"搜索候选歌词"
 	// 弹窗把分数摊开显示用。只在那条手动搜索路径上有意义,自动解析路径不读它。
 	ScoreTerms []scoreTerm `json:"score_terms,omitempty"`

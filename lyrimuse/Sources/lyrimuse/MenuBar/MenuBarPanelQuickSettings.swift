@@ -814,7 +814,7 @@ struct PanelQuickSettings: View {
             Reading(title: L10n.t("韩语"), option: .korean, help: L10n.t("罗马字，如 안녕하세요 → annyeonghaseyo")),
             Reading(title: L10n.t("普通话"), option: .chinese, help: L10n.t("拼音，如 你好 → nǐ hǎo")),
             Reading(title: L10n.t("粤语"), option: .cantonese, help: L10n.t("粤拼（Jyutping），如 你好 → nei5 hou2")),
-            Reading(title: L10n.t("台语"), option: .hokkien, help: L10n.t("只显示歌词源自带的读音，如 阮 → gún")),
+            Reading(title: L10n.t("台语"), option: .hokkien, help: L10n.t("台罗（Tâi-lô），如 阮 → guán")),
         ]
     }
 

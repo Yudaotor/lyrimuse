@@ -961,7 +961,6 @@
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Only MP3, M4A, FLAC, OGG, Opus, WAV and AIFF files are supported";
 "只显示歌词" = "Lyrics only";
 "只显示歌词源自带的读音" = "Shows only romanization supplied by the lyrics source";
-"只显示歌词源自带的读音，如 阮 → gún" = "Only romanization from the lyrics source, e.g. 阮 → gún";
 "只有播放次数、时长和新听了几位歌手" = "Just plays, listening time and how many new artists";
 "只给汉字标注平假名" = "Hiragana for kanji only";
 "只能写入正在播放的本地文件" = "Only a local file that’s playing can be written to";
@@ -980,8 +979,8 @@
 "可跳过的广告出现时自动跳过" = "Skippable ads are skipped as soon as they appear";
 "可重新获取的封面与查询结果" = "Artwork and lookups that can be fetched again";
 "台湾、香港常用的流媒体音乐 App" = "A music streaming app popular in Taiwan and Hong Kong";
+"台罗（Tâi-lô），如 阮 → guán" = "Tâi-lô, e.g. 阮 → guán";
 "台语" = "Taiwanese Hokkien";
-"台语歌曲只显示歌词源自带的读音" = "Taiwanese Hokkien songs only show romanization from the lyrics source";
 "右" = "Right";
 "右侧" = "Right";
 "右侧颜色" = "Right Color";
@@ -2516,7 +2515,6 @@
 "歌词源已收录这首歌曲，但暂无歌词" = "Listed, but No Lyrics Yet";
 "歌词源标注的曲目时长" = "Track length reported by the lyrics source";
 "歌词源标注的曲目时长，这首歌曲时长 %@" = "Track length reported by the lyrics source. This song is %@";
-"歌词源自带的台语读音。台语歌曲不会自动标注读音" = "Taiwanese Hokkien romanization supplied by the lyrics source. Taiwanese Hokkien songs aren’t romanized automatically";
 "歌词源自带的读音。无此标记的歌词也将按设置中的「标注读音的语言」自动标注" = "Romanization supplied by the lyrics source. Lyrics without this tag are still romanized for the languages chosen in Settings › Romanization Languages";
 "歌词独立匹配，不随当前条目更换；手动修改也不会同步" = "Lyrics are matched independently and won’t change with the current entry; manual edits don’t sync either";
 "歌词确定后，后台是否还会更换" = "Whether settled lyrics can still be replaced in the background";
