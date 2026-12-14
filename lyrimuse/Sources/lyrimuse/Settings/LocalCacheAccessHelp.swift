@@ -80,6 +80,8 @@ struct LocalCacheAccessHelp: View {
             }
             .disabled(coordinator.isRestarting)
         }
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
         .padding(.top, 2)
     }
 

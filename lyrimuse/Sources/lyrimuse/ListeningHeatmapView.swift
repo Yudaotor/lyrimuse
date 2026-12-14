@@ -45,6 +45,8 @@ struct ListeningHeatmapView<Stats: ListeningStatsSource & ObservableObject>: Vie
                     Text(L10n.t("同步失败")).font(.caption).foregroundStyle(.secondary)
                     Button(L10n.t("重试")) { stats.refreshDailyCounts() }
                         .controlSize(.small)
+                        .settingsGlassButtons()
+                        .buttonBorderShape(.capsule)
                 } else {
                     Text(String(format: L10n.plural("%1$@ 年共 %2$@ 次", count: yearTotal), "\(year)", yearTotal.formatted()))
                         .font(.caption).foregroundStyle(.secondary).monospacedDigit()
@@ -303,6 +305,8 @@ private struct HeatmapDayPopover<Stats: ListeningStatsSource & ObservableObject>
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 8)
                     Button(L10n.t("重试")) { stats.loadDayListens(dayKey, force: true) }
+                        .settingsGlassButtons()
+                        .buttonBorderShape(.capsule)
                 }
             case .loaded(let total, let top):
                 Text(String(format: L10n.plural("当天收听 %@ 次，以下为收听最多的歌曲", count: total), total.formatted()))

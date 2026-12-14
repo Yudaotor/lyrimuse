@@ -5358,7 +5358,7 @@ struct LyricsWindowView: View {
             .foregroundStyle(.white.opacity(0.75))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            // 系统版用 actions 插槽放同一颗按钮(按钮样式交给系统),条件同上。
+            // 系统版用 actions 插槽放同一颗按钮(玻璃按钮,预览里关玻璃时跟着退回),条件同上。
             ContentUnavailableView {
                 Label(spec.text, systemImage: spec.icon)
             } description: {
@@ -5366,9 +5366,11 @@ struct LyricsWindowView: View {
             } actions: {
                 if spec.offersSearch {
                     Button(L10n.t("搜索歌词…")) { openLyricsSearch() }
+                        .settingsGlassButtons()
                 }
                 if spec.offersEngineSettings {
                     Button(L10n.t("打开设置")) { openEngineSettings() }
+                        .settingsGlassButtons()
                 }
             }
         }
@@ -8385,6 +8387,8 @@ private struct ChartsPanelView: View {
                     .frame(minHeight: reservedMinHeight, alignment: .center)
             } else if stats?.chartFailed(kind, period) == true {
                 Button(L10n.t("重试")) { stats?.refreshChart(kind: kind, period: period) }
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .frame(minHeight: reservedMinHeight, alignment: .center)

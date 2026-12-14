@@ -183,6 +183,7 @@ struct SongVersionsSheet: View {
             Spacer()
             Button(L10n.t("完成")) { dismiss() }
                 .keyboardShortcut(.defaultAction)
+                .settingsGlassButtons(inSheet: true)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
@@ -894,6 +895,7 @@ struct SongVersionsSheet: View {
                 .disabled(busy)
             }
         }
+        .settingsGlassButtons(inSheet: true)
     }
 
     // MARK: - 文字

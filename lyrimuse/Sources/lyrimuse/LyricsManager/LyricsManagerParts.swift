@@ -686,6 +686,8 @@ struct LyricsManagerSweepCard: View {
                 Button(status.isFullScan ? L10n.t("停止重新匹配") : L10n.t("停止"), action: onStop)
                     .controlSize(.small)
                     .fixedSize()
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
             }
         }
         .padding(.horizontal, 14)

@@ -1419,9 +1419,11 @@ struct LyricsManagerView: View {
             } actions: {
                 if hasActiveFilters {
                     Button(L10n.t("清除筛选"), action: resetFilters)
+                        .settingsGlassButtons()
                 }
                 if searching {
                     Button(L10n.t("清空搜索"), action: clearSearch)
+                        .settingsGlassButtons()
                 }
             }
         } else {
@@ -3790,6 +3792,8 @@ struct LyricsManagerView: View {
                     if manualConflictKeys.contains(key) {
                         Button(L10n.t("统一使用此版本…")) { confirmManualConflict = true }
                             .disabled(editMode != .preview)
+                            .settingsGlassButtons()
+                            .buttonBorderShape(.capsule)
                     }
                     ForEach(manualConflictKeys.filter { $0 != key }, id: \.self) { other in
                         Button(String(format: L10n.t("查看「%@」"), writingDisplayName(other))) { _ = select(other) }
@@ -5159,6 +5163,7 @@ private struct DecisionUnavailableSheet: View {
                 Spacer()
                 Button(L10n.t("完成")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
+                    .settingsGlassButtons(inSheet: true)
             }
         }
         .padding(20)

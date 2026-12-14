@@ -910,6 +910,7 @@ struct NotificationChannelEditor: View {
             Button(L10n.t("保存")) { onSave(cleaned) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canSave)
+                .settingsProminentGlassButton(tint: .accentColor)
         }
     }
 
@@ -1047,6 +1048,8 @@ struct NotificationLogCard: View {
                 Button(L10n.t("重发")) { resend(entry) }
                     .controlSize(.small)
                     .disabled(resending != nil)
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
             } else {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(.red).font(.system(size: 12))
             }

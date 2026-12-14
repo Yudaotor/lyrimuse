@@ -72,6 +72,8 @@ struct ConfigFileDamageBanner: View {
                 }
                 .disabled(busy)
             }
+            .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
             .controlSize(.small)
         }
     }

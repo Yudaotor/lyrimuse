@@ -231,6 +231,8 @@ struct PlayerAutomationWaitingNote: View {
             Button(L10n.t("打开系统设置")) {
                 NSWorkspace.shared.open(MusicAutomationPermission.systemSettingsURL)
             }
+            .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
         } else {
             Text(L10n.t("请查看屏幕上弹出的系统授权对话框，选择「允许」"))
         }

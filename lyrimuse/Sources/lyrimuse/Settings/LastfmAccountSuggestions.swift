@@ -204,6 +204,8 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
             actions()
         }
         .fixedSize()
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
     }
 }
 

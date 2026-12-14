@@ -1114,6 +1114,8 @@ struct OnboardingView: View {
                 .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: icon)
         } trailing: {
             trailing()
+                .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: icon)
         }

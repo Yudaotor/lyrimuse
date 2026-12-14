@@ -1347,6 +1347,7 @@ struct LyricsSearchSheet: View {
                     .foregroundStyle(.orange)
                 Text(msg).font(.callout).multilineTextAlignment(.center).padding(.horizontal, 40)
                 Button(L10n.t("重试")) { Task { await load() } }
+                    .settingsGlassButtons()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if shownCandidates.isEmpty {
@@ -1362,6 +1363,7 @@ struct LyricsSearchSheet: View {
                     Text(L10n.t("所有已启用的歌词源请求均失败，可能是网络连接问题，并不代表这首歌曲无歌词。请检查网络后点按下方的「重试」"))
                 } actions: {
                     Button(L10n.t("重试")) { Task { await load() } }
+                        .settingsGlassButtons()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if !unreachableSourcesByCode.isEmpty {
@@ -1403,6 +1405,7 @@ struct LyricsSearchSheet: View {
                     }
                 } actions: {
                     Button(L10n.t("重试")) { Task { await load() } }
+                        .settingsGlassButtons()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if instrumental {
@@ -1452,6 +1455,7 @@ struct LyricsSearchSheet: View {
                         Button(L10n.t("重新搜索")) { Task { await load() } }
                         markInstrumentalAction
                     }
+                    .settingsGlassButtons()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -1993,6 +1997,7 @@ struct LyricsSearchSheet: View {
                 Label(L10n.t("标为纯音乐"), systemImage: "pianokeys")
             }
             .disabled(settingInstrumental || applyingSource != nil || autoMatching)
+            .settingsGlassButtons()
         }
     }
 

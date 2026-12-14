@@ -626,6 +626,8 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
                                 .foregroundStyle(.secondary)
                             Spacer(minLength: 8)
                             Button(L10n.t("重试")) { stats.refreshOnThisDay(force: true) }
+                                .settingsGlassButtons()
+                                .buttonBorderShape(.capsule)
                         }
                         if stats.onThisDayOutcome != .failed { Spacer(minLength: 0) }
                     }

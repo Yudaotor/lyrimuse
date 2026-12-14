@@ -1482,6 +1482,8 @@ private struct LyricsSettingsTab: View {
                     .disabled(appleMusic.isConnecting)
                 }
             }
+            .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
             .controlSize(.small)
         }
         .padding(12)
@@ -6820,6 +6822,8 @@ private struct PlayerSettingsTab: View {
                 }
             }
         }
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
         .padding(14)
         .frame(width: 300)
     }
@@ -7962,7 +7966,7 @@ private struct GeneralSettingsTab: View {
                 title: L10n.t("清除全部设置"),
                 subtitle: L10n.t("仅清除本机设置，备份与导出的文件不受影响；无法撤销")
             ) {
-                // 玻璃胶囊 + 红字,不用 DestructiveButton:它的红色 tint 会把玻璃按钮染成整颗实心红,在这张卡里太抢眼。
+                // 玻璃胶囊 + 红字,不加红色 tint:那会把玻璃按钮染成整颗实心红,在这张卡里太抢眼。
                 Button(L10n.t("清除…"), role: .destructive) { showClearConfigWarning = true }
                     .foregroundStyle(.red)
                     .buttonBorderShape(.capsule)

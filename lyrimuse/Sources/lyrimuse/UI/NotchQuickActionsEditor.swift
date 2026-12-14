@@ -179,6 +179,8 @@ struct NotchQuickActionsEditor: View {
                             // 按动画改窗口尺寸、布局循环超限崩溃(05 章决策 134)。
                             Button(L10n.t("恢复默认")) { settings.notchQuickSlots = .default }
                             .controlSize(.small)
+                            .settingsGlassButtons()
+                            .buttonBorderShape(.capsule)
                         }
                     }
                 }

@@ -4765,6 +4765,23 @@ func runSourceContractSettingsTests() {
                     "原生控件闸: 下拉用 SettingsGlassMenuPicker、几选一用 SettingsGlassTabPicker、按钮用 settingsGlassButtons,菜单套 settingsGlassMenu / settingsGlassMenuCapsule(AGENTS.md「设置及相关界面的改动优先用液态玻璃」)")
     }
 
+    // ---- 玻璃控件闸(同上那条规则,14 章决策 331)----
+    //
+    // 上面只拦明写的原生样式;一个样式都没落到身上的 Button / Picker / Menu 走系统默认,macOS 26 上画成灰色平底按钮。
+    // 判法和例外表见 GlassControlGate.swift 头注:自己或外围容器挂了样式、在系统菜单类闭包里、放进自带玻璃的插槽,
+    // 都没有时追到函数 / body 的每个调用点。
+    do {
+        let appSources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse")
+        let result = GlassControlGate.scan(appSources: appSources)
+        expectEqual(result.scanned > 50, true, "玻璃控件闸: 扫到了 App target 的源文件(守卫自身没跑空)")
+        expectEqual(result.glassModifiers.contains("SettingsGlassButtons") && !result.slots.isEmpty, true,
+                    "玻璃控件闸: 认得出玻璃修饰和自带玻璃的插槽(认不出时整套判断都会偏)")
+        expectEqual(result.offenders, [],
+                    "玻璃控件闸: 这些控件没有任何样式,按钮挂 settingsGlassButtons()(sheet 里传 inSheet: true,提交动作用 settingsProminentGlassButton)、下拉用 SettingsGlassMenuPicker;确要系统样子的进 GlassControlGate.exceptions 并写明理由")
+    }
+
     // ---- glassRow 标签边距(14 章决策 325)----
     //
     // `.glassRow` 的淡底按标签往里收 4pt:行内边距写在 Button 外面时,标签只有字那么高,悬停淡底只剩一条扁横条。

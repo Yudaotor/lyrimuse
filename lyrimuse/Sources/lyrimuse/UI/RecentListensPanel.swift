@@ -268,6 +268,9 @@ struct RecentListensPanel: View {
                     .foregroundStyle(secondaryTextColor)
                 Button(L10n.t("重试")) { stats.refreshBaseline(force: true) }
                     .controlSize(.small)
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
+                    .environment(\.settingsGlassDisabled, !showsCard)
             }
             .padding(.vertical, 16)
         } else {

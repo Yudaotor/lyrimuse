@@ -1056,6 +1056,7 @@ struct SettingsToggleTile<Accessory: View>: View {
                     // 附加控件按自身宽度画,不跟名字分压缩量。
                     accessory()
                         .fixedSize()
+                        .settingsGlassButtons()
                 }
                 VStack(alignment: .trailing, spacing: 4) {
                     HStack(spacing: 6) {
@@ -1067,6 +1068,7 @@ struct SettingsToggleTile<Accessory: View>: View {
                     .alignmentGuide(.toggleTileTitleRow) { $0[VerticalAlignment.center] }
                     accessory()
                         .fixedSize()
+                        .settingsGlassButtons()
                 }
             }
             Toggle("", isOn: isOn)
@@ -1657,24 +1659,6 @@ extension SettingsLinkRow where Accessory == EmptyView {
     }
 }
 
-// MARK: - 破坏性操作按钮
-
-/// 会造成不可撤销后果的按钮(清除配置、清空缓存这类)。
-///
-/// 单靠 `role: .destructive` 在 macOS 上**不会变红**:那个 role 只在菜单项和弹窗按钮里
-/// 才被渲染成红色,普通按钮里它只是语义标记、外观跟普通按钮一模一样。所以这里显式把标签
-/// 染红 + tint 也设成红,让"这一下按下去要出事"在外观上就看得出来,不依赖用户去读副标题。
-struct DestructiveButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(title, role: .destructive, action: action)
-            .foregroundStyle(.red)
-            .tint(.red)
-    }
-}
-
 // MARK: - 卡片里的说明块
 
 /// 挂在某一行下面的一小段说明(+可选的操作按钮)。用在"正在等待系统授权弹窗""启用失败,
@@ -1690,6 +1674,8 @@ struct SettingsNote<Content: View>: View {
             }
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
+            .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
             // 按自己的理想高度排、不让外层压:设置页摆内容时给的是有限高度(`SettingsPageColumnLayout`),
             // 外层 VStack 会压可伸缩的子视图,文字 + 按钮这种两段以上的说明里文字被压成一行截尾。见 14 章决策 204
             .fixedSize(horizontal: false, vertical: true)

@@ -279,6 +279,7 @@ struct LyricsDecisionSheet: View {
             Button(L10n.t("完成")) { dismiss() }
                 .keyboardShortcut(.defaultAction)
         }
+        .settingsGlassButtons(inSheet: true)
         .padding(16)
         // 垫在标题行背后:这扇窗口没有系统标题栏,不垫这块就整扇钉死在依附点挪不动。
         // 背景层不影响上面「拷贝」/「完成」接收点击(SwiftUI 命中测试前景优先)。
