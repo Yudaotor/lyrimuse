@@ -1075,11 +1075,80 @@ public enum Romanizer {
             }
             return out
         } ?? []
+        let japaneseContext = songLooksJapanese || looksJapaneseSentence(text)
+        if japaneseContext { out = rereadingPinyinGuesses(out, in: text) }
         out = readingUnreadKanji(out, in: text)
         out = mergingNumeralCounters(out, in: text)
-        guard !songLooksJapanese, !looksJapaneseSentence(text) else { return out }
+        guard !japaneseContext else { return out }
         return applyCodeSwitchFallback(to: out, in: text, reading: hanRuns)
     }
+
+    /// 分词器按整句猜语言,日文 locale 也拦不住:空白隔开的几段纯汉字常被整句猜成中文、给出拼音
+    /// (「大丈夫 大丈夫」「九匹 十匹」)。读成拼音的片段所在那一段(空白隔开)单独再分词,还是拼音就这个片段单独分;
+    /// 都读不出日文读音就留原样。见 10 章决策 80。
+    private static func rereadingPinyinGuesses(_ segs: [JapaneseSegment], in text: String) -> [JapaneseSegment] {
+        let ns = text as NSString
+        func guessedChinese(_ seg: JapaneseSegment) -> Bool {
+            guard looksPinyin(seg.latin),
+                let piece = ns.substringIfInBounds(location: seg.utf16Start, length: seg.utf16Length)
+            else { return false }
+            return containsHan(piece)
+        }
+        guard segs.contains(where: guessedChinese) else { return segs }
+        func reread(_ location: Int, _ length: Int) -> [JapaneseSegment]? {
+            guard length < ns.length, let sub = ns.substringIfInBounds(location: location, length: length) else { return nil }
+            let read = japaneseSegments(sub)
+            guard !read.contains(where: { looksPinyin($0.latin) }) else { return nil }
+            return read.map {
+                JapaneseSegment(utf16Start: $0.utf16Start + location, utf16Length: $0.utf16Length, latin: $0.latin, kana: $0.kana)
+            }
+        }
+        var out: [JapaneseSegment] = []
+        var i = 0
+        while i < segs.count {
+            let seg = segs[i]
+            guard guessedChinese(seg) else {
+                out.append(seg)
+                i += 1
+                continue
+            }
+            var start = seg.utf16Start
+            while start > 0, !isWhitespaceUnit(ns.character(at: start - 1)) { start -= 1 }
+            var end = seg.utf16Start + seg.utf16Length
+            while end < ns.length, !isWhitespaceUnit(ns.character(at: end)) { end += 1 }
+            var j = i
+            while j < segs.count, segs[j].utf16Start < end { j += 1 }
+            var k = i
+            while k > 0, segs[k - 1].utf16Start >= start { k -= 1 }
+            out.removeLast(i - k)
+            let runSegs = segs[k..<j]
+            if let run = reread(start, end - start) {
+                out.append(contentsOf: run)
+            } else {
+                for s in runSegs {
+                    if guessedChinese(s), let alone = reread(s.utf16Start, s.utf16Length) {
+                        out.append(contentsOf: alone)
+                    } else {
+                        out.append(s)
+                    }
+                }
+            }
+            i = j
+        }
+        return out
+    }
+
+    private static func isWhitespaceUnit(_ unit: UTF16.CodeUnit) -> Bool {
+        guard let scalar = Unicode.Scalar(unit) else { return false }
+        return scalar.properties.isWhitespace
+    }
+
+    /// 带普通话声调符号(赫本式罗马字只有长音符号,不会出现这些)。
+    public static func looksPinyin(_ latin: String) -> Bool {
+        latin.precomposedStringWithCanonicalMapping.unicodeScalars.contains { pinyinToneMarks.contains($0) }
+    }
+
+    private static let pinyinToneMarks = Set("àáǎèéěìíǐòóǒùúǔǖǘǚǜü".unicodeScalars)
 
     /// 分词器没读出来、原样吐回的汉字(日文歌里混的简体字、异体字:梦、尘、铃木)按繁体再分词读一次,
     /// 读出来了才换。繁体是 ICU 的简繁转换,跟 `JapaneseKanjiRepair` 同一个来源。见 10 章决策 54。

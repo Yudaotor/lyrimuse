@@ -2470,8 +2470,8 @@ public final class LyricsSyncEngine {
     }
 
     // 行文本 → 分词片段。romanizationText(整行读音兜底)和 wordGroups(逐词罗马音)各要一份同一行的分词结果,按行缓存一份共用。
-    // 两个消费方的启用门不一样(wordGroups 要求行内有假名,整行读音只要有汉字即可,见 buildWordGroups 的 guard),所以缓存必须
-    // 放在两道门之前、由各自的门决定用不用,不能拿 wordGroupCache 的结果互相顶替:纯汉字的日文行那样会把整行罗马音弄丢。
+    // 两个消费方各有自己的门(整行读音走 Romanizer.lineReading 的判据,逐词走 wordGroups 里的 japaneseLine),缓存放在两道门
+    // 之前、由各自的门决定用不用,不能拿 wordGroupCache 的结果顶替分词结果:逐词分不出组(nil)时整行读音照样要分词。
     private var segmentsCache: [String: [Romanizer.JapaneseSegment]] = [:]
 
     /// 缓存 key 只有行文本,而片段读音还取决于 `romanizationScripts`(见 masksHanRuns)——
@@ -2531,9 +2531,16 @@ public final class LyricsSyncEngine {
         // 也不该再标读音。哪种语言能真的标出来(日文分词 / 中文粤语一字一音节)由
         // buildWordGroups 内部按 segments/hanRomanization 是否非空决定。
         let allowed = romanizationAllowed(for: line)
+        let script = Romanizer.script(ofLine: line, song: songScript)
+        // 按日文分词逐词标:有假名,或者没有假名但这一行归日文(日文歌里的纯汉字行、汉字夹英文的行,
+        // `looksChineseWritten` 判成中文写的除外,那种归 .chinese)。没有假名的行还要整行有读音:源自带读音轨却没给这一行
+        // (标题行、源当中文跳过的句子)时整行不标,逐词也不标。见 10 章决策 80。
+        let japaneseLine = Romanizer.looksJapanese(line)
+            || (Romanizer.containsHan(line) && script == .japanese
+                && romanizationText(timeMs: lookupMs, plainText: line) != nil)
         // 分词结果与 romanizationText 共用 segmentsCache;门先于分词,门不开就不白分。
         let segments: [Romanizer.JapaneseSegment]? =
-            (allowed && Romanizer.looksJapanese(line)) ? cachedJapaneseSegments(for: line) : nil
+            (allowed && japaneseLine) ? cachedJapaneseSegments(for: line) : nil
         // 中文/粤语/韩语的逐字(逐词)对齐:只在这一行确证不是日文行时
         // (segments 为 nil,日文优先)才取整行罗马音——直接复用 romanizationText 那套
         // "内容匹配优先 + 时间兜底 + ICU 现算兜底"完整优先级链,不能自己另起一份简化版,
@@ -2542,7 +2549,6 @@ public final class LyricsSyncEngine {
         var hanRoma: String?
         var koreanRoma: String?
         if allowed, segments == nil {
-            let script = Romanizer.script(ofLine: line, song: songScript)
             if script == .chinese || script == .cantonese {
                 hanRoma = romanizationText(timeMs: lookupMs, plainText: line)
             } else if script == .korean {
@@ -2550,7 +2556,7 @@ public final class LyricsSyncEngine {
             }
         }
         let result = Self.buildWordGroups(
-            words: words, line: line, japanese: allowed,
+            words: words, line: line, japanese: allowed, japaneseLine: japaneseLine,
             marks: kanaAnnotation?.marks(forLine: line) ?? [],
             segments: segments, hanRomanization: hanRoma, koreanRomanization: koreanRoma,
             songLooksJapanese: songLooksJapanese, kana: readsAsKana(line))
@@ -2571,8 +2577,11 @@ public final class LyricsSyncEngine {
     //   (`hanSyllableCount`),两种数法都对不上时保守放弃,让视图退回整行罗马音,不猜、不硬凑。
     // - 韩语(koreanRomanization):一个谚文音节一个片段(Romanizer.koreanSegments),
     //   逐字词横跨几个音节时复用同一套合并算法。
+    //
+    // `japaneseLine`:这一行按日文分词,调用方按整首歌判过(没有假名的纯汉字行要看整首歌);不给时只认行内有假名。
     public static func buildWordGroups(
         words: [SyncedLyricWord], line: String, japanese: Bool,
+        japaneseLine: Bool? = nil,
         marks: [KanaAnnotation.Mark] = [],
         segments: [Romanizer.JapaneseSegment]? = nil,
         hanRomanization: String? = nil,
@@ -2580,7 +2589,7 @@ public final class LyricsSyncEngine {
         songLooksJapanese: Bool = true,
         kana: Bool = false
     ) -> [SyncedLyricWordGroup]? {
-        if japanese, Romanizer.looksJapanese(line) {
+        if japanese, japaneseLine ?? Romanizer.looksJapanese(line) {
             // segments 非 nil 时是调用方(引擎的 segmentsCache)预分好的同一行结果,别再分一遍。
             let segs = segments ?? Romanizer.japaneseSegments(
                 line, marks: marks, songLooksJapanese: songLooksJapanese)

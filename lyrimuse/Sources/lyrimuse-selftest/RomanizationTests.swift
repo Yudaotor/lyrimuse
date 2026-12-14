@@ -1049,6 +1049,77 @@ func runRomanizationTests() {
         expectEqual(Romanizer.looksChineseWritten("优しさに说"), false, "中文行: 有假名的不算")
         expectEqual(Romanizer.script(ofLine: "妈妈听见了说", song: .japanese), .chinese, "中文行: 日文歌里归中文")
         expectEqual(Romanizer.script(ofLine: "未開拓領域", song: .japanese), .japanese, "中文行: 日文的纯汉字行仍归日文")
+        // 日文歌里没有假名的行(纯汉字、汉字夹英文)也按日文分词逐词标;中文写的行、中文歌的汉字行不按日文分(10 章决策 80)。
+        do {
+            let jaYRC = [
+                "[1000,1000](1000,250,0)大(1250,250,0)胆(1500,250,0)party(1750,250,0) time",
+                "[3000,1000](3000,200,0)未(3200,200,0)開(3400,200,0)拓(3600,200,0)領(3800,200,0)域",
+                "[5000,1000](5000,500,0)那么 (5500,500,0)感谢大家的支持",
+                "[7000,1000](7000,300,0)君(7300,300,0)の(7600,400,0)声",
+                "[9000,1000](9000,500,0)手に(9500,500,0)触れた",
+                "[11000,1000](11000,500,0)夢を(11500,500,0)見た",
+                "[13000,1000](13000,500,0)願い(13500,500,0)よ",
+            ].joined(separator: "\n")
+            func jaLine(_ ms: Int, _ scripts: RomanizationScripts = [.japanese]) -> SyncedLyricLine? {
+                let engine = LyricsSyncEngine()
+                engine.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: jaYRC, romanizationScripts: scripts)
+                return engine.activeLine(atMs: ms)
+            }
+            let mixed = jaLine(1100)?.wordGroups
+            expectEqual(mixed?.map { $0.words.map(\.text).joined() }, ["大胆", "party", " time"],
+                        "日文无假名行: 汉字夹英文按分词并组")
+            expectEqual(mixed?.map(\.romanization), ["daitan", nil, nil], "日文无假名行: 汉字标日文读音,英文不标")
+            expectEqual(jaLine(3100)?.wordGroups?.compactMap(\.romanization).isEmpty, false,
+                        "日文无假名行: 纯汉字行逐词标")
+            expectEqual(jaLine(3100, [.chinese])?.wordGroups, nil, "日文无假名行: 日文开关关着不标")
+            expectEqual(jaLine(5100)?.wordGroups, nil, "日文无假名行: 中文写的行拼音关着不标")
+            let zhInJa = jaLine(5100, [.japanese, .chinese])
+            expectEqual(zhInJa?.wordGroups != nil && zhInJa?.wordGroups?.compactMap(\.romanization).joined(separator: " ") == zhInJa?.romanization, true,
+                        "日文无假名行: 中文写的行拼音开着逐字标拼音,不按日文分")
+            expectEqual(jaLine(7100)?.wordGroups?.map(\.romanization), ["kimi", "no", "koe"],
+                        "日文无假名行: 有假名的行照旧")
+            let jaPreview = LyricsSyncEngine()
+            jaPreview.load(lyrics: "[00:01.00]未開拓領域\n[00:02.00]君の声\n[00:03.00]手に触れた", lyricsTr: "",
+                           lyricsRoma: "", lyricsYRC: "", romanizationScripts: [.japanese])
+            expectEqual(jaPreview.romanizationGroups(lineText: "未開拓領域", timeMs: 1000) != nil, true,
+                        "日文无假名行: 预览的纯汉字行也逐词标")
+            let zhYRC = [
+                "[1000,1000](1000,500,0)你(1500,500,0)好",
+                "[3000,1000](3000,500,0)怪不得(3500,500,0)你会点起火来",
+            ].joined(separator: "\n")
+            func zhLine(_ scripts: RomanizationScripts) -> SyncedLyricLine? {
+                let engine = LyricsSyncEngine()
+                engine.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: zhYRC, romanizationScripts: scripts)
+                return engine.activeLine(atMs: 1100)
+            }
+            expectEqual(zhLine([.japanese])?.wordGroups, nil, "日文无假名行: 中文歌的汉字行拼音关着不标")
+            let zhOn = zhLine([.japanese, .chinese])
+            expectEqual(zhOn?.wordGroups != nil && zhOn?.wordGroups?.compactMap(\.romanization).joined(separator: " ") == zhOn?.romanization, true,
+                        "日文无假名行: 中文歌的汉字行拼音开着逐字标拼音,不按日文分")
+            let kanjiWords = "未開拓領域".map { SyncedLyricWord(text: String($0), startMs: 0, durationMs: 1) }
+            expectEqual(LyricsSyncEngine.buildWordGroups(words: kanjiWords, line: "未開拓領域", japanese: true,
+                                                         japaneseLine: true) != nil, true,
+                        "日文无假名行: 调用方判成日文行时按分词分组")
+            expectEqual(LyricsSyncEngine.buildWordGroups(words: kanjiWords, line: "未開拓領域", japanese: true), nil,
+                        "日文无假名行: 不给判定时只认假名")
+            let skipRoma = LyricsSyncEngine()
+            skipRoma.load(lyrics: "", lyricsTr: "",
+                          lyricsRoma: "[00:01.00]daitan party time\n[00:05.00]nà me gǎn xiè dà jiā de zhī chí\n[00:07.00]kimi no koe\n[00:09.00]te ni fureta\n[00:11.00]yume wo mita\n[00:13.00]negai yo",
+                          lyricsYRC: jaYRC, romanizationScripts: [.japanese])
+            let skipped = skipRoma.activeLine(atMs: 3100)
+            expectEqual(skipped?.romanization == nil && skipped?.wordGroups == nil, true,
+                        "日文无假名行: 源读音轨没给这一行时整行、逐词都不标:\(String(describing: skipped?.romanization)) \(String(describing: skipped?.wordGroups?.map(\.romanization)))")
+            expectEqual(skipRoma.activeLine(atMs: 7100)?.wordGroups != nil, true, "日文无假名行: 源读音轨在时有假名的行照旧逐词标")
+        }
+        // 分词器把空白隔开的几段纯汉字整句猜成中文时,按段重分读日文(10 章决策 80)。
+        expectEqual(Romanizer.japaneseSegments("大丈夫 大丈夫").map(\.latin), ["daijoubu", "daijoubu"],
+                    "猜成中文: 空格隔开的纯汉字按段重分")
+        expectEqual(Romanizer.japaneseSegments("未開拓領域 未開拓領域").map(\.latin).joined(separator: " "),
+                    "mi kaitaku ryouiki mi kaitaku ryouiki", "猜成中文: 整段一起重分,读音带上下文")
+        expectEqual(Romanizer.japaneseSegments("九匹 十匹").map(\.latin).contains { Romanizer.looksPinyin($0) }, false,
+                    "猜成中文: 数词加量词也读日文")
+        expectEqual(Romanizer.looksPinyin("dàzhàngfū"), true, "猜成中文: 声调符号认成拼音")
+        expectEqual(Romanizer.looksPinyin("dēto sukāto"), false, "猜成中文: 赫本式长音符号不算拼音")
         // 非日文歌里一整句日文的行不做混排兜底(10 章决策 57)。
         expectEqual(Romanizer.looksJapaneseSentence("手に触れた さよなら"), true, "整句日文: 假名多、汉字都是日文字")
         expectEqual(Romanizer.looksJapaneseSentence("三更半夜 さびし的我"), false, "整句日文: 汉字比假名多不算")
