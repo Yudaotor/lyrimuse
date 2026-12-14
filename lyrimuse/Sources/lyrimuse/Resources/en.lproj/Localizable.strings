@@ -2321,6 +2321,7 @@
 "本机或局域网主机须指定端口" = "Hosts on this Mac or the local network must specify a port";
 "本机文件" = "Local File";
 "本机翻译所需的系统语言包" = "System languages used for on-device translation";
+"本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录" = "This Mac keeps listens not submitted to Last.fm; Last.fm only accepts plays from the last two weeks";
 "本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "This Mac keeps listens made while Last.fm isn’t connected and any not submitted to ListenBrainz; import earlier Last.fm listens from a file under Rules";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” didn’t respond this round, so nothing was changed to avoid a downgrade. Try again later";
 "本轮候选明细已不可用" = "This round’s candidate details are no longer available";
@@ -3130,7 +3131,6 @@
 "行时间略有出入" = "line timing differs slightly";
 "行间距" = "Line Spacing";
 "补交" = "Backfill";
-"补交中 %@/%@" = "Submitting %@ of %@";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Backfill stopped — %@ listens left, continue later";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Backfill stopped — %@ listen left, continue later";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Backfill listens from the pause. Ones already on ListenBrainz are skipped";

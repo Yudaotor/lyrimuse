@@ -2212,6 +2212,7 @@
 "本机或局域网主机须指定端口" = "Bu Mac’teki veya yerel ağdaki sunucular için kapı belirtilmelidir";
 "本机文件" = "Yerel Dosya";
 "本机翻译所需的系统语言包" = "Aygıt üzerinde çeviri için gereken sistem dilleri";
+"本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录" = "Bu Mac, Last.fm’e gönderilmeyen dinlemeleri kaydeder; Last.fm yalnızca son iki haftanın dinlemelerini kabul eder";
 "本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "Bu Mac, Last.fm bağlı değilken yapılan ve ListenBrainz’e gönderilmeyen dinlemeleri kaydeder; daha eski Last.fm dinlemelerini “Kurallar” bölümünde dosyadan içe aktarabilirsiniz";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” kaynağı bu turda yanıt vermedi; yanlışlıkla daha kötüsüne geçmemek için hiçbir şey değiştirilmedi. Daha sonra yeniden deneyin";
 "本轮候选明细已不可用" = "Bu turun aday ayrıntıları artık kullanılamıyor";
@@ -3010,7 +3011,6 @@
 "行时间略有出入" = "satır zamanlaması biraz farklı";
 "行间距" = "Satır Aralığı";
 "补交" = "Sonradan Gönder";
-"补交中 %@/%@" = "Gönderiliyor: %@/%@";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Sonradan gönderme durdu, %@ dinleme kaldı, daha sonra devam edebilirsiniz";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Duraklatma sırasındaki dinlemeleri sonradan gönderin; ListenBrainz’de olanlar atlanır";
 "补交未完成，请稍后重试" = "Gönderim tamamlanmadı. Daha sonra yeniden deneyin";

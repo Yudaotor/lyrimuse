@@ -4123,9 +4123,9 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("private struct AccountHeaderControlsBlock<Items: View>: View {", in: tab),
                               "if pending || !notes.isEmpty { VStack(spacing: 6) { if pending { items }")
                     && sourceHas(sourceBody("private var lastfmPendingControls: some View", in: tab),
-                                 ".popover(isPresented: $backfill.listPresented, arrowEdge: .bottom) { LastfmBackfillListView(service: backfill) }")
+                                 ".popover(isPresented: $backfill.listPresented, arrowEdge: .bottom) { LastfmBackfillListView(service: backfill, summary:")
                     && sourceHas(sourceBody("static func lastfmPendingShowsInHeader(", in: tab), "listOpen || running || eligible > 0")
-                    && sourceHas(headerControls, "let pendingShown = Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil, listOpen: backfill.listPresented) AccountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) { lastfmPendingControls }")
+                    && sourceHas(headerControls, "let pendingShown = Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.shownProgress.running, listOpen: backfill.listPresented) AccountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) { lastfmPendingControls }")
                     && sourceHas(sourceBody("private struct LastfmBackfillListView: View {", in: tab), #"if service.pending?.items.isEmpty ?? true { Text(L10n.t("无待补交的收听"))"#), true,
                     "Last.fm 页头(契约): 待补交胶囊点开是清单浮层,浮层开着时胶囊不收起、删空停在空状态")
         let headerStatus = sourceBody("private var accountHeaderStatus: some View", in: tab)

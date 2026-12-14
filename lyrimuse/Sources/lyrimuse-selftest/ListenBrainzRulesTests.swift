@@ -108,10 +108,31 @@ func runListenBrainzRulesTests() {
                 true, "补交进度: 引擎进度文件的 phase / read / lookupDone / lookupTotal 字段名和两步的值跟 App 一致")
     let tabForProgress = app("lyrimuse/AccountLinkingTab.swift")
     let subtitle = sourceBody("private func listenBrainzBackfillSubtitle(", in: tabForProgress)
-    expectEqual(sourceHas(subtitle, "switch shown.progress?.running ?? .starting {")
-                && sourceHas(tabForProgress, "case let .reading(read): return String(format: L10n.t(\"正在读取 ListenBrainz 上的收听（%@）\"), read.formatted())")
-                && sourceHas(subtitle, "case let .lookingUp(done, total): return String(format: L10n.t(\"正在查找匹配条目（%1$@/%2$@）\"), done.formatted(), total.formatted())"),
+    let runningText = sourceBody("static func backfillRunningText(", in: tabForProgress)
+    let runningLine = "if shown.running { return Self.backfillRunningText(shown.progress?.running ?? .starting) }"
+    expectEqual(sourceHas(subtitle, runningLine) && sourceHas(runningText, "switch state {")
+                && sourceHas(runningText, "case let .reading(read): return String(format: L10n.t(\"正在读取 ListenBrainz 上的收听（%@）\"), read.formatted())")
+                && sourceHas(runningText, "case let .lookingUp(done, total): return String(format: L10n.t(\"正在查找匹配条目（%1$@/%2$@）\"), done.formatted(), total.formatted())"),
                 true, "补交进度: 页头胶囊按进度文件的 phase 报在读、在查匹配条目还是在交")
+    // Last.fm 补交同一份进度文件格式,没有读已有收听那一步;胶囊跟 ListenBrainz 共用出字(12 章决策 182)。
+    let goLastfmBackfill = engine("backfill.go")
+    expectEqual(goLastfmBackfill.contains("backfillPhaseLookup = \"\(Running.lookupPhase)\"")
+                && goLastfmBackfill.contains("`json:\"phase,omitempty\"`") && goLastfmBackfill.contains("`json:\"lookupDone,omitempty\"`")
+                && goLastfmBackfill.contains("`json:\"lookupTotal,omitempty\"`") && !goLastfmBackfill.contains("`json:\"read,omitempty\"`"),
+                true, "补交进度(Last.fm): 引擎进度文件的 phase / lookupDone / lookupTotal 字段名和查匹配条目那一步的值跟 App 一致")
+    let lastfmBackfillService = app("lyrimuse/Settings/ScrobbleBackfillService.swift")
+    expectEqual(sourceHas(sourceBody("var running: ListenBrainzBackfillRunning {", in: lastfmBackfillService),
+                          "ListenBrainzBackfillRunning.state(total: total, done: done, phase: phase, read: 0, lookupDone: lookupDone ?? 0, lookupTotal: lookupTotal ?? 0)")
+                && sourceHas(sourceBody("private func lastfmPendingPillText(", in: tabForProgress), runningLine)
+                && sourceHas(sourceBody("private var lastfmPendingControls: some View", in: tabForProgress),
+                             "accountHeaderPendingLabel(lastfmPendingPillText(count: items.count, shown: shown), running: shown.running)")
+                && sourceHas(sourceBody("var shownProgress: (running: Bool, progress: Progress?) {", in: lastfmBackfillService),
+                             "if let debugProgress { return (true, debugProgress) } return (running, progress)"),
+                true, "补交进度(Last.fm): 胶囊同 ListenBrainz 按 phase 报在查匹配条目还是在交,进度文件还没写出来时写正在补交")
+    expectEqual([Running.state(total: 12, done: 3, phase: Running.lookupPhase, read: 0, lookupDone: 4, lookupTotal: 9),
+                 Running.state(total: 12, done: 5, phase: nil, read: 0)],
+                [.lookingUp(done: 4, total: 9), .submitting(done: 5, total: 12)],
+                "补交进度(Last.fm): debug/lastfm-backfill?state=lookup|running 那两份分别报查匹配条目 4/9、在交 5/12")
     let syncRowForProgress = app("lyrimuse/Settings/ListenSyncRow.swift")
     expectEqual(sourceHas(syncRowForProgress, "case let .lookingUp(done, total):")
                 && sourceHas(syncRowForProgress, "case .running, .lookingUp, .counting:")
@@ -258,8 +279,22 @@ func runListenBrainzRulesTests() {
                 && !sourceHas(sourceBody("func runLBBackfill(", in: engine("lbbackfill.go")), "lbSubmitPaused()"), true,
                 "提交规则: 关着时规则四行换成提示;「补交」照样能点、引擎补交也不看开关(同 Last.fm 待补清单,12 章决策 158)")
     expectEqual(sourceHas(backfillRow, #"ListenBrainzBackfillListView(service: lbBackfill, summary: n > 0 && !shown.running ? listenBrainzBackfillSubtitle(shown) : nil)"#)
-                && sourceHas(sourceBody("private struct ListenBrainzBackfillListView: View {", in: tab), "if let summary {"), true,
+                && sourceHas(sourceBody("private struct ListenBrainzBackfillListView: View {", in: tab), "PendingListenPopover(summary: summary) {")
+                && sourceHas(sourceBody("private struct PendingListenPopover<Content: View>: View {", in: tab), "if let summary {"), true,
                 "待补交: 胶囊上只写次数,带日期范围的那句在浮层标题下面")
+    let lastfmPendingRow = sourceBody("private var lastfmPendingControls: some View", in: tab)
+    expectEqual(sourceHas(lastfmPendingRow, "LastfmBackfillListView(service: backfill, summary: !items.isEmpty && !shown.running ? lastfmPendingSummary(items) : nil)")
+                && sourceHas(sourceBody("private struct LastfmBackfillListView: View {", in: tab), "PendingListenPopover(summary: summary) {")
+                && sourceHas(sourceBody("private func lastfmPendingSummary(", in: tab),
+                             "Self.pendingSummaryText(count: items.count, oldest: times.min() ?? 0, newest: times.max() ?? 0)")
+                && sourceHas(sourceBody("private func listenBrainzBackfillSubtitle(", in: tab), "return Self.pendingSummaryText(count: n,")
+                && sourceHas(sourceBody("static func pendingSummaryText(", in: tab), #"L10n.plural("%1$@ 次收听待补交（%2$@ 至 %3$@）", count: count)"#)
+                && sourceHas(lastfmPendingRow, "if !items.isEmpty, !shown.running { Button(L10n.t(\"补交\")) { backfill.runBackfill() }"), true,
+                "待补交(Last.fm): 浮层标题下同 ListenBrainz 写次数和日期范围(清单里最早到最晚),补交中藏起「补交」(12 章决策 182)")
+    expectEqual(sourceHas(lastfmPendingRow, #".hoverNote(backfill.listPresented ? nil : L10n.t("本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录"))"#)
+                && sourceHas(backfillRow, ".hoverNote(lbBackfill.listPresented ? nil : L10n.t(")
+                && !sourceHas(lastfmPendingRow, ".help(") && !sourceHas(backfillRow, ".help("), true,
+                "待补交胶囊: 两页都挂自绘悬停说明(debug/hover-note 弹得出),清单浮层开着时不弹")
     let backfillList = sourceBody("private struct ListenBrainzBackfillListView: View {", in: tab)
     let pendingRowForDelete = sourceBody("private struct PendingListenRow: View {", in: tab)
     let backfillListRow = sourceBody("private struct ListenBrainzBackfillListRow: View {", in: tab)
@@ -333,7 +368,7 @@ func runListenBrainzRulesTests() {
                 && sourceCount(tab, "help: L10n.t(\"匹配条目：使用 Last.fm 收录的写法，如「那个女孩」→「那個女孩」") == 2
                 && sourceCount(tab, "help: L10n.t(\"匹配条目：使用 Last.fm 收录的写法，如「Wang Leehom」→「王力宏」") == 2, true,
                 "匹配模式: ListenBrainz 页跟 Last.fm 页同三档,选自定义才展开歌名、歌手两行,两页说明是同一句(12 章决策 165)")
-    expectEqual(sourceHas(sourceBody("private func lastfmPendingPillText(count: Int) -> String {", in: tab),
+    expectEqual(sourceHas(sourceBody("private func lastfmPendingPillText(count: Int, shown:", in: tab),
                           "L10n.plural(\"%@ 次收听待补交\", count: count), count.formatted())")
                 && sourceHas(sourceBody("private func localListensPill(count: Int, expanded: Binding<Bool>) -> some View", in: tab),
                              "L10n.plural(\"本机已记录 %@ 次收听\", count: count), count.formatted())")

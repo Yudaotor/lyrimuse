@@ -91,7 +91,7 @@ func runListenImportTests(tab: String, syncRow: String, app: (String) -> String)
                 && !sourceBytes(syncRow, contain: "importPage"), true,
                 "要 Pro 那档: 指向下面「从文件导入」,不引导去网站开 Last.fm 导入")
     expectEqual(sourceHas(sourceBody("private func listenBrainzPendingControls(", in: tab),
-                          ".help(L10n.t(\"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入\"))")
+                          ".hoverNote(lbBackfill.listPresented ? nil : L10n.t(\"本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入\"))")
                 && !sourceBytes(tab, contain: "网站从 Last.fm 导入\")"), true,
                 "待补交胶囊: 悬停指向「从文件导入」,不引导去网站开 Last.fm 导入")
     runListenBrainzLastfmHistoryHintTests(tab: tab, syncRow: syncRow, app: app)

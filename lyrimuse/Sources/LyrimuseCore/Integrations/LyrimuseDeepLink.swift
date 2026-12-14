@@ -478,6 +478,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// Last.fm 页待补交胶囊和清单当作本机有 `count` 次收听待补交(`debug/lastfm-backfill?state=pending&count=12`,`state=auto` = 交还
         /// 引擎空跑的结果,nil)。只改 App 内存里那一份:不写收听日志、不碰引擎;清单行照常按歌手、歌名查封面。count 1…`maxLastfmBackfillDebugCount`。
         case lastfmBackfill(count: Int?)
+        /// Last.fm 页头待补交胶囊当作正在补交(5/12)/ 正在补交且在查匹配条目(4/9)(`debug/lastfm-backfill?state=running|lookup`,
+        /// 同 `debug/listenbrainz-backfill` 那两档;`state=auto` 一并交还)。只改 App 内存,不跑引擎。
+        case lastfmBackfillProgress(lookingUp: Bool)
         /// Last.fm 页头待补交胶囊的清单浮层开 / 关(`debug/lastfm-backfill?list=1|0`),同点胶囊;要 Last.fm 页开着、胶囊在。只改 App 内存。
         case lastfmBackfillList(Bool)
         /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过 / 已存的 Token 判无效 / 已存的连不上 /
@@ -1934,6 +1937,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let count = value("count").flatMap(Int.init), (1...Self.maxLastfmBackfillDebugCount).contains(count) else { return nil }
                 self = .debug(.lastfmBackfill(count: count))
             case "auto": self = .debug(.lastfmBackfill(count: nil))
+            case "running": self = .debug(.lastfmBackfillProgress(lookingUp: false))
+            case "lookup": self = .debug(.lastfmBackfillProgress(lookingUp: true))
             default: return nil
             }
         case ("debug", "/listenbrainz-link"):
@@ -3039,6 +3044,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = count.map {
                     [URLQueryItem(name: "state", value: "pending"), URLQueryItem(name: "count", value: String($0))]
                 } ?? [URLQueryItem(name: "state", value: "auto")]
+            case let .lastfmBackfillProgress(lookingUp):
+                components.path = "/lastfm-backfill"
+                components.queryItems = [URLQueryItem(name: "state", value: lookingUp ? "lookup" : "running")]
             case let .lastfmBackfillList(on):
                 components.path = "/lastfm-backfill"
                 components.queryItems = [URLQueryItem(name: "list", value: on ? "1" : "0")]

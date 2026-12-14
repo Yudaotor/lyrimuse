@@ -2321,6 +2321,7 @@
 "本机或局域网主机须指定端口" = "Los hosts de este Mac o de la red local deben indicar el puerto";
 "本机文件" = "Archivo local";
 "本机翻译所需的系统语言包" = "Idiomas del sistema usados para la traducción en el dispositivo";
+"本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录" = "Este Mac guarda las escuchas que no se enviaron a Last.fm; Last.fm solo acepta reproducciones de las dos últimas semanas";
 "本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入" = "Este Mac guarda las escuchas hechas sin Last.fm conectado y las que no se enviaron a ListenBrainz; importa las anteriores de Last.fm desde un archivo en Reglas";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "«%@» no respondió en esta ronda, así que no se cambió nada para no empeorar el resultado. Inténtalo más tarde";
 "本轮候选明细已不可用" = "Los detalles de candidatas de esta ronda ya no están disponibles";
@@ -3130,7 +3131,6 @@
 "行时间略有出入" = "tiempos de línea algo distintos";
 "行间距" = "Interlineado";
 "补交" = "Enviar pendientes";
-"补交中 %@/%@" = "Enviando %@ de %@";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Envío interrumpido: quedan %@ escuchas, puedes continuar más tarde";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Envío interrumpido: queda %@ escucha, puedes continuar más tarde";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Envía las escuchas de la pausa; las que ya están en ListenBrainz se omiten";

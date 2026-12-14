@@ -506,6 +506,16 @@ func resolveScrobbleTags(ctx context.Context, c *lastfmCatalogMatcher, artist, t
 	return applyMatchRule(rule, a, t, settled)
 }
 
+// lastfmCatalogPending:这一首经 resolveScrobbleTags 取写法时还要联网问 Last.fm 编目(编目结论还没判过)。时长和写法范围的取法
+// 同 resolveScrobbleTags,两处同步改。
+func lastfmCatalogPending(ctx context.Context, c *lastfmCatalogMatcher, artist, track string, durationSecs float64) bool {
+	if catalogDurationUnknown(ctx) {
+		durationSecs = 0
+	}
+	_, _, _, known := c.cachedResolve(artist, track, durationSecs, lastfmMatchRule().scope(), true)
+	return !known
+}
+
 // lastfmMatchRule:Last.fm 这一份写法(features().LastfmMatch*,档位已摊平)。
 func lastfmMatchRule() lastfmMatchSettings {
 	f := features()

@@ -1122,7 +1122,7 @@ struct AccountLinkingTab: View {
             Button { lbBackfill.listPresented = true } label: {
                 accountHeaderPendingLabel(listenBrainzPendingPillText(shown), running: shown.running)
             }
-            .help(L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入"))
+            .hoverNote(lbBackfill.listPresented ? nil : L10n.t("本机记录未连接 Last.fm 时的收听和未提交到 ListenBrainz 的收听；更早的 Last.fm 收听可在「规则」中从文件导入"))
             .popover(isPresented: $lbBackfill.listPresented, arrowEdge: .bottom) {
                 ListenBrainzBackfillListView(service: lbBackfill, summary: n > 0 && !shown.running ? listenBrainzBackfillSubtitle(shown) : nil)
             }
@@ -1185,25 +1185,32 @@ struct AccountLinkingTab: View {
     private func listenBrainzBackfillSubtitle(
         _ shown: (pending: Int?, running: Bool, progress: ListenBrainzBackfillService.Progress?, lastRun: ListenBrainzBackfillService.Outcome?)
     ) -> String {
-        if shown.running {
-            switch shown.progress?.running ?? .starting {
-            case .starting: return L10n.t("正在补交…")
-            case let .reading(read): return String(format: L10n.t("正在读取 ListenBrainz 上的收听（%@）"), read.formatted())
-            case let .lookingUp(done, total): return String(format: L10n.t("正在查找匹配条目（%1$@/%2$@）"), done.formatted(), total.formatted())
-            case let .submitting(done, total): return String(format: L10n.t("正在补交（%1$@/%2$@）"), done.formatted(), total.formatted())
-            }
-        }
+        if shown.running { return Self.backfillRunningText(shown.progress?.running ?? .starting) }
         if let run = shown.lastRun, let text = listenBrainzBackfillResultText(run, pending: shown.pending) { return text }
         if lbBackfill.lastRunFailed, lbBackfill.debugPreview == nil { return L10n.t("无法完成补交") }
         guard let n = shown.pending else { return L10n.t("正在统计…") }
         guard n > 0 else { return L10n.t("无待补交的收听") }
-        if lbBackfill.debugPreview == nil, let p = lbBackfill.pending, p.oldest > 0, p.newest > 0 {
-            let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)
-            let from = Date(timeIntervalSince1970: TimeInterval(p.oldest)).formatted(style)
-            let to = Date(timeIntervalSince1970: TimeInterval(p.newest)).formatted(style)
-            return String(format: L10n.plural("%1$@ 次收听待补交（%2$@ 至 %3$@）", count: n), n.formatted(), from, to)
+        let range = lbBackfill.debugPreview == nil ? lbBackfill.pending : nil
+        return Self.pendingSummaryText(count: n, oldest: range?.oldest ?? 0, newest: range?.newest ?? 0)
+    }
+
+    /// 两页待补交胶囊正在补交时的字,按进度文件的 phase 分步(`ListenBrainzBackfillRunning`;Last.fm 补交没有读已有收听那一步)。
+    static func backfillRunningText(_ state: ListenBrainzBackfillRunning) -> String {
+        switch state {
+        case .starting: return L10n.t("正在补交…")
+        case let .reading(read): return String(format: L10n.t("正在读取 ListenBrainz 上的收听（%@）"), read.formatted())
+        case let .lookingUp(done, total): return String(format: L10n.t("正在查找匹配条目（%1$@/%2$@）"), done.formatted(), total.formatted())
+        case let .submitting(done, total): return String(format: L10n.t("正在补交（%1$@/%2$@）"), done.formatted(), total.formatted())
         }
-        return String(format: L10n.plural("%@ 次收听待补交", count: n), n.formatted())
+    }
+
+    /// 两页待补交浮层标题下那句:几次收听待补交、最早到最晚哪天;时间戳缺了(为 0)只写次数。
+    static func pendingSummaryText(count: Int, oldest: Int64, newest: Int64) -> String {
+        guard oldest > 0, newest > 0 else { return String(format: L10n.plural("%@ 次收听待补交", count: count), count.formatted()) }
+        let style = Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale)
+        let from = Date(timeIntervalSince1970: TimeInterval(oldest)).formatted(style)
+        let to = Date(timeIntervalSince1970: TimeInterval(newest)).formatted(style)
+        return String(format: L10n.plural("%1$@ 次收听待补交（%2$@ 至 %3$@）", count: count), count.formatted(), from, to)
     }
 
     private func checkListenBrainzToken() {
@@ -1512,7 +1519,7 @@ struct AccountLinkingTab: View {
             }
         case .lastfm:
             if lastfmConnected {
-                let pendingShown = Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.progress != nil,
+                let pendingShown = Self.lastfmPendingShowsInHeader(eligible: backfill.pending?.eligible ?? 0, running: backfill.shownProgress.running,
                                                                    listOpen: backfill.listPresented)
                 AccountHeaderControlsBlock(pending: pendingShown, notes: lastfmHeaderNotes) {
                     lastfmPendingControls
@@ -1945,16 +1952,19 @@ struct AccountLinkingTab: View {
     /// 「Scrobble 到 Last.fm」关着时照样能点(引擎回填不看这个开关)。回填必须人工点一下,不做连接成功自动弹窗:
     /// 这一步往用户的 Last.fm 写数据,scrobble 落进去基本删不掉,顺手点掉的代价是永久污染听歌历史。
     /// 浮层挂在胶囊上,浮层开着时胶囊一直在(`lastfmPendingShowsInHeader` 的 `listOpen`),删空了浮层停在空状态(12 章决策 167)。
+    /// 悬停说明、浮层标题下的次数和日期范围、补交中藏起「补交」,同 ListenBrainz 那份(`listenBrainzPendingControls`,12 章决策 182)。
     private var lastfmPendingControls: some View {
         let items = backfill.pending?.items ?? []
+        let shown = backfill.shownProgress
         return HStack(spacing: 6) {
             Button { backfill.listPresented = true } label: {
-                accountHeaderPendingLabel(lastfmPendingPillText(count: items.count), running: backfill.progress != nil)
+                accountHeaderPendingLabel(lastfmPendingPillText(count: items.count, shown: shown), running: shown.running)
             }
+            .hoverNote(backfill.listPresented ? nil : L10n.t("本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录"))
             .popover(isPresented: $backfill.listPresented, arrowEdge: .bottom) {
-                LastfmBackfillListView(service: backfill)
+                LastfmBackfillListView(service: backfill, summary: !items.isEmpty && !shown.running ? lastfmPendingSummary(items) : nil)
             }
-            if !items.isEmpty {
+            if !items.isEmpty, !shown.running {
                 Button(L10n.t("补交")) { backfill.runBackfill() }
                     .disabled(backfill.busy)
             }
@@ -1963,12 +1973,18 @@ struct AccountLinkingTab: View {
         .settingsSearchHighlight(title: L10n.t("待补交的收听"))
     }
 
-    /// Last.fm 待补交胶囊上的字:真补交时报处理到第几首(发送前要逐首取写法,按限速问 Last.fm,几十首就要一两分钟),
+    /// Last.fm 待补交胶囊上的字:真补交时报在查匹配条目(发送前逐首取写法,按限速问 Last.fm 编目)还是在交、已有着落几条,
     /// 有待补的报次数,删空了写没有待补的。
-    private func lastfmPendingPillText(count: Int) -> String {
-        if let p = backfill.progress { return String(format: L10n.t("补交中 %@/%@"), "\(p.done)", "\(p.total)") }
+    private func lastfmPendingPillText(count: Int, shown: (running: Bool, progress: ScrobbleBackfillService.Progress?)) -> String {
+        if shown.running { return Self.backfillRunningText(shown.progress?.running ?? .starting) }
         guard count > 0 else { return L10n.t("无待补交的收听") }
         return String(format: L10n.plural("%@ 次收听待补交", count: count), count.formatted())
+    }
+
+    /// Last.fm 待补交浮层标题下那句,日期范围取清单里最早、最晚那次收听。
+    private func lastfmPendingSummary(_ items: [ScrobbleBackfillService.Item]) -> String {
+        let times = items.map(\.uts)
+        return Self.pendingSummaryText(count: items.count, oldest: times.min() ?? 0, newest: times.max() ?? 0)
     }
 
     /// Last.fm 页头的待补交胶囊出不出现:有待补的、正在补交时出现;清单浮层开着时一直在,删到一条不剩浮层不跟着锚点关掉
@@ -3653,23 +3669,49 @@ private struct AccountHeaderWrapRow: Layout {
     }
 }
 
+/// 两页待补交胶囊的浮层外壳:标题,下面一行 `summary`(次数和日期范围;补交中、没有待补的时候不给),再下面是清单。
+private struct PendingListenPopover<Content: View>: View {
+    let summary: String?
+    let content: Content
+
+    init(summary: String?, @ViewBuilder content: () -> Content) {
+        self.summary = summary
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.t("待补交的收听"))
+                    .font(.system(size: 13, weight: .semibold))
+                if let summary {
+                    Text(summary)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            content
+        }
+        .padding(14)
+        .frame(width: 380, alignment: .leading)
+    }
+}
+
 /// Last.fm 页头待补交胶囊的浮层:列出待补的收听(`LastfmPendingList`,每行能删),同 ListenBrainz 那份
 /// (`ListenBrainzBackfillListView`)。删到一条不剩停在空状态。
 private struct LastfmBackfillListView: View {
     @ObservedObject var service: ScrobbleBackfillService
+    let summary: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.t("待补交的收听"))
-                .font(.system(size: 13, weight: .semibold))
+        PendingListenPopover(summary: summary) {
             if service.pending?.items.isEmpty ?? true {
                 Text(L10n.t("无待补交的收听")).font(.system(size: 12)).foregroundStyle(.secondary)
             } else {
                 LastfmPendingList(service: service, maxHeight: 320)
             }
         }
-        .padding(14)
-        .frame(width: 380, alignment: .leading)
     }
 }
 
@@ -3711,21 +3753,9 @@ private struct ListenBrainzBackfillListView: View {
     let summary: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.t("待补交的收听"))
-                    .font(.system(size: 13, weight: .semibold))
-                if let summary {
-                    Text(summary)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+        PendingListenPopover(summary: summary) {
             ListenBrainzPendingList(service: service, maxHeight: 320)
         }
-        .padding(14)
-        .frame(width: 380, alignment: .leading)
     }
 }
 

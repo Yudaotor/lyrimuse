@@ -92,6 +92,7 @@ final class ScrobbleBackfillService: ObservableObject {
     func setDebugPending(count: Int?) {
         debugPendingCount = count
         guard let count else {
+            debugProgress = nil
             refreshPending()
             return
         }
@@ -118,16 +119,46 @@ final class ScrobbleBackfillService: ObservableObject {
     /// 最糟的一种:失败得毫无声息)。
     @Published private(set) var lastRunFailed = false
     @Published private(set) var busy = false
-    /// 真补交跑着时处理到第几首(子命令写的进度文件,见 `progressURL`);没在补交、或子命令还没写出第一份时是 nil。
+    /// 真补交跑着时的进度(子命令写的进度文件,见 `progressURL`);没在补交、或子命令还没写出第一份时是 nil。
     @Published private(set) var progress: Progress?
+    /// 真补交的子命令在跑(从点「补交」到拿到结果),进度文件还没写出第一份时也算。
+    @Published private(set) var running = false
+    /// `debug/lastfm-backfill?state=running|lookup` 盖着的进度;nil = 照真的。
+    @Published private(set) var debugProgress: Progress?
     /// `debug/lastfm-unverifiable?action=dry-run` 问到的「补交会交哪几条」(引擎空跑,不写不发);nil = 没问过。
     @Published private(set) var unverifiableDryRun: Outcome?
     /// Last.fm 页头待补交胶囊的清单浮层开着没有;`debug/lastfm-backfill?list=1` 也能开。清单就是 `pending` 的条目,不另读。
     @Published var listPresented = false
 
+    /// 进度文件一份(引擎 `backfillProgress`),字段同 ListenBrainz 补交那份。`phase` 为 `ListenBrainzBackfillRunning.lookupPhase` 时
+    /// 交这一批之前在查匹配条目,这一批要查 `lookupTotal` 首、查完 `lookupDone` 首;`done` 是已有着落的条数。Last.fm 补交不读
+    /// Last.fm 上已有的收听,没有 `readPhase`。
     struct Progress: Decodable, Equatable {
         var total: Int
         var done: Int
+        var phase: String?
+        var lookupDone: Int?
+        var lookupTotal: Int?
+
+        var running: ListenBrainzBackfillRunning {
+            ListenBrainzBackfillRunning.state(total: total, done: done, phase: phase, read: 0, lookupDone: lookupDone ?? 0,
+                                              lookupTotal: lookupTotal ?? 0)
+        }
+    }
+
+    /// 此刻界面上要画的补交进度(盖着 `debug/lastfm-backfill?state=running|lookup` 时取那一份)。
+    var shownProgress: (running: Bool, progress: Progress?) {
+        if let debugProgress { return (true, debugProgress) }
+        return (running, progress)
+    }
+
+    /// `debug/lastfm-backfill?state=running|lookup`:页头待补交胶囊当作正在补交(5/12)/ 在查匹配条目(4/9,已有着落 3/12),
+    /// 同 `debug/listenbrainz-backfill` 那两档;nil = 交还。只改 App 内存,不跑引擎。
+    func setDebugProgress(lookingUp: Bool?) {
+        debugProgress = lookingUp.map {
+            $0 ? Progress(total: 12, done: 3, phase: ListenBrainzBackfillRunning.lookupPhase, lookupDone: 4, lookupTotal: 9)
+                : Progress(total: 12, done: 5)
+        }
     }
 
     /// 子命令 `backfill-lastfm` 写进度的文件(lyrimuse-engine/backfillcli.go 的 backfillProgressPath,两边必须一致),
@@ -182,6 +213,7 @@ final class ScrobbleBackfillService: ObservableObject {
     func runBackfill(unverifiable: Bool = false) {
         guard !busy else { return }
         busy = true
+        running = true
         // 上一次的结果先清掉:跑的过程中还挂着"已补 3 条"会让人以为那是这一次的结果。
         lastRun = nil
         lastRunFailed = false
@@ -202,6 +234,7 @@ final class ScrobbleBackfillService: ObservableObject {
             let out = await Self.run(dryRun: false, unverifiable: unverifiable)
             poll.cancel()
             progress = nil
+            running = false
             lastRun = out
             lastRunFailed = (out == nil)
             refreshQueued = false

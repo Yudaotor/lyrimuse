@@ -205154,107 +205154,6 @@
         }
       }
     },
-    "补交中 %@/%@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wird nachgereicht: %@ von %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Submitting %@ of %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviando %@ de %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoi de %@ sur %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "भेजे जा रहे हैं : %@/%@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invio %@ di %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "送信中（%@/%@）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "제출 중 %@/%@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviando %@ de %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отправка %@ из %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กำลังส่งย้อนหลัง %@/%@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gönderiliyor: %@/%@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Надсилання %@ з %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang gửi bù %@/%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "补交中 %@/%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "補交中 %@/%@"
-          }
-        }
-      }
-    },
     "%@ 条状态未知，稍后将自动与 Last.fm 核对" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -372996,6 +372895,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下載失敗"
+          }
+        }
+      }
+    },
+    "本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac speichert Wiedergaben, die nicht an Last.fm gesendet wurden; Last.fm akzeptiert nur Wiedergaben der letzten zwei Wochen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Mac keeps listens not submitted to Last.fm; Last.fm only accepts plays from the last two weeks"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac guarda las escuchas que no se enviaron a Last.fm; Last.fm solo acepta reproducciones de las dos últimas semanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac conserve les écoutes non envoyées à Last.fm ; Last.fm n’accepte que les écoutes des deux dernières semaines"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह Mac वे गाने दर्ज करता है जो Last.fm पर नहीं भेजे गए; Last.fm सिर्फ़ पिछले दो सप्ताह के प्ले स्वीकार करता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac registra gli ascolti non inviati a Last.fm; Last.fm accetta solo ascolti delle ultime due settimane"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacはLast.fmに送信されなかった再生を記録します。Last.fmは過去2週間以内の再生のみ受け付けます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac은 Last.fm으로 전송되지 않은 재생을 기록합니다. Last.fm은 최근 2주 이내의 재생 기록만 받습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac guarda as audições não enviadas ao Last.fm; o Last.fm só aceita reproduções das últimas duas semanas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac сохраняет прослушивания, не отправленные в Last.fm; Last.fm принимает прослушивания только за последние две недели"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac เครื่องนี้บันทึกการฟังที่ยังไม่ได้ส่งไปยัง Last.fm โดย Last.fm รับเฉพาะการฟังภายในสองสัปดาห์ที่ผ่านมา"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mac, Last.fm’e gönderilmeyen dinlemeleri kaydeder; Last.fm yalnızca son iki haftanın dinlemelerini kabul eder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей Mac зберігає прослуховування, що не надіслано до Last.fm; Last.fm приймає лише прослуховування за останні два тижні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máy này ghi lượt nghe chưa gửi lên Last.fm; Last.fm chỉ nhận lượt phát trong vòng hai tuần"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机记录未提交到 Last.fm 的收听；Last.fm 仅接受两周内的收听记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本機記錄未提交到 Last.fm 的聆聽；Last.fm 僅接受兩週內的聆聽記錄"
           }
         }
       }

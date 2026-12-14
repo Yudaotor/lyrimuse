@@ -1344,6 +1344,9 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/lastfm-backfill?state=pending&count=12"), link("lyrimuse://debug/lastfm-backfill?state=auto")],
                     [.debug(.lastfmBackfill(count: 12)), .debug(.lastfmBackfill(count: nil))],
                     "debug: Last.fm 待补交当作几次收听 / 交还空跑结果")
+        expectEqual([link("lyrimuse://debug/lastfm-backfill?state=running"), link("lyrimuse://debug/lastfm-backfill?state=lookup")],
+                    [.debug(.lastfmBackfillProgress(lookingUp: false)), .debug(.lastfmBackfillProgress(lookingUp: true))],
+                    "debug: Last.fm 待补交当作正在补交 / 在查匹配条目")
         expectEqual(link("lyrimuse://debug/lastfm-backfill?state=pending") == nil && link("lyrimuse://debug/lastfm-backfill?state=pending&count=0") == nil
                     && link("lyrimuse://debug/lastfm-backfill?state=pending&count=1001") == nil && link("lyrimuse://debug/lastfm-backfill") == nil,
                     true, "debug: Last.fm 待补交缺条数、越界、没带状态都不认")
@@ -2222,6 +2225,7 @@ func runDeepLinkTests() {
             .debug(.lastfmRetry(count: 12, minutes: 45)), .debug(.lastfmRetry(count: 1, minutes: 0)), .debug(.lastfmRetry(count: nil)),
             .debug(.lastfmLocalRecent(.empty)), .debug(.lastfmLocalRecent(.pending(3))), .debug(.lastfmLocalRecent(nil)),
             .debug(.lastfmBackfill(count: 12)), .debug(.lastfmBackfill(count: nil)),
+            .debug(.lastfmBackfillProgress(lookingUp: false)), .debug(.lastfmBackfillProgress(lookingUp: true)),
             .debug(.lastfmBackfillList(true)), .debug(.lastfmBackfillList(false)),
             .debug(.listenBrainzLink(nil)), .debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.checking)),
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),

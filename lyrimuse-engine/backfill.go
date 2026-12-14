@@ -56,16 +56,25 @@ const (
 // 变量只为单测能调成 0。
 var backfillBatchPause = 2 * time.Second
 
-// backfillProgressPath:真补交时进度写在这里(App 跑补交期间轮询它显示「第几首 / 共几首」),跑完删掉。空 = 不写。
+// backfillProgressPath:真补交时进度写在这里(App 跑补交期间轮询它显示在查匹配条目还是在交、到哪了),跑完删掉。空 = 不写。
 // 见 12 章决策 66。
 var backfillProgressPath string
 
-// backfillProgress 是写给 App 的进度。Done 数的是处理过的条数:取完写法的(发送之前每首都要取一次,补交的耗时
-// 主要在这一步),以及发送前发现已经有回执、不用再发的。
+// backfillProgress 是写给 App 的进度,字段同 ListenBrainz 补交那份(lbBackfillProgress)。
 type backfillProgress struct {
 	Total int `json:"total"`
-	Done  int `json:"done"`
+	// Done:已有着落的条数:Last.fm 收下、拒收、进了隔离的,以及发送前发现已经不用再交的。每交完一批、每跳过一段就更新。
+	Done int `json:"done"`
+	// Phase:backfillPhaseLookup = 交这一批之前在取写法、要问 Last.fm 编目(智能 / 自定义档下还没判过的那几首),这一批要查
+	// LookupTotal 首、查完 LookupDone 首;空 = 在交。
+	Phase       string `json:"phase,omitempty"`
+	LookupDone  int    `json:"lookupDone,omitempty"`
+	LookupTotal int    `json:"lookupTotal,omitempty"`
 }
+
+// backfillPhaseLookup:进度文件里「在查匹配条目」那一步,跟 App 的 ListenBrainzBackfillRunning.lookupPhase、ListenBrainz 补交的
+// lbBackfillPhaseLookup 同一个值,三处同步改。
+const backfillPhaseLookup = "lookup"
 
 var backfillProgressState struct {
 	mu sync.Mutex
@@ -88,6 +97,54 @@ func advanceBackfillProgress(n int) {
 	defer backfillProgressState.mu.Unlock()
 	backfillProgressState.p.Done = min(backfillProgressState.p.Done+n, backfillProgressState.p.Total)
 	writeBackfillProgressLocked()
+}
+
+// setBackfillLookupProgress:total > 0 时报在查匹配条目、查完 done 首;total == 0 时回到在交。Done 不动。
+func setBackfillLookupProgress(done, total int) {
+	backfillProgressState.mu.Lock()
+	defer backfillProgressState.mu.Unlock()
+	p := &backfillProgressState.p
+	p.Phase, p.LookupDone, p.LookupTotal = "", 0, 0
+	if total > 0 {
+		p.Phase, p.LookupDone, p.LookupTotal = backfillPhaseLookup, min(done, total), total
+	}
+	writeBackfillProgressLocked()
+}
+
+// backfillLookupReporter:这一批交之前取写法时要联网问编目的有几首(lastfmCatalogPending,同一首只算第一次出现)。有的话先报
+// 在查(0 / 要查的首数),交回给 scrobbleBatchReporting 的回调:每取完一首,是要查的那几首之一就报查完几首,查完最后一首
+// 回到在交。都判过的不报,回调什么都不做。
+func backfillLookupReporter(ctx context.Context, c *lastfmCatalogMatcher, batch []listenLogLine) func() {
+	lookup := make([]bool, len(batch))
+	seen := map[string]bool{}
+	total := 0
+	for i, l := range batch {
+		k := l.AR + "\n" + l.TI
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		if lastfmCatalogPending(ctx, c, l.AR, l.TI, l.DUR) {
+			lookup[i] = true
+			total++
+		}
+	}
+	if total == 0 {
+		return func() {}
+	}
+	setBackfillLookupProgress(0, total)
+	next, done := 0, 0
+	return func() {
+		if next < len(lookup) && lookup[next] {
+			done++
+			if done < total {
+				setBackfillLookupProgress(done, total)
+			} else {
+				setBackfillLookupProgress(0, 0)
+			}
+		}
+		next++
+	}
 }
 
 func writeBackfillProgressLocked() {
@@ -330,11 +387,11 @@ type scrobbleBatchResult struct {
 //  3. **未知的 ignoredCode 一律按"未接受"处理**。官方明写"We may add additional ignored
 //     codes in the future" —— 把没见过的码当成功是自造漏洞。
 func (s *lastfmScrobbler) scrobbleBatch(ctx context.Context, items []listenLogLine) (*scrobbleBatchResult, error) {
-	return s.scrobbleBatchReporting(ctx, items, func() { advanceBackfillProgress(1) })
+	return s.scrobbleBatchReporting(ctx, items, func() {})
 }
 
 // scrobbleBatchReporting 同 scrobbleBatch,每取完一首的写法调一次 tagged:智能档下取写法可能联网,一批 50 首要不少时间,
-// 进度按首报,不等整批交完(补交写自己的进度文件,收听同步写它的,见 12 章决策 173)。
+// 进度按首报,不等整批交完(补交报要查编目的那几首查完几首,收听同步报取完写法的首数,见 12 章决策 173、182)。
 func (s *lastfmScrobbler) scrobbleBatchReporting(ctx context.Context, items []listenLogLine, tagged func()) (*scrobbleBatchResult, error) {
 	if len(items) == 0 {
 		return &scrobbleBatchResult{accepted: map[int64]bool{}, ignored: map[int64]string{}, codes: map[int64]string{}}, nil
@@ -649,7 +706,7 @@ func submitBackfill(ctx context.Context, s *lastfmScrobbler, pending []listenLog
 			continue
 		}
 
-		res, err := s.scrobbleBatch(ctx, batch)
+		res, err := s.scrobbleBatchReporting(ctx, batch, backfillLookupReporter(ctx, s.catalog, batch))
 		if err != nil {
 			// 停手是一定的(见本函数头注释)。确定没落库的(backfillBatchNeverStored,判据跟 recordFailedMirror
 			// 共用 mayHaveStored)留在清单里、不隔离:隔离了补交就不再交。见 12 章决策 118。
@@ -707,6 +764,7 @@ func submitBackfill(ctx context.Context, s *lastfmScrobbler, pending []listenLog
 				out.Quarantined++
 			}
 		}
+		advanceBackfillProgress(len(batch))
 
 		if end < len(pending) && !sleepCtx(ctx, backfillBatchPause) {
 			out.AbortedReason = "cancelled"

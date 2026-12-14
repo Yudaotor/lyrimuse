@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -332,7 +333,7 @@ func TestRunBackfillNothingPending(t *testing.T) {
 	}
 }
 
-// 进度:发送时这一批已经全部取完写法(done 到了这一批的末尾),跑完删掉进度文件。
+// 进度:done 是已有着落的条数,发第一批时是 0、发第二批时是第一批的条数;原样档不问编目,不报查匹配条目。跑完删掉进度文件。
 func TestRunBackfillWritesProgress(t *testing.T) {
 	saved := backfillProgressPath
 	t.Cleanup(func() { backfillProgressPath = saved })
@@ -353,12 +354,80 @@ func TestRunBackfillWritesProgress(t *testing.T) {
 	if out.Accepted != backfillBatchSize+1 {
 		t.Fatalf("应全部补上: %+v", out)
 	}
-	want := []backfillProgress{{Total: backfillBatchSize + 1, Done: backfillBatchSize}, {Total: backfillBatchSize + 1, Done: backfillBatchSize + 1}}
+	want := []backfillProgress{{Total: backfillBatchSize + 1, Done: 0}, {Total: backfillBatchSize + 1, Done: backfillBatchSize}}
 	if fmt.Sprint(seen) != fmt.Sprint(want) {
 		t.Errorf("发每一批时读到的进度 %v,期望 %v", seen, want)
 	}
 	if _, err := os.Stat(backfillProgressPath); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("跑完应删掉进度文件,stat: %v", err)
+	}
+}
+
+// 智能档:交一批之前要问编目的那几首(没判过的,同一首只算一次)报在查匹配条目、查完几首,问每一首编目的那一刻读到的
+// lookupDone 就是前面查完的首数;都查过的那一批不报;发出去时回到在交,done 是已有着落的条数。
+func TestRunBackfillReportsLookupWhileResolvingTags(t *testing.T) {
+	saved := backfillProgressPath
+	t.Cleanup(func() { backfillProgressPath = saved })
+	backfillProgressPath = filepath.Join(t.TempDir(), "progress.json")
+	readProgress := func() backfillProgress {
+		var p backfillProgress
+		if b, err := os.ReadFile(backfillProgressPath); err == nil {
+			_ = json.Unmarshal(b, &p)
+		}
+		return p
+	}
+	var atPost []backfillProgress
+	env := setUpBackfillRun(t, func(ts []string) (string, error) {
+		atPost = append(atPost, readProgress())
+		return acceptAll(ts)
+	})
+	setMatch(t, lastfmMatchSmart, true, true, false)
+	responses := map[string]probeResp{}
+	for _, title := range []string{"Song 0", "Song 1", "Song 2"} {
+		responses[infoKey("Artist", title)] = probeResp{body: notFoundJSON}
+	}
+	col, cs := newCatalogServer(t, responses)
+	env.s.catalog = col
+	resolveScrobbleTags(context.Background(), col, "Artist", "Song 1", 200)
+	if lastfmCatalogPending(context.Background(), col, "Artist", "Song 1", 200) {
+		t.Fatal("判过的那首不该再算要查")
+	}
+	atLookup := map[string]backfillProgress{}
+	inner := cs.srv.Config.Handler
+	cs.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if q := r.URL.Query(); q.Get("method") == "track.getInfo" {
+			title := lastfmEndpointDecode(q.Get("track"))
+			cs.mu.Lock()
+			if _, ok := atLookup[title]; !ok {
+				atLookup[title] = readProgress()
+			}
+			cs.mu.Unlock()
+		}
+		inner.ServeHTTP(w, r)
+	})
+	base := time.Now().Add(-6 * time.Hour).Unix()
+	total := backfillBatchSize + 2
+	for i := 0; i < total; i++ {
+		appendListen("", "Artist", "Song "+strconv.Itoa(i%3), "Album", base+int64(i)*60, 200)
+	}
+
+	out := runBackfill(context.Background(), env.s, false)
+
+	if out.Accepted != total {
+		t.Fatalf("应全部补上: %+v", out)
+	}
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+	wantLookup := map[string]backfillProgress{
+		"Song 0": {Total: total, Phase: backfillPhaseLookup, LookupDone: 0, LookupTotal: 2},
+		"Song 2": {Total: total, Phase: backfillPhaseLookup, LookupDone: 1, LookupTotal: 2},
+	}
+	if !reflect.DeepEqual(atLookup, wantLookup) {
+		t.Errorf("问编目时读到的进度 %+v,期望 %+v", atLookup, wantLookup)
+	}
+	wantPost := []backfillProgress{{Total: total, Done: 0}, {Total: total, Done: backfillBatchSize}}
+	if !reflect.DeepEqual(atPost, wantPost) {
+		t.Errorf("发每一批时读到的进度 %+v,期望 %+v", atPost, wantPost)
 	}
 }
 

@@ -883,6 +883,9 @@ enum DebugDeepLinks {
         case let .lastfmBackfill(count):
             ScrobbleBackfillService.shared.setDebugPending(count: count)
             logger.notice("debug lastfm backfill pending=\(count.map(String.init) ?? "auto", privacy: .public)")
+        case let .lastfmBackfillProgress(lookingUp):
+            ScrobbleBackfillService.shared.setDebugProgress(lookingUp: lookingUp)
+            logger.notice("debug lastfm backfill progress lookingUp=\(lookingUp, privacy: .public)")
         case let .listenBrainzLink(preview):
             ListenBrainzLinkPreviewStore.shared.set(preview)
             logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")
@@ -1256,6 +1259,13 @@ enum DebugDeepLinks {
         out["statsReadsUseBuiltinKey"] = LastfmStatsService.shared.readsUseBuiltinKey
         let backfill = ScrobbleBackfillService.shared
         out["backfillBusy"] = backfill.busy
+        let shownProgress = backfill.shownProgress
+        out["backfillRunning"] = shownProgress.running
+        out["backfillProgress"] = shownProgress.progress.map {
+            ["total": $0.total, "done": $0.done, "phase": $0.phase.map { $0 as Any } ?? NSNull(),
+             "lookupDone": $0.lookupDone ?? 0, "lookupTotal": $0.lookupTotal ?? 0] as Any
+        } ?? NSNull()
+        out["backfillDebugProgress"] = backfill.debugProgress != nil
         out["pendingEligible"] = backfill.pending.map { $0.eligible as Any } ?? NSNull()
         out["unverifiable"] = backfill.pending.map { $0.unverifiable as Any } ?? NSNull()
         out["unverifiableDryRun"] = backfill.unverifiableDryRun.map { ["eligible": $0.eligible, "uts": $0.items.map(\.uts)] as Any } ?? NSNull()
