@@ -16,9 +16,10 @@ import (
 	"time"
 )
 
-// 从文件导入 Last.fm 历史(`sync-listens -dir lfm2lb -file <路径>`):读用户自己下载的 lastfm.ghan.nl 导出(JSON / CSV),
-// 交给 runListenImportFile 跟 ListenBrainz 已有的判重后补交。只认文件里的 uts(Unix 秒);utc_time 那一列只到分钟,不用。
-// Last.fm 官方数据导出的格式没见过实物,不认。见 12 章决策 171。
+// 从文件导入 Last.fm 历史(`sync-listens -dir lfm2lb -file <路径>`):读用户自己下载的导出文件,交给 runListenImportFile
+// 跟 ListenBrainz 已有的判重后补交。认两家导出站:lastfm.ghan.nl(含旧版 mainstream.ghan.nl)的 JSON / CSV,只认 uts
+// (Unix 秒),utc_time 那一列只到分钟、不用;lastfmstats.com 的 JSON / 分号分隔 CSV,时刻是毫秒。
+// Last.fm 官方数据导出的格式没见过实物,不认。见 12 章决策 171、179。
 
 // listenImportMaxBytes:文件大小上限。ghan 的 JSON 每条约 1 KB(带封面链接),这个上限够二十多万次收听。
 var listenImportMaxBytes int64 = 256 << 20
@@ -109,14 +110,35 @@ type lastfmExportTrack struct {
 }
 
 // lastfmExportPage:JSON 里顶层(或顶层数组里)的一项:ghan 的一页 {"track":[…]}、整份回包 {"recenttracks":{"track":[…]}}、
-// 喜欢的歌曲回包 {"lovedtracks":…},或者直接是一条收听(有 name 键)。
+// 喜欢的歌曲回包 {"lovedtracks":…}、lastfmstats 的整份 {"username":…,"scrobbles":[…]},或者直接是一条收听(有 name 键)。
 type lastfmExportPage struct {
+	Scrobbles    json.RawMessage `json:"scrobbles"`
 	Track        json.RawMessage `json:"track"`
 	RecentTracks *struct {
 		Track json.RawMessage `json:"track"`
 	} `json:"recenttracks"`
 	LovedTracks json.RawMessage `json:"lovedtracks"`
 	Name        *string         `json:"name"`
+}
+
+// lastfmstatsScrobble 是 lastfmstats.com JSON 导出里的一条。Date 是毫秒;AlbumID 是专辑的 MusicBrainz release MBID(可能为空)。
+type lastfmstatsScrobble struct {
+	Track   string          `json:"track"`
+	Artist  string          `json:"artist"`
+	Album   string          `json:"album"`
+	AlbumID string          `json:"albumId"`
+	Date    lastfmExportUTS `json:"date"`
+}
+
+// lastfmstatsMinMillis:毫秒时刻的下限(1e12,2001 年 9 月)。比它小的多半是秒,当成没有时刻:除以 1000 会落到 1970 年。
+const lastfmstatsMinMillis = 1_000_000_000_000
+
+// lastfmstatsSeconds 把 lastfmstats 的毫秒时刻换成 Unix 秒,不像毫秒的交回 0。
+func lastfmstatsSeconds(ms int64) int64 {
+	if ms < lastfmstatsMinMillis {
+		return 0
+	}
+	return ms / 1000
 }
 
 // lastfmExportCollector 累计解析结果:按读到的先后,同一秒只留第一条。
@@ -129,6 +151,9 @@ type lastfmExportCollector struct {
 	byName  int
 	// loved:顶层是喜欢的歌曲回包({"lovedtracks":…})。
 	loved bool
+	// csvNoAlbums:ghan 写法的 CSV 有专辑列、有行,但每一行的专辑和专辑 MBID 都空。两家的喜欢的歌曲 CSV 表头跟收听记录
+	// 一样、专辑两列恒空,只剩这一条能从内容上认出来。
+	csvNoAlbums bool
 }
 
 func newLastfmExportCollector(format string) *lastfmExportCollector {
@@ -197,8 +222,45 @@ func (c *lastfmExportCollector) addJSONTracks(raw json.RawMessage) error {
 	return nil
 }
 
-// addJSONItem 认一项(见 lastfmExportPage),认不出交回 false。
+// addLastfmstatsScrobbles:lastfmstats 的 scrobbles 数组。它的导出不带正在播放那一行,没有时刻的算无效。
+func (c *lastfmExportCollector) addLastfmstatsScrobbles(raw json.RawMessage) error {
+	var ss []lastfmstatsScrobble
+	if err := json.Unmarshal(raw, &ss); err != nil {
+		return err
+	}
+	for _, s := range ss {
+		c.add(lastfmstatsSeconds(int64(s.Date)), false, syncListen{Artist: s.Artist, Title: s.Track, Album: s.Album,
+			ReleaseMBID: strings.TrimSpace(s.AlbumID)})
+	}
+	return nil
+}
+
+// addJSONItem 认顶层数组里的一项:一个对象(见 addJSONObject),或者 mainstream.ghan.nl 那种一页收听组成的数组
+// ([[track,…],[track,…]],里面每一项都得是带 name 键的收听)。认不出交回 false。
 func (c *lastfmExportCollector) addJSONItem(raw json.RawMessage) (bool, error) {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 || raw[0] != '[' {
+		return c.addJSONObject(raw)
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return false, err
+	}
+	for _, it := range items {
+		var p lastfmExportPage
+		if err := json.Unmarshal(it, &p); err != nil || p.Name == nil {
+			return false, err
+		}
+		known, err := c.addJSONObject(it)
+		if err != nil || !known {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// addJSONObject 认一个对象(见 lastfmExportPage),认不出交回 false。
+func (c *lastfmExportCollector) addJSONObject(raw json.RawMessage) (bool, error) {
 	var p lastfmExportPage
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return false, err
@@ -207,6 +269,8 @@ func (c *lastfmExportCollector) addJSONItem(raw json.RawMessage) (bool, error) {
 	case len(p.LovedTracks) > 0:
 		c.loved = true
 		return true, nil
+	case p.Scrobbles != nil:
+		return true, c.addLastfmstatsScrobbles(p.Scrobbles)
 	case p.RecentTracks != nil:
 		return true, c.addJSONTracks(p.RecentTracks.Track)
 	case p.Track != nil:
@@ -241,13 +305,25 @@ func parseLastfmExportFile(path string) ([]syncListen, listenImportFileStats, st
 	if info.Size() > listenImportMaxBytes {
 		return nil, listenImportFileStats{}, listenImportErrTooLarge
 	}
-	if strings.HasPrefix(strings.ToLower(filepath.Base(path)), "lovedtracks") {
+	name := strings.ToLower(filepath.Base(path))
+	if strings.HasPrefix(name, "lovedtracks") {
 		return nil, listenImportFileStats{}, listenImportErrLovedTracks
 	}
-	return parseLastfmExport(io.LimitReader(f, listenImportMaxBytes))
+	return parseLastfmExportNamed(io.LimitReader(f, listenImportMaxBytes), name)
+}
+
+// listenExportNamedAsListens:文件名还是导出站给的收听记录名(ghan 的 recenttracks-…、mainstream 的 scrobbles-…)。
+// 这时专辑全空的 CSV 也照收听读,不当喜欢的歌曲。
+func listenExportNamedAsListens(name string) bool {
+	return strings.Contains(name, "recenttracks") || strings.HasPrefix(name, "scrobbles")
 }
 
 func parseLastfmExport(r io.Reader) ([]syncListen, listenImportFileStats, string) {
+	return parseLastfmExportNamed(r, "")
+}
+
+// parseLastfmExportNamed:name 是小写的文件名(没有就空),只用来放行专辑全空的收听记录 CSV。
+func parseLastfmExportNamed(r io.Reader, name string) ([]syncListen, listenImportFileStats, string) {
 	br := bufio.NewReaderSize(r, 64<<10)
 	if bom, _ := br.Peek(3); bytes.Equal(bom, []byte{0xEF, 0xBB, 0xBF}) {
 		_, _ = br.Discard(3)
@@ -274,8 +350,8 @@ func parseLastfmExport(r io.Reader) ([]syncListen, listenImportFileStats, string
 	if !ok {
 		return nil, listenImportFileStats{}, listenImportErrUnrecognized
 	}
-	// 喜欢的歌曲导出:条目的歌手用 name 键、都没有 album 键。时刻是点喜欢的那一刻,不是收听。
-	if c.loved || (c.entries > 0 && c.withAlb == 0 && c.byName > 0) {
+	// 喜欢的歌曲导出:条目的歌手用 name 键、都没有 album 键,或者 CSV 的专辑两列全空。时刻是点喜欢的那一刻,不是收听。
+	if c.loved || (c.entries > 0 && c.withAlb == 0 && c.byName > 0) || (c.csvNoAlbums && !listenExportNamedAsListens(name)) {
 		return nil, c.stats, listenImportErrLovedTracks
 	}
 	if c.stats.Listens == 0 {
@@ -315,9 +391,24 @@ func parseLastfmExportJSON(r io.Reader, first byte) (*lastfmExportCollector, boo
 	return c, true
 }
 
-// parseLastfmExportCSV 按表头取列(不分大小写),必须有 uts、artist、track 三列。uts 和 utc_time 都空的那一行是正在播放。
-func parseLastfmExportCSV(r io.Reader) (*lastfmExportCollector, bool) {
-	cr := csv.NewReader(r)
+// csvHeaderComma:表头那一行里分号比逗号多就按分号分(lastfmstats),否则按逗号。
+func csvHeaderComma(br *bufio.Reader) rune {
+	head, _ := br.Peek(4096)
+	if i := bytes.IndexByte(head, '\n'); i >= 0 {
+		head = head[:i]
+	}
+	if bytes.Count(head, []byte{';'}) > bytes.Count(head, []byte{','}) {
+		return ';'
+	}
+	return ','
+}
+
+// parseLastfmExportCSV 按表头取列(不分大小写,去掉 # 之后的部分:lastfmstats 写的是 Date#<用户名>),必须有 artist、track,
+// 时刻列二选一:uts(Unix 秒,ghan)优先,没有就用 date(毫秒,lastfmstats)。uts 和 utc_time 都空的那一行是正在播放。
+// 用 date 列时一行像毫秒的都没有就算认不出(别家写成日期文字的 date 列)。
+func parseLastfmExportCSV(br *bufio.Reader) (*lastfmExportCollector, bool) {
+	cr := csv.NewReader(br)
+	cr.Comma = csvHeaderComma(br)
 	cr.LazyQuotes = true
 	cr.FieldsPerRecord = -1
 	header, err := cr.Read()
@@ -327,15 +418,25 @@ func parseLastfmExportCSV(r io.Reader) (*lastfmExportCollector, bool) {
 	col := map[string]int{}
 	for i, h := range header {
 		h = strings.ToLower(strings.TrimSpace(h))
+		if j := strings.IndexByte(h, '#'); j > 0 {
+			h = strings.TrimSpace(h[:j])
+		}
 		if _, dup := col[h]; !dup {
 			col[h] = i
 		}
 	}
-	for _, need := range []string{"uts", "artist", "track"} {
+	for _, need := range []string{"artist", "track"} {
 		if _, ok := col[need]; !ok {
 			return nil, false
 		}
 	}
+	_, hasUTS := col["uts"]
+	_, hasDate := col["date"]
+	if !hasUTS && !hasDate {
+		return nil, false
+	}
+	_, hasAlbum := col["album"]
+	withAlbum, msDates := 0, 0
 	c := newLastfmExportCollector("csv")
 	for {
 		rec, err := cr.Read()
@@ -351,11 +452,32 @@ func parseLastfmExportCSV(r io.Reader) (*lastfmExportCollector, bool) {
 			}
 			return ""
 		}
+		release := get("album_mbid")
+		if release == "" {
+			release = get("albumid")
+		}
+		if get("album") != "" || release != "" {
+			withAlbum++
+		}
+		l := syncListen{Artist: get("artist"), Title: get("track"), Album: get("album"), TrackMBID: get("track_mbid"),
+			ArtistMBID: get("artist_mbid"), ReleaseMBID: release}
+		if !hasUTS {
+			ms, _ := strconv.ParseInt(get("date"), 10, 64)
+			uts := lastfmstatsSeconds(ms)
+			if uts > 0 {
+				msDates++
+			}
+			c.add(uts, false, l)
+			continue
+		}
 		rawUTS := get("uts")
 		uts, _ := strconv.ParseInt(rawUTS, 10, 64)
-		c.add(uts, rawUTS == "" && get("utc_time") == "", syncListen{Artist: get("artist"), Title: get("track"),
-			Album: get("album"), TrackMBID: get("track_mbid"), ArtistMBID: get("artist_mbid"), ReleaseMBID: get("album_mbid")})
+		c.add(uts, rawUTS == "" && get("utc_time") == "", l)
 	}
+	if !hasUTS && c.stats.Rows > 0 && msDates == 0 {
+		return nil, false
+	}
+	c.csvNoAlbums = hasUTS && hasAlbum && c.stats.Rows > 0 && withAlbum == 0
 	return c, true
 }
 

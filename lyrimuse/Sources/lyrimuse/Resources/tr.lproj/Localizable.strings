@@ -451,6 +451,8 @@
 "两耳都显示当前句" = "İki kulakta da geçerli satır";
 "两首探测曲均无响应，该源目前可能不可用" = "İki deneme parçasının hiçbiri yanıt almadı, bu kaynak şu an kullanılamıyor olabilir";
 "个人 API Key" = "Kişisel API Key";
+"个人开发的第三方工具" = "Bir kişinin geliştirdiği üçüncü taraf araç";
+"个人开发的第三方工具，等页面加载完再下载" = "Bir kişinin geliştirdiği üçüncü taraf araç; indirmeden önce sayfanın yüklenmesinin bitmesini bekleyin";
 "个人是一串数字，群组以 -100 开头" = "Kişi için bir sayı; gruplar -100 ile başlar";
 "中" = "Orta";
 "中国移动旗下的音乐平台" = "China Mobile’a ait müzik hizmeti";
@@ -541,16 +543,15 @@
 "今日请求额度已用完，%@ 恢复" = "Günlük istek kotası doldu, saat %@ itibarıyla devam eder";
 "仍然补交" = "Yine de Gönder";
 "从 Last.fm 同步" = "Last.fm’den eşitle";
-"从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" = "Last.fm’den eşitle yalnızca son 30 günü kapsar; daha eskileri lastfm.ghan.nl ile dışa aktarıp içe aktarın";
+"从 Last.fm 同步只补最近 30 天，更早的在导出网站导出后导入" = "Last.fm’den eşitle yalnızca son 30 günü kapsar; daha eskileri bir dışa aktarma sitesinde dışa aktarıp içe aktarın";
 "从 ListenBrainz 同步" = "ListenBrainz’den eşitle";
 "从 Windows 移植来的老牌本地音乐播放器" = "Windows’tan Mac’e taşınan klasik yerel müzik çalar";
-"从 lastfm.ghan.nl 导出后导入，不会重复记录" = "lastfm.ghan.nl ile dışa aktarıp içe aktarın; hiçbir şey iki kez kaydedilmez";
-"从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "lastfm.ghan.nl ile dışa aktarılan JSON veya CSV dosyasından ListenBrainz’de olmayan dinlemeleri ekler; dosya yalnızca bu Mac’te okunur";
 "从「%@」导出的备份" = "“%@” aygıtından dışa aktarılan yedek";
 "从「应用程序」中选择，无需等待其开始播放" = "“Uygulamalar” klasöründen seçin; çalmaya başlamasını beklemenize gerek yok";
 "从上到下" = "Yukarıdan Aşağıya";
 "从备份恢复" = "Geri Yükle";
 "从导入库删除" = "İçe Aktarma Arşivinden Kaldır";
+"从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Bir dışa aktarma sitesiyle dışa aktarılan JSON veya CSV dosyasından ListenBrainz’de olmayan dinlemeleri ekler; dosya yalnızca bu Mac’te okunur";
 "从屏幕取色" = "Ekrandan Renk Seç";
 "从左侧选择一首歌曲" = "Soldan Bir Parça Seçin";
 "从左到右" = "Soldan Sağa";
@@ -626,8 +627,8 @@
 "僧伽罗语" = "Sinhali Dili";
 "允许局域网访问" = "Yerel Ağ Erişimine İzin Ver";
 "允许远程控制" = "Uzaktan Denetime İzin Ver";
-"先在 lastfm.ghan.nl 导出收听记录" = "Önce dinlemelerinizi lastfm.ghan.nl ile dışa aktarın";
-"先在 lastfm.ghan.nl 导出，再在下方选择文件" = "Önce lastfm.ghan.nl ile dışa aktarın, ardından aşağıdan dosyayı seçin";
+"先在导出网站导出收听记录" = "Önce dinlemelerinizi bir dışa aktarma sitesinde dışa aktarın";
+"先在导出网站导出，再在下方选择文件" = "Önce bir dışa aktarma sitesinde dışa aktarın, ardından aşağıdan dosyayı seçin";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "İmleç bir metin alanındayken daralır, böylece giriş yöntemi adayları ve yazma önerileri görünür; alandan çıkınca yeniden genişler. Erişilebilirlik izni gerekir";
 "光盘" = "Disk";
 "免费、格式支持很全的本地音乐播放器" = "Neredeyse her biçimi çalan ücretsiz yerel müzik çalar";
@@ -1036,6 +1037,8 @@
 "在后台下载，空闲时自动安装" = "Arka planda indirir, bilgisayardan uzaktayken yükler";
 "在后台重新评估，可能换用更合适的版本" = "Arka planda yeniden değerlendirilir; daha uygun bir sürüme geçilebilir";
 "在外部编辑器中编辑歌词" = "Şarkı Sözlerini Harici Düzenleyicide Düzenle";
+"在导出网站导出后导入，不会重复记录" = "Bir dışa aktarma sitesinde dışa aktarıp içe aktarın; hiçbir şey iki kez kaydedilmez";
+"在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Bir dışa aktarma sitesinde Last.fm kullanıcı adınızı girip JSON veya CSV olarak dışa aktarın";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Kestirmeler’de “X-Callback URL’sini Aç” ile açın; parça adı, sanatçı, albüm ve şu anki söz parametre olarak döndürülür";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Telefonunuza veya bilgisayarınıza ntfy’yi yükleyin, başkalarının kolayca tahmin edemeyeceği bir konuya abone olun ve konu URL’sini (ör. https://ntfy.sh/konunuz) buraya girin. Kendi sunucunuzu kullanıyorsanız onun adresini girin";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Çalarınızda herhangi bir parça çalın, şarkı sözleri burada otomatik görünür";
@@ -1587,7 +1590,6 @@
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Last.fm web sitesini açar: “Spotify Scrobbling” bölümünde Disconnect’i tıklayın. Bundan sonra yalnızca bu Mac’te çalınan Spotify parçaları kaydedilir";
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "ListenBrainz web sitesini açar: Spotify bölümünde Disable’ı seçip kaydedin. Bundan sonra yalnızca bu Mac’te çalınan Spotify parçaları gönderilir";
 "打开 Pear Desktop" = "Pear Desktop’u Aç";
-"打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" = "lastfm.ghan.nl’yi açar; Last.fm kullanıcı adınızı girip JSON veya CSV olarak dışa aktarın";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "sct.ftqq.com adresine gidin ve WeChat ile QR kodu tarayarak giriş yapın; SendKey ana sayfada görünür. Tam URL https://sctapi.ftqq.com/SendKey’iniz.send biçimindedir; bu tam adresi yukarıya yapıştırın";
 "打开 ytm-rs" = "ytm-rs’i Aç";
 "打开/收起菜单栏面板" = "Menü Çubuğu Panelini Aç/Kapat";

@@ -170,6 +170,141 @@ func TestParseLastfmExportRejects(t *testing.T) {
 	}
 }
 
+// lastfmstats.com 的 CSV:BOM、分号分隔、表头 Date#<用户名>、毫秒时刻;含分号和引号的字段加引号;AlbumId 是专辑 MBID。
+// 不像毫秒的时刻(秒、空)算无效,同一秒只留第一条。
+func TestParseLastfmExportLastfmstatsCSV(t *testing.T) {
+	csv := "\ufeffArtist;Album;AlbumId;Track;Date#RJ\r\n" +
+		"Desert Sessions;;;Girl Boy Tom;1108315205000\r\n" +
+		"Spin Doctors;Homebelly Groove;91cd9a53-e7be-4ae7-9ab1-8a23e0f12a33;Yo Baby;1108315230000\r\n" +
+		"Eels;;;\"Last Stop; This Town\";1108315235000\r\n" +
+		"\"Lee \"\"Scratch\"\" Perry\";;;Shocks Almighty Vocal/Dub Mix;1108315675000\r\n" +
+		"Eels;;;dup;1108315235400\r\n" +
+		"Seconds;;;Not millis;1108315236\r\n" +
+		"Empty;;;No date;\r\n" +
+		"Scorpions;;;Still Loving You;1108321492000"
+	ls, st, ferr := parseLastfmExportFile(writeImportFile(t, "lastfmstats-RJ.csv", []byte(csv)))
+	if ferr != "" || st.Format != "csv" || st.Rows != 8 || st.Listens != 5 || st.Invalid != 2 || st.Duplicates != 1 || st.NowPlaying != 0 {
+		t.Fatalf("stats %+v err=%q", st, ferr)
+	}
+	if got := importTimes(ls); fmt.Sprint(got) != "[1108315205 1108315230 1108315235 1108315675 1108321492]" {
+		t.Fatalf("listens %v", got)
+	}
+	if l := ls[1]; l.Artist != "Spin Doctors" || l.Title != "Yo Baby" || l.Album != "Homebelly Groove" ||
+		l.ReleaseMBID != "91cd9a53-e7be-4ae7-9ab1-8a23e0f12a33" || l.TrackMBID != "" || l.ArtistMBID != "" {
+		t.Fatalf("album listen %+v", l)
+	}
+	if ls[2].Title != "Last Stop; This Town" || ls[3].Artist != `Lee "Scratch" Perry` {
+		t.Fatalf("quoted fields %+v %+v", ls[2], ls[3])
+	}
+	// 专辑全空也照收听读:lastfmstats 没有喜欢的歌曲导出。
+	ls, st, ferr = parseLastfmExport(strings.NewReader("Artist;Album;AlbumId;Track;Date#someone\nFree;;;Muddy Water;1108315207000\n"))
+	if ferr != "" || st.Listens != 1 || ls[0].UTS != 1_108_315_207 || ls[0].Title != "Muddy Water" {
+		t.Fatalf("no albums: %+v %v %q", st, ls, ferr)
+	}
+}
+
+// lastfmstats.com 的 JSON:{"username":…,"scrobbles":[…]},date 是毫秒(数字),albumId 是专辑 MBID。
+func TestParseLastfmExportLastfmstatsJSON(t *testing.T) {
+	body := `{"username":"RJ","scrobbles":[` +
+		`{"track":"Girl Boy Tom","artist":"Desert Sessions","album":"","albumId":"","date":1108315205000},` +
+		`{"track":"Yo Baby","artist":"Spin Doctors","album":"Homebelly Groove","albumId":"91cd9a53-e7be-4ae7-9ab1-8a23e0f12a33","date":1108315230000},` +
+		`{"track":"Same second","artist":"Spin Doctors","album":"","albumId":"","date":1108315230999},` +
+		`{"track":"Seconds","artist":"X","album":"","albumId":"","date":1108315236},` +
+		`{"track":"","artist":"X","album":"","albumId":"","date":1108315237000},` +
+		`{"track":"String date","artist":"Free","album":"","albumId":"","date":"1108315207000"}]}`
+	ls, st, ferr := parseLastfmExportFile(writeImportFile(t, "lastfmstats-RJ.json", []byte(body)))
+	if ferr != "" || st.Format != "json" || st.Rows != 6 || st.Listens != 3 || st.Invalid != 2 || st.Duplicates != 1 {
+		t.Fatalf("stats %+v err=%q", st, ferr)
+	}
+	if got := importTimes(ls); fmt.Sprint(got) != "[1108315205 1108315230 1108315207]" {
+		t.Fatalf("listens %v", got)
+	}
+	if l := ls[1]; l.Artist != "Spin Doctors" || l.Title != "Yo Baby" || l.Album != "Homebelly Groove" ||
+		l.ReleaseMBID != "91cd9a53-e7be-4ae7-9ab1-8a23e0f12a33" {
+		t.Fatalf("album listen %+v", l)
+	}
+}
+
+// mainstream.ghan.nl 的 JSON:顶层数组里每一页是收听数组([[track,…],[track,…]]);正在播放那一行不算。
+// 它的喜欢的歌曲 JSON(歌手用 name 键、没有 album)照样认成喜欢列表。
+func TestParseLastfmExportMainstreamJSON(t *testing.T) {
+	playing := ghanJSONTrack(0, "Lyrimuse测试歌手", "正在播放", "")
+	p1, err := json.Marshal([]any{playing, ghanJSONTrack(1_795_216_224, "周杰伦", "晴天 (Remastered)", "R"),
+		ghanJSONTrack(1_795_005_624, "陳奕迅", "浮誇", "R")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p2, err := json.Marshal([]any{ghanJSONTrack(1_794_873_024, "周杰伦", "晴天", "")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := "[" + string(p1) + "," + string(p2) + "]"
+	ls, st, ferr := parseLastfmExportFile(writeImportFile(t, "scrobbles-me-1795216224.json", []byte(body)))
+	if ferr != "" || st.Format != "json" || st.Rows != 4 || st.Listens != 3 || st.NowPlaying != 1 {
+		t.Fatalf("stats %+v err=%q", st, ferr)
+	}
+	if got := importTimes(ls); fmt.Sprint(got) != "[1795216224 1795005624 1794873024]" || ls[1].Artist != "陳奕迅" || ls[0].Album != "R" {
+		t.Fatalf("listens %v %+v", got, ls)
+	}
+	loved := `[[{"artist":{"name":"Adele","mbid":"","url":"u"},"name":"Hello","date":{"uts":"1700000000"}}]]`
+	if _, _, ferr := parseLastfmExport(strings.NewReader(loved)); ferr != listenImportErrLovedTracks {
+		t.Fatalf("loved nested: %q", ferr)
+	}
+	for _, bad := range []string{`[[{"foo":1}]]`, `[[1]]`, `[[{"name":"x"}],{"foo":1}]`, `[[{"track":[]}]]`} {
+		if _, _, ferr := parseLastfmExport(strings.NewReader(bad)); ferr != listenImportErrUnrecognized {
+			t.Fatalf("%s: %q", bad, ferr)
+		}
+	}
+}
+
+// 两家的喜欢的歌曲 CSV 表头跟收听记录一样、专辑两列恒空:改了名也认成喜欢列表;文件名还是 recenttracks- / scrobbles- 的、
+// 有一行带专辑的、没有专辑列的照收听读。
+func TestParseLastfmExportLovedCSVByContent(t *testing.T) {
+	header := "uts,utc_time,artist,artist_mbid,album,album_mbid,track,track_mbid\r\n"
+	noAlbums := header + `"1700000300","14 Nov 2023, 22:25","Adele","","","","Hello",""` + "\r\n" +
+		`"1700000000","14 Nov 2023, 22:20","陈奕迅","art-1","","","十年","trk-1"` + "\r\n"
+	for name, want := range map[string]string{
+		"my-loves.csv":                   listenImportErrLovedTracks,
+		"lastfm.csv":                     listenImportErrLovedTracks,
+		"recenttracks-me-1765400000.csv": "",
+		"Recenttracks-me (1).csv":        "",
+		"scrobbles-me-1795216224.csv":    "",
+	} {
+		_, st, ferr := parseLastfmExportFile(writeImportFile(t, name, []byte(noAlbums)))
+		if ferr != want || (want == "" && st.Listens != 2) {
+			t.Fatalf("%s: got %q %+v want %q", name, ferr, st, want)
+		}
+	}
+	if _, _, ferr := parseLastfmExport(strings.NewReader(noAlbums)); ferr != listenImportErrLovedTracks {
+		t.Fatalf("unnamed: %q", ferr)
+	}
+	oneAlbum := noAlbums + `"1699999000","14 Nov 2023, 22:00","王菲","","","rel-1","红豆",""` + "\r\n"
+	if _, st, ferr := parseLastfmExportFile(writeImportFile(t, "my-export.csv", []byte(oneAlbum))); ferr != "" || st.Listens != 3 {
+		t.Fatalf("one album mbid: %q %+v", ferr, st)
+	}
+	if _, st, ferr := parseLastfmExport(strings.NewReader("uts,artist,track\n1700000000,Adele,Hello\n")); ferr != "" || st.Listens != 1 {
+		t.Fatalf("no album column: %q %+v", ferr, st)
+	}
+}
+
+// 别家带 date 列的 CSV:日期文字、秒都不当毫秒读,整份认不出;没有时刻列的认不出。
+func TestParseLastfmExportForeignDateCSV(t *testing.T) {
+	for _, body := range []string{
+		"Artist;Album;AlbumId;Track;Date#RJ\nA;B;;C;14 Dec 2026, 10:23\n",
+		"Artist;Album;AlbumId;Track;Date#RJ\nA;B;;C;1700000000\n",
+		"artist,album,track,date\nA,B,C,1700000000\n",
+		"Artist;Album;Track\nA;B;C\n",
+		"Artist;Album;Track\n",
+	} {
+		if _, _, ferr := parseLastfmExport(strings.NewReader(body)); ferr != listenImportErrUnrecognized {
+			t.Fatalf("%q: %q", body, ferr)
+		}
+	}
+	if _, st, ferr := parseLastfmExport(strings.NewReader("Artist;Album;AlbumId;Track;Date#RJ\r\n")); ferr != listenImportErrEmpty || st.Rows != 0 {
+		t.Fatalf("header only: %q %+v", ferr, st)
+	}
+}
+
 func (e *syncEnv) runFile(ctx context.Context, path string, dry, list bool) listenSyncOutcome {
 	return runListenSync(ctx, e.t, listenSyncOptions{Dir: listenSyncLFMToLB, DryRun: dry, List: list, File: path, Now: syncNow})
 }

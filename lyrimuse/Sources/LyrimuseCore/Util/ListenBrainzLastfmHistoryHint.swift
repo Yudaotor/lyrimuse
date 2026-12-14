@@ -3,13 +3,32 @@ import Foundation
 /// ListenBrainz 页提醒「Last.fm 上更早的收听不在 ListenBrainz 上」的那一条:「建议」分组里的一行,和最近记录空着时的入口,
 /// 两处用同一个判据(`evaluate`)。见 12 章决策 178。
 public enum ListenBrainzLastfmHistoryHint: String, Equatable, Sendable {
-    /// 读不了 Last.fm(没有 Pro):只能从 lastfm.ghan.nl 导出后「从文件导入」。
+    /// 读不了 Last.fm(没有 Pro):只能在导出网站导出后「从文件导入」。
     case importFile
     /// 读得了 Last.fm:「从 Last.fm 同步」补最近 30 天,更早的仍从文件导入。
     case syncFromLastfm
 
-    /// lastfm.ghan.nl 的导出页:填 Last.fm 用户名,导出 JSON 或 CSV,「从文件导入」认这两种。
-    public static let exportPage = URL(string: "https://lastfm.ghan.nl/export/")!
+    /// 「打开导出页…」「导出…」下拉里列的导出网站,按声明顺序。两家都是个人做的第三方网页,作者、接口 key、服务器各不相同;
+    /// 填 Last.fm 用户名后导出 JSON 或 CSV,引擎两家的都认。见 12 章决策 179。
+    public enum ExportSite: String, CaseIterable, Sendable {
+        case ghan
+        case lastfmstats
+
+        public var name: String {
+            switch self {
+            case .ghan: return "lastfm.ghan.nl"
+            case .lastfmstats: return "lastfmstats.com"
+            }
+        }
+
+        /// 填 Last.fm 用户名的那一页。
+        public var url: URL {
+            switch self {
+            case .ghan: return URL(string: "https://lastfm.ghan.nl/export/")!
+            case .lastfmstats: return URL(string: "https://lastfmstats.com/")!
+            }
+        }
+    }
     /// 「建议」里那一条点过「隐藏」。
     public static let dismissedKey = "np:listenBrainzLastfmHistoryHintDismissed"
     /// 「从文件导入」导入过一次(添加了收听,或文件里的都已在 ListenBrainz 上)。

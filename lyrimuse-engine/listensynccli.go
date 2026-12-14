@@ -37,7 +37,7 @@ func runSyncListensCLI(args []string) {
 	lastfmUser := fs.String("lastfm-user", "", "Last.fm user name to use with -lastfm-root")
 	auto := fs.Bool("auto", false, "one round of automatic sync: -since is when it was turned on; skipped until the next round is due")
 	interval := fs.Int("interval", 0, "with -auto, seconds between rounds (default: one hour)")
-	file := fs.String("file", "", "with -dir lfm2lb, import listens from this Last.fm export file (lastfm.ghan.nl JSON or CSV) instead of the Last.fm account")
+	file := fs.String("file", "", "with -dir lfm2lb, import listens from this Last.fm export file (lastfm.ghan.nl or lastfmstats.com JSON / CSV) instead of the Last.fm account")
 	timeoutSecs := fs.Int("timeout", 1200, "overall timeout in seconds")
 	_ = fs.Parse(args)
 	ctx, cancel := backfillCLIContext(time.Duration(*timeoutSecs) * time.Second)

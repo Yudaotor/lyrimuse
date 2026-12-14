@@ -34,8 +34,9 @@ func runListenBrainzLastfmHistoryHintTests(tab: String, syncRow: String, app: (S
                  Hint.countsAsImported(.runFailed)].contains(true), false,
                 "Last.fm 历史: 没选文件、一条没交上、只预览了要补交的、补交失败都不算")
     expectEqual(Hint.dismissedKey.hasPrefix("np:") && Hint.importedKey.hasPrefix("np:")
-                && Hint.exportPage.absoluteString == "https://lastfm.ghan.nl/export/", true,
-                "Last.fm 历史: 两个标记随配置导出(np: 前缀),导出页指 lastfm.ghan.nl")
+                && Hint.ExportSite.allCases.map(\.url.absoluteString) == ["https://lastfm.ghan.nl/export/", "https://lastfmstats.com/"]
+                && Hint.ExportSite.allCases.map(\.name) == ["lastfm.ghan.nl", "lastfmstats.com"], true,
+                "Last.fm 历史: 两个标记随配置导出(np: 前缀),导出网站依次是 lastfm.ghan.nl、lastfmstats.com")
     let portability = app("lyrimuse/Settings/ConfigPortability.swift")
     expectEqual(sourceBytes(portability, contain: Hint.dismissedKey) || sourceBytes(portability, contain: Hint.importedKey), false,
                 "Last.fm 历史: 两个标记不在导出排除名单里")
@@ -53,12 +54,18 @@ func runListenBrainzLastfmHistoryHintTests(tab: String, syncRow: String, app: (S
                              "if let history {\nif !hints.isEmpty { CardDivider() }\nListenBrainzLastfmHistoryHintRow(hint: history)\n}"), true,
                 "建议分组: 那一条放进现有「建议」分组,排在网站重复提示后面")
     let row = sourceBody("struct ListenBrainzLastfmHistoryHintRow: View {", in: store)
-    expectEqual(sourceHas(row, "case .importFile:\nButton(L10n.t(\"导出…\")) { NSWorkspace.shared.open(ListenBrainzLastfmHistoryHint.exportPage) }")
+    expectEqual(sourceHas(row, "case .importFile:\nLastfmExportSiteMenu(title: L10n.t(\"导出…\"))")
                 && sourceHas(row, "case .syncFromLastfm:\nButton(L10n.t(\"从 Last.fm 同步\")) { ListenBrainzLastfmHistoryStore.reveal(.syncFromLastfm) }")
                 && sourceHas(row, "Button(L10n.t(\"选择文件…\")) {\nListenBrainzLastfmHistoryStore.reveal(.importFile)\nListenImportService.shared.chooseFile()\n}")
                 && sourceHas(row, "Button(L10n.t(\"隐藏\")) { ListenBrainzLastfmHistoryStore.shared.dismiss() }")
-                && sourceHas(row, "case .syncFromLastfm: return L10n.t(\"从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入\")"), true,
+                && sourceHas(row, "case .syncFromLastfm: return L10n.t(\"从 Last.fm 同步只补最近 30 天，更早的在导出网站导出后导入\")"), true,
                 "建议条目: 没 Pro「导出…」「选择文件…」,有 Pro 指同步并说明只补 30 天,都能隐藏")
+    let siteMenu = sourceBody("struct LastfmExportSiteMenu: View {", in: store)
+    expectEqual(sourceHas(siteMenu, "for site in ListenBrainzLastfmHistoryHint.ExportSite.allCases {\nif !out.isEmpty { out.append(.divider) }\nout.append(.action(site.name) { NSWorkspace.shared.open(site.url) })\nout.append(.note(note(site)))")
+                && sourceHas(siteMenu, "case .ghan: return L10n.t(\"个人开发的第三方工具\")")
+                && sourceHas(siteMenu, "case .lastfmstats: return L10n.t(\"个人开发的第三方工具，等页面加载完再下载\")")
+                && sourceHas(siteMenu, "SettingsGlassActionMenu(title: title,"), true,
+                "导出网站下拉: 每家一项加一行说明(第三方个人工具;lastfmstats 等加载完再下载),项之间分隔线")
     let section = app("lyrimuse/ListenBrainzStatsSection.swift")
     expectEqual(sourceHas(sourceBody("@ViewBuilder private var recentContent: some View", in: section),
                           "Text(L10n.t(\"暂无收听记录\"))\nif let hint = lastfmHistory.hint(ignoringDismissed: true) {\nButton(L10n.t(\"导入 Last.fm 上的收听\")) { ListenBrainzLastfmHistoryStore.reveal(hint) }"), true,
@@ -72,11 +79,11 @@ func runListenBrainzLastfmHistoryHintTests(tab: String, syncRow: String, app: (S
 
     // ---- 「从文件导入」第一步 ----
     let importRow = app("lyrimuse/Settings/ListenImportRow.swift")
-    expectEqual(sourceHas(importRow, "case .idle: return L10n.t(\"先在 lastfm.ghan.nl 导出收听记录\")")
-                && sourceHas(importRow, "if Self.showsExportPage(state) {\nButton(L10n.t(\"打开导出页…\")) { NSWorkspace.shared.open(ListenBrainzLastfmHistoryHint.exportPage) }")
+    expectEqual(sourceHas(importRow, "case .idle: return L10n.t(\"先在导出网站导出收听记录\")")
+                && sourceHas(importRow, "if Self.showsExportPage(state) {\nLastfmExportSiteMenu(title: L10n.t(\"打开导出页…\"))\n}")
                 && sourceHas(sourceBody("static func showsExportPage(", in: importRow), "case .idle, .fileError: return true\ndefault: return false")
                 && !sourceBytes(importRow, contain: "复制 Last.fm 用户名"), true,
-                "导入行: 没选文件时副标题写先去导出,「选择文件…」前有「打开导出页…」;不加复制用户名")
+                "导入行: 没选文件时副标题写先去导出,「选择文件…」前有「打开导出页…」下拉;不加复制用户名")
 
     // ---- 页头导出胶囊 ----
     let pill = sourceBody("private struct ListenBrainzHistoryHeaderPill: View {", in: tab)

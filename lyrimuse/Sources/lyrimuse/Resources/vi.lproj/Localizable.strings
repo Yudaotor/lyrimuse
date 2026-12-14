@@ -451,6 +451,8 @@
 "两耳都显示当前句" = "Cả hai tai hiện dòng hiện tại";
 "两首探测曲均无响应，该源目前可能不可用" = "Cả hai bài thử đều không có phản hồi, nguồn này có thể đang không khả dụng";
 "个人 API Key" = "API Key cá nhân";
+"个人开发的第三方工具" = "Công cụ bên thứ ba do cá nhân phát triển";
+"个人开发的第三方工具，等页面加载完再下载" = "Công cụ bên thứ ba do cá nhân phát triển; đợi trang tải xong rồi mới tải xuống";
 "个人是一串数字，群组以 -100 开头" = "Cá nhân là một dãy số, nhóm bắt đầu bằng -100";
 "中" = "Vừa";
 "中国移动旗下的音乐平台" = "Nền tảng nhạc của China Mobile";
@@ -541,16 +543,15 @@
 "今日请求额度已用完，%@ 恢复" = "Đã hết hạn mức yêu cầu hôm nay, khôi phục lúc %@";
 "仍然补交" = "Vẫn gửi bù";
 "从 Last.fm 同步" = "Đồng bộ từ Last.fm";
-"从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" = "Đồng bộ từ Last.fm chỉ bù 30 ngày gần nhất; lượt nghe cũ hơn hãy xuất bằng lastfm.ghan.nl rồi nhập";
+"从 Last.fm 同步只补最近 30 天，更早的在导出网站导出后导入" = "Đồng bộ từ Last.fm chỉ bù 30 ngày gần nhất; lượt nghe cũ hơn hãy xuất trên trang xuất dữ liệu rồi nhập";
 "从 ListenBrainz 同步" = "Đồng bộ từ ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "Trình phát nhạc trên máy lâu đời, chuyển từ Windows sang Mac";
-"从 lastfm.ghan.nl 导出后导入，不会重复记录" = "Xuất bằng lastfm.ghan.nl rồi nhập; không bị ghi trùng";
-"从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng lastfm.ghan.nl; tệp chỉ được đọc trên máy Mac này";
 "从「%@」导出的备份" = "Bản sao lưu xuất từ “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Chọn từ “Ứng dụng”, không cần đợi ứng dụng bắt đầu phát";
 "从上到下" = "Trên xuống dưới";
 "从备份恢复" = "Khôi phục";
 "从导入库删除" = "Xóa khỏi thư viện nhập";
+"从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng trang xuất dữ liệu; tệp chỉ được đọc trên máy Mac này";
 "从屏幕取色" = "Lấy màu từ màn hình";
 "从左侧选择一首歌曲" = "Chọn một bài hát ở bên trái";
 "从左到右" = "Trái sang phải";
@@ -626,8 +627,8 @@
 "僧伽罗语" = "Tiếng Sinhala";
 "允许局域网访问" = "Cho phép truy cập mạng cục bộ";
 "允许远程控制" = "Cho phép điều khiển từ xa";
-"先在 lastfm.ghan.nl 导出收听记录" = "Trước tiên hãy xuất lịch sử nghe bằng lastfm.ghan.nl";
-"先在 lastfm.ghan.nl 导出，再在下方选择文件" = "Trước tiên xuất bằng lastfm.ghan.nl, rồi chọn tệp ở bên dưới";
+"先在导出网站导出收听记录" = "Trước tiên hãy xuất lịch sử nghe trên trang xuất dữ liệu";
+"先在导出网站导出，再在下方选择文件" = "Trước tiên xuất trên trang xuất dữ liệu, rồi chọn tệp ở bên dưới";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Thu gọn khi con trỏ ở trong ô nhập để hiện gợi ý của bộ gõ và gợi ý nhập, mở rộng lại khi rời ô nhập. Cần quyền “Trợ năng”";
 "光盘" = "Đĩa";
 "免费、格式支持很全的本地音乐播放器" = "Trình phát nhạc trên máy miễn phí, hỗ trợ gần như mọi định dạng";
@@ -1036,6 +1037,8 @@
 "在后台下载，空闲时自动安装" = "Tải về trong nền, cài đặt khi bạn không dùng máy";
 "在后台重新评估，可能换用更合适的版本" = "Đánh giá lại trong nền, có thể đổi sang bản phù hợp hơn";
 "在外部编辑器中编辑歌词" = "Sửa lời trong trình soạn thảo ngoài";
+"在导出网站导出后导入，不会重复记录" = "Xuất trên trang xuất dữ liệu rồi nhập; không bị ghi trùng";
+"在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Nhập tên người dùng Last.fm trên trang xuất dữ liệu rồi xuất JSON hoặc CSV";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Mở bằng tác vụ “Mở URL X-Callback” trong Phím tắt; tên bài hát, nghệ sĩ, album và lời hiện tại sẽ được trả về dưới dạng tham số";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Cài ntfy trên điện thoại hoặc máy tính, đăng ký một tên chủ đề khó đoán, rồi điền URL chủ đề vào đây (ví dụ https://ntfy.sh/chu-de-cua-ban). Nếu dùng máy chủ tự dựng, điền địa chỉ của máy chủ đó";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Phát một bài bất kỳ trong trình phát, lời bài hát sẽ tự động hiển thị";
@@ -1587,7 +1590,6 @@
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Mở trang web Last.fm, bấm Disconnect ở mục “Spotify Scrobbling”; sau đó chỉ ghi Spotify phát trên máy Mac này";
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Mở trang web ListenBrainz, chọn Disable ở mục Spotify rồi lưu; sau đó chỉ gửi Spotify phát trên máy Mac này";
 "打开 Pear Desktop" = "Mở Pear Desktop";
-"打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" = "Mở lastfm.ghan.nl; nhập tên người dùng Last.fm rồi xuất JSON hoặc CSV";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Truy cập sct.ftqq.com, quét mã QR bằng WeChat để đăng nhập, SendKey sẽ hiện ở trang chủ. Địa chỉ đầy đủ là https://sctapi.ftqq.com/SendKeyCủaBạn.send, hãy dán toàn bộ địa chỉ đó vào ô phía trên";
 "打开 ytm-rs" = "Mở ytm-rs";
 "打开/收起菜单栏面板" = "Mở/đóng bảng trên thanh menu";

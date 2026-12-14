@@ -66,7 +66,7 @@ final class ListenBrainzLastfmHistoryStore: ObservableObject {
     }
 }
 
-/// ListenBrainz 页「建议」分组里那一行:没 Pro 时「导出…」(打开 lastfm.ghan.nl 导出页)+「选择文件…」(同「从文件导入」那一颗);
+/// ListenBrainz 页「建议」分组里那一行:没 Pro 时「导出…」(下拉列各家导出网站)+「选择文件…」(同「从文件导入」那一颗);
 /// 有 Pro 时指「从 Last.fm 同步」(只补最近 30 天)+「选择文件…」(更早的)。「隐藏」之后不再出。见 12 章决策 178。
 struct ListenBrainzLastfmHistoryHintRow: View {
     let hint: ListenBrainzLastfmHistoryHint
@@ -77,8 +77,7 @@ struct ListenBrainzLastfmHistoryHintRow: View {
                                   title: L10n.t("Last.fm 上更早的收听不在 ListenBrainz 上"), detail: detail) {
             switch hint {
             case .importFile:
-                Button(L10n.t("导出…")) { NSWorkspace.shared.open(ListenBrainzLastfmHistoryHint.exportPage) }
-                    .help(L10n.t("打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV"))
+                LastfmExportSiteMenu(title: L10n.t("导出…"))
             case .syncFromLastfm:
                 Button(L10n.t("从 Last.fm 同步")) { ListenBrainzLastfmHistoryStore.reveal(.syncFromLastfm) }
             }
@@ -93,8 +92,36 @@ struct ListenBrainzLastfmHistoryHintRow: View {
 
     private var detail: String {
         switch hint {
-        case .importFile: return L10n.t("从 lastfm.ghan.nl 导出后导入，不会重复记录")
-        case .syncFromLastfm: return L10n.t("从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入")
+        case .importFile: return L10n.t("在导出网站导出后导入，不会重复记录")
+        case .syncFromLastfm: return L10n.t("从 Last.fm 同步只补最近 30 天，更早的在导出网站导出后导入")
+        }
+    }
+}
+
+/// 「从文件导入」那一行的「打开导出页…」和「建议」里的「导出…」:玻璃动作菜单,每家导出网站一项,下面一行说明。
+/// 两家都是个人做的第三方网页,说明里写明;lastfmstats.com 没加载完就能下载、得到的是不完整的文件,说明里提醒等它加载完。
+/// 见 12 章决策 179。
+struct LastfmExportSiteMenu: View {
+    let title: String
+
+    var body: some View {
+        SettingsGlassActionMenu(title: title, help: L10n.t("在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV"), entries: Self.entries)
+    }
+
+    static var entries: [SettingsGlassMenuEntry] {
+        var out: [SettingsGlassMenuEntry] = []
+        for site in ListenBrainzLastfmHistoryHint.ExportSite.allCases {
+            if !out.isEmpty { out.append(.divider) }
+            out.append(.action(site.name) { NSWorkspace.shared.open(site.url) })
+            out.append(.note(note(site)))
+        }
+        return out
+    }
+
+    static func note(_ site: ListenBrainzLastfmHistoryHint.ExportSite) -> String {
+        switch site {
+        case .ghan: return L10n.t("个人开发的第三方工具")
+        case .lastfmstats: return L10n.t("个人开发的第三方工具，等页面加载完再下载")
         }
     }
 }

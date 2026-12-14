@@ -367057,103 +367057,103 @@
         }
       }
     },
-    "从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" : {
+    "从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fügt Wiedergaben, die auf ListenBrainz fehlen, aus einer mit lastfm.ghan.nl exportierten JSON- oder CSV-Datei hinzu; die Datei wird nur auf diesem Mac gelesen"
+            "value" : "Fügt Wiedergaben, die auf ListenBrainz fehlen, aus einer mit einer Export-Website exportierten JSON- oder CSV-Datei hinzu; die Datei wird nur auf diesem Mac gelesen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adds listens that aren’t on ListenBrainz from a JSON or CSV exported with lastfm.ghan.nl; the file is read only on this Mac"
+            "value" : "Adds listens that aren’t on ListenBrainz from a JSON or CSV exported with an export site; the file is read only on this Mac"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade las escuchas que no están en ListenBrainz desde un JSON o CSV exportado con lastfm.ghan.nl; el archivo solo se lee en este Mac"
+            "value" : "Añade las escuchas que no están en ListenBrainz desde un JSON o CSV exportado con un sitio de exportación; el archivo solo se lee en este Mac"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoute les écoutes absentes de ListenBrainz depuis un JSON ou CSV exporté avec lastfm.ghan.nl ; le fichier n’est lu que sur ce Mac"
+            "value" : "Ajoute les écoutes absentes de ListenBrainz depuis un JSON ou CSV exporté avec un site d’export ; le fichier n’est lu que sur ce Mac"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl से एक्सपोर्ट की गई JSON या CSV फ़ाइल से वे गाने जोड़ता है जो ListenBrainz पर नहीं हैं; फ़ाइल सिर्फ़ इसी Mac पर पढ़ी जाती है"
+            "value" : "एक्सपोर्ट साइट से एक्सपोर्ट की गई JSON या CSV फ़ाइल से वे गाने जोड़ता है जो ListenBrainz पर नहीं हैं; फ़ाइल सिर्फ़ इसी Mac पर पढ़ी जाती है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiunge gli ascolti assenti su ListenBrainz da un JSON o CSV esportato con lastfm.ghan.nl; il file viene letto solo su questo Mac"
+            "value" : "Aggiunge gli ascolti assenti su ListenBrainz da un JSON o CSV esportato con un sito di esportazione; il file viene letto solo su questo Mac"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nlで書き出したJSONまたはCSVから、ListenBrainzにない再生を追加します。ファイルはこのMac上でのみ読み込みます"
+            "value" : "書き出しサイトで書き出したJSONまたはCSVから、ListenBrainzにない再生を追加します。ファイルはこのMac上でのみ読み込みます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl에서 내보낸 JSON 또는 CSV에서 ListenBrainz에 없는 재생을 추가합니다. 파일은 이 Mac에서만 읽습니다"
+            "value" : "내보내기 사이트에서 내보낸 JSON 또는 CSV에서 ListenBrainz에 없는 재생을 추가합니다. 파일은 이 Mac에서만 읽습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adiciona as audições que não estão no ListenBrainz a partir de um JSON ou CSV exportado com lastfm.ghan.nl; o arquivo é lido só neste Mac"
+            "value" : "Adiciona as audições que não estão no ListenBrainz a partir de um JSON ou CSV exportado com um site de exportação; o arquivo é lido só neste Mac"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавляет прослушивания, которых нет в ListenBrainz, из JSON или CSV, экспортированного через lastfm.ghan.nl; файл читается только на этом Mac"
+            "value" : "Добавляет прослушивания, которых нет в ListenBrainz, из JSON или CSV, экспортированного через сайт экспорта; файл читается только на этом Mac"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เพิ่มการฟังที่ยังไม่มีใน ListenBrainz จากไฟล์ JSON หรือ CSV ที่ส่งออกด้วย lastfm.ghan.nl โดยอ่านไฟล์บน Mac เครื่องนี้เท่านั้น"
+            "value" : "เพิ่มการฟังที่ยังไม่มีใน ListenBrainz จากไฟล์ JSON หรือ CSV ที่ส่งออกจากเว็บไซต์ส่งออก โดยอ่านไฟล์บน Mac เครื่องนี้เท่านั้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl ile dışa aktarılan JSON veya CSV dosyasından ListenBrainz’de olmayan dinlemeleri ekler; dosya yalnızca bu Mac’te okunur"
+            "value" : "Bir dışa aktarma sitesiyle dışa aktarılan JSON veya CSV dosyasından ListenBrainz’de olmayan dinlemeleri ekler; dosya yalnızca bu Mac’te okunur"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Додає прослуховування, яких немає в ListenBrainz, із JSON або CSV, експортованого через lastfm.ghan.nl; файл читається лише на цьому Mac"
+            "value" : "Додає прослуховування, яких немає в ListenBrainz, із JSON або CSV, експортованого через сайт експорту; файл читається лише на цьому Mac"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng lastfm.ghan.nl; tệp chỉ được đọc trên máy Mac này"
+            "value" : "Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng trang xuất dữ liệu; tệp chỉ được đọc trên máy Mac này"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取"
+            "value" : "从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從 lastfm.ghan.nl 匯出的 JSON 或 CSV 中，將 ListenBrainz 上沒有的聆聽加過去；檔案只在本機讀取"
+            "value" : "從匯出網站匯出的 JSON 或 CSV 中，將 ListenBrainz 上沒有的聆聽加過去；檔案只在本機讀取"
           }
         }
       }
@@ -368168,103 +368168,103 @@
         }
       }
     },
-    "先在 lastfm.ghan.nl 导出，再在下方选择文件" : {
+    "先在导出网站导出，再在下方选择文件" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zuerst mit lastfm.ghan.nl exportieren, dann unten die Datei auswählen"
+            "value" : "Zuerst auf einer Export-Website exportieren, dann unten die Datei auswählen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Export with lastfm.ghan.nl first, then choose the file below"
+            "value" : "Export on an export site first, then choose the file below"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primero exporta con lastfm.ghan.nl y luego elige el archivo abajo"
+            "value" : "Primero exporta en un sitio de exportación y luego elige el archivo abajo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exportez d’abord avec lastfm.ghan.nl, puis choisissez le fichier ci-dessous"
+            "value" : "Exportez d’abord sur un site d’export, puis choisissez le fichier ci-dessous"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पहले lastfm.ghan.nl से एक्सपोर्ट करें, फिर नीचे फ़ाइल चुनें"
+            "value" : "पहले एक्सपोर्ट साइट पर एक्सपोर्ट करें, फिर नीचे फ़ाइल चुनें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prima esporta con lastfm.ghan.nl, poi scegli il file qui sotto"
+            "value" : "Prima esporta su un sito di esportazione, poi scegli il file qui sotto"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まずlastfm.ghan.nlで書き出してから、下でファイルを選択します"
+            "value" : "まず書き出しサイトで書き出してから、下でファイルを選択します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "먼저 lastfm.ghan.nl에서 내보낸 뒤 아래에서 파일을 선택하세요"
+            "value" : "먼저 내보내기 사이트에서 내보낸 뒤 아래에서 파일을 선택하세요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primeiro exporte com o lastfm.ghan.nl e depois escolha o arquivo abaixo"
+            "value" : "Primeiro exporte em um site de exportação e depois escolha o arquivo abaixo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала экспортируйте через lastfm.ghan.nl, затем выберите файл ниже"
+            "value" : "Сначала экспортируйте на сайте экспорта, затем выберите файл ниже"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ส่งออกด้วย lastfm.ghan.nl ก่อน แล้วเลือกไฟล์ด้านล่าง"
+            "value" : "ส่งออกจากเว็บไซต์ส่งออกก่อน แล้วเลือกไฟล์ด้านล่าง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Önce lastfm.ghan.nl ile dışa aktarın, ardından aşağıdan dosyayı seçin"
+            "value" : "Önce bir dışa aktarma sitesinde dışa aktarın, ardından aşağıdan dosyayı seçin"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спершу експортуйте через lastfm.ghan.nl, потім виберіть файл нижче"
+            "value" : "Спершу експортуйте на сайті експорту, потім виберіть файл нижче"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trước tiên xuất bằng lastfm.ghan.nl, rồi chọn tệp ở bên dưới"
+            "value" : "Trước tiên xuất trên trang xuất dữ liệu, rồi chọn tệp ở bên dưới"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在 lastfm.ghan.nl 导出，再在下方选择文件"
+            "value" : "先在导出网站导出，再在下方选择文件"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在 lastfm.ghan.nl 匯出，再在下方選擇檔案"
+            "value" : "先在匯出網站匯出，再在下方選擇檔案"
           }
         }
       }
@@ -369372,305 +369372,305 @@
         }
       }
     },
-    "打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" : {
+    "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet lastfm.ghan.nl; gib deinen Last.fm-Benutzernamen ein und exportiere JSON oder CSV"
+            "value" : "Gib auf einer Export-Website deinen Last.fm-Benutzernamen ein und exportiere JSON oder CSV"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens lastfm.ghan.nl; enter your Last.fm username and export JSON or CSV"
+            "value" : "Enter your Last.fm username on an export site and export JSON or CSV"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre lastfm.ghan.nl; escribe tu usuario de Last.fm y exporta JSON o CSV"
+            "value" : "Escribe tu usuario de Last.fm en un sitio de exportación y exporta JSON o CSV"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre lastfm.ghan.nl ; saisissez votre nom d’utilisateur Last.fm et exportez en JSON ou CSV"
+            "value" : "Saisissez votre nom d’utilisateur Last.fm sur un site d’export et exportez en JSON ou CSV"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl खोलता है; अपना Last.fm यूज़रनेम डालकर JSON या CSV एक्सपोर्ट करें"
+            "value" : "एक्सपोर्ट साइट पर अपना Last.fm यूज़रनेम डालकर JSON या CSV एक्सपोर्ट करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apre lastfm.ghan.nl; inserisci il tuo nome utente Last.fm ed esporta in JSON o CSV"
+            "value" : "Inserisci il tuo nome utente Last.fm su un sito di esportazione ed esporta in JSON o CSV"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nlを開きます。Last.fmのユーザー名を入力してJSONまたはCSVを書き出します"
+            "value" : "書き出しサイトでLast.fmのユーザー名を入力し、JSONまたはCSVを書き出します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl을 엽니다. Last.fm 사용자 이름을 입력한 뒤 JSON 또는 CSV로 내보냅니다"
+            "value" : "내보내기 사이트에서 Last.fm 사용자 이름을 입력하고 JSON 또는 CSV로 내보냅니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre o lastfm.ghan.nl; digite seu usuário do Last.fm e exporte em JSON ou CSV"
+            "value" : "Digite seu usuário do Last.fm em um site de exportação e exporte em JSON ou CSV"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Открывает lastfm.ghan.nl: введите имя пользователя Last.fm и экспортируйте JSON или CSV"
+            "value" : "Введите имя пользователя Last.fm на сайте экспорта и экспортируйте JSON или CSV"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิด lastfm.ghan.nl ใส่ชื่อผู้ใช้ Last.fm แล้วส่งออกเป็น JSON หรือ CSV"
+            "value" : "ใส่ชื่อผู้ใช้ Last.fm ในเว็บไซต์ส่งออก แล้วส่งออกเป็น JSON หรือ CSV"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl’yi açar; Last.fm kullanıcı adınızı girip JSON veya CSV olarak dışa aktarın"
+            "value" : "Bir dışa aktarma sitesinde Last.fm kullanıcı adınızı girip JSON veya CSV olarak dışa aktarın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Відкриває lastfm.ghan.nl: введіть ім’я користувача Last.fm і експортуйте JSON або CSV"
+            "value" : "Введіть ім’я користувача Last.fm на сайті експорту й експортуйте JSON або CSV"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mở lastfm.ghan.nl; nhập tên người dùng Last.fm rồi xuất JSON hoặc CSV"
+            "value" : "Nhập tên người dùng Last.fm trên trang xuất dữ liệu rồi xuất JSON hoặc CSV"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV"
+            "value" : "在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 lastfm.ghan.nl，輸入 Last.fm 使用者名稱後匯出 JSON 或 CSV"
+            "value" : "在匯出網站輸入 Last.fm 使用者名稱，匯出 JSON 或 CSV"
           }
         }
       }
     },
-    "从 lastfm.ghan.nl 导出后导入，不会重复记录" : {
+    "在导出网站导出后导入，不会重复记录" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit lastfm.ghan.nl exportieren, dann importieren; nichts wird doppelt erfasst"
+            "value" : "Auf einer Export-Website exportieren, dann importieren; nichts wird doppelt erfasst"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Export them with lastfm.ghan.nl, then import; nothing is recorded twice"
+            "value" : "Export them on an export site, then import; nothing is recorded twice"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Expórtalas con lastfm.ghan.nl e impórtalas; nada se registra dos veces"
+            "value" : "Expórtalas en un sitio de exportación e impórtalas; nada se registra dos veces"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exportez-les avec lastfm.ghan.nl, puis importez-les ; rien n’est enregistré deux fois"
+            "value" : "Exportez-les sur un site d’export, puis importez-les ; rien n’est enregistré deux fois"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl से एक्सपोर्ट करके इंपोर्ट करें; कुछ भी दो बार दर्ज नहीं होगा"
+            "value" : "एक्सपोर्ट साइट पर एक्सपोर्ट करके इंपोर्ट करें; कुछ भी दो बार दर्ज नहीं होगा"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esportali con lastfm.ghan.nl e poi importali; niente viene registrato due volte"
+            "value" : "Esportali su un sito di esportazione e poi importali; niente viene registrato due volte"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nlで書き出してから読み込みます。重複して記録されません"
+            "value" : "書き出しサイトで書き出してから読み込みます。重複して記録されません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl에서 내보낸 뒤 가져옵니다. 중복으로 기록되지 않습니다"
+            "value" : "내보내기 사이트에서 내보낸 뒤 가져옵니다. 중복으로 기록되지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exporte com o lastfm.ghan.nl e depois importe; nada é registrado duas vezes"
+            "value" : "Exporte em um site de exportação e depois importe; nada é registrado duas vezes"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Экспортируйте их через lastfm.ghan.nl и импортируйте; дубликатов не будет"
+            "value" : "Экспортируйте их на сайте экспорта и импортируйте; дубликатов не будет"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ส่งออกด้วย lastfm.ghan.nl แล้วนำเข้า โดยไม่บันทึกซ้ำ"
+            "value" : "ส่งออกจากเว็บไซต์ส่งออกแล้วนำเข้า โดยไม่บันทึกซ้ำ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lastfm.ghan.nl ile dışa aktarıp içe aktarın; hiçbir şey iki kez kaydedilmez"
+            "value" : "Bir dışa aktarma sitesinde dışa aktarıp içe aktarın; hiçbir şey iki kez kaydedilmez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Експортуйте їх через lastfm.ghan.nl та імпортуйте; дублікатів не буде"
+            "value" : "Експортуйте їх на сайті експорту та імпортуйте; дублікатів не буде"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xuất bằng lastfm.ghan.nl rồi nhập; không bị ghi trùng"
+            "value" : "Xuất trên trang xuất dữ liệu rồi nhập; không bị ghi trùng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从 lastfm.ghan.nl 导出后导入，不会重复记录"
+            "value" : "在导出网站导出后导入，不会重复记录"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從 lastfm.ghan.nl 匯出後匯入，不會重複記錄"
+            "value" : "在匯出網站匯出後匯入，不會重複記錄"
           }
         }
       }
     },
-    "从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" : {
+    "从 Last.fm 同步只补最近 30 天，更早的在导出网站导出后导入" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Von Last.fm synchronisieren deckt nur die letzten 30 Tage ab; ältere mit lastfm.ghan.nl exportieren und importieren"
+            "value" : "Von Last.fm synchronisieren deckt nur die letzten 30 Tage ab; ältere auf einer Export-Website exportieren und importieren"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sync from Last.fm covers only the last 30 days; export older listens with lastfm.ghan.nl and import them"
+            "value" : "Sync from Last.fm covers only the last 30 days; export older listens on an export site and import them"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sincronizar desde Last.fm solo cubre los últimos 30 días; exporta las anteriores con lastfm.ghan.nl e impórtalas"
+            "value" : "Sincronizar desde Last.fm solo cubre los últimos 30 días; exporta las anteriores en un sitio de exportación e impórtalas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Synchroniser depuis Last.fm ne couvre que les 30 derniers jours ; exportez les plus anciennes avec lastfm.ghan.nl, puis importez-les"
+            "value" : "Synchroniser depuis Last.fm ne couvre que les 30 derniers jours ; exportez les plus anciennes sur un site d’export, puis importez-les"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm से सिंक सिर्फ़ पिछले 30 दिन भरता है; पुराने प्ले lastfm.ghan.nl से एक्सपोर्ट करके इंपोर्ट करें"
+            "value" : "Last.fm से सिंक सिर्फ़ पिछले 30 दिन भरता है; पुराने प्ले एक्सपोर्ट साइट पर एक्सपोर्ट करके इंपोर्ट करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sincronizza da Last.fm copre solo gli ultimi 30 giorni; esporta quelli precedenti con lastfm.ghan.nl e importali"
+            "value" : "Sincronizza da Last.fm copre solo gli ultimi 30 giorni; esporta quelli precedenti su un sito di esportazione e importali"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fmから同期で補えるのは直近30日分のみです。それ以前の再生はlastfm.ghan.nlで書き出してから読み込みます"
+            "value" : "Last.fmから同期で補えるのは直近30日分のみです。それ以前の再生は書き出しサイトで書き出してから読み込みます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm에서 동기화는 최근 30일만 채웁니다. 그 이전 기록은 lastfm.ghan.nl에서 내보낸 뒤 가져오세요"
+            "value" : "Last.fm에서 동기화는 최근 30일만 채웁니다. 그 이전 기록은 내보내기 사이트에서 내보낸 뒤 가져오세요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sincronizar do Last.fm cobre só os últimos 30 dias; exporte as anteriores com o lastfm.ghan.nl e importe"
+            "value" : "Sincronizar do Last.fm cobre só os últimos 30 dias; exporte as anteriores em um site de exportação e importe"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Синхронизация из Last.fm охватывает только последние 30 дней; более ранние экспортируйте через lastfm.ghan.nl и импортируйте"
+            "value" : "Синхронизация из Last.fm охватывает только последние 30 дней; более ранние экспортируйте на сайте экспорта и импортируйте"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ซิงค์จาก Last.fm ครอบคลุมแค่ 30 วันล่าสุด การฟังที่เก่ากว่านั้นให้ส่งออกด้วย lastfm.ghan.nl แล้วนำเข้า"
+            "value" : "ซิงค์จาก Last.fm ครอบคลุมแค่ 30 วันล่าสุด การฟังที่เก่ากว่านั้นให้ส่งออกจากเว็บไซต์ส่งออกแล้วนำเข้า"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm’den eşitle yalnızca son 30 günü kapsar; daha eskileri lastfm.ghan.nl ile dışa aktarıp içe aktarın"
+            "value" : "Last.fm’den eşitle yalnızca son 30 günü kapsar; daha eskileri bir dışa aktarma sitesinde dışa aktarıp içe aktarın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Синхронізація з Last.fm охоплює лише останні 30 днів; давніші експортуйте через lastfm.ghan.nl та імпортуйте"
+            "value" : "Синхронізація з Last.fm охоплює лише останні 30 днів; давніші експортуйте на сайті експорту та імпортуйте"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đồng bộ từ Last.fm chỉ bù 30 ngày gần nhất; lượt nghe cũ hơn hãy xuất bằng lastfm.ghan.nl rồi nhập"
+            "value" : "Đồng bộ từ Last.fm chỉ bù 30 ngày gần nhất; lượt nghe cũ hơn hãy xuất trên trang xuất dữ liệu rồi nhập"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入"
+            "value" : "从 Last.fm 同步只补最近 30 天，更早的在导出网站导出后导入"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從 Last.fm 同步只補最近 30 天，更早的從 lastfm.ghan.nl 匯出後匯入"
+            "value" : "從 Last.fm 同步只補最近 30 天，更早的在匯出網站匯出後匯入"
           }
         }
       }
@@ -369877,103 +369877,103 @@
         }
       }
     },
-    "先在 lastfm.ghan.nl 导出收听记录" : {
+    "先在导出网站导出收听记录" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exportiere zuerst deine Wiedergaben mit lastfm.ghan.nl"
+            "value" : "Exportiere zuerst deine Wiedergaben auf einer Export-Website"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "First export your listens with lastfm.ghan.nl"
+            "value" : "First export your listens on an export site"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primero exporta tus escuchas con lastfm.ghan.nl"
+            "value" : "Primero exporta tus escuchas en un sitio de exportación"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exportez d’abord vos écoutes avec lastfm.ghan.nl"
+            "value" : "Exportez d’abord vos écoutes sur un site d’export"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पहले lastfm.ghan.nl से अपने प्ले एक्सपोर्ट करें"
+            "value" : "पहले एक्सपोर्ट साइट पर अपने प्ले एक्सपोर्ट करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prima esporta i tuoi ascolti con lastfm.ghan.nl"
+            "value" : "Prima esporta i tuoi ascolti su un sito di esportazione"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まずlastfm.ghan.nlで再生履歴を書き出します"
+            "value" : "まず書き出しサイトで再生履歴を書き出します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "먼저 lastfm.ghan.nl에서 재생 기록을 내보내세요"
+            "value" : "먼저 내보내기 사이트에서 재생 기록을 내보내세요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Primeiro exporte suas audições com o lastfm.ghan.nl"
+            "value" : "Primeiro exporte suas audições em um site de exportação"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала экспортируйте прослушивания через lastfm.ghan.nl"
+            "value" : "Сначала экспортируйте прослушивания на сайте экспорта"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ส่งออกประวัติการฟังด้วย lastfm.ghan.nl ก่อน"
+            "value" : "ส่งออกประวัติการฟังจากเว็บไซต์ส่งออกก่อน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Önce dinlemelerinizi lastfm.ghan.nl ile dışa aktarın"
+            "value" : "Önce dinlemelerinizi bir dışa aktarma sitesinde dışa aktarın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спершу експортуйте прослуховування через lastfm.ghan.nl"
+            "value" : "Спершу експортуйте прослуховування на сайті експорту"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trước tiên hãy xuất lịch sử nghe bằng lastfm.ghan.nl"
+            "value" : "Trước tiên hãy xuất lịch sử nghe trên trang xuất dữ liệu"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在 lastfm.ghan.nl 导出收听记录"
+            "value" : "先在导出网站导出收听记录"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先在 lastfm.ghan.nl 匯出聆聽記錄"
+            "value" : "先在匯出網站匯出聆聽記錄"
           }
         }
       }
@@ -370176,6 +370176,208 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同步進度顯示在頁首，統計卡按右鍵可重新讀取"
+          }
+        }
+      }
+    },
+    "个人开发的第三方工具" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drittanbieter-Tool einer Einzelperson"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Third-party tool made by an individual"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramienta de terceros hecha por un particular"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outil tiers créé par un particulier"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी व्यक्ति का बनाया थर्ड-पार्टी टूल"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumento di terze parti creato da un privato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人が開発したサードパーティ製ツール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인이 만든 서드파티 도구"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramenta de terceiros feita por uma pessoa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторонний инструмент от частного разработчика"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องมือภายนอกที่บุคคลทั่วไปพัฒนา"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kişinin geliştirdiği üçüncü taraf araç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторонній інструмент від приватного розробника"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Công cụ bên thứ ba do cá nhân phát triển"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "个人开发的第三方工具"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人開發的第三方工具"
+          }
+        }
+      }
+    },
+    "个人开发的第三方工具，等页面加载完再下载" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drittanbieter-Tool einer Einzelperson; warte, bis die Seite fertig geladen ist, bevor du herunterlädst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Third-party tool made by an individual; wait for the page to finish loading before downloading"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramienta de terceros hecha por un particular; espera a que la página termine de cargar antes de descargar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outil tiers créé par un particulier ; attendez la fin du chargement de la page avant de télécharger"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी व्यक्ति का बनाया थर्ड-पार्टी टूल; डाउनलोड करने से पहले पेज के पूरी तरह लोड होने का इंतज़ार करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strumento di terze parti creato da un privato; attendi che la pagina finisca di caricare prima di scaricare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人が開発したサードパーティ製ツールです。ページの読み込みが終わってからダウンロードします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인이 만든 서드파티 도구입니다. 페이지 로딩이 끝난 뒤 다운로드하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramenta de terceiros feita por uma pessoa; espere a página terminar de carregar antes de baixar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторонний инструмент от частного разработчика; дождитесь полной загрузки страницы, прежде чем скачивать"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องมือภายนอกที่บุคคลทั่วไปพัฒนา รอให้หน้าเว็บโหลดเสร็จก่อนจึงดาวน์โหลด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kişinin geliştirdiği üçüncü taraf araç; indirmeden önce sayfanın yüklenmesinin bitmesini bekleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сторонній інструмент від приватного розробника; дочекайтеся повного завантаження сторінки, перш ніж завантажувати файл"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Công cụ bên thứ ba do cá nhân phát triển; đợi trang tải xong rồi mới tải xuống"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "个人开发的第三方工具，等页面加载完再下载"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人開發的第三方工具，等頁面載入完再下載"
           }
         }
       }

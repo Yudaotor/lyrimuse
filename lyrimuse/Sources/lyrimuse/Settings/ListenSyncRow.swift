@@ -85,7 +85,7 @@ struct ListenSyncRow: View {
                 Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
                 // 没 Pro 时把历史带过来走下面「从文件导入」,不指 ListenBrainz 网站的 Last.fm 导入(会跟这边提交的重复)。
                 Button(L10n.t("从文件导入")) { ListenBrainzLastfmHistoryStore.reveal(.importFile) }
-                    .hoverNote(L10n.t("先在 lastfm.ghan.nl 导出，再在下方选择文件"))
+                    .hoverNote(L10n.t("先在导出网站导出，再在下方选择文件"))
                 Button(L10n.t("同步")) {}.disabled(true)
             }
             .fixedSize()

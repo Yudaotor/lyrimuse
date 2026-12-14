@@ -491,6 +491,8 @@
 "两耳都显示当前句" = "Les deux côtés affichent la ligne actuelle";
 "两首探测曲均无响应，该源目前可能不可用" = "Aucun des deux morceaux test n’a répondu ; cette source est peut-être indisponible pour le moment";
 "个人 API Key" = "API Key personnelle";
+"个人开发的第三方工具" = "Outil tiers créé par un particulier";
+"个人开发的第三方工具，等页面加载完再下载" = "Outil tiers créé par un particulier ; attendez la fin du chargement de la page avant de télécharger";
 "个人是一串数字，群组以 -100 开头" = "Un nombre pour une personne ; les groupes commencent par -100";
 "中" = "Moyenne";
 "中国移动旗下的音乐平台" = "Service musical de China Mobile";
@@ -586,16 +588,15 @@
 "今日请求额度已用完，%@ 恢复" = "Quota quotidien de requêtes atteint, reprise à %@";
 "仍然补交" = "Envoyer quand même";
 "从 Last.fm 同步" = "Synchroniser depuis Last.fm";
-"从 Last.fm 同步只补最近 30 天，更早的从 lastfm.ghan.nl 导出后导入" = "Synchroniser depuis Last.fm ne couvre que les 30 derniers jours ; exportez les plus anciennes avec lastfm.ghan.nl, puis importez-les";
+"从 Last.fm 同步只补最近 30 天，更早的在导出网站导出后导入" = "Synchroniser depuis Last.fm ne couvre que les 30 derniers jours ; exportez les plus anciennes sur un site d’export, puis importez-les";
 "从 ListenBrainz 同步" = "Synchroniser depuis ListenBrainz";
 "从 Windows 移植来的老牌本地音乐播放器" = "Le lecteur de musique local classique de Windows, porté sur Mac";
-"从 lastfm.ghan.nl 导出后导入，不会重复记录" = "Exportez-les avec lastfm.ghan.nl, puis importez-les ; rien n’est enregistré deux fois";
-"从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Ajoute les écoutes absentes de ListenBrainz depuis un JSON ou CSV exporté avec lastfm.ghan.nl ; le fichier n’est lu que sur ce Mac";
 "从「%@」导出的备份" = "Sauvegarde exportée depuis « %@ »";
 "从「应用程序」中选择，无需等待其开始播放" = "Choisissez-en une dans Applications, sans attendre qu’elle joue";
 "从上到下" = "De haut en bas";
 "从备份恢复" = "Restaurer";
 "从导入库删除" = "Retirer de la bibliothèque d’importation";
+"从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Ajoute les écoutes absentes de ListenBrainz depuis un JSON ou CSV exporté avec un site d’export ; le fichier n’est lu que sur ce Mac";
 "从屏幕取色" = "Prélever une couleur à l’écran";
 "从左侧选择一首歌曲" = "Sélectionnez un morceau à gauche";
 "从左到右" = "De gauche à droite";
@@ -672,8 +673,8 @@
 "僧伽罗语" = "Cingalais";
 "允许局域网访问" = "Autoriser l’accès du réseau local";
 "允许远程控制" = "Autoriser le contrôle à distance";
-"先在 lastfm.ghan.nl 导出收听记录" = "Exportez d’abord vos écoutes avec lastfm.ghan.nl";
-"先在 lastfm.ghan.nl 导出，再在下方选择文件" = "Exportez d’abord avec lastfm.ghan.nl, puis choisissez le fichier ci-dessous";
+"先在导出网站导出收听记录" = "Exportez d’abord vos écoutes sur un site d’export";
+"先在导出网站导出，再在下方选择文件" = "Exportez d’abord sur un site d’export, puis choisissez le fichier ci-dessous";
 "光标在输入框里时收起，露出输入法候选和输入建议，离开输入框后展开；需要「辅助功能」权限" = "Se réduit tant que le curseur est dans un champ de texte pour laisser voir les candidats de la méthode de saisie et les suggestions, puis se développe quand vous en sortez. Nécessite l’autorisation « Accessibilité »";
 "光盘" = "Disque";
 "免费、格式支持很全的本地音乐播放器" = "Lecteur de musique local gratuit qui lit presque tous les formats";
@@ -1105,6 +1106,8 @@
 "在后台下载，空闲时自动安装" = "Téléchargement en arrière-plan, installation quand vous êtes absent";
 "在后台重新评估，可能换用更合适的版本" = "Réévaluées en arrière-plan ; peuvent passer à une meilleure version";
 "在外部编辑器中编辑歌词" = "Modifier les paroles dans un éditeur externe";
+"在导出网站导出后导入，不会重复记录" = "Exportez-les sur un site d’export, puis importez-les ; rien n’est enregistré deux fois";
+"在导出网站输入 Last.fm 用户名，导出 JSON 或 CSV" = "Saisissez votre nom d’utilisateur Last.fm sur un site d’export et exportez en JSON ou CSV";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Ouvrez-le avec « Ouvrir l’URL X-Callback » dans Raccourcis. Le titre, l’artiste, l’album et la ligne actuelle sont renvoyés en paramètres";
 "在手机或电脑上安装 ntfy，订阅一个他人难以猜到的主题名，然后将主题地址（如 https://ntfy.sh/你的主题）填入此处。使用自建服务器时填写其地址" = "Installez ntfy sur votre téléphone ou ordinateur, abonnez-vous à un sujet difficile à deviner et saisissez ici son URL (par exemple https://ntfy.sh/votre-sujet). Pour un serveur auto-hébergé, saisissez son URL";
 "在播放器中播放任意歌曲，歌词将自动显示" = "Lancez un morceau dans votre lecteur et les paroles s’afficheront ici";
@@ -1682,7 +1685,6 @@
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Ouvre le site Last.fm : cliquez sur Disconnect à côté de Spotify Scrobbling. Ensuite, seul Spotify lu sur ce Mac est enregistré";
 "打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Ouvre le site ListenBrainz : choisissez Disable sous Spotify et enregistrez. Ensuite, seul Spotify lu sur ce Mac est envoyé";
 "打开 Pear Desktop" = "Ouvrir Pear Desktop";
-"打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV" = "Ouvre lastfm.ghan.nl ; saisissez votre nom d’utilisateur Last.fm et exportez en JSON ou CSV";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Accédez à sct.ftqq.com et connectez-vous en scannant le code QR avec WeChat : votre SendKey s’affiche sur la page d’accueil. L’URL complète est https://sctapi.ftqq.com/VotreSendKey.send ; collez-la entière ci-dessus";
 "打开 ytm-rs" = "Ouvrir ytm-rs";
 "打开/收起菜单栏面板" = "Ouvrir/fermer le panneau de la barre des menus";

@@ -295,7 +295,7 @@ under the account shows how many listens are waiting; click it to list them (tim
 player) with their dates, and remove any you don't want sent (that only skips them for ListenBrainz).
 Nothing is sent until you click **Backfill** next to it.
 
-**Import from File**, in the Rules card, does the same for a Last.fm history you exported yourself: choose a JSON or CSV file exported with lastfm.ghan.nl (Last.fm's own data export isn't supported). The file is read only on your Mac. Lyrimuse reads your public listens for the period the file covers and counts a listen as already there by the same rule as above; the row then shows how many listens aren't on ListenBrainz and their date range, and you can list them. Nothing is sent until you click **Backfill**: they go out as `import` listens, up to 1,000 per request, you can stop and continue later, and a listen sent once isn't sent again. While Last.fm importing is on for your account on the ListenBrainz website, the row stays disabled, because those listens would be recorded twice.
+**Import from File**, in the Rules card, does the same for a Last.fm history you exported yourself: choose a JSON or CSV file exported with lastfm.ghan.nl or lastfmstats.com (Last.fm's own data export isn't supported). The file is read only on your Mac. Lyrimuse reads your public listens for the period the file covers and counts a listen as already there by the same rule as above; the row then shows how many listens aren't on ListenBrainz and their date range, and you can list them. Nothing is sent until you click **Backfill**: they go out as `import` listens, up to 1,000 per request, you can stop and continue later, and a listen sent once isn't sent again. While Last.fm importing is on for your account on the ListenBrainz website, the row stays disabled, because those listens would be recorded twice.
 
 ### 7f. Deleting a listen
 
@@ -309,7 +309,7 @@ counts right away. Last.fm has no public API for deleting a scrobble, so its pag
 ListenBrainz starts empty: it only has what is sent to it after you connect. If you've only used Last.fm so far:
 
 1. Connect ListenBrainz. From then on every play goes to both services.
-2. Export your Last.fm history with lastfm.ghan.nl as JSON or CSV. **Open Export Page…** in the *Import from File* row opens it.
+2. Export your Last.fm history as JSON or CSV with lastfm.ghan.nl or lastfmstats.com. **Open Export Page…** in the *Import from File* row lists both; they're third-party tools made by individuals. On lastfmstats.com, wait until the page has finished loading before you download, or the file comes out incomplete.
 3. Choose the file under **Import from File** and click **Backfill** (§7e). Listens already on ListenBrainz are skipped.
 
 While Last.fm is connected and nothing has been imported, *Suggestions* on the ListenBrainz page points to these steps; hide it there once you don't need it.

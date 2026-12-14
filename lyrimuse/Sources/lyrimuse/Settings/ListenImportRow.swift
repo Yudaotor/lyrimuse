@@ -4,14 +4,15 @@ import SwiftUI
 
 /// ListenBrainz 页「规则」段「从文件导入」那一行(连着 ListenBrainz 就有,不要求连 Last.fm):选 Last.fm 导出的收听记录文件,
 /// 预览有几次不在 ListenBrainz 上,点「补交」才交;进度、结果、「查看…」浮层的写法同「从 Last.fm 同步」。状态机在 `ListenImportService`,
-/// 画哪一种由 Core `ListenImportRules.rowState` 定。还没选文件时副标题写第一步、前面多一颗「打开导出页…」。见 12 章决策 171、178。
+/// 画哪一种由 Core `ListenImportRules.rowState` 定。还没选文件时副标题写第一步、前面多一颗「打开导出页…」下拉(列各家导出网站)。
+/// 见 12 章决策 171、178、179。
 struct ListenImportRow: View {
     @ObservedObject private var service = ListenImportService.shared
 
     var body: some View {
         let state = service.state
         SettingsRow(icon: "square.and.arrow.down", title: L10n.t("从文件导入"), subtitle: subtitle(state),
-                    help: L10n.t("从 lastfm.ghan.nl 导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取"),
+                    help: L10n.t("从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取"),
                     trailingWrapsBelow: true, subtitleKeepsLine: true) {
             trailing(state)
         }
@@ -45,8 +46,7 @@ struct ListenImportRow: View {
         default:
             HStack(spacing: 6) {
                 if Self.showsExportPage(state) {
-                    Button(L10n.t("打开导出页…")) { NSWorkspace.shared.open(ListenBrainzLastfmHistoryHint.exportPage) }
-                        .help(L10n.t("打开 lastfm.ghan.nl，输入 Last.fm 用户名后导出 JSON 或 CSV"))
+                    LastfmExportSiteMenu(title: L10n.t("打开导出页…"))
                 }
                 Button(L10n.t("选择文件…")) { service.chooseFile() }
                 if ListenImportRules.canResume(state) {
@@ -69,7 +69,7 @@ struct ListenImportRow: View {
 
     private func subtitle(_ state: ListenImportRowState) -> String? {
         switch state {
-        case .idle: return L10n.t("先在 lastfm.ghan.nl 导出收听记录")
+        case .idle: return L10n.t("先在导出网站导出收听记录")
         case let .reading(read):
             guard read > 0 else { return withFile(L10n.t("正在读取…")) }
             return withFile(String(format: L10n.t("正在读取 ListenBrainz 上的收听（%@）"), read.formatted()))

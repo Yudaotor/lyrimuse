@@ -257,7 +257,7 @@ ListenBrainz 上公开的收听，同一秒的、或者差 10 秒以内且歌名
 提交，每次最多 1000 条。账号下面那颗胶囊写着有几次收听待补交，点开列出这些收听（时刻、歌手、歌名、播放器）和日期范围，
 不想交的可以删掉（只是不再交到 ListenBrainz）。点旁边的**补交**才真的发。
 
-**从文件导入**（「规则」卡片里）对你自己导出的 Last.fm 历史做同样的事：选 lastfm.ghan.nl 导出的 JSON 或 CSV 文件（Last.fm 官方的数据导出暂不支持），文件只在本机读取。Lyrimuse 读你在文件那段时间里 ListenBrainz 上公开的收听，按上面同样的口径判断已经有了的，然后显示有几次收听不在 ListenBrainz 上和日期范围，可以展开逐条看。点**补交**才真的发：按 `import` 提交，每次最多 1000 条，可以停下、之后继续，交过的不会再交。账号在 ListenBrainz 网站上开着 Last.fm 导入时，这一行不可用，因为那样同一批收听会记两次。
+**从文件导入**（「规则」卡片里）对你自己导出的 Last.fm 历史做同样的事：选 lastfm.ghan.nl 或 lastfmstats.com 导出的 JSON 或 CSV 文件（Last.fm 官方的数据导出暂不支持），文件只在本机读取。Lyrimuse 读你在文件那段时间里 ListenBrainz 上公开的收听，按上面同样的口径判断已经有了的，然后显示有几次收听不在 ListenBrainz 上和日期范围，可以展开逐条看。点**补交**才真的发：按 `import` 提交，每次最多 1000 条，可以停下、之后继续，交过的不会再交。账号在 ListenBrainz 网站上开着 Last.fm 导入时，这一行不可用，因为那样同一批收听会记两次。
 
 ### 7f. 删除一条收听
 
@@ -270,7 +270,7 @@ ListenBrainz 上公开的收听，同一秒的、或者差 10 秒以内且歌名
 ListenBrainz 连上时是空的，只有连上之后发给它的收听。之前只用 Last.fm 的话：
 
 1. 连上 ListenBrainz。之后每次播放两边都会收到。
-2. 用 lastfm.ghan.nl 把 Last.fm 历史导出成 JSON 或 CSV。「从文件导入」那一行的 **打开导出页…** 会打开它。
+2. 用 lastfm.ghan.nl 或 lastfmstats.com 把 Last.fm 历史导出成 JSON 或 CSV。「从文件导入」那一行的 **打开导出页…** 列着这两家，都是个人开发的第三方工具。lastfmstats.com 要等页面加载完再下载，不然文件不全。
 3. 在 **从文件导入** 里选这个文件，点 **补交**（§7e）。ListenBrainz 上已有的会跳过。
 
 连着 Last.fm、还没导入过时，ListenBrainz 页「建议」里会提示这几步，用不上了可以在那里隐藏。

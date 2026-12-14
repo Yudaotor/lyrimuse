@@ -1,7 +1,7 @@
 import Foundation
 
 /// ListenBrainz 页「规则」段「从文件导入」那一行(App `ListenImportService`,引擎 `sync-listens -dir lfm2lb -file`,listenimportfile.go):
-/// 读用户自己从 Last.fm 导出的收听记录文件(lastfm.ghan.nl 的 JSON 或 CSV),只把 ListenBrainz 上还没有的补交过去,判重同「从 Last.fm 同步」。
+/// 读用户自己从 Last.fm 导出的收听记录文件(lastfm.ghan.nl、lastfmstats.com 导出的 JSON 或 CSV),只把 ListenBrainz 上还没有的补交过去,判重同「从 Last.fm 同步」。
 /// 见 12 章决策 171。
 
 /// 引擎读不了文件时报的原因(`fileError`)。认不出的码按 `unrecognized`。
