@@ -344,11 +344,12 @@ public enum Romanizer {
     ]
     private static let kanjiUnits: [Character: Int] = ["十": 10, "百": 100, "千": 1000]
 
-    /// 数词的值:汉字数字(一…九、十、百、千、万)或阿拉伯数字,「何」为 0。逐位写的(二〇二六)、
-    /// 汉字和阿拉伯数字混写的、超出 1 亿的返回 nil。
+    /// 数词的值:汉字数字(一…九、十、百、千、万)或阿拉伯数字,「何」为 0;逐位写、带「〇」的(二〇二六)按各位拼成的数。
+    /// 逐位写却没有「〇」的(一九九九)、「〇」打头的、汉字和阿拉伯数字混写的、超出 1 亿的返回 nil。
     static func numeralValue(_ s: String) -> Int? {
         if s == "何" { return 0 }
         guard !s.isEmpty else { return nil }
+        if s.contains("〇") { return positionalValue(s) }
         if s.unicodeScalars.allSatisfy({ asciiDigit($0) != nil }) {
             let digits = String(String.UnicodeScalarView(s.unicodeScalars.compactMap(asciiDigit)))
             guard !(digits.count > 1 && digits.hasPrefix("0")), let v = Int(digits), (1..<100_000_000).contains(v)
@@ -383,18 +384,27 @@ public enum Romanizer {
 
     private static let digitLatin = ["", "ichi", "ni", "san", "yon", "go", "roku", "nana", "hachi", "kyuu"]
 
-    /// 数的读音(三十三 → sanjuusan、三百 → sanbyaku),0 为空串。
+    /// 数的读音(三十三 → sanjuusan、三百 → sanbyaku、二千一 → nisen'ichi),0 为空串。
     static func numeralLatin(_ value: Int) -> String {
         func below(_ v: Int) -> String {
             let th = v / 1000, h = v / 100 % 10, t = v / 10 % 10, o = v % 10
             var out = ""
             if th > 0 { out += [1: "sen", 3: "sanzen", 8: "hassen"][th] ?? digitLatin[th] + "sen" }
-            if h > 0 { out += [1: "hyaku", 3: "sanbyaku", 6: "roppyaku", 8: "happyaku"][h] ?? digitLatin[h] + "hyaku" }
-            if t > 0 { out += (t == 1 ? "" : digitLatin[t]) + "juu" }
-            return out + digitLatin[o]
+            if h > 0 {
+                out = joiningMorae(out, [1: "hyaku", 3: "sanbyaku", 6: "roppyaku", 8: "happyaku"][h] ?? digitLatin[h] + "hyaku")
+            }
+            if t > 0 { out = joiningMorae(out, (t == 1 ? "" : digitLatin[t]) + "juu") }
+            return joiningMorae(out, digitLatin[o])
         }
         let man = value / 10_000
-        return (man > 0 ? below(man) + "man" : "") + below(value % 10_000)
+        return joiningMorae(man > 0 ? below(man) + "man" : "", below(value % 10_000))
+    }
+
+    /// 两段读音连写:前一段以 n 结尾、后一段以元音、y、n 开头时中间加撇号(sen'ichi、nisen'yon、sen'nana),
+    /// 跟分词器的转写写法一致;不加的话换回假名会读错(senichi → せにち)。
+    static func joiningMorae(_ head: String, _ tail: String) -> String {
+        guard head.hasSuffix("n"), let first = tail.first, "aiueoyn".contains(first) else { return head + tail }
+        return head + "'" + tail
     }
 
     /// 数加量词连读的读音(三十三匹 → sanjuusanbiki、二十本 → nijuppon、何回 → nankai):变音只看最后一位。
@@ -403,9 +413,9 @@ public enum Romanizer {
         guard let forms = counterForms[counter]?.forms else { return nil }
         if value == 0 { return forms[12] }
         let ones = value % 10
-        if ones > 0 { return numeralLatin(value - ones) + forms[ones - 1] }
+        if ones > 0 { return joiningMorae(numeralLatin(value - ones), forms[ones - 1]) }
         let tens = value / 10 % 10
-        if tens > 0 { return numeralLatin(value - tens * 10) + (tens > 1 ? digitLatin[tens] : "") + forms[9] }
+        if tens > 0 { return joiningMorae(joiningMorae(numeralLatin(value - tens * 10), tens > 1 ? digitLatin[tens] : ""), forms[9]) }
         if value == 100 { return forms[10] }
         if value == 1000 { return forms[11] }
         return nil
@@ -415,10 +425,10 @@ public enum Romanizer {
         !piece.isEmpty && (piece == "何" || piece.allSatisfy { ch in
             kanjiDigits[ch] != nil || kanjiUnits[ch] != nil || ch == "万"
                 || (ch.unicodeScalars.count == 1 && asciiDigit(ch.unicodeScalars.first!) != nil)
-        })
+        } || positionalValue(piece) != nil)
     }
 
-    /// 数词(汉字数字、阿拉伯数字、「何」)后面紧挨着一个量词(匹、本、杯、分、回、個……)时并成一段,按促音、浊化
+    /// 数词(汉字数字、阿拉伯数字、「何」、`readingKanjiZeros` 并好的逐位数)后面紧挨着一个量词(匹、本、杯、分、回、個……)时并成一段,按促音、浊化
     /// 连读(`counterLatin`)。分词器把量词切开、给固定读音(三匹 → san hiki,本一律读 pon),不随前面的数变音;
     /// 整段切成一个词、读成人名地名的(三本 mimoto、千歩 chiho)也换。不动的:整段读音以数的读音开头的(十分 juubun、
     /// 千本 senbon)、量词那段的读音不是量词读法的(百分 bun)、数词前面还连着数字或小数点的、带源假名标注的片段。
@@ -477,6 +487,73 @@ public enum Romanizer {
             }
             out.append(seg)
             i += 1
+        }
+        return out
+    }
+
+    /// 逐位写、带「〇」的汉字数字(二〇二四、一〇〇)的值:只由一…九和「〇」组成、两到八位、不以「〇」打头,其余返回 nil。
+    /// 不带「〇」的(七五三)不算,那多半是一个词。
+    static func positionalValue(_ s: String) -> Int? {
+        guard s.count >= 2, s.count <= 8, s.first != "〇", s.contains("〇") else { return nil }
+        var value = 0
+        for ch in s {
+            guard let d = ch == "〇" ? 0 : kanjiDigits[ch] else { return nil }
+            value = value * 10 + d
+        }
+        return value
+    }
+
+    /// 汉字数字里的「〇」:分词器的字典里没有它,单独切成一段、给普通话拼音(líng),日文语境的重分(`rereadingPinyinGuesses`)
+    /// 也读不出来。逐位写、带「〇」的数(二〇二四、一〇〇、二〇)各位的片段并成一段,按数值读(nisen'nijuuyon、hyaku、
+    /// nijuu),后面跟量词的再由 `joiningCounterReadings` 连读;前面挨着数字(含汉字数字、十百千万)、小数点,或后面挨着数字、
+    /// 十百千的(百二〇,混写看不出位值)不并,后面的万、億照常跟着读。不成数的「〇」(单独一个、打头的)跟「零」同读 rei。
+    /// 带源假名标注的片段不动。只在日文语境做:非日文歌的混排行照旧读拼音。见 10 章决策 81。
+    private static func readingKanjiZeros(
+        _ segments: [JapaneseSegment], in text: String, annotated: Set<Int>
+    ) -> [JapaneseSegment] {
+        guard text.contains("〇") else { return segments }
+        let ns = text as NSString
+        func piece(_ seg: JapaneseSegment) -> String? {
+            annotated.contains(seg.utf16Start) ? nil : ns.substringIfInBounds(location: seg.utf16Start, length: seg.utf16Length)
+        }
+        func isDigitRun(_ p: String) -> Bool { !p.isEmpty && p.allSatisfy { kanjiDigits[$0] != nil || $0 == "〇" } }
+        func isNumeralNeighbor(_ location: Int, before: Bool) -> Bool {
+            guard let ch = ns.substringIfInBounds(location: location, length: 1)?.first else { return false }
+            if before { return ch.isNumber || ".,．，・".contains(ch) }
+            return kanjiDigits[ch] != nil || kanjiUnits[ch] != nil || ch == "〇"
+                || (ch.unicodeScalars.count == 1 && asciiDigit(ch.unicodeScalars.first!) != nil)
+        }
+        func zeroOnly(_ seg: JapaneseSegment) -> JapaneseSegment {
+            guard let p = piece(seg), !p.isEmpty, p.allSatisfy({ $0 == "〇" }), looksPinyin(seg.latin) else { return seg }
+            let latin = Array(repeating: "rei", count: p.count).joined(separator: " ")
+            return JapaneseSegment(utf16Start: seg.utf16Start, utf16Length: seg.utf16Length, latin: latin, kana: kanaFromLatin(latin))
+        }
+        var out: [JapaneseSegment] = []
+        var i = 0
+        while i < segments.count {
+            var j = i
+            var digits = ""
+            while j < segments.count, j == i || segments[j].utf16Start == segments[j - 1].utf16End,
+                  let p = piece(segments[j]), isDigitRun(p)
+            {
+                digits += p
+                j += 1
+            }
+            guard j > i else {
+                out.append(segments[i])
+                i += 1
+                continue
+            }
+            let start = segments[i].utf16Start, end = segments[j - 1].utf16End
+            if digits.contains("〇"), let value = positionalValue(digits),
+               !isNumeralNeighbor(start - 1, before: true), !isNumeralNeighbor(end, before: false)
+            {
+                let latin = numeralLatin(value)
+                out.append(JapaneseSegment(utf16Start: start, utf16Length: end - start, latin: latin, kana: kanaFromLatin(latin)))
+            } else {
+                out.append(contentsOf: segments[i..<j].map(zeroOnly))
+            }
+            i = j
         }
         return out
     }
@@ -1264,7 +1341,10 @@ public enum Romanizer {
             return out
         } ?? []
         let japaneseContext = songLooksJapanese || looksJapaneseSentence(text)
-        if japaneseContext { out = rereadingPinyinGuesses(out, in: text) }
+        if japaneseContext {
+            out = readingKanjiZeros(out, in: text, annotated: annotatedStarts)
+            out = rereadingPinyinGuesses(out, in: text)
+        }
         out = readingUnreadKanji(out, in: text)
         out = mergingNumeralCounters(out, in: text)
         out = joiningCounterReadings(out, in: text, annotated: annotatedStarts)
@@ -1505,7 +1585,11 @@ public enum Romanizer {
                     tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String,
                     !reading.isEmpty
                 {
-                    tokens.append(readsSymbolAsWord(piece, reading) ? piece : reading)
+                    if piece.allSatisfy({ $0 == "〇" }), looksPinyin(reading) {
+                        tokens.append(Array(repeating: "rei", count: piece.count).joined(separator: " "))
+                    } else {
+                        tokens.append(readsSymbolAsWord(piece, reading) ? piece : reading)
+                    }
                 } else if !piece.trimmingCharacters(in: .whitespaces).isEmpty {
                     // 标点/符号之类拿不到读音的,原样保留,别把它们吞掉。
                     tokens.append(piece)

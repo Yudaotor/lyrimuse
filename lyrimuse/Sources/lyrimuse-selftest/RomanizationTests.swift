@@ -1157,6 +1157,49 @@ func runRomanizationTests() {
         } else {
             expectEqual(false, true, "量词连读: 标注没解析出来")
         }
+        // 汉字数字里的「〇」不读拼音:逐位写的数按数值读、接量词连读,单独的跟「零」同读 rei(10 章决策 81)。
+        func zeroReading(_ text: String) -> String {
+            Romanizer.japaneseSegments(text).map(\.latin).filter { !$0.allSatisfy(\.isWhitespace) }.joined(separator: " ")
+        }
+        for (text, reading) in [
+            ("二〇匹", "nijuppiki"), ("一〇回", "jukkai"), ("三〇本", "sanjuppon"), ("一〇〇個", "hyakko"),
+            ("二〇匹 三〇匹", "nijuppiki sanjuppiki"), ("猫が二〇匹いる", "neko ga nijuppiki iru"),
+        ] {
+            expectEqual(zeroReading(text), reading, "汉字数字〇: 数词加量词连读: \(text)")
+        }
+        for (text, reading) in [
+            ("二〇二四年", "nisen'nijuuyon nen"), ("一〇〇円", "hyaku en"), ("二〇〇一年", "nisen'ichi nen"),
+            ("一九二〇年", "senkyuuhyakunijuu nen"), ("二〇万円", "nijuu man en"),
+        ] {
+            expectEqual(zeroReading(text), reading, "汉字数字〇: 逐位写的数按数值读: \(text)")
+        }
+        expectEqual(Romanizer.japaneseSegments("二〇〇一年").first?.kana, "にせんいち", "汉字数字〇: 假名读音按数值、n 后接元音不连读")
+        expectEqual(Romanizer.lineReading("西暦二〇二四年の夏", songLooksJapanese: true,
+                                          segments: Romanizer.japaneseSegments("西暦二〇二四年の夏")),
+                    "seireki nisen'nijuuyon nen no natsu", "汉字数字〇: 整行读音")
+        for (text, reading) in [("〇", "rei"), ("〇から", "rei kara"), ("〇点", "rei ten"), ("〇三", "rei san"), ("〇〇", "rei rei")] {
+            expectEqual(zeroReading(text), reading, "汉字数字〇: 单独的〇跟零同读: \(text)")
+        }
+        expectEqual(zeroReading("百二〇").contains { Romanizer.looksPinyin(String($0)) } || zeroReading("百二〇").contains("nijuu"),
+                    false, "汉字数字〇: 跟十百千混写的不按逐位读: \(zeroReading("百二〇"))")
+        expectEqual(Romanizer.romanize("〇から", japanese: true), "rei kara", "汉字数字〇: 兜底路径同样不读拼音")
+        do {
+            let zhLRC = ["我用琴鍵穿梭 一九二〇錯過的不朽", "一〇一 变不见 才惊喜", "你说的话我都记得", "这是我们的歌"]
+                .enumerated().map { String(format: "[00:%02d.00]", $0.offset + 1) + $0.element }.joined(separator: "\n")
+            let jaLRC = ["西暦二〇二四年の夏", "君の声が聞こえる", "夢を見ていた", "風に乗って"]
+                .enumerated().map { String(format: "[00:%02d.00]", $0.offset + 1) + $0.element }.joined(separator: "\n")
+            func reading(_ lrc: String, atMs: Int) -> String {
+                let engine = LyricsSyncEngine()
+                engine.load(lyrics: lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: "", romanizationScripts: [.japanese, .chinese])
+                return engine.activeLine(atMs: atMs)?.romanization ?? ""
+            }
+            let zh = [reading(zhLRC, atMs: 1100), reading(zhLRC, atMs: 2100)]
+            let ja = reading(jaLRC, atMs: 1100)
+            expectEqual(zh.map { $0.contains("líng") } + [Romanizer.looksPinyin(ja), ja.contains("nisen")], [true, true, false, true],
+                        "汉字数字〇: 中文歌照旧读 líng,日文歌按日文读: \(zh) / \(ja)")
+            let mixed = Romanizer.japaneseSegments("二〇二四年 さよなら", songLooksJapanese: false).map(\.latin).joined(separator: " ")
+            expectEqual(mixed.contains("líng") && !mixed.contains("nisen"), true, "汉字数字〇: 非日文歌里独立的汉字段照旧拼音: \(mixed)")
+        }
         // 整首判日文:装饰用的单个片假名不算;日中对照的双语歌,纯汉字行按中文读(10 章决策 81)。
         do {
             let decorated = ["Οο` KissGoodbye灬メ", "Οο` 不要害怕灬メ", "Οο` 唯一灬メ", "Οο` 一次Kiss Good灬メ",
