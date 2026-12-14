@@ -87,7 +87,7 @@ public enum PlayerArtistFix {
     public static var current: State? {
         lock.lock()
         defer { lock.unlock() }
-        let mtime = (try? FileManager.default.attributesOfItem(atPath: stateURL.path))?[.modificationDate] as? Date
+        let mtime = FileIO.modificationDate(stateURL)
         guard let mtime else {
             cachedMTime = nil
             cached = nil

@@ -50,7 +50,7 @@ enum LastfmMirrorStatus {
     static var current: Info? {
         lock.lock()
         defer { lock.unlock() }
-        let mtime = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        let mtime = FileIO.modificationDate(url)
         guard let mtime else {
             cachedMTime = nil
             cached = nil
@@ -71,7 +71,7 @@ enum LastfmMirrorStatus {
     static var retryEntries: [LastfmRetryQueue.Entry] {
         lock.lock()
         defer { lock.unlock() }
-        let mtime = (try? FileManager.default.attributesOfItem(atPath: retryURL.path))?[.modificationDate] as? Date
+        let mtime = FileIO.modificationDate(retryURL)
         guard let mtime else {
             retryMTime = nil
             retryCached = []

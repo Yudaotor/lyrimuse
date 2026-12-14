@@ -33,7 +33,7 @@ enum LastfmAppKeys {
 
     /// 引擎写的结论;按 mtime 缓存。由 `LastfmMirrorStatusWatcher` 在后台读,别处读 `health`。
     static func reload() -> [String: LastfmKeyHealth] {
-        let mtime = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.modificationDate] as? Date
+        let mtime = FileIO.modificationDate(fileURL)
         lock.lock()
         let unchanged = mtime == cachedMTime
         let current = cached

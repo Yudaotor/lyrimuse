@@ -58,7 +58,7 @@ public final class LXMusicPlaybackRate: @unchecked Sendable {
 
     /// 读盘(stat 配置文件,改过才整份读),别在主线程调。
     public func current() -> Setting? {
-        guard let modified = (try? FileManager.default.attributesOfItem(atPath: configURL.path))?[.modificationDate] as? Date else {
+        guard let modified = FileIO.modificationDate(configURL) else {
             lock.lock()
             readModified = nil
             setting = nil

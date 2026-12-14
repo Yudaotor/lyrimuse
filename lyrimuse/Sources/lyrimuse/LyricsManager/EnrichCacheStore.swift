@@ -434,9 +434,8 @@ public final class EnrichCacheStore: ObservableObject {
     }
 
     private nonisolated static func fileFingerprint(_ url: URL) -> FileFingerprint? {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let mtime = attrs[.modificationDate] as? Date else { return nil }
-        return FileFingerprint(mtime: mtime, size: (attrs[.size] as? NSNumber)?.int64Value ?? 0)
+        guard let info = FileIO.fileStat(url) else { return nil }
+        return FileFingerprint(mtime: info.modified, size: Int64(info.size))
     }
 
     /// 在飞的那次 reload。设置页「歌词库」卡和歌词管理各自轮询、App 激活时也各调一次,扫库跑着的时候
@@ -843,8 +842,7 @@ public final class EnrichCacheStore: ObservableObject {
     // 这两个纯函数只碰 FileManager/URL,不touch 任何 actor 隔离状态,标 nonisolated
     // 避免编译器在严格并发检查下要求这里额外 await。
     private nonisolated static func fileSizeBytes(_ url: URL) -> Int64 {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path) else { return 0 }
-        return (attrs[.size] as? NSNumber)?.int64Value ?? 0
+        Int64(FileIO.fileStat(url)?.size ?? 0)
     }
 
     private nonisolated static func directorySizeBytes(_ dir: URL) -> Int64 {
@@ -1140,8 +1138,7 @@ public final class EnrichCacheStore: ObservableObject {
         for base in [EnrichCacheKeys.sanitizeFilename(key), EnrichCacheKeys.disambiguatedName(forKey: key)] {
             var latest: Date?
             for suffix in EnrichCacheKeys.lyricsFileSuffixes {
-                guard let date = (try? FileManager.default.attributesOfItem(
-                    atPath: dir.appendingPathComponent(base + suffix).path))?[.modificationDate] as? Date else { continue }
+                guard let date = FileIO.modificationDate(dir.appendingPathComponent(base + suffix)) else { continue }
                 if latest.map({ date > $0 }) ?? true { latest = date }
             }
             if let latest { return latest }

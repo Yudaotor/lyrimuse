@@ -61,6 +61,6 @@ final class PlayerArtistFixMonitor: @unchecked Sendable {
     }
 
     private static func mtime() -> Date? {
-        (try? FileManager.default.attributesOfItem(atPath: PlayerArtistFix.stateURL.path))?[.modificationDate] as? Date
+        FileIO.modificationDate(PlayerArtistFix.stateURL)
     }
 }

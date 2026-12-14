@@ -442,7 +442,7 @@ public enum PlayerTitleSplit {
         guard let entries = try? FileManager.default.contentsOfDirectory(atPath: dir.path),
               let name = folderCoverName(audioFileName: file.lastPathComponent, directoryEntries: entries) else { return nil }
         let url = dir.appendingPathComponent(name)
-        guard let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int,
+        guard let size = FileIO.fileStat(url)?.size,
               size > 0, size <= folderCoverMaxBytes, let data = FileIO.read(url), CoverArtReplacementGate.isImage(data)
         else { return nil }
         return (data, url.pathExtension.lowercased() == "png" ? "image/png" : "image/jpeg")

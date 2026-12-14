@@ -1350,9 +1350,9 @@ private func lyricPluginSettingsModel() {
     expectEqual(directory.userSettings(id), LyricPluginUserSettings(), "设置项: 没有 settings.json 是一项都没填")
     expectEqual(directory.updateUserSettings(id) { $0.values["server"] = "http://127.0.0.1:8765" }, true, "设置项: 写 settings.json")
     expectEqual(directory.userSettings(id).values, ["server": "http://127.0.0.1:8765"], "设置项: 写进去的读得回来")
-    let stamp = (try? fm.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+    let stamp = FileIO.modificationDate(file)
     expectEqual(directory.updateUserSettings(id) { $0.values["server"] = "http://127.0.0.1:8765" }, true, "设置项: 存同样的值算成功")
-    expectEqual((try? fm.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date, stamp, "设置项: 内容没变不重写 settings.json")
+    expectEqual(FileIO.modificationDate(file), stamp, "设置项: 内容没变不重写 settings.json")
     expectEqual(directory.updateUserSettings(id) { $0.values["server"] = nil }, true, "设置项: 清掉最后一项")
     expectEqual(fm.fileExists(atPath: file.path), false, "设置项: 改完是空的就删掉 settings.json")
 

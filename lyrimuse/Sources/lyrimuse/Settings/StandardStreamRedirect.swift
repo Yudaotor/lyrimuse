@@ -29,7 +29,7 @@ enum StandardStreamRedirect {
         guard isatty(STDERR_FILENO) == 0 else { return }
         let url = LogFiles.appStderr
         FileIO.createDirectory(url.deletingLastPathComponent())
-        if let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int, size > maxBytes {
+        if let size = FileIO.fileStat(url)?.size, size > maxBytes {
             FileIO.remove(archiveURL)
             FileIO.move(url, to: archiveURL)
         }

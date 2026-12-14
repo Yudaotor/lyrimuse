@@ -9,6 +9,7 @@ import os
 /// 锁屏那份按屏幕存、建了就不销毁(挪进那个 Space 的窗口被释放会让 SkyLight 崩),解锁、关掉开关时只藏起来。
 /// 不碰 `.shared`(见 `NotchLyricsWindowController` 文件头那条不变量):目标屏用静态的 `targetScreen()` 算。
 /// 解锁通知有时比真正解锁晚好几秒,锁屏那份露着时每 0.5 秒查一次会话的锁屏状态,先一步藏起来。见 05 章决策 122。
+/// 那次查询是发给 WindowServer 的同步消息,在后台问、回主线程用,上一次没回来不再派(05 章决策 207)。
 @MainActor
 enum NotchLockScreenPresenter {
     private static var instances: [String: NotchLyricsWindowController] = [:]
@@ -17,6 +18,7 @@ enum NotchLockScreenPresenter {
     private static var shownScreenID: String?
     private static var unlockPoll: Timer?
     private static var unlockWatch = LockScreenUnlockWatch()
+    private static let sessionReads = SingleFlightBackgroundRead<Bool>()
     /// 挪不进锁屏那层(私有函数没了):这次运行不再试。
     private static var spaceUnavailable = false
     private static let log = Logger(subsystem: "me.yudaotor.lyrimuse", category: "notch-lock-screen")
@@ -83,22 +85,22 @@ enum NotchLockScreenPresenter {
         guard isPresenting else {
             unlockPoll?.invalidate()
             unlockPoll = nil
+            sessionReads.invalidate()
             return
         }
         guard unlockPoll == nil else { return }
         unlockWatch = LockScreenUnlockWatch()
         unlockPoll = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
-            MainActor.assumeIsolated {
-                guard unlockWatch.observe(sessionLocked: sessionScreenIsLocked()) else { return }
-                log.notice("session unlocked before the unlock notification")
-                setLocked(false)
-            }
+            MainActor.assumeIsolated { pollSession() }
         }
     }
 
-    /// 会话此刻是不是锁着。没锁时字典里没有这个键。
-    private static func sessionScreenIsLocked() -> Bool {
-        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    /// 在后台问一次会话锁没锁,回主线程交给 `unlockWatch`。上一次还没回来就跳过这一拍;轮询停了之后回来的那次作废。
+    private static func pollSession() {
+        sessionReads.start(priority: .userInitiated, read: { MainThreadThrottle.screenIsLocked() }) { sessionLocked in
+            guard unlockPoll != nil, unlockWatch.observe(sessionLocked: sessionLocked) else { return }
+            log.notice("session unlocked before the unlock notification")
+            setLocked(false)
+        }
     }
 }

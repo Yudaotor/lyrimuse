@@ -39,9 +39,9 @@ public enum MusicBrainzISRCRecordings {
     /// 这个号唯一命中的录音 MBID;没问过、一号多录音、文件不在时 nil。
     public static func recording(forISRC code: String?, file: URL = LyrimusePaths.cacheFile(fileName)) -> String? {
         guard let code = code?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), !code.isEmpty,
-              let attrs = try? FileManager.default.attributesOfItem(atPath: file.path) else { return nil }
-        let mtime = attrs[.modificationDate] as? Date
-        let size = (attrs[.size] as? NSNumber)?.intValue ?? -1
+              let info = FileIO.fileStat(file) else { return nil }
+        let mtime: Date? = info.modified
+        let size = info.size
         return memo.withLock { (m: inout Memo) -> String? in
             if m.path != file.path || m.mtime != mtime || m.size != size {
                 m = Memo(path: file.path, mtime: mtime, size: size,

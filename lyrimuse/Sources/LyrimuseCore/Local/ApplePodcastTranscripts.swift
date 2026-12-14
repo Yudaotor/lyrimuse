@@ -130,9 +130,8 @@ public enum ApplePodcastTranscripts {
 
     /// 回复文件的修改时间和大小;不在为 nil。
     static func replyStamp(dir: URL) -> (Date, Int)? {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(replyFileName).path),
-              let mtime = attrs[.modificationDate] as? Date, let size = (attrs[.size] as? NSNumber)?.intValue else { return nil }
-        return (mtime, size)
+        guard let info = FileIO.fileStat(dir.appendingPathComponent(replyFileName)) else { return nil }
+        return (info.modified, info.size)
     }
 
     private static func writeRequest(episode: String, dir: URL) {

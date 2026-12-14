@@ -22,7 +22,7 @@ final class NotificationDeliveryWatcher: ObservableObject {
     var latestByChannel: [String: NotificationDeliveryLog.Entry] { NotificationDeliveryLog.latestByChannel(entries) }
 
     func refresh() {
-        let mtime = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+        let mtime = FileIO.modificationDate(url)
         guard mtime != cachedMTime else { return }
         cachedMTime = mtime
         let next = mtime == nil ? [] : (FileIO.read(url).map(NotificationDeliveryLog.parse) ?? [])

@@ -67,9 +67,8 @@ public enum NeteasePodcastQueue {
     nonisolated(unsafe) private static var cached: [String: Cached] = [:]
 
     private static func cachedEpisodes(at url: URL) -> Episodes? {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let mtime = attrs[.modificationDate] as? Date,
-              let size = (attrs[.size] as? NSNumber)?.intValue else { return nil }
+        guard let info = FileIO.fileStat(url) else { return nil }
+        let mtime = info.modified, size = info.size
         lock.lock()
         defer { lock.unlock() }
         if let c = cached[url.path], c.mtime == mtime, c.size == size { return c.episodes }

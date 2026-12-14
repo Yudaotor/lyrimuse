@@ -24,6 +24,29 @@ public enum FileIO {
         (try? URL(fileURLWithPath: url.path).resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
     }
 
+    /// 一次 `lstat` 读到的修改时间、大小(字节)、是不是普通文件。
+    public struct FileStat: Equatable, Sendable {
+        public let modified: Date
+        public let size: Int
+        public let isRegularFile: Bool
+    }
+
+    /// 不存在或读不到是 nil。不跟软链接,软链接给的是链接自己的。三项跟 `attributesOfItem` 的 `.modificationDate` / `.size` /
+    /// `.type == .typeRegular` 逐位相同,但不查属主属组名(`attributesOfItem` 每次都 `getpwuid_r` / `getgrgid_r`,
+    /// 缓存没命中就等目录服务,见 14 章决策 327)。只要这几项时用它,要属主、权限位的仍用 `attributesOfItem`。
+    public static func fileStat(atPath path: String) -> FileStat? {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return nil }
+        // 秒先换到 2001 纪元再加纳秒,同 `attributesOfItem` 的算法;按 1970 纪元拼末位会不同,持久化的指纹(引擎服务)就对不上。
+        let seconds = TimeInterval(info.st_mtimespec.tv_sec) - Date.timeIntervalBetween1970AndReferenceDate
+        let modified = Date(timeIntervalSinceReferenceDate: seconds + TimeInterval(info.st_mtimespec.tv_nsec) / 1_000_000_000)
+        return FileStat(modified: modified, size: Int(info.st_size), isRegularFile: info.st_mode & S_IFMT == S_IFREG)
+    }
+
+    public static func fileStat(_ url: URL) -> FileStat? {
+        fileStat(atPath: url.path)
+    }
+
     /// 读整个文件。不存在返回 nil、不记;别的错误记一次后返回 nil。
     public static func read(_ url: URL, options: Data.ReadingOptions = []) -> Data? {
         do {

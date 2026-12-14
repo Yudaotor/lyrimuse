@@ -36,8 +36,7 @@ enum LyricsBackupStore {
         var bytes = 0
         for name in names where EnrichCacheKeys.lyricsFileSuffixes.contains(where: { name.hasSuffix($0) }) {
             let path = dir.appendingPathComponent(name).path
-            guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
-                  let size = attrs[.size] as? Int else { continue }
+            guard let size = FileIO.fileStat(atPath: path)?.size else { continue }
             count += 1
             bytes += size
         }

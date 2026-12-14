@@ -55,7 +55,7 @@ enum DiagnosticsExporter {
             await export(to: url)
             // 写包的每一步都是 try?:按结果判断有没有写成(文件在、而且是这次写的),没写成就明说,
             // 不要照样打开访达、让人对着一个空文件夹或上一次的旧文件。
-            let modified = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+            let modified = FileIO.modificationDate(url)
             guard let modified, modified >= startedAt.addingTimeInterval(-1) else {
                 let alert = NSAlert()
                 alert.messageText = L10n.t("诊断信息导出失败，请选择其他位置后重试")
@@ -629,7 +629,7 @@ enum DiagnosticsExporter {
         let directory = latest.deletingLastPathComponent()
         let cutoff = Date().addingTimeInterval(-TimeInterval(days) * 86_400)
         var samples: [(String, String)] = []
-        if let modified = (try? FileManager.default.attributesOfItem(atPath: latest.path))?[.modificationDate] as? Date,
+        if let modified = FileIO.modificationDate(latest),
            modified >= cutoff, let text = FileIO.readString(latest) {
             samples.append((latest.lastPathComponent, text))
         }

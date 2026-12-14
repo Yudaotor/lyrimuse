@@ -355,7 +355,7 @@ public final class PearDesktopAPI: @unchecked Sendable {
     /// 它配置里的接口设置(按修改时间缓存)。没装、没开过插件时 nil。
     public func currentConfig() -> Config? {
         let url = Self.configURL
-        guard let modified = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date else {
+        guard let modified = FileIO.modificationDate(url) else {
             return nil
         }
         lock.lock()

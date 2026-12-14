@@ -174,7 +174,7 @@ public enum AnyListenPlayerInfo {
               let raw = object["filePath"] as? String, raw.hasPrefix("/") else { return nil }
         let path = (raw as NSString).standardizingPath
         guard (path as NSString).pathExtension.lowercased() != "strm" else { return nil }
-        guard (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType == .typeRegular else { return nil }
+        guard FileIO.fileStat(atPath: path)?.isRegularFile == true else { return nil }
         return path
     }
 
@@ -311,8 +311,8 @@ public enum AnyListenPlayerInfo {
     /// 库的改写标记:主文件和 -wal 的修改时间、大小。读不到的部分为空。
     static func databaseStamp(_ databasePath: String) -> String {
         [databasePath, databasePath + "-wal"].map { path -> String in
-            guard let a = try? FileManager.default.attributesOfItem(atPath: path) else { return "-" }
-            return "\((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)/\((a[.size] as? NSNumber)?.int64Value ?? -1)"
+            guard let info = FileIO.fileStat(atPath: path) else { return "-" }
+            return "\(info.modified.timeIntervalSince1970)/\(info.size)"
         }.joined(separator: ";")
     }
 

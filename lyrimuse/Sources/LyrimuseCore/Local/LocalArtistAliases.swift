@@ -269,9 +269,8 @@ public enum ArtistIdentityCaches {
     /// 看一眼三份缓存(三次 stat,不读内容)。
     public static func stamp(directory: URL = LyrimusePaths.cachesDir) -> Stamp {
         Stamp(files: [aliasFileName, identityFileName, primaryFileName].map { name in
-            guard let attrs = try? FileManager.default.attributesOfItem(atPath: directory.appendingPathComponent(name).path),
-                  let modified = attrs[.modificationDate] as? Date else { return nil }
-            return Stamp.File(modified: modified, size: (attrs[.size] as? NSNumber)?.intValue ?? 0)
+            guard let info = FileIO.fileStat(directory.appendingPathComponent(name)) else { return nil }
+            return Stamp.File(modified: info.modified, size: info.size)
         })
     }
 }

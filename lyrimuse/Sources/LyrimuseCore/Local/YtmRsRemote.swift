@@ -778,7 +778,7 @@ public final class YtmRsRemote: NSObject, URLSessionWebSocketDelegate, @unchecke
 
     /// 设置页那一行画哪种状态。连着就是连着;没连上时看它设置文件里开没开(按修改时间缓存)。
     public func link() -> Link {
-        let modified = (try? FileManager.default.attributesOfItem(atPath: Self.settingsURL.path))?[.modificationDate] as? Date
+        let modified = FileIO.modificationDate(Self.settingsURL)
         state.lock()
         defer { state.unlock() }
         if opened { return .connected }

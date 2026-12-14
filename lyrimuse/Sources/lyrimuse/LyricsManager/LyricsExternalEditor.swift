@@ -373,9 +373,8 @@ final class LyricsExternalEditor {
     }
 
     private static func stamp(_ url: URL) -> FileStamp? {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let mtime = attrs[.modificationDate] as? Date else { return nil }
-        return FileStamp(mtime: mtime, size: (attrs[.size] as? NSNumber)?.intValue ?? 0)
+        guard let info = FileIO.fileStat(url) else { return nil }
+        return FileStamp(mtime: info.modified, size: info.size)
     }
 
     private static func recordedFingerprints() -> [String: String] {

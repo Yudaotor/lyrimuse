@@ -284,7 +284,7 @@ public final class LXMusicOpenAPI: NSObject, URLSessionDataDelegate, @unchecked 
 
     /// 洛雪配置里开放 API 那几项(文件修改时间没变不重读);没有配置文件时 nil。
     public func currentConfig() -> Config? {
-        guard let modified = (try? FileManager.default.attributesOfItem(atPath: configURL.path))?[.modificationDate] as? Date else {
+        guard let modified = FileIO.modificationDate(configURL) else {
             return nil
         }
         lock.lock()

@@ -78,9 +78,8 @@ public enum ScrobbleRewriteFamilies {
     public static func stamp(configDir: URL = LyrimusePaths.configDir) -> Stamp? {
         let files = rewriteFileNames.map { name -> FileStamp? in
             let path = configDir.appendingPathComponent(name).path
-            guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
-                  let modified = attrs[.modificationDate] as? Date else { return nil }
-            return FileStamp(modified: modified, size: (attrs[.size] as? NSNumber)?.intValue ?? 0)
+            guard let info = FileIO.fileStat(atPath: path) else { return nil }
+            return FileStamp(modified: info.modified, size: info.size)
         }
         return files.contains { $0 != nil } ? Stamp(files: files) : nil
     }

@@ -434,10 +434,8 @@ public final class PlayerQueryServer: @unchecked Sendable {
 
     private func tick() {
         let url = Self.requestURL
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let modified = attributes[.modificationDate] as? Date,
-              let size = (attributes[.size] as? NSNumber)?.intValue
-        else { return }
+        guard let info = FileIO.fileStat(url) else { return }
+        let modified = info.modified, size = info.size
         if let last = lastSignature, last.modified == modified, last.size == size { return }
         lastSignature = (modified, size)
         guard let data = FileIO.read(url),

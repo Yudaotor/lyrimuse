@@ -4563,6 +4563,16 @@ func runNotchTests() {
                         && sourceHas(appDelegate, "let lockScreenShowsLyrics = NotchLockScreenPresenter.isPresenting && !screensAreAsleep\n LocalPlaybackSource.shared.setScreenLocked(hidden && !lockScreenShowsLyrics)")
                         && appDelegate.contains("NotchLockScreenPresenter.start()"), true,
                     "锁屏显示: 先定锁屏那份露不露,再按它决定歌词那一拍停不停")
+        let poll = sourceBody("private static func syncUnlockPoll() {", in: presenter)
+        let pollSession = sourceBody("private static func pollSession() {", in: presenter)
+        expectEqual(!presenter.contains("CGSessionCopyCurrentDictionary")
+                        && sourceHas(presenter, "private static let sessionReads = SingleFlightBackgroundRead<Bool>()")
+                        && sourceHas(poll, "Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in\n MainActor.assumeIsolated { pollSession() }\n }")
+                        && sourceHas(pollSession, "sessionReads.start(priority: .userInitiated, read: { MainThreadThrottle.screenIsLocked() }) { sessionLocked in")
+                        && sourceHas(pollSession, "guard unlockPoll != nil, unlockWatch.observe(sessionLocked: sessionLocked) else { return }\n log.notice(\"session unlocked before the unlock notification\")\n setLocked(false)"), true,
+                    "锁屏显示: 解锁兜底轮询照旧 0.5 秒一拍,会话锁没锁在后台问(单飞:上一拍没回来不叠),回主线程交给 unlockWatch")
+        expectEqual(sourceHas(poll, "unlockPoll?.invalidate()\n unlockPoll = nil\n sessionReads.invalidate()\n return"), true,
+                    "锁屏显示: 轮询停下时作废还在飞的那次,旧的一拍回来不会在下一轮锁屏里误判解锁")
     }
 
     // ---- 歌词颜色「自定义」(05 章决策 153):只管歌词字,默认仍跟强调色;自定义也管展开时的多行歌词列表,彩虹不管 ----

@@ -37,8 +37,7 @@ public enum LevelDBReader {
     }
 
     static func readFile(_ path: String) -> [UInt8]? {
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
-              let size = attrs[.size] as? Int, size <= maxFileBytes,
+        guard let size = FileIO.fileStat(atPath: path)?.size, size <= maxFileBytes,
               let data = FileManager.default.contents(atPath: path) else { return nil }
         return [UInt8](data)
     }

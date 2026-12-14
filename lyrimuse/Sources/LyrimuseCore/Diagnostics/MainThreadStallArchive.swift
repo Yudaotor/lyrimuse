@@ -58,7 +58,7 @@ public enum MainThreadStallArchive {
         let names = (try? fm.contentsOfDirectory(atPath: directory.path)) ?? []
         let entries: [(name: String, modified: Date)] = names.compactMap { name in
             guard isArchiveName(name, latestName: latestName),
-                  let modified = (try? fm.attributesOfItem(atPath: directory.appendingPathComponent(name).path))?[.modificationDate] as? Date
+                  let modified = FileIO.modificationDate(directory.appendingPathComponent(name))
             else { return nil }
             return (name, modified)
         }
@@ -72,7 +72,7 @@ public enum MainThreadStallArchive {
         let fm = FileManager.default
         let latest = directory.appendingPathComponent(latestName)
         var archived: String?
-        if let modified = (try? fm.attributesOfItem(atPath: latest.path))?[.modificationDate] as? Date {
+        if let modified = FileIO.modificationDate(latest) {
             let name = archiveName(latestName: latestName, modified: modified, timeZone: timeZone)
             if rename(latest.path, directory.appendingPathComponent(name).path) == 0 { archived = name }
         }

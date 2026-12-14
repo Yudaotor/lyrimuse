@@ -50,10 +50,8 @@ public enum EngineServiceManager {
     /// 调用方据此退回"只看服务在不在跑"。
     private static func currentBinaryFingerprint() -> String? {
         let path = bundledEnginePath
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
-              let size = attrs[.size] as? Int,
-              let mtime = attrs[.modificationDate] as? Date else { return nil }
-        return "\(path)|\(size)|\(Int(mtime.timeIntervalSince1970 * 1000))"
+        guard let info = FileIO.fileStat(atPath: path) else { return nil }
+        return "\(path)|\(info.size)|\(Int(info.modified.timeIntervalSince1970 * 1000))"
     }
 
     /// 启动时对账一次:引擎该跑而没跑、或者它的二进制被换过,就重装这个 job。

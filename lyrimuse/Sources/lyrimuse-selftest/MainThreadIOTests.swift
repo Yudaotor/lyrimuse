@@ -67,6 +67,55 @@ func runMainThreadIOTests() {
     }
 
     do {
+        print("\n== 主线程 I/O:FileIO.modificationDate / fileStat 跟 attributesOfItem 逐位相同(14 章决策 327) ==")
+        let fm = FileManager.default
+        let dir = tmp.appendingPathComponent("stat")
+        let target = dir.appendingPathComponent("target.json"), link = dir.appendingPathComponent("link.json")
+        let dangling = dir.appendingPathComponent("dangling.json"), sealed = dir.appendingPathComponent("sealed")
+        try? fm.createDirectory(at: sealed, withIntermediateDirectories: true)
+        try? Data("12345".utf8).write(to: target)
+        try? Data().write(to: sealed.appendingPathComponent("inner"))
+        try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_600_000_000.123456789)], ofItemAtPath: target.path)
+        try? fm.createSymbolicLink(atPath: link.path, withDestinationPath: target.path)
+        try? fm.createSymbolicLink(atPath: dangling.path, withDestinationPath: dir.appendingPathComponent("gone").path)
+        chmod(sealed.path, 0)
+        defer { chmod(sealed.path, 0o755) }
+        func viaAttributes(_ u: URL) -> [String] {
+            guard let a = try? fm.attributesOfItem(atPath: u.path) else { return ["nil"] }
+            return ["\((a[.modificationDate] as? Date)?.timeIntervalSinceReferenceDate.bitPattern ?? 0)",
+                    "\((a[.size] as? NSNumber)?.intValue ?? -1)", "\(a[.type] as? FileAttributeType == .typeRegular)"]
+        }
+        func viaFileStat(_ u: URL) -> [String] {
+            guard let s = FileIO.fileStat(u) else { return ["nil"] }
+            return ["\(s.modified.timeIntervalSinceReferenceDate.bitPattern)", "\(s.size)", "\(s.isRegularFile)"]
+        }
+        func viaModificationDate(_ u: URL) -> String {
+            FileIO.modificationDate(u).map { "\($0.timeIntervalSinceReferenceDate.bitPattern)" } ?? "nil"
+        }
+        for (name, u) in [("普通文件", target), ("软链接", link), ("悬空软链接", dangling), ("不存在", dir.appendingPathComponent("none")),
+                          ("目录", sealed), ("读不到", sealed.appendingPathComponent("inner"))] {
+            let expected = viaAttributes(u)
+            expectEqual(viaFileStat(u), expected, "stat 对照: \(name) 的 fileStat 三项同 attributesOfItem")
+            expectEqual(viaModificationDate(u), expected[0], "stat 对照: \(name) 的 modificationDate 同 attributesOfItem")
+        }
+        expectEqual([FileIO.fileStat(link)?.isRegularFile, FileIO.fileStat(target)?.isRegularFile], [false, true],
+                    "stat 对照: 不跟软链接,指向普通文件的软链接本身不算普通文件")
+        expectEqual(FileIO.modificationDate(link) != FileIO.modificationDate(target) && FileIO.fileStat(link)?.size != 5, true,
+                    "stat 对照: 软链接取的是链接自己的修改时间和大小")
+        expectEqual(FileIO.fileStat(dir.appendingPathComponent("none")) == nil && FileIO.fileStat(sealed.appendingPathComponent("inner")) == nil,
+                    true, "stat 对照: 不存在、读不到都是 nil")
+        // 真实文件的纳秒级 mtime:引擎服务的二进制指纹按毫秒持久化,末位差了会被当成换过二进制。
+        let walker = fm.enumerator(at: sources, includingPropertiesForKeys: nil)
+        var checked = 0, mismatched: [String] = []
+        while let u = walker?.nextObject() as? URL, checked < 400 {
+            checked += 1
+            let expected = viaAttributes(u)
+            if viaFileStat(u) != expected || viaModificationDate(u) != expected[0] { mismatched.append(u.lastPathComponent) }
+        }
+        expectEqual(checked > 100 ? mismatched : ["只扫到 \(checked) 个"], [], "stat 对照: 源码树里的真实文件逐位相同")
+    }
+
+    do {
         print("\n== 主线程 I/O:单飞的后台读 ==")
         MainActor.assumeIsolated {
             let reads = SingleFlightBackgroundRead<Int>()
@@ -291,10 +340,10 @@ func runMainThreadIOTests() {
         expectEqual(sourceHas(sourceBody("func runBackfill(", in: backfill),
                               "await Task.detached(priority: .utility) { FileIO.decodeJSON(Progress.self, from: progressURL) }.value"), true,
                     "补提交进度(契约): 进度文件在后台读解")
-        for (name, text) in [("ListenBrainzSubmitStatusWatcher", lb), ("RelayPushStatusWatcher", relay),
-                             ("ScrobbleBackfillService", backfill), ("LastfmStatsService", app("Settings/LastfmStatsService.swift"))] {
-            expectEqual(sourceHas(text, "attributesOfItem"), false, "mtime(契约): \(name) 用 FileIO.modificationDate,不用 attributesOfItem")
-        }
+        expectEqual(appCodeOccurrences(of: "attributesOfItem"),
+                    ["LyrimuseCore/Util/HomeFolderAccess.swift", "LyrimuseCore/Util/StorageMigration.swift"],
+                    "mtime(守卫): 只取修改时间、大小、类型的走 FileIO.modificationDate / FileIO.fileStat,不用每次查属主属组名的 attributesOfItem;"
+                        + "只剩要属主名(主目录权限体检)和权限位(存储迁移)的两处(14 章决策 327)")
         let enrichReader = core("Local/EnrichCacheReader.swift")
         expectEqual(!sourceHas(enrichReader, "FileManager.default.attributesOfItem")
                     && sourceHas(sourceBody("private nonisolated static func mtime(of url: URL) -> Date?", in: enrichReader), "FileIO.modificationDate(url)")
