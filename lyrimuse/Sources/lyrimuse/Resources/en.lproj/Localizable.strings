@@ -1771,7 +1771,6 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Hold ⌘ and drag this icon to move it anywhere in the menu bar";
 "按住歌词即可拖动位置" = "Hold the lyrics to reposition";
 "按你写的模板，以纯文本推送" = "Uses your template, sent as plain text";
-"按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个" = "Picks Cloudflare or GitHub by region and switches if one can’t be reached";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "No usable result matched the length the player reports, so this one was found without it: it may be another version, or the player’s length may be wrong";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Follows the sound from the player and needs permission to record system audio; only the volume is read, no audio is saved";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Based on your top %1$@ artists, %2$@ of your plays in this period";
@@ -3059,6 +3058,7 @@
 "自动 Scrobble" = "Automatic Scrobbling";
 "自动下载并安装" = "Download and Install Automatically";
 "自动写入歌曲文件" = "Write to Song Files Automatically";
+"自动切换更新源" = "Switches update sources automatically";
 "自动化权限" = "Automation Permission";
 "自动化权限可在歌词上直接控制%@的播放和音量" = "Automation access lets you control %@’s playback and volume right from the lyrics";
 "自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" = "Automation access keeps %@’s playback progress accurate and lets you control playback right from the lyrics";

@@ -1771,7 +1771,6 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Mantén ⌘ y arrastra este icono para moverlo a cualquier lugar de la barra de menús";
 "按住歌词即可拖动位置" = "Mantén pulsada la letra para moverla";
 "按你写的模板，以纯文本推送" = "Usa tu plantilla y se envía como texto sin formato";
-"按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个" = "Usa Cloudflare o GitHub según la región y cambia al otro si uno no responde";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Ningún resultado útil coincidía con la duración que indica el reproductor, así que este se encontró sin ella: puede ser otra versión o la duración del reproductor puede estar mal";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Sigue el sonido del reproductor y requiere permiso para grabar el audio del sistema; solo se lee el volumen y no se guarda ningún audio";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Según tus %1$@ artistas más escuchados, %2$@ de tus reproducciones en este periodo";
@@ -3059,6 +3058,7 @@
 "自动 Scrobble" = "Scrobble automático";
 "自动下载并安装" = "Descargar e instalar automáticamente";
 "自动写入歌曲文件" = "Escribir automáticamente en los archivos de canciones";
+"自动切换更新源" = "Cambia automáticamente de origen de actualizaciones";
 "自动化权限" = "Permiso de automatización";
 "自动化权限可在歌词上直接控制%@的播放和音量" = "El acceso de automatización te permite controlar la reproducción y el volumen de %@ desde la letra";
 "自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" = "El acceso de automatización mantiene exacto el progreso de reproducción de %@ y te permite controlar la reproducción desde la letra";

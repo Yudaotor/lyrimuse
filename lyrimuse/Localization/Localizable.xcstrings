@@ -366356,103 +366356,103 @@
         }
       }
     },
-    "按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个" : {
+    "自动切换更新源" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nutzt je nach Region Cloudflare oder GitHub und wechselt, wenn eine Quelle nicht erreichbar ist"
+            "value" : "Wechselt die Update-Quelle automatisch"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Picks Cloudflare or GitHub by region and switches if one can’t be reached"
+            "value" : "Switches update sources automatically"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa Cloudflare o GitHub según la región y cambia al otro si uno no responde"
+            "value" : "Cambia automáticamente de origen de actualizaciones"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilise Cloudflare ou GitHub selon la région et bascule sur l’autre si l’un est injoignable"
+            "value" : "Change automatiquement de source des mises à jour"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "क्षेत्र के अनुसार Cloudflare या GitHub चुनता है, एक तक न पहुँच पाने पर दूसरे पर चला जाता है"
+            "value" : "अपडेट स्रोत अपने-आप बदलता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa Cloudflare o GitHub in base alla regione e passa all’altro se uno non è raggiungibile"
+            "value" : "Cambia automaticamente l’origine degli aggiornamenti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "地域に応じて Cloudflare か GitHub を使い、つながらない場合はもう一方に切り替えます"
+            "value" : "アップデートの取得元を自動で切り替えます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지역에 따라 Cloudflare 또는 GitHub를 쓰고, 연결되지 않으면 다른 쪽으로 전환합니다"
+            "value" : "업데이트 소스를 자동으로 전환합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa o Cloudflare ou o GitHub conforme a região e muda para o outro se um não responder"
+            "value" : "Troca automaticamente a origem das atualizações"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Использует Cloudflare или GitHub в зависимости от региона и переключается, если один недоступен"
+            "value" : "Автоматически переключает источник обновлений"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้ Cloudflare หรือ GitHub ตามภูมิภาค หากแหล่งหนึ่งเชื่อมต่อไม่ได้จะสลับไปอีกแหล่ง"
+            "value" : "สลับแหล่งอัปเดตโดยอัตโนมัติ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bölgeye göre Cloudflare veya GitHub kullanır, biri erişilemezse diğerine geçer"
+            "value" : "Güncelleme kaynağını otomatik olarak değiştirir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Використовує Cloudflare або GitHub залежно від регіону й перемикається, якщо одне джерело недоступне"
+            "value" : "Автоматично перемикає джерело оновлень"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dùng Cloudflare hoặc GitHub theo khu vực, chuyển sang nguồn kia nếu một nguồn không kết nối được"
+            "value" : "Tự động chuyển nguồn cập nhật"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个"
+            "value" : "自动切换更新源"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依地區選用 Cloudflare 或 GitHub，一個連不上就換另一個"
+            "value" : "自動切換更新來源"
           }
         }
       }

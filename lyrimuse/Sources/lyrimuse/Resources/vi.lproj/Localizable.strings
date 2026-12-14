@@ -1673,7 +1673,6 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Giữ ⌘ và kéo biểu tượng này để di chuyển đến bất kỳ vị trí nào trên thanh menu";
 "按住歌词即可拖动位置" = "Nhấn giữ lời để kéo đến vị trí khác";
 "按你写的模板，以纯文本推送" = "Theo mẫu của bạn, gửi dạng văn bản thuần túy";
-"按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个" = "Dùng Cloudflare hoặc GitHub theo khu vực, chuyển sang nguồn kia nếu một nguồn không kết nối được";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Không có kết quả dùng được khớp với thời lượng trình phát báo, nên bản này được tìm mà không xét thời lượng: có thể là phiên bản khác, hoặc thời lượng trình phát báo bị sai";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Nhảy theo âm thanh đang phát từ trình phát, cần cho phép ghi âm thanh hệ thống; chỉ đọc âm lượng, không lưu âm thanh";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "Dựa trên %1$@ nghệ sĩ được nghe nhiều nhất, chiếm %2$@ lượt phát trong giai đoạn này";
@@ -2940,6 +2939,7 @@
 "自动 Scrobble" = "Tự động Scrobble";
 "自动下载并安装" = "Tự động tải về và cài đặt";
 "自动写入歌曲文件" = "Tự động ghi vào tệp bài hát";
+"自动切换更新源" = "Tự động chuyển nguồn cập nhật";
 "自动化权限" = "Quyền Tự động hóa";
 "自动化权限可在歌词上直接控制%@的播放和音量" = "Quyền Tự động hóa cho phép điều khiển phát và âm lượng của %@ ngay trên lời bài hát";
 "自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" = "Quyền Tự động hóa giúp tiến độ phát của %@ chính xác hơn và cho phép điều khiển phát ngay trên lời bài hát";

@@ -319,7 +319,7 @@ struct SoftwareUpdatePage: View {
 
     static func updateSourceSubtitle(_ value: UpdateSource.Preference) -> String {
         switch value {
-        case .auto: return L10n.t("按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个")
+        case .auto: return L10n.t("自动切换更新源")
         case .mirror: return L10n.t("Cloudflare 上的镜像，适合访问 GitHub 较慢的网络")
         case .github: return L10n.t("直接从 GitHub 获取更新")
         }

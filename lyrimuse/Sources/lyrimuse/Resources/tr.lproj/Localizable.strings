@@ -1673,7 +1673,6 @@
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Bu simgeyi menü çubuğunda istediğiniz yere taşımak için ⌘ tuşunu basılı tutup sürükleyin";
 "按住歌词即可拖动位置" = "Taşımak için şarkı sözlerini basılı tutun";
 "按你写的模板，以纯文本推送" = "Şablonunuz kullanılır, düz metin olarak gönderilir";
-"按地区选用 Cloudflare 或 GitHub，一个连不上就换另一个" = "Bölgeye göre Cloudflare veya GitHub kullanır, biri erişilemezse diğerine geçer";
 "按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误" = "Çaların bildirdiği süreye uyan kullanılabilir aday yok; bu, süreye bakılmadan bulundu: başka bir sürüm olabilir ya da çaların bildirdiği süre yanlış olabilir";
 "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音" = "Çalardan gelen sese göre hareket eder; Lyrimuse’un sistem sesini kaydetmesine izin vermeniz gerekir. Yalnızca ses düzeyi okunur, ses kaydedilmez";
 "按收听最多的前 %1$@ 位歌手统计，占此期间收听量的 %2$@" = "En çok dinlenen %1$@ sanatçıya göre (bu dönemdeki dinlemelerin %2$@ kadarı)";
@@ -2940,6 +2939,7 @@
 "自动 Scrobble" = "Otomatik Skroplama";
 "自动下载并安装" = "Otomatik Olarak İndir ve Yükle";
 "自动写入歌曲文件" = "Parça Dosyalarına Otomatik Yaz";
+"自动切换更新源" = "Güncelleme kaynağını otomatik olarak değiştirir";
 "自动化权限" = "Otomasyon İzni";
 "自动化权限可在歌词上直接控制%@的播放和音量" = "Otomasyon izni, %@ uygulamasında çalmayı ve ses düzeyini doğrudan şarkı sözlerinden denetlemenizi sağlar";
 "自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" = "Otomasyon izni, %@ uygulamasındaki çalma ilerlemesini daha doğru hâle getirir ve çalmayı doğrudan şarkı sözlerinden denetlemenizi sağlar";
