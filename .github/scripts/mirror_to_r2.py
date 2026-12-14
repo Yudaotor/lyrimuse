@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """把一个版本的更新包和 appcast 镜像到 Cloudflare R2(dl.yudaotor.me),给「更新源」的国内镜像用;
-增量包(.delta)和崩溃符号包只放 R2、不进 GitHub Release,也由它上传。
+增量包(.delta)和崩溃符号包只放 R2、不进 GitHub Release,也由它上传;两个 dmg 也传一份,给官网中文页直链下载。
 
 用法:
   只传文件(release.yml 在 appcast 公开之前传增量包和符号包,不写 appcast、不清理):
@@ -8,12 +8,13 @@
   标记公开(release.yml 公开 Release 之后立刻跑一次,镜像那步也会写):
     mirror_to_r2.py --tag v1.16.0 --mark-published
   镜像(Release 公开之后):
-    mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--keep 6] [--rollback]
+    mirror_to_r2.py --tag v1.15.1 --appcast appcast.xml --archive A.tar.xz --archive A-intel.tar.xz [--archive A-from-v1.15.0.delta …] [--dmg A.dmg --dmg A-intel.dmg] [--keep 6] [--rollback]
   都可以加 --dry-run:只打印要传的清单和镜像 appcast 的 enclosure,不连 R2。
   backfill.sh 的 --dry-run 自检加 --allow-missing-delta:appcast 列的增量包缺文件只打警告(Sparkle 下不到会退回整包)。
 
 桶里的布局(App 侧 `UpdateSource.mirrorBase` 读的就是这几个固定地址):
   lyrimuse/<tag>/<更新包>      这一版的 .tar.xz 和增量包 .delta(appcast 里列的每一个都要传),一年缓存、不可变
+  lyrimuse/<tag>/<dmg>         Lyrimuse-<tag>-macos.dmg、-macos-intel.dmg(官网中文页的下载链接按版本号拼到这里),同样一年缓存、不可变
   lyrimuse/<tag>/PUBLISHED     这一版的 GitHub Release 公开过(公开后立刻写,镜像时再写一次),有它就不许 --unpublished 改写
   lyrimuse/latest/appcast.xml  最新正式版的 appcast(正式版才写,版本号不低于桶里那份才覆盖)
   lyrimuse/beta/appcast.xml    含测试版在内最高的那一版的 appcast(版本号不低于桶里那份才覆盖)
@@ -21,14 +22,14 @@
 镜像 appcast = GitHub 那份只把整包 enclosure 的 releases/download/<tag>/ 换成 lyrimuse/<tag>/,签名、长度、其余字节不动;
 增量包 enclosure 在 GitHub 那份里就已经指着 lyrimuse/<tag>/,原样不动。签名是对文件算的,原样搬过去照样对得上。
 
-先传包、HEAD 核对大小和 sha256 元数据,再写 appcast:appcast 永远不会指向还没传上去的包。
+先传包(dmg 跟整包同一批)、HEAD 核对大小和 sha256 元数据,再写 appcast:appcast 永远不会指向还没传上去的包。
 <tag>/ 和 symbols/ 下的文件一年 immutable 缓存,桶里已有、内容不同的一律不改写,整批一个都不传就报错退出;
 只有带 --unpublished(这一版的 GitHub Release 还没公开:不存在或是草稿)才换成这次的字节,而且 <tag>/ 下
 已有 PUBLISHED 标记或整包 .tar.xz(两样都只在公开之后才写)时照样拒绝。latest / beta 两份 appcast 不会被更旧的版本盖掉,确要退回加 --rollback。
 --keep N:只留版本号最高的 N 个版本目录,latest / beta 两份 appcast 指着的目录永远不删。
 
 凭据从环境变量读:R2_ACCOUNT_ID、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY(只能读写 lyrimuse-dl 这个桶的 S3 凭据)。
-只用标准库,本机补传和 release.yml 用同一份。决策见 docs/features 15 章决策 167、170、172、174。
+只用标准库,本机补传和 release.yml 用同一份。决策见 docs/features 15 章决策 167、170、172、174、176。
 """
 from __future__ import annotations
 
@@ -220,6 +221,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--appcast", help="GitHub Release 上那份 appcast.xml;不给 = 只传文件,不写 appcast、不清理")
     ap.add_argument("--archive", action="append", default=[], help="传到 <tag>/ 的更新包;给了 --appcast 时必须正好是它列的每一个")
     ap.add_argument("--symbols", action="append", default=[], help="这一版的崩溃符号包,传到 symbols/")
+    ap.add_argument("--dmg", action="append", default=[], help="这一版的 Lyrimuse-<tag>-macos[-intel].dmg,传到 <tag>/(不在 appcast 里)")
     ap.add_argument("--keep", type=int, default=0, help="只留版本号最高的 N 个版本目录(0 = 不删)")
     ap.add_argument("--unpublished", action="store_true",
                     help="这一版的 GitHub Release 还没公开:桶里内容不同的同名文件换成这次的(不带时拒绝改写)")
@@ -243,6 +245,10 @@ def run(args: argparse.Namespace, s3=None) -> int:
     prerelease = "-" in tag
     archives = {os.path.basename(p): p for p in args.archive}
     uploads = [(f"{PREFIX}/{tag}/{name}", path) for name, path in archives.items()]
+    dmgs = {os.path.basename(p): p for p in args.dmg}
+    if any(not re.fullmatch(rf"Lyrimuse-{re.escape(tag)}-macos(-intel)?\.dmg", n) for n in dmgs):
+        sys.exit(f"--dmg 只收这一版的 Lyrimuse-{tag}-macos.dmg / -macos-intel.dmg: {args.dmg}")
+    uploads += [(f"{PREFIX}/{tag}/{name}", path) for name, path in dmgs.items()]
     uploads += [(f"{PREFIX}/symbols/{os.path.basename(p)}", p) for p in args.symbols]
     if any(not re.fullmatch(rf"symbols-for-crash-reports-{re.escape(tag)}-(arm64|intel)\.zip", os.path.basename(p))
            for p in args.symbols):
@@ -325,6 +331,7 @@ def run(args: argparse.Namespace, s3=None) -> int:
             print(f"已在  {key}({len(data)} 字节,sha256 相同)")
             continue
         content_type = ("application/x-xz" if name.endswith(".tar.xz") else
+                        "application/x-apple-diskimage" if name.endswith(".dmg") else
                         "application/zip" if name.endswith(".zip") else "application/octet-stream")
         s3.put(key, data, content_type, ARCHIVE_CACHE, {"x-amz-meta-sha256": digest})
         got = s3.head(key) or {}

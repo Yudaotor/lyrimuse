@@ -704,6 +704,8 @@ jobs:
       # The mirror appcast is this appcast with only the full archives' directory swapped (the deltas already point
       # at R2 and were uploaded before the draft; here they only get HEAD-checked); signatures and lengths
       # are untouched (mirror_to_r2.py asserts it). It first writes <tag>/PUBLISHED (if the step above could not).
+      # The two dmgs go to <tag>/ in the same batch (not listed in any appcast): the Chinese landing pages link
+      # straight to dl.yudaotor.me/lyrimuse/<tag>/<dmg> (docs/features chapter 15, decision 176).
       # Archives are uploaded and checked before either appcast
       # is written; a file already in <tag>/ with other bytes fails the step instead of being rewritten.
       # latest/ and beta/ are only overwritten by a version at least as new as the one already there (tags run
@@ -726,7 +728,9 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           ARGS=(--archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}.tar.xz"
-                --archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.tar.xz")
+                --archive "lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.tar.xz"
+                --dmg "lyrimuse/dist/${{ steps.version.outputs.asset_base }}.dmg"
+                --dmg "lyrimuse/dist/${{ steps.version.outputs.asset_base }}-intel.dmg")
           while IFS= read -r delta; do ARGS+=(--archive "$RUNNER_TEMP/deltas/$delta"); done < "$RUNNER_TEMP/deltas/deltas.txt"
           python3 .github/scripts/mirror_to_r2.py --tag "${{ steps.version.outputs.version }}" --appcast appcast.xml "${ARGS[@]}" --keep 6
 

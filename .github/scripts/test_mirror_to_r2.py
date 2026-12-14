@@ -6,8 +6,9 @@
 
 钉住几条发版安全约束:<tag>/ 和 symbols/ 下已有、内容不同的文件不改写(草稿阶段 --unpublished 例外,
 但 <tag>/ 下已有 PUBLISHED 标记或整包时照样拒绝),拒绝时整批一个都不传;公开之后的两条路先写 PUBLISHED 标记;
-latest / beta 不被更旧的版本盖掉,--rollback 才退回;预发布不写 latest;backfill 的自检可以放过缺文件的增量包。
-见 docs/features 15 章决策 172、174。
+latest / beta 不被更旧的版本盖掉,--rollback 才退回;预发布不写 latest;backfill 的自检可以放过缺文件的增量包;
+dmg 跟整包同一批传到 <tag>/、同样不改写,只收这一版的两个文件名。
+见 docs/features 15 章决策 172、174、176。
 """
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ class FakeS3:
     def __init__(self):
         self.objects: dict[str, tuple[bytes, dict[str, str]]] = {}
         self.puts: list[str] = []
+        self.types: dict[str, str] = {}
         self.deletes: list[str] = []
 
     def seed(self, key: str, body: bytes, meta: bool = True) -> None:
@@ -40,6 +42,7 @@ class FakeS3:
 
     def put(self, key, body, content_type, cache, extra=None):
         self.puts.append(key)
+        self.types[key] = content_type
         self.objects[key] = (body, dict(extra or {}))
 
     def head(self, key):
@@ -256,6 +259,65 @@ class MirrorTests(unittest.TestCase):
     def test_symbols_of_another_version_are_rejected(self):
         sym = self.file("symbols-for-crash-reports-v1.15.1-arm64.zip", b"s")
         self.assertIn("这一版", self.refused("--tag", "v1.16.0", "--unpublished", "--symbols", sym))
+
+    # ---- dmg:跟整包同一批传到 <tag>/,不在 appcast 里 ----
+
+    def dmgs(self, tag: str, body: bytes = b"dmg") -> list[str]:
+        out = []
+        for name in (f"Lyrimuse-{tag}-macos.dmg", f"Lyrimuse-{tag}-macos-intel.dmg"):
+            out += ["--dmg", self.file(name, body + name.encode())]
+        return out
+
+    def test_publish_uploads_both_dmgs_before_the_appcast(self):
+        out = self.publish("v1.16.0", None, *self.dmgs("v1.16.0"))
+        arm, intel = "lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg", "lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos-intel.dmg"
+        self.assertIn(arm, self.s3.puts)
+        self.assertIn(intel, self.s3.puts)
+        self.assertEqual(self.s3.types[arm], "application/x-apple-diskimage")
+        self.assertLess(self.s3.puts.index(intel), self.s3.puts.index("lyrimuse/latest/appcast.xml"))
+        self.assertEqual(self.s3.objects[arm][1]["x-amz-meta-sha256"], hashlib.sha256(b"dmgLyrimuse-v1.16.0-macos.dmg").hexdigest())
+        self.assertIn(f"要传  {R2.rsplit('/', 1)[0]}/{arm}", out)
+        self.assertNotIn(".dmg", self.s3.get("lyrimuse/latest/appcast.xml").decode(), "dmg 不进镜像 appcast")
+
+    def test_dry_run_lists_the_dmgs(self):
+        cast = self.file("appcast.xml", appcast("v1.16.0").encode())
+        out = self.run_mirror("--tag", "v1.16.0", "--appcast", cast,
+                              "--archive", self.file("Lyrimuse-v1.16.0-macos.tar.xz", b"a"),
+                              "--archive", self.file("Lyrimuse-v1.16.0-macos-intel.tar.xz", b"b"),
+                              *self.dmgs("v1.16.0"), "--dry-run")
+        self.assertIn("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg", out)
+        self.assertIn("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos-intel.dmg", out)
+        self.assertEqual(self.s3.puts, [])
+
+    def test_published_dmg_with_other_bytes_is_not_rewritten(self):
+        self.s3.seed("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg", b"first build dmg")
+        cast = self.file("appcast.xml", appcast("v1.16.0").encode())
+        msg = self.refused("--tag", "v1.16.0", "--appcast", cast,
+                           "--archive", self.file("Lyrimuse-v1.16.0-macos.tar.xz", b"a"),
+                           "--archive", self.file("Lyrimuse-v1.16.0-macos-intel.tar.xz", b"b"),
+                           *self.dmgs("v1.16.0"))
+        self.assertIn("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg", msg)
+        self.assertEqual(self.s3.puts, ["lyrimuse/v1.16.0/PUBLISHED"], "拒绝时整包、另一个 dmg、appcast 都不传")
+        self.assertEqual(self.s3.get("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg"), b"first build dmg")
+
+    def test_same_dmg_is_skipped(self):
+        self.publish("v1.16.0", None, *self.dmgs("v1.16.0"))
+        self.s3.puts.clear()
+        out = self.publish("v1.16.0", None, *self.dmgs("v1.16.0"))
+        self.assertIn("已在  lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg", out)
+        self.assertNotIn("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg", self.s3.puts)
+
+    def test_dmg_of_another_version_or_name_is_rejected(self):
+        for name in ("Lyrimuse-v1.15.1-macos.dmg", "Lyrimuse-v1.16.0-macos.zip", "Lyrimuse-v1.16.0.dmg"):
+            self.assertIn("--dmg", self.refused("--tag", "v1.16.0", "--unpublished", "--dmg", self.file(name, b"x")))
+        self.assertEqual(self.s3.puts, [])
+
+    def test_keep_prunes_dmgs_with_their_directory(self):
+        self.s3.seed("lyrimuse/v1.14.0/Lyrimuse-v1.14.0-macos.tar.xz", b"x")
+        self.s3.seed("lyrimuse/v1.14.0/Lyrimuse-v1.14.0-macos.dmg", b"x")
+        self.publish("v1.16.0", None, *self.dmgs("v1.16.0"), "--keep", "1")
+        self.assertIn("lyrimuse/v1.14.0/Lyrimuse-v1.14.0-macos.dmg", self.s3.deletes)
+        self.assertIn("lyrimuse/v1.16.0/Lyrimuse-v1.16.0-macos.dmg", self.s3.objects)
 
     # ---- latest / beta 不被更旧的版本盖掉 ----
 
