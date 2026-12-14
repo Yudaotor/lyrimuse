@@ -384,13 +384,14 @@ final class ListenBrainzStatsService: ObservableObject {
     private func runBaseline(user: String, page: Int, epoch: Int) async {
         let root = self.root
         let limiter = self.limiter
+        let tailSince = Int64(Date().timeIntervalSince1970 - ListenBrainzHistorySync.baselineTailReuse)
         var r = BaselineResult()
         r.total = r.note(await Self.fetch(ListenBrainzReadAPI.listenCountURL(root: root, user: user), operation: "listen-count",
                                           limiter: limiter, parse: { ListenBrainzReadAPI.parseListenCount($0) }))
         let query = cursor.query(for: page)
         // 收听历史建好时:今天、近 7 天取本机日桶,第 1 页取尾段最新一页,一轮只剩 listen-count、尾段、playing-now。见 12 章决策 185。
         if ListenBrainzReadAPI.leanBaseline(historyReady: history.ready, fullSyncing: history.fullSyncing, rebuilding: history.rebuilding),
-           let tail = await history.tailForBaseline() {
+           let tail = await history.tailForBaseline(since: tailSince) {
             r.fromHistory = true
             if query == .newest {
                 r.page = ListenBrainzReadAPI.firstPage(fromTail: tail, historyCount: history.listenCount, pageSize: Self.recentPageSize)

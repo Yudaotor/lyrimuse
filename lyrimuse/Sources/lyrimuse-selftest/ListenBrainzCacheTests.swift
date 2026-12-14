@@ -282,10 +282,24 @@ func runListenBrainzCacheTests() {
         expectEqual(sourceHas(code("lyrimuse/Settings/ListenBrainzChartsModel.swift"), "ImageMemoryCache.shared.prewarm("), true,
                     "榜单缓存(契约): 装回时封面预热")
         let baseline = sourceBody("private func runBaseline(", in: service)
-        expectEqual(sourceHas(baseline, "let tail = await history.tailForBaseline()")
+        expectEqual(sourceHas(baseline, "let tail = await history.tailForBaseline(since: tailSince)")
                     && sourceHas(baseline, "ListenBrainzReadAPI.firstPage(fromTail: tail, historyCount: history.listenCount, pageSize: Self.recentPageSize)")
                     && sourceHas(baseline, "if r.page == nil {"), true,
                     "三请求基线(契约): 历史建好时从尾段出第 1 页,够不上才请求")
+        let historySource = code("lyrimuse/Settings/ListenBrainzHistorySync.swift")
+        let reuse = sourceBody("func tailForBaseline(since: Int64)", in: historySource)
+        expectEqual(sourceHas(reuse, "if let running = tailTask { await running.value }\n if !hasTail(since: since) {\n refreshTail(force: true)"), true,
+                    "三请求基线(契约): 开页那次刚取的尾段直接复用,不再强刷第二次")
+        expectEqual(sourceHas(baseline, "let tailSince = Int64(Date().timeIntervalSince1970 - ListenBrainzHistorySync.baselineTailReuse)"), true,
+                    "三请求基线(契约): 复用窗口从基线开始时刻往前算")
+        func seconds(_ decl: String, in source: String) -> Double? {
+            guard let r = source.range(of: decl) else { return nil }
+            return Double(source[r.upperBound...].prefix { $0.isNumber || $0 == "." })
+        }
+        let reuseWindow = seconds("static let baselineTailReuse: TimeInterval = ", in: historySource)
+        let nudgeDelay = seconds("static let submitNudgeDelay: TimeInterval = ", in: service)
+        expectEqual(reuseWindow != nil && nudgeDelay != nil && reuseWindow! < nudgeDelay!, true,
+                    "三请求基线: 复用窗口短于交收听后的延迟,交收听那一轮拿不到旧尾段")
         let nudge = sourceBody("private func receiptsChanged(", in: service)
         expectEqual(sourceHas(nudge, "ListenBrainzReadAPI.submitNudge(surfaceOnScreen: self.anySurfaceOnScreen, historyReady: self.history.ready)")
                     && sourceHas(nudge, "if nudge.baseline { self.refreshBaseline(force: true) }"), true,

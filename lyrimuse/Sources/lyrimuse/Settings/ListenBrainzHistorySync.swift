@@ -469,15 +469,26 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
     }
 
-    /// 基线用:强刷一次尾段(已经有一次在跑就等它),等它落进汇总,交回这次取全的尾段(新到旧)。
+    /// 基线用:交回 `since` 之后开始取、取全了的尾段(新到旧)。已经有一次在跑就等它;手上那份早于 `since` 才强刷。
     /// 没刷成、被截断、刷新被挡(旧格式改去重建等)时 nil,调用方照原来的请求数。见 12 章决策 185。
-    func tailForBaseline() async -> [ListenBrainzReadAPI.Listen]? {
-        let asked = Int64(Date().timeIntervalSince1970) - Int64(Self.tailTTL)
-        refreshTail(force: true)
+    func tailForBaseline(since: Int64) async -> [ListenBrainzReadAPI.Listen]? {
         if let running = tailTask { await running.value }
-        guard let t = lastTail, t.epoch == epoch, t.at >= asked else { return nil }
+        if !hasTail(since: since) {
+            refreshTail(force: true)
+            if let running = tailTask { await running.value }
+        }
+        guard hasTail(since: since), let t = lastTail else { return nil }
         return t.listens
     }
+
+    private func hasTail(since: Int64) -> Bool {
+        guard let t = lastTail else { return false }
+        return t.epoch == epoch && t.at >= since
+    }
+
+    /// 基线开始前多久内开始取的尾段可以直接复用。须小于 `ListenBrainzStatsService.submitNudgeDelay`,
+    /// 交收听后那一轮才不会拿到交收听之前取的尾段。
+    static let baselineTailReuse: TimeInterval = 5
 
     private nonisolated static func collectTail(endpoint: ListenBrainzEndpoint, from settledThrough: Int64,
                                                 limiter: ListenBrainzRateLimiter)
