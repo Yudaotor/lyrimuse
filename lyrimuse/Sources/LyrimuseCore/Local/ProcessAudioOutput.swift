@@ -1,5 +1,6 @@
 import CoreAudio
 import Foundation
+import IOKit.pwr_mgt
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
@@ -85,20 +86,21 @@ public enum ProcessAudioOutput {
         return processObjects().filter { stringProperty($0, kAudioProcessPropertyBundleID) == bundleID }
     }
 
-    /// 这个进程对象此刻在不在输出,判据同 `isRunningOutput`。
+    /// 这个进程对象此刻在不在输出,判据同 `isRunningOutput`。这个属性挂监听能挂上、变化时却不回调,要知道它什么时候变只能轮询
+    /// (见 02 章决策 361)。
     public static func isRunningOutput(object: AudioObjectID) -> Bool {
         (uint32Property(object, kAudioProcessPropertyIsRunningOutput) ?? 0) != 0
     }
 
-    /// 在这个进程对象上挂「在不在输出」变化的监听,`handler` 在 `queue` 上收到变化后的值。挂不上为 false。进程退出、对象作废后
-    /// 监听跟着失效,不用摘。
-    @discardableResult
-    public static func observeRunningOutput(object: AudioObjectID, queue: DispatchQueue,
-                                            handler: @escaping @Sendable (Bool) -> Void) -> Bool {
-        var addr = address(kAudioProcessPropertyIsRunningOutput)
-        return AudioObjectAddPropertyListenerBlock(object, &addr, queue) { _, _ in
-            handler(isRunningOutput(object: object))
-        } == noErr
+    /// 这个进程对象所属的进程此刻有没有持有阻止屏幕休眠的电源断言:放视频(CoreMedia 起的)时有,只放音频时没有。
+    /// 读不到进程号或断言表一律当没有。
+    public static func holdsDisplaySleepAssertion(object: AudioObjectID) -> Bool {
+        guard let pid = uint32Property(object, kAudioProcessPropertyPID), pid != 0 else { return false }
+        var table: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&table) == kIOReturnSuccess,
+              let byPID = table?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return false }
+        let type = kIOPMAssertionTypePreventUserIdleDisplaySleep as String
+        return (byPID[NSNumber(value: Int32(bitPattern: pid))] ?? []).contains { ($0[kIOPMAssertionTypeKey] as? String) == type }
     }
 
     private static func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {

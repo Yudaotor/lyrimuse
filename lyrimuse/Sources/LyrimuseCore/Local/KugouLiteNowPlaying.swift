@@ -17,7 +17,8 @@ import LyrimuseCoreLyrics
 /// - 放着歌跳转的那一帧比真实从那个位置放起早 0.09~0.12 秒,时刻往后挪 `seekFrameLeadSecs`(`seeked`)。
 /// - 恢复播放多半一帧不报(它自己的播放键、系统的播放 / 切换指令都见过),系统那份一直停在暂停帧。同一首的暂停帧之后它的音频输出
 ///   关过再开(暂停约 7.5 秒后才关),或 Lyrimuse 给它发了播放 / 切换指令,就当作从那一刻起在放:那一份暂停帧换成在放、时刻换成
-///   恢复那一刻(`resumed`)。暂停不到 7 秒就用它自己的键或媒体键恢复的,输出一直开着,认不出。
+///   恢复那一刻(`resumed`)。输出暂停期间轮询(`pollOutput`,这个属性挂监听不回调)。暂停不到 7 秒就用它自己的键或媒体键恢复的,
+///   输出一直开着,认不出。MV、视频广告的声音出自同一个进程、系统那份不变,靠它放视频时持有的阻止屏幕休眠断言分开(`gateOutput`)。
 ///
 /// 轮询、媒体事件流、单问会话三条路都过这里(经 `KugouIPadNowPlaying.normalized`),记住的那份共用;同一帧再过一次结果不变,
 /// 比已见过的更早的帧不改记住的那份。见 02 章决策 361。
@@ -38,6 +39,14 @@ public enum KugouLiteNowPlaying {
     static let seekJumpSecs: Double = 1.0
     /// 输出打开到真出声:0.016~0.06 秒。
     public static let outputLeadSecs: TimeInterval = 0.03
+    /// 暂停着、还没认出恢复时多久读一次它的输出:暂停后 `outputPollFastForSecs` 之内按快的,之后按慢的。
+    static let outputPollFastSecs: TimeInterval = 0.1
+    static let outputPollSlowSecs: TimeInterval = 0.25
+    static let outputPollFastForSecs: TimeInterval = 600
+    /// 轮询时多久重新找一次它的进程对象。
+    static let outputObjectRefreshSecs: TimeInterval = 30
+    /// 输出打开后连着多久没见到放视频的断言才算歌在放:续放 MV 时输出比断言早开 0.23~0.26 秒(2 次)。
+    public static let videoSettleSecs: TimeInterval = 1.0
     /// Lyrimuse 发出播放 / 切换指令到真出声:0.18~0.20 秒(按发深链时刻量,比真发指令晚,2 次)。
     public static let commandLeadSecs: TimeInterval = 0.13
     /// 认出恢复之后按 Lyrimuse 跳转,跳转帧比真实从那个位置放起早多少(跳 30 秒那次 0.075 秒;跳 60 秒那次早 0.44~0.47 秒,不按它)。
@@ -130,10 +139,9 @@ public enum KugouLiteNowPlaying {
     nonisolated(unsafe) private static var state = State()
     /// 系统此刻当选的会话是不是它报的(轮询每拍记一笔)。
     nonisolated(unsafe) private static var current = false
-    /// 挂过输出监听的进程对象。
-    nonisolated(unsafe) private static var observed: Set<AudioObjectID> = []
+    /// 输出轮询在不在跑。
+    nonisolated(unsafe) private static var polling = false
     nonisolated(unsafe) private static var resumeSink: (@Sendable () -> Void)?
-    private static let outputQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.kugou-lite-output", qos: .userInitiated)
 
     // MARK: - 歌名
 
@@ -161,7 +169,7 @@ public enum KugouLiteNowPlaying {
         let out = normalized(frame, state: &state, now: Date())
         let arm = state.paused.map { $0.resumedAt == nil } ?? false
         lock.unlock()
-        if arm { observeOutput() }
+        if arm { pollOutput() }
         return out
     }
 
@@ -329,20 +337,67 @@ public enum KugouLiteNowPlaying {
         lock.unlock()
     }
 
-    /// 在它的进程对象上挂输出监听,挂过的不再挂。
-    private static func observeOutput() {
-        let objects = ProcessAudioOutput.processObjects(bundleID: bundleID)
-        lock.lock()
-        let fresh = objects.filter { !observed.contains($0) }
-        observed.formUnion(fresh)
-        lock.unlock()
-        let now = Date()
-        for object in objects {
-            if !ProcessAudioOutput.isRunningOutput(object: object) { outputChanged(running: false, at: now) }
+    /// 暂停了 `pausedFor` 秒时多久读一次输出。纯函数,selftest 覆盖。
+    public static func outputPollInterval(pausedFor: TimeInterval) -> TimeInterval {
+        pausedFor < outputPollFastForSecs ? outputPollFastSecs : outputPollSlowSecs
+    }
+
+    /// 轮询读输出时记着的:这一段输出从什么时候开着、开着期间见没见过放视频的断言。
+    public struct OutputGate: Equatable, Sendable {
+        var onSince: Date?
+        var video = false
+        public init() {}
+    }
+
+    /// 轮询读到一次输出(`video`:它此刻持有放视频的断言),该往 `noteOutput` 报什么;nil 是这次先不报。
+    /// 关着的照报。开着的这一段里见过视频断言(放 MV、视频广告,暂停后断言先撤、输出还开一阵)就一直报关着,直到输出关掉;
+    /// 没见过的要连着开满 `videoSettleSecs` 才报开着,时刻按这一段第一次读到开着的。纯函数,selftest 覆盖。
+    public static func gateOutput(running: Bool, video: Bool, at: Date, gate: inout OutputGate) -> (running: Bool, at: Date)? {
+        guard running else {
+            gate = OutputGate()
+            return (false, at)
         }
-        for object in fresh {
-            ProcessAudioOutput.observeRunningOutput(object: object, queue: outputQueue) { running in
-                outputChanged(running: running, at: Date())
+        if video || gate.video {
+            gate.video = true
+            gate.onSince = nil
+            return (false, at)
+        }
+        let since = gate.onSince ?? at
+        gate.onSince = since
+        return at.timeIntervalSince(since) >= videoSettleSecs ? (true, since) : nil
+    }
+
+    /// 暂停着、还没认出恢复时轮询它进程的输出,已经在轮询的不再起。认出恢复、暂停作废、找不到它的进程对象就停。
+    private static func pollOutput() {
+        lock.lock()
+        let start = !polling
+        polling = true
+        lock.unlock()
+        guard start else { return }
+        Task.detached(priority: .userInitiated) {
+            var objects: [AudioObjectID] = []
+            var foundAt = Date.distantPast
+            var gate = OutputGate()
+            while true {
+                let now = Date()
+                if objects.isEmpty || now.timeIntervalSince(foundAt) >= outputObjectRefreshSecs {
+                    objects = ProcessAudioOutput.processObjects(bundleID: bundleID)
+                    foundAt = now
+                }
+                lock.lock()
+                let pausedAt = state.paused.flatMap { $0.resumedAt == nil ? $0.at : nil }
+                if pausedAt == nil || objects.isEmpty { polling = false }
+                lock.unlock()
+                guard let pausedAt, !objects.isEmpty else { return }
+                let interval = outputPollInterval(pausedFor: now.timeIntervalSince(pausedAt))
+                let outputting = objects.filter { ProcessAudioOutput.isRunningOutput(object: $0) }
+                let video = outputting.contains { ProcessAudioOutput.holdsDisplaySleepAssertion(object: $0) }
+                // 开着的这一次读到之前,上一次读还是关着:按两次读的中点算打开的时刻。
+                let at = outputting.isEmpty ? now : now.addingTimeInterval(-interval / 2)
+                if let report = gateOutput(running: !outputting.isEmpty, video: video, at: at, gate: &gate) {
+                    outputChanged(running: report.running, at: report.at)
+                }
+                try? await Task.sleep(for: .seconds(interval))
             }
         }
     }
