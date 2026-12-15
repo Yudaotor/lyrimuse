@@ -462,9 +462,19 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 		}
 	}
 	oldLyrics, oldYRC := e.Lyrics, e.LyricsYRC
+	// 正文的字改了、机翻原样交回来(用户没动那一格,或只跟着正文挪了时间戳):那份机翻对的是旧正文,清掉留给重翻,
+	// 同 lyrics/ 文件夹导入那条规则(importLyricsFrom,10 章决策 92)。只挪了正文时间戳的不清。
+	if req.Tr != "" && req.TrFrom == "" && e.LyricsTrSource == lyricsTrSourceMachine &&
+		!e.Lyrics.EqualString(req.Lyrics) && !sameLRCLineTexts(e.Lyrics.String(), req.Lyrics) &&
+		(e.LyricsTr.EqualString(req.Tr) || sameLRCLineTexts(e.LyricsTr.String(), req.Tr)) {
+		req.Tr, req.TrLang = "", nil
+	}
 	// 译文换了内容:描述旧译文的语言、来源、机翻节流与重试计数一起清掉,别拿旧译文的记录给新内容背书。
+	// 只挪了时间戳、每行文字没变(歌词管理改正文时间戳,译文跟着挪)不算换内容,语言和来源留着。
 	if !e.LyricsTr.EqualString(req.Tr) {
-		e.LyricsTrLang, e.LyricsTrSource = "", ""
+		if !sameLRCLineTexts(e.LyricsTr.String(), req.Tr) {
+			e.LyricsTrLang, e.LyricsTrSource = "", ""
+		}
 		e.TranslationTS, e.TranslationRetryCount = 0, 0
 	}
 	// 正文改了、罗马音原样交回来(用户没动那一格):那份罗马音描述的是旧正文,清掉。

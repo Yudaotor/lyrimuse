@@ -216,6 +216,10 @@ func TestPrepareSwapTranslationSkips(t *testing.T) {
 
 // 锁外翻好、锁内发现正文又被换过(或已经有能用的译文)时不挂。
 func TestSwapTranslationApplyChecksLyrics(t *testing.T) {
+	saved := features()
+	t.Cleanup(func() { setFeatures(saved) })
+	featuresRef().LyricsMachineTranslation = true
+	featuresRef().LyricsTranslationLanguage = "zh"
 	s := swapTranslation{lyrics: swapNewBody, lrc: "[00:05.00]谷:Brand new first line", target: "zh-CN"}
 	other := enrichEntry{Lyrics: bt("[00:05.00]Somebody else")}
 	s.applyLocked(&other)

@@ -92,11 +92,36 @@ func parseLRCLines(lrc string) []lrcLine {
 	return out
 }
 
+// sameLRCLineTexts:两份 LRC 逐行文字一样(时间戳可以不同)。解析不出歌词行的(纯文本)不算。
+func sameLRCLineTexts(a, b string) bool {
+	la, lb := parseLRCLines(a), parseLRCLines(b)
+	if len(la) == 0 || len(la) != len(lb) {
+		return false
+	}
+	for i := range la {
+		if la[i].text != lb[i].text {
+			return false
+		}
+	}
+	return true
+}
+
 // chunkForTranslation 按 translateMaxChunkChars 把行分组,**不拆行** —— 一行必须完整地
-// 待在一个块里,否则回来的译文没法跟行对上。单行本身就超长(理论上不会,歌词一行几十字)
-// 时单独成块,交给上层按"行数对不上就整块作废"处理。
+// 待在一个块里,否则回来的译文没法跟行对上。单行本身就超过上限的先由 myMemorySendable 剔掉:
+// 送过去 MyMemory 回 403、整首报错,剔掉的行留空、按没翻成处理(10 章决策 90)。
 func chunkForTranslation(texts []string) [][]string {
 	return chunkLinesByBytes(texts, translateMaxChunkChars)
+}
+
+// myMemorySendable 去掉 idx 里单行就超过 translateMaxChunkChars(连同拼接用的换行)的下标。
+func myMemorySendable(texts []string, idx []int) []int {
+	out := make([]int, 0, len(idx))
+	for _, i := range idx {
+		if len(texts[i])+1 <= translateMaxChunkChars {
+			out = append(out, i)
+		}
+	}
+	return out
 }
 
 // chunkLinesByBytes 是 chunkForTranslation 的通用版,上限按字节(换行也算)。
@@ -161,8 +186,13 @@ func translationUsable(e enrichEntry, target string) bool {
 	// 机翻写的 "en"),这道门一看"语言 en、目标 en"就放行,机翻永远不会再接手 —— 用户把译文语言选成
 	// 英文,却永远只看到中文。这是唯一消费 LyricsTrLang 的地方,把不变式钉在这里,既能自愈已经写坏的
 	// 老条目,也不指望以后每一个写入方都记得同步这两个字段。
+	//
+	// 带假名的不算中文:汉字多过假名的日文译文(「永遠の愛」)按 looksChinese 会判成中文,目标是日语时就永远用不上、
+	// 每轮都重翻(10 章决策 89)。
+	tr := e.LyricsTr.String()
+	chinese := looksChinese(tr) && !containsKana(tr)
 	lang := e.LyricsTrLang
-	if lang != "" && !strings.HasPrefix(strings.ToLower(lang), "zh") && looksChinese(e.LyricsTr.String()) {
+	if lang != "" && !strings.HasPrefix(strings.ToLower(lang), "zh") && chinese {
 		lang = "" // 标签说不是中文、正文明明是中文 → 当作语言不详,走下面的文本判别
 	}
 	if lang != "" {
@@ -171,11 +201,11 @@ func translationUsable(e enrichEntry, target string) bool {
 	// 语言不详(老条目,或用户手改过 lyrics/ 里的译文):只在能确定的方向上下判断。
 	if strings.HasPrefix(strings.ToLower(target), "zh") {
 		// 目标是中文:看着是中文才算数。
-		return looksChinese(e.LyricsTr.String())
+		return chinese
 	}
 	// 目标不是中文:看着是中文的一定用不上(网易云那份就是这种);其余判不出来,保守
 	// 当作算数 —— 宁可留着一份可能本来就对的社区译文,也不要平白重翻一遍。
-	return !looksChinese(e.LyricsTr.String())
+	return !chinese
 }
 
 type translationResult struct {
@@ -579,6 +609,12 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 			sendLine[line] = true
 		}
 	}
+	if sendScript[scriptHan] && work.sources.scripts[scriptHan] == "" && kanjiLinesBelongToKana(cands) {
+		if work.sources.scripts == nil {
+			work.sources.scripts = map[lyricScript]string{}
+		}
+		work.sources.scripts[scriptHan] = "ja"
+	}
 	seen := map[string]int{}
 	for _, c := range cands {
 		text := lines[c.index].text
@@ -595,6 +631,22 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 		work.occurrences = append(work.occurrences, []int{c.index})
 	}
 	return work
+}
+
+// kanjiLinesBelongToKana:歌里有假名,只有汉字的行不到假名行的一半 —— 这些汉字行是日文(「大丈夫」「手紙」),
+// 送端上翻译时源语言给 ja;不给的话 helper 自己识别,纯汉字一律认成中文(「手紙」翻成 Hand paper)。汉字行跟假名行
+// 差不多多的(中日对照的教学歌)不给,交给 helper 逐组识别。见 10 章决策 89。
+func kanjiLinesBelongToKana(cands []translationCandidate) bool {
+	var han, kana int
+	for _, c := range cands {
+		switch c.script {
+		case scriptHan:
+			han++
+		case scriptKana:
+			kana++
+		}
+	}
+	return kana > 0 && han*2 < kana
 }
 
 // translationCandidatesFor 解析歌词、剥掉演唱者标签,挑出可能送翻的行(translationCandidateLines)。选行
@@ -747,26 +799,40 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 	fromSource := done()
 	pending := translateOnDeviceFor(ctx, target, uniqueTexts, untranslatedIndexes(uniqueTexts, out), out, work.sources)
 	used.add("on-device", done()-fromSource)
+	// googleDown:Google 这一级该翻的行没回话(服务层失败或冷却中)。这时不按 1/3 门槛提前收下,剩下的交给 MyMemory;
+	// MyMemory 也不通就整首交回、稍后重试,别把偶发故障留下的残缺译文当成翻好了存下(10 章决策 90)。
+	googleDown := false
 	if len(pending) > 0 {
+		if translationSwitchedOff(ctx) {
+			return translationResult{}, errMachineTranslationOff
+		}
 		before := done()
 		texts := pickTranslationTexts(uniqueTexts, pending)
-		if got, err := googleTranslateLines(ctx, hc, texts, target); err == nil {
+		got, err := googleTranslateLines(ctx, hc, texts, target)
+		switch {
+		case err == nil:
 			dropUntranslated(texts, got, target)
 			fillTranslations(out, pending, got)
-		} else if !errors.Is(err, errGoogleTranslateSkipped) {
+		case errors.Is(err, errGoogleTranslateCooling):
+			googleDown = true
+		case !errors.Is(err, errGoogleTranslateSkipped):
+			googleDown = true
 			infoFailf("translate: google failed, falling back to MyMemory: %v", err)
 		}
 		used.add("google", done()-before)
 	}
-	if res := assembleTranslationLRC(lines, scatter(out), totalAttempted); res.lrc != "" {
+	if res := assembleTranslationLRC(lines, scatter(out), totalAttempted); res.lrc != "" && !googleDown {
 		res.engines = strings.Join(used, " ")
 		return res, nil
+	}
+	if translationSwitchedOff(ctx) {
+		return translationResult{}, errMachineTranslationOff
 	}
 
 	if myMemoryQuotaPaused(myMemoryEndpoint(baseURL), time.Now()) {
 		return translationResult{quotaReached: true}, nil
 	}
-	rest := untranslatedIndexes(uniqueTexts, out)
+	rest := myMemorySendable(uniqueTexts, untranslatedIndexes(uniqueTexts, out))
 	restTexts := pickTranslationTexts(uniqueTexts, rest)
 	chunks := chunkForTranslation(restTexts)
 	if len(chunks) > translateMaxChunks {
@@ -1056,7 +1122,7 @@ func translateChunk(ctx context.Context, hc *http.Client, baseURL string, lines 
 		QuotaFinished   bool            `json:"quotaFinished"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return nil, false, fmt.Errorf("decode translate response: %w", err)
+		return nil, false, fmt.Errorf("%w: decode translate response (status %d): %v", errTranslateServiceDown, resp.StatusCode, err)
 	}
 	if body.QuotaFinished ||
 		resp.StatusCode == http.StatusTooManyRequests ||
@@ -1064,14 +1130,48 @@ func translateChunk(ctx context.Context, hc *http.Client, baseURL string, lines 
 		pauseMyMemoryQuota(baseURL, body.ResponseDetails, time.Now())
 		return nil, true, nil
 	}
+	if resp.StatusCode >= http.StatusInternalServerError {
+		return nil, false, fmt.Errorf("%w: translate status %d: %s", errTranslateServiceDown, resp.StatusCode, body.ResponseDetails)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, false, fmt.Errorf("translate status %d: %s", resp.StatusCode, body.ResponseDetails)
+	}
+	// HTTP 200 里 responseStatus 不是 200 时,translatedText 是一句错误文案(「'YUEN' IS AN INVALID TARGET LANGUAGE」),
+	// 不是译文(10 章决策 90)。
+	if !myMemoryStatusOK(body.ResponseStatus) {
+		return nil, false, fmt.Errorf("%w: status %s %q", errMyMemoryNoTranslation, body.ResponseStatus, body.ResponseDetails)
 	}
 	text := body.ResponseData.TranslatedText
 	if text == "" || strings.Contains(strings.ToUpper(text), translateSameLangSentinel) {
 		return nil, false, fmt.Errorf("%w: %q", errMyMemoryNoTranslation, body.ResponseDetails)
 	}
 	return strings.Split(text, "\n"), false, nil
+}
+
+// myMemoryStatusOK:responseStatus 缺省,或者是 200(数字或字符串都见过)。
+func myMemoryStatusOK(raw json.RawMessage) bool {
+	s := strings.Trim(strings.TrimSpace(string(raw)), `"`)
+	return s == "" || s == "null" || s == "200"
+}
+
+// errTranslateServiceDown:翻译服务这次没正常回话(5xx、回的不是 JSON)。跟断网、本地出站闸拦下(errHostGuarded)
+// 一样只节流、不记这首歌的一次尝试:故障跟这首歌翻不翻得出来无关(10 章决策 90)。
+var errTranslateServiceDown = errors.New("translation service unavailable")
+
+// errMachineTranslationOff:翻到一半机翻开关被关掉了,后面的网络翻译不再发。
+var errMachineTranslationOff = errors.New("machine translation turned off")
+
+type translationSwitchKey struct{}
+
+// withTranslationSwitch 标记这一轮机翻跟着「无译文时自动翻译」开关走(后台补译、换正文前预翻):翻到一半开关被关掉,
+// 发 Google / MyMemory 之前停下(translationSwitchedOff,10 章决策 91)。直接调 machineTranslateLRC 的不受开关管。
+func withTranslationSwitch(ctx context.Context) context.Context {
+	return context.WithValue(ctx, translationSwitchKey{}, true)
+}
+
+func translationSwitchedOff(ctx context.Context) bool {
+	follows, _ := ctx.Value(translationSwitchKey{}).(bool)
+	return follows && !features().LyricsMachineTranslation
 }
 
 var translateClient = &http.Client{Timeout: 15 * time.Second}
@@ -1275,9 +1375,15 @@ func myMemoryLangCode(iso string) string {
 // 跟 backfillPeripheralFields / rescoreLyrics 同一个范式(inflight 去重 + 重新取锁 +
 // 条目可能已被删),去重用的是自己的 translationInflight(见 translatestart.go)。不管成没成都记一次尝试,否则真的翻不出来的歌会每次播放都重试。
 func backfillTranslation(key string) {
+	// rerun:正文在翻译期间被换掉了。换正文那一路(translateAfterLyricsSwapLocked)看到这一路还在翻、没起新的,
+	// 这里清掉 inflight 之后替它起,不然新正文要等下一次播放才翻(10 章决策 91)。每次重起都要正文又换过一次,有界。
+	rerun := false
 	defer func() {
 		enrichMu.Lock()
 		delete(translationInflight, key)
+		if rerun {
+			translateAfterLyricsSwapLocked(key)
+		}
 		enrichMu.Unlock()
 	}()
 	target := myMemoryLangCode(features().LyricsTranslationLanguage)
@@ -1295,7 +1401,7 @@ func backfillTranslation(key string) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(withTranslationSwitch(context.Background()), 90*time.Second)
 	defer cancel()
 	ctx, roundStat := withNetworkRound(ctx)
 	artist, title, _ := splitEnrichKey(key)
@@ -1351,10 +1457,15 @@ func backfillTranslation(key string) {
 	}
 	// 正文在翻译期间换过(手改、采纳候选、重评分换了一份):这份译文对的是旧正文,不能挂到新正文上。
 	if !e.Lyrics.Equal(lyrics) {
+		rerun = true
 		return
 	}
 	// 翻译期间改了译文语言:这份是按旧语言翻的,不挂(旧语言的机翻已由 reapplyTranslationLanguage 清掉)。
 	if myMemoryLangCode(features().LyricsTranslationLanguage) != target {
+		return
+	}
+	// 翻译期间关掉了机翻:翻出来的不挂,也不记尝试。
+	if !features().LyricsMachineTranslation {
 		return
 	}
 	// 期间用户可能刚好手动采纳了一份**用得上的**社区译文;那份优先,别覆盖。用得上是
@@ -1375,6 +1486,8 @@ func backfillTranslation(key string) {
 		log.Printf("translate: %s deferred, daily quota reached (%.1fs)", key, took)
 	case unreachable && (err != nil || res.lrc == ""):
 		log.Printf("translate: %s deferred, no translation service reachable (%.1fs)", key, took)
+	case errors.Is(err, errTranslateServiceDown) || errors.Is(err, errHostGuarded):
+		log.Printf("translate: %s deferred, translation service unavailable (%.1fs): %v", key, took, err)
 	case err != nil:
 		e.TranslationRetryCount++
 		warnf("translate: %s failed after %.1fs: %v", key, took, err)

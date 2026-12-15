@@ -47,7 +47,7 @@ func prepareSwapTranslation(ctx context.Context, key, artist, title string, pick
 	if !hasTranslatableLines(picked.Lyrics, target, artist, title) {
 		return swapTranslation{}
 	}
-	tctx, cancel := context.WithTimeout(ctx, swapTranslationTimeout)
+	tctx, cancel := context.WithTimeout(withTranslationSwitch(ctx), swapTranslationTimeout)
 	defer cancel()
 	started := time.Now()
 	res, err := machineTranslateLRC(tctx, translateClient, picked.Lyrics, target, artist, title)
@@ -64,10 +64,14 @@ func prepareSwapTranslation(ctx context.Context, key, artist, title string, pick
 	return swapTranslation{lyrics: picked.Lyrics, lrc: res.lrc, target: target}
 }
 
-// applyLocked 把预先翻好的译文挂到刚换上的正文上;正文对不上(锁外到锁内之间又被换过)或这一刻已经有能用的
-// 译文时不挂。写的字段跟 backfillTranslation 翻成时一致。调用方持有 enrichMu。
+// applyLocked 把预先翻好的译文挂到刚换上的正文上;正文对不上(锁外到锁内之间又被换过)、这一刻已经有能用的
+// 译文、预翻期间改了译文语言或关了机翻时不挂(同 backfillTranslation 落盘前那几道核对,10 章决策 91)。写的字段跟
+// backfillTranslation 翻成时一致。调用方持有 enrichMu。
 func (s swapTranslation) applyLocked(e *enrichEntry) {
 	if s.lrc == "" || !e.Lyrics.EqualString(s.lyrics) || translationUsable(*e, s.target) {
+		return
+	}
+	if !features().LyricsMachineTranslation || myMemoryLangCode(features().LyricsTranslationLanguage) != s.target {
 		return
 	}
 	e.LyricsTr, e.LyricsTrSource, e.LyricsTrLang = bt(s.lrc), lyricsTrSourceMachine, s.target

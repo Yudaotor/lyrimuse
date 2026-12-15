@@ -446,10 +446,13 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 		}
 		if v, ok := variantBody(".tr.lrc"); ok {
 			if !e.LyricsTr.EqualString(v) {
+				// 译文被文件里的内容顶替了,原来记的语言和来源不再描述它 —— 清掉,让 translationUsable 退回文本判别,
+				// 按用户自己的译文对待(来源留着「machine」的话,之后改正文会被当成旧机翻删掉,见 10 章决策 92)。
+				// 只挪了时间戳、每行文字没变的不算换内容。
+				if !sameLRCLineTexts(e.LyricsTr.String(), v) {
+					e.LyricsTrLang, e.LyricsTrSource = "", ""
+				}
 				e.LyricsTr, changed = bt(v), true
-				// 译文被文件里的内容顶替了,原来记的语言不再描述它 —— 清掉,让
-				// translationUsable 退回文本判别,别拿旧语言给新内容背书。
-				e.LyricsTrLang = ""
 			}
 		}
 		// 文件是这边写出去的那份(原样,或屏上规则算出的导出读音)就是没改;别的是在文件夹里手改的,读进来,照原样导出。

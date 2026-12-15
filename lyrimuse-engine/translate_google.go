@@ -37,6 +37,10 @@ const (
 // 地走下一家,不记日志。
 var errGoogleTranslateSkipped = errors.New("google translate skipped")
 
+// errGoogleTranslateCooling:冷却中没去请求(errGoogleTranslateSkipped 的一种)。调用方当作这一家不可用,不按已翻的
+// 行数提前收下(见 machineTranslateLRCWithBase)。
+var errGoogleTranslateCooling = fmt.Errorf("%w: cooling down", errGoogleTranslateSkipped)
+
 var (
 	googleTranslateMu        sync.Mutex
 	googleTranslateCoolUntil time.Time
@@ -64,7 +68,7 @@ func googleTranslateLines(ctx context.Context, hc *http.Client, lines []string, 
 		return nil, errGoogleTranslateSkipped
 	}
 	if googleTranslateCooling(time.Now()) {
-		return nil, errGoogleTranslateSkipped
+		return nil, errGoogleTranslateCooling
 	}
 	chunks := chunkLinesByBytes(lines, googleTranslateMaxChunkBytes)
 	if len(chunks) > googleTranslateMaxChunks {
