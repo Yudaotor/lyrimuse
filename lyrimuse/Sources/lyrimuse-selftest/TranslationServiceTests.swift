@@ -1,0 +1,96 @@
+import Foundation
+import LyrimuseCore
+
+// 「使用自己的翻译服务」:两侧名单对账、状态文件、「测试」子进程的往返(假引擎脚本)、密钥只进钥匙串。
+func runTranslationServiceTests() {
+    let repo = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    func text(_ path: String) -> String { (try? String(contentsOf: repo.appendingPathComponent(path), encoding: .utf8)) ?? "" }
+    let app = "lyrimuse/Sources/lyrimuse/Settings/"
+
+    do {
+        print("\n== 自己的翻译服务: 跟引擎对账 ==")
+        let engine = text("lyrimuse-engine/translate_userkey.go"), vault = text("lyrimuse-engine/credentialvault.go")
+        expectEqual(engine.isEmpty || vault.isEmpty, false, "翻译服务对账: 读得到引擎源码(守卫没跑空)")
+        expectEqual(TranslationService.allCases.filter { !engine.contains("\"\($0.rawValue)\"") }, [], "翻译服务对账: 引擎认得每个取值")
+        expectEqual(TranslationServiceFailure.allCases.filter { !engine.contains("= \"\($0.rawValue)\"") }, [], "翻译服务对账: 失败种类逐字一致")
+        let engineKinds = engine.components(separatedBy: "\n").filter { $0.hasPrefix("\tuserKeyFail") && $0.contains("= \"") }
+        expectEqual(engineKinds.count, TranslationServiceFailure.allCases.count, "翻译服务对账: 引擎没有 App 不认识的失败种类")
+        expectEqual(CredentialVault.configKeys.filter { !vault.contains("\"\($0)\"") }, [], "翻译服务对账: 保险箱的键引擎全认得")
+        expectEqual(CredentialVault.keychainOnlyKeys, Set(TranslationService.allCases.compactMap(\.configKey)),
+                    "翻译服务: 三把密钥只许进钥匙串")
+        expectEqual(CredentialVault.keychainOnlyKeys.isSubset(of: CredentialVault.configKeys), true, "翻译服务: 三把密钥都在保险箱名单里")
+        expectEqual(text("lyrimuse-engine/main.go").contains("clientName+\"-translate-status.json\"")
+                    && TranslationServiceStatus.fileName == "lyrimuse-translate-status.json"
+                    && text("lyrimuse-engine/translate_userkey_status.go").contains("const userKeyStatusSchema = \(TranslationServiceStatus.currentSchema)\n"), true,
+                    "翻译服务状态: 引擎写的文件名、版本跟 App 读的一样")
+        expectEqual(text("lyrimuse-engine/main.go").contains("\"\(TranslationServiceTester.command)\""), true, "翻译服务测试: 引擎有这条子命令")
+    }
+
+    do {
+        print("\n== 自己的翻译服务: 被拒状态 ==")
+        let sample = (try? Data(contentsOf: repo.appendingPathComponent("shared/testdata/translate-status/quota.json"))).flatMap(TranslationServiceStatus.parse)
+        expectEqual(sample, TranslationServiceStatus.Info(schema: 1, service: "deepl", kind: "quota", since: 1_790_000_000), "翻译服务状态: 读得懂共用样例")
+        expectEqual(TranslationServiceStatus.parse(Data(#"{"schema":2,"service":"deepl","kind":"quota","since":1}"#.utf8)), nil, "翻译服务状态: 版本不认识当作没有")
+        expectEqual(TranslationServiceStatus.parse(Data(#"{"schema":1,"service":"deepl","kind":"other","since":1}"#.utf8)), nil, "翻译服务状态: 种类不认识当作没有")
+        expectEqual(TranslationServiceStatus.shown(sample, service: .deepl, dismissedSince: nil), .quota, "翻译服务状态: 当前这家照报")
+        expectEqual(TranslationServiceStatus.shown(sample, service: .microsoft, dismissedSince: nil), nil, "翻译服务状态: 换了一家不报")
+        expectEqual(TranslationServiceStatus.shown(sample, service: .off, dismissedSince: nil), nil, "翻译服务状态: 关着不报")
+        expectEqual(TranslationServiceStatus.shown(sample, service: .deepl, dismissedSince: 1_790_000_000), nil, "翻译服务状态: 换过密钥,同一次不再报")
+        expectEqual(TranslationServiceStatus.shown(sample, service: .deepl, dismissedSince: 1), .quota, "翻译服务状态: 之后新的一次照报")
+    }
+
+    do {
+        print("\n== 自己的翻译服务: 测试子进程 ==")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-translation-test-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let engine = dir.appendingPathComponent("engine")
+        func run(reply: String, status: Int = 0) -> TranslationServiceFailure? {
+            let script = "#!/bin/sh\nprintf '%s' \"$*\" > '\(dir.path)/args'\ncat > '\(dir.path)/input'\nprintf '%s' '\(reply)'\nexit \(status)\n"
+            try? script.write(to: engine, atomically: true, encoding: .utf8)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.path)
+            return TranslationServiceTester.run(.init(service: .microsoft, key: "k-123", region: "eastasia"), engine: engine.path, environment: nil)
+        }
+        expectEqual(run(reply: #"{"ok":true,"lines":["早上好"]}"#), nil, "翻译服务测试: 通了")
+        expectEqual((try? String(contentsOf: dir.appendingPathComponent("args"), encoding: .utf8)), "test-translation-service",
+                    "翻译服务测试: 命令行参数里没有密钥")
+        let input = (try? Data(contentsOf: dir.appendingPathComponent("input")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] }
+        expectEqual(input, ["service": "microsoft", "key": "k-123", "region": "eastasia"], "翻译服务测试: 密钥和区域走标准输入")
+        for failure in TranslationServiceFailure.allCases {
+            expectEqual(run(reply: "{\"ok\":false,\"kind\":\"\(failure.rawValue)\"}"), failure, "翻译服务测试: 认得 \(failure.rawValue)")
+        }
+        expectEqual(run(reply: "", status: 1), .service, "翻译服务测试: 没输出当服务出错")
+        expectEqual(TranslationServiceTester.run(.init(service: .deepl, key: "k"), engine: dir.appendingPathComponent("none").path, environment: nil),
+                    .service, "翻译服务测试: 引擎起不来当服务出错")
+        expectEqual(TranslationService.normalizedRegion(" East Asia\n"), "eastasia", "翻译服务: 区域的门户写法换成代号")
+        expectEqual(["http://127.0.0.1:80/x", "http://localhost:1", "https://127.0.0.1", "http://127.0.0.1.evil.com", "http://example.com", ""]
+                        .map(TranslationServicePreview.isLoopbackEndpoint), [true, true, false, false, false, false],
+                    "翻译服务: 假服务器地址只认 http 回环")
+    }
+
+    do {
+        print("\n== 自己的翻译服务: 密钥只进钥匙串 ==")
+        let before: [String: Any] = ["translate_deepl_key": "a", "listenbrainz_token": "t"]
+        expectEqual(CredentialVault.changesKeychainOnly(from: before, to: before), false, "只进钥匙串: 没改")
+        expectEqual(CredentialVault.changesKeychainOnly(from: before, to: ["translate_deepl_key": "b", "listenbrainz_token": "t"]), true, "只进钥匙串: 换了")
+        expectEqual(CredentialVault.changesKeychainOnly(from: before, to: ["listenbrainz_token": "t"]), true, "只进钥匙串: 清空")
+        expectEqual(CredentialVault.changesKeychainOnly(from: ["listenbrainz_token": "t"], to: ["translate_deepl_key": "", "listenbrainz_token": "u"]), false,
+                    "只进钥匙串: 别的凭据改了不算、空串等于没有")
+        expectEqual(CredentialVault.strippingKeychainOnly(before).keys.sorted(), ["listenbrainz_token"], "只进钥匙串: 去掉之后别的凭据还在")
+        let split = CredentialVault.split(["translate_deepl_key": "a", "translate_microsoft_region": "eastasia"])
+        expectEqual(split.file.keys.sorted(), ["translate_microsoft_region"], "只进钥匙串: 文件里只留区域")
+        let store = text(app + "ConfigStore.swift")
+        let save = sourceBody("private func writeSplittingCredentials(fields: [String: Any], knownKeys: Set<String>) throws", in: store)
+        expectEqual(sourceHas(save, "if CredentialVault.changesKeychainOnly(from: credentialedRaw, to: full) {\n throw ConfigFileSaveError.keychainWriteFailed\n }")
+                    && sourceHas(save, "try document.save(fields: CredentialVault.strippingKeychainOnly(full),"), true,
+                    "只进钥匙串(契约): 钥匙串写不进去时拒绝,退回明文的那一次也不带这三把")
+        let redaction = sourceBody("public var secretsForRedaction: [String: String]", in: store)
+        expectEqual(["translateMicrosoftKey", "translateDeepLKey", "translateNiutransKey"].filter { !redaction.contains("\"\($0)\": \($0)") }, [],
+                    "只进钥匙串(契约): 诊断包脱敏认得三把密钥")
+        expectEqual(sourceHas(sourceBody("static func buildExportData() -> Data?", in: text(app + "ConfigPortability.swift")),
+                              "bundle[\"config\"] = CredentialVault.strippingKeychainOnly("), true, "只进钥匙串(契约): 配置包不带这三把")
+        expectEqual(text(app + "FeatureSettingsStore+Telemetry.swift").contains("ranslateDeepLKey"), false, "只进钥匙串(契约): 遥测不碰密钥")
+    }
+}

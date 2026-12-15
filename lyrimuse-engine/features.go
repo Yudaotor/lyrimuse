@@ -270,6 +270,8 @@ type featureFlagsFile struct {
 	// **默认开**(18 章决策 49);只有引擎认,App 靠 unknownFileKeys 原样保留,另读一份判断同曲条目面板的说法。设成 false 时把
 	// 同步动过的写法恢复回去。
 	SongEntityShareLyrics *bool `json:"song_entity_share_lyrics,omitempty"`
+	// LyricsTranslationService:设置 › 歌词 › 翻译服务,off / microsoft / deepl / niutrans,缺失或不认识 = off(translate_userkey.go)。
+	LyricsTranslationService string `json:"lyrics_translation_service,omitempty"`
 	// NetworkProxy:设置 › 通用 › 网络 › 代理,auto / manual / off,缺失或不认识 = auto(networkproxy.go)。
 	NetworkProxy string `json:"network_proxy,omitempty"`
 	// NetworkProxyServer:manual 档的代理服务器,host:port,可带 http:// / socks5:// 前缀(parseProxyServer)。
@@ -381,6 +383,8 @@ type featureFlags struct {
 	SongEntityPhase2 bool
 	// SongEntityShareLyrics 只经 songEntitySharing 读,见 featureFlagsFile.SongEntityShareLyrics。
 	SongEntityShareLyrics bool
+	// LyricsTranslationService 是清洗过的服务名(resolveTranslationService)。
+	LyricsTranslationService string
 	// NetworkProxy 是清洗过的档位(resolveNetworkProxy),NetworkProxyServer 原样。只被 networkproxy.go 读取。
 	NetworkProxy       string
 	NetworkProxyServer string
@@ -541,6 +545,7 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 		SongEntityShadow:             boolOr(f.SongEntityShadow, true),
 		SongEntityPhase2:             boolOr(f.SongEntityPhase2, true),
 		SongEntityShareLyrics:        boolOr(f.SongEntityShareLyrics, true),
+		LyricsTranslationService:     resolveTranslationService(f.LyricsTranslationService),
 		NetworkProxy:                 resolveNetworkProxy(f.NetworkProxy),
 		NetworkProxyServer:           strings.TrimSpace(f.NetworkProxyServer),
 		LyricPlugins:                 resolveLyricPlugins(f.LyricPlugins),
@@ -1028,6 +1033,7 @@ func logFeatureSnapshot() {
 		"song_entity_share_lyrics", features().SongEntityShareLyrics,
 		// 只记档位:手动档的服务器地址里可能带用户名密码。
 		"network_proxy", features().NetworkProxy,
+		"lyrics_translation_service", features().LyricsTranslationService,
 		"lastfm_mirror_scrobble", features().LastfmMirrorScrobble,
 		// 档位 + 摊平后的三个布尔一起打:排查时「界面选了什么」和「实际按什么办」是两件事,
 		// 只记档位的话自定义档看不出它到底开了哪几项。三个布尔各占一个键 —— 拼成一个带

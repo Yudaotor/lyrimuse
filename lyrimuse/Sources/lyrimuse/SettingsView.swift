@@ -2111,6 +2111,11 @@ private struct LyricsSettingsTab: View {
                 CardDivider()
                 LanguagePackSection()
             }
+            // 排在语言包后面,跟引擎的顺序一致:本机翻不了才联网,联网先问这一家。
+            if features.lyricsMachineTranslation {
+                CardDivider()
+                TranslationServiceRows()
+            }
         }
     }
 

@@ -1,0 +1,82 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"log"
+	"os"
+	"sync"
+	"time"
+)
+
+// 自填密钥的翻译服务被拒:引擎 → App 的状态文件(lyrimuse-translate-status.json)。这一级失败时 Google 悄悄接手,不写出来用户
+// 就不知道自己填的那家没在用。只在密钥被拒、额度用完时存在;翻成一次、换了密钥(applyConfigChange)、
+// 引擎启动都删;换了服务时 App 按 service 认,不是当前那家就不显示。App 侧读取在 Core TranslationServiceStatus,样例在 shared/testdata/translate-status/。
+
+const userKeyStatusSchema = 1
+
+type userKeyStatusFile struct {
+	Schema  int    `json:"schema"`
+	Service string `json:"service"`
+	Kind    string `json:"kind"`
+	Since   int64  `json:"since"` // 第一次被拒的时刻(unix 秒)
+}
+
+var (
+	userKeyStatusMu      sync.Mutex
+	userKeyStatusPath    string // 空 = 不落盘(单测、子命令)
+	userKeyStatusWritten userKeyStatusFile
+)
+
+// setUserKeyStatusPath 登记状态文件的路径,同时删掉上一次运行留下的那份。
+func setUserKeyStatusPath(path string) {
+	userKeyStatusMu.Lock()
+	userKeyStatusPath = path
+	userKeyStatusMu.Unlock()
+	clearUserKeyStatus()
+}
+
+// noteUserKeyFailure:密钥被拒、额度用完才写;同一家同一种已经写过就不动(since 留第一次的)。
+func noteUserKeyFailure(e *userKeyError) {
+	switch e.kind {
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota:
+	default:
+		return
+	}
+	userKeyStatusMu.Lock()
+	defer userKeyStatusMu.Unlock()
+	if userKeyStatusPath == "" || userKeyStatusWritten.Service == e.service && userKeyStatusWritten.Kind == e.kind {
+		return
+	}
+	next := userKeyStatusFile{Schema: userKeyStatusSchema, Service: e.service, Kind: e.kind, Since: time.Now().Unix()}
+	data, err := json.Marshal(next)
+	if err != nil {
+		return
+	}
+	if writeFileAtomic(userKeyStatusPath, data) == nil {
+		userKeyStatusWritten = next
+	}
+}
+
+// noteUserKeyWorked:翻成过一次,删掉状态文件。
+func noteUserKeyWorked() {
+	userKeyStatusMu.Lock()
+	written := userKeyStatusWritten != userKeyStatusFile{}
+	userKeyStatusMu.Unlock()
+	if written {
+		clearUserKeyStatus()
+	}
+}
+
+func clearUserKeyStatus() {
+	userKeyStatusMu.Lock()
+	defer userKeyStatusMu.Unlock()
+	userKeyStatusWritten = userKeyStatusFile{}
+	if userKeyStatusPath == "" {
+		return
+	}
+	if err := os.Remove(userKeyStatusPath); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Printf("translate: could not remove the translation service status file: %v", err)
+	}
+}

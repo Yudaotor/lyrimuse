@@ -1,0 +1,473 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// 用户自己填密钥的翻译服务(Microsoft Translator / DeepL / 小牛翻译),排在端上翻译之后、Google 之前(链路顺序见 translate.go
+// 头注)。默认关:设置里选了服务、也填了那一家的密钥才走。
+//
+// 密钥在凭据保险箱里(credentialvault.go),只放进请求头或 JSON 正文,不进地址、日志和错误文本。小牛的错误响应会把密钥
+// 和原文原样带回来,所以响应正文一律不写进错误,只留错误码。见 10 章决策 94。
+
+const (
+	userKeyServiceOff       = "off"
+	userKeyServiceMicrosoft = "microsoft"
+	userKeyServiceDeepL     = "deepl"
+	userKeyServiceNiutrans  = "niutrans"
+)
+
+// resolveTranslationService 清洗设置里存的服务名,缺失或不认识 = off。跟 App 的 TranslationService 逐字一致。
+func resolveTranslationService(v string) string {
+	switch v := strings.ToLower(strings.TrimSpace(v)); v {
+	case userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans:
+		return v
+	}
+	return userKeyServiceOff
+}
+
+// userKeyEndpoints:各家的请求地址,空串 = 跳过那一家。单测在 TestMain 里整份置空,要测的用例自己指向假服务器。
+type userKeyEndpoints struct {
+	microsoft, deeplFree, deeplPro, niutrans string
+}
+
+var userKeyTranslateEndpoints = userKeyEndpoints{
+	microsoft: "https://api.cognitive.microsofttranslator.com/translate",
+	deeplFree: "https://api-free.deepl.com/v2/translate",
+	deeplPro:  "https://api.deepl.com/v2/translate",
+	niutrans:  "https://api.niutrans.com/NiuTransServer/translationArray",
+}
+
+// userKeyAccount:选了哪家、用什么密钥。region 只有 Azure 的区域型资源要填。
+type userKeyAccount struct {
+	service, key, region string
+}
+
+// userKeyTranslateAccount 取此刻设置里的服务和密钥;没选、没填密钥、没登记热重读(子命令)时 ok 为 false。单测换掉。
+var userKeyTranslateAccount = func() (userKeyAccount, bool) {
+	cfg := liveConfig()
+	if cfg == nil {
+		return userKeyAccount{}, false
+	}
+	return cfg.userKeyAccount(features().LyricsTranslationService)
+}
+
+func (c *config) userKeyAccount(service string) (userKeyAccount, bool) {
+	a := userKeyAccount{service: service}
+	switch service {
+	case userKeyServiceMicrosoft:
+		a.key, a.region = c.TranslateMicrosoftKey, c.TranslateMicrosoftRegion
+	case userKeyServiceDeepL:
+		a.key = c.TranslateDeepLKey
+	case userKeyServiceNiutrans:
+		a.key = c.TranslateNiutransKey
+	}
+	return a, a.key != ""
+}
+
+const (
+	userKeyMaxChunks = 8
+	// 服务层失败后停用多久:连不上、5xx、返回形状不对停 10 分钟;密钥被拒、额度用完停 6 小时(换了密钥立刻解除,
+	// 见 userKeyCooldownState);限流按对方给的 Retry-After,没给就停 5 分钟。
+	userKeyCooldown       = 10 * time.Minute
+	userKeyRejectCooldown = 6 * time.Hour
+	userKeyRateCooldown   = 5 * time.Minute
+)
+
+// userKeyLimits:单次请求最多几行、几字节。Microsoft 是 1000 行 / 50000 字符,DeepL 50 行 / 128 KiB,小牛 50 句 / 5000 字符。
+func userKeyLimits(service string) (lines, bytes int) {
+	switch service {
+	case userKeyServiceMicrosoft:
+		return 200, 12000
+	case userKeyServiceDeepL:
+		return 50, 12000
+	}
+	return 50, 4800
+}
+
+// 失败的种类。App 的「测试连接」和状态文件按这几个字符串选文案,跟 Core TranslationServiceFailure 逐字一致。
+const (
+	userKeyFailAuth        = "auth"        // 密钥(或 Azure 区域)被拒
+	userKeyFailQuota       = "quota"       // 额度用完
+	userKeyFailAuthOrQuota = "auth_quota"  // 小牛:密钥无效和额度不足是同一个错误码
+	userKeyFailRate        = "rate"        // 请求太频繁
+	userKeyFailLanguage    = "language"    // 不支持这个目标语言
+	userKeyFailUnreachable = "unreachable" // 连不上
+	userKeyFailService     = "service"     // 5xx、返回形状不对、别的错误
+)
+
+// userKeyError:一次服务层失败。Error() 不带响应正文,可以直接进日志。
+type userKeyError struct {
+	service, kind string
+	code          string        // 对方的错误码或 HTTP 状态
+	retryAfter    time.Duration // 只有限流才有
+	err           error
+}
+
+func (e *userKeyError) Error() string {
+	s := fmt.Sprintf("%s translate: %s", e.service, e.kind)
+	if e.code != "" {
+		s += " (" + e.code + ")"
+	}
+	if e.err != nil {
+		s += ": " + e.err.Error()
+	}
+	return s
+}
+
+func (e *userKeyError) Unwrap() error { return e.err }
+
+func (e *userKeyError) cooldown() time.Duration {
+	switch e.kind {
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailLanguage:
+		return userKeyRejectCooldown
+	case userKeyFailRate:
+		if e.retryAfter > 0 {
+			return e.retryAfter
+		}
+		return userKeyRateCooldown
+	}
+	return userKeyCooldown
+}
+
+// errUserKeySkipped:没选服务、没填密钥、没东西可翻。errUserKeyCooling:冷却中没去请求。
+var (
+	errUserKeySkipped = errors.New("user key translate skipped")
+	errUserKeyCooling = errors.New("user key translate cooling down")
+)
+
+// userKeyCooldownState 连同当时的账号和目标语言一起记:换了服务、密钥、区域或目标语言,旧的冷却不作数。
+type userKeyCooldownState struct {
+	account userKeyAccount
+	target  string
+	until   time.Time
+}
+
+var (
+	userKeyCooldownMu  sync.Mutex
+	userKeyCooldownNow userKeyCooldownState
+)
+
+func userKeyCooling(a userKeyAccount, target string, now time.Time) bool {
+	userKeyCooldownMu.Lock()
+	defer userKeyCooldownMu.Unlock()
+	s := userKeyCooldownNow
+	return s.account == a && s.target == target && now.Before(s.until)
+}
+
+func tripUserKeyCooldown(a userKeyAccount, target string, until time.Time) {
+	userKeyCooldownMu.Lock()
+	userKeyCooldownNow = userKeyCooldownState{account: a, target: target, until: until}
+	userKeyCooldownMu.Unlock()
+}
+
+// userKeyTranslateLines 用设置里那一家把 lines 翻成 target(myMemoryLangCode 的写法),返回与 lines 等长的结果,空串 = 那行
+// 没翻出来。中途失败时已经翻好的那几块照样随 error 返回:它们已经计过费,不该扔掉重翻。
+func userKeyTranslateLines(ctx context.Context, hc *http.Client, lines []string, target string) ([]string, error) {
+	a, ok := userKeyTranslateAccount()
+	if !ok || target == "" || len(lines) == 0 || userKeyTranslateEndpoints.forAccount(a) == "" {
+		return nil, errUserKeySkipped
+	}
+	if userKeyCooling(a, target, time.Now()) {
+		return nil, errUserKeyCooling
+	}
+	out, err := translateWithAccount(ctx, hc, userKeyTranslateEndpoints, a, lines, target)
+	var failure *userKeyError
+	switch {
+	case err == nil:
+		noteUserKeyWorked()
+	case ctx.Err() != nil || errors.Is(err, errHostGuarded):
+		// 上层超时 / 取消、本地出站闸拦下,都不是这家服务的问题。
+	case errors.As(err, &failure):
+		tripUserKeyCooldown(a, target, time.Now().Add(failure.cooldown()))
+		noteUserKeyFailure(failure)
+	}
+	return out, err
+}
+
+func (e userKeyEndpoints) forAccount(a userKeyAccount) string {
+	switch a.service {
+	case userKeyServiceMicrosoft:
+		return e.microsoft
+	case userKeyServiceDeepL:
+		// 免费版的密钥以 :fx 结尾,发到付费版的地址会被拒,反过来也一样。
+		if strings.HasSuffix(a.key, ":fx") {
+			return e.deeplFree
+		}
+		return e.deeplPro
+	case userKeyServiceNiutrans:
+		return e.niutrans
+	}
+	return ""
+}
+
+// translateWithAccount 分块逐个请求。不看冷却、不写状态文件:「测试连接」也走这里。
+func translateWithAccount(ctx context.Context, hc *http.Client, endpoints userKeyEndpoints, a userKeyAccount, lines []string, target string) ([]string, error) {
+	maxLines, maxBytes := userKeyLimits(a.service)
+	chunks := chunkLinesByCount(chunkLinesByBytes(lines, maxBytes), maxLines)
+	if len(chunks) > userKeyMaxChunks {
+		return nil, fmt.Errorf("lyrics too long: %d chunks", len(chunks))
+	}
+	// 跳转不跟:跟过去会把密钥交给另一个地址。3xx 按状态码当服务异常处理。
+	client := *hc
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+	out := make([]string, len(lines))
+	at := 0
+	for _, chunk := range chunks {
+		got, err := userKeyTranslateChunk(ctx, &client, endpoints.forAccount(a), a, chunk, target)
+		if err != nil {
+			return out, err
+		}
+		// 行数对不上时那一块留空:错位的译文比没有译文更糟。
+		if len(got) == len(chunk) {
+			for i, t := range got {
+				// 一行歌词的译文里不能有换行,LRC 一行就是一条。
+				out[at+i] = strings.Join(strings.Fields(t), " ")
+			}
+		}
+		at += len(chunk)
+	}
+	return out, nil
+}
+
+// chunkLinesByCount 把每一块再按行数切开。
+func chunkLinesByCount(chunks [][]string, maxLines int) [][]string {
+	var out [][]string
+	for _, c := range chunks {
+		for len(c) > maxLines {
+			out = append(out, c[:maxLines])
+			c = c[maxLines:]
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+func userKeyTranslateChunk(ctx context.Context, hc *http.Client, endpoint string, a userKeyAccount, lines []string, target string) ([]string, error) {
+	fail := func(kind, code string, err error) error {
+		return &userKeyError{service: a.service, kind: kind, code: code, err: err}
+	}
+	req, err := newUserKeyRequest(ctx, endpoint, a, lines, userKeyLangCode(a.service, target))
+	if err != nil {
+		return nil, fail(userKeyFailService, "", err)
+	}
+	resp, err := doHTTPTracked(hc, req)
+	if err != nil {
+		return nil, fail(userKeyFailUnreachable, "", withoutRequestURL(err))
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return nil, fail(userKeyFailUnreachable, "", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		kind, code := userKeyStatusFailure(a.service, resp.StatusCode, body)
+		failure := &userKeyError{service: a.service, kind: kind, code: code}
+		if kind == userKeyFailRate {
+			if d, ok := lyricSourceRetryAfter(resp.Header.Get("Retry-After")); ok {
+				failure.retryAfter = d
+			}
+		}
+		return nil, failure
+	}
+	var got []string
+	var ok bool
+	switch a.service {
+	case userKeyServiceMicrosoft:
+		got, ok = parseMicrosoftTranslation(body)
+	case userKeyServiceDeepL:
+		got, ok = parseDeepLTranslation(body)
+	default:
+		var code string
+		if got, code, ok = parseNiutransTranslation(body); code != "" {
+			return nil, fail(niutransFailureKind(code), code, nil)
+		}
+	}
+	if !ok {
+		return nil, fail(userKeyFailService, "unexpected response", nil)
+	}
+	return got, nil
+}
+
+// newUserKeyRequest 拼一次请求。源语言一律交给对方识别:三家都是逐行识别,日英混排的歌不用先分组。
+func newUserKeyRequest(ctx context.Context, endpoint string, a userKeyAccount, lines []string, lang string) (*http.Request, error) {
+	var payload any
+	header := http.Header{"Content-Type": {"application/json; charset=UTF-8"}}
+	switch a.service {
+	case userKeyServiceMicrosoft:
+		type item struct{ Text string }
+		items := make([]item, len(lines))
+		for i, l := range lines {
+			items[i].Text = l
+		}
+		payload = items
+		header.Set("Ocp-Apim-Subscription-Key", a.key)
+		if a.region != "" {
+			header.Set("Ocp-Apim-Subscription-Region", a.region)
+		}
+		endpoint += "?api-version=3.0&to=" + lang
+	case userKeyServiceDeepL:
+		// context 只帮它判断语境、不翻也不计费;split_sentences=0 让一行歌词始终当一句。
+		payload = map[string]any{
+			"text": lines, "target_lang": lang, "split_sentences": "0", "context": strings.Join(lines, "\n"),
+		}
+		header.Set("Authorization", "DeepL-Auth-Key "+a.key)
+	default:
+		payload = map[string]any{"from": "auto", "to": lang, "apikey": a.key, "src_text": lines}
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, fmt.Errorf("encode request: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+	req.Header = header
+	return req, nil
+}
+
+// userKeyLangCode 把 myMemoryLangCode 的写法换成各家的目标语言码;表里没有的原样给,对方不认时按 userKeyFailLanguage 处理。
+func userKeyLangCode(service, target string) string {
+	codes := map[string]string{}
+	switch service {
+	case userKeyServiceMicrosoft:
+		codes = map[string]string{"zh-CN": "zh-Hans", "zh-TW": "zh-Hant", "no": "nb", "tl": "fil", "sr": "sr-Cyrl", "mn": "mn-Cyrl"}
+	case userKeyServiceDeepL:
+		codes = map[string]string{"zh-CN": "ZH-HANS", "zh-TW": "ZH-HANT", "en": "EN-US", "pt": "PT-BR", "no": "NB", "fil": "TL"}
+	case userKeyServiceNiutrans:
+		codes = map[string]string{"zh-CN": "zh", "zh-TW": "cht", "nb": "no", "tl": "fil"}
+	}
+	if c, ok := codes[target]; ok {
+		return c
+	}
+	if service == userKeyServiceDeepL {
+		return strings.ToUpper(target)
+	}
+	return target
+}
+
+// userKeyStatusFailure 按 HTTP 状态和错误码归类,返回的 code 只含数字,不带响应里的文字。
+func userKeyStatusFailure(service string, status int, body []byte) (kind, code string) {
+	code = strconv.Itoa(status)
+	if service == userKeyServiceMicrosoft {
+		var parsed struct {
+			Error struct {
+				Code int `json:"code"`
+			} `json:"error"`
+		}
+		if json.Unmarshal(body, &parsed) == nil && parsed.Error.Code != 0 {
+			code = strconv.Itoa(parsed.Error.Code)
+		}
+		switch code {
+		case "403001": // 免费档这个月的额度用完
+			return userKeyFailQuota, code
+		case "400036": // 目标语言不认
+			return userKeyFailLanguage, code
+		}
+	}
+	switch {
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return userKeyFailAuth, code
+	case service == userKeyServiceDeepL && status == 456:
+		return userKeyFailQuota, code
+	case service == userKeyServiceDeepL && status == http.StatusBadRequest:
+		// 请求的别的部分是写死的,400 只会是目标语言不认。
+		return userKeyFailLanguage, code
+	case status == http.StatusTooManyRequests || status == 529:
+		return userKeyFailRate, code
+	}
+	return userKeyFailService, code
+}
+
+// niutransFailureKind:小牛整体出错时 HTTP 仍是 200,看正文里的 error_code。13001 同时表示密钥无效和流量不足。
+func niutransFailureKind(code string) string {
+	switch code {
+	case "13001":
+		return userKeyFailAuthOrQuota
+	case "13002":
+		return userKeyFailAuth
+	case "10001":
+		return userKeyFailRate
+	case "13006", "13007":
+		return userKeyFailLanguage
+	}
+	return userKeyFailService
+}
+
+func parseMicrosoftTranslation(body []byte) ([]string, bool) {
+	var parsed []struct {
+		Translations []struct {
+			Text string `json:"text"`
+		} `json:"translations"`
+	}
+	if json.Unmarshal(body, &parsed) != nil || len(parsed) == 0 {
+		return nil, false
+	}
+	out := make([]string, len(parsed))
+	for i, p := range parsed {
+		if len(p.Translations) > 0 {
+			out[i] = p.Translations[0].Text
+		}
+	}
+	return out, true
+}
+
+func parseDeepLTranslation(body []byte) ([]string, bool) {
+	var parsed struct {
+		Translations []struct {
+			Text string `json:"text"`
+		} `json:"translations"`
+	}
+	if json.Unmarshal(body, &parsed) != nil || len(parsed.Translations) == 0 {
+		return nil, false
+	}
+	out := make([]string, len(parsed.Translations))
+	for i, t := range parsed.Translations {
+		out[i] = t.Text
+	}
+	return out, true
+}
+
+// parseNiutransTranslation:code 非空 = 整体出错。个别句子出错时(result_code 是 "500")那几句没有 tgt_text,留空串。
+func parseNiutransTranslation(body []byte) (lines []string, code string, ok bool) {
+	var parsed struct {
+		ErrorCode json.RawMessage `json:"error_code"`
+		List      []struct {
+			Text string `json:"tgt_text"`
+		} `json:"tgt_list"`
+	}
+	if json.Unmarshal(body, &parsed) != nil {
+		return nil, "", false
+	}
+	if len(parsed.List) == 0 {
+		return nil, digitsOnly(string(parsed.ErrorCode)), false
+	}
+	lines = make([]string, len(parsed.List))
+	for i, t := range parsed.List {
+		lines[i] = t.Text
+	}
+	return lines, "", true
+}
+
+// digitsOnly 只留数字、最多 8 位:错误码要进日志,对方塞别的东西进来也不照抄。
+func digitsOnly(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, s)
+	return s[:min(len(s), 8)]
+}

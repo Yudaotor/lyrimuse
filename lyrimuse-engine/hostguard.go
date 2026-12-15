@@ -40,7 +40,7 @@ import (
 //     withBackgroundOutbound 标记:后台请求只在桶里还剩超过 reserve 个令牌时才取,不预支、不排进
 //     前台的队列,所以正在播的那首永远不会排在批量请求后面;后台最多等 hostGuardBackgroundMaxWait。
 //
-// 只管 GET / HEAD,外加 guardReadOnlyPOST 认出的只读 POST(几个歌词源的查询接口)。上送类请求
+// 只管 GET / HEAD,外加 guardReadOnlyPOST 认出的只读 POST(几个歌词源的查询接口、自填密钥的翻译服务)。上送类请求
 // (scrobble、ListenBrainz、中继、推送、Google 翻译的 POST 表单)各自有退避,而且本地拦下一条
 // 上送,调用方分不清「没发出去」和「发出去没回执」,有的会因此把这条收听记成永不自动重试。
 //
@@ -87,6 +87,9 @@ func hostRateFor(host string) hostRate {
 		return hostRate{perSec: 20.0 / 60, burst: 10, reserve: 3}
 	case "ws.audioscrobbler.com":
 		return hostRate{perSec: 1, burst: 5, reserve: 2}
+	case "api.niutrans.com":
+		// 免费版每秒最多 5 次。
+		return hostRate{perSec: 3, burst: 4, reserve: 1}
 	}
 	if rate, ok := lyricProviders().hostRates[host]; ok {
 		return rate
@@ -297,7 +300,8 @@ func guardApplies(req *http.Request) bool {
 //   - 网易云的 eapi(neteasefallback.go 把 /eapi/ 路径改写成加密表单 POST);
 //   - Deezer 的 GraphQL(pipe.deezer.com/api);
 //   - YouTube Music 的 InnerTube(/youtubei/v1/,lyricfind 的全部请求);
-//   - PetitLyrics 的 GetPetitLyricsData.php(三台主机,petitlyrics.go 的全部请求)。
+//   - PetitLyrics 的 GetPetitLyricsData.php(三台主机,petitlyrics.go 的全部请求);
+//   - 自填密钥的翻译服务(translate_userkey.go):额度是用户自己的,对方回 429 / 连续 5xx 时别接着打。
 //
 // 上送类 POST 不在这里,理由见文件头注。
 func guardReadOnlyPOST(req *http.Request) bool {
@@ -316,6 +320,12 @@ func guardReadOnlyPOST(req *http.Request) bool {
 		return strings.HasPrefix(path, "/youtubei/v1/")
 	case host == "p1.petitlyrics.com" || host == "p0.petitlyrics.com" || host == "on.petitlyrics.com":
 		return path == "/api/GetPetitLyricsData.php"
+	case host == "api.cognitive.microsofttranslator.com":
+		return path == "/translate"
+	case host == "api-free.deepl.com" || host == "api.deepl.com":
+		return path == "/v2/translate"
+	case host == "api.niutrans.com":
+		return path == "/NiuTransServer/translationArray"
 	}
 	return false
 }

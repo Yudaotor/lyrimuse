@@ -40,6 +40,12 @@ type config struct {
 	// LastfmScrobbleKeySource:session key 是用哪把 key 换来的,"builtin" = 内置 key(一键登录),其余 = 上面用户自己的 key。
 	// session 只能配换它的那把 key 签名,写入照这个挑 key(lastfmWriterCreds);自己的 key 字段留着给只读请求用。
 	LastfmScrobbleKeySource string `json:"lastfm_scrobble_key_source,omitempty"`
+	// 用户自己填的翻译服务密钥(translate_userkey.go),用哪一家看 features.json 的 lyrics_translation_service。
+	// TranslateMicrosoftRegion:Azure 资源的区域(全局资源留空),不是凭据。
+	TranslateMicrosoftKey    string `json:"translate_microsoft_key,omitempty"`
+	TranslateMicrosoftRegion string `json:"translate_microsoft_region,omitempty"`
+	TranslateDeepLKey        string `json:"translate_deepl_key,omitempty"`
+	TranslateNiutransKey     string `json:"translate_niutrans_key,omitempty"`
 	// 推送提醒的渠道列表和按事件选渠道,见 notifychannel.go。
 	NotificationChannels []notifyChannel     `json:"notification_channels,omitempty"`
 	NotificationRoutes   map[string][]string `json:"notification_routes,omitempty"`
@@ -140,6 +146,7 @@ func (c *config) trimCredentials() {
 		&c.Token, &c.User, &c.APIRoot, &c.StateRelayURL, &c.StateRelayToken,
 		&c.LastfmUser, &c.LastfmAPIKey, &c.LastfmScrobbleAPIKey, &c.LastfmScrobbleSecret, &c.LastfmScrobbleSessionKey,
 		&c.NotificationWebhookURL, &c.DingtalkSignSecret, &c.FeishuSignSecret, &c.TelegramChatID,
+		&c.TranslateMicrosoftKey, &c.TranslateMicrosoftRegion, &c.TranslateDeepLKey, &c.TranslateNiutransKey,
 	} {
 		*f = strings.TrimSpace(*f)
 	}

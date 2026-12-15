@@ -238,11 +238,12 @@ Bulunan her şarkı sözü Mac’inizde önbelleğe alınır ve bağlantı olmad
 
 ### Çeviri yoksa makine çevirisi
 
-Hiçbir kaynakta çeviri yoksa şarkı sözleri makineyle çevrilir. macOS 15 veya sonraki sürümlerde dil indirilmişse çeviriyi Apple Translation Mac’inizde yapar ve şarkı sözleri Mac’inizden çıkmaz; aksi takdirde çevrilecek satırlar önce Google Çeviri’ye, ardından MyMemory’ye gönderilir. Çeviri dilleri aynı karttan indirilir.
+Hiçbir kaynakta çeviri yoksa şarkı sözleri makineyle çevrilir. macOS 15 veya sonraki sürümlerde dil indirilmişse çeviriyi Apple Translation Mac’inizde yapar ve şarkı sözleri Mac’inizden çıkmaz; aksi takdirde çevrilecek satırlar önce Google Çeviri’ye, ardından MyMemory’ye gönderilir. Çeviri dilleri aynı karttan indirilir. API anahtarınızla kendi çeviri hizmetinizi ayarlarsanız (Microsoft Translator, DeepL veya Niutrans) bu satırlar önce o hizmete gönderilir.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözleri › Dil › Çeviri Yoksa Otomatik Çevir
 - Ayarlar: Şarkı Sözleri › Dil › Çeviri Dilleri
+- Ayarlar: Şarkı Sözleri › Dil › Kendi Çeviri Hizmetinizi Kullanın
 
 <a id="feature-romanization"></a>
 
@@ -1032,7 +1033,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 389. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 390. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1049,6 +1050,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 389. Bir ayara 
 - **Çeviri Dili**
 - **Çeviri Yoksa Otomatik Çevir**: Önce bu Mac’te çevirir, bu mümkün değilse çevrimiçi çevirir
 - **Çeviri Dilleri**: Aygıt üzerinde çeviri için gereken sistem dilleri
+- **Kendi Çeviri Hizmetinizi Kullanın**: Çevrimiçi çeviride önce kullanılır
 - **Çince Yazı Biçimi**
 - **Telaffuz Dilleri**
 - **Japonca Telaffuz**: Romaji ya da yalnızca kanjiler için hiragana

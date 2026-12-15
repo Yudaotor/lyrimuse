@@ -183,6 +183,11 @@ func main() {
 		runTestLyricSourcesCLI(os.Args[2:])
 		return
 	}
+	// `lyrimuse-engine test-translation-service`:标准输入给服务和密钥,试翻一句(见 testtranslationcli.go)。
+	if len(os.Args) > 1 && os.Args[1] == "test-translation-service" {
+		runTestTranslationCLI()
+		return
+	}
 	// `lyrimuse-engine top-artists ...`:合并同名歌手后的 Top 榜(见 topartistscli.go)。
 	if len(os.Args) > 1 && os.Args[1] == "top-artists" {
 		runTopArtistsCLI(os.Args[2:])
@@ -555,6 +560,7 @@ func main() {
 	// 引擎→App 的网页推送健康度(见 relaystatus.go),同样一登记就清掉上次运行留下的那份。
 	setRelayStatusPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-relay-status.json"))
 	setLBStatusPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-status.json"))
+	setUserKeyStatusPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-translate-status.json"))
 	// ListenBrainz 回执(lbreceipts.go):本机正在播放的 msid、最近一次交成功的收听,App 喜欢和提前拉统计用。
 	setLBReceiptsPath(filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-receipts.json"))
 	lbUnsentPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lb-unsent.jsonl")

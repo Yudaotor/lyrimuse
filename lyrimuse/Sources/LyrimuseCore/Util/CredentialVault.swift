@@ -18,7 +18,11 @@ public enum CredentialVault {
         "listenbrainz_token", "state_relay_token",
         "lastfm_api_key", "lastfm_scrobble_api_key", "lastfm_scrobble_secret", "lastfm_scrobble_session_key",
         "bark_url", "notification_webhook_urls", "dingtalk_sign_secret", "feishu_sign_secret",
+        "translate_microsoft_key", "translate_deepl_key", "translate_niutrans_key",
     ]
+    /// 只许存进钥匙串的键:钥匙串写不进去时拒绝保存,不像别的凭据那样退回明文写进 config.json。见 10 章决策 94。
+    /// 跟 `TranslationService.configKey` 逐项一致。
+    public static let keychainOnlyKeys: Set<String> = ["translate_microsoft_key", "translate_deepl_key", "translate_niutrans_key"]
     public static let service = LyrimuseIdentity.bundleIdentifier + ".credentials"
     public static let configSection = "config"
     public static let channelsSection = "channels"
@@ -81,6 +85,17 @@ public enum CredentialVault {
             if was.keys.contains(where: { now[$0] == nil }) { return true }
         }
         return false
+    }
+
+    /// `after` 改了(填上、换掉或清空)某个只许进钥匙串的键。
+    public static func changesKeychainOnly(from before: [String: Any], to after: [String: Any]) -> Bool {
+        func text(_ value: Any?) -> String { (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        return keychainOnlyKeys.contains { text(before[$0]) != text(after[$0]) }
+    }
+
+    /// 钥匙串写不进去、凭据退回写进文件时用:去掉只许进钥匙串的键。
+    public static func strippingKeychainOnly(_ config: [String: Any]) -> [String: Any] {
+        config.filter { !keychainOnlyKeys.contains($0.key) }
     }
 
     /// 文件里还躺着明文凭据(旧版本写的、导入的、手改的)。
@@ -246,7 +261,8 @@ public final class CredentialVaultStore: @unchecked Sendable {
 
     /// 清掉账号凭据(`config`、`channels` 两段),Apple Music 令牌留着。条目读得出、内容解不开时整条删掉:
     /// 坏了的内容谁也用不上,不删的话 `update` 永远写不进去。钥匙串读不出(锁着、超时)时抛错、不碰条目。
-    public func clearAccountCredentials() throws {
+    /// `keepingKeychainOnly`:导入配置包时用,包里没有翻译服务的密钥(`keychainOnlyKeys`),本机那几把留着。
+    public func clearAccountCredentials(keepingKeychainOnly: Bool = false) throws {
         lock.lock()
         defer { lock.unlock() }
         guard let contents = loadLocked() else {
@@ -258,7 +274,9 @@ public final class CredentialVaultStore: @unchecked Sendable {
             return
         }
         try writeLocked(contents) {
-            $0[CredentialVault.configSection] = nil
+            let kept = keepingKeychainOnly
+                ? ($0[CredentialVault.configSection] as? [String: Any] ?? [:]).filter { CredentialVault.keychainOnlyKeys.contains($0.key) } : [:]
+            $0[CredentialVault.configSection] = kept.isEmpty ? nil : kept
             $0[CredentialVault.channelsSection] = nil
         }
     }

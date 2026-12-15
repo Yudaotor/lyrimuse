@@ -238,11 +238,12 @@ Bản dịch đi kèm lời bài hát hiển thị dưới mỗi dòng. NetEase 
 
 ### Tự dịch khi không có bản dịch
 
-Khi không nguồn nào có bản dịch, lời được dịch máy. Trên macOS 15 trở lên và đã tải ngôn ngữ về, Apple Translation dịch ngay trên máy Mac và lời không rời khỏi máy; nếu không, các dòng cần dịch được gửi tới Google Dịch, rồi đến MyMemory. Ngôn ngữ dịch được tải về ngay trong thẻ này.
+Khi không nguồn nào có bản dịch, lời được dịch máy. Trên macOS 15 trở lên và đã tải ngôn ngữ về, Apple Translation dịch ngay trên máy Mac và lời không rời khỏi máy; nếu không, các dòng cần dịch được gửi tới Google Dịch, rồi đến MyMemory. Ngôn ngữ dịch được tải về ngay trong thẻ này. Nếu bạn thiết lập dịch vụ dịch của riêng mình bằng khóa API (Microsoft Translator, DeepL hoặc Niutrans), các dòng đó được gửi đến dịch vụ này trước.
 
 - Tắt theo mặc định
 - Cài đặt: Lời bài hát › Ngôn ngữ › Tự dịch khi không có bản dịch
 - Cài đặt: Lời bài hát › Ngôn ngữ › Gói ngôn ngữ dịch
+- Cài đặt: Lời bài hát › Ngôn ngữ › Dùng dịch vụ dịch của bạn
 
 <a id="feature-romanization"></a>
 
@@ -1032,7 +1033,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 389 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 390 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1049,6 +1050,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 389
 - **Ngôn ngữ dịch**
 - **Tự dịch khi không có bản dịch**: Ưu tiên dịch trên máy này, không dịch được mới dịch trực tuyến
 - **Gói ngôn ngữ dịch**: Gói ngôn ngữ hệ thống cần cho dịch trên máy
+- **Dùng dịch vụ dịch của bạn**: Được ưu tiên khi dịch trực tuyến
 - **Chuyển phồn thể/giản thể**
 - **Ngôn ngữ phát âm**
 - **Phát âm tiếng Nhật**: Romaji, hoặc chỉ thêm hiragana cho chữ Hán

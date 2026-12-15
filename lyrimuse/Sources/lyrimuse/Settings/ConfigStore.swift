@@ -207,6 +207,11 @@ public final class ConfigStore: ObservableObject {
     /// session key 是用哪把 key 换来的:`builtin` = 内置 key(一键登录),空 = 上面用户自己的 key。写入照它挑 key,
     /// 自己的 key 字段留着给只读请求用(`LastfmAppKeys`)。
     @Published public var lastfmScrobbleKeySource = ""
+    /// 「使用自己的翻译服务」各家的密钥(`TranslationService.configKey`),只存钥匙串;区域不是凭据,跟别的字段一起写在文件里。
+    @Published public var translateMicrosoftKey = ""
+    @Published public var translateMicrosoftRegion = ""
+    @Published public var translateDeepLKey = ""
+    @Published public var translateNiutransKey = ""
     /// 推送提醒的渠道(`notification_channels`,见 Core `NotificationChannel`)。旧版的单渠道字段在 load 时换成这个列表,
     /// 旧键留在文件里不删、也不再写。
     @Published public var notificationChannels: [NotificationChannel] = []
@@ -240,6 +245,7 @@ public final class ConfigStore: ObservableObject {
         var lastfmUser, lastfmAPIKey: String
         var lastfmScrobbleAPIKey, lastfmScrobbleSecret, lastfmScrobbleSessionKey, lastfmScrobbleUsername: String
         var lastfmScrobbleKeySource: String
+        var translateMicrosoftKey, translateMicrosoftRegion, translateDeepLKey, translateNiutransKey: String
         var notificationChannels: [NotificationChannel]
         var notificationRoutes: NotificationRouting.Routes
     }
@@ -247,6 +253,7 @@ public final class ConfigStore: ObservableObject {
         listenbrainzToken: "", listenbrainzUser: "", stateRelayURL: "", stateRelayToken: "",
         lastfmUser: "", lastfmAPIKey: "", lastfmScrobbleAPIKey: "", lastfmScrobbleSecret: "",
         lastfmScrobbleSessionKey: "", lastfmScrobbleUsername: "", lastfmScrobbleKeySource: "",
+        translateMicrosoftKey: "", translateMicrosoftRegion: "", translateDeepLKey: "", translateNiutransKey: "",
         notificationChannels: [], notificationRoutes: [:]
     )
     private var currentSnapshot: Snapshot {
@@ -257,6 +264,8 @@ public final class ConfigStore: ObservableObject {
             lastfmScrobbleAPIKey: lastfmScrobbleAPIKey, lastfmScrobbleSecret: lastfmScrobbleSecret,
             lastfmScrobbleSessionKey: lastfmScrobbleSessionKey, lastfmScrobbleUsername: lastfmScrobbleUsername,
             lastfmScrobbleKeySource: lastfmScrobbleKeySource,
+            translateMicrosoftKey: translateMicrosoftKey, translateMicrosoftRegion: translateMicrosoftRegion,
+            translateDeepLKey: translateDeepLKey, translateNiutransKey: translateNiutransKey,
             notificationChannels: notificationChannels, notificationRoutes: notificationRoutes
         )
     }
@@ -289,6 +298,9 @@ public final class ConfigStore: ObservableObject {
             "lastfmScrobbleAPIKey": lastfmScrobbleAPIKey,
             "lastfmScrobbleSecret": lastfmScrobbleSecret,
             "lastfmScrobbleSessionKey": lastfmScrobbleSessionKey,
+            "translateMicrosoftKey": translateMicrosoftKey,
+            "translateDeepLKey": translateDeepLKey,
+            "translateNiutransKey": translateNiutransKey,
             "lastfmUser": lastfmUser,
             "lastfmScrobbleUsername": lastfmScrobbleUsername,
             "listenbrainzUser": listenbrainzUser,
@@ -431,6 +443,10 @@ public final class ConfigStore: ObservableObject {
         lastfmScrobbleSessionKey = raw["lastfm_scrobble_session_key"] as? String ?? ""
         lastfmScrobbleUsername = raw["lastfm_scrobble_username"] as? String ?? ""
         lastfmScrobbleKeySource = raw["lastfm_scrobble_key_source"] as? String ?? ""
+        translateMicrosoftKey = raw["translate_microsoft_key"] as? String ?? ""
+        translateMicrosoftRegion = raw["translate_microsoft_region"] as? String ?? ""
+        translateDeepLKey = raw["translate_deepl_key"] as? String ?? ""
+        translateNiutransKey = raw["translate_niutrans_key"] as? String ?? ""
         // 还没有渠道列表的旧配置:换成渠道列表。快照按换好的算(没有要保存的改动),下一次保存时才写进文件;
         // 那之前引擎照样读旧字段,推的是同一个渠道。
         notificationChannels = NotificationChannel.list(fromConfig: raw) ?? NotificationChannel.migrated(fromLegacy: raw)
@@ -486,7 +502,12 @@ public final class ConfigStore: ObservableObject {
                 logger.error("keychain write failed (\(String(describing: failure), privacy: .public)), saving credentials in config.json")
             }
         }
-        try document.save(fields: full, knownKeys: Set(document.raw.keys).union(full.keys), secure: true)
+        // 翻译服务的密钥不许明文落盘:改了就拒绝保存;没改的不写进文件(钥匙串里那份还在)。
+        if CredentialVault.changesKeychainOnly(from: credentialedRaw, to: full) {
+            throw ConfigFileSaveError.keychainWriteFailed
+        }
+        try document.save(fields: CredentialVault.strippingKeychainOnly(full),
+                          knownKeys: Set(document.raw.keys).union(full.keys), secure: true)
         credentialedRaw = full
     }
 
@@ -513,6 +534,10 @@ public final class ConfigStore: ObservableObject {
             "lastfm_scrobble_session_key": t(lastfmScrobbleSessionKey),
             "lastfm_scrobble_username": t(lastfmScrobbleUsername),
             "lastfm_scrobble_key_source": t(lastfmScrobbleKeySource),
+            "translate_microsoft_key": t(translateMicrosoftKey),
+            "translate_microsoft_region": t(translateMicrosoftRegion),
+            "translate_deepl_key": t(translateDeepLKey),
+            "translate_niutrans_key": t(translateNiutransKey),
             // 删光了也写 []:没有这个键时引擎会退回去读旧的单渠道字段。
             "notification_channels": notificationChannels.map(\.jsonObject),
         ]
@@ -529,6 +554,33 @@ public final class ConfigStore: ObservableObject {
         }
     }
 
+
+    public func translationKey(_ service: TranslationService) -> String {
+        switch service {
+        case .off: return ""
+        case .microsoft: return translateMicrosoftKey
+        case .deepl: return translateDeepLKey
+        case .niutrans: return translateNiutransKey
+        }
+    }
+
+    private func setTranslationKey(_ service: TranslationService, _ value: String) {
+        switch service {
+        case .off: break
+        case .microsoft: translateMicrosoftKey = value
+        case .deepl: translateDeepLKey = value
+        case .niutrans: translateNiutransKey = value
+        }
+    }
+
+    /// 存(空串 = 清除)某家翻译服务的密钥。没存成就把内存里的值换回去:留着的话之后每次保存都会再被拒一遍。
+    func saveTranslationKey(_ service: TranslationService, _ value: String) async -> Bool {
+        let previous = translationKey(service)
+        setTranslationKey(service, value.trimmingCharacters(in: .whitespacesAndNewlines))
+        if await save() { return true }
+        setTranslationKey(service, previous)
+        return false
+    }
 
     /// 横幅上的「放弃坏文件并重建」:把损坏的 config.json 挪到旁边(`config.json.corrupt-<时间>`,不删 ——
     /// 里面可能还有能手工抢救的凭据),然后用当前内存里的值(损坏时全是空)重建并保存。
@@ -579,6 +631,10 @@ public final class ConfigStore: ObservableObject {
             lastError = ConfigFileSaveError.keychainUnavailable.errorDescription
             logger.notice("save refused: clearing a credential while the keychain is unreadable")
             return false
+        } catch ConfigFileSaveError.keychainWriteFailed {
+            lastError = ConfigFileSaveError.keychainWriteFailed.errorDescription
+            logger.notice("save refused: a keychain-only credential could not be stored")
+            return false
         } catch {
             lastError = String(format: L10n.t("写入 config.json 失败：%@"), error.localizedDescription)
             logger.error("write failed: \(String(describing: error), privacy: .public)")
@@ -603,12 +659,15 @@ public enum ConfigFileSaveError: LocalizedError {
     case notSerializable
     /// 钥匙串读不出时要清空某项凭据:清不掉保险箱里那份,拒绝(见 `writeSplittingCredentials`)。
     case keychainUnavailable
+    /// 只许存进钥匙串的凭据(`CredentialVault.keychainOnlyKeys`)改了、钥匙串却写不进去。
+    case keychainWriteFailed
 
     public var errorDescription: String? {
         switch self {
         case .refusedCorruptFile: return L10n.t("配置文件无法解析，为避免覆盖已取消保存")
         case .notSerializable: return L10n.t("内部数据不是有效的 JSON，已取消保存")
         case .keychainUnavailable: return L10n.t("钥匙串当前无法读取，暂时无法清除账号凭证")
+        case .keychainWriteFailed: return L10n.t("无法保存到钥匙串")
         }
     }
 }

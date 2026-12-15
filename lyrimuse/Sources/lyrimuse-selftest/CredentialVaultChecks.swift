@@ -109,6 +109,12 @@ func runCredentialVaultTests() {
         do { try cli.write("not base64!") } catch let failure as KeychainCLI.Failure { bad = failure } catch {}
         expectEqual(bad, .badArgument, "真钥匙串: 不是 base64 文本的值拒绝")
 
+        _ = try? fresh.update { $0[CredentialVault.configSection] = ["listenbrainz_token": "t", "translate_deepl_key": "k"] }
+        let imported = CredentialVaultStore(keychain: cli)
+        expectEqual((try? imported.clearAccountCredentials(keepingKeychainOnly: true)) != nil, true, "导入前清账号凭据: 写入")
+        expectEqual(CredentialVaultStore(keychain: cli).load()?[CredentialVault.configSection] as? [String: String], ["translate_deepl_key": "k"],
+                    "导入前清账号凭据: 翻译服务的密钥留着(包里没有它),别的清掉")
+        _ = try? imported.update { $0[CredentialVault.configSection] = nil }
         _ = try? fresh.update { $0[CredentialVault.channelsSection] = ["a": ["url": "u"]] }
         let cleared = CredentialVaultStore(keychain: cli)
         expectEqual((try? cleared.clearAccountCredentials()) != nil, true, "清账号凭据: 写入")

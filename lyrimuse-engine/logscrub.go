@@ -176,6 +176,9 @@ func rememberConfigSecrets(c *config) {
 		c.LastfmScrobbleSessionKey,
 		c.DingtalkSignSecret,
 		c.FeishuSignSecret,
+		c.TranslateMicrosoftKey,
+		c.TranslateDeepLKey,
+		c.TranslateNiutransKey,
 	)
 	rememberNotifyChannelSecrets(append(configNotifyChannels(c), notifyChannel{URL: c.NotificationWebhookURL})...)
 }

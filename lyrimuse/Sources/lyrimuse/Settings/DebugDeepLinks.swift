@@ -934,6 +934,9 @@ enum DebugDeepLinks {
         case let .listenBrainzLink(preview):
             ListenBrainzLinkPreviewStore.shared.set(preview)
             logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")
+        case let .translationService(preview):
+            TranslationServiceModel.shared.setDebugPreview(preview)
+            logger.notice("debug translation service preview=\(preview.map { "\($0.service.rawValue)/\($0.state.rawValue)" } ?? "off", privacy: .public)")
         case let .listenBrainzStats(preview):
             ListenBrainzStatsService.shared.setDebugPreview(preview)
             logger.notice("debug listenbrainz stats preview=\(preview?.rawValue ?? "auto", privacy: .public)")
@@ -1499,6 +1502,7 @@ enum DebugDeepLinks {
                 "engineNotRunning": LocalPlaybackSource.shared.engineNotRunning,
                 "listenBrainz": listenBrainzState(),
                 "linkedPlatforms": linkedPlatformsState(),
+                "translationService": TranslationServiceModel.shared.debugState,
                 "relayPush": String(describing: RelayPushStatusWatcher.shared.verdict),
                 "lastfmStats": LastfmStatsService.shared.debugState,
                 "lastfmLocalRecent": LastfmLocalRecentStore.shared.debugState,

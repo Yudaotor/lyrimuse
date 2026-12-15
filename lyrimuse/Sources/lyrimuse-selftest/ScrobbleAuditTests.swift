@@ -54,7 +54,7 @@ func checkScrobbleAudit() {
                     true, "清除全部: 清不掉不重启、给提示")
         let importBody = sourceBody("static func importData(_ data: Data) async -> Bool", in: portability)
         let writeAt = importBody.range(of: "try configData.writeSecurely(to: configURL)")?.lowerBound
-        let wipeAt = importBody.range(of: "try CredentialVaultStore.shared.clearAccountCredentials()")?.lowerBound
+        let wipeAt = importBody.range(of: "try CredentialVaultStore.shared.clearAccountCredentials(keepingKeychainOnly: true)")?.lowerBound
         let reloadAt = importBody.range(of: "await MainActor.run { ConfigStore.shared.load() }")?.lowerBound
         expectEqual(writeAt != nil && wipeAt != nil && reloadAt != nil && writeAt! < wipeAt! && wipeAt! < reloadAt!, true,
                     "导入: 写完文件再清钥匙串里的旧凭据,然后重载")

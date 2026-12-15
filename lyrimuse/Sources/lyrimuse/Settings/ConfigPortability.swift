@@ -383,7 +383,8 @@ enum ConfigPortability {
             if let fileObj = configObj as? [String: Any] {
                 let vault = CredentialVaultStore.shared.load()
                 lastExportOmittedCredentials = vault == nil
-                bundle["config"] = CredentialVault.overlay(fileObj, vault: vault ?? [:])
+                // 翻译服务的密钥不随包走(包是明文、会自动写进 iCloud),换机器后重新填。
+                bundle["config"] = CredentialVault.strippingKeychainOnly(CredentialVault.overlay(fileObj, vault: vault ?? [:]))
             } else {
                 bundle["config"] = configObj
             }
@@ -464,7 +465,7 @@ enum ConfigPortability {
                     // 导入的这份就是全部账号:本机钥匙串里的旧凭据清掉,否则包里没有的账号会被叠回来、照旧连着。
                     // 清不掉(钥匙串锁着)时包里有值的照样生效(文件优先),只报这一部分没成。
                     do {
-                        try CredentialVaultStore.shared.clearAccountCredentials()
+                        try CredentialVaultStore.shared.clearAccountCredentials(keepingKeychainOnly: true)
                     } catch {
                         logger.error("importData: clearing keychain credentials failed — \(String(describing: error), privacy: .public)")
                         lastImportFailures.append(L10n.t("钥匙串"))

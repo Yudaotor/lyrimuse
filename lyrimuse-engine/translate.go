@@ -30,14 +30,15 @@ import (
 // 179 条有歌词的记录里带译文的 40 条(22%),而"歌词里没有中文"的外语歌 32 条里带译文的
 // 只有 1 条 —— 也就是听英文/日文歌时 97% 看不到翻译,恰恰是最需要翻译的场景。
 //
-// 四级降级链,按顺序试,前一级失败才走下一级:
+// 五级降级链,按顺序试,前一级失败才走下一级:
 //  0. 歌词源自带的译文(lyricsSourceTranslations):正文是 lyricfind 源从 YouTube Music 取回的那份时,问 YouTube Music
 //     要它配的译文(ytmusictranslation.go),只发歌词的 browseId、不发正文;
 //  1. 端上翻译(onDeviceTranslate,macOS 15+ 且语言包已装):不联网、歌词不出这台机器;
-//  2. Google(googleTranslateLines):无 key、无日配额,未公开端点,挂了自动冷却;
-//  3. MyMemory(translateChunk):公开 API,但有日配额。
+//  2. 用户自己填密钥的翻译服务(userKeyTranslateLines,默认关):官方接口,失败只冷却自己、交给下一级;
+//  3. Google(googleTranslateLines):无 key、无日配额,未公开端点,挂了自动冷却;
+//  4. MyMemory(translateChunk):公开 API,但有日配额。
 //
-// 取舍与端点实测见 10 章决策 20(1~3 级)、10 章决策 30(第 0 级)。
+// 取舍与端点实测见 10 章决策 20(端上、Google、MyMemory)、10 章决策 30(第 0 级)、10 章决策 94(自填密钥)。
 //
 // MyMemory 实测日译中/英译中的质量对"看个大意"这个用途够用:
 //
@@ -786,12 +787,13 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		}
 		return full
 	}
-	// out[k] 是 uniqueTexts[k] 的译文,空串 = 还没翻出来。四级按序补:
+	// out[k] 是 uniqueTexts[k] 的译文,空串 = 还没翻出来。五级按序补:
 	//  0. 歌词源自带的译文(lyricsSourceTranslations),它没给的行交给端上。
 	//  1. 端上翻译:不联网、无配额、歌词不出这台机器,没有 500 字符的分块限制。按文字系统分组各请求一次,
 	//     见 translateOnDeviceByScript。
-	//  2. 端上整组没翻成的行(系统太老 / 语言包没装 / 翻出来基本没动)交给 Google。
-	//  3. 前几级合起来还不够数(assembleTranslationLRC 那道 1/3 门槛),剩下没翻出来的行交给 MyMemory。
+	//  2. 端上整组没翻成的行(系统太老 / 语言包没装 / 翻出来基本没动)交给用户自己填密钥的服务,翻出来的够数就收下。
+	//  3. 没填、没翻成或不够数,剩下的交给 Google。
+	//  4. 前几级合起来还不够数(assembleTranslationLRC 那道 1/3 门槛),剩下没翻出来的行交给 MyMemory。
 	out := make([]string, len(uniqueTexts))
 	var used engineTally
 	done := func() int { return len(uniqueTexts) - len(untranslatedIndexes(uniqueTexts, out)) }
@@ -799,6 +801,44 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 	fromSource := done()
 	pending := translateOnDeviceFor(ctx, target, uniqueTexts, untranslatedIndexes(uniqueTexts, out), out, work.sources)
 	used.add("on-device", done()-fromSource)
+	// userKeyDown:自填密钥那一家该翻却没回话。后面各级翻出来的照收;都没翻出来时按服务不可用交回,不记这首歌一次尝试。
+	userKeyDown := false
+	if len(pending) > 0 {
+		if translationSwitchedOff(ctx) {
+			return translationResult{}, errMachineTranslationOff
+		}
+		before := done()
+		texts := pickTranslationTexts(uniqueTexts, pending)
+		got, err := userKeyTranslateLines(ctx, hc, texts, target)
+		if len(got) == len(texts) {
+			dropUntranslated(texts, got, target)
+			fillTranslations(out, pending, got)
+		}
+		var failure *userKeyError
+		switch {
+		case err == nil:
+			used.add(features().LyricsTranslationService, done()-before)
+			if res := assembleTranslationLRC(lines, scatter(out), totalAttempted); res.lrc != "" {
+				res.engines = strings.Join(used, " ")
+				return res, nil
+			}
+		case errors.Is(err, errUserKeyCooling):
+			userKeyDown = true
+		case !errors.Is(err, errUserKeySkipped):
+			used.add(features().LyricsTranslationService, done()-before)
+			// 目标语言这家不支持,等多久都一样,不算服务不可用。
+			userKeyDown = !errors.As(err, &failure) || failure.kind != userKeyFailLanguage
+			infoFailf("translate: user key service failed, falling back to Google: %v", err)
+		}
+		pending = stillUntranslated(uniqueTexts, out, pending)
+	}
+	// userKeyResult 给整条链的最后结果收尾,见 userKeyDown。
+	userKeyResult := func(res translationResult, err error) (translationResult, error) {
+		if userKeyDown && res.lrc == "" && !res.quotaReached && !errors.Is(err, errTranslateServiceDown) {
+			return translationResult{}, fmt.Errorf("%w: user key service", errTranslateServiceDown)
+		}
+		return res, err
+	}
 	// googleDown:Google 这一级该翻的行没回话(服务层失败或冷却中)。这时不按 1/3 门槛提前收下,剩下的交给 MyMemory;
 	// MyMemory 也不通就整首交回、稍后重试,别把偶发故障留下的残缺译文当成翻好了存下(10 章决策 90)。
 	googleDown := false
@@ -849,7 +889,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		case errors.Is(err, errMyMemoryNoTranslation):
 			got = chunk
 		case err != nil:
-			return translationResult{}, err
+			return userKeyResult(translationResult{}, err)
 		}
 		// 行数对不上就整块作废,用原文占位 —— 错位的译文比没有译文更糟:第 3 行的中文
 		// 挂在第 5 行的歌词下面,用户没法察觉是错的,只会觉得翻译很离谱。
@@ -864,7 +904,16 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 	used.add("mymemory", done()-before)
 	res := assembleTranslationLRC(lines, scatter(out), totalAttempted)
 	res.engines = strings.Join(used, " ")
-	return res, nil
+	return userKeyResult(res, nil)
+}
+
+// stillUntranslated 从 idx(升序)里挑出还没翻出来的。
+func stillUntranslated(texts, out []string, idx []int) []int {
+	left := make(map[int]bool, len(idx))
+	for _, k := range untranslatedIndexes(texts, out) {
+		left[k] = true
+	}
+	return slices.DeleteFunc(slices.Clone(idx), func(k int) bool { return !left[k] })
 }
 
 // lyricsSourceTranslations 是机翻链第 0 级:歌词源自带的译文,返回「原文行 → 译文」,没有返回 nil。单测在 TestMain 里

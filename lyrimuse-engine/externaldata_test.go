@@ -125,6 +125,7 @@ func TestMain(m *testing.M) {
 	// 网络翻译的 Google 那一家默认指向真实端点;单测一律跳过,免得经 machineTranslateLRC
 	// 的用例真的外发请求、还让 MyMemory 假服务器收不到请求。测它的用例自己指向假服务器。
 	googleTranslateEndpoint = ""
+	userKeyTranslateEndpoints = userKeyEndpoints{}
 	// 机翻链第 0 级(歌词源自带的译文)会问 YouTube Music;单测一律当作没有,要测它的用例自己换回 ytmusicTranslationsFor。
 	lyricsSourceTranslations = func(context.Context, string, string) map[string]string { return nil }
 	songLanguageDetector = func(context.Context, []string) ([]songLangGuess, error) { return nil, errOnDeviceUnavailable }

@@ -418,6 +418,8 @@ struct FeatureFlagsFile: Codable, Equatable {
     var songEntityShareLyrics: Bool?
     /// 设置 › 通用 › 网络 › 代理,NetworkProxyMode 的 rawValue。引擎 networkproxy.go 读,缺失按 auto。
     var networkProxy: String?
+    /// 见 Core `TranslationService`;引擎认不得的值按 off。
+    var lyricsTranslationService: String?
     /// 手动档的代理服务器,原样存(NetworkProxyServer.isValid 不过的不存)。空 = 没填。
     var networkProxyServer: String?
     /// 两页「规则」段收听同步那一行下面的「自动同步」,值是打开的那一刻(Unix 秒),缺失 = 关。App 按它每小时起一轮
@@ -500,6 +502,7 @@ struct FeatureFlagsFile: Codable, Equatable {
         case songEntityPhase1 = "song_entity_phase1"
         case songEntityShareLyrics = "song_entity_share_lyrics"
         case networkProxy = "network_proxy"
+        case lyricsTranslationService = "lyrics_translation_service"
         case networkProxyServer = "network_proxy_server"
         case listenSyncAutoLastfmToListenBrainzSince = "listen_sync_auto_lfm2lb_since"
         case listenSyncAutoListenBrainzToLastfmSince = "listen_sync_auto_lb2lfm_since"
@@ -772,6 +775,8 @@ public final class FeatureSettingsStore: ObservableObject {
     }
     /// 见 FeatureFlagsFile.browserPlatformPairs。只经 syncBrowserPlatformPairs 改。
     public private(set) var browserPlatformPairs: [String: [String]]?
+    /// 机翻联网时先问哪一家用户自己填了密钥的服务;密钥在 `ConfigStore`。引擎热重读,改了不用重启。
+    @Published public var lyricsTranslationService: TranslationService = .off
     /// 见 FeatureFlagsFile.networkProxy / networkProxyServer。引擎按 mtime 热重读,改了不用重启。
     @Published public var networkProxy: NetworkProxyMode = .auto
     @Published public var networkProxyServer = ""
@@ -951,6 +956,7 @@ public final class FeatureSettingsStore: ObservableObject {
             songEntityPhase1: songEntityPhase1,
             songEntityShareLyrics: songEntityShareLyrics,
             networkProxy: networkProxy.rawValue,
+            lyricsTranslationService: lyricsTranslationService.rawValue,
             networkProxyServer: networkProxyServer.isEmpty ? nil : networkProxyServer,
             listenSyncAutoLastfmToListenBrainzSince: listenSyncAutoLastfmToListenBrainzSince > 0 ? listenSyncAutoLastfmToListenBrainzSince : nil,
             listenSyncAutoListenBrainzToLastfmSince: listenSyncAutoListenBrainzToLastfmSince > 0 ? listenSyncAutoListenBrainzToLastfmSince : nil,
@@ -1310,6 +1316,7 @@ public final class FeatureSettingsStore: ObservableObject {
         songEntityShareLyrics = f.songEntityShareLyrics ?? true
         EnrichCacheReader.sharesEntityLyrics = songEntityShareLyrics
         networkProxy = f.networkProxy.flatMap(NetworkProxyMode.init(rawValue:)) ?? .auto
+        lyricsTranslationService = f.lyricsTranslationService.flatMap(TranslationService.init(rawValue:)) ?? .off
         networkProxyServer = f.networkProxyServer ?? ""
         listenSyncAutoLastfmToListenBrainzSince = max(f.listenSyncAutoLastfmToListenBrainzSince ?? 0, 0)
         listenSyncAutoListenBrainzToLastfmSince = max(f.listenSyncAutoListenBrainzToLastfmSince ?? 0, 0)

@@ -2317,7 +2317,7 @@ func runTelemetryTests() {
         let enumSettings = compared.filter { enumBodies[enumName(types[$0] ?? "")] != nil }
         expectEqual(enumSettings.count >= 55, true, "名单守卫: 读到了设置里的枚举类设置(\(enumSettings.count) 个,守卫自身没跑空)")
         let featureEnumSettings = featureCompared.filter { enumBodies[enumName(types[$0] ?? "")] != nil }
-        expectEqual(["lastfmMatchMode", "lastfmScrobblePoint", "lyricsSourceMode", "lyricsTranslationLanguage", "networkProxy"]
+        expectEqual(["lastfmMatchMode", "lastfmScrobblePoint", "lyricsSourceMode", "lyricsTranslationLanguage", "lyricsTranslationService", "networkProxy"]
                         .filter { !featureEnumSettings.contains($0) }, [],
                     "名单守卫: 读到了功能设置里的枚举类设置(public 的写法也认得)")
         expectEqual(enumSettings.filter { !allowedSettings.contains($0) && !unreported.contains($0) }, [],

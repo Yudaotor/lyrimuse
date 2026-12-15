@@ -238,11 +238,12 @@ As traduções que vêm com a letra aparecem abaixo de cada linha. NetEase Cloud
 
 ### Traduzir quando não houver tradução
 
-Quando nenhuma fonte tem tradução, a letra é traduzida automaticamente. No macOS 15 ou posterior, com o idioma baixado, a tradução integrada da Apple faz isso no seu Mac e a letra não sai dele; caso contrário, as linhas a traduzir são enviadas ao Google Tradutor e depois ao MyMemory. Os idiomas de tradução são baixados no mesmo cartão.
+Quando nenhuma fonte tem tradução, a letra é traduzida automaticamente. No macOS 15 ou posterior, com o idioma baixado, a tradução integrada da Apple faz isso no seu Mac e a letra não sai dele; caso contrário, as linhas a traduzir são enviadas ao Google Tradutor e depois ao MyMemory. Os idiomas de tradução são baixados no mesmo cartão. Se você configurar seu próprio serviço de tradução com sua chave de API (Microsoft Translator, DeepL ou Niutrans), essas linhas vão primeiro para ele.
 
 - Desativado por padrão
 - Ajustes: Letra › Idioma › Traduzir quando não houver tradução
 - Ajustes: Letra › Idioma › Idiomas de tradução
+- Ajustes: Letra › Idioma › Usar seu próprio serviço de tradução
 
 <a id="feature-romanization"></a>
 
@@ -1032,7 +1033,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 389 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 390 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1049,6 +1050,7 @@ Todos os ajustes da janela Ajustes, por local: 389 no total. Digite um nome no c
 - **Idioma da tradução**
 - **Traduzir quando não houver tradução**: Traduz primeiro neste Mac e, quando não é possível, online
 - **Idiomas de tradução**: Idiomas do sistema usados na tradução no dispositivo
+- **Usar seu próprio serviço de tradução**: Usado primeiro na tradução online
 - **Escrita chinesa**
 - **Idiomas de pronúncia**
 - **Pronúncia do japonês**: Romaji, ou hiragana só nos kanji

@@ -539,6 +539,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
         case listenBrainzLink(ListenBrainzLinkPreview?)
+        /// 设置「使用自己的翻译服务」那几行当作选了这一家、处在这种状态
+        /// (`debug/translation-service?service=microsoft|deepl|niutrans&state=empty|saved|testing|ok|auth|quota|auth_quota|rate|language|unreachable|service`,
+        /// `off=1` = 交还,nil)。带 `endpoint=http://127.0.0.1:<端口>` 时拿一把假密钥对那台假服务器真跑一次「测试」,只认回环地址。
+        /// 不写配置和钥匙串;要「歌词 › 语言」那一页开着才看得见。见 `TranslationServicePreview`。
+        case translationService(TranslationServicePreview?)
         /// ListenBrainz 收听统计当作没有收听 / 刷新失败但留着旧数据 / 一次都没取到 / 被限速(`debug/listenbrainz-stats?state=
         /// empty|stale|failed|ratelimited`,`auto` = 交还并重新取一次,nil)。只改 App 内存,不发请求。见 `ListenBrainzStatsPreview`。
         case listenBrainzStats(ListenBrainzStatsPreview?)
@@ -2052,6 +2057,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else {
                 return nil
             }
+        case ("debug", "/translation-service"):
+            if value("off") == "1" {
+                self = .debug(.translationService(nil))
+                return
+            }
+            guard let service = value("service").flatMap(TranslationService.init(rawValue:)), service != .off else { return nil }
+            let endpoint = value("endpoint")
+            if let endpoint, !TranslationServicePreview.isLoopbackEndpoint(endpoint) { return nil }
+            var state = TranslationServicePreview.State.saved
+            if let raw = value("state") {
+                guard let parsed = TranslationServicePreview.State(rawValue: raw) else { return nil }
+                state = parsed
+            }
+            self = .debug(.translationService(TranslationServicePreview(service: service, state: state, endpoint: endpoint)))
         case ("debug", "/listenbrainz-stats"):
             guard let state = value("state")?.lowercased() else { return nil }
             if state == "auto" {
@@ -3191,6 +3210,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .listenBrainzLink(preview):
                 components.path = "/listenbrainz-link"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]
+            case let .translationService(preview):
+                components.path = "/translation-service"
+                if let preview {
+                    components.queryItems = [URLQueryItem(name: "service", value: preview.service.rawValue),
+                                             URLQueryItem(name: "state", value: preview.state.rawValue)]
+                        + (preview.endpoint.map { [URLQueryItem(name: "endpoint", value: $0)] } ?? [])
+                } else {
+                    components.queryItems = [URLQueryItem(name: "off", value: "1")]
+                }
             case let .listenBrainzStats(preview):
                 components.path = "/listenbrainz-stats"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]

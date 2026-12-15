@@ -57,6 +57,7 @@ extension FeatureSettingsStore {
             ("lyricsWordFormats", lyricsWordFormats),
             ("motionCoverSources", motionCoverSources),
             ("lyricsTranslationLanguage", lyricsTranslationLanguage),
+            ("lyricsTranslationService", lyricsTranslationService),
             ("launchLyrimuseOnPlayers", launchLyrimuseOnPlayers),
             ("lastfmExcludedBundles", lastfmExcludedBundles),
             ("listenBrainzExcludedBundles", listenBrainzExcludedBundles),

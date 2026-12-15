@@ -62,6 +62,12 @@
       ]}
     },
     {
+      "name": "翻译服务的密钥从保险箱取,区域在文件里",
+      "file": {"translate_microsoft_region": "eastasia"},
+      "vault": {"config": {"translate_microsoft_key": "m", "translate_deepl_key": "d:fx", "translate_niutrans_key": "n"}},
+      "want": {"translate_microsoft_region": "eastasia", "translate_microsoft_key": "m", "translate_deepl_key": "d:fx", "translate_niutrans_key": "n"}
+    },
+    {
       "name": "没有渠道列表时不凭空造一份",
       "file": {"listenbrainz_user": "u"},
       "vault": {"channels": {"a": {"url": "https://api.day.app/K"}}},

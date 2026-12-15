@@ -238,11 +238,12 @@ Translations that come with the lyrics appear under each line. NetEase Cloud Mus
 
 ### Translate when none is provided
 
-When no source has a translation, the lyrics are translated by machine. On macOS 15 or later with the language downloaded, Apple Translation does it on your Mac and the lyrics stay there; otherwise the lines to translate are sent to Google Translate, then MyMemory. Translation languages are downloaded from the same card.
+When no source has a translation, the lyrics are translated by machine. On macOS 15 or later with the language downloaded, Apple Translation does it on your Mac and the lyrics stay there; otherwise the lines to translate are sent to Google Translate, then MyMemory. Translation languages are downloaded from the same card. If you set up your own translation service with your API key (Microsoft Translator, DeepL or Niutrans), those lines go to it first.
 
 - Off by default
 - Settings: Lyrics › Language › Translate When None Is Provided
 - Settings: Lyrics › Language › Translation Languages
+- Settings: Lyrics › Language › Use Your Own Translation Service
 
 <a id="feature-romanization"></a>
 
@@ -1032,7 +1033,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 389 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 390 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1049,6 +1050,7 @@ Every setting in the Settings window, by where it lives: 389 in all. Type a name
 - **Translation Language**
 - **Translate When None Is Provided**: Translates on this Mac first, and online when that isn’t possible
 - **Translation Languages**: System languages used for on-device translation
+- **Use Your Own Translation Service**: Tried first for online translation
 - **Chinese Script**
 - **Romanization Languages**
 - **Japanese Romanization Style**: Romaji, or hiragana for kanji only

@@ -238,11 +238,12 @@ Le traduzioni che accompagnano il testo compaiono sotto ogni riga. NetEase Cloud
 
 ### Traduci se manca
 
-Quando nessuna fonte ha una traduzione, il testo viene tradotto automaticamente. Su macOS 15 o versioni successive, con la lingua scaricata, se ne occupa la traduzione integrata di Apple direttamente sul Mac e il testo non esce dal computer; altrimenti le righe da tradurre vengono inviate a Google Traduttore e poi a MyMemory. Le lingue di traduzione si scaricano dalla stessa scheda.
+Quando nessuna fonte ha una traduzione, il testo viene tradotto automaticamente. Su macOS 15 o versioni successive, con la lingua scaricata, se ne occupa la traduzione integrata di Apple direttamente sul Mac e il testo non esce dal computer; altrimenti le righe da tradurre vengono inviate a Google Traduttore e poi a MyMemory. Le lingue di traduzione si scaricano dalla stessa scheda. Se configuri il tuo servizio di traduzione con la tua chiave API (Microsoft Translator, DeepL o Niutrans), quelle righe vengono inviate prima a quel servizio.
 
 - Disattivata di default
 - Impostazioni: Testo › Lingua › Traduci se manca
 - Impostazioni: Testo › Lingua › Lingue per la traduzione
+- Impostazioni: Testo › Lingua › Usa il tuo servizio di traduzione
 
 <a id="feature-romanization"></a>
 
@@ -1032,7 +1033,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 389 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 390 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1049,6 +1050,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 389 in tutto. 
 - **Lingua di traduzione**
 - **Traduci se manca**: Traduce prima su questo Mac, e online quando non è possibile
 - **Lingue per la traduzione**: Lingue di sistema usate per la traduzione sul dispositivo
+- **Usa il tuo servizio di traduzione**: Usato per primo nella traduzione online
 - **Scrittura cinese**
 - **Lingue con pronuncia**
 - **Pronuncia giapponese**: Romaji, o hiragana solo per i kanji

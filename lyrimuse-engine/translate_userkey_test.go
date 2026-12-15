@@ -1,0 +1,454 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+const userKeyTestKey = "test-secret-0123456789"
+
+// useFakeUserKey 把自填密钥那一级指到假服务器上,并选好服务和密钥。
+func useFakeUserKey(t *testing.T, service string, handler http.HandlerFunc) {
+	t.Helper()
+	srv := httptest.NewServer(handler)
+	prevEndpoints, prevAccount, prevFeatures := userKeyTranslateEndpoints, userKeyTranslateAccount, features()
+	u := srv.URL
+	userKeyTranslateEndpoints = userKeyEndpoints{microsoft: u + "/ms", deeplFree: u + "/free", deeplPro: u + "/pro", niutrans: u + "/niu"}
+	setUserKeyAccount(service, userKeyTestKey)
+	f := prevFeatures
+	f.LyricsTranslationService = service
+	setFeatures(f)
+	tripUserKeyCooldown(userKeyAccount{}, "", time.Time{})
+	t.Cleanup(func() {
+		srv.Close()
+		userKeyTranslateEndpoints, userKeyTranslateAccount = prevEndpoints, prevAccount
+		setFeatures(prevFeatures)
+		tripUserKeyCooldown(userKeyAccount{}, "", time.Time{})
+	})
+}
+
+func setUserKeyAccount(service, key string) {
+	userKeyTranslateAccount = func() (userKeyAccount, bool) {
+		return userKeyAccount{service: service, key: key}, key != ""
+	}
+}
+
+// userKeyFake 按各家真实的形状收请求、回译文;translate 给每行的译文。
+func userKeyFake(t *testing.T, service string, translate func(string) string, seen *[][]string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		lines := userKeyRequestLines(t, service, body)
+		if seen != nil {
+			*seen = append(*seen, lines)
+		}
+		var out []any
+		for _, l := range lines {
+			switch service {
+			case userKeyServiceMicrosoft:
+				out = append(out, map[string]any{"translations": []any{map[string]string{"text": translate(l), "to": "zh-Hans"}}})
+			case userKeyServiceDeepL:
+				out = append(out, map[string]string{"detected_source_language": "JA", "text": translate(l)})
+			default:
+				out = append(out, map[string]string{"tgt_text": translate(l), "from": "ja", "to": "zh"})
+			}
+		}
+		var reply any = out
+		switch service {
+		case userKeyServiceDeepL:
+			reply = map[string]any{"translations": out}
+		case userKeyServiceNiutrans:
+			reply = map[string]any{"result_code": "200", "tgt_list": out}
+		}
+		_ = json.NewEncoder(w).Encode(reply)
+	}
+}
+
+func userKeyRequestLines(t *testing.T, service string, body []byte) []string {
+	t.Helper()
+	if service == userKeyServiceMicrosoft {
+		var items []struct{ Text string }
+		if err := json.Unmarshal(body, &items); err != nil {
+			t.Errorf("请求正文解不出来: %v", err)
+		}
+		lines := make([]string, len(items))
+		for i, it := range items {
+			lines[i] = it.Text
+		}
+		return lines
+	}
+	var req struct {
+		Text    []string `json:"text"`
+		SrcText []string `json:"src_text"`
+	}
+	if err := json.Unmarshal(body, &req); err != nil {
+		t.Errorf("请求正文解不出来: %v", err)
+	}
+	return append(req.Text, req.SrcText...)
+}
+
+var userKeyServices = []string{userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans}
+
+func TestUserKeyRequestShape(t *testing.T) {
+	a := func(service, key, region string) userKeyAccount { return userKeyAccount{service, key, region} }
+	for _, tc := range []struct {
+		name    string
+		account userKeyAccount
+		url     string
+		headers map[string]string
+		body    string
+	}{
+		{"Microsoft 全局资源", a("microsoft", "k1", ""), "https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=zh-Hans",
+			map[string]string{"Ocp-Apim-Subscription-Key": "k1", "Ocp-Apim-Subscription-Region": ""}, `[{"Text":"あ"},{"Text":"い"}]`},
+		{"Microsoft 区域资源", a("microsoft", "k1", "eastasia"), "https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to=zh-Hans",
+			map[string]string{"Ocp-Apim-Subscription-Region": "eastasia"}, `[{"Text":"あ"},{"Text":"い"}]`},
+		{"DeepL 免费版", a("deepl", "k2:fx", ""), "https://api-free.deepl.com/v2/translate",
+			map[string]string{"Authorization": "DeepL-Auth-Key k2:fx"}, `{"context":"あ\nい","split_sentences":"0","target_lang":"ZH-HANS","text":["あ","い"]}`},
+		{"DeepL 付费版", a("deepl", "k2", ""), "https://api.deepl.com/v2/translate",
+			map[string]string{"Authorization": "DeepL-Auth-Key k2"}, `{"context":"あ\nい","split_sentences":"0","target_lang":"ZH-HANS","text":["あ","い"]}`},
+		{"小牛", a("niutrans", "k3", ""), "https://api.niutrans.com/NiuTransServer/translationArray",
+			nil, `{"apikey":"k3","from":"auto","src_text":["あ","い"],"to":"zh"}`},
+	} {
+		real := userKeyEndpoints{"https://api.cognitive.microsofttranslator.com/translate", "https://api-free.deepl.com/v2/translate",
+			"https://api.deepl.com/v2/translate", "https://api.niutrans.com/NiuTransServer/translationArray"}
+		req, err := newUserKeyRequest(context.Background(), real.forAccount(tc.account), tc.account, []string{"あ", "い"}, userKeyLangCode(tc.account.service, "zh-CN"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(req.Body)
+		if req.Method != http.MethodPost || req.URL.String() != tc.url || string(body) != tc.body {
+			t.Errorf("%s: %s %s %s", tc.name, req.Method, req.URL, body)
+		}
+		for k, v := range tc.headers {
+			if got := req.Header.Get(k); got != v {
+				t.Errorf("%s: 请求头 %s = %q,应为 %q", tc.name, k, got, v)
+			}
+		}
+		if !guardReadOnlyPOST(req) {
+			t.Errorf("%s: 应归出站闸管", tc.name)
+		}
+	}
+}
+
+func TestUserKeyLangCodes(t *testing.T) {
+	for _, tc := range []struct{ target, ms, deepl, niu string }{
+		{"zh-CN", "zh-Hans", "ZH-HANS", "zh"}, {"zh-TW", "zh-Hant", "ZH-HANT", "cht"},
+		{"en", "en", "EN-US", "en"}, {"pt", "pt", "PT-BR", "pt"}, {"ja", "ja", "JA", "ja"},
+		{"no", "nb", "NB", "no"}, {"nb", "nb", "NB", "no"}, {"fil", "fil", "TL", "fil"},
+	} {
+		got := []string{userKeyLangCode("microsoft", tc.target), userKeyLangCode("deepl", tc.target), userKeyLangCode("niutrans", tc.target)}
+		if got[0] != tc.ms || got[1] != tc.deepl || got[2] != tc.niu {
+			t.Errorf("%s → %v", tc.target, got)
+		}
+	}
+}
+
+// 分块:每家单次不超过它的行数上限,译文仍逐行对齐;译文里的换行压成空格。
+func TestUserKeyTranslateChunksAndAligns(t *testing.T) {
+	lines := make([]string, 120)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("line %d", i)
+	}
+	for _, service := range userKeyServices {
+		var seen [][]string
+		useFakeUserKey(t, service, userKeyFake(t, service, func(s string) string { return "译\n" + s }, &seen))
+		got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, lines, "zh-CN")
+		if err != nil || len(got) != len(lines) {
+			t.Fatalf("%s: len=%d err=%v", service, len(got), err)
+		}
+		for i := range lines {
+			if got[i] != "译 "+lines[i] {
+				t.Fatalf("%s: 第 %d 行 = %q", service, i, got[i])
+			}
+		}
+		maxLines, _ := userKeyLimits(service)
+		if want := (len(lines) + maxLines - 1) / maxLines; len(seen) != want {
+			t.Errorf("%s: 发了 %d 次,应为 %d", service, len(seen), want)
+		}
+	}
+}
+
+// 行数对不上的那一块整块留空;小牛单句出错只空那一句。
+func TestUserKeyMisalignedAndPartialReplies(t *testing.T) {
+	useFakeUserKey(t, userKeyServiceDeepL, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"translations":[{"text":"只有一行"}]}`)
+	})
+	got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a", "b"}, "zh-CN")
+	if err != nil || strings.Join(got, "|") != "|" {
+		t.Errorf("行数对不上应留空: %q %v", got, err)
+	}
+	useFakeUserKey(t, userKeyServiceNiutrans, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"result_code":"500","tgt_list":[{"tgt_text":"甲"},{"error_code":"13003","error_msg":"x"}]}`)
+	})
+	got, err = userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a", "b"}, "zh-CN")
+	if err != nil || strings.Join(got, "|") != "甲|" {
+		t.Errorf("单句出错只空那一句: %q %v", got, err)
+	}
+}
+
+// 服务层失败:归类、冷却多久、冷却期间不再请求、换了密钥立刻解除;错误文本和日志里没有密钥。
+func TestUserKeyFailuresClassifyAndCoolDown(t *testing.T) {
+	var logs bytes.Buffer
+	for _, tc := range []struct {
+		service, name string
+		status        int
+		header, body  string
+		kind          string
+		cooldown      time.Duration
+	}{
+		{"microsoft", "密钥错", 401, "", `{"error":{"code":401001,"message":"` + userKeyTestKey + `"}}`, userKeyFailAuth, userKeyRejectCooldown},
+		{"microsoft", "免费额度用完", 403, "", `{"error":{"code":403001,"message":"x"}}`, userKeyFailQuota, userKeyRejectCooldown},
+		{"microsoft", "目标语言不认", 400, "", `{"error":{"code":400036,"message":"x"}}`, userKeyFailLanguage, userKeyRejectCooldown},
+		{"microsoft", "限流带 Retry-After", 429, "20", `{"error":{"code":429001,"message":"x"}}`, userKeyFailRate, 20 * time.Second},
+		{"microsoft", "5xx", 503, "", "", userKeyFailService, userKeyCooldown},
+		{"deepl", "密钥错", 403, "", `{"message":"Forbidden"}`, userKeyFailAuth, userKeyRejectCooldown},
+		{"deepl", "额度用完", 456, "", "", userKeyFailQuota, userKeyRejectCooldown},
+		{"deepl", "限流", 429, "", "", userKeyFailRate, userKeyRateCooldown},
+		{"deepl", "限流的另一种写法", 529, "", "", userKeyFailRate, userKeyRateCooldown},
+		{"deepl", "5xx", 500, "", "", userKeyFailService, userKeyCooldown},
+		{"deepl", "跳转不跟", 307, "", "", userKeyFailService, userKeyCooldown},
+		{"deepl", "返回形状不对", 200, "", "<html>" + userKeyTestKey, userKeyFailService, userKeyCooldown},
+		{"niutrans", "密钥错或额度不足", 200, "", `{"error_code":"13001","error_msg":"x","apikey":"` + userKeyTestKey + `"}`, userKeyFailAuthOrQuota, userKeyRejectCooldown},
+		{"niutrans", "太频繁", 200, "", `{"error_code":"10001","apikey":"` + userKeyTestKey + `"}`, userKeyFailRate, userKeyRateCooldown},
+		{"niutrans", "语言不支持", 200, "", `{"error_code":"13007"}`, userKeyFailLanguage, userKeyRejectCooldown},
+		{"niutrans", "错误码里塞了别的", 200, "", `{"error_code":"` + userKeyTestKey + `"}`, userKeyFailService, userKeyCooldown},
+	} {
+		var calls atomic.Int32
+		useFakeUserKey(t, tc.service, func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			if tc.header != "" {
+				w.Header().Set("Retry-After", tc.header)
+			}
+			if tc.status == 307 {
+				w.Header().Set("Location", "/elsewhere")
+			}
+			w.WriteHeader(tc.status)
+			_, _ = io.WriteString(w, tc.body)
+		})
+		name := tc.service + " " + tc.name
+		_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a"}, "zh-CN")
+		var failure *userKeyError
+		if !errors.As(err, &failure) || failure.kind != tc.kind || failure.cooldown() != tc.cooldown {
+			t.Errorf("%s: err=%v", name, err)
+			continue
+		}
+		fmt.Fprintln(&logs, err)
+		if _, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a"}, "zh-CN"); !errors.Is(err, errUserKeyCooling) || calls.Load() != 1 {
+			t.Errorf("%s: 冷却期间不该再请求: err=%v calls=%d", name, err, calls.Load())
+		}
+		setUserKeyAccount(tc.service, userKeyTestKey+"-new")
+		if _, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a"}, "zh-CN"); errors.Is(err, errUserKeyCooling) || calls.Load() != 2 {
+			t.Errorf("%s: 换了密钥应当场再试: err=%v calls=%d", name, err, calls.Load())
+		}
+	}
+	if strings.Contains(logs.String(), userKeyTestKey) {
+		t.Errorf("错误文本里带着密钥:\n%s", logs.String())
+	}
+}
+
+func TestUserKeyUnreachableAndCanceled(t *testing.T) {
+	useFakeUserKey(t, userKeyServiceMicrosoft, func(http.ResponseWriter, *http.Request) {})
+	userKeyTranslateEndpoints.microsoft = "http://127.0.0.1:1/translate"
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := userKeyTranslateLines(canceled, http.DefaultClient, []string{"a"}, "zh-CN"); err == nil || userKeyCooling(userKeyAccount{service: "microsoft", key: userKeyTestKey}, "zh-CN", time.Now()) {
+		t.Errorf("上层取消不算服务的问题,不冷却: %v", err)
+	}
+	_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a"}, "zh-CN")
+	var failure *userKeyError
+	if !errors.As(err, &failure) || failure.kind != userKeyFailUnreachable {
+		t.Errorf("连不上: %v", err)
+	}
+}
+
+// 中途失败:前面翻好的那一块照样交回。
+func TestUserKeyKeepsFinishedChunksOnFailure(t *testing.T) {
+	lines := make([]string, 60)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("line %d", i)
+	}
+	ok := userKeyFake(t, userKeyServiceDeepL, func(s string) string { return "译" + s }, nil)
+	var calls atomic.Int32
+	useFakeUserKey(t, userKeyServiceDeepL, func(w http.ResponseWriter, r *http.Request) {
+		if calls.Add(1) > 1 {
+			w.WriteHeader(456)
+			return
+		}
+		ok(w, r)
+	})
+	got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, lines, "zh-CN")
+	if err == nil || len(got) != 60 || got[49] != "译line 49" || got[50] != "" {
+		t.Errorf("err=%v len=%d", err, len(got))
+	}
+}
+
+const userKeyTestLRC = "[00:01.00]きみのことがすき\n[00:02.00]あいたいよ\n[00:03.00]よるがあける\n"
+
+// 链顺序:自填密钥翻够了,Google 和 MyMemory 都不问。
+func TestChainUserKeyComesBeforeGoogle(t *testing.T) {
+	for _, service := range userKeyServices {
+		var google atomic.Int32
+		useFakeGoogle(t, func(http.ResponseWriter, *http.Request) { google.Add(1) })
+		useFakeUserKey(t, service, userKeyFake(t, service, func(s string) string { return fakeTranslated("钥:", s) }, nil))
+		res, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, "http://127.0.0.1:1", userKeyTestLRC, "zh-CN", "", "")
+		if err != nil || strings.Count(res.lrc, "钥:") != 3 || google.Load() != 0 || res.engines != service+"=3" {
+			t.Errorf("%s: err=%v google=%d engines=%q\n%s", service, err, google.Load(), res.engines, res.lrc)
+		}
+	}
+}
+
+// 没选服务或没填密钥:这一级不走,Google 照旧接手。
+func TestChainUserKeyOffGoesStraightToGoogle(t *testing.T) {
+	var calls atomic.Int32
+	useFakeUserKey(t, userKeyServiceDeepL, func(http.ResponseWriter, *http.Request) { calls.Add(1) })
+	setUserKeyAccount(userKeyServiceOff, "")
+	useFakeGoogle(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, googleReply(t, []string{"谷一", "谷二", "谷三"}))
+	})
+	res, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, "http://127.0.0.1:1", userKeyTestLRC, "zh-CN", "", "")
+	if err != nil || calls.Load() != 0 || res.engines != "google=3" {
+		t.Errorf("err=%v calls=%d engines=%q", err, calls.Load(), res.engines)
+	}
+}
+
+// 密钥被拒:Google 接手,译文照出;Google、MyMemory 也没翻出来时报「服务不可用」,不算这首歌一次尝试。
+func TestChainUserKeyRejectedFallsBackWithoutBurningRetries(t *testing.T) {
+	reject := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusForbidden) }
+	useFakeUserKey(t, userKeyServiceDeepL, reject)
+	reply := []string{"谷一", "谷二", "谷三"}
+	useFakeGoogle(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, googleReply(t, reply)) })
+	mymemory := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"responseStatus": 200, "responseData": map[string]string{"translatedText": r.URL.Query().Get("q")}})
+	}))
+	defer mymemory.Close()
+	run := func() (translationResult, error) {
+		return machineTranslateLRCWithBase(context.Background(), http.DefaultClient, mymemory.URL, userKeyTestLRC, "zh-CN", "", "")
+	}
+	if res, err := run(); err != nil || res.engines != "google=3" {
+		t.Errorf("Google 应接手: err=%v engines=%q", err, res.engines)
+	}
+	reply = []string{"きみのことがすき", "あいたいよ", "よるがあける"}
+	for _, when := range []string{"冷却中", "刚被拒"} {
+		if res, err := run(); !errors.Is(err, errTranslateServiceDown) || res.lrc != "" {
+			t.Errorf("%s: 应报服务不可用: %v %+v", when, err, res)
+		}
+		tripUserKeyCooldown(userKeyAccount{}, "", time.Time{})
+	}
+	// 没有自填密钥时同样的结果按「翻不出来」算,跟以前一样。
+	setUserKeyAccount(userKeyServiceOff, "")
+	if res, err := run(); err != nil || res.lrc != "" {
+		t.Errorf("没选服务: %v %+v", err, res)
+	}
+}
+
+// 机翻在半路关掉:还没发的请求不发。
+func TestChainUserKeyStopsWhenMachineTranslationTurnedOff(t *testing.T) {
+	var calls atomic.Int32
+	useFakeUserKey(t, userKeyServiceMicrosoft, func(http.ResponseWriter, *http.Request) { calls.Add(1) })
+	f := features()
+	f.LyricsMachineTranslation = false
+	setFeatures(f)
+	_, err := machineTranslateLRCWithBase(withTranslationSwitch(context.Background()), http.DefaultClient, "http://127.0.0.1:1", userKeyTestLRC, "zh-CN", "", "")
+	if !errors.Is(err, errMachineTranslationOff) || calls.Load() != 0 {
+		t.Errorf("err=%v calls=%d", err, calls.Load())
+	}
+}
+
+func TestConfigUserKeyAccount(t *testing.T) {
+	c := configFromBytes([]byte(`{"translate_microsoft_key":" ms-key-000 ","translate_microsoft_region":"eastasia ","translate_deepl_key":"dl-key-000:fx"}`))
+	if a, ok := c.userKeyAccount("microsoft"); !ok || a != (userKeyAccount{"microsoft", "ms-key-000", "eastasia"}) {
+		t.Errorf("microsoft: %+v %v", a, ok)
+	}
+	if a, ok := c.userKeyAccount("deepl"); !ok || a.key != "dl-key-000:fx" || a.region != "" {
+		t.Errorf("deepl: %+v %v", a, ok)
+	}
+	for _, s := range []string{"niutrans", "off", ""} {
+		if _, ok := c.userKeyAccount(s); ok {
+			t.Errorf("%q 没有密钥,不该走", s)
+		}
+	}
+	for in, want := range map[string]string{"DeepL ": "deepl", "microsoft": "microsoft", "niutrans": "niutrans", "": "off", "baidu": "off"} {
+		if got := resolveTranslationService(in); got != want {
+			t.Errorf("resolveTranslationService(%q) = %q", in, got)
+		}
+	}
+	if got := scrubSecrets("boom ms-key-000 dl-key-000:fx"); strings.Contains(got, "key-000") {
+		t.Errorf("日志脱敏没认出密钥: %s", got)
+	}
+}
+
+// 状态文件:只在密钥被拒、额度用完时写,翻成一次就删;形状跟 App 读的样例一致。
+func TestUserKeyStatusFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "translate-status.json")
+	setUserKeyStatusPath(path)
+	t.Cleanup(func() { setUserKeyStatusPath("") })
+	exists := func() bool { _, err := os.Stat(path); return err == nil }
+
+	noteUserKeyFailure(&userKeyError{service: "deepl", kind: userKeyFailService})
+	if exists() {
+		t.Error("5xx 不写状态文件")
+	}
+	noteUserKeyFailure(&userKeyError{service: "deepl", kind: userKeyFailQuota})
+	var got, sample userKeyStatusFile
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, &got) != nil {
+		t.Fatalf("额度用完应写状态文件: %v", err)
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "shared", "testdata", "translate-status", "quota.json"))
+	if err != nil || json.Unmarshal(raw, &sample) != nil {
+		t.Fatalf("样例: %v", err)
+	}
+	if got.Since = sample.Since; got != sample {
+		t.Errorf("跟样例不一致: %+v %+v", got, sample)
+	}
+	noteUserKeyWorked()
+	if exists() {
+		t.Error("翻成一次应删掉")
+	}
+	noteUserKeyFailure(&userKeyError{service: "deepl", kind: userKeyFailAuth})
+	applyConfigChange(&config{TranslateDeepLKey: "old"}, &config{TranslateDeepLKey: "new"})
+	if exists() {
+		t.Error("换了密钥应删掉")
+	}
+}
+
+func TestTestTranslationService(t *testing.T) {
+	ctx := context.Background()
+	for _, service := range userKeyServices {
+		srv := httptest.NewServer(userKeyFake(t, service, func(s string) string { return "译" + s }, nil))
+		got := testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: service, Key: userKeyTestKey, Target: "zh", Endpoint: srv.URL})
+		if !got.OK || strings.Join(got.Lines, "") != "译Good morning" {
+			t.Errorf("%s: %+v", service, got)
+		}
+		srv.Close()
+		got = testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: service, Key: userKeyTestKey, Target: "zh", Endpoint: srv.URL})
+		if got.OK || got.Kind != userKeyFailUnreachable {
+			t.Errorf("%s 连不上: %+v", service, got)
+		}
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) }))
+	defer srv.Close()
+	if got := testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: "microsoft", Key: userKeyTestKey, Target: "zh", Endpoint: srv.URL}); got.Kind != userKeyFailAuth || got.Code != "401" {
+		t.Errorf("密钥错: %+v", got)
+	}
+	// 地址不是回环的一律不发,免得密钥被带到别处。
+	for _, endpoint := range []string{"https://example.com/translate", "http://127.0.0.1.example.com/"} {
+		if got := testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: "deepl", Key: userKeyTestKey, Target: "zh", Endpoint: endpoint}); got.OK || got.Code != "endpoint must be loopback" {
+			t.Errorf("%s: %+v", endpoint, got)
+		}
+	}
+	if got := testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: "deepl", Key: "  ", Target: "zh"}); got.Kind != userKeyFailAuth {
+		t.Errorf("没填密钥: %+v", got)
+	}
+}

@@ -172,6 +172,9 @@
 "3. 无需勾选「允许来自局域网的访问」" = "3. Lascia deselezionato “Allow access from LAN”";
 "30 天日均 %@" = "Media 30 giorni %@";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL ha rifiutato la richiesta (forse la tua rete o la tua regione è bloccata). Non significa che il brano sia senza testo";
+"API Key 或区域有误" = "La API Key o l’area non è corretta";
+"API Key 无效" = "La API Key non è valida";
+"API Key 无效或额度已用完" = "La API Key non è valida o la quota è esaurita";
 "Amazon Music 专辑页" = "Pagina album su Amazon Music";
 "Amazon Music 曲目 ID 一致" = "Stesso ID traccia Amazon Music";
 "Amazon Music 歌手页" = "Pagina artista su Amazon Music";
@@ -648,6 +651,7 @@
 "使用求助" = "Ottieni aiuto";
 "使用相机扫描二维码" = "Scansiona il codice QR con una fotocamera";
 "使用自己的 API Key" = "Usa la tua API Key";
+"使用自己的翻译服务" = "Usa il tuo servizio di traduzione";
 "例如 https://yourdomain.com/api/state" = "es. https://tuodominio.com/api/state";
 "俄语" = "Russo";
 "保加利亚国家体系（联合国推荐），如 Здравей → Zdravey" = "Sistema nazionale bulgaro (raccomandato dall’ONU), ad es. Здравей → Zdravey";
@@ -903,6 +907,7 @@
 "匹配算法" = "Algoritmo di associazione";
 "匹配算法为「顺序优先」，或得分更高的候选版本、时长与这首歌曲不符" = "L’algoritmo di associazione è impostato su “Ordine di priorità”, oppure i risultati con punteggio più alto non corrispondono alla versione o alla durata di questo brano";
 "匹配结果" = "Corrispondenza";
+"区域" = "Area";
 "单日最高" = "Giorno record";
 "单曲循环" = "Ripeti uno";
 "单曲收听达到 100、1,000… 次，或累计收听达到 1,000、5,000… 次时，灵动岛展开庆祝。需连接 Last.fm 或 ListenBrainz" = "Quando un brano raggiunge 100, 1.000… ascolti, o il tuo totale 1.000, 5.000…, il notch si apre per festeggiare. Richiede Last.fm o ListenBrainz";
@@ -1222,6 +1227,7 @@
 "实验性功能，脚本接口可能在后续版本中变更" = "Funzione sperimentale: l’API degli script può cambiare";
 "宽度" = "Larghezza";
 "宽度模式" = "Modalità larghezza";
+"密钥属于全局资源时可留空" = "Facoltativa se la chiave è di una risorsa globale";
 "密钥或地址有误" = "Chiave o URL errati";
 "对唱" = "Duetti";
 "对应多首歌曲，请选择 %@" = "Corrisponde a più brani, scegline uno %@";
@@ -1298,6 +1304,7 @@
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启" = "Sostituisce tutte le impostazioni attuali, inclusi gli account connessi e la destinazione dei dati di riproduzione, e ripristina i %@ file di testo dal backup (i file con lo stesso nome vengono sovrascritti). Poi Lyrimuse si riavvia subito";
 "将覆盖当前全部设置，包括已连接的账号与播放记录的发送地址，并恢复备份中的 %@ 个歌词文件（同名文件将被覆盖）。完成后 Lyrimuse 将立即重启#one" = "Sostituisce tutte le impostazioni attuali, inclusi gli account connessi e la destinazione dei dati di riproduzione, e ripristina %@ file di testo dal backup (un file con lo stesso nome viene sovrascritto). Poi Lyrimuse si riavvia subito";
 "小" = "Piccola";
+"小牛翻译" = "Niutrans";
 "少" = "Meno";
 "少 %@ 句" = "%@ righe in meno";
 "少 %@ 句#one" = "%@ riga in meno";
@@ -2228,6 +2235,7 @@
 "服务拒绝了脚本的凭据" = "Il servizio ha rifiutato le credenziali dello script";
 "服务拒绝了脚本的凭据，请检查令牌或账号" = "Il servizio ha rifiutato le credenziali dello script: controlla il token o l’account";
 "服务无法启动：%@" = "Impossibile avviare il servizio: %@";
+"服务暂时不可用" = "Il servizio è temporaneamente non disponibile";
 "服务未返回任何结果" = "Il servizio non ha restituito alcun risultato";
 "服务的响应格式不符合脚本预期" = "La risposta del servizio non ha il formato previsto dallo script";
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Le app non elencate qui vengono suggerite quando rilevate. Non hanno un supporto specifico, quindi la compatibilità non è garantita e alcune funzioni potrebbero non essere disponibili";
@@ -2244,6 +2252,7 @@
 "未在运行，无法获取当前状态" = "Non in esecuzione: stato non disponibile";
 "未在这台 Mac 上找到默认列出的浏览器（Safari、Chrome、Edge）。其他浏览器可通过下方的「从应用程序中选择…」添加" = "Nessuno dei browser elencati di default (Safari, Chrome, Edge) è stato trovato su questo Mac. Per un altro browser, usa “Scegli da Applicazioni…” qui sotto";
 "未填写时不使用代理" = "Nessun proxy finché non inserisci un server";
+"未填写时不使用此服务" = "Non viene usato finché non inserisci una chiave";
 "未填写服务地址（可选）" = "URL del server non ancora impostato (facoltativo)";
 "未填写访问令牌（可选）" = "Token di accesso non ancora impostato (facoltativo)";
 "未完成" = "Da fare";
@@ -2624,6 +2633,7 @@
 "此广告暂不可跳过" = "Questa pubblicità non si può ancora saltare";
 "此文件不是 Lyrimuse 歌词来源脚本" = "Non è uno script di fonte dei testi per Lyrimuse";
 "此时段暂无记录" = "Nessun ascolto in questo periodo";
+"此服务不支持当前译文语言" = "Questo servizio non supporta la lingua di traduzione attuale";
 "此期间暂无收听记录" = "Nessun ascolto in questo periodo";
 "此期间的歌曲排行中无该歌手的歌曲" = "Nessun brano di questo artista nella classifica brani di questo periodo";
 "此次更新申请了更多权限" = "Questo aggiornamento chiede più permessi";
@@ -3023,6 +3033,7 @@
 "耳朵里对齐" = "Allineamento ai lati";
 "联动" = "Avvio e uscita";
 "联网搜索候选歌词" = "Cerca testi online";
+"联网翻译时优先使用" = "Usato per primo nella traduzione online";
 "联网逐首搜索，可随时停止" = "Cerca online un brano alla volta; puoi interrompere in qualsiasi momento";
 "背景" = "Sfondo";
 "背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Reimposta Sfondo, Font, Colore, Layout, Profondità e Illustrazione animata. La vista Mini resta invariata";
@@ -3121,6 +3132,7 @@
 "节拍器" = "Metronomo";
 "若机器人安全设置选择了「自定义关键词」，请添加关键词「%@」；若选择了「加签」，请将密钥填入「加签密钥」" = "Se il bot usa “Parole chiave personalizzate”, aggiungi la parola chiave “%@”. Se usa “Firma”, inserisci la chiave in “Chiave di firma”";
 "获取" = "Fonti";
+"获取 API Key" = "Ottieni una API Key";
 "获取 Lyrimuse" = "Ottieni Lyrimuse";
 "获取 Token →" = "Ottieni un token →";
 "获取正在播放" = "Ottieni brano in riproduzione";
@@ -3202,6 +3214,7 @@
 "译文大小" = "Corpo traduzione";
 "译文字体" = "Font traduzione";
 "译文接在原文后面，排成一行，「字号」照常生效" = "La traduzione segue l’originale sulla stessa riga e “Corpo” si applica comunque";
+"译文由 %@ 提供" = "Traduzioni di %@";
 "译文粗细" = "Spessore traduzione";
 "译文语言" = "Lingua di traduzione";
 "译文间距" = "Traduzione";
@@ -3278,6 +3291,7 @@
 "请求权限" = "Richiedi accesso";
 "请求系统授权" = "Richiedi accesso";
 "请求详情" = "Dettaglio richieste";
+"请求过于频繁，请稍后重试" = "Troppe richieste. Riprova più tardi";
 "请求过多，稍后将自动重试" = "Troppe richieste, nuovo tentativo più tardi";
 "请求频率" = "frequenza delle richieste";
 "请确认你有权使用此脚本及其访问的服务" = "Assicurati di avere il diritto di usare questo script e i servizi a cui accede";
@@ -3452,6 +3466,7 @@
 "连接失败或超时，未收到任何响应" = "Connessione non riuscita o scaduta, nessuna risposta";
 "连接失败或超时：%@" = "Connessione non riuscita o scaduta: %@";
 "连接已断开，正在重连…" = "Disconnesso. Riconnessione…";
+"连接正常" = "Connessione riuscita";
 "连接账号" = "Connetti";
 "连接账号…" = "Connetti account…";
 "连续收听 %d 次，点按展开每一次" = "Ascoltato %d volte di fila: fai clic per vederle tutte";
@@ -3684,6 +3699,7 @@
 "预设" = "Preset";
 "预设名称" = "Nome preset";
 "颜色" = "Colore";
+"额度已用完" = "La quota è esaurita";
 "风格" = "Stile";
 "飞书" = "Feishu";
 "飞书群自定义机器人：报告将发送到群聊" = "Bot personalizzato in un gruppo Feishu (Lark). I report vengono pubblicati nella chat del gruppo";
