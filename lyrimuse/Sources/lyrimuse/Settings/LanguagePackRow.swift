@@ -30,8 +30,8 @@ final class LanguagePackStatusStore: ObservableObject {
     @Published private(set) var hasLoaded = false
 
     private var inFlight: Task<Void, Never>?
-    /// 这个进程里上一次发布的已装数,LanguagePackRecheck 判这一轮可不可疑用。
-    private var lastPublishedInstalled: Int?
+    /// 这个进程里上一次发布的是哪个目标语言、已装几个,LanguagePackRecheck 判这一轮可不可疑用。
+    private var lastPublished: (target: String, installed: Int)?
 
     /// 歌词里最常撞见的几种排前面,其余按本地化名称排。系统给的顺序本身没有可读性。
     private static let preferred = ["en", "ja", "ko", "zh-Hans", "zh-Hant"]
@@ -58,9 +58,16 @@ final class LanguagePackStatusStore: ObservableObject {
     func refresh(target: Locale.Language) {
         // 同一时刻只跑一次:视图出现和目标语言变化可能几乎同时触发,重复问一遍纯属浪费。
         inFlight?.cancel()
+        let targetCode = Self.canonical(target)
+        // 换了目标语言:上一个目标的那张表整张作废,先收掉、显示「检查中…」。留着的话新表读出来之前(有复查时 5 秒以上)
+        // 网格还是旧目标的,点到新目标语言自己那一格会请求一个不支持的语言对、一直转圈。
+        if let last = lastPublished, last.target != (targetCode ?? "") {
+            codes = []
+            statuses = [:]
+            hasLoaded = false
+        }
         inFlight = Task { [weak self] in
-            let availability = LanguageAvailability()
-            let targetCode = Self.canonical(target)
+            let availability = Self.availability()
             var seen = Set<String>()
             var list: [String] = []
             // 清单由系统给,不再硬编码。硬编码那一版漏掉了**中文本身** —— 目标语言换成英语
@@ -91,13 +98,17 @@ final class LanguagePackStatusStore: ObservableObject {
             // 以第二遍为准(真被系统清掉的话第二遍照样少,照实显示)。见 LanguagePackRecheck。
             var next = first
             let firstInstalled = first.values.filter { $0 == .installed }.count
+            let last = self?.lastPublished
             let plan = LanguagePackRecheck.plan(
-                listed: list.count, installed: firstInstalled, lastPublishedInstalled: self?.lastPublishedInstalled)
+                listed: list.count, installed: firstInstalled, lastPublishedInstalled: last?.installed,
+                sameTarget: last?.target == targetCode)
+            if plan != .publish {
+                logger.notice("language packs: installed=\(firstInstalled, privacy: .public) last=\(last.map { "\($0.target):\($0.installed)" } ?? "-", privacy: .public), re-verifying in \(LanguagePackRecheck.delaySeconds, privacy: .public)s (translationd cold-start suspected)")
+            }
             if plan == .publishThenRecheck {
                 self?.publish(list, first, target: target)
             }
             if plan != .publish {
-                logger.notice("language packs: installed=\(firstInstalled, privacy: .public) last=\(self?.lastPublishedInstalled.map { String($0) } ?? "-", privacy: .public), re-verifying in \(LanguagePackRecheck.delaySeconds, privacy: .public)s (translationd cold-start suspected)")
                 try? await Task.sleep(nanoseconds: LanguagePackRecheck.delaySeconds * 1_000_000_000)
                 if Task.isCancelled { return }
                 guard let second = await Self.readStatuses(list, target: target) else { return }
@@ -119,28 +130,20 @@ final class LanguagePackStatusStore: ObservableObject {
         return out
     }
 
-    /// 这一对语言端上能不能翻,跟 lyrics-translate 翻译时的选法一致:默认那一档或低延迟那一档(系统设置「翻译语言」
-    /// 里下载的那一档,macOS 26.4 起)装好、session 也就绪才算已装。`LanguageAvailability` 报已装、session 却没就绪的
-    /// 按没装算(isReady,macOS 26 起),不然读数比系统设置里真下载了的多(10 章决策 86)。
+    /// 列语言、读状态都只看低延迟那一档(macOS 26.4 起):系统设置「翻译语言」里列的就是这一档,下载入口(requestDownload)
+    /// 也下它。别用不带参数的 `LanguageAvailability()`:用 26.4 及以上 SDK 编出来的二进制默认是高保真那一档,开着 Apple 智能
+    /// 的机器上它不用下载、每一对都报已装,读数跟系统设置对不上(10 章决策 86、88)。
+    private static func availability() -> LanguageAvailability {
+        if #available(macOS 26.4, *) { return LanguageAvailability(preferredStrategy: .lowLatency) }
+        return LanguageAvailability()
+    }
+
+    /// 这一对语言的语言包装没装(`availability()` 那一档)。`TranslationSession` 的 `isReady` 内部就是同一个 status 跟
+    /// .installed 比,不用拿它复核。
     private static func status(from source: Locale.Language, to target: Locale.Language) async
         -> LanguageAvailability.Status
     {
-        let status = await LanguageAvailability().status(from: source, to: target)
-        guard #available(macOS 26.0, *) else { return status }
-        if status == .installed, await TranslationSession(installedSource: source, target: target).isReady {
-            return .installed
-        }
-        var supported = status != .unsupported
-        if #available(macOS 26.4, *) {
-            let low = await LanguageAvailability(preferredStrategy: .lowLatency).status(from: source, to: target)
-            if low == .installed,
-                await TranslationSession(installedSource: source, target: target, preferredStrategy: .lowLatency).isReady
-            {
-                return .installed
-            }
-            supported = supported || low != .unsupported
-        }
-        return supported ? .supported : .unsupported
+        await availability().status(from: source, to: target)
     }
 
     private func publish(_ listed: [String], _ statuses: [String: LanguageAvailability.Status], target: Locale.Language) {
@@ -163,7 +166,7 @@ final class LanguagePackStatusStore: ObservableObject {
         codes = list
         self.statuses = next
         hasLoaded = true
-        lastPublishedInstalled = installed.count
+        lastPublished = (Self.canonical(target) ?? "", installed.count)
     }
 }
 
@@ -366,7 +369,7 @@ struct LanguagePackSection: View {
     private func requestDownload(_ code: String) {
         downloading = code
         let source = Locale.Language(identifier: code)
-        // macOS 26.4 起下低延迟那一档:系统设置「翻译语言」里列的就是它,读数(LanguagePackStatusStore.status)也认它。
+        // macOS 26.4 起下低延迟那一档:系统设置「翻译语言」里列的就是它,读数(LanguagePackStatusStore.status)只认它。
         if #available(macOS 26.4, *) {
             pending = TranslationSession.Configuration(source: source, target: target, preferredStrategy: .lowLatency)
         } else {

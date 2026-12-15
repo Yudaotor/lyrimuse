@@ -1724,6 +1724,47 @@ func runSyncEngineTests() {
         expectEqual(mergedLines.dropFirst().first?.translation, "我充满放克狂热",
                     "内容匹配: 独立的逐字行照常按单句键命中,不受拼接键影响")
 
+        // 同一句原文出现几次、每次配的译文不一样:每次挂自己那一次的,不挂最后一次的。逐字行起点比整行早一点也照样分得开。
+        let engineRepeat = LyricsSyncEngine()
+        engineRepeat.load(lyrics: "[00:10.00]I miss you so\n[00:20.00]Other\n[00:30.00]I miss you so",
+                          lyricsTr: "[00:10.00]译文一\n[00:20.00]别的\n[00:30.00]译文二",
+                          lyricsRoma: "", lyricsYRC: "")
+        expectEqual(engineRepeat.allLines(idPrefix: "t").map(\.line.translation), ["译文一", "别的", "译文二"],
+                    "内容匹配: 重复的原文句各挂自己那一次的译文(08 章决策 76)")
+        let engineRepeatWords = LyricsSyncEngine()
+        engineRepeatWords.load(lyrics: "[00:10.00]I miss you so\n[00:20.00]Other\n[00:30.00]I miss you so",
+                               lyricsTr: "[00:10.00]译文一\n[00:20.00]别的\n[00:30.00]译文二",
+                               lyricsRoma: "",
+                               lyricsYRC: "[8800,1000](8800,1000,0)I miss you so\n[19000,1000](19000,1000,0)Other\n" +
+                                   "[28800,1000](28800,1000,0)I miss you so")
+        expectEqual(engineRepeatWords.allLines(idPrefix: "t").map(\.line.translation), ["译文一", "别的", "译文二"],
+                    "内容匹配: 逐字行起点漂开超过容差时,重复句仍按离得最近的那次挂译文")
+        let engineRepeatRoma = LyricsSyncEngine()
+        engineRepeatRoma.load(lyrics: "[00:10.00]あい\n[00:20.00]こい\n[00:30.00]あい",
+                              lyricsTr: "", lyricsRoma: "[00:10.00]ai one\n[00:20.00]koi\n[00:30.00]ai two",
+                              lyricsYRC: "")
+        expectEqual(engineRepeatRoma.allLines(idPrefix: "t").map(\.line.romanization), ["ai one", "koi", "ai two"],
+                    "内容匹配: 重复句的读音同样各挂自己那一次的")
+
+        // 同一时间戳几行整行、几条译文:显示时并成一行,挂这一时刻的全部译文、按先后、不重复。
+        let engineSameStart = LyricsSyncEngine()
+        engineSameStart.load(lyrics: "[00:10.00]Hello my friend\n[00:10.00]Goodbye my love\n[00:14.00]Next",
+                             lyricsTr: "[00:10.00]你好朋友\n[00:10.00]再见爱人\n[00:14.00]下一句",
+                             lyricsRoma: "", lyricsYRC: "")
+        expectEqual(engineSameStart.allLines(idPrefix: "t").map(\.line.translation), ["你好朋友 再见爱人", "下一句"],
+                    "内容匹配: 同一时刻的两行并成一行时带上两条译文,不是最后一条重复两遍(08 章决策 76)")
+        let engineSameStart3 = LyricsSyncEngine()
+        engineSameStart3.load(lyrics: "[00:10.00]Aa\n[00:10.00]Bb\n[00:10.00]Cc\n[00:14.00]Next",
+                              lyricsTr: "[00:10.00]甲\n[00:10.00]乙\n[00:10.00]丙\n[00:14.00]下一句",
+                              lyricsRoma: "", lyricsYRC: "")
+        expectEqual(engineSameStart3.allLines(idPrefix: "t").first?.line.translation, "甲 乙 丙",
+                    "内容匹配: 同一时刻三行并成一行,三条译文都在")
+        expectEqual(LyricsSyncEngine.pairedSecondary(
+            lines: [LyricLine(timeMs: 10, text: "a"), LyricLine(timeMs: 10, text: "b"), LyricLine(timeMs: 20, text: "c")],
+            secondary: [LyricLine(timeMs: 10, text: "一"), LyricLine(timeMs: 20, text: "三"), LyricLine(timeMs: 20, text: "三")]),
+                    ["一", "一", "三"],
+                    "内容匹配: 同一时刻条数对不上时这一时刻的副行拼成一条给每一行,相邻重复的只留一份")
+
         // ③.6c 内容匹配还要对"标点差异"免疫(现象是 Prince《Cream (Without Rap
         // Monologue)》里带括号和声的句子全都没有译文)。真实缓存坐实:网易云整行 LRC 写
         // "U're so fine (U're so fine)"(ASCII 括号),YRC 逐字数据同一句写 "U're so fine （U're so

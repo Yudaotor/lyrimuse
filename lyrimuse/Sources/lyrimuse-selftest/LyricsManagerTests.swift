@@ -369,6 +369,30 @@ func runLyricsManagerTests() {
         let pairTr = LyricsEditableLines(body: "[00:01.00]A\n[00:05.40]C\n[00:10.60]D\n[00:30.00]X")
         expectEqual(pairTr.pairing(to: pairMain), [0: 0, 2: 1, 3: 2],
                     "逐句编辑: 译文差几百毫秒也挂得上,不重复挂,对不上的不挂")
+        // 正文改了时间戳,挂在它下面的译文 / 读音跟着挪(11 章决策 197)。
+        let stampMain = LyricsEditableLines(body: "[00:10.00]one\n[00:12.00]two\n[00:14.00]three\n[00:16.00]four")
+        let stampTr = LyricsEditableLines(body: "[00:10.00]A\n[00:12.00]B\n[00:14.00]C\n[00:16.00]D")
+        let movedOne = stampMain.replacing(1, stamps: "[00:12.90]")
+        let followedOne = stampTr.restamped(from: stampMain, to: movedOne)
+        expectEqual(followedOne.joined, "[00:10.00]A\n[00:12.90]B\n[00:14.00]C\n[00:16.00]D",
+                    "逐句编辑: 一句改了时间戳,它的译文跟着换成同一个时间戳")
+        expectEqual(followedOne.pairing(to: movedOne), [0: 0, 1: 1, 2: 2, 3: 3], "逐句编辑: 改完时间戳每句仍挂原来那条译文")
+        let rows = LyricsPreviewText.rows(lyrics: movedOne.joined, translation: followedOne.joined)
+        expectEqual(rows.map(\.translation), ["A", "B", "C", "D"], "逐句编辑: 预览里改过时间戳那句仍是原来那条译文")
+        let shifted = LyricsEditableLines(body: "[00:11.50]one\n[00:13.50]two\n[00:15.50]three\n[00:17.50]four")
+        expectEqual(stampTr.restamped(from: stampMain, to: shifted).joined,
+                    "[00:11.50]A\n[00:13.50]B\n[00:15.50]C\n[00:17.50]D",
+                    "逐句编辑: 整段文本把整首往后挪 1.5 秒,译文一起挪,不错一行")
+        let nearTr = LyricsEditableLines(body: "[00:10.20]A\n[00:12.00]B")
+        expectEqual(nearTr.restamped(from: stampMain, to: shifted).joined, "[00:11.70]A\n[00:13.50]B",
+                    "逐句编辑: 只差几百毫秒的译文按正文挪的量平移")
+        let inserted2 = LyricsEditableLines(body: "[00:09.00]zero\n[00:11.00]one\n[00:12.00]two\n[00:14.00]three\n[00:16.00]four")
+        expectEqual(stampTr.restamped(from: stampMain, to: inserted2).joined,
+                    "[00:11.00]A\n[00:12.00]B\n[00:14.00]C\n[00:16.00]D",
+                    "逐句编辑: 前面加了一句,新旧正文按文字对行,只挪改过时间戳的那句")
+        expectEqual(stampTr.restamped(from: stampMain, to: stampMain), stampTr, "逐句编辑: 时间戳没改原样返回")
+        expectEqual(followedOne.restamped(from: stampMain, to: movedOne), followedOne,
+                    "逐句编辑: 已经挪到新时间戳上的不再挪一遍")
     }
 
     // ---- 时间轴偏移输入框(LyricsOffsetInput)----

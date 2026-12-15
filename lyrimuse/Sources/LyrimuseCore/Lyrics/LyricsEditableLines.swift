@@ -94,6 +94,32 @@ public struct LyricsEditableLines: Equatable, Sendable {
         return out
     }
 
+    /// 正文改了时间戳,这一份(译文 / 读音)跟着挪:按 `pairing(to: oldMain)` 挂在某一句下面的那一行,换成 `newMain`
+    /// 里同一句的时间戳。跟正文时间戳一模一样的照抄新的;只差几百毫秒的(都只有一个时间戳)按正文挪了多少平移同样多。
+    /// 新旧正文按文字对行(`alignment(to:)`,不看时间戳),整段文本里增删过行也对得上。已经在新时间戳上的不动。
+    /// 不挪的话,播放和逐句格子都按时间戳把译文挂到正文那一句下面,改过时间戳的那句就没了译文、或挂上隔壁那句的。
+    public func restamped(from oldMain: LyricsEditableLines, to newMain: LyricsEditableLines) -> LyricsEditableLines {
+        let pairs = pairing(to: oldMain)
+        guard !pairs.isEmpty else { return self }
+        func textOnly(_ body: LyricsEditableLines) -> LyricsEditableLines {
+            LyricsEditableLines(lines: body.lines.map { Line(stamps: "", text: $0.text) })
+        }
+        let map = textOnly(newMain).alignment(to: textOnly(oldMain))
+        var copy = lines
+        for (newIndex, oldIndex) in map.enumerated() {
+            guard let oldIndex, let own = pairs[oldIndex] else { continue }
+            let from = oldMain.lines[oldIndex], to = newMain.lines[newIndex]
+            guard from.stamps != to.stamps, !to.stamps.isEmpty, copy[own].stamps != to.stamps else { continue }
+            if copy[own].stamps == from.stamps {
+                copy[own] = Line(stamps: to.stamps, text: copy[own].text)
+            } else if from.timesMs.count == 1, to.timesMs.count == 1, copy[own].timesMs.count == 1,
+                      let old = from.timeMs, let new = to.timeMs, let mine = copy[own].timeMs {
+                copy[own] = Line(stamps: Self.stamp(ms: max(0, mine + new - old)), text: copy[own].text)
+            }
+        }
+        return copy == lines ? self : LyricsEditableLines(lines: copy)
+    }
+
     /// 跟 `base`(打开编辑时那份)比,哪几行改过或是新加的。按 `alignment(to:)` 对行,不按下标。
     public func changedIndices(from base: LyricsEditableLines) -> [Int] {
         let map = alignment(to: base)

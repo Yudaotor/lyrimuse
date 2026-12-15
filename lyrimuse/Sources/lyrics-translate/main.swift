@@ -159,8 +159,9 @@ func detectSourceLanguage(_ lines: [String]) -> String? {
     @available(macOS 15.0, *)
     @MainActor private var offscreenTranslateGate: OffscreenTranslateGate?
 
-    /// 这一对语言的可用状态,以及要不要用低延迟(lowLatency)那一档翻。默认那一档(macOS 26.4 起是高保真)没装、
-    /// 低延迟那一档装了时(系统设置「翻译语言」里下载的就是这一档)用低延迟;两档都没装时报默认那一档的状态。
+    /// 这一对语言的可用状态,以及要不要用低延迟(lowLatency)那一档翻。默认那一档(用 macOS 26.4 及以上 SDK 编出来时是高保真,
+    /// 由编译用的 SDK 决定、不看运行的系统版本)没装、低延迟那一档装了时(系统设置「翻译语言」里下载的就是这一档)用低延迟;
+    /// 两档都没装时报默认那一档的状态。设置里的语言包读数只算低延迟那一档,开着 Apple 智能时这里能翻的比读数多(10 章决策 86、88)。
     @available(macOS 15.0, *)
     func resolveAvailability(source: Locale.Language, target: Locale.Language) async
         -> (status: LanguageAvailability.Status, lowLatency: Bool)

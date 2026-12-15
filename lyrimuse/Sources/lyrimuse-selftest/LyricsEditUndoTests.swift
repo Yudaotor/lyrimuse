@@ -78,12 +78,15 @@ func checkLyricsEditUndo() {
     expectEqual(undoableCallers, ["LyricsManager/LyricsExternalEditor.swift": 3, "LyricsManager/LyricsManagerView.swift": 3,
                                   "LyricsManager/LyricsQuickSearchWindow.swift": 2],
                 "采纳撤销: 接了撤销的入口就这几处(再接别的入口,先在 11 章那几条决策里登记)")
-    expectEqual(sourceHas(manager, "store.saveEdit(key: key, lyrics: lyrics, tr: tr, roma: roma, yrc: yrc, undoable: true)")
+    expectEqual(sourceHas(manager, "store.saveEdit(key: key, lyrics: lyrics, tr: tr, roma: roma, yrc: yrc, trLang: trLang.isEmpty ? nil : trLang, undoable: true)")
                 && sourceHas(manager, "store.setInstrumental(key: key, value, undoable: true)")
                 && !manager.contains("store.setInstrumental(key: summary.key")
                 && sourceHas(store, "func setInstrumental(key: String, _ value: Bool, undoable: Bool) async -> EnrichEditChannel.Result")
                 && sourceHas(store, "if undoable { fields[\"undoable\"] = true }\n return await commit(\"set_instrumental\", fields)"), true,
                 "详情页撤销: 保存修改、标 / 撤纯音乐(按钮、「⋯」、右键)都经带 undoable 的那条路")
+    expectEqual(sourceHas(manager, "let trLang = edits.tr && !disk.tr.isEmpty ? store.translationLanguage(for: key) : \"\"")
+                && sourceHas(store, "public func translationLanguage(for key: String) -> String { raw[key]?[\"lyrics_tr_lang\"] as? String ?? \"\" }"), true,
+                "手改译文: 保存时把盘上那份译文的语言交回引擎,换目标语言时认得出旧语言(10 章决策 92)")
 
     // 多选「全部标为纯音乐」:一次请求带 undoable,一笔一个 undo_id;回声在面板按钮行下面,只认标的那一批选中。
     let mark = sourceBody("private func markInstrumental(_ keys: [String]) {", in: manager)

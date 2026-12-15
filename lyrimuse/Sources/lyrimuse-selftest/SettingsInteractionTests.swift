@@ -1209,10 +1209,18 @@ func runSettingsInteractionTests() {
                     "翻译语言包: 跟上次一样直接发布")
         expectEqual(LanguagePackRecheck.plan(listed: 19, installed: 11, lastPublishedInstalled: 10), .publish,
                     "翻译语言包: 刚下载完多了一个直接发布")
+        expectEqual(LanguagePackRecheck.plan(listed: 18, installed: 3, lastPublishedInstalled: 9, sameTarget: false), .publishThenRecheck,
+                    "翻译语言包: 换了目标语言,上一个目标的已装数不拿来比,先发布这一轮")
         expectEqual(sourceHas(packRow, "LanguagePackRecheck.plan(")
-                    && sourceHas(packRow, "TranslationSession(installedSource: source, target: target).isReady")
-                    && sourceHas(packRow, "LanguageAvailability(preferredStrategy: .lowLatency).status(from: source, to: target)"), true,
-                    "翻译语言包: 读数按复查规则发布,已装要 session 就绪,也认低延迟那一档")
+                    && sourceHas(packRow, "sameTarget: last?.target == targetCode")
+                    && sourceHas(packRow, "if #available(macOS 26.4, *) { return LanguageAvailability(preferredStrategy: .lowLatency) }")
+                    && sourceHas(packRow, "await availability().status(from: source, to: target)")
+                    && sourceHas(packRow, "let availability = Self.availability()")
+                    && !sourceHas(packRow, "await LanguageAvailability().status(from: source, to: target)")
+                    && !sourceHas(packRow, ".isReady"), true,
+                    "翻译语言包: 读数按复查规则发布,列语言和读状态只看低延迟那一档(同系统设置「翻译语言」),不按编译 SDK 决定的默认档")
+        expectEqual(sourceHas(packRow, "if let last = lastPublished, last.target != (targetCode ?? \"\") {\n codes = []\n statuses = [:]\n hasLoaded = false"), true,
+                    "翻译语言包: 换了目标语言先收掉旧目标那张表")
         // 回到前台时 refresh 是异步的:转圈要等状态发布出来再收,不在调完 refresh 的同一拍里读旧值。
         expectEqual(sourceHas(packRow, ".onChange(of: downloading.flatMap { store.statuses[$0] }) { _, status in\n if status == .installed {")
                     && !sourceHas(packRow, "store.refresh(target: target)\n if let code = downloading, store.statuses[code] == .installed {"), true,

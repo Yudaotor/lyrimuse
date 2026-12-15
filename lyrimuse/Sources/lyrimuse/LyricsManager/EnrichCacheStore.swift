@@ -1412,6 +1412,11 @@ public final class EnrichCacheStore: ObservableObject {
         return result
     }
 
+    /// 这一条译文的语言(`lyrics_tr_lang`,在索引里,不用补正文),不详时为空。
+    public func translationLanguage(for key: String) -> String {
+        raw[key]?["lyrics_tr_lang"] as? String ?? ""
+    }
+
     /// 这一条借来的假名标注(`lyrics_kana`,在索引里,不用补正文),没有时为空。
     public func kanaDonor(for key: String) -> String {
         raw[key]?["lyrics_kana"] as? String ?? ""

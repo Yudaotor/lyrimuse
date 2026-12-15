@@ -232,6 +232,9 @@ public final class LyricsSyncEngine {
     /// 容差导致查不到译文的问题。查找时按内容优先,查不到才退回 nearestText 时间最近邻。
     private var trTextByPlainText: [String: String] = [:]
     private var romaTextByPlainText: [String: String] = [:]
+    /// 同一句原文几次出现配的译文 / 罗马音不一样时,每次出现的(起点, 副行);查的时候取起点离这一行最近的那次。
+    private var trVariantsByKey: [String: [SecondaryOccurrence]] = [:]
+    private var romaVariantsByKey: [String: [SecondaryOccurrence]] = [:]
     /// 内容键查不到的行怎么就近兜底(不挂重复的 / 补漏),load 时按整首算好,见 `SecondaryLineFallback`。
     private var trFallback = SecondaryLineFallback()
     private var romaFallback = SecondaryLineFallback()
@@ -246,7 +249,7 @@ public final class LyricsSyncEngine {
     /// 排版细节,跟空白一样不该参与内容比对——引擎侧配对 LRC与YRC 行的
     /// normTimelineText 同样只留字母数字,这里跟它同一口径。大小写也折掉(同一句词一边
     /// "U're" 一边 "u're" 不该算两句)。只留字母数字后两句本来只差标点的词会撞同一个
-    /// 键——那两句的译文本来就该一样,`uniquingKeysWith` 取后者,不是问题。
+    /// 键——那两句的译文本来就该一样,按 `contentDictionary` 的取法处理,不是问题。
     private static func contentMatchKey(_ text: String) -> String {
         String(text.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })
     }
@@ -1936,25 +1939,18 @@ public final class LyricsSyncEngine {
         // 键用原文;带演唱者标签的行另按剥掉标签的文字补一个(见下面 addStrippedLabelKeys):显示行(plan / planWords 的输出)
         // 已经剥过标签,只按原文建的话对唱歌的带标签行查不到,只能退回就近兜底。
         do {
-            let trByTime = Dictionary(trLines.map { ($0.timeMs, $0.text) }, uniquingKeysWith: { _, new in new })
-            let romaByTime = Dictionary(romaLines.map { ($0.timeMs, $0.text) }, uniquingKeysWith: { _, new in new })
-            trTextByPlainText = Dictionary(
-                filteredBase.compactMap { line -> (String, String)? in
-                    let key = Self.contentMatchKey(line.text)
-                    guard !key.isEmpty, let tr = trByTime[line.timeMs], !tr.isEmpty else { return nil }
-                    return (key, tr)
-                }, uniquingKeysWith: { _, new in new })
-            romaTextByPlainText = Dictionary(
-                filteredBase.compactMap { line -> (String, String)? in
-                    let key = Self.contentMatchKey(line.text)
-                    guard !key.isEmpty, let roma = romaByTime[line.timeMs], !roma.isEmpty else { return nil }
-                    return (key, roma)
-                }, uniquingKeysWith: { _, new in new })
+            let trPaired = Self.pairedSecondary(lines: filteredBase, secondary: trLines)
+            let romaPaired = Self.pairedSecondary(lines: filteredBase, secondary: romaLines)
+            (trTextByPlainText, trVariantsByKey) = Self.contentDictionary(lines: filteredBase, paired: trPaired)
+            (romaTextByPlainText, romaVariantsByKey) = Self.contentDictionary(lines: filteredBase, paired: romaPaired)
+            // 同一起点的几行显示时并成一行,先登记并起来那一行的键,下面的相邻两句拼接键不再盖它。
+            Self.addSameStartKeys(into: &trTextByPlainText, lines: filteredBase, paired: trPaired)
+            Self.addSameStartKeys(into: &romaTextByPlainText, lines: filteredBase, paired: romaPaired)
             // 逐字数据偶尔把相邻两句整行并成一行,它的键是两句键拼起来的:单句键查不到,
             // nearestText 又会挂上其中一句、甚至别的句子的译文。单句键登记完之后再补相邻两句的
             // 拼接键,已有同名键的不覆盖(真实单句永远优先)。见决策 18。
-            Self.addAdjacentPairKeys(into: &trTextByPlainText, lines: filteredBase, byTime: trByTime)
-            Self.addAdjacentPairKeys(into: &romaTextByPlainText, lines: filteredBase, byTime: romaByTime)
+            Self.addAdjacentPairKeys(into: &trTextByPlainText, lines: filteredBase, paired: trPaired)
+            Self.addAdjacentPairKeys(into: &romaTextByPlainText, lines: filteredBase, paired: romaPaired)
             Self.addStrippedLabelKeys(into: &trTextByPlainText, lines: filteredBase, secondary: trLines, speakers: allSpeakers)
             Self.addStrippedLabelKeys(into: &romaTextByPlainText, lines: filteredBase, secondary: romaLines, speakers: allSpeakers,
                                       transform: Self.droppingSpokenLabel)
@@ -1996,6 +1992,7 @@ public final class LyricsSyncEngine {
                 if let coverage, coverage < Self.romaSourceMinCoverage {
                     romaLines = []
                     romaTextByPlainText = [:]
+                    romaVariantsByKey = [:]
                     romaFallback = SecondaryLineFallback()
                 }
             }
@@ -2234,18 +2231,88 @@ public final class LyricsSyncEngine {
         return rest.isEmpty ? roma : rest
     }
 
-    /// 把相邻两句整行的拼接键登记进内容匹配字典,值是两句各自的译文 / 罗马音用空格连起来(只有一句有就只用那一句)。
-    /// 已有同名键的不覆盖。
-    static func addAdjacentPairKeys(into dict: inout [String: String], lines: [LyricLine], byTime: [Int: String]) {
-        guard lines.count >= 2 else { return }
+    /// 把相邻两句整行的拼接键登记进内容匹配字典,值是两句各自配到的译文 / 罗马音用空格连起来(只有一句有就只用那一句,
+    /// 两句配到的是同一条只留一份)。已有同名键的不覆盖。`paired` 是 `pairedSecondary` 的输出。
+    static func addAdjacentPairKeys(into dict: inout [String: String], lines: [LyricLine], paired: [String?]) {
+        guard lines.count >= 2, paired.count == lines.count else { return }
         for i in 0..<(lines.count - 1) {
             let a = contentMatchKey(lines[i].text), b = contentMatchKey(lines[i + 1].text)
-            guard !a.isEmpty, !b.isEmpty, dict[a + b] == nil else { continue }
-            let parts = [byTime[lines[i].timeMs], byTime[lines[i + 1].timeMs]]
-                .compactMap { $0 }.filter { !$0.isEmpty }
-            guard !parts.isEmpty else { continue }
-            dict[a + b] = parts.joined(separator: " ")
+            guard !a.isEmpty, !b.isEmpty, dict[a + b] == nil,
+                  let joined = joinedDistinct([paired[i], paired[i + 1]].compactMap { $0 }) else { continue }
+            dict[a + b] = joined
         }
+    }
+
+    /// 同一句原文某一次出现时配到的副行。
+    struct SecondaryOccurrence: Equatable {
+        let timeMs: Int
+        let text: String
+    }
+
+    /// 每一行整行按精确起点配到的副行(译文 / 罗马音),跟 `lines` 一一对应。同一起点有几行整行、副行也是几条时按先后
+    /// 一一配(引擎生成副行时同一起点的几行各写一条);条数对不上时这一起点的副行按先后拼成一条(相邻重复的只留一份),
+    /// 给这一起点的每一行。
+    public static func pairedSecondary(lines: [LyricLine], secondary: [LyricLine]) -> [String?] {
+        guard !secondary.isEmpty else { return Array(repeating: nil, count: lines.count) }
+        var byTime: [Int: [String]] = [:]
+        for line in secondary { byTime[line.timeMs, default: []].append(line.text) }
+        var linesAt: [Int: Int] = [:]
+        for line in lines { linesAt[line.timeMs, default: 0] += 1 }
+        var seen: [Int: Int] = [:]
+        return lines.map { line -> String? in
+            guard let texts = byTime[line.timeMs] else { return nil }
+            let k = seen[line.timeMs, default: 0]
+            seen[line.timeMs] = k + 1
+            if texts.count == linesAt[line.timeMs], k < texts.count {
+                return texts[k].isEmpty ? nil : texts[k]
+            }
+            return joinedDistinct(texts)
+        }
+    }
+
+    /// 内容键 → 副行(同一句出现几次时取最后一次的),以及几次出现配的副行不止一种的那些键每次出现的(起点, 副行)。
+    static func contentDictionary(lines: [LyricLine], paired: [String?])
+        -> (byKey: [String: String], variants: [String: [SecondaryOccurrence]])
+    {
+        var byKey: [String: String] = [:]
+        var occurrences: [String: [SecondaryOccurrence]] = [:]
+        for (line, value) in zip(lines, paired) {
+            let key = contentMatchKey(line.text)
+            guard !key.isEmpty, let value else { continue }
+            byKey[key] = value
+            occurrences[key, default: []].append(SecondaryOccurrence(timeMs: line.timeMs, text: value))
+        }
+        return (byKey, occurrences.filter { Set($0.value.map(\.text)).count > 1 })
+    }
+
+    /// 同一起点的几行整行显示时并成一行(`mergingSameStart`),它的内容键是这几行的键接起来;登记成这几行配到的副行
+    /// 按先后用空格连起来(相邻重复的只留一份)。已有同名键的不覆盖。
+    static func addSameStartKeys(into dict: inout [String: String], lines: [LyricLine], paired: [String?]) {
+        guard paired.count == lines.count else { return }
+        var i = 0
+        while i < lines.count {
+            var j = i + 1
+            while j < lines.count, lines[j].timeMs == lines[i].timeMs { j += 1 }
+            if j - i > 1 {
+                let key = lines[i..<j].map { contentMatchKey($0.text) }.joined()
+                if !key.isEmpty, dict[key] == nil, let joined = joinedDistinct(paired[i..<j].compactMap { $0 }) {
+                    dict[key] = joined
+                }
+            }
+            i = j
+        }
+    }
+
+    /// 几条副行用空格连起来,空的跳过、相邻重复的只留一份;一条都不剩时为 nil。
+    static func joinedDistinct(_ parts: [String]) -> String? {
+        var out: [String] = []
+        for part in parts where !part.isEmpty && part != out.last { out.append(part) }
+        return out.isEmpty ? nil : out.joined(separator: " ")
+    }
+
+    /// 同一句原文几次出现里,起点离 `timeMs` 最近的那次配的副行。
+    static func nearestOccurrence(_ occurrences: [SecondaryOccurrence], to timeMs: Int) -> String? {
+        occurrences.min { abs($0.timeMs - timeMs) < abs($1.timeMs - timeMs) }?.text
     }
 
     /// 译文查找的统一入口,说话人标签行不认领(理由见 isBareSpeakerTag 的注释)。先按这一行的原文精确查 trTextByPlainText
@@ -2262,7 +2329,7 @@ public final class LyricsSyncEngine {
     private func translationCandidate(timeMs: Int, plainText: String) -> String? {
         let key = Self.contentMatchKey(plainText)
         if let byContent = trTextByPlainText[key] {
-            return byContent
+            return trVariantsByKey[key].flatMap { Self.nearestOccurrence($0, to: timeMs) } ?? byContent
         }
         // 补上的先查:被判不挂的行也会进补漏,补上了就用补上的那条。
         if let adopted = trFallback.adopted[timeMs], adopted.key == key { return adopted.text }
@@ -2375,7 +2442,8 @@ public final class LyricsSyncEngine {
             // romaTextByPlainText 的建法,对称处理)。
             let key = Self.contentMatchKey(plainText)
             if let byContent = romaTextByPlainText[key] {
-                return sourceReading(byContent, for: plainText)
+                let occurrence = romaVariantsByKey[key].flatMap { Self.nearestOccurrence($0, to: timeMs) }
+                return sourceReading(occurrence ?? byContent, for: plainText)
             }
             if let adopted = romaFallback.adopted[timeMs], adopted.key == key {
                 return sourceReading(adopted.text, for: plainText)

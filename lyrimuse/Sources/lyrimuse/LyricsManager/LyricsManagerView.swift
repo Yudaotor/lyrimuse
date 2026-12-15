@@ -4380,9 +4380,36 @@ struct LyricsManagerView: View {
     private func setMainLine(_ index: Int, text: String? = nil, stamps: String? = nil, wordTimed: Bool) {
         if wordTimed {
             editedWordBody = LyricsEditableLines(body: editedWordBody).replacing(index, stamps: stamps, text: text).joined
-        } else {
-            editedLyricsBody = LyricsEditableLines(body: editedLyricsBody).replacing(index, stamps: stamps, text: text).joined
+            return
         }
+        let current = LyricsEditableLines(body: editedLyricsBody)
+        let updated = current.replacing(index, stamps: stamps, text: text)
+        editedLyricsBody = updated.joined
+        // 改时间戳:挂在这一句下面的译文、读音跟着挪,不然这一句就没了译文(11 章决策 197)。
+        guard stamps != nil else { return }
+        editedTrBody = Self.following(editedTrBody, from: current, to: updated)
+        editedRomaBody = Self.following(editedRomaBody, from: current, to: updated)
+    }
+
+    /// 译文 / 读音那一份跟着正文的时间戳挪(`LyricsEditableLines.restamped`);没挪动任何一行时原样返回,不改编辑缓冲。
+    private static func following(_ body: String, from oldMain: LyricsEditableLines, to newMain: LyricsEditableLines) -> String {
+        let lines = LyricsEditableLines(body: body)
+        let moved = lines.restamped(from: oldMain, to: newMain)
+        return moved == lines ? body : moved.joined
+    }
+
+    /// 存盘时交的译文、读音:整段文本里改了正文时间戳的,还停在原时间戳上的译文 / 读音行跟着挪;逐句格子改时间戳时
+    /// setMainLine 已经当场挪过,这里挪不到东西。逐字歌词的时间轴不在这份正文里,不挪。
+    private func secondaryFollowingMain() -> (tr: String, roma: String) {
+        guard loadedYRC.isEmpty, let base = editBase, base.key == editingKey, base.main != editedLyricsBody else {
+            return (editedTr, editedRoma)
+        }
+        let oldMain = LyricsEditableLines(body: base.main), newMain = LyricsEditableLines(body: editedLyricsBody)
+        func follow(_ body: String, _ edit: LyricsBodyEdit, _ full: String) -> String {
+            let moved = Self.following(body, from: oldMain, to: newMain)
+            return moved == body ? full : edit.reassembled(body: moved)
+        }
+        return (follow(editedTrBody, trBodyEdit, editedTr), follow(editedRomaBody, romaBodyEdit, editedRoma))
     }
 
     private func setSecondaryLine(_ index: Int, text: String, mode: LyricsManagerDisplayMode) {
@@ -4412,18 +4439,20 @@ struct LyricsManagerView: View {
         let revertedMain = current.replacing(index, stamps: original.stamps, text: original.text)
         let reverted = revertedMain.joined
         if wordTimed { editedWordBody = reverted } else { editedLyricsBody = reverted }
-        editedTrBody = Self.revertSecondary(editedTrBody, base: base.tr, main: revertedMain, index: index,
+        editedTrBody = Self.revertSecondary(editedTrBody, base: base.tr, mains: [current, revertedMain], index: index,
                                             baseMain: mainBase, baseIndex: baseIndex)
-        editedRomaBody = Self.revertSecondary(editedRomaBody, base: base.roma, main: revertedMain, index: index,
+        editedRomaBody = Self.revertSecondary(editedRomaBody, base: base.roma, mains: [current, revertedMain], index: index,
                                               baseMain: mainBase, baseIndex: baseIndex)
     }
 
     /// 挂在这一句下面的译文 / 读音改回打开时那一行。两边各按 `pairing` 找挂在哪一行,跟逐句格子显示的是同一行。
-    private static func revertSecondary(_ body: String, base: String, main: LyricsEditableLines, index: Int,
+    /// 当前这一行先按还原前的正文找(改时间戳时译文跟着挪过,挂在挪过的那句下面),找不到再按还原后的找。
+    private static func revertSecondary(_ body: String, base: String, mains: [LyricsEditableLines], index: Int,
                                         baseMain: LyricsEditableLines, baseIndex: Int) -> String {
         let current = LyricsEditableLines(body: body)
         let original = LyricsEditableLines(body: base)
-        guard let line = current.pairing(to: main)[index], let baseLine = original.pairing(to: baseMain)[baseIndex] else {
+        guard let line = mains.lazy.compactMap({ current.pairing(to: $0)[index] }).first,
+              let baseLine = original.pairing(to: baseMain)[baseIndex] else {
             return body
         }
         let restored = original.lines[baseLine]
@@ -4575,8 +4604,9 @@ struct LyricsManagerView: View {
         await store.reloadIfStale()
         let disk = store.detail(for: key)
         guard disk.complete, editingKey == key else { return false }
+        let followed = secondaryFollowingMain()
         let edits = LyricsEditConflict.Edits(main: editedLyrics != loadedLyrics || editedWordText != loadedWordText,
-                                             tr: editedTr != loadedTr, roma: editedRoma != loadedRoma)
+                                             tr: followed.tr != loadedTr, roma: followed.roma != loadedRoma)
         // 正文改成了空的、或者原来有时间轴改完一行时间戳都没有:整份换掉就丢了歌词或时间轴,还会置成人工修正,
         // 同外部编辑器那条(LyricsExternalEdit.decide)不存。
         if edits.main {
@@ -4600,8 +4630,8 @@ struct LyricsManagerView: View {
             return false
         }
         var lyrics = editedLyrics != loadedLyrics ? editedLyrics : disk.lyrics
-        let tr = editedTr != loadedTr ? editedTr : disk.tr
-        let roma = editedRoma != loadedRoma ? editedRoma : disk.roma
+        let tr = edits.tr ? followed.tr : disk.tr
+        let roma = edits.roma ? followed.roma : disk.roma
         // 逐字歌词改了字:以载入时那份逐字为底套回去,整行歌词里对得上的行跟着换(LyricsWordTimingEdit)。
         var yrc: String?
         var word: LyricsWordTimingEdit.Result?
@@ -4614,7 +4644,11 @@ struct LyricsManagerView: View {
         let before = (lyrics: persistedLyricsForOffset, yrc: persistedYRCForOffset)
         // 没存上就到此为止:红字横幅已经在说,编辑缓冲里用户敲的内容原样留着,别闪「已保存」。
         // undoable:引擎留下这首改之前的完整状态,详情页那一行给「撤销」(见 11 章决策 178)。
-        let saved = await store.saveEdit(key: key, lyrics: lyrics, tr: tr, roma: roma, yrc: yrc, undoable: true)
+        // 手改译文不换语言:引擎见译文变了会清掉语言标记,这里把盘上那份的语言交回去,换目标语言时才认得出它是旧语言的
+        // (10 章决策 92)。原来没有译文的、语言不详的不交。
+        let trLang = edits.tr && !disk.tr.isEmpty ? store.translationLanguage(for: key) : ""
+        let saved = await store.saveEdit(key: key, lyrics: lyrics, tr: tr, roma: roma, yrc: yrc,
+                                         trLang: trLang.isEmpty ? nil : trLang, undoable: true)
         guard saved.ok else { return false }
         // 存的过程中切到了别的歌:编辑缓冲和偏移已经是那一首的了,别用这首的结果去改。
         guard editingKey == key else { return true }

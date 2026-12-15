@@ -47,7 +47,11 @@ public struct SecondaryLineFallback: Equatable {
             keysByTime[b.timeMs, default: []].append(b.key)
             timesByKey[b.key, default: []].append(b.timeMs)
         }
-        // 相邻两句的拼接键(同 LyricsSyncEngine.addAdjacentPairKeys,已有同名的单句键不覆盖)。
+        // 同一起点几行并起来的键、相邻两句的拼接键(同 LyricsSyncEngine.addSameStartKeys / addAdjacentPairKeys,
+        // 已有同名的单句键不覆盖)。
+        for (t, keys) in keysByTime where keys.count > 1 && timesByKey[keys.joined()] == nil {
+            timesByKey[keys.joined()] = [t]
+        }
         for i in base.indices.dropLast() {
             let a = base[i], c = base[i + 1]
             guard !a.key.isEmpty, !c.key.isEmpty, timesByKey[a.key + c.key] == nil else { continue }

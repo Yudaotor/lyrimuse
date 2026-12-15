@@ -17,10 +17,13 @@ public enum LanguagePackRecheck: Equatable {
     ///   - listed: 这一轮列出来的语言数(去掉不支持的之前)。
     ///   - installed: 这一轮报已装的语言数。
     ///   - lastPublishedInstalled: 这个进程里上一次发布的已装数;还没发布过是 nil。
-    public static func plan(listed: Int, installed: Int, lastPublishedInstalled: Int?) -> LanguagePackRecheck {
+    ///   - sameTarget: 上一次发布的跟这一轮是同一个目标语言。换了目标时上一次的已装数不能拿来比,按头一次读处理。
+    public static func plan(listed: Int, installed: Int, lastPublishedInstalled: Int?, sameTarget: Bool = true)
+        -> LanguagePackRecheck
+    {
         guard listed > 0 else { return .publish }
         if installed == 0 { return .recheckWithoutPublishing }
-        guard let last = lastPublishedInstalled else { return .publishThenRecheck }
+        guard let last = lastPublishedInstalled, sameTarget else { return .publishThenRecheck }
         return installed < last ? .recheckWithoutPublishing : .publish
     }
 }
