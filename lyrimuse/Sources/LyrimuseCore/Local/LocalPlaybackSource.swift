@@ -3702,9 +3702,9 @@ public final class LocalPlaybackSource: ObservableObject {
         ApplePodcastTranscripts.setReplySink { [weak self] in
             Task { @MainActor [weak self] in self?.poll() }
         }
-        // 酷狗概念版不报恢复、靠输出重新打开或自己发出的播放认出来:认出来就补一拍(见 KugouLiteNowPlaying)。
-        KugouLiteNowPlaying.setResumeSink { [weak self] in
-            Task { @MainActor [weak self] in self?.handlePlayerInfoChanged(resumeSignal: true) }
+        // 酷狗概念版不报恢复、靠输出重新打开或自己发出的播放认出来:认出或撤回就补一拍(见 KugouLiteNowPlaying)。
+        KugouLiteNowPlaying.setResumeSink { [weak self] resumed in
+            Task { @MainActor [weak self] in self?.handlePlayerInfoChanged(resumeSignal: resumed) }
         }
         // 默认输出设备一换,探针领先量跟着换(见 probeLeadByDevice 一带注释)。
         AudioOutputRoute.startObserving { [weak self] route in

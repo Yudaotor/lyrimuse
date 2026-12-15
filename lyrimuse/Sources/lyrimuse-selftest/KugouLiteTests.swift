@@ -122,13 +122,33 @@ func runKugouLiteTests() {
         let pause = frame("薛之谦 - 认真的雪", elapsed: 54.583, ts: 910.593139, rate: 0, playing: false)
         var s = K.State()
         expectEqual(K.normalized(pause, state: &s), pause, "酷狗概念版恢复: 暂停帧原样")
-        expectEqual(K.noteOutput(running: true, at: at(911), state: &s), false, "酷狗概念版恢复: 暂停后输出没关过,开着不算恢复")
-        expectEqual(K.noteOutput(running: false, at: at(918.1), state: &s), false, "酷狗概念版恢复: 输出关了先记下")
-        expectEqual(K.noteOutput(running: true, at: at(1013.06), state: &s), true, "酷狗概念版恢复: 关过再开就是恢复")
+        expectEqual(K.noteOutput(running: true, at: at(911), state: &s), .unchanged, "酷狗概念版恢复: 暂停后输出没关过,开着不算恢复")
+        expectEqual(K.noteOutput(running: false, at: at(918.1), state: &s), .unchanged, "酷狗概念版恢复: 输出关了先记下")
+        expectEqual(K.noteOutput(running: true, at: at(1013.06), state: &s), .resumed, "酷狗概念版恢复: 关过再开就是恢复")
         let resumed = K.normalized(pause, state: &s)
         expectEqual([resumed.rate, resumed.playing == true ? 1 : 0], [1, 1], "酷狗概念版恢复: 那份暂停帧换成在放")
         expectEqual(rel(resumed.timestamp), 1_013_090, "酷狗概念版恢复: 从输出打开加 0.03 秒起算")
-        expectEqual(K.noteOutput(running: true, at: at(1014), state: &s), false, "酷狗概念版恢复: 认出过的不再认")
+        expectEqual(K.noteOutput(running: true, at: at(1014), state: &s), .unchanged, "酷狗概念版恢复: 认出过的不再认")
+        expectEqual([rel(K.outputWatchFrom(s, now: at(1014))), rel(K.outputWatchFrom(s, now: at(1026.3))),
+                     rel(K.outputWatchFrom(s, now: at(1026.4)))], [910_593, 910_593, nil],
+                    "酷狗概念版恢复: 按输出认出之后接着读输出 13.25 秒(撤回期限 12 秒加关满 1 秒)")
+        var w = s
+        expectEqual([K.noteOutput(running: false, at: at(1020.2), state: &w), K.noteOutput(running: true, at: at(1020.6), state: &w),
+                     K.noteOutput(running: false, at: at(1021), state: &w), K.noteOutput(running: false, at: at(1021.9), state: &w)],
+                    [.unchanged, .unchanged, .unchanged, .unchanged], "酷狗概念版撤回: 输出短暂一关、关着不满 1 秒都不撤回")
+        expectEqual(K.noteOutput(running: false, at: at(1022.05), state: &w), .withdrawn,
+                    "酷狗概念版撤回: 认出恢复之后 12 秒内输出连着关满 1 秒,那段不是歌在放")
+        expectEqual(K.normalized(pause, state: &w), pause, "酷狗概念版撤回: 撤回后仍是那份暂停帧原样")
+        expectEqual(K.noteOutput(running: true, at: at(1030), state: &w), .resumed, "酷狗概念版撤回: 撤回之后输出再开照样认恢复")
+        var late = s
+        expectEqual([K.noteOutput(running: false, at: at(1025.1), state: &late), K.noteOutput(running: false, at: at(1026.2), state: &late)],
+                    [.unchanged, .unchanged], "酷狗概念版撤回: 认出恢复超过 12 秒才关的不撤回(真在放)")
+        var cmd = K.State()
+        _ = K.normalized(pause, state: &cmd)
+        _ = K.noteCommand("play", arguments: [], at: at(920), current: true, state: &cmd)
+        expectEqual([K.noteOutput(running: false, at: at(921), state: &cmd), K.noteOutput(running: false, at: at(923), state: &cmd)],
+                    [.unchanged, .unchanged], "酷狗概念版撤回: 按自己发的指令认出的恢复不撤回")
+        expectEqual(K.outputWatchFrom(cmd, now: at(921)), nil, "酷狗概念版撤回: 按指令认出的恢复不再读输出")
         expectEqual([K.outputPollInterval(pausedFor: 8), K.outputPollInterval(pausedFor: 599.9), K.outputPollInterval(pausedFor: 600)],
                     [0.1, 0.1, 0.25], "酷狗概念版恢复: 暂停 10 分钟以内每 0.1 秒读一次输出,之后每 0.25 秒")
         func gated(_ r: (running: Bool, at: Date)?) -> String { r.map { "\($0.running) \(rel($0.at) ?? -1)" } ?? "nil" }
@@ -212,7 +232,7 @@ func runKugouLiteTests() {
                               "KugouLiteNowPlaying.noteCommandSent(command, arguments: arguments)"),
                     true, "酷狗概念版接线: 发出的 media-control 指令记下来")
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"),
-                              "KugouLiteNowPlaying.setResumeSink { [weak self] in"),
+                              "KugouLiteNowPlaying.setResumeSink { [weak self] resumed in"),
                     true, "酷狗概念版接线: 认出恢复补一拍")
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/KugouIPadNowPlaying.swift"),
                               "if bundleID == KugouLiteNowPlaying.bundleID { return KugouLiteNowPlaying.normalized(frame) }"),
@@ -228,5 +248,8 @@ func runKugouLiteTests() {
         expectEqual([sourceHas(lite, "let video = outputting.contains { ProcessAudioOutput.holdsDisplaySleepAssertion(object: $0) }"),
                      sourceHas(lite, "if let report = gateOutput(running: !outputting.isEmpty, video: video, at: at, gate: &gate) {")],
                     [true, true], "酷狗概念版接线: 轮询读到的输出先过视频断言这道闸")
+        expectEqual([sourceHas(lite, "let pausedAt = outputWatchFrom(state, now: now)"),
+                     sourceHas(lite, "if verdict != .unchanged { sink?(verdict == .resumed) }")],
+                    [true, true], "酷狗概念版接线: 认出恢复之后接着读输出,撤回也补一拍")
     }
 }
