@@ -86,6 +86,23 @@ func kugouIPadLocalLyricDir() string {
 		"Application Support/com.kugou.kugou1002/Caches/kgLyric"))
 }
 
+// kugouLiteLocalDirOverride 让单测把酷狗概念版的目录指到临时路径。空 = 用真实路径。
+var kugouLiteLocalDirOverride string
+
+// kugouLiteLocalLyricDir 是酷狗概念版(iOS 应用跑在 Apple 芯片 Mac 上,bundle id com.kugou.kgyouth)的歌词缓存目录,
+// 同一种 KRC、同样的起名,跟 iPad 版一样合进 Mac 版那份索引,成败不记进 "kugou" 的访问状态。见 02 章决策 361。
+func kugouLiteLocalLyricDir() string {
+	if kugouLiteLocalDirOverride != "" {
+		return kugouLiteLocalDirOverride
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return otherAppContainer(filepath.Join(home, "Library/Containers/com.kugou.kgyouth/Data/Library",
+		"Application Support/com.kugou.kgyouth/Caches/kgLyric"))
+}
+
 // kugouLocalMaxFileBytes:单个 KRC 的大小上限。实测本机最大 12KB 量级;设 1MB 是防"目录里
 // 混进一个异常大的文件"时白读白解压,不是格式约束。
 const kugouLocalMaxFileBytes = 1 << 20
@@ -171,7 +188,10 @@ func refreshKugouLocalIndexLocked() {
 			dirs = append(dirs, lyricDir{dir, st.ModTime(), true})
 		}
 	}
-	if dir := kugouIPadLocalLyricDir(); dir != "" {
+	for _, dir := range []string{kugouIPadLocalLyricDir(), kugouLiteLocalLyricDir()} {
+		if dir == "" {
+			continue
+		}
 		if st, err := os.Stat(dir); err == nil && st.IsDir() {
 			dirs = append(dirs, lyricDir{dir, st.ModTime(), false})
 		}
@@ -623,7 +643,8 @@ func kugouUpcomingSplit(musicName string) (artist, title string) {
 // 当前队列,它说不在就是不在,拿那份过期库去反查只会预取一批不会播的歌。
 //
 // iPad 版酷狗(App 按 Mac 版认,引擎拿到的是 Mac 版的 bundle id)的队列在它自己容器的库里(kugouIPadQueuePath):Mac 版那份
-// plist 没认出当前这首时先看它,当前这首在里面才用,不在就照旧走 Mac 版的路。
+// plist 没认出当前这首时先看它,当前这首在里面才用,不在就照旧走 Mac 版的路。酷狗概念版的队列(kugouUpcomingFromLite)排在 iPad 版之后,
+// 用法相同。
 func kugouUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
 	res, ok, handled := kugouUpcomingFromPlist(artist, title, n)
 	if handled && ok {
@@ -631,6 +652,9 @@ func kugouUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
 	}
 	if ipad, found := kugouUpcomingFromDB(kugouIPadQueuePath(), kugouIPadQueueSQL(kugouUpcomingSQL), false, artist, title, n); found {
 		return ipad, true
+	}
+	if lite, found := kugouUpcomingFromLite(artist, title, n); found {
+		return lite, true
 	}
 	if handled {
 		return res, ok

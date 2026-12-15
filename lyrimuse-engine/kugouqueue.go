@@ -272,7 +272,7 @@ func kugouPickUpcoming(source string, tracks []upcomingTrack, pos, n int) ([]upc
 	if flipped {
 		log.Printf("kugou upcoming: moved from position %d to %d in the queue, treating playback as shuffled", prevPos, pos)
 	}
-	if mode, known := kugouPlayMode(); known && mode != kugouListOrderPlayMode {
+	if mode, known := kugouPlayMode(source); known && mode != kugouListOrderPlayMode {
 		shuffled = true
 	}
 
@@ -312,9 +312,13 @@ func kugouQueueIndex(v any) (int, bool) {
 	return 0, false
 }
 
-// kugouPlayMode 读 KugouConfigPlist.plist 的 playMode。known=false 表示读不到。
-func kugouPlayMode() (mode int64, known bool) {
+// kugouPlayMode 读 KugouConfigPlist.plist 的 playMode:概念版的队列(source "lite")读它自己容器里那份,别的读 Mac 版的。
+// known=false 表示读不到。
+func kugouPlayMode(source string) (mode int64, known bool) {
 	path := kugouConfigPlistPath()
+	if source == "lite" {
+		path = kugouLiteConfigPlistPath()
+	}
 	if path == "" {
 		return 0, false
 	}
@@ -426,6 +430,9 @@ func kugouPlayingSongIDs(artist, title string, durationSecs float64) (mixID, alb
 	// 推荐流、听书:plist 被清空,当前这首在 sqlite 那份队列里,条目自带歌曲 id 和专辑 id(payAlbumID)。见 05 章决策 93。
 	if s, ok := kugouPlayingQueueSong(artist, title, durationSecs); ok {
 		return rawDigitsID(s.Mix), rawDigitsID(s.Album), s.Class == kugouSoundReadClass, false
+	}
+	if mixID, albumID, ok := kugouLitePlayingSong(artist, title, durationSecs); ok {
+		return mixID, albumID, false, false
 	}
 	return "", "", false, false
 }

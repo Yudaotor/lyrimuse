@@ -206,13 +206,13 @@ var playerProcessNames = map[string]string{
 // playerOtherProcessNames 是同一个播放器其他版本的可执行文件名,跟随启动跟上表一起盯。
 var playerOtherProcessNames = map[string][]string{
 	playerNetease:   {"neteasemusic"},
-	playerKugou:     {"kugou"},
+	playerKugou:     {"kugou", "kgyouth"},
 	playerAudirvana: {"Audirvana Origin"},
 	playerSeratoDJ:  {"Serato DJ Pro"},
 }
 
 // knownPlayerProcessNames 是上面两张表的全部取值 —— 选了「自动识别」时盯全部。
-var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs"}
+var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "kgyouth", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs"}
 
 // playerScrobbleLabels 是「bundle id → ListenBrainz 的 media_player 标签」。
 var playerScrobbleLabels = map[string]string{

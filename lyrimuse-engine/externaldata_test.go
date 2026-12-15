@@ -69,6 +69,8 @@ func TestMain(m *testing.M) {
 	missing := filepath.Join(os.TempDir(), "lyrimuse-no-such-external-app-data")
 	kugouLocalDirOverride = missing
 	kugouIPadLocalDirOverride = filepath.Join(missing, "ipad-kgLyric")
+	kugouLiteLocalDirOverride = filepath.Join(missing, "lite-kgLyric")
+	kugouLiteQueueOverride = filepath.Join(missing, "lite", "userCurrentPlayList.plist")
 	// 读播放器容器的用例都当有「完全磁盘访问」;测没授权的用例自己换(containergate_test.go)。
 	fullDiskAccessCheck = func() bool { return true }
 	// 提交 ListenBrainz 时按 ISRC 现查、按别名重查都不连真实 MusicBrainz;测它们的用例自己换(lbisrc_test.go)。

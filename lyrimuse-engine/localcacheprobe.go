@@ -25,7 +25,8 @@ func localCacheClientPaths() map[string][]string {
 	return map[string][]string{
 		"kugou": {kugouLocalLyricDir(), kugouUpcomingPath(), kugouQueuePlistPath(),
 			kugouConfigPlistPath(), kugouLibraryDBPath(), kugouNowPlayingPath(),
-			kugouIPadLocalLyricDir(), kugouIPadQueuePath(), kugouIPadCurrentListPath(), kugouIPadDynamicArtworkDir()},
+			kugouIPadLocalLyricDir(), kugouIPadQueuePath(), kugouIPadCurrentListPath(), kugouIPadDynamicArtworkDir(),
+			kugouLiteLocalLyricDir(), kugouLiteQueuePath()},
 		"qq": {qq.containerPath(qqLibraryRel), qq.containerPath(qqQueueRel), qq.containerPath(qqRRCacheRel)},
 		"netease": {netease.containerPath(neteaseLibraryRel), netease.containerPath(neteaseQueueRel),
 			netease.containerPath(neteaseFMRel)},

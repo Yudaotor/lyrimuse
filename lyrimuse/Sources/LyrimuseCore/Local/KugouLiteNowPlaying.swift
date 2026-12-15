@@ -1,0 +1,365 @@
+import CoreAudio
+import Foundation
+import LyrimuseCoreBase
+import LyrimuseCoreLyrics
+
+/// 酷狗概念版(iOS 应用跑在 Apple 芯片 Mac 上,bundle id `com.kugou.kgyouth`)报给系统的 Now Playing,在按酷狗 Mac 版认
+/// (`PlayerBundleAliases`)之前整理:
+///
+/// - 歌名报成「歌手 - 歌名」,歌手、专辑都不报:歌手为空时按第一个 ` - ` 拆(`split`)。
+/// - 换歌(点歌、下一首、上一首、自然连播)先来新歌名那一帧(不带进度),约 0.5~0.9 秒后才来速率 1、进度近 0 的锚点,按它推出的起点晚
+///   0.55~0.57 秒:新歌名第一次出现之后 `lateStartWindowSecs` 之内、同一首在放、进度不到 `lateStartElapsedSecs` 的那一帧,时刻往前挪
+///   `lateStartSecs`,不早于新歌名那一帧;新歌名那一帧本身就是在放、进度 0 的(点歌时有),起点就是它(`lateStart`)。
+///   没见过新歌名那一帧、第一次见到的就是这样一份,而且读到时离它的时刻已经超过 `lateStartWindowSecs`(Lyrimuse 在歌放到
+///   一半时启动,读到的是换歌最后那份),同样往前挪 `lateStartSecs`。
+///   起播比新歌名那一帧晚的时候(点下一首时见过晚约 0.5 秒),第一份在放、进度不到 `lateStartElapsedSecs` 的帧就是起点,
+///   晚的那份在它之后 `lateFollowWindowSecs` 之内跟来、进度大一点:见到跟来的那份,两份都按第一份起算(`First.anchor`)。
+/// - 放着歌跳转的那一帧比真实从那个位置放起早 0.09~0.12 秒,时刻往后挪 `seekFrameLeadSecs`(`seeked`)。
+/// - 恢复播放多半一帧不报(它自己的播放键、系统的播放 / 切换指令都见过),系统那份一直停在暂停帧。同一首的暂停帧之后它的音频输出
+///   关过再开(暂停约 7.5 秒后才关),或 Lyrimuse 给它发了播放 / 切换指令,就当作从那一刻起在放:那一份暂停帧换成在放、时刻换成
+///   恢复那一刻(`resumed`)。暂停不到 7 秒就用它自己的键或媒体键恢复的,输出一直开着,认不出。
+///
+/// 轮询、媒体事件流、单问会话三条路都过这里(经 `KugouIPadNowPlaying.normalized`),记住的那份共用;同一帧再过一次结果不变,
+/// 比已见过的更早的帧不改记住的那份。见 02 章决策 361。
+public enum KugouLiteNowPlaying {
+    public static let bundleID = "com.kugou.kgyouth"
+
+    /// 换歌后速率 1 的那份锚点晚多少:0.548~0.565 秒(6 次)。
+    public static let lateStartSecs: TimeInterval = 0.56
+    /// 那份锚点最晚在新歌名那一帧之后多久到(实测 0.51~0.88 秒)。
+    static let lateStartWindowSecs: TimeInterval = 1.5
+    /// 那份锚点的进度最多是多少(18 次里 16 次 0~0.07 秒;另见过 0.194、0.365,超过它不挪,屏上慢 0.2~0.4 秒)。
+    static let lateStartElapsedSecs: Double = 0.1
+    /// 起点那份之后,晚的那份最晚多久跟来(实测 0.63~0.67 秒)。
+    static let lateFollowWindowSecs: TimeInterval = 1.0
+    /// 放着歌跳转那一帧早多少:0.087~0.116 秒(2 次)。
+    public static let seekFrameLeadSecs: TimeInterval = 0.10
+    /// 进度跟按上一帧推出来的差多少以上才算跳转。
+    static let seekJumpSecs: Double = 1.0
+    /// 输出打开到真出声:0.016~0.06 秒。
+    public static let outputLeadSecs: TimeInterval = 0.03
+    /// Lyrimuse 发出播放 / 切换指令到真出声:0.18~0.20 秒(按发深链时刻量,比真发指令晚,2 次)。
+    public static let commandLeadSecs: TimeInterval = 0.13
+    /// 认出恢复之后按 Lyrimuse 跳转,跳转帧比真实从那个位置放起早多少(跳 30 秒那次 0.075 秒;跳 60 秒那次早 0.44~0.47 秒,不按它)。
+    public static let commandSeekLeadSecs: TimeInterval = 0.08
+    /// Lyrimuse 发出的跳转多久之内到的跳转帧算它的。
+    static let commandSeekWindowSecs: TimeInterval = 2
+
+    public typealias Frame = KugouIPadNowPlaying.Frame
+
+    /// 每首歌第一次出现的那一帧:哪一首、时刻、那一帧本身是不是在放、进度 0;这一首第一份在放、进度 0 附近的帧(原样报的),
+    /// 后面跟来过晚的那份没有。
+    public struct First: Equatable, Sendable {
+        var title: String
+        var at: Date
+        var playingStart: Bool
+        var anchor: Anchor?
+        var followed = false
+
+        public struct Anchor: Equatable, Sendable {
+            var at: Date
+            var elapsed: Double
+        }
+
+        public init(title: String, at: Date, playingStart: Bool) {
+            self.title = title
+            self.at = at
+            self.playingStart = playingStart
+        }
+    }
+
+    /// 最近一份在放的帧(原样报的)和认成跳转的那几帧的时刻。
+    public struct Last: Equatable, Sendable {
+        var title: String
+        var elapsed: Double
+        var at: Date
+        var rate: Double
+        var seeks: [Date]
+
+        public init(title: String, elapsed: Double, at: Date, rate: Double, seeks: [Date] = []) {
+            self.title = title
+            self.elapsed = elapsed
+            self.at = at
+            self.rate = rate
+            self.seeks = seeks
+        }
+    }
+
+    /// 停在的那一份暂停帧,它之后输出关过没有,认出的恢复时刻。
+    public struct Paused: Equatable, Sendable {
+        var title: String
+        var elapsed: Double
+        var at: Date
+        var outputClosed: Bool
+        var resumedAt: Date?
+
+        public init(title: String, elapsed: Double, at: Date, outputClosed: Bool = false, resumedAt: Date? = nil) {
+            self.title = title
+            self.elapsed = elapsed
+            self.at = at
+            self.outputClosed = outputClosed
+            self.resumedAt = resumedAt
+        }
+
+        func matches(title: String, elapsed: Double, at: Date) -> Bool {
+            self.title == title && self.elapsed == elapsed && abs(self.at.timeIntervalSince(at)) < 0.000002
+        }
+    }
+
+    /// 记住的全部状态。纯函数那几步都只改这一份,selftest 自己造一份。
+    public struct State: Equatable, Sendable {
+        var latest: Date?
+        var first: First?
+        var last: Last?
+        var paused: Paused?
+        /// Lyrimuse 发出的跳转:目标进度、发出时刻。
+        var commandSeek: (target: Double, at: Date)?
+
+        public init() {}
+
+        public static func == (a: State, b: State) -> Bool {
+            a.latest == b.latest && a.first == b.first && a.last == b.last && a.paused == b.paused
+                && a.commandSeek?.target == b.commandSeek?.target && a.commandSeek?.at == b.commandSeek?.at
+        }
+    }
+
+    /// 记住的跳转帧最多几份。
+    static let rememberedSeeks = 8
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var state = State()
+    /// 系统此刻当选的会话是不是它报的(轮询每拍记一笔)。
+    nonisolated(unsafe) private static var current = false
+    /// 挂过输出监听的进程对象。
+    nonisolated(unsafe) private static var observed: Set<AudioObjectID> = []
+    nonisolated(unsafe) private static var resumeSink: (@Sendable () -> Void)?
+    private static let outputQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.kugou-lite-output", qos: .userInitiated)
+
+    // MARK: - 歌名
+
+    /// 拆出来的歌手和歌名;不是它报的、已经有歌手、拆不开时为 nil。纯函数,selftest 覆盖。
+    public static func split(title: String?, artist: String?, bundleID: String?) -> (artist: String, title: String)? {
+        guard bundleID == Self.bundleID, (artist ?? "").trimmingCharacters(in: .whitespaces).isEmpty,
+              let title, let dash = title.range(of: " - ") else { return nil }
+        let left = title[..<dash.lowerBound].trimmingCharacters(in: .whitespaces)
+        let right = title[dash.upperBound...].trimmingCharacters(in: .whitespaces)
+        guard !left.isEmpty, !right.isEmpty else { return nil }
+        return (left, right)
+    }
+
+    /// 只有歌名、歌手的那几份(封面载荷)拆开,拆不开原样交回;曲目标识要跟快照那份拆过的一致。
+    public static func names(title: String?, artist: String?, bundleID: String?) -> (title: String?, artist: String?) {
+        guard let parts = split(title: title, artist: artist, bundleID: bundleID) else { return (title, artist) }
+        return (parts.title, parts.artist)
+    }
+
+    // MARK: - 锚点
+
+    /// 整理一帧,记住的那份共用。
+    public static func normalized(_ frame: Frame) -> Frame {
+        lock.lock()
+        let out = normalized(frame, state: &state, now: Date())
+        let arm = state.paused.map { $0.resumedAt == nil } ?? false
+        lock.unlock()
+        if arm { observeOutput() }
+        return out
+    }
+
+    /// 纯函数(状态由调用方给),selftest 覆盖。`now` 是读到这一帧的时刻,nil 时不按读到时已经过了多久判。
+    public static func normalized(_ frame: Frame, state: inout State, now: Date? = nil) -> Frame {
+        guard let title = frame.title, !title.isEmpty, let at = frame.timestamp else { return frame }
+        let fresh = state.latest.map { at.timeIntervalSince($0) > -0.000002 } ?? true
+        if fresh { state.latest = at }
+        let rate = frame.rate ?? 0
+        if fresh, state.first.map({ $0.title != title }) ?? true {
+            let startsHere = rate > 0 && (frame.elapsed ?? 1) <= lateStartElapsedSecs
+            // 第一次见到就是在放、进度 0 的一帧,读到时晚锚点该到的时间已经过了:它是换歌最后那份,新歌名那一帧按它往前记。
+            let settled = startsHere && (now.map { $0.timeIntervalSince(at) > lateStartWindowSecs } ?? false)
+            state.first = First(title: title, at: settled ? at.addingTimeInterval(-lateStartSecs) : at,
+                                playingStart: startsHere && !settled)
+        }
+        guard let elapsed = frame.elapsed else { return frame }
+        if fresh, rate > 0, elapsed <= lateStartElapsedSecs, var first = state.first, first.title == title {
+            if let anchor = first.anchor {
+                if follows(at: at, elapsed: elapsed, anchor: anchor) { first.followed = true }
+            } else {
+                first.anchor = .init(at: at, elapsed: elapsed)
+            }
+            state.first = first
+        }
+        if rate == 0, frame.playing != true {
+            return resumed(frame, title: title, elapsed: elapsed, at: at, fresh: fresh, state: &state)
+        }
+        if fresh { state.paused = nil }
+        return seeked(frame, normalized: lateStart(frame, first: state.first), state: &state, fresh: fresh)
+    }
+
+    /// 换歌后晚到的那份锚点往前挪。纯函数,selftest 覆盖。
+    public static func lateStart(_ frame: Frame, first: First?) -> Frame {
+        guard let title = frame.title, let elapsed = frame.elapsed, let at = frame.timestamp, (frame.rate ?? 0) > 0,
+              elapsed <= lateStartElapsedSecs, let first, first.title == title else { return frame }
+        var out = frame
+        if first.followed, let anchor = first.anchor {
+            if abs(at.timeIntervalSince(anchor.at)) < 0.000002 { return frame }
+            if follows(at: at, elapsed: elapsed, anchor: anchor) {
+                out.timestamp = anchor.at.addingTimeInterval(elapsed - anchor.elapsed)
+                return out
+            }
+        }
+        guard at > first.at, at.timeIntervalSince(first.at) <= lateStartWindowSecs else { return frame }
+        out.timestamp = first.playingStart ? first.at.addingTimeInterval(elapsed)
+            : max(first.at, at.addingTimeInterval(-lateStartSecs))
+        return out
+    }
+
+    /// 这一帧是不是起点那份之后跟来的晚的那份。
+    private static func follows(at: Date, elapsed: Double, anchor: First.Anchor) -> Bool {
+        at > anchor.at && at.timeIntervalSince(anchor.at) <= lateFollowWindowSecs && elapsed > anchor.elapsed
+    }
+
+    /// 放着歌跳转的那一帧往后挪。`frame` 是原样报的(记住的那份按它算),`normalized` 是前一步整理过的,挪过的不再挪。
+    static func seeked(_ frame: Frame, normalized: Frame, state: inout State, fresh: Bool) -> Frame {
+        guard let title = frame.title, let elapsed = frame.elapsed, let at = frame.timestamp else { return normalized }
+        let rate = frame.rate ?? 0
+        if let known = state.last, known.seeks.contains(at) {
+            return shifted(normalized, to: at.addingTimeInterval(seekFrameLeadSecs))
+        }
+        guard fresh else { return normalized }
+        var seek = false
+        if let known = state.last, known.title == title, known.rate > 0, rate > 0, elapsed >= 1,
+           normalized.timestamp == frame.timestamp, at > known.at {
+            let predicted = known.elapsed + at.timeIntervalSince(known.at) * known.rate
+            seek = abs(elapsed - predicted) > seekJumpSecs
+        }
+        var seeks = state.last?.seeks ?? []
+        if seek { seeks = Array((seeks + [at]).suffix(rememberedSeeks)) }
+        state.last = Last(title: title, elapsed: elapsed, at: at, rate: rate, seeks: seeks)
+        return seek ? shifted(normalized, to: at.addingTimeInterval(seekFrameLeadSecs)) : normalized
+    }
+
+    /// 暂停帧:记下来,认出过恢复的换成在放。
+    private static func resumed(_ frame: Frame, title: String, elapsed: Double, at: Date, fresh: Bool,
+                                state: inout State) -> Frame {
+        if fresh, !(state.paused?.matches(title: title, elapsed: elapsed, at: at) ?? false) {
+            // 认出恢复之后、Lyrimuse 发出的跳转带来的那一帧(进度换了、速率还是 0):还在放,从跳转帧起算。
+            if let paused = state.paused, paused.resumedAt != nil, paused.title == title, let seek = state.commandSeek,
+               abs(seek.target - elapsed) < 0.5, at.timeIntervalSince(seek.at) >= 0,
+               at.timeIntervalSince(seek.at) <= commandSeekWindowSecs {
+                state.paused = Paused(title: title, elapsed: elapsed, at: at, outputClosed: true,
+                                      resumedAt: at.addingTimeInterval(commandSeekLeadSecs))
+            } else {
+                state.paused = Paused(title: title, elapsed: elapsed, at: at)
+            }
+            state.commandSeek = nil
+            state.last = nil
+        }
+        guard let paused = state.paused, paused.matches(title: title, elapsed: elapsed, at: at),
+              let resumedAt = paused.resumedAt else { return frame }
+        var out = frame
+        out.rate = 1
+        out.playing = true
+        out.timestamp = resumedAt
+        return out
+    }
+
+    private static func shifted(_ frame: Frame, to timestamp: Date) -> Frame {
+        var out = frame
+        out.timestamp = timestamp
+        return out
+    }
+
+    // MARK: - 恢复
+
+    /// 输出关了 / 开了。开了、之前关过、还没认出恢复的,从 `at` 加 `outputLeadSecs` 起算在放。认出恢复时为 true。纯函数,selftest 覆盖。
+    @discardableResult
+    public static func noteOutput(running: Bool, at: Date, state: inout State) -> Bool {
+        guard var paused = state.paused, paused.resumedAt == nil, at > paused.at else { return false }
+        if !running {
+            paused.outputClosed = true
+            state.paused = paused
+            return false
+        }
+        guard paused.outputClosed else { return false }
+        paused.resumedAt = at.addingTimeInterval(outputLeadSecs)
+        state.paused = paused
+        return true
+    }
+
+    /// Lyrimuse 往系统当前会话发了一条指令。暂停着收到播放 / 切换的,从发出时刻加 `commandLeadSecs` 起算在放;认出恢复之后的跳转
+    /// 记下来,等它的跳转帧(`resumed`)。认出恢复时为 true。纯函数,selftest 覆盖。
+    @discardableResult
+    public static func noteCommand(_ command: String, arguments: [String], at: Date, current: Bool,
+                                   state: inout State) -> Bool {
+        guard current, var paused = state.paused else { return false }
+        switch command {
+        case "play", "toggle-play-pause":
+            guard paused.resumedAt == nil else { return false }
+            paused.resumedAt = at.addingTimeInterval(commandLeadSecs)
+            state.paused = paused
+            return true
+        case "seek":
+            guard paused.resumedAt != nil, let target = arguments.first.flatMap(Double.init) else { return false }
+            state.commandSeek = (target, at)
+            return false
+        default:
+            return false
+        }
+    }
+
+    /// 轮询每拍记一笔:系统此刻当选的会话是谁报的(原样的 bundle id,没人报为 nil)。
+    public static func noteNowPlayingClient(_ reportedBundleID: String?) {
+        lock.lock()
+        current = reportedBundleID == bundleID
+        lock.unlock()
+    }
+
+    /// Lyrimuse 发出一条 media-control 指令之前调。
+    public static func noteCommandSent(_ command: String, arguments: [String], at: Date = Date()) {
+        lock.lock()
+        let resumed = noteCommand(command, arguments: arguments, at: at, current: current, state: &state)
+        let sink = resumeSink
+        lock.unlock()
+        if resumed { sink?() }
+    }
+
+    /// 认出恢复时通知谁(补一拍轮询)。在任意线程上调。
+    public static func setResumeSink(_ sink: @escaping @Sendable () -> Void) {
+        lock.lock()
+        resumeSink = sink
+        lock.unlock()
+    }
+
+    /// 在它的进程对象上挂输出监听,挂过的不再挂。
+    private static func observeOutput() {
+        let objects = ProcessAudioOutput.processObjects(bundleID: bundleID)
+        lock.lock()
+        let fresh = objects.filter { !observed.contains($0) }
+        observed.formUnion(fresh)
+        lock.unlock()
+        let now = Date()
+        for object in objects {
+            if !ProcessAudioOutput.isRunningOutput(object: object) { outputChanged(running: false, at: now) }
+        }
+        for object in fresh {
+            ProcessAudioOutput.observeRunningOutput(object: object, queue: outputQueue) { running in
+                outputChanged(running: running, at: Date())
+            }
+        }
+    }
+
+    private static func outputChanged(running: Bool, at: Date) {
+        lock.lock()
+        let resumed = noteOutput(running: running, at: at, state: &state)
+        let sink = resumeSink
+        lock.unlock()
+        if resumed { sink?() }
+    }
+
+    /// 测试用:清掉共用状态。
+    public static func resetForTesting() {
+        lock.lock()
+        state = State()
+        current = false
+        lock.unlock()
+    }
+}

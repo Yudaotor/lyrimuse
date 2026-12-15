@@ -405,6 +405,13 @@ public final class MediaControlStreamWatcher {
             if was, !now { paused = true }
             if (payload["playbackRate"] as? NSNumber)?.doubleValue == 0 { paused = true }
         }
+        // 酷狗概念版:暂停帧带 `playbackRate:0`;认出恢复之后 Lyrimuse 发出的跳转那一行速率还是 0、整理过是在放,不算暂停
+        // (见 KugouLiteNowPlaying)。
+        if next["bundleIdentifier"] as? String == KugouLiteNowPlaying.bundleID {
+            let was = before["playing"] as? Bool == true, now = identity["playing"] as? Bool == true
+            if (payload["playbackRate"] as? NSNumber)?.doubleValue == 0 { paused = !now }
+            if now, !was { resumed = true }
+        }
         let changed = changedTrackKey(before: before, after: identity)
         guard payload.keys.contains("elapsedTime") || payload.keys.contains("timestamp") else {
             return MediaControlAnchorDigest(merged: next, anchorKey: nil, tight: false, anchorAge: nil,

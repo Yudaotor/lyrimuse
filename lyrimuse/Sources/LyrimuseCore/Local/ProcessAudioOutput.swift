@@ -79,6 +79,28 @@ public enum ProcessAudioOutput {
         return rows.isEmpty ? .noAudioObject : .silent
     }
 
+    /// 这个 bundle id 的进程对象(开过音频的每个进程一个);读不到或没有为空。
+    public static func processObjects(bundleID: String) -> [AudioObjectID] {
+        guard !bundleID.isEmpty else { return [] }
+        return processObjects().filter { stringProperty($0, kAudioProcessPropertyBundleID) == bundleID }
+    }
+
+    /// 这个进程对象此刻在不在输出,判据同 `isRunningOutput`。
+    public static func isRunningOutput(object: AudioObjectID) -> Bool {
+        (uint32Property(object, kAudioProcessPropertyIsRunningOutput) ?? 0) != 0
+    }
+
+    /// 在这个进程对象上挂「在不在输出」变化的监听,`handler` 在 `queue` 上收到变化后的值。挂不上为 false。进程退出、对象作废后
+    /// 监听跟着失效,不用摘。
+    @discardableResult
+    public static func observeRunningOutput(object: AudioObjectID, queue: DispatchQueue,
+                                            handler: @escaping @Sendable (Bool) -> Void) -> Bool {
+        var addr = address(kAudioProcessPropertyIsRunningOutput)
+        return AudioObjectAddPropertyListenerBlock(object, &addr, queue) { _, _ in
+            handler(isRunningOutput(object: object))
+        } == noErr
+    }
+
     private static func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
                                    mElement: kAudioObjectPropertyElementMain)

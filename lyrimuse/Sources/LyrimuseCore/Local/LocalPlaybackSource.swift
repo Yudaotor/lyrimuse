@@ -1208,6 +1208,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// iPad 版 QQ 音乐开播后那一帧改写帧带着准的进度,常正好落在速率翻 1 那一拍,同样原样采信。见 02 章决策 204。
     /// iPad 版酷狗暂停帧报的就是停住的位置,按「播放」恢复时补成的在放锚点从恢复那一刻起算(`KugouIPadNowPlaying`),同样原样采信。
     /// 见 02 章决策 292。
+    /// 酷狗概念版恢复那一帧多半不报,补成的在放锚点从输出重新打开或 Lyrimuse 发出播放那一刻起算(`KugouLiteNowPlaying`),同样原样采信。
     /// any-listen 恢复那一拍的锚点不超前(对出声 −0.02~−0.08 秒);暂停中跳转不发锚点,恢复那份才带着跳到的位置,
     /// 按暂停位置封顶会整段慢掉跳过去的那一截,同样原样采信。见 02 章决策 323。
     /// 别的播放器照旧削。纯函数,selftest 覆盖。
@@ -1220,7 +1221,7 @@ public final class LocalPlaybackSource: ObservableObject {
             || bundleID == PlaybackPlayer.anyListen.bundleIdentifier || bundleID == PlaybackPlayer.vlc.bundleIdentifier
             || bundleID == PlaybackPlayer.ytmRs.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
-            || client == KugouIPadNowPlaying.bundleID
+            || client == KugouIPadNowPlaying.bundleID || client == KugouLiteNowPlaying.bundleID
     }
 
     /// iPad 版酷狗(`client`:这份会话实际是谁报的)按「播放」恢复时,恢复那一拍按只换时间戳的那一帧播种(长停后实测早 0.12~0.17 秒),
@@ -3700,6 +3701,10 @@ public final class LocalPlaybackSource: ObservableObject {
         // 「播客」这一集的文字稿引擎刚写好:马上补一拍,不等下一拍(没在放音乐时一拍 10 秒,02 章决策 351)。
         ApplePodcastTranscripts.setReplySink { [weak self] in
             Task { @MainActor [weak self] in self?.poll() }
+        }
+        // 酷狗概念版不报恢复、靠输出重新打开或自己发出的播放认出来:认出来就补一拍(见 KugouLiteNowPlaying)。
+        KugouLiteNowPlaying.setResumeSink { [weak self] in
+            Task { @MainActor [weak self] in self?.handlePlayerInfoChanged(resumeSignal: true) }
         }
         // 默认输出设备一换,探针领先量跟着换(见 probeLeadByDevice 一带注释)。
         AudioOutputRoute.startObserving { [weak self] route in

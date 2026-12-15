@@ -1726,6 +1726,8 @@ public enum MusicPlaybackController {
                 _ = withhold(command, reason: "player dropped its session between tracks")
                 return
             }
+            // 酷狗概念版恢复时多半一帧不报,自己发出的播放 / 切换记下来当恢复时刻(见 KugouLiteNowPlaying)。
+            KugouLiteNowPlaying.noteCommandSent(command, arguments: arguments)
             _ = ProcessRunner.run(binaryPath, [command] + arguments, timeout: appleScriptTimeout)
         }
     }

@@ -7,9 +7,9 @@ import LyrimuseCoreLyrics
 /// 收窄的判据照本体走;找它的进程、单问它的会话和封面、判装没装、取图标、启动它时几个都试(`all(for:)`、`inProbeOrder(for:)`、
 /// `applicationURL(forBundleID:)`、`isInstalled(_:)`)。见 02 章决策 165。
 ///
-/// `otherClients` 是另一个程序的那几个(iPad 版网易云、iPad 版 QQ 音乐、iPad 版酷狗):报给系统的会话按本体认,菜单、界面、本机
+/// `otherClients` 是另一个程序的那几个(iPad 版网易云、iPad 版 QQ 音乐、iPad 版酷狗、酷狗概念版):报给系统的会话按本体认,菜单、界面、本机
 /// 数据却跟本体不一样,按本体的程序界面或数据去找它的地方(进程号、辅助功能 / 完全磁盘访问那两行)不算它;引擎也读它容器的
-/// `containerReadClients` 在完全磁盘访问那一行算它。见 02 章决策 198、204、292。
+/// `containerReadClients` 在完全磁盘访问那一行算它。见 02 章决策 198、204、292、361。
 public enum PlayerBundleAliases {
     public static let aliases: [String: PlaybackPlayer] = [
         "com.digipine.pineplayer.pro": .pinePlayer,
@@ -18,10 +18,12 @@ public enum PlayerBundleAliases {
         NetEaseIPadNowPlaying.bundleID: .netease,
         QQIPadNowPlaying.bundleID: .qqMusic,
         KugouIPadNowPlaying.bundleID: .kugou,
+        KugouLiteNowPlaying.bundleID: .kugou,
     ]
 
     public static let otherClients: Set<String> = [
         NetEaseIPadNowPlaying.bundleID, QQIPadNowPlaying.bundleID, KugouIPadNowPlaying.bundleID,
+        KugouLiteNowPlaying.bundleID,
     ]
 
     /// 别名换成它所属的内置播放器的 bundle id;不是别名原样交回。纯函数,selftest 覆盖。
@@ -29,9 +31,9 @@ public enum PlayerBundleAliases {
         aliases[bundleID]?.bundleIdentifier ?? bundleID
     }
 
-    /// `otherClients` 里引擎照样读它容器的那几个(iPad 版酷狗:歌词缓存、播放队列、动态封面,跟 Mac 版同一道完全磁盘访问)。
-    /// 见 02 章决策 293。
-    public static let containerReadClients: Set<String> = [KugouIPadNowPlaying.bundleID]
+    /// `otherClients` 里引擎照样读它容器的那几个(iPad 版酷狗:歌词缓存、播放队列、动态封面;酷狗概念版:歌词缓存、播放队列、播放模式;跟 Mac 版
+    /// 同一道完全磁盘访问)。见 02 章决策 293、361。
+    public static let containerReadClients: Set<String> = [KugouIPadNowPlaying.bundleID, KugouLiteNowPlaying.bundleID]
 
     /// 这个 bundle id(本体或别名)所属播放器的全部 bundle id,本体在前、别名按字母序;`includingOtherClients` 为 false 时
     /// 不算 `otherClients`。纯函数,selftest 覆盖。

@@ -34,9 +34,9 @@ public enum KugouIPadNowPlaying {
     /// 单曲循环回到开头那一帧也要挪的 Mac 版。
     static let macBundleID = PlaybackPlayer.kugou.bundleIdentifier
 
-    /// 这一份会话是不是要经这里整理:iPad 版全套,Mac 版只认单曲循环回到开头。
+    /// 这一份会话是不是要经这里整理:iPad 版全套,Mac 版只认单曲循环回到开头,概念版交给 `KugouLiteNowPlaying`。
     public static func normalizes(bundleID: String?) -> Bool {
-        bundleID == Self.bundleID || bundleID == macBundleID
+        bundleID == Self.bundleID || bundleID == macBundleID || bundleID == KugouLiteNowPlaying.bundleID
     }
 
     /// 只换时间戳的那一帧离这个进度第一次出现隔了多久以上才算恢复。暂停中跳转后的那一次实测 0.57 秒,恢复最快见过 0.93 秒。
@@ -140,9 +140,10 @@ public enum KugouIPadNowPlaying {
     /// 挪过的晚锚点在它的时刻之后多久之内还交给位置那一侧去对齐(读到它要等事件流去抖再轮询一次)。
     public static let lateResumeAdoptWindowSecs: TimeInterval = 3
 
-    /// 是 iPad 版报上来的就整理,Mac 版只挪单曲循环回到开头那一帧,别的原样交回。
+    /// 是 iPad 版报上来的就整理,Mac 版只挪单曲循环回到开头那一帧,概念版按 `KugouLiteNowPlaying`,别的原样交回。
     public static func normalized(_ frame: Frame, bundleID: String?) -> Frame {
         guard normalizes(bundleID: bundleID) else { return frame }
+        if bundleID == KugouLiteNowPlaying.bundleID { return KugouLiteNowPlaying.normalized(frame) }
         lock.lock()
         defer { lock.unlock() }
         if bundleID == macBundleID { return restartedLoop(frame, last: &macLast) }
@@ -268,10 +269,16 @@ public enum KugouIPadNowPlaying {
         return out
     }
 
-    /// 事件流合并状态里的速率、在放、时刻换成整理过的,别的键原样留着。
+    /// 事件流合并状态里的速率、在放、时刻换成整理过的,概念版拼在一起的歌名拆开,别的键原样留着。
     public static func normalizedFields(_ fields: [String: Any]) -> [String: Any] {
         let bundleID = fields["bundleIdentifier"] as? String
         guard normalizes(bundleID: bundleID) else { return fields }
+        var fields = fields
+        if let names = KugouLiteNowPlaying.split(title: fields["title"] as? String, artist: fields["artist"] as? String,
+                                                 bundleID: bundleID) {
+            fields["title"] = names.title
+            fields["artist"] = names.artist
+        }
         let raw = Frame(title: fields["title"] as? String, elapsed: (fields["elapsedTime"] as? NSNumber)?.doubleValue,
                         timestamp: MediaControlClient.parseTimestamp(fields["timestamp"] as? String),
                         rate: (fields["playbackRate"] as? NSNumber)?.doubleValue, playing: fields["playing"] as? Bool,
@@ -288,17 +295,26 @@ public enum KugouIPadNowPlaying {
     }
 
     /// 单问会话那一份(整份 JSON 载荷,解出来的快照字段不能改)换成整理过的:速率、在放、锚点时刻,以及按它们重算的此刻进度
-    /// (`elapsedTime`,helper 按报上来的速率外推过)。不是酷狗(`normalizes`)报的、解不开的原样交回。
+    /// (`elapsedTime`,helper 按报上来的速率外推过),概念版拼在一起的歌名拆开。不是酷狗(`normalizes`)报的、解不开的原样交回。
     public static func normalizedPayload(_ data: Data, now: Date = Date()) -> Data {
         guard var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let bundleID = object["bundleIdentifier"] as? String, normalizes(bundleID: bundleID),
-              let anchor = (object["anchorElapsedTime"] as? NSNumber)?.doubleValue,
-              let seconds = (object["timestamp"] as? NSNumber)?.doubleValue else { return data }
+              let bundleID = object["bundleIdentifier"] as? String, normalizes(bundleID: bundleID) else { return data }
+        var renamed = false
+        if let names = KugouLiteNowPlaying.split(title: object["title"] as? String, artist: object["artist"] as? String,
+                                                 bundleID: bundleID) {
+            object["title"] = names.title
+            object["artist"] = names.artist
+            renamed = true
+        }
+        guard let anchor = (object["anchorElapsedTime"] as? NSNumber)?.doubleValue,
+              let seconds = (object["timestamp"] as? NSNumber)?.doubleValue else {
+            return renamed ? SafeSerialization.jsonData(object) ?? data : data
+        }
         let raw = Frame(title: object["title"] as? String, elapsed: anchor, timestamp: Date(timeIntervalSince1970: seconds),
                         rate: (object["playbackRate"] as? NSNumber)?.doubleValue, playing: object["playing"] as? Bool,
                         duration: (object["duration"] as? NSNumber)?.doubleValue)
         let frame = normalized(raw, bundleID: bundleID)
-        guard frame != raw, let at = frame.timestamp else { return data }
+        guard frame != raw, let at = frame.timestamp else { return renamed ? SafeSerialization.jsonData(object) ?? data : data }
         object["playbackRate"] = frame.rate
         object["playing"] = frame.playing
         object["timestamp"] = at.timeIntervalSince1970

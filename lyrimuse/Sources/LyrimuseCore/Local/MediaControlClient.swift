@@ -1975,8 +1975,11 @@ public enum MediaControlClient {
             let kugouNames = KugouIPadTitleRepair.repaired(
                 .init(title: qqNames.title, artist: qqNames.artist, album: qqNames.album, duration: names.duration),
                 elapsed: names.elapsed, timestamp: MediaControlClient.parseTimestamp(times.timestamp), bundleID: bundleIdentifier)
-            title = kugouNames.title
-            artist = kugouNames.artist
+            // 酷狗概念版歌名报成「歌手 - 歌名」、不报歌手,拆开(见 KugouLiteNowPlaying)。
+            let liteNames = KugouLiteNowPlaying.split(title: kugouNames.title, artist: kugouNames.artist,
+                                                      bundleID: bundleIdentifier)
+            title = liteNames?.title ?? kugouNames.title
+            artist = liteNames?.artist ?? kugouNames.artist
             album = kugouNames.album
             duration = names.duration
             var lead = 0.0
@@ -3110,6 +3113,8 @@ public enum MediaControlClient {
         // iPad 版网易云的歌名按记住的真名还原(见 NetEaseIPadNowPlaying),iPad 版 QQ 音乐的去掉改写的那一截(见 QQIPadNowPlaying)。
         var (keyTitle, keyArtist) = NetEaseIPadNowPlaying.names(title: raw.title, artist: raw.artist, bundleID: raw.bundleIdentifier)
         (keyTitle, keyArtist) = QQIPadNowPlaying.names(title: keyTitle, artist: keyArtist, bundleID: raw.bundleIdentifier)
+        // 酷狗概念版的「歌手 - 歌名」拆开(见 KugouLiteNowPlaying)。
+        (keyTitle, keyArtist) = KugouLiteNowPlaying.names(title: keyTitle, artist: keyArtist, bundleID: raw.bundleIdentifier)
         var adapterPath: String??
         if bundleID == VoxPlayerInfo.bundleID {
             let identity = VoxPlayerInfo.artworkIdentity(title: raw.title, artist: raw.artist)
@@ -4518,6 +4523,7 @@ public enum MediaControlClient {
         guard var raw = try? JSONDecoder().decode(RawPayload.self, from: data),
               let reportedBundleID = raw.bundleIdentifier else {
             setSnapshotFailure(.nobodyReporting)
+            KugouLiteNowPlaying.noteNowPlayingClient(nil)
             return nil
         }
         // WebKit 的媒体进程替谁报的按负责进程认,Kaset 内嵌网页那份记在 Kaset 名下(见 `reportingPlayerBundleID`)。
@@ -4525,6 +4531,7 @@ public enum MediaControlClient {
             ? raw.processIdentifier.flatMap { responsibleBundleID(ofPID: $0) } : nil
         let bundleID = reportingPlayerBundleID(reportedBundleID, owner: owner)
         noteReportingClient(reportedBundleID, forBundleID: bundleID)
+        KugouLiteNowPlaying.noteNowPlayingClient(reportedBundleID)
         // 真读到了一份快照:通道是好的,自检留下的「坏了」也作废。
         noteChannelReadSnapshot()
         // Cog 放流时系统那份可能留着上一首的歌手(见 CogStream.checkedArtist),排在一切按歌手认曲目的地方之前。

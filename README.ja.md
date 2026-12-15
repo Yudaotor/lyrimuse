@@ -71,7 +71,7 @@ brew install --cask lyrimuse
 - 何も再生していないときは、**同じ履歴が歌詞ウインドウにも表示**されるので、空白の画面ではなく概要が見られます（詳しくは後述）。両方のサービスに接続している場合は、「統計の取得元」でどちらを表示するかを選べます。
 
 ### フローティング表示、メニューバーの歌詞、Dynamic Island、Touch Bar、または歌詞ウインドウ
-- **複数のプレーヤーに対応、自動選択も可能**：Apple Music、Spotify、Kasetはオートメーション権限で読み取ります。QQ Music、NetEase Cloud Music、Kugou Music（Apple Silicon搭載MacではiPad版も）、Kuwo Music、Soda Music、KKBOX、Amazon Music、LX MusicはmacOSのMediaRemote経由で読み取るため、権限は不要です。設定で好きな組み合わせをオンにするか、自動検出のままにしておけば、macOSが「再生中」として表示しているものに追従します。
+- **複数のプレーヤーに対応、自動選択も可能**：Apple Music、Spotify、Kasetはオートメーション権限で読み取ります。QQ Music、NetEase Cloud Music、Kugou Music（Apple Silicon搭載MacではiPad版とKugou Conceptも）、Kuwo Music、Soda Music、KKBOX、Amazon Music、LX MusicはmacOSのMediaRemote経由で読み取るため、権限は不要です。設定で好きな組み合わせをオンにするか、自動検出のままにしておけば、macOSが「再生中」として表示しているものに追従します。
 - **Apple Musicのラジオにも対応**：ステーションで流れる曲ごとに歌詞が追従します。ホストが話している間は、前の曲ではなくステーションの名前とロゴを表示します。ラジオには専用のタイミングオフセットがあるので、ステーションごとに一度合わせれば、あとは気にする必要はありません。
 - **ブラウザのプレーヤーにも対応**：ブラウザを一度ペアリングすれば、YouTube MusicやSpotify Webもほかのプレーヤーと同じように使え、歌詞はページ自体の再生バーに同期します。Chrome、Edge、BraveからアプリとしてインストールしたYouTube MusicやSpotifyも同じように使えます。ブラウザを操作できるかどうかは、ワンクリックのテストで事前に確認できます。広告の間はカプセルが黒くなり、残り時間と、何本中何本目の広告かを表示します。YouTube Musicの広告にはスキップボタンが付き、自動でスキップすることもできます。
 - **表示方法を選べます**。どれを組み合わせても、どれも使わなくてもかまいません：

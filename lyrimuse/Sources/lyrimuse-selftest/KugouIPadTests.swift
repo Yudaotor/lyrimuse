@@ -24,7 +24,7 @@ func runKugouIPadTests() {
     do {
         expectEqual(PlayerBundleAliases.canonical(K.bundleID), mac, "iPad 酷狗: bundle id 换成 Mac 版的")
         expectEqual(MediaControlClient.reportingPlayerBundleID(K.bundleID, owner: nil), mac, "iPad 酷狗: 系统报上来的一进来就当 Mac 版")
-        expectEqual(PlayerBundleAliases.all(for: mac), [mac, K.bundleID], "iPad 酷狗: 判装没装、在不在跑把它算上")
+        expectEqual(PlayerBundleAliases.all(for: mac), [mac, KugouLiteNowPlaying.bundleID, K.bundleID], "iPad 酷狗: 判装没装、在不在跑把它算上")
         expectEqual(PlayerBundleAliases.all(for: mac, includingOtherClients: false), [mac], "iPad 酷狗: 按本体的菜单、界面、数据做事的地方不算它")
         expectEqual(PlayerProcess.otherClient(reporting: K.bundleID), K.bundleID, "iPad 酷狗: 认得出是另一个程序报的")
         defer { MediaControlClient.noteReportingClient(mac, forBundleID: mac) }
@@ -720,8 +720,8 @@ func runKugouIPadTests() {
                     [true, true, true, true, true], "iPad 酷狗接线: 轮询解码补上恢复、外推值作废、带上时长认单曲循环")
         let probe = sourceText("LyrimuseCore/Local/NowPlayingClientsProbe.swift")
         expectEqual(sourceHas(probe, "let data = KugouIPadTitleRepair.repairedPayload(KugouIPadNowPlaying.normalizedPayload("), true, "iPad 酷狗接线: 单问那一份整理")
-        expectEqual([sourceHas(client, "let kugouNames = KugouIPadTitleRepair.repaired("), sourceHas(client, "title = kugouNames.title"),
-                     sourceHas(client, "artist = kugouNames.artist"), sourceHas(client, "album = kugouNames.album")],
+        expectEqual([sourceHas(client, "let kugouNames = KugouIPadTitleRepair.repaired("), sourceHas(client, "title = liteNames?.title ?? kugouNames.title"),
+                     sourceHas(client, "artist = liteNames?.artist ?? kugouNames.artist"), sourceHas(client, "album = kugouNames.album")],
                     [true, true, true, true], "iPad 酷狗接线: 轮询解码认出没报的新歌名")
         expectEqual([sourceHas(sourceText("lyrimuse/Settings/FullDiskAccessPermission.swift"),
                                "PlayerBundleAliases.isInstalledForContainerReads(player)"),

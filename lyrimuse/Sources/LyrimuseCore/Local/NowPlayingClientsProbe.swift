@@ -78,6 +78,8 @@ public enum NowPlayingClientsProbe {
         // iPad 版网易云的歌名按记住的真名还原(见 NetEaseIPadNowPlaying),iPad 版 QQ 音乐的去掉改写的那一截(见 QQIPadNowPlaying)。
         var (title, artist) = NetEaseIPadNowPlaying.names(title: decoded.title, artist: decoded.artist, bundleID: foundID)
         (title, artist) = QQIPadNowPlaying.names(title: title, artist: artist, bundleID: foundID)
+        // 酷狗概念版的「歌手 - 歌名」拆开(见 KugouLiteNowPlaying)。
+        (title, artist) = KugouLiteNowPlaying.names(title: title, artist: artist, bundleID: foundID)
         if bundleID == VoxPlayerInfo.bundleID {
             (title, artist, _) = VoxPlayerInfo.artworkIdentity(title: title, artist: artist)
         } else if bundleID == PinePlayerInfo.bundleID {

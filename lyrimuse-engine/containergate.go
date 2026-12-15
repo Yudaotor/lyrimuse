@@ -70,7 +70,7 @@ func otherAppContainer(path string) string {
 var localCacheContainerBundles = map[string][]string{
 	"apple_podcasts": {"com.apple.podcasts"},
 	"cog":            {"org.cogx.cog"},
-	"kugou":          {"com.kugou.mac.Music", "com.kugou.kugou1002"},
+	"kugou":          {"com.kugou.mac.Music", "com.kugou.kugou1002", "com.kugou.kgyouth"},
 	"kuwo":           {"com.wenyu.kwplayermac"},
 	"qq":             {"com.tencent.QQMusicMac"},
 	"netease":        {"com.netease.163music"},

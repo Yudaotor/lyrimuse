@@ -71,7 +71,7 @@ brew install --cask lyrimuse
 - 아무것도 재생하지 않을 때는 **같은 기록이 가사 윈도우에도 표시되므로** 빈 화면 대신 개요를 볼 수 있습니다(아래에서 자세히 설명합니다). 두 서비스가 모두 연결되어 있으면 ‘통계 출처’에서 어느 쪽을 보여 줄지 고릅니다.
 
 ### 플로팅 가사, 메뉴 막대 가사, 다이내믹 아일랜드, Touch Bar, 전체 가사 윈도우
-- **여러 플레이어를 함께 쓰거나 자동으로 고르게 할 수 있습니다.** Apple Music, Spotify, Kaset은 자동화 권한으로 읽습니다. QQ Music, NetEase Cloud Music, Kugou Music(Apple Silicon Mac에서는 iPad 앱도), Kuwo Music, Soda Music, KKBOX, Amazon Music, LX Music은 macOS의 MediaRemote로 읽으며 권한이 필요 없습니다. 설정에서 원하는 조합을 켜거나, ‘자동 감지’로 두면 macOS가 ‘지금 재생 중’으로 표시하는 플레이어를 따라갑니다.
+- **여러 플레이어를 함께 쓰거나 자동으로 고르게 할 수 있습니다.** Apple Music, Spotify, Kaset은 자동화 권한으로 읽습니다. QQ Music, NetEase Cloud Music, Kugou Music(Apple Silicon Mac에서는 iPad 앱과 Kugou Concept도), Kuwo Music, Soda Music, KKBOX, Amazon Music, LX Music은 macOS의 MediaRemote로 읽으며 권한이 필요 없습니다. 설정에서 원하는 조합을 켜거나, ‘자동 감지’로 두면 macOS가 ‘지금 재생 중’으로 표시하는 플레이어를 따라갑니다.
 - **Apple Music 라디오도 지원합니다.** 방송국에서 나오는 노래마다 가사가 따라가며, 진행자가 말하는 동안에는 이전 노래가 아니라 방송국 이름과 로고를 보여 줍니다. 라디오에는 별도의 타이밍 오프셋이 있어서 방송국마다 한 번만 맞춰 두면 됩니다.
 - **브라우저의 플레이어도 지원합니다.** 브라우저를 한 번 페어링하면 YouTube Music이나 Spotify 웹 플레이어도 다른 플레이어처럼 쓸 수 있고, 가사는 페이지 자체의 진행 막대에 맞춰 동기화됩니다. Chrome, Edge, Brave에서 앱으로 설치한 YouTube Music과 Spotify도 마찬가지입니다. 클릭 한 번으로 하는 테스트로 브라우저를 제어할 수 있는지 미리 확인할 수 있습니다. 광고가 나오는 동안에는 캡슐이 검게 바뀌고 남은 시간과 전체 광고 중 몇 번째인지 보여 줍니다. YouTube Music 광고에는 건너뛰기 버튼이 나타나며, 자동으로 건너뛰게 할 수도 있습니다.
 - **원하는 방식으로 표시합니다.** 어떤 조합이든, 아예 표시하지 않아도 됩니다:

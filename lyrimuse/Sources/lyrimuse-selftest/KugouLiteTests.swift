@@ -1,0 +1,207 @@
+import Foundation
+import LyrimuseCore
+
+private typealias Frame = KugouIPadNowPlaying.Frame
+private typealias K = KugouLiteNowPlaying
+private typealias L = LocalPlaybackSource
+
+func runKugouLiteTests() {
+    let mac = PlaybackPlayer.kugou.bundleIdentifier
+    func at(_ s: Double) -> Date { Date(timeIntervalSince1970: 1_797_306_000 + s) }
+    func ms(_ d: Date?) -> Int? { d.map { Int(($0.timeIntervalSince1970 * 1000).rounded()) } }
+    func rel(_ d: Date?) -> Int? { d.map { Int((($0.timeIntervalSince1970 - 1_797_306_000) * 1000).rounded()) } }
+    func frame(_ title: String = "郑智化 - 水手", elapsed: Double?, ts: Double, rate: Double?, playing: Bool?) -> Frame {
+        Frame(title: title, elapsed: elapsed, timestamp: at(ts), rate: rate, playing: playing, duration: 292.866)
+    }
+
+    // ---- 按酷狗 Mac 版认,找进程、权限行不算它 ----
+    do {
+        expectEqual(PlayerBundleAliases.canonical(K.bundleID), mac, "酷狗概念版: bundle id 换成 Mac 版的")
+        expectEqual(MediaControlClient.reportingPlayerBundleID(K.bundleID, owner: nil), mac, "酷狗概念版: 系统报上来的一进来就当 Mac 版")
+        expectEqual(PlayerBundleAliases.all(for: mac).contains(K.bundleID), true, "酷狗概念版: 判装没装、在不在跑把它算上")
+        expectEqual(PlayerBundleAliases.all(for: mac, includingOtherClients: false), [mac], "酷狗概念版: 按本体的菜单、界面、数据做事的地方不算它")
+        expectEqual(PlayerProcess.otherClient(reporting: K.bundleID), K.bundleID, "酷狗概念版: 认得出是另一个程序报的")
+        expectEqual(PlayerBundleAliases.containerReadClients.contains(K.bundleID), true, "酷狗概念版: 完全磁盘访问那一行算它(引擎读它的歌词缓存和播放队列)")
+        defer { MediaControlClient.noteReportingClient(mac, forBundleID: mac) }
+        MediaControlClient.noteReportingClient(K.bundleID, forBundleID: mac)
+        expectEqual(PlayerProcess.pid(bundleID: mac), nil, "酷狗概念版进程: 会话是它报的,不去找 Mac 版的进程(不按它的菜单)")
+        expectEqual(L.resumeReadingNeverLeads(bundleID: mac, client: K.bundleID), true, "酷狗概念版位置: 恢复那一拍原样采信")
+        expectEqual(KugouIPadNowPlaying.normalizes(bundleID: K.bundleID), true, "酷狗概念版: 三条路都经 KugouIPadNowPlaying 分派")
+    }
+
+    // ---- 拆歌名 ----
+    do {
+        let a = K.split(title: "郑智化 - 水手", artist: nil, bundleID: K.bundleID)
+        expectEqual([a?.artist, a?.title], ["郑智化", "水手"], "酷狗概念版歌名: 「歌手 - 歌名」拆开")
+        let b = K.split(title: "颜人中 - 你想要的 - Live", artist: "", bundleID: K.bundleID)
+        expectEqual([b?.artist, b?.title], ["颜人中", "你想要的 - Live"], "酷狗概念版歌名: 按第一个分隔拆,歌名里的不动")
+        expectEqual([K.split(title: "郑智化 - 水手", artist: "郑智化", bundleID: K.bundleID) == nil,
+                     K.split(title: "郑智化 - 水手", artist: nil, bundleID: mac) == nil,
+                     K.split(title: "水手", artist: nil, bundleID: K.bundleID) == nil,
+                     K.split(title: " - 水手", artist: nil, bundleID: K.bundleID) == nil],
+                    [true, true, true, true], "酷狗概念版歌名: 报了歌手、别的播放器、没有分隔、一边为空都不拆")
+        let n = K.names(title: "薛之谦 - 认真的雪", artist: nil, bundleID: K.bundleID)
+        expectEqual([n.artist, n.title], ["薛之谦", "认真的雪"], "酷狗概念版封面载荷: 歌名拆开")
+        let m = K.names(title: "薛之谦 - 认真的雪", artist: nil, bundleID: mac)
+        expectEqual([m.artist, m.title], [nil, "薛之谦 - 认真的雪"], "酷狗概念版封面载荷: 别的播放器原样交回")
+    }
+
+    // ---- 换歌晚锚点 ----
+    do {
+        // 自然连播:新歌名那一帧没进度;速率 1 的锚点晚约 0.56 秒(真起点 648.273)。
+        var s = K.State()
+        let title = frame("草原兄弟 - 秋风知我意", elapsed: nil, ts: 648.222271, rate: nil, playing: false)
+        expectEqual(K.normalized(title, state: &s), title, "酷狗概念版换歌: 新歌名那一帧原样")
+        let anchor = frame("草原兄弟 - 秋风知我意", elapsed: 0.03, ts: 648.867651, rate: 1, playing: true)
+        let fixed = K.normalized(anchor, state: &s)
+        expectEqual(rel(fixed.timestamp), 648_308, "酷狗概念版换歌: 速率 1 那份往前挪 0.56 秒(真起点 648.273)")
+        expectEqual(rel(K.normalized(anchor, state: &s).timestamp), 648_308, "酷狗概念版换歌: 同一帧再过一次结果不变")
+        expectEqual(rel(K.normalized(frame(elapsed: 252.84, ts: 599.0, rate: 1, playing: true), state: &s).timestamp), 599_000,
+                    "酷狗概念版换歌: 更早的上一首那一帧不改记住的那份")
+        expectEqual(rel(K.normalized(anchor, state: &s).timestamp), 648_308, "酷狗概念版换歌: 整理过上一首之后这一帧照旧")
+        let late = frame("草原兄弟 - 秋风知我意", elapsed: 0.03, ts: 650.0, rate: 1, playing: true)
+        expectEqual(K.lateStart(late, first: .init(title: "草原兄弟 - 秋风知我意", at: at(648.222271), playingStart: false)), late,
+                    "酷狗概念版换歌: 新歌名之后超过 1.5 秒的不挪")
+        let far = frame("草原兄弟 - 秋风知我意", elapsed: 0.03, ts: 648.4, rate: 1, playing: true)
+        expectEqual(rel(K.lateStart(far, first: .init(title: "草原兄弟 - 秋风知我意", at: at(648.222271), playingStart: false)).timestamp),
+                    648_222, "酷狗概念版换歌: 挪完不早于新歌名那一帧")
+
+        // 点歌:新歌名那一帧就是在放、进度 0,起点就是它。
+        var p = K.State()
+        let start = frame(elapsed: 0, ts: 275.144861, rate: 1, playing: true)
+        expectEqual(K.normalized(start, state: &p), start, "酷狗概念版点歌: 在放、进度 0 的那一帧原样")
+        expectEqual(rel(K.normalized(frame(elapsed: 0.026315, ts: 275.771585, rate: 1, playing: true), state: &p).timestamp), 275_171,
+                    "酷狗概念版点歌: 晚到的那份按开播帧起算")
+
+        // 只靠轮询、第一次见到的就是速率 1 那份:不挪。
+        var q = K.State()
+        let only = frame("颜人中 - 你想要的", elapsed: 0, ts: 839.941032, rate: 1, playing: true)
+        expectEqual(K.normalized(only, state: &q), only, "酷狗概念版换歌: 没见过新歌名那一帧时不挪")
+        var r = K.State()
+        expectEqual(K.normalized(only, state: &r, now: at(840.4)), only, "酷狗概念版换歌: 读到时还在晚锚点该到的时间里,不挪")
+
+        // 点下一首:起播比新歌名晚约 0.5 秒,第一份锚点就是起点,晚的那份 0.67 秒后跟来(暂停帧对出起点约 681.30)。
+        var w = K.State()
+        _ = K.normalized(frame("梁静茹 - 情歌", elapsed: nil, ts: 680.816649, rate: nil, playing: false), state: &w)
+        let startAnchor = frame("梁静茹 - 情歌", elapsed: 0.032, ts: 681.326379, rate: 1, playing: true)
+        expectEqual(rel(K.normalized(startAnchor, state: &w).timestamp), 680_817, "酷狗概念版换歌: 第一份锚点先按晚的挪(不早于新歌名)")
+        let follow = frame("梁静茹 - 情歌", elapsed: 0.070596, ts: 682.000785, rate: 1, playing: true)
+        expectEqual(rel(K.normalized(follow, state: &w).timestamp), 681_365, "酷狗概念版换歌: 跟来的那份按第一份起算")
+        expectEqual(rel(K.normalized(follow, state: &w).timestamp), 681_365, "酷狗概念版换歌: 跟来的那份再过一次结果不变")
+        expectEqual(K.normalized(startAnchor, state: &w), startAnchor, "酷狗概念版换歌: 见过跟来的那份,第一份原样")
+        let later = frame("梁静茹 - 情歌", elapsed: 0.08, ts: 683.2, rate: 1, playing: true)
+        expectEqual(K.normalized(later, state: &w), later, "酷狗概念版换歌: 超过 1 秒才来的不算跟来的,过了窗口原样")
+
+        // Lyrimuse 中途启动,读到的是换歌最后那份(不挪时按暂停帧对出慢 0.58 秒)。
+        var u = K.State()
+        let settled = frame("萧亚轩 - 遗失的心跳", elapsed: 0.020999, ts: 400.592327, rate: 1, playing: true)
+        expectEqual(rel(K.normalized(settled, state: &u, now: at(409.0)).timestamp), 400_032,
+                    "酷狗概念版换歌: 中途启动读到的晚锚点往前挪 0.56 秒")
+        expectEqual(rel(K.normalized(settled, state: &u, now: at(420.0)).timestamp), 400_032,
+                    "酷狗概念版换歌: 中途启动读到的那份再过一次结果不变")
+        var v = K.State()
+        let accurate = frame("张碧晨 - 年轮", elapsed: 0.365146, ts: 125.816416, rate: 1, playing: true)
+        expectEqual(K.normalized(accurate, state: &v, now: at(140.0)), accurate,
+                    "酷狗概念版换歌: 中途启动读到进度超过 0.1 秒的锚点不挪(已知边界:这一份屏上慢约 0.2 秒)")
+    }
+
+    // ---- 放着歌跳转 ----
+    do {
+        var s = K.State()
+        _ = K.normalized(frame("薛之谦 - 认真的雪", elapsed: nil, ts: 871.821503, rate: nil, playing: false), state: &s)
+        _ = K.normalized(frame("薛之谦 - 认真的雪", elapsed: 0, ts: 872.630233, rate: 1, playing: true), state: &s)
+        let seek = frame("薛之谦 - 认真的雪", elapsed: 100, ts: 877.833397, rate: 1, playing: true)
+        expectEqual(rel(K.normalized(seek, state: &s).timestamp), 877_933, "酷狗概念版跳转: 跳转帧往后挪 0.1 秒(真起点 877.949)")
+        expectEqual(rel(K.normalized(seek, state: &s).timestamp), 877_933, "酷狗概念版跳转: 同一帧再过一次照样挪")
+        let steady = frame("薛之谦 - 认真的雪", elapsed: 102, ts: 879.9, rate: 1, playing: true)
+        expectEqual(K.normalized(steady, state: &s), steady, "酷狗概念版跳转: 跟着走的锚点刷新不挪")
+    }
+
+    // ---- 静默恢复 ----
+    do {
+        let pause = frame("薛之谦 - 认真的雪", elapsed: 54.583, ts: 910.593139, rate: 0, playing: false)
+        var s = K.State()
+        expectEqual(K.normalized(pause, state: &s), pause, "酷狗概念版恢复: 暂停帧原样")
+        expectEqual(K.noteOutput(running: true, at: at(911), state: &s), false, "酷狗概念版恢复: 暂停后输出没关过,开着不算恢复")
+        expectEqual(K.noteOutput(running: false, at: at(918.1), state: &s), false, "酷狗概念版恢复: 输出关了先记下")
+        expectEqual(K.noteOutput(running: true, at: at(1013.06), state: &s), true, "酷狗概念版恢复: 关过再开就是恢复")
+        let resumed = K.normalized(pause, state: &s)
+        expectEqual([resumed.rate, resumed.playing == true ? 1 : 0], [1, 1], "酷狗概念版恢复: 那份暂停帧换成在放")
+        expectEqual(rel(resumed.timestamp), 1_013_090, "酷狗概念版恢复: 从输出打开加 0.03 秒起算")
+        expectEqual(K.noteOutput(running: true, at: at(1014), state: &s), false, "酷狗概念版恢复: 认出过的不再认")
+        let next = frame("薛之谦 - 认真的雪", elapsed: 60.17, ts: 1018.692946, rate: 0, playing: false)
+        expectEqual(K.normalized(next, state: &s), next, "酷狗概念版恢复: 新的暂停帧原样,恢复作废")
+        expectEqual(K.normalized(pause, state: &s), pause, "酷狗概念版恢复: 旧暂停帧也不再补")
+
+        var c = K.State()
+        _ = K.normalized(pause, state: &c)
+        expectEqual(K.noteCommand("toggle-play-pause", arguments: [], at: at(950), current: false, state: &c), false,
+                    "酷狗概念版恢复: 系统当前会话不是它时,发出的指令不算")
+        expectEqual(K.noteCommand("next-track", arguments: [], at: at(950), current: true, state: &c), false,
+                    "酷狗概念版恢复: 切歌不算恢复")
+        expectEqual(K.noteCommand("toggle-play-pause", arguments: [], at: at(950), current: true, state: &c), true,
+                    "酷狗概念版恢复: 暂停着发出切换就是恢复")
+        expectEqual(rel(K.normalized(pause, state: &c).timestamp), 950_130, "酷狗概念版恢复: 从发出时刻加 0.13 秒起算")
+        expectEqual(K.noteCommand("toggle-play-pause", arguments: [], at: at(960), current: true, state: &c), false,
+                    "酷狗概念版恢复: 认出恢复之后再发切换是暂停,不改恢复时刻(等它的暂停帧)")
+        _ = K.noteCommand("seek", arguments: [MusicPlaybackController.seekArgument(forSeconds: 30)], at: at(970), current: true, state: &c)
+        let seekFrame = frame("薛之谦 - 认真的雪", elapsed: 30, ts: 970.2, rate: 0, playing: false)
+        let seeked = K.normalized(seekFrame, state: &c)
+        expectEqual([seeked.rate, seeked.playing == true ? 1 : 0], [1, 1], "酷狗概念版恢复: 恢复之后自己发的跳转那一帧仍当在放")
+        expectEqual(rel(seeked.timestamp), 970_280, "酷狗概念版恢复: 跳转帧加 0.08 秒起算")
+        let real = frame("薛之谦 - 认真的雪", elapsed: 35, ts: 975.3, rate: 1, playing: true)
+        expectEqual(K.normalized(real, state: &c), real, "酷狗概念版恢复: 它自己报了在放就用它的")
+        expectEqual(K.normalized(seekFrame, state: &c), seekFrame, "酷狗概念版恢复: 报过在放之后旧帧不再补")
+
+        // 没认出恢复时自己发的跳转:暂停中跳转只是换位置。
+        var d = K.State()
+        _ = K.normalized(pause, state: &d)
+        _ = K.noteCommand("seek", arguments: ["60.000"], at: at(980), current: true, state: &d)
+        let paused = frame("薛之谦 - 认真的雪", elapsed: 60, ts: 980.2, rate: 0, playing: false)
+        expectEqual(K.normalized(paused, state: &d), paused, "酷狗概念版跳转: 暂停着跳转仍是暂停")
+    }
+
+    // ---- 事件流、单问那两份整理 ----
+    do {
+        K.resetForTesting()
+        defer { K.resetForTesting() }
+        let fields: [String: Any] = ["bundleIdentifier": K.bundleID, "title": "郑智化 - 水手", "playing": true,
+                                     "playbackRate": 1, "elapsedTime": 0, "timestamp": "2026-12-15T03:51:15.144861Z"]
+        let out = KugouIPadNowPlaying.normalizedFields(fields)
+        expectEqual([out["title"] as? String, out["artist"] as? String], ["水手", "郑智化"], "酷狗概念版事件流: 合并状态里的歌名拆开")
+        let payload = Data(#"{"bundleIdentifier":"com.kugou.kgyouth","title":"郑智化 - 水手","duration":292.866}"#.utf8)
+        let object = (try? JSONSerialization.jsonObject(with: KugouIPadNowPlaying.normalizedPayload(payload))) as? [String: Any]
+        expectEqual([object?["title"] as? String, object?["artist"] as? String], ["水手", "郑智化"], "酷狗概念版单问: 没有锚点的那份也拆歌名")
+        let snap = NowPlayingClientsProbe.decodeSnapshot(payload)
+        expectEqual([snap?.snapshot.title, snap?.snapshot.artist], ["水手", "郑智化"], "酷狗概念版单问: 解出来的快照是拆开的")
+    }
+
+    // ---- 接线契约 ----
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
+        expectEqual([sourceHas(client, "let liteNames = KugouLiteNowPlaying.split(title: kugouNames.title, artist: kugouNames.artist,"),
+                     sourceHas(client, "KugouLiteNowPlaying.noteNowPlayingClient(reportedBundleID)"),
+                     sourceHas(client, "KugouLiteNowPlaying.noteNowPlayingClient(nil)")],
+                    [true, true, true], "酷狗概念版接线: 轮询解码拆歌名、每拍记下当前会话是谁报的")
+        expectEqual([sourceHas(client, "(keyTitle, keyArtist) = KugouLiteNowPlaying.names(title: keyTitle, artist: keyArtist, bundleID: raw.bundleIdentifier)"),
+                     sourceHas(sourceText("LyrimuseCore/Local/NowPlayingClientsProbe.swift"),
+                               "(title, artist) = KugouLiteNowPlaying.names(title: title, artist: artist, bundleID: foundID)")],
+                    [true, true], "酷狗概念版接线: 两条封面取回路径按拆过的歌名算曲目标识")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/MusicPlaybackController.swift"),
+                              "KugouLiteNowPlaying.noteCommandSent(command, arguments: arguments)"),
+                    true, "酷狗概念版接线: 发出的 media-control 指令记下来")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"),
+                              "KugouLiteNowPlaying.setResumeSink { [weak self] in"),
+                    true, "酷狗概念版接线: 认出恢复补一拍")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/KugouIPadNowPlaying.swift"),
+                              "if bundleID == KugouLiteNowPlaying.bundleID { return KugouLiteNowPlaying.normalized(frame) }"),
+                    true, "酷狗概念版接线: 整理入口分派给它")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift"),
+                              "if next[\"bundleIdentifier\"] as? String == KugouLiteNowPlaying.bundleID {"),
+                    true, "酷狗概念版接线: 事件流判暂停 / 恢复用整理过的")
+    }
+}
