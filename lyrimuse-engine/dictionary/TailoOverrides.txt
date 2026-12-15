@@ -1,6 +1,9 @@
-# 台语词 / 单字 → 台罗,手工维护,盖过 TailoWords.txt 的同一条。只收歌词里常见、词典单字条取了文读或写错的:
-# 单字条取的是文读(落 lo̍k、雨 ú、開 khai),歌词里几乎都读白话音,词典没收的词照样退回这里的单字读音。
-# 跟 Lyrimuse 本身同一许可(GPL-3.0),不是生成产物。
+# 台语词 / 单字 → 台罗,手工维护,盖过 TailoWords.txt 的同一条。跟 Lyrimuse 本身同一许可(GPL-3.0),不是生成产物。
+# 只收歌词里常见的两类,读音都取自随包词表或 taibun 字音表列出的读音:
+# 一、单字条取了文读或少见读音(落 lo̍k、雨 ú、放 hòng、條 liâu),歌词里几乎都读白话音;词典没收的词照样退回这里的单字读音。
+# 二、歌词惯用的借音字、俗写,读本字的音(要 → 欲 beh、不 → 毋 m̄、乎 → 予 hōo、擱 → 閣 koh、躲 → 覕 bih)。
+#    简转繁表不转的简体写法照原样列(什么、陇);读书音的固定说法单列成词,免得被单字条带偏(不同 put-tông、不能 put-lîng)。
+# 改这份之前先把条目原样拷进 TailoOverridesPrev.txt,再升 hokkien_song_language 水位,见 10 章决策 84。
 落	lo̍h
 雨	hōo
 開	khui
@@ -20,3 +23,45 @@
 徘徊	pâi-huê
 毋敢	m̄-kánn
 打拚	phah-piànn
+放	pàng
+條	tiâu
+命	miā
+程	tîng
+阿	a
+情	tsîng
+個	ê
+多	tsē
+一個人	tsi̍t-ê-lâng
+兩個人	nn̄g-ê-lâng
+三個人	sann-ê-lâng
+這個人	tsit-ê-lâng
+如今	jû-kim
+嬤	má
+阿嬤	a-má
+要	beh
+不	m̄
+不免	m̄-bián
+不是	m̄-sī
+不通	m̄-thang
+不同	put-tông
+不再	put-tsài
+不如	put-jû
+不能	put-lîng
+不可能	put-khó-lîng
+不需	put-su
+乎	hōo
+擱	koh
+嘸	m̄
+陇	lóng
+卡	khah
+咁	kám
+躲	bih
+黑	oo
+黑暗	oo-àm
+飲	lim
+惦	tiàm
+惦惦	tiām-tiām
+拼	piànn
+打拼	phah-piànn
+什麼	siánn-mi̍h
+什么	siánn-mi̍h

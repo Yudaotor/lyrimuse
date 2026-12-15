@@ -106,7 +106,8 @@ func (e *enrichEntry) dropHokkienRoma() {
 	}
 }
 
-// migrateHokkienSongLanguage:存量条目补记台语、清掉普通话拼音,没有读音的台语歌标上台罗(maybeGenerateTailoRoma)。
+// migrateHokkienSongLanguage:存量条目补记台语、清掉普通话拼音,没有读音的台语歌标上台罗(maybeGenerateTailoRoma);
+// 按上一份覆盖表标的台罗(跟 tailoPrevLRC 逐字相等、用户没手改)换成现在词典标的。
 // 运行期在源头已经这样做(entrySongLanguage / dropHokkienRoma / shouldGenerateHelperRoma / maybeGenerateLookupRoma),
 // 所以是一次性的,挂水位闸。
 // 位置(main.go):import 与 export 之间 —— 清掉的罗马音由 exportLyricsFiles 同步成删掉对应的 .roma.lrc。
@@ -116,7 +117,8 @@ func migrateHokkienSongLanguage() {
 		return
 	}
 	enrichMu.Lock()
-	marked, cleared, generated := 0, 0, 0
+	marked, cleared, generated, regenerated := 0, 0, 0, 0
+	prev := tailoPrevLRC()
 	for k, e := range scope.entries() {
 		if e.Lyrics.IsZero() || e.SongLanguage == songLanguageCantonese {
 			continue
@@ -141,17 +143,23 @@ func migrateHokkienSongLanguage() {
 				generated++
 				changed = true
 			}
+		} else if !e.lyricsHandEdited() && e.LyricsRoma.EqualString(prev(e.Lyrics.String())) {
+			if fresh := tailoLRC(e.Lyrics.String()); fresh != "" && !e.LyricsRoma.EqualString(fresh) {
+				e.LyricsRoma = bt(fresh)
+				regenerated++
+				changed = true
+			}
 		}
 		if changed {
 			enrichCache[k] = e
 		}
 	}
-	if marked+generated > 0 {
+	if marked+generated+regenerated > 0 {
 		enrichDirty = true // 同 migrateQRCLeftoverTokens:不置脏 saveEnrichCache 不写盘
 	}
 	enrichMu.Unlock()
-	if marked+generated > 0 {
-		log.Printf("hokkien song language: marked %d entries, cleared romanization on %d, generated Tai-lo on %d", marked, cleared, generated)
+	if marked+generated+regenerated > 0 {
+		log.Printf("hokkien song language: marked %d entries, cleared romanization on %d, generated Tai-lo on %d, regenerated Tai-lo on %d", marked, cleared, generated, regenerated)
 		saveEnrichCache()
 	}
 	markMigrationDone(migrationHokkienSongLanguage, migrationHokkienSongLanguageVersion)

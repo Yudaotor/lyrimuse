@@ -15,9 +15,10 @@ import (
 // (CC BY-SA 4.0 / CC0),署名见 THIRD_PARTY_LICENSES。分词照 taibun:先换异体字、按最长 4 字窗口简转繁,
 // 再在 4 字窗口内取词数最少的切法。TailoOverrides.txt 是手工维护的口语读音,盖过词表同一条。输出一字一音节、空格分开(App 逐字标读音按空格数音节),轻声音节带 `--` 前缀。
 // 存量里标的台罗靠跟 tailoLRC 现算的结果相等来认(hokkienRomaReplaceable):换词典、改分词或改覆盖表都要带一道迁移
-// 把存量重算,否则旧的那份会被当成歌词源给的读音、不再让位。见 10 章决策 83。
+// 把存量重算,否则旧的那份会被当成歌词源给的读音、不再让位。改覆盖表时迁移按 TailoOverridesPrev.txt 认上一份词典
+// 标的存量(tailoPrevLRC、migrateHokkienSongLanguage)。见 10 章决策 83。
 //
-//go:embed dictionary/TailoWords.txt dictionary/TailoOverrides.txt dictionary/TailoChars.txt dictionary/TailoS2T.txt dictionary/TailoVariants.txt
+//go:embed dictionary/TailoWords.txt dictionary/TailoOverrides.txt dictionary/TailoOverridesPrev.txt dictionary/TailoChars.txt dictionary/TailoS2T.txt dictionary/TailoVariants.txt
 var tailoDictFS embed.FS
 
 // tailoMaxWordRunes:词表与简转繁表最长的词条字数(gen-tailo-dict.py 只收到 4 字,更长的词条不收)。
@@ -69,9 +70,12 @@ func releaseIdleTailoDicts() {
 	tailoDictsCur = nil
 }
 
-func loadTailoDicts() *tailoDictSet {
+func loadTailoDicts() *tailoDictSet { return loadTailoDictsWith("dictionary/TailoOverrides.txt") }
+
+// loadTailoDictsWith:overrides 是盖在词表上的那份覆盖表。
+func loadTailoDictsWith(overrides string) *tailoDictSet {
 	d := &tailoDictSet{words: map[string]string{}, chars: map[rune]string{}, s2t: map[string]string{}, variants: map[rune]rune{}}
-	for _, path := range [...]string{"dictionary/TailoWords.txt", "dictionary/TailoOverrides.txt"} {
+	for _, path := range [...]string{"dictionary/TailoWords.txt", overrides} {
 		eachTailoRow(path, func(k, v string) {
 			if isAllHan(k) && len([]rune(k)) <= tailoMaxWordRunes {
 				d.words[k] = tailoSyllables(v)
@@ -203,8 +207,9 @@ func (d *tailoDictSet) hanReadings(orig []rune) []string {
 
 // toTailoLine:一行歌词的台罗。分隔照 toJyutpingLine:读音与相邻内容之间加空格,原文连写的拉丁串、
 // 查不到读音的字原样保留。
-func toTailoLine(text string) string {
-	d := tailoDicts()
+func toTailoLine(text string) string { return tailoLineWith(tailoDicts(), text) }
+
+func tailoLineWith(d *tailoDictSet, text string) string {
 	runes := []rune(text)
 	var b strings.Builder
 	var lastRune rune
@@ -274,13 +279,26 @@ var tailoMemo struct {
 }
 
 // tailoLRC:整份 LRC 逐行标台罗,时间戳照原文;对唱署名先剥掉。同 jyutpingLRCWith。
-func tailoLRC(lyrics string) string {
+func tailoLRC(lyrics string) string { return tailoLRCWith(tailoDicts(), lyrics) }
+
+// tailoPrevLRC:按 TailoOverridesPrev.txt 标的台罗,迁移拿它认上一份词典标的存量。词典现解析一份、用完就放,只在迁移里用。
+func tailoPrevLRC() func(lyrics string) string {
+	var d *tailoDictSet
+	return func(lyrics string) string {
+		if d == nil {
+			d = loadTailoDictsWith("dictionary/TailoOverridesPrev.txt")
+		}
+		return tailoLRCWith(d, lyrics)
+	}
+}
+
+func tailoLRCWith(d *tailoDictSet, lyrics string) string {
 	speakers := lyricSpeakerLabels(lyrics)
 	lines := parseLRCLines(lyrics)
 	texts := make([]string, len(lines))
 	withHan := 0
 	for i, l := range lines {
-		texts[i] = toTailoLine(withoutSpeakerLabel(l.text, speakers))
+		texts[i] = tailoLineWith(d, withoutSpeakerLabel(l.text, speakers))
 		if strings.ContainsFunc(l.text, isHanRune) {
 			withHan++
 		}

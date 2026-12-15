@@ -1,0 +1,21 @@
+# 迁移认存量用:存量台罗跟按这份(代替 TailoOverrides.txt)标的结果逐字相等,就换成现在词典标的(migrateHokkienSongLanguage)。
+# 改 TailoOverrides.txt 之前先把它的条目原样拷到这里,再升 hokkien_song_language 水位。
+落	lo̍h
+雨	hōo
+開	khui
+唱	tshiùnn
+過	kuè
+前	tsîng
+星	tshinn
+轉	tńg
+家	ke
+下	ē
+土	thôo
+空	khang
+攏	lóng
+沒	bô
+才	tsiah
+獨	to̍k
+徘徊	pâi-huê
+毋敢	m̄-kánn
+打拚	phah-piànn

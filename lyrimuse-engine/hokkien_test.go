@@ -98,6 +98,11 @@ func TestDropHokkienRomaAndHelperGate(t *testing.T) {
 
 func TestMigrateHokkienSongLanguage(t *testing.T) {
 	hok := lrcOf(mandarinFill, "你袂记得阮", "阮毋是你的人")
+	prevHok := lrcOf(mandarinFill, "你放我一个人", "阮毋是你的人")
+	prevRoma := tailoPrevLRC()(prevHok)
+	if prevRoma == tailoLRC(prevHok) {
+		t.Fatal("测试歌词要含两份覆盖表读法不同的字")
+	}
 	withEnrichCache(t, map[string]enrichEntry{
 		"a|台语|":      {Lyrics: bt(hok), LyricsRoma: bt("[00:01.00]wo zai cheng shi de ye li man man zou zhe xiang qi ni")},
 		"b|手改台语|":    {Lyrics: bt(hok), LyricsRoma: bt("[00:01.00]mine"), ManualLyrics: true},
@@ -105,6 +110,8 @@ func TestMigrateHokkienSongLanguage(t *testing.T) {
 		"d|普通话|":     {Lyrics: bt(lrcOf(mandarinFill)), LyricsRoma: bt("[00:01.00]wo"), SongLanguage: songLanguageMandarin},
 		"e|已标台语|":    {Lyrics: bt(hok), SongLanguage: songLanguageHokkien},
 		"f|已标台语有读音|": {Lyrics: bt(hok), LyricsRoma: bt(hokTestQQRoma), SongLanguage: songLanguageHokkien},
+		"g|旧词典台罗|":   {Lyrics: bt(prevHok), LyricsRoma: bt(prevRoma), SongLanguage: songLanguageHokkien},
+		"h|旧词典台罗手改|": {Lyrics: bt(prevHok), LyricsRoma: bt(prevRoma), SongLanguage: songLanguageHokkien, ManualLyrics: true},
 	})
 	migrateHokkienSongLanguage()
 	enrichMu.Lock()
@@ -126,6 +133,12 @@ func TestMigrateHokkienSongLanguage(t *testing.T) {
 	}
 	if e := enrichCache["d|普通话|"]; e.SongLanguage != songLanguageMandarin || e.LyricsRoma.IsZero() {
 		t.Errorf("普通话条目不动: %+v", e)
+	}
+	if e := enrichCache["g|旧词典台罗|"]; !e.LyricsRoma.EqualString(tailoLRC(prevHok)) {
+		t.Errorf("上一份覆盖表标的台罗换成现在词典标的: %+v", e)
+	}
+	if e := enrichCache["h|旧词典台罗手改|"]; !e.LyricsRoma.EqualString(prevRoma) {
+		t.Errorf("手改过的不重算: %+v", e)
 	}
 }
 
@@ -159,5 +172,27 @@ func TestHokkienIsWired(t *testing.T) {
 	}
 	if strings.Contains(string(data), "e.SongLanguage = songLanguageFromScored(scored)") {
 		t.Error("enrich.go 还有直接用 songLanguageFromScored 写 SongLanguage 的地方")
+	}
+}
+
+// 只有按上一份覆盖表标的台罗要换(没有新补记的条目)时同样置脏,否则换掉的读音不写盘。
+func TestMigrateHokkienSongLanguageRegenerateAloneMarksDirty(t *testing.T) {
+	prevHok := lrcOf(mandarinFill, "你放我一个人", "阮毋是你的人")
+	withEnrichCache(t, map[string]enrichEntry{
+		"g|旧词典台罗|": {Lyrics: bt(prevHok), LyricsRoma: bt(tailoPrevLRC()(prevHok)), SongLanguage: songLanguageHokkien},
+	})
+	enrichMu.Lock()
+	savedDirty := enrichDirty
+	enrichDirty = false
+	enrichMu.Unlock()
+	t.Cleanup(func() { enrichMu.Lock(); enrichDirty = savedDirty; enrichMu.Unlock() })
+	migrateHokkienSongLanguage()
+	enrichMu.Lock()
+	defer enrichMu.Unlock()
+	if e := enrichCache["g|旧词典台罗|"]; !e.LyricsRoma.EqualString(tailoLRC(prevHok)) {
+		t.Errorf("上一份覆盖表标的台罗换成现在词典标的: %+v", e.LyricsRoma)
+	}
+	if !enrichDirty {
+		t.Error("换过读音要置脏")
 	}
 }

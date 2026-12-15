@@ -93,9 +93,9 @@ const (
 	migrationYRCWhitespace        = "yrc_whitespace"
 	migrationYRCWhitespaceVersion = 2
 	// migrationHokkienSongLanguage:存量台语歌补记 SongLanguage、清掉普通话拼音、没有读音的标上台罗(hokkien.go)。
-	// 改了 lyricsLookHokkien 的判据就 +1。
+	// 改了 lyricsLookHokkien 的判据、或改了 TailoOverrides.txt(先把旧条目拷进 TailoOverridesPrev.txt)就 +1。
 	migrationHokkienSongLanguage        = "hokkien_song_language"
-	migrationHokkienSongLanguageVersion = 4
+	migrationHokkienSongLanguageVersion = 5
 	// migrationCantoneseSongLanguage:存量里歌词是粤语口语、或者读音是粤拼的歌补记 SongLanguage、换成粤拼(cantoneselyrics.go)。
 	// 改了 lyricsLookCantonese / romaLooksJyutping 的判据就 +1。
 	migrationCantoneseSongLanguage        = "cantonese_song_language"

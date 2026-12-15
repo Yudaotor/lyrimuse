@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"strings"
 	"testing"
@@ -17,11 +19,19 @@ func TestToTailoLine(t *testing.T) {
 		"转去":        "tńg --khì",
 		"我 love 你":  "guá love lí",
 		"你好，世界":     "lí hó ， sè kài",
-		"惦惦":        "惦惦", // 查不到的字原样留着
-		"阮惦":        "guán 惦",
-		"落":         "lo̍h", // 词表的单字是文读 lo̍k,覆盖表的口语读音优先
-		"啓":         "khé",  // 异体先换成词表的字
-		"佣":         "iông", // 词表的简转繁没收,退到 OpenCC
+		"嗟嗟":        "嗟嗟", // 查不到的字原样留着
+		"阮嗟":        "guán 嗟",
+		"乎你毋通走":     "hōo lí m̄ thang tsáu", // 歌词惯用的借音字读本字的音(乎 → 予)
+		"你不通迷":      "lí m̄ thang bê",
+		"时代已经不同":    "sî tāi í king put tông", // 读书音的固定说法单列成词,不跟单字条读 m̄
+		"我不能等你":     "guá put lîng tán lí",
+		"讲什么":       "kóng siánn mi̍h", // 简转繁表不转的简体写法照原样列
+		"陇是你":       "lóng sī lí",
+		"又搁呒免":      "iū koh m̄ bián",           // 简体退到 OpenCC 换成擱、嘸,再查覆盖表
+		"你放我一个人":    "lí pàng guá tsi̍t ê lâng", // 覆盖表的三字词盖过词表的「個人」
+		"落":         "lo̍h",                     // 词表的单字是文读 lo̍k,覆盖表的口语读音优先
+		"啓":         "khé",                      // 异体先换成词表的字
+		"佣":         "iông",                     // 词表的简转繁没收,退到 OpenCC
 		"Hello":     "Hello",
 	} {
 		if got := toTailoLine(in); got != want {
@@ -50,7 +60,7 @@ func TestTailoHanReadingsPrefersFewestWords(t *testing.T) {
 
 // 词表每条的音节数都等于字数:App 按空格把读音逐字对到汉字上,对不上整行退回。生成脚本收词时守着,这里守生成物和手工覆盖表。
 func TestTailoDictionarySyllablesMatchHan(t *testing.T) {
-	for _, path := range []string{"dictionary/TailoWords.txt", "dictionary/TailoOverrides.txt"} {
+	for _, path := range []string{"dictionary/TailoWords.txt", "dictionary/TailoOverrides.txt", "dictionary/TailoOverridesPrev.txt"} {
 		n := 0
 		eachTailoRow(path, func(k, v string) {
 			n++
@@ -205,5 +215,37 @@ func TestMissingRomaGeneratesTailo(t *testing.T) {
 	got, err := missingRomaGenerator(lyrics, songLanguageHokkien, "")
 	if err != nil || got != tailoLRC(lyrics) || got == "" {
 		t.Fatalf("missingRomaGenerator = %q, %v", got, err)
+	}
+}
+
+// tailoPrevLRC 用 TailoOverridesPrev.txt 代替 TailoOverrides.txt,词表、分词照旧;两份覆盖表不同的字读出来不同。
+func TestTailoPrevLRCUsesPreviousOverrides(t *testing.T) {
+	prev := tailoPrevLRC()
+	lrc := "[00:01.00]你放我一个人\n[00:04.00]阮的心肝"
+	if got, want := prev(lrc), "[00:01.00]lí hòng guá tsi̍t kò jîn\n[00:04.00]guán ê sim kuann"; got != want {
+		t.Fatalf("tailoPrevLRC = %q, want %q", got, want)
+	}
+	if got := tailoLRC(lrc); got != "[00:01.00]lí pàng guá tsi̍t ê lâng\n[00:04.00]guán ê sim kuann" {
+		t.Fatalf("tailoLRC = %q", got)
+	}
+}
+
+// 存量台罗靠跟现算结果逐字相等认,改了 TailoOverrides.txt 的条目就要升 hokkien_song_language 水位,迁移才会把上一份
+// 词典标的换掉。条目(不含注释)的指纹按水位号钉在这里:改条目前先把旧条目拷进 TailoOverridesPrev.txt,升水位,再补一行指纹。
+func TestTailoOverridesChangeBumpsHokkienMigration(t *testing.T) {
+	want := map[int]string{5: "99e479aafb868a83"}
+	raw, err := tailoDictFS.ReadFile("dictionary/TailoOverrides.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []string
+	for _, l := range strings.Split(string(raw), "\n") {
+		if l != "" && !strings.HasPrefix(l, "#") {
+			rows = append(rows, l)
+		}
+	}
+	sum := sha256.Sum256([]byte(strings.Join(rows, "\n")))
+	if got := hex.EncodeToString(sum[:])[:16]; want[migrationHokkienSongLanguageVersion] != got {
+		t.Fatalf("TailoOverrides.txt 条目指纹 %s,水位 %d 钉的是 %q", got, migrationHokkienSongLanguageVersion, want[migrationHokkienSongLanguageVersion])
 	}
 }
