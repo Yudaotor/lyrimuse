@@ -871,7 +871,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 才放洛雪)按很久以前的转起来时刻算,整首会错开那么多秒。
     public nonisolated static func lxMusicColdStartPosition(anchorElapsed: Double?, signalAnchor: Double?, audioAt: Date?,
                                                             rate: Double, now: Date) -> Double? {
-        guard let anchorElapsed, let audioAt, anchorElapsed != signalAnchor,
+        guard let anchorElapsed, let audioAt, !MediaControlMicros.sameSeconds(anchorElapsed, signalAnchor),
               now.timeIntervalSince(audioAt) <= lxMusicColdStartMaxAgeSecs else { return nil }
         return anchorElapsed + max(0, now.timeIntervalSince(audioAt)) * rate
     }
@@ -1082,7 +1082,9 @@ public final class LocalPlaybackSource: ObservableObject {
             if let anchorElapsed { watch.distrustedAnchorElapsed = anchorElapsed }
             return (watch, true)
         }
-        guard let distrusted = watch.distrustedAnchorElapsed, anchorElapsed == distrusted else { return (nil, false) }
+        guard let distrusted = watch.distrustedAnchorElapsed, MediaControlMicros.sameSeconds(anchorElapsed, distrusted) else {
+            return (nil, false)
+        }
         return (watch, true)
     }
 
@@ -3203,7 +3205,7 @@ public final class LocalPlaybackSource: ObservableObject {
         // 长这个样子,机制与取值见 shouldProbeLateAnchor。只问探针,位置照旧往下走伺服。
         if Self.shouldProbeLateAnchor(reported: reported, predicted: predicted, tier: tier,
                                       bundleID: lastSnapshot?.bundleIdentifier),
-           anchorElapsedTime != posLateAnchorProbedElapsed {
+           !MediaControlMicros.sameSeconds(anchorElapsedTime, posLateAnchorProbedElapsed) {
             posLateAnchorProbedElapsed = anchorElapsedTime
             logger.notice("late anchor suspected: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3)) behind=\(predicted - reported, format: .fixed(precision: 3)) anchorElapsed=\(anchorElapsedTime ?? -1, format: .fixed(precision: 3))")
             env.spotifyProbeRequestConfirmation(key)
@@ -3222,7 +3224,7 @@ public final class LocalPlaybackSource: ObservableObject {
         // QQ 发了一个新锚点(值不小于 1、跟上次看过的不同),一个锚点只看一次:从开播锚点一路外推下来时按 correctsEarlyStartAnchor
         // 看开播锚点有没有打早(对齐之后这首不再算「从开播锚点外推下来」,闸保持关着,上面已置 false);离上一次换歌 / 恢复 /
         // 拖动够久的是整秒跳变那一刻发的,按 tickAnchorError 两个方向都纠。见 02 章决策 115、118。
-        if let anchorElapsed = anchorElapsedTime, anchorElapsed >= 1, anchorElapsed != posTickCheckedAnchorElapsed {
+        if let anchorElapsed = anchorElapsedTime, anchorElapsed >= 1, !MediaControlMicros.sameSeconds(anchorElapsed, posTickCheckedAnchorElapsed) {
             posTickCheckedAnchorElapsed = anchorElapsed
             let bundle = qqMacQuirkBundleID
             if anchorLagSampleWasValid,

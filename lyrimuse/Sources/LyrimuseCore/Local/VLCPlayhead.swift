@@ -123,14 +123,21 @@ public enum VLCPlayhead {
         return VLCPlayerInfo.mediaExtension(of: title) != nil
     }
 
+    /// 两份读数是不是同一份:时刻按 `MediaControlMicros.sameInstant` 比(单问那份是原始浮点),别的逐项相等。纯函数,selftest 覆盖。
+    public static func sameReading(_ a: Anchor, _ b: Anchor) -> Bool {
+        a.track == b.track && a.elapsed == b.elapsed && a.playing == b.playing && a.rate == b.rate
+            && MediaControlMicros.sameInstant(a.at, b.at)
+    }
+
     /// 来了一份读数之后的表。`pauseAt` 是最近一次暂停信号到达的时刻。纯函数,selftest 覆盖。
     public static func advance(_ previous: Clock?, anchor: Anchor, fileNameTitle: Bool = false, pauseAt: Date? = nil,
                                now: Date) -> Clock {
         guard var clock = previous, clock.anchor.track == anchor.track else {
             return fresh(anchor, fileNameTitle: fileNameTitle, previous: previous)
         }
-        if anchor == clock.anchor { return clock }
-        if anchor.playing, !clock.playing, anchor.elapsed == clock.anchor.elapsed, anchor.at == clock.anchor.at {
+        if sameReading(anchor, clock.anchor) { return clock }
+        if anchor.playing, !clock.playing, anchor.elapsed == clock.anchor.elapsed,
+           MediaControlMicros.sameInstant(anchor.at, clock.anchor.at) {
             // 恢复那一拍原样重报的暂停前那份:从停住的位置接着走。
             let paused = clock.pausedPosition ?? clock.anchor.elapsed
             let rate = anchor.rate

@@ -30,6 +30,18 @@ func runYtmRsTests() {
     let doobie = "What a Fool Believes|The Doobie Brothers|Minute by Minute"
     let doobieAudio = "The Doobie Brothers - What a Fool Believes (Official Audio)|The Doobie Brothers|"
 
+    // ---- 单问那份进度、时刻是原始浮点,跟整微秒的同一帧差在 2 微秒以内:挪过的开播锚点照样沿用 ----
+    do {
+        let out = replay([Frame(identity: crushMV, moving: true, elapsed: nil, at: 334.762),
+                          Frame(identity: crush, moving: true, elapsed: 0, at: 335.296),
+                          Frame(identity: crush, moving: true, elapsed: 0.0000004, at: 335.296),
+                          Frame(identity: crush, moving: true, elapsed: 0, at: 335.295999),
+                          Frame(identity: crush, moving: true, elapsed: 0.00002, at: 335.296)])
+        expectEqual([near(out[1].at, 334.762), near(out[2].at, 334.762), near(out[3].at, 334.762)], [true, true, true],
+                    "ytm-rs: 同一份开播锚点进度、时刻差不到 2 微秒仍沿用挪过的时刻")
+        expectEqual(near(out[4].at, 335.296), true, "ytm-rs: 进度差 20 微秒是另一份锚点")
+    }
+
     // ---- 按下一首:MV 名那一帧在放、没有位置(334.762,真值 334.785),0.53 秒后歌曲版名带 0 秒锚点、再 1 秒原样重发 ----
     do {
         let out = replay([Frame(identity: crushMV, moving: true, elapsed: nil, at: 334.762),

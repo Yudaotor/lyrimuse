@@ -2187,6 +2187,8 @@ func runPlaybackPositionTests() {
             expectEqual(later.skipServo, true, "reAMP 恢复后的锚点: 8 秒后读数还是那份,仍不拿它伺服(实测偏 0.5 秒时伺服 8 秒后跟了过去)")
             expectEqual(step(later.watch, 40.2, 9).skipServo, false, "reAMP 恢复后的锚点: 换了锚点(拖动)照常伺服")
             expectEqual(step(later.watch, 40.2, 9).watch, nil, "reAMP 恢复后的锚点: 换了锚点就不再盯")
+            expectEqual([step(later.watch, 28.905 + 0.0000004, 9).skipServo, step(later.watch, 28.90501, 9).skipServo], [true, false],
+                        "reAMP 恢复后的锚点: 单问那份(原始浮点、差不到 1 微秒)还是那份,差 10 微秒算换了")
             expectEqual(step(start, nil, 4).watch, nil, "reAMP 恢复后的锚点: 窗口里没补报、过了窗口读数又不是那份,不再盯")
             expectEqual(LocalPlaybackSource.resumeAnchorStep(bundleID: qq, watch: later.watch, anchorElapsed: 28.905, now: t0).skipServo,
                         false, "reAMP 恢复后的锚点: 换成别的播放器不躲")
@@ -2237,6 +2239,13 @@ func runPlaybackPositionTests() {
         expectEqual(cold(28.13, 28.83, t0.addingTimeInterval(0.6)).map { near4($0, 28.53) }, true,
                     "洛雪冷启动: 设备 0.4 秒前转起来,位置 = 锚点 + 0.4")
         expectEqual(cold(28.83, 28.83, t0.addingTimeInterval(0.6)), nil, "洛雪冷启动: 锚点还是在放信号那一刻的(新的没到)不算")
+        expectEqual(cold(28.83 + 0.0000004, 28.83, t0.addingTimeInterval(0.6)), nil,
+                    "洛雪冷启动: 单问那份锚点(原始浮点、跟整微秒差不到 1 微秒)还是在放信号那一刻的,不算")
+        let sameFrameWiring = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path, encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sameFrameWiring, "!MediaControlMicros.sameSeconds(anchorElapsedTime, posLateAnchorProbedElapsed)")
+                    && sourceHas(sameFrameWiring, "anchorElapsed >= 1, !MediaControlMicros.sameSeconds(anchorElapsed, posTickCheckedAnchorElapsed)"),
+                    true, "单问帧精度接线: Spotify 晚锚点、QQ 新锚点按 sameSeconds 认同一份(单问那份进度是原始浮点)")
         expectEqual(cold(28.13, 28.83, nil), nil, "洛雪冷启动: 设备还没转起来不算")
         expectEqual(cold(0, 122.0, t0.addingTimeInterval(1.2)).map { near4($0, 0) }, true, "洛雪冷启动: 转起来的时刻比这一拍还晚,从锚点起")
         expectEqual(cold(60, 28.83, t0.addingTimeInterval(1 - LocalPlaybackSource.lxMusicColdStartMaxAgeSecs - 0.1)), nil,

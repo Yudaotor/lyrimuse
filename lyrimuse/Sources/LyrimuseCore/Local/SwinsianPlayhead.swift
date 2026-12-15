@@ -104,7 +104,7 @@ public enum SwinsianPlayhead {
     // MARK: 纯函数
 
     public static func sameAnchor(_ a: Anchor, _ b: Anchor) -> Bool {
-        a.track == b.track && a.elapsed == b.elapsed && a.playing == b.playing
+        a.track == b.track && MediaControlMicros.sameSeconds(a.elapsed, b.elapsed) && a.playing == b.playing
             && abs(a.at.timeIntervalSince(b.at)) <= anchorJitterSecs
     }
 

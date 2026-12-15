@@ -70,6 +70,15 @@ func runVLCTests() {
         expectEqual([c.playing, near(c.pausedPosition ?? 0, before)], [false, true],
                     "VLC 表: 暂停时最后一份读数已过去 1.8 秒,停住的位置照表推到暂停信号那一刻(不退成那一秒的中点)")
         expectEqual(near(H.position(c, now: at(40)), before), true, "VLC 表: 暂停着位置不走")
+        var rawResume = a(69, 32.3)
+        rawResume.at = at(32.3).addingTimeInterval(0.000001)
+        let mixedResume = H.advance(c, anchor: rawResume, now: at(37.08))
+        expectEqual([mixedResume.kind == .resume, mixedResume.anchors == 0, near(H.position(mixedResume, now: at(37.08)), before)],
+                    [true, true, true], "VLC 表: 单问那份原样重报(时刻是原始浮点、差 1 微秒)照样从停住处接着走、不开段")
+        var farReading = rawResume
+        farReading.at = at(32.3).addingTimeInterval(0.00001)
+        expectEqual([H.sameReading(a(69, 32.3), rawResume), H.sameReading(a(69, 32.3), farReading)], [true, false],
+                    "VLC 表: 时刻差不到 2 微秒是同一份读数,差 10 微秒不是")
         // 恢复:先原样重报暂停前那份(在放翻成真、时刻还是旧的)
         c = H.advance(c, anchor: a(69, 32.3), now: at(37.08))
         expectEqual([c.playing, c.kind == .resume, c.anchors == 0], [true, true, true], "VLC 表: 原样重报那份从停住处接着走、不开段")

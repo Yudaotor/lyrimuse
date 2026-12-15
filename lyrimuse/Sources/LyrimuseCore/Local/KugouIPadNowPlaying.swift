@@ -28,6 +28,8 @@ import LyrimuseCoreLyrics
 /// 下一首的时长,按时长排除(它本来准)。Mac 版(`PlaybackPlayer.kugou`)只走这一步,在放按速率判(它循环后一直报 `playing:false`)。
 ///
 /// 轮询、媒体事件流、单问会话三条路都过这里,记住的那份共用;同一帧再过一次结果不变,先后到也一样(同一个进度只记最早的时刻)。
+/// 单问那份是原始浮点、另两条按整微秒解码,暂停帧、跳转帧、回绕帧、挪过的晚锚点都按 `MediaControlMicros.sameInstant` /
+/// `sameSeconds` 认同一份,别写 `==`。
 /// 见 02 章决策 292、294。
 public enum KugouIPadNowPlaying {
     public static let bundleID = "com.kugou.kugou1002"
@@ -148,7 +150,7 @@ public enum KugouIPadNowPlaying {
         defer { lock.unlock() }
         if bundleID == macBundleID { return restartedLoop(frame, last: &macLast) }
         let late = normalized(frame, memory: &memory)
-        if let at = late.timestamp, at != frame.timestamp, let elapsed = frame.elapsed, !lateResumes.contains(where: { $0.at == at }) {
+        if let at = late.timestamp, at != frame.timestamp, let elapsed = frame.elapsed, !lateResumes.contains(where: { MediaControlMicros.sameInstant($0.at, at) }) {
             lateResumes = Array((lateResumes + [(at, elapsed)]).suffix(rememberedSeeks))
         }
         let resumed = resumedJump(late, start: &start)
@@ -160,7 +162,7 @@ public enum KugouIPadNowPlaying {
         guard let timestamp else { return false }
         lock.lock()
         defer { lock.unlock() }
-        return lateResumes.contains { abs($0.at.timeIntervalSince(timestamp)) < 0.000002 }
+        return lateResumes.contains { MediaControlMicros.sameInstant($0.at, timestamp) }
     }
 
     /// 进度是这个值、挪过时刻还不到 `lateResumeAdoptWindowSecs` 的那份恢复晚锚点的时刻;没有为 nil。
@@ -188,8 +190,8 @@ public enum KugouIPadNowPlaying {
         guard let title = frame.title, !title.isEmpty, let elapsed = frame.elapsed, let at = frame.timestamp else { return normalized }
         let rate = normalized.rate ?? 0
         if let known = last {
-            if known.seeks.contains(at) { return shifted(normalized, to: at.addingTimeInterval(seekFrameLeadSecs)) }
-            if known.loops.contains(at) { return shifted(normalized, to: at.addingTimeInterval(loopRestartLeadSecs)) }
+            if known.seeks.contains(where: { MediaControlMicros.sameInstant($0, at) }) { return shifted(normalized, to: at.addingTimeInterval(seekFrameLeadSecs)) }
+            if known.loops.contains(where: { MediaControlMicros.sameInstant($0, at) }) { return shifted(normalized, to: at.addingTimeInterval(loopRestartLeadSecs)) }
             if at <= known.at { return normalized }
         }
         var seek = false
@@ -245,7 +247,7 @@ public enum KugouIPadNowPlaying {
         guard let title = frame.title, !title.isEmpty, let elapsed = frame.elapsed, let at = frame.timestamp else { return frame }
         let stopped = (frame.rate ?? 0) == 0 && frame.playing != true
         if stopped {
-            if var known = memory, known.title == title, known.elapsed == elapsed {
+            if var known = memory, known.title == title, MediaControlMicros.sameSeconds(known.elapsed, elapsed) {
                 if at < known.since { known.since = at }
                 if at.timeIntervalSince(known.since) >= resumeGapSecs {
                     if known.resumedAt.map({ at < $0 }) ?? true { known.resumedAt = at }

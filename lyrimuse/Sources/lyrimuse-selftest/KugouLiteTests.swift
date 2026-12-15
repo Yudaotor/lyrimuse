@@ -95,10 +95,17 @@ func runKugouLiteTests() {
         _ = K.normalized(frame("梁静茹 - 情歌", elapsed: nil, ts: 680.816649, rate: nil, playing: false), state: &w)
         let startAnchor = frame("梁静茹 - 情歌", elapsed: 0.032, ts: 681.326379, rate: 1, playing: true)
         expectEqual(rel(K.normalized(startAnchor, state: &w).timestamp), 680_817, "酷狗概念版换歌: 第一份锚点先按晚的挪(不早于新歌名)")
+        var rawStart = startAnchor
+        rawStart.timestamp = startAnchor.timestamp?.addingTimeInterval(0.000001)
+        var beforeFollow = w
+        expectEqual(K.normalized(rawStart, state: &beforeFollow).timestamp, frame("梁静茹 - 情歌", elapsed: nil, ts: 680.816649, rate: nil, playing: false).timestamp,
+                    "酷狗概念版换歌: 单问那份第一份锚点(时刻差 1 微秒)不当跟来的,照样挪到新歌名那一刻")
         let follow = frame("梁静茹 - 情歌", elapsed: 0.070596, ts: 682.000785, rate: 1, playing: true)
         expectEqual(rel(K.normalized(follow, state: &w).timestamp), 681_365, "酷狗概念版换歌: 跟来的那份按第一份起算")
         expectEqual(rel(K.normalized(follow, state: &w).timestamp), 681_365, "酷狗概念版换歌: 跟来的那份再过一次结果不变")
         expectEqual(K.normalized(startAnchor, state: &w), startAnchor, "酷狗概念版换歌: 见过跟来的那份,第一份原样")
+        var afterFollow = w
+        expectEqual(K.normalized(rawStart, state: &afterFollow), rawStart, "酷狗概念版换歌: 见过跟来的那份,单问那份第一份(时刻差 1 微秒)同样原样")
         let later = frame("梁静茹 - 情歌", elapsed: 0.08, ts: 683.2, rate: 1, playing: true)
         expectEqual(K.normalized(later, state: &w), later, "酷狗概念版换歌: 超过 1 秒才来的不算跟来的,过了窗口原样")
 

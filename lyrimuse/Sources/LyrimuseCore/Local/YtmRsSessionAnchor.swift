@@ -65,7 +65,9 @@ public enum YtmRsSessionAnchor {
             return (nil, at, next)
         }
         if let last = state.anchor {
-            if last.rawAt == at, last.elapsed == elapsed { return (last.elapsed, last.at, state) }
+            if MediaControlMicros.sameSeconds(last.rawAt, at), MediaControlMicros.sameSeconds(last.elapsed, elapsed) {
+                return (last.elapsed, last.at, state)
+            }
             if last.identity == identity, elapsed <= startMaxElapsedSecs, last.elapsed <= startMaxElapsedSecs,
                at > last.rawAt, at - last.rawAt <= republishWindowSecs {
                 return (last.elapsed, last.at, state)

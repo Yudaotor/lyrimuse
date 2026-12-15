@@ -162,7 +162,7 @@ public enum KugouLiteNowPlaying {
     /// 记住的跳转帧最多几份。
     static let rememberedSeeks = 8
     /// 进度、时刻差在这以内算同一帧(三条路的取整不同)。
-    static let sameFrameSecs: Double = 0.000002
+    static let sameFrameSecs = MediaControlMicros.sameFrameSecs
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var state = State()
@@ -205,7 +205,7 @@ public enum KugouLiteNowPlaying {
     /// 纯函数(状态由调用方给),selftest 覆盖。`now` 是读到这一帧的时刻,nil 时不按读到时已经过了多久判。
     public static func normalized(_ frame: Frame, state: inout State, now: Date? = nil) -> Frame {
         guard let title = frame.title, !title.isEmpty, let at = frame.timestamp else { return frame }
-        let fresh = state.latest.map { at.timeIntervalSince($0) > -0.000002 } ?? true
+        let fresh = state.latest.map { at.timeIntervalSince($0) > -sameFrameSecs } ?? true
         if fresh { state.latest = at }
         let rate = frame.rate ?? 0
         if fresh, state.first.map({ $0.title != title }) ?? true {
@@ -237,7 +237,7 @@ public enum KugouLiteNowPlaying {
               let first, first.title == title else { return frame }
         if let anchor = first.anchor {
             if first.followed {
-                if abs(at.timeIntervalSince(anchor.at)) < 0.000002 { return frame }
+                if MediaControlMicros.sameInstant(at, anchor.at) { return frame }
                 if follows(at: at, elapsed: elapsed, anchor: anchor) {
                     return shifted(frame, to: anchor.at.addingTimeInterval(elapsed - anchor.elapsed))
                 }
@@ -259,7 +259,7 @@ public enum KugouLiteNowPlaying {
     /// 第一份锚点之后 `lateFollowWindowSecs` 之内跟来的一份,推出的起点比第一份晚多少;不是这时候来的为 nil。
     private static func startGap(at: Date, elapsed: Double, anchor: First.Anchor) -> TimeInterval? {
         let since = at.timeIntervalSince(anchor.at)
-        return since > 0.000002 && since <= lateFollowWindowSecs ? since - (elapsed - anchor.elapsed) : nil
+        return since > sameFrameSecs && since <= lateFollowWindowSecs ? since - (elapsed - anchor.elapsed) : nil
     }
 
     /// 这一帧是不是起点那份之后跟来的晚的那份。

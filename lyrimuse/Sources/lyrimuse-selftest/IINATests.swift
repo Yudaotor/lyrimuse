@@ -90,6 +90,8 @@ func runIINATests() {
         expectEqual([start.kind == .start, near(start.base, H.startLagSecs), start.baseAt == at(0), start.sampleAt == at(0.01),
                      !start.precise], [true, true, true, true, true], "IINA 表: 刚到的开播锚点补固定一截,马上排一次读滑块")
         expectEqual(H.advance(start, anchor: anchor(0, 0.03), now: at(1)), start, "IINA 表: 时刻差 50 毫秒以内的同一份锚点原样交回")
+        expectEqual([H.sameAnchor(anchor(42.5, 5), anchor(42.5 + 0.0000004, 5)), H.sameAnchor(anchor(42.5, 5), anchor(42.50001, 5))],
+                    [true, false], "IINA 表: 单问那份进度是原始浮点,跟整微秒差不到 2 微秒算同一份,差 10 微秒不算")
         // 点播:0 秒锚点之后 0.68 秒又报 0.322(旧位置配新时刻)、上一首那次 0.345 隔 0.6 秒原样再报
         let stale = H.advance(start, anchor: anchor(0.322, 0.683), now: at(0.7))
         expectEqual([stale.kind == .start, stale.base == start.base, stale.baseAt == start.baseAt, stale.anchor.elapsed == 0.322],

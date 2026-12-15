@@ -107,7 +107,7 @@ public enum CogPlayhead {
 
     /// 两份锚点是不是同一份。纯函数,selftest 覆盖。
     public static func sameAnchor(_ a: Anchor, _ b: Anchor) -> Bool {
-        a.track == b.track && a.elapsed == b.elapsed && a.playing == b.playing
+        a.track == b.track && MediaControlMicros.sameSeconds(a.elapsed, b.elapsed) && a.playing == b.playing
             && abs(a.at.timeIntervalSince(b.at)) <= anchorJitterSecs
     }
 
@@ -118,7 +118,7 @@ public enum CogPlayhead {
         let rate = clock?.rate ?? 1
         guard anchor.playing else {
             // 刚报停、锚点还是在放时那一份(暂停锚点晚 0.4~0.5 秒才到):停在这块表推到现在的位置。
-            if let same, same.anchor.playing, same.anchor.elapsed == anchor.elapsed,
+            if let same, same.anchor.playing, MediaControlMicros.sameSeconds(same.anchor.elapsed, anchor.elapsed),
                abs(same.anchor.at.timeIntervalSince(anchor.at)) <= anchorJitterSecs {
                 var out = same
                 out.anchor = anchor

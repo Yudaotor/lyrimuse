@@ -38,6 +38,12 @@ func runCogTests() {
         expectEqual([carried.kind == .paused, carried.pausedPosition.map { near($0, 5) } == true, carried.sampleAt == nil],
                     [true, true, true], "Cog 表: 刚报停、锚点还是在放时那份,停在表推到现在的位置")
         expectEqual(H.position(carried, now: at(30)), 5, "Cog 表: 暂停中位置不走")
+        expectEqual([H.sameAnchor(anchor(42.5, 5), anchor(42.5 + 0.0000004, 5)), H.sameAnchor(anchor(42.5, 5), anchor(42.50001, 5))],
+                    [true, false], "Cog 表: 单问那份进度是原始浮点,跟整微秒差不到 2 微秒算同一份,差 10 微秒不算")
+        let mid = H.advance(nil, anchor: anchor(12, 0), now: at(0))
+        let mixedPause = H.advance(mid, anchor: anchor(12 + 0.0000004, 0, playing: false), now: at(5))
+        expectEqual([mixedPause.kind == .paused, mixedPause.pausedPosition.map { near($0, 17) } == true], [true, true],
+                    "Cog 表: 单问那份刚报停的锚点(进度差不到 1 微秒)照样停在表推到现在的位置")
 
         let paused = H.advance(nil, anchor: anchor(20, 0, playing: false), now: at(0))
         expectEqual(paused.pausedPosition.map { near($0, 20.33) }, true, "Cog 表: 没有表时暂停锚点补上恢复那 0.33 秒")

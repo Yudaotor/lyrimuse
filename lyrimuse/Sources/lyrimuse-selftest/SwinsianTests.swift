@@ -87,6 +87,10 @@ func runSwinsianTests() {
         let a = H.Anchor(track: "k", elapsed: 0, at: t(10.8548), playing: true)
         let b = H.Anchor(track: "k", elapsed: 0, at: t(11.3032), playing: true)
         expectEqual(H.newest([a, b, nil], track: "k", playing: true), b, "Swinsian 表: 两份锚点取最新的")
+        let micro = H.Anchor(track: "k", elapsed: 1.2, at: t(12.3), playing: true)
+        expectEqual([H.sameAnchor(micro, H.Anchor(track: "k", elapsed: 1.2 + 0.0000004, at: t(12.3), playing: true)),
+                     H.sameAnchor(micro, H.Anchor(track: "k", elapsed: 1.20001, at: t(12.3), playing: true))],
+                    [true, false], "Swinsian 表: 单问那份进度是原始浮点,跟整微秒差不到 2 微秒算同一份,差 10 微秒不算")
         expectEqual(H.newest([a, H.Anchor(track: "other", elapsed: 0, at: t(20), playing: true)], track: "k", playing: true), a,
                     "Swinsian 表: 别的曲目的锚点不算")
         expectEqual(H.newest([a, H.Anchor(track: "k", elapsed: 3, at: t(20), playing: false)], track: "k", playing: true), a,
