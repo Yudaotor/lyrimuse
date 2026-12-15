@@ -1713,6 +1713,10 @@ func runDeepLinkTests() {
                      sourceCount(muteService, "debugHidesStored = hidesStored") == 1 && !sourceHas(muteDebugLinks, "debugHidesStored =")],
                     [true, true, true, true, true, true],
                     "debug/restore: 跟 ?off=1 一样经 setDebugPad / setDebugMute 清掉补满和关对照、拿掉的源和 stored=0,两组状态各只在一处写(11 章决策 193、194)")
+        let padVariant = sourceBody("nonisolated private static func debugVariant(_ c: Candidate, round: Int) -> Candidate", in: muteService)
+        expectEqual(["lyricsRomaGenerated", "songLanguage", "lyricsKana", "sourceURL", "onDevice"]
+                        .filter { !sourceHas(padVariant, "v.\($0) = c.\($0)") },
+                    [], "debug/lyrics-search-pad: 变体照抄构造参数之外的内容字段(台语候选的引擎台罗、语种等),预览跟原候选一样")
         expectEqual(link("lyrimuse://debug/import-lyrics"), .debug(.importLyrics(paths: [])),
                     "debug: 导入歌词文件不带 path 是空列表(窗口弹选文件框)")
         expectEqual(link("lyrimuse://debug/import-lyrics?path=x.lrc") == nil, true,

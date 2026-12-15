@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · 한국어 · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse는 macOS 14 이상을 지원하고 Apple Silicon과 Intel 칩 모두와 호환되는 오픈 소스(GPL-3.0) macOS 단어별 가사 앱입니다. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, ytm-rs, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, Any Listen, VLC, 그리고 브라우저에서 재생하는 YouTube Music과 Spotify 웹 플레이어의 가사를 단어 단위로 동기화해 표시합니다. 데스크탑 플로팅 가사, 노치, 메뉴 막대, Touch Bar, 가사 윈도우에 표시할 수 있고, 번역과 로마자 표기(병음, 광둥어 Jyutping, 일본어 로마자, 한국어 로마자)를 제공하며, 재생 기록을 Last.fm과 ListenBrainz에 스크로블하고 Discord에 지금 듣고 있는 노래를 표시할 수도 있습니다. 인터페이스는 중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 브라질 포르투갈어, 베트남어, 러시아어, 우크라이나어, 태국어, 튀르키예어, 힌디어를 지원합니다.
+Lyrimuse는 macOS 14 이상을 지원하고 Apple Silicon과 Intel 칩 모두와 호환되는 오픈 소스(GPL-3.0) macOS 단어별 가사 앱입니다. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, ytm-rs, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, Any Listen, VLC, 그리고 브라우저에서 재생하는 YouTube Music과 Spotify 웹 플레이어의 가사를 단어 단위로 동기화해 표시합니다. 데스크탑 플로팅 가사, 노치, 메뉴 막대, Touch Bar, 가사 윈도우에 표시할 수 있고, 번역과 로마자 표기(병음, 광둥어 Jyutping, 타이완어 Tâi-lô, 일본어 로마자, 한국어 로마자)를 제공하며, 재생 기록을 Last.fm과 ListenBrainz에 스크로블하고 Discord에 지금 듣고 있는 노래를 표시할 수도 있습니다. 인터페이스는 중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 브라질 포르투갈어, 베트남어, 러시아어, 우크라이나어, 태국어, 튀르키예어, 힌디어를 지원합니다.
 
 Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지, 설치 직후 켜져 있는지 꺼져 있는지와 함께 정리했습니다. 마지막에는 설정 윈도우의 모든 항목을 실었습니다. 이 목록은 코드와 함께 관리되며 기능이 바뀔 때마다 갱신됩니다.
 
@@ -248,7 +248,7 @@ Apple Music, Spotify, Kugou, Kuwo, KKBOX, Amazon Music, LX Music, Any Listen이 
 
 ### 로마자 표기
 
-일본어 로마자, 한국어 로마자, 표준 중국어 병음, 광둥어 Jyutping을 단어마다 가사 아래나 위에 표기하며, 러시아어, 태국어, 그리스어, 힌디어 등 18개 언어는 각 언어의 공식 체계나 ISO 표준에 따라 표기합니다. 언어는 줄 단위로 판단하므로 중국어 노래에 일본어 한 줄이 섞여 있으면 그 줄에만 표기합니다. 표기할 언어는 여기서 선택할 수 있으며, 중국어 인터페이스에서는 표준 중국어 병음이 기본적으로 꺼져 있습니다. 표시 위치마다 표시 여부를 따로 설정할 수 있습니다.
+일본어 로마자, 한국어 로마자, 표준 중국어 병음, 광둥어 Jyutping, 타이완어 Tâi-lô를 단어마다 가사 아래나 위에 표기하며, 러시아어, 태국어, 그리스어, 힌디어 등 18개 언어는 각 언어의 공식 체계나 ISO 표준에 따라 표기합니다. 언어는 줄 단위로 판단하므로 중국어 노래에 일본어 한 줄이 섞여 있으면 그 줄에만 표기합니다. 표기할 언어는 여기서 선택할 수 있으며, 중국어 인터페이스에서는 표준 중국어 병음이 기본적으로 꺼져 있습니다. 표시 위치마다 표시 여부를 따로 설정할 수 있습니다.
 
 - 기본으로 켜짐
 - 설정 위치: 가사 › 언어 › 로마자 표기 언어

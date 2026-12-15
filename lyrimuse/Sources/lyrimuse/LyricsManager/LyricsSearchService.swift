@@ -61,13 +61,20 @@ final class LyricsSearchService {
 
     nonisolated private static func debugVariant(_ c: Candidate, round: Int) -> Candidate {
         let lyrics = LyricsSearchDebugPadding.variant(c.lyrics, round: round)
-        return Candidate(source: c.source + "-pad\(round)", lyrics: lyrics, lyricsTr: c.lyricsTr, lyricsRoma: c.lyricsRoma,
-                         lyricsYRC: c.lyricsYRC, lyricsBG: c.lyricsBG, lyricsTrLang: c.lyricsTrLang, lyricsTrFrom: c.lyricsTrFrom,
-                         hasWordTiming: c.hasWordTiming, score: c.score, scoreTerms: c.scoreTerms, title: c.title,
-                         artist: c.artist, album: c.album, coverURL: c.coverURL, isPlainTextOnly: c.isPlainTextOnly,
-                         lineCount: Candidate.countLines(of: lyrics), fingerprint: ManualPickLock.fingerprint(lyrics: lyrics),
-                         timeline: LyricsCandidateDuplicates.lineTimestamps(lyrics),
-                         sourceDurationSecs: c.sourceDurationSecs, durationBorrowedFrom: c.durationBorrowedFrom)
+        var v = Candidate(source: c.source + "-pad\(round)", lyrics: lyrics, lyricsTr: c.lyricsTr, lyricsRoma: c.lyricsRoma,
+                          lyricsYRC: c.lyricsYRC, lyricsBG: c.lyricsBG, lyricsTrLang: c.lyricsTrLang, lyricsTrFrom: c.lyricsTrFrom,
+                          hasWordTiming: c.hasWordTiming, score: c.score, scoreTerms: c.scoreTerms, title: c.title,
+                          artist: c.artist, album: c.album, coverURL: c.coverURL, isPlainTextOnly: c.isPlainTextOnly,
+                          lineCount: Candidate.countLines(of: lyrics), fingerprint: ManualPickLock.fingerprint(lyrics: lyrics),
+                          timeline: LyricsCandidateDuplicates.lineTimestamps(lyrics),
+                          sourceDurationSecs: c.sourceDurationSecs, durationBorrowedFrom: c.durationBorrowedFrom)
+        // 构造参数之外的内容字段也照抄,变体的预览、采纳跟原候选一样;isStored / isImported 是身份,不抄。
+        v.lyricsRomaGenerated = c.lyricsRomaGenerated
+        v.songLanguage = c.songLanguage
+        v.lyricsKana = c.lyricsKana
+        v.sourceURL = c.sourceURL
+        v.onDevice = c.onDevice
+        return v
     }
 
     /// 一个发起方:一个搜索面板(「搜索歌词…」窗口里的那一个)。调用方各自在 @State 里持有一个。

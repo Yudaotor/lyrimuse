@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · 繁體中文 · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 14 及以上版本，相容 Apple Silicon 和 Intel 晶片。它為 Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、汽水音樂、KKBOX、Amazon Music、洛雪音樂、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC，以及瀏覽器中的 YouTube Music 和 Spotify 網頁版顯示逐字同步的歌詞：可顯示在桌面浮動歌詞、動態島、選單列、觸控列和歌詞視窗中，並提供譯文和讀音標註（拼音、粵拼、日文羅馬拼音、韓文羅馬字），還可將聆聽記錄打卡到 Last.fm 和 ListenBrainz，並在 Discord 上顯示正在聆聽的歌曲。介面支援簡體中文、繁體中文、英文、日文、韓文、西班牙文、法文、德文、義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文、泰文、土耳其文和印地文。
+Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 14 及以上版本，相容 Apple Silicon 和 Intel 晶片。它為 Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、汽水音樂、KKBOX、Amazon Music、洛雪音樂、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC，以及瀏覽器中的 YouTube Music 和 Spotify 網頁版顯示逐字同步的歌詞：可顯示在桌面浮動歌詞、動態島、選單列、觸控列和歌詞視窗中，並提供譯文和讀音標註（拼音、粵拼、台羅、日文羅馬拼音、韓文羅馬字），還可將聆聽記錄打卡到 Last.fm 和 ListenBrainz，並在 Discord 上顯示正在聆聽的歌曲。介面支援簡體中文、繁體中文、英文、日文、韓文、西班牙文、法文、德文、義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文、泰文、土耳其文和印地文。
 
 這份清單列出 Lyrimuse 的每一項功能：做什麼、在設定的哪裡、安裝後預設開著還是關著；最後附上設定視窗裡的全部設定項目。清單跟程式碼一起維護，功能有增減時同步更新。
 
@@ -248,7 +248,7 @@ Apple Music、Spotify、酷狗音樂、酷我音樂、KKBOX、Amazon Music、洛
 
 ### 讀音標註
 
-日文羅馬拼音、韓文羅馬字、國語拼音、粵語粵拼，逐詞標註在歌詞下方或上方；俄文、泰文、希臘文、印地文等十八種語言按各語言的官方體系或 ISO 標準標註。逐行判斷語言：中文歌曲中夾有一句日文時，只為該句標註。標註哪些語言可在此處選擇，中文介面預設不標註國語拼音。各顯示位置可分別設定是否顯示。
+日文羅馬拼音、韓文羅馬字、國語拼音、粵語粵拼、台語台羅，逐詞標註在歌詞下方或上方；俄文、泰文、希臘文、印地文等十八種語言按各語言的官方體系或 ISO 標準標註。逐行判斷語言：中文歌曲中夾有一句日文時，只為該句標註。標註哪些語言可在此處選擇，中文介面預設不標註國語拼音。各顯示位置可分別設定是否顯示。
 
 - 預設開啟
 - 設定位置：歌詞 › 語言 › 標註讀音的語言

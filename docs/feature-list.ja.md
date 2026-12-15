@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · 日本語 · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuseは、オープンソース（GPL-3.0）のmacOS用の単語ごとの歌詞Appです。macOS 14以降に対応し、Apple SiliconとIntelのどちらでも動作します。Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、KKBOX、Amazon Music、LX Music、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、そしてブラウザで再生するYouTube MusicとSpotify Web版の歌詞を単語ごとに同期して、デスクトップのフローティング歌詞、ノッチ、メニューバー、Touch Bar、歌詞ウインドウに表示します。翻訳とローマ字表記（ピンイン、粤拼、日本語のローマ字、韓国語のローマ字）にも対応し、再生履歴をLast.fmとListenBrainzにScrobbleしたり、再生中の曲をDiscordに表示したりできます。インターフェイスは簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語、ヒンディー語に対応しています。
+Lyrimuseは、オープンソース（GPL-3.0）のmacOS用の単語ごとの歌詞Appです。macOS 14以降に対応し、Apple SiliconとIntelのどちらでも動作します。Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、KKBOX、Amazon Music、LX Music、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、そしてブラウザで再生するYouTube MusicとSpotify Web版の歌詞を単語ごとに同期して、デスクトップのフローティング歌詞、ノッチ、メニューバー、Touch Bar、歌詞ウインドウに表示します。翻訳とローマ字表記（ピンイン、粤拼、台羅、日本語のローマ字、韓国語のローマ字）にも対応し、再生履歴をLast.fmとListenBrainzにScrobbleしたり、再生中の曲をDiscordに表示したりできます。インターフェイスは簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語、ヒンディー語に対応しています。
 
 Lyrimuse のすべての機能について、何ができるか、設定のどこにあるか、インストール直後にオンかオフかをまとめています。最後に設定ウインドウの全項目を載せています。この一覧はコードと一緒に管理し、機能が増減するたびに更新します。
 
@@ -248,7 +248,7 @@ Apple Music、Spotify、Kugou Music、Kuwo Music、KKBOX、Amazon Music、LX Mus
 
 ### ローマ字表記
 
-日本語のローマ字、韓国語のローマ字、標準中国語のピンイン、広東語の粤拼を、単語ごとに歌詞の下または上に表示します。ロシア語、タイ語、ギリシャ語、ヒンディー語など18言語は、各言語の公式な方式またはISO規格で表記します。言語は行ごとに判定されるため、中国語の曲に日本語の行が1つ混ざっている場合は、その行だけに表示されます。表示する言語はここで選択でき、中国語のインターフェイスではピンインはデフォルトでオフです。表示場所ごとに表示するかどうかを設定できます。
+日本語のローマ字、韓国語のローマ字、標準中国語のピンイン、広東語の粤拼、台湾語の台羅を、単語ごとに歌詞の下または上に表示します。ロシア語、タイ語、ギリシャ語、ヒンディー語など18言語は、各言語の公式な方式またはISO規格で表記します。言語は行ごとに判定されるため、中国語の曲に日本語の行が1つ混ざっている場合は、その行だけに表示されます。表示する言語はここで選択でき、中国語のインターフェイスではピンインはデフォルトでオフです。表示場所ごとに表示するかどうかを設定できます。
 
 - 初期設定でオン
 - 設定の場所：歌詞 › 言語 › ローマ字を付ける言語

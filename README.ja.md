@@ -53,7 +53,7 @@ brew install --cask lyrimuse
 ### 自動でマッチする、単語ごとに同期した歌詞
 - **単語ごとのハイライト**が、再生中の曲に遅れずについていきます。
 - **17の歌詞ソースを自動で検索**：NetEase Cloud Music、QQ Music、Kugou、Kuwo、Migu、LRCLIB、LyricFind（YouTube Music経由）、Deezer、AMLL（有志が手作業で整えた単語ごとの歌詞データベース）、Soda Music（独自の単語ごとのタイミング）、VIBEとGenie（どちらも韓国語の曲に強い）、PetitLyrics（日本語の曲に強い）、Zing MP3（ベトナム語の曲に強い）、Megalobiz（ユーザーが同期した歌詞、再生中の曲だけを検索）、Better Lyrics（オープンソースのブラウザ拡張機能の公開歌詞キャッシュ）、そして設定でアカウントを接続すればApple Musicの歌詞も使えます。Apple Musicの歌詞はサブスクリプションが必要で、多くの曲に単語ごとのタイミングがあります。自分で検索する必要はありません。
-- **翻訳とローマ字**を元の歌詞の下に表示します。ソースにコミュニティ翻訳があればそれを使います。ない場合は、設定で「翻訳がない場合に自動で翻訳」をオンにすると（デフォルトはオフ）、MacがAppleのTranslationフレームワークで歌詞を翻訳するので、歌詞がコンピュータの外に出ることはありません。それができないときはオンライン翻訳が代わりに使われます。翻訳先は17言語です。ローマ字は行ごとに判断します。中国語の曲に日本語の行が1行だけあれば、その行にだけ読みが付き、残りの行にピンインが付くことはありません。広東語の曲には、単語単位で読みを判断する粤拼（Jyutping）が付きます。日本語の曲は、ローマ字の代わりに漢字にだけふりがな（ひらがな）を付けることもできます。さらにロシア語、タイ語、ギリシャ語、ヒンディー語など18言語にも、各言語の公式ローマ字表記またはISO規格に沿った読みが付きます。ふりがな、ピンイン、粤拼のように文字ごとに付く読みは文字の下に表示され、「読みの位置」を「上」にすると文字の上に表示されます。
+- **翻訳とローマ字**を元の歌詞の下に表示します。ソースにコミュニティ翻訳があればそれを使います。ない場合は、設定で「翻訳がない場合に自動で翻訳」をオンにすると（デフォルトはオフ）、MacがAppleのTranslationフレームワークで歌詞を翻訳するので、歌詞がコンピュータの外に出ることはありません。それができないときはオンライン翻訳が代わりに使われます。翻訳先は17言語です。ローマ字は行ごとに判断します。中国語の曲に日本語の行が1行だけあれば、その行にだけ読みが付き、残りの行にピンインが付くことはありません。広東語の曲には、単語単位で読みを判断する粤拼（Jyutping）が付きます。台湾語の曲には歌詞ソースの台湾語の読みが付き、ない場合は台羅（Tâi-lô）が付きます。日本語の曲は、ローマ字の代わりに漢字にだけふりがな（ひらがな）を付けることもできます。さらにロシア語、タイ語、ギリシャ語、ヒンディー語など18言語にも、各言語の公式ローマ字表記またはISO規格に沿った読みが付きます。ふりがな、ピンイン、粤拼のように文字ごとに付く読みは文字の下に表示され、「読みの位置」を「上」にすると文字の上に表示されます。
 - **デュエットを歌い手ごとに分けて表示**：ソース（またはAMLLのエントリ）にどの行を誰が歌うかの指定があれば、2人の声を1つのブロックにまとめず、パートごとに分けて表示します。
 - **歌詞ウインドウのApple Musicらしい演出**：バックグラウンドボーカルはメインの行の下に別の行で表示し、重なり合うデュエットの行は両方が歌い終わるまで一緒に光り、長く伸ばす英語の単語はApple Musicと同じようにふくらんで輝きます。
 - 歌詞の**簡体字・繁体字**を、アプリ自体の言語とは別に設定できます。
@@ -294,7 +294,7 @@ macOS 14 Sonoma以降（Sequoia、Tahoe、およびそれ以降）で、Apple Si
 すでに保存されています。歌詞のある曲にはすべて行単位のタイミング付きの`.lrc`ファイルが作られ、翻訳やローマ字がある場合は、それぞれ`.tr.lrc`と`.roma.lrc`も作られます。単語ごとのタイミングは別に保存され、デフォルトではTTML形式です。設定で`.yrc`（NetEaseのYRC形式）、Enhanced LRC、QRC、KRCに切り替えてほかのプレーヤーで読めるようにしたり、複数の形式を保存したりできます。ファイルは`~/Library/Application Support/me.yudaotor.lyrimuse/lyrics/`にあり、フォルダの場所は設定で変更できます。
 
 ### LyricsXは今もメンテナンスされていますか？LyrimuseはLyricsXやLyric Feverと何が違いますか？
-LyricsXの最後のリリースは、2022年4月のv1.6.3です。macOS 10.11以降で動作し、Apple Music、Spotify、いくつかの古いプレーヤーに対応しています。Lyric FeverはSpotifyとApple Musicに特化しており、macOS 15が必要です。LyrimuseはmacOS 14が必要で、さらにQQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、KKBOX、Amazon Music、Kaset、Pear Desktop、ytm-rs、reAMP、Pine Player、foobar2000、Cog、Plexamp、MyGo Music、Serato DJ、IINA、Any Listen、VLC、WeRead、LX Music、ブラウザのプレーヤーに対応し、行ごとのピンイン／広東語の粤拼／日本語と韓国語のローマ字、ロシア語やタイ語など18言語の読み、自分のリスニング統計付きのLast.fm／ListenBrainzへのScrobbleを備えています。項目ごとの比較表は[比較ページ](docs/lyrics-apps-comparison.md)にあります。
+LyricsXの最後のリリースは、2022年4月のv1.6.3です。macOS 10.11以降で動作し、Apple Music、Spotify、いくつかの古いプレーヤーに対応しています。Lyric FeverはSpotifyとApple Musicに特化しており、macOS 15が必要です。LyrimuseはmacOS 14が必要で、さらにQQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、KKBOX、Amazon Music、Kaset、Pear Desktop、ytm-rs、reAMP、Pine Player、foobar2000、Cog、Plexamp、MyGo Music、Serato DJ、IINA、Any Listen、VLC、WeRead、LX Music、ブラウザのプレーヤーに対応し、行ごとのピンイン／広東語の粤拼／台湾語の台羅／日本語と韓国語のローマ字、ロシア語やタイ語など18言語の読み、自分のリスニング統計付きのLast.fm／ListenBrainzへのScrobbleを備えています。項目ごとの比較表は[比較ページ](docs/lyrics-apps-comparison.md)にあります。
 ## ライセンスと著作権
 
 - **Lyrimuse本体は[GPL-3.0](LICENSE)です**。アプリに同梱しているオープンソースのコンポーネントと辞書データ（media-control、Sparkle、KeyboardShortcuts、OpenCC、rime-cantonese、taibunの辞書）は、それぞれ独自のライセンスに従います。全文は[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)にあり、アプリにも同梱されていて、**設定 → 情報 → サードパーティのライセンス**から開けます。

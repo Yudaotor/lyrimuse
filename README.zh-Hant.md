@@ -53,7 +53,7 @@ brew install --cask lyrimuse
 ### 逐字同步歌詞，自動配對正確的版本
 - **逐字填色**，跟著歌一起走。
 - **十七個歌詞來源，自動幫你查**：網易雲音樂、QQ 音樂、酷狗、酷我、咪咕、LRCLIB、LyricFind（經 YouTube Music）、Deezer、AMLL（人工校對的逐字歌詞庫）、汽水音樂（官方逐字）、VIBE 和 Genie（韓文歌多）、PetitLyrics（日文歌多）、Zing MP3（越南歌多）、Megalobiz（網友上傳的逐行歌詞，只查你在聽的歌）、Better Lyrics（開源瀏覽器擴充功能的公開歌詞快取）、Apple Music 自己的歌詞（在設定裡連上帳號才有）。Apple Music 的歌詞需要訂閱，很多歌還帶逐字時間軸。你不用自己去搜尋。
-- **翻譯和讀音**顯示在原文下面。歌詞來源自帶社群翻譯就用它的；沒有的話，可以在設定裡打開「無譯文時自動翻譯」（預設關閉）：由你的 Mac 用 Apple 系統翻譯來翻，歌詞不出本機，本機翻不了再用線上翻譯。譯文有 17 種語言可選。讀音是一行一行判斷的：中文歌裡夾了一句日文，就只給那一句標讀音，不會給整首歌標上拼音；粵語歌會按詞標粵拼；日文歌可以改成只給漢字標平假名，跟著歌學日文更順手。俄文、泰文、希臘文、印地文等十八種語言也能標讀音，按各語言的官方羅馬化體系或 ISO 標準寫。假名、拼音、粵拼這類逐字讀音預設標在字的下方，「注音位置」選「上方」就標到字的上方。
+- **翻譯和讀音**顯示在原文下面。歌詞來源自帶社群翻譯就用它的；沒有的話，可以在設定裡打開「無譯文時自動翻譯」（預設關閉）：由你的 Mac 用 Apple 系統翻譯來翻，歌詞不出本機，本機翻不了再用線上翻譯。譯文有 17 種語言可選。讀音是一行一行判斷的：中文歌裡夾了一句日文，就只給那一句標讀音，不會給整首歌標上拼音；粵語歌會按詞標粵拼；台語歌標歌詞來源給的台語讀音，沒有就標台羅；日文歌可以改成只給漢字標平假名，跟著歌學日文更順手。俄文、泰文、希臘文、印地文等十八種語言也能標讀音，按各語言的官方羅馬化體系或 ISO 標準寫。假名、拼音、粵拼這類逐字讀音預設標在字的下方，「注音位置」選「上方」就標到字的上方。
 - **對唱按歌手分開顯示**。只要歌詞來源（或 AMLL）標了哪句是誰唱的，兩個人的詞就不會擠成一團。
 - **歌詞視窗裡有 Apple Music 那些細節**：和聲單獨一行放在主句下方，對唱裡重疊的兩句一起亮到唱完，英文拖長音的字會像 Apple Music 那樣放大、發光。
 - **歌詞可以單獨切換簡體或繁體**，跟 App 介面用什麼語言無關。
@@ -267,7 +267,7 @@ QQ 音樂／網易雲音樂／酷狗音樂／酷我音樂／汽水音樂／KKBOX
 找歌詞時，得把正在播的這首歌拿去問各個歌詞來源：網易雲、QQ、酷狗、酷我、咪咕、LRCLIB、LyricFind、Deezer、AMLL、汽水音樂、VIBE、Genie、PetitLyrics、Zing MP3、Megalobiz、Better Lyrics，連了帳號的話還有 Apple Music。新增並啟用自訂歌詞來源後，尋找歌詞時這首歌的資訊也會交給你新增的指令碼，指令碼宣告並經你確認後還包括播放器提供的曲目 ID 和其他歌詞來源為這首歌找到的曲目 ID；指令碼只能存取它宣告的主機。你為指令碼填寫的設定項目和所選資料夾中的歌詞檔案，也可能被它傳送到這些主機。封面、Apple Music 連結和歌曲的署名從 iTunes Search 查，歌手的其他寫法從 MusicBrainz 查。少數歌的歌名在各平台寫法不同、別的辦法都對不上時，會從已找到的歌詞裡取最多兩句，作為搜尋關鍵字發給網易雲；在「歌詞來源」裡關掉網易雲就不會發。機器翻譯預設關閉；打開「無譯文時自動翻譯」後先在本機翻譯，本機翻不了的句子才會送給線上翻譯（先 Google 網頁翻譯，再 MyMemory）。你的聆聽記錄、快取的歌詞和設定都存在你 Mac 上的檔案裡，除非你自己連上 Last.fm、ListenBrainz 或那個可選的網頁中繼。匿名使用資料（版本、開了哪些功能、當機摘要，不含歌名和帳號）預設每天傳送一次，可以在 設定 › 關於 裡關掉。完整清單見下面的「[授權與版權說明](#授權與版權說明)」。
 
 ### 能標日文／韓文讀音，或者翻中文嗎？
-可以。讀音是一行一行判斷的，幾種語言混著唱的歌，只會在該標的行上標，粵語歌還會標粵拼；日文可以標羅馬拼音，也可以只給漢字標平假名。翻譯優先用歌詞來源自帶的社群翻譯，沒有就用本機或線上的機器翻譯，可以翻成 17 種語言。
+可以。讀音是一行一行判斷的，幾種語言混著唱的歌，只會在該標的行上標，粵語歌還會標粵拼，台語歌標台語讀音；日文可以標羅馬拼音，也可以只給漢字標平假名。翻譯優先用歌詞來源自帶的社群翻譯，沒有就用本機或線上的機器翻譯，可以翻成 17 種語言。
 
 ### 支援哪些 macOS 版本？
 macOS 14 Sonoma 以上（Sequoia、Tahoe 以及更新的版本都可以），Apple Silicon 和 Intel 都支援。要在本機翻譯，需要 macOS 15 Sequoia 以上，更早的系統只能用線上翻譯。
@@ -291,7 +291,7 @@ macOS 14 Sonoma 以上（Sequoia、Tahoe 以及更新的版本都可以），App
 本來就存著。每首找到歌詞的歌都有一份逐行時間的 `.lrc`；有譯文、讀音的，另外還有 `.tr.lrc` 和 `.roma.lrc`。逐字時間軸單獨存一份，預設是 TTML；可以在設定裡改成 `.yrc`（網易雲的 YRC 格式）、增強 LRC、QRC 或 KRC，方便其他播放器讀，也可以幾種同時存。檔案放在 `~/Library/Application Support/me.yudaotor.lyrimuse/lyrics/`，位置可以在設定裡改。
 
 ### LyricsX 還在維護嗎？Lyrimuse 和 LyricsX、Lyric Fever 有什麼差別？
-LyricsX 最後一個版本是 2022 年 4 月的 v1.6.3，支援 macOS 10.11 以上，能搭配 Apple Music、Spotify 和幾個老牌播放器使用。Lyric Fever 主要做 Spotify 和 Apple Music，需要 macOS 15 以上。Lyrimuse 需要 macOS 14 以上，另外支援 QQ 音樂、網易雲音樂、酷狗、酷我、汽水音樂、KKBOX、Amazon Music、Kaset、Pear Desktop、ytm-rs、reAMP、Pine Player、foobar2000、Cog、Plexamp、MyGo Music、Serato DJ、IINA、Any Listen、VLC、微信讀書、洛雪音樂和瀏覽器裡的播放器，能逐行標拼音、粵拼、日文和韓文的羅馬拼音，以及俄文、泰文等另外十八種語言的讀音，還能把播放記錄（scrobble）送到 Last.fm / ListenBrainz，並在本機統計你的聆聽數據。逐項查證過的對照表見[對比頁](docs/lyrics-apps-comparison.zh-CN.md)（簡體中文）。
+LyricsX 最後一個版本是 2022 年 4 月的 v1.6.3，支援 macOS 10.11 以上，能搭配 Apple Music、Spotify 和幾個老牌播放器使用。Lyric Fever 主要做 Spotify 和 Apple Music，需要 macOS 15 以上。Lyrimuse 需要 macOS 14 以上，另外支援 QQ 音樂、網易雲音樂、酷狗、酷我、汽水音樂、KKBOX、Amazon Music、Kaset、Pear Desktop、ytm-rs、reAMP、Pine Player、foobar2000、Cog、Plexamp、MyGo Music、Serato DJ、IINA、Any Listen、VLC、微信讀書、洛雪音樂和瀏覽器裡的播放器，能逐行標拼音、粵拼、台羅、日文和韓文的羅馬拼音，以及俄文、泰文等另外十八種語言的讀音，還能把播放記錄（scrobble）送到 Last.fm / ListenBrainz，並在本機統計你的聆聽數據。逐項查證過的對照表見[對比頁](docs/lyrics-apps-comparison.zh-CN.md)（簡體中文）。
 ## 授權與版權說明
 
 - **Lyrimuse 本身以 [GPL-3.0](LICENSE) 授權。** 隨 App 一起發佈的開源元件與詞典資料（media-control、Sparkle、KeyboardShortcuts、OpenCC、rime-cantonese 與 taibun 詞典）各自保留原授權條款，全文見 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)；這個檔案也打進了 App 包裡，**設定 → 關於 → 第三方授權**能直接打開。
