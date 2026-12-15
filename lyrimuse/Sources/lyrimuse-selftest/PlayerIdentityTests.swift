@@ -823,6 +823,16 @@ func runPlayerIdentityTests() {
         expectEqual(T.notASong(bundleID: arc, artist: "  ", album: "某专辑", trusted: trusted), true,
                     "非歌守卫: 纯空白按空处理")
 
+        let streetVoice = "streetvoice.streetvoice.streetvoicecn"
+        let streetVoiceTrusted = [streetVoice: "街声"]
+        for album: String? in [nil, "", "  "] {
+            expectEqual(T.notASong(bundleID: streetVoice, artist: "守夜人", album: album, trusted: streetVoiceTrusted),
+                        false, "已信任的街声即使未报专辑也能识别歌曲")
+        }
+        expectEqual(T.notASong(bundleID: streetVoice, artist: "  ", album: nil, trusted: streetVoiceTrusted),
+                    true, "街声仍须提供歌手")
+        expectEqual(T.isAccepted(streetVoice, trusted: [:]), false, "街声仍须手动信任")
+
         // 三个真音乐 App 的真实样本都该放行
         for sample in [("周杰伦", "七里香"), ("方大同", "Soulboy"), ("卢广仲", "100种生活")] {
             expectEqual(T.notASong(bundleID: arc, artist: sample.0, album: sample.1, trusted: trusted), false,

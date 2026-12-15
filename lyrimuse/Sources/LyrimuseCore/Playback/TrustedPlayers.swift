@@ -22,6 +22,8 @@ import Foundation
 /// 那个字段。同样不加 mtime 缓存 —— 文件很小,而"刚点了信任就要立刻生效"比省这点 IO
 /// 重要得多。
 public enum TrustedPlayers {
+    package static let streetVoiceCN = "streetvoice.streetvoice.streetvoicecn"
+
     private struct MinimalFeatureFlags: Decodable {
         let trusted_players: [String: String]?
     }
@@ -117,7 +119,7 @@ public enum TrustedPlayers {
     }
 
     /// 一条来自**信任的未知播放器**的播放,歌手名**或专辑名**是空的 → 判成"这不是一首歌",
-    /// 整条丢掉(不解析歌词、不打卡)。
+    /// 整条丢掉(不解析歌词、不打卡)。例外:街声大陆版允许专辑名为空。
     ///
     /// 判据跟 Spotify 原生广告的字段启发式(`LocalPlaybackSource.adBreakByFields`)同源,都看
     /// `album == "" || artist == ""`;区别只在作用域:那个只服务 Spotify 广告,这个服务信任列表。
@@ -156,6 +158,8 @@ public enum TrustedPlayers {
         // com.apple.WebKit.GPU,信任表里存的是宿主 com.apple.Safari,裸查永远落空 →
         // 这道守卫对 Safari 恒不生效,Safari 播非歌曲视频(album 为空)会被当成一首歌。
         guard isTrusted(bundleID, trusted: trusted) else { return false }
+        // 街声大陆版会为歌曲上报歌名和歌手但不报专辑。仅对已信任的这个 App 放宽专辑要求。
+        if bundleID == streetVoiceCN { return blank(artist) }
         return blank(artist) || blank(album)
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 // 进度外推:锚点(progressMs)不会每一拍都刷新,真实位置 = progressMs + 锚点年龄(ms) * rate,
-// 不限龄,夹在 [0, durationMs]。
+// 不限龄,夹在 [0, durationMs]。durationMs 为 0 表示总时长未知,只限制下界。
 public struct ProgressAnchor {
     public let durationMs: Int
     public let progressMs: Int
@@ -29,7 +29,8 @@ public struct ProgressAnchor {
     // 本地模式的锚点由 LocalPlaybackSource 直接用 memberwise init 构造。
 
     public func extrapolatedPositionMs(now: Date = Date()) -> Int {
-        Int(min(Double(durationMs), unclampedPositionMs(now: now)))
+        let position = unclampedPositionMs(now: now)
+        return Int(durationMs == 0 ? position : min(Double(durationMs), position))
     }
 
     /// 外推出的位置,只夹住 0、不按锚点时长截;按哪个总时长截由调用方定(`shownPositionMs`)。

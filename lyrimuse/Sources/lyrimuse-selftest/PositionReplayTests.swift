@@ -104,6 +104,26 @@ private func mediaControl(_ bundle: String, _ title: String, anchor: Double, ela
 
 @MainActor
 func runPositionReplayTests() {
+    do {
+        let rig = ReplayRig("streetvoice-cn")
+        defer { rig.tearDown() }
+        let id = "streetvoice.streetvoice.streetvoicecn"
+        rig.tick(mediaControl(id, "A", anchor: 0, elapsed: 12, duration: 0), at: at(0))
+        expectEqual(near(rig.shown(at: at(2)), 14), true, "街声没报总时长时歌词仍随播放推进")
+        expectEqual(ProgressAnchor.shownDurationMs(anchor: rig.source.anchor, playingDurationMs: nil), nil,
+                    "街声不虚构总时长")
+        rig.tick(mediaControl(id, "A", anchor: 14, elapsed: 14, duration: 0, playing: false), at: at(2))
+        expectEqual(near(rig.shown(at: at(4)), 14), true, "街声暂停时停止推进")
+        rig.tick(mediaControl(id, "A", anchor: 14, elapsed: 14, duration: 0), at: at(4))
+        expectEqual(near(rig.shown(at: at(5)), 15), true, "街声恢复播放后继续推进")
+        rig.tick(mediaControl(id, "A", anchor: 60, elapsed: 60, duration: 0), at: at(5))
+        expectEqual(near(rig.shown(at: at(6)), 61), true, "街声跟随新的播放位置")
+        rig.tick(mediaControl(id, "B", anchor: 0, elapsed: 0, duration: 0), at: at(6))
+        expectEqual(near(rig.shown(at: at(7)), 1), true, "街声换歌时从新位置计时")
+        rig.tick(mediaControl(safariMediaID, "C", anchor: 0, elapsed: 8, duration: 0), at: at(7))
+        expectEqual(rig.shown(at: at(8)), nil, "其他播放器仍等待有效时长")
+    }
+
     replaySpotifyManualStart()
     replayPearHeldAnchorLag()
     replayAnyListenSeedDroppedAtPause()
