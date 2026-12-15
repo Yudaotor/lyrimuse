@@ -65,6 +65,16 @@ func runKugouLiteTests() {
         let far = frame("草原兄弟 - 秋风知我意", elapsed: 0.03, ts: 648.4, rate: 1, playing: true)
         expectEqual(rel(K.lateStart(far, first: .init(title: "草原兄弟 - 秋风知我意", at: at(648.222271), playingStart: false)).timestamp),
                     648_222, "酷狗概念版换歌: 挪完不早于新歌名那一帧")
+        let over = frame("草原兄弟 - 秋风知我意", elapsed: 0.202, ts: 648.8, rate: 1, playing: true)
+        expectEqual(K.lateStart(over, first: .init(title: "草原兄弟 - 秋风知我意", at: at(648.222271), playingStart: false)), over,
+                    "酷狗概念版换歌: 进度超过 0.1 的锚点不挪(晚多少不定)")
+        expectEqual(rel(K.lateStart(frame(elapsed: 0.05, ts: 276.4, rate: 1, playing: true),
+                                    first: .init(title: "郑智化 - 水手", at: at(275.144861), playingStart: true)).timestamp),
+                    275_195, "酷狗概念版点歌: 不是跟来的那份、进度近 0 的,按开播帧加进度起算")
+        var mid = K.State()
+        _ = K.normalized(frame(elapsed: 50, ts: 700, rate: 1, playing: true), state: &mid)
+        expectEqual(rel(K.normalized(frame(elapsed: 0.05, ts: 700.9, rate: 1, playing: true), state: &mid).timestamp), 700_340,
+                    "酷狗概念版换歌: 第一帧在放但进度不近 0 的不当点歌,之后进度近 0 的那份按晚锚点挪")
 
         // 点歌:新歌名那一帧就是在放、进度 0,起点就是它。
         var p = K.State()
@@ -92,6 +102,26 @@ func runKugouLiteTests() {
         let later = frame("梁静茹 - 情歌", elapsed: 0.08, ts: 683.2, rate: 1, playing: true)
         expectEqual(K.normalized(later, state: &w), later, "酷狗概念版换歌: 超过 1 秒才来的不算跟来的,过了窗口原样")
 
+        // 第一份之后 1 秒内又来一份:按两份推出的起点差多少分(暂停帧对出的真起点:0、0、0.201 秒,都从新歌名那一帧算)。
+        func pair(_ anchorAt: Double, _ second: (at: Double, elapsed: Double)) -> [Int?] {
+            var s = K.State()
+            _ = K.normalized(frame("甲 - 乙", elapsed: nil, ts: 0, rate: nil, playing: false), state: &s)
+            let a = frame("甲 - 乙", elapsed: 0, ts: anchorAt, rate: 1, playing: true)
+            let b = frame("甲 - 乙", elapsed: second.elapsed, ts: anchorAt + second.at, rate: 1, playing: true)
+            _ = K.normalized(a, state: &s)
+            let start = { (f: Frame) in rel(K.normalized(f, state: &s).timestamp?.addingTimeInterval(-(f.elapsed ?? 0))) }
+            return [start(b), start(a), start(b)]
+        }
+        expectEqual(pair(0.615, (0.819, 0.172)), [615, 615, 615], "酷狗概念版换歌: 第二份起点晚 0.65 秒,进度 0.172 也按第一份起算(《星月原野》)")
+        expectEqual(pair(0.741, (0.566, 0)), [741, 741, 741], "酷狗概念版换歌: 第二份进度同为 0、晚 0.57 秒到,按第一份起算(《醉赤壁》)")
+        expectEqual(pair(0.734, (0.541, 0.528)), [187, 174, 187], "酷狗概念版换歌: 第二份跟第一份是同一条时间线,挪一样多(《我爱钱 钱爱我》,真起点 201)")
+        expectEqual(pair(0.632, (0.9, 0.7)), [832, 72, 832], "酷狗概念版换歌: 起点差 0.2 秒的两种都不算,第二份原样")
+        expectEqual(pair(0.6, (1.1, 0.5)), [1200, 40, 1200], "酷狗概念版换歌: 1 秒之后才来的不算跟来的")
+        var z = K.State()
+        _ = K.normalized(frame("甲 - 乙", elapsed: 0, ts: 0, rate: 1, playing: true), state: &z)
+        let onTime = frame("甲 - 乙", elapsed: 0.5, ts: 0.51, rate: 1, playing: true)
+        expectEqual(K.normalized(onTime, state: &z), onTime, "酷狗概念版点歌: 开播帧本身就准的,同一条时间线的第二份也不挪")
+
         // Lyrimuse 中途启动,读到的是换歌最后那份(不挪时按暂停帧对出慢 0.58 秒)。
         var u = K.State()
         let settled = frame("萧亚轩 - 遗失的心跳", elapsed: 0.020999, ts: 400.592327, rate: 1, playing: true)
@@ -102,7 +132,19 @@ func runKugouLiteTests() {
         var v = K.State()
         let accurate = frame("张碧晨 - 年轮", elapsed: 0.365146, ts: 125.816416, rate: 1, playing: true)
         expectEqual(K.normalized(accurate, state: &v, now: at(140.0)), accurate,
-                    "酷狗概念版换歌: 中途启动读到进度超过 0.1 秒的锚点不挪(已知边界:这一份屏上慢约 0.2 秒)")
+                    "酷狗概念版换歌: 中途启动读到进度超过 0.1 秒的锚点不挪(晚多少不定)")
+    }
+
+    // ---- 晚到的开播锚点不补两次 ----
+    do {
+        // 《遗失的心跳》:这一份已经挪过 0.56 秒,在放信号又比它早 0.495 秒。
+        let lead = { (client: String?) in
+            L.lateStartAnchorLead(bundleID: mac, client: client, anchorElapsed: 0.021, rawReported: 0.026, playingSince: 0.5)
+        }
+        expectEqual(lead(K.bundleID), 0, "酷狗概念版开播: 锚点在 lateStart 挪过,不再按在放信号补一次")
+        for other in [mac, KugouIPadNowPlaying.bundleID, nil] {
+            expectEqual(abs(lead(other) - 0.495) < 0.0001, true, "酷狗开播: Mac 版、iPad 版、没记过来源的照补(\(other ?? "nil"))")
+        }
     }
 
     // ---- 放着歌跳转 ----
@@ -129,6 +171,12 @@ func runKugouLiteTests() {
         expectEqual([resumed.rate, resumed.playing == true ? 1 : 0], [1, 1], "酷狗概念版恢复: 那份暂停帧换成在放")
         expectEqual(rel(resumed.timestamp), 1_013_090, "酷狗概念版恢复: 从输出打开加 0.03 秒起算")
         expectEqual(K.noteOutput(running: true, at: at(1014), state: &s), .unchanged, "酷狗概念版恢复: 认出过的不再认")
+        var older = s
+        let earlier = frame("薛之谦 - 认真的雪", elapsed: 40, ts: 900, rate: 0, playing: false)
+        expectEqual(K.normalized(earlier, state: &older), earlier, "酷狗概念版恢复: 比那份暂停帧更早的另一份暂停帧原样")
+        var noRate = K.State()
+        _ = K.normalized(frame(elapsed: 30, ts: 1500, rate: nil, playing: true), state: &noRate)
+        expectEqual(K.outputWatchFrom(noRate, now: at(1501)), nil, "酷狗概念版恢复: 在放、没报速率的一帧不当暂停帧(不读输出)")
         expectEqual([rel(K.outputWatchFrom(s, now: at(1014))), rel(K.outputWatchFrom(s, now: at(1026.3))),
                      rel(K.outputWatchFrom(s, now: at(1026.4)))], [910_593, 910_593, nil],
                     "酷狗概念版恢复: 按输出认出之后接着读输出 13.25 秒(撤回期限 12 秒加关满 1 秒)")
@@ -138,7 +186,19 @@ func runKugouLiteTests() {
                     [.unchanged, .unchanged, .unchanged, .unchanged], "酷狗概念版撤回: 输出短暂一关、关着不满 1 秒都不撤回")
         expectEqual(K.noteOutput(running: false, at: at(1022.05), state: &w), .withdrawn,
                     "酷狗概念版撤回: 认出恢复之后 12 秒内输出连着关满 1 秒,那段不是歌在放")
-        expectEqual(K.normalized(pause, state: &w), pause, "酷狗概念版撤回: 撤回后仍是那份暂停帧原样")
+        let withdrawn = K.normalized(pause, state: &w)
+        expectEqual([withdrawn.elapsed, withdrawn.rate, withdrawn.playing == true ? 1 : 0], [54.583, 0, 0],
+                    "酷狗概念版撤回: 撤回后仍是那份暂停帧的进度、没在放")
+        expectEqual(rel(withdrawn.timestamp), 1_022_050,
+                    "酷狗概念版撤回: 暂停帧时刻换成撤回那一刻(原样的话 App 按撤回前的外推位置停)")
+        expectEqual(rel(K.normalized(pause, state: &w).timestamp), 1_022_050, "酷狗概念版撤回: 同一帧再过一次照样换")
+        let stopsAt = { (ts: Date?) in
+            MediaControlClient.pausedPositionSeconds(elapsedTime: 54.583, anchorTimestamp: ts, lastPlaying: (63.4, at(1021.9)),
+                                                     pauseObservedAt: at(1022.07), now: at(1022.5))
+                .map { Int(($0 * 1000).rounded()) }
+        }
+        expectEqual([stopsAt(withdrawn.timestamp), stopsAt(pause.timestamp)], [54_583, 63_570],
+                    "酷狗概念版撤回: App 按换过时刻的暂停帧停在原暂停位置(原样那份会按撤回前的外推停)")
         expectEqual(K.noteOutput(running: true, at: at(1030), state: &w), .resumed, "酷狗概念版撤回: 撤回之后输出再开照样认恢复")
         var late = s
         expectEqual([K.noteOutput(running: false, at: at(1025.1), state: &late), K.noteOutput(running: false, at: at(1026.2), state: &late)],
@@ -213,6 +273,27 @@ func runKugouLiteTests() {
         expectEqual([snap?.snapshot.title, snap?.snapshot.artist], ["水手", "郑智化"], "酷狗概念版单问: 解出来的快照是拆开的")
     }
 
+    // ---- 事件流判暂停 ----
+    do {
+        K.resetForTesting()
+        defer { K.resetForTesting() }
+        K.noteNowPlayingClient(K.bundleID)
+        defer { K.noteNowPlayingClient(nil) }
+        func line(_ payload: String, diff: Bool = true) -> Data {
+            Data("{\"type\":\"data\",\"diff\":\(diff),\"payload\":{\(payload)}}".utf8)
+        }
+        // 时刻放在以后:测试里起来的输出轮询读到的都早于暂停帧,不改状态。
+        let pausedLine = "\"playbackRate\":0,\"elapsedTimeMicros\":54583000,\"timestampEpochMicros\":1900000000000000"
+        let first = MediaControlStreamWatcher.digest(
+            line: line("\"bundleIdentifier\":\"\(K.bundleID)\",\"title\":\"薛之谦 - 认真的雪\",\"durationMicros\":292866000,"
+                       + "\"playing\":false," + pausedLine, diff: false),
+            merged: [:], arrivedAt: Date())
+        expectEqual(first.pausedAtArrival, true, "酷狗概念版事件流: 速率 0 的暂停帧报暂停")
+        K.noteCommandSent("play", arguments: [])
+        let again = MediaControlStreamWatcher.digest(line: line(pausedLine), merged: first.merged, arrivedAt: Date())
+        expectEqual(again.pausedAtArrival, false, "酷狗概念版事件流: 认出恢复之后同一份速率 0 的帧整理过是在放,不报暂停")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -234,6 +315,9 @@ func runKugouLiteTests() {
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"),
                               "KugouLiteNowPlaying.setResumeSink { [weak self] resumed in"),
                     true, "酷狗概念版接线: 认出恢复补一拍")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"),
+                              "Self.lateStartAnchorLead( bundleID: lastSnapshot?.bundleIdentifier, client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),"),
+                    true, "酷狗概念版接线: 开播补偿那一处按会话来源分")
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/KugouIPadNowPlaying.swift"),
                               "if bundleID == KugouLiteNowPlaying.bundleID { return KugouLiteNowPlaying.normalized(frame) }"),
                     true, "酷狗概念版接线: 整理入口分派给它")
@@ -249,7 +333,7 @@ func runKugouLiteTests() {
                      sourceHas(lite, "if let report = gateOutput(running: !outputting.isEmpty, video: video, at: at, gate: &gate) {")],
                     [true, true], "酷狗概念版接线: 轮询读到的输出先过视频断言这道闸")
         expectEqual([sourceHas(lite, "let pausedAt = outputWatchFrom(state, now: now)"),
-                     sourceHas(lite, "if verdict != .unchanged { sink?(verdict == .resumed) }")],
+                     sourceHas(lite, "case .unchanged: return") && sourceHas(lite, "sink?(verdict == .resumed)")],
                     [true, true], "酷狗概念版接线: 认出恢复之后接着读输出,撤回也补一拍")
     }
 }

@@ -809,10 +809,12 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 换歌时先报在放、约 0.4 秒后才发新歌的锚点,真起点就在报在放那一刻:锚点比这一段在放的起点晚到
     /// `lateStartAnchorGapRange` 之内,起点挪到在放信号那一刻,返回要补上的那一截。锚点 elapsed 不一定是 0
     /// (从上次停下的地方恢复开播、试听片段从中段放起时是那个位置)。`playingSince` 是这一段在放开始到这一拍过了多久。
-    /// 只认 `lateStartAnchorPlayers`。见 02 章决策 121、123。纯函数,selftest 直接覆盖。
-    public nonisolated static func lateStartAnchorLead(bundleID: String?, anchorElapsed: Double?, rawReported: Double,
-                                                       playingSince: TimeInterval?) -> Double {
-        guard let bundleID, lateStartAnchorPlayers.contains(bundleID), let anchorElapsed, let playingSince,
+    /// 只认 `lateStartAnchorPlayers`;这份会话是酷狗概念版报的(`client`)不补:它晚到的锚点已经在 `KugouLiteNowPlaying.lateStart` 挪过。
+    /// 见 02 章决策 121、123、361。纯函数,selftest 直接覆盖。
+    public nonisolated static func lateStartAnchorLead(bundleID: String?, client: String? = nil, anchorElapsed: Double?,
+                                                       rawReported: Double, playingSince: TimeInterval?) -> Double {
+        guard let bundleID, lateStartAnchorPlayers.contains(bundleID), client != KugouLiteNowPlaying.bundleID,
+              let anchorElapsed, let playingSince,
               playingSince <= resumeSignalMaxAgeSecs else { return 0 }
         let gap = playingSince - (rawReported - anchorElapsed)
         return lateStartAnchorGapRange.contains(gap) ? gap : 0
@@ -2846,8 +2848,9 @@ public final class LocalPlaybackSource: ObservableObject {
                     bundleID: qqMacQuirkBundleID, anchorElapsed: anchorElapsedTime, rawReported: rawReported,
                     resumeSignalAge: playingSince)
                     + Self.lateStartAnchorLead(
-                        bundleID: lastSnapshot?.bundleIdentifier, anchorElapsed: anchorElapsedTime, rawReported: rawReported,
-                        playingSince: playingSince)
+                        bundleID: lastSnapshot?.bundleIdentifier,
+                        client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),
+                        anchorElapsed: anchorElapsedTime, rawReported: rawReported, playingSince: playingSince)
                     + Self.lxMusicNaturalStartLead(
                         bundleID: lastSnapshot?.bundleIdentifier, anchorElapsed: anchorElapsedTime, rawReported: rawReported,
                         playingSince: playingSince, previousPlayedToEnd: previousPlayedToEnd)

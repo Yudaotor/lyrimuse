@@ -11,8 +11,9 @@ import (
 
 // 酷狗概念版(com.kugou.kgyouth,App 按 Mac 版认,引擎拿到的是 Mac 版的 bundle id)的播放队列在它自己容器的
 // userCurrentPlayList.plist:结构跟 Mac 版那份一样(userPlayList = [整份队列, 当前这首, 当前下标(字符串), …]),
-// 每首另带专辑名(albumName)、专辑 id(album_id)、歌曲 id(mixId);时长 musicTime 两种单位混在同一份里:搜歌点进来的是毫秒,
-// 「免费听」推荐流换进来的是秒(kugouLiteSeconds)。专辑名直接用,不查 Mac 版曲库。
+// 每首另带歌曲 id(mixId)、专辑 id(album_id);时长 musicTime 两种单位混在同一份里:搜歌点进来的是毫秒,
+// 「免费听」推荐流换进来的是秒(kugouLiteSeconds)。专辑名(albumName)不取:概念版放歌时不报专辑,预解析要用空专辑名才跟真放到时
+// 是同一个 enrich key,带上专辑名的那条真放到时用不上。
 // 读它的成败不记进 "kugou" 的访问状态(同 iPad 版,见 kugouLiteLocalLyricDir)。见 02 章决策 361。
 
 // kugouLiteQueueOverride 让单测把那份 plist 指到临时路径。空 = 用真实路径。
@@ -42,9 +43,9 @@ func kugouLiteConfigPlistPath() string {
 
 // kugouLiteSong 是队列里一首用得上的那几个字段。seconds 由 musicTime 换算(kugouLiteSeconds)。
 type kugouLiteSong struct {
-	musicName, singerName, album string
-	mixID, albumID               string
-	seconds                      float64
+	musicName, singerName string
+	mixID, albumID        string
+	seconds               float64
 }
 
 func kugouLiteSongFrom(v any) kugouLiteSong {
@@ -52,7 +53,6 @@ func kugouLiteSongFrom(v any) kugouLiteSong {
 	s := kugouLiteSong{}
 	s.musicName, _ = m["musicName"].(string)
 	s.singerName, _ = m["singerName"].(string)
-	s.album, _ = m["albumName"].(string)
 	s.mixID = kugouLiteID(m["mixId"])
 	s.albumID = kugouLiteID(m["album_id"])
 	switch d := m["musicTime"].(type) {
@@ -90,8 +90,15 @@ func kugouLiteID(v any) string {
 	return ""
 }
 
+// artistAndTitle:署名取歌名里「歌手 - 」那段,跟系统会话按第一个 ` - ` 拆出来的一致(singerName 只记第一位歌手,
+// 合唱的、带后缀的署名对不上 enrich key);歌名里没有那段才用 singerName。
 func (s kugouLiteSong) artistAndTitle() (artist, title string) {
-	return kugouQueueSong{musicName: s.musicName, singerName: s.singerName}.artistAndTitle()
+	prefix, title := kugouUpcomingSplit(s.musicName)
+	prefix, title = strings.TrimSpace(prefix), strings.TrimSpace(title)
+	if prefix != "" {
+		return prefix, title
+	}
+	return s.singerName, title
 }
 
 func (s kugouLiteSong) currentMatch(m queueCurrentMatcher) queueMatch {
@@ -146,7 +153,8 @@ func kugouLiteLoadQueue() (list []kugouLiteSong, current kugouLiteSong, hint int
 	return list, current, hint, true
 }
 
-// kugouUpcomingFromLite:此刻在播的这首在概念版队列里时取之后的几首(挑法同 Mac 版,kugouPickUpcoming);不在、读不到 found 为 false。
+// kugouUpcomingFromLite:此刻在播的这首在概念版队列里时取之后的几首(挑法同 Mac 版,kugouPickUpcoming;专辑名一律留空,见文件头注);
+// 不在、读不到 found 为 false。
 func kugouUpcomingFromLite(artist, title string, n int) (res []upcomingTrack, found bool) {
 	list, _, hint, ok := kugouLiteLoadQueue()
 	if !ok {
@@ -160,10 +168,10 @@ func kugouUpcomingFromLite(artist, title string, n int) (res []upcomingTrack, fo
 	tracks := make([]upcomingTrack, len(list))
 	for i, song := range list {
 		a, t := song.artistAndTitle()
-		if t == "" || song.album == "" {
-			continue // 专辑名拿不到就不预解析这首(同 Mac 版),留个空位保住下标
+		if t == "" {
+			continue // 解不开的留个空位,保住下标
 		}
-		tracks[i] = upcomingTrack{artist: a, title: t, album: song.album, duration: song.seconds}
+		tracks[i] = upcomingTrack{artist: a, title: t, duration: song.seconds}
 	}
 	return kugouPickUpcoming("lite", tracks, pos, n)
 }

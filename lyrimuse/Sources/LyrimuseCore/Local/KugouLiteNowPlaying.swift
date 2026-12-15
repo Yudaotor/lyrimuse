@@ -2,6 +2,9 @@ import CoreAudio
 import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
+import os
+
+private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "kugou-lite")
 
 /// 酷狗概念版(iOS 应用跑在 Apple 芯片 Mac 上,bundle id `com.kugou.kgyouth`)报给系统的 Now Playing,在按酷狗 Mac 版认
 /// (`PlayerBundleAliases`)之前整理:
@@ -12,8 +15,8 @@ import LyrimuseCoreLyrics
 ///   `lateStartSecs`,不早于新歌名那一帧;新歌名那一帧本身就是在放、进度 0 的(点歌时有),起点就是它(`lateStart`)。
 ///   没见过新歌名那一帧、第一次见到的就是这样一份,而且读到时离它的时刻已经超过 `lateStartWindowSecs`(Lyrimuse 在歌放到
 ///   一半时启动,读到的是换歌最后那份),同样往前挪 `lateStartSecs`。
-///   起播比新歌名那一帧晚的时候(点下一首时见过晚约 0.5 秒),第一份在放、进度不到 `lateStartElapsedSecs` 的帧就是起点,
-///   晚的那份在它之后 `lateFollowWindowSecs` 之内跟来、进度大一点:见到跟来的那份,两份都按第一份起算(`First.anchor`)。
+///   第一份锚点(`First.anchor`)之后 `lateFollowWindowSecs` 之内又来一份的,看两份推出的起点差多少:晚 `lateFollowGapSecs` 那么多的,
+///   第一份就是起点、晚的是第二份,两份都按第一份起算;差不到 `sameStartSecs` 的是同一条时间线,跟第一份挪一样多。
 /// - 放着歌跳转的那一帧比真实从那个位置放起早 0.09~0.12 秒,时刻往后挪 `seekFrameLeadSecs`(`seeked`)。
 /// - 恢复播放多半一帧不报(它自己的播放键、系统的播放 / 切换指令都见过),系统那份一直停在暂停帧。同一首的暂停帧之后它的音频输出
 ///   关过再开(暂停约 7.5 秒后才关),或 Lyrimuse 给它发了播放 / 切换指令,就当作从那一刻起在放:那一份暂停帧换成在放、时刻换成
@@ -27,14 +30,18 @@ import LyrimuseCoreLyrics
 public enum KugouLiteNowPlaying {
     public static let bundleID = "com.kugou.kgyouth"
 
-    /// 换歌后速率 1 的那份锚点晚多少:0.548~0.565 秒(6 次)。
+    /// 换歌后速率 1 的那份锚点晚多少:多在 0.46~0.565 秒,中位 0.54(57 次;其中 8 次本来就准或只晚 0.2 秒以内,事先分不出)。
     public static let lateStartSecs: TimeInterval = 0.56
-    /// 那份锚点最晚在新歌名那一帧之后多久到(实测 0.51~0.88 秒)。
+    /// 那份锚点最晚在新歌名那一帧之后多久到(实测 0.51~1.18 秒)。
     static let lateStartWindowSecs: TimeInterval = 1.5
-    /// 那份锚点的进度最多是多少(18 次里 16 次 0~0.07 秒;另见过 0.194、0.365,超过它不挪,屏上慢 0.2~0.4 秒)。
+    /// 那份锚点的进度最多是多少。别放宽:超过它的晚多少不定(0.104 晚 0.171、0.115 晚 0.509、0.202 晚 0.108),一律挪会把准的挪早。
     static let lateStartElapsedSecs: Double = 0.1
-    /// 起点那份之后,晚的那份最晚多久跟来(实测 0.63~0.67 秒)。
+    /// 第一份锚点之后,第二份最晚多久跟来(实测 0.54~0.82 秒)。
     static let lateFollowWindowSecs: TimeInterval = 1.0
+    /// 第二份推出的起点比第一份晚这么多,第一份才是起点(实测 0.55~0.65 秒,5 次)。
+    static let lateFollowGapSecs: ClosedRange<TimeInterval> = 0.4...0.8
+    /// 两份推出的起点差不到它算同一条时间线(实测 0.013 秒)。
+    static let sameStartSecs: TimeInterval = 0.1
     /// 放着歌跳转那一帧早多少:0.087~0.116 秒(2 次)。
     public static let seekFrameLeadSecs: TimeInterval = 0.10
     /// 进度跟按上一帧推出来的差多少以上才算跳转。
@@ -47,7 +54,7 @@ public enum KugouLiteNowPlaying {
     static let outputPollFastForSecs: TimeInterval = 600
     /// 轮询时多久重新找一次它的进程对象。
     static let outputObjectRefreshSecs: TimeInterval = 30
-    /// 输出打开后连着多久没见到放视频的断言才算歌在放:续放 MV 时输出比断言早开 0.23~0.26 秒(2 次)。
+    /// 输出打开后连着多久没见到放视频的断言才算歌在放:续放 MV 时输出比断言早开 0.17~0.26 秒(3 次)。
     public static let videoSettleSecs: TimeInterval = 1.0
     /// 按输出认出恢复之后多久之内输出又关掉就撤回(假恢复之后 2.3 / 7.2 秒关,2 次;真恢复之后要等它的暂停帧,暂停帧先到)。
     static let falseResumeWindowSecs: TimeInterval = 12
@@ -109,15 +116,18 @@ public enum KugouLiteNowPlaying {
         var resumedAt: Date?
         var byOutput: Bool
         var offSince: Date?
+        /// 撤回认出的恢复那一刻;撤回之后交回的暂停帧时刻换成它。
+        var withdrawnAt: Date?
 
         public init(title: String, elapsed: Double, at: Date, outputClosed: Bool = false, resumedAt: Date? = nil,
-                    byOutput: Bool = false) {
+                    byOutput: Bool = false, withdrawnAt: Date? = nil) {
             self.title = title
             self.elapsed = elapsed
             self.at = at
             self.outputClosed = outputClosed
             self.resumedAt = resumedAt
             self.byOutput = byOutput
+            self.withdrawnAt = withdrawnAt
         }
 
         func matches(title: String, elapsed: Double, at: Date) -> Bool {
@@ -197,10 +207,10 @@ public enum KugouLiteNowPlaying {
                                 playingStart: startsHere && !settled)
         }
         guard let elapsed = frame.elapsed else { return frame }
-        if fresh, rate > 0, elapsed <= lateStartElapsedSecs, var first = state.first, first.title == title {
+        if fresh, rate > 0, var first = state.first, first.title == title {
             if let anchor = first.anchor {
                 if follows(at: at, elapsed: elapsed, anchor: anchor) { first.followed = true }
-            } else {
+            } else if elapsed <= lateStartElapsedSecs {
                 first.anchor = .init(at: at, elapsed: elapsed)
             }
             state.first = first
@@ -215,24 +225,37 @@ public enum KugouLiteNowPlaying {
     /// 换歌后晚到的那份锚点往前挪。纯函数,selftest 覆盖。
     public static func lateStart(_ frame: Frame, first: First?) -> Frame {
         guard let title = frame.title, let elapsed = frame.elapsed, let at = frame.timestamp, (frame.rate ?? 0) > 0,
-              elapsed <= lateStartElapsedSecs, let first, first.title == title else { return frame }
-        var out = frame
-        if first.followed, let anchor = first.anchor {
-            if abs(at.timeIntervalSince(anchor.at)) < 0.000002 { return frame }
-            if follows(at: at, elapsed: elapsed, anchor: anchor) {
-                out.timestamp = anchor.at.addingTimeInterval(elapsed - anchor.elapsed)
-                return out
+              let first, first.title == title else { return frame }
+        if let anchor = first.anchor {
+            if first.followed {
+                if abs(at.timeIntervalSince(anchor.at)) < 0.000002 { return frame }
+                if follows(at: at, elapsed: elapsed, anchor: anchor) {
+                    return shifted(frame, to: anchor.at.addingTimeInterval(elapsed - anchor.elapsed))
+                }
+            } else if let gap = startGap(at: at, elapsed: elapsed, anchor: anchor), abs(gap) < sameStartSecs {
+                let lead = anchor.at.timeIntervalSince(movedStart(anchor.at, elapsed: anchor.elapsed, first: first))
+                return shifted(frame, to: at.addingTimeInterval(-lead))
             }
         }
-        guard at > first.at, at.timeIntervalSince(first.at) <= lateStartWindowSecs else { return frame }
-        out.timestamp = first.playingStart ? first.at.addingTimeInterval(elapsed)
-            : max(first.at, at.addingTimeInterval(-lateStartSecs))
-        return out
+        guard elapsed <= lateStartElapsedSecs else { return frame }
+        return shifted(frame, to: movedStart(at, elapsed: elapsed, first: first))
+    }
+
+    /// 换歌后进度近 0 的一份锚点,时刻该挪到哪里;不在窗口里的原样。
+    private static func movedStart(_ at: Date, elapsed: Double, first: First) -> Date {
+        guard at > first.at, at.timeIntervalSince(first.at) <= lateStartWindowSecs else { return at }
+        return first.playingStart ? first.at.addingTimeInterval(elapsed) : max(first.at, at.addingTimeInterval(-lateStartSecs))
+    }
+
+    /// 第一份锚点之后 `lateFollowWindowSecs` 之内跟来的一份,推出的起点比第一份晚多少;不是这时候来的为 nil。
+    private static func startGap(at: Date, elapsed: Double, anchor: First.Anchor) -> TimeInterval? {
+        let since = at.timeIntervalSince(anchor.at)
+        return since > 0.000002 && since <= lateFollowWindowSecs ? since - (elapsed - anchor.elapsed) : nil
     }
 
     /// 这一帧是不是起点那份之后跟来的晚的那份。
     private static func follows(at: Date, elapsed: Double, anchor: First.Anchor) -> Bool {
-        at > anchor.at && at.timeIntervalSince(anchor.at) <= lateFollowWindowSecs && elapsed > anchor.elapsed
+        startGap(at: at, elapsed: elapsed, anchor: anchor).map(lateFollowGapSecs.contains) ?? false
     }
 
     /// 放着歌跳转的那一帧往后挪。`frame` 是原样报的(记住的那份按它算),`normalized` 是前一步整理过的,挪过的不再挪。
@@ -271,8 +294,12 @@ public enum KugouLiteNowPlaying {
             state.commandSeek = nil
             state.last = nil
         }
-        guard let paused = state.paused, paused.matches(title: title, elapsed: elapsed, at: at),
-              let resumedAt = paused.resumedAt else { return frame }
+        guard let paused = state.paused, paused.matches(title: title, elapsed: elapsed, at: at) else { return frame }
+        guard let resumedAt = paused.resumedAt else {
+            // 撤回过的:进度照旧,时刻换成撤回那一刻。原样交回的话,暂停帧比撤回时记下的暂停信号早得多,App 会改用撤回前
+            // 那段外推出来的位置(pausedPositionSeconds),见 02 章决策 361。
+            return paused.withdrawnAt.map { shifted(frame, to: $0) } ?? frame
+        }
         var out = frame
         out.rate = 1
         out.playing = true
@@ -316,7 +343,8 @@ public enum KugouLiteNowPlaying {
                 state.paused = paused
                 return .unchanged
             }
-            state.paused = Paused(title: paused.title, elapsed: paused.elapsed, at: paused.at, outputClosed: true)
+            state.paused = Paused(title: paused.title, elapsed: paused.elapsed, at: paused.at, outputClosed: true,
+                                  withdrawnAt: at)
             return .withdrawn
         }
         if !running {
@@ -371,9 +399,12 @@ public enum KugouLiteNowPlaying {
     public static func noteCommandSent(_ command: String, arguments: [String], at: Date = Date()) {
         lock.lock()
         let resumed = noteCommand(command, arguments: arguments, at: at, current: current, state: &state)
+        let paused = state.paused
         let sink = resumeSink
         lock.unlock()
-        if resumed { sink?(true) }
+        guard resumed else { return }
+        if let paused { logger.info("resume by command \(command, privacy: .public): \(describe(paused, at: at), privacy: .public)") }
+        sink?(true)
     }
 
     /// 认出恢复(true)、撤回恢复(false)时通知谁(补一拍轮询)。在任意线程上调。
@@ -441,6 +472,9 @@ public enum KugouLiteNowPlaying {
                 let video = outputting.contains { ProcessAudioOutput.holdsDisplaySleepAssertion(object: $0) }
                 // 开着的这一次读到之前,上一次读还是关着:按两次读的中点算打开的时刻。
                 let at = outputting.isEmpty ? now : now.addingTimeInterval(-interval / 2)
+                if video, !gate.video {
+                    logger.info("output held off as video: paused \(now.timeIntervalSince(pausedAt), format: .fixed(precision: 2))s, output on \(gate.onSince.map { now.timeIntervalSince($0) } ?? 0, format: .fixed(precision: 2))s before the display assertion")
+                }
                 if let report = gateOutput(running: !outputting.isEmpty, video: video, at: at, gate: &gate) {
                     outputChanged(running: report.running, at: report.at)
                 }
@@ -451,10 +485,26 @@ public enum KugouLiteNowPlaying {
 
     private static func outputChanged(running: Bool, at: Date) {
         lock.lock()
+        let before = state.paused
         let verdict = noteOutput(running: running, at: at, state: &state)
+        let after = state.paused
         let sink = resumeSink
         lock.unlock()
-        if verdict != .unchanged { sink?(verdict == .resumed) }
+        switch verdict {
+        case .unchanged: return
+        case .resumed:
+            if let after { logger.info("resume by output: \(describe(after, at: at), privacy: .public)") }
+        case .withdrawn:
+            if let before { logger.info("resume withdrawn, output off again: \(describe(before, at: at), privacy: .public)") }
+        }
+        sink?(verdict == .resumed)
+    }
+
+    /// 日志用:停在哪个进度、暂停到 `at` 多久,认出恢复的另带 `at` 离它多久。
+    private static func describe(_ paused: Paused, at: Date) -> String {
+        var parts = [String(format: "elapsed %.3f", paused.elapsed), String(format: "paused %.2fs", at.timeIntervalSince(paused.at))]
+        if let resumedAt = paused.resumedAt { parts.append(String(format: "resumed %+.2fs", at.timeIntervalSince(resumedAt))) }
+        return parts.joined(separator: ", ")
     }
 
     /// 测试用:清掉共用状态。
