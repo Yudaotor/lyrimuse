@@ -403,7 +403,7 @@ public enum KugouLiteNowPlaying {
         let sink = resumeSink
         lock.unlock()
         guard resumed else { return }
-        if let paused { logger.info("resume by command \(command, privacy: .public): \(describe(paused, at: at), privacy: .public)") }
+        if let paused { logger.notice("resume by command \(command, privacy: .public): \(describe(paused, at: at), privacy: .public)") }
         sink?(true)
     }
 
@@ -473,7 +473,7 @@ public enum KugouLiteNowPlaying {
                 // 开着的这一次读到之前,上一次读还是关着:按两次读的中点算打开的时刻。
                 let at = outputting.isEmpty ? now : now.addingTimeInterval(-interval / 2)
                 if video, !gate.video {
-                    logger.info("output held off as video: paused \(now.timeIntervalSince(pausedAt), format: .fixed(precision: 2))s, output on \(gate.onSince.map { now.timeIntervalSince($0) } ?? 0, format: .fixed(precision: 2))s before the display assertion")
+                    logger.notice("output held off as video: paused \(now.timeIntervalSince(pausedAt), format: .fixed(precision: 2))s, output on \(gate.onSince.map { now.timeIntervalSince($0) } ?? 0, format: .fixed(precision: 2))s before the display assertion")
                 }
                 if let report = gateOutput(running: !outputting.isEmpty, video: video, at: at, gate: &gate) {
                     outputChanged(running: report.running, at: report.at)
@@ -493,9 +493,9 @@ public enum KugouLiteNowPlaying {
         switch verdict {
         case .unchanged: return
         case .resumed:
-            if let after { logger.info("resume by output: \(describe(after, at: at), privacy: .public)") }
+            if let after { logger.notice("resume by output: \(describe(after, at: at), privacy: .public)") }
         case .withdrawn:
-            if let before { logger.info("resume withdrawn, output off again: \(describe(before, at: at), privacy: .public)") }
+            if let before { logger.notice("resume withdrawn, output off again: \(describe(before, at: at), privacy: .public)") }
         }
         sink?(verdict == .resumed)
     }

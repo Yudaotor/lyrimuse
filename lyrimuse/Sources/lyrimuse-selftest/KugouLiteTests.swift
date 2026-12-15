@@ -335,5 +335,11 @@ func runKugouLiteTests() {
         expectEqual([sourceHas(lite, "let pausedAt = outputWatchFrom(state, now: now)"),
                      sourceHas(lite, "case .unchanged: return") && sourceHas(lite, "sink?(verdict == .resumed)")],
                     [true, true], "酷狗概念版接线: 认出恢复之后接着读输出,撤回也补一拍")
+        expectEqual([sourceHas(lite, "logger.notice(\"resume by command"),
+                     sourceHas(lite, "logger.notice(\"output held off as video"),
+                     sourceHas(lite, "logger.notice(\"resume by output"),
+                     sourceHas(lite, "logger.notice(\"resume withdrawn"),
+                     sourceHas(lite, "logger.info(")],
+                    [true, true, true, true, false], "酷狗概念版诊断日志: 用 notice(info 不落盘,事后 log show 查不到)")
     }
 }
