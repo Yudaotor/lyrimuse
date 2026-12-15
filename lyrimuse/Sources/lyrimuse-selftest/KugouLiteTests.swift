@@ -206,9 +206,30 @@ func runKugouLiteTests() {
         var cmd = K.State()
         _ = K.normalized(pause, state: &cmd)
         _ = K.noteCommand("play", arguments: [], at: at(920), current: true, state: &cmd)
-        expectEqual([K.noteOutput(running: false, at: at(921), state: &cmd), K.noteOutput(running: false, at: at(923), state: &cmd)],
-                    [.unchanged, .unchanged], "酷狗概念版撤回: 按自己发的指令认出的恢复不撤回")
-        expectEqual(K.outputWatchFrom(cmd, now: at(921)), nil, "酷狗概念版撤回: 按指令认出的恢复不再读输出")
+        expectEqual([rel(K.outputWatchFrom(cmd, now: at(921))), rel(K.outputWatchFrom(cmd, now: at(933.5)))], [910_593, nil],
+                    "酷狗概念版撤回: 按指令认出的恢复同样接着读输出到撤回期限")
+        var heard = cmd
+        expectEqual([K.noteOutput(running: false, at: at(920.1), state: &heard), K.noteOutput(running: true, at: at(920.3), state: &heard),
+                     K.noteOutput(running: true, at: at(925), state: &heard)],
+                    [.unchanged, .unchanged, .unchanged], "酷狗概念版撤回: 按指令恢复、输出随即开着的不撤回")
+        var mv = cmd
+        expectEqual(K.noteVideo(at: at(920.6), state: &mv), .withdrawn, "酷狗概念版撤回: 按指令恢复之后见到视频断言(MV 页里放起来的是 MV)当场撤回")
+        let mvFrame = K.normalized(pause, state: &mv)
+        expectEqual([mvFrame.rate, mvFrame.playing == true ? 1 : 0], [0, 0], "酷狗概念版撤回: 视频撤回之后仍停在那份暂停帧")
+        expectEqual(rel(mvFrame.timestamp), 920_600, "酷狗概念版撤回: 视频撤回之后暂停帧时刻换成撤回那一刻")
+        var lateVideo = cmd
+        expectEqual(K.noteVideo(at: at(932.2), state: &lateVideo), .unchanged, "酷狗概念版撤回: 按指令恢复超过 12 秒才见到视频的不撤回")
+        expectEqual(K.noteVideo(at: at(1014), state: &w), .unchanged, "酷狗概念版撤回: 按输出认的见到视频交给输出那道闸,不在这里撤回")
+        var silent = cmd
+        expectEqual([K.noteOutput(running: false, at: at(921), state: &silent), K.noteOutput(running: false, at: at(922.0), state: &silent),
+                     K.noteOutput(running: false, at: at(922.2), state: &silent), K.noteOutput(running: false, at: at(923.1), state: &silent)],
+                    [.unchanged, .unchanged, .unchanged, .unchanged], "酷狗概念版撤回: 按指令恢复之后 2 秒内关着不算,之后关着不满 1 秒也不撤回")
+        expectEqual(K.noteOutput(running: false, at: at(923.25), state: &silent), .withdrawn,
+                    "酷狗概念版撤回: 按指令恢复 2 秒之后输出连着关满 1 秒,撤回")
+        var reopened = cmd
+        expectEqual([K.noteOutput(running: true, at: at(920.4), state: &reopened), K.noteOutput(running: false, at: at(926), state: &reopened),
+                     K.noteOutput(running: false, at: at(927.05), state: &reopened)],
+                    [.unchanged, .unchanged, .withdrawn], "酷狗概念版撤回: 按指令恢复、输出开过又很快关掉,撤回")
         expectEqual([K.outputPollInterval(pausedFor: 8), K.outputPollInterval(pausedFor: 599.9), K.outputPollInterval(pausedFor: 600)],
                     [0.1, 0.1, 0.25], "酷狗概念版恢复: 暂停 10 分钟以内每 0.1 秒读一次输出,之后每 0.25 秒")
         func gated(_ r: (running: Bool, at: Date)?) -> String { r.map { "\($0.running) \(rel($0.at) ?? -1)" } ?? "nil" }
@@ -226,6 +247,24 @@ func runKugouLiteTests() {
                      gated(K.gateOutput(running: true, video: false, at: at(3011), gate: &g))],
                     ["nil", "false 3000250", "false 3001500", "false 3008000", "nil", "true 3010000"],
                     "酷狗概念版视频: 开着期间见过视频断言一直报关着(断言撤了也是),输出关过再开重新算")
+        // 单问会话(焦点被别家占着时)记下的暂停帧是完整双精度,焦点交回后轮询、事件流报同一份是按微秒取整的。
+        var cross = K.State()
+        let probed = frame("Coco糖 - 我爱钱 钱爱我", elapsed: 23.950000762939453, ts: 953.13542108, rate: 0, playing: false)
+        _ = K.normalized(probed, state: &cross)
+        _ = K.noteOutput(running: false, at: at(961), state: &cross)
+        expectEqual(K.noteOutput(running: true, at: at(968.4), state: &cross), .resumed, "酷狗概念版焦点交回: 单问那份暂停帧之后照样认出恢复")
+        let micros = frame("Coco糖 - 我爱钱 钱爱我", elapsed: 23.950001, ts: 953.135421, rate: 0, playing: false)
+        let back = K.normalized(micros, state: &cross)
+        expectEqual([back.rate, back.playing == true ? 1 : 0], [1, 1],
+                    "酷狗概念版焦点交回: 同一份暂停帧按微秒取整报上来仍当在放(不当新的暂停帧、恢复不丢)")
+        expectEqual(rel(back.timestamp), 968_430, "酷狗概念版焦点交回: 仍从认出恢复那一刻起算")
+        var crossSeek = K.State()
+        _ = K.normalized(frame(elapsed: 50, ts: 1100, rate: 1, playing: true), state: &crossSeek)
+        let seekProbed = frame(elapsed: 120.00000041, ts: 1110.42118341, rate: 1, playing: true)
+        expectEqual(rel(K.normalized(seekProbed, state: &crossSeek).timestamp), 1_110_521, "酷狗概念版焦点交回: 单问那份跳转帧往后挪")
+        expectEqual(rel(K.normalized(frame(elapsed: 120, ts: 1110.421183, rate: 1, playing: true), state: &crossSeek).timestamp),
+                    1_110_521, "酷狗概念版焦点交回: 同一份跳转帧按微秒取整报上来照样挪")
+
         let next = frame("薛之谦 - 认真的雪", elapsed: 60.17, ts: 1018.692946, rate: 0, playing: false)
         expectEqual(K.normalized(next, state: &s), next, "酷狗概念版恢复: 新的暂停帧原样,恢复作废")
         expectEqual(K.normalized(pause, state: &s), pause, "酷狗概念版恢复: 旧暂停帧也不再补")
@@ -292,6 +331,21 @@ func runKugouLiteTests() {
         K.noteCommandSent("play", arguments: [])
         let again = MediaControlStreamWatcher.digest(line: line(pausedLine), merged: first.merged, arrivedAt: Date())
         expectEqual(again.pausedAtArrival, false, "酷狗概念版事件流: 认出恢复之后同一份速率 0 的帧整理过是在放,不报暂停")
+
+        // 焦点被别家占着时单问会话先记下这份暂停帧(完整双精度),焦点交回后事件流补发同一份(按微秒取整)。
+        K.resetForTesting()
+        K.noteNowPlayingClient(K.bundleID)
+        let probedPayload = Data((#"{"bundleIdentifier":"com.kugou.kgyouth","title":"Coco糖 - 我爱钱 钱爱我","playing":false,"#
+                                  + #""playbackRate":0,"anchorElapsedTime":23.950000762939453,"elapsedTime":23.950000762939453,"#
+                                  + #""timestamp":1900000100.13542108,"duration":180}"#).utf8)
+        _ = KugouIPadNowPlaying.normalizedPayload(probedPayload)
+        K.noteCommandSent("play", arguments: [])
+        let regained = MediaControlStreamWatcher.digest(
+            line: line("\"bundleIdentifier\":\"\(K.bundleID)\",\"title\":\"Coco糖 - 我爱钱 钱爱我\",\"durationMicros\":180000000,"
+                       + "\"playing\":false,\"playbackRate\":0,\"elapsedTimeMicros\":23950001,\"timestampEpochMicros\":1900000100135421",
+                       diff: false),
+            merged: [:], arrivedAt: Date())
+        expectEqual(regained.pausedAtArrival, false, "酷狗概念版焦点交回: 事件流补发单问时记下的那份暂停帧,认出过的恢复不丢、不报暂停")
     }
 
     // ---- 接线契约 ----
@@ -332,6 +386,8 @@ func runKugouLiteTests() {
         expectEqual([sourceHas(lite, "let video = outputting.contains { ProcessAudioOutput.holdsDisplaySleepAssertion(object: $0) }"),
                      sourceHas(lite, "if let report = gateOutput(running: !outputting.isEmpty, video: video, at: at, gate: &gate) {")],
                     [true, true], "酷狗概念版接线: 轮询读到的输出先过视频断言这道闸")
+        expectEqual([sourceHas(lite, "if video { videoSeen(at: now) }"), sourceHas(lite, "sink?(true)\n        pollOutput()")],
+                    [true, true], "酷狗概念版接线: 按指令认出恢复之后读输出,见到视频断言撤回")
         expectEqual([sourceHas(lite, "let pausedAt = outputWatchFrom(state, now: now)"),
                      sourceHas(lite, "case .unchanged: return") && sourceHas(lite, "sink?(verdict == .resumed)")],
                     [true, true], "酷狗概念版接线: 认出恢复之后接着读输出,撤回也补一拍")
@@ -339,7 +395,8 @@ func runKugouLiteTests() {
                      sourceHas(lite, "logger.notice(\"output held off as video"),
                      sourceHas(lite, "logger.notice(\"resume by output"),
                      sourceHas(lite, "logger.notice(\"resume withdrawn"),
+                     sourceHas(lite, "logger.notice(\"resume withdrawn, video playing"),
                      sourceHas(lite, "logger.info(")],
-                    [true, true, true, true, false], "酷狗概念版诊断日志: 用 notice(info 不落盘,事后 log show 查不到)")
+                    [true, true, true, true, true, false], "酷狗概念版诊断日志: 用 notice(info 不落盘,事后 log show 查不到)")
     }
 }

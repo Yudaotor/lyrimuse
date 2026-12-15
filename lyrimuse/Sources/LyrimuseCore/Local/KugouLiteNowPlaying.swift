@@ -24,6 +24,9 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 ///   输出一直开着,认不出。MV、视频广告的声音出自同一个进程、系统那份不变,靠它放视频时持有的阻止屏幕休眠断言分开(`gateOutput`)。
 ///   按输出认出恢复之后 `falseResumeWindowSecs` 之内输出又连着关满 `falseResumeOffSecs`、系统那份一直没来新帧的,那一段输出
 ///   不是歌在放(MV 续放随即暂停、刚暂停就换输出设备都会这样),撤回恢复、仍停在那份暂停帧(`noteOutput`)。
+///   按指令认出的恢复同样接着读输出:`falseResumeWindowSecs` 之内见到视频断言(MV 页里发播放,放起来的是 MV)当场撤回
+///   (`noteVideo`);指令发出 `commandSettleSecs` 之后输出还连着关满 `falseResumeOffSecs` 的也撤回。
+/// - 同一份暂停帧、跳转帧,单问会话报的进度是完整的双精度、时刻带亚微秒,轮询和事件流按微秒取整:按 2 微秒以内认同一份。
 ///
 /// 轮询、媒体事件流、单问会话三条路都过这里(经 `KugouIPadNowPlaying.normalized`),记住的那份共用;同一帧再过一次结果不变,
 /// 比已见过的更早的帧不改记住的那份。见 02 章决策 361。
@@ -62,6 +65,8 @@ public enum KugouLiteNowPlaying {
     static let falseResumeOffSecs: TimeInterval = 1.0
     /// Lyrimuse 发出播放 / 切换指令到真出声:0.18~0.20 秒(按发深链时刻量,比真发指令晚,2 次)。
     public static let commandLeadSecs: TimeInterval = 0.13
+    /// 按指令认出恢复之后,这么久之内读到输出关着不算「又关掉」(输出还没来得及开)。
+    static let commandSettleSecs: TimeInterval = 2
     /// 认出恢复之后按 Lyrimuse 跳转,跳转帧比真实从那个位置放起早多少(跳 30 秒那次 0.075 秒;跳 60 秒那次早 0.44~0.47 秒,不按它)。
     public static let commandSeekLeadSecs: TimeInterval = 0.08
     /// Lyrimuse 发出的跳转多久之内到的跳转帧算它的。
@@ -107,7 +112,7 @@ public enum KugouLiteNowPlaying {
         }
     }
 
-    /// 停在的那一份暂停帧,它之后输出关过没有,认出的恢复时刻,恢复是不是按输出认的,认出之后输出从什么时候关着。
+    /// 停在的那一份暂停帧,它之后输出关过没有,认出的恢复时刻,恢复是按输出还是按 Lyrimuse 发的指令认的,认出之后输出从什么时候关着。
     public struct Paused: Equatable, Sendable {
         var title: String
         var elapsed: Double
@@ -115,6 +120,7 @@ public enum KugouLiteNowPlaying {
         var outputClosed: Bool
         var resumedAt: Date?
         var byOutput: Bool
+        var byCommand = false
         var offSince: Date?
         /// 撤回认出的恢复那一刻;撤回之后交回的暂停帧时刻换成它。
         var withdrawnAt: Date?
@@ -131,7 +137,8 @@ public enum KugouLiteNowPlaying {
         }
 
         func matches(title: String, elapsed: Double, at: Date) -> Bool {
-            self.title == title && self.elapsed == elapsed && abs(self.at.timeIntervalSince(at)) < 0.000002
+            self.title == title && abs(self.elapsed - elapsed) < KugouLiteNowPlaying.sameFrameSecs
+                && abs(self.at.timeIntervalSince(at)) < KugouLiteNowPlaying.sameFrameSecs
         }
     }
 
@@ -154,6 +161,8 @@ public enum KugouLiteNowPlaying {
 
     /// 记住的跳转帧最多几份。
     static let rememberedSeeks = 8
+    /// 进度、时刻差在这以内算同一帧(三条路的取整不同)。
+    static let sameFrameSecs: Double = 0.000002
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var state = State()
@@ -262,7 +271,7 @@ public enum KugouLiteNowPlaying {
     static func seeked(_ frame: Frame, normalized: Frame, state: inout State, fresh: Bool) -> Frame {
         guard let title = frame.title, let elapsed = frame.elapsed, let at = frame.timestamp else { return normalized }
         let rate = frame.rate ?? 0
-        if let known = state.last, known.seeks.contains(at) {
+        if let known = state.last, known.seeks.contains(where: { abs($0.timeIntervalSince(at)) < sameFrameSecs }) {
             return shifted(normalized, to: at.addingTimeInterval(seekFrameLeadSecs))
         }
         guard fresh else { return normalized }
@@ -324,18 +333,20 @@ public enum KugouLiteNowPlaying {
         case withdrawn
     }
 
-    /// 输出关了 / 开了。开了、之前关过、还没认出恢复的,从 `at` 加 `outputLeadSecs` 起算在放;按输出认出的恢复之后
-    /// `falseResumeWindowSecs` 之内输出又连着关满 `falseResumeOffSecs` 的撤回,撤回之后输出再开照样认。纯函数,selftest 覆盖。
+    /// 输出关了 / 开了。开了、之前关过、还没认出恢复的,从 `at` 加 `outputLeadSecs` 起算在放;按输出或指令认出的恢复之后
+    /// `falseResumeWindowSecs` 之内输出又连着关满 `falseResumeOffSecs` 的撤回(按指令认的,指令之后 `commandSettleSecs` 之内的关着不算),
+    /// 撤回之后输出再开照样认。纯函数,selftest 覆盖。
     @discardableResult
     public static func noteOutput(running: Bool, at: Date, state: inout State) -> OutputVerdict {
         guard var paused = state.paused, at > paused.at else { return .unchanged }
         if let resumedAt = paused.resumedAt {
-            guard paused.byOutput else { return .unchanged }
+            guard paused.byOutput || paused.byCommand else { return .unchanged }
             if running {
                 paused.offSince = nil
                 state.paused = paused
                 return .unchanged
             }
+            if paused.byCommand, at.timeIntervalSince(resumedAt) < commandSettleSecs { return .unchanged }
             let since = paused.offSince ?? at
             guard since.timeIntervalSince(resumedAt) <= falseResumeWindowSecs else { return .unchanged }
             guard at.timeIntervalSince(since) >= falseResumeOffSecs else {
@@ -359,12 +370,22 @@ public enum KugouLiteNowPlaying {
         return .resumed
     }
 
-    /// 这时还要不要轮询输出:暂停着还没认出恢复,或按输出认出的恢复还没过撤回的期限。要的话交回暂停帧的时刻。纯函数,selftest 覆盖。
+    /// 读输出时见到它持有放视频的断言。按指令认出的恢复 `falseResumeWindowSecs` 之内见到的,放起来的是视频,撤回;
+    /// 按输出认的交给 `gateOutput` 报关着。纯函数,selftest 覆盖。
+    @discardableResult
+    public static func noteVideo(at: Date, state: inout State) -> OutputVerdict {
+        guard let paused = state.paused, paused.byCommand, let resumedAt = paused.resumedAt, at > paused.at,
+              at.timeIntervalSince(resumedAt) <= falseResumeWindowSecs else { return .unchanged }
+        state.paused = Paused(title: paused.title, elapsed: paused.elapsed, at: paused.at, outputClosed: true, withdrawnAt: at)
+        return .withdrawn
+    }
+
+    /// 这时还要不要轮询输出:暂停着还没认出恢复,或按输出、指令认出的恢复还没过撤回的期限。要的话交回暂停帧的时刻。纯函数,selftest 覆盖。
     public static func outputWatchFrom(_ state: State, now: Date) -> Date? {
         guard let paused = state.paused else { return nil }
         guard let resumedAt = paused.resumedAt else { return paused.at }
         let limit = falseResumeWindowSecs + falseResumeOffSecs + outputPollSlowSecs
-        return paused.byOutput && now.timeIntervalSince(resumedAt) <= limit ? paused.at : nil
+        return (paused.byOutput || paused.byCommand) && now.timeIntervalSince(resumedAt) <= limit ? paused.at : nil
     }
 
     /// Lyrimuse 往系统当前会话发了一条指令。暂停着收到播放 / 切换的,从发出时刻加 `commandLeadSecs` 起算在放;认出恢复之后的跳转
@@ -377,6 +398,8 @@ public enum KugouLiteNowPlaying {
         case "play", "toggle-play-pause":
             guard paused.resumedAt == nil else { return false }
             paused.resumedAt = at.addingTimeInterval(commandLeadSecs)
+            paused.byCommand = true
+            paused.offSince = nil
             state.paused = paused
             return true
         case "seek":
@@ -405,6 +428,7 @@ public enum KugouLiteNowPlaying {
         guard resumed else { return }
         if let paused { logger.notice("resume by command \(command, privacy: .public): \(describe(paused, at: at), privacy: .public)") }
         sink?(true)
+        pollOutput()
     }
 
     /// 认出恢复(true)、撤回恢复(false)时通知谁(补一拍轮询)。在任意线程上调。
@@ -444,7 +468,7 @@ public enum KugouLiteNowPlaying {
         return at.timeIntervalSince(since) >= videoSettleSecs ? (true, since) : nil
     }
 
-    /// 暂停着、还没认出恢复时轮询它进程的输出,已经在轮询的不再起;按输出认出恢复之后接着读到撤回的期限(`outputWatchFrom`)。
+    /// 暂停着、还没认出恢复时轮询它进程的输出,已经在轮询的不再起;按输出、指令认出恢复之后接着读到撤回的期限(`outputWatchFrom`)。
     /// 不用再读、暂停作废、找不到它的进程对象就停。
     private static func pollOutput() {
         lock.lock()
@@ -475,6 +499,7 @@ public enum KugouLiteNowPlaying {
                 if video, !gate.video {
                     logger.notice("output held off as video: paused \(now.timeIntervalSince(pausedAt), format: .fixed(precision: 2))s, output on \(gate.onSince.map { now.timeIntervalSince($0) } ?? 0, format: .fixed(precision: 2))s before the display assertion")
                 }
+                if video { videoSeen(at: now) }
                 if let report = gateOutput(running: !outputting.isEmpty, video: video, at: at, gate: &gate) {
                     outputChanged(running: report.running, at: report.at)
                 }
@@ -500,10 +525,22 @@ public enum KugouLiteNowPlaying {
         sink?(verdict == .resumed)
     }
 
+    private static func videoSeen(at: Date) {
+        lock.lock()
+        let before = state.paused
+        let verdict = noteVideo(at: at, state: &state)
+        let sink = resumeSink
+        lock.unlock()
+        guard verdict == .withdrawn else { return }
+        if let before { logger.notice("resume withdrawn, video playing: \(describe(before, at: at), privacy: .public)") }
+        sink?(false)
+    }
+
     /// 日志用:停在哪个进度、暂停到 `at` 多久,认出恢复的另带 `at` 离它多久。
     private static func describe(_ paused: Paused, at: Date) -> String {
         var parts = [String(format: "elapsed %.3f", paused.elapsed), String(format: "paused %.2fs", at.timeIntervalSince(paused.at))]
         if let resumedAt = paused.resumedAt { parts.append(String(format: "resumed %+.2fs", at.timeIntervalSince(resumedAt))) }
+        if paused.byCommand { parts.append("by command") }
         return parts.joined(separator: ", ")
     }
 
