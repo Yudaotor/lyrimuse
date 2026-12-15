@@ -5841,7 +5841,7 @@ func runSourceContractSettingsTests() {
                     && !sourceBody("private func followsGroupInReader(key: String)", in: manager).contains("songMemberships()")
                     && !loadDetailBody.contains("songMemberships()")
                     && store.contains("var keys = Set(EnrichCacheReader.songShareMembers(of: own))")
-                    && sourceHas(preview, "content()\n .fixedSize(horizontal: false, vertical: true)\n .coordinateSpace(name: LyricsPreviewRowFrameKey.space)")
+                    && sourceHas(preview, "content\n .fixedSize(horizontal: false, vertical: true)\n .coordinateSpace(name: LyricsPreviewRowFrameKey.space)")
                     && manager.contains(".disabled(selectedVisibleCount == 0)")
                     && sourceHas(manager, "let picked = selectedVisibleCount\n if picked > 1 {")
                     && !sourceBody("private var shortcutButtons: some View", in: manager).contains("selectedVisibleKeys")
@@ -5859,9 +5859,41 @@ func runSourceContractSettingsTests() {
                     "歌词管理: 换到偏移借自同曲别的写法的歌时,借来那条的名字从同曲索引里找,不整表建 songMemberships()")
         // 预览换歌原地换内容,不按 key 重建整个滚动容器:回到开头(在跟随就落到当前句),这一下不带换句过渡。
         let previewList = sourceBody("struct LyricsManagerPreviewList: View", in: managerParts)
+        let previewRowsView = sourceBody("struct LyricsManagerPreviewRows: View, Equatable", in: managerParts)
+        // 预览刷新只换变了的部分:滚动容器只在内容 `!=` 时换托管视图的根视图;内容按版本号比行,当前句在内容里自己重算;
+        // 行不存闭包、按 `.equatable()` 跳过,`==` 漏比一个字段这一行改了就不重画;搜索小窗的对照格按输入记住同一份数组(11 章决策 196)。
+        let previewRowEq = sourceBody("static func == (a: Self, b: Self) -> Bool", in: previewRow)
+        let previewRowsEq = sourceBody("static func == (a: Self, b: Self) -> Bool", in: previewRowsView)
+        func storedFields(_ source: String, until marker: String) -> [String] {
+            let head = source.components(separatedBy: marker).first ?? ""
+            return head.split(separator: "\n").compactMap { line -> String? in
+                let words = line.split(whereSeparator: { $0 == " " || $0 == ":" }).map(String.init)
+                guard let at = words.firstIndex(where: { $0 == "let" || $0 == "var" }), at + 1 < words.count,
+                      words[..<at].allSatisfy({ $0.hasPrefix("@") || $0 == "private" }) else { return nil }
+                return words[at + 1]
+            }
+        }
+        let rowFields = storedFields(previewRow, until: "static func ==")
+        let rowsFields = storedFields(previewRowsView, until: "static func ==")
+        let missingRowFields = rowFields.filter { !["row", "compare", "readingPositionRaw", "hovered"].contains($0) && !previewRowEq.contains("a.\($0) ") }
+        let missingRowsFields = rowsFields.filter { !["rows", "compare"].contains($0) && !previewRowsEq.contains("a.\($0) ") }
+        let searchPreview = sourceBody("private func lyricsPreview(_ c: LyricsSearchService.Candidate, rows: PreviewRows,", in: read("LyricsManager/LyricsSearchSheet.swift") ?? "")
+        expectEqual([sourceHas(previewScroll, "struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {"),
+                     sourceHas(previewScroll, "if coordinator.shownContent != content {\n coordinator.shownContent = content\n coordinator.host?.rootView = AnyView("),
+                     rowFields.count >= 15 && missingRowFields.isEmpty, rowsFields.count >= 15 && missingRowsFields.isEmpty,
+                     !previewRow.contains("-> Void") && previewRow.contains("rowBody.lyricsPreviewRowFrame(index)"),
+                     sourceHas(previewRowsView, "ForEach(rows.indices, id: \\.self) { index in"),
+                     previewRowsView.contains(".equatable()") && !previewList.contains("ForEach("),
+                     previewRowsView.contains("pausedMs: isCurrent ? playback.pausedMs : nil")
+                        && previewRowsView.contains("karaokeOffsetMs: isCurrent ? karaokeOffset : nil")
+                        && previewRowsView.contains("comparePausedMs: compareLine == nil ? nil : playback.pausedMs"),
+                     previewList.contains("version: contentVersion.value(rows: rows, compare: compare),"),
+                     searchPreview.contains("compareCellsMemo.build(") && !searchPreview.contains(".map {")],
+                    Array(repeating: true, count: 10),
+                    "歌词预览: 只在内容变了时换根视图、行可比较且不存闭包、换句只发给新旧当前句、对照格记住同一份(行漏比 \(missingRowFields),内容漏比 \(missingRowsFields))")
         expectEqual(manager.contains("resetKey: summary.key)")
                     && !sourceBody("private func lyricsArea(_ summary: EnrichCacheStore.Summary) -> some View", in: manager).contains(".id(")
-                    && previewList.contains(".transaction(value: resetKey) { $0.disablesAnimations = true }")
+                    && previewRowsView.contains(".transaction(value: resetKey) { $0.disablesAnimations = true }")
                     && sourceHas(sourceBody("static func marked(_ text: String, marks: Set<Int>) -> AttributedString", in: managerParts),
                                  "guard !marks.isEmpty else { return AttributedString(prefix + shown) }\n var out = AttributedString(prefix)\n for (offset, character) in shown.enumerated() {")
                     && sourceHas(previewList, ".onChange(of: resetKey) { _, _ in\n updatePosition()\n if follow, isNowPlaying, !rows.isEmpty {\n scrollToCurrent(animated: false)\n } else {\n scrollRequest = LyricsPreviewScrollRequest(row: 0, anchor: .top, animated: false,"), true,

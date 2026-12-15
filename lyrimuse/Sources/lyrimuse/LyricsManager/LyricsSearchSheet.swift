@@ -167,6 +167,7 @@ struct LyricsSearchSheet: View {
     @State private var previewIsWide = false
     /// 对照结果按两边内容缓存(`comparison`)。
     @State private var comparisonMemo = ComparisonMemo()
+    @State private var compareCellsMemo = CompareCellsMemo()
     /// 候选列表每一行跟当前使用的对照结论,后台算、按两边内容缓存(`CandidateRowDiffStore`)。用 @State 拿着、面板本身
     /// 不观察它:结果陆续交回时只重画各行那句小字(`CandidateRowDiffLabel` 自己观察),整张面板不跟着重算。
     @State private var rowDiffs = CandidateRowDiffStore()
@@ -2168,6 +2169,34 @@ struct LyricsSearchSheet: View {
         return Comparison(current: current, currentRows: currentRows, pairs: pairs)
     }
 
+    /// 并排对照时交给预览的行、对照格、对照栏时间。两边的行和对齐结果都没变时交回同一份数组:搜索小窗哪个状态一变整个
+    /// body 就重算,每次现拼一份的话预览要逐格比内容才知道没变(见 11 章决策 196)。
+    private final class CompareCellsMemo {
+        private var own: [LyricsPreviewRow] = []
+        private var other: [LyricsPreviewRow] = []
+        private var pairs: [LyricsCandidateComparison.Pair] = []
+        private var cached: (rows: [LyricsPreviewRow], cells: [LyricsCompareCell], times: [Int?])?
+
+        func build(own: [LyricsPreviewRow], other: [LyricsPreviewRow], pairs: [LyricsCandidateComparison.Pair])
+            -> (rows: [LyricsPreviewRow], cells: [LyricsCompareCell], times: [Int?]) {
+            if let cached, own == self.own, other == self.other, pairs == self.pairs { return cached }
+            let rows = pairs.map { pair in
+                pair.candidate.map { own[$0] } ?? LyricsPreviewRow(timeMs: nil, text: "", translation: nil)
+            }
+            let cells = pairs.map { pair in
+                LyricsCompareCell(currentRows: pair.current.map { other[$0] }, currentIndices: pair.current,
+                                  kind: pair.kind, continuation: pair.continuation, deltaMs: pair.deltaMs,
+                                  candidateMarks: pair.candidateMarks, currentMarks: pair.currentMarks)
+            }
+            let built = (rows: rows, cells: cells, times: other.map(\.timeMs))
+            self.own = own
+            self.other = other
+            self.pairs = pairs
+            cached = built
+            return built
+        }
+    }
+
     /// 只记最近一对。两份差得多时对齐一次要几十毫秒,面板每次刷新(搜索结果陆续到、在查询框里打字)都重算会卡
     /// (见 11 章决策 109)。
     private final class ComparisonMemo {
@@ -2386,16 +2415,11 @@ struct LyricsSearchSheet: View {
         var cells: [LyricsCompareCell]?
         var compareTimes: [Int?] = []
         if let comparison {
-            let other = Self.rowsForMode(mode, comparison.currentRows)
-            shown = comparison.pairs.map { pair in
-                pair.candidate.map { own[$0] } ?? LyricsPreviewRow(timeMs: nil, text: "", translation: nil)
-            }
-            cells = comparison.pairs.map { pair in
-                LyricsCompareCell(currentRows: pair.current.map { other[$0] }, currentIndices: pair.current,
-                                  kind: pair.kind, continuation: pair.continuation, deltaMs: pair.deltaMs,
-                                  candidateMarks: pair.candidateMarks, currentMarks: pair.currentMarks)
-            }
-            compareTimes = other.map(\.timeMs)
+            let built = compareCellsMemo.build(own: own, other: Self.rowsForMode(mode, comparison.currentRows),
+                                               pairs: comparison.pairs)
+            shown = built.rows
+            cells = built.cells
+            compareTimes = built.times
         }
         return LyricsManagerPreviewList(
             rows: shown,

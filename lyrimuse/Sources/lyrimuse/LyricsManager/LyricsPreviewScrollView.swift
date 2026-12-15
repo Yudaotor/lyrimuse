@@ -26,13 +26,16 @@ struct LyricsPreviewScrollRequest: Equatable {
 ///
 /// 行的位置和内容总高都由内容自己上报(`lyricsPreviewRowFrame`、`LyricsPreviewContentHeightKey`);还没量到就先记着,量到了再滚。
 /// 嵌套的托管视图不继承外面的 SwiftUI 环境,行里要用的环境值由调用方挂在 `content` 上。
-struct LyricsPreviewScrollView<Content: View>: NSViewRepresentable {
+///
+/// `content` 跟上一次交进来的 `==` 时不换托管视图的根视图:换一次就是整份行重新求值、重新排版。换句这类只动一两行的刷新由
+/// 内容自己订阅播放状态去重算,别把它们做进 `==` 比的字段里(见 11 章决策 196)。
+struct LyricsPreviewScrollView<Content: View & Equatable>: NSViewRepresentable {
     var scrollRequest: LyricsPreviewScrollRequest?
     /// 顶边渐隐多高:滚上去的行在顶边淡出,不在上面那排控件底下被齐刷刷切掉。滚动条那一列不渐隐。
     var topFadeHeight: CGFloat
     /// 用户自己滚了一下(滚轮、触控板、拖滚动条);程序滚动不算。
     var onUserScroll: () -> Void
-    @ViewBuilder var content: () -> Content
+    var content: Content
 
     static var scrollAnimationDuration: TimeInterval { 0.45 }
 
@@ -76,20 +79,23 @@ struct LyricsPreviewScrollView<Content: View>: NSViewRepresentable {
         scrollView.topFadeHeight = topFadeHeight
         // 纵向按理想高度排,总高由内容自己报上来(不在这里量整份内容,见 11 章决策 187);不固定的话 VStack 每一行都要按弹性试排
         //(见 11 章决策 172)。文档视图比内容高时(新高度还没报到)内容贴顶,行的位置跟画出来的一致。
-        coordinator.host?.rootView = AnyView(
-            content()
-                .fixedSize(horizontal: false, vertical: true)
-                .coordinateSpace(name: LyricsPreviewRowFrameKey.space)
-                .background(GeometryReader { proxy in
-                    Color.clear.preference(key: LyricsPreviewContentHeightKey.self, value: proxy.size.height)
-                })
-                .onPreferenceChange(LyricsPreviewRowFrameKey.self) { [weak coordinator] frames in
-                    coordinator?.rowFramesChanged(frames)
-                }
-                .onPreferenceChange(LyricsPreviewContentHeightKey.self) { [weak coordinator] height in
-                    coordinator?.contentHeightChanged(height)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading))
+        if coordinator.shownContent != content {
+            coordinator.shownContent = content
+            coordinator.host?.rootView = AnyView(
+                content
+                    .fixedSize(horizontal: false, vertical: true)
+                    .coordinateSpace(name: LyricsPreviewRowFrameKey.space)
+                    .background(GeometryReader { proxy in
+                        Color.clear.preference(key: LyricsPreviewContentHeightKey.self, value: proxy.size.height)
+                    })
+                    .onPreferenceChange(LyricsPreviewRowFrameKey.self) { [weak coordinator] frames in
+                        coordinator?.rowFramesChanged(frames)
+                    }
+                    .onPreferenceChange(LyricsPreviewContentHeightKey.self) { [weak coordinator] height in
+                        coordinator?.contentHeightChanged(height)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading))
+        }
         coordinator.relayout()
         if let request = scrollRequest, request.serial != coordinator.handledSerial {
             coordinator.handledSerial = request.serial
@@ -110,6 +116,8 @@ struct LyricsPreviewScrollView<Content: View>: NSViewRepresentable {
         weak var scrollView: LyricsPreviewNSScrollView?
         weak var document: LyricsPreviewDocumentView?
         var host: QuietHostingView<AnyView>?
+        /// 托管视图里现在挂的那份内容。
+        var shownContent: Content?
         var onUserScroll: () -> Void = {}
         var handledSerial: Int?
         var pending: LyricsPreviewScrollRequest?

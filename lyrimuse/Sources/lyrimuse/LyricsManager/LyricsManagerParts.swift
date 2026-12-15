@@ -1097,45 +1097,23 @@ struct LyricsManagerPreviewList: View {
     @State private var scrollRequest: LyricsPreviewScrollRequest?
     /// 这份预览在 `debug/state` 的 `previews` 里那一条的键。
     @State private var debugID = UUID().uuidString
+    @State private var contentVersion = LyricsPreviewContentVersion()
+    @State private var seekBox = LyricsPreviewSeekBox()
     private static let topFadeHeight: CGFloat = 24
 
     var body: some View {
         let current = currentIndex
-        let karaoke = karaokeSegments(at: current)
-        // 逐字染色的时间基准叠哪份偏移:在用的那份跟播放侧一样,别的候选按它采纳后会生效的算。
-        let karaokeOffset: Int? = highlight == .playingLine ? nil : highlight.offsetMs
         LyricsPreviewScrollView(scrollRequest: scrollRequest, topFadeHeight: Self.topFadeHeight,
-                                onUserScroll: { if isNowPlaying, follow { follow = false } }) {
-                // 不用 LazyVStack:几十到一两百行,整份常驻,滚动途中不现建行。
-                VStack(alignment: .leading, spacing: 13) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                        let isCurrent = index == current
-                        LyricsManagerPreviewRow(row: row, mode: mode, isCurrent: isCurrent,
-                                                karaoke: isCurrent ? karaoke : nil,
-                                                isPlaying: isCurrent && playback.isPlaying,
-                                                pausedMs: isCurrent ? playback.pausedMs : nil,
-                                                karaokeOffsetMs: karaokeOffset,
-                                                showsTimeColumn: showsTimeColumn,
-                                                canSeek: canSeek, onSeek: { ms in
-                                                    if DebugDeepLinks.isEnabled { LyricsPreviewClickProbe.seekedRow = index }
-                                                    onSeek(ms)
-                                                },
-                                                compare: compare.flatMap { $0.indices.contains(index) ? $0[index] : nil },
-                                                compareCurrentIndex: compare == nil ? nil : comparePosition.index,
-                                                comparePlaying: compare != nil && playback.isPlaying,
-                                                comparePausedMs: compare == nil ? nil : playback.pausedMs)
-                            .lyricsPreviewRowFrame(index)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, horizontalInset)
-                // 顶部留白等于渐隐高度:没滚动时第一行完整不受影响。
-                .padding(.top, Self.topFadeHeight)
-                .padding(.bottom, 60)
-                // 滚动容器里是另一个托管视图,不继承外面的环境:逐字染色那一层的时钟在这里挂进去。
-                .environment(\.frameClock, frameClock)
-                .transaction(value: resetKey) { $0.disablesAnimations = true }
-            }
+                                onUserScroll: { if isNowPlaying, follow { follow = false } },
+                                content: LyricsManagerPreviewRows(
+                                    rows: rows, compare: compare,
+                                    version: contentVersion.value(rows: rows, compare: compare),
+                                    mode: mode, isNowPlaying: isNowPlaying, highlight: highlight,
+                                    showsTimeColumn: showsTimeColumn, canSeek: canSeek,
+                                    horizontalInset: horizontalInset, topInset: Self.topFadeHeight, resetKey: resetKey,
+                                    language: AppLanguageObserver.shared.appLanguage,
+                                    playback: playback, position: position, comparePosition: comparePosition,
+                                    seek: seekBox.with(onSeek), frameClock: frameClock))
             .background(FrameClockHost(clock: frameClock, pausesWhenOccluded: true).frame(width: 0, height: 0))
             .onChange(of: current) { _, _ in
                 scrollToCurrent(animated: true)
@@ -1207,8 +1185,14 @@ struct LyricsManagerPreviewList: View {
                                                    animated: animated, serial: (scrollRequest?.serial ?? 0) + 1)
     }
 
-    /// 当前句是第几行:按字找、找不到按时间(见 LyricsPreviewText.currentRow)。一次 body 只算一次,传给各行。
     private var currentIndex: Int? {
+        Self.currentIndex(rows: rows, isNowPlaying: isNowPlaying, highlight: highlight, playback: playback,
+                          position: position)
+    }
+
+    /// 当前句是第几行:按字找、找不到按时间(见 LyricsPreviewText.currentRow)。
+    static func currentIndex(rows: [LyricsPreviewRow], isNowPlaying: Bool, highlight: LyricsPreviewHighlight,
+                             playback: LyricsManagerPlaybackLine, position: LyricsPreviewPositionLine) -> Int? {
         guard isNowPlaying else { return nil }
         guard highlight == .playingLine else {
             return position.index.flatMap { rows.indices.contains($0) ? $0 : nil }
@@ -1220,11 +1204,118 @@ struct LyricsManagerPreviewList: View {
 
     /// 当前句的逐字段:这首正在放、当前句有逐字时间、跟预览这一行的字对得上时才有(见 11 章决策 71)。按候选自己的时间轴
     /// 找行时取这一行挂的、这份歌词自己的逐字段(决策 101)。
-    private func karaokeSegments(at index: Int?) -> [LyricsKaraokeSegment]? {
+    static func karaokeSegments(rows: [LyricsPreviewRow], at index: Int?, highlight: LyricsPreviewHighlight,
+                                playback: LyricsManagerPlaybackLine) -> [LyricsKaraokeSegment]? {
         guard let index, rows.indices.contains(index) else { return nil }
         guard highlight == .playingLine else { return rows[index].karaoke }
         guard let words = playback.current?.words, !words.isEmpty else { return nil }
         return LyricsPreviewText.karaokeSegments(text: rows[index].text, words: words)
+    }
+}
+
+/// 预览的全部行,装在滚动容器的托管视图里;滚动容器按 `==` 判要不要换掉它(`LyricsPreviewScrollView`)。
+/// 行和对照格不逐行比,只比 `version`(列表在它们变了时加一)。当前句、播放 / 暂停跟着三个播放对象在这里重算:换句时只有新旧
+/// 当前句那两行的输入变了,别的行按 `.equatable()` 跳过、连位置上报都不重跑。各行的输入只给到用得着的那一行(逐字段、暂停
+/// 时刻只给当前句,对照栏的播放状态只给对照栏当前句所在那一行),别把会随换句变的值发给每一行。见 11 章决策 196。
+struct LyricsManagerPreviewRows: View, Equatable {
+    let rows: [LyricsPreviewRow]
+    let compare: [LyricsCompareCell]?
+    let version: Int
+    let mode: LyricsManagerDisplayMode
+    let isNowPlaying: Bool
+    let highlight: LyricsPreviewHighlight
+    let showsTimeColumn: Bool
+    let canSeek: Bool
+    let horizontalInset: CGFloat
+    let topInset: CGFloat
+    let resetKey: String?
+    /// 界面语言:悬停说明这类文案跟着它重取。
+    let language: String
+    @ObservedObject var playback: LyricsManagerPlaybackLine
+    @ObservedObject var position: LyricsPreviewPositionLine
+    @ObservedObject var comparePosition: LyricsPreviewPositionLine
+    let seek: LyricsPreviewSeekBox
+    let frameClock: FrameClock
+
+    static func == (a: Self, b: Self) -> Bool {
+        a.version == b.version && a.mode == b.mode && a.isNowPlaying == b.isNowPlaying && a.highlight == b.highlight
+            && a.showsTimeColumn == b.showsTimeColumn && a.canSeek == b.canSeek
+            && a.horizontalInset == b.horizontalInset && a.topInset == b.topInset && a.resetKey == b.resetKey
+            && a.language == b.language && a.playback === b.playback && a.position === b.position
+            && a.comparePosition === b.comparePosition && a.seek === b.seek && a.frameClock === b.frameClock
+    }
+
+    var body: some View {
+        let current = LyricsManagerPreviewList.currentIndex(rows: rows, isNowPlaying: isNowPlaying, highlight: highlight,
+                                                            playback: playback, position: position)
+        let karaoke = LyricsManagerPreviewList.karaokeSegments(rows: rows, at: current, highlight: highlight,
+                                                               playback: playback)
+        // 逐字染色的时间基准叠哪份偏移:在用的那份跟播放侧一样,别的候选按它采纳后会生效的算。
+        let karaokeOffset: Int? = highlight == .playingLine ? nil : highlight.offsetMs
+        let compareIndex = compare == nil ? nil : comparePosition.index
+        // 不用 LazyVStack:几十到一两百行,整份常驻,滚动途中不现建行。
+        VStack(alignment: .leading, spacing: 13) {
+            ForEach(rows.indices, id: \.self) { index in
+                let isCurrent = index == current
+                let cell = compare.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+                let compareLine = cell?.currentLine(of: compareIndex)
+                LyricsManagerPreviewRow(index: index, version: version, language: language, row: rows[index], mode: mode,
+                                        isCurrent: isCurrent,
+                                        karaoke: isCurrent ? karaoke : nil,
+                                        isPlaying: isCurrent && playback.isPlaying,
+                                        pausedMs: isCurrent ? playback.pausedMs : nil,
+                                        karaokeOffsetMs: isCurrent ? karaokeOffset : nil,
+                                        showsTimeColumn: showsTimeColumn,
+                                        canSeek: canSeek, seek: seek,
+                                        compare: cell,
+                                        compareCurrentLine: compareLine,
+                                        comparePlaying: compareLine != nil && playback.isPlaying,
+                                        comparePausedMs: compareLine == nil ? nil : playback.pausedMs)
+                    .equatable()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, horizontalInset)
+        // 顶部留白等于渐隐高度:没滚动时第一行完整不受影响。
+        .padding(.top, topInset)
+        .padding(.bottom, 60)
+        // 滚动容器里是另一个托管视图,不继承外面的环境:逐字染色那一层的时钟在这里挂进去。
+        .environment(\.frameClock, frameClock)
+        .transaction(value: resetKey) { $0.disablesAnimations = true }
+    }
+}
+
+/// 行和对照格的版本号:跟上一份不一样(数组 `==`,同一份存储一比就过)才加一。
+@MainActor
+final class LyricsPreviewContentVersion {
+    private var rows: [LyricsPreviewRow] = []
+    private var compare: [LyricsCompareCell]?
+    private var current = 0
+
+    func value(rows: [LyricsPreviewRow], compare: [LyricsCompareCell]?) -> Int {
+        if rows != self.rows || compare != self.compare {
+            self.rows = rows
+            self.compare = compare
+            current += 1
+        }
+        return current
+    }
+}
+
+/// 点时间跳播交给谁。行里只存这个盒子、不存闭包,行才比得了相等;列表每次刷新换上最新的回调。
+@MainActor
+final class LyricsPreviewSeekBox {
+    private var onSeek: (Int) -> Void = { _ in }
+
+    func with(_ onSeek: @escaping (Int) -> Void) -> LyricsPreviewSeekBox {
+        self.onSeek = onSeek
+        return self
+    }
+
+    /// `ms` 是这一行的时间(歌词时间轴上的,没减偏移)。
+    func seek(row: Int, ms: Int) {
+        if DebugDeepLinks.isEnabled { LyricsPreviewClickProbe.seekedRow = row }
+        onSeek(ms)
     }
 }
 
@@ -1248,6 +1339,12 @@ enum LyricsPreviewDebugState {
 /// 对照栏的一格(`LyricsCandidateComparison.Pair` 换成界面要的):右边摆当前使用里跟这一块对上的那几句,只摆在块的
 /// 第一行;同一块后面几行 `continuation`,右边留空。
 struct LyricsCompareCell: Equatable {
+    /// 对照栏当前句(按它自己的顺序是第 `index` 句)摆在这一格右边第几句;不在这一格、或这一格右边留空时 nil。
+    func currentLine(of index: Int?) -> Int? {
+        guard let index, !continuation else { return nil }
+        return currentIndices.firstIndex(of: index).flatMap { currentRows.indices.contains($0) ? $0 : nil }
+    }
+
     let currentRows: [LyricsPreviewRow]
     /// `currentRows` 在当前使用那份里是第几句,跟 `compareTimes` 同一套下标。
     let currentIndices: [Int]
@@ -1491,7 +1588,12 @@ private struct LyricsCompareMissingLine: View {
 }
 
 /// 预览的一行。悬停状态在行自己身上:指针在时间上移动只重画这一行,不带着整张预览重算。
-private struct LyricsManagerPreviewRow: View {
+/// 按 `.equatable()` 用:`==` 不比 `row`、`compare` 的内容,行和对照格变了靠 `version` 判;新加的字段要么进 `==`,要么也由
+/// `version` 管着,不然改了它这一行不重画。
+private struct LyricsManagerPreviewRow: View, Equatable {
+    let index: Int
+    let version: Int
+    let language: String
     let row: LyricsPreviewRow
     let mode: LyricsManagerDisplayMode
     let isCurrent: Bool
@@ -1506,16 +1608,30 @@ private struct LyricsManagerPreviewRow: View {
     let canSeek: Bool
     /// 同 `AppSettings.perWordReadingPosition` 的键,只订这一个键。
     @AppStorage("np:perWordReadingPosition") private var readingPositionRaw = PerWordReadingPosition.standard.rawValue
-    let onSeek: (Int) -> Void
+    let seek: LyricsPreviewSeekBox
     var compare: LyricsCompareCell? = nil
-    /// 对照栏(当前使用那份)此刻唱到第几句,按它自己的时间轴。
-    var compareCurrentIndex: Int? = nil
-    /// 对照栏当前句逐字染色要的播放状态(同 `isPlaying` / `pausedMs`,只是不限左边的当前句)。
+    /// 对照栏(当前使用那份)此刻唱的那句摆在这一格右边第几句(`LyricsCompareCell.currentLine`);nil = 不在这一格。
+    var compareCurrentLine: Int? = nil
+    /// 对照栏当前句逐字染色要的播放状态(同 `isPlaying` / `pausedMs`),只给 `compareCurrentLine` 非 nil 的那一行。
     var comparePlaying = false
     var comparePausedMs: Int? = nil
     @State private var hovered = false
 
+    static func == (a: Self, b: Self) -> Bool {
+        a.index == b.index && a.version == b.version && a.language == b.language && a.mode == b.mode
+            && a.isCurrent == b.isCurrent && a.karaoke == b.karaoke && a.isPlaying == b.isPlaying
+            && a.pausedMs == b.pausedMs && a.karaokeOffsetMs == b.karaokeOffsetMs
+            && a.showsTimeColumn == b.showsTimeColumn && a.canSeek == b.canSeek && a.seek === b.seek
+            && a.compareCurrentLine == b.compareCurrentLine && a.comparePlaying == b.comparePlaying
+            && a.comparePausedMs == b.comparePausedMs
+    }
+
     var body: some View {
+        rowBody.lyricsPreviewRowFrame(index)
+    }
+
+    @ViewBuilder
+    private var rowBody: some View {
         if let compare {
             compareBody(compare)
         } else {
@@ -1551,8 +1667,7 @@ private struct LyricsManagerPreviewRow: View {
                     LyricsCompareMissingLine()
                 } else {
                     ForEach(Array(cell.currentRows.enumerated()), id: \.offset) { index, other in
-                        let isCurrentLine = cell.currentIndices.indices.contains(index)
-                            && cell.currentIndices[index] == compareCurrentIndex
+                        let isCurrentLine = index == compareCurrentLine
                         LyricsCompareOtherLine(row: other, mode: mode,
                                                marks: cell.currentMarks.indices.contains(index) ? cell.currentMarks[index] : [],
                                                isCurrent: isCurrentLine,
@@ -1659,7 +1774,7 @@ private struct LyricsManagerPreviewRow: View {
         if let t = row.timeMs {
             let showsHover = canSeek && hovered
             Button {
-                onSeek(t)
+                seek.seek(row: index, ms: t)
             } label: {
                 Text(LyricsPreviewText.timeLabel(t))
                     .font(.system(size: 13).monospacedDigit())
