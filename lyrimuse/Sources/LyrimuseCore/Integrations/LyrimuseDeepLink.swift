@@ -38,6 +38,8 @@ import LyrimuseCoreLyrics
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
+///     debug/idle-preview?on=1&w=1288&h=740&appearance=dark&recent=list&artists=0   另开一扇宽窗停播页预览(`on=0` 收掉),
+///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 取消 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
 ///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 开关测试版(写真偏好)/ 让某个源的 appcast 或更新包取不到 /
@@ -187,6 +189,27 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         }
     }
 
+    /// `debug/idle-preview` 的取值。各项 nil = 照这扇预览窗的默认(宽 1288、高 740、跟系统深浅色、「最近播放」样式跟偏好)。
+    public struct IdlePreview: Equatable, Sendable {
+        public static let sizeRange = 300...4000
+        public var width: Int?
+        public var height: Int?
+        /// "light" / "dark"。
+        public var appearance: String?
+        /// "albums" / "list"。
+        public var recent: String?
+        /// false = 「你的常听」当作没有数据。
+        public var artists: Bool
+
+        public init(width: Int? = nil, height: Int? = nil, appearance: String? = nil, recent: String? = nil, artists: Bool = true) {
+            self.width = width
+            self.height = height
+            self.appearance = appearance
+            self.recent = recent
+            self.artists = artists
+        }
+    }
+
     /// 本机验证用的命令(`lyrimuse://debug/…`)。只给开发机上的验证脚本用,发布出去的 App 默认不认(见 `DebugDeepLinks`)。
     public enum DebugCommand: Equatable, Sendable {
         /// 把一扇窗画成 PNG(App 自己画,不需要屏幕录制权限,窗口在别的桌面空间也画得出)。
@@ -285,6 +308,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// (`LyricsMiniPanelHost.show`);带 `invisible=1` 压在墙纸后面。已经有迷你面板时不开、收的时候只收这条开的那扇。
         /// 收掉后「开着 / 是迷你 / 迷你位置」几个键还原成开之前的样子。见 04 章决策 132。
         case lyricsMiniPanel(on: Bool)
+        /// 不动歌词窗口,另开一扇宽窗停播页预览(`debug/idle-preview?on=1`,`on=0` 收掉)。尺寸、深浅色、「最近播放」样式、
+        /// 「你的常听」空着都只作用在这扇窗里,不写偏好;带 `invisible=1` 压在墙纸后面。nil = 收掉。
+        case idlePreview(IdlePreview?)
         /// 当作有一方要读菜单栏两侧占用(`debug/menubar-occupancy?on=1|0`):打开就补读前台菜单、全量扫一轮状态栏图标,之后照常轮询,
         /// 读数报在 `debug/state` 的 `menuBarOccupancy`。只在内存里,不动设置、不出正中那几扇。
         case menuBarOccupancy(on: Bool)
@@ -1128,6 +1154,25 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/lyrics-mini"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricsMiniPanel(on: on))
+        case ("debug", "/idle-preview"):
+            guard let on = value("on").flatMap(Self.parseBool) else { return nil }
+            func size(_ name: String) -> Int?? {
+                guard let raw = value(name) else { return .some(nil) }
+                guard let n = Int(raw), IdlePreview.sizeRange.contains(n) else { return nil }
+                return .some(n)
+            }
+            guard let width = size("w"), let height = size("h") else { return nil }
+            let appearance = value("appearance")
+            if let appearance, !["light", "dark"].contains(appearance) { return nil }
+            let recent = value("recent")
+            if let recent, !["albums", "list"].contains(recent) { return nil }
+            var artists = true
+            if let raw = value("artists") {
+                guard let b = Self.parseBool(raw) else { return nil }
+                artists = b
+            }
+            self = .debug(.idlePreview(on ? IdlePreview(width: width, height: height, appearance: appearance, recent: recent,
+                                                        artists: artists) : nil))
         case ("debug", "/menubar-occupancy"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.menuBarOccupancy(on: on))
@@ -2517,6 +2562,19 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricsMiniPanel(on):
                 components.path = "/lyrics-mini"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .idlePreview(preview):
+                components.path = "/idle-preview"
+                guard let preview else {
+                    components.queryItems = [URLQueryItem(name: "on", value: "0")]
+                    break
+                }
+                var items = [URLQueryItem(name: "on", value: "1")]
+                if let w = preview.width { items.append(URLQueryItem(name: "w", value: String(w))) }
+                if let h = preview.height { items.append(URLQueryItem(name: "h", value: String(h))) }
+                if let a = preview.appearance { items.append(URLQueryItem(name: "appearance", value: a)) }
+                if let r = preview.recent { items.append(URLQueryItem(name: "recent", value: r)) }
+                if !preview.artists { items.append(URLQueryItem(name: "artists", value: "0")) }
+                components.queryItems = items
             case let .menuBarOccupancy(on):
                 components.path = "/menubar-occupancy"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]

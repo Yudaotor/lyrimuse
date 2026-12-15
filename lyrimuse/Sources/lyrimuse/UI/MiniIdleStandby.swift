@@ -3,7 +3,7 @@ import LyrimuseCore
 import SwiftUI
 
 /// 停播前最后那首。LocalPlaybackSource 停播时把曲目清掉,只有这三个键还记得
-/// (完整停播页 `IdleLastTrackHero` 读的是同三个键)。
+/// (完整停播页 `IdleLeftColumn` 读的是同三个键)。
 struct IdleLastTrack: Equatable {
     let title: String
     let artist: String

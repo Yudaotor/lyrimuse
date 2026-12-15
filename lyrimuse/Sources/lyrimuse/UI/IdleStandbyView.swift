@@ -2,30 +2,21 @@ import AppKit
 import LyrimuseCore
 import SwiftUI
 
-/// 停播页的「三区版」(用户按选型册定的排布):
+/// 停播页宽窗版(≥860pt,判据在 LyricsWindowView.body;窄窗仍走居中 `idleWelcomeView`):
 ///
 /// ```
-/// ┌───────────────┬───────────────┐
-/// │ 收听总览       │               │
-/// ├───────────────┤  最近听过      │  —— 右列通高
-/// │ 上次那首       │               │
-/// │ + 一句歌词     │               │
-/// └───────────────┴───────────────┘
+/// ┌──────────────────────┬─────────────────┐
+/// │ 唱片卡:封面 | 上次那首 │                 │
+/// │        一句歌词、按钮  │  最近播放        │  —— 右列通高
+/// ├──────────────────────┤  唱片墙 / 列表   │
+/// │ 统计卡:三个数、走势、  │                 │
+/// │        你的常听        │                 │
+/// └──────────────────────┴─────────────────┘
 /// ```
 ///
-/// 只在**窗口够宽**时用(判据在 LyricsWindowView.body,跟播放态那条 640pt 断点同一个思路 ——
-/// 窄窗硬塞两列会挤成一团);窄窗仍走原来的居中 `idleWelcomeView`。
-///
-/// 把右列的"连没连 Last.fm 二选一"也接到这里(歌词窗口那颗「播放
-/// 记录」按钮已经是这个逻辑,见 `docs/features/07-lyrics-window.md`「播放记录取代播放
-/// 队列」一节):未连 Last.fm 时左上「收听总览」仍然没有数据可画(没有本地替代来源,
-/// 那张卡的三个数字全靠 Last.fm 的每日归档),继续省略;但右列不再跟着一起消失——改成
-/// `PendingListensPanel`(本地静默记的、还没提交的收听,数据源 `ScrobbleBackfillService`,
-/// 跟歌词窗口那边共用同一份实现,不重写)。两列布局因此**恒定**,只是左上那张卡有没有、
-/// 右列内容是哪一种,各自独立按连接状态判断。
-///
-/// 「连着账号」指当前数据源(`ListeningStatsHub.source`,Last.fm 或 ListenBrainz,按「统计来源」偏好)有一份;
-/// 左上收听总览和右列播放记录都读它。见 12 章决策 126。
+/// 左列两张卡由 `IdleLeftColumn` 排,窗口矮或窄时按一张阶梯逐级收(见那边);右列连着数据源时是 `RecentListensPanel`
+/// (唱片墙 / 列表),没连时是 `PendingListensPanel`(本地还没提交的收听)。统计卡只在连着数据源(`ListeningStatsHub.source`,
+/// Last.fm 或 ListenBrainz,按「统计来源」偏好)时有,没连时唱片卡撑满左列。见 07 章决策 232、12 章决策 126。
 struct IdleStandbyView: View {
     let player: PlaybackPlayer
     /// 「继续播放」:AM 三段式 / Spotify 自带恢复,失败兜底激活 App。逻辑留在
@@ -41,65 +32,40 @@ struct IdleStandbyView: View {
 
     @ObservedObject private var hub = ListeningStatsHub.shared
 
+    /// 左列占两列总宽的比例:右列放得下四列唱片(1288 宽时每格约 116pt),左列的唱片卡放得下 236pt 封面加一列文字。
+    private static let leftShare: CGFloat = 0.54
+
     var body: some View {
-        HStack(alignment: .top, spacing: 22) {
-            VStack(alignment: .leading, spacing: 20) {
-                // 收听总览没有本地替代来源(三个数字全靠 Last.fm 的每日归档),
-                // 未连接就没有东西可画,直接省略——不画空卡、不画破折号,沿用
-                // 「没连账号也不难看」那条既有契约。
-                // 收听总览、唱片 hero、右列最近播放各一张玻璃卡(同设置页);hero 那张撑满左列余下高度,
-                // 下沿跟右列对齐(07 章决策 159)。
-                if hub.source != nil {
-                    IdleOverviewCard()
-                        .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 18))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .settingsCardBackground(cornerRadius: 18)
+        GeometryReader { geo in
+            let leftWidth = ((geo.size.width - 22) * Self.leftShare).rounded()
+            HStack(alignment: .top, spacing: 22) {
+                IdleLeftColumn(player: player, onResume: onResume, onOpenPlayer: onOpenPlayer,
+                               onOpenAlbum: onOpenAlbum, surfaceVisible: surfaceVisible)
+                    .frame(width: leftWidth)
+                    .frame(maxHeight: .infinity)
+                Group {
+                    if hub.source != nil {
+                        RecentListensPanel(onOpenTrack: onOpenTrack)
+                    } else {
+                        PendingListensPanel(onOpenTrack: onOpenTrack)
+                    }
                 }
-                IdleLastTrackHero(player: player, onResume: onResume,
-                                  onOpenPlayer: onOpenPlayer, onOpenAlbum: onOpenAlbum, surfaceVisible: surfaceVisible)
-                    .padding(20)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .settingsCardBackground(cornerRadius: 18)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // 跟右列同一个顶部间距,两张卡上沿对齐。
-            .padding(.top, 18)
-            // 右列连没连 Last.fm 二选一(与歌词窗口「播放记录」按钮同一套
-            // 逻辑):已连接=`RecentListensPanel`(最近听过);未连接=`PendingListensPanel`
-            // (本地静默记的、还没提交的收听)。跟原来"未连接时右列跟着整段消失"不同——
-            // 右列现在恒有内容,两列布局不再随连接状态整体切换结构。
-            Group {
-                if hub.source != nil {
-                    RecentListensPanel(onOpenTrack: onOpenTrack)
-                } else {
-                    PendingListensPanel(onOpenTrack: onOpenTrack)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // 右上角那颗音量/AirPlay 胶囊是**窗级 overlay**、浮在内容之上,现在有
-            // `!isIdle` 守卫了(停播页不会再冒出来,见 07-lyrics-window.md 那条
-            // 的坑)。这 18pt 顶部间距原本是留出来躲它的,但停播页跟播放态
-            // 用的是**同一个**右上角锚点区域,窗口顶边到内容之间那段留白本身作为视觉
-            // 呼吸感也说得通,不为了这一条不再成立就去掉。
-            .padding(.top, 18)
         }
-        .padding(EdgeInsets(top: 22, leading: 34, bottom: 26, trailing: 34))
+        .padding(EdgeInsets(top: 40, leading: 34, bottom: 26, trailing: 34))
         // 玻璃卡后面那层淡光,同设置页:柔光底上玻璃折射不到东西,没有它卡片边界看不出来。
         .background { LastfmGlassGlow() }
-        // 停播页可能一挂几小时,只靠 onAppear 一次会让「今天 N 首」越挂越旧(与原
-        // IdleLastfmSection 同一套节流):3 分钟轮一次档案数字;refreshDailyCounts
-        // **没有 TTL**(每次都真发请求 + 落盘),每 20 轮(约 1 小时)才带它一次 ——
-        // 走势条和日均都吃这份桶,但绝不能因为多了一个消费方就调快。
+        // 停播页可能一挂几小时:3 分钟轮一次档案数字;refreshDailyCounts 没有 TTL(每次都真发请求 + 落盘),
+        // 每 20 轮(约 1 小时)才带它一次。守卫放在循环里:页面开着期间连上 / 断开账号不用等视图重建。
         .task {
             var tick = 0
             while !Task.isCancelled {
-                // 守卫放在**循环里**而不是循环外:放外面的话,页面开着期间在设置里连上/断开
-                // 账号都要等视图重建才生效(连上→永远不开始轮询,断开→白轮但拉不到)。
-                // 服务侧那几个 refresh 自己也 guard credentials,所以断开后这里是空转。
                 if let stats = hub.source {
                     stats.refreshBaseline(force: false)
                     if tick % 20 == 0 { stats.refreshDailyCounts() }
                 }
+                IdleWeekArtistsModel.shared.refresh(hub.source)
                 tick += 1
                 try? await Task.sleep(nanoseconds: 180_000_000_000)
             }
@@ -107,24 +73,36 @@ struct IdleStandbyView: View {
     }
 }
 
+/// 调试预览(`debug/idle-preview`)盖在停播页上的东西:右列摆法(不写偏好)、「你的常听」当作没有数据。
+struct IdlePreviewOverride: Equatable {
+    var recentStyle: RecentListStyle?
+    var hidesWeekArtists = false
+}
+
+private struct IdlePreviewOverrideKey: EnvironmentKey {
+    static let defaultValue: IdlePreviewOverride? = nil
+}
+
+extension EnvironmentValues {
+    var idlePreviewOverride: IdlePreviewOverride? {
+        get { self[IdlePreviewOverrideKey.self] }
+        set { self[IdlePreviewOverrideKey.self] = newValue }
+    }
+}
+
 // MARK: - 背景
 
 /// 停播页背景(用户从七版简约方案里选的 V2「中心柔光」)。
 ///
-/// 三层:深底 + 一团锚在唱片后面的柔光 + 四周压暗。它是那七版里**唯一参与版面层级**的一版 ——
-/// 这一页有三块内容(数字 / 唱片 / 列表),谁是主角本来没有交代;柔光把重心定在唱片上、四角退开。
-/// 相对「拼贴专辑封面」那条路线,统一背景白拿三件:零网络(封面存的是远端 URL、靠不住)、
-/// 不必再做「量亮度反算黑罩」的闭环(随机封面抽到亮的会让文字读不了)、以及浅色外观下
-/// **不用切固定白字**(系统语义色继续可用,省掉一次全窗配色重构)。
+/// 三层:深底 + 一团锚在唱片后面的柔光 + 四周压暗。柔光把重心定在唱片上、四角退开。
+/// 统一背景零网络、文字可读性不随封面变,浅色外观下系统语义色照常可用。
 ///
-/// 深浅两套**显式钉死**,刻意不用 `Color.primary.opacity()` 那种「自动适配」的写法:
-/// 它在深色下会把压暗层变成**提亮**层、方向正好相反(深色下四角 0.232、中心 0.071,
-/// 角比中心亮三倍多,跟「四周压暗」的意图完全反了)。压暗层一律用黑色。
+/// 深浅两套显式钉死,别用 `Color.primary.opacity()` 那种自动适配的写法:它在深色下会把压暗层变成提亮层,
+/// 方向正好相反。压暗层一律用黑色。
 ///
-/// 半径按窗口尺寸取**比例**、不写死点值:原型是在 1470×858 上调的,而这扇窗最小能拖到 520 宽,
-/// 写死的 620/380/980 在窄窗上会糊成一片。系数就是原型那几个值除以 1470。
+/// 半径按窗口尺寸取比例、不写死点值:这扇窗最小能拖到 520 宽,写死的半径在窄窗上会糊成一片。系数是原型那几个值除以 1470。
 struct IdleStandbyBackground: View {
-    /// 宽窗时唱片在左栏下半、窄窗时它居中 —— 柔光要跟着它走,否则光和主体分家。
+    /// 宽窗时唱片在左列上方、窄窗时它居中 —— 柔光要跟着它走,否则光和主体分家。
     let wide: Bool
     @Environment(\.colorScheme) private var scheme
 
@@ -137,7 +115,7 @@ struct IdleStandbyBackground: View {
                       : Color(red: 0.867, green: 0.859, blue: 0.851))
                 RadialGradient(
                     colors: [Color.white.opacity(dark ? 0.075 : 0.85), .clear],
-                    center: wide ? UnitPoint(x: 0.26, y: 0.62) : UnitPoint(x: 0.5, y: 0.52),
+                    center: wide ? UnitPoint(x: 0.22, y: 0.30) : UnitPoint(x: 0.5, y: 0.52),
                     startRadius: unit * 0.014, endRadius: unit * 0.42)
                 RadialGradient(
                     colors: [.clear, Color.black.opacity(dark ? 0.30 : 0.06)],
@@ -147,54 +125,360 @@ struct IdleStandbyBackground: View {
     }
 }
 
-// MARK: - 左上:收听总览
+// MARK: - 左列
 
-/// 三个大数字 + 近 30 天走势条。
+/// 左列两张卡:上面唱片卡(上次那首 + 一句歌词 + 按钮排),下面统计卡(撑满余下高度)。
 ///
-/// 口径上有三处必须说清楚(否则同屏两个数字会当场打架):
-/// - **「今天」只有一个来源**:大数字和走势条最后那根柱子都取 `overview.today`(API 的
-///   @attr.total,TTL 110s)。天粒度桶那边也有「今天」,但它没有 TTL、可能滞后近一小时,
-///   两处各取一个就会自相矛盾。
-/// - **「近 7 天」是滚动 7 天**,不是自然周(`overview.week` 取的是 now − 7×86400)。原来
-///   界面上写的是「本周」,那句话本身在撒谎,这里改成「近 7 天」。
-/// - **环比与日均都只在桶里算**,跟上面那两个大数字不同源;而且桶没同步完时算出来是假的,
-///   所以 `dailyFullSyncing`(首次全量)期间这两行整体缺席、宁可不显示。
-/// - **读接口用不了时**(`localStats`,同设置页统计卡的判据):今天、近 7 天填本机上传数(`LastfmLocalRecentStore.counts`)、
-///   挂「本机」小标签;累计保持「—」;环比、日均和走势图不画(日桶停在被拒那天,画出来跟本机数对不上),图位留空占住。见 12 章决策 122。
-/// - **数据源没有按天计数时**(ListenBrainz,`hasDailyCounts` 为假):三个数照填,环比、日均和走势图同样不画、图位留空占住;
-///   两个账号都连着时右上角挂来源小图标。见 12 章决策 126。
+/// 窗口矮或窄时按一张阶梯逐级收,`ViewThatFits` 取第一档放得下的:先缩封面(236 → 96,封面上限按左列宽度给文字列留出 210pt),
+/// 再去掉那句歌词,再把走势图从 92pt 压到 72 / 64 / 52、去掉,最后去掉「你的常听」。文字列放不下按钮排时按钮排挪到整张卡底下。
+/// 唱片卡的取数状态(封面、候选乐句)放在这一层,换档不重选句子。见 07 章决策 232。
+private struct IdleLeftColumn: View {
+    let player: PlaybackPlayer
+    let onResume: () -> Void
+    let onOpenPlayer: () -> Void
+    let onOpenAlbum: (String, String, String) -> Void
+    let surfaceVisible: Bool
+
+    @ObservedObject private var hub = ListeningStatsHub.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var coverURL: URL?
+    /// 候选乐句。每条是 1~3 行原文:LRC 的行是打轴单位不是句子单位,一句话常被拆到两三行上。
+    @State private var quotes: [[String]] = []
+    @State private var quoteIndex = 0
+
+    private struct Fit: Hashable {
+        let cover: CGFloat
+        let quote: Bool
+        let chart: CGFloat?
+        let artists: Bool
+        let buttonsBelow: Bool
+    }
+
+    private static let covers: [CGFloat] = [236, 200, 180, 160, 140, 120, 96]
+    private static let cardPadding: CGFloat = 24
+    private static let coverGap: CGFloat = 24
+    /// 文字列至少这么宽;再窄时按钮排挪到卡底下的判据是 `buttonsWidth`。
+    private static let textMinWidth: CGFloat = 210
+    private static let buttonsWidth: CGFloat = 250
+
+    private var lastTitle: String { UserDefaults.standard.string(forKey: "np:lastTrackTitle") ?? "" }
+    private var lastArtist: String { UserDefaults.standard.string(forKey: "np:lastTrackArtist") ?? "" }
+    /// 旧安装第一次看到这一页时它可能是空的(要等下一次停播才写上):空就只显示歌手,不影响封面。
+    private var lastAlbum: String { UserDefaults.standard.string(forKey: "np:lastTrackAlbum") ?? "" }
+
+    private var canResume: Bool { IdlePlaybackActions.canResume(player) }
+    private var trackKey: String { lastArtist + "|" + lastTitle + "|" + lastAlbum }
+
+    var body: some View {
+        GeometryReader { geo in
+            ViewThatFits(in: .vertical) {
+                ForEach(Self.ladder(width: geo.size.width), id: \.self) { fit in
+                    column(fit)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+        }
+        .task(id: trackKey) { load() }
+        // 取数那一刻缓存还没解码完(App 刚启动)、或引擎还没写上封面时 coverURL 是空的:
+        // 缓存换了内容就再补一次封面。只补封面,不重选歌词句。
+        .onReceive(LocalPlaybackSource.shared.$enrichContentVersion.removeDuplicates()) { _ in
+            reloadCoverIfMissing()
+        }
+    }
+
+    private static func ladder(width: CGFloat) -> [Fit] {
+        let room = width - cardPadding * 2 - coverGap
+        let fitting = covers.filter { $0 <= room - textMinWidth }
+        let sizes = fitting.isEmpty ? [covers[covers.count - 1]] : fitting
+        let smallest = sizes[sizes.count - 1]
+        func fit(_ c: CGFloat, quote: Bool, chart: CGFloat?, artists: Bool) -> Fit {
+            Fit(cover: c, quote: quote, chart: chart, artists: artists, buttonsBelow: room - c < buttonsWidth)
+        }
+        var out = sizes.map { fit($0, quote: true, chart: 92, artists: true) }
+        for chart in [92, 72, 64, 52] as [CGFloat] {
+            out.append(fit(smallest, quote: false, chart: chart, artists: true))
+        }
+        out.append(fit(smallest, quote: false, chart: nil, artists: true))
+        out.append(fit(smallest, quote: false, chart: nil, artists: false))
+        return out
+    }
+
+    private func column(_ fit: Fit) -> some View {
+        let hasStats = hub.source != nil
+        return VStack(spacing: 20) {
+            lastTrackCard(fit)
+                .padding(Self.cardPadding)
+                .frame(maxWidth: .infinity, maxHeight: hasStats ? nil : .infinity, alignment: .leading)
+                .settingsCardBackground(cornerRadius: 18)
+            if hub.source != nil {
+                IdleOverviewCard(chartHeight: fit.chart, showsArtists: fit.artists)
+                    .padding(EdgeInsets(top: 18, leading: 22, bottom: 16, trailing: 22))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .settingsCardBackground(cornerRadius: 18)
+            }
+        }
+    }
+
+    // MARK: 唱片卡
+
+    @ViewBuilder private func lastTrackCard(_ fit: Fit) -> some View {
+        if lastTitle.isEmpty {
+            noTrackHero(compact: !fit.quote)
+                .frame(maxWidth: .infinity)
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: Self.coverGap) {
+                    cover
+                        .frame(width: fit.cover, height: fit.cover)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
+                    trackText(fit)
+                        .frame(maxWidth: .infinity, minHeight: fit.buttonsBelow ? nil : fit.cover, alignment: .topLeading)
+                }
+                if fit.buttonsBelow {
+                    buttonRow
+                }
+            }
+        }
+    }
+
+    private func trackText(_ fit: Fit) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // 带上是哪个播放器:没有「继续播放」的播放器,按钮里才写播放器名,有的话光看按钮看不出来。
+            Text(String(format: L10n.t("上次播放 · %@"), player.displayName))
+                .font(.system(size: 11))
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+            Text(lastTitle)
+                .font(.system(size: 30, weight: .bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .truncationMode(.tail)
+                .padding(.top, 6)
+            Text(lastAlbum.isEmpty ? lastArtist : "\(lastArtist) · \(lastAlbum)")
+                .font(.system(size: 14))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.top, 3)
+            if fit.quote, !quotes.isEmpty {
+                quoteBand
+                    .padding(.top, 18)
+            }
+            Spacer(minLength: 14)
+            if !fit.buttonsBelow {
+                buttonRow
+            }
+        }
+    }
+
+    /// 按钮排:放得下用大号,放不下换常规尺寸。按钮取舍同原欢迎态(07 章):能「继续播放」的给它、「前往专辑」次之;
+    /// 不能的「前往专辑」升格为主按钮、再给「打开 X」;最后一颗齿轮开设置。
+    private var buttonRow: some View {
+        ViewThatFits(in: .horizontal) {
+            buttons.controlSize(.large)
+            buttons.controlSize(.regular)
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 10) {
+            if canResume {
+                Button(action: onResume) {
+                    Label(L10n.t("继续播放"), systemImage: "play.fill")
+                }
+                .settingsProminentGlassButton(tint: .accentColor)
+            }
+            if canResume {
+                Button(L10n.t("前往专辑")) { onOpenAlbum(lastTitle, lastArtist, lastAlbum) }
+            } else {
+                Button(L10n.t("前往专辑")) { onOpenAlbum(lastTitle, lastArtist, lastAlbum) }
+                    .settingsProminentGlassButton(tint: .accentColor)
+                Button(String(format: L10n.t("打开 %@"), player.displayName), action: onOpenPlayer)
+            }
+            // 停播页藏掉了窗口平时那排圆钮(含齿轮),这里补一颗开设置,同窗口齿轮、菜单栏「设置…」一条路径,沿用上次停留的设置页。
+            // 只给图标:一排已有两三颗文字按钮。
+            Button {
+                AppActions.shared.openSettings?()
+            } label: {
+                Image(systemName: "gearshape")
+            }
+            .buttonBorderShape(.circle)
+            .help(L10n.t("设置…"))
+            .accessibilityLabel(L10n.t("设置…"))
+        }
+        // 玻璃胶囊,同设置页按钮;主按钮那颗自己换成强调色玻璃(离按钮近的样式胜出)。
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
+        .fixedSize()
+    }
+
+    @ViewBuilder private var cover: some View {
+        if let coverURL {
+            CachedImage(url: coverURL, variant: .original) { coverPlaceholder }
+        } else {
+            coverPlaceholder
+        }
+    }
+
+    /// 没有封面时:同尺寸色块 + 首字母,颜色按歌手名恒定(复用榜单的 stableColor)。
+    private var coverPlaceholder: some View {
+        ZStack {
+            LastfmStatsSection.stableColor(for: lastArtist.isEmpty ? lastTitle : lastArtist)
+                .opacity(0.65)
+            Text(String(lastTitle.prefix(1)))
+                .font(.system(size: 54, weight: .light))
+                .foregroundStyle(.white.opacity(0.85))
+        }
+    }
+
+    /// 一句歌词:衬线字,拉丁文字用斜体(中日韩字没有真斜体,系统会硬斜,不用)。歌名歌手上面已经写了,不再署名。
+    private var quoteBand: some View {
+        let text = quotes[quoteIndex % quotes.count].joined(separator: "\n")
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(text)
+                .font(Self.hasCJK(text) ? .system(size: 18, design: .serif) : .system(size: 19, design: .serif).italic())
+                .lineSpacing(4)
+                .lineLimit(4)
+                .foregroundStyle(.primary.opacity(0.82))
+                .fixedSize(horizontal: false, vertical: true)
+                .id(quoteIndex)
+                .transition(.opacity)
+            if quotes.count > 1 {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.28)) { quoteIndex += 1 }
+                } label: {
+                    Label(L10n.t("换一句"), systemImage: "shuffle")
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(.glassIcon())
+                .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private static func hasCJK(_ s: String) -> Bool {
+        s.unicodeScalars.contains { u in
+            u.properties.isIdeographic || (0x3040...0x30FF).contains(u.value) || (0xAC00...0xD7AF).contains(u.value)
+        }
+    }
+
+    // MARK: 全新用户
+
+    /// 连上次那首都没有(全新用户 / 清过 defaults):呼吸音符 + 一句提示 + 打开播放器。
+    /// `compact`:阶梯收掉歌词那几档以后光晕从 140 缩到 96,把位置让给走势图。
+    private func noTrackHero(compact: Bool) -> some View {
+        let halo: CGFloat = compact ? 96 : 140
+        return VStack(spacing: 0) {
+            // 呼吸交给 Core Animation(`LayerBreathing`,封了帧率),窗口看不见时停下(同 LyricsWindowView 欢迎态那一颗)。
+            LayerBreathing(animating: !reduceMotion && surfaceVisible) {
+                ZStack {
+                    Circle()
+                        .fill(RadialGradient(colors: [Color.accentColor.opacity(0.12), .clear],
+                                             center: .center, startRadius: 8, endRadius: halo / 2))
+                        .frame(width: halo, height: halo)
+                    Image(systemName: "music.note")
+                        .font(.system(size: compact ? 32 : 44, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: halo, height: halo)
+            Text(L10n.t("未在播放"))
+                .font(.system(size: 20, weight: .semibold))
+            // 不点名播放器(用户往往勾了好几家),同灵动岛那句;下面那颗键才指具体那家。
+            Text(L10n.t("在播放器中播放任意歌曲，歌词将自动显示"))
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+            Button(String(format: L10n.t("打开 %@"), player.displayName), action: onOpenPlayer)
+                .settingsProminentGlassButton(tint: .accentColor)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .padding(.top, 18)
+        }
+    }
+
+    // MARK: 取数
+
+    /// 还没有封面时按当前缓存再查一次。EnrichCacheReader 只许在主线程用,这里本来就在主线程。
+    private func reloadCoverIfMissing() {
+        guard coverURL == nil, !lastTitle.isEmpty,
+              let raw = EnrichCacheReader.coverURL(artist: lastArtist, title: lastTitle, album: lastAlbum)
+        else { return }
+        coverURL = EnrichCacheReader.nativeSizedCoverURL(raw)
+    }
+
+    /// 封面地址和歌词正文在主线程读(EnrichCacheReader 只许在主线程用:它的静态缓存没有锁),歌词解析与选句放后台。
+    private func load() {
+        let a = lastArtist, t = lastTitle, al = lastAlbum
+        guard !t.isEmpty else {
+            coverURL = nil
+            quotes = []
+            return
+        }
+        // 封面当场赋值:放进下面的后台任务里赋,会盖掉 reloadCoverIfMissing 在这期间补上的那张。
+        // nativeSizedCoverURL 去掉网易云那个 `?param=600y600`(只降不升)。
+        coverURL = EnrichCacheReader.coverURL(artist: a, title: t, album: al).map { EnrichCacheReader.nativeSizedCoverURL($0) }
+        let lyrics = EnrichCacheReader.lookup(artist: a, title: t, album: al)?.lyrics ?? ""
+        Task.detached(priority: .userInitiated) {
+            var picked: [[String]] = []
+            if !lyrics.isEmpty {
+                // 必须走 LRCParser:CRLF 歌词自己 split("\n") 切不开。排序、剥对唱标记、挡署名、把碎片并回整句都在
+                // LyricQuotePicker 里(selftest 钉住),这里只喂解析结果。
+                let parsed = LRCParser.parse(lyrics)
+                    .map { LyricQuotePicker.Line(timeMs: $0.timeMs, text: $0.text) }
+                picked = LyricQuotePicker.phrases(parsed, trackTitle: t, trackArtist: a)
+            }
+            await MainActor.run {
+                quotes = picked
+                quoteIndex = picked.isEmpty ? 0 : Int.random(in: 0 ..< picked.count)
+            }
+        }
+    }
+}
+
+// MARK: - 左下:统计卡
+
+/// 三个数(近 7 天、累计、今天)+ 近 30 天走势 +「你的常听 · 近 7 天」。
+///
+/// 口径:
+/// - 「今天」只有一个来源:数字和走势最后一个点都取 `overview.today`。天粒度桶那边也有今天,但可能滞后近一小时。
+/// - 「近 7 天」是含今天的 7 个自然日(`lastSevenDaysCount`),旁边的环比小标签和「你的常听」跟它同一个窗口。
+/// - 环比、累计日均、走势只在日桶里算;首次全量同步(`dailyFullSyncing`)期间桶是残缺的,这几样整体缺席。
+/// - 走势里的「30 天日均」虚线是图上这 30 天的平均(`IdleListeningStats.windowAverage`),跟累计标签里的日均(全部有记录的日子)不是一个数。
+/// - 读接口用不了时(`localStats`):今天、近 7 天填本机上传数、挂「本机」小标签,累计「—」;环比、日均、走势、「你的常听」都不画。见 12 章决策 122。
+/// - 数据源没有按天计数时(`hasDailyCounts` 为假):三个数照填,环比、日均、走势不画、图位留空占住。两个账号都连着时右上角挂来源小图标。见 12 章决策 126。
 private struct IdleOverviewCard: View {
+    /// 走势图高度;nil = 这一档不画走势(窗口太矮)。
+    let chartHeight: CGFloat?
+    let showsArtists: Bool
+
     @ObservedObject private var hub = ListeningStatsHub.shared
     @ObservedObject private var localRecent = LastfmLocalRecentStore.shared
+    @ObservedObject private var weekArtists = IdleWeekArtistsModel.shared
+    @Environment(\.idlePreviewOverride) private var previewOverride
+    @Environment(\.colorScheme) private var scheme
 
     private var stats: any ListeningStatsSource { hub.source ?? hub.lastfm }
 
     private static let sparkDays = 30
-    /// 走势图高度。同步中的占位骨架要跟它**严格一致**,分开写两个 52 迟早对不上、
-    /// 抖动就又回来了。
-    private static let sparkHeight: CGFloat = 52
+    /// 图顶留给最高点读数的高度。
+    private static let peakLabelRoom: CGFloat = 16
     /// 悬停在走势图第几天上(nil = 没悬停)。读数换到图下面那行说明里,不叠浮层。
     @State private var hoverIndex: Int?
-    // 悬停读数跟着游标走所需的三个量。 读数不能固定在左下角:鼠标在图右侧
-    // 时视线要横跨整条图去找那行小灰字,加上样式悬停前后完全一样,会让人以为移上去
-    // 没反应。hoverX 存的是**吸附后那一天的点位**(不是鼠标裸坐标),读数才会跟竖线对齐。
+    /// 吸附后那一天的点位(不是鼠标裸坐标),读数才会跟竖线对齐。
     @State private var hoverX: CGFloat?
     @State private var chartWidth: CGFloat = 0
     @State private var captionWidth: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack(alignment: .top, spacing: 34) {
-                if localStats {
-                    bigStat(count: localRecent.counts?.today, label: L10n.t("今天"))
-                    bigStat(count: localRecent.counts?.week, label: L10n.t("近 7 天"))
-                    bigStat(value: nil, label: L10n.t("累计"))
-                } else {
-                    bigStat(value: stats.overview?.today, label: L10n.t("今天"))
-                    bigStat(text: weekValue.map { Self.grouped($0) + (stats.lastSevenDaysIsLowerBound ? "+" : "") },
-                            label: Text(weekLabel).font(.system(size: 11)).foregroundStyle(.secondary))
-                    bigStat(value: stats.overview?.total, label: totalLabel)
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                numbers(spacing: 34, compactTotal: false)
+                numbers(spacing: 20, compactTotal: false)
+                numbers(spacing: 18, compactTotal: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .topTrailing) {
@@ -202,81 +486,57 @@ private struct IdleOverviewCard: View {
                     ListeningSourceBadge(service: stats.service)
                 }
             }
-            // 只有首次全量同步时才换成占位骨架(syncNote);日常增量同步不动日桶,走势图照常显示。
-            //
-            // 不能再包一层 `String(format: "正在同步历史（%@）", stats.dailySyncProgress)`:
-            // dailySyncProgress 自己已经是 LastfmStatsService 格式化好的完整句子
-            // "正在同步历史（N/M 页）"——两层格式化叠在一起会显示成"正在同步历史（正在
-            // 同步历史（N/M 页）」"。直接显示 dailySyncProgress 本身即可。
-            // 走势区。 这里的**三种状态高度必须一致**,否则窗口会在数据到位的那一刻
-            // 往下弹一格。这张卡本身只在有当前数据源(`hub.source`)时才渲染(见 body 里的
-            // 调用处),也就是说进到这里就意味着"迟早会有数据",所以没数据/还在同步都
-            // 该先把图的位置占住,而不是等数据到了再撑开。
-            if let note = syncNote {
-                // 这里必须**把走势图的位置预留出来**:同步中若只渲染一行
-                // 11pt 文字(≈13pt 高),数据一到就换成 52pt 图 + 13 spacing + 13 说明
-                // (≈78pt),整个窗口会当场往下弹一格。占位骨架跟数据态用同一套结构:
-                // sparkHeight 的图位 + 一行说明,数据到了在**原地**换上,高度不变。
-                //
-                // 空白之外补一条基线:跟图里那条(primary 0.10、1pt)同款,让这块在加载时
-                // 也读得出"这里将来是一张图",而不是一片莫名其妙的留白。
-                Color.clear
-                    .frame(height: Self.sparkHeight)
-                    .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(Color.primary.opacity(0.10))
-                            .frame(height: 1)
-                    }
-                Text(note)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    // 说明换行会让占位高度重新对不上,钉死单行。
-                    .lineLimit(1)
-            } else if !localStats, stats.hasDailyCounts, !series.isEmpty, series.contains(where: { $0 > 0 }) {
-                trendChart
-                // 悬停时这行整行换成那一天的读数(见 trendCaption)。三处让"有反应"看得见:
-                // ① 换强调色 + 加粗 —— 原来悬停前后字号/颜色/位置全不变,只有内容变,
-                //    等于没有任何响应信号;② 水平跟到游标正下方,视线不用横跨整条图;
-                //    ③ 位置变化不做动画(跟内容一样),跟手才不显得拖沓。
-                Text(trendCaption)
-                    .font(.system(size: 11, weight: hoverIndex == nil ? .regular : .semibold))
-                    .foregroundStyle(hoverIndex == nil
-                                     ? AnyShapeStyle(HierarchicalShapeStyle.tertiary)
-                                     : AnyShapeStyle(Color.accentColor))
-                    .fixedSize()
-                    .background(GeometryReader { g in
-                        Color.clear.preference(key: TrendCaptionWidthKey.self, value: g.size.width)
-                    })
-                    .onPreferenceChange(TrendCaptionWidthKey.self) { captionWidth = $0 }
-                    .offset(x: trendCaptionOffsetX)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .animation(nil, value: hoverIndex)
-            } else {
-                // 已连接、但桶还没回来(或这个账号确实还没有播放记录)。同样占住图位 ——
-                // 少了这一档,"刚进页面还没拉到数据"这条最常见的路径照样会抖:它既不在
-                // 同步中、也还没有 series。说明行用一个空格撑行高,空串的 Text 高度是 0。
-                Color.clear
-                    .frame(height: Self.sparkHeight)
-                    .overlay(alignment: .bottom) {
-                        Rectangle()
-                            .fill(Color.primary.opacity(0.10))
-                            .frame(height: 1)
-                    }
-                Text(" ")
-                    .font(.system(size: 11))
-                    .lineLimit(1)
+            if let chartHeight {
+                trendArea(height: chartHeight)
+            }
+            let top = artists
+            if showsArtists, !top.isEmpty {
+                IdleWeekArtistsRow(entries: top, avatar: { stats.artistAvatar($0) })
+                    .padding(.top, 4)
             }
         }
         // 本机数跟着停播页右列「播放记录」的 5 秒轮询刷新;这里只在切到本机数时先读一次。
         .task(id: localStats) {
             if localStats { localRecent.refresh() }
         }
+        // 「近 7 天」变了(新收听、历史汇总建好、换了数据源)就让「你的常听」跟着重算;模型自己按版本 / TTL 挡重复。
+        .task(id: WeekKey(service: stats.service, week: stats.lastSevenDaysCount)) {
+            weekArtists.refresh(hub.source)
+        }
         .contentShape(Rectangle())
         .contextMenu { if hub.bothConnected { ListeningSourceMenu() } }
     }
 
-    private func bigStat(value: Int?, label: String) -> some View {
-        bigStat(text: value.map { Self.grouped($0) }, label: Text(label).font(.system(size: 11)).foregroundStyle(.secondary))
+    private struct WeekKey: Equatable {
+        let service: ListeningService
+        let week: Int?
+    }
+
+    private var artists: [ListeningChartEntry] {
+        guard !localStats, previewOverride?.hidesWeekArtists != true else { return [] }
+        return weekArtists.top(for: stats)
+    }
+
+    // MARK: 三个数
+
+    private func numbers(spacing: CGFloat, compactTotal: Bool) -> some View {
+        HStack(alignment: .top, spacing: spacing) {
+            if localStats {
+                bigStat(count: localRecent.counts?.week, label: L10n.t("近 7 天"))
+                bigStat(value: nil, label: L10n.t("累计"))
+                bigStat(count: localRecent.counts?.today, label: L10n.t("今天"))
+            } else {
+                bigStat(text: weekValue.map { Self.grouped($0) + (stats.lastSevenDaysIsLowerBound ? "+" : "") }, label: weekLabel)
+                bigStat(value: stats.overview?.total, label: compactTotal ? L10n.t("累计") : totalLabel)
+                bigStat(value: stats.overview?.today, label: L10n.t("今天"), dim: true)
+            }
+        }
+        .fixedSize()
+    }
+
+    private func bigStat(value: Int?, label: String, dim: Bool = false) -> some View {
+        bigStat(text: value.map { Self.grouped($0) },
+                label: Text(label).font(.system(size: 11)).foregroundStyle(.secondary), dim: dim)
     }
 
     /// 本机数那一格:标签后挂「本机」小标签;本机记录到了上限、窗口里可能更多时写成「200+」。
@@ -285,13 +545,14 @@ private struct IdleOverviewCard: View {
                 label: LastfmLocalStatLabel(text: label, font: .system(size: 11), alignment: .leading))
     }
 
-    private func bigStat(text: String?, label: some View) -> some View {
+    private func bigStat(text: String?, label: some View, dim: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            // 大号独立数值用**比例字形**:等宽会把每个数字撑成 0 的宽度,`107` 这种在
-            // 30pt 上看起来松垮。等宽只留给需要纵向对齐的列(最近听过那边的次数/时间)。
+            // 大号独立数值用比例字形:等宽会把每个数字撑成 0 的宽度。
             Text(text ?? "—")
-                .font(.system(size: 30, weight: .semibold))
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(dim ? AnyShapeStyle(HierarchicalShapeStyle.secondary) : AnyShapeStyle(HierarchicalShapeStyle.primary))
             label
+                .lineLimit(1)
         }
     }
 
@@ -300,8 +561,7 @@ private struct IdleOverviewCard: View {
 
     // MARK: 数值
 
-    /// 近 30 天每天一根,正序。最后那根用 `overview.today` 盖掉桶里的值 —— 见类型注释里
-    /// 「今天只有一个来源」那条。
+    /// 近 30 天每天一个点,正序。最后那个用 `overview.today` 盖掉桶里的值(「今天只有一个来源」)。
     private var series: [Int] {
         var s = IdleListeningStats.series(
             dailyCounts: stats.dailyCounts, endingAt: Date(), days: Self.sparkDays,
@@ -310,26 +570,56 @@ private struct IdleOverviewCard: View {
         return s
     }
 
-    /// 「近 7 天」的数值 —— 跟紧挨着的那个环比百分比**同源**(见 lastSevenDays 的注释)。
-    /// 首次全量同步期间退回 API 值:那时候桶是残缺的,拿它算只会给出一个偏低的假数字,
-    /// 而这一档下面那个百分比本来也不显示(weekLabel 的 dailyFullSyncing 守卫),不存在
-    /// "数值和百分比不同源"的问题。
+    /// 「近 7 天」的数值,跟旁边的环比同源;首次全量同步期间退回 API 值,那时环比本来也不显示。
     private var weekValue: Int? { stats.lastSevenDaysCount }
 
-    private var weekLabel: String {
-        let base = L10n.t("近 7 天")
+    /// 环比(整数百分比);同步中、没有按天计数、恰好持平时 nil。
+    private var weekDeltaPercent: Int? {
         guard stats.hasDailyCounts, !stats.dailyFullSyncing,
               let d = IdleListeningStats.weekOverWeekDelta(
                 dailyCounts: stats.dailyCounts, today: Date(),
-                // 跟上面 series 里那句 `s[s.count-1] = today` 补的是同一格:桶同步到
-                // 昨天为止,今天这一格得靠 overview 的实时值,否则环比会把今天算成 0。
+                // 桶同步到昨天为止,今天这一格得靠 overview 的实时值,否则环比会把今天算成 0。
                 todayCount: stats.overview?.today,
                 dayKey: { LastfmStatsService.dayKey($0) })
-        else { return base }
+        else { return nil }
         let pct = Int((d * 100).rounded())
-        // 0% 时不写「较上周 +0%」,直接只留标题 —— 一个恒等式没有信息量。
-        guard pct != 0 else { return base }
-        return base + " · " + String(format: L10n.t("较上周 %@"), pct > 0 ? "+\(pct)%" : "\(pct)%")
+        return pct == 0 ? nil : pct
+    }
+
+    /// 「近 7 天 · 较上周 [↓ 23%]」:百分比做成方向色小标签(降橙、升绿),「较上周 %@」按 %@ 拆成前后两段夹住它。
+    private var weekLabel: some View {
+        HStack(spacing: 0) {
+            Text(L10n.t("近 7 天"))
+            if let pct = weekDeltaPercent {
+                let parts = L10n.t("较上周 %@").components(separatedBy: "%@")
+                Text(" · " + (parts.first ?? ""))
+                deltaPill(pct)
+                if parts.count > 1, !parts[1].isEmpty { Text(parts[1]) }
+            }
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+    }
+
+    private func deltaPill(_ pct: Int) -> some View {
+        let dark = scheme == .dark
+        let color = pct < 0
+            ? (dark ? Color(red: 1.0, green: 0.624, blue: 0.271) : Color(red: 0.851, green: 0.451, blue: 0.102))
+            : (dark ? Color(red: 0.353, green: 0.824, blue: 0.478) : Color(red: 0.184, green: 0.620, blue: 0.267))
+        return HStack(spacing: 2) {
+            Image(systemName: pct < 0 ? "arrow.down" : "arrow.up")
+                .font(.system(size: 9, weight: .bold))
+            Text("\(abs(pct))%")
+                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 1)
+        .background(Capsule().fill(color.opacity(dark ? 0.16 : 0.12)))
+        .fixedSize()
+        .layoutPriority(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(pct > 0 ? "+\(pct)%" : "\(pct)%")
     }
 
     private var totalLabel: String {
@@ -349,95 +639,117 @@ private struct IdleOverviewCard: View {
 
     // MARK: 走势
 
-    /// 近 30 天走势。
-    ///
-    /// **面积 + 折线**,不用柱状图:柱子在这个尺寸下必然难看——左栏约 660pt 宽、30 个点,
-    /// 每根摊到 22pt 却只有 40pt 高,
-    /// 宽高相当,读出来是一排色块而不是趋势。按「数据的职责挑图形」:这里的职责是
-    /// **时间上的走势**,单序列的默认形式就是面积图;柱子适合的是「比大小」。
-    ///
-    /// 同时修掉三处:
-    /// - 原来那条「日均线」注释写虚线、实际画成一条通宽实线,读起来像边框 —— **整条删掉**:
-    ///   52pt 高的带子上,一条没有标签的通宽细线只会被当成分隔线;而「日均」这个数本来就写在
-    ///   第三个大数字的说明里(「累计 · 日均 112 · 316 天」),不必在图上再画一遍;
-    /// - 0 的那天留了 2pt 地板,在左端变成几道莫名的小横杠 —— 面积图不需要地板,
-    ///   曲线回到基线本身就是「那天没听」;
-    /// - 最高那根染成饱和蓝块,又大又跳 —— 饱和色只该用在**小标记**上,所以改成只点亮
-    ///   「今天」那一个端点(它也才是这一栏真正要回答的「今天算多还是少」)。
-    private var trendChart: some View {
-        let s = series
-        let peak = max(1, s.max() ?? 1)
-        // 左右各留 7pt:「今天」那个端点(8pt 直径 + 2pt 描边)正好压在最右边一个点上,
-        // 不留边它会贴着边缘、描边糊成一团。
-        let inset: CGFloat = 7
-        // 绘制放在独立方法里而不是直接写在 GeometryReader 的闭包中:ViewBuilder 闭包
-        // 里不允许声明 func(算点位要一个),硬塞会报 "closure containing a declaration"。
-        return GeometryReader { geo in
-            plot(size: geo.size, series: s, peak: peak, inset: inset)
+    /// 走势区。三种状态(首次同步中、有数据、还没数据)高度一致:图位 + 一行说明,数据到了原地换上,窗口不往下弹。
+    @ViewBuilder private func trendArea(height: CGFloat) -> some View {
+        if let note = syncNote {
+            chartPlaceholder(height: height)
+            Text(note)
+                .font(.system(size: 11))
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+        } else if !localStats, stats.hasDailyCounts, !series.isEmpty, series.contains(where: { $0 > 0 }) {
+            trendChart(height: height)
+            // 悬停时整行换成那一天的读数:换强调色加粗、水平跟到游标正下方,位置变化不做动画。
+            Text(trendCaption)
+                .font(.system(size: 11, weight: hoverIndex == nil ? .regular : .semibold))
+                .foregroundStyle(hoverIndex == nil
+                                 ? AnyShapeStyle(HierarchicalShapeStyle.tertiary)
+                                 : AnyShapeStyle(Color.accentColor))
+                .fixedSize()
+                .background(GeometryReader { g in
+                    Color.clear.preference(key: TrendCaptionWidthKey.self, value: g.size.width)
+                })
+                .onPreferenceChange(TrendCaptionWidthKey.self) { captionWidth = $0 }
+                .offset(x: trendCaptionOffsetX)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(nil, value: hoverIndex)
+        } else {
+            // 已连接、但桶还没回来(或确实还没有记录):同样占住图位;说明行用一个空格撑行高。
+            chartPlaceholder(height: height)
+            Text(" ")
+                .font(.system(size: 11))
+                .lineLimit(1)
         }
-        .frame(height: Self.sparkHeight)
     }
 
-    private func plot(size: CGSize, series s: [Int], peak: Int,
-                      inset: CGFloat) -> some View {
+    /// 占位:图位 + 一条跟图里同款的基线,读得出「这里将来是一张图」。
+    private func chartPlaceholder(height: CGFloat) -> some View {
+        Color.clear
+            .frame(height: height + Self.peakLabelRoom)
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.10))
+                    .frame(height: 1)
+            }
+    }
+
+    /// 近 30 天走势:平滑面积 + 折线(单调三次插值,曲线不冲出数据的上下界),标出最高点和读数,
+    /// 一条「30 天日均」虚线,「今天」端点用强调色小圆点。
+    private func trendChart(height: CGFloat) -> some View {
+        let s = series
+        let peak = max(1, s.max() ?? 1)
+        return GeometryReader { geo in
+            plot(size: geo.size, series: s, peak: peak)
+        }
+        .frame(height: height + Self.peakLabelRoom)
+    }
+
+    private func plot(size: CGSize, series s: [Int], peak: Int) -> some View {
+        let inset: CGFloat = 7
         let w = size.width
         let h = size.height
+        let top = Self.peakLabelRoom
         let n = max(1, s.count - 1)
         let usable = max(1, w - inset * 2)
-        func pt(_ i: Int) -> CGPoint {
-            CGPoint(x: inset + usable * CGFloat(i) / CGFloat(n),
-                    y: h - (h - 3) * CGFloat(s[i]) / CGFloat(peak))
-        }
-        return ZStack {
-            // 基线:实心细线、只比底色重一档,最收敛的一层
+        let y = { (v: Double) in h - (h - top - 3) * CGFloat(v) / CGFloat(peak) }
+        let points = s.indices.map { CGPoint(x: inset + usable * CGFloat($0) / CGFloat(n), y: y(Double(s[$0]))) }
+        let peakIndex = s.firstIndex(of: peak)
+        let average = IdleListeningStats.windowAverage(s)
+        let ring = Color(nsColor: .windowBackgroundColor)
+        return ZStack(alignment: .topLeading) {
             Path {
                 $0.move(to: CGPoint(x: 0, y: h))
                 $0.addLine(to: CGPoint(x: w, y: h))
             }
             .stroke(Color.primary.opacity(0.10), lineWidth: 1)
-            // 面积:同一个色相的**淡淡一层**,不是饱和块
-            Path { p in
-                guard !s.isEmpty else { return }
-                p.move(to: CGPoint(x: inset, y: h))
-                for i in s.indices { p.addLine(to: pt(i)) }
-                p.addLine(to: CGPoint(x: inset + usable, y: h))
-                p.closeSubpath()
-            }
-            .fill(LinearGradient(
-                colors: [Color.accentColor.opacity(0.38), Color.accentColor.opacity(0.03)],
-                startPoint: .top, endPoint: .bottom))
-            // 折线:2pt、圆头圆角
-            Path { p in
-                guard !s.isEmpty else { return }
-                p.move(to: pt(0))
-                for i in s.indices.dropFirst() { p.addLine(to: pt(i)) }
-            }
-            .stroke(Color.accentColor.opacity(0.9),
-                    style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            // 悬停那一天:竖线 + 点(不弹浮层,读数直接换到下面那行说明里 ——
-            // 40pt 高的带子上再叠一个气泡必然要处理裁切和碰撞,不值得)
-            if let hi = hoverIndex, s.indices.contains(hi) {
+            Self.smoothPath(points, closingAt: h)
+                .fill(LinearGradient(
+                    colors: [Color.accentColor.opacity(0.30), Color.accentColor.opacity(0.03)],
+                    startPoint: .top, endPoint: .bottom))
+            Self.smoothPath(points, closingAt: nil)
+                .stroke(Color.accentColor.opacity(0.9),
+                        style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            if let average {
+                let ay = y(Double(average))
                 Path {
-                    $0.move(to: CGPoint(x: pt(hi).x, y: 0))
-                    $0.addLine(to: CGPoint(x: pt(hi).x, y: h))
+                    $0.move(to: CGPoint(x: inset, y: ay))
+                    $0.addLine(to: CGPoint(x: w - inset, y: ay))
+                }
+                .stroke(Color.primary.opacity(0.32), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
+                Text(String(format: L10n.t("30 天日均 %@"), Self.grouped(average)))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize()
+                    .offset(x: inset + 2, y: min(ay + 3, h - 14))
+            }
+            if let hi = hoverIndex, points.indices.contains(hi) {
+                Path {
+                    $0.move(to: CGPoint(x: points[hi].x, y: top))
+                    $0.addLine(to: CGPoint(x: points[hi].x, y: h))
                 }
                 .stroke(Color.primary.opacity(0.35), lineWidth: 1)
-                Circle()
-                    .fill(Color.accentColor)
-                    .frame(width: 8, height: 8)
-                    // 描边同「今天」那个端点:压在折线上也分得清点和线。
-                    .overlay(Circle().strokeBorder(Color(nsColor: .windowBackgroundColor),
-                                                   lineWidth: 2))
-                    .position(pt(hi))
+                dot(at: points[hi], ring: ring)
             }
-            // 「今天」那个端点:小标记才配得上饱和色。2pt 同底色描边,压在折线上也看得清
-            if let last = s.indices.last {
-                Circle()
-                    .fill(Color.accentColor)
-                    .frame(width: 8, height: 8)
-                    .overlay(Circle().strokeBorder(Color(nsColor: .windowBackgroundColor),
-                                                   lineWidth: 2))
-                    .position(pt(last))
+            if let pi = peakIndex, points.indices.contains(pi), hoverIndex == nil {
+                dot(at: points[pi], ring: ring, size: 7)
+                Text(Self.grouped(peak))
+                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .position(x: min(max(points[pi].x, 12), w - 12), y: points[pi].y - 10)
+            }
+            if let last = points.last {
+                dot(at: last, ring: ring)
             }
         }
         .contentShape(Rectangle())
@@ -447,7 +759,6 @@ private struct IdleOverviewCard: View {
                 let raw = (p.x - inset) / usable * CGFloat(n)
                 let idx = min(max(0, Int(raw.rounded())), max(0, s.count - 1))
                 hoverIndex = idx
-                // 用吸附后的点位而不是 p.x:读数要对齐竖线,不是对齐鼠标。
                 hoverX = inset + usable * CGFloat(idx) / CGFloat(n)
                 chartWidth = w
             case .ended:
@@ -457,8 +768,60 @@ private struct IdleOverviewCard: View {
         }
     }
 
-    /// 图下面那行说明。平时报口径与峰值(**带日期** —— 「最高 241」不如「最高 241 · 8月16日」
-    /// 有用);悬停时整行换成那一天的读数,这样不必在图上叠气泡。
+    /// 图上的小圆点,同底色描边:压在折线上也分得清点和线。
+    private func dot(at p: CGPoint, ring: Color, size: CGFloat = 8) -> some View {
+        Circle()
+            .fill(Color.accentColor)
+            .frame(width: size, height: size)
+            .overlay(Circle().strokeBorder(ring, lineWidth: 2))
+            .position(p)
+    }
+
+    /// 单调三次插值(Fritsch–Carlson)画平滑曲线:相邻两点之间不越过两端的值,0 那天不会被画到基线以下。
+    /// `closingAt` 给出时连到那条基线、闭合成面积。
+    static func smoothPath(_ pts: [CGPoint], closingAt baseline: CGFloat?) -> Path {
+        var path = Path()
+        guard let first = pts.first else { return path }
+        if let baseline {
+            path.move(to: CGPoint(x: first.x, y: baseline))
+            path.addLine(to: first)
+        } else {
+            path.move(to: first)
+        }
+        let count = pts.count
+        if count > 1 {
+            var slopes = [CGFloat](repeating: 0, count: count - 1)
+            for i in 0..<(count - 1) {
+                let dx = pts[i + 1].x - pts[i].x
+                slopes[i] = dx == 0 ? 0 : (pts[i + 1].y - pts[i].y) / dx
+            }
+            var tangents = [CGFloat](repeating: 0, count: count)
+            tangents[0] = slopes[0]
+            tangents[count - 1] = slopes[count - 2]
+            if count > 2 {
+                for i in 1..<(count - 1) {
+                    tangents[i] = slopes[i - 1] * slopes[i] <= 0 ? 0 : (slopes[i - 1] + slopes[i]) / 2
+                }
+            }
+            for i in 0..<(count - 1) where slopes[i] == 0 {
+                tangents[i] = 0
+                tangents[i + 1] = 0
+            }
+            for i in 0..<(count - 1) {
+                let dx = (pts[i + 1].x - pts[i].x) / 3
+                path.addCurve(to: pts[i + 1],
+                              control1: CGPoint(x: pts[i].x + dx, y: pts[i].y + tangents[i] * dx),
+                              control2: CGPoint(x: pts[i + 1].x - dx, y: pts[i + 1].y - tangents[i + 1] * dx))
+            }
+        }
+        if let baseline, let last = pts.last {
+            path.addLine(to: CGPoint(x: last.x, y: baseline))
+            path.closeSubpath()
+        }
+        return path
+    }
+
+    /// 图下面那行说明。平时报口径与峰值(带日期);悬停时整行换成那一天的读数。
     private var trendCaption: String {
         let s = series
         let dates = IdleListeningStats.days(endingAt: Date(), days: Self.sparkDays)
@@ -474,30 +837,24 @@ private struct IdleOverviewCard: View {
                       Self.dayFormatter.string(from: dates[idx]))
     }
 
-    /// 首次全量同步中要显示的那行说明(nil = 不需要占位)。有页数(bootstrapState)时报页数,
-    /// 第一页还没回来时只说「正在同步历史」。日常增量同步不走这里:日桶那时完整,图照常画。
-    /// 合成一个属性是为了让上面那段能用 `if let` 一次判完,占位骨架只写一份。
+    /// 首次全量同步中要显示的那行说明(nil = 不需要占位)。dailySyncProgress 自己已经是格式化好的完整句子,别再包一层 format。
     private var syncNote: String? {
         if let pages = stats.historyBootstrapPages {
             return String(format: L10n.t("首次同步历史中（%1$@/%2$@ 页）"), "\(pages.page)", "\(pages.total)")
         }
         if stats.dailyFullSyncing {
-            // dailySyncProgress 自己已经是格式化好的完整句子("正在同步历史（N/M 页）"),
-            // 再包一层 format 会显示成"正在同步历史（正在同步历史（N/M 页））"(修过)。
             return stats.dailySyncProgress ?? L10n.t("正在同步历史")
         }
         return nil
     }
 
-    /// 读数跟随游标的水平偏移:让文字**中心**对准那一天的点,再钳进图宽,免得贴边时
-    /// 半截跑到图外面去。没在悬停(或还没测到宽度)时回到最左,跟原来的版式一致。
+    /// 读数跟随游标的水平偏移:文字中心对准那一天的点,再钳进图宽。
     private var trendCaptionOffsetX: CGFloat {
         guard let hx = hoverX, chartWidth > 0, captionWidth > 0 else { return 0 }
         return min(max(0, hx - captionWidth / 2), max(0, chartWidth - captionWidth))
     }
 
-    /// 跟 App 界面语言走(`L10n.locale`),不跟系统:界面是英文、系统是中文时原来会写出「9月16日」。
-    /// 按语言缓存,运行中切了界面语言也会换。
+    /// 跟 App 界面语言走(`L10n.locale`),不跟系统;按语言缓存,运行中切了界面语言也会换。
     private static var dayFormatterCache: (id: String, formatter: DateFormatter)?
     private static var dayFormatter: DateFormatter {
         let locale = L10n.locale
@@ -510,269 +867,58 @@ private struct IdleOverviewCard: View {
     }
 }
 
-
-// MARK: - 左下:上次那首 + 一句歌词
-
-/// 唱片 hero:上一首歌的**真封面**(本机 enrich 缓存直出,零网络) + 曲名歌手 + 按钮排,
-/// 下面挂一句从这首歌歌词里挑出来的话。
-///
-/// 三级空态:
-/// 1. 有上次那首、缓存里有封面 → 唱片;
-/// 2. 有上次那首、没有封面 → 同尺寸的色块 + 大号首字母(封面存的是**远端** URL,
-///    断网/冷启动拿不到图是常态而不是意外,所以这一级是常客);
-/// 3. 连 UserDefaults 都没有(全新用户/清过 defaults)→ 退回呼吸音符 + 原来那句提示。
-private struct IdleLastTrackHero: View {
-    let player: PlaybackPlayer
-    let onResume: () -> Void
-    let onOpenPlayer: () -> Void
-    let onOpenAlbum: (String, String, String) -> Void
-    let surfaceVisible: Bool
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var coverURL: URL?
-    /// 候选乐句。每条是 1~3 行原文 —— **不是单行**:LRC 的行是打轴单位不是句子单位,
-    /// 一句话常被拆到两三行上,只摆一行就是半句。
-    @State private var quotes: [[String]] = []
-    @State private var quoteIndex = 0
-
-    private var lastTitle: String { UserDefaults.standard.string(forKey: "np:lastTrackTitle") ?? "" }
-    private var lastArtist: String { UserDefaults.standard.string(forKey: "np:lastTrackArtist") ?? "" }
-    /// 新加的键。此前只存了曲名/歌手/播放器三个,所以**旧安装第一次看到这一页时
-    /// 它是空的**(要等下一次停播才写上)——空就只显示歌手,不显示「· 专辑」,不影响封面
-    /// (coverURL 第三级本来就忽略专辑)。
-    private var lastAlbum: String { UserDefaults.standard.string(forKey: "np:lastTrackAlbum") ?? "" }
-
-    private var canResume: Bool { IdlePlaybackActions.canResume(player) }
-    private var trackKey: String { lastArtist + "|" + lastTitle + "|" + lastAlbum }
+/// 「你的常听 · 近 7 天」:几位歌手等分一排,各带头像、名字、次数。头像同歌手榜(数据源的 `artistAvatar`),
+/// 没有时画首字母圆、颜色按名字恒定。悬停看合并进来的各种写法。
+private struct IdleWeekArtistsRow: View {
+    let entries: [ListeningChartEntry]
+    let avatar: (ListeningChartEntry) -> URL?
 
     var body: some View {
-        VStack(spacing: 0) {
-            if lastTitle.isEmpty {
-                noTrackHero
-            } else {
-                trackHero
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: trackKey) { load() }
-        // 取数那一刻缓存还没解码完(App 刚启动)、或引擎还没写上封面时 coverURL 是空的:
-        // 缓存换了内容就再补一次封面。只补封面,不重选歌词句。
-        .onReceive(LocalPlaybackSource.shared.$enrichContentVersion.removeDuplicates()) { _ in
-            reloadCoverIfMissing()
-        }
-    }
-
-    // MARK: 有上次那首
-
-    /// 卡片高度不够时先缩封面、再去掉那句歌词:窗口最矮 480pt,全尺寸那版会溢出卡片。
-    private var trackHero: some View {
-        ViewThatFits(in: .vertical) {
-            trackHeroContent(coverSize: 216, showsQuote: true)
-            trackHeroContent(coverSize: 168, showsQuote: true)
-            trackHeroContent(coverSize: 168, showsQuote: false)
-            trackHeroContent(coverSize: 120, showsQuote: false)
-        }
-    }
-
-    private func trackHeroContent(coverSize: CGFloat, showsQuote: Bool) -> some View {
-        VStack(spacing: 0) {
-            cover
-                .frame(width: coverSize, height: coverSize)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .shadow(color: .black.opacity(0.4), radius: 24, y: 12)
-            // 带上是哪个播放器:没有「继续播放」的播放器,按钮里才写播放器名,有的话光看按钮看不出来。
-            Text(String(format: L10n.t("上次播放 · %@"), player.displayName))
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
-                .padding(.top, 18)
-            Text(lastTitle)
-                .font(.system(size: 20, weight: .semibold))
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .padding(.top, 2)
-            Text(lastAlbum.isEmpty ? lastArtist : "\(lastArtist) · \(lastAlbum)")
-                .font(.system(size: 13))
+        VStack(alignment: .leading, spacing: 10) {
+            Divider()
+                .opacity(0.6)
+            Text(L10n.t("你的常听") + " · " + L10n.t("近 7 天"))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-                .truncationMode(.tail)
-            HStack(spacing: 10) {
-                if canResume {
-                    Button(action: onResume) {
-                        Label(L10n.t("继续播放"), systemImage: "play.fill")
-                    }
-                    .settingsProminentGlassButton(tint: .accentColor)
-                }
-                // 没有「继续播放」可给的播放器(QQ/网易云/酷狗没有 AppleScript),
-                // 「前往专辑」升格为主按钮 —— 与原欢迎态里「打开 X」的同一条规则。
-                if canResume {
-                    Button(L10n.t("前往专辑")) { onOpenAlbum(lastTitle, lastArtist, lastAlbum) }
-                } else {
-                    Button(L10n.t("前往专辑")) { onOpenAlbum(lastTitle, lastArtist, lastAlbum) }
-                        .settingsProminentGlassButton(tint: .accentColor)
-                    Button(String(format: L10n.t("打开 %@"), player.displayName), action: onOpenPlayer)
-                }
-                // 「设置」("在红框这里加一个按钮打开设置")。停播页把这扇
-                // 窗口平时常驻的那排圆钮(星形 / 「…」 / 齿轮,见 LyricsWindowView)整个藏掉了,
-                // 于是**恰恰是最容易停在这一页的时候**(没在放歌)反而够不着设置,只能去菜单栏
-                // 图标右键。放这一排的最后一个:前面两颗是"对这首歌做什么",它是"对 App 做什么"。
-                //
-                // 只给图标不给文字:这一排已经有两颗文字按钮(没有「继续播放」的播放器还会有
-                // 第三颗「打开 X」),再加一句「设置…」会把整排推得比封面还宽。
-                //
-                // 动作与文案跟窗口那颗齿轮、菜单栏右键「设置…」同一条路径、同一个本地化键:
-                // `AppActions.shared.openSettings?()` 自带 `NSApp.activate`(`.accessory` 策略下
-                // 没有 Dock 图标,缺这一步点了没反应);不经 `requestSettings` 指定分类 ——
-                // 从这里打开沿用上次停留的设置页。
-                Button {
-                    AppActions.shared.openSettings?()
-                } label: {
-                    Image(systemName: "gearshape")
-                }
-                .buttonBorderShape(.circle)
-                .help(L10n.t("设置…"))
-                .accessibilityLabel(L10n.t("设置…"))
-            }
-            // 玻璃胶囊,同设置页按钮;主按钮那颗自己换成强调色玻璃(离按钮近的样式胜出)。
-            .settingsGlassButtons()
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .padding(.top, 18)
-            if showsQuote, !quotes.isEmpty {
-                quoteBand
-                    .padding(.top, 30)
-            }
-        }
-        .frame(maxWidth: 520)
-    }
-
-    @ViewBuilder private var cover: some View {
-        if let coverURL {
-            CachedImage(url: coverURL, variant: .original) { coverPlaceholder }
-        } else {
-            coverPlaceholder
-        }
-    }
-
-    /// 第二级空态:同尺寸色块 + 首字母。颜色按歌手名恒定(同一个人永远同一色),
-    /// 复用榜单那边的 stableColor,不另起一套调色。
-    private var coverPlaceholder: some View {
-        ZStack {
-            LastfmStatsSection.stableColor(for: lastArtist.isEmpty ? lastTitle : lastArtist)
-                .opacity(0.65)
-            Text(String(lastTitle.prefix(1)))
-                .font(.system(size: 62, weight: .light))
-                .foregroundStyle(.white.opacity(0.85))
-        }
-    }
-
-    /// 一句歌词。不做卡片、不加边框 —— 它是氛围不是控件。
-    private var quoteBand: some View {
-        VStack(spacing: 7) {
-            // 保留乐句自己的换行、不拼成一行 —— 看起来就是歌词本来的样子
-            Text(quotes[quoteIndex % quotes.count].joined(separator: "\n"))
-                .font(.system(size: 17))
-                .lineSpacing(6)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.primary.opacity(0.82))
-                .id(quoteIndex)
-                .transition(.opacity)
-            HStack(spacing: 10) {
-                // 书名号是中文标点,走文案(英文界面用引号)。
-                Text(String(format: L10n.t("—《%1$@》%2$@"), lastTitle, lastArtist))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                if quotes.count > 1 {
-                    Button(L10n.t("换一句")) {
-                        withAnimation(.easeInOut(duration: 0.28)) { quoteIndex += 1 }
-                    }
-                    .buttonStyle(.glassIcon())
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: 12) {
+                ForEach(entries, id: \.name) { entry in
+                    cell(entry)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
-        .frame(maxWidth: 440)
     }
 
-    // MARK: 全新用户
-
-    private var noTrackHero: some View {
-        VStack(spacing: 0) {
-            // 呼吸交给 Core Animation(`LayerBreathing`,封了帧率),窗口看不见时停下(同 LyricsWindowView 欢迎态那一颗)。
-            LayerBreathing(animating: !reduceMotion && surfaceVisible) {
+    private func cell(_ entry: ListeningChartEntry) -> some View {
+        HStack(spacing: 9) {
+            CachedImage(url: avatar(entry)) {
                 ZStack {
-                    Circle()
-                        .fill(RadialGradient(colors: [Color.accentColor.opacity(0.12), .clear],
-                                             center: .center, startRadius: 8, endRadius: 90))
-                        .frame(width: 180, height: 180)
-                    Image(systemName: "music.note")
-                        .font(.system(size: 54, weight: .medium))
-                        .foregroundStyle(.secondary)
+                    LastfmStatsSection.stableColor(for: entry.name).opacity(0.65)
+                    Text(String(entry.name.prefix(1)))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.9))
                 }
             }
-            .frame(width: 180, height: 180)
-            Text(L10n.t("未在播放"))
-                .font(.system(size: 20, weight: .semibold))
-                .padding(.top, 4)
-            // 不点名播放器(用户往往勾了好几家),同灵动岛那句;下面那颗键才指具体那家。
-            Text(L10n.t("在播放器中播放任意歌曲，歌词将自动显示"))
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .padding(.top, 6)
-            Button(String(format: L10n.t("打开 %@"), player.displayName), action: onOpenPlayer)
-                .settingsProminentGlassButton(tint: .accentColor)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .padding(.top, 20)
-        }
-    }
-
-    // MARK: 取数
-
-    /// 还没有封面时按当前缓存再查一次。EnrichCacheReader 只许在主线程用,这里本来就在主线程。
-    private func reloadCoverIfMissing() {
-        guard coverURL == nil, !lastTitle.isEmpty,
-              let raw = EnrichCacheReader.coverURL(artist: lastArtist, title: lastTitle, album: lastAlbum)
-        else { return }
-        coverURL = EnrichCacheReader.nativeSizedCoverURL(raw)
-    }
-
-    /// 封面地址和歌词正文在主线程读(EnrichCacheReader 只许在主线程用:它的静态缓存没有锁,
-    /// 后台线程调它就是跟轮询并发改同一批字典;缓存已加载时这两次读取是 µs 级),歌词解析与选句放后台。
-    private func load() {
-        let a = lastArtist, t = lastTitle, al = lastAlbum
-        guard !t.isEmpty else {
-            coverURL = nil
-            quotes = []
-            return
-        }
-        // 封面当场赋值(地址换算是纯字符串处理):放进下面的后台任务里赋,会盖掉 reloadCoverIfMissing 在这期间补上的那张。
-        // nativeSizedCoverURL 去掉网易云那个 `?param=600y600`(只降不升,对 216pt = 432px 的大图是白扔分辨率)。
-        coverURL = EnrichCacheReader.coverURL(artist: a, title: t, album: al).map { EnrichCacheReader.nativeSizedCoverURL($0) }
-        let lyrics = EnrichCacheReader.lookup(artist: a, title: t, album: al)?.lyrics ?? ""
-        Task.detached(priority: .userInitiated) {
-            var picked: [[String]] = []
-            if !lyrics.isEmpty {
-                // 必须走 LRCParser:酷狗那批 CRLF 歌词自己 split("\n") 切不开,会把整首歌
-                // 当成一行(「整个桌面都是歌词」那个 bug 的同一个坑)。
-                //
-                // 排序 / 剥对唱标记 / 挡署名 / **把被拆成多行的碎片并回整句** / 收尾复验,
-                // 整条链都在 LyricQuotePicker 里(纯函数,被 selftest 钉住),这里只喂解析结果。
-                let parsed = LRCParser.parse(lyrics)
-                    .map { LyricQuotePicker.Line(timeMs: $0.timeMs, text: $0.text) }
-                picked = LyricQuotePicker.phrases(parsed, trackTitle: t, trackArtist: a)
-            }
-            await MainActor.run {
-                quotes = picked
-                quoteIndex = picked.isEmpty ? 0 : Int.random(in: 0 ..< picked.count)
+            .frame(width: 34, height: 34)
+            .clipShape(Circle())
+            VStack(alignment: .leading, spacing: 1) {
+                Text(entry.name)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text(String(format: L10n.t("%@ 次"), "\(entry.playcount)"))
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
+        .help((entry.artistNames ?? [entry.name]).joined(separator: " / "))
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// 待机屏趋势图那行读数的宽度上报。读数要水平跟到游标下方并钳进图宽,
-/// 必须知道它自己多宽 —— 拿固定值估会在中英文/位数变化时钳错边。
+/// 走势图那行读数的宽度上报:读数要水平跟到游标下方并钳进图宽,得知道它自己多宽。
 private struct TrendCaptionWidthKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {

@@ -683,6 +683,8 @@ enum DebugDeepLinks {
             logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public) quiet \(quiet, privacy: .public)")
         case let .lyricsMiniPanel(on):
             LyricsMiniPanelDebug.set(on)
+        case let .idlePreview(preview):
+            IdlePreviewDebug.set(preview)
         case let .menuBarOccupancy(on):
             MenuBarOccupancy.shared.setDebugActive(on)
             logger.notice("debug menubar occupancy \(on, privacy: .public)")
@@ -1386,6 +1388,9 @@ enum DebugDeepLinks {
                 as [String: Any],
             "lyricsWindowChrome": LyricsWindowRemote.shared.chromeDebugState,
             "lyricsMiniPanel": LyricsMiniPanelDebug.state,
+            "idlePreview": IdlePreviewDebug.state,
+            // 停播页「你的常听」此刻能画的几位(当前数据源),没有时空数组。
+            "idleWeekArtists": IdleWeekArtistsModel.shared.debugState(ListeningStatsHub.shared.source),
             // 屏上那扇歌词窗口里的图层歌词列表:行数,定格重套了几行(最近一次、累计)。
             "lyricsLayerLists": (visibleLyricsWindow.map(layerLists(in:)) ?? []).map {
                 ["rows": $0.rowCount, "lastRestRepaints": $0.lastRestRepaints, "totalRestRepaints": $0.totalRestRepaints]
@@ -1879,6 +1884,7 @@ enum DebugDeepLinks {
     private static func restore() {
         endSimulation()
         LyricsMiniPanelDebug.set(false)
+        IdlePreviewDebug.set(nil)
         SparkleUpdaterManager.shared.debugUpdateSource(.fail([]))
         SparkleUpdaterManager.shared.debugUpdateSource(.failDownload([]))
         SparkleUpdaterManager.shared.debugUpdateSource(.stall([]))

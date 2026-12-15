@@ -335,7 +335,7 @@ func runListenBrainzStatsTests() {
                     && sourceHas(pane, "if hub.source != nil { RecentListensPanel("), true,
                     "数据源接线: 歌词窗口「播放记录」按当前数据源挂面板")
         let idle = code("lyrimuse/UI/IdleStandbyView.swift")
-        expectEqual(sourceHas(idle, "if hub.source != nil { IdleOverviewCard()")
+        expectEqual(sourceHas(idle, "if hub.source != nil { IdleOverviewCard(")
                     && sourceHas(idle, "} else if !localStats, stats.hasDailyCounts, !series.isEmpty")
                     && sourceHas(idle, "guard stats.hasDailyCounts, !stats.dailyFullSyncing,"), true,
                     "数据源接线: 停播页总览按当前数据源画,没有按天计数时不画走势图、环比、日均")

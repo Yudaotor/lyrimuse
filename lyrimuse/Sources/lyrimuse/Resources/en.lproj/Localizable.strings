@@ -76,6 +76,8 @@
 "%@ 已下载，点按安装" = "%@ downloaded, click to install";
 "%@ 已匹配到该曲目，无歌词文本" = "%@ matched this track; no lyrics text";
 "%@ 已送达" = "Delivered %@";
+"%@ 张专辑" = "%@ albums";
+"%@ 张专辑#one" = "%@ album";
 "%@ 报告的播放进度只精确到秒。授权后，Lyrimuse 将读取其界面上的进度条校准位置、读取播放列表以预先解析即将播放的歌曲，操作其菜单以控制循环，并读取和调节其音量；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但拖动进度后歌词可能差半秒左右，不提供循环按钮和音量调节，失去焦点时也无法控制播放" = "%@ reports playback progress only to the second. With permission, Lyrimuse reads the progress bar in its window to calibrate the position, reads its playlist to resolve upcoming tracks in advance, uses its menus to control repeat and reads and sets its volume; it can also pause, resume and skip tracks while another app holds the system media focus. Without permission, lyrics may be off by about half a second after seeking, the repeat button and volume control are unavailable, and playback can’t be controlled while focus is elsewhere";
 "%@ 更新内容" = "What’s New in %@";
 "%@ 月" = "%@";
@@ -115,6 +117,8 @@
 "%@ 行无时间戳，未写入逐字歌词" = "%@ lines without timestamps weren’t added to the word-timed lyrics";
 "%@ 行无时间戳，未写入逐字歌词#one" = "%@ line without a timestamp wasn’t added to the word-timed lyrics";
 "%@ 项开启" = "%@ On";
+"%@ 首" = "%@ songs";
+"%@ 首#one" = "%@ song";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ songs stay locked; from now on, manually picked songs are no longer locked automatically";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定#one" = "%@ song stays locked; from now on, manually picked songs are no longer locked automatically";
 "%@ 首本次无法判断，扫描结束后将重试" = "%@ couldn’t be checked this time, will retry at the end";
@@ -166,6 +170,7 @@
 "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "From December 1, 2026, scrobbling works as usual, but stats features need an API key from a Pro member";
 "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "Starting December 1, 2026, creating an API key and using stats features require a Last.fm Pro subscription; scrobbling is not affected";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Leave Allow access from LAN unchecked";
+"30 天日均 %@" = "30-day avg %@";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL rejected the request (your network or region may be blocked). This doesn’t mean the song has no lyrics";
 "Amazon Music 专辑页" = "Amazon Music album page";
 "Amazon Music 曲目 ID 一致" = "Same Amazon Music track ID";
@@ -819,6 +824,7 @@
 "切换回 iCloud" = "Switch Back to iCloud";
 "切换迷你/完整尺寸" = "Toggle Mini/Full Size";
 "切歌时新歌名从刘海下方滑出，数秒后收回" = "On a song change, the new title slides out below the notch for a few seconds";
+"列表" = "List";
 "刚刚" = "just now";
 "刚刚更新" = "Just updated";
 "创作者：" = "Written by: ";
@@ -1043,6 +1049,7 @@
 "响应大小" = "response size";
 "唯一的差异在于「%@」一项" = "The only difference is on “%@”";
 "唯一的差异是胜者在「%1$@」一项多 %2$d 分" = "The only difference: the winner scored %2$d more on “%1$@”";
+"唱片" = "Albums";
 "唱过的行比当前行暗多少" = "How much dimmer sung lines are than the current line";
 "喜欢" = "Favorite";
 "喜欢/取消喜欢" = "Favorite/Remove Favorite";

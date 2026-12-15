@@ -110,6 +110,7 @@ enum DeepLinkRouter {
         var scenes = Set([sceneID(for: link)].compactMap { $0 })
         if case .lyricsWindowSearch = link { scenes.insert("lyrics-window") }
         if case .debug(.lyricsMiniPanel(on: true)) = link { scenes.insert("lyrics-window") }
+        if case .debug(.idlePreview(.some)) = link { scenes.insert(IdlePreviewDebug.scene) }
         if opensMenuBarPanel(link) { scenes.insert(MenuBarPanelController.invisibleScene) }
         return scenes
     }

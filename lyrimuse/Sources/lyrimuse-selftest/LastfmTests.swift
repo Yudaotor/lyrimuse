@@ -3717,13 +3717,15 @@ func runLastfmTests() {
         let idleSource = sourceText("lyrimuse/UI/IdleStandbyView.swift")
         let overview = idleSource.components(separatedBy: "private struct IdleOverviewCard: View {").dropFirst().first ?? ""
         let overviewBody = sourceBody("var body: some View {", in: overview)
+        let overviewNumbers = sourceBody("private func numbers(spacing: CGFloat, compactTotal: Bool) -> some View {", in: overview)
         expectEqual(sourceHas(overview, "private var localStats: Bool { stats.showsLocalFallback }")
-                    && sourceHas(overviewBody, "if localStats {\nbigStat(count: localRecent.counts?.today, label: L10n.t(\"今天\"))\nbigStat(count: localRecent.counts?.week, label: L10n.t(\"近 7 天\"))\nbigStat(value: nil, label: L10n.t(\"累计\"))")
-                    && sourceHas(overviewBody, "} else {\nbigStat(value: stats.overview?.today, label: L10n.t(\"今天\"))\nbigStat(text: weekValue.map {")
-                    && sourceHas(overviewBody, "bigStat(value: stats.overview?.total, label: totalLabel)")
+                    && sourceHas(overviewNumbers, "if localStats {\nbigStat(count: localRecent.counts?.week, label: L10n.t(\"近 7 天\"))\nbigStat(value: nil, label: L10n.t(\"累计\"))\nbigStat(count: localRecent.counts?.today, label: L10n.t(\"今天\"))")
+                    && sourceHas(overviewNumbers, "} else {\nbigStat(text: weekValue.map {")
+                    && sourceHas(overviewNumbers, "bigStat(value: stats.overview?.total, label: compactTotal ? L10n.t(\"累计\") : totalLabel)\nbigStat(value: stats.overview?.today, label: L10n.t(\"今天\"), dim: true)")
                     && sourceHas(overviewBody, ".task(id: localStats) {\nif localStats { localRecent.refresh() }")
-                    && sourceHas(overviewBody, "} else if !localStats, stats.hasDailyCounts, !series.isEmpty, series.contains(where: { $0 > 0 }) {\ntrendChart"),
-                    true, "本机数(契约): 停播页收听总览按 keyRejected 切本机数,累计保持「—」,不写环比、日均,不画走势图")
+                    && sourceHas(overview, "} else if !localStats, stats.hasDailyCounts, !series.isEmpty, series.contains(where: { $0 > 0 }) {\ntrendChart(height: height)")
+                    && sourceHas(sourceBody("private var artists: [ListeningChartEntry] {", in: overview), "guard !localStats,"),
+                    true, "本机数(契约): 停播页收听总览按 keyRejected 切本机数,累计保持「—」,不写环比、日均,不画走势图和「你的常听」")
         let overviewCount = sourceBody("private func bigStat(count: LastfmLocalRecent.Count?, label: String) -> some View {", in: overview)
         expectEqual(sourceHas(overviewCount, #"Self.grouped($0.value) + ($0.atLeast ? "+" : "")"#)
                     && sourceHas(overviewCount, "LastfmLocalStatLabel(text: label, font: .system(size: 11), alignment: .leading)"),
@@ -3733,7 +3735,7 @@ func runLastfmTests() {
         let panelBody = sourceBody("var body: some View {", in: panel)
         expectEqual(sourceHas(panel, "private var showsLocal: Bool { stats.showsLocalFallback }")
                     && sourceHas(panelBody, "if showsLocal {\nlet paged = LastfmLocalRecent.page(localRecent.rows, page: localPage, pageSize: LastfmStatsService.recentPageSize)\nlocalContent(paged.rows)")
-                    && sourceHas(panelBody, "} else {\ncontent")
+                    && sourceHas(panelBody, "} else {\nGroup {\nif style == .albums { albumWall } else { content }")
                     && sourceHas(sourceBody("private var items: [Item] {", in: panel), "stats.recent.filter")
                     && sourceHas(sourceBody("private func localRow(_ row: LastfmLocalRecent.Row) -> some View {", in: panel),
                                  "CachedImage(url: localRecent.displayCoverURL(for: row))")

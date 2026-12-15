@@ -4808,6 +4808,37 @@ final class LastfmStatsService: ObservableObject {
         }
     }
 
+    /// 停播页「你的常听」那几位查头像,同歌手榜(`resolveAvatars`)。
+    func resolveIdleArtistAvatars(_ names: [String]) {
+        resolveAvatars(names: names)
+    }
+
+    /// 「你的常听 · 近 7 天」:`start` 起的收听逐页取完(`user.getrecenttracks`,每页 200 条,最多 `weekArtistsMaxPages` 页),
+    /// 按原样署名数成歌手行,合并写法交给调用方。正在播放那条不算。读接口歇着、页数超上限、哪一页没取到、中途换了账号时 nil:
+    /// 拿部分收听数出来的前几位不准,宁缺不画。窗口跟「近 7 天」的日桶同一个起点,见 12 章决策 200。
+    func weekArtistTally(from start: Date) async -> [ListenBrainzStats.Row]? {
+        guard let cred = credentials, !readsPaused, !keyRejected else { return nil }
+        let epoch = accountEpoch
+        let base = ["from": String(Int(start.timeIntervalSince1970)), "limit": "200"]
+        guard let first = await request(method: "user.getrecenttracks", cred: cred, extra: base, priority: .background),
+              epoch == accountEpoch
+        else { return nil }
+        let totalPages = Int(dig(first, "recenttracks", "@attr", "totalPages") as? String ?? "") ?? 1
+        guard totalPages <= Self.weekArtistsMaxPages else { return nil }
+        var rows = parseRecent(first).filter { $0.date != nil }
+        if totalPages > 1 {
+            for page in 2...totalPages {
+                guard let more = await request(method: "user.getrecenttracks", cred: cred,
+                                               extra: base.merging(["page": String(page)]) { _, new in new }, priority: .background),
+                      epoch == accountEpoch
+                else { return nil }
+                rows.append(contentsOf: parseRecent(more).filter { $0.date != nil })
+            }
+        }
+        return IdleListeningStats.artistTally(rows.map(\.artist))
+    }
+    static let weekArtistsMaxPages = 10
+
     /// 让引擎去查一批歌手头像。失败静默 —— 头像是锦上添花,查不到就显示首字母,
     /// 不值得占一条错误提示。
     private func resolveAvatars(names: [String]) {

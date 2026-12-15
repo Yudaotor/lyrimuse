@@ -103,4 +103,43 @@ public enum IdleListeningStats {
         let total = dailyCounts.values.reduce(0, +)
         return (Int((Double(total) / Double(days)).rounded()), days)
     }
+
+    /// 「近 7 天」窗口的起点:`lastSevenDays` 数的第一天零点。「你的常听 · 近 7 天」按这个时刻起取收听,跟那个数同一个窗口。
+    public static func weekWindowStart(today: Date, calendar: Calendar = .current) -> Date {
+        days(endingAt: today, days: 7, calendar: calendar).first ?? calendar.startOfDay(for: today)
+    }
+
+    /// 走势图那几天的日均(没听的日子按 0 算进分母)。一次都没听时 nil。跟「累计 · 日均」不同:那个是全部有记录的日子的日均。
+    public static func windowAverage(_ series: [Int]) -> Int? {
+        let total = series.reduce(0, +)
+        guard !series.isEmpty, total > 0 else { return nil }
+        return Int((Double(total) / Double(series.count)).rounded())
+    }
+
+    /// 「你的常听」取前 `limit` 位。这几位加起来超过「近 7 天」(`weekTotal`)、或「近 7 天」没有数时整行不画,返回空:
+    /// 两个数不同源时宁缺不画。次数为 0 的行不要。
+    public static func topArtists<T>(_ rows: [T], count: (T) -> Int, weekTotal: Int?, limit: Int = 4) -> [T] {
+        guard let weekTotal, limit > 0 else { return [] }
+        let top = Array(rows.filter { count($0) > 0 }.prefix(limit))
+        guard top.reduce(0, { $0 + count($1) }) <= weekTotal else { return [] }
+        return top
+    }
+
+    /// 一串收听的署名(原样写法,一条收听一个)数成歌手行:次数多的在前,平手时先出现的(更近的)在前。空白署名不算。
+    /// 合并不同写法交给引擎(`top-artists -stdin`),这里不折叠。
+    public static func artistTally(_ names: [String]) -> [ListenBrainzStats.Row] {
+        var counts: [String: Int] = [:]
+        var order: [String] = []
+        for raw in names {
+            let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty else { continue }
+            if counts[name] == nil { order.append(name) }
+            counts[name, default: 0] += 1
+        }
+        let rank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        return order.sorted { a, b in
+            let ca = counts[a] ?? 0, cb = counts[b] ?? 0
+            return ca != cb ? ca > cb : (rank[a] ?? 0) < (rank[b] ?? 0)
+        }.map { ListenBrainzStats.Row(name: $0, artist: "", count: counts[$0] ?? 0) }
+    }
 }

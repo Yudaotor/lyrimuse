@@ -12,6 +12,53 @@ private typealias Q = LyricQuotePicker
 
 @MainActor
 func runIdlePageTests() {
+    // MARK: - 停播页:「你的常听」口径、30 天日均、唱片墙分格
+    do {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        let today = cal.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 1, minute: 20))!
+        expectEqual(IdleListeningStats.weekWindowStart(today: today, calendar: cal),
+                    cal.date(from: DateComponents(year: 2026, month: 12, day: 9))!,
+                    "你的常听: 窗口从今天往回 7 个自然日的零点起(同「近 7 天」)")
+        expectEqual(IdleListeningStats.windowAverage([0, 3, 4]), 2, "30 天日均: 图上这几天的平均,四舍五入")
+        expectEqual(IdleListeningStats.windowAverage([0, 0]) == nil && IdleListeningStats.windowAverage([]) == nil, true,
+                    "30 天日均: 全 0 或没数据时不画虚线")
+
+        let tally = IdleListeningStats.artistTally(["Prince", "方大同", "Prince", " ", "陶喆", "方大同", "Prince"])
+        expectEqual(tally.map { "\($0.name)=\($0.count)" }, ["Prince=3", "方大同=2", "陶喆=1"],
+                    "你的常听: 逐条数歌手写法,空名不计,同数按先出现的排")
+        let rows = [("Prince", 48), ("方大同", 44), ("陶喆", 14), ("Michael Jackson", 7), ("Other", 2)]
+        expectEqual(IdleListeningStats.topArtists(rows, count: { $0.1 }, weekTotal: 124).map(\.0),
+                    ["Prince", "方大同", "陶喆", "Michael Jackson"], "你的常听: 取前 4 位")
+        expectEqual(IdleListeningStats.topArtists(rows, count: { $0.1 }, weekTotal: 100).isEmpty, true,
+                    "你的常听: 几位加起来超过「近 7 天」时说明口径不一,整行不画")
+        expectEqual(IdleListeningStats.topArtists(rows, count: { $0.1 }, weekTotal: nil).isEmpty, true,
+                    "你的常听: 没有「近 7 天」时不画")
+        expectEqual(IdleListeningStats.topArtists([("A", 0), ("B", 3)], count: { $0.1 }, weekTotal: 3).map(\.0), ["B"],
+                    "你的常听: 0 次的不上")
+
+        func track(_ title: String, _ artist: String, _ album: String?, _ minute: Int) -> ListeningRecentTrack {
+            ListeningRecentTrack(dup: nil, title: title, artist: artist, album: album, imageURL: nil,
+                                 date: Date(timeIntervalSince1970: 1_796_745_600 + Double(minute) * 60))
+        }
+        let page = [track("Kiss", "Prince", "Parade", 50), track("Darling Nikki", "Prince", "Purple Rain", 40),
+                    track("Mountains", "Prince", "Parade ", 30), track("Single", "陶喆", nil, 20),
+                    track("Single", "陶喆", "", 10), track("Other", "陶喆", nil, 5)]
+        let tiles = RecentAlbumWall.tiles(page, range: 0..<page.count)
+        expectEqual(tiles.map { "\($0.album ?? "-")|\($0.rows)" },
+                    ["Parade|[0, 2]", "Purple Rain|[1]", "-|[3, 4]", "-|[5]"],
+                    "唱片墙: 同一天同专辑并一格(专辑名首尾空白不算差别),没写专辑的按同一首并,格子按最近一次收听排")
+        expectEqual(tiles.map(\.plays) + [tiles[0].latest, tiles[0].earliest, RecentAlbumWall.albumCount(tiles)],
+                    [2, 1, 2, 1, 0, 2, 2], "唱片墙: 格子的次数、最近 / 最早一行,组头只数专辑格")
+        expectEqual(RecentAlbumWall.tiles(page, range: 1..<3).map(\.rows), [[1], [2]], "唱片墙: 只并 range 里的行")
+        expectEqual([RecentAlbumWall.dayIsWhole(groupIndex: 0, groupCount: 3, page: 1, totalPages: 5),
+                     RecentAlbumWall.dayIsWhole(groupIndex: 0, groupCount: 3, page: 2, totalPages: 5),
+                     RecentAlbumWall.dayIsWhole(groupIndex: 2, groupCount: 3, page: 2, totalPages: 5),
+                     RecentAlbumWall.dayIsWhole(groupIndex: 2, groupCount: 3, page: 5, totalPages: 5),
+                     RecentAlbumWall.dayIsWhole(groupIndex: 1, groupCount: 3, page: 2, totalPages: 5)],
+                    [true, false, false, true, true], "唱片墙: 被翻页切开的那天组头不写条数")
+    }
+
     // MARK: - 停播页:最近记录「第 N 次听」的换算(RecentPlayOrdinal,从 UI 下沉)
     do {
         // 站位的 playCountKey:跟真实那个(LastfmStatsService.playCountKey)同口径 —— 只
@@ -413,13 +460,22 @@ func runIdlePageTests() {
         }
         let otherGlass = ["glassEffect(", "buttonStyle(.glass)", "buttonStyle(.glassProminent", "lyricsWindowFloatingPanelBackground(",
                           "settingsFloatingBarBackground(", "settingsGlassMenu(", "settingsGlassMenuCapsule(",
-                          "editorToolbarButtonStyle(", "onboardingCardBackground(", "SettingsGlassTabPicker("]
-        for rel in ["UI/IdleStandbyView.swift", "UI/RecentListensPanel.swift", "UI/MiniIdleStandby.swift"] {
+                          "editorToolbarButtonStyle(", "onboardingCardBackground("]
+        // 宽窗停播页、播放记录卡头的「唱片 / 列表」用 SettingsGlassTabPicker:它的玻璃只来自 settingsCardBackground,
+        // 选中胶囊和悬停底是普通填充。迷你窗停播页照旧不用。
+        for (rel, allowsTabPicker) in [("UI/IdleStandbyView.swift", true), ("UI/RecentListensPanel.swift", true),
+                                       ("UI/MiniIdleStandby.swift", false)] {
             let text = source(rel)
             expectEqual(text.isEmpty, false, "预览关玻璃(契约): 读到 \(rel)")
-            expectEqual(otherGlass.filter { sourceBytes(text, contain: $0) }, [],
+            let banned = otherGlass + (allowsTabPicker ? [] : ["SettingsGlassTabPicker("])
+            expectEqual(banned.filter { sourceBytes(text, contain: $0) }, [],
                         "预览关玻璃(契约): \(rel) 只经 settingsCardBackground / settingsGlassButtons / settingsProminentGlassButton 用玻璃")
         }
+        let design = source("Settings/SettingsDesignSystem.swift")
+        let tabPicker = sourceBody("struct SettingsGlassTabPicker<T: Hashable>: View {", in: design)
+        expectEqual(!tabPicker.isEmpty && sourceBytes(tabPicker, contain: ".settingsCardBackground(")
+                    && otherGlass.allSatisfy { !sourceBytes(tabPicker, contain: $0) }, true,
+                    "预览关玻璃(契约): SettingsGlassTabPicker 的玻璃只经 settingsCardBackground,停播页挂它时预览照样能关")
         expectEqual(sourceBytes(source("UI/LyricsWindowPreviewStage.swift"), contain: ".environment(\\.settingsGlassDisabled, true)"),
                     true, "预览关玻璃(契约): 歌词窗口预览打开 settingsGlassDisabled")
         expectEqual(source("Settings/SettingsDesignSystem.swift")

@@ -650,6 +650,11 @@ final class ListenBrainzChartsModel: ObservableObject {
         }
     }
 
+    /// 歌手行补 MBID、规范名用的表(同本机算歌手榜那一份),停播页「你的常听」用。
+    func artistServerIndex() -> [String: ListenBrainzLocalCharts.Enrichment] {
+        ListenBrainzLocalCharts.serverIndex(kind: ListeningChartKind.artists.rawValue, rows: serverLists(.artists))
+    }
+
     /// 补号用的服务端行:手上各档(全部档在前),落盘那份垫在最后。
     private func serverLists(_ kind: ListeningChartKind) -> [[ListenBrainzStats.Row]] {
         ListeningChartPeriod.allCases.reversed().compactMap { serverRows[Self.key(kind, $0)] }

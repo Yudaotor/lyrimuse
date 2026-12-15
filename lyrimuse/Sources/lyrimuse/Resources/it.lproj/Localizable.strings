@@ -76,6 +76,8 @@
 "%@ 已下载，点按安装" = "%@ scaricato, fai clic per installare";
 "%@ 已匹配到该曲目，无歌词文本" = "%@ ha trovato questo brano, senza testo";
 "%@ 已送达" = "Consegnato %@";
+"%@ 张专辑" = "%@ album";
+"%@ 张专辑#one" = "%@ album";
 "%@ 报告的播放进度只精确到秒。授权后，Lyrimuse 将读取其界面上的进度条校准位置、读取播放列表以预先解析即将播放的歌曲，操作其菜单以控制循环，并读取和调节其音量；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但拖动进度后歌词可能差半秒左右，不提供循环按钮和音量调节，失去焦点时也无法控制播放" = "%@ indica l’avanzamento della riproduzione solo al secondo. Con il permesso, Lyrimuse legge la barra di avanzamento nella sua finestra per calibrare la posizione, legge la playlist per preparare in anticipo i brani in arrivo, usa i suoi menu per controllare la ripetizione e legge e regola il volume; può anche mettere in pausa, riprendere e cambiare brano quando un’altra app ha il focus multimediale di sistema. Senza permesso, dopo un salto nel brano il testo può sfasarsi di circa mezzo secondo, il pulsante Ripeti e il controllo del volume non sono disponibili e la riproduzione non è controllabile quando il focus è altrove";
 "%@ 更新内容" = "Novità di %@";
 "%@ 月" = "%@";
@@ -115,6 +117,8 @@
 "%@ 行无时间戳，未写入逐字歌词" = "%@ righe senza timestamp non sono state aggiunte al testo parola per parola";
 "%@ 行无时间戳，未写入逐字歌词#one" = "%@ riga senza timestamp non è stata aggiunta al testo parola per parola";
 "%@ 项开启" = "Attivi: %@";
+"%@ 首" = "%@ brani";
+"%@ 首#one" = "%@ brano";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ brani restano bloccati; d’ora in poi i brani scelti manualmente non vengono più bloccati automaticamente";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定#one" = "%@ brano resta bloccato; d’ora in poi i brani scelti manualmente non vengono più bloccati automaticamente";
 "%@ 首本次无法判断，扫描结束后将重试" = "Non verificati stavolta: %@, nuovo tentativo alla fine";
@@ -166,6 +170,7 @@
 "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "Dal 1° dicembre 2026 lo scrobbling continua a funzionare, ma le funzioni di statistica richiedono una API Key di un membro Pro";
 "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "Dal 1° dicembre 2026, per richiedere una API Key e usare le funzioni di statistica serve un abbonamento a Last.fm Pro. Lo scrobbling non è interessato";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Lascia deselezionato “Allow access from LAN”";
+"30 天日均 %@" = "Media 30 giorni %@";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL ha rifiutato la richiesta (forse la tua rete o la tua regione è bloccata). Non significa che il brano sia senza testo";
 "Amazon Music 专辑页" = "Pagina album su Amazon Music";
 "Amazon Music 曲目 ID 一致" = "Stesso ID traccia Amazon Music";
@@ -819,6 +824,7 @@
 "切换回 iCloud" = "Torna a iCloud";
 "切换迷你/完整尺寸" = "Alterna dimensione Mini/Completa";
 "切歌时新歌名从刘海下方滑出，数秒后收回" = "Al cambio brano, il nuovo titolo scorre fuori sotto il notch per qualche secondo";
+"列表" = "Elenco";
 "刚刚" = "poco fa";
 "刚刚更新" = "Aggiornato ora";
 "创作者：" = "Autori: ";
@@ -1043,6 +1049,7 @@
 "响应大小" = "dimensione della risposta";
 "唯一的差异在于「%@」一项" = "L’unica differenza è su “%@”";
 "唯一的差异是胜者在「%1$@」一项多 %2$d 分" = "Unica differenza: il vincitore ha %2$d in più su “%1$@”";
+"唱片" = "Album";
 "唱过的行比当前行暗多少" = "Quanto sono più scure le righe già cantate rispetto a quella attuale";
 "喜欢" = "Preferito";
 "喜欢/取消喜欢" = "Aggiungi/rimuovi dai preferiti";

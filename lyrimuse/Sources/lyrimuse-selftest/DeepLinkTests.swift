@@ -342,6 +342,15 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/lyrics-mini?on=maybe")],
                     [.debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)), .debug(.lyricsMiniPanel(on: true)), nil, nil],
                     "debug: 另开迷你面板认 on=1 / 0,带 invisible 照认,没带 on、认不出的值不认")
+        expectEqual([link("lyrimuse://debug/idle-preview?on=1"), link("lyrimuse://debug/idle-preview?on=0"),
+                     link("lyrimuse://debug/idle-preview?on=1&w=860&h=600&appearance=dark&recent=list&artists=0&invisible=1"),
+                     link("lyrimuse://debug/idle-preview"), link("lyrimuse://debug/idle-preview?on=1&w=200"),
+                     link("lyrimuse://debug/idle-preview?on=1&appearance=dim"), link("lyrimuse://debug/idle-preview?on=1&recent=grid"),
+                     link("lyrimuse://debug/idle-preview?on=1&artists=maybe")],
+                    [.debug(.idlePreview(LyrimuseDeepLink.IdlePreview())), .debug(.idlePreview(nil)),
+                     .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(width: 860, height: 600, appearance: "dark", recent: "list", artists: false))),
+                     nil, nil, nil, nil, nil],
+                    "debug: 停播页预览认 on、尺寸、深浅色、右列样式、「你的常听」开关,越界和认不出的值不认")
         expectEqual([link("lyrimuse://debug/fullscreen-hide?overlay=1&notch=0&mini=1"), link("lyrimuse://debug/fullscreen-hide?mini=0"),
                      link("lyrimuse://debug/fullscreen-hide"), link("lyrimuse://debug/fullscreen-hide?overlay=maybe")],
                     [.debug(.fullScreenHide(overlay: true, notch: false, mini: true)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: false)),
@@ -1903,6 +1912,19 @@ func runDeepLinkTests() {
                                "endSimulation() LyricsMiniPanelDebug.set(false)")],
                     [true, true, true, true],
                     "debug/lyrics-mini: 隐身时压下、已有面板不开、收掉后还原键和绑定、debug/restore 一并收掉")
+        // `debug/idle-preview`:隐身时上屏前压下,窗口 identifier 跟场景同名;外观只设在这扇窗、摆法走 environment 不写偏好,
+        // `debug/restore` 一并收掉。
+        let idlePreview = source("lyrimuse/UI/IdleStandbyPreview.swift")
+        expectEqual([sourceHas(sourceBody("private static func invisibleScenes(", in: invisibleRouter),
+                               "if case .debug(.idlePreview(.some)) = link { scenes.insert(IdlePreviewDebug.scene) }"),
+                     sourceHas(idlePreview, "w.identifier = NSUserInterfaceItemIdentifier(scene)"),
+                     sourceHas(idlePreview, "WindowActivation.hideBeforeShowing(target, scene: scene)\ntarget.orderFront(nil)"),
+                     sourceHas(idlePreview, ".environment(\\.idlePreviewOverride, override)"),
+                     !sourceBytes(idlePreview, contain: "UserDefaults"),
+                     sourceHas(sourceBody("private static func restore() {", in: source("lyrimuse/Settings/DebugDeepLinks.swift")),
+                               "LyricsMiniPanelDebug.set(false) IdlePreviewDebug.set(nil)")],
+                    [true, true, true, true, true, true],
+                    "debug/idle-preview: 隐身时上屏前压下、不写偏好、debug/restore 一并收掉")
         // App 切到前台时 AppKit 把隐身开窗时记下的 key 窗口重新当 key:这一下不还原层级,切完 key 交给看得见的窗口;
         // 点 Dock 不把压着的窗口摆出来(14 章决策 313)。
         let watch = sourceBody("private static func watchActivation() {", in: activation)
@@ -2415,6 +2437,8 @@ func runDeepLinkTests() {
             .debug(.fullScreenGame(layer: 26, quiet: false)), .debug(.fullScreenGame(layer: nil, quiet: false)),
             .debug(.fullScreenGame(layer: 26, quiet: true)), .debug(.fullScreenGame(layer: nil, quiet: true)),
             .debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)),
+            .debug(.idlePreview(nil)), .debug(.idlePreview(LyrimuseDeepLink.IdlePreview())),
+            .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(width: 1288, height: 740, appearance: "light", recent: "albums", artists: false))),
             .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),
             .setPlayMode(.repeatOne, expect: "vlc"), .action(.nextTrackHotkey, on: nil, stepSeconds: nil, expect: "apple_music"),

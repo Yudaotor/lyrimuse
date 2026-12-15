@@ -53,6 +53,7 @@
 "%@ 已下载，点按安装" = "Đã tải về %@, bấm để cài đặt";
 "%@ 已匹配到该曲目，无歌词文本" = "%@ đã khớp được bài này, không có lời";
 "%@ 已送达" = "Đã gửi lúc %@";
+"%@ 张专辑" = "%@ album";
 "%@ 报告的播放进度只精确到秒。授权后，Lyrimuse 将读取其界面上的进度条校准位置、读取播放列表以预先解析即将播放的歌曲，操作其菜单以控制循环，并读取和调节其音量；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但拖动进度后歌词可能差半秒左右，不提供循环按钮和音量调节，失去焦点时也无法控制播放" = "%@ chỉ báo tiến trình phát chính xác đến giây. Khi được cấp quyền, Lyrimuse đọc thanh tiến trình trên giao diện của nó để hiệu chỉnh vị trí, đọc danh sách phát để xử lý trước các bài sắp phát, dùng menu của nó để điều khiển lặp lại, đọc và chỉnh âm lượng; khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống, vẫn có thể tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau. Không cấp quyền vẫn dùng được, nhưng lời có thể lệch khoảng nửa giây sau khi tua, không có nút lặp lại và chỉnh âm lượng, không điều khiển được phát khi mất tiêu điểm";
 "%@ 更新内容" = "Tính năng mới trong %@";
 "%@ 月" = "Thg %@";
@@ -83,6 +84,7 @@
 "%@ 行" = "%@ dòng";
 "%@ 行无时间戳，未写入逐字歌词" = "%@ dòng không có dấu thời gian, chưa được thêm vào lời theo từng chữ";
 "%@ 项开启" = "Đã bật %@";
+"%@ 首" = "%@ bài";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ bài vẫn được khóa; từ nay bài chọn thủ công sẽ không tự động khóa nữa";
 "%@ 首本次无法判断，扫描结束后将重试" = "%@ bài chưa kiểm tra được lần này, sẽ thử lại khi quét xong";
 "%@ 首歌" = "%@ bài hát";
@@ -128,6 +130,7 @@
 "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "Từ ngày 1/12/2026, Scrobble vẫn hoạt động bình thường, nhưng các tính năng thống kê cần API Key của thành viên Pro";
 "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "Từ ngày 1/12/2026, đăng ký API Key và dùng các tính năng thống kê cần gói Last.fm Pro. Scrobble không bị ảnh hưởng";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Không cần chọn “Allow access from LAN”";
+"30 天日均 %@" = "TB 30 ngày %@";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL từ chối yêu cầu (có thể mạng hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời";
 "Amazon Music 专辑页" = "Trang album Amazon Music";
 "Amazon Music 曲目 ID 一致" = "Cùng ID bài hát Amazon Music";
@@ -758,6 +761,7 @@
 "切换回 iCloud" = "Chuyển lại về iCloud";
 "切换迷你/完整尺寸" = "Đổi Mini/Đầy đủ";
 "切歌时新歌名从刘海下方滑出，数秒后收回" = "Khi đổi bài, tên bài mới trượt ra bên dưới notch rồi thu lại sau vài giây";
+"列表" = "Danh sách";
 "刚刚" = "vừa xong";
 "刚刚更新" = "Vừa cập nhật";
 "创作者：" = "Sáng tác: ";
@@ -974,6 +978,7 @@
 "响应大小" = "kích thước phản hồi";
 "唯一的差异在于「%@」一项" = "Khác biệt duy nhất nằm ở mục “%@”";
 "唯一的差异是胜者在「%1$@」一项多 %2$d 分" = "Khác biệt duy nhất là kết quả thắng hơn %2$d điểm ở mục “%1$@”";
+"唱片" = "Album";
 "唱过的行比当前行暗多少" = "Các dòng đã hát tối hơn dòng hiện tại bao nhiêu";
 "喜欢" = "Ưa thích";
 "喜欢/取消喜欢" = "Ưa thích/Bỏ ưa thích";

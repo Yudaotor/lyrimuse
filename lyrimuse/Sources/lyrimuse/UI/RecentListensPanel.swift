@@ -53,6 +53,12 @@ struct RecentListensPanel: View {
     @State private var hoveredID: String?
     /// 报给服务「这块面板在屏上」用的身份,见 LastfmStatsService.setLocalCoversConsumer。
     @State private var coverConsumerID = UUID()
+    /// 停播页这块面板摆唱片墙还是列表(`RecentListStyle`),只在停播页(`showsCard`)有切换;歌词窗口的「播放记录」恒为列表。
+    @AppStorage(RecentListStyle.defaultsKey) private var styleRaw = RecentListStyle.albums.rawValue
+    /// 调试预览(`debug/idle-preview`)指定的样式,盖过偏好、切换也不写偏好。
+    @Environment(\.idlePreviewOverride) private var previewOverride
+    /// 唱片墙这一页的分组和格子,按这一页的收听和今天是哪天记住:悬停不重算。
+    @State private var wallMemo = KeyedMemo<WallKey, [WallDay]>()
 
     private enum Item: Identifiable {
         case header(id: String, label: String)
@@ -78,8 +84,35 @@ struct RecentListensPanel: View {
         }
     }
 
+    private struct WallKey: Equatable {
+        let ids: [String]
+        let page: Int
+        let totalPages: Int
+        let today: Date
+        let locale: String
+    }
+
+    private struct WallDay: Identifiable {
+        let id: String
+        let label: String
+        let tiles: [RecentAlbumWall.Tile]
+    }
+
     /// 当前数据源;两个账号都没连时调用方不挂这块面板,这里退回 Last.fm 那一份只为类型完整。
     private var stats: any ListeningStatsSource { hub.source ?? hub.lastfm }
+
+    /// 停播页、列的是数据源的收听时才有唱片墙;本机上传的记录只列表(没有专辑名)。
+    private var style: RecentListStyle {
+        guard showsCard, !showsLocal else { return .list }
+        return previewOverride?.recentStyle ?? RecentListStyle(rawValue: styleRaw) ?? .albums
+    }
+
+    private var styleBinding: Binding<RecentListStyle> {
+        Binding(get: { style }, set: { new in
+            guard previewOverride?.recentStyle == nil else { return }
+            styleRaw = new.rawValue
+        })
+    }
 
     private var showsLocal: Bool { stats.showsLocalFallback }
 
@@ -102,8 +135,10 @@ struct RecentListensPanel: View {
                     pager(page: paged.page, total: paged.totalPages, busy: false) { localPage = $0 }
                 }
             } else {
-                content
-                    .frame(maxHeight: .infinity, alignment: .top)
+                Group {
+                    if style == .albums { albumWall } else { content }
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
                 if stats.recentTotalPages > 1 {
                     pager(page: stats.recentPage, total: stats.recentTotalPages, busy: stats.recentPaging) { stats.goToPage($0) }
                 }
@@ -134,14 +169,20 @@ struct RecentListensPanel: View {
     // MARK: 卡头
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             Text(L10n.t("最近播放"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(secondaryTextColor)
+                .fixedSize()
             if hub.bothConnected {
                 ListeningSourceBadge(service: stats.service)
             }
             Spacer(minLength: 0)
+            if showsCard, !showsLocal {
+                SettingsGlassTabPicker(selection: styleBinding, options: RecentListStyle.allCases,
+                                       label: { $0.title }, compact: true)
+                    .fixedSize()
+            }
             if showsLocal {
                 // 来源说明,同设置页最近记录卡尾部那句;占 Last.fm 那份「N 分钟前更新」的位置。
                 Text(L10n.t("本机上传的收听"))
@@ -149,20 +190,11 @@ struct RecentListensPanel: View {
                     .foregroundStyle(tertiaryTextColor)
                     .lineLimit(1)
             } else if let updated = stats.recentUpdatedAt {
-                // 上一轮刷新失败但列表还在:只把这行时间变暗 + 小叹号,不换成失败态
-                // (跟设置页最近记录卡头同一套观感)。
-                HStack(spacing: 3) {
-                    if stats.baselineFailed {
-                        Image(systemName: "exclamationmark.circle").font(.system(size: 9))
-                    }
-                    Text(Self.agoText(updated))
+                // 卡头放不下(窄窗 + 长译文)时整段收掉,刷新键留着;标题和分段不让位。
+                ViewThatFits(in: .horizontal) {
+                    updatedLabel(updated)
+                    Color.clear.frame(width: 0, height: 0)
                 }
-                .font(.system(size: 10))
-                .foregroundStyle(tertiaryTextColor.opacity(stats.baselineFailed ? 0.6 : 1))
-                .help(stats.baselineFailed
-                      ? String(format: L10n.t("上次刷新失败，当前显示 %@ 的内容"),
-                               updated.formatted(Date.FormatStyle(date: .abbreviated, time: .standard, locale: L10n.locale)))
-                      : updated.formatted(Date.FormatStyle(date: .abbreviated, time: .standard, locale: L10n.locale)))
             }
             Button {
                 if showsLocal { localRecent.refresh() } else { stats.refreshBaseline(force: true) }
@@ -178,6 +210,24 @@ struct RecentListensPanel: View {
         .padding(.bottom, 10)
         .contentShape(Rectangle())
         .contextMenu { if hub.bothConnected { ListeningSourceMenu() } }
+    }
+
+    /// 「N 分钟前更新」。上一轮刷新失败但列表还在:只把这行时间变暗 + 小叹号,不换成失败态
+    /// (跟设置页最近记录卡头同一套观感)。
+    private func updatedLabel(_ updated: Date) -> some View {
+        HStack(spacing: 3) {
+            if stats.baselineFailed {
+                Image(systemName: "exclamationmark.circle").font(.system(size: 9))
+            }
+            Text(Self.agoText(updated))
+        }
+        .font(.system(size: 10))
+        .foregroundStyle(tertiaryTextColor.opacity(stats.baselineFailed ? 0.6 : 1))
+        .fixedSize()
+        .help(stats.baselineFailed
+              ? String(format: L10n.t("上次刷新失败，当前显示 %@ 的内容"),
+                       updated.formatted(Date.FormatStyle(date: .abbreviated, time: .standard, locale: L10n.locale)))
+              : updated.formatted(Date.FormatStyle(date: .abbreviated, time: .standard, locale: L10n.locale)))
     }
 
     // MARK: 列表
@@ -221,11 +271,7 @@ struct RecentListensPanel: View {
             }
             .frame(width: 26, height: 26)
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-            Text("\(TrackNameDisplay.cleaned(track.title)) · \(TrackNameDisplay.cleaned(track.artist))")
-                .font(.system(size: 12.5))
-                .foregroundStyle(primaryTextColor)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            titleArtist(track.title, track.artist)
             Spacer(minLength: 12)
             if let count {
                 Text(String(format: L10n.t("第 %@ 次"), "\(count)"))
@@ -255,6 +301,128 @@ struct RecentListensPanel: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text(L10n.t("在 Apple Music 中打开")))
         .accessibilityAction { onOpenTrack(track.title, track.artist) }
+    }
+
+    /// 一行的「歌名 · 歌手」:歌名主色、歌手次一级,扫一眼先看到歌名。
+    private func titleArtist(_ title: String, _ artist: String) -> some View {
+        (Text(TrackNameDisplay.cleaned(title)).foregroundStyle(primaryTextColor)
+            + Text(" · " + TrackNameDisplay.cleaned(artist)).foregroundStyle(secondaryTextColor))
+            .font(.system(size: 12.5))
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
+    // MARK: 唱片墙
+
+    /// 一页收听按天分组,每天一段:组头(整天都在这一页时带首数和专辑数)+ 一面格子。格子宽度随卡宽自适应,封面正方形。
+    @ViewBuilder private var albumWall: some View {
+        let rows = stats.recent.filter { $0.date != nil }
+        if rows.isEmpty {
+            emptyState
+        } else {
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(wallDays(rows)) { day in
+                        Text(day.label)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(tertiaryTextColor)
+                            .padding(.top, 10)
+                            .padding(.bottom, 8)
+                            .padding(.horizontal, 4)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 200), spacing: 14, alignment: .top)],
+                                  alignment: .leading, spacing: 14) {
+                            ForEach(day.tiles) { tile in
+                                albumTile(tile, rows: rows, dayID: day.id)
+                            }
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.bottom, 6)
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+            .refreshable { await stats.refreshBaselineAndWait(force: true) }
+        }
+    }
+
+    private func wallDays(_ rows: [ListeningRecentTrack]) -> [WallDay] {
+        let page = stats.recentPage, total = stats.recentTotalPages
+        let key = WallKey(ids: rows.map(\.id), page: page, totalPages: total,
+                          today: Calendar.current.startOfDay(for: Date()), locale: L10n.locale.identifier)
+        return wallMemo.value(for: key) {
+            let groups = RelativeDayFormat.dayGroups(rows.map { $0.date ?? .distantPast })
+            return groups.enumerated().map { index, day in
+                let tiles = RecentAlbumWall.tiles(rows, range: day.group.range)
+                var label = day.label
+                if RecentAlbumWall.dayIsWhole(groupIndex: index, groupCount: groups.count, page: page, totalPages: total) {
+                    let plays = day.group.range.count
+                    label += " · " + String(format: L10n.plural("%@ 首", count: plays), "\(plays)")
+                    let albums = RecentAlbumWall.albumCount(tiles)
+                    if albums > 0 {
+                        label += " · " + String(format: L10n.plural("%@ 张专辑", count: albums), "\(albums)")
+                    }
+                }
+                return WallDay(id: day.group.id, label: label, tiles: tiles)
+            }
+        }
+    }
+
+    /// 一格:封面 + 专辑名(单曲格写歌名)+ 一行说明。专辑格:只听了一首写「歌名 · 时刻」,多首写「N 首 · 起–止」;
+    /// 单曲格写「歌手 · 时刻」,同一首听了几遍写「歌手 · N 次」。点开最近那一首。
+    private func albumTile(_ tile: RecentAlbumWall.Tile, rows: [ListeningRecentTrack], dayID: String) -> some View {
+        let latest = rows[tile.latest]
+        let id = "w:" + dayID + ":" + tile.id
+        let hovering = hoveredID == id
+        let time = { (i: Int) in rows[i].date.map { RelativeDayFormat.timeFormatter.string(from: $0) } ?? "" }
+        let title = tile.album ?? TrackNameDisplay.cleaned(latest.title)
+        let detail: String
+        if tile.album != nil {
+            detail = tile.plays == 1
+                ? TrackNameDisplay.cleaned(latest.title) + " · " + time(tile.latest)
+                : String(format: L10n.plural("%@ 首", count: tile.plays), "\(tile.plays)")
+                    + " · " + time(tile.earliest) + "–" + time(tile.latest)
+        } else {
+            detail = TrackNameDisplay.cleaned(latest.artist) + " · "
+                + (tile.plays == 1 ? time(tile.latest) : String(format: L10n.t("%@ 次"), "\(tile.plays)"))
+        }
+        return VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    CachedImage(url: stats.coverURL(for: latest)) {
+                        ZStack {
+                            LastfmStatsSection.stableColor(for: latest.artist).opacity(0.5)
+                            Image(systemName: "music.note")
+                                .font(.system(size: 22))
+                                .foregroundStyle(.white.opacity(0.85))
+                        }
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5))
+                .shadow(color: .black.opacity(hovering ? 0.22 : 0.12), radius: hovering ? 8 : 4, y: hovering ? 4 : 2)
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(primaryTextColor)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.top, 7)
+            Text(detail)
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(secondaryTextColor)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.top, 1)
+        }
+        .contentShape(Rectangle())
+        .onHover { hoveredID = $0 ? id : (hoveredID == id ? nil : hoveredID) }
+        .onTapGesture { onOpenTrack(latest.title, latest.artist) }
+        .help(L10n.t("在 Apple Music 中打开"))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text(L10n.t("在 Apple Music 中打开")))
+        .accessibilityAction { onOpenTrack(latest.title, latest.artist) }
     }
 
     @ViewBuilder private var emptyState: some View {
@@ -400,11 +568,7 @@ struct RecentListensPanel: View {
             }
             .frame(width: 26, height: 26)
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-            Text("\(TrackNameDisplay.cleaned(row.title)) · \(TrackNameDisplay.cleaned(row.artist))")
-                .font(.system(size: 12.5))
-                .foregroundStyle(primaryTextColor)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            titleArtist(row.title, row.artist)
             Spacer(minLength: 12)
             if row.status == .pending {
                 Image(systemName: "arrow.triangle.2.circlepath")
@@ -452,13 +616,27 @@ struct RecentListensPanel: View {
     }
 }
 
+/// 停播页「最近播放」的两种摆法,存在 `np:idleRecentStyle`。见 07 章决策 232。
+enum RecentListStyle: String, CaseIterable {
+    case albums, list
+
+    static let defaultsKey = "np:idleRecentStyle"
+
+    var title: String {
+        switch self {
+        case .albums: return L10n.t("唱片")
+        case .list: return L10n.t("列表")
+        }
+    }
+}
+
 /// 「今天 / 昨天 / 8月16日」这套日期分隔行文案,和 HH:mm 时间戳格式化——歌词窗口的
 /// 「播放记录」面板两种状态(已连 Last.fm 的 RecentListensPanel / 未连的
 /// PendingListensPanel,见 LyricsWindowView.swift)共用同一份,不各写一份让两个列表
 /// 的日期分组标准跑偏。
 ///
-/// 分隔行**刻意不带条数** —— 一页可能只有一部分数据,写「今天 · 12 首」容易被读成
-/// 全天真值。
+/// 列表的分隔行**刻意不带条数** —— 一页可能只有一部分数据,写「今天 · 12 首」容易被读成
+/// 全天真值;唱片墙的组头只在那一天整天都在这一页时才带(`RecentAlbumWall.dayIsWhole`)。
 enum RelativeDayFormat {
     static let timeFormatter: DateFormatter = {
         let f = DateFormatter()

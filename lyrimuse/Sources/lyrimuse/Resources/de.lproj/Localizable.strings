@@ -76,6 +76,8 @@
 "%@ 已下载，点按安装" = "%@ geladen, klicke zum Installieren";
 "%@ 已匹配到该曲目，无歌词文本" = "%@ hat diesen Titel gefunden; kein Liedtext";
 "%@ 已送达" = "Zugestellt %@";
+"%@ 张专辑" = "%@ Alben";
+"%@ 张专辑#one" = "%@ Album";
 "%@ 报告的播放进度只精确到秒。授权后，Lyrimuse 将读取其界面上的进度条校准位置、读取播放列表以预先解析即将播放的歌曲，操作其菜单以控制循环，并读取和调节其音量；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但拖动进度后歌词可能差半秒左右，不提供循环按钮和音量调节，失去焦点时也无法控制播放" = "%@ meldet den Wiedergabefortschritt nur sekundengenau. Mit Berechtigung liest Lyrimuse den Fortschrittsbalken im Fenster, um die Position zu kalibrieren, liest die Playlist, um kommende Titel vorab vorzubereiten, nutzt die Menüs für Wiederholen und liest und ändert die Lautstärke; außerdem kann es pausieren, fortsetzen und Titel wechseln, während eine andere App den Medienfokus des Systems hat. Ohne Berechtigung kann der Liedtext nach dem Spulen etwa eine halbe Sekunde abweichen, Wiederholen und Lautstärke sind nicht verfügbar, und ohne Fokus lässt sich die Wiedergabe nicht steuern";
 "%@ 更新内容" = "Neu in %@";
 "%@ 月" = "%@";
@@ -115,6 +117,8 @@
 "%@ 行无时间戳，未写入逐字歌词" = "%@ Zeilen ohne Zeitstempel wurden nicht in den Wort-für-Wort-Text übernommen";
 "%@ 行无时间戳，未写入逐字歌词#one" = "%@ Zeile ohne Zeitstempel wurde nicht in den Wort-für-Wort-Text übernommen";
 "%@ 项开启" = "%@ aktiv";
+"%@ 首" = "%@ Titel";
+"%@ 首#one" = "%@ Titel";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定" = "%@ Titel bleiben gesperrt; ab jetzt werden manuell gewählte Titel nicht mehr automatisch gesperrt";
 "%@ 首保持锁定；此后手动选定的歌曲不再自动锁定#one" = "%@ Titel bleibt gesperrt; ab jetzt werden manuell gewählte Titel nicht mehr automatisch gesperrt";
 "%@ 首本次无法判断，扫描结束后将重试" = "%@ diesmal nicht prüfbar, neuer Versuch am Ende";
@@ -166,6 +170,7 @@
 "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "Ab dem 1. Dezember 2026 funktioniert das Scrobbeln weiter, Statistikfunktionen brauchen aber einen API Key eines Pro-Mitglieds";
 "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "Ab dem 1. Dezember 2026 brauchst du ein Last.fm-Pro-Abo, um einen API Key zu beantragen und Statistikfunktionen zu nutzen. Das Scrobbeln ist nicht betroffen";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Lass „Allow access from LAN“ deaktiviert";
+"30 天日均 %@" = "30-Tage-Schnitt %@";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL hat die Anfrage abgelehnt (vermutlich ist dein Netzwerk oder deine Region gesperrt). Das heißt nicht, dass der Titel keinen Text hat";
 "Amazon Music 专辑页" = "Albumseite in Amazon Music";
 "Amazon Music 曲目 ID 一致" = "Gleiche Amazon Music-Track-ID";
@@ -819,6 +824,7 @@
 "切换回 iCloud" = "Zurück zu iCloud";
 "切换迷你/完整尺寸" = "Mini/Vollgröße umschalten";
 "切歌时新歌名从刘海下方滑出，数秒后收回" = "Bei einem Titelwechsel gleitet der neue Titel für ein paar Sekunden unter der Notch heraus";
+"列表" = "Liste";
 "刚刚" = "gerade eben";
 "刚刚更新" = "Gerade aktualisiert";
 "创作者：" = "Geschrieben von: ";
@@ -1043,6 +1049,7 @@
 "响应大小" = "Antwortgröße";
 "唯一的差异在于「%@」一项" = "Einziger Unterschied ist „%@“";
 "唯一的差异是胜者在「%1$@」一项多 %2$d 分" = "Einziger Unterschied: Der Gewinner hat bei „%1$@“ %2$d Punkte mehr";
+"唱片" = "Alben";
 "唱过的行比当前行暗多少" = "Wie viel dunkler bereits gesungene Zeilen als die aktuelle sind";
 "喜欢" = "Favorit";
 "喜欢/取消喜欢" = "Favorisieren/Favorit entfernen";
