@@ -122,18 +122,136 @@ func TestTranslationSelectsSameScriptByLanguage(t *testing.T) {
 	}
 }
 
-// 字母太少的组(中文歌里夹的几句英文、拟声词)不识别、不送,跟只看文字系统时一样。
+// 词太少的组(中文歌里夹的「Oh baby」、拟声词)不识别、不送,跟只看文字系统时一样。
 func TestTranslationShortSameScriptGroupNotDetected(t *testing.T) {
 	calls, _ := useFakeSongLanguage(t, latinRules...)
-	short := timedLRC("我爱你", "你是我的唯一", "Ich liebe dich so sehr", "Du bist mein ganzes Leben")
+	short := timedLRC("我爱你", "你是我的唯一", "Oh baby yeah", "Come on")
 	if got := detectedWork(short, "en"); !slices.Equal(got, []string{"我爱你", "你是我的唯一"}) {
 		t.Fatalf("选出 %q,要只有汉字那两行", got)
 	}
 	if *calls != 0 {
-		t.Fatalf("字母太少的组不该识别: 调了 %d 次", *calls)
+		t.Fatalf("词太少的组不该识别: 调了 %d 次", *calls)
 	}
 	if work := selectTranslationWork(short, "en", "", ""); work.undetected {
 		t.Fatal("不识别的组不该算还没识别(不然触发判断一直当要翻)")
+	}
+}
+
+// 逐行识别的假结果:英文行被认得很稳,外语段各自是那种语言,另有几类单行识别会认错的英文。
+var mixedRules = []langRule{
+	{"Je ne sais", sure("fr")},
+	{"Mon cœur", sure("fr")},
+	{"Viens danser", sure("fr")},
+	{"Bienvenue mesdames", sure("fr")},
+	{"Aku cinta", sure("id")},
+	{"Baby baby", songLangGuess{dominant: "tr", probs: map[string]float64{"tr": 0.97, "en": 0.01}}},
+	{"Sing na-na", songLangGuess{dominant: "hu", probs: map[string]float64{"hu": 0.95, "en": 0.02}}},
+	{"mean 2 me", songLangGuess{dominant: "hr", probs: map[string]float64{"hr": 0.99}}},
+	{"Ooh wah", songLangGuess{dominant: "id", probs: map[string]float64{"id": 0.99}}},
+	{"Hasta la vista", songLangGuess{dominant: "es", probs: map[string]float64{"es": 0.95}}},
+	{"forever and ever", sure("en")},
+	{"I will love you", sure("en")},
+	{"", sure("en")},
+}
+
+var englishVerse = []string{
+	"We were dancing in the summer rain", "Every night I hear you call my name", "Hold me close and never let me go",
+	"Walking down the empty road alone", "Shadows falling on the city lights", "Stay with me until the morning comes",
+}
+
+// 整组是目标语言的歌里,成段的外语(混唱、开头一句外语旁白)单独送,源语言记那一段的;英文行不送。
+func TestTranslationSendsForeignRunsInTargetLanguageSong(t *testing.T) {
+	useFakeSongLanguage(t, mixedRules...)
+	song := timedLRC(slices.Concat([]string{"Bienvenue mesdames et messieurs ce soir"}, englishVerse[:3],
+		[]string{"Je ne sais pas pourquoi tu pleures", "Mon cœur est toujours avec toi", "Viens danser avec moi ce soir"},
+		englishVerse[3:])...)
+	want := []string{"Bienvenue mesdames et messieurs ce soir", "Je ne sais pas pourquoi tu pleures",
+		"Mon cœur est toujours avec toi", "Viens danser avec moi ce soir"}
+	if got := detectedWork(song, "en"); !slices.Equal(got, want) {
+		t.Fatalf("选出 %q,要 %q", got, want)
+	}
+	work := selectTranslationWork(song, "en", "", "")
+	if src := work.sources.of("Mon cœur est toujours avec toi"); src != "fr" {
+		t.Fatalf("法语段的源语言 = %q,要 fr", src)
+	}
+	if src := work.sources.of(englishVerse[0]); src != "en" {
+		t.Fatalf("英文行的源语言 = %q,要整组的 en", src)
+	}
+}
+
+// 单行识别认错的英文(叠词、拟声、Prince 式缩写、套话)不送。
+func TestTranslationIgnoresMisdetectedEnglishLines(t *testing.T) {
+	useFakeSongLanguage(t, mixedRules...)
+	for _, noise := range []string{"Baby baby baby baby", "Sing na-na-na na-na-na", "U don't know what you're mean 2 me",
+		"Ooh wah Baby", "Hasta la vista baby"} {
+		song := timedLRC(slices.Concat(englishVerse[:3], []string{noise}, englishVerse[3:])...)
+		if got := detectedWork(song, "en"); len(got) != 0 {
+			t.Errorf("%q 不该送翻,选出 %q", noise, got)
+		}
+	}
+}
+
+// 字母不够整组判的组:有成段的外语也送(中文歌里夹的一句印尼语);目标西班牙语时中文歌里的英文句同样送。
+func TestTranslationShortGroupForeignRun(t *testing.T) {
+	calls, _ := useFakeSongLanguage(t, mixedRules...)
+	song := timedLRC("我爱你", "Aku cinta kamu selamanya sayang", "你是我的唯一")
+	if got := detectedWork(song, "en"); !slices.Equal(got, []string{"我爱你", "Aku cinta kamu selamanya sayang", "你是我的唯一"}) {
+		t.Fatalf("选出 %q,印尼语那句也要送", got)
+	}
+	if *calls != 1 {
+		t.Fatalf("短组要识别一次: 调了 %d 次", *calls)
+	}
+	song = timedLRC("我爱你", "I will love you till the end of time", "你是我的唯一")
+	if got := detectedWork(song, "es"); !slices.Equal(got, []string{"我爱你", "I will love you till the end of time", "你是我的唯一"}) {
+		t.Fatalf("目标西班牙语时英文句要送,选出 %q", got)
+	}
+	if got := detectedWork(song, "en"); !slices.Equal(got, []string{"我爱你", "你是我的唯一"}) {
+		t.Fatalf("目标英语时英文句不送,选出 %q", got)
+	}
+}
+
+func TestForeignRunShaped(t *testing.T) {
+	cases := []struct {
+		text, lang string
+		want       bool
+	}{
+		{"Je ne sais pas pourquoi tu pleures", "fr", true},
+		{"Hasta la vista", "es", false},
+		{"U don't know what you're mean 2 me", "hr", false},
+		{"Baby baby baby baby", "tr", false},
+		{"Tick tick bang bang tick tick bang", "nl", false},
+		{"I will love you till the end of time", "en", true},
+		{"Oh oh oh yeah yeah", "en", false},
+		{"Aku cinta kamu selamanya sayang", "id", true},
+	}
+	for _, c := range cases {
+		if got := foreignRunShaped(c.text, c.lang); got != c.want {
+			t.Errorf("foreignRunShaped(%q, %s) = %v,要 %v", c.text, c.lang, got, c.want)
+		}
+	}
+	if got := lyricWords("L’amour, c'est don't-stop 2NITE"); !slices.Equal(got, []string{"l'amour", "c'est", "don't", "stop", "nite"}) {
+		t.Fatalf("lyricWords = %q", got)
+	}
+}
+
+func TestSongLanguageWorthDetecting(t *testing.T) {
+	if songLanguageWorthDetecting(scriptLatin, "Oh baby yeah\nCome on") {
+		t.Fatal("不同的词不到四个,不该识别")
+	}
+	if !songLanguageWorthDetecting(scriptLatin, "Aku cinta kamu selamanya") {
+		t.Fatal("四个以上不同的词,该识别")
+	}
+	if songLanguageWorthDetecting(scriptHan, "我爱你我爱你我爱你我爱你") {
+		t.Fatal("不用空格分词的文字字母不够时不识别")
+	}
+}
+
+// 端上翻译按文字系统和源语言分批:同是拉丁字母,法语段跟英文行分开送。
+func TestGroupTextsBySource(t *testing.T) {
+	src := translationSources{lines: map[string]string{"Bonjour mon ami": "fr"}}
+	got := groupTextsBySource([]string{"Hello there", "你好", "Bonjour mon ami", "Good night"}, src)
+	if want := [][]int{{0, 3}, {2}, {1}}; !slices.EqualFunc(got, want, slices.Equal[[]int]) {
+		t.Fatalf("分组 = %v,要 %v", got, want)
 	}
 }
 
@@ -174,8 +292,8 @@ func TestTranslationTargetArabicSendsPersian(t *testing.T) {
 		t.Fatalf("阿拉伯语歌配阿拉伯语目标不该送翻,选出 %q", got)
 	}
 	work := selectTranslationWork(persianSong, "ar", "", "")
-	if work.sources[scriptArabic] != "fa" {
-		t.Fatalf("交给端上翻译的源语言 = %q,要 fa", work.sources[scriptArabic])
+	if work.sources.scripts[scriptArabic] != "fa" {
+		t.Fatalf("交给端上翻译的源语言 = %q,要 fa", work.sources.scripts[scriptArabic])
 	}
 }
 

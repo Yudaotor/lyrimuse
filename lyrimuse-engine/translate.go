@@ -507,15 +507,31 @@ type translationWork struct {
 	uniqueTexts []string
 	occurrences [][]int // occurrences[k] = uniqueTexts[k] 在 lines 里出现过的全部下标
 	attempted   int     // 送翻的行数(去重前),assembleTranslationLRC 的分母
-	// sources:各文字系统那一组识别出来的语种(有识别结果的才有),送端上翻译时当源语言。
-	sources map[lyricScript]string
+	// sources:识别出来的语种(有识别结果的才有),送端上翻译时当源语言。
+	sources translationSources
 	// undetected:有跟目标语言同一套文字、还没识别过语种的组,这次先当要翻选进来了;识别过后结论可能变,见
 	// detectTranslationLanguages。
 	undetected bool
 }
 
+// translationSources 是识别出来的源语言:scripts 按文字系统记整组的,lines 记整组不送时逐行找出来的外语段
+// (foreignLineRuns,原文 TrimSpace 后 → 语种),一行两边都有时以 lines 为准。
+type translationSources struct {
+	scripts map[lyricScript]string
+	lines   map[string]string
+}
+
+// of:text 这一行送端上翻译时的源语言,没有识别结果时为空串(helper 自己识别)。
+func (s translationSources) of(text string) string {
+	if lang, ok := s.lines[strings.TrimSpace(text)]; ok {
+		return lang
+	}
+	return s.scripts[translationScript(text)]
+}
+
 // selectTranslationWork 挑出这首歌要送去翻的行:剥掉演唱者标签、跳过抬头行与署名行、留下跟目标语言不是同一套文字的
-// 行,以及同一套文字、但整组识别出来不是目标语言的行(见 detectTranslationLanguages),再按原文去重。触发判断(hasTranslatableLines)与执行(machineTranslateLRCWithBase)
+// 行,同一套文字、但整组识别出来不是目标语言的行(见 detectTranslationLanguages),以及整组不送的组里成段的外语
+// (foreignLineRuns),再按原文去重。触发判断(hasTranslatableLines)与执行(machineTranslateLRCWithBase)
 // 共用这一份,两边口径一旦分开,就会出现"判成要翻、执行时一行不剩"的白跑。
 func selectTranslationWork(lyrics, target, artist, title string) translationWork {
 	lines, cands := translationCandidatesFor(lyrics, artist, title)
@@ -523,10 +539,12 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 		return translationWork{}
 	}
 	// 每组(同一种文字的候选行)送不送:文字跟目标不同就送;文字相同时按整组识别出来的语种判(德语歌配英语目标、
-	// 乌克兰语歌配俄语目标、中文歌配日语目标),哪些组要这样判见 sameScriptGroupsByLanguage,字母太少的组不识别、
+	// 乌克兰语歌配俄语目标、中文歌配日语目标),哪些组要这样判见 sameScriptGroupsByLanguage。整组不送(识别成目标
+	// 语言,或字母太少、不整组判)时只送成段的外语(foreignLineRuns),不值得识别的组(songLanguageWorthDetecting)
 	// 不送。还没识别过的组先当要翻(undetected),执行之前 detectTranslationLanguages 补上识别再选一遍。
 	work := translationWork{lines: lines}
 	sendScript := map[lyricScript]bool{}
+	sendLine := map[string]bool{}
 	targets := targetScripts(target)
 	byLanguage := sameScriptGroupsByLanguage(cands, target)
 	for sc, text := range translationGroupTexts(lines, cands) {
@@ -534,7 +552,7 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 			sendScript[sc] = !slices.Contains(targets, sc)
 			continue
 		}
-		if !songLanguageDecidable(text) {
+		if !songLanguageWorthDetecting(sc, text) {
 			continue
 		}
 		guess, known := cachedSongLanguage(sc, text)
@@ -543,20 +561,30 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 			work.undetected = true
 			continue
 		}
-		sendScript[sc] = !guess.inTargetLanguage(target)
-		if guess.dominant != "" {
-			if work.sources == nil {
-				work.sources = map[lyricScript]string{}
+		sendScript[sc] = songLanguageDecidable(text) && !guess.inTargetLanguage(target)
+		if guess.dominant != "" && songLanguageDecidable(text) {
+			if work.sources.scripts == nil {
+				work.sources.scripts = map[lyricScript]string{}
 			}
-			work.sources[sc] = guess.dominant
+			work.sources.scripts[sc] = guess.dominant
+		}
+		if sendScript[sc] {
+			continue
+		}
+		for line, lang := range foreignLineRuns(sc, text, guess, target) {
+			if work.sources.lines == nil {
+				work.sources.lines = map[string]string{}
+			}
+			work.sources.lines[line] = lang
+			sendLine[line] = true
 		}
 	}
 	seen := map[string]int{}
 	for _, c := range cands {
-		if !sendScript[c.script] {
+		text := lines[c.index].text
+		if !sendScript[c.script] && !sendLine[strings.TrimSpace(text)] {
 			continue
 		}
-		text := lines[c.index].text
 		work.attempted++
 		if k, ok := seen[text]; ok {
 			work.occurrences[k] = append(work.occurrences[k], c.index)
@@ -792,7 +820,7 @@ func fillLyricsSourceTranslations(ctx context.Context, lyrics, target string, te
 
 // translateOnDeviceFor 只把 texts 里 idx 那几行(升序)送端上翻译,译文写回 out 的同一下标,返回整组没翻成的下标
 // (texts 的下标,升序)。
-func translateOnDeviceFor(ctx context.Context, target string, texts []string, idx []int, out []string, sources map[lyricScript]string) []int {
+func translateOnDeviceFor(ctx context.Context, target string, texts []string, idx []int, out []string, sources translationSources) []int {
 	if len(idx) == 0 {
 		return nil
 	}
@@ -807,20 +835,20 @@ func translateOnDeviceFor(ctx context.Context, target string, texts []string, id
 	return pending
 }
 
-// translateOnDeviceByScript 按文字系统(translationScript)把 texts 分组,每组单独送端上翻译;翻成的写进 out,
-// 返回整组没翻成的下标(升序)。sources 是各组识别出来的语种(selectTranslationWork 的 sources),有就交给 helper
-// 当源语言、也按它记「走不通」;没有时 helper 自己识别,按文字系统记。
+// translateOnDeviceByScript 按文字系统(translationScript)和识别出来的源语言(sources.of)把 texts 分组,每组单独送
+// 端上翻译;翻成的写进 out,返回整组没翻成的下标(升序)。sources 是 selectTranslationWork 的 sources,有源语言就交给
+// helper、也按它记「走不通」;没有时 helper 自己识别,按文字系统记。
 //
 // 分组是因为 helper 对整批只识别一个源语言:日文夹英文的歌整批认成日文,英文行原样退回;整份又能过
 // 1/3 的门槛,于是英文行永远没有译文。一组翻出来的不到三分之一就算这组没翻成,跟 assembleTranslationLRC
 // 同一个口径。
-func translateOnDeviceByScript(ctx context.Context, target string, texts []string, out []string, sources map[lyricScript]string) []int {
+func translateOnDeviceByScript(ctx context.Context, target string, texts []string, out []string, sources translationSources) []int {
 	var pending []int
 	lang := appleLangCode(target)
-	for _, group := range groupTextsByScript(texts) {
+	for _, group := range groupTextsBySource(texts, sources) {
 		// 这一组最近走不通(语言包没装 / 限时内没答复):直接交给网络,见 onDeviceSkips。
 		script := translationScript(texts[group[0]])
-		source := sources[script]
+		source := sources.of(texts[group[0]])
 		skipKey := onDeviceSkipSource(script, source)
 		if onDeviceSkips.skipping(skipKey, lang, time.Now()) {
 			pending = append(pending, group...)
@@ -854,6 +882,26 @@ func translateOnDeviceByScript(ctx context.Context, target string, texts []strin
 	}
 	sort.Ints(pending)
 	return pending
+}
+
+// groupTextsBySource 在 groupTextsByScript 的每组里再按源语言(sources.of)分开,次序规则相同。
+func groupTextsBySource(texts []string, sources translationSources) [][]int {
+	var out [][]int
+	for _, group := range groupTextsByScript(texts) {
+		at := map[string]int{}
+		first := len(out)
+		for _, i := range group {
+			src := sources.of(texts[i])
+			g, ok := at[src]
+			if !ok {
+				g = len(out) - first
+				at[src] = g
+				out = append(out, nil)
+			}
+			out[first+g] = append(out[first+g], i)
+		}
+	}
+	return out
 }
 
 // groupTextsByScript 按 translationScript 分组(跟选行同一个口径),组按首次出现的次序排,组内保持原顺序。

@@ -16,16 +16,17 @@ import (
 	"sync/atomic"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 // 送翻选行按语种判(10 章决策 85):歌词跟目标语言用同一套文字时(德语歌配英语目标、乌克兰语歌配俄语目标、中文歌配
 // 日语目标),只看文字系统分不出来,要把这一组行交给端上 helper 识别语种(NaturalLanguage 的 NLLanguageRecognizer,
 // 系统自带、不联网、不下载模型),认出来不是目标语言才送翻。逐行识别、按字母数加权合计:整段一起交给识别器时它
 // 几乎只看开头,英文歌开头一句西班牙语旁白就整首判成西班牙语。识别结果按「文字系统 + 这一组的正文」记在内存里,
-// 触发判断和执行都查这一份;引擎重启后重新识别。
+// 触发判断和执行都查这一份;引擎重启后重新识别。整组不送时再逐行找成段的外语单独送(foreignLineRuns,10 章决策 87)。
 
-// songLanguageSampleLines 一组最多拿多少行(去重后)去识别。
-const songLanguageSampleLines = 60
+// songLanguageSampleLines 一组最多拿多少行(去重后)去识别。逐行找外语段(foreignLineRuns)只看这些行。
+const songLanguageSampleLines = 120
 
 // songLanguageTargetShare:识别结果里目标语言的概率合计不低于这个数,就算这一组是目标语言、不送翻。英文歌按行合计
 // 英语常常只有 0.5 上下(口语、缩写多的「Im」「4 U」),其余零散分给德语、克罗地亚语;德语、土耳其语、西班牙语这类
@@ -36,8 +37,9 @@ const songLanguageTargetShare = 0.3
 // 英语 0.3,这种要送;第一名更低的多半是认不准的口语歌词。
 const songLanguageMinConfidence = 0.6
 
-// songLanguageMinLetters:一组的字母(含汉字、假名)不到这么多就不识别,按目标语言算。中文歌里夹的几句英文、
-// 拟声词(「Ooh wah」「Ba Da Ba」)太短,识别器给 0.9 以上的印尼语、越南语也不可信。
+// songLanguageMinLetters:一组的字母(含汉字、假名)不到这么多就不整组判,按目标语言算,只逐行找外语段
+// (songLanguageWorthDetecting)。中文歌里夹的几句英文、拟声词(「Ooh wah」「Ba Da Ba」)太短,识别器给 0.9 以上的
+// 印尼语、越南语也不可信。
 const songLanguageMinLetters = 150
 
 // songLanguageDetectTimeout 识别一次最多等多久;到点算这一批没认出来。
@@ -46,11 +48,41 @@ var songLanguageDetectTimeout = 10 * time.Second
 // songLangCacheMax 识别结果最多记多少组,满了整份清掉重来。
 const songLangCacheMax = 4096
 
+// 逐行找外语段(foreignLineRuns)的门槛。单行识别不可靠:「Baby, baby, baby」报 0.97 的土耳其语,「Ooh wah～Baby」
+// 报 0.99 的印尼语,缩写写法的口语英文「U don't know what you're mean 2 me」报 0.99 的克罗地亚语。所以一行先要各自够把握,
+// 连成段之后整段再合计一遍,还要有足够多不同的实词、英文常用词不多。
+const (
+	// foreignLineMinConfidence / foreignLineMaxTargetShare:一行算外语要第一名概率够、目标语言概率够低。
+	foreignLineMinConfidence  = 0.7
+	foreignLineMaxTargetShare = 0.1
+	// foreignRunMinConfidence / foreignRunMaxTargetShare:连起来的一段按字母数合计,第一名要够、目标语言要够低。
+	foreignRunMinConfidence  = 0.9
+	foreignRunMaxTargetShare = 0.05
+	// foreignRunMinWords:一段里不同的实词(三个字母以上、不在 englishCommonWords 里)至少这么多。挡掉拟声词、
+	// 「Hasta la vista」这类一两个词的套话。
+	foreignRunMinWords = 4
+	// foreignRunMaxEnglishShare:一段里 englishCommonWords 占的词数比例到这个数就不送,挡掉被认成别的语言的口语英文。
+	foreignRunMaxEnglishShare = 0.25
+)
+
 // songLangGuess 是一组文字的识别结果。dominant 为空 = 没认出来(helper 不在、超时),按目标语言算,跟只看文字
 // 系统时一样不送翻。
 type songLangGuess struct {
 	dominant string
 	probs    map[string]float64 // 语言代码 → 概率,只有前几名
+	// lines:整组的结果才有,逐行的识别结果,下标跟这一组正文(translationGroupTexts)按换行拆开后一致。
+	lines []songLangGuess
+}
+
+// share:base 这种语言(translationLangBase 归一过的)各个代码的概率合计。
+func (g songLangGuess) share(base string) float64 {
+	total := 0.0
+	for code, p := range g.probs {
+		if translationLangBase(code) == base {
+			total += p
+		}
+	}
+	return total
 }
 
 // inTargetLanguage:这一组算不算已经是 target 语言。拿不准(没认出来、第一名概率不够、目标语言也占了不少)都算是。
@@ -62,13 +94,7 @@ func (g songLangGuess) inTargetLanguage(target string) bool {
 	if translationLangBase(g.dominant) == base {
 		return true
 	}
-	share := 0.0
-	for code, p := range g.probs {
-		if translationLangBase(code) == base {
-			share += p
-		}
-	}
-	return share >= songLanguageTargetShare
+	return g.share(base) >= songLanguageTargetShare
 }
 
 type songLangKey [sha256.Size]byte
@@ -124,6 +150,24 @@ func songLanguageDecidable(text string) bool {
 	return false
 }
 
+// songLanguageWorthDetecting:这一组值不值得交给 helper 识别。字母够整组判的要识别;不够的,用空格分词的文字里有
+// foreignRunMinWords 个以上不同的词(三个字母以上)才识别,只为逐行找外语段;「Oh baby」「Ooh wah」这种短组不起 helper。
+func songLanguageWorthDetecting(sc lyricScript, text string) bool {
+	if songLanguageDecidable(text) {
+		return true
+	}
+	if !spaceSeparatedScript(sc) {
+		return false
+	}
+	distinct := map[string]bool{}
+	for _, w := range lyricWords(text) {
+		if utf8.RuneCountInString(w) >= 3 {
+			distinct[w] = true
+		}
+	}
+	return len(distinct) >= foreignRunMinWords
+}
+
 // translationGroupTexts 把候选行按文字系统分组,每组的正文去重后按首次出现的次序用换行拼起来,最多
 // songLanguageSampleLines 行。这是识别语种的输入,也是识别结果的缓存键(连同文字系统),触发判断和执行必须拼得一样。
 func translationGroupTexts(lines []lrcLine, cands []translationCandidate) map[lyricScript]string {
@@ -162,7 +206,7 @@ func detectTranslationLanguages(ctx context.Context, lyrics, target, artist, tit
 	var groups []group
 	var texts []string
 	for sc, text := range translationGroupTexts(lines, cands) {
-		if !byLanguage[sc] || !songLanguageDecidable(text) {
+		if !byLanguage[sc] || !songLanguageWorthDetecting(sc, text) {
 			continue
 		}
 		if _, known := cachedSongLanguage(sc, text); known {
@@ -192,6 +236,7 @@ func detectTranslationLanguages(ctx context.Context, lyrics, target, artist, tit
 		if g.sc == scriptArabic {
 			merged[i] = persianFromArabicGuess(g.text, merged[i])
 		}
+		merged[i].lines = guesses[g.start:g.end:g.end]
 	}
 	storeSongLanguages(keys, merged)
 }
@@ -227,6 +272,116 @@ func mergeLineGuesses(lines []string, guesses []songLangGuess) songLangGuess {
 	}
 	return out
 }
+
+// foreignLineRuns 在整组不送的组(识别成目标语言,或字母太少、不整组判)里逐行找成段的外语:混唱歌里的几段别的语言、
+// 英文歌开头一句外语旁白、中文歌里夹的一句印尼语(10 章决策 87)。连续几行各自识别成同一种外语(foreignLineLanguage)
+// 连成一段,整段合计够把握、目标语言够低、字面也像一段外语(foreignRunShaped)才送。text 是这一组的正文
+// (translationGroupTexts),g 是它的识别结果。返回要送的行(TrimSpace 后的原文)→ 识别出的语种,端上翻译拿它当源语言。
+func foreignLineRuns(sc lyricScript, text string, g songLangGuess, target string) map[string]string {
+	lines := strings.Split(text, "\n")
+	if !spaceSeparatedScript(sc) || len(g.lines) != len(lines) {
+		return nil
+	}
+	base := translationLangBase(target)
+	guesses := make([]songLangGuess, len(lines))
+	langs := make([]string, len(lines))
+	for i, l := range lines {
+		guesses[i] = g.lines[i]
+		if sc == scriptArabic {
+			guesses[i] = persianFromArabicGuess(l, guesses[i])
+		}
+		langs[i] = foreignLineLanguage(guesses[i], base)
+	}
+	var out map[string]string
+	for i := 0; i < len(lines); {
+		lang := langs[i]
+		j := i + 1
+		for j < len(lines) && lang != "" && langs[j] == lang {
+			j++
+		}
+		if lang != "" {
+			run := mergeLineGuesses(lines[i:j], guesses[i:j])
+			if translationLangBase(run.dominant) == lang && run.probs[run.dominant] >= foreignRunMinConfidence &&
+				run.share(base) < foreignRunMaxTargetShare && foreignRunShaped(strings.Join(lines[i:j], " "), lang) {
+				if out == nil {
+					out = map[string]string{}
+				}
+				for _, l := range lines[i:j] {
+					out[l] = run.dominant
+				}
+			}
+		}
+		i = j
+	}
+	return out
+}
+
+// foreignLineLanguage:这一行单独看算不算 base 以外的某种语言(第一名够把握、目标语言够低),算就返回那种语言
+// (translationLangBase 归一过的),不算返回空串。
+func foreignLineLanguage(g songLangGuess, base string) string {
+	if g.dominant == "" || g.probs[g.dominant] < foreignLineMinConfidence || g.share(base) >= foreignLineMaxTargetShare {
+		return ""
+	}
+	if lang := translationLangBase(g.dominant); lang != base {
+		return lang
+	}
+	return ""
+}
+
+// foreignRunShaped:识别成 lang 的一段字面上也像一段话:不同的实词至少 foreignRunMinWords 个(三个字母以上)。不是
+// 英语的段,englishCommonWords 不算实词,占的词数比例到 foreignRunMaxEnglishShare 就不算(口语英文被认成别的语言)。
+func foreignRunShaped(text, lang string) bool {
+	words := lyricWords(text)
+	if len(words) == 0 {
+		return false
+	}
+	distinct := map[string]bool{}
+	english := 0
+	for _, w := range words {
+		if lang != "en" && englishCommonWords[w] {
+			english++
+			continue
+		}
+		if utf8.RuneCountInString(w) >= 3 {
+			distinct[w] = true
+		}
+	}
+	if float64(english) >= foreignRunMaxEnglishShare*float64(len(words)) {
+		return false
+	}
+	return len(distinct) >= foreignRunMinWords
+}
+
+// lyricWords 把一段歌词切成小写的词:字母和附加符号连成词,词中间的撇号(don't、l'amour)留着,其余都是分隔。
+func lyricWords(text string) []string {
+	text = strings.ToLower(strings.ReplaceAll(text, "’", "'"))
+	fields := strings.FieldsFunc(text, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsMark(r) && r != '\''
+	})
+	out := fields[:0]
+	for _, f := range fields {
+		if f = strings.Trim(f, "'"); f != "" {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// englishCommonWords:歌词里常见的英文词和口语写法。别的语言里也常用的词(德语 was、荷兰语 is、意大利语 come、
+// 土耳其语 can、法语 dis、意大利语 da 这类)不收,不然会把真外语算成英文。
+var englishCommonWords = func() map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(`the you your you're youre yours i'm im i've ive i'll ill i'd my mine and of for with
+		what that this these those don't dont can't cant won't wont ain't aint it's its it are were been being have has had
+		does did not just know love like want need got get gonna wanna gotta when where why how who all could would should
+		there their they them we our us he she his her him from about into out up down off now then than if or but because
+		cause cuz yeah yea oh ooh baby girl boy one two time way make made take go going say said tell see look feel let give
+		never ever every always more some any nothing something everything only still back again night day life heart mind
+		world little right well good bad u ur`) {
+		m[w] = true
+	}
+	return m
+}()
 
 // persianFromArabicGuess:NLLanguageRecognizer 认不出波斯语,波斯语歌词报成阿拉伯语或乌尔都语。第一名是这两种之一、
 // 波斯语专用的字母(پ چ ژ گ 和波斯写法的 ی ک)比阿拉伯语专用的(ي ك ة ى)多、又一个乌尔都语专用的字母

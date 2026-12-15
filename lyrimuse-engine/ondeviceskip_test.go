@@ -33,14 +33,14 @@ func TestOnDeviceTimeoutFallsBackAndIsRemembered(t *testing.T) {
 
 	out := make([]string, len(onDeviceSkipTexts))
 	started := time.Now()
-	pending := translateOnDeviceByScript(context.Background(), "zh-CN", onDeviceSkipTexts, out, nil)
+	pending := translateOnDeviceByScript(context.Background(), "zh-CN", onDeviceSkipTexts, out, translationSources{})
 	if took := time.Since(started); took > 2*time.Second {
 		t.Fatalf("卡住的端上翻译拖了 %s,没按这一组的时限放手", took)
 	}
 	if len(pending) != len(onDeviceSkipTexts) {
 		t.Fatalf("超时的那组要整组交给网络: pending=%v", pending)
 	}
-	_ = translateOnDeviceByScript(context.Background(), "zh-CN", onDeviceSkipTexts, make([]string, len(onDeviceSkipTexts)), nil)
+	_ = translateOnDeviceByScript(context.Background(), "zh-CN", onDeviceSkipTexts, make([]string, len(onDeviceSkipTexts)), translationSources{})
 	if got := atomic.LoadInt32(&calls); got != 1 {
 		t.Fatalf("超时之后还在起 helper: 调了 %d 次", got)
 	}
@@ -57,7 +57,7 @@ func TestOnDevicePackMissingIsRemembered(t *testing.T) {
 		t.Fatal("语言包没装也得算端上走不通,调用方才会安静退回网络")
 	}
 	for i := 0; i < 3; i++ {
-		pending := translateOnDeviceByScript(context.Background(), "zh-CN", onDeviceSkipTexts, make([]string, len(onDeviceSkipTexts)), nil)
+		pending := translateOnDeviceByScript(context.Background(), "zh-CN", onDeviceSkipTexts, make([]string, len(onDeviceSkipTexts)), translationSources{})
 		if len(pending) != len(onDeviceSkipTexts) {
 			t.Fatalf("第 %d 次: 没翻成的组要交给网络, pending=%v", i, pending)
 		}
@@ -75,7 +75,7 @@ func TestOnDeviceOtherUnavailableIsNotRemembered(t *testing.T) {
 		return nil, errOnDeviceUnavailable
 	})
 	for i := 0; i < 2; i++ {
-		translateOnDeviceByScript(context.Background(), "zh-CN", onDeviceSkipTexts, make([]string, len(onDeviceSkipTexts)), nil)
+		translateOnDeviceByScript(context.Background(), "zh-CN", onDeviceSkipTexts, make([]string, len(onDeviceSkipTexts)), translationSources{})
 	}
 	if got := atomic.LoadInt32(&calls); got != 2 {
 		t.Fatalf("不该记住的不可用被记住了: 调了 %d 次", got)
@@ -90,7 +90,7 @@ func TestOnDeviceParentDeadlineIsNotRemembered(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
-	translateOnDeviceByScript(ctx, "zh-CN", onDeviceSkipTexts, make([]string, len(onDeviceSkipTexts)), nil)
+	translateOnDeviceByScript(ctx, "zh-CN", onDeviceSkipTexts, make([]string, len(onDeviceSkipTexts)), translationSources{})
 	if onDeviceSkips.skipping(onDeviceSkipSource(translationScript(onDeviceSkipTexts[0]), ""), appleLangCode("zh-CN"), time.Now()) {
 		t.Fatal("整首到点不是端上这一组的问题,不该被记住")
 	}
@@ -101,7 +101,7 @@ func TestOnDeviceSkipKeyFollowsTranslationScript(t *testing.T) {
 	useFakeOnDevice(t, func(context.Context, string, string, []string) ([]string, error) {
 		return nil, errOnDevicePackMissing
 	})
-	translateOnDeviceByScript(context.Background(), "en", []string{"跟着我Flow"}, make([]string, 1), nil)
+	translateOnDeviceByScript(context.Background(), "en", []string{"跟着我Flow"}, make([]string, 1), translationSources{})
 	if !onDeviceSkips.skipping(onDeviceSkipSource(scriptHan, ""), appleLangCode("en"), time.Now()) {
 		t.Fatal("汉字为主的混排行该记在汉字名下")
 	}
@@ -139,10 +139,10 @@ func TestOnDeviceSkipKeyedBySourceLanguage(t *testing.T) {
 	})
 	tr := []string{"Seni seviyorum çok"}
 	de := []string{"Ich liebe dich so sehr"}
-	translateOnDeviceByScript(context.Background(), "en", tr, make([]string, 1), map[lyricScript]string{scriptLatin: "tr"})
-	translateOnDeviceByScript(context.Background(), "en", tr, make([]string, 1), map[lyricScript]string{scriptLatin: "tr"})
+	translateOnDeviceByScript(context.Background(), "en", tr, make([]string, 1), translationSources{scripts: map[lyricScript]string{scriptLatin: "tr"}})
+	translateOnDeviceByScript(context.Background(), "en", tr, make([]string, 1), translationSources{scripts: map[lyricScript]string{scriptLatin: "tr"}})
 	out := make([]string, 1)
-	pending := translateOnDeviceByScript(context.Background(), "en", de, out, map[lyricScript]string{scriptLatin: "de"})
+	pending := translateOnDeviceByScript(context.Background(), "en", de, out, translationSources{scripts: map[lyricScript]string{scriptLatin: "de"}})
 	if len(pending) != 0 || out[0] == "" {
 		t.Fatalf("土耳其语包没装连累了德语: pending=%v out=%q", pending, out)
 	}
