@@ -127,6 +127,7 @@ func TestMain(m *testing.M) {
 	googleTranslateEndpoint = ""
 	// 机翻链第 0 级(歌词源自带的译文)会问 YouTube Music;单测一律当作没有,要测它的用例自己换回 ytmusicTranslationsFor。
 	lyricsSourceTranslations = func(context.Context, string, string) map[string]string { return nil }
+	songLanguageDetector = func(context.Context, []string) ([]songLangGuess, error) { return nil, errOnDeviceUnavailable }
 	// 编目匹配的名字来源(Apple 目录反查 / YouTube Music 英文署名)会联网;单测一律当作「查成了、没有」,
 	// 要测它们的用例自己换(stubCatalogNameSources)。
 	catalogAppleTitleAliases = func(context.Context, string, string, float64) ([]string, error) { return nil, nil }

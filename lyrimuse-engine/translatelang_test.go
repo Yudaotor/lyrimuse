@@ -1,0 +1,374 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+)
+
+// langRule:识别的文字里含 marker 就报这个结果。
+type langRule struct {
+	marker string
+	guess  songLangGuess
+}
+
+// useFakeSongLanguage 换上假的语种识别:按 rules 顺序找第一个 marker 命中的,都不中就报认不出来。返回调用次数和
+// 每次收到的文字。
+func useFakeSongLanguage(t *testing.T, rules ...langRule) (*int32, *[]string) {
+	t.Helper()
+	saved := songLanguageDetector
+	resetSongLanguageCache()
+	var calls int32
+	var seen []string
+	songLanguageDetector = func(_ context.Context, texts []string) ([]songLangGuess, error) {
+		atomic.AddInt32(&calls, 1)
+		out := make([]songLangGuess, len(texts))
+		for i, text := range texts {
+			seen = append(seen, text)
+			for _, r := range rules {
+				if strings.Contains(text, r.marker) {
+					out[i] = r.guess
+					break
+				}
+			}
+		}
+		return out, nil
+	}
+	t.Cleanup(func() {
+		songLanguageDetector = saved
+		resetSongLanguageCache()
+	})
+	return &calls, &seen
+}
+
+func sure(code string) songLangGuess {
+	return songLangGuess{dominant: code, probs: map[string]float64{code: 0.99}}
+}
+
+// 识别之后选出的行(去重前的原文)。
+func detectedWork(lyrics, target string) []string {
+	detectTranslationLanguages(context.Background(), lyrics, target, "", "")
+	return selectTranslationWork(lyrics, target, "", "").uniqueTexts
+}
+
+// verse 把几行歌词重复拼长到够识别(songLanguageMinLetters),每行不同。
+func verse(lines ...string) string {
+	out := slices.Clone(lines)
+	for r := 2; !songLanguageDecidable(strings.Join(out, "\n")); r++ {
+		for _, l := range lines {
+			out = append(out, strings.TrimSpace(strings.Repeat(l+" ", r)))
+		}
+	}
+	return timedLRC(out...)
+}
+
+func lineCount(lrc string) int { return len(parseLRCLines(lrc)) }
+
+var (
+	germanSong  = verse("Ich liebe dich so sehr", "Du bist mein ganzes Leben", "Wir tanzen durch die Nacht")
+	turkishSong = verse("Seni seviyorum çok", "Gözlerin aklımda kaldı", "Bu gece sabaha kadar")
+	spanishSong = verse("Te quiero con el alma", "Bailamos hasta el amanecer", "No me olvides nunca")
+	englishSong = verse("I will always love you", "Dancing through the night", "Never let me go")
+	finglish    = verse("Doostet daram azizam", "Delam baraat tang shode", "Bia pisham emshab")
+	persianSong = verse("چشمان تو مثل گل پاییز", "دلم پیش تو مانده", "بیا پیش من امشب")
+	arabicSong  = verse("الحياة جميلة معك", "يا حبيبي تعال", "الليلة طويلة")
+)
+
+var latinRules = []langRule{
+	{"Ich liebe", sure("de")},
+	{"Seni seviyorum", sure("tr")},
+	{"Te quiero", sure("es")},
+	// 英文歌词常见的样子:英语只有一半上下,第一名可能还是英语、也可能被别的语言抢走。
+	{"I will always", songLangGuess{dominant: "en", probs: map[string]float64{"en": 0.41, "nl": 0.30, "vi": 0.10}}},
+	{"Hold me", songLangGuess{dominant: "nl", probs: map[string]float64{"nl": 0.38, "en": 0.35}}},
+	// 芬格利什(拉丁字母写的波斯语)识别器认成英语 / 印尼语。
+	{"Doostet", songLangGuess{dominant: "en", probs: map[string]float64{"en": 0.50, "id": 0.41}}},
+	// 口语英文歌被认成第一名不够高的别的语言。
+	{"Im not a woman", songLangGuess{dominant: "hr", probs: map[string]float64{"hr": 0.55, "de": 0.08, "en": 0.05}}},
+	// 德语主歌配英文副歌:德语过半、英语不到目标门槛,整组送。
+	{"Komm zurück", songLangGuess{dominant: "de", probs: map[string]float64{"de": 0.63, "en": 0.28}}},
+}
+
+// 歌词跟目标语言同一套文字:按识别出来的语种判(目标英语时德语、土耳其语、西班牙语歌整首送翻,英文歌不送)。
+func TestTranslationSelectsSameScriptByLanguage(t *testing.T) {
+	useFakeSongLanguage(t, latinRules...)
+	cases := []struct {
+		name, lyrics string
+		send         bool
+	}{
+		{"de", germanSong, true},
+		{"tr", turkishSong, true},
+		{"es", spanishSong, true},
+		{"fa", persianSong, true},
+		{"en", englishSong, false},
+		{"en-runner-up", verse("Hold me closer tonight", "Never let me go"), false},
+		{"en-low-confidence", verse("Im not a woman", "Im not a man", "I would die 4 U"), false},
+		{"de-en-chorus", verse("Komm zurück zu mir", "Baby come back to me"), true},
+		// 已知局限:识别器认不出芬格利什,按英语算、不送翻(10 章决策 85)。
+		{"fa-finglish", finglish, false},
+	}
+	for _, c := range cases {
+		got := detectedWork(c.lyrics, "en")
+		if c.send && len(got) != lineCount(c.lyrics) {
+			t.Errorf("%s 配英语目标该整首送翻,选出 %q", c.name, got)
+		}
+		if !c.send && len(got) != 0 {
+			t.Errorf("%s 配英语目标不该送翻,选出 %q", c.name, got)
+		}
+	}
+}
+
+// 字母太少的组(中文歌里夹的几句英文、拟声词)不识别、不送,跟只看文字系统时一样。
+func TestTranslationShortSameScriptGroupNotDetected(t *testing.T) {
+	calls, _ := useFakeSongLanguage(t, latinRules...)
+	short := timedLRC("我爱你", "你是我的唯一", "Ich liebe dich so sehr", "Du bist mein ganzes Leben")
+	if got := detectedWork(short, "en"); !slices.Equal(got, []string{"我爱你", "你是我的唯一"}) {
+		t.Fatalf("选出 %q,要只有汉字那两行", got)
+	}
+	if *calls != 0 {
+		t.Fatalf("字母太少的组不该识别: 调了 %d 次", *calls)
+	}
+	if work := selectTranslationWork(short, "en", "", ""); work.undetected {
+		t.Fatal("不识别的组不该算还没识别(不然触发判断一直当要翻)")
+	}
+}
+
+// 目标中文:汉字行是中文、不识别,外文行照旧送翻。
+func TestTranslationTargetChineseSkipsDetectionForHan(t *testing.T) {
+	calls, seen := useFakeSongLanguage(t)
+	got := detectedWork(timedLRC("我爱你", "你是我的唯一", "Baby I love you"), "zh-CN")
+	if !slices.Equal(got, []string{"Baby I love you"}) {
+		t.Fatalf("选出 %q,要只有英文那行", got)
+	}
+	if *calls != 0 || len(*seen) != 0 {
+		t.Fatalf("目标中文时汉字和拉丁字母都不用识别: calls=%d seen=%q", *calls, *seen)
+	}
+}
+
+// 目标俄语:乌克兰语歌送翻,俄语歌不送。
+func TestTranslationTargetRussianSendsUkrainian(t *testing.T) {
+	useFakeSongLanguage(t,
+		langRule{"Я тебе кохаю", sure("uk")},
+		langRule{"Я тебя люблю", sure("ru")},
+	)
+	uk := verse("Я тебе кохаю", "Ти моє життя")
+	if got := detectedWork(uk, "ru"); len(got) != lineCount(uk) {
+		t.Fatalf("乌克兰语歌配俄语目标该送翻,选出 %q", got)
+	}
+	if got := detectedWork(verse("Я тебя люблю", "Ты моя жизнь"), "ru"); len(got) != 0 {
+		t.Fatalf("俄语歌配俄语目标不该送翻,选出 %q", got)
+	}
+}
+
+// 目标阿拉伯语:识别器把波斯语报成阿拉伯语,按波斯语专用字母改判成波斯语、送翻;阿拉伯语歌不送。
+func TestTranslationTargetArabicSendsPersian(t *testing.T) {
+	useFakeSongLanguage(t, langRule{"", sure("ar")})
+	if got := detectedWork(persianSong, "ar"); len(got) != lineCount(persianSong) {
+		t.Fatalf("波斯语歌配阿拉伯语目标该送翻,选出 %q", got)
+	}
+	if got := detectedWork(arabicSong, "ar"); len(got) != 0 {
+		t.Fatalf("阿拉伯语歌配阿拉伯语目标不该送翻,选出 %q", got)
+	}
+	work := selectTranslationWork(persianSong, "ar", "", "")
+	if work.sources[scriptArabic] != "fa" {
+		t.Fatalf("交给端上翻译的源语言 = %q,要 fa", work.sources[scriptArabic])
+	}
+}
+
+// 目标日语:中文歌送翻;有假名的日文歌连只有汉字的行都不送、也不识别。
+func TestTranslationTargetJapaneseSendsChinese(t *testing.T) {
+	calls, _ := useFakeSongLanguage(t, langRule{"我爱你", sure("zh-Hans")})
+	zh := verse("我爱你", "你是我的唯一")
+	if got := detectedWork(zh, "ja"); len(got) != lineCount(zh) {
+		t.Fatalf("中文歌配日语目标该送翻,选出 %q", got)
+	}
+	*calls = 0
+	if got := detectedWork(verse("君が好きだよ", "永遠の愛", "桜舞う"), "ja"); len(got) != 0 {
+		t.Fatalf("日文歌配日语目标不该送翻,选出 %q", got)
+	}
+	if *calls != 0 {
+		t.Fatal("有假名的日文歌不用识别汉字行")
+	}
+}
+
+// 识别不可用(系统太老、helper 不在)时同文字的行照旧不送,跟只看文字系统时一样;只问一次。
+func TestTranslationDetectionUnavailableKeepsSameScriptLines(t *testing.T) {
+	calls, _ := useFakeSongLanguage(t)
+	saved := songLanguageDetector
+	songLanguageDetector = func(ctx context.Context, texts []string) ([]songLangGuess, error) {
+		_, _ = saved(ctx, texts)
+		return nil, errOnDeviceUnavailable
+	}
+	for i := 0; i < 2; i++ {
+		if got := detectedWork(germanSong, "en"); len(got) != 0 {
+			t.Fatalf("认不出语种时不该送翻,选出 %q", got)
+		}
+	}
+	if *calls != 1 {
+		t.Fatalf("认不出来也要记住,不该每轮都问: 调了 %d 次", *calls)
+	}
+}
+
+// 还没识别时触发判断先算要翻;识别出是英语之后,同一份歌词的判断要跟着变(memo 不能停在旧结论上)。
+func TestTranslatableMemoFollowsDetection(t *testing.T) {
+	useFakeSongLanguage(t, latinRules...)
+	key := enrichKey("Someone", "Love Song", "Album")
+	if !translatableMemoFor(key, englishSong, "en") {
+		t.Fatal("还没识别时同文字的组先当要翻")
+	}
+	detectTranslationLanguages(context.Background(), englishSong, "en", "Someone", "Love Song")
+	if translatableMemoFor(key, englishSong, "en") {
+		t.Fatal("识别出英语之后同一份歌词该判不用翻")
+	}
+	if !translatableMemoFor(key, germanSong, "en") {
+		t.Fatal("德语歌照旧要翻")
+	}
+}
+
+// 英文歌配英语目标:识别完一行不剩,不打翻译接口、不记失败、不烧重试。
+func TestBackfillSameLanguageSongBurnsNoRetry(t *testing.T) {
+	useFakeSongLanguage(t, latinRules...)
+	var requests int32
+	srv := fakeMyMemory(t, func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&requests, 1)
+		http.Error(w, "should not be called", http.StatusInternalServerError)
+	})
+	savedOnDevice := onDeviceTranslator
+	onDeviceTranslator = func(context.Context, string, string, []string) ([]string, error) {
+		atomic.AddInt32(&requests, 1)
+		return nil, errOnDeviceUnavailable
+	}
+	savedFeatures, savedCache, savedPath, savedBase, savedDir, savedClient :=
+		features(), enrichCache, enrichPath, translateBaseURL, lyricsDir(), translateClient
+	t.Cleanup(func() {
+		onDeviceTranslator = savedOnDevice
+		setFeatures(savedFeatures)
+		enrichCache, enrichPath, translateBaseURL, translateClient = savedCache, savedPath, savedBase, savedClient
+		setLyricsDir(savedDir)
+	})
+	featuresRef().LyricsMachineTranslation = true
+	featuresRef().LyricsTranslationLanguage = "en"
+	translateBaseURL = srv.URL
+	translateClient = srv.Client()
+	setLyricsDir("")
+	enrichPath = filepath.Join(t.TempDir(), "enrich-cache.json")
+
+	key := enrichKey("Someone", "Love Song", "Album")
+	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(englishSong)}}
+	if !needsTranslationBackfill(enrichCache[key], key) {
+		t.Fatal("还没识别时先当要翻,才会起这一轮")
+	}
+	translationInflight = map[string]bool{key: true}
+	backfillTranslation(key)
+
+	e := enrichCache[key]
+	if e.TranslationRetryCount != 0 || e.TranslationTS != 0 || !e.LyricsTr.IsZero() {
+		t.Fatalf("没东西可翻不该记尝试: retry=%d ts=%d tr=%q", e.TranslationRetryCount, e.TranslationTS, e.LyricsTr.String())
+	}
+	if n := atomic.LoadInt32(&requests); n != 0 {
+		t.Fatalf("英文歌配英语目标打了 %d 次翻译", n)
+	}
+	if needsTranslationBackfill(e, key) {
+		t.Fatal("识别过之后触发判断不该再起翻译")
+	}
+}
+
+// 送翻用的文字系统把希腊、希伯来、天城文从拉丁字母里分出来:目标印地语时英文歌要翻,印地语歌不用。
+func TestTranslationScriptSeparatesNonLatinAlphabets(t *testing.T) {
+	cases := map[string]lyricScript{
+		"Σ' αγαπώ πολύ": scriptGreek,
+		"אני אוהב אותך": scriptHebrew,
+		"मैं तुमसे प्यार करता हूँ": scriptDevanagari,
+		"আমি তোমাকে ভালোবাসি":      scriptOtherLetters,
+		"I love you": scriptLatin,
+	}
+	for text, want := range cases {
+		if got := translationScript(text); got != want {
+			t.Errorf("translationScript(%q) = %d,要 %d", text, got, want)
+		}
+	}
+	useFakeSongLanguage(t, latinRules...)
+	if got := detectedWork(englishSong, "hi"); len(got) != lineCount(englishSong) {
+		t.Fatalf("英文歌配印地语目标该送翻,选出 %q", got)
+	}
+	if got := detectedWork(verse("मैं तुमसे प्यार करता हूँ", "तुम मेरी जान हो"), "hi"); len(got) != 0 {
+		t.Fatalf("印地语歌配印地语目标不该送翻,选出 %q", got)
+	}
+	if got := detectedWork(timedLRC("Σ' αγαπώ πολύ"), "en"); len(got) != 1 {
+		t.Fatalf("希腊语歌配英语目标该送翻,选出 %q", got)
+	}
+}
+
+// Deezer 译文判文字跟 targetScripts 同一套分法:目标希腊语时希腊文译文收、退回的英文不收。
+func TestDeezerTranslationFitsSeparatedScripts(t *testing.T) {
+	cases := []struct {
+		tr, target string
+		want       bool
+	}{
+		{"Σ' αγαπώ πολύ\nΕίσαι η ζωή μου", "el", true},
+		{"I love you so much\nYou are my life", "el", false},
+		{"मैं तुमसे प्यार करता हूँ", "hi", true},
+		{"I love you so much", "hi", false},
+		{"我爱你\n你是我的一切", "zh-CN", true},
+		{"I love you so much", "zh-CN", false},
+		{"I love you so much", "de", true},
+	}
+	for _, c := range cases {
+		if got := deezerTranslationFitsLanguage(c.tr, c.target); got != c.want {
+			t.Errorf("deezerTranslationFitsLanguage(%q, %s) = %v,要 %v", c.tr, c.target, got, c.want)
+		}
+	}
+}
+
+// helper detect 模式的输出(lyrics-translate/main.swift 的 DetectOutput)解析:字段名是跨进程契约。
+func TestParseDetectOutput(t *testing.T) {
+	out := []byte(`{"ok":true,"languages":[{"dominant":"de","hypotheses":{"de":0.99,"nl":0.01}},{"dominant":"","hypotheses":{}}]}`)
+	got, err := parseDetectOutput(out, nil, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].dominant != "de" || got[0].probs["de"] != 0.99 || got[1].dominant != "" {
+		t.Fatalf("解析结果 %+v", got)
+	}
+	if _, err := parseDetectOutput(out, nil, 3); err == nil {
+		t.Fatal("条数对不上要报错,不能错位")
+	}
+	if _, err := parseDetectOutput([]byte(`{"ok":false,"reason":"bad-input"}`), nil, 1); err == nil {
+		t.Fatal("ok=false 要报错")
+	}
+}
+
+// 波斯语改判只看阿拉伯语那一项,别的语种原样。
+// 逐行结果按字母数加权:开头一句外语旁白压不过整首英文;认不出来的行不计。
+func TestMergeLineGuesses(t *testing.T) {
+	lines := []string{"Nuestra presentacion especial comenzara en breve", "Good morning ladies and gentlemen", "And I am here to rock your world", "Ay"}
+	guesses := []songLangGuess{sure("es"), sure("en"), sure("en"), {}}
+	g := mergeLineGuesses(lines, guesses)
+	if g.dominant != "en" || g.probs["en"] < 0.5 || g.probs["es"] > 0.5 {
+		t.Fatalf("英文为主的歌该合计成英语: %+v", g)
+	}
+	if g := mergeLineGuesses([]string{"Ay"}, []songLangGuess{{}}); g.dominant != "" {
+		t.Fatalf("全都认不出来该是空结果: %+v", g)
+	}
+}
+
+func TestPersianFromArabicGuess(t *testing.T) {
+	ar := songLangGuess{dominant: "ar", probs: map[string]float64{"ar": 1}}
+	if g := persianFromArabicGuess("چشمان تو مثل گل پاییز", ar); g.dominant != "fa" || g.probs["fa"] != 1 {
+		t.Fatalf("波斯语专用字母多,该改判成波斯语: %+v", g)
+	}
+	if g := persianFromArabicGuess("الحياة جميلة معك", ar); g.dominant != "ar" {
+		t.Fatalf("阿拉伯语歌不该改判: %+v", g)
+	}
+	ur := songLangGuess{dominant: "ur", probs: map[string]float64{"ur": 0.9998, "ar": 0.0002}}
+	if g := persianFromArabicGuess("چشمان تو مثل گل پاییز\nدلم پیش تو مانده", ur); g.dominant != "fa" || g.probs["fa"] != 1 || g.probs["ur"] != 0 {
+		t.Fatalf("没有乌尔都语专用字母的波斯语歌该改判成波斯语: %+v", g)
+	}
+	if g := persianFromArabicGuess("میں تم سے پیار کرتا ہوں، دل کی دھڑکن", ur); g.dominant != "ur" {
+		t.Fatalf("乌尔都语歌不该改判: %+v", g)
+	}
+}

@@ -25,7 +25,7 @@ func TestRescoreSwapRetranslatesPlayingTrackEndToEnd(t *testing.T) {
 	resetDeezerCacheForTest(t)
 	featuresRef().LyricsSources = map[string]bool{"deezer": true}
 	featuresRef().LyricsAutoUpgrade = true
-	onDeviceTranslator = func(context.Context, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
+	onDeviceTranslator = func(context.Context, string, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
 	useFakeGoogle(t, func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		var out []string

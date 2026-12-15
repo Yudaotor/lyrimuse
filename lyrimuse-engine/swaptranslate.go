@@ -52,6 +52,9 @@ func prepareSwapTranslation(ctx context.Context, key, artist, title string, pick
 	started := time.Now()
 	res, err := machineTranslateLRC(tctx, translateClient, picked.Lyrics, target, artist, title)
 	took := time.Since(started).Seconds()
+	if err == nil && res.nothingToTranslate {
+		return swapTranslation{}
+	}
 	if err != nil || res.lrc == "" {
 		log.Printf("translate: %s could not translate the new lyrics before swapping them in (%.1fs), swapping without a translation", key, took)
 		return swapTranslation{}

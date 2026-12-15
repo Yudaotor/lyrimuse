@@ -31,7 +31,7 @@ func setupSwapE2E(t *testing.T, googleDelay time.Duration) *int32 {
 	resetDeezerCacheForTest(t)
 	featuresRef().LyricsSources = map[string]bool{"deezer": true}
 	featuresRef().LyricsAutoUpgrade = true
-	onDeviceTranslator = func(context.Context, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
+	onDeviceTranslator = func(context.Context, string, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
 	googleCalls := new(int32)
 	useFakeGoogle(t, func(w http.ResponseWriter, r *http.Request) {
 		atomic.AddInt32(googleCalls, 1)

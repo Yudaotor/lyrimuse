@@ -29,14 +29,32 @@ import NaturalLanguage
 //   macOS 14    Translation 整个框架都没有,`#available` 直接落到 needs-macos-15。
 //
 // 协议(stdin/stdout 各一行 JSON):
-//   入:  {"target":"zh-Hans","lines":["...","..."]}
+//   入:  {"target":"zh-Hans","lines":["...","..."]}                 source 可选,不给就自己识别
 //   出:  {"ok":true,"source":"en","lines":["...","..."]}
 //        {"ok":false,"reason":"notInstalled","source":"ja"}
 // 行数**必须**原样返回,调用方靠下标对齐;翻不动的行原样回传。
+//
+// 识别语种(引擎判同一套文字的歌词是不是目标语言用,只用 NaturalLanguage,macOS 14 也能跑):
+//   入:  {"mode":"detect","texts":["...","..."]}
+//   出:  {"ok":true,"languages":[{"dominant":"de","hypotheses":{"de":0.99,"nl":0.01}}]}
+// languages 跟 texts 一一对应;认不出来的 dominant 为空串。字段名跟引擎 parseDetectOutput 是跨进程契约,两边同步改。
 
 struct Input: Decodable {
-    let target: String
-    let lines: [String]
+    var mode: String?
+    var source: String?
+    var target: String?
+    var lines: [String]?
+    var texts: [String]?
+}
+
+struct DetectedLanguage: Encodable {
+    var dominant: String
+    var hypotheses: [String: Double]
+}
+
+struct DetectOutput: Encodable {
+    var ok: Bool
+    var languages: [DetectedLanguage]
 }
 
 struct Output: Encodable {
@@ -51,6 +69,19 @@ func emit(_ out: Output) -> Never {
         print(s)
     }
     exit(out.ok ? 0 : 1)
+}
+
+/// 一段文字的语种:主语种和前 5 个假设的概率。短句、口语的英文常常只给英语 0.4 左右、其余分给别的语言,调用方要看
+/// 概率,不能只看主语种。
+func detectLanguage(_ text: String) -> DetectedLanguage {
+    let recognizer = NLLanguageRecognizer()
+    recognizer.processString(text)
+    var hypotheses: [String: Double] = [:]
+    for (language, probability) in recognizer.languageHypotheses(withMaximum: 5) {
+        hypotheses[language.rawValue] = probability
+    }
+    let dominant = recognizer.dominantLanguage.map(\.rawValue) ?? ""
+    return DetectedLanguage(dominant: dominant == NLLanguage.undetermined.rawValue ? "" : dominant, hypotheses: hypotheses)
 }
 
 // 源语言用 NaturalLanguage 识别整段文本 —— Translation 的 status(for:) 只回一个可用性
@@ -128,6 +159,36 @@ func detectSourceLanguage(_ lines: [String]) -> String? {
     @available(macOS 15.0, *)
     @MainActor private var offscreenTranslateGate: OffscreenTranslateGate?
 
+    /// 这一对语言的可用状态,以及要不要用低延迟(lowLatency)那一档翻。默认那一档(macOS 26.4 起是高保真)没装、
+    /// 低延迟那一档装了时(系统设置「翻译语言」里下载的就是这一档)用低延迟;两档都没装时报默认那一档的状态。
+    @available(macOS 15.0, *)
+    func resolveAvailability(source: Locale.Language, target: Locale.Language) async
+        -> (status: LanguageAvailability.Status, lowLatency: Bool)
+    {
+        let status = await LanguageAvailability().status(from: source, to: target)
+        if status == .installed { return (status, false) }
+        if #available(macOS 26.4, *),
+            await LanguageAvailability(preferredStrategy: .lowLatency).status(from: source, to: target) == .installed
+        {
+            return (.installed, true)
+        }
+        return (status, false)
+    }
+
+    /// macOS 26 起直接构造 session 翻一批;数量不一致按失败算。
+    @available(macOS 26.0, *)
+    func translateOnMacOS26(
+        source: Locale.Language, target: Locale.Language, lines: [String], lowLatency: Bool
+    ) async throws -> [String]? {
+        var session = TranslationSession(installedSource: source, target: target)
+        if lowLatency, #available(macOS 26.4, *) {
+            session = TranslationSession(installedSource: source, target: target, preferredStrategy: .lowLatency)
+        }
+        let responses = try await session.translations(from: lines.map { TranslationSession.Request(sourceText: $0) })
+        // 按请求顺序返回,数量必须一致 —— 少一条就整体作废,错位的译文比没有译文更糟。
+        return responses.count == lines.count ? responses.map(\.targetText) : nil
+    }
+
     /// 在 macOS 15…25 上翻一批行。成功回译文,失败回 nil + 一个 reason。
     ///
     /// 调用方必须先确认语言包已安装(`LanguageAvailability`)再进来:`.translationTask`
@@ -181,14 +242,25 @@ struct LyricsTranslate {
         else {
             emit(Output(ok: false, reason: "bad-input"))
         }
-        guard !input.lines.isEmpty, !input.target.isEmpty else {
+        if input.mode == "detect" {
+            let languages = (input.texts ?? []).map(detectLanguage)
+            if let data = try? JSONEncoder().encode(DetectOutput(ok: true, languages: languages)),
+                let s = String(data: data, encoding: .utf8)
+            {
+                print(s)
+            }
+            exit(0)
+        }
+        let lines = input.lines ?? []
+        let targetCode = input.target ?? ""
+        guard !lines.isEmpty, !targetCode.isEmpty else {
             emit(Output(ok: false, reason: "empty-input"))
         }
-        guard let sourceCode = detectSourceLanguage(input.lines) else {
+        guard let sourceCode = input.source.flatMap({ $0.isEmpty ? nil : $0 }) ?? detectSourceLanguage(lines) else {
             emit(Output(ok: false, reason: "undetected-source"))
         }
         // 源语言跟目标一致就没什么可翻的 —— 交给调用方按"没有译文"处理,别浪费一次进程启动。
-        if input.target.hasPrefix(sourceCode) || sourceCode.hasPrefix(String(input.target.prefix(2))) {
+        if targetCode.hasPrefix(sourceCode) || sourceCode.hasPrefix(String(targetCode.prefix(2))) {
             emit(Output(ok: false, source: sourceCode, reason: "same-language"))
         }
 
@@ -199,9 +271,9 @@ struct LyricsTranslate {
                 emit(Output(ok: false, source: sourceCode, reason: "needs-macos-15"))
             }
             let source = Locale.Language(identifier: sourceCode)
-            let target = Locale.Language(identifier: input.target)
+            let target = Locale.Language(identifier: targetCode)
 
-            let status = await LanguageAvailability().status(from: source, to: target)
+            let (status, lowLatency) = await resolveAvailability(source: source, target: target)
             guard status == .installed else {
                 // supported = 系统支持但语言包没下载。这里不擅自触发下载:那会弹系统 UI,
                 // 而这是个被后台采集器调起来的无界面进程,弹窗会没头没尾地打断用户。
@@ -212,21 +284,28 @@ struct LyricsTranslate {
                 emit(Output(ok: false, source: sourceCode, reason: "\(status)"))
             }
             if #available(macOS 26.0, *) {
-                let session = TranslationSession(installedSource: source, target: target)
                 do {
-                    let requests = input.lines.map { TranslationSession.Request(sourceText: $0) }
-                    let responses = try await session.translations(from: requests)
-                    // 按请求顺序返回,数量必须一致 —— 少一条就整体作废,错位的译文比没有译文更糟。
-                    guard responses.count == input.lines.count else {
+                    guard let translated = try await translateOnMacOS26(
+                        source: source, target: target, lines: lines, lowLatency: lowLatency)
+                    else {
                         emit(Output(ok: false, source: sourceCode, reason: "count-mismatch"))
                     }
-                    emit(Output(ok: true, source: sourceCode, lines: responses.map(\.targetText)))
+                    emit(Output(ok: true, source: sourceCode, lines: translated))
                 } catch {
+                    // 默认那一档报装好了却翻不动时,低延迟那一档装了就再试一次。
+                    if !lowLatency, #available(macOS 26.4, *),
+                        await LanguageAvailability(preferredStrategy: .lowLatency).status(from: source, to: target)
+                            == .installed,
+                        let translated = try? await translateOnMacOS26(
+                            source: source, target: target, lines: lines, lowLatency: true)
+                    {
+                        emit(Output(ok: true, source: sourceCode, lines: translated))
+                    }
                     emit(Output(ok: false, source: sourceCode, reason: "\(error)"))
                 }
             } else {
                 let outcome = await translateOnMacOS15(
-                    source: source, target: target, lines: input.lines)
+                    source: source, target: target, lines: lines)
                 guard let translated = outcome.lines else {
                     emit(Output(ok: false, source: sourceCode, reason: outcome.reason))
                 }

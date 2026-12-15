@@ -922,11 +922,11 @@ func deezerBuildTranslation(lines []deezerSyncLine, words []deezerWordLine, targ
 	return b.String()
 }
 
-// deezerTranslationFitsLanguage:译文的主要文字系统是不是目标语言会用的那几套
-// (targetScripts)。挡的是「目标是中文、Deezer 没有中文就退回英文」这一类;目标本身是
-// 拉丁字母语言时,退回的英文分辨不出来。
+// deezerTranslationFitsLanguage:译文的主要文字系统(translationScript,跟 targetScripts 同一套分法)是不是目标语言
+// 会用的那几套。挡的是「目标是中文、Deezer 没有中文就退回英文」这一类;目标跟英文同一套文字时(德语、西班牙语),
+// 退回的英文分辨不出来。
 func deezerTranslationFitsLanguage(tr, target string) bool {
-	s := dominantScript(tr)
+	s := translationScript(tr)
 	for _, t := range targetScripts(target) {
 		if s == t {
 			return true

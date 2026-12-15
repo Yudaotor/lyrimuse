@@ -1194,6 +1194,25 @@ func runSettingsInteractionTests() {
         let store = source("FeatureSettingsStore.swift")
         let portability = source("ConfigPortability.swift")
         let packRow = source("LanguagePackRow.swift")
+        // 语言包读数复查:全零、比上次发布的少都先不发布、过几秒再读;进程里头一次读先发布再复查;别的直接发布。
+        expectEqual(LanguagePackRecheck.plan(listed: 0, installed: 0, lastPublishedInstalled: nil), .publish,
+                    "翻译语言包: 一个都没列出来时照实发布")
+        expectEqual(LanguagePackRecheck.plan(listed: 19, installed: 0, lastPublishedInstalled: 10), .recheckWithoutPublishing,
+                    "翻译语言包: 全零先不信")
+        expectEqual(LanguagePackRecheck.plan(listed: 19, installed: 0, lastPublishedInstalled: nil), .recheckWithoutPublishing,
+                    "翻译语言包: 头一次读就全零同样先不信")
+        expectEqual(LanguagePackRecheck.plan(listed: 19, installed: 4, lastPublishedInstalled: nil), .publishThenRecheck,
+                    "翻译语言包: 进程里头一次读(冷启动可能少报)先发布、再复查")
+        expectEqual(LanguagePackRecheck.plan(listed: 19, installed: 4, lastPublishedInstalled: 10), .recheckWithoutPublishing,
+                    "翻译语言包: 比上次发布的少先不发布,复查")
+        expectEqual(LanguagePackRecheck.plan(listed: 19, installed: 10, lastPublishedInstalled: 10), .publish,
+                    "翻译语言包: 跟上次一样直接发布")
+        expectEqual(LanguagePackRecheck.plan(listed: 19, installed: 11, lastPublishedInstalled: 10), .publish,
+                    "翻译语言包: 刚下载完多了一个直接发布")
+        expectEqual(sourceHas(packRow, "LanguagePackRecheck.plan(")
+                    && sourceHas(packRow, "TranslationSession(installedSource: source, target: target).isReady")
+                    && sourceHas(packRow, "LanguageAvailability(preferredStrategy: .lowLatency).status(from: source, to: target)"), true,
+                    "翻译语言包: 读数按复查规则发布,已装要 session 就绪,也认低延迟那一档")
         // 回到前台时 refresh 是异步的:转圈要等状态发布出来再收,不在调完 refresh 的同一拍里读旧值。
         expectEqual(sourceHas(packRow, ".onChange(of: downloading.flatMap { store.statuses[$0] }) { _, status in\n if status == .installed {")
                     && !sourceHas(packRow, "store.refresh(target: target)\n if let code = downloading, store.statuses[code] == .installed {"), true,

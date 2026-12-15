@@ -80,7 +80,7 @@ func hasLatinOnly(s string) bool {
 // Google 给的只转了简体的行不写进译文;够数时不再去问 MyMemory。
 func TestGooglePseudoTranslationsNotWritten(t *testing.T) {
 	saved := onDeviceTranslator
-	onDeviceTranslator = func(context.Context, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
+	onDeviceTranslator = func(context.Context, string, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
 	t.Cleanup(func() { onDeviceTranslator = saved })
 	var sent []string
 	pseudoGoogle(t, &sent)
@@ -99,7 +99,7 @@ func TestGooglePseudoTranslationsNotWritten(t *testing.T) {
 // Google 只真翻了一小部分、不够数时,只转了简体的那几行跟没翻的一样交给 MyMemory;MyMemory 给的只转了简体的也不写。
 func TestGooglePseudoTranslationsGoToMyMemory(t *testing.T) {
 	saved := onDeviceTranslator
-	onDeviceTranslator = func(context.Context, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
+	onDeviceTranslator = func(context.Context, string, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
 	t.Cleanup(func() { onDeviceTranslator = saved })
 	var sent []string
 	pseudoGoogle(t, &sent)
@@ -136,7 +136,7 @@ func TestGooglePseudoTranslationsGoToMyMemory(t *testing.T) {
 // 端上给的只转了简体的行不算翻成:那一组判没翻成,整组交给 Google。
 func TestOnDevicePseudoTranslationsGoToGoogle(t *testing.T) {
 	saved := onDeviceTranslator
-	onDeviceTranslator = func(_ context.Context, _ string, lines []string) ([]string, error) {
+	onDeviceTranslator = func(_ context.Context, _, _ string, lines []string) ([]string, error) {
 		out := make([]string, len(lines))
 		for i, l := range lines {
 			out[i] = toSimplified(l)

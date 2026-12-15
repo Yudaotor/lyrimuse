@@ -1,3 +1,4 @@
+import LyrimuseCore
 import SwiftUI
 import os
 
@@ -29,6 +30,8 @@ final class LanguagePackStatusStore: ObservableObject {
     @Published private(set) var hasLoaded = false
 
     private var inFlight: Task<Void, Never>?
+    /// 这个进程里上一次发布的已装数,LanguagePackRecheck 判这一轮可不可疑用。
+    private var lastPublishedInstalled: Int?
 
     /// 歌词里最常撞见的几种排前面,其余按本地化名称排。系统给的顺序本身没有可读性。
     private static let preferred = ["en", "ja", "ko", "zh-Hans", "zh-Hant"]
@@ -83,56 +86,84 @@ final class LanguagePackStatusStore: ObservableObject {
                 ) == .orderedAscending
             }
 
-            var next: [String: LanguageAvailability.Status] = [:]
-            for code in list {
-                if Task.isCancelled { return }
-                next[code] = await availability.status(
-                    from: Locale.Language(identifier: code), to: target)
+            guard let first = await Self.readStatuses(list, target: target) else { return }
+            // translationd 冷启动、闲置退出后的头一轮会把已装的整体或部分报成没装,几秒内自愈:可疑时等一会儿再读一遍,
+            // 以第二遍为准(真被系统清掉的话第二遍照样少,照实显示)。见 LanguagePackRecheck。
+            var next = first
+            let firstInstalled = first.values.filter { $0 == .installed }.count
+            let plan = LanguagePackRecheck.plan(
+                listed: list.count, installed: firstInstalled, lastPublishedInstalled: self?.lastPublishedInstalled)
+            if plan == .publishThenRecheck {
+                self?.publish(list, first, target: target)
             }
-            // 全零复查:第三次复发终于抓到现行 —— 同一进程 19:46:25 查到
-            // installed=0、19:46:32(7 秒后)就是 4,进程外同刻探针也是 4。也就是说
-            // LanguageAvailability 在 translationd 冷启动/闲置退出后的第一轮查询会把
-            // "已安装"整体误报成"未安装",几秒内自愈。所以:一轮查下来一个已装的都没有
-            // 时先不信,等 5 秒重查一遍,以第二遍为准 —— 真被系统清掉的话第二遍还是零,
-            // 照实显示;冷启动误报则被这一步吸收,用户不再看到"0/18"闪现。
-            // (期间不发布任何结果,界面维持上一次的读数,单例缓存本来就在。)
-            if !list.isEmpty, !next.values.contains(.installed) {
-                logger.notice("language packs: all zero, re-verifying in 5s (translationd cold-start suspected)")
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if plan != .publish {
+                logger.notice("language packs: installed=\(firstInstalled, privacy: .public) last=\(self?.lastPublishedInstalled.map { String($0) } ?? "-", privacy: .public), re-verifying in \(LanguagePackRecheck.delaySeconds, privacy: .public)s (translationd cold-start suspected)")
+                try? await Task.sleep(nanoseconds: LanguagePackRecheck.delaySeconds * 1_000_000_000)
                 if Task.isCancelled { return }
-                var second: [String: LanguageAvailability.Status] = [:]
-                for code in list {
-                    if Task.isCancelled { return }
-                    second[code] = await availability.status(
-                        from: Locale.Language(identifier: code), to: target)
-                }
+                guard let second = await Self.readStatuses(list, target: target) else { return }
                 next = second
             }
-            // 系统说这一对压根不支持的,直接不列 —— 列出来也点不动,只会让人以为坏了。
-            //
-            // 上面按"规范代码相等"排除目标语言只挡住了 en→en 这种同码的情况。
-            // 现象是「繁体中文 · 不支持」,查下来是**系统把中文当作一种语言**:简体和繁体
-            // 之间不构成翻译对,所以目标是中文时 zh-Hant 和 zh-Hans 都会报 unsupported
-            // (实测表:zh-Hant→zh-Hans / zh-Hant→zh-Hant / zh-Hans→zh 全是 unsupported,
-            // 而 zh-Hant→en、zh-Hant→ja 都是已下载)。目标写成 zh-Hans 时 zh-Hans 被排除、
-            // zh-Hant 却因为字符串不等留了下来,就露出了这一行。
-            //
-            // 不特判中文而是按**系统给的状态**过滤:同语言、中文简繁、以及以后任何一种
-            // 系统不认的组合,都会被同一条规则挡掉,不用每出现一种就补一次名单。
-            list.removeAll { next[$0] == .unsupported }
-            next = next.filter { $0.value != .unsupported }
-            guard !Task.isCancelled else { return }
-            // 表现是"语言包全变成未下载"。同一时刻用独立进程跑**同一套
-            // 查询**(同样的 canonical 代码往返、同样的 target "en")拿到的是 5 个已安装
-            // (ja/ko/ru/zh-Hans/zh-Hant),全程 0.07s —— 也就是说 App 外复现不出来,输入也
-            // 完全一致。差别只剩"进程"本身,那就只能让 App 自己把它读到的东西说出来,
-            // 下次再发生时直接看日志,不用再靠猜。
-            let installed = next.filter { $0.value == .installed }.map(\.key).sorted()
-            logger.notice("language packs: target=\(Self.canonical(target) ?? "?", privacy: .public) listed=\(list.count, privacy: .public) installed=\(installed.count, privacy: .public) \(installed.joined(separator: ","), privacy: .public)")
-            self?.codes = list
-            self?.statuses = next
-            self?.hasLoaded = true
+            self?.publish(list, next, target: target)
         }
+    }
+
+    /// 逐个问一遍能不能翻成 target;中途被取消返回 nil。
+    private static func readStatuses(_ list: [String], target: Locale.Language) async
+        -> [String: LanguageAvailability.Status]?
+    {
+        var out: [String: LanguageAvailability.Status] = [:]
+        for code in list {
+            if Task.isCancelled { return nil }
+            out[code] = await status(from: Locale.Language(identifier: code), to: target)
+        }
+        return out
+    }
+
+    /// 这一对语言端上能不能翻,跟 lyrics-translate 翻译时的选法一致:默认那一档或低延迟那一档(系统设置「翻译语言」
+    /// 里下载的那一档,macOS 26.4 起)装好、session 也就绪才算已装。`LanguageAvailability` 报已装、session 却没就绪的
+    /// 按没装算(isReady,macOS 26 起),不然读数比系统设置里真下载了的多(10 章决策 86)。
+    private static func status(from source: Locale.Language, to target: Locale.Language) async
+        -> LanguageAvailability.Status
+    {
+        let status = await LanguageAvailability().status(from: source, to: target)
+        guard #available(macOS 26.0, *) else { return status }
+        if status == .installed, await TranslationSession(installedSource: source, target: target).isReady {
+            return .installed
+        }
+        var supported = status != .unsupported
+        if #available(macOS 26.4, *) {
+            let low = await LanguageAvailability(preferredStrategy: .lowLatency).status(from: source, to: target)
+            if low == .installed,
+                await TranslationSession(installedSource: source, target: target, preferredStrategy: .lowLatency).isReady
+            {
+                return .installed
+            }
+            supported = supported || low != .unsupported
+        }
+        return supported ? .supported : .unsupported
+    }
+
+    private func publish(_ listed: [String], _ statuses: [String: LanguageAvailability.Status], target: Locale.Language) {
+        // 系统说这一对压根不支持的,直接不列 —— 列出来也点不动,只会让人以为坏了。
+        //
+        // 上面按"规范代码相等"排除目标语言只挡住了 en→en 这种同码的情况。
+        // 现象是「繁体中文 · 不支持」,查下来是**系统把中文当作一种语言**:简体和繁体
+        // 之间不构成翻译对,所以目标是中文时 zh-Hant 和 zh-Hans 都会报 unsupported
+        // (实测表:zh-Hant→zh-Hans / zh-Hant→zh-Hant / zh-Hans→zh 全是 unsupported,
+        // 而 zh-Hant→en、zh-Hant→ja 都是已下载)。目标写成 zh-Hans 时 zh-Hans 被排除、
+        // zh-Hant 却因为字符串不等留了下来,就露出了这一行。
+        //
+        // 不特判中文而是按**系统给的状态**过滤:同语言、中文简繁、以及以后任何一种
+        // 系统不认的组合,都会被同一条规则挡掉,不用每出现一种就补一次名单。
+        let list = listed.filter { statuses[$0] != .unsupported }
+        let next = statuses.filter { $0.value != .unsupported }
+        // 每次发布都把读到的东西写进日志:App 内外读数对不上时,直接看这一行。
+        let installed = next.filter { $0.value == .installed }.map(\.key).sorted()
+        logger.notice("language packs: target=\(Self.canonical(target) ?? "?", privacy: .public) listed=\(list.count, privacy: .public) installed=\(installed.count, privacy: .public) \(installed.joined(separator: ","), privacy: .public)")
+        codes = list
+        self.statuses = next
+        hasLoaded = true
+        lastPublishedInstalled = installed.count
     }
 }
 
@@ -334,8 +365,13 @@ struct LanguagePackSection: View {
     ///  形态被撞见。nonce 方案对这个也成立:下次打开点一下 nonce 照样变、carrier 照样重建。)
     private func requestDownload(_ code: String) {
         downloading = code
-        pending = TranslationSession.Configuration(
-            source: Locale.Language(identifier: code), target: target)
+        let source = Locale.Language(identifier: code)
+        // macOS 26.4 起下低延迟那一档:系统设置「翻译语言」里列的就是它,读数(LanguagePackStatusStore.status)也认它。
+        if #available(macOS 26.4, *) {
+            pending = TranslationSession.Configuration(source: source, target: target, preferredStrategy: .lowLatency)
+        } else {
+            pending = TranslationSession.Configuration(source: source, target: target)
+        }
         // 抬 nonce 放在最后:carrier 的 .id 变化时,它读到的 pending 已经是新配置。
         downloadNonce += 1
     }

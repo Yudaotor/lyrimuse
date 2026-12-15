@@ -227,7 +227,7 @@ func TestMachineTranslateUsesLyricsSourceFirst(t *testing.T) {
 // 第 0 级给了一部分、端上那一组没翻成时,交给 Google 的是还没译文的那几行。
 func TestLyricsSourceThenGoogleGetsTheRest(t *testing.T) {
 	savedDevice, savedSource := onDeviceTranslator, lyricsSourceTranslations
-	onDeviceTranslator = func(context.Context, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
+	onDeviceTranslator = func(context.Context, string, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
 	lyricsSourceTranslations = func(context.Context, string, string) map[string]string {
 		return map[string]string{"きみのことがすき": "源:喜欢你", "あいたいよ": "源:想见你", "よるがあける": "源:天亮了"}
 	}
@@ -272,7 +272,7 @@ func TestLyricFindTranslationThroughPipeline(t *testing.T) {
 		ytmusicMu.Unlock()
 	})
 	featuresRef().LyricsSources = map[string]bool{"lyricfind": true}
-	onDeviceTranslator = func(context.Context, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
+	onDeviceTranslator = func(context.Context, string, string, []string) ([]string, error) { return nil, errOnDeviceUnavailable }
 	lyricsSourceTranslations = ytmusicTranslationsFor
 	resetYtmusicRegionState(t)
 	resetYtmusicTranslatable(t)

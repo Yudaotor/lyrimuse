@@ -181,6 +181,8 @@ func translationUsable(e enrichEntry, target string) bool {
 type translationResult struct {
 	lrc          string
 	quotaReached bool
+	// nothingToTranslate:识别过语种之后一行要送翻的都没有(英文歌配英语目标),不算一次失败。
+	nothingToTranslate bool
 	// engines:各级各翻成了几行(去重后的行),如 "on-device=40 google=6";只给日志用。
 	engines string
 }
@@ -232,12 +234,18 @@ const (
 	scriptCyrillic
 	scriptArabic
 	scriptThai
+	// 下面四种只有送翻那几处(translationRuneScript)分得出来;runeScript 把它们都算成拉丁。
+	scriptGreek
+	scriptHebrew
+	scriptDevanagari
+	scriptOtherLetters // 别的字母文字(孟加拉、泰米尔、格鲁吉亚、亚美尼亚、高棉等),合成一种
 )
 
 // scriptOrder 固定遍历次序 —— 直接遍历 map 求最大值会让"平手"的结果随机,同一行歌词
 // 两次跑出不同结论。
 var scriptOrder = []lyricScript{
-	scriptKana, scriptHangul, scriptHan, scriptCyrillic, scriptArabic, scriptThai, scriptLatin,
+	scriptKana, scriptHangul, scriptHan, scriptCyrillic, scriptArabic, scriptThai,
+	scriptGreek, scriptHebrew, scriptDevanagari, scriptOtherLetters, scriptLatin,
 }
 
 // runeScript 一个字符属于哪套文字;不是字母(符号、数字、空白)时是 scriptNone。
@@ -273,17 +281,17 @@ func dominantScript(s string) lyricScript {
 	return majorScript(counts)
 }
 
-// translationScript 是送翻用的 dominantScript:拉丁、西里尔、阿拉伯这几种用空格分词的文字一个词算一个(词里的
+// translationScript 是送翻用的 dominantScript:用空格分词的文字(spaceSeparatedScript)一个词算一个(词里的
 // 撇号不断词,don't 是一个词),别的文字照旧一个字算一个;持平按 scriptOrder 算汉字。别改回按字母数:「跟着我Flow」
-// 3 个汉字、4 个字母,会算成英文行、整行送翻(见 10 章决策 38)。送翻选行与端上翻译分组用它,判整首语种这类别的
-// 用处仍用 dominantScript。
+// 3 个汉字、4 个字母,会算成英文行、整行送翻(见 10 章决策 38)。字母按 translationRuneScript 分。送翻选行、端上
+// 翻译分组和判外来译文的文字用它,判整首语种这类别的用处仍用 dominantScript。
 func translationScript(s string) lyricScript {
 	counts := map[lyricScript]int{}
 	word := scriptNone // 正在数的这个词是哪种文字;不在词里时是 scriptNone
 	for _, r := range s {
-		sc := runeScript(r)
+		sc := translationRuneScript(r)
 		switch {
-		case sc == scriptLatin || sc == scriptCyrillic || sc == scriptArabic:
+		case spaceSeparatedScript(sc):
 			if sc != word {
 				counts[sc]++
 			}
@@ -300,6 +308,35 @@ func translationScript(s string) lyricScript {
 	return majorScript(counts)
 }
 
+// translationRuneScript 是送翻用的 runeScript:runeScript 算成拉丁的字母里,再把希腊、希伯来、天城文和别的非拉丁
+// 字母分出来。只给送翻选行、端上分组、判译文这几处用;别的调用方照旧用 runeScript。
+func translationRuneScript(r rune) lyricScript {
+	sc := runeScript(r)
+	if sc != scriptLatin {
+		return sc
+	}
+	switch {
+	case unicode.Is(unicode.Latin, r):
+		return scriptLatin
+	case unicode.Is(unicode.Greek, r):
+		return scriptGreek
+	case unicode.Is(unicode.Hebrew, r):
+		return scriptHebrew
+	case unicode.Is(unicode.Devanagari, r):
+		return scriptDevanagari
+	}
+	return scriptOtherLetters
+}
+
+// spaceSeparatedScript:这种文字用空格分词,translationScript 按词数。
+func spaceSeparatedScript(sc lyricScript) bool {
+	switch sc {
+	case scriptLatin, scriptCyrillic, scriptArabic, scriptGreek, scriptHebrew, scriptDevanagari, scriptOtherLetters:
+		return true
+	}
+	return false
+}
+
 // majorScript 取计数最多的文字系统,有假名就是假名;平手按 scriptOrder 取排在前面的。
 func majorScript(counts map[lyricScript]int) lyricScript {
 	if counts[scriptKana] > 0 {
@@ -314,28 +351,73 @@ func majorScript(counts map[lyricScript]int) lyricScript {
 	return best
 }
 
-// targetScripts 目标语言写出来会用到哪几套文字。
+// targetScripts 目标语言写出来会用到哪几套文字。目标可以是设置里的任一种,也可以是「跟随系统语言」解析出来的
+// 任何系统语言,没列出来的按拉丁字母算。
 func targetScripts(target string) []lyricScript {
-	t := strings.ToLower(strings.TrimSpace(target))
-	switch {
-	case strings.HasPrefix(t, "zh"):
+	switch translationLangBase(target) {
+	case "zh", "yue":
 		return []lyricScript{scriptHan}
-	case strings.HasPrefix(t, "ja"):
+	case "ja":
 		return []lyricScript{scriptKana, scriptHan}
-	case strings.HasPrefix(t, "ko"):
+	case "ko":
 		return []lyricScript{scriptHangul}
-	case strings.HasPrefix(t, "ru"), strings.HasPrefix(t, "uk"):
+	case "ru", "uk", "be", "bg", "mk", "sr", "kk", "ky", "mn", "tg", "tt", "ba":
 		return []lyricScript{scriptCyrillic}
-	case strings.HasPrefix(t, "ar"):
+	case "ar", "fa", "ur", "ps", "ug", "ckb", "sd":
 		return []lyricScript{scriptArabic}
-	case strings.HasPrefix(t, "th"):
+	case "th":
 		return []lyricScript{scriptThai}
+	case "el":
+		return []lyricScript{scriptGreek}
+	case "he", "yi":
+		return []lyricScript{scriptHebrew}
+	case "hi", "mr", "ne", "sa", "kok", "mai", "bho":
+		return []lyricScript{scriptDevanagari}
+	case "bn", "as", "pa", "gu", "or", "ta", "te", "kn", "ml", "si", "my", "km", "lo", "ka", "hy", "am", "ti", "bo", "dz", "dv":
+		return []lyricScript{scriptOtherLetters}
 	default:
 		return []lyricScript{scriptLatin}
 	}
 }
 
-// lineNeedsTranslation:这一行还需不需要翻成 target(这一行算哪种文字见 translationScript)。
+// translationLangBase 取语言代码的主语言部分并转小写(zh-CN → zh、pt-BR → pt);iw 记作 he、no / nn 记作 nb。
+func translationLangBase(code string) string {
+	t := strings.ToLower(strings.TrimSpace(code))
+	if i := strings.IndexAny(t, "-_"); i >= 0 {
+		t = t[:i]
+	}
+	switch t {
+	case "iw":
+		return "he"
+	case "no", "nn":
+		return "nb"
+	}
+	return t
+}
+
+// scriptIsTargetOnly:这套文字基本只有目标语言在用(中文的汉字、日文的假名、韩文、泰文、希腊文、希伯来文),同文字的行
+// 一定是目标语言,不用识别语种。别的组合(拉丁字母配英语、西里尔字母配俄语、汉字配日语……)同一套文字有好几种语言,
+// 要按整组识别出来的语种判,见 selectTranslationWork。
+func scriptIsTargetOnly(sc lyricScript, target string) bool {
+	switch translationLangBase(target) {
+	case "zh", "yue":
+		return sc == scriptHan
+	case "ja":
+		return sc == scriptKana
+	case "ko":
+		return sc == scriptHangul
+	case "th":
+		return sc == scriptThai
+	case "el":
+		return sc == scriptGreek
+	case "he", "yi":
+		return sc == scriptHebrew
+	}
+	return false
+}
+
+// lineNeedsTranslation:单看文字系统,这一行跟目标语言是不是不同的文字(这一行算哪种文字见 translationScript)。
+// 同一套文字的行要不要送翻还看整组语种,见 selectTranslationWork。
 func lineNeedsTranslation(text, target string) bool {
 	s := translationScript(text)
 	if s == scriptNone {
@@ -354,7 +436,7 @@ func foreignLetters(s, target string) string {
 	targets := targetScripts(target)
 	var b strings.Builder
 	for _, r := range s {
-		if sc := runeScript(r); sc != scriptNone && !slices.Contains(targets, sc) {
+		if sc := translationRuneScript(r); sc != scriptNone && !slices.Contains(targets, sc) {
 			b.WriteRune(unicode.ToLower(r))
 		}
 	}
@@ -386,7 +468,8 @@ func dropUntranslated(texts, got []string, target string) {
 // hasTranslatableLines:这首歌有没有真会被送去翻的行。给 needsTranslationBackfill 用,
 // 免得一首整篇都已经是目标语言的歌反复起 goroutine、白烧三次重试额度。
 //
-// 必须跟执行那边(machineTranslateLRCWithBase)走同一份筛选(selectTranslationWork):中文歌里
+// 必须跟执行那边(machineTranslateLRCWithBase)走同一份筛选(selectTranslationWork):同文字的组还没识别过语种时
+// 先算要翻,执行那边识别完再选一遍,一行不剩就不记失败(translationResult.nothingToTranslate)。中文歌里
 // 常常只有署名行是英文,只看"有没有外文行"会判成要翻,执行时署名行被剔掉、一行不剩,于是记一次
 // 失败、6 小时后再来,三次用光 —— 而重试次数只在译文或目标语言变了才清零,这首歌之后换成一份
 // 真需要翻的歌词也不会再翻。
@@ -398,19 +481,23 @@ func hasTranslatableLines(lyrics, target, artist, title string) bool {
 // 那首问一次,筛选要把整首过一遍(实测一首约 0.3ms),而答案只在正文或目标语言变了才会变。只记一首:
 // 轮询问的基本是同一首,待播预取问别的几首时挤掉它,代价是下一轮重算一次。调用方持 enrichMu(测试里
 // 单 goroutine 直接调)。
+// 结论里有还没识别语种、先算要翻的组(undetected)时,识别缓存一有新结果(gen 变了)就重算。
 var translatableMemo struct {
 	key, lyrics, target string
-	result              bool
+	result, undetected  bool
+	gen                 uint64
 }
 
 func translatableMemoFor(key, lyrics, target string) bool {
 	m := &translatableMemo
-	if m.key == key && m.target == target && m.lyrics == lyrics {
+	gen := songLangCache.gen.Load()
+	if m.key == key && m.target == target && m.lyrics == lyrics && (!m.undetected || m.gen == gen) {
 		return m.result
 	}
 	artist, title, _ := splitEnrichKey(key)
-	m.key, m.lyrics, m.target = key, lyrics, target
-	m.result = hasTranslatableLines(lyrics, target, artist, title)
+	work := selectTranslationWork(lyrics, target, artist, title)
+	m.key, m.lyrics, m.target, m.gen = key, lyrics, target, gen
+	m.result, m.undetected = len(work.uniqueTexts) > 0, work.undetected
 	return m.result
 }
 
@@ -420,19 +507,76 @@ type translationWork struct {
 	uniqueTexts []string
 	occurrences [][]int // occurrences[k] = uniqueTexts[k] 在 lines 里出现过的全部下标
 	attempted   int     // 送翻的行数(去重前),assembleTranslationLRC 的分母
+	// sources:各文字系统那一组识别出来的语种(有识别结果的才有),送端上翻译时当源语言。
+	sources map[lyricScript]string
+	// undetected:有跟目标语言同一套文字、还没识别过语种的组,这次先当要翻选进来了;识别过后结论可能变,见
+	// detectTranslationLanguages。
+	undetected bool
 }
 
-// selectTranslationWork 挑出这首歌要送去翻的行:剥掉演唱者标签、跳过抬头行与署名行、只留跟目标语言
-// 不是同一套文字的行,再按原文去重。触发判断(hasTranslatableLines)与执行(machineTranslateLRCWithBase)
+// selectTranslationWork 挑出这首歌要送去翻的行:剥掉演唱者标签、跳过抬头行与署名行、留下跟目标语言不是同一套文字的
+// 行,以及同一套文字、但整组识别出来不是目标语言的行(见 detectTranslationLanguages),再按原文去重。触发判断(hasTranslatableLines)与执行(machineTranslateLRCWithBase)
 // 共用这一份,两边口径一旦分开,就会出现"判成要翻、执行时一行不剩"的白跑。
 func selectTranslationWork(lyrics, target, artist, title string) translationWork {
-	lines := parseLRCLines(lyrics)
-	tagTitle, tagArtist := lyricHeaderTags(lyrics)
+	lines, cands := translationCandidatesFor(lyrics, artist, title)
 	if len(lines) == 0 {
 		return translationWork{}
 	}
-	// 只把"跟目标语言不是同一套文字"的行送去翻,理由见 dominantScript 那一段。
-	//
+	// 每组(同一种文字的候选行)送不送:文字跟目标不同就送;文字相同时按整组识别出来的语种判(德语歌配英语目标、
+	// 乌克兰语歌配俄语目标、中文歌配日语目标),哪些组要这样判见 sameScriptGroupsByLanguage,字母太少的组不识别、
+	// 不送。还没识别过的组先当要翻(undetected),执行之前 detectTranslationLanguages 补上识别再选一遍。
+	work := translationWork{lines: lines}
+	sendScript := map[lyricScript]bool{}
+	targets := targetScripts(target)
+	byLanguage := sameScriptGroupsByLanguage(cands, target)
+	for sc, text := range translationGroupTexts(lines, cands) {
+		if !byLanguage[sc] {
+			sendScript[sc] = !slices.Contains(targets, sc)
+			continue
+		}
+		if !songLanguageDecidable(text) {
+			continue
+		}
+		guess, known := cachedSongLanguage(sc, text)
+		if !known {
+			sendScript[sc] = true
+			work.undetected = true
+			continue
+		}
+		sendScript[sc] = !guess.inTargetLanguage(target)
+		if guess.dominant != "" {
+			if work.sources == nil {
+				work.sources = map[lyricScript]string{}
+			}
+			work.sources[sc] = guess.dominant
+		}
+	}
+	seen := map[string]int{}
+	for _, c := range cands {
+		if !sendScript[c.script] {
+			continue
+		}
+		text := lines[c.index].text
+		work.attempted++
+		if k, ok := seen[text]; ok {
+			work.occurrences[k] = append(work.occurrences[k], c.index)
+			continue
+		}
+		seen[text] = len(work.uniqueTexts)
+		work.uniqueTexts = append(work.uniqueTexts, text)
+		work.occurrences = append(work.occurrences, []int{c.index})
+	}
+	return work
+}
+
+// translationCandidatesFor 解析歌词、剥掉演唱者标签,挑出可能送翻的行(translationCandidateLines)。选行
+// (selectTranslationWork)和识别语种(detectTranslationLanguages)共用。
+func translationCandidatesFor(lyrics, artist, title string) ([]lrcLine, []translationCandidate) {
+	lines := parseLRCLines(lyrics)
+	tagTitle, tagArtist := lyricHeaderTags(lyrics)
+	if len(lines) == 0 {
+		return nil, nil
+	}
 	// 署名行先剔掉:`[00:02.000] 母带: Name @ Studio` 这种行英文词
 	// 比汉字多,算成拉丁文行,于是被当歌词送去翻。三个后果:展示端本来就会
 	// 用 creditLinePattern 把它过滤掉(白翻)、退到 MyMemory 的机器白烧配额、而且它会拉高
@@ -472,10 +616,38 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 			lines[i].text = withoutSpeakerLabel(lines[i].text, speakers)
 		}
 	}
-	seen := map[string]int{}
-	var uniqueTexts []string
-	var occurrences [][]int
-	totalAttempted := 0
+	return lines, translationCandidateLines(lines, speakers, title, artist, tagTitle, tagArtist)
+}
+
+// sameScriptGroupsByLanguage 列出要按语种判的组:跟目标语言同一套文字、而这套文字又不止目标语言在用
+// (scriptIsTargetOnly 之外)。日文目标时歌里有假名,只有汉字的行跟着假名算日文,不识别。
+func sameScriptGroupsByLanguage(cands []translationCandidate, target string) map[lyricScript]bool {
+	targets := targetScripts(target)
+	hasKana := false
+	for _, c := range cands {
+		hasKana = hasKana || c.script == scriptKana
+	}
+	out := map[lyricScript]bool{}
+	for _, c := range cands {
+		sc := c.script
+		if !slices.Contains(targets, sc) || scriptIsTargetOnly(sc, target) || (sc == scriptHan && hasKana) {
+			continue
+		}
+		out[sc] = true
+	}
+	return out
+}
+
+// translationCandidate 是一行可能送翻的歌词:lines 里的下标和这一行算哪种文字(translationScript)。
+type translationCandidate struct {
+	index  int
+	script lyricScript
+}
+
+// translationCandidateLines 挑出可能送翻的行:跳过第一条正文行的抬头、署名 / 拟声 / 唱名这类不送翻的行和没有字母的行,
+// 按原顺序返回。lines 已剥过演唱者标签。
+func translationCandidateLines(lines []lrcLine, speakers map[string]bool, title, artist, tagTitle, tagArtist string) []translationCandidate {
+	var out []translationCandidate
 	firstBodyLine := true
 	for i, l := range lines {
 		text := strings.TrimSpace(l.text)
@@ -490,19 +662,13 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 		if isTranslationSkipLine(text, speakers) {
 			continue
 		}
-		if !lineNeedsTranslation(l.text, target) {
+		sc := translationScript(l.text)
+		if sc == scriptNone {
 			continue
 		}
-		totalAttempted++
-		if k, ok := seen[l.text]; ok {
-			occurrences[k] = append(occurrences[k], i)
-			continue
-		}
-		seen[l.text] = len(uniqueTexts)
-		uniqueTexts = append(uniqueTexts, l.text)
-		occurrences = append(occurrences, []int{i})
+		out = append(out, translationCandidate{index: i, script: sc})
 	}
-	return translationWork{lines: lines, uniqueTexts: uniqueTexts, occurrences: occurrences, attempted: totalAttempted}
+	return out
 }
 
 // withoutSpeakerLabel 剥掉行首的演唱者标签(speakers 是 lyricSpeakerLabels 认出的那些),别的原样返回。
@@ -519,10 +685,11 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 	if lyrics == "" || target == "" {
 		return translationResult{}, nil
 	}
+	detectTranslationLanguages(ctx, lyrics, target, artist, title)
 	work := selectTranslationWork(lyrics, target, artist, title)
 	lines, uniqueTexts, occurrences, totalAttempted := work.lines, work.uniqueTexts, work.occurrences, work.attempted
 	if len(uniqueTexts) == 0 {
-		return translationResult{}, nil // 整首都已经是目标语言了
+		return translationResult{nothingToTranslate: true}, nil // 整首都已经是目标语言了
 	}
 	// scatter 把"只翻了一部分"的结果按 uniqueTexts 的下标广播回它在原文里的每一个出现
 	// 位置,没送去翻(或没翻成)的行留空串(assembleTranslationLRC 会跳过空串,不会在
@@ -550,7 +717,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 	done := func() int { return len(uniqueTexts) - len(untranslatedIndexes(uniqueTexts, out)) }
 	used.add("ytmusic", fillLyricsSourceTranslations(ctx, lyrics, target, uniqueTexts, out))
 	fromSource := done()
-	pending := translateOnDeviceFor(ctx, target, uniqueTexts, untranslatedIndexes(uniqueTexts, out), out)
+	pending := translateOnDeviceFor(ctx, target, uniqueTexts, untranslatedIndexes(uniqueTexts, out), out, work.sources)
 	used.add("on-device", done()-fromSource)
 	if len(pending) > 0 {
 		before := done()
@@ -625,13 +792,13 @@ func fillLyricsSourceTranslations(ctx context.Context, lyrics, target string, te
 
 // translateOnDeviceFor 只把 texts 里 idx 那几行(升序)送端上翻译,译文写回 out 的同一下标,返回整组没翻成的下标
 // (texts 的下标,升序)。
-func translateOnDeviceFor(ctx context.Context, target string, texts []string, idx []int, out []string) []int {
+func translateOnDeviceFor(ctx context.Context, target string, texts []string, idx []int, out []string, sources map[lyricScript]string) []int {
 	if len(idx) == 0 {
 		return nil
 	}
 	sub := pickTranslationTexts(texts, idx)
 	subOut := make([]string, len(sub))
-	subPending := translateOnDeviceByScript(ctx, target, sub, subOut)
+	subPending := translateOnDeviceByScript(ctx, target, sub, subOut, sources)
 	fillTranslations(out, idx, subOut)
 	pending := make([]int, len(subPending))
 	for i, j := range subPending {
@@ -641,24 +808,27 @@ func translateOnDeviceFor(ctx context.Context, target string, texts []string, id
 }
 
 // translateOnDeviceByScript 按文字系统(translationScript)把 texts 分组,每组单独送端上翻译;翻成的写进 out,
-// 返回整组没翻成的下标(升序)。
+// 返回整组没翻成的下标(升序)。sources 是各组识别出来的语种(selectTranslationWork 的 sources),有就交给 helper
+// 当源语言、也按它记「走不通」;没有时 helper 自己识别,按文字系统记。
 //
 // 分组是因为 helper 对整批只识别一个源语言:日文夹英文的歌整批认成日文,英文行原样退回;整份又能过
 // 1/3 的门槛,于是英文行永远没有译文。一组翻出来的不到三分之一就算这组没翻成,跟 assembleTranslationLRC
 // 同一个口径。
-func translateOnDeviceByScript(ctx context.Context, target string, texts []string, out []string) []int {
+func translateOnDeviceByScript(ctx context.Context, target string, texts []string, out []string, sources map[lyricScript]string) []int {
 	var pending []int
 	lang := appleLangCode(target)
 	for _, group := range groupTextsByScript(texts) {
 		// 这一组最近走不通(语言包没装 / 限时内没答复):直接交给网络,见 onDeviceSkips。
 		script := translationScript(texts[group[0]])
-		if onDeviceSkips.skipping(script, lang, time.Now()) {
+		source := sources[script]
+		skipKey := onDeviceSkipSource(script, source)
+		if onDeviceSkips.skipping(skipKey, lang, time.Now()) {
 			pending = append(pending, group...)
 			continue
 		}
 		batch := pickTranslationTexts(texts, group)
 		groupCtx, cancel := context.WithTimeout(ctx, onDeviceTranslateTimeout)
-		got, err := onDeviceTranslator(groupCtx, lang, batch)
+		got, err := onDeviceTranslator(groupCtx, source, lang, batch)
 		// 到点的是这一组自己的时限、不是整首的:整首的额度还有,交给网络。
 		timedOut := err != nil && errors.Is(groupCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
 		cancel()
@@ -674,9 +844,9 @@ func translateOnDeviceByScript(ctx context.Context, target string, texts []strin
 			log.Printf("translate: on-device returned too few translated lines, falling back to network")
 		case timedOut:
 			log.Printf("translate: on-device gave no answer within %s, using network fallback", onDeviceTranslateTimeout)
-			onDeviceSkips.note(script, lang, time.Now())
+			onDeviceSkips.note(skipKey, lang, time.Now())
 		case errors.Is(err, errOnDevicePackMissing):
-			onDeviceSkips.note(script, lang, time.Now())
+			onDeviceSkips.note(skipKey, lang, time.Now())
 		case !errors.Is(err, errOnDeviceUnavailable):
 			log.Printf("translate: on-device failed, falling back to network: %v", err)
 		}
@@ -1087,6 +1257,11 @@ func backfillTranslation(key string) {
 	// 发出去的翻译请求一个都没连上(断网):跟配额用尽一样只节流、不记一次尝试,不然离线听三次这首就再也不翻。
 	attempts, failures := roundStat()
 	unreachable := attempts > 0 && failures == attempts
+	// 识别过语种之后一行要翻的都没有(英文歌配英语目标):不记尝试、不动条目;识别结果进了缓存,触发判断下一轮就不再起翻译。
+	if err == nil && res.nothingToTranslate {
+		log.Printf("translate: %s needs no translation into %s (%.1fs)", key, target, took)
+		return
+	}
 
 	enrichMu.Lock()
 	// 解锁之后再落盘 —— App 侧读的是**磁盘上**这份缓存文件(EnrichCacheReader 每次直读
@@ -1254,7 +1429,7 @@ var errOnDeviceUnavailable = errors.New("on-device translation unavailable")
 // 见 onDeviceSkips。
 var errOnDevicePackMissing = fmt.Errorf("%w: language pack not installed", errOnDeviceUnavailable)
 
-// onDeviceTranslator 是 machineTranslateLRCWithBase 实际调用的端上翻译;测试换成假的,覆盖"端上翻空之后退到
+// onDeviceTranslator 是 machineTranslateLRCWithBase 实际调用的端上翻译,source 为空时 helper 自己识别源语言;测试换成假的,覆盖"端上翻空之后退到
 // 网络"那条路(真的 helper 在测试二进制旁边不存在,只会走 unavailable)。
 var onDeviceTranslator = onDeviceTranslate
 
@@ -1263,7 +1438,7 @@ var onDeviceTranslator = onDeviceTranslate
 // 为什么要起子进程:Apple 的 Translation 框架只有 Swift/ObjC 接口,Go 调不了。helper 的
 // 位置按自己的可执行文件相对定位(引擎与 helper 同在 .app 包里)。开发时直接跑引擎
 // 二进制不在 .app 里,找不到 helper 会返回 errOnDeviceUnavailable,自动退回网络翻译。
-func onDeviceTranslate(ctx context.Context, target string, lines []string) ([]string, error) {
+func onDeviceTranslate(ctx context.Context, source, target string, lines []string) ([]string, error) {
 	if target == "" || len(lines) == 0 {
 		return nil, errOnDeviceUnavailable
 	}
@@ -1276,9 +1451,10 @@ func onDeviceTranslate(ctx context.Context, target string, lines []string) ([]st
 		return nil, errOnDeviceUnavailable
 	}
 	payload, err := json.Marshal(struct {
+		Source string   `json:"source,omitempty"`
 		Target string   `json:"target"`
 		Lines  []string `json:"lines"`
-	}{Target: target, Lines: lines})
+	}{Source: appleLangCode(source), Target: target, Lines: lines})
 	if err != nil {
 		return nil, fmt.Errorf("marshal translate request: %w", err)
 	}

@@ -38,7 +38,7 @@ func TestNeedsTranslationBackfillSkipsCreditOnlyForeignLines(t *testing.T) {
 // 端上翻译成功返回、但几乎全是原样吐回来的行:退到网络翻译,而不是直接当成"没翻出来"记一次失败。
 func TestOnDeviceUntranslatedFallsBackToNetwork(t *testing.T) {
 	saved := onDeviceTranslator
-	onDeviceTranslator = func(_ context.Context, _ string, lines []string) ([]string, error) {
+	onDeviceTranslator = func(_ context.Context, _, _ string, lines []string) ([]string, error) {
 		return append([]string(nil), lines...), nil // 全部原样
 	}
 	t.Cleanup(func() { onDeviceTranslator = saved })
@@ -60,7 +60,7 @@ func TestOnDeviceUntranslatedFallsBackToNetwork(t *testing.T) {
 	}
 
 	// 端上真翻出来了就直接用,不再打网络。
-	onDeviceTranslator = func(_ context.Context, _ string, lines []string) ([]string, error) {
+	onDeviceTranslator = func(_ context.Context, _, _ string, lines []string) ([]string, error) {
 		out := make([]string, len(lines))
 		for i, l := range lines {
 			out[i] = fakeTranslated("端:", l)
