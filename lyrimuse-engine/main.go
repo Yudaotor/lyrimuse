@@ -425,9 +425,9 @@ func main() {
 	startupStep("migrateUntranslatedMachineLines", migrateUntranslatedMachineLines)
 	// 存量机翻里原文那一行现在不用翻的行(见 untranslatedmachine.go dropUnneededLines),位置同上。
 	startupStep("migrateUnneededMachineLines", migrateUnneededMachineLines)
-	// 夹在 import 和 export 之间:见 invalidateStaleTranslations 的注释——前者让
-	// lyrics/ 文件夹赢,后者负责把这里清空的译文同步成删掉对应的 .tr.lrc。
-	startupStep("invalidateStaleTranslations", func() { invalidateStaleTranslations() })
+	// 夹在 import 和 export 之间:见 shelveStaleTranslations 的注释——前者让
+	// lyrics/ 文件夹赢,后者负责把这里收起 / 放回的译文同步成删掉或重写对应的 .tr.lrc。
+	startupStep("shelveStaleTranslations", func() { shelveStaleTranslations() })
 	// 逐字歌词的空白词条清洗(存量,见 yrcwhitespace.go)。
 	// 必须夹在 import(权威内容已从 lyrics/ 文件夹导回缓存)与 export(把修好的内容写回
 	// 导出文件)之间,顺序错了修的就是马上要被覆盖的那一份。

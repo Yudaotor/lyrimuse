@@ -1244,72 +1244,6 @@ const (
 	translationBackfillInterval    = 6 * time.Hour
 )
 
-// invalidateStaleTranslations 把语言跟当前设置对不上的**机翻**译文清掉,让它们下次
-// 播放时按新语言重翻。
-//
-// 为什么需要:needsTranslationBackfill 本来就能判出"记录的语言 != 当前目标"并触发重翻,
-// 但那道判断只在**播放到这首歌、或它排在待播队列里时**才跑(见 translatestart.go)。只靠它的话,
-// 用户把译文语言从英文改回中文之后,以前听过的歌仍然显示英文译文,直到碰巧再放一次。
-//
-// 两个触发点:启动时扫一遍(main.go 的启动步骤);运行中改了译文语言 —— 改设置不重启引擎,
-// features.json 由 maybeReloadFeatures 热重读,它发现语言变了就调 reapplyTranslationLanguage。
-// 只挂启动那一处的话,运行中改语言之后旧语言的机翻会一直留着(机翻开关关着时一直显示)。
-//
-// **只清 lyrics_tr_source == "machine" 的**。歌词源自带的社区译文(网易云等)
-// 质量高于机翻,而且清掉之后万一机翻失败(没网/超额),用户就一份译文都没有了;留着它
-// translationUsable 照样判它不可用、让机翻覆盖过去,那条路本来就通。
-//
-// 调用点必须夹在 importLyricsFromFiles() 和 exportLyricsFiles() 之间:前者让磁盘上的
-// lyrics/ 文件赢(那是权威源),后者会把这里清空的字段同步成"删掉对应的 .tr.lrc"
-// (见 lyricsexport.go 里 content == "" 时的 os.Remove)。顺序错了,清掉的译文会在下次
-// 启动被 import 原样导回来。
-//
-// 返回清掉的 key:运行中那条路要按条重写导出文件(启动时由后面整份导出负责)。
-func invalidateStaleTranslations() []string {
-	target := myMemoryLangCode(features().LyricsTranslationLanguage)
-	if target == "" {
-		return nil
-	}
-	enrichMu.Lock()
-	var clearedKeys []string
-	for key, e := range enrichCache {
-		if e.LyricsTr.IsZero() || e.LyricsTrSource != "machine" {
-			continue
-		}
-		// 语言不详的不动:判不出来就别删,交给 translationUsable 那套文本判别去处理。
-		if e.LyricsTrLang == "" || myMemoryLangCode(e.LyricsTrLang) == target {
-			continue
-		}
-		e.LyricsTr, e.LyricsTrLang, e.LyricsTrSource = bodyText{}, "", ""
-		// 连同这门语言的重试计数/节流一起清,否则新语言的第一次尝试可能被上一门语言
-		// 攒下的次数挡掉(needsTranslationBackfill 里 sameTarget 那段的同一个道理)。
-		e.TranslationRetryCount, e.TranslationTS, e.TranslationLang = 0, 0, ""
-		enrichCache[key] = e
-		clearedKeys = append(clearedKeys, key)
-	}
-	cleared := len(clearedKeys)
-	if cleared > 0 {
-		// 必须置脏:saveEnrichCache 开头就是 `if !enrichDirty || enrichPath == "" { return }`,
-		// 不置的话下面那次保存会被静默跳过,清空只活在内存里、重启就回来了。
-		enrichDirty = true
-	}
-	enrichMu.Unlock()
-	if cleared > 0 {
-		log.Printf("cleared %d machine translation(s) whose language no longer matches %q", cleared, target)
-		// 必须在解锁之后:saveEnrichCache 自己要拿同一把 enrichMu。
-		saveEnrichCache()
-	}
-	return clearedKeys
-}
-
-// reapplyTranslationLanguage:运行中改了译文语言时,清掉旧语言的机翻,并按条重写这几首的导出文件
-// (译文清空 = 删掉 .tr.lrc,见 lyricsexport.go)。由 maybeReloadFeatures 在后台 goroutine 里调。
-func reapplyTranslationLanguage() {
-	if keys := invalidateStaleTranslations(); len(keys) > 0 {
-		exportLyricsFilesFor(keys...)
-	}
-}
-
 // resetTranslationAttempts:正文换了一份,上一份正文攒下的机翻失败次数和节流不算到新正文头上。
 // 换正文的各条路(升级重试、重新打分、跨专辑借词、同曲共享)都要调,手改与导入在各自那里清。
 func (e *enrichEntry) resetTranslationAttempts() {
@@ -1334,6 +1268,10 @@ func needsTranslationBackfill(e enrichEntry, key string) bool {
 	}
 	if translationUsable(e, target) {
 		return false
+	}
+	// 架子上有这门语言的机翻:回填那一路直接放回、不送翻,不受下面的次数和节流限制。
+	if _, ok := e.LyricsTrShelf[target]; ok {
+		return true
 	}
 	// 次数上限和节流只对"同一个目标语言"成立:用户刚把语言从中文改成日语时,之前为中文
 	// 累计的失败次数(比如那时日语包没装)不该把新语言的第一次尝试就挡掉。老条目没记
@@ -1389,7 +1327,7 @@ func backfillTranslation(key string) {
 	target := myMemoryLangCode(features().LyricsTranslationLanguage)
 	enrichMu.Lock()
 	lyrics := enrichCache[key].Lyrics
-	borrowed := !lyrics.IsZero() && borrowSongMachineTranslationLocked(key, target)
+	borrowed := !lyrics.IsZero() && (restoreShelvedTranslationLocked(key, target) || borrowSongMachineTranslationLocked(key, target))
 	enrichMu.Unlock()
 	if borrowed {
 		commitEnrichSave(key)
@@ -1460,7 +1398,7 @@ func backfillTranslation(key string) {
 		rerun = true
 		return
 	}
-	// 翻译期间改了译文语言:这份是按旧语言翻的,不挂(旧语言的机翻已由 reapplyTranslationLanguage 清掉)。
+	// 翻译期间改了译文语言:这份是按旧语言翻的,不挂、也不收进架子(换语言那一遍已经收过,这时再写就跟它抢)。
 	if myMemoryLangCode(features().LyricsTranslationLanguage) != target {
 		return
 	}

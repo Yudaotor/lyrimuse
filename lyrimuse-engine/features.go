@@ -910,12 +910,12 @@ func resolveLyricsSourceOrder(order []string) []string {
 // 一次(featuresreload.go);系统语言换了,App 下次加载设置时改写这个键,这边跟着热重读。
 //
 // 文件里还没有这个键(App 还没写过)时自己查一次本机(systemLanguageCode),取法跟 App 一致。这一步别直接
-// 兜底 "en":启动清理(invalidateStaleTranslations)按解析结果清掉别的语言的机翻,兜错一次就是整库重翻。
+// 兜底 "en":启动那一遍(shelveStaleTranslations)按解析结果收起别的语言的机翻,兜错一次整库译文就换成英文、按英文重翻。
 // 查不到才兜底 "en"。
 //
 // 设置里的值只认 App 那份枚举(lyricsTranslationLanguageCodes):不认识的值(手改过文件、降级安装后
 // 留下新版才有的语言)当作 auto。App 读到不认识的值显示「跟随系统语言」,这边原样拿去用的话,界面
-// 写着跟随系统、后台却按一门没人选过的语言请求译文、清理机翻。
+// 写着跟随系统、后台却按一门没人选过的语言请求译文、收起机翻。
 func resolveLyricsTranslationLanguage(lang, systemLang string) string {
 	if lang != "" && lang != "auto" && slices.Contains(lyricsTranslationLanguageCodes, lang) {
 		return lang

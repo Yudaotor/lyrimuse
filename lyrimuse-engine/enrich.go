@@ -405,6 +405,9 @@ type enrichEntry struct {
 	//
 	// 空 = 语言不详(老条目,或用户在 lyrics/ 目录里手改过译文),此时退回文本判别。
 	LyricsTrLang string `json:"lyrics_tr_lang,omitempty"`
+	// LyricsTrShelf:收起来的别的语言的机翻,键是 myMemoryLangCode 的写法。不显示、不导出,切回那门语言时放回 LyricsTr
+	// (translationshelf.go,10 章决策 93)。改写它一律整份换新 map(setShelf),别原地改:条目按值拷贝,map 是共用的。
+	LyricsTrShelf map[string]shelvedTranslation `json:"lyrics_tr_shelf,omitempty"`
 	// 机翻补全的已尝试次数与上次尝试时间,见 needsTranslationBackfill。
 	// TranslationLang 是这些次数**针对哪个目标语言**累计的:换了语言以后,上一门语言的
 	// 失败次数(比如那时语言包没装)不该继续把新语言的尝试挡在门外。

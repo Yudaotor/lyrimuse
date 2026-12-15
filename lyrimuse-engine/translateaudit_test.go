@@ -104,7 +104,7 @@ func TestBackfillTranslationUnreachableDoesNotCountAttempt(t *testing.T) {
 	}
 }
 
-// 翻译期间改了译文语言:按旧语言翻出来的那份不挂。
+// 翻译期间改了译文语言:按旧语言翻出来的那份不挂、不收进架子。
 func TestBackfillTranslationDropsResultAfterLanguageChange(t *testing.T) {
 	setupTranslateStart(t)
 	srv := fakeMyMemory(t, func(w http.ResponseWriter, r *http.Request) {
@@ -123,8 +123,8 @@ func TestBackfillTranslationDropsResultAfterLanguageChange(t *testing.T) {
 	backfillTranslation(key)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
-	if !enrichCache[key].LyricsTr.IsZero() {
-		t.Fatalf("改了语言之后不该挂上旧语言的机翻: %q", enrichCache[key].LyricsTr.String())
+	if !enrichCache[key].LyricsTr.IsZero() || enrichCache[key].LyricsTrShelf != nil {
+		t.Fatalf("改了语言之后不该挂上旧语言的机翻,也不收进架子: %q %+v", enrichCache[key].LyricsTr.String(), enrichCache[key].LyricsTrShelf)
 	}
 }
 

@@ -85,6 +85,8 @@ var songEntityFieldClasses = map[string]songFieldClass{
 	"lyrics_search_title": songFieldVariant, "ts": songFieldVariant, "peripheral_ts": songFieldVariant,
 	"peripheral_retry_count": songFieldVariant, "peripheral_pending": songFieldVariant, "song": songFieldVariant, "song_share": songFieldVariant, "players": songFieldVariant,
 	"reported": songFieldVariant,
+	// 收起来的别的语言的机翻各写法各留各的,按自己正文的指纹认(translationshelf.go),不跟着同步。
+	"lyrics_tr_shelf": songFieldVariant,
 
 	"lyrics_decision": songFieldDecision, "lyrics_decision_applied": songFieldDecision,
 	"lyrics_sources_seen": songFieldDecision, "lyrics_sources_responded": songFieldDecision,
