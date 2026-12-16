@@ -130,12 +130,7 @@ struct PanelIdleNowPlaying<Transport: View, Action: View>: View {
     /// 「上次播放 · 今天 00:47」:时间是最后一次真在放这首的时刻,跟界面语言走。比这个键早的安装还没记过时刻,只写「上次收听」。
     private func playedAtText(_ track: IdleLastTrack) -> String {
         guard let date = track.playedAt else { return L10n.t("上次收听") }
-        let formatter = DateFormatter()
-        formatter.locale = L10n.locale
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        formatter.doesRelativeDateFormatting = true
-        return String(format: L10n.t("上次播放 · %@"), formatter.string(from: date))
+        return String(format: L10n.t("上次播放 · %@"), IdleLastTrack.playedAtText(date))
     }
 
     /// 同 `PanelProgressSection.mmss`。

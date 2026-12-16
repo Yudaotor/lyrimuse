@@ -374,6 +374,7 @@
 "上次刷新：%@" = "Son yenileme: %@";
 "上次同步：%@" = "Son eşitleme: %@";
 "上次已保存但未应用的内容已另存为「%@」" = "Önceden kaydedilmiş ama uygulanmamış kopya “%@” olarak saklandı";
+"上次播放 · %1$@ · %2$@" = "Son çalma · %1$@ · %2$@";
 "上次播放 · %@" = "Son çalma · %@";
 "上次收听" = "Son dinleme";
 "上次检查" = "Son Denetim";

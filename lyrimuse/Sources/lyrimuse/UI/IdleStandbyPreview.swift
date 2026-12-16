@@ -4,7 +4,7 @@ import OSLog
 import SwiftUI
 
 /// `debug/idle-preview`:单开一扇窗,画宽窗停播页(`IdleStandbyView` 叠在它的背景上),不用真停播、不动歌词窗口。
-/// 尺寸、外观、右列摆法、「你的常听」有没有数据都由链接给,外观只设在这扇窗上,摆法不写偏好;按钮点了什么都不做。
+/// 尺寸、外观、右列摆法、「你的常听」有没有数据、唱片卡放哪首歌都由链接给,外观只设在这扇窗上,摆法不写偏好;按钮点了什么都不做。
 /// 带 `invisible=1` 时上屏前压到墙纸后面(场景名 `idle-preview`,窗口 identifier 同名)。
 @MainActor
 enum IdlePreviewDebug {
@@ -23,8 +23,12 @@ enum IdlePreviewDebug {
         let size = NSSize(width: preview.width ?? 1288, height: preview.height ?? 740)
         let target = window ?? makeWindow(size: size)
         target.appearance = preview.appearance.map { NSAppearance(named: $0 == "dark" ? .darkAqua : .aqua) } ?? nil
+        let track = preview.title.map {
+            IdleLastTrack(title: $0, artist: preview.artist ?? "", album: preview.album ?? "",
+                          playedAt: preview.playedAt.map { Date(timeIntervalSince1970: TimeInterval($0)) })
+        }
         let override = IdlePreviewOverride(recentStyle: preview.recent.flatMap(RecentListStyle.init(rawValue:)),
-                                           hidesWeekArtists: !preview.artists)
+                                           hidesWeekArtists: !preview.artists, track: track)
         target.contentView = NSHostingView(rootView: IdlePreviewContent(override: override))
         target.setContentSize(size)
         target.center()
@@ -70,7 +74,8 @@ enum IdlePreviewDebug {
                 "width": Int(size.width), "height": Int(size.height),
                 "appearance": current.appearance ?? "system",
                 "recent": current.recent ?? "preference",
-                "artists": current.artists] as [String: Any]
+                "artists": current.artists,
+                "title": current.title ?? NSNull()] as [String: Any]
     }
 }
 

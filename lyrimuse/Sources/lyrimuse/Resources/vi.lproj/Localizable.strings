@@ -374,6 +374,7 @@
 "上次刷新：%@" = "Làm mới lần cuối: %@";
 "上次同步：%@" = "Lần đồng bộ gần nhất: %@";
 "上次已保存但未应用的内容已另存为「%@」" = "Nội dung đã lưu lần trước nhưng chưa áp dụng đã được lưu riêng thành “%@”";
+"上次播放 · %1$@ · %2$@" = "Phát lần cuối · %1$@ · %2$@";
 "上次播放 · %@" = "Phát lần cuối · %@";
 "上次收听" = "Nghe lần cuối";
 "上次检查" = "Lần kiểm tra gần nhất";

@@ -415,6 +415,7 @@
 "上次刷新：%@" = "Last refreshed: %@";
 "上次同步：%@" = "Last synced: %@";
 "上次已保存但未应用的内容已另存为「%@」" = "The earlier saved but unapplied copy was kept as “%@”";
+"上次播放 · %1$@ · %2$@" = "Last played · %1$@ · %2$@";
 "上次播放 · %@" = "Last played · %@";
 "上次收听" = "Last listened";
 "上次检查" = "Last Checked";

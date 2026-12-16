@@ -415,6 +415,7 @@
 "上次刷新：%@" = "Dernière actualisation : %@";
 "上次同步：%@" = "Dernière synchronisation : %@";
 "上次已保存但未应用的内容已另存为「%@」" = "La copie enregistrée mais non appliquée a été conservée sous « %@ »";
+"上次播放 · %1$@ · %2$@" = "Dernière lecture · %1$@ · %2$@";
 "上次播放 · %@" = "Dernière lecture · %@";
 "上次收听" = "Dernière écoute";
 "上次检查" = "Dernière vérification";

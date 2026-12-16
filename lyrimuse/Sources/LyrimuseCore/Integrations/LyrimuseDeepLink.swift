@@ -39,7 +39,8 @@ import LyrimuseCoreLyrics
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/idle-preview?on=1&w=1288&h=740&appearance=dark&recent=list&artists=0   另开一扇宽窗停播页预览(`on=0` 收掉),
-///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面
+///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面;
+///                                   `title=&artist=&album=&played=<Unix 秒>` 把唱片卡换成别的歌(歌词、封面照常查缓存)
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 取消 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
 ///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 开关测试版(写真偏好)/ 让某个源的 appcast 或更新包取不到 /
@@ -200,13 +201,24 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         public var recent: String?
         /// false = 「你的常听」当作没有数据。
         public var artists: Bool
+        /// 唱片卡换成这首(nil = 上次那首);歌词、封面照常按歌名歌手专辑查缓存。
+        public var title: String?
+        public var artist: String?
+        public var album: String?
+        /// 上次播放时刻(Unix 秒);带了 `title` 时才用,不带就当没记过时刻。
+        public var playedAt: Int?
 
-        public init(width: Int? = nil, height: Int? = nil, appearance: String? = nil, recent: String? = nil, artists: Bool = true) {
+        public init(width: Int? = nil, height: Int? = nil, appearance: String? = nil, recent: String? = nil, artists: Bool = true,
+                    title: String? = nil, artist: String? = nil, album: String? = nil, playedAt: Int? = nil) {
             self.width = width
             self.height = height
             self.appearance = appearance
             self.recent = recent
             self.artists = artists
+            self.title = title
+            self.artist = artist
+            self.album = album
+            self.playedAt = playedAt
         }
     }
 
@@ -1180,8 +1192,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let b = Self.parseBool(raw) else { return nil }
                 artists = b
             }
+            let title = value("title").flatMap { $0.isEmpty ? nil : $0 }
+            if title == nil, value("artist") != nil || value("album") != nil || value("played") != nil { return nil }
+            var playedAt: Int?
+            if let raw = value("played") {
+                guard let n = Int(raw), n > 0 else { return nil }
+                playedAt = n
+            }
             self = .debug(.idlePreview(on ? IdlePreview(width: width, height: height, appearance: appearance, recent: recent,
-                                                        artists: artists) : nil))
+                                                        artists: artists, title: title, artist: value("artist"),
+                                                        album: value("album"), playedAt: playedAt) : nil))
         case ("debug", "/menubar-occupancy"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.menuBarOccupancy(on: on))
@@ -2608,6 +2628,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let a = preview.appearance { items.append(URLQueryItem(name: "appearance", value: a)) }
                 if let r = preview.recent { items.append(URLQueryItem(name: "recent", value: r)) }
                 if !preview.artists { items.append(URLQueryItem(name: "artists", value: "0")) }
+                if let t = preview.title {
+                    items.append(URLQueryItem(name: "title", value: t))
+                    if let a = preview.artist { items.append(URLQueryItem(name: "artist", value: a)) }
+                    if let al = preview.album { items.append(URLQueryItem(name: "album", value: al)) }
+                    if let at = preview.playedAt { items.append(URLQueryItem(name: "played", value: String(at))) }
+                }
                 components.queryItems = items
             case let .menuBarOccupancy(on):
                 components.path = "/menubar-occupancy"

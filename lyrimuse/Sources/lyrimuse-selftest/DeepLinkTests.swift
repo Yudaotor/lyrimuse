@@ -351,6 +351,13 @@ func runDeepLinkTests() {
                      .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(width: 860, height: 600, appearance: "dark", recent: "list", artists: false))),
                      nil, nil, nil, nil, nil],
                     "debug: 停播页预览认 on、尺寸、深浅色、右列样式、「你的常听」开关,越界和认不出的值不认")
+        expectEqual([link("lyrimuse://debug/idle-preview?on=1&title=Sister&artist=%E6%96%B9%E5%A4%A7%E5%90%8C&album=X&played=1765958640"),
+                     link("lyrimuse://debug/idle-preview?on=1&title=Only"),
+                     link("lyrimuse://debug/idle-preview?on=1&artist=A"), link("lyrimuse://debug/idle-preview?on=1&title=T&played=-5"),
+                     link("lyrimuse://debug/idle-preview?on=1&title=T&played=soon")],
+                    [.debug(.idlePreview(LyrimuseDeepLink.IdlePreview(title: "Sister", artist: "方大同", album: "X", playedAt: 1_765_958_640))),
+                     .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(title: "Only"))), nil, nil, nil],
+                    "debug: 停播页预览换唱片卡那首歌:认歌名、歌手、专辑、上次播放时刻;没歌名却带其余几项、时刻认不出的不认")
         expectEqual([link("lyrimuse://debug/fullscreen-hide?overlay=1&notch=0&mini=1"), link("lyrimuse://debug/fullscreen-hide?mini=0"),
                      link("lyrimuse://debug/fullscreen-hide"), link("lyrimuse://debug/fullscreen-hide?overlay=maybe")],
                     [.debug(.fullScreenHide(overlay: true, notch: false, mini: true)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: false)),
@@ -2458,6 +2465,8 @@ func runDeepLinkTests() {
             .debug(.lyricsMiniPanel(on: true)), .debug(.lyricsMiniPanel(on: false)),
             .debug(.idlePreview(nil)), .debug(.idlePreview(LyrimuseDeepLink.IdlePreview())),
             .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(width: 1288, height: 740, appearance: "light", recent: "albums", artists: false))),
+            .debug(.idlePreview(LyrimuseDeepLink.IdlePreview(title: "They Don't Care About Us", artist: "Michael Jackson",
+                                                             album: "HIStory & 歌 词", playedAt: 1_765_958_640))),
             .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),
             .setPlayMode(.repeatOne, expect: "vlc"), .action(.nextTrackHotkey, on: nil, stepSeconds: nil, expect: "apple_music"),

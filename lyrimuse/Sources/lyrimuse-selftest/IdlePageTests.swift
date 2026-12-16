@@ -242,6 +242,101 @@ func runIdlePageTests() {
                     [["重复出现的同一句歌词"]], "选句:同文本去重")
     }
 
+    // MARK: - 停播页:按段挑(LyricQuotePicker.passages,宽窗唱片卡)
+    do {
+        func L(_ ms: Int, _ t: String) -> LyricQuotePicker.Line {
+            LyricQuotePicker.Line(timeMs: ms, text: t)
+        }
+        let say = "All I wanna say", care = "Is that they don't really care about us"
+        // 《They Don't Care About Us》开头(本机缓存原样的起点):一句话拆在两行上,按句挑只能摆出前半句。
+        let mj = [L(30, "作词：Michael Jackson"), L(40, "作曲：Michael Jackson"),
+                  L(4_040, say), L(5_230, care), L(8_740, say), L(9_730, care), L(13_630, say), L(14_770, care),
+                  L(45_200, "Skinhead deadhead everybody gone bad"), L(47_890, "Situation aggravation everybody allegation"),
+                  L(50_480, "In the suite on the news everybody dog"), L(53_030, "Food bang bang"),
+                  L(54_480, "Shock dead everybody's gone mad"), L(55_970, "All I wanna say is"),
+                  L(57_170, "That they don't really care about us")]
+        let mjTr = [L(0, "作词：Michael Jackson"), L(4_040, "我想说的只是"), L(5_230, "他们根本不关心我们的死活"),
+                    L(8_740, "我想说的只是"), L(9_730, "他们根本不关心我们的死活"),
+                    L(55_970, "我想说的只是"), L(57_170, "他们根本不关心我们的死活")]
+        expectEqual(Q.phrases(mj).contains([say]), true, "按段挑(前提): 按句挑会摆出半句「All I wanna say」")
+        let mjPassages = Q.passages(mj, translation: mjTr, trackTitle: "They Don't Care About Us", trackArtist: "Michael Jackson")
+        expectEqual(mjPassages.first, Q.Passage(lines: [say, care], translation: ["我想说的只是", "他们根本不关心我们的死活"], shortCount: 2),
+                    "按段挑: 英文歌半句补齐,段内重复的副歌行只留一次,整段配上译文")
+        expectEqual(mjPassages.filter { $0.lines == [say, care] }.count, 1, "按段挑: 整段一样的副歌只留一段")
+        expectEqual(mjPassages.map(\.lines).contains(["All I wanna say is", "That they don't really care about us"]), true,
+                    "按段挑: 以悬挂词结尾的行不当切点(「is」后面那行跟着走)")
+        expectEqual(mjPassages.allSatisfy { $0.lines.count >= 2 && $0.lines.count <= 4 }, true, "按段挑: 每段 2~4 行")
+        expectEqual(mjPassages.contains { $0.lines.contains { $0.hasPrefix("作词") } }, false, "按段挑: 署名行照样挡掉")
+        expectEqual(mjPassages.first { $0.lines.first?.hasPrefix("Skinhead") == true }?.translation == nil, true,
+                    "按段挑: 段里有一行配不上译文就整段不带")
+
+        // 中文歌:第 3 行以「在」结尾、后面空档最大,也不能从它后面切开。
+        let zh = [L(0, "第一行歌词在这里唱"), L(2_500, "第二行歌词也在这里"), L(5_000, "我把所有的回忆都留在"),
+                  L(8_500, "另一个夏天的午后"), L(11_000, "阳光照进来的地方")]
+        expectEqual(Q.passages(zh).map(\.lines),
+                    [["第一行歌词在这里唱", "第二行歌词也在这里"], ["我把所有的回忆都留在", "另一个夏天的午后", "阳光照进来的地方"]],
+                    "按段挑(中文): 一节超过 4 行时在说完话的地方切,不切在悬挂词后面")
+        expectEqual(Q.passages(zh)[1].shortCount, 2, "按段挑(中文): 第一行以「在」结尾,矮窗摆前两行")
+        expectEqual(Q.passages([L(0, "我把所有的回忆都留在"), L(2_500, "另一个夏天里我们的"), L(5_000, "阳光照进来的地方")]).first?.shortCount, 0,
+                    "按段挑(中文): 前一行、前两行都停在悬挂词上时矮窗不摆这段")
+        let zhShort = Q.passages([L(10_000, "我们"), L(10_800, "都有难忘的回忆"), L(13_000, "走过的街和看过的海")])
+        expectEqual(zhShort.map(\.lines), [["我们", "都有难忘的回忆", "走过的街和看过的海"]], "按段挑(中文): 短碎片跟后面的行同一段")
+        expectEqual(zhShort.first?.shortCount, 2, "按段挑(中文): 矮窗摆前两行")
+        expectEqual(zhShort.first?.translation == nil, true, "按段挑: 没有译文时只给原文")
+        expectEqual(Q.passages([L(0, "第一句歌词"), L(2_000, "第二句歌词还在唱")],
+                               translation: [L(0, "第一句歌词"), L(2_000, "第二句歌词还在唱")]).first?.translation == nil, true,
+                    "按段挑: 译文跟原文一模一样时不带")
+
+        // 极长行:不进段,当断点。
+        let long = String(repeating: "很长", count: 40)
+        expectEqual(Q.passages([L(0, "短的一行歌词在这里"), L(2_000, long), L(4_000, "后面这一行歌词也不短"),
+                                L(6_000, "最后再来一行歌词收尾")]).map(\.lines),
+                    [["后面这一行歌词也不短", "最后再来一行歌词收尾"]], "按段挑: 极长行不进段,只剩一行的段在有多行段时不给")
+        let wide = (0 ..< 4).map { L($0 * 2_000, "Line number \($0) keeps going on and on with many words") }
+        expectEqual(Q.passages(wide).first?.lines.count, 2, "按段挑: 一段总宽超过上限(150)时从尾巴往回收")
+        expectEqual(Q.passages([L(0, "这一句自己就能站住不必再并")]).map(\.lines), [["这一句自己就能站住不必再并"]],
+                    "按段挑: 整首只有一行时退回单行段")
+        expectEqual(Q.passages([]).isEmpty, true, "按段挑: 没有歌词时为空(唱片卡不画摘录区)")
+    }
+
+    // MARK: - 停播页:矮窗只摆前几行时用哪一段(LyricQuotePicker.compactIndex)
+    do {
+        func p(_ n: Int) -> LyricQuotePicker.Passage { .init(lines: ["a", "b", "c"], translation: nil, shortCount: n) }
+        expectEqual(LyricQuotePicker.compactIndex([p(0), p(1), p(2), p(2)], from: 0), 2, "紧凑段: 从当前段往后找第一段能停在两行的")
+        expectEqual(LyricQuotePicker.compactIndex([p(2), p(0), p(1)], from: 1), 0, "紧凑段: 往后找到头就绕回开头")
+        expectEqual(LyricQuotePicker.compactIndex([p(0), p(1), p(0)], from: 2), 1, "紧凑段: 没有能停在两行的就找能停在一行的")
+        expectEqual(LyricQuotePicker.compactIndex([p(0), p(0)], from: 3), 1, "紧凑段: 都停不住时用当前段(下标按段数取余)")
+        expectEqual(LyricQuotePicker.compactIndex([p(2), p(2)], from: 1), 1, "紧凑段: 当前段能停就不换")
+        expectEqual(LyricQuotePicker.compactIndex([], from: 5), 0, "紧凑段: 空表")
+    }
+
+    // MARK: - 停播页:左列降级阶梯(IdleCardLadder)
+    do {
+        let ladder = IdleCardLadder.ladder(width: 650)
+        func tier(_ f: IdleCardLadder.Fit) -> String {
+            "\(Int(f.cover)) \(f.quote) \(f.chart.map { String(Int($0)) } ?? "-") \(f.artists ? "A" : "-")"
+        }
+        expectEqual(ladder.map(tier), [
+            "236 passage 92 A",
+            "236 lead 92 A", "200 lead 92 A", "180 lead 92 A", "160 lead 92 A", "140 lead 92 A", "120 lead 92 A", "96 lead 92 A",
+            "96 leadOnly 92 A", "96 leadOnly 92 -", "96 leadOnly 72 -", "96 leadOnly 52 -", "96 leadOnly - -",
+            "96 short - -", "96 hidden - -",
+        ], "阶梯: 最大封面试整段 → 每档封面前两行 → 收译文 → 收「你的常听」→ 压走势 → 不画走势 → 两行缩小 → 收歌词")
+        expectEqual(ladder.count <= 16, true, "阶梯: ViewThatFits 每次重绘都量一遍各档,档数要收着")
+        let firstNoArtists = ladder.firstIndex { !$0.artists }
+        expectEqual(firstNoArtists.map { ladder[$0].quote == .leadOnly && ladder[$0].chart == 92 }, true,
+                    "阶梯: 先收「你的常听」(这时段落已收成两行,走势图还在 92)")
+        expectEqual(ladder.filter { $0.chart != nil }.allSatisfy { $0.quote != .short && $0.quote != .hidden }, true,
+                    "阶梯: 走势图整个收掉之前两行歌词保持原字号")
+        expectEqual(ladder.filter { $0.quote == .hidden }.count == 1 && ladder.last?.quote == .hidden && ladder.last?.chart == nil, true,
+                    "阶梯: 那两行歌词最后才收,在走势图去掉之后")
+        expectEqual(ladder.filter { ($0.chart ?? 0) < 92 }.allSatisfy { !$0.artists }, true,
+                    "阶梯: 走势图压矮之前「你的常听」已经收掉")
+        expectEqual(IdleCardLadder.ladder(width: 420).map(\.cover).first, 120, "阶梯: 封面只试给文字列留得出 210pt 的几档")
+        expectEqual(IdleCardLadder.ladder(width: 300).first?.cover, 96, "阶梯: 窄到放不下任何一档封面时只用最小那档")
+        expectEqual(IdleCardLadder.ladder(width: 420).first?.buttonsBelow, true, "阶梯: 文字列放不下按钮排时按钮挪到卡底")
+    }
+
     // MARK: - 各平台跳转链接的纯判据(PlatformLinks)
     do {
         // 搜索兜底 vs 真·歌曲页。判据与引擎的 isQQSearchFallbackURL 同源(qq.go:49-54)——

@@ -73,10 +73,11 @@ struct IdleStandbyView: View {
     }
 }
 
-/// 调试预览(`debug/idle-preview`)盖在停播页上的东西:右列摆法(不写偏好)、「你的常听」当作没有数据。
+/// 调试预览(`debug/idle-preview`)盖在停播页上的东西:右列摆法(不写偏好)、「你的常听」当作没有数据、唱片卡换一首歌。
 struct IdlePreviewOverride: Equatable {
     var recentStyle: RecentListStyle?
     var hidesWeekArtists = false
+    var track: IdleLastTrack?
 }
 
 private struct IdlePreviewOverrideKey: EnvironmentKey {
@@ -127,11 +128,10 @@ struct IdleStandbyBackground: View {
 
 // MARK: - 左列
 
-/// 左列两张卡:上面唱片卡(上次那首 + 一句歌词 + 按钮排),下面统计卡(撑满余下高度)。
+/// 左列两张卡:上面唱片卡(上次那首 + 一段歌词 + 按钮排,按内容定高),下面统计卡(撑满余下高度,多出来的给走势图)。
 ///
-/// 窗口矮或窄时按一张阶梯逐级收,`ViewThatFits` 取第一档放得下的:先缩封面(236 → 96,封面上限按左列宽度给文字列留出 210pt),
-/// 再去掉那句歌词,再把走势图从 92pt 压到 72 / 64 / 52、去掉,最后去掉「你的常听」。文字列放不下按钮排时按钮排挪到整张卡底下。
-/// 唱片卡的取数状态(封面、候选乐句)放在这一层,换档不重选句子。见 07 章决策 232。
+/// 窗口矮或窄时按 `IdleCardLadder` 逐级收,`ViewThatFits` 取第一档放得下的。
+/// 唱片卡的取数状态(封面、候选段落)放在这一层,换档不重选段落。见 07 章决策 232、233。
 private struct IdleLeftColumn: View {
     let player: PlaybackPlayer
     let onResume: () -> Void
@@ -141,38 +141,30 @@ private struct IdleLeftColumn: View {
 
     @ObservedObject private var hub = ListeningStatsHub.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.idlePreviewOverride) private var previewOverride
     @State private var coverURL: URL?
-    /// 候选乐句。每条是 1~3 行原文:LRC 的行是打轴单位不是句子单位,一句话常被拆到两三行上。
-    @State private var quotes: [[String]] = []
+    /// 候选段落。每段 2~4 行原文,可带逐行译文(`LyricQuotePicker.passages`)。
+    @State private var passages: [LyricQuotePicker.Passage] = []
     @State private var quoteIndex = 0
 
-    private struct Fit: Hashable {
-        let cover: CGFloat
-        let quote: Bool
-        let chart: CGFloat?
-        let artists: Bool
-        let buttonsBelow: Bool
-    }
+    private typealias Fit = IdleCardLadder.Fit
+    private static let cardPadding = CGFloat(IdleCardLadder.cardPadding)
+    private static let coverGap = CGFloat(IdleCardLadder.coverGap)
 
-    private static let covers: [CGFloat] = [236, 200, 180, 160, 140, 120, 96]
-    private static let cardPadding: CGFloat = 24
-    private static let coverGap: CGFloat = 24
-    /// 文字列至少这么宽;再窄时按钮排挪到卡底下的判据是 `buttonsWidth`。
-    private static let textMinWidth: CGFloat = 210
-    private static let buttonsWidth: CGFloat = 250
-
-    private var lastTitle: String { UserDefaults.standard.string(forKey: "np:lastTrackTitle") ?? "" }
-    private var lastArtist: String { UserDefaults.standard.string(forKey: "np:lastTrackArtist") ?? "" }
+    /// 上次那首(`np:lastTrack*`);调试预览可以换成别的歌。
+    private var lastTrack: IdleLastTrack { previewOverride?.track ?? .current }
+    private var lastTitle: String { lastTrack.title }
+    private var lastArtist: String { lastTrack.artist }
     /// 旧安装第一次看到这一页时它可能是空的(要等下一次停播才写上):空就只显示歌手,不影响封面。
-    private var lastAlbum: String { UserDefaults.standard.string(forKey: "np:lastTrackAlbum") ?? "" }
+    private var lastAlbum: String { lastTrack.album }
 
     private var canResume: Bool { IdlePlaybackActions.canResume(player) }
-    private var trackKey: String { lastArtist + "|" + lastTitle + "|" + lastAlbum }
+    private var trackKey: String { lastTrack.key }
 
     var body: some View {
         GeometryReader { geo in
             ViewThatFits(in: .vertical) {
-                ForEach(Self.ladder(width: geo.size.width), id: \.self) { fit in
+                ForEach(IdleCardLadder.ladder(width: Double(geo.size.width)), id: \.self) { fit in
                     column(fit)
                 }
             }
@@ -186,34 +178,21 @@ private struct IdleLeftColumn: View {
         }
     }
 
-    private static func ladder(width: CGFloat) -> [Fit] {
-        let room = width - cardPadding * 2 - coverGap
-        let fitting = covers.filter { $0 <= room - textMinWidth }
-        let sizes = fitting.isEmpty ? [covers[covers.count - 1]] : fitting
-        let smallest = sizes[sizes.count - 1]
-        func fit(_ c: CGFloat, quote: Bool, chart: CGFloat?, artists: Bool) -> Fit {
-            Fit(cover: c, quote: quote, chart: chart, artists: artists, buttonsBelow: room - c < buttonsWidth)
-        }
-        var out = sizes.map { fit($0, quote: true, chart: 92, artists: true) }
-        for chart in [92, 72, 64, 52] as [CGFloat] {
-            out.append(fit(smallest, quote: false, chart: chart, artists: true))
-        }
-        out.append(fit(smallest, quote: false, chart: nil, artists: true))
-        out.append(fit(smallest, quote: false, chart: nil, artists: false))
-        return out
-    }
-
     private func column(_ fit: Fit) -> some View {
         let hasStats = hub.source != nil
         return VStack(spacing: 20) {
+            // 唱片卡按内容定高,多出来的高度全给统计卡。
             lastTrackCard(fit)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(Self.cardPadding)
                 .frame(maxWidth: .infinity, maxHeight: hasStats ? nil : .infinity, alignment: .leading)
                 .settingsCardBackground(cornerRadius: 18)
             if hub.source != nil {
-                IdleOverviewCard(chartHeight: fit.chart, showsArtists: fit.artists)
+                IdleOverviewCard(chartHeight: fit.chart.map { CGFloat($0) }, showsArtists: fit.artists)
                     .padding(EdgeInsets(top: 18, leading: 22, bottom: 16, trailing: 22))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    // 只剩三个数时卡仍撑满列高,数字放卡的竖直正中,免得下面空一截。
+                    .frame(maxWidth: .infinity, maxHeight: .infinity,
+                           alignment: fit.chart == nil && !fit.artists ? .leading : .topLeading)
                     .settingsCardBackground(cornerRadius: 18)
             }
         }
@@ -223,17 +202,17 @@ private struct IdleLeftColumn: View {
 
     @ViewBuilder private func lastTrackCard(_ fit: Fit) -> some View {
         if lastTitle.isEmpty {
-            noTrackHero(compact: !fit.quote)
+            noTrackHero(compact: !fit.artists)
                 .frame(maxWidth: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: Self.coverGap) {
                     cover
-                        .frame(width: fit.cover, height: fit.cover)
+                        .frame(width: CGFloat(fit.cover), height: CGFloat(fit.cover))
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
                     trackText(fit)
-                        .frame(maxWidth: .infinity, minHeight: fit.buttonsBelow ? nil : fit.cover, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, minHeight: fit.buttonsBelow ? nil : CGFloat(fit.cover), alignment: .topLeading)
                 }
                 if fit.buttonsBelow {
                     buttonRow
@@ -245,7 +224,7 @@ private struct IdleLeftColumn: View {
     private func trackText(_ fit: Fit) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             // 带上是哪个播放器:没有「继续播放」的播放器,按钮里才写播放器名,有的话光看按钮看不出来。
-            Text(String(format: L10n.t("上次播放 · %@"), player.displayName))
+            Text(sourceLine)
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
@@ -261,11 +240,12 @@ private struct IdleLeftColumn: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.top, 3)
-            if fit.quote, !quotes.isEmpty {
-                quoteBand
-                    .padding(.top, 18)
+            if !passages.isEmpty, fit.quote != .hidden {
+                passageView(fit.quote)
+                    .padding(.top, fit.quote == .passage || fit.quote == .lead ? 18 : 10)
             }
-            Spacer(minLength: 14)
+            // 按钮排挪到卡底时外层 VStack 已经隔开了,这里不再垫。
+            Spacer(minLength: fit.buttonsBelow ? 0 : 18)
             if !fit.buttonsBelow {
                 buttonRow
             }
@@ -332,29 +312,77 @@ private struct IdleLeftColumn: View {
         }
     }
 
-    /// 一句歌词:衬线字,拉丁文字用斜体(中日韩字没有真斜体,系统会硬斜,不用)。歌名歌手上面已经写了,不再署名。
-    private var quoteBand: some View {
-        let text = quotes[quoteIndex % quotes.count].joined(separator: "\n")
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(text)
-                .font(Self.hasCJK(text) ? .system(size: 18, design: .serif) : .system(size: 19, design: .serif).italic())
-                .lineSpacing(4)
-                .lineLimit(4)
-                .foregroundStyle(.primary.opacity(0.82))
-                .fixedSize(horizontal: false, vertical: true)
+    /// 「上次播放 · 今天 17:44 · 网易云音乐」;比 `np:lastTrackPlayedAt` 早的安装没记过时刻,只写播放器。
+    private var sourceLine: String {
+        guard let at = lastTrack.playedAt else { return String(format: L10n.t("上次播放 · %@"), player.displayName) }
+        return String(format: L10n.t("上次播放 · %1$@ · %2$@"), IdleLastTrack.playedAtText(at), player.displayName)
+    }
+
+    /// 一段歌词:衬线字,拉丁文字用斜体(中日韩字没有真斜体,系统会硬斜,不用),左边一条细竖线;译文附在下面。
+    /// 「换一句」是段落右上角一颗图标。`lead` / `leadOnly` 只摆前两行;`short` 只摆前两行、小一号,不带竖线、译文和「换一句」。
+    /// 只摆前几行的几档换用 `LyricQuotePicker.compactIndex` 挑的那段,免得随机到停不住的段只剩一行或整段。
+    /// 歌名歌手上面已经写了,不再署名。
+    @ViewBuilder private func passageView(_ mode: IdleCardLadder.Quote) -> some View {
+        let index = mode == .passage ? quoteIndex % passages.count : LyricQuotePicker.compactIndex(passages, from: quoteIndex)
+        let passage = passages[index]
+        if mode == .short {
+            let lines = passage.lines.prefix(passage.shortCount)
+            if !lines.isEmpty {
+                let text = lines.joined(separator: "\n")
+                Text(text)
+                    .font(Self.quoteFont(text, size: 14))
+                    .lineSpacing(2)
+                    .lineLimit(3)
+                    .foregroundStyle(.primary.opacity(0.82))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            let count = mode == .passage || passage.shortCount == 0 ? passage.lines.count : passage.shortCount
+            let text = passage.lines.prefix(count).joined(separator: "\n")
+            let translation = mode == .leadOnly ? nil : passage.translation.map { Array($0.prefix(count)) }
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(text)
+                        .font(Self.quoteFont(text, size: 17))
+                        .lineSpacing(mode == .leadOnly ? 2 : 4)
+                        .lineLimit(8)
+                        .foregroundStyle(.primary.opacity(0.82))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let translation {
+                        Text(translation.joined(separator: "\n"))
+                            .font(.system(size: 13))
+                            .lineSpacing(3)
+                            .lineLimit(8)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.leading, 14)
+                .background(alignment: .leading) {
+                    Capsule().fill(Color.primary.opacity(0.14)).frame(width: 2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .id(quoteIndex)
                 .transition(.opacity)
-            if quotes.count > 1 {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.28)) { quoteIndex += 1 }
-                } label: {
-                    Label(L10n.t("换一句"), systemImage: "shuffle")
-                        .font(.system(size: 11))
+                if passages.count > 1, mode == .passage || LyricQuotePicker.compactIndex(passages, from: index + 1) != index {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.28)) { quoteIndex = index + 1 }
+                    } label: {
+                        Image(systemName: "shuffle")
+                            .font(.system(size: 11))
+                    }
+                    .buttonStyle(.glassIcon())
+                    .foregroundStyle(.secondary)
+                    .help(L10n.t("换一句"))
+                    .accessibilityLabel(L10n.t("换一句"))
                 }
-                .buttonStyle(.glassIcon())
-                .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// 含中日韩文字时直体、比 `size` 小 1pt,其余 `size` 斜体。
+    private static func quoteFont(_ text: String, size: CGFloat) -> Font {
+        hasCJK(text) ? .system(size: size - 1, design: .serif) : .system(size: size, design: .serif).italic()
     }
 
     private static func hasCJK(_ s: String) -> Bool {
@@ -366,7 +394,7 @@ private struct IdleLeftColumn: View {
     // MARK: 全新用户
 
     /// 连上次那首都没有(全新用户 / 清过 defaults):呼吸音符 + 一句提示 + 打开播放器。
-    /// `compact`:阶梯收掉歌词那几档以后光晕从 140 缩到 96,把位置让给走势图。
+    /// `compact`:阶梯收掉「你的常听」以后光晕从 140 缩到 96,把位置让给走势图。
     private func noTrackHero(compact: Bool) -> some View {
         let halo: CGFloat = compact ? 96 : 140
         return VStack(spacing: 0) {
@@ -415,24 +443,26 @@ private struct IdleLeftColumn: View {
         let a = lastArtist, t = lastTitle, al = lastAlbum
         guard !t.isEmpty else {
             coverURL = nil
-            quotes = []
+            passages = []
             return
         }
         // 封面当场赋值:放进下面的后台任务里赋,会盖掉 reloadCoverIfMissing 在这期间补上的那张。
         // nativeSizedCoverURL 去掉网易云那个 `?param=600y600`(只降不升)。
         coverURL = EnrichCacheReader.coverURL(artist: a, title: t, album: al).map { EnrichCacheReader.nativeSizedCoverURL($0) }
-        let lyrics = EnrichCacheReader.lookup(artist: a, title: t, album: al)?.lyrics ?? ""
+        let cached = EnrichCacheReader.lookup(artist: a, title: t, album: al)
+        let lyrics = cached?.lyrics ?? "", lyricsTr = cached?.lyricsTr ?? ""
         Task.detached(priority: .userInitiated) {
-            var picked: [[String]] = []
+            var picked: [LyricQuotePicker.Passage] = []
             if !lyrics.isEmpty {
-                // 必须走 LRCParser:CRLF 歌词自己 split("\n") 切不开。排序、剥对唱标记、挡署名、把碎片并回整句都在
+                // 必须走 LRCParser:CRLF 歌词自己 split("\n") 切不开。排序、剥对唱标记、挡署名、分段、配译文都在
                 // LyricQuotePicker 里(selftest 钉住),这里只喂解析结果。
-                let parsed = LRCParser.parse(lyrics)
-                    .map { LyricQuotePicker.Line(timeMs: $0.timeMs, text: $0.text) }
-                picked = LyricQuotePicker.phrases(parsed, trackTitle: t, trackArtist: a)
+                func lines(_ raw: String) -> [LyricQuotePicker.Line] {
+                    LRCParser.parse(raw).map { LyricQuotePicker.Line(timeMs: $0.timeMs, text: $0.text) }
+                }
+                picked = LyricQuotePicker.passages(lines(lyrics), translation: lines(lyricsTr), trackTitle: t, trackArtist: a)
             }
             await MainActor.run {
-                quotes = picked
+                passages = picked
                 quoteIndex = picked.isEmpty ? 0 : Int.random(in: 0 ..< picked.count)
             }
         }
@@ -451,7 +481,7 @@ private struct IdleLeftColumn: View {
 /// - 读接口用不了时(`localStats`):今天、近 7 天填本机上传数、挂「本机」小标签,累计「—」;环比、日均、走势、「你的常听」都不画。见 12 章决策 122。
 /// - 数据源没有按天计数时(`hasDailyCounts` 为假):三个数照填,环比、日均、走势不画、图位留空占住。两个账号都连着时右上角挂来源小图标。见 12 章决策 126。
 private struct IdleOverviewCard: View {
-    /// 走势图高度;nil = 这一档不画走势(窗口太矮)。
+    /// 走势图最低高度,有富余时长到 `IdleCardLadder.chartMax`;nil = 这一档不画走势(窗口太矮)。
     let chartHeight: CGFloat?
     let showsArtists: Bool
 
@@ -466,6 +496,8 @@ private struct IdleOverviewCard: View {
     private static let sparkDays = 30
     /// 图顶留给最高点读数的高度。
     private static let peakLabelRoom: CGFloat = 16
+    /// 走势图位(含图顶读数)最高这么高;比它低的那一截由走势和「你的常听」之间的空档吃掉。
+    private static let chartMaxHeight = CGFloat(IdleCardLadder.chartMax) + peakLabelRoom
     /// 悬停在走势图第几天上(nil = 没悬停)。读数换到图下面那行说明里,不叠浮层。
     @State private var hoverIndex: Int?
     /// 吸附后那一天的点位(不是鼠标裸坐标),读数才会跟竖线对齐。
@@ -488,6 +520,10 @@ private struct IdleOverviewCard: View {
             }
             if let chartHeight {
                 trendArea(height: chartHeight)
+            }
+            // 走势图长到顶以后,再多的高度留在这里,「你的常听」贴卡底。两样都不画时不放:VStack 会给它也留一道间距。
+            if chartHeight != nil || showsArtists {
+                Spacer(minLength: 0)
             }
             let top = artists
             if showsArtists, !top.isEmpty {
@@ -675,7 +711,8 @@ private struct IdleOverviewCard: View {
     /// 占位:图位 + 一条跟图里同款的基线,读得出「这里将来是一张图」。
     private func chartPlaceholder(height: CGFloat) -> some View {
         Color.clear
-            .frame(height: height + Self.peakLabelRoom)
+            .frame(minHeight: height + Self.peakLabelRoom, maxHeight: Self.chartMaxHeight)
+            .layoutPriority(1)
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(Color.primary.opacity(0.10))
@@ -691,7 +728,8 @@ private struct IdleOverviewCard: View {
         return GeometryReader { geo in
             plot(size: geo.size, series: s, peak: peak)
         }
-        .frame(height: height + Self.peakLabelRoom)
+        .frame(minHeight: height + Self.peakLabelRoom, maxHeight: Self.chartMaxHeight)
+        .layoutPriority(1)
     }
 
     private func plot(size: CGSize, series s: [Int], peak: Int) -> some View {

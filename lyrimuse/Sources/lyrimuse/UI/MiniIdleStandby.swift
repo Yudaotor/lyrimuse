@@ -14,6 +14,16 @@ struct IdleLastTrack: Equatable {
 
     var key: String { artist + "|" + title + "|" + album }
 
+    /// 「今天 17:44」「昨天 09:02」,再早写日期:相对日期 + 时刻,跟界面语言走。
+    static func playedAtText(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = L10n.locale
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        formatter.doesRelativeDateFormatting = true
+        return formatter.string(from: date)
+    }
+
     static var current: IdleLastTrack {
         let d = UserDefaults.standard
         return IdleLastTrack(title: d.string(forKey: "np:lastTrackTitle") ?? "",
