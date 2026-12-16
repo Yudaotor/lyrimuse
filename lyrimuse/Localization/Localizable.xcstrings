@@ -84462,13 +84462,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "翻訳の言語"
+            "value" : "翻訳言語パック"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "번역 언어"
+            "value" : "번역 언어 팩"
           }
         },
         "pt-BR" : {
