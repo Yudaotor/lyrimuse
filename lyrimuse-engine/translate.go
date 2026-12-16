@@ -560,6 +560,10 @@ type translationSources struct {
 	lines   map[string]string
 }
 
+// translationSourceUnknown:识别器认不准这一组是什么语言(songLangGuess.languageUnknown)。端上翻译和 Bergamot
+// 不翻这样的行;Google、MyMemory、自填密钥各家和大模型本来就自己认源语言。
+const translationSourceUnknown = "und"
+
 // of:text 这一行送端上翻译时的源语言,没有识别结果时为空串(helper 自己识别)。
 func (s translationSources) of(text string) string {
 	if lang, ok := s.lines[strings.TrimSpace(text)]; ok {
@@ -606,12 +610,15 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 			work.undetected = true
 			continue
 		}
-		sendScript[sc] = songLanguageDecidable(text) && !guess.inTargetLanguage(target)
+		sendScript[sc] = sendSongGroup(text, guess, target)
 		if guess.dominant != "" && songLanguageDecidable(text) {
 			if work.sources.scripts == nil {
 				work.sources.scripts = map[lyricScript]string{}
 			}
 			work.sources.scripts[sc] = guess.dominant
+			if sendScript[sc] && guess.languageUnknown() {
+				work.sources.scripts[sc] = translationSourceUnknown
+			}
 		}
 		if sendScript[sc] {
 			continue
@@ -1118,6 +1125,12 @@ func translateLocallyBySource(ctx context.Context, stage localTranslationStage, 
 		// 这一组最近走不通(语言包、模型没装 / 限时内没答复):直接交给下一级,见 onDeviceSkips。
 		script := translationScript(texts[group[0]])
 		source := sources.of(texts[group[0]])
+		if source == translationSourceUnknown {
+			// 认不准语种的组交给这一级,会按认错的语种去翻(斯瓦希里语当印尼语)。留给后面自己认源语言的几级;
+			// 算回了话,不记「走不通」。见 10 章决策 107。
+			pending = append(pending, group...)
+			continue
+		}
 		skipKey := onDeviceSkipSource(script, source)
 		if stage.skips.skipping(skipKey, lang+stage.skipTag, time.Now()) {
 			pending = append(pending, group...)

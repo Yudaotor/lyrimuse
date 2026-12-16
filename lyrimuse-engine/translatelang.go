@@ -34,9 +34,14 @@ const songLanguageSampleLines = 120
 // 单语歌合计在 0.9 以上,目标语言那一项几乎为零。
 const songLanguageTargetShare = 0.3
 
-// songLanguageMinConfidence:第一名的概率合计不到这个数就不信它,按目标语言算。德语主歌配英文副歌合计约德语 0.6、
-// 英语 0.3,这种要送;第一名更低的多半是认不准的口语歌词。
+// songLanguageMinConfidence:第一名的概率合计不到这个数就不信它(languageUnknown)。德语主歌配英文副歌合计约德语 0.6、
+// 英语 0.3,这种要送;第一名更低的是认不准的口语歌词,或识别器不认识的语言。
 const songLanguageMinConfidence = 0.6
+
+// songLanguageUnknownMaxTargetShare:第一名不够把握的组,目标语言合计低于这个数、字面也不像英文(sendSongGroup)
+// 才整组送,源语言记 translationSourceUnknown。识别器不认识的语言(斯瓦希里语)逐行报成印尼语、波兰语、克罗地亚语,
+// 合计谁都不过半,目标语言那一项几乎为零;英文歌词按行合计,英语最低也在 0.25 以上。见 10 章决策 107。
+const songLanguageUnknownMaxTargetShare = 0.1
 
 // songLanguageMinLetters:一组的字母(含汉字、假名)不到这么多就不整组判,按目标语言算,只逐行找外语段
 // (songLanguageWorthDetecting)。中文歌里夹的几句英文、拟声词(「Ooh wah」「Ba Da Ba」)太短,识别器给 0.9 以上的
@@ -86,16 +91,34 @@ func (g songLangGuess) share(base string) float64 {
 	return total
 }
 
-// inTargetLanguage:这一组算不算已经是 target 语言。拿不准(没认出来、第一名概率不够、目标语言也占了不少)都算是。
+// inTargetLanguage:这一组算不算已经是 target 语言。没认出来、目标语言也占了不少都算是;第一名不够把握
+// (languageUnknown)时,目标语言合计不到 songLanguageUnknownMaxTargetShare 才算不是。
 func (g songLangGuess) inTargetLanguage(target string) bool {
-	if g.dominant == "" || g.probs[g.dominant] < songLanguageMinConfidence {
+	if g.dominant == "" {
 		return true
 	}
 	base := translationLangBase(target)
+	if g.languageUnknown() {
+		return g.share(base) >= songLanguageUnknownMaxTargetShare
+	}
 	if translationLangBase(g.dominant) == base {
 		return true
 	}
 	return g.share(base) >= songLanguageTargetShare
+}
+
+// languageUnknown:认出了结果,但第一名不到 songLanguageMinConfidence:识别器不认识的语言,或认不准的口语歌词。
+func (g songLangGuess) languageUnknown() bool {
+	return g.dominant != "" && g.probs[g.dominant] < songLanguageMinConfidence
+}
+
+// sendSongGroup:按语种判的组(sameScriptGroupsByLanguage)整组送不送:字母够整组判、识别出来不是目标语言。第一名
+// 不够把握的还要字面像一段话、英文常用词不多(foreignRunShaped 按不是英语算),挡掉认不准的口语英文。
+func sendSongGroup(text string, g songLangGuess, target string) bool {
+	if !songLanguageDecidable(text) || g.inTargetLanguage(target) {
+		return false
+	}
+	return !g.languageUnknown() || foreignRunShaped(text, "")
 }
 
 type songLangKey [sha256.Size]byte

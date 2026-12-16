@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"slices"
@@ -77,6 +78,8 @@ var (
 	finglish    = verse("Doostet daram azizam", "Delam baraat tang shode", "Bia pisham emshab")
 	persianSong = verse("چشمان تو مثل گل پاییز", "دلم پیش تو مانده", "بیا پیش من امشب")
 	arabicSong  = verse("الحياة جميلة معك", "يا حبيبي تعال", "الليلة طويلة")
+	swahiliSong = verse("Nakupenda sana mpenzi wangu", "Moyo wangu unakuita kila siku", "Usiku na mchana nakuwaza wewe",
+		"Bila wewe maisha yangu hayana maana")
 )
 
 var latinRules = []langRule{
@@ -88,8 +91,13 @@ var latinRules = []langRule{
 	{"Hold me", songLangGuess{dominant: "nl", probs: map[string]float64{"nl": 0.38, "en": 0.35}}},
 	// 芬格利什(拉丁字母写的波斯语)识别器认成英语 / 印尼语。
 	{"Doostet", songLangGuess{dominant: "en", probs: map[string]float64{"en": 0.50, "id": 0.41}}},
-	// 口语英文歌被认成第一名不够高的别的语言。
+	// 口语英文歌被认成第一名不够高的别的语言、英语也很低:英文常用词多,不送。
 	{"Im not a woman", songLangGuess{dominant: "hr", probs: map[string]float64{"hr": 0.55, "de": 0.08, "en": 0.05}}},
+	// 斯瓦希里语识别器不认识,逐行报成不同的语言(装好的 helper 实测),英语几乎为零。
+	{"Nakupenda", songLangGuess{dominant: "sk", probs: map[string]float64{"sk": 0.20, "pl": 0.18, "hr": 0.15, "en": 0.001}}},
+	{"Moyo wangu", songLangGuess{dominant: "id", probs: map[string]float64{"id": 0.62, "ms": 0.20, "en": 0.002}}},
+	{"Usiku na", songLangGuess{dominant: "pl", probs: map[string]float64{"pl": 0.77, "hr": 0.10}}},
+	{"Bila wewe", songLangGuess{dominant: "id", probs: map[string]float64{"id": 0.93, "ms": 0.05}}},
 	// 德语主歌配英文副歌:德语过半、英语不到目标门槛,整组送。
 	{"Komm zurück", songLangGuess{dominant: "de", probs: map[string]float64{"de": 0.63, "en": 0.28}}},
 }
@@ -109,6 +117,7 @@ func TestTranslationSelectsSameScriptByLanguage(t *testing.T) {
 		{"en-runner-up", verse("Hold me closer tonight", "Never let me go"), false},
 		{"en-low-confidence", verse("Im not a woman", "Im not a man", "I would die 4 U"), false},
 		{"de-en-chorus", verse("Komm zurück zu mir", "Baby come back to me"), true},
+		{"sw-unrecognized", swahiliSong, true},
 		// 已知局限:识别器认不出芬格利什,按英语算、不送翻(10 章决策 85)。
 		{"fa-finglish", finglish, false},
 	}
@@ -569,6 +578,50 @@ func TestPersianSongReachesBergamotAsPersian(t *testing.T) {
 	}
 	if !slices.Equal(onDeviceSources, []string{"fa"}) || !slices.Equal(bergamotSources, []string{"fa"}) {
 		t.Fatalf("源语言: 端上 %q, Bergamot %q,都要 fa", onDeviceSources, bergamotSources)
+	}
+}
+
+// 识别器不认识的语言(第一名不够把握、目标语言几乎为零):整组送,源语言记认不准。本机几级不碰这些行,留给 Google
+// 自己认;只开本机几级时不翻,也不当本机接不住(不会每次播放都再试)。
+func TestUnrecognizedLanguageSkipsLocalEngines(t *testing.T) {
+	useFakeSongLanguage(t, latinRules...)
+	detectTranslationLanguages(context.Background(), swahiliSong, "en", "", "")
+	work := selectTranslationWork(swahiliSong, "en", "", "")
+	if len(work.uniqueTexts) != lineCount(swahiliSong) {
+		t.Fatalf("斯瓦希里语配英语目标该整首送翻,选出 %q", work.uniqueTexts)
+	}
+	if src := work.sources.of("Moyo wangu unakuita kila siku"); src != translationSourceUnknown {
+		t.Fatalf("源语言 = %q,要 %q", src, translationSourceUnknown)
+	}
+	if got := detectedWork(swahiliSong, "es"); len(got) != lineCount(swahiliSong) {
+		t.Fatalf("配西语目标同样该整首送翻,选出 %q", got)
+	}
+
+	var local atomic.Int32
+	useFakeOnDevice(t, func(_ context.Context, _, _ string, lines []string) ([]string, error) {
+		local.Add(1)
+		return translateAll("端", lines), nil
+	})
+	useFakeBergamot(t, func(_ context.Context, _, _ string, lines []string) ([]string, error) {
+		local.Add(1)
+		return translateAll("伯", lines), nil
+	})
+	var google int32
+	setupTranslateStart(t)
+	googleServer(t, "ok", &google)
+	setTranslationEngineOrder(translationEngineApple, translationEngineBergamot, translationEngineGoogle)
+	res, err := machineTranslateLRCWithBase(context.Background(), translateClient, translateBaseURL, swahiliSong, "en", "", "")
+	if err != nil || lineCount(res.lrc) != lineCount(swahiliSong) || res.engines != fmt.Sprintf("google=%d", lineCount(swahiliSong)) {
+		t.Fatalf("err=%v engines=%q lrc=%q", err, res.engines, res.lrc)
+	}
+	if n := local.Load(); n != 0 || google != 1 {
+		t.Fatalf("本机几级被调了 %d 次(要 0),Google %d 次(要 1)", n, google)
+	}
+
+	setOnDeviceOnly(true)
+	res, err = machineTranslateLRCWithBase(context.Background(), translateClient, translateBaseURL, swahiliSong, "en", "", "")
+	if err != nil || res.lrc != "" || local.Load() != 0 {
+		t.Fatalf("只开本机几级:err=%v lrc=%q 本机调用 %d 次", err, res.lrc, local.Load())
 	}
 }
 
