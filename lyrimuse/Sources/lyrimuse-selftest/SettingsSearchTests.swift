@@ -429,6 +429,10 @@ func runSettingsSearchTests() {
         expectEqual(hits.contains { $0.sectionValue == "notch" && $0.titleKey == "歌词颜色" }, true,
                     "目录: 搜「\(query)」能落到灵动岛的歌词颜色(有自定义档和取色器)")
     }
+    for query in ["闽南语", "台语", "台語", "Taiwanese", "Hokkien"] {
+        let hits = SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
+        expectEqual(hits.contains { $0.titleKey == "标注读音的语言" }, true, "目录: 搜「\(query)」能落到「标注读音的语言」")
+    }
     // 用户嫌歌词不准时多半照抱怨的原话搜,不会搜「时间轴偏移」。
     for query in ["歌词太快", "太慢", "不同步", "out of sync"] {
         let hits = SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })

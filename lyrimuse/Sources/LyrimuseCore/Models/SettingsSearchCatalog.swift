@@ -429,6 +429,7 @@ public enum SettingsSearchCatalog {
         lyrics("translation", "繁简转换", kw: ["繁体", "简体", "OpenCC"]),
         lyrics("translation", "标注读音的语言", alt: ["标注的语言"],
                kw: ["日语", "韩语", "普通话", "粤语", "中文", "拼音", "粤拼", "读音", "罗马音", "罗马字", "注音", "发音",
+                    "闽南语", "台语", "台語", "Hokkien", "Taiwanese", "台罗",
                     "俄语", "希腊语", "泰语", "印地语", "阿拉伯语", "其他文字"]),
         lyrics("translation", "日语读音", sub: "标注罗马字，或只给汉字标注平假名", kw: ["假名", "平假名", "振假名", "furigana", "罗马字", "罗马音", "汉字读音", "注音"]),
         lyrics("translation", "注音位置", sub: "读音标在文字上方或下方",

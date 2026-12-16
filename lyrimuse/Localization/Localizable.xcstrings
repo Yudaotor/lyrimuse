@@ -372804,103 +372804,103 @@
         }
       }
     },
-    "台语" : {
+    "闽南语" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taiwanisch"
+            "value" : "Min Nan"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taiwanese Hokkien"
+            "value" : "Hokkien"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hokkien taiwanés"
+            "value" : "Min nan"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hokkien taïwanais"
+            "value" : "Minnan"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ताइवानी होक्किएन"
+            "value" : "दक्षिणी मिन"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hokkien taiwanese"
+            "value" : "Min nan"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "台湾語"
+            "value" : "閩南語"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "대만어"
+            "value" : "민난어"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hokkien taiwanês"
+            "value" : "Min nan"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тайваньский хокло"
+            "value" : "Южноминьский"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไต้หวัน (ฮกเกี้ยน)"
+            "value" : "หมิ่นใต้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tayvanca"
+            "value" : "Güney Min"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тайванська хокло"
+            "value" : "Південномінська"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiếng Đài Loan"
+            "value" : "Tiếng Mân Nam"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "台语"
+            "value" : "闽南语"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "台語"
+            "value" : "閩南語"
           }
         }
       }
@@ -372947,13 +372947,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "台湾語ローマ字（Tâi-lô）、例：阮 → guán"
+            "value" : "閩南語ローマ字（Tâi-lô）、例：阮 → guán"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "타이완어 로마자(Tâi-lô), 예: 阮 → guán"
+            "value" : "민난어 로마자(Tâi-lô), 예: 阮 → guán"
           }
         },
         "pt-BR" : {

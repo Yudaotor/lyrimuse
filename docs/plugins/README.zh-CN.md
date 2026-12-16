@@ -257,7 +257,7 @@ module.exports = { lyrics: { async search() { return []; } } };
 | `isrc` | 字符串，可无 | 这条录音的 ISRC，Lyrimuse 知道时才有。见 [ISRC](#isrc) |
 | `externalIds` | 对象，可无 | 播放器为这首歌报的曲目 ID，键是清单 `externalIds` 里声明的那几种。只在查正在播放的那首和排在它后面的歌时才发。见[曲目 ID](#曲目-id) |
 | `peerIds` | 对象，可无 | 其他歌词来源在这一次查找里为这首歌找到的曲目 ID，键是清单 `peerIds` 里声明的那几种。发的时机同 `externalIds`。见[其他来源找到的 ID](#其他来源找到的-id) |
-| `language` | 字符串，可无 | 这首歌的语种，Lyrimuse 已经知道时才有：`cmn` 国语、`yue` 粤语、`nan` 台语。只有已经有歌词、并且判出是这三种之一的歌，再次查找时才带；第一次查一首歌时没有，`plugin-test` 也不带。别依赖它 |
+| `language` | 字符串，可无 | 这首歌的语种，Lyrimuse 已经知道时才有：`cmn` 国语、`yue` 粤语、`nan` 闽南语。只有已经有歌词、并且判出是这三种之一的歌，再次查找时才带；第一次查一首歌时没有，`plugin-test` 也不带。别依赖它 |
 
 除了脚本自己声明要的两类曲目 ID，Lyrimuse 不会告诉脚本正在用哪个播放器，脚本也永远拿不到文件路径、账号，以及任何能标识这台 Mac 的东西。不过它收到的东西仍可能透露播放器：播放器报的是哪一种曲目 ID；ISRC 也可能透露这一点，播放器这边只有 Spotify 和 Amazon Music 会提供它。
 

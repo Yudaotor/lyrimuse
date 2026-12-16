@@ -2282,7 +2282,7 @@ private struct LyricsSettingsTab: View {
                             help: L10n.t("拼音，如 你好 → nǐ hǎo"), example: "你好 → nǐ hǎo"),
             ReadingLanguage(title: L10n.t("粤语"), option: .cantonese,
                             help: L10n.t("粤拼（Jyutping），如 你好 → nei5 hou2"), example: "你好 → nei5 hou2"),
-            ReadingLanguage(title: L10n.t("台语"), option: .hokkien,
+            ReadingLanguage(title: L10n.t("闽南语"), option: .hokkien,
                             help: L10n.t("台罗（Tâi-lô），如 阮 → guán"), example: "阮 → guán"),
         ]
     }

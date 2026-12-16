@@ -998,7 +998,6 @@
 "可重新获取的封面与查询结果" = "Cover und Abfragen, die erneut geladen werden können";
 "台湾、香港常用的流媒体音乐 App" = "Eine in Taiwan und Hongkong beliebte Streaming-App";
 "台罗（Tâi-lô），如 阮 → guán" = "Tâi-lô, z. B. 阮 → guán";
-"台语" = "Taiwanisch";
 "右" = "Rechts";
 "右侧" = "Rechts";
 "右侧颜色" = "Farbe rechts";
@@ -3638,6 +3637,7 @@
 "长条" = "Volle Breite";
 "间奏中多出一段歌词" = "Zusätzlicher Text im Instrumentalteil";
 "间距" = "Abstand";
+"闽南语" = "Min Nan";
 "阿拉伯字母" = "Arabisch";
 "阿拉伯语" = "Arabisch";
 "附带当前译文语言的可用译文，同等候选中优先" = "Mit brauchbarer Übersetzung in deiner Übersetzungssprache; bevorzugt bei sonst gleichwertigen Treffern";
