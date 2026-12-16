@@ -166,6 +166,8 @@ public enum KugouIPadNowPlaying {
     nonisolated(unsafe) private static var lateResumes: [(at: Date, elapsed: Double)] = []
     /// 最近几条 Lyrimuse 发出的跳转指令。
     nonisolated(unsafe) private static var commandSeeks: [CommandSeek] = []
+    /// 最近几份认成跳转的帧:挪过之后的时刻和它的进度。
+    nonisolated(unsafe) private static var seekAnchors: [(at: Date, elapsed: Double)] = []
     /// 挪过的晚锚点在它的时刻之后多久之内还交给位置那一侧去对齐(读到它要等事件流去抖再轮询一次)。
     public static let lateResumeAdoptWindowSecs: TimeInterval = 3
 
@@ -181,7 +183,13 @@ public enum KugouIPadNowPlaying {
             lateResumes = Array((lateResumes + [(at, elapsed)]).suffix(rememberedSeeks))
         }
         let resumed = resumedJump(late, start: &start)
-        return seekedWhilePlaying(frame, normalized: resumed, last: &last, commandSeeks: commandSeeks)
+        let out = seekedWhilePlaying(frame, normalized: resumed, last: &last, commandSeeks: commandSeeks)
+        if let raw = frame.timestamp, let at = out.timestamp, let elapsed = frame.elapsed,
+           last?.seeks.contains(where: { MediaControlMicros.sameInstant($0.at, raw) }) == true,
+           !seekAnchors.contains(where: { MediaControlMicros.sameInstant($0.at, at) }) {
+            seekAnchors = Array((seekAnchors + [(at, elapsed)]).suffix(rememberedSeeks))
+        }
+        return out
     }
 
     /// Lyrimuse 往系统当前会话发了一条 media-control 指令:跳转的记下目标和时刻,认跳转帧是谁跳的(`seekedWhilePlaying`)。
@@ -202,10 +210,22 @@ public enum KugouIPadNowPlaying {
 
     /// 进度是这个值、挪过时刻还不到 `lateResumeAdoptWindowSecs` 的那份恢复晚锚点的时刻;没有为 nil。
     public static func lateResumeAnchor(elapsed: Double?, now: Date) -> Date? {
-        guard let elapsed else { return nil }
         lock.lock()
         defer { lock.unlock() }
-        return lateResumes.last {
+        return recentAnchor(in: lateResumes, elapsed: elapsed, now: now)
+    }
+
+    /// 进度是这个值、挪过时刻还不到 `lateResumeAdoptWindowSecs` 的那份跳转帧的时刻;没有为 nil。Lyrimuse 自己发的跳转在发出那一刻
+    /// 就按目标重锚了(`LocalPlaybackSource.seek(toMs:)`),真起点在这一帧挪过之后,两者差在伺服门槛以下,位置那一侧读到它要对齐一次。
+    public static func seekAnchor(elapsed: Double?, now: Date) -> Date? {
+        lock.lock()
+        defer { lock.unlock() }
+        return recentAnchor(in: seekAnchors, elapsed: elapsed, now: now)
+    }
+
+    private static func recentAnchor(in anchors: [(at: Date, elapsed: Double)], elapsed: Double?, now: Date) -> Date? {
+        guard let elapsed else { return nil }
+        return anchors.last {
             abs($0.elapsed - elapsed) < 0.0005 && now.timeIntervalSince($0.at) >= 0 && now.timeIntervalSince($0.at) <= lateResumeAdoptWindowSecs
         }?.at
     }
@@ -384,6 +404,7 @@ public enum KugouIPadNowPlaying {
         macLast = nil
         lateResumes = []
         commandSeeks = []
+        seekAnchors = []
         lock.unlock()
     }
 }

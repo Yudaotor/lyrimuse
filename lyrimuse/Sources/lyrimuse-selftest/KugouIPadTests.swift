@@ -256,6 +256,55 @@ func runKugouIPadTests() {
         K.resetForTesting()
     }
 
+    // ---- 跳转帧挪过之后交给位置那一侧对齐一次(录到的真实序列,真起点按之后的暂停帧推) ----
+    do {
+        func us(_ micros: Int64) -> Date { Date(timeIntervalSince1970: Double(micros) / 1_000_000) }
+        K.resetForTesting()
+        // Lyrimuse 自己发跳转到 9 秒:发出时刻、跳转帧、之后 26.180 的暂停帧。
+        let sentAt = us(1_797_389_193_601_000)
+        let seekAt = us(1_797_389_193_677_448)
+        let truth = us(1_797_389_211_006_278).addingTimeInterval(9.0 - 26.180)
+        _ = K.normalized(Frame(title: "灰色轨迹", elapsed: 29.995, timestamp: us(1_797_389_188_133_713), rate: 1, playing: true),
+                         bundleID: K.bundleID)
+        K.noteCommandSent("seek", arguments: ["9.000"], at: sentAt)
+        let seek = K.normalized(Frame(title: "灰色轨迹", elapsed: 9.0, timestamp: seekAt, rate: 1, playing: true), bundleID: K.bundleID)
+        let found = K.seekAnchor(elapsed: 9.0, now: seekAt.addingTimeInterval(0.3))
+        expectEqual([ms(found), ms(seek.timestamp)], [ms(seekAt.addingTimeInterval(K.seekFrameLeadSecs)), ms(seekAt.addingTimeInterval(K.seekFrameLeadSecs))],
+                    "iPad 酷狗指令跳转: 位置那一侧按进度认出挪过 0.14 的跳转帧")
+        let adoptedErr = Int((truth.timeIntervalSince(found ?? seekAt) * 1000).rounded())
+        let sentErr = Int((truth.timeIntervalSince(sentAt) * 1000).rounded())
+        expectEqual([abs(adoptedErr) <= 15, sentErr >= 150], [true, true],
+                    "iPad 酷狗指令跳转: 对齐到跳转帧差不到 15 毫秒,按发出时刻重锚早 150 毫秒以上 (\(adoptedErr), \(sentErr))")
+        expectEqual([K.seekAnchor(elapsed: 9.5, now: seekAt.addingTimeInterval(0.3)) == nil,
+                     K.seekAnchor(elapsed: 9.0, now: seekAt.addingTimeInterval(K.seekFrameLeadSecs + K.lateResumeAdoptWindowSecs + 0.01)) == nil,
+                     K.seekAnchor(elapsed: nil, now: seekAt.addingTimeInterval(0.3)) == nil,
+                     K.lateResumeAnchor(elapsed: 9.0, now: seekAt.addingTimeInterval(0.3)) == nil],
+                    [true, true, true, true], "iPad 酷狗指令跳转: 进度对不上、过了 3 秒、没有进度的不认,也不算恢复晚锚点")
+        _ = K.normalized(Frame(title: "灰色轨迹", elapsed: 9.0, timestamp: seekAt.addingTimeInterval(0.000001), rate: 1, playing: true),
+                         bundleID: K.bundleID)
+        let next = us(1_797_389_195_677_448)
+        _ = K.normalized(Frame(title: "灰色轨迹", elapsed: 11.0, timestamp: next, rate: 1, playing: true), bundleID: K.bundleID)
+        expectEqual([K.seekAnchor(elapsed: 9.0, now: seekAt.addingTimeInterval(0.5)) == found, K.seekAnchor(elapsed: 11.0, now: next) == nil],
+                    [true, true], "iPad 酷狗指令跳转: 单问那份(差 1 微秒)不另记,接着放的普通帧不算跳转帧")
+        K.resetForTesting()
+        expectEqual(K.seekAnchor(elapsed: 9.0, now: seekAt.addingTimeInterval(0.3)) == nil, true, "iPad 酷狗指令跳转: 重置后不留记下的跳转帧")
+        // 在它界面上点进度条退到 7.769:同样记下,按界面挪 0.05。
+        let tapAt = us(1_797_389_101_789_250)
+        _ = K.normalized(Frame(title: "灰色轨迹", elapsed: 27.638999, timestamp: us(1_797_389_092_282_567), rate: 1, playing: true),
+                         bundleID: K.bundleID)
+        _ = K.normalized(Frame(title: "灰色轨迹", elapsed: 7.769, timestamp: tapAt, rate: 1, playing: true), bundleID: K.bundleID)
+        expectEqual(ms(K.seekAnchor(elapsed: 7.769, now: tapAt.addingTimeInterval(0.3))), ms(tapAt.addingTimeInterval(K.tappedSeekFrameLeadSecs)),
+                    "iPad 酷狗点进度条: 跳转帧同样记下,按界面挪过的时刻")
+        K.resetForTesting()
+        let root0 = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let local = (try? String(contentsOfFile: root0.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path,
+                                 encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(local, "let kugouSeek = KugouIPadNowPlaying.seekAnchor(elapsed: anchorElapsedTime, now: now)")
+                    && sourceHas(local, "lateResumeAt: kugouSeek, adopted: posKugouSeekAdopted) {\n posKugouSeekAdopted = kugouSeek")
+                    && sourceHas(local, "trackPosSeconds = reported\n posErrEMA = 0\n return (trackPosSeconds, true)\n }\n // QQ 发了一个新锚点"),
+                    true, "iPad 酷狗跳转接线: 位置那一侧读到挪过的跳转帧就对齐、记下这一份")
+    }
+
     // ---- 焦点交回时补来的暂停帧:暂停时刻取暂停帧的时间戳(录到的真实序列) ----
     do {
         func us(_ micros: Int64) -> Date { Date(timeIntervalSince1970: Double(micros) / 1_000_000) }
@@ -531,7 +580,7 @@ func runKugouIPadTests() {
                                  encoding: .utf8)) ?? ""
         expectEqual(sourceHas(local, "let kugouLateResume = KugouIPadNowPlaying.lateResumeAnchor(elapsed: anchorElapsedTime, now: now)")
                     && sourceHas(local, "posKugouLateResumeAdopted = kugouLateResume")
-                    && sourceHas(local, "trackPosSeconds = reported\n posErrEMA = 0\n return (trackPosSeconds, true)\n }\n // QQ 发了一个新锚点"),
+                    && sourceHas(local, "trackPosSeconds = reported\n posErrEMA = 0\n return (trackPosSeconds, true)\n }\n // iPad 版酷狗的跳转帧挪过之后"),
                     true, "iPad 酷狗长停恢复接线: 位置那一侧读到晚锚点就对齐、记下这一份")
 
         let track = MediaControlSnapshot.trackKey(artist: "宋冬野", title: song)

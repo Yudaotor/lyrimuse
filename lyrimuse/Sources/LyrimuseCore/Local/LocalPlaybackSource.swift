@@ -1230,7 +1230,8 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// iPad 版酷狗(`client`:这份会话实际是谁报的)按「播放」恢复时,恢复那一拍按只换时间戳的那一帧播种(长停后实测早 0.12~0.17 秒),
     /// 补来的晚锚点挪过之后才准(`KugouIPadNowPlaying.lateResumeAnchor`),两者差在伺服门槛以下、它播放中又不重发锚点,
-    /// 不对齐就整段偏早到下次暂停。读数换成这份晚锚点就对齐一次,同一份不再对齐。见 02 章决策 292。纯函数,selftest 覆盖。
+    /// 不对齐就整段偏早到下次暂停。读数换成这份晚锚点就对齐一次,同一份不再对齐。跳转帧(`KugouIPadNowPlaying.seekAnchor`)同一个判法。
+    /// 见 02 章决策 292。纯函数,selftest 覆盖。
     public nonisolated static func adoptsKugouLateResume(client: String?, lateResumeAt: Date?, adopted: Date?) -> Bool {
         guard client == KugouIPadNowPlaying.bundleID, let lateResumeAt else { return false }
         return lateResumeAt != adopted
@@ -2110,6 +2111,8 @@ public final class LocalPlaybackSource: ObservableObject {
     private var posTickAnchorSettleFrom: Date?
     /// 已经对齐过的那份 iPad 版酷狗恢复晚锚点(挪过之后的时刻),见 `adoptsKugouLateResume`。
     private var posKugouLateResumeAdopted: Date?
+    /// 已经对齐过的那份 iPad 版酷狗跳转帧(挪过之后的时刻),见 `KugouIPadNowPlaying.seekAnchor`。
+    private var posKugouSeekAdopted: Date?
 
     /// 换歌 / 恢复 / 拖动那一刻:这时的锚点是跟着操作发的,记成看过;之后 `tickAnchorSettleSecs` 内的锚点也不看。
     private func noteTickAnchorSettle(anchorElapsed: Double?, now: Date) {
@@ -3217,6 +3220,17 @@ public final class LocalPlaybackSource: ObservableObject {
             lateResumeAt: kugouLateResume, adopted: posKugouLateResumeAdopted) {
             posKugouLateResumeAdopted = kugouLateResume
             logger.notice("kugou ipad late resume anchor: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3))")
+            trackPosSeconds = reported
+            posErrEMA = 0
+            return (trackPosSeconds, true)
+        }
+        // iPad 版酷狗的跳转帧挪过之后才是真起点;Lyrimuse 自己发的跳转在发出那一刻已按目标重锚,差在伺服门槛以下,读到它就对齐一次。
+        let kugouSeek = KugouIPadNowPlaying.seekAnchor(elapsed: anchorElapsedTime, now: now)
+        if Self.adoptsKugouLateResume(
+            client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),
+            lateResumeAt: kugouSeek, adopted: posKugouSeekAdopted) {
+            posKugouSeekAdopted = kugouSeek
+            logger.notice("kugou ipad seek anchor: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3))")
             trackPosSeconds = reported
             posErrEMA = 0
             return (trackPosSeconds, true)
