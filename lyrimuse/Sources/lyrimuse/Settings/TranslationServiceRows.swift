@@ -89,15 +89,18 @@ final class TranslationServiceModel: ObservableObject {
         generation += 1
         self.preview = preview
         switch preview?.state {
-        case nil, .empty?, .saved?: test = .idle
+        case nil, .empty?, .saved?, .live?: test = .idle
         case .testing?: test = .running
         case .ok?: test = .ok
         case .failed(let failure)?: test = .failed(failure)
         }
-        if let preview, let endpoint = preview.endpoint {
+        if let preview, preview.state != .live, let endpoint = preview.endpoint {
             runTest(.init(service: preview.service, key: "lyrimuse-debug-key", endpoint: endpoint))
         }
     }
+
+    /// `live` 预览带的回环地址:「测试」把存着的密钥发到那里。
+    var liveEndpoint: String? { preview?.state == .live ? preview?.endpoint : nil }
 
     /// 不带密钥,只说填没填。
     var debugState: [String: Any] {
@@ -142,7 +145,7 @@ struct TranslationServiceRows: View {
                 }
                 SettingsNote {
                     HStack(spacing: 10) {
-                        Text(String(format: L10n.t("译文由 %@ 提供"), service.displayName))
+                        Text(TranslationService.attribution(template: L10n.t("译文由 %@ 提供"), name: service.displayName))
                             .fixedSize(horizontal: false, vertical: true)
                         if let url = service.keyPageURL {
                             Link(L10n.t("获取 API Key"), destination: url)
@@ -173,7 +176,7 @@ private struct TranslationServiceKeyRow: View {
     @FocusState private var focused: Bool
 
     private var filled: Bool {
-        if let preview = model.preview { return preview.state != .empty }
+        if let preview = model.preview, preview.state != .live { return preview.state != .empty }
         return !config.translationKey(service).isEmpty
     }
     private var typed: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -197,7 +200,8 @@ private struct TranslationServiceKeyRow: View {
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                     Button(L10n.t("测试")) {
-                        model.runTest(.init(service: service, key: config.translationKey(service), region: config.translateMicrosoftRegion))
+                        model.runTest(.init(service: service, key: config.translationKey(service), region: config.translateMicrosoftRegion,
+                                            endpoint: model.liveEndpoint))
                     }
                     .disabled(model.test == .running)
                     Button(L10n.t("更改…")) {

@@ -146,6 +146,8 @@ public struct TranslationServicePreview: Equatable, Sendable {
         /// 测试通过。
         case ok
         case failed(TranslationServiceFailure)
+        /// 只盖服务选单,密钥那行照钥匙串里真实的画,保存、更改、清除都走真路径;引擎用的服务不变。
+        case live
 
         public var rawValue: String {
             switch self {
@@ -153,6 +155,7 @@ public struct TranslationServicePreview: Equatable, Sendable {
             case .saved: return "saved"
             case .testing: return "testing"
             case .ok: return "ok"
+            case .live: return "live"
             case .failed(let failure): return failure.rawValue
             }
         }
@@ -163,6 +166,7 @@ public struct TranslationServicePreview: Equatable, Sendable {
             case "saved": self = .saved
             case "testing": self = .testing
             case "ok": self = .ok
+            case "live": self = .live
             default:
                 guard let failure = TranslationServiceFailure(rawValue: rawValue) else { return nil }
                 self = .failed(failure)
@@ -184,5 +188,25 @@ public struct TranslationServicePreview: Equatable, Sendable {
     public static func isLoopbackEndpoint(_ text: String) -> Bool {
         guard let c = URLComponents(string: text), c.scheme == "http", let host = c.host else { return false }
         return ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host)
+    }
+}
+
+extension TranslationService {
+    /// 把服务名填进「译文由 %@ 提供」这类模板。服务名是汉字、假名,紧挨着的模板字也是时,两侧的空格去掉
+    /// (「译文由小牛翻译提供」);拉丁名照旧空开(「译文由 DeepL 提供」)。
+    public static func attribution(template: String, name: String) -> String {
+        let parts = template.components(separatedBy: "%@")
+        guard parts.count == 2, let first = name.unicodeScalars.first, let last = name.unicodeScalars.last else {
+            return String(format: template, name)
+        }
+        let han = CharacterSet.hanLike
+        var before = parts[0], after = parts[1]
+        if han.contains(first), before.hasSuffix(" "), let c = before.dropLast().unicodeScalars.last, han.contains(c) {
+            before.removeLast()
+        }
+        if han.contains(last), after.hasPrefix(" "), let c = after.dropFirst().unicodeScalars.first, han.contains(c) {
+            after.removeFirst()
+        }
+        return before + name + after
     }
 }

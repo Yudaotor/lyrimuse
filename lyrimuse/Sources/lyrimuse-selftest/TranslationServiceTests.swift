@@ -71,6 +71,40 @@ func runTranslationServiceTests() {
     }
 
     do {
+        print("\n== 自己的翻译服务: 署名的空格 ==")
+        expectEqual(TranslationService.attribution(template: "译文由 %@ 提供", name: "小牛翻译"), "译文由小牛翻译提供", "署名: 中文名两侧不空格")
+        expectEqual(TranslationService.attribution(template: "譯文由 %@ 提供", name: "小牛翻譯"), "譯文由小牛翻譯提供", "署名: 繁体同样")
+        expectEqual(TranslationService.attribution(template: "译文由 %@ 提供", name: "DeepL"), "译文由 DeepL 提供", "署名: 拉丁名照旧空开")
+        expectEqual(TranslationService.attribution(template: "翻訳提供：%@", name: "Niutrans"), "翻訳提供：Niutrans", "署名: 没有空格的模板不动")
+        expectEqual(TranslationService.attribution(template: "Translations by %@", name: "小牛翻译"), "Translations by 小牛翻译",
+                    "署名: 拉丁模板里的中文名照旧空开")
+        // 各语言的模板配各语言的服务名,汉字、假名之间不许夹空格。
+        let catalog = (try? Data(contentsOf: repo.appendingPathComponent("lyrimuse/Localization/Localizable.xcstrings")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["strings"] as? [String: Any]
+        func values(_ key: String) -> [String: String] {
+            let locs = (catalog?[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
+            var out = ["zh-Hans": key]
+            for (lang, v) in locs {
+                if let value = ((v as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String { out[lang] = value }
+            }
+            return out
+        }
+        let templates = values("译文由 %@ 提供"), names = values("小牛翻译")
+        expectEqual(templates.count >= 15 && Set(templates.keys) == Set(names.keys), true, "署名: 读得到各语言的模板和服务名(守卫没跑空)")
+        let han = CharacterSet.hanLike
+        let spaced = templates.keys.sorted().filter { lang in
+            let names = [names[lang] ?? "", "DeepL", "Microsoft Translator"]
+            return names.contains { name in
+                let scalars = Array(TranslationService.attribution(template: templates[lang] ?? "", name: name).unicodeScalars)
+                return scalars.indices.dropFirst().dropLast().contains { i in
+                    scalars[i] == " " && han.contains(scalars[i - 1]) && han.contains(scalars[i + 1])
+                }
+            }
+        }
+        expectEqual(spaced, [], "署名: 各语言都没有夹在汉字、假名之间的空格")
+    }
+
+    do {
         print("\n== 自己的翻译服务: 密钥只进钥匙串 ==")
         let before: [String: Any] = ["translate_deepl_key": "a", "listenbrainz_token": "t"]
         expectEqual(CredentialVault.changesKeychainOnly(from: before, to: before), false, "只进钥匙串: 没改")

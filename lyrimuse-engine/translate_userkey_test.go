@@ -452,3 +452,58 @@ func TestTestTranslationService(t *testing.T) {
 		t.Errorf("没填密钥: %+v", got)
 	}
 }
+
+// 回补整条路(backfillTranslation):自填密钥翻出的译文落盘、标机翻和语言;密钥被拒时 Google 接手,
+// 同样落盘、不记这首歌一次尝试。App 读的是磁盘上这份缓存。
+func TestBackfillUserKeyPersistsAndFallsBackToGoogle(t *testing.T) {
+	for _, reject := range []bool{false, true} {
+		var google, mymemory atomic.Int32
+		useFakeGoogle(t, func(w http.ResponseWriter, _ *http.Request) {
+			google.Add(1)
+			_, _ = io.WriteString(w, googleReply(t, []string{"谷一", "谷二", "谷三"}))
+		})
+		handler := userKeyFake(t, userKeyServiceDeepL, func(s string) string { return fakeTranslated("钥:", s) }, nil)
+		if reject {
+			handler = func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) }
+		}
+		useFakeUserKey(t, userKeyServiceDeepL, handler)
+		f := features()
+		f.LyricsMachineTranslation, f.LyricsTranslationLanguage = true, "zh"
+		setFeatures(f)
+		mm := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { mymemory.Add(1) }))
+
+		savedCache, savedPath, savedBase, savedDir, savedClient := enrichCache, enrichPath, translateBaseURL, lyricsDir(), translateClient
+		translateBaseURL, translateClient = mm.URL, http.DefaultClient
+		setLyricsDir("")
+		cachePath := filepath.Join(t.TempDir(), "enrich-cache.json")
+		enrichPath = cachePath
+		const key = "Lyrimuse测试|自填密钥|"
+		enrichCache = map[string]enrichEntry{key: {Lyrics: bt(userKeyTestLRC)}}
+		translationInflight = map[string]bool{key: true}
+
+		backfillTranslation(key)
+
+		raw, err := os.ReadFile(cachePath)
+		var onDisk map[string]enrichEntry
+		if err == nil {
+			err = json.Unmarshal(raw, &onDisk)
+		}
+		enrichCache, enrichPath, translateBaseURL, translateClient = savedCache, savedPath, savedBase, savedClient
+		setLyricsDir(savedDir)
+		mm.Close()
+		if err != nil {
+			t.Fatalf("reject=%v: 缓存没落盘: %v", reject, err)
+		}
+		hydrateEnrichBodies(onDisk, enrichBodiesDirFor(cachePath))
+		got := onDisk[key]
+		want, wantGoogle := "钥:", int32(0)
+		if reject {
+			want, wantGoogle = "谷", 1
+		}
+		if strings.Count(got.LyricsTr.String(), want) != 3 || got.LyricsTrSource != lyricsTrSourceMachine || got.LyricsTrLang != "zh-CN" ||
+			got.TranslationRetryCount != 0 || google.Load() != wantGoogle || mymemory.Load() != 0 {
+			t.Errorf("reject=%v: source=%q lang=%q retries=%d google=%d mymemory=%d\n%s", reject, got.LyricsTrSource, got.LyricsTrLang,
+				got.TranslationRetryCount, google.Load(), mymemory.Load(), got.LyricsTr.String())
+		}
+	}
+}
