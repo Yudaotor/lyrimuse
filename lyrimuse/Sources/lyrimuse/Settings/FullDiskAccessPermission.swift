@@ -108,7 +108,7 @@ final class FullDiskAccessPermission: ObservableObject {
 
     func openSystemSettings() {
         if let url = LocalCacheAccess.fullDiskAccessSettingsURL {
-            NSWorkspace.shared.open(url)
+            ExternalOpener.open(url)
         }
     }
 

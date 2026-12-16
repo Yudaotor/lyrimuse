@@ -3898,8 +3898,8 @@ func runSourceContractSurfaceTests() {
                     && sourceBytes(read("Settings/PlayerPicker.swift"), contain: "FeedbackLinks.playerRequestURL(appVersion: FeedbackReporter.appVersion())"),
                     true, "反馈链接: 「关于」页、菜单栏右键菜单、歌词搜索面板、选播放器弹层都走 FeedbackReporter")
         let accountSrc = read("AccountLinkingTab.swift") + read("Settings/LastfmAccountSuggestions.swift")
-        expectEqual([sourceBytes(settingsSrc, contain: "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))"),
-                     sourceBytes(accountSrc, contain: "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))"),
+        expectEqual([sourceBytes(settingsSrc, contain: "ExternalOpener.open(FeedbackLinks.donatePageURL(language: L10n.current))"),
+                     sourceBytes(accountSrc, contain: "ExternalOpener.open(FeedbackLinks.donatePageURL(language: L10n.current))"),
                      sourceBytes(read("AccountLinkingTab.swift"), contain: "FeedbackLinks.donatePageURL("),
                      sourceBytes(settingsSrc + accountSrc, contain: "yudaotor.github.io/donate")],
                     [true, true, false, false], "捐赠链接: 「关于」页和 Last.fm 那几处「赞助」都走 donatePageURL(Last.fm 的统一走 openLyrimuseSponsorPage),不再写死不带语言的地址")

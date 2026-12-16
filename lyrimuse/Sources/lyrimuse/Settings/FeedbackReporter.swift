@@ -7,15 +7,15 @@ import LyrimuseCore
 @MainActor
 enum FeedbackReporter {
     static func openNewIssue() {
-        NSWorkspace.shared.open(FeedbackLinks.newIssueURL(environment()))
+        ExternalOpener.open(FeedbackLinks.newIssueURL(environment()))
     }
 
     static func openLyricsIssue(_ report: FeedbackLinks.LyricsReport) {
-        NSWorkspace.shared.open(FeedbackLinks.lyricsIssueURL(report, environment: environment()))
+        ExternalOpener.open(FeedbackLinks.lyricsIssueURL(report, environment: environment()))
     }
 
     static func openEmail() {
-        NSWorkspace.shared.open(FeedbackLinks.emailURL(subject: L10n.t("Lyrimuse 反馈"), environment: environment()))
+        ExternalOpener.open(FeedbackLinks.emailURL(subject: L10n.t("Lyrimuse 反馈"), environment: environment()))
     }
 
     static func copyEmailAddress() {

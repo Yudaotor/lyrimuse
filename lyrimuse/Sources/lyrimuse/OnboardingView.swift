@@ -30,6 +30,8 @@ struct OnboardingView: View {
     @ObservedObject private var fullDiskAccess = FullDiskAccessPermission.shared
     // 「辅助功能」同理。
     @ObservedObject private var accessibility = AccessibilityPermission.shared
+    /// 「完全磁盘访问」等几项的 2 秒轮询,只在引导窗口上了屏时走(关窗、最小化、锁屏都停)。
+    @StateObject private var pollTicker = WindowBoundTicker(windowScene: "onboarding", interval: 2)
     // 这台 Mac 此刻有没有触控栏:决定「歌词怎么显示」那一步有没有触控栏那一行、几句文案带不带触控栏。
     // 它只有 `isPresent` 一个 @Published、只在触控栏出现 / 消失时变,整个订阅不会带来高频重渲染。
     @ObservedObject private var touchBar = TouchBarAvailability.shared
@@ -363,8 +365,9 @@ struct OnboardingView: View {
             if new == .done || new == .background { fullDiskAccess.refresh() }
         }
         // 「完全磁盘访问」的状态文件由引擎写,不会推通知过来;只在用得到它的两步轮询
-        // (按 mtime 读,很便宜)。
-        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
+        // (按 mtime 读,很便宜)。拍子跟着窗口走,别换回视图里内联的计时器(见 `WindowBoundTicker`)。
+        .background(WindowBoundTickerAnchor(ticker: pollTicker))
+        .onReceive(pollTicker.ticks) { _ in
             // 服务没跑起来的时候,用户多半正照着失败文案去设置里「播放器 → 歌词引擎」修:修好了这里要跟着变绿、
             // 放开「下一步」,收尾页点「开始使用」也要能记成走完。跑起来之后就不用再问了。
             if (currentStep == .background || currentStep == .done), !engineRunning, !isTogglingEngineService,
@@ -435,8 +438,12 @@ struct OnboardingView: View {
         // 等于"稍后再说",下次启动会再问一次;而已经走完的人可以从菜单栏的
         // "重新运行引导…"随时再来一遍。
         // 见 AuxiliaryWindowActivation 注释——只记账,不碰 Dock 图标。
-        .onAppear { AuxiliaryWindowActivation.windowDidAppear("onboarding") }
+        .onAppear {
+            AuxiliaryWindowActivation.windowDidAppear("onboarding")
+            DispatchQueue.main.async { pollTicker.update() }
+        }
         .onDisappear {
+            pollTicker.stop()
             AuxiliaryWindowActivation.windowDidDisappear("onboarding")
             TelemetryService.shared.onboardingEnded(completed: false)
         }

@@ -327,7 +327,7 @@ private struct HeatmapDayPopover<Stats: ListeningStatsSource & ObservableObject>
         let t = entry.track
         let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
         return Button {
-            if let url = stats.trackPageURL(t) { NSWorkspace.shared.open(url) }
+            if let url = stats.trackPageURL(t) { ExternalOpener.open(url) }
         } label: {
             HStack(spacing: 10) {
                 CachedImage(url: stats.coverURL(for: t)) { shape.fill(.quaternary) }

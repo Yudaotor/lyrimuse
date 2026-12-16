@@ -2557,7 +2557,7 @@ private struct MenuBarPanelView: View {
             // 同「关于」页那颗「官网」:按界面语言开对应的那一版。
             footerButton(item.panelSymbol, L10n.t("官网"), compact: compact) {
                 close()
-                NSWorkspace.shared.open(FeedbackLinks.websiteURL(language: L10n.current))
+                ExternalOpener.open(FeedbackLinks.websiteURL(language: L10n.current))
             }
         // 下面四项同右键菜单里那几项,走同一个动作。
         case .whatsNew:

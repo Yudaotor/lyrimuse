@@ -370,7 +370,7 @@ private struct WebLyricsFirewallRow: View {
             CardDivider()
             SettingsRow(icon: "exclamationmark.triangle.fill", iconTint: .orange, title: L10n.t("系统防火墙挡住了其他设备"),
                         subtitle: L10n.t("在防火墙设置中允许 Lyrimuse 的传入连接后，其他设备才能打开链接")) {
-                Button(L10n.t("打开防火墙设置")) { NSWorkspace.shared.open(Self.settingsURL) }
+                Button(L10n.t("打开防火墙设置")) { ExternalOpener.open(Self.settingsURL) }
                     .controlSize(.small)
                     .settingsGlassButtons()
                     .buttonBorderShape(.capsule)
@@ -410,7 +410,7 @@ private struct WebLyricsOpenButton: View {
 
     var body: some View {
         Button {
-            NSWorkspace.shared.open(url)
+            ExternalOpener.open(url)
         } label: {
             HStack(spacing: 4) {
                 Text(title)

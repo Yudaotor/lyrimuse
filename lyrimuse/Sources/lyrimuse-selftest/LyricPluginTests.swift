@@ -529,7 +529,7 @@ private func lyricPluginGuideLink() {
                     "编写说明: 仓库里有 \(path)")
     }
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
-    expectEqual(sourceHas(page, #"Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }"#), true,
+    expectEqual(sourceHas(page, #"Button(L10n.t("编写说明")) { ExternalOpener.open(LyricPluginGuideLink.url(language: L10n.current)) }"#), true,
                 "编写说明: 列表页的链接按界面语言开")
 }
 
@@ -1272,7 +1272,7 @@ private func lyricPluginListPage() {
                     && sourceHas(sourceBody("struct LyricPluginsLabsCard: View {", in: page), "lyricPluginFeatureIcon(size: 28)"), true,
                 "行的尺寸: 跟实验室页的入口行同一套")
     let options = sourceBody("private var optionsCard: some View {", in: page)
-    expectEqual(sourceHas(options, #"Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) } .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book.fill", tint: 0xFF8A00, top: 0xFFA126))"#), true,
+    expectEqual(sourceHas(options, #"Button(L10n.t("编写说明")) { ExternalOpener.open(LyricPluginGuideLink.url(language: L10n.current)) } .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book.fill", tint: 0xFF8A00, top: 0xFFA126))"#), true,
                 "编写说明: 跟自动检查更新同一张卡里的一行")
 }
 

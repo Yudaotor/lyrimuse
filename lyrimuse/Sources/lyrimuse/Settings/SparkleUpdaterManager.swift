@@ -251,8 +251,18 @@ final class SparkleUpdaterManager: ObservableObject {
     /// 手里有把手、「自动下载并安装」开着:页面说「将在不放歌时自动安装」。
     var autoInstallArmed: Bool { installHandle != nil && !autoInstallFailed && automaticallyDownloadsUpdates }
 
-    /// Sparkle 现在接不接受一次新检查(有会话在跑就不接受)。
-    var canCheckForUpdates: Bool { updater.canCheckForUpdates }
+    /// Sparkle 现在接不接受一次新检查(有会话在跑就不接受)。还没 start 时算接受:发检查前就地 start(`sendCheck`)。
+    var canCheckForUpdates: Bool { updaterStartedAt == nil || updater.canCheckForUpdates }
+
+    /// 启动后多久才 start updater(App 自己的启动阶段过去之后)。start 之后 Sparkle 在主队列上查安装位置、探残留的安装、
+    /// 到期就解析 appcast,启动那一阵磁盘和 dyld 加载锁正忙,慢机器上主线程跟着等好几秒;发检查的入口(`sendCheck`)
+    /// 不等这一段、就地 start。见 15 章决策 180。
+    static let deferredStartDelay: TimeInterval = 60
+    /// updater 什么时候、因为什么 start 的(`debug/state` 读);nil = 还没 start。
+    private(set) var updaterStartedAt: Date?
+    private var updaterStartReason: String?
+    /// 装好重启的这一次要在 start 之后补查一次(`afterLaunch` 记下,延后 start 那一刻发)。
+    private var recheckAfterStart = false
 
     /// 预览钩子(用户要「模拟一下看看效果」):这台机器上
     /// `defaults write me.yudaotor.lyrimuse settings:previewUpdateVersion 1.7.0` 之后,设置窗口
@@ -542,6 +552,8 @@ final class SparkleUpdaterManager: ObservableObject {
                 "holdingReply": holdingReply,
                 "installOnQuit": installOnQuit,
                 "canCheck": canCheckForUpdates,
+                "updaterStartedAt": updaterStartedAt.map { ISO8601DateFormatter().string(from: $0) } as Any? ?? NSNull(),
+                "updaterStartReason": updaterStartReason as Any? ?? NSNull(),
                 "appVersion": Self.appVersionString,
                 "installHandle": installHandle.map { "\($0.version):\(String(describing: $0.kind))" } ?? NSNull(),
                 "autoInstallArmed": autoInstallArmed,
@@ -1068,6 +1080,7 @@ final class SparkleUpdaterManager: ObservableObject {
     /// `refreshBeta: false` = 调用方已经刷过。页面发起的,等的这段时间点了「取消」就不发,源回到首选;等满还没清掉,
     /// 页面退出「正在检查」(换源重查的带上一个源的错误报「更新失败」),源留给正在跑的那一轮结束时 reset。
     private func sendCheck(_ intent: PageIntent, failure: NSError? = nil, refreshBeta: Bool = true) {
+        startUpdaterIfNeeded(reason: "check")
         guard intent != .none else {
             checkSender.send(.background, failure: failure, refreshBeta: refreshBeta)
             return
@@ -1078,6 +1091,7 @@ final class SparkleUpdaterManager: ObservableObject {
 
     /// 到点发(`UpdateCheckSender.dispatch`)。除了启动后装好重启的那一次,只有这里直接调 Sparkle 的检查。
     private func fireCheck(_ dispatch: UpdateCheckSender.Dispatch) {
+        startUpdaterIfNeeded(reason: "check")
         logger.notice("sending the \(String(describing: dispatch), privacy: .public) check (\(self.sourceState.active.rawValue, privacy: .public))")
         switch dispatch {
         case .background:
@@ -1157,7 +1171,7 @@ final class SparkleUpdaterManager: ObservableObject {
         self.driver = driver
         let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: bridge)
         self.updater = updater
-        // start 排的首次周期检查是异步的,不会在下面几行之前回调,先建再接线安全。
+        // updater 推迟到启动阶段之后才 start(`scheduleDeferredStart`),在那之前 Sparkle 不会回调,先建再接线安全。
         resetSourceForNextCheck()
         bridge.feedURLProvider = { [weak self] in self?.currentFeedURLString() }
         bridge.downloadURLProvider = { [weak self] url in self?.downloadURL(for: url) }
@@ -1165,11 +1179,7 @@ final class SparkleUpdaterManager: ObservableObject {
         bridge.pretendBackgroundProvider = { [weak self] in self?.debugPretendBackground ?? false }
         bridge.onEvent = { [weak self] event in self?.handle(event) }
         driver.onEvent = { [weak self] event in self?.handleDriver(event) }
-        do {
-            try updater.start()
-        } catch {
-            logger.error("updater failed to start: \(error.localizedDescription, privacy: .public)")
-        }
+        scheduleDeferredStart()
         if needsGitHubBetaFeed {
             Task { await refreshBetaFeed(force: false) }
         }
@@ -1207,8 +1217,39 @@ final class SparkleUpdaterManager: ObservableObject {
         return true
     }
 
+    /// 启动阶段过去、再等 `deferredStartDelay` 才 start;到点还在启动阶段就再等一轮。
+    private func scheduleDeferredStart() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.deferredStartDelay) { [weak self] in
+            guard let self, updaterStartedAt == nil else { return }
+            guard !LaunchPhase.isLaunching else {
+                scheduleDeferredStart()
+                return
+            }
+            startUpdaterIfNeeded(reason: "deferred")
+        }
+    }
+
+    /// start updater,只做一次。`reason`:`deferred` = 启动后到点,`check` = 有检查要发、就地 start。
+    private func startUpdaterIfNeeded(reason: String) {
+        guard updaterStartedAt == nil else { return }
+        updaterStartedAt = Date()
+        updaterStartReason = reason
+        logger.notice("starting Sparkle updater (\(reason, privacy: .public))")
+        do {
+            try updater.start()
+        } catch {
+            logger.error("updater failed to start: \(error.localizedDescription, privacy: .public)")
+        }
+        guard recheckAfterStart else { return }
+        recheckAfterStart = false
+        // 就地 start 的那次检查已经顶了这次补查。
+        guard reason == "deferred", automaticallyChecksForUpdates else { return }
+        logger.notice("relaunched into \(Self.appVersionString, privacy: .public) after install, checking again in background")
+        updater.checkForUpdatesInBackground()
+    }
+
     /// 启动时:上次装的那版已经是现在这版 → 收掉待装记录和提醒;装好重启的这一次在后台再查一次(Sparkle 头文件说
-    /// 只该在 start 之后马上调);从设置页点「立即更新」装的,把设置窗口翻回「软件更新」页。
+    /// 只该在 start 之后马上调,记下来由 `startUpdaterIfNeeded` 发);从设置页点「立即更新」装的,把设置窗口翻回「软件更新」页。
     private func afterLaunch() {
         let defaults = UserDefaults.standard
         let current = Self.appVersionString
@@ -1227,8 +1268,7 @@ final class SparkleUpdaterManager: ObservableObject {
         if defaults.bool(forKey: UpdateKeys.recheckOnLaunch) {
             defaults.removeObject(forKey: UpdateKeys.recheckOnLaunch)
             if installedNow, automaticallyChecksForUpdates {
-                logger.notice("relaunched into \(current, privacy: .public) after install, checking again in background")
-                updater.checkForUpdatesInBackground()
+                recheckAfterStart = true
             }
         }
         if let mode = defaults.string(forKey: UpdateKeys.reopenSettings) {

@@ -187,6 +187,34 @@ func runUpdateChannelTests() {
         expectEqual(sourceHas(sourceBody("func checkForUpdates()", in: sparkle), gate)
                     && sourceHas(sourceBody("func installPendingUpdate()", in: sparkle), gate), true,
                     "软件更新页(契约): 「检查更新」与「立即更新」发起检查前都过同一道判断")
+        // ---- updater 启动时机:不在启动阶段 start(15 章决策 180) ----
+        let managerInit = sourceBody("private init()", in: sparkle)
+        expectEqual(managerInit.contains("updater.start()") || managerInit.contains("startUpdaterIfNeeded("), false,
+                    "Sparkle 启动时机(契约): init 里不 start,只排延后的那次")
+        expectEqual(sourceHas(managerInit, "scheduleDeferredStart()"), true, "Sparkle 启动时机(契约): init 排延后 start")
+        let deferred = sourceBody("private func scheduleDeferredStart()", in: sparkle)
+        expectEqual(sourceHas(deferred, "DispatchQueue.main.asyncAfter(deadline: .now() + Self.deferredStartDelay)")
+                        && sourceHas(deferred, "guard !LaunchPhase.isLaunching else { scheduleDeferredStart() return }")
+                        && sourceHas(deferred, "startUpdaterIfNeeded(reason: \"deferred\")"), true,
+                    "Sparkle 启动时机(契约): 到点还在启动阶段就再等一轮,过了才 start")
+        expectEqual(sourceHas(sparkle, "static let deferredStartDelay: TimeInterval = 60"), true,
+                    "Sparkle 启动时机(契约): 启动后 60 秒才 start,躲开启动那一阵磁盘和加载锁")
+        let starter = sourceBody("private func startUpdaterIfNeeded(reason: String)", in: sparkle)
+        expectEqual(sourceHas(starter, "guard updaterStartedAt == nil else { return } updaterStartedAt = Date()")
+                        && sourceHas(starter, "try updater.start()")
+                        && sparkle.components(separatedBy: "try updater.start()").count == 2, true,
+                    "Sparkle 启动时机(契约): 只有 startUpdaterIfNeeded 一处 start,只 start 一次")
+        expectEqual(sourceHas(sourceBody("private func sendCheck(", in: sparkle), "startUpdaterIfNeeded(reason: \"check\")")
+                        && sourceHas(sourceBody("private func fireCheck(", in: sparkle), "startUpdaterIfNeeded(reason: \"check\")"), true,
+                    "Sparkle 启动时机(契约): 发检查前就地 start,手动检查、换源、开测试版不等那 60 秒")
+        expectEqual(sourceHas(sparkle, "var canCheckForUpdates: Bool { updaterStartedAt == nil || updater.canCheckForUpdates }"), true,
+                    "Sparkle 启动时机(契约): 还没 start 时「检查更新」照样可点")
+        let afterLaunch = sourceBody("private func afterLaunch()", in: sparkle)
+        expectEqual(afterLaunch.contains("checkForUpdatesInBackground") || !sourceHas(afterLaunch, "recheckAfterStart = true"), false,
+                    "Sparkle 启动时机(契约): 装好重启的补查不在 afterLaunch 里直接发(那时还没 start),记下来")
+        expectEqual(sourceHas(starter, "guard reason == \"deferred\", automaticallyChecksForUpdates else { return }")
+                        && sourceHas(starter, "updater.checkForUpdatesInBackground()"), true,
+                    "Sparkle 启动时机(契约): 延后 start 那一刻补查;被检查请求就地 start 的不再补")
         expectEqual(sourceHas(sparkle, "case .focusRequested: let restored = SoftwareUpdateCheckRules.flowAfterFocusRequest("), true,
                     "软件更新页(契约): 收到 showUpdateInFocus 时退回发起前的进行态")
         expectEqual(sourceHas(sourceBody("private func beginPageCheck(", in: sparkle), "flowBeforeCheck = flow"), true,
@@ -387,8 +415,9 @@ func runUpdateChannelTests() {
                     true, "自己装(契约): 每一处真去装的 install 答复之前都记下这次安装(重启后补查、翻回设置页靠它)")
         let launch = sourceBody("private func afterLaunch()", in: sparkle)
         expectEqual(sourceHas(launch, "if defaults.bool(forKey: UpdateKeys.recheckOnLaunch) {")
-                    && sourceHas(launch, "updater.checkForUpdatesInBackground()"), true,
-                    "自己装(契约): 装好重启后在后台再查一次,接上更新的版本")
+                    && sourceHas(launch, "if installedNow, automaticallyChecksForUpdates { recheckAfterStart = true }")
+                    && sourceHas(sourceBody("private func startUpdaterIfNeeded(reason: String)", in: sparkle), "updater.checkForUpdatesInBackground()"), true,
+                    "自己装(契约): 装好重启后在后台再查一次(updater start 那一刻发),接上更新的版本")
         expectEqual(sourceHas(launch, "reopenSettings(mode: mode, attempt: 0)")
                     && sourceHas(sourceBody("private func reopenSettings(", in: sparkle), "if shown, !LaunchPhase.isLaunching { return }")
                     && sourceHas(sourceBody("private func reopenSettings(", in: sparkle), "self?.reopenSettings(mode: mode, attempt: attempt + 1)"),
@@ -468,14 +497,14 @@ func runUpdateChannelTests() {
                         && sourceHas(fire, "case .page: pageIntent = pendingPageIntent updater.checkForUpdates()")
                         && sourceHas(fire, "case .abandon: resetSourceForNextCheck()"),
                     true, "回调之外发的检查(契约): 到点按 Core 给的 Dispatch 发;页面「取消」过的不发、源回到首选")
-        let launchBody = sourceBody("private func afterLaunch()", in: sparkleSource)
+        let startBody = sourceBody("private func startUpdaterIfNeeded(reason: String)", in: sparkleSource)
         let directChecks = fire.isEmpty ? sparkleSource : sparkleSource.replacingOccurrences(of: fire, with: "")
         expectEqual([directChecks.components(separatedBy: "updater.checkForUpdates").count - 1,
-                     launchBody.components(separatedBy: "updater.checkForUpdates").count - 1],
-                    [1, 1], "回调之外发的检查(契约): 除了 fireCheck 只有启动时装好重启的那一次直接调 Sparkle 的检查(在 start 之后马上调)")
-        expectEqual(sourceHas(launchBody, "if installedNow, automaticallyChecksForUpdates { logger.notice(")
-                        && sourceHas(launchBody, "updater.checkForUpdatesInBackground() } }"),
-                    true, "回调之外发的检查(契约): 启动时那一次只在装好重启、自动检查开着时调")
+                     startBody.components(separatedBy: "updater.checkForUpdates").count - 1],
+                    [1, 1], "回调之外发的检查(契约): 除了 fireCheck 只有装好重启的那一次补查直接调 Sparkle 的检查(在 start 之后马上调)")
+        expectEqual(sourceHas(startBody, "guard recheckAfterStart else { return } recheckAfterStart = false")
+                        && sourceHas(startBody, "guard reason == \"deferred\", automaticallyChecksForUpdates else { return }"),
+                    true, "回调之外发的检查(契约): 补查只在装好重启、自动检查开着、延后 start 时调")
         let pageDrop = sourceBody("private func dropCheck(_ request: UpdateCheckSender.Request, pageLive: Bool, failure: NSError?)", in: sparkleSource)
         expectEqual(sourceHas(pageDrop, "guard pageLive else { return }")
                         && sourceHas(pageDrop, "flow = failure.map { .failed(message: $0.localizedDescription) } ?? .idle")

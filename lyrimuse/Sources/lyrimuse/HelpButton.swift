@@ -1,4 +1,5 @@
 import AppKit
+import LyrimuseCore
 import SwiftUI
 
 // 统一的"?"帮助按钮——点击弹出一个 popover,放更详细的说明、可选再带一个跳官方文档的
@@ -30,7 +31,7 @@ struct HelpButton: View {
                     // 时完全无响应),NSWorkspace.shared.open 是这个项目里已经验证过能正常
                     // 工作的开文件/开链接方式(见 SettingsView.swift「打开歌词文件夹」),对
                     // http(s) 链接同样有效(交给默认浏览器打开),统一用这一种方式两种场景都覆盖。
-                    Button(docTitle) { NSWorkspace.shared.open(docURL) }
+                    Button(docTitle) { ExternalOpener.open(docURL) }
                         .buttonStyle(.link)
                         .font(.callout)
                 }

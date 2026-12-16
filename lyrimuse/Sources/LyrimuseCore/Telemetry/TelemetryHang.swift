@@ -186,6 +186,8 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     /// `executable` 自己的帧(前面已经取到的不重复),都按从深到浅排。自家帧不够 `ownFrames` 个时(常见的是只剩进程入口,
     /// 主线程停在系统代码里的 `mach_msg`),空出来的名额给路径上的系统帧:先给 `nestingMarkers`(嵌套的事件循环、主队列回调、
     /// 弹菜单这类,说明为什么主队列上的探测任务等不到),再给最深的、不属于 run loop 等事件那几层(`runLoopPlumbing`)的帧。
+    /// 路径上除入口外一个自家帧都没有时,线索帧之后先给界面框架帧(`entryUIImages`):离入口最近的一帧说明是哪一段显示周期 /
+    /// 事务提交 / 事件派发,再给最深的一帧说明是哪个视图、哪一层在画;接收端归并键只取最深一帧和自家帧,这些补位不改签名(14 章决策 336)。
     /// 发版包剥了符号,自家帧只有偏移(跟崩溃摘要的 `imageOffset` 同一口径,用发版符号包能还原);有符号的(本机构建)带符号。
     /// 找不到主线程时返回空。见 14 章决策 194。
     ///
@@ -211,7 +213,8 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     /// 最深的非 run loop 帧(规则见 `mainThreadStack`)。
     static func stack(deepestFirst: [TelemetryCrash.Frame], executable: String) -> [TelemetryCrash.Frame] {
         let rest = Array(deepestFirst.indices.dropFirst(leafFrames))
-        var chosen = Array(rest.filter { deepestFirst[$0].image == executable }.prefix(ownFrames))
+        let own = rest.filter { deepestFirst[$0].image == executable }
+        var chosen = Array(own.prefix(ownFrames))
         let spare = ownFrames - chosen.count
         if spare > 0 {
             let system = rest.filter { deepestFirst[$0].image != executable && !isRunLoopPlumbing(deepestFirst[$0]) }
@@ -221,7 +224,14 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
                 return seenKinds.insert(kind).inserted
             }
             let others = system.filter { nestingKind(deepestFirst[$0]) == nil }
-            chosen.append(contentsOf: (markers + others).prefix(spare))
+            var ui: [Int] = []
+            if own.count <= 1 {
+                let uiFrames = others.filter { deepestFirst[$0].image.map(entryUIImages.contains) ?? false }
+                if let nearestEntry = uiFrames.last { ui.append(nearestEntry) }
+                if let deepest = uiFrames.first, deepest != uiFrames.last { ui.append(deepest) }
+            }
+            let rankedOthers = ui + others.filter { !ui.contains($0) }
+            chosen.append(contentsOf: (markers + rankedOthers).prefix(spare))
         }
         return Array(deepestFirst.prefix(leafFrames)) + chosen.sorted().map { deepestFirst[$0] }
     }
@@ -402,6 +412,9 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
             return nodes
         }
     }
+
+    /// 栈里除入口外没有自家帧时,空名额先给这几个界面框架的帧(见 `mainThreadStack`)。
+    static let entryUIImages: Set<String> = ["AppKit", "SwiftUI", "SwiftUICore", "QuartzCore"]
 
     /// 主线程在等事件时每次都有的那几层(加上进程入口):空名额不给它们。
     static let runLoopPlumbing = ["mach_msg", "__CFRunLoop", "CFRunLoopRunSpecific", "_CFRunLoopRunSpecific", "RunCurrentEventLoopInMode",

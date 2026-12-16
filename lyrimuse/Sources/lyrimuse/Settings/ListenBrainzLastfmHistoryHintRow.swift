@@ -115,7 +115,7 @@ struct LastfmExportSiteMenu: View {
         var out: [SettingsGlassMenuEntry] = [.note(L10n.t("第三方网站，非 Last.fm 官方"))]
         for (index, site) in ListenBrainzLastfmHistoryHint.ExportSite.allCases.enumerated() {
             if index > 0 { out.append(.divider) }
-            out.append(.action(site.name) { NSWorkspace.shared.open(site.url) })
+            out.append(.action(site.name) { ExternalOpener.open(site.url) })
             out.append(.note(note(site)))
         }
         if webImport {

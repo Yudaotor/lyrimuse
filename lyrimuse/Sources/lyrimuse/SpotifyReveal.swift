@@ -45,7 +45,7 @@ enum SpotifyReveal {
             ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
         guard let appURL else {
             logger.notice("spotify reveal: Spotify.app not found, opening \(link.absoluteString, privacy: .public) by scheme")
-            NSWorkspace.shared.open(link)
+            ExternalOpener.open(link)
             return
         }
         let configuration = NSWorkspace.OpenConfiguration()

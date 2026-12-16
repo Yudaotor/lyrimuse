@@ -641,7 +641,7 @@ struct ListeningFootprintView<Stats: ListeningStatsSource & ObservableObject>: V
         let t = entry.track
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return Button {
-            if let url = stats.trackPageURL(t) { NSWorkspace.shared.open(url) }
+            if let url = stats.trackPageURL(t) { ExternalOpener.open(url) }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Color.clear

@@ -61,7 +61,7 @@ final class AccessibilityPermission: ObservableObject {
 
     func openSystemSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
+            ExternalOpener.open(url)
         }
     }
 

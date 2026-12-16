@@ -554,7 +554,7 @@ private struct PreviewLink<Label: View>: View {
         if let url {
             label(hovered)
                 .contentShape(Rectangle())
-                .onTapGesture { NSWorkspace.shared.open(url) }
+                .onTapGesture { ExternalOpener.open(url) }
                 .onHover { inside in
                     hovered = inside
                     syncCursor()

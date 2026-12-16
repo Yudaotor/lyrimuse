@@ -325,12 +325,13 @@ struct LastfmBuiltinKeyRejectedSuggestionRow: View {
 /// 打开 Last.fm Pro 的订阅页。
 @MainActor
 func openLastfmPro() {
-    NSWorkspace.shared.open(URL(string: "https://www.last.fm/pro")!)
+    ExternalOpener.open(URL(string: "https://www.last.fm/pro")!)
 }
 
 /// Lyrimuse 的赞助页(按界面语言)。Last.fm 欢迎卡、页头 key 那行、统计 / 榜单要 Pro 的说明卡共用。
+@MainActor
 func openLyrimuseSponsorPage() {
-    NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))
+    ExternalOpener.open(FeedbackLinks.donatePageURL(language: L10n.current))
 }
 
 /// Last.fm 跟 Spotify 的连接让 Spotify 重复记或漏记时的那一条建议,按钮点了才改,不替用户改勾选。Last.fm 账号页的「建议」
@@ -370,7 +371,7 @@ struct LastfmSpotifySuggestionRow: View {
     /// Last.fm 网站上管 Spotify 连接的那一页。在那边改完回到这里时重查一次,提示跟着变,不等每天那一次。
     private func openLastfmApplications() {
         LastfmSpotifyLinkMonitor.shared.recheckWhenBack()
-        NSWorkspace.shared.open(URL(string: "https://www.last.fm/settings/applications")!)
+        ExternalOpener.open(URL(string: "https://www.last.fm/settings/applications")!)
     }
 }
 

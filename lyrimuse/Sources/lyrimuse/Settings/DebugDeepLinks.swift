@@ -660,8 +660,8 @@ enum DebugDeepLinks {
             if let appearance { MenuBarPanelDebugState.appearance = appearance == "auto" ? nil : appearance }
             logger.notice("debug panel look unavailable=\(MenuBarPanelDebugState.forcesUnavailable, privacy: .public) appearance=\(MenuBarPanelDebugState.appearance ?? "auto", privacy: .public)")
         case let .holdOpens(on):
-            DebugExternalOpens.holding = on
-            if on { DebugExternalOpens.held = [] }
+            ExternalOpener.holding = on
+            if on { ExternalOpener.held = [] }
             logger.notice("debug hold opens \(on, privacy: .public)")
         case let .panelLayout(json):
             AppSettings.shared.menuBarPanelLayout = MenuBarPanelLayout.decode(json)
@@ -1449,8 +1449,10 @@ enum DebugDeepLinks {
                              "window-romanization": s.lyricsWindowRomanizationFontFamily,
                              "window-translation": s.lyricsWindowTranslationFontFamily],
             ] as [String: Any],
+            // 跟着窗口走的轮询拍子(`WindowBoundTicker`):此刻在不在走、一共发过几拍,按名字。
+            "windowTickers": WindowBoundTicker.debugState,
             // `debug/hold-opens` 开着时点了没打开、只记下的外部链接,按点的先后。
-            "heldOpens": ["holding": DebugExternalOpens.holding, "urls": DebugExternalOpens.held],
+            "heldOpens": ["holding": ExternalOpener.holding, "urls": ExternalOpener.held],
             // 读取器此刻解到哪一版;`published` 是按版本重算的各处订阅的那个信号(`enrichContentVersion`)。
             "enrichCache": EnrichCacheReader.debugState.merging(
                 ["published": LocalPlaybackSource.shared.enrichContentVersion?.description ?? NSNull()]) { a, _ in a },
@@ -2197,13 +2199,6 @@ enum DebugLaunchStall {
             .notice("debug launch stall seconds=\(seconds, privacy: .public)")
         MainThreadWatchdog.shared.simulateStall(seconds: seconds)
     }
-}
-
-/// `debug/hold-opens`:开着时外部链接只记下、不打开(不落盘),见 `LyricsSourceLinkOpener`。
-@MainActor
-enum DebugExternalOpens {
-    static var holding = false
-    static var held: [String] = []
 }
 
 /// 菜单栏面板此刻翻在哪一格(深链取值,nil = 钮块网格或面板没开)。只给 `debug/state` 读,面板自己不读它。

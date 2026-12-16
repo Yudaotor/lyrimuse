@@ -565,7 +565,7 @@ struct NotchFollowsAudioPopover: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Button(L10n.t("打开系统设置")) {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-                            NSWorkspace.shared.open(url)
+                            ExternalOpener.open(url)
                         }
                     }
                     .controlSize(.small)

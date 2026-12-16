@@ -193,7 +193,7 @@ final class LastfmConnectController: ObservableObject {
                 if builtin { LastfmMirrorStatusWatcher.shared.noteBuiltinLogin(rejected: false) }
                 guard myGen == self.gen else { return } // 已被取消/重开,别复活流程
                 logger.notice("start: got token, opening browser auth page")
-                NSWorkspace.shared.open(LastfmAuthFlow.authorizeURL(apiKey: apiKey, token: token))
+                ExternalOpener.open(LastfmAuthFlow.authorizeURL(apiKey: apiKey, token: token))
                 state = .waitingForBrowserAuth(token: token)
             } catch {
                 if builtin, case .keyRejected? = error as? LastfmAuthError {
@@ -265,7 +265,7 @@ final class LastfmConnectController: ObservableObject {
     // 授权链接,不用整个流程从头(重新请求 token)开始,state 保持在 waitingForBrowserAuth。
     func reopenBrowserAuth() {
         guard case .waitingForBrowserAuth(let token) = state else { return }
-        NSWorkspace.shared.open(LastfmAuthFlow.authorizeURL(apiKey: pendingAPIKey, token: token))
+        ExternalOpener.open(LastfmAuthFlow.authorizeURL(apiKey: pendingAPIKey, token: token))
     }
 
     // "取消"——退出当前流程回到 idle,不留下 requestingToken/waitingForBrowserAuth 这类

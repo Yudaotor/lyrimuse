@@ -186,7 +186,7 @@ enum DeepLinkRouter {
             lyric: (line?.plainText ?? line?.mainText ?? ""),
             player: hasTrack ? (p.resolvedPlayerDisplayName ?? "") : "",
             playing: hasTrack && p.isPlayingSmoothed) else { return }
-        NSWorkspace.shared.open(url)
+        ExternalOpener.open(url)
     }
 
     /// 软件更新页另认 `?check=1`(支持回复里「点这个链接检查更新」)。带分段的先写分段键、再翻页:反过来会先画一帧

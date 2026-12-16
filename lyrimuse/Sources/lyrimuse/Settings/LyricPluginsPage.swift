@@ -385,7 +385,7 @@ struct LyricPluginsPage: View {
             }
             .settingsSearchHighlight(title: L10n.t("自动检查更新"))
             LyricPluginsPageDivider()
-            Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }
+            Button(L10n.t("编写说明")) { ExternalOpener.open(LyricPluginGuideLink.url(language: L10n.current)) }
                 .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book.fill", tint: 0xFF8A00, top: 0xFFA126))
         }
     }

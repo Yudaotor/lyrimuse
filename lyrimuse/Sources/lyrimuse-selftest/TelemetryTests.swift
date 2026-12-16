@@ -736,6 +736,41 @@ func runTelemetryTests() {
         expectEqual(H.mainThreadStack(fromSample: viaQueue, executable: "lyrimuse").dropFirst(3).compactMap(\.symbol),
                     ["-[NSApplication _doModalLoop:peek:]", "_dispatch_main_queue_callback_4CF"],
                     "采样: 弹窗的模态循环同样算线索帧,同一类只占一个名额")
+        // 除入口外没有自家帧、主线程真在算(显示周期里 ColorSync 建转换表):空名额给界面框架帧,离入口最近一帧 + 最深一帧。
+        let drawing = """
+        Call graph:
+            2000 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)
+            + 2000 start  (in dyld) + 6688  [0x18204be88]
+            +   2000 ???  (in lyrimuse)  load address 0x10022c000 + 0x8f9648  [0x100b25648]
+            +     2000 NSApplicationMain  (in AppKit) + 880  [0x186a5a000]
+            +       2000 -[NSApplication run]  (in AppKit) + 396  [0x186a8290c]
+            +         2000 -[NSApplication(NSEventRouting) nextEventMatchingMask:untilDate:inMode:dequeue:]  (in AppKit) + 292  [0x18730726c]
+            +           2000 _DPSNextEvent  (in AppKit) + 588  [0x187300000]
+            +             2000 __CFRunLoopRun  (in CoreFoundation) + 1820  [0x1824e0000]
+            +               2000 __CFRunLoopDoObservers  (in CoreFoundation) + 552  [0x1824e3000]
+            +                 2000 __CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__  (in CoreFoundation) + 36  [0x1824e4000]
+            +                   2000 CA::Transaction::observer_callback(__CFRunLoopObserver*, unsigned long, void*)  (in QuartzCore) + 120  [0x18a000000]
+            +                     2000 CA::Transaction::commit()  (in QuartzCore) + 640  [0x18a001000]
+            +                       2000 -[NSView(NSInternal) _recursive:displayRectIgnoringOpacity:inContext:stopAtLayerBackedViews:]  (in AppKit) + 1100  [0x186c00000]
+            +                         2000 -[NSImageView drawRect:]  (in AppKit) + 96  [0x186c10000]
+            +                           2000 CGContextDrawImage  (in CoreGraphics) + 400  [0x183000000]
+            +                             2000 ConversionManager::AddInvMatrixConv(CMMProfileInfoContainer&)  (in ColorSync) + 200  [0x185000000]
+            +                               2000 CMMRGBCurves::MakeInvertedTRC(unsigned int)  (in ColorSync) + 80  [0x185001000]
+            +                                 2000 CMMParaCurveTag::MakeInvertedTRC(unsigned int)  (in ColorSync) + 60  [0x185002000]
+            +                                   2000 CMMParaCurveTag::MakeLut(unsigned int)  (in ColorSync) + 300  [0x185003000]
+            +                                     2000 pow  (in libsystem_m.dylib) + 120  [0x182600000]
+        """
+        expectEqual(H.mainThreadStack(fromSample: drawing, executable: "lyrimuse").map { $0.symbol ?? "\($0.image ?? "")+\($0.offset ?? -1)" },
+                    ["pow", "CMMParaCurveTag::MakeLut(unsigned int)", "CMMParaCurveTag::MakeInvertedTRC(unsigned int)",
+                     "-[NSImageView drawRect:]", "CA::Transaction::observer_callback(__CFRunLoopObserver*, unsigned long, void*)",
+                     "lyrimuse+9410120"],
+                    "采样: 除入口外没有自家帧时,空名额给界面框架帧(离入口最近的一帧 + 最深的一帧),不给紧挨栈顶的系统帧")
+        let drawingOwn = drawing.replacingOccurrences(
+            of: "-[NSView(NSInternal) _recursive:displayRectIgnoringOpacity:inContext:stopAtLayerBackedViews:]  (in AppKit) + 1100  [0x186c00000]",
+            with: "???  (in lyrimuse)  load address 0x10022c000 + 0x1a2b  [0x10022da2b]")
+        expectEqual(H.mainThreadStack(fromSample: drawingOwn, executable: "lyrimuse").dropFirst(3).map { $0.symbol ?? "\($0.image ?? "")+\($0.offset ?? -1)" },
+                    ["CMMRGBCurves::MakeInvertedTRC(unsigned int)", "lyrimuse+6699", "lyrimuse+9410120"],
+                    "采样: 入口外还有自家帧时照旧,空名额给最深的系统帧")
         let noMain = sample.replacingOccurrences(of: "com.apple.main-thread", with: "x")
         expectEqual(H.mainThreadStack(fromSample: noMain, executable: "lyrimuse").first?.symbol, "__psynch_mutexwait",
                     "采样: 没标主线程时取第一个线程")

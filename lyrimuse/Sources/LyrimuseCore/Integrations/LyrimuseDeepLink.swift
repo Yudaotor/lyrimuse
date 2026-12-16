@@ -713,7 +713,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 「可添加」里底栏已满(只改画法,不改判定);`appearance` 让面板按深色 / 浅色画(`auto` 跟随系统),不切系统外观。
         /// `debug/panel-look?unavailable=1&appearance=dark`,至少带一项。验「用不了的调淡」用。
         case panelLook(unavailable: Bool?, appearance: String?)
-        /// 打开外部链接(歌词来源处的链接,`LyricsSourceLinkOpener`)时只记下地址、不弹浏览器(`debug/hold-opens?on=1`,`on=0` 恢复),
+        /// App 打开外部链接、文件夹(走 `ExternalOpener` 的都算)时只记下地址、不弹浏览器(`debug/hold-opens?on=1`,`on=0` 恢复),
         /// 记下的在 `state` 的 `heldOpens` 里,打开时清空;不落盘。验点了打开的是哪个地址时用,不在用户面前开浏览器。
         case holdOpens(on: Bool)
         /// 在菜单栏面板里从 (x1, y1) 按下、拖到 (x2, y2) 松开(面板窗口内的点坐标,左上角为原点),事件直接送进面板窗口,

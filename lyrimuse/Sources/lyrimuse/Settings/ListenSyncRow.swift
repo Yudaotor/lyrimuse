@@ -76,7 +76,7 @@ struct ListenSyncRow: View {
         case .importing:
             Button(L10n.t("前往 ListenBrainz…")) {
                 monitor.recheckWhenBack()
-                NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage)
+                ExternalOpener.open(ListenBrainzLinks.musicServicesPage)
             }
             .settingsGlassButtons()
             .buttonBorderShape(.capsule)

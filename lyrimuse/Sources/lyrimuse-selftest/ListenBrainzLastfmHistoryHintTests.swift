@@ -61,7 +61,7 @@ func runListenBrainzLastfmHistoryHintTests(tab: String, syncRow: String, app: (S
                 && sourceHas(row, "case .syncFromLastfm: return L10n.t(\"从 Last.fm 同步只补最近 30 天，更早的在导出网站导出后导入\")"), true,
                 "建议条目: 没 Pro「导出…」「选择文件…」,有 Pro 指同步并说明只补 30 天,都能隐藏")
     let siteMenu = sourceBody("struct LastfmExportSiteMenu: View {", in: store)
-    expectEqual(sourceHas(siteMenu, "var out: [SettingsGlassMenuEntry] = [.note(L10n.t(\"第三方网站，非 Last.fm 官方\"))]\nfor (index, site) in ListenBrainzLastfmHistoryHint.ExportSite.allCases.enumerated() {\nif index > 0 { out.append(.divider) }\nout.append(.action(site.name) { NSWorkspace.shared.open(site.url) })\nout.append(.note(note(site)))")
+    expectEqual(sourceHas(siteMenu, "var out: [SettingsGlassMenuEntry] = [.note(L10n.t(\"第三方网站，非 Last.fm 官方\"))]\nfor (index, site) in ListenBrainzLastfmHistoryHint.ExportSite.allCases.enumerated() {\nif index > 0 { out.append(.divider) }\nout.append(.action(site.name) { ExternalOpener.open(site.url) })\nout.append(.note(note(site)))")
                 && sourceHas(siteMenu, "case .ghan: return L10n.t(\"导出 JSON 或 CSV\")")
                 && sourceHas(siteMenu, "case .lastfmstats: return L10n.t(\"加载完成后再下载\")")
                 && !sourceBytes(siteMenu, contain: "个人开发的第三方工具")

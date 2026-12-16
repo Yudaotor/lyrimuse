@@ -10,6 +10,7 @@ import LyrimuseCore
 /// 任何入口能打开它 —— "随附了却没人找得到"等于没附。优先打开包里那份(离线也能看);文件没有
 /// 扩展名,LaunchServices 找不到默认打开方式,所以直接指定 TextEdit;`swift run` 这类没有包资源的
 /// 开发态、或 TextEdit 不在 / 打不开时,退到 GitHub 上同一个文件。
+@MainActor
 enum LegalNotices {
     static var usageNoticeURL: URL { LegalNoticeLinks.usageNoticeURL(language: L10n.current) }
 
@@ -19,24 +20,24 @@ enum LegalNotices {
     }
 
     static func openUsageNotice() {
-        NSWorkspace.shared.open(usageNoticeURL)
+        ExternalOpener.open(usageNoticeURL)
     }
 
     static func openLicense() {
-        NSWorkspace.shared.open(LegalNoticeLinks.licenseOnGitHub)
+        ExternalOpener.open(LegalNoticeLinks.licenseOnGitHub)
     }
 
     static func openThirdPartyLicenses() {
         guard let file = bundledThirdPartyLicenses,
               let textEdit = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit") else {
-            NSWorkspace.shared.open(LegalNoticeLinks.thirdPartyLicensesOnGitHub)
+            ExternalOpener.open(LegalNoticeLinks.thirdPartyLicensesOnGitHub)
             return
         }
         NSWorkspace.shared.open([file], withApplicationAt: textEdit,
                                 configuration: NSWorkspace.OpenConfiguration()) { _, error in
             guard error != nil else { return }
             DispatchQueue.main.async {
-                NSWorkspace.shared.open(LegalNoticeLinks.thirdPartyLicensesOnGitHub)
+                ExternalOpener.open(LegalNoticeLinks.thirdPartyLicensesOnGitHub)
             }
         }
     }

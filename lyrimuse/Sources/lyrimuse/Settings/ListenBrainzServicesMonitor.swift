@@ -330,6 +330,6 @@ struct ListenBrainzServicesHintRow: View {
     /// ListenBrainz 网站上管音乐服务连接的那一页。在那边改完回到这里时重查一次,提示跟着变。
     private func openMusicServices() {
         ListenBrainzServicesMonitor.shared.recheckWhenBack()
-        NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage)
+        ExternalOpener.open(ListenBrainzLinks.musicServicesPage)
     }
 }

@@ -113,7 +113,7 @@ struct WhatsNewWindow: View {
     private var footer: some View {
         HStack {
             Button(L10n.t("在 GitHub 查看这一版的发布说明")) {
-                NSWorkspace.shared.open(UpdateChannel.releasePageURL(displayVersion: version))
+                ExternalOpener.open(UpdateChannel.releasePageURL(displayVersion: version))
             }
             .buttonStyle(.link)
             Spacer(minLength: 12)

@@ -160,7 +160,7 @@ final class PlayerAutomationPermissions: ObservableObject {
         if status(player) == .notDetermined {
             request(player, launchIfNeeded: true)
         } else {
-            NSWorkspace.shared.open(MusicAutomationPermission.systemSettingsURL)
+            ExternalOpener.open(MusicAutomationPermission.systemSettingsURL)
         }
     }
 
@@ -229,7 +229,7 @@ struct PlayerAutomationWaitingNote: View {
         if timedOut {
             Text(L10n.t("此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启"))
             Button(L10n.t("打开系统设置")) {
-                NSWorkspace.shared.open(MusicAutomationPermission.systemSettingsURL)
+                ExternalOpener.open(MusicAutomationPermission.systemSettingsURL)
             }
             .settingsGlassButtons()
             .buttonBorderShape(.capsule)

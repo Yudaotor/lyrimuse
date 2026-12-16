@@ -223,6 +223,6 @@ struct ListenBrainzWebImportGuideRow: View {
     /// ListenBrainz 网站上管音乐服务连接的那一页;回到这里时重查连没连着和导入进度。
     private func openMusicServices() {
         ListenBrainzServicesMonitor.shared.recheckWhenBack()
-        NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage)
+        ExternalOpener.open(ListenBrainzLinks.musicServicesPage)
     }
 }

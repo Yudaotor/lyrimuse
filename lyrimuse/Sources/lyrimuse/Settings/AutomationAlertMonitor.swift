@@ -74,7 +74,7 @@ final class AutomationAlertMonitor: ObservableObject {
         guard let alert else { return }
         switch alert.grant {
         case .denied:
-            NSWorkspace.shared.open(MusicAutomationPermission.systemSettingsURL)
+            ExternalOpener.open(MusicAutomationPermission.systemSettingsURL)
         case .undetermined, .authorized:
             PlayerAutomationPermissions.shared.request(alert.player, launchIfNeeded: false)
         }

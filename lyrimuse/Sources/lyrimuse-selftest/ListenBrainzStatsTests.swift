@@ -380,7 +380,7 @@ func runListenBrainzStatsTests() {
         // 最近记录行对齐 Last.fm(12 章决策 130):点开、悬停、右键、连播折组、相对时间,两页同一份小件。
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
         let lbRow = sourceBody("private func row(_ entry: Entry,", in: lbSection)
-        expectEqual(sourceHas(lbRow, "let open: (() -> Void)? = stats.trackPageURL(t).map { url in { _ = NSWorkspace.shared.open(url) } }")
+        expectEqual(sourceHas(lbRow, "let open: (() -> Void)? = stats.trackPageURL(t).map { url in { ExternalOpener.open(url) } }")
                     && sourceHas(lbRow, ".onTapGesture { open?() }")
                     && sourceHas(lbRow, ".rowHoverHighlight()")
                     && sourceHas(lbRow, ".trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album,")
@@ -471,7 +471,7 @@ func runListenBrainzStatsTests() {
         let hintRow = sourceBody("struct ListenBrainzServicesHintRow: View {", in: monitor)
         expectEqual(sourceHas(hintRow, #"Button(L10n.t("排除 Spotify")) {"#)
                     && sourceHas(hintRow, #"Button(L10n.t("仅由 Lyrimuse 提交…")) { openMusicServices() }"#)
-                    && sourceHas(hintRow, "ListenBrainzServicesMonitor.shared.recheckWhenBack() NSWorkspace.shared.open(ListenBrainzLinks.musicServicesPage)"), true,
+                    && sourceHas(hintRow, "ListenBrainzServicesMonitor.shared.recheckWhenBack() ExternalOpener.open(ListenBrainzLinks.musicServicesPage)"), true,
                     "重复提示(契约): Spotify 那一条两颗按钮,去网站的那颗点了 10 分钟内回来重查")
         // Dock 菜单:连着 ListenBrainz 时在 Last.fm 下面多一条,去 ListenBrainz 页;Last.fm 那条照旧常驻。
         let dock = code("lyrimuse/MenuBar/DockMenu.swift")

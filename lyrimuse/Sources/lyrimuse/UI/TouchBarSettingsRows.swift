@@ -237,7 +237,7 @@ struct TouchBarLayoutRows: View {
                             help: L10n.t("触控栏右侧的亮度、音量等系统按键，可在「系统设置 › 键盘 › 触控栏设置…」中增减或调整顺序")) {
                     Button(L10n.t("打开系统设置")) {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?TouchBarSettings") {
-                            NSWorkspace.shared.open(url)
+                            ExternalOpener.open(url)
                         }
                     }
                     .buttonBorderShape(.capsule)

@@ -2810,7 +2810,7 @@ struct AccountLinkingTab: View {
             // 申请页在登录墙后面、不支持 URL 参数预填(实测:未登录 302 到 /login),帮用户填表做不到,
             // 能做的是把"该填什么"写在下面那条提示里。
             Button(L10n.t("前往 Last.fm 申请")) {
-                NSWorkspace.shared.open(URL(string: "https://www.last.fm/api/account/create")!)
+                ExternalOpener.open(URL(string: "https://www.last.fm/api/account/create")!)
             }
             .buttonStyle(.link)
             if lastfmKeysReady {
@@ -3135,7 +3135,7 @@ struct AccountLinkingTab: View {
             SettingsRow(icon: "arrow.down.circle", title: L10n.t("需要 Discord 桌面版"),
                         subtitle: L10n.t("安装并登录后将自动连接；网页版和手机版不支持连接")) {
                 Button(L10n.t("下载 Discord…")) {
-                    if let url = DiscordPresence.downloadURL { NSWorkspace.shared.open(url) }
+                    if let url = DiscordPresence.downloadURL { ExternalOpener.open(url) }
                 }
             }
         case .waiting(.notRunning):

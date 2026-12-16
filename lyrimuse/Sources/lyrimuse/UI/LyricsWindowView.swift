@@ -4106,7 +4106,7 @@ struct LyricsWindowView: View {
                     // 别写成每行都拼(07 章决策 110)。QQ 音乐这几页为什么进不了客户端见 PlatformLinks 头注。
                     MoreMenuRow(title: LyricsMoreMenuModel.title(of: row)) {
                         closeMoreMenu()
-                        NSWorkspace.shared.open(row.url)
+                        ExternalOpener.open(row.url)
                     }
                 }
                 menuDivider
@@ -7740,7 +7740,7 @@ private struct InfoPanelLinksRow: View {
                 .shadow(color: onArtwork ? .black.opacity(0.5) : .clear, radius: 1.5)
                 .frame(width: 52, alignment: .leading)
             Button {
-                if let open { open() } else { NSWorkspace.shared.open(url) }
+                if let open { open() } else { ExternalOpener.open(url) }
             } label: {
                 Text(name + " ↗")
                     .font(.system(size: 13, weight: .medium))

@@ -259,7 +259,7 @@ struct LanguagePackSection: View {
                         // 语言与地区面板;「翻译语言…」是那一页底部的一颗按钮,系统没给它
                         // 单独的深链,只能开到这一层。
                         if let url = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension") {
-                            NSWorkspace.shared.open(url)
+                            ExternalOpener.open(url)
                         }
                     }
                     .controlSize(.small)

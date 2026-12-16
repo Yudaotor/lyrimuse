@@ -234,7 +234,7 @@ func runListenBrainzChartBuildChecks() {
         expectEqual(sourceHas(card, "let expanded = interactive && kind == .artists && expandedArtist == e.name")
                     && sourceHas(card, "stats.loadArtistTracks(period: period, full: true, force: false)")
                     && sourceHas(card, "if artistTracksPrefetchID != nil { stats.loadArtistTracks(period: period, full: false, force: false) }")
-                    && sourceHas(card, "if let url = stats.artistTrackURL(period: period, track: t) { NSWorkspace.shared.open(url) }"), true,
+                    && sourceHas(card, "if let url = stats.artistTrackURL(period: period, track: t) { ExternalOpener.open(url) }"), true,
                     "榜单卡: 歌手行点开看歌、看榜时预取,两个服务都有")
         expectEqual(sourceHas(card, "let links = stats.appLinks(kind: kind, entry: e)")
                     && sourceHas(card, "if e.imageURL == nil, !e.detail.isEmpty, let cover = stats.chartCover(kind: kind, entry: e) {")

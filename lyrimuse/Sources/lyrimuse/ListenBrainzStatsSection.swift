@@ -266,7 +266,7 @@ struct ListenBrainzStatsSection: View {
     private func row(_ entry: Entry, repeatCount: Int? = nil, expanded: Bool = false, indented: Bool = false,
                      onToggle: (() -> Void)? = nil) -> some View {
         let t = entry.track
-        let open: (() -> Void)? = stats.trackPageURL(t).map { url in { _ = NSWorkspace.shared.open(url) } }
+        let open: (() -> Void)? = stats.trackPageURL(t).map { url in { ExternalOpener.open(url) } }
         return ListenBrainzRecentRow(track: t, ordinal: entry.ordinal, cover: stats.coverURL(for: t),
                                      loved: love.isRowLoved(t), canLove: love.canWrite || love.debugPreview != nil,
                                      coverSize: Self.coverSize, coverRadius: Self.coverRadius,
@@ -479,7 +479,7 @@ private struct ListenBrainzPlayingRow: View {
                 HStack(spacing: 10) {
                     ListenBrainzRowCover(url: cover, size: coverSize, radius: coverRadius)
                     RecentRowNameColumn(title: track.title, artist: track.artist,
-                                        onOpen: stats.trackPageURL(track).map { url in { NSWorkspace.shared.open(url) } })
+                                        onOpen: stats.trackPageURL(track).map { url in { ExternalOpener.open(url) } })
                     Spacer(minLength: 8)
                     PlayCountBadge(artist: track.artist, title: track.title, count: ordinal, unavailable: true,
                                    anchorDate: nil, expectedTotal: nil, service: .listenBrainz)
@@ -503,7 +503,7 @@ private struct ListenBrainzPlayingRow: View {
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    if let url = stats.trackPageURL(track) { NSWorkspace.shared.open(url) }
+                    if let url = stats.trackPageURL(track) { ExternalOpener.open(url) }
                 }
                 .rowHoverHighlight()
                 .trackAppLinksMenu(stats.trackAppLinks(artist: track.artist, title: track.title),

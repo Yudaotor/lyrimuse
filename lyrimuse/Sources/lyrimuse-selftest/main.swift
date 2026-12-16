@@ -135,6 +135,8 @@ let groups: [TestGroup] = [
     TestGroup(name: "credential-vault", summary: "凭据保险箱:叠法与引擎对拍 / 拆分 / 真起 security 读写临时钥匙串 / 限时与读不出来 / 钥匙串锁着", run: runCredentialVaultTests),
     TestGroup(name: "process-runner", summary: "ProcessRunner:真实子进程的退出码 / 环境变量 / 超时与 SIGKILL 宽限 / 管道读空不死锁", run: runProcessRunnerTests),
     TestGroup(name: "crash-hardening", summary: "崩溃防护:读管道 / 序列化 / 取子串不抛 Objective-C 异常,布局回调改尺寸加像素容差、回差、封顶", run: runCrashHardeningTests),
+    TestGroup(name: "external-open", summary: "打开外部链接:App 侧不直接调同步的 NSWorkspace.open / 替身验当场返回、前台与否、失败回调、hold-opens", run: runExternalOpenTests),
+    TestGroup(name: "window-ticker", summary: "跟着窗口走的轮询拍子:看得见才走 / 关窗、最小化、锁屏停 / 重新上屏补一拍 / 引导页接线", run: runWindowBoundTickerTests),
     TestGroup(name: "main-thread-io", summary: "主线程不碰磁盘:按 mtime 缓存的状态文件 / 单飞的后台读 / 播放状态写盘队列 / 各观察器与启动步骤只在后台读,异常守卫,App 所在卷卸载,发版闸门", run: runMainThreadIOTests),
 ]
 

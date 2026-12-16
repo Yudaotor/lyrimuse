@@ -72,7 +72,7 @@ struct LocalCacheAccessHelp: View {
         HStack(spacing: 8) {
             Button(L10n.t("打开系统设置")) {
                 if let url = LocalCacheAccess.fullDiskAccessSettingsURL {
-                    NSWorkspace.shared.open(url)
+                    ExternalOpener.open(url)
                 }
             }
             Button(L10n.t("重启歌词引擎")) {

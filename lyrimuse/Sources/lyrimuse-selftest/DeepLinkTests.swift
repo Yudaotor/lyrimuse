@@ -2579,7 +2579,7 @@ func runDeepLinkTests() {
                     "深链接线: evidence=1 打开同曲条目就展开匹配依据、compare 选中那一条的对照,开着时换一首也照办;面板关掉后手点打开照旧")
         expectEqual(statusItem.contains("if quick != nil || editing, panelIsOpen { panelController.close() }"), true,
                     "深链接线: 面板带 quick(含 quick=edit)时开着也不关,翻到那一页")
-        expectEqual(router.contains("guard let success else {") && router.contains("NSWorkspace.shared.open(url)"), true,
+        expectEqual(router.contains("guard let success else {") && router.contains("ExternalOpener.open(url)"), true,
                     "深链接线: x-callback 只往解析层放行的地址回传")
         expectEqual(router.contains("playing: hasTrack && p.isPlayingSmoothed"), true,
                     "深链接线: x-callback 的 playing 按在不在放算,暂停时为 0(曲目各项照样带上)")

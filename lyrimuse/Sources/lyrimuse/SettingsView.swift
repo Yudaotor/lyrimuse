@@ -2618,16 +2618,17 @@ private struct LyricsSettingsTab: View {
                     // 引擎那边(见 lyrimuse-engine/lyricsexport.go)只在真正解析/导出过
                     // 至少一首歌之后才会建这个目录,这里先兜底建一下。建不成(自选目录在一块没挂载的外置盘上、
                     // 没有写权限)或者打不开时要说一句,不能点了没反应。
-                    do {
-                        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-                        guard NSWorkspace.shared.open(url) else {
-                            throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path])
-                        }
-                    } catch {
+                    let failed = { (error: Error) in
                         let alert = NSAlert()
                         alert.messageText = String(format: L10n.t("无法打开此文件夹：%@"), url.path)
                         alert.informativeText = error.localizedDescription
                         alert.runModal()
+                    }
+                    do {
+                        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                        ExternalOpener.open(url, onFailure: { failed($0) })
+                    } catch {
+                        failed(error)
                     }
                 } label: {
                     HStack(spacing: 5) {
@@ -5636,7 +5637,7 @@ private struct YouTubeMusicAutoSkipRow: View {
 
     private func openAccessibilitySettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
+            ExternalOpener.open(url)
         }
     }
 
@@ -6046,7 +6047,7 @@ private struct PlayerSettingsTab: View {
                     Button(L10n.t("打开系统设置")) {
                         if let url = URL(string:
                             "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
-                            NSWorkspace.shared.open(url)
+                            ExternalOpener.open(url)
                         }
                     }
                 }
@@ -6799,7 +6800,7 @@ private struct PlayerSettingsTab: View {
                     if automation == .denied {
                         // 被拒绝之后官方没有 API 能再触发一次系统弹窗,只能引导去面板手动开。
                         Button(L10n.t("打开系统设置")) {
-                            NSWorkspace.shared.open(MusicAutomationPermission.systemSettingsURL)
+                            ExternalOpener.open(MusicAutomationPermission.systemSettingsURL)
                         }
                     } else {
                         Button(L10n.t("请求系统授权")) { requestBrowserAutomation(bundleID: bundleID) }
@@ -7777,7 +7778,7 @@ private struct GeneralSettingsTab: View {
             if settings.nowPlayingNotifications, nowPlayingNotificationsDenied {
                 systemSettingsNote(L10n.t("通知已在「系统设置 › 通知」中关闭")) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
-                        NSWorkspace.shared.open(url)
+                        ExternalOpener.open(url)
                     }
                 }
             }
@@ -8555,7 +8556,7 @@ private struct ShortcutsSettingsTab: View {
     /// 「完整说明」那一格的打开按钮:按界面语言开 GitHub 上的对外文档。
     private var referenceButton: some View {
         Button {
-            NSWorkspace.shared.open(LyrimuseDeepLink.referenceURL(language: L10n.current))
+            ExternalOpener.open(LyrimuseDeepLink.referenceURL(language: L10n.current))
         } label: {
             Image(systemName: "arrow.up.right")
                 .font(.system(size: 11, weight: .semibold))
@@ -8948,20 +8949,20 @@ private struct AboutSettingsTab: View {
             HStack(spacing: 10) {
                 // 捐赠页是独立的通用小仓库 Yudaotor/donate(GitHub Pages),按界面语言打开对应那一版。
                 Button {
-                    NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))
+                    ExternalOpener.open(FeedbackLinks.donatePageURL(language: L10n.current))
                 } label: {
                     Label(L10n.t("请作者喝杯咖啡"), systemImage: "cup.and.saucer.fill")
                 }
                 .settingsProminentGlassButton(tint: .orange)
                 Button {
-                    NSWorkspace.shared.open(FeedbackLinks.websiteURL(language: L10n.current))
+                    ExternalOpener.open(FeedbackLinks.websiteURL(language: L10n.current))
                 } label: {
                     Label(L10n.t("官网"), systemImage: "globe")
                 }
                 .settingsGlassButtons()
                 .settingsSearchHighlight(title: L10n.t("官网"))
                 Button {
-                    NSWorkspace.shared.open(URL(string: "https://github.com/Yudaotor/lyrimuse")!)
+                    ExternalOpener.open(URL(string: "https://github.com/Yudaotor/lyrimuse")!)
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.left.forwardslash.chevron.right")
@@ -8977,7 +8978,7 @@ private struct AboutSettingsTab: View {
                 // Discord、Telegram、QQ 群三颗只放标志、不带字,去向写在悬停提示和读屏标签里。品牌图本身铺满整颗圆,
                 // 别套玻璃圆框(框里再放一块圆角方图是两层形状)。见 14 章决策 80、110、111、151。
                 Button {
-                    NSWorkspace.shared.open(FeedbackLinks.discordInviteURL)
+                    ExternalOpener.open(FeedbackLinks.discordInviteURL)
                 } label: {
                     accountIconBadge(.discord, size: AboutBrandCircleButtonStyle.diameter,
                                      cornerRadius: AboutBrandCircleButtonStyle.diameter / 2)
@@ -8988,7 +8989,7 @@ private struct AboutSettingsTab: View {
                 .accessibilityHint(L10n.t("与其他用户交流，也可在此提问或提出建议"))
                 .settingsSearchHighlight(title: L10n.t("Discord 社区"))
                 Button {
-                    NSWorkspace.shared.open(FeedbackLinks.telegramInviteURL)
+                    ExternalOpener.open(FeedbackLinks.telegramInviteURL)
                 } label: {
                     Image(nsImage: telegramBadgeImage)
                         .resizable()
@@ -9001,7 +9002,7 @@ private struct AboutSettingsTab: View {
                 .accessibilityHint(L10n.t("与其他用户交流，也可在此提问或提出建议"))
                 .settingsSearchHighlight(title: L10n.t("Telegram 群组"))
                 Button {
-                    NSWorkspace.shared.open(FeedbackLinks.qqGroupURL)
+                    ExternalOpener.open(FeedbackLinks.qqGroupURL)
                 } label: {
                     Image(nsImage: qqGroupBadgeImage)
                         .resizable()
@@ -9109,12 +9110,12 @@ private struct AboutSettingsTab: View {
             CardDivider()
             SettingsLinkRow(icon: "questionmark.bubble", title: L10n.t("使用求助"),
                          subtitle: L10n.t("在 GitHub 讨论区的问答分类中提问"), opensExternally: true) {
-                NSWorkspace.shared.open(FeedbackLinks.helpURL)
+                ExternalOpener.open(FeedbackLinks.helpURL)
             }
             CardDivider()
             SettingsLinkRow(icon: "list.bullet.rectangle", title: L10n.t("功能清单"),
                          subtitle: L10n.t("全部功能、所在位置及默认状态"), opensExternally: true) {
-                NSWorkspace.shared.open(FeedbackLinks.featureListURL(language: L10n.current))
+                ExternalOpener.open(FeedbackLinks.featureListURL(language: L10n.current))
             }
         }
     }
@@ -9191,7 +9192,7 @@ private struct AboutSettingsTab: View {
                     if FileManager.default.fileExists(atPath: url.path) {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     } else {
-                        NSWorkspace.shared.open(url.deletingLastPathComponent())
+                        ExternalOpener.open(url.deletingLastPathComponent())
                     }
                 }
                 .buttonBorderShape(.capsule)

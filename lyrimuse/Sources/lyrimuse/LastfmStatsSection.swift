@@ -305,11 +305,11 @@ struct LastfmStatsSection: View {
             Button(String(format: L10n.t("在 %@ 中打开"), "Spotify")) { Self.openArtistInSpotify(mbid: mbid) }
         }
         if let url = links?.kkbox, Self.isInstalled(.kkbox) {
-            Button(String(format: L10n.t("在 %@ 中打开"), "KKBOX")) { NSWorkspace.shared.open(url) }
+            Button(String(format: L10n.t("在 %@ 中打开"), "KKBOX")) { ExternalOpener.open(url) }
         }
         // Kaset 只有「从这首开始放」一种外部入口(会换掉它当前的队列),所以写「播放」不写「打开」。
         if let url = links?.kaset, Self.isInstalled(.kaset) {
-            Button(String(format: L10n.t("在 %@ 中播放"), "Kaset")) { NSWorkspace.shared.open(url) }
+            Button(String(format: L10n.t("在 %@ 中播放"), "Kaset")) { ExternalOpener.open(url) }
         }
         // Pear Desktop 经本机接口插在当前这首后面(「播放」再按一次下一首),不换掉它的队列;只在它开着、接口能用时出。
         if let pear = Self.pearTarget(links: links, track: track) {
@@ -325,14 +325,14 @@ struct LastfmStatsSection: View {
         if let track, Self.isInstalled(.lxMusic),
            let play = LXMusicLinks.searchPlayURL(track, playLater: false),
            let later = LXMusicLinks.searchPlayURL(track, playLater: true) {
-            Button(String(format: L10n.t("在 %@ 中播放"), PlaybackPlayer.lxMusic.displayName)) { NSWorkspace.shared.open(play) }
+            Button(String(format: L10n.t("在 %@ 中播放"), PlaybackPlayer.lxMusic.displayName)) { ExternalOpener.open(play) }
             Button(String(format: L10n.t("添加到 %@ 的稍后播放"), PlaybackPlayer.lxMusic.displayName)) {
                 Self.openInBackground(later)
                 Task.detached(priority: .utility) { LXMusicPlayLater.record(track) }
             }
         }
         if let search, Self.isInstalled(.lxMusic), let url = LXMusicLinks.searchURL(keywords: search) {
-            Button(String(format: L10n.t("在 %@ 中搜索"), PlaybackPlayer.lxMusic.displayName)) { NSWorkspace.shared.open(url) }
+            Button(String(format: L10n.t("在 %@ 中搜索"), PlaybackPlayer.lxMusic.displayName)) { ExternalOpener.open(url) }
         }
     }
 
@@ -352,9 +352,7 @@ struct LastfmStatsSection: View {
 
     /// 交给播放器、不把它带到前台:「稍后播放」不打断正在放的,用户也不用切过去。
     private static func openInBackground(_ url: URL) {
-        let config = NSWorkspace.OpenConfiguration()
-        config.activates = false
-        NSWorkspace.shared.open(url, configuration: config)
+        ExternalOpener.open(url, activates: false)
     }
 
     static func appLinksHaveMenu(_ links: ChartAppLinks?, track: LXMusicLinks.Track? = nil, search: String? = nil) -> Bool {
@@ -402,7 +400,7 @@ struct LastfmStatsSection: View {
     private static func openInMusic(_ url: URL) {
         Task {
             await MusicAutomationPermission.ensureMusicAppRunning()
-            NSWorkspace.shared.open(url)
+            ExternalOpener.open(url)
         }
     }
 
@@ -427,7 +425,7 @@ struct LastfmStatsSection: View {
                 return
             }
             await MusicAutomationPermission.ensureMusicAppRunning()
-            await MainActor.run { _ = NSWorkspace.shared.open(url) }
+            await MainActor.run { ExternalOpener.open(url) }
         }
     }
 
@@ -439,7 +437,7 @@ struct LastfmStatsSection: View {
                 return
             }
             await launchQQMusicIfNeeded()
-            NSWorkspace.shared.open(url)
+            ExternalOpener.open(url)
         }
     }
 
@@ -736,7 +734,7 @@ struct LastfmStatsSection: View {
         .padding(.vertical, Self.recentRowVerticalPadding)
         .contentShape(Rectangle())
         .onTapGesture {
-            if let url = Self.trackURL(artist: row.artist, title: row.title) { NSWorkspace.shared.open(url) }
+            if let url = Self.trackURL(artist: row.artist, title: row.title) { ExternalOpener.open(url) }
         }
         .rowHoverHighlight()
     }
@@ -827,7 +825,7 @@ struct LastfmStatsSection: View {
             .clipShape(RoundedRectangle(cornerRadius: Self.recentCoverRadius))
             RecentRowNameColumn(title: t.title, artist: t.artist, repeatCount: repeatCount, expanded: expanded,
                                 onToggle: onToggle, onOpen: Self.trackURL(artist: t.artist, title: t.title).map { url in
-                                    { _ = NSWorkspace.shared.open(url) }
+                                    { ExternalOpener.open(url) }
                                 })
             Spacer()
             // 次数没解析出来时它自己画 `···` 占位(安静的,不转、不闪):不是没有,
@@ -857,7 +855,7 @@ struct LastfmStatsSection: View {
         .padding(.vertical, Self.recentRowVerticalPadding)
         .contentShape(Rectangle())
         .onTapGesture {
-            if let url = Self.trackURL(artist: t.artist, title: t.title) { NSWorkspace.shared.open(url) }
+            if let url = Self.trackURL(artist: t.artist, title: t.title) { ExternalOpener.open(url) }
         }
         .rowHoverHighlight()
         .trackAppLinksMenu(stats.trackAppLinks(artist: t.artist, title: t.title), title: t.title, artist: t.artist, album: t.album)
@@ -1376,7 +1374,7 @@ private struct LiveScrobbleRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: LastfmStatsSection.recentCoverRadius))
                     RecentRowNameColumn(title: live.title, artist: live.artist,
                                         onOpen: LastfmStatsSection.trackURL(artist: live.artist, title: live.title).map { url in
-                                            { _ = NSWorkspace.shared.open(url) }
+                                            { ExternalOpener.open(url) }
                                         })
                     Spacer()
                     // 这次播放已被 scrobble 时用落库的权威次数,否则用换歌时取的
@@ -1413,7 +1411,7 @@ private struct LiveScrobbleRow: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     if let url = LastfmStatsSection.trackURL(artist: live.artist, title: live.title) {
-                        NSWorkspace.shared.open(url)
+                        ExternalOpener.open(url)
                     }
                 }
                 .environment(\.recentRowHovered, hovered)
@@ -2002,7 +2000,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                 if let entryURL {
                     Button((stats.service == .lastfm ? L10n.t("在 Last.fm 上打开")
                             : ListenBrainzStats.pageURL(entity: .artists, mbid: e.mbid) == nil ? L10n.t("在 MusicBrainz 上搜索") : L10n.t("在 ListenBrainz 上打开")) + " ↗") {
-                        NSWorkspace.shared.open(entryURL)
+                        ExternalOpener.open(entryURL)
                     }
                     .buttonStyle(.link)
                 }
@@ -2021,7 +2019,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
     private func artistTrackRow(index: Int, track t: ArtistTopTracks.Track, rowName: String,
                                 maxCount: Int, indent: CGFloat) -> some View {
         Button {
-            if let url = stats.artistTrackURL(period: period, track: t) { NSWorkspace.shared.open(url) }
+            if let url = stats.artistTrackURL(period: period, track: t) { ExternalOpener.open(url) }
         } label: {
             HStack(spacing: 10) {
                 Text("\(index)")
@@ -2069,7 +2067,7 @@ struct ListeningChartCard<Stats: ListeningStatsSource & ObservableObject>: View 
                         }
                         stats.loadArtistTracks(period: period, full: true, force: false)
                     } else if let url = stats.chartEntryURL(kind: kind, entry: e) {
-                        NSWorkspace.shared.open(url)
+                        ExternalOpener.open(url)
                     }
                 } label: {
                 HStack(spacing: 10) {

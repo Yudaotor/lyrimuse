@@ -198,7 +198,7 @@ final class LyricsMoreMenuModel: ObservableObject {
         } else if bundleID == PlaybackPlayer.spotify.bundleIdentifier {
             SpotifyReveal.revealCurrentTrack { PlaybackCoordinator.shared.openResolvedPlayerApp() }
         } else if bundleID == PlaybackPlayer.kkbox.bundleIdentifier, let song = platformLinks?.kkboxSong {
-            NSWorkspace.shared.open(song)
+            ExternalOpener.open(song)
         } else {
             PlaybackCoordinator.shared.openResolvedPlayer()
         }
@@ -250,7 +250,7 @@ final class LyricsMoreMenuModel: ObservableObject {
             }
             // Music.app 没在跑时先等它真正启动完,理由见 openCatalogPage 同一处注释。
             await MusicAutomationPermission.ensureMusicAppRunning()
-            await MainActor.run { NSWorkspace.shared.open(url) }
+            await MainActor.run { ExternalOpener.open(url) }
         }
     }
 
@@ -292,7 +292,7 @@ final class LyricsMoreMenuModel: ObservableObject {
             // Music.app 没在跑时直接 open(music://…) 会被 LaunchServices 吞掉(冷启动走到
             // 能接 Apple Event 之前 URL 就丢了),表现成「App 打开了但停在上次退出的页面」。
             await MusicAutomationPermission.ensureMusicAppRunning()
-            await MainActor.run { NSWorkspace.shared.open(url) }
+            await MainActor.run { ExternalOpener.open(url) }
         }
     }
 }

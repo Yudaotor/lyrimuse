@@ -2804,7 +2804,7 @@ func runLastfmTests() {
                     "右键链接: QQ 音乐那项只在装了 QQ 音乐时出,有它的行才挂菜单")
         expectEqual(section.contains(#"NetworkAuditLog.record(service: "qq", operation: "song.detail""#), true,
                     "右键链接: 查 QQ 数字歌曲 ID 记对外请求日志")
-        expectEqual(sourceHas(section, "await launchQQMusicIfNeeded()\n            NSWorkspace.shared.open(url)"), true,
+        expectEqual(sourceHas(section, "await launchQQMusicIfNeeded()\n            ExternalOpener.open(url)"), true,
                     "右键链接: QQ 音乐没开着时先启动好再发链接")
     }
 
@@ -3397,7 +3397,7 @@ func runLastfmTests() {
                      sourceHas(readsRow, "var hasBuiltinKey = LastfmAppKeys.builtin != nil")
                         && !sourceHas(readsRow, "requestLastfmWizard") && !sourceHas(readsRow, "builtinAlsoRejected"),
                      sourceHas(sourceBody("func openLyrimuseSponsorPage()", in: suggestionsSource),
-                               "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))")],
+                               "ExternalOpener.open(FeedbackLinks.donatePageURL(language: L10n.current))")],
                     [true, true, true, true, true],
                     "只读被拒: 统计、榜单两段顶部同一张 Pro 卡:标题说要 Pro,说明写 Scrobble 照常、内置 key 靠赞助开通后恢复;右边「赞助」强调色玻璃按钮 + 「了解 Last.fm Pro」;没内置 key 的构建只写个人 key 那句、不显示赞助")
         // 均衡折行:按字宽 1pt、空格 1pt 的贪心折行模拟文字排版,行高 10pt。
@@ -4198,7 +4198,7 @@ func runLastfmTests() {
         let row = src("lyrimuse/Settings/LastfmAccountSuggestions.swift")
         expectEqual(row.contains("Button(L10n.t(\"仅由 Lyrimuse 记录…\")) { openLastfmApplications() }"), true,
                     "Spotify 连接(契约): 重复记那一行能去 Last.fm 断开")
-        expectEqual(sourceHas(row, "LastfmSpotifyLinkMonitor.shared.recheckWhenBack()\n        NSWorkspace.shared.open("), true,
+        expectEqual(sourceHas(row, "LastfmSpotifyLinkMonitor.shared.recheckWhenBack()\n        ExternalOpener.open("), true,
                     "Spotify 连接(契约): 去网站之前登记回来重查")
         expectEqual(src("lyrimuse/Settings/LastfmSpotifyLinkMonitor.swift")
                         .contains(".publisher(for: NSApplication.didBecomeActiveNotification)"), true,

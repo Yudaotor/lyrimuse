@@ -232,7 +232,7 @@ struct SoftwareUpdatePage: View {
             let url = Self.changelogURL(version: version)
             SoftwareUpdateNotesDebug.lastChangelogURL = url.absoluteString
             logger.notice("opening changelog \(url.absoluteString, privacy: .public)")
-            NSWorkspace.shared.open(url)
+            ExternalOpener.open(url)
         } label: {
             HStack(spacing: 3) {
                 Text(L10n.t("更新日志"))
@@ -252,7 +252,7 @@ struct SoftwareUpdatePage: View {
                             title: String(format: L10n.t("%@ 更新内容"), currentVersion),
                             subtitle: L10n.t("在 GitHub 查看这一版的发布说明"),
                             opensExternally: true) {
-                NSWorkspace.shared.open(UpdateChannel.releasePageURL(displayVersion: currentVersion))
+                ExternalOpener.open(UpdateChannel.releasePageURL(displayVersion: currentVersion))
             }
         }
     }
