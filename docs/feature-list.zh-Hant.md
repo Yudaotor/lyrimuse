@@ -238,7 +238,7 @@ Apple Music、Spotify、酷狗音樂、酷我音樂、KKBOX、Amazon Music、洛
 
 ### 無譯文時自動翻譯
 
-歌詞來源未提供譯文時使用機器翻譯。在 macOS 15 及以上且已下載翻譯語言包時，由 macOS 內建的 Apple 翻譯在本機完成，歌詞不離開本機；無法在本機翻譯時，將待翻譯的歌詞傳送至 Google 翻譯，仍不可用時改用 MyMemory。翻譯語言包可在同一張卡片中下載。在「翻譯來源」中可逐個開關並拖移調整順序，其中還有需填寫 API Key 的 Microsoft Translator、DeepL、小牛翻譯，以及使用 Firefox 翻譯模型在本機翻譯的 Bergamot。只開啟 Apple 翻譯和 Bergamot 時，歌詞不會傳送給線上翻譯。
+歌詞來源未提供譯文時使用機器翻譯。在 macOS 15 及以上且已下載翻譯語言包時，由 macOS 內建的 Apple 翻譯在本機完成，歌詞不離開本機；無法在本機翻譯時，將待翻譯的歌詞傳送至 Google 翻譯，仍不可用時改用 MyMemory。翻譯語言包可在同一張卡片中下載。在「翻譯來源」中可逐個開關並拖移調整順序，其中還有需填寫 API Key 的 Microsoft Translator、DeepL、小牛翻譯，以及使用 Firefox 翻譯模型在本機翻譯的 Bergamot。Google 翻譯也可以填自己的 Google Cloud API Key。只開啟 Apple 翻譯和 Bergamot 時，歌詞不會傳送給線上翻譯。
 
 - 預設關閉
 - 設定位置：歌詞 › 語言 › 無譯文時自動翻譯

@@ -212,6 +212,7 @@ public final class ConfigStore: ObservableObject {
     @Published public var translateMicrosoftRegion = ""
     @Published public var translateDeepLKey = ""
     @Published public var translateNiutransKey = ""
+    @Published public var translateGoogleKey = ""
     /// 推送提醒的渠道(`notification_channels`,见 Core `NotificationChannel`)。旧版的单渠道字段在 load 时换成这个列表,
     /// 旧键留在文件里不删、也不再写。
     @Published public var notificationChannels: [NotificationChannel] = []
@@ -245,7 +246,7 @@ public final class ConfigStore: ObservableObject {
         var lastfmUser, lastfmAPIKey: String
         var lastfmScrobbleAPIKey, lastfmScrobbleSecret, lastfmScrobbleSessionKey, lastfmScrobbleUsername: String
         var lastfmScrobbleKeySource: String
-        var translateMicrosoftKey, translateMicrosoftRegion, translateDeepLKey, translateNiutransKey: String
+        var translateMicrosoftKey, translateMicrosoftRegion, translateDeepLKey, translateNiutransKey, translateGoogleKey: String
         var notificationChannels: [NotificationChannel]
         var notificationRoutes: NotificationRouting.Routes
     }
@@ -253,7 +254,7 @@ public final class ConfigStore: ObservableObject {
         listenbrainzToken: "", listenbrainzUser: "", stateRelayURL: "", stateRelayToken: "",
         lastfmUser: "", lastfmAPIKey: "", lastfmScrobbleAPIKey: "", lastfmScrobbleSecret: "",
         lastfmScrobbleSessionKey: "", lastfmScrobbleUsername: "", lastfmScrobbleKeySource: "",
-        translateMicrosoftKey: "", translateMicrosoftRegion: "", translateDeepLKey: "", translateNiutransKey: "",
+        translateMicrosoftKey: "", translateMicrosoftRegion: "", translateDeepLKey: "", translateNiutransKey: "", translateGoogleKey: "",
         notificationChannels: [], notificationRoutes: [:]
     )
     private var currentSnapshot: Snapshot {
@@ -265,7 +266,7 @@ public final class ConfigStore: ObservableObject {
             lastfmScrobbleSessionKey: lastfmScrobbleSessionKey, lastfmScrobbleUsername: lastfmScrobbleUsername,
             lastfmScrobbleKeySource: lastfmScrobbleKeySource,
             translateMicrosoftKey: translateMicrosoftKey, translateMicrosoftRegion: translateMicrosoftRegion,
-            translateDeepLKey: translateDeepLKey, translateNiutransKey: translateNiutransKey,
+            translateDeepLKey: translateDeepLKey, translateNiutransKey: translateNiutransKey, translateGoogleKey: translateGoogleKey,
             notificationChannels: notificationChannels, notificationRoutes: notificationRoutes
         )
     }
@@ -301,6 +302,7 @@ public final class ConfigStore: ObservableObject {
             "translateMicrosoftKey": translateMicrosoftKey,
             "translateDeepLKey": translateDeepLKey,
             "translateNiutransKey": translateNiutransKey,
+            "translateGoogleKey": translateGoogleKey,
             "lastfmUser": lastfmUser,
             "lastfmScrobbleUsername": lastfmScrobbleUsername,
             "listenbrainzUser": listenbrainzUser,
@@ -447,6 +449,7 @@ public final class ConfigStore: ObservableObject {
         translateMicrosoftRegion = raw["translate_microsoft_region"] as? String ?? ""
         translateDeepLKey = raw["translate_deepl_key"] as? String ?? ""
         translateNiutransKey = raw["translate_niutrans_key"] as? String ?? ""
+        translateGoogleKey = raw["translate_google_key"] as? String ?? ""
         // 还没有渠道列表的旧配置:换成渠道列表。快照按换好的算(没有要保存的改动),下一次保存时才写进文件;
         // 那之前引擎照样读旧字段,推的是同一个渠道。
         notificationChannels = NotificationChannel.list(fromConfig: raw) ?? NotificationChannel.migrated(fromLegacy: raw)
@@ -538,6 +541,7 @@ public final class ConfigStore: ObservableObject {
             "translate_microsoft_region": t(translateMicrosoftRegion),
             "translate_deepl_key": t(translateDeepLKey),
             "translate_niutrans_key": t(translateNiutransKey),
+            "translate_google_key": t(translateGoogleKey),
             // 删光了也写 []:没有这个键时引擎会退回去读旧的单渠道字段。
             "notification_channels": notificationChannels.map(\.jsonObject),
         ]
@@ -560,6 +564,7 @@ public final class ConfigStore: ObservableObject {
         case .microsoft: return translateMicrosoftKey
         case .deepl: return translateDeepLKey
         case .niutrans: return translateNiutransKey
+        case .google: return translateGoogleKey
         }
     }
 
@@ -568,6 +573,7 @@ public final class ConfigStore: ObservableObject {
         case .microsoft: translateMicrosoftKey = value
         case .deepl: translateDeepLKey = value
         case .niutrans: translateNiutransKey = value
+        case .google: translateGoogleKey = value
         }
     }
 

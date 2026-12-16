@@ -18,11 +18,13 @@ public enum CredentialVault {
         "listenbrainz_token", "state_relay_token",
         "lastfm_api_key", "lastfm_scrobble_api_key", "lastfm_scrobble_secret", "lastfm_scrobble_session_key",
         "bark_url", "notification_webhook_urls", "dingtalk_sign_secret", "feishu_sign_secret",
-        "translate_microsoft_key", "translate_deepl_key", "translate_niutrans_key",
+        "translate_microsoft_key", "translate_deepl_key", "translate_niutrans_key", "translate_google_key",
     ]
     /// 只许存进钥匙串的键:钥匙串写不进去时拒绝保存,不像别的凭据那样退回明文写进 config.json。见 10 章决策 94。
     /// 跟 `TranslationService.configKey` 逐项一致。
-    public static let keychainOnlyKeys: Set<String> = ["translate_microsoft_key", "translate_deepl_key", "translate_niutrans_key"]
+    public static let keychainOnlyKeys: Set<String> = [
+        "translate_microsoft_key", "translate_deepl_key", "translate_niutrans_key", "translate_google_key",
+    ]
     public static let service = LyrimuseIdentity.bundleIdentifier + ".credentials"
     public static let configSection = "config"
     public static let channelsSection = "channels"

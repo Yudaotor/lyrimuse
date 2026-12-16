@@ -326,6 +326,8 @@ func guardReadOnlyPOST(req *http.Request) bool {
 		return path == "/v2/translate"
 	case host == "api.niutrans.com":
 		return path == "/NiuTransServer/translationArray"
+	case host == "translation.googleapis.com":
+		return path == "/language/translate/v2"
 	}
 	return false
 }

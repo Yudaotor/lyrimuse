@@ -238,7 +238,7 @@ Bản dịch đi kèm lời bài hát hiển thị dưới mỗi dòng. NetEase 
 
 ### Tự dịch khi không có bản dịch
 
-Khi không nguồn nào có bản dịch, lời được dịch máy. Trên macOS 15 trở lên và đã tải ngôn ngữ về, Apple Translation dịch ngay trên máy Mac và lời không rời khỏi máy; nếu không, các dòng cần dịch được gửi tới Google Dịch, rồi đến MyMemory. Ngôn ngữ dịch được tải về ngay trong thẻ này. Trong “Nguồn dịch”, bạn bật hoặc tắt từng nguồn và kéo để sắp xếp thứ tự. Ở đó còn có Microsoft Translator, DeepL và Niutrans, cần khóa API của bạn, và Bergamot, dịch ngay trên máy Mac bằng mô hình dịch của Firefox. Khi chỉ bật Apple Translation và Bergamot, lời không bao giờ được gửi đến trình dịch trực tuyến.
+Khi không nguồn nào có bản dịch, lời được dịch máy. Trên macOS 15 trở lên và đã tải ngôn ngữ về, Apple Translation dịch ngay trên máy Mac và lời không rời khỏi máy; nếu không, các dòng cần dịch được gửi tới Google Dịch, rồi đến MyMemory. Ngôn ngữ dịch được tải về ngay trong thẻ này. Trong “Nguồn dịch”, bạn bật hoặc tắt từng nguồn và kéo để sắp xếp thứ tự. Ở đó còn có Microsoft Translator, DeepL và Niutrans, cần khóa API của bạn, và Bergamot, dịch ngay trên máy Mac bằng mô hình dịch của Firefox. Google Dịch cũng có thể dùng khóa API Google Cloud của riêng bạn. Khi chỉ bật Apple Translation và Bergamot, lời không bao giờ được gửi đến trình dịch trực tuyến.
 
 - Tắt theo mặc định
 - Cài đặt: Lời bài hát › Ngôn ngữ › Tự dịch khi không có bản dịch

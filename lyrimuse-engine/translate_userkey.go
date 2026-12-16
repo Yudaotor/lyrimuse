@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,6 +18,9 @@ import (
 // 用户自己填密钥的翻译服务(Microsoft Translator / DeepL / 小牛翻译),排在端上翻译之后、Google 之前(链路顺序见 translate.go
 // 头注)。默认关:设置里选了服务、也填了那一家的密钥才走。
 //
+// Google 那一级的密钥可选(Cloud Translation Basic v2):填了先走官方接口,没填、失败、冷却中都回到免费端点,接法在 machineTranslateLRCWithBase
+// 的 Google 分支。请求、归类、冷却、状态文件跟这三家共用这里的代码。见 10 章决策 97。
+//
 // 密钥在凭据保险箱里(credentialvault.go),只放进请求头或 JSON 正文,不进地址、日志和错误文本。小牛的错误响应会把密钥
 // 和原文原样带回来,所以响应正文一律不写进错误,只留错误码。见 10 章决策 94。
 
@@ -25,6 +29,8 @@ const (
 	userKeyServiceMicrosoft = "microsoft"
 	userKeyServiceDeepL     = "deepl"
 	userKeyServiceNiutrans  = "niutrans"
+	// userKeyServiceGoogle 跟来源 id translationEngineGoogle 必须同值。不在旧的服务下拉里,resolveTranslationService 不认它。
+	userKeyServiceGoogle = "google"
 )
 
 // resolveTranslationService 清洗设置里存的服务名,缺失或不认识 = off。跟 App 的 TranslationService 逐字一致。
@@ -36,16 +42,28 @@ func resolveTranslationService(v string) string {
 	return userKeyServiceOff
 }
 
-// userKeyEndpoints:各家的请求地址,空串 = 跳过那一家。单测在 TestMain 里整份置空,要测的用例自己指向假服务器。
-type userKeyEndpoints struct {
-	microsoft, deeplFree, deeplPro, niutrans string
+// resolveUserKeyService:「测试」和命令行认的服务名,比 resolveTranslationService 多认 Google。
+func resolveUserKeyService(v string) string {
+	if v := strings.ToLower(strings.TrimSpace(v)); v == userKeyServiceGoogle {
+		return v
+	}
+	return resolveTranslationService(v)
 }
 
-var userKeyTranslateEndpoints = userKeyEndpoints{
+// userKeyEndpoints:各家的请求地址,空串 = 跳过那一家。单测在 TestMain 里整份置空,要测的用例自己指向假服务器。
+type userKeyEndpoints struct {
+	microsoft, deeplFree, deeplPro, niutrans, google string
+}
+
+var userKeyTranslateEndpoints = userKeyTranslateEndpointsDefault
+
+// userKeyTranslateEndpointsDefault:各家的官方地址。
+var userKeyTranslateEndpointsDefault = userKeyEndpoints{
 	microsoft: "https://api.cognitive.microsofttranslator.com/translate",
 	deeplFree: "https://api-free.deepl.com/v2/translate",
 	deeplPro:  "https://api.deepl.com/v2/translate",
 	niutrans:  "https://api.niutrans.com/NiuTransServer/translationArray",
+	google:    "https://translation.googleapis.com/language/translate/v2",
 }
 
 // userKeyAccount:选了哪家、用什么密钥。region 只有 Azure 的区域型资源要填。
@@ -71,6 +89,8 @@ func (c *config) userKeyAccount(service string) (userKeyAccount, bool) {
 		a.key = c.TranslateDeepLKey
 	case userKeyServiceNiutrans:
 		a.key = c.TranslateNiutransKey
+	case userKeyServiceGoogle:
+		a.key = c.TranslateGoogleKey
 	}
 	return a, a.key != ""
 }
@@ -84,13 +104,16 @@ const (
 	userKeyRateCooldown   = 5 * time.Minute
 )
 
-// userKeyLimits:单次请求最多几行、几字节。Microsoft 是 1000 行 / 50000 字符,DeepL 50 行 / 128 KiB,小牛 50 句 / 5000 字符。
+// userKeyLimits:单次请求最多几行、几字节。Microsoft 是 1000 行 / 50000 字符,DeepL 50 行 / 128 KiB,小牛 50 句 / 5000 字符,
+// Google 128 条、建议每次不超过 5000 字符。
 func userKeyLimits(service string) (lines, bytes int) {
 	switch service {
 	case userKeyServiceMicrosoft:
 		return 200, 12000
 	case userKeyServiceDeepL:
 		return 50, 12000
+	case userKeyServiceGoogle:
+		return 128, 4800
 	}
 	return 50, 4800
 }
@@ -214,6 +237,8 @@ func (e userKeyEndpoints) forAccount(a userKeyAccount) string {
 		return e.deeplPro
 	case userKeyServiceNiutrans:
 		return e.niutrans
+	case userKeyServiceGoogle:
+		return e.google
 	}
 	return ""
 }
@@ -295,6 +320,8 @@ func userKeyTranslateChunk(ctx context.Context, hc *http.Client, endpoint string
 		got, ok = parseMicrosoftTranslation(body)
 	case userKeyServiceDeepL:
 		got, ok = parseDeepLTranslation(body)
+	case userKeyServiceGoogle:
+		got, ok = parseGoogleCloudTranslation(body)
 	default:
 		var code string
 		if got, code, ok = parseNiutransTranslation(body); code != "" {
@@ -307,7 +334,7 @@ func userKeyTranslateChunk(ctx context.Context, hc *http.Client, endpoint string
 	return got, nil
 }
 
-// newUserKeyRequest 拼一次请求。源语言一律交给对方识别:三家都是逐行识别,日英混排的歌不用先分组。
+// newUserKeyRequest 拼一次请求。源语言一律交给对方识别:几家都是逐行识别,日英混排的歌不用先分组。
 func newUserKeyRequest(ctx context.Context, endpoint string, a userKeyAccount, lines []string, lang string) (*http.Request, error) {
 	var payload any
 	header := http.Header{"Content-Type": {"application/json; charset=UTF-8"}}
@@ -330,6 +357,10 @@ func newUserKeyRequest(ctx context.Context, endpoint string, a userKeyAccount, l
 			"text": lines, "target_lang": lang, "split_sentences": "0", "context": strings.Join(lines, "\n"),
 		}
 		header.Set("Authorization", "DeepL-Auth-Key "+a.key)
+	case userKeyServiceGoogle:
+		// 密钥放请求头,别用 key= 查询参数:那样密钥进了地址。format 默认是 html,不写会把 & < 这类字符转成实体。
+		payload = map[string]any{"q": lines, "target": lang, "format": "text"}
+		header.Set("X-Goog-Api-Key", a.key)
 	default:
 		payload = map[string]any{"from": "auto", "to": lang, "apikey": a.key, "src_text": lines}
 	}
@@ -365,8 +396,11 @@ func userKeyLangCode(service, target string) string {
 	return target
 }
 
-// userKeyStatusFailure 按 HTTP 状态和错误码归类,返回的 code 只含数字,不带响应里的文字。
+// userKeyStatusFailure 按 HTTP 状态和错误码归类,返回的 code 只含数字和认得的错误原因,不带响应里的文字。
 func userKeyStatusFailure(service string, status int, body []byte) (kind, code string) {
+	if service == userKeyServiceGoogle {
+		return googleCloudFailure(status, body)
+	}
 	code = strconv.Itoa(status)
 	if service == userKeyServiceMicrosoft {
 		var parsed struct {
@@ -411,6 +445,82 @@ func niutransFailureKind(code string) string {
 		return userKeyFailLanguage
 	}
 	return userKeyFailService
+}
+
+// googleCloudReasons:Cloud Translation 错误正文里认得的原因(error.details[].reason 和 error.errors[].reason)。密钥无效回 400,
+// 没开这个 API、密钥限定了别的用途、没开结算回 403,这几种都算密钥不能用;额度用完回 403,超了每分钟的配额回 403 或 429。
+var googleCloudReasons = map[string]string{
+	"API_KEY_INVALID": userKeyFailAuth, "keyInvalid": userKeyFailAuth, "API_KEY_SERVICE_BLOCKED": userKeyFailAuth,
+	"API_KEY_HTTP_REFERRER_BLOCKED": userKeyFailAuth, "API_KEY_IP_ADDRESS_BLOCKED": userKeyFailAuth,
+	"API_KEY_ANDROID_APP_BLOCKED": userKeyFailAuth, "API_KEY_IOS_APP_BLOCKED": userKeyFailAuth,
+	"SERVICE_DISABLED": userKeyFailAuth, "accessNotConfigured": userKeyFailAuth, "BILLING_DISABLED": userKeyFailAuth,
+	"CONSUMER_INVALID":   userKeyFailAuth,
+	"dailyLimitExceeded": userKeyFailQuota, "quotaExceeded": userKeyFailQuota,
+	"userRateLimitExceeded": userKeyFailRate, "rateLimitExceeded": userKeyFailRate, "RATE_LIMIT_EXCEEDED": userKeyFailRate,
+}
+
+// googleCloudFailure 归类 Cloud Translation 的错误。原因按密钥、额度、限速的先后取第一个认得的;都不认得时按状态:400 里
+// 只有目标语言是可变的,errors[].reason 是 invalid 就是它不认这个语言。
+func googleCloudFailure(status int, body []byte) (kind, code string) {
+	var parsed struct {
+		Error struct {
+			Message string `json:"message"`
+			Errors  []struct {
+				Reason string `json:"reason"`
+			} `json:"errors"`
+			Details []struct {
+				Reason string `json:"reason"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	_ = json.Unmarshal(body, &parsed)
+	var reasons []string
+	for _, d := range parsed.Error.Details {
+		reasons = append(reasons, d.Reason)
+	}
+	for _, e := range parsed.Error.Errors {
+		reasons = append(reasons, e.Reason)
+	}
+	code = strconv.Itoa(status)
+	for _, want := range []string{userKeyFailAuth, userKeyFailQuota, userKeyFailRate} {
+		for _, r := range reasons {
+			if googleCloudReasons[r] == want {
+				return want, code + " " + r
+			}
+		}
+	}
+	switch {
+	case strings.Contains(parsed.Error.Message, "API key not valid"):
+		return userKeyFailAuth, code
+	case strings.Contains(parsed.Error.Message, "Daily Limit Exceeded"):
+		return userKeyFailQuota, code
+	case status == http.StatusBadRequest && slices.Contains(reasons, "invalid"):
+		return userKeyFailLanguage, code
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return userKeyFailAuth, code
+	case status == http.StatusTooManyRequests:
+		return userKeyFailRate, code
+	}
+	return userKeyFailService, code
+}
+
+// parseGoogleCloudTranslation:{"data": {"translations": [{"translatedText": …}, …]}},跟 q 同序。
+func parseGoogleCloudTranslation(body []byte) ([]string, bool) {
+	var parsed struct {
+		Data struct {
+			Translations []struct {
+				Text string `json:"translatedText"`
+			} `json:"translations"`
+		} `json:"data"`
+	}
+	if json.Unmarshal(body, &parsed) != nil || len(parsed.Data.Translations) == 0 {
+		return nil, false
+	}
+	out := make([]string, len(parsed.Data.Translations))
+	for i, t := range parsed.Data.Translations {
+		out[i] = t.Text
+	}
+	return out, true
 }
 
 func parseMicrosoftTranslation(body []byte) ([]string, bool) {

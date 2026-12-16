@@ -690,6 +690,8 @@ func TestGuardReadOnlyPOSTCoversLyricSourceQueries(t *testing.T) {
 		{"https://api-free.deepl.com/v2/translate", true},
 		{"https://api.deepl.com/v2/translate", true},
 		{"https://api.niutrans.com/NiuTransServer/translationArray", true},
+		{"https://translation.googleapis.com/language/translate/v2", true},
+		{"https://translation.googleapis.com/v3/projects/p:translateText", false},
 		{"https://api.deepl.com/v2/document", false},
 		{"https://p1.petitlyrics.com/api/other.php", false},
 		{"https://music.163.com/weapi/feedback/weblog", false},

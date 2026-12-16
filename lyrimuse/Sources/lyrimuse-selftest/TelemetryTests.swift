@@ -2330,7 +2330,7 @@ func runTelemetryTests() {
         let special: [String: [String]] = [
             "menuBarIconShowsArtwork": ["false", "true"],
             "lyricsSweepGapSecs": ["1", "2", "3", "5", "10"],
-            "lyricsTranslationService": ["off"] + TranslationService.allCases.map(\.rawValue),
+            "lyricsTranslationService": ["off"] + TranslationService.keyRequiredCases.map(\.rawValue),
             "weeklyDigestSource": digestSources, "dailyDigestSource": digestSources,
             "monthlyDigestSource": digestSources, "yearlyDigestSource": digestSources,
             "notchExpandedLyricListLines": NotchExpandedMetrics.lyricListLineCounts.map(String.init),

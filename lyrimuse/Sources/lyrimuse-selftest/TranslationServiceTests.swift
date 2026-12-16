@@ -1,7 +1,7 @@
 import Foundation
 import LyrimuseCore
 
-// 翻译来源里要填密钥的几家:两侧名单对账、状态文件、「测试」子进程的往返(假引擎脚本)、密钥只进钥匙串。
+// 翻译来源里能填密钥的几家:两侧名单对账、状态文件、「测试」子进程的往返(假引擎脚本)、密钥只进钥匙串。
 func runTranslationServiceTests() {
     let repo = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -18,8 +18,12 @@ func runTranslationServiceTests() {
         expectEqual(engineKinds.count, TranslationServiceFailure.allCases.count, "翻译服务对账: 引擎没有 App 不认识的失败种类")
         expectEqual(CredentialVault.configKeys.filter { !vault.contains("\"\($0)\"") }, [], "翻译服务对账: 保险箱的键引擎全认得")
         expectEqual(CredentialVault.keychainOnlyKeys, Set(TranslationService.allCases.map(\.configKey)),
-                    "翻译服务: 三把密钥只许进钥匙串")
-        expectEqual(CredentialVault.keychainOnlyKeys.isSubset(of: CredentialVault.configKeys), true, "翻译服务: 三把密钥都在保险箱名单里")
+                    "翻译服务: 各家密钥只许进钥匙串")
+        expectEqual(CredentialVault.keychainOnlyKeys.isSubset(of: CredentialVault.configKeys), true, "翻译服务: 各家密钥都在保险箱名单里")
+        expectEqual(TranslationService.keyRequiredCases, [.microsoft, .deepl, .niutrans], "翻译服务: 只有 Google 的密钥可选")
+        expectEqual(engine.contains("case userKeyServiceGoogle:")
+                    && text("lyrimuse-engine/config.go").contains("json:\"translate_google_key,omitempty\""), true,
+                    "翻译服务对账: Google 密钥的键名跟引擎配置一致")
         expectEqual(text("lyrimuse-engine/main.go").contains("clientName+\"-translate-status.json\"")
                     && TranslationServiceStatus.fileName == "lyrimuse-translate-status.json"
                     && text("lyrimuse-engine/translate_userkey_status.go").contains("const userKeyStatusSchema = \(TranslationServiceStatus.currentSchema)\n"), true,
@@ -120,8 +124,8 @@ func runTranslationServiceTests() {
                     && sourceHas(save, "try document.save(fields: CredentialVault.strippingKeychainOnly(full),"), true,
                     "只进钥匙串(契约): 钥匙串写不进去时拒绝,退回明文的那一次也不带这三把")
         let redaction = sourceBody("public var secretsForRedaction: [String: String]", in: store)
-        expectEqual(["translateMicrosoftKey", "translateDeepLKey", "translateNiutransKey"].filter { !redaction.contains("\"\($0)\": \($0)") }, [],
-                    "只进钥匙串(契约): 诊断包脱敏认得三把密钥")
+        expectEqual(["translateMicrosoftKey", "translateDeepLKey", "translateNiutransKey", "translateGoogleKey"].filter { !redaction.contains("\"\($0)\": \($0)") }, [],
+                    "只进钥匙串(契约): 诊断包脱敏认得各家密钥")
         expectEqual(sourceHas(sourceBody("static func buildExportData() -> Data?", in: text(app + "ConfigPortability.swift")),
                               "bundle[\"config\"] = CredentialVault.strippingKeychainOnly("), true, "只进钥匙串(契约): 配置包不带这三把")
         expectEqual(text(app + "FeatureSettingsStore+Telemetry.swift").contains("ranslateDeepLKey"), false, "只进钥匙串(契约): 遥测不碰密钥")

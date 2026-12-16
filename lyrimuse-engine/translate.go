@@ -35,13 +35,14 @@ import (
 //     要它配的译文(ytmusictranslation.go),只发歌词的 browseId、不发正文;
 //  1. 端上翻译(onDeviceTranslate,macOS 15+ 且语言包已装):不联网、歌词不出这台机器;
 //  2. 用户自己填密钥的翻译服务(userKeyTranslateLines,默认关):官方接口,失败只冷却自己、交给下一级;
-//  3. Google(googleTranslateLines):无 key、无日配额,未公开端点,挂了自动冷却;
+//  3. Google(googleTranslateLines):无 key、无日配额,未公开端点,挂了自动冷却;用户填了 Cloud Translation 密钥时先走官方接口,
+//     不成再回到这个端点;
 //  4. Bergamot(translateWithBergamot):本机模型,默认关,要用户先下载这个语言方向的模型;
 //  5. MyMemory(translateChunk):公开 API,但有日配额。
 //
 // 开着「只用本机翻译」时 2、3、5 三级不走,正文不发给任何翻译服务。
 //
-// 取舍与端点实测见 10 章决策 20(端上、Google、MyMemory)、10 章决策 30(第 0 级)、10 章决策 94(自填密钥)、10 章决策 95(Bergamot)。
+// 取舍与端点实测见 10 章决策 20(端上、Google、MyMemory)、10 章决策 30(第 0 级)、10 章决策 94(自填密钥)、10 章决策 95(Bergamot)、10 章决策 97(Google 密钥)。
 //
 // MyMemory 实测日译中/英译中的质量对"看个大意"这个用途够用:
 //
@@ -886,6 +887,40 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		case translationEngineGoogle:
 			onlineReached = true
 			texts := pickTranslationTexts(uniqueTexts, pending)
+			// 填了 Cloud Translation 密钥先走官方接口,翻成了就不碰免费端点;没填、冷却中、这次失败都回到免费端点接着翻
+			// 还没翻出来的行。见 10 章决策 97。
+			keyed, keyErr := userKeyTranslateLines(ctx, hc, userKeyServiceGoogle, texts, target)
+			if len(keyed) == len(texts) {
+				dropUntranslated(texts, keyed, target)
+				fillTranslations(out, pending, keyed)
+			}
+			var failure *userKeyError
+			switch {
+			case keyErr == nil:
+				serviceDown = ""
+				used.add("google-api", done()-before)
+				if res, ok := acceptable(); ok {
+					return res, nil
+				}
+			case errors.Is(keyErr, errUserKeySkipped):
+			case errors.Is(keyErr, errUserKeyCooling):
+				userKeyDown = true
+			default:
+				used.add("google-api", done()-before)
+				if !errors.As(keyErr, &failure) || failure.kind != userKeyFailLanguage {
+					userKeyDown = true
+				}
+				infoFailf("translate: google api key failed, falling back to the free endpoint: %v", keyErr)
+			}
+			if keyErr == nil {
+				break
+			}
+			pending = stillUntranslated(uniqueTexts, out, pending)
+			if len(pending) == 0 {
+				break
+			}
+			before = done()
+			texts = pickTranslationTexts(uniqueTexts, pending)
 			got, err := googleTranslateLines(ctx, hc, texts, target)
 			switch {
 			case err == nil:

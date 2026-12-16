@@ -93,7 +93,12 @@ func runTranslationEngineTests() {
         expectEqual(sourceHas(store, "translationEngines = f.lyricsTranslationEngines.map(TranslationEngineList.completed)\n?? TranslationEngineList.migrated("), true,
                     "迁移(契约): 有列表就不看旧键")
         let rows = text("lyrimuse/Sources/lyrimuse/Settings/TranslationEngineRows.swift")
-        expectEqual(sourceHas(rows, "if on, let service = engine.keyService, config.translationKey(service).isEmpty {"), true,
-                    "密钥(契约): 没填密钥时开不了,改成展开密钥那几行")
+        expectEqual(sourceHas(rows, "if on, engine.needsKey, let service = engine.keyService, config.translationKey(service).isEmpty {"), true,
+                    "密钥(契约): 必须填密钥的没填时开不了,改成展开密钥那几行")
+        expectEqual([TranslationEngine.google.keyService, TranslationEngine.apple.keyService], [.google, nil], "密钥: Google 行有钥匙")
+        expectEqual(TranslationEngine.allCases.filter(\.needsKey), [.microsoft, .deepl, .niutrans], "密钥: Google 不填密钥也能开")
+        let telemetry = text("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")
+        expectEqual(sourceHas(telemetry, "translationEngines.first { $0.on && $0.engine?.needsKey == true }?.id ?? \"off\""), true,
+                    "遥测(契约): 翻译服务只报必须填密钥的几家,Google 默认开着不报成 google")
     }
 }

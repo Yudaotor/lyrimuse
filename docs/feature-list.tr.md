@@ -238,7 +238,7 @@ Bulunan her şarkı sözü Mac’inizde önbelleğe alınır ve bağlantı olmad
 
 ### Çeviri yoksa makine çevirisi
 
-Hiçbir kaynakta çeviri yoksa şarkı sözleri makineyle çevrilir. macOS 15 veya sonraki sürümlerde dil indirilmişse çeviriyi Apple Translation Mac’inizde yapar ve şarkı sözleri Mac’inizden çıkmaz; aksi takdirde çevrilecek satırlar önce Google Çeviri’ye, ardından MyMemory’ye gönderilir. Çeviri dilleri aynı karttan indirilir. “Çeviri Kaynakları” altında her kaynağı açıp kapatabilir ve sürükleyerek sıralayabilirsiniz. Listede kendi API anahtarınızı gerektiren Microsoft Translator, DeepL ve Niutrans ile Firefox’un çeviri modelleriyle Mac’inizde çeviri yapan Bergamot da vardır. Yalnızca Apple Translation ve Bergamot açıkken şarkı sözleri hiçbir zaman çevrimiçi bir çevirmene gönderilmez.
+Hiçbir kaynakta çeviri yoksa şarkı sözleri makineyle çevrilir. macOS 15 veya sonraki sürümlerde dil indirilmişse çeviriyi Apple Translation Mac’inizde yapar ve şarkı sözleri Mac’inizden çıkmaz; aksi takdirde çevrilecek satırlar önce Google Çeviri’ye, ardından MyMemory’ye gönderilir. Çeviri dilleri aynı karttan indirilir. “Çeviri Kaynakları” altında her kaynağı açıp kapatabilir ve sürükleyerek sıralayabilirsiniz. Listede kendi API anahtarınızı gerektiren Microsoft Translator, DeepL ve Niutrans ile Firefox’un çeviri modelleriyle Mac’inizde çeviri yapan Bergamot da vardır. Google Çeviri kendi Google Cloud API anahtarınızı da kullanabilir. Yalnızca Apple Translation ve Bergamot açıkken şarkı sözleri hiçbir zaman çevrimiçi bir çevirmene gönderilmez.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözleri › Dil › Çeviri Yoksa Otomatik Çevir

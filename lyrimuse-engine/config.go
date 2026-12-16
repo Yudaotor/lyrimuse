@@ -46,6 +46,7 @@ type config struct {
 	TranslateMicrosoftRegion string `json:"translate_microsoft_region,omitempty"`
 	TranslateDeepLKey        string `json:"translate_deepl_key,omitempty"`
 	TranslateNiutransKey     string `json:"translate_niutrans_key,omitempty"`
+	TranslateGoogleKey       string `json:"translate_google_key,omitempty"`
 	// 推送提醒的渠道列表和按事件选渠道,见 notifychannel.go。
 	NotificationChannels []notifyChannel     `json:"notification_channels,omitempty"`
 	NotificationRoutes   map[string][]string `json:"notification_routes,omitempty"`
@@ -146,7 +147,7 @@ func (c *config) trimCredentials() {
 		&c.Token, &c.User, &c.APIRoot, &c.StateRelayURL, &c.StateRelayToken,
 		&c.LastfmUser, &c.LastfmAPIKey, &c.LastfmScrobbleAPIKey, &c.LastfmScrobbleSecret, &c.LastfmScrobbleSessionKey,
 		&c.NotificationWebhookURL, &c.DingtalkSignSecret, &c.FeishuSignSecret, &c.TelegramChatID,
-		&c.TranslateMicrosoftKey, &c.TranslateMicrosoftRegion, &c.TranslateDeepLKey, &c.TranslateNiutransKey,
+		&c.TranslateMicrosoftKey, &c.TranslateMicrosoftRegion, &c.TranslateDeepLKey, &c.TranslateNiutransKey, &c.TranslateGoogleKey,
 	} {
 		*f = strings.TrimSpace(*f)
 	}

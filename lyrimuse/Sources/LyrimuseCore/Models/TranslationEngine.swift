@@ -10,8 +10,11 @@ public enum TranslationEngine: String, CaseIterable, Identifiable, Sendable {
     /// 在本机翻译,歌词不发出去。
     public var isLocal: Bool { self == .apple || self == .bergamot }
 
-    /// 要用户自己填密钥的那几家。
+    /// 能填密钥的那几家;`keyRequired` 为假的(Google)不填也能用。
     public var keyService: TranslationService? { TranslationService(rawValue: rawValue) }
+
+    /// 没填密钥时开不了。
+    public var needsKey: Bool { keyService?.keyRequired ?? false }
 }
 
 /// features.json `lyrics_translation_engines` 里的一行。id 用字符串:更新的版本加的来源这一版不认识,原样带着写回。

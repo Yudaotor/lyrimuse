@@ -1,11 +1,17 @@
 import Foundation
 import LyrimuseCoreBase
 
-/// 翻译来源里要用户自己填密钥的那几家(`TranslationEngine.keyService`)。rawValue 跟引擎 translate_userkey.go 的
+/// 翻译来源里能填密钥的那几家(`TranslationEngine.keyService`)。rawValue 跟引擎 translate_userkey.go 的
 /// userKeyService* 逐字相同。密钥在钥匙串里(`CredentialVault`)。见 10 章决策 94。
 public enum TranslationService: String, CaseIterable, Identifiable, Sendable {
-    case microsoft, deepl, niutrans
+    case microsoft, deepl, niutrans, google
     public var id: Self { self }
+
+    /// 不填密钥就用不了。Google 的密钥可选:没填时那一级走免费接口,开关照样能开。见 10 章决策 97。
+    public var keyRequired: Bool { self != .google }
+
+    /// 必须填密钥的那几家。
+    public static var keyRequiredCases: [TranslationService] { allCases.filter(\.keyRequired) }
 
     /// 密钥在 config.json / 保险箱里的键。
     public var configKey: String {
@@ -13,6 +19,7 @@ public enum TranslationService: String, CaseIterable, Identifiable, Sendable {
         case .microsoft: return "translate_microsoft_key"
         case .deepl: return "translate_deepl_key"
         case .niutrans: return "translate_niutrans_key"
+        case .google: return "translate_google_key"
         }
     }
 
@@ -22,6 +29,7 @@ public enum TranslationService: String, CaseIterable, Identifiable, Sendable {
         case .microsoft: return URL(string: "https://learn.microsoft.com/azure/ai-services/translator/how-to/create-translator-resource")
         case .deepl: return URL(string: "https://www.deepl.com/your-account/keys")
         case .niutrans: return URL(string: "https://niutrans.com/cloud/account_info/info")
+        case .google: return URL(string: "https://console.cloud.google.com/apis/credentials")
         }
     }
 

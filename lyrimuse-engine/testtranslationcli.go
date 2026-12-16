@@ -66,9 +66,10 @@ func translationTestWord(target string) string {
 }
 
 func testTranslationService(ctx context.Context, hc *http.Client, req translationTestRequest) translationTestReply {
-	cfg := &config{TranslateMicrosoftRegion: req.Region, TranslateMicrosoftKey: req.Key, TranslateDeepLKey: req.Key, TranslateNiutransKey: req.Key}
+	cfg := &config{TranslateMicrosoftRegion: req.Region, TranslateMicrosoftKey: req.Key, TranslateDeepLKey: req.Key, TranslateNiutransKey: req.Key,
+		TranslateGoogleKey: req.Key}
 	cfg.trimCredentials()
-	account, ok := cfg.userKeyAccount(resolveTranslationService(req.Service))
+	account, ok := cfg.userKeyAccount(resolveUserKeyService(req.Service))
 	if !ok {
 		return translationTestReply{Kind: userKeyFailAuth}
 	}
@@ -78,7 +79,7 @@ func testTranslationService(ctx context.Context, hc *http.Client, req translatio
 		if err != nil || !guardIsLoopback(guardHost(u)) {
 			return translationTestReply{Kind: userKeyFailService, Code: "endpoint must be loopback"}
 		}
-		endpoints = userKeyEndpoints{microsoft: req.Endpoint, deeplFree: req.Endpoint, deeplPro: req.Endpoint, niutrans: req.Endpoint}
+		endpoints = userKeyEndpoints{microsoft: req.Endpoint, deeplFree: req.Endpoint, deeplPro: req.Endpoint, niutrans: req.Endpoint, google: req.Endpoint}
 	}
 	target := myMemoryLangCode(req.Target)
 	lines := req.Lines

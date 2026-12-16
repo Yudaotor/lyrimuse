@@ -2151,6 +2151,7 @@
 "未在这台 Mac 上找到默认列出的浏览器（Safari、Chrome、Edge）。其他浏览器可通过下方的「从应用程序中选择…」添加" = "Không tìm thấy trình duyệt nào được liệt kê mặc định (Safari, Chrome, Edge) trên máy Mac này. Có thể thêm trình duyệt khác qua “Chọn từ Ứng dụng…” bên dưới";
 "未填写时不使用代理" = "Không dùng proxy khi chưa nhập máy chủ";
 "未填写时不使用此服务" = "Chưa nhập thì dịch vụ này không được dùng";
+"未填写时使用免费接口" = "Chưa nhập thì dùng dịch vụ miễn phí";
 "未填写服务地址（可选）" = "Chưa điền địa chỉ máy chủ (tùy chọn)";
 "未填写访问令牌（可选）" = "Chưa điền token truy cập (tùy chọn)";
 "未完成" = "Chưa xong";

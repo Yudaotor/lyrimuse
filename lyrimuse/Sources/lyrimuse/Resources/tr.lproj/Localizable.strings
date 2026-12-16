@@ -2151,6 +2151,7 @@
 "未在这台 Mac 上找到默认列出的浏览器（Safari、Chrome、Edge）。其他浏览器可通过下方的「从应用程序中选择…」添加" = "Saptanmış olarak listelenen tarayıcıların (Safari, Chrome, Edge) hiçbiri bu Mac’te bulunamadı. Başka bir tarayıcı için aşağıdaki “Uygulamalar’dan Seç…” seçeneğini kullanın";
 "未填写时不使用代理" = "Sunucu girilmedikçe vekil sunucu kullanılmaz";
 "未填写时不使用此服务" = "Anahtar girilene kadar kullanılmaz";
+"未填写时使用免费接口" = "Anahtar girilene kadar ücretsiz hizmet kullanılır";
 "未填写服务地址（可选）" = "Sunucu URL’si girilmedi (isteğe bağlı)";
 "未填写访问令牌（可选）" = "Erişim jetonu girilmedi (isteğe bağlı)";
 "未完成" = "Tamamlanmadı";

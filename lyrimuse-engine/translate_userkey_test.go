@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -25,11 +26,14 @@ func useFakeUserKey(t *testing.T, service string, handler http.HandlerFunc) {
 	srv := httptest.NewServer(handler)
 	prevEndpoints, prevAccount, prevFeatures := userKeyTranslateEndpoints, userKeyTranslateAccount, features()
 	u := srv.URL
-	userKeyTranslateEndpoints = userKeyEndpoints{microsoft: u + "/ms", deeplFree: u + "/free", deeplPro: u + "/pro", niutrans: u + "/niu"}
+	userKeyTranslateEndpoints = userKeyEndpoints{microsoft: u + "/ms", deeplFree: u + "/free", deeplPro: u + "/pro", niutrans: u + "/niu", google: u + "/google"}
 	setUserKeyAccount(service, userKeyTestKey)
 	testUserKeyService = service
 	for _, s := range userKeyServices {
 		setTranslationEngine(s, s == service)
+	}
+	if service == userKeyServiceGoogle {
+		setTranslationEngine(service, true)
 	}
 	resetUserKeyCooldowns()
 	t.Cleanup(func() {
@@ -62,6 +66,8 @@ func userKeyFake(t *testing.T, service string, translate func(string) string, se
 				out = append(out, map[string]any{"translations": []any{map[string]string{"text": translate(l), "to": "zh-Hans"}}})
 			case userKeyServiceDeepL:
 				out = append(out, map[string]string{"detected_source_language": "JA", "text": translate(l)})
+			case userKeyServiceGoogle:
+				out = append(out, map[string]string{"translatedText": translate(l), "detectedSourceLanguage": "ja"})
 			default:
 				out = append(out, map[string]string{"tgt_text": translate(l), "from": "ja", "to": "zh"})
 			}
@@ -72,6 +78,8 @@ func userKeyFake(t *testing.T, service string, translate func(string) string, se
 			reply = map[string]any{"translations": out}
 		case userKeyServiceNiutrans:
 			reply = map[string]any{"result_code": "200", "tgt_list": out}
+		case userKeyServiceGoogle:
+			reply = map[string]any{"data": map[string]any{"translations": out}}
 		}
 		_ = json.NewEncoder(w).Encode(reply)
 	}
@@ -93,14 +101,18 @@ func userKeyRequestLines(t *testing.T, service string, body []byte) []string {
 	var req struct {
 		Text    []string `json:"text"`
 		SrcText []string `json:"src_text"`
+		Q       []string `json:"q"`
 	}
 	if err := json.Unmarshal(body, &req); err != nil {
 		t.Errorf("请求正文解不出来: %v", err)
 	}
-	return append(req.Text, req.SrcText...)
+	return append(append(req.Text, req.SrcText...), req.Q...)
 }
 
+// userKeyServices:列表里单独一行的三家。Google 的密钥挂在 Google 那一级上,共用请求代码的用例用 userKeyRequestServices。
 var userKeyServices = []string{userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans}
+
+var userKeyRequestServices = append(slices.Clone(userKeyServices), userKeyServiceGoogle)
 
 func TestUserKeyRequestShape(t *testing.T) {
 	a := func(service, key, region string) userKeyAccount { return userKeyAccount{service, key, region} }
@@ -121,9 +133,16 @@ func TestUserKeyRequestShape(t *testing.T) {
 			map[string]string{"Authorization": "DeepL-Auth-Key k2"}, `{"context":"あ\nい","split_sentences":"0","target_lang":"ZH-HANS","text":["あ","い"]}`},
 		{"小牛", a("niutrans", "k3", ""), "https://api.niutrans.com/NiuTransServer/translationArray",
 			nil, `{"apikey":"k3","from":"auto","src_text":["あ","い"],"to":"zh"}`},
+		// Cloud Translation Basic v2:POST /language/translate/v2,密钥走 X-Goog-Api-Key 请求头,不进地址。
+		{"Google", a("google", "k4", ""), "https://translation.googleapis.com/language/translate/v2",
+			map[string]string{"X-Goog-Api-Key": "k4", "Content-Type": "application/json; charset=UTF-8"}, `{"format":"text","q":["あ","い"],"target":"zh-CN"}`},
 	} {
 		real := userKeyEndpoints{"https://api.cognitive.microsofttranslator.com/translate", "https://api-free.deepl.com/v2/translate",
-			"https://api.deepl.com/v2/translate", "https://api.niutrans.com/NiuTransServer/translationArray"}
+			"https://api.deepl.com/v2/translate", "https://api.niutrans.com/NiuTransServer/translationArray",
+			"https://translation.googleapis.com/language/translate/v2"}
+		if real != userKeyTranslateEndpointsDefault {
+			t.Fatalf("官方地址变了: %+v", userKeyTranslateEndpointsDefault)
+		}
 		req, err := newUserKeyRequest(context.Background(), real.forAccount(tc.account), tc.account, []string{"あ", "い"}, userKeyLangCode(tc.account.service, "zh-CN"))
 		if err != nil {
 			t.Fatal(err)
@@ -153,6 +172,10 @@ func TestUserKeyLangCodes(t *testing.T) {
 		if got[0] != tc.ms || got[1] != tc.deepl || got[2] != tc.niu {
 			t.Errorf("%s → %v", tc.target, got)
 		}
+		// Google 认的就是 myMemoryLangCode 这套写法(zh-CN / zh-TW / 两位代码),原样给。
+		if g := userKeyLangCode("google", tc.target); g != tc.target {
+			t.Errorf("google %s → %s", tc.target, g)
+		}
 	}
 }
 
@@ -162,7 +185,7 @@ func TestUserKeyTranslateChunksAndAligns(t *testing.T) {
 	for i := range lines {
 		lines[i] = fmt.Sprintf("line %d", i)
 	}
-	for _, service := range userKeyServices {
+	for _, service := range userKeyRequestServices {
 		var seen [][]string
 		useFakeUserKey(t, service, userKeyFake(t, service, func(s string) string { return "译\n" + s }, &seen))
 		got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, lines, "zh-CN")
@@ -225,6 +248,17 @@ func TestUserKeyFailuresClassifyAndCoolDown(t *testing.T) {
 		{"niutrans", "太频繁", 200, "", `{"error_code":"10001","apikey":"` + userKeyTestKey + `"}`, userKeyFailRate, userKeyRateCooldown},
 		{"niutrans", "语言不支持", 200, "", `{"error_code":"13007"}`, userKeyFailLanguage, userKeyRejectCooldown},
 		{"niutrans", "错误码里塞了别的", 200, "", `{"error_code":"` + userKeyTestKey + `"}`, userKeyFailService, userKeyCooldown},
+		{"google", "密钥无效", 400, "", googleCloudError(400, "API key not valid. Please pass a valid API key.", "INVALID_ARGUMENT", "badRequest", "API_KEY_INVALID"), userKeyFailAuth, userKeyRejectCooldown},
+		{"google", "没开这个 API", 403, "", googleCloudError(403, "Cloud Translation API has not been used", "PERMISSION_DENIED", "accessNotConfigured", "SERVICE_DISABLED"), userKeyFailAuth, userKeyRejectCooldown},
+		{"google", "密钥限定了别的 API", 403, "", googleCloudError(403, "x", "PERMISSION_DENIED", "forbidden", "API_KEY_SERVICE_BLOCKED"), userKeyFailAuth, userKeyRejectCooldown},
+		{"google", "没开结算", 403, "", googleCloudError(403, "x", "PERMISSION_DENIED", "", "BILLING_DISABLED"), userKeyFailAuth, userKeyRejectCooldown},
+		{"google", "当天额度用完", 403, "", googleCloudError(403, "Daily Limit Exceeded", "", "dailyLimitExceeded", ""), userKeyFailQuota, userKeyRejectCooldown},
+		{"google", "每分钟配额", 403, "", googleCloudError(403, "User Rate Limit Exceeded", "", "userRateLimitExceeded", ""), userKeyFailRate, userKeyRateCooldown},
+		{"google", "429", 429, "", googleCloudError(429, "x", "RESOURCE_EXHAUSTED", "", "RATE_LIMIT_EXCEEDED"), userKeyFailRate, userKeyRateCooldown},
+		{"google", "目标语言不认", 400, "", googleCloudError(400, "Invalid Value", "", "invalid", ""), userKeyFailLanguage, userKeyRejectCooldown},
+		{"google", "只有消息文字", 400, "", `{"error":{"code":400,"message":"API key not valid. ` + userKeyTestKey + `"}}`, userKeyFailAuth, userKeyRejectCooldown},
+		{"google", "5xx", 503, "", "", userKeyFailService, userKeyCooldown},
+		{"google", "返回形状不对", 200, "", `{"data":{}}`, userKeyFailService, userKeyCooldown},
 	} {
 		var calls atomic.Int32
 		useFakeUserKey(t, tc.service, func(w http.ResponseWriter, r *http.Request) {
@@ -256,6 +290,49 @@ func TestUserKeyFailuresClassifyAndCoolDown(t *testing.T) {
 	}
 	if strings.Contains(logs.String(), userKeyTestKey) {
 		t.Errorf("错误文本里带着密钥:\n%s", logs.String())
+	}
+}
+
+// googleCloudError 拼一份 Google API 的错误正文(error.errors[] 是旧格式的原因,error.details[] 是 ErrorInfo)。
+func googleCloudError(code int, message, status, reason, info string) string {
+	e := map[string]any{"code": code, "message": message}
+	if status != "" {
+		e["status"] = status
+	}
+	if reason != "" {
+		e["errors"] = []any{map[string]string{"message": message, "domain": "global", "reason": reason}}
+	}
+	if info != "" {
+		e["details"] = []any{map[string]any{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": info, "domain": "googleapis.com"}}
+	}
+	b, _ := json.Marshal(map[string]any{"error": e})
+	return string(b)
+}
+
+// 错误码只带认得的原因,不照抄响应。
+func TestGoogleCloudFailureCode(t *testing.T) {
+	if userKeyServiceGoogle != translationEngineGoogle {
+		t.Fatal("Google 的服务名和来源 id 必须同值")
+	}
+	kind, code := googleCloudFailure(400, []byte(googleCloudError(400, "x", "", "badRequest", "API_KEY_INVALID")))
+	if kind != userKeyFailAuth || code != "400 API_KEY_INVALID" {
+		t.Errorf("kind=%s code=%q", kind, code)
+	}
+	if _, code := googleCloudFailure(403, []byte(googleCloudError(403, "x", "", userKeyTestKey, userKeyTestKey))); code != "403" {
+		t.Errorf("不认得的原因不该进 code: %q", code)
+	}
+	// 同一份错误里带了几类原因时,密钥问题优先。
+	if kind, code := googleCloudFailure(400, []byte(googleCloudError(400, "x", "", "rateLimitExceeded", "API_KEY_INVALID"))); kind != userKeyFailAuth || code != "400 API_KEY_INVALID" {
+		t.Errorf("几类原因并存: kind=%s code=%q", kind, code)
+	}
+	// 原因一个都不认得时按状态码兜底。
+	for _, tc := range []struct {
+		status int
+		want   string
+	}{{401, userKeyFailAuth}, {403, userKeyFailAuth}, {429, userKeyFailRate}, {500, userKeyFailService}} {
+		if kind, _ := googleCloudFailure(tc.status, []byte(googleCloudError(tc.status, "x", "", "", ""))); kind != tc.want {
+			t.Errorf("%d 没有原因: kind=%s, want %s", tc.status, kind, tc.want)
+		}
 	}
 }
 
@@ -431,7 +508,7 @@ func TestUserKeyStatusFile(t *testing.T) {
 
 func TestTestTranslationService(t *testing.T) {
 	ctx := context.Background()
-	for _, service := range userKeyServices {
+	for _, service := range userKeyRequestServices {
 		srv := httptest.NewServer(userKeyFake(t, service, func(s string) string { return "译" + s }, nil))
 		got := testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: service, Key: userKeyTestKey, Target: "zh", Endpoint: srv.URL})
 		if !got.OK || strings.Join(got.Lines, "") != "译Good morning" {

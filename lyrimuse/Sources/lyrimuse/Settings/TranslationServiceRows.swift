@@ -8,6 +8,7 @@ extension TranslationService {
         case .microsoft: return "Microsoft Translator"
         case .deepl: return "DeepL"
         case .niutrans: return L10n.t("小牛翻译")
+        case .google: return L10n.t("Google 翻译")
         }
     }
 }
@@ -186,7 +187,7 @@ private struct TranslationServiceKeyRow: View {
 
     private var note: (text: String, tint: Color?)? {
         if let saveError { return (saveError, .red) }
-        guard filled else { return (L10n.t("未填写时不使用此服务"), nil) }
+        guard filled else { return (service.keyRequired ? L10n.t("未填写时不使用此服务") : L10n.t("未填写时使用免费接口"), nil) }
         switch model.test {
         case .running: return (L10n.t("测试中…"), nil)
         case .ok: return (L10n.t("连接正常"), .green)
@@ -244,7 +245,7 @@ private struct TranslationServiceKeyRow: View {
         .onChange(of: model.keyRequests) { if model.takeKeyRequest(), !filled { focused = true } }
     }
 
-    /// 头一次填上密钥就打开这一家,清掉密钥就关掉;换密钥不动开关。
+    /// 头一次填上密钥就打开这一家,清掉密钥就关掉(密钥可选的 Google 清掉不关);换密钥不动开关。
     private func save(_ value: String) {
         let wasEmpty = config.translationKey(service).isEmpty
         saving = true
@@ -256,7 +257,8 @@ private struct TranslationServiceKeyRow: View {
             model.reset()
             replacing = false
             draft = ""
-            guard wasEmpty || value.isEmpty, let engine = TranslationEngine(rawValue: service.rawValue) else { return }
+            guard wasEmpty || value.isEmpty, !value.isEmpty || service.keyRequired,
+                  let engine = TranslationEngine(rawValue: service.rawValue) else { return }
             features.setTranslationEngine(engine, on: !value.isEmpty)
             await features.save()
         }

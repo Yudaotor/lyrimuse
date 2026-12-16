@@ -862,10 +862,11 @@ public final class FeatureSettingsStore: ObservableObject {
         translationEngines.compactMap(\.engine).filter(Self.availableTranslationEngines.contains)
     }
 
-    /// 这一家开着。要密钥的还要填了密钥才算:没有密钥时引擎跳过它。
+    /// 这一家开着。必须填密钥的还要填了密钥才算:没有密钥时引擎跳过它。
     func isTranslationEngineOn(_ engine: TranslationEngine) -> Bool {
         guard translationEngines.contains(where: { $0.engine == engine && $0.on }) else { return false }
-        return engine.keyService.map { !ConfigStore.shared.translationKey($0).isEmpty } ?? true
+        guard engine.needsKey, let service = engine.keyService else { return true }
+        return !ConfigStore.shared.translationKey(service).isEmpty
     }
 
     /// 歌词会去哪儿(`TranslationEngineList.Reach`)。

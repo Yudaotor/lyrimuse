@@ -9,7 +9,7 @@ extension TranslationEngine {
         case .microsoft: return TranslationService.microsoft.displayName
         case .deepl: return TranslationService.deepl.displayName
         case .niutrans: return TranslationService.niutrans.displayName
-        case .google: return L10n.t("Google 翻译")
+        case .google: return TranslationService.google.displayName
         case .bergamot: return "Bergamot"
         case .mymemory: return "MyMemory"
         }
@@ -28,8 +28,8 @@ extension TranslationEngineList.Reach {
     }
 }
 
-/// 设置 › 歌词 › 语言 › 译文:翻译来源列表。每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;要密钥的几家多一颗
-/// 钥匙按钮,密钥在列表下面展开填。没填密钥时点开关不打开,展开密钥那几行并把光标放进输入框。
+/// 设置 › 歌词 › 语言 › 译文:翻译来源列表。每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;能填密钥的几家多一颗
+/// 钥匙按钮,密钥在列表下面展开填。必须填密钥的没填时点开关不打开,展开密钥那几行并把光标放进输入框;Google 的密钥可选,开关照常。
 ///
 /// 拖拽的几何跟歌词来源的顺序列表同一套(Core `ReorderDrag`):行中线和指针位移都在这个列表的命名坐标空间里量,开拖那一刻
 /// 一次性快照。密钥那几行放在列表外面,不夹在两行中间:夹在中间的那段不跟着行让位。
@@ -134,7 +134,7 @@ struct TranslationEngineRows: View {
                     .toggleStyle(.switch)
                     .controlSize(.small)
                     // 没填密钥时点下去开关不翻,但系统控件自己已经画成打开:换一个新的才回到关。
-                    .id(engine.keyService == nil ? 0 : model.keyRequests)
+                    .id(engine.needsKey ? model.keyRequests : 0)
                 // 箭头是键盘 / 旁白的通路,把手是图片不是按钮。
                 Button { move(engine, to: index - 1) } label: { Image(systemName: "chevron.up") }
                     .buttonStyle(.glassIcon())
@@ -159,7 +159,7 @@ struct TranslationEngineRows: View {
     }
 
     private func setOn(_ engine: TranslationEngine, _ on: Bool) {
-        if on, let service = engine.keyService, config.translationKey(service).isEmpty {
+        if on, engine.needsKey, let service = engine.keyService, config.translationKey(service).isEmpty {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { model.requestKey(service) }
             return
         }

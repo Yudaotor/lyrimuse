@@ -2261,6 +2261,7 @@
 "未在这台 Mac 上找到默认列出的浏览器（Safari、Chrome、Edge）。其他浏览器可通过下方的「从应用程序中选择…」添加" = "Nenhum dos navegadores da lista padrão (Safari, Chrome, Edge) foi encontrado neste Mac. Para outro navegador, use “Escolher em Aplicativos…” abaixo";
 "未填写时不使用代理" = "Nenhum proxy é usado até você informar um servidor";
 "未填写时不使用此服务" = "Não é usado enquanto não houver uma chave";
+"未填写时使用免费接口" = "Usa o serviço gratuito enquanto não houver uma chave";
 "未填写服务地址（可选）" = "URL do servidor ainda não definida (opcional)";
 "未填写访问令牌（可选）" = "Token de acesso ainda não definido (opcional)";
 "未完成" = "Pendente";

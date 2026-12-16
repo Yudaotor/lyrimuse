@@ -25,7 +25,20 @@ func runTranslateLyricsCLI(args []string) {
 	onDeviceOnly := fs.Bool("on-device-only", false, "never send lyrics to a network service")
 	models := fs.String("models", "", "Bergamot model folder (defaults to the app's)")
 	timeout := fs.Duration("timeout", 90*time.Second, "time limit for the whole song")
+	keyFile := fs.String("key-file", "", "service=file, comma-separated: use the API key in that file for microsoft, deepl, niutrans or google "+
+		"instead of none (the key stays off the command line)")
 	_ = fs.Parse(args)
+	if *keyFile != "" {
+		accounts, err := readTranslateKeyFiles(*keyFile)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "translate-lyrics:", err)
+			os.Exit(2)
+		}
+		userKeyTranslateAccount = func(service string) (userKeyAccount, bool) {
+			a, ok := accounts[service]
+			return a, ok
+		}
+	}
 
 	if dir := configDir(); dir != "" {
 		setFeatures(loadFeatureFlags(filepath.Join(dir, clientName+"-features.json")))
@@ -74,6 +87,7 @@ func runTranslateLyricsCLI(args []string) {
 			}
 		case "user-key":
 			drop(userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans)
+			userKeyTranslateEndpoints.google = ""
 		case "google":
 			googleTranslateEndpoint = nowhere
 		case "bergamot":
@@ -122,4 +136,27 @@ func runTranslateLyricsCLI(args []string) {
 	}
 	fmt.Println(res.lrc)
 	fmt.Fprintf(os.Stderr, "engines: %s, order: %s (%.1fs)\n", res.engines, res.order, took)
+}
+
+// readTranslateKeyFiles 读 -key-file 给的 service=file 列表。密钥登记进日志脱敏,文件里首尾的空白去掉。
+func readTranslateKeyFiles(spec string) (map[string]userKeyAccount, error) {
+	out := map[string]userKeyAccount{}
+	for _, pair := range strings.Split(spec, ",") {
+		name, file, ok := strings.Cut(strings.TrimSpace(pair), "=")
+		service := resolveUserKeyService(name)
+		if !ok || service == userKeyServiceOff {
+			return nil, fmt.Errorf("-key-file wants service=file, got %q", pair)
+		}
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return nil, fmt.Errorf("read the %s key: %w", service, err)
+		}
+		key := strings.TrimSpace(string(data))
+		if key == "" {
+			return nil, fmt.Errorf("the %s key file is empty", service)
+		}
+		registerSecrets(key)
+		out[service] = userKeyAccount{service: service, key: key}
+	}
+	return out, nil
 }
