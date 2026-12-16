@@ -53,13 +53,13 @@ type userKeyAccount struct {
 	service, key, region string
 }
 
-// userKeyTranslateAccount 取此刻设置里的服务和密钥;没选、没填密钥、没登记热重读(子命令)时 ok 为 false。单测换掉。
-var userKeyTranslateAccount = func() (userKeyAccount, bool) {
+// userKeyTranslateAccount 取这一家此刻的密钥;没填密钥、没登记热重读(子命令)时 ok 为 false。单测换掉。
+var userKeyTranslateAccount = func(service string) (userKeyAccount, bool) {
 	cfg := liveConfig()
 	if cfg == nil {
 		return userKeyAccount{}, false
 	}
-	return cfg.userKeyAccount(features().LyricsTranslationService)
+	return cfg.userKeyAccount(service)
 }
 
 func (c *config) userKeyAccount(service string) (userKeyAccount, bool) {
@@ -140,13 +140,13 @@ func (e *userKeyError) cooldown() time.Duration {
 	return userKeyCooldown
 }
 
-// errUserKeySkipped:没选服务、没填密钥、没东西可翻。errUserKeyCooling:冷却中没去请求。
+// errUserKeySkipped:没填密钥、没东西可翻。errUserKeyCooling:冷却中没去请求。
 var (
 	errUserKeySkipped = errors.New("user key translate skipped")
 	errUserKeyCooling = errors.New("user key translate cooling down")
 )
 
-// userKeyCooldownState 连同当时的账号和目标语言一起记:换了服务、密钥、区域或目标语言,旧的冷却不作数。
+// userKeyCooldownState 连同当时的账号和目标语言一起记:换了密钥、区域或目标语言,旧的冷却不作数。各家分开记。
 type userKeyCooldownState struct {
 	account userKeyAccount
 	target  string
@@ -154,27 +154,34 @@ type userKeyCooldownState struct {
 }
 
 var (
-	userKeyCooldownMu  sync.Mutex
-	userKeyCooldownNow userKeyCooldownState
+	userKeyCooldownMu sync.Mutex
+	userKeyCooldowns  = map[string]userKeyCooldownState{}
 )
 
 func userKeyCooling(a userKeyAccount, target string, now time.Time) bool {
 	userKeyCooldownMu.Lock()
 	defer userKeyCooldownMu.Unlock()
-	s := userKeyCooldownNow
+	s := userKeyCooldowns[a.service]
 	return s.account == a && s.target == target && now.Before(s.until)
 }
 
 func tripUserKeyCooldown(a userKeyAccount, target string, until time.Time) {
 	userKeyCooldownMu.Lock()
-	userKeyCooldownNow = userKeyCooldownState{account: a, target: target, until: until}
+	userKeyCooldowns[a.service] = userKeyCooldownState{account: a, target: target, until: until}
 	userKeyCooldownMu.Unlock()
 }
 
-// userKeyTranslateLines 用设置里那一家把 lines 翻成 target(myMemoryLangCode 的写法),返回与 lines 等长的结果,空串 = 那行
+// resetUserKeyCooldowns 清掉各家的冷却。只给单测用。
+func resetUserKeyCooldowns() {
+	userKeyCooldownMu.Lock()
+	clear(userKeyCooldowns)
+	userKeyCooldownMu.Unlock()
+}
+
+// userKeyTranslateLines 用 service 那一家把 lines 翻成 target(myMemoryLangCode 的写法),返回与 lines 等长的结果,空串 = 那行
 // 没翻出来。中途失败时已经翻好的那几块照样随 error 返回:它们已经计过费,不该扔掉重翻。
-func userKeyTranslateLines(ctx context.Context, hc *http.Client, lines []string, target string) ([]string, error) {
-	a, ok := userKeyTranslateAccount()
+func userKeyTranslateLines(ctx context.Context, hc *http.Client, service string, lines []string, target string) ([]string, error) {
+	a, ok := userKeyTranslateAccount(service)
 	if !ok || target == "" || len(lines) == 0 || userKeyTranslateEndpoints.forAccount(a) == "" {
 		return nil, errUserKeySkipped
 	}
@@ -185,7 +192,7 @@ func userKeyTranslateLines(ctx context.Context, hc *http.Client, lines []string,
 	var failure *userKeyError
 	switch {
 	case err == nil:
-		noteUserKeyWorked()
+		noteUserKeyWorked(a.service)
 	case ctx.Err() != nil || errors.Is(err, errHostGuarded):
 		// 上层超时 / 取消、本地出站闸拦下,都不是这家服务的问题。
 	case errors.As(err, &failure):

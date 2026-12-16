@@ -154,7 +154,7 @@
 "Apple 各地商店署名" = "Apple mağaza künyesi";
 "Apple 按曲名反查" = "Apple’da parça adıyla arama";
 "Apple 目录署名" = "Apple katalog künyesi";
-"Bergamot 本机翻译" = "Bergamot ile Aygıt Üzerinde Çeviri";
+"Apple 翻译" = "Apple Translation";
 "Bergamot 翻译模型" = "Bergamot Modelleri";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
@@ -177,6 +177,7 @@
 "Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Genie’ın API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
 "GitHub Star 数" = "GitHub yıldızları";
+"Google 翻译" = "Google Çeviri";
 "HDR 高亮" = "HDR Vurgusu";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ör. नमस्ते → namastē";
 "ISO 15919，如 ভালোবাসা → bhālōbāsā" = "ISO 15919, ör. ভালোবাসা → bhālōbāsā";
@@ -558,6 +559,7 @@
 "从「%@」导出的备份" = "“%@” aygıtından dışa aktarılan yedek";
 "从「应用程序」中选择，无需等待其开始播放" = "“Uygulamalar” klasöründen seçin; çalmaya başlamasını beklemenize gerek yok";
 "从上到下" = "Yukarıdan Aşağıya";
+"从上到下依次尝试" = "Yukarıdan aşağıya sırayla denenir";
 "从备份恢复" = "Geri Yükle";
 "从导入库删除" = "İçe Aktarma Arşivinden Kaldır";
 "从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Bir dışa aktarma sitesiyle dışa aktarılan JSON veya CSV dosyasından ListenBrainz’de olmayan dinlemeleri ekler; dosya yalnızca bu Mac’te okunur";
@@ -606,7 +608,6 @@
 "使用求助" = "Yardım Al";
 "使用相机扫描二维码" = "QR kodunu kamerayla tarayın";
 "使用自己的 API Key" = "Kendi API Key’inizi Kullan";
-"使用自己的翻译服务" = "Kendi Çeviri Hizmetinizi Kullanın";
 "例如 https://yourdomain.com/api/state" = "Örneğin https://yourdomain.com/api/state";
 "俄语" = "Rusça";
 "保加利亚国家体系（联合国推荐），如 Здравей → Zdravey" = "Bulgaristan ulusal sistemi (BM önerisi), ör. Здравей → Zdravey";
@@ -909,7 +910,6 @@
 "只显示歌词" = "Yalnızca sözler";
 "只显示歌词源自带的读音" = "Yalnızca şarkı sözü kaynağının sağladığı telaffuzu gösterir";
 "只有播放次数、时长和新听了几位歌手" = "Yalnızca dinleme sayısı, dinleme süresi ve yeni sanatçı sayısı";
-"只用本机翻译" = "Yalnızca Aygıt Üzerinde Çevir";
 "只给汉字标注平假名" = "Yalnızca kanjiler için hiragana";
 "只能写入正在播放的本地文件" = "Yalnızca çalınan yerel bir dosyaya yazılabilir";
 "只补没有歌词的歌曲" = "Yalnızca Sözü Olmayan Parçalar";
@@ -2160,6 +2160,7 @@
 "未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" = "Kapalı · Karıştırma, yineleme, beğenme ve ses yüksekliği ile daha doğru zamanlama için açın";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Kapalı · Daha doğru zamanlama ve LX Music ses denetimi için açın";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Kapalı · Açarsanız müzik videoları ve podcast’ler tanınır, sonraki parçaların sözleri önceden hazırlanır";
+"未开启任何翻译来源" = "Açık çeviri kaynağı yok";
 "未开通 Pro" = "Pro yok";
 "未找到匹配的设置" = "Eşleşen ayar yok";
 "未找到可打开文本文件的应用" = "Metin dosyalarını açabilen bir uygulama bulunamadı";
@@ -2369,7 +2370,7 @@
 "歌曲简介" = "Parça Notları";
 "歌词" = "Şarkı Sözleri";
 "歌词一致性" = "Şarkı Sözü Tutarlılığı";
-"歌词不发给联网翻译，本机无法翻译时没有译文" = "Şarkı sözleri çevrimiçi çevirmenlere gönderilmez. Bu Mac çeviremezse çeviri olmaz";
+"歌词会发给联网翻译" = "Şarkı sözleri çevrimiçi çevirmenlere gönderilir";
 "歌词位置" = "Söz Konumu";
 "歌词使用封面主色；无法获取时为白色" = "Şarkı sözleri kapağın ana rengini kullanır; alınamazsa beyaz olur";
 "歌词偏移" = "Şarkı Sözü Kaydırması";
@@ -2922,14 +2923,15 @@
 "罗马字，如 안녕하세요 → annyeonghaseyo" = "Latin harfleriyle yazım, örneğin 안녕하세요 → annyeonghaseyo";
 "置于最顶层" = "Her Zaman En Üstte";
 "署名里的汉字段" = "Künyedeki Han karakterleri";
+"翻译来源" = "Çeviri Kaynakları";
 "翻译语言包" = "Çeviri Dilleri";
 "耗时" = "Süre";
 "耗时%@，可随时停止" = "Süre: %@; istediğiniz zaman durdurabilirsiniz";
 "耳朵" = "Yanlar";
 "耳朵里对齐" = "Yanlarda Hizalama";
 "联动" = "Açılış ve Çıkış";
+"联网" = "Çevrimiçi";
 "联网搜索候选歌词" = "Çevrimiçi Şarkı Sözü Ara";
-"联网翻译时优先使用" = "Çevrimiçi çeviride önce kullanılır";
 "联网逐首搜索，可随时停止" = "Parçalar tek tek internette aranır; istediğiniz zaman durdurabilirsiniz";
 "背景" = "Arka Plan";
 "背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Arka Plan, Font, Renk, Yerleşim, Derinlik ve Hareketli Kapak sıfırlanır. Mini pencere değişmez";

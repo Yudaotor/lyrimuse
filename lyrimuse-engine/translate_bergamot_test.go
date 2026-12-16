@@ -29,7 +29,7 @@ func useFakeBergamot(t *testing.T, fake func(context.Context, string, string, []
 	bergamotTranslator = fake
 	bergamotModelsDir = func() string { return dir }
 	memoryPressureCritical = func() bool { return false }
-	featuresRef().LyricsBergamotTranslation = true
+	setTranslationEngine(translationEngineBergamot, true)
 	t.Cleanup(func() {
 		bergamotTranslator, bergamotModelsDir, bergamotTranslateTimeout, memoryPressureCritical = saved, savedDir, savedTimeout, savedPressure
 		setFeatures(savedFeatures)
@@ -100,7 +100,7 @@ func TestBergamotSitsBetweenGoogleAndMyMemory(t *testing.T) {
 			useFakeOnDevice(t, noOnDevice)
 			dir := useFakeBergamot(t, bergamotFake(&calls, &mu))
 			googleServer(t, tc.google, &google)
-			featuresRef().LyricsBergamotTranslation = !tc.off
+			setTranslationEngine(translationEngineBergamot, !tc.off)
 			if tc.noModels {
 				bergamotModelsDir = func() string { return filepath.Join(dir, "none") }
 			}
@@ -269,7 +269,7 @@ func TestOnDeviceOnlyNeverTouchesNetwork(t *testing.T) {
 			atomic.AddInt32(&userKey, 1)
 			w.WriteHeader(http.StatusInternalServerError)
 		})
-		featuresRef().LyricsTranslationOnDeviceOnly = true
+		setOnDeviceOnly(true)
 		t.Cleanup(func() {
 			if google != 0 || userKey != 0 || *myMemory != 0 {
 				t.Errorf("只用本机却发了请求: userkey=%d google=%d mymemory=%d", userKey, google, *myMemory)
@@ -292,7 +292,7 @@ func TestOnDeviceOnlyNeverTouchesNetwork(t *testing.T) {
 	})
 	t.Run("Bergamot 关着,端上够数就收下", func(t *testing.T) {
 		setup(t, kanaOnly, noOnDevice)
-		featuresRef().LyricsBergamotTranslation = false
+		setTranslationEngine(translationEngineBergamot, false)
 		if e := run(t, mixedJapaneseEnglishLRC); len(parseLRCLines(e.LyricsTr.String())) != 3 {
 			t.Fatalf("tr=%q", e.LyricsTr)
 		}
@@ -319,10 +319,10 @@ func TestOnDeviceOnlyNeverTouchesNetwork(t *testing.T) {
 	})
 	t.Run("翻到一半打开,后面的不发", func(t *testing.T) {
 		setup(t, func(context.Context, string, string, []string) ([]string, error) {
-			featuresRef().LyricsTranslationOnDeviceOnly = true
+			setOnDeviceOnly(true)
 			return nil, errOnDeviceUnavailable
 		}, noOnDevice)
-		featuresRef().LyricsTranslationOnDeviceOnly = false
+		setOnDeviceOnly(false)
 		run(t, bergamotSong)
 	})
 }
@@ -338,7 +338,7 @@ func TestMachineTranslationOffStopsBergamot(t *testing.T) {
 		t.Error("关掉开关还起了 helper")
 		return nil, errOnDeviceUnavailable
 	})
-	featuresRef().LyricsTranslationOnDeviceOnly = true
+	setOnDeviceOnly(true)
 	if _, err := machineTranslateLRCWithBase(withTranslationSwitch(context.Background()), translateClient, "", bergamotSong, "zh-CN", "", ""); !errors.Is(err, errMachineTranslationOff) {
 		t.Fatalf("err=%v", err)
 	}

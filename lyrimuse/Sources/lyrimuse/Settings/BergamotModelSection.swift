@@ -1,7 +1,7 @@
 import LyrimuseCore
 import SwiftUI
 
-/// 「译文」卡里 Bergamot 那一段:开关,打开后是按源语言下载模型的网格(排法同 `LanguagePackSection`)。
+/// 「译文」卡里 Bergamot 那一段(翻译来源里开着它时才有):按源语言下载模型的网格(排法同 `LanguagePackSection`)。
 ///
 /// 一格代表一种歌词语言,不是一个模型:翻成中文的日语要「日 → 英」「英 → 中」两个,点一格把缺的都下了。删一格只删它自己那一个
 /// (日语格删「日 → 英」),别的语言还要用的英语模型归英语那一格删。
@@ -37,21 +37,8 @@ struct BergamotModelSection: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SettingsRow(
-                icon: "cpu",
-                title: L10n.t("Bergamot 本机翻译"),
-                subtitle: L10n.t("使用 Firefox 的翻译模型，需按语言下载")
-            ) {
-                Toggle("", isOn: Binding(
-                    get: { features.lyricsBergamotTranslation },
-                    set: { features.lyricsBergamotTranslation = $0; Task { await features.save() } }
-                ))
-            }
-            if features.lyricsBergamotTranslation {
-                CardDivider()
-                modelRow
-                if store.expanded { modelList }
-            }
+            modelRow
+            if store.expanded { modelList }
         }
         .onAppear { store.refresh() }
         .confirmationDialog(
@@ -67,7 +54,8 @@ struct BergamotModelSection: View {
     }
 
     private var modelRow: some View {
-        SettingsRow(icon: "square.and.arrow.down.on.square", title: L10n.t("Bergamot 翻译模型")) {
+        SettingsRow(icon: "square.and.arrow.down.on.square", title: L10n.t("Bergamot 翻译模型"),
+                    subtitle: L10n.t("使用 Firefox 的翻译模型，需按语言下载")) {
             HStack(spacing: 8) {
                 Text(summary)
                     .font(.system(size: 11))

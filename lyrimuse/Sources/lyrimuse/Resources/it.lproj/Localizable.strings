@@ -194,7 +194,7 @@
 "Apple 各地商店署名" = "Crediti Apple per store";
 "Apple 按曲名反查" = "Ricerca Apple per titolo";
 "Apple 目录署名" = "Crediti del catalogo Apple";
-"Bergamot 本机翻译" = "Traduzione sul dispositivo con Bergamot";
+"Apple 翻译" = "Traduzione Apple";
 "Bergamot 翻译模型" = "Modelli Bergamot";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
@@ -217,6 +217,7 @@
 "Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
 "Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API di Genie ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve";
 "GitHub Star 数" = "Stelle GitHub";
+"Google 翻译" = "Google Traduttore";
 "HDR 高亮" = "Evidenziazione HDR";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ad es. नमस्ते → namastē";
 "ISO 15919，如 ভালোবাসা → bhālōbāsā" = "ISO 15919, ad es. ভালোবাসা → bhālōbāsā";
@@ -605,6 +606,7 @@
 "从「%@」导出的备份" = "Backup esportato da “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Scegline una da Applicazioni, senza aspettare che inizi a riprodurre";
 "从上到下" = "Dall’alto in basso";
+"从上到下依次尝试" = "Provate in ordine, dall’alto in basso";
 "从备份恢复" = "Ripristina";
 "从导入库删除" = "Rimuovi dalla libreria importazioni";
 "从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Aggiunge gli ascolti assenti su ListenBrainz da un JSON o CSV esportato con un sito di esportazione; il file viene letto solo su questo Mac";
@@ -654,7 +656,6 @@
 "使用求助" = "Ottieni aiuto";
 "使用相机扫描二维码" = "Scansiona il codice QR con una fotocamera";
 "使用自己的 API Key" = "Usa la tua API Key";
-"使用自己的翻译服务" = "Usa il tuo servizio di traduzione";
 "例如 https://yourdomain.com/api/state" = "es. https://tuodominio.com/api/state";
 "俄语" = "Russo";
 "保加利亚国家体系（联合国推荐），如 Здравей → Zdravey" = "Sistema nazionale bulgaro (raccomandato dall’ONU), ad es. Здравей → Zdravey";
@@ -979,7 +980,6 @@
 "只显示歌词" = "Solo testo";
 "只显示歌词源自带的读音" = "Mostra solo la pronuncia fornita dalla fonte del testo";
 "只有播放次数、时长和新听了几位歌手" = "Solo ascolti, tempo di ascolto e quanti nuovi artisti";
-"只用本机翻译" = "Traduci solo sul dispositivo";
 "只给汉字标注平假名" = "Hiragana solo per i kanji";
 "只能写入正在播放的本地文件" = "Si può scrivere solo in un file locale in riproduzione";
 "只补没有歌词的歌曲" = "Solo brani senza testo";
@@ -2270,6 +2270,7 @@
 "未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" = "Disattivata · Attivala per Casuale, Ripeti, Preferito e volume, e una posizione più precisa";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Disattivata · Attivala per una posizione più precisa e il controllo del volume di LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Disattivata · Attivala per riconoscere video musicali e podcast e preparare il testo dei prossimi brani";
+"未开启任何翻译来源" = "Nessuna fonte di traduzione è attiva";
 "未开通 Pro" = "Senza Pro";
 "未找到匹配的设置" = "Nessuna impostazione corrispondente";
 "未找到可打开文本文件的应用" = "Nessuna app trovata per aprire i file di testo";
@@ -2482,7 +2483,7 @@
 "歌曲简介" = "Note sul brano";
 "歌词" = "Testo";
 "歌词一致性" = "Coerenza dei testi";
-"歌词不发给联网翻译，本机无法翻译时没有译文" = "I testi non vengono inviati a traduttori online. Se questo Mac non può tradurli, non c’è traduzione";
+"歌词会发给联网翻译" = "I testi vengono inviati a traduttori online";
 "歌词位置" = "Posizione";
 "歌词使用封面主色；无法获取时为白色" = "Il testo usa il colore principale dell’illustrazione, o il bianco se non è disponibile";
 "歌词偏移" = "Offset testo";
@@ -3043,14 +3044,15 @@
 "罗马字，如 안녕하세요 → annyeonghaseyo" = "Romanizzazione, es. 안녕하세요 → annyeonghaseyo";
 "置于最顶层" = "Sempre in primo piano";
 "署名里的汉字段" = "Sinogrammi nei crediti";
+"翻译来源" = "Fonti di traduzione";
 "翻译语言包" = "Lingue per la traduzione";
 "耗时" = "Durata";
 "耗时%@，可随时停止" = "Richiede %@; puoi interrompere in qualsiasi momento";
 "耳朵" = "Orecchie";
 "耳朵里对齐" = "Allineamento ai lati";
 "联动" = "Avvio e uscita";
+"联网" = "Online";
 "联网搜索候选歌词" = "Cerca testi online";
-"联网翻译时优先使用" = "Usato per primo nella traduzione online";
 "联网逐首搜索，可随时停止" = "Cerca online un brano alla volta; puoi interrompere in qualsiasi momento";
 "背景" = "Sfondo";
 "背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Reimposta Sfondo, Font, Colore, Layout, Profondità e Illustrazione animata. La vista Mini resta invariata";

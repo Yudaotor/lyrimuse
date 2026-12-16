@@ -7,17 +7,20 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
 
 // runTranslateLyricsCLI 是 `lyrimuse-engine translate-lyrics`:把一份歌词按机翻链翻一遍,译文印到标准输出,用了哪几级
-// 印到标准错误。不读也不写歌词缓存、不改设置,排查「这首为什么没译文」和验证某一级时用。
+// 和按什么顺序起的各级印到标准错误。不读也不写歌词缓存、不改设置,排查「这首为什么没译文」和验证某一级时用。
 func runTranslateLyricsCLI(args []string) {
 	fs := flag.NewFlagSet("translate-lyrics", flag.ExitOnError)
 	file := fs.String("file", "-", "lyrics file (LRC), - for standard input")
 	target := fs.String("target", "", "target language code (defaults to the one in Settings)")
 	without := fs.String("without", "", "comma-separated engines to treat as down: ytmusic, on-device, user-key, google, bergamot, mymemory")
+	order := fs.String("order", "", "comma-separated translation sources to use, in this order, instead of the list in Settings: "+
+		strings.Join(translationEngineDefaultOrder, ", "))
 	bergamot := fs.Bool("bergamot", false, "turn the Bergamot step on even if it is off in Settings")
 	onDeviceOnly := fs.Bool("on-device-only", false, "never send lyrics to a network service")
 	models := fs.String("models", "", "Bergamot model folder (defaults to the app's)")
@@ -28,8 +31,32 @@ func runTranslateLyricsCLI(args []string) {
 		setFeatures(loadFeatureFlags(filepath.Join(dir, clientName+"-features.json")))
 	}
 	f := features()
-	f.LyricsBergamotTranslation = f.LyricsBergamotTranslation || *bergamot
-	f.LyricsTranslationOnDeviceOnly = f.LyricsTranslationOnDeviceOnly || *onDeviceOnly
+	if *order != "" {
+		var entries []translationEngineEntry
+		for _, id := range strings.Split(*order, ",") {
+			if id = strings.TrimSpace(id); !slices.Contains(translationEngineDefaultOrder, id) {
+				fmt.Fprintf(os.Stderr, "translate-lyrics: unknown translation source %q\n", id)
+				os.Exit(2)
+			}
+			entries = append(entries, translationEngineEntry{ID: id, On: true})
+		}
+		f.LyricsTranslationEngines = resolveTranslationEngines(featureFlagsFile{LyricsTranslationEngines: entries})
+	}
+	f.LyricsTranslationEngines = f.translationEngines()
+	if *bergamot && !f.translationEngineOn(translationEngineBergamot) {
+		// 照默认顺序插在 MyMemory 前面。
+		at := slices.Index(f.LyricsTranslationEngines, translationEngineMyMemory)
+		if at < 0 {
+			at = len(f.LyricsTranslationEngines)
+		}
+		f.LyricsTranslationEngines = slices.Insert(slices.Clone(f.LyricsTranslationEngines), at, translationEngineBergamot)
+	}
+	if *onDeviceOnly {
+		f.LyricsTranslationEngines = slices.DeleteFunc(slices.Clone(f.LyricsTranslationEngines), func(id string) bool { return !translationEngineLocal(id) })
+	}
+	drop := func(ids ...string) {
+		f.LyricsTranslationEngines = slices.DeleteFunc(slices.Clone(f.LyricsTranslationEngines), func(id string) bool { return slices.Contains(ids, id) })
+	}
 	if *models != "" {
 		bergamotModelsDir = func() string { return *models }
 	}
@@ -46,11 +73,11 @@ func runTranslateLyricsCLI(args []string) {
 				return nil, errOnDeviceUnavailable
 			}
 		case "user-key":
-			f.LyricsTranslationService = ""
+			drop(userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans)
 		case "google":
 			googleTranslateEndpoint = nowhere
 		case "bergamot":
-			f.LyricsBergamotTranslation = false
+			drop(translationEngineBergamot)
 		case "mymemory":
 			myMemory = nowhere
 		default:
@@ -94,5 +121,5 @@ func runTranslateLyricsCLI(args []string) {
 		os.Exit(1)
 	}
 	fmt.Println(res.lrc)
-	fmt.Fprintf(os.Stderr, "engines: %s (%.1fs)\n", res.engines, took)
+	fmt.Fprintf(os.Stderr, "engines: %s, order: %s (%.1fs)\n", res.engines, res.order, took)
 }

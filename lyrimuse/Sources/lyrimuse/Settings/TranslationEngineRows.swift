@@ -1,0 +1,209 @@
+import LyrimuseCore
+import SwiftUI
+
+extension TranslationEngine {
+    /// 品牌名照各家自己的写法。
+    var displayName: String {
+        switch self {
+        case .apple: return L10n.t("Apple 翻译")
+        case .microsoft: return TranslationService.microsoft.displayName
+        case .deepl: return TranslationService.deepl.displayName
+        case .niutrans: return TranslationService.niutrans.displayName
+        case .google: return L10n.t("Google 翻译")
+        case .bergamot: return "Bergamot"
+        case .mymemory: return "MyMemory"
+        }
+    }
+}
+
+extension TranslationEngineList.Reach {
+    /// 「无译文时自动翻译」的副标题:歌词会不会发到网上、先走哪边。设置页和菜单栏面板共用。
+    var summary: String {
+        switch self {
+        case .none: return L10n.t("未开启任何翻译来源")
+        case .localOnly: return L10n.t("只在本机翻译")
+        case .localFirst: return L10n.t("优先在本机翻译，无法翻译时再联网翻译")
+        case .online: return L10n.t("歌词会发给联网翻译")
+        }
+    }
+}
+
+/// 设置 › 歌词 › 语言 › 译文:翻译来源列表。每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;要密钥的几家多一颗
+/// 钥匙按钮,密钥在列表下面展开填。没填密钥时点开关不打开,展开密钥那几行并把光标放进输入框。
+///
+/// 拖拽的几何跟歌词来源的顺序列表同一套(Core `ReorderDrag`):行中线和指针位移都在这个列表的命名坐标空间里量,开拖那一刻
+/// 一次性快照。密钥那几行放在列表外面,不夹在两行中间:夹在中间的那段不跟着行让位。
+struct TranslationEngineRows: View {
+    @ObservedObject private var features = FeatureSettingsStore.shared
+    @ObservedObject private var config = ConfigStore.shared
+    @ObservedObject private var model = TranslationServiceModel.shared
+    @State private var drag: DragState?
+    @State private var rowFrames: [TranslationEngine: CGRect] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let space = "translation-engine-list"
+
+    private struct DragState {
+        var source: Int
+        var target: Int
+        var translation: CGFloat
+        var rowMidYs: [CGFloat]
+    }
+
+    private var keyPanel: TranslationService? { model.preview?.service ?? model.expanded }
+
+    var body: some View {
+        let engines = features.visibleTranslationEngines
+        VStack(spacing: 0) {
+            SettingsRow(icon: "list.number", title: L10n.t("翻译来源"), subtitle: L10n.t("从上到下依次尝试")) {
+                EmptyView()
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(engines.enumerated()), id: \.element) { index, engine in
+                    CardDivider()
+                    row(engine, index: index, engines: engines)
+                }
+            }
+            .coordinateSpace(name: Self.space)
+            .onPreferenceChange(TranslationEngineFramesKey.self) { rowFrames = $0 }
+            .onChange(of: engines.count) { _, _ in drag = nil }
+            if let service = keyPanel {
+                CardDivider()
+                TranslationServiceKeyPanel(service: service)
+            }
+        }
+        // 引擎写和删状态文件都不在 SwiftUI 的观察体系里,这几行在屏上时定时重读。
+        .task {
+            while !Task.isCancelled {
+                model.refreshStatus()
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            }
+        }
+    }
+
+    private func row(_ engine: TranslationEngine, index: Int, engines: [TranslationEngine]) -> some View {
+        let isDragged = drag?.source == index
+        let offset: CGFloat = {
+            guard let drag else { return 0 }
+            if isDragged { return drag.translation }
+            return ReorderDrag.displacement(row: index, source: drag.source, target: drag.target, rowMidYs: drag.rowMidYs)
+        }()
+        let on = features.isTranslationEngineOn(engine)
+        return SettingsRawRow {
+            HStack(spacing: 8) {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .environment(\.locale, Locale(identifier: "en"))
+                    .frame(width: 16, height: 20)
+                    .contentShape(Rectangle())
+                    .help(L10n.t("拖动调整顺序"))
+                    .accessibilityLabel(L10n.t("拖动调整顺序"))
+                    .gesture(dragGesture(index: index, engines: engines))
+                Text("\(index + 1)")
+                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    .frame(width: 14, alignment: .trailing)
+                Text(engine.displayName)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(on ? Color.primary : Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                SettingsTagBadge(text: engine.isLocal ? L10n.t("本机") : L10n.t("联网"))
+                if on, let service = engine.keyService, let failure = model.rejection(service) {
+                    let text = failure.text(for: service)
+                    Text(verbatim: text)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(text)
+                }
+                Spacer(minLength: 4)
+                if let service = engine.keyService {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { model.toggleKeyPanel(service) }
+                    } label: {
+                        Image(systemName: "key")
+                    }
+                    .buttonStyle(.glassIcon(isOpen: keyPanel == service))
+                    .help("API Key")
+                    .accessibilityLabel("\(engine.displayName) API Key")
+                }
+                Toggle(engine.displayName, isOn: Binding(get: { on }, set: { setOn(engine, $0) }))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    // 没填密钥时点下去开关不翻,但系统控件自己已经画成打开:换一个新的才回到关。
+                    .id(engine.keyService == nil ? 0 : model.keyRequests)
+                // 箭头是键盘 / 旁白的通路,把手是图片不是按钮。
+                Button { move(engine, to: index - 1) } label: { Image(systemName: "chevron.up") }
+                    .buttonStyle(.glassIcon())
+                    .disabled(index == 0)
+                    .opacity(index == 0 ? 0.3 : 1)
+                    .accessibilityLabel(L10n.t("上移"))
+                Button { move(engine, to: index + 1) } label: { Image(systemName: "chevron.down") }
+                    .buttonStyle(.glassIcon())
+                    .disabled(index == engines.count - 1)
+                    .opacity(index == engines.count - 1 ? 0.3 : 1)
+                    .accessibilityLabel(L10n.t("下移"))
+            }
+        }
+        .offset(y: offset)
+        .scaleEffect(isDragged ? 1.015 : 1)
+        .zIndex(isDragged ? 1 : 0)
+        .animation(isDragged || reduceMotion ? nil : .easeOut(duration: 0.15), value: drag?.target)
+        // 放在 .offset 之后,量到的才是静止位置。
+        .background(GeometryReader { geo in
+            Color.clear.preference(key: TranslationEngineFramesKey.self, value: [engine: geo.frame(in: .named(Self.space))])
+        })
+    }
+
+    private func setOn(_ engine: TranslationEngine, _ on: Bool) {
+        if on, let service = engine.keyService, config.translationKey(service).isEmpty {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { model.requestKey(service) }
+            return
+        }
+        features.setTranslationEngine(engine, on: on)
+        Task { await features.save() }
+    }
+
+    private func move(_ engine: TranslationEngine, to index: Int) {
+        guard features.moveTranslationEngine(engine, toVisibleIndex: index) else { return }
+        Task { await features.save() }
+    }
+
+    private func dragGesture(index: Int, engines: [TranslationEngine]) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
+            .onChanged { value in
+                if drag == nil {
+                    let mids = engines.compactMap { rowFrames[$0]?.midY }
+                    guard mids.count == engines.count, engines.indices.contains(index) else { return }
+                    drag = DragState(source: index, target: index, translation: 0, rowMidYs: mids)
+                }
+                guard var next = drag, next.source == index else { return }
+                next.translation = ReorderDrag.clampedTranslation(value.location.y - value.startLocation.y,
+                                                                  source: next.source, rowMidYs: next.rowMidYs)
+                next.target = ReorderDrag.targetIndex(rowMidYs: next.rowMidYs, source: next.source, current: next.target,
+                                                      draggedMidY: next.rowMidYs[next.source] + next.translation)
+                drag = next
+            }
+            .onEnded { _ in
+                guard let done = drag, done.source == index else { return }
+                var changed = false
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) {
+                    drag = nil
+                    if engines.indices.contains(done.source) {
+                        changed = features.moveTranslationEngine(engines[done.source], toVisibleIndex: done.target)
+                    }
+                }
+                if changed { Task { await features.save() } }
+            }
+    }
+}
+
+private struct TranslationEngineFramesKey: PreferenceKey {
+    static let defaultValue: [TranslationEngine: CGRect] = [:]
+    static func reduce(value: inout [TranslationEngine: CGRect], nextValue: () -> [TranslationEngine: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}

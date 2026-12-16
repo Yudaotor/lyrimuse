@@ -2364,6 +2364,7 @@ func runDeepLinkTests() {
             .debug(.lastfmRecentPage(page: 1)), .debug(.lastfmRecentPage(page: 37)),
             .debug(.listenBrainzRecentPage(page: 1)), .debug(.listenBrainzRecentPage(page: 812)),
             .debug(.feature(key: "listenbrainz_submit", value: "false")), .debug(.feature(key: "players", value: "[\"music\", \"auto\"]")),
+            .debug(.feature(key: "lyrics_translation_engines", value: #"[{"id":"google","on":true},{"id":"apple","on":false}]"#)),
             .debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil)),
             .debug(.lastfmLink(disconnected: true)), .debug(.lastfmLink(disconnected: false)),
             .debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)), .debug(.lastfmWizardClose),

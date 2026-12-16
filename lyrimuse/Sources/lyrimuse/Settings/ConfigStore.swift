@@ -207,7 +207,7 @@ public final class ConfigStore: ObservableObject {
     /// session key 是用哪把 key 换来的:`builtin` = 内置 key(一键登录),空 = 上面用户自己的 key。写入照它挑 key,
     /// 自己的 key 字段留着给只读请求用(`LastfmAppKeys`)。
     @Published public var lastfmScrobbleKeySource = ""
-    /// 「使用自己的翻译服务」各家的密钥(`TranslationService.configKey`),只存钥匙串;区域不是凭据,跟别的字段一起写在文件里。
+    /// 「翻译来源」里要填密钥的各家(`TranslationService.configKey`),只存钥匙串;区域不是凭据,跟别的字段一起写在文件里。
     @Published public var translateMicrosoftKey = ""
     @Published public var translateMicrosoftRegion = ""
     @Published public var translateDeepLKey = ""
@@ -557,7 +557,6 @@ public final class ConfigStore: ObservableObject {
 
     public func translationKey(_ service: TranslationService) -> String {
         switch service {
-        case .off: return ""
         case .microsoft: return translateMicrosoftKey
         case .deepl: return translateDeepLKey
         case .niutrans: return translateNiutransKey
@@ -566,7 +565,6 @@ public final class ConfigStore: ObservableObject {
 
     private func setTranslationKey(_ service: TranslationService, _ value: String) {
         switch service {
-        case .off: break
         case .microsoft: translateMicrosoftKey = value
         case .deepl: translateDeepLKey = value
         case .niutrans: translateNiutransKey = value

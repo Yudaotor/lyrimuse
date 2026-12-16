@@ -65,7 +65,7 @@ func bergamotModelsStamp() int64 {
 
 // bergamotModelsChangedSince:开着 Bergamot,而且 ts(秒)之后增删过模型。上一次没翻成的歌这时值得再试一次。
 func bergamotModelsChangedSince(ts int64) bool {
-	return features().LyricsBergamotTranslation && bergamotModelsStamp()/int64(time.Second) > ts
+	return features().translationEngineOn(translationEngineBergamot) && bergamotModelsStamp()/int64(time.Second) > ts
 }
 
 // memoryPressureCritical:系统内存压力到了「严重」。这时不起 helper,免得它把别的 App 挤掉。
@@ -81,7 +81,7 @@ var bergamotTranslator = bergamotTranslate
 // 整个 idx 都算没回话。
 func translateWithBergamot(ctx context.Context, target string, texts []string, idx []int, out []string, sources translationSources) (pending, unanswered []int) {
 	stamp := bergamotModelsStamp()
-	if len(idx) == 0 || !features().LyricsBergamotTranslation || stamp == 0 {
+	if len(idx) == 0 || !features().translationEngineOn(translationEngineBergamot) || stamp == 0 {
 		return idx, idx
 	}
 	if memoryPressureCritical() {

@@ -708,8 +708,7 @@ struct PanelQuickSettings: View {
             }
             // 同设置页那一行(引擎那份配置,改完存盘),排在译文语言下面同设置页。
             toggleRow(L10n.t("无译文时自动翻译"),
-                      help: features.lyricsTranslationOnDeviceOnly
-                          ? L10n.t("只在本机翻译") : L10n.t("优先在本机翻译，无法翻译时再联网翻译"),
+                      help: features.translationReach.summary,
                       isOn: Binding(
                         get: { features.lyricsMachineTranslation },
                         set: { features.lyricsMachineTranslation = $0; Task { await features.save() } }

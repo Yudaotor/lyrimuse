@@ -238,15 +238,13 @@ Bản dịch đi kèm lời bài hát hiển thị dưới mỗi dòng. NetEase 
 
 ### Tự dịch khi không có bản dịch
 
-Khi không nguồn nào có bản dịch, lời được dịch máy. Trên macOS 15 trở lên và đã tải ngôn ngữ về, Apple Translation dịch ngay trên máy Mac và lời không rời khỏi máy; nếu không, các dòng cần dịch được gửi tới Google Dịch, rồi đến MyMemory. Ngôn ngữ dịch được tải về ngay trong thẻ này. Nếu bạn thiết lập dịch vụ dịch của riêng mình bằng khóa API (Microsoft Translator, DeepL hoặc Niutrans), các dòng đó được gửi đến dịch vụ này trước. Bạn cũng có thể bật Bergamot để dịch ngay trên máy Mac bằng mô hình dịch của Firefox trước khi dùng đến MyMemory; khi bật “Chỉ dịch trên máy”, lời không bao giờ được gửi đến trình dịch trực tuyến.
+Khi không nguồn nào có bản dịch, lời được dịch máy. Trên macOS 15 trở lên và đã tải ngôn ngữ về, Apple Translation dịch ngay trên máy Mac và lời không rời khỏi máy; nếu không, các dòng cần dịch được gửi tới Google Dịch, rồi đến MyMemory. Ngôn ngữ dịch được tải về ngay trong thẻ này. Trong “Nguồn dịch”, bạn bật hoặc tắt từng nguồn và kéo để sắp xếp thứ tự. Ở đó còn có Microsoft Translator, DeepL và Niutrans, cần khóa API của bạn, và Bergamot, dịch ngay trên máy Mac bằng mô hình dịch của Firefox. Khi chỉ bật Apple Translation và Bergamot, lời không bao giờ được gửi đến trình dịch trực tuyến.
 
 - Tắt theo mặc định
 - Cài đặt: Lời bài hát › Ngôn ngữ › Tự dịch khi không có bản dịch
+- Cài đặt: Lời bài hát › Ngôn ngữ › Nguồn dịch
 - Cài đặt: Lời bài hát › Ngôn ngữ › Gói ngôn ngữ dịch
-- Cài đặt: Lời bài hát › Ngôn ngữ › Dùng dịch vụ dịch của bạn
-- Cài đặt: Lời bài hát › Ngôn ngữ › Dịch trên máy bằng Bergamot
 - Cài đặt: Lời bài hát › Ngôn ngữ › Mô hình Bergamot
-- Cài đặt: Lời bài hát › Ngôn ngữ › Chỉ dịch trên máy
 
 <a id="feature-romanization"></a>
 
@@ -1036,7 +1034,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 391 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1052,11 +1050,9 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393
 
 - **Ngôn ngữ dịch**
 - **Tự dịch khi không có bản dịch**: Ưu tiên dịch trên máy này, không dịch được mới dịch trực tuyến
+- **Nguồn dịch**: Thử lần lượt từ trên xuống
 - **Gói ngôn ngữ dịch**: Gói ngôn ngữ hệ thống cần cho dịch trên máy
-- **Dịch trên máy bằng Bergamot**: Dùng mô hình dịch của Firefox, cần tải về theo từng ngôn ngữ
-- **Mô hình Bergamot**
-- **Chỉ dịch trên máy**: Lời không được gửi tới dịch vụ dịch trực tuyến. Nếu máy này không dịch được thì không có bản dịch
-- **Dùng dịch vụ dịch của bạn**: Được ưu tiên khi dịch trực tuyến
+- **Mô hình Bergamot**: Dùng mô hình dịch của Firefox, cần tải về theo từng ngôn ngữ
 - **Chuyển phồn thể/giản thể**
 - **Ngôn ngữ phát âm**
 - **Phát âm tiếng Nhật**: Romaji, hoặc chỉ thêm hiragana cho chữ Hán

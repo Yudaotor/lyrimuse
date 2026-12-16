@@ -1,29 +1,24 @@
 import Foundation
 import LyrimuseCoreBase
 
-/// 设置 › 歌词 › 语言 › 使用自己的翻译服务:机翻联网时先问哪一家。rawValue 跟引擎 translate_userkey.go 的
-/// resolveTranslationService 逐字相同,两侧经 features.json 的 lyrics_translation_service 交换,引擎不认识的值按 off。
-/// 密钥在钥匙串里(`CredentialVault`)。见 10 章决策 94。
-///
-/// case 的声明顺序就是设置页下拉从上到下的顺序。
+/// 翻译来源里要用户自己填密钥的那几家(`TranslationEngine.keyService`)。rawValue 跟引擎 translate_userkey.go 的
+/// userKeyService* 逐字相同。密钥在钥匙串里(`CredentialVault`)。见 10 章决策 94。
 public enum TranslationService: String, CaseIterable, Identifiable, Sendable {
-    case off, microsoft, deepl, niutrans
+    case microsoft, deepl, niutrans
     public var id: Self { self }
 
-    /// 密钥在 config.json / 保险箱里的键;off 没有。
-    public var configKey: String? {
+    /// 密钥在 config.json / 保险箱里的键。
+    public var configKey: String {
         switch self {
-        case .off: return nil
         case .microsoft: return "translate_microsoft_key"
         case .deepl: return "translate_deepl_key"
         case .niutrans: return "translate_niutrans_key"
         }
     }
 
-    /// 去哪儿拿密钥;off 没有。
+    /// 去哪儿拿密钥。
     public var keyPageURL: URL? {
         switch self {
-        case .off: return nil
         case .microsoft: return URL(string: "https://learn.microsoft.com/azure/ai-services/translator/how-to/create-translator-resource")
         case .deepl: return URL(string: "https://www.deepl.com/your-account/keys")
         case .niutrans: return URL(string: "https://niutrans.com/cloud/account_info/info")
@@ -82,9 +77,9 @@ public enum TranslationServiceStatus {
         return info
     }
 
-    /// 设置页该报哪种失败:只报当前选着的那一家;换了密钥时撤掉的那一次(`dismissedSince`)不再报。
+    /// 设置页这一家的那一行该报哪种失败:状态文件只记一家,记的不是它就不报;换了密钥时撤掉的那一次(`dismissedSince`)不再报。
     public static func shown(_ info: Info?, service: TranslationService, dismissedSince: Int64?) -> TranslationServiceFailure? {
-        guard let info, service != .off, info.service == service.rawValue, info.since != dismissedSince else { return nil }
+        guard let info, info.service == service.rawValue, info.since != dismissedSince else { return nil }
         return TranslationServiceFailure(rawValue: info.kind)
     }
 }
@@ -133,7 +128,7 @@ public enum TranslationServiceTester {
     }
 }
 
-/// `debug/translation-service?service=…&state=…`:设置页「使用自己的翻译服务」那几行当作这种状态来画,不写配置和钥匙串。
+/// `debug/translation-service?service=…&state=…`:设置页「翻译来源」里展开这一家的密钥那几行,当作这种状态来画,不写配置和钥匙串。
 /// 带 `endpoint=<回环地址>` 时拿一把假密钥对那台假服务器真跑一次「测试」。
 public struct TranslationServicePreview: Equatable, Sendable {
     public enum State: Equatable, Sendable {
@@ -146,7 +141,7 @@ public struct TranslationServicePreview: Equatable, Sendable {
         /// 测试通过。
         case ok
         case failed(TranslationServiceFailure)
-        /// 只盖服务选单,密钥那行照钥匙串里真实的画,保存、更改、清除都走真路径;引擎用的服务不变。
+        /// 只展开这一家,密钥那行照钥匙串里真实的画,保存、更改、清除都走真路径。
         case live
 
         public var rawValue: String {

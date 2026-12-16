@@ -24,7 +24,7 @@ type swapTranslation struct {
 // 要翻的行,都不翻。调用方不持有 enrichMu。翻不成返回零值,换正文照常进行。
 func prepareSwapTranslation(ctx context.Context, key, artist, title string, picked *scoredLyricCandidateResult,
 	willSwap func(enrichEntry) bool) swapTranslation {
-	if picked == nil || picked.Lyrics == "" || !features().LyricsMachineTranslation {
+	if picked == nil || picked.Lyrics == "" || !features().machineTranslationOn() {
 		return swapTranslation{}
 	}
 	if cur := enrichPlayingKey.Load(); cur == nil || *cur != key {
@@ -71,7 +71,7 @@ func (s swapTranslation) applyLocked(e *enrichEntry) {
 	if s.lrc == "" || !e.Lyrics.EqualString(s.lyrics) || translationUsable(*e, s.target) {
 		return
 	}
-	if !features().LyricsMachineTranslation || myMemoryLangCode(features().LyricsTranslationLanguage) != s.target {
+	if !features().machineTranslationOn() || myMemoryLangCode(features().LyricsTranslationLanguage) != s.target {
 		return
 	}
 	e.LyricsTr, e.LyricsTrSource, e.LyricsTrLang = bt(s.lrc), lyricsTrSourceMachine, s.target

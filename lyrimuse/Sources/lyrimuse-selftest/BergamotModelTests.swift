@@ -129,16 +129,15 @@ func runBergamotModelTests() {
         expectEqual(sourceBytes(engine, contain: "\"\(BergamotModelInstaller.directoryName)\""), true, "接线: 模型目录跟引擎同一个名字")
         let features = source("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore.swift")
         let engineFeatures = source("lyrimuse-engine/features.go")
-        for key in ["lyrics_bergamot_translation", "lyrics_translation_on_device_only"] {
+        for key in ["lyrics_translation_engines", "lyrics_bergamot_translation", "lyrics_translation_on_device_only"] {
             expectEqual(sourceBytes(features, contain: "\"\(key)\"") && sourceBytes(engineFeatures, contain: "json:\"\(key)"), true,
                         "接线: \(key) 两边同一个键名")
         }
-        expectEqual(sourceHas(features, "lyricsBergamotTranslation = f.lyricsBergamotTranslation ?? false")
-                        && sourceHas(features, "lyricsTranslationOnDeviceOnly = f.lyricsTranslationOnDeviceOnly ?? false"), true,
-                    "接线: 两个开关默认关")
         let helper = source("lyrimuse/native/bergamot/lyrics-translate-bergamot.mm")
         expectEqual(BergamotModelCatalog.fileNames.filter { !sourceBytes(helper, contain: "\"\($0)\"") }, [], "接线: helper 认同样的四个文件名")
         let settings = source("lyrimuse/Sources/lyrimuse/SettingsView.swift")
-        expectEqual(sourceHas(settings, "if BergamotModelStore.isAvailable {"), true, "接线: 没带翻译程序的构建不显示这一段")
+        expectEqual(sourceHas(settings, "if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot) {")
+                        && sourceHas(features, "if !BergamotModelStore.isAvailable { out.remove(.bergamot) }"), true,
+                    "接线: 没带翻译程序的构建不列 Bergamot,也不显示模型那一段")
     }
 }

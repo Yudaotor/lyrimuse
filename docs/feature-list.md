@@ -238,15 +238,13 @@ Translations that come with the lyrics appear under each line. NetEase Cloud Mus
 
 ### Translate when none is provided
 
-When no source has a translation, the lyrics are translated by machine. On macOS 15 or later with the language downloaded, Apple Translation does it on your Mac and the lyrics stay there; otherwise the lines to translate are sent to Google Translate, then MyMemory. Translation languages are downloaded from the same card. If you set up your own translation service with your API key (Microsoft Translator, DeepL or Niutrans), those lines go to it first. You can also turn on Bergamot, which uses Firefox’s translation models to translate on your Mac before MyMemory is tried, and On-Device Translation Only keeps lyrics from ever being sent to an online translator.
+When no source has a translation, the lyrics are translated by machine. On macOS 15 or later with the language downloaded, Apple Translation does it on your Mac and the lyrics stay there; otherwise the lines to translate are sent to Google Translate, then MyMemory. Translation languages are downloaded from the same card. Under Translation Sources you turn each source on or off and drag them into the order you want. The list also has Microsoft Translator, DeepL and Niutrans, which need your own API key, and Bergamot, which uses Firefox’s translation models to translate on your Mac. With only Apple Translation and Bergamot on, lyrics are never sent to an online translator.
 
 - Off by default
 - Settings: Lyrics › Language › Translate When None Is Provided
+- Settings: Lyrics › Language › Translation Sources
 - Settings: Lyrics › Language › Translation Languages
-- Settings: Lyrics › Language › Use Your Own Translation Service
-- Settings: Lyrics › Language › Bergamot On-Device Translation
 - Settings: Lyrics › Language › Bergamot Models
-- Settings: Lyrics › Language › On-Device Translation Only
 
 <a id="feature-romanization"></a>
 
@@ -1036,7 +1034,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 393 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 391 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1052,11 +1050,9 @@ Every setting in the Settings window, by where it lives: 393 in all. Type a name
 
 - **Translation Language**
 - **Translate When None Is Provided**: Translates on this Mac first, and online when that isn’t possible
+- **Translation Sources**: Tried in order, top to bottom
 - **Translation Languages**: System languages used for on-device translation
-- **Bergamot On-Device Translation**: Uses Firefox’s translation models, downloaded per language
-- **Bergamot Models**
-- **On-Device Translation Only**: Lyrics aren’t sent to online translators. If this Mac can’t translate them, there’s no translation
-- **Use Your Own Translation Service**: Tried first for online translation
+- **Bergamot Models**: Uses Firefox’s translation models, downloaded per language
 - **Chinese Script**
 - **Romanization Languages**
 - **Japanese Romanization Style**: Romaji, or hiragana for kanji only

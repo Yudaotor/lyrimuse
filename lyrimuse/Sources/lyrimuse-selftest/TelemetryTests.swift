@@ -2193,7 +2193,9 @@ func runTelemetryTests() {
         expectEqual(featurePublished.subtracting(featureCompared).subtracting(featureExcluded).sorted(), [],
                     "功能设置快照: FeatureSettingsStore 每个设置要么拿去比、要么写明不比")
         expectEqual(featureCompared.intersection(featureExcluded).sorted(), [], "功能设置快照: 同一项不会既比又不比")
-        expectEqual(featureCompared.subtracting(featurePublished).sorted(), [], "功能设置快照: 比的都是真实存在的设置")
+        // 翻译来源列表按三个旧设置名报派生值,这三个名字没有同名属性。
+        expectEqual(featureCompared.subtracting(featurePublished).sorted(),
+                    ["lyricsBergamotTranslation", "lyricsTranslationOnDeviceOnly", "lyricsTranslationService"], "功能设置快照: 比的都是真实存在的设置")
         expectEqual(featureEntryCount, featureCompared.count, "功能设置快照: 比较清单每一项都是「属性名, 同名属性或按档位算出的有效值」")
         expectEqual(featureCompared.intersection(published).sorted(), [], "功能设置快照: 跟 AppSettings 的属性不重名(并进同一份名单)")
         let featureFreshBranch = sourceBody("if Self.isFreshInstall {", in: featureStore)
@@ -2317,7 +2319,7 @@ func runTelemetryTests() {
         let enumSettings = compared.filter { enumBodies[enumName(types[$0] ?? "")] != nil }
         expectEqual(enumSettings.count >= 55, true, "名单守卫: 读到了设置里的枚举类设置(\(enumSettings.count) 个,守卫自身没跑空)")
         let featureEnumSettings = featureCompared.filter { enumBodies[enumName(types[$0] ?? "")] != nil }
-        expectEqual(["lastfmMatchMode", "lastfmScrobblePoint", "lyricsSourceMode", "lyricsTranslationLanguage", "lyricsTranslationService", "networkProxy"]
+        expectEqual(["lastfmMatchMode", "lastfmScrobblePoint", "lyricsSourceMode", "lyricsTranslationLanguage", "networkProxy"]
                         .filter { !featureEnumSettings.contains($0) }, [],
                     "名单守卫: 读到了功能设置里的枚举类设置(public 的写法也认得)")
         expectEqual(enumSettings.filter { !allowedSettings.contains($0) && !unreported.contains($0) }, [],
@@ -2328,6 +2330,7 @@ func runTelemetryTests() {
         let special: [String: [String]] = [
             "menuBarIconShowsArtwork": ["false", "true"],
             "lyricsSweepGapSecs": ["1", "2", "3", "5", "10"],
+            "lyricsTranslationService": ["off"] + TranslationService.allCases.map(\.rawValue),
             "weeklyDigestSource": digestSources, "dailyDigestSource": digestSources,
             "monthlyDigestSource": digestSources, "yearlyDigestSource": digestSources,
             "notchExpandedLyricListLines": NotchExpandedMetrics.lyricListLineCounts.map(String.init),

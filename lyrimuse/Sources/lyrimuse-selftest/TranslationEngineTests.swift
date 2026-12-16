@@ -1,0 +1,99 @@
+import Foundation
+import LyrimuseCore
+
+/// 旧设置迁移的一条样例(shared/testdata/translate-engines/migration.json,引擎单测读同一份)。
+private struct TranslationMigrationCase: Decodable {
+    struct Legacy: Decodable {
+        let lyrics_bergamot_translation: Bool?
+        let lyrics_translation_on_device_only: Bool?
+        let lyrics_translation_service: String?
+    }
+    let name: String
+    let legacy: Legacy
+    let engines: [TranslationEngineEntry]
+}
+
+// 「翻译来源」列表:存取、旧设置迁移(跟引擎共用样例)、排序、开关、副标题,以及两侧来源名单和设置读写的对账。
+func runTranslationEngineTests() {
+    let repo = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    func text(_ path: String) -> String { (try? String(contentsOf: repo.appendingPathComponent(path), encoding: .utf8)) ?? "" }
+    func ids(_ entries: [TranslationEngineEntry]) -> [String] { entries.map { $0.id + ($0.on ? "+" : "-") } }
+    let defaults = TranslationEngineList.migrated(bergamot: nil, onDeviceOnly: nil, service: nil)
+
+    do {
+        print("\n== 翻译来源: 旧设置迁移 ==")
+        let cases = (try? Data(contentsOf: repo.appendingPathComponent("shared/testdata/translate-engines/migration.json")))
+            .flatMap { try? JSONDecoder().decode([TranslationMigrationCase].self, from: $0) } ?? []
+        expectEqual(cases.count >= 7, true, "迁移: 读得到跟引擎共用的样例(守卫没跑空)")
+        for c in cases {
+            expectEqual(TranslationEngineList.migrated(bergamot: c.legacy.lyrics_bergamot_translation,
+                                                       onDeviceOnly: c.legacy.lyrics_translation_on_device_only,
+                                                       service: c.legacy.lyrics_translation_service), c.engines, "迁移: \(c.name)")
+        }
+        expectEqual(ids(defaults), ["apple+", "microsoft-", "deepl-", "niutrans-", "google+", "bergamot-", "mymemory+"], "迁移: 没设置过 = 现在的链")
+    }
+
+    do {
+        print("\n== 翻译来源: 存取 ==")
+        let raw = #"[{"id":"google","on":true},{"id":"future","on":true},{"id":"Apple","on":false},{"id":"google","on":false}]"#
+        let read = (try? JSONDecoder().decode([TranslationEngineEntry].self, from: Data(raw.utf8))) ?? []
+        let full = TranslationEngineList.completed(read)
+        expectEqual(ids(full), ["google+", "future+", "apple-", "microsoft-", "deepl-", "niutrans-", "bergamot-", "mymemory-"],
+                    "存取: 顺序和开关照读,重复的去掉,没写到的按关补末尾,不认识的原位留着")
+        expectEqual(TranslationEngineList.completed(full), full, "存取: 补全过的再读一遍不变")
+        expectEqual((try? JSONEncoder().encode(full)).flatMap { try? JSONDecoder().decode([TranslationEngineEntry].self, from: $0) }, full,
+                    "存取: 写出去再读回来一样")
+        expectEqual(TranslationEngineList.completed([]).contains(where: \.on), false, "存取: 空列表 = 全关,不回默认")
+    }
+
+    do {
+        print("\n== 翻译来源: 排序、开关 ==")
+        let all = Set(TranslationEngine.allCases)
+        expectEqual(ids(TranslationEngineList.moved(defaults, visible: all, from: 4, to: 0)),
+                    ["google+", "apple+", "microsoft-", "deepl-", "niutrans-", "bergamot-", "mymemory+"], "排序: Google 挪到 Apple 前面")
+        var withUnknown = defaults
+        withUnknown.insert(.init(id: "future", on: true), at: 1)
+        expectEqual(ids(TranslationEngineList.moved(withUnknown, visible: all.subtracting([.bergamot]), from: 5, to: 0)),
+                    ["mymemory+", "future+", "apple+", "microsoft-", "deepl-", "niutrans-", "bergamot-", "google+"],
+                    "排序: 列不出来的和不认识的原位不动")
+        expectEqual(TranslationEngineList.moved(defaults, visible: all, from: 0, to: 7), defaults, "排序: 越界不动")
+        expectEqual(ids(TranslationEngineList.setting(defaults, .google, on: false)),
+                    ["apple+", "microsoft-", "deepl-", "niutrans-", "google-", "bergamot-", "mymemory+"], "开关: 只动这一项,位置不变")
+    }
+
+    do {
+        print("\n== 翻译来源: 歌词去哪儿 ==")
+        expectEqual([[], [.apple], [.bergamot, .apple], [.apple, .google], [.google, .apple], [.deepl]].map(TranslationEngineList.reach),
+                    [.none, .localOnly, .localOnly, .localFirst, .online, .online], "去向: 全关 / 只有本机 / 本机在前 / 联网在前")
+        expectEqual(TranslationEngine.allCases.filter(\.isLocal), [.apple, .bergamot], "去向: 本机的只有两家")
+        expectEqual(TranslationEngine.allCases.compactMap(\.keyService), TranslationService.allCases, "密钥: 要密钥的几家都在列表里,没有漏")
+    }
+
+    do {
+        print("\n== 翻译来源: 跟引擎、设置读写对账 ==")
+        let engine = text("lyrimuse-engine/translate_engines.go"), keys = text("lyrimuse-engine/translate_userkey.go")
+        expectEqual(TranslationEngine.allCases.filter { !(engine + keys).contains("= \"\($0.rawValue)\"") }, [], "对账: 引擎认得每个来源")
+        let order = sourceBody("var translationEngineDefaultOrder = []string{", in: engine)
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .compactMap { token -> String? in
+                for prefix in ["translationEngine", "userKeyService"] where token.hasPrefix(prefix) && token.count > prefix.count {
+                    return token.dropFirst(prefix.count).lowercased()
+                }
+                return nil
+            }.filter { $0 != "defaultorder" }
+        expectEqual(order, TranslationEngine.allCases.map(\.rawValue), "对账: 默认顺序两侧一致")
+        let store = text("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore.swift")
+        expectEqual(text("lyrimuse-engine/features.go").contains("json:\"lyrics_translation_engines,")
+                    && store.contains("case lyricsTranslationEngines = \"lyrics_translation_engines\""), true, "对账: 键名两侧一致")
+        let snapshot = sourceBody("private var currentSnapshot: FeatureFlagsFile {", in: store)
+        expectEqual([snapshot.contains("lyricsTranslationEngines: translationEngines"), snapshot.contains("lyricsBergamotTranslation:"),
+                     snapshot.contains("lyricsTranslationOnDeviceOnly:"), snapshot.contains("lyricsTranslationService:")],
+                    [true, false, false, false], "迁移(契约): 写盘只写列表,三个旧键随整份写回删掉,之后不会再迁移一次")
+        expectEqual(sourceHas(store, "translationEngines = f.lyricsTranslationEngines.map(TranslationEngineList.completed)\n?? TranslationEngineList.migrated("), true,
+                    "迁移(契约): 有列表就不看旧键")
+        let rows = text("lyrimuse/Sources/lyrimuse/Settings/TranslationEngineRows.swift")
+        expectEqual(sourceHas(rows, "if on, let service = engine.keyService, config.translationKey(service).isEmpty {"), true,
+                    "密钥(契约): 没填密钥时开不了,改成展开密钥那几行")
+    }
+}

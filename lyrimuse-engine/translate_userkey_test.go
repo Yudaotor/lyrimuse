@@ -27,21 +27,23 @@ func useFakeUserKey(t *testing.T, service string, handler http.HandlerFunc) {
 	u := srv.URL
 	userKeyTranslateEndpoints = userKeyEndpoints{microsoft: u + "/ms", deeplFree: u + "/free", deeplPro: u + "/pro", niutrans: u + "/niu"}
 	setUserKeyAccount(service, userKeyTestKey)
-	f := prevFeatures
-	f.LyricsTranslationService = service
-	setFeatures(f)
-	tripUserKeyCooldown(userKeyAccount{}, "", time.Time{})
+	testUserKeyService = service
+	for _, s := range userKeyServices {
+		setTranslationEngine(s, s == service)
+	}
+	resetUserKeyCooldowns()
 	t.Cleanup(func() {
 		srv.Close()
 		userKeyTranslateEndpoints, userKeyTranslateAccount = prevEndpoints, prevAccount
 		setFeatures(prevFeatures)
-		tripUserKeyCooldown(userKeyAccount{}, "", time.Time{})
+		testUserKeyService = ""
+		resetUserKeyCooldowns()
 	})
 }
 
 func setUserKeyAccount(service, key string) {
-	userKeyTranslateAccount = func() (userKeyAccount, bool) {
-		return userKeyAccount{service: service, key: key}, key != ""
+	userKeyTranslateAccount = func(s string) (userKeyAccount, bool) {
+		return userKeyAccount{service: service, key: key}, key != "" && s == service
 	}
 }
 
@@ -163,7 +165,7 @@ func TestUserKeyTranslateChunksAndAligns(t *testing.T) {
 	for _, service := range userKeyServices {
 		var seen [][]string
 		useFakeUserKey(t, service, userKeyFake(t, service, func(s string) string { return "译\n" + s }, &seen))
-		got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, lines, "zh-CN")
+		got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, lines, "zh-CN")
 		if err != nil || len(got) != len(lines) {
 			t.Fatalf("%s: len=%d err=%v", service, len(got), err)
 		}
@@ -184,14 +186,14 @@ func TestUserKeyMisalignedAndPartialReplies(t *testing.T) {
 	useFakeUserKey(t, userKeyServiceDeepL, func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `{"translations":[{"text":"只有一行"}]}`)
 	})
-	got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a", "b"}, "zh-CN")
+	got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a", "b"}, "zh-CN")
 	if err != nil || strings.Join(got, "|") != "|" {
 		t.Errorf("行数对不上应留空: %q %v", got, err)
 	}
 	useFakeUserKey(t, userKeyServiceNiutrans, func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `{"result_code":"500","tgt_list":[{"tgt_text":"甲"},{"error_code":"13003","error_msg":"x"}]}`)
 	})
-	got, err = userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a", "b"}, "zh-CN")
+	got, err = userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a", "b"}, "zh-CN")
 	if err != nil || strings.Join(got, "|") != "甲|" {
 		t.Errorf("单句出错只空那一句: %q %v", got, err)
 	}
@@ -237,18 +239,18 @@ func TestUserKeyFailuresClassifyAndCoolDown(t *testing.T) {
 			_, _ = io.WriteString(w, tc.body)
 		})
 		name := tc.service + " " + tc.name
-		_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a"}, "zh-CN")
+		_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN")
 		var failure *userKeyError
 		if !errors.As(err, &failure) || failure.kind != tc.kind || failure.cooldown() != tc.cooldown {
 			t.Errorf("%s: err=%v", name, err)
 			continue
 		}
 		fmt.Fprintln(&logs, err)
-		if _, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a"}, "zh-CN"); !errors.Is(err, errUserKeyCooling) || calls.Load() != 1 {
+		if _, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN"); !errors.Is(err, errUserKeyCooling) || calls.Load() != 1 {
 			t.Errorf("%s: 冷却期间不该再请求: err=%v calls=%d", name, err, calls.Load())
 		}
 		setUserKeyAccount(tc.service, userKeyTestKey+"-new")
-		if _, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a"}, "zh-CN"); errors.Is(err, errUserKeyCooling) || calls.Load() != 2 {
+		if _, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN"); errors.Is(err, errUserKeyCooling) || calls.Load() != 2 {
 			t.Errorf("%s: 换了密钥应当场再试: err=%v calls=%d", name, err, calls.Load())
 		}
 	}
@@ -262,10 +264,10 @@ func TestUserKeyUnreachableAndCanceled(t *testing.T) {
 	userKeyTranslateEndpoints.microsoft = "http://127.0.0.1:1/translate"
 	canceled, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := userKeyTranslateLines(canceled, http.DefaultClient, []string{"a"}, "zh-CN"); err == nil || userKeyCooling(userKeyAccount{service: "microsoft", key: userKeyTestKey}, "zh-CN", time.Now()) {
+	if _, err := userKeyTranslateLines(canceled, http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN"); err == nil || userKeyCooling(userKeyAccount{service: "microsoft", key: userKeyTestKey}, "zh-CN", time.Now()) {
 		t.Errorf("上层取消不算服务的问题,不冷却: %v", err)
 	}
-	_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, []string{"a"}, "zh-CN")
+	_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN")
 	var failure *userKeyError
 	if !errors.As(err, &failure) || failure.kind != userKeyFailUnreachable {
 		t.Errorf("连不上: %v", err)
@@ -287,7 +289,7 @@ func TestUserKeyKeepsFinishedChunksOnFailure(t *testing.T) {
 		}
 		ok(w, r)
 	})
-	got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, lines, "zh-CN")
+	got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, lines, "zh-CN")
 	if err == nil || len(got) != 60 || got[49] != "译line 49" || got[50] != "" {
 		t.Errorf("err=%v len=%d", err, len(got))
 	}
@@ -343,7 +345,7 @@ func TestChainUserKeyRejectedFallsBackWithoutBurningRetries(t *testing.T) {
 		if res, err := run(); !errors.Is(err, errTranslateServiceDown) || res.lrc != "" {
 			t.Errorf("%s: 应报服务不可用: %v %+v", when, err, res)
 		}
-		tripUserKeyCooldown(userKeyAccount{}, "", time.Time{})
+		resetUserKeyCooldowns()
 	}
 	// 没有自填密钥时同样的结果按「翻不出来」算,跟以前一样。
 	setUserKeyAccount(userKeyServiceOff, "")
@@ -412,7 +414,11 @@ func TestUserKeyStatusFile(t *testing.T) {
 	if got.Since = sample.Since; got != sample {
 		t.Errorf("跟样例不一致: %+v %+v", got, sample)
 	}
-	noteUserKeyWorked()
+	noteUserKeyWorked("microsoft")
+	if !exists() {
+		t.Error("别家翻成不该删掉")
+	}
+	noteUserKeyWorked("deepl")
 	if exists() {
 		t.Error("翻成一次应删掉")
 	}

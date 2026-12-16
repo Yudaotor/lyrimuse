@@ -1,7 +1,7 @@
 import Foundation
 import LyrimuseCore
 
-// 「使用自己的翻译服务」:两侧名单对账、状态文件、「测试」子进程的往返(假引擎脚本)、密钥只进钥匙串。
+// 翻译来源里要填密钥的几家:两侧名单对账、状态文件、「测试」子进程的往返(假引擎脚本)、密钥只进钥匙串。
 func runTranslationServiceTests() {
     let repo = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -17,7 +17,7 @@ func runTranslationServiceTests() {
         let engineKinds = engine.components(separatedBy: "\n").filter { $0.hasPrefix("\tuserKeyFail") && $0.contains("= \"") }
         expectEqual(engineKinds.count, TranslationServiceFailure.allCases.count, "翻译服务对账: 引擎没有 App 不认识的失败种类")
         expectEqual(CredentialVault.configKeys.filter { !vault.contains("\"\($0)\"") }, [], "翻译服务对账: 保险箱的键引擎全认得")
-        expectEqual(CredentialVault.keychainOnlyKeys, Set(TranslationService.allCases.compactMap(\.configKey)),
+        expectEqual(CredentialVault.keychainOnlyKeys, Set(TranslationService.allCases.map(\.configKey)),
                     "翻译服务: 三把密钥只许进钥匙串")
         expectEqual(CredentialVault.keychainOnlyKeys.isSubset(of: CredentialVault.configKeys), true, "翻译服务: 三把密钥都在保险箱名单里")
         expectEqual(text("lyrimuse-engine/main.go").contains("clientName+\"-translate-status.json\"")
@@ -35,7 +35,6 @@ func runTranslationServiceTests() {
         expectEqual(TranslationServiceStatus.parse(Data(#"{"schema":1,"service":"deepl","kind":"other","since":1}"#.utf8)), nil, "翻译服务状态: 种类不认识当作没有")
         expectEqual(TranslationServiceStatus.shown(sample, service: .deepl, dismissedSince: nil), .quota, "翻译服务状态: 当前这家照报")
         expectEqual(TranslationServiceStatus.shown(sample, service: .microsoft, dismissedSince: nil), nil, "翻译服务状态: 换了一家不报")
-        expectEqual(TranslationServiceStatus.shown(sample, service: .off, dismissedSince: nil), nil, "翻译服务状态: 关着不报")
         expectEqual(TranslationServiceStatus.shown(sample, service: .deepl, dismissedSince: 1_790_000_000), nil, "翻译服务状态: 换过密钥,同一次不再报")
         expectEqual(TranslationServiceStatus.shown(sample, service: .deepl, dismissedSince: 1), .quota, "翻译服务状态: 之后新的一次照报")
     }

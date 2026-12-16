@@ -11,8 +11,8 @@ import (
 )
 
 // 自填密钥的翻译服务被拒:引擎 → App 的状态文件(lyrimuse-translate-status.json)。这一级失败时 Google 悄悄接手,不写出来用户
-// 就不知道自己填的那家没在用。只在密钥被拒、额度用完时存在;翻成一次、换了密钥(applyConfigChange)、
-// 引擎启动都删;换了服务时 App 按 service 认,不是当前那家就不显示。App 侧读取在 Core TranslationServiceStatus,样例在 shared/testdata/translate-status/。
+// 就不知道自己填的那家没在用。只在密钥被拒、额度用完时存在;这一家翻成一次、换了密钥(applyConfigChange)、
+// 引擎启动都删。只记一条:几家都开着、先后被拒时留最后那家;App 按 service 认,挂在那一家那一行上。App 侧读取在 Core TranslationServiceStatus,样例在 shared/testdata/translate-status/。
 
 const userKeyStatusSchema = 1
 
@@ -59,10 +59,10 @@ func noteUserKeyFailure(e *userKeyError) {
 	}
 }
 
-// noteUserKeyWorked:翻成过一次,删掉状态文件。
-func noteUserKeyWorked() {
+// noteUserKeyWorked:service 翻成过一次,状态文件记的正是这一家就删掉。
+func noteUserKeyWorked(service string) {
 	userKeyStatusMu.Lock()
-	written := userKeyStatusWritten != userKeyStatusFile{}
+	written := userKeyStatusWritten != userKeyStatusFile{} && userKeyStatusWritten.Service == service
 	userKeyStatusMu.Unlock()
 	if written {
 		clearUserKeyStatus()

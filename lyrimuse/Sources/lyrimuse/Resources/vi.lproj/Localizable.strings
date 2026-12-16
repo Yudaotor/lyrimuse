@@ -154,7 +154,7 @@
 "Apple 各地商店署名" = "Tên trên các cửa hàng Apple";
 "Apple 按曲名反查" = "Apple tra theo tên bài hát";
 "Apple 目录署名" = "Tên trong danh mục Apple";
-"Bergamot 本机翻译" = "Dịch trên máy bằng Bergamot";
+"Apple 翻译" = "Apple Translation";
 "Bergamot 翻译模型" = "Mô hình Bergamot";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
@@ -177,6 +177,7 @@
 "Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API của Genie trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "GitHub Star 数" = "Số sao GitHub";
+"Google 翻译" = "Google Dịch";
 "HDR 高亮" = "Tô sáng HDR";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ví dụ नमस्ते → namastē";
 "ISO 15919，如 ভালোবাসা → bhālōbāsā" = "ISO 15919, ví dụ ভালোবাসা → bhālōbāsā";
@@ -558,6 +559,7 @@
 "从「%@」导出的备份" = "Bản sao lưu xuất từ “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Chọn từ “Ứng dụng”, không cần đợi ứng dụng bắt đầu phát";
 "从上到下" = "Trên xuống dưới";
+"从上到下依次尝试" = "Thử lần lượt từ trên xuống";
 "从备份恢复" = "Khôi phục";
 "从导入库删除" = "Xóa khỏi thư viện nhập";
 "从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng trang xuất dữ liệu; tệp chỉ được đọc trên máy Mac này";
@@ -606,7 +608,6 @@
 "使用求助" = "Nhận trợ giúp";
 "使用相机扫描二维码" = "Quét mã QR bằng camera";
 "使用自己的 API Key" = "Dùng API Key của bạn";
-"使用自己的翻译服务" = "Dùng dịch vụ dịch của bạn";
 "例如 https://yourdomain.com/api/state" = "Ví dụ: https://yourdomain.com/api/state";
 "俄语" = "Tiếng Nga";
 "保加利亚国家体系（联合国推荐），如 Здравей → Zdravey" = "Hệ thống quốc gia Bulgaria (Liên Hợp Quốc khuyến nghị), ví dụ Здравей → Zdravey";
@@ -909,7 +910,6 @@
 "只显示歌词" = "Chỉ lời";
 "只显示歌词源自带的读音" = "Chỉ hiện phát âm do nguồn lời cung cấp";
 "只有播放次数、时长和新听了几位歌手" = "Chỉ lượt phát, thời lượng nghe và số nghệ sĩ mới";
-"只用本机翻译" = "Chỉ dịch trên máy";
 "只给汉字标注平假名" = "Chỉ thêm hiragana cho chữ Hán";
 "只能写入正在播放的本地文件" = "Chỉ ghi được vào tệp cục bộ đang phát";
 "只补没有歌词的歌曲" = "Chỉ bài chưa có lời";
@@ -2160,6 +2160,7 @@
 "未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" = "Chưa bật · Bật để dùng xáo trộn, lặp lại, ưa thích và âm lượng, tiến trình cũng chính xác hơn";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Chưa bật · Bật để tiến trình chính xác hơn và chỉnh được âm lượng LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Chưa bật · Bật để nhận ra MV và podcast, và chuẩn bị sẵn lời cho mấy bài tiếp theo";
+"未开启任何翻译来源" = "Chưa bật nguồn dịch nào";
 "未开通 Pro" = "Chưa có Pro";
 "未找到匹配的设置" = "Không tìm thấy cài đặt phù hợp";
 "未找到可打开文本文件的应用" = "Không tìm thấy ứng dụng nào mở được tệp văn bản";
@@ -2369,7 +2370,7 @@
 "歌曲简介" = "Giới thiệu bài hát";
 "歌词" = "Lời bài hát";
 "歌词一致性" = "Độ nhất quán của lời";
-"歌词不发给联网翻译，本机无法翻译时没有译文" = "Lời không được gửi tới dịch vụ dịch trực tuyến. Nếu máy này không dịch được thì không có bản dịch";
+"歌词会发给联网翻译" = "Lời được gửi tới dịch vụ dịch trực tuyến";
 "歌词位置" = "Vị trí";
 "歌词使用封面主色；无法获取时为白色" = "Lời dùng màu chính của ảnh bìa; nếu không lấy được thì dùng màu trắng";
 "歌词偏移" = "Độ lệch lời";
@@ -2922,14 +2923,15 @@
 "罗马字，如 안녕하세요 → annyeonghaseyo" = "Latinh hóa, ví dụ 안녕하세요 → annyeonghaseyo";
 "置于最顶层" = "Luôn trên đầu";
 "署名里的汉字段" = "Phần chữ Hán trong tên";
+"翻译来源" = "Nguồn dịch";
 "翻译语言包" = "Gói ngôn ngữ dịch";
 "耗时" = "Thời gian";
 "耗时%@，可随时停止" = "Mất %@, có thể dừng bất cứ lúc nào";
 "耳朵" = "Hai bên";
 "耳朵里对齐" = "Căn lời hai bên";
 "联动" = "Mở & thoát";
+"联网" = "Trực tuyến";
 "联网搜索候选歌词" = "Tìm lời bài hát trực tuyến";
-"联网翻译时优先使用" = "Được ưu tiên khi dịch trực tuyến";
 "联网逐首搜索，可随时停止" = "Tìm trực tuyến từng bài, có thể dừng bất cứ lúc nào";
 "背景" = "Nền";
 "背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Khôi phục mặc định cho nền, phông chữ, màu, bố cục, độ sâu và ảnh bìa động. Cửa sổ mini không thay đổi";

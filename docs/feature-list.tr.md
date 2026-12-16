@@ -238,15 +238,13 @@ Bulunan her şarkı sözü Mac’inizde önbelleğe alınır ve bağlantı olmad
 
 ### Çeviri yoksa makine çevirisi
 
-Hiçbir kaynakta çeviri yoksa şarkı sözleri makineyle çevrilir. macOS 15 veya sonraki sürümlerde dil indirilmişse çeviriyi Apple Translation Mac’inizde yapar ve şarkı sözleri Mac’inizden çıkmaz; aksi takdirde çevrilecek satırlar önce Google Çeviri’ye, ardından MyMemory’ye gönderilir. Çeviri dilleri aynı karttan indirilir. API anahtarınızla kendi çeviri hizmetinizi ayarlarsanız (Microsoft Translator, DeepL veya Niutrans) bu satırlar önce o hizmete gönderilir. İsterseniz MyMemory’den önce Firefox’un çeviri modelleriyle Mac’inizde çeviri yapan Bergamot’u da açabilirsiniz; “Yalnızca Aygıt Üzerinde Çevir” açıkken şarkı sözleri hiçbir zaman çevrimiçi bir çevirmene gönderilmez.
+Hiçbir kaynakta çeviri yoksa şarkı sözleri makineyle çevrilir. macOS 15 veya sonraki sürümlerde dil indirilmişse çeviriyi Apple Translation Mac’inizde yapar ve şarkı sözleri Mac’inizden çıkmaz; aksi takdirde çevrilecek satırlar önce Google Çeviri’ye, ardından MyMemory’ye gönderilir. Çeviri dilleri aynı karttan indirilir. “Çeviri Kaynakları” altında her kaynağı açıp kapatabilir ve sürükleyerek sıralayabilirsiniz. Listede kendi API anahtarınızı gerektiren Microsoft Translator, DeepL ve Niutrans ile Firefox’un çeviri modelleriyle Mac’inizde çeviri yapan Bergamot da vardır. Yalnızca Apple Translation ve Bergamot açıkken şarkı sözleri hiçbir zaman çevrimiçi bir çevirmene gönderilmez.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözleri › Dil › Çeviri Yoksa Otomatik Çevir
+- Ayarlar: Şarkı Sözleri › Dil › Çeviri Kaynakları
 - Ayarlar: Şarkı Sözleri › Dil › Çeviri Dilleri
-- Ayarlar: Şarkı Sözleri › Dil › Kendi Çeviri Hizmetinizi Kullanın
-- Ayarlar: Şarkı Sözleri › Dil › Bergamot ile Aygıt Üzerinde Çeviri
 - Ayarlar: Şarkı Sözleri › Dil › Bergamot Modelleri
-- Ayarlar: Şarkı Sözleri › Dil › Yalnızca Aygıt Üzerinde Çevir
 
 <a id="feature-romanization"></a>
 
@@ -1036,7 +1034,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 393. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 391. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1052,11 +1050,9 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 393. Bir ayara 
 
 - **Çeviri Dili**
 - **Çeviri Yoksa Otomatik Çevir**: Önce bu Mac’te çevirir, bu mümkün değilse çevrimiçi çevirir
+- **Çeviri Kaynakları**: Yukarıdan aşağıya sırayla denenir
 - **Çeviri Dilleri**: Aygıt üzerinde çeviri için gereken sistem dilleri
-- **Bergamot ile Aygıt Üzerinde Çeviri**: Firefox’un çeviri modellerini kullanır, her dil ayrı indirilir
-- **Bergamot Modelleri**
-- **Yalnızca Aygıt Üzerinde Çevir**: Şarkı sözleri çevrimiçi çevirmenlere gönderilmez. Bu Mac çeviremezse çeviri olmaz
-- **Kendi Çeviri Hizmetinizi Kullanın**: Çevrimiçi çeviride önce kullanılır
+- **Bergamot Modelleri**: Firefox’un çeviri modellerini kullanır, her dil ayrı indirilir
 - **Çince Yazı Biçimi**
 - **Telaffuz Dilleri**
 - **Japonca Telaffuz**: Romaji ya da yalnızca kanjiler için hiragana

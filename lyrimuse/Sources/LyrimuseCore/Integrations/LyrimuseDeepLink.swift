@@ -539,10 +539,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
         case listenBrainzLink(ListenBrainzLinkPreview?)
-        /// 设置「使用自己的翻译服务」那几行当作选了这一家、处在这种状态
+        /// 设置「翻译来源」里展开这一家的密钥那几行,当作处在这种状态
         /// (`debug/translation-service?service=microsoft|deepl|niutrans&state=empty|saved|testing|ok|auth|quota|auth_quota|rate|language|unreachable|service|live`,
         /// `off=1` = 交还,nil)。带 `endpoint=http://127.0.0.1:<端口>` 时拿一把假密钥对那台假服务器真跑一次「测试」,只认回环地址;
-        /// `state=live` 只盖服务选单,密钥那行照钥匙串真画,「测试」把存着的密钥发到 `endpoint`。
+        /// `state=live` 只展开这一家,密钥那行照钥匙串真画,「测试」把存着的密钥发到 `endpoint`。
         /// 不写配置和钥匙串;要「歌词 › 语言」那一页开着才看得见。见 `TranslationServicePreview`。
         case translationService(TranslationServicePreview?)
         /// ListenBrainz 收听统计当作没有收听 / 刷新失败但留着旧数据 / 一次都没取到 / 被限速(`debug/listenbrainz-stats?state=
@@ -2077,7 +2077,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.translationService(nil))
                 return
             }
-            guard let service = value("service").flatMap(TranslationService.init(rawValue:)), service != .off else { return nil }
+            guard let service = value("service").flatMap(TranslationService.init(rawValue:)) else { return nil }
             let endpoint = value("endpoint")
             if let endpoint, !TranslationServicePreview.isLoopbackEndpoint(endpoint) { return nil }
             var state = TranslationServicePreview.State.saved

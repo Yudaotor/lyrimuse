@@ -7,8 +7,8 @@ import LyrimuseCore
 /// 新加设置时两处选一处加。见 14 章决策 247。
 extension FeatureSettingsStore {
     /// 不比的属性:读盘时现算的派生值(系统语言、报告语言)、功能快照里另有一项的(信任的播放器)、状态记号、
-    /// 带插件 id 的自定义歌词来源设置(遥测里不带插件 id,来源只记成 `plugin`)。
-    static let telemetryExcludedSettings: Set<String> = ["lastError", "loadFailure", "lyricPlugins", "pendingUntilServiceEnabled", "reportLanguage", "systemLanguage", "trustedPlayers"]
+    /// 带插件 id 的自定义歌词来源设置(遥测里不带插件 id,来源只记成 `plugin`)、翻译来源列表(按三个旧名字报派生值,见下)。
+    static let telemetryExcludedSettings: Set<String> = ["lastError", "loadFailure", "lyricPlugins", "pendingUntilServiceEnabled", "reportLanguage", "systemLanguage", "translationEngines", "trustedPlayers"]
 
     /// 枚举类设置里有意不报取值的:匹配算法已在功能快照的 `lyrics_source_mode` 里。别的枚举类设置都要登记进 Core
     /// `TelemetrySettingChoices.values`,selftest telemetry 组扫源码核对。
@@ -29,8 +29,8 @@ extension FeatureSettingsStore {
             ("songEntityShareLyrics", songEntityShareLyrics),
             ("lyricsSweepGapSecs", lyricsSweepGapSecs),
             ("lyricsMachineTranslation", lyricsMachineTranslation),
-            ("lyricsBergamotTranslation", lyricsBergamotTranslation),
-            ("lyricsTranslationOnDeviceOnly", lyricsTranslationOnDeviceOnly),
+            ("lyricsBergamotTranslation", effectiveBergamotTranslation),
+            ("lyricsTranslationOnDeviceOnly", effectiveTranslationOnDeviceOnly),
             ("lastfmMirrorScrobble", lastfmMirrorScrobble),
             ("lastfmMatchMode", lastfmMatchMode),
             ("lastfmMatchArtist", effectiveMatchArtist),
@@ -59,7 +59,7 @@ extension FeatureSettingsStore {
             ("lyricsWordFormats", lyricsWordFormats),
             ("motionCoverSources", motionCoverSources),
             ("lyricsTranslationLanguage", lyricsTranslationLanguage),
-            ("lyricsTranslationService", lyricsTranslationService),
+            ("lyricsTranslationService", effectiveTranslationService),
             ("launchLyrimuseOnPlayers", launchLyrimuseOnPlayers),
             ("lastfmExcludedBundles", lastfmExcludedBundles),
             ("listenBrainzExcludedBundles", listenBrainzExcludedBundles),
@@ -80,6 +80,14 @@ extension FeatureSettingsStore {
     /// 自动同步只比开没开,打开的那一刻不进比较。
     var effectiveListenSyncAutoLastfmToListenBrainz: Bool { listenSyncAutoLastfmToListenBrainzSince > 0 }
     var effectiveListenSyncAutoListenBrainzToLastfm: Bool { listenSyncAutoListenBrainzToLastfmSince > 0 }
+
+    /// 翻译来源列表按旧的三个设置名报:收数据那边的名单认的是它们。顺序不报。
+    var effectiveBergamotTranslation: Bool { translationEngines.contains { $0.engine == .bergamot && $0.on } }
+    var effectiveTranslationOnDeviceOnly: Bool { !translationEngines.contains { $0.on && $0.engine?.isLocal == false } }
+    /// 开着几家要填密钥的时取排在最前的那家,一家都没开是 off。
+    var effectiveTranslationService: String {
+        translationEngines.first { $0.on && $0.engine?.keyService != nil }?.id ?? "off"
+    }
 
     /// 顺序表里去掉自定义歌词来源那几项:排没排它们不进「改过默认值的设置」的比较,同 lyric_plugins(telemetryExcludedSettings)。
     var effectiveBuiltinLyricsPriorityOrder: [LyricsPriorityEntry] { lyricsPriorityOrder.filter { $0.pluginID == nil } }

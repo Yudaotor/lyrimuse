@@ -273,7 +273,8 @@ final class SettingsSearchRouter: ObservableObject {
         case "web.lan": return s.webLyricsAllowLAN
         case "obs.lan": return s.obsLyricsAllowLAN
         case "translation.machine": return features.lyricsMachineTranslation
-        case "translation.bergamot": return features.lyricsBergamotTranslation
+        case "translation.apple": return features.isTranslationEngineOn(.apple)
+        case "translation.bergamot": return features.isTranslationEngineOn(.bergamot)
         case "lastfm.mirror": return features.lastfmMirrorScrobble
         case "lastfm.matchCustom": return features.lastfmMatchMode == .custom
         case "listenBrainz.submit": return features.listenBrainzSubmit

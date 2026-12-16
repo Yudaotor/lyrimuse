@@ -9,13 +9,7 @@ import UniformTypeIdentifiers
 /// 名字后面那枚「自定义」小标:样子同「Beta」小标。歌词管理、搜索面板这些写来源名的地方都跟在插件名字后面。
 struct LyricPluginCustomBadge: View {
     var body: some View {
-        Text(L10n.t("自定义"))
-            .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 1)
-            .background(Capsule().fill(Color.secondary.opacity(0.15)))
-            .fixedSize()
+        SettingsTagBadge(text: L10n.t("自定义"))
     }
 }
 

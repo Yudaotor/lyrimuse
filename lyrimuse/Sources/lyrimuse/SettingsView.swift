@@ -2086,52 +2086,38 @@ private struct LyricsSettingsTab: View {
                 )
             }
             CardDivider()
-            // 副标题要写出「翻不了再联网」:不只是本机翻译,本机翻不了会把歌词发给联网翻译(09 章)。
+            // 副标题要写出歌词会不会发到网上,按翻译来源列表此刻的样子算(09 章)。
             SettingsRow(
                 icon: "character.book.closed",
                 title: L10n.t("无译文时自动翻译"),
-                subtitle: features.lyricsTranslationOnDeviceOnly
-                    ? L10n.t("只在本机翻译") : L10n.t("优先在本机翻译，无法翻译时再联网翻译")
+                subtitle: features.translationReach.summary
             ) {
                 Toggle("", isOn: Binding(
                     get: { features.lyricsMachineTranslation },
                     set: { features.lyricsMachineTranslation = $0; Task { await features.save() } }
                 ))
             }
-            // 系统翻译按语言分别下载语言包,没装的语言(日语/韩语默认就没装)只能退回联网翻译。
-            // 下载弹窗是系统 UI,只有 SwiftUI 的 .translationTask 建出来的 session 才有权拉起它 ——
-            // 采集器那个子进程即使在 macOS 15…25 上挂了离屏视图也**刻意不碰**语言包下载
-            // (它没有界面,弹窗会没头没尾),所以入口必须在这里。
-            //
-            // 闸是 15 而不是 26:`LanguageAvailability` 与 `.translationTask` 都是 macOS 15 起就有,
-            // 端上翻译在 15…25 上同样能跑(见 lyrics-translate/main.swift)。这里卡 26 的话,
-            // 那批系统的用户装不了语言包,端上那条路就永远是 notInstalled。
-            //
-            // 默认收起成一行「已下载 n / m」,点开在卡里摊开全部语言;兜底关着时整段不出现。
-            if #available(macOS 15.0, *), features.lyricsMachineTranslation {
-                CardDivider()
-                LanguagePackSection()
-            }
             if features.lyricsMachineTranslation {
-                if BergamotModelStore.isAvailable {
+                CardDivider()
+                TranslationEngineRows()
+                // 系统翻译按语言分别下载语言包,没装的语言(日语/韩语默认就没装)只能让后面的来源接手。
+                // 下载弹窗是系统 UI,只有 SwiftUI 的 .translationTask 建出来的 session 才有权拉起它 ——
+                // 采集器那个子进程即使在 macOS 15…25 上挂了离屏视图也**刻意不碰**语言包下载
+                // (它没有界面,弹窗会没头没尾),所以入口必须在这里。
+                //
+                // 闸是 15 而不是 26:`LanguageAvailability` 与 `.translationTask` 都是 macOS 15 起就有,
+                // 端上翻译在 15…25 上同样能跑(见 lyrics-translate/main.swift)。这里卡 26 的话,
+                // 那批系统的用户装不了语言包,端上那条路就永远是 notInstalled。
+                //
+                // 默认收起成一行「已下载 n / m」,点开在卡里摊开全部语言。
+                if #available(macOS 15.0, *), features.isTranslationEngineOn(.apple) {
+                    CardDivider()
+                    LanguagePackSection()
+                }
+                if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot) {
                     CardDivider()
                     BergamotModelSection()
                 }
-                CardDivider()
-                SettingsRow(
-                    icon: "lock.laptopcomputer",
-                    title: L10n.t("只用本机翻译"),
-                    subtitle: L10n.t("歌词不发给联网翻译，本机无法翻译时没有译文")
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { features.lyricsTranslationOnDeviceOnly },
-                        set: { features.lyricsTranslationOnDeviceOnly = $0; Task { await features.save() } }
-                    ))
-                }
-                // 联网先问这一家,跟引擎的顺序一致;只用本机翻译时引擎不问它,整段停用。
-                CardDivider()
-                TranslationServiceRows()
-                    .disabled(features.lyricsTranslationOnDeviceOnly)
             }
         }
     }
@@ -2877,6 +2863,7 @@ private struct LyricsSettingsTab: View {
                 }
                 .buttonStyle(.glassIcon())
                 .disabled(index == 0)
+                .opacity(index == 0 ? 0.3 : 1)
                 .accessibilityLabel(L10n.t("上移"))
                 Button {
                     moveEnabledSource(source, direction: 1)
@@ -2885,6 +2872,7 @@ private struct LyricsSettingsTab: View {
                 }
                 .buttonStyle(.glassIcon())
                 .disabled(index == visible.count - 1)
+                .opacity(index == visible.count - 1 ? 0.3 : 1)
                 .accessibilityLabel(L10n.t("下移"))
             }
         }

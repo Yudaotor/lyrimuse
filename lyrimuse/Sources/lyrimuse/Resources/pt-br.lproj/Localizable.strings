@@ -194,7 +194,7 @@
 "Apple 各地商店署名" = "Crédito nas lojas da Apple";
 "Apple 按曲名反查" = "Busca na Apple por título";
 "Apple 目录署名" = "Crédito do catálogo da Apple";
-"Bergamot 本机翻译" = "Tradução no dispositivo com Bergamot";
+"Apple 翻译" = "Tradução da Apple";
 "Bergamot 翻译模型" = "Modelos do Bergamot";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "O Better Lyrics recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver";
@@ -217,6 +217,7 @@
 "Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "O Genie recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver";
 "Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "A API do Genie retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir";
 "GitHub Star 数" = "Estrelas no GitHub";
+"Google 翻译" = "Google Tradutor";
 "HDR 高亮" = "Destaque HDR";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ex.: नमस्ते → namastē";
 "ISO 15919，如 ভালোবাসা → bhālōbāsā" = "ISO 15919, ex.: ভালোবাসা → bhālōbāsā";
@@ -605,6 +606,7 @@
 "从「%@」导出的备份" = "Backup exportado de “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Escolha um em Aplicativos, sem esperar que comece a tocar";
 "从上到下" = "De cima para baixo";
+"从上到下依次尝试" = "Tentadas em ordem, de cima para baixo";
 "从备份恢复" = "Restaurar";
 "从导入库删除" = "Remover da biblioteca de importação";
 "从导出网站导出的 JSON 或 CSV 中，将 ListenBrainz 上没有的收听添加过去；文件只在本机读取" = "Adiciona as audições que não estão no ListenBrainz a partir de um JSON ou CSV exportado com um site de exportação; o arquivo é lido só neste Mac";
@@ -654,7 +656,6 @@
 "使用求助" = "Obter ajuda";
 "使用相机扫描二维码" = "Escaneie o código QR com uma câmera";
 "使用自己的 API Key" = "Usar sua própria API Key";
-"使用自己的翻译服务" = "Usar seu próprio serviço de tradução";
 "例如 https://yourdomain.com/api/state" = "ex.: https://yourdomain.com/api/state";
 "俄语" = "Russo";
 "保加利亚国家体系（联合国推荐），如 Здравей → Zdravey" = "Sistema nacional búlgaro (recomendado pela ONU), ex.: Здравей → Zdravey";
@@ -979,7 +980,6 @@
 "只显示歌词" = "Só a letra";
 "只显示歌词源自带的读音" = "Mostra só a pronúncia fornecida pela fonte de letras";
 "只有播放次数、时长和新听了几位歌手" = "Só reproduções, tempo de audição e quantos artistas novos";
-"只用本机翻译" = "Traduzir somente no dispositivo";
 "只给汉字标注平假名" = "Hiragana só nos kanji";
 "只能写入正在播放的本地文件" = "Só é possível gravar em um arquivo local que esteja tocando";
 "只补没有歌词的歌曲" = "Só músicas sem letra";
@@ -2270,6 +2270,7 @@
 "未开启 · 开启后可用随机、循环、喜欢和音量，播放进度更准确" = "Desativada · Ative para aleatório, repetir, favoritar e volume, e um tempo mais preciso";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Desativada · Ative para um tempo mais preciso e controle de volume do LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Desativada · Ative para reconhecer clipes e podcasts e deixar pronta a letra das próximas músicas";
+"未开启任何翻译来源" = "Nenhuma fonte de tradução está ativada";
 "未开通 Pro" = "Sem Pro";
 "未找到匹配的设置" = "Nenhum ajuste encontrado";
 "未找到可打开文本文件的应用" = "Nenhum app que abra arquivos de texto foi encontrado";
@@ -2482,7 +2483,7 @@
 "歌曲简介" = "Notas da música";
 "歌词" = "Letra";
 "歌词一致性" = "Coerência da letra";
-"歌词不发给联网翻译，本机无法翻译时没有译文" = "A letra não é enviada a tradutores online. Se este Mac não puder traduzi-la, não haverá tradução";
+"歌词会发给联网翻译" = "A letra é enviada a tradutores online";
 "歌词位置" = "Posição";
 "歌词使用封面主色；无法获取时为白色" = "A letra usa a cor principal da capa, ou branco quando não houver";
 "歌词偏移" = "Deslocamento da letra";
@@ -3043,14 +3044,15 @@
 "罗马字，如 안녕하세요 → annyeonghaseyo" = "Romanização, ex.: 안녕하세요 → annyeonghaseyo";
 "置于最顶层" = "Sempre em primeiro plano";
 "署名里的汉字段" = "Caracteres han no crédito";
+"翻译来源" = "Fontes de tradução";
 "翻译语言包" = "Idiomas de tradução";
 "耗时" = "Duração";
 "耗时%@，可随时停止" = "Leva %@; você pode parar a qualquer momento";
 "耳朵" = "Orelhas";
 "耳朵里对齐" = "Alinhamento nas orelhas";
 "联动" = "Abrir e encerrar";
+"联网" = "Online";
 "联网搜索候选歌词" = "Buscar letra online";
-"联网翻译时优先使用" = "Usado primeiro na tradução online";
 "联网逐首搜索，可随时停止" = "Busca online uma música por vez; você pode parar a qualquer momento";
 "背景" = "Fundo";
 "背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Restaura Fundo, Fonte, Cor, Layout, Profundidade e Capa animada. A janela mini não muda";

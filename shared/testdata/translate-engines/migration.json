@@ -1,0 +1,254 @@
+[
+ {
+  "name": "默认",
+  "legacy": {},
+  "engines": [
+   {
+    "id": "apple",
+    "on": true
+   },
+   {
+    "id": "microsoft",
+    "on": false
+   },
+   {
+    "id": "deepl",
+    "on": false
+   },
+   {
+    "id": "niutrans",
+    "on": false
+   },
+   {
+    "id": "google",
+    "on": true
+   },
+   {
+    "id": "bergamot",
+    "on": false
+   },
+   {
+    "id": "mymemory",
+    "on": true
+   }
+  ]
+ },
+ {
+  "name": "只用本机翻译、开着 Bergamot",
+  "legacy": {
+   "lyrics_translation_on_device_only": true,
+   "lyrics_bergamot_translation": true
+  },
+  "engines": [
+   {
+    "id": "apple",
+    "on": true
+   },
+   {
+    "id": "microsoft",
+    "on": false
+   },
+   {
+    "id": "deepl",
+    "on": false
+   },
+   {
+    "id": "niutrans",
+    "on": false
+   },
+   {
+    "id": "google",
+    "on": false
+   },
+   {
+    "id": "bergamot",
+    "on": true
+   },
+   {
+    "id": "mymemory",
+    "on": false
+   }
+  ]
+ },
+ {
+  "name": "选了 DeepL",
+  "legacy": {
+   "lyrics_translation_service": "deepl"
+  },
+  "engines": [
+   {
+    "id": "apple",
+    "on": true
+   },
+   {
+    "id": "microsoft",
+    "on": false
+   },
+   {
+    "id": "deepl",
+    "on": true
+   },
+   {
+    "id": "niutrans",
+    "on": false
+   },
+   {
+    "id": "google",
+    "on": true
+   },
+   {
+    "id": "bergamot",
+    "on": false
+   },
+   {
+    "id": "mymemory",
+    "on": true
+   }
+  ]
+ },
+ {
+  "name": "选了小牛翻译又开着只用本机翻译",
+  "legacy": {
+   "lyrics_translation_service": "niutrans",
+   "lyrics_translation_on_device_only": true
+  },
+  "engines": [
+   {
+    "id": "apple",
+    "on": true
+   },
+   {
+    "id": "microsoft",
+    "on": false
+   },
+   {
+    "id": "deepl",
+    "on": false
+   },
+   {
+    "id": "niutrans",
+    "on": false
+   },
+   {
+    "id": "google",
+    "on": false
+   },
+   {
+    "id": "bergamot",
+    "on": false
+   },
+   {
+    "id": "mymemory",
+    "on": false
+   }
+  ]
+ },
+ {
+  "name": "开着 Bergamot",
+  "legacy": {
+   "lyrics_bergamot_translation": true
+  },
+  "engines": [
+   {
+    "id": "apple",
+    "on": true
+   },
+   {
+    "id": "microsoft",
+    "on": false
+   },
+   {
+    "id": "deepl",
+    "on": false
+   },
+   {
+    "id": "niutrans",
+    "on": false
+   },
+   {
+    "id": "google",
+    "on": true
+   },
+   {
+    "id": "bergamot",
+    "on": true
+   },
+   {
+    "id": "mymemory",
+    "on": true
+   }
+  ]
+ },
+ {
+  "name": "服务名不认识",
+  "legacy": {
+   "lyrics_translation_service": "Bing"
+  },
+  "engines": [
+   {
+    "id": "apple",
+    "on": true
+   },
+   {
+    "id": "microsoft",
+    "on": false
+   },
+   {
+    "id": "deepl",
+    "on": false
+   },
+   {
+    "id": "niutrans",
+    "on": false
+   },
+   {
+    "id": "google",
+    "on": true
+   },
+   {
+    "id": "bergamot",
+    "on": false
+   },
+   {
+    "id": "mymemory",
+    "on": true
+   }
+  ]
+ },
+ {
+  "name": "服务名带大写和空格",
+  "legacy": {
+   "lyrics_translation_service": " Microsoft "
+  },
+  "engines": [
+   {
+    "id": "apple",
+    "on": true
+   },
+   {
+    "id": "microsoft",
+    "on": true
+   },
+   {
+    "id": "deepl",
+    "on": false
+   },
+   {
+    "id": "niutrans",
+    "on": false
+   },
+   {
+    "id": "google",
+    "on": true
+   },
+   {
+    "id": "bergamot",
+    "on": false
+   },
+   {
+    "id": "mymemory",
+    "on": true
+   }
+  ]
+ }
+]

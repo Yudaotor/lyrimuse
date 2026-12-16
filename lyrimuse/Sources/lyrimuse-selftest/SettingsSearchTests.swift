@@ -576,8 +576,12 @@ func runSettingsSearchTests() {
         }
         expectEqual(gate(["歌词", "语言"], "翻译语言包", false: ["translation.machine"]), "无译文时自动翻译",
                     "搜索门: 语言包落到「无译文时自动翻译」")
-        expectEqual(gate(["歌词", "语言"], "使用自己的翻译服务", false: ["translation.machine"]), "无译文时自动翻译",
-                    "搜索门: 自己的翻译服务落到「无译文时自动翻译」")
+        expectEqual([gate(["歌词", "语言"], "翻译来源", false: ["translation.machine"]),
+                     gate(["歌词", "语言"], "Bergamot 翻译模型", false: ["translation.machine", "translation.bergamot"])],
+                    ["无译文时自动翻译", "无译文时自动翻译"], "搜索门: 翻译来源、Bergamot 模型落到「无译文时自动翻译」")
+        expectEqual([gate(["歌词", "语言"], "翻译语言包", false: ["translation.apple"]),
+                     gate(["歌词", "语言"], "Bergamot 翻译模型", false: ["translation.bergamot"])],
+                    ["翻译来源", "翻译来源"], "搜索门: 那一家在列表里关着时落到「翻译来源」")
         let menuBarColor = ["歌词显示", "菜单栏", "颜色"]
         expectEqual(gate(menuBarColor, "文字颜色", false: ["menuBar.colorRowsShown"]), "彩虹",
                     "搜索门: 彩虹且没开图标时菜单栏文字颜色落到「彩虹」")

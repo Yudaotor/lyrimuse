@@ -1,0 +1,82 @@
+import Foundation
+import LyrimuseCoreBase
+
+/// 设置 › 歌词 › 语言 › 翻译来源:没有译文时按顺序问的各家翻译。rawValue 跟引擎 translate_engines.go 的来源 id 逐字相同,
+/// 声明顺序就是默认顺序(引擎 translationEngineDefaultOrder 同序)。规则见 10 章决策 96。
+public enum TranslationEngine: String, CaseIterable, Identifiable, Sendable {
+    case apple, microsoft, deepl, niutrans, google, bergamot, mymemory
+    public var id: Self { self }
+
+    /// 在本机翻译,歌词不发出去。
+    public var isLocal: Bool { self == .apple || self == .bergamot }
+
+    /// 要用户自己填密钥的那几家。
+    public var keyService: TranslationService? { TranslationService(rawValue: rawValue) }
+}
+
+/// features.json `lyrics_translation_engines` 里的一行。id 用字符串:更新的版本加的来源这一版不认识,原样带着写回。
+public struct TranslationEngineEntry: Codable, Equatable, Sendable {
+    public var id: String
+    public var on: Bool
+
+    public init(id: String, on: Bool) {
+        self.id = id
+        self.on = on
+    }
+
+    public init(_ engine: TranslationEngine, on: Bool) { self.init(id: engine.rawValue, on: on) }
+
+    public var engine: TranslationEngine? { TranslationEngine(rawValue: id) }
+}
+
+/// 那张列表的读、补全、排序。
+public enum TranslationEngineList {
+    /// 读进来的列表补成完整的一份:重复的去掉,没写到的已知来源按关补在末尾,不认识的 id 原位保留。引擎同一条规则
+    /// (没写到的按关)。
+    public static func completed(_ entries: [TranslationEngineEntry]) -> [TranslationEngineEntry] {
+        var seen = Set<String>()
+        var out: [TranslationEngineEntry] = []
+        for entry in entries {
+            let id = entry.id.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let known = TranslationEngine(rawValue: id) != nil
+            guard seen.insert(known ? id : entry.id).inserted else { continue }
+            out.append(TranslationEngineEntry(id: known ? id : entry.id, on: entry.on))
+        }
+        return out + TranslationEngine.allCases.filter { !seen.contains($0.rawValue) }.map { TranslationEngineEntry($0, on: false) }
+    }
+
+    /// 没有列表时由旧的三个键推出来:「Bergamot 本机翻译」、「只用本机翻译」、「使用自己的翻译服务」选中的那家。
+    /// 跟引擎 legacyTranslationEngines 同一套规则,两边共用样例 shared/testdata/translate-engines/migration.json。
+    public static func migrated(bergamot: Bool?, onDeviceOnly: Bool?, service: String?) -> [TranslationEngineEntry] {
+        let online = !(onDeviceOnly ?? false)
+        let picked = (service ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return TranslationEngine.allCases.map { engine in
+            switch engine {
+            case .apple: return TranslationEngineEntry(engine, on: true)
+            case .bergamot: return TranslationEngineEntry(engine, on: bergamot ?? false)
+            case .google, .mymemory: return TranslationEngineEntry(engine, on: online)
+            case .microsoft, .deepl, .niutrans: return TranslationEngineEntry(engine, on: online && picked == engine.rawValue)
+            }
+        }
+    }
+
+    /// 把显示着的第 `from` 行挪到第 `to` 行(0 起),没显示的各项原位不动。
+    public static func moved(_ entries: [TranslationEngineEntry], visible: Set<TranslationEngine>, from: Int, to: Int) -> [TranslationEngineEntry] {
+        ReorderDrag.moved(entries, isVisible: { $0.engine.map(visible.contains) ?? false }, from: from, to: to)
+    }
+
+    public static func setting(_ entries: [TranslationEngineEntry], _ engine: TranslationEngine, on: Bool) -> [TranslationEngineEntry] {
+        entries.map { $0.engine == engine ? TranslationEngineEntry(engine, on: on) : $0 }
+    }
+
+    /// 歌词会去哪儿,「无译文时自动翻译」的副标题按它写。`engines` 是开着、真能用的那几家,按顺序。
+    public enum Reach: Equatable, Sendable {
+        case none, localOnly, localFirst, online
+    }
+
+    public static func reach(_ engines: [TranslationEngine]) -> Reach {
+        guard let first = engines.first else { return .none }
+        if engines.allSatisfy(\.isLocal) { return .localOnly }
+        return first.isLocal ? .localFirst : .online
+    }
+}

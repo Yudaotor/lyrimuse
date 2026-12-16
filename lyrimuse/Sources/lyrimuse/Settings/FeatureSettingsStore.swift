@@ -289,6 +289,9 @@ struct FeatureFlagsFile: Codable, Equatable {
     /// 手动补搜 / 全量扫库两首之间隔几秒。缺失 = 5 秒(引擎 lyricsManualSweepGap)。
     var lyricsSweepGapSecs: Int?
     var lyricsMachineTranslation: Bool?
+    /// 「翻译来源」列表,按顺序、每项带开关(Core `TranslationEngineList`)。缺失 = 由下面三个旧键推出来。
+    var lyricsTranslationEngines: [TranslationEngineEntry]?
+    /// 三个旧键都只读不写:load() 用它们推出列表,整份写回时随之删掉。有了列表就不再看它们。
     var lyricsBergamotTranslation: Bool?
     var lyricsTranslationOnDeviceOnly: Bool?
     var lastfmMirrorScrobble: Bool?
@@ -420,7 +423,7 @@ struct FeatureFlagsFile: Codable, Equatable {
     var songEntityShareLyrics: Bool?
     /// 设置 › 通用 › 网络 › 代理,NetworkProxyMode 的 rawValue。引擎 networkproxy.go 读,缺失按 auto。
     var networkProxy: String?
-    /// 见 Core `TranslationService`;引擎认不得的值按 off。
+    /// 「使用自己的翻译服务」选中的那家,只读不写,见 lyricsTranslationEngines。
     var lyricsTranslationService: String?
     /// 手动档的代理服务器,原样存(NetworkProxyServer.isValid 不过的不存)。空 = 没填。
     var networkProxyServer: String?
@@ -442,6 +445,7 @@ struct FeatureFlagsFile: Codable, Equatable {
         case lyricsAutoUpgrade = "lyrics_auto_upgrade"
         case lyricsSweepGapSecs = "lyrics_sweep_gap_secs"
         case lyricsMachineTranslation = "lyrics_machine_translation"
+        case lyricsTranslationEngines = "lyrics_translation_engines"
         case lyricsBergamotTranslation = "lyrics_bergamot_translation"
         case lyricsTranslationOnDeviceOnly = "lyrics_translation_on_device_only"
         case lastfmMirrorScrobble = "lastfm_mirror_scrobble"
@@ -604,10 +608,8 @@ public final class FeatureSettingsStore: ObservableObject {
     // 但在 macOS 26 以下、或语言包没装时会退到网络翻译服务,那条路会把歌词正文发出去,
     // 该由用户显式同意 —— 现有的九个歌词源只发歌手/歌名。
     @Published public var lyricsMachineTranslation = false
-    /// 机翻链里多一级 Bergamot 本机翻译,模型由用户按语言下载(`BergamotModelStore`)。
-    @Published public var lyricsBergamotTranslation = false
-    /// 机翻只走本机的几级,歌词不发给任何联网翻译。
-    @Published public var lyricsTranslationOnDeviceOnly = false
+    /// 「翻译来源」:机翻链按它的顺序问开着的那几家。始终是全部已知来源的一个排列,外加这一版不认识的 id。引擎热重读。
+    @Published public var translationEngines = TranslationEngineList.migrated(bergamot: nil, onDeviceOnly: nil, service: nil)
     @Published public var lastfmMirrorScrobble = false
     /// 初值 .raw(原样发)是老机器的默认。语义与取舍见引擎 lastfm.go 的 resolveScrobbleTags:ListenBrainz
     /// 文档要求合唱 credit "include them all";折叠会丢信息且不可逆,不折叠最坏只是 Last.fm 上多一个听众很少的
@@ -783,8 +785,6 @@ public final class FeatureSettingsStore: ObservableObject {
     }
     /// 见 FeatureFlagsFile.browserPlatformPairs。只经 syncBrowserPlatformPairs 改。
     public private(set) var browserPlatformPairs: [String: [String]]?
-    /// 机翻联网时先问哪一家用户自己填了密钥的服务;密钥在 `ConfigStore`。引擎热重读,改了不用重启。
-    @Published public var lyricsTranslationService: TranslationService = .off
     /// 见 FeatureFlagsFile.networkProxy / networkProxyServer。引擎按 mtime 热重读,改了不用重启。
     @Published public var networkProxy: NetworkProxyMode = .auto
     @Published public var networkProxyServer = ""
@@ -848,6 +848,43 @@ public final class FeatureSettingsStore: ObservableObject {
         return true
     }
 
+    /// 这台机器上列得出来的翻译来源:端上翻译要 macOS 15,Bergamot 要打包时带了翻译程序。列不出来的各项照样留在
+    /// `translationEngines` 里,位置和开关不动。
+    static let availableTranslationEngines: Set<TranslationEngine> = {
+        var out = Set(TranslationEngine.allCases)
+        if #unavailable(macOS 15.0) { out.remove(.apple) }
+        if !BergamotModelStore.isAvailable { out.remove(.bergamot) }
+        return out
+    }()
+
+    /// 「翻译来源」列表此刻的各行,按顺序。
+    var visibleTranslationEngines: [TranslationEngine] {
+        translationEngines.compactMap(\.engine).filter(Self.availableTranslationEngines.contains)
+    }
+
+    /// 这一家开着。要密钥的还要填了密钥才算:没有密钥时引擎跳过它。
+    func isTranslationEngineOn(_ engine: TranslationEngine) -> Bool {
+        guard translationEngines.contains(where: { $0.engine == engine && $0.on }) else { return false }
+        return engine.keyService.map { !ConfigStore.shared.translationKey($0).isEmpty } ?? true
+    }
+
+    /// 歌词会去哪儿(`TranslationEngineList.Reach`)。
+    var translationReach: TranslationEngineList.Reach {
+        TranslationEngineList.reach(visibleTranslationEngines.filter(isTranslationEngineOn))
+    }
+
+    func setTranslationEngine(_ engine: TranslationEngine, on: Bool) {
+        translationEngines = TranslationEngineList.setting(translationEngines, engine, on: on)
+    }
+
+    /// 把列表里的一行挪到第 `to` 行(0 起)。返回变没变(变了由调用方 save)。
+    func moveTranslationEngine(_ engine: TranslationEngine, toVisibleIndex to: Int) -> Bool {
+        let visible = visibleTranslationEngines
+        guard let from = visible.firstIndex(of: engine), visible.indices.contains(to), from != to else { return false }
+        translationEngines = TranslationEngineList.moved(translationEngines, visible: Self.availableTranslationEngines, from: from, to: to)
+        return true
+    }
+
     /// 这台机器是不是**头一回**用 lyrimuse。只给"新装的默认值跟老用户不一样"的开关用
     /// (目前是 `lastfmMatchMode`,见它的声明)。
     ///
@@ -887,8 +924,7 @@ public final class FeatureSettingsStore: ObservableObject {
             lyricsAutoUpgrade: lyricsAutoUpgrade,
             lyricsSweepGapSecs: lyricsSweepGapSecs,
             lyricsMachineTranslation: lyricsMachineTranslation,
-            lyricsBergamotTranslation: lyricsBergamotTranslation,
-            lyricsTranslationOnDeviceOnly: lyricsTranslationOnDeviceOnly,
+            lyricsTranslationEngines: translationEngines,
             lastfmMirrorScrobble: lastfmMirrorScrobble,
             // 只写新键;两个遗留字段(lastfm_scrobble_artist_mode /
             // lastfm_scrobble_first_artist_only)都是纯读的迁移字段,见它们的注释。
@@ -966,7 +1002,6 @@ public final class FeatureSettingsStore: ObservableObject {
             songEntityPhase1: songEntityPhase1,
             songEntityShareLyrics: songEntityShareLyrics,
             networkProxy: networkProxy.rawValue,
-            lyricsTranslationService: lyricsTranslationService.rawValue,
             networkProxyServer: networkProxyServer.isEmpty ? nil : networkProxyServer,
             listenSyncAutoLastfmToListenBrainzSince: listenSyncAutoLastfmToListenBrainzSince > 0 ? listenSyncAutoLastfmToListenBrainzSince : nil,
             listenSyncAutoListenBrainzToLastfmSince: listenSyncAutoListenBrainzToLastfmSince > 0 ? listenSyncAutoListenBrainzToLastfmSince : nil,
@@ -1177,8 +1212,9 @@ public final class FeatureSettingsStore: ObservableObject {
         lyricsSweepGapSecs = f.lyricsSweepGapSecs.flatMap { Self.lyricsSweepGapChoices.contains($0) ? $0 : nil }
             ?? Self.lyricsSweepGapDefault
         lyricsMachineTranslation = f.lyricsMachineTranslation ?? false
-        lyricsBergamotTranslation = f.lyricsBergamotTranslation ?? false
-        lyricsTranslationOnDeviceOnly = f.lyricsTranslationOnDeviceOnly ?? false
+        translationEngines = f.lyricsTranslationEngines.map(TranslationEngineList.completed)
+            ?? TranslationEngineList.migrated(bergamot: f.lyricsBergamotTranslation, onDeviceOnly: f.lyricsTranslationOnDeviceOnly,
+                                              service: f.lyricsTranslationService)
         lastfmMirrorScrobble = f.lastfmMirrorScrobble ?? false
         // 上送匹配:新键缺失/非法时顺着**两级遗留链**迁移(lastfm_match_mode →
         // lastfm_scrobble_artist_mode → lastfm_scrobble_first_artist_only),全都没有才
@@ -1328,7 +1364,6 @@ public final class FeatureSettingsStore: ObservableObject {
         songEntityShareLyrics = f.songEntityShareLyrics ?? true
         EnrichCacheReader.sharesEntityLyrics = songEntityShareLyrics
         networkProxy = f.networkProxy.flatMap(NetworkProxyMode.init(rawValue:)) ?? .auto
-        lyricsTranslationService = f.lyricsTranslationService.flatMap(TranslationService.init(rawValue:)) ?? .off
         networkProxyServer = f.networkProxyServer ?? ""
         listenSyncAutoLastfmToListenBrainzSince = max(f.listenSyncAutoLastfmToListenBrainzSince ?? 0, 0)
         listenSyncAutoListenBrainzToLastfmSince = max(f.listenSyncAutoListenBrainzToLastfmSince ?? 0, 0)

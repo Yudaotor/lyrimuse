@@ -238,15 +238,13 @@ La traducción que incluye la fuente aparece bajo la línea original. NetEase Cl
 
 ### Traducir si no hay traducción
 
-Si la fuente no ofrece traducción, se usa traducción automática. En macOS 15 o posterior, con el idioma descargado, la traducción de Apple integrada en macOS se hace en este Mac y la letra no sale de él; si no se puede traducir en el Mac, las líneas se envían a Google Translate y, si tampoco está disponible, a MyMemory. Los idiomas de traducción se descargan desde la misma tarjeta. Si configuras tu propio servicio de traducción con tu clave de API (Microsoft Translator, DeepL o Niutrans), las líneas se envían primero a él. También puedes activar Bergamot, que traduce en el Mac con los modelos de traducción de Firefox antes de recurrir a MyMemory; con «Traducir solo en el dispositivo», la letra nunca se envía a un traductor online.
+Si la fuente no ofrece traducción, se usa traducción automática. En macOS 15 o posterior, con el idioma descargado, la traducción de Apple integrada en macOS se hace en este Mac y la letra no sale de él; si no se puede traducir en el Mac, las líneas se envían a Google Translate y, si tampoco está disponible, a MyMemory. Los idiomas de traducción se descargan desde la misma tarjeta. En «Fuentes de traducción» activas o desactivas cada fuente y las arrastras para ordenarlas. También están Microsoft Translator, DeepL y Niutrans, que necesitan tu propia clave de API, y Bergamot, que traduce en el Mac con los modelos de traducción de Firefox. Si solo están activados la traducción de Apple y Bergamot, la letra nunca se envía a un traductor online.
 
 - Desactivada por omisión
 - Ajustes: Letra › Idioma › Traducir si no hay traducción
+- Ajustes: Letra › Idioma › Fuentes de traducción
 - Ajustes: Letra › Idioma › Idiomas de traducción
-- Ajustes: Letra › Idioma › Usar tu propio servicio de traducción
-- Ajustes: Letra › Idioma › Traducción en el dispositivo con Bergamot
 - Ajustes: Letra › Idioma › Modelos de Bergamot
-- Ajustes: Letra › Idioma › Traducir solo en el dispositivo
 
 <a id="feature-romanization"></a>
 
@@ -1036,7 +1034,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 391 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1052,11 +1050,9 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 
 - **Idioma de traducción**
 - **Traducir si no hay traducción**: Traduce primero en este Mac y en línea cuando no es posible
+- **Fuentes de traducción**: Se prueban en orden, de arriba abajo
 - **Idiomas de traducción**: Idiomas del sistema usados para la traducción en el dispositivo
-- **Traducción en el dispositivo con Bergamot**: Usa los modelos de traducción de Firefox, que se descargan por idioma
-- **Modelos de Bergamot**
-- **Traducir solo en el dispositivo**: La letra no se envía a traductores en línea. Si este Mac no puede traducirla, no habrá traducción
-- **Usar tu propio servicio de traducción**: Se usa primero al traducir en línea
+- **Modelos de Bergamot**: Usa los modelos de traducción de Firefox, que se descargan por idioma
 - **Escritura china**
 - **Idiomas de romanización**
 - **Romanización del japonés**: Romaji, o hiragana solo en los kanji

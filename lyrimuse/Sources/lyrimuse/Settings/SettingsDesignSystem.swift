@@ -1277,10 +1277,12 @@ struct SettingsGroupCard<Content: View>: View {
     }
 }
 
-/// 标题后面的「Beta」小标:还在打磨、表现可能会变的功能,在它的入口(设置行、分组名、编辑台按钮、浮层标题)上标一下。
-struct SettingsBetaBadge: View {
+/// 名字后面的灰底小标(「Beta」「自定义」「本机 / 联网」)。
+struct SettingsTagBadge: View {
+    let text: String
+
     var body: some View {
-        Text(L10n.t("Beta"))
+        Text(text)
             .font(.system(size: 9, weight: .semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 4)
@@ -1288,6 +1290,11 @@ struct SettingsBetaBadge: View {
             .background(Capsule().fill(Color.secondary.opacity(0.15)))
             .fixedSize()
     }
+}
+
+/// 标题后面的「Beta」小标:还在打磨、表现可能会变的功能,在它的入口(设置行、分组名、编辑台按钮、浮层标题)上标一下。
+struct SettingsBetaBadge: View {
+    var body: some View { SettingsTagBadge(text: L10n.t("Beta")) }
 }
 
 /// 「Pro」小标:Last.fm 账号卡上标这把 API Key 的所有者已开通 Last.fm Pro。样子同「Beta」小标,换成强调色;「Pro」是品牌名,各语言不译。
