@@ -185,6 +185,15 @@ func runSettingsInteractionTests() {
         let uneven: [CGFloat] = [10, 50, 70]
         expectEqual(ReorderDrag.displacement(row: 1, source: 0, target: 2, rowMidYs: uneven), CGFloat(-40), "让位: 非均匀槛距按真实中线差(第一格)")
         expectEqual(ReorderDrag.displacement(row: 2, source: 0, target: 2, rowMidYs: uneven), CGFloat(-20), "让位: 非均匀槛距按真实中线差(第二格)")
+        // 按被拖行跨度让位(翻译来源列表:一行下面挂着密钥区、下载入口,各段高矮不一)。
+        expectEqual([2, 3, 4, 0, 1].map { ReorderDrag.displacement(row: $0, source: 1, target: 3, sourceSpan: 120) },
+                    [-120, -120, 0, 0, 0], "让位(跨度): 往下拖,越过的各段往上挪被拖那段的高度,其余不动")
+        expectEqual([1, 2, 3, 0].map { ReorderDrag.displacement(row: $0, source: 3, target: 1, sourceSpan: 36) },
+                    [36, 36, 0, 0], "让位(跨度): 往上拖,越过的各段往下挪")
+        expectEqual(ReorderDrag.displacement(row: 2, source: 2, target: 2, sourceSpan: 36), CGFloat(0), "让位(跨度): 没换位一律 0")
+        expectEqual((0..<5).map { ReorderDrag.displacement(row: $0, source: 1, target: 3, sourceSpan: mids[2] - mids[1]) },
+                    (0..<5).map { ReorderDrag.displacement(row: $0, source: 1, target: 3, rowMidYs: mids) },
+                    "让位(跨度): 行高一样时跟按中线差挪的结果相同")
 
         // 夹住 + 滞回叠加(漏测的表现是「拖不到第一个前面」):位移夹在首尾中线之间后,
         // 首 / 末位必须仍然到得了。

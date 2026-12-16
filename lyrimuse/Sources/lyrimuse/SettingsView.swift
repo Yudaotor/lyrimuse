@@ -2099,25 +2099,8 @@ private struct LyricsSettingsTab: View {
             }
             if features.lyricsMachineTranslation {
                 CardDivider()
+                // 「翻译语言包」「Bergamot 翻译模型」挂在列表里各自那一行下面。
                 TranslationEngineRows()
-                // 系统翻译按语言分别下载语言包,没装的语言(日语/韩语默认就没装)只能让后面的来源接手。
-                // 下载弹窗是系统 UI,只有 SwiftUI 的 .translationTask 建出来的 session 才有权拉起它 ——
-                // 采集器那个子进程即使在 macOS 15…25 上挂了离屏视图也**刻意不碰**语言包下载
-                // (它没有界面,弹窗会没头没尾),所以入口必须在这里。
-                //
-                // 闸是 15 而不是 26:`LanguageAvailability` 与 `.translationTask` 都是 macOS 15 起就有,
-                // 端上翻译在 15…25 上同样能跑(见 lyrics-translate/main.swift)。这里卡 26 的话,
-                // 那批系统的用户装不了语言包,端上那条路就永远是 notInstalled。
-                //
-                // 默认收起成一行「已下载 n / m」,点开在卡里摊开全部语言。
-                if #available(macOS 15.0, *), features.isTranslationEngineOn(.apple) {
-                    CardDivider()
-                    LanguagePackSection()
-                }
-                if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot) {
-                    CardDivider()
-                    BergamotModelSection()
-                }
             }
         }
     }

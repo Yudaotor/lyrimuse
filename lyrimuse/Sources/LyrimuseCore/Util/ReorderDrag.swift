@@ -61,6 +61,15 @@ public enum ReorderDrag {
         return 0
     }
 
+    /// 各行高矮不一时的让位:被越过的行挪被拖那一行自己的跨度(行高加一条分隔线),正数向下。邻行中线差只在行高一样时
+    /// 等于这个跨度,高的一行被拖过矮的几行时按中线差挪会叠在一起或空出一截。被拖行自己返回 0。
+    public static func displacement(row: Int, source: Int, target: Int, sourceSpan: CGFloat) -> CGFloat {
+        guard row != source else { return 0 }
+        if source < row, row <= target { return -sourceSpan }
+        if target <= row, row < source { return sourceSpan }
+        return 0
+    }
+
     /// 把被拖行的位移夹在列表首尾中线之间,行不会被拖出列表。
     public static func clampedTranslation(_ translation: CGFloat, source: Int, rowMidYs: [CGFloat]) -> CGFloat {
         guard let first = rowMidYs.first, let last = rowMidYs.last, rowMidYs.indices.contains(source) else {

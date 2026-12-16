@@ -135,7 +135,7 @@ func runBergamotModelTests() {
         }
         let helper = source("lyrimuse/native/bergamot/lyrics-translate-bergamot.mm")
         expectEqual(BergamotModelCatalog.fileNames.filter { !sourceBytes(helper, contain: "\"\($0)\"") }, [], "接线: helper 认同样的四个文件名")
-        let settings = source("lyrimuse/Sources/lyrimuse/SettingsView.swift")
+        let settings = source("lyrimuse/Sources/lyrimuse/Settings/TranslationEngineRows.swift")
         expectEqual(sourceHas(settings, "if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot) {")
                         && sourceHas(features, "if !BergamotModelStore.isAvailable { out.remove(.bergamot) }"), true,
                     "接线: 没带翻译程序的构建不列 Bergamot,也不显示模型那一段")

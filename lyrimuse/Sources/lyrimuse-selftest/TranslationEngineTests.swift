@@ -95,6 +95,13 @@ func runTranslationEngineTests() {
         let rows = text("lyrimuse/Sources/lyrimuse/Settings/TranslationEngineRows.swift")
         expectEqual(sourceHas(rows, "if on, engine.needsKey, let service = engine.keyService, config.translationKey(service).isEmpty {"), true,
                     "密钥(契约): 必须填密钥的没填时开不了,改成展开密钥那几行")
+        let unit = sourceBody("private func unit(_ engine: TranslationEngine, index: Int, engines: [TranslationEngine]) -> some View {", in: rows)
+        expectEqual([unit.contains("TranslationServiceKeyPanel(service: service)"), unit.contains("attachment(engine)"),
+                     unit.contains("sourceSpan: drag.sourceSpan")], [true, true, true],
+                    "行内展开(契约): 密钥区、下载入口挂在本行下面,跟着本行挪,让位按被拖那段的高度")
+        let card = sourceBody("private var translationCard: some View {", in: text("lyrimuse/Sources/lyrimuse/SettingsView.swift"))
+        expectEqual([sourceHas(rows, "if let service = keyPanel {"), card.contains("LanguagePackSection()"), card.contains("BergamotModelSection()")],
+                    [false, false, false], "行内展开(契约): 列表底下不再统一放密钥区和两个下载入口")
         expectEqual([TranslationEngine.google.keyService, TranslationEngine.apple.keyService], [.google, nil], "密钥: Google 行有钥匙")
         expectEqual(TranslationEngine.allCases.filter(\.needsKey), [.microsoft, .deepl, .niutrans], "密钥: Google 不填密钥也能开")
         let telemetry = text("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")

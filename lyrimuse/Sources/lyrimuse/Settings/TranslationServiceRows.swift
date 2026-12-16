@@ -42,7 +42,7 @@ final class TranslationServiceModel: ObservableObject {
     @Published private(set) var status: TranslationServiceStatus.Info?
     /// `debug/translation-service` 盖上去的样子;nil = 照真的画。
     @Published private(set) var preview: TranslationServicePreview?
-    /// 列表下面展开着哪一家的密钥。
+    /// 哪一家的密钥正展开在它那一行下面。
     @Published private(set) var expanded: TranslationService?
     /// 没填密钥就点开关的次数:每点一次,密钥输入框拿一次光标。
     @Published private(set) var keyRequests = 0
@@ -142,7 +142,7 @@ final class TranslationServiceModel: ObservableObject {
     }
 }
 
-/// 翻译来源列表下面展开的一段:这一家的密钥(和 Azure 区域)、署名和获取密钥的链接。
+/// 翻译来源列表里某一行正下方展开的一段:这一家的密钥(和 Azure 区域)、署名和获取密钥的链接。
 struct TranslationServiceKeyPanel: View {
     let service: TranslationService
 

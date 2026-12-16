@@ -29,10 +29,12 @@ extension TranslationEngineList.Reach {
 }
 
 /// 设置 › 歌词 › 语言 › 译文:翻译来源列表。每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;能填密钥的几家多一颗
-/// 钥匙按钮,密钥在列表下面展开填。必须填密钥的没填时点开关不打开,展开密钥那几行并把光标放进输入框;Google 的密钥可选,开关照常。
+/// 钥匙按钮,密钥在这一行正下方展开填。必须填密钥的没填时点开关不打开,展开密钥那几行并把光标放进输入框;Google 的密钥可选,开关照常。
+/// Apple 翻译开着时它下面挂「翻译语言包」,Bergamot 开着时它下面挂「Bergamot 翻译模型」。
 ///
 /// 拖拽的几何跟歌词来源的顺序列表同一套(Core `ReorderDrag`):行中线和指针位移都在这个列表的命名坐标空间里量,开拖那一刻
-/// 一次性快照。密钥那几行放在列表外面,不夹在两行中间:夹在中间的那段不跟着行让位。
+/// 一次性快照。一行连同上面的分隔线和下面挂着的几段是一个整体(`unit`),一起量、一起挪;各段高矮不一,让位挪被拖那一段的高度,
+/// 不按邻行中线差挪(见 10 章决策 98)。
 struct TranslationEngineRows: View {
     @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var config = ConfigStore.shared
@@ -48,6 +50,8 @@ struct TranslationEngineRows: View {
         var target: Int
         var translation: CGFloat
         var rowMidYs: [CGFloat]
+        /// 被拖那一段的高度(含它上面的分隔线),被越过的各段挪这么多。
+        var sourceSpan: CGFloat
     }
 
     private var keyPanel: TranslationService? { model.preview?.service ?? model.expanded }
@@ -60,17 +64,12 @@ struct TranslationEngineRows: View {
             }
             VStack(spacing: 0) {
                 ForEach(Array(engines.enumerated()), id: \.element) { index, engine in
-                    CardDivider()
-                    row(engine, index: index, engines: engines)
+                    unit(engine, index: index, engines: engines)
                 }
             }
             .coordinateSpace(name: Self.space)
             .onPreferenceChange(TranslationEngineFramesKey.self) { rowFrames = $0 }
             .onChange(of: engines.count) { _, _ in drag = nil }
-            if let service = keyPanel {
-                CardDivider()
-                TranslationServiceKeyPanel(service: service)
-            }
         }
         // 引擎写和删状态文件都不在 SwiftUI 的观察体系里,这几行在屏上时定时重读。
         .task {
@@ -81,13 +80,57 @@ struct TranslationEngineRows: View {
         }
     }
 
-    private func row(_ engine: TranslationEngine, index: Int, engines: [TranslationEngine]) -> some View {
+    /// 一行和挂在它下面的几段。拖动时整段跟着走;下面几段别放到 ForEach 外面,放在外面就不在这一行正下方了。
+    private func unit(_ engine: TranslationEngine, index: Int, engines: [TranslationEngine]) -> some View {
         let isDragged = drag?.source == index
         let offset: CGFloat = {
             guard let drag else { return 0 }
             if isDragged { return drag.translation }
-            return ReorderDrag.displacement(row: index, source: drag.source, target: drag.target, rowMidYs: drag.rowMidYs)
+            return ReorderDrag.displacement(row: index, source: drag.source, target: drag.target, sourceSpan: drag.sourceSpan)
         }()
+        return VStack(spacing: 0) {
+            CardDivider()
+            row(engine, index: index, engines: engines)
+            if let service = engine.keyService, keyPanel == service {
+                CardDivider()
+                TranslationServiceKeyPanel(service: service)
+            }
+            attachment(engine)
+        }
+        .offset(y: offset)
+        .scaleEffect(isDragged ? 1.015 : 1)
+        .zIndex(isDragged ? 1 : 0)
+        .animation(isDragged || reduceMotion ? nil : .easeOut(duration: 0.15), value: drag?.target)
+        // 放在 .offset 之后,量到的才是静止位置。
+        .background(GeometryReader { geo in
+            Color.clear.preference(key: TranslationEngineFramesKey.self, value: [engine: geo.frame(in: .named(Self.space))])
+        })
+    }
+
+    /// 只给本机那两家下载入口,这一家关着时不显示。
+    ///
+    /// 系统翻译按语言分别下载语言包,下载弹窗只有 SwiftUI 的 `.translationTask` 建出来的 session 才有权拉起,
+    /// 引擎那个无界面子进程刻意不碰,所以入口必须在设置里。闸是 macOS 15:`LanguageAvailability` 与 `.translationTask`
+    /// 15 起就有,端上翻译在 15…25 上同样能跑。
+    @ViewBuilder
+    private func attachment(_ engine: TranslationEngine) -> some View {
+        switch engine {
+        case .apple:
+            if #available(macOS 15.0, *), features.isTranslationEngineOn(.apple) {
+                CardDivider()
+                LanguagePackSection()
+            }
+        case .bergamot:
+            if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot) {
+                CardDivider()
+                BergamotModelSection()
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func row(_ engine: TranslationEngine, index: Int, engines: [TranslationEngine]) -> some View {
         let on = features.isTranslationEngineOn(engine)
         return SettingsRawRow {
             HStack(spacing: 8) {
@@ -148,14 +191,6 @@ struct TranslationEngineRows: View {
                     .accessibilityLabel(L10n.t("下移"))
             }
         }
-        .offset(y: offset)
-        .scaleEffect(isDragged ? 1.015 : 1)
-        .zIndex(isDragged ? 1 : 0)
-        .animation(isDragged || reduceMotion ? nil : .easeOut(duration: 0.15), value: drag?.target)
-        // 放在 .offset 之后,量到的才是静止位置。
-        .background(GeometryReader { geo in
-            Color.clear.preference(key: TranslationEngineFramesKey.self, value: [engine: geo.frame(in: .named(Self.space))])
-        })
     }
 
     private func setOn(_ engine: TranslationEngine, _ on: Bool) {
@@ -176,9 +211,10 @@ struct TranslationEngineRows: View {
         DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
             .onChanged { value in
                 if drag == nil {
-                    let mids = engines.compactMap { rowFrames[$0]?.midY }
-                    guard mids.count == engines.count, engines.indices.contains(index) else { return }
-                    drag = DragState(source: index, target: index, translation: 0, rowMidYs: mids)
+                    let frames = engines.compactMap { rowFrames[$0] }
+                    guard frames.count == engines.count, engines.indices.contains(index) else { return }
+                    drag = DragState(source: index, target: index, translation: 0, rowMidYs: frames.map(\.midY),
+                                     sourceSpan: frames[index].height)
                 }
                 guard var next = drag, next.source == index else { return }
                 next.translation = ReorderDrag.clampedTranslation(value.location.y - value.startLocation.y,
