@@ -154,6 +154,8 @@
 "Apple 各地商店署名" = "Tên trên các cửa hàng Apple";
 "Apple 按曲名反查" = "Apple tra theo tên bài hát";
 "Apple 目录署名" = "Tên trong danh mục Apple";
+"Bergamot 本机翻译" = "Dịch trên máy bằng Bergamot";
+"Bergamot 翻译模型" = "Mô hình Bergamot";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API của Better Lyrics trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
@@ -599,6 +601,7 @@
 "你的 API Key 未开通 Pro，订阅后自动换回" = "API Key của bạn chưa có Pro. Sau khi đăng ký sẽ tự động dùng lại";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "API Key của bạn chưa có Pro nên Last.fm đã ngừng nhận. Sau khi đăng ký Pro sẽ tự động hoạt động lại";
 "你的常听" = "Bạn nghe nhiều nhất";
+"使用 Firefox 的翻译模型，需按语言下载" = "Dùng mô hình dịch của Firefox, cần tải về theo từng ngôn ngữ";
 "使用时机" = "Thời điểm sử dụng";
 "使用求助" = "Nhận trợ giúp";
 "使用相机扫描二维码" = "Quét mã QR bằng camera";
@@ -773,9 +776,11 @@
 "删除 %@ 副本？" = "Xóa bản sao %@?";
 "删除 %@ 条" = "Xóa %@ mục";
 "删除…" = "Xóa…";
+"删除「%@」的翻译模型？" = "Xóa mô hình dịch của “%@”?";
 "删除「%@」？" = "Xóa “%@”?";
 "删除「%@」？删除后无法恢复" = "Xóa “%@”? Không thể khôi phục sau khi xóa";
 "删除中…" = "Đang xóa…";
+"删除其他译文语言的模型（%@）" = "Xóa mô hình của các ngôn ngữ dịch khác (%@)";
 "删除前会先自动备份" = "Trước khi xóa sẽ tự động sao lưu";
 "删除前先备份歌词…" = "Đang sao lưu lời trước khi xóa…";
 "删除副本" = "Xóa bản sao";
@@ -899,10 +904,12 @@
 "另有 %@ 条记录过旧，Last.fm 不再接受" = "Còn %@ mục khác quá cũ, Last.fm không nhận nữa";
 "另有 %@ 首歌曲无源应答 · 全部自动匹配" = "%@ bài khác không có nguồn phản hồi · Tự động tìm tất cả";
 "另有 %d 个文件未能写入歌词文件夹，请检查写入权限和磁盘空间" = "Còn %d tệp không ghi được vào thư mục lời bài hát. Hãy kiểm tra quyền ghi và dung lượng ổ đĩa";
+"只在本机翻译" = "Chỉ dịch trên máy này";
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Chỉ hỗ trợ tệp MP3, M4A, FLAC, OGG, Opus, WAV và AIFF";
 "只显示歌词" = "Chỉ lời";
 "只显示歌词源自带的读音" = "Chỉ hiện phát âm do nguồn lời cung cấp";
 "只有播放次数、时长和新听了几位歌手" = "Chỉ lượt phát, thời lượng nghe và số nghệ sĩ mới";
+"只用本机翻译" = "Chỉ dịch trên máy";
 "只给汉字标注平假名" = "Chỉ thêm hiragana cho chữ Hán";
 "只能写入正在播放的本地文件" = "Chỉ ghi được vào tệp cục bộ đang phát";
 "只补没有歌词的歌曲" = "Chỉ bài chưa có lời";
@@ -1909,6 +1916,7 @@
 "无法使用该应用" = "Không dùng được ứng dụng này";
 "无法保存到钥匙串" = "Không lưu được vào Chuỗi khóa";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Không ghi được vào iCloud, có thể dùng “Xuất…” bên dưới để lưu thành tệp";
+"无法写入模型文件，请检查磁盘和权限" = "Không ghi được tệp mô hình. Hãy kiểm tra ổ đĩa và quyền truy cập";
 "无法写入歌词文件：%@" = "Không thể ghi tệp lời: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Không chạy được tập lệnh trong sandbox nên không tải để đảm bảo an toàn";
 "无法在沙箱中运行，出于安全考虑未加载" = "Không chạy được trong sandbox nên không tải để đảm bảo an toàn";
@@ -2063,6 +2071,7 @@
 "更多播放器（%d）" = "Trình phát khác (%d)";
 "更多歌词操作" = "Thao tác khác với lời";
 "更多设置…" = "Cài đặt khác…";
+"更多语言" = "Thêm ngôn ngữ";
 "更换…" = "Thay đổi…";
 "更换备份文件夹…" = "Đổi thư mục sao lưu…";
 "更换或手动修改歌词时，其他 %d 个条目一并更新" = "Khi thay hoặc sửa lời thủ công, %d mục khác cũng được cập nhật";
@@ -2321,6 +2330,8 @@
 "概况和歌手、专辑、歌曲各自的第一名" = "Tổng quan cùng nghệ sĩ, album, bài hát đứng đầu";
 "榜单" = "Bảng xếp hạng";
 "榜单链接" = "Liên kết bảng xếp hạng";
+"模型下载失败，请检查网络后重试" = "Không tải được mô hình. Hãy kiểm tra mạng rồi thử lại";
+"模型未通过校验，请重试或更新 Lyrimuse" = "Mô hình không vượt qua kiểm tra. Hãy thử lại hoặc cập nhật Lyrimuse";
 "模糊" = "Làm mờ";
 "次" = "lượt phát";
 "欢迎使用 Lyrimuse" = "Chào mừng bạn đến với Lyrimuse";
@@ -2359,6 +2370,7 @@
 "歌曲简介" = "Giới thiệu bài hát";
 "歌词" = "Lời bài hát";
 "歌词一致性" = "Độ nhất quán của lời";
+"歌词不发给联网翻译，本机无法翻译时没有译文" = "Lời không được gửi tới dịch vụ dịch trực tuyến. Nếu máy này không dịch được thì không có bản dịch";
 "歌词位置" = "Vị trí";
 "歌词使用封面主色；无法获取时为白色" = "Lời dùng màu chính của ảnh bìa; nếu không lấy được thì dùng màu trắng";
 "歌词偏移" = "Độ lệch lời";
@@ -2572,6 +2584,7 @@
 "汽水音乐歌曲页" = "Trang bài hát Soda Music";
 "汽水音乐的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API lời của Soda Music trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "没有写入这个文件的权限" = "Không có quyền ghi vào tệp này";
+"没有可翻译为当前译文语言的模型" = "Không có mô hình nào dịch được sang ngôn ngữ dịch hiện tại";
 "没有封面时显示「%@」" = "Hiện “%@” khi không có ảnh bìa";
 "没有封面时显示所选图标" = "Hiện biểu tượng đã chọn khi không có ảnh bìa";
 "没有要补交的收听" = "Không có lượt nghe cần gửi bù";
@@ -2667,6 +2680,9 @@
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "Bấm “Sao chép lệnh sửa”, mở Terminal, dán vào rồi nhấn Return, nhập mật khẩu đăng nhập khi được hỏi (ký tự không hiện khi gõ), sau đó bấm “Bật”";
 "点按下载" = "Bấm để tải về";
 "点按以跳过" = "Bấm để bỏ qua";
+"点按删除" = "Bấm để xóa";
+"点按即可下载，点按已下载的语言可删除" = "Bấm vào ngôn ngữ để tải về, bấm vào ngôn ngữ đã tải về để xóa";
+"点按取消下载" = "Bấm để hủy tải về";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Chạm để chuyển sang vị trí phát, hiệu chỉnh lời, Ưa thích, Xáo trộn/Lặp lại và Âm lượng. Mục nào trình phát hiện tại không hỗ trợ sẽ bị ẩn";
 "点按图标可打开设置和歌词窗口" = "Bấm vào biểu tượng để mở Cài đặt và Cửa sổ lời";
 "点按归零" = "Bấm để đặt về 0";
@@ -2744,6 +2760,7 @@
 "确定要清空全部电台校准吗？" = "Xóa mọi hiệu chỉnh radio?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Chỉ thu gọn khi đã xác nhận không có lời, tự mở rộng lại khi tìm thấy lời. Vẫn hiện bình thường trong lúc tìm";
 "确认重置" = "Xác nhận đặt lại";
+"磁盘空间不足，需要 %@" = "Không đủ dung lượng ổ đĩa, cần %@";
 "示例" = "Ví dụ";
 "社区人工校对的逐字歌词库" = "Kho lời theo từng chữ do cộng đồng kiểm tra thủ công";
 "秒" = "giây";

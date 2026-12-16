@@ -218,6 +218,18 @@ jobs:
       - name: Install xz
         run: command -v xz || brew install xz
 
+      # build.sh compiles the Bergamot translation helper from pinned upstream sources (~10 min per arch)
+      # unless this cache already holds it. The key hashes everything in lyrimuse/native/bergamot.
+      - name: Bergamot helper cache key
+        id: bergamot
+        run: echo "key=$(lyrimuse/native/bergamot/build-helper.sh --key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Bergamot helper
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/lyrimuse-bergamot
+          key: bergamot-helper-${{ runner.os }}-${{ steps.bergamot.outputs.key }}
+
       - name: Build + package release assets
         env:
           LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}

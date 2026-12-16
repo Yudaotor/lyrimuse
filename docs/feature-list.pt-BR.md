@@ -238,12 +238,15 @@ As traduções que vêm com a letra aparecem abaixo de cada linha. NetEase Cloud
 
 ### Traduzir quando não houver tradução
 
-Quando nenhuma fonte tem tradução, a letra é traduzida automaticamente. No macOS 15 ou posterior, com o idioma baixado, a tradução integrada da Apple faz isso no seu Mac e a letra não sai dele; caso contrário, as linhas a traduzir são enviadas ao Google Tradutor e depois ao MyMemory. Os idiomas de tradução são baixados no mesmo cartão. Se você configurar seu próprio serviço de tradução com sua chave de API (Microsoft Translator, DeepL ou Niutrans), essas linhas vão primeiro para ele.
+Quando nenhuma fonte tem tradução, a letra é traduzida automaticamente. No macOS 15 ou posterior, com o idioma baixado, a tradução integrada da Apple faz isso no seu Mac e a letra não sai dele; caso contrário, as linhas a traduzir são enviadas ao Google Tradutor e depois ao MyMemory. Os idiomas de tradução são baixados no mesmo cartão. Se você configurar seu próprio serviço de tradução com sua chave de API (Microsoft Translator, DeepL ou Niutrans), essas linhas vão primeiro para ele. Também é possível ativar o Bergamot, que traduz no Mac com os modelos de tradução do Firefox antes de recorrer ao MyMemory; com “Traduzir somente no dispositivo”, a letra nunca é enviada a um tradutor online.
 
 - Desativado por padrão
 - Ajustes: Letra › Idioma › Traduzir quando não houver tradução
 - Ajustes: Letra › Idioma › Idiomas de tradução
 - Ajustes: Letra › Idioma › Usar seu próprio serviço de tradução
+- Ajustes: Letra › Idioma › Tradução no dispositivo com Bergamot
+- Ajustes: Letra › Idioma › Modelos do Bergamot
+- Ajustes: Letra › Idioma › Traduzir somente no dispositivo
 
 <a id="feature-romanization"></a>
 
@@ -1033,7 +1036,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 390 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 393 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1050,6 +1053,9 @@ Todos os ajustes da janela Ajustes, por local: 390 no total. Digite um nome no c
 - **Idioma da tradução**
 - **Traduzir quando não houver tradução**: Traduz primeiro neste Mac e, quando não é possível, online
 - **Idiomas de tradução**: Idiomas do sistema usados na tradução no dispositivo
+- **Tradução no dispositivo com Bergamot**: Usa os modelos de tradução do Firefox, baixados por idioma
+- **Modelos do Bergamot**
+- **Traduzir somente no dispositivo**: A letra não é enviada a tradutores online. Se este Mac não puder traduzi-la, não haverá tradução
 - **Usar seu próprio serviço de tradução**: Usado primeiro na tradução online
 - **Escrita chinesa**
 - **Idiomas de pronúncia**

@@ -289,6 +289,8 @@ struct FeatureFlagsFile: Codable, Equatable {
     /// 手动补搜 / 全量扫库两首之间隔几秒。缺失 = 5 秒(引擎 lyricsManualSweepGap)。
     var lyricsSweepGapSecs: Int?
     var lyricsMachineTranslation: Bool?
+    var lyricsBergamotTranslation: Bool?
+    var lyricsTranslationOnDeviceOnly: Bool?
     var lastfmMirrorScrobble: Bool?
     /// 上送匹配档位,LastfmMatchMode 的 rawValue("smart"/"custom"/"raw")。缺失时 load() 顺着下面两个遗留字段迁移。
     var lastfmMatchMode: String?
@@ -440,6 +442,8 @@ struct FeatureFlagsFile: Codable, Equatable {
         case lyricsAutoUpgrade = "lyrics_auto_upgrade"
         case lyricsSweepGapSecs = "lyrics_sweep_gap_secs"
         case lyricsMachineTranslation = "lyrics_machine_translation"
+        case lyricsBergamotTranslation = "lyrics_bergamot_translation"
+        case lyricsTranslationOnDeviceOnly = "lyrics_translation_on_device_only"
         case lastfmMirrorScrobble = "lastfm_mirror_scrobble"
         case lastfmMatchMode = "lastfm_match_mode"
         case lastfmMatchArtist = "lastfm_match_artist"
@@ -600,6 +604,10 @@ public final class FeatureSettingsStore: ObservableObject {
     // 但在 macOS 26 以下、或语言包没装时会退到网络翻译服务,那条路会把歌词正文发出去,
     // 该由用户显式同意 —— 现有的九个歌词源只发歌手/歌名。
     @Published public var lyricsMachineTranslation = false
+    /// 机翻链里多一级 Bergamot 本机翻译,模型由用户按语言下载(`BergamotModelStore`)。
+    @Published public var lyricsBergamotTranslation = false
+    /// 机翻只走本机的几级,歌词不发给任何联网翻译。
+    @Published public var lyricsTranslationOnDeviceOnly = false
     @Published public var lastfmMirrorScrobble = false
     /// 初值 .raw(原样发)是老机器的默认。语义与取舍见引擎 lastfm.go 的 resolveScrobbleTags:ListenBrainz
     /// 文档要求合唱 credit "include them all";折叠会丢信息且不可逆,不折叠最坏只是 Last.fm 上多一个听众很少的
@@ -879,6 +887,8 @@ public final class FeatureSettingsStore: ObservableObject {
             lyricsAutoUpgrade: lyricsAutoUpgrade,
             lyricsSweepGapSecs: lyricsSweepGapSecs,
             lyricsMachineTranslation: lyricsMachineTranslation,
+            lyricsBergamotTranslation: lyricsBergamotTranslation,
+            lyricsTranslationOnDeviceOnly: lyricsTranslationOnDeviceOnly,
             lastfmMirrorScrobble: lastfmMirrorScrobble,
             // 只写新键;两个遗留字段(lastfm_scrobble_artist_mode /
             // lastfm_scrobble_first_artist_only)都是纯读的迁移字段,见它们的注释。
@@ -1167,6 +1177,8 @@ public final class FeatureSettingsStore: ObservableObject {
         lyricsSweepGapSecs = f.lyricsSweepGapSecs.flatMap { Self.lyricsSweepGapChoices.contains($0) ? $0 : nil }
             ?? Self.lyricsSweepGapDefault
         lyricsMachineTranslation = f.lyricsMachineTranslation ?? false
+        lyricsBergamotTranslation = f.lyricsBergamotTranslation ?? false
+        lyricsTranslationOnDeviceOnly = f.lyricsTranslationOnDeviceOnly ?? false
         lastfmMirrorScrobble = f.lastfmMirrorScrobble ?? false
         // 上送匹配:新键缺失/非法时顺着**两级遗留链**迁移(lastfm_match_mode →
         // lastfm_scrobble_artist_mode → lastfm_scrobble_first_artist_only),全都没有才

@@ -194,6 +194,8 @@
 "Apple 各地商店署名" = "Apple-Nennung je Store";
 "Apple 按曲名反查" = "Apple-Suche nach Titel";
 "Apple 目录署名" = "Apple-Katalognennung";
+"Bergamot 本机翻译" = "Bergamot-Übersetzung auf dem Gerät";
+"Bergamot 翻译模型" = "Bergamot-Modelle";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist";
 "Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Die API von Better Lyrics hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist";
@@ -647,6 +649,7 @@
 "你的 API Key 未开通 Pro，订阅后自动换回" = "Dein API Key hat kein Pro. Mit einem Pro-Abo wird automatisch zurückgewechselt";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "Dein API Key hat kein Pro, daher nimmt Last.fm nichts mehr an. Mit einem Pro-Abo geht es automatisch weiter";
 "你的常听" = "Deine Top-Titel";
+"使用 Firefox 的翻译模型，需按语言下载" = "Nutzt die Übersetzungsmodelle von Firefox, die pro Sprache geladen werden";
 "使用时机" = "Verwendungszeitpunkt";
 "使用求助" = "Hilfe erhalten";
 "使用相机扫描二维码" = "Scanne den QR-Code mit einer Kamera";
@@ -836,9 +839,11 @@
 "删除 %@ 副本？" = "%@-Kopien löschen?";
 "删除 %@ 条" = "%@ löschen";
 "删除…" = "Löschen …";
+"删除「%@」的翻译模型？" = "Übersetzungsmodell für „%@“ löschen?";
 "删除「%@」？" = "„%@“ löschen?";
 "删除「%@」？删除后无法恢复" = "„%@“ löschen? Das kann nicht widerrufen werden";
 "删除中…" = "Wird entfernt …";
+"删除其他译文语言的模型（%@）" = "Modelle für andere Übersetzungssprachen löschen (%@)";
 "删除前会先自动备份" = "Vor dem Löschen wird ein Backup erstellt";
 "删除前先备份歌词…" = "Liedtexte werden vor dem Löschen gesichert …";
 "删除副本" = "Kopien löschen";
@@ -969,10 +974,12 @@
 "另有 %@ 首歌曲无源应答 · 全部自动匹配" = "%@ weitere Titel ohne Antwort der Quellen · Alle zuordnen";
 "另有 %@ 首歌曲无源应答 · 全部自动匹配#one" = "%@ weiterer Titel ohne Antwort der Quellen · Alle zuordnen";
 "另有 %d 个文件未能写入歌词文件夹，请检查写入权限和磁盘空间" = "%d weitere konnten nicht in den Liedtextordner geschrieben werden. Prüfe Schreibrechte und Speicherplatz";
+"只在本机翻译" = "Übersetzt nur auf diesem Mac";
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Nur MP3-, M4A-, FLAC-, OGG-, Opus-, WAV- und AIFF-Dateien werden unterstützt";
 "只显示歌词" = "Nur Liedtext";
 "只显示歌词源自带的读音" = "Zeigt nur die Umschrift der Liedtextquelle";
 "只有播放次数、时长和新听了几位歌手" = "Nur Wiedergaben, Hördauer und Anzahl neuer Künstler";
+"只用本机翻译" = "Nur auf dem Gerät übersetzen";
 "只给汉字标注平假名" = "Hiragana nur für Kanji";
 "只能写入正在播放的本地文件" = "Nur in eine gerade wiedergegebene lokale Datei kann geschrieben werden";
 "只补没有歌词的歌曲" = "Nur Titel ohne Liedtext";
@@ -2014,6 +2021,7 @@
 "无法使用该应用" = "Diese App funktioniert nicht";
 "无法保存到钥匙串" = "Sichern im Schlüsselbund nicht möglich";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Sichern in iCloud fehlgeschlagen. Verwende unten „Exportieren …“, um stattdessen eine Datei zu sichern";
+"无法写入模型文件，请检查磁盘和权限" = "Die Modelldateien konnten nicht geschrieben werden. Prüfe Festplatte und Zugriffsrechte";
 "无法写入歌词文件：%@" = "Liedtextdatei konnte nicht geschrieben werden: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Das Skript konnte nicht in der Sandbox ausgeführt werden und wird aus Sicherheitsgründen nicht geladen";
 "无法在沙箱中运行，出于安全考虑未加载" = "Ausführung in der Sandbox nicht möglich, aus Sicherheitsgründen nicht geladen";
@@ -2169,6 +2177,7 @@
 "更多播放器（%d）" = "Weitere Player (%d)";
 "更多歌词操作" = "Weitere Liedtext-Aktionen";
 "更多设置…" = "Weitere Einstellungen …";
+"更多语言" = "Weitere Sprachen";
 "更换…" = "Ändern …";
 "更换备份文件夹…" = "Backup-Ordner ändern …";
 "更换或手动修改歌词时，其他 %d 个条目一并更新" = "Ersetzungen und manuelle Änderungen gelten auch für die %d anderen Einträge";
@@ -2434,6 +2443,8 @@
 "概况和歌手、专辑、歌曲各自的第一名" = "Übersicht sowie Top-Künstler, Top-Album und Top-Titel";
 "榜单" = "Charts";
 "榜单链接" = "Link zur Rangliste";
+"模型下载失败，请检查网络后重试" = "Das Modell konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut";
+"模型未通过校验，请重试或更新 Lyrimuse" = "Das Modell hat die Überprüfung nicht bestanden. Versuche es erneut oder aktualisiere Lyrimuse";
 "模糊" = "Unschärfe";
 "次" = "Wiedergaben";
 "欢迎使用 Lyrimuse" = "Willkommen bei Lyrimuse";
@@ -2472,6 +2483,7 @@
 "歌曲简介" = "Infos zum Titel";
 "歌词" = "Liedtext";
 "歌词一致性" = "Liedtext-Übereinstimmung";
+"歌词不发给联网翻译，本机无法翻译时没有译文" = "Liedtexte werden nicht an Online-Übersetzer gesendet. Kann dieser Mac sie nicht übersetzen, gibt es keine Übersetzung";
 "歌词位置" = "Liedtext-Position";
 "歌词使用封面主色；无法获取时为白色" = "Der Liedtext nutzt die Hauptfarbe des Covers oder Weiß, wenn keine verfügbar ist";
 "歌词偏移" = "Liedtext-Versatz";
@@ -2687,6 +2699,7 @@
 "汽水音乐歌曲页" = "Songseite in Soda Music";
 "汽水音乐的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Die Liedtext-API von Soda Music hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist";
 "没有写入这个文件的权限" = "Keine Berechtigung, in diese Datei zu schreiben";
+"没有可翻译为当前译文语言的模型" = "Kein Modell kann in deine Übersetzungssprache übersetzen";
 "没有封面时显示「%@」" = "Zeigt „%@“, wenn kein Cover vorhanden ist";
 "没有封面时显示所选图标" = "Zeigt das gewählte Symbol, wenn kein Cover vorhanden ist";
 "没有要补交的收听" = "Keine Wiedergaben nachzutragen";
@@ -2783,6 +2796,9 @@
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "Klicke auf „Reparaturbefehl kopieren“, öffne „Terminal“, füge ihn ein und drücke den Zeilenschalter, gib bei Aufforderung dein Anmeldepasswort ein (die Eingabe ist unsichtbar) und klicke dann auf „Aktivieren“";
 "点按下载" = "Klicken zum Laden";
 "点按以跳过" = "Zum Überspringen klicken";
+"点按删除" = "Klicken zum Löschen";
+"点按即可下载，点按已下载的语言可删除" = "Klicke auf eine Sprache, um sie zu laden, oder auf eine geladene, um sie zu löschen";
+"点按取消下载" = "Klicken, um das Laden abzubrechen";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Tippe darauf, um zu Wiedergabeposition, Kalibrierung, Favorit, Zufall/Wiederholen und Lautstärke zu wechseln. Was der Player nicht unterstützt, wird ausgeblendet";
 "点按图标可打开设置和歌词窗口" = "Klicke auf das Symbol, um die Einstellungen und das Liedtextfenster zu öffnen";
 "点按归零" = "Zum Zurücksetzen klicken";
@@ -2862,6 +2878,7 @@
 "确定要清空全部电台校准吗？" = "Alle Radio-Kalibrierungen löschen?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Klappt erst ein, wenn sicher kein Liedtext existiert, und wieder aus, sobald einer gefunden wird. Bleibt während der Suche sichtbar";
 "确认重置" = "Zurücksetzen bestätigen";
+"磁盘空间不足，需要 %@" = "Nicht genügend Speicherplatz. %@ erforderlich";
 "示例" = "Beispiel";
 "社区人工校对的逐字歌词库" = "Von der Community von Hand geprüfte Wort-für-Wort-Liedtexte";
 "秒" = "s";

@@ -238,12 +238,15 @@ Les traductions fournies avec les paroles apparaissent sous chaque ligne. NetEas
 
 ### Traduire si aucune traduction
 
-Quand aucune source n’a de traduction, les paroles sont traduites automatiquement. Sur macOS 15 ou ultérieur, avec la langue téléchargée, la traduction intégrée d’Apple s’en charge sur votre Mac et les paroles y restent ; sinon, les lignes à traduire sont envoyées à Google Traduction, puis à MyMemory. Les langues de traduction se téléchargent depuis la même carte. Si vous configurez votre propre service de traduction avec votre clé API (Microsoft Translator, DeepL ou Niutrans), ces lignes lui sont envoyées en premier.
+Quand aucune source n’a de traduction, les paroles sont traduites automatiquement. Sur macOS 15 ou ultérieur, avec la langue téléchargée, la traduction intégrée d’Apple s’en charge sur votre Mac et les paroles y restent ; sinon, les lignes à traduire sont envoyées à Google Traduction, puis à MyMemory. Les langues de traduction se téléchargent depuis la même carte. Si vous configurez votre propre service de traduction avec votre clé API (Microsoft Translator, DeepL ou Niutrans), ces lignes lui sont envoyées en premier. Vous pouvez aussi activer Bergamot, qui traduit sur votre Mac avec les modèles de traduction de Firefox avant de passer à MyMemory ; avec « Traduire uniquement sur l’appareil », les paroles ne sont jamais envoyées à un traducteur en ligne.
 
 - Désactivée par défaut
 - Réglages : Paroles › Langue › Traduire si non fournie
 - Réglages : Paroles › Langue › Langues de traduction
 - Réglages : Paroles › Langue › Utiliser votre propre service de traduction
+- Réglages : Paroles › Langue › Traduction sur l’appareil avec Bergamot
+- Réglages : Paroles › Langue › Modèles Bergamot
+- Réglages : Paroles › Langue › Traduire uniquement sur l’appareil
 
 <a id="feature-romanization"></a>
 
@@ -1033,7 +1036,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 390 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1050,6 +1053,9 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 390 au 
 - **Langue de traduction**
 - **Traduire si non fournie** : Traduit d’abord sur ce Mac, puis en ligne si ce n’est pas possible
 - **Langues de traduction** : Langues système pour la traduction sur l’appareil
+- **Traduction sur l’appareil avec Bergamot** : Utilise les modèles de traduction de Firefox, à télécharger par langue
+- **Modèles Bergamot**
+- **Traduire uniquement sur l’appareil** : Les paroles ne sont pas envoyées aux traducteurs en ligne. Si ce Mac ne peut pas les traduire, il n’y a pas de traduction
 - **Utiliser votre propre service de traduction** : Utilisé en premier pour la traduction en ligne
 - **Écriture chinoise**
 - **Langues de romanisation**

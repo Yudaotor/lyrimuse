@@ -194,6 +194,8 @@
 "Apple 各地商店署名" = "Apple storefront credit";
 "Apple 按曲名反查" = "Apple lookup by title";
 "Apple 目录署名" = "Apple catalog credit";
+"Bergamot 本机翻译" = "Bergamot On-Device Translation";
+"Bergamot 翻译模型" = "Bergamot Models";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps";
 "Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Better Lyrics’s API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it";
@@ -647,6 +649,7 @@
 "你的 API Key 未开通 Pro，订阅后自动换回" = "Your API key doesn’t have Pro. Stats switch back automatically once you subscribe";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "Your API key doesn’t have Pro, so Last.fm has stopped accepting it. It resumes automatically once you subscribe to Pro";
 "你的常听" = "Your top plays";
+"使用 Firefox 的翻译模型，需按语言下载" = "Uses Firefox’s translation models, downloaded per language";
 "使用时机" = "When Used";
 "使用求助" = "Get Help";
 "使用相机扫描二维码" = "Scan the QR code with a camera";
@@ -836,9 +839,11 @@
 "删除 %@ 副本？" = "Delete the %@ copies?";
 "删除 %@ 条" = "Delete %@";
 "删除…" = "Delete…";
+"删除「%@」的翻译模型？" = "Delete the translation model for “%@”?";
 "删除「%@」？" = "Delete “%@”?";
 "删除「%@」？删除后无法恢复" = "Delete “%@”? This can’t be undone";
 "删除中…" = "Removing…";
+"删除其他译文语言的模型（%@）" = "Delete Models for Other Translation Languages (%@)";
 "删除前会先自动备份" = "A backup is made before deleting";
 "删除前先备份歌词…" = "Backing up lyrics before deleting…";
 "删除副本" = "Delete Copies";
@@ -969,10 +974,12 @@
 "另有 %@ 首歌曲无源应答 · 全部自动匹配" = "%@ more songs had no source response · Auto-Match All";
 "另有 %@ 首歌曲无源应答 · 全部自动匹配#one" = "%@ more song had no source response · Auto-Match All";
 "另有 %d 个文件未能写入歌词文件夹，请检查写入权限和磁盘空间" = "%d more couldn’t be written to the lyrics folder. Check write access and disk space";
+"只在本机翻译" = "Translates only on this Mac";
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Only MP3, M4A, FLAC, OGG, Opus, WAV and AIFF files are supported";
 "只显示歌词" = "Lyrics only";
 "只显示歌词源自带的读音" = "Shows only romanization supplied by the lyrics source";
 "只有播放次数、时长和新听了几位歌手" = "Just plays, listening time and how many new artists";
+"只用本机翻译" = "On-Device Translation Only";
 "只给汉字标注平假名" = "Hiragana for kanji only";
 "只能写入正在播放的本地文件" = "Only a local file that’s playing can be written to";
 "只补没有歌词的歌曲" = "Only Songs Without Lyrics";
@@ -2014,6 +2021,7 @@
 "无法使用该应用" = "This app won’t work";
 "无法保存到钥匙串" = "Couldn’t save to Keychain";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Couldn’t save to iCloud. Use Export… below to save a file instead";
+"无法写入模型文件，请检查磁盘和权限" = "Couldn’t write the model files. Check the disk and permissions";
 "无法写入歌词文件：%@" = "Couldn’t write the lyrics file: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Couldn’t run the script in the sandbox, so it won’t be loaded for safety";
 "无法在沙箱中运行，出于安全考虑未加载" = "Couldn’t run it in the sandbox, so it wasn’t loaded for safety";
@@ -2169,6 +2177,7 @@
 "更多播放器（%d）" = "More players (%d)";
 "更多歌词操作" = "More Lyrics Actions";
 "更多设置…" = "More Settings…";
+"更多语言" = "More Languages";
 "更换…" = "Change…";
 "更换备份文件夹…" = "Change Backup Folder…";
 "更换或手动修改歌词时，其他 %d 个条目一并更新" = "Replacements and manual edits also apply to the %d other entries";
@@ -2434,6 +2443,8 @@
 "概况和歌手、专辑、歌曲各自的第一名" = "Summary and your top artist, album and track";
 "榜单" = "Charts";
 "榜单链接" = "Chart link";
+"模型下载失败，请检查网络后重试" = "Couldn’t download the model. Check your connection and try again";
+"模型未通过校验，请重试或更新 Lyrimuse" = "The model didn’t pass verification. Try again or update Lyrimuse";
 "模糊" = "Blur";
 "次" = "plays";
 "欢迎使用 Lyrimuse" = "Welcome to Lyrimuse";
@@ -2472,6 +2483,7 @@
 "歌曲简介" = "Song Notes";
 "歌词" = "Lyrics";
 "歌词一致性" = "Lyrics Consistency";
+"歌词不发给联网翻译，本机无法翻译时没有译文" = "Lyrics aren’t sent to online translators. If this Mac can’t translate them, there’s no translation";
 "歌词位置" = "Lyrics Position";
 "歌词使用封面主色；无法获取时为白色" = "Lyrics use the artwork’s main color, or white when none is available";
 "歌词偏移" = "Lyrics Offset";
@@ -2687,6 +2699,7 @@
 "汽水音乐歌曲页" = "Soda Music song page";
 "汽水音乐的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Soda Music’s lyrics API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it";
 "没有写入这个文件的权限" = "No permission to write to this file";
+"没有可翻译为当前译文语言的模型" = "No models can translate into your translation language";
 "没有封面时显示「%@」" = "Shows “%@” when there’s no artwork";
 "没有封面时显示所选图标" = "Shows the chosen icon when there is no artwork";
 "没有要补交的收听" = "No listens to backfill";
@@ -2783,6 +2796,9 @@
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "Click Copy Fix Command, open Terminal, paste it and press Return, enter your login password when asked (nothing shows as you type), then click Enable";
 "点按下载" = "Click to download";
 "点按以跳过" = "Click to skip";
+"点按删除" = "Click to delete";
+"点按即可下载，点按已下载的语言可删除" = "Click a language to download it, or a downloaded one to delete it";
+"点按取消下载" = "Click to cancel the download";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Tap it to switch to playback position, lyrics calibration, Favorite, Shuffle/Repeat and Volume. Items the current player doesn’t support are hidden";
 "点按图标可打开设置和歌词窗口" = "Click the icon to open Settings and the lyrics window";
 "点按归零" = "Click to reset";
@@ -2862,6 +2878,7 @@
 "确定要清空全部电台校准吗？" = "Clear all radio calibrations?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Collapses only after confirming there are no lyrics, and expands again once lyrics are found. Stays shown while searching";
 "确认重置" = "Confirm Reset";
+"磁盘空间不足，需要 %@" = "Not enough disk space. %@ needed";
 "示例" = "Example";
 "社区人工校对的逐字歌词库" = "Word-by-word lyrics checked by hand by its community";
 "秒" = "s";

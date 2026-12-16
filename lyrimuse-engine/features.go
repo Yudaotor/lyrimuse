@@ -206,6 +206,10 @@ type featureFlagsFile struct {
 	// **默认关**,跟其它附加功能一致 —— 它会把歌词正文发给第三方翻译服务,而现有的五个
 	// 歌词源只发歌手/歌名,这是一条新的外发数据,该由用户显式同意。
 	LyricsMachineTranslation *bool `json:"lyrics_machine_translation,omitempty"`
+	// LyricsBergamotTranslation:机翻链里加上 Bergamot 本机模型那一级(translate_bergamot.go),默认关。模型由 App 下载。
+	LyricsBergamotTranslation *bool `json:"lyrics_bergamot_translation,omitempty"`
+	// LyricsTranslationOnDeviceOnly:机翻只走本机的几级(端上翻译、Bergamot),歌词正文不发给网络翻译服务,默认关。
+	LyricsTranslationOnDeviceOnly *bool `json:"lyrics_translation_on_device_only,omitempty"`
 	// LaunchLyrimuseOnPlayers:「跟随播放器启动」逐播放器勾选(Swift 侧 FeatureSettingsStore 的
 	// launchLyrimuseOnPlayers):打开勾了的播放器时顺带唤起 Lyrimuse.app(见 companionlaunch.go)。缺失 / 空 = 不跟随。
 	// 反方向("打开 Lyrimuse 时启动播放器")是 Swift 侧 AppSettings 自己的本地设置,不在这份文件里。
@@ -373,6 +377,8 @@ type featureFlags struct {
 	ReportLanguage digestLang
 	// 见上面同名字段的注释。只被 needsTranslationBackfill/backfillTranslation 读取。
 	LyricsMachineTranslation bool
+	// 这两项只被 translate.go / translate_bergamot.go 读取,见 featureFlagsFile 同名字段。
+	LyricsBergamotTranslation, LyricsTranslationOnDeviceOnly bool
 	// LaunchLyrimuseOnPlayers 是逐播放器勾选的集合(键是 player* 常量),空 = 不跟随。只被 companionlaunch.go 读取。
 	LaunchLyrimuseOnPlayers map[string]bool
 	// LyricsDecisionTrace 只被 lyricstrace.go 读取,见那边注释。
@@ -508,48 +514,50 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 		LastfmMatchFirstArtistOnly: match.FirstArtistOnly,
 		// 默认 false:照 Last.fm 官方规则,短于 30 秒不记。fail-closed 跟其余"改变上送内容"的
 		// 开关一致——字段缺失不能让老用户的历史突然多出一批短曲目。
-		ScrobbleShortTracks:          boolOr(f.ScrobbleShortTracks, false),
-		LastfmScrobblePoint:          resolveScrobblePoint(f.LastfmScrobblePoint),
-		ListenBrainzPaused:           !boolOr(f.ListenBrainzSubmit, true),
-		ListenBrainzShortTracks:      boolOr(f.ListenBrainzShortTracks, false),
-		ListenBrainzScrobblePoint:    resolveScrobblePoint(f.ListenBrainzScrobblePoint),
-		ListenBrainzWriteMode:        lbMatch.Mode,
-		ListenBrainzMatch:            lbMatch,
-		WeeklyDigest:                 boolOr(f.WeeklyDigest, false),
-		DailyDigest:                  boolOr(f.DailyDigest, false),
-		WeeklyDigestSource:           f.WeeklyDigestSource,
-		DailyDigestSource:            f.DailyDigestSource,
-		MonthlyDigest:                boolOr(f.MonthlyDigest, false),
-		YearlyDigest:                 boolOr(f.YearlyDigest, false),
-		MonthlyDigestSource:          f.MonthlyDigestSource,
-		YearlyDigestSource:           f.YearlyDigestSource,
-		DigestTopN:                   resolveDigestTopN(f.DigestTopN),
-		DigestPushTime:               resolveDigestPushTime(f.DigestPushTime),
-		DigestTemplate:               resolveDigestTemplate(f.DigestTemplate),
-		LyricsSources:                resolveLyricsSources(f.LyricsSources),
-		LyricsSourceMode:             resolveLyricsSourceMode(f.LyricsSourceMode),
-		PreferLocalFileLyrics:        resolvePreferLocalFileLyrics(f.PreferLocalFileLyrics, f.LyricsSourceMode),
-		LyricsSourceOrder:            resolveLyricsSourceOrder(f.LyricsSourceOrder),
-		LyricsAutoWriteback:          f.LyricsAutoWriteback,
-		LyricsAutoWritebackOverwrite: f.LyricsAutoWritebackOverwrite,
-		LyricsDir:                    f.LyricsDir,
-		LyricsWordFormats:            resolveLyricsWordFormats(f.LyricsWordFormats),
-		MotionCoverSkipApple:         !motionApple,
-		MotionCoverSkipOther:         !motionOther,
-		LyricsTranslationLanguage:    resolveLyricsTranslationLanguage(f.LyricsTranslationLanguage, f.SystemLanguage),
-		SystemLanguage:               strings.ToLower(strings.TrimSpace(f.SystemLanguage)),
-		ReportLanguage:               parseDigestLang(f.ReportLanguage),
-		LyricsMachineTranslation:     boolOr(f.LyricsMachineTranslation, false),
-		LaunchLyrimuseOnPlayers:      resolveLaunchLyrimuseOnPlayers(f.LaunchLyrimuseOnPlayers),
-		LyricsDecisionTrace:          boolOr(f.LyricsDecisionTrace, false),
-		SongEntityShadow:             boolOr(f.SongEntityShadow, true),
-		SongEntityPhase2:             boolOr(f.SongEntityPhase2, true),
-		SongEntityShareLyrics:        boolOr(f.SongEntityShareLyrics, true),
-		LyricsTranslationService:     resolveTranslationService(f.LyricsTranslationService),
-		NetworkProxy:                 resolveNetworkProxy(f.NetworkProxy),
-		NetworkProxyServer:           strings.TrimSpace(f.NetworkProxyServer),
-		LyricPlugins:                 resolveLyricPlugins(f.LyricPlugins),
-		ListenSyncAutoLFMToLB:        f.ListenSyncAutoLFMToLBSince > 0,
+		ScrobbleShortTracks:           boolOr(f.ScrobbleShortTracks, false),
+		LastfmScrobblePoint:           resolveScrobblePoint(f.LastfmScrobblePoint),
+		ListenBrainzPaused:            !boolOr(f.ListenBrainzSubmit, true),
+		ListenBrainzShortTracks:       boolOr(f.ListenBrainzShortTracks, false),
+		ListenBrainzScrobblePoint:     resolveScrobblePoint(f.ListenBrainzScrobblePoint),
+		ListenBrainzWriteMode:         lbMatch.Mode,
+		ListenBrainzMatch:             lbMatch,
+		WeeklyDigest:                  boolOr(f.WeeklyDigest, false),
+		DailyDigest:                   boolOr(f.DailyDigest, false),
+		WeeklyDigestSource:            f.WeeklyDigestSource,
+		DailyDigestSource:             f.DailyDigestSource,
+		MonthlyDigest:                 boolOr(f.MonthlyDigest, false),
+		YearlyDigest:                  boolOr(f.YearlyDigest, false),
+		MonthlyDigestSource:           f.MonthlyDigestSource,
+		YearlyDigestSource:            f.YearlyDigestSource,
+		DigestTopN:                    resolveDigestTopN(f.DigestTopN),
+		DigestPushTime:                resolveDigestPushTime(f.DigestPushTime),
+		DigestTemplate:                resolveDigestTemplate(f.DigestTemplate),
+		LyricsSources:                 resolveLyricsSources(f.LyricsSources),
+		LyricsSourceMode:              resolveLyricsSourceMode(f.LyricsSourceMode),
+		PreferLocalFileLyrics:         resolvePreferLocalFileLyrics(f.PreferLocalFileLyrics, f.LyricsSourceMode),
+		LyricsSourceOrder:             resolveLyricsSourceOrder(f.LyricsSourceOrder),
+		LyricsAutoWriteback:           f.LyricsAutoWriteback,
+		LyricsAutoWritebackOverwrite:  f.LyricsAutoWritebackOverwrite,
+		LyricsDir:                     f.LyricsDir,
+		LyricsWordFormats:             resolveLyricsWordFormats(f.LyricsWordFormats),
+		MotionCoverSkipApple:          !motionApple,
+		MotionCoverSkipOther:          !motionOther,
+		LyricsTranslationLanguage:     resolveLyricsTranslationLanguage(f.LyricsTranslationLanguage, f.SystemLanguage),
+		SystemLanguage:                strings.ToLower(strings.TrimSpace(f.SystemLanguage)),
+		ReportLanguage:                parseDigestLang(f.ReportLanguage),
+		LyricsMachineTranslation:      boolOr(f.LyricsMachineTranslation, false),
+		LyricsBergamotTranslation:     boolOr(f.LyricsBergamotTranslation, false),
+		LyricsTranslationOnDeviceOnly: boolOr(f.LyricsTranslationOnDeviceOnly, false),
+		LaunchLyrimuseOnPlayers:       resolveLaunchLyrimuseOnPlayers(f.LaunchLyrimuseOnPlayers),
+		LyricsDecisionTrace:           boolOr(f.LyricsDecisionTrace, false),
+		SongEntityShadow:              boolOr(f.SongEntityShadow, true),
+		SongEntityPhase2:              boolOr(f.SongEntityPhase2, true),
+		SongEntityShareLyrics:         boolOr(f.SongEntityShareLyrics, true),
+		LyricsTranslationService:      resolveTranslationService(f.LyricsTranslationService),
+		NetworkProxy:                  resolveNetworkProxy(f.NetworkProxy),
+		NetworkProxyServer:            strings.TrimSpace(f.NetworkProxyServer),
+		LyricPlugins:                  resolveLyricPlugins(f.LyricPlugins),
+		ListenSyncAutoLFMToLB:         f.ListenSyncAutoLFMToLBSince > 0,
 	}
 }
 
@@ -1027,6 +1035,8 @@ func logFeatureSnapshot() {
 		"motion_cover_sources", orDash(motionCoverSourcesKey(features())),
 		"lyrics_translation_language", orDash(features().LyricsTranslationLanguage),
 		"lyrics_machine_translation", features().LyricsMachineTranslation,
+		"lyrics_bergamot_translation", features().LyricsBergamotTranslation,
+		"lyrics_translation_on_device_only", features().LyricsTranslationOnDeviceOnly,
 		"lyrics_decision_trace", features().LyricsDecisionTrace,
 		"song_entity_shadow", features().SongEntityShadow,
 		"song_entity_phase2", features().SongEntityPhase2,

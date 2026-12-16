@@ -154,6 +154,8 @@
 "Apple 各地商店署名" = "Apple mağaza künyesi";
 "Apple 按曲名反查" = "Apple’da parça adıyla arama";
 "Apple 目录署名" = "Apple katalog künyesi";
+"Bergamot 本机翻译" = "Bergamot ile Aygıt Üzerinde Çeviri";
+"Bergamot 翻译模型" = "Bergamot Modelleri";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Better Lyrics isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Better Lyrics’in API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
@@ -599,6 +601,7 @@
 "你的 API Key 未开通 Pro，订阅后自动换回" = "API Key’iniz Pro değil. Abone olduktan sonra otomatik olarak ona geri dönülür";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
 "你的常听" = "En çok dinledikleriniz";
+"使用 Firefox 的翻译模型，需按语言下载" = "Firefox’un çeviri modellerini kullanır, her dil ayrı indirilir";
 "使用时机" = "Kullanım Zamanı";
 "使用求助" = "Yardım Al";
 "使用相机扫描二维码" = "QR kodunu kamerayla tarayın";
@@ -773,9 +776,11 @@
 "删除 %@ 副本？" = "%@ kopyaları silinsin mi?";
 "删除 %@ 条" = "Sil (%@)";
 "删除…" = "Sil…";
+"删除「%@」的翻译模型？" = "“%@” çeviri modeli silinsin mi?";
 "删除「%@」？" = "“%@” silinsin mi?";
 "删除「%@」？删除后无法恢复" = "“%@” silinsin mi? Bu işlem geri alınamaz";
 "删除中…" = "Siliniyor…";
+"删除其他译文语言的模型（%@）" = "Diğer Çeviri Dillerinin Modellerini Sil (%@)";
 "删除前会先自动备份" = "Silmeden önce otomatik olarak yedeklenir";
 "删除前先备份歌词…" = "Silmeden önce şarkı sözleri yedekleniyor…";
 "删除副本" = "Kopyaları Sil";
@@ -899,10 +904,12 @@
 "另有 %@ 条记录过旧，Last.fm 不再接受" = "Ayrıca %@ skroplama, Last.fm’in kabul edemeyeceği kadar eski";
 "另有 %@ 首歌曲无源应答 · 全部自动匹配" = "%@ parça daha kaynaklardan yanıt alamadı · Tümünü Otomatik Eşleştir";
 "另有 %d 个文件未能写入歌词文件夹，请检查写入权限和磁盘空间" = "%d dosya daha şarkı sözü klasörüne yazılamadı. Yazma iznini ve disk alanını denetleyin";
+"只在本机翻译" = "Yalnızca bu Mac’te çevirir";
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Yalnızca MP3, M4A, FLAC, OGG, Opus, WAV ve AIFF dosyaları destekleniyor";
 "只显示歌词" = "Yalnızca sözler";
 "只显示歌词源自带的读音" = "Yalnızca şarkı sözü kaynağının sağladığı telaffuzu gösterir";
 "只有播放次数、时长和新听了几位歌手" = "Yalnızca dinleme sayısı, dinleme süresi ve yeni sanatçı sayısı";
+"只用本机翻译" = "Yalnızca Aygıt Üzerinde Çevir";
 "只给汉字标注平假名" = "Yalnızca kanjiler için hiragana";
 "只能写入正在播放的本地文件" = "Yalnızca çalınan yerel bir dosyaya yazılabilir";
 "只补没有歌词的歌曲" = "Yalnızca Sözü Olmayan Parçalar";
@@ -1909,6 +1916,7 @@
 "无法使用该应用" = "Bu uygulama kullanılamaz";
 "无法保存到钥匙串" = "Anahtar Zinciri’ne kaydedilemedi";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "iCloud’a kaydedilemedi. Bunun yerine dosya olarak kaydetmek için aşağıdaki “Dışa Aktar…” düğmesini kullanın";
+"无法写入模型文件，请检查磁盘和权限" = "Model dosyaları yazılamadı. Diski ve izinleri denetleyin";
 "无法写入歌词文件：%@" = "Şarkı sözü dosyası yazılamadı: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Betik korumalı alanda çalıştırılamadı; güvenlik nedeniyle yüklenmeyecek";
 "无法在沙箱中运行，出于安全考虑未加载" = "Korumalı alanda çalıştırılamadı; güvenlik nedeniyle yüklenmedi";
@@ -2063,6 +2071,7 @@
 "更多播放器（%d）" = "Diğer çalarlar (%d)";
 "更多歌词操作" = "Diğer Şarkı Sözü İşlemleri";
 "更多设置…" = "Diğer Ayarlar…";
+"更多语言" = "Diğer Diller";
 "更换…" = "Değiştir…";
 "更换备份文件夹…" = "Yedek Klasörünü Değiştir…";
 "更换或手动修改歌词时，其他 %d 个条目一并更新" = "Şarkı sözlerini değiştirdiğinizde veya elle düzenlediğinizde diğer %d kayıt da güncellenir";
@@ -2321,6 +2330,8 @@
 "概况和歌手、专辑、歌曲各自的第一名" = "Özet ile en çok dinlenen sanatçı, albüm ve parça";
 "榜单" = "Listeler";
 "榜单链接" = "Liste bağlantısı";
+"模型下载失败，请检查网络后重试" = "Model indirilemedi. Bağlantınızı denetleyip yeniden deneyin";
+"模型未通过校验，请重试或更新 Lyrimuse" = "Model doğrulamayı geçemedi. Yeniden deneyin veya Lyrimuse’u güncelleyin";
 "模糊" = "Bulanıklık";
 "次" = "dinleme";
 "欢迎使用 Lyrimuse" = "Lyrimuse’a Hoş Geldiniz";
@@ -2359,6 +2370,7 @@
 "歌曲简介" = "Parça Notları";
 "歌词" = "Şarkı Sözleri";
 "歌词一致性" = "Şarkı Sözü Tutarlılığı";
+"歌词不发给联网翻译，本机无法翻译时没有译文" = "Şarkı sözleri çevrimiçi çevirmenlere gönderilmez. Bu Mac çeviremezse çeviri olmaz";
 "歌词位置" = "Söz Konumu";
 "歌词使用封面主色；无法获取时为白色" = "Şarkı sözleri kapağın ana rengini kullanır; alınamazsa beyaz olur";
 "歌词偏移" = "Şarkı Sözü Kaydırması";
@@ -2572,6 +2584,7 @@
 "汽水音乐歌曲页" = "Soda Music parça sayfası";
 "汽水音乐的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Soda Music’in şarkı sözü API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
 "没有写入这个文件的权限" = "Bu dosyaya yazma izni yok";
+"没有可翻译为当前译文语言的模型" = "Çeviri dilinize çevirebilen bir model yok";
 "没有封面时显示「%@」" = "Kapak yoksa “%@” gösterilir";
 "没有封面时显示所选图标" = "Kapak yoksa seçilen simgeyi gösterir";
 "没有要补交的收听" = "Sonradan gönderilecek dinleme yok";
@@ -2667,6 +2680,9 @@
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "“Düzeltme Komutunu Kopyala” düğmesini tıklayın, Terminal’i açın, komutu yapıştırıp Return tuşuna basın, istendiğinde oturum açma parolanızı girin (yazarken hiçbir şey görünmez), ardından “Etkinleştir” düğmesini tıklayın";
 "点按下载" = "İndirmek için tıklayın";
 "点按以跳过" = "Atlamak için tıklayın";
+"点按删除" = "Silmek için tıklayın";
+"点按即可下载，点按已下载的语言可删除" = "İndirmek için bir dile, silmek için indirilmiş bir dile tıklayın";
+"点按取消下载" = "İndirmeyi iptal etmek için tıklayın";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Dokununca çalma konumu, şarkı sözü kalibrasyonu, Favori, Karıştır/Yinele ve Ses Yüksekliği arasında geçiş yapar. Geçerli çaların desteklemediği öğeler gizlenir";
 "点按图标可打开设置和歌词窗口" = "Ayarları ve şarkı sözü penceresini açmak için simgeyi tıklayın";
 "点按归零" = "Sıfırlamak için tıklayın";
@@ -2744,6 +2760,7 @@
 "确定要清空全部电台校准吗？" = "Tüm radyo kalibrasyonları temizlensin mi?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Yalnızca şarkı sözü olmadığı doğrulandıktan sonra daralır, sözler bulununca yeniden genişler. Arama sırasında gösterilmeye devam eder";
 "确认重置" = "Sıfırlamayı Onayla";
+"磁盘空间不足，需要 %@" = "Yeterli disk alanı yok. %@ gerekli";
 "示例" = "Örnek";
 "社区人工校对的逐字歌词库" = "Topluluğun elle denetlediği kelime kelime şarkı sözleri";
 "秒" = "sn";

@@ -659,6 +659,11 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/notch-preset?pointer-enter=a&pointer-exit=b"), nil, "debug: 进和出一次只认一个")
         expectEqual(link("lyrimuse://debug/notch-preset?pointer-enter=a&hover=a"), nil, "debug: 指针进卡不跟直接悬停一起带")
         expectEqual(link("lyrimuse://debug/notch-preset?pointer-exit=a&apply=a"), nil, "debug: 指针离开不跟套用一起带")
+        expectEqual([link("lyrimuse://debug/translation-models?expand=1&all=1"), link("lyrimuse://debug/translation-models?download=zh-Hans")],
+                    [.debug(.translationModels(.expand(true, all: true))), .debug(.translationModels(.download("zh-Hans")))],
+                    "debug: 翻译模型那一行摊开、下载一种语言")
+        expectEqual(["", "?download=../x", "?expand=1&remove=ja", "?download=ja&cancel=ja", "?all=1"].compactMap { link("lyrimuse://debug/translation-models\($0)") }.count,
+                    0, "debug: 翻译模型一次一个动作,语言代码不认路径")
         expectEqual(link("lyrimuse://debug/notch-preview?state=expanded"),
                     .debug(.notchPreview(state: "expanded")), "debug: 设置页灵动岛预览钉在展开态")
         expectEqual(link("lyrimuse://debug/notch-preview?state=open"), nil, "debug: 预览状态只认 expanded / collapsed / auto")
@@ -2145,6 +2150,8 @@ func runDeepLinkTests() {
             .debug(.notchPresetHover(target: nil)),
             .debug(.notchPresetPointer(target: "builtin-minimal", inside: true)),
             .debug(.notchPresetPointer(target: "我的 & 预设", inside: false)),
+            .debug(.translationModels(.expand(false, all: nil))), .debug(.translationModels(.expand(true, all: false))),
+            .debug(.translationModels(.download("ja"))), .debug(.translationModels(.cancel("ja"))), .debug(.translationModels(.remove("zh-Hant"))),
             .debug(.notchPreview(state: "auto")), .debug(.notchPreview(state: "collapsed")),
             .debug(.notchLyricList(on: false, lines: 3, secondary: .romanization)),
             .debug(.notchLyricList(on: nil, lines: 5, secondary: nil)),

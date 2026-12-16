@@ -93,6 +93,32 @@
         "歌词",
         "语言"
       ],
+      "subtitle" : "使用 Firefox 的翻译模型，需按语言下载",
+      "title" : "Bergamot 本机翻译"
+    },
+    {
+      "dest" : "tab:lyrics",
+      "path" : [
+        "歌词",
+        "语言"
+      ],
+      "title" : "Bergamot 翻译模型"
+    },
+    {
+      "dest" : "tab:lyrics",
+      "path" : [
+        "歌词",
+        "语言"
+      ],
+      "subtitle" : "歌词不发给联网翻译，本机无法翻译时没有译文",
+      "title" : "只用本机翻译"
+    },
+    {
+      "dest" : "tab:lyrics",
+      "path" : [
+        "歌词",
+        "语言"
+      ],
       "subtitle" : "联网翻译时优先使用",
       "title" : "使用自己的翻译服务"
     },

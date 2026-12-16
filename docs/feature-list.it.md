@@ -238,12 +238,15 @@ Le traduzioni che accompagnano il testo compaiono sotto ogni riga. NetEase Cloud
 
 ### Traduci se manca
 
-Quando nessuna fonte ha una traduzione, il testo viene tradotto automaticamente. Su macOS 15 o versioni successive, con la lingua scaricata, se ne occupa la traduzione integrata di Apple direttamente sul Mac e il testo non esce dal computer; altrimenti le righe da tradurre vengono inviate a Google Traduttore e poi a MyMemory. Le lingue di traduzione si scaricano dalla stessa scheda. Se configuri il tuo servizio di traduzione con la tua chiave API (Microsoft Translator, DeepL o Niutrans), quelle righe vengono inviate prima a quel servizio.
+Quando nessuna fonte ha una traduzione, il testo viene tradotto automaticamente. Su macOS 15 o versioni successive, con la lingua scaricata, se ne occupa la traduzione integrata di Apple direttamente sul Mac e il testo non esce dal computer; altrimenti le righe da tradurre vengono inviate a Google Traduttore e poi a MyMemory. Le lingue di traduzione si scaricano dalla stessa scheda. Se configuri il tuo servizio di traduzione con la tua chiave API (Microsoft Translator, DeepL o Niutrans), quelle righe vengono inviate prima a quel servizio. Puoi anche attivare Bergamot, che traduce sul Mac con i modelli di traduzione di Firefox prima di passare a MyMemory; con “Traduci solo sul dispositivo” il testo non viene mai inviato a un traduttore online.
 
 - Disattivata di default
 - Impostazioni: Testo › Lingua › Traduci se manca
 - Impostazioni: Testo › Lingua › Lingue per la traduzione
 - Impostazioni: Testo › Lingua › Usa il tuo servizio di traduzione
+- Impostazioni: Testo › Lingua › Traduzione sul dispositivo con Bergamot
+- Impostazioni: Testo › Lingua › Modelli Bergamot
+- Impostazioni: Testo › Lingua › Traduci solo sul dispositivo
 
 <a id="feature-romanization"></a>
 
@@ -1033,7 +1036,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 390 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 393 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1050,6 +1053,9 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 390 in tutto. 
 - **Lingua di traduzione**
 - **Traduci se manca**: Traduce prima su questo Mac, e online quando non è possibile
 - **Lingue per la traduzione**: Lingue di sistema usate per la traduzione sul dispositivo
+- **Traduzione sul dispositivo con Bergamot**: Usa i modelli di traduzione di Firefox, da scaricare per ogni lingua
+- **Modelli Bergamot**
+- **Traduci solo sul dispositivo**: I testi non vengono inviati a traduttori online. Se questo Mac non può tradurli, non c’è traduzione
 - **Usa il tuo servizio di traduzione**: Usato per primo nella traduzione online
 - **Scrittura cinese**
 - **Lingue con pronuncia**

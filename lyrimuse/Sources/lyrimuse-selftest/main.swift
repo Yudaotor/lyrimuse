@@ -119,6 +119,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "lyric-plugin-remote", summary: "自定义歌词来源从网上取脚本:地址只认 https / 下载规矩(桩传输层)/ 检查更新从哪取、差在哪要重新确认 / 换目录保住旧的一份 / App 接线", run: runLyricPluginRemoteTests),
     TestGroup(name: "lyric-plugin-signing", summary: "自定义歌词来源的更新签名:签名行与公钥怎么认 / 验签 / 换钥、去钥、后来加钥 / 安装闸 / 跟引擎同一份样本对拍 / App 接线", run: runLyricPluginSigningTests),
     TestGroup(name: "lyric-plugin-auto-update", summary: "自定义歌词来源的自动检查更新:开关 / 一天一次与错开(给定时刻算)/ 失败不重试 / 结论记账与作废 / 记录文件跟着来源目录 / App 接线", run: runLyricPluginAutoUpdateTests),
+    TestGroup(name: "bergamot-models", summary: "Bergamot 翻译模型:内置清单 / 一跳两跳 / 下载校验安放 / 坏包与取消不留东西 / 删除 / 默认关与接线", run: runBergamotModelTests),
     TestGroup(name: "deep-links", summary: "lyrimuse:// 路由表:老链接兼容 / 认不出不落进授权回调 / 往返 / 设置二级分段对得上 App 枚举", run: runDeepLinkTests),
     TestGroup(name: "settings-search", summary: "设置搜索:目录 ↔ 源码调用点 ↔ catalog 三方对账 / 匹配排序", run: runSettingsSearchTests),
     TestGroup(name: "seasonal-easter-egg", summary: "设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节日期边界(跨时区、非公历日历、腊月二十九的除夕)/ 五节不重叠 / 调试覆盖 / 侧栏图标与底部装饰 / 减弱动态效果分支 / 连点计数 / 接线契约", run: runSeasonalEasterEggTests),

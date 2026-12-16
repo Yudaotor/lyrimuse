@@ -1,0 +1,48 @@
+diff --git a/a/marian-fork/src/3rd_party/ExceptionWithCallStack.cpp b/b/marian-fork/src/3rd_party/ExceptionWithCallStack.cpp
+index 3ce38a2..d05455c 100644
+--- a/a/marian-fork/src/3rd_party/ExceptionWithCallStack.cpp
++++ b/b/marian-fork/src/3rd_party/ExceptionWithCallStack.cpp
+@@ -199,7 +199,7 @@ static void CollectCallStack(size_t skipLevels, bool makeFunctionNamesStandOut,
+ 
+ #else // Linux
+ 
+-    unsigned int MAX_NUM_FRAMES = 1024;
++    const unsigned int MAX_NUM_FRAMES = 1024;
+     void* backtraceAddresses[MAX_NUM_FRAMES];
+     unsigned int numFrames = backtrace(backtraceAddresses, MAX_NUM_FRAMES);
+     char** symbolList = backtrace_symbols(backtraceAddresses, numFrames);
+@@ -232,7 +232,7 @@ static void CollectCallStack(size_t skipLevels, bool makeFunctionNamesStandOut,
+ 
+             // Mangled name is now in [beginName, beginOffset) and caller offset in [beginOffset, beginAddress).
+             int status = 0;
+-            unsigned int MAX_FUNCNAME_SIZE = 4096;
++            const unsigned int MAX_FUNCNAME_SIZE = 4096;
+             size_t funcNameSize = MAX_FUNCNAME_SIZE;
+             char funcName[MAX_FUNCNAME_SIZE]; // working buffer
+             const char* ret = abi::__cxa_demangle(beginName, funcName, &funcNameSize, &status);
+diff --git a/a/marian-fork/src/3rd_party/sentencepiece/src/trainer_interface.cc b/b/marian-fork/src/3rd_party/sentencepiece/src/trainer_interface.cc
+index 31659cb..6400c1c 100644
+--- a/a/marian-fork/src/3rd_party/sentencepiece/src/trainer_interface.cc
++++ b/b/marian-fork/src/3rd_party/sentencepiece/src/trainer_interface.cc
+@@ -208,7 +208,7 @@ bool TrainerInterface::IsValidSentencePiece(
+     return false;
+   }
+ 
+-  constexpr unicode_script::ScriptType kAnyType =
++  const unicode_script::ScriptType kAnyType =
+       static_cast<unicode_script::ScriptType>(-1);
+ 
+   auto is_number = [](char32 c) { return (c >= 0x30 && c <= 0x39); };
+diff --git a/a/marian-fork/src/3rd_party/zlib/zutil.h b/b/marian-fork/src/3rd_party/zlib/zutil.h
+index b079ea6..7439d6c 100644
+--- a/a/marian-fork/src/3rd_party/zlib/zutil.h
++++ b/b/marian-fork/src/3rd_party/zlib/zutil.h
+@@ -130,7 +130,7 @@ extern z_const char * const z_errmsg[10]; /* indexed by 2-zlib_error */
+ #  endif
+ #endif
+ 
+-#if defined(MACOS) || defined(TARGET_OS_MAC)
++#if defined(MACOS)
+ #  define OS_CODE  7
+ #  ifndef Z_SOLO
+ #    if defined(__MWERKS__) && __dest_os != __be_os && __dest_os != __win32_os

@@ -2090,7 +2090,8 @@ private struct LyricsSettingsTab: View {
             SettingsRow(
                 icon: "character.book.closed",
                 title: L10n.t("无译文时自动翻译"),
-                subtitle: L10n.t("优先在本机翻译，无法翻译时再联网翻译")
+                subtitle: features.lyricsTranslationOnDeviceOnly
+                    ? L10n.t("只在本机翻译") : L10n.t("优先在本机翻译，无法翻译时再联网翻译")
             ) {
                 Toggle("", isOn: Binding(
                     get: { features.lyricsMachineTranslation },
@@ -2111,10 +2112,26 @@ private struct LyricsSettingsTab: View {
                 CardDivider()
                 LanguagePackSection()
             }
-            // 排在语言包后面,跟引擎的顺序一致:本机翻不了才联网,联网先问这一家。
             if features.lyricsMachineTranslation {
+                if BergamotModelStore.isAvailable {
+                    CardDivider()
+                    BergamotModelSection()
+                }
+                CardDivider()
+                SettingsRow(
+                    icon: "lock.laptopcomputer",
+                    title: L10n.t("只用本机翻译"),
+                    subtitle: L10n.t("歌词不发给联网翻译，本机无法翻译时没有译文")
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { features.lyricsTranslationOnDeviceOnly },
+                        set: { features.lyricsTranslationOnDeviceOnly = $0; Task { await features.save() } }
+                    ))
+                }
+                // 联网先问这一家,跟引擎的顺序一致;只用本机翻译时引擎不问它,整段停用。
                 CardDivider()
                 TranslationServiceRows()
+                    .disabled(features.lyricsTranslationOnDeviceOnly)
             }
         }
     }

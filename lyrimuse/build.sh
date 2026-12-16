@@ -386,6 +386,8 @@ ENGINE_NAME="lyrimuse-engine"
 PLUGIN_HOST_NAME="lyrimuse-plugin-host"
 PLUGIN_HOST_VERSION_VAR="github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/pluginhost.version"
 ENGINE_PATH_PATTERN="Contents/Resources/(collector|$ENGINE_NAME)"
+# Bergamot 本机翻译 helper,跟引擎并排放在 Contents/Resources/:引擎(bergamotHelperName)和 App 都按这个名字找它。
+BERGAMOT_NAME="lyrics-translate-bergamot"
 LOG_FILE="$HOME/Library/Logs/Lyrimuse/lyrimuse.log"
 # 展示版本(CFBundleShortVersionString)= tag 去掉 v:X.Y.Z 或 X.Y.Z-alpha|beta|rc.N。更新检查走 Sparkle
 # (SparkleUpdaterManager.swift;旧的 UpdateChecker.swift 已删),它比大小用的是 CFBundleVersion,由下面的
@@ -678,6 +680,22 @@ done
 merge_slices "$FAT_DIR/$ENGINE_NAME" "${ENGINE_SLICES[@]}"
 merge_slices "$FAT_DIR/$PLUGIN_HOST_NAME" "${PLUGIN_HOST_SLICES[@]}"
 
+# Bergamot 本机翻译 helper:C++,跟 Swift / Go 都不是一条工具链。成品按 native/bergamot 的内容缓存在 ~/Library/Caches,
+# 平时只是拷一份;没缓存才拉源码编一遍(要联网,几分钟)。编不出来时照常出包、只打警告:App 找不到它就不显示那一段设置,
+# 引擎跳过那一级;发版由 package.sh 的必备组件清单拦。见 15 章决策 179。
+BERGAMOT_SLICES=()
+for arch in $ARCHES; do
+  bergamot_out="$FAT_DIR/$BERGAMOT_NAME-$arch"
+  if native/bergamot/build-helper.sh "$arch" "$bergamot_out"; then
+    BERGAMOT_SLICES+=("$bergamot_out")
+  else
+    echo "!! $BERGAMOT_NAME 的 $arch 切片没编出来,这次的包里不带 Bergamot 翻译" >&2
+    BERGAMOT_SLICES=()
+    break
+  fi
+done
+if [ "${#BERGAMOT_SLICES[@]}" -gt 0 ]; then merge_slices "$FAT_DIR/$BERGAMOT_NAME" "${BERGAMOT_SLICES[@]}"; fi
+
 verify_source_snapshot "编译之后"
 # 编译到这里就完了,后面组装、签名、重启都轻,把全机重活闸让给排队的人。
 heavy_gate_release
@@ -739,6 +757,13 @@ codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Resources/lyrics-translate
 rm -f "$APP_DIR/Contents/Resources/lyrics-romanize"
 cp "$FAT_DIR/lyrics-romanize" "$APP_DIR/Contents/Resources/lyrics-romanize"
 codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Resources/lyrics-romanize"
+
+# Bergamot 本机翻译 helper,三步理由同引擎那段注释。
+rm -f "$APP_DIR/Contents/Resources/$BERGAMOT_NAME"
+if [ -f "$FAT_DIR/$BERGAMOT_NAME" ]; then
+  cp "$FAT_DIR/$BERGAMOT_NAME" "$APP_DIR/Contents/Resources/$BERGAMOT_NAME"
+  codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Resources/$BERGAMOT_NAME"
+fi
 
 # 「按 bundle id 直接问某个播放器在放什么」的小 helper(焦点被别的 App 占走时用)。
 #

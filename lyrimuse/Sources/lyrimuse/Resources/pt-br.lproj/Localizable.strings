@@ -194,6 +194,8 @@
 "Apple 各地商店署名" = "Crédito nas lojas da Apple";
 "Apple 按曲名反查" = "Busca na Apple por título";
 "Apple 目录署名" = "Crédito do catálogo da Apple";
+"Bergamot 本机翻译" = "Tradução no dispositivo com Bergamot";
+"Bergamot 翻译模型" = "Modelos do Bergamot";
 "Beta" = "Beta";
 "Better Lyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "O Better Lyrics recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver";
 "Better Lyrics 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "A API do Better Lyrics retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir";
@@ -647,6 +649,7 @@
 "你的 API Key 未开通 Pro，订阅后自动换回" = "Sua API Key não tem Pro. Ela volta a ser usada automaticamente depois de assinar";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "Sua API Key não tem Pro, então o Last.fm parou de aceitá-la. Tudo volta automaticamente depois de assinar o Pro";
 "你的常听" = "Suas mais ouvidas";
+"使用 Firefox 的翻译模型，需按语言下载" = "Usa os modelos de tradução do Firefox, baixados por idioma";
 "使用时机" = "Quando é usado";
 "使用求助" = "Obter ajuda";
 "使用相机扫描二维码" = "Escaneie o código QR com uma câmera";
@@ -836,9 +839,11 @@
 "删除 %@ 副本？" = "Apagar as cópias %@?";
 "删除 %@ 条" = "Apagar %@";
 "删除…" = "Apagar…";
+"删除「%@」的翻译模型？" = "Apagar o modelo de tradução de “%@”?";
 "删除「%@」？" = "Apagar “%@”?";
 "删除「%@」？删除后无法恢复" = "Apagar “%@”? Não é possível desfazer";
 "删除中…" = "Removendo…";
+"删除其他译文语言的模型（%@）" = "Apagar modelos de outros idiomas de tradução (%@)";
 "删除前会先自动备份" = "Um backup é feito antes de apagar";
 "删除前先备份歌词…" = "Fazendo backup das letras antes de apagar…";
 "删除副本" = "Apagar cópias";
@@ -969,10 +974,12 @@
 "另有 %@ 首歌曲无源应答 · 全部自动匹配" = "Mais %@ músicas sem resposta das fontes · Buscar todas";
 "另有 %@ 首歌曲无源应答 · 全部自动匹配#one" = "Mais %@ música sem resposta das fontes · Buscar todas";
 "另有 %d 个文件未能写入歌词文件夹，请检查写入权限和磁盘空间" = "Outros arquivos não gravados na pasta de letras: %d. Verifique a permissão de gravação e o espaço em disco";
+"只在本机翻译" = "Traduz somente neste Mac";
 "只支持 MP3、M4A、FLAC、OGG、Opus、WAV 和 AIFF 文件" = "Só há suporte a arquivos MP3, M4A, FLAC, OGG, Opus, WAV e AIFF";
 "只显示歌词" = "Só a letra";
 "只显示歌词源自带的读音" = "Mostra só a pronúncia fornecida pela fonte de letras";
 "只有播放次数、时长和新听了几位歌手" = "Só reproduções, tempo de audição e quantos artistas novos";
+"只用本机翻译" = "Traduzir somente no dispositivo";
 "只给汉字标注平假名" = "Hiragana só nos kanji";
 "只能写入正在播放的本地文件" = "Só é possível gravar em um arquivo local que esteja tocando";
 "只补没有歌词的歌曲" = "Só músicas sem letra";
@@ -2014,6 +2021,7 @@
 "无法使用该应用" = "Este app não vai funcionar";
 "无法保存到钥匙串" = "Não foi possível salvar em Chaves";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Não foi possível salvar no iCloud. Use “Exportar…” abaixo para salvar um arquivo";
+"无法写入模型文件，请检查磁盘和权限" = "Não foi possível gravar os arquivos do modelo. Verifique o disco e as permissões";
 "无法写入歌词文件：%@" = "Não foi possível gravar o arquivo de letra: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Não foi possível executar o script no sandbox; por segurança, ele não será carregado";
 "无法在沙箱中运行，出于安全考虑未加载" = "Não foi possível executar no sandbox; por segurança, não foi carregado";
@@ -2169,6 +2177,7 @@
 "更多播放器（%d）" = "Mais players (%d)";
 "更多歌词操作" = "Mais ações da letra";
 "更多设置…" = "Mais ajustes…";
+"更多语言" = "Mais idiomas";
 "更换…" = "Alterar…";
 "更换备份文件夹…" = "Alterar pasta de backup…";
 "更换或手动修改歌词时，其他 %d 个条目一并更新" = "Substituições e edições manuais também valem para mais %d entradas";
@@ -2434,6 +2443,8 @@
 "概况和歌手、专辑、歌曲各自的第一名" = "Resumo e seu artista, álbum e música mais ouvidos";
 "榜单" = "Paradas";
 "榜单链接" = "Link do ranking";
+"模型下载失败，请检查网络后重试" = "Não foi possível baixar o modelo. Verifique a conexão e tente novamente";
+"模型未通过校验，请重试或更新 Lyrimuse" = "O modelo não passou na verificação. Tente novamente ou atualize o Lyrimuse";
 "模糊" = "Desfoque";
 "次" = "reproduções";
 "欢迎使用 Lyrimuse" = "Boas-vindas ao Lyrimuse";
@@ -2472,6 +2483,7 @@
 "歌曲简介" = "Notas da música";
 "歌词" = "Letra";
 "歌词一致性" = "Coerência da letra";
+"歌词不发给联网翻译，本机无法翻译时没有译文" = "A letra não é enviada a tradutores online. Se este Mac não puder traduzi-la, não haverá tradução";
 "歌词位置" = "Posição";
 "歌词使用封面主色；无法获取时为白色" = "A letra usa a cor principal da capa, ou branco quando não houver";
 "歌词偏移" = "Deslocamento da letra";
@@ -2687,6 +2699,7 @@
 "汽水音乐歌曲页" = "Página da música no Soda Music";
 "汽水音乐的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "A API de letras do Soda Music retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir";
 "没有写入这个文件的权限" = "Sem permissão para gravar neste arquivo";
+"没有可翻译为当前译文语言的模型" = "Nenhum modelo pode traduzir para o seu idioma de tradução";
 "没有封面时显示「%@」" = "Mostra “%@” quando não há capa";
 "没有封面时显示所选图标" = "Mostra o ícone escolhido quando não há capa";
 "没有要补交的收听" = "Nenhuma audição pendente";
@@ -2783,6 +2796,9 @@
 "点按「拷贝修复命令」，打开「终端」，粘贴后按下 Return 键，按提示输入登录密码（输入时不显示字符），然后点按「启用」" = "Clique em “Copiar comando de reparo”, abra o Terminal, cole e pressione Return, digite sua senha de início de sessão quando pedido (nada aparece ao digitar) e clique em “Ativar”";
 "点按下载" = "Clique para baixar";
 "点按以跳过" = "Clique para pular";
+"点按删除" = "Clique para apagar";
+"点按即可下载，点按已下载的语言可删除" = "Clique em um idioma para baixá-lo ou em um já baixado para apagá-lo";
+"点按取消下载" = "Clique para cancelar o download";
 "点按后切换到播放进度、歌词校准、喜欢、随机/循环和音量；当前播放器不支持的项不显示" = "Toque nele para alternar para posição de reprodução, calibração da letra, favorito, aleatório/repetir e volume. Itens que o player atual não suporta ficam ocultos";
 "点按图标可打开设置和歌词窗口" = "Clique no ícone para abrir os Ajustes e a janela da letra";
 "点按归零" = "Clique para zerar";
@@ -2862,6 +2878,7 @@
 "确定要清空全部电台校准吗？" = "Limpar todas as calibrações de rádio?";
 "确认无歌词后才收起，找到歌词后自动展开；搜索期间照常显示" = "Só recolhe depois de confirmar que não há letra e expande de novo quando ela é encontrada. Continua visível durante a busca";
 "确认重置" = "Sim, redefinir";
+"磁盘空间不足，需要 %@" = "Espaço em disco insuficiente. São necessários %@";
 "示例" = "Exemplo";
 "社区人工校对的逐字歌词库" = "Letras palavra por palavra revisadas à mão pela comunidade";
 "秒" = "s";

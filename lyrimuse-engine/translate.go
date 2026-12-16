@@ -30,15 +30,18 @@ import (
 // 179 条有歌词的记录里带译文的 40 条(22%),而"歌词里没有中文"的外语歌 32 条里带译文的
 // 只有 1 条 —— 也就是听英文/日文歌时 97% 看不到翻译,恰恰是最需要翻译的场景。
 //
-// 五级降级链,按顺序试,前一级失败才走下一级:
+// 降级链,按顺序试,前一级失败才走下一级:
 //  0. 歌词源自带的译文(lyricsSourceTranslations):正文是 lyricfind 源从 YouTube Music 取回的那份时,问 YouTube Music
 //     要它配的译文(ytmusictranslation.go),只发歌词的 browseId、不发正文;
 //  1. 端上翻译(onDeviceTranslate,macOS 15+ 且语言包已装):不联网、歌词不出这台机器;
 //  2. 用户自己填密钥的翻译服务(userKeyTranslateLines,默认关):官方接口,失败只冷却自己、交给下一级;
 //  3. Google(googleTranslateLines):无 key、无日配额,未公开端点,挂了自动冷却;
-//  4. MyMemory(translateChunk):公开 API,但有日配额。
+//  4. Bergamot(translateWithBergamot):本机模型,默认关,要用户先下载这个语言方向的模型;
+//  5. MyMemory(translateChunk):公开 API,但有日配额。
 //
-// 取舍与端点实测见 10 章决策 20(端上、Google、MyMemory)、10 章决策 30(第 0 级)、10 章决策 94(自填密钥)。
+// 开着「只用本机翻译」时 2、3、5 三级不走,正文不发给任何翻译服务。
+//
+// 取舍与端点实测见 10 章决策 20(端上、Google、MyMemory)、10 章决策 30(第 0 级)、10 章决策 94(自填密钥)、10 章决策 95(Bergamot)。
 //
 // MyMemory 实测日译中/英译中的质量对"看个大意"这个用途够用:
 //
@@ -787,23 +790,27 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		}
 		return full
 	}
-	// out[k] 是 uniqueTexts[k] 的译文,空串 = 还没翻出来。五级按序补:
+	// out[k] 是 uniqueTexts[k] 的译文,空串 = 还没翻出来。各级按序补:
 	//  0. 歌词源自带的译文(lyricsSourceTranslations),它没给的行交给端上。
 	//  1. 端上翻译:不联网、无配额、歌词不出这台机器,没有 500 字符的分块限制。按文字系统分组各请求一次,
-	//     见 translateOnDeviceByScript。
+	//     见 translateLocallyBySource。
 	//  2. 端上整组没翻成的行(系统太老 / 语言包没装 / 翻出来基本没动)交给用户自己填密钥的服务,翻出来的够数就收下。
 	//  3. 没填、没翻成或不够数,剩下的交给 Google。
-	//  4. 前几级合起来还不够数(assembleTranslationLRC 那道 1/3 门槛),剩下没翻出来的行交给 MyMemory。
+	//  4. 前几级合起来还不够数(assembleTranslationLRC 那道 1/3 门槛)或 Google 没回话,剩下没翻出来的行交给 Bergamot(开着时)。
+	//  5. 还是不够,交给 MyMemory。
+	//  只用本机翻译时跳过 2、3、5。
 	out := make([]string, len(uniqueTexts))
 	var used engineTally
 	done := func() int { return len(uniqueTexts) - len(untranslatedIndexes(uniqueTexts, out)) }
 	used.add("ytmusic", fillLyricsSourceTranslations(ctx, lyrics, target, uniqueTexts, out))
 	fromSource := done()
-	pending := translateOnDeviceFor(ctx, target, uniqueTexts, untranslatedIndexes(uniqueTexts, out), out, work.sources)
+	pending, unanswered := translateOnDeviceFor(ctx, target, uniqueTexts, untranslatedIndexes(uniqueTexts, out), out, work.sources)
 	used.add("on-device", done()-fromSource)
+	// localOnly 每一级外发正文之前都现读:翻到一半打开「只用本机翻译」,后面的就不再发。
+	localOnly := func() bool { return features().LyricsTranslationOnDeviceOnly }
 	// userKeyDown:自填密钥那一家该翻却没回话。后面各级翻出来的照收;都没翻出来时按服务不可用交回,不记这首歌一次尝试。
 	userKeyDown := false
-	if len(pending) > 0 {
+	if len(pending) > 0 && !localOnly() {
 		if translationSwitchedOff(ctx) {
 			return translationResult{}, errMachineTranslationOff
 		}
@@ -828,7 +835,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 			used.add(features().LyricsTranslationService, done()-before)
 			// 目标语言这家不支持,等多久都一样,不算服务不可用。
 			userKeyDown = !errors.As(err, &failure) || failure.kind != userKeyFailLanguage
-			infoFailf("translate: user key service failed, falling back to Google: %v", err)
+			infoFailf("translate: user key service failed, falling back to the next engine: %v", err)
 		}
 		pending = stillUntranslated(uniqueTexts, out, pending)
 	}
@@ -839,10 +846,10 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		}
 		return res, err
 	}
-	// googleDown:Google 这一级该翻的行没回话(服务层失败或冷却中)。这时不按 1/3 门槛提前收下,剩下的交给 MyMemory;
+	// googleDown:Google 这一级该翻的行没回话(服务层失败或冷却中)。这时不按 1/3 门槛提前收下,剩下的交给后两级;
 	// MyMemory 也不通就整首交回、稍后重试,别把偶发故障留下的残缺译文当成翻好了存下(10 章决策 90)。
 	googleDown := false
-	if len(pending) > 0 {
+	if len(pending) > 0 && !localOnly() {
 		if translationSwitchedOff(ctx) {
 			return translationResult{}, errMachineTranslationOff
 		}
@@ -857,13 +864,38 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 			googleDown = true
 		case !errors.Is(err, errGoogleTranslateSkipped):
 			googleDown = true
-			infoFailf("translate: google failed, falling back to MyMemory: %v", err)
+			infoFailf("translate: google failed, falling back to the next engine: %v", err)
 		}
 		used.add("google", done()-before)
 	}
-	if res := assembleTranslationLRC(lines, scatter(out), totalAttempted); res.lrc != "" && !googleDown {
+	// enough:翻够了就收下。Google 没回话、Bergamot 也没把剩下的接住时不收,理由见 googleDown。
+	enough := func() (translationResult, bool) {
+		res := assembleTranslationLRC(lines, scatter(out), totalAttempted)
 		res.engines = strings.Join(used, " ")
+		return res, res.lrc != "" && !googleDown
+	}
+	// 只用本机翻译时 Bergamot 紧跟端上,端上没翻成的行都归它;平时只在前几级不够数时才起,免得为几行拟声词跑一遍模型。
+	if res, ok := enough(); ok && !(localOnly() && len(pending) > 0) {
 		return res, nil
+	}
+	if translationSwitchedOff(ctx) {
+		return translationResult{}, errMachineTranslationOff
+	}
+	before := done()
+	bergamotPending, bergamotUnanswered := translateWithBergamot(ctx, target, uniqueTexts, untranslatedIndexes(uniqueTexts, out), out, work.sources)
+	used.add("bergamot", done()-before)
+	if len(bergamotPending) == 0 {
+		googleDown = false
+	}
+	if res, ok := enough(); ok {
+		return res, nil
+	}
+	if localOnly() {
+		// 有一组两级都没回话才算「本机接不住」;回了话但翻不动的歌照常记一次尝试,免得每次播放都白跑一遍模型。
+		if slices.ContainsFunc(unanswered, func(i int) bool { return slices.Contains(bergamotUnanswered, i) }) {
+			return translationResult{}, errLocalTranslationUnavailable
+		}
+		return translationResult{}, nil
 	}
 	if translationSwitchedOff(ctx) {
 		return translationResult{}, errMachineTranslationOff
@@ -899,7 +931,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		translated = append(translated, got...)
 	}
 	dropUntranslated(restTexts, translated, target)
-	before := done()
+	before = done()
 	fillTranslations(out, rest, translated)
 	used.add("mymemory", done()-before)
 	res := assembleTranslationLRC(lines, scatter(out), totalAttempted)
@@ -933,46 +965,69 @@ func fillLyricsSourceTranslations(ctx context.Context, lyrics, target string, te
 	return n
 }
 
-// translateOnDeviceFor 只把 texts 里 idx 那几行(升序)送端上翻译,译文写回 out 的同一下标,返回整组没翻成的下标
-// (texts 的下标,升序)。
-func translateOnDeviceFor(ctx context.Context, target string, texts []string, idx []int, out []string, sources translationSources) []int {
+// localTranslationStage 是一级本机翻译(端上翻译、Bergamot):分组、限时、记「走不通」、收不收一组都走同一套。
+type localTranslationStage struct {
+	name      string // 日志里的叫法
+	translate func(ctx context.Context, source, target string, lines []string) ([]string, error)
+	timeout   time.Duration // 一组的时限,不是整首的
+	skips     *onDeviceSkipTable
+	skipTag   string // 接在 skips 的目标语言后面,变了之前记的就不作数
+	// skipOnFailure:helper 崩了、报错也记进 skips。为假时只记语言包没装和超时。
+	skipOnFailure bool
+}
+
+// translateOnDeviceFor 只把 texts 里 idx 那几行(升序)送端上翻译,返回值同 translateIndexesLocally。
+func translateOnDeviceFor(ctx context.Context, target string, texts []string, idx []int, out []string, sources translationSources) (pending, unanswered []int) {
+	return translateIndexesLocally(ctx, localTranslationStage{
+		name:      "on-device",
+		translate: onDeviceTranslator,
+		timeout:   onDeviceTranslateTimeout,
+		skips:     onDeviceSkips,
+	}, target, texts, idx, out, sources)
+}
+
+// translateIndexesLocally 把 texts 里 idx 那几行(升序)送进 stage,译文写回 out 的同一下标。pending 是整组没翻成的下标,
+// unanswered 是其中 helper 没给出答复的(缺模型、超时、出错、被跳过),都是 texts 的下标、升序。
+func translateIndexesLocally(ctx context.Context, stage localTranslationStage, target string, texts []string, idx []int, out []string, sources translationSources) (pending, unanswered []int) {
 	if len(idx) == 0 {
-		return nil
+		return nil, nil
 	}
 	sub := pickTranslationTexts(texts, idx)
 	subOut := make([]string, len(sub))
-	subPending := translateOnDeviceByScript(ctx, target, sub, subOut, sources)
+	pending, unanswered = translateLocallyBySource(ctx, stage, target, sub, subOut, sources)
 	fillTranslations(out, idx, subOut)
-	pending := make([]int, len(subPending))
-	for i, j := range subPending {
+	for i, j := range pending {
 		pending[i] = idx[j]
 	}
-	return pending
+	for i, j := range unanswered {
+		unanswered[i] = idx[j]
+	}
+	return pending, unanswered
 }
 
-// translateOnDeviceByScript 按文字系统(translationScript)和识别出来的源语言(sources.of)把 texts 分组,每组单独送
-// 端上翻译;翻成的写进 out,返回整组没翻成的下标(升序)。sources 是 selectTranslationWork 的 sources,有源语言就交给
+// translateLocallyBySource 按文字系统(translationScript)和识别出来的源语言(sources.of)把 texts 分组,每组单独送进
+// stage;翻成的写进 out,返回值同 translateIndexesLocally(下标是这里的 texts 的)。sources 是 selectTranslationWork 的 sources,有源语言就交给
 // helper、也按它记「走不通」;没有时 helper 自己识别,按文字系统记。
 //
 // 分组是因为 helper 对整批只识别一个源语言:日文夹英文的歌整批认成日文,英文行原样退回;整份又能过
 // 1/3 的门槛,于是英文行永远没有译文。一组翻出来的不到三分之一就算这组没翻成,跟 assembleTranslationLRC
 // 同一个口径。
-func translateOnDeviceByScript(ctx context.Context, target string, texts []string, out []string, sources translationSources) []int {
-	var pending []int
+func translateLocallyBySource(ctx context.Context, stage localTranslationStage, target string, texts []string, out []string, sources translationSources) (pending, unanswered []int) {
 	lang := appleLangCode(target)
 	for _, group := range groupTextsBySource(texts, sources) {
-		// 这一组最近走不通(语言包没装 / 限时内没答复):直接交给网络,见 onDeviceSkips。
+		// 这一组最近走不通(语言包、模型没装 / 限时内没答复):直接交给下一级,见 onDeviceSkips。
 		script := translationScript(texts[group[0]])
 		source := sources.of(texts[group[0]])
 		skipKey := onDeviceSkipSource(script, source)
-		if onDeviceSkips.skipping(skipKey, lang, time.Now()) {
+		if stage.skips.skipping(skipKey, lang+stage.skipTag, time.Now()) {
 			pending = append(pending, group...)
+			unanswered = append(unanswered, group...)
 			continue
 		}
 		batch := pickTranslationTexts(texts, group)
-		groupCtx, cancel := context.WithTimeout(ctx, onDeviceTranslateTimeout)
-		got, err := onDeviceTranslator(groupCtx, source, lang, batch)
-		// 到点的是这一组自己的时限、不是整首的:整首的额度还有,交给网络。
+		groupCtx, cancel := context.WithTimeout(ctx, stage.timeout)
+		got, err := stage.translate(groupCtx, source, lang, batch)
+		// 到点的是这一组自己的时限、不是整首的:整首的额度还有,交给下一级。
 		timedOut := err != nil && errors.Is(groupCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
 		cancel()
 		if err == nil {
@@ -982,21 +1037,30 @@ func translateOnDeviceByScript(ctx context.Context, target string, texts []strin
 			fillTranslations(out, group, got)
 			continue
 		}
+		skip := false
 		switch {
 		case err == nil:
-			log.Printf("translate: on-device returned too few translated lines, falling back to network")
+			log.Printf("translate: %s returned too few translated lines, trying the next engine", stage.name)
 		case timedOut:
-			log.Printf("translate: on-device gave no answer within %s, using network fallback", onDeviceTranslateTimeout)
-			onDeviceSkips.note(skipKey, lang, time.Now())
-		case errors.Is(err, errOnDevicePackMissing):
-			onDeviceSkips.note(skipKey, lang, time.Now())
-		case !errors.Is(err, errOnDeviceUnavailable):
-			log.Printf("translate: on-device failed, falling back to network: %v", err)
+			log.Printf("translate: %s gave no answer within %s, trying the next engine", stage.name, stage.timeout)
+			skip = true
+		case errors.Is(err, errOnDevicePackMissing), errors.Is(err, errBergamotModelMissing):
+			skip = true
+		case !errors.Is(err, errOnDeviceUnavailable) && ctx.Err() == nil:
+			log.Printf("translate: %s failed, trying the next engine: %v", stage.name, err)
+			skip = stage.skipOnFailure
+		}
+		if skip {
+			stage.skips.note(skipKey, lang+stage.skipTag, time.Now())
 		}
 		pending = append(pending, group...)
+		if err != nil && !errors.Is(err, errBergamotNotNeeded) {
+			unanswered = append(unanswered, group...)
+		}
 	}
 	sort.Ints(pending)
-	return pending
+	sort.Ints(unanswered)
+	return pending, unanswered
 }
 
 // groupTextsBySource 在 groupTextsByScript 的每组里再按源语言(sources.of)分开,次序规则相同。
@@ -1325,7 +1389,8 @@ func needsTranslationBackfill(e enrichEntry, key string) bool {
 	// 次数上限和节流只对"同一个目标语言"成立:用户刚把语言从中文改成日语时,之前为中文
 	// 累计的失败次数(比如那时日语包没装)不该把新语言的第一次尝试就挡掉。老条目没记
 	// TranslationLang,当成同一个语言看待 —— 保守,维持原有行为。
-	sameTarget := e.TranslationLang == "" || e.TranslationLang == target
+	// 上次没翻成之后用户装了或删了 Bergamot 模型,同样从头再来(每次增删最多多试一次:试过就把 TranslationTS 推到后面)。
+	sameTarget := (e.TranslationLang == "" || e.TranslationLang == target) && !bergamotModelsChangedSince(e.TranslationTS)
 	if sameTarget && e.TranslationRetryCount >= translationBackfillMaxAttempts {
 		return false
 	}
@@ -1473,7 +1538,7 @@ func backfillTranslation(key string) {
 		log.Printf("translate: %s deferred, daily quota reached (%.1fs)", key, took)
 	case unreachable && (err != nil || res.lrc == ""):
 		log.Printf("translate: %s deferred, no translation service reachable (%.1fs)", key, took)
-	case errors.Is(err, errTranslateServiceDown) || errors.Is(err, errHostGuarded):
+	case errors.Is(err, errTranslateServiceDown) || errors.Is(err, errHostGuarded) || errors.Is(err, errLocalTranslationUnavailable):
 		log.Printf("translate: %s deferred, translation service unavailable (%.1fs): %v", key, took, err)
 	case err != nil:
 		e.TranslationRetryCount++

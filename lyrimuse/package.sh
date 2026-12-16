@@ -76,6 +76,7 @@ REQUIRED_EXECUTABLES=(
   "Resources/lyrimuse-plugin-host"
   "Resources/lyrics-translate"
   "Resources/lyrics-romanize"
+  "Resources/lyrics-translate-bergamot"
   "Resources/media-control/bin/media-control"
 )
 REQUIRED_CONTENTS=(

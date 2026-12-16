@@ -29,6 +29,8 @@ extension FeatureSettingsStore {
             ("songEntityShareLyrics", songEntityShareLyrics),
             ("lyricsSweepGapSecs", lyricsSweepGapSecs),
             ("lyricsMachineTranslation", lyricsMachineTranslation),
+            ("lyricsBergamotTranslation", lyricsBergamotTranslation),
+            ("lyricsTranslationOnDeviceOnly", lyricsTranslationOnDeviceOnly),
             ("lastfmMirrorScrobble", lastfmMirrorScrobble),
             ("lastfmMatchMode", lastfmMatchMode),
             ("lastfmMatchArtist", effectiveMatchArtist),

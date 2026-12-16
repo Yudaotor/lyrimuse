@@ -238,12 +238,15 @@ Jeder gefundene Liedtext wird auf deinem Mac zwischengespeichert und erscheint a
 
 ### Übersetzen, wenn keine Übersetzung vorliegt
 
-Hat keine Quelle eine Übersetzung, wird der Liedtext maschinell übersetzt. Unter macOS 15 oder neuer mit geladener Sprache übersetzt Apple Translation direkt auf deinem Mac, und der Liedtext bleibt dort; andernfalls werden die zu übersetzenden Zeilen an Google Übersetzer und dann an MyMemory gesendet. Übersetzungssprachen werden auf derselben Karte geladen. Richtest du mit deinem API-Schlüssel einen eigenen Übersetzungsdienst ein (Microsoft Translator, DeepL oder Niutrans), gehen diese Zeilen zuerst dorthin.
+Hat keine Quelle eine Übersetzung, wird der Liedtext maschinell übersetzt. Unter macOS 15 oder neuer mit geladener Sprache übersetzt Apple Translation direkt auf deinem Mac, und der Liedtext bleibt dort; andernfalls werden die zu übersetzenden Zeilen an Google Übersetzer und dann an MyMemory gesendet. Übersetzungssprachen werden auf derselben Karte geladen. Richtest du mit deinem API-Schlüssel einen eigenen Übersetzungsdienst ein (Microsoft Translator, DeepL oder Niutrans), gehen diese Zeilen zuerst dorthin. Zusätzlich lässt sich Bergamot aktivieren, das mit den Übersetzungsmodellen von Firefox auf deinem Mac übersetzt, bevor MyMemory an die Reihe kommt; mit „Nur auf dem Gerät übersetzen“ wird der Liedtext nie an einen Online-Übersetzer gesendet.
 
 - Standardmäßig aus
 - Einstellungen: Liedtext › Sprache › Übersetzen, wenn keine vorhanden
 - Einstellungen: Liedtext › Sprache › Übersetzungssprachen
 - Einstellungen: Liedtext › Sprache › Eigenen Übersetzungsdienst verwenden
+- Einstellungen: Liedtext › Sprache › Bergamot-Übersetzung auf dem Gerät
+- Einstellungen: Liedtext › Sprache › Bergamot-Modelle
+- Einstellungen: Liedtext › Sprache › Nur auf dem Gerät übersetzen
 
 <a id="feature-romanization"></a>
 
@@ -1033,7 +1036,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 390. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 393. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1050,6 +1053,9 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 390. Gib einen N
 - **Übersetzungssprache**
 - **Übersetzen, wenn keine vorhanden**: Übersetzt zuerst auf diesem Mac und online, wenn das nicht möglich ist
 - **Übersetzungssprachen**: Systemsprachen für die Übersetzung auf dem Gerät
+- **Bergamot-Übersetzung auf dem Gerät**: Nutzt die Übersetzungsmodelle von Firefox, die pro Sprache geladen werden
+- **Bergamot-Modelle**
+- **Nur auf dem Gerät übersetzen**: Liedtexte werden nicht an Online-Übersetzer gesendet. Kann dieser Mac sie nicht übersetzen, gibt es keine Übersetzung
 - **Eigenen Übersetzungsdienst verwenden**: Wird bei Online-Übersetzung zuerst verwendet
 - **Chinesische Schrift**
 - **Sprachen für Umschrift**

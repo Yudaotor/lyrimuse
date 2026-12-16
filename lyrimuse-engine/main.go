@@ -216,6 +216,12 @@ func main() {
 		runOutboundPreviewCLI(os.Args[2:])
 		return
 	}
+	// `lyrimuse-engine translate-lyrics -file x.lrc [-target ja] [-without google,on-device] [-bergamot] [-on-device-only]`:
+	// 把一份歌词按机翻链翻一遍,不碰缓存(见 translatecli.go)。
+	if len(os.Args) > 1 && os.Args[1] == "translate-lyrics" {
+		runTranslateLyricsCLI(os.Args[2:])
+		return
+	}
 	// 开发者手动跑的存量修数据子命令只在带 devtools 构建标签时才有(见 devtools.go)。
 	if len(os.Args) > 1 {
 		if run, ok := devSubcommands[os.Args[1]]; ok {

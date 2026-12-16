@@ -19,6 +19,16 @@ func useFakeOnDevice(t *testing.T, fake func(context.Context, string, string, []
 	})
 }
 
+// translateOnDeviceByScript 把 texts 整批送端上翻译,返回整组没翻成的下标。
+func translateOnDeviceByScript(ctx context.Context, target string, texts, out []string, sources translationSources) []int {
+	idx := make([]int, len(texts))
+	for i := range idx {
+		idx[i] = i
+	}
+	pending, _ := translateOnDeviceFor(ctx, target, texts, idx, out, sources)
+	return pending
+}
+
 var onDeviceSkipTexts = []string{"I found a secret note", "It's supernatural"}
 
 // 端上翻译卡住:到这一组自己的时限就放手交给网络,而且接下来一段时间不再起 helper。

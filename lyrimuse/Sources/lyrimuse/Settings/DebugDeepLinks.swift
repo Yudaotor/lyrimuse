@@ -503,6 +503,20 @@ enum DebugDeepLinks {
             }
             if changed { Task { await features.save() } }
             logger.notice("debug lyrics source order changed=\(changed, privacy: .public)")
+        case let .translationModels(action):
+            let store = BergamotModelStore.shared
+            let features = FeatureSettingsStore.shared
+            let target = BergamotModelCatalog.modelLanguage(
+                features.lyricsTranslationLanguage == .auto ? features.systemLanguage : features.lyricsTranslationLanguage.rawValue)
+            switch action {
+            case let .expand(on, all):
+                store.expanded = on
+                if let all { store.showsAllLanguages = all }
+            case let .download(code): store.download(code, to: target)
+            case let .cancel(code): store.cancel(code)
+            case let .remove(code): store.remove(Array(BergamotModelCatalog.route(from: code, to: target).prefix(1)))
+            }
+            logger.notice("debug translation models action=\(String(describing: action), privacy: .public) target=\(target, privacy: .public)")
         case let .notchPreview(state):
             NotchCornerLive.shared.pinPreview(state == "expanded" ? .expanded : state == "collapsed" ? .collapsed : nil)
             logger.notice("debug notch preview state=\(state, privacy: .public)")
