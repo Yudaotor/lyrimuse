@@ -9,6 +9,8 @@ import LyrimuseCore
 protocol ListeningStatsSource: AnyObject {
     var service: ListeningService { get }
     var isConnected: Bool { get }
+    /// 账号代际:连上、断开、换人时变。别处按它认出算好的东西是不是上一个账号的。
+    var accountEpoch: Int { get }
     /// 只读请求此刻能用(Last.fm 没被要求 Pro;ListenBrainz 恒 true)。「自动」档按 Last.fm 这一项切。
     var readsAvailable: Bool { get }
     /// 只读请求用不了、改列本机上传的记录(Last.fm 决策 121、122 那套);ListenBrainz 恒 false。

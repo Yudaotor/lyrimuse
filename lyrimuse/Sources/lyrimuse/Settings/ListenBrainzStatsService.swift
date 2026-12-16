@@ -113,7 +113,7 @@ final class ListenBrainzStatsService: ObservableObject {
     private var baselineTask: Task<Void, Never>?
     private var pageTask: Task<Void, Never>?
     /// 这份数据属于哪个账号;换账号时加一,晚到的结果按它丢掉。
-    private var accountEpoch = 0
+    private(set) var accountEpoch = 0
     private var loadedUser: String?
     private var configSub: AnyCancellable?
     private var snapshotSaveTask: Task<Void, Never>?

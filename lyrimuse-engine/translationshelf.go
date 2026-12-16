@@ -3,17 +3,21 @@ package main
 import (
 	"hash/crc32"
 	"log"
+	"strings"
 )
 
 // 机翻按语言保留(10 章决策 93):当前译文语言的机翻放在 LyricsTr,别的语言的机翻收进 LyricsTrShelf,不显示、不导出;
-// 切回那门语言时原样放回 LyricsTr,不再送翻。只收机翻:社区译文、借来的译文、手改的译文(来源不是 machine,
-// 或语言不详)一律不动。
+// 切回那门语言时原样放回 LyricsTr,不再送翻。换语言那一遍只收机翻:社区译文、借来的译文、手改的译文(来源不是 machine)
+// 留在原处;等机翻真要顶掉它们时,语言已知的连同来源一起收进架子(keepNonMachineTranslation),语言不详的直接顶掉。
 
 // shelvedTranslation:收起来的一份机翻,和它翻的是哪份正文。
 type shelvedTranslation struct {
 	Tr string `json:"tr"`
 	// LyricsCRC:翻的那份正文的 crc32(IEEE)。正文换过就对不上,这份不再用。
 	LyricsCRC uint32 `json:"lyrics_crc"`
+	// NotMachine:这份不是机翻(被机翻顶掉的社区、借来的、手改的译文),放回时来源还原成 Source。
+	NotMachine bool   `json:"not_machine,omitempty"`
+	Source     string `json:"source,omitempty"`
 }
 
 func shelfLyricsCRC(lyrics bodyText) uint32 { return crc32.ChecksumIEEE([]byte(lyrics.String())) }
@@ -55,6 +59,24 @@ func (e *enrichEntry) shelveForeignMachineTranslation(target string) bool {
 	return true
 }
 
+// keepNonMachineTranslation:机翻要顶掉 LyricsTr 之前调。LyricsTr 不是机翻、语言已知且不是 target 时连同来源收进架子,
+// 切回那门语言时原样放回(手改的译文顶掉了就找不回来)。语言不详、或标签说不是中文而正文是中文的(标签不可信,
+// 同 translationUsable)不收:不知道该挂在哪门语言下。见 10 章决策 99。
+func (e *enrichEntry) keepNonMachineTranslation(target string) {
+	if e.LyricsTr.IsZero() || e.LyricsTrSource == lyricsTrSourceMachine || e.Lyrics.IsZero() {
+		return
+	}
+	lang := myMemoryLangCode(e.LyricsTrLang)
+	if lang == "" || lang == target {
+		return
+	}
+	tr := e.LyricsTr.String()
+	if !strings.HasPrefix(strings.ToLower(lang), "zh") && looksChinese(tr) && !containsKana(tr) {
+		return
+	}
+	e.setShelf(lang, &shelvedTranslation{Tr: tr, LyricsCRC: shelfLyricsCRC(e.Lyrics), NotMachine: true, Source: e.LyricsTrSource})
+}
+
 // pruneShelf:去掉翻的不是现在这份正文的,返回去掉几份。
 func (e *enrichEntry) pruneShelf() int {
 	if len(e.LyricsTrShelf) == 0 {
@@ -85,7 +107,12 @@ func (e *enrichEntry) restoreShelvedTranslation(target string) bool {
 	if e.Lyrics.IsZero() || s.Tr == "" || shelfLyricsCRC(e.Lyrics) != s.LyricsCRC {
 		return false
 	}
-	e.LyricsTr, e.LyricsTrSource, e.LyricsTrLang = bt(s.Tr), lyricsTrSourceMachine, target
+	e.keepNonMachineTranslation(target)
+	source := lyricsTrSourceMachine
+	if s.NotMachine {
+		source = s.Source
+	}
+	e.LyricsTr, e.LyricsTrSource, e.LyricsTrLang = bt(s.Tr), source, target
 	e.TranslationLang, e.TranslationTS, e.TranslationRetryCount = target, 0, 0
 	return true
 }
@@ -104,7 +131,7 @@ func restoreShelvedTranslationLocked(key, target string) bool {
 	enrichCache[key] = e
 	enrichDirty = true
 	if restored {
-		log.Printf("translate: %s restored its kept %s machine translation", key, target)
+		log.Printf("translate: %s restored its kept %s translation", key, target)
 	}
 	return restored
 }

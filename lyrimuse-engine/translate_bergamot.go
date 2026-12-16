@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Bergamot(Firefox 的本机翻译引擎):机翻链里 Google 之后、MyMemory 之前的一级,只用本机翻译时紧跟端上翻译。默认关。
+// Bergamot(Firefox 的本机翻译引擎):机翻链里的一级,默认顺序在 Google 之后、MyMemory 之前,先后由翻译来源列表定。默认关。
 // 模型由 App 按语言方向下载到 bergamotModelsDir,引擎只读;翻译在 helper 子进程里做,翻完就退。见 10 章决策 95。
 
 const (
@@ -40,7 +40,7 @@ var errBergamotModelMissing = fmt.Errorf("%w: translation model not downloaded",
 // errBergamotNotNeeded:helper 认出来本来就是目标语言,或者认不出语种。算回了话:再问一遍还是这样。也算 errOnDeviceUnavailable。
 var errBergamotNotNeeded = fmt.Errorf("%w: same or undetected language", errOnDeviceUnavailable)
 
-// errLocalTranslationUnavailable:开着「只用本机翻译」,而本机这几级没有一级接得住这首歌(语言包、模型没下载,或 helper 没回话)。
+// errLocalTranslationUnavailable:翻译来源列表里只开着本机的几级,而它们没有一级接得住这首歌(语言包、模型没下载,或 helper 没回话)。
 // 跟断网一样只节流、不记一次尝试:用户随后下载了模型还要能翻。
 var errLocalTranslationUnavailable = errors.New("no local translation available")
 
@@ -121,6 +121,10 @@ func bergamotTranslate(ctx context.Context, source, target string, lines []strin
 		}
 		second, err := runBergamotHelper(ctx, first.Target, target, got)
 		if err != nil {
+			// 第二跳的源是中转的英语;跳过表要的是这一组原本的源语言。
+			if errors.Is(err, errBergamotModelMissing) {
+				return nil, withMissingSource(errBergamotModelMissing, first.Source)
+			}
 			return nil, err
 		}
 		if second.Target != target {
@@ -188,7 +192,7 @@ func parseBergamotReply(out []byte, runErr error, n int) (bergamotReply, error) 
 			return bergamotReply{}, errBergamotNotNeeded
 		case "model-missing":
 			log.Printf("translate: bergamot model not downloaded (%s)", strings.Join(res.Missing, ", "))
-			return bergamotReply{}, errBergamotModelMissing
+			return bergamotReply{}, withMissingSource(errBergamotModelMissing, res.Source)
 		}
 		return bergamotReply{}, fmt.Errorf("%s: %s", bergamotHelperName, res.Reason)
 	}

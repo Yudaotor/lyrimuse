@@ -30,17 +30,18 @@ import (
 // 179 条有歌词的记录里带译文的 40 条(22%),而"歌词里没有中文"的外语歌 32 条里带译文的
 // 只有 1 条 —— 也就是听英文/日文歌时 97% 看不到翻译,恰恰是最需要翻译的场景。
 //
-// 降级链,按顺序试,前一级失败才走下一级:
+// 降级链:第 0 级固定在最前,其余各级的先后和开关由用户的翻译来源列表定(features LyricsTranslationEngines),前一级没翻出来
+// 才走下一级。默认顺序:
 //  0. 歌词源自带的译文(lyricsSourceTranslations):正文是 lyricfind 源从 YouTube Music 取回的那份时,问 YouTube Music
 //     要它配的译文(ytmusictranslation.go),只发歌词的 browseId、不发正文;
 //  1. 端上翻译(onDeviceTranslate,macOS 15+ 且语言包已装):不联网、歌词不出这台机器;
-//  2. 用户自己填密钥的翻译服务(userKeyTranslateLines,默认关):官方接口,失败只冷却自己、交给下一级;
+//  2. 用户自己填密钥的翻译服务(userKeyTranslateLines,填了密钥才开):官方接口,失败只冷却自己、交给下一级;
 //  3. Google(googleTranslateLines):无 key、无日配额,未公开端点,挂了自动冷却;用户填了 Cloud Translation 密钥时先走官方接口,
 //     不成再回到这个端点;
 //  4. Bergamot(translateWithBergamot):本机模型,默认关,要用户先下载这个语言方向的模型;
 //  5. MyMemory(translateChunk):公开 API,但有日配额。
 //
-// 开着「只用本机翻译」时 2、3、5 三级不走,正文不发给任何翻译服务。
+// 列表里只开着本机的几级(端上、Bergamot)时,正文不发给任何翻译服务。
 //
 // 取舍与端点实测见 10 章决策 20(端上、Google、MyMemory)、10 章决策 30(第 0 级)、10 章决策 94(自填密钥)、10 章决策 95(Bergamot)、10 章决策 97(Google 密钥)。
 //
@@ -902,7 +903,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 				if res, ok := acceptable(); ok {
 					return res, nil
 				}
-			case errors.Is(keyErr, errUserKeySkipped):
+			case errors.Is(keyErr, errUserKeySkipped), errors.Is(keyErr, errUserKeyCoolingLanguage):
 			case errors.Is(keyErr, errUserKeyCooling):
 				userKeyDown = true
 			default:
@@ -955,6 +956,8 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 				if res, ok := acceptable(); ok {
 					return res, nil
 				}
+			case errors.Is(err, errUserKeyCoolingLanguage):
+				// 目标语言这家不支持,冷却着也不算服务不可用(同下面那次真请求的判法)。
 			case errors.Is(err, errUserKeyCooling):
 				userKeyDown, serviceDown = true, engine
 			case !errors.Is(err, errUserKeySkipped):
@@ -1136,6 +1139,10 @@ func translateLocallyBySource(ctx context.Context, stage localTranslationStage, 
 			skip = true
 		case errors.Is(err, errOnDevicePackMissing), errors.Is(err, errBergamotModelMissing):
 			skip = true
+			// 交给 helper 识别的组:按它认出来的源语言记,别按文字系统连累同文字的别的语言(缺西英模型不该跳过英语)。
+			if detected := missingSourceOf(err); source == "" && detected != "" {
+				skipKey = onDeviceSkipSource(script, detected)
+			}
 		case !errors.Is(err, errOnDeviceUnavailable) && ctx.Err() == nil:
 			log.Printf("translate: %s failed, trying the next engine: %v", stage.name, err)
 			skip = stage.skipOnFailure
@@ -1556,6 +1563,12 @@ func backfillTranslation(key string) {
 	// 识别过语种之后一行要翻的都没有(英文歌配英语目标):不记尝试、不动条目;识别结果进了缓存,触发判断下一轮就不再起翻译。
 	if err == nil && res.nothingToTranslate {
 		log.Printf("translate: %s needs no translation into %s (%.1fs)", key, target, took)
+		// 识别这段时间里正文换过:换正文那一路看到这一路还在、没另起,同样要替它起(见上面 rerun)。
+		enrichMu.Lock()
+		if e, ok := enrichCache[key]; ok && !e.Lyrics.Equal(lyrics) {
+			rerun = true
+		}
+		enrichMu.Unlock()
 		return
 	}
 
@@ -1637,6 +1650,7 @@ func backfillTranslation(key string) {
 		e.TranslationRetryCount++
 		log.Printf("translate: %s produced nothing usable (already target language, or too few lines translated; %.1fs)", key, took)
 	default:
+		e.keepNonMachineTranslation(target)
 		e.LyricsTr = bt(res.lrc)
 		e.LyricsTrSource = lyricsTrSourceMachine
 		e.LyricsTrLang = target
@@ -1717,6 +1731,7 @@ func shareSongMachineTranslationLocked(key, target string) []string {
 
 // songCopyMachineTranslation:dst 用上 src 那份机翻;重试计数和节流跟翻成了一样清零。
 func songCopyMachineTranslation(dst *enrichEntry, src enrichEntry, target string) {
+	dst.keepNonMachineTranslation(target)
 	dst.LyricsTr, dst.LyricsTrSource, dst.LyricsTrLang = src.LyricsTr, lyricsTrSourceMachine, target
 	dst.TranslationLang, dst.TranslationTS, dst.TranslationRetryCount = target, 0, 0
 }
@@ -1791,7 +1806,7 @@ func onDeviceTranslate(ctx context.Context, source, target string, lines []strin
 			// 但仍然算 unavailable(退回网络翻译),不当作错误刷屏。
 			log.Printf("translate: on-device pack for %s not installed (%s), using network fallback",
 				res.Source, res.Reason)
-			return nil, errOnDevicePackMissing
+			return nil, withMissingSource(errOnDevicePackMissing, res.Source)
 		default:
 			return nil, fmt.Errorf("lyrics-translate: %s", res.Reason)
 		}

@@ -89,7 +89,10 @@ func runTranslationEngineTests() {
         let snapshot = sourceBody("private var currentSnapshot: FeatureFlagsFile {", in: store)
         expectEqual([snapshot.contains("lyricsTranslationEngines: translationEngines"), snapshot.contains("lyricsBergamotTranslation:"),
                      snapshot.contains("lyricsTranslationOnDeviceOnly:"), snapshot.contains("lyricsTranslationService:")],
-                    [true, false, false, false], "迁移(契约): 写盘只写列表,三个旧键随整份写回删掉,之后不会再迁移一次")
+                    [true, true, true, false], "迁移(契约): 写盘写列表,另照列表写「只用本机翻译」「Bergamot」两个旧键的推导值(装回旧版时隐私开关不丢),选中的服务那个旧键不写")
+        expectEqual([snapshot.contains("lyricsBergamotTranslation: effectiveBergamotTranslation"),
+                     snapshot.contains("lyricsTranslationOnDeviceOnly: effectiveTranslationOnDeviceOnly")], [true, true],
+                    "迁移(契约): 旧键写的是按列表算出来的值,不是读进来的旧值")
         expectEqual(sourceHas(store, "translationEngines = f.lyricsTranslationEngines.map(TranslationEngineList.completed)\n?? TranslationEngineList.migrated("), true,
                     "迁移(契约): 有列表就不看旧键")
         let rows = text("lyrimuse/Sources/lyrimuse/Settings/TranslationEngineRows.swift")

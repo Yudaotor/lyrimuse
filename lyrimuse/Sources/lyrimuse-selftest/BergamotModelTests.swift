@@ -139,5 +139,10 @@ func runBergamotModelTests() {
         expectEqual(sourceHas(settings, "if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot) {")
                         && sourceHas(features, "if !BergamotModelStore.isAvailable { out.remove(.bergamot) }"), true,
                     "接线: 没带翻译程序的构建不列 Bergamot,也不显示模型那一段")
+        let store = source("lyrimuse/Sources/lyrimuse/Settings/BergamotModelStore.swift")
+        expectEqual(sourceHas(store, "guard !Task.isCancelled else { return }\n await self?.run(source, to: target)")
+                        && sourceHas(sourceBody("func cancel(_ source: String) {", in: store),
+                                     "guard running != source else { return }\n jobs[source] = nil\n progress[source] = nil"), true,
+                    "接线: 排队中取消的下载当场从进度里撤掉,轮到它时也不再开下")
     }
 }

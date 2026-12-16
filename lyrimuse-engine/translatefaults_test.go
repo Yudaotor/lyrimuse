@@ -407,3 +407,56 @@ func TestOversizeLineSkippedForMyMemory(t *testing.T) {
 		t.Fatalf("其余行该照翻、超长那行留空: %q", res.lrc)
 	}
 }
+
+// 识别语种期间正文被换掉、旧正文识别完一行都不用翻:同样要当场按新正文再翻一次,不等下一次播放。
+func TestTranslationRestartsWhenLyricsSwappedDuringNothingToTranslate(t *testing.T) {
+	setupTranslateStart(t)
+	featuresRef().LyricsTranslationLanguage = "en"
+	const key = "A|B|C"
+	saved := enrichPlayingKey.Load()
+	t.Cleanup(func() { enrichPlayingKey.Store(saved) })
+	noteEnrichPlayingKey(key)
+	savedDetector := songLanguageDetector
+	resetSongLanguageCache()
+	t.Cleanup(func() {
+		songLanguageDetector = savedDetector
+		resetSongLanguageCache()
+	})
+	gate, in := make(chan struct{}), make(chan struct{}, 4)
+	var once atomic.Bool
+	songLanguageDetector = func(_ context.Context, texts []string) ([]songLangGuess, error) {
+		if once.CompareAndSwap(false, true) {
+			in <- struct{}{}
+			<-gate
+		}
+		out := make([]songLangGuess, len(texts))
+		for i := range texts {
+			out[i] = sure("en")
+		}
+		return out, nil
+	}
+	useFakeOnDevice(t, func(_ context.Context, _, _ string, lines []string) ([]string, error) {
+		return translateAll("译", lines), nil
+	})
+	old := verse("I walk along the empty road tonight", "Every single word you said is gone",
+		"Waiting for the morning light to come", "Holding on to something that we had")
+	enrichMu.Lock()
+	enrichCache = map[string]enrichEntry{key: {Lyrics: bt(old)}}
+	startTranslationBackfillLocked(key, enrichCache[key])
+	enrichMu.Unlock()
+	<-in
+	enrichMu.Lock()
+	e := enrichCache[key]
+	e.Lyrics = bt("[00:01.00]君のことが好きだから\n[00:02.00]ずっとそばにいてね")
+	e.resetTranslationAttempts()
+	enrichCache[key] = e
+	translateAfterLyricsSwapLocked(key)
+	enrichMu.Unlock()
+	close(gate)
+	waitTranslationDone(t, key)
+	enrichMu.Lock()
+	defer enrichMu.Unlock()
+	if tr := enrichCache[key].LyricsTr.String(); !strings.Contains(tr, fakeTranslated("译", "君のことが好きだから")) {
+		t.Fatalf("新正文这一次播放没翻: %q", tr)
+	}
+}

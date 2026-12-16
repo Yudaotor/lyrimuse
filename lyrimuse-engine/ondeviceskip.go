@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"strconv"
 	"sync"
 	"time"
@@ -15,9 +16,37 @@ var onDeviceTranslateTimeout = 10 * time.Second
 const onDeviceSkipFor = 30 * time.Minute
 
 // onDeviceSkips 记着哪几组「源语言 → 目标语言」的端上翻译暂时走不通。源语言是引擎识别出来的那个(德语、土耳其语
-// 各记各的,土耳其语包没装不连累德语);没识别出来、交给 helper 自己识别的组按文字系统记(onDeviceSkipSource)。
-// 只在内存里,引擎重启就重新问一次。
+// 各记各的,土耳其语包没装不连累德语);没识别出来、交给 helper 自己识别的组,缺语言包 / 模型时按 helper 报回来的源语言记
+// (missingSourceOf),helper 没报、或是限时内没答复,才按文字系统记(onDeviceSkipSource)。只在内存里,引擎重启就重新问一次。
+// 见 10 章决策 101。
 var onDeviceSkips = &onDeviceSkipTable{until: map[onDeviceSkipKey]time.Time{}}
+
+// missingWithSource:语言包 / 模型没装,带着 helper 认出来的源语言;errors.Is 照旧认 err(errOnDevicePackMissing、
+// errBergamotModelMissing)。
+type missingWithSource struct {
+	err    error
+	source string
+}
+
+func (e *missingWithSource) Error() string { return e.err.Error() + " (source " + e.source + ")" }
+func (e *missingWithSource) Unwrap() error { return e.err }
+
+// withMissingSource 给 err 挂上 helper 认出来的源语言;source 为空原样返回。
+func withMissingSource(err error, source string) error {
+	if source == "" {
+		return err
+	}
+	return &missingWithSource{err: err, source: source}
+}
+
+// missingSourceOf 取 withMissingSource 挂上的源语言,没有返回空串。
+func missingSourceOf(err error) string {
+	var m *missingWithSource
+	if errors.As(err, &m) {
+		return m.source
+	}
+	return ""
+}
 
 type onDeviceSkipKey struct {
 	source string

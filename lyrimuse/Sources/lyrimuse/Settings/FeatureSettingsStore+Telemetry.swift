@@ -81,7 +81,7 @@ extension FeatureSettingsStore {
     var effectiveListenSyncAutoLastfmToListenBrainz: Bool { listenSyncAutoLastfmToListenBrainzSince > 0 }
     var effectiveListenSyncAutoListenBrainzToLastfm: Bool { listenSyncAutoListenBrainzToLastfmSince > 0 }
 
-    /// 翻译来源列表按旧的三个设置名报:收数据那边的名单认的是它们。顺序不报。
+    /// 翻译来源列表按旧的三个设置名报:收数据那边的名单认的是它们。顺序不报。前两个也是整份写回时旧键写的值。
     var effectiveBergamotTranslation: Bool { translationEngines.contains { $0.engine == .bergamot && $0.on } }
     var effectiveTranslationOnDeviceOnly: Bool { !translationEngines.contains { $0.on && $0.engine?.isLocal == false } }
     /// 开着几家必须填密钥的时取排在最前的那家,一家都没开是 off。Google 填没填密钥都不报:收数据那边的名单没有这个值。

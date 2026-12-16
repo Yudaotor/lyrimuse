@@ -28,6 +28,8 @@ final class BergamotModelStore: ObservableObject {
     private let root = LyrimusePaths.configFile(BergamotModelInstaller.directoryName)
     private var jobs: [String: Task<Void, Never>] = [:]
     private var lastJob: Task<Void, Never>?
+    /// 正在下的那一种;一次只下一种,其余在 jobs 里排队。
+    private var running: String?
 
     nonisolated private static let helperURL = Bundle.main.bundleURL
         .appendingPathComponent("Contents/Resources/lyrics-translate-bergamot")
@@ -63,6 +65,8 @@ final class BergamotModelStore: ObservableObject {
         let previous = lastJob
         let job = Task { [weak self] in
             await previous?.value
+            // 排队时被取消的不跑:cancel 已经把它从队里撤掉,这里再跑 run 会把同一种重新排进来的那份清掉。
+            guard !Task.isCancelled else { return }
             await self?.run(source, to: target)
         }
         jobs[source] = job
@@ -71,6 +75,10 @@ final class BergamotModelStore: ObservableObject {
 
     func cancel(_ source: String) {
         jobs[source]?.cancel()
+        // 还在排队的当场撤掉:它的任务要等前面那一种下完才醒。正在下的由 run 收尾时撤。
+        guard running != source else { return }
+        jobs[source] = nil
+        progress[source] = nil
     }
 
     func remove(_ packs: [BergamotModelPack]) {
@@ -87,7 +95,9 @@ final class BergamotModelStore: ObservableObject {
     }
 
     private func run(_ source: String, to target: String) async {
+        running = source
         defer {
+            running = nil
             jobs[source] = nil
             progress[source] = nil
             refresh()

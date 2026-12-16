@@ -169,12 +169,12 @@ public struct ScreenGeometryReport: Equatable, Sendable {
         globalBounds.map { CGRect(x: $0.minX, y: $0.minY, width: $0.width, height: min(height, $0.height)) }
     }
 
-    /// 要记的别的进程窗口:层级高于普通层(layer 0)、面积不为零、跟某块屏的顶边那一条相交。普通层不记:各 App 的普通窗口和
+    /// 要记的别的进程窗口:层级高于普通层(layer 0)、面积不为零、跟某块屏的顶边那一条相交。普通层和负层级(墙纸、桌面图标,铺满整屏)不记:各 App 的普通窗口和
     /// 每个 App 自己那条菜单栏窗口都在这一层,跟灵动岛无关,记了只会把用户开着哪些 App 写进诊断包。按层级从高到低、同层按上沿排,
     /// 最多 `maxForeignWindows` 扇。
     public static func foreignWindows(_ entries: [WindowServerEntry], ownPID: Int32, bands: [CGRect]) -> [WindowServerEntry] {
         let picked = entries.filter { entry in
-            guard entry.ownerPID != ownPID, entry.layer != 0, entry.bounds.width > 0, entry.bounds.height > 0 else { return false }
+            guard entry.ownerPID != ownPID, entry.layer > 0, entry.bounds.width > 0, entry.bounds.height > 0 else { return false }
             return bands.contains { entry.bounds.intersects($0) }
         }
         let sorted = picked.sorted {

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"slices"
 	"strconv"
@@ -163,17 +164,21 @@ func (e *userKeyError) cooldown() time.Duration {
 	return userKeyCooldown
 }
 
-// errUserKeySkipped:没填密钥、没东西可翻。errUserKeyCooling:冷却中没去请求。
+// errUserKeySkipped:没填密钥、没东西可翻。errUserKeyCooling:冷却中没去请求。errUserKeyCoolingLanguage:因为不支持目标语言
+// 在冷却,也算 errUserKeyCooling;这家服务本身没坏,调用方别据此判服务不可用。
 var (
-	errUserKeySkipped = errors.New("user key translate skipped")
-	errUserKeyCooling = errors.New("user key translate cooling down")
+	errUserKeySkipped         = errors.New("user key translate skipped")
+	errUserKeyCooling         = errors.New("user key translate cooling down")
+	errUserKeyCoolingLanguage = fmt.Errorf("%w: target language not supported", errUserKeyCooling)
 )
 
-// userKeyCooldownState 连同当时的账号和目标语言一起记:换了密钥、区域或目标语言,旧的冷却不作数。各家分开记。
+// userKeyCooldownState 连同当时的账号和目标语言一起记:换了密钥、区域或目标语言,旧的冷却不作数。各家分开记。kind 是引起冷却的
+// 那次失败(userKeyFail*)。
 type userKeyCooldownState struct {
 	account userKeyAccount
 	target  string
 	until   time.Time
+	kind    string
 }
 
 var (
@@ -181,16 +186,35 @@ var (
 	userKeyCooldowns  = map[string]userKeyCooldownState{}
 )
 
-func userKeyCooling(a userKeyAccount, target string, now time.Time) bool {
+// userKeyCooling:冷却中返回 errUserKeyCooling(不支持目标语言引起的是 errUserKeyCoolingLanguage),不在冷却返回 nil。密钥被拒、
+// 额度用完引起的冷却,在状态文件被 App 撤掉(「测试」用存着的密钥测通了,userKeyStatusDismissed)时当场解除。见 10 章决策 100。
+func userKeyCooling(a userKeyAccount, target string, now time.Time) error {
 	userKeyCooldownMu.Lock()
-	defer userKeyCooldownMu.Unlock()
 	s := userKeyCooldowns[a.service]
-	return s.account == a && s.target == target && now.Before(s.until)
+	userKeyCooldownMu.Unlock()
+	if s.account != a || s.target != target || !now.Before(s.until) {
+		return nil
+	}
+	switch s.kind {
+	case userKeyFailLanguage:
+		return errUserKeyCoolingLanguage
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota:
+		if userKeyStatusDismissed(a.service) {
+			userKeyCooldownMu.Lock()
+			if userKeyCooldowns[a.service] == s {
+				delete(userKeyCooldowns, a.service)
+			}
+			userKeyCooldownMu.Unlock()
+			log.Printf("translate: %s cooldown lifted, the status file was dismissed after a passing test", a.service)
+			return nil
+		}
+	}
+	return errUserKeyCooling
 }
 
-func tripUserKeyCooldown(a userKeyAccount, target string, until time.Time) {
+func tripUserKeyCooldown(a userKeyAccount, target, kind string, until time.Time) {
 	userKeyCooldownMu.Lock()
-	userKeyCooldowns[a.service] = userKeyCooldownState{account: a, target: target, until: until}
+	userKeyCooldowns[a.service] = userKeyCooldownState{account: a, target: target, until: until, kind: kind}
 	userKeyCooldownMu.Unlock()
 }
 
@@ -208,8 +232,8 @@ func userKeyTranslateLines(ctx context.Context, hc *http.Client, service string,
 	if !ok || target == "" || len(lines) == 0 || userKeyTranslateEndpoints.forAccount(a) == "" {
 		return nil, errUserKeySkipped
 	}
-	if userKeyCooling(a, target, time.Now()) {
-		return nil, errUserKeyCooling
+	if err := userKeyCooling(a, target, time.Now()); err != nil {
+		return nil, err
 	}
 	out, err := translateWithAccount(ctx, hc, userKeyTranslateEndpoints, a, lines, target)
 	var failure *userKeyError
@@ -219,7 +243,7 @@ func userKeyTranslateLines(ctx context.Context, hc *http.Client, service string,
 	case ctx.Err() != nil || errors.Is(err, errHostGuarded):
 		// 上层超时 / 取消、本地出站闸拦下,都不是这家服务的问题。
 	case errors.As(err, &failure):
-		tripUserKeyCooldown(a, target, time.Now().Add(failure.cooldown()))
+		tripUserKeyCooldown(a, target, failure.kind, time.Now().Add(failure.cooldown()))
 		noteUserKeyFailure(failure)
 	}
 	return out, err

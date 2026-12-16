@@ -801,8 +801,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
    TailoS2T.txt、TailoVariants.txt 内嵌在引擎里,用于台语(闽南语)歌词的台罗读音(见
    lyrimuse-engine/tailo.go)。改动:读音一律小写;单字只留第一个读音的第一种写法;只收全是汉字、
    音节数等于字数的词条,简转繁、异体只收等长的。分词规则(词数最少,并列时取最后一个词最长的切法)
-   照 taibun 的 Tokeniser 用 Go 重写。lyrimuse-engine/dictionary/TailoOverrides.txt 是本项目手工
-   维护的口语读音,按 GPL-3.0 提供。
+   照 taibun 的 Tokeniser 用 Go 重写。lyrimuse-engine/dictionary/TailoOverrides.txt(口语读音)与
+   TailoOverridesPrev.txt(上一版覆盖表,迁移比对用)是本项目手工维护的,按 GPL-3.0 提供。
 ================================================================================
 
 taibun 代码:MIT License

@@ -155,7 +155,7 @@ func TestShelfLeavesNonMachineTranslationsAlone(t *testing.T) {
 	}
 }
 
-// 社区译文语言对不上、架子上有当前语言的机翻:回填那一路直接放回,不发请求(跟送翻翻成了一样顶掉社区译文)。
+// 社区译文语言对不上、架子上有当前语言的机翻:回填那一路直接放回,不发请求(跟送翻翻成了一样顶掉社区译文,社区译文收进架子)。
 func TestBackfillRestoresShelvedInsteadOfTranslating(t *testing.T) {
 	const key = "A|Song|One"
 	e := enrichEntry{Lyrics: bt(translateShareLyrics), LyricsTr: bt(shelfZh), LyricsTrLang: "zh-CN", TranslationRetryCount: translationBackfillMaxAttempts, TranslationLang: "en"}
@@ -171,8 +171,11 @@ func TestBackfillRestoresShelvedInsteadOfTranslating(t *testing.T) {
 	backfillTranslation(key)
 	got := enrichCache[key]
 	if !got.LyricsTr.EqualString("[00:01.00]youth\n[00:02.00]had") || got.LyricsTrLang != "en" || got.LyricsTrSource != lyricsTrSourceMachine ||
-		got.TranslationRetryCount != 0 || got.LyricsTrShelf != nil {
+		got.TranslationRetryCount != 0 || len(got.LyricsTrShelf) != 1 {
 		t.Fatalf("放回架子上那份: %+v", got)
+	}
+	if kept := got.LyricsTrShelf["zh-CN"]; kept.Tr != shelfZh || !kept.NotMachine || kept.Source != "" {
+		t.Fatalf("被顶掉的社区译文连同来源收进架子: %+v", got.LyricsTrShelf)
 	}
 	if atomic.LoadInt32(calls) != 0 {
 		t.Fatalf("放回就不发请求: %d", *calls)
@@ -263,5 +266,62 @@ func TestRestoreShelvedKeepsUsableTranslation(t *testing.T) {
 	got := enrichCache[key]
 	if !got.LyricsTr.EqualString(shelfZh) || got.LyricsTrSource != "" {
 		t.Fatalf("能用的社区译文不该被架子上那份顶掉: %+v", got)
+	}
+}
+
+// 手改过的译文(来源空、语言已知)换语言后被机翻顶掉:连同来源收进架子,切回那门语言时原样放回,不重翻、不丢。
+func TestHandEditedTranslationSurvivesLanguageRoundTrip(t *testing.T) {
+	const key = "A|Song|One"
+	const handEn = "[00:01.00]my own youth\n[00:02.00]I lived through"
+	e := enrichEntry{Lyrics: bt(translateShareLyrics), LyricsTr: bt(handEn), LyricsTrLang: "en"}
+	calls := setUpTranslateShareTest(t, map[string]enrichEntry{key: e})
+	featuresRef().LyricsTranslationLanguage = "en"
+	dir := t.TempDir()
+	setLyricsDir(dir)
+
+	switchTranslationLanguage("ja")
+	if !enrichCache[key].LyricsTr.EqualString(handEn) {
+		t.Fatal("换语言那一遍不动手改的译文")
+	}
+	if !needsTranslationBackfill(enrichCache[key], key) {
+		t.Fatal("日语没有可用译文,该翻")
+	}
+	backfillTranslation(key)
+	ja := enrichCache[key]
+	if ja.LyricsTrLang != "ja" || ja.LyricsTrSource != lyricsTrSourceMachine || atomic.LoadInt32(calls) == 0 {
+		t.Fatalf("前提:按日语翻了一份: %+v", ja)
+	}
+	if kept := ja.LyricsTrShelf["en"]; kept.Tr != handEn || !kept.NotMachine || kept.Source != "" {
+		t.Fatalf("手改的英文译文收进架子: %+v", ja.LyricsTrShelf)
+	}
+	sent := atomic.LoadInt32(calls)
+
+	switchTranslationLanguage("en")
+	back := enrichCache[key]
+	if !back.LyricsTr.EqualString(handEn) || back.LyricsTrSource != "" || back.LyricsTrLang != "en" {
+		t.Fatalf("切回英语:手改的那份原样放回、来源还是空: %+v", back)
+	}
+	if back.LyricsTrShelf["ja"].Tr != ja.LyricsTr.String() || back.LyricsTrShelf["ja"].NotMachine {
+		t.Fatalf("日语机翻收上去: %+v", back.LyricsTrShelf)
+	}
+	if needsTranslationBackfill(back, key) || atomic.LoadInt32(calls) != sent {
+		t.Fatal("放回之后不再送翻")
+	}
+	if tr, _ := trFileOf(t, dir); tr != handEn {
+		t.Fatalf("导出文件回到手改的那份: %q", tr)
+	}
+}
+
+// 语言不详的手改译文、标签说英文而正文是中文的译文:不知道该挂在哪门语言下,不收。
+func TestKeepNonMachineTranslationSkipsUnknownLanguage(t *testing.T) {
+	for name, e := range map[string]enrichEntry{
+		"语言不详":    {Lyrics: bt(translateShareLyrics), LyricsTr: bt(shelfZh)},
+		"标签对不上正文": {Lyrics: bt(translateShareLyrics), LyricsTr: bt(shelfZh), LyricsTrLang: "en"},
+		"已经是机翻":   {Lyrics: bt(translateShareLyrics), LyricsTr: bt(shelfZh), LyricsTrLang: "zh-CN", LyricsTrSource: lyricsTrSourceMachine},
+	} {
+		e.keepNonMachineTranslation("ja")
+		if e.LyricsTrShelf != nil {
+			t.Errorf("%s: 不该收: %+v", name, e.LyricsTrShelf)
+		}
 	}
 }

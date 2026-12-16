@@ -160,3 +160,41 @@ func TestOnDeviceSkipKeyedBySourceLanguage(t *testing.T) {
 		t.Fatalf("交给 helper 的源语言 = %q,要 %q(第二次土耳其语该直接跳过)", sources, want)
 	}
 }
+
+// 交给 helper 识别的组缺包 / 缺模型:按 helper 报回来的源语言记,不按文字系统记。缺西班牙语那份不该连累同是拉丁字母的英语歌。
+func TestOnDeviceMissingKeyedByHelperDetectedSource(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		missing error
+		stage   func(ctx context.Context, target string, texts []string, out []string) []int
+	}{
+		{"端上翻译", errOnDevicePackMissing, func(ctx context.Context, target string, texts, out []string) []int {
+			return translateOnDeviceByScript(ctx, target, texts, out, translationSources{})
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls int32
+			useFakeOnDevice(t, func(_ context.Context, _, _ string, lines []string) ([]string, error) {
+				atomic.AddInt32(&calls, 1)
+				if lines[0] == "Te quiero tanto" {
+					return nil, withMissingSource(tc.missing, "es")
+				}
+				return []string{"我非常爱你"}, nil
+			})
+			tc.stage(context.Background(), "zh-CN", []string{"Te quiero tanto"}, make([]string, 1))
+			out := make([]string, 1)
+			if pending := tc.stage(context.Background(), "zh-CN", []string{"I love you so much"}, out); len(pending) != 0 || out[0] == "" {
+				t.Fatalf("缺西班牙语连累了英语: pending=%v out=%q", pending, out)
+			}
+			if atomic.LoadInt32(&calls) != 2 {
+				t.Fatalf("英语那组该照常起 helper: %d 次", calls)
+			}
+			if !onDeviceSkips.skipping("es", appleLangCode("zh-CN"), time.Now()) {
+				t.Fatal("按 helper 认出来的西班牙语记下")
+			}
+			if onDeviceSkips.skipping(onDeviceSkipSource(scriptLatin, ""), appleLangCode("zh-CN"), time.Now()) {
+				t.Fatal("不该按拉丁字母整组记")
+			}
+		})
+	}
+}

@@ -291,7 +291,8 @@ struct FeatureFlagsFile: Codable, Equatable {
     var lyricsMachineTranslation: Bool?
     /// 「翻译来源」列表,按顺序、每项带开关(Core `TranslationEngineList`)。缺失 = 由下面三个旧键推出来。
     var lyricsTranslationEngines: [TranslationEngineEntry]?
-    /// 三个旧键都只读不写:load() 用它们推出列表,整份写回时随之删掉。有了列表就不再看它们。
+    /// 三个旧键:没有列表时 load() 用它们推出列表;有了列表就不再看它们。前两个整份写回时照列表写推导值(装回旧版时
+    /// 「只用本机翻译」不丢、歌词不会因此发给联网翻译),lyricsTranslationService 只读不写。见 10 章决策 102。
     var lyricsBergamotTranslation: Bool?
     var lyricsTranslationOnDeviceOnly: Bool?
     var lastfmMirrorScrobble: Bool?
@@ -926,6 +927,8 @@ public final class FeatureSettingsStore: ObservableObject {
             lyricsSweepGapSecs: lyricsSweepGapSecs,
             lyricsMachineTranslation: lyricsMachineTranslation,
             lyricsTranslationEngines: translationEngines,
+            lyricsBergamotTranslation: effectiveBergamotTranslation,
+            lyricsTranslationOnDeviceOnly: effectiveTranslationOnDeviceOnly,
             lastfmMirrorScrobble: lastfmMirrorScrobble,
             // 只写新键;两个遗留字段(lastfm_scrobble_artist_mode /
             // lastfm_scrobble_first_artist_only)都是纯读的迁移字段,见它们的注释。

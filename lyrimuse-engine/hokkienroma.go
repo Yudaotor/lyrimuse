@@ -7,12 +7,13 @@ import (
 	"unicode"
 )
 
-// 台语歌的读音:只用歌词源自带的台语读音(台罗、白话字、各平台自己的拼法),引擎不生成。
+// 台语歌的读音:先用歌词源自带的台语读音(台罗、白话字、各平台自己的拼法),都没有时引擎按词典标一份台罗(tailo.go
+// maybeGenerateTailoRoma)。生成的那份跟 tailoLRCMemo(正文) 逐字相等来认(hokkienRomaReplaceable),歌词源的读音到了就换掉它。
 //
 // 源给台语歌的读音有两种:台语读音(网易云、QQ 音乐的部分歌),和照普通话念的拼音(Apple Music 这类)。前一种留着,
 // 后一种清掉(hokkienSourceRoma)。冠军自己没有台语读音时,向同一轮里正文相同的别家借(borrowHokkienRoma);
-// 存量条目播放到时补问一次(backfillHokkienRoma)。App 侧由「标注读音的语言」里的「台语」决定显不显示。
-// 见 10 章决策 24、82。
+// 存量条目播放到时补问一次(backfillHokkienRoma)。App 侧由「标注读音的语言」里的「闽南语」决定显不显示。
+// 见 10 章决策 24、82、83。
 
 // 普通话拼音的判据只看正文是汉字的那几行对着的读音音节:音节少于 hokkienRomaMinSyllables 不判(当作台语读音留着);
 // zh / sh / x / r 开头的占到 hokkienMandarinInitialShare,或者整个音节就是普通话音节的占到 hokkienMandarinSyllableShare,

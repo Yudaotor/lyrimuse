@@ -478,6 +478,13 @@ func runIdlePageTests() {
                     "预览关玻璃(契约): SettingsGlassTabPicker 的玻璃只经 settingsCardBackground,停播页挂它时预览照样能关")
         expectEqual(sourceBytes(source("UI/LyricsWindowPreviewStage.swift"), contain: ".environment(\\.settingsGlassDisabled, true)"),
                     true, "预览关玻璃(契约): 歌词窗口预览打开 settingsGlassDisabled")
+        // 「你的常听 · 近 7 天」算好的那份带账号代际:换了账号,上一个账号的歌手不画、下一轮重算。
+        let weekArtists = source("Settings/IdleWeekArtists.swift")
+        expectEqual(sourceHas(weekArtists, "guard let result, result.service == source.service, result.epoch == source.accountEpoch,")
+                        && sourceHas(weekArtists, "stamp.service == .listenBrainz, stamp.epoch == epoch,")
+                        && sourceHas(weekArtists, "stamp.service == .lastfm, stamp.epoch == epoch,")
+                        && sourceHas(weekArtists, "result = Result(service: service, epoch: epoch, windowStart: start, entries: entries)"), true,
+                    "近 7 天常听(契约): 算好的结果和节流时间戳都按账号代际认,换账号不显示上一个账号的歌手")
         expectEqual(source("Settings/SettingsDesignSystem.swift")
                         .components(separatedBy: "if #available(macOS 26.0, *), !glassDisabled {").count - 1, 6,
                     "预览关玻璃(契约): 六个修饰符(设置页三个 + 玻璃输入框 + 菜单栏面板卡片 + 歌词窗口浮动胶囊)都按 settingsGlassDisabled 退回旧系统那一档")

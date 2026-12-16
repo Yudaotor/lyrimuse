@@ -142,11 +142,22 @@ func applyConfigChange(prev, next *config) {
 	if prev != nil && prev.Token != next.Token {
 		clearLBStatus()
 	}
-	// 翻译服务的密钥换了:状态文件说的是上一把被拒,删掉。冷却认密钥,不用在这里清。
-	if prev != nil && (prev.TranslateMicrosoftKey != next.TranslateMicrosoftKey || prev.TranslateMicrosoftRegion != next.TranslateMicrosoftRegion ||
-		prev.TranslateDeepLKey != next.TranslateDeepLKey || prev.TranslateNiutransKey != next.TranslateNiutransKey ||
-		prev.TranslateGoogleKey != next.TranslateGoogleKey) {
-		clearUserKeyStatus()
+	// 翻译服务的密钥换了:状态文件说的是那一家上一把被拒,删掉;记的是别家就留着。冷却认密钥,不用在这里清。
+	if prev != nil {
+		var changed []string
+		if prev.TranslateMicrosoftKey != next.TranslateMicrosoftKey || prev.TranslateMicrosoftRegion != next.TranslateMicrosoftRegion {
+			changed = append(changed, userKeyServiceMicrosoft)
+		}
+		if prev.TranslateDeepLKey != next.TranslateDeepLKey {
+			changed = append(changed, userKeyServiceDeepL)
+		}
+		if prev.TranslateNiutransKey != next.TranslateNiutransKey {
+			changed = append(changed, userKeyServiceNiutrans)
+		}
+		if prev.TranslateGoogleKey != next.TranslateGoogleKey {
+			changed = append(changed, userKeyServiceGoogle)
+		}
+		clearUserKeyStatusFor(changed...)
 	}
 	log.Printf("config: reloaded without a restart changed=%s", strings.Join(changedConfigKeys(prev, next), ","))
 }

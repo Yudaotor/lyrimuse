@@ -23,6 +23,7 @@ func screenGeometryReportChecks() {
         info(pid: 100, owner: "SystemUIServer", number: 1, layer: 25, CGRect(x: 700, y: 4, width: 112, height: 30)),
         info(pid: 101, owner: "Safari", number: 2, layer: 0, CGRect(x: 0, y: 33, width: 1512, height: 900)),
         info(pid: 102, owner: "Widgetish", number: 3, layer: 0, CGRect(x: 10, y: 34, width: 200, height: 20)),
+        info(pid: 108, owner: "Wallpaper", number: 10, layer: -2147483624, CGRect(x: 0, y: 0, width: 1512, height: 982)),
         info(pid: 106, owner: "MenuBarAgent", number: 8, layer: 24, CGRect(x: 0, y: 0, width: 1512, height: 33), onScreen: false),
         info(pid: 107, owner: "WindowManager", number: 9, layer: 17, CGRect(x: 0, y: 0, width: 0, height: 0)),
         info(pid: 103, owner: "Dock", number: 4, layer: 20, CGRect(x: 0, y: 900, width: 1512, height: 82)),
@@ -40,7 +41,7 @@ func screenGeometryReportChecks() {
                     "窗口列表: 每块屏顶边往下 60pt 一条,全局坐标")
         let picked = R.foreignWindows(entries, ownPID: ownPID, bands: bands)
         expectEqual(picked.map(\.ownerName), ["Window Server", "Control Center", "SystemUIServer", "MenuBarAgent"],
-                    "窗口列表: 记顶边那一条里的别的进程窗口,层级高的在前;不记自己、普通层、面积为零的、离顶边远的")
+                    "窗口列表: 记顶边那一条里的别的进程窗口,层级高的在前;不记自己、普通层、负层级(墙纸)、面积为零的、离顶边远的")
         expectEqual(picked.last?.isOnScreen, false, "窗口列表: 不在屏上的也记,带 onScreen")
         expectEqual(R.ownLayers(entries, ownPID: ownPID), [77: 1000], "窗口列表: 自己那几扇按窗口编号查出层级")
         let many = (0 ..< 200).map {

@@ -387,6 +387,7 @@ func TestParseBergamotReply(t *testing.T) {
 		{`{"ok":true,"target":"en","lines":["a","b"]}`, nil, nil, false},
 		{`{"ok":true,"target":"en","lines":["a"]}`, nil, nil, true},
 		{`{"ok":false,"reason":"model-missing","missing":["ja-en"]}`, exit1, errBergamotModelMissing, true},
+		{`{"ok":false,"reason":"model-missing","source":"ja","missing":["ja-en"]}`, exit1, errBergamotModelMissing, true},
 		{`{"ok":false,"reason":"same-language"}`, exit1, errBergamotNotNeeded, true},
 		{`{"ok":false,"reason":"undetected-source"}`, exit1, errBergamotNotNeeded, true},
 		{`{"ok":false,"reason":"engine-error: boom"}`, exit1, nil, true},
@@ -400,6 +401,17 @@ func TestParseBergamotReply(t *testing.T) {
 		if tc.want == nil && tc.failed && errors.Is(err, errOnDeviceUnavailable) {
 			t.Errorf("%s: 真故障不该算成走不通", tc.out)
 		}
+	}
+}
+
+// helper 缺模型时报回它认出来的源语言:挂在错误上,errors.Is 照旧认得出缺模型。
+func TestBergamotModelMissingCarriesDetectedSource(t *testing.T) {
+	_, err := parseBergamotReply([]byte(`{"ok":false,"reason":"model-missing","source":"es","missing":["es-en"]}`), errors.New("exit status 1"), 1)
+	if !errors.Is(err, errBergamotModelMissing) || !errors.Is(err, errOnDeviceUnavailable) || missingSourceOf(err) != "es" {
+		t.Fatalf("err=%v source=%q", err, missingSourceOf(err))
+	}
+	if _, err := parseBergamotReply([]byte(`{"ok":false,"reason":"model-missing","missing":["es-en"]}`), errors.New("exit status 1"), 1); missingSourceOf(err) != "" {
+		t.Fatalf("没报源语言就不挂: %v", err)
 	}
 }
 
@@ -431,5 +443,27 @@ func TestCleanBergamotLine(t *testing.T) {
 		if got := cleanBergamotLine(tc.orig, tc.tr, tc.target); got != tc.want {
 			t.Errorf("%q → %q,想要 %q", tc.tr, got, tc.want)
 		}
+	}
+}
+
+// 交给 helper 识别的组缺模型:按 helper 报回来的源语言记(同 TestOnDeviceMissingKeyedByHelperDetectedSource),缺西英模型不挡英语。
+func TestBergamotMissingModelDoesNotBlockSameScript(t *testing.T) {
+	var calls int32
+	useFakeBergamot(t, func(_ context.Context, _, _ string, lines []string) ([]string, error) {
+		atomic.AddInt32(&calls, 1)
+		if lines[0] == "Te quiero tanto" {
+			return nil, withMissingSource(errBergamotModelMissing, "es")
+		}
+		return []string{"我非常爱你"}, nil
+	})
+	translateWithBergamot(context.Background(), "zh-CN", []string{"Te quiero tanto"}, []int{0}, make([]string, 1), translationSources{})
+	translateWithBergamot(context.Background(), "zh-CN", []string{"Te quiero tanto"}, []int{0}, make([]string, 1), translationSources{scripts: map[lyricScript]string{scriptLatin: "es"}})
+	out := make([]string, 1)
+	pending, _ := translateWithBergamot(context.Background(), "zh-CN", []string{"I love you so much"}, []int{0}, out, translationSources{})
+	if len(pending) != 0 || out[0] == "" {
+		t.Fatalf("缺西英模型挡住了英语: pending=%v out=%q", pending, out)
+	}
+	if got := atomic.LoadInt32(&calls); got != 2 {
+		t.Fatalf("识别出是西班牙语的那次该直接跳过、英语照常翻: 起了 %d 次 helper", got)
 	}
 }

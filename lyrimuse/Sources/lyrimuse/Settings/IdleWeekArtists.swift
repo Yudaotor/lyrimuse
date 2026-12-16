@@ -5,19 +5,22 @@ import LyrimuseCore
 /// 写法合并走引擎 `top-artists -stdin`(同歌手榜)。
 /// - ListenBrainz:按本机收听历史汇总(`history.merged`)数,汇总建成、不在首次全量同步时才算;汇总换一版重算。
 /// - Last.fm:窗口里的收听逐页取完再数(`LastfmStatsService.weekArtistTally`),读接口用得了才取,同一个窗口 15 分钟取一次。
-/// 取不到可信的数(汇总没建成、取不全、引擎没跑成)就是空的,整行不画。见 12 章决策 200。
+/// 取不到可信的数(汇总没建成、取不全、引擎没跑成)就是空的,整行不画。算好的那份认账号代际(`accountEpoch`),换了账号不画。
+/// 见 12 章决策 200、201。
 @MainActor
 final class IdleWeekArtistsModel: ObservableObject {
     static let shared = IdleWeekArtistsModel()
 
     private struct Result: Equatable {
         let service: ListeningService
+        let epoch: Int
         let windowStart: Date
         let entries: [ListeningChartEntry]
     }
 
     private struct Stamp: Equatable {
         let service: ListeningService
+        let epoch: Int
         let windowStart: Date
         let revision: Int?
         let at: Date
@@ -29,10 +32,10 @@ final class IdleWeekArtistsModel: ObservableObject {
     static let lastfmTTL: TimeInterval = 15 * 60
     static let shownCount = 4
 
-    /// 这个数据源此刻能画的几位:前 `shownCount` 位,加起来不超过「近 7 天」;算出来的不是这个源、不是今天这个窗口,
+    /// 这个数据源此刻能画的几位:前 `shownCount` 位,加起来不超过「近 7 天」;算出来的不是这个源、不是这个账号、不是今天这个窗口,
     /// 「近 7 天」带「+」或用的是本机上传数时都不画,返回空。
     func top(for source: any ListeningStatsSource, now: Date = Date()) -> [ListeningChartEntry] {
-        guard let result, result.service == source.service,
+        guard let result, result.service == source.service, result.epoch == source.accountEpoch,
               result.windowStart == IdleListeningStats.weekWindowStart(today: now),
               !source.lastSevenDaysIsLowerBound, !source.showsLocalFallback
         else { return [] }
@@ -52,8 +55,10 @@ final class IdleWeekArtistsModel: ObservableObject {
     private func refreshListenBrainz(_ service: ListenBrainzStatsService, start: Date) {
         let history = service.history
         guard history.ready, !history.fullSyncing else { return }
-        if let stamp, stamp.service == .listenBrainz, stamp.windowStart == start, stamp.revision == history.revision { return }
-        stamp = Stamp(service: .listenBrainz, windowStart: start, revision: history.revision, at: Date())
+        let epoch = service.accountEpoch
+        if let stamp, stamp.service == .listenBrainz, stamp.epoch == epoch, stamp.windowStart == start,
+           stamp.revision == history.revision { return }
+        stamp = Stamp(service: .listenBrainz, epoch: epoch, windowStart: start, revision: history.revision, at: Date())
         let t = UUID()
         token = t
         let aggregate = history.merged
@@ -72,32 +77,34 @@ final class IdleWeekArtistsModel: ObservableObject {
                 return ListenBrainzChartsModel.mergedArtistEntries(current: pool(week), previous: nil, names: pool(overall),
                                                                    index: index, enginePath: enginePath)
             }.value
-            self?.arrived(entries, service: .listenBrainz, start: start, token: t) { service.chartsModel.resolveAvatars($0) }
+            self?.arrived(entries, service: .listenBrainz, epoch: epoch, start: start, token: t) { service.chartsModel.resolveAvatars($0) }
         }
     }
 
     private func refreshLastfm(_ service: LastfmStatsService, start: Date) {
         guard !service.dailyFullSyncing, !service.keyRejected, !service.readsPaused else { return }
-        if let stamp, stamp.service == .lastfm, stamp.windowStart == start, Date().timeIntervalSince(stamp.at) < Self.lastfmTTL { return }
-        stamp = Stamp(service: .lastfm, windowStart: start, revision: nil, at: Date())
+        let epoch = service.accountEpoch
+        if let stamp, stamp.service == .lastfm, stamp.epoch == epoch, stamp.windowStart == start,
+           Date().timeIntervalSince(stamp.at) < Self.lastfmTTL { return }
+        stamp = Stamp(service: .lastfm, epoch: epoch, windowStart: start, revision: nil, at: Date())
         let t = UUID()
         token = t
         let enginePath = LyrimusePaths.bundledEnginePath
         Task { [weak self] in
             guard let rows = await service.weekArtistTally(from: start) else {
-                self?.arrived(nil, service: .lastfm, start: start, token: t) { _ in }
+                self?.arrived(nil, service: .lastfm, epoch: epoch, start: start, token: t) { _ in }
                 return
             }
             let pool = Array(rows.prefix(ListenBrainzStats.artistPoolCount))
             let entries: [ListeningChartEntry]? = pool.isEmpty ? [] : await Task.detached(priority: .utility) {
                 ListenBrainzChartsModel.mergedArtistEntries(current: pool, previous: nil, enginePath: enginePath)
             }.value
-            self?.arrived(entries, service: .lastfm, start: start, token: t) { service.resolveIdleArtistAvatars($0.map(\.name)) }
+            self?.arrived(entries, service: .lastfm, epoch: epoch, start: start, token: t) { service.resolveIdleArtistAvatars($0.map(\.name)) }
         }
     }
 
     /// 晚到的旧结果丢掉。没算成时清掉手上那份、下一轮重算(别拿之前算的数接着画)。
-    private func arrived(_ entries: [ListeningChartEntry]?, service: ListeningService, start: Date, token t: UUID,
+    private func arrived(_ entries: [ListeningChartEntry]?, service: ListeningService, epoch: Int, start: Date, token t: UUID,
                          avatars: ([ListeningChartEntry]) -> Void) {
         guard token == t else { return }
         guard let entries else {
@@ -105,7 +112,7 @@ final class IdleWeekArtistsModel: ObservableObject {
             result = nil
             return
         }
-        result = Result(service: service, windowStart: start, entries: entries)
+        result = Result(service: service, epoch: epoch, windowStart: start, entries: entries)
         avatars(Array(entries.prefix(Self.shownCount)))
     }
 

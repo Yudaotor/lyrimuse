@@ -41,6 +41,13 @@ func runTranslationServiceTests() {
         expectEqual(TranslationServiceStatus.shown(sample, service: .microsoft, dismissedSince: nil), nil, "翻译服务状态: 换了一家不报")
         expectEqual(TranslationServiceStatus.shown(sample, service: .deepl, dismissedSince: 1_790_000_000), nil, "翻译服务状态: 换过密钥,同一次不再报")
         expectEqual(TranslationServiceStatus.shown(sample, service: .deepl, dismissedSince: 1), .quota, "翻译服务状态: 之后新的一次照报")
+        let rows = text(app + "TranslationServiceRows.swift")
+        expectEqual(sourceHas(sourceBody("func reset(_ service: TranslationService) {", in: rows),
+                              "if let status, status.service == service.rawValue {\n dismissedSince = status.since")
+                        && sourceHas(sourceBody("private func dismissRejection(_ service: String) {", in: rows),
+                                     "current.service == service else { return }\n dismissedSince = current.since\n FileIO.remove(url)")
+                        && sourceHas(rows, "endpoint: model.liveEndpoint), dismissesRejection: model.liveEndpoint == nil)"), true,
+                    "翻译服务状态(契约): 换密钥只撤这一家的被拒;测通存着的密钥时重读状态文件、是这一家才删")
     }
 
     do {

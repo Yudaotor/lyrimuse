@@ -9,10 +9,10 @@ import (
 
 // 台语(闽南语)歌:不标普通话拼音。
 //
-// 汉字歌词的罗马音只有两套:粤语歌出粤拼(jyutping.go),其余一律当普通话出拼音。台语歌按普通话拼音读是错的
-// (「袂」台语读 bē,拼音标成 mèi;「毋」读 m̄,标成 wú),而台罗拼音要一份带文白异读的台语词典,没有接。
-// 所以认出是台语歌之后,引擎不生成读音、App 侧也不现算(Romanizer / LyricsSyncEngine 的 songIsHokkien);歌词源自带的
-// 台语读音留着,普通话拼音清掉(hokkienroma.go)。夹在歌里的日文、韩文行不受影响。见 10 章决策 24、82。
+// 汉字歌词按普通话出拼音,粤语歌出粤拼(jyutping.go)。台语歌按普通话拼音读是错的(「袂」台语读 bē,拼音标成 mèi;
+// 「毋」读 m̄,标成 wú),所以认出是台语歌之后:歌词源自带的台语读音留着,普通话拼音清掉(hokkienroma.go);都没有时引擎按
+// 台语词典标台罗(tailo.go);App 侧不现算(Romanizer / LyricsSyncEngine 的 songIsHokkien)。夹在歌里的日文、韩文行不受影响。
+// 见 10 章决策 24、82、83。
 //
 // songLanguageHokkien 的取值 Swift 侧 EnrichCacheReader.swift 有一份同名常量,两边必须一致(hokkien_test.go 钉着)。
 const songLanguageHokkien = "nan"

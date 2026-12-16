@@ -341,7 +341,7 @@ func TestUserKeyUnreachableAndCanceled(t *testing.T) {
 	userKeyTranslateEndpoints.microsoft = "http://127.0.0.1:1/translate"
 	canceled, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := userKeyTranslateLines(canceled, http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN"); err == nil || userKeyCooling(userKeyAccount{service: "microsoft", key: userKeyTestKey}, "zh-CN", time.Now()) {
+	if _, err := userKeyTranslateLines(canceled, http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN"); err == nil || userKeyCooling(userKeyAccount{service: "microsoft", key: userKeyTestKey}, "zh-CN", time.Now()) != nil {
 		t.Errorf("上层取消不算服务的问题,不冷却: %v", err)
 	}
 	_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN")
@@ -500,9 +500,91 @@ func TestUserKeyStatusFile(t *testing.T) {
 		t.Error("翻成一次应删掉")
 	}
 	noteUserKeyFailure(&userKeyError{service: "deepl", kind: userKeyFailAuth})
+	applyConfigChange(&config{TranslateMicrosoftKey: "old", TranslateMicrosoftRegion: "a"}, &config{TranslateMicrosoftKey: "new", TranslateMicrosoftRegion: "b"})
+	if !exists() {
+		t.Error("换的是别家的密钥,记着 DeepL 被拒的状态文件不该删")
+	}
 	applyConfigChange(&config{TranslateDeepLKey: "old"}, &config{TranslateDeepLKey: "new"})
 	if exists() {
 		t.Error("换了密钥应删掉")
+	}
+	noteUserKeyFailure(&userKeyError{service: "microsoft", kind: userKeyFailAuth})
+	applyConfigChange(&config{TranslateMicrosoftRegion: "a"}, &config{TranslateMicrosoftRegion: "b"})
+	if exists() {
+		t.Error("换了 Azure 区域应删掉 Microsoft 那份")
+	}
+}
+
+// 不支持目标语言引起的冷却:报 errUserKeyCoolingLanguage(仍算 errUserKeyCooling),链上不据此判服务不可用(等多久都一样,
+// 按服务不可用交回会一直推迟、不记次数)。
+func TestUserKeyLanguageCooldownIsNotServiceDown(t *testing.T) {
+	var calls atomic.Int32
+	useFakeUserKey(t, userKeyServiceDeepL, func(w http.ResponseWriter, _ *http.Request) { calls.Add(1) })
+	tripUserKeyCooldown(userKeyAccount{service: userKeyServiceDeepL, key: userKeyTestKey}, "zh-CN", userKeyFailLanguage, time.Now().Add(time.Hour))
+	_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN")
+	if !errors.Is(err, errUserKeyCoolingLanguage) || !errors.Is(err, errUserKeyCooling) || calls.Load() != 0 {
+		t.Fatalf("语言类冷却: %v calls=%d", err, calls.Load())
+	}
+	mymemory := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"responseStatus": 200, "responseData": map[string]string{"translatedText": r.URL.Query().Get("q")}})
+	}))
+	defer mymemory.Close()
+	setTranslationEngineOrder(userKeyServiceDeepL, translationEngineMyMemory)
+	res, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, mymemory.URL, userKeyTestLRC, "zh-CN", "", "")
+	if errors.Is(err, errTranslateServiceDown) || res.lrc != "" {
+		t.Errorf("语言类冷却、后面也没翻出来:按翻不出来算,不报服务不可用: %v %+v", err, res)
+	}
+	resetUserKeyCooldowns()
+	tripUserKeyCooldown(userKeyAccount{service: userKeyServiceDeepL, key: userKeyTestKey}, "zh-CN", userKeyFailAuth, time.Now().Add(time.Hour))
+	if _, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, mymemory.URL, userKeyTestLRC, "zh-CN", "", ""); !errors.Is(err, errTranslateServiceDown) {
+		t.Errorf("对照:密钥被拒的冷却照旧报服务不可用: %v", err)
+	}
+}
+
+// 「测试」测通后 App 删了状态文件:密钥被拒引起的冷却当场解除,下一次照常请求;语言类冷却、别家的状态文件不受影响。
+func TestUserKeyCooldownLiftedWhenStatusDismissed(t *testing.T) {
+	var calls atomic.Int32
+	var reject atomic.Bool
+	reject.Store(true)
+	useFakeUserKey(t, userKeyServiceDeepL, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if reject.Load() {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		userKeyFake(t, userKeyServiceDeepL, func(s string) string { return "译" + s }, nil)(w, r)
+	})
+	path := filepath.Join(t.TempDir(), "translate-status.json")
+	setUserKeyStatusPath(path)
+	t.Cleanup(func() { setUserKeyStatusPath("") })
+	translate := func() error {
+		_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, testUserKeyService, []string{"a"}, "zh-CN")
+		return err
+	}
+	if err := translate(); err == nil {
+		t.Fatal("前提:密钥被拒")
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("前提:写了状态文件: %v", err)
+	}
+	if err := translate(); !errors.Is(err, errUserKeyCooling) || calls.Load() != 1 {
+		t.Fatalf("文件还在就照样冷却: %v calls=%d", err, calls.Load())
+	}
+	reject.Store(false)
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := translate(); err != nil || calls.Load() != 2 {
+		t.Fatalf("文件被撤掉:冷却解除、照常请求: %v calls=%d", err, calls.Load())
+	}
+
+	// 写过的是别家:文件没了也不解除这一家。
+	resetUserKeyCooldowns()
+	tripUserKeyCooldown(userKeyAccount{service: userKeyServiceDeepL, key: userKeyTestKey}, "zh-CN", userKeyFailAuth, time.Now().Add(time.Hour))
+	noteUserKeyFailure(&userKeyError{service: userKeyServiceMicrosoft, kind: userKeyFailAuth})
+	_ = os.Remove(path)
+	if err := translate(); !errors.Is(err, errUserKeyCooling) {
+		t.Errorf("状态文件记的是别家:不解除: %v", err)
 	}
 }
 

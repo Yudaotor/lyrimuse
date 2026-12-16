@@ -92,14 +92,17 @@ final class TranslationServiceModel: ObservableObject {
         expanded = service
     }
 
-    /// 换了密钥或区域:上一次的测试结果和被拒都不再算数。
-    func reset() {
+    /// 换了 service 的密钥或区域:上一次的测试结果不再算数;状态文件记的正是这一家时被拒也撤掉,记的是别家就留着。
+    func reset(_ service: TranslationService) {
         generation += 1
         test = .idle
-        dismissedSince = status?.since
+        if let status, status.service == service.rawValue {
+            dismissedSince = status.since
+        }
     }
 
-    func runTest(_ request: TranslationServiceTester.Request) {
+    /// `dismissesRejection`:测的是存着的密钥、发往官方地址;测通了就撤掉这一家的被拒(dismissRejection)。
+    func runTest(_ request: TranslationServiceTester.Request, dismissesRejection: Bool = false) {
         generation += 1
         let ticket = generation
         test = .running
@@ -110,7 +113,18 @@ final class TranslationServiceModel: ObservableObject {
             }.value
             guard ticket == self.generation else { return }
             self.test = failure.map(TestState.failed) ?? .ok
+            if failure == nil, dismissesRejection { self.dismissRejection(request.service) }
         }
+    }
+
+    /// 状态文件记的正是这一家就撤掉并删文件;引擎看到它写的文件没了,解除这一家因被拒而起的冷却,下一首照常走这一家。
+    /// 删之前重读一遍:读到的已经换成别家的就不动。
+    private func dismissRejection(_ service: String) {
+        let url = LyrimusePaths.configFile(TranslationServiceStatus.fileName)
+        guard let current = FileIO.read(url).flatMap(TranslationServiceStatus.parse),
+              current.service == service else { return }
+        dismissedSince = current.since
+        FileIO.remove(url)
     }
 
     func setDebugPreview(_ preview: TranslationServicePreview?) {
@@ -138,7 +152,9 @@ final class TranslationServiceModel: ObservableObject {
                 "reach": String(describing: features.translationReach),
                 "service": service?.rawValue ?? NSNull(), "preview": preview?.state.rawValue ?? NSNull(),
                 "keySaved": TranslationService.allCases.filter { !ConfigStore.shared.translationKey($0).isEmpty }.map(\.rawValue),
-                "test": String(describing: test), "rejected": service.flatMap(rejection)?.rawValue ?? NSNull()]
+                "test": String(describing: test), "rejected": service.flatMap(rejection)?.rawValue ?? NSNull(),
+                "status": status.map { ["service": $0.service, "kind": $0.kind, "since": $0.since] as [String: Any] } ?? NSNull(),
+                "modelDownloads": BergamotModelStore.isAvailable ? BergamotModelStore.shared.progress : [:]]
     }
 }
 
@@ -205,7 +221,7 @@ private struct TranslationServiceKeyRow: View {
                         .foregroundStyle(.secondary)
                     Button(L10n.t("测试")) {
                         model.runTest(.init(service: service, key: config.translationKey(service), region: config.translateMicrosoftRegion,
-                                            endpoint: model.liveEndpoint))
+                                            endpoint: model.liveEndpoint), dismissesRejection: model.liveEndpoint == nil)
                     }
                     .disabled(model.test == .running)
                     Button(L10n.t("更改…")) {
@@ -254,7 +270,7 @@ private struct TranslationServiceKeyRow: View {
             saving = false
             saveError = ok ? nil : config.lastError
             guard ok else { return }
-            model.reset()
+            model.reset(service)
             replacing = false
             draft = ""
             guard wasEmpty || value.isEmpty, !value.isEmpty || service.keyRequired,
@@ -293,7 +309,7 @@ private struct TranslationServiceRegionRow: View {
         text = value
         guard value != config.translateMicrosoftRegion else { return }
         config.translateMicrosoftRegion = value
-        TranslationServiceModel.shared.reset()
+        TranslationServiceModel.shared.reset(.microsoft)
         Task { await config.save() }
     }
 }
