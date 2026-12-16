@@ -5309,7 +5309,7 @@ public final class LocalPlaybackSource: ObservableObject {
         // 不记:同一首留着原来的锚点接着外推;换了歌先拿掉上一首的锚点,等有时长的那一拍按换歌处理。
         if playing, snapshot.trackDuration == nil {
             // 街声可能整首都不报时长,但系统提供了可用的已播秒数。只驱动歌词,不伪造进度条分母。
-            if snapshot.bundleIdentifier == TrustedPlayers.streetVoiceCN,
+            if snapshot.bundleIdentifier == PlaybackPlayer.streetVoiceCN.bundleIdentifier,
                snapshot.duration == nil || snapshot.duration == 0,
                let elapsed = snapshot.elapsedTime, elapsed.isFinite, elapsed >= 0,
                elapsed < MediaControlSnapshot.endlessDurationSecs {

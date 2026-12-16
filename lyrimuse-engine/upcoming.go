@@ -141,6 +141,9 @@ func upcomingFromQueue(artist, title, album, bundleID string, durationSecs float
 	case iinaBundleID:
 		// 播放列表只在它内存里,App 读它菜单栏里的那一份(iinaqueue.go)。
 		return iinaUpcoming(artist, title, n)
+	case streetVoiceCNBundleID:
+		// 街声只读取系统正在播放的信息，不读客户端队列。有专辑时沿用同专辑预取。
+		return nil, false
 	case weReadBundleID:
 		// 听书整段按有声内容处理、开播就不预取(playerMarksSpoken);走到这里也没有可预取的歌,不退回同专辑预取。
 		return nil, true

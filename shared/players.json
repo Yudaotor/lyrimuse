@@ -211,6 +211,34 @@
       "note": "Electron 应用,走 media-control,没有 AppleScript 字典、没有沙盒。播放中约每 1.06 秒重发一次锚点,位置精确到微秒、跟墙钟一致(实测 92 秒累计偏差 0.8 毫秒),归 cleanExtrapolated —— 跟它此前作为信任播放器走的是同一档,内置化不改变位置行为。开播先发一帧只有歌名的(歌手空、时长 0、rate 0),约半秒后才补齐,所以 artistArrivesLate;开播那个 0 锚点没见过原样重发。切歌时会先撤掉 Now Playing(多数 4~5 秒,刚开播一张专辑后的第一次切歌实测有过 19 秒),暂停着点开新列表加载时也撤,所以 dropsSessionBetweenTracks。歌手名取每首歌自己的 artist_roles,同一个歌手也时有时无括号里的译名(`Taylor Swift` / `Taylor Swift (泰勒絲)`、`周杰倫` / `周杰倫 (Jay Chou)`)。nativeLyricSource 填 kkbox:不是歌词源(接入走不通,见 kkboxlyrics.go 头注),是用它放歌时读它自己缓存里的那份歌词,享受同源加权。processName 5 字节。"
     },
     {
+      "id": "streetvoice_cn",
+      "swiftCase": "streetVoiceCN",
+      "goConst": "playerStreetVoiceCN",
+      "bundleID": "streetvoice.streetvoice.streetvoicecn",
+      "goBundleConst": "streetVoiceCNBundleID",
+      "processName": "streetvoice",
+      "displayName": {"literal": "StreetVoice"},
+      "scrobbleLabel": "StreetVoice (macOS)",
+      "nativeLyricSource": null,
+      "positionTier": "cleanExtrapolated",
+      "republishesZeroAnchor": false,
+      "playingFromRate": false,
+      "artistArrivesLate": false,
+      "artistlessNotMusic": false,
+      "subtitlesInArtist": false,
+      "dropsSessionBetweenTracks": false,
+      "dropsSessionWhilePlaying": false,
+      "ignoresSeekCommand": false,
+      "durationFromProgressBar": false,
+      "needsAutomationPermission": false,
+      "needsFullDiskAccess": false,
+      "needsAccessibilityPermission": false,
+      "tint": {"rgb": [0.98, 0.35, 0.37]},
+      "fallbackSymbol": "music.note",
+      "bundledIcon": "StreetVoiceCNIcon",
+      "note": "街声大陆版 5.14.1（Apple Silicon 上的 iPhone/iPad 应用），进程名 streetvoice。系统提供歌名、歌手和递增的已播秒数，专辑可能为空、总时长可能为 0。沿用原信任播放器的位置档位，不依赖额外权限或专用歌词源。"
+    },
+    {
       "id": "spotify",
       "swiftCase": "spotify",
       "goConst": "playerSpotify",
@@ -881,8 +909,8 @@
   ],
   "displayOrder": {
     "$comment": "图标网格(引导页 + 设置页)的摆放顺序。Apple Music 恒第一、auto 恒垫底;中间按语境排。",
-    "simplifiedChinese": ["apple_music", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "kkbox", "spotify", "amazon_music", "kaset", "pear_desktop", "ytm_rs", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"],
-    "default": ["apple_music", "spotify", "amazon_music", "kaset", "pear_desktop", "ytm_rs", "kkbox", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"]
+    "simplifiedChinese": ["apple_music", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "kkbox", "streetvoice_cn", "spotify", "amazon_music", "kaset", "pear_desktop", "ytm_rs", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"],
+    "default": ["apple_music", "spotify", "amazon_music", "kaset", "pear_desktop", "ytm_rs", "kkbox", "streetvoice_cn", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "apple_podcasts", "serato_dj", "iina", "any_listen", "vlc", "auto"]
   },
   "mediaProxyOwners": {
     "$comment": "媒体进程 bundle id → 宿主 App bundle id。MediaRemote 报「现在谁在放」时,Safari 报的是替它解码播放的 WebKit GPU 进程,信任列表、Last.fm 排除名单、网页播放器配对里存的却是宿主,查这些表之前先按这张表换回宿主。Chromium 系(Arc/Chrome/Edge)报浏览器自己的 bundle id,不用登记。只登记实测见过的;为什么用别名而不是把媒体进程写进信任列表,见 LyrimuseCore/Playback/TrustedPlayers.swift。",

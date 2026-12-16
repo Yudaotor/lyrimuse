@@ -823,15 +823,17 @@ func runPlayerIdentityTests() {
         expectEqual(T.notASong(bundleID: arc, artist: "  ", album: "某专辑", trusted: trusted), true,
                     "非歌守卫: 纯空白按空处理")
 
-        let streetVoice = "streetvoice.streetvoice.streetvoicecn"
-        let streetVoiceTrusted = [streetVoice: "街声"]
-        for album: String? in [nil, "", "  "] {
-            expectEqual(T.notASong(bundleID: streetVoice, artist: "守夜人", album: album, trusted: streetVoiceTrusted),
-                        false, "已信任的街声即使未报专辑也能识别歌曲")
-        }
-        expectEqual(T.notASong(bundleID: streetVoice, artist: "  ", album: nil, trusted: streetVoiceTrusted),
-                    true, "街声仍须提供歌手")
-        expectEqual(T.isAccepted(streetVoice, trusted: [:]), false, "街声仍须手动信任")
+        let streetVoice = PlaybackPlayer.streetVoiceCN.bundleIdentifier
+        expectEqual(T.isAccepted(streetVoice, trusted: [:]), true, "街声内置后无需手动信任")
+        expectEqual(T.notASong(bundleID: streetVoice, artist: "守夜人", album: nil, trusted: [:]),
+                    false, "街声未报专辑时照常识别")
+        let legacy = [streetVoice: "街声", arc: "Arc"]
+        let manual = T.promotingBuiltins(trusted: legacy, players: [.spotify])
+        expectEqual(manual.trusted, [arc: "Arc"], "街声升级时保留其他信任项")
+        expectEqual(manual.players, [.spotify, .streetVoiceCN], "手动选择时补勾街声")
+        let automatic = T.promotingBuiltins(trusted: legacy, players: [.auto])
+        expectEqual(automatic.players, [.auto], "街声升级时保留自动识别")
+        expectEqual(automatic.trusted, [arc: "Arc"], "自动识别时移除重复的街声信任项")
 
         // 三个真音乐 App 的真实样本都该放行
         for sample in [("周杰伦", "七里香"), ("方大同", "Soulboy"), ("卢广仲", "100种生活")] {
@@ -878,6 +880,7 @@ func runPlayerIdentityTests() {
             .kugou: ("kugou_music", "com.kugou.mac.Music"),
             .kuwo: ("kuwo_music", "com.wenyu.kwplayermac"),
             .soda: ("soda_music", "com.soda.music"),
+            .streetVoiceCN: ("streetvoice_cn", "streetvoice.streetvoice.streetvoicecn"),
             .kkbox: ("kkbox", "com.kkbox.electron-app"),
             .spotify: ("spotify", "com.spotify.client"),
             .amazonMusic: ("amazon_music", "com.amazon.music"),
@@ -1799,6 +1802,7 @@ func runPlayerIdentityTests() {
                          .learnsAnchorLag, .arrivesWhole]),
             .pinePlayer: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .foobar2000: (nil, [.extendedControls, .repeatOne, .resume, .learnsAnchorLag, .arrivesWhole]),
+            .streetVoiceCN: (nil, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag]),
             .weread: (nil, []),
             .swinsian: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .plexamp: (nil, [.extendedControls, .repeatOne, .gaplessLead, .learnsAnchorLag, .arrivesWhole]),

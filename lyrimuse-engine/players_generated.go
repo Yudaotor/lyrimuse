@@ -15,6 +15,7 @@ const (
 	playerKuwo          = "kuwo_music"
 	playerSoda          = "soda_music"
 	playerKKBOX         = "kkbox"
+	playerStreetVoiceCN = "streetvoice_cn"
 	playerSpotify       = "spotify"
 	playerAmazonMusic   = "amazon_music"
 	playerKaset         = "kaset"
@@ -48,6 +49,7 @@ const (
 	kuwoMusicBundleID     = "com.wenyu.kwplayermac"
 	sodaMusicBundleID     = "com.soda.music"
 	kkboxBundleID         = "com.kkbox.electron-app"
+	streetVoiceCNBundleID = "streetvoice.streetvoice.streetvoicecn"
 	spotifyBundleID       = "com.spotify.client"
 	amazonMusicBundleID   = "com.amazon.music"
 	kasetBundleID         = "com.sertacozercan.Kaset"
@@ -80,6 +82,7 @@ var allPlayerIDs = []string{
 	playerKuwo,
 	playerSoda,
 	playerKKBOX,
+	playerStreetVoiceCN,
 	playerSpotify,
 	playerAmazonMusic,
 	playerKaset,
@@ -114,6 +117,7 @@ var playerBundleIDs = map[string]string{
 	playerKuwo:          kuwoMusicBundleID,
 	playerSoda:          sodaMusicBundleID,
 	playerKKBOX:         kkboxBundleID,
+	playerStreetVoiceCN: streetVoiceCNBundleID,
 	playerSpotify:       spotifyBundleID,
 	playerAmazonMusic:   amazonMusicBundleID,
 	playerKaset:         kasetBundleID,
@@ -147,6 +151,7 @@ var builtinPlayerBundleIDs = map[string]bool{
 	kuwoMusicBundleID:     true,
 	sodaMusicBundleID:     true,
 	kkboxBundleID:         true,
+	streetVoiceCNBundleID: true,
 	spotifyBundleID:       true,
 	amazonMusicBundleID:   true,
 	kasetBundleID:         true,
@@ -180,6 +185,7 @@ var playerProcessNames = map[string]string{
 	playerKuwo:          "KuwoMusic",
 	playerSoda:          "汽水音乐",
 	playerKKBOX:         "KKBOX",
+	playerStreetVoiceCN: "streetvoice",
 	playerSpotify:       "Spotify",
 	playerAmazonMusic:   "Amazon Music",
 	playerKaset:         "Kaset",
@@ -212,7 +218,7 @@ var playerOtherProcessNames = map[string][]string{
 }
 
 // knownPlayerProcessNames 是上面两张表的全部取值 —— 选了「自动识别」时盯全部。
-var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs"}
+var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "streetvoice", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite", "Serato DJ Pro", "IINA", "any-listen", "VLC", "Podcasts", "ytm-rs"}
 
 // playerScrobbleLabels 是「bundle id → ListenBrainz 的 media_player 标签」。
 var playerScrobbleLabels = map[string]string{
@@ -223,6 +229,7 @@ var playerScrobbleLabels = map[string]string{
 	kuwoMusicBundleID:     "Kuwo Music (macOS)",
 	sodaMusicBundleID:     "Soda Music (macOS)",
 	kkboxBundleID:         "KKBOX (macOS)",
+	streetVoiceCNBundleID: "StreetVoice (macOS)",
 	spotifyBundleID:       "Spotify (macOS)",
 	amazonMusicBundleID:   "Amazon Music (macOS)",
 	kasetBundleID:         "Kaset (macOS)",

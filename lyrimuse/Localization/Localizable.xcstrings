@@ -170062,6 +170062,101 @@
         }
       }
     },
+    "街声大陆版，独立音乐平台" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice für Festlandchina, eine Plattform für unabhängige Musik"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice for mainland China, an independent music platform"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice para China continental, una plataforma de música independiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice pour la Chine continentale, une plateforme de musique indépendante"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चीन की मुख्यभूमि के लिए StreetVoice, एक स्वतंत्र संगीत मंच"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice per la Cina continentale, una piattaforma di musica indipendente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インディーズ音楽プラットフォーム StreetVoice の中国本土版"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "인디 음악 플랫폼 StreetVoice의 중국 본토 버전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice para a China continental, uma plataforma de música independente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice для материкового Китая, платформа независимой музыки"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice เวอร์ชันจีนแผ่นดินใหญ่ แพลตฟอร์มเพลงอินดี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağımsız müzik platformu StreetVoice’un Çin ana karası sürümü"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice для материкового Китаю, платформа незалежної музики"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "StreetVoice phiên bản Trung Quốc đại lục, nền tảng nhạc độc lập"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "街聲中國大陸版，獨立音樂平台"
+          }
+        }
+      }
+    },
     "台湾、香港常用的流媒体音乐 App" : {
       "extractionState" : "manual",
       "localizations" : {
