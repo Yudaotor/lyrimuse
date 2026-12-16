@@ -2170,7 +2170,7 @@ private struct LyricsSettingsTab: View {
         }
     }
 
-    /// 「读音」卡:示例 → 标注读音的语言(常用五种)→ 日语读音 → 注音位置 → 其他文字(展开后是其余语言)。示例按此刻的设置现算(繁简也算进去),
+    /// 「读音」卡:示例 → 标注读音的语言(组名「汉字与韩文」下的常用五种)→ 日语读音 → 注音位置 → 其他文字(展开后是其余语言)。示例按此刻的设置现算(繁简也算进去),
     /// 改一项立刻看到结果。
     private var readingCard: some View {
         SettingsCard(cornerRadius: 18) {
@@ -2195,9 +2195,13 @@ private struct LyricsSettingsTab: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
+            // 组名跟「其他文字」展开后的组名同一样式,让两块读成按文字分的并列几组。见 14 章决策 333。
             SettingsRawRow {
-                SettingsEqualColumns(columns: 2, spacing: 6) {
-                    ForEach(Self.commonReadings) { romanizationTile($0) }
+                VStack(alignment: .leading, spacing: 6) {
+                    readingGroupTitle(L10n.t("汉字与韩文"))
+                    SettingsEqualColumns(columns: 2, spacing: 6) {
+                        ForEach(Self.commonReadings) { romanizationTile($0) }
+                    }
                 }
                 .padding(.bottom, 4)
             }
@@ -2377,9 +2381,7 @@ private struct LyricsSettingsTab: View {
         return SettingsRawRow {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    Text(group.title)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                    readingGroupTitle(group.title)
                     if let note = group.note {
                         Text(note)
                             .font(.system(size: 11))
@@ -2400,6 +2402,12 @@ private struct LyricsSettingsTab: View {
             }
             .padding(.bottom, 6)
         }
+    }
+
+    private func readingGroupTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
     }
 
     private func romanizationTile(_ language: ReadingLanguage) -> some View {

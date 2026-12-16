@@ -239,12 +239,12 @@ func runSettingsAuditContracts() {
     expectEqual(sourceHas(settingsPage, "SettingsRawRow {\nsourceGrid(LyricsSource.settingsDisplayOrder, plugins: lyricPluginStore.installed)")
                 && sourceHas(settingsPage, "SettingsRawRow {\nVStack(alignment: .leading, spacing: 6) {\nText(L10n.t(\"未启用的来源\"))")
                 && sourceHas(settingsPage, "SettingsRawRow {\nLyricsTextSample(")
-                && sourceHas(settingsPage, "SettingsRawRow {\nSettingsEqualColumns(columns: 2, spacing: 6) {")
+                && sourceHas(settingsPage, "SettingsRawRow {\nVStack(alignment: .leading, spacing: 6) {\nreadingGroupTitle(L10n.t(\"汉字与韩文\"))\nSettingsEqualColumns(columns: 2, spacing: 6) {")
                 && sourceHas(sourceBody("private func readingGroupBlock(_ group: ReadingGroup) -> some View {", in: settingsPage), "return SettingsRawRow {")
                 && sourceHas(sourceBody("private func priorityRow(index: Int, source: LyricsPriorityEntry, visible: [LyricsPriorityEntry]) -> some View {", in: settingsPage),
                              "return SettingsRawRow {")
                 && sourceHas(app("Settings/LanguagePackRow.swift"), "SettingsRawRow { packGrid }"), true,
-                "SettingsRawRow: 来源格子、读音示例与格子、语言包格子、顺序列表按整张卡宽排,不带 insetToText(14 章决策 203)")
+                "SettingsRawRow: 来源格子、读音示例与格子(连同组名,14 章决策 333)、语言包格子、顺序列表按整张卡宽排,不带 insetToText(14 章决策 203)")
     expectEqual(sourceHas(sourceBody("struct SettingsNote<Content: View>: View {", in: designSource),
                           ".fixedSize(horizontal: false, vertical: true)"), true,
                 "SettingsNote: 整块按理想高度排,文字 + 按钮的说明里文字不被外层压成一行截尾(14 章决策 204)")
