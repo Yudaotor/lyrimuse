@@ -3618,6 +3618,17 @@ public enum MediaControlClient {
             lastPlayingPosition: lastPlaying.position)
     }
 
+    /// 交给 `pausedPositionSeconds` 的暂停时刻。iPad 版、概念版酷狗的暂停帧(速率 0)时间戳就是声音停的那一刻,取它;
+    /// 事件流看到暂停的到达时刻可能晚得多(焦点被别家占着时暂停,交回后才补来这一帧),按到达时刻会把上一拍的位置外推过头。
+    /// 别家、速率不是 0 的原样交回 `observedAt`。纯函数,selftest 覆盖。见 02 章决策 292、361。
+    public nonisolated static func pauseInstant(
+        bundleID: String?, observedAt: Date?, playbackRate: Double?, anchorTimestamp: Date?
+    ) -> Date? {
+        guard bundleID == KugouIPadNowPlaying.bundleID || bundleID == KugouLiteNowPlaying.bundleID,
+              playbackRate == 0, let anchorTimestamp else { return observedAt }
+        return anchorTimestamp
+    }
+
     /// 从 media-control 的原始字段推出"当前播放位置"(秒)。纯函数,selftest 直接覆盖。
     ///
     /// rate 正常(>0)时用 media-control 自己的 elapsedTimeNow(它按全精度锚点时刻外推)。rate 缺失或为 0 时那个外推的增量就是 0、
@@ -4594,7 +4605,8 @@ public enum MediaControlClient {
             lastPlayingPosition: Self.rememberedPlayingPosition(forTrack: trackKey),
             sighting: sighting, republishedAnchorInstant: republishedAnchorInstant,
             lastPlayingSampledAt: Self.rememberedPlayingSampledAt(forTrack: trackKey),
-            pauseObservedAt: Self.lastPauseObservedAt(),
+            pauseObservedAt: Self.pauseInstant(bundleID: raw.bundleIdentifier, observedAt: Self.lastPauseObservedAt(),
+                                               playbackRate: raw.playbackRate, anchorTimestamp: timestampDate),
             playbackStartedAt: Self.startsPausedAnchorOnPlay(bundleID: raw.bundleIdentifier)
                 ? Self.playbackStart(forAnchorKey: anchorKey) : nil)
         // Safari 卡住时什么都不报:照页面的钟扣掉少走的,卡着就停住(见 SafariStallWatch)。Chromium 那条(webStall)不经这里。

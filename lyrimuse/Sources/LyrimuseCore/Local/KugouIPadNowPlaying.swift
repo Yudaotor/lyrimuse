@@ -19,8 +19,9 @@ import LyrimuseCoreLyrics
 /// 0.455 秒(真实从开播整帧之后约 0.12 秒起放):开播整帧之后 `resumeJumpWindowSecs` 之内同一首跳到 1 秒以后的那一帧,时刻往前挪
 /// `lateResumeJumpSecs`(`resumedJump`)。
 ///
-/// 放着歌拖进度时,跳转那一帧比真实从那个位置放起早 0.12~0.17 秒:进度跟上一帧对不上的那一帧(不是开播、换歌、续播那几种),
-/// 时刻往后挪 `seekFrameLeadSecs`(`seekedWhilePlaying`)。
+/// 放着歌跳转时,跳转那一帧比真实从那个位置放起早:系统跳转指令(Lyrimuse 发的 `seek`)那一帧早 0.12~0.17 秒,在它界面上点进度条
+/// 那一帧早 0.04~0.06 秒。进度跟上一帧对不上的那一帧(不是开播、换歌、续播那几种)当跳转,对得上 Lyrimuse 刚发出的跳转指令
+/// (`noteCommandSent`)的时刻往后挪 `seekFrameLeadSecs`,别的挪 `tappedSeekFrameLeadSecs`(`seekedWhilePlaying`)。
 ///
 /// 单曲循环回到开头时报的那一帧(进度 0,歌名、时长不变)比真实从头放起早约 0.115 秒,iPad 版和 Mac 版一样:同一首、在放、
 /// 进度报的正好是 0(带着一点进度的那种回绕帧本来就只早约 0.03 秒,不挪),上一帧也在放、按它推到这一刻离它的时长不超过 `loopRestartWindowSecs`,两帧时长都有且相差不超过
@@ -53,8 +54,15 @@ public enum KugouIPadNowPlaying {
     public static let lateResumeJumpSecs: TimeInterval = 0.455
     /// 跳过去那一帧在开播整帧之后多久之内到(实测 0.57 秒)。
     static let resumeJumpWindowSecs: TimeInterval = 1.0
-    /// 放着歌拖进度时跳转那一帧早多少:0.123~0.167 秒(5 次,中位 0.143)。
+    /// 放着歌按系统跳转指令跳转时那一帧早多少:0.123~0.167 秒(5 次,中位 0.143)。
     public static let seekFrameLeadSecs: TimeInterval = 0.14
+    /// 放着歌在它界面上点进度条跳转时那一帧早多少:按暂停帧推出的真起点早 0.041~0.063 秒(3 次,中位 0.053)。
+    public static let tappedSeekFrameLeadSecs: TimeInterval = 0.05
+    /// 跳转帧算 Lyrimuse 发出的那条指令跳的:进度离指令目标不超过这么多。
+    static let commandSeekTargetSlackSecs: Double = 0.5
+    /// 跳转帧算 Lyrimuse 发出的那条指令跳的:时刻在指令发出之后这么久以内(早于发出不超过 `commandSeekEarlySecs`)。
+    static let commandSeekWindowSecs: TimeInterval = 2
+    static let commandSeekEarlySecs: TimeInterval = 0.1
     /// 进度跟按上一帧推出来的差多少以上才算跳转。
     static let seekJumpSecs: Double = 1.0
     /// 单曲循环回到开头那一帧早多少:iPad 版 0.107~0.120 秒(7 次,中位 0.115),Mac 版 0.10~0.14 秒(6 次)。
@@ -106,6 +114,23 @@ public enum KugouIPadNowPlaying {
         }
     }
 
+    /// Lyrimuse 发出的一条跳转指令:目标进度、发出时刻。
+    public struct CommandSeek: Equatable, Sendable {
+        var target: Double
+        var at: Date
+
+        public init(target: Double, at: Date) {
+            self.target = target
+            self.at = at
+        }
+    }
+
+    /// 认成跳转的一帧:时刻、往后挪了多少。
+    public struct SeekFrame: Equatable, Sendable {
+        var at: Date
+        var lead: TimeInterval
+    }
+
     /// 见到的最新一帧(原样报的):哪一首、进度、时刻、速率、时长,以及最近几份认成跳转、认成单曲循环回到开头的帧的时刻
     /// (轮询晚一步再读到它、事件流紧跟着来的那行 `{playing:false}` 照样挪)。
     public struct Last: Equatable, Sendable {
@@ -114,11 +139,11 @@ public enum KugouIPadNowPlaying {
         var at: Date
         var rate: Double
         var duration: Double?
-        var seeks: [Date]
+        var seeks: [SeekFrame]
         var loops: [Date]
 
         public init(title: String, elapsed: Double, at: Date, rate: Double, duration: Double? = nil,
-                    seeks: [Date] = [], loops: [Date] = []) {
+                    seeks: [SeekFrame] = [], loops: [Date] = []) {
             self.title = title
             self.elapsed = elapsed
             self.at = at
@@ -139,6 +164,8 @@ public enum KugouIPadNowPlaying {
     nonisolated(unsafe) private static var macLast: Last?
     /// 最近几份挪过时刻的恢复晚锚点:挪过之后的时刻和它的进度。
     nonisolated(unsafe) private static var lateResumes: [(at: Date, elapsed: Double)] = []
+    /// 最近几条 Lyrimuse 发出的跳转指令。
+    nonisolated(unsafe) private static var commandSeeks: [CommandSeek] = []
     /// 挪过的晚锚点在它的时刻之后多久之内还交给位置那一侧去对齐(读到它要等事件流去抖再轮询一次)。
     public static let lateResumeAdoptWindowSecs: TimeInterval = 3
 
@@ -154,7 +181,15 @@ public enum KugouIPadNowPlaying {
             lateResumes = Array((lateResumes + [(at, elapsed)]).suffix(rememberedSeeks))
         }
         let resumed = resumedJump(late, start: &start)
-        return seekedWhilePlaying(frame, normalized: resumed, last: &last)
+        return seekedWhilePlaying(frame, normalized: resumed, last: &last, commandSeeks: commandSeeks)
+    }
+
+    /// Lyrimuse 往系统当前会话发了一条 media-control 指令:跳转的记下目标和时刻,认跳转帧是谁跳的(`seekedWhilePlaying`)。
+    public static func noteCommandSent(_ command: String, arguments: [String], at: Date = Date()) {
+        guard command == "seek", let target = arguments.first.flatMap(Double.init) else { return }
+        lock.lock()
+        commandSeeks = Array((commandSeeks + [CommandSeek(target: target, at: at)]).suffix(rememberedSeeks))
+        lock.unlock()
     }
 
     /// 这个锚点时刻是不是挪过的恢复晚锚点。时间戳经微秒字符串转过一道,按 2 微秒以内算同一个。
@@ -175,10 +210,22 @@ public enum KugouIPadNowPlaying {
         }?.at
     }
 
-    /// 放着歌拖进度的那一帧、单曲循环回到开头那一帧时刻往后挪。`frame` 是原样报的(记住的那份按它算),`normalized` 是前面几步
-    /// 整理过的:前面已经挪过时刻的(续播跳转、恢复晚锚点)不再挪。纯函数(状态由调用方给),selftest 覆盖。
-    public static func seekedWhilePlaying(_ frame: Frame, normalized: Frame, last: inout Last?) -> Frame {
-        shiftedAnchor(frame, normalized: normalized, last: &last, detectsSeeks: true)
+    /// 放着歌跳转的那一帧、单曲循环回到开头那一帧时刻往后挪。`frame` 是原样报的(记住的那份按它算),`normalized` 是前面几步
+    /// 整理过的:前面已经挪过时刻的(续播跳转、恢复晚锚点)不再挪。`commandSeeks` 是 Lyrimuse 最近发出的跳转指令,对得上的按指令挪。
+    /// 纯函数(状态由调用方给),selftest 覆盖。
+    public static func seekedWhilePlaying(_ frame: Frame, normalized: Frame, last: inout Last?,
+                                          commandSeeks: [CommandSeek] = []) -> Frame {
+        shiftedAnchor(frame, normalized: normalized, last: &last, detectsSeeks: true, commandSeeks: commandSeeks)
+    }
+
+    /// 这一份跳转帧往后挪多少:对得上 Lyrimuse 发出的跳转指令(进度离目标、时刻离发出都够近)按指令的挪,对不上的按界面上点的挪。
+    public static func seekLead(elapsed: Double, at: Date, commandSeeks: [CommandSeek]) -> TimeInterval {
+        let byCommand = commandSeeks.contains {
+            let sinceSent = at.timeIntervalSince($0.at)
+            return abs($0.target - elapsed) <= commandSeekTargetSlackSecs
+                && sinceSent >= -commandSeekEarlySecs && sinceSent <= commandSeekWindowSecs
+        }
+        return byCommand ? seekFrameLeadSecs : tappedSeekFrameLeadSecs
     }
 
     /// Mac 版:只认单曲循环回到开头那一帧。纯函数(状态由调用方给),selftest 覆盖。
@@ -186,11 +233,14 @@ public enum KugouIPadNowPlaying {
         shiftedAnchor(frame, normalized: frame, last: &last, detectsSeeks: false)
     }
 
-    private static func shiftedAnchor(_ frame: Frame, normalized: Frame, last: inout Last?, detectsSeeks: Bool) -> Frame {
+    private static func shiftedAnchor(_ frame: Frame, normalized: Frame, last: inout Last?, detectsSeeks: Bool,
+                                      commandSeeks: [CommandSeek] = []) -> Frame {
         guard let title = frame.title, !title.isEmpty, let elapsed = frame.elapsed, let at = frame.timestamp else { return normalized }
         let rate = normalized.rate ?? 0
         if let known = last {
-            if known.seeks.contains(where: { MediaControlMicros.sameInstant($0, at) }) { return shifted(normalized, to: at.addingTimeInterval(seekFrameLeadSecs)) }
+            if let seen = known.seeks.first(where: { MediaControlMicros.sameInstant($0.at, at) }) {
+                return shifted(normalized, to: at.addingTimeInterval(seen.lead))
+            }
             if known.loops.contains(where: { MediaControlMicros.sameInstant($0, at) }) { return shifted(normalized, to: at.addingTimeInterval(loopRestartLeadSecs)) }
             if at <= known.at { return normalized }
         }
@@ -203,10 +253,11 @@ public enum KugouIPadNowPlaying {
         }
         var seeks = last?.seeks ?? []
         var loops = last?.loops ?? []
-        if seek { seeks = Array((seeks + [at]).suffix(rememberedSeeks)) }
+        let lead = seek ? seekLead(elapsed: elapsed, at: at, commandSeeks: commandSeeks) : 0
+        if seek { seeks = Array((seeks + [SeekFrame(at: at, lead: lead)]).suffix(rememberedSeeks)) }
         if loop { loops = Array((loops + [at]).suffix(rememberedSeeks)) }
         last = Last(title: title, elapsed: elapsed, at: at, rate: rate, duration: frame.duration, seeks: seeks, loops: loops)
-        if seek { return shifted(normalized, to: at.addingTimeInterval(seekFrameLeadSecs)) }
+        if seek { return shifted(normalized, to: at.addingTimeInterval(lead)) }
         if loop { return shifted(normalized, to: at.addingTimeInterval(loopRestartLeadSecs)) }
         return normalized
     }
@@ -332,6 +383,7 @@ public enum KugouIPadNowPlaying {
         last = nil
         macLast = nil
         lateResumes = []
+        commandSeeks = []
         lock.unlock()
     }
 }
