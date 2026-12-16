@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -191,12 +192,13 @@ func translationGroupTexts(lines []lrcLine, cands []translationCandidate) map[ly
 	return out
 }
 
-// detectTranslationLanguages 给这首歌要按语种判的组(sameScriptGroupsByLanguage)里还没识别过的补上识别(所有组的行
-// 一起一次 helper 调用),结果进缓存;认不出来的也记一笔(dominant 为空),这次引擎运行里不再问。文字跟目标不同的组
-// 不识别,它们照旧送翻,源语言交给 helper 自己认。
+// detectTranslationLanguages 给这首歌要按语种判的组(sameScriptGroupsByLanguage)和要认源语言的组
+// (arabicSourceGroup)里还没识别过的补上识别(所有组的行一起一次 helper 调用),结果进缓存;认不出来的也记一笔
+// (dominant 为空),这次引擎运行里不再问。文字跟目标不同的别的组不识别,它们照旧送翻,源语言交给 helper 自己认。
 func detectTranslationLanguages(ctx context.Context, lyrics, target, artist, title string) {
 	lines, cands := translationCandidatesFor(lyrics, artist, title)
 	byLanguage := sameScriptGroupsByLanguage(cands, target)
+	targets := targetScripts(target)
 	type group struct {
 		key        songLangKey
 		text       string
@@ -206,7 +208,7 @@ func detectTranslationLanguages(ctx context.Context, lyrics, target, artist, tit
 	var groups []group
 	var texts []string
 	for sc, text := range translationGroupTexts(lines, cands) {
-		if !byLanguage[sc] || !songLanguageWorthDetecting(sc, text) {
+		if !byLanguage[sc] && !arabicSourceGroup(sc, targets) || !songLanguageWorthDetecting(sc, text) {
 			continue
 		}
 		if _, known := cachedSongLanguage(sc, text); known {
@@ -383,9 +385,26 @@ var englishCommonWords = func() map[string]bool {
 	return m
 }()
 
+// arabicSourceGroup:阿拉伯字母的组跟目标语言文字不同、整组照送时,也要识别一遍源语言。交给 helper 自己认时,波斯语
+// 报成乌尔都语或阿拉伯语:Bergamot 去找乌尔都语模型(装了波斯语模型也翻不成),端上翻译可能按阿拉伯语翻。识别结果只在
+// 认成波斯语时当源语言(persianSource),别的照旧交给 helper 自己认。见 10 章决策 105。
+func arabicSourceGroup(sc lyricScript, targets []lyricScript) bool {
+	return sc == scriptArabic && !slices.Contains(targets, sc)
+}
+
+// persianSource:这一组(arabicSourceGroup)识别成了波斯语、把握够,返回 "fa";别的返回空串。
+func persianSource(sc lyricScript, text string) string {
+	g, known := cachedSongLanguage(sc, text)
+	if !known || g.dominant != "fa" || g.probs["fa"] < songLanguageMinConfidence {
+		return ""
+	}
+	return "fa"
+}
+
 // persianFromArabicGuess:NLLanguageRecognizer 认不出波斯语,波斯语歌词报成阿拉伯语或乌尔都语。第一名是这两种之一、
-// 波斯语专用的字母(پ چ ژ گ 和波斯写法的 ی ک)比阿拉伯语专用的(ي ك ة ى)多、又一个乌尔都语专用的字母
-// (ٹ ڈ ڑ ں ھ ہ ۂ ے ۓ)都没有时,把阿拉伯语、乌尔都语的概率并给波斯语。
+// 波斯语专用的字母(پ چ ژ گ 和波斯写法的 ی ک)比阿拉伯语专用的(ي ك ة ى)多、又没有乌尔都语专用的字母
+// (ٹ ڈ ڑ ں ھ ہ ۂ ے ۓ)和普什图语、库尔德语、维吾尔语、信德语专用的字母(otherArabicScriptLetter)时,把阿拉伯语、
+// 乌尔都语的概率并给波斯语。
 func persianFromArabicGuess(text string, g songLangGuess) songLangGuess {
 	if g.dominant != "ar" && g.dominant != "ur" {
 		return g
@@ -399,6 +418,10 @@ func persianFromArabicGuess(text string, g songLangGuess) songLangGuess {
 			arabic++
 		case 'ٹ', 'ڈ', 'ڑ', 'ں', 'ھ', 'ہ', 'ۂ', 'ے', 'ۓ':
 			urdu++
+		default:
+			if otherArabicScriptLetter(r) {
+				urdu++
+			}
 		}
 	}
 	if persian <= arabic || urdu > 0 {
@@ -414,6 +437,12 @@ func persianFromArabicGuess(text string, g songLangGuess) songLangGuess {
 		}
 	}
 	return songLangGuess{dominant: "fa", probs: probs}
+}
+
+// otherArabicScriptLetter:普什图语(ټ ډ ړ ږ ښ ګ ڼ ۍ ې)、库尔德语索拉尼方言(ڕ ڵ ۆ ێ ە)、维吾尔语(ۇ ۈ ۋ ڭ)、
+// 信德语(ڀ ٻ ڄ ڃ ڇ ڊ ڌ ڍ ڏ ڙ ڦ ڪ ڳ ڱ)专用、波斯语不用的字母。这几种语言也用 پ چ ژ گ ی ک,识别器同样认不出来。
+func otherArabicScriptLetter(r rune) bool {
+	return strings.ContainsRune("ټډړږښګڼۍېڕڵۆێەۇۈۋڭڀٻڄڃڇڊڌڍڏڙڦڪڳڱ", r)
 }
 
 // songLanguageDetector 识别每段文字的语种,下标跟 texts 一致;测试换成假的。

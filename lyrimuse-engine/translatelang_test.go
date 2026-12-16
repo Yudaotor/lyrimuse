@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 )
@@ -488,5 +489,94 @@ func TestPersianFromArabicGuess(t *testing.T) {
 	}
 	if g := persianFromArabicGuess("میں تم سے پیار کرتا ہوں، دل کی دھڑکن", ur); g.dominant != "ur" {
 		t.Fatalf("乌尔都语歌不该改判: %+v", g)
+	}
+}
+
+// 阿拉伯字母的组跟目标文字不同时照样整组送,识别器把波斯语报成乌尔都语,按字母改判成波斯语、源语言交 fa;阿拉伯语、
+// 乌尔都语、普什图语歌不交源语言,照旧由 helper 自己认。
+func TestTranslationPersianSourceWhenScriptDiffers(t *testing.T) {
+	urduSong := verse("میں تم سے پیار کرتا ہوں", "دل کی دھڑکن تیرے نام", "یہ رات بہت لمبی ہے")
+	pashtoSong := verse("زه تا سره مینه لرم", "ستا سترګې ډېرې ښکلې دي", "راشه چې ګډ شو")
+	cases := []struct {
+		name, lyrics, guess, source string
+	}{
+		{"fa", persianSong, "ur", "fa"},
+		{"fa-as-ar", persianSong, "ar", "fa"},
+		{"ar", arabicSong, "ar", ""},
+		{"ur", urduSong, "ur", ""},
+		{"ps", pashtoSong, "ur", ""},
+	}
+	for _, target := range []string{"en", "zh-CN"} {
+		for _, c := range cases {
+			useFakeSongLanguage(t, langRule{"", sure(c.guess)})
+			if got := detectedWork(c.lyrics, target); len(got) != lineCount(c.lyrics) {
+				t.Errorf("%s 配 %s 目标该整首送翻,选出 %q", c.name, target, got)
+			}
+			work := selectTranslationWork(c.lyrics, target, "", "")
+			if got := work.sources.of(work.uniqueTexts[0]); got != c.source {
+				t.Errorf("%s 配 %s 目标交给端上翻译的源语言 = %q,要 %q", c.name, target, got, c.source)
+			}
+			if work.undetected {
+				t.Errorf("%s 配 %s 目标:文字跟目标不同的组不该算没识别过", c.name, target)
+			}
+		}
+	}
+}
+
+// 认不出来(helper 不在、超时)、还没识别时,阿拉伯字母的组照旧整组送、不交源语言。
+func TestTranslationPersianSourceNeedsDetection(t *testing.T) {
+	calls, _ := useFakeSongLanguage(t)
+	if work := selectTranslationWork(persianSong, "en", "", ""); len(work.uniqueTexts) != lineCount(persianSong) ||
+		work.sources.of(work.uniqueTexts[0]) != "" || work.undetected {
+		t.Fatalf("还没识别时该整首送、不交源语言: %+v", work.sources)
+	}
+	if got := detectedWork(persianSong, "en"); len(got) != lineCount(persianSong) {
+		t.Fatalf("认不出来也该整首送翻,选出 %q", got)
+	}
+	if *calls != 1 {
+		t.Fatalf("该识别一次: 调了 %d 次", *calls)
+	}
+	if work := selectTranslationWork(persianSong, "en", "", ""); work.sources.of(work.uniqueTexts[0]) != "" {
+		t.Fatalf("认不出来时不该交源语言: %+v", work.sources)
+	}
+}
+
+// 波斯语歌配英语目标、只开本机两级:端上翻译收到 fa(不支持,交给下一级),Bergamot 收到 fa、用波斯语模型翻出来。
+// helper 自己认会认成乌尔都语、去找没装的乌尔都语模型。
+func TestPersianSongReachesBergamotAsPersian(t *testing.T) {
+	useFakeSongLanguage(t, langRule{"", sure("ur")})
+	var mu sync.Mutex
+	var onDeviceSources, bergamotSources []string
+	useFakeOnDevice(t, func(_ context.Context, source, _ string, _ []string) ([]string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		onDeviceSources = append(onDeviceSources, source)
+		return nil, withMissingSource(errOnDevicePackMissing, "ur")
+	})
+	useFakeBergamot(t, func(_ context.Context, source, _ string, lines []string) ([]string, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		bergamotSources = append(bergamotSources, source)
+		if source != "fa" {
+			return nil, withMissingSource(errBergamotModelMissing, "ur")
+		}
+		return translateAll("伯", lines), nil
+	})
+	setOnDeviceOnly(true)
+	res, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, "http://127.0.0.1:1", persianSong, "en", "", "")
+	if err != nil || len(parseLRCLines(res.lrc)) != lineCount(persianSong) {
+		t.Fatalf("err=%v lrc=%q engines=%q", err, res.lrc, res.engines)
+	}
+	if !slices.Equal(onDeviceSources, []string{"fa"}) || !slices.Equal(bergamotSources, []string{"fa"}) {
+		t.Fatalf("源语言: 端上 %q, Bergamot %q,都要 fa", onDeviceSources, bergamotSources)
+	}
+}
+
+func TestOtherArabicScriptLettersBlockPersian(t *testing.T) {
+	ur := songLangGuess{dominant: "ur", probs: map[string]float64{"ur": 0.99}}
+	for _, text := range []string{"ستا سترګې ډېرې ښکلې دي", "من تۆم خۆش دەوێت"} {
+		if g := persianFromArabicGuess(text, ur); g.dominant != "ur" {
+			t.Errorf("%q 有波斯语不用的字母,不该改判成波斯语: %+v", text, g)
+		}
 	}
 }

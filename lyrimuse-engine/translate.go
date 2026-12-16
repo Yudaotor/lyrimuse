@@ -588,6 +588,12 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 	for sc, text := range translationGroupTexts(lines, cands) {
 		if !byLanguage[sc] {
 			sendScript[sc] = !slices.Contains(targets, sc)
+			if lang := persianSource(sc, text); arabicSourceGroup(sc, targets) && lang != "" {
+				if work.sources.scripts == nil {
+					work.sources.scripts = map[lyricScript]string{}
+				}
+				work.sources.scripts[sc] = lang
+			}
 			continue
 		}
 		if !songLanguageWorthDetecting(sc, text) {
