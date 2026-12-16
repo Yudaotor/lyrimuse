@@ -652,6 +652,7 @@
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "Your API key doesn’t have Pro, so Last.fm has stopped accepting it. It resumes automatically once you subscribe to Pro";
 "你的常听" = "Your top plays";
 "使用 Firefox 的翻译模型，需按语言下载" = "Uses Firefox’s translation models, downloaded per language";
+"使用云端服务时必填" = "Required for cloud services";
 "使用时机" = "When Used";
 "使用求助" = "Get Help";
 "使用相机扫描二维码" = "Scan the QR code with a camera";
@@ -1156,7 +1157,9 @@
 "在防火墙设置中允许 Lyrimuse 的传入连接后，其他设备才能打开链接" = "Allow incoming connections for Lyrimuse in Firewall settings so other devices can open the link";
 "在随窗口大小自动调整的字号上放大或缩小，网页歌词同样生效" = "Scales up or down the font size that adjusts with the window, Web Lyrics included";
 "在飞书群中：设置 → 群机器人 → 添加机器人 → 自定义机器人，创建后拷贝 Webhook 地址。如需额外校验，可开启「签名校验」，并将密钥填入下方的「签名密钥」" = "In your Feishu group: Settings → Group Bots → Add Bot → Custom Bot, then copy the webhook URL after creating it. For an extra layer of verification, enable “Signature Verification” and enter the secret in the “Signature Secret” field below";
+"地址" = "URL";
 "地址不存在" = "URL not found";
+"地址或模型名有误" = "Check the URL or model name";
 "地址无效" = "Invalid URL";
 "地址须以 https:// 开头" = "The URL must start with https://";
 "均为独立匹配" = "All Matched Separately";
@@ -1167,6 +1170,7 @@
 "塞尔维亚语" = "Serbian";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Serbian Latin alphabet (UN-recommended), e.g. Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "When set, every request carries X-Lyrimuse-Signature: sha256=… (an HMAC-SHA256 of the body with this secret) so the receiver can verify where it came from";
+"填好地址和模型名后使用" = "Enter a URL and model name to use it";
 "增强 LRC" = "Enhanced LRC";
 "墨字白边" = "Ink Outline";
 "声波" = "Waveform";
@@ -1193,6 +1197,7 @@
 "夜幕卡片" = "Night Card";
 "大" = "Large";
 "大小写/空格" = "Case/spacing";
+"大模型" = "AI Model";
 "好" = "OK";
 "如需使用新版本，请删除此来源后重新添加" = "To use the new version, delete this source and add it again";
 "始终停留在所放置的屏幕" = "Stays on the display you placed it on";
@@ -2235,6 +2240,7 @@
 "有新版本 %@" = "Update available: %@";
 "有歌词源将这首歌曲标记为纯音乐，无可用的候选歌词" = "A lyrics source marks this song as instrumental; no usable lyrics candidate";
 "有软件更新可用" = "Software Update Available";
+"服务" = "Service";
 "服务器报错（5xx）：%@" = "Server error (5xx): %@";
 "服务器设置 → 整合（Integrations） → Webhook → 新建 Webhook，选择要发送到的频道后拷贝 Webhook URL" = "Server Settings → Integrations → Webhooks → New Webhook. Pick the channel to post to, then copy the Webhook URL";
 "服务器返回了错误（%@）" = "The server returned an error (%@)";
@@ -2246,6 +2252,7 @@
 "服务暂时不可用" = "The service is temporarily unavailable";
 "服务未返回任何结果" = "The service returned no results";
 "服务的响应格式不符合脚本预期" = "The service’s response isn’t in the format the script expects";
+"服务设置" = "Service Settings";
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Apps not listed here are suggested when detected. They aren’t specifically supported, so compatibility isn’t guaranteed and some features may be unavailable";
 "未加密连接" = "Unencrypted Connection";
 "未勾选要同步的来源" = "No sources selected to sync";
@@ -2341,6 +2348,7 @@
 "本机 IP 不在机器人的白名单中" = "This Mac’s IP isn’t on the bot’s allowlist";
 "本机上传的收听" = "Scrobbled from this Mac";
 "本机地址" = "Local Address";
+"本机地址无需填写" = "Not needed for a local address";
 "本机学到的署名" = "Credit learned on this Mac";
 "本机已记录 %@ 次收听" = "%@ plays saved on this Mac";
 "本机已记录 %@ 次收听#one" = "%@ play saved on this Mac";
@@ -2444,7 +2452,9 @@
 "概况和歌手、专辑、歌曲各自的第一名" = "Summary and your top artist, album and track";
 "榜单" = "Charts";
 "榜单链接" = "Chart link";
+"模型" = "Model";
 "模型下载失败，请检查网络后重试" = "Couldn’t download the model. Check your connection and try again";
+"模型未按要求的格式回复" = "The model didn’t reply in the expected format";
 "模型未通过校验，请重试或更新 Lyrimuse" = "The model didn’t pass verification. Try again or update Lyrimuse";
 "模糊" = "Blur";
 "次" = "plays";
@@ -3237,6 +3247,7 @@
 "译文由 %@ 提供" = "Translations by %@";
 "译文粗细" = "Translation Weight";
 "译文语言" = "Translation Language";
+"译文质量取决于所选模型" = "Translation quality depends on the model";
 "译文间距" = "Translation Spacing";
 "译文颜色" = "Translation Color";
 "译文（同一行）" = "Translation (Same Line)";
@@ -3661,6 +3672,7 @@
 "隐藏歌词" = "Hide Lyrics";
 "隐藏译文" = "Hide Translation";
 "隐藏读音" = "Hide Romanization";
+"需以 https:// 开头，或是本机地址" = "Must start with https:// or be a local address";
 "需先打开灵动岛歌词" = "Turn on Notch Lyrics first";
 "需先显示「更多」按钮或设置展开/收起快捷键" = "Requires the More button or an expand/collapse shortcut";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Deploy the web app first and get an access token. Setup steps are in the project README: https://github.com/Yudaotor/lyrimuse";

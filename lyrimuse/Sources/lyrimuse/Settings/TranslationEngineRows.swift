@@ -9,6 +9,7 @@ extension TranslationEngine {
         case .microsoft: return TranslationService.microsoft.displayName
         case .deepl: return TranslationService.deepl.displayName
         case .niutrans: return TranslationService.niutrans.displayName
+        case .llm: return TranslationService.llm.displayName
         case .google: return TranslationService.google.displayName
         case .bergamot: return "Bergamot"
         case .mymemory: return "MyMemory"
@@ -30,6 +31,7 @@ extension TranslationEngineList.Reach {
 
 /// 设置 › 歌词 › 语言 › 译文:翻译来源列表。每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;能填密钥的几家多一颗
 /// 钥匙按钮,密钥在这一行正下方展开填。必须填密钥的没填时点开关不打开,展开密钥那几行并把光标放进输入框;Google 的密钥可选,开关照常。
+/// 大模型同样:地址、模型名(发往云端时还有密钥)没填好时点开关展开填写区,光标放进头一个没填好的框;标「本机」还是「联网」看地址。
 /// Apple 翻译开着时它下面挂「翻译语言包」,Bergamot 开着时它下面挂「Bergamot 翻译模型」,都平时收着,点那一行的下载按钮
 /// 展开(同钥匙);一个都没下载、这一家翻不了时按钮标橙;设置搜索点名哪一段就展开哪一段(见 10 章决策 104)。
 ///
@@ -182,7 +184,7 @@ struct TranslationEngineRows: View {
                     .foregroundStyle(on ? Color.primary : Color.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
-                SettingsTagBadge(text: engine.isLocal ? L10n.t("本机") : L10n.t("联网"))
+                SettingsTagBadge(text: engine.isLocal(llmEndpoint: config.translateLLMEndpoint) ? L10n.t("本机") : L10n.t("联网"))
                 if on, let service = engine.keyService, let failure = model.rejection(service) {
                     let text = failure.text(for: service)
                     Text(verbatim: text)
@@ -200,8 +202,8 @@ struct TranslationEngineRows: View {
                         Image(systemName: "key")
                     }
                     .buttonStyle(.glassIcon(isOpen: keyPanel == service))
-                    .help("API Key")
-                    .accessibilityLabel("\(engine.displayName) API Key")
+                    .help(service == .llm ? L10n.t("服务设置") : "API Key")
+                    .accessibilityLabel(service == .llm ? "\(engine.displayName) \(L10n.t("服务设置"))" : "\(engine.displayName) API Key")
                 }
                 attachmentToggle(engine, on: on)
                 Toggle(engine.displayName, isOn: Binding(get: { on }, set: { setOn(engine, $0) }))
@@ -209,7 +211,7 @@ struct TranslationEngineRows: View {
                     .toggleStyle(.switch)
                     .controlSize(.small)
                     // 没填密钥时点下去开关不翻,但系统控件自己已经画成打开:换一个新的才回到关。
-                    .id(engine.needsKey ? model.keyRequests : 0)
+                    .id(engine.needsSetup ? model.keyRequests : 0)
                 // 箭头是键盘 / 旁白的通路,把手是图片不是按钮。
                 Button { move(engine, to: index - 1) } label: { Image(systemName: "chevron.up") }
                     .buttonStyle(.glassIcon())
@@ -226,7 +228,8 @@ struct TranslationEngineRows: View {
     }
 
     private func setOn(_ engine: TranslationEngine, _ on: Bool) {
-        if on, engine.needsKey, let service = engine.keyService, config.translationKey(service).isEmpty {
+        if on, let service = engine.keyService,
+           engine == .llm ? !config.translationLLMReady : engine.needsKey && config.translationKey(service).isEmpty {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { model.requestKey(service) }
             return
         }

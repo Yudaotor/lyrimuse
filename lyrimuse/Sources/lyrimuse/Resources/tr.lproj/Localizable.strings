@@ -604,6 +604,7 @@
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
 "你的常听" = "En çok dinledikleriniz";
 "使用 Firefox 的翻译模型，需按语言下载" = "Firefox’un çeviri modellerini kullanır, her dil ayrı indirilir";
+"使用云端服务时必填" = "Bulut hizmetleri için gerekli";
 "使用时机" = "Kullanım Zamanı";
 "使用求助" = "Yardım Al";
 "使用相机扫描二维码" = "QR kodunu kamerayla tarayın";
@@ -1085,7 +1086,9 @@
 "在防火墙设置中允许 Lyrimuse 的传入连接后，其他设备才能打开链接" = "Diğer aygıtların bağlantıyı açabilmesi için Güvenlik Duvarı ayarlarında Lyrimuse’a gelen bağlantılara izin verin";
 "在随窗口大小自动调整的字号上放大或缩小，网页歌词同样生效" = "Pencereye göre ayarlanan yazı boyutunu büyütür veya küçültür; tarayıcıdaki şarkı sözlerinde de geçerlidir";
 "在飞书群中：设置 → 群机器人 → 添加机器人 → 自定义机器人，创建后拷贝 Webhook 地址。如需额外校验，可开启「签名校验」，并将密钥填入下方的「签名密钥」" = "Feishu grubunuzda: Settings → Group Bots → Add Bot → Custom Bot; oluşturduktan sonra webhook URL’sini kopyalayın. Ek doğrulama için “Signature Verification” seçeneğini açıp anahtarı aşağıdaki “İmza Anahtarı” alanına girin";
+"地址" = "Adres";
 "地址不存在" = "URL bulunamadı";
+"地址或模型名有误" = "Adres veya model adı hatalı";
 "地址无效" = "Geçersiz URL";
 "地址须以 https:// 开头" = "URL, https:// ile başlamalı";
 "均为独立匹配" = "Tümü Ayrı Eşleşti";
@@ -1096,6 +1099,7 @@
 "塞尔维亚语" = "Sırpça";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Sırpça Latin alfabesi (BM önerisi), ör. Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "Ayarlandığında her istek X-Lyrimuse-Signature: sha256=… başlığını (istek gövdesinin bu anahtarla hesaplanan HMAC-SHA256 değeri) taşır; alıcı bununla kaynağı doğrulayabilir";
+"填好地址和模型名后使用" = "Kullanmak için adresi ve model adını girin";
 "增强 LRC" = "Gelişmiş LRC";
 "墨字白边" = "Mürekkep Kontur";
 "声波" = "Dalga Biçimi";
@@ -1121,6 +1125,7 @@
 "夜幕卡片" = "Gece Kartı";
 "大" = "Büyük";
 "大小写/空格" = "Büyük-küçük harf/boşluk";
+"大模型" = "Yapay Zekâ Modeli";
 "好" = "Tamam";
 "如需使用新版本，请删除此来源后重新添加" = "Yeni sürümü kullanmak için bu kaynağı silip yeniden ekleyin";
 "始终停留在所放置的屏幕" = "Her zaman yerleştirildiği ekranda kalır";
@@ -2125,6 +2130,7 @@
 "有新版本 %@" = "Yeni sürüm var: %@";
 "有歌词源将这首歌曲标记为纯音乐，无可用的候选歌词" = "Bir şarkı sözü kaynağı bu parçayı enstrümantal olarak işaretliyor; kullanılabilir aday yok";
 "有软件更新可用" = "Yazılım Güncellemesi Var";
+"服务" = "Hizmet";
 "服务器报错（5xx）：%@" = "Sunucu hatası (5xx): %@";
 "服务器设置 → 整合（Integrations） → Webhook → 新建 Webhook，选择要发送到的频道后拷贝 Webhook URL" = "Sunucu Ayarları → Entegrasyonlar → Webhook’lar → Yeni Webhook. Gönderilecek kanalı seçin, ardından Webhook URL’sini kopyalayın";
 "服务器返回了错误（%@）" = "Sunucu bir hata döndürdü (%@)";
@@ -2136,6 +2142,7 @@
 "服务暂时不可用" = "Hizmet geçici olarak kullanılamıyor";
 "服务未返回任何结果" = "Servis hiç sonuç döndürmedi";
 "服务的响应格式不符合脚本预期" = "Servisin yanıtı betiğin beklediği biçimde değil";
+"服务设置" = "Hizmet Ayarları";
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Burada listelenmeyen uygulamalar algılandığında eklenmeleri önerilir. Bu uygulamalar özel olarak desteklenmediğinden uyumluluk garanti edilmez ve bazı özellikler kullanılamayabilir";
 "未加密连接" = "Şifrelenmemiş Bağlantı";
 "未勾选要同步的来源" = "Eşitlenecek kaynak seçilmedi";
@@ -2231,6 +2238,7 @@
 "本机 IP 不在机器人的白名单中" = "Bu Mac’in IP adresi botun izin listesinde değil";
 "本机上传的收听" = "Bu Mac’ten gönderilen skroplamalar";
 "本机地址" = "Yerel Adres";
+"本机地址无需填写" = "Yerel adres için gerekmez";
 "本机学到的署名" = "Bu Mac’te öğrenilen künye";
 "本机已记录 %@ 次收听" = "Bu Mac’te %@ dinleme kayıtlı";
 "本机或局域网" = "Bu Mac veya yerel ağ";
@@ -2331,7 +2339,9 @@
 "概况和歌手、专辑、歌曲各自的第一名" = "Özet ile en çok dinlenen sanatçı, albüm ve parça";
 "榜单" = "Listeler";
 "榜单链接" = "Liste bağlantısı";
+"模型" = "Model";
 "模型下载失败，请检查网络后重试" = "Model indirilemedi. Bağlantınızı denetleyip yeniden deneyin";
+"模型未按要求的格式回复" = "Model beklenen biçimde yanıt vermedi";
 "模型未通过校验，请重试或更新 Lyrimuse" = "Model doğrulamayı geçemedi. Yeniden deneyin veya Lyrimuse’u güncelleyin";
 "模糊" = "Bulanıklık";
 "次" = "dinleme";
@@ -3113,6 +3123,7 @@
 "译文由 %@ 提供" = "Çeviriler: %@";
 "译文粗细" = "Çeviri Kalınlığı";
 "译文语言" = "Çeviri Dili";
+"译文质量取决于所选模型" = "Çeviri kalitesi seçilen modele bağlıdır";
 "译文间距" = "Çeviri Aralığı";
 "译文颜色" = "Çeviri Rengi";
 "译文（同一行）" = "Çeviri (Aynı Satır)";
@@ -3533,6 +3544,7 @@
 "隐藏歌词" = "Şarkı Sözlerini Gizle";
 "隐藏译文" = "Çeviriyi Gizle";
 "隐藏读音" = "Telaffuzu Gizle";
+"需以 https:// 开头，或是本机地址" = "https:// ile başlamalı ya da yerel bir adres olmalı";
 "需先打开灵动岛歌词" = "Önce çentik sözlerini açın";
 "需先显示「更多」按钮或设置展开/收起快捷键" = "“Daha Fazla” düğmesi veya genişletme/daraltma kestirmesi gerekir";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Önce web uygulamasını kurun ve bir erişim jetonu alın. Kurulum adımları projenin README dosyasında: https://github.com/Yudaotor/lyrimuse";

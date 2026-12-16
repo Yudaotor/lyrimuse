@@ -142,7 +142,7 @@ func applyConfigChange(prev, next *config) {
 	if prev != nil && prev.Token != next.Token {
 		clearLBStatus()
 	}
-	// 翻译服务的密钥换了:状态文件说的是那一家上一把被拒,删掉;记的是别家就留着。冷却认密钥,不用在这里清。
+	// 翻译服务的密钥(大模型还有地址、模型名)换了:状态文件说的是那一家上一把被拒,删掉;记的是别家就留着。冷却认密钥,不用在这里清。
 	if prev != nil {
 		var changed []string
 		if prev.TranslateMicrosoftKey != next.TranslateMicrosoftKey || prev.TranslateMicrosoftRegion != next.TranslateMicrosoftRegion {
@@ -156,6 +156,10 @@ func applyConfigChange(prev, next *config) {
 		}
 		if prev.TranslateGoogleKey != next.TranslateGoogleKey {
 			changed = append(changed, userKeyServiceGoogle)
+		}
+		if prev.TranslateLLMKey != next.TranslateLLMKey || prev.TranslateLLMEndpoint != next.TranslateLLMEndpoint ||
+			prev.TranslateLLMModel != next.TranslateLLMModel {
+			changed = append(changed, userKeyServiceLLM)
 		}
 		clearUserKeyStatusFor(changed...)
 	}

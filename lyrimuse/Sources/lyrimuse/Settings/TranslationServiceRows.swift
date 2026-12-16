@@ -9,6 +9,7 @@ extension TranslationService {
         case .deepl: return "DeepL"
         case .niutrans: return L10n.t("小牛翻译")
         case .google: return L10n.t("Google 翻译")
+        case .llm: return L10n.t("大模型")
         }
     }
 }
@@ -23,6 +24,8 @@ extension TranslationServiceFailure {
         case .language: return L10n.t("此服务不支持当前译文语言")
         case .unreachable: return L10n.t("无法连接")
         case .service: return L10n.t("服务暂时不可用")
+        case .model: return L10n.t("地址或模型名有误")
+        case .format: return L10n.t("模型未按要求的格式回复")
         }
     }
 }
@@ -137,7 +140,32 @@ final class TranslationServiceModel: ObservableObject {
         case .failed(let failure)?: test = .failed(failure)
         }
         if let preview, preview.state != .live, let endpoint = preview.endpoint {
-            runTest(.init(service: preview.service, key: "lyrimuse-debug-key", endpoint: endpoint))
+            runTest(.init(service: preview.service, key: "lyrimuse-debug-key", endpoint: endpoint,
+                          llmModel: preview.service == .llm ? "lyrimuse-debug-model" : nil))
+        }
+    }
+
+    /// 大模型那一级的「测试」:发的是设置里存着的三项。
+    func testLLM() {
+        let config = ConfigStore.shared
+        runTest(.init(service: .llm, key: config.translateLLMKey, endpoint: liveEndpoint,
+                      llmEndpoint: config.translateLLMEndpoint, llmModel: config.translateLLMModel),
+                dismissesRejection: liveEndpoint == nil)
+    }
+
+    /// 改大模型的地址、模型名或密钥:`change` 改内存里的值,这里存盘;三项头一次凑齐就打开这一级,凑不齐了就关掉,
+    /// 别的改动不动开关(跟填、清密钥那几家同一个规矩)。
+    func commitLLM(_ change: () -> Void) {
+        let config = ConfigStore.shared, features = FeatureSettingsStore.shared
+        let wasReady = config.translationLLMReady
+        change()
+        let ready = config.translationLLMReady
+        reset(.llm)
+        Task {
+            await config.save()
+            guard wasReady != ready else { return }
+            features.setTranslationEngine(.llm, on: ready)
+            await features.save()
         }
     }
 
@@ -152,6 +180,8 @@ final class TranslationServiceModel: ObservableObject {
                 "reach": String(describing: features.translationReach),
                 "service": service?.rawValue ?? NSNull(), "preview": preview?.state.rawValue ?? NSNull(),
                 "keySaved": TranslationService.allCases.filter { !ConfigStore.shared.translationKey($0).isEmpty }.map(\.rawValue),
+                "llmReady": ConfigStore.shared.translationLLMReady,
+                "llmLocal": TranslationLLM.isLocalEndpoint(ConfigStore.shared.translateLLMEndpoint),
                 "test": String(describing: test), "rejected": service.flatMap(rejection)?.rawValue ?? NSNull(),
                 "status": status.map { ["service": $0.service, "kind": $0.kind, "since": $0.since] as [String: Any] } ?? NSNull(),
                 "modelDownloads": BergamotModelStore.isAvailable ? BergamotModelStore.shared.progress : [:]]
@@ -159,10 +189,38 @@ final class TranslationServiceModel: ObservableObject {
 }
 
 /// 翻译来源列表里某一行正下方展开的一段:这一家的密钥(和 Azure 区域)、署名和获取密钥的链接。
+/// 大模型那一家多出服务、地址、模型名三行,「测试」在服务那一行。
 struct TranslationServiceKeyPanel: View {
     let service: TranslationService
+    @ObservedObject private var config = ConfigStore.shared
 
     var body: some View {
+        if service == .llm { llmPanel } else { keyPanel }
+    }
+
+    private var llmPanel: some View {
+        VStack(spacing: 0) {
+            TranslationLLMPresetRow()
+            CardDivider()
+            TranslationLLMFieldRow(field: .endpoint)
+            CardDivider()
+            TranslationLLMFieldRow(field: .model)
+            CardDivider()
+            TranslationServiceKeyRow(service: service)
+            SettingsNote {
+                HStack(spacing: 10) {
+                    Text(L10n.t("译文质量取决于所选模型"))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let url = TranslationLLM.preset(for: config.translateLLMEndpoint)?.keyPageURL {
+                        Link(L10n.t("获取 API Key"), destination: url)
+                    }
+                }
+            }
+        }
+        .id(service)
+    }
+
+    private var keyPanel: some View {
         VStack(spacing: 0) {
             TranslationServiceKeyRow(service: service)
             if service == .microsoft {
@@ -203,6 +261,7 @@ private struct TranslationServiceKeyRow: View {
 
     private var note: (text: String, tint: Color?)? {
         if let saveError { return (saveError, .red) }
+        if service == .llm { return llmNote }
         guard filled else { return (service.keyRequired ? L10n.t("未填写时不使用此服务") : L10n.t("未填写时使用免费接口"), nil) }
         switch model.test {
         case .running: return (L10n.t("测试中…"), nil)
@@ -212,18 +271,36 @@ private struct TranslationServiceKeyRow: View {
         }
     }
 
+    private var wantsFocus: Bool {
+        guard service == .llm else { return !filled }
+        return TranslationLLM.focusField(endpoint: config.translateLLMEndpoint, model: config.translateLLMModel,
+                                         key: config.translateLLMKey) == .key
+    }
+
+    /// 大模型的测试结果报在服务那一行,这里只说要不要填、密钥被拒。
+    private var llmNote: (text: String, tint: Color?)? {
+        guard filled else {
+            return (TranslationLLM.isLocalEndpoint(config.translateLLMEndpoint) ? L10n.t("本机地址无需填写") : L10n.t("使用云端服务时必填"), nil)
+        }
+        guard model.test == .idle, let failure = model.rejection(service), failure == .auth || failure == .quota else { return nil }
+        return (failure.text(for: service), .red)
+    }
+
     var body: some View {
-        SettingsRow(icon: "key.fill", title: "\(service.displayName) API Key", subtitle: note?.text, subtitleTint: note?.tint, trailingWrapsBelow: true) {
+        SettingsRow(icon: "key.fill", title: service == .llm ? "API Key" : "\(service.displayName) API Key", subtitle: note?.text,
+                    subtitleTint: note?.tint, trailingWrapsBelow: true) {
             HStack(spacing: 8) {
                 if filled, !replacing {
                     Text(L10n.t("已设置"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
-                    Button(L10n.t("测试")) {
-                        model.runTest(.init(service: service, key: config.translationKey(service), region: config.translateMicrosoftRegion,
-                                            endpoint: model.liveEndpoint), dismissesRejection: model.liveEndpoint == nil)
+                    if service != .llm {
+                        Button(L10n.t("测试")) {
+                            model.runTest(.init(service: service, key: config.translationKey(service), region: config.translateMicrosoftRegion,
+                                                endpoint: model.liveEndpoint), dismissesRejection: model.liveEndpoint == nil)
+                        }
+                        .disabled(model.test == .running)
                     }
-                    .disabled(model.test == .running)
                     Button(L10n.t("更改…")) {
                         draft = ""
                         replacing = true
@@ -256,14 +333,14 @@ private struct TranslationServiceKeyRow: View {
             // 按钮不许被压窄:排不下时整块挪到标题下面。
             .fixedSize(horizontal: true, vertical: false)
         }
-        // 点开关引过来的,光标直接进输入框;点钥匙按钮展开的不抢焦点。
-        .onAppear { if model.takeKeyRequest(), !filled { focused = true } }
-        .onChange(of: model.keyRequests) { if model.takeKeyRequest(), !filled { focused = true } }
+        // 点开关引过来的,光标直接进输入框;点钥匙按钮展开的不抢焦点。大模型只在地址、模型名都填好了还缺密钥时才轮到这里。
+        .onAppear { if wantsFocus, model.takeKeyRequest() { focused = true } }
+        .onChange(of: model.keyRequests) { if wantsFocus, model.takeKeyRequest() { focused = true } }
     }
 
-    /// 头一次填上密钥就打开这一家,清掉密钥就关掉(密钥可选的 Google 清掉不关);换密钥不动开关。
+    /// 头一次填上密钥就打开这一家,清掉密钥就关掉(密钥可选的 Google 清掉不关);换密钥不动开关。大模型按三项凑没凑齐算。
     private func save(_ value: String) {
-        let wasEmpty = config.translationKey(service).isEmpty
+        let wasEmpty = config.translationKey(service).isEmpty, wasReady = config.translationLLMReady
         saving = true
         Task {
             let ok = await config.saveTranslationKey(service, value)
@@ -273,6 +350,12 @@ private struct TranslationServiceKeyRow: View {
             model.reset(service)
             replacing = false
             draft = ""
+            if service == .llm {
+                guard wasReady != config.translationLLMReady else { return }
+                features.setTranslationEngine(.llm, on: config.translationLLMReady)
+                await features.save()
+                return
+            }
             guard wasEmpty || value.isEmpty, !value.isEmpty || service.keyRequired,
                   let engine = TranslationEngine(rawValue: service.rawValue) else { return }
             features.setTranslationEngine(engine, on: !value.isEmpty)
@@ -311,5 +394,113 @@ private struct TranslationServiceRegionRow: View {
         config.translateMicrosoftRegion = value
         TranslationServiceModel.shared.reset(.microsoft)
         Task { await config.save() }
+    }
+}
+
+/// 大模型:选一家预设就把地址和建议的模型名填上;「自定义」清空地址,留给用户填。预设不单独存,由地址认回来。
+/// 「测试」和测试结果在这一行。
+private struct TranslationLLMPresetRow: View {
+    @ObservedObject private var config = ConfigStore.shared
+    @ObservedObject private var model = TranslationServiceModel.shared
+    private static let custom = "custom"
+
+    private var ready: Bool {
+        if let preview = model.preview, preview.state != .live { return preview.state != .empty }
+        return config.translationLLMReady
+    }
+
+    private var note: (text: String, tint: Color?)? {
+        switch model.test {
+        case .running: return (L10n.t("测试中…"), nil)
+        case .ok: return (L10n.t("连接正常"), .green)
+        case .failed(let failure): return (failure.text(for: .llm), .red)
+        case .idle:
+            if let failure = model.rejection(.llm), failure != .auth, failure != .quota { return (failure.text(for: .llm), .red) }
+            return ready ? nil : (L10n.t("填好地址和模型名后使用"), nil)
+        }
+    }
+
+    private var selection: Binding<String> {
+        Binding(get: { TranslationLLM.preset(for: config.translateLLMEndpoint)?.id ?? Self.custom }, set: pick)
+    }
+
+    var body: some View {
+        SettingsRow(icon: "sparkles", title: L10n.t("服务"), subtitle: note?.text, subtitleTint: note?.tint, trailingWrapsBelow: true) {
+            HStack(spacing: 8) {
+                SettingsGlassMenuPicker(selection: selection, options: TranslationLLM.presets.map(\.id) + [Self.custom],
+                                        label: { id in TranslationLLM.presets.first { $0.id == id }?.name ?? L10n.t("自定义") },
+                                        compact: true)
+                Button(L10n.t("测试")) { model.testLLM() }
+                    .disabled(!ready || model.test == .running)
+            }
+            .controlSize(.small)
+            .settingsGlassButtons()
+            .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    /// 换一家时模型名也换成那家建议的(上一家的模型名在这家多半不认);没有建议值的清空,等用户填。
+    private func pick(_ id: String) {
+        guard id != selection.wrappedValue else { return }
+        let preset = TranslationLLM.presets.first { $0.id == id }
+        TranslationServiceModel.shared.commitLLM {
+            config.translateLLMEndpoint = preset?.endpoint ?? ""
+            if let preset { config.translateLLMModel = preset.model }
+        }
+    }
+}
+
+/// 大模型的地址、模型名。失焦或回车时存。
+private struct TranslationLLMFieldRow: View {
+    enum Field { case endpoint, model }
+    let field: Field
+    @ObservedObject private var config = ConfigStore.shared
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    @ObservedObject private var model = TranslationServiceModel.shared
+
+    private var stored: String { field == .endpoint ? config.translateLLMEndpoint : config.translateLLMModel }
+
+    /// 点开关引过来的:光标进头一个没填好的框。
+    private var wantsFocus: Bool {
+        TranslationLLM.focusField(endpoint: config.translateLLMEndpoint, model: config.translateLLMModel,
+                                  key: config.translateLLMKey) == (field == .endpoint ? .endpoint : .model)
+    }
+
+    private var subtitle: (text: String, tint: Color?)? {
+        guard field == .endpoint, !stored.isEmpty, TranslationLLM.chatEndpoint(stored) == nil else { return nil }
+        return (L10n.t("需以 https:// 开头，或是本机地址"), .red)
+    }
+
+    var body: some View {
+        SettingsRow(icon: field == .endpoint ? "link" : "cpu", title: field == .endpoint ? L10n.t("地址") : L10n.t("模型"),
+                    subtitle: subtitle?.text, subtitleTint: subtitle?.tint) {
+            TextField("", text: $text, prompt: Text(verbatim: field == .endpoint ? "https://api.example.com/v1" : "model-name"))
+                .font(.system(size: 12, design: .monospaced))
+                .frame(width: field == .endpoint ? 240 : 170)
+                .focused($focused)
+                .controlSize(.small)
+                .settingsGlassTextField(focused: focused)
+                .onSubmit(commit)
+                .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
+                .accessibilityLabel(field == .endpoint ? L10n.t("地址") : L10n.t("模型"))
+        }
+        .onAppear {
+            text = stored
+            if wantsFocus, model.takeKeyRequest() { focused = true }
+        }
+        .onChange(of: model.keyRequests) { if wantsFocus, model.takeKeyRequest() { focused = true } }
+        .onDisappear(perform: commit)
+        .onChange(of: stored) { _, value in text = value }
+    }
+
+    private func commit() {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        text = value
+        guard value != stored else { return }
+        TranslationServiceModel.shared.commitLLM {
+            if field == .endpoint { config.translateLLMEndpoint = value } else { config.translateLLMModel = value }
+        }
     }
 }

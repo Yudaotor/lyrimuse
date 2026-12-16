@@ -115,7 +115,9 @@ var userKeyServices = []string{userKeyServiceMicrosoft, userKeyServiceDeepL, use
 var userKeyRequestServices = append(slices.Clone(userKeyServices), userKeyServiceGoogle)
 
 func TestUserKeyRequestShape(t *testing.T) {
-	a := func(service, key, region string) userKeyAccount { return userKeyAccount{service, key, region} }
+	a := func(service, key, region string) userKeyAccount {
+		return userKeyAccount{service: service, key: key, region: region}
+	}
 	for _, tc := range []struct {
 		name    string
 		account userKeyAccount
@@ -446,7 +448,7 @@ func TestChainUserKeyStopsWhenMachineTranslationTurnedOff(t *testing.T) {
 
 func TestConfigUserKeyAccount(t *testing.T) {
 	c := configFromBytes([]byte(`{"translate_microsoft_key":" ms-key-000 ","translate_microsoft_region":"eastasia ","translate_deepl_key":"dl-key-000:fx"}`))
-	if a, ok := c.userKeyAccount("microsoft"); !ok || a != (userKeyAccount{"microsoft", "ms-key-000", "eastasia"}) {
+	if a, ok := c.userKeyAccount("microsoft"); !ok || a != (userKeyAccount{service: "microsoft", key: "ms-key-000", region: "eastasia"}) {
 		t.Errorf("microsoft: %+v %v", a, ok)
 	}
 	if a, ok := c.userKeyAccount("deepl"); !ok || a.key != "dl-key-000:fx" || a.region != "" {

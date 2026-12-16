@@ -1,0 +1,481 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+const llmTestModel = "test-model"
+
+// llmTestRequest 是假服务器收到的一次请求。
+type llmTestRequest struct {
+	Model           string              `json:"model"`
+	Messages        []map[string]string `json:"messages"`
+	Stream          *bool               `json:"stream"`
+	ReasoningEffort *string             `json:"reasoning_effort"`
+	Temperature     *float64            `json:"temperature"`
+	ResponseFormat  any                 `json:"response_format"`
+	auth            string
+	lines           []string
+}
+
+func readLLMTestRequest(t *testing.T, r *http.Request) llmTestRequest {
+	t.Helper()
+	var req llmTestRequest
+	body, _ := io.ReadAll(r.Body)
+	if err := json.Unmarshal(body, &req); err != nil || len(req.Messages) != 2 {
+		t.Errorf("请求正文不对: %v %s", err, body)
+		return req
+	}
+	var user struct {
+		Lines []string `json:"lines"`
+	}
+	content := req.Messages[1]["content"]
+	if i := strings.IndexByte(content, '{'); i < 0 || json.Unmarshal([]byte(content[i:]), &user) != nil {
+		t.Errorf("用户消息里没有那份 JSON: %q", content)
+	}
+	req.lines, req.auth = user.Lines, r.Header.Get("Authorization")
+	return req
+}
+
+// llmChatReply 拼一份 chat/completions 的回复;content 原样放进去(可以是字符串、null 或分段数组)。
+func llmChatReply(content any, finish string) string {
+	b, _ := json.Marshal(map[string]any{
+		"id": "x", "object": "chat.completion",
+		"choices": []any{map[string]any{"index": 0, "message": map[string]any{"role": "assistant", "content": content}, "finish_reason": finish}},
+	})
+	return string(b)
+}
+
+func llmLinesJSON(lines []string) string {
+	b, _ := json.Marshal(map[string][]string{"lines": lines})
+	return string(b)
+}
+
+// useFakeLLM 把大模型那一级指到假服务器(本机地址、不带密钥),列表里只开它;返回服务器地址。
+func useFakeLLM(t *testing.T, key string, handler http.HandlerFunc) string {
+	t.Helper()
+	srv := httptest.NewServer(handler)
+	prevAccount, prevFeatures := userKeyTranslateAccount, features()
+	a, ok := llmAccount(srv.URL+"/v1", llmTestModel, key)
+	if !ok {
+		t.Fatalf("假服务器的账号凑不齐: %+v", a)
+	}
+	userKeyTranslateAccount = func(s string) (userKeyAccount, bool) { return a, s == userKeyServiceLLM }
+	testUserKeyService = userKeyServiceLLM
+	for _, s := range append(slices.Clone(userKeyServices), userKeyServiceLLM) {
+		setTranslationEngine(s, s == userKeyServiceLLM)
+	}
+	resetUserKeyCooldowns()
+	t.Cleanup(func() {
+		srv.Close()
+		userKeyTranslateAccount = prevAccount
+		setFeatures(prevFeatures)
+		testUserKeyService = ""
+		resetUserKeyCooldowns()
+	})
+	return srv.URL
+}
+
+// llmEcho 回一份「译:原文」的译文,行数照收到的。
+func llmEcho(t *testing.T, calls *atomic.Int32) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		req := readLLMTestRequest(t, r)
+		out := make([]string, len(req.lines))
+		for i, l := range req.lines {
+			out[i] = fakeTranslated("模:", l)
+		}
+		_, _ = io.WriteString(w, llmChatReply(llmLinesJSON(out), "stop"))
+	}
+}
+
+// 地址规则:只收 https 和本机的 http,补上 /chat/completions;带账号密码、查询参数的不收。跟 App 侧
+// TranslationLLM.chatEndpoint 共用样例 shared/testdata/translate-llm/endpoints.json。
+func TestLLMChatEndpoint(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "shared", "testdata", "translate-llm", "endpoints.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Endpoint string `json:"endpoint"`
+		Chat     string `json:"chat"`
+		Local    bool   `json:"local"`
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil || len(cases) < 10 {
+		t.Fatalf("样例读不出: %v", err)
+	}
+	for _, tc := range cases {
+		got := llmChatEndpoint(tc.Endpoint)
+		if got != tc.Chat {
+			t.Errorf("llmChatEndpoint(%q) = %q, want %q", tc.Endpoint, got, tc.Chat)
+		}
+		if local := got != "" && llmEndpointLocal(got); local != tc.Local {
+			t.Errorf("llmEndpointLocal(%q) = %v", tc.Endpoint, local)
+		}
+	}
+}
+
+// 账号:本机地址不用密钥;发往别处要密钥;模型名必填。设置里的三项读进来、去掉首尾空白。
+func TestLLMAccount(t *testing.T) {
+	for _, tc := range []struct {
+		name                 string
+		endpoint, model, key string
+		ok                   bool
+	}{
+		{"本机不用密钥", "http://localhost:11434/v1", "qwen3", "", true},
+		{"云端要密钥", "https://api.openai.com/v1", "gpt-4o-mini", "", false},
+		{"云端带密钥", "https://api.openai.com/v1", "gpt-4o-mini", "sk-1", true},
+		{"没填模型", "http://localhost:11434/v1", " ", "", false},
+		{"地址不合规", "http://example.com/v1", "m", "sk-1", false},
+	} {
+		if _, ok := llmAccount(tc.endpoint, tc.model, tc.key); ok != tc.ok {
+			t.Errorf("%s: ok=%v", tc.name, ok)
+		}
+	}
+	c := configFromBytes([]byte(`{"translate_llm_key":" sk-llm-key-000 ","translate_llm_endpoint":" https://api.openai.com/v1 ","translate_llm_model":" gpt-4o-mini "}`))
+	a, ok := c.userKeyAccount(userKeyServiceLLM)
+	if !ok || a != (userKeyAccount{service: "llm", key: "sk-llm-key-000", endpoint: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini"}) {
+		t.Errorf("config: %+v %v", a, ok)
+	}
+	if got := scrubSecrets("boom sk-llm-key-000"); strings.Contains(got, "llm-key-000") {
+		t.Errorf("日志脱敏没认出大模型的密钥: %s", got)
+	}
+	if !credentialConfigKeys["translate_llm_key"] || credentialConfigKeys["translate_llm_endpoint"] || credentialConfigKeys["translate_llm_model"] {
+		t.Error("只有密钥算凭据,地址和模型名不算")
+	}
+}
+
+// 请求形状:标准的 chat/completions,不发 temperature、response_format;密钥走 Bearer,没有就不带这个头;只给本机地址发
+// reasoning_effort=none;提示词写明目标语言和行数。
+func TestLLMRequestShape(t *testing.T) {
+	lines := []string{"きみのことがすき", "あいたいよ"}
+	remote := userKeyAccount{service: userKeyServiceLLM, key: "sk-1", endpoint: "https://api.openai.com/v1/chat/completions", model: "gpt-4o-mini"}
+	req, err := newLLMRequest(context.Background(), remote.endpoint, remote, lines, "zh-TW")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if req.Method != http.MethodPost || req.URL.String() != remote.endpoint || req.Header.Get("Authorization") != "Bearer sk-1" ||
+		req.Header.Get("Content-Type") != "application/json" {
+		t.Errorf("请求头 / 地址不对: %s %s %v", req.Method, req.URL, req.Header)
+	}
+	got := readLLMTestRequest(t, req)
+	if got.Model != "gpt-4o-mini" || got.Stream == nil || *got.Stream || got.Temperature != nil || got.ResponseFormat != nil ||
+		got.ReasoningEffort != nil || !slices.Equal(got.lines, lines) {
+		t.Errorf("正文不对: %+v", got)
+	}
+	system := got.Messages[0]["content"]
+	if got.Messages[0]["role"] != "system" || got.Messages[1]["role"] != "user" ||
+		!strings.Contains(system, "Traditional Chinese (zh-TW)") || !strings.Contains(system, "exactly 2 items") ||
+		!strings.HasPrefix(got.Messages[1]["content"], "Translate these 2 lines into Traditional Chinese (zh-TW):\n{") {
+		t.Errorf("提示词不对: %+v", got.Messages)
+	}
+
+	local := userKeyAccount{service: userKeyServiceLLM, endpoint: "http://localhost:11434/v1/chat/completions", model: "qwen3:1.7b"}
+	req, err = newLLMRequest(context.Background(), local.endpoint, local, lines, "xx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = readLLMTestRequest(t, req)
+	if req.Header.Get("Authorization") != "" || got.ReasoningEffort == nil || *got.ReasoningEffort != "none" ||
+		!strings.Contains(got.Messages[0]["content"], "into xx.") {
+		t.Errorf("本机请求不对: %v %+v", req.Header, got)
+	}
+}
+
+// 读回复:各家、各种模型的几种写法都取得出译文;拒答、截断、读不出、行数不对算「这一块没翻出来」,不是 chat/completions 的形状
+// 才算服务出错。
+func TestParseLLMTranslation(t *testing.T) {
+	two := []string{"一", "二"}
+	plain := llmLinesJSON(two)
+	for _, tc := range []struct {
+		name     string
+		body     string
+		unusable string
+		ok       bool
+	}{
+		{"标准", llmChatReply(plain, "stop"), "", true},
+		{"围栏", llmChatReply("```json\n"+plain+"\n```", "stop"), "", true},
+		{"前后多一句", llmChatReply("Here you go:\n"+plain+"\nEnjoy!", "stop"), "", true},
+		{"思考写在正文开头", llmChatReply("<think>\nThe user wants {\"lines\": [\"x\"]}...\n</think>\n\n"+plain, "stop"), "", true},
+		{"思考放在单独的字段", `{"choices":[{"message":{"content":` + llmJSONString(plain) + `,"reasoning_content":"{\"lines\":[\"x\"]}"},"finish_reason":"stop"}]}`, "", true},
+		{"直接回数组", llmChatReply(`["一","二"]`, "stop"), "", true},
+		{"分段的 content", llmChatReply([]any{map[string]string{"type": "text", "text": plain}}, "stop"), "", true},
+		{"行数不对", llmChatReply(llmLinesJSON([]string{"一二"}), "stop"), "1 lines for 2", true},
+		{"多回了一行", llmChatReply(llmLinesJSON([]string{"一", "二", "三"}), "stop"), "3 lines for 2", true},
+		{"思考没收尾、草稿里像是译文", llmChatReply("<think>\n"+plain, "stop"), "no lines in the reply", true},
+		{"拒答", `{"choices":[{"message":{"content":null,"refusal":"I can't help with that."},"finish_reason":"stop"}]}`, "refused", true},
+		{"内容过滤", llmChatReply(nil, "content_filter"), "refused", true},
+		{"被截断", llmChatReply(`{"lines":["一","`, "length"), "cut off at the length limit", true},
+		{"思考没写完就截断", llmChatReply("<think>\nhmm", "length"), "cut off at the length limit", true},
+		{"没照格式回", llmChatReply("一\n二", "stop"), "no lines in the reply", true},
+		{"数组里有不是字符串的", llmChatReply(`{"lines":["一",2]}`, "stop"), "no lines in the reply", true},
+		{"没有 choices", `{"choices":[]}`, "", false},
+		{"不是 JSON", `<html>502</html>`, "", false},
+		{"content 是数字", `{"choices":[{"message":{"content":3},"finish_reason":"stop"}]}`, "", false},
+	} {
+		got, unusable, ok := parseLLMTranslation([]byte(tc.body), 2)
+		if ok != tc.ok || unusable != tc.unusable {
+			t.Errorf("%s: unusable=%q ok=%v", tc.name, unusable, ok)
+			continue
+		}
+		if ok && unusable == "" && !slices.Equal(got, two) {
+			t.Errorf("%s: got %q", tc.name, got)
+		}
+	}
+}
+
+func llmJSONString(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+// 整首一次发出去,译文按行对回去;链上记的是这一级。
+func TestChainLLMTranslatesWholeSongInOneRequest(t *testing.T) {
+	var calls, google atomic.Int32
+	useFakeGoogle(t, func(http.ResponseWriter, *http.Request) { google.Add(1) })
+	useFakeLLM(t, "", llmEcho(t, &calls))
+	res, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, "http://127.0.0.1:1", userKeyTestLRC, "zh-CN", "", "")
+	if err != nil || strings.Count(res.lrc, "模:") != 3 || calls.Load() != 1 || google.Load() != 0 || res.engines != "llm=3" {
+		t.Errorf("err=%v calls=%d google=%d engines=%q\n%s", err, calls.Load(), google.Load(), res.engines, res.lrc)
+	}
+}
+
+// 回了话但这一块不能用(行数不对、拒答、截断、没照格式):交给下一级,不冷却、不写状态文件,下一首照常先问它。
+func TestChainLLMUnusableReplyFallsThroughWithoutCooldown(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "translate-status.json")
+	setUserKeyStatusPath(path)
+	t.Cleanup(func() { setUserKeyStatusPath("") })
+	for _, reply := range []string{
+		llmChatReply(llmLinesJSON([]string{"只有一行"}), "stop"),
+		`{"choices":[{"message":{"content":null,"refusal":"no"},"finish_reason":"stop"}]}`,
+		llmChatReply(`{"lines":["一","`, "length"),
+		llmChatReply("Sorry, I only speak English.", "stop"),
+	} {
+		var calls atomic.Int32
+		useFakeLLM(t, "", func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			readLLMTestRequest(t, r)
+			_, _ = io.WriteString(w, reply)
+		})
+		setTranslationEngine(translationEngineGoogle, true)
+		useFakeGoogle(t, func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w, googleReply(t, []string{"谷一", "谷二", "谷三"}))
+		})
+		for range 2 {
+			res, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, "http://127.0.0.1:1", userKeyTestLRC, "zh-CN", "", "")
+			if err != nil || res.engines != "google=3" {
+				t.Errorf("%.30s: Google 应接手: err=%v engines=%q", reply, err, res.engines)
+			}
+		}
+		if calls.Load() != 2 {
+			t.Errorf("%.30s: 不该冷却,两首都该先问它: calls=%d", reply, calls.Load())
+		}
+		if _, err := os.Stat(path); err == nil {
+			t.Errorf("%.30s: 不该写状态文件", reply)
+		}
+	}
+}
+
+// 失败归类和冷却:跟自填密钥的几家同一套(冷却按账号记,状态文件只记要用户去改设置的几种)。
+func TestLLMFailuresClassifyAndCoolDown(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "translate-status.json")
+	setUserKeyStatusPath(path)
+	t.Cleanup(func() { setUserKeyStatusPath("") })
+	for _, tc := range []struct {
+		name         string
+		status       int
+		header, body string
+		kind         string
+		cooldown     time.Duration
+		statusFile   bool
+	}{
+		{"密钥错", 401, "", `{"error":{"message":"Incorrect API key provided: sk-xx","type":"invalid_request_error","code":"invalid_api_key"}}`, userKeyFailAuth, userKeyRejectCooldown, true},
+		{"没权限", 403, "", `{"error":{"message":"x"}}`, userKeyFailAuth, userKeyRejectCooldown, true},
+		{"Gemini 兼容端点密钥无效(包在数组里)", 400, "", `[{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}]`, userKeyFailAuth, userKeyRejectCooldown, true},
+		{"密钥无效(不包数组)", 400, "", `{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}`, userKeyFailAuth, userKeyRejectCooldown, true},
+		{"余额不足", 402, "", `{"error":{"message":"Insufficient Balance"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"OpenAI 额度用完", 429, "", `{"error":{"message":"You exceeded your current quota","type":"insufficient_quota","code":"insufficient_quota"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"限流带 Retry-After", 429, "7", `{"error":{"message":"Rate limit reached","code":"rate_limit_exceeded"}}`, userKeyFailRate, 7 * time.Second, false},
+		{"限流", 429, "", `{"error":{"message":"Resource has been exhausted (e.g. check quota). api key"}}`, userKeyFailRate, userKeyRateCooldown, false},
+		{"模型名不对", 404, "", `{"error":{"message":"The model 'gpt-9' does not exist","code":"model_not_found"}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"Ollama 没拉过的模型", 404, "", `{"error":{"message":"model \"qwen9\" not found, try pulling it first","type":"api_error"}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"400 说模型无效", 400, "", `{"error":{"message":"Invalid model name","code":"invalid_model"}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"错误正文是一句话", 400, "", `{"error":"model 'x' not found"}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"400 别的", 400, "", `{"error":{"message":"This model's maximum context length is 8192 tokens","code":"context_length_exceeded"}}`, userKeyFailService, userKeyCooldown, false},
+		{"5xx", 503, "", "", userKeyFailService, userKeyCooldown, false},
+		{"跳转不跟", 307, "", "", userKeyFailService, userKeyCooldown, false},
+		{"返回形状不对", 200, "", "<html>ok</html>", userKeyFailService, userKeyCooldown, false},
+	} {
+		var calls atomic.Int32
+		useFakeLLM(t, "sk-llm-test-0000", func(w http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			if tc.header != "" {
+				w.Header().Set("Retry-After", tc.header)
+			}
+			if tc.status == 307 {
+				w.Header().Set("Location", "/elsewhere")
+			}
+			w.WriteHeader(tc.status)
+			_, _ = io.WriteString(w, tc.body)
+		})
+		clearUserKeyStatus()
+		_, err := userKeyTranslateLines(context.Background(), http.DefaultClient, userKeyServiceLLM, []string{"a"}, "zh-CN")
+		var failure *userKeyError
+		if !errors.As(err, &failure) || failure.kind != tc.kind || failure.cooldown() != tc.cooldown {
+			t.Errorf("%s: err=%v", tc.name, err)
+			continue
+		}
+		if strings.Contains(err.Error(), "sk-") || strings.Contains(err.Error(), "Incorrect") {
+			t.Errorf("%s: 错误文本带了响应正文: %v", tc.name, err)
+		}
+		if _, err := userKeyTranslateLines(context.Background(), http.DefaultClient, userKeyServiceLLM, []string{"a"}, "zh-CN"); !errors.Is(err, errUserKeyCooling) || calls.Load() != 1 {
+			t.Errorf("%s: 冷却期间不该再请求: err=%v calls=%d", tc.name, err, calls.Load())
+		}
+		if _, err := os.Stat(path); (err == nil) != tc.statusFile {
+			t.Errorf("%s: 状态文件 写了=%v", tc.name, err == nil)
+		}
+	}
+}
+
+// 换了模型名(或地址、密钥):旧的冷却不作数,状态文件撤掉。
+func TestLLMCooldownFollowsAccount(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "translate-status.json")
+	setUserKeyStatusPath(path)
+	t.Cleanup(func() { setUserKeyStatusPath("") })
+	var calls atomic.Int32
+	base := useFakeLLM(t, "", func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if readLLMTestRequest(t, r).Model == llmTestModel {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = io.WriteString(w, llmChatReply(llmLinesJSON([]string{"译"}), "stop"))
+	})
+	if _, err := userKeyTranslateLines(context.Background(), http.DefaultClient, userKeyServiceLLM, []string{"a"}, "zh-CN"); err == nil {
+		t.Fatal("模型名不对应该失败")
+	}
+	a, _ := llmAccount(base+"/v1", "other-model", "")
+	userKeyTranslateAccount = func(string) (userKeyAccount, bool) { return a, true }
+	got, err := userKeyTranslateLines(context.Background(), http.DefaultClient, userKeyServiceLLM, []string{"a"}, "zh-CN")
+	if err != nil || !slices.Equal(got, []string{"译"}) || calls.Load() != 2 {
+		t.Errorf("换了模型名应立刻再试: err=%v got=%q calls=%d", err, got, calls.Load())
+	}
+	noteUserKeyFailure(&userKeyError{service: userKeyServiceLLM, kind: userKeyFailModel})
+	applyConfigChange(&config{TranslateLLMModel: "a"}, &config{TranslateLLMModel: "b"})
+	if _, err := os.Stat(path); err == nil {
+		t.Error("换了模型名应删掉状态文件")
+	}
+	noteUserKeyFailure(&userKeyError{service: userKeyServiceLLM, kind: userKeyFailAuth})
+	applyConfigChange(&config{TranslateLLMEndpoint: "a"}, &config{TranslateLLMEndpoint: "b"})
+	if _, err := os.Stat(path); err == nil {
+		t.Error("换了地址应删掉状态文件")
+	}
+}
+
+// 超时:这一级用自己的等待上限(本机模型慢),不被 translateClient 的 15 秒截断;上层的截止时间照样管用,超时不算服务的错。
+func TestLLMTimeouts(t *testing.T) {
+	var calls atomic.Int32
+	slow := make(chan struct{})
+	t.Cleanup(func() { close(slow) })
+	delay := 300 * time.Millisecond
+	useFakeLLM(t, "", func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		readLLMTestRequest(t, r)
+		select {
+		case <-time.After(delay):
+		case <-slow:
+		}
+		_, _ = io.WriteString(w, llmChatReply(llmLinesJSON([]string{"译"}), "stop"))
+	})
+	short := &http.Client{Timeout: 100 * time.Millisecond}
+	if got, err := userKeyTranslateLines(context.Background(), short, userKeyServiceLLM, []string{"a"}, "zh-CN"); err != nil || !slices.Equal(got, []string{"译"}) {
+		t.Errorf("客户端的短超时应放宽到 llmRequestTimeout: err=%v got=%q", err, got)
+	}
+	delay = 5 * time.Second
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	if _, err := userKeyTranslateLines(ctx, short, userKeyServiceLLM, []string{"a"}, "zh-CN"); err == nil || ctx.Err() == nil {
+		t.Errorf("上层截止时间到了应放弃: %v", err)
+	}
+	if err := userKeyCooling(mustLLMAccount(t), "zh-CN", time.Now()); err != nil {
+		t.Errorf("上层超时不是这家服务的问题,不该冷却: %v", err)
+	}
+}
+
+func mustLLMAccount(t *testing.T) userKeyAccount {
+	t.Helper()
+	a, ok := userKeyTranslateAccount(userKeyServiceLLM)
+	if !ok {
+		t.Fatal("没有大模型账号")
+	}
+	return a
+}
+
+// 「测试」:通了回 OK;回了话但没照格式回报 format;没填模型名、地址不合规报 model;云端没填密钥报 auth。
+func TestTestTranslationServiceLLM(t *testing.T) {
+	ctx := context.Background()
+	var calls atomic.Int32
+	ok := httptest.NewServer(llmEcho(t, &calls))
+	defer ok.Close()
+	got := testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: "llm", Target: "zh", LLMEndpoint: ok.URL + "/v1", LLMModel: "m"})
+	if !got.OK || strings.Join(got.Lines, "") != fakeTranslated("模:", "Good morning") {
+		t.Errorf("本机通了: %+v", got)
+	}
+	prose := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, llmChatReply("早上好", "stop"))
+	}))
+	defer prose.Close()
+	if got := testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: "llm", Target: "zh", LLMEndpoint: prose.URL, LLMModel: "m"}); got.Kind != userKeyFailFormat {
+		t.Errorf("没照格式回: %+v", got)
+	}
+	for _, tc := range []struct {
+		name string
+		req  translationTestRequest
+		kind string
+	}{
+		{"没填模型名", translationTestRequest{Service: "llm", LLMEndpoint: ok.URL}, userKeyFailModel},
+		{"地址不合规", translationTestRequest{Service: "llm", Key: "sk-1", LLMEndpoint: "http://example.com/v1", LLMModel: "m"}, userKeyFailModel},
+		{"云端没填密钥", translationTestRequest{Service: "llm", LLMEndpoint: "https://api.openai.com/v1", LLMModel: "m"}, userKeyFailAuth},
+	} {
+		if got := testTranslationService(ctx, http.DefaultClient, tc.req); got.OK || got.Kind != tc.kind {
+			t.Errorf("%s: %+v", tc.name, got)
+		}
+	}
+	// 调试用的回环地址盖过设置里的地址:密钥不会发到设置里那个云端地址去。
+	before := calls.Load()
+	got = testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: "llm", Key: "sk-1", Target: "zh",
+		LLMEndpoint: "https://api.openai.com/v1", LLMModel: "m", Endpoint: ok.URL + "/v1"})
+	if !got.OK || calls.Load() != before+1 {
+		t.Errorf("调试地址: %+v calls=%d", got, calls.Load())
+	}
+	if translationTestTimeoutFor("llm") != llmTestTimeout || translationTestTimeoutFor("deepl") != translationTestTimeout {
+		t.Error("大模型的「测试」等得久,别家照旧")
+	}
+}
+
+// 出站闸:用户填的主机上 OpenAI 兼容接口的 POST 按只读查询过闸(按主机限速、429 后冷却);别的路径的 POST 不算。
+func TestGuardReadOnlyPOSTLLM(t *testing.T) {
+	for url, want := range map[string]bool{
+		"https://api.openai.com/v1/chat/completions":                               true,
+		"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions": true,
+		"https://api.example.com/v1/embeddings":                                    false,
+		"https://api.example.com/v1/chat/completions/x":                            false,
+	} {
+		req := httptest.NewRequest(http.MethodPost, url, nil)
+		if got := guardReadOnlyPOST(req); got != want {
+			t.Errorf("%s: %v", url, got)
+		}
+	}
+}

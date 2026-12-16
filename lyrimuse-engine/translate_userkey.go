@@ -16,8 +16,9 @@ import (
 	"time"
 )
 
-// 用户自己填密钥的翻译服务(Microsoft Translator / DeepL / 小牛翻译),排在端上翻译之后、Google 之前(链路顺序见 translate.go
-// 头注)。默认关:设置里选了服务、也填了那一家的密钥才走。
+// 用户自己填密钥的翻译服务(Microsoft Translator / DeepL / 小牛翻译 / 大模型),排在端上翻译之后、Google 之前(链路顺序见
+// translate.go 头注)。默认关:设置里选了服务、也填了那一家的密钥才走。大模型那一家的地址规则、请求和回复在 translate_llm.go,
+// 本机地址不用密钥。
 //
 // Google 那一级的密钥可选(Cloud Translation Basic v2):填了先走官方接口,没填、失败、冷却中都回到免费端点,接法在 machineTranslateLRCWithBase
 // 的 Google 分支。请求、归类、冷却、状态文件跟这三家共用这里的代码。见 10 章决策 97。
@@ -32,6 +33,8 @@ const (
 	userKeyServiceNiutrans  = "niutrans"
 	// userKeyServiceGoogle 跟来源 id translationEngineGoogle 必须同值。不在旧的服务下拉里,resolveTranslationService 不认它。
 	userKeyServiceGoogle = "google"
+	// userKeyServiceLLM:大模型翻译,同上不在旧的服务下拉里。
+	userKeyServiceLLM = "llm"
 )
 
 // resolveTranslationService 清洗设置里存的服务名,缺失或不认识 = off。跟 App 的 TranslationService 逐字一致。
@@ -43,9 +46,9 @@ func resolveTranslationService(v string) string {
 	return userKeyServiceOff
 }
 
-// resolveUserKeyService:「测试」和命令行认的服务名,比 resolveTranslationService 多认 Google。
+// resolveUserKeyService:「测试」和命令行认的服务名,比 resolveTranslationService 多认 Google 和大模型。
 func resolveUserKeyService(v string) string {
-	if v := strings.ToLower(strings.TrimSpace(v)); v == userKeyServiceGoogle {
+	if v := strings.ToLower(strings.TrimSpace(v)); v == userKeyServiceGoogle || v == userKeyServiceLLM {
 		return v
 	}
 	return resolveTranslationService(v)
@@ -67,9 +70,11 @@ var userKeyTranslateEndpointsDefault = userKeyEndpoints{
 	google:    "https://translation.googleapis.com/language/translate/v2",
 }
 
-// userKeyAccount:选了哪家、用什么密钥。region 只有 Azure 的区域型资源要填。
+// userKeyAccount:选了哪家、用什么密钥。region 只有 Azure 的区域型资源要填;endpoint、model 只有大模型那一家有(请求地址由
+// 用户填,不在 userKeyEndpoints 里)。
 type userKeyAccount struct {
 	service, key, region string
+	endpoint, model      string
 }
 
 // userKeyTranslateAccount 取这一家此刻的密钥;没填密钥、没登记热重读(子命令)时 ok 为 false。单测换掉。
@@ -92,6 +97,8 @@ func (c *config) userKeyAccount(service string) (userKeyAccount, bool) {
 		a.key = c.TranslateNiutransKey
 	case userKeyServiceGoogle:
 		a.key = c.TranslateGoogleKey
+	case userKeyServiceLLM:
+		return llmAccount(c.TranslateLLMEndpoint, c.TranslateLLMModel, c.TranslateLLMKey)
 	}
 	return a, a.key != ""
 }
@@ -106,9 +113,11 @@ const (
 )
 
 // userKeyLimits:单次请求最多几行、几字节。Microsoft 是 1000 行 / 50000 字符,DeepL 50 行 / 128 KiB,小牛 50 句 / 5000 字符,
-// Google 128 条、建议每次不超过 5000 字符。
+// Google 128 条、建议每次不超过 5000 字符。大模型一块装下一首歌:整首一起看,上下句才连得起来。
 func userKeyLimits(service string) (lines, bytes int) {
 	switch service {
+	case userKeyServiceLLM:
+		return 160, 8000
 	case userKeyServiceMicrosoft:
 		return 200, 12000
 	case userKeyServiceDeepL:
@@ -128,6 +137,8 @@ const (
 	userKeyFailLanguage    = "language"    // 不支持这个目标语言
 	userKeyFailUnreachable = "unreachable" // 连不上
 	userKeyFailService     = "service"     // 5xx、返回形状不对、别的错误
+	userKeyFailModel       = "model"       // 大模型:地址或模型名不对
+	userKeyFailFormat      = "format"      // 大模型:「测试」时回复里读不出译文;正式翻译时只算这一块没翻出来,不报
 )
 
 // userKeyError:一次服务层失败。Error() 不带响应正文,可以直接进日志。
@@ -153,7 +164,7 @@ func (e *userKeyError) Unwrap() error { return e.err }
 
 func (e *userKeyError) cooldown() time.Duration {
 	switch e.kind {
-	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailLanguage:
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailLanguage, userKeyFailModel:
 		return userKeyRejectCooldown
 	case userKeyFailRate:
 		if e.retryAfter > 0 {
@@ -198,7 +209,7 @@ func userKeyCooling(a userKeyAccount, target string, now time.Time) error {
 	switch s.kind {
 	case userKeyFailLanguage:
 		return errUserKeyCoolingLanguage
-	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota:
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailModel:
 		if userKeyStatusDismissed(a.service) {
 			userKeyCooldownMu.Lock()
 			if userKeyCooldowns[a.service] == s {
@@ -263,6 +274,8 @@ func (e userKeyEndpoints) forAccount(a userKeyAccount) string {
 		return e.niutrans
 	case userKeyServiceGoogle:
 		return e.google
+	case userKeyServiceLLM:
+		return a.endpoint
 	}
 	return ""
 }
@@ -277,6 +290,9 @@ func translateWithAccount(ctx context.Context, hc *http.Client, endpoints userKe
 	// 跳转不跟:跟过去会把密钥交给另一个地址。3xx 按状态码当服务异常处理。
 	client := *hc
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	if a.service == userKeyServiceLLM && client.Timeout > 0 && client.Timeout < llmRequestTimeout {
+		client.Timeout = llmRequestTimeout
+	}
 
 	out := make([]string, len(lines))
 	at := 0
@@ -311,6 +327,9 @@ func chunkLinesByCount(chunks [][]string, maxLines int) [][]string {
 }
 
 func userKeyTranslateChunk(ctx context.Context, hc *http.Client, endpoint string, a userKeyAccount, lines []string, target string) ([]string, error) {
+	if a.service == userKeyServiceLLM {
+		return llmTranslateChunk(ctx, hc, endpoint, a, lines, target)
+	}
 	fail := func(kind, code string, err error) error {
 		return &userKeyError{service: a.service, kind: kind, code: code, err: err}
 	}

@@ -238,7 +238,7 @@ Apple Music、Spotify、酷狗音乐、酷我音乐、KKBOX、Amazon Music、洛
 
 ### 无译文时自动翻译
 
-歌词源未提供译文时使用机器翻译。在 macOS 15 及以上且已下载翻译语言包时，由 macOS 自带的 Apple 翻译在本机完成，歌词不离开本机；无法在本机翻译时，将待翻译的歌词发送至谷歌翻译，仍不可用时改用 MyMemory。翻译语言包可在同一张卡片中下载。在「翻译来源」中可逐个开关并拖动调整顺序，其中还有需填写 API Key 的 Microsoft Translator、DeepL、小牛翻译，以及使用 Firefox 翻译模型在本机翻译的 Bergamot。谷歌翻译也可以填自己的 Google Cloud API Key。只开启 Apple 翻译和 Bergamot 时，歌词不会发送给联网翻译。
+歌词源未提供译文时使用机器翻译。在 macOS 15 及以上且已下载翻译语言包时，由 macOS 自带的 Apple 翻译在本机完成，歌词不离开本机；无法在本机翻译时，将待翻译的歌词发送至谷歌翻译，仍不可用时改用 MyMemory。翻译语言包可在同一张卡片中下载。在「翻译来源」中可逐个开关并拖动调整顺序，其中还有需填写 API Key 的 Microsoft Translator、DeepL、小牛翻译，以及使用 Firefox 翻译模型在本机翻译的 Bergamot。谷歌翻译也可以填自己的 Google Cloud API Key。「大模型」把歌词发给你填写的 OpenAI 兼容服务（OpenAI、Gemini、DeepSeek、OpenRouter、Groq），也可以用 Ollama、LM Studio 在本机运行的模型，这时歌词不离开本机。只开启 Apple 翻译和 Bergamot 时，歌词不会发送给联网翻译。
 
 - 默认关闭
 - 设置位置：歌词 › 语言 › 无译文时自动翻译

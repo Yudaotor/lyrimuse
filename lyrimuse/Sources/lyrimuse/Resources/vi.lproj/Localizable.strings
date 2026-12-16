@@ -604,6 +604,7 @@
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "API Key của bạn chưa có Pro nên Last.fm đã ngừng nhận. Sau khi đăng ký Pro sẽ tự động hoạt động lại";
 "你的常听" = "Bạn nghe nhiều nhất";
 "使用 Firefox 的翻译模型，需按语言下载" = "Dùng mô hình dịch của Firefox, cần tải về theo từng ngôn ngữ";
+"使用云端服务时必填" = "Bắt buộc khi dùng dịch vụ đám mây";
 "使用时机" = "Thời điểm sử dụng";
 "使用求助" = "Nhận trợ giúp";
 "使用相机扫描二维码" = "Quét mã QR bằng camera";
@@ -1085,7 +1086,9 @@
 "在防火墙设置中允许 Lyrimuse 的传入连接后，其他设备才能打开链接" = "Cho phép kết nối đến cho Lyrimuse trong cài đặt Tường lửa để thiết bị khác mở được liên kết";
 "在随窗口大小自动调整的字号上放大或缩小，网页歌词同样生效" = "Phóng to hoặc thu nhỏ cỡ chữ vốn tự điều chỉnh theo cửa sổ, áp dụng cả cho lời trên web";
 "在飞书群中：设置 → 群机器人 → 添加机器人 → 自定义机器人，创建后拷贝 Webhook 地址。如需额外校验，可开启「签名校验」，并将密钥填入下方的「签名密钥」" = "Trong nhóm Feishu: Cài đặt → Bot nhóm → Thêm bot → Bot tùy chỉnh, sau khi tạo thì sao chép URL Webhook. Nếu cần xác minh thêm, bật “Xác minh chữ ký” và nhập khóa vào ô “Khóa chữ ký” bên dưới";
+"地址" = "Địa chỉ";
 "地址不存在" = "Địa chỉ không tồn tại";
+"地址或模型名有误" = "Địa chỉ hoặc tên mô hình không đúng";
 "地址无效" = "URL không hợp lệ";
 "地址须以 https:// 开头" = "URL phải bắt đầu bằng https://";
 "均为独立匹配" = "Đều khớp riêng";
@@ -1096,6 +1099,7 @@
 "塞尔维亚语" = "Tiếng Serbia";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Chữ Latinh tiếng Serbia (Liên Hợp Quốc khuyến nghị), ví dụ Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "Khi điền, mỗi yêu cầu sẽ kèm X-Lyrimuse-Signature: sha256=… (HMAC-SHA256 của nội dung yêu cầu tính bằng khóa này), bên nhận có thể dùng để xác minh nguồn gửi";
+"填好地址和模型名后使用" = "Nhập địa chỉ và tên mô hình để sử dụng";
 "增强 LRC" = "LRC nâng cao";
 "墨字白边" = "Viền trắng";
 "声波" = "Dạng sóng";
@@ -1121,6 +1125,7 @@
 "夜幕卡片" = "Thẻ đêm";
 "大" = "Lớn";
 "大小写/空格" = "Chữ hoa/khoảng trắng";
+"大模型" = "Mô hình AI";
 "好" = "OK";
 "如需使用新版本，请删除此来源后重新添加" = "Để dùng phiên bản mới, hãy xóa nguồn này rồi thêm lại";
 "始终停留在所放置的屏幕" = "Luôn ở màn hình bạn đã đặt";
@@ -2125,6 +2130,7 @@
 "有新版本 %@" = "Có phiên bản mới: %@";
 "有歌词源将这首歌曲标记为纯音乐，无可用的候选歌词" = "Một nguồn lời đánh dấu bài hát này là nhạc không lời, không có kết quả nào dùng được";
 "有软件更新可用" = "Có bản cập nhật phần mềm";
+"服务" = "Dịch vụ";
 "服务器报错（5xx）：%@" = "Máy chủ báo lỗi (5xx): %@";
 "服务器设置 → 整合（Integrations） → Webhook → 新建 Webhook，选择要发送到的频道后拷贝 Webhook URL" = "Cài đặt máy chủ → Tích hợp (Integrations) → Webhook → Webhook mới, chọn kênh muốn gửi đến rồi sao chép URL Webhook";
 "服务器返回了错误（%@）" = "Máy chủ trả về lỗi (%@)";
@@ -2136,6 +2142,7 @@
 "服务暂时不可用" = "Dịch vụ tạm thời không khả dụng";
 "服务未返回任何结果" = "Dịch vụ không trả về kết quả nào";
 "服务的响应格式不符合脚本预期" = "Phản hồi của dịch vụ không đúng định dạng mà tập lệnh mong đợi";
+"服务设置" = "Cài đặt dịch vụ";
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Ứng dụng không có trong danh sách sẽ được gợi ý thêm khi phát hiện. Các ứng dụng này chưa được hỗ trợ riêng nên không đảm bảo tương thích, một số tính năng có thể không dùng được";
 "未加密连接" = "Kết nối không mã hóa";
 "未勾选要同步的来源" = "Chưa chọn nguồn để đồng bộ";
@@ -2231,6 +2238,7 @@
 "本机 IP 不在机器人的白名单中" = "IP của máy này không có trong danh sách cho phép của bot";
 "本机上传的收听" = "Scrobble gửi từ máy Mac này";
 "本机地址" = "Địa chỉ cục bộ";
+"本机地址无需填写" = "Không cần nhập với địa chỉ trên máy này";
 "本机学到的署名" = "Tên học được trên máy Mac này";
 "本机已记录 %@ 次收听" = "Đã lưu %@ lượt phát trên máy này";
 "本机或局域网" = "Máy Mac này hoặc mạng cục bộ";
@@ -2331,7 +2339,9 @@
 "概况和歌手、专辑、歌曲各自的第一名" = "Tổng quan cùng nghệ sĩ, album, bài hát đứng đầu";
 "榜单" = "Bảng xếp hạng";
 "榜单链接" = "Liên kết bảng xếp hạng";
+"模型" = "Mô hình";
 "模型下载失败，请检查网络后重试" = "Không tải được mô hình. Hãy kiểm tra mạng rồi thử lại";
+"模型未按要求的格式回复" = "Mô hình không trả lời đúng định dạng yêu cầu";
 "模型未通过校验，请重试或更新 Lyrimuse" = "Mô hình không vượt qua kiểm tra. Hãy thử lại hoặc cập nhật Lyrimuse";
 "模糊" = "Làm mờ";
 "次" = "lượt phát";
@@ -3113,6 +3123,7 @@
 "译文由 %@ 提供" = "Bản dịch do %@ cung cấp";
 "译文粗细" = "Độ đậm bản dịch";
 "译文语言" = "Ngôn ngữ dịch";
+"译文质量取决于所选模型" = "Chất lượng bản dịch tùy thuộc vào mô hình đã chọn";
 "译文间距" = "Giãn cách bản dịch";
 "译文颜色" = "Màu bản dịch";
 "译文（同一行）" = "Bản dịch (cùng dòng)";
@@ -3533,6 +3544,7 @@
 "隐藏歌词" = "Ẩn lời";
 "隐藏译文" = "Ẩn bản dịch";
 "隐藏读音" = "Ẩn phát âm";
+"需以 https:// 开头，或是本机地址" = "Phải bắt đầu bằng https:// hoặc là địa chỉ trên máy này";
 "需先打开灵动岛歌词" = "Hãy bật Lời trên Notch trước";
 "需先显示「更多」按钮或设置展开/收起快捷键" = "Cần hiện nút “Thêm” hoặc đặt phím tắt mở rộng/thu gọn";
 "需先部署网页端并获取访问令牌。部署步骤见项目 README 的「网页端」一节：https://github.com/Yudaotor/lyrimuse#网页端" = "Cần triển khai ứng dụng web trước và lấy token truy cập. Các bước có trong README của dự án: https://github.com/Yudaotor/lyrimuse";

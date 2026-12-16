@@ -277,7 +277,8 @@ type featureFlagsFile struct {
 	// **默认开**(18 章决策 49);只有引擎认,App 靠 unknownFileKeys 原样保留,另读一份判断同曲条目面板的说法。设成 false 时把
 	// 同步动过的写法恢复回去。
 	SongEntityShareLyrics *bool `json:"song_entity_share_lyrics,omitempty"`
-	// LyricsTranslationService:旧键,见 LyricsTranslationEngines。off / microsoft / deepl / niutrans。
+	// LyricsTranslationService:旧键,见 LyricsTranslationEngines。off / microsoft / deepl / niutrans(大模型 llm 是有了来源列表之后
+	// 才加的,不在这里)。
 	LyricsTranslationService string `json:"lyrics_translation_service,omitempty"`
 	// NetworkProxy:设置 › 通用 › 网络 › 代理,auto / manual / off,缺失或不认识 = auto(networkproxy.go)。
 	NetworkProxy string `json:"network_proxy,omitempty"`

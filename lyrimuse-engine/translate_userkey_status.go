@@ -38,10 +38,11 @@ func setUserKeyStatusPath(path string) {
 	clearUserKeyStatus()
 }
 
-// noteUserKeyFailure:密钥被拒、额度用完才写;同一家同一种已经写过就不动(since 留第一次的)。
+// noteUserKeyFailure:密钥被拒、额度用完、大模型的地址或模型名不对才写(都要用户去改设置);同一家同一种已经写过就不动
+// (since 留第一次的)。
 func noteUserKeyFailure(e *userKeyError) {
 	switch e.kind {
-	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota:
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailModel:
 	default:
 		return
 	}

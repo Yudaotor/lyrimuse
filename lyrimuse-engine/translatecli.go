@@ -25,15 +25,30 @@ func runTranslateLyricsCLI(args []string) {
 	onDeviceOnly := fs.Bool("on-device-only", false, "never send lyrics to a network service")
 	models := fs.String("models", "", "Bergamot model folder (defaults to the app's)")
 	timeout := fs.Duration("timeout", 90*time.Second, "time limit for the whole song")
-	keyFile := fs.String("key-file", "", "service=file, comma-separated: use the API key in that file for microsoft, deepl, niutrans or google "+
+	keyFile := fs.String("key-file", "", "service=file, comma-separated: use the API key in that file for microsoft, deepl, niutrans, google or llm "+
 		"instead of none (the key stays off the command line)")
+	llmEndpoint := fs.String("llm-endpoint", "", "base URL of an OpenAI-compatible API for the llm source, e.g. http://localhost:11434/v1 "+
+		"(a local address needs no key)")
+	llmModel := fs.String("llm-model", "", "model name for the llm source")
 	_ = fs.Parse(args)
+	accounts := map[string]userKeyAccount{}
 	if *keyFile != "" {
-		accounts, err := readTranslateKeyFiles(*keyFile)
-		if err != nil {
+		var err error
+		if accounts, err = readTranslateKeyFiles(*keyFile); err != nil {
 			fmt.Fprintln(os.Stderr, "translate-lyrics:", err)
 			os.Exit(2)
 		}
+	}
+	if *llmEndpoint != "" || *llmModel != "" {
+		a, ok := llmAccount(*llmEndpoint, *llmModel, accounts[userKeyServiceLLM].key)
+		if !ok {
+			fmt.Fprintln(os.Stderr, "translate-lyrics: -llm-endpoint wants an https or local http address, -llm-model a model name, "+
+				"and a remote address a key (-key-file llm=file)")
+			os.Exit(2)
+		}
+		accounts[userKeyServiceLLM] = a
+	}
+	if len(accounts) > 0 {
 		userKeyTranslateAccount = func(service string) (userKeyAccount, bool) {
 			a, ok := accounts[service]
 			return a, ok
@@ -65,7 +80,13 @@ func runTranslateLyricsCLI(args []string) {
 		f.LyricsTranslationEngines = slices.Insert(slices.Clone(f.LyricsTranslationEngines), at, translationEngineBergamot)
 	}
 	if *onDeviceOnly {
-		f.LyricsTranslationEngines = slices.DeleteFunc(slices.Clone(f.LyricsTranslationEngines), func(id string) bool { return !translationEngineLocal(id) })
+		f.LyricsTranslationEngines = slices.DeleteFunc(slices.Clone(f.LyricsTranslationEngines), func(id string) bool {
+			if id == userKeyServiceLLM {
+				a, ok := userKeyTranslateAccount(id)
+				return !ok || !llmEndpointLocal(a.endpoint)
+			}
+			return !translationEngineLocal(id)
+		})
 	}
 	drop := func(ids ...string) {
 		f.LyricsTranslationEngines = slices.DeleteFunc(slices.Clone(f.LyricsTranslationEngines), func(id string) bool { return slices.Contains(ids, id) })
@@ -86,7 +107,7 @@ func runTranslateLyricsCLI(args []string) {
 				return nil, errOnDeviceUnavailable
 			}
 		case "user-key":
-			drop(userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans)
+			drop(userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans, userKeyServiceLLM)
 			userKeyTranslateEndpoints.google = ""
 		case "google":
 			googleTranslateEndpoint = nowhere

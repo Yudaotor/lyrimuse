@@ -4,17 +4,25 @@ import LyrimuseCoreBase
 /// 设置 › 歌词 › 语言 › 翻译来源:没有译文时按顺序问的各家翻译。rawValue 跟引擎 translate_engines.go 的来源 id 逐字相同,
 /// 声明顺序就是默认顺序(引擎 translationEngineDefaultOrder 同序)。规则见 10 章决策 96。
 public enum TranslationEngine: String, CaseIterable, Identifiable, Sendable {
-    case apple, microsoft, deepl, niutrans, google, bergamot, mymemory
+    case apple, microsoft, deepl, niutrans, llm, google, bergamot, mymemory
     public var id: Self { self }
 
-    /// 在本机翻译,歌词不发出去。
+    /// 一定在本机翻译,歌词不发出去。大模型那一级看地址(`isLocal(llmEndpoint:)`)。
     public var isLocal: Bool { self == .apple || self == .bergamot }
+
+    /// 按设置里大模型的地址算:发往本机的大模型也算本机。
+    public func isLocal(llmEndpoint: String) -> Bool {
+        self == .llm ? TranslationLLM.isLocalEndpoint(llmEndpoint) : isLocal
+    }
 
     /// 能填密钥的那几家;`keyRequired` 为假的(Google)不填也能用。
     public var keyService: TranslationService? { TranslationService(rawValue: rawValue) }
 
     /// 没填密钥时开不了。
     public var needsKey: Bool { keyService?.keyRequired ?? false }
+
+    /// 没填好(密钥,或大模型的地址、模型名)时开不了:打开时先展开填写区。
+    public var needsSetup: Bool { needsKey || self == .llm }
 }
 
 /// features.json `lyrics_translation_engines` 里的一行。id 用字符串:更新的版本加的来源这一版不认识,原样带着写回。
@@ -59,6 +67,8 @@ public enum TranslationEngineList {
             case .bergamot: return TranslationEngineEntry(engine, on: bergamot ?? false)
             case .google, .mymemory: return TranslationEngineEntry(engine, on: online)
             case .microsoft, .deepl, .niutrans: return TranslationEngineEntry(engine, on: online && picked == engine.rawValue)
+            // 旧的「使用自己的翻译服务」下拉里没有大模型。
+            case .llm: return TranslationEngineEntry(engine, on: false)
             }
         }
     }
@@ -77,9 +87,9 @@ public enum TranslationEngineList {
         case none, localOnly, localFirst, online
     }
 
-    public static func reach(_ engines: [TranslationEngine]) -> Reach {
+    public static func reach(_ engines: [TranslationEngine], isLocal: (TranslationEngine) -> Bool = \.isLocal) -> Reach {
         guard let first = engines.first else { return .none }
-        if engines.allSatisfy(\.isLocal) { return .localOnly }
-        return first.isLocal ? .localFirst : .online
+        if engines.allSatisfy(isLocal) { return .localOnly }
+        return isLocal(first) ? .localFirst : .online
     }
 }

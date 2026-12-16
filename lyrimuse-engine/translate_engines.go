@@ -8,7 +8,7 @@ import (
 // 翻译来源:设置里那张能开关、能排序的列表(features.json 的 lyrics_translation_engines)。机翻链按它的顺序跑开着的那几级,
 // 歌词源自带的译文(第 0 级)不在列表里,照旧排最前。规则见 machineTranslateLRCWithBase 和 10 章决策 96。
 
-// 列表里的来源 id。自填密钥的三家跟 userKeyService* 同名。App 侧 TranslationEngine 的 rawValue 跟这里逐字一致。
+// 列表里的来源 id。自填密钥的三家和大模型(llm)跟 userKeyService* 同名。App 侧 TranslationEngine 的 rawValue 跟这里逐字一致。
 const (
 	translationEngineApple    = "apple"
 	translationEngineBergamot = "bergamot"
@@ -18,11 +18,11 @@ const (
 
 // translationEngineDefaultOrder:新装时的顺序,也是旧设置推导出来的顺序。App 侧 TranslationEngine.allCases 跟它同序。
 var translationEngineDefaultOrder = []string{
-	translationEngineApple, userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans,
+	translationEngineApple, userKeyServiceMicrosoft, userKeyServiceDeepL, userKeyServiceNiutrans, userKeyServiceLLM,
 	translationEngineGoogle, translationEngineBergamot, translationEngineMyMemory,
 }
 
-// translationEngineLocal:歌词不出这台机器的两级。
+// translationEngineLocal:歌词一定不出这台机器的两级。大模型那一级看地址(llmEndpointLocal),不在这里。
 func translationEngineLocal(id string) bool {
 	return id == translationEngineApple || id == translationEngineBergamot
 }

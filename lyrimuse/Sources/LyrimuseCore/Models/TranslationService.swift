@@ -4,11 +4,12 @@ import LyrimuseCoreBase
 /// 翻译来源里能填密钥的那几家(`TranslationEngine.keyService`)。rawValue 跟引擎 translate_userkey.go 的
 /// userKeyService* 逐字相同。密钥在钥匙串里(`CredentialVault`)。见 10 章决策 94。
 public enum TranslationService: String, CaseIterable, Identifiable, Sendable {
-    case microsoft, deepl, niutrans, google
+    case microsoft, deepl, niutrans, llm, google
     public var id: Self { self }
 
     /// 不填密钥就用不了。Google 的密钥可选:没填时那一级走免费接口,开关照样能开。见 10 章决策 97。
-    public var keyRequired: Bool { self != .google }
+    /// 大模型要不要密钥看地址(发往本机的不要),能不能用由 `TranslationLLM.isReady` 判断。
+    public var keyRequired: Bool { self != .google && self != .llm }
 
     /// 必须填密钥的那几家。
     public static var keyRequiredCases: [TranslationService] { allCases.filter(\.keyRequired) }
@@ -20,16 +21,18 @@ public enum TranslationService: String, CaseIterable, Identifiable, Sendable {
         case .deepl: return "translate_deepl_key"
         case .niutrans: return "translate_niutrans_key"
         case .google: return "translate_google_key"
+        case .llm: return "translate_llm_key"
         }
     }
 
-    /// 去哪儿拿密钥。
+    /// 去哪儿拿密钥。大模型按地址认出的那一家(`TranslationLLM.Preset.keyPageURL`)。
     public var keyPageURL: URL? {
         switch self {
         case .microsoft: return URL(string: "https://learn.microsoft.com/azure/ai-services/translator/how-to/create-translator-resource")
         case .deepl: return URL(string: "https://www.deepl.com/your-account/keys")
         case .niutrans: return URL(string: "https://niutrans.com/cloud/account_info/info")
         case .google: return URL(string: "https://console.cloud.google.com/apis/credentials")
+        case .llm: return nil
         }
     }
 
@@ -55,6 +58,10 @@ public enum TranslationServiceFailure: String, CaseIterable, Sendable {
     case unreachable
     /// 服务端出错、返回读不懂、子进程没跑成。
     case service
+    /// 大模型:地址或模型名不对(含没填)。
+    case model
+    /// 大模型:回了话,但没照要求的格式回(测试时才报,正式翻译交给下一级)。
+    case format
 }
 
 /// 引擎落盘的「自填密钥的翻译服务被拒」(`lyrimuse-translate-status.json`,引擎 translate_userkey_status.go 写):只在密钥被拒、
@@ -96,8 +103,10 @@ public enum TranslationServiceStatus {
 /// 密钥只走标准输入:命令行参数和环境变量别的进程看得到。
 public enum TranslationServiceTester {
     public static let command = "test-translation-service"
-    /// 比引擎自己的 12 秒长,超时由引擎报。
-    static let timeout: TimeInterval = 20
+    /// 比引擎自己的等待上限长,超时由引擎报。大模型那一家引擎等 60 秒(本机模型头一次要先载入)。
+    public static func timeout(for service: String) -> TimeInterval {
+        service == TranslationService.llm.rawValue ? 75 : 20
+    }
 
     public struct Request: Encodable, Equatable, Sendable {
         public var service: String
@@ -105,12 +114,24 @@ public enum TranslationServiceTester {
         public var region: String
         /// 给假服务器验证用,引擎只认回环地址;nil = 官方地址。
         public var endpoint: String?
+        /// 大模型:设置里填的地址、模型名。
+        public var llmEndpoint: String?
+        public var llmModel: String?
 
-        public init(service: TranslationService, key: String, region: String = "", endpoint: String? = nil) {
+        enum CodingKeys: String, CodingKey {
+            case service, key, region, endpoint
+            case llmEndpoint = "llm_endpoint"
+            case llmModel = "llm_model"
+        }
+
+        public init(service: TranslationService, key: String, region: String = "", endpoint: String? = nil,
+                    llmEndpoint: String? = nil, llmModel: String? = nil) {
             self.service = service.rawValue
             self.key = key
             self.region = region
             self.endpoint = endpoint
+            self.llmEndpoint = llmEndpoint
+            self.llmModel = llmModel
         }
     }
 
@@ -130,7 +151,8 @@ public enum TranslationServiceTester {
     /// 会等子进程跑完,别在主线程调。nil = 通了。
     public static func run(_ request: Request, engine: String, environment: [String: String]?) -> TranslationServiceFailure? {
         guard let input = try? JSONEncoder().encode(request),
-              let result = ProcessRunner.run(engine, [command], timeout: timeout, environment: environment, input: input),
+              let result = ProcessRunner.run(engine, [command], timeout: timeout(for: request.service), environment: environment,
+                                             input: input),
               !result.timedOut else { return .service }
         return failure(from: result.stdout)
     }

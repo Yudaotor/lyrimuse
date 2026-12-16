@@ -47,6 +47,10 @@ type config struct {
 	TranslateDeepLKey        string `json:"translate_deepl_key,omitempty"`
 	TranslateNiutransKey     string `json:"translate_niutrans_key,omitempty"`
 	TranslateGoogleKey       string `json:"translate_google_key,omitempty"`
+	// 大模型翻译(translate_llm.go):密钥是凭据;地址(各家的 base URL)和模型名不是。本机地址可以不填密钥。
+	TranslateLLMKey      string `json:"translate_llm_key,omitempty"`
+	TranslateLLMEndpoint string `json:"translate_llm_endpoint,omitempty"`
+	TranslateLLMModel    string `json:"translate_llm_model,omitempty"`
 	// 推送提醒的渠道列表和按事件选渠道,见 notifychannel.go。
 	NotificationChannels []notifyChannel     `json:"notification_channels,omitempty"`
 	NotificationRoutes   map[string][]string `json:"notification_routes,omitempty"`
@@ -148,6 +152,7 @@ func (c *config) trimCredentials() {
 		&c.LastfmUser, &c.LastfmAPIKey, &c.LastfmScrobbleAPIKey, &c.LastfmScrobbleSecret, &c.LastfmScrobbleSessionKey,
 		&c.NotificationWebhookURL, &c.DingtalkSignSecret, &c.FeishuSignSecret, &c.TelegramChatID,
 		&c.TranslateMicrosoftKey, &c.TranslateMicrosoftRegion, &c.TranslateDeepLKey, &c.TranslateNiutransKey, &c.TranslateGoogleKey,
+		&c.TranslateLLMKey, &c.TranslateLLMEndpoint, &c.TranslateLLMModel,
 	} {
 		*f = strings.TrimSpace(*f)
 	}

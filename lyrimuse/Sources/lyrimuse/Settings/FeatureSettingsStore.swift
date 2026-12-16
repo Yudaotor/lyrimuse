@@ -863,16 +863,18 @@ public final class FeatureSettingsStore: ObservableObject {
         translationEngines.compactMap(\.engine).filter(Self.availableTranslationEngines.contains)
     }
 
-    /// 这一家开着。必须填密钥的还要填了密钥才算:没有密钥时引擎跳过它。
+    /// 这一家开着。必须填密钥的还要填了密钥才算,大模型要地址、模型名(发往云端时还有密钥)都填好:没填好时引擎跳过它。
     func isTranslationEngineOn(_ engine: TranslationEngine) -> Bool {
         guard translationEngines.contains(where: { $0.engine == engine && $0.on }) else { return false }
+        if engine == .llm { return ConfigStore.shared.translationLLMReady }
         guard engine.needsKey, let service = engine.keyService else { return true }
         return !ConfigStore.shared.translationKey(service).isEmpty
     }
 
-    /// 歌词会去哪儿(`TranslationEngineList.Reach`)。
+    /// 歌词会去哪儿(`TranslationEngineList.Reach`)。大模型发往本机时算本机。
     var translationReach: TranslationEngineList.Reach {
-        TranslationEngineList.reach(visibleTranslationEngines.filter(isTranslationEngineOn))
+        let endpoint = ConfigStore.shared.translateLLMEndpoint
+        return TranslationEngineList.reach(visibleTranslationEngines.filter(isTranslationEngineOn), isLocal: { $0.isLocal(llmEndpoint: endpoint) })
     }
 
     func setTranslationEngine(_ engine: TranslationEngine, on: Bool) {

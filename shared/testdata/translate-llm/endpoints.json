@@ -1,0 +1,102 @@
+[
+ {
+  "endpoint": "https://api.openai.com/v1",
+  "chat": "https://api.openai.com/v1/chat/completions",
+  "local": false
+ },
+ {
+  "endpoint": " https://api.deepseek.com/ ",
+  "chat": "https://api.deepseek.com/chat/completions",
+  "local": false
+ },
+ {
+  "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "chat": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+  "local": false
+ },
+ {
+  "endpoint": "https://openrouter.ai/api/v1/chat/completions",
+  "chat": "https://openrouter.ai/api/v1/chat/completions",
+  "local": false
+ },
+ {
+  "endpoint": "https://openrouter.ai/api/v1/chat/completions/",
+  "chat": "https://openrouter.ai/api/v1/chat/completions",
+  "local": false
+ },
+ {
+  "endpoint": "https://api.groq.com/openai/v1",
+  "chat": "https://api.groq.com/openai/v1/chat/completions",
+  "local": false
+ },
+ {
+  "endpoint": "http://localhost:11434/v1",
+  "chat": "http://localhost:11434/v1/chat/completions",
+  "local": true
+ },
+ {
+  "endpoint": "http://127.0.0.1:1234/v1",
+  "chat": "http://127.0.0.1:1234/v1/chat/completions",
+  "local": true
+ },
+ {
+  "endpoint": "http://[::1]:8080/v1",
+  "chat": "http://[::1]:8080/v1/chat/completions",
+  "local": true
+ },
+ {
+  "endpoint": "https://localhost:8443/v1",
+  "chat": "https://localhost:8443/v1/chat/completions",
+  "local": true
+ },
+ {
+  "endpoint": "http://api.openai.com/v1",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "http://127.0.0.1.example.com/v1",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "http://192.168.1.10:11434/v1",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "https://user:pass@api.openai.com/v1",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "https://api.openai.com/v1?key=x",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "https://api.openai.com/v1#x",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "api.openai.com/v1",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "ftp://api.openai.com/v1",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "https:api.openai.com",
+  "chat": "",
+  "local": false
+ },
+ {
+  "endpoint": "",
+  "chat": "",
+  "local": false
+ }
+]

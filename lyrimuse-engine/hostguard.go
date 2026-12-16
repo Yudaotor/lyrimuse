@@ -301,7 +301,8 @@ func guardApplies(req *http.Request) bool {
 //   - Deezer 的 GraphQL(pipe.deezer.com/api);
 //   - YouTube Music 的 InnerTube(/youtubei/v1/,lyricfind 的全部请求);
 //   - PetitLyrics 的 GetPetitLyricsData.php(三台主机,petitlyrics.go 的全部请求);
-//   - 自填密钥的翻译服务(translate_userkey.go):额度是用户自己的,对方回 429 / 连续 5xx 时别接着打。
+//   - 自填密钥的翻译服务(translate_userkey.go):额度是用户自己的,对方回 429 / 连续 5xx 时别接着打。大模型那一家的主机是用户填的,
+//     按路径认(OpenAI 兼容接口的 /chat/completions,translate_llm.go)。
 //
 // 上送类 POST 不在这里,理由见文件头注。
 func guardReadOnlyPOST(req *http.Request) bool {
@@ -329,7 +330,7 @@ func guardReadOnlyPOST(req *http.Request) bool {
 	case host == "translation.googleapis.com":
 		return path == "/language/translate/v2"
 	}
-	return false
+	return strings.HasSuffix(path, "/chat/completions")
 }
 
 // admit 决定这个请求现在能不能发;不能发返回 errHostGuarded(或排队时 ctx 的错误)。

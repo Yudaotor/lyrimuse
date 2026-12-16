@@ -213,6 +213,10 @@ public final class ConfigStore: ObservableObject {
     @Published public var translateDeepLKey = ""
     @Published public var translateNiutransKey = ""
     @Published public var translateGoogleKey = ""
+    /// 大模型那一级:密钥只存钥匙串;地址、模型名写在文件里(`TranslationLLM.endpointKey` / `modelKey`)。
+    @Published public var translateLLMKey = ""
+    @Published public var translateLLMEndpoint = ""
+    @Published public var translateLLMModel = ""
     /// 推送提醒的渠道(`notification_channels`,见 Core `NotificationChannel`)。旧版的单渠道字段在 load 时换成这个列表,
     /// 旧键留在文件里不删、也不再写。
     @Published public var notificationChannels: [NotificationChannel] = []
@@ -247,6 +251,7 @@ public final class ConfigStore: ObservableObject {
         var lastfmScrobbleAPIKey, lastfmScrobbleSecret, lastfmScrobbleSessionKey, lastfmScrobbleUsername: String
         var lastfmScrobbleKeySource: String
         var translateMicrosoftKey, translateMicrosoftRegion, translateDeepLKey, translateNiutransKey, translateGoogleKey: String
+        var translateLLMKey, translateLLMEndpoint, translateLLMModel: String
         var notificationChannels: [NotificationChannel]
         var notificationRoutes: NotificationRouting.Routes
     }
@@ -255,6 +260,7 @@ public final class ConfigStore: ObservableObject {
         lastfmUser: "", lastfmAPIKey: "", lastfmScrobbleAPIKey: "", lastfmScrobbleSecret: "",
         lastfmScrobbleSessionKey: "", lastfmScrobbleUsername: "", lastfmScrobbleKeySource: "",
         translateMicrosoftKey: "", translateMicrosoftRegion: "", translateDeepLKey: "", translateNiutransKey: "", translateGoogleKey: "",
+        translateLLMKey: "", translateLLMEndpoint: "", translateLLMModel: "",
         notificationChannels: [], notificationRoutes: [:]
     )
     private var currentSnapshot: Snapshot {
@@ -267,6 +273,7 @@ public final class ConfigStore: ObservableObject {
             lastfmScrobbleKeySource: lastfmScrobbleKeySource,
             translateMicrosoftKey: translateMicrosoftKey, translateMicrosoftRegion: translateMicrosoftRegion,
             translateDeepLKey: translateDeepLKey, translateNiutransKey: translateNiutransKey, translateGoogleKey: translateGoogleKey,
+            translateLLMKey: translateLLMKey, translateLLMEndpoint: translateLLMEndpoint, translateLLMModel: translateLLMModel,
             notificationChannels: notificationChannels, notificationRoutes: notificationRoutes
         )
     }
@@ -303,6 +310,7 @@ public final class ConfigStore: ObservableObject {
             "translateDeepLKey": translateDeepLKey,
             "translateNiutransKey": translateNiutransKey,
             "translateGoogleKey": translateGoogleKey,
+            "translateLLMKey": translateLLMKey,
             "lastfmUser": lastfmUser,
             "lastfmScrobbleUsername": lastfmScrobbleUsername,
             "listenbrainzUser": listenbrainzUser,
@@ -450,6 +458,9 @@ public final class ConfigStore: ObservableObject {
         translateDeepLKey = raw["translate_deepl_key"] as? String ?? ""
         translateNiutransKey = raw["translate_niutrans_key"] as? String ?? ""
         translateGoogleKey = raw["translate_google_key"] as? String ?? ""
+        translateLLMKey = raw["translate_llm_key"] as? String ?? ""
+        translateLLMEndpoint = raw[TranslationLLM.endpointKey] as? String ?? ""
+        translateLLMModel = raw[TranslationLLM.modelKey] as? String ?? ""
         // 还没有渠道列表的旧配置:换成渠道列表。快照按换好的算(没有要保存的改动),下一次保存时才写进文件;
         // 那之前引擎照样读旧字段,推的是同一个渠道。
         notificationChannels = NotificationChannel.list(fromConfig: raw) ?? NotificationChannel.migrated(fromLegacy: raw)
@@ -542,6 +553,9 @@ public final class ConfigStore: ObservableObject {
             "translate_deepl_key": t(translateDeepLKey),
             "translate_niutrans_key": t(translateNiutransKey),
             "translate_google_key": t(translateGoogleKey),
+            "translate_llm_key": t(translateLLMKey),
+            TranslationLLM.endpointKey: t(translateLLMEndpoint),
+            TranslationLLM.modelKey: t(translateLLMModel),
             // 删光了也写 []:没有这个键时引擎会退回去读旧的单渠道字段。
             "notification_channels": notificationChannels.map(\.jsonObject),
         ]
@@ -565,6 +579,7 @@ public final class ConfigStore: ObservableObject {
         case .deepl: return translateDeepLKey
         case .niutrans: return translateNiutransKey
         case .google: return translateGoogleKey
+        case .llm: return translateLLMKey
         }
     }
 
@@ -574,7 +589,13 @@ public final class ConfigStore: ObservableObject {
         case .deepl: translateDeepLKey = value
         case .niutrans: translateNiutransKey = value
         case .google: translateGoogleKey = value
+        case .llm: translateLLMKey = value
         }
+    }
+
+    /// 大模型那一级三项凑齐了没有(引擎 llmAccount 同一条件)。
+    public var translationLLMReady: Bool {
+        TranslationLLM.isReady(endpoint: translateLLMEndpoint, model: translateLLMModel, key: translateLLMKey)
     }
 
     /// 存(空串 = 清除)某家翻译服务的密钥。没存成就把内存里的值换回去:留着的话之后每次保存都会再被拒一遍。

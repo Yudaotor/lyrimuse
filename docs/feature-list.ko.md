@@ -238,7 +238,7 @@ Apple Music, Spotify, Kugou, Kuwo, KKBOX, Amazon Music, LX Music, Any Listen이 
 
 ### 번역이 없을 때 자동 번역
 
-가사 소스에 번역이 없으면 기계 번역을 사용합니다. macOS 15 이상에서 번역 언어를 다운로드했다면 macOS에 내장된 Apple 번역이 이 Mac에서 번역하므로 가사가 Mac 밖으로 나가지 않습니다. 이 Mac에서 번역할 수 없으면 번역할 가사를 Google 번역으로 보내고, 그래도 안 되면 MyMemory를 사용합니다. 번역 언어는 같은 카드에서 다운로드할 수 있습니다. ‘번역 소스’에서 하나씩 켜거나 끄고 드래그해 순서를 바꿀 수 있습니다. API 키가 필요한 Microsoft Translator, DeepL, Niutrans와 Firefox의 번역 모델로 이 Mac에서 번역하는 Bergamot도 있습니다. Google 번역에는 본인의 Google Cloud API 키도 쓸 수 있습니다. Apple 번역과 Bergamot만 켜면 가사를 온라인 번역으로 보내지 않습니다.
+가사 소스에 번역이 없으면 기계 번역을 사용합니다. macOS 15 이상에서 번역 언어를 다운로드했다면 macOS에 내장된 Apple 번역이 이 Mac에서 번역하므로 가사가 Mac 밖으로 나가지 않습니다. 이 Mac에서 번역할 수 없으면 번역할 가사를 Google 번역으로 보내고, 그래도 안 되면 MyMemory를 사용합니다. 번역 언어는 같은 카드에서 다운로드할 수 있습니다. ‘번역 소스’에서 하나씩 켜거나 끄고 드래그해 순서를 바꿀 수 있습니다. API 키가 필요한 Microsoft Translator, DeepL, Niutrans와 Firefox의 번역 모델로 이 Mac에서 번역하는 Bergamot도 있습니다. Google 번역에는 본인의 Google Cloud API 키도 쓸 수 있습니다. ‘AI 모델’은 입력한 OpenAI 호환 서비스(OpenAI, Gemini, DeepSeek, OpenRouter, Groq)로 가사를 보내며, Ollama나 LM Studio로 이 Mac에서 실행하는 모델도 쓸 수 있어 그때는 가사가 Mac 밖으로 나가지 않습니다. Apple 번역과 Bergamot만 켜면 가사를 온라인 번역으로 보내지 않습니다.
 
 - 기본으로 꺼짐
 - 설정 위치: 가사 › 언어 › 번역이 없을 때 자동 번역

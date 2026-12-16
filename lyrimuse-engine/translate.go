@@ -35,15 +35,16 @@ import (
 //  0. 歌词源自带的译文(lyricsSourceTranslations):正文是 lyricfind 源从 YouTube Music 取回的那份时,问 YouTube Music
 //     要它配的译文(ytmusictranslation.go),只发歌词的 browseId、不发正文;
 //  1. 端上翻译(onDeviceTranslate,macOS 15+ 且语言包已装):不联网、歌词不出这台机器;
-//  2. 用户自己填密钥的翻译服务(userKeyTranslateLines,填了密钥才开):官方接口,失败只冷却自己、交给下一级;
+//  2. 用户自己填密钥的翻译服务(userKeyTranslateLines,填了密钥才开):官方接口,失败只冷却自己、交给下一级;大模型那一家
+//     (translate_llm.go,默认关)也在这一档,走用户填的 OpenAI 兼容地址,地址在本机时不用密钥、歌词不出这台机器;
 //  3. Google(googleTranslateLines):无 key、无日配额,未公开端点,挂了自动冷却;用户填了 Cloud Translation 密钥时先走官方接口,
 //     不成再回到这个端点;
 //  4. Bergamot(translateWithBergamot):本机模型,默认关,要用户先下载这个语言方向的模型;
 //  5. MyMemory(translateChunk):公开 API,但有日配额。
 //
-// 列表里只开着本机的几级(端上、Bergamot)时,正文不发给任何翻译服务。
+// 列表里只开着本机的几级(端上、Bergamot,以及地址在本机的大模型)时,正文不发给任何联网的翻译服务。
 //
-// 取舍与端点实测见 10 章决策 20(端上、Google、MyMemory)、10 章决策 30(第 0 级)、10 章决策 94(自填密钥)、10 章决策 95(Bergamot)、10 章决策 97(Google 密钥)。
+// 取舍与端点实测见 10 章决策 20(端上、Google、MyMemory)、10 章决策 30(第 0 级)、10 章决策 94(自填密钥)、10 章决策 95(Bergamot)、10 章决策 97(Google 密钥)、10 章决策 106(大模型)。
 //
 // MyMemory 实测日译中/英译中的质量对"看个大意"这个用途够用:
 //

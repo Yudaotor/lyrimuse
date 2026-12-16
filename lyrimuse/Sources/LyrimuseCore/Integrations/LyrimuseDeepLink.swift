@@ -540,7 +540,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
         case listenBrainzLink(ListenBrainzLinkPreview?)
         /// 设置「翻译来源」里展开这一家的密钥那几行,当作处在这种状态
-        /// (`debug/translation-service?service=microsoft|deepl|niutrans|google&state=empty|saved|testing|ok|auth|quota|auth_quota|rate|language|unreachable|service|live`,
+        /// (`debug/translation-service?service=microsoft|deepl|niutrans|google|llm&state=empty|saved|testing|ok|auth|quota|auth_quota|rate|language|unreachable|service|model|format|live`,
         /// `off=1` = 交还,nil)。带 `endpoint=http://127.0.0.1:<端口>` 时拿一把假密钥对那台假服务器真跑一次「测试」,只认回环地址;
         /// `state=live` 只展开这一家,密钥那行照钥匙串真画,「测试」把存着的密钥发到 `endpoint`。
         /// 不写配置和钥匙串;要「歌词 › 语言」那一页开着才看得见。见 `TranslationServicePreview`。

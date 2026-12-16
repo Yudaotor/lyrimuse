@@ -20,7 +20,12 @@ func runTranslationServiceTests() {
         expectEqual(CredentialVault.keychainOnlyKeys, Set(TranslationService.allCases.map(\.configKey)),
                     "翻译服务: 各家密钥只许进钥匙串")
         expectEqual(CredentialVault.keychainOnlyKeys.isSubset(of: CredentialVault.configKeys), true, "翻译服务: 各家密钥都在保险箱名单里")
-        expectEqual(TranslationService.keyRequiredCases, [.microsoft, .deepl, .niutrans], "翻译服务: 只有 Google 的密钥可选")
+        expectEqual(TranslationService.keyRequiredCases, [.microsoft, .deepl, .niutrans], "翻译服务: 只有 Google 和大模型的密钥可选")
+        let engineConfig = text("lyrimuse-engine/config.go")
+        expectEqual(["translate_llm_key", TranslationLLM.endpointKey, TranslationLLM.modelKey].filter { !engineConfig.contains("json:\"\($0),omitempty\"") }, [],
+                    "翻译服务对账: 大模型三项的键名跟引擎配置一致")
+        let cli = text("lyrimuse-engine/testtranslationcli.go")
+        expectEqual(cli.contains("json:\"llm_endpoint,omitempty\"") && cli.contains("json:\"llm_model,omitempty\""), true, "翻译服务对账: 「测试」带的地址、模型名引擎认得")
         expectEqual(engine.contains("case userKeyServiceGoogle:")
                     && text("lyrimuse-engine/config.go").contains("json:\"translate_google_key,omitempty\""), true,
                     "翻译服务对账: Google 密钥的键名跟引擎配置一致")
@@ -72,12 +77,52 @@ func runTranslationServiceTests() {
             expectEqual(run(reply: "{\"ok\":false,\"kind\":\"\(failure.rawValue)\"}"), failure, "翻译服务测试: 认得 \(failure.rawValue)")
         }
         expectEqual(run(reply: "", status: 1), .service, "翻译服务测试: 没输出当服务出错")
+        _ = TranslationServiceTester.run(.init(service: .llm, key: "", llmEndpoint: "http://localhost:11434/v1", llmModel: "qwen3"),
+                                         engine: engine.path, environment: nil)
+        let llmInput = (try? Data(contentsOf: dir.appendingPathComponent("input")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] }
+        expectEqual(llmInput, ["service": "llm", "key": "", "region": "", "llm_endpoint": "http://localhost:11434/v1", "llm_model": "qwen3"],
+                    "翻译服务测试: 大模型的地址、模型名一起走标准输入")
+        expectEqual([TranslationServiceTester.timeout(for: "llm"), TranslationServiceTester.timeout(for: "deepl")], [75, 20],
+                    "翻译服务测试: 大模型等得比引擎的 60 秒久,别家照旧")
         expectEqual(TranslationServiceTester.run(.init(service: .deepl, key: "k"), engine: dir.appendingPathComponent("none").path, environment: nil),
                     .service, "翻译服务测试: 引擎起不来当服务出错")
         expectEqual(TranslationService.normalizedRegion(" East Asia\n"), "eastasia", "翻译服务: 区域的门户写法换成代号")
         expectEqual(["http://127.0.0.1:80/x", "http://localhost:1", "https://127.0.0.1", "http://127.0.0.1.evil.com", "http://example.com", ""]
                         .map(TranslationServicePreview.isLoopbackEndpoint), [true, true, false, false, false, false],
                     "翻译服务: 假服务器地址只认 http 回环")
+    }
+
+    do {
+        print("\n== 自己的翻译服务: 大模型的地址和预设 ==")
+        let cases = (try? Data(contentsOf: repo.appendingPathComponent("shared/testdata/translate-llm/endpoints.json")))
+            .flatMap { try? JSONDecoder().decode([LLMEndpointCase].self, from: $0) } ?? []
+        expectEqual(cases.count >= 10, true, "大模型地址: 读得到跟引擎共用的样例(守卫没跑空)")
+        for c in cases {
+            expectEqual(TranslationLLM.chatEndpoint(c.endpoint) ?? "", c.chat, "大模型地址: \(c.endpoint.debugDescription) 跟引擎一样")
+            expectEqual(TranslationLLM.isLocalEndpoint(c.endpoint), c.local, "大模型地址: \(c.endpoint.debugDescription) 本机与否跟引擎一样")
+        }
+        expectEqual(TranslationLLM.presets.filter { TranslationLLM.chatEndpoint($0.endpoint) == nil }.map(\.id), [], "大模型预设: 地址都合规")
+        expectEqual(TranslationLLM.presets.filter(\.isLocal).map(\.id), ["ollama", "lmstudio"], "大模型预设: 本机的是 Ollama、LM Studio")
+        expectEqual(TranslationLLM.presets.filter { !$0.isLocal && $0.keyPageURL == nil }.map(\.id), [], "大模型预设: 云端的都有拿密钥的链接")
+        expectEqual(Set(TranslationLLM.presets.map(\.id)).count, TranslationLLM.presets.count, "大模型预设: id 不重复")
+        expectEqual(["https://api.deepseek.com/v1/", "https://api.deepseek.com/v1/chat/completions", "https://api.deepseek.com", "http://127.0.0.1:11434/v1", ""]
+                        .map { TranslationLLM.preset(for: $0)?.id }, ["deepseek", "deepseek", nil, nil, nil],
+                    "大模型预设: 按地址认回来,末尾的 / 和 /chat/completions 不影响,别的地址是自定义")
+        let local = "http://localhost:11434/v1", cloud = "https://api.openai.com/v1"
+        expectEqual([TranslationLLM.isReady(endpoint: local, model: "qwen3", key: ""), TranslationLLM.isReady(endpoint: cloud, model: "m", key: ""),
+                     TranslationLLM.isReady(endpoint: cloud, model: "m", key: "sk"), TranslationLLM.isReady(endpoint: local, model: " ", key: ""),
+                     TranslationLLM.isReady(endpoint: "http://example.com/v1", model: "m", key: "sk")], [true, false, true, false, false],
+                    "大模型: 本机不用密钥,云端要密钥,模型名必填,地址要合规")
+        expectEqual([TranslationLLM.focusField(endpoint: "", model: "", key: ""), TranslationLLM.focusField(endpoint: cloud, model: "", key: ""),
+                     TranslationLLM.focusField(endpoint: cloud, model: "m", key: ""), TranslationLLM.focusField(endpoint: local, model: "m", key: ""),
+                     TranslationLLM.focusField(endpoint: "http://example.com", model: "m", key: "sk")], [.endpoint, .model, .key, nil, .endpoint],
+                    "大模型: 点开关时光标放进头一个没填好的框")
+        let rows = text(app + "TranslationServiceRows.swift")
+        expectEqual([sourceHas(rows, "if service == .llm { llmPanel } else { keyPanel }"),
+                     sourceHas(sourceBody("func commitLLM(_ change: () -> Void) {", in: rows), "guard wasReady != ready else { return }"),
+                     sourceHas(rows, "if service != .llm {\nButton(L10n.t(\"测试\")) {")], [true, true, true],
+                    "大模型(契约): 填写区单独一套;三项头一次凑齐才打开、凑不齐就关;「测试」在服务那一行")
     }
 
     do {
@@ -131,10 +176,17 @@ func runTranslationServiceTests() {
                     && sourceHas(save, "try document.save(fields: CredentialVault.strippingKeychainOnly(full),"), true,
                     "只进钥匙串(契约): 钥匙串写不进去时拒绝,退回明文的那一次也不带这三把")
         let redaction = sourceBody("public var secretsForRedaction: [String: String]", in: store)
-        expectEqual(["translateMicrosoftKey", "translateDeepLKey", "translateNiutransKey", "translateGoogleKey"].filter { !redaction.contains("\"\($0)\": \($0)") }, [],
+        expectEqual(["translateMicrosoftKey", "translateDeepLKey", "translateNiutransKey", "translateGoogleKey", "translateLLMKey"].filter { !redaction.contains("\"\($0)\": \($0)") }, [],
                     "只进钥匙串(契约): 诊断包脱敏认得各家密钥")
         expectEqual(sourceHas(sourceBody("static func buildExportData() -> Data?", in: text(app + "ConfigPortability.swift")),
                               "bundle[\"config\"] = CredentialVault.strippingKeychainOnly("), true, "只进钥匙串(契约): 配置包不带这三把")
         expectEqual(text(app + "FeatureSettingsStore+Telemetry.swift").contains("ranslateDeepLKey"), false, "只进钥匙串(契约): 遥测不碰密钥")
     }
+}
+
+/// shared/testdata/translate-llm/endpoints.json 的一条,引擎 TestLLMChatEndpoint 读同一份。
+private struct LLMEndpointCase: Decodable {
+    let endpoint: String
+    let chat: String
+    let local: Bool
 }

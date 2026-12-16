@@ -2304,6 +2304,8 @@ func runDeepLinkTests() {
             .debug(.translationService(.init(service: .niutrans, state: .failed(.authOrQuota), endpoint: "http://127.0.0.1:8899/x"))),
             .debug(.translationService(.init(service: .deepl, state: .live, endpoint: "http://127.0.0.1:8899"))),
             .debug(.translationService(.init(service: .google, state: .failed(.auth)))),
+            .debug(.translationService(.init(service: .llm, state: .failed(.model)))),
+            .debug(.translationService(.init(service: .llm, state: .failed(.format), endpoint: "http://127.0.0.1:8899/v1"))),
             .debug(.listenBrainzStats(.empty)), .debug(.listenBrainzStats(.stale)), .debug(.listenBrainzStats(.failed)),
             .debug(.listenBrainzStats(.rateLimited)), .debug(.listenBrainzStats(nil)),
             .debug(.listeningSource(source: "lastfm", lastfm: nil, listenBrainz: nil)),
