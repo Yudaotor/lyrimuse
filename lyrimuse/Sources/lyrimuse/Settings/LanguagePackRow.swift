@@ -28,6 +28,20 @@ final class LanguagePackStatusStore: ObservableObject {
     @Published private(set) var codes: [String] = []
     @Published private(set) var statuses: [String: LanguageAvailability.Status] = [:]
     @Published private(set) var hasLoaded = false
+    /// 翻译来源里 Apple 翻译那一行下面的语言包段展开没有(那一行的下载按钮开合)。放在单例里是为了设置搜索能展开它。
+    @Published var expanded = false
+
+    var installedCount: Int { statuses.values.filter { $0 == .installed }.count }
+
+    /// 读到了、但一个都没装:Apple 翻译这时翻不了任何歌,下载按钮标橙。
+    var needsDownload: Bool { hasLoaded && installedCount == 0 }
+
+    /// 首次读取有可见延迟(进程刚起时 translationd 冷启动还会先误报全零、等 5 秒复查,见 `refresh`),这段时间明说
+    /// "检查中",而不是让人以为一个都没装。
+    var summary: String {
+        guard hasLoaded else { return L10n.t("检查中…") }
+        return String(format: L10n.t("已下载 %@ / %@"), "\(installedCount)", "\(codes.count)")
+    }
 
     private var inFlight: Task<Void, Never>?
     /// 这个进程里上一次发布的是哪个目标语言、已装几个,LanguagePackRecheck 判这一轮可不可疑用。
@@ -170,8 +184,8 @@ final class LanguagePackStatusStore: ObservableObject {
     }
 }
 
-/// 「翻译语言包」:「歌词 › 语言 › 译文」卡里的一行,右边一个读数「已下载 6 / 18」,点这一行在卡里展开
-/// 4 列的语言网格(✓ 已下载 / ⭳ 未下载、点一下让系统下载 / 转轴 下载中;格子同「标注读音的语言」),网格上面一句
+/// 「翻译语言包」:翻译来源列表里 Apple 翻译那一行下面的一段,平时收着,那一行的下载按钮(`store.expanded`)开合。
+/// 展开后是一行读数「已下载 6 / 18」和 4 列的语言网格(✓ 已下载 / ⭳ 未下载、点一下让系统下载 / 转轴 下载中;格子同「标注读音的语言」),网格上面一句
 /// 读数的口径,下面一条说明告诉人语言包归 macOS 管、要删去系统设置。
 ///
 /// 为什么这一行必须在 App 里、而不是交给采集器:系统的语言包下载会弹一个系统 UI,只有
@@ -183,8 +197,8 @@ final class LanguagePackStatusStore: ObservableObject {
 /// 的隐喻对不上。网格把每种语言的状态摆在明处,只有没装的那些是按钮,装好的就是一个实心勾,下载中的那一格自己转圈。
 ///
 /// 展开而不是 popover:下载确认是系统弹在**设置窗口**上的 sheet,popover 在它弹出时会被
-/// 收掉,用户下载完还得再点开一次才看得到结果。展开状态是 @State 不是 @AppStorage:默认收起,
-/// 不把上次展开的样子带到下次打开设置。
+/// 收掉,用户下载完还得再点开一次才看得到结果。收着时视图仍在(零高的锚),刷新、看门狗和下载用的
+/// translationTask 照常挂着,按钮的橙色读的是最新读数,下载到一半收起也不打断。
 ///
 /// 读数「已下载 6 / 18」按**当前译文语言**统计"能翻成它的语言对",不是系统设置里
 /// "下载了几种语言"——译文语言自己(简体中文)和同语系的繁体中文在这一对里是 unsupported,
@@ -201,8 +215,6 @@ struct LanguagePackSection: View {
     ///   2. 看门狗 `.task(id: downloadNonce)` 靠它重新计时。
     /// 两处都需要「每次请求必然变化的键」,而 `downloading` 在连点同一个语言时值不变。
     @State private var downloadNonce = 0
-    @State private var expanded = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 译文的目标语言,跟采集器交给本机翻译的一致(translate.go `appleLangCode` 套在
     /// `resolveLyricsTranslationLanguage` 的结果上):
@@ -219,40 +231,24 @@ struct LanguagePackSection: View {
         }
     }
 
-    private var installedCount: Int {
-        store.statuses.values.filter { $0 == .installed }.count
-    }
-
     var body: some View {
         // 下面挂的 .task / .onReceive / .translationTask 必须挂在**一个**视图上(这个 VStack),别套在 Group 上:
         // 会被转发给每一个子视图 —— 刷新跑两遍还只是浪费,translationTask 跑两遍就是弹两张下载 sheet。
         VStack(spacing: 0) {
-            SettingsRow(
-                icon: "arrow.down.circle",
-                title: L10n.t("翻译语言包"),
-                subtitle: L10n.t("本机翻译所需的系统语言包")
-            ) {
-                HStack(spacing: 8) {
-                    // 首次读取有可见延迟(进程刚起时 translationd 冷启动还会先误报全零、
-                    // 等 5 秒复查,见 LanguagePackStatusStore.refresh),这段时间明说
-                    // "检查中",而不是让人以为一个都没装。
-                    Text(summaryText)
+            // 收着时只剩这条零高的锚,下面那几个修饰才有地方挂。
+            Color.clear.frame(height: 0)
+            if store.expanded {
+                CardDivider()
+                SettingsRow(
+                    icon: "arrow.down.circle",
+                    title: L10n.t("翻译语言包"),
+                    subtitle: L10n.t("本机翻译所需的系统语言包")
+                ) {
+                    Text(store.summary)
                         .font(.system(size: 11))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(expanded ? 90 : 0))
                 }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { expanded.toggle() }
-            }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { expanded.toggle() }
-            if expanded {
                 SettingsNote {
                     Text(L10n.t("仅列出可翻译为当前译文语言的语言，因此可能少于「系统设置」中的数量。点按未下载的语言即可下载"))
                 }
@@ -341,11 +337,6 @@ struct LanguagePackSection: View {
                 }
                 .id(downloadNonce)
         }
-    }
-
-    private var summaryText: String {
-        guard store.hasLoaded else { return L10n.t("检查中…") }
-        return String(format: L10n.t("已下载 %@ / %@"), "\(installedCount)", "\(store.codes.count)")
     }
 
     /// 发起一次语言包下载。

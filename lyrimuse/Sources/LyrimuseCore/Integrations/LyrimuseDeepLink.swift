@@ -789,7 +789,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 当作指针进 / 出「预设」浮层的某张卡,跟卡片 `onHover` 同一个入口、同一套时机(进卡等 0.2 秒、离开立刻恢复、0.5 秒内挨张直接切):
         /// `debug/notch-preset?pointer-enter=<预设 id>` / `pointer-exit=<预设 id>`(`restore` = 「之前的自定义」那张)。不写任何设置,只认一个、不跟其它动作一起带。
         case notchPresetPointer(target: String, inside: Bool)
-        /// 设置「语言」页的 Bergamot 翻译模型,一次一个动作:`debug/translation-models?expand=1|0` 摊开 / 收起那一行(`&all=1|0` 连同
+        /// 设置「语言」页的 Bergamot 翻译模型,一次一个动作:`debug/translation-models?expand=1|0` 展开 / 收起 Bergamot 那一行下面的模型段(`&all=1|0` 连同
         /// 「更多语言」),`download=<语言>` / `cancel=<语言>` / `remove=<语言>` 当作点那一格(删除不再问),语言是歌词的语言代码(`ja`、`zh-Hans`)。
         case translationModels(TranslationModelsDebugAction)
         /// 设置页灵动岛预览摆成哪一态,不用指针悬停:`debug/notch-preview?state=expanded|collapsed|auto`(`auto` = 交还给指针)。

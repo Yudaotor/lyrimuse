@@ -105,6 +105,29 @@ func runTranslationEngineTests() {
         let card = sourceBody("private var translationCard: some View {", in: text("lyrimuse/Sources/lyrimuse/SettingsView.swift"))
         expectEqual([sourceHas(rows, "if let service = keyPanel {"), card.contains("LanguagePackSection()"), card.contains("BergamotModelSection()")],
                     [false, false, false], "行内展开(契约): 列表底下不再统一放密钥区和两个下载入口")
+        let pack = text("lyrimuse/Sources/lyrimuse/Settings/LanguagePackRow.swift")
+        let bergamot = text("lyrimuse/Sources/lyrimuse/Settings/BergamotModelSection.swift")
+        let packBody = sourceBody("var body: some View {", in: sourceBody("struct LanguagePackSection: View {", in: pack))
+        let bergamotBody = sourceBody("var body: some View {", in: bergamot)
+        expectEqual([sourceHas(rows, "attachmentToggle(engine, on: on)"),
+                     sourceHas(packBody, "Color.clear.frame(height: 0)\nif store.expanded {\nCardDivider()"),
+                     sourceHas(bergamotBody, "Color.clear.frame(height: 0)\nif store.expanded {\nCardDivider()"),
+                     sourceHas(sourceBody("private func attachment(_ engine: TranslationEngine) -> some View {", in: rows), "CardDivider()"),
+                     sourceHas(pack, "@State private var expanded"), sourceHas(bergamot, "chevron.right")],
+                    [true, true, true, false, false, false],
+                    "下载段收起(契约): 语言包和模型段平时收着,只由那一行的下载按钮开合;收着时视图仍在(刷新和下载照常),不再有自带的折叠箭头")
+        let toggle = sourceBody("private struct DownloadPanelToggle: View {", in: rows)
+        expectEqual([sourceHas(toggle, ".buttonStyle(.glassIcon(isOpen: isOpen))"),
+                     sourceHas(toggle, "needsDownload ? AnyShapeStyle(Color.orange)"),
+                     sourceHas(rows, "needsDownload: readiness.ready == 0"), sourceHas(pack, "var needsDownload: Bool { hasLoaded && installedCount == 0 }")],
+                    [true, true, true, true], "下载段收起(契约): 按钮同钥匙的样式,一个都没下载时标橙")
+        let search = sourceBody("private func openForSearch() {", in: rows)
+        expectEqual([sourceHas(search, "highlightedTitles.contains(L10n.t(\"Bergamot 翻译模型\"))"),
+                     sourceHas(search, "highlightedTitles.contains(L10n.t(\"翻译语言包\"))"),
+                     sourceHas(rows, ".onChange(of: highlightedTitles) { _, _ in openForSearch() }")],
+                    [true, true, true], "下载段收起(契约): 设置搜索点名哪一段就展开哪一段")
+        expectEqual(sourceHas(rows, "if drag != nil, frames.mapValues(\\.height) != rowFrames.mapValues(\\.height) { drag = nil }"), true,
+                    "下载段收起(契约): 拖动中某一段变了高度就放掉开拖时的快照")
         expectEqual([TranslationEngine.google.keyService, TranslationEngine.apple.keyService], [.google, nil], "密钥: Google 行有钥匙")
         expectEqual(TranslationEngine.allCases.filter(\.needsKey), [.microsoft, .deepl, .niutrans], "密钥: Google 不填密钥也能开")
         let telemetry = text("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")

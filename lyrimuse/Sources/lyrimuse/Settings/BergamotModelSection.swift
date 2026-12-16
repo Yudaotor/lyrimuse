@@ -2,6 +2,7 @@ import LyrimuseCore
 import SwiftUI
 
 /// 「译文」卡里 Bergamot 那一段(翻译来源里开着它时才有):按源语言下载模型的网格(排法同 `LanguagePackSection`)。
+/// 平时收着,Bergamot 那一行的下载按钮(`store.expanded`)开合。收着时视图仍在,`onAppear` 照样刷新已下载情况,按钮的橙色跟着它。
 ///
 /// 一格代表一种歌词语言,不是一个模型:翻成中文的日语要「日 → 英」「英 → 中」两个,点一格把缺的都下了。删一格只删它自己那一个
 /// (日语格删「日 → 英」),别的语言还要用的英语模型归英语那一格删。
@@ -9,16 +10,17 @@ struct BergamotModelSection: View {
     @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var store = BergamotModelStore.shared
     @State private var confirming: String?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 默认就列出来的;其余收在「更多语言」后面,已下载或在下载的照样列出来。
     private static let common = ["en", "ja", "ko", "zh-Hans", "zh-Hant", "es", "fr", "de", "pt", "it", "ru", "vi", "th", "id", "ar", "tr"]
 
     /// 跟 `LanguagePackSection.target` 同一个来源:`auto` 按 features.json 里的系统语言。
-    private var target: String {
+    static func target(_ features: FeatureSettingsStore) -> String {
         let raw = features.lyricsTranslationLanguage == .auto ? features.systemLanguage : features.lyricsTranslationLanguage.rawValue
         return BergamotModelCatalog.modelLanguage(raw)
     }
+
+    private var target: String { Self.target(features) }
 
     private var sources: [String] {
         let rank = Dictionary(uniqueKeysWithValues: Self.common.enumerated().map { ($1, $0) })
@@ -37,8 +39,13 @@ struct BergamotModelSection: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            modelRow
-            if store.expanded { modelList }
+            // 收着时只剩这条零高的锚,下面的 onAppear 和确认框才有地方挂。
+            Color.clear.frame(height: 0)
+            if store.expanded {
+                CardDivider()
+                modelRow
+                modelList
+            }
         }
         .onAppear { store.refresh() }
         .confirmationDialog(
@@ -56,29 +63,20 @@ struct BergamotModelSection: View {
     private var modelRow: some View {
         SettingsRow(icon: "square.and.arrow.down.on.square", title: L10n.t("Bergamot 翻译模型"),
                     subtitle: L10n.t("使用 Firefox 的翻译模型，需按语言下载")) {
-            HStack(spacing: 8) {
-                Text(summary)
-                    .font(.system(size: 11))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-                    .rotationEffect(.degrees(store.expanded ? 90 : 0))
-            }
+            Text(summary)
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { store.expanded.toggle() }
-        }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { store.expanded.toggle() }
     }
 
     private var summary: String {
-        let all = sources
-        let count = String(format: L10n.t("已下载 %@ / %@"), "\(all.filter(isReady).count)", "\(all.count)")
+        let count = Self.countText(store.readiness(to: target))
         return store.installedBytes > 0 ? "\(count) · \(EnrichCacheStore.byteText(store.installedBytes))" : count
+    }
+
+    static func countText(_ readiness: (ready: Int, total: Int)) -> String {
+        String(format: L10n.t("已下载 %@ / %@"), "\(readiness.ready)", "\(readiness.total)")
     }
 
     @ViewBuilder

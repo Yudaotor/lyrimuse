@@ -30,11 +30,12 @@ extension TranslationEngineList.Reach {
 
 /// 设置 › 歌词 › 语言 › 译文:翻译来源列表。每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;能填密钥的几家多一颗
 /// 钥匙按钮,密钥在这一行正下方展开填。必须填密钥的没填时点开关不打开,展开密钥那几行并把光标放进输入框;Google 的密钥可选,开关照常。
-/// Apple 翻译开着时它下面挂「翻译语言包」,Bergamot 开着时它下面挂「Bergamot 翻译模型」。
+/// Apple 翻译开着时它下面挂「翻译语言包」,Bergamot 开着时它下面挂「Bergamot 翻译模型」,都平时收着,点那一行的下载按钮
+/// 展开(同钥匙);一个都没下载、这一家翻不了时按钮标橙;设置搜索点名哪一段就展开哪一段(见 10 章决策 104)。
 ///
 /// 拖拽的几何跟歌词来源的顺序列表同一套(Core `ReorderDrag`):行中线和指针位移都在这个列表的命名坐标空间里量,开拖那一刻
 /// 一次性快照。一行连同上面的分隔线和下面挂着的几段是一个整体(`unit`),一起量、一起挪;各段高矮不一,让位挪被拖那一段的高度,
-/// 不按邻行中线差挪(见 10 章决策 98)。
+/// 不按邻行中线差挪(见 10 章决策 98)。拖动中哪一段变了高度(深链、搜索展开或收起),开拖时的快照作废,下一下拖动按新位置重拍。
 struct TranslationEngineRows: View {
     @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var config = ConfigStore.shared
@@ -42,6 +43,7 @@ struct TranslationEngineRows: View {
     @State private var drag: DragState?
     @State private var rowFrames: [TranslationEngine: CGRect] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.settingsSearchHighlightedTitles) private var highlightedTitles
 
     private static let space = "translation-engine-list"
 
@@ -68,9 +70,14 @@ struct TranslationEngineRows: View {
                 }
             }
             .coordinateSpace(name: Self.space)
-            .onPreferenceChange(TranslationEngineFramesKey.self) { rowFrames = $0 }
+            .onPreferenceChange(TranslationEngineFramesKey.self) { frames in
+                if drag != nil, frames.mapValues(\.height) != rowFrames.mapValues(\.height) { drag = nil }
+                rowFrames = frames
+            }
             .onChange(of: engines.count) { _, _ in drag = nil }
         }
+        .onAppear { openForSearch() }
+        .onChange(of: highlightedTitles) { _, _ in openForSearch() }
         // 引擎写和删状态文件都不在 SwiftUI 的观察体系里,这几行在屏上时定时重读。
         .task {
             while !Task.isCancelled {
@@ -107,7 +114,7 @@ struct TranslationEngineRows: View {
         })
     }
 
-    /// 只给本机那两家下载入口,这一家关着时不显示。
+    /// 只给本机那两家下载入口,这一家关着时不显示。两段自己看展开没有,收着时是零高的,刷新照常跑。
     ///
     /// 系统翻译按语言分别下载语言包,下载弹窗只有 SwiftUI 的 `.translationTask` 建出来的 session 才有权拉起,
     /// 引擎那个无界面子进程刻意不碰,所以入口必须在设置里。闸是 macOS 15:`LanguageAvailability` 与 `.translationTask`
@@ -117,16 +124,40 @@ struct TranslationEngineRows: View {
         switch engine {
         case .apple:
             if #available(macOS 15.0, *), features.isTranslationEngineOn(.apple) {
-                CardDivider()
                 LanguagePackSection()
             }
         case .bergamot:
             if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot) {
-                CardDivider()
                 BergamotModelSection()
             }
         default:
             EmptyView()
+        }
+    }
+
+    /// 开合 `attachment` 那一段的按钮,条件跟它一致。
+    @ViewBuilder
+    private func attachmentToggle(_ engine: TranslationEngine, on: Bool) -> some View {
+        switch engine {
+        case .apple:
+            if #available(macOS 15.0, *), on { LanguagePackToggle() }
+        case .bergamot:
+            if BergamotModelStore.isAvailable, on { BergamotModelToggle() }
+        default:
+            EmptyView()
+        }
+    }
+
+    /// 搜到「翻译语言包」「Bergamot 翻译模型」时展开那一段,里面那行标题再自己高亮、滚进视野。这一家关着时不展开,
+    /// 搜索门(`SettingsSearchCatalog.rowGates`)落到「翻译来源」。
+    private func openForSearch() {
+        if BergamotModelStore.isAvailable, features.isTranslationEngineOn(.bergamot),
+           highlightedTitles.contains(L10n.t("Bergamot 翻译模型")), !BergamotModelStore.shared.expanded {
+            withAnimation(.settingsCardReveal) { BergamotModelStore.shared.expanded = true }
+        }
+        if #available(macOS 15.0, *), features.isTranslationEngineOn(.apple),
+           highlightedTitles.contains(L10n.t("翻译语言包")), !LanguagePackStatusStore.shared.expanded {
+            withAnimation(.settingsCardReveal) { LanguagePackStatusStore.shared.expanded = true }
         }
     }
 
@@ -172,6 +203,7 @@ struct TranslationEngineRows: View {
                     .help("API Key")
                     .accessibilityLabel("\(engine.displayName) API Key")
                 }
+                attachmentToggle(engine, on: on)
                 Toggle(engine.displayName, isOn: Binding(get: { on }, set: { setOn(engine, $0) }))
                     .labelsHidden()
                     .toggleStyle(.switch)
@@ -234,6 +266,50 @@ struct TranslationEngineRows: View {
                 }
                 if changed { Task { await features.save() } }
             }
+    }
+}
+
+/// 翻译来源一行上开合下载那一段的按钮,样式同钥匙。一个都没下载、这一家翻不了时图标标橙,点开看得到「已下载 0 / n」。
+private struct DownloadPanelToggle: View {
+    let title: String
+    let isOpen: Bool
+    let needsDownload: Bool
+    let summary: String
+    let toggle: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { toggle() }
+        } label: {
+            Image(systemName: "arrow.down.circle")
+                .foregroundStyle(needsDownload ? AnyShapeStyle(Color.orange) : AnyShapeStyle(HierarchicalShapeStyle.primary))
+        }
+        .buttonStyle(.glassIcon(isOpen: isOpen))
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityValue(summary)
+    }
+}
+
+private struct BergamotModelToggle: View {
+    @ObservedObject private var features = FeatureSettingsStore.shared
+    @ObservedObject private var store = BergamotModelStore.shared
+
+    var body: some View {
+        let readiness = store.readiness(to: BergamotModelSection.target(features))
+        DownloadPanelToggle(title: L10n.t("Bergamot 翻译模型"), isOpen: store.expanded, needsDownload: readiness.ready == 0,
+                            summary: BergamotModelSection.countText(readiness)) { store.expanded.toggle() }
+    }
+}
+
+@available(macOS 15.0, *)
+private struct LanguagePackToggle: View {
+    @ObservedObject private var store = LanguagePackStatusStore.shared
+
+    var body: some View {
+        DownloadPanelToggle(title: L10n.t("翻译语言包"), isOpen: store.expanded, needsDownload: store.needsDownload,
+                            summary: store.summary) { store.expanded.toggle() }
     }
 }
 

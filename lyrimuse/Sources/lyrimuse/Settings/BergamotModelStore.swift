@@ -21,7 +21,8 @@ final class BergamotModelStore: ObservableObject {
     /// 正在下载和排队的源语言 → 已完成的比例;排队的是 0。
     @Published private(set) var progress: [String: Double] = [:]
     @Published private(set) var problem: Problem?
-    /// 设置页那一行摊开没有。放在这里是为了深链 `debug/translation-models` 能摊开它。
+    /// 翻译来源里 Bergamot 那一行下面的模型段展开没有(那一行的下载按钮开合)。放在这里是为了深链 `debug/translation-models`
+    /// 和设置搜索能展开它。
     @Published var expanded = false
     @Published var showsAllLanguages = false
 
@@ -49,6 +50,12 @@ final class BergamotModelStore: ObservableObject {
 
     func missing(from source: String, to target: String) -> [BergamotModelPack] {
         BergamotModelCatalog.route(from: source, to: target).filter { !installed.contains($0.id) }
+    }
+
+    /// 翻成 target 时列出几种歌词语言、其中几种的模型已下齐(两跳的两个都在才算)。
+    func readiness(to target: String) -> (ready: Int, total: Int) {
+        let all = BergamotModelCatalog.sources(for: target)
+        return (all.filter { missing(from: $0, to: target).isEmpty }.count, all.count)
     }
 
     /// 已下载、但翻成 target 用不到的方向。
