@@ -40,7 +40,7 @@ type config struct {
 	// LastfmScrobbleKeySource:session key 是用哪把 key 换来的,"builtin" = 内置 key(一键登录),其余 = 上面用户自己的 key。
 	// session 只能配换它的那把 key 签名,写入照这个挑 key(lastfmWriterCreds);自己的 key 字段留着给只读请求用。
 	LastfmScrobbleKeySource string `json:"lastfm_scrobble_key_source,omitempty"`
-	// 用户自己填的翻译服务密钥(translate_userkey.go),用哪一家看 features.json 的 lyrics_translation_service。
+	// 用户自己填的翻译服务密钥(translate_userkey.go),用哪几家、什么顺序看 features.json 的 lyrics_translation_engines。
 	// TranslateMicrosoftRegion:Azure 资源的区域(全局资源留空),不是凭据。
 	TranslateMicrosoftKey    string `json:"translate_microsoft_key,omitempty"`
 	TranslateMicrosoftRegion string `json:"translate_microsoft_region,omitempty"`
