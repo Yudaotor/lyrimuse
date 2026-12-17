@@ -31,6 +31,8 @@ enum DebugDeepLinks {
     /// `debug/notch-popover`:object 是浮层名(String,nil = 收起),灵动岛编辑台收到后从工具栏打开那个浮层。
     static let notchPopoverNotification = Notification.Name("lyrimuse.debug.notchPopover")
     static let menuBarPopoverNotification = Notification.Name("lyrimuse.debug.menuBarPopover")
+    /// `debug/player-variants`:object 是播放器 rawValue(String,nil = 收起),设置「音乐 App」网格收到后打开那一格的版本浮层。
+    static let playerVariantsNotification = Notification.Name("lyrimuse.debug.playerVariants")
     /// `debug/notify-channel` 的渠道 id(空串 = 第一个),推送渠道卡收到后打开那个渠道的编辑弹窗。
     static let editNotifyChannelNotification = Notification.Name("lyrimuse.debug.editNotifyChannel")
     /// `debug/notify-preview`:object 是渠道 id(String,空串 = 第一个,nil = 收起),推送渠道卡收到后打开那一行的预览浮层。
@@ -713,6 +715,12 @@ enum DebugDeepLinks {
         case let .menuBarPopover(open):
             NotificationCenter.default.post(name: menuBarPopoverNotification, object: open)
             logger.notice("debug menubar popover open=\(open ?? "off", privacy: .public)")
+        case let .playerVariants(open):
+            NotificationCenter.default.post(name: playerVariantsNotification, object: open)
+            logger.notice("debug player variants open=\(open ?? "off", privacy: .public)")
+        case let .playerVariant(bundleID, on):
+            FeatureSettingsStore.shared.setPlayerVariant(bundleID, on: on)
+            logger.notice("debug player variant \(bundleID, privacy: .public) on=\(on, privacy: .public) off now=\(FeatureSettingsStore.shared.playerVariantsOff.sorted().joined(separator: ","), privacy: .public)")
         case let .menuBarSlot(minWidth, room, reset, taller, raise):
             MenuBarStatusItem.shared.debugSlot(minWidth: minWidth, room: room, reset: reset, taller: taller, raise: raise)
             logger.notice("debug menubar slot minWidth=\(String(describing: minWidth), privacy: .public) room=\(String(describing: room), privacy: .public) reset=\(reset, privacy: .public) taller=\(String(describing: taller), privacy: .public) raise=\(String(describing: raise), privacy: .public)")
@@ -1483,6 +1491,14 @@ enum DebugDeepLinks {
                 ["bytes": data.count,
                  "sha256": SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined()]
             } ?? NSNull(),
+            // 版本浮层的门控:生效的排除表、最近一次被挡下的版本,和这一拍取快照失败的原因(见 02 章决策 362)。
+            "playerVariants": [
+                "off": PlayerVariants.excluded.sorted(),
+                "lastDropped": PlayerVariants.lastDropped.map { d -> Any in
+                    ["bundleID": d.bundleID, "at": ISO8601DateFormatter().string(from: d.at), "count": d.count]
+                } ?? NSNull(),
+                "snapshotFailure": MediaControlClient.lastSnapshotFailure?.rawValue ?? NSNull(),
+            ] as [String: Any],
             "playback": [
                 "title": p.title, "artist": p.artist, "album": p.album, "playing": p.isPlayingNow,
                 "player": p.resolvedPlayerDisplayName ?? "",

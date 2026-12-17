@@ -246,8 +246,8 @@ func runFoobarTests() {
         expectEqual(sourceHas(sourceBody("static func resume(player: PlaybackPlayer) {", in: idle), "guard !resuming.contains(player) else { return }\nresuming.insert(player)")
                     && sourceHas(idle, "resuming.remove(player)\nif !ok { openPlayerApp(player) }"), true,
                     "停播页「继续播放」: 冷启动期间再点不另起一轮")
-        expectEqual(sourceHas(idle, "PlayerBundleAliases.applicationURL(forBundleID: player.bundleIdentifier, includingOtherClients: false)")
-                    && sourceHas(idle, "guard let url = PlayerBundleAliases.applicationURL(forBundleID: id) else { return }")
+        expectEqual(sourceHas(idle, "PlayerBundleAliases.applicationURL(forBundleID: player.bundleIdentifier, includingOtherClients: false, launching: true)")
+                    && sourceHas(idle, "guard let url = PlayerBundleAliases.applicationURL(forBundleID: id, launching: true) else { return }")
                     && !idle.contains("urlForApplication(withBundleIdentifier:"), true,
                     "停播页「继续播放」: 找 App 认别名(只装了别的版本也能启动、打开)")
         expectEqual(sourceHas(idle, "let outcome = PlaybackMenuControl.pressStart(for: player)"), true,

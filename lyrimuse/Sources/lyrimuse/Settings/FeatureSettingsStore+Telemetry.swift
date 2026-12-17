@@ -24,6 +24,7 @@ extension FeatureSettingsStore {
     private func telemetrySettingEntries() -> [(String, Any)] {
         [
             ("players", players),
+            ("playerVariantsOff", effectivePlayerVariantsOff),
             ("albumPrefetch", albumPrefetch),
             ("lyricsAutoUpgrade", lyricsAutoUpgrade),
             ("songEntityShareLyrics", songEntityShareLyrics),

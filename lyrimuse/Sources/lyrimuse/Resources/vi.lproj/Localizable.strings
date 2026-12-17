@@ -116,6 +116,7 @@
 "%d 个渠道" = "%d kênh";
 "%d 个渠道上次推送失败" = "%d kênh gửi thất bại lần trước";
 "%d 个源的歌词正文相同" = "%d nguồn có nội dung lời giống nhau";
+"%d 个版本：%@" = "%d phiên bản: %@";
 "%d 个独立匹配" = "%d khớp riêng";
 "%d 天前" = "%d ngày trước";
 "%d 次" = "%d lượt";
@@ -236,6 +237,7 @@
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse đọc vị trí phát của LX Music và chỉnh âm lượng qua API này";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse cần đọc bài hát đang phát trong trình phát và trình duyệt để hiển thị lời đồng bộ.";
 "MV" = "Video nhạc";
+"Mac 版" = "Bản Mac";
 "Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Megalobiz từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API của Megalobiz trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "MusicBrainz 中文名" = "Tên tiếng Trung trên MusicBrainz";
@@ -312,6 +314,7 @@
 "https://ntfy.sh/你的主题" = "https://ntfy.sh/chu-de-cua-ban";
 "https://sctapi.ftqq.com/你的SendKey.send" = "https://sctapi.ftqq.com/SendKeyCủaBạn.send";
 "iCloud 备份" = "Sao lưu iCloud";
+"iPad 版" = "Bản iPad";
 "iPhone 推送 App：安装后首页即显示专属地址，报告将直接推送到 iPhone。免费且开源" = "Ứng dụng đẩy thông báo cho iPhone: sau khi cài, màn hình chính hiện ngay địa chỉ riêng của bạn, báo cáo được đẩy thẳng tới iPhone. Miễn phí và mã nguồn mở";
 "iPhone、iPad" = "iPhone, iPad";
 "macOS 自带的播客 App" = "Ứng dụng podcast có sẵn trong macOS";
@@ -422,6 +425,7 @@
 "不在 ListenBrainz 上的收听" = "Lượt nghe chưa có trên ListenBrainz";
 "不往下伸，歌词在刘海两侧轮流显示" = "Không kéo xuống, lời lần lượt hiện ở hai bên notch";
 "不提交任何播放器" = "Không gửi trình phát nào";
+"不支持喜欢、播放模式和音量" = "Không hỗ trợ ưa thích, chế độ phát và âm lượng";
 "不显示" = "Không hiện";
 "不标注读音" = "Không có phát âm";
 "不自定义时的整份正文" = "Toàn bộ nội dung khi không tùy chỉnh";
@@ -687,6 +691,8 @@
 "共检查 %1$@ 首，更新 %2$@ 首" = "Đã kiểm tra %1$@ bài, cập nhật %2$@ bài";
 "关于" = "Giới thiệu";
 "关于 Lyrimuse" = "Giới thiệu về Lyrimuse";
+"关掉的版本不会被识别，开着自动识别时也一样" = "Phiên bản đã tắt sẽ không được nhận diện, kể cả khi bật Tự động nhận diện";
+"关掉的版本不显示歌词，也不计入收听记录" = "Phiên bản đã tắt không hiện lời bài hát và không tính vào lịch sử nghe";
 "关联平台" = "Dịch vụ liên kết";
 "关闭" = "Đóng";
 "关闭全部" = "Tắt tất cả";
@@ -1343,6 +1349,7 @@
 "已在设置中关闭「同曲条目共用歌词」，各条目分别匹配歌词" = "“Dùng chung lời cho các mục cùng bài” đã tắt trong Cài đặt, mỗi mục được khớp lời riêng";
 "已复制当前歌词" = "Đã sao chép lời hiện tại";
 "已存入导入库 %@ 个文件" = "Đã lưu %@ tệp vào thư viện nhập";
+"已安装" = "Đã cài";
 "已安装但未运行" = "Đã cài nhưng không chạy";
 "已安装但未运行（上次退出码 %d）" = "Đã cài nhưng không chạy (mã thoát lần trước: %d)";
 "已完成 %1$@ / %2$@ 首" = "Đã xong %1$@/%2$@ bài";
@@ -2156,6 +2163,7 @@
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Ứng dụng không có trong danh sách sẽ được gợi ý thêm khi phát hiện. Các ứng dụng này chưa được hỗ trợ riêng nên không đảm bảo tương thích, một số tính năng có thể không dùng được";
 "未加密连接" = "Kết nối không mã hóa";
 "未勾选要同步的来源" = "Chưa chọn nguồn để đồng bộ";
+"未单独测试" = "Chưa thử riêng";
 "未发现无效记录" = "Không có mục không hợp lệ";
 "未启用" = "Chưa bật";
 "未启用的来源" = "Nguồn chưa bật";
@@ -2171,6 +2179,7 @@
 "未填写时使用免费接口" = "Chưa nhập thì dùng dịch vụ miễn phí";
 "未填写服务地址（可选）" = "Chưa điền địa chỉ máy chủ (tùy chọn)";
 "未填写访问令牌（可选）" = "Chưa điền token truy cập (tùy chọn)";
+"未安装" = "Chưa cài";
 "未完成" = "Chưa xong";
 "未展开时显示播放进度" = "Hiện tiến trình phát khi chưa mở rộng";
 "未应答" = "Không phản hồi";
@@ -2348,6 +2357,7 @@
 "概况" = "Tổng quan";
 "概况、三份榜单和新听的歌手" = "Tổng quan, ba bảng xếp hạng và nghệ sĩ mới";
 "概况和歌手、专辑、歌曲各自的第一名" = "Tổng quan cùng nghệ sĩ, album, bài hát đứng đầu";
+"概念版" = "Bản Concept";
 "榜单" = "Bảng xếp hạng";
 "榜单链接" = "Liên kết bảng xếp hạng";
 "模型" = "Mô hình";
@@ -3430,6 +3440,7 @@
 "选择用于播放此网站的浏览器" = "Chọn trình duyệt bạn dùng để phát trang web này";
 "选择要分享的句子" = "Chọn dòng để chia sẻ";
 "选择要监视的歌词文件夹" = "Chọn thư mục lời để theo dõi";
+"选择要识别的版本" = "Chọn các phiên bản cần nhận diện";
 "透明" = "Trong suốt";
 "逐句一致" = "Khớp từng dòng";
 "逐字" = "Từng chữ";

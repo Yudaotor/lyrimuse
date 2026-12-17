@@ -272,7 +272,9 @@ public enum NowPlayingClientsProbe {
             answers.append((id, found))
             if found.snapshot.playing == true { break }
         }
-        if answers.isEmpty, let found = genericClientSnapshot(forBundleID: main) { answers.append((main, found)) }
+        if answers.isEmpty, !PlayerVariants.isExcluded(main), let found = genericClientSnapshot(forBundleID: main) {
+            answers.append((main, found))
+        }
         guard let index = preferredAnswer(answers.map { ($0.id, $0.found.snapshot.playing == true) },
                                           remembered: MediaControlClient.reportingClient(forBundleID: main))
         else { return nil }

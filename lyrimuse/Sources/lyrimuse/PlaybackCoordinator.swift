@@ -410,7 +410,7 @@ final class PlaybackCoordinator: ObservableObject {
             logger.notice("openResolvedPlayerApp: no resolved player")
             return
         }
-        guard let url = PlayerBundleAliases.applicationURL(forBundleID: id) else {
+        guard let url = PlayerBundleAliases.applicationURL(forBundleID: id, launching: true) else {
             logger.notice("openResolvedPlayerApp: no app for \(id, privacy: .public)")
             return
         }

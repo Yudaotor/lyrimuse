@@ -5168,7 +5168,8 @@ func runSourceContractSettingsTests() {
     // Swift `FeatureFlagsFile.CodingKeys` 里 App 写给引擎的每个键,引擎 features.go 都得有同名 json tag ——
     // App 写了、引擎不认的键会**静默无效**(「跟随播放器启动」改逐播放器那次加的 launch_lyrimuse_on_players 就是
     // 这种键,漏了 Go 侧就是"设置里勾了、引擎照旧盯全部")。只 App 读的键反过来不许出现在 Go 侧:四个遗留键
-    // (加载时迁成新写法后删掉)和 xxx_lyrics 迁移标记,迁移只在 App 做,引擎只认文件(14 章决策 47)。
+    // (加载时迁成新写法后删掉)和 xxx_lyrics 迁移标记,迁移只在 App 做,引擎只认文件(14 章决策 47);还有 App 侧门控键
+    // player_variants_off:关掉的版本在 App 取快照时就挡下,引擎只读 App 写的播放状态,见不到它(02 章决策 362)。
     // 引擎自己的诊断键(lyrics_decision_trace)App 不管,靠 unknownFileKeys 原样保留。
     do {
         let packageDir = URL(fileURLWithPath: #filePath)
@@ -5199,11 +5200,14 @@ func runSourceContractSettingsTests() {
             expectEqual(appOnlyLegacy.subtracting(keys), [], "features 键镜像: 四个遗留键还在 CodingKeys 里(读老文件要用)")
             // 以 _lyrics 结尾、却是两侧都认的开关(不是迁移标记)。
             let sharedLyricsSwitches: Set<String> = ["song_entity_share_lyrics", "prefer_local_file_lyrics"]
-            let appOnly = keys.filter { appOnlyLegacy.contains($0) || ($0.hasSuffix("_lyrics") && !sharedLyricsSwitches.contains($0)) }
+            let appGate: Set<String> = ["player_variants_off"]
+            expectEqual(appGate.subtracting(keys), [], "features 键镜像: App 侧门控键还在 CodingKeys 里")
+            let appOnly = keys.filter { appOnlyLegacy.contains($0) || appGate.contains($0)
+                || ($0.hasSuffix("_lyrics") && !sharedLyricsSwitches.contains($0)) }
             let tagged = { (key: String) in go.contains("json:\"\(key),omitempty\"") || go.contains("json:\"\(key)\"") }
             let missing = keys.filter { !appOnly.contains($0) && !tagged($0) }
             expectEqual(missing, [], "features 键镜像: 引擎 features.go 缺这些键的 json tag,App 写了引擎不认")
-            expectEqual(appOnly.filter(tagged), [], "features 键镜像: 只 App 读的键(遗留键 / 迁移标记)引擎不该再认")
+            expectEqual(appOnly.filter(tagged), [], "features 键镜像: 只 App 读的键(遗留键 / 迁移标记 / App 侧门控键)引擎不该再认")
         } else {
             expectEqual(true, false, "features 键镜像: 读不到 FeatureSettingsStore.swift 或 features.go(路径挪了?)")
         }

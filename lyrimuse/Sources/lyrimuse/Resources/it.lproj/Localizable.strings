@@ -156,6 +156,8 @@
 "%d 个渠道" = "%d canali";
 "%d 个渠道上次推送失败" = "Ultimo invio non riuscito su %d canali";
 "%d 个源的歌词正文相同" = "%d fonti hanno restituito lo stesso testo";
+"%d 个版本：%@" = "%d versioni: %@";
+"%d 个版本：%@#one" = "%d versione: %@";
 "%d 个独立匹配" = "Indipendenti: %d";
 "%d 天前" = "%d giorni fa";
 "%d 次" = "×%d";
@@ -276,6 +278,7 @@
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse legge la posizione di riproduzione di LX Music e ne regola il volume tramite questa API";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse deve inviare Apple Event ai player e ai browser per leggere il brano in riproduzione e mostrare il testo sincronizzato.";
 "MV" = "Video musicale";
+"Mac 版" = "Mac";
 "Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Megalobiz ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
 "Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API di Megalobiz ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve";
 "MusicBrainz 中文名" = "Nome cinese su MusicBrainz";
@@ -353,6 +356,7 @@
 "https://ntfy.sh/你的主题" = "https://ntfy.sh/tuo-argomento";
 "https://sctapi.ftqq.com/你的SendKey.send" = "https://sctapi.ftqq.com/TuaSendKey.send";
 "iCloud 备份" = "Backup iCloud";
+"iPad 版" = "iPad";
 "iPhone 推送 App：安装后首页即显示专属地址，报告将直接推送到 iPhone。免费且开源" = "App push per iPhone. La schermata iniziale mostra il tuo URL e i report arrivano direttamente sull’iPhone. Gratuita e open source";
 "iPhone、iPad" = "iPhone, iPad";
 "macOS 自带的播客 App" = "L’app Podcast integrata in macOS";
@@ -464,6 +468,7 @@
 "不在 ListenBrainz 上的收听" = "Ascolti assenti su ListenBrainz";
 "不往下伸，歌词在刘海两侧轮流显示" = "Resta nella barra dei menu, il testo si alterna ai due lati del notch";
 "不提交任何播放器" = "Nessun invio";
+"不支持喜欢、播放模式和音量" = "Niente preferito, modalità di riproduzione e volume";
 "不显示" = "Nessuno";
 "不标注读音" = "Nessuna pronuncia";
 "不自定义时的整份正文" = "L’intero corpo predefinito";
@@ -740,6 +745,8 @@
 "共检查 %1$@ 首，更新 %2$@ 首#one" = "%1$@ brano verificato, aggiornati: %2$@";
 "关于" = "Info";
 "关于 Lyrimuse" = "Info su Lyrimuse";
+"关掉的版本不会被识别，开着自动识别时也一样" = "Le versioni disattivate non vengono rilevate, nemmeno con Rilevamento auto attivo";
+"关掉的版本不显示歌词，也不计入收听记录" = "Le versioni disattivate non mostrano il testo e non entrano nella cronologia ascolti";
 "关联平台" = "Servizi collegati";
 "关闭" = "Chiudi";
 "关闭全部" = "Disattiva tutto";
@@ -1427,6 +1434,7 @@
 "已复制当前歌词" = "Riga attuale copiata";
 "已存入导入库 %@ 个文件" = "%@ file salvati nella libreria importazioni";
 "已存入导入库 %@ 个文件#one" = "%@ file salvato nella libreria importazioni";
+"已安装" = "Installata";
 "已安装但未运行" = "Installato ma non in esecuzione";
 "已安装但未运行（上次退出码 %d）" = "Installato ma non in esecuzione (ultimo codice di uscita %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ di %2$@ completati";
@@ -2266,6 +2274,7 @@
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Le app non elencate qui vengono suggerite quando rilevate. Non hanno un supporto specifico, quindi la compatibilità non è garantita e alcune funzioni potrebbero non essere disponibili";
 "未加密连接" = "Connessione non cifrata";
 "未勾选要同步的来源" = "Nessuna fonte selezionata da sincronizzare";
+"未单独测试" = "Non testata separatamente";
 "未发现无效记录" = "Nessuna voce non valida";
 "未启用" = "Non attivo";
 "未启用的来源" = "Fonti disattivate";
@@ -2281,6 +2290,7 @@
 "未填写时使用免费接口" = "Usa il servizio gratuito finché non inserisci una chiave";
 "未填写服务地址（可选）" = "URL del server non ancora impostato (facoltativo)";
 "未填写访问令牌（可选）" = "Token di accesso non ancora impostato (facoltativo)";
+"未安装" = "Non installata";
 "未完成" = "Da fare";
 "未展开时显示播放进度" = "Mostra l’avanzamento della riproduzione quando non è espanso";
 "未应答" = "Nessuna risposta";
@@ -2461,6 +2471,7 @@
 "概况" = "Panoramica";
 "概况、三份榜单和新听的歌手" = "Panoramica, le tre classifiche e i nuovi artisti";
 "概况和歌手、专辑、歌曲各自的第一名" = "Panoramica e il primo artista, album e brano";
+"概念版" = "Concept";
 "榜单" = "Classifiche";
 "榜单链接" = "Link classifica";
 "模型" = "Modello";
@@ -3556,6 +3567,7 @@
 "选择用于播放此网站的浏览器" = "Scegli il browser che usi per questo sito";
 "选择要分享的句子" = "Scegli le righe da condividere";
 "选择要监视的歌词文件夹" = "Scegli la cartella dei testi da monitorare";
+"选择要识别的版本" = "Scegli quali versioni rilevare";
 "透明" = "Trasparente";
 "逐句一致" = "Coincide riga per riga";
 "逐字" = "Parola per parola";

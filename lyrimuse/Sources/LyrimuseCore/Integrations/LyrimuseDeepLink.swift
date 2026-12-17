@@ -37,6 +37,8 @@ import LyrimuseCoreLyrics
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
+///     debug/player-variants?open=kugou_music   设置「音乐 App」里这款播放器的版本浮层(`off=1` 收起),设置窗口要开在「播放器」页
+///     debug/player-variant?id=com.kugou.kgyouth&on=0   拨版本浮层里一个版本的开关(写真设置,规则同点开关,拨不了不动)
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/idle-preview?on=1&w=1288&h=740&appearance=dark&recent=list&artists=0   另开一扇宽窗停播页预览(`on=0` 收掉),
 ///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面;
@@ -383,6 +385,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 设置页菜单栏编辑台从工具栏打开一个浮层,跟点那颗按钮同一条路:`debug/menubar-popover?open=layout|content|color|font|behavior`,
         /// `off=1` 收起(`open` 为 nil)。认不认得浮层名由 App 判,认不出的当收起。
         case menuBarPopover(open: String?)
+        /// 设置「音乐 App」格子的版本浮层:`debug/player-variants?open=<播放器 rawValue>`,`off=1` 收起(`open` 为 nil)。
+        /// 认不认得播放器、它有没有版本由 App 判,认不出的当收起。
+        case playerVariants(open: String?)
+        /// 拨版本浮层里一个版本的开关:`debug/player-variant?id=<bundle id>&on=1|0`,两个都要带。写的是真设置,规则同点开关
+        /// (`PlayerVariants.toggling`,拨不了不动)。
+        case playerVariant(bundleID: String, on: Bool)
         /// `min-width`、`room` 认的范围。
         public static let menuBarSlotLengthRange: ClosedRange<Double> = 0...4000
         /// `debug/menubar-slot?taller=`、`raise=` 收的范围。
@@ -1399,6 +1407,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let open = value("open"), !open.isEmpty else { return nil }
                 self = .debug(.menuBarPopover(open: open))
             }
+        case ("debug", "/player-variants"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.playerVariants(open: nil))
+            } else {
+                guard let open = value("open"), !open.isEmpty else { return nil }
+                self = .debug(.playerVariants(open: open))
+            }
+        case ("debug", "/player-variant"):
+            guard let id = value("id"), !id.isEmpty, let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.playerVariant(bundleID: id, on: on))
         case ("debug", "/menubar-slot"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true, taller: 0, raise: 0))
@@ -2777,6 +2795,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .menuBarPopover(open):
                 components.path = "/menubar-popover"
                 components.queryItems = [open.map { URLQueryItem(name: "open", value: $0) } ?? URLQueryItem(name: "off", value: "1")]
+            case let .playerVariants(open):
+                components.path = "/player-variants"
+                components.queryItems = [open.map { URLQueryItem(name: "open", value: $0) } ?? URLQueryItem(name: "off", value: "1")]
+            case let .playerVariant(bundleID, on):
+                components.path = "/player-variant"
+                components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "on", value: on ? "1" : "0")]
             case let .menuBarSlot(minWidth, room, reset, taller, raise):
                 components.path = "/menubar-slot"
                 func number(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }

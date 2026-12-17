@@ -678,6 +678,7 @@ Les paroles dans un navigateur web. « Paroles web » affiche exactement ce qu
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, Any Listen, KKBOX, Amazon Music, reAMP dans l’esprit de Winamp, VOX, lecteur local sans perte et haute résolution, Pine Player, lecteur local gratuit qui lit presque tous les formats, foobar2000, lecteur local classique venu de Windows, Cog, lecteur local open source qui lit aussi les formats chiptune et tracker, Swinsian, lecteur local conçu pour les grandes bibliothèques, Plexamp, le lecteur de musique de Plex pour votre propre serveur, MyGo Music, lecteur open source qui lit les fichiers locaux et ajoute d’autres sources par des plugins, Audirvana, lecteur haute résolution pour audiophiles, Serato DJ, logiciel de DJ très utilisé par les DJ professionnels, IINA, lecteur multimédia open source basé sur mpv, VLC, lecteur multimédia open source de VideoLAN, Kaset, l’app YouTube Music, Pear Desktop, une app de bureau open source pour YouTube Music, ytm-rs, un client YouTube Music natif écrit en Rust, WeRead pour les livres audio, et Apple Podcasts, intégrée à macOS (ses épisodes ne sont pas traités comme des morceaux, mais lorsque Podcasts a mis en cache la transcription d’un épisode, elle s’affiche mot à mot). Choisissez-en plusieurs à la fois, ou laissez le mode automatique suivre ce que macOS affiche comme « À l’écoute ». La radio d’Apple Music fonctionne aussi : le nom et le logo de la station s’affichent pendant que l’animateur parle.
 
 - Réglages : Lecteur › Apps de musique
+- Réglages : Lecteur › Apps de musique › Choisissez les versions à détecter
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 391 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 392 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1084,6 +1085,10 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 391 au 
 - **Autres apps** : Les apps non listées ci-dessus peuvent aussi servir de lecteur : une fois ajoutées, leurs morceaux affichent les paroles et comptent dans votre historique d’écoute
 - **Ajouter…** : Choisissez-en une dans Applications, sans attendre qu’elle joue
 - **Alertes de nouveaux lecteurs**
+
+### Lecteur › Apps de musique
+
+- **Choisissez les versions à détecter**
 
 ### Lecteur › Web
 

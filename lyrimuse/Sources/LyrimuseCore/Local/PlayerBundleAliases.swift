@@ -44,11 +44,18 @@ public enum PlayerBundleAliases {
         }.map(\.key).sorted()
     }
 
-    /// 单问会话、封面时的次序:正在运行的排前面(常见情况第一次就问到),其余照 `all(for:)`。
+    /// 单问会话、封面时的次序:正在运行的排前面(常见情况第一次就问到),其余照 `all(for:)`。版本浮层里关掉的版本
+    /// (`PlayerVariants.excluded`)不问。
     public static func inProbeOrder(for bundleID: String) -> [String] {
-        let ids = all(for: bundleID)
+        let ids = enabled(all(for: bundleID))
         let running = ids.filter(isRunning)
         return running + ids.filter { !running.contains($0) }
+    }
+
+    /// 去掉版本浮层里关掉的版本(`PlayerVariants.excluded`)。
+    public static func enabled(_ ids: [String]) -> [String] {
+        let off = PlayerVariants.excluded
+        return off.isEmpty ? ids : ids.filter { !off.contains($0) }
     }
 
     /// 这个 bundle id 的 App 此刻在跑。
@@ -56,9 +63,12 @@ public enum PlayerBundleAliases {
         !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
     }
 
-    /// 正在运行的那一个的 App 包,其次装在这台 Mac 上的(本体优先);都没装为 nil。
-    public static func applicationURL(forBundleID bundleID: String, includingOtherClients: Bool = true) -> URL? {
-        let ids = all(for: bundleID, includingOtherClients: includingOtherClients)
+    /// 正在运行的那一个的 App 包,其次装在这台 Mac 上的(本体优先);都没装为 nil。`launching` 为 true(要拉起、打开它)时
+    /// 跳过版本浮层里关掉的版本;取图标、读版本号不跳。
+    public static func applicationURL(forBundleID bundleID: String, includingOtherClients: Bool = true,
+                                      launching: Bool = false) -> URL? {
+        let all = all(for: bundleID, includingOtherClients: includingOtherClients)
+        let ids = launching ? enabled(all) : all
         for id in ids {
             if let url = NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.bundleURL { return url }
         }
@@ -72,7 +82,7 @@ public enum PlayerBundleAliases {
     /// 授权是按 bundle id 记的,只装了别的版本(Audirvana Origin)时问本体永远问不到结论。`otherClients` 不算。见 02 章决策 261。
     public static func automationBundleID(for player: PlaybackPlayer) -> String {
         guard !player.bundleIdentifier.isEmpty else { return player.bundleIdentifier }
-        let ids = all(for: player.bundleIdentifier, includingOtherClients: false)
+        let ids = enabled(all(for: player.bundleIdentifier, includingOtherClients: false))
         // 只有本体时三条路都落到它,不用问在不在跑、装没装:设置页每拍都调,问一次在跑的就同步等 launchservicesd 一次。
         guard ids.count > 1 else { return player.bundleIdentifier }
         return ids.first(where: isRunning)

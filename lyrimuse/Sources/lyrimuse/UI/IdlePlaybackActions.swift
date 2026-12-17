@@ -134,7 +134,7 @@ enum IdlePlaybackActions {
     /// 没开着就后台启动(不激活、隐藏窗口)。开着、启动成了为 true。
     nonisolated static func launchHiddenIfNeeded(_ player: PlaybackPlayer) async -> Bool {
         guard PlayerProcess.pid(bundleID: player.bundleIdentifier) == nil else { return true }
-        guard let url = PlayerBundleAliases.applicationURL(forBundleID: player.bundleIdentifier, includingOtherClients: false) else {
+        guard let url = PlayerBundleAliases.applicationURL(forBundleID: player.bundleIdentifier, includingOtherClients: false, launching: true) else {
             return false
         }
         let configuration = NSWorkspace.OpenConfiguration()
@@ -147,7 +147,7 @@ enum IdlePlaybackActions {
     static func openPlayerApp(_ player: PlaybackPlayer) {
         let id = PlayerProcess.otherClient(reporting: MediaControlClient.reportingClient(forBundleID: player.bundleIdentifier))
             ?? player.bundleIdentifier
-        guard let url = PlayerBundleAliases.applicationURL(forBundleID: id) else { return }
+        guard let url = PlayerBundleAliases.applicationURL(forBundleID: id, launching: true) else { return }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 }

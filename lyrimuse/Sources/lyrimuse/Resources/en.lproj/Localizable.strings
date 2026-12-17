@@ -156,6 +156,8 @@
 "%d 个渠道" = "%d channels";
 "%d 个渠道上次推送失败" = "Last push failed on %d channels";
 "%d 个源的歌词正文相同" = "%d sources returned identical lyrics";
+"%d 个版本：%@" = "%d versions: %@";
+"%d 个版本：%@#one" = "%d version: %@";
 "%d 个独立匹配" = "%d matched separately";
 "%d 天前" = "%d days ago";
 "%d 次" = "×%d";
@@ -276,6 +278,7 @@
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse reads LX Music’s playback position and adjusts its volume through this API";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse needs to send Apple Events to media players and browsers to read the currently playing track and show synced lyrics.";
 "MV" = "Music Video";
+"Mac 版" = "Mac";
 "Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Megalobiz rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps";
 "Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Megalobiz’s API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it";
 "MusicBrainz 中文名" = "Chinese name on MusicBrainz";
@@ -353,6 +356,7 @@
 "https://ntfy.sh/你的主题" = "https://ntfy.sh/your-topic";
 "https://sctapi.ftqq.com/你的SendKey.send" = "https://sctapi.ftqq.com/YourSendKey.send";
 "iCloud 备份" = "iCloud Backup";
+"iPad 版" = "iPad";
 "iPhone 推送 App：安装后首页即显示专属地址，报告将直接推送到 iPhone。免费且开源" = "A push app for iPhone. Its home screen shows your own URL, and reports are pushed straight to your iPhone. Free and open source";
 "iPhone、iPad" = "iPhone, iPad";
 "macOS 自带的播客 App" = "The podcast app built into macOS";
@@ -464,6 +468,7 @@
 "不在 ListenBrainz 上的收听" = "Listens not on ListenBrainz";
 "不往下伸，歌词在刘海两侧轮流显示" = "Stays in the menu bar row, lyrics alternate on both sides of the notch";
 "不提交任何播放器" = "Nothing is submitted";
+"不支持喜欢、播放模式和音量" = "No favorite, repeat, or volume";
 "不显示" = "None";
 "不标注读音" = "No romanization";
 "不自定义时的整份正文" = "The whole default body";
@@ -740,6 +745,8 @@
 "共检查 %1$@ 首，更新 %2$@ 首#one" = "Checked %1$@ song, updated %2$@";
 "关于" = "About";
 "关于 Lyrimuse" = "About Lyrimuse";
+"关掉的版本不会被识别，开着自动识别时也一样" = "Versions turned off aren’t detected, even with Auto-detect on";
+"关掉的版本不显示歌词，也不计入收听记录" = "Versions turned off show no lyrics and aren’t counted in listening history";
 "关联平台" = "Linked Platforms";
 "关闭" = "Close";
 "关闭全部" = "All Off";
@@ -1427,6 +1434,7 @@
 "已复制当前歌词" = "Current line copied";
 "已存入导入库 %@ 个文件" = "Saved %@ files to the import library";
 "已存入导入库 %@ 个文件#one" = "Saved %@ file to the import library";
+"已安装" = "Installed";
 "已安装但未运行" = "Installed but not running";
 "已安装但未运行（上次退出码 %d）" = "Installed but not running (last exit code %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ of %2$@ done";
@@ -2266,6 +2274,7 @@
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Apps not listed here are suggested when detected. They aren’t specifically supported, so compatibility isn’t guaranteed and some features may be unavailable";
 "未加密连接" = "Unencrypted Connection";
 "未勾选要同步的来源" = "No sources selected to sync";
+"未单独测试" = "Not tested separately";
 "未发现无效记录" = "No Invalid Entries";
 "未启用" = "Not Enabled";
 "未启用的来源" = "Sources That Are Off";
@@ -2281,6 +2290,7 @@
 "未填写时使用免费接口" = "Uses the free service without a key";
 "未填写服务地址（可选）" = "Server URL not set yet (optional)";
 "未填写访问令牌（可选）" = "Access token not set yet (optional)";
+"未安装" = "Not installed";
 "未完成" = "Not done";
 "未展开时显示播放进度" = "Shows playback progress when not expanded";
 "未应答" = "No response";
@@ -2461,6 +2471,7 @@
 "概况" = "Summary";
 "概况、三份榜单和新听的歌手" = "Summary, the three charts and new artists";
 "概况和歌手、专辑、歌曲各自的第一名" = "Summary and your top artist, album and track";
+"概念版" = "Concept";
 "榜单" = "Charts";
 "榜单链接" = "Chart link";
 "模型" = "Model";
@@ -3556,6 +3567,7 @@
 "选择用于播放此网站的浏览器" = "Pick the browser you use for this site";
 "选择要分享的句子" = "Pick the lines to share";
 "选择要监视的歌词文件夹" = "Choose the lyrics folder to watch";
+"选择要识别的版本" = "Choose which versions to detect";
 "透明" = "Transparent";
 "逐句一致" = "Matches line by line";
 "逐字" = "Word-timed";

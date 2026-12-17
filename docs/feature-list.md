@@ -678,6 +678,7 @@ Lyrics in a web browser. Web Lyrics shows exactly what the lyrics window shows; 
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, Any Listen, KKBOX, Amazon Music, the Winamp-style reAMP, the lossless and hi-res local player VOX, the free local player Pine Player, which plays nearly every format, the classic local player foobar2000, ported from Windows, the open-source local player Cog, which handles chiptune and tracker formats too, the local player Swinsian, built for large libraries, Plexamp, Plex's music player for your own server, the open-source MyGo Music, which plays local files and adds other sources through plugins, the audiophile hi-res player Audirvana, the DJ software Serato DJ, widely used by professional DJs, the open-source mpv-based media player IINA, the open-source media player VLC from VideoLAN, the YouTube Music app Kaset, the open-source YouTube Music desktop app Pear Desktop, the native YouTube Music client ytm-rs, written in Rust, WeRead for audiobooks, and Apple Podcasts, built into macOS (its episodes aren’t treated as songs, but when Podcasts has cached an episode’s transcript, it shows word by word). Choose several at once, or leave it on automatic to follow whatever macOS shows as Now Playing. Apple Music radio works too, showing the station name and logo while the host talks.
 
 - Settings: Player › Music Apps
+- Settings: Player › Music Apps › Choose which versions to detect
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 391 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 392 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1084,6 +1085,10 @@ Every setting in the Settings window, by where it lives: 391 in all. Type a name
 - **Other Apps**: Apps not listed above can be used as players too: once added, their songs show lyrics and count toward your listening history
 - **Add App…**: Pick one from Applications — no need to wait until it’s playing
 - **New Player Alerts**
+
+### Player › Music Apps
+
+- **Choose which versions to detect**
 
 ### Player › Web
 

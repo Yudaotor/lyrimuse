@@ -158,6 +158,13 @@ public enum PlaybackPlayerPreference {
         // 在那之前读到旧文件时这里照样认。
         let player: String?
         let players: [String]?
+        /// 版本浮层里关掉的版本(见 `PlayerVariants`),每次读这份文件时一起更新。
+        let playerVariantsOff: [String]?
+
+        enum CodingKeys: String, CodingKey {
+            case player, players
+            case playerVariantsOff = "player_variants_off"
+        }
     }
 
     private static let featuresURL = LyrimusePaths.configFile("lyrimuse-features.json")
@@ -185,11 +192,18 @@ public enum PlaybackPlayerPreference {
 
     private static let lastRead = OSAllocatedUnfairLock<Set<PlaybackPlayer>?>(initialState: nil)
 
+    /// features.json 里版本浮层关掉的版本(`player_variants_off`),缺失或解不开为空。纯函数,selftest 覆盖。
+    public static func playerVariantsOff(inFeatures data: Data) -> [String] {
+        (try? JSONDecoder().decode(MinimalFeatureFlags.self, from: data))?.playerVariantsOff ?? []
+    }
+
     private static func readSelected() -> Set<PlaybackPlayer> {
         guard let data = FileIO.read(featuresURL),
               let f = FileIO.decodeJSON(MinimalFeatureFlags.self, from: data, source: featuresURL) else {
+            PlayerVariants.note([])
             return [.auto]
         }
+        PlayerVariants.note(f.playerVariantsOff ?? [])
         if let list = f.players, !list.isEmpty {
             let known = Set(list.compactMap(PlaybackPlayer.init(rawValue:)))
             if !known.isEmpty { return known }

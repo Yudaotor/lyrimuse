@@ -429,7 +429,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard !player.bundleIdentifier.isEmpty else { return nil }
             let ids = PlayerBundleAliases.all(for: player.bundleIdentifier)
             guard !NSWorkspace.shared.runningApplications.contains(where: { $0.bundleIdentifier.map(ids.contains) ?? false }),
-                  let playerURL = PlayerBundleAliases.applicationURL(forBundleID: player.bundleIdentifier) else { return nil }
+                  let playerURL = PlayerBundleAliases.applicationURL(forBundleID: player.bundleIdentifier, launching: true) else { return nil }
             return (ids, playerURL)
         }
         if !launches.isEmpty { PlayerLaunchFocusGuard.begin(launching: launches.map(\.ids)) }

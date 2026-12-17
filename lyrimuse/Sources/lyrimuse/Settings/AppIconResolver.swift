@@ -53,6 +53,13 @@ enum AppIconResolver {
         return InstalledIconRead(image: image, source: source)
     }
 
+    /// 只按这一个 bundle id 找 .app 取图标,不走别名(版本浮层里每个版本画自己的图标);没装为 nil。只在后台线程上调。
+    nonisolated static func loadExactIcon(bundleID: String) -> NSImage? {
+        guard !bundleID.isEmpty, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+        return fullBleedLegacyIcon(appURL: url).map(fittedToIconGrid)
+            ?? rasterizedRepresentations(of: NSWorkspace.shared.icon(forFile: url.path), maxPixels: 64)
+    }
+
     /// `loadInstalledIcon` 读到的图标和它的来源戳。
     struct InstalledIconRead {
         let image: NSImage?

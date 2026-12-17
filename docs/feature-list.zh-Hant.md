@@ -678,6 +678,7 @@ Apple Music、QQ 音樂或網易雲音樂上帶動態封面的專輯，在完整
 Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、汽水音樂、洛雪音樂、Any Listen、KKBOX、Amazon Music、仿 Winamp 的 reAMP、主打無損和高解析音質的本機播放器 VOX、免費且格式支援很全的本機播放器 Pine Player、從 Windows 移植來的老牌本機播放器 foobar2000、連遊戲音樂和 tracker 模組格式都能播的開源本機播放器 Cog、為大型曲庫設計的本機播放器 Swinsian、播放自建 Plex 伺服器曲庫的 Plexamp、播放本機檔案並靠外掛接入其他音源的開源播放器 MyGo Music、面向發燒友的高解析音訊播放器 Audirvana、專業 DJ 常用的 DJ 軟體 Serato DJ、基於 mpv 的開源影音播放器 IINA、VideoLAN 出品的開源全能播放器 VLC、YouTube Music 用戶端 Kaset，開源的 YouTube Music 桌面用戶端 Pear Desktop，用 Rust 寫的原生 YouTube Music 用戶端 ytm-rs，聽書用的微信讀書，以及 macOS 內建的 Apple Podcasts（Podcast 單集不當作歌曲，但「Podcast」已快取逐字稿的單集會逐字顯示逐字稿）。可同時選擇多個，也可保持自動辨識，跟隨 macOS「正在播放」中的播放器。支援 Apple Music 電台，主持人講話時顯示電台名稱和台標。
 
 - 設定位置：播放器 › 音樂 App
+- 設定位置：播放器 › 音樂 App › 選擇要識別的版本
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 
 ## 全部設定項目
 
-設定視窗裡的每一項，依所在位置列出，共 391 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
+設定視窗裡的每一項，依所在位置列出，共 392 項。在設定視窗側邊欄頂部的搜尋欄位輸入名稱，可以直接跳到那一項。
 
 ### 歌詞 › 來源
 
@@ -1084,6 +1085,10 @@ lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理�
 - **其他 App**：未在上方列出的 App 也可作為播放器：新增後將顯示其正在播放的歌曲，並計入聆聽記錄
 - **新增 App…**：從「應用程式」中選擇，無需等待其開始播放
 - **新播放器提醒**
+
+### 播放器 › 音樂 App
+
+- **選擇要識別的版本**
 
 ### 播放器 › 網頁版
 

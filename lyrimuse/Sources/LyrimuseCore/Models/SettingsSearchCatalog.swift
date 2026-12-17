@@ -462,6 +462,9 @@ public enum SettingsSearchCatalog {
         // ---- 播放器 ----
         player("players", "音乐 App", alt: ["选择播放器"],
                kw: ["Apple Music", "QQ音乐", "网易云音乐", "酷狗音乐", "Spotify", "自动识别", "多选"]),
+        player("players", "选择要识别的版本",
+               kw: ["版本", "播放器版本", "Mac 版", "iPad 版", "概念版", "QQ音乐", "网易云音乐", "酷狗音乐", "Pine Player", "Audirvana"],
+               group: ["音乐 App"]),
         player("players", "网页版", alt: ["网页播放器"], kw: ["YouTube Music", "Spotify", "浏览器", "Chrome", "Safari", "Edge", "Arc", "配对"]),
         player("players", "自动跳过 YouTube Music 广告", sub: "可跳过的广告出现时自动跳过", kw: ["广告", "跳过", "YouTube Music", "辅助功能"],
                group: ["网页版"]),

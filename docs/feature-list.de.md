@@ -678,6 +678,7 @@ Liedtext im Webbrowser. „Web-Liedtext“ zeigt genau, was das Liedtextfenster 
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, Any Listen, KKBOX, Amazon Music, reAMP im Winamp-Stil, der verlustfreie Hi-Res-Player VOX für lokale Dateien, der kostenlose lokale Player Pine Player, der fast jedes Format abspielt, der klassische lokale Player foobar2000, von Windows portiert, der Open-Source-Player Cog für lokale Dateien, der auch Chiptune- und Tracker-Formate abspielt, der lokale Player Swinsian für große Bibliotheken, Plexamp, der Musikplayer von Plex für den eigenen Server, der Open-Source-Player MyGo Music, der lokale Dateien abspielt und weitere Quellen über Plugins einbindet, der Hi-Res-Player Audirvana für Audiophile, die bei Profi-DJs beliebte DJ-Software Serato DJ, der Open-Source-Mediaplayer IINA auf Basis von mpv, der Open-Source-Mediaplayer VLC von VideoLAN, die YouTube Music-App Kaset, die Open-Source-Desktop-App Pear Desktop für YouTube Music, der native, in Rust geschriebene YouTube-Music-Client ytm-rs, WeRead für Hörbücher sowie das in macOS integrierte Apple Podcasts (Folgen gelten nicht als Songs, aber ist das Transkript einer Folge in Podcasts zwischengespeichert, erscheint es Wort für Wort). Wähle mehrere gleichzeitig oder lass die automatische Erkennung an, um dem zu folgen, was macOS unter „Jetzt läuft“ zeigt. Auch Radio in Apple Music funktioniert und zeigt Sendername und Logo, während moderiert wird.
 
 - Einstellungen: Player › Musik-Apps
+- Einstellungen: Player › Musik-Apps › Wähle, welche Versionen erkannt werden
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 391. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 392. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1084,6 +1085,10 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 391. Gib einen N
 - **Andere Apps**: Nicht aufgeführte Apps können auch als Player dienen: Nach dem Hinzufügen zeigen ihre Titel Liedtext und zählen zu deinem Hörverlauf
 - **App hinzufügen …**: Wähle eine App im Ordner „Programme“, ohne zu warten, bis sie etwas abspielt
 - **Hinweis auf neue Player**
+
+### Player › Musik-Apps
+
+- **Wähle, welche Versionen erkannt werden**
 
 ### Player › Web
 

@@ -396,6 +396,9 @@ struct FeatureFlagsFile: Codable, Equatable {
     /// 语义见 LyrimuseCore 的 TrustedPlayers —— 为什么是"信任列表"而不是"一律接受",
     /// 那份注释里写了(白名单同时挡着打卡,一律接受会把视频/播客写进永久收听历史)。
     var trustedPlayers: [String: String]?
+    /// 「音乐 App」格子版本浮层里关掉的版本(bundle id 列表)。缺失 / 空 = 全部版本都认。只有 App / Core 读
+    /// (`PlayerVariants`、`PlaybackPlayerPreference`),引擎不做这道门控。
+    var playerVariantsOff: [String]?
     /// **不** scrobble 到 Last.fm 的播放器(bundle id 列表)。缺失 / 空 = 全部上送。
     /// 只管 Last.fm(含给它兜底的本地收听日志与 now-playing),ListenBrainz 不受影响。与引擎的
     /// featureFlagsFile.LastfmExcludedBundles 一一对应,语义见那边 lastfmexclude.go 头注。
@@ -498,6 +501,7 @@ struct FeatureFlagsFile: Codable, Equatable {
         case launchLyrimuseOnMusicOpen = "launch_lyrimuse_on_music_open"
         case launchLyrimuseOnPlayers = "launch_lyrimuse_on_players"
         case trustedPlayers = "trusted_players"
+        case playerVariantsOff = "player_variants_off"
         case lastfmExcludedBundles = "lastfm_excluded_bundles"
         case listenBrainzExcludedBundles = "listenbrainz_excluded_bundles"
         case listenBrainzSubmit = "listenbrainz_submit"
@@ -565,6 +569,19 @@ public final class FeatureSettingsStore: ObservableObject {
         let next = players.toggling(player)
         guard next != players else { return }
         players = next
+        Task { await save() }
+    }
+
+    /// 版本浮层里拨一个版本的开关并落盘,规则在 `PlayerVariants.toggling`(关掉最后一个开着的版本 = 取消勾选整款);拨不了
+    /// 什么都不做。当场同步给 Core 的门控,不等下一拍读盘。见 02 章决策 362。
+    @MainActor
+    public func setPlayerVariant(_ bundleID: String, on: Bool) {
+        guard let next = PlayerVariants.toggling(bundleID, on: on, players: players, off: effectivePlayerVariantsOff)
+        else { return }
+        let catalogIDs = Set(PlayerVariants.catalog.values.flatMap { $0.map(\.bundleID) })
+        players = next.players
+        playerVariantsOff = playerVariantsOff.subtracting(catalogIDs).union(next.off)
+        PlayerVariants.note(playerVariantsOff)
         Task { await save() }
     }
 
@@ -737,6 +754,10 @@ public final class FeatureSettingsStore: ObservableObject {
     /// 见 FeatureFlagsFile.trustedPlayers。改它一律走 trust/untrust 两个方法,别直接赋值
     /// —— 那两个方法负责反查 App 名并立刻落盘(引擎按 mtime 重读,不需要重启)。
     @Published public private(set) var trustedPlayers: [String: String] = [:]
+    /// 见 FeatureFlagsFile.playerVariantsOff,原样留着读到的(新版本才认识的 bundle id 写回时不丢)。改它一律走 setPlayerVariant。
+    @Published public private(set) var playerVariantsOff: Set<String> = []
+    /// 生效的那份(`PlayerVariants.sanitized`),界面上的角标、开关看它。
+    public var effectivePlayerVariantsOff: Set<String> { PlayerVariants.sanitized(playerVariantsOff) }
     /// 见 FeatureFlagsFile.lastfmExcludedBundles。改它一律走 updateLastfmExclusion(立刻落盘 + 重启引擎,
     /// 跟 trust/untrust 同一条路 —— 引擎只在启动时读一次这份文件)。
     @Published public private(set) var lastfmExcludedBundles: Set<String> = []
@@ -996,6 +1017,7 @@ public final class FeatureSettingsStore: ObservableObject {
             reportLanguage: reportLanguage.isEmpty ? nil : reportLanguage,
             launchLyrimuseOnPlayers: (launchLyrimuseOnPlayers.map(\.rawValue) + unknownLaunchPlayers).sorted(),
             trustedPlayers: trustedPlayers.isEmpty ? nil : trustedPlayers,
+            playerVariantsOff: playerVariantsOff.isEmpty ? nil : playerVariantsOff.sorted(),
             lastfmExcludedBundles: lastfmExcludedBundles.isEmpty ? nil : lastfmExcludedBundles.sorted(),
             listenBrainzExcludedBundles: listenBrainzExcludedBundles.isEmpty ? nil : listenBrainzExcludedBundles.sorted(),
             listenBrainzSubmit: listenBrainzSubmit,
@@ -1343,6 +1365,9 @@ public final class FeatureSettingsStore: ObservableObject {
         let promoted = TrustedPlayers.promotingBuiltins(trusted: f.trustedPlayers ?? [:], players: players)
         trustedPlayers = promoted.trusted
         players = promoted.players
+        playerVariantsOff = Set((f.playerVariantsOff ?? [])
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+        PlayerVariants.note(playerVariantsOff)
         lastfmExcludedBundles = Set((f.lastfmExcludedBundles ?? [])
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
         listenBrainzExcludedBundles = Set((f.listenBrainzExcludedBundles ?? [])

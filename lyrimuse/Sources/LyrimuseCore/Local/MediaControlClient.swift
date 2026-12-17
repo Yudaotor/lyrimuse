@@ -1442,7 +1442,8 @@ public enum MediaControlClient {
             pausedFocusScan?.scannedAt = now
             pausedFocusLock.unlock()
             let ids = NowPlayingClientsProbe.allSessions().map {
-                pausedFocusContenders($0, focusBundleID: focusID, accepts: { accepted($0) != nil })
+                pausedFocusContenders($0, focusBundleID: focusID, excluded: PlayerVariants.excluded,
+                                      accepts: { accepted($0) != nil })
             } ?? []
             for id in ids where id != preferred?.0.bundleID {
                 guard let target = accepted(id), let reading = pausedFocusReading(target), reading.playing == true else { continue }
@@ -1562,12 +1563,19 @@ public enum MediaControlClient {
         return FocusFallbackTarget(bundleID: bundleID, player: player)
     }
 
-    /// 全部会话里在放的别家(报在放、速率大于 0),按 bundle id 去重(别的版本换成本体),最近发布锚点的排前面。纯函数,selftest 覆盖。
+    /// 系统报来的这个 bundle id 是版本浮层里关掉的版本。纯函数,selftest 覆盖。
+    public static func isTurnedOffVariant(_ reportedBundleID: String, excluded: Set<String>) -> Bool {
+        excluded.contains(reportedBundleID)
+    }
+
+    /// 全部会话里在放的别家(报在放、速率大于 0),按 bundle id 去重(别的版本换成本体),最近发布锚点的排前面。版本浮层里关掉的
+    /// 版本(`excluded`)在换成本体之前去掉。纯函数,selftest 覆盖。
     public static func pausedFocusContenders(_ sessions: [NowPlayingClientsProbe.ClientSession], focusBundleID: String,
-                                             accepts: (String) -> Bool) -> [String] {
+                                             excluded: Set<String> = [], accepts: (String) -> Bool) -> [String] {
         var seen = Set<String>()
         return sessions
             .filter { $0.playing == true && ($0.playbackRate ?? 0) > 0 }
+            .filter { !excluded.contains($0.bundleIdentifier ?? "") }
             .sorted { ($0.timestamp ?? 0) > ($1.timestamp ?? 0) }
             .compactMap { $0.bundleIdentifier.map(PlayerBundleAliases.canonical) }
             .filter { $0 != focusBundleID && accepts($0) && seen.insert($0).inserted }
@@ -1709,7 +1717,7 @@ public enum MediaControlClient {
     /// 说明它确实停了,该按 nilSnapshotGrace 的短宽限清掉。
     public static func isFocusHeldElsewhere(_ failure: SnapshotFailure?) -> Bool {
         switch failure {
-        case .focusHeldByOtherApp, .playerNotSelected, .notASong: return true
+        case .focusHeldByOtherApp, .playerNotSelected, .notASong, .variantTurnedOff: return true
         default: return false
         }
     }
@@ -2294,6 +2302,8 @@ public enum MediaControlClient {
         /// 报的就是我们要的播放器,它在加载下一首(Kaset 的开播占位、新的一条还没问到是不是播客)。不是没在放:留着上一首,
         /// 按 `loadingGraceSeconds` 清,不然换歌那一下界面整个空掉(见 02 章决策 92)。
         case targetLoading = "the selected player is loading the next track"
+        /// 报的是版本浮层里关掉的那个版本(`PlayerVariants`):按焦点被占处理,不当成没人在报。
+        case variantTurnedOff = "the reporting app is a player version the user turned off"
     }
 
     private static let failureLock = NSLock()
@@ -4535,6 +4545,14 @@ public enum MediaControlClient {
               let reportedBundleID = raw.bundleIdentifier else {
             setSnapshotFailure(.nobodyReporting)
             KugouLiteNowPlaying.noteNowPlayingClient(nil)
+            return nil
+        }
+        // 版本浮层里关掉的版本:在记报告方、喂「发现未知播放器」之前挡下,两种模式都不认(见 02 章决策 362)。
+        if isTurnedOffVariant(reportedBundleID, excluded: PlayerVariants.excluded) {
+            PlayerVariants.noteDropped(reportedBundleID)
+            setSnapshotFailure(.variantTurnedOff)
+            KugouLiteNowPlaying.noteNowPlayingClient(nil)
+            noteChannelReadSnapshot()
             return nil
         }
         // WebKit 的媒体进程替谁报的按负责进程认,Kaset 内嵌网页那份记在 Kaset 名下(见 `reportingPlayerBundleID`)。

@@ -678,6 +678,7 @@ Web tarayıcısında şarkı sözleri. “Tarayıcıda Şarkı Sözleri” şark
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, Any Listen, KKBOX, Amazon Music, Winamp tarzı reAMP, kayıpsız ve yüksek çözünürlüklü yerel çalar VOX, neredeyse her biçimi çalan ücretsiz yerel çalar Pine Player, Windows’tan taşınan klasik yerel çalar foobar2000, chiptune ve tracker biçimlerini de çalan açık kaynaklı yerel çalar Cog, büyük arşivler için yapılmış yerel çalar Swinsian, Plex’in kendi sunucunuz için müzik çaları Plexamp, yerel dosyaları çalan ve eklentilerle başka kaynaklar ekleyen açık kaynaklı MyGo Music, odyofillere yönelik yüksek çözünürlüklü çalar Audirvana, profesyonel DJ’lerin sık kullandığı DJ yazılımı Serato DJ, mpv tabanlı açık kaynaklı medya oynatıcı IINA, VideoLAN’ın açık kaynaklı medya oynatıcısı VLC, YouTube Music uygulaması Kaset, açık kaynaklı YouTube Music masaüstü uygulaması Pear Desktop, Rust ile yazılmış yerel YouTube Music istemcisi ytm-rs, sesli kitaplar için WeRead ve macOS’te yerleşik Apple Podcasts (bölümler şarkı sayılmaz, ama Podcasts bir bölümün dökümünü önbelleğe almışsa kelime kelime gösterilir). Aynı anda birkaçını seçin ya da macOS’in Şu An Çalınan olarak gösterdiğini izlemesi için otomatikte bırakın. Apple Music radyosu da çalışır; program sunucusu konuşurken istasyon adını ve logosunu gösterir.
 
 - Ayarlar: Çalar › Müzik Uygulamaları
+- Ayarlar: Çalar › Müzik Uygulamaları › Algılanacak sürümleri seç
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 391. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 392. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1084,6 +1085,10 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 391. Bir ayara 
 - **Diğer Uygulamalar**: Yukarıda listelenmeyen uygulamalar da çalar olarak kullanılabilir: eklendikten sonra çaldıkları parça gösterilir ve dinleme geçmişinize eklenir
 - **Uygulama Ekle…**: “Uygulamalar” klasöründen seçin; çalmaya başlamasını beklemenize gerek yok
 - **Yeni Çalar Uyarıları**
+
+### Çalar › Müzik Uygulamaları
+
+- **Algılanacak sürümleri seç**
 
 ### Çalar › Web
 

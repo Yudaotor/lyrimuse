@@ -116,6 +116,7 @@
 "%d 个渠道" = "%d kanal";
 "%d 个渠道上次推送失败" = "%d kanalda son gönderim başarısız oldu";
 "%d 个源的歌词正文相同" = "%d kaynak aynı şarkı sözlerini döndürdü";
+"%d 个版本：%@" = "%d sürüm: %@";
 "%d 个独立匹配" = "%d ayrı eşleşti";
 "%d 天前" = "%d gün önce";
 "%d 次" = "×%d";
@@ -236,6 +237,7 @@
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse, LX Music’in çalma konumunu bu API üzerinden okur ve ses yüksekliğini ayarlar";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse’un eşzamanlı şarkı sözlerini gösterebilmesi için çalarlarda ve tarayıcılarda çalan parçayı okuması gerekir";
 "MV" = "Video Klip";
+"Mac 版" = "Mac";
 "Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Megalobiz isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Megalobiz’in API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
 "MusicBrainz 中文名" = "MusicBrainz’deki Çince ad";
@@ -312,6 +314,7 @@
 "https://ntfy.sh/你的主题" = "https://ntfy.sh/konunuz";
 "https://sctapi.ftqq.com/你的SendKey.send" = "https://sctapi.ftqq.com/SendKey’iniz.send";
 "iCloud 备份" = "iCloud Yedeği";
+"iPad 版" = "iPad";
 "iPhone 推送 App：安装后首页即显示专属地址，报告将直接推送到 iPhone。免费且开源" = "iPhone için anlık bildirim uygulaması: yükledikten sonra ana ekranında size özel URL görünür ve raporlar doğrudan iPhone’unuza gönderilir. Ücretsiz ve açık kaynaklı";
 "iPhone、iPad" = "iPhone, iPad";
 "macOS 自带的播客 App" = "macOS’te yerleşik podcast uygulaması";
@@ -422,6 +425,7 @@
 "不在 ListenBrainz 上的收听" = "ListenBrainz’de olmayan dinlemeler";
 "不往下伸，歌词在刘海两侧轮流显示" = "Aşağı uzanmaz, sözler çentiğin iki yanında sırayla görünür";
 "不提交任何播放器" = "Hiçbir şey gönderilmez";
+"不支持喜欢、播放模式和音量" = "Favori, çalma modu ve ses düzeyi desteklenmez";
 "不显示" = "Yok";
 "不标注读音" = "Telaffuz yok";
 "不自定义时的整份正文" = "Özelleştirilmediğinde kullanılan gövdenin tamamı";
@@ -687,6 +691,8 @@
 "共检查 %1$@ 首，更新 %2$@ 首" = "%1$@ parça denetlendi, %2$@ parça güncellendi";
 "关于" = "Hakkında";
 "关于 Lyrimuse" = "Lyrimuse Hakkında";
+"关掉的版本不会被识别，开着自动识别时也一样" = "Kapatılan sürümler, Otomatik Algıla açıkken de algılanmaz";
+"关掉的版本不显示歌词，也不计入收听记录" = "Kapatılan sürümlerde şarkı sözü gösterilmez ve dinleme geçmişine eklenmez";
 "关联平台" = "Bağlı Hizmetler";
 "关闭" = "Kapat";
 "关闭全部" = "Tümünü Kapat";
@@ -1343,6 +1349,7 @@
 "已在设置中关闭「同曲条目共用歌词」，各条目分别匹配歌词" = "Ayarlar’da “Aynı Parçada Sözleri Paylaş” kapalı; her kaydın şarkı sözleri ayrı eşleştirilir";
 "已复制当前歌词" = "Geçerli satır kopyalandı";
 "已存入导入库 %@ 个文件" = "İçe aktarma arşivine %@ dosya kaydedildi";
+"已安装" = "Yüklü";
 "已安装但未运行" = "Yüklü ama çalışmıyor";
 "已安装但未运行（上次退出码 %d）" = "Yüklü ama çalışmıyor (son çıkış kodu: %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ / %2$@ parça tamamlandı";
@@ -2156,6 +2163,7 @@
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Burada listelenmeyen uygulamalar algılandığında eklenmeleri önerilir. Bu uygulamalar özel olarak desteklenmediğinden uyumluluk garanti edilmez ve bazı özellikler kullanılamayabilir";
 "未加密连接" = "Şifrelenmemiş Bağlantı";
 "未勾选要同步的来源" = "Eşitlenecek kaynak seçilmedi";
+"未单独测试" = "Ayrıca test edilmedi";
 "未发现无效记录" = "Geçersiz Kayıt Yok";
 "未启用" = "Etkin Değil";
 "未启用的来源" = "Kapalı Kaynaklar";
@@ -2171,6 +2179,7 @@
 "未填写时使用免费接口" = "Anahtar girilene kadar ücretsiz hizmet kullanılır";
 "未填写服务地址（可选）" = "Sunucu URL’si girilmedi (isteğe bağlı)";
 "未填写访问令牌（可选）" = "Erişim jetonu girilmedi (isteğe bağlı)";
+"未安装" = "Yüklü değil";
 "未完成" = "Tamamlanmadı";
 "未展开时显示播放进度" = "Genişletilmemişken çalma ilerlemesini gösterir";
 "未应答" = "Yanıt yok";
@@ -2348,6 +2357,7 @@
 "概况" = "Özet";
 "概况、三份榜单和新听的歌手" = "Özet, üç liste ve yeni sanatçılar";
 "概况和歌手、专辑、歌曲各自的第一名" = "Özet ile en çok dinlenen sanatçı, albüm ve parça";
+"概念版" = "Concept";
 "榜单" = "Listeler";
 "榜单链接" = "Liste bağlantısı";
 "模型" = "Model";
@@ -3430,6 +3440,7 @@
 "选择用于播放此网站的浏览器" = "Bu site için kullandığınız tarayıcıyı seçin";
 "选择要分享的句子" = "Paylaşılacak satırları seçin";
 "选择要监视的歌词文件夹" = "İzlenecek şarkı sözü klasörünü seçin";
+"选择要识别的版本" = "Algılanacak sürümleri seç";
 "透明" = "Saydam";
 "逐句一致" = "Satır satır aynı";
 "逐字" = "Kelime kelime";

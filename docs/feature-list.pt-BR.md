@@ -678,6 +678,7 @@ A letra em um navegador. “Letra na web” mostra exatamente o que a janela da 
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, Any Listen, KKBOX, Amazon Music, o reAMP no estilo Winamp, o VOX, player local sem perdas e de alta resolução, o Pine Player, player local gratuito que toca quase todos os formatos, o clássico player local foobar2000, trazido do Windows, o Cog, player local de código aberto que também toca formatos chiptune e tracker, o player local Swinsian, feito para bibliotecas grandes, o Plexamp, player de música da Plex para o seu próprio servidor, o MyGo Music, player de código aberto que toca arquivos locais e adiciona outras fontes por plugins, o Audirvana, player de alta resolução para audiófilos, o Serato DJ, software de DJ muito usado por DJs profissionais, o IINA, player de mídia de código aberto baseado no mpv, o VLC, player de mídia de código aberto da VideoLAN, o Kaset, app do YouTube Music, o Pear Desktop, app de desktop de código aberto para o YouTube Music, o ytm-rs, cliente nativo do YouTube Music escrito em Rust, o WeRead para audiolivros, e o Apple Podcasts, integrado ao macOS (episódios não são tratados como músicas, mas se o Podcasts tiver a transcrição de um episódio em cache, ela aparece palavra por palavra). Escolha vários de uma vez ou deixe no automático para seguir o que o macOS mostra em Reproduzindo. O rádio do Apple Music também funciona, mostrando o nome e o logotipo da estação enquanto o apresentador fala.
 
 - Ajustes: Player › Apps de música
+- Ajustes: Player › Apps de música › Escolha quais versões detectar
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 391 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 392 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1084,6 +1085,10 @@ Todos os ajustes da janela Ajustes, por local: 391 no total. Digite um nome no c
 - **Outros apps**: Apps não listados acima também podem ser usados como players: depois de adicionados, as músicas deles mostram a letra e contam para o seu histórico de reprodução
 - **Adicionar app…**: Escolha um em Aplicativos, sem esperar que comece a tocar
 - **Alertas de novos players**
+
+### Player › Apps de música
+
+- **Escolha quais versões detectar**
 
 ### Player › Web
 

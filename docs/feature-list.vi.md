@@ -678,6 +678,7 @@ Lời bài hát trong trình duyệt web. “Lời trên web” hiển thị đ�
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, Any Listen, KKBOX, Amazon Music, reAMP (theo phong cách Winamp), VOX (trình phát cục bộ cho nhạc lossless và hi-res), Pine Player (trình phát cục bộ miễn phí, phát được gần như mọi định dạng), foobar2000 (trình phát cục bộ kinh điển chuyển từ Windows sang), Cog (trình phát cục bộ mã nguồn mở, phát được cả định dạng chiptune và tracker), Swinsian (trình phát cục bộ dành cho thư viện nhạc lớn), Plexamp (trình phát nhạc của Plex cho máy chủ riêng), MyGo Music (trình phát mã nguồn mở, phát tệp cục bộ và thêm nguồn khác qua plugin), Audirvana (trình phát hi-res dành cho người mê âm thanh), Serato DJ (phần mềm DJ được các DJ chuyên nghiệp dùng nhiều), IINA (trình phát đa phương tiện mã nguồn mở dựa trên mpv), VLC (trình phát đa phương tiện mã nguồn mở của VideoLAN), Kaset (ứng dụng YouTube Music), Pear Desktop (ứng dụng YouTube Music mã nguồn mở cho máy tính), ytm-rs (ứng dụng YouTube Music gốc viết bằng Rust), WeRead để nghe sách nói và Apple Podcasts có sẵn trong macOS (các tập podcast không được coi là bài hát, nhưng nếu Podcasts đã lưu sẵn bản ghi lời của một tập, bản đó hiện theo từng từ). Chọn nhiều trình phát cùng lúc, hoặc để tự động theo trình phát mà macOS hiển thị trong Đang phát. Radio Apple Music cũng được hỗ trợ, hiển thị tên và logo đài khi người dẫn chương trình nói.
 
 - Cài đặt: Trình phát › Ứng dụng nhạc
+- Cài đặt: Trình phát › Ứng dụng nhạc › Chọn các phiên bản cần nhận diện
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 391 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 392 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1084,6 +1085,10 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 391
 - **Ứng dụng khác**: Ứng dụng không có ở trên cũng có thể dùng làm trình phát: sau khi thêm, bài hát đang phát trong đó sẽ hiện lời và được tính vào lịch sử nghe
 - **Thêm ứng dụng…**: Chọn từ “Ứng dụng”, không cần đợi ứng dụng bắt đầu phát
 - **Nhắc khi có trình phát mới**
+
+### Trình phát › Ứng dụng nhạc
+
+- **Chọn các phiên bản cần nhận diện**
 
 ### Trình phát › Web
 

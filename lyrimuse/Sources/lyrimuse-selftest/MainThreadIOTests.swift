@@ -1110,7 +1110,7 @@ func runMainThreadIOTests() {
         // 取图标的两个系统接口:进程里第一次取、按没画过的尺寸第一次画,都要同步等 iconservicesagent。
         expectEqual(appCodeOccurrences(of: "applicationIconImage") + appCodeOccurrences(of: "applicationIconName"), [],
                     "App 图标(契约): App 代码里不再读 NSApplication.applicationIconImage / NSImage.applicationIconName")
-        expectEqual(appCodeOccurrences(of: "icon(forFile:"), ["lyrimuse/Settings/AppIconResolver.swift"],
+        expectEqual(Set(appCodeOccurrences(of: "icon(forFile:")), ["lyrimuse/Settings/AppIconResolver.swift"],
                     "App 图标(契约): NSWorkspace.icon(forFile:) 只在 AppIconResolver 里取")
         let installed = sourceBody("nonisolated static func loadInstalledIcon(bundleID: String) -> InstalledIconRead {", in: resolverFile)
         expectEqual(sourceHas(installed, "rasterizedRepresentations(of: NSWorkspace.shared.icon(forFile: url.path), maxPixels: 256)"), true,

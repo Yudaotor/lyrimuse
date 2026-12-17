@@ -678,6 +678,7 @@ Muestra la letra en un navegador. «Letra web» muestra lo mismo que la ventana 
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, Any Listen, KKBOX, Amazon Music, reAMP (al estilo de Winamp), VOX (reproductor local centrado en audio sin pérdida y de alta resolución), Pine Player (reproductor local gratuito compatible con casi cualquier formato), foobar2000 (veterano reproductor local llegado de Windows), Cog (reproductor local de código abierto que también reproduce formatos chiptune y tracker), Swinsian (reproductor local pensado para bibliotecas grandes), Plexamp (el reproductor de música de Plex para tu propio servidor), MyGo Music (reproductor de código abierto para archivos locales que añade otras fuentes mediante plugins), Audirvana (reproductor de alta resolución para audiófilos), Serato DJ (software de DJ muy usado por DJs profesionales), IINA (reproductor multimedia de código abierto basado en mpv), VLC (reproductor multimedia de código abierto de VideoLAN), Kaset, una app de YouTube Music, Pear Desktop, una app de escritorio de código abierto para YouTube Music, ytm-rs, un cliente nativo de YouTube Music escrito en Rust, WeRead para audiolibros, y Apple Podcasts, integrada en macOS (sus episodios no se tratan como canciones, pero si Podcasts tiene en caché la transcripción de un episodio, la muestra palabra por palabra). Puedes elegir varios a la vez o dejar la detección automática, que sigue al reproductor que aparece en «Reproduciendo» de macOS. Admite la radio de Apple Music: cuando habla el locutor, muestra el nombre y el logotipo de la emisora.
 
 - Ajustes: Reproductor › Apps de música
+- Ajustes: Reproductor › Apps de música › Elige qué versiones detectar
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 391 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 392 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1084,6 +1085,10 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 391 en total. Esc
 - **Otras apps**: Las apps que no aparecen arriba también pueden usarse como reproductores: una vez añadidas, sus canciones muestran letra y cuentan en tu historial de escucha
 - **Añadir app…**: Elige una en Aplicaciones, sin esperar a que empiece a reproducir
 - **Avisos de nuevos reproductores**
+
+### Reproductor › Apps de música
+
+- **Elige qué versiones detectar**
 
 ### Reproductor › Web
 

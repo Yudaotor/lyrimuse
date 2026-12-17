@@ -22,6 +22,8 @@ struct PlayerPicker<Trailing: View>: View {
     // 播放器查一遍 LaunchServices;走一份几秒内有效的缓存。真正刷新仍是下面的 refreshInstalled。
     @State private var installed: Set<PlaybackPlayer> = InstalledPlayersCache.current()
     @State private var showsMore = false
+    /// 开着版本浮层的那一格(`PlayerVariantsBadge`),只在设置页的方块格上有。
+    @State private var variantsOpen: PlaybackPlayer?
 
     init(features: FeatureSettingsStore, compact: Bool = false, @ViewBuilder trailing: @escaping () -> Trailing) {
         self.features = features
@@ -86,6 +88,16 @@ struct PlayerPicker<Trailing: View>: View {
                                   isInstalled: installed.contains(player)) {
                     toggle(player)
                 }
+                .overlay(alignment: .topTrailing) {
+                    if !PlayerVariants.variants(of: player).isEmpty {
+                        PlayerVariantsBadge(player: player, features: features, isPresented: Binding(
+                            get: { variantsOpen == player },
+                            set: { open in
+                                if open { variantsOpen = player } else if variantsOpen == player { variantsOpen = nil }
+                            }))
+                        .padding(5)
+                    }
+                }
             }
             trailing()
             if !tiles.more.isEmpty {
@@ -106,6 +118,10 @@ struct PlayerPicker<Trailing: View>: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.playerVariantsNotification)) { note in
+            let open = (note.object as? String).flatMap(PlaybackPlayer.init(rawValue:))
+            variantsOpen = open.flatMap { PlayerVariants.variants(of: $0).isEmpty ? nil : $0 }
+        }
     }
 
     /// 设置页方块格的列。窗口默认宽度下一格约 108pt,「Amazon Music」「Microsoft Edge」放得下。

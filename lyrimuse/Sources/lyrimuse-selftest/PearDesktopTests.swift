@@ -184,7 +184,7 @@ func runPearDesktopTests() {
                     "Pear 会话: 按 bundle id 问不到时去全部会话里按进程认")
         let probeSource = src("NowPlayingClientsProbe.swift")
         expectEqual(sourceHas(sourceBody("public static func snapshotWithAnchor(forBundleID bundleID: String)", in: probeSource),
-                              "if answers.isEmpty, let found = genericClientSnapshot(forBundleID: main) { answers.append((main, found)) }")
+                              "if answers.isEmpty, !PlayerVariants.isExcluded(main), let found = genericClientSnapshot(forBundleID: main) {\nanswers.append((main, found))")
                     && sourceHas(sourceBody("public static func allSessions() -> [ClientSession]?", in: probeSource),
                                  "resolvingGenericClients(sessions)"), true,
                     "Pear 接线: 单问问不到时按进程认、全部会话里换名(暂停焦点顶替、焦点回退才找得到它)")

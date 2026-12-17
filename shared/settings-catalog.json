@@ -263,6 +263,14 @@
     {
       "dest" : "tab:player",
       "path" : [
+        "播放器",
+        "音乐 App"
+      ],
+      "title" : "选择要识别的版本"
+    },
+    {
+      "dest" : "tab:player",
+      "path" : [
         "播放器"
       ],
       "title" : "网页版"

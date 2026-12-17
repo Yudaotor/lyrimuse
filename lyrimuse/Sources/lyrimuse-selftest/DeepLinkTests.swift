@@ -472,6 +472,14 @@ func runDeepLinkTests() {
                     "debug: 打开菜单栏编辑台的「布局」浮层")
         expectEqual([link("lyrimuse://debug/menubar-popover?off=1"), link("lyrimuse://debug/menubar-popover")],
                     [.debug(.menuBarPopover(open: nil)), nil], "debug: 收起菜单栏编辑台浮层,什么都没带不认")
+        expectEqual([link("lyrimuse://debug/player-variants?open=kugou_music"), link("lyrimuse://debug/player-variants?off=1"),
+                     link("lyrimuse://debug/player-variants")],
+                    [.debug(.playerVariants(open: "kugou_music")), .debug(.playerVariants(open: nil)), nil],
+                    "debug: 打开 / 收起某款播放器的版本浮层,什么都没带不认")
+        expectEqual([link("lyrimuse://debug/player-variant?id=com.kugou.kgyouth&on=0"),
+                     link("lyrimuse://debug/player-variant?id=com.kugou.kgyouth"), link("lyrimuse://debug/player-variant?on=1")],
+                    [.debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: false)), nil, nil],
+                    "debug: 拨一个版本的开关,id 和 on 缺一个都不认")
         expectEqual(link("lyrimuse://debug/menubar-slot?min-width=900"), .debug(.menuBarSlot(minWidth: 900, room: nil, reset: false)),
                     "debug: 状态栏那一格撑宽")
         expectEqual(link("lyrimuse://debug/menubar-slot?room=600&reset=1"), .debug(.menuBarSlot(minWidth: nil, room: 600, reset: true)),
@@ -2244,6 +2252,9 @@ func runDeepLinkTests() {
             .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true, taller: 0, raise: 0)),
             .debug(.menuBarSlot(minWidth: nil, room: nil, reset: false, raise: 50)),
             .debug(.menuBarPopover(open: "behavior")), .debug(.menuBarPopover(open: nil)),
+            .debug(.playerVariants(open: "kugou_music")), .debug(.playerVariants(open: nil)),
+            .debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: false)),
+            .debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: true)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
             .debug(.readingPosition(.above)), .debug(.readingPosition(.below)),
             .debug(.overlayKaraoke(false)), .debug(.overlayKaraoke(true)),

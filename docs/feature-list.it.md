@@ -678,6 +678,7 @@ Il testo in un browser web. “Testo web” mostra esattamente ciò che mostra l
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, Any Listen, KKBOX, Amazon Music, reAMP in stile Winamp, VOX, player locale lossless e hi-res, Pine Player, player locale gratuito che riproduce quasi ogni formato, foobar2000, il classico player locale arrivato da Windows, Cog, player locale open source che riproduce anche i formati chiptune e tracker, Swinsian, player locale pensato per librerie di grandi dimensioni, Plexamp, il lettore musicale di Plex per il proprio server, MyGo Music, player open source che riproduce file locali e aggiunge altre fonti tramite plugin, Audirvana, player hi-res per audiofili, Serato DJ, software per DJ molto usato dai DJ professionisti, IINA, lettore multimediale open source basato su mpv, VLC, lettore multimediale open source di VideoLAN, Kaset, l’app di YouTube Music, Pear Desktop, un’app desktop open source per YouTube Music, ytm-rs, un client nativo di YouTube Music scritto in Rust, WeRead per gli audiolibri, e Apple Podcasts, integrata in macOS (gli episodi non sono trattati come brani, ma se Podcasts ha in cache la trascrizione di un episodio, la mostra parola per parola). Scegline più di uno insieme, o lascia il rilevamento automatico per seguire ciò che macOS mostra come “In riproduzione”. Funziona anche la radio di Apple Music, con nome e logo della stazione mentre parla il conduttore.
 
 - Impostazioni: Player › App musicali
+- Impostazioni: Player › App musicali › Scegli quali versioni rilevare
 
 <a id="feature-web-players"></a>
 
@@ -1034,7 +1035,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 391 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 392 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1084,6 +1085,10 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 391 in tutto. 
 - **Altre app**: Anche le app non elencate sopra possono essere usate come player: una volta aggiunte, i loro brani mostrano il testo e contano nella cronologia ascolti
 - **Aggiungi app…**: Scegline una da Applicazioni, senza aspettare che inizi a riprodurre
 - **Avvisi nuovi player**
+
+### Player › App musicali
+
+- **Scegli quali versioni rilevare**
 
 ### Player › Web
 
