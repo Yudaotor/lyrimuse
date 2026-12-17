@@ -38,6 +38,9 @@ final class WebLyricsScreenHub {
         var statsDrops = 0
     }
     private var viewers: [ObjectIdentifier: Viewer] = [:]
+    /// 有没有看得见的网页。变了时在主线程上发 `visibleViewersChanged`,发的时候已是新值。
+    private(set) var hasVisibleViewer = false
+    let visibleViewersChanged = PassthroughSubject<Void, Never>()
     private var statsTimer: Timer?
     private static let log = Logger(subsystem: "me.yudaotor.lyrimuse", category: "web-lyrics")
 
@@ -68,6 +71,7 @@ final class WebLyricsScreenHub {
 
     func remove(_ connection: WebLyricsConnection) {
         guard let entry = viewers.removeValue(forKey: ObjectIdentifier(connection)) else { return }
+        noteVisibleViewers()
         refreshStatsTimer()
         guard !viewers.values.contains(where: { $0.key == entry.key }) else {
             refreshBacklog(entry.key)
@@ -123,6 +127,14 @@ final class WebLyricsScreenHub {
     /// 这一尺寸的网页里只要有一个看得见就照常出帧,全看不见时降到暂停那一档。
     private func refreshVisibility(_ key: Key) {
         renderers[key]?.setViewersVisible(viewers.values.contains { $0.key == key && $0.visible })
+        noteVisibleViewers()
+    }
+
+    private func noteVisibleViewers() {
+        let visible = viewers.values.contains { $0.visible }
+        guard visible != hasVisibleViewer else { return }
+        hasVisibleViewer = visible
+        visibleViewersChanged.send()
     }
 
     private func broadcastText(_ text: String, for key: Key) {

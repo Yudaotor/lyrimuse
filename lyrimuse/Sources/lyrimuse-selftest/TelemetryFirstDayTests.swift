@@ -275,7 +275,7 @@ func telemetryFirstDayChecks() {
                               "let engine = EngineDaemonProbe.daemonPID().flatMap(TelemetryPerformance.read(pid:))")
                         && sourceHas(sourceBody("private func startPerformanceSampling()", in: service), "Self.samplePerformanceNow()")
                         && sourceHas(sourceText("LyrimuseCore/Diagnostics/MainThreadWatchdog.swift"),
-                                     "appMemory: TelemetryPerformance.currentFootprint().map(TelemetryPerformance.memoryBucket(bytes:)))"),
+                                     "appMemory: TelemetryPerformance.currentFootprint().map(TelemetryPerformance.memoryBucket(bytes:)),"),
                     true, "接线: 定时读 App 和引擎;卡顿概况带那一刻的内存分档")
         expectEqual(sourceHas(sourceBody("func samplePerformanceAtQuit()", in: service), "Self.samplePerformanceNow()")
                         && sourceHas(sourceBody("func applicationShouldTerminate(_ sender: NSApplication)", in: delegate),

@@ -72,6 +72,15 @@ public final class WindowBoundTicker: ObservableObject {
         timer = nil
     }
 
+    /// 视图撤掉时调:停掉,也不再听窗口的通知(不然窗口一露面又开起来)。重新挂上时 `attach` 照常接上。
+    public func detach() {
+        stop()
+        observers = []
+        window = nil
+    }
+
+    deinit { timer?.invalidate() }
+
     private func fire() {
         fired += 1
         ticks.send()

@@ -563,12 +563,14 @@ async function heartbeat(request, env) {
     details.map(cleanHang).filter(Boolean).forEach((h, seq) => statements.push(env.DB.prepare(
       `INSERT INTO hang_events (day, install_id, seq, received_at, app_version, os_version, arch, duration, since_launch,
                                 since_wake, player, windows, thermal, stack, signature, throttled, memory_pressure, pageins,
-                                main_cpu_ms, simulated, settings_page, binary_uuid, app_memory, other_threads)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)`
+                                main_cpu_ms, simulated, settings_page, binary_uuid, app_memory, other_threads,
+                                since_unlock, display_asleep)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)`
     ).bind(a.day, installID, seq, now, h.app_version ?? e.app_version, e.os_version, e.arch, h.duration, h.since_launch, h.since_wake,
            h.player, JSON.stringify(h.windows), h.thermal, JSON.stringify(h.stack), hangSignature(h.stack),
            h.throttled.length ? JSON.stringify(h.throttled) : null, h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page,
-           h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));
+           h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),
+           h.since_unlock, h.display_asleep)));
   }
   await env.DB.batch(statements);
   return json({ ok: true });
@@ -655,6 +657,10 @@ function cleanHang(h) {
     app_memory: oneOf(h.app_memory, PERF_MEMORY),
     // 同一份采样里别的线程的栈,只收没恢复的卡顿带的;旧版 App 不发、一条有帧的都没有记空。
     other_threads: duration === "unrecovered" ? cleanThreads(h.other_threads) : null,
+    // 离上一次解锁多久;启动以来没解锁过、旧版 App 不发记空。
+    since_unlock: oneOf(h.since_unlock, HANG_ELAPSED),
+    // 报卡顿那一刻屏幕熄着记 1;亮着、旧版 App 记空。
+    display_asleep: h.display_asleep === true ? 1 : null,
   };
 }
 
@@ -881,7 +887,8 @@ async function loadStatsRows(db, since) {
                        termination_reasons, exception_frames, binary_uuid FROM crashes WHERE day >= ?1 AND simulated IS NOT 1`)
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, app_version, duration, since_launch, since_wake, player, windows, thermal, stack, signature, received_at,
-                       throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads
+                       throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,
+                       since_unlock, display_asleep
                 FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1`).bind(since).all(),
     db.prepare(`SELECT install_id FROM excluded_installs`).all(),
     db.prepare(`SELECT * FROM first_day WHERE day >= ?1`).bind(since).all(),
@@ -1438,6 +1445,8 @@ function hangSummary(parsed, withCatalog = false) {
     main_cpu: countBy(parsed, (h) => mainCPUBucket(h.main_cpu_ms)),
     settings_page: countBy(parsed, (h) => settingsPageBucket(h)),
     app_memory: countBy(parsed, (h) => h.app_memory || "(not reported)"),
+    since_unlock: countBy(parsed, (h) => h.since_unlock || "(not reported)"),
+    display_asleep: parsed.filter((h) => h.display_asleep).length,
   };
   const groups = {};
   for (const h of parsed) (groups[h.signature] ||= []).push(h);
@@ -1464,6 +1473,8 @@ function hangSummary(parsed, withCatalog = false) {
       main_cpu: countBy(list, (h) => mainCPUBucket(h.main_cpu_ms)),
       settings_page: countBy(list, (h) => settingsPageBucket(h)),
       app_memory: countBy(list, (h) => h.app_memory || "(not reported)"),
+      since_unlock: countBy(list, (h) => h.since_unlock || "(not reported)"),
+      display_asleep: list.filter((h) => h.display_asleep).length,
       ...binaryUUIDCounts(list),
     };
   });
@@ -1638,6 +1649,7 @@ function render(s) {
   if (hg.detailed) {
     const ctx = hg.context || {};
     html += '<div class="grid">' + [["duration", "卡顿时长"], ["since_launch", "启动后多久"], ["since_wake", "唤醒后多久"],
+      ["since_unlock", "解锁后多久"],
       ["player", "最近放歌的播放器"], ["windows", "开着的窗口"], ["thermal", "温度状态"], ["memory_pressure", "内存压力"],
       ["pageins", "换页次数"], ["main_cpu", "主线程 CPU 时间"], ["settings_page", "设置窗口停在哪一页"]].map(([k, label]) =>
       '<div class="card"><h2>' + label + "(带概况的 " + hg.detailed + " 次)</h2>" + table(ctx[k] || [], hg.detailed) + "</div>").join("") + "</div>";
@@ -1646,6 +1658,7 @@ function render(s) {
       esc(h.min_version) + (h.max_version !== h.min_version ? "–" + esc(h.max_version) : "") + "</span></summary><pre>" +
       esc([...(h.stack || []).map(frameLine), "时长: " + h.duration.map(([k, v]) => k + " " + v).join(" · "),
            "唤醒后: " + h.since_wake.map(([k, v]) => k + " " + v).join(" · "),
+           "解锁后: " + (h.since_unlock || []).map(([k, v]) => k + " " + v).join(" · ") + " · 熄屏中 " + (h.display_asleep || 0),
            "窗口: " + h.windows.map(([k, v]) => k + " " + v).join(" · "),
            "内存压力: " + (h.memory_pressure || []).map(([k, v]) => k + " " + v).join(" · "),
            "换页次数: " + (h.pageins || []).map(([k, v]) => k + " " + v).join(" · "),

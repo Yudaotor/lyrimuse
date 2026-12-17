@@ -47,11 +47,16 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     /// 见 14 章决策 329。
     public var otherThreads: [OtherThread]?
 
+    /// 离上一次解锁多久(`elapsedBuckets`,读 `ScreenLockState`);启动以来没解锁过为 nil,编码时不带这个键。见 14 章决策 339。
+    public var sinceUnlock: String?
+    /// 报卡顿那一刻屏幕熄着为 true;亮着为 nil,编码时不带这个键。见 14 章决策 339。
+    public var displayAsleep: Bool?
+
     public init(duration: String = TelemetryHang.unrecovered, sinceLaunch: String, sinceWake: String?, player: String? = nil,
                 windows: [String], thermal: String, stack: [TelemetryCrash.Frame] = [], throttled: [String]? = nil,
                 memoryPressure: String? = nil, pageins: Int? = nil, mainCPUMilliseconds: Int? = nil, appVersion: String? = nil,
                 binaryUUID: String? = nil, simulated: Bool? = nil, settingsPage: String? = nil, appMemory: String? = nil,
-                otherThreads: [OtherThread]? = nil) {
+                otherThreads: [OtherThread]? = nil, sinceUnlock: String? = nil, displayAsleep: Bool? = nil) {
         self.duration = duration
         self.sinceLaunch = sinceLaunch
         self.sinceWake = sinceWake
@@ -69,6 +74,8 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
         self.settingsPage = settingsPage
         self.appMemory = appMemory
         self.otherThreads = otherThreads
+        self.sinceUnlock = sinceUnlock
+        self.displayAsleep = displayAsleep
     }
 
     /// 主线程以外的一条线程:名字(派发队列名,没有时取线程名;只认 `isReportableThreadName` 的,别的为 nil)、
@@ -89,7 +96,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
         case duration, sinceLaunch = "since_launch", sinceWake = "since_wake", player, windows, thermal, stack, throttled
         case memoryPressure = "memory_pressure", pageins, mainCPUMilliseconds = "main_cpu_ms", appVersion = "app_version"
         case binaryUUID = "binary_uuid", simulated, settingsPage = "settings_page", appMemory = "app_memory"
-        case otherThreads = "other_threads"
+        case otherThreads = "other_threads", sinceUnlock = "since_unlock", displayAsleep = "display_asleep"
     }
 
     public static let unrecovered = "unrecovered"

@@ -617,7 +617,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             if presentedFullWidth || trayDisplaced {
                 presentedFullWidth = false
                 trayDisplaced = false
-                TouchBarPrivateAPI.reassertInControlStrip(trayItem)
+                reassertTray()
             }
             return
         }
@@ -638,9 +638,25 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
             if self.bar.isVisible {
                 self.trayDisplaced = true
             } else {
-                TouchBarPrivateAPI.reassertInControlStrip(self.trayItem)
+                self.reassertTray()
             }
         }
+    }
+
+    /// 屏幕看不见(锁屏、熄屏)时不登记,记下来,重新看得见时补(`trayDisplaced`):锁着屏没人看功能栏,
+    /// 而登记是跟触控栏服务的同步往返,对方没醒时主线程跟着等。见 17 章决策 70。
+    private func reassertTray() {
+        guard !ScreenVisibility.shared.isHidden else {
+            trayDisplaced = true
+            return
+        }
+        trayDisplaced = false
+        TouchBarPrivateAPI.reassertInControlStrip(trayItem)
+    }
+
+    private func screenVisibilityChanged() {
+        guard trayDisplaced, !bar.isVisible, !ScreenVisibility.shared.isHidden else { return }
+        scheduleTrayReassert()
     }
 
     // MARK: - 自动展开 / 收起
@@ -788,6 +804,7 @@ final class TouchBarLyricsController: NSObject, NSTouchBarDelegate {
                 .removeDuplicates()
                 .dropFirst()
                 .sink { [weak self] _ in self?.scheduleTrayReassert() },
+            ScreenVisibility.shared.changes.sink { [weak self] in self?.screenVisibilityChanged() },
             // 自动展开 / 收起:四项一起防抖 300ms。没歌词那一项自己防抖过 50ms,歌名先到的话换歌那一刻会带着上一首的结论。
             Publishers.CombineLatest4(p.$isPlayingNow, p.$currentTrackLacksLyrics, p.$title, p.$artist)
                 .dropFirst()

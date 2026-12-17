@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import QuartzCore
 import SwiftUI
 
@@ -10,7 +11,7 @@ import SwiftUI
 /// 实测屏幕外的窗口里仍占约 1.3% CPU,见 14 章决策 109)。
 ///
 /// 动画从 `motion` 给的那一端走到原样再走回来;摘掉动画时停在原样(整条、原位)。`animating` = false
-/// (系统开了减弱动态效果)或所在窗口看不见(`occlusionState` 不含 `.visible`:被挡住、最小化、在别的桌面)
+/// (系统开了减弱动态效果)或所在窗口看不见(`WindowSurfaceState`:被挡住、最小化、在别的桌面、锁屏、熄屏)
 /// 时摘掉,窗口重新看得见时重装。
 struct LayerLoop<Content: View>: NSViewRepresentable {
     var motion: LayerLoopMotion
@@ -52,6 +53,7 @@ final class LayerLoopNSView: NSView {
     private var animating = false
     private var windowVisible = false
     private var occlusionObserver: NSObjectProtocol?
+    private var screenObserver: AnyCancellable?
     /// 上一次装动画时的尺寸:只有它变了(或开关 / 参数 / 可见性变了)才重装,SwiftUI 的每次重估不打断正在跑的那一条。
     private var installedSize: CGSize?
 
@@ -84,6 +86,7 @@ final class LayerLoopNSView: NSView {
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         if let occlusionObserver { NotificationCenter.default.removeObserver(occlusionObserver) }
         occlusionObserver = nil
+        screenObserver = nil
         super.viewWillMove(toWindow: newWindow)
     }
 
@@ -91,20 +94,26 @@ final class LayerLoopNSView: NSView {
         super.viewDidMoveToWindow()
         if let window {
             // 还没上屏时 occlusionState 也不含 .visible,上屏后系统会补一次通知,那时再装。
-            windowVisible = window.occlusionState.contains(.visible)
+            windowVisible = WindowSurfaceState.occlusionVisible(window)
             occlusionObserver = NotificationCenter.default.addObserver(
                 forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
             ) { [weak self] note in
                 guard let win = note.object as? NSWindow else { return }
+                MainActor.assumeIsolated { self?.visibilityMayHaveChanged(of: win) }
+            }
+            screenObserver = WindowSurfaceState.screenChanges.sink { [weak self] in
                 MainActor.assumeIsolated {
-                    guard let self else { return }
-                    let visible = win.occlusionState.contains(.visible)
-                    guard visible != self.windowVisible else { return }
-                    self.windowVisible = visible
-                    self.reinstall()
+                    if let self, let win = self.window { self.visibilityMayHaveChanged(of: win) }
                 }
             }
         }
+        reinstall()
+    }
+
+    private func visibilityMayHaveChanged(of win: NSWindow) {
+        let visible = WindowSurfaceState.occlusionVisible(win)
+        guard visible != windowVisible else { return }
+        windowVisible = visible
         reinstall()
     }
 

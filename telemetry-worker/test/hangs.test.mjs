@@ -182,3 +182,16 @@ test("没恢复的卡顿收别的线程的栈:名字按名单收、条数和帧�
   assert.equal(hotspot.n, 2);
   assert.deepEqual(hotspot.other_threads.map((t) => t.name), ["com.apple.NSEventThread", null, "a"]);
 });
+
+test("解锁后多久按分档收,熄屏只认 true;旧版 App 不带记空,统计各算一份", async () => {
+  const id = randomUUID();
+  const stack = [{ image: "QuartzCore", offset: 77 }];
+  assert.equal((await beat(id, 3, [hang({ stack, since_unlock: "<1m", display_asleep: true }),
+                                   hang({ stack, since_unlock: "soon", display_asleep: 1 }), hang({ stack })])).status, 200);
+  const rows = db.prepare(`SELECT since_unlock, display_asleep FROM hang_events WHERE install_id = ? ORDER BY seq`).all(id);
+  assert.deepEqual(rows.map((r) => [r.since_unlock, r.display_asleep]), [["<1m", 1], [null, null], [null, null]]);
+  const { hangs } = await stats();
+  assert.equal(hangs.context.display_asleep, 1);
+  const hotspot = hangs.hotspots.find((h) => h.signature.includes("QuartzCore"));
+  assert.deepEqual([hotspot.display_asleep, Object.fromEntries(hotspot.since_unlock)], [1, { "(not reported)": 2, "<1m": 1 }]);
+});

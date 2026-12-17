@@ -1708,20 +1708,28 @@ func runTelemetryTests() {
         threadedHang.otherThreads = [otherThread]
         expectEqual(Set(keys(threadedHang)).subtracting(keys(hang)).sorted(), ["other_threads"],
                     "卡顿概况: 没恢复时带别的线程的栈 other_threads,没有时不带")
+        var lockedHang = hang
+        lockedHang.sinceUnlock = TelemetryHang.elapsedBuckets[0]
+        lockedHang.displayAsleep = true
+        expectEqual(Set(keys(lockedHang)).subtracting(keys(hang)).sorted(), ["display_asleep", "since_unlock"],
+                    "卡顿概况: 解锁过带 since_unlock、屏幕熄着带 display_asleep,别的时候不带")
+        expectEqual(sourceHas(worker, "since_unlock: oneOf(h.since_unlock, HANG_ELAPSED),")
+                        && sourceHas(worker, "display_asleep: h.display_asleep === true ? 1 : null,"), true,
+                    "Worker: 解锁后多久按分档收,熄屏只认 true")
         expectEqual(keys(otherThread), ["name", "share", "stack"], "卡顿概况: 别的线程的键名")
         expectEqual(worker.contains("const MAX_HANG_THREADS = \(TelemetryHang.maxOtherThreads);")
                         && worker.contains("const HANG_THREAD_NAME_RE = /^[A-Za-z0-9._-]{1,\(TelemetryHang.threadNameLimit)}$/;")
                         && sourceHas(worker, "other_threads: duration === \"\(TelemetryHang.unrecovered)\" ? cleanThreads(h.other_threads) : null,")
-                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));")
-                        && sourceHas(worker, "app_memory, other_threads FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
+                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep)));")
+                        && sourceHas(worker, "app_memory, other_threads,\nsince_unlock, display_asleep FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
                     true, "Worker: 别的线程的条数上限、名字规则跟 Core 一致,只收没恢复的卡顿带的,入库、统计读得到")
         expectEqual(sourceHas(worker, "settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),")
-                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));")
+                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep)));")
                         && sourceHas(worker, "settings_page: countBy(parsed, (h) => settingsPageBucket(h)),"),
                     true, "Worker: 设置页按名单收、入库,统计带分布")
         expectEqual(sourceHas(worker, "simulated: h.simulated === true ? 1 : null,")
                         && sourceHas(worker, "FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));")
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep)));")
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
@@ -1730,14 +1738,14 @@ func runTelemetryTests() {
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(h.binary_uuid),")
-                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
+                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,\nsince_unlock, display_asleep FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
                         && sourceHas(sourceBody("function hangSummary(parsed, withCatalog = false) {", in: worker), "...binaryUUIDCounts(list),"),
                     true, "Worker: 卡顿概况收主程序 UUID,卡在哪的表按类列出 UUID 各几次(行为单测在 telemetry-worker/test/hangs.test.mjs)")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
                     && sourceHas(worker, "env.INGEST_LIMITER.limit({ key: clientIP(request) })")
                     && !worker.contains("limit({ key: ip })"), true,
                     "Worker: 入口限流和按 IP 的硬限额都按 quotaIPKey 计(IPv6 取前缀),行为单测在 telemetry-worker/test")
-        let fields = keys(regional) + keys(features) + keys(features.update!) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang) + keys(threadedHang) + keys(otherThread)
+        let fields = keys(regional) + keys(features) + keys(features.update!) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang) + keys(threadedHang) + keys(lockedHang) + keys(otherThread)
             + ["install_id", "origin", "report_id", "exception_type", "termination_indicator", "frames", "exception_frames", "binary_uuid"]
             + TelemetryAction.allCases.map(\.rawValue)
         expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values", "update"]
@@ -1766,7 +1774,7 @@ func runTelemetryTests() {
                     true, "Worker: 内存压力档位(从松到紧)、换页次数上限跟 Core 一致")
         expectEqual(worker.contains("const MAX_HANG_MAIN_CPU_MS = \(MainThreadCPU.maxMilliseconds);")
                         && sourceHas(worker, "main_cpu_ms: int(h.main_cpu_ms, 0, MAX_HANG_MAIN_CPU_MS),")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads))));"),
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep)));"),
                     true, "Worker: 主线程 CPU 时间按毫秒收 0~上限的整数(上限跟 Core 一致),入库")
         expectEqual(worker.contains("const MAX_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxHangDetailsPerDay);")
                         && worker.contains("const MAX_THROTTLED_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxThrottledHangDetailsPerDay);"),
@@ -1967,6 +1975,19 @@ func runTelemetryTests() {
                     true, "接线: 看门狗读节流不碰 CGSessionCopyCurrentDictionary,锁屏状态由通知维护、看门狗启动时开始听")
         expectEqual(sourceHas(sourceBody("private func hangContext(", in: watchdog), "throttled: throttle.isEmpty ? nil : throttle.sorted()"),
                     true, "接线: 卡顿概况带上停顿期间看到的节流标记")
+        // 锁屏之后的线索:解锁多久、屏幕熄没熄都读标志位,不问 WindowServer。
+        expectEqual(sourceHas(sourceBody("private func hangContext(", in: watchdog),
+                              "sinceUnlock: ScreenLockState.shared.lastUnlockUptime.map { TelemetryHang.elapsedBucket(seconds: now - $0) },\ndisplayAsleep: ScreenLockState.shared.isDisplayAsleep ? true : nil)")
+                        && sourceHas(sourceText("lyrimuse/AppDelegate.swift"), "ScreenLockState.shared.noteDisplay(asleep: screensAreAsleep)"),
+                    true, "接线: 卡顿概况带上离解锁多久、屏幕是不是熄着")
+        // 被压着又没用 CPU 的停顿不采栈:起采和报卡顿两个时刻都判,报卡顿本身不受影响。
+        let sampleCase = handleBody.components(separatedBy: "case .sample(let seconds, let throttle):").last?
+            .components(separatedBy: "case .stillStalled(").first ?? ""
+        let stalledCase = handleBody.components(separatedBy: "case .stillStalled(let seconds, let throttle):").last ?? ""
+        expectEqual(sourceHas(sampleCase, "guard !Self.isThrottledIdle(throttle: throttle, mainCPUMilliseconds: mainCPU),")
+                        && sourceHas(stalledCase, "let hang = hangs.stalled(context)")
+                        && sourceHas(stalledCase, "let late = early == nil && !idle\n&& Self.shouldSample("),
+                    true, "接线: 被系统压着又几乎没用 CPU 时不起采,卡顿照报照记")
         // 卡顿期间的内存情况(14 章决策 222):投探测时记下换页累计,停顿期间读内存压力的时机跟节流读数相同。
         let probeAt = tickBody.range(of: "guard tracker.shouldProbe(now: now) else { return }")
         let baselineAt = tickBody.range(of: "memory = HangMemory.Stall(pageinsAtStart: HangMemory.readPageins())")

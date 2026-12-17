@@ -30,18 +30,14 @@ final class LyricsSweepNotifier {
     /// 全量扫库断网期间引擎每 10 分钟重试一次、每次都是新的一轮;连着的几次暂停只弹第一次。
     private var lastWasFullOffline = false
 
-    private var timer: Timer?
+    private lazy var poller = HiddenAwarePoller(.lyricsSweep, tolerance: 1) { [weak self] in self?.poll() }
     /// 后台正在读状态文件;上一次还没读完(磁盘卡住)就不再派新的。
     private var reading = false
 
     /// 5 秒一拍:读的是按 mtime 缓存的状态文件,没变时就是一次 stat。读文件放到后台:主线程上一次 stat 遇上磁盘卡住
-    /// 就是几秒的卡顿(14 章决策 194)。
+    /// 就是几秒的卡顿(14 章决策 194)。屏幕看不见时 60 秒一拍:收工收据一直留在文件里,只晚到不漏。
     func start() {
-        guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.poll() }
-        }
-        timer?.tolerance = 1
+        poller.start()
     }
 
     private func poll() {

@@ -758,22 +758,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
     }
 
-    /// 看不见歌词的三种情况,任意一个成立就停逐字渲染:锁屏、熄屏(不一定锁屏,取决于「需要密码」的延迟)、
-    /// 快速切换到另一个用户。分开记、合起来判:熄屏之后又锁上,醒来时屏幕亮了但还锁着,不能提前恢复。
+    /// 看不见歌词的四种情况,任意一个成立就停逐字渲染:锁屏、熄屏(不一定锁屏,取决于「需要密码」的延迟)、系统睡眠、
+    /// 快速切换到另一个用户。分开记、合起来判:熄屏之后又锁上,醒来时屏幕亮了但还锁着,不能提前恢复;系统半夜自己醒一下
+    ///(屏幕没亮)时睡眠结束、熄屏还在,也不恢复。
     private var screenIsLocked = false
     private var screensAreAsleep = false
+    private var systemIsAsleep = false
     private var sessionIsInactive = false
 
     private func applyScreenHidden() {
-        let hidden = screenIsLocked || screensAreAsleep || sessionIsInactive
+        let hidden = screenIsLocked || screensAreAsleep || systemIsAsleep || sessionIsInactive
         NotchLockScreenPresenter.setLocked(screenIsLocked && !sessionIsInactive)
         // 锁屏上摆着灵动岛(「锁屏时显示」)、屏幕亮着时歌词那一拍照走,不然锁屏上的歌词不按时换句、不逐字填色。
         let lockScreenShowsLyrics = NotchLockScreenPresenter.isPresenting && !screensAreAsleep
         LocalPlaybackSource.shared.setScreenLocked(hidden && !lockScreenShowsLyrics)
-        ScreenVisibility.shared.setHidden(hidden)
+        ScreenVisibility.shared.setHidden(hidden, lockScreenShowsNotch: lockScreenShowsLyrics)
+        ScreenLockState.shared.noteDisplay(asleep: screensAreAsleep)
     }
 
-    /// 锁屏/解锁、熄屏/唤醒、切换用户时暂停或恢复歌词那一拍(三种情况合起来判,见 applyScreenHidden 上面那段)。
+    /// 屏幕熄 / 亮的通知来过几次,`rereadDisplayAfterWake` 用它认出读的那会儿状态又变了。
+    private var displayEvents = 0
+
+    /// 系统醒来后重读一次屏幕真的熄没熄:漏收了亮屏通知时不至于一直当作看不见。只往亮着纠正。读在后台
+    ///(跟 WindowServer 的往返),读的期间又来了熄屏 / 亮屏通知就不用这次的结果。
+    private func rereadDisplayAfterWake() {
+        guard screensAreAsleep else { return }
+        let events = displayEvents
+        Task { [weak self] in
+            let asleep = await Task.detached(priority: .utility) { CGDisplayIsAsleep(CGMainDisplayID()) != 0 }.value
+            guard let self, !asleep, events == self.displayEvents, self.screensAreAsleep else { return }
+            self.screensAreAsleep = false
+            self.applyScreenHidden()
+        }
+    }
+
+    /// 锁屏/解锁、熄屏/唤醒、系统睡眠/醒来、切换用户时暂停或恢复歌词那一拍(几种情况合起来判,见 applyScreenHidden 上面那段)。
     ///
     /// 锁屏那两个通知在 **DistributedNotificationCenter**,不是 NotificationCenter.default
     /// 也不是 NSWorkspace 的那个 —— 挂错地方会静默永不触发。
@@ -792,8 +811,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let workspace = NSWorkspace.shared.notificationCenter
         let workspaceEvents: [(NSNotification.Name, (AppDelegate) -> Void)] = [
-            (NSWorkspace.screensDidSleepNotification, { $0.screensAreAsleep = true }),
-            (NSWorkspace.screensDidWakeNotification, { $0.screensAreAsleep = false }),
+            (NSWorkspace.screensDidSleepNotification, { $0.screensAreAsleep = true; $0.displayEvents += 1 }),
+            (NSWorkspace.screensDidWakeNotification, { $0.screensAreAsleep = false; $0.systemIsAsleep = false; $0.displayEvents += 1 }),
+            (NSWorkspace.willSleepNotification, { $0.systemIsAsleep = true }),
+            (NSWorkspace.didWakeNotification, { $0.systemIsAsleep = false; $0.rereadDisplayAfterWake() }),
             (NSWorkspace.sessionDidResignActiveNotification, { $0.sessionIsInactive = true }),
             (NSWorkspace.sessionDidBecomeActiveNotification, { $0.sessionIsInactive = false }),
         ]

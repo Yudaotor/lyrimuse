@@ -914,6 +914,9 @@ enum DebugDeepLinks {
         case let .screenLock(locked):
             WindowSurfaceState.setDebugScreenLocked(locked)
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
+        case let .screenHidden(seconds):
+            ScreenVisibility.shared.setDebugHidden(seconds: seconds)
+            logger.notice("debug screen-hidden seconds=\(seconds ?? 0, privacy: .public)")
         case let .notchLockScreen(state, session):
             NotchLockScreenPresenter.setDebug(state: state, session: session)
         case let .engineAlive(override):
@@ -1451,6 +1454,9 @@ enum DebugDeepLinks {
             ] as [String: Any],
             // 跟着窗口走的轮询拍子(`WindowBoundTicker`):此刻在不在走、一共发过几拍,按名字。
             "windowTickers": WindowBoundTicker.debugState,
+            "hiddenPollers": HiddenAwarePoller.debugState,
+            "windowCoverage": WindowCoverageMonitor.debugState,
+            "screenVisibility": ScreenVisibility.shared.debugState,
             // `debug/hold-opens` 开着时点了没打开、只记下的外部链接,按点的先后。
             "heldOpens": ["holding": ExternalOpener.holding, "urls": ExternalOpener.held],
             // 读取器此刻解到哪一版;`published` 是按版本重算的各处订阅的那个信号(`enrichContentVersion`)。
@@ -1913,6 +1919,7 @@ enum DebugDeepLinks {
         SparkleUpdaterManager.shared.debugUpdateSource(.pretendOlder(false))
         SparkleUpdaterManager.shared.debugUpdateSource(.declineTakeover(false))
         WindowSurfaceState.setDebugScreenLocked(false)
+        ScreenVisibility.shared.setDebugHidden(seconds: nil)
         if NotchLockScreenPresenter.hasDebugOverride { NotchLockScreenPresenter.setDebug(state: .system, session: .system) }
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
         // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器。

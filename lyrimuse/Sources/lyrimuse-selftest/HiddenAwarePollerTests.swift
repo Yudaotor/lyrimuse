@@ -1,0 +1,166 @@
+import Combine
+import Foundation
+import LyrimuseCore
+
+@MainActor
+private final class FakeScreen {
+    var hidden = false
+    let changes = PassthroughSubject<Void, Never>()
+
+    func set(_ value: Bool) {
+        hidden = value
+        changes.send()
+    }
+
+    func poller(_ name: String, whileHidden: HiddenAwarePoller.WhileHidden, catchUpDelay: TimeInterval, interval: TimeInterval = 5,
+                action: @escaping @MainActor () -> Void = {}) -> HiddenAwarePoller {
+        HiddenAwarePoller(name: name, interval: interval, tolerance: 0, whileHidden: whileHidden, catchUpDelay: catchUpDelay,
+                          isHidden: { self.hidden }, changes: changes.eraseToAnyPublisher(), action: action)
+    }
+}
+
+/// 常驻轮询跟着屏幕停表 / 放慢(`HiddenAwarePoller`),以及 App 里各处的接线。
+func runHiddenAwarePollerTests() {
+    MainActor.assumeIsolated {
+        runPollerBehaviour()
+        runPollerWiring()
+        runSurfaceWiring()
+    }
+}
+
+/// 仓库里 `lyrimuse/Sources/` 下的源码(相对那一层的路径);读不到为空串,断言随之失败。
+private func sourceText(_ path: String) -> String {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    return (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+}
+
+@MainActor
+private func spin(until done: () -> Bool) {
+    let deadline = Date().addingTimeInterval(2)
+    while !done(), Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.005)) }
+}
+
+@MainActor
+private func runPollerBehaviour() {
+    let screen = FakeScreen()
+    let paused = screen.poller("selftest-paused", whileHidden: .paused, catchUpDelay: 0)
+    let slow = screen.poller("selftest-slow", whileHidden: .every(60), catchUpDelay: 30)
+    expectEqual([paused.currentInterval, slow.currentInterval], [nil, nil], "看不见时停表: 没 start 不走")
+    paused.start()
+    slow.start()
+    paused.start()
+    expectEqual([paused.currentInterval, slow.currentInterval], [5, 5], "看不见时停表: 看得见时按原间隔走")
+    screen.set(true)
+    expectEqual([paused.currentInterval, slow.currentInterval], [nil, 60], "看不见时停表: 只给界面看的停掉,会弹通知的放慢")
+    expectEqual([paused.isBehind, slow.isBehind], [true, false], "看不见时停表: 停着的那份算落后")
+    screen.set(false)
+    expectEqual([paused.currentInterval, slow.currentInterval, TimeInterval(paused.fired)], [5, 5, 0],
+                "看不见时停表: 重新看得见当场恢复原间隔,补的那一拍不在通知回调里做")
+    expectEqual(paused.isBehind, true, "看不见时停表: 补那一拍之前还算落后")
+    spin { paused.fired == 1 }
+    expectEqual([paused.fired, paused.caughtUp, slow.fired], [1, 1, 0], "看不见时停表: 按各自的错开时间补一拍")
+    expectEqual(paused.isBehind, false, "看不见时停表: 补完不算落后")
+    screen.changes.send()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+    expectEqual(paused.fired, 1, "看不见时停表: 状态没变的通知不补")
+
+    let flicker = screen.poller("selftest-flicker", whileHidden: .paused, catchUpDelay: 0.02)
+    let witness = screen.poller("selftest-witness", whileHidden: .paused, catchUpDelay: 0.04)
+    flicker.start()
+    screen.set(true)
+    witness.start()
+    expectEqual(witness.currentInterval, nil, "看不见时停表: 看不见的时候 start,不开表")
+    screen.set(false)
+    screen.set(true)
+    flicker.stop()
+    screen.set(false)
+    spin { witness.fired == 1 }
+    expectEqual([flicker.fired, witness.fired], [0, 1], "看不见时停表: 补拍之前又看不见 / 停掉了就不补;来回切几次只补一拍")
+
+    var beats = 0
+    let fast = screen.poller("selftest-fast", whileHidden: .paused, catchUpDelay: 0, interval: 0.01) { beats += 1 }
+    fast.start()
+    spin { beats >= 2 }
+    expectEqual(beats >= 2 && fast.fired == beats, true, "看不见时停表: 看得见时每个间隔做一次")
+    let state = HiddenAwarePoller.debugState
+    expectEqual((state["selftest-fast"] as? [String: Any])?["fired"] as? Int, beats, "看不见时停表: debug/state 读得到拍数")
+    for poller in [paused, slow, witness, fast] { poller.stop() }
+    screen.set(true)
+    screen.set(false)
+    expectEqual([paused.currentInterval, slow.currentInterval], [nil, nil], "看不见时停表: stop 之后不再跟着屏幕走")
+}
+
+@MainActor
+private func runPollerWiring() {
+    let polling = sourceText("lyrimuse/Settings/HiddenAwarePolling.swift")
+    expectEqual(sourceHas(polling, "case .unknownPlayer, .lastfmMirror, .listenBrainzSubmit, .lyricsSweep: .every(60)\ncase .lastfmFeed, .statsCache: .paused"),
+                true, "常驻轮询: 会弹系统通知的四处看不见时 60 秒一拍,收听统计两处停表")
+    let delays = sourceBody("var catchUpDelay: TimeInterval", in: polling).split(separator: "\n")
+        .compactMap { line in line.contains("case .") ? line.split(separator: ":").last.flatMap { Double($0.trimmingCharacters(in: .whitespaces)) } : nil }
+    expectEqual([Double(delays.count), Double(Set(delays).count), delays.min() ?? -1, delays.max() ?? -1], [6, 6, 0, 3],
+                "常驻轮询: 六处补拍的错开时间各不相同,都在 0~3 秒")
+    let sites: [(file: String, site: String, start: String)] = [
+        ("UnknownPlayerNotifier", "unknownPlayer", "poller"), ("LastfmMirrorStatus", "lastfmMirror", "poller"),
+        ("ListenBrainzSubmitStatusWatcher", "listenBrainzSubmit", "poller"), ("LyricsSweepNotifier", "lyricsSweep", "poller"),
+        ("LastfmStatsService", "lastfmFeed", "feedPoller"), ("ListeningStatsHub", "statsCache", "cachePoller"),
+    ]
+    let unwired = sites.filter { item in
+        let source = sourceText("lyrimuse/Settings/\(item.file).swift")
+        return !source.contains("HiddenAwarePoller(.\(item.site)") || !source.contains("\(item.start).start()")
+    }.map(\.file)
+    expectEqual(unwired, [], "常驻轮询: 六处都走 HiddenAwarePoller 并且开了表")
+    expectEqual(sourceHas(sourceBody("static var isAway: Bool", in: polling),
+                          "ScreenVisibility.shared.isHidden && !ScreenVisibility.shared.lockScreenShowsNotch && !WebLyricsServer.screen.screens.hasVisibleViewer"),
+                true, "常驻轮询: 锁屏上摆着灵动岛、有看得见的网页副屏时收听统计照走")
+    expectEqual(sourceHas(sourceText("lyrimuse/Settings/LastfmStatsService.swift"), "feedPoller.isBehind || (lastFeed?.isFresh() ?? false)"), true,
+                "常驻轮询: feed 停着表时,旧的那份不当成引擎停写、不因此多发请求")
+
+    let delegate = sourceText("lyrimuse/AppDelegate.swift")
+    expectEqual(sourceHas(delegate, "let hidden = screenIsLocked || screensAreAsleep || systemIsAsleep || sessionIsInactive")
+                    && sourceHas(delegate, "(NSWorkspace.willSleepNotification, { $0.systemIsAsleep = true }),")
+                    && sourceHas(delegate, "(NSWorkspace.didWakeNotification, { $0.systemIsAsleep = false; $0.rereadDisplayAfterWake() }),")
+                    && sourceHas(delegate, "ScreenVisibility.shared.setHidden(hidden, lockScreenShowsNotch: lockScreenShowsLyrics)"), true,
+                "屏幕看不看得见: 系统睡眠跟熄屏分开记、合起来判,醒来重读一次屏幕")
+    let reread = sourceBody("private func rereadDisplayAfterWake()", in: delegate)
+    expectEqual(sourceHas(reread, "Task.detached(priority: .utility) { CGDisplayIsAsleep(CGMainDisplayID()) != 0 }.value")
+                    && sourceHas(reread, "guard let self, !asleep, events == self.displayEvents, self.screensAreAsleep else { return }")
+                    && !reread.contains("screensAreAsleep = true"), true,
+                "屏幕看不看得见: 重读在后台,期间来过通知就作废,只往亮着纠正")
+    let visibility = sourceText("lyrimuse/UI/ScreenVisibility.swift")
+    expectEqual(sourceHas(sourceBody("private func apply()", in: visibility), "real.hidden || debugHiddenUntil != nil")
+                    && sourceHas(sourceBody("func setHidden(", in: visibility), "real = (hidden, lockScreenShowsNotch)"), true,
+                "屏幕看不看得见: 调试的「当作看不见」盖在真实状态上,真实状态照记")
+}
+
+@MainActor
+private func runSurfaceWiring() {
+    let ticker = sourceText("lyrimuse/UI/WindowBoundTicker.swift")
+    let poll = sourceBody("struct WindowPoll: View", in: ticker)
+    expectEqual(sourceHas(ticker, "pausesWhenCovered ? !WindowSurfaceState.occlusionVisible($0) : WindowSurfaceState.screenHidden($0)")
+                    && poll.contains("pausesWhenCovered: true") && poll.contains(".onReceive(ticker.ticks) { _ in action() }")
+                    && poll.contains(".onDisappear { ticker.detach() }"), true,
+                "停播页的拍子: 被挡住、锁屏都停,视图撤掉时摘干净")
+    let idle = sourceText("lyrimuse/UI/IdleStandbyView.swift"), window = sourceText("lyrimuse/UI/LyricsWindowView.swift")
+    let recent = sourceText("lyrimuse/UI/RecentListensPanel.swift")
+    expectEqual([idle.contains("WindowPoll(\"idle-standby\", every: 180) { refreshStats() }"),
+                 window.contains("WindowPoll(\"welcome-stats\", every: 180) { refreshStats() }"),
+                 window.contains(".onChange(of: hub.currentService) { refreshStats() }"),
+                 recent.contains("WindowPoll(\"recent-local\", every: 5)"), recent.contains("WindowPoll(\"pending-listens\", every: 5)")],
+                [true, true, true, true, true], "停播页、欢迎态、最近收听、待补记录的轮询都跟着窗口走")
+    expectEqual([idle, recent].map { $0.contains("Task.sleep(nanoseconds: 180_000_000_000)") || $0.contains("while !Task.isCancelled") }
+                    + [window.contains("180_000_000_000")], [false, false, false], "停播页一带没有看不见也照走的循环")
+    let idleRefresh = sourceBody("private func refreshStats()", in: idle)
+    expectEqual(sourceHas(idleRefresh, "dailyCountsAt.map({ now.timeIntervalSince($0) >= Self.dailyCountsInterval }) ?? true")
+                    && idleRefresh.contains("stats.refreshDailyCounts()") && idle.contains("dailyCountsInterval: TimeInterval = 3600"), true,
+                "停播页: 每天首数按离上次满一小时算,不数轮数")
+    let follower = sourceText("lyrimuse/UI/ActiveScreenFollower.swift")
+    let changed = sourceBody("private func screenVisibilityChanged()", in: follower)
+    expectEqual(sourceHas(sourceBody("private func startPolling()", in: follower), "guard wantsPoll, timer == nil, !ScreenVisibility.shared.isHidden else { return }")
+                    && sourceHas(changed, "if ScreenVisibility.shared.isHidden {\ntimer?.invalidate()\ntimer = nil")
+                    && sourceHas(changed, "startPolling()\ncheck()"), true,
+                "跟随当前窗口: 屏幕看不见时停每秒一拍,重新看得见当场问一次")
+    let loop = sourceText("lyrimuse/UI/LayerLoop.swift")
+    expectEqual(!loop.contains("occlusionState.contains") && loop.contains("WindowSurfaceState.occlusionVisible(win)")
+                    && loop.contains("screenObserver = WindowSurfaceState.screenChanges.sink"), true,
+                "循环动画: 窗口看不看得见走 WindowSurfaceState,锁屏 / 解锁另听一路")
+}

@@ -128,9 +128,10 @@ func runSettingsAuditContracts() {
     expectEqual(sourceHas(app("Settings/WebLyricsSettingsCard.swift"), "if armToken == token { armed = false }"), true,
                 "重置访问密钥: 4 秒复原带令牌")
     let coverage = app("UI/WindowCoverageMonitor.swift")
-    expectEqual(sourceHas(sourceBody("private func tick()", in: coverage), "guard let window, window.isVisible else {")
-                && sourceHas(coverage, "self?.resumeTimerIfNeeded()"), true,
-                "遮挡检测: 窗口收起就停 2 秒那个计时器,再露面接上")
+    expectEqual(sourceHas(sourceBody("private func tick()", in: coverage), "guard let window, window.isVisible, !WindowSurfaceState.screenHidden(window) else {")
+                && sourceHas(sourceBody("private func resumeTimerIfNeeded()", in: coverage), "!WindowSurfaceState.screenHidden(window) else { return }")
+                && sourceHas(coverage, "WindowSurfaceState.screenChanges.sink { [weak self] in\nMainActor.assumeIsolated {\nself?.resumeTimerIfNeeded()\nself?.tick()"), true,
+                "遮挡检测: 窗口收起、屏幕看不见就停补查的计时器,再露面 / 解锁接上")
     let recomputeBody = sourceBody("private func recompute()", in: coverage)
     expectEqual(sourceHas(recomputeBody, "Self.windowServerQueue.async") && !sourceHas(recomputeBody, "CGWindowListCopyWindowInfo")
                 && sourceHas(sourceBody("private nonisolated static func coveredByWindowsAbove(_ id: CGWindowID) -> Bool", in: coverage),

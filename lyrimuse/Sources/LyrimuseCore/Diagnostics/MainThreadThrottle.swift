@@ -104,6 +104,8 @@ public final class ScreenLockState: @unchecked Sendable {
     private let lock = NSLock()
     private var locked = false
     private var heard = false
+    private var displayAsleep = false
+    private var unlockedAt: TimeInterval?
     private var observers: [NSObjectProtocol] = []
     private let delivery: OperationQueue = {
         let queue = OperationQueue()
@@ -122,6 +124,22 @@ public final class ScreenLockState: @unchecked Sendable {
     public var isLocked: Bool {
         let value: Bool? = lock.withLock { observers.isEmpty ? nil : locked }
         return value ?? MainThreadThrottle.screenIsLocked()
+    }
+
+    /// 屏幕此刻熄着(`noteDisplay` 记下的)。
+    public var isDisplayAsleep: Bool { lock.withLock { displayAsleep } }
+    /// 最近一次解锁的时刻(`systemUptime` 口径);启动以来没解锁过为 nil。
+    public var lastUnlockUptime: TimeInterval? { lock.withLock { unlockedAt } }
+
+    /// 日志用的说明:`screen locked`、`display asleep`、两样都是时用逗号连起来;都不是为 nil。
+    public var logText: String? {
+        let parts = [isLocked ? "screen locked" : nil, isDisplayAsleep ? "display asleep" : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    /// 屏幕熄了 / 亮了:App 收到系统通知时记进来。
+    public func noteDisplay(asleep: Bool) {
+        lock.withLock { displayAsleep = asleep }
     }
 
     /// 开始听通知(重复调只登记一次)。`initial` 给初值。
@@ -153,6 +171,7 @@ public final class ScreenLockState: @unchecked Sendable {
         lock.withLock {
             heard = true
             locked = value
+            if !value { unlockedAt = ProcessInfo.processInfo.systemUptime }
         }
     }
 }

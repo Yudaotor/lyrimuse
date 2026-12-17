@@ -12,6 +12,7 @@ import LyrimuseCoreLyrics
 /// (原来那份改名留作往期,`MainThreadStallArchive`)、补进概况;没卡满 `hangAfter` 就恢复的丢掉。占到当天遥测概况名额的那几次(每天前
 /// `TelemetryActivity.maxHangDetailsPerDay` 次)每次都采,别的按 `sampleCooldown` 秒内最多一次(`shouldSample`,14 章决策 195);
 /// 提前起采另外要离上次白采满 `sampleCooldown`(`shouldSampleEarly`),没提前起采的卡满 `hangAfter` 时照旧判一次。见 14 章决策 244。
+/// 主线程被系统压着、又几乎没用 CPU 的(`isThrottledIdle`)两个时刻都不采,停顿照记、照报、照打标记。见 14 章决策 338。
 ///
 /// 卡满 `hangAfter` 时给遥测记一条概况(`TelemetryHang`:启动 / 唤醒后多久、开着哪些窗口、温度状态),恢复时补上卡了多久,
 /// 采样完补上主线程调用栈。开着哪些窗口在主线程还能动的时候记(每次探测任务被执行到时问 `windowIdentifiers`),
@@ -58,6 +59,8 @@ public final class MainThreadWatchdog: @unchecked Sendable {
     public static let hangAfter: TimeInterval = 5
     public static let sampleCooldown: TimeInterval = 30 * 60
     public static let sampleSeconds = 2
+    /// 被系统压着的停顿里主线程用掉的 CPU 不超过这么多毫秒,算没在算、不采栈(`isThrottledIdle`)。
+    public static let throttledIdleCPUMilliseconds = 50
 
     /// 判卡顿的纯逻辑,selftest 直接覆盖。时刻都是 `systemUptime` 口径的秒数。
     public struct Tracker: Equatable, Sendable {
@@ -443,7 +446,9 @@ public final class MainThreadWatchdog: @unchecked Sendable {
             }
         case .sample(let seconds, let throttle):
             let slot = hangs.activity.hasHangDetailSlot(throttled: !throttle.isEmpty)
-            guard Self.shouldSampleEarly(wouldTakeDetailSlot: slot, lastSampleAt: lastSampleAt,
+            let mainCPU = MainThreadCPU.millisecondsBetween(mainCPUAtStart, MainThreadCPU.readMicroseconds(thread: mainThread))
+            guard !Self.isThrottledIdle(throttle: throttle, mainCPUMilliseconds: mainCPU),
+                  Self.shouldSampleEarly(wouldTakeDetailSlot: slot, lastSampleAt: lastSampleAt,
                                          lastDiscardedAt: lastDiscardedAt, now: now) else { return }
             logger.notice("main thread: unresponsive for \(Int(seconds), privacy: .public)s, sampling its stack before it counts as a hang\(self.throttleNote(throttle), privacy: .public)\(Self.simulatedLogNote(self.isSimulated(probeSentAt: probeSentAt)), privacy: .public)")
             sampleJob = startSample(probeSentAt: probeSentAt, at: now)
@@ -451,9 +456,11 @@ public final class MainThreadWatchdog: @unchecked Sendable {
             let context = hangContext(at: now, throttle: throttle, probeSentAt: probeSentAt)
             let hang = hangs.stalled(context)
             let early = sampleJob.flatMap { $0.probeSentAt == probeSentAt ? $0 : nil }
-            let late = early == nil && Self.shouldSample(tookDetailSlot: hang?.detailed == true, lastSampleAt: lastSampleAt, now: now)
+            let idle = Self.isThrottledIdle(throttle: throttle, mainCPUMilliseconds: context.mainCPUMilliseconds)
+            let late = early == nil && !idle
+                && Self.shouldSample(tookDetailSlot: hang?.detailed == true, lastSampleAt: lastSampleAt, now: now)
             let sampleNote = early.map { ", stack sampling started at \(Int($0.startedAt - (probeSentAt ?? $0.startedAt)))s" }
-                ?? (late ? ", sampling its stack" : "")
+                ?? (late ? ", sampling its stack" : idle ? ", stack not sampled: throttled and idle" : "")
             let memoryNote = HangMemory.logNote(pressure: context.memoryPressure, pageins: context.pageins)
                 + MainThreadCPU.logNote(milliseconds: context.mainCPUMilliseconds) + Self.settingsPageLogNote(context.settingsPage)
                 + Self.simulatedLogNote(context.simulated == true)
@@ -489,6 +496,11 @@ public final class MainThreadWatchdog: @unchecked Sendable {
             && lastDiscardedAt.map { now - $0 >= sampleCooldown } ?? true
     }
 
+    /// 主线程被系统压着、到这一刻又几乎没用 CPU:它没在算什么,采到的只会是空等的栈。读不到 CPU 时间的不算。见 14 章决策 338。
+    public static func isThrottledIdle(throttle: Set<String>, mainCPUMilliseconds: Int?) -> Bool {
+        !throttle.isEmpty && mainCPUMilliseconds.map { $0 <= throttledIdleCPUMilliseconds } ?? false
+    }
+
     /// 日志行尾的设置页说明(设置窗口关着时为空)。
     public static func settingsPageLogNote(_ page: String?) -> String {
         page.map { " (settings page \($0))" } ?? ""
@@ -512,7 +524,9 @@ public final class MainThreadWatchdog: @unchecked Sendable {
                       binaryUUID: TelemetryHang.currentBinaryUUID,
                       simulated: isSimulated(probeSentAt: probeSentAt) ? true : nil,
                       settingsPage: SettingsPageSnapshot.shared.current,
-                      appMemory: TelemetryPerformance.currentFootprint().map(TelemetryPerformance.memoryBucket(bytes:)))
+                      appMemory: TelemetryPerformance.currentFootprint().map(TelemetryPerformance.memoryBucket(bytes:)),
+                      sinceUnlock: ScreenLockState.shared.lastUnlockUptime.map { TelemetryHang.elapsedBucket(seconds: now - $0) },
+                      displayAsleep: ScreenLockState.shared.isDisplayAsleep ? true : nil)
     }
 
     /// 此刻报卡顿的话概况是什么样(单测读):在看门狗队列上算,跟真报卡顿同一条路。

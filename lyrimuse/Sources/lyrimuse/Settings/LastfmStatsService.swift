@@ -158,7 +158,7 @@ final class LastfmStatsService: ObservableObject {
     // 换账号:feed 头部带 username,不符即忽略;引擎在配置变化时会重启重写。
 
     private static let feedURL = LyrimusePaths.configFile("lyrimuse-lastfm-recent-feed.json")
-    private var feedTimer: Timer?
+    private lazy var feedPoller = HiddenAwarePoller(.lastfmFeed) { [weak self] in self?.pollFeedFile() }
     private var feedMTime: Date?
     private let feedReads = SingleFlightBackgroundRead<(mtime: Date, feed: LastfmRecentFeed?)?>()
     private var lastFeed: LastfmRecentFeed?
@@ -167,15 +167,11 @@ final class LastfmStatsService: ObservableObject {
 
     /// 引擎的 feed 此刻是否"活着"(3 分钟内有写入)。几处**自动**强刷(换歌后 10 s、
     /// 远端会话 45 s)先问它:feed 在的话那些刷新纯属重复,新内容会自己到。手动刷新不问。
-    var feedIsFresh: Bool { lastFeed?.isFresh() ?? false }
+    /// 屏幕看不见、这边停着没读时手上那份会变旧,不等于引擎停了:照算活着,补读那一拍之后再按真的判。
+    var feedIsFresh: Bool { feedPoller.isBehind || (lastFeed?.isFresh() ?? false) }
 
     private func startFeedWatcher() {
-        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.pollFeedFile() }
-        }
-        t.tolerance = 2 // 差几秒无所谓,让系统合并唤醒
-        RunLoop.main.add(t, forMode: .common)
-        feedTimer = t
+        feedPoller.start()
     }
 
     /// 常态代价是一次 stat;mtime 没变什么都不做。stat、读、解都在后台,上一次没回来不再派,回主线程只 ingest(14 章决策 194)。

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import LyrimuseCore
 
 /// 「跟随当前窗口」:盯着焦点屏(前台 App 最前面那扇普通窗口所在那块屏),换屏判据在 Core 的
@@ -22,6 +23,9 @@ final class ActiveScreenFollower {
     /// 后台正问着。问着时又来的请求并进 `queued`,问回来再发。
     private var asking = false
     private var queued: ActiveScreenAsk?
+    /// 多屏、要每秒兜底(表此刻可能因为屏幕看不见停着)。
+    private var wantsPoll = false
+    private var screenObserver: AnyCancellable?
     /// `stop()` / `reset()` 加一:那之前发出去的一问回来时作废,关掉跟随后不再搬。
     private var generation = 0
     /// 最近一次问回来的前台进程号和焦点屏(`debug/state`;没有前台 App、没有在屏的普通窗口时为 nil)。
@@ -29,10 +33,10 @@ final class ActiveScreenFollower {
     private var answers = 0
 
     /// 要不要盯。开始盯的这一刻问一次焦点屏、问回来就跟。每秒一次的兜底只在多屏时开:单屏时焦点屏不会变,每拍跨进程列一遍窗口
-    /// 是白做;屏幕数变了宿主在屏幕参数通知里再调一次。
+    /// 是白做;屏幕看不见时也停。屏幕数变了宿主在屏幕参数通知里再调一次。
     func update(wanted: Bool) {
         let wantsPoll = wanted && NSScreen.screens.count > 1
-        guard wanted != (appObserver != nil) || wantsPoll != (timer != nil) else { return }
+        guard wanted != (appObserver != nil) || wantsPoll != self.wantsPoll else { return }
         stop()
         guard wanted else { return }
         settle.start()
@@ -41,15 +45,35 @@ final class ActiveScreenFollower {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.check() }
         }
+        self.wantsPoll = wantsPoll
         if wantsPoll {
-            let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.check() }
+            screenObserver = ScreenVisibility.shared.changes.sink { [weak self] in
+                MainActor.assumeIsolated { self?.screenVisibilityChanged() }
             }
-            timer.tolerance = Self.pollInterval * 0.2
-            RunLoop.main.add(timer, forMode: .common)
-            self.timer = timer
+            startPolling()
         }
         follow(force: true)
+    }
+
+    private func startPolling() {
+        guard wantsPoll, timer == nil, !ScreenVisibility.shared.isHidden else { return }
+        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.check() }
+        }
+        timer.tolerance = Self.pollInterval * 0.2
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    /// 锁屏、熄屏时停掉每秒那一拍,重新看得见时接上并当场问一次。
+    private func screenVisibilityChanged() {
+        if ScreenVisibility.shared.isHidden {
+            timer?.invalidate()
+            timer = nil
+        } else if timer == nil {
+            startPolling()
+            check()
+        }
     }
 
     /// 忘掉上次跟过的屏(刚打开开关),下一次无论在哪块屏都跟。
@@ -129,6 +153,8 @@ final class ActiveScreenFollower {
     private func stop() {
         timer?.invalidate()
         timer = nil
+        wantsPoll = false
+        screenObserver = nil
         if let appObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(appObserver)
             self.appObserver = nil

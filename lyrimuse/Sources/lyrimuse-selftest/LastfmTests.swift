@@ -972,8 +972,10 @@ func runLastfmTests() {
                     && sourceHas(sourceBody("private func refreshLocalAliasesIfCacheAdvanced() {", in: stats),
                                  "if !first { scheduleLocalAliasRefreshAfterCacheChange() }"), true,
                     "别名表(契约): 只连 ListenBrainz 时 5 秒那拍照样跟侧文件和缓存版本重推别名表")
-        expectEqual(sourceHas(sourceBody("private func startCacheTimer() {", in: hub), "self?.lastfm.refreshLocalCachesOnAdvance()")
-                    && !sourceHas(sourceBody("private func startFeedWatcher() {", in: stats), "refreshLocalCachesOnAdvance"), true,
+        expectEqual(sourceHas(hub, "HiddenAwarePoller(.statsCache) { [weak self] in self?.lastfm.refreshLocalCachesOnAdvance() }")
+                    && sourceHas(sourceBody("private func startCacheTimer() {", in: hub), "cachePoller.start()")
+                    && sourceHas(stats, "HiddenAwarePoller(.lastfmFeed) { [weak self] in self?.pollFeedFile() }")
+                    && sourceHas(sourceBody("private func startFeedWatcher() {", in: stats), "feedPoller.start()"), true,
                     "别名表(契约): 跟缓存的那拍挂在两边共用的 hub 上,不挂 Last.fm 的 feed 定时器")
         expectEqual(sourceHas(sourceBody("private func scheduleLocalAliasRefreshAfterCacheChange(", in: stats),
                               "guard self.localAliasesFollowCache else { return }")
@@ -3749,7 +3751,7 @@ func runLastfmTests() {
                     && sourceHas(sourceBody("private var items: [Item] {", in: panel), "stats.recent.filter")
                     && sourceHas(sourceBody("private func localRow(_ row: LastfmLocalRecent.Row) -> some View {", in: panel),
                                  "CachedImage(url: localRecent.displayCoverURL(for: row))")
-                    && sourceHas(panelBody, ".task(id: showsLocal) {\nguard showsLocal else { return }\nwhile !Task.isCancelled {\nlocalRecent.refresh()"),
+                    && sourceHas(panelBody, ".background { if showsLocal { WindowPoll(\"recent-local\", every: 5) { localRecent.refresh() } } }"),
                     true, "本机记录(契约): 播放记录面板能读时列 Last.fm 的,读不了时列本机记录、5 秒盯一次文件,封面同设置页那张卡")
         let localRowBody = sourceBody("private func localRow(_ row: LastfmLocalRecent.Row) -> some View {", in: panel)
         expectEqual(sourceHas(localRowBody, "if row.status == .pending {") && sourceHas(localRowBody, #".help(L10n.t("等待重发"))"#)

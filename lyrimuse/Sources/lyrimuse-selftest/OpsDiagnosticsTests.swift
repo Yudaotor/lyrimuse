@@ -1217,6 +1217,12 @@ func runOpsDiagnosticsTests() {
         expectEqual(T.Reading(simulating: "asleep") == nil && T.logNote([], priority: 4) == "", true, "节流判据: 认不出的不造;没看到节流时日志不加说明")
         expectEqual(T.logNote([T.lowPriority, T.locked], priority: 4), " (throttled: locked,low_priority; main thread priority 4)",
                     "节流判据: 日志说明")
+        let cap = W.throttledIdleCPUMilliseconds
+        expectEqual([W.isThrottledIdle(throttle: [T.locked], mainCPUMilliseconds: 0), W.isThrottledIdle(throttle: [T.lowPriority], mainCPUMilliseconds: cap),
+                     W.isThrottledIdle(throttle: [T.locked], mainCPUMilliseconds: cap + 1), W.isThrottledIdle(throttle: [], mainCPUMilliseconds: 0),
+                     W.isThrottledIdle(throttle: [T.locked], mainCPUMilliseconds: nil)],
+                    [true, true, false, false, false],
+                    "采栈条件: 被压着、CPU 不超过上限的不采;真在算的、没被压着的、读不到 CPU 时间的照采")
         // 锁屏标志位(14 章决策 231):由通知维护,通知在自己的队列上收,主线程堵着也收得到;没开始听时照旧当场问。
         // 用本进程自己的通知名,别发系统的锁屏通知(正在跑的 Lyrimuse 会去拆关着的窗口)。
         let lockState = ScreenLockState(lockedName: Notification.Name("me.yudaotor.lyrimuse.selftest.locked.\(getpid())"),

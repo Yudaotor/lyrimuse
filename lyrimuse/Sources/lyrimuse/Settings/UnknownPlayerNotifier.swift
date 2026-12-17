@@ -63,7 +63,7 @@ final class UnknownPlayerNotifier: NSObject {
     private var pendingSince: Date?
     private var pendingHits = 0
 
-    private var timer: Timer?
+    private lazy var poller = HiddenAwarePoller(.unknownPlayer, tolerance: 1) { [weak self] in self?.tick() }
     private var askedAuthorization = false
 
     // MARK: - 启动
@@ -101,13 +101,9 @@ final class UnknownPlayerNotifier: NSObject {
     /// 开始盯。5 秒一拍 —— 只是**读**一个已经被主轮询填好的静态变量,不起子进程
     /// (记录那一笔挂在 LocalPlaybackSource 既有的 media-control 调用上)。
     /// 不用 2 秒:未知播放器被闸挡掉时 App 自身是空闲态、主轮询本来就退到 10 秒一拍,
-    /// 这里跟得再紧也没有更新的数据。
+    /// 这里跟得再紧也没有更新的数据。屏幕看不见时 60 秒一拍,攒够稳定次数要两三分钟(`HiddenAwarePoller`)。
     func start() {
-        guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.tick() }
-        }
-        timer?.tolerance = 1
+        poller.start()
     }
 
     // MARK: - 一拍

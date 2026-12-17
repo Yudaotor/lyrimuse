@@ -8,7 +8,7 @@ import LyrimuseCore
 /// 遮挡物只算**不透明的普通窗口**(layer 0、alpha ≥ 0.95):程序坞那扇是全屏透明窗(layer 20),灵动岛 /
 /// 悬浮歌词是透明的浮动窗(layer 3 / 1000),把它们算进来会让任何窗口都「被盖住」。
 ///
-/// 什么时候重算:窗口在屏上时每 2 秒一次(别的 App 挪窗口没有通知可听;收起后停表),宿主报不在播放(`setActive(false)`)
+/// 什么时候重算:窗口在屏上时每 2 秒一次(别的 App 挪窗口没有通知可听;收起后、屏幕看不见时停表),宿主报不在播放(`setActive(false)`)
 /// 时降到 10 秒一次、报回播放时当场补一次;另外切换前台 App、这扇窗获得 / 失去焦点、移动 / 缩放、上屏 / 收起(`isVisible`
 /// 的 KVO)、屏幕锁上 / 解锁(`WindowSurfaceState.screenHidden`)时立刻重算 —— 最常见的「切回来看歌词」不用等那 2 秒。一次重算是一次
 /// `CGWindowListCopyWindowInfo(.optionOnScreenAboveWindow)` + 4pt 网格采样,平时毫秒级;这两次窗口清单是跟 WindowServer
@@ -71,11 +71,21 @@ final class WindowCoverageMonitor {
         screenObserver = WindowSurfaceState.screenChanges.sink { [weak self] in
             MainActor.assumeIsolated {
                 self?.resumeTimerIfNeeded()
-                self?.recompute()
+                self?.tick()
             }
         }
-        startTimer()
+        Self.live.add(self)
+        resumeTimerIfNeeded()
         recompute()
+    }
+
+    private static let live = NSHashTable<WindowCoverageMonitor>.weakObjects()
+
+    /// `debug/state`:每扇在盯的窗口,补查的表在不在走、几秒一次。
+    static var debugState: [[String: Any]] {
+        live.allObjects.filter { !$0.stopped }.map {
+            ["window": $0.window?.identifier?.rawValue ?? "", "polling": $0.timer != nil, "interval": $0.interval, "covered": $0.isCovered]
+        }
     }
 
     private var stopped = false
@@ -101,10 +111,10 @@ final class WindowCoverageMonitor {
         if active { tick() }
     }
 
-    /// 窗口收起(设置窗口关掉只是隐藏、视图不销毁)就停表,不然一直每 2 秒醒一次到 App 退出。再露面时
-    /// `isVisible` 的 KVO 把它接上;收起前最后一次重算已经记成「盖住」。
+    /// 窗口收起(设置窗口关掉只是隐藏、视图不销毁)、屏幕锁着或熄着就停表,不然一直每 2 秒醒一次到 App 退出。再露面时
+    /// `isVisible` 的 KVO、解锁时 `screenChanges` 把它接上;停表前最后一次重算已经记成「盖住」。
     private func tick() {
-        guard let window, window.isVisible else {
+        guard let window, window.isVisible, !WindowSurfaceState.screenHidden(window) else {
             recompute()
             timer?.invalidate()
             timer = nil
@@ -114,7 +124,7 @@ final class WindowCoverageMonitor {
     }
 
     private func resumeTimerIfNeeded() {
-        guard !stopped, timer == nil, window?.isVisible == true else { return }
+        guard !stopped, timer == nil, let window, window.isVisible, !WindowSurfaceState.screenHidden(window) else { return }
         startTimer()
     }
 

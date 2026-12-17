@@ -114,6 +114,10 @@ CREATE TABLE IF NOT EXISTS hang_events (
   other_threads TEXT,    -- 没恢复的卡顿同一份采样里别的线程:[{"name": 队列名 / 线程名或空, "share": 样本占比, "stack": [帧]}](JSON,
                          -- 最多 MAX_HANG_THREADS 条);恢复了的、旧版 App 为空。
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN other_threads TEXT
+  since_unlock TEXT,     -- 卡住时离上一次解锁多久(index.js 的 HANG_ELAPSED);启动以来没解锁过、旧版 App 为空。
+                         -- 旧库:ALTER TABLE hang_events ADD COLUMN since_unlock TEXT
+  display_asleep INTEGER,  -- 卡住时屏幕熄着为 1;亮着、旧版 App 为空。
+                         -- 旧库:ALTER TABLE hang_events ADD COLUMN display_asleep INTEGER
   PRIMARY KEY (day, install_id, seq)
 );
 CREATE INDEX IF NOT EXISTS hang_events_day ON hang_events(day);

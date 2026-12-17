@@ -8197,26 +8197,25 @@ private struct IdleLastfmSection: View {
             .frame(maxWidth: 420)
             .contentShape(Rectangle())
             .contextMenu { if hub.bothConnected { ListeningSourceMenu() } }
-            .task(id: hub.currentService) {
-                // 欢迎态可能一挂几小时,只靠 onAppear 一次会让"今天 N 首"越挂越旧 ——
-                // 3 分钟轮一次;baseline/onThisDay 自带 TTL,重复调用是空操作。
-                // refreshDailyCounts 只有单飞**没有 TTL**(每次都真发请求+落盘,审阅 #7),
-                // 热力图按天变化,这里最多一小时带它一次(跨欢迎态的多次出现也算在一起)。
-                while !Task.isCancelled {
-                    guard let stats = hub.source else { return }
-                    stats.surfaceAppeared()
-                    stats.refreshBaseline(force: false)
-                    stats.refreshOnThisDay(force: false)
-                    let now = Date()
-                    // 还是空的(刚连上 Last.fm)就不等这一小时。
-                    let due = Self.lastDailyCountsRefresh.map { now.timeIntervalSince($0) >= Self.dailyCountsRefreshInterval } ?? true
-                    if due || stats.dailyCounts.isEmpty {
-                        Self.lastDailyCountsRefresh = now
-                        stats.refreshDailyCounts()
-                    }
-                    try? await Task.sleep(nanoseconds: 180_000_000_000)
-                }
-            }
+            // 欢迎态可能一挂几小时:看得见时 3 分钟轮一次,看不见时不发请求,重新露出来当场补一次;换了统计来源当场取那一边的。
+            .background { WindowPoll("welcome-stats", every: 180) { refreshStats() } }
+            .onChange(of: hub.currentService) { refreshStats() }
+        }
+    }
+
+    /// baseline / onThisDay 自带 TTL,重复调用是空操作。refreshDailyCounts 只有单飞**没有 TTL**(每次都真发请求 + 落盘),
+    /// 热力图按天变化,最多一小时带它一次(跨欢迎态的多次出现也算在一起)。
+    private func refreshStats() {
+        guard let stats = hub.source else { return }
+        stats.surfaceAppeared()
+        stats.refreshBaseline(force: false)
+        stats.refreshOnThisDay(force: false)
+        let now = Date()
+        // 还是空的(刚连上 Last.fm)就不等这一小时。
+        let due = Self.lastDailyCountsRefresh.map { now.timeIntervalSince($0) >= Self.dailyCountsRefreshInterval } ?? true
+        if due || stats.dailyCounts.isEmpty {
+            Self.lastDailyCountsRefresh = now
+            stats.refreshDailyCounts()
         }
     }
 }

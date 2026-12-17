@@ -161,14 +161,8 @@ struct RecentListensPanel: View {
             if stats.recentPage != 1 { stats.goToPage(1) }
             wallAnchor = 0
         }
-        // 本机记录只在列它时盯文件:5 秒一次后台 stat,mtime 变了才读(同设置页最近记录卡)。
-        .task(id: showsLocal) {
-            guard showsLocal else { return }
-            while !Task.isCancelled {
-                localRecent.refresh()
-                try? await Task.sleep(for: .seconds(5))
-            }
-        }
+        // 本机记录只在列它、窗口看得见时盯文件:5 秒一次后台 stat,mtime 变了才读(同设置页最近记录卡)。
+        .background { if showsLocal { WindowPoll("recent-local", every: 5) { localRecent.refresh() } } }
     }
 
     // MARK: 卡头
@@ -798,6 +792,9 @@ struct PendingListensPanel: View {
         }
     }
 
+    /// 上一拍看到的收听日志修改时间;外层 nil 是还没看过,内层 nil 是文件不在。
+    @State private var listenLogSeen: Date??
+
     /// 分组结果取决于哪份清单、今天是哪天(「今天 / 昨天」)、界面语言(组头文案)。
     private struct ItemsKey: Equatable {
         let generation: Int
@@ -822,20 +819,21 @@ struct PendingListensPanel: View {
         .listPanelCard(showsCard)
         .onAppear { backfill.refreshPending() }
         .onReceive(LocalPlaybackSource.shared.$enrichContentVersion.removeDuplicates()) { enrichVersion = $0 }
-        // 面板开着的这段时间里盯住收听日志:同 AccountLinkingTab.pendingListensRow
+        // 面板看得见的这段时间里盯住收听日志:同 AccountLinkingTab.pendingListensRow
         // 那份 5 秒 mtime 轮询(理由同它的注释:按秒轮询引擎子进程太重,
-        // stat 一个文件几乎免费,变了才真去重算)。
-        .task {
-            var seen = ScrobbleBackfillService.listenLogModifiedAt()
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(5))
-                guard !Task.isCancelled else { break }
-                let now = ScrobbleBackfillService.listenLogModifiedAt()
-                guard now != seen, !backfill.busy else { continue }
-                seen = now
-                backfill.refreshPending()
-            }
+        // stat 一个文件几乎免费,变了才真去重算)。看不见期间变过的,重新露出来那一拍补上。
+        .background { WindowPoll("pending-listens", every: 5) { refreshIfListenLogMoved() } }
+    }
+
+    private func refreshIfListenLogMoved() {
+        let now = ScrobbleBackfillService.listenLogModifiedAt()
+        guard let seen = listenLogSeen else {
+            listenLogSeen = .some(now)
+            return
         }
+        guard now != seen, !backfill.busy else { return }
+        listenLogSeen = .some(now)
+        backfill.refreshPending()
     }
 
     // MARK: 卡头

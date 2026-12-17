@@ -36,7 +36,7 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
     private var fileRetry: [ListenBrainzRetryQueue.Entry] = []
     /// `debug/listenbrainz-retry` 盖上去的队列;nil = 照文件。
     private(set) var retryDebugOverride: [ListenBrainzRetryQueue.Entry]?
-    private var timer: Timer?
+    private lazy var poller = HiddenAwarePoller(.listenBrainzSubmit) { [weak self] in self?.refresh() }
     private var rawFileInfo: ListenBrainzSubmitStatus.Info?
     private(set) var debugOverride: ListenBrainzSubmitStatus.Info?
     /// 换了 Token 时撤掉的那一次被拒(`since`)。只在内存里:引擎热重读到新 Token 就删文件,启动时也删。
@@ -44,12 +44,7 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
 
     private init() {
         refresh()
-        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
-        }
-        t.tolerance = 2
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        poller.start()
     }
 
     /// 在后台重读一次,读完值变了才发布;上一次还没读完就什么都不做。

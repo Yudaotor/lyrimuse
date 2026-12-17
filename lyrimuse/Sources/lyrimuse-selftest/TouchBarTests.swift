@@ -1714,7 +1714,7 @@ func runTouchBarTests() {
                                         + "            if presentedFullWidth || trayDisplaced {\n"
                                         + "                presentedFullWidth = false\n"
                                         + "                trayDisplaced = false\n"
-                                        + "                TouchBarPrivateAPI.reassertInControlStrip(trayItem)"), true,
+                                        + "                reassertTray()"), true,
                     "功能栏图标: 收起时只在占满整条展开过、或展开期间开始放歌 / 换了曲目时重新露面")
         // 收着时开始放歌、换曲目,系统「正在播放」随后占掉那一格(决策 46):在不在放歌、歌名、歌手一变就排计时,到点收着就露面,
         // 展开着就记下等收起。漏了不报错,只表现成放歌后功能栏里没有 Lyrimuse 图标。
@@ -1722,8 +1722,15 @@ func runTouchBarTests() {
                         && controller.contains(".sink { [weak self] _ in self?.scheduleTrayReassert() }")
                         && controller.contains("try? await Task.sleep(for: .milliseconds(Self.trayReassertDelayMs))")
                         && sourceHas(controller, "if self.bar.isVisible {\n                self.trayDisplaced = true\n            } else {\n"
-                                               + "                TouchBarPrivateAPI.reassertInControlStrip(self.trayItem)"), true,
+                                               + "                self.reassertTray()"), true,
                     "功能栏图标: 开始放歌、换曲目后重新露面(收着当场、展开着等收起)")
+        expectEqual(sourceCount(controller, "TouchBarPrivateAPI.reassertInControlStrip(") == 1
+                        && sourceHas(sourceBody("private func reassertTray()", in: controller),
+                                     "guard !ScreenVisibility.shared.isHidden else {\ntrayDisplaced = true\nreturn\n}")
+                        && controller.contains("ScreenVisibility.shared.changes.sink { [weak self] in self?.screenVisibilityChanged() }")
+                        && sourceHas(sourceBody("private func screenVisibilityChanged()", in: controller),
+                                     "guard trayDisplaced, !bar.isVisible, !ScreenVisibility.shared.isHidden else { return }\nscheduleTrayReassert()"), true,
+                    "功能栏图标: 屏幕看不见时不登记、记下来,重新看得见补一次")
         if api.contains("static func reassertInControlStrip(") {
             expectEqual(sourceHas(sourceBody("static func reassertInControlStrip(", in: api),
                                   "e.setPresence(identifier, false)\n        e.setPresence(identifier, true)"), true,

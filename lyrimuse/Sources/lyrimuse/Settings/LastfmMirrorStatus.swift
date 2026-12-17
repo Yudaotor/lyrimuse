@@ -175,7 +175,7 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     @Published private(set) var ownProDebugOverride: Bool?
     static let ownProDefaultsKey = "np:lastfmOwnPro"
 
-    private var timer: Timer?
+    private lazy var poller = HiddenAwarePoller(.lastfmMirror) { [weak self] in self?.refresh() }
     /// 派出的那次后台读还没回来;没回来就不再派(磁盘卡住时不堆积)。
     private var readInFlight = false
     /// 每次后台读按派出顺序编号,只采用比已采用的更新的那次;`noteCleared` 把还在飞的那次作废。
@@ -183,13 +183,7 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     private var readsApplied = 0
 
     private init() {
-        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
-        }
-        // 差几秒无所谓,让系统合并唤醒。
-        t.tolerance = 2
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        poller.start()
         if let data = UserDefaults.standard.data(forKey: Self.builtinProDefaultsKey) {
             builtinProVerdict = try? JSONDecoder().decode(LastfmAccountPro.Verdict.self, from: data)
         }

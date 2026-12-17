@@ -504,6 +504,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
         case screenLock(locked: Bool)
+        /// 整个 App 当作屏幕看不见(`debug/screen-hidden?state=hidden&seconds=60`,秒数 1~600、不带是 60,到点自己交还;`state=auto`
+        /// 当场交还):常驻轮询停表 / 放慢、动画停、触控栏不登记。歌词那一拍、锁屏上的灵动岛、播放轮询照真实状态走。nil = 交还。
+        case screenHidden(seconds: Int?)
         /// 灵动岛「锁屏时显示」那份当作锁屏 / 解锁了,不锁用户的屏幕(`debug/notch-lock-screen?state=locked|unlocked|auto`):
         /// 露的是一份压在墙纸后面的实例(不挪进锁屏那层),不看两个开关;解锁兜底轮询照常每 0.5 秒在后台真问一次会话。
         /// `session=locked|unlocked|real` 把交给解锁判定的那个结果换成这一档。两项至少带一项,没带的那项不动;
@@ -1993,6 +1996,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "unlocked": self = .debug(.screenLock(locked: false))
             default: return nil
             }
+        case ("debug", "/screen-hidden"):
+            switch value("state")?.lowercased() {
+            case "hidden":
+                guard let raw = value("seconds") else { self = .debug(.screenHidden(seconds: 60)); return }
+                guard let seconds = Int(raw), (1...600).contains(seconds) else { return nil }
+                self = .debug(.screenHidden(seconds: seconds))
+            case "auto" where value("seconds") == nil: self = .debug(.screenHidden(seconds: nil))
+            default: return nil
+            }
         case ("debug", "/notch-lock-screen"):
             let states: [String: LockOverride] = ["locked": .locked, "unlocked": .unlocked, "auto": .system]
             let sessions: [String: LockOverride] = ["locked": .locked, "unlocked": .unlocked, "real": .system]
@@ -3203,6 +3215,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .screenLock(locked):
                 components.path = "/screen-lock"
                 components.queryItems = [URLQueryItem(name: "state", value: locked ? "locked" : "unlocked")]
+            case let .screenHidden(seconds):
+                components.path = "/screen-hidden"
+                components.queryItems = [URLQueryItem(name: "state", value: seconds == nil ? "auto" : "hidden")]
+                if let seconds { components.queryItems?.append(URLQueryItem(name: "seconds", value: String(seconds))) }
             case let .notchLockScreen(state, session):
                 components.path = "/notch-lock-screen"
                 func item(_ name: String, _ value: LockOverride?, system: String) -> [URLQueryItem] {

@@ -8,6 +8,7 @@ import LyrimuseCoreLyrics
 /// 换歌那一刻(主线程上)记下时刻和主线程累计 CPU,之后在自己的队列上隔 `probeGap` 往主线程投一个空任务;连着 `quietProbes` 个都在
 /// `quickReply` 内被执行到、这几拍之间主线程 CPU 占比不过 `quietCPUShare`,算落定,落定时刻取这一串的第一拍。日志:
 /// `track change: main thread settled after 1.2s (main thread CPU 430 ms, 702 page-ins, longest wait 830 ms, memory pressure warning)`;
+/// 换歌那一刻屏幕锁着 / 熄着时括号末尾另有 `screen locked`、`display asleep`(`ScreenLockState.logText`);
 /// `maxWait` 秒还没落定记 `not settled within 20s`,落定前又换了歌记 `superseded after Xs`。换页次数是进程累计的差值(`HangMemory`)。
 ///
 /// 主线程上只有换歌那一刻读一次自己的 CPU 时间和测量期间那几个空任务;别的读数(换页、主线程 CPU、内存压力)都在自己的队列上读,
@@ -52,7 +53,7 @@ public final class TrackChangeSettle: @unchecked Sendable {
         }
 
         /// 日志正文(不含前缀 `track change: `)。
-        public func logText(pressure: String?) -> String {
+        public func logText(pressure: String?, screen: String? = nil) -> String {
             let head: String
             switch outcome {
             case .settled: head = "main thread settled after " + String(format: "%.2f", seconds) + "s"
@@ -64,6 +65,7 @@ public final class TrackChangeSettle: @unchecked Sendable {
             if let pageins { parts.append("\(pageins) page-ins") }
             parts.append("longest wait \(longestWaitMilliseconds) ms")
             if let pressure { parts.append("memory pressure " + pressure) }
+            if let screen { parts.append(screen) }
             return head + " (" + parts.joined(separator: ", ") + ")"
         }
     }
@@ -132,6 +134,8 @@ public final class TrackChangeSettle: @unchecked Sendable {
     /// 以下只在 `queue` 上读写。
     private var mainThread: mach_port_t?
     private var tracker: Tracker?
+    /// 换歌那一刻屏幕锁着 / 熄着的说明。
+    private var screenNote: String?
     private var generation = 0
 
     private init() {
@@ -144,10 +148,12 @@ public final class TrackChangeSettle: @unchecked Sendable {
         let port = pthread_mach_thread_np(pthread_self())
         let at = ProcessInfo.processInfo.systemUptime
         let cpu = MainThreadCPU.readMicrosecondsOnCurrentThread()
+        let screen = ScreenLockState.shared.logText
         queue.async { [self] in
             mainThread = port
             if let tracker { log(tracker.superseded(now: reading())) }
             generation &+= 1
+            screenNote = screen
             tracker = Tracker(start: Reading(at: at, mainCPU: cpu, pageins: HangMemory.readPageins()))
             probe(generation)
         }
@@ -179,6 +185,6 @@ public final class TrackChangeSettle: @unchecked Sendable {
     }
 
     private func log(_ report: Report) {
-        logger.notice("track change: \(report.logText(pressure: HangMemory.readPressure()), privacy: .public)")
+        logger.notice("track change: \(report.logText(pressure: HangMemory.readPressure(), screen: self.screenNote), privacy: .public)")
     }
 }

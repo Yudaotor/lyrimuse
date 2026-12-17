@@ -31,6 +31,8 @@ struct IdleStandbyView: View {
     let onOpenArtist: (String) -> Void
     /// 歌词窗口此刻看不看得见(`isSurfaceVisible`),看不见时全新用户那颗呼吸的音符停下。
     var surfaceVisible = true
+    @State private var dailyCountsAt: Date?
+    private static let dailyCountsInterval: TimeInterval = 3600
 
     @ObservedObject private var hub = ListeningStatsHub.shared
 
@@ -58,20 +60,22 @@ struct IdleStandbyView: View {
         .padding(EdgeInsets(top: 40, leading: 34, bottom: 26, trailing: 34))
         // 玻璃卡后面那层淡光,同设置页:柔光底上玻璃折射不到东西,没有它卡片边界看不出来。
         .background { LastfmGlassGlow() }
-        // 停播页可能一挂几小时:3 分钟轮一次档案数字;refreshDailyCounts 没有 TTL(每次都真发请求 + 落盘),
-        // 每 20 轮(约 1 小时)才带它一次。守卫放在循环里:页面开着期间连上 / 断开账号不用等视图重建。
-        .task {
-            var tick = 0
-            while !Task.isCancelled {
-                if let stats = hub.source {
-                    stats.refreshBaseline(force: false)
-                    if tick % 20 == 0 { stats.refreshDailyCounts() }
-                }
-                IdleWeekArtistsModel.shared.refresh(hub.source)
-                tick += 1
-                try? await Task.sleep(nanoseconds: 180_000_000_000)
+        // 停播页可能一挂几小时:看得见时 3 分钟轮一次档案数字,看不见时不发请求,重新露出来当场补一次。refreshDailyCounts
+        // 没有 TTL(每次都真发请求 + 落盘),离上次满 1 小时才带它一次:按时刻算,不数轮数,露出来得再勤也不多发、
+        // 停停走走也不会一直轮不到。
+        .background { WindowPoll("idle-standby", every: 180) { refreshStats() } }
+    }
+
+    private func refreshStats() {
+        if let stats = hub.source {
+            stats.refreshBaseline(force: false)
+            let now = Date()
+            if dailyCountsAt.map({ now.timeIntervalSince($0) >= Self.dailyCountsInterval }) ?? true {
+                dailyCountsAt = now
+                stats.refreshDailyCounts()
             }
         }
+        IdleWeekArtistsModel.shared.refresh(hub.source)
     }
 }
 

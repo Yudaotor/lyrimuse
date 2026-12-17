@@ -126,6 +126,10 @@ func stallEvidenceChecks() {
                     .logText(pressure: "warning"),
                 "main thread settled after 1.23s (main thread CPU 430 ms, 702 page-ins, longest wait 830 ms, memory pressure warning)",
                 "换歌落定: 日志行")
+    expectEqual(S.Report(outcome: .settled, seconds: 1, mainCPUMilliseconds: 5, pageins: nil, longestWaitMilliseconds: 8)
+                    .logText(pressure: nil, screen: "screen locked, display asleep"),
+                "main thread settled after 1.00s (main thread CPU 5 ms, longest wait 8 ms, screen locked, display asleep)",
+                "换歌落定: 锁屏 / 熄屏时带上标记")
     expectEqual(S.Report(outcome: .timedOut, seconds: 20.4, mainCPUMilliseconds: nil, pageins: nil, longestWaitMilliseconds: 20000)
                     .logText(pressure: nil),
                 "main thread not settled within 20s (longest wait 20000 ms)", "换歌落定: 超时、读不到的不写")
