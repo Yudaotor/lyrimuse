@@ -601,6 +601,7 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Áp dụng cho lời bài hát, thông tin phía trên và điều khiển phát; “Tự động” chuyển giữa sáng và tối theo độ sáng của nền";
 "作者" = "Tác giả";
 "你" = "Bạn";
+"你的 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "API Key của bạn chưa có Pro nên báo cáo nghe nhạc không đọc được dữ liệu Last.fm";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "API Key của bạn chưa có Pro nên các tính năng thống kê đang tạm dừng. Scrobble vẫn hoạt động bình thường. Sau khi đăng ký Pro sẽ tự động hoạt động lại";
 "你的 API Key 未开通 Pro，订阅后自动换回" = "API Key của bạn chưa có Pro. Sau khi đăng ký sẽ tự động dùng lại";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "API Key của bạn chưa có Pro nên Last.fm đã ngừng nhận. Sau khi đăng ký Pro sẽ tự động hoạt động lại";
@@ -729,6 +730,7 @@
 "内置 API Key" = "API Key tích hợp";
 "内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "API Key tích hợp cần Pro, Scrobble đã tạm dừng";
+"内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "API Key tích hợp chưa có Pro nên báo cáo nghe nhạc không đọc được dữ liệu Last.fm";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "API Key tích hợp chưa có Pro nên Last.fm tạm dừng nhận Scrobble. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Nếu tài khoản nhà phát triển của API Key tích hợp chưa có Pro, thống kê, bảng xếp hạng và các tính năng tương tự sẽ tạm dừng. ";
 "内部数据不是有效的 JSON，已取消保存" = "Dữ liệu nội bộ không phải JSON hợp lệ, đã hủy lưu";

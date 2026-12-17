@@ -729,6 +729,14 @@ struct AccountLinkingTab: View {
         mirrorStatus.readBlock(ownKey: lastfmOwnKey).blocked
     }
 
+    /// 「数据来源」分段里灰掉的 Last.fm 那一档悬停时的说明。只读请求只走内置 key 时说内置那把,否则说个人 key
+    /// (`readBlock.builtin`,跟 Last.fm 页头 key 那行「内置 / 个人 API Key · 未开通 Pro」一致)。见 15 章决策 181。
+    private var lastfmReadsBlockedHelp: String {
+        mirrorStatus.readBlock(ownKey: lastfmOwnKey).builtin
+            ? L10n.t("内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据")
+            : L10n.t("你的 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据")
+    }
+
     /// 这一档解析出来用 Last.fm、Last.fm 读不通:取不到数、推不出去(引擎 digestSourceFor 同一套判定)。小块整块置灰、开关点不了
     /// (开关的值不动,读得通后照原样生效),小字只写「需要 Last.fm Pro」。见 15 章决策 164。
     private func digestUnavailable(preference: String) -> Bool {
@@ -3032,7 +3040,8 @@ struct AccountLinkingTab: View {
                                     options: ["lastfm", "listenbrainz"],
                                     label: { Self.digestSourceName($0) },
                                     compact: true,
-                                    isDisabled: { $0 == "lastfm" && lastfmReadsBlocked }
+                                    isDisabled: { $0 == "lastfm" && lastfmReadsBlocked },
+                                    disabledHelp: { _ in lastfmReadsBlockedHelp }
                                 )
                             } else {
                                 Text(sharedDigestSource.isEmpty ? L10n.t("未连接 Last.fm 或 ListenBrainz") : Self.digestSourceName(sharedDigestSource))

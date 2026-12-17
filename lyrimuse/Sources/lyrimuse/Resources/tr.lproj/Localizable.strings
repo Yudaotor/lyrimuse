@@ -601,6 +601,7 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Şarkı sözleri, üst bilgi ve oynatma denetimleri için geçerli. “Otomatik”, arka planın parlaklığına göre açık ve koyu arasında geçiş yapar";
 "作者" = "Yazar";
 "你" = "Siz";
+"你的 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "API Key’iniz Pro değil, bu yüzden dinleme raporları Last.fm verilerini okuyamıyor";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "API Key’iniz Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
 "你的 API Key 未开通 Pro，订阅后自动换回" = "API Key’iniz Pro değil. Abone olduktan sonra otomatik olarak ona geri dönülür";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
@@ -729,6 +730,7 @@
 "内置 API Key" = "Yerleşik API Key";
 "内置 API Key 未开通 Pro" = "Yerleşik API Key için Pro gerekli";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "Yerleşik API Key için Pro gerekli, skroplama duraklatıldı";
+"内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "Yerleşik API Key Pro değil, bu yüzden dinleme raporları Last.fm verilerini okuyamıyor";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "Yerleşik API Key henüz Pro değil, bu yüzden Last.fm skroplama almayı duraklattı. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Yerleşik API Key’in geliştirici hesabında Pro yoksa istatistikler, listeler ve benzeri özellikler duraklatılır. ";
 "内部数据不是有效的 JSON，已取消保存" = "Veri geçerli bir JSON değil, hiçbir şey kaydedilmedi";

@@ -5061,10 +5061,20 @@ func runSourceContractSettingsTests() {
                     true, "听歌报告可不可用: 不可用的那一档整块置灰(图标、名字、小字变淡)、开关点不了、开关的值不动;禁用在右键菜单里面,右键仍能换来源(15 章决策 164)")
         expectEqual(sourceHas(tab, ".disabled(allDigestsUnavailable) DigestPushTimeCell() .disabled(allDigestsUnavailable)")
                         && sourceHas(sourceBody("private var allDigestsUnavailable: Bool {", in: tab), "Self.digestSourceKeys.allSatisfy { digestUnavailable(preference: features[keyPath: $0]) }")
-                        && sourceHas(tab, "compact: true, isDisabled: { $0 == \"lastfm\" && lastfmReadsBlocked } )")
+                        && sourceHas(tab, "compact: true, isDisabled: { $0 == \"lastfm\" && lastfmReadsBlocked }, disabledHelp: { _ in lastfmReadsBlockedHelp } )")
                         && !sourceBody("SettingsTileGrid(title: L10n.t(\"所有报告共用\"), columns: 1) {", in: tab).contains(".disabled(")
                         && sourceHas(tab, ".lineLimit(1) } } } SettingsTileGrid(columns: 2) {"),
                     true, "听歌报告可不可用: 四档都不可用时「每类列出」「推送时间」置灰;「数据来源」不置灰,只把 Last.fm 那一档变灰(15 章决策 164)")
+        let glassTabPicker = sourceBody("struct SettingsGlassTabPicker<T: Hashable>: View {", in: read("Sources/lyrimuse/Settings/SettingsDesignSystem.swift"))
+        expectEqual([sourceHas(sourceBody("private var lastfmReadsBlockedHelp: String {", in: tab),
+                               "mirrorStatus.readBlock(ownKey: lastfmOwnKey).builtin ? L10n.t(\"内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据\") : L10n.t(\"你的 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据\")"),
+                     sourceHas(glassTabPicker, "let note = disabled ? disabledHelp?(option) : nil Button { if !disabled { selection = option } }")
+                        && sourceHas(glassTabPicker, ".disabled(disabled && note == nil)")
+                        && !sourceHas(glassTabPicker, ".disabled(disabled)")
+                        && sourceHas(glassTabPicker, ".modifier(DisabledOptionNote(attached: disabledHelp != nil, text: note))"),
+                     sourceHas(read("Sources/lyrimuse/Settings/SettingsDesignSystem.swift"), "if attached { content.hoverNote(text) } else { content }")],
+                    [true, true, true],
+                    "听歌报告数据来源: 灰掉的 Last.fm 那一档悬停说明为什么(内置 / 个人 key 分开说);给了说明的档不挂 .disabled(收不到悬停)、点了不切档,说明走 hoverNote(15 章决策 181)")
         expectEqual(sourceHas(sourceBody("struct NotificationRoutePicker: View {", in: section),
                               "if NotificationRouting.showsChoice(channelCount: config.notificationChannels.count) {")
                         && sourceHas(section, "config.notificationRoutes = NotificationRouting.toggling("), true,

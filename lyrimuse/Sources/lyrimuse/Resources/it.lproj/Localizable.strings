@@ -649,6 +649,7 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Vale per testo, intestazione e controlli di riproduzione. “Auto” passa da chiaro a scuro in base alla luminosità dello sfondo";
 "作者" = "Autore";
 "你" = "Tu";
+"你的 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "La tua API Key non ha Pro, quindi i report di ascolto non possono leggere i dati di Last.fm";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "La tua API Key non ha Pro, quindi le funzioni di statistica sono in pausa. Lo scrobbling continua a funzionare. Riprendono automaticamente dopo l’abbonamento a Pro";
 "你的 API Key 未开通 Pro，订阅后自动换回" = "La tua API Key non ha Pro. Dopo l’abbonamento si torna a usarla automaticamente";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "La tua API Key non ha Pro, quindi Last.fm ha smesso di accettarla. Riprende automaticamente dopo l’abbonamento a Pro";
@@ -790,6 +791,7 @@
 "内置 API Key" = "API Key integrata";
 "内置 API Key 未开通 Pro" = "La API Key integrata richiede Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "La API Key integrata richiede Pro: scrobbling in pausa";
+"内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "La API Key integrata non ha Pro, quindi i report di ascolto non possono leggere i dati di Last.fm";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "La API Key integrata non ha ancora Pro, quindi Last.fm ha sospeso la ricezione degli scrobble. Riprende automaticamente quando lo avrà. I membri Pro possono passare a una API Key personale";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Se l’account sviluppatore della API Key integrata non ha Pro, statistiche, classifiche e funzioni simili vanno in pausa. ";
 "内部数据不是有效的 JSON，已取消保存" = "I dati non sono JSON valido, quindi non è stato salvato nulla";

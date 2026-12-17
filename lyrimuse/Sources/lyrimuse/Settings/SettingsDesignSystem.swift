@@ -2412,6 +2412,9 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
     /// 暂时不能选的档:变灰、点不了,位置照留。可选的档会随别的设置变时用它,别去增删 `options` ——
     /// 档数一变整排宽度跟着缩放,选中胶囊又同时在挪,两件事叠在一起看着很乱(实测)。
     var isDisabled: (T) -> Bool = { _ in false }
+    /// 不能选的档悬停时说为什么(`hoverNote`,返回 nil 不说)。给了说明的档不挂 `.disabled`:禁用的控件收不到悬停,
+    /// 说明弹不出来;改成点了不切档、不画悬停淡底,变灰照旧。nil = 不挂悬停说明,不能选的档照旧 `.disabled`。
+    var disabledHelp: ((T) -> String?)? = nil
     /// 档名后面亮一颗橙色小点(那一段里有要处理的事,比如权限没给)。
     var badge: (T) -> Bool = { _ in false }
     @Environment(\.controlActiveState) private var activeState
@@ -2425,8 +2428,9 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
             ForEach(Array(options.enumerated()), id: \.offset) { index, option in
                 let selected = index == selectedIndex
                 let disabled = isDisabled(option)
+                let note = disabled ? disabledHelp?(option) : nil
                 Button {
-                    selection = option
+                    if !disabled { selection = option }
                 } label: {
                     HStack(spacing: 5) {
                         Text(label(option))
@@ -2444,9 +2448,11 @@ struct SettingsGlassTabPicker<T: Hashable>: View {
                     .frame(height: compact ? 22 : 26)
                     .contentShape(Capsule())
                 }
-                .buttonStyle(SettingsGlassHoverButtonStyle(showsFill: !selected))
-                .disabled(disabled)
+                .buttonStyle(SettingsGlassHoverButtonStyle(showsFill: !selected && !disabled))
+                .disabled(disabled && note == nil)
                 .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityHint(note ?? "")
+                .modifier(DisabledOptionNote(attached: disabledHelp != nil, text: note))
                 .background {
                     GeometryReader { proxy in
                         Color.clear.preference(key: GlassTabItemFramesKey.self,
@@ -2493,6 +2499,22 @@ struct SettingsPageTabPicker<T: Hashable>: View {
             SettingsGlassTabPicker(selection: $selection, options: options, label: label)
             SettingsGlassTabPicker(selection: $selection, options: options, label: label, compact: true)
             SettingsGlassMenuPicker(selection: $selection, options: options, label: label)
+        }
+    }
+}
+
+/// `SettingsGlassTabPicker.disabledHelp` 的悬停说明。只在调用处给了 `disabledHelp` 时挂 `hoverNote`(按实例定、不随说明有无切换,
+/// 理由同 `HoverNote`),别的胶囊 tab 不多挂悬停和弹层。
+private struct DisabledOptionNote: ViewModifier {
+    let attached: Bool
+    let text: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if attached {
+            content.hoverNote(text)
+        } else {
+            content
         }
     }
 }

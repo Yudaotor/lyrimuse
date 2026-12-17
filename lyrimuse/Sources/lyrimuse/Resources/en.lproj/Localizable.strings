@@ -649,6 +649,7 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Applies to the lyrics, header, and playback controls. Auto switches between light and dark based on the background’s brightness";
 "作者" = "Author";
 "你" = "You";
+"你的 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "Your API key doesn’t have Pro, so listening reports can’t read Last.fm data";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Your API key doesn’t have Pro, so stats features are paused. Scrobbling works as usual. They resume automatically once you subscribe to Pro";
 "你的 API Key 未开通 Pro，订阅后自动换回" = "Your API key doesn’t have Pro. Stats switch back automatically once you subscribe";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复" = "Your API key doesn’t have Pro, so Last.fm has stopped accepting it. It resumes automatically once you subscribe to Pro";
@@ -790,6 +791,7 @@
 "内置 API Key" = "Built-in API Key";
 "内置 API Key 未开通 Pro" = "Built-in API key requires Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "Built-in API key requires Pro — scrobbling paused";
+"内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "Built-in API key doesn’t have Pro, so listening reports can’t read Last.fm data";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "The built-in API key doesn’t have Pro yet, so Last.fm has paused accepting scrobbles. It resumes automatically once it does. Pro members can switch to a personal API key";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "If the developer account behind the built-in API key doesn’t have Pro, stats, charts and similar features pause. ";
 "内部数据不是有效的 JSON，已取消保存" = "The data isn’t valid JSON, so nothing was saved";

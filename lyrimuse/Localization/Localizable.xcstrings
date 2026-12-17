@@ -379632,6 +379632,208 @@
           }
         }
       }
+    },
+    "内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der integrierte API Key hat kein Pro, daher können Hörberichte keine Last.fm-Daten lesen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built-in API key doesn’t have Pro, so listening reports can’t read Last.fm data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API Key integrada no tiene Pro, así que los informes de escucha no pueden leer datos de Last.fm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API Key intégrée n’a pas Pro, les bilans d’écoute ne peuvent pas lire les données Last.fm"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिल्ट-इन API Key को Pro नहीं मिला है, इसलिए सुनने की रिपोर्ट Last.fm डेटा नहीं पढ़ पाती"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API Key integrata non ha Pro, quindi i report di ascolto non possono leggere i dati di Last.fm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内蔵API KeyがProになっていないため、リスニングレポートでLast.fmのデータを読み取れません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내장 API Key가 Pro로 전환되지 않아 청취 리포트에서 Last.fm 데이터를 읽을 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A API Key integrada não tem Pro, então os relatórios de audição não conseguem ler dados do Last.fm"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У встроенного API Key нет Pro, поэтому отчеты о прослушивании не могут читать данные Last.fm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key ในตัวยังไม่ได้ Pro รายงานการฟังจึงอ่านข้อมูล Last.fm ไม่ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşik API Key Pro değil, bu yüzden dinleme raporları Last.fm verilerini okuyamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вбудований API Key не має Pro, тому звіти про прослуховування не можуть читати дані Last.fm"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key tích hợp chưa có Pro nên báo cáo nghe nhạc không đọc được dữ liệu Last.fm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建 API Key 未開通 Pro，聽歌報告讀不到 Last.fm 資料"
+          }
+        }
+      }
+    },
+    "你的 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein API Key hat kein Pro, daher können Hörberichte keine Last.fm-Daten lesen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your API key doesn’t have Pro, so listening reports can’t read Last.fm data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu API Key no tiene Pro, así que los informes de escucha no pueden leer datos de Last.fm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre API Key n’a pas Pro, les bilans d’écoute ne peuvent pas lire les données Last.fm"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी API Key को Pro नहीं मिला है, इसलिए सुनने की रिपोर्ट Last.fm डेटा नहीं पढ़ पाती"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua API Key non ha Pro, quindi i report di ascolto non possono leggere i dati di Last.fm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いのAPI KeyがProになっていないため、リスニングレポートでLast.fmのデータを読み取れません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 API Key가 Pro로 전환되지 않아 청취 리포트에서 Last.fm 데이터를 읽을 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua API Key não tem Pro, então os relatórios de audição não conseguem ler dados do Last.fm"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У вашего API Key нет Pro, поэтому отчеты о прослушивании не могут читать данные Last.fm"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key ของคุณยังไม่ได้ Pro รายงานการฟังจึงอ่านข้อมูล Last.fm ไม่ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key’iniz Pro değil, bu yüzden dinleme raporları Last.fm verilerini okuyamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш API Key не має Pro, тому звіти про прослуховування не можуть читати дані Last.fm"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key của bạn chưa có Pro nên báo cáo nghe nhạc không đọc được dữ liệu Last.fm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 API Key 未開通 Pro，聽歌報告讀不到 Last.fm 資料"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
