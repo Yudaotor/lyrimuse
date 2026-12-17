@@ -21,19 +21,15 @@ public struct PlayerVariant: Equatable, Identifiable {
     public let name: String
     /// 喜欢、播放模式、音量都做不了(另一个程序的版本,见 `PlayerBundleAliases.otherClients`)。
     public let limited: Bool
-    /// 按本体同一套行为认,没有逐个实测过。
-    public let untested: Bool
 
     public var id: String { bundleID }
 
-    init(_ bundleID: String, _ player: PlaybackPlayer, _ kind: Kind, name: String = "", limited: Bool = false,
-         untested: Bool = false) {
+    init(_ bundleID: String, _ player: PlaybackPlayer, _ kind: Kind, name: String = "", limited: Bool = false) {
         self.bundleID = bundleID
         self.player = player
         self.kind = kind
         self.name = name
         self.limited = limited
-        self.untested = untested
     }
 }
 
@@ -55,12 +51,12 @@ public enum PlayerVariants {
         ],
         .pinePlayer: [
             PlayerVariant(PlaybackPlayer.pinePlayer.bundleIdentifier, .pinePlayer, .named, name: "Pine Player"),
-            PlayerVariant("com.digipine.pineplayer.pro", .pinePlayer, .named, name: "Pro", untested: true),
-            PlayerVariant("com.digipine.pineplayer.origin", .pinePlayer, .named, name: "Origin", untested: true),
+            PlayerVariant("com.digipine.pineplayer.pro", .pinePlayer, .named, name: "Pro"),
+            PlayerVariant("com.digipine.pineplayer.origin", .pinePlayer, .named, name: "Origin"),
         ],
         .audirvana: [
             PlayerVariant(PlaybackPlayer.audirvana.bundleIdentifier, .audirvana, .named, name: "Studio"),
-            PlayerVariant("com.audirvana.Audirvana-Origin", .audirvana, .named, name: "Origin", untested: true),
+            PlayerVariant("com.audirvana.Audirvana-Origin", .audirvana, .named, name: "Origin"),
         ],
     ]
 

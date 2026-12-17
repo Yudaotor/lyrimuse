@@ -693,8 +693,6 @@
 "共检查 %1$@ 首，更新 %2$@ 首" = "%1$@ parça denetlendi, %2$@ parça güncellendi";
 "关于" = "Hakkında";
 "关于 Lyrimuse" = "Lyrimuse Hakkında";
-"关掉的版本不会被识别，开着自动识别时也一样" = "Kapatılan sürümler, Otomatik Algıla açıkken de algılanmaz";
-"关掉的版本不显示歌词，也不计入收听记录" = "Kapatılan sürümlerde şarkı sözü gösterilmez ve dinleme geçmişine eklenmez";
 "关联平台" = "Bağlı Hizmetler";
 "关闭" = "Kapat";
 "关闭全部" = "Tümünü Kapat";
@@ -2165,7 +2163,6 @@
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Burada listelenmeyen uygulamalar algılandığında eklenmeleri önerilir. Bu uygulamalar özel olarak desteklenmediğinden uyumluluk garanti edilmez ve bazı özellikler kullanılamayabilir";
 "未加密连接" = "Şifrelenmemiş Bağlantı";
 "未勾选要同步的来源" = "Eşitlenecek kaynak seçilmedi";
-"未单独测试" = "Ayrıca test edilmedi";
 "未发现无效记录" = "Geçersiz Kayıt Yok";
 "未启用" = "Etkin Değil";
 "未启用的来源" = "Kapalı Kaynaklar";

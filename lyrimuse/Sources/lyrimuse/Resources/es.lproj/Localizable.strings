@@ -749,8 +749,6 @@
 "共检查 %1$@ 首，更新 %2$@ 首#one" = "%1$@ canción comprobada; actualizadas: %2$@";
 "关于" = "Acerca de";
 "关于 Lyrimuse" = "Acerca de Lyrimuse";
-"关掉的版本不会被识别，开着自动识别时也一样" = "Las versiones desactivadas no se detectan, ni siquiera con Detección automática activada";
-"关掉的版本不显示歌词，也不计入收听记录" = "Las versiones desactivadas no muestran letra ni cuentan en el historial de escucha";
 "关联平台" = "Plataformas vinculadas";
 "关闭" = "Cerrar";
 "关闭全部" = "Desactivar todo";
@@ -2278,7 +2276,6 @@
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Las apps no listadas aquí se sugieren al detectarse. No tienen compatibilidad específica, así que no se garantiza que funcionen bien y puede que algunas funciones no estén disponibles";
 "未加密连接" = "Conexión sin cifrar";
 "未勾选要同步的来源" = "No hay fuentes seleccionadas para sincronizar";
-"未单独测试" = "Sin probar por separado";
 "未发现无效记录" = "Sin entradas no válidas";
 "未启用" = "No activado";
 "未启用的来源" = "Fuentes desactivadas";

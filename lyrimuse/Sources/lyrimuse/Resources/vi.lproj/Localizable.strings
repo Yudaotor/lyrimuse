@@ -693,8 +693,6 @@
 "共检查 %1$@ 首，更新 %2$@ 首" = "Đã kiểm tra %1$@ bài, cập nhật %2$@ bài";
 "关于" = "Giới thiệu";
 "关于 Lyrimuse" = "Giới thiệu về Lyrimuse";
-"关掉的版本不会被识别，开着自动识别时也一样" = "Phiên bản đã tắt sẽ không được nhận diện, kể cả khi bật Tự động nhận diện";
-"关掉的版本不显示歌词，也不计入收听记录" = "Phiên bản đã tắt không hiện lời bài hát và không tính vào lịch sử nghe";
 "关联平台" = "Dịch vụ liên kết";
 "关闭" = "Đóng";
 "关闭全部" = "Tắt tất cả";
@@ -2165,7 +2163,6 @@
 "未列出的 App 会在检测到时提示添加。此类 App 未经专门适配，兼容性无法保证，部分功能可能不可用" = "Ứng dụng không có trong danh sách sẽ được gợi ý thêm khi phát hiện. Các ứng dụng này chưa được hỗ trợ riêng nên không đảm bảo tương thích, một số tính năng có thể không dùng được";
 "未加密连接" = "Kết nối không mã hóa";
 "未勾选要同步的来源" = "Chưa chọn nguồn để đồng bộ";
-"未单独测试" = "Chưa thử riêng";
 "未发现无效记录" = "Không có mục không hợp lệ";
 "未启用" = "Chưa bật";
 "未启用的来源" = "Nguồn chưa bật";

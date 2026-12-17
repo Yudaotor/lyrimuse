@@ -105,13 +105,6 @@ struct PlayerVariantsPopover: View {
                     row(variant, off: off)
                 }
             }
-            Divider()
-            Text(features.players.contains(.auto)
-                 ? L10n.t("关掉的版本不会被识别，开着自动识别时也一样")
-                 : L10n.t("关掉的版本不显示歌词，也不计入收听记录"))
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .frame(width: 330)
@@ -150,8 +143,7 @@ struct PlayerVariantsPopover: View {
 
     private func status(_ variant: PlayerVariant, installed: Bool) -> String {
         [installed ? L10n.t("已安装") : L10n.t("未安装"),
-         variant.limited ? L10n.t("不支持喜欢、播放模式和音量") : nil,
-         variant.untested ? L10n.t("未单独测试") : nil]
+         variant.limited ? L10n.t("不支持喜欢、播放模式和音量") : nil]
             .compactMap { $0 }
             .joined(separator: " · ")
     }
