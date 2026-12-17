@@ -27,6 +27,14 @@ func runTranslationServiceTests() {
                     "翻译服务对账: 大模型那几项(含按主机分存的表和标记)的键名跟引擎配置一致")
         expectEqual(TranslationLLMKeyring.legacyKey, TranslationService.llm.configKey, "大模型密钥: 迁移读的旧键就是那一家的密钥键")
         expectEqual(engineConfig.contains("const llmKeyScopeHost = \"\(TranslationLLMKeyring.scopeHost)\""), true, "翻译服务对账: 按主机分存的标记值跟引擎一致")
+        let design = text(app + "SettingsDesignSystem.swift")
+        expectEqual(sourceHas(design, "var showsAllItems = false") && sourceHas(design, "private static var scrollThreshold: Int { 14 }")
+                    && sourceHas(design, "showsAllItems ? CGFloat(items.count) * Self.rowHeight + 10 > screenCap : items.count > Self.scrollThreshold"), true,
+                    "翻译服务(契约): 玻璃下拉默认仍按 14 项封顶,showsAllItems 只在整列超屏幕可用高度才滚")
+        expectEqual(sourceHas(text(app + "TranslationServiceRows.swift"), "compact: true, showsAllItems: true)")
+                    && text(app + "TranslationServiceRows.swift").components(separatedBy: "showsAllItems").count == 2
+                    && design.components(separatedBy: "showsAllItems: true").count == 1, true,
+                    "翻译服务(契约): 只有「服务」预设下拉放开滚动门槛(18 项全展开)")
         let cli = text("lyrimuse-engine/testtranslationcli.go")
         expectEqual(cli.contains("json:\"llm_endpoint,omitempty\"") && cli.contains("json:\"llm_model,omitempty\""), true, "翻译服务对账: 「测试」带的地址、模型名引擎认得")
         expectEqual(engine.contains("case userKeyServiceGoogle:")

@@ -2535,6 +2535,8 @@ struct SettingsGlassMenuPicker<T: Hashable>: View {
     var compact = false
     /// 放不下时胶囊里的字中间截断,不撑宽。配 `SettingsRow(titleKeepsLine: true)` 用。
     var truncatesTitle = false
+    /// 选项再多也全部展开,只有整列比屏幕可用高度还高才滚(见 `SettingsGlassPopoverMenu.showsAllItems`)。
+    var showsAllItems = false
 
     var body: some View {
         SettingsGlassPopoverMenu(
@@ -2543,7 +2545,8 @@ struct SettingsGlassMenuPicker<T: Hashable>: View {
             itemLabel: label,
             isChecked: { $0 == selection },
             height: compact ? 28 : 32,
-            truncatesTitle: truncatesTitle
+            truncatesTitle: truncatesTitle,
+            showsAllItems: showsAllItems
         ) { selection = $0 }
     }
 }
@@ -2559,6 +2562,8 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
     var isChecked: (Item) -> Bool = { _ in false }
     var height: CGFloat = 32
     var truncatesTitle = false
+    /// 不按 `scrollThreshold` 封顶:整列放得下屏幕可用高度就全部展开,放不下才在该高度内滚。默认 false。
+    var showsAllItems = false
     let onPick: (Item) -> Void
     @State private var shown = false
     @Environment(\.isEnabled) private var isEnabled
@@ -2582,11 +2587,11 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
         .settingsCardBackground(cornerRadius: height / 2)
         .fixedSize(horizontal: !truncatesTitle, vertical: true)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
-            if items.count > Self.scrollThreshold {
+            if scrolls {
                 // 选项多(「推送时间」半小时一档,48 个)时浮层封顶、自己滚,打开时把当前项滚到中间。
                 ScrollViewReader { reader in
                     ScrollView { list }
-                        .frame(height: Self.scrollHeight)
+                        .frame(height: capHeight)
                         .onAppear {
                             guard let hit = items.first(where: isChecked) else { return }
                             reader.scrollTo(hit, anchor: .center)
@@ -2600,6 +2605,13 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
 
     private static var scrollThreshold: Int { 14 }
     private static var scrollHeight: CGFloat { 320 }
+    private static var rowHeight: CGFloat { 26 }
+
+    private var screenCap: CGFloat { (NSScreen.main?.visibleFrame.height ?? 700) - 120 }
+    private var capHeight: CGFloat { showsAllItems ? screenCap : Self.scrollHeight }
+    private var scrolls: Bool {
+        showsAllItems ? CGFloat(items.count) * Self.rowHeight + 10 > screenCap : items.count > Self.scrollThreshold
+    }
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {

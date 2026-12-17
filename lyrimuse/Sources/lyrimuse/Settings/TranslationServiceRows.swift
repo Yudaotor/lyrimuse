@@ -582,7 +582,7 @@ private struct TranslationLLMPresetRow: View {
             HStack(spacing: 8) {
                 SettingsGlassMenuPicker(selection: selection, options: TranslationLLM.menu(chineseUI: UILanguage.isChineseFamilyTag(L10n.current)).map(\.id) + [Self.custom],
                                         label: { id in TranslationLLM.presets.first { $0.id == id }?.displayName ?? L10n.t("自定义") },
-                                        compact: true)
+                                        compact: true, showsAllItems: true)
                 Button(L10n.t("测试")) { model.testLLM() }
                     .disabled(!ready || model.test == .running)
             }
