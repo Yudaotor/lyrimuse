@@ -94,7 +94,9 @@
 "%@内容" = "Nội dung %@";
 "%@更新" = "Cập nhật %@";
 "%@解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。重新自动匹配通常可找到歌词" = "Khi tra cứu vào %@, không có nguồn lời nào phản hồi, có thể do mạng không khả dụng lúc đó, không có nghĩa là bài hát này không có lời. Tự động tìm lại thường sẽ tìm được lời";
+"%@（中国大陆）" = "%@ (Trung Quốc đại lục)";
 "%@（其他用户也可修改，系统拒绝加载）" = "%@ (người dùng khác cũng sửa được nên macOS từ chối tải)";
+"%@（国际）" = "%@ (quốc tế)";
 "%@（属于 %@）" = "%@ (thuộc %@)";
 "%@（已暂停）" = "%@ (đã tạm dừng)";
 "%@（推断）" = "%@ (suy đoán)";

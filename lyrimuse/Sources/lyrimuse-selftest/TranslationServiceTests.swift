@@ -115,6 +115,39 @@ func runTranslationServiceTests() {
         expectEqual(["https://open.bigmodel.cn/api/paas/v4/", "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
                      "https://ark.cn-beijing.volces.com/api/v3"].map { TranslationLLM.preset(for: $0)?.id }, ["zhipu", "qwen", "doubao"],
                     "大模型预设: 不以 /v1 结尾的地址同样认得回来")
+        // 国际站:按地址认回是哪一家的哪一站,跟大陆站各认各的;每个国际站紧跟它的大陆站,主机不同(密钥各存各的)。
+        expectEqual(["https://dashscope-intl.aliyuncs.com/compatible-mode/v1/", "https://api.moonshot.ai/v1/chat/completions",
+                     "https://api.z.ai/api/paas/v4/", "https://api.siliconflow.com/v1", "https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions",
+                     "https://api.moonshot.cn/v1", "https://api.siliconflow.cn/v1"].map { TranslationLLM.preset(for: $0)?.id },
+                    ["qwen-intl", "kimi-intl", "zhipu-intl", "siliconflow-intl", "doubao-intl", "kimi", "siliconflow"],
+                    "大模型预设: 国际站按地址认回国际站,大陆站认回大陆站")
+        let intl = TranslationLLM.presets.filter { $0.site == .international }
+        expectEqual(intl.map(\.id), ["qwen-intl", "kimi-intl", "zhipu-intl", "siliconflow-intl", "doubao-intl"], "大模型预设: 五家有国际站")
+        expectEqual(intl.filter { p in
+            guard let twin = TranslationLLM.mainlandTwin(of: p), let i = TranslationLLM.presets.firstIndex(where: { $0.id == p.id }) else { return true }
+            return i == 0 || TranslationLLM.presets[i - 1].id != twin.id || TranslationLLM.keyHost(twin.endpoint) == TranslationLLM.keyHost(p.endpoint)
+        }.map(\.id), [], "大模型预设: 国际站紧跟它的大陆站,两站主机不同")
+        expectEqual(TranslationLLM.presets.filter { m in m.site == .mainland && !intl.contains { TranslationLLM.mainlandTwin(of: $0)?.id == m.id } }.map(\.id), [],
+                    "大模型预设: 标了大陆站的都有国际站")
+        let cloudPresets = TranslationLLM.presets.filter { !$0.isLocal }
+        expectEqual(Set(cloudPresets.compactMap { TranslationLLM.keyHost($0.endpoint) }).count, cloudPresets.count,
+                    "大模型预设: 云端几家主机不重复(密钥按主机存,两家共用主机会串 Key)")
+        let zhMenu = TranslationLLM.menu(chineseUI: true).map(\.id), otherMenu = TranslationLLM.menu(chineseUI: false).map(\.id)
+        expectEqual(zhMenu, TranslationLLM.presets.map(\.id), "大模型菜单: 中文界面大陆站在前")
+        expectEqual([Set(otherMenu) == Set(zhMenu), otherMenu.count == zhMenu.count], [true, true], "大模型菜单: 外文界面两站都列出来")
+        expectEqual(intl.filter { p in (otherMenu.firstIndex(of: p.id) ?? 0) + 1 != otherMenu.firstIndex(of: TranslationLLM.mainlandTwin(of: p)?.id ?? "") }
+                        .map(\.id), [], "大模型菜单: 外文界面国际站排在它的大陆站前面")
+        for chineseUI in [true, false] {
+            let labels = TranslationLLM.presets.map { p -> String in
+                let brand = chineseUI ? (TranslationLLM.mainlandTwin(of: p)?.id ?? p.id) : p.name
+                return "\(brand)|\(TranslationLLM.siteMark(p, chineseUI: chineseUI))"
+            }
+            expectEqual(Set(labels).count, labels.count, "大模型菜单: \(chineseUI ? "中文" : "外文")界面每一项的名字分得清")
+        }
+        expectEqual(TranslationLLM.presets.filter { $0.site != nil }.map { "\(TranslationLLM.siteMark($0, chineseUI: true))/\(TranslationLLM.siteMark($0, chineseUI: false))" },
+                    ["none/mainland", "international/international", "none/mainland", "international/international", "none/mainland", "international/none",
+                     "none/mainland", "international/international", "none/mainland", "international/none"],
+                    "大模型菜单: 国际站总标,自有品牌名的(Z.ai、BytePlus)外文界面不标;大陆站只在外文界面标")
         expectEqual(["https://llm.example.org/v1", " https://LLM.example.org/v1/ ", "https://api.deepseek.com/v1", "http://localhost:11434/v1",
                      "http://llm.example.org/v1", ""].map { TranslationLLM.redactableHost($0) },
                     ["llm.example.org", "LLM.example.org", nil, nil, nil, nil],
@@ -280,6 +313,18 @@ func runTranslationServiceTests() {
         expectEqual(current, "sk-ds", "大模型密钥: 换回去填上那一家自己的")
         expectEqual(ring.switching(from: deepseek, to: custom, currentKey: current), "", "大模型密钥: 改成自填地址也不带走别家的")
         expectEqual(ring.keys, ["api.deepseek.com": "sk-ds", "api.openai.com": "sk-oa"], "大模型密钥: 各主机各存一把")
+        // 同一家的大陆站、国际站是两个主机,两把密钥来回切换不串。
+        for p in TranslationLLM.presets where p.site == .international {
+            guard let twin = TranslationLLM.mainlandTwin(of: p) else { continue }
+            var sites = TranslationLLMKeyring()
+            _ = sites.switching(from: "", to: twin.endpoint, currentKey: "")
+            let toIntl = sites.switching(from: twin.endpoint, to: p.endpoint, currentKey: "sk-cn")
+            let toCN = sites.switching(from: p.endpoint, to: twin.endpoint, currentKey: "sk-intl")
+            expectEqual([toIntl, toCN, sites.switching(from: twin.endpoint, to: p.endpoint, currentKey: toCN)], ["", "sk-cn", "sk-intl"],
+                        "大模型密钥: \(twin.id) 大陆站和国际站各存各的,切换不串")
+        }
+        expectEqual(TranslationLLMKeyring(keys: ["api.moonshot.cn": "a", "api.moonshot.ai": "b"]).summary.presets, ["kimi", "kimi-intl"],
+                    "大模型密钥: debug/state 分得清存的是哪一站")
         expectEqual(ring.key(for: "https://API.OpenAI.com/v1/chat/completions"), "sk-oa", "大模型密钥: 同一主机不分大小写、路径")
         expectEqual(ring.switching(from: custom, to: ollama, currentKey: ""), "", "大模型密钥: 本机地址没有密钥")
         expectEqual(TranslationLLM.isReady(endpoint: ollama, model: "qwen3", key: ring.key(for: ollama)), true, "大模型密钥: 本机地址照旧不要密钥")

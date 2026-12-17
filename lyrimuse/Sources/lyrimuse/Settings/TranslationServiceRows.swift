@@ -16,7 +16,20 @@ extension TranslationService {
 
 extension TranslationLLM.Preset {
     /// 国内几家在中文界面用中文名,其余语言用各家的外文名;别的预设名不翻译。
+    /// 分两站的按 `TranslationLLM.siteMark` 在名字后面标「国际」或「中国大陆」,见 10 章决策 115。
     var displayName: String {
+        switch TranslationLLM.siteMark(self, chineseUI: UILanguage.isChineseFamilyTag(L10n.current)) {
+        case .none: return brandName
+        case .mainland: return String(format: L10n.t("%@（中国大陆）"), brandName)
+        case .international: return String(format: L10n.t("%@（国际）"), brandName)
+        }
+    }
+
+    /// 国际站在中文界面用大陆站的中文名,在外文界面用自己的 `name`。
+    private var brandName: String {
+        if let twin = TranslationLLM.mainlandTwin(of: self) {
+            return UILanguage.isChineseFamilyTag(L10n.current) ? twin.brandName : name
+        }
         switch id {
         case "qwen": return L10n.t("通义千问")
         case "zhipu": return L10n.t("智谱")
@@ -567,7 +580,7 @@ private struct TranslationLLMPresetRow: View {
     var body: some View {
         SettingsRow(icon: "sparkles", title: L10n.t("服务"), subtitle: note?.text, subtitleTint: note?.tint, trailingWrapsBelow: true) {
             HStack(spacing: 8) {
-                SettingsGlassMenuPicker(selection: selection, options: TranslationLLM.presets.map(\.id) + [Self.custom],
+                SettingsGlassMenuPicker(selection: selection, options: TranslationLLM.menu(chineseUI: UILanguage.isChineseFamilyTag(L10n.current)).map(\.id) + [Self.custom],
                                         label: { id in TranslationLLM.presets.first { $0.id == id }?.displayName ?? L10n.t("自定义") },
                                         compact: true)
                 Button(L10n.t("测试")) { model.testLLM() }

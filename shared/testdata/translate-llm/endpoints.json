@@ -220,5 +220,35 @@
   "chat": "",
   "local": false,
   "keyHost": ""
+ },
+ {
+  "endpoint": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+  "chat": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+  "local": false,
+  "keyHost": "dashscope-intl.aliyuncs.com"
+ },
+ {
+  "endpoint": "https://api.moonshot.ai/v1/",
+  "chat": "https://api.moonshot.ai/v1/chat/completions",
+  "local": false,
+  "keyHost": "api.moonshot.ai"
+ },
+ {
+  "endpoint": "https://api.z.ai/api/paas/v4",
+  "chat": "https://api.z.ai/api/paas/v4/chat/completions",
+  "local": false,
+  "keyHost": "api.z.ai"
+ },
+ {
+  "endpoint": "https://api.siliconflow.com/v1",
+  "chat": "https://api.siliconflow.com/v1/chat/completions",
+  "local": false,
+  "keyHost": "api.siliconflow.com"
+ },
+ {
+  "endpoint": "https://ark.ap-southeast.bytepluses.com/api/v3",
+  "chat": "https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions",
+  "local": false,
+  "keyHost": "ark.ap-southeast.bytepluses.com"
  }
 ]

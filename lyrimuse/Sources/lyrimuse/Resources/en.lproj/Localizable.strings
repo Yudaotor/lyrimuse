@@ -131,7 +131,9 @@
 "%@内容" = "%@ report";
 "%@更新" = "Updated %@";
 "%@解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。重新自动匹配通常可找到歌词" = "No lyrics source responded when this song was looked up on %@, possibly because the network was unavailable; it doesn’t mean the song has no lyrics. Auto re-match usually finds them";
+"%@（中国大陆）" = "%@ (Mainland China)";
 "%@（其他用户也可修改，系统拒绝加载）" = "%@ (other users can modify it, so macOS won’t load it)";
+"%@（国际）" = "%@ (International)";
 "%@（属于 %@）" = "%@ (owned by %@)";
 "%@（已暂停）" = "%@ (Paused)";
 "%@（推断）" = "%@ (inferred)";

@@ -131,7 +131,9 @@
 "%@内容" = "Conteúdo: %@";
 "%@更新" = "Atualizado %@";
 "%@解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。重新自动匹配通常可找到歌词" = "Nenhuma fonte de letras respondeu quando esta música foi buscada em %@, talvez por falta de rede; isso não significa que a música não tenha letra. Buscar de novo costuma encontrá-la";
+"%@（中国大陆）" = "%@ (China continental)";
 "%@（其他用户也可修改，系统拒绝加载）" = "%@ (outros usuários podem modificá-lo, então o macOS não o carrega)";
+"%@（国际）" = "%@ (internacional)";
 "%@（属于 %@）" = "%@ (pertence a %@)";
 "%@（已暂停）" = "%@ (pausado)";
 "%@（推断）" = "%@ (deduzido)";

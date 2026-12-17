@@ -94,7 +94,9 @@
 "%@内容" = "%@ rapor";
 "%@更新" = "Güncelleme: %@";
 "%@解析时无任何歌词源应答，可能是当时网络不可用，并不代表这首歌曲无歌词。重新自动匹配通常可找到歌词" = "Bu parça %@ tarihinde aranırken hiçbir şarkı sözü kaynağı yanıt vermedi; büyük olasılıkla ağ kullanılamıyordu. Bu, parçanın sözsüz olduğu anlamına gelmez. Otomatik yeniden eşleştirme genellikle sözleri bulur";
+"%@（中国大陆）" = "%@ (Anakara Çin)";
 "%@（其他用户也可修改，系统拒绝加载）" = "%@ (diğer kullanıcılar değiştirebildiği için macOS yüklemiyor)";
+"%@（国际）" = "%@ (uluslararası)";
 "%@（属于 %@）" = "%@ (sahibi: %@)";
 "%@（已暂停）" = "%@ (Duraklatıldı)";
 "%@（推断）" = "%@ (tahmini)";

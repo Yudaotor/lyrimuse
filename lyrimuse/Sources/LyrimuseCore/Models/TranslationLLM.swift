@@ -20,12 +20,16 @@ public enum TranslationLLM {
         public let keyPageURL: URL?
         /// 模型名候选里 `model` 之外的几个,拉不到这家的模型列表时用。
         var otherModels: [String] = []
+        /// 同一家分大陆站、国际站两个地址时标是哪一站;国际站的 id 是大陆站的 id 加 `-intl`,在表里紧跟大陆站。只有一个地址的是 nil。
+        public var site: Site? = nil
 
         /// 拉不到模型列表时给的候选。
         public var suggestedModels: [String] { ([model] + otherModels).filter { !$0.isEmpty } }
 
         public var isLocal: Bool { TranslationLLM.isLocalEndpoint(endpoint) }
     }
+
+    public enum Site: Sendable { case mainland, international }
 
     public static let presets: [Preset] = [
         Preset(id: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1", model: "gpt-4o-mini",
@@ -40,18 +44,64 @@ public enum TranslationLLM {
         Preset(id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", model: "",
                keyPageURL: URL(string: "https://console.groq.com/keys"), otherModels: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]),
         Preset(id: "qwen", name: "Qwen", endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-flash",
-               keyPageURL: URL(string: "https://bailian.console.aliyun.com/model/settings/api-key"), otherModels: ["qwen-plus"]),
+               keyPageURL: URL(string: "https://bailian.console.aliyun.com/model/settings/api-key"), otherModels: ["qwen-plus"],
+               site: .mainland),
+        Preset(id: "qwen-intl", name: "Qwen", endpoint: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", model: "qwen-flash",
+               keyPageURL: URL(string: "https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key"),
+               otherModels: ["qwen-plus"], site: .international),
         Preset(id: "kimi", name: "Kimi", endpoint: "https://api.moonshot.cn/v1", model: "",
-               keyPageURL: URL(string: "https://platform.kimi.com/console/api-keys")),
+               keyPageURL: URL(string: "https://platform.kimi.com/console/api-keys"), site: .mainland),
+        Preset(id: "kimi-intl", name: "Kimi", endpoint: "https://api.moonshot.ai/v1", model: "",
+               keyPageURL: URL(string: "https://platform.kimi.ai/console/api-keys"), site: .international),
         Preset(id: "zhipu", name: "Zhipu GLM", endpoint: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash-250414",
-               keyPageURL: URL(string: "https://bigmodel.cn/usercenter/proj-mgmt/apikeys"), otherModels: ["glm-4.5-flash"]),
+               keyPageURL: URL(string: "https://bigmodel.cn/usercenter/proj-mgmt/apikeys"), otherModels: ["glm-4.5-flash"], site: .mainland),
+        Preset(id: "zhipu-intl", name: "Z.ai", endpoint: "https://api.z.ai/api/paas/v4", model: "",
+               keyPageURL: URL(string: "https://z.ai/manage-apikey/apikey-list"), site: .international),
         Preset(id: "siliconflow", name: "SiliconFlow", endpoint: "https://api.siliconflow.cn/v1", model: "",
-               keyPageURL: URL(string: "https://cloud.siliconflow.cn/account/ak")),
+               keyPageURL: URL(string: "https://cloud.siliconflow.cn/account/ak"), site: .mainland),
+        Preset(id: "siliconflow-intl", name: "SiliconFlow", endpoint: "https://api.siliconflow.com/v1", model: "",
+               keyPageURL: URL(string: "https://cloud.siliconflow.com/account/ak"), site: .international),
         Preset(id: "doubao", name: "Doubao", endpoint: "https://ark.cn-beijing.volces.com/api/v3", model: "",
-               keyPageURL: URL(string: "https://ark.volcengine.com/region:cn-beijing/apiKey")),
+               keyPageURL: URL(string: "https://ark.volcengine.com/region:cn-beijing/apiKey"), site: .mainland),
+        Preset(id: "doubao-intl", name: "BytePlus ModelArk", endpoint: "https://ark.ap-southeast.bytepluses.com/api/v3", model: "",
+               keyPageURL: URL(string: "https://ai.byteplus.com/ark/region:ap-southeast-1/apiKey"), site: .international),
         Preset(id: "ollama", name: "Ollama", endpoint: "http://localhost:11434/v1", model: "", keyPageURL: nil),
         Preset(id: "lmstudio", name: "LM Studio", endpoint: "http://localhost:1234/v1", model: "", keyPageURL: nil),
     ]
+
+    /// 「服务」菜单里的顺序:中文界面大陆站在前,别的界面每一对里国际站在前(两站都列出来)。见 10 章决策 115。
+    public static func menu(chineseUI: Bool) -> [Preset] {
+        guard !chineseUI else { return presets }
+        var out: [Preset] = []
+        for p in presets {
+            if p.site == .international, let last = out.last, last.site == .mainland, p.id == last.id + "-intl" {
+                out.insert(p, at: out.count - 1)
+            } else {
+                out.append(p)
+            }
+        }
+        return out
+    }
+
+    /// 菜单里的名字后面标哪一站:国际站一律标(外文界面里自有品牌名的,如 Z.ai,不标);大陆站只在外文界面标。
+    public enum SiteMark: Equatable, Sendable { case none, mainland, international }
+
+    public static func siteMark(_ preset: Preset, chineseUI: Bool) -> SiteMark {
+        switch preset.site {
+        case nil: return .none
+        case .mainland?: return chineseUI ? .none : .mainland
+        case .international?:
+            if !chineseUI, let twin = mainlandTwin(of: preset), twin.name != preset.name { return .none }
+            return .international
+        }
+    }
+
+    /// 国际站对应的大陆站;别的预设是 nil。
+    public static func mainlandTwin(of preset: Preset) -> Preset? {
+        guard preset.site == .international, preset.id.hasSuffix("-intl") else { return nil }
+        let id = String(preset.id.dropLast("-intl".count))
+        return presets.first { $0.id == id && $0.site == .mainland }
+    }
 
     /// 地址对得上哪个预设(去掉末尾的 `/`、`/chat/completions` 再比);对不上 = 自定义。
     public static func preset(for endpoint: String) -> Preset? {
