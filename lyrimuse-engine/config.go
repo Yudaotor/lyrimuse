@@ -48,9 +48,13 @@ type config struct {
 	TranslateNiutransKey     string `json:"translate_niutrans_key,omitempty"`
 	TranslateGoogleKey       string `json:"translate_google_key,omitempty"`
 	// 大模型翻译(translate_llm.go):密钥是凭据;地址(各家的 base URL)和模型名不是。本机地址可以不填密钥。
-	TranslateLLMKey      string `json:"translate_llm_key,omitempty"`
-	TranslateLLMEndpoint string `json:"translate_llm_endpoint,omitempty"`
-	TranslateLLMModel    string `json:"translate_llm_model,omitempty"`
+	// TranslateLLMKeyScope 是 llmKeyScopeHost 时密钥按主机各存一把(TranslateLLMKeys:主机 → 密钥),
+	// 读完配置由 resolveLLMKey 把地址所在主机那一把放进 TranslateLLMKey;单独一把的 translate_llm_key 不再读。
+	TranslateLLMKey      string            `json:"translate_llm_key,omitempty"`
+	TranslateLLMKeys     map[string]string `json:"translate_llm_keys,omitempty"`
+	TranslateLLMKeyScope string            `json:"translate_llm_key_scope,omitempty"`
+	TranslateLLMEndpoint string            `json:"translate_llm_endpoint,omitempty"`
+	TranslateLLMModel    string            `json:"translate_llm_model,omitempty"`
 	// 推送提醒的渠道列表和按事件选渠道,见 notifychannel.go。
 	NotificationChannels []notifyChannel     `json:"notification_channels,omitempty"`
 	NotificationRoutes   map[string][]string `json:"notification_routes,omitempty"`
@@ -161,6 +165,21 @@ func (c *config) trimCredentials() {
 	}
 }
 
+// llmKeyScopeHost:translate_llm_key_scope 的这个值表示 App 已按主机分存大模型密钥(App 侧 TranslationLLMKeyring)。
+const llmKeyScopeHost = "host"
+
+// resolveLLMKey 按主机分存时,TranslateLLMKey 换成地址所在主机存的那一把;那个主机没存过、地址不合规都是空,
+// 绝不退回单独一把的旧键或别的主机的。没打标记的旧配置照旧用单独一把。见 10 章决策 112。
+func (c *config) resolveLLMKey() {
+	if c.TranslateLLMKeyScope != llmKeyScopeHost {
+		return
+	}
+	c.TranslateLLMKey = ""
+	if host := llmKeyHost(c.TranslateLLMEndpoint); host != "" {
+		c.TranslateLLMKey = strings.TrimSpace(c.TranslateLLMKeys[host])
+	}
+}
+
 // configFromBytes 是 loadConfig 读完文件之后的那一半:逐字段解、补默认值、登记脱敏。
 // data 为 nil 表示文件不存在。热重读(configreload.go)读到新内容后走同一条路,两边口径一致。
 func configFromBytes(data []byte) *config {
@@ -172,6 +191,7 @@ func configFromBytes(data []byte) *config {
 		cfg.Token = v
 	}
 	cfg.trimCredentials()
+	cfg.resolveLLMKey()
 	if cfg.APIRoot == "" {
 		cfg.APIRoot = "https://api.listenbrainz.org"
 	}

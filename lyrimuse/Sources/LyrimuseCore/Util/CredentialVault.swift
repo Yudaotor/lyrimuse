@@ -19,11 +19,13 @@ public enum CredentialVault {
         "lastfm_api_key", "lastfm_scrobble_api_key", "lastfm_scrobble_secret", "lastfm_scrobble_session_key",
         "bark_url", "notification_webhook_urls", "dingtalk_sign_secret", "feishu_sign_secret",
         "translate_microsoft_key", "translate_deepl_key", "translate_niutrans_key", "translate_google_key", "translate_llm_key",
+        "translate_llm_keys",
     ]
     /// 只许存进钥匙串的键:钥匙串写不进去时拒绝保存,不像别的凭据那样退回明文写进 config.json。见 10 章决策 94。
-    /// 跟 `TranslationService.configKey` 逐项一致。
+    /// 跟 `TranslationService.configKey` 加上大模型按主机分存的那张表(`TranslationLLMKeyring.configKey`)逐项一致。
     public static let keychainOnlyKeys: Set<String> = [
         "translate_microsoft_key", "translate_deepl_key", "translate_niutrans_key", "translate_google_key", "translate_llm_key",
+        "translate_llm_keys",
     ]
     public static let service = LyrimuseIdentity.bundleIdentifier + ".credentials"
     public static let configSection = "config"
@@ -91,7 +93,14 @@ public enum CredentialVault {
 
     /// `after` 改了(填上、换掉或清空)某个只许进钥匙串的键。
     public static func changesKeychainOnly(from before: [String: Any], to after: [String: Any]) -> Bool {
-        func text(_ value: Any?) -> String { (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        // 按主机分存的那张表是字典:按「键=值」排好比,别只认字符串(字典会被当成两边都空,改了也看不出来)。
+        func text(_ value: Any?) -> String {
+            if let table = value as? [String: Any] {
+                return table.map { "\($0.key)=\(String(describing: $0.value).trimmingCharacters(in: .whitespacesAndNewlines))" }
+                    .sorted().joined(separator: "\n")
+            }
+            return (value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         return keychainOnlyKeys.contains { text(before[$0]) != text(after[$0]) }
     }
 

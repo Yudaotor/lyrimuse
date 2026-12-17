@@ -954,6 +954,15 @@ enum DebugDeepLinks {
         case let .translationService(preview):
             TranslationServiceModel.shared.setDebugPreview(preview)
             logger.notice("debug translation service preview=\(preview.map { "\($0.service.rawValue)/\($0.state.rawValue)" } ?? "off", privacy: .public)")
+        case let .translationLLM(edit):
+            // 跟设置里换一家、存密钥走同一套(setTranslateLLMEndpoint / 存盘),只是不动翻译开关:凑齐了也不打开大模型这一级。
+            let config = ConfigStore.shared
+            if let endpoint = edit.endpoint { config.setTranslateLLMEndpoint(endpoint) }
+            if let model = edit.model { config.translateLLMModel = model }
+            if let key = edit.key { config.translateLLMKey = key.trimmingCharacters(in: .whitespacesAndNewlines) }
+            TranslationServiceModel.shared.reset(.llm)
+            Task { await config.save() }
+            logger.notice("debug translation llm endpoint=\(edit.endpoint.map { TranslationLLM.preset(for: $0)?.id ?? "custom" } ?? "-", privacy: .public) model=\(edit.model == nil ? "-" : "set", privacy: .public) key=\(edit.key.map { $0.isEmpty ? "clear" : "set" } ?? "-", privacy: .public)")
         case let .listenBrainzStats(preview):
             ListenBrainzStatsService.shared.setDebugPreview(preview)
             logger.notice("debug listenbrainz stats preview=\(preview?.rawValue ?? "auto", privacy: .public)")

@@ -92,6 +92,15 @@ public enum TranslationLLM {
         return isLoopbackHost(host)
     }
 
+    /// 密钥按哪个主机存(`TranslationLLMKeyring`):地址合规时是它的主机名,小写、不带端口和 IPv6 的方括号;不合规是 nil。
+    /// 跟引擎 llmKeyHost 同一套,共用样例 shared/testdata/translate-llm/endpoints.json 的 `keyHost`。
+    public static func keyHost(_ endpoint: String) -> String? {
+        guard let chat = chatEndpoint(endpoint), var host = URLComponents(string: chat)?.host?.lowercased(), !host.isEmpty
+        else { return nil }
+        if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
+        return host
+    }
+
     /// 三项凑齐了才算能用(引擎 llmAccount 同一条件):地址合规、模型名不空、发往别处时填了密钥。
     public static func isReady(endpoint: String, model: String, key: String) -> Bool {
         chatEndpoint(endpoint) != nil && !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

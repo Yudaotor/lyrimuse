@@ -56,6 +56,20 @@ func llmChatEndpoint(base string) string {
 	return u.String()
 }
 
+// llmKeyHost:大模型密钥按哪个主机存:地址合规时是它的主机名(小写、不带端口和 IPv6 的方括号),不合规是空串。
+// 跟 App 侧 TranslationLLM.keyHost 同一套,共用样例 shared/testdata/translate-llm/endpoints.json 的 keyHost。
+func llmKeyHost(base string) string {
+	chat := llmChatEndpoint(base)
+	if chat == "" {
+		return ""
+	}
+	u, err := neturl.Parse(chat)
+	if err != nil {
+		return ""
+	}
+	return guardHost(u)
+}
+
 // llmEndpointLocal:地址在这台机器上,歌词不出去,也不用密钥。
 func llmEndpointLocal(endpoint string) bool {
 	u, err := neturl.Parse(endpoint)

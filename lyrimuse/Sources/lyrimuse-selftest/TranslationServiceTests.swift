@@ -17,13 +17,16 @@ func runTranslationServiceTests() {
         let engineKinds = engine.components(separatedBy: "\n").filter { $0.hasPrefix("\tuserKeyFail") && $0.contains("= \"") }
         expectEqual(engineKinds.count, TranslationServiceFailure.allCases.count, "翻译服务对账: 引擎没有 App 不认识的失败种类")
         expectEqual(CredentialVault.configKeys.filter { !vault.contains("\"\($0)\"") }, [], "翻译服务对账: 保险箱的键引擎全认得")
-        expectEqual(CredentialVault.keychainOnlyKeys, Set(TranslationService.allCases.map(\.configKey)),
-                    "翻译服务: 各家密钥只许进钥匙串")
+        expectEqual(CredentialVault.keychainOnlyKeys, Set(TranslationService.allCases.map(\.configKey) + [TranslationLLMKeyring.configKey]),
+                    "翻译服务: 各家密钥和大模型按主机分存的那张表只许进钥匙串")
         expectEqual(CredentialVault.keychainOnlyKeys.isSubset(of: CredentialVault.configKeys), true, "翻译服务: 各家密钥都在保险箱名单里")
         expectEqual(TranslationService.keyRequiredCases, [.microsoft, .deepl, .niutrans], "翻译服务: 只有 Google 和大模型的密钥可选")
         let engineConfig = text("lyrimuse-engine/config.go")
-        expectEqual(["translate_llm_key", TranslationLLM.endpointKey, TranslationLLM.modelKey].filter { !engineConfig.contains("json:\"\($0),omitempty\"") }, [],
-                    "翻译服务对账: 大模型三项的键名跟引擎配置一致")
+        expectEqual(["translate_llm_key", TranslationLLM.endpointKey, TranslationLLM.modelKey, TranslationLLMKeyring.configKey, TranslationLLMKeyring.scopeKey]
+                        .filter { !engineConfig.contains("json:\"\($0),omitempty\"") }, [],
+                    "翻译服务对账: 大模型那几项(含按主机分存的表和标记)的键名跟引擎配置一致")
+        expectEqual(TranslationLLMKeyring.legacyKey, TranslationService.llm.configKey, "大模型密钥: 迁移读的旧键就是那一家的密钥键")
+        expectEqual(engineConfig.contains("const llmKeyScopeHost = \"\(TranslationLLMKeyring.scopeHost)\""), true, "翻译服务对账: 按主机分存的标记值跟引擎一致")
         let cli = text("lyrimuse-engine/testtranslationcli.go")
         expectEqual(cli.contains("json:\"llm_endpoint,omitempty\"") && cli.contains("json:\"llm_model,omitempty\""), true, "翻译服务对账: 「测试」带的地址、模型名引擎认得")
         expectEqual(engine.contains("case userKeyServiceGoogle:")
@@ -101,6 +104,7 @@ func runTranslationServiceTests() {
         for c in cases {
             expectEqual(TranslationLLM.chatEndpoint(c.endpoint) ?? "", c.chat, "大模型地址: \(c.endpoint.debugDescription) 跟引擎一样")
             expectEqual(TranslationLLM.isLocalEndpoint(c.endpoint), c.local, "大模型地址: \(c.endpoint.debugDescription) 本机与否跟引擎一样")
+            expectEqual(TranslationLLM.keyHost(c.endpoint) ?? "", c.keyHost, "大模型地址: \(c.endpoint.debugDescription) 密钥归哪个主机跟引擎一样")
         }
         expectEqual(TranslationLLM.presets.filter { TranslationLLM.chatEndpoint($0.endpoint) == nil }.map(\.id), [], "大模型预设: 地址都合规")
         expectEqual(TranslationLLM.presets.filter(\.isLocal).map(\.id), ["ollama", "lmstudio"], "大模型预设: 本机的是 Ollama、LM Studio")
@@ -250,6 +254,72 @@ func runTranslationServiceTests() {
                               "bundle[\"config\"] = CredentialVault.strippingKeychainOnly("), true, "只进钥匙串(契约): 配置包不带这三把")
         expectEqual(text(app + "FeatureSettingsStore+Telemetry.swift").contains("ranslateDeepLKey"), false, "只进钥匙串(契约): 遥测不碰密钥")
     }
+
+    do {
+        print("\n== 自己的翻译服务: 大模型密钥按主机各存一把 ==")
+        let deepseek = "https://api.deepseek.com/v1", openai = "https://api.openai.com/v1", custom = "https://llm.example.org/v1"
+        let ollama = "http://localhost:11434/v1"
+        // 迁移:没打标记时单独一把归到当时地址的主机下;打了标记不再读;那个主机已经有一把时不覆盖;地址不合规先放待归属那格。
+        expectEqual(TranslationLLMKeyring(config: ["translate_llm_key": " sk-old "], endpoint: deepseek).keys, ["api.deepseek.com": "sk-old"],
+                    "大模型密钥迁移: 旧的一把归到当时地址的主机下")
+        expectEqual(TranslationLLMKeyring(config: ["translate_llm_key": "sk-old", "translate_llm_key_scope": "host"], endpoint: deepseek).keys, [:],
+                    "大模型密钥迁移: 打了标记就不再读旧键(只迁一次)")
+        expectEqual(TranslationLLMKeyring(config: ["translate_llm_key": "sk-old", "translate_llm_keys": ["api.deepseek.com": "sk-new"]], endpoint: deepseek).keys,
+                    ["api.deepseek.com": "sk-new"], "大模型密钥迁移: 那个主机已有的不被旧键盖掉")
+        expectEqual(TranslationLLMKeyring(config: ["translate_llm_key": "sk-old"], endpoint: "").keys, ["": "sk-old"],
+                    "大模型密钥迁移: 地址还没填好时先放待归属那格")
+        expectEqual([TranslationLLMKeyring.needsMigration([:]), TranslationLLMKeyring.needsMigration(["translate_llm_key_scope": "host"])], [true, false],
+                    "大模型密钥迁移: 按标记判要不要迁")
+        // 换地址:旧主机那把记好,新主机没存过就是空,换回去自动填上;别的主机的密钥绝不跟到新地址。
+        var ring = TranslationLLMKeyring()
+        var current = ring.switching(from: "", to: deepseek, currentKey: "")
+        expectEqual(current, "", "大模型密钥: 头一次选一家,没有密钥")
+        current = ring.switching(from: deepseek, to: openai, currentKey: "sk-ds")
+        expectEqual(current, "", "大模型密钥: 换到没存过的主机是空,不带上一家的")
+        current = ring.switching(from: openai, to: deepseek, currentKey: "sk-oa")
+        expectEqual(current, "sk-ds", "大模型密钥: 换回去填上那一家自己的")
+        expectEqual(ring.switching(from: deepseek, to: custom, currentKey: current), "", "大模型密钥: 改成自填地址也不带走别家的")
+        expectEqual(ring.keys, ["api.deepseek.com": "sk-ds", "api.openai.com": "sk-oa"], "大模型密钥: 各主机各存一把")
+        expectEqual(ring.key(for: "https://API.OpenAI.com/v1/chat/completions"), "sk-oa", "大模型密钥: 同一主机不分大小写、路径")
+        expectEqual(ring.switching(from: custom, to: ollama, currentKey: ""), "", "大模型密钥: 本机地址没有密钥")
+        expectEqual(TranslationLLM.isReady(endpoint: ollama, model: "qwen3", key: ring.key(for: ollama)), true, "大模型密钥: 本机地址照旧不要密钥")
+        // 地址还没填好时填的那一把跟到接着填的地址上;删掉一个主机的。
+        var pending = TranslationLLMKeyring(keys: ["api.openai.com": "sk-oa"])
+        expectEqual(pending.switching(from: "", to: custom, currentKey: "sk-typed"), "sk-typed", "大模型密钥: 先填密钥再填地址,密钥归到这个地址")
+        expectEqual(pending.keys, ["api.openai.com": "sk-oa", "llm.example.org": "sk-typed"], "大模型密钥: 待归属那格归好后清掉")
+        expectEqual(pending.merging(" ", for: openai).keys, ["llm.example.org": "sk-typed"], "大模型密钥: 清空 = 删掉这个主机的")
+        expectEqual(pending.merging("sk-x", for: "http://api.openai.com/v1").keys[""], "sk-x", "大模型密钥: 不合规的地址不归到任何主机")
+        let summary = TranslationLLMKeyring(keys: ["api.openai.com": "a", "api.deepseek.com": "b", "llm.example.org": "c"]).summary
+        expectEqual(summary.presets, ["deepseek", "openai"], "大模型密钥: debug/state 只报存过的预设")
+        expectEqual(summary.custom, 1, "大模型密钥: 预设以外的只报个数")
+        // 保险箱:那张表是凭据,只进钥匙串;改了表能看出来。
+        let table: [String: Any] = ["translate_llm_keys": ["api.openai.com": "sk-oa"], "translate_llm_key_scope": "host"]
+        let parts = CredentialVault.split(table)
+        expectEqual(parts.file.keys.sorted(), ["translate_llm_key_scope"], "大模型密钥: 表进保险箱,文件里只留标记")
+        expectEqual(CredentialVault.changesKeychainOnly(from: table, to: ["translate_llm_keys": ["api.openai.com": "sk-other"]]), true,
+                    "大模型密钥: 表里换了一把算改了只进钥匙串的键")
+        expectEqual(CredentialVault.changesKeychainOnly(from: table, to: table), false, "大模型密钥: 表没改不算")
+        // 契约:地址只经 setTranslateLLMEndpoint 改,存盘写整张表和标记,旧键写空。
+        let store = text(app + "ConfigStore.swift")
+        expectEqual(sourceHas(store, "@Published public private(set) var translateLLMEndpoint = \"\""), true,
+                    "大模型密钥(契约): 地址只能经 setTranslateLLMEndpoint 改(换地址同时换密钥)")
+        expectEqual(sourceHas(sourceBody("public func setTranslateLLMEndpoint(_ value: String)", in: store),
+                              "translateLLMKey = translateLLMKeyring.switching(from: translateLLMEndpoint, to: value, currentKey: translateLLMKey)"), true,
+                    "大模型密钥(契约): 换地址时密钥换成新主机的那一把")
+        expectEqual(sourceHas(sourceBody("public func persistFile() throws", in: store), "fields.merge(llmKeyFields) { _, new in new }")
+                    && !store.contains("\"translate_llm_key\": t(translateLLMKey)"), true,
+                    "大模型密钥(契约): 存盘写整张表,不再写单独一把")
+        expectEqual(sourceHas(sourceBody("public func load()", in: store), "translateLLMKeyring = TranslationLLMKeyring(config: raw, endpoint: translateLLMEndpoint)")
+                    && sourceHas(sourceBody("public func load()", in: store), "migrateLLMKeysToHostScope()"), true,
+                    "大模型密钥(契约): 读入时归好主机、补存迁移标记")
+        let redaction = sourceBody("public var secretsForRedaction: [String: String]", in: store)
+        expectEqual(sourceHas(redaction, "for (i, key) in llmKeyringToSave.keys.values.sorted().enumerated() { out[\"translateLLMKeys.\\(i)\"] = key }"), true,
+                    "大模型密钥(契约): 诊断包脱敏连别的主机的密钥一起收")
+        let rows = text(app + "TranslationServiceRows.swift")
+        expectEqual(rows.contains("translateLLMEndpoint ="), false, "大模型密钥(契约): 设置行不直接改地址")
+        expectEqual(sourceHas(rows, ".onChange(of: config.translateLLMEndpoint) {\n guard service == .llm else { return }\n draft = \"\""), true,
+                    "大模型密钥(契约): 换了地址丢掉输入到一半的密钥,不存到新主机名下")
+    }
 }
 
 /// shared/testdata/translate-llm/endpoints.json 的一条,引擎 TestLLMChatEndpoint 读同一份。
@@ -257,4 +327,5 @@ private struct LLMEndpointCase: Decodable {
     let endpoint: String
     let chat: String
     let local: Bool
+    let keyHost: String
 }

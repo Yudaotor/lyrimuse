@@ -213,9 +213,11 @@ public final class ConfigStore: ObservableObject {
     @Published public var translateDeepLKey = ""
     @Published public var translateNiutransKey = ""
     @Published public var translateGoogleKey = ""
-    /// 大模型那一级:密钥只存钥匙串;地址、模型名写在文件里(`TranslationLLM.endpointKey` / `modelKey`)。
+    /// 大模型那一级:密钥只存钥匙串,按主机各存一把(`translateLLMKeyring`),这里是当前地址所在主机的那一把;
+    /// 地址、模型名写在文件里(`TranslationLLM.endpointKey` / `modelKey`)。地址只经 `setTranslateLLMEndpoint` 改,
+    /// 它顺带把密钥换成新主机的那一把。
     @Published public var translateLLMKey = ""
-    @Published public var translateLLMEndpoint = ""
+    @Published public private(set) var translateLLMEndpoint = ""
     @Published public var translateLLMModel = ""
     /// 推送提醒的渠道(`notification_channels`,见 Core `NotificationChannel`)。旧版的单渠道字段在 load 时换成这个列表,
     /// 旧键留在文件里不删、也不再写。
@@ -236,6 +238,11 @@ public final class ConfigStore: ObservableObject {
     /// 磁盘上那份对象的内存镜像 + 三态(见 Core `JSONConfigDocument`)。JSON → 字段的映射在 load,
     /// 字段 → JSON 在 persistFile,这里只管字节与字典。
     private var document = JSONConfigDocument(url: ConfigStore.fileURL)
+    /// 大模型各主机的密钥(不含界面上那一把的最新改动,存盘时合进去)。
+    private var translateLLMKeyring = TranslationLLMKeyring()
+    /// 读到的配置还没打按主机分存的标记,读完补存一次。
+    private var llmKeysNeedMigration = false
+
     /// 这一轮读到的保险箱内容;nil = 读不出来,保存时凭据照旧写进文件。
     private var vaultContents: [String: Any]?
     /// 文件叠上保险箱之后的整份配置,字段从它读。
@@ -252,6 +259,7 @@ public final class ConfigStore: ObservableObject {
         var lastfmScrobbleKeySource: String
         var translateMicrosoftKey, translateMicrosoftRegion, translateDeepLKey, translateNiutransKey, translateGoogleKey: String
         var translateLLMKey, translateLLMEndpoint, translateLLMModel: String
+        var translateLLMKeyring: TranslationLLMKeyring
         var notificationChannels: [NotificationChannel]
         var notificationRoutes: NotificationRouting.Routes
     }
@@ -260,7 +268,7 @@ public final class ConfigStore: ObservableObject {
         lastfmUser: "", lastfmAPIKey: "", lastfmScrobbleAPIKey: "", lastfmScrobbleSecret: "",
         lastfmScrobbleSessionKey: "", lastfmScrobbleUsername: "", lastfmScrobbleKeySource: "",
         translateMicrosoftKey: "", translateMicrosoftRegion: "", translateDeepLKey: "", translateNiutransKey: "", translateGoogleKey: "",
-        translateLLMKey: "", translateLLMEndpoint: "", translateLLMModel: "",
+        translateLLMKey: "", translateLLMEndpoint: "", translateLLMModel: "", translateLLMKeyring: TranslationLLMKeyring(),
         notificationChannels: [], notificationRoutes: [:]
     )
     private var currentSnapshot: Snapshot {
@@ -274,6 +282,7 @@ public final class ConfigStore: ObservableObject {
             translateMicrosoftKey: translateMicrosoftKey, translateMicrosoftRegion: translateMicrosoftRegion,
             translateDeepLKey: translateDeepLKey, translateNiutransKey: translateNiutransKey, translateGoogleKey: translateGoogleKey,
             translateLLMKey: translateLLMKey, translateLLMEndpoint: translateLLMEndpoint, translateLLMModel: translateLLMModel,
+            translateLLMKeyring: llmKeyringToSave,
             notificationChannels: notificationChannels, notificationRoutes: notificationRoutes
         )
     }
@@ -318,6 +327,8 @@ public final class ConfigStore: ObservableObject {
             "stateRelayHost": URL(string: stateRelayURL.trimmingCharacters(in: .whitespacesAndNewlines))?.host ?? "",
             "translateLLMHost": TranslationLLM.redactableHost(translateLLMEndpoint) ?? "",
         ]
+        // 别的主机存的大模型密钥也收:换过地址的话,引擎早先的日志里可能有它们。
+        for (i, key) in llmKeyringToSave.keys.values.sorted().enumerated() { out["translateLLMKeys.\(i)"] = key }
         for (i, ch) in notificationChannels.enumerated() {
             out["notificationChannel\(i).url"] = ch.url
             out["notificationChannel\(i).secret"] = ch.secret
@@ -459,8 +470,10 @@ public final class ConfigStore: ObservableObject {
         translateDeepLKey = raw["translate_deepl_key"] as? String ?? ""
         translateNiutransKey = raw["translate_niutrans_key"] as? String ?? ""
         translateGoogleKey = raw["translate_google_key"] as? String ?? ""
-        translateLLMKey = raw["translate_llm_key"] as? String ?? ""
         translateLLMEndpoint = raw[TranslationLLM.endpointKey] as? String ?? ""
+        translateLLMKeyring = TranslationLLMKeyring(config: raw, endpoint: translateLLMEndpoint)
+        translateLLMKey = translateLLMKeyring.key(for: translateLLMEndpoint)
+        llmKeysNeedMigration = TranslationLLMKeyring.needsMigration(raw)
         translateLLMModel = raw[TranslationLLM.modelKey] as? String ?? ""
         // 还没有渠道列表的旧配置:换成渠道列表。快照按换好的算(没有要保存的改动),下一次保存时才写进文件;
         // 那之前引擎照样读旧字段,推的是同一个渠道。
@@ -468,6 +481,38 @@ public final class ConfigStore: ObservableObject {
         notificationRoutes = NotificationRouting.routes(fromConfig: raw)
         savedSnapshot = currentSnapshot
         moveFileCredentialsIntoVault()
+        migrateLLMKeysToHostScope()
+    }
+
+    /// 还没按主机分存的配置:把读入时归好主机的那张表、迁移标记写进去,单独一把的旧键写空。只在钥匙串读得出时做,
+    /// 写不进钥匙串就留到下次启动再迁(那之前引擎照旧读单独一把)。
+    private func migrateLLMKeysToHostScope() {
+        guard llmKeysNeedMigration, vaultContents != nil, !document.isCorrupt else { return }
+        do {
+            try writeSplittingCredentials(fields: llmKeyFields, knownKeys: Set(llmKeyFields.keys))
+            llmKeysNeedMigration = false
+            logger.notice("translation llm keys now stored per host (\(self.translateLLMKeyring.keys.count, privacy: .public) host(s))")
+        } catch {
+            logger.error("storing translation llm keys per host failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// 大模型各主机的密钥加上界面上那一把。
+    private var llmKeyringToSave: TranslationLLMKeyring {
+        translateLLMKeyring.merging(translateLLMKey, for: translateLLMEndpoint)
+    }
+
+    /// 存盘时大模型密钥那几项:整张表、迁移标记,单独一把的旧键写空(写空 = 从保险箱里删掉)。
+    private var llmKeyFields: [String: Any] {
+        [TranslationLLMKeyring.configKey: llmKeyringToSave.keys, TranslationLLMKeyring.scopeKey: TranslationLLMKeyring.scopeHost,
+         TranslationLLMKeyring.legacyKey: ""]
+    }
+
+    /// 改大模型的地址:界面上那一把密钥记回旧地址的主机,换成新地址的主机存的那一把(没存过就空)。
+    /// 只改内存,调用方负责存盘。
+    public func setTranslateLLMEndpoint(_ value: String) {
+        translateLLMKey = translateLLMKeyring.switching(from: translateLLMEndpoint, to: value, currentKey: translateLLMKey)
+        translateLLMEndpoint = value
     }
 
     /// 这一轮钥匙串没读出来(启动那一下锁着、超时)时再读一次;读出来了、也没有待存的改动,就整份重载。
@@ -554,12 +599,12 @@ public final class ConfigStore: ObservableObject {
             "translate_deepl_key": t(translateDeepLKey),
             "translate_niutrans_key": t(translateNiutransKey),
             "translate_google_key": t(translateGoogleKey),
-            "translate_llm_key": t(translateLLMKey),
             TranslationLLM.endpointKey: t(translateLLMEndpoint),
             TranslationLLM.modelKey: t(translateLLMModel),
             // 删光了也写 []:没有这个键时引擎会退回去读旧的单渠道字段。
             "notification_channels": notificationChannels.map(\.jsonObject),
         ]
+        fields.merge(llmKeyFields) { _, new in new }
         // 路由空了就不写这个键(没有键 = 每档都推到全部渠道),写了的要从文件里删掉,所以它算已知键。
         if !notificationRoutes.isEmpty { fields["notification_routes"] = notificationRoutes }
         do {
@@ -593,6 +638,9 @@ public final class ConfigStore: ObservableObject {
         case .llm: translateLLMKey = value
         }
     }
+
+    /// 存过大模型密钥的预设和别的主机个数(debug/state 用,不带主机名和密钥)。
+    public var translationLLMKeySummary: (presets: [String], custom: Int) { llmKeyringToSave.summary }
 
     /// 大模型那一级三项凑齐了没有(引擎 llmAccount 同一条件)。
     public var translationLLMReady: Bool {

@@ -193,7 +193,7 @@ final class TranslationServiceModel: ObservableObject {
     /// 填写区里改了地址。预览时不改。
     func setLLMEndpoint(_ value: String) {
         guard !llmPreviewing else { return }
-        commitLLM { ConfigStore.shared.translateLLMEndpoint = value }
+        commitLLM { ConfigStore.shared.setTranslateLLMEndpoint(value) }
     }
 
     /// 拉模型列表用的地址和密钥;凑不齐(地址不合规、发往别处没填密钥)是 nil。
@@ -297,6 +297,8 @@ final class TranslationServiceModel: ObservableObject {
                 "keySaved": TranslationService.allCases.filter { !ConfigStore.shared.translationKey($0).isEmpty }.map(\.rawValue),
                 "llmReady": ConfigStore.shared.translationLLMReady,
                 "llmLocal": TranslationLLM.isLocalEndpoint(ConfigStore.shared.translateLLMEndpoint),
+                "llmKeyPresets": ConfigStore.shared.translationLLMKeySummary.presets,
+                "llmKeyCustom": ConfigStore.shared.translationLLMKeySummary.custom,
                 "llmModelList": modelListDebug, "llmPreviewModel": llmPreviewing ? previewLLMModel : NSNull(),
                 "test": String(describing: test), "rejected": service.flatMap(rejection)?.rawValue ?? NSNull(),
                 "status": status.map { ["service": $0.service, "kind": $0.kind, "since": $0.since] as [String: Any] } ?? NSNull(),
@@ -452,6 +454,13 @@ private struct TranslationServiceKeyRow: View {
         // 点开关引过来的,光标直接进输入框;点钥匙按钮展开的不抢焦点。大模型只在地址、模型名都填好了还缺密钥时才轮到这里。
         .onAppear { if wantsFocus, model.takeKeyRequest() { focused = true } }
         .onChange(of: model.keyRequests) { if wantsFocus, model.takeKeyRequest() { focused = true } }
+        // 换了地址,密钥换成了新主机的那一把:输入到一半的丢掉,别存到新主机名下。
+        .onChange(of: config.translateLLMEndpoint) {
+            guard service == .llm else { return }
+            draft = ""
+            replacing = false
+            saveError = nil
+        }
     }
 
     /// 头一次填上密钥就打开这一家,清掉密钥就关掉(密钥可选的 Google 清掉不关);换密钥不动开关。大模型按三项凑没凑齐算。
@@ -532,8 +541,16 @@ private struct TranslationLLMPresetRow: View {
         case .failed(let failure): return (failure.text(for: .llm), .red)
         case .idle:
             if let failure = model.rejection(.llm), failure != .auth, failure != .quota { return (failure.text(for: .llm), .red) }
-            return ready ? nil : (L10n.t("填好地址和模型名后使用"), nil)
+            if ready { return nil }
+            return (keyMissing ? L10n.t("填好 API Key 后使用") : L10n.t("填好地址和模型名后使用"), nil)
         }
+    }
+
+    /// 地址和模型名都好了,只差密钥(换到一家还没存过密钥的主机时就是这样)。
+    private var keyMissing: Bool {
+        if let preview = model.preview, preview.state != .live { return false }
+        return TranslationLLM.focusField(endpoint: config.translateLLMEndpoint, model: config.translateLLMModel,
+                                         key: config.translateLLMKey) == .key
     }
 
     private var selection: Binding<String> {
@@ -560,7 +577,7 @@ private struct TranslationLLMPresetRow: View {
         guard id != selection.wrappedValue, !model.llmPreviewing else { return }
         let preset = TranslationLLM.presets.first { $0.id == id }
         TranslationServiceModel.shared.commitLLM {
-            config.translateLLMEndpoint = preset?.endpoint ?? ""
+            config.setTranslateLLMEndpoint(preset?.endpoint ?? "")
             if let preset { config.translateLLMModel = preset.model }
         }
     }

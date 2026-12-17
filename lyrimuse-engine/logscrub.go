@@ -192,6 +192,9 @@ func rememberConfigSecrets(c *config) {
 		c.TranslateGoogleKey,
 		c.TranslateLLMKey,
 	)
+	for _, key := range c.TranslateLLMKeys {
+		registerSecrets(key)
+	}
 	rememberNotifyChannelSecrets(append(configNotifyChannels(c), notifyChannel{URL: c.NotificationWebhookURL})...)
 }
 

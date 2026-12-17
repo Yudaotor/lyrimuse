@@ -35,7 +35,7 @@ var credentialConfigKeys = map[string]bool{
 	"lastfm_api_key": true, "lastfm_scrobble_api_key": true, "lastfm_scrobble_secret": true, "lastfm_scrobble_session_key": true,
 	"bark_url": true, "notification_webhook_urls": true, "dingtalk_sign_secret": true, "feishu_sign_secret": true,
 	"translate_microsoft_key": true, "translate_deepl_key": true, "translate_niutrans_key": true, "translate_google_key": true,
-	"translate_llm_key": true,
+	"translate_llm_key": true, "translate_llm_keys": true,
 }
 
 type credentialVault struct {

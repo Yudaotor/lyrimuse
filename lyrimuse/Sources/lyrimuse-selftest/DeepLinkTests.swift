@@ -209,6 +209,11 @@ func runDeepLinkTests() {
     // ---- 本机验证用的 debug/ 与 background=1 ----
     do {
         expectEqual(link("lyrimuse://debug/state"), .debug(.state), "debug: 状态快照")
+        expectEqual([link("lyrimuse://debug/translation-llm?preset=deepseek"), link("lyrimuse://debug/translation-llm?key="),
+                     link("lyrimuse://debug/translation-llm?preset=nope"), link("lyrimuse://debug/translation-llm"),
+                     link("lyrimuse://debug/translation-llm?preset=openai&endpoint=https://x.example/v1")],
+                    [.debug(.translationLLM(.init(endpoint: "https://api.deepseek.com/v1"))), .debug(.translationLLM(.init(key: ""))), nil, nil, nil],
+                    "debug: 大模型那一级换预设 / 清当前主机的密钥;未知预设、什么都没带、预设和地址同时带都不收")
         expectEqual([link("lyrimuse://debug/screen-geometry"), link("lyrimuse://DEBUG/Screen-Geometry"), link("lyrimuse://debug/screen-geometry/x")],
                     [.debug(.screenGeometry), .debug(.screenGeometry), nil], "debug: 屏幕几何诊断,大小写不敏感,多出来的段不认")
         expectEqual(link("lyrimuse://debug/telemetry-preview"), .debug(.telemetryPreview()), "debug: 遥测心跳预览")
@@ -2320,6 +2325,8 @@ func runDeepLinkTests() {
             .debug(.translationService(.init(service: .deepl, state: .live, endpoint: "http://127.0.0.1:8899"))),
             .debug(.translationService(.init(service: .google, state: .failed(.auth)))),
             .debug(.translationService(.init(service: .llm, state: .failed(.model)))),
+            .debug(.translationLLM(.init(endpoint: "https://api.openai.com/v1"))), .debug(.translationLLM(.init(model: "gpt-4o-mini", key: "sk-test"))),
+            .debug(.translationLLM(.init(key: ""))),
             .debug(.translationService(.init(service: .llm, state: .failed(.format), endpoint: "http://127.0.0.1:8899/v1"))),
             .debug(.listenBrainzStats(.empty)), .debug(.listenBrainzStats(.stale)), .debug(.listenBrainzStats(.failed)),
             .debug(.listenBrainzStats(.rateLimited)), .debug(.listenBrainzStats(nil)),

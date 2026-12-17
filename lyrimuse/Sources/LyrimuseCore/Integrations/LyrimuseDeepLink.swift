@@ -560,6 +560,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `state=live` 只展开这一家,密钥那行照钥匙串真画,「测试」把存着的密钥发到 `endpoint`。
         /// 不写配置和钥匙串;要「歌词 › 语言」那一页开着才看得见。见 `TranslationServicePreview`。
         case translationService(TranslationServicePreview?)
+        /// 改设置里大模型那一级,写真设置和钥匙串,不动翻译开关:`debug/translation-llm?preset=openai`(或 `endpoint=<地址>`)换一家,
+        /// 密钥跟着换成那个主机存的那一把;`model=` 改模型名;`key=` 给当前主机存一把(`key=` 留空 = 删掉这个主机的)。
+        /// 至少带一项,未知的预设不收。验按主机分存密钥用,假密钥验完要清掉。见 `TranslationLLMDebugEdit`。
+        case translationLLM(TranslationLLMDebugEdit)
         /// ListenBrainz 收听统计当作没有收听 / 刷新失败但留着旧数据 / 一次都没取到 / 被限速(`debug/listenbrainz-stats?state=
         /// empty|stale|failed|ratelimited`,`auto` = 交还并重新取一次,nil)。只改 App 内存,不发请求。见 `ListenBrainzStatsPreview`。
         case listenBrainzStats(ListenBrainzStatsPreview?)
@@ -2118,6 +2122,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 state = parsed
             }
             self = .debug(.translationService(TranslationServicePreview(service: service, state: state, endpoint: endpoint)))
+        case ("debug", "/translation-llm"):
+            var edit = TranslationLLMDebugEdit(endpoint: value("endpoint"), model: value("model"), key: value("key"))
+            if let id = value("preset") {
+                guard edit.endpoint == nil, let preset = TranslationLLM.presets.first(where: { $0.id == id }) else { return nil }
+                edit.endpoint = preset.endpoint
+            }
+            guard edit.endpoint != nil || edit.model != nil || edit.key != nil else { return nil }
+            self = .debug(.translationLLM(edit))
         case ("debug", "/listenbrainz-stats"):
             guard let state = value("state")?.lowercased() else { return nil }
             if state == "auto" {
@@ -3286,6 +3298,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 } else {
                     components.queryItems = [URLQueryItem(name: "off", value: "1")]
                 }
+            case let .translationLLM(edit):
+                components.path = "/translation-llm"
+                components.queryItems = [("endpoint", edit.endpoint), ("model", edit.model), ("key", edit.key)]
+                    .compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } }
             case let .listenBrainzStats(preview):
                 components.path = "/listenbrainz-stats"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "auto")]

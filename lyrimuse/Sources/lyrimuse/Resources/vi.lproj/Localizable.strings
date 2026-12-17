@@ -1102,6 +1102,7 @@
 "塞尔维亚语" = "Tiếng Serbia";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Chữ Latinh tiếng Serbia (Liên Hợp Quốc khuyến nghị), ví dụ Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "Khi điền, mỗi yêu cầu sẽ kèm X-Lyrimuse-Signature: sha256=… (HMAC-SHA256 của nội dung yêu cầu tính bằng khóa này), bên nhận có thể dùng để xác minh nguồn gửi";
+"填好 API Key 后使用" = "Nhập API Key để sử dụng";
 "填好地址和 API Key 后可获取模型列表" = "Nhập địa chỉ và API Key để tải danh sách mô hình";
 "填好地址和模型名后使用" = "Nhập địa chỉ và tên mô hình để sử dụng";
 "增强 LRC" = "LRC nâng cao";

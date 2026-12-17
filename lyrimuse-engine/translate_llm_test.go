@@ -113,6 +113,7 @@ func TestLLMChatEndpoint(t *testing.T) {
 		Endpoint string `json:"endpoint"`
 		Chat     string `json:"chat"`
 		Local    bool   `json:"local"`
+		KeyHost  string `json:"keyHost"`
 	}
 	if err := json.Unmarshal(raw, &cases); err != nil || len(cases) < 10 {
 		t.Fatalf("样例读不出: %v", err)
@@ -125,6 +126,45 @@ func TestLLMChatEndpoint(t *testing.T) {
 		if local := got != "" && llmEndpointLocal(got); local != tc.Local {
 			t.Errorf("llmEndpointLocal(%q) = %v", tc.Endpoint, local)
 		}
+		if host := llmKeyHost(tc.Endpoint); host != tc.KeyHost {
+			t.Errorf("llmKeyHost(%q) = %q, want %q", tc.Endpoint, host, tc.KeyHost)
+		}
+	}
+}
+
+// 大模型密钥按主机分存:只用地址所在主机那一把;那个主机没存过、地址不合规时是空,不退回单独一把的旧键、
+// 不借别的主机的;没打标记的旧配置照旧用单独一把。见 10 章决策 112。
+func TestResolveLLMKeyPerHost(t *testing.T) {
+	keys := `{"api.openai.com":" sk-openai ","api.deepseek.com":"sk-deepseek","":"sk-pending"}`
+	for _, tc := range []struct{ name, file, want string }{
+		{"取地址所在主机那一把", `{"translate_llm_key_scope":"host","translate_llm_endpoint":"https://API.openai.com/v1","translate_llm_keys":` + keys + `}`, "sk-openai"},
+		{"那个主机没存过是空", `{"translate_llm_key_scope":"host","translate_llm_endpoint":"https://openrouter.ai/api/v1","translate_llm_keys":` + keys + `}`, ""},
+		{"打了标记不读单独一把的旧键", `{"translate_llm_key_scope":"host","translate_llm_key":"sk-legacy","translate_llm_endpoint":"https://openrouter.ai/api/v1","translate_llm_keys":` + keys + `}`, ""},
+		{"地址不合规不取待归属那一格、不退回旧键", `{"translate_llm_key_scope":"host","translate_llm_key":"sk-legacy","translate_llm_endpoint":"http://api.openai.com/v1","translate_llm_keys":` + keys + `}`, ""},
+		{"没打标记照旧用单独一把", `{"translate_llm_key":"sk-legacy","translate_llm_endpoint":"https://openrouter.ai/api/v1","translate_llm_keys":` + keys + `}`, "sk-legacy"},
+	} {
+		if got := configFromBytes([]byte(tc.file)).TranslateLLMKey; got != tc.want {
+			t.Errorf("%s: TranslateLLMKey = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	// 那张表在钥匙串保险箱里,叠到文件上之后同样按主机取。
+	vault := credentialVault{Config: map[string]json.RawMessage{"translate_llm_keys": json.RawMessage(keys)}}
+	file := []byte(`{"translate_llm_key_scope":"host","translate_llm_endpoint":"https://api.deepseek.com/v1"}`)
+	cfg := configFromBytes(overlayCredentials(file, vault))
+	if cfg.TranslateLLMKey != "sk-deepseek" {
+		t.Errorf("保险箱叠上来: TranslateLLMKey = %q", cfg.TranslateLLMKey)
+	}
+	if acct, ok := llmAccount(cfg.TranslateLLMEndpoint, "m", cfg.TranslateLLMKey); !ok || acct.key != "sk-deepseek" {
+		t.Errorf("发请求用的账号: %+v %v", acct, ok)
+	}
+	// 换到一家没存过密钥的云端主机:账号凑不齐,不发请求。
+	other := configFromBytes(overlayCredentials([]byte(`{"translate_llm_key_scope":"host","translate_llm_endpoint":"https://openrouter.ai/api/v1"}`), vault))
+	if _, ok := llmAccount(other.TranslateLLMEndpoint, "m", other.TranslateLLMKey); ok {
+		t.Errorf("没存过密钥的主机也凑齐了账号: %q", other.TranslateLLMKey)
+	}
+	// 当前地址以外的主机存的密钥同样登记进日志脱敏。
+	if got := scrubSecrets("key sk-openai and sk-pending"); strings.Contains(got, "sk-openai") || strings.Contains(got, "sk-pending") {
+		t.Errorf("别的主机的密钥没打码: %q", got)
 	}
 }
 

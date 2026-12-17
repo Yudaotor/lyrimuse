@@ -2,131 +2,163 @@
  {
   "endpoint": "https://api.openai.com/v1",
   "chat": "https://api.openai.com/v1/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "api.openai.com"
  },
  {
   "endpoint": " https://api.deepseek.com/ ",
   "chat": "https://api.deepseek.com/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "api.deepseek.com"
+ },
+ {
+  "endpoint": "https://API.OpenAI.com/v1",
+  "chat": "https://API.OpenAI.com/v1/chat/completions",
+  "local": false,
+  "keyHost": "api.openai.com"
  },
  {
   "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/",
   "chat": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "generativelanguage.googleapis.com"
  },
  {
   "endpoint": "https://openrouter.ai/api/v1/chat/completions",
   "chat": "https://openrouter.ai/api/v1/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "openrouter.ai"
  },
  {
   "endpoint": "https://openrouter.ai/api/v1/chat/completions/",
   "chat": "https://openrouter.ai/api/v1/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "openrouter.ai"
  },
  {
   "endpoint": "https://api.groq.com/openai/v1",
   "chat": "https://api.groq.com/openai/v1/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "api.groq.com"
  },
  {
   "endpoint": "https://dashscope.aliyuncs.com/compatible-mode/v1",
   "chat": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "dashscope.aliyuncs.com"
  },
  {
   "endpoint": "https://api.moonshot.cn/v1",
   "chat": "https://api.moonshot.cn/v1/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "api.moonshot.cn"
  },
  {
   "endpoint": "https://open.bigmodel.cn/api/paas/v4",
   "chat": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "open.bigmodel.cn"
  },
  {
   "endpoint": "https://open.bigmodel.cn/api/paas/v4/",
   "chat": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "open.bigmodel.cn"
  },
  {
   "endpoint": "https://api.siliconflow.cn/v1",
   "chat": "https://api.siliconflow.cn/v1/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "api.siliconflow.cn"
  },
  {
   "endpoint": "https://ark.cn-beijing.volces.com/api/v3",
   "chat": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
-  "local": false
+  "local": false,
+  "keyHost": "ark.cn-beijing.volces.com"
  },
  {
   "endpoint": "http://localhost:11434/v1",
   "chat": "http://localhost:11434/v1/chat/completions",
-  "local": true
+  "local": true,
+  "keyHost": "localhost"
  },
  {
   "endpoint": "http://127.0.0.1:1234/v1",
   "chat": "http://127.0.0.1:1234/v1/chat/completions",
-  "local": true
+  "local": true,
+  "keyHost": "127.0.0.1"
  },
  {
   "endpoint": "http://[::1]:8080/v1",
   "chat": "http://[::1]:8080/v1/chat/completions",
-  "local": true
+  "local": true,
+  "keyHost": "::1"
  },
  {
   "endpoint": "https://localhost:8443/v1",
   "chat": "https://localhost:8443/v1/chat/completions",
-  "local": true
+  "local": true,
+  "keyHost": "localhost"
  },
  {
   "endpoint": "http://api.openai.com/v1",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "http://127.0.0.1.example.com/v1",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "http://192.168.1.10:11434/v1",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "https://user:pass@api.openai.com/v1",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "https://api.openai.com/v1?key=x",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "https://api.openai.com/v1#x",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "api.openai.com/v1",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "ftp://api.openai.com/v1",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "https:api.openai.com",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  },
  {
   "endpoint": "",
   "chat": "",
-  "local": false
+  "local": false,
+  "keyHost": ""
  }
 ]
