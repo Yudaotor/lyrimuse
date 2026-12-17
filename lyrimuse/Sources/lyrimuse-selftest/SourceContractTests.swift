@@ -5658,7 +5658,7 @@ func runSourceContractSettingsTests() {
         let karaokeOverlay = (managerParts.components(separatedBy: "private struct LyricsManagerKaraokeOverlay: View").dropFirst().first ?? "")
             .components(separatedBy: "/// 逐字染色那一层里,一段字是第几段").first ?? ""
         expectEqual(previewRow.contains(".overlay(alignment: .topLeading) {")
-                    && sourceHas(previewRow, "LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,\n                                                    offsetMs: karaokeOffsetMs)")
+                    && sourceHas(previewRow, "LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,\n                                                    offsetMs: karaokeOffsetMs,")
                     && karaokeOverlay.contains("FrameTimeline(minimumInterval: Self.refreshInterval, paused: !isPlaying)")
                     && karaokeOverlay.contains("LyricsManagerKaraokeHost(clock: clock, content: AnyView(")
                     && karaokeOverlay.contains(".textRenderer(LyricsManagerKaraokeRenderer(")
@@ -5667,11 +5667,23 @@ func runSourceContractSettingsTests() {
         // 换句过渡:各行同一个字重(当前句只换颜色,不重新折行),颜色和逐字染色那一层按同一条曲线淡入淡出。
         expectEqual(!managerParts.contains("weight: isCurrent ? .semibold : .regular")
                     && previewRow.contains(".animation(LyricsManagerPreviewMotion.line, value: isCurrent)")
-                    && sourceHas(previewRow, "offsetMs: karaokeOffsetMs)\n.transition(LyricsManagerPreviewMotion.karaokeLayer)")
+                    && sourceHas(previewRow, "owner: LyricsKaraokeLayerOwner(lease: karaokeLease, key: index))\n.transition(LyricsManagerPreviewMotion.karaokeLayer)")
                     && managerParts.contains("static let karaokeLayer: AnyTransition = .asymmetric(insertion: .identity, removal: .opacity)")
                     && !managerParts.contains("pausedMs: pausedMs)\n                            .transition(.opacity)")
                     && sourceHas(karaokeOverlay, "text\n.font(.system(size: 16))"),
                     true, "歌词管理: 预览换句时颜色淡入淡出、逐字染色层进场直接出现(不吃掉第一个字)退场淡出,字重不变")
+        // 逐字染色那一层只在它那句还是当前句(或刚换走、还在淡出)时画:外层过渡停住时换走的层还留在树里,不能一句句留成实色。
+        // 行容器每次重算当前句时登记,正文按行号、对照栏按那份自己的句号(11 章决策 199)。
+        let previewRowsBody = sourceBody("struct LyricsManagerPreviewRows: View, Equatable", in: managerParts)
+        expectEqual([sourceHas(karaokeOverlay, ".opacity(owner.lease.allowsDrawing(owner, at: date) ? 1 : 0)"),
+                     sourceHas(previewRowsBody, "let _ = karaokeLease.note(main: current, compare: compareIndex)"),
+                     sourceHas(previewRowsBody, "compareCurrentIndex: compareLine == nil ? nil : compareIndex,"),
+                     sourceHas(previewRowsBody, "&& a.karaokeLease === b.karaokeLease"),
+                     sourceHas(previewRow, "LyricsKaraokeLayerOwner(lease: karaokeLease, compare: true, key: $0)"),
+                     sourceHas(managerParts, "if let segments = shownKaraoke, let karaokeOwner {\n LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,\n owner: karaokeOwner)"),
+                     sourceHas(managerView, ".environment(\\.previewHostVisible, windowSurface.isVisible)")],
+                    [true, true, true, true, true, true, true],
+                    "歌词管理: 逐字染色层只画当前句和刚换走在淡出的那句;歌词管理窗口看不见时预览不跟表")
         // 预览的滚动容器是 AppKit NSScrollView,跟随播放一次落位、clip view 图层上挂加法动画由渲染服务播;别换回 SwiftUI ScrollView + scrollTo
         //(11 章决策 146),也别换回主线程逐帧推的 animator(换句那一刻主线程一忙就被吃掉前半截,11 章决策 187)。
         let previewScroll = read("LyricsManager/LyricsPreviewScrollView.swift") ?? ""
@@ -5693,11 +5705,20 @@ func runSourceContractSettingsTests() {
                     && previewScroll.contains("Color.clear.preference(key: LyricsPreviewContentHeightKey.self, value: proxy.size.height)")
                     && sourceHas(previewScroll, ".onPreferenceChange(LyricsPreviewContentHeightKey.self) { [weak coordinator] height in\n coordinator?.contentHeightChanged(height)"),
                     true, "歌词管理: 预览在布局里只比尺寸、不量内层宿主,总高由内容自己报")
-        // 嵌在窗口里的托管视图(预览内容、逐字染色那一层)刷新时不置 needsUpdateConstraints:不然这一下沿父视图报到窗口根,
+        // 嵌在窗口里的托管视图(预览内容、逐字染色那一层)刷新时不置父类的 needsUpdateConstraints:不然这一下沿父视图报到窗口根,
         // 逐字染色每帧都让整扇窗重排、重算最小尺寸,换句滚动只剩一两帧(11 章决策 187)。
+        // 但自己那一趟约束更新不能省:NSHostingView 在那一趟里推进隐式动画,省掉了换句颜色、逐字染色层的退场都停在起点,
+        // 唱过的句子一句句留成实色(11 章决策 199)。待更新记在自己这里、getter 照报,layout 里先跑这一子树的约束更新;
+        // 直接调 updateConstraints() 不推进动画,getter 不报也不推进(复现程序实测)。
         let quietHost = sourceBody("class QuietHostingView<Content: View>: NSHostingView<Content>", in: previewScroll)
-        expectEqual(sourceHas(quietHost, "override var needsUpdateConstraints: Bool {\n get { super.needsUpdateConstraints }\n set { if !newValue { super.needsUpdateConstraints = false } }")
-                    && previewScroll.contains("let host = QuietHostingView<AnyView>(rootView: AnyView(EmptyView()))")
+        expectEqual([sourceHas(quietHost, "get { updatePending || super.needsUpdateConstraints }"),
+                      sourceHas(quietHost, "if newValue {\n updatePending = true\n needsLayout = true\n } else {\n updatePending = false\n super.needsUpdateConstraints = false\n }"),
+                      sourceHas(quietHost, "override func layout() {\n if updatePending { updateConstraintsForSubtreeIfNeeded() }\n updatePending = false\n super.layout()\n }"),
+                      !quietHost.contains("super.needsUpdateConstraints = true"),
+                      !quietHost.contains("super.needsUpdateConstraints = newValue")],
+                    [true, true, true, true, true],
+                    "歌词预览: QuietHostingView 不往上报约束失效,但自己那一趟约束更新照跑(隐式动画才走得完)")
+        expectEqual(previewScroll.contains("let host = QuietHostingView<AnyView>(rootView: AnyView(EmptyView()))")
                     && !previewScroll.contains("NSHostingController")
                     && managerParts.contains("private final class LyricsManagerKaraokeHostingView: QuietHostingView<AnyView> {")
                     && songTable.contains("host = QuietHostingView(rootView: content)"),

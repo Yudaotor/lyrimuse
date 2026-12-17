@@ -320,13 +320,32 @@ struct LyricsPreviewContentHeightKey: PreferenceKey {
     }
 }
 
-/// 嵌在别的 SwiftUI 窗口里的托管视图:自己刷新时不置 `needsUpdateConstraints`。NSHostingView 每次刷新都置它,
-/// 这一下沿父视图一路报到窗口根的 SwiftUI 宿主,整扇窗跟着重排、重算最小尺寸(逐字染色每帧一次就是整窗每帧重排)。
-/// 只给 `sizingOptions = []`、尺寸由外面定的宿主用:约束那一趟对它没有活可干,刷新照样走 layout。见 11 章决策 187。
+/// 嵌在别的 SwiftUI 窗口里的托管视图:自己刷新时不往父视图报约束失效。NSHostingView 每次刷新都置 `needsUpdateConstraints`,
+/// 父类那份标志一置就沿父视图一路报到窗口根的 SwiftUI 宿主,整扇窗跟着重排、重算最小尺寸(逐字染色每帧一次就是整窗每帧重排)。
+/// 只给 `sizingOptions = []`、尺寸由外面定的宿主用。见 11 章决策 187。
+/// 自己那一趟约束更新不能省:NSHostingView 在那一趟里推进隐式动画,省掉的话换值照样刷新、动画却停在起点(换句的颜色、
+/// 逐字染色那一层的退场淡出都停住)。所以待更新只记在这里、getter 照报,自己 layout 时先跑完这一子树的约束更新;
+/// 别置父类那份标志,也别直接调 `updateConstraints()`(不推进动画)。见 11 章决策 199。
 class QuietHostingView<Content: View>: NSHostingView<Content> {
+    private var updatePending = false
+
     override var needsUpdateConstraints: Bool {
-        get { super.needsUpdateConstraints }
-        set { if !newValue { super.needsUpdateConstraints = false } }
+        get { updatePending || super.needsUpdateConstraints }
+        set {
+            if newValue {
+                updatePending = true
+                needsLayout = true
+            } else {
+                updatePending = false
+                super.needsUpdateConstraints = false
+            }
+        }
+    }
+
+    override func layout() {
+        if updatePending { updateConstraintsForSubtreeIfNeeded() }
+        updatePending = false
+        super.layout()
     }
 }
 

@@ -2497,6 +2497,8 @@ struct LyricsManagerView: View {
         .background(EmptyUnifiedToolbar())
         // 零尺寸探针拿真实 NSWindow 交给 windowFrame——只借视图树把 NSView 挂进窗口,不参与布局。
         .background(LyricsManagerWindowCapture(controller: windowFrame, surface: windowSurface).frame(width: 0, height: 0))
+        // 窗口看不见时预览的当前句不跟表(`previewHostVisible`,同「搜索歌词…」窗口)。
+        .environment(\.previewHostVisible, windowSurface.isVisible)
         .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.managerVisibilityNotification)) {
             windowSurface.debugOverride = ($0.object as? NSNumber)?.boolValue
         }

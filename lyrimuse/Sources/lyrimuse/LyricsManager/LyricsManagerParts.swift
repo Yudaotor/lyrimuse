@@ -1099,6 +1099,7 @@ struct LyricsManagerPreviewList: View {
     @State private var debugID = UUID().uuidString
     @State private var contentVersion = LyricsPreviewContentVersion()
     @State private var seekBox = LyricsPreviewSeekBox()
+    @State private var karaokeLease = LyricsPreviewKaraokeLease()
     private static let topFadeHeight: CGFloat = 24
 
     var body: some View {
@@ -1113,7 +1114,7 @@ struct LyricsManagerPreviewList: View {
                                     horizontalInset: horizontalInset, topInset: Self.topFadeHeight, resetKey: resetKey,
                                     language: AppLanguageObserver.shared.appLanguage,
                                     playback: playback, position: position, comparePosition: comparePosition,
-                                    seek: seekBox.with(onSeek), frameClock: frameClock))
+                                    seek: seekBox.with(onSeek), frameClock: frameClock, karaokeLease: karaokeLease))
             .background(FrameClockHost(clock: frameClock, pausesWhenOccluded: true).frame(width: 0, height: 0))
             .onChange(of: current) { _, _ in
                 scrollToCurrent(animated: true)
@@ -1236,6 +1237,7 @@ struct LyricsManagerPreviewRows: View, Equatable {
     @ObservedObject var comparePosition: LyricsPreviewPositionLine
     let seek: LyricsPreviewSeekBox
     let frameClock: FrameClock
+    let karaokeLease: LyricsPreviewKaraokeLease
 
     static func == (a: Self, b: Self) -> Bool {
         a.version == b.version && a.mode == b.mode && a.isNowPlaying == b.isNowPlaying && a.highlight == b.highlight
@@ -1243,6 +1245,7 @@ struct LyricsManagerPreviewRows: View, Equatable {
             && a.horizontalInset == b.horizontalInset && a.topInset == b.topInset && a.resetKey == b.resetKey
             && a.language == b.language && a.playback === b.playback && a.position === b.position
             && a.comparePosition === b.comparePosition && a.seek === b.seek && a.frameClock === b.frameClock
+            && a.karaokeLease === b.karaokeLease
     }
 
     var body: some View {
@@ -1253,6 +1256,7 @@ struct LyricsManagerPreviewRows: View, Equatable {
         // 逐字染色的时间基准叠哪份偏移:在用的那份跟播放侧一样,别的候选按它采纳后会生效的算。
         let karaokeOffset: Int? = highlight == .playingLine ? nil : highlight.offsetMs
         let compareIndex = compare == nil ? nil : comparePosition.index
+        let _ = karaokeLease.note(main: current, compare: compareIndex)
         // 不用 LazyVStack:几十到一两百行,整份常驻,滚动途中不现建行。
         VStack(alignment: .leading, spacing: 13) {
             ForEach(rows.indices, id: \.self) { index in
@@ -1269,8 +1273,10 @@ struct LyricsManagerPreviewRows: View, Equatable {
                                         canSeek: canSeek, seek: seek,
                                         compare: cell,
                                         compareCurrentLine: compareLine,
+                                        compareCurrentIndex: compareLine == nil ? nil : compareIndex,
                                         comparePlaying: compareLine != nil && playback.isPlaying,
-                                        comparePausedMs: compareLine == nil ? nil : playback.pausedMs)
+                                        comparePausedMs: compareLine == nil ? nil : playback.pausedMs,
+                                        karaokeLease: karaokeLease)
                     .equatable()
             }
         }
@@ -1300,6 +1306,30 @@ final class LyricsPreviewContentVersion {
         }
         return current
     }
+}
+
+/// 一份预览的逐字染色归属,正文、对照栏(当前使用那份)各一份(`KaraokeLayerLease`)。行容器每次重算当前句时登记,
+/// 逐字染色那一层逐帧问这一句还归不归它画:外层的过渡停住时,换走的那几层也不会一直留着实色。见 11 章决策 199。
+@MainActor
+final class LyricsPreviewKaraokeLease {
+    private var main = KaraokeLayerLease()
+    private var compare = KaraokeLayerLease()
+
+    func note(main mainKey: Int?, compare compareKey: Int?, now: Date = Date()) {
+        main.note(mainKey, now: now.timeIntervalSinceReferenceDate)
+        compare.note(compareKey, now: now.timeIntervalSinceReferenceDate)
+    }
+
+    func allowsDrawing(_ owner: LyricsKaraokeLayerOwner, at date: Date) -> Bool {
+        (owner.compare ? compare : main).allowsDrawing(owner.key, now: date.timeIntervalSinceReferenceDate)
+    }
+}
+
+/// 逐字染色那一层画的是哪一句:正文第几行,或对照栏那份自己的第几句。
+struct LyricsKaraokeLayerOwner {
+    let lease: LyricsPreviewKaraokeLease
+    var compare = false
+    let key: Int
 }
 
 /// 点时间跳播交给谁。行里只存这个盒子、不存闭包,行才比得了相等;列表每次刷新换上最新的回调。
@@ -1470,6 +1500,8 @@ private struct LyricsCompareOtherLine: View {
     var isCurrent = false
     var isPlaying = false
     var pausedMs: Int? = nil
+    /// 当前句逐字染色那一层是对照栏那份的第几句(`LyricsKaraokeLayerOwner`);只给当前句。
+    var karaokeOwner: LyricsKaraokeLayerOwner? = nil
 
     var body: some View {
         if mode == .romanization, let groups = row.romanizationGroups, !groups.isEmpty {
@@ -1493,8 +1525,9 @@ private struct LyricsCompareOtherLine: View {
                 .foregroundStyle(textColor)
                 .fixedSize(horizontal: false, vertical: true)
                 .overlay(alignment: .topLeading) {
-                    if let segments = shownKaraoke {
-                        LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs)
+                    if let segments = shownKaraoke, let karaokeOwner {
+                        LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,
+                                                    owner: karaokeOwner)
                             .transition(LyricsManagerPreviewMotion.karaokeLayer)
                     }
                 }
@@ -1612,9 +1645,12 @@ private struct LyricsManagerPreviewRow: View, Equatable {
     var compare: LyricsCompareCell? = nil
     /// 对照栏(当前使用那份)此刻唱的那句摆在这一格右边第几句(`LyricsCompareCell.currentLine`);nil = 不在这一格。
     var compareCurrentLine: Int? = nil
+    /// 对照栏此刻唱的那句是那份歌词自己的第几句,只给 `compareCurrentLine` 非 nil 的那一行。
+    var compareCurrentIndex: Int? = nil
     /// 对照栏当前句逐字染色要的播放状态(同 `isPlaying` / `pausedMs`),只给 `compareCurrentLine` 非 nil 的那一行。
     var comparePlaying = false
     var comparePausedMs: Int? = nil
+    let karaokeLease: LyricsPreviewKaraokeLease
     @State private var hovered = false
 
     static func == (a: Self, b: Self) -> Bool {
@@ -1622,8 +1658,9 @@ private struct LyricsManagerPreviewRow: View, Equatable {
             && a.isCurrent == b.isCurrent && a.karaoke == b.karaoke && a.isPlaying == b.isPlaying
             && a.pausedMs == b.pausedMs && a.karaokeOffsetMs == b.karaokeOffsetMs
             && a.showsTimeColumn == b.showsTimeColumn && a.canSeek == b.canSeek && a.seek === b.seek
-            && a.compareCurrentLine == b.compareCurrentLine && a.comparePlaying == b.comparePlaying
-            && a.comparePausedMs == b.comparePausedMs
+            && a.compareCurrentLine == b.compareCurrentLine && a.compareCurrentIndex == b.compareCurrentIndex
+            && a.comparePlaying == b.comparePlaying && a.comparePausedMs == b.comparePausedMs
+            && a.karaokeLease === b.karaokeLease
     }
 
     var body: some View {
@@ -1672,7 +1709,10 @@ private struct LyricsManagerPreviewRow: View, Equatable {
                                                marks: cell.currentMarks.indices.contains(index) ? cell.currentMarks[index] : [],
                                                isCurrent: isCurrentLine,
                                                isPlaying: isCurrentLine && comparePlaying,
-                                               pausedMs: isCurrentLine ? comparePausedMs : nil)
+                                               pausedMs: isCurrentLine ? comparePausedMs : nil,
+                                               karaokeOwner: isCurrentLine ? compareCurrentIndex.map {
+                                                   LyricsKaraokeLayerOwner(lease: karaokeLease, compare: true, key: $0)
+                                               } : nil)
                     }
                 }
             }
@@ -1729,7 +1769,8 @@ private struct LyricsManagerPreviewRow: View, Equatable {
                 .overlay(alignment: .topLeading) {
                     if let segments = shownKaraoke {
                         LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,
-                                                    offsetMs: karaokeOffsetMs)
+                                                    offsetMs: karaokeOffsetMs,
+                                                    owner: LyricsKaraokeLayerOwner(lease: karaokeLease, key: index))
                             .transition(LyricsManagerPreviewMotion.karaokeLayer)
                     }
                 }
@@ -1808,6 +1849,8 @@ private struct LyricsManagerKaraokeOverlay: View {
     let pausedMs: Int?
     /// 播放位置叠的偏移;nil = 播放侧的总偏移(预览的就是在用的那份)。搜索候选按 `LyricsPreviewHighlight.offsetMs` 传。
     var offsetMs: Int? = nil
+    /// 这一层画的是哪一句:外层已经换走、淡出时间也过了就不画(外层的过渡停住时它还留在树里)。
+    let owner: LyricsKaraokeLayerOwner
 
     @Environment(\.frameClock) private var clock
 
@@ -1829,6 +1872,7 @@ private struct LyricsManagerKaraokeOverlay: View {
                         .textRenderer(LyricsManagerKaraokeRenderer(segments: segments, ms: Self.currentMs(at: date, offsetMs: offsetMs)))
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.disabled)
+                        .opacity(owner.lease.allowsDrawing(owner, at: date) ? 1 : 0)
                 }
             ))
             .allowsHitTesting(false)

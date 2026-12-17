@@ -23,6 +23,32 @@ private typealias X = LyricsEditConflict
 func runLyricsManagerTests() {
     checkLyricsManagerAudit()
     checkLyricsEditUndo()
+    // ---- 预览逐字染色那一层只在它那句是当前句、或刚换走还在淡出时画(见 11 章决策 199) ----
+    do {
+        let grace = KaraokeLayerLease.fadeOutGrace
+        var lease = KaraokeLayerLease()
+        expectEqual(lease.allowsDrawing(3, now: 0), true, "逐字染色归属: 还没标过当前句时照画")
+        lease.note(3, now: 10)
+        expectEqual([lease.allowsDrawing(3, now: 10), lease.allowsDrawing(3, now: 500)], [true, true],
+                    "逐字染色归属: 当前句那一层一直画(间奏里停在上一句也画)")
+        lease.note(4, now: 20)
+        expectEqual([lease.allowsDrawing(3, now: 20 + grace / 2), lease.allowsDrawing(4, now: 20 + grace / 2)], [true, true],
+                    "逐字染色归属: 刚换走的那一层在淡出时间里还画")
+        expectEqual([lease.allowsDrawing(3, now: 20 + grace), lease.allowsDrawing(4, now: 20 + grace)], [false, true],
+                    "逐字染色归属: 淡出时间过了,换走的那一层不画、只剩当前句")
+        lease.note(4, now: 40)
+        expectEqual(lease.allowsDrawing(3, now: 40), false, "逐字染色归属: 同一句再标不算换句,旧的那一层不会重新画出来")
+        lease.note(5, now: 50)
+        lease.note(6, now: 50 + grace / 4)
+        expectEqual([lease.allowsDrawing(4, now: 50 + grace * 0.9), lease.allowsDrawing(5, now: 50 + grace * 0.9),
+                     lease.allowsDrawing(4, now: 50 + grace * 1.3), lease.allowsDrawing(6, now: 50 + grace * 1.3)],
+                    [true, true, false, true],
+                    "逐字染色归属: 连着换几句时按最后一次换句算淡出,之后只剩当前句")
+        lease.note(nil, now: 60)
+        expectEqual([lease.current == nil, lease.allowsDrawing(6, now: 60 + grace)], [true, false],
+                    "逐字染色归属: 当前句没了(暂停在句间、换歌)也按淡出收掉")
+        expectEqual(grace > 0.35, true, "逐字染色归属: 淡出余量盖得住预览换句过渡(0.35 秒)")
+    }
     // ---- 「搜索歌词…」、占位行按正在放的那首取时长:挑录音变体那份,不读进度条的在放时长(见 11 章决策 198) ----
     do {
         R.notePlayingDuration(artist: "Artist A", title: "Song A", album: "Album A", secs: 353)
