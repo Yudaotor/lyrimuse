@@ -189,6 +189,7 @@ struct GlassInfoButton: View {
 /// 到点先按锚点在屏幕上的位置核对指针还在不在,弹出后每 0.25 秒再核对一次,不在就收。见 14 章决策 118。
 private struct HoverNote: ViewModifier {
     let text: String?
+    let arrowEdge: Edge
     /// 鼠标停够了、还没移开。弹不弹每次刷新时按当下的 text 算,别在计时到点那一刻定:计时期间点一下卡片会改它的
     /// 状态,说明可能随之变成没有,到点时手里那份 text 已经过期。
     @State private var hovering = false
@@ -227,7 +228,7 @@ private struct HoverNote: ViewModifier {
             }
             .popover(isPresented: Binding(get: { (hovering || debugForced) && text != nil },
                                           set: { if !$0 { hovering = false; debugForced = false } }),
-                     arrowEdge: .bottom) {
+                     arrowEdge: arrowEdge) {
                 Text(text ?? "")
                     .font(.callout)
                     .lineLimit(nil)
@@ -270,6 +271,8 @@ private struct HoverAnchorView: NSViewRepresentable {
 }
 
 extension View {
-    /// 悬停一会儿弹一句说明(见 `HoverNote`);text 为 nil 时不弹。
-    func hoverNote(_ text: String?) -> some View { modifier(HoverNote(text: text)) }
+    /// 悬停一会儿弹一句说明(见 `HoverNote`);text 为 nil 时不弹。气泡默认在下面,`arrowEdge` 换边。
+    func hoverNote(_ text: String?, arrowEdge: Edge = .bottom) -> some View {
+        modifier(HoverNote(text: text, arrowEdge: arrowEdge))
+    }
 }

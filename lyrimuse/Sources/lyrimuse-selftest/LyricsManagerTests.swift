@@ -2583,11 +2583,11 @@ func runLyricsManagerTests() {
                      sourceBody("private func characteristicIcon(", in: sheet).contains(".hoverNote(")],
                     [true, true, true, true, true, true],
                     "搜索候选歌词: 候选行歌名 / 歌手 / 专辑不截断,标签只画图标、悬停看名字,跟预览那排同一组")
-        // 候选行上的「跟当前使用差在哪」:对齐只在后台算、按内容缓存,面板不观察结果,只有行上那句小字跟着重画(11 章决策 193)。
+        // 候选行上的「跟当前使用差在哪」:对齐只在后台算、按内容缓存,面板不观察结果,只有行上的悬停说明跟着重算(11 章决策 193)。
         let rowDiffStore = sourceBody("final class CandidateRowDiffStore: ObservableObject", in: sheet)
         let rowDiffRefresh = sourceBody("func refresh(_ candidates: [LyricsSearchService.Candidate], current:", in: rowDiffStore)
         let rowDiffWorker = sourceBody("let out = await Task.detached(priority: .utility)", in: rowDiffRefresh)
-        let rowDiffLabel = sourceBody("private struct CandidateRowDiffLabel: View", in: sheet)
+        let rowDiffLabel = sourceBody("private struct CandidateRowDiffNote: ViewModifier", in: sheet)
         expectEqual(sourceHas(rowDiffRefresh, "guard !Task.isCancelled else { return }\nlet keep = Set(inputs.map(\\.key) + [cur.key])"), true,
                     "搜索候选歌词: 换了一批被取消的那一轮不剪结果,剪留给新一轮")
         expectEqual([sourceCount(sheet, "LyricsCandidateComparison.align(") == 2
@@ -2603,9 +2603,20 @@ func runLyricsManagerTests() {
                      sourceHas(rowDiffRefresh, "guard let current, !candidates.isEmpty else { return }")
                          && sourceHas(rowDiffRefresh, "let todo = inputs.filter { results[Self.resultKey($0.key, cur.key)] == nil }"),
                      sourceHas(sheet, ".task(id: rowDiffInputs) {")
-                         && candidateRowBody.contains("rowDiffLabel(c)")],
+                         && candidateRowBody.contains(".modifier(rowDiffNote(c, isSelected: isSelected))")],
                     [true, true, true, true, true, true, true],
-                    "搜索候选歌词: 行上的差别后台对齐(主线程只剩预览那一对)、面板不观察结果只重画那句小字、重搜开头列表空时不清缓存、只算没算过的")
+                    "搜索候选歌词: 行上的差别后台对齐(主线程只剩预览那一对)、面板不观察结果只重算悬停说明、重搜开头列表空时不清缓存、只算没算过的")
+        // 差别那句不常显:卡片里不占一行,悬停整张卡片在右侧弹,选中那张不弹,整句留在无障碍标签里(11 章决策 200)。
+        let rowDiffNoteBody = sourceBody("func body(content: Content) -> some View", in: rowDiffLabel)
+        expectEqual([!candidateRowBody.contains("rowDiffLabel(") && !candidateRowBody.contains("CandidateRowDiff")
+                         && !sheet.contains("CandidateRowDiffLabel"),
+                     sourceHas(rowDiffNoteBody, ".hoverNote(popsUp ? full ?? (pending ? L10n.t(\"对照中…\") : nil) : nil, arrowEdge: .trailing)"),
+                     !rowDiffNoteBody.contains("Text(") && !rowDiffNoteBody.contains("Label {"),
+                     sourceHas(sourceBody("private func rowDiffNote(_ c: LyricsSearchService.Candidate, isSelected: Bool)", in: sheet),
+                               "return CandidateRowDiffNote(store: rowDiffs, key: key, popsUp: !isSelected)"),
+                     sourceHas(rowDiffNoteBody, ".accessibilityLabel(full)")],
+                    [true, true, true, true, true],
+                    "搜索候选歌词: 候选卡片上不常显跟当前使用的差别,悬停整张卡片在右侧弹、选中那张不弹,无障碍标签里留整句")
         expectEqual([sourceHas(rowDiffLabel, "L10n.t(\"文字一致 · 繁简写法不同\")"), sourceHas(rowDiffLabel, "L10n.t(\"文字一致 · 分行不同\")"),
                      sourceHas(rowDiffLabel, "String(format: L10n.t(\"文字一致 · %@\"), parts.joined(separator: \" · \"))"),
                      sourceHas(rowDiffLabel, "L10n.t(\"文字一致\")")],

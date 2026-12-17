@@ -169,7 +169,7 @@ struct LyricsSearchSheet: View {
     @State private var comparisonMemo = ComparisonMemo()
     @State private var compareCellsMemo = CompareCellsMemo()
     /// 候选列表每一行跟当前使用的对照结论,后台算、按两边内容缓存(`CandidateRowDiffStore`)。用 @State 拿着、面板本身
-    /// 不观察它:结果陆续交回时只重画各行那句小字(`CandidateRowDiffLabel` 自己观察),整张面板不跟着重算。
+    /// 不观察它:结果陆续交回时只重算各行的悬停说明(`CandidateRowDiffNote` 自己观察),整张面板不跟着重算。
     @State private var rowDiffs = CandidateRowDiffStore()
     @StateObject private var nowPlaying = LyricsSearchNowPlaying()
     /// 这首在窗口开着期间放过(打开时正在放也算)。换歌后的「正在播放」那一行只在它为 true 时出。
@@ -1508,7 +1508,6 @@ struct LyricsSearchSheet: View {
                                         duplicate: c.isStored || c.isImported ? nil : duplicates[c.source])
                 }
                 .padding(.top, 1)
-                rowDiffLabel(c)
             }
         }
         .padding(.horizontal, 9)
@@ -1516,6 +1515,7 @@ struct LyricsSearchSheet: View {
         .settingsHoverRow(cornerRadius: 13, inset: 0)
         .background(shape.fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear))
         .contentShape(shape)
+        .modifier(rowDiffNote(c, isSelected: isSelected))
         // 整行可点;分数旁的问号自己接点击(QuickHelpLabel),子视图的手势先于这里。
         .onTapGesture { select(c.id) }
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -1637,12 +1637,11 @@ struct LyricsSearchSheet: View {
         }
     }
 
-    /// 这一行跟当前使用的对照结论。这一行就是当前使用、没有当前使用时不画。
-    @ViewBuilder
-    private func rowDiffLabel(_ c: LyricsSearchService.Candidate) -> some View {
-        if !isCurrentCandidate(c), !LyricsSearchService.debugRowDiffOff, let current = currentShown {
-            CandidateRowDiffLabel(store: rowDiffs, key: CandidateRowDiffStore.resultKey(c, current: current))
-        }
+    /// 这一行跟当前使用的对照结论,只在悬停这张卡片时弹出(见 11 章决策 200)。这一行就是当前使用、没有当前使用时没有。
+    private func rowDiffNote(_ c: LyricsSearchService.Candidate, isSelected: Bool) -> CandidateRowDiffNote {
+        let key = !isCurrentCandidate(c) && !LyricsSearchService.debugRowDiffOff
+            ? currentShown.map { CandidateRowDiffStore.resultKey(c, current: $0) } : nil
+        return CandidateRowDiffNote(store: rowDiffs, key: key, popsUp: !isSelected)
     }
 
     private func applyButtonTitle(for c: LyricsSearchService.Candidate) -> String {
@@ -2828,32 +2827,28 @@ struct WindowSurfaceCapture: NSViewRepresentable {
     }
 }
 
-/// 候选行上那句「跟当前使用差在哪」。自己观察 `CandidateRowDiffStore`:结果交回时只重画这一小块。
-private struct CandidateRowDiffLabel: View {
+/// 候选卡片上「跟当前使用差在哪」:卡片上不占一行,悬停整张卡片时在卡片右侧弹整句;选中那张不弹(预览里已有同一句小结)。
+/// 不悬停时整句仍在无障碍标签里。卡片高度不随悬停变,别改回卡片里的一行字。自己观察 `CandidateRowDiffStore`:
+/// 结果交回时只重算这层,卡片内容不跟着重算。key 为 nil 时没有对照(在用那条、没有当前使用)。
+private struct CandidateRowDiffNote: ViewModifier {
     @ObservedObject var store: LyricsSearchSheet.CandidateRowDiffStore
-    let key: String
+    let key: String?
+    let popsUp: Bool
 
-    var body: some View {
-        switch store.results[key] {
-        case .digest(let d)?:
-            // 分数那一行下面一行灰色小字,前面一颗带颜色的小图标;悬停给整句。
-            let t = Self.text(d)
-            Label {
-                Text(t.short).foregroundStyle(.secondary)
-            } icon: {
-                Image(systemName: t.icon).foregroundStyle(t.tint)
+    func body(content: Content) -> some View {
+        let result = key.flatMap { store.results[$0] }
+        let full: String? = if case .digest(let d)? = result { Self.text(d).full } else { nil }
+        let pending = key != nil && result == nil
+        content
+            .hoverNote(popsUp ? full ?? (pending ? L10n.t("对照中…") : nil) : nil, arrowEdge: .trailing)
+            .overlay(alignment: .bottomLeading) {
+                if let full {
+                    Color.clear
+                        .frame(width: 1, height: 1)
+                        .accessibilityElement()
+                        .accessibilityLabel(full)
+                }
             }
-            .font(.caption2)
-            .fixedSize(horizontal: false, vertical: true)
-            .hoverNote(t.full)
-            .accessibilityLabel(t.full)
-        case .unavailable?:
-            EmptyView()
-        case nil:
-            Text(L10n.t("对照中…"))
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-        }
     }
 
     struct Texts {
