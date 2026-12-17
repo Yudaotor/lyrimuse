@@ -137,7 +137,7 @@ func firstResolveCatalogDuration(ctx context.Context, key string, durationSecs f
 	}
 	d, ok := spatialCatalogDurationFor(durationSecs, t, c)
 	if ok {
-		log.Printf("enrich: %q plays %.3fs, Apple catalog track %d is %.3fs (spatial audio mix), searching at the catalog length (waited %dms)",
+		log.Printf("enrich: %q plays %.3fs, Apple catalog track %d is %.3fs (differs from the Apple catalog length), searching at the catalog length (waited %dms)",
 			key, durationSecs, c.trackID, d, time.Since(start).Milliseconds())
 	}
 	return d

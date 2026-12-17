@@ -183,7 +183,7 @@ func runSearchLyricsCLI(args []string) {
 	effectiveDuration := *duration
 	// 搜的是 Apple Music 在放的空间音频版、调用方给的是那一版的时长:按目录里这一首的时长搜,跟自动解析一样(见 searchPlayingCatalogDuration)。
 	if d, ok := searchPlayingCatalogDuration(playing, *artist, *title, *album, effectiveDuration); ok {
-		log.Printf("search-lyrics: %.3fs is the spatial audio mix, searching at the Apple catalog length %.3fs", effectiveDuration, d)
+		log.Printf("search-lyrics: caller length %.3fs differs from the Apple catalog length, searching at %.3fs", effectiveDuration, d)
 		effectiveDuration = d
 	}
 	if effectiveDuration <= 0 {
