@@ -155,6 +155,206 @@ func runPositionReplayTests() {
     replayKasetResumeTakesReading()
     replayPausedHelperWithResidualRate()
     replayAmazonFocusFallbackKeepsLogClock()
+    replayOwnSeekFrameAligns()
+    replayOwnSeekFrameOthersUnchanged()
+    replayQQOwnSeekStartDelay()
+    replaySpotifyOwnSeekResyncKeepsLead()
+    replayQQUnseenPauseWhileFocusLost()
+}
+
+/// QQ 在别家占着焦点时暂停(qqA2,录到的真实序列,时刻相对这一段开播锚点 25 @ ts):单问每 0.5 秒一次,
+/// 暂停发生在 +12.321(菜单按下),+12.08 那拍还在放、+12.58 那拍读到暂停,读数是旧锚点 25;交回焦点(+17.11)后事件流补来的
+/// 暂停帧仍是 25 @ ts,系统按交回时刻外推成 42.075。修前停在 25、交回后跳到 42.075;修后停在中点 +12.33 的外推值,交回不动。
+/// 网易云同样序列照旧(反例)。见 02 章决策 363。
+@MainActor
+private func replayQQUnseenPauseWhileFocusLost() {
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    for (bundle, fixed) in [(qqID, true), (PlaybackPlayer.netease.bundleIdentifier, false)] {
+        let rig = ReplayRig("qq-unseen-pause-\(fixed)")
+        defer { rig.tearDown() }
+        let s0 = 1000.0
+        var t = 6.734
+        while t < 12.3 {
+            rig.tick(frameAt(bundle, "嘿", el: 25, ts: s0, t: s0 + t, duration: 240), at: at(s0 + t))
+            t += 0.5
+        }
+        // 最后一拍在放是 +12.234;+12.734 读到暂停,读数是旧锚点。
+        rig.tick(mediaControl(bundle, "嘿", anchor: 25, elapsed: 25, duration: 240, playing: false), at: at(s0 + 12.734))
+        let atPause = rig.shown(at: at(s0 + 12.8))
+        rig.tick(mediaControl(bundle, "嘿", anchor: 25, elapsed: 42.075, duration: 240, playing: false), at: at(s0 + 17.3))
+        let handedBack = rig.shown(at: at(s0 + 17.3))
+        if fixed {
+            expectEqual(near(atPause, 25 + 12.484, 0.01), true, "回放·QQ 占焦点时暂停: 停在上一拍在放与这一拍之间的中点(\(fmt(atPause)))")
+            expectEqual(near(handedBack, 25 + 12.484, 0.01), true, "回放·QQ 占焦点时暂停: 交回焦点补来的旧暂停帧不外推(\(fmt(handedBack)))")
+        } else {
+            expectEqual(near(atPause, 25, 0.01) && near(handedBack, 42.075, 0.01), true,
+                        "回放·网易云 同样序列(反例): 照旧按读数停(\(fmt(atPause)) → \(fmt(handedBack)))")
+        }
+    }
+}
+
+/// 一帧 media-control 读数:锚点 `el` 打在 `ts`,读到时已外推到 `t`。
+private func frameAt(_ bundle: String, _ title: String, el: Double, ts: Double, t: Double, duration: Double,
+                     playing: Bool = true) -> MediaControlSnapshot {
+    mediaControl(bundle, title, anchor: el, elapsed: playing ? el + (t - ts) : el, duration: duration, playing: playing)
+}
+
+private struct OwnSeekFrameReplayCase { let name, bundle: String; let pre: (el: Double, ts: Double, t: Double); let target, frameTs, arrive, pauseEl, pauseTs, lead: Double
+                                        let aligns: Bool }
+
+/// Lyrimuse 自己发的跳转:读到跳转帧对齐一次(录到的真实序列,时刻相对跳转发出那一刻 S)。
+/// 跳转帧之后到暂停前一直没有新锚点,每 2 秒的轮询读回同一帧;对照真值是暂停帧(焦点在它身上,暂停帧就是真声)。
+///  - 酷狗 Mac 版 kgmB1:10 @ S+0.240(S+0.314 到),暂停帧 25.312 @ S+15.697;修前 25.738。跳转帧超前真声 0.145,扣 0.13。
+///  - 网易云 neB2:180 @ S+0.221(S+0.229 到),暂停帧 196.342 @ S+16.623;汽水 sodaB1:130 @ S+0.248(S+0.258 到),
+///    暂停帧 142.591 @ S+12.840。这两家不在名单里(反例),照旧从发出那一刻按目标外推(196.62 / 142.84)。
+/// 见 02 章决策 364。
+@MainActor
+private func replayOwnSeekFrameAligns() {
+    let cases = [
+        OwnSeekFrameReplayCase(name: "酷狗 Mac 版", bundle: PlaybackPlayer.kugou.bundleIdentifier, pre: (71.132, -8.627, -2.808), target: 10,
+             frameTs: 0.240, arrive: 0.314, pauseEl: 25.312, pauseTs: 15.697, lead: 0.145 - LocalPlaybackSource.kugouMacOwnSeekLeadSecs,
+             aligns: true),
+        OwnSeekFrameReplayCase(name: "网易云(反例)", bundle: PlaybackPlayer.netease.bundleIdentifier, pre: (55.785, -10.344, -3.156), target: 180,
+             frameTs: 0.221, arrive: 0.229, pauseEl: 196.342, pauseTs: 16.623, lead: 0.061, aligns: false),
+        OwnSeekFrameReplayCase(name: "汽水(反例)", bundle: PlaybackPlayer.soda.bundleIdentifier, pre: (98.484, -10.146, -2.727), target: 130,
+             frameTs: 0.248, arrive: 0.258, pauseEl: 142.591, pauseTs: 12.840, lead: 0.001, aligns: false),
+    ]
+    for c in cases {
+        let rig = ReplayRig("own-seek-\(c.bundle)")
+        defer { rig.tearDown() }
+        let s0 = 1000.0
+        rig.tick(frameAt(c.bundle, "跳转", el: c.pre.el, ts: s0 + c.pre.ts, t: s0 + c.pre.t, duration: 300), at: at(s0 + c.pre.t))
+        rig.tick(frameAt(c.bundle, "跳转", el: c.pre.el, ts: s0 + c.pre.ts, t: s0 - 1, duration: 300), at: at(s0 - 1))
+        rig.source.replaySentSeek(toSeconds: c.target, at: at(s0))
+        var t = s0 + c.arrive
+        while t < s0 + c.pauseTs {
+            rig.tick(frameAt(c.bundle, "跳转", el: c.target, ts: s0 + c.frameTs, t: t, duration: 300), at: at(t))
+            t += 2
+        }
+        let shown = rig.shown(at: at(s0 + c.pauseTs))
+        let want = c.aligns ? c.pauseEl + c.lead : c.target + c.pauseTs
+        expectEqual(near(shown, want, 0.02), true,
+                    "回放·\(c.name) 自己跳转: \(c.aligns ? "读到跳转帧对齐" : "不在名单里,照旧按发出那一刻外推"),暂停那一刻屏上 \(shown.map { String(format: "%.3f", $0) } ?? "nil")(真值 \(c.pauseEl))")
+    }
+}
+
+/// 反例:同样的序列,不在名单里的(reAMP)、跳转帧对不上目标的(播放器里同时又拖到别处)照旧不挪;跳转帧超过 12 秒才到的也不认。
+@MainActor
+private func replayOwnSeekFrameOthersUnchanged() {
+    let s0 = 1000.0
+    func run(_ name: String, bundle: String, frameEl: Double, arrive: Double) -> Double? {
+        let rig = ReplayRig("own-seek-other-\(name)")
+        defer { rig.tearDown() }
+        rig.tick(frameAt(bundle, "跳转", el: 55.785, ts: s0 - 10.344, t: s0 - 3.156, duration: 300), at: at(s0 - 3.156))
+        rig.tick(frameAt(bundle, "跳转", el: 55.785, ts: s0 - 10.344, t: s0 - 1, duration: 300), at: at(s0 - 1))
+        rig.source.replaySentSeek(toSeconds: 180, at: at(s0))
+        rig.tick(frameAt(bundle, "跳转", el: frameEl, ts: s0 + arrive - 0.008, t: s0 + arrive, duration: 300), at: at(s0 + arrive))
+        return rig.shown(at: at(s0 + arrive))
+    }
+    let kugouMac = PlaybackPlayer.kugou.bundleIdentifier
+    let reamp = run("reamp", bundle: PlaybackPlayer.reamp.bundleIdentifier, frameEl: 180, arrive: 0.229)
+    expectEqual(near(reamp, 180.229, 0.005), true,
+                "回放·reAMP 自己跳转(反例): 不在名单里,跳转帧不对齐,屏上仍从发出那一刻按目标外推(\(reamp.map { String(format: "%.3f", $0) } ?? "nil"))")
+    // 酷狗 Mac 版认作跳转帧要扣 0.13,扣没扣看得出来;不认时照原来的分支走(差 0.9 秒走伺服、差 12 秒当拖动采信读数)。
+    let elsewhere = run("elsewhere", bundle: kugouMac, frameEl: 180.9, arrive: 0.229)
+    expectEqual(near(elsewhere, 180.229, 0.005), true,
+                "回放·酷狗 Mac 版 跳转帧对不上目标(反例): 不当跳转帧、不扣 0.13(\(elsewhere.map { String(format: "%.3f", $0) } ?? "nil"))")
+    let late = run("late", bundle: kugouMac, frameEl: 180, arrive: 12.5)
+    expectEqual(near(late, 180.008, 0.005), true,
+                "回放·酷狗 Mac 版 跳转帧 12 秒后才到(反例): 过了窗口不认,当拖动采信读数、不扣 0.13(\(late.map { String(format: "%.3f", $0) } ?? "nil"))")
+}
+
+private struct QQOwnSeekReplayRun { let name: String; let target, frameEl, frameTs, arrive: Double; let later: (el: Double, ts: Double)? }
+
+/// QQ 自己跳转(qqB1～3 真机,静音抽头电平包络互相关定真值):发出后声音 0.40～0.46 秒在目标(带小数)上响起;
+/// 跳转帧进度是目标下取整、时间戳离发出 0.20～0.69 秒不等,之后的整秒锚点跟正常播放一样(qqB2 那份 39 对真声只差 +0.07)。
+/// 正常恢复(对照)屏上比参照快 0.09～0.15,跳转轮要跟它一样才算对齐:屏上 = 目标 + (t − 发出) − 0.33。
+/// 修前按发出那一刻起算,整段快 0.33;别按跳转帧时间戳 + 取整差整段对齐,那样会慢 0.2～0.7。
+/// 见 02 章决策 364。
+@MainActor
+private func replayQQOwnSeekStartDelay() {
+    let runs = [QQOwnSeekReplayRun(name: "qqB1", target: 31.4, frameEl: 31, frameTs: 0.687, arrive: 0.695, later: nil),
+                QQOwnSeekReplayRun(name: "qqB2", target: 36.7, frameEl: 36, frameTs: 0.676, arrive: 0.685, later: (39, 2.627)),
+                QQOwnSeekReplayRun(name: "qqB3", target: 42.3, frameEl: 42, frameTs: 0.202, arrive: 0.215, later: nil)]
+    let delay = LocalPlaybackSource.qqOwnSeekStartDelaySecs
+    expectEqual(delay, 0.33, "QQ 自己跳转: 起播延迟 0.33")
+    for r in runs {
+        let rig = ReplayRig("qq-own-seek-\(r.name)")
+        defer { rig.tearDown() }
+        let s0 = 1000.0
+        func q(_ el: Double, _ ts: Double, _ t: Double) {
+            rig.tick(frameAt(qqID, "抓住我", el: el, ts: s0 + ts, t: s0 + t, duration: 240), at: at(s0 + t))
+        }
+        q(80, -5, -3)
+        q(80, -5, -1)
+        rig.source.replaySentSeek(toSeconds: r.target, at: at(s0))
+        let atSend = rig.shown(at: at(s0))
+        expectEqual(near(atSend, r.target - delay, 0.005) && abs(rig.source.replayTrackPosSeconds - (r.target - delay)) < 0.005, true,
+                    "回放·QQ 自己跳转 \(r.name): 发出那一刻锚点和解算位置都按目标 − 0.33 重锚(屏上 \(atSend.map { String(format: "%.3f", $0) } ?? "nil") 解算 \(String(format: "%.3f", rig.source.replayTrackPosSeconds)))")
+        var worst = 0.0
+        for t in [r.arrive, r.arrive + 2, r.arrive + 4, r.arrive + 6, r.arrive + 8, r.arrive + 10] {
+            if let later = r.later, t >= later.ts { q(later.el, later.ts, t) } else { q(r.frameEl, r.frameTs, t) }
+            let want = r.target + t - delay
+            worst = max(worst, abs((rig.shown(at: at(s0 + t)) ?? -99) - want))
+        }
+        expectEqual(worst <= 0.03, true,
+                    "回放·QQ 自己跳转 \(r.name): 跳转帧、之后的整秒锚点都不把屏上拽走,整段 = 目标 + t − 0.33(最大差 \(String(format: "%.3f", worst)))")
+    }
+    // 反例:暂停中发的跳转不扣(声音要等恢复才出,恢复那一拍按读数另算),屏上和解算位置都停在目标上。
+    do {
+        let rig = ReplayRig("qq-own-seek-paused")
+        defer { rig.tearDown() }
+        let s0 = 1000.0
+        rig.tick(frameAt(qqID, "抓住我", el: 80, ts: s0 - 5, t: s0 - 3, duration: 240), at: at(s0 - 3))
+        rig.tick(frameAt(qqID, "抓住我", el: 82, ts: s0 - 1, t: s0 - 1, duration: 240, playing: false), at: at(s0 - 1))
+        rig.source.replaySentSeek(toSeconds: 31.4, at: at(s0))
+        let shownPaused = rig.shown(at: at(s0 + 1))
+        expectEqual(near(shownPaused, 31.4, 0.005) && abs(rig.source.replayTrackPosSeconds - 31.4) < 0.005, true,
+                    "回放·QQ 暂停中自己跳转(反例): 不扣起播延迟,停在 31.4(屏上 \(shownPaused.map { String(format: "%.3f", $0) } ?? "nil") 解算 \(String(format: "%.3f", rig.source.replayTrackPosSeconds)))")
+    }
+}
+
+/// Spotify 自己跳转(00:01:25 那一轮):发出后约 0.45 秒钟退回(raw 150.171 对 predicted 150.451),修前按 resync 清偏置、
+/// 屏上 = 自己的钟,暂停时快 0.19;修后 ownSeek 档的偏置留着。暂停后学进 ownSeek 档,不碰 seek 档。见 02 章决策 364。
+@MainActor
+private func replaySpotifyOwnSeekResyncKeepsLead() {
+    let rig = ReplayRig("spotify-own-seek")
+    defer { rig.tearDown() }
+    let lead = LocalPlaybackSource.spotifyStartLeadPrior(.ownSeek)
+    expectEqual(lead, 0.2, "Spotify 自己跳转: 冷启动先验 0.2")
+    rig.tick(spotify("Untitled", artist: "D'Angelo", raw: 120.12, duration: 427), at: at(0))
+    rig.tick(spotify("Untitled", artist: "D'Angelo", raw: 122.12, duration: 427), at: at(2))
+    rig.source.replaySentSeek(toSeconds: 150, at: at(2))
+    expectEqual(near(rig.source.replayReportedBiasSecs, lead, 0.001), true, "回放·Spotify 自己跳转: 发出即按 ownSeek 档扣")
+    rig.tick(spotify("Untitled", artist: "D'Angelo", raw: 150.171, duration: 427), at: at(2.451))
+    expectEqual(near(rig.source.replayReportedBiasSecs, lead, 0.001), true, "回放·Spotify 自己跳转: 钟退回那一拍偏置留着")
+    expectEqual(near(rig.shown(at: at(2.451)), 150.171 - lead), true,
+                "回放·Spotify 自己跳转: 屏上 = 自己的钟 − ownSeek 档(\(rig.shown(at: at(2.451)).map { String(format: "%.3f", $0) } ?? "nil"))")
+    for t in stride(from: 4.451, through: 18.451, by: 2) {
+        rig.tick(spotify("Untitled", artist: "D'Angelo", raw: 150.171 + (t - 2.451), duration: 427), at: at(t))
+    }
+    expectEqual(near(rig.shown(at: at(18.451)), 150.171 + 16 - lead), true, "回放·Spotify 自己跳转: 之后一直扣着")
+    rig.source.replayPlayerStateEvent(at: at(19.0), freeze: true)
+    rig.tick(spotify("Untitled", artist: "D'Angelo", raw: 166.72 - lead + 0.1, duration: 427, playing: false), at: at(19.1))
+    rig.source.replayResumeSignal(at: at(30))
+    rig.tick(spotify("Untitled", artist: "D'Angelo", raw: 166.72 - lead + 0.1 + 0.6, duration: 427), at: at(30.3))
+    expectEqual(rig.startLeadTable[SpotifyStartKindKey.ownSeek] != nil && rig.startLeadTable[SpotifyStartKindKey.seek] == nil, true,
+                "回放·Spotify 自己跳转: 暂停样本学进 ownSeek 档,不碰 Spotify 里拖动那一档(\(rig.startLeadTable))")
+    // 反例:不是自己跳转之后的钟退回(在 Spotify 里拖动那一档)照旧清偏置。
+    expectEqual([LocalPlaybackSource.resyncKeepsOwnSeekBias(startKind: .ownSeek, sinceSeek: 0.45),
+                 LocalPlaybackSource.resyncKeepsOwnSeekBias(startKind: .ownSeek, sinceSeek: 3.0),
+                 LocalPlaybackSource.resyncKeepsOwnSeekBias(startKind: .ownSeek, sinceSeek: 3.2),
+                 LocalPlaybackSource.resyncKeepsOwnSeekBias(startKind: .ownSeek, sinceSeek: nil),
+                 LocalPlaybackSource.resyncKeepsOwnSeekBias(startKind: .seek, sinceSeek: 0.45),
+                 LocalPlaybackSource.resyncKeepsOwnSeekBias(startKind: .fresh, sinceSeek: 0.45),
+                 LocalPlaybackSource.resyncKeepsOwnSeekBias(startKind: nil, sinceSeek: 0.45)],
+                [true, true, false, false, false, false, false],
+                "Spotify 钟退回: 只有自己跳转后 3 秒内、ownSeek 档那次留偏置")
+}
+
+private enum SpotifyStartKindKey {
+    static let ownSeek = LocalPlaybackSource.SpotifyStartKind.ownSeek.rawValue
+    static let seek = LocalPlaybackSource.SpotifyStartKind.seek.rawValue
 }
 
 /// Amazon Music 焦点被别的 App 占走(浏览器里开视频)时,回退按 bundle id 单问到的那份换成日志时钟(`withPlayerClock`),

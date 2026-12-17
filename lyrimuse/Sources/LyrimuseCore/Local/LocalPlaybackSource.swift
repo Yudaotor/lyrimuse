@@ -772,6 +772,53 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 见 flooredSeekMidpoint。
     public nonisolated static let flooredSeekMidpointSecs: Double = 0.5
 
+    /// Lyrimuse 自己发跳转之后,播放器回的那一帧跳转帧怎么用(见 `ownSeekFrame(bundleID:client:)`)。
+    public struct OwnSeekFrame: Equatable, Sendable {
+        /// 跳转帧比真声超前多少(秒,正 = 超前),对齐时从读数里扣掉。
+        public let leadSecs: Double
+        public init(leadSecs: Double) {
+            self.leadSecs = leadSecs
+        }
+    }
+
+    /// Lyrimuse 自己发跳转那一刻按目标重锚,可声音要过 0.2～0.7 秒才在目标上响起来;播放器回的跳转帧比这准,但跟重锚值差在
+    /// 伺服门槛以下,不对齐的话整段快这一截,直到下一次暂停。读到跳转帧就对齐一次(同 iPad 版酷狗,02 章决策 292)。
+    /// 酷狗 Mac 版的跳转帧比真声(暂停帧回推)超前 0.11～0.15(3 次),扣 `kugouMacOwnSeekLeadSecs`。
+    /// QQ 不在这里:它的跳转帧进度是目标下取整、时间戳离发出时刻 0.2～0.7 秒不等,不能当钟用,见 `ownSeekStartDelay`。
+    /// 只认本体报的(iPad 版、概念版借名报的不算,它们各有各的跳转帧处理)。别家 nil。见 02 章决策 364。纯函数,selftest 覆盖。
+    public nonisolated static func ownSeekFrame(bundleID: String?, client: String?) -> OwnSeekFrame? {
+        guard let bundleID, client == nil || client == bundleID else { return nil }
+        switch bundleID {
+        case PlaybackPlayer.kugou.bundleIdentifier:
+            return OwnSeekFrame(leadSecs: kugouMacOwnSeekLeadSecs)
+        default:
+            return nil
+        }
+    }
+
+    /// 见 ownSeekFrame。
+    public nonisolated static let kugouMacOwnSeekLeadSecs: Double = 0.13
+    /// QQ Mac 版在放时 Lyrimuse 自己发跳转:声音在发出后 0.40～0.46 秒从目标(带小数)响起,跳转帧不可用(见 ownSeekFrame),
+    /// 发出那一刻就按「目标 − 起播延迟」重锚,之后跟正常播放一样处理。延迟取的是对正常恢复播放那档屏上位置的差
+    /// (跳转轮减对照,两次实测 0.32 / 0.35),不是对真声的绝对值。只认本体报的,别家 0。见 02 章决策 364。纯函数,selftest 覆盖。
+    public nonisolated static func ownSeekStartDelay(bundleID: String?, client: String?) -> Double {
+        guard bundleID == PlaybackPlayer.qqMusic.bundleIdentifier, client == nil || client == bundleID else { return 0 }
+        return qqOwnSeekStartDelaySecs
+    }
+    /// 见 ownSeekStartDelay。
+    public nonisolated static let qqOwnSeekStartDelaySecs: Double = 0.33
+    /// 跳转帧最晚这么久之后读到还认,过了就当别的拖动。
+    public nonisolated static let ownSeekFrameWindowSecs: TimeInterval = 12
+
+    /// 这一份锚点是不是那次跳转回的跳转帧:锚点换了(不是发跳转时那份),进度落在目标上。纯函数,selftest 覆盖。
+    public nonisolated static func isOwnSeekFrame(anchorElapsed: Double?, target: Double, preSeekAnchor: Double?) -> Bool {
+        guard let anchorElapsed, !MediaControlMicros.sameSeconds(anchorElapsed, preSeekAnchor) else { return false }
+        return abs(anchorElapsed - target) <= ownSeekFrameTargetToleranceSecs
+    }
+
+    /// 见 isOwnSeekFrame。目标按毫秒发出去,播放器回的进度实测就是目标本身;留一点余量给取整。
+    public nonisolated static let ownSeekFrameTargetToleranceSecs: Double = 0.3
+
     /// QQ 自然放完时先把**旧歌**的位置归零发一个锚点,约 0.5 秒后才换歌名。读数回到开头、外推还在曲尾的这一段按住旧歌的位置
     /// 等换歌名,最多 `trackEndZeroHoldSecs`,到点还是这一首才当成重播;不按住的话这几拍会被写成「同一首从头放」,引擎记成
     /// 单曲循环。只认 QQ。见 02 章决策 118。纯函数,selftest 直接覆盖。
@@ -1119,6 +1166,34 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 见 pausedReadingReplacesShown。
     public nonisolated static let pausedReadingSeekSecs: Double = 1.5
 
+    /// 暂停事件没冻住外推、是轮询读到才知道停了的那一拍(焦点被别家占着时只能靠按 bundle id 单问),QQ 停在哪:
+    /// 它那份暂停读数是这一段开播时的旧锚点(实测停在 37 秒时报 25),交回焦点补来的暂停帧还是那份、时间戳也旧,
+    /// 照读数停会少十几秒、照交回时刻外推又多出整段占用。暂停只能发生在上一拍还在放到这一拍之间,取中点当暂停时刻,
+    /// 按屏上外推停在那里(之后按 QQ 的停住规则,见 holdsShownPositionAtPause)。上一拍太久以前(轮询卡过)就不估。
+    /// 只认 QQ Mac 版。纯函数,selftest 覆盖。见 02 章决策 363。
+    public nonisolated static func unseenPauseInstant(bundleID: String?, frozenByEvent: Bool, readingAnchor: Double?,
+                                                      lastPlayingAnchor: Double?, lastPlayingAt: Date?,
+                                                      observedAt: Date) -> Date? {
+        guard bundleID == PlaybackPlayer.qqMusic.bundleIdentifier, !frozenByEvent, let lastPlayingAt,
+              let readingAnchor, let lastPlayingAnchor, MediaControlMicros.sameSeconds(readingAnchor, lastPlayingAnchor)
+        else { return nil }
+        let gap = observedAt.timeIntervalSince(lastPlayingAt)
+        guard gap >= 0, gap <= unseenPauseMaxGapSecs else { return nil }
+        return lastPlayingAt.addingTimeInterval(gap / 2)
+    }
+
+    /// 见 unseenPauseInstant。播放档轮询 2 秒一拍,留两拍余量。
+    public nonisolated static let unseenPauseMaxGapSecs: TimeInterval = 4.5
+
+    /// 焦点被别家占着、QQ 在放时轮询加快到这个间隔:暂停只能靠单问发现,间隔越短 unseenPauseInstant 估的暂停时刻越准
+    /// (中点误差 ≤ 半个间隔)。见 02 章决策 363。
+    public nonisolated static let focusLostQQPollInterval: TimeInterval = 0.5
+
+    /// 这一拍该不该按 `focusLostQQPollInterval` 轮询:QQ Mac 版在放,而且焦点在别家、正靠单问取它的数。纯函数,selftest 覆盖。
+    public nonisolated static func pollsFastWhileFocusLost(bundleID: String?, playing: Bool, directQueryTarget: PlaybackPlayer?) -> Bool {
+        playing && bundleID == PlaybackPlayer.qqMusic.bundleIdentifier && directQueryTarget == .qqMusic
+    }
+
     /// 报在放之后多久才真出声:恢复那一拍的前跳上界扣掉这一截。QQ 实测 0.05~0.21 秒、平均约 0.12,别的播放器 0。
     /// 见 02 章决策 118。纯函数,selftest 直接覆盖。
     public nonisolated static func resumeAudioLagSecs(bundleID: String?) -> Double {
@@ -1353,6 +1428,16 @@ public final class LocalPlaybackSource: ObservableObject {
         guard anchorElapsedTime == nil, bias > 0 else { return false }
         return error <= -(bias - playerClockResyncToleranceSecs) && error < -playerClockResyncMinDropSecs
     }
+
+    /// `playerClockResynced` 命中时偏置留不留:Lyrimuse 自己跳转(`ownSeek` 档)之后 `ownSeekResyncWindowSecs` 内那一次退回是
+    /// Spotify 的钟从目标退回出声位置,它之后仍领先出声这一档,留着;别的照旧清。纯函数,selftest 覆盖。见 02 章决策 364。
+    public nonisolated static func resyncKeepsOwnSeekBias(startKind: SpotifyStartKind?, sinceSeek: TimeInterval?) -> Bool {
+        guard startKind == .ownSeek, let sinceSeek else { return false }
+        return sinceSeek >= 0 && sinceSeek <= ownSeekResyncWindowSecs
+    }
+
+    /// 见 resyncKeepsOwnSeekBias。实测退回在跳转后 0.4 秒左右,轮询慢时晚到 2 秒一拍。
+    public nonisolated static let ownSeekResyncWindowSecs: TimeInterval = 3
     /// Spotify 同一首歌里读数换了钟(AppleScript `player position` ⇄ media-control)时怎么处置。
     public enum SpotifyClockAction: Equatable {
         /// 跟这一首采信的钟一致,照常。
@@ -1414,8 +1499,11 @@ public final class LocalPlaybackSource: ObservableObject {
     public enum SpotifyStartKind: String, CaseIterable, Sendable {
         /// 手动点播 / 没预载的换歌(新曲的钟晚于旧曲名义结尾才开始走)。
         case fresh
-        /// 播放中拖动。
+        /// 播放中在 Spotify 里拖动。
         case seek
+        /// 播放中 Lyrimuse 自己发的跳转(AppleScript `set player position`)。跟在 Spotify 里拖动不是一回事:Spotify 的钟
+        /// 先按目标走、约 0.4 秒后退回出声位置(`player clock resync`),之后仍领先出声一截(暂停样本实测 0.17～0.26,6 次,02 章决策 364)。
+        case ownSeek
         /// 预载好的无缝换歌(新曲的钟在旧曲名义结尾那一刻就开始走),含单曲循环回绕。
         case gapless
         /// 广告放完接着放的那首。广告报的时长不准(实测报 29.99、29.09 就结束),"钟接不接得上"那道判据
@@ -1443,6 +1531,7 @@ public final class LocalPlaybackSource: ObservableObject {
         switch kind {
         case .fresh: return spotifyStartLeadFloorSecs
         case .seek: return 0.22
+        case .ownSeek: return 0.2
         case .gapless: return 0.23
         case .afterAd: return 0.25
         }
@@ -2095,6 +2184,9 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 暂停那一拍按屏上位置停住时记下的(那个陈旧锚点的 elapsed, 停住的位置);锚点一变或恢复播放就清掉。
     private var posHeldPause: (anchorElapsed: Double, ms: Int)?
+    /// 最近一拍读到在放的时刻和那一拍的锚点值(见 unseenPauseInstant)。
+    private var posLastPlayingTickAt: Date?
+    private var posLastPlayingAnchorElapsed: Double?
     /// QQ 曲尾归零那一段从什么时候开始按住的(见 holdsTrackEndZero);不在那一段里为 nil。
     private var posTrackEndZeroSince: Date?
     /// QQ 恢复播放时读数掉回开头、按住暂停位置的那一段从什么时候开始的(见 resumeDropsToTrackStart);不在那一段里为 nil。
@@ -2113,6 +2205,8 @@ public final class LocalPlaybackSource: ObservableObject {
     private var posKugouLateResumeAdopted: Date?
     /// 已经对齐过的那份 iPad 版酷狗跳转帧(挪过之后的时刻),见 `KugouIPadNowPlaying.seekAnchor`。
     private var posKugouSeekAdopted: Date?
+    /// Lyrimuse 自己发的、还在等跳转帧的那次跳转(见 ownSeekFrame)。读到、超时、换歌、暂停、再跳转都清掉。
+    private var posOwnSeekWatch: (target: Double, sentAt: Date, preSeekAnchor: Double?, frame: OwnSeekFrame)?
 
     /// 换歌 / 恢复 / 拖动那一刻:这时的锚点是跟着操作发的,记成看过;之后 `tickAnchorSettleSecs` 内的锚点也不看。
     private func noteTickAnchorSettle(anchorElapsed: Double?, now: Date) {
@@ -2958,6 +3052,19 @@ public final class LocalPlaybackSource: ObservableObject {
             posErrEMA = 0
             return (trackPosSeconds, true)
         }
+        // Lyrimuse 自己发的跳转:读到播放器回的跳转帧就按它对齐一次(见 ownSeekFrame)。
+        if let watch = posOwnSeekWatch {
+            if now.timeIntervalSince(watch.sentAt) > Self.ownSeekFrameWindowSecs {
+                posOwnSeekWatch = nil
+            } else if Self.isOwnSeekFrame(anchorElapsed: anchorElapsedTime, target: watch.target,
+                                          preSeekAnchor: watch.preSeekAnchor) {
+                posOwnSeekWatch = nil
+                logger.notice("own seek frame: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3)) lead=\(watch.frame.leadSecs, format: .fixed(precision: 3)) sinceSeek=\(now.timeIntervalSince(watch.sentAt), format: .fixed(precision: 3))")
+                trackPosSeconds = reported - watch.frame.leadSecs
+                posErrEMA = 0
+                return (trackPosSeconds, true)
+            }
+        }
         // 探针的一次性地面真值:不走 EMA,超过门槛直接重锚。
         //
         // 这条必须有,否则这个纠偏几乎永远不会生效:它是"每首歌一次"的样本,而 `servoDecision` 对 noisyFloored 是 alpha 0.3 /
@@ -3197,6 +3304,15 @@ public final class LocalPlaybackSource: ObservableObject {
         }
         // 读的是 Spotify 自己的钟、偏置在位,读数退回了约一个偏置量:钟已对回出声位置(没看到的暂停 /
         // 往回小拖),见 playerClockResynced。必须排在伺服之前 —— precise 档一拍就会吸附到"慢一个偏置"的值上。
+        if Self.playerClockResynced(error: reported - predicted, bias: posReportedBiasSecs, anchorElapsedTime: anchorElapsedTime),
+           Self.resyncKeepsOwnSeekBias(startKind: posBiasStartKind, sinceSeek: lastSeekAt.map { now.timeIntervalSince($0) }) {
+            // Lyrimuse 自己发的跳转:Spotify 的钟退回出声位置后仍领先出声 ownSeek 那一档,偏置留着,按扣过的读数对齐。
+            logger.notice("player clock resync after own seek: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3)) raw=\(rawReported, format: .fixed(precision: 3)) bias=\(self.posReportedBiasSecs, format: .fixed(precision: 3)) kept")
+            trackPosSeconds = reported
+            posErrEMA = 0
+            lastPublishedBias = nil
+            return (trackPosSeconds, true)
+        }
         if Self.playerClockResynced(error: reported - predicted, bias: posReportedBiasSecs, anchorElapsedTime: anchorElapsedTime) {
             logger.notice("player clock resync: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3)) raw=\(rawReported, format: .fixed(precision: 3)) bias=\(self.posReportedBiasSecs, format: .fixed(precision: 3))")
             setReportedBias(0, anchorElapsed: nil)
@@ -3609,6 +3725,14 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 回放:当前在用的锚点偏置(正 = 读数超前真声)。
     public var replayReportedBiasSecs: Double { posReportedBiasSecs }
 
+    /// 回放:解算用的轨道位置(下一拍按它外推、判差)。
+    public var replayTrackPosSeconds: Double { trackPosSeconds }
+
+    /// 回放:Lyrimuse 自己发出一次跳转(线上是 `seek(toMs:)` 发出成功之后那一段)。
+    public func replaySentSeek(toSeconds seconds: Double, at now: Date) {
+        applySentSeek(seconds: seconds, clampedMs: Int((seconds * 1000).rounded()), now: now)
+    }
+
     public func start() {
         reschedulePollTimer()
         startObservingPlayerInfoNotification()
@@ -4014,6 +4138,10 @@ public final class LocalPlaybackSource: ObservableObject {
     /// Serato DJ 有一台载入了、在等按播放(`SeratoPlayerInfo.watchingForPress`)也按 2s 档:它不发任何通知,开播时刻要靠
     /// 前后两次读库夹出来,隔得久了库里读到的是周期改写的时刻(02 章决策 301)。
     private var desiredPollInterval: TimeInterval {
+        if Self.pollsFastWhileFocusLost(bundleID: qqMacQuirkBundleID, playing: isPlayingNow,
+                                        directQueryTarget: MediaControlClient.focusControlContext().directQueryTarget) {
+            return Self.focusLostQQPollInterval
+        }
         if isPlayingNow || lastSnapshot?.isWaitingToPlay == true { return PollInterval.playing }
         if SeratoPlayerInfo.watchingForPress() { return PollInterval.playing }
         if !title.isEmpty, Self.pollsFastWhilePaused(bundleID: lastSnapshot?.bundleIdentifier,
@@ -5355,6 +5483,8 @@ public final class LocalPlaybackSource: ObservableObject {
         // 锚点(暂停冻结 / 恢复 / 拖动,原始 elapsedTime 变了)就作废;读的是 Spotify 自己的钟时暂停即作废。
         // 见 biasSurvivesAnchor。放在播放/暂停两个分支之前 —— 暂停分支的 pausedPositionMs 和播放分支的
         // resolvePositionSeconds 都要看到清零后的值。
+        // 暂停、换歌了,还没等到的跳转帧不等了(见 ownSeekFrame)。
+        if !playing || key != posTrackingKey { posOwnSeekWatch = nil }
         if isSpotifyNative || posBiasFromBrowserProbe || posBiasHeldToAnchor, key == posTrackingKey, posReportedBiasSecs != 0,
            !Self.biasSurvivesAnchor(anchorElapsedTime: snapshot.anchorElapsedTime, measuredAgainst: posBiasAnchorElapsed, playing: playing) {
             logger.notice("anchor bias dropped: elapsed=\(snapshot.anchorElapsedTime ?? -1, format: .fixed(precision: 3)) (-1 = player clock) measuredAgainst=\(self.posBiasAnchorElapsed ?? -1, format: .fixed(precision: 3)) bias=\(self.posReportedBiasSecs, format: .fixed(precision: 3)) playing=\(playing)")
@@ -5429,6 +5559,8 @@ public final class LocalPlaybackSource: ObservableObject {
         posBiasRestoreChecked = true
         if playing, let duration = snapshot.trackDuration {
             commitPendingPauseLearn()
+            posLastPlayingTickAt = now
+            posLastPlayingAnchorElapsed = snapshot.anchorElapsedTime
             // 切歌/加载瞬间 Spotify 会短暂报 rate=0(playing 仍 true),按 1 计——与
             // 引擎的 reconcile 规则一致。不归一的话 predicted 停走,下一拍正常
             // 前进的读数会被误判成 seek 跳变,顺手把自然切歌偏置也清了(
@@ -5619,6 +5751,15 @@ public final class LocalPlaybackSource: ObservableObject {
                     || Self.holdsShownPositionAtPause(bundleID: Self.qqMacQuirkBundleID(snapshot), frozenByEvent: pauseAnchorWasFrozenByEvent) {
                     posHeldPause = (stale, shown)
                     logger.notice("pause hold: snapshot still carries the last playing anchor \(stale, format: .fixed(precision: 3)), keeping the shown position \(Double(shown) / 1000, format: .fixed(precision: 3)) until the pause anchor lands")
+                }
+                if posHeldPause == nil, let stale = snapshot.anchorElapsedTime,
+                   let pauseAt = Self.unseenPauseInstant(bundleID: Self.qqMacQuirkBundleID(snapshot),
+                                                         frozenByEvent: pauseAnchorWasFrozenByEvent, readingAnchor: stale,
+                                                         lastPlayingAnchor: posLastPlayingAnchorElapsed,
+                                                         lastPlayingAt: posLastPlayingTickAt, observedAt: now) {
+                    let held = anchor.extrapolatedPositionMs(now: pauseAt)
+                    posHeldPause = (stale, held)
+                    logger.notice("pause hold (unseen pause): reading \(snapshot.elapsedTime ?? -1, format: .fixed(precision: 3)) carries an old anchor, stopping at \(Double(held) / 1000, format: .fixed(precision: 3)) (midpoint \(now.timeIntervalSince(pauseAt), format: .fixed(precision: 3))s ago)")
                 }
             }
             // 暂停态里换了曲目(暂停中点了另一首):没有走 resolvePositionSeconds,自然
@@ -5835,10 +5976,6 @@ public final class LocalPlaybackSource: ObservableObject {
         let now = Date()
         lineSelectionHeldMs = nil
         noteSeekSent(target: seconds, previous: trackPosSeconds, route: route, at: now)
-        // 记下"从哪跳到哪",用来在接下来一小段时间里识别并丢弃 seek 之前采样的陈旧读数。
-        lastSeekPrevSecs = trackPosSeconds
-        lastSeekTargetSecs = seconds
-        lastSeekAt = now
         env.browserProbeSeeked(now)
         // 作废所有在飞的 poll:它们的快照是 seek **之前**抓的(子进程往返几十到几百毫秒),
         // 落地后会被 resolvePositionSeconds 当成"真实 seek 跳变"硬重锚回旧位置,表现成
@@ -5849,22 +5986,47 @@ public final class LocalPlaybackSource: ObservableObject {
         pollInvalidatedThrough = pollGeneration
         // 在飞的那一轮作废了,回来后补跑一轮拿拖动之后的状态(单飞,见 PollSingleFlight)。
         pollFlight.invalidateInFlight()
-        trackPosSeconds = seconds
+        applySentSeek(seconds: seconds, clampedMs: clampedMs, now: now)
+        // 歌词高亮跟着立刻走到新位置,不等下一拍(排好的下一拍按旧位置算,那一拍之前
+        // 屏幕上仍是旧的一句,拖动时看着像没反应)。
+        fastTick()
+        publishPlaybackState(now: now)
+    }
+
+    /// 跳转发出去之后位置状态机这一侧的改动(回放测试经 `replaySentSeek` 走同一段)。
+    private func applySentSeek(seconds: Double, clampedMs: Int, now: Date) {
+        // 在放时 QQ 发出后要过一截才在目标上出声,按「目标 − 起播延迟」重锚(见 ownSeekStartDelay)。
+        let startDelay = anchor == nil ? 0 : Self.ownSeekStartDelay(
+            bundleID: lastSnapshot?.bundleIdentifier,
+            client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier ?? ""))
+        let startMs = max(0, clampedMs - Int((startDelay * 1000).rounded()))
+        // 记下"从哪跳到哪",用来在接下来一小段时间里识别并丢弃 seek 之前采样的陈旧读数。
+        lastSeekPrevSecs = trackPosSeconds
+        lastSeekTargetSecs = seconds
+        lastSeekAt = now
+        trackPosSeconds = startDelay == 0 ? seconds : Double(startMs) / 1000
         posPrevWall = now
         posErrEMA = 0
         noteTickAnchorSettle(anchorElapsed: lastSnapshot?.anchorElapsedTime, now: now)
         // 我们主动发的 seek 同样会让 Spotify 重打锚点(与真声对齐)——锚点偏置作废。
         setReportedBias(0, anchorElapsed: nil)
-        // 例外:读的是 Spotify 自己的钟、且正在放 —— 拖完它照样先于出声跑一截(SpotifyStartKind.seek),
+        // 例外:读的是 Spotify 自己的钟、且正在放 —— 跳完它照样先于出声跑一截(SpotifyStartKind.ownSeek),
         // 这里不预置的话,下一拍读数领先这一截,伺服一拍就吸附过去。暂停中拖的,恢复那一拍当场量。
         if anchor != nil, lastSnapshot?.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier,
            lastSnapshot?.anchorElapsedTime == nil {
-            setReportedBias(spotifyStartLead(.seek), anchorElapsed: nil, startKind: .seek)
+            setReportedBias(spotifyStartLead(.ownSeek), anchorElapsed: nil, startKind: .ownSeek)
+        }
+        // 在放时等播放器回的跳转帧,读到对齐一次(见 ownSeekFrame)。这次跳转回的锚点不是开播锚点,别当滞后量样本学。
+        posOwnSeekWatch = nil
+        if anchor != nil, let snapshot = lastSnapshot,
+           let frame = Self.ownSeekFrame(bundleID: snapshot.bundleIdentifier,
+                                         client: MediaControlClient.reportingClient(forBundleID: snapshot.bundleIdentifier ?? "")) {
+            posOwnSeekWatch = (seconds, now, snapshot.anchorElapsedTime, frame)
         }
         if let existing = anchor {
             anchor = ProgressAnchor(
                 durationMs: existing.durationMs,
-                progressMs: clampedMs,
+                progressMs: startMs,
                 rate: existing.rate,
                 progressTs: nil,
                 baseAgeMs: 0,
@@ -5879,10 +6041,6 @@ public final class LocalPlaybackSource: ObservableObject {
                 posHeldPause = (lastSnapshot?.anchorElapsedTime ?? -1, clampedMs)
             }
         }
-        // 歌词高亮跟着立刻走到新位置,不等下一拍(排好的下一拍按旧位置算,那一拍之前
-        // 屏幕上仍是旧的一句,拖动时看着像没反应)。
-        fastTick()
-        publishPlaybackState(now: now)
     }
 
     // 单曲歌词时间轴微调——只对"当前正在播的这首歌"生效,立即体现在下一次 fastTick()

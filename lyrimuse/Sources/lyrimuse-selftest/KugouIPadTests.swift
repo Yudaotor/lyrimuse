@@ -327,12 +327,11 @@ func runKugouIPadTests() {
                     stop(live), "酷狗当场暂停: 取暂停帧时间戳跟取到达时刻停在同一处")
         expectEqual([MediaControlClient.pauseInstant(bundleID: PlaybackPlayer.spotify.bundleIdentifier, observedAt: arrived, playbackRate: 0,
                                                      anchorTimestamp: frameAt),
-                     MediaControlClient.pauseInstant(bundleID: mac, observedAt: arrived, playbackRate: 0, anchorTimestamp: frameAt),
                      MediaControlClient.pauseInstant(bundleID: K.bundleID, observedAt: arrived, playbackRate: 1, anchorTimestamp: frameAt),
                      MediaControlClient.pauseInstant(bundleID: K.bundleID, observedAt: arrived, playbackRate: nil, anchorTimestamp: frameAt),
                      MediaControlClient.pauseInstant(bundleID: K.bundleID, observedAt: arrived, playbackRate: 0, anchorTimestamp: nil)],
-                    [arrived, arrived, arrived, arrived, arrived],
-                    "酷狗焦点交回暂停: 别家、Mac 版、速率不是 0、没报速率、没有时间戳的仍按事件到达时刻")
+                    [arrived, arrived, arrived, arrived],
+                    "酷狗焦点交回暂停: 别家、速率不是 0、没报速率、没有时间戳的仍按事件到达时刻(Mac 版另见 own-seek-pause)")
         let spotifyStart = frameAt.addingTimeInterval(-40)
         expectEqual(MediaControlClient.pausedPositionSeconds(
                         elapsedTime: 0, anchorTimestamp: spotifyStart, lastPlaying: (42.171, sampled),
