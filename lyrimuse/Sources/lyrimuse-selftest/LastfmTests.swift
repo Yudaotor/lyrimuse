@@ -1814,6 +1814,16 @@ func runLastfmTests() {
             expectEqual(LastfmPageComposer.pagesCovering(positions: Array(50 ..< 60), pageSize: 20), [3], "补抓: 50..59 在第 3 页")
             expectEqual(LastfmPageComposer.pagesCovering(positions: [19, 20, 45, 21], pageSize: 20), [1, 2, 3], "补抓: 跨页、去重、升序")
             expectEqual(LastfmPageComposer.pagesCovering(positions: [5], pageSize: 0), [], "补抓: 页大小非法")
+            // 唱片墙的最长连续前缀:到 50 有洞就停;补上 40..59 那页后接到 80;同一条出现两次(错位)停在第二次之前。
+            expectEqual(LastfmPageComposer.composePrefix(limit: 80, sources: srcs, identity: ident), Array(0 ..< 50), "唱片墙前缀: 遇洞即停")
+            expectEqual(LastfmPageComposer.composePrefix(limit: 80, sources: srcs + [LastfmComposerIntSource(firstPosition: 40, rows: Array(40 ..< 60))],
+                                                         identity: ident), Array(0 ..< 80), "唱片墙前缀: 补上的页接得上就一直拼到上限")
+            expectEqual(LastfmPageComposer.composePrefix(limit: 30, sources: srcs, identity: ident), Array(0 ..< 30), "唱片墙前缀: 按上限截")
+            expectEqual(LastfmPageComposer.composePrefix(limit: 10, sources: [LastfmComposerIntSource(firstPosition: 0, rows: [1, 2]),
+                                                                              LastfmComposerIntSource(firstPosition: 2, rows: [2, 3])], identity: ident),
+                        [1, 2], "唱片墙前缀: 同一条第二次出现就停,不拼出重复")
+            expectEqual(LastfmPageComposer.composePrefix(limit: 10, sources: [LastfmComposerIntSource(firstPosition: -1, rows: [0, 1])], identity: ident),
+                        [], "唱片墙前缀: 起点为负的来源作废")
         }
 
         // feed 给位置 0..49(值 0..49);一个抓取时总数 100、现在 103 的第 3 页缓存(旧位置 40..59

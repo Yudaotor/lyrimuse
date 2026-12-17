@@ -193,6 +193,10 @@ final class ListenBrainzStatsService: ObservableObject {
         rateLimitedUntil = nil
         refreshing = false
         cursor.reset()
+        wallChain = nil
+        wallTask?.cancel()
+        wallTask = nil
+        wallLoading = false
         lastTotal = nil
         lastBaselineAt = nil
         pages.reset()
@@ -519,6 +523,64 @@ final class ListenBrainzStatsService: ObservableObject {
         overview = ListeningOverview(total: total, today: o.today, week: o.week)
         lastTotal = total
         recentTotalPages = cursor.totalPages(total: total)
+    }
+
+    // MARK: - 唱片墙
+
+    /// 唱片墙接在第 1 页后面取的收听:`below` 是开始接时第 1 页最旧那条的时刻,`rows` 是比它旧、连续的收听(新到旧),
+    /// `exhausted` = 最后一批没取满(到头了)。第 1 页刷新后最旧那条比 `below` 还新(中间进来了超过一页的新收听)就接不上,整串作废重接。
+    private var wallChain: (below: Int64, rows: [ListeningRecentTrack], exhausted: Bool)?
+    private var wallTask: Task<Void, Never>?
+    @Published private(set) var wallLoading = false
+
+    /// 第 1 页(带时刻的)和它最旧那条的时刻。
+    private var wallHead: (rows: [ListeningRecentTrack], oldest: Int64?) {
+        let head = (pages.rows[1] ?? (recentPage == 1 ? recent : [])).filter { $0.date != nil }
+        return (head, head.last?.date.map { Int64($0.timeIntervalSince1970) })
+    }
+
+    /// 唱片墙手上的收听:第 1 页 + 接得上的那串(去掉本机删过的)。盖着调试状态时只有眼前这页。见 07 章决策 234。
+    var wallRows: ListeningWallRows {
+        guard debugPreview == nil else { return ListeningWallRows(rows: recent.filter { $0.date != nil }, exhausted: true) }
+        let head = wallHead
+        guard let oldest = head.oldest else { return ListeningWallRows(rows: [], exhausted: wallChain?.exhausted ?? false) }
+        guard let chain = wallChain, chain.below >= oldest else { return ListeningWallRows(rows: head.rows, exhausted: false) }
+        let tail = chain.rows.filter {
+            guard let d = $0.date, Int64(d.timeIntervalSince1970) < oldest else { return false }
+            return !history.isDeleted(id: Self.deleteIdentity($0))
+        }
+        return ListeningWallRows(rows: head.rows + tail, exhausted: chain.exhausted)
+    }
+
+    /// 唱片墙要到 `count` 条:从手上最旧那条往前取一批(`listens?count=&max_ts=`,一次 20~100 条,一个请求)。
+    func extendWallRows(to count: Int) {
+        guard debugPreview == nil, wallTask == nil, let user else { return }
+        let head = wallHead
+        guard let oldest = head.oldest else { return }
+        let have = wallRows
+        guard !have.exhausted, have.rows.count < count else { return }
+        let valid = wallChain.map { $0.below >= oldest } ?? false
+        if !valid { wallChain = (below: oldest, rows: [], exhausted: false) }
+        let maxTs = wallChain?.rows.last?.date.map { Int64($0.timeIntervalSince1970) } ?? oldest
+        let want = min(ListenBrainzReadAPI.maxCount, max(Self.recentPageSize, count - have.rows.count))
+        let url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: want, maxTs: maxTs)
+        let epoch = accountEpoch
+        let below = wallChain?.below ?? oldest
+        wallLoading = true
+        wallTask = Task { [weak self] in
+            guard let self else { return }
+            let result = await Self.fetch(url, operation: "listens-wall", limiter: self.limiter, priority: .foreground,
+                                          parse: { ListenBrainzReadAPI.parseListens($0) })
+            defer {
+                self.wallTask = nil
+                self.wallLoading = false
+            }
+            guard epoch == self.accountEpoch, self.debugPreview == nil, case .success(let p) = result,
+                  var chain = self.wallChain, chain.below == below else { return }
+            chain.rows += self.visibleRows(p.listens)
+            chain.exhausted = p.listens.count < want
+            self.wallChain = chain
+        }
     }
 
     /// 翻到第 `page` 页。这一轮取到过的页直接显示,过了 `RecentPages.ttl` 背后重取;落页后预读下一页。

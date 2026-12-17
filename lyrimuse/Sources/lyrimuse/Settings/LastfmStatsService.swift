@@ -311,6 +311,7 @@ final class LastfmStatsService: ObservableObject {
             dropDeepRecentPageCache(reason: "an older scrobble was inserted")
         }
         feedCompletedRows = completed
+        wallRevision += 1
         var page1 = Array(completed.prefix(Self.recentPageSize))
         if let np = feed.nowPlaying, !np.title.isEmpty { page1.insert(toRow(np), at: 0) }
 
@@ -721,6 +722,67 @@ final class LastfmStatsService: ObservableObject {
         let total = attrTotal(json)
         if total > 0 { recentPageCacheTotal[page] = total }
         fetchedAt[Self.recentPageCacheKey(page)] = Date()
+        wallRevision += 1
+    }
+
+    // MARK: - 唱片墙
+
+    /// 翻页缓存或 feed 变了(唱片墙读的 `wallRows` 不发布,界面靠它重算)。
+    @Published private(set) var wallRevision = 0
+    /// 唱片墙补取收听在路上。
+    @Published private(set) var wallLoading = false
+    /// 唱片墙一次补取最多抓几页(20 条一页)。
+    private static let wallMaxPagesPerExtend = 5
+    /// 唱片墙最多拼多少条。
+    private static let wallRowLimit = 2000
+
+    /// 唱片墙的总数和拼页来源:feed 活着时同翻页(feed 在最前);feed 停着时只用缓存页,总数取网络第 1 页抓取时的。
+    private func wallSources() -> (total: Int, sources: [LastfmPageComposer.Source<RecentTrack>])? {
+        if let feed = lastFeed, feed.isFresh() { return (feed.total, recentComposeSources(total: feed.total)) }
+        guard let total = recentPageCacheTotal[1], total > 0 else { return nil }
+        return (total, recentComposeSources(total: total, includeFeed: false))
+    }
+
+    /// 唱片墙手上的收听:feed 和翻页缓存从位置 0 起连续拼得出的那一段(同翻页一套位置模型,零请求)。见 07 章决策 234。
+    var wallRows: ListeningWallRows {
+        guard let ws = wallSources() else {
+            return ListeningWallRows(rows: recentPage == 1 ? recent.filter { $0.date != nil } : [], exhausted: false)
+        }
+        let rows = LastfmPageComposer.composePrefix(limit: min(ws.total, Self.wallRowLimit), sources: ws.sources,
+                                                    identity: Self.recentComposeIdentity)
+        return ListeningWallRows(rows: rows, exhausted: rows.count >= ws.total)
+    }
+
+    /// 唱片墙要到 `count` 条:接不上的那几页(20 条一页,同翻页缓存)按页补抓,一次最多 `wallMaxPagesPerExtend` 页,抓回来进翻页缓存。
+    func extendWallRows(to count: Int) {
+        guard !wallLoading, let cred = credentials, let ws = wallSources() else { return }
+        let total = ws.total, sources = ws.sources
+        let have = LastfmPageComposer.composePrefix(limit: min(total, Self.wallRowLimit), sources: sources,
+                                                    identity: Self.recentComposeIdentity).count
+        let hi = min(count, total, Self.wallRowLimit)
+        guard have < hi else { return }
+        let holes = LastfmPageComposer.missingPositions(lo: have, hi: hi, sources: sources)
+        // 没有洞却接不上 = 那个位置错位(同一条出现两次),重抓它所在的那页。
+        let pages = LastfmPageComposer.pagesCovering(positions: holes.isEmpty ? [have] : holes, pageSize: Self.recentPageSize)
+            .filter { !rawPageFetchesInFlight.contains($0) }
+            .prefix(Self.wallMaxPagesPerExtend)
+        guard !pages.isEmpty else { return }
+        rawPageFetchesInFlight.formUnion(pages)
+        wallLoading = true
+        let epoch = accountEpoch
+        Task {
+            defer {
+                rawPageFetchesInFlight.subtract(pages)
+                wallLoading = false
+                wallRevision += 1
+            }
+            var fetched = false
+            for page in pages {
+                guard epoch == accountEpoch else { return }
+                if await fetchRawPage(page, cred: cred, priority: .interactive) != nil { fetched = true }
+            }
+            if fetched, epoch == accountEpoch { scheduleRecentPageCacheSave() }
+        }
     }
 
     /// 用已知行按**绝对位置**拼出第 `page` 页(≥2;第 1 页由 feed 直接给,含 now-playing 行)。
@@ -799,10 +861,10 @@ final class LastfmStatsService: ObservableObject {
         scheduleRecentPageCacheSave()
     }
 
-    /// 拼页的数据源:feed 的 50 行在最前(最可信),缓存页按新鲜度降序排在后面。
-    private func recentComposeSources(total: Int) -> [LastfmPageComposer.Source<RecentTrack>] {
+    /// 拼页的数据源:feed 的 50 行在最前(最可信),缓存页按新鲜度降序排在后面。feed 停着时(`includeFeed` false)只用缓存页。
+    private func recentComposeSources(total: Int, includeFeed: Bool = true) -> [LastfmPageComposer.Source<RecentTrack>] {
         typealias Src = LastfmPageComposer.Source<RecentTrack>
-        var sources = [Src(firstPosition: 0, rows: feedCompletedRows)]
+        var sources = includeFeed ? [Src(firstPosition: 0, rows: feedCompletedRows)] : []
         // 缓存页按新鲜度降序排在 feed 后面:同一位置有多份时先到先占,越新的越可信。
         let cachedPages = recentPageCacheTotal.keys.sorted {
             (fetchedAt[Self.recentPageCacheKey($0)] ?? .distantPast) > (fetchedAt[Self.recentPageCacheKey($1)] ?? .distantPast)
@@ -1250,6 +1312,7 @@ final class LastfmStatsService: ObservableObject {
         recentPageCacheTotal = [:]
         recentGapSources = []
         feedCompletedRows = []
+        wallRevision += 1
         recentPageCacheLoaded = false
         recentPagesPrefetching = false
         recentPageCacheSaveTask?.cancel()

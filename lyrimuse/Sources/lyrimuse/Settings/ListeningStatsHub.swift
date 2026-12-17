@@ -29,6 +29,12 @@ protocol ListeningStatsSource: AnyObject {
     var recentUpdatedAt: Date? { get }
     var baselineFailed: Bool { get }
     func goToPage(_ page: Int)
+    /// 停播页唱片墙:手上从最新起连续的收听(跟列表的 `recentPage` 无关,按格子翻页)。见 07 章决策 234。
+    var wallRows: ListeningWallRows { get }
+    /// 唱片墙补取收听在路上。
+    var wallLoading: Bool { get }
+    /// 唱片墙要到 `count` 条:不够、也没取到头时在后台补取一批,已经有一批在路上时不发。
+    func extendWallRows(to count: Int)
     func refreshBaseline(force: Bool)
     func refreshBaselineAndWait(force: Bool) async
     func coverURL(for track: ListeningRecentTrack) -> URL?
@@ -121,6 +127,12 @@ protocol ListeningStatsSource: AnyObject {
     var dailySyncFailed: Bool { get }
     /// 一首歌在网上的页面(最近记录、那年今日、热力图点开那天的行;ListenBrainz 没有录音 MBID 的去 MusicBrainz 按名字搜);没有时 nil。
     func trackPageURL(_ track: ListeningRecentTrack) -> URL?
+}
+
+/// 唱片墙手上的收听:从最新起连续、带时刻的已完成收听(新到旧);`exhausted` = 已经接到最早那条。
+struct ListeningWallRows {
+    var rows: [ListeningRecentTrack]
+    var exhausted: Bool
 }
 
 extension ListeningStatsSource {
@@ -284,6 +296,9 @@ final class ListeningStatsHub: ObservableObject {
                 "recentPage": s.recentPage,
                 "recentTotalPages": s.recentTotalPages,
                 "baselineFailed": s.baselineFailed,
+                "wallRows": s.wallRows.rows.count,
+                "wallExhausted": s.wallRows.exhausted,
+                "wallLoading": s.wallLoading,
             ]
             if let o = s.overview { out["overview"] = ["today": o.today, "week": o.week, "total": o.total] }
             if let u = s.recentUpdatedAt { out["updatedAt"] = ISO8601DateFormatter().string(from: u) }

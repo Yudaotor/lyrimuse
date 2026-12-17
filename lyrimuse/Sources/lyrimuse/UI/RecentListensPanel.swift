@@ -57,8 +57,12 @@ struct RecentListensPanel: View {
     @AppStorage(RecentListStyle.defaultsKey) private var styleRaw = RecentListStyle.albums.rawValue
     /// 调试预览(`debug/idle-preview`)指定的样式,盖过偏好、切换也不写偏好。
     @Environment(\.idlePreviewOverride) private var previewOverride
-    /// 唱片墙这一页的分组和格子,按这一页的收听和今天是哪天记住:悬停不重算。
+    /// 唱片墙手上全部收听的分组和格子,按收听和今天是哪天记住:悬停、翻页不重算。
     @State private var wallMemo = KeyedMemo<WallKey, [WallDay]>()
+    /// 唱片墙这一页的第一格(全部格子按天摊平后的下标)。窗口变高变矮时它不变,摆的是含它的那一页。
+    @State private var wallAnchor = 0
+    /// 唱片墙翻页条的高度,量出来的;摆格子时从可用高度里扣掉。
+    @State private var wallPagerHeight: CGFloat = 34
 
     private enum Item: Identifiable {
         case header(id: String, label: String)
@@ -86,8 +90,6 @@ struct RecentListensPanel: View {
 
     private struct WallKey: Equatable {
         let ids: [String]
-        let page: Int
-        let totalPages: Int
         let today: Date
         let locale: String
     }
@@ -95,6 +97,8 @@ struct RecentListensPanel: View {
     private struct WallDay: Identifiable {
         let id: String
         let label: String
+        /// 这一天在手上收听里的下标段。
+        let range: Range<Int>
         let tiles: [RecentAlbumWall.Tile]
     }
 
@@ -139,7 +143,7 @@ struct RecentListensPanel: View {
                     if style == .albums { albumWall } else { content }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
-                if stats.recentTotalPages > 1 {
+                if style == .list, stats.recentTotalPages > 1 {
                     pager(page: stats.recentPage, total: stats.recentTotalPages, busy: stats.recentPaging) { stats.goToPage($0) }
                 }
             }
@@ -155,6 +159,7 @@ struct RecentListensPanel: View {
         .onDisappear {
             hub.setLocalCoversConsumer(coverConsumerID, onScreen: false)
             if stats.recentPage != 1 { stats.goToPage(1) }
+            wallAnchor = 0
         }
         // 本机记录只在列它时盯文件:5 秒一次后台 stat,mtime 变了才读(同设置页最近记录卡)。
         .task(id: showsLocal) {
@@ -314,62 +319,122 @@ struct RecentListensPanel: View {
 
     // MARK: 唱片墙
 
-    /// 一页收听按天分组,每天一段:组头(整天都在这一页时带首数和专辑数)+ 一面格子。格子宽度随卡宽自适应,封面正方形。
+    /// 手上连续的收听按天分组、并成格子,按卡片此刻的大小一页摆满(`RecentAlbumWall.page`),按格子翻页:
+    /// 一格只在一页出现,翻页不漏。一页摆不满且没取到头时找服务补取。见 07 章决策 234。
     @ViewBuilder private var albumWall: some View {
-        let rows = stats.recent.filter { $0.date != nil }
-        if rows.isEmpty {
-            emptyState
-        } else {
-            ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(wallDays(rows)) { day in
-                        Text(day.label)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(tertiaryTextColor)
-                            .padding(.top, 10)
-                            .padding(.bottom, 8)
-                            .padding(.horizontal, 4)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 200), spacing: 14, alignment: .top)],
-                                  alignment: .leading, spacing: 14) {
-                            ForEach(day.tiles) { tile in
-                                albumTile(tile, rows: rows, dayID: day.id)
-                            }
-                        }
-                        .padding(.horizontal, 4)
-                        .padding(.bottom, 6)
-                    }
-                }
+        let feed = stats.wallRows
+        if feed.rows.isEmpty {
+            if stats.wallLoading {
+                HStack { Spacer(); ProgressView().controlSize(.small); Spacer() }
+                    .padding(.vertical, 24)
+            } else {
+                emptyState
             }
-            .scrollIndicators(.never)
-            .refreshable { await stats.refreshBaselineAndWait(force: true) }
+        } else {
+            GeometryReader { geo in
+                albumWallPage(feed, size: geo.size)
+            }
         }
     }
 
-    private func wallDays(_ rows: [ListeningRecentTrack]) -> [WallDay] {
-        let page = stats.recentPage, total = stats.recentTotalPages
-        let key = WallKey(ids: rows.map(\.id), page: page, totalPages: total,
-                          today: Calendar.current.startOfDay(for: Date()), locale: L10n.locale.identifier)
-        return wallMemo.value(for: key) {
-            let groups = RelativeDayFormat.dayGroups(rows.map { $0.date ?? .distantPast })
-            return groups.enumerated().map { index, day in
-                let tiles = RecentAlbumWall.tiles(rows, range: day.group.range)
-                var label = day.label
-                if RecentAlbumWall.dayIsWhole(groupIndex: index, groupCount: groups.count, page: page, totalPages: total) {
-                    let plays = day.group.range.count
-                    label += " · " + String(format: L10n.plural("%@ 首", count: plays), "\(plays)")
-                    let albums = RecentAlbumWall.albumCount(tiles)
-                    if albums > 0 {
-                        label += " · " + String(format: L10n.plural("%@ 张专辑", count: albums), "\(albums)")
+    private func albumWallPage(_ feed: ListeningWallRows, size: CGSize) -> some View {
+        let days = wallDays(feed.rows)
+        let counts = days.map(\.tiles.count)
+        let totalTiles = counts.reduce(0, +)
+        let anchor = feed.exhausted ? min(wallAnchor, max(totalTiles - 1, 0)) : wallAnchor
+        let width = Double(size.width) - 8
+        var layout = RecentAlbumWall.Layout(width: width, height: Double(size.height))
+        var page = RecentAlbumWall.page(containing: anchor, dayTileCounts: counts, layout: layout)
+        // 整份收听一页就摆得下时不出翻页条,不然扣掉翻页条的高度再摆。
+        let single = page.index == 0 && !page.filled && feed.exhausted
+        if !single {
+            layout = RecentAlbumWall.Layout(width: width, height: Double(size.height - wallPagerHeight))
+            page = RecentAlbumWall.page(containing: anchor, dayTileCounts: counts, layout: layout)
+        }
+        let short = !page.filled && !feed.exhausted
+        let want = short ? RecentAlbumWall.rowsWanted(rows: feed.rows.count, tiles: totalTiles, missingTiles: page.missingTiles) : 0
+        let total = feed.exhausted ? RecentAlbumWall.pageCount(dayTileCounts: counts, layout: layout) : nil
+        let hasNext = page.filled && (page.tiles.upperBound < totalTiles || !feed.exhausted)
+        let slices = RecentAlbumWall.slices(page.tiles, dayTileCounts: counts)
+        let cols = layout.columns, tile = CGFloat(layout.tile)
+        return VStack(spacing: 0) {
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(slices) { slice in
+                        let day = days[slice.day]
+                        let tiles = Array(day.tiles[slice.tiles])
+                        Text(wallDayLabel(day, slice: slice.tiles, closed: slice.day < days.count - 1 || feed.exhausted))
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(tertiaryTextColor)
+                            .lineLimit(1)
+                            .frame(height: RecentAlbumWall.Layout.headerTextHeight, alignment: .leading)
+                            .padding(.top, 10)
+                            .padding(.bottom, 8)
+                            .padding(.horizontal, 4)
+                        VStack(alignment: .leading, spacing: RecentAlbumWall.Layout.spacing) {
+                            ForEach(Array(stride(from: 0, to: tiles.count, by: cols)), id: \.self) { i in
+                                HStack(alignment: .top, spacing: RecentAlbumWall.Layout.spacing) {
+                                    ForEach(tiles[i ..< min(i + cols, tiles.count)]) { t in
+                                        albumTile(t, rows: feed.rows, dayID: day.id, size: tile)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.bottom, RecentAlbumWall.Layout.dayGap)
+                    }
+                    if page.tiles.isEmpty, stats.wallLoading {
+                        HStack { Spacer(); ProgressView().controlSize(.small); Spacer() }
+                            .padding(.vertical, 24)
                     }
                 }
-                return WallDay(id: day.group.id, label: label, tiles: tiles)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.never)
+            .refreshable { await stats.refreshBaselineAndWait(force: true) }
+            .frame(maxHeight: .infinity, alignment: .top)
+            if !single {
+                pager(page: page.index + 1, total: total, busy: short && stats.wallLoading, hasNext: hasNext) { target in
+                    wallAnchor = target > page.index + 1 ? page.tiles.upperBound : (page.previousStart ?? 0)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wallPagerHeight = $0 }
+            }
+        }
+        .task(id: want) {
+            guard want > 0 else { return }
+            // 拖窗口时高度一路在变,停稳了再要。
+            try? await Task.sleep(for: .milliseconds(200))
+            guard !Task.isCancelled else { return }
+            stats.extendWallRows(to: want)
+        }
+    }
+
+    /// 组头:日期;这一天整天都在这一页、而且手上已经有比它更早的收听(这天取全了)时,带首数和专辑数。
+    /// 翻页切开的那天、还没取全的那天只写日期(同列表分隔行,一部分数据不当全天的数)。
+    private func wallDayLabel(_ day: WallDay, slice: Range<Int>, closed: Bool) -> String {
+        guard closed, slice == 0..<day.tiles.count else { return day.label }
+        let plays = day.range.count
+        var label = day.label + " · " + String(format: L10n.plural("%@ 首", count: plays), "\(plays)")
+        let albums = RecentAlbumWall.albumCount(day.tiles)
+        if albums > 0 {
+            label += " · " + String(format: L10n.plural("%@ 张专辑", count: albums), "\(albums)")
+        }
+        return label
+    }
+
+    private func wallDays(_ rows: [ListeningRecentTrack]) -> [WallDay] {
+        let key = WallKey(ids: rows.map(\.id), today: Calendar.current.startOfDay(for: Date()), locale: L10n.locale.identifier)
+        return wallMemo.value(for: key) {
+            RelativeDayFormat.dayGroups(rows.map { $0.date ?? .distantPast }).map { day in
+                WallDay(id: day.group.id, label: day.label, range: day.group.range,
+                        tiles: RecentAlbumWall.tiles(rows, range: day.group.range))
             }
         }
     }
 
     /// 一格:封面 + 专辑名(单曲格写歌名)+ 一行说明。专辑格:只听了一首写「歌名 · 时刻」,多首写「N 首 · 起–止」;
     /// 单曲格写「歌手 · 时刻」,同一首听了几遍写「歌手 · N 次」。点开最近那一首。
-    private func albumTile(_ tile: RecentAlbumWall.Tile, rows: [ListeningRecentTrack], dayID: String) -> some View {
+    private func albumTile(_ tile: RecentAlbumWall.Tile, rows: [ListeningRecentTrack], dayID: String, size: CGFloat) -> some View {
         let latest = rows[tile.latest]
         let id = "w:" + dayID + ":" + tile.id
         let hovering = hoveredID == id
@@ -387,7 +452,7 @@ struct RecentListensPanel: View {
         }
         return VStack(alignment: .leading, spacing: 0) {
             Color.clear
-                .aspectRatio(1, contentMode: .fit)
+                .frame(width: size, height: size)
                 .overlay {
                     CachedImage(url: stats.coverURL(for: latest)) {
                         ZStack {
@@ -407,14 +472,17 @@ struct RecentListensPanel: View {
                 .foregroundStyle(primaryTextColor)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .frame(height: RecentAlbumWall.Layout.titleHeight, alignment: .leading)
                 .padding(.top, 7)
             Text(detail)
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(secondaryTextColor)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .frame(height: RecentAlbumWall.Layout.detailHeight, alignment: .leading)
                 .padding(.top, 1)
         }
+        .frame(width: size, alignment: .leading)
         .contentShape(Rectangle())
         .onHover { hoveredID = $0 ? id : (hoveredID == id ? nil : hoveredID) }
         .onTapGesture { onOpenTrack(latest.title, latest.artist) }
@@ -453,16 +521,20 @@ struct RecentListensPanel: View {
 
     /// 停播页(有卡片)是两颗玻璃圆钮夹着页码,同设置页的玻璃按钮;歌词窗口里直接铺在封面上的那份(`showsCard == false`)
     /// 仍是两颗文字按钮,玻璃压在封面模糊图上读不出边。
-    /// Last.fm 那份翻的是服务的 `recentPage`(翻页时 `busy`),本机记录翻的是 `localPage`。
-    @ViewBuilder private func pager(page: Int, total: Int, busy: Bool, go: @escaping (Int) -> Void) -> some View {
+    /// 列表翻的是服务的 `recentPage`(翻页时 `busy`),唱片墙翻的是面板自己的 `wallAnchor`(补取时 `busy`),本机记录翻的是 `localPage`。
+    /// `total` 为 nil 时(唱片墙还没取到头,总页数不知道)只写当前页码,能不能往后翻看 `hasNext`。
+    @ViewBuilder private func pager(page: Int, total: Int?, busy: Bool, hasNext: Bool? = nil,
+                                    go: @escaping (Int) -> Void) -> some View {
+        let label = total.map { "\(page) / \(max($0, 1))" } ?? "\(page)"
+        let canNext = hasNext ?? (page < (total ?? 1))
         if showsCard {
-            glassPager(page: page, total: total, busy: busy, go: go)
+            glassPager(page: page, label: label, canNext: canNext, busy: busy, go: go)
         } else {
-            textPager(page: page, total: total, busy: busy, go: go)
+            textPager(page: page, label: label, canNext: canNext, busy: busy, go: go)
         }
     }
 
-    private func glassPager(page: Int, total: Int, busy: Bool, go: @escaping (Int) -> Void) -> some View {
+    private func glassPager(page: Int, label: String, canNext: Bool, busy: Bool, go: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 10) {
             Spacer(minLength: 0)
             Button { go(page - 1) } label: {
@@ -471,13 +543,13 @@ struct RecentListensPanel: View {
             .disabled(page <= 1 || busy)
             .help(L10n.t("上一页"))
             .accessibilityLabel(L10n.t("上一页"))
-            Text("\(page) / \(max(total, 1))")
+            Text(label)
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(secondaryTextColor)
             Button { go(page + 1) } label: {
                 Image(systemName: "chevron.right")
             }
-            .disabled(page >= total || busy)
+            .disabled(!canNext || busy)
             .help(L10n.t("下一页"))
             .accessibilityLabel(L10n.t("下一页"))
             Spacer(minLength: 0)
@@ -488,16 +560,16 @@ struct RecentListensPanel: View {
         .padding(.top, 10)
     }
 
-    private func textPager(page: Int, total: Int, busy: Bool, go: @escaping (Int) -> Void) -> some View {
+    private func textPager(page: Int, label: String, canNext: Bool, busy: Bool, go: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 12) {
             Spacer(minLength: 0)
             Button(L10n.t("上一页")) { go(page - 1) }
                 .disabled(page <= 1 || busy)
-            Text("\(page) / \(max(total, 1))")
+            Text(label)
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(secondaryTextColor)
             Button(L10n.t("下一页")) { go(page + 1) }
-                .disabled(page >= total || busy)
+                .disabled(!canNext || busy)
             Spacer(minLength: 0)
         }
         .controlSize(.small)
@@ -636,7 +708,7 @@ enum RecentListStyle: String, CaseIterable {
 /// 的日期分组标准跑偏。
 ///
 /// 列表的分隔行**刻意不带条数** —— 一页可能只有一部分数据,写「今天 · 12 首」容易被读成
-/// 全天真值;唱片墙的组头只在那一天整天都在这一页时才带(`RecentAlbumWall.dayIsWhole`)。
+/// 全天真值;唱片墙的组头只在那一天整天都在这一页、而且这天已经取全时才带。
 enum RelativeDayFormat {
     static let timeFormatter: DateFormatter = {
         let f = DateFormatter()
