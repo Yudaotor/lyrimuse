@@ -106,6 +106,11 @@ func runTranslationServiceTests() {
         expectEqual(TranslationLLM.presets.filter(\.isLocal).map(\.id), ["ollama", "lmstudio"], "大模型预设: 本机的是 Ollama、LM Studio")
         expectEqual(TranslationLLM.presets.filter { !$0.isLocal && $0.keyPageURL == nil }.map(\.id), [], "大模型预设: 云端的都有拿密钥的链接")
         expectEqual(Set(TranslationLLM.presets.map(\.id)).count, TranslationLLM.presets.count, "大模型预设: id 不重复")
+        expectEqual(Set(TranslationLLM.presets.compactMap { TranslationLLM.chatEndpoint($0.endpoint) }).count, TranslationLLM.presets.count,
+                    "大模型预设: 地址不重复(按地址认回时不串家)")
+        expectEqual(["https://open.bigmodel.cn/api/paas/v4/", "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+                     "https://ark.cn-beijing.volces.com/api/v3"].map { TranslationLLM.preset(for: $0)?.id }, ["zhipu", "qwen", "doubao"],
+                    "大模型预设: 不以 /v1 结尾的地址同样认得回来")
         expectEqual(["https://llm.example.org/v1", " https://LLM.example.org/v1/ ", "https://api.deepseek.com/v1", "http://localhost:11434/v1",
                      "http://llm.example.org/v1", ""].map { TranslationLLM.redactableHost($0) },
                     ["llm.example.org", "LLM.example.org", nil, nil, nil, nil],
@@ -125,8 +130,9 @@ func runTranslationServiceTests() {
         let rows = text(app + "TranslationServiceRows.swift")
         expectEqual([sourceHas(rows, "if service == .llm { llmPanel } else { keyPanel }"),
                      sourceHas(sourceBody("func commitLLM(_ change: () -> Void) {", in: rows), "guard wasReady != ready else { return }"),
-                     sourceHas(rows, "if service != .llm {\nButton(L10n.t(\"测试\")) {")], [true, true, true],
-                    "大模型(契约): 填写区单独一套;三项头一次凑齐才打开、凑不齐就关;「测试」在服务那一行")
+                     sourceHas(rows, "if service != .llm {\nButton(L10n.t(\"测试\")) {"),
+                     sourceHas(rows, "TranslationLLM.presets.first { $0.id == id }?.displayName")], [true, true, true, true],
+                    "大模型(契约): 填写区单独一套;三项头一次凑齐才打开、凑不齐就关;「测试」在服务那一行;预设菜单用本地化的名字")
     }
 
     do {

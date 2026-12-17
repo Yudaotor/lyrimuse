@@ -2153,6 +2153,7 @@
 "景深" = "Profondità";
 "智能" = "Smart";
 "智能算法" = "Associazione intelligente";
+"智谱" = "Zhipu GLM";
 "暂停后" = "Alla pausa";
 "暂停多久后收起" = "Ritardo prima di comprimere";
 "暂停提交到 ListenBrainz" = "Sospendi invio a ListenBrainz";
@@ -2889,6 +2890,7 @@
 "真实数据 · %@" = "Dati reali · %@";
 "短句合并" = "Unisci righe brevi";
 "码率" = "Bitrate";
+"硅基流动" = "SiliconFlow";
 "确定要从此备份恢复歌词库吗？" = "Vuoi ripristinare la libreria testi da questo backup?";
 "确定要删除「%@ - %@」的本地记录吗？" = "Vuoi eliminare il testo salvato di “%@ — %@”?";
 "确定要删除选中的 %@ 条本地记录吗？" = "Vuoi eliminare %@ voci selezionate?";
@@ -3360,6 +3362,7 @@
 "调整颜色后，此处将出现「自定义」，点按即可保存为主题" = "Quando modifichi un colore, qui compare la scheda “Personalizzato”. Fai clic per salvare i colori come tema";
 "调高音量" = "Alza volume";
 "谷歌旗下的流媒体音乐网站，网址 music.youtube.com" = "Il sito di streaming musicale di Google, music.youtube.com";
+"豆包" = "Doubao";
 "账号 Token" = "Token account";
 "账号信息" = "Info account";
 "贴顶" = "A filo";
@@ -3570,6 +3573,7 @@
 "逐行歌词对比" = "Confronto riga per riga";
 "逐词和整行显示的读音都按这里放" = "Vale per la pronuncia parola per parola e a riga intera";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Cerca un brano alla volta, a circa 5 secondi di distanza. Gli strumentali e i brani modificati a mano vengono saltati";
+"通义千问" = "Qwen";
 "通常为暂时性问题，请稍后重试" = "Di solito è temporaneo. Riprova più tardi";
 "通用" = "Generali";
 "通用 Webhook" = "Webhook generico";

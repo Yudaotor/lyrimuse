@@ -2047,6 +2047,7 @@
 "景深" = "Độ sâu";
 "智能" = "Thông minh";
 "智能算法" = "Khớp thông minh";
+"智谱" = "Zhipu GLM";
 "暂停后" = "Khi tạm dừng";
 "暂停多久后收起" = "Thời gian chờ trước khi thu gọn";
 "暂停提交到 ListenBrainz" = "Tạm dừng gửi lên ListenBrainz";
@@ -2773,6 +2774,7 @@
 "真实数据 · %@" = "Dữ liệu thật · %@";
 "短句合并" = "Gộp dòng ngắn";
 "码率" = "Tốc độ bit";
+"硅基流动" = "SiliconFlow";
 "确定要从此备份恢复歌词库吗？" = "Khôi phục thư viện lời từ bản sao lưu này?";
 "确定要删除「%@ - %@」的本地记录吗？" = "Xóa lời đã lưu của “%@ — %@”?";
 "确定要删除选中的 %@ 条本地记录吗？" = "Xóa %@ mục đã chọn?";
@@ -3236,6 +3238,7 @@
 "调整颜色后，此处将出现「自定义」，点按即可保存为主题" = "Sau khi chỉnh màu, mục “Tùy chỉnh” sẽ xuất hiện ở đây, bấm vào để lưu thành chủ đề";
 "调高音量" = "Tăng âm lượng";
 "谷歌旗下的流媒体音乐网站，网址 music.youtube.com" = "Trang nghe nhạc trực tuyến của Google, địa chỉ music.youtube.com";
+"豆包" = "Doubao";
 "账号 Token" = "Token tài khoản";
 "账号信息" = "Thông tin tài khoản";
 "贴顶" = "Sát mép";
@@ -3444,6 +3447,7 @@
 "逐行歌词对比" = "So sánh lời từng dòng";
 "逐词和整行显示的读音都按这里放" = "Áp dụng cho phiên âm theo từng từ và cả dòng";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Tìm trực tuyến từng bài, cách nhau khoảng 5 giây; bỏ qua nhạc không lời và bài đã chỉnh thủ công";
+"通义千问" = "Qwen";
 "通常为暂时性问题，请稍后重试" = "Thường chỉ là sự cố tạm thời, hãy thử lại sau";
 "通用" = "Cài đặt chung";
 "通用 Webhook" = "Webhook chung";

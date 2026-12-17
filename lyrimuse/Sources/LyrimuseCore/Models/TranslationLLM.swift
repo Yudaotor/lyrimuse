@@ -12,6 +12,7 @@ public enum TranslationLLM {
     /// 填写区「服务」下拉里的一项:选了就把地址、建议的模型名填上。预设不单独存,由地址认回来(`preset(for:)`)。
     public struct Preset: Identifiable, Equatable, Sendable {
         public let id: String
+        /// 外文界面用的名字;国内几家在中文界面另有中文名(设置界面 `displayName`)。
         public let name: String
         public let endpoint: String
         /// 换到这家时填进模型名的建议值;空 = 留给用户填(各家模型目录变得快,或者要看本机装了什么)。
@@ -38,6 +39,16 @@ public enum TranslationLLM {
                keyPageURL: URL(string: "https://openrouter.ai/settings/keys")),
         Preset(id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", model: "",
                keyPageURL: URL(string: "https://console.groq.com/keys"), otherModels: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]),
+        Preset(id: "qwen", name: "Qwen", endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-flash",
+               keyPageURL: URL(string: "https://bailian.console.aliyun.com/model/settings/api-key"), otherModels: ["qwen-plus"]),
+        Preset(id: "kimi", name: "Kimi", endpoint: "https://api.moonshot.cn/v1", model: "",
+               keyPageURL: URL(string: "https://platform.kimi.com/console/api-keys")),
+        Preset(id: "zhipu", name: "Zhipu GLM", endpoint: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash-250414",
+               keyPageURL: URL(string: "https://bigmodel.cn/usercenter/proj-mgmt/apikeys"), otherModels: ["glm-4.5-flash"]),
+        Preset(id: "siliconflow", name: "SiliconFlow", endpoint: "https://api.siliconflow.cn/v1", model: "",
+               keyPageURL: URL(string: "https://cloud.siliconflow.cn/account/ak")),
+        Preset(id: "doubao", name: "Doubao", endpoint: "https://ark.cn-beijing.volces.com/api/v3", model: "",
+               keyPageURL: URL(string: "https://ark.volcengine.com/region:cn-beijing/apiKey")),
         Preset(id: "ollama", name: "Ollama", endpoint: "http://localhost:11434/v1", model: "", keyPageURL: nil),
         Preset(id: "lmstudio", name: "LM Studio", endpoint: "http://localhost:1234/v1", model: "", keyPageURL: nil),
     ]

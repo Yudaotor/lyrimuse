@@ -2047,6 +2047,7 @@
 "景深" = "Derinlik";
 "智能" = "Akıllı";
 "智能算法" = "Akıllı Eşleştirme";
+"智谱" = "Zhipu GLM";
 "暂停后" = "Duraklatınca";
 "暂停多久后收起" = "Daraltma Gecikmesi";
 "暂停提交到 ListenBrainz" = "ListenBrainz’e Göndermeyi Duraklat";
@@ -2773,6 +2774,7 @@
 "真实数据 · %@" = "Gerçek veri · %@";
 "短句合并" = "Kısa Satırları Birleştir";
 "码率" = "Bit hızı";
+"硅基流动" = "SiliconFlow";
 "确定要从此备份恢复歌词库吗？" = "Şarkı sözü arşivi bu yedekten geri yüklensin mi?";
 "确定要删除「%@ - %@」的本地记录吗？" = "“%@ — %@” için kaydedilmiş şarkı sözleri silinsin mi?";
 "确定要删除选中的 %@ 条本地记录吗？" = "Seçili %@ kayıt silinsin mi?";
@@ -3236,6 +3238,7 @@
 "调整颜色后，此处将出现「自定义」，点按即可保存为主题" = "Herhangi bir rengi değiştirdiğinizde burada “Özel” kartı görünür. Tema olarak kaydetmek için tıklayın";
 "调高音量" = "Sesi Artır";
 "谷歌旗下的流媒体音乐网站，网址 music.youtube.com" = "Google’ın music.youtube.com adresindeki müzik akışı sitesi";
+"豆包" = "Doubao";
 "账号 Token" = "Hesap Jetonu";
 "账号信息" = "Hesap Bilgileri";
 "贴顶" = "Kenara Yaslı";
@@ -3444,6 +3447,7 @@
 "逐行歌词对比" = "Satır Satır Söz Karşılaştırması";
 "逐词和整行显示的读音都按这里放" = "Kelime kelime ve satır hâlindeki telaffuz için geçerli";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Parçalar tek tek, yaklaşık 5 saniye arayla internette aranır. Enstrümantal ve elle düzenlenmiş parçalar atlanır";
+"通义千问" = "Qwen";
 "通常为暂时性问题，请稍后重试" = "Genellikle geçicidir, daha sonra yeniden deneyin";
 "通用" = "Genel";
 "通用 Webhook" = "Genel Webhook";

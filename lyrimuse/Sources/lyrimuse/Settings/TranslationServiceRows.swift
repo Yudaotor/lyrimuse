@@ -14,6 +14,19 @@ extension TranslationService {
     }
 }
 
+extension TranslationLLM.Preset {
+    /// 国内几家在中文界面用中文名,其余语言用各家的外文名;别的预设名不翻译。
+    var displayName: String {
+        switch id {
+        case "qwen": return L10n.t("通义千问")
+        case "zhipu": return L10n.t("智谱")
+        case "siliconflow": return L10n.t("硅基流动")
+        case "doubao": return L10n.t("豆包")
+        default: return name
+        }
+    }
+}
+
 extension TranslationServiceFailure {
     func text(for service: TranslationService) -> String {
         switch self {
@@ -531,7 +544,7 @@ private struct TranslationLLMPresetRow: View {
         SettingsRow(icon: "sparkles", title: L10n.t("服务"), subtitle: note?.text, subtitleTint: note?.tint, trailingWrapsBelow: true) {
             HStack(spacing: 8) {
                 SettingsGlassMenuPicker(selection: selection, options: TranslationLLM.presets.map(\.id) + [Self.custom],
-                                        label: { id in TranslationLLM.presets.first { $0.id == id }?.name ?? L10n.t("自定义") },
+                                        label: { id in TranslationLLM.presets.first { $0.id == id }?.displayName ?? L10n.t("自定义") },
                                         compact: true)
                 Button(L10n.t("测试")) { model.testLLM() }
                     .disabled(!ready || model.test == .running)

@@ -2153,6 +2153,7 @@
 "景深" = "Depth";
 "智能" = "Smart";
 "智能算法" = "Smart Matching";
+"智谱" = "Zhipu GLM";
 "暂停后" = "When Paused";
 "暂停多久后收起" = "Delay Before Collapsing";
 "暂停提交到 ListenBrainz" = "Pause Submitting to ListenBrainz";
@@ -2889,6 +2890,7 @@
 "真实数据 · %@" = "Real data · %@";
 "短句合并" = "Join Short Lines";
 "码率" = "Bitrate";
+"硅基流动" = "SiliconFlow";
 "确定要从此备份恢复歌词库吗？" = "Restore the lyrics library from this backup?";
 "确定要删除「%@ - %@」的本地记录吗？" = "Delete the saved lyrics for “%@ — %@”?";
 "确定要删除选中的 %@ 条本地记录吗？" = "Delete %@ selected entries?";
@@ -3360,6 +3362,7 @@
 "调整颜色后，此处将出现「自定义」，点按即可保存为主题" = "After you change any colors, a Custom card appears here. Click it to save them as a theme";
 "调高音量" = "Volume Up";
 "谷歌旗下的流媒体音乐网站，网址 music.youtube.com" = "Google’s music streaming site at music.youtube.com";
+"豆包" = "Doubao";
 "账号 Token" = "Account Token";
 "账号信息" = "Account Info";
 "贴顶" = "Flush";
@@ -3570,6 +3573,7 @@
 "逐行歌词对比" = "Line-by-Line Lyrics Comparison";
 "逐词和整行显示的读音都按这里放" = "Applies to readings shown per word and as a whole line";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Searches one song at a time, about 5 seconds apart. Instrumentals and manually edited songs are skipped";
+"通义千问" = "Qwen";
 "通常为暂时性问题，请稍后重试" = "Usually temporary. Try again later";
 "通用" = "General";
 "通用 Webhook" = "Generic Webhook";
