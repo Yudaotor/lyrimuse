@@ -2,9 +2,10 @@ import Darwin
 import Foundation
 import LyrimuseCoreBase
 
-/// 每天的性能分档:App 和歌词引擎各自当天的物理内存峰值(`phys_footprint`,跟活动监视器「内存」一栏同一个数),
-/// 和醒着运行每一小时用掉的 CPU 秒数(用户态 + 内核态)。只发分档,原始读数只在本机(`TelemetryActivity` 的性能累计)。
-/// 两个进程都用 `proc_pid_rusage` 读,同一用户的进程不要额外权限,引擎不用自己报。见 14 章决策 310。
+/// 每天的性能分档:App 和歌词引擎各自当天的物理内存峰值(`phys_footprint`,跟活动监视器「内存」一栏同一个数)、
+/// 平时常驻的占用(定时读数的中位数),和醒着运行每一小时用掉的 CPU 秒数(用户态 + 内核态)。只发分档,原始读数只在本机
+/// (`TelemetryActivity` 的性能累计)。两个进程都用 `proc_pid_rusage` 读,同一用户的进程不要额外权限,引擎不用自己报。
+/// 见 14 章决策 310、343。
 public enum TelemetryPerformance {
     /// 内存峰值的分档(MB 按 1 048 576 字节算)。Worker(telemetry-worker/src/index.js 的 PERF_MEMORY)认同一份,两处一起改;
     /// 改档会让新旧数据对不上,上沿只加不改。
@@ -17,10 +18,25 @@ public enum TelemetryPerformance {
     public static let minimumRunSeconds: TimeInterval = 600
     /// 引擎比 App 早起不超过这么久(开机登录时两个一起被拉起来)才把它启动以来的读数算进当天;更早起的只从第一次读数算起。
     public static let engineLaunchGrace: TimeInterval = 300
+    /// 「平时常驻」不算进程起来这么久以内的读数:启动那一阵有个尖峰,启动后 30 秒那次定时读数常落在里面。
+    public static let residentWarmup: TimeInterval = 120
+    /// 当天「平时常驻」的读数不到这么多次不报(10 分钟一次,约半小时)。
+    public static let minimumResidentSamples = 3
+    /// 一天最多留这么多次「平时常驻」的读数(10 分钟一次,一天 144 次),多了不再记。
+    public static let maximumResidentSamples = 200
 
     public static func memoryBucket(bytes: UInt64) -> String {
         let mb = bytes / 1_048_576
         return memoryBuckets[memoryEdgesMB.firstIndex { mb < $0 } ?? memoryEdgesMB.count]
+    }
+
+    /// 「平时常驻」的分档:读数(MB)的中位数,跟峰值同一套内存分档;不到 `minimumResidentSamples` 次为 nil。
+    public static func residentBucket(samplesMB: [UInt32]) -> String? {
+        guard samplesMB.count >= minimumResidentSamples else { return nil }
+        let sorted = samplesMB.sorted()
+        let mid = sorted.count / 2
+        let median = sorted.count % 2 == 1 ? UInt64(sorted[mid]) : (UInt64(sorted[mid - 1]) + UInt64(sorted[mid])) / 2
+        return memoryBucket(bytes: median * 1_048_576)
     }
 
     /// `runSeconds` 不到 `minimumRunSeconds` 时为 nil。
@@ -89,18 +105,31 @@ public struct TelemetryProcessTally: Codable, Equatable, Sendable {
     public var peakBytes: UInt64 = 0
     public var cpuSeconds: Double = 0
     public var runSeconds: Double = 0
+    /// 每次读数那一刻的占用(MB),进程起来不到 `residentWarmup` 的不记。
+    public var residentMB: [UInt32] = []
 
-    public init(peakBytes: UInt64 = 0, cpuSeconds: Double = 0, runSeconds: Double = 0) {
+    public init(peakBytes: UInt64 = 0, cpuSeconds: Double = 0, runSeconds: Double = 0, residentMB: [UInt32] = []) {
         self.peakBytes = peakBytes
         self.cpuSeconds = cpuSeconds
         self.runSeconds = runSeconds
+        self.residentMB = residentMB
+    }
+
+    /// 旧版本存下的累计没有 `resident`,照样读得出。
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        peakBytes = try c.decodeIfPresent(UInt64.self, forKey: .peakBytes) ?? 0
+        cpuSeconds = try c.decodeIfPresent(Double.self, forKey: .cpuSeconds) ?? 0
+        runSeconds = try c.decodeIfPresent(Double.self, forKey: .runSeconds) ?? 0
+        residentMB = try c.decodeIfPresent([UInt32].self, forKey: .residentMB) ?? []
     }
 
     var memoryBucket: String? { peakBytes > 0 ? TelemetryPerformance.memoryBucket(bytes: peakBytes) : nil }
+    var residentBucket: String? { TelemetryPerformance.residentBucket(samplesMB: residentMB) }
     var cpuBucket: String? { TelemetryPerformance.cpuBucket(cpuSeconds: cpuSeconds, runSeconds: runSeconds) }
 
     enum CodingKeys: String, CodingKey {
-        case peakBytes = "peak", cpuSeconds = "cpu", runSeconds = "run"
+        case peakBytes = "peak", cpuSeconds = "cpu", runSeconds = "run", residentMB = "resident"
     }
 }
 
@@ -119,7 +148,8 @@ public struct TelemetryPerformanceTally: Codable, Equatable, Sendable {
     /// 随心跳发出的那份:只有分档,哪一项还没有就不带。
     public var report: TelemetryPerformanceDay? {
         let day = TelemetryPerformanceDay(appMemory: app.memoryBucket, appCPU: app.cpuBucket,
-                                          engineMemory: engine.memoryBucket, engineCPU: engine.cpuBucket)
+                                          engineMemory: engine.memoryBucket, engineCPU: engine.cpuBucket,
+                                          appMemoryMedian: app.residentBucket, engineMemoryMedian: engine.residentBucket)
         return day == TelemetryPerformanceDay() ? nil : day
     }
 }
@@ -130,21 +160,29 @@ public struct TelemetryPerformanceDay: Codable, Equatable, Sendable {
     public var appCPU: String?
     public var engineMemory: String?
     public var engineCPU: String?
+    /// 平时常驻(当天定时读数的中位数)的内存分档。
+    public var appMemoryMedian: String?
+    public var engineMemoryMedian: String?
 
-    public init(appMemory: String? = nil, appCPU: String? = nil, engineMemory: String? = nil, engineCPU: String? = nil) {
+    public init(appMemory: String? = nil, appCPU: String? = nil, engineMemory: String? = nil, engineCPU: String? = nil,
+                appMemoryMedian: String? = nil, engineMemoryMedian: String? = nil) {
         self.appMemory = appMemory
         self.appCPU = appCPU
         self.engineMemory = engineMemory
         self.engineCPU = engineCPU
+        self.appMemoryMedian = appMemoryMedian
+        self.engineMemoryMedian = engineMemoryMedian
     }
 
     enum CodingKeys: String, CodingKey {
         case appMemory = "app_memory", appCPU = "app_cpu", engineMemory = "engine_memory", engineCPU = "engine_cpu"
+        case appMemoryMedian = "app_memory_median", engineMemoryMedian = "engine_memory_median"
     }
 }
 
 /// 把一次次读数折成每天的累计:两次读数之间的 CPU 时间、醒着的时长加给读数那一天;内存峰值取读数那一刻的占用,
-/// 进程启动以来的峰值比上次读到的高了(峰值出在这两次之间)就取那个峰值。只在内存里,App 重启后从头认进程。
+/// 进程启动以来的峰值比上次读到的高了(峰值出在这两次之间)就取那个峰值;进程起来满 `residentWarmup` 的读数另记下那一刻的
+/// 占用,算「平时常驻」。只在内存里,App 重启后从头认进程。
 public struct TelemetryPerformanceSampler: Equatable, Sendable {
     struct Seen: Equatable, Sendable {
         var pid: Int32
@@ -190,6 +228,11 @@ public struct TelemetryPerformanceSampler: Equatable, Sendable {
         tally.cpuSeconds += TelemetryPerformance.seconds(ticks: cpu)
         tally.runSeconds += TelemetryPerformance.seconds(ticks: run)
         tally.peakBytes = max(tally.peakBytes, peak)
+        let warmup = TelemetryPerformance.ticks(seconds: TelemetryPerformance.residentWarmup)
+        if reading.nowTicks >= reading.startTicks, reading.nowTicks - reading.startTicks >= warmup,
+           tally.residentMB.count < TelemetryPerformance.maximumResidentSamples {
+            tally.residentMB.append(UInt32(min(reading.footprint / 1_048_576, UInt64(UInt32.max))))
+        }
         seen = Seen(pid: reading.pid, startTicks: reading.startTicks, cpuTicks: reading.cpuTicks, nowTicks: reading.nowTicks,
                     lifetimeMax: reading.lifetimeMaxFootprint)
     }

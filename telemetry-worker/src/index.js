@@ -182,11 +182,13 @@ const HANG_DAY_CAP = 3;
 const LAYOUT_PASSES = ["update-constraints", "layout", "display", "other"];
 const LAYOUT_CLASS_RE = /^[A-Za-z0-9_.$]{1,80}$/;
 const MAX_LAYOUT_LIMITS_PER_DAY = 5;
-// 每天的性能分档:App 与引擎各自的内存峰值(MB)、每醒着运行一小时的 CPU 秒数。跟 Core TelemetryPerformance 的
-// memoryBuckets / cpuBuckets 同一份,两处一起改(14 章决策 310)。卡顿概况的 app_memory 用同一份内存分档。
+// 每天的性能分档:App 与引擎各自的内存峰值(MB)、平时常驻(当天定时读数的中位数,*_memory_median)、每醒着运行一小时的
+// CPU 秒数。跟 Core TelemetryPerformance 的 memoryBuckets / cpuBuckets 同一份,两处一起改(14 章决策 310、343)。
+// 卡顿概况的 app_memory 用同一份内存分档。
 const PERF_MEMORY = ["<100", "100-200", "200-400", "400-800", "800+"];
 const PERF_CPU = ["<30", "30-60", "60-120", "120-240", "240-480", "480-960", "960+"];
-const PERF_FIELDS = { app_memory: PERF_MEMORY, app_cpu: PERF_CPU, engine_memory: PERF_MEMORY, engine_cpu: PERF_CPU };
+const PERF_FIELDS = { app_memory: PERF_MEMORY, app_cpu: PERF_CPU, engine_memory: PERF_MEMORY, engine_cpu: PERF_CPU,
+                      app_memory_median: PERF_MEMORY, engine_memory_median: PERF_MEMORY };
 // 新装机器装机当天的小结(/v1/first-day,每个安装 ID 只收第一份)。名单跟 Core TelemetryFirstDay 同一份,两处一起改。
 const FIRST_DAY_STEPS = ["welcome", "players", "browser", "background", "display", "notch-style", "done"];
 const FIRST_DAY_TRIGGERS = ["30m", "quit", "later"];

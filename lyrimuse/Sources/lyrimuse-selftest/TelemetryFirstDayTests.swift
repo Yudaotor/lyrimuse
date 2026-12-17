@@ -79,6 +79,39 @@ func telemetryFirstDayChecks() {
         expectEqual(tally.report, TelemetryPerformanceDay(appMemory: "200-400", appCPU: "60-120"), "分档: 引擎没读到时只报 App 的")
         expectEqual(TelemetryPerformanceTally(day: "x").report, nil, "分档: 一次都没读到不带 performance")
 
+        // 平时常驻:定时读数那一刻占用的中位数,进程起来 2 分钟内的(启动尖峰)不算,不到 3 次不报。
+        expectEqual([P.residentBucket(samplesMB: []), P.residentBucket(samplesMB: [250, 250]), P.residentBucket(samplesMB: [90, 250, 700]),
+                     P.residentBucket(samplesMB: [700, 90, 250, 260]), P.residentBucket(samplesMB: [150, 150, 250, 250]),
+                     P.residentBucket(samplesMB: [199, 199, 201, 201])],
+                    [nil, nil, "200-400", "200-400", "200-400", "200-400"],
+                    "常驻分档: 取中位数(偶数次取中间两次的平均),不到 3 次不报")
+        var residentSampler = TelemetryPerformanceSampler()
+        var residentTally = TelemetryPerformanceTally(day: "2026-12-05")
+        let launch: UInt64 = 5_000 * tick
+        for (at, foot) in [(30, 310), (P.residentWarmup - 1, 300), (P.residentWarmup, 230), (630, 220), (1_230, 480), (1_830, 225)] {
+            residentSampler.fold(app: reading(start: launch, now: launch + P.ticks(seconds: Double(at)), cpu: tick, foot: UInt64(foot) * mb,
+                                              max: 312 * mb), engine: nil, into: &residentTally)
+        }
+        expectEqual(residentTally.app.residentMB, [230, 220, 480, 225], "常驻: 进程起来不到 \(Int(P.residentWarmup)) 秒的读数不记")
+        expectEqual([residentTally.report?.appMemory, residentTally.report?.appMemoryMedian], ["400-800", "200-400"],
+                    "常驻: 峰值报当天最高那一档,常驻报中位数那一档(偶尔冲高一次不带偏)")
+        var capped = TelemetryProcessTally(residentMB: Array(repeating: 100, count: P.maximumResidentSamples))
+        var capSampler = TelemetryPerformanceSampler()
+        var capDay = TelemetryPerformanceTally(day: "2026-12-05", app: capped)
+        capSampler.fold(app: reading(start: launch, now: launch + P.ticks(seconds: 600), cpu: tick, foot: 300 * mb, max: 300 * mb),
+                        engine: nil, into: &capDay)
+        capped = capDay.app
+        expectEqual(capped.residentMB.count, P.maximumResidentSamples, "常驻: 一天最多留 \(P.maximumResidentSamples) 次")
+        let oldTally = #"[{"day":"2026-12-05","app":{"peak":1,"cpu":2,"run":3},"engine":{"peak":0,"cpu":0,"run":0}}]"#
+        expectEqual((try? JSONDecoder().decode([TelemetryPerformanceTally].self, from: Data(oldTally.utf8)))?.first?.app,
+                    TelemetryProcessTally(peakBytes: 1, cpuSeconds: 2, runSeconds: 3),
+                    "兼容: 旧版本存下的累计没有常驻读数照样读得出")
+        let medianJSON = (try? JSONEncoder().encode(TelemetryPerformanceDay(appMemory: "200-400", appMemoryMedian: "100-200",
+                                                                             engineMemoryMedian: "<100")))
+            .map { String(decoding: $0, as: UTF8.self) } ?? ""
+        expectEqual([medianJSON.contains(#""app_memory_median":"100-200""#), medianJSON.contains(#""engine_memory_median":"<100""#)],
+                    [true, true], "负载: 常驻分档的键名")
+
         // 记账:原始读数只存在另一个键,活动(随心跳发出)里只有分档;关着不记;清空连累计一起清。
         let key = "selftest.telemetryPerformance.\(getpid())"
         let clock = FirstDayClock()

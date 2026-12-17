@@ -112,13 +112,19 @@ test("性能分档:新字段可选,旧格式心跳照收;按名单存", async ()
   const none = randomUUID();
   await beat(none, today, [{ day: yesterday, hangs: 0, performance: { app_memory: "huge" } }]);
   assert.equal(perf(none), null, "一项都不在名单里存空");
+  const median = randomUUID();
+  await beat(median, today, [{ day: yesterday, hangs: 0, performance: { app_memory: "200-400", app_memory_median: "100-200",
+                                                                       engine_memory_median: "<100", app_cpu_median: "30-60" } }]);
+  assert.deepEqual(JSON.parse(perf(median)), { app_memory: "200-400", app_memory_median: "100-200", engine_memory_median: "<100" },
+                   "平时常驻的两项按内存分档收,名单外的键丢掉");
 });
 
 test("性能分档:/v1/stats 按机器日数各档,整体、按版本、按芯片", async () => {
   db.exec("DELETE FROM activity; DELETE FROM heartbeats; DELETE FROM hang_events");
   const a = randomUUID(), b = randomUUID(), c = randomUUID();
   await beat(a, yesterday, [], "1.16.0", "arm64");
-  await beat(a, today, [{ day: yesterday, hangs: 0, performance: { app_memory: "200-400", app_cpu: "30-60" } }], "1.16.0", "arm64");
+  await beat(a, today, [{ day: yesterday, hangs: 0, performance: { app_memory: "200-400", app_cpu: "30-60", app_memory_median: "100-200" } }],
+             "1.16.0", "arm64");
   await beat(b, yesterday, [], "1.16.0", "x86_64");
   await beat(b, today, [{ day: yesterday, hangs: 1, performance: { app_memory: "800+", engine_cpu: "960+" },
                           hang_details: [{ duration: "5-10s", since_launch: "<1m", windows: [], thermal: "nominal", stack: [], app_memory: "800+" }] }],
@@ -130,6 +136,7 @@ test("性能分档:/v1/stats 按机器日数各档,整体、按版本、按芯�
   assert.equal(p.days, 2, "旧版 App 没报的机器日不算");
   assert.deepEqual(p.app_memory, [["<100", 0], ["100-200", 0], ["200-400", 1], ["400-800", 0], ["800+", 1]]);
   assert.deepEqual(p.app_cpu.find(([k]) => k === "30-60"), ["30-60", 1]);
+  assert.deepEqual(p.app_memory_median, [["<100", 0], ["100-200", 1], ["200-400", 0], ["400-800", 0], ["800+", 0]], "平时常驻按同一套分档列");
   assert.deepEqual(p.engine_cpu.find(([k]) => k === "960+"), ["960+", 1]);
   assert.deepEqual(p.by_version.map((v) => [v.version, v.days]), [["1.16.0", 2]]);
   assert.deepEqual(p.by_arch.map((v) => [v.arch, v.days]).sort(), [["arm64", 1], ["x86_64", 1]]);
