@@ -342,6 +342,19 @@ func runSettingsInteractionTests() {
                     "来源排列: 读不到系统语言时按非中文")
     }
 
+    // 「歌词 › 语言」的「繁简」卡:系统语言、界面语言、听过中文歌、已开转换,任一成立就出现。
+    do {
+        func shown(_ reads: Bool, _ ui: String, _ seen: Bool = false, _ v: ChineseVariant = .off) -> Bool {
+            ChineseVariant.settingsCardShown(readsChinese: reads, uiLanguage: ui, hasSeenChineseLyrics: seen, current: v)
+        }
+        expectEqual([shown(false, "en"), shown(false, "ja"), shown(false, "uk")], [false, false, false],
+                    "繁简卡: 系统和界面都不是中文、没听过中文歌、没开转换时收起")
+        expectEqual([shown(false, "zh-hans"), shown(false, "zh-hant")], [true, true],
+                    "繁简卡: 界面是简体或繁体中文时出现,系统语言里没有中文也一样")
+        expectEqual([shown(true, "en"), shown(false, "en", true), shown(false, "en", false, .traditional)], [true, true, true],
+                    "繁简卡: 系统首选语言有中文、听过中文歌、已经在转换,任一成立都出现")
+    }
+
     // 老设置文件里已下线的源名:读的时候剔掉,其余源名和顺序原样;写回不再带它,但更新的版本加的未知源名照旧保留。
     do {
         let retired = Retired.names.sorted()

@@ -2990,7 +2990,7 @@
 "繁体" = "Traditionnel";
 "繁简" = "Écriture chinoise";
 "繁简写法不同" = "écrites dans l’autre graphie chinoise";
-"繁简转换" = "Écriture chinoise";
+"繁简转换" = "Convertir les caractères chinois";
 "约 %@ 分钟" = "environ %@ minutes";
 "约 %@ 分钟#one" = "environ %@ minute";
 "约 %@ 小时" = "environ %@ heures";

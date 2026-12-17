@@ -265,7 +265,7 @@ Japanese romaji, Korean romanization, Mandarin pinyin, Cantonese Jyutping and Ho
 
 Shows all Chinese lyrics in Simplified or Traditional characters, whatever language the app itself is in.
 
-- Settings: Lyrics › Language › Chinese Script
+- Settings: Lyrics › Language › Convert Chinese Text
 
 <a id="feature-split-join-lines"></a>
 
@@ -1054,7 +1054,7 @@ Every setting in the Settings window, by where it lives: 392 in all. Type a name
 - **Translation Sources**: Tried in order, top to bottom
 - **Translation Languages**: System languages used for on-device translation
 - **Bergamot Models**: Uses Firefox’s translation models, downloaded per language
-- **Chinese Script**
+- **Convert Chinese Text**
 - **Romanization Languages**
 - **Japanese Romanization Style**: Romaji, or hiragana for kanji only
 - **Reading Position**: Show readings above or below the text

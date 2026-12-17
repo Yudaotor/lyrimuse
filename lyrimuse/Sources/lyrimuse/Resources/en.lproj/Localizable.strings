@@ -2990,7 +2990,7 @@
 "繁体" = "Traditional";
 "繁简" = "Chinese Script";
 "繁简写法不同" = "written in the other Chinese script";
-"繁简转换" = "Chinese Script";
+"繁简转换" = "Convert Chinese Text";
 "约 %@ 分钟" = "about %@ minutes";
 "约 %@ 分钟#one" = "about %@ minute";
 "约 %@ 小时" = "about %@ hours";

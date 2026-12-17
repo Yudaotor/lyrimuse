@@ -265,7 +265,7 @@ Romaji japonais, romanisation du coréen, pinyin du mandarin, jyutping cantonais
 
 Affiche toutes les paroles chinoises en caractères simplifiés ou traditionnels, quelle que soit la langue de l’app.
 
-- Réglages : Paroles › Langue › Écriture chinoise
+- Réglages : Paroles › Langue › Convertir les caractères chinois
 
 <a id="feature-split-join-lines"></a>
 
@@ -1054,7 +1054,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 392 au 
 - **Sources de traduction** : Essayées dans l’ordre, de haut en bas
 - **Langues de traduction** : Langues système pour la traduction sur l’appareil
 - **Modèles Bergamot** : Utilise les modèles de traduction de Firefox, à télécharger par langue
-- **Écriture chinoise**
+- **Convertir les caractères chinois**
 - **Langues de romanisation**
 - **Romanisation du japonais** : Romaji, ou hiragana sur les kanji seulement
 - **Position de la prononciation** : Affiche la prononciation au-dessus ou au-dessous du texte

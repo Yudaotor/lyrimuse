@@ -2105,11 +2105,11 @@ private struct LyricsSettingsTab: View {
         }
     }
 
-    /// 繁简转换对完全不听中文歌的人是纯噪声,按系统首选语言收起来。`|| 已经不是默认值` 这半边是必须的:
-    /// 判据没覆盖到的真实用户(系统语言里没加中文、但确实在听中文歌)之前打开过它的话,收起来就等于
-    /// **歌词正在被转换、而那个开关不见了**。只要它还在起作用,就一定看得见。
+    /// 繁简转换对完全不听中文歌的人是纯噪声,按系统首选语言和界面语言收起来;条件见 `ChineseVariant.settingsCardShown`。
     private var showsChineseVariant: Bool {
-        AppSettings.userReadsChinese || settings.hasSeenChineseLyrics || settings.lyricsChineseVariant != .off
+        ChineseVariant.settingsCardShown(readsChinese: AppSettings.userReadsChinese, uiLanguage: L10n.current,
+                                         hasSeenChineseLyrics: settings.hasSeenChineseLyrics,
+                                         current: settings.lyricsChineseVariant)
     }
 
     /// 「繁简」卡:只有繁简转换一行,收起来的条件见 `showsChineseVariant`。

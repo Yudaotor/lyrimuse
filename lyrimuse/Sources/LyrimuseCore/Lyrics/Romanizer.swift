@@ -30,6 +30,13 @@ public enum ChineseVariant: String, CaseIterable, Sendable {
         !text.isEmpty && Romanizer.containsHan(text) && !Romanizer.looksJapanese(text)
     }
 
+    /// 设置「歌词 › 语言」的「繁简」卡出不出现:系统首选语言里有中文、界面语言是中文(`uiLanguage` 是界面实际用的语言包)、
+    /// 放过中文歌词,任一成立就出现;已经不是「不转换」时一定出现 —— 歌词正在被转换,开关不能不见。
+    public static func settingsCardShown(readsChinese: Bool, uiLanguage: String, hasSeenChineseLyrics: Bool,
+                                         current: ChineseVariant) -> Bool {
+        readsChinese || UILanguage.isChineseFamilyTag(uiLanguage) || hasSeenChineseLyrics || current != .off
+    }
+
     /// 只对**中文**歌词生效,日文歌一律原样返回。
     ///
     /// 日文汉字里有大量新字体(学/国/条…),简繁转换会把它们一起改掉(学→學、国→國),

@@ -265,7 +265,7 @@ Romaji do japonês, romanização do coreano, pinyin do mandarim, jyutping do ca
 
 Mostra toda letra em chinês com caracteres simplificados ou tradicionais, seja qual for o idioma do próprio app.
 
-- Ajustes: Letra › Idioma › Escrita chinesa
+- Ajustes: Letra › Idioma › Converter caracteres chineses
 
 <a id="feature-split-join-lines"></a>
 
@@ -1054,7 +1054,7 @@ Todos os ajustes da janela Ajustes, por local: 392 no total. Digite um nome no c
 - **Fontes de tradução**: Tentadas em ordem, de cima para baixo
 - **Idiomas de tradução**: Idiomas do sistema usados na tradução no dispositivo
 - **Modelos do Bergamot**: Usa os modelos de tradução do Firefox, baixados por idioma
-- **Escrita chinesa**
+- **Converter caracteres chineses**
 - **Idiomas de pronúncia**
 - **Pronúncia do japonês**: Romaji, ou hiragana só nos kanji
 - **Posição da pronúncia**: Mostra a pronúncia acima ou abaixo do texto

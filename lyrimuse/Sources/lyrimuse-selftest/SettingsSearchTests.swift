@@ -618,4 +618,19 @@ func runSettingsSearchTests() {
     expectEqual(sourceHas(lyricsPage, "VStack(spacing: 14) {\ntranslationCard\nif showsChineseVariant { chineseVariantCard }\nreadingCard\n}")
                 && !lyricsPage.contains("displayPlacementLink"),
                 true, "歌词语言页: 译文 / 繁简 / 读音三张卡,没有顶上那颗链接")
+    expectEqual(sourceHas(lyricsPage, "ChineseVariant.settingsCardShown(readsChinese: AppSettings.userReadsChinese, uiLanguage: L10n.current,"),
+                true, "歌词语言页: 繁简卡按系统语言和界面语言判显隐")
+    do {
+        let catalogData = (try? Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Localization/Localizable.xcstrings"))) ?? Data()
+        let catalog = ((try? JSONSerialization.jsonObject(with: catalogData)) as? [String: Any])?["strings"] as? [String: Any] ?? [:]
+        func values(_ key: String) -> [String: String] {
+            let units = (catalog[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
+            return units.compactMapValues { (($0 as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String }
+        }
+        let card = values("繁简"), row = values("繁简转换")
+        expectEqual(card.count >= 15 && row.count >= 15, true, "歌词语言页: 读到了繁简卡标题和行名的各语言译文")
+        expectEqual(row.keys.filter { row[$0]?.lowercased() == card[$0]?.lowercased() }.sorted(), [],
+                    "歌词语言页: 繁简卡标题和「繁简转换」行名在各界面语言里不是同一个词")
+    }
 }

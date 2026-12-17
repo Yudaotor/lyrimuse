@@ -265,7 +265,7 @@ Romaji giapponese, romanizzazione del coreano, pinyin del mandarino, jyutping ca
 
 Mostra tutti i testi in cinese con caratteri semplificati o tradizionali, qualunque sia la lingua dell’app.
 
-- Impostazioni: Testo › Lingua › Scrittura cinese
+- Impostazioni: Testo › Lingua › Converti caratteri cinesi
 
 <a id="feature-split-join-lines"></a>
 
@@ -1054,7 +1054,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 392 in tutto. 
 - **Fonti di traduzione**: Provate in ordine, dall’alto in basso
 - **Lingue per la traduzione**: Lingue di sistema usate per la traduzione sul dispositivo
 - **Modelli Bergamot**: Usa i modelli di traduzione di Firefox, da scaricare per ogni lingua
-- **Scrittura cinese**
+- **Converti caratteri cinesi**
 - **Lingue con pronuncia**
 - **Pronuncia giapponese**: Romaji, o hiragana solo per i kanji
 - **Posizione della pronuncia**: Mostra la pronuncia sopra o sotto il testo

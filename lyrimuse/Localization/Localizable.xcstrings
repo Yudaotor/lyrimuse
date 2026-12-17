@@ -122733,19 +122733,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chinese Script"
+            "value" : "Convert Chinese Text"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escritura china"
+            "value" : "Convertir caracteres chinos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Écriture chinoise"
+            "value" : "Convertir les caractères chinois"
           }
         },
         "hi" : {
@@ -122757,7 +122757,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrittura cinese"
+            "value" : "Converti caratteri cinesi"
           }
         },
         "ja" : {
@@ -122775,7 +122775,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escrita chinesa"
+            "value" : "Converter caracteres chineses"
           }
         },
         "ru" : {
@@ -122793,13 +122793,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çince Yazı Biçimi"
+            "value" : "Çince Metni Dönüştür"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Китайське письмо"
+            "value" : "Перетворення ієрогліфів"
           }
         },
         "vi" : {

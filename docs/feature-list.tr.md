@@ -265,7 +265,7 @@ Japonca romaji, Korece Latin harfleriyle yazım, Mandarin Çincesi için pinyin,
 
 Uygulamanın kendi dili ne olursa olsun, tüm Çince şarkı sözlerini Basitleştirilmiş veya Geleneksel karakterlerle gösterir.
 
-- Ayarlar: Şarkı Sözleri › Dil › Çince Yazı Biçimi
+- Ayarlar: Şarkı Sözleri › Dil › Çince Metni Dönüştür
 
 <a id="feature-split-join-lines"></a>
 
@@ -1054,7 +1054,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 392. Bir ayara 
 - **Çeviri Kaynakları**: Yukarıdan aşağıya sırayla denenir
 - **Çeviri Dilleri**: Aygıt üzerinde çeviri için gereken sistem dilleri
 - **Bergamot Modelleri**: Firefox’un çeviri modellerini kullanır, her dil ayrı indirilir
-- **Çince Yazı Biçimi**
+- **Çince Metni Dönüştür**
 - **Telaffuz Dilleri**
 - **Japonca Telaffuz**: Romaji ya da yalnızca kanjiler için hiragana
 - **Telaffuz konumu**: Telaffuzu metnin üstünde veya altında gösterir
