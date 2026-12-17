@@ -94,6 +94,66 @@ func runIdlePageTests() {
                      RecentAlbumWall.rowsWanted(rows: 0, tiles: 0, missingTiles: 1)], [60, 140, 20],
                     "唱片墙补取: 按每格平均几条估还差几条,一次补 20~100 条")
 
+        // 拆天:一天摆不完时这一页先摆整行,下一页接着摆、组头写接续;条数只写在这天开头那段。
+        let headers = pages.map { p in
+            RecentAlbumWall.slices(p.tiles, dayTileCounts: counts).map { RecentAlbumWall.header($0, closed: $0.day < counts.count - 1) }
+        }
+        expectEqual(headers, [[.dateWithTotals], [.dateWithTotals, .date], [.continued]],
+                    "唱片墙组头: 取全的那天开头那段写条数(切开了也写),下一页接着摆的那段写接续,还没取全的那天只写日期")
+        expectEqual(RecentAlbumWall.slices(15 ..< 22, dayTileCounts: counts).map(\.continues) + RecentAlbumWall.slices(7 ..< 15, dayTileCounts: counts).map(\.continues),
+                    [true, false, false], "唱片墙组头: 这一天前面几格在上一页时算接续")
+        expectEqual([RecentAlbumWall.page(containing: 0, dayTileCounts: [10], layout: RecentAlbumWall.Layout(width: 600, height: 335)).tiles,
+                     RecentAlbumWall.page(containing: 0, dayTileCounts: [10], layout: RecentAlbumWall.Layout(width: 600, height: 334)).tiles],
+                    [0 ..< 10, 0 ..< 5], "唱片墙分页: 页底不算天与天之间的格距,高度正好够组头加两行就摆两行")
+        let orphan = RecentAlbumWall.Layout(width: 600, height: 300)
+        expectEqual([RecentAlbumWall.page(containing: 0, dayTileCounts: [5, 5], layout: orphan).tiles, RecentAlbumWall.page(containing: 5, dayTileCounts: [5, 5], layout: orphan).tiles],
+                    [0 ..< 5, 5 ..< 10], "唱片墙分页: 页底放得下下一天的组头、放不下它的一行时不摆组头,整天挪到下一页")
+
+        // 守卫:各种宽高、各种每天格数下一页页翻到底,格子按顺序每格只出现一次;每页算出的高度不超过可用高度(只有一行时除外),
+        // 而且是贪心摆满的:下一行(或下一天的组头加一行)真放不下才翻页;一天只在页尾被切开,切口在整行上。
+        var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
+        func roll(_ n: Int) -> Int {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int(seed >> 33) % n
+        }
+        var guardFailures: [String] = []
+        for width in [300.0, 600.0, 1000.0] {
+            for height in stride(from: 120.0, through: 900.0, by: 37.0) {
+                let layout = RecentAlbumWall.Layout(width: width, height: height), cols = layout.columns
+                let days = (0 ..< 6).map { _ in 1 + roll(23) }
+                let total = days.reduce(0, +)
+                var seen: [Int] = [], anchor = 0
+                for _ in 0 ..< 200 {
+                    let p = RecentAlbumWall.page(containing: anchor, dayTileCounts: days, layout: layout)
+                    seen += Array(p.tiles)
+                    let parts = RecentAlbumWall.slices(p.tiles, dayTileCounts: days)
+                    var used = 0.0
+                    for (i, part) in parts.enumerated() {
+                        let rows = (part.tiles.count + cols - 1) / cols
+                        used += RecentAlbumWall.Layout.headerHeight + Double(rows) * layout.tileHeight + Double(rows - 1) * RecentAlbumWall.Layout.spacing
+                        if i < parts.count - 1 { used += RecentAlbumWall.Layout.dayGap }
+                        if part.tiles.lowerBound % cols != 0 { guardFailures.append("\(width)x\(height) \(days) 切口不在整行上 \(part)") }
+                        if i < parts.count - 1, part.tiles.upperBound != days[part.day] { guardFailures.append("\(width)x\(height) \(days) 页中间的一天没摆完 \(part)") }
+                    }
+                    let oneRow = parts.count == 1 && parts[0].tiles.count <= cols
+                    if used > layout.height, !oneRow { guardFailures.append("\(width)x\(height) \(days) 第 \(p.index + 1) 页超高 \(used)") }
+                    if p.filled, p.tiles.upperBound < total, let last = parts.last {
+                        let next = last.tiles.upperBound < days[last.day]
+                            ? used + RecentAlbumWall.Layout.spacing + layout.tileHeight
+                            : used + RecentAlbumWall.Layout.dayGap + RecentAlbumWall.Layout.headerHeight + layout.tileHeight
+                        if next <= layout.height { guardFailures.append("\(width)x\(height) \(days) 第 \(p.index + 1) 页没摆满") }
+                    }
+                    guard p.filled, p.tiles.upperBound < total else { break }
+                    anchor = p.tiles.upperBound
+                }
+                if seen != Array(0 ..< total) { guardFailures.append("\(width)x\(height) \(days) 翻页重复或漏格") }
+                if RecentAlbumWall.pageCount(dayTileCounts: days, layout: layout) != RecentAlbumWall.page(containing: total - 1, dayTileCounts: days, layout: layout).index + 1 {
+                    guardFailures.append("\(width)x\(height) \(days) 总页数跟翻到底的页数不一致")
+                }
+            }
+        }
+        expectEqual(guardFailures.prefix(5).joined(separator: "\n"), "", "唱片墙分页(守卫): 各种宽高下拆天翻页不重复不漏、不超高、摆满才翻、切口在整行上")
+
         // 视图契约:唱片墙按同一份布局常量摆(算页和画出来对得上),不走列表那条按条数的翻页。
         let panel = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/UI/RecentListensPanel.swift"), encoding: .utf8)) ?? ""
@@ -104,12 +164,14 @@ func runIdlePageTests() {
                     && sourceHas(wall, "stats.extendWallRows(to: want)")
                     && sourceHas(wall, ".frame(height: RecentAlbumWall.Layout.headerTextHeight, alignment: .leading)\n.padding(.top, 10)\n.padding(.bottom, 8)")
                     && sourceHas(wall, "HStack(alignment: .top, spacing: RecentAlbumWall.Layout.spacing) {")
-                    && sourceHas(wall, ".padding(.bottom, RecentAlbumWall.Layout.dayGap)")
+                    && sourceHas(wall, ".padding(.bottom, slice == slices.last ? 0 : RecentAlbumWall.Layout.dayGap)")
+                    && sourceHas(wall, "RecentAlbumWall.header(slice, closed: slice.day < days.count - 1 || feed.exhausted)")
+                    && sourceHas(panel, "case .continued: return String(format: L10n.t(\"%@（续）\"), day.label)")
                     && sourceHas(tileBody, ".frame(width: size, height: size)")
                     && sourceHas(tileBody, ".frame(height: RecentAlbumWall.Layout.titleHeight, alignment: .leading)\n.padding(.top, 7)")
                     && sourceHas(tileBody, ".frame(height: RecentAlbumWall.Layout.detailHeight, alignment: .leading)\n.padding(.top, 1)")
                     && !sourceHas(panel, "LazyVGrid("),
-                    true, "唱片墙(契约): 组头、格子、字行、格距按 RecentAlbumWall.Layout 的尺寸摆,跟分页算的一致;列表翻页条只在列表模式出")
+                    true, "唱片墙(契约): 组头、格子、字行、格距按 RecentAlbumWall.Layout 的尺寸摆,跟分页算的一致(页底那天不留格距);组头按 RecentAlbumWall.header 写接续;列表翻页条只在列表模式出")
     }
 
     // MARK: - 停播页:最近记录「第 N 次听」的换算(RecentPlayOrdinal,从 UI 下沉)

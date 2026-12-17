@@ -363,7 +363,7 @@ struct RecentListensPanel: View {
                     ForEach(slices) { slice in
                         let day = days[slice.day]
                         let tiles = Array(day.tiles[slice.tiles])
-                        Text(wallDayLabel(day, slice: slice.tiles, closed: slice.day < days.count - 1 || feed.exhausted))
+                        Text(wallDayLabel(day, header: RecentAlbumWall.header(slice, closed: slice.day < days.count - 1 || feed.exhausted)))
                             .font(.system(size: 10.5))
                             .foregroundStyle(tertiaryTextColor)
                             .lineLimit(1)
@@ -381,7 +381,7 @@ struct RecentListensPanel: View {
                             }
                         }
                         .padding(.horizontal, 4)
-                        .padding(.bottom, RecentAlbumWall.Layout.dayGap)
+                        .padding(.bottom, slice == slices.last ? 0 : RecentAlbumWall.Layout.dayGap)
                     }
                     if page.tiles.isEmpty, stats.wallLoading {
                         HStack { Spacer(); ProgressView().controlSize(.small); Spacer() }
@@ -409,10 +409,14 @@ struct RecentListensPanel: View {
         }
     }
 
-    /// 组头:日期;这一天整天都在这一页、而且手上已经有比它更早的收听(这天取全了)时,带首数和专辑数。
-    /// 翻页切开的那天、还没取全的那天只写日期(同列表分隔行,一部分数据不当全天的数)。
-    private func wallDayLabel(_ day: WallDay, slice: Range<Int>, closed: Bool) -> String {
-        guard closed, slice == 0..<day.tiles.count else { return day.label }
+    /// 组头:日期;这一天已经取全时,从它第一格起的那段带整天的首数和专辑数,翻页后接着摆的那段写「日期（续）」。
+    /// 见 `RecentAlbumWall.header`。
+    private func wallDayLabel(_ day: WallDay, header: RecentAlbumWall.Header) -> String {
+        switch header {
+        case .date: return day.label
+        case .continued: return String(format: L10n.t("%@（续）"), day.label)
+        case .dateWithTotals: break
+        }
         let plays = day.range.count
         var label = day.label + " · " + String(format: L10n.plural("%@ 首", count: plays), "\(plays)")
         let albums = RecentAlbumWall.albumCount(day.tiles)

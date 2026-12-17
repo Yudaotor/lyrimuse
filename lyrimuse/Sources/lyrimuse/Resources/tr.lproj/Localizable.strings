@@ -99,6 +99,7 @@
 "%@（推断）" = "%@ (tahmini)";
 "%@（无写入权限）" = "%@ (yazma izni yok)";
 "%@（未安装）" = "%@ (yüklü değil)";
+"%@（续）" = "%@ (devam)";
 "%@，已下载" = "%@, indirildi";
 "%@，点按下载" = "%@, indirmek için tıklayın";
 "%d 个存在差异" = "%d farklı";

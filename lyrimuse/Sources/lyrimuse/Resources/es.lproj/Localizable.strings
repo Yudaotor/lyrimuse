@@ -135,6 +135,7 @@
 "%@（推断）" = "%@ (deducido)";
 "%@（无写入权限）" = "%@ (sin permiso de escritura)";
 "%@（未安装）" = "%@ (no instalado)";
+"%@（续）" = "%@ (cont.)";
 "%@，已下载" = "%@, descargado";
 "%@，点按下载" = "%@, haz clic para descargar";
 "%d 个存在差异" = "%d distintas";

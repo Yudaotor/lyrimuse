@@ -66,7 +66,7 @@ public enum RecentAlbumWall {
         public static let titleHeight = 15.0
         public static let detailHeight = 14.0
         public static let captionHeight = 7 + titleHeight + 1 + detailHeight
-        /// 一天的格子下面留的空。
+        /// 一天的格子下面、下一天组头上面留的空;一页最后那一天下面不留。
         public static let dayGap = 6.0
 
         public let columns: Int
@@ -99,8 +99,9 @@ public enum RecentAlbumWall {
         public let missingTiles: Int
     }
 
-    /// 从第 `start` 格起摆一页:每天先摆组头(翻页切开的那天在下一页再摆一次),再按行摆格子,一行摆满 `columns` 格,
-    /// 一天的最后一行可以不满;下一行或下一天的组头加一行放不下就停。一页至少摆一行,不然窗口再矮也翻不动。
+    /// 从第 `start` 格起摆一页:每天先摆组头(翻页切开的那天在下一页接着摆,组头再摆一次),再按行摆格子,一行摆满
+    /// `columns` 格,一天的最后一行可以不满;下一行放不下、或下一天的组头连同它的第一行放不下就停(页底不留光秃秃的组头)。
+    /// 页底不算 `dayGap`。一页至少摆一行,不然窗口再矮也翻不动。
     public static func pageEnd(from start: Int, dayTileCounts: [Int], layout: Layout) -> (end: Int, filled: Bool, missing: Int) {
         let cols = max(layout.columns, 1)
         var day = 0, offset = start
@@ -112,14 +113,14 @@ public enum RecentAlbumWall {
         while day < dayTileCounts.count {
             let remaining = dayTileCounts[day] - offset
             if remaining > 0 {
-                if placed, y + Layout.headerHeight + layout.tileHeight + Layout.dayGap > layout.height {
+                if placed, y + Layout.headerHeight + layout.tileHeight > layout.height {
                     return (g, true, 0)
                 }
                 y += Layout.headerHeight
                 var r = 0
                 while r * cols < remaining {
                     let rowHeight = layout.tileHeight + (r > 0 ? Layout.spacing : 0)
-                    if placed, y + rowHeight + Layout.dayGap > layout.height { return (g, true, 0) }
+                    if placed, y + rowHeight > layout.height { return (g, true, 0) }
                     y += rowHeight
                     g += min(cols, remaining - r * cols)
                     placed = true
@@ -176,6 +177,26 @@ public enum RecentAlbumWall {
             self.day = day
             self.tiles = tiles
         }
+
+        /// 这一天在上一页已经摆了一部分,这一页接着摆。
+        public var continues: Bool { tiles.lowerBound > 0 }
+    }
+
+    /// 组头写什么。
+    public enum Header: Equatable, Sendable {
+        /// 只写日期:这一天还没取全。
+        case date
+        /// 日期 + 这一天整天的「N 首 · N 张专辑」:这一段从这天的第一格起,而且这天已经取全。
+        case dateWithTotals
+        /// 日期 + 接续标记:这一天在上一页摆了开头,条数只写在开头那段。
+        case continued
+    }
+
+    /// `closed`:手上已经有比这一天更早的收听,或已经取到了头。一天被翻页切成几段时,条数只写在第一段(按整天算),
+    /// 后面的段写接续标记,同一天的数不在两页各写一遍。见 07 章决策 237。
+    public static func header(_ slice: Slice, closed: Bool) -> Header {
+        if slice.continues { return .continued }
+        return closed ? .dateWithTotals : .date
     }
 
     /// 这一页里各天占的格子。
