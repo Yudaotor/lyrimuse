@@ -23,6 +23,24 @@ private typealias X = LyricsEditConflict
 func runLyricsManagerTests() {
     checkLyricsManagerAudit()
     checkLyricsEditUndo()
+    // ---- 预览窗口不出帧时不做隐式动画,重新出帧时清掉停在半路的过渡(见 11 章决策 199) ----
+    do {
+        var t = StalledAnimationTracker()
+        expectEqual([t.pass(rendering: true, now: 10), t.stalled, t.renderingChanged(true, now: 11)], [false, false, false],
+                    "预览动画闸: 窗口一直出帧时照常做动画、不重建")
+        expectEqual([t.renderingChanged(false, now: 30), t.stalled, t.renderingChanged(true, now: 40)], [false, false, false],
+                    "预览动画闸: 上一次更新早已走完再被挡住、挡住期间没有更新,露出来不重建")
+        expectEqual([t.pass(rendering: false, now: 50), t.stalled], [true, true],
+                    "预览动画闸: 不出帧时的更新关掉隐式动画、记下停住过")
+        expectEqual([t.pass(rendering: false, now: 51), t.renderingChanged(false, now: 52)], [true, false],
+                    "预览动画闸: 还没出帧时不重建")
+        expectEqual([t.renderingChanged(true, now: 60), t.stalled, t.renderingChanged(true, now: 61)], [true, false, false],
+                    "预览动画闸: 重新出帧时重建一次,之后不再重建")
+        _ = t.pass(rendering: true, now: 70)
+        expectEqual([t.renderingChanged(false, now: 70 + StalledAnimationTracker.inFlight / 2), t.stalled,
+                     t.renderingChanged(true, now: 90)], [false, true, true],
+                    "预览动画闸: 过渡刚起就被挡住,露出来重建一次(那段过渡可能停在半路)")
+    }
     // ---- 「搜索歌词…」、占位行按正在放的那首取时长:挑录音变体那份,不读进度条的在放时长(见 11 章决策 198) ----
     do {
         R.notePlayingDuration(artist: "Artist A", title: "Song A", album: "Album A", secs: 353)
