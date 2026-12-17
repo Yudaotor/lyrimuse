@@ -173,7 +173,7 @@ final class ListenBrainzStatsService: ObservableObject {
 
     /// 账号变了(连上、断开、换人、换上假服务器):清空、换上新账号的快照。
     private func syncAccount() {
-        let next = endpoint.map { ($0.isDebugServer ? "debug:" : "") + $0.user.lowercased() }
+        let next = endpoint.map { ($0.isDebugServer ? ListenBrainzHistory.debugAccountPrefix : "") + $0.user.lowercased() }
         guard next != loadedUser else { return }
         loadedUser = next
         accountEpoch += 1

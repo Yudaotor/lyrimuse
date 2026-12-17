@@ -11,6 +11,7 @@ private typealias H = ListenBrainzHistory
 private typealias W = ListenBrainzHistory.RebuildWatch
 private typealias Listen = ListenBrainzReadAPI.Listen
 private typealias R = ListeningLoveRouting
+private typealias L = ListenBrainzHistoryEventLog
 
 /// listenbrainz-server 的导出包形状(Python zipfile、ZIP_DEFLATED 写):user.json、listens/2025/12.jsonl、listens/2026/1.jsonl、
 /// feedback.jsonl。listened_at 有带小数的、有整数的;含一条完全重复的、一条没歌手的、一行坏 JSON、一条在截止时刻之后的。
@@ -607,6 +608,91 @@ func runListenBrainzHistoryTests() {
                     "页头胶囊: 调试深链交还(auto)清掉预览造的重建中,被掐断的升级 / 重建由 ensureSynced 接着做;重建中预览交还后页头不再一直报「正在补入」")
     }
 
+    // ---- 从头建:建成过的账号缓存被删、自动重建只逐页读,手动重新读取照旧导出;关键事件进留得久的日志(12 章决策 203) ----
+    do {
+        let reasons: [H.FirstSyncReason] = [.noFile, .accountChanged, .rebuild, .manual, .upgrade]
+        expectEqual(reasons.map { H.exportDecision(reason: $0, builtBefore: true, writesAllowed: true) },
+                    [.builtBefore, .builtBefore, .builtBefore, .allowed, .upgrade],
+                    "从头建: 建成过的账号缓存被删、盘上是别的账号那份、自动重建都只逐页读;手动重新读取照旧导出;旧格式升级不导出")
+        expectEqual(reasons.map { H.exportDecision(reason: $0, builtBefore: false, writesAllowed: true) },
+                    [.allowed, .allowed, .allowed, .allowed, .upgrade],
+                    "从头建: 本机从没建成过的账号照旧先导出")
+        expectEqual(reasons.map { H.exportDecision(reason: $0, builtBefore: false, writesAllowed: false) },
+                    [.writeHold, .writeHold, .writeHold, .writeHold, .upgrade],
+                    "从头建: 本机验证的写闸挡着时一律不建导出")
+        expectEqual([H.builtKey(root: "https://api.listenbrainz.org/", user: "YuDaoTor"), H.builtKey(root: "", user: "yudaotor")],
+                    ["https://api.listenbrainz.org|yudaotor", "https://api.listenbrainz.org|yudaotor"],
+                    "从头建: 建成过的标记按服务端根地址 + 小写用户名记,没配根地址按默认那个")
+        expectEqual(H.builtKey(root: "http://127.0.0.1:8765", user: "yudaotor") == H.builtKey(root: "", user: "yudaotor"), false,
+                    "从头建: 换了服务端的同名账号不算建成过")
+        let moves: [(String?, String?)] = [(nil, "a"), ("a", "a"), ("a", nil), ("a", "b"), ("a", "debug:fake"), ("debug:fake", "a"),
+                                           ("debug:fake", nil), ("debug:fake", "debug:other"), (nil, nil)]
+        expectEqual(moves.map { H.clearsBuiltMarker(previous: $0.0, next: $0.1) }, [false, false, true, true, false, false, false, false, false],
+                    "从头建: 真账号断开、换成另一个真账号时清掉建成过的标记;启动头一次读到账号、换上 / 换下本机假服务器不清")
+        expectEqual(H.debugAccountPrefix, "debug:", "从头建: 假服务器账号键前缀跟统计服务一致")
+
+        let t = Date(timeIntervalSince1970: 1_797_000_000)
+        expectEqual(L.line(at: t, event: "first-sync", fields: [("reason", "no-file"), ("export", "built-before"), ("note", "a b\nc"), ("empty", "")],
+                           timeZone: TimeZone(identifier: "Asia/Shanghai")!),
+                    "2026-12-11T22:40:00+08:00 first-sync reason=no-file export=built-before note=a_b_c empty=-",
+                    "事件日志: 一行一件事,本地时刻带时区,值里的空白换掉、空值写 -")
+        let lines = Data(String(repeating: "0123456789\n", count: 30).utf8)
+        expectEqual([L.trimmed(lines, maxBytes: 400, keepBytes: 100), L.trimmed(lines, maxBytes: 200, keepBytes: 100)],
+                    [nil, Data(String(repeating: "0123456789\n", count: 9).utf8)],
+                    "事件日志: 没超上限不动;超了只留最后一截,从整行开始")
+        expectEqual(L.url.lastPathComponent == L.fileName && L.url.deletingLastPathComponent() == LogFiles.directory
+                    && !StorageLayout.cacheFileNames.contains(L.fileName), true,
+                    "事件日志: 放在日志目录,不在缓存目录、不进「清理缓存」")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lb-history-log-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent(L.fileName)
+        L.appendNow("one", to: file)
+        L.appendNow("two", to: file)
+        expectEqual(FileIO.readString(file), "one\ntwo\n", "事件日志: 追加写,目录不在时先建")
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ rel: String) -> String {
+            strippingCommentLines((try? String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)) ?? "")
+        }
+        let sync = code("lyrimuse/Settings/ListenBrainzHistorySync.swift")
+        let start = sourceBody("private func startFirstSync(", in: sync)
+        expectEqual(sourceHas(start, "let builtBefore = isBuilt(ep)")
+                    && sourceHas(start, "let decision = ListenBrainzHistory.exportDecision(reason: reason, builtBefore: builtBefore, writesAllowed: owner.allowsWrites(to: ep))")
+                    && sourceHas(start, "let allowExport = decision == .allowed")
+                    && sourceHas(sourceBody("private func runFirstSync(", in: sync), "if allowExport, !ep.token.isEmpty {\nsettled = await runExport(")
+                    && sourceCount(sync, "await runExport(") == 1, true,
+                    "从头建接线: 建不建导出只看 exportDecision,导出只有这一个入口")
+        expectEqual(sourceHas(sourceBody("func ensureSynced(force: Bool) {", in: sync), "} else if syncTask == nil {\nstartFirstSync(freshReason)\n}")
+                    && sourceHas(sourceBody("func resync() {", in: sync), "startFirstSync(.manual)")
+                    && sourceCount(sync, "startFirstSync(.manual)") == 1
+                    && sourceCount(sync, "startFirstSync(.rebuild)") == 3 && sourceCount(sync, "startFirstSync(.upgrade)") == 1
+                    && sourceCount(sync, "startFirstSync(") == 7, true,
+                    "从头建接线: 盘上没有时按读盘定的原因建,只有右键重新读取算手动,自动重建、旧格式升级各自报原因")
+        let load = sourceBody("private func finishLoad(", in: sync)
+        expectEqual(sourceHas(load, "phase = .done\nif let ep = owner.endpoint, ep.user.lowercased() == user { markBuilt(ep) }\n} else {\nfreshReason = snap != nil && snap?.user != user ? .accountChanged : .noFile\n}")
+                    && sourceHas(sourceBody("private func runFirstSync(", in: sync), "generation += 1\nstored = s\nmarkBuilt(ep)"), true,
+                    "从头建接线: 建成时记下建成过;读回这个账号的汇总也补记(升级上来的账号);读不到时分清没有文件还是别的账号的")
+        let changed = sourceBody("func accountChanged(user: String?) {", in: sync)
+        expectEqual(sourceHas(changed, "if ListenBrainzHistory.clearsBuiltMarker(previous: loadedUser, next: next),\nUserDefaults.standard.string(forKey: Self.builtAccountKey) != nil {\nUserDefaults.standard.removeObject(forKey: Self.builtAccountKey)")
+                    && sourceHas(changed, "loadedUser = next\nfreshReason = .noFile")
+                    && (changed.range(of: "clearsBuiltMarker")?.lowerBound).map { $0 < changed.range(of: "loadedUser = next")!.lowerBound } == true, true,
+                    "从头建接线: 账号切换时按切换前后的账号键判要不要清标记(先判再换),原因回到没有文件")
+        expectEqual(sourceHas(sync, #"static let builtAccountKey = "listenBrainzHistoryBuiltAccount""#)
+                    && sourceHas(sourceBody("private func isBuilt(", in: sync),
+                                 "return (owner.persists ? UserDefaults.standard.string(forKey: Self.builtAccountKey) : debugBuiltKey) == key")
+                    && sourceHas(sourceBody("private func markBuilt(", in: sync), "guard owner.persists else {\ndebugBuiltKey = key\nreturn\n}")
+                    && sourceHas(code("lyrimuse/Settings/ListenBrainzStatsService.swift"),
+                                 "let next = endpoint.map { ($0.isDebugServer ? ListenBrainzHistory.debugAccountPrefix : \"\") + $0.user.lowercased() }"), true,
+                    "从头建接线: 标记存 UserDefaults(不用 np: 前缀、不随配置导出、系统清缓存删不掉),假服务器只记内存")
+        for event in ["\"first-sync\", [(\"reason\", reason.rawValue)", "created == \"pending\" ? \"export-joined\" : \"export-created\"", "\"export-not-created\"", "\"export-completed\"",
+                      "\"export-deleted\"", "\"first-sync-done\", [(\"reason\", reason.rawValue), (\"source\", source)", "\"first-sync-failed\"",
+                      "\"built-marker-cleared\"", "\"rebuild-triggered\""] {
+            expectEqual(sourceHas(sync, "ListenBrainzHistoryEventLog.append(" + event), true, "从头建接线: 事件日志记 \(event)")
+        }
+        expectEqual(sourceCount(sync, "ListenBrainzHistoryEventLog.append(\"export-failed\"") == 5, true,
+                    "从头建接线: 导出超时、服务端失败、任务没了、下载失败、包解不开都记进事件日志")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -675,12 +761,12 @@ func runListenBrainzHistoryTests() {
                     "接线: 写法族索引跟着 Last.fm 那边的别名表换代重建")
         // 合并明细与删除(12 章决策 135)。
         expectEqual(sourceHas(sync, "if let snap, snap.schema == Self.schema || snap.schema == 1, snap.user == user {")
-                    && sourceHas(sync, "let allowExport = mode != .upgrade && owner.allowsWrites(to: ep)")
+                    && sourceHas(sync, "let allowExport = decision == .allowed")
                     && sourceHas(sync, "let usable = cp?.user == ep.user.lowercased() && cp?.schema == Self.schema")
                     && sourceHas(sync, "phase = mode != .fresh && stored != nil ? .done : .failed")
                     && sourceHas(sync, "save(s, backingUpLegacy: upgrading)")
                     && sourceHas(sync, "try FileManager.default.copyItem(at: url, to: backup)")
-                    && sourceHas(sync, "if debugPreview == nil, let s = stored, s.schema != Self.schema {\nif syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .upgrade) }"), true,
+                    && sourceHas(sync, "if debugPreview == nil, let s = stored, s.schema != Self.schema {\nif syncTask == nil, owner.endpoint != nil { startFirstSync(.upgrade) }"), true,
                     "接线: 只有次数的旧收听历史照用,后台只读翻页重建(不建导出),旧断点不接着用,写回前先拷一份旧文件")
         let tail = sourceBody("private func finishTail(", in: sync)
         expectEqual(sourceHas(tail, "let sameContent = sameSplit || next.settled.merged(with: next.tail) == merged")
@@ -699,10 +785,10 @@ func runListenBrainzHistoryTests() {
         expectEqual(sourceHas(observe, "guard debugPreview == nil, ready, detailReady, syncTask == nil, let s = stored, s.schema == Self.schema,")
                     && sourceHas(observe, "let timing = owner.persists ? nil : debugRebuildTiming")
                     && sourceHas(observe, "watch.started(now: now, serverCount: serverCount)\nsave(s)")
-                    && sourceHas(observe, "startFirstSync(mode: .rebuild)")
+                    && sourceHas(observe, "startFirstSync(.rebuild)")
                     && sourceHas(service, "if let total = r.total { history.observeServerCount(total) }")
                     && sourceHas(sync, "s.rebuild = watch == .init() ? nil : watch")
-                    && sourceHas(sync, "if watch.running == true, stored != nil, syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .rebuild) }"), true,
+                    && sourceHas(sync, "if watch.running == true, stored != nil, syncTask == nil, owner.endpoint != nil { startFirstSync(.rebuild) }"), true,
                     "接线: 服务端原始 listen-count 交给观测,两次都多出一大截才后台重建;观测随汇总落盘、没建完的重启后接着建;调试间隔只认假服务器")
         let apply = sourceBody("private func apply(_ r: BaselineResult, page: Int, cooldown: Date?", in: service)
         expectEqual(sourceHas(apply, "let serverTotal = r.total.map { max(0, $0 - history.heldDeleteCount) }")
@@ -731,7 +817,7 @@ func runListenBrainzHistoryTests() {
                                  "guard let s = stored, s.schema == Self.schema, s.settled.hasPlays else { return }")
                     && sourceHas(sourceBody("private func runFirstSync(", in: sync), "refreshTail(force: true)\ndrainPendingRescan()")
                     && sourceHas(sourceBody("private func runFirstSync(", in: sync),
-                                 "logger.notice(\"listenbrainz: history rebuild failed, keeping the current history\")\n}\ndrainPendingRescan()\nreturn"), true,
+                                 "logger.notice(\"listenbrainz: history rebuild failed, keeping the current history\")\n}\nListenBrainzHistoryEventLog.append(\"first-sync-failed\", [(\"reason\", reason.rawValue)])\ndrainPendingRescan()\nreturn"), true,
                     "接线: 首轮同步、自动重建跑着时补交的区间先记下,建成之后接着扫(没建成留着);扫的时候定账换了一份就按新那份再扫")
         expectEqual(sourceHas(sync, "cutoff: cutoff, excluding: Set(deletes.map(\\.id)), calendar: .current)")
                     && sourceHas(sync, "applyDeletes(to: &settled, through: cp.cutoff)")
@@ -739,7 +825,7 @@ func runListenBrainzHistoryTests() {
                     "接线: 删掉的收听整点前尾段重数、重建、最近记录都挡掉")
         expectEqual(sourceHas(sourceBody("private func saveCheckpoint(", in: sync), "let previous = checkpointTask\ncheckpointTask = Task.detached(priority: .utility) {\nawait previous?.value")
                     && sourceHas(sourceBody("func resync() {", in: sync), "await previousCheckpoint?.value\nFileIO.remove(checkpoint)")
-                    && sourceHas(sourceBody("func resync() {", in: sync), "owner.historyIndexChanged()\nstartFirstSync()"), true,
+                    && sourceHas(sourceBody("func resync() {", in: sync), "owner.historyIndexChanged()\nstartFirstSync(.manual)"), true,
                     "接线: 断点的写、删按调用顺序落盘(做完的断点不会晚于删除落回盘上);重新同步清掉族索引后通知本机算榜")
         let delete = sourceBody("func confirmDelete(_ row: ListeningRecentTrack) {", in: service)
         expectEqual(sourceHas(delete, "guard allowsWrites(to: ep),")

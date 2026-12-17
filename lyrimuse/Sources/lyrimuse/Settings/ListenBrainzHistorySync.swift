@@ -10,7 +10,9 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listen
 ///
 /// - 首次全量:建导出任务(`POST /1/export/`,带令牌)→ 轮询到完成 → 下载 ZIP → 解出
 ///   `listens/<年>/<月>.jsonl` 记进汇总 → 删掉这份导出。建不了、做失败、15 分钟没做完、下载或解包失败,都退回往回翻 `listens`
-///   (每页 1000 条,经同一个限速闸,断点落盘,中断后接着翻)。
+///   (每页 1000 条,经同一个限速闸,断点落盘,中断后接着翻)。ListenBrainz 每做完一次导出发一封邮件:这个账号在本机建成过
+///   (`builtAccountKey`,存在 UserDefaults、系统清缓存删不掉)时,缓存被删、自动重建都只逐页读,只有用户手动重新读取照旧导出
+///   (`ListenBrainzHistory.exportDecision`)。从头建的原因、导出的每一步写进 `ListenBrainzHistoryEventLog`。
 /// - 之后每轮只重数尾段(`listens?min_ts=<定账水位>`),早于三天前的并进定账。没有新收听时(汇总内容没变)不换版,
 ///   文件隔 `coverageSaveInterval` 才重写一次(只为让引擎看到尾段盖到了哪)。
 /// - 早于尾段的变化:补交本机记录后把补交的那一段往回翻一遍、缺的并进定账(`rescan`);服务端 `listen-count` 隔一小时两次都比本机
@@ -21,7 +23,7 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "listen
 /// - 读到只有次数的旧格式(schema 1):照常拿它显示,后台按逐页读取重建一份带逐条的,建成后先把旧文件拷成
 ///   `lyrimuse-listenbrainz-history-v1.json` 再写回。
 /// - 删掉的收听(`removeListen`)本机当场减掉;服务端整点才真删,这之前尾段重数、重建时按身份挡掉。
-/// 见 12 章决策 127、135、155。
+/// 见 12 章决策 127、135、155、203。
 @MainActor
 final class ListenBrainzHistorySync: ObservableObject {
     enum Phase: Equatable {
@@ -94,6 +96,14 @@ final class ListenBrainzHistorySync: ObservableObject {
         case fresh
         case upgrade
         case rebuild
+
+        init(_ reason: ListenBrainzHistory.FirstSyncReason) {
+            switch reason {
+            case .upgrade: self = .upgrade
+            case .rebuild: self = .rebuild
+            case .noFile, .accountChanged, .manual: self = .fresh
+            }
+        }
     }
 
     private struct Checkpoint: Codable {
@@ -115,6 +125,8 @@ final class ListenBrainzHistorySync: ObservableObject {
     private static let checkpointURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-history-checkpoint.json")
     /// 旧格式重建完、写回之前,原文件拷到这里(已有就不覆盖)。
     private static let legacyBackupURL = LyrimusePaths.cacheFile("lyrimuse-listenbrainz-history-v1.json")
+    /// 这个账号在本机建成过收听历史(`ListenBrainzHistory.builtKey`)。机器状态:不用 `np:` 前缀,不随配置导出。
+    static let builtAccountKey = "listenBrainzHistoryBuiltAccount"
 
     private unowned let owner: ListenBrainzStatsService
     private var stored: Stored?
@@ -154,6 +166,10 @@ final class ListenBrainzHistorySync: ObservableObject {
     private var lastObserved: (excess: Int, threshold: Int, server: Int)?
     /// `debug/listenbrainz-rebuild` 改的两次观测间隔、两次重建间隔(秒);只在连着本机假服务器时用。
     private var debugRebuildTiming: (confirm: Int64, interval: Int64)?
+    /// 盘上读不到这个账号的汇总时从头建的原因(读盘时定)。
+    private var freshReason: ListenBrainzHistory.FirstSyncReason = .noFile
+    /// 连着本机假服务器时「建成过」的标记只在内存里(不落盘,同汇总)。
+    private var debugBuiltKey: String?
 
     init(owner: ListenBrainzStatsService) {
         self.owner = owner
@@ -206,7 +222,13 @@ final class ListenBrainzHistorySync: ObservableObject {
         rescanTask = nil
         pendingRescan = []
         indexTask?.cancel()
+        if ListenBrainzHistory.clearsBuiltMarker(previous: loadedUser, next: next),
+           UserDefaults.standard.string(forKey: Self.builtAccountKey) != nil {
+            UserDefaults.standard.removeObject(forKey: Self.builtAccountKey)
+            ListenBrainzHistoryEventLog.append("built-marker-cleared", [("to", next == nil ? "disconnected" : "another-account")])
+        }
         loadedUser = next
+        freshReason = .noFile
         stored = nil
         watch = .init()
         lastObserved = nil
@@ -251,13 +273,17 @@ final class ListenBrainzHistorySync: ObservableObject {
             publishedAt = snap.changedAt
             savedCoveredThrough = snap.coveredThrough
             phase = .done
+            // 有这个账号的汇总就是建成过:升级上来、还没有标记的账号在这里补上。
+            if let ep = owner.endpoint, ep.user.lowercased() == user { markBuilt(ep) }
+        } else {
+            freshReason = snap != nil && snap?.user != user ? .accountChanged : .noFile
         }
         if pendingEnsure {
             pendingEnsure = false
             ensureSynced(force: false)
         }
         // 上次退出时自动重建还没建完:接着建(断点里有导出任务就接着等它)。
-        if watch.running == true, stored != nil, syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .rebuild) }
+        if watch.running == true, stored != nil, syncTask == nil, owner.endpoint != nil { startFirstSync(.rebuild) }
     }
 
     // MARK: - 对外
@@ -272,7 +298,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         if stored != nil {
             refreshTail(force: force)
         } else if syncTask == nil {
-            startFirstSync()
+            startFirstSync(freshReason)
         }
     }
 
@@ -316,7 +342,7 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
         // 族索引清空了:本机算榜、第 N 次那些读它的地方跟着撤(同调试预览、accountChanged)。
         owner.historyIndexChanged()
-        startFirstSync()
+        startFirstSync(.manual)
     }
 
     // MARK: - 发布
@@ -469,11 +495,11 @@ final class ListenBrainzHistorySync: ObservableObject {
     /// 手上是旧格式时改去重建(尾段等重建完再数)。
     func refreshTail(force: Bool) {
         if debugPreview == nil, let s = stored, s.schema != Self.schema {
-            if syncTask == nil, owner.endpoint != nil { startFirstSync(mode: .upgrade) }
+            if syncTask == nil, owner.endpoint != nil { startFirstSync(.upgrade) }
             return
         }
         if debugPreview == nil, stored != nil, watch.running == true, syncTask == nil, owner.endpoint != nil {
-            startFirstSync(mode: .rebuild)
+            startFirstSync(.rebuild)
             return
         }
         guard debugPreview == nil, let s = stored, tailTask == nil, syncTask == nil || rebuilding, let ep = owner.endpoint else { return }
@@ -567,13 +593,16 @@ final class ListenBrainzHistorySync: ObservableObject {
     // MARK: - 首次全量
 
     /// `.upgrade`:手上是旧格式的汇总,照常显示着,只走逐页读取(不建导出)重建一份带逐条的。`.rebuild`:手上那份照常显示着、
-    /// 尾段照常重数,同从头建一样先导出、不行再翻页,建成再换。
-    private func startFirstSync(mode: SyncMode = .fresh) {
+    /// 尾段照常重数,建成再换。建不建导出看 `ListenBrainzHistory.exportDecision`:建成过的账号只逐页读。
+    private func startFirstSync(_ reason: ListenBrainzHistory.FirstSyncReason) {
         guard let ep = owner.endpoint else { return }
+        let mode = SyncMode(reason)
         let e = epoch
         let persists = owner.persists
         let limiter = owner.limiter
-        let allowExport = mode != .upgrade && owner.allowsWrites(to: ep)
+        let builtBefore = isBuilt(ep)
+        let decision = ListenBrainzHistory.exportDecision(reason: reason, builtBefore: builtBefore, writesAllowed: owner.allowsWrites(to: ep))
+        let allowExport = decision == .allowed
         phase = .idle
         rateLimitedUntil = nil
         rebuilding = mode == .rebuild
@@ -587,13 +616,18 @@ final class ListenBrainzHistorySync: ObservableObject {
             }
             guard let self else { return }
             let usable = cp?.user == ep.user.lowercased() && cp?.schema == Self.schema
+            let resume = !usable ? "no" : cp?.pager != nil ? "paging" : cp?.exportID != nil ? "export" : "start"
+            ListenBrainzHistoryEventLog.append("first-sync", [("reason", reason.rawValue), ("built-before", builtBefore ? "yes" : "no"),
+                                                              ("export", decision.rawValue), ("resume", resume),
+                                                              ("server", ep.isDebugServer ? "debug" : "listenbrainz")])
             await self.runFirstSync(endpoint: ep, checkpoint: usable ? cp : nil, allowExport: allowExport,
-                                    mode: mode, limiter: limiter, epoch: e)
+                                    reason: reason, limiter: limiter, epoch: e)
         }
     }
 
-    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, allowExport: Bool, mode: SyncMode,
-                              limiter: ListenBrainzRateLimiter, epoch e: Int) async {
+    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, allowExport: Bool,
+                              reason: ListenBrainzHistory.FirstSyncReason, limiter: ListenBrainzRateLimiter, epoch e: Int) async {
+        let mode = SyncMode(reason)
         let upgrading = mode == .upgrade
         let user = ep.user.lowercased()
         var cp = checkpoint ?? Checkpoint(schema: Self.schema, user: user,
@@ -633,6 +667,7 @@ final class ListenBrainzHistorySync: ObservableObject {
                 if let s = stored { save(s) }
                 logger.notice("listenbrainz: history rebuild failed, keeping the current history")
             }
+            ListenBrainzHistoryEventLog.append("first-sync-failed", [("reason", reason.rawValue)])
             drainPendingRescan()
             return
         }
@@ -642,11 +677,13 @@ final class ListenBrainzHistorySync: ObservableObject {
         if mode == .rebuild { watch.finished(succeeded: true) }
         generation += 1
         stored = s
+        markBuilt(ep)
         saveCheckpoint(nil)
         publish(s)
         save(s, backingUpLegacy: upgrading)
         phase = .done
         logger.notice("listenbrainz: history synced source=\(source, privacy: .public) mode=\(String(describing: mode), privacy: .public) listens=\(settled.count, privacy: .public)")
+        ListenBrainzHistoryEventLog.append("first-sync-done", [("reason", reason.rawValue), ("source", source), ("listens", "\(settled.count)")])
         refreshTail(force: true)
         drainPendingRescan()
     }
@@ -658,11 +695,14 @@ final class ListenBrainzHistorySync: ObservableObject {
         var task: ListenBrainzHistory.ExportTask?
         if let id = cp.exportID {
             task = ListenBrainzHistory.ExportTask(id: id, status: nil, progress: nil)
+            ListenBrainzHistoryEventLog.append("export-resumed", [("id", "\(id)")])
         } else {
+            var created = "error"
             switch await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportCreateURL(root: ep.root), ep, method: "POST"),
                                                        operation: "export-create", limiter: limiter, priority: .background) {
             case .success(let r) where (200..<300).contains(r.status):
                 task = ListenBrainzHistory.parseExportTask(r.data)
+                created = "created"
             case .success(let r) where r.status == 400:
                 // 这个账号已经有一个排着或在做的导出:接着等它。
                 if case .success(let list) = await ListenBrainzStatsService.send(
@@ -670,13 +710,18 @@ final class ListenBrainzHistorySync: ObservableObject {
                     operation: "export-list", limiter: limiter, priority: .background), (200..<300).contains(list.status) {
                     task = ListenBrainzHistory.pendingExport(inList: list.data)
                 }
+                created = "pending"
+            case .success(let r):
+                created = "status-\(r.status)"
             default:
                 break
             }
             guard let t = task else {
                 logger.notice("listenbrainz: history export could not be created")
+                ListenBrainzHistoryEventLog.append("export-not-created", [("result", created)])
                 return nil
             }
+            ListenBrainzHistoryEventLog.append(created == "pending" ? "export-joined" : "export-created", [("id", "\(t.id)")])
             cp.exportID = t.id
             cp.exportRequestedAt = Date()
             saveCheckpoint(cp)
@@ -688,6 +733,7 @@ final class ListenBrainzHistorySync: ObservableObject {
             guard e == epoch, !Task.isCancelled else { return nil }
             guard Date() < deadline else {
                 logger.notice("listenbrainz: history export timed out id=\(id, privacy: .public)")
+                ListenBrainzHistoryEventLog.append("export-failed", [("id", "\(id)"), ("why", "timeout")])
                 return nil
             }
             switch await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportTaskURL(root: ep.root, id: id), ep, method: "GET"),
@@ -698,11 +744,13 @@ final class ListenBrainzHistorySync: ObservableObject {
                 case .completed: completed = true
                 case .failed:
                     logger.notice("listenbrainz: history export failed on the server id=\(id, privacy: .public)")
+                    ListenBrainzHistoryEventLog.append("export-failed", [("id", "\(id)"), ("why", "server")])
                     return nil
                 default:
                     phase = .exporting(t?.progress)
                 }
             case .success(let r) where r.status == 404:
+                ListenBrainzHistoryEventLog.append("export-failed", [("id", "\(id)"), ("why", "gone")])
                 return nil
             case .failure(.rateLimited):
                 // 换账号 / 重建时取消了还在限速闸里排队的这一个:闸交回的「没排上」不是真被限速,不挂提示。
@@ -715,10 +763,14 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
         rateLimitedUntil = nil
         phase = .downloading
+        ListenBrainzHistoryEventLog.append("export-completed", [("id", "\(id)")])
         guard case .success(let file) = await ListenBrainzStatsService.download(
             Self.authorized(ListenBrainzHistory.exportDownloadURL(root: ep.root, id: id), ep, method: "GET"),
             operation: "export-download", limiter: limiter, priority: .background)
-        else { return nil }
+        else {
+            ListenBrainzHistoryEventLog.append("export-failed", [("id", "\(id)"), ("why", "download")])
+            return nil
+        }
         let cutoff = cp.cutoff
         let parsed: ListenBrainzHistory.Aggregate? = await Task.detached(priority: .utility) {
             defer { FileIO.remove(file) }
@@ -731,11 +783,16 @@ final class ListenBrainzHistorySync: ObservableObject {
         }.value
         guard let parsed else {
             logger.notice("listenbrainz: history export archive unreadable id=\(id, privacy: .public)")
+            ListenBrainzHistoryEventLog.append("export-failed", [("id", "\(id)"), ("why", "archive")])
             return nil
         }
         // 用完删掉这份导出(LB 设置页导出列表里不留它);删不掉不影响结果。
-        _ = await ListenBrainzStatsService.send(Self.authorized(ListenBrainzHistory.exportDeleteURL(root: ep.root, id: id), ep, method: "POST"),
-                                                operation: "export-delete", limiter: limiter, priority: .background)
+        let deleted = await ListenBrainzStatsService.send(
+            Self.authorized(ListenBrainzHistory.exportDeleteURL(root: ep.root, id: id), ep, method: "POST"),
+            operation: "export-delete", limiter: limiter, priority: .background)
+        let deleteOK: Bool
+        if case .success(let r) = deleted { deleteOK = (200..<300).contains(r.status) } else { deleteOK = false }
+        ListenBrainzHistoryEventLog.append("export-deleted", [("id", "\(id)"), ("ok", deleteOK ? "yes" : "no"), ("listens", "\(parsed.count)")])
         return parsed
     }
 
@@ -773,6 +830,7 @@ final class ListenBrainzHistorySync: ObservableObject {
                 saveCheckpoint(cp)
                 guard failures < 3 else {
                     logger.notice("listenbrainz: history paging stopped page=\(pager.pages, privacy: .public)")
+                    ListenBrainzHistoryEventLog.append("paging-stopped", [("page", "\(pager.pages)")])
                     return nil
                 }
                 try? await Task.sleep(for: .seconds(Double(5 * failures)))
@@ -780,6 +838,22 @@ final class ListenBrainzHistorySync: ObservableObject {
         }
         cp.pager = pager
         return pager.partial
+    }
+
+    /// 这个账号(这个服务端)在本机建成过收听历史。连着本机假服务器时只看内存里那份。
+    private func isBuilt(_ ep: ListenBrainzEndpoint) -> Bool {
+        let key = ListenBrainzHistory.builtKey(root: ep.root, user: ep.user)
+        return (owner.persists ? UserDefaults.standard.string(forKey: Self.builtAccountKey) : debugBuiltKey) == key
+    }
+
+    private func markBuilt(_ ep: ListenBrainzEndpoint) {
+        let key = ListenBrainzHistory.builtKey(root: ep.root, user: ep.user)
+        guard owner.persists else {
+            debugBuiltKey = key
+            return
+        }
+        guard UserDefaults.standard.string(forKey: Self.builtAccountKey) != key else { return }
+        UserDefaults.standard.set(key, forKey: Self.builtAccountKey)
     }
 
     private nonisolated static func authorized(_ url: URL?, _ ep: ListenBrainzEndpoint, method: String) -> URLRequest? {
@@ -823,7 +897,8 @@ final class ListenBrainzHistorySync: ObservableObject {
         watch.started(now: now, serverCount: serverCount)
         save(s)
         logger.notice("listenbrainz: history rebuild started server=\(serverCount, privacy: .public) local=\(local, privacy: .public) held=\(held, privacy: .public)")
-        startFirstSync(mode: .rebuild)
+        ListenBrainzHistoryEventLog.append("rebuild-triggered", [("server", "\(serverCount)"), ("local", "\(local)"), ("held", "\(held)")])
+        startFirstSync(.rebuild)
     }
 
     /// 补交了本机记录(时刻多半早于尾段):把 `[from, to]` 里定账那一截往回翻一遍,定账里缺的补上。跑着时又来的区间并成一段接着扫。
@@ -997,6 +1072,8 @@ final class ListenBrainzHistorySync: ObservableObject {
             "deletes": deletes.count,
             "exportFellBack": exportFellBack,
             "preview": debugPreview.map { $0.state.rawValue as Any } ?? NSNull(),
+            "freshReason": freshReason.rawValue,
+            "builtBefore": owner.endpoint.map { isBuilt($0) } ?? false,
         ]
         switch phase {
         case .idle: out["phase"] = "idle"

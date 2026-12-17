@@ -644,4 +644,58 @@ public enum ListenBrainzHistory {
         guard let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
         return list.compactMap(task).first { $0.status == .waiting || $0.status == .inProgress }
     }
+
+    // MARK: - 从头建与导出
+
+    /// 为什么要从头建收听历史(首次全量那条路)。
+    public enum FirstSyncReason: String, Sendable {
+        /// 盘上没有汇总:从没建过,或缓存目录被系统清掉、被「清理缓存」删掉。
+        case noFile = "no-file"
+        /// 盘上那份是别的账号的。
+        case accountChanged = "account-changed"
+        /// 用户点了「重新读取全部收听历史」。
+        case manual
+        /// 服务端多出一大截,后台自动重建。
+        case rebuild
+        /// 只有次数的旧格式升级。
+        case upgrade
+    }
+
+    /// 首次全量建不建导出;不建时写明为什么(进事件日志)。
+    public enum ExportDecision: String, Sendable {
+        case allowed
+        /// 这个账号在本机建成过:只逐页读。
+        case builtBefore = "built-before"
+        case upgrade
+        /// 本机验证的写闸挡着。
+        case writeHold = "write-hold"
+    }
+
+    /// ListenBrainz 每做完一次导出给用户发一封邮件,所以导出只留给两种情况:这个账号在本机从没建成过,或用户手动重新读取。
+    /// 建成过的账号缓存被删、自动重建都只逐页读(只发 GET);旧格式升级一直只逐页读。见 12 章决策 203。
+    public static func exportDecision(reason: FirstSyncReason, builtBefore: Bool, writesAllowed: Bool) -> ExportDecision {
+        switch reason {
+        case .upgrade: return .upgrade
+        case .manual: return writesAllowed ? .allowed : .writeHold
+        case .noFile, .accountChanged, .rebuild:
+            if builtBefore { return .builtBefore }
+            return writesAllowed ? .allowed : .writeHold
+        }
+    }
+
+    /// 「这个账号在本机建成过」标记存的值:服务端根地址 + 小写用户名。
+    public static func builtKey(root: String, user: String) -> String {
+        ListenBrainzReadAPI.root(root) + "|" + user.lowercased()
+    }
+
+    /// 账号切换时清不清「建成过」的标记。`previous` / `next` 是统计服务的账号键(小写用户名,本机假服务器带 `debug:` 前缀)。
+    /// 真账号断开、换成另一个真账号时清;启动时头一次读到账号、换上或换下本机假服务器不清。
+    public static func clearsBuiltMarker(previous: String?, next: String?) -> Bool {
+        guard let previous, !previous.hasPrefix(debugAccountPrefix) else { return false }
+        if let next, next.hasPrefix(debugAccountPrefix) { return false }
+        return next != previous
+    }
+
+    /// 本机假服务器的账号键前缀(`ListenBrainzStatsService.syncAccount`)。
+    public static let debugAccountPrefix = "debug:"
 }
