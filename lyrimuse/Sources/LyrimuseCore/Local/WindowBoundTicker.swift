@@ -39,14 +39,23 @@ public final class WindowBoundTicker: ObservableObject {
             return
         }
         self.window = window
-        let center = NotificationCenter.default
         let edges: [Notification.Name] = [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification,
                                           NSWindow.didDeminiaturizeNotification]
-        observers = edges.map { center.publisher(for: $0, object: window).sink { [weak self] _ in self?.update() } }
-        observers.append(center.publisher(for: NSWindow.willCloseNotification, object: window)
-            .sink { [weak self] _ in self?.stop() })
+        observers = edges.map { Self.observe($0, of: window) { [weak self] in self?.update() } }
+        observers.append(Self.observe(NSWindow.willCloseNotification, of: window) { [weak self] in self?.stop() })
         observers.append(screenChanges.sink { [weak self] in self?.update() })
         update()
+    }
+
+    /// 只收这扇窗发的通知,不攥窗口。别换成 `NotificationCenter.publisher(for:object:)`:那份订阅强引用 `object`,
+    /// 拍子又在这扇窗自己的视图树里,成环,关掉的窗口连视图树一起放不掉。见 15 章决策 183。
+    private static func observe(_ name: Notification.Name, of window: NSWindow,
+                                _ action: @escaping @MainActor @Sendable () -> Void) -> AnyCancellable {
+        let center = NotificationCenter.default
+        let token = center.addObserver(forName: name, object: window, queue: .main) { _ in
+            MainActor.assumeIsolated { action() }
+        }
+        return AnyCancellable { center.removeObserver(token) }
     }
 
     /// 按窗口此刻的样子开 / 停。视图 onAppear 时也调一次(推到下一拍,窗口那时才上屏)。

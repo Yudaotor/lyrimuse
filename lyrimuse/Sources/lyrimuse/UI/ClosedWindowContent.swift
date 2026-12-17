@@ -1,5 +1,6 @@
 import AppKit
 import LyrimuseCore
+import OSLog
 import SwiftUI
 
 /// 关掉的 SwiftUI 窗口(`Window` / `Settings` 场景)放下里面那块重的内容。
@@ -18,9 +19,9 @@ import SwiftUI
 /// 如 `ScrollViewReader { … }`);它在被拆掉之前还会再求值一次,读的缓存在 `released` 时要返回空,不然会把刚放掉的数据
 /// 重新算回来。
 ///
-/// 被拆的那棵树很大时拆本身要占主线程好几秒(歌词管理三万行的列表 3～5 秒,SwiftUI 的 List 数据一变就整表更新,分批拆、
-/// 先清数据源都一样),这种窗口用 `releaseLater`:关窗时只登记,等屏幕锁定 / 显示器睡眠(`releaseDeferred`)再拆,
-/// 拆的那一段告诉卡顿探针是有意的(`MainThreadWatchdog.beginExpectedStall`),不当卡顿上报。见 15 章决策 112。
+/// 被拆的那棵树很大、重开要重读重建的窗口(歌词管理,三万行拆一次约 0.12 秒、重开要重读列表)用 `releaseLater`:
+/// 关窗时只登记,关满 `deferredReleaseDelay` 或屏幕锁定 / 显示器睡眠(`releaseDeferred`)时再拆,期间重开不用重建;
+/// 拆的那一段告诉卡顿探针是有意的(`MainThreadWatchdog.beginExpectedStall`),不当卡顿上报。见 15 章决策 112、11 章决策 203。
 @MainActor
 final class ClosedWindowContent: ObservableObject {
     /// 窗口关着,内容已换成(或正要换成)占位。
@@ -44,12 +45,16 @@ final class ClosedWindowContent: ObservableObject {
     /// 告诉过卡顿探针「接下来是有意占住主线程」、还没说结束。
     private var expectedStallOpen = false
     private var deferredReason = ""
+    private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "closed-window")
     private var placeholderShown = false
     /// 占位一直没报到也要收尾的时限。
     static let reshowTimeout: Duration = .seconds(1)
+    /// `releaseLater` 登记后关着满这么久就拆,不等锁屏。
+    static let deferredReleaseDelay: Duration = .seconds(60)
+    private let deferredTimer = ClosedWindowReleaseTimer(delay: deferredReleaseDelay)
     /// 正摆回去、还没收尾的那几个。
     private static var inReshow: [ObjectIdentifier: ClosedWindowContent] = [:]
-    /// 关着、等锁屏 / 睡眠再拆的那几个。
+    /// 关着、等到点 / 锁屏 / 睡眠再拆的那几个。
     private static var waiting: [ObjectIdentifier: ClosedWindowContent] = [:]
     private static var triggerObservers: [NSObjectProtocol] = []
 
@@ -108,21 +113,28 @@ final class ClosedWindowContent: ObservableObject {
         DispatchQueue.main.async { [weak self] in self?.beginReshow(window) }
     }
 
-    /// 真关窗时调(拆起来慢的窗口):只登记,等 `releaseDeferred` 再先跑 `prepare`、再换占位。重开过就作废。
+    /// 真关窗时调(拆起来慢的窗口):只登记,关满 `deferredReleaseDelay` 或等 `releaseDeferred` 再先跑 `prepare`、
+    /// 再换占位。重开过就作废。
     func releaseLater(_ window: NSWindow?, prepare: @escaping @MainActor () -> Void) {
         guard !released, let window else { return }
         deferredPrepare = prepare
         deferredWindow = window
         Self.waiting[ObjectIdentifier(self)] = self
+        deferredTimer.arm { [weak self] in
+            guard let self, Self.waiting.removeValue(forKey: ObjectIdentifier(self)) != nil else { return }
+            self.fireDeferred(reason: "closed \(Self.deferredReleaseDelay.components.seconds)s")
+        }
     }
 
     private func cancelDeferred() {
+        deferredTimer.cancel()
         deferredPrepare = nil
         deferredWindow = nil
         Self.waiting[ObjectIdentifier(self)] = nil
     }
 
     private func fireDeferred(reason: String) {
+        deferredTimer.cancel()
         let prepare = deferredPrepare
         deferredPrepare = nil
         guard let window = deferredWindow, !window.isVisible else {
@@ -136,6 +148,7 @@ final class ClosedWindowContent: ObservableObject {
             DispatchQueue.main.async { [weak self] in self?.beginReshow(window) }
         } else {
             // prepare 清缓存同样要占主线程,在它之前就告诉卡顿探针。
+            Self.logger.notice("release closed window content: \(reason, privacy: .public)")
             beginExpectedStall()
             prepare?()
             release(window)

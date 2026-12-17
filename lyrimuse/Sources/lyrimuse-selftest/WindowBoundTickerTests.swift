@@ -65,6 +65,19 @@ func runWindowBoundTickerTests() {
     NotificationCenter.default.post(name: NSWindow.willCloseNotification, object: other)
     expectEqual(ticker.running, true, "窗口拍子: 只认自己那扇窗口的通知")
 
+    // 挂着的拍子不攥窗口:拍子在窗口自己的视图树里(StateObject),攥着就成环,关了的窗口连视图树一起放不掉。
+    weak var dropped: NSWindow?
+    let probe = WindowBoundTicker(name: "selftest-retain", interval: 0.05)
+    autoreleasepool {
+        let w = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 80, height: 60), styleMask: [.borderless],
+                         backing: .buffered, defer: true)
+        w.isReleasedWhenClosed = false
+        probe.attach(w)
+        dropped = w
+    }
+    expectEqual(dropped == nil, true, "窗口拍子: 挂着的拍子不攥窗口(别处都放了,窗口就该释放)")
+    probe.detach()
+
     ticker.stop()
     expectEqual((WindowBoundTicker.debugState["selftest"] as? [String: Any])?["running"] as? Bool, false,
                 "窗口拍子: debug/state 按名字报在不在走")
@@ -82,4 +95,32 @@ func runWindowBoundTickerTests() {
                 "窗口拍子(契约): 引导页挂上窗口、onAppear 重算、onDisappear 停")
     let debugLinks = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
     expectEqual(sourceHas(debugLinks, "\"windowTickers\": WindowBoundTicker.debugState,"), true, "窗口拍子(契约): debug/state 带 windowTickers")
+    runClosedWindowReleaseTimerTests(spin: spin)
+}
+
+/// 关着的窗口到点拆内容的定时器(Core `ClosedWindowReleaseTimer`,歌词管理关窗后用):到点只触发一次,取消 / 重开不触发,再登记从头计时。
+@MainActor
+private func runClosedWindowReleaseTimerTests(spin: (TimeInterval) -> Void) {
+    let timer = ClosedWindowReleaseTimer(delay: .milliseconds(60))
+    var fired = 0
+    timer.arm { fired += 1 }
+    expectEqual(timer.isArmed && fired == 0, true, "关窗定时拆: 登记后没到点不拆")
+    spin(0.2)
+    expectEqual(fired == 1 && !timer.isArmed, true, "关窗定时拆: 关满时限拆一次(\(fired) 次)")
+    spin(0.12)
+    expectEqual(fired, 1, "关窗定时拆: 拆过之后不再触发")
+
+    timer.arm { fired += 1 }
+    spin(0.02)
+    timer.cancel()
+    spin(0.15)
+    expectEqual(fired == 1 && !timer.isArmed, true, "关窗定时拆: 没到点就重开(取消)不拆")
+
+    timer.arm { fired += 1 }
+    spin(0.04)
+    timer.arm { fired += 1 }
+    spin(0.04)
+    expectEqual(fired, 1, "关窗定时拆: 再登记从头计时(两次加起来过了时限也不拆)")
+    spin(0.12)
+    expectEqual(fired, 2, "关窗定时拆: 再登记只拆一次")
 }

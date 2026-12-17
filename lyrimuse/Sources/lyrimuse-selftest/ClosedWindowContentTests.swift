@@ -64,6 +64,17 @@ func runClosedWindowContentContracts() {
     expectEqual(sourceHas(fire, "guard let window = deferredWindow, !window.isVisible else {")
                 && sourceHas(sourceBody("func windowAppeared() -> Bool", in: helper), "cancelDeferred()"), true,
                 "关窗放内容: 锁屏时窗口已经重新开着就不拆,重开时作废登记")
+    // 不等锁屏:登记时起 60 秒定时,到点只拆自己这一扇;重开 / 锁屏先拆了都把定时作废。
+    let later = sourceBody("func releaseLater(", in: helper)
+    expectEqual(sourceHas(helper, "static let deferredReleaseDelay: Duration = .seconds(60)")
+                && sourceHas(helper, "private let deferredTimer = ClosedWindowReleaseTimer(delay: deferredReleaseDelay)")
+                && sourceHas(later, "deferredTimer.arm {")
+                && sourceHas(later, "Self.waiting.removeValue(forKey: ObjectIdentifier(self)) != nil")
+                && sourceHas(later, "self.fireDeferred(reason:"), true,
+                "关窗放内容: 登记时起定时,关满 60 秒只拆自己这一扇(已被锁屏拆过就不再拆)")
+    expectEqual(sourceHas(sourceBody("private func cancelDeferred()", in: helper), "deferredTimer.cancel()")
+                && sourceHas(fire, "deferredTimer.cancel()"), true,
+                "关窗放内容: 重开作废、锁屏先拆时都取消定时")
     // 歌词管理的筛选缓存在根视图上、攥着整份摘要:拆之前原地清每个字段;关着时 filtered 不再往里填。
     let manager = read("LyricsManager/LyricsManagerView.swift")
     let cacheClass = sourceBody("private final class FilteredCache {", in: manager)
