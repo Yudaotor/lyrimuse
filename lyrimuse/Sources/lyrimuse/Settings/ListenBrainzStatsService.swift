@@ -527,9 +527,8 @@ final class ListenBrainzStatsService: ObservableObject {
 
     // MARK: - 唱片墙
 
-    /// 唱片墙接在第 1 页后面取的收听:`below` 是开始接时第 1 页最旧那条的时刻,`rows` 是比它旧、连续的收听(新到旧),
-    /// `exhausted` = 最后一批没取满(到头了)。第 1 页刷新后最旧那条比 `below` 还新(中间进来了超过一页的新收听)就接不上,整串作废重接。
-    private var wallChain: (below: Int64, rows: [ListeningRecentTrack], exhausted: Bool)?
+    /// 唱片墙接在第 1 页后面取的收听,什么时候接得上见 `ListeningWallChain`。
+    private var wallChain: ListeningWallChain?
     private var wallTask: Task<Void, Never>?
     @Published private(set) var wallLoading = false
 
@@ -544,11 +543,8 @@ final class ListenBrainzStatsService: ObservableObject {
         guard debugPreview == nil else { return ListeningWallRows(rows: recent.filter { $0.date != nil }, exhausted: true) }
         let head = wallHead
         guard let oldest = head.oldest else { return ListeningWallRows(rows: [], exhausted: wallChain?.exhausted ?? false) }
-        guard let chain = wallChain, chain.below >= oldest else { return ListeningWallRows(rows: head.rows, exhausted: false) }
-        let tail = chain.rows.filter {
-            guard let d = $0.date, Int64(d.timeIntervalSince1970) < oldest else { return false }
-            return !history.isDeleted(id: Self.deleteIdentity($0))
-        }
+        guard let chain = wallChain, chain.continues(headOldest: oldest) else { return ListeningWallRows(rows: head.rows, exhausted: false) }
+        let tail = chain.tail(below: oldest).filter { !history.isDeleted(id: Self.deleteIdentity($0)) }
         return ListeningWallRows(rows: head.rows + tail, exhausted: chain.exhausted)
     }
 
@@ -562,13 +558,11 @@ final class ListenBrainzStatsService: ObservableObject {
         guard let oldest = head.oldest else { return }
         let have = wallRows
         guard !have.exhausted, have.rows.count < count else { return }
-        let valid = wallChain.map { $0.below >= oldest } ?? false
-        if !valid { wallChain = (below: oldest, rows: [], exhausted: false) }
-        let maxTs = wallChain?.rows.last?.date.map { Int64($0.timeIntervalSince1970) } ?? oldest
+        if wallChain?.continues(headOldest: oldest) != true { wallChain = ListeningWallChain(head: head.rows) }
+        guard let start = wallChain, let maxTs = start.oldest else { return }
         let want = min(ListenBrainzReadAPI.maxCount, max(Self.wallBatchMin, count - have.rows.count))
         let url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: want, maxTs: maxTs)
         let epoch = accountEpoch
-        let below = wallChain?.below ?? oldest
         wallLoading = true
         wallTask = Task { [weak self] in
             guard let self else { return }
@@ -579,9 +573,8 @@ final class ListenBrainzStatsService: ObservableObject {
                 self.wallLoading = false
             }
             guard epoch == self.accountEpoch, self.debugPreview == nil, case .success(let p) = result,
-                  var chain = self.wallChain, chain.below == below else { return }
-            chain.rows += self.visibleRows(p.listens)
-            chain.exhausted = p.listens.count < want
+                  var chain = self.wallChain, chain.newest == start.newest, chain.oldest == maxTs else { return }
+            chain.append(self.visibleRows(p.listens), exhausted: p.listens.count < want)
             self.wallChain = chain
         }
     }

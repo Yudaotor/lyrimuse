@@ -295,8 +295,8 @@ public final class ConfigStore: ObservableObject {
     /// 域名,同样认得出是谁。引擎日志里两样都常见(Last.fm 请求失败时整条 URL 带着 `user=…`,
     /// 中继每次写入都打地址),而诊断包是要贴进公开 issue 的。中继的主机名另收一项:请求汇总那类日志行
     /// 只带主机名,整条地址替换不到它们。打码后留着字段名(`<redacted:lastfmUser>`),排查时仍看得出
-    /// 那里原本是哪一项。
-    /// 见 15 章决策 70。推送渠道的地址一直整条收 —— Bark/Server酱/飞书的 webhook 地址里
+    /// 那里原本是哪一项。自填的大模型地址(自建网关、私人域名)同理收主机名,预设和本机的不收。
+    /// 见 15 章决策 70、10 章决策 110。推送渠道的地址一直整条收 —— Bark/Server酱/飞书的 webhook 地址里
     /// 凭据就长在 URL 自己身上,整条即凭据。
     public var secretsForRedaction: [String: String] {
         var out = [
@@ -316,6 +316,7 @@ public final class ConfigStore: ObservableObject {
             "listenbrainzUser": listenbrainzUser,
             "stateRelayURL": stateRelayURL,
             "stateRelayHost": URL(string: stateRelayURL.trimmingCharacters(in: .whitespacesAndNewlines))?.host ?? "",
+            "translateLLMHost": TranslationLLM.redactableHost(translateLLMEndpoint) ?? "",
         ]
         for (i, ch) in notificationChannels.enumerated() {
             out["notificationChannel\(i).url"] = ch.url

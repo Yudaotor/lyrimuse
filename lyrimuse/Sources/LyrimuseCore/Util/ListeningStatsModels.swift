@@ -90,3 +90,40 @@ public struct ListeningRecentTrack: Identifiable, Equatable, Codable, Sendable {
         self.isrc = isrc
     }
 }
+
+/// 唱片墙接在第 1 页后面的那串收听(新到旧、连续):起串时那份第 1 页,加上往后补取的。每来一条新收听,第 1 页最旧那条
+/// 就被挤出去;串里留着起串时那份第 1 页,挤出去的照样接得上。第 1 页最旧那条比串最新那条还新(中间进来了超过一页的
+/// 新收听)才接不上、整串重起。见 07 章决策 239。
+public struct ListeningWallChain: Equatable, Sendable {
+    public private(set) var rows: [ListeningRecentTrack]
+    /// 最后一批没取满(到头了)。
+    public private(set) var exhausted = false
+    /// 起串时第 1 页最新那条的时刻。
+    public let newest: Int64
+
+    /// `head` 是当时的第 1 页(新到旧);不带时刻的行不收,一行都没有时是 nil。
+    public init?(head: [ListeningRecentTrack]) {
+        let dated = head.filter { $0.date != nil }
+        guard let first = dated.first.flatMap(Self.timestamp) else { return nil }
+        rows = dated
+        newest = first
+    }
+
+    /// 串里最旧那条的时刻,往后补取从它往前取。
+    public var oldest: Int64? { rows.last.flatMap(Self.timestamp) }
+
+    /// 跟现在的第 1 页(最旧那条在 `headOldest`)接得上。
+    public func continues(headOldest: Int64) -> Bool { newest >= headOldest }
+
+    /// 接在现在的第 1 页后面的那段:比它最旧那条还旧的。
+    public func tail(below headOldest: Int64) -> [ListeningRecentTrack] {
+        rows.filter { (Self.timestamp($0) ?? .max) < headOldest }
+    }
+
+    public mutating func append(_ more: [ListeningRecentTrack], exhausted: Bool) {
+        rows += more.filter { $0.date != nil }
+        self.exhausted = exhausted
+    }
+
+    static func timestamp(_ row: ListeningRecentTrack) -> Int64? { row.date.map { Int64($0.timeIntervalSince1970) } }
+}

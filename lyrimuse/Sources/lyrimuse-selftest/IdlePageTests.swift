@@ -161,7 +161,9 @@ func runIdlePageTests() {
         let tileBody = sourceBody("private func albumTile(_ tile: RecentAlbumWall.Tile, rows: [ListeningRecentTrack], dayID: String, size: CGFloat) -> some View {", in: panel)
         expectEqual(sourceHas(panel, "if style == .list, stats.recentTotalPages > 1 {")
                     && sourceHas(wall, "RecentAlbumWall.page(containing: anchor, dayTileCounts: counts, layout: layout)")
-                    && sourceHas(wall, "stats.extendWallRows(to: want)")
+                    && sourceHas(wall, "WindowPoll(\"recent-wall\", every: Self.wallRetryInterval) { if want > 0 { stats.extendWallRows(to: want) } }")
+                    && !wall.contains("while !Task.isCancelled")
+                    && sourceHas(sourceBody(".task(id: hub.currentService) {", in: panel), "wallAnchor = 0")
                     && sourceHas(wall, ".frame(height: RecentAlbumWall.Layout.headerTextHeight, alignment: .leading)\n.padding(.top, 10)\n.padding(.bottom, 8)")
                     && sourceHas(wall, "HStack(alignment: .top, spacing: RecentAlbumWall.Layout.spacing) {")
                     && sourceHas(wall, ".padding(.bottom, slice == slices.last ? 0 : RecentAlbumWall.Layout.dayGap)")
@@ -171,7 +173,41 @@ func runIdlePageTests() {
                     && sourceHas(tileBody, ".frame(height: RecentAlbumWall.Layout.titleHeight, alignment: .leading)\n.padding(.top, 7)")
                     && sourceHas(tileBody, ".frame(height: RecentAlbumWall.Layout.detailHeight, alignment: .leading)\n.padding(.top, 1)")
                     && !sourceHas(panel, "LazyVGrid("),
-                    true, "唱片墙(契约): 组头、格子、字行、格距按 RecentAlbumWall.Layout 的尺寸摆,跟分页算的一致(页底那天不留格距);组头按 RecentAlbumWall.header 写接续;列表翻页条只在列表模式出")
+                    true, "唱片墙(契约): 组头、格子、字行、格距按 RecentAlbumWall.Layout 的尺寸摆,跟分页算的一致(页底那天不留格距);组头按 RecentAlbumWall.header 写接续;列表翻页条只在列表模式出;不够摆时隔一阵再补取;换数据源回第一页")
+
+        let mini = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/UI/MiniIdleStandby.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("@MainActor static func playedAtText(_ date: Date) -> String {", in: mini), "playedAtFormatter.string(from: date)")
+                    && sourceHas(mini, "if let cached = playedAtFormatterCache, cached.id == locale.identifier { return cached.formatter }"),
+                    true, "上次播放时刻(契约): 格式器按界面语言缓存,不每次重画新建")
+        let hours = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/ListeningHoursView.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("@MainActor static var weekdayNames: [String] {", in: hours),
+                              "if let cached = weekdayNamesCache, cached.id == locale.identifier { return cached.names }"),
+                    true, "足迹星期名(契约): 按界面语言缓存,不每次重画新建格式器")
+
+        // 唱片墙接续串:起串时那份第 1 页留在串里,进来几条新收听、第 1 页最旧那条被挤出去也接得上;超过一页才重起。
+        do {
+            func row(_ ts: Int) -> ListeningRecentTrack {
+                ListeningRecentTrack(dup: nil, title: "t\(ts)", artist: "a", album: nil, imageURL: nil, date: Date(timeIntervalSince1970: TimeInterval(ts)))
+            }
+            let page1 = (91 ... 100).reversed().map(row)
+            var chain = ListeningWallChain(head: [ListeningRecentTrack(dup: nil, title: "np", artist: "a", album: nil, imageURL: nil, date: nil)] + page1)!
+            expectEqual([chain.newest, chain.oldest ?? -1], [100, 91], "唱片墙接续串: 起串时的第 1 页(不带时刻的正在播放不收)")
+            chain.append((81 ... 90).reversed().map(row), exhausted: false)
+            let after3 = (94 ... 103).reversed().map(row)
+            let oldest3 = 94
+            expectEqual(chain.continues(headOldest: Int64(oldest3)), true, "唱片墙接续串: 进来 3 条新收听仍接得上")
+            expectEqual((after3 + chain.tail(below: Int64(oldest3))).map { Int($0.date!.timeIntervalSince1970) }, Array((81 ... 103).reversed()),
+                        "唱片墙接续串: 被挤出第 1 页的 3 条从串里接上,不重不漏")
+            expectEqual(chain.continues(headOldest: 101), false, "唱片墙接续串: 第 1 页最旧那条比串最新那条还新(超过一页)接不上")
+            expectEqual(chain.continues(headOldest: 100), true, "唱片墙接续串: 正好挨着也接得上")
+            expectEqual(chain.exhausted, false, "唱片墙接续串: 取满了不算到头")
+            chain.append([row(80)], exhausted: true)
+            expectEqual([chain.oldest ?? -1], [80], "唱片墙接续串: 补取的接在串尾")
+            expectEqual(chain.exhausted, true, "唱片墙接续串: 没取满算到头")
+            expectEqual(ListeningWallChain(head: []) == nil, true, "唱片墙接续串: 第 1 页空的不起串")
+        }
     }
 
     // MARK: - 停播页:最近记录「第 N 次听」的换算(RecentPlayOrdinal,从 UI 下沉)
@@ -397,6 +433,11 @@ func runIdlePageTests() {
         let zhShort = Q.passages([L(10_000, "我们"), L(10_800, "都有难忘的回忆"), L(13_000, "走过的街和看过的海")])
         expectEqual(zhShort.map(\.lines), [["我们", "都有难忘的回忆", "走过的街和看过的海"]], "按段挑(中文): 短碎片跟后面的行同一段")
         expectEqual(zhShort.first?.shortCount, 2, "按段挑(中文): 矮窗摆前两行")
+        let tooShortHead = Q.passages([L(0, "好吧好吧"), L(2_500, "我把所有的回忆都留在"), L(5_000, "另一个夏天的午后")])
+        expectEqual(tooShortHead.map(\.lines), [["好吧好吧", "我把所有的回忆都留在", "另一个夏天的午后"]], "按段挑(中文): 短头一行跟后面同一段")
+        expectEqual(tooShortHead.first?.shortCount, 0, "按段挑(中文): 矮窗只能摆的那一行不够 8 个字时不摆这段")
+        let fewWords = Q.passages([L(0, "Oh darling"), L(2_500, "I can see it in the"), L(5_000, "light of the morning sun")])
+        expectEqual(fewWords.first.map { [$0.lines.count, $0.shortCount] }, [3, 0], "按段挑(英文): 矮窗只能摆的那一行凑不够 3 个词时不摆这段")
         expectEqual(zhShort.first?.translation == nil, true, "按段挑: 没有译文时只给原文")
         expectEqual(Q.passages([L(0, "第一句歌词"), L(2_000, "第二句歌词还在唱")],
                                translation: [L(0, "第一句歌词"), L(2_000, "第二句歌词还在唱")]).first?.translation == nil, true,
@@ -460,8 +501,10 @@ func runIdlePageTests() {
         expectEqual(Q.passages(simple).map(\.lines).last, ["只要能在一起", "做什么都可以", "虽然世界变个不停"],
                     "按段挑(中文): 不在「只要能在一起」后面切")
         // 中文:下一行以「才」起头,主语在上一行。
-        expectEqual(Q.passages([L(68_640, "它生长在悬崖"), L(70_600, "在最高的山顶"), L(72_530, "才听得见回答")]).first?.shortCount, 1,
+        expectEqual(Q.passages([L(68_640, "它生长在高高的悬崖"), L(70_600, "在最高的山顶"), L(72_530, "才听得见回答")]).first?.shortCount, 1,
                     "按段挑(中文): 下一行以「才」起头时,矮窗不停在「在最高的山顶」")
+        expectEqual(Q.passages([L(68_640, "它生长在悬崖"), L(70_600, "在最高的山顶"), L(72_530, "才听得见回答")]).first?.shortCount, 0,
+                    "按段挑(中文): 矮窗只能停在第一行、它又不够 8 个字时不摆这段")
     }
 
     // MARK: - 停播页:矮窗只摆前几行时用哪一段(LyricQuotePicker.compactIndex)

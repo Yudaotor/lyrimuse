@@ -14,14 +14,23 @@ struct IdleLastTrack: Equatable {
 
     var key: String { artist + "|" + title + "|" + album }
 
-    /// 「今天 17:44」「昨天 09:02」,再早写日期:相对日期 + 时刻,跟界面语言走。
-    static func playedAtText(_ date: Date) -> String {
+    /// 「今天 17:44」「昨天 09:02」,再早写日期:相对日期 + 时刻,跟界面语言走。格式器按语言缓存(同停播页 `dayFormatter`):
+    /// 停播页、菜单栏面板每次重画都写这一行,别每次新建。
+    @MainActor static func playedAtText(_ date: Date) -> String {
+        playedAtFormatter.string(from: date)
+    }
+
+    @MainActor private static var playedAtFormatterCache: (id: String, formatter: DateFormatter)?
+    @MainActor private static var playedAtFormatter: DateFormatter {
+        let locale = L10n.locale
+        if let cached = playedAtFormatterCache, cached.id == locale.identifier { return cached.formatter }
         let formatter = DateFormatter()
-        formatter.locale = L10n.locale
+        formatter.locale = locale
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         formatter.doesRelativeDateFormatting = true
-        return formatter.string(from: date)
+        playedAtFormatterCache = (locale.identifier, formatter)
+        return formatter
     }
 
     static var current: IdleLastTrack {

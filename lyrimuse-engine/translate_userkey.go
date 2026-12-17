@@ -249,7 +249,7 @@ func userKeyTranslateLines(ctx context.Context, hc *http.Client, service string,
 	out, err := translateWithAccount(ctx, hc, userKeyTranslateEndpoints, a, lines, target)
 	var failure *userKeyError
 	switch {
-	case err == nil:
+	case err == nil, errors.Is(err, errLLMReplyUnusable):
 		noteUserKeyWorked(a.service)
 	case ctx.Err() != nil || errors.Is(err, errHostGuarded):
 		// 上层超时 / 取消、本地出站闸拦下,都不是这家服务的问题。
@@ -296,8 +296,15 @@ func translateWithAccount(ctx context.Context, hc *http.Client, endpoints userKe
 
 	out := make([]string, len(lines))
 	at := 0
+	// 大模型有一块读不出译文时接着翻后面几块,最后随结果交回 errLLMReplyUnusable。
+	var unusable error
 	for _, chunk := range chunks {
 		got, err := userKeyTranslateChunk(ctx, &client, endpoints.forAccount(a), a, chunk, target)
+		if errors.Is(err, errLLMReplyUnusable) {
+			unusable = err
+			at += len(chunk)
+			continue
+		}
 		if err != nil {
 			return out, err
 		}
@@ -310,7 +317,7 @@ func translateWithAccount(ctx context.Context, hc *http.Client, endpoints userKe
 		}
 		at += len(chunk)
 	}
-	return out, nil
+	return out, unusable
 }
 
 // chunkLinesByCount 把每一块再按行数切开。

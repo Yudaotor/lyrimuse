@@ -63,6 +63,8 @@ struct RecentListensPanel: View {
     @State private var wallAnchor = 0
     /// 唱片墙翻页条的高度,量出来的;摆格子时从可用高度里扣掉。
     @State private var wallPagerHeight: CGFloat = 34
+    /// 唱片墙手上的收听不够摆时隔多久再补取一次。
+    static let wallRetryInterval: TimeInterval = 30
 
     private enum Item: Identifiable {
         case header(id: String, label: String)
@@ -155,6 +157,7 @@ struct RecentListensPanel: View {
         .task(id: hub.currentService) {
             hub.setLocalCoversConsumer(coverConsumerID, onScreen: true)
             stats.surfaceAppeared()
+            wallAnchor = 0
         }
         .onDisappear {
             hub.setLocalCoversConsumer(coverConsumerID, onScreen: false)
@@ -401,6 +404,9 @@ struct RecentListensPanel: View {
             guard !Task.isCancelled else { return }
             stats.extendWallRows(to: want)
         }
+        // 隔一阵再要一次:补取失败、或进来超过一页新收听后串重起时墙会短下去,`want` 不变就没人再要
+        // (够了时 extendWallRows 什么都不做)。跟着窗口走,被挡住、锁屏时停。
+        .background { WindowPoll("recent-wall", every: Self.wallRetryInterval) { if want > 0 { stats.extendWallRows(to: want) } } }
     }
 
     /// 组头:日期;这一天已经取全时,从它第一格起的那段带整天的首数和专辑数,翻页后接着摆的那段写「日期（续）」。

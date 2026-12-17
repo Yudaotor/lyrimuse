@@ -74,6 +74,7 @@ func (s swapTranslation) applyLocked(e *enrichEntry) {
 	if !features().machineTranslationOn() || myMemoryLangCode(features().LyricsTranslationLanguage) != s.target {
 		return
 	}
+	e.keepNonMachineTranslation(s.target)
 	e.LyricsTr, e.LyricsTrSource, e.LyricsTrLang = bt(s.lrc), lyricsTrSourceMachine, s.target
 	e.TranslationLang = s.target
 	e.TranslationTS, e.TranslationRetryCount = 0, 0

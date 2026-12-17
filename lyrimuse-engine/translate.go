@@ -974,6 +974,9 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 				// 目标语言这家不支持,冷却着也不算服务不可用(同下面那次真请求的判法)。
 			case errors.Is(err, errUserKeyCooling):
 				userKeyDown, serviceDown = true, engine
+			case errors.Is(err, errLLMReplyUnusable):
+				// 大模型回了话、有的块读不出译文:翻成的照收,没翻成的留给后面各级。不清 serviceDown,也不按门槛提前收下。
+				used.add(engine, done()-before)
 			case !errors.Is(err, errUserKeySkipped):
 				used.add(engine, done()-before)
 				// 目标语言这家不支持,等多久都一样,不算服务不可用。

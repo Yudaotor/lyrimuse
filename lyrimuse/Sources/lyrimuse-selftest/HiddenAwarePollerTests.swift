@@ -145,8 +145,9 @@ private func runSurfaceWiring() {
     expectEqual([idle.contains("WindowPoll(\"idle-standby\", every: 180) { refreshStats() }"),
                  window.contains("WindowPoll(\"welcome-stats\", every: 180) { refreshStats() }"),
                  window.contains(".onChange(of: hub.currentService) { refreshStats() }"),
-                 recent.contains("WindowPoll(\"recent-local\", every: 5)"), recent.contains("WindowPoll(\"pending-listens\", every: 5)")],
-                [true, true, true, true, true], "停播页、欢迎态、最近收听、待补记录的轮询都跟着窗口走")
+                 recent.contains("WindowPoll(\"recent-local\", every: 5)"), recent.contains("WindowPoll(\"pending-listens\", every: 5)"),
+                 recent.contains("WindowPoll(\"recent-wall\", every: Self.wallRetryInterval)")],
+                [true, true, true, true, true, true], "停播页、欢迎态、最近收听、待补记录、唱片墙补取的轮询都跟着窗口走")
     expectEqual([idle, recent].map { $0.contains("Task.sleep(nanoseconds: 180_000_000_000)") || $0.contains("while !Task.isCancelled") }
                     + [window.contains("180_000_000_000")], [false, false, false], "停播页一带没有看不见也照走的循环")
     let idleRefresh = sourceBody("private func refreshStats()", in: idle)

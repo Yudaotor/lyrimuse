@@ -12,7 +12,7 @@ import LyrimuseCoreLyrics
 /// (原来那份改名留作往期,`MainThreadStallArchive`)、补进概况;没卡满 `hangAfter` 就恢复的丢掉。占到当天遥测概况名额的那几次(每天前
 /// `TelemetryActivity.maxHangDetailsPerDay` 次)每次都采,别的按 `sampleCooldown` 秒内最多一次(`shouldSample`,14 章决策 195);
 /// 提前起采另外要离上次白采满 `sampleCooldown`(`shouldSampleEarly`),没提前起采的卡满 `hangAfter` 时照旧判一次。见 14 章决策 244。
-/// 主线程被系统压着、又几乎没用 CPU 的(`isThrottledIdle`)两个时刻都不采,停顿照记、照报、照打标记。见 14 章决策 338。
+/// 锁着屏、主线程又几乎没用 CPU 的(`isThrottledIdle`)两个时刻都不采,停顿照记、照报、照打标记。见 14 章决策 338、340。
 ///
 /// 卡满 `hangAfter` 时给遥测记一条概况(`TelemetryHang`:启动 / 唤醒后多久、开着哪些窗口、温度状态),恢复时补上卡了多久,
 /// 采样完补上主线程调用栈。开着哪些窗口在主线程还能动的时候记(每次探测任务被执行到时问 `windowIdentifiers`),
@@ -59,7 +59,7 @@ public final class MainThreadWatchdog: @unchecked Sendable {
     public static let hangAfter: TimeInterval = 5
     public static let sampleCooldown: TimeInterval = 30 * 60
     public static let sampleSeconds = 2
-    /// 被系统压着的停顿里主线程用掉的 CPU 不超过这么多毫秒,算没在算、不采栈(`isThrottledIdle`)。
+    /// 锁屏时的停顿里主线程用掉的 CPU 不超过这么多毫秒,算没在算、不采栈(`isThrottledIdle`)。
     public static let throttledIdleCPUMilliseconds = 50
 
     /// 判卡顿的纯逻辑,selftest 直接覆盖。时刻都是 `systemUptime` 口径的秒数。
@@ -496,9 +496,11 @@ public final class MainThreadWatchdog: @unchecked Sendable {
             && lastDiscardedAt.map { now - $0 >= sampleCooldown } ?? true
     }
 
-    /// 主线程被系统压着、到这一刻又几乎没用 CPU:它没在算什么,采到的只会是空等的栈。读不到 CPU 时间的不算。见 14 章决策 338。
+    /// 锁着屏、到这一刻主线程又几乎没用 CPU:它没在算什么,采到的只会是空等的栈。只带 `low_priority` 的不算:解锁不解除它,
+    /// 主线程堵在同步调用里(等 CoreAudio、等别的进程回话)时 CPU 同样几乎为零,那份栈正是要的。读不到 CPU 时间的不算。
+    /// 见 14 章决策 338、340。
     public static func isThrottledIdle(throttle: Set<String>, mainCPUMilliseconds: Int?) -> Bool {
-        !throttle.isEmpty && mainCPUMilliseconds.map { $0 <= throttledIdleCPUMilliseconds } ?? false
+        throttle.contains(MainThreadThrottle.locked) && mainCPUMilliseconds.map { $0 <= throttledIdleCPUMilliseconds } ?? false
     }
 
     /// 日志行尾的设置页说明(设置窗口关着时为空)。

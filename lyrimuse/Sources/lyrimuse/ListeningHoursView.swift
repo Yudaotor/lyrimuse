@@ -175,12 +175,17 @@ private struct HourBubbleWidthKey: PreferenceKey {
 
 /// 足迹几张视图共用的小件:星期名、占比。
 enum ListeningFootprintText {
-    /// 周一在前,跟 Summary.weekdays 的下标一致。星期名跟着 App 语言走,不跟系统语言。
-    static var weekdayNames: [String] {
+    /// 周一在前,跟 Summary.weekdays 的下标一致。星期名跟着 App 语言走,不跟系统语言;按语言缓存,body 里每次重画都会调。
+    @MainActor private static var weekdayNamesCache: (id: String, names: [String])?
+    @MainActor static var weekdayNames: [String] {
+        let locale = L10n.locale
+        if let cached = weekdayNamesCache, cached.id == locale.identifier { return cached.names }
         let f = DateFormatter()
-        f.locale = L10n.locale
+        f.locale = locale
         let sundayFirst = f.shortStandaloneWeekdaySymbols ?? ["S", "M", "T", "W", "T", "F", "S"]
-        return Array(sundayFirst[1...]) + [sundayFirst[0]]
+        let names = Array(sundayFirst[1...]) + [sundayFirst[0]]
+        weekdayNamesCache = (locale.identifier, names)
+        return names
     }
 
     /// 占比:≥10% 取整,不足 10% 留一位小数(2.1% 取整成 2% 会跟 2.4% 分不开)。

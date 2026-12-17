@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -208,6 +209,8 @@ func TestParseLLMTranslation(t *testing.T) {
 		{"标准", llmChatReply(plain, "stop"), "", true},
 		{"围栏", llmChatReply("```json\n"+plain+"\n```", "stop"), "", true},
 		{"前后多一句", llmChatReply("Here you go:\n"+plain+"\nEnjoy!", "stop"), "", true},
+		{"前面的说明里带方括号", llmChatReply("Translation [zh-CN]:\n"+plain, "stop"), "", true},
+		{"后面的说明里带括号", llmChatReply(plain+"\n(Names kept as-is.) [end]", "stop"), "", true},
 		{"思考写在正文开头", llmChatReply("<think>\nThe user wants {\"lines\": [\"x\"]}...\n</think>\n\n"+plain, "stop"), "", true},
 		{"思考放在单独的字段", `{"choices":[{"message":{"content":` + llmJSONString(plain) + `,"reasoning_content":"{\"lines\":[\"x\"]}"},"finish_reason":"stop"}]}`, "", true},
 		{"直接回数组", llmChatReply(`["一","二"]`, "stop"), "", true},
@@ -489,5 +492,68 @@ func TestGuardReadOnlyPOSTLLM(t *testing.T) {
 		if got := guardReadOnlyPOST(req); got != want {
 			t.Errorf("%s: %v", url, got)
 		}
+	}
+}
+
+// 一首歌分成两块、其中一块读不出译文(前一块、后一块各试一次):翻成的照收,没翻成的那几行留给 Google,读不出的那块后面的块
+// 照翻,也不按 1/3 门槛提前收下残缺的译文。
+func TestChainLLMUnusableChunkLeavesItsLinesToNextEngine(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "translate-status.json")
+	setUserKeyStatusPath(path)
+	t.Cleanup(func() { setUserKeyStatusPath("") })
+	const n = 170 // 大模型一块最多 160 行,分成 160 + 10 两块
+	var lrc strings.Builder
+	for i := range n {
+		fmt.Fprintf(&lrc, "[%02d:%02d.00]line number %d\n", i/60, i%60, i)
+	}
+	for _, badFirst := range []bool{false, true} {
+		useFakeLLM(t, "", func(w http.ResponseWriter, r *http.Request) {
+			req := readLLMTestRequest(t, r)
+			if (len(req.lines) > 100) == badFirst {
+				_, _ = io.WriteString(w, llmChatReply("Sorry, I only speak English.", "stop"))
+				return
+			}
+			out := make([]string, len(req.lines))
+			for i, l := range req.lines {
+				out[i] = fakeTranslated("模:", l)
+			}
+			_, _ = io.WriteString(w, llmChatReply(llmLinesJSON(out), "stop"))
+		})
+		setTranslationEngine(translationEngineGoogle, true)
+		var google atomic.Int32
+		useFakeGoogle(t, func(w http.ResponseWriter, r *http.Request) {
+			google.Add(1)
+			_ = r.ParseForm()
+			lines := strings.Split(r.FormValue("q"), "\n")
+			out := make([]string, len(lines))
+			for i, l := range lines {
+				out[i] = fakeTranslated("谷:", l)
+			}
+			_, _ = io.WriteString(w, googleReply(t, out))
+		})
+		wantLLM := 160
+		if badFirst {
+			wantLLM = 10
+		}
+		res, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, "http://127.0.0.1:1", lrc.String(), "zh-CN", "", "")
+		if err != nil || strings.Count(res.lrc, "模:") != wantLLM || strings.Count(res.lrc, "谷:") != n-wantLLM || google.Load() == 0 {
+			t.Errorf("badFirst=%v: err=%v google=%d 模=%d 谷=%d engines=%q", badFirst, err, google.Load(),
+				strings.Count(res.lrc, "模:"), strings.Count(res.lrc, "谷:"), res.engines)
+		}
+		if _, err := os.Stat(path); err == nil {
+			t.Errorf("badFirst=%v: 读不出译文不该写状态文件", badFirst)
+		}
+	}
+}
+
+// 只开着大模型、它回了话却读不出译文:服务是通的,按这首没翻出来交回,不按服务不可用推迟。
+func TestChainLLMUnusableReplyIsNotServiceDown(t *testing.T) {
+	useFakeLLM(t, "", func(w http.ResponseWriter, r *http.Request) {
+		readLLMTestRequest(t, r)
+		_, _ = io.WriteString(w, llmChatReply("Sorry, I only speak English.", "stop"))
+	})
+	res, err := machineTranslateLRCWithBase(context.Background(), http.DefaultClient, "http://127.0.0.1:1", userKeyTestLRC, "zh-CN", "", "")
+	if errors.Is(err, errTranslateServiceDown) || res.lrc != "" {
+		t.Errorf("读不出译文不算服务不可用: err=%v res=%+v", err, res)
 	}
 }

@@ -515,6 +515,15 @@ func TestUserKeyStatusFile(t *testing.T) {
 	if exists() {
 		t.Error("换了 Azure 区域应删掉 Microsoft 那份")
 	}
+	// App 撤掉了文件、引擎没经 userKeyStatusDismissed(冷却过了期):同一家同一种再失败要照写,不能当成写过了。
+	noteUserKeyFailure(&userKeyError{service: "deepl", kind: userKeyFailQuota})
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	noteUserKeyFailure(&userKeyError{service: "deepl", kind: userKeyFailQuota})
+	if !exists() {
+		t.Error("文件被撤掉后同一种失败又来,应重新写出")
+	}
 }
 
 // 不支持目标语言引起的冷却:报 errUserKeyCoolingLanguage(仍算 errUserKeyCooling),链上不据此判服务不可用(等多久都一样,

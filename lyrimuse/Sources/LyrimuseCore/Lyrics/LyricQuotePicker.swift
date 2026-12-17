@@ -258,13 +258,19 @@ public enum LyricQuotePicker {
         let fits = lines.map { width += displayWidth($0.text); return width <= widthCap }
         guard let count = (1 ... max(1, lines.count)).reversed().first(where: { $0 <= lines.count && fits[$0 - 1] && endsClean($0) })
         else { return nil }
-        let shortCount = [2, 1].first { $0 <= count && endsClean($0) } ?? 0
+        let shortCandidates = [2, 1].filter { $0 <= count && endsClean($0) }
         lines.removeLast(lines.count - count)
         let texts = lines.map(\.text)
         let joined = texts.joined()
         guard let first = texts.first, !opensWithEnclitic(first), joined.count >= 8,
               hasEnoughWords(texts, joined: joined)
         else { return nil }
+        // 矮窗摆的前几行同样过整段那道字数 / 词数复验,过不了就退到 1 行,还不过就不摆这段。
+        let shortCount = shortCandidates.first { n in
+            let head = Array(texts.prefix(n))
+            let headJoined = head.joined()
+            return headJoined.count >= 8 && hasEnoughWords(head, joined: headJoined)
+        } ?? 0
 
         var tr: [String]? = lines.map { trByTime[$0.timeMs] ?? "" }
         if tr?.contains(where: \.isEmpty) == true

@@ -601,8 +601,8 @@ final class ListenBrainzHistorySync: ObservableObject {
         let persists = owner.persists
         let limiter = owner.limiter
         let builtBefore = isBuilt(ep)
-        let decision = ListenBrainzHistory.exportDecision(reason: reason, builtBefore: builtBefore, writesAllowed: owner.allowsWrites(to: ep))
-        let allowExport = decision == .allowed
+        let writesAllowed = owner.allowsWrites(to: ep)
+        let decision = ListenBrainzHistory.exportDecision(reason: reason, builtBefore: builtBefore, writesAllowed: writesAllowed)
         phase = .idle
         rateLimitedUntil = nil
         rebuilding = mode == .rebuild
@@ -620,13 +620,13 @@ final class ListenBrainzHistorySync: ObservableObject {
             ListenBrainzHistoryEventLog.append("first-sync", [("reason", reason.rawValue), ("built-before", builtBefore ? "yes" : "no"),
                                                               ("export", decision.rawValue), ("resume", resume),
                                                               ("server", ep.isDebugServer ? "debug" : "listenbrainz")])
-            await self.runFirstSync(endpoint: ep, checkpoint: usable ? cp : nil, allowExport: allowExport,
+            await self.runFirstSync(endpoint: ep, checkpoint: usable ? cp : nil, decision: decision, writesAllowed: writesAllowed,
                                     reason: reason, limiter: limiter, epoch: e)
         }
     }
 
-    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, allowExport: Bool,
-                              reason: ListenBrainzHistory.FirstSyncReason, limiter: ListenBrainzRateLimiter, epoch e: Int) async {
+    private func runFirstSync(endpoint ep: ListenBrainzEndpoint, checkpoint: Checkpoint?, decision: ListenBrainzHistory.ExportDecision,
+                              writesAllowed: Bool, reason: ListenBrainzHistory.FirstSyncReason, limiter: ListenBrainzRateLimiter, epoch e: Int) async {
         let mode = SyncMode(reason)
         let upgrading = mode == .upgrade
         let user = ep.user.lowercased()
@@ -636,15 +636,16 @@ final class ListenBrainzHistorySync: ObservableObject {
         var settled: ListenBrainzHistory.Aggregate?
         var source = "paging"
         if cp.pager == nil, !cp.exportFellBack {
-            if allowExport, !ep.token.isEmpty {
-                settled = await runExport(endpoint: ep, checkpoint: &cp, limiter: limiter, epoch: e)
+            let triesExport = ListenBrainzHistory.usesExport(decision, resumingExport: cp.exportID != nil) && !ep.token.isEmpty
+            if triesExport {
+                settled = await runExport(endpoint: ep, checkpoint: &cp, limiter: limiter, epoch: e, deletesAfter: writesAllowed)
                 source = "export"
             } else {
                 logger.notice("listenbrainz: history export skipped, reading pages")
             }
             guard e == epoch, !Task.isCancelled else { return }
             if settled == nil {
-                cp.exportFellBack = allowExport && !ep.token.isEmpty
+                cp.exportFellBack = triesExport
                 cp.exportID = nil
                 cp.pager = ListenBrainzHistory.BackfillPager(cutoff: cp.cutoff)
                 saveCheckpoint(cp)
@@ -688,9 +689,9 @@ final class ListenBrainzHistorySync: ObservableObject {
         drainPendingRescan()
     }
 
-    /// 走导出接口拿全量;任何一步不成返回 nil(调用方改逐页读取)。
+    /// 走导出接口拿全量;任何一步不成返回 nil(调用方改逐页读取)。`deletesAfter` 为假(写闸挡着)时用完不删那份导出。
     private func runExport(endpoint ep: ListenBrainzEndpoint, checkpoint cp: inout Checkpoint, limiter: ListenBrainzRateLimiter,
-                           epoch e: Int) async -> ListenBrainzHistory.Aggregate? {
+                           epoch e: Int, deletesAfter: Bool) async -> ListenBrainzHistory.Aggregate? {
         phase = .exporting(nil)
         var task: ListenBrainzHistory.ExportTask?
         if let id = cp.exportID {
@@ -787,6 +788,10 @@ final class ListenBrainzHistorySync: ObservableObject {
             return nil
         }
         // 用完删掉这份导出(LB 设置页导出列表里不留它);删不掉不影响结果。
+        guard deletesAfter else {
+            ListenBrainzHistoryEventLog.append("export-kept", [("id", "\(id)"), ("listens", "\(parsed.count)")])
+            return parsed
+        }
         let deleted = await ListenBrainzStatsService.send(
             Self.authorized(ListenBrainzHistory.exportDeleteURL(root: ep.root, id: id), ep, method: "POST"),
             operation: "export-delete", limiter: limiter, priority: .background)

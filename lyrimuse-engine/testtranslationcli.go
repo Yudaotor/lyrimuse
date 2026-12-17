@@ -110,7 +110,7 @@ func testTranslationService(ctx context.Context, hc *http.Client, req translatio
 		lines = []string{translationTestWord(target)}
 	}
 	got, err := translateWithAccount(ctx, hc, endpoints, account, lines, target)
-	if err != nil {
+	if err != nil && !errors.Is(err, errLLMReplyUnusable) {
 		var failure *userKeyError
 		if errors.As(err, &failure) {
 			return translationTestReply{Kind: failure.kind, Code: redactKey(failure.code, req.Key)}

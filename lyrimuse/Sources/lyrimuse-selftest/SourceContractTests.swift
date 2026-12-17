@@ -5667,11 +5667,13 @@ func runSourceContractSettingsTests() {
         // 换句过渡:各行同一个字重(当前句只换颜色,不重新折行),颜色和逐字染色那一层按同一条曲线淡入淡出。
         expectEqual(!managerParts.contains("weight: isCurrent ? .semibold : .regular")
                     && previewRow.contains(".animation(LyricsManagerPreviewMotion.line, value: isCurrent)")
-                    && sourceHas(previewRow, "owner: LyricsKaraokeLayerOwner(lease: karaokeLease, key: index))\n.transition(LyricsManagerPreviewMotion.karaokeLayer)")
+                    && sourceHas(previewRow, "owner: LyricsKaraokeLayerOwner(lease: karaokeLease, key: index))\n.transition(isPlaying ? LyricsManagerPreviewMotion.karaokeLayer : .identity)")
+                    && managerParts.components(separatedBy: ".transition(isPlaying ? LyricsManagerPreviewMotion.karaokeLayer : .identity)").count == 3
+                    && !managerParts.contains(".transition(LyricsManagerPreviewMotion.karaokeLayer)")
                     && managerParts.contains("static let karaokeLayer: AnyTransition = .asymmetric(insertion: .identity, removal: .opacity)")
                     && !managerParts.contains("pausedMs: pausedMs)\n                            .transition(.opacity)")
                     && sourceHas(karaokeOverlay, "text\n.font(.system(size: 16))"),
-                    true, "歌词管理: 预览换句时颜色淡入淡出、逐字染色层进场直接出现(不吃掉第一个字)退场淡出,字重不变")
+                    true, "歌词管理: 预览换句时颜色淡入淡出、逐字染色层进场直接出现(不吃掉第一个字)退场淡出(暂停时不做过渡),字重不变")
         // 逐字染色那一层只在它那句还是当前句(或刚换走、还在淡出)时画:外层过渡停住时换走的层还留在树里,不能一句句留成实色。
         // 行容器每次重算当前句时登记,正文按行号、对照栏按那份自己的句号(11 章决策 199)。
         let previewRowsBody = sourceBody("struct LyricsManagerPreviewRows: View, Equatable", in: managerParts)
@@ -5683,7 +5685,7 @@ func runSourceContractSettingsTests() {
                      sourceHas(managerParts, "if let segments = shownKaraoke, let karaokeOwner {\n LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,\n owner: karaokeOwner)"),
                      sourceHas(managerView, ".environment(\\.previewHostVisible, windowSurface.isVisible)")],
                     [true, true, true, true, true, true, true],
-                    "歌词管理: 逐字染色层只画当前句和刚换走在淡出的那句;歌词管理窗口把可见性传给预览(看不见时对照栏停表)")
+                    "歌词管理: 逐字染色层只画当前句和刚换走在淡出的那句;歌词管理窗口把可见性传给预览(进 debug/state)")
         // 预览的滚动容器是 AppKit NSScrollView,跟随播放一次落位、clip view 图层上挂加法动画由渲染服务播;别换回 SwiftUI ScrollView + scrollTo
         //(11 章决策 146),也别换回主线程逐帧推的 animator(换句那一刻主线程一忙就被吃掉前半截,11 章决策 187)。
         let previewScroll = read("LyricsManager/LyricsPreviewScrollView.swift") ?? ""

@@ -38,8 +38,8 @@ func setUserKeyStatusPath(path string) {
 	clearUserKeyStatus()
 }
 
-// noteUserKeyFailure:密钥被拒、额度用完、大模型的地址或模型名不对才写(都要用户去改设置);同一家同一种已经写过就不动
-// (since 留第一次的)。
+// noteUserKeyFailure:密钥被拒、额度用完、大模型的地址或模型名不对才写(都要用户去改设置);同一家同一种已经写过、文件还在就不动
+// (since 留第一次的)。文件被 App 撤掉之后再失败照写:冷却过了期或换了目标语言时不经 userKeyStatusDismissed,写过的记录还留着。
 func noteUserKeyFailure(e *userKeyError) {
 	switch e.kind {
 	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailModel:
@@ -48,8 +48,13 @@ func noteUserKeyFailure(e *userKeyError) {
 	}
 	userKeyStatusMu.Lock()
 	defer userKeyStatusMu.Unlock()
-	if userKeyStatusPath == "" || userKeyStatusWritten.Service == e.service && userKeyStatusWritten.Kind == e.kind {
+	if userKeyStatusPath == "" {
 		return
+	}
+	if userKeyStatusWritten.Service == e.service && userKeyStatusWritten.Kind == e.kind {
+		if _, err := os.Stat(userKeyStatusPath); err == nil {
+			return
+		}
 	}
 	next := userKeyStatusFile{Schema: userKeyStatusSchema, Service: e.service, Kind: e.kind, Since: time.Now().Unix()}
 	data, err := json.Marshal(next)
@@ -64,20 +69,18 @@ func noteUserKeyFailure(e *userKeyError) {
 // noteUserKeyWorked:service 翻成过一次,状态文件记的正是这一家就删掉。
 func noteUserKeyWorked(service string) {
 	userKeyStatusMu.Lock()
-	written := userKeyStatusWritten != userKeyStatusFile{} && userKeyStatusWritten.Service == service
-	userKeyStatusMu.Unlock()
-	if written {
-		clearUserKeyStatus()
+	defer userKeyStatusMu.Unlock()
+	if userKeyStatusWritten != (userKeyStatusFile{}) && userKeyStatusWritten.Service == service {
+		clearUserKeyStatusLocked()
 	}
 }
 
 // clearUserKeyStatusFor:状态文件记的是 services 里的某一家才删(换了那一家的密钥或区域)。
 func clearUserKeyStatusFor(services ...string) {
 	userKeyStatusMu.Lock()
-	written := userKeyStatusWritten.Service
-	userKeyStatusMu.Unlock()
-	if written != "" && slices.Contains(services, written) {
-		clearUserKeyStatus()
+	defer userKeyStatusMu.Unlock()
+	if written := userKeyStatusWritten.Service; written != "" && slices.Contains(services, written) {
+		clearUserKeyStatusLocked()
 	}
 }
 
@@ -98,6 +101,11 @@ func userKeyStatusDismissed(service string) bool {
 func clearUserKeyStatus() {
 	userKeyStatusMu.Lock()
 	defer userKeyStatusMu.Unlock()
+	clearUserKeyStatusLocked()
+}
+
+// clearUserKeyStatusLocked:调用方持有 userKeyStatusMu。判断和删除在同一把锁里,别的协程这期间写的另一家不会被误删。
+func clearUserKeyStatusLocked() {
 	userKeyStatusWritten = userKeyStatusFile{}
 	if userKeyStatusPath == "" {
 		return

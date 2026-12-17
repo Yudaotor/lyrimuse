@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -135,7 +136,11 @@ func newLLMRequest(ctx context.Context, endpoint string, a userKeyAccount, lines
 	return req, nil
 }
 
-// llmTranslateChunk 发一块、读回复。返回 nil, nil = 服务正常、这一块没翻出来(原因进日志)。
+// errLLMReplyUnusable:服务正常回了话,但这一块读不出能用的译文(拒答、被截断、读不出 JSON、行数不对,原因进日志)。
+// 不冷却、不写状态文件、不算服务不可用;这几行留给后面各级,链也不按 1/3 门槛提前收下。见 10 章决策 109。
+var errLLMReplyUnusable = errors.New("llm reply not used")
+
+// llmTranslateChunk 发一块、读回复。这一块读不出译文时返回 errLLMReplyUnusable。
 func llmTranslateChunk(ctx context.Context, hc *http.Client, endpoint string, a userKeyAccount, lines []string, target string) ([]string, error) {
 	fail := func(kind, code string, err error) error {
 		return &userKeyError{service: a.service, kind: kind, code: code, err: err}
@@ -169,7 +174,7 @@ func llmTranslateChunk(ctx context.Context, hc *http.Client, endpoint string, a 
 	}
 	if unusable != "" {
 		log.Printf("translate: llm reply not used (%s), %d lines left to the next engine", unusable, len(lines))
-		return nil, nil
+		return nil, errLLMReplyUnusable
 	}
 	return got, nil
 }
@@ -256,25 +261,27 @@ func llmAnswerText(s string) string {
 }
 
 // llmLinesFromAnswer 从答案里取出译文行:认 {"lines":[…]},也认直接回一个字符串数组;外面包了 ```json 围栏、前后多了一句话的
-// 照样取。数组里有不是字符串的项算没取到。
+// 照样取。从每个 { / [ 起只解第一个 JSON 值,前后说明里带括号也不碍事。数组里有不是字符串的项算没取到。
 func llmLinesFromAnswer(s string) ([]string, bool) {
-	if start := strings.IndexAny(s, "{["); start >= 0 {
-		s = s[start:]
-	} else {
-		return nil, false
-	}
-	if end := strings.LastIndexAny(s, "}]"); end >= 0 {
-		s = s[:end+1]
-	}
-	var obj struct {
-		Lines []string `json:"lines"`
-	}
-	if json.Unmarshal([]byte(s), &obj) == nil && obj.Lines != nil {
-		return obj.Lines, true
-	}
-	var arr []string
-	if json.Unmarshal([]byte(s), &arr) == nil && arr != nil {
-		return arr, true
+	for i := strings.IndexAny(s, "{["); i >= 0; {
+		var v json.RawMessage
+		if json.NewDecoder(strings.NewReader(s[i:])).Decode(&v) == nil {
+			var obj struct {
+				Lines []string `json:"lines"`
+			}
+			if json.Unmarshal(v, &obj) == nil && obj.Lines != nil {
+				return obj.Lines, true
+			}
+			var arr []string
+			if json.Unmarshal(v, &arr) == nil && arr != nil {
+				return arr, true
+			}
+		}
+		next := strings.IndexAny(s[i+1:], "{[")
+		if next < 0 {
+			break
+		}
+		i += 1 + next
 	}
 	return nil, false
 }

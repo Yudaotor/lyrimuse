@@ -237,4 +237,11 @@ func TestSwapTranslationApplyChecksLyrics(t *testing.T) {
 		t.Fatalf("该挂的没挂上: %+v", fresh)
 	}
 	(swapTranslation{}).applyLocked(&fresh)
+	// 新正文自带别的语言的非机翻译文:机翻顶掉它之前连同来源收进架子,切回那门语言时找得回来(10 章决策 99)。
+	en := enrichEntry{Lyrics: bt(swapNewBody), LyricsTr: bt("[00:05.00]Community line"), LyricsTrLang: "en", LyricsTrSource: "netease"}
+	s.applyLocked(&en)
+	shelved, ok := en.LyricsTrShelf["en"]
+	if !en.LyricsTr.EqualString(s.lrc) || !ok || shelved.Tr != "[00:05.00]Community line" || !shelved.NotMachine || shelved.Source != "netease" {
+		t.Fatalf("被顶掉的非机翻译文没收进架子: tr=%q shelf=%+v", en.LyricsTr, en.LyricsTrShelf)
+	}
 }

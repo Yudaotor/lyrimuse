@@ -66,6 +66,14 @@ public enum TranslationLLM {
         return c.string
     }
 
+    /// 诊断包要打码的主机名:自填的、不在本机的地址(自建网关、私人域名认得出是谁);预设和本机的是 nil。
+    public static func redactableHost(_ endpoint: String) -> String? {
+        guard chatEndpoint(endpoint) != nil, preset(for: endpoint) == nil, !isLocalEndpoint(endpoint),
+              let host = URLComponents(string: endpoint.trimmingCharacters(in: .whitespacesAndNewlines))?.host
+        else { return nil }
+        return host
+    }
+
     /// 地址在这台机器上:歌词不出去,不用密钥,列表里标「本机」。
     public static func isLocalEndpoint(_ base: String) -> Bool {
         guard chatEndpoint(base) != nil, let host = URLComponents(string: base.trimmingCharacters(in: .whitespacesAndNewlines))?.host

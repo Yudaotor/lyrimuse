@@ -143,7 +143,10 @@ func fetchLLMModels(ctx context.Context, hc *http.Client, req llmModelsRequest) 
 	if key != "" {
 		hreq.Header.Set("Authorization", "Bearer "+key)
 	}
-	resp, err := doHTTPTracked(hc, hreq)
+	// 跳转不跟,同 translateWithAccount:跟过去会把密钥交给另一个地址。
+	client := *hc
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := doHTTPTracked(&client, hreq)
 	if err != nil {
 		if errors.Is(err, errHostGuarded) {
 			return llmModelsReply{Kind: userKeyFailRate}

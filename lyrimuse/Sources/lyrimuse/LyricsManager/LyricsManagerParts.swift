@@ -1057,6 +1057,7 @@ enum LyricsManagerPreviewMotion {
     static let line: Animation = .smooth(duration: 0.35)
     /// 逐字染色那一层:进场直接出现,退场淡出。别给进场也加淡入:当前句在第一个字开唱那一刻才切过来,第一个字常常只唱
     /// 0.2～0.4 秒,整段都在淡入里,看着像跳过了第一个字(11 章决策 143)。唱完那句退场时已经染满,淡回正文色不碍事。
+    /// 暂停时两处调用都换成 `.identity`:逐帧时钟停着,退场快照里的兜底判据不再求值,过渡一停住那层就留成实色(11 章决策 202)。
     static let karaokeLayer: AnyTransition = .asymmetric(insertion: .identity, removal: .opacity)
 }
 
@@ -1528,7 +1529,7 @@ private struct LyricsCompareOtherLine: View {
                     if let segments = shownKaraoke, let karaokeOwner {
                         LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,
                                                     owner: karaokeOwner)
-                            .transition(LyricsManagerPreviewMotion.karaokeLayer)
+                            .transition(isPlaying ? LyricsManagerPreviewMotion.karaokeLayer : .identity)
                     }
                 }
                 .animation(LyricsManagerPreviewMotion.line, value: isCurrent)
@@ -1771,7 +1772,7 @@ private struct LyricsManagerPreviewRow: View, Equatable {
                         LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,
                                                     offsetMs: karaokeOffsetMs,
                                                     owner: LyricsKaraokeLayerOwner(lease: karaokeLease, key: index))
-                            .transition(LyricsManagerPreviewMotion.karaokeLayer)
+                            .transition(isPlaying ? LyricsManagerPreviewMotion.karaokeLayer : .identity)
                     }
                 }
                 .animation(LyricsManagerPreviewMotion.line, value: isCurrent)

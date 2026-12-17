@@ -69,6 +69,11 @@ func runLyricsManagerTests() {
                      R.searchDuration(resolved: nil, stored: 0, playing: nil)],
                     [353, 353, 353, 365.792, 0],
                     "搜索时长: 条目的 resolved_duration_secs → duration_secs → 挑录音变体那份 → 0,不是正数的跳过")
+        expectEqual([R.searchDuration(resolved: 240, stored: 240, playing: 353),
+                     R.searchDuration(resolved: nil, stored: 240, playing: 353),
+                     R.searchDuration(resolved: 240, stored: 240, playing: nil)],
+                    [353, 353, 240],
+                    "搜索时长: 条目时长差过 12%(时长变体位还空着、取到的是另一份录音的基条目)时用正在放的那份")
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/LyricsManager")
         let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".swift") }.sorted()

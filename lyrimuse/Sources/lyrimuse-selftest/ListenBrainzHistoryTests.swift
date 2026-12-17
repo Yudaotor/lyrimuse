@@ -620,6 +620,10 @@ func runListenBrainzHistoryTests() {
         expectEqual(reasons.map { H.exportDecision(reason: $0, builtBefore: false, writesAllowed: false) },
                     [.writeHold, .writeHold, .writeHold, .writeHold, .upgrade],
                     "从头建: 本机验证的写闸挡着时一律不建导出")
+        let decisions: [H.ExportDecision] = [.allowed, .builtBefore, .writeHold, .upgrade]
+        expectEqual([decisions.map { H.usesExport($0, resumingExport: false) }, decisions.map { H.usesExport($0, resumingExport: true) }],
+                    [[true, false, false, false], [true, true, true, false]],
+                    "从头建: 断点里记着建好的导出时,建成过、写闸挡着也接着等它(只发 GET);旧格式升级一直只逐页读")
         expectEqual([H.builtKey(root: "https://api.listenbrainz.org/", user: "YuDaoTor"), H.builtKey(root: "", user: "yudaotor")],
                     ["https://api.listenbrainz.org|yudaotor", "https://api.listenbrainz.org|yudaotor"],
                     "从头建: 建成过的标记按服务端根地址 + 小写用户名记,没配根地址按默认那个")
@@ -657,11 +661,11 @@ func runListenBrainzHistoryTests() {
         let sync = code("lyrimuse/Settings/ListenBrainzHistorySync.swift")
         let start = sourceBody("private func startFirstSync(", in: sync)
         expectEqual(sourceHas(start, "let builtBefore = isBuilt(ep)")
-                    && sourceHas(start, "let decision = ListenBrainzHistory.exportDecision(reason: reason, builtBefore: builtBefore, writesAllowed: owner.allowsWrites(to: ep))")
-                    && sourceHas(start, "let allowExport = decision == .allowed")
-                    && sourceHas(sourceBody("private func runFirstSync(", in: sync), "if allowExport, !ep.token.isEmpty {\nsettled = await runExport(")
+                    && sourceHas(start, "let writesAllowed = owner.allowsWrites(to: ep)\nlet decision = ListenBrainzHistory.exportDecision(reason: reason, builtBefore: builtBefore, writesAllowed: writesAllowed)")
+                    && sourceHas(sourceBody("private func runFirstSync(", in: sync), "let triesExport = ListenBrainzHistory.usesExport(decision, resumingExport: cp.exportID != nil) && !ep.token.isEmpty\nif triesExport {\nsettled = await runExport(endpoint: ep, checkpoint: &cp, limiter: limiter, epoch: e, deletesAfter: writesAllowed)")
+                    && sourceHas(sourceBody("private func runExport(", in: sync), "guard deletesAfter else {")
                     && sourceCount(sync, "await runExport(") == 1, true,
-                    "从头建接线: 建不建导出只看 exportDecision,导出只有这一个入口")
+                    "从头建接线: 建不建导出看 exportDecision 和断点里有没有在等的导出,导出只有这一个入口;写闸挡着时用完不删")
         expectEqual(sourceHas(sourceBody("func ensureSynced(force: Bool) {", in: sync), "} else if syncTask == nil {\nstartFirstSync(freshReason)\n}")
                     && sourceHas(sourceBody("func resync() {", in: sync), "startFirstSync(.manual)")
                     && sourceCount(sync, "startFirstSync(.manual)") == 1
@@ -753,7 +757,7 @@ func runListenBrainzHistoryTests() {
                     && sourceHas(service, "guard let previous = lastListenSubmittedAt, at > previous, isConnected, debugServer == nil else { return }"), true,
                     "接线: 交上一条收听约 10 秒后提前拉一次,第一次读到回执不拉")
         let sync = code("lyrimuse/Settings/ListenBrainzHistorySync.swift")
-        expectEqual(sourceHas(sync, "if allowExport, !ep.token.isEmpty {")
+        expectEqual(sourceHas(sync, "if triesExport {")
                     && sourceHas(sync, "cp.pager = ListenBrainzHistory.BackfillPager(cutoff: cp.cutoff)")
                     && sourceHas(sync, "guard owner.persists else { return }"), true,
                     "接线: 收听历史先走导出、不成退回翻页并落断点,假服务器时不落盘")
@@ -761,7 +765,7 @@ func runListenBrainzHistoryTests() {
                     "接线: 写法族索引跟着 Last.fm 那边的别名表换代重建")
         // 合并明细与删除(12 章决策 135)。
         expectEqual(sourceHas(sync, "if let snap, snap.schema == Self.schema || snap.schema == 1, snap.user == user {")
-                    && sourceHas(sync, "let allowExport = decision == .allowed")
+                    && sourceHas(sync, "ListenBrainzHistory.usesExport(decision, resumingExport: cp.exportID != nil)")
                     && sourceHas(sync, "let usable = cp?.user == ep.user.lowercased() && cp?.schema == Self.schema")
                     && sourceHas(sync, "phase = mode != .fresh && stored != nil ? .done : .failed")
                     && sourceHas(sync, "save(s, backingUpLegacy: upgrading)")

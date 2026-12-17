@@ -196,3 +196,20 @@ func TestLLMModelsCLIKeepsKeyOutOfLogs(t *testing.T) {
 		t.Error("不是 JSON 要报错")
 	}
 }
+
+// 跳转不跟:跟过去会把密钥交给另一个地址。3xx 按服务异常归类。
+func TestListLLMModelsDoesNotFollowRedirect(t *testing.T) {
+	followed := 0
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		followed++
+		_, _ = io.WriteString(w, `{"data":[{"id":"x"}]}`)
+	}))
+	t.Cleanup(target.Close)
+	url, _ := llmModelsServer(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+"/v1/models", http.StatusFound)
+	})
+	got := listLLMModels(context.Background(), http.DefaultClient, llmModelsRequest{Endpoint: url, Key: "sk-redirect"})
+	if got.OK || got.Kind != userKeyFailService || followed != 0 {
+		t.Errorf("跟了跳转: %+v followed=%d", got, followed)
+	}
+}

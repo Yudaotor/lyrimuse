@@ -1248,12 +1248,17 @@ public enum EnrichCacheReader {
     /// 搜候选歌词交给各源的时长:写回那条的 `resolved_duration_secs`(当前这份歌词按它校验选出),缺了退 `duration_secs`,
     /// 跟歌词管理列表的 `Summary.durationSecs`、引擎重新匹配(lyricsrematch.go)同一口径;条目还没建好时退到挑录音变体
     /// 那份(`playingLookupDurationSecs`),都没有是 0(时长未知)。不读 `currentDurationMs`:那是界面进度条用的在放那一版
-    /// 的时长,空间音频版比目录长十几秒,各源按它比对会漏。纯函数,selftest 覆盖。见 11 章决策 198。
+    /// 的时长,空间音频版比目录长十几秒,各源按它比对会漏。条目时长跟挑录音变体那份差到算另一份录音
+    /// (`EnrichCacheKeys.durationMismatch`)时用后者:时长变体位还空着时,按 key 取到的是基条目,记的是另一份录音的时长。
+    /// 纯函数,selftest 覆盖。见 11 章决策 198、201。
     public nonisolated static func searchDuration(resolved: Double?, stored: Double?, playing: Double?) -> Double {
-        for candidate in [resolved, stored, playing] {
-            if let candidate, candidate > 0 { return candidate }
+        let playing = playing.flatMap { $0 > 0 ? $0 : nil }
+        for candidate in [resolved, stored] {
+            guard let candidate, candidate > 0 else { continue }
+            if let playing, EnrichCacheKeys.durationMismatch(candidate, playing) { return playing }
+            return candidate
         }
-        return 0
+        return playing ?? 0
     }
 
     /// 引擎的 `resolveEnrichKeyForDuration`:同一个 key 下两份录音时长差超过 12% 时,另一份存在

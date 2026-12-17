@@ -683,6 +683,12 @@ public enum ListenBrainzHistory {
         }
     }
 
+    /// 这一轮走不走导出:放行时走;不放行(建成过、写闸)但断点里记着一个已经建好的导出时也接着等它——续等只发 GET,
+    /// 那封邮件在建导出时就注定了,改逐页读省不掉它。旧格式升级一直只逐页读。见 12 章决策 204。
+    public static func usesExport(_ decision: ExportDecision, resumingExport: Bool) -> Bool {
+        decision == .allowed || resumingExport && decision != .upgrade
+    }
+
     /// 「这个账号在本机建成过」标记存的值:服务端根地址 + 小写用户名。
     public static func builtKey(root: String, user: String) -> String {
         ListenBrainzReadAPI.root(root) + "|" + user.lowercased()

@@ -106,6 +106,10 @@ func runTranslationServiceTests() {
         expectEqual(TranslationLLM.presets.filter(\.isLocal).map(\.id), ["ollama", "lmstudio"], "大模型预设: 本机的是 Ollama、LM Studio")
         expectEqual(TranslationLLM.presets.filter { !$0.isLocal && $0.keyPageURL == nil }.map(\.id), [], "大模型预设: 云端的都有拿密钥的链接")
         expectEqual(Set(TranslationLLM.presets.map(\.id)).count, TranslationLLM.presets.count, "大模型预设: id 不重复")
+        expectEqual(["https://llm.example.org/v1", " https://LLM.example.org/v1/ ", "https://api.deepseek.com/v1", "http://localhost:11434/v1",
+                     "http://llm.example.org/v1", ""].map { TranslationLLM.redactableHost($0) },
+                    ["llm.example.org", "LLM.example.org", nil, nil, nil, nil],
+                    "大模型地址: 诊断包只打码自填的、不在本机的主机名(预设、本机、不合规的不收)")
         expectEqual(["https://api.deepseek.com/v1/", "https://api.deepseek.com/v1/chat/completions", "https://api.deepseek.com", "http://127.0.0.1:11434/v1", ""]
                         .map { TranslationLLM.preset(for: $0)?.id }, ["deepseek", "deepseek", nil, nil, nil],
                     "大模型预设: 按地址认回来,末尾的 / 和 /chat/completions 不影响,别的地址是自定义")
@@ -234,6 +238,8 @@ func runTranslationServiceTests() {
         let redaction = sourceBody("public var secretsForRedaction: [String: String]", in: store)
         expectEqual(["translateMicrosoftKey", "translateDeepLKey", "translateNiutransKey", "translateGoogleKey", "translateLLMKey"].filter { !redaction.contains("\"\($0)\": \($0)") }, [],
                     "只进钥匙串(契约): 诊断包脱敏认得各家密钥")
+        expectEqual(sourceHas(redaction, "\"translateLLMHost\": TranslationLLM.redactableHost(translateLLMEndpoint) ?? \"\","), true,
+                    "诊断包脱敏(契约): 自填的大模型主机名另收一项")
         expectEqual(sourceHas(sourceBody("static func buildExportData() -> Data?", in: text(app + "ConfigPortability.swift")),
                               "bundle[\"config\"] = CredentialVault.strippingKeychainOnly("), true, "只进钥匙串(契约): 配置包不带这三把")
         expectEqual(text(app + "FeatureSettingsStore+Telemetry.swift").contains("ranslateDeepLKey"), false, "只进钥匙串(契约): 遥测不碰密钥")
