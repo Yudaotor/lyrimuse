@@ -160,6 +160,9 @@ func fetchLLMModels(ctx context.Context, hc *http.Client, req llmModelsRequest) 
 	}
 	if resp.StatusCode != http.StatusOK {
 		kind, code := llmStatusFailure(resp.StatusCode, body)
+		if kind == llmFailRejected {
+			kind = userKeyFailService
+		}
 		return llmModelsReply{Kind: kind, Code: redactKey(code, key)}
 	}
 	models, ok := parseLLMModels(body)

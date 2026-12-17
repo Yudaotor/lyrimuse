@@ -104,6 +104,8 @@ func TestListLLMModels(t *testing.T) {
 		{"密钥无效", 401, `{"error":{"message":"Incorrect API key","code":"invalid_api_key"}}`, userKeyFailAuth},
 		{"没有列表接口", 404, `404 page not found`, userKeyFailModel},
 		{"限速", 429, `{}`, userKeyFailRate},
+		{"欠费", 429, `{"error":{"code":"1113","message":"您的账户已欠费，请充值后重试"}}`, userKeyFailQuota},
+		{"内容审核(只对翻译那一块有意义,这里算服务出错)", 400, `{"error":{"type":"content_filter","message":"x"}}`, userKeyFailService},
 		{"服务出错", 502, ``, userKeyFailService},
 		{"回的不是列表", 200, `{"ok":true}`, userKeyFailFormat},
 	} {

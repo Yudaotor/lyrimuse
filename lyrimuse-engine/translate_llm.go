@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	neturl "net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -174,6 +175,10 @@ func llmTranslateChunk(ctx context.Context, hc *http.Client, endpoint string, a 
 	}
 	if resp.StatusCode != http.StatusOK {
 		kind, code := llmStatusFailure(resp.StatusCode, body)
+		if kind == llmFailRejected {
+			log.Printf("translate: llm reply not used (%s), %d lines left to the next engine", code, len(lines))
+			return nil, errLLMReplyUnusable
+		}
 		failure := &userKeyError{service: a.service, kind: kind, code: code}
 		if kind == userKeyFailRate {
 			if d, ok := lyricSourceRetryAfter(resp.Header.Get("Retry-After")); ok {
@@ -300,14 +305,45 @@ func llmLinesFromAnswer(s string) ([]string, bool) {
 	return nil, false
 }
 
+// llmFailRejected:内容审核拒收了这一块(400 回包)。只在 llmStatusFailure 和它的调用处之间用:翻译时按「回了但没法用」处理
+// (errLLMReplyUnusable),拉模型列表时算 service,不交给 App。
+const llmFailRejected = "rejected"
+
+// 几家在错误码 / 类型里写的、单看状态码会归错的几种,按小写比。
+var (
+	// 内容审核拒收:Kimi、OpenAI 的 content_filter,通义千问 data_inspection_failed,智谱业务码 1301。豆包的一族
+	// (InputTextSensitiveContentDetected、OutputTextRiskDetection……)按 llmRejectedMarkers 认。
+	llmRejectedIDs     = map[string]bool{"content_filter": true, "data_inspection_failed": true, "datainspectionfailed": true, "1301": true}
+	llmRejectedMarkers = []string{"sensitivecontentdetected", "riskdetection", "inputcontentblocked"}
+	// 欠费、额度或预算用完。通义千问 arrearage / allocationquota.freetieronly / budgetlimitexceeded(回 400、403、429),
+	// Kimi exceeded_current_quota_error(429),智谱业务码 1113(429),豆包 accountoverdueerror / operationdenied.serviceoverdue
+	// (403)和 quotaexceeded / setlimitexceeded(429)。
+	llmQuotaIDs = map[string]bool{
+		"arrearage": true, "allocationquota.freetieronly": true, "budgetlimitexceeded": true,
+		"exceeded_current_quota_error": true, "1113": true,
+		"accountoverdueerror": true, "operationdenied.serviceoverdue": true, "quotaexceeded": true, "setlimitexceeded": true,
+	}
+	// 这个模型没开通或无权调用:通义千问、豆包回 403,换个模型名或去控制台开通就好,不是 Key 的错。智谱 1211 是 400 的模型不存在,
+	// 正文是中文,下面按英文正文认「模型不存在」的那条认不出。
+	llmModelIDs = map[string]bool{"model.accessdenied": true, "operationdenied.servicenotopen": true, "1211": true}
+)
+
 // llmStatusFailure 按状态码和错误正文归类。错误正文只取错误码、类型,不进错误文本:有的服务会把请求原样带回来。
+//   - 错误码 / 类型说内容审核拒收 → llmFailRejected;
+//   - 402(OpenRouter、DeepSeek 余额不足)、insufficient_quota(OpenAI 额度用完)、llmQuotaIDs → quota;
+//   - llmModelIDs → model;
 //   - 401 / 403,或者 400 的正文说密钥无效(Gemini 的兼容端点密钥错了回 400)→ auth;
-//   - 402(OpenRouter、DeepSeek 余额不足)、429 带 insufficient_quota(OpenAI 额度用完)→ quota;其余 429 → rate;
+//   - 其余 429 → rate;
 //   - 404(地址或模型名不对,Ollama 没拉过的模型也是 404)、400 里说模型不存在 → model;
 //   - 其余 → service。
+//
+// 错误码 / 类型 / 状态三个字段都看:Kimi 只写 type,豆包的 type 是 Forbidden 这类泛称、码在 code 里。
 func llmStatusFailure(status int, body []byte) (kind, code string) {
 	type envelope struct {
 		Error json.RawMessage `json:"error"`
+		// 不包 error 的:硅基流动 {"code":20012,"message":…,"data":null},通义千问文档里的 {"code":"Arrearage",…}。
+		Code    any    `json:"code"`
+		Message string `json:"message"`
 	}
 	var e envelope
 	// Gemini 的兼容端点把错误包在数组里:[{"error":{…}}]。
@@ -330,8 +366,25 @@ func llmStatusFailure(status int, body []byte) (kind, code string) {
 		} else {
 			_ = json.Unmarshal(e.Error, &message)
 		}
+	} else {
+		detail.Code, message = e.Code, e.Message
 	}
-	errCode := strings.ToLower(strings.TrimSpace(firstNonEmpty(detailCode(detail.Code), detail.Type, detail.Status)))
+	var ids []string
+	for _, id := range []string{detailCode(detail.Code), detail.Type, detail.Status} {
+		if id = strings.ToLower(strings.TrimSpace(id)); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	hasID := func(set map[string]bool) bool {
+		return slices.ContainsFunc(ids, func(id string) bool { return set[id] })
+	}
+	rejected := hasID(llmRejectedIDs) || slices.ContainsFunc(ids, func(id string) bool {
+		return slices.ContainsFunc(llmRejectedMarkers, func(m string) bool { return strings.Contains(id, m) })
+	})
+	errCode := ""
+	if len(ids) > 0 {
+		errCode = ids[0]
+	}
 	text := strings.ToLower(message + " " + errCode)
 	code = strconv.Itoa(status)
 	if errCode != "" {
@@ -339,11 +392,15 @@ func llmStatusFailure(status int, body []byte) (kind, code string) {
 	}
 	badRequest := status == http.StatusBadRequest || status == http.StatusUnprocessableEntity
 	switch {
+	case rejected:
+		return llmFailRejected, code
+	case status == http.StatusPaymentRequired || strings.Contains(text, "insufficient_quota") || strings.Contains(text, "insufficient balance") || hasID(llmQuotaIDs):
+		return userKeyFailQuota, code
+	case hasID(llmModelIDs):
+		return userKeyFailModel, code
 	case status == http.StatusUnauthorized || status == http.StatusForbidden ||
 		badRequest && (strings.Contains(text, "api key") || strings.Contains(text, "api_key")):
 		return userKeyFailAuth, code
-	case status == http.StatusPaymentRequired || strings.Contains(text, "insufficient_quota") || strings.Contains(text, "insufficient balance"):
-		return userKeyFailQuota, code
 	case status == http.StatusTooManyRequests:
 		return userKeyFailRate, code
 	case status == http.StatusNotFound || badRequest && strings.Contains(text, "model") && (strings.Contains(text, "not found") || strings.Contains(text, "not exist") ||

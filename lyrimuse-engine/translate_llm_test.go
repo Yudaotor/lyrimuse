@@ -295,21 +295,32 @@ func TestChainLLMTranslatesWholeSongInOneRequest(t *testing.T) {
 	}
 }
 
-// 回了话但这一块不能用(行数不对、拒答、截断、没照格式):交给下一级,不冷却、不写状态文件,下一首照常先问它。
+// 回了话但这一块不能用(行数不对、拒答、截断、没照格式、内容审核拒收):交给下一级,不冷却、不写状态文件,下一首照常先问它。
 func TestChainLLMUnusableReplyFallsThroughWithoutCooldown(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "translate-status.json")
 	setUserKeyStatusPath(path)
 	t.Cleanup(func() { setUserKeyStatusPath("") })
-	for _, reply := range []string{
-		llmChatReply(llmLinesJSON([]string{"只有一行"}), "stop"),
-		`{"choices":[{"message":{"content":null,"refusal":"no"},"finish_reason":"stop"}]}`,
-		llmChatReply(`{"lines":["一","`, "length"),
-		llmChatReply("Sorry, I only speak English.", "stop"),
+	type rejected struct {
+		status int
+		body   string
+	}
+	for _, r := range []rejected{
+		{200, llmChatReply(llmLinesJSON([]string{"只有一行"}), "stop")},
+		{200, `{"choices":[{"message":{"content":null,"refusal":"no"},"finish_reason":"stop"}]}`},
+		{200, llmChatReply(`{"lines":["一","`, "length")},
+		{200, llmChatReply("Sorry, I only speak English.", "stop")},
+		{400, `{"error":{"type":"content_filter","message":"The request was rejected because it was considered high risk"}}`},
+		{400, `{"error":{"code":"data_inspection_failed","param":null,"message":"Input or output data may contain inappropriate content.","type":"data_inspection_failed"}}`},
+		{400, `{"error":{"code":"1301","message":"系统检测到输入或生成内容可能包含不安全或敏感内容"}}`},
+		{400, `{"error":{"code":"InputTextSensitiveContentDetected","message":"The request failed because the input text may contain sensitive information.","type":"BadRequest"}}`},
+		{400, `{"error":{"code":"OutputTextSensitiveContentDetected","message":"The request failed because the output may contain sensitive information.","type":"BadRequest"}}`},
 	} {
+		reply := r.body
 		var calls atomic.Int32
-		useFakeLLM(t, "", func(w http.ResponseWriter, r *http.Request) {
+		useFakeLLM(t, "", func(w http.ResponseWriter, req *http.Request) {
 			calls.Add(1)
-			readLLMTestRequest(t, r)
+			readLLMTestRequest(t, req)
+			w.WriteHeader(r.status)
 			_, _ = io.WriteString(w, reply)
 		})
 		setTranslationEngine(translationEngineGoogle, true)
@@ -360,6 +371,25 @@ func TestLLMFailuresClassifyAndCoolDown(t *testing.T) {
 		{"智谱 密钥错(数字业务码、中文正文)", 401, "", `{"error":{"code":"1000","message":"身份验证失败"}}`, userKeyFailAuth, userKeyRejectCooldown, true},
 		{"Kimi 模型不存在", 404, "", `{"error":{"message":"模型不存在，或当前账号无权限访问该模型","type":"resource_not_found_error"}}`, userKeyFailModel, userKeyRejectCooldown, true},
 		{"通义千问 限流", 429, "", `{"error":{"message":"Requests rate limit exceeded, please try again later.","code":"limit_requests"}}`, userKeyFailRate, userKeyRateCooldown, false},
+		{"通义千问 欠费(400)", 400, "", `{"error":{"code":"Arrearage","param":null,"message":"Access denied, please make sure your account is in good standing.","type":"Arrearage"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"通义千问 欠费(403)", 403, "", `{"error":{"code":"Arrearage","param":null,"message":"Access denied, please make sure your account is in good standing.","type":"Arrearage"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"通义千问 欠费(不包 error)", 400, "", `{"code":"Arrearage","param":null,"message":"Access denied, please make sure your account is in good standing.","type":"Arrearage"}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"通义千问 免费额度用完", 403, "", `{"error":{"code":"AllocationQuota.FreeTierOnly","message":"The free tier of the model has been exhausted.","type":"AllocationQuota.FreeTierOnly"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"通义千问 预算用完", 429, "", `{"error":{"code":"BudgetLimitExceeded","message":"The budget configured in Budget Management has been exhausted."}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"通义千问 无权调这个模型", 403, "", `{"error":{"code":"Model.AccessDenied","message":"Model access denied.","type":"Model.AccessDenied"}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"Kimi 欠费或额度不足(只有 type)", 429, "", `{"error":{"type":"exceeded_current_quota_error","message":"x"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"Kimi 过载", 429, "", `{"error":{"type":"engine_overloaded_error","message":"The engine is currently overloaded, please try again later"}}`, userKeyFailRate, userKeyRateCooldown, false},
+		{"智谱 欠费(429 业务码 1113)", 429, "", `{"error":{"code":"1113","message":"您的账户已欠费，请充值后重试"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"智谱 模型不存在(业务码 1211、中文正文)", 400, "", `{"error":{"code":"1211","message":"模型不存在，请检查模型代码"}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"智谱 限流", 429, "", `{"error":{"code":"1302","message":"您的账户已达到速率限制，请您控制请求频率"}}`, userKeyFailRate, userKeyRateCooldown, false},
+		{"硅基流动 模型不存在(不包在 error 里)", 400, "", `{"code":20012,"message":"Model does not exist. Please check it carefully.","data":null}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"豆包 欠费", 403, "", `{"error":{"code":"AccountOverdueError","message":"The request failed because your account has an overdue balance. Request ID: 0217","param":"","type":"Forbidden"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"豆包 账单逾期", 403, "", `{"error":{"code":"OperationDenied.ServiceOverdue","message":"Operation is denied because your account balance is overdue","type":"Forbidden"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"豆包 免费试用额度用完", 429, "", `{"error":{"code":"QuotaExceeded","message":"Your account [x] has exhausted its free trial quota for the [m] model. Request ID: 0217","type":"TooManyRequests"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"豆包 到了自设的用量上限", 429, "", `{"error":{"code":"SetLimitExceeded","message":"Your account [x] has reached the set usage limit for the [m] model, and the model service has been paused.","type":"TooManyRequests"}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"豆包 模型服务没开通(403)", 403, "", `{"error":{"code":"OperationDenied.ServiceNotOpen","message":"Operation is denied because the model service is unavailable","type":"Forbidden"}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"豆包 限流", 429, "", `{"error":{"code":"RateLimitExceeded.EndpointRPMExceeded","message":"The Requests Per Minute (RPM) limit of the associated endpoint for your account has been exceeded. Request ID: 0217","type":"TooManyRequests"}}`, userKeyFailRate, userKeyRateCooldown, false},
+		{"豆包 密钥错", 401, "", `{"error":{"code":"AuthenticationError","message":"The API key or AK/SK in the request is missing or invalid. Request ID: 0217","type":"Unauthorized"}}`, userKeyFailAuth, userKeyRejectCooldown, true},
 		{"400 别的", 400, "", `{"error":{"message":"This model's maximum context length is 8192 tokens","code":"context_length_exceeded"}}`, userKeyFailService, userKeyCooldown, false},
 		{"5xx", 503, "", "", userKeyFailService, userKeyCooldown, false},
 		{"跳转不跟", 307, "", "", userKeyFailService, userKeyCooldown, false},
