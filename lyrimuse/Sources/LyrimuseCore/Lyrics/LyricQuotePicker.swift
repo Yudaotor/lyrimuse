@@ -156,9 +156,10 @@ public enum LyricQuotePicker {
     /// 从整份歌词里切出「一段」——宽窗停播页唱片卡用,比 `phrases` 的一句话长。
     ///
     /// 走同一条清洗链,再按空档分节:相邻两行隔得比两倍并句阈值还久(间奏、换段)就断开。一节超过 `maxLines`
-    /// 时在节内找切点:两边各至少 2 行、切点前那行不是没说完的,优先选空档最大的,一样大取两边最匀的。
+    /// 时在节内找切点:先要切点前那行说完了(`runsOn`),再要两边各至少 2 行,再选空档最大的,最后取两边最匀的。
     /// 每段里重复的行只留第一次(副歌「A / B / A / B」收成「A / B」),整段文字一样的只留一段。
-    /// 单行太长(`lineWidthCap`,中日韩字算 2)的不进段、当作断点;一段总宽超过 `widthCap` 从尾巴往回收。
+    /// 段首那行接着上一行的下半句时从后面第一处说完的地方起;段尾停不住、或总宽超过 `widthCap` 时往回收到
+    /// 最近一处说完的地方。单行太长(`lineWidthCap`,中日韩字算 2)的不进段、当作断点。
     /// 能切出 2 行以上的段时只给这些段,一段都没有才退回单行段。
     ///
     /// - Parameter translation: 译文行(`lyrics_tr` 的解析结果),按**精确起点**跟原文配对
@@ -187,6 +188,10 @@ public enum LyricQuotePicker {
         }
         if !current.isEmpty { stanzas.append(current) }
 
+        // 全曲拉丁行几乎都大写起头时,小写起头的行是上一行的下半句
+        let heads = ordered.compactMap(\.text.first).filter { $0.isASCII && $0.isLetter }
+        let capitalized = heads.count >= 8 && heads.filter(\.isUppercase).count * 100 >= heads.count * 85
+
         let speakers = LyricDuet.speakers(in: lines.map(\.text))
         var trByTime: [Int: String] = [:]
         for line in translation.sorted(by: { $0.timeMs < $1.timeMs }) where trByTime[line.timeMs] == nil {
@@ -197,9 +202,11 @@ public enum LyricQuotePicker {
         var out: [Passage] = []
         var seen = Set<String>()
         for stanza in stanzas {
-            for chunk in split(stanza[...], maxLines: maxLines) {
+            for chunk in split(stanza[...], maxLines: maxLines, capitalized: capitalized) {
+                let preceding = chunk.startIndex > stanza.startIndex ? stanza[chunk.startIndex - 1].text : nil
                 let following = stanza.indices.contains(chunk.endIndex) ? stanza[chunk.endIndex].text : nil
-                guard let p = passage(Array(chunk), following: following, widthCap: widthCap, trByTime: trByTime),
+                guard let p = passage(Array(chunk), preceding: preceding, following: following, widthCap: widthCap,
+                                      trByTime: trByTime, capitalized: capitalized),
                       seen.insert(p.lines.joined(separator: "\n").lowercased()).inserted
                 else { continue }
                 out.append(p)
@@ -210,47 +217,54 @@ public enum LyricQuotePicker {
     }
 
     /// 一节超过 `maxLines` 行时递归二分,切点规则见 `passages`。
-    private static func split(_ s: ArraySlice<Line>, maxLines: Int) -> [ArraySlice<Line>] {
+    private static func split(_ s: ArraySlice<Line>, maxLines: Int, capitalized: Bool) -> [ArraySlice<Line>] {
         guard s.count > maxLines else { return [s] }
-        let lo = s.startIndex + 2, hi = s.endIndex - 2
-        guard lo <= hi else { return [s.prefix(maxLines)] }
-        var best = lo
-        var bestKey: (Bool, Int, Int) = (false, Int.min, Int.min)
-        for k in lo ... hi {
-            let clean = !needsContinuation(s[k - 1].text, next: s[k].text)
-            let key = (clean, s[k].timeMs - s[k - 1].timeMs, -abs((k - s.startIndex) - (s.endIndex - k)))
-            if (key.0 && !bestKey.0) || (key.0 == bestKey.0 && (key.1, key.2) > (bestKey.1, bestKey.2)) {
+        var best = s.startIndex + 1
+        var bestKey: (Int, Int, Int, Int)?
+        for k in s.startIndex + 1 ..< s.endIndex {
+            let key = (runsOn(s[k - 1].text, into: s[k].text, capitalizedLines: capitalized) ? 0 : 1,
+                       k - s.startIndex >= 2 && s.endIndex - k >= 2 ? 1 : 0,
+                       s[k].timeMs - s[k - 1].timeMs, -abs((k - s.startIndex) - (s.endIndex - k)))
+            if bestKey.map({ key > $0 }) ?? true {
                 best = k
                 bestKey = key
             }
         }
-        return split(s[s.startIndex ..< best], maxLines: maxLines) + split(s[best ..< s.endIndex], maxLines: maxLines)
+        return split(s[s.startIndex ..< best], maxLines: maxLines, capitalized: capitalized)
+            + split(s[best ..< s.endIndex], maxLines: maxLines, capitalized: capitalized)
     }
 
-    /// 一块切好的行 → 一段:去段内重复行、按总宽从尾巴收、收尾复验、配译文。不成段时 nil。
-    private static func passage(_ chunk: [Line], following: String?, widthCap: Int,
-                                trByTime: [Int: String]) -> Passage? {
+    /// 一块切好的行 → 一段:去段内重复行、段首跳过接着上一句的行、段尾收到说完的地方(同时不超总宽)、收尾复验、配译文。
+    /// 不成段时 nil。
+    private static func passage(_ chunk: [Line], preceding: String?, following: String?, widthCap: Int,
+                                trByTime: [Int: String], capitalized: Bool) -> Passage? {
         var lines: [Line] = []
         var keys = Set<String>()
         for line in chunk where keys.insert(line.text.lowercased()).inserted {
             lines.append(line)
         }
-        var next = following
-        while lines.count > 1, lines.reduce(0, { $0 + displayWidth($1.text) }) > widthCap {
-            next = lines.removeLast().text
+        var start = 0
+        while start < lines.count,
+              let prev = start == 0 ? preceding : Optional(lines[start - 1].text),
+              runsOn(prev, into: lines[start].text, capitalizedLines: capitalized) {
+            start += 1
         }
-        guard lines.count > 1 || lines.first.map({ displayWidth($0.text) <= widthCap }) == true else { return nil }
+        lines.removeFirst(start)
         func endsClean(_ count: Int) -> Bool {
-            let last = lines[count - 1].text
-            let after = count < lines.count ? lines[count].text : next
-            return !danglesAtEnd(last) && !(after.map { needsContinuation(last, next: $0) } ?? false)
+            !runsOn(lines[count - 1].text, into: count < lines.count ? lines[count].text : following,
+                    capitalizedLines: capitalized)
         }
+        var width = 0
+        let fits = lines.map { width += displayWidth($0.text); return width <= widthCap }
+        guard let count = (1 ... max(1, lines.count)).reversed().first(where: { $0 <= lines.count && fits[$0 - 1] && endsClean($0) })
+        else { return nil }
+        let shortCount = [2, 1].first { $0 <= count && endsClean($0) } ?? 0
+        lines.removeLast(lines.count - count)
         let texts = lines.map(\.text)
         let joined = texts.joined()
         guard let first = texts.first, !opensWithEnclitic(first), joined.count >= 8,
-              hasEnoughWords(texts, joined: joined), endsClean(lines.count)
+              hasEnoughWords(texts, joined: joined)
         else { return nil }
-        let shortCount = [2, 1].first { $0 <= lines.count && endsClean($0) } ?? 0
 
         var tr: [String]? = lines.map { trByTime[$0.timeMs] ?? "" }
         if tr?.contains(where: \.isEmpty) == true
@@ -297,6 +311,115 @@ public enum LyricQuotePicker {
         if let head = next.first, encliticHeads.contains(head) { return true }
         return false
     }
+
+    /// 按段挑的断点判据:停在 `text`、后面接 `next`(同一节的下一行,nil = 节尾)是不是半句。
+    ///
+    /// `needsContinuation` 之外多看这些(按句挑不用,全库量化见 07 章决策 235):
+    /// - 行尾:逗号 / 冒号 / 破折号(后面还有行时);英文 if / because / and I 这类;日文格助词、韩文宾格助词与连接词尾。
+    /// - 英文:整行是前置从句(`englishSubordinators`);后一行以系动词起头而不是倒装问句
+    ///   (`All I wanna say / Is that …`),以 that + 主语、to / of / than 起头;行尾是 say / realize 这类等从句的动词、
+    ///   后一行以主语起头;全曲大写起头(`capitalizedLines`)时后一行小写起头。
+    /// - 中文:整行是没有主句的从句(`如果你愿意`、`就算忙碌 或者累坏`);行尾「以为 / 觉得 / 发现」;
+    ///   后一行以「才 / 都 / 却 / 便 / 就 / 也」起头(主语在上一行)。
+    static func runsOn(_ text: String, into next: String?, capitalizedLines: Bool = false) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        guard let last = t.last else { return false }
+        if terminalPunctuation.contains(last) { return false }
+        if danglesAtEnd(t) { return true }
+        let words = latinWords(t)
+        let latinHead = t.first.map { $0.isASCII && $0.isLetter } ?? false
+        let latinTail = last.isASCII
+        if latinTail, let w = words.last, passageTailWords.contains(w) { return true }
+        if latinTail, words.suffix(2) == ["and", "i"], words.dropLast(2).last != "you" { return true }
+        let core = String(t.reversed().drop { softBreaks.contains($0) || $0 == " " }.reversed())
+        if kanaParticleTails.contains(where: { core.hasSuffix($0) }), !core.hasSuffix("こんにちは"), !core.hasSuffix("こんばんは") {
+            return true
+        }
+        if hangulTails.contains(where: { core.hasSuffix($0) }), !core.hasSuffix("최고") { return true }
+        guard let next = next?.trimmingCharacters(in: .whitespaces), let head = next.first else { return false }
+        if needsContinuation(t, next: next) || softBreaks.contains(last) { return true }
+
+        let clause = words.first.map { ["and", "but", "so", "or", "oh", "now"].contains($0) } == true ? words.dropFirst() : words[...]
+        if latinHead, let w = clause.first, englishSubordinators.contains(w), clause.count > 1,
+           !auxiliaries.contains(clause[clause.startIndex + 1]),
+           !t.dropLast().contains(where: { softBreaks.contains($0) }), !clause.dropFirst(3).contains(where: nominatives.contains) {
+            return true
+        }
+        if head.isASCII, head.isLetter {
+            let nw = latinWords(next)
+            let first = nw.first ?? ""
+            let second = nw.count > 1 ? nw[1] : ""
+            let thatClause = second == "that" && nw.count > 2 && clauseSubjects.contains(nw[2])
+            if copulas.contains(first), !next.hasSuffix("?"), !questionSubjects.contains(second) || thatClause { return true }
+            if first == "that", clauseSubjects.contains(second) { return true }
+            if ["to", "of", "than", "whom", "whose"].contains(first) { return true }
+            if capitalizedLines, head.isLowercase, first != "i" { return true }
+            if latinTail, let w = words.last, clauseVerbs.contains(w), clauseSubjects.contains(first) || first == "i'm",
+               !words.dropLast().suffix(3).contains(where: { whWords.contains($0) }) {
+                return true
+            }
+        }
+        if let sub = zhSubordinators.first(where: { t.hasPrefix($0) }),
+           !zhMainMarkers.contains(where: { t.dropFirst(sub.count).contains($0) }) {
+            return true
+        }
+        if zhClauseVerbTails.contains(where: { core.hasSuffix($0) }) { return true }
+        if zhPredicateHeads.contains(head), !["就算", "就像", "也许", "也許"].contains(where: { next.hasPrefix($0) }) { return true }
+        return false
+    }
+
+    /// 拉丁字母的词,小写、去掉两头的撇号(`'Cause` → `cause`);中日韩字当分隔。
+    static func latinWords(_ s: String) -> [String] {
+        s.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+            .split(whereSeparator: { !($0.isASCII && ($0.isLetter || $0.isNumber)) && $0 != "'" })
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "'")) }
+            .filter { !$0.isEmpty }
+    }
+
+    private static let softBreaks: Set<Character> = [",", "，", "、", ":", "：", "-", "–", "—"]
+    /// `danglingTailWords` 之外按段挑才查的行尾词(从句引导词、缩写的主语 + 系动词)。不收 though / from / I:能结句。
+    private static let passageTailWords: Set<String> = [
+        "if", "because", "cause", "although", "unless", "whether", "whose", "nor", "into", "onto",
+        "i'm", "you're", "we're", "they're", "every",
+    ]
+    /// 整行以它起头(前面可以有 and / but / so)、行里没有逗号、从它数第四个词起没有再出现主格代词
+    /// (`If I can't be your lover I don't …` 主句在同一行)= 前置从句,主句在下一行(`If they say why / Tell them …`)。
+    /// 不收 because / 'cause:多是后置的。
+    private static let englishSubordinators: Set<String> = ["if", "when", "though", "although", "while", "until", "til", "till", "unless", "whenever"]
+    private static let nominatives: Set<String> = [
+        "i", "you", "we", "they", "he", "she", "i'm", "you're", "we're", "they're", "he's", "she's",
+        "i'll", "you'll", "we'll", "they'll", "i'd", "you'd",
+    ]
+    /// 从句引导词后面紧跟助动词 = 疑问句(`When will I see you again`)。
+    private static let auxiliaries: Set<String> = [
+        "will", "would", "can", "could", "do", "does", "did", "is", "are", "was", "were", "have", "has", "should", "shall",
+    ]
+    private static let copulas: Set<String> = ["is", "are", "was", "were"]
+    /// 系动词后面紧跟这些 = 倒装问句(`Was I what you wanted`、`Is that love`),不是上一行的下半句。
+    private static let questionSubjects: Set<String> = ["i", "you", "u", "he", "she", "it", "we", "they", "there", "this", "that"]
+    private static let clauseSubjects: Set<String> = [
+        "i", "you", "u", "he", "she", "we", "they", "it", "there", "the", "my", "your", "this", "nobody", "everybody",
+        "everyone", "everything", "nothing", "someone", "somebody", "something", "all", "you're", "it's", "there's",
+        "we're", "they're", "she's", "he's",
+    ]
+    /// 后面等一个从句的动词。不收 know / tell / see:`I don't know` `I can't tell` 常单独结句。
+    private static let clauseVerbs: Set<String> = [
+        "say", "says", "said", "saying", "think", "thought", "realize", "realise", "believe", "hope", "wish",
+        "swear", "guess", "pray", "promise",
+    ]
+    /// 行尾的 say / think 前面三个词以内有疑问词 / 关系词时,宾语已经有了(`what I say`、`the things that I said`)。
+    private static let whWords: Set<String> = ["what", "how", "where", "when", "why", "who", "whatever", "that"]
+    private static let kanaParticleTails = ["を", "が", "へ", "は"]
+    private static let hangulTails = ["을", "를", "에게", "는데", "지만", "고"]
+    /// 从句引导词。整行以它起头、行里又没有主句的标记(`zhMainMarkers`)= 这句话的主句在下一行。
+    private static let zhSubordinators = [
+        "如果", "假如", "要是", "倘若", "若是", "就算", "即使", "哪怕", "虽然", "雖然", "因为", "因為", "只要", "除非",
+        "等到", "直到", "每当", "每當", "当我", "当你", "当他", "当她", "當我", "當你",
+    ]
+    private static let zhMainMarkers = ["也", "还", "還", "却", "卻", "但", "可", "所以", "仍", "依然", "都", "就", "才", "便", "又"]
+    private static let zhClauseVerbTails = ["以为", "以為", "觉得", "覺得", "发现", "發現", "听说", "聽說", "告诉我", "告訴我", "告诉你", "告訴你"]
+    /// 后一行以这些副词起头、前面没有主语 = 主语在上一行。不收「还」(`还记得` 常起新句)。
+    private static let zhPredicateHeads: Set<Character> = ["才", "都", "却", "卻", "便", "就", "也"]
 
     private static let terminalPunctuation: Set<Character> = [
         "。", "！", "？", "!", "?", "…", "；", ";",

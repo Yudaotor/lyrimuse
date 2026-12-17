@@ -350,6 +350,56 @@ func runIdlePageTests() {
         expectEqual(Q.passages([L(0, "这一句自己就能站住不必再并")]).map(\.lines), [["这一句自己就能站住不必再并"]],
                     "按段挑: 整首只有一行时退回单行段")
         expectEqual(Q.passages([]).isEmpty, true, "按段挑: 没有歌词时为空(唱片卡不画摘录区)")
+
+        // 断点判据(runsOn):下面几组都是本机缓存里的原样歌词和起点,只截几行。
+        // 英文:后一行以系动词 + that 从句起头。矮窗摆前两行会停在「All I wanna say」(07 章决策 235)。
+        let hit = "Hit me kick me you can never get me"
+        let bridge = [L(162_680, "Skinhead deadhead everybody gone bad"), L(165_070, "Situation speculation everybody litigation"),
+                      L(167_820, "Beat me bash me you can never trash me"), L(170_610, hit), L(173_310, say), L(174_500, care)]
+        let bridgeTr = [L(162_680, "伪君子 行尸走肉 每个人都变得好坏"), L(165_070, "牆头草 猜忌 每个人都该被被起诉"),
+                        L(167_820, "扁我 殴我 但你却无法贬损我"), L(170_610, "矇骗我 踹我 但你却无法让我屈服"),
+                        L(173_310, "我想说的只是"), L(174_500, "他们根本不关心我们的死活")]
+        let bridgePassages = Q.passages(bridge, translation: bridgeTr)
+        expectEqual(bridgePassages.last, Q.Passage(lines: [hit, say, care], translation: ["矇骗我 踹我 但你却无法让我屈服", "我想说的只是",
+                                                                                            "他们根本不关心我们的死活"], shortCount: 1),
+                    "按段挑(英文): 下一行以「Is that they」接上半句时,矮窗不停在「All I wanna say」")
+        expectEqual(Q.compactIndex(bridgePassages, from: bridgePassages.count - 1), 0, "按段挑: 矮窗换到能停在两行的那段")
+        // 英文:行尾 realize 等一个从句,下一行以主语起头。
+        let realize = "But I hope in time that she will finally realize"
+        let heart = [L(82_680, "I was surprised that I was caught inside"), L(86_140, "Now she's thinkin' that I will never know"),
+                     L(89_600, "She'll keep playin' until I let her go"), L(92_950, realize),
+                     L(96_410, "I'm onto her game and she'll get played the same"), L(100_610, "That girl, I can't take her")]
+        expectEqual(Q.passages(heart).map(\.shortCount), [2, 1], "按段挑(英文): 行尾 realize 后面接主语,矮窗只摆一行")
+        expectEqual(Q.passages([L(73_800, "human curiosity Controversy"), L(79_830, "Was it good for you"),
+                                L(81_740, "Was I what you wanted me to be")]).first?.lines,
+                    ["human curiosity Controversy", "Was it good for you"],
+                    "按段挑(英文): 下一行是系动词倒装的问句(Was I …),能停在上一行")
+        // 英文:整行是 If 起头的前置从句,主句在下一行。
+        expectEqual(Q.passages([L(47_110, "Then let me take a bite"), L(50_960, "If they say why why why why"),
+                                L(54_500, "Tell them that it's human nature"), L(56_990, "Why why why why does he do me that way")])
+                        .first?.shortCount, 1,
+                    "按段挑(英文): 矮窗不停在前置从句「If they say why」上")
+        // 逗号结尾:不在「soon,」后面切;一段总宽超过上限时收到最近一处说完的地方,译文跟着原文一起收。
+        let soon = "If I don't find my destiny soon,", die = "I'll die in your arms under the cherry moon"
+        let cherry = [L(41_170, "How can I stand to stay where I am?"), L(49_330, "Poor butterfly who don't understand"),
+                      L(57_490, "Why can't I fly away in a special sky?"), L(65_400, soon), L(74_520, die),
+                      L(82_250, "I want to live life to the ultimate high")]
+        let cherryTr = [L(41_170, "我该如何忍受停驻原地"), L(49_330, "可怜的蝴蝶 仍未明白道理"), L(57_490, "为何不能飞向那片专属天际"),
+                        L(65_400, "若我迟迟寻不到命运轨迹"), L(74_520, "我将在你臂弯 樱月下逝去"), L(82_250, "我渴望活得出类拔萃的绚丽")]
+        let cherryPassages = Q.passages(cherry, translation: cherryTr)
+        expectEqual(cherryPassages.contains { $0.lines.last == soon }, false, "按段挑(英文): 不停在逗号结尾的行上")
+        expectEqual(cherryPassages.last, Q.Passage(lines: ["Why can't I fly away in a special sky?", soon, die],
+                                                   translation: ["为何不能飞向那片专属天际", "若我迟迟寻不到命运轨迹", "我将在你臂弯 樱月下逝去"],
+                                                   shortCount: 1),
+                    "按段挑: 总宽超限时收到说完的地方,译文跟着原文一起收")
+        // 中文:「只要……」没有主句,主句在下一行。
+        let simple = [L(116_340, "BABY"), L(118_520, "失去你"), L(125_030, "不可能更快乐"), L(128_260, "只要能在一起"),
+                      L(132_050, "做什么都可以"), L(137_250, "虽然世界变个不停")]
+        expectEqual(Q.passages(simple).map(\.lines).last, ["只要能在一起", "做什么都可以", "虽然世界变个不停"],
+                    "按段挑(中文): 不在「只要能在一起」后面切")
+        // 中文:下一行以「才」起头,主语在上一行。
+        expectEqual(Q.passages([L(68_640, "它生长在悬崖"), L(70_600, "在最高的山顶"), L(72_530, "才听得见回答")]).first?.shortCount, 1,
+                    "按段挑(中文): 下一行以「才」起头时,矮窗不停在「在最高的山顶」")
     }
 
     // MARK: - 停播页:矮窗只摆前几行时用哪一段(LyricQuotePicker.compactIndex)
