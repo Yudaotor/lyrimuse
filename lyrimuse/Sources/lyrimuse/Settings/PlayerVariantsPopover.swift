@@ -2,47 +2,68 @@ import AppKit
 import LyrimuseCore
 import SwiftUI
 
-/// 设置「音乐 App」格子右上角的版本角标:几个可分开的版本(`PlayerVariants`),关掉了几个时写成「开着的 / 全部」、换强调色。
-/// 点开是版本浮层。只在设置页的方块格上叠,引导页不露。见 14 章决策 341。
-struct PlayerVariantsBadge: View {
+/// 设置「音乐 App」格子名字下面那一行版本:几个可分开的版本(`PlayerVariants`)的短名用「 · 」连起来,一行放不下写「N 个版本」;
+/// 关掉了几个时写「开着的/全部 个版本」、换强调色。点开是版本浮层。不另弹悬停说明:这一行本身就是说明。
+/// 只在设置页的方块格上有,引导页不露。见 14 章决策 341、342。
+struct PlayerVariantsLine: View {
     let player: PlaybackPlayer
     @ObservedObject var features: FeatureSettingsStore
+    /// 格子是手动勾选下没勾上的那种(图标去色、名字最淡),这一行跟着淡。
+    var faded = false
     @Binding var isPresented: Bool
+    @State private var hovering = false
 
     var body: some View {
         let variants = PlayerVariants.variants(of: player)
         let enabled = PlayerVariants.enabledCount(of: player, off: features.effectivePlayerVariantsOff)
         let partial = enabled < variants.count
+        let highlighted = isPresented || hovering
         Button { isPresented.toggle() } label: {
-            HStack(spacing: 2) {
-                Image(systemName: "square.on.square")
-                    .font(.system(size: 8, weight: .bold))
-                Text(partial ? "\(enabled)/\(variants.count)" : "\(variants.count)")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .monospacedDigit()
+            Group {
+                if partial {
+                    Text(String(format: L10n.plural("%1$d/%2$d 个版本", count: variants.count), enabled, variants.count))
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        Text(Self.shortNames(variants))
+                        Text(String(format: L10n.plural("%d 个版本", count: variants.count), variants.count))
+                    }
+                }
             }
-            .foregroundStyle(isPresented || partial ? Color.accentColor : Color.secondary)
-            .padding(.horizontal, 5)
-            .frame(height: 16)
-            .background(Capsule().fill(fill(partial: partial)))
-            .contentShape(Capsule())
+            .font(CompactTileSubline.font)
+            .lineLimit(1)
+            .monospacedDigit()
+            .foregroundStyle(style(highlighted: highlighted, partial: partial))
+            .padding(.horizontal, 4)
+            .padding(.vertical, CompactTileSubline.verticalPadding)
+            .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .fill(Color.accentColor.opacity(highlighted ? 0.14 : 0)))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(note(variants))
-        .hoverNote(note(variants))
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: highlighted)
+        .accessibilityLabel(String(format: L10n.plural("%d 个版本：%@", count: variants.count), variants.count,
+                                   L10n.list(variants.map(PlayerVariantsPopover.name))))
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
             PlayerVariantsPopover(player: player, features: features)
         }
     }
 
-    private func fill(partial: Bool) -> Color {
-        if isPresented { return Color.accentColor.opacity(0.18) }
-        return partial ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.07)
+    private func style(highlighted: Bool, partial: Bool) -> AnyShapeStyle {
+        if highlighted || partial { return AnyShapeStyle(Color.accentColor) }
+        return faded ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.secondary)
     }
 
-    private func note(_ variants: [PlayerVariant]) -> String {
-        String(format: L10n.plural("%d 个版本：%@", count: variants.count), variants.count,
-               L10n.list(variants.map(PlayerVariantsPopover.name)))
+    /// 格子里那一行用的短名:「Mac · iPad · 概念版」。Mac、iPad 是产品名,各语言照写。
+    static func shortNames(_ variants: [PlayerVariant]) -> String {
+        variants.map { variant in
+            switch variant.kind {
+            case .mac: return "Mac"
+            case .ipad: return "iPad"
+            case .concept, .named: return PlayerVariantsPopover.name(variant)
+            }
+        }
+        .joined(separator: " · ")
     }
 }
 

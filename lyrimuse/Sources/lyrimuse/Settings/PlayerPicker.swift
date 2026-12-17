@@ -22,7 +22,7 @@ struct PlayerPicker<Trailing: View>: View {
     // 播放器查一遍 LaunchServices;走一份几秒内有效的缓存。真正刷新仍是下面的 refreshInstalled。
     @State private var installed: Set<PlaybackPlayer> = InstalledPlayersCache.current()
     @State private var showsMore = false
-    /// 开着版本浮层的那一格(`PlayerVariantsBadge`),只在设置页的方块格上有。
+    /// 开着版本浮层的那一格(`PlayerVariantsLine`),只在设置页的方块格上有。
     @State private var variantsOpen: PlaybackPlayer?
 
     init(features: FeatureSettingsStore, compact: Bool = false, @ViewBuilder trailing: @escaping () -> Trailing) {
@@ -77,32 +77,40 @@ struct PlayerPicker<Trailing: View>: View {
     }
 
     /// 紧凑模式的网格:5 列方块格,末尾一格「更多播放器(N)」点开同一个弹层。列数用 `compactColumns`,
-    /// 设置页另外两组(网页、已信任)也用它,三组的格子一样大。
+    /// 设置页另外两组(网页、已信任)也用它,三组的格子一样宽。
+    /// 每一格都在名字下面空出一行(`reservesSubline`),有几个版本的那几格在这一行写版本(`PlayerVariantsLine`)。
     private func compactGrid(_ tiles: PlayerPickerLayout.Tiles) -> some View {
         LazyVGrid(columns: Self.compactColumns, spacing: 8) {
             ForEach(tiles.main) { player in
                 let isSelected = features.players.contains(player)
-                PlayerCompactTile(player: player,
-                                  isSelected: isSelected,
-                                  isCoveredByAuto: isAutoDetect && !isSelected,
-                                  isInstalled: installed.contains(player)) {
+                let tile = PlayerCompactTile(player: player,
+                                             isSelected: isSelected,
+                                             isCoveredByAuto: isAutoDetect && !isSelected,
+                                             isInstalled: installed.contains(player),
+                                             reservesSubline: true) {
                     toggle(player)
                 }
-                .overlay(alignment: .topTrailing) {
-                    if !PlayerVariants.variants(of: player).isEmpty {
-                        PlayerVariantsBadge(player: player, features: features, isPresented: Binding(
-                            get: { variantsOpen == player },
-                            set: { open in
-                                if open { variantsOpen = player } else if variantsOpen == player { variantsOpen = nil }
-                            }))
-                        .padding(5)
+                tile.overlayPreferenceValue(CompactTileSubline.AnchorKey.self) { anchor in
+                    if let anchor, !PlayerVariants.variants(of: player).isEmpty {
+                        GeometryReader { proxy in
+                            let rect = proxy[anchor]
+                            PlayerVariantsLine(player: player, features: features, faded: tile.faded,
+                                               isPresented: Binding(
+                                                   get: { variantsOpen == player },
+                                                   set: { open in
+                                                       if open { variantsOpen = player } else if variantsOpen == player { variantsOpen = nil }
+                                                   }))
+                                .frame(maxWidth: rect.width + 2 * CompactTileSubline.overhang)
+                                .position(x: rect.midX, y: rect.midY)
+                        }
                     }
                 }
             }
             trailing()
             if !tiles.more.isEmpty {
                 Button { showsMore = true } label: {
-                    CompactTileLabel(title: String(format: L10n.t("更多播放器（%d）"), tiles.more.count), dimmed: true) {
+                    CompactTileLabel(title: String(format: L10n.t("更多播放器（%d）"), tiles.more.count), dimmed: true,
+                                     reservesSubline: true) {
                         Image(systemName: "ellipsis.circle")
                             .font(.system(size: 18))
                             .foregroundStyle(.secondary)

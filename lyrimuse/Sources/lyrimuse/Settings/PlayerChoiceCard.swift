@@ -449,21 +449,52 @@ extension View {
 }
 
 /// 方块格的内容:图标在上、名字在下。名字一行,放不下先缩一点字号再截断。`faint` 比 `dimmed` 再淡一档。
+/// `reservesSubline` 在名字下面空出一行小字的位置(`CompactTileSubline`),同一张网格里的格子要么都空、要么都不空,
+/// 否则同一行格子高矮不一、图标对不齐。
 struct CompactTileLabel<Icon: View>: View {
     let title: String
     var dimmed = false
     var faint = false
+    var reservesSubline = false
     @ViewBuilder let icon: () -> Icon
 
     var body: some View {
         VStack(spacing: 6) {
             icon()
-            Text(title)
-                .font(.system(size: 12))
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .truncationMode(.tail)
-                .foregroundStyle(faint ? AnyShapeStyle(.tertiary) : AnyShapeStyle(dimmed ? Color.secondary : Color.primary))
+            VStack(spacing: CompactTileSubline.spacing) {
+                Text(title)
+                    .font(.system(size: 12))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .truncationMode(.tail)
+                    .foregroundStyle(faint ? AnyShapeStyle(.tertiary) : AnyShapeStyle(dimmed ? Color.secondary : Color.primary))
+                if reservesSubline {
+                    Text(verbatim: " ")
+                        .font(CompactTileSubline.font)
+                        .padding(.vertical, CompactTileSubline.verticalPadding)
+                        .frame(maxWidth: .infinity)
+                        .hidden()
+                        .anchorPreference(key: CompactTileSubline.AnchorKey.self, value: .bounds) { $0 }
+                }
+            }
+        }
+    }
+}
+
+/// 方块格名字下面那行小字的尺寸和位置。占位画在格子按钮里面,真正的内容由外面按 `AnchorKey` 报上来的位置叠上去
+/// (`overlayPreferenceValue`):那一行自己能点,不能塞进格子那颗按钮里。
+enum CompactTileSubline {
+    static let font = Font.system(size: 9.5)
+    static let spacing: CGFloat = 1
+    static let verticalPadding: CGFloat = 1
+    /// 这一行左右各可伸进格子内边距多少(`CompactTileChrome` 横向内边距 8pt,留 3pt 不碰描边):
+    /// 「Mac · iPad · 概念版」要这点宽度才放得下。两处数字一起改。
+    static let overhang: CGFloat = 5
+
+    struct AnchorKey: PreferenceKey {
+        static let defaultValue: Anchor<CGRect>? = nil
+        static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+            value = nextValue() ?? value
         }
     }
 }
@@ -514,12 +545,16 @@ struct PlayerCompactTile: View {
     let isSelected: Bool
     var isCoveredByAuto: Bool = false
     var isInstalled: Bool = true
+    var reservesSubline = false
     let onSelect: () -> Void
+
+    /// 手动勾选下没勾上:图标去色、名字最淡一档。
+    var faded: Bool { !isCoveredByAuto && !isSelected }
 
     var body: some View {
         Button(action: onSelect) {
-            let faded = !isCoveredByAuto && !isSelected
-            CompactTileLabel(title: player.displayName, dimmed: !isInstalled, faint: faded) {
+            CompactTileLabel(title: player.displayName, dimmed: !isInstalled, faint: faded,
+                             reservesSubline: reservesSubline) {
                 PlayerIconView(player: player, size: 26)
                     .saturation(faded ? 0 : 1)
                     .opacity(faded || !isInstalled ? 0.45 : 1)

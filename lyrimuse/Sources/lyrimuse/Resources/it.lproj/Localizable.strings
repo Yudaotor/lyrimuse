@@ -43,6 +43,8 @@
 "%1$d 条候选在这些项上完全相同：%2$@" = "Tutti i %1$d risultati hanno lo stesso punteggio su: %2$@";
 "%1$d/%2$d 个源应答" = "%1$d fonti su %2$d hanno risposto";
 "%1$d/%2$d 个源应答#one" = "%1$d fonte su %2$d ha risposto";
+"%1$d/%2$d 个版本" = "%1$d/%2$d versioni";
+"%1$d/%2$d 个版本#one" = "%1$d/%2$d versione";
 "%@ · 已连接 %lld 台设备" = "%@ · Dispositivi connessi: %lld";
 "%@ · 登录将在 %@ 过期，建议重新连接" = "%@ · L’accesso scade il %@; ti consigliamo di riconnetterti";
 "%@ 上无当天的收听记录" = "%@ non ha ascolti per questo giorno";
@@ -156,6 +158,8 @@
 "%d 个渠道" = "%d canali";
 "%d 个渠道上次推送失败" = "Ultimo invio non riuscito su %d canali";
 "%d 个源的歌词正文相同" = "%d fonti hanno restituito lo stesso testo";
+"%d 个版本" = "%d versioni";
+"%d 个版本#one" = "%d versione";
 "%d 个版本：%@" = "%d versioni: %@";
 "%d 个版本：%@#one" = "%d versione: %@";
 "%d 个独立匹配" = "Indipendenti: %d";

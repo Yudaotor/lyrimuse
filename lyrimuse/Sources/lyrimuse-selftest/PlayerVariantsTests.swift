@@ -131,10 +131,15 @@ func runPlayerVariantsTests() {
         expectEqual(sourceHas(source("LyrimuseCore/Local/NowPlayingClientsProbe.swift"), "!PlayerVariants.isExcluded(main)"), true,
                     "契约: 单问会话的兜底不替关掉的本体问")
         let picker = source("lyrimuse/Settings/PlayerPicker.swift")
-        expectEqual(sourceBody("private func compactGrid(", in: picker).contains("PlayerVariantsBadge("), true,
-                    "契约: 设置页方块格叠版本角标")
-        expectEqual(sourceBody("private func regularGrid(", in: picker).contains("PlayerVariantsBadge("), false,
+        let compactGrid = sourceBody("private func compactGrid(", in: picker)
+        expectEqual(compactGrid.contains("PlayerVariantsLine("), true, "契约: 设置页方块格在名字下面写版本")
+        expectEqual(compactGrid.components(separatedBy: "reservesSubline: true").count - 1, 2,
+                    "契约: 方块格和「更多播放器」那一格都空出名字下面那一行,同一行格子一样高")
+        expectEqual(sourceBody("private func regularGrid(", in: picker).contains("PlayerVariantsLine("), false,
                     "契约: 引导页的大卡不露版本")
+        let line = sourceBody("struct PlayerVariantsLine", in: source("lyrimuse/Settings/PlayerVariantsPopover.swift"))
+        expectEqual(line.contains(".hoverNote(") || line.contains(".help("), false, "契约: 版本那一行不另弹悬停说明")
+        expectEqual(line.contains("ViewThatFits"), true, "契约: 版本短名一行放不下时退回「N 个版本」")
         for (path, needle) in [("lyrimuse/AppDelegate.swift", "applicationURL(forBundleID: player.bundleIdentifier, launching: true)"),
                                ("lyrimuse/PlaybackCoordinator.swift", "applicationURL(forBundleID: id, launching: true)"),
                                ("lyrimuse/UI/IdlePlaybackActions.swift", "includingOtherClients: false, launching: true)")] {
