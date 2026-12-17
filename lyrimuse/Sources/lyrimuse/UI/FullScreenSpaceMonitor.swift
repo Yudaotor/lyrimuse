@@ -5,7 +5,7 @@ import LyrimuseCore
 /// 各块屏幕此刻是不是被全屏占着,给灵动岛、悬浮歌词、迷你窗的「全屏时隐藏」和悬浮歌词、迷你窗的抬层用。两种全屏:
 ///
 /// - 原生全屏:屏幕的当前 Space 是全屏 App(判据在 Core `FullScreenSpaces`,05 章决策 45)。只在切 Space、屏幕配置变化时
-///   读一次。通知到达时系统的 Space 表偶尔还没换过来,所以每次通知之后再补读一次(`settleDelay`)。私有函数取不到数据时
+///   在后台队列上读一次。通知到达时系统的 Space 表偶尔还没换过来,所以每次通知之后再补读一次(`settleDelay`)。私有函数取不到数据时
 ///   按「没有全屏」算,也就是维持不隐藏。
 /// - 无边框全屏:前台 App 有一扇窗口铺满这块屏、层级高于悬浮歌词(判据在 Core `BorderlessFullScreen`,04 章决策 118)。
 ///   前台 App 换了、切 Space、屏幕配置变化时当场查一次;同一个 App 在前台里进出全屏系统不发通知,前台是别的普通 App 时
@@ -31,6 +31,9 @@ final class FullScreenSpaceMonitor: ObservableObject {
     private static let settleDelay: TimeInterval = 0.6
     static let borderlessPollInterval: TimeInterval = 2
     private static let windowServerQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.borderless-fullscreen", qos: .utility)
+    /// 读 Space 表用的。不跟无边框那条共用:补读的结果要赶在灵动岛桌面恢复(`NotchVisibility.spaceRecoveryDelay`)之前回来,
+    /// 别排在窗口清单后面。
+    private static let spaceQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.fullscreen-spaces", qos: .userInitiated)
     /// 注入的假窗口算在这个进程名下(pid 0 是内核,不会有真窗口)。
     private static let injectedPID: Int32 = 0
     private var spaceDisplays: Set<String> = []
@@ -134,11 +137,22 @@ final class FullScreenSpaceMonitor: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.settleDelay, execute: work)
     }
 
+    /// 读一次各屏的当前 Space。私有函数是跟 WindowServer 的同步往返,排在 `spaceQueue` 上问,主线程只拿解析好的结果
+    /// (串行队列、按序交回,后问的覆盖先问的)。见 04 章决策 134。
     private func refresh() {
-        let raw = Self.spaceFunctions.flatMap { mainConnection, copySpaces in
-            copySpaces(mainConnection())?.takeRetainedValue() as? [[String: Any]]
-        } ?? []
-        spaceDisplays = FullScreenSpaces.fullScreenDisplays(in: raw)
+        Self.spaceQueue.async { [weak self] in
+            let raw = Self.spaceFunctions.flatMap { mainConnection, copySpaces in
+                copySpaces(mainConnection())?.takeRetainedValue() as? [[String: Any]]
+            } ?? []
+            let displays = FullScreenSpaces.fullScreenDisplays(in: raw)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { self?.applySpaces(displays) }
+            }
+        }
+    }
+
+    private func applySpaces(_ displays: Set<String>) {
+        spaceDisplays = displays
         publish()
     }
 
@@ -239,7 +253,7 @@ extension FullScreenSpaceMonitor {
     private typealias MainConnectionID = @convention(c) () -> Int32
     private typealias CopyManagedDisplaySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
 
-    private static let spaceFunctions: (MainConnectionID, CopyManagedDisplaySpaces)? = {
+    private nonisolated static let spaceFunctions: (MainConnectionID, CopyManagedDisplaySpaces)? = {
         guard let handle = dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_LAZY),
               let main = dlsym(handle, "CGSMainConnectionID"),
               let copy = dlsym(handle, "CGSCopyManagedDisplaySpaces") else { return nil }

@@ -3909,8 +3909,10 @@ public final class LocalPlaybackSource: ObservableObject {
             // 不看上一份是不是洛雪:打开洛雪点歌时 App 记着的还是别的播放器。只在洛雪、foobar2000 的读数上用,见调用处。洛雪在它设置里
             // 选了别的输出设备时不等默认设备:那台可能一直闲着,等满 3 秒歌词就定住 3 秒(见 02 章决策 134)。
             // 设备报没在转、送声进程却是暂停后一直开着输出的(在转信号不可信的设备上的热恢复):当场出声,不等。
+            // 这两个播放器都没在跑时不问 CoreAudio:那是跟 coreaudiod 的同步往返,问到的也只给它们用(见 15 章决策 182)。
             dropStaleLXMusicColdStart(now: Date())
-            if lxColdStart == nil, let device = ProcessAudioOutput.defaultOutputDeviceState(), !device.running {
+            if lxColdStart == nil, env.pauseOutputProbe.coldStartPlayersRunning() != false,
+               let device = ProcessAudioOutput.defaultOutputDeviceState(), !device.running {
                 let signalAt = Date()
                 lxColdStartSkipsLXMusic = !LXMusicOpenAPI.outputsToDefaultDevice(LXMusicOpenAPI.shared.currentConfig())
                 let watched = Self.coldStartWatchedProcesses(lxOutputsToDefault: !lxColdStartSkipsLXMusic)

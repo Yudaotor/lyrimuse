@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import os
 import LyrimuseCore
 
 private final class Counter: @unchecked Sendable { var n = 0 }
@@ -1029,7 +1030,7 @@ func runMainThreadIOTests() {
                     [true, true], "暂停送声探测(契约): 结果回主线程先核代次;续播信号作废还没回来的那次")
         let probe = core("Local/PauseOutputProbe.swift")
         expectEqual([sourceHas(probe, "runInBackground: { work in queue.async(execute: work) },"),
-                     sourceHas(probe, "deliverOnMain: { work in DispatchQueue.main.async(execute: work) })"),
+                     sourceHas(probe, "deliverOnMain: { work in DispatchQueue.main.async(execute: work) },"),
                      sourceHas(probe, #"public static let queue = DispatchQueue(label: "me.yudaotor.lyrimuse.pause-output-probe""#),
                      sourceHas(sourceBody("public static var live: PlaybackPositionEnvironment {",
                                           in: core("Local/PlaybackPositionEnvironment.swift")), "pauseOutputProbe: .live)")],
@@ -1037,6 +1038,50 @@ func runMainThreadIOTests() {
         expectEqual([ProcessAudioOutput.outputtingBundleIDs(among: []),
                      ProcessAudioOutput.outputtingBundleIDs(among: ["me.yudaotor.lyrimuse.no-such-app"]) ?? []],
                     [[], []] as [Set<String>?], "暂停送声探测: 空集合不问、表里没有的进程不算在送声")
+
+    }
+
+    do {
+        print("\n== 主线程 I/O:续播那一拍,洛雪、foobar2000 都没在跑时不问 CoreAudio(15 章决策 182) ==")
+        let lx = PlaybackPlayer.lxMusic.bundleIdentifier
+        let foobar = LocalPlaybackSource.coldStartAudioProcesses.map(\.player).first { $0 != lx } ?? ""
+        let runningNow = OSAllocatedUnfairLock<Set<String>>(initialState: [])
+        let presence = ColdStartPlayerPresence(isPlayerRunning: { id in runningNow.withLock { $0.contains(id) } })
+        var seen: [Bool?] = [presence.running]
+        for set in [Set<String>(), [lx], [foobar], ["com.apple.Music"]] {
+            runningNow.withLock { $0 = set }
+            presence.refresh()
+            seen.append(presence.running)
+        }
+        expectEqual(seen, [nil, false, true, true, false],
+                    "冷恢复播放器在不在跑: 还没问过是 nil;洛雪或 foobar2000 任一在跑为 true,只有别的播放器为 false")
+        let playback = core("Local/LocalPlaybackSource.swift")
+        expectEqual(sourceHas(sourceBody("private func handlePlayerInfoChanged(", in: playback),
+                              "if lxColdStart == nil, env.pauseOutputProbe.coldStartPlayersRunning() != false,\n"
+                              + "let device = ProcessAudioOutput.defaultOutputDeviceState(), !device.running {"), true,
+                    "冷恢复播放器在不在跑(契约): 续播分支先读后台记下的值,确定都没在跑才跳过问 CoreAudio(还没问到时照问)")
+        let probe = core("Local/PauseOutputProbe.swift")
+        let start = sourceBody("public func start() {", in: probe)
+        expectEqual([sourceHas(sourceBody("public static var live: PauseOutputProbe {", in: probe),
+                               "coldStartPlayersRunning: { presence.running })"),
+                     sourceHas(start, "PauseOutputProbe.queue.async { self?.refresh() }"),
+                     sourceHas(start, "PauseOutputProbe.queue.async { [weak self] in self?.refresh() }"),
+                     sourceHas(start, "WorkspaceAppNote."), sourceHas(start, "NSRunningApplication")],
+                    [true, true, true, false, false],
+                    "冷恢复播放器在不在跑(契约): 线上实例启动时和每次 App 起停都在后台重问,通知里不读是哪个 App")
+    }
+
+    do {
+        print("\n== 主线程 I/O:原生全屏的 Space 表在后台读(04 章决策 134) ==")
+        let monitor = app("UI/FullScreenSpaceMonitor.swift")
+        let refresh = sourceBody("private func refresh() {", in: monitor)
+        expectEqual([sourceHas(refresh, "Self.spaceQueue.async { [weak self] in"),
+                     sourceHas(refresh, "DispatchQueue.main.async {\nMainActor.assumeIsolated { self?.applySpaces(displays) }"),
+                     sourceHas(refresh, "publish()"), sourceHas(refresh, "spaceDisplays =")],
+                    [true, true, false, false],
+                    "原生全屏(契约): 私有函数在后台队列上问,主线程只收解析好的结果")
+        expectEqual(sourceHas(monitor, #"private static let spaceQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.fullscreen-spaces", qos: .userInitiated)"#),
+                    true, "原生全屏(契约): 读 Space 表用自己的高优先级队列,不排在无边框那条的窗口清单后面")
     }
 
     do {
