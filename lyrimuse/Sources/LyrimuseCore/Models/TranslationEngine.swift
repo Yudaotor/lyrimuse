@@ -78,6 +78,12 @@ public enum TranslationEngineList {
         ReorderDrag.moved(entries, isVisible: { $0.engine.map(visible.contains) ?? false }, from: from, to: to)
     }
 
+    /// 这一家在不在「翻译来源」里列出。小牛翻译注册要中国实名、控制台只有中文,非中文界面收起;开着或填过密钥的照常列出。
+    /// 收起的一行留在 `lyrics_translation_engines` 里,位置和开关不动。
+    public static func listed(_ engine: TranslationEngine, chineseUI: Bool, on: Bool, hasKey: Bool) -> Bool {
+        engine != .niutrans || chineseUI || on || hasKey
+    }
+
     public static func setting(_ entries: [TranslationEngineEntry], _ engine: TranslationEngine, on: Bool) -> [TranslationEngineEntry] {
         entries.map { $0.engine == engine ? TranslationEngineEntry(engine, on: on) : $0 }
     }

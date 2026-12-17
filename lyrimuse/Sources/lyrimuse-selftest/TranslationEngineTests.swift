@@ -64,6 +64,23 @@ func runTranslationEngineTests() {
     }
 
     do {
+        print("\n== 翻译来源: 非中文界面收起小牛 ==")
+        func listed(_ e: TranslationEngine, chineseUI: Bool, on: Bool = false, hasKey: Bool = false) -> Bool {
+            TranslationEngineList.listed(e, chineseUI: chineseUI, on: on, hasKey: hasKey)
+        }
+        expectEqual([listed(.niutrans, chineseUI: true), listed(.niutrans, chineseUI: false)], [true, false],
+                    "收起: 小牛没开、没填密钥时,中文界面列出、非中文界面收起")
+        expectEqual([listed(.niutrans, chineseUI: false, on: true), listed(.niutrans, chineseUI: false, hasKey: true)], [true, true],
+                    "收起: 非中文界面里开着或填过密钥的小牛照常列出")
+        expectEqual(TranslationEngine.allCases.filter { !listed($0, chineseUI: false) }, [.niutrans],
+                    "收起: 非中文界面只收起小牛,别家不受影响")
+        let hidden = Set(TranslationEngine.allCases).subtracting([.niutrans])
+        expectEqual(ids(TranslationEngineList.moved(defaults, visible: hidden, from: 3, to: 0)),
+                    ["llm-", "apple+", "microsoft-", "niutrans-", "deepl-", "google+", "bergamot-", "mymemory+"],
+                    "收起: 收起的小牛在拖动排序时原位不动")
+    }
+
+    do {
         print("\n== 翻译来源: 歌词去哪儿 ==")
         expectEqual(([[], [.apple], [.bergamot, .apple], [.apple, .google], [.google, .apple], [.deepl], [.google, .deepl]] as [[TranslationEngine]]).map { TranslationEngineList.reach($0) },
                     [.none, .localOnly, .localOnly, .mixed, .mixed, .online, .online], "去向: 全关 / 只有本机 / 本机在前 / 联网在前都算混合 / 只有联网")

@@ -879,9 +879,20 @@ public final class FeatureSettingsStore: ObservableObject {
         return out
     }()
 
+    /// 「翻译来源」此刻列出的各家:这台机器列得出来的,再按界面语言收起(`TranslationEngineList.listed`)。
+    var listedTranslationEngines: Set<TranslationEngine> {
+        let chineseUI = UILanguage.isChineseFamilyTag(L10n.current)
+        return Self.availableTranslationEngines.filter { engine in
+            TranslationEngineList.listed(engine, chineseUI: chineseUI,
+                                         on: translationEngines.contains { $0.engine == engine && $0.on },
+                                         hasKey: engine.keyService.map { !ConfigStore.shared.translationKey($0).isEmpty } ?? false)
+        }
+    }
+
     /// 「翻译来源」列表此刻的各行,按顺序。
     var visibleTranslationEngines: [TranslationEngine] {
-        translationEngines.compactMap(\.engine).filter(Self.availableTranslationEngines.contains)
+        let listed = listedTranslationEngines
+        return translationEngines.compactMap(\.engine).filter(listed.contains)
     }
 
     /// 这一家开着。必须填密钥的还要填了密钥才算,大模型要地址、模型名(发往云端时还有密钥)都填好:没填好时引擎跳过它。
@@ -906,7 +917,7 @@ public final class FeatureSettingsStore: ObservableObject {
     func moveTranslationEngine(_ engine: TranslationEngine, toVisibleIndex to: Int) -> Bool {
         let visible = visibleTranslationEngines
         guard let from = visible.firstIndex(of: engine), visible.indices.contains(to), from != to else { return false }
-        translationEngines = TranslationEngineList.moved(translationEngines, visible: Self.availableTranslationEngines, from: from, to: to)
+        translationEngines = TranslationEngineList.moved(translationEngines, visible: listedTranslationEngines, from: from, to: to)
         return true
     }
 

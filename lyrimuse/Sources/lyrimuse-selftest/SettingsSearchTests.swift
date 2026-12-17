@@ -633,4 +633,9 @@ func runSettingsSearchTests() {
         expectEqual(row.keys.filter { row[$0]?.lowercased() == card[$0]?.lowercased() }.sorted(), [],
                     "歌词语言页: 繁简卡标题和「繁简转换」行名在各界面语言里不是同一个词")
     }
+    let featureStore = source("Settings/FeatureSettingsStore.swift")
+    expectEqual(sourceHas(featureStore, "let chineseUI = UILanguage.isChineseFamilyTag(L10n.current)")
+                && sourceHas(featureStore, "return translationEngines.compactMap(\\.engine).filter(listed.contains)")
+                && sourceHas(featureStore, "TranslationEngineList.moved(translationEngines, visible: listedTranslationEngines, from: from, to: to)"),
+                true, "歌词语言页: 翻译来源列表和拖动排序都按界面语言收起小牛")
 }
