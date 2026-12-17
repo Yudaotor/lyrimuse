@@ -145,6 +145,12 @@ func runTranslationEngineTests() {
         expectEqual([TranslationEngine.google.keyService, TranslationEngine.apple.keyService], [.google, nil], "密钥: Google 行有钥匙")
         expectEqual(TranslationEngine.allCases.filter(\.needsKey), [.microsoft, .deepl, .niutrans], "密钥: Google 不填密钥也能开")
         expectEqual(TranslationEngine.allCases.filter(\.needsSetup), [.microsoft, .deepl, .niutrans, .llm], "密钥: 大模型要填好才能开")
+        let settingsView = text("lyrimuse/Sources/lyrimuse/SettingsView.swift")
+        let panel = text("lyrimuse/Sources/lyrimuse/MenuBar/MenuBarPanelQuickSettings.swift")
+        expectEqual([sourceHas(rows, "self == .mixed ? nil : summary"),
+                     sourceHas(settingsView, "subtitle: features.translationReach.settingsPageSubtitle"),
+                     sourceHas(panel, "help: features.translationReach.summary")], [true, true, true],
+                    "总开关副标题(契约): 设置页混合时不写副标题,菜单栏面板仍用 summary")
         let telemetry = text("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")
         expectEqual([sourceHas(telemetry, "translationEngines.first { $0.on && $0.engine?.needsSetup == true }?.id ?? \"off\""),
                      sourceHas(telemetry, "$0.on && $0.engine?.isLocal(llmEndpoint: endpoint) == false")], [true, true],

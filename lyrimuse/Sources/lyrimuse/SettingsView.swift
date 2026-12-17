@@ -2090,7 +2090,7 @@ private struct LyricsSettingsTab: View {
             SettingsRow(
                 icon: "character.book.closed",
                 title: L10n.t("无译文时自动翻译"),
-                subtitle: features.translationReach.summary
+                subtitle: features.translationReach.settingsPageSubtitle
             ) {
                 Toggle("", isOn: Binding(
                     get: { features.lyricsMachineTranslation },

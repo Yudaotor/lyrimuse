@@ -27,6 +27,11 @@ extension TranslationEngineList.Reach {
         case .online: return L10n.t("歌词会发给联网翻译")
         }
     }
+
+    /// 设置页那一行的副标题:混合时不写,顺序由正下方「翻译来源」列表的说明讲(见 10 章决策 96 补充)。菜单栏面板直接用 `summary`。
+    var settingsPageSubtitle: String? {
+        self == .mixed ? nil : summary
+    }
 }
 
 /// 设置 › 歌词 › 语言 › 译文:翻译来源列表。每行一把拖动把手、序号、名字、「本机 / 联网」、开关和上下箭头;能填密钥的几家多一颗
