@@ -31,7 +31,7 @@ enum GlassControlGate {
     static let systemContainers: Set<String> = [
         "Menu", "contextMenu", "alert", "confirmationDialog", "toolbar", "ToolbarItem", "ToolbarItemGroup",
         "CommandMenu", "CommandGroup", "commands", "swipeActions", "MenuBarExtra", "dialogSuppressionToggle",
-        "accessibilityActions", "trackAppLinksMenu", "ChartRowContextMenu",
+        "accessibilityActions", "trackAppLinksMenu", "ChartRowContextMenu", "settingsIconMenu",
     ]
 
     static let glassSlots: Set<String> = ["SettingsRow", "SettingsSubRow"]

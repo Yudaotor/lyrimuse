@@ -296,6 +296,24 @@ func runListenBrainzChartsTests() {
         expectEqual(sourceHas(badge, "ForEach(ListeningStatsSourcePreference.allCases, id: \\.self)")
                     && sourceHas(badge, "AppSettings.shared.listeningStatsSource = preference"), true,
                     "右键切换来源: 三档,写「统计来源」那个偏好(同 ListenBrainz 页「规则」)")
+        // 左键点来源小图标弹同一份菜单:盖在图上的 Menu、不带箭头;四处卡片都开,菜单栏「今日收听」格子不开。
+        let iconMenu = sourceBody("func settingsIconMenu<", in: code("lyrimuse/Settings/SettingsDesignSystem.swift"))
+        expectEqual(sourceHas(sourceBody("if picksSource {", in: badge),
+                              "icon.settingsIconMenu(size: size, label: Self.label(service)) { ListeningSourceMenu() }")
+                    && sourceHas(iconMenu, ".overlay {") && sourceHas(iconMenu, "Color.clear.frame(width: size, height: size)")
+                    && sourceHas(iconMenu, ".menuIndicator(.hidden)") && sourceHas(iconMenu, "NSCursor.pointingHand.push()")
+                    && sourceHas(iconMenu, ".help(label)"), true,
+                    "左键切换来源: 小图标上盖透明 Menu,菜单同右键那份,不带箭头,悬停手形和「来自 X」")
+        let badgeHosts = [("lyrimuse/UI/IdleStandbyView.swift", "ListeningSourceBadge(service: stats.service, picksSource: true)"),
+                          ("lyrimuse/UI/RecentListensPanel.swift", "ListeningSourceBadge(service: stats.service, picksSource: true)"),
+                          ("lyrimuse/UI/LyricsWindowView.swift", "ListeningSourceBadge(service: stats.service, picksSource: true)"),
+                          ("lyrimuse/UI/LyricsWindowView.swift", "ListeningSourceBadge(service: service, picksSource: true)")]
+        for (rel, call) in badgeHosts {
+            expectEqual(sourceHas(code(rel), call), true, "左键切换来源: \(rel) 的小图标开左键菜单")
+        }
+        let tile = code("lyrimuse/MenuBar/MenuBarPanelVolume.swift")
+        expectEqual(sourceHas(tile, "ListeningSourceBadge(service: stats.service)") && !sourceHas(tile, "picksSource"), true,
+                    "左键切换来源: 菜单栏「今日收听」格子的小图标不开(点格子去设置页)")
         // 灵动岛「收听统计」键:去统计来源那一边的页。
         let notch = code("lyrimuse/UI/NotchLyricsView+Expanded.swift")
         expectEqual(sourceHas(notch, "case .lastfm: return ListeningStatsHub.shared.source != nil")

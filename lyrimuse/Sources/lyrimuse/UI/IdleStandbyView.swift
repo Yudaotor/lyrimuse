@@ -519,7 +519,7 @@ private struct IdleOverviewCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .topTrailing) {
                 if hub.bothConnected {
-                    ListeningSourceBadge(service: stats.service)
+                    ListeningSourceBadge(service: stats.service, picksSource: true)
                 }
             }
             if let chartHeight {

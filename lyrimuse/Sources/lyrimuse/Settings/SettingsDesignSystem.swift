@@ -175,6 +175,27 @@ extension View {
         }
     }
 
+    /// 图标本身点了弹系统菜单、不加任何外观(卡片上的来源小图标这类):菜单盖在图上,标签是同尺寸的透明块,
+    /// 图的大小、位置、颜色都不变,没有底、边框和下拉箭头。品牌图不能进 `Menu` 的标签:无边框菜单会压平标签、重绘颜色。
+    /// 悬停换手形、说明 `label`;底下的图不单独进旁白,旁白读成菜单按钮 `label`。见 12 章决策 202。
+    func settingsIconMenu<Items: View>(size: CGFloat, label: String, @ViewBuilder items: @escaping () -> Items) -> some View {
+        accessibilityHidden(true)
+            .overlay {
+                Menu(content: items) {
+                    Color.clear.frame(width: size, height: size)
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .frame(width: size, height: size)
+                .contentShape(Rectangle())
+                .onHover { inside in
+                    if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+                }
+                .help(label)
+                .accessibilityLabel(label)
+            }
+    }
+
     /// 带文字的玻璃下拉的那层胶囊(菜单栏面板的快捷设置用):系统菜单本体外面套可交互玻璃,宽度跟着当前选项走,
     /// 不像 settingsGlassMenu 那样钉成图标按钮的 38pt。更早的系统用一层淡底胶囊。
     @ViewBuilder

@@ -8165,7 +8165,7 @@ private struct IdleLastfmSection: View {
                                     "\(o.today)", "\(week)" + (stats.lastSevenDaysIsLowerBound ? "+" : "")))
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
-                        if hub.bothConnected { ListeningSourceBadge(service: stats.service) }
+                        if hub.bothConnected { ListeningSourceBadge(service: stats.service, picksSource: true) }
                     }
                 }
                 if let day = stats.onThisDay, let top = day.top.first {
@@ -8303,7 +8303,7 @@ private struct ChartsPanelView: View {
                 Text(L10n.t("你的常听"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
-                if hub.bothConnected, let service = stats?.service { ListeningSourceBadge(service: service) }
+                if hub.bothConnected, let service = stats?.service { ListeningSourceBadge(service: service, picksSource: true) }
                 // 先摆出上次存下的那份、后台再刷新:有旧数据时也要看得出正在更新,不然几秒后整张榜突然换掉。
                 if stats?.chartLoading(kind, period) == true, stats?.chart(kind, period)?.isEmpty == false {
                     ProgressView().controlSize(.mini)

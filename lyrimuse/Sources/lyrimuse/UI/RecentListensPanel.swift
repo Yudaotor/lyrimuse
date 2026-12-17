@@ -180,7 +180,7 @@ struct RecentListensPanel: View {
                 .foregroundStyle(secondaryTextColor)
                 .fixedSize()
             if hub.bothConnected {
-                ListeningSourceBadge(service: stats.service)
+                ListeningSourceBadge(service: stats.service, picksSource: true)
             }
             Spacer(minLength: 0)
             if showsCard, !showsLocal {
