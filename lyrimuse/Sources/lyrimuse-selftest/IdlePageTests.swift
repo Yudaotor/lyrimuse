@@ -687,4 +687,39 @@ func runIdlePageTests() {
                         .components(separatedBy: "if #available(macOS 26.0, *), !glassDisabled {").count - 1, 6,
                     "预览关玻璃(契约): 六个修饰符(设置页三个 + 玻璃输入框 + 菜单栏面板卡片 + 歌词窗口浮动胶囊)都按 settingsGlassDisabled 退回旧系统那一档")
     }
+
+    // MARK: - 停播页「你的常听」:点开歌手页、右键链接
+    do {
+        let pages = PlatformPagesCache.parse(Data(#"{"artists":{"m-prince":{"apple":"https://music.apple.com/us/artist/prince/155814"}}}"#.utf8))
+        let mbids = ["Prince": "m-prince", "王菲": "m-faye"]
+        let merged = ChartAppLinks.artist(names: ["Prince and the Revolution", "prince"], serviceMBID: "m-x", mbids: mbids, pages: pages)
+        expectEqual([merged?.artistMBID, merged?.artistPages?.appleMusic?.scheme], ["m-prince", "music"],
+                    "常听歌手链接: 并进来的写法依次查身份缓存(忽略大小写),查到的那位带上预取好的 Apple Music 歌手页")
+        let service = ChartAppLinks.artist(names: ["Nobody"], serviceMBID: "m-x", mbids: mbids, pages: pages)
+        expectEqual([service?.artistMBID, service?.artistPages == nil ? "nil" : "pages"], ["m-x", "nil"],
+                    "常听歌手链接: 身份缓存里没有时用服务给的 mbid")
+        expectEqual([ChartAppLinks.artist(names: ["Nobody"], serviceMBID: nil, mbids: mbids, pages: pages) == nil,
+                     ChartAppLinks.artist(names: ["Nobody"], serviceMBID: "", mbids: mbids, pages: pages) == nil], [true, true],
+                    "常听歌手链接: 一个 mbid 都没有时没有链接(右键不弹菜单)")
+
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse")
+        func source(_ rel: String) -> String {
+            (try? String(contentsOf: app.appendingPathComponent(rel), encoding: .utf8)) ?? ""
+        }
+        let idle = source("UI/IdleStandbyView.swift")
+        let row = sourceBody("private struct IdleWeekArtistsRow: View {", in: idle)
+        let weekArtists = source("Settings/IdleWeekArtists.swift")
+        expectEqual(sourceHas(row, ".onTapGesture { onOpen(entry) }")
+                        && sourceHas(row, ".accessibilityAddTraits(.isButton)")
+                        && sourceHas(row, ".accessibilityAction { onOpen(entry) }")
+                        && sourceHas(row, ".artistAppLinksMenu(links[entry.name], artist: entry.name)")
+                        && sourceHas(idle, "onOpen: { onOpenArtist($0.name) })")
+                        && sourceHas(source("UI/LyricsWindowView.swift"), "openCatalogPage(title: \"\", artist: artist, target: .artist)"),
+                    true, "常听歌手(契约): 点一位打开歌手页(不是歌曲页),读屏可按,右键同歌手榜")
+        expectEqual(sourceHas(weekArtists, "ChartAppLinks.artist(names: w.names, serviceMBID: w.mbid, mbids: mbids, pages: pages)")
+                        && !sourceHas(weekArtists, "ChartAppLinksResolver.resolve(")
+                        && !sourceHas(weekArtists, "EnrichCacheReader."),
+                    true, "常听歌手(契约): 链接只读身份缓存和平台主页,不在停播页建整份歌词缓存链接索引")
+    }
 }

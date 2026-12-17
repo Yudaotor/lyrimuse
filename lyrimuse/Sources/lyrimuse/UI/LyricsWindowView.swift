@@ -3023,6 +3023,9 @@ struct LyricsWindowView: View {
                             onOpenTrack: { title, artist in
                                 openCatalogPage(title: title, artist: artist, target: .track)
                             },
+                            onOpenArtist: { artist in
+                                openCatalogPage(title: "", artist: artist, target: .artist)
+                            },
                             surfaceVisible: windowController.isSurfaceVisible)
                     } else {
                         idleWelcomeView

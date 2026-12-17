@@ -84,7 +84,8 @@ private struct IdlePreviewContent: View {
 
     var body: some View {
         IdleStandbyView(player: IdlePlaybackActions.player, onResume: {}, onOpenPlayer: {},
-                        onOpenAlbum: { _, _, _ in }, onOpenTrack: { _, _ in })
+                        onOpenAlbum: { _, _, _ in }, onOpenTrack: { _, _ in },
+                        onOpenArtist: { LyricsMoreMenuModel.openCatalogPage(title: "", artist: $0, target: .artist) })
             .environment(\.idlePreviewOverride, override)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(IdleStandbyBackground(wide: true).ignoresSafeArea())

@@ -1581,6 +1581,13 @@ extension View {
             }
         })
     }
+
+    /// 歌手的右键菜单,内容同歌手榜那一行(打开歌手页、洛雪里搜这位歌手);一项都没有时不挂。
+    func artistAppLinksMenu(_ links: ChartAppLinks?, artist: String) -> some View {
+        modifier(ChartRowContextMenu(enabled: LastfmStatsSection.appLinksHaveMenu(links, search: artist)) {
+            LastfmStatsSection.appLinksMenu(links, artistName: artist, search: artist)
+        })
+    }
 }
 
 /// 最近记录一行的名字列:歌名(连播组组头后面挂「×N」)、歌手。点开详情靠外面整行的点按手势;读屏把歌名当一颗按钮,读出歌名和歌手、

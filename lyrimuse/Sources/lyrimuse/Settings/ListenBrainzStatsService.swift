@@ -552,7 +552,10 @@ final class ListenBrainzStatsService: ObservableObject {
         return ListeningWallRows(rows: head.rows + tail, exhausted: chain.exhausted)
     }
 
-    /// 唱片墙要到 `count` 条:从手上最旧那条往前取一批(`listens?count=&max_ts=`,一次 20~100 条,一个请求)。
+    /// 唱片墙一次至少补这么多条:一个请求取 20 条和取 100 条一样贵,按估算的差额取会一趟趟来回。
+    static let wallBatchMin = 100
+
+    /// 唱片墙要到 `count` 条:从手上最旧那条往前取一批(`listens?count=&max_ts=`,一次 100~1000 条,一个请求)。
     func extendWallRows(to count: Int) {
         guard debugPreview == nil, wallTask == nil, let user else { return }
         let head = wallHead
@@ -562,7 +565,7 @@ final class ListenBrainzStatsService: ObservableObject {
         let valid = wallChain.map { $0.below >= oldest } ?? false
         if !valid { wallChain = (below: oldest, rows: [], exhausted: false) }
         let maxTs = wallChain?.rows.last?.date.map { Int64($0.timeIntervalSince1970) } ?? oldest
-        let want = min(ListenBrainzReadAPI.maxCount, max(Self.recentPageSize, count - have.rows.count))
+        let want = min(ListenBrainzReadAPI.maxCount, max(Self.wallBatchMin, count - have.rows.count))
         let url = ListenBrainzReadAPI.listensURL(root: root, user: user, count: want, maxTs: maxTs)
         let epoch = accountEpoch
         let below = wallChain?.below ?? oldest

@@ -6,6 +6,7 @@ import LyrimuseCore
 /// - ListenBrainz:按本机收听历史汇总(`history.merged`)数,汇总建成、不在首次全量同步时才算;汇总换一版重算。
 /// - Last.fm:窗口里的收听逐页取完再数(`LastfmStatsService.weekArtistTally`),读接口用得了才取,同一个窗口 15 分钟取一次。
 /// 取不到可信的数(汇总没建成、取不全、引擎没跑成)就是空的,整行不画。算好的那份认账号代际(`accountEpoch`),换了账号不画。
+/// 前几位的右键菜单链接(`links`)跟着结果在后台算,见 07 章决策 236。
 /// 见 12 章决策 200、201。
 @MainActor
 final class IdleWeekArtistsModel: ObservableObject {
@@ -27,6 +28,8 @@ final class IdleWeekArtistsModel: ObservableObject {
     }
 
     @Published private var result: Result?
+    /// 前 `shownCount` 位的右键菜单链接,键是显示名;查不到的不在里面。
+    @Published private(set) var links: [String: ChartAppLinks] = [:]
     private var stamp: Stamp?
     private var token = UUID()
     static let lastfmTTL: TimeInterval = 15 * 60
@@ -110,10 +113,31 @@ final class IdleWeekArtistsModel: ObservableObject {
         guard let entries else {
             stamp = nil
             result = nil
+            links = [:]
             return
         }
         result = Result(service: service, epoch: epoch, windowStart: start, entries: entries)
-        avatars(Array(entries.prefix(Self.shownCount)))
+        let shown = Array(entries.prefix(Self.shownCount))
+        avatars(shown)
+        resolveLinks(shown, token: t)
+    }
+
+    /// 只读 MusicBrainz 身份缓存和平台主页缓存(`ChartAppLinks.artist`),两份文件都在后台读;晚到的旧结果丢掉。
+    private func resolveLinks(_ entries: [ListeningChartEntry], token t: UUID) {
+        let wanted = entries.map { (name: $0.name, names: [$0.name] + ($0.artistNames ?? []), mbid: $0.mbid ?? $0.artistMBIDs?.first) }
+        Task { [weak self] in
+            let out = await Task.detached(priority: .utility) { () -> [String: ChartAppLinks] in
+                let mbids = ArtistPlatformPages.loadMBIDs()
+                let pages = PlatformPagesCache.load()
+                var out: [String: ChartAppLinks] = [:]
+                for w in wanted {
+                    out[w.name] = ChartAppLinks.artist(names: w.names, serviceMBID: w.mbid, mbids: mbids, pages: pages)
+                }
+                return out
+            }.value
+            guard let self, self.token == t, out != self.links else { return }
+            self.links = out
+        }
     }
 
     /// `debug/state` 的 `idleWeekArtists`:当前数据源此刻能画的几位和各自次数,没有时空数组。

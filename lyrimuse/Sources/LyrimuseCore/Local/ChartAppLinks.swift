@@ -61,6 +61,15 @@ public struct ChartAppLinks: Sendable, Equatable {
             .reduce(ChartAppLinks()) { $0.filling(from: lookup($1.0, $1.1)) }
         return links.isEmpty ? nil : links
     }
+
+    /// 歌手的进 App 目标,只用 MusicBrainz 身份缓存(`mbids`)和引擎预取的平台主页,不查歌词缓存(不用建整份 `ChartLinkIndex`)。
+    /// `names` 是并成这一位的各种写法(显示的在前),依次在身份缓存里找 mbid,都找不到用服务给的 `serviceMBID`;没有 mbid 返回 nil。
+    public static func artist(names: [String], serviceMBID: String?, mbids: [String: String],
+                              pages: PlatformPagesCache) -> ChartAppLinks? {
+        let found = names.lazy.compactMap { ArtistPlatformPages.mbid(for: $0, in: mbids) }.first
+        guard let mbid = found ?? serviceMBID.flatMap({ $0.isEmpty ? nil : $0 }) else { return nil }
+        return ChartAppLinks(artistMBID: mbid, artistPages: pages.artistPages(mbid: mbid))
+    }
 }
 
 public enum ChartLinkKind: Sendable {

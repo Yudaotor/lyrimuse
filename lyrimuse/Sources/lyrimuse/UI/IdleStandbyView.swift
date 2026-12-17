@@ -27,6 +27,8 @@ struct IdleStandbyView: View {
     let onOpenAlbum: (String, String, String) -> Void
     /// (歌名, 歌手) → 打开这首歌在 Apple Music 的曲目页。
     let onOpenTrack: (String, String) -> Void
+    /// 歌手名 → 打开这位歌手在 Apple Music 的歌手页(统计卡「你的常听」)。
+    let onOpenArtist: (String) -> Void
     /// 歌词窗口此刻看不看得见(`isSurfaceVisible`),看不见时全新用户那颗呼吸的音符停下。
     var surfaceVisible = true
 
@@ -39,7 +41,7 @@ struct IdleStandbyView: View {
         GeometryReader { geo in
             let leftWidth = ((geo.size.width - 22) * Self.leftShare).rounded()
             HStack(alignment: .top, spacing: 22) {
-                IdleLeftColumn(player: player, onResume: onResume, onOpenPlayer: onOpenPlayer,
+                IdleLeftColumn(player: player, onResume: onResume, onOpenPlayer: onOpenPlayer, onOpenArtist: onOpenArtist,
                                onOpenAlbum: onOpenAlbum, surfaceVisible: surfaceVisible)
                     .frame(width: leftWidth)
                     .frame(maxHeight: .infinity)
@@ -136,6 +138,7 @@ private struct IdleLeftColumn: View {
     let player: PlaybackPlayer
     let onResume: () -> Void
     let onOpenPlayer: () -> Void
+    let onOpenArtist: (String) -> Void
     let onOpenAlbum: (String, String, String) -> Void
     let surfaceVisible: Bool
 
@@ -188,7 +191,7 @@ private struct IdleLeftColumn: View {
                 .frame(maxWidth: .infinity, maxHeight: hasStats ? nil : .infinity, alignment: .leading)
                 .settingsCardBackground(cornerRadius: 18)
             if hub.source != nil {
-                IdleOverviewCard(chartHeight: fit.chart.map { CGFloat($0) }, showsArtists: fit.artists)
+                IdleOverviewCard(chartHeight: fit.chart.map { CGFloat($0) }, showsArtists: fit.artists, onOpenArtist: onOpenArtist)
                     .padding(EdgeInsets(top: 18, leading: 22, bottom: 16, trailing: 22))
                     // 只剩三个数时卡仍撑满列高,数字放卡的竖直正中,免得下面空一截。
                     .frame(maxWidth: .infinity, maxHeight: .infinity,
@@ -484,6 +487,7 @@ private struct IdleOverviewCard: View {
     /// 走势图最低高度,有富余时长到 `IdleCardLadder.chartMax`;nil = 这一档不画走势(窗口太矮)。
     let chartHeight: CGFloat?
     let showsArtists: Bool
+    let onOpenArtist: (String) -> Void
 
     @ObservedObject private var hub = ListeningStatsHub.shared
     @ObservedObject private var localRecent = LastfmLocalRecentStore.shared
@@ -527,7 +531,8 @@ private struct IdleOverviewCard: View {
             }
             let top = artists
             if showsArtists, !top.isEmpty {
-                IdleWeekArtistsRow(entries: top, avatar: { stats.artistAvatar($0) })
+                IdleWeekArtistsRow(entries: top, avatar: { stats.artistAvatar($0) }, links: weekArtists.links,
+                                   onOpen: { onOpenArtist($0.name) })
                     .padding(.top, 4)
             }
         }
@@ -907,9 +912,14 @@ private struct IdleOverviewCard: View {
 
 /// 「你的常听 · 近 7 天」:几位歌手等分一排,各带头像、名字、次数。头像同歌手榜(数据源的 `artistAvatar`),
 /// 没有时画首字母圆、颜色按名字恒定。悬停看合并进来的各种写法。
+/// 点一位 = 在 Apple Music 打开歌手页(`onOpen`);右键同歌手榜那一行(`artistAppLinksMenu`),没有链接不弹。
 private struct IdleWeekArtistsRow: View {
     let entries: [ListeningChartEntry]
     let avatar: (ListeningChartEntry) -> URL?
+    let links: [String: ChartAppLinks]
+    let onOpen: (ListeningChartEntry) -> Void
+
+    @State private var hovered: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -951,8 +961,29 @@ private struct IdleWeekArtistsRow: View {
                     .lineLimit(1)
             }
         }
-        .help((entry.artistNames ?? [entry.name]).joined(separator: " / "))
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(hovered == entry.name ? Color.primary.opacity(0.07) : .clear)
+                .padding(.horizontal, -6)
+                .padding(.vertical, -4))
+        .contentShape(Rectangle())
+        .onHover { inside in
+            hovered = inside ? entry.name : (hovered == entry.name ? nil : hovered)
+            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
+        .onTapGesture { onOpen(entry) }
+        .help(help(entry))
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text(L10n.t("在 Apple Music 中打开")))
+        .accessibilityAction { onOpen(entry) }
+        .artistAppLinksMenu(links[entry.name], artist: entry.name)
+    }
+
+    /// 并了几种写法时悬停列出各写法,只有一种时说点了会怎样。
+    private func help(_ entry: ListeningChartEntry) -> String {
+        let names = entry.artistNames ?? [entry.name]
+        return names.count > 1 ? names.joined(separator: " / ") : L10n.t("在 Apple Music 中打开")
     }
 }
 
