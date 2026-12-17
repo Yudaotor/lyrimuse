@@ -1049,7 +1049,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 391. Bir ayara 
 ### Şarkı Sözleri › Dil
 
 - **Çeviri Dili**
-- **Çeviri Yoksa Otomatik Çevir**: Önce bu Mac’te çevirir, bu mümkün değilse çevrimiçi çevirir
+- **Çeviri Yoksa Otomatik Çevir**: Belirlenen sırayla çevirir
 - **Çeviri Kaynakları**: Yukarıdan aşağıya sırayla denenir
 - **Çeviri Dilleri**: Aygıt üzerinde çeviri için gereken sistem dilleri
 - **Bergamot Modelleri**: Firefox’un çeviri modellerini kullanır, her dil ayrı indirilir

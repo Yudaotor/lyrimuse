@@ -1049,7 +1049,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 391 en total. Esc
 ### Letra › Idioma
 
 - **Idioma de traducción**
-- **Traducir si no hay traducción**: Traduce primero en este Mac y en línea cuando no es posible
+- **Traducir si no hay traducción**: Traduce en el orden que establezcas
 - **Fuentes de traducción**: Se prueban en orden, de arriba abajo
 - **Idiomas de traducción**: Idiomas del sistema usados para la traducción en el dispositivo
 - **Modelos de Bergamot**: Usa los modelos de traducción de Firefox, que se descargan por idioma

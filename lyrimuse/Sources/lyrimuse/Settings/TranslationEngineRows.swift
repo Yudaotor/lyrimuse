@@ -23,7 +23,7 @@ extension TranslationEngineList.Reach {
         switch self {
         case .none: return L10n.t("未开启任何翻译来源")
         case .localOnly: return L10n.t("只在本机翻译")
-        case .localFirst: return L10n.t("优先在本机翻译，无法翻译时再联网翻译")
+        case .mixed: return L10n.t("按设定的顺序依次翻译")
         case .online: return L10n.t("歌词会发给联网翻译")
         }
     }

@@ -65,16 +65,16 @@ func runTranslationEngineTests() {
 
     do {
         print("\n== 翻译来源: 歌词去哪儿 ==")
-        expectEqual(([[], [.apple], [.bergamot, .apple], [.apple, .google], [.google, .apple], [.deepl]] as [[TranslationEngine]]).map { TranslationEngineList.reach($0) },
-                    [.none, .localOnly, .localOnly, .localFirst, .online, .online], "去向: 全关 / 只有本机 / 本机在前 / 联网在前")
+        expectEqual(([[], [.apple], [.bergamot, .apple], [.apple, .google], [.google, .apple], [.deepl], [.google, .deepl]] as [[TranslationEngine]]).map { TranslationEngineList.reach($0) },
+                    [.none, .localOnly, .localOnly, .mixed, .mixed, .online, .online], "去向: 全关 / 只有本机 / 本机在前 / 联网在前都算混合 / 只有联网")
         expectEqual(TranslationEngine.allCases.filter(\.isLocal), [.apple, .bergamot], "去向: 一定在本机的只有两家")
         let local = "http://localhost:11434/v1", cloud = "https://api.openai.com/v1"
         expectEqual([TranslationEngine.llm.isLocal(llmEndpoint: local), TranslationEngine.llm.isLocal(llmEndpoint: cloud),
                      TranslationEngine.llm.isLocal(llmEndpoint: ""), TranslationEngine.google.isLocal(llmEndpoint: local),
                      TranslationEngine.apple.isLocal(llmEndpoint: cloud)], [true, false, false, false, true], "去向: 大模型看地址,别家不受影响")
         expectEqual([[.apple, .llm], [.llm, .google]].map { TranslationEngineList.reach($0, isLocal: { $0.isLocal(llmEndpoint: local) }) },
-                    [.localOnly, .localFirst], "去向: 发往本机的大模型算本机")
-        expectEqual(TranslationEngineList.reach([.apple, .llm], isLocal: { $0.isLocal(llmEndpoint: cloud) }), .localFirst, "去向: 发往云端的大模型算联网")
+                    [.localOnly, .mixed], "去向: 发往本机的大模型算本机")
+        expectEqual(TranslationEngineList.reach([.apple, .llm], isLocal: { $0.isLocal(llmEndpoint: cloud) }), .mixed, "去向: 发往云端的大模型算联网")
         expectEqual(TranslationEngine.allCases.compactMap(\.keyService), TranslationService.allCases, "密钥: 要密钥的几家都在列表里,没有漏")
     }
 

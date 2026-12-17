@@ -588,7 +588,6 @@
 "仿 Winamp 的本地音乐播放器" = "Trình phát nhạc cục bộ theo phong cách Winamp";
 "企业微信" = "WeCom";
 "企业微信群机器人：报告将发送到群聊，粘贴地址即可使用" = "Bot nhóm WeCom: báo cáo được gửi vào cuộc trò chuyện nhóm, chỉ cần dán địa chỉ là dùng được";
-"优先在本机翻译，无法翻译时再联网翻译" = "Ưu tiên dịch trên máy này, không dịch được mới dịch trực tuyến";
 "优先用歌曲文件自带的歌词" = "Ưu tiên lời trong tệp bài hát";
 "伴奏版，不采用人声歌词" = "Bản không lời, không dùng lời hát";
 "位于菜单栏" = "Trên thanh menu";
@@ -1710,6 +1709,7 @@
 "按相关度" = "Theo độ liên quan";
 "按纯音乐处理：不显示歌词，也不自动搜索；原有歌词将保留，取消标记即可恢复" = "Xem là nhạc không lời: không hiện lời và không tự động tìm lời. Lời hiện có vẫn được giữ và sẽ hiện lại khi bỏ đánh dấu";
 "按翻唱者署名" = "Theo tên người hát lại";
+"按设定的顺序依次翻译" = "Dịch lần lượt theo thứ tự đã đặt";
 "按这台 Mac 当前的时区（%@）" = "Theo múi giờ hiện tại của máy Mac này (%@)";
 "按钮" = "Nút";
 "按钮文字" = "Chữ trên nút";

@@ -636,7 +636,6 @@
 "仿 Winamp 的本地音乐播放器" = "Un lecteur de musique local façon Winamp";
 "企业微信" = "WeCom";
 "企业微信群机器人：报告将发送到群聊，粘贴地址即可使用" = "Bot de groupe WeCom. Les bilans sont publiés dans le groupe ; collez son URL pour l’utiliser";
-"优先在本机翻译，无法翻译时再联网翻译" = "Traduit d’abord sur ce Mac, puis en ligne si ce n’est pas possible";
 "优先用歌曲文件自带的歌词" = "Privilégier les paroles du fichier";
 "伴奏版，不采用人声歌词" = "Version instrumentale ; paroles chantées non utilisées";
 "位于菜单栏" = "Dans la barre des menus";
@@ -1812,6 +1811,7 @@
 "按相关度" = "Par pertinence";
 "按纯音乐处理：不显示歌词，也不自动搜索；原有歌词将保留，取消标记即可恢复" = "Traiter comme instrumental : les paroles sont masquées et ne sont pas recherchées automatiquement. Les paroles existantes sont conservées et reviennent si vous retirez la marque";
 "按翻唱者署名" = "Artiste de la reprise d’après le titre";
+"按设定的顺序依次翻译" = "Traduit dans l'ordre défini";
 "按这台 Mac 当前的时区（%@）" = "Selon le fuseau horaire actuel de ce Mac (%@)";
 "按钮" = "Boutons";
 "按钮文字" = "Texte du bouton";

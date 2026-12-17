@@ -1049,7 +1049,7 @@ Todos os ajustes da janela Ajustes, por local: 391 no total. Digite um nome no c
 ### Letra › Idioma
 
 - **Idioma da tradução**
-- **Traduzir quando não houver tradução**: Traduz primeiro neste Mac e, quando não é possível, online
+- **Traduzir quando não houver tradução**: Traduz na ordem definida
 - **Fontes de tradução**: Tentadas em ordem, de cima para baixo
 - **Idiomas de tradução**: Idiomas do sistema usados na tradução no dispositivo
 - **Modelos do Bergamot**: Usa os modelos de tradução do Firefox, baixados por idioma

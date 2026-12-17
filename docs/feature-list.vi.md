@@ -1049,7 +1049,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 391
 ### Lời bài hát › Ngôn ngữ
 
 - **Ngôn ngữ dịch**
-- **Tự dịch khi không có bản dịch**: Ưu tiên dịch trên máy này, không dịch được mới dịch trực tuyến
+- **Tự dịch khi không có bản dịch**: Dịch lần lượt theo thứ tự đã đặt
 - **Nguồn dịch**: Thử lần lượt từ trên xuống
 - **Gói ngôn ngữ dịch**: Gói ngôn ngữ hệ thống cần cho dịch trên máy
 - **Mô hình Bergamot**: Dùng mô hình dịch của Firefox, cần tải về theo từng ngôn ngữ

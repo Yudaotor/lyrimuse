@@ -69792,103 +69792,103 @@
         }
       }
     },
-    "优先在本机翻译，无法翻译时再联网翻译" : {
+    "按设定的顺序依次翻译" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Übersetzt zuerst auf diesem Mac und online, wenn das nicht möglich ist"
+            "value" : "Übersetzt in der festgelegten Reihenfolge"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Translates on this Mac first, and online when that isn’t possible"
+            "value" : "Translates in the order you set"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traduce primero en este Mac y en línea cuando no es posible"
+            "value" : "Traduce en el orden que establezcas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traduit d’abord sur ce Mac, puis en ligne si ce n’est pas possible"
+            "value" : "Traduit dans l'ordre défini"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पहले इसी Mac पर अनुवाद करता है, ऐसा न हो सके तो ऑनलाइन"
+            "value" : "सेट किए गए क्रम में अनुवाद करता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traduce prima su questo Mac, e online quando non è possibile"
+            "value" : "Traduce nell'ordine impostato"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まずこのMacで翻訳し、できない場合はオンラインで翻訳します"
+            "value" : "設定した順に翻訳します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "먼저 이 Mac에서 번역하고, 불가능하면 온라인으로 번역합니다"
+            "value" : "설정한 순서대로 번역합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traduz primeiro neste Mac e, quando não é possível, online"
+            "value" : "Traduz na ordem definida"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала переводит на этом Mac, а если это невозможно — онлайн"
+            "value" : "Переводит в заданном порядке"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แปลใน Mac เครื่องนี้ก่อน หากแปลไม่ได้จึงแปลทางออนไลน์"
+            "value" : "แปลตามลำดับที่ตั้งไว้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Önce bu Mac’te çevirir, bu mümkün değilse çevrimiçi çevirir"
+            "value" : "Belirlenen sırayla çevirir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спершу перекладає на цьому Mac, а якщо не вдається — онлайн"
+            "value" : "Перекладає в заданому порядку"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ưu tiên dịch trên máy này, không dịch được mới dịch trực tuyến"
+            "value" : "Dịch lần lượt theo thứ tự đã đặt"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "优先在本机翻译，无法翻译时再联网翻译"
+            "value" : "按设定的顺序依次翻译"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "優先在本機翻譯，無法翻譯時再連線翻譯"
+            "value" : "依設定的順序依次翻譯"
           }
         }
       }

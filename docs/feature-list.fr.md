@@ -1049,7 +1049,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 391 au 
 ### Paroles › Langue
 
 - **Langue de traduction**
-- **Traduire si non fournie** : Traduit d’abord sur ce Mac, puis en ligne si ce n’est pas possible
+- **Traduire si non fournie** : Traduit dans l'ordre défini
 - **Sources de traduction** : Essayées dans l’ordre, de haut en bas
 - **Langues de traduction** : Langues système pour la traduction sur l’appareil
 - **Modèles Bergamot** : Utilise les modèles de traduction de Firefox, à télécharger par langue

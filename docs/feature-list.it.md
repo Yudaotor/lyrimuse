@@ -1049,7 +1049,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 391 in tutto. 
 ### Testo › Lingua
 
 - **Lingua di traduzione**
-- **Traduci se manca**: Traduce prima su questo Mac, e online quando non è possibile
+- **Traduci se manca**: Traduce nell'ordine impostato
 - **Fonti di traduzione**: Provate in ordine, dall’alto in basso
 - **Lingue per la traduzione**: Lingue di sistema usate per la traduzione sul dispositivo
 - **Modelli Bergamot**: Usa i modelli di traduzione di Firefox, da scaricare per ogni lingua

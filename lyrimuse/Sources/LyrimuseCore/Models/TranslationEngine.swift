@@ -82,14 +82,15 @@ public enum TranslationEngineList {
         entries.map { $0.engine == engine ? TranslationEngineEntry(engine, on: on) : $0 }
     }
 
-    /// 歌词会去哪儿,「无译文时自动翻译」的副标题按它写。`engines` 是开着、真能用的那几家,按顺序。
+    /// 歌词会去哪儿,「无译文时自动翻译」的副标题按它写。`engines` 是开着、真能用的那几家,按顺序;
+    /// 本机和联网都有时统一归 `mixed`,先后由用户拖的顺序定,副标题不替它说哪家在前。
     public enum Reach: Equatable, Sendable {
-        case none, localOnly, localFirst, online
+        case none, localOnly, mixed, online
     }
 
     public static func reach(_ engines: [TranslationEngine], isLocal: (TranslationEngine) -> Bool = \.isLocal) -> Reach {
         guard let first = engines.first else { return .none }
         if engines.allSatisfy(isLocal) { return .localOnly }
-        return isLocal(first) ? .localFirst : .online
+        return engines.contains(where: isLocal) ? .mixed : .online
     }
 }

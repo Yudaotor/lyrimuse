@@ -1049,7 +1049,7 @@ Every setting in the Settings window, by where it lives: 391 in all. Type a name
 ### Lyrics › Language
 
 - **Translation Language**
-- **Translate When None Is Provided**: Translates on this Mac first, and online when that isn’t possible
+- **Translate When None Is Provided**: Translates in the order you set
 - **Translation Sources**: Tried in order, top to bottom
 - **Translation Languages**: System languages used for on-device translation
 - **Bergamot Models**: Uses Firefox’s translation models, downloaded per language

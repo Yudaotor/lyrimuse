@@ -1049,7 +1049,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 391. Gib einen N
 ### Liedtext › Sprache
 
 - **Übersetzungssprache**
-- **Übersetzen, wenn keine vorhanden**: Übersetzt zuerst auf diesem Mac und online, wenn das nicht möglich ist
+- **Übersetzen, wenn keine vorhanden**: Übersetzt in der festgelegten Reihenfolge
 - **Übersetzungsquellen**: Werden der Reihe nach von oben nach unten versucht
 - **Übersetzungssprachen**: Systemsprachen für die Übersetzung auf dem Gerät
 - **Bergamot-Modelle**: Nutzt die Übersetzungsmodelle von Firefox, die pro Sprache geladen werden

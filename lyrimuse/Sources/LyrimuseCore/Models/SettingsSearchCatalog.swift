@@ -418,7 +418,7 @@ public enum SettingsSearchCatalog {
                kw: ["预解析", "提前解析", "待播", "专辑", "队列", "播放列表", "下一首"]),
         // ---- 歌词 › 语言 ----
         lyrics("translation", "译文语言", kw: ["翻译", "语言"]),
-        lyrics("translation", "无译文时自动翻译", alt: ["系统兜底翻译"], sub: "优先在本机翻译，无法翻译时再联网翻译",
+        lyrics("translation", "无译文时自动翻译", alt: ["系统兜底翻译"], sub: "按设定的顺序依次翻译",
                kw: ["机翻", "Google", "MyMemory", "翻译"]),
         lyrics("translation", "翻译来源", sub: "从上到下依次尝试",
                kw: ["Apple 翻译", "Google", "MyMemory", "Bergamot", "DeepL", "Microsoft Translator", "Azure", "微软翻译", "小牛翻译",
