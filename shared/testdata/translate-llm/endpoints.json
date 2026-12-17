@@ -160,5 +160,65 @@
   "chat": "",
   "local": false,
   "keyHost": ""
+ },
+ {
+  "endpoint": "https://xn--r8jz45g.jp/v1",
+  "chat": "https://xn--r8jz45g.jp/v1/chat/completions",
+  "local": false,
+  "keyHost": "xn--r8jz45g.jp"
+ },
+ {
+  "endpoint": "https://例え.jp/v1",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
+ },
+ {
+  "endpoint": "https://%C3%A9x.com/v1",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
+ },
+ {
+  "endpoint": "https://%6cocalhost/v1",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
+ },
+ {
+  "endpoint": "http://%6cocalhost:11434/v1",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
+ },
+ {
+  "endpoint": "http://[::1%25lo0]:11434/v1",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
+ },
+ {
+  "endpoint": "https://[::1%25lo0]/v1",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
+ },
+ {
+  "endpoint": "https://api.example.com/v1?",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
+ },
+ {
+  "endpoint": "https://api.example.com/v1#",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
+ },
+ {
+  "endpoint": "https://api.example.com/v 1",
+  "chat": "",
+  "local": false,
+  "keyHost": ""
  }
 ]

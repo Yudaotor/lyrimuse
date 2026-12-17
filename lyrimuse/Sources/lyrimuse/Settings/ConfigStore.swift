@@ -219,6 +219,9 @@ public final class ConfigStore: ObservableObject {
     @Published public var translateLLMKey = ""
     @Published public private(set) var translateLLMEndpoint = ""
     @Published public var translateLLMModel = ""
+    /// 用户在「翻译来源」里手动关过大模型这一级(`TranslationLLM.userOffKey`):之后改地址、模型名、密钥凑齐了也不再自动打开,
+    /// 用户自己点开时清掉。只有 App 读写。见 10 章决策 114。
+    @Published public var translateLLMUserOff = false
     /// 推送提醒的渠道(`notification_channels`,见 Core `NotificationChannel`)。旧版的单渠道字段在 load 时换成这个列表,
     /// 旧键留在文件里不删、也不再写。
     @Published public var notificationChannels: [NotificationChannel] = []
@@ -260,6 +263,7 @@ public final class ConfigStore: ObservableObject {
         var translateMicrosoftKey, translateMicrosoftRegion, translateDeepLKey, translateNiutransKey, translateGoogleKey: String
         var translateLLMKey, translateLLMEndpoint, translateLLMModel: String
         var translateLLMKeyring: TranslationLLMKeyring
+        var translateLLMUserOff: Bool
         var notificationChannels: [NotificationChannel]
         var notificationRoutes: NotificationRouting.Routes
     }
@@ -269,7 +273,7 @@ public final class ConfigStore: ObservableObject {
         lastfmScrobbleSessionKey: "", lastfmScrobbleUsername: "", lastfmScrobbleKeySource: "",
         translateMicrosoftKey: "", translateMicrosoftRegion: "", translateDeepLKey: "", translateNiutransKey: "", translateGoogleKey: "",
         translateLLMKey: "", translateLLMEndpoint: "", translateLLMModel: "", translateLLMKeyring: TranslationLLMKeyring(),
-        notificationChannels: [], notificationRoutes: [:]
+        translateLLMUserOff: false, notificationChannels: [], notificationRoutes: [:]
     )
     private var currentSnapshot: Snapshot {
         Snapshot(
@@ -282,7 +286,7 @@ public final class ConfigStore: ObservableObject {
             translateMicrosoftKey: translateMicrosoftKey, translateMicrosoftRegion: translateMicrosoftRegion,
             translateDeepLKey: translateDeepLKey, translateNiutransKey: translateNiutransKey, translateGoogleKey: translateGoogleKey,
             translateLLMKey: translateLLMKey, translateLLMEndpoint: translateLLMEndpoint, translateLLMModel: translateLLMModel,
-            translateLLMKeyring: llmKeyringToSave,
+            translateLLMKeyring: llmKeyringToSave, translateLLMUserOff: translateLLMUserOff,
             notificationChannels: notificationChannels, notificationRoutes: notificationRoutes
         )
     }
@@ -327,8 +331,9 @@ public final class ConfigStore: ObservableObject {
             "stateRelayHost": URL(string: stateRelayURL.trimmingCharacters(in: .whitespacesAndNewlines))?.host ?? "",
             "translateLLMHost": TranslationLLM.redactableHost(translateLLMEndpoint) ?? "",
         ]
-        // 别的主机存的大模型密钥也收:换过地址的话,引擎早先的日志里可能有它们。
+        // 别的主机存的大模型密钥也收:换过地址的话,引擎早先的日志里可能有它们。主机名同理(预设和本机的不收)。
         for (i, key) in llmKeyringToSave.keys.values.sorted().enumerated() { out["translateLLMKeys.\(i)"] = key }
+        for (i, host) in llmKeyringToSave.redactableHosts.enumerated() { out["translateLLMHosts.\(i)"] = host }
         for (i, ch) in notificationChannels.enumerated() {
             out["notificationChannel\(i).url"] = ch.url
             out["notificationChannel\(i).secret"] = ch.secret
@@ -475,6 +480,7 @@ public final class ConfigStore: ObservableObject {
         translateLLMKey = translateLLMKeyring.key(for: translateLLMEndpoint)
         llmKeysNeedMigration = TranslationLLMKeyring.needsMigration(raw)
         translateLLMModel = raw[TranslationLLM.modelKey] as? String ?? ""
+        translateLLMUserOff = raw[TranslationLLM.userOffKey] as? Bool ?? false
         // 还没有渠道列表的旧配置:换成渠道列表。快照按换好的算(没有要保存的改动),下一次保存时才写进文件;
         // 那之前引擎照样读旧字段,推的是同一个渠道。
         notificationChannels = NotificationChannel.list(fromConfig: raw) ?? NotificationChannel.migrated(fromLegacy: raw)
@@ -607,10 +613,12 @@ public final class ConfigStore: ObservableObject {
         fields.merge(llmKeyFields) { _, new in new }
         // 路由空了就不写这个键(没有键 = 每档都推到全部渠道),写了的要从文件里删掉,所以它算已知键。
         if !notificationRoutes.isEmpty { fields["notification_routes"] = notificationRoutes }
+        // 手动关过大模型才写;清掉时从文件里删,所以也算已知键。
+        if translateLLMUserOff { fields[TranslationLLM.userOffKey] = true }
         do {
             // 合并进磁盘镜像(api_root / bundle_ids 这些 UI 不管的字段原样保留)→ 凭据进保险箱 → 原子写 + 0600
             // → 成功后镜像才更新。磁盘上那份判定为损坏时这里直接抛,一个字节不碰。
-            try writeSplittingCredentials(fields: fields, knownKeys: Set(fields.keys).union(["notification_routes"]))
+            try writeSplittingCredentials(fields: fields, knownKeys: Set(fields.keys).union(["notification_routes", TranslationLLM.userOffKey]))
         } catch JSONConfigDocument.Failure.refusedCorruptFile {
             throw ConfigFileSaveError.refusedCorruptFile
         } catch JSONConfigDocument.Failure.notSerializable {
@@ -641,6 +649,31 @@ public final class ConfigStore: ObservableObject {
 
     /// 存过大模型密钥的预设和别的主机个数(debug/state 用,不带主机名和密钥)。
     public var translationLLMKeySummary: (presets: [String], custom: Int) { llmKeyringToSave.summary }
+
+    /// 大模型那一级的地址、模型名、界面上那把密钥和密钥表,改之前留一份,存盘失败时换回去(`commitLLM`)。
+    struct LLMSettings: Equatable {
+        fileprivate var endpoint, model, key: String
+        fileprivate var keyring: TranslationLLMKeyring
+    }
+
+    var llmSettings: LLMSettings {
+        LLMSettings(endpoint: translateLLMEndpoint, model: translateLLMModel, key: translateLLMKey, keyring: translateLLMKeyring)
+    }
+
+    func restoreLLMSettings(_ saved: LLMSettings) {
+        translateLLMEndpoint = saved.endpoint
+        translateLLMModel = saved.model
+        translateLLMKey = saved.key
+        translateLLMKeyring = saved.keyring
+    }
+
+    /// 用户手动开、关大模型这一级时记下(关 = 之后不再自动打开,开 = 清掉),存盘。见 10 章决策 114。
+    func noteTranslateLLMUserToggle(on: Bool) async {
+        guard translateLLMUserOff == on else { return }
+        translateLLMUserOff = !on
+        if await save() { return }
+        translateLLMUserOff = on
+    }
 
     /// 大模型那一级三项凑齐了没有(引擎 llmAccount 同一条件)。
     public var translationLLMReady: Bool {

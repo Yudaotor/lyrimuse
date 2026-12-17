@@ -48,10 +48,11 @@ public struct TranslationLLMKeyring: Equatable, Sendable {
     }
 
     /// 换地址:界面上那一把(`currentKey`)记回旧地址的主机,返回新地址的主机存的那一把。
-    /// 旧地址不合规时填的那一把还没归属,跟到新地址的主机下(盖掉那个主机原来的)。
+    /// 旧地址不合规时填的那一把还没归属,跟到新地址的主机下;新主机已经存着一把时不搬,留在待归属那格:那一把多半是给
+    /// 别的服务填的(选「自定义」粘了网关的密钥又选回原来那家),盖掉的话这家原来那把就没了。
     public mutating func switching(from old: String, to new: String, currentKey: String) -> String {
         set(currentKey, for: old)
-        if TranslationLLM.keyHost(old) == nil, let host = TranslationLLM.keyHost(new),
+        if TranslationLLM.keyHost(old) == nil, let host = TranslationLLM.keyHost(new), keys[host] == nil,
            let pending = keys.removeValue(forKey: Self.pendingHost) {
             keys[host] = pending
         }
@@ -71,6 +72,13 @@ public struct TranslationLLMKeyring: Equatable, Sendable {
         let byHost = Dictionary(presetHosts, uniquingKeysWith: { first, _ in first })
         let presets = keys.keys.compactMap { byHost[$0] }.sorted()
         return (presets, keys.keys.filter { byHost[$0] == nil }.count)
+    }
+
+    /// 诊断包要打码的主机名:表里存过密钥的、预设以外、不在本机的主机(自建网关、私人域名认得出是谁),排好序。
+    /// 换过地址的话,引擎早先的日志里可能有它们;当前地址那个另由 `TranslationLLM.redactableHost` 收。
+    public var redactableHosts: [String] {
+        let presetHosts = Set(TranslationLLM.presets.compactMap { TranslationLLM.keyHost($0.endpoint) })
+        return keys.keys.filter { $0 != Self.pendingHost && !presetHosts.contains($0) && !TranslationLLM.isLoopbackHost($0) }.sorted()
     }
 
     private mutating func put(_ key: String, host: String) {

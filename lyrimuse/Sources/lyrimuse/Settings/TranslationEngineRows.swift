@@ -233,6 +233,8 @@ struct TranslationEngineRows: View {
     }
 
     private func setOn(_ engine: TranslationEngine, _ on: Bool) {
+        // 大模型:手动关了就记下,之后凑齐了也不再自动打开;手动点开(没凑齐时是展开填写区)清掉,凑齐时照常打开。见 10 章决策 114。
+        if engine == .llm { Task { await config.noteTranslateLLMUserToggle(on: on) } }
         if on, let service = engine.keyService,
            engine == .llm ? !config.translationLLMReady : engine.needsKey && config.translationKey(service).isEmpty {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { model.requestKey(service) }

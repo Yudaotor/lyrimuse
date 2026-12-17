@@ -139,6 +139,7 @@ const (
 	userKeyFailService     = "service"     // 5xx、返回形状不对、别的错误
 	userKeyFailModel       = "model"       // 大模型:地址或模型名不对
 	userKeyFailFormat      = "format"      // 大模型:「测试」时回复里读不出译文;正式翻译时只算这一块没翻出来,不报
+	userKeyFailRegion      = "region"      // 大模型:服务不对所在的国家或地区开放
 )
 
 // userKeyError:一次服务层失败。Error() 不带响应正文,可以直接进日志。
@@ -164,7 +165,7 @@ func (e *userKeyError) Unwrap() error { return e.err }
 
 func (e *userKeyError) cooldown() time.Duration {
 	switch e.kind {
-	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailLanguage, userKeyFailModel:
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailLanguage, userKeyFailModel, userKeyFailRegion:
 		return userKeyRejectCooldown
 	case userKeyFailRate:
 		if e.retryAfter > 0 {
@@ -209,7 +210,7 @@ func userKeyCooling(a userKeyAccount, target string, now time.Time) error {
 	switch s.kind {
 	case userKeyFailLanguage:
 		return errUserKeyCoolingLanguage
-	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailModel:
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailModel, userKeyFailRegion:
 		if userKeyStatusDismissed(a.service) {
 			userKeyCooldownMu.Lock()
 			if userKeyCooldowns[a.service] == s {
@@ -283,6 +284,9 @@ func (e userKeyEndpoints) forAccount(a userKeyAccount) string {
 // translateWithAccount 分块逐个请求。不看冷却、不写状态文件:「测试连接」也走这里。
 func translateWithAccount(ctx context.Context, hc *http.Client, endpoints userKeyEndpoints, a userKeyAccount, lines []string, target string) ([]string, error) {
 	maxLines, maxBytes := userKeyLimits(a.service)
+	if a.service == userKeyServiceLLM && llmEndpointLocal(a.endpoint) {
+		maxLines, maxBytes = llmLocalMaxLines, llmLocalMaxBytes
+	}
 	chunks := chunkLinesByCount(chunkLinesByBytes(lines, maxBytes), maxLines)
 	if len(chunks) > userKeyMaxChunks {
 		return nil, fmt.Errorf("lyrics too long: %d chunks", len(chunks))

@@ -245,3 +245,20 @@ func TestSwapTranslationApplyChecksLyrics(t *testing.T) {
 		t.Fatalf("被顶掉的非机翻译文没收进架子: tr=%q shelf=%+v", en.LyricsTr, en.LyricsTrShelf)
 	}
 }
+
+// 大模型这一级开着、账号凑齐时预翻译跟补翻译一整轮等一样久(大模型一次请求最多等 60 秒,按 30 秒掐断会花两遍钱);
+// 关着、凑不齐时照旧 30 秒。
+func TestSwapTranslationWaitCoversLLM(t *testing.T) {
+	useFakeLLM(t, "", func(http.ResponseWriter, *http.Request) {})
+	if got := swapTranslationWait(); got != translationRoundTimeout || got < llmRequestTimeout {
+		t.Errorf("大模型开着: %v", got)
+	}
+	userKeyTranslateAccount = func(string) (userKeyAccount, bool) { return userKeyAccount{}, false }
+	if got := swapTranslationWait(); got != swapTranslationTimeout {
+		t.Errorf("大模型凑不齐: %v", got)
+	}
+	setTranslationEngine(userKeyServiceLLM, false)
+	if got := swapTranslationWait(); got != swapTranslationTimeout {
+		t.Errorf("大模型关着: %v", got)
+	}
+}

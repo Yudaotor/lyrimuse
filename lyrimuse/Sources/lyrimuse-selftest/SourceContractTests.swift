@@ -5111,7 +5111,7 @@ func runSourceContractSettingsTests() {
                         && sourceHas(sourceBody("struct NotificationLogCard: View {", in: section), "Button(showAll ? L10n.t(\"收起\") : L10n.t(\"展开\")) {"), true,
                     "推送提醒页: 听歌报告卡的小块画淡底加描边,不用默认灰底;推送记录的按钮只写展开 / 收起,不报条数(15 章决策 93)")
         expectEqual(sourceHas(store, "if !notificationRoutes.isEmpty { fields[\"notification_routes\"] = notificationRoutes }")
-                        && sourceHas(store, "knownKeys: Set(fields.keys).union([\"notification_routes\"])")
+                        && sourceHas(store, "knownKeys: Set(fields.keys).union([\"notification_routes\"")
                         && sourceHas(store, "notificationRoutes = NotificationRouting.routes(fromConfig: raw)")
                         && sourceHas(store, "notificationChannels: notificationChannels, notificationRoutes: notificationRoutes"), true,
                     "推送提醒第二期: 路由读进来、算进未保存改动、落盘(空了删键)")

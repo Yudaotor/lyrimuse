@@ -60,9 +60,11 @@ public enum TranslationLLM {
     }
 
     /// 真正发请求的地址:补上 `/chat/completions`。只收 https 和发往本机的 http;带账号密码、查询参数、`#` 的不收(nil)。
+    /// 只收 ASCII,主机名里不许有 `%`(百分号转义、IPv6 区域号):`host` 会把转义和 `xn--` 解成别的样子,引擎拿不到同一个主机名。
     public static func chatEndpoint(_ base: String) -> String? {
-        guard var c = URLComponents(string: base.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let host = c.host, !host.isEmpty, c.user == nil, c.password == nil,
+        let base = base.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard base.unicodeScalars.allSatisfy({ (0x21...0x7e).contains($0.value) }),
+              var c = URLComponents(string: base), let host = asciiHost(c), c.user == nil, c.password == nil,
               c.query == nil, c.fragment == nil else { return nil }
         switch c.scheme?.lowercased() {
         case "https": break
@@ -77,17 +79,28 @@ public enum TranslationLLM {
         return c.string
     }
 
+    /// config.json 里记「用户手动关过大模型这一级」的键(只有 App 读写,引擎不看)。见 10 章决策 114。
+    public static let userOffKey = "translate_llm_user_off"
+
+    /// 改了地址、模型名或密钥之后,大模型这一级的开关要不要跟着动:nil = 不动。凑不齐了就关;头一次凑齐才开,用户手动关过
+    /// (`userOff`)就不再自动开,要用户自己打开。见 10 章决策 114。
+    public static func autoToggle(wasReady: Bool, ready: Bool, userOff: Bool) -> Bool? {
+        guard wasReady != ready else { return nil }
+        if ready, userOff { return nil }
+        return ready
+    }
+
     /// 诊断包要打码的主机名:自填的、不在本机的地址(自建网关、私人域名认得出是谁);预设和本机的是 nil。
     public static func redactableHost(_ endpoint: String) -> String? {
         guard chatEndpoint(endpoint) != nil, preset(for: endpoint) == nil, !isLocalEndpoint(endpoint),
-              let host = URLComponents(string: endpoint.trimmingCharacters(in: .whitespacesAndNewlines))?.host
+              let host = URLComponents(string: endpoint.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap(asciiHost)
         else { return nil }
         return host
     }
 
     /// 地址在这台机器上:歌词不出去,不用密钥,列表里标「本机」。
     public static func isLocalEndpoint(_ base: String) -> Bool {
-        guard chatEndpoint(base) != nil, let host = URLComponents(string: base.trimmingCharacters(in: .whitespacesAndNewlines))?.host
+        guard chatEndpoint(base) != nil, let host = URLComponents(string: base.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap(asciiHost)
         else { return false }
         return isLoopbackHost(host)
     }
@@ -95,7 +108,7 @@ public enum TranslationLLM {
     /// 密钥按哪个主机存(`TranslationLLMKeyring`):地址合规时是它的主机名,小写、不带端口和 IPv6 的方括号;不合规是 nil。
     /// 跟引擎 llmKeyHost 同一套,共用样例 shared/testdata/translate-llm/endpoints.json 的 `keyHost`。
     public static func keyHost(_ endpoint: String) -> String? {
-        guard let chat = chatEndpoint(endpoint), var host = URLComponents(string: chat)?.host?.lowercased(), !host.isEmpty
+        guard let chat = chatEndpoint(endpoint), var host = URLComponents(string: chat).flatMap(asciiHost)?.lowercased()
         else { return nil }
         if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
         return host
@@ -180,6 +193,12 @@ public enum TranslationLLM {
         if chatEndpoint(endpoint) == nil { return .endpoint }
         if model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .model }
         return isReady(endpoint: endpoint, model: model, key: key) ? nil : .key
+    }
+
+    /// 地址里写的那个主机名(`encodedHost`:`xn--` 不解码、转义不还原);空的、带 `%` 的是 nil。
+    private static func asciiHost(_ c: URLComponents) -> String? {
+        guard let host = c.encodedHost, !host.isEmpty, !host.contains("%") else { return nil }
+        return host
     }
 
     /// `localhost`、127.0.0.0/8、`::1`(引擎 guardIsLoopback)。

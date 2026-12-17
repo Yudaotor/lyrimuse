@@ -133,10 +133,10 @@ func runTranslationServiceTests() {
                     "大模型: 点开关时光标放进头一个没填好的框")
         let rows = text(app + "TranslationServiceRows.swift")
         expectEqual([sourceHas(rows, "if service == .llm { llmPanel } else { keyPanel }"),
-                     sourceHas(sourceBody("func commitLLM(_ change: () -> Void) {", in: rows), "guard wasReady != ready else { return }"),
+                     sourceHas(sourceBody("func commitLLM(_ change: () -> Void) {", in: rows), "guard let on = TranslationLLM.autoToggle("),
                      sourceHas(rows, "if service != .llm {\nButton(L10n.t(\"测试\")) {"),
                      sourceHas(rows, "TranslationLLM.presets.first { $0.id == id }?.displayName")], [true, true, true, true],
-                    "大模型(契约): 填写区单独一套;三项头一次凑齐才打开、凑不齐就关;「测试」在服务那一行;预设菜单用本地化的名字")
+                    "大模型(契约): 填写区单独一套;凑齐打开(手动关过的不开)、凑不齐就关;「测试」在服务那一行;预设菜单用本地化的名字")
     }
 
     do {
@@ -289,6 +289,19 @@ func runTranslationServiceTests() {
         expectEqual(pending.keys, ["api.openai.com": "sk-oa", "llm.example.org": "sk-typed"], "大模型密钥: 待归属那格归好后清掉")
         expectEqual(pending.merging(" ", for: openai).keys, ["llm.example.org": "sk-typed"], "大模型密钥: 清空 = 删掉这个主机的")
         expectEqual(pending.merging("sk-x", for: "http://api.openai.com/v1").keys[""], "sk-x", "大模型密钥: 不合规的地址不归到任何主机")
+        // 选「自定义」粘了网关的密钥、又选回存过密钥的那一家:那家原来那把不被盖掉,网关那把留在待归属那格。
+        var gateway = TranslationLLMKeyring(keys: ["api.openai.com": "sk-real"])
+        expectEqual(gateway.switching(from: "", to: openai, currentKey: "sk-gateway"), "sk-real", "大模型密钥: 换回存过密钥的那家,填回那家自己的")
+        expectEqual(gateway.keys, ["api.openai.com": "sk-real", "": "sk-gateway"], "大模型密钥: 待归属那把不盖掉新主机已有的")
+        // 诊断包:表里预设以外、不在本机的主机名都要打码,待归属那格不算。
+        expectEqual(TranslationLLMKeyring(keys: ["api.openai.com": "a", "llm.example.org": "b", "localhost": "c", "": "d", "127.0.0.1": "e",
+                                                 "::1": "f", "xn--r8jz45g.jp": "g", "gw.internal": "h"]).redactableHosts,
+                    ["gw.internal", "llm.example.org", "xn--r8jz45g.jp"], "大模型密钥: 诊断包收预设以外、不在本机的主机名")
+        // 自动开关:凑不齐就关;凑齐了只在用户没手动关过时开;没变化不动。
+        expectEqual([TranslationLLM.autoToggle(wasReady: false, ready: true, userOff: false), TranslationLLM.autoToggle(wasReady: false, ready: true, userOff: true),
+                     TranslationLLM.autoToggle(wasReady: true, ready: false, userOff: false), TranslationLLM.autoToggle(wasReady: true, ready: false, userOff: true),
+                     TranslationLLM.autoToggle(wasReady: true, ready: true, userOff: false), TranslationLLM.autoToggle(wasReady: false, ready: false, userOff: true)],
+                    [true, nil, false, false, nil, nil], "大模型自动开关: 手动关过就不再自动开,凑不齐照旧关")
         let summary = TranslationLLMKeyring(keys: ["api.openai.com": "a", "api.deepseek.com": "b", "llm.example.org": "c"]).summary
         expectEqual(summary.presets, ["deepseek", "openai"], "大模型密钥: debug/state 只报存过的预设")
         expectEqual(summary.custom, 1, "大模型密钥: 预设以外的只报个数")
@@ -315,8 +328,24 @@ func runTranslationServiceTests() {
         let redaction = sourceBody("public var secretsForRedaction: [String: String]", in: store)
         expectEqual(sourceHas(redaction, "for (i, key) in llmKeyringToSave.keys.values.sorted().enumerated() { out[\"translateLLMKeys.\\(i)\"] = key }"), true,
                     "大模型密钥(契约): 诊断包脱敏连别的主机的密钥一起收")
+        expectEqual(sourceHas(redaction, "for (i, host) in llmKeyringToSave.redactableHosts.enumerated() { out[\"translateLLMHosts.\\(i)\"] = host }"), true,
+                    "大模型密钥(契约): 诊断包脱敏连别的主机名一起收")
         let rows = text(app + "TranslationServiceRows.swift")
         expectEqual(rows.contains("translateLLMEndpoint ="), false, "大模型密钥(契约): 设置行不直接改地址")
+        // 契约:改大模型几项存盘失败就换回去、不翻开关;两处自动开关都经 autoToggle;手动开关记进 config。
+        let commit = sourceBody("func commitLLM(_ change: () -> Void)", in: rows)
+        expectEqual(sourceHas(commit, "guard await config.save() else {\n if config.llmSettings == after { config.restoreLLMSettings(before) }\n return\n }"), true,
+                    "大模型设置(契约): 存盘失败换回改之前的样子,不动开关")
+        expectEqual(sourceHas(commit, "TranslationLLM.autoToggle(wasReady: wasReady, ready: ready, userOff: config.translateLLMUserOff)")
+                    && sourceHas(sourceBody("private func save(_ value: String)", in: rows), "TranslationLLM.autoToggle(wasReady: wasReady, ready: config.translationLLMReady,"),
+                    true, "大模型自动开关(契约): 改地址模型名、存密钥两处都看手动关过没有")
+        expectEqual(rows.components(separatedBy: "setTranslationEngine(.llm, on:").count - 1, 2, "大模型自动开关(契约): 设置行只有这两处替用户开关大模型")
+        expectEqual(sourceHas(sourceBody("private func setOn(_ engine: TranslationEngine, _ on: Bool)", in: text(app + "TranslationEngineRows.swift")),
+                              "if engine == .llm { Task { await config.noteTranslateLLMUserToggle(on: on) } }"), true,
+                    "大模型自动开关(契约): 手动开关大模型时记下")
+        expectEqual(sourceHas(sourceBody("public func persistFile() throws", in: store), "if translateLLMUserOff { fields[TranslationLLM.userOffKey] = true }")
+                    && sourceHas(sourceBody("public func load()", in: store), "translateLLMUserOff = raw[TranslationLLM.userOffKey] as? Bool ?? false"), true,
+                    "大模型自动开关(契约): 手动关过的标记存进 config、读入时读回")
         expectEqual(sourceHas(rows, ".onChange(of: config.translateLLMEndpoint) {\n guard service == .llm else { return }\n draft = \"\""), true,
                     "大模型密钥(契约): 换了地址丢掉输入到一半的密钥,不存到新主机名下")
     }

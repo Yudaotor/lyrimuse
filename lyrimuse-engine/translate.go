@@ -1542,6 +1542,10 @@ func myMemoryLangCode(iso string) string {
 	}
 }
 
+// translationRoundTimeout:补翻译一整轮(按用户排的顺序走完各级)最多等多久。换正文前的预翻译在大模型开着时也等这么久
+// (swapTranslationWait)。
+const translationRoundTimeout = 90 * time.Second
+
 // backfillTranslation 后台给一条已有歌词、但没有译文的记录补一份机翻。
 //
 // 跟 backfillPeripheralFields / rescoreLyrics 同一个范式(inflight 去重 + 重新取锁 +
@@ -1573,7 +1577,7 @@ func backfillTranslation(key string) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(withTranslationSwitch(context.Background()), 90*time.Second)
+	ctx, cancel := context.WithTimeout(withTranslationSwitch(context.Background()), translationRoundTimeout)
 	defer cancel()
 	ctx, roundStat := withNetworkRound(ctx)
 	artist, title, _ := splitEnrichKey(key)

@@ -2681,6 +2681,7 @@
 "此文件不是 Lyrimuse 歌词来源脚本" = "Non è uno script di fonte dei testi per Lyrimuse";
 "此时段暂无记录" = "Nessun ascolto in questo periodo";
 "此服务不支持当前译文语言" = "Questo servizio non supporta la lingua di traduzione attuale";
+"此服务在当前网络所在地区不可用" = "Questo servizio non è disponibile nella regione di questa rete";
 "此期间暂无收听记录" = "Nessun ascolto in questo periodo";
 "此期间的歌曲排行中无该歌手的歌曲" = "Nessun brano di questo artista nella classifica brani di questo periodo";
 "此次更新申请了更多权限" = "Questo aggiornamento chiede più permessi";

@@ -62,6 +62,8 @@ public enum TranslationServiceFailure: String, CaseIterable, Sendable {
     case model
     /// 大模型:回了话,但没照要求的格式回(测试时才报,正式翻译交给下一级)。
     case format
+    /// 大模型:服务不对所在的国家或地区开放(OpenAI 403 unsupported_country_region_territory、Gemini「User location is not supported」)。
+    case region
 }
 
 /// 引擎落盘的「自填密钥的翻译服务被拒」(`lyrimuse-translate-status.json`,引擎 translate_userkey_status.go 写):只在密钥被拒、

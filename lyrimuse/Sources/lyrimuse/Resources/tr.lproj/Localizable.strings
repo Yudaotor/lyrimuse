@@ -2565,6 +2565,7 @@
 "此文件不是 Lyrimuse 歌词来源脚本" = "Bu bir Lyrimuse şarkı sözü kaynağı betiği değil";
 "此时段暂无记录" = "Bu dönemde skroplama yok";
 "此服务不支持当前译文语言" = "Bu hizmet geçerli çeviri dilini desteklemiyor";
+"此服务在当前网络所在地区不可用" = "Bu hizmet geçerli ağın bulunduğu bölgede kullanılamıyor";
 "此期间暂无收听记录" = "Bu dönemde dinleme yok";
 "此期间的歌曲排行中无该歌手的歌曲" = "Bu dönemin parça listesinde bu sanatçıya ait parça yok";
 "此次更新申请了更多权限" = "Bu güncelleme daha fazla izin istiyor";

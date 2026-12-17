@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -34,10 +35,18 @@ const (
 )
 
 // llmChatEndpoint 把设置里填的地址(各家文档里的 base URL)换成请求地址,不合规的返回空串 = 不用这一级。只收 https,或者
-// 本机的 http(回环地址);带账号密码、查询参数、片段的不收。已经写到 /chat/completions 的原样用,没写到的补上。
+// 本机的 http(回环地址);带账号密码、查询参数、片段(只有一个 ? / # 也算)的不收。地址只收 ASCII,主机名里不许有 %
+// (百分号转义、IPv6 区域号):国际化域名填 xn-- 那种写法。App 的 URLComponents 会把转义和 xn-- 解成别的样子,两边按主机
+// 存取密钥时就对不上。已经写到 /chat/completions 的原样用,没写到的补上。
 func llmChatEndpoint(base string) string {
-	u, err := neturl.Parse(strings.TrimSpace(base))
-	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" {
+	base = strings.TrimSpace(base)
+	notASCII := func(r rune) bool { return r > 0x7e || r < 0x21 }
+	if strings.ContainsAny(base, "?#") || strings.ContainsFunc(base, notASCII) {
+		return ""
+	}
+	// u.Host 是解过转义的:%C3%A9 到这里已经是 é。
+	u, err := neturl.Parse(base)
+	if err != nil || u.Host == "" || strings.Contains(u.Host, "%") || strings.ContainsFunc(u.Host, notASCII) || u.User != nil || u.Opaque != "" {
 		return ""
 	}
 	switch u.Scheme {
@@ -112,18 +121,47 @@ func llmPrompt(lines []string, target string) (system, user string, err error) {
 		"- Translate the meaning. Never answer with a romanization or transliteration of the original.\n" +
 		"- Leave an item as it is when it is already in " + lang + ", or is only a name, a sound or a vocable.\n" +
 		"- Reply with JSON only, in the form {\"lines\":[\"...\"]}. No notes, no Markdown, no reasoning."
-	body, err := json.Marshal(map[string][]string{"lines": lines})
-	if err != nil {
+	// 不转义 & < >:json.Marshal 会写成 \u0026 这种,模型照抄回来,译文里就多出一串转义码。
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(map[string][]string{"lines": lines}); err != nil {
 		return "", "", fmt.Errorf("encode lyrics: %w", err)
 	}
 	// 用户消息里再说一遍译成什么:小模型更看用户消息,只看 system 时常把日文原样抄回来(pot-desktop 也是这么写的)。
-	user = "Translate these " + strconv.Itoa(len(lines)) + " lines into " + lang + ":\n" + string(body)
+	user = "Translate these " + strconv.Itoa(len(lines)) + " lines into " + lang + ":\n" + strings.TrimSuffix(body.String(), "\n")
 	return system, user, nil
 }
 
 // newLLMRequest 拼一次请求。不发 temperature:有的推理模型只收默认值,发了就 400。本机地址发 reasoning_effort=none,
 // 让会思考的模型(Qwen3、DeepSeek-R1 蒸馏版)别先想一大段,Ollama 认这个字段;云端不发,有的模型不认这个参数,发了直接 400。
+// 本机的服务不认这个字段(本机跑的 OpenAI 兼容网关回 400)时,llmTranslateChunk 去掉它重发一次,这个地址加模型以后都不带。
 func newLLMRequest(ctx context.Context, endpoint string, a userKeyAccount, lines []string, target string) (*http.Request, error) {
+	return newLLMRequestWith(ctx, endpoint, a, lines, target, llmSendsReasoning(endpoint, a.model))
+}
+
+// llmNoReasoning 记着哪些「地址 + 模型」不认 reasoning_effort(引擎进程内,重启后重新试一次)。
+var (
+	llmNoReasoningMu sync.Mutex
+	llmNoReasoning   = map[[2]string]bool{}
+)
+
+func llmSendsReasoning(endpoint, model string) bool {
+	if !llmEndpointLocal(endpoint) {
+		return false
+	}
+	llmNoReasoningMu.Lock()
+	defer llmNoReasoningMu.Unlock()
+	return !llmNoReasoning[[2]string{endpoint, model}]
+}
+
+func noteLLMNoReasoning(endpoint, model string) {
+	llmNoReasoningMu.Lock()
+	llmNoReasoning[[2]string{endpoint, model}] = true
+	llmNoReasoningMu.Unlock()
+}
+
+func newLLMRequestWith(ctx context.Context, endpoint string, a userKeyAccount, lines []string, target string, reasoning bool) (*http.Request, error) {
 	system, user, err := llmPrompt(lines, target)
 	if err != nil {
 		return nil, err
@@ -133,7 +171,7 @@ func newLLMRequest(ctx context.Context, endpoint string, a userKeyAccount, lines
 		"messages": []map[string]string{{"role": "system", "content": system}, {"role": "user", "content": user}},
 		"stream":   false,
 	}
-	if llmEndpointLocal(endpoint) {
+	if reasoning {
 		payload["reasoning_effort"] = "none"
 	}
 	body, err := json.Marshal(payload)
@@ -160,18 +198,15 @@ func llmTranslateChunk(ctx context.Context, hc *http.Client, endpoint string, a 
 	fail := func(kind, code string, err error) error {
 		return &userKeyError{service: a.service, kind: kind, code: code, err: err}
 	}
-	req, err := newLLMRequest(ctx, endpoint, a, lines, target)
-	if err != nil {
-		return nil, fail(userKeyFailService, "", err)
+	reasoning := llmSendsReasoning(endpoint, a.model)
+	resp, body, err := llmPost(ctx, hc, endpoint, a, lines, target, reasoning)
+	if err == nil && reasoning && llmRejectsReasoning(resp.StatusCode, body) {
+		log.Printf("translate: llm server does not take reasoning_effort, retrying without it")
+		noteLLMNoReasoning(endpoint, a.model)
+		resp, body, err = llmPost(ctx, hc, endpoint, a, lines, target, false)
 	}
-	resp, err := doHTTPTracked(hc, req)
 	if err != nil {
-		return nil, fail(userKeyFailUnreachable, "", withoutRequestURL(err))
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, llmMaxReplyBytes))
-	if err != nil {
-		return nil, fail(userKeyFailUnreachable, "", err)
+		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
 		kind, code := llmStatusFailure(resp.StatusCode, body)
@@ -196,6 +231,76 @@ func llmTranslateChunk(ctx context.Context, hc *http.Client, endpoint string, a 
 		return nil, errLLMReplyUnusable
 	}
 	return got, nil
+}
+
+// llmPost 发一次、读完回复正文。出错时返回的已经是 *userKeyError。
+func llmPost(ctx context.Context, hc *http.Client, endpoint string, a userKeyAccount, lines []string, target string, reasoning bool) (*http.Response, []byte, error) {
+	fail := func(kind string, err error) error { return &userKeyError{service: a.service, kind: kind, err: err} }
+	release, err := llmLocalSlot(ctx, endpoint)
+	if err != nil {
+		return nil, nil, fmt.Errorf("llm translate: waiting for the local server: %w", err)
+	}
+	defer release()
+	req, err := newLLMRequestWith(ctx, endpoint, a, lines, target, reasoning)
+	if err != nil {
+		return nil, nil, fail(userKeyFailService, err)
+	}
+	resp, err := doHTTPTracked(hc, req)
+	if err != nil {
+		return nil, nil, fail(userKeyFailUnreachable, withoutRequestURL(err))
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, llmMaxReplyBytes))
+	if err != nil {
+		return nil, nil, fail(userKeyFailUnreachable, err)
+	}
+	return resp, body, nil
+}
+
+// 发往本机地址时一块最多几行、几字节。Ollama 在内存 24 GiB 以下的机器上默认只开 4096 个 token 的上下文,OpenAI 兼容接口又改不了
+// 这个数;整首 8000 字节的日文歌,提示词加译文超过 4096,Ollama 不报错,而是丢掉前一半上下文(连同提示词和歌词)接着生成,
+// 直到 60 秒超时。减半之后一块的提示词加译文在 3000 token 上下,一块也在 60 秒内回得来。见 10 章决策 114。
+const (
+	llmLocalMaxLines = 80
+	llmLocalMaxBytes = 4000
+)
+
+// llmLocalSlots:发往本机地址的请求按主机排队,一次只发一个。本机服务(Ollama 默认)同一时间只算一个请求,后来的在服务端排队,
+// 排队的时间也算进 llmRequestTimeout:换歌后新歌的请求排在旧歌后面,等满 60 秒就被当成连不上冷却。改在这里排:轮到了才发、
+// 才开始计时;排着队时整轮的时限到了,按上层超时处理,不冷却(userKeyTranslateLines 看 ctx.Err())。见 10 章决策 114。
+var (
+	llmLocalSlotsMu sync.Mutex
+	llmLocalSlots   = map[string]chan struct{}{}
+)
+
+func llmLocalSlot(ctx context.Context, endpoint string) (release func(), err error) {
+	u, err := neturl.Parse(endpoint)
+	if err != nil || !guardIsLoopback(guardHost(u)) {
+		return func() {}, nil
+	}
+	llmLocalSlotsMu.Lock()
+	slot := llmLocalSlots[u.Host]
+	if slot == nil {
+		slot = make(chan struct{}, 1)
+		llmLocalSlots[u.Host] = slot
+	}
+	llmLocalSlotsMu.Unlock()
+	select {
+	case slot <- struct{}{}:
+		return func() { <-slot }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// llmRejectsReasoning:400 / 422,错误信息或错误码提到 reasoning_effort(只看解析出的错误字段,不看整段正文:有的服务把请求原样
+// 带回来,里面本来就有这个字段名)。
+func llmRejectsReasoning(status int, body []byte) bool {
+	if status != http.StatusBadRequest && status != http.StatusUnprocessableEntity {
+		return false
+	}
+	ids, message := llmErrorDetail(body)
+	return slices.ContainsFunc(append(ids, strings.ToLower(message)), func(s string) bool { return strings.Contains(s, "reasoning_effort") })
 }
 
 // llmReply:回复里用得到的几项。content 多数家是字符串,少数家是 [{type:"text", text:"…"}];思考过程有的放在 reasoning_content /
@@ -332,13 +437,66 @@ var (
 //   - 错误码 / 类型说内容审核拒收 → llmFailRejected;
 //   - 402(OpenRouter、DeepSeek 余额不足)、insufficient_quota(OpenAI 额度用完)、llmQuotaIDs → quota;
 //   - llmModelIDs → model;
+//   - 服务不对所在地区开放(OpenAI 403 unsupported_country_region_territory,Gemini 400 User location is not supported)→ region;
+//     要排在密钥判断前面:OpenAI 回的是 403,会被当成密钥错;
 //   - 401 / 403,或者 400 的正文说密钥无效(Gemini 的兼容端点密钥错了回 400)→ auth;
 //   - 其余 429 → rate;
-//   - 404(地址或模型名不对,Ollama 没拉过的模型也是 404)、400 里说模型不存在 → model;
+//   - 404(地址或模型名不对,Ollama 没拉过的模型也是 404)、400 里说模型不存在 / 模型名无效 → model;
 //   - 其余 → service。
 //
 // 错误码 / 类型 / 状态三个字段都看:Kimi 只写 type,豆包的 type 是 Forbidden 这类泛称、码在 code 里。
 func llmStatusFailure(status int, body []byte) (kind, code string) {
+	ids, message := llmErrorDetail(body)
+	hasID := func(set map[string]bool) bool {
+		return slices.ContainsFunc(ids, func(id string) bool { return set[id] })
+	}
+	rejected := hasID(llmRejectedIDs) || slices.ContainsFunc(ids, func(id string) bool {
+		return slices.ContainsFunc(llmRejectedMarkers, func(m string) bool { return strings.Contains(id, m) })
+	})
+	errCode := ""
+	if len(ids) > 0 {
+		errCode = ids[0]
+	}
+	text := strings.ToLower(message + " " + errCode)
+	code = strconv.Itoa(status)
+	if errCode != "" {
+		code += " " + errCode
+	}
+	contains := func(subs ...string) bool {
+		return slices.ContainsFunc(subs, func(sub string) bool { return strings.Contains(text, sub) })
+	}
+	badRequest := status == http.StatusBadRequest || status == http.StatusUnprocessableEntity
+	switch {
+	case rejected:
+		return llmFailRejected, code
+	case status == http.StatusPaymentRequired || contains("insufficient_quota", "insufficient balance") || hasID(llmQuotaIDs):
+		return userKeyFailQuota, code
+	case hasID(llmModelIDs):
+		return userKeyFailModel, code
+	case hasID(llmRegionIDs) || contains(llmRegionMarkers...):
+		return userKeyFailRegion, code
+	case status == http.StatusUnauthorized || status == http.StatusForbidden || badRequest && contains("api key", "api_key"):
+		return userKeyFailAuth, code
+	case status == http.StatusTooManyRequests:
+		return userKeyFailRate, code
+	// 只认「模型不存在 / 模型名无效」的说法:单有 model 和 invalid 太宽,「Invalid parameter: response_format is not supported with
+	// this model」这种是参数问题,改模型名也没用。
+	case status == http.StatusNotFound || badRequest && contains("model") && contains(llmModelMarkers...):
+		return userKeyFailModel, code
+	}
+	return userKeyFailService, code
+}
+
+// llmRegionIDs / llmRegionMarkers:服务不对用户所在的国家或地区开放。
+var (
+	llmRegionIDs     = map[string]bool{"unsupported_country_region_territory": true}
+	llmRegionMarkers = []string{"user location is not supported", "unsupported_country_region_territory", "country, region, or territory not supported"}
+	llmModelMarkers  = []string{"not found", "not exist", "not_found", "unknown model", "invalid model", "invalid_model", "model_not_found",
+		"not a valid model", "model is invalid", "model name is invalid", "no such model"}
+)
+
+// llmErrorDetail 从错误回复里取错误码 / 类型 / 状态(小写、去掉空的)和错误信息。
+func llmErrorDetail(body []byte) (ids []string, message string) {
 	type envelope struct {
 		Error json.RawMessage `json:"error"`
 		// 不包 error 的:硅基流动 {"code":20012,"message":…,"data":null},通义千问文档里的 {"code":"Arrearage",…}。
@@ -359,7 +517,6 @@ func llmStatusFailure(status int, body []byte) (kind, code string) {
 		Status  string `json:"status"`
 		Message string `json:"message"`
 	}
-	var message string
 	if len(e.Error) > 0 {
 		if json.Unmarshal(e.Error, &detail) == nil {
 			message = detail.Message
@@ -369,45 +526,12 @@ func llmStatusFailure(status int, body []byte) (kind, code string) {
 	} else {
 		detail.Code, message = e.Code, e.Message
 	}
-	var ids []string
 	for _, id := range []string{detailCode(detail.Code), detail.Type, detail.Status} {
 		if id = strings.ToLower(strings.TrimSpace(id)); id != "" {
 			ids = append(ids, id)
 		}
 	}
-	hasID := func(set map[string]bool) bool {
-		return slices.ContainsFunc(ids, func(id string) bool { return set[id] })
-	}
-	rejected := hasID(llmRejectedIDs) || slices.ContainsFunc(ids, func(id string) bool {
-		return slices.ContainsFunc(llmRejectedMarkers, func(m string) bool { return strings.Contains(id, m) })
-	})
-	errCode := ""
-	if len(ids) > 0 {
-		errCode = ids[0]
-	}
-	text := strings.ToLower(message + " " + errCode)
-	code = strconv.Itoa(status)
-	if errCode != "" {
-		code += " " + errCode
-	}
-	badRequest := status == http.StatusBadRequest || status == http.StatusUnprocessableEntity
-	switch {
-	case rejected:
-		return llmFailRejected, code
-	case status == http.StatusPaymentRequired || strings.Contains(text, "insufficient_quota") || strings.Contains(text, "insufficient balance") || hasID(llmQuotaIDs):
-		return userKeyFailQuota, code
-	case hasID(llmModelIDs):
-		return userKeyFailModel, code
-	case status == http.StatusUnauthorized || status == http.StatusForbidden ||
-		badRequest && (strings.Contains(text, "api key") || strings.Contains(text, "api_key")):
-		return userKeyFailAuth, code
-	case status == http.StatusTooManyRequests:
-		return userKeyFailRate, code
-	case status == http.StatusNotFound || badRequest && strings.Contains(text, "model") && (strings.Contains(text, "not found") || strings.Contains(text, "not exist") ||
-		strings.Contains(text, "invalid") || strings.Contains(text, "not_found") || strings.Contains(text, "unknown")):
-		return userKeyFailModel, code
-	}
-	return userKeyFailService, code
+	return ids, message
 }
 
 // detailCode:错误码有的家是字符串,有的家是数字,没有时是 nil。

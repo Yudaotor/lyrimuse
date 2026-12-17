@@ -38,11 +38,11 @@ func setUserKeyStatusPath(path string) {
 	clearUserKeyStatus()
 }
 
-// noteUserKeyFailure:密钥被拒、额度用完、大模型的地址或模型名不对才写(都要用户去改设置);同一家同一种已经写过、文件还在就不动
+// noteUserKeyFailure:密钥被拒、额度用完、大模型的地址或模型名不对、大模型的服务不对所在地区开放才写(都要用户去改设置或换服务);同一家同一种已经写过、文件还在就不动
 // (since 留第一次的)。文件被 App 撤掉之后再失败照写:冷却过了期或换了目标语言时不经 userKeyStatusDismissed,写过的记录还留着。
 func noteUserKeyFailure(e *userKeyError) {
 	switch e.kind {
-	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailModel:
+	case userKeyFailAuth, userKeyFailQuota, userKeyFailAuthOrQuota, userKeyFailModel, userKeyFailRegion:
 	default:
 		return
 	}

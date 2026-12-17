@@ -38,6 +38,7 @@ extension TranslationServiceFailure {
         case .unreachable: return L10n.t("无法连接")
         case .service: return L10n.t("服务暂时不可用")
         case .model: return L10n.t("地址或模型名有误")
+        case .region: return L10n.t("此服务在当前网络所在地区不可用")
         case .format: return L10n.t("模型未按要求的格式回复")
         }
     }
@@ -259,18 +260,22 @@ final class TranslationServiceModel: ObservableObject {
                 dismissesRejection: liveEndpoint == nil)
     }
 
-    /// 改大模型的地址、模型名或密钥:`change` 改内存里的值,这里存盘;三项头一次凑齐就打开这一级,凑不齐了就关掉,
-    /// 别的改动不动开关(跟填、清密钥那几家同一个规矩)。
+    /// 改大模型的地址、模型名或密钥:`change` 改内存里的值,这里存盘;凑不齐了就关掉这一级,凑齐了打开(用户手动关过的不开,
+    /// `TranslationLLM.autoToggle`),别的改动不动开关。没存成就把这几项换回改之前的样子、开关不动:留着的话界面上是没存进去的值,
+    /// 之后每次保存都会再被拒一遍(同 saveTranslationKey)。等存盘期间又改过的不换,那一次自己会存。
     func commitLLM(_ change: () -> Void) {
         let config = ConfigStore.shared, features = FeatureSettingsStore.shared
-        let wasReady = config.translationLLMReady
+        let before = config.llmSettings, wasReady = config.translationLLMReady
         change()
-        let ready = config.translationLLMReady
+        let after = config.llmSettings, ready = config.translationLLMReady
         reset(.llm)
         Task {
-            await config.save()
-            guard wasReady != ready else { return }
-            features.setTranslationEngine(.llm, on: ready)
+            guard await config.save() else {
+                if config.llmSettings == after { config.restoreLLMSettings(before) }
+                return
+            }
+            guard let on = TranslationLLM.autoToggle(wasReady: wasReady, ready: ready, userOff: config.translateLLMUserOff) else { return }
+            features.setTranslationEngine(.llm, on: on)
             await features.save()
         }
     }
@@ -463,7 +468,8 @@ private struct TranslationServiceKeyRow: View {
         }
     }
 
-    /// 头一次填上密钥就打开这一家,清掉密钥就关掉(密钥可选的 Google 清掉不关);换密钥不动开关。大模型按三项凑没凑齐算。
+    /// 头一次填上密钥就打开这一家,清掉密钥就关掉(密钥可选的 Google 清掉不关);换密钥不动开关。大模型按三项凑没凑齐算,
+    /// 用户手动关过的凑齐了也不开(`TranslationLLM.autoToggle`)。
     private func save(_ value: String) {
         let wasEmpty = config.translationKey(service).isEmpty, wasReady = config.translationLLMReady
         saving = true
@@ -476,8 +482,9 @@ private struct TranslationServiceKeyRow: View {
             replacing = false
             draft = ""
             if service == .llm {
-                guard wasReady != config.translationLLMReady else { return }
-                features.setTranslationEngine(.llm, on: config.translationLLMReady)
+                guard let on = TranslationLLM.autoToggle(wasReady: wasReady, ready: config.translationLLMReady,
+                                                         userOff: config.translateLLMUserOff) else { return }
+                features.setTranslationEngine(.llm, on: on)
                 await features.save()
                 return
             }
