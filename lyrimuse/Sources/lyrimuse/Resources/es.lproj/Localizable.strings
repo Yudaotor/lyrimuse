@@ -1172,6 +1172,7 @@
 "塞尔维亚语" = "Serbio";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Alfabeto latino serbio (recomendado por la ONU), p. ej. Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "Si lo defines, cada solicitud incluye X-Lyrimuse-Signature: sha256=… (un HMAC-SHA256 del cuerpo con este secreto) para que el receptor verifique su origen";
+"填好地址和 API Key 后可获取模型列表" = "Introduce la URL y la API Key para obtener los modelos";
 "填好地址和模型名后使用" = "Introduce la URL y el nombre del modelo para usarlo";
 "增强 LRC" = "LRC mejorado";
 "墨字白边" = "Tinta con contorno";
@@ -1878,6 +1879,7 @@
 "搜索字体" = "Buscar fuentes";
 "搜索时默认按相关度排序：歌名开头匹配的优先，其次是歌名、歌手、专辑中匹配的" = "Al buscar, los resultados se ordenan por relevancia: primero los títulos que empiezan por la búsqueda y luego las coincidencias en título, artista y álbum";
 "搜索期间这首歌曲被修改过，本轮结果未采用" = "Esta canción se editó durante la búsqueda, así que no se aplicó el resultado de esta ronda";
+"搜索模型" = "Buscar modelos";
 "搜索歌名或歌手" = "Buscar título o artista";
 "搜索歌手/歌名/专辑" = "Buscar artista/título/álbum";
 "搜索歌词" = "Buscar letra";
@@ -2010,6 +2012,7 @@
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "Si no tienes cuenta de GitHub, escribe a %@. Haz clic secundario para copiar la dirección";
 "无副行" = "Una sola línea";
 "无匹配的字体" = "Ninguna fuente coincide";
+"无匹配的模型" = "Ningún modelo coincide";
 "无可保存的更改" = "No hay cambios que guardar";
 "无可恢复的歌词" = "No hay letras ocultas que restaurar";
 "无待补交的收听" = "No hay escuchas pendientes";
@@ -2252,6 +2255,7 @@
 "服务拒绝了脚本的凭据，请检查令牌或账号" = "El servicio rechazó las credenciales del script; revisa el token o la cuenta";
 "服务无法启动：%@" = "No se pudo iniciar el servicio: %@";
 "服务暂时不可用" = "El servicio no está disponible por el momento";
+"服务未列出可用的模型" = "El servicio no ofrece modelos utilizables";
 "服务未返回任何结果" = "El servicio no devolvió ningún resultado";
 "服务的响应格式不符合脚本预期" = "La respuesta del servicio no tiene el formato que espera el script";
 "服务设置" = "Ajustes del servicio";
@@ -2310,6 +2314,7 @@
 "未能同步到 %@" = "No se pudo sincronizar con %@";
 "未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "No se pudo comprobar si ListenBrainz importa desde Last.fm";
 "未能获取最近记录" = "No se pudieron cargar las escuchas recientes";
+"未能获取模型列表：%@" = "No se pudieron obtener los modelos: %@";
 "未能获取歌手地区，稍后将自动重试" = "No se pudieron cargar las regiones de los artistas; se reintentará automáticamente";
 "未能识别歌词内容" = "No se reconoció ninguna letra en el archivo";
 "未能跳过此广告" = "No se pudo omitir este anuncio";
@@ -2627,6 +2632,7 @@
 "正在统计歌词库…" = "Contando tu biblioteca de letras…";
 "正在自动保存…" = "Guardando automáticamente…";
 "正在获取授权令牌…" = "Solicitando token de autorización…";
+"正在获取模型列表…" = "Obteniendo modelos…";
 "正在补交…" = "Enviando pendientes…";
 "正在补交（%1$@/%2$@）" = "Enviando pendientes (%1$@/%2$@)";
 "正在补入 ListenBrainz 上新增的收听" = "Añadiendo escuchas nuevas de ListenBrainz";
@@ -3535,6 +3541,7 @@
 "选择播放器" = "Elegir reproductores";
 "选择文件…" = "Elegir archivo…";
 "选择本机的歌词文件，预览后再决定是否采用" = "Elige un archivo de letra de este Mac y previsualízalo antes de aplicarlo";
+"选择模型" = "Elegir modelo";
 "选择歌曲" = "Elegir canción";
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Elige un archivo de letra. También puedes seleccionar sus archivos de traducción y romanización con el mismo nombre";
 "选择歌词显示方式" = "Elige dónde aparece la letra";

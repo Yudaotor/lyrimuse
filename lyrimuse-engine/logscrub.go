@@ -98,6 +98,16 @@ func registerSecretsMinLen(minLen int, values ...string) {
 	secretReplace.Store(strings.NewReplacer(pairs...))
 }
 
+// redactKey 把 text 里的 key 明文换成 redactedMark。回给 App 的错误码取自对方的回复,有的服务把密钥回显在里面;
+// 不靠 registerSecrets 的登记(单测直接调用、密钥短于 minSecretLen 时同样换掉)。
+func redactKey(text, key string) string {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return text
+	}
+	return strings.ReplaceAll(text, key, redactedMark)
+}
+
 // scrubSecrets 对一段将要写进日志的文本做两道脱敏,再把本机家目录换成 `~`。
 func scrubSecrets(s string) string {
 	if r := secretReplace.Load(); r != nil {

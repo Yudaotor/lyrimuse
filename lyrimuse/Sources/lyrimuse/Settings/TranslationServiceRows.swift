@@ -49,6 +49,21 @@ final class TranslationServiceModel: ObservableObject {
     @Published private(set) var expanded: TranslationService?
     /// 没填密钥就点开关的次数:每点一次,密钥输入框拿一次光标。
     @Published private(set) var keyRequests = 0
+    /// 大模型「模型」那一项的候选列表拉到哪一步了。
+    @Published private(set) var modelList: ModelList = .idle
+    /// 预览大模型时输入框里的模型名,只在内存里。
+    @Published private(set) var previewLLMModel = ""
+
+    enum ModelList: Equatable {
+        case idle, loading
+        case listed([String])
+        case failed(TranslationServiceFailure)
+    }
+
+    /// 拉到过的模型列表,按地址和密钥记,只在内存里(App 开着期间)。
+    private var modelCache: [TranslationLLM.ModelsAccount: [String]] = [:]
+    private var modelListAccount: TranslationLLM.ModelsAccount?
+    private var modelListGeneration = 0
 
     /// 换了密钥时撤掉的那一次被拒:引擎热重读到新密钥才删文件,之前读到的还是同一次。
     private var dismissedSince: Int64?
@@ -133,6 +148,7 @@ final class TranslationServiceModel: ObservableObject {
     func setDebugPreview(_ preview: TranslationServicePreview?) {
         generation += 1
         self.preview = preview
+        previewLLMModel = ""
         switch preview?.state {
         case nil, .empty?, .saved?, .live?: test = .idle
         case .testing?: test = .running
@@ -140,10 +156,87 @@ final class TranslationServiceModel: ObservableObject {
         case .failed(let failure)?: test = .failed(failure)
         }
         if let preview, preview.state != .live, let endpoint = preview.endpoint {
-            runTest(.init(service: preview.service, key: "lyrimuse-debug-key", endpoint: endpoint,
+            runTest(.init(service: preview.service, key: Self.debugKey, endpoint: endpoint,
                           llmModel: preview.service == .llm ? "lyrimuse-debug-model" : nil))
         }
     }
+
+    /// 大模型填写区正在画预览(`debug/translation-service?service=llm&endpoint=<回环地址>`,live 除外):地址就是那个回环地址,
+    /// 模型名只记在内存,地址和模型名都不写进设置;拉模型列表用假密钥。
+    var llmPreviewing: Bool { preview.map { $0.service == .llm && $0.state != .live && $0.endpoint != nil } ?? false }
+    /// 大模型填写区此刻显示的地址、模型名。
+    var llmEndpoint: String { llmPreviewing ? preview?.endpoint ?? "" : ConfigStore.shared.translateLLMEndpoint }
+    var llmModel: String { llmPreviewing ? previewLLMModel : ConfigStore.shared.translateLLMModel }
+
+    /// 填写区里改了模型名(手填或从候选里选)。
+    func setLLMModel(_ value: String) {
+        guard !llmPreviewing else {
+            previewLLMModel = value
+            return
+        }
+        commitLLM { ConfigStore.shared.translateLLMModel = value }
+    }
+
+    /// 填写区里改了地址。预览时不改。
+    func setLLMEndpoint(_ value: String) {
+        guard !llmPreviewing else { return }
+        commitLLM { ConfigStore.shared.translateLLMEndpoint = value }
+    }
+
+    /// 拉模型列表用的地址和密钥;凑不齐(地址不合规、发往别处没填密钥)是 nil。
+    private var llmModelsAccount: TranslationLLM.ModelsAccount? {
+        TranslationLLM.modelsAccount(endpoint: llmEndpoint, key: llmPreviewing ? Self.debugKey : ConfigStore.shared.translateLLMKey)
+    }
+
+    /// 地址和密钥凑齐了,能拉模型列表。
+    var canListLLMModels: Bool { llmModelsAccount != nil }
+
+    /// 此刻的地址和密钥对应的拉取状态:`modelList` 是上一次拉的那一份的,地址或密钥换了就不算数,改看缓存。
+    var currentModelList: ModelList {
+        guard let account = llmModelsAccount else { return .idle }
+        if account == modelListAccount { return modelList }
+        return modelCache[account].map { .listed($0) } ?? .idle
+    }
+
+    /// 按此刻的地址和密钥拉一次模型列表(点开模型候选、点「刷新」时):拉到过的直接用,正在拉的不重复拉,`force` 时重拉。
+    /// 只读,不碰翻译的冷却和状态(引擎 translate_llm_models.go)。
+    func loadLLMModels(force: Bool = false) {
+        guard let account = llmModelsAccount else { return }
+        if !force, account == modelListAccount, modelList == .loading { return }
+        if !force, let cached = modelCache[account] {
+            modelListAccount = account
+            modelList = .listed(cached)
+            return
+        }
+        modelListGeneration += 1
+        let ticket = modelListGeneration
+        modelListAccount = account
+        modelList = .loading
+        Task {
+            let outcome = await Task.detached(priority: .userInitiated) {
+                TranslationLLM.ModelLister.run(account, engine: LyrimusePaths.bundledEnginePath,
+                                               environment: LyrimusePaths.engineProcessEnvironment())
+            }.value
+            guard ticket == self.modelListGeneration else { return }
+            switch outcome {
+            case .listed(let models):
+                self.modelCache[account] = models
+                self.modelList = .listed(models)
+            case .failed(let failure):
+                self.modelList = .failed(failure)
+            }
+        }
+    }
+
+    /// 「模型」选单里的候选(`TranslationLLM.candidateModels`)。
+    var candidateModels: [String] {
+        guard case .listed(let models) = currentModelList else {
+            return TranslationLLM.candidateModels(listed: nil, endpoint: llmEndpoint, current: llmModel)
+        }
+        return TranslationLLM.candidateModels(listed: models, endpoint: llmEndpoint, current: llmModel)
+    }
+
+    private static let debugKey = "lyrimuse-debug-key"
 
     /// 大模型那一级的「测试」:发的是设置里存着的三项。
     func testLLM() {
@@ -169,6 +262,15 @@ final class TranslationServiceModel: ObservableObject {
         }
     }
 
+    private var modelListDebug: String {
+        switch currentModelList {
+        case .idle: return "idle"
+        case .loading: return "loading"
+        case .listed(let models): return "listed:\(models.count)"
+        case .failed(let failure): return "failed:\(failure.rawValue)"
+        }
+    }
+
     /// `live` 预览带的回环地址:「测试」把存着的密钥发到那里。
     var liveEndpoint: String? { preview?.state == .live ? preview?.endpoint : nil }
 
@@ -182,6 +284,7 @@ final class TranslationServiceModel: ObservableObject {
                 "keySaved": TranslationService.allCases.filter { !ConfigStore.shared.translationKey($0).isEmpty }.map(\.rawValue),
                 "llmReady": ConfigStore.shared.translationLLMReady,
                 "llmLocal": TranslationLLM.isLocalEndpoint(ConfigStore.shared.translateLLMEndpoint),
+                "llmModelList": modelListDebug, "llmPreviewModel": llmPreviewing ? previewLLMModel : NSNull(),
                 "test": String(describing: test), "rejected": service.flatMap(rejection)?.rawValue ?? NSNull(),
                 "status": status.map { ["service": $0.service, "kind": $0.kind, "since": $0.since] as [String: Any] } ?? NSNull(),
                 "modelDownloads": BergamotModelStore.isAvailable ? BergamotModelStore.shared.progress : [:]]
@@ -211,7 +314,7 @@ struct TranslationServiceKeyPanel: View {
                 HStack(spacing: 10) {
                     Text(L10n.t("译文质量取决于所选模型"))
                         .fixedSize(horizontal: false, vertical: true)
-                    if let url = TranslationLLM.preset(for: config.translateLLMEndpoint)?.keyPageURL {
+                    if let url = TranslationLLM.preset(for: TranslationServiceModel.shared.llmEndpoint)?.keyPageURL {
                         Link(L10n.t("获取 API Key"), destination: url)
                     }
                 }
@@ -280,7 +383,7 @@ private struct TranslationServiceKeyRow: View {
     /// 大模型的测试结果报在服务那一行,这里只说要不要填、密钥被拒。
     private var llmNote: (text: String, tint: Color?)? {
         guard filled else {
-            return (TranslationLLM.isLocalEndpoint(config.translateLLMEndpoint) ? L10n.t("本机地址无需填写") : L10n.t("使用云端服务时必填"), nil)
+            return (TranslationLLM.isLocalEndpoint(model.llmEndpoint) ? L10n.t("本机地址无需填写") : L10n.t("使用云端服务时必填"), nil)
         }
         guard model.test == .idle, let failure = model.rejection(service), failure == .auth || failure == .quota else { return nil }
         return (failure.text(for: service), .red)
@@ -421,7 +524,7 @@ private struct TranslationLLMPresetRow: View {
     }
 
     private var selection: Binding<String> {
-        Binding(get: { TranslationLLM.preset(for: config.translateLLMEndpoint)?.id ?? Self.custom }, set: pick)
+        Binding(get: { TranslationLLM.preset(for: model.llmEndpoint)?.id ?? Self.custom }, set: pick)
     }
 
     var body: some View {
@@ -441,7 +544,7 @@ private struct TranslationLLMPresetRow: View {
 
     /// 换一家时模型名也换成那家建议的(上一家的模型名在这家多半不认);没有建议值的清空,等用户填。
     private func pick(_ id: String) {
-        guard id != selection.wrappedValue else { return }
+        guard id != selection.wrappedValue, !model.llmPreviewing else { return }
         let preset = TranslationLLM.presets.first { $0.id == id }
         TranslationServiceModel.shared.commitLLM {
             config.translateLLMEndpoint = preset?.endpoint ?? ""
@@ -450,7 +553,8 @@ private struct TranslationLLMPresetRow: View {
     }
 }
 
-/// 大模型的地址、模型名。失焦或回车时存。
+/// 大模型的地址、模型名。失焦或回车时存。模型名旁边有候选浮层:点开时拉一次这家的模型列表,拉不到用预设的建议值,
+/// 输入框照旧能手填(见 10 章决策 108)。
 private struct TranslationLLMFieldRow: View {
     enum Field { case endpoint, model }
     let field: Field
@@ -460,7 +564,7 @@ private struct TranslationLLMFieldRow: View {
 
     @ObservedObject private var model = TranslationServiceModel.shared
 
-    private var stored: String { field == .endpoint ? config.translateLLMEndpoint : config.translateLLMModel }
+    private var stored: String { field == .endpoint ? model.llmEndpoint : model.llmModel }
 
     /// 点开关引过来的:光标进头一个没填好的框。
     private var wantsFocus: Bool {
@@ -476,15 +580,18 @@ private struct TranslationLLMFieldRow: View {
     var body: some View {
         SettingsRow(icon: field == .endpoint ? "link" : "cpu", title: field == .endpoint ? L10n.t("地址") : L10n.t("模型"),
                     subtitle: subtitle?.text, subtitleTint: subtitle?.tint) {
-            TextField("", text: $text, prompt: Text(verbatim: field == .endpoint ? "https://api.example.com/v1" : "model-name"))
-                .font(.system(size: 12, design: .monospaced))
-                .frame(width: field == .endpoint ? 240 : 170)
-                .focused($focused)
-                .controlSize(.small)
-                .settingsGlassTextField(focused: focused)
-                .onSubmit(commit)
-                .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-                .accessibilityLabel(field == .endpoint ? L10n.t("地址") : L10n.t("模型"))
+            HStack(spacing: 6) {
+                TextField("", text: $text, prompt: Text(verbatim: field == .endpoint ? "https://api.example.com/v1" : "model-name"))
+                    .font(.system(size: 12, design: .monospaced))
+                    .frame(width: field == .endpoint ? 240 : 170)
+                    .focused($focused)
+                    .controlSize(.small)
+                    .settingsGlassTextField(focused: focused)
+                    .onSubmit(commit)
+                    .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
+                    .accessibilityLabel(field == .endpoint ? L10n.t("地址") : L10n.t("模型"))
+                if field == .model { suggestions }
+            }
         }
         .onAppear {
             text = stored
@@ -495,12 +602,33 @@ private struct TranslationLLMFieldRow: View {
         .onChange(of: stored) { _, value in text = value }
     }
 
+    private var suggestions: some View {
+        let state = model.currentModelList
+        return SettingsGlassSuggestionMenu(
+            items: model.candidateModels, selection: stored, note: note(for: state), loading: state == .loading,
+            searchPrompt: L10n.t("搜索模型"), emptyText: L10n.t("无匹配的模型"), accessibilityLabel: L10n.t("选择模型"),
+            onOpen: { model.loadLLMModels() },
+            onRefresh: model.canListLLMModels ? { model.loadLLMModels(force: true) } : nil
+        ) { picked in
+            text = picked
+            model.setLLMModel(picked)
+        }
+    }
+
+    /// 候选上面那行说明。拉到了就不写;拉不到时下面列的是预设的建议值(有的话)。
+    private func note(for state: TranslationServiceModel.ModelList) -> String? {
+        switch state {
+        case .loading: return L10n.t("正在获取模型列表…")
+        case .failed(let failure): return String(format: L10n.t("未能获取模型列表：%@"), failure.text(for: .llm))
+        case .listed(let models): return models.isEmpty ? L10n.t("服务未列出可用的模型") : nil
+        case .idle: return model.canListLLMModels ? nil : L10n.t("填好地址和 API Key 后可获取模型列表")
+        }
+    }
+
     private func commit() {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         text = value
         guard value != stored else { return }
-        TranslationServiceModel.shared.commitLLM {
-            if field == .endpoint { config.translateLLMEndpoint = value } else { config.translateLLMModel = value }
-        }
+        if field == .endpoint { model.setLLMEndpoint(value) } else { model.setLLMModel(value) }
     }
 }

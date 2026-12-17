@@ -1101,6 +1101,7 @@
 "塞尔维亚语" = "Sırpça";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Sırpça Latin alfabesi (BM önerisi), ör. Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "Ayarlandığında her istek X-Lyrimuse-Signature: sha256=… başlığını (istek gövdesinin bu anahtarla hesaplanan HMAC-SHA256 değeri) taşır; alıcı bununla kaynağı doğrulayabilir";
+"填好地址和 API Key 后可获取模型列表" = "Modelleri almak için adresi ve API Key’i girin";
 "填好地址和模型名后使用" = "Kullanmak için adresi ve model adını girin";
 "增强 LRC" = "Gelişmiş LRC";
 "墨字白边" = "Mürekkep Kontur";
@@ -1775,6 +1776,7 @@
 "搜索字体" = "Font ara";
 "搜索时默认按相关度排序：歌名开头匹配的优先，其次是歌名、歌手、专辑中匹配的" = "Arama sırasında sonuçlar ilgiye göre sıralanır: önce aranan ifadeyle başlayan parça adları, ardından parça adı, sanatçı ve albümde geçenler";
 "搜索期间这首歌曲被修改过，本轮结果未采用" = "Arama sürerken bu parça düzenlendi, bu turun sonucu uygulanmadı";
+"搜索模型" = "Model ara";
 "搜索歌名或歌手" = "Parça adı veya sanatçı ara";
 "搜索歌手/歌名/专辑" = "Sanatçı/Parça/Albüm Ara";
 "搜索歌词" = "Şarkı Sözü Ara";
@@ -1905,6 +1907,7 @@
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "GitHub hesabınız yoksa %@ adresine e-posta gönderin. Adresi kopyalamak için sağ tıklayın";
 "无副行" = "Tek Satır";
 "无匹配的字体" = "Eşleşen font yok";
+"无匹配的模型" = "Eşleşen model yok";
 "无可保存的更改" = "Kaydedilecek değişiklik yok";
 "无可恢复的歌词" = "Geri getirilecek gizli söz yok";
 "无待补交的收听" = "Sonradan gönderilecek dinleme yok";
@@ -2142,6 +2145,7 @@
 "服务拒绝了脚本的凭据，请检查令牌或账号" = "Servis betiğin kimlik bilgilerini reddetti; jetonu veya hesabı denetleyin";
 "服务无法启动：%@" = "Hizmet başlatılamadı: %@";
 "服务暂时不可用" = "Hizmet geçici olarak kullanılamıyor";
+"服务未列出可用的模型" = "Hizmet kullanılabilir model listelemedi";
 "服务未返回任何结果" = "Servis hiç sonuç döndürmedi";
 "服务的响应格式不符合脚本预期" = "Servisin yanıtı betiğin beklediği biçimde değil";
 "服务设置" = "Hizmet Ayarları";
@@ -2200,6 +2204,7 @@
 "未能同步到 %@" = "%@ ile eşzamanlanamadı";
 "未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "ListenBrainz’in Last.fm’den içe aktarıp aktarmadığı denetlenemedi";
 "未能获取最近记录" = "Son dinlemeler yüklenemedi";
+"未能获取模型列表：%@" = "Modeller alınamadı: %@";
 "未能获取歌手地区，稍后将自动重试" = "Sanatçı bölgeleri yüklenemedi, otomatik olarak yeniden denenecek";
 "未能识别歌词内容" = "Dosyada şarkı sözü tanınmadı";
 "未能跳过此广告" = "Bu reklam atlanamadı";
@@ -2514,6 +2519,7 @@
 "正在统计歌词库…" = "Şarkı sözü arşivi sayılıyor…";
 "正在自动保存…" = "Otomatik kaydediliyor…";
 "正在获取授权令牌…" = "Yetki jetonu isteniyor…";
+"正在获取模型列表…" = "Modeller alınıyor…";
 "正在补交…" = "Sonradan gönderiliyor…";
 "正在补交（%1$@/%2$@）" = "Sonradan gönderiliyor (%1$@/%2$@)";
 "正在补入 ListenBrainz 上新增的收听" = "ListenBrainz'deki yeni dinlemeler ekleniyor";
@@ -3409,6 +3415,7 @@
 "选择播放器" = "Çalarları Seç";
 "选择文件…" = "Dosya Seç…";
 "选择本机的歌词文件，预览后再决定是否采用" = "Bu Mac’teki bir şarkı sözü dosyasını seçin ve uygulamadan önce önizleyin";
+"选择模型" = "Model seç";
 "选择歌曲" = "Parça Seç";
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Bir şarkı sözü dosyası seçin; aynı adlı çeviri ve telaffuz dosyalarını da birlikte seçebilirsiniz";
 "选择歌词显示方式" = "Şarkı Sözlerinin Yerini Seçin";

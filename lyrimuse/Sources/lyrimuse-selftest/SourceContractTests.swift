@@ -6476,8 +6476,9 @@ func runSourceContractIdentityTests() {
             //    用 codeLines 剥掉注释再数,计数只反映真实 spawn。
             let code = codeLines(path).map(\.1).joined(separator: "\n")
             let execs = code.components(separatedBy: ".executableURL = URL(fileURLWithPath:").count - 1
-            // TranslationServiceTester.run 在 Core 里走 ProcessRunner,引擎路径和环境由调用处传。
-            let runners = ["ProcessRunner.run(", "TranslationServiceTester.run("].reduce(0) { $0 + code.components(separatedBy: $1).count - 1 }
+            // TranslationServiceTester.run、TranslationLLM.ModelLister.run 在 Core 里走 ProcessRunner,
+            // 引擎路径和环境由调用处传。
+            let runners = ["ProcessRunner.run(", "TranslationServiceTester.run(", "ModelLister.run("].reduce(0) { $0 + code.components(separatedBy: $1).count - 1 }
             let envs = code.components(separatedBy: "LyrimusePaths.engineProcessEnvironment()").count - 1
             if execs + runners != envs {
                 spawnOffenders.append("\(path.split(separator: "/").last ?? ""): spawn \(execs + runners) 处(executableURL \(execs) + ProcessRunner \(runners)), environment \(envs) 处")

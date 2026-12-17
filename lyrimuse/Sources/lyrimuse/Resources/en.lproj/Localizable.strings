@@ -1172,6 +1172,7 @@
 "塞尔维亚语" = "Serbian";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Serbian Latin alphabet (UN-recommended), e.g. Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "When set, every request carries X-Lyrimuse-Signature: sha256=… (an HMAC-SHA256 of the body with this secret) so the receiver can verify where it came from";
+"填好地址和 API Key 后可获取模型列表" = "Enter a URL and API Key to fetch models";
 "填好地址和模型名后使用" = "Enter a URL and model name to use it";
 "增强 LRC" = "Enhanced LRC";
 "墨字白边" = "Ink Outline";
@@ -1878,6 +1879,7 @@
 "搜索字体" = "Search fonts";
 "搜索时默认按相关度排序：歌名开头匹配的优先，其次是歌名、歌手、专辑中匹配的" = "While searching, results are ranked by relevance: titles that start with the query first, then matches in the title, artist and album";
 "搜索期间这首歌曲被修改过，本轮结果未采用" = "This song was edited while the search ran, so this round’s result wasn’t applied";
+"搜索模型" = "Search models";
 "搜索歌名或歌手" = "Search title or artist";
 "搜索歌手/歌名/专辑" = "Search Artist/Title/Album";
 "搜索歌词" = "Search Lyrics";
@@ -2010,6 +2012,7 @@
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "Without a GitHub account, email %@. Right-click to copy the address";
 "无副行" = "Single Line";
 "无匹配的字体" = "No matching fonts";
+"无匹配的模型" = "No matching models";
 "无可保存的更改" = "No changes to save";
 "无可恢复的歌词" = "No hidden lyrics to restore";
 "无待补交的收听" = "No listens to backfill";
@@ -2252,6 +2255,7 @@
 "服务拒绝了脚本的凭据，请检查令牌或账号" = "The service rejected the script’s credentials. Check the token or account";
 "服务无法启动：%@" = "The service couldn’t start: %@";
 "服务暂时不可用" = "The service is temporarily unavailable";
+"服务未列出可用的模型" = "The service listed no usable models";
 "服务未返回任何结果" = "The service returned no results";
 "服务的响应格式不符合脚本预期" = "The service’s response isn’t in the format the script expects";
 "服务设置" = "Service Settings";
@@ -2310,6 +2314,7 @@
 "未能同步到 %@" = "Couldn’t sync to %@";
 "未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "Couldn’t check whether ListenBrainz is importing from Last.fm";
 "未能获取最近记录" = "Couldn’t load recent listens";
+"未能获取模型列表：%@" = "Couldn’t fetch models: %@";
 "未能获取歌手地区，稍后将自动重试" = "Couldn’t load artist regions, will retry automatically";
 "未能识别歌词内容" = "No lyrics recognized in the file";
 "未能跳过此广告" = "Couldn’t skip this ad";
@@ -2627,6 +2632,7 @@
 "正在统计歌词库…" = "Counting your lyrics library…";
 "正在自动保存…" = "Auto-saving…";
 "正在获取授权令牌…" = "Requesting authorization token…";
+"正在获取模型列表…" = "Fetching models…";
 "正在补交…" = "Backfilling…";
 "正在补交（%1$@/%2$@）" = "Backfilling (%1$@/%2$@)";
 "正在补入 ListenBrainz 上新增的收听" = "Adding new listens from ListenBrainz";
@@ -3535,6 +3541,7 @@
 "选择播放器" = "Choose Players";
 "选择文件…" = "Choose File…";
 "选择本机的歌词文件，预览后再决定是否采用" = "Choose a lyrics file on this Mac and preview it before applying";
+"选择模型" = "Choose a model";
 "选择歌曲" = "Choose Song";
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Choose a lyrics file. You can also select its translation and romanization files with the same name";
 "选择歌词显示方式" = "Choose Where Lyrics Appear";

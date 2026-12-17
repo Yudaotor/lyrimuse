@@ -1101,6 +1101,7 @@
 "塞尔维亚语" = "Tiếng Serbia";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Chữ Latinh tiếng Serbia (Liên Hợp Quốc khuyến nghị), ví dụ Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "Khi điền, mỗi yêu cầu sẽ kèm X-Lyrimuse-Signature: sha256=… (HMAC-SHA256 của nội dung yêu cầu tính bằng khóa này), bên nhận có thể dùng để xác minh nguồn gửi";
+"填好地址和 API Key 后可获取模型列表" = "Nhập địa chỉ và API Key để tải danh sách mô hình";
 "填好地址和模型名后使用" = "Nhập địa chỉ và tên mô hình để sử dụng";
 "增强 LRC" = "LRC nâng cao";
 "墨字白边" = "Viền trắng";
@@ -1775,6 +1776,7 @@
 "搜索字体" = "Tìm phông chữ";
 "搜索时默认按相关度排序：歌名开头匹配的优先，其次是歌名、歌手、专辑中匹配的" = "Khi tìm kiếm, kết quả được sắp theo độ liên quan: tên bài hát bắt đầu bằng từ khóa xếp trước, sau đó đến kết quả khớp trong tên bài hát, nghệ sĩ và album";
 "搜索期间这首歌曲被修改过，本轮结果未采用" = "Bài hát này đã bị sửa trong lúc tìm, nên không áp dụng kết quả lần này";
+"搜索模型" = "Tìm mô hình";
 "搜索歌名或歌手" = "Tìm tên bài hoặc nghệ sĩ";
 "搜索歌手/歌名/专辑" = "Tìm nghệ sĩ/tên bài hát/album";
 "搜索歌词" = "Tìm lời bài hát";
@@ -1905,6 +1907,7 @@
 "无 GitHub 账号时，可发送邮件至 %@；右键点按可拷贝地址" = "Nếu không có tài khoản GitHub, hãy gửi email tới %@; bấm chuột phải để sao chép địa chỉ";
 "无副行" = "Một dòng";
 "无匹配的字体" = "Không có phông chữ phù hợp";
+"无匹配的模型" = "Không có mô hình phù hợp";
 "无可保存的更改" = "Không có thay đổi để lưu";
 "无可恢复的歌词" = "Không có lời để khôi phục";
 "无待补交的收听" = "Không có lượt nghe cần gửi bù";
@@ -2142,6 +2145,7 @@
 "服务拒绝了脚本的凭据，请检查令牌或账号" = "Dịch vụ đã từ chối thông tin đăng nhập của tập lệnh, hãy kiểm tra token hoặc tài khoản";
 "服务无法启动：%@" = "Không thể khởi động dịch vụ: %@";
 "服务暂时不可用" = "Dịch vụ tạm thời không khả dụng";
+"服务未列出可用的模型" = "Dịch vụ không có mô hình dùng được";
 "服务未返回任何结果" = "Dịch vụ không trả về kết quả nào";
 "服务的响应格式不符合脚本预期" = "Phản hồi của dịch vụ không đúng định dạng mà tập lệnh mong đợi";
 "服务设置" = "Cài đặt dịch vụ";
@@ -2200,6 +2204,7 @@
 "未能同步到 %@" = "Không đồng bộ được với %@";
 "未能确认 ListenBrainz 网站的 Last.fm 导入状态" = "Không kiểm tra được ListenBrainz có đang nhập từ Last.fm hay không";
 "未能获取最近记录" = "Không thể tải lượt nghe gần đây";
+"未能获取模型列表：%@" = "Không tải được danh sách mô hình: %@";
 "未能获取歌手地区，稍后将自动重试" = "Không tải được khu vực của nghệ sĩ, sẽ tự thử lại sau";
 "未能识别歌词内容" = "Không nhận diện được lời trong tệp";
 "未能跳过此广告" = "Không bỏ qua được quảng cáo này";
@@ -2514,6 +2519,7 @@
 "正在统计歌词库…" = "Đang thống kê thư viện lời…";
 "正在自动保存…" = "Đang tự động lưu…";
 "正在获取授权令牌…" = "Đang lấy token ủy quyền…";
+"正在获取模型列表…" = "Đang tải danh sách mô hình…";
 "正在补交…" = "Đang gửi bù…";
 "正在补交（%1$@/%2$@）" = "Đang gửi bù (%1$@/%2$@)";
 "正在补入 ListenBrainz 上新增的收听" = "Đang thêm lượt nghe mới từ ListenBrainz";
@@ -3409,6 +3415,7 @@
 "选择播放器" = "Chọn trình phát";
 "选择文件…" = "Chọn tệp…";
 "选择本机的歌词文件，预览后再决定是否采用" = "Chọn tệp lời trên máy, xem trước rồi quyết định có áp dụng không";
+"选择模型" = "Chọn mô hình";
 "选择歌曲" = "Chọn bài hát";
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Chọn tệp lời, có thể chọn cùng lúc tệp bản dịch và phát âm cùng tên";
 "选择歌词显示方式" = "Chọn nơi hiện lời";

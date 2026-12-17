@@ -113,7 +113,7 @@ func testTranslationService(ctx context.Context, hc *http.Client, req translatio
 	if err != nil {
 		var failure *userKeyError
 		if errors.As(err, &failure) {
-			return translationTestReply{Kind: failure.kind, Code: failure.code}
+			return translationTestReply{Kind: failure.kind, Code: redactKey(failure.code, req.Key)}
 		}
 		return translationTestReply{Kind: userKeyFailService}
 	}

@@ -1,4 +1,5 @@
 import Foundation
+import LyrimuseCoreBase
 
 /// 翻译来源里的「大模型」那一级:走 OpenAI 兼容的 `/chat/completions`,用户填地址、模型名,发往别处时再填密钥。
 /// 地址规则跟引擎 translate_llm.go 的 llmChatEndpoint 同一套,两边共用样例 shared/testdata/translate-llm/endpoints.json。
@@ -16,21 +17,27 @@ public enum TranslationLLM {
         /// 换到这家时填进模型名的建议值;空 = 留给用户填(各家模型目录变得快,或者要看本机装了什么)。
         public let model: String
         public let keyPageURL: URL?
+        /// 模型名候选里 `model` 之外的几个,拉不到这家的模型列表时用。
+        var otherModels: [String] = []
+
+        /// 拉不到模型列表时给的候选。
+        public var suggestedModels: [String] { ([model] + otherModels).filter { !$0.isEmpty } }
 
         public var isLocal: Bool { TranslationLLM.isLocalEndpoint(endpoint) }
     }
 
     public static let presets: [Preset] = [
         Preset(id: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1", model: "gpt-4o-mini",
-               keyPageURL: URL(string: "https://platform.openai.com/api-keys")),
+               keyPageURL: URL(string: "https://platform.openai.com/api-keys"), otherModels: ["gpt-4.1-mini", "gpt-4.1-nano", "gpt-4o"]),
         Preset(id: "gemini", name: "Gemini", endpoint: "https://generativelanguage.googleapis.com/v1beta/openai",
-               model: "gemini-2.5-flash-lite", keyPageURL: URL(string: "https://aistudio.google.com/apikey")),
+               model: "gemini-2.5-flash-lite", keyPageURL: URL(string: "https://aistudio.google.com/apikey"),
+               otherModels: ["gemini-2.5-flash"]),
         Preset(id: "deepseek", name: "DeepSeek", endpoint: "https://api.deepseek.com/v1", model: "deepseek-chat",
                keyPageURL: URL(string: "https://platform.deepseek.com/api_keys")),
         Preset(id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", model: "",
                keyPageURL: URL(string: "https://openrouter.ai/settings/keys")),
         Preset(id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", model: "",
-               keyPageURL: URL(string: "https://console.groq.com/keys")),
+               keyPageURL: URL(string: "https://console.groq.com/keys"), otherModels: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]),
         Preset(id: "ollama", name: "Ollama", endpoint: "http://localhost:11434/v1", model: "", keyPageURL: nil),
         Preset(id: "lmstudio", name: "LM Studio", endpoint: "http://localhost:1234/v1", model: "", keyPageURL: nil),
     ]
@@ -70,6 +77,72 @@ public enum TranslationLLM {
     public static func isReady(endpoint: String, model: String, key: String) -> Bool {
         chatEndpoint(endpoint) != nil && !model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && (!key.isEmpty || isLocalEndpoint(endpoint))
+    }
+
+    // MARK: 模型名候选
+
+    /// 拉模型列表用的那一份地址和密钥:地址按 `chatEndpoint` 归一,缓存按它认。
+    public struct ModelsAccount: Hashable, Sendable {
+        public let endpoint: String
+        public let key: String
+    }
+
+    /// 能不能拉模型列表:地址合规,发往别处时填了密钥(同 `isReady`,只是不要模型名)。
+    public static func modelsAccount(endpoint: String, key: String) -> ModelsAccount? {
+        guard let chat = chatEndpoint(endpoint), !key.isEmpty || isLocalEndpoint(endpoint) else { return nil }
+        return ModelsAccount(endpoint: chat, key: key)
+    }
+
+    /// 「模型」那一项的候选:拉到的列表,拉不到或是空的就用这家预设的建议值;输入框里现有的名字不在里面时排在最前,
+    /// 选单里看得见它、也不会被换掉。
+    public static func candidateModels(listed: [String]?, endpoint: String, current: String) -> [String] {
+        var models = listed ?? []
+        if models.isEmpty { models = preset(for: endpoint)?.suggestedModels ?? [] }
+        let current = current.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !current.isEmpty, !models.contains(current) { models.insert(current, at: 0) }
+        return models
+    }
+
+    /// 拉一次模型列表的结果。
+    public enum ModelsOutcome: Equatable, Sendable {
+        case listed([String])
+        case failed(TranslationServiceFailure)
+    }
+
+    /// 拉起引擎子命令 `list-llm-models`(引擎 translate_llm_models.go):`GET {地址}/models`,滤掉不能对话的模型。
+    /// 密钥只走标准输入,同 `TranslationServiceTester`。
+    public enum ModelLister {
+        public static let command = "list-llm-models"
+        /// 比引擎自己的等待上限(15 秒)长,超时由引擎报。
+        public static let timeout: TimeInterval = 20
+
+        struct Request: Encodable {
+            let endpoint: String
+            let key: String
+        }
+
+        /// 引擎 llmModelsReply。
+        struct Reply: Decodable {
+            let ok: Bool
+            let kind: String?
+            let models: [String]?
+        }
+
+        static func outcome(from output: Data) -> ModelsOutcome {
+            guard let reply = try? JSONDecoder().decode(Reply.self, from: output) else { return .failed(.service) }
+            guard reply.ok else { return .failed(reply.kind.flatMap(TranslationServiceFailure.init(rawValue:)) ?? .service) }
+            return .listed(reply.models ?? [])
+        }
+
+        /// 会等子进程跑完,别在主线程调。
+        public static func run(_ account: ModelsAccount, engine: String, environment: [String: String]?,
+                               timeout: TimeInterval = timeout) -> ModelsOutcome {
+            guard let input = try? JSONEncoder().encode(Request(endpoint: account.endpoint, key: account.key)),
+                  let result = ProcessRunner.run(engine, [command], timeout: timeout, environment: environment, input: input)
+            else { return .failed(.service) }
+            if result.timedOut { return .failed(.unreachable) }
+            return outcome(from: result.stdout)
+        }
     }
 
     public enum Field: Equatable, Sendable { case endpoint, model, key }

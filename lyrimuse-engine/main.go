@@ -188,6 +188,11 @@ func main() {
 		runTestTranslationCLI()
 		return
 	}
+	// `lyrimuse-engine list-llm-models`:标准输入给大模型的地址和密钥,回能选的模型名(见 translate_llm_models.go)。
+	if len(os.Args) > 1 && os.Args[1] == "list-llm-models" {
+		runListLLMModelsCLI()
+		return
+	}
 	// `lyrimuse-engine top-artists ...`:合并同名歌手后的 Top 榜(见 topartistscli.go)。
 	if len(os.Args) > 1 && os.Args[1] == "top-artists" {
 		runTopArtistsCLI(os.Args[2:])

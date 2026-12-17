@@ -126,6 +126,62 @@ func runTranslationServiceTests() {
     }
 
     do {
+        print("\n== 自己的翻译服务: 大模型的模型候选 ==")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-llm-models-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let engine = dir.appendingPathComponent("engine")
+        let account = TranslationLLM.modelsAccount(endpoint: "https://api.deepseek.com/v1/", key: "sk-9")
+        func list(reply: String, status: Int = 0, sleep: Int = 0,
+                  timeout: TimeInterval = TranslationLLM.ModelLister.timeout) -> TranslationLLM.ModelsOutcome? {
+            let script = "#!/bin/sh\nprintf '%s' \"$*\" > '\(dir.path)/args'\ncat > '\(dir.path)/input'\nsleep \(sleep)\nprintf '%s' '\(reply)'\nexit \(status)\n"
+            try? script.write(to: engine, atomically: true, encoding: .utf8)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.path)
+            return account.map { TranslationLLM.ModelLister.run($0, engine: engine.path, environment: nil, timeout: timeout) }
+        }
+        expectEqual(list(reply: #"{"ok":true,"models":["deepseek-chat","deepseek-reasoner"]}"#), .listed(["deepseek-chat", "deepseek-reasoner"]),
+                    "模型列表: 拉到了")
+        expectEqual((try? String(contentsOf: dir.appendingPathComponent("args"), encoding: .utf8)), "list-llm-models",
+                    "模型列表: 命令行参数里没有密钥")
+        let input = (try? Data(contentsOf: dir.appendingPathComponent("input")))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] }
+        expectEqual(input, ["endpoint": "https://api.deepseek.com/v1/chat/completions", "key": "sk-9"], "模型列表: 地址归一、密钥走标准输入")
+        expectEqual(list(reply: #"{"ok":true}"#), .listed([]), "模型列表: 服务列了个空表")
+        expectEqual(list(reply: #"{"ok":false,"kind":"auth","code":"401"}"#), .failed(.auth), "模型列表: 认得失败类别")
+        expectEqual(list(reply: #"{"ok":false,"kind":"???"}"#), .failed(.service), "模型列表: 不认得的类别当服务出错")
+        expectEqual(list(reply: "", status: 1), .failed(.service), "模型列表: 没输出当服务出错")
+        expectEqual(list(reply: #"{"ok":true,"models":["late"]}"#, sleep: 5, timeout: 0.3), .failed(.unreachable),
+                    "模型列表: 等不到引擎回话算连不上")
+        expectEqual(account.map { TranslationLLM.ModelLister.run($0, engine: dir.appendingPathComponent("none").path, environment: nil) },
+                    .failed(.service), "模型列表: 引擎起不来当服务出错")
+        expectEqual(TranslationLLM.ModelLister.timeout > 15, true, "模型列表: App 等得比引擎的 15 秒久")
+
+        let local = "http://localhost:11434/v1", cloud = "https://api.openai.com/v1"
+        expectEqual([TranslationLLM.modelsAccount(endpoint: local, key: "") != nil, TranslationLLM.modelsAccount(endpoint: cloud, key: "") != nil,
+                     TranslationLLM.modelsAccount(endpoint: cloud, key: "sk") != nil,
+                     TranslationLLM.modelsAccount(endpoint: "http://example.com/v1", key: "sk") != nil],
+                    [true, false, true, false], "模型列表: 本机不用密钥就能拉,云端要密钥,地址要合规")
+        expectEqual(TranslationLLM.modelsAccount(endpoint: cloud + "/", key: "sk") == TranslationLLM.modelsAccount(endpoint: cloud, key: "sk"), true,
+                    "模型列表: 地址末尾的 / 不算另一份(缓存认得回来)")
+        expectEqual(TranslationLLM.candidateModels(listed: ["a", "b"], endpoint: cloud, current: "b"), ["a", "b"], "模型候选: 拉到的列表照用")
+        expectEqual(TranslationLLM.candidateModels(listed: ["a", "b"], endpoint: cloud, current: " my-model "), ["my-model", "a", "b"],
+                    "模型候选: 手填的不在列表里时排最前,不被换掉")
+        expectEqual(TranslationLLM.candidateModels(listed: nil, endpoint: cloud, current: ""),
+                    TranslationLLM.preset(for: cloud)?.suggestedModels ?? ["?"], "模型候选: 拉不到用这家预设的建议值")
+        expectEqual(TranslationLLM.candidateModels(listed: [], endpoint: "https://api.deepseek.com/v1", current: "x"), ["x", "deepseek-chat"],
+                    "模型候选: 列了空表同样用建议值,手填的照旧在")
+        expectEqual(TranslationLLM.candidateModels(listed: nil, endpoint: "https://my.example.com/v1", current: ""), [],
+                    "模型候选: 自定义地址拉不到就没有候选,只能手填")
+        expectEqual(TranslationLLM.presets.filter { !$0.model.isEmpty && $0.suggestedModels.first != $0.model }.map(\.id), [],
+                    "模型候选: 预设的建议值头一个就是换过去时填进去的那个")
+        let rows = text(app + "TranslationServiceRows.swift")
+        let fieldRow = sourceBody("private struct TranslationLLMFieldRow: View {", in: rows)
+        expectEqual([sourceHas(fieldRow, "onOpen: { model.loadLLMModels() }"), sourceHas(fieldRow, "model.setLLMModel(picked)"),
+                     sourceHas(sourceBody("func setLLMEndpoint(_ value: String) {", in: rows), "guard !llmPreviewing else { return }")],
+                    [true, true, true], "模型候选(契约): 点开候选才拉;选中的走同一条存盘路径;预览时不改设置里的地址")
+    }
+
+    do {
         print("\n== 自己的翻译服务: 署名的空格 ==")
         expectEqual(TranslationService.attribution(template: "译文由 %@ 提供", name: "小牛翻译"), "译文由小牛翻译提供", "署名: 中文名两侧不空格")
         expectEqual(TranslationService.attribution(template: "譯文由 %@ 提供", name: "小牛翻譯"), "譯文由小牛翻譯提供", "署名: 繁体同样")

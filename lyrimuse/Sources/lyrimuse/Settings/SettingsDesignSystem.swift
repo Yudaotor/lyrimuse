@@ -2593,6 +2593,127 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
     }
 }
 
+/// 输入框旁边的玻璃小胶囊,点开是候选浮层:点一项填进输入框,输入框照旧能手填(大模型的「模型」)。
+/// 候选多时顶上有搜索框;`note` 是候选上面一行说明(拉取中、拉取失败的原因),`onRefresh` 给了就在底部放「刷新」。
+/// 胶囊和浮层同 `SettingsGlassPopoverMenu`(玻璃档跟着 `settingsCardBackground` 走 macOS 26 门控)。
+struct SettingsGlassSuggestionMenu: View {
+    let items: [String]
+    let selection: String
+    var note: String?
+    var loading = false
+    let searchPrompt: String
+    let emptyText: String
+    let accessibilityLabel: String
+    var height: CGFloat = 28
+    /// 浮层打开时调一次(调用方在这里按需去拉候选)。
+    var onOpen: () -> Void = {}
+    var onRefresh: (() -> Void)?
+    let onPick: (String) -> Void
+    @State private var shown = false
+    @State private var query = ""
+
+    private static var searchThreshold: Int { 14 }
+    private static var listHeight: CGFloat { 300 }
+
+    private var filtered: [String] {
+        let keyword = query.trimmingCharacters(in: .whitespaces)
+        guard !keyword.isEmpty else { return items }
+        return items.filter { $0.localizedCaseInsensitiveContains(keyword) }
+    }
+
+    var body: some View {
+        Button {
+            query = ""
+            shown.toggle()
+        } label: {
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: height, height: height)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(SettingsGlassHoverButtonStyle(isOpen: shown))
+        .settingsCardBackground(cornerRadius: height / 2)
+        .fixedSize()
+        .accessibilityLabel(accessibilityLabel)
+        .popover(isPresented: $shown, arrowEdge: .bottom) {
+            panel.onAppear(perform: onOpen)
+        }
+    }
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if items.count > Self.searchThreshold {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    TextField(searchPrompt, text: $query)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                Divider()
+            }
+            if loading || note != nil {
+                HStack(spacing: 6) {
+                    if loading { ProgressView().controlSize(.mini) }
+                    if let note {
+                        Text(note).font(.system(size: 11)).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, 13)
+                .padding(.vertical, 6)
+            }
+            if filtered.count > Self.searchThreshold {
+                ScrollViewReader { reader in
+                    ScrollView { rows }
+                        .frame(height: Self.listHeight)
+                        .onAppear { reader.scrollTo(selection, anchor: .center) }
+                }
+            } else if !filtered.isEmpty {
+                rows
+            } else if !query.isEmpty {
+                Text(emptyText).font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+            }
+            if let onRefresh {
+                Divider()
+                Button {
+                    onRefresh()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 10, weight: .semibold))
+                        Text(L10n.t("刷新")).font(.system(size: 12))
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.glassListRow)
+                .foregroundStyle(.secondary)
+                .disabled(loading)
+                .padding(5)
+            }
+        }
+        .frame(width: 260)
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(filtered, id: \.self) { item in
+                GlassPopoverMenuRow(title: item, checked: item == selection) {
+                    shown = false
+                    onPick(item)
+                }
+            }
+        }
+        .padding(5)
+    }
+}
+
 /// 玻璃浮层菜单里的一条:动作、破坏性动作(红字,同系统菜单的 `role: .destructive`)、分隔线,或一条不可点的说明(作用范围这类)。
 enum SettingsGlassMenuEntry {
     case action(String, () -> Void)

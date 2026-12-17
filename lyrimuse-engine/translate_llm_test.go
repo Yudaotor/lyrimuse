@@ -463,6 +463,18 @@ func TestTestTranslationServiceLLM(t *testing.T) {
 	if translationTestTimeoutFor("llm") != llmTestTimeout || translationTestTimeoutFor("deepl") != translationTestTimeout {
 		t.Error("大模型的「测试」等得久,别家照旧")
 	}
+	// 对方在错误码里回显密钥:回给 App 的错误码里换掉。
+	const key = "sk-echo-0123456789"
+	echo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, `{"error":{"code":"bad key `+key+`"}}`)
+	}))
+	defer echo.Close()
+	got = testTranslationService(ctx, http.DefaultClient, translationTestRequest{Service: "llm", Key: key, Target: "zh",
+		LLMEndpoint: echo.URL + "/v1", LLMModel: "m"})
+	if got.Kind != userKeyFailAuth || strings.Contains(got.Code, key) || !strings.Contains(got.Code, redactedMark) {
+		t.Errorf("回显的密钥: %+v", got)
+	}
 }
 
 // 出站闸:用户填的主机上 OpenAI 兼容接口的 POST 按只读查询过闸(按主机限速、429 后冷却);别的路径的 POST 不算。
