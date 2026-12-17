@@ -1060,89 +1060,6 @@ enum LyricsManagerPreviewMotion {
     static let karaokeLayer: AnyTransition = .asymmetric(insertion: .identity, removal: .opacity)
 }
 
-/// 预览行的动画闸。窗口不出帧(被整扇挡住、最小化、在别的桌面、锁屏,隐身开的验证窗口也算,
-/// `WindowSurfaceState.rendersFrames`)时 SwiftUI 的动画停在起点:换句的颜色停在旧值,逐字染色那一层的退场淡出
-/// 一直淡不完,而那一层自己按帧时钟重画,唱过一句就多留一句实色。所以不出帧时这份预览不做隐式动画,换句直接落到终态;
-/// 重新出帧时,只要不出帧那段里有过更新,或者刚好在一段过渡途中停住,就整份行重建一次,清掉停在半路的过渡。
-/// 窗口出帧时不碰事务,观感照旧(11 章决策 199)。
-@MainActor
-final class LyricsPreviewAnimationGate: ObservableObject {
-    /// 行容器以它为身份:变了整份行重建。
-    @Published private(set) var epoch = 0
-    weak var window: NSWindow?
-    private(set) var tracker = StalledAnimationTracker()
-    private var rebuildQueued = false
-
-    /// 读当下的遮挡状态,不靠通知记下的值;还没进窗口时算出帧。
-    var isRendering: Bool { window.map(WindowSurfaceState.rendersFrames) ?? true }
-
-    /// 行容器上的 `.transaction` 每次更新都经过这里。
-    func pass(_ transaction: inout Transaction) {
-        if tracker.pass(rendering: isRendering, now: CACurrentMediaTime()) {
-            transaction.disablesAnimations = true
-            transaction.animation = nil
-        } else if tracker.stalled, !rebuildQueued {
-            // 漏了「又出帧了」那条通知时的兜底:更新途中不能改发布的值,推到下一拍。
-            rebuildQueued = true
-            DispatchQueue.main.async { [weak self] in
-                self?.rebuildQueued = false
-                self?.renderingChanged()
-            }
-        }
-    }
-
-    /// 遮挡状态变了、屏幕锁上 / 解锁、进了窗口时调。
-    func renderingChanged() {
-        if tracker.renderingChanged(isRendering, now: CACurrentMediaTime()) { epoch += 1 }
-    }
-}
-
-/// 把动画闸接到所在窗口:遮挡状态变了、屏幕锁上 / 解锁时告诉它。零尺寸、不接鼠标。
-struct LyricsPreviewAnimationGateHost: NSViewRepresentable {
-    let gate: LyricsPreviewAnimationGate
-
-    func makeNSView(context: Context) -> LyricsPreviewAnimationGateView { LyricsPreviewAnimationGateView(gate: gate) }
-
-    func updateNSView(_ view: LyricsPreviewAnimationGateView, context: Context) {}
-}
-
-final class LyricsPreviewAnimationGateView: NSView {
-    private let gate: LyricsPreviewAnimationGate
-    private var occlusionObserver: NSObjectProtocol?
-    private var screenChanges: AnyCancellable?
-
-    init(gate: LyricsPreviewAnimationGate) {
-        self.gate = gate
-        super.init(frame: .zero)
-        screenChanges = WindowSurfaceState.screenChanges.sink { [weak self] in self?.report() }
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("not used") }
-
-    deinit {
-        if let occlusionObserver { NotificationCenter.default.removeObserver(occlusionObserver) }
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if let occlusionObserver { NotificationCenter.default.removeObserver(occlusionObserver) }
-        occlusionObserver = nil
-        gate.window = window
-        guard let window else { return }
-        occlusionObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.report() }
-        }
-        report()
-    }
-
-    private func report() { gate.renderingChanged() }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-}
-
 /// 预览:左边时间、右边正文(开着译文 / 读音时下面再一行)。这首正在放时当前句亮起,有逐字时间的逐字染色;开着
 /// 「跟随播放」就滚到视野里,手动滚一下就暂停跟随;指针停在时间上出现 ▶,点一下从这一句开始播放。
 /// 搜索候选歌词的预览也用它(`highlight: .ownTimeline`,当前句按候选自己的时间轴找)。
@@ -1176,7 +1093,6 @@ struct LyricsManagerPreviewList: View {
     /// 这份预览自己的逐帧时钟,挂在所在窗口上、窗口看不见时停表(`FrameClockHost(pausesWhenOccluded:)`)。不挂的话
     /// 逐字染色用环境里的默认时钟,它跟着主屏走,窗口被挡住、最小化了照样每秒刷新。
     @State private var frameClock = FrameClock()
-    @StateObject private var animationGate = LyricsPreviewAnimationGate()
     /// 交给滚动容器的那次「滚到哪」(见 `LyricsPreviewScrollView`);`serial` 每发一次加一。
     @State private var scrollRequest: LyricsPreviewScrollRequest?
     /// 这份预览在 `debug/state` 的 `previews` 里那一条的键。
@@ -1197,9 +1113,8 @@ struct LyricsManagerPreviewList: View {
                                     horizontalInset: horizontalInset, topInset: Self.topFadeHeight, resetKey: resetKey,
                                     language: AppLanguageObserver.shared.appLanguage,
                                     playback: playback, position: position, comparePosition: comparePosition,
-                                    seek: seekBox.with(onSeek), frameClock: frameClock, animationGate: animationGate))
+                                    seek: seekBox.with(onSeek), frameClock: frameClock))
             .background(FrameClockHost(clock: frameClock, pausesWhenOccluded: true).frame(width: 0, height: 0))
-            .background(LyricsPreviewAnimationGateHost(gate: animationGate).frame(width: 0, height: 0))
             .onChange(of: current) { _, _ in
                 scrollToCurrent(animated: true)
                 reportDebugState()
@@ -1248,11 +1163,8 @@ struct LyricsManagerPreviewList: View {
             "at": Date().timeIntervalSince1970,
         ]
         let position = position
-        let animationGate = animationGate
         LyricsPreviewDebugState.report(debugID) {
-            values.merging(["positionRow": position.index.map { $0 as Any } ?? NSNull(),
-                            "rendersFrames": animationGate.isRendering, "stalled": animationGate.tracker.stalled,
-                            "animationEpoch": animationGate.epoch]) { $1 }
+            values.merging(["positionRow": position.index.map { $0 as Any } ?? NSNull()]) { $1 }
         }
     }
 
@@ -1324,7 +1236,6 @@ struct LyricsManagerPreviewRows: View, Equatable {
     @ObservedObject var comparePosition: LyricsPreviewPositionLine
     let seek: LyricsPreviewSeekBox
     let frameClock: FrameClock
-    @ObservedObject var animationGate: LyricsPreviewAnimationGate
 
     static func == (a: Self, b: Self) -> Bool {
         a.version == b.version && a.mode == b.mode && a.isNowPlaying == b.isNowPlaying && a.highlight == b.highlight
@@ -1332,7 +1243,6 @@ struct LyricsManagerPreviewRows: View, Equatable {
             && a.horizontalInset == b.horizontalInset && a.topInset == b.topInset && a.resetKey == b.resetKey
             && a.language == b.language && a.playback === b.playback && a.position === b.position
             && a.comparePosition === b.comparePosition && a.seek === b.seek && a.frameClock === b.frameClock
-            && a.animationGate === b.animationGate
     }
 
     var body: some View {
@@ -1364,8 +1274,6 @@ struct LyricsManagerPreviewRows: View, Equatable {
                     .equatable()
             }
         }
-        // 窗口重新出帧时整份行重建,清掉不出帧那段停在半路的换句过渡(`LyricsPreviewAnimationGate`)。
-        .id(animationGate.epoch)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, horizontalInset)
         // 顶部留白等于渐隐高度:没滚动时第一行完整不受影响。
@@ -1374,8 +1282,6 @@ struct LyricsManagerPreviewRows: View, Equatable {
         // 滚动容器里是另一个托管视图,不继承外面的环境:逐字染色那一层的时钟在这里挂进去。
         .environment(\.frameClock, frameClock)
         .transaction(value: resetKey) { $0.disablesAnimations = true }
-        // 窗口不出帧时不做隐式动画:换句颜色和逐字染色那一层的退场都直接落到终态。
-        .transaction { animationGate.pass(&$0) }
     }
 }
 

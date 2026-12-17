@@ -5672,30 +5672,6 @@ func runSourceContractSettingsTests() {
                     && !managerParts.contains("pausedMs: pausedMs)\n                            .transition(.opacity)")
                     && sourceHas(karaokeOverlay, "text\n.font(.system(size: 16))"),
                     true, "歌词管理: 预览换句时颜色淡入淡出、逐字染色层进场直接出现(不吃掉第一个字)退场淡出,字重不变")
-        // 窗口不出帧时 SwiftUI 的动画停在起点,逐字染色层退场淡不完、自己照样重画,唱过的句子一句句留成实色:行容器按系统
-        // 此刻出不出帧关隐式动画,重新出帧时有停住的过渡就整份行重建。带这层退场过渡的只有当前句和对照栏当前句两处,
-        // 都只在行容器里建(11 章决策 199)。
-        let gateRows = sourceBody("struct LyricsManagerPreviewRows: View, Equatable", in: managerParts)
-        let gateList = sourceBody("struct LyricsManagerPreviewList: View", in: managerParts)
-        let gateClass = sourceBody("final class LyricsPreviewAnimationGate: ObservableObject", in: managerParts)
-        let gateRow = sourceBody("private struct LyricsManagerPreviewRow: View", in: managerParts)
-        let rendersFrames = sourceBody("static func rendersFrames(_ window: NSWindow) -> Bool",
-                                       in: read("UI/WindowCoverageMonitor.swift") ?? "")
-        expectEqual([gateRows.contains(".transaction { animationGate.pass(&$0) }"),
-                     gateRows.contains(".id(animationGate.epoch)"),
-                     gateList.contains("LyricsPreviewAnimationGateHost(gate: animationGate)")
-                        && gateList.contains("animationGate: animationGate))"),
-                     sourceHas(gateClass, "if tracker.pass(rendering: isRendering, now: CACurrentMediaTime()) {\n transaction.disablesAnimations = true\n transaction.animation = nil"),
-                     gateClass.contains("var isRendering: Bool { window.map(WindowSurfaceState.rendersFrames) ?? true }")
-                        && sourceHas(gateClass, "if tracker.renderingChanged(isRendering, now: CACurrentMediaTime()) { epoch += 1 }"),
-                     rendersFrames.contains("window.occlusionState.contains(.visible)") && !rendersFrames.contains("isHidden"),
-                     managerParts.components(separatedBy: ".transition(LyricsManagerPreviewMotion.karaokeLayer)").count - 1 == 2,
-                     managerParts.components(separatedBy: "LyricsManagerPreviewRow(index:").count - 1 == 1
-                        && gateRows.contains("LyricsManagerPreviewRow(index:"),
-                     managerParts.components(separatedBy: "LyricsCompareOtherLine(row:").count - 1 == 1
-                        && gateRow.contains("LyricsCompareOtherLine(row:")],
-                    Array(repeating: true, count: 9),
-                    "歌词管理: 预览窗口不出帧时不做隐式动画、重新出帧时清掉停住的过渡,逐字染色退场过渡只在行容器下面")
         // 预览的滚动容器是 AppKit NSScrollView,跟随播放一次落位、clip view 图层上挂加法动画由渲染服务播;别换回 SwiftUI ScrollView + scrollTo
         //(11 章决策 146),也别换回主线程逐帧推的 animator(换句那一刻主线程一忙就被吃掉前半截,11 章决策 187)。
         let previewScroll = read("LyricsManager/LyricsPreviewScrollView.swift") ?? ""

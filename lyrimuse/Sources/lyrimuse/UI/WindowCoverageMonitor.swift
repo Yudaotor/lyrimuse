@@ -250,12 +250,6 @@ enum WindowSurfaceState {
         return window.occlusionState.contains(.visible)
     }
 
-    /// 系统此刻还给不给这扇窗出帧。跟 `occlusionVisible` 不同,隐身开的验证窗口压在墙纸后面时照实算不出帧:SwiftUI 的
-    /// 动画、过渡只在出帧时往前走,按它关隐式动画的宿主要的是这个(11 章决策 199)。
-    static func rendersFrames(_ window: NSWindow) -> Bool {
-        !screenHidden(window) && window.isVisible && window.occlusionState.contains(.visible)
-    }
-
     static func setDebugScreenLocked(_ locked: Bool) {
         guard debugScreenLocked != locked else { return }
         debugScreenLocked = locked
