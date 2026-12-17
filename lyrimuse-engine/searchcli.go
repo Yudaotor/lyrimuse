@@ -61,6 +61,8 @@ func runSearchLyricsCLI(args []string) {
 	// "歌词"设置里的"歌词来源"开关,所以这里必须按跟 main() 完全一致的默认路径规则自己
 	// 加载一遍,不然下面过滤时 nil map 对任何 key 取值都是 false,会把全部源误判成
 	// "没启用"、直接返回空列表。
+	// 读回的播放状态那一拍(搜的正是在放的这首时按它纠偏时长,见下面 effectiveDuration)。
+	var playing appPlaybackTick
 	if configDir() != "" {
 		cfgPath := filepath.Join(configDir(), "config.json")
 		setFeatures(loadFeatureFlags(filepath.Join(filepath.Dir(cfgPath), clientName+"-features.json")))
@@ -119,7 +121,7 @@ func runSearchLyricsCLI(args []string) {
 		// AMLL 索引只读磁盘上那份,核对交给常驻引擎(见 amllIndexRefreshEnabled)。
 		amllIndexRefreshEnabled.Store(false)
 		// 搜的是正在放的这首时,播放器给的身份照常驻进程那样记下,见 notePlaybackIDsFromAppState。
-		notePlaybackIDsFromAppState(filepath.Join(filepath.Dir(cfgPath), clientName+"-playback-state.json"), time.Now(), searchAppPlaybackJudge())
+		playing = notePlaybackIDsFromAppState(filepath.Join(filepath.Dir(cfgPath), clientName+"-playback-state.json"), time.Now(), searchAppPlaybackJudge())
 		// 补:main 在 loadFeatureFlags 之后紧跟着有这一行,而这条 CLI 子命令
 		// 在那之前就 return 了 —— 于是 match.go 里那个包级 nativeLyricSources 一直是空集,
 		// "与当前播放器同源 +250"(match.go 的 sameSourceAsPlayer 档)在手动搜索里**恒为 0**。
@@ -179,6 +181,11 @@ func runSearchLyricsCLI(args []string) {
 	// 歌都查一遍(CN+US 两个商店,按专辑名精确定位那条兜底本就在查曲目表、天然带着
 	// trackTimeMillis),这里只是多读一个之前没读的字段,不多发请求。
 	effectiveDuration := *duration
+	// 搜的是 Apple Music 在放的空间音频版、调用方给的是那一版的时长:按目录里这一首的时长搜,跟自动解析一样(见 searchPlayingCatalogDuration)。
+	if d, ok := searchPlayingCatalogDuration(playing, *artist, *title, *album, effectiveDuration); ok {
+		log.Printf("search-lyrics: %.3fs is the spatial audio mix, searching at the Apple catalog length %.3fs", effectiveDuration, d)
+		effectiveDuration = d
+	}
 	if effectiveDuration <= 0 {
 		if m := appleMusicMatchCached(context.Background(), sArtist, sTitle, sAlbum, 0); m.durationSecs > 0 {
 			log.Printf("search-lyrics: duration missing from caller, recovered %.3fs from Apple catalog", m.durationSecs)

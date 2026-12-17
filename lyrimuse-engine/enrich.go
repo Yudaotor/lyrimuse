@@ -1307,6 +1307,10 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 		cancelCtx, cancel := context.WithCancel(withEarlyLyricsTarget(withYouTubeMusicVideoID(withOnDemandLyricRound(context.Background()), kasetVideoID), playKey))
 		cancelCtx = withLyricSearchTitle(cancelCtx, searchTitle)
 		cancelCtx = withPlayerCover(cancelCtx, playerCover)
+		// Apple Music 报的目录 ID 这一拍还没核对成锚点(查询在路上):首次解析等它回来再定按哪个时长搜(firstResolveCatalogDuration)。
+		if c, ok := appleCatalogCandidateFor(bundleID, hintKey); ok {
+			cancelCtx = withAppleCatalogCandidate(cancelCtx, c)
+		}
 		enrichCancelFuncs[key] = cancel
 		go resolveEnrichAsync(cancelCtx, key, artist, title, album, bundleID, durationSecs, isNewTrack)
 	}
@@ -3358,6 +3362,8 @@ func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID
 		commitEnrichEntrySince(key, p, stamp)
 		log.Printf("lyrics: showing Amazon Music's cached lyrics for %q while the sources resolve", key)
 	}
+	// 放的是空间音频版、报的时长比目录里这一首长出几秒:按目录时长搜,记下的时长也是它(见 firstResolveCatalogDuration)。
+	durationSecs = firstResolveCatalogDuration(ctx, key, durationSecs)
 	e := resolveTrackEnrichment(ctx, artist, title, album, durationSecs, deviceCoverURL, early, lyricsDecisionPathFirstResolve)
 	if deviceCoverURL == "" && isNewTrack && e.CoverSource == "device" {
 		// 收尾那次才取到的设备封面同样可能是占位图,照开头取到时一样再核几档。

@@ -70,15 +70,17 @@ func searchAppPlaybackJudge() appPlaybackJudge {
 // notePlaybackIDsFromAppState 读一次 App 写的播放状态,把正在放的那首的 Apple 目录 ID(j.catalog 核对目录锚点时记下)
 // 与 Spotify 曲目 ID 记成播放提示(platformtrackid.go),Serato 放的是不是 Apple Music 流媒体也记下。search-lyrics 是独立进程,常驻进程记下的提示它看不到;
 // 搜的正是在放的这首时,按 ID 直取的几条路(amll、Music.app 本地歌词缓存、在播 ISRC)才跟自动解析走得一样。
-// 状态不可用(App 没在跑、过期、读不出)或没在放时什么都不记。
-func notePlaybackIDsFromAppState(path string, now time.Time, j appPlaybackJudge) {
+// 状态不可用(App 没在跑、过期、读不出)或没在放时什么都不记。读到的这一拍交回去(搜索按它纠偏时长,见 searchPlayingCatalogDuration),
+// 不可用时是零值。
+func notePlaybackIDsFromAppState(path string, now time.Time, j appPlaybackJudge) appPlaybackTick {
 	rec, avail := newAppStateReader(path).read(now)
 	if avail != appStateAvailable {
-		return
+		return appPlaybackTick{}
 	}
 	tick, _ := appPlaybackTickFor(rec, appPlaybackMarks{}, now, j)
 	notePlayingSpotifyTrackID(tick.snap.Artist, tick.snap.Title, tick.snap.Album, tick.snap.SpotifyTrackID)
 	noteSeratoAppleStream(tick.seratoAppleStream)
+	return tick
 }
 
 // liveAppFixedTrack:署名纠正,酷狗与信任播放器两套按 bundle 互斥。
@@ -108,8 +110,10 @@ func liveAppSodaPreview(bundle, rawTitle, rawArtist, rawAlbum string, duration f
 	return p.StartSecs, p.FullSecs, true, false
 }
 
-// liveAppCatalog:Apple 目录锚点,核对通过就记下目录 ID(amll 按它直取歌词)。
+// liveAppCatalog:Apple 目录锚点,核对通过就记下目录 ID(amll 按它直取歌词)。Apple Music 报的 ID 不论核没核对都先记成候选:
+// 目录元数据还没到的那一拍,首次解析拿它等这次查询(见 firstResolveCatalogDuration)。
 func liveAppCatalog(bundle string, trackID int64, trackNumber int, artist, title, album string) (float64, bool) {
+	noteAppleCatalogCandidate(bundle, trackID, trackNumber, artist, title, album)
 	anchor, ok := appleCatalogAnchor(bundle, trackID, trackNumber, title, album)
 	if !ok {
 		return 0, false
@@ -153,8 +157,10 @@ type appPlaybackTick struct {
 	// seratoAppleStream:Serato DJ 放的是 Apple Music 流媒体曲目、目录锚点核对通过(同源加权按 Apple Music 算,见
 	// setNativeLyricSourcesForPlayer)。
 	seratoAppleStream bool
-	loopRestart       bool
-	reanchor          bool
+	// catalogDuration:目录锚点核对通过时目录里这一首的时长,没有锚点是 0。
+	catalogDuration float64
+	loopRestart     bool
+	reanchor        bool
 }
 
 // appPlaybackTickFor 把一份可用的 App 状态换成这一拍的快照与事件,同时给出下一拍要比的 marks。
@@ -214,7 +220,7 @@ func appPlaybackTickFor(rec appStateRecord, prev appPlaybackMarks, now time.Time
 	samePID := rec.AppPID == prev.pid
 	tick := appPlaybackTick{snap: s, tracked: true, holding: rec.Holding, ad: t.Ad,
 		amazonTrackID: t.AmazonTrackID, youtubeMusicVideoID: t.YouTubeMusicVideoID, localFile: t.LocalFile,
-		seratoAppleStream: rec.Player == seratoDJBundleID && anchored}
+		seratoAppleStream: rec.Player == seratoDJBundleID && anchored, catalogDuration: catalogDuration}
 	tick.loopRestart = samePID && key == prev.key && t.PlaySeq > prev.playSeq
 	tick.reanchor = !samePID || tick.loopRestart || anchorSeq != prev.anchorSeq
 	marks.playSeq, marks.anchorSeq, marks.key = t.PlaySeq, anchorSeq, key
