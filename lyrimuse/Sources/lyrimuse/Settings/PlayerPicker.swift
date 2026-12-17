@@ -78,16 +78,19 @@ struct PlayerPicker<Trailing: View>: View {
 
     /// 紧凑模式的网格:5 列方块格,末尾一格「更多播放器(N)」点开同一个弹层。列数用 `compactColumns`,
     /// 设置页另外两组(网页、已信任)也用它,三组的格子一样宽。
-    /// 每一格都在名字下面空出一行(`reservesSubline`),有几个版本的那几格在这一行写版本(`PlayerVariantsLine`)。
+    /// 有几个版本的格子在名字下面写版本(`PlayerVariantsLine`);它所在那一行的每一格都空出这一行(`reservesSubline`),
+    /// 同一行一样高、图标对齐,整行都没有版本的照常高(`PlayerPickerLayout.sublineRows`)。
+    /// 「更多播放器」那一格按紧跟在 `main` 后面算行号:设置页不传 `trailing`。
     private func compactGrid(_ tiles: PlayerPickerLayout.Tiles) -> some View {
-        LazyVGrid(columns: Self.compactColumns, spacing: 8) {
-            ForEach(tiles.main) { player in
+        let rows = PlayerPickerLayout.sublineRows(main: tiles.main, columns: Self.compactColumnCount)
+        return LazyVGrid(columns: Self.compactColumns, spacing: 8) {
+            ForEach(Array(tiles.main.enumerated()), id: \.element) { index, player in
                 let isSelected = features.players.contains(player)
                 let tile = PlayerCompactTile(player: player,
                                              isSelected: isSelected,
                                              isCoveredByAuto: isAutoDetect && !isSelected,
                                              isInstalled: installed.contains(player),
-                                             reservesSubline: true) {
+                                             reservesSubline: rows.contains(index / Self.compactColumnCount)) {
                     toggle(player)
                 }
                 tile.overlayPreferenceValue(CompactTileSubline.AnchorKey.self) { anchor in
@@ -110,7 +113,7 @@ struct PlayerPicker<Trailing: View>: View {
             if !tiles.more.isEmpty {
                 Button { showsMore = true } label: {
                     CompactTileLabel(title: String(format: L10n.t("更多播放器（%d）"), tiles.more.count), dimmed: true,
-                                     reservesSubline: true) {
+                                     reservesSubline: rows.contains(tiles.main.count / Self.compactColumnCount)) {
                         Image(systemName: "ellipsis.circle")
                             .font(.system(size: 18))
                             .foregroundStyle(.secondary)

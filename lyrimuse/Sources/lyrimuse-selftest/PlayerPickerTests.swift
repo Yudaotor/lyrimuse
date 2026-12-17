@@ -41,4 +41,15 @@ func runPlayerPickerTests() {
         expectEqual(tiles.more, [], "播放器网格: 全装了就没有「更多」那一格")
         expectEqual(tiles.main.count, all.count, "播放器网格: 全装了就全摆出来")
     }
+
+    // ---- 名字下面那一行版本:只空有版本的那几行 ----
+    let row0: [PlaybackPlayer] = [.appleMusic, .qqMusic, .spotify, .kkbox, .soda]
+    let row1: [PlaybackPlayer] = [.vox, .swinsian, .plexamp, .cog, .iina]
+    expectEqual(PlayerPickerLayout.sublineRows(main: row0 + row1, columns: 5), [0],
+                "播放器网格: 只有第一行有几个版本的播放器,只空第一行")
+    expectEqual(PlayerPickerLayout.sublineRows(main: row1 + [.audirvana], columns: 5), [1],
+                "播放器网格: 有版本的那一格落在第二行就只空第二行")
+    expectEqual(PlayerPickerLayout.sublineRows(main: row1, columns: 5), [],
+                "播放器网格: 整张网格都没有版本时一行都不空")
+    expectEqual(PlayerPickerLayout.sublineRows(main: row0, columns: 0), [], "播放器网格: 列数为 0 不崩")
 }
