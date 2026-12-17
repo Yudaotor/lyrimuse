@@ -228,7 +228,7 @@ Mọi lời tìm được đều được lưu đệm trên máy Mac của bạn
 
 ### Bản dịch
 
-Bản dịch đi kèm lời bài hát hiển thị dưới mỗi dòng. NetEase Cloud Music, QQ Music và Kugou dịch sang tiếng Trung; bản dịch máy theo ngôn ngữ dịch bạn chọn, trong 17 ngôn ngữ. Lời nổi, cửa sổ lời, Notch, thanh menu và Touch Bar có thể bật hoặc tắt riêng. Mặc định hiển thị khi các ngôn ngữ trên máy Mac của bạn có tiếng Trung.
+Bản dịch đi kèm lời bài hát hiển thị dưới mỗi dòng. NetEase Cloud Music, QQ Music và Kugou dịch sang tiếng Trung; bản dịch máy theo ngôn ngữ dịch bạn chọn, trong 20 ngôn ngữ. Lời nổi, cửa sổ lời, Notch, thanh menu và Touch Bar có thể bật hoặc tắt riêng. Mặc định hiển thị khi các ngôn ngữ trên máy Mac của bạn có tiếng Trung.
 
 - Cài đặt: Lời bài hát › Ngôn ngữ › Ngôn ngữ dịch
 - Cài đặt: Hiển thị lời › Lời nổi › Nội dung › Bản dịch

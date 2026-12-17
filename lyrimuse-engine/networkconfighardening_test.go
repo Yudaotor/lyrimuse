@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -565,7 +566,7 @@ func TestResolveLyricsTranslationLanguageUnknownIsAuto(t *testing.T) {
 		systemLanguageLast.Store(savedLast)
 	})
 	querySystemLanguageQuery = func(context.Context) ([]byte, error) { return []byte("ja_JP"), nil }
-	for in, want := range map[string]string{"fr": "fr", "zh": "zh", "auto": "ja", "": "ja", "xx": "ja", "zh-CN": "ja", "FR": "ja"} {
+	for in, want := range map[string]string{"fr": "fr", "zh": "zh", "zh-hant": "zh-hant", "uk": "uk", "hi": "hi", "auto": "ja", "": "ja", "xx": "ja", "zh-CN": "ja", "zh-TW": "ja", "FR": "ja"} {
 		if got := resolveLyricsTranslationLanguage(in, ""); got != want {
 			t.Errorf("resolveLyricsTranslationLanguage(%q) = %q, want %q", in, got, want)
 		}
@@ -594,13 +595,44 @@ func TestLyricsTranslationLanguageCodesMatchSwift(t *testing.T) {
 			break
 		}
 		for _, c := range strings.Split(rest, ",") {
-			if c = strings.TrimSpace(c); c != "auto" {
+			c = strings.TrimSpace(c)
+			// `zhHant = "zh-hant"`:写了 rawValue 的取引号里那段,没写的 rawValue 就是名字本身。
+			if _, raw, ok := strings.Cut(c, "="); ok {
+				c = strings.Trim(strings.TrimSpace(raw), `"`)
+			}
+			if c != "auto" {
 				swift = append(swift, c)
 			}
 		}
 	}
 	if strings.Join(swift, ",") != strings.Join(lyricsTranslationLanguageCodes, ",") {
 		t.Fatalf("两边的译文语言清单不一致:\n  App:       %v\n  引擎: %v", swift, lyricsTranslationLanguageCodes)
+	}
+}
+
+// 译文语言里的每一种到各家都换成对方认的写法:繁體走 zh-TW / zh-Hant / cht,大模型提示写英文名加代码(10 章决策 106)。
+// 某家不认某种语言时按 userKeyFailLanguage 跳过这一级,不在这里拦。
+func TestLyricsTranslationLanguageCodesMapPerService(t *testing.T) {
+	for _, tc := range []struct{ code, free, apple, ms, deepl, niu, llm string }{
+		{"zh-hant", "zh-TW", "zh-Hant", "zh-Hant", "ZH-HANT", "cht", "Traditional Chinese (zh-TW)"},
+		{"uk", "uk", "uk", "uk", "UK", "uk", "Ukrainian (uk)"},
+		{"hi", "hi", "hi", "hi", "HI", "hi", "Hindi (hi)"},
+	} {
+		if !slices.Contains(lyricsTranslationLanguageCodes, tc.code) {
+			t.Errorf("%s 不在可选的译文语言里", tc.code)
+		}
+		free := myMemoryLangCode(resolveLyricsTranslationLanguage(tc.code, "en"))
+		got := []string{free, appleLangCode(tc.code), userKeyLangCode(userKeyServiceMicrosoft, free),
+			userKeyLangCode(userKeyServiceDeepL, free), userKeyLangCode(userKeyServiceNiutrans, free), llmLanguageName(free)}
+		want := []string{tc.free, tc.apple, tc.ms, tc.deepl, tc.niu, tc.llm}
+		if strings.Join(got, "|") != strings.Join(want, "|") {
+			t.Errorf("%s → %v, want %v", tc.code, got, want)
+		}
+	}
+	for _, code := range lyricsTranslationLanguageCodes {
+		if free := myMemoryLangCode(code); llmLanguageName(free) == free {
+			t.Errorf("大模型提示里 %s 只有代码、没有英文名", code)
+		}
 	}
 }
 

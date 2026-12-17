@@ -42,11 +42,10 @@ func runBergamotModelTests() {
         let sources = BergamotModelCatalog.sources(for: "zh-Hans")
         expectEqual([sources.contains("en"), sources.contains("ja"), sources.contains("zh-Hans"), sources.contains("zh-Hant")],
                     [true, true, false, false], "源语言: 列得出英日,不列中文自己")
-        // 设置里能选的每种译文语言都有模型。
-        let store = source("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore.swift")
-        let codes = store.components(separatedBy: "case en, zh, ja").dropFirst().first?.components(separatedBy: "\n").first ?? ""
-        let targets = ["en", "zh", "ja"] + codes.split(whereSeparator: { ", ".contains($0) }).map(String.init)
-        expectEqual(targets.count, 17, "译文语言: 读到设置里那 17 种")
+        // 设置里能选的每种译文语言都有模型。取值名单跟设置枚举的逐字对账在 telemetry 组。
+        let choices = TelemetrySettingChoices.values.first { $0.setting == "lyricsTranslationLanguage" }?.values ?? []
+        let targets = choices.filter { $0 != "auto" }
+        expectEqual(targets.count, 20, "译文语言: 读到设置里那 20 种")
         expectEqual(targets.filter { BergamotModelCatalog.sources(for: $0).count < 40 }, [], "译文语言: 每种都有能翻过去的模型")
     }
 

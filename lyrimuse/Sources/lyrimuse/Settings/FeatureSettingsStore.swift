@@ -66,15 +66,15 @@ extension LyricsSource {
 }
 
 // 歌词译文的目标语言:机器翻译、以及能按语言给译文的歌词源(Apple Music、Deezer 等)都按它取。网易云 / QQ 音乐
-// 这类源的译文固定是中文,不受它影响。rawValue 是 ISO 639-1 两位小写代码,跟引擎 features.go 的
-// lyricsTranslationLanguageCodes 逐项一致(auto 除外)。
+// 这类源的译文固定是中文,不受它影响。rawValue 是 ISO 639-1 两位小写代码,繁体中文写 zh-hant(跟 system_language
+// 同一写法);跟引擎 features.go 的 lyricsTranslationLanguageCodes 逐项一致(auto 除外)。
 // .auto 的字面值原样写进共享 json,由引擎侧 resolveLyricsTranslationLanguage
 // (features.go)按同一份文件里的 system_language 解析成具体代码;system_language 是这个 store
 // 加载时读本机写进去的(`SystemLanguage`,见 FeatureFlagsFile.systemLanguage)。
 // 跟随的是 macOS 系统语言而不是 App 界面语言:界面语言没覆盖到的母语,系统语言仍然如实反映。
 public enum LyricsTranslationLanguage: String, CaseIterable, Identifiable, Codable {
     case auto
-    case en, zh, ja, ko, es, fr, de, pt, it, ru, ar, vi, th, id, nl, pl, tr
+    case en, zh, zhHant = "zh-hant", ja, ko, es, fr, de, pt, it, ru, uk, ar, vi, th, hi, id, nl, pl, tr
 
     public var id: Self { self }
 
@@ -83,6 +83,7 @@ public enum LyricsTranslationLanguage: String, CaseIterable, Identifiable, Codab
         case .auto: return L10n.t("跟随系统语言")
         case .en: return "English"
         case .zh: return "简体中文"
+        case .zhHant: return "繁體中文"
         case .ja: return "日本語"
         case .ko: return "한국어"
         case .es: return "Español"
@@ -91,9 +92,11 @@ public enum LyricsTranslationLanguage: String, CaseIterable, Identifiable, Codab
         case .pt: return "Português"
         case .it: return "Italiano"
         case .ru: return "Русский"
+        case .uk: return "Українська"
         case .ar: return "العربية"
         case .vi: return "Tiếng Việt"
         case .th: return "ไทย"
+        case .hi: return "हिन्दी"
         case .id: return "Bahasa Indonesia"
         case .nl: return "Nederlands"
         case .pl: return "Polski"

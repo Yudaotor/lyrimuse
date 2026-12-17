@@ -284,7 +284,7 @@ public enum TelemetrySettingChoices {
         ("dailyDigestSource", ["inherit", "lastfm", "listenbrainz"]),
         ("monthlyDigestSource", ["inherit", "lastfm", "listenbrainz"]),
         ("yearlyDigestSource", ["inherit", "lastfm", "listenbrainz"]),
-        ("lyricsTranslationLanguage", ["auto", "en", "zh", "ja", "ko", "es", "fr", "de", "pt", "it", "ru", "ar", "vi", "th", "id", "nl", "pl", "tr"]),
+        ("lyricsTranslationLanguage", ["auto", "en", "zh", "zh-hant", "ja", "ko", "es", "fr", "de", "pt", "it", "ru", "uk", "ar", "vi", "th", "hi", "id", "nl", "pl", "tr"]),
         ("lyricsTranslationService", ["off", "microsoft", "deepl", "niutrans", "llm"]),
         ("listenBrainzScrobblePoint", ["50", "75", "90", "end"]),
         ("listenBrainzWriteMode", ["smart", "custom", "raw"]),

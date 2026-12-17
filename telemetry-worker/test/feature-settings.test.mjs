@@ -67,7 +67,7 @@ test("统计: 功能设置的取值按名单列全,改过的设置按台数计",
   const group = (setting) => s.setting_values.settings.find((g) => g.setting === setting);
   assert.deepEqual(group("networkProxy").values, [["manual", 1], ["off", 1], ["auto", 0]]);
   assert.equal(group("lastfmMatchMode").n, 1);
-  assert.equal(group("lyricsTranslationLanguage").values.length, 18);
+  assert.equal(group("lyricsTranslationLanguage").values.length, 21);
   assert.deepEqual(s.breakdown.settings_changed.find(([k]) => k === "lyricsAutoWriteback"), ["lyricsAutoWriteback", 2]);
 });
 

@@ -964,7 +964,7 @@ func systemLanguageCode() string {
 // lyricsTranslationLanguageCodes:设置里可选的译文语言,跟 App 侧 LyricsTranslationLanguage 的
 // rawValue 逐项一致(auto 除外),TestLyricsTranslationLanguageCodesMatchSwift 对账。
 var lyricsTranslationLanguageCodes = []string{
-	"en", "zh", "ja", "ko", "es", "fr", "de", "pt", "it", "ru", "ar", "vi", "th", "id", "nl", "pl", "tr",
+	"en", "zh", "zh-hant", "ja", "ko", "es", "fr", "de", "pt", "it", "ru", "uk", "ar", "vi", "th", "hi", "id", "nl", "pl", "tr",
 }
 
 // systemLanguageLast:这个进程里最近一次查成功的系统语言代码。

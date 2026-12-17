@@ -638,4 +638,11 @@ func runSettingsSearchTests() {
                 && sourceHas(featureStore, "return translationEngines.compactMap(\\.engine).filter(listed.contains)")
                 && sourceHas(featureStore, "TranslationEngineList.moved(translationEngines, visible: listedTranslationEngines, from: from, to: to)"),
                 true, "歌词语言页: 翻译来源列表和拖动排序都按界面语言收起小牛")
+    expectEqual(sourceHas(featureStore, "case en, zh, zhHant = \"zh-hant\", ja, ko, es, fr, de, pt, it, ru, uk, ar, vi, th, hi, id, nl, pl, tr")
+                && sourceHas(featureStore, "case .zhHant: return \"繁體中文\"") && sourceHas(featureStore, "case .uk: return \"Українська\"")
+                && sourceHas(featureStore, "case .hi: return \"हिन्दी\""),
+                true, "歌词语言页: 译文语言下拉有繁體中文、乌克兰语、印地语,各用本族语名")
+    expectEqual(["zh-hant", "uk", "hi"].filter { code in
+                    !(TelemetrySettingChoices.values.first { $0.setting == "lyricsTranslationLanguage" }?.values.contains(code) ?? false)
+                }, [], "歌词语言页: 新加的三种译文语言在遥测取值名单里,不被当成陌生值丢掉")
 }
