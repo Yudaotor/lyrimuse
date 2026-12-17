@@ -149,6 +149,9 @@ public enum SettingsSearchCatalog {
     public static let touchBarHotkeyTitleKey = LyrimuseAction.toggleTouchBarLyricsHotkey.titleKey
     /// 灵动岛「左耳」音浪那一行的「跟随音乐跳动」按钮。系统录不了音频(macOS 14.2 以下)时没有这颗按钮,设置搜索不收这一条。
     public static let notchFollowsAudioTitleKey = "跟随音乐跳动"
+    /// 「翻译来源」卡里小牛翻译那一行的关键词。非中文界面收起那一行时(`TranslationEngineList.listed`)设置搜索不认这个词,
+    /// 搜到了也看不到那一行(10 章决策 113、14 章决策 344)。
+    public static let niuTransKeyword = "小牛翻译"
 
     /// 随设置显隐的一行:`condition` 为假时它不在页面上,搜到它时落到 `gate` 那一行(一起点亮、滚过去的就是那一行)。
     /// `condition` 是名字,真假由 App 侧 `SettingsSearchRouter.rowCondition` 按此刻的设置算,写法要跟那一行自己的
@@ -421,7 +424,7 @@ public enum SettingsSearchCatalog {
         lyrics("translation", "无译文时自动翻译", alt: ["系统兜底翻译"], sub: "按设定的顺序依次翻译",
                kw: ["机翻", "Google", "MyMemory", "翻译"]),
         lyrics("translation", "翻译来源", sub: "从上到下依次尝试",
-               kw: ["Apple 翻译", "Google", "MyMemory", "Bergamot", "DeepL", "Microsoft Translator", "Azure", "微软翻译", "小牛翻译",
+               kw: ["Apple 翻译", "Google", "MyMemory", "Bergamot", "DeepL", "Microsoft Translator", "Azure", "微软翻译", niuTransKeyword,
                     "API Key", "密钥", "自己的翻译服务", "只用本机翻译", "顺序", "优先级", "离线", "本机", "隐私", "联网", "机翻", "翻译",
                     "大模型", "AI 翻译", "LLM", "OpenAI", "ChatGPT", "Gemini", "DeepSeek", "OpenRouter", "Groq", "Ollama", "LM Studio",
                     "模型", "本机模型"]),

@@ -305,7 +305,7 @@ func runLyricsOffsetTests() {
         expectEqual(blank.count, builtinCount, "偏移作用域: nowPlaying 为空串时不入列")
 
         // builtInOrder 参数(加,给设置页传 PlaybackPlayer.displayOrder 用——
-        // 跟"选择播放器"图标网格同一套按系统语言排的顺序,同一批播放器在这个下拉框里不该是
+        // 跟"选择播放器"图标网格同一套按语言排的顺序,同一批播放器在这个下拉框里不该是
         // 另一个顺序)。这里不依赖 displayOrder 本身(那是 App target 里读 AppSettings 的属性,
         // selftest 只链 LyrimuseCore,够不到),只验证参数**确实生效**:传一个跟 allCases
         // 不同的顺序,输出要跟着换,而不是内部悄悄还是按 allCases 排。

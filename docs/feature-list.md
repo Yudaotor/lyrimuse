@@ -228,7 +228,7 @@ Every lyric found is cached on your Mac and shows without a connection. Each son
 
 ### Translations
 
-Translations that come with the lyrics appear under each line. NetEase Cloud Music, QQ Music and Kugou translate into Chinese; machine translation follows the translation language you pick, from 17. Floating lyrics, the lyrics window, the notch, the menu bar and the Touch Bar each decide whether to show them. Shown by default when your Mac's languages include Chinese.
+Translations that come with the lyrics appear under each line. NetEase Cloud Music, QQ Music and Kugou translate into Chinese; machine translation follows the translation language you pick, from 17. Floating lyrics, the lyrics window, the notch, the menu bar and the Touch Bar each decide whether to show them. Shown by default when the app language is Chinese or, if it follows the system, when your Mac's languages include Chinese.
 
 - Settings: Lyrics › Language › Translation Language
 - Settings: Lyrics Display › Floating Lyrics › Content › Translation

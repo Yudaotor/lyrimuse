@@ -58,6 +58,8 @@ final class SettingsSearchIndex {
         // 点过去找不到对应的行。系统录不了音频时灵动岛没有「跟随音乐跳动」按钮,同理不进结果(05 章决策 152)。
         let showsTouchBarRows = TouchBarAvailability.shared.isPresent
         let showsFollowsAudio = RealAudioMeter.isSupported
+        // 小牛翻译那一行收起时(非中文界面、没开也没填 Key),这个关键词不再把「翻译来源」卡搜出来。
+        let showsNiuTrans = FeatureSettingsStore.shared.listedTranslationEngines.contains(.niutrans)
         let all = hits().filter {
             (showsTouchBarRows
                 || ($0.entry.sectionValue != SettingsSearchCatalog.touchBarSectionValue
@@ -65,7 +67,9 @@ final class SettingsSearchIndex {
                 || $0.entry.titleKey == SettingsSearchCatalog.touchBarToggleTitleKey)
                 && (showsFollowsAudio || $0.entry.titleKey != SettingsSearchCatalog.notchFollowsAudioTitleKey)
         }
-        return SettingsSearchMatcher.ranked(all, query: query, title: { $0.title }, secondary: { $0.secondary })
+        return SettingsSearchMatcher.ranked(all, query: query, title: { $0.title }, secondary: { hit in
+            showsNiuTrans ? hit.secondary : hit.secondary.filter { $0 != SettingsSearchCatalog.niuTransKeyword }
+        })
     }
 
     /// 目录里标题键为 `titleKey` 的那一条(本地化好的);不止一条时取第一条。给了 `sectionValue` 只认落在那一段的。

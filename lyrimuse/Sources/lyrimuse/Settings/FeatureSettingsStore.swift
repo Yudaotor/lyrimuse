@@ -113,10 +113,10 @@ public enum LyricsTranslationLanguage: String, CaseIterable, Identifiable, Codab
 // displayName / tintColor / fallbackSymbolName / bundledIconResourceName 和两份顺序
 // 清单,现在由 scripts/gen-players.py 从 shared/players.json 生成,在同目录的
 // PlaybackPlayerMeta+Generated.swift —— 接一个新播放器改那份 JSON,不改这里。
-// 留在这里的只有"按系统语言二选一"这条判断:它是逻辑,不是每播放器一行的数据。
+// 留在这里的只有"按语言二选一"这条判断:它是逻辑,不是每播放器一行的数据。
 extension PlaybackPlayer {
     /// 图标网格(引导页"选择播放器" + 设置页"播放器"卡)的摆放顺序,按
-    /// 系统语言排——只影响这两处图标网格,不改 `allCases` 本身:这个类型别的消费点
+    /// `AppSettings.userReadsSimplifiedChinese` 排(界面语言手动选了按它,跟随系统看系统首选语言)——只影响这两处图标网格,不改 `allCases` 本身:这个类型别的消费点
     /// (`PlaybackCoordinator.allCases.first(where:)` 这类按 bundle id 查找)不关心顺序,
     /// 没有必要跟着这条语言判断联动。
     ///

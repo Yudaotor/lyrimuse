@@ -228,7 +228,7 @@ Ogni testo trovato viene salvato nella cache del Mac e si vede anche senza conne
 
 ### Traduzioni
 
-Le traduzioni che accompagnano il testo compaiono sotto ogni riga. NetEase Cloud Music, QQ Music e Kugou traducono in cinese; la traduzione automatica segue la lingua di traduzione che scegli, tra 17. Testo fluttuante, finestra testo, notch, barra dei menu e Touch Bar decidono ciascuno se mostrarle. Visibili per impostazione predefinita quando tra le lingue del Mac c’è il cinese.
+Le traduzioni che accompagnano il testo compaiono sotto ogni riga. NetEase Cloud Music, QQ Music e Kugou traducono in cinese; la traduzione automatica segue la lingua di traduzione che scegli, tra 17. Testo fluttuante, finestra testo, notch, barra dei menu e Touch Bar decidono ciascuno se mostrarle. Visibili per impostazione predefinita quando la lingua dell’app è il cinese o, se segue il sistema, quando tra le lingue del Mac c’è il cinese.
 
 - Impostazioni: Testo › Lingua › Lingua di traduzione
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Contenuto › Traduzione

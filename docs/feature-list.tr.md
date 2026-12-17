@@ -228,7 +228,7 @@ Bulunan her şarkı sözü Mac’inizde önbelleğe alınır ve bağlantı olmad
 
 ### Çeviriler
 
-Şarkı sözleriyle birlikte gelen çeviriler her satırın altında görünür. NetEase Cloud Music, QQ Music ve Kugou’nun çevirileri Çincedir; makine çevirisi ise 20 dil arasından seçtiğiniz çeviri diline göre yapılır. Yüzen sözlerde, şarkı sözü penceresinde, çentikte, menü çubuğunda ve Touch Bar’da çevirinin gösterilip gösterilmeyeceği ayrı ayrı seçilir. Mac’inizin dilleri arasında Çince varsa saptanmış olarak gösterilir.
+Şarkı sözleriyle birlikte gelen çeviriler her satırın altında görünür. NetEase Cloud Music, QQ Music ve Kugou’nun çevirileri Çincedir; makine çevirisi ise 20 dil arasından seçtiğiniz çeviri diline göre yapılır. Yüzen sözlerde, şarkı sözü penceresinde, çentikte, menü çubuğunda ve Touch Bar’da çevirinin gösterilip gösterilmeyeceği ayrı ayrı seçilir. Uygulama dili Çince ise ya da sistemi izliyorsa ve Mac’inizin dilleri arasında Çince varsa saptanmış olarak gösterilir.
 
 - Ayarlar: Şarkı Sözleri › Dil › Çeviri Dili
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › İçerik › Çeviri

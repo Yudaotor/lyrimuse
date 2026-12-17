@@ -490,6 +490,8 @@ final class AppSettings: ObservableObject {
         static let hasCompletedOnboarding = "np:hasCompletedOnboarding"
         /// 罗马音默认值改为跟界面语言走时,老用户保留四项全开的那次迁移做过没有。机器状态,不随配置导出。
         static let romanizationDefaultMigrated = "np:romanizationDefaultMigrated"
+        /// 「显示译文」默认值改按界面语言判时,老用户补存只看系统的默认值那次做过没有。机器状态,不随配置导出。
+        static let translationDefaultPinned = "np:translationDefaultPinned"
         /// 随配置导出:存 `romanizationScripts` 的那一版认得哪些语言(`RomanizationScripts.addingNewLanguages`)。
         static let romanizationScriptsKnown = "np:romanizationScriptsKnown"
         static let hasOfferedICloudImport = "np:hasOfferedICloudImport"
@@ -922,26 +924,37 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(youTubeMusicAutoSkipAds, forKey: Keys.youTubeMusicAutoSkipAds) }
     }
 
-    /// 这台机器的用户读不读中文 —— 用系统的**首选语言列表**判,不是只看 App 界面语言:
-    /// 一个把系统语言设成英文、但语言列表里加了中文的用户,照样在听中文歌。
+    /// 系统首选语言列表里有没有中文(系统设成英文、列表里加了中文的人照样在听中文歌)。只看系统、不看界面语言,
+    /// 给繁简卡的显隐用(`ChineseVariant.settingsCardShown` 另外看界面语言);默认值和排列用 `UserLanguagePreference`。
     /// 只在启动时算一次就够了(系统语言不会在 App 运行期间变)。
-    static let userReadsChinese: Bool = Locale.preferredLanguages.contains(where: UILanguage.isChineseFamilyTag)
+    static let userReadsChinese: Bool = UserLanguagePreference.legacyReadsChinese(preferredLanguages: Locale.preferredLanguages)
 
-    /// 首选语言的**第一项**具体是不是简体中文(引导页"选择播放器"排序用,见
-    /// `PlaybackPlayer.onboardingDisplayOrder`)——跟上面 `userReadsChinese` 不是同一件事:
-    /// 那个问的是"这个人读不读中文"(列表里任意一项含中文就算,常用来决定要不要显示某个
-    /// 功能),这个问的是"排在最前面的偏好到底是简体还是繁体/别的",繁体中文(台/港/澳)
-    /// 地区用户在国内三家播放器上的使用率跟英文用户更接近,不该被并进简体那一档。
-    /// 判据是字符串前缀/子串匹配(跟 L10n.current 同一套朴素写法,不依赖
-    /// Locale.Language.script 这类新引入 API 在不同系统版本上的推断是否可靠):
-    /// 含 "hant"/"-tw"/"-hk"/"-mo" 里任意一个、或没写 Hans 的粤语 → 认成繁体;剩下的中文标签(裸 "zh"、
-    /// "zh-cn"、"zh-hans"、"zh-sg"、"yue-hans" 等)→ 简体。
-    static let userReadsSimplifiedChinese: Bool = {
-        guard let first = Locale.preferredLanguages.first, UILanguage.isChineseFamilyTag(first) else { return false }
-        // 判据本体在 LyrimuseCore 的 UILanguage(跟 L10n 的语言协商同一份):含 hans 一定简体、
-        // 含 hant 一定繁体,都没写才看 -TW / -HK / -MO 地区码。
-        return !UILanguage.isTraditionalChineseTag(first)
-    }()
+    /// 「显示译文」(歌词窗口、悬浮歌词两份)没改过时的默认值:界面语言手动选了就看它是不是中文,跟随系统时
+    /// 看系统首选语言列表里有没有中文。老用户升级时的处理见 init 里 `translationDefaultPinned`。
+    static var showTranslationDefault: Bool {
+        UserLanguagePreference.readsChinese(appLanguageOverride: L10n.languageOverride,
+                                            preferredLanguages: Locale.preferredLanguages)
+    }
+
+    /// 首选的是不是简体中文(播放器图标网格的排序用,见 `PlaybackPlayer.displayOrder`):界面语言手动选了就看它是不是
+    /// 简体包,跟随系统时看系统首选语言**第一项**(`UserLanguagePreference.prefersSimplifiedChinese`)。跟「读不读中文」
+    /// 不是同一件事:繁体中文(台/港/澳)用户在国内三家播放器上的使用率跟英文用户更接近,不并进简体那一档。
+    /// 系统标签的简繁判据在 `UILanguage.isTraditionalChineseTag`:含 hans 一定简体,含 hant 或没写 Hans 的粤语认成繁体,
+    /// 都没写才看 -TW / -HK / -MO 地区码。
+    nonisolated static var userReadsSimplifiedChinese: Bool {
+        UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: L10n.languageOverride,
+                                                        preferredLanguage: systemFirstLanguage)
+    }
+    private static let systemFirstLanguage = Locale.preferredLanguages.first
+
+    /// 老用户没碰过的「显示译文」开关补存只看系统的旧默认值(`UserLanguagePreference.pinnedLegacyDefault`)。
+    private static func pinLegacyTranslationDefault(_ key: String, in defaults: UserDefaults, migrated: Bool, current: Bool) {
+        guard let keep = UserLanguagePreference.pinnedLegacyDefault(
+            stored: defaults.object(forKey: key) as? Bool,
+            completedOnboarding: defaults.bool(forKey: Keys.hasCompletedOnboarding),
+            migrated: migrated, legacy: userReadsChinese, current: current) else { return }
+        defaults.set(keep, forKey: key)
+    }
 
     /// 歌词正文显示成简体还是繁体。默认 .off:原样显示歌词源给的写法,不做任何转换。
     @Published var lyricsChineseVariant: ChineseVariant {
@@ -2969,13 +2982,14 @@ final class AppSettings: ObservableObject {
         romanizationScripts = (defaults.object(forKey: Keys.romanizationScripts) as? Int)
             .map(RomanizationScripts.init(rawValue:))
             ?? RomanizationScripts.defaultScripts(chineseUI: L10n.current.hasPrefix("zh"))
-        // 默认值跟 App 界面语言联动——译文这几个歌词源(网易云/QQ 音乐)给的固定是
-        // 中文翻译,不是"任意语言译文",界面语言不是中文的人默认看到一堆看不懂的
-        // 中文字没有意义。L10n.current 直接读 np:appLanguage 这个 UserDefaults key
-        // (不经过 self.appLanguage,那个要到下面几行才被赋值),只影响"从没手动碰过
-        // 这个开关"的默认值——已经手动开过/关过的人,defaults.object(forKey:) 能读到
-        // 已持久化的值,不会被默认值的变化覆盖。
-        showTranslation = (defaults.object(forKey: Keys.showTranslation) as? Bool) ?? Self.userReadsChinese
+        // 默认值见 `showTranslationDefault`,只管从没碰过这个开关的人。L10n.languageOverride 直接读 np:appLanguage
+        // (不经过 self.appLanguage,那个要到下面几行才被赋值)。走完过引导的老用户第一次带这条逻辑启动时,
+        // 没存过、且只看系统算出的默认值跟它不同的那份,补存只看系统的值,升级后照旧(14 章决策 344)。
+        let translationDefault = Self.showTranslationDefault
+        let translationDefaultPinned = defaults.bool(forKey: Keys.translationDefaultPinned)
+        Self.pinLegacyTranslationDefault(Keys.showTranslation, in: defaults, migrated: translationDefaultPinned,
+                                         current: translationDefault)
+        showTranslation = (defaults.object(forKey: Keys.showTranslation) as? Bool) ?? translationDefault
         // 悬浮歌词那份读音 / 译文:第一次跑到这里时,歌词窗口那份存过值的照抄一次、打上标记,之后两份各管各的。
         // 别写成"没存过就读歌词窗口那份":没碰过悬浮歌词开关的人改了歌词窗口,下次启动悬浮歌词也会跟着变。
         if !defaults.bool(forKey: Keys.overlayContentTogglesMigrated) {
@@ -2987,7 +3001,11 @@ final class AppSettings: ObservableObject {
             defaults.set(true, forKey: Keys.overlayContentTogglesMigrated)
         }
         overlayShowRomanization = (defaults.object(forKey: Keys.overlayShowRomanization) as? Bool) ?? true
-        overlayShowTranslation = (defaults.object(forKey: Keys.overlayShowTranslation) as? Bool) ?? Self.userReadsChinese
+        // 悬浮歌词那份放在上面的照抄之后补存:先补存会挡掉照抄,用户在歌词窗口改过的值就抄不过来。
+        Self.pinLegacyTranslationDefault(Keys.overlayShowTranslation, in: defaults, migrated: translationDefaultPinned,
+                                         current: translationDefault)
+        if !translationDefaultPinned { defaults.set(true, forKey: Keys.translationDefaultPinned) }
+        overlayShowTranslation = (defaults.object(forKey: Keys.overlayShowTranslation) as? Bool) ?? translationDefault
         // 默认开。 只改这个兜底值是**不够**的:init() 里的赋值不触发 didSet,而真正去
         // 注册登录项的是 didSet 里那句 LoginItemManager.setEnabled —— 光改这里会变成
         // "开关显示开着、系统里其实没注册"的假象。补的那一步在

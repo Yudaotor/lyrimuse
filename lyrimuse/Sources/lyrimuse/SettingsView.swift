@@ -1111,7 +1111,7 @@ private struct LyricsSettingsTab: View {
     }
 
     /// 能单独设偏移的播放器,四组并集(顺序即展示顺序):
-    ///  1. 内置播放器,按 `PlaybackPlayer.displayOrder`(按系统语言排,跟"选择播放器"图标
+    ///  1. 内置播放器,按 `PlaybackPlayer.displayOrder`(按语言排,跟"选择播放器"图标
     ///     网格同一套顺序)—— **不含「自动识别」**:它的 bundleIdentifier 是空串,存进去会被
     ///     `setPlayerOffset` 静默丢掉;"自动"这层语义本来就由「全部播放器」承担。
     ///  2. 用户信任的未知播放器(浏览器就在这一组 —— 这个功能的动机)。

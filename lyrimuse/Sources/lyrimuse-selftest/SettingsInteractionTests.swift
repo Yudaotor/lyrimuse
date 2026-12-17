@@ -342,6 +342,43 @@ func runSettingsInteractionTests() {
                     "来源排列: 读不到系统语言时按非中文")
     }
 
+    // 界面语言优先:手动选了界面语言按它判,跟随系统才看系统首选语言;只管没改过的默认值和自动排列(14 章决策 344)。
+    do {
+        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "ja", preferredLanguage: "zh-Hans-CN"),
+                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "ko", preferredLanguage: "zh-Hant-TW")], [false, false],
+                    "界面语言优先: 来源排列,界面选了日语 / 韩语、系统是中文,按非中文")
+        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "system", preferredLanguage: "zh-Hans-CN"),
+                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "xx", preferredLanguage: "zh-Hans-CN")], [true, true],
+                    "界面语言优先: 来源排列,跟随系统(或存的不是现有语言包)+ 系统中文,按中文")
+        expectEqual([UserLanguagePreference.readsChinese(appLanguageOverride: "ja", preferredLanguages: ["zh-Hans-CN"]),
+                     UserLanguagePreference.readsChinese(appLanguageOverride: "en", preferredLanguages: ["en-US", "zh-Hans-CN"])], [false, false],
+                    "界面语言优先: 显示译文默认值,界面选了日语 / 英文、系统有中文,按不读中文")
+        expectEqual([UserLanguagePreference.readsChinese(appLanguageOverride: "system", preferredLanguages: ["zh-Hans-CN"]),
+                     UserLanguagePreference.readsChinese(appLanguageOverride: nil, preferredLanguages: ["en-US", "zh-Hans-CN"]),
+                     UserLanguagePreference.readsChinese(appLanguageOverride: "zh-hant", preferredLanguages: ["en-US"])], [true, true, true],
+                    "界面语言优先: 显示译文默认值,跟随系统看整个首选语言列表、界面选了中文按读中文")
+        expectEqual(UserLanguagePreference.readsChinese(appLanguageOverride: nil, preferredLanguages: ["en-US", "ja-JP"]), false,
+                    "界面语言优先: 显示译文默认值,跟随系统、列表里没中文,按不读中文")
+        expectEqual([UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "ja", preferredLanguage: "zh-Hans-CN"),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "zh-hant", preferredLanguage: "zh-Hans-CN"),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "zh-hans", preferredLanguage: "en-US")], [false, false, true],
+                    "界面语言优先: 播放器排序,界面选了日语 / 繁体按非简体,选了简体按简体")
+        expectEqual([UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "system", preferredLanguage: "zh-Hans-CN"),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: nil, preferredLanguage: "zh-Hant-TW"),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: nil, preferredLanguage: nil)], [true, false, false],
+                    "界面语言优先: 播放器排序,跟随系统看系统第一项的简繁")
+        expectEqual(UserLanguagePreference.pinnedLegacyDefault(stored: nil, completedOnboarding: true, migrated: false, legacy: true, current: false), true,
+                    "界面语言优先: 老用户没碰过显示译文、新旧默认值不同,补存只看系统的那个值")
+        expectEqual([UserLanguagePreference.pinnedLegacyDefault(stored: false, completedOnboarding: true, migrated: false, legacy: true, current: false),
+                     UserLanguagePreference.pinnedLegacyDefault(stored: nil, completedOnboarding: false, migrated: false, legacy: true, current: false),
+                     UserLanguagePreference.pinnedLegacyDefault(stored: nil, completedOnboarding: true, migrated: true, legacy: true, current: false),
+                     UserLanguagePreference.pinnedLegacyDefault(stored: nil, completedOnboarding: true, migrated: false, legacy: true, current: true)],
+                    [nil, nil, nil, nil],
+                    "界面语言优先: 改过的、新装没走完引导的、补存过的、新旧默认值相同的都不写")
+        expectEqual([UserLanguagePreference.legacyReadsChinese(preferredLanguages: ["en-US", "yue-Hant-HK"]), UserLanguagePreference.legacyReadsChinese(preferredLanguages: ["ja"])],
+                    [true, false], "界面语言优先: 补存用的旧默认值只看系统首选语言列表里有没有中文")
+    }
+
     // 「歌词 › 语言」的「繁简」卡:系统语言、界面语言、听过中文歌、已开转换,任一成立就出现。
     do {
         func shown(_ reads: Bool, _ ui: String, _ seen: Bool = false, _ v: ChineseVariant = .off) -> Bool {

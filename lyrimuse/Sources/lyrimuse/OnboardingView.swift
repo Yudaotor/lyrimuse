@@ -1544,7 +1544,7 @@ struct OnboardingView: View {
     /// 都把「自动识别」放在了 YouTube Music **前面**,跟选播放器那一步的网格顺序相反。
     ///
     /// 顺序跟 `playerChoiceStep` 的网格逐项一致:具体播放器(按 `PlaybackPlayer.displayOrder`,
-    /// 那份顺序本身按系统语言算)→ YouTube Music → 「自动识别」垫底。「自动识别」排在
+    /// 那份顺序本身按语言算)→ YouTube Music → 「自动识别」垫底。「自动识别」排在
     /// YouTube Music 之后是对调后的顺序,收尾这一页也要跟上
     /// (「自动识别和 youtubemusic 的顺序是不是应该换一下」)—— 两处顺序不一致,读的人会以为
     /// 其中一处是错的。

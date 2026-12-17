@@ -228,7 +228,7 @@ Toda letra encontrada fica em cache no seu Mac e aparece sem conexão. Cada mús
 
 ### Tradução
 
-As traduções que vêm com a letra aparecem abaixo de cada linha. NetEase Cloud Music, QQ Music e Kugou traduzem para o chinês; a tradução automática segue o idioma da tradução que você escolher, entre 17. A letra flutuante, a janela da letra, o notch, a barra de menus e a Touch Bar decidem cada um se mostram a tradução. Aparece por padrão quando os idiomas do seu Mac incluem o chinês.
+As traduções que vêm com a letra aparecem abaixo de cada linha. NetEase Cloud Music, QQ Music e Kugou traduzem para o chinês; a tradução automática segue o idioma da tradução que você escolher, entre 17. A letra flutuante, a janela da letra, o notch, a barra de menus e a Touch Bar decidem cada um se mostram a tradução. Aparece por padrão quando o idioma do app é o chinês ou, se ele seguir o sistema, quando os idiomas do seu Mac incluem o chinês.
 
 - Ajustes: Letra › Idioma › Idioma da tradução
 - Ajustes: Exibição da letra › Letra flutuante › Conteúdo › Tradução

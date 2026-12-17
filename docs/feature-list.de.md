@@ -228,7 +228,7 @@ Jeder gefundene Liedtext wird auf deinem Mac zwischengespeichert und erscheint a
 
 ### Übersetzungen
 
-Übersetzungen, die mit dem Liedtext kommen, erscheinen unter jeder Zeile. NetEase Cloud Music, QQ Music und Kugou übersetzen ins Chinesische; die maschinelle Übersetzung folgt der Übersetzungssprache, die du aus 20 wählst. Schwebender Text, Liedtextfenster, Notch, Menüleiste und Touch Bar entscheiden jeweils selbst, ob sie sie zeigen. Standardmäßig eingeblendet, wenn die Sprachen deines Mac Chinesisch enthalten.
+Übersetzungen, die mit dem Liedtext kommen, erscheinen unter jeder Zeile. NetEase Cloud Music, QQ Music und Kugou übersetzen ins Chinesische; die maschinelle Übersetzung folgt der Übersetzungssprache, die du aus 20 wählst. Schwebender Text, Liedtextfenster, Notch, Menüleiste und Touch Bar entscheiden jeweils selbst, ob sie sie zeigen. Standardmäßig eingeblendet, wenn die App-Sprache Chinesisch ist oder, falls sie dem System folgt, die Sprachen deines Mac Chinesisch enthalten.
 
 - Einstellungen: Liedtext › Sprache › Übersetzungssprache
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Inhalt › Übersetzung

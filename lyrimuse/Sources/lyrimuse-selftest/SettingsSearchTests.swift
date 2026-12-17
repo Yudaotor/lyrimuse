@@ -638,6 +638,32 @@ func runSettingsSearchTests() {
                 && sourceHas(featureStore, "return translationEngines.compactMap(\\.engine).filter(listed.contains)")
                 && sourceHas(featureStore, "TranslationEngineList.moved(translationEngines, visible: listedTranslationEngines, from: from, to: to)"),
                 true, "歌词语言页: 翻译来源列表和拖动排序都按界面语言收起小牛")
+    let searchSource = source("Settings/SettingsSearch.swift")
+    expectEqual(sourceHas(searchSource, "let showsNiuTrans = FeatureSettingsStore.shared.listedTranslationEngines.contains(.niutrans)")
+                && sourceHas(searchSource, "showsNiuTrans ? hit.secondary : hit.secondary.filter { $0 != SettingsSearchCatalog.niuTransKeyword }")
+                && SettingsSearchCatalog.entries.contains { $0.titleKey == "翻译来源" && $0.keywords.contains(SettingsSearchCatalog.niuTransKeyword) }
+                && SettingsSearchCatalog.entries.allSatisfy { $0.titleKey == "翻译来源" || !$0.keywords.contains { $0.contains("小牛") } },
+                true, "设置搜索: 小牛翻译那一行收起时,「小牛翻译」这个关键词不把翻译来源卡搜出来")
+    let appSettings = source("Settings/AppSettings.swift")
+    expectEqual(sourceHas(appSettings, "UserLanguagePreference.readsChinese(appLanguageOverride: L10n.languageOverride,\npreferredLanguages: Locale.preferredLanguages)")
+                && sourceHas(appSettings, "showTranslation = (defaults.object(forKey: Keys.showTranslation) as? Bool) ?? translationDefault")
+                && sourceHas(appSettings, "overlayShowTranslation = (defaults.object(forKey: Keys.overlayShowTranslation) as? Bool) ?? translationDefault")
+                && sourceHas(appSettings, "let translationDefault = Self.showTranslationDefault")
+                && !appSettings.contains("?? Self.userReadsChinese"),
+                true, "界面语言优先: 显示译文两份的默认值按界面语言优先算")
+    expectEqual(sourceHas(appSettings, "Self.pinLegacyTranslationDefault(Keys.showTranslation, in: defaults, migrated: translationDefaultPinned,")
+                && sourceHas(appSettings, "Self.pinLegacyTranslationDefault(Keys.overlayShowTranslation, in: defaults, migrated: translationDefaultPinned,")
+                && sourceHas(appSettings, "migrated: migrated, legacy: userReadsChinese, current: current) else { return }")
+                && (appSettings.range(of: "defaults.set(true, forKey: Keys.overlayContentTogglesMigrated)").map { a in
+                    appSettings.range(of: "Self.pinLegacyTranslationDefault(Keys.overlayShowTranslation").map { a.lowerBound < $0.lowerBound } ?? false
+                } ?? false),
+                true, "界面语言优先: 老用户两份显示译文都补存旧默认值,悬浮歌词那份在照抄歌词窗口之后补")
+    expectEqual(sourceHas(appSettings, "UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: L10n.languageOverride,")
+                && sourceHas(featureStore, "AppSettings.userReadsSimplifiedChinese ? displayOrderForSimplifiedChinese : displayOrderDefault")
+                && [featureStore, source("Settings/ConfigStore.swift")].allSatisfy {
+                    sourceHas($0, "LyricsSourceRegion.prefersChineseSources(\nappLanguageOverride: L10n.languageOverride, preferredLanguage: Locale.preferredLanguages.first)")
+                },
+                true, "界面语言优先: 播放器图标网格、歌词来源卡、推送平台下拉都把界面语言传进判断")
     expectEqual(sourceHas(featureStore, "case en, zh, zhHant = \"zh-hant\", ja, ko, es, fr, de, pt, it, ru, uk, ar, vi, th, hi, id, nl, pl, tr")
                 && sourceHas(featureStore, "case .zhHant: return \"繁體中文\"") && sourceHas(featureStore, "case .uk: return \"Українська\"")
                 && sourceHas(featureStore, "case .hi: return \"हिन्दी\""),

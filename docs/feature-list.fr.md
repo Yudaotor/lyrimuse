@@ -228,7 +228,7 @@ Toutes les paroles trouvées sont mises en cache sur votre Mac et s’affichent 
 
 ### Traduction
 
-Les traductions fournies avec les paroles apparaissent sous chaque ligne. NetEase Cloud Music, QQ Music et Kugou traduisent en chinois ; la traduction automatique suit la langue de traduction que vous choisissez parmi 17. Les paroles flottantes, la fenêtre des paroles, l’encoche, la barre des menus et la Touch Bar décident chacune de les afficher ou non. Affichées par défaut quand les langues de votre Mac incluent le chinois.
+Les traductions fournies avec les paroles apparaissent sous chaque ligne. NetEase Cloud Music, QQ Music et Kugou traduisent en chinois ; la traduction automatique suit la langue de traduction que vous choisissez parmi 17. Les paroles flottantes, la fenêtre des paroles, l’encoche, la barre des menus et la Touch Bar décident chacune de les afficher ou non. Affichées par défaut quand la langue de l’app est le chinois ou, si elle suit le système, quand les langues de votre Mac incluent le chinois.
 
 - Réglages : Paroles › Langue › Langue de traduction
 - Réglages : Affichage des paroles › Paroles flottantes › Contenu › Traduction
