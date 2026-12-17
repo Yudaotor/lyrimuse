@@ -5683,7 +5683,7 @@ func runSourceContractSettingsTests() {
                      sourceHas(managerParts, "if let segments = shownKaraoke, let karaokeOwner {\n LyricsManagerKaraokeOverlay(segments: segments, isPlaying: isPlaying, pausedMs: pausedMs,\n owner: karaokeOwner)"),
                      sourceHas(managerView, ".environment(\\.previewHostVisible, windowSurface.isVisible)")],
                     [true, true, true, true, true, true, true],
-                    "歌词管理: 逐字染色层只画当前句和刚换走在淡出的那句;歌词管理窗口看不见时预览不跟表")
+                    "歌词管理: 逐字染色层只画当前句和刚换走在淡出的那句;歌词管理窗口把可见性传给预览(看不见时对照栏停表)")
         // 预览的滚动容器是 AppKit NSScrollView,跟随播放一次落位、clip view 图层上挂加法动画由渲染服务播;别换回 SwiftUI ScrollView + scrollTo
         //(11 章决策 146),也别换回主线程逐帧推的 animator(换句那一刻主线程一忙就被吃掉前半截,11 章决策 187)。
         let previewScroll = read("LyricsManager/LyricsPreviewScrollView.swift") ?? ""
