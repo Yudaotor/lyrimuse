@@ -210,9 +210,9 @@ struct LyricsQuickSearchWindow: View {
         }
         let p = PlaybackCoordinator.shared
         let artist = p.artist, title = p.title, album = p.album
-        let durationSecs = Double(p.currentDurationMs ?? 0) / 1000
         let key = EnrichCacheReader.resolvedKey(artist: artist, title: title, album: album)
             ?? EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album)
+        let durationSecs = EnrichCacheReader.nowPlayingSearchDurationSecs(key: key, artist: artist, title: title, album: album)
         let source = EnrichCacheReader.sourceInfo(artist: artist, title: title, album: album)?.lyricsSource
         // 「当前使用」双判据要的正文指纹。lookup 走同一份内存缓存,再读一次不贵。
         let cached = EnrichCacheReader.lookup(artist: artist, title: title, album: album)

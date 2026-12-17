@@ -1222,6 +1222,40 @@ public enum EnrichCacheReader {
         playingDuration = (EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album), secs)
     }
 
+    /// 正在放的这首挑录音变体用的那份时长(秒),即 `notePlayingDuration` 记下的;指定的三段对不上正在放的那首、
+    /// 或电台 / MV / 没报时长时是 nil。
+    public static func playingLookupDurationSecs(artist: String, title: String, album: String) -> Double? {
+        guard let playing = playingDuration, !title.isEmpty else { return nil }
+        let key = EnrichCacheKeys.normalizedKey(artist: artist, title: title, album: album)
+        return memoizedLegacyLooseKey(playing.key) == memoizedLegacyLooseKey(key) ? playing.secs : nil
+    }
+
+    /// 按正在放的那首搜候选歌词(「搜索歌词…」跟随播放、歌词管理占位行)交给各源的时长,挑法见 `searchDuration`。
+    /// 条目按 key 原样取,正在播的单条快照、待落盘条目比主缓存新,先看它们(同 `storedEntry(forKey:)`)。
+    public static func nowPlayingSearchDurationSecs(key: String, artist: String, title: String, album: String) -> Double {
+        let entry: EnrichCacheEntry?
+        if let p = freshPlayingEntry(), p.key == key {
+            entry = p.entry
+        } else if let pending = freshPendingEntries()?[key] {
+            entry = pending
+        } else {
+            entry = loadEntries()?[key]
+        }
+        return searchDuration(resolved: entry?.resolvedDurationSecs, stored: entry?.durationSecs,
+                              playing: playingLookupDurationSecs(artist: artist, title: title, album: album))
+    }
+
+    /// 搜候选歌词交给各源的时长:写回那条的 `resolved_duration_secs`(当前这份歌词按它校验选出),缺了退 `duration_secs`,
+    /// 跟歌词管理列表的 `Summary.durationSecs`、引擎重新匹配(lyricsrematch.go)同一口径;条目还没建好时退到挑录音变体
+    /// 那份(`playingLookupDurationSecs`),都没有是 0(时长未知)。不读 `currentDurationMs`:那是界面进度条用的在放那一版
+    /// 的时长,空间音频版比目录长十几秒,各源按它比对会漏。纯函数,selftest 覆盖。见 11 章决策 198。
+    public nonisolated static func searchDuration(resolved: Double?, stored: Double?, playing: Double?) -> Double {
+        for candidate in [resolved, stored, playing] {
+            if let candidate, candidate > 0 { return candidate }
+        }
+        return 0
+    }
+
     /// 引擎的 `resolveEnrichKeyForDuration`:同一个 key 下两份录音时长差超过 12% 时,另一份存在
     /// `歌名~dur2`…`~dur8` 里。命中的条目时长对不上正在放的这首,就依次找变体:时长兼容的用它,
     /// 空位说明引擎还没给这份录音建条目(下一拍它会建),返回 nil —— 拿另一份录音的歌词顶着,

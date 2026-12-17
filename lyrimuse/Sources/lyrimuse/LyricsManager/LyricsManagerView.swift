@@ -3161,7 +3161,8 @@ struct LyricsManagerView: View {
             artist: playback.artist,
             canonicalArtist: "",
             inferredArtist: "",
-            durationSecs: Double(playback.currentDurationMs ?? 0) / 1000,
+            durationSecs: EnrichCacheReader.nowPlayingSearchDurationSecs(
+                key: key, artist: playback.artist, title: playback.title, album: playback.album),
             title: playback.title,
             album: playback.album,
             displayAlbum: displayAlbum,

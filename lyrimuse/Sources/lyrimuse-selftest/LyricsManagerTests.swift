@@ -14,6 +14,7 @@ private typealias L = LyricsSourceLink
 private typealias O = LyricsOffsetInput
 private typealias P = EnrichSourcePresence
 private typealias Q = LyricsManagerSearch
+private typealias R = EnrichCacheReader
 private typealias T = EnrichLookupTime
 private typealias W = LyricsManagerSidebarWidth
 private typealias X = LyricsEditConflict
@@ -22,6 +23,42 @@ private typealias X = LyricsEditConflict
 func runLyricsManagerTests() {
     checkLyricsManagerAudit()
     checkLyricsEditUndo()
+    // ---- 「搜索歌词…」、占位行按正在放的那首取时长:挑录音变体那份,不读进度条的在放时长(见 11 章决策 198) ----
+    do {
+        R.notePlayingDuration(artist: "Artist A", title: "Song A", album: "Album A", secs: 353)
+        expectEqual(R.playingLookupDurationSecs(artist: "Artist A", title: "Song A", album: "Album A"), 353,
+                    "搜索时长: 正在放的那首取 notePlayingDuration 记下的那份")
+        expectEqual(R.playingLookupDurationSecs(artist: "artist a", title: "SONG A", album: "album a"), 353,
+                    "搜索时长: 宽松 key 相同也认(跟挑时长变体同一套比法)")
+        expectEqual(R.playingLookupDurationSecs(artist: "Artist B", title: "Song B", album: "Album A"), nil,
+                    "搜索时长: 不是正在放的那首没有")
+        expectEqual(R.playingLookupDurationSecs(artist: "Artist A", title: "", album: "Album A"), nil, "搜索时长: 空歌名没有")
+        R.notePlayingDuration(artist: "Artist A", title: "Song A", album: "Album A", secs: nil)
+        expectEqual(R.playingLookupDurationSecs(artist: "Artist A", title: "Song A", album: "Album A"), nil,
+                    "搜索时长: 电台 / MV / 没报时长时没有(各源按时长未知比)")
+        expectEqual([R.searchDuration(resolved: 353, stored: 365.792, playing: 365.792),
+                     R.searchDuration(resolved: nil, stored: 353, playing: 365.792),
+                     R.searchDuration(resolved: 0, stored: 353, playing: 365.792),
+                     R.searchDuration(resolved: nil, stored: nil, playing: 365.792),
+                     R.searchDuration(resolved: nil, stored: 0, playing: nil)],
+                    [353, 353, 353, 365.792, 0],
+                    "搜索时长: 条目的 resolved_duration_secs → duration_secs → 挑录音变体那份 → 0,不是正数的跳过")
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/LyricsManager")
+        let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasSuffix(".swift") }.sorted()
+        let readers = files.filter { name in
+            let text = (try? String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)) ?? ""
+            return sourceBytes(text, contain: "currentDurationMs")
+        }
+        expectEqual(files.count > 5 ? readers : ["只读到 \(files.count) 个文件"], [],
+                    "搜索时长: 歌词管理 / 搜索歌词各文件不读 currentDurationMs(在放那一版的时长,空间音频版跟目录差十几秒)")
+        let read = { (name: String) in (try? String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)) ?? "" }
+        expectEqual(sourceHas(sourceBody("private func loadContext(", in: read("LyricsQuickSearchWindow.swift")),
+                              "let durationSecs = EnrichCacheReader.nowPlayingSearchDurationSecs(key: key, artist: artist, title: title, album: album)")
+                    && sourceHas(sourceBody("private func refreshPlaceholder(", in: read("LyricsManagerView.swift")),
+                                 "durationSecs: EnrichCacheReader.nowPlayingSearchDurationSecs("), true,
+                    "搜索时长: 「搜索歌词…」跟随播放、歌词管理占位行都取 nowPlayingSearchDurationSecs")
+    }
     // ---- 歌词来源处的链接:只有 Megalobiz、AMLL 存了它自己的 https 页面才有(见 09 章决策 386、388) ----
     do {
         expectEqual(L.url(source: "megalobiz", stored: "https://megalobiz.com/lrc/323234/mode-de-vie")?.absoluteString,
