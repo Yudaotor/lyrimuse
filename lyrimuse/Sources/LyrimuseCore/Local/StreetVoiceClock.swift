@@ -5,7 +5,7 @@ import Foundation
 /// 起点或锚点值变了就是播放器新发了一份锚点;这里挑出该采用的那份,其余的照旧按已采用的起点外推。
 /// 只给 `LocalPlaybackSource` 里街声无时长那一支用,别的播放器不过这里。取值与实测见 02 章决策 369。
 struct StreetVoiceClock {
-    /// 开播那份锚点之后补发的 `elapsed == 0` 锚点比真起点晚的量。
+    /// 开播那份锚点之后补发的 `elapsed == 0` 锚点比真起点晚的量;紧跟旧进度读数、离换歌帧 `openingWindowSecs` 以内、又不在补发间隔里的那份 0 帧同样按它扣。
     static let openingRepeatLagSecs = 0.35
     /// 补发那份跟前一份锚点的间隔落在这个区间里才算补发(实测 0.52~0.57 秒)。
     static let openingRepeatGapSecs: ClosedRange<Double> = 0.3...1.0
@@ -28,6 +28,8 @@ struct StreetVoiceClock {
     /// 最近一份读数(播放或暂停)的原始锚点值,自己跳转时记成「跳转前那份」。
     private var lastRaw: Double?
     private var openingRepeatTaken = false
+    /// 已把紧跟旧进度读数的那份 0 帧按补发扣过;之后补发间隔里再来的 0 帧照收,窗口内更晚的不追。
+    private var openingAfterCarryTaken = false
     /// 换歌第一帧带过来的上一首进度;这一首后面锚点值还是它的(含加载中的暂停帧)都按位置 0 算。
     private var carryElapsed: Double?
     /// 自己发的跳转:跳转前那份锚点没换之前,位置从目标起算。`at` 为 nil = 暂停中跳的,恢复那一拍才开始走。
@@ -41,13 +43,14 @@ struct StreetVoiceClock {
         let anchorAt = now.addingTimeInterval(-(reported - raw) / rate)
         let readStart = now.addingTimeInterval(-reported / rate)
         if key != self.key { switchTrack(to: key, firstElapsed: raw, anchorAt: anchorAt) }
+        let afterCarry = lastRaw.map { isCarry($0) } ?? false
         lastRaw = raw
         let isNewAnchor = lastAnchor.map {
             abs($0.elapsed - raw) > Self.sameElapsedSecs || abs($0.at.timeIntervalSince(anchorAt)) > Self.sameStartSecs
         } ?? true
         if isNewAnchor {
             seekHold = nil
-            adopt(raw: raw, anchorAt: anchorAt, readStart: readStart, rate: rate, now: now)
+            adopt(raw: raw, anchorAt: anchorAt, readStart: readStart, rate: rate, now: now, afterCarry: afterCarry)
             lastAnchor = (raw, anchorAt)
         }
         let position: Double
@@ -94,10 +97,12 @@ struct StreetVoiceClock {
         return abs(raw - carry) <= Self.sameElapsedSecs
     }
 
-    private mutating func adopt(raw: Double, anchorAt: Date, readStart: Date, rate: Double, now: Date) {
+    /// `afterCarry`:这一首前一份读数(在放或暂停)还是带过来的旧进度。
+    private mutating func adopt(raw: Double, anchorAt: Date, readStart: Date, rate: Double, now: Date, afterCarry: Bool) {
         if isCarry(raw) {
             startAt = anchorAt
             openingRepeatTaken = false
+            openingAfterCarryTaken = false
             return
         }
         let isZero = raw < Self.sameElapsedSecs
@@ -107,11 +112,18 @@ struct StreetVoiceClock {
             openingRepeatTaken = true
             return
         }
-        if isZero, openingRepeatTaken, let start = startAt, now.timeIntervalSince(start) * rate < Self.openingWindowSecs {
+        if isZero, openingRepeatTaken || openingAfterCarryTaken, let start = startAt,
+           now.timeIntervalSince(start) * rate < Self.openingWindowSecs {
+            return
+        }
+        if isZero, afterCarry, let start = startAt, now.timeIntervalSince(start) * rate < Self.openingWindowSecs {
+            startAt = readStart.addingTimeInterval(-Self.openingRepeatLagSecs)
+            openingAfterCarryTaken = true
             return
         }
         startAt = readStart
         openingRepeatTaken = false
+        openingAfterCarryTaken = false
     }
 
     private mutating func switchTrack(to key: String, firstElapsed raw: Double, anchorAt: Date) {
@@ -120,6 +132,7 @@ struct StreetVoiceClock {
         startAt = nil
         lastAnchor = nil
         openingRepeatTaken = false
+        openingAfterCarryTaken = false
         seekHold = nil
         carryElapsed = previous.flatMap { raw > 1 && abs(raw - $0) <= Self.carryToleranceSecs ? raw : nil }
     }

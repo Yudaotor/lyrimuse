@@ -1842,6 +1842,40 @@ private func replayStreetVoiceClock() {
         let shown = rig.shown(at: at(s0 + 20))
         expectEqual(near(shown, 20 - 12.089, 0.02), true, "回放·街声上一首: 隔 5 秒的开播帧照收、补发那份扣 0.35(\(fmt(shown)))")
     }
+    for (name, carry, carryTs, pauseTs, zeroTs) in [("隔 1.1 秒", 31.362, -0.739, -0.200, 0.359),
+                                                   ("隔 2.3 秒", 28.745, -1.915, -1.383, 0.370)] {
+        let rig = ReplayRig("streetvoice-prev-lagged-zero")
+        defer { rig.tearDown() }
+        for t in [-20.0, -5, -1] { rig.tick(frame("甲", 0, carryTs - carry, t), at: at(s0 + t)) }
+        rig.tick(frame("乙", carry, carryTs, carryTs + 0.01), at: at(s0 + carryTs + 0.01))
+        for t in [pauseTs + 0.01, zeroTs - 0.05] {
+            rig.tick(frame("乙", carry + 0.003, pauseTs, t, playing: false), at: at(s0 + t))
+        }
+        for t in [zeroTs + 0.01, 2, 5] { rig.tick(frame("乙", 0, zeroTs, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10, 0.03), true, "回放·街声上一首: 旧进度暂停帧之后\(name)才来的 0 帧按补发扣 0.35(\(fmt(shown)))")
+    }
+    do {
+        let rig = ReplayRig("streetvoice-next-paused-zero")
+        defer { rig.tearDown() }
+        for t in [-20.0, -10] { rig.tick(frame("甲", 0, -59.986, t), at: at(s0 + t)) }
+        rig.tick(frame("乙", 51.387, -8.599, -8.59), at: at(s0 - 8.59))
+        for t in [-8.06, -6] { rig.tick(frame("乙", 51.39, -8.067, t, playing: false), at: at(s0 + t)) }
+        for t in [-2.05, -1] { rig.tick(frame("乙", 0, -2.056, t, playing: false), at: at(s0 + t)) }
+        for t in [-0.44, 2, 5] { rig.tick(frame("乙", 0, -0.447, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10.447, 0.03), true, "回放·街声下一首: 先来过暂停中的 0 帧,开播帧原样采用、不按补发扣(\(fmt(shown)))")
+    }
+    do {
+        let rig = ReplayRig("streetvoice-prev-paused-late-zero")
+        defer { rig.tearDown() }
+        for t in [-20.0, -15, -11] { rig.tick(frame("甲", 0, -40, t), at: at(s0 + t)) }
+        rig.tick(frame("乙", 30, -10, -9.99), at: at(s0 - 9.99))
+        for t in [-9.49, -3] { rig.tick(frame("乙", 30.003, -9.5, t, playing: false), at: at(s0 + t)) }
+        for t in [-0.16, 2, 5] { rig.tick(frame("乙", 0, -0.165, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10.165, 0.03), true, "回放·街声上一首: 旧进度暂停帧之后隔 9 秒才来的 0 帧原样采用、不按补发扣(\(fmt(shown)))")
+    }
     do {
         let rig = ReplayRig("streetvoice-seek")
         defer { rig.tearDown() }
