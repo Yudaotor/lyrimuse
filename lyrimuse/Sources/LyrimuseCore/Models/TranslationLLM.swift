@@ -37,6 +37,8 @@ public enum TranslationLLM {
         Preset(id: "gemini", name: "Gemini", endpoint: "https://generativelanguage.googleapis.com/v1beta/openai",
                model: "gemini-2.5-flash-lite", keyPageURL: URL(string: "https://aistudio.google.com/apikey"),
                otherModels: ["gemini-2.5-flash"]),
+        Preset(id: "claude", name: "Claude", endpoint: "https://api.anthropic.com/v1", model: "claude-haiku-5-5",
+               keyPageURL: URL(string: "https://platform.claude.com/keys/api-keys"), otherModels: ["claude-sonnet-5-5"]),
         Preset(id: "deepseek", name: "DeepSeek", endpoint: "https://api.deepseek.com/v1", model: "deepseek-chat",
                keyPageURL: URL(string: "https://platform.deepseek.com/api_keys")),
         Preset(id: "openrouter", name: "OpenRouter", endpoint: "https://openrouter.ai/api/v1", model: "",

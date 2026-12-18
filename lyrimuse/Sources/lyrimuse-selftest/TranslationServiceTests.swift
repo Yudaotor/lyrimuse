@@ -34,7 +34,7 @@ func runTranslationServiceTests() {
         expectEqual(sourceHas(text(app + "TranslationServiceRows.swift"), "compact: true, showsAllItems: true)")
                     && text(app + "TranslationServiceRows.swift").components(separatedBy: "showsAllItems").count == 2
                     && design.components(separatedBy: "showsAllItems: true").count == 1, true,
-                    "翻译服务(契约): 只有「服务」预设下拉放开滚动门槛(18 项全展开)")
+                    "翻译服务(契约): 只有「服务」预设下拉放开滚动门槛(19 项全展开)")
         let cli = text("lyrimuse-engine/testtranslationcli.go")
         expectEqual(cli.contains("json:\"llm_endpoint,omitempty\"") && cli.contains("json:\"llm_model,omitempty\""), true, "翻译服务对账: 「测试」带的地址、模型名引擎认得")
         expectEqual(engine.contains("case userKeyServiceGoogle:")
@@ -172,6 +172,15 @@ func runTranslationServiceTests() {
                      TranslationLLM.focusField(endpoint: cloud, model: "m", key: ""), TranslationLLM.focusField(endpoint: local, model: "m", key: ""),
                      TranslationLLM.focusField(endpoint: "http://example.com", model: "m", key: "sk")], [.endpoint, .model, .key, nil, .endpoint],
                     "大模型: 点开关时光标放进头一个没填好的框")
+        // Claude 走 Anthropic 的 OpenAI 兼容层:只有一个地址,不分站、不标站;排在 Gemini 后面,两种界面一样。见 10 章决策 116。
+        let claude = TranslationLLM.preset(for: "https://api.anthropic.com/v1/chat/completions")
+        expectEqual([claude?.id, claude?.model, claude?.keyPageURL?.host, TranslationLLM.keyHost(claude?.endpoint ?? "")],
+                    ["claude", "claude-haiku-5-5", "platform.claude.com", "api.anthropic.com"], "大模型预设: Claude 走兼容层地址、建议 Haiku、带拿 Key 的链接")
+        expectEqual(claude.map { [TranslationLLM.siteMark($0, chineseUI: true), TranslationLLM.siteMark($0, chineseUI: false)] } ?? [],
+                    [TranslationLLM.SiteMark.none, .none],
+                    "大模型预设: Claude 两种界面都不标站点")
+        expectEqual([true, false].map { ui in TranslationLLM.menu(chineseUI: ui).map(\.id).split(separator: "gemini").last?.first }, ["claude", "claude"],
+                    "大模型菜单: Claude 紧跟 Gemini")
         let rows = text(app + "TranslationServiceRows.swift")
         expectEqual([sourceHas(rows, "if service == .llm { llmPanel } else { keyPanel }"),
                      sourceHas(sourceBody("func commitLLM(_ change: () -> Void) {", in: rows), "guard let on = TranslationLLM.autoToggle("),

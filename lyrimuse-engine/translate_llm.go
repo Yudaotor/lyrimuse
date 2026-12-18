@@ -140,6 +140,16 @@ func newLLMRequest(ctx context.Context, endpoint string, a userKeyAccount, lines
 	return newLLMRequestWith(ctx, endpoint, a, lines, target, llmSendsReasoning(endpoint, a.model))
 }
 
+// Anthropic 的 OpenAI 兼容层(预设 Claude,api.anthropic.com/v1)。它不认 reasoning_effort(忽略)、temperature 小于 1 回 400、
+// response_format 只收 json_schema,这几样本来就不发;不带 max_tokens 时用多少文档没写(原生接口必填),Claude 5 系列又默认开思考、
+// 思考也算进 max_tokens,所以发往这台主机时显式给足。见 10 章决策 116。
+const (
+	llmAnthropicHost      = "api.anthropic.com"
+	llmAnthropicMaxTokens = 16000
+)
+
+func llmAnthropic(endpoint string) bool { return llmKeyHost(endpoint) == llmAnthropicHost }
+
 // llmNoReasoning 记着哪些「地址 + 模型」不认 reasoning_effort(引擎进程内,重启后重新试一次)。
 var (
 	llmNoReasoningMu sync.Mutex
@@ -173,6 +183,9 @@ func newLLMRequestWith(ctx context.Context, endpoint string, a userKeyAccount, l
 	}
 	if reasoning {
 		payload["reasoning_effort"] = "none"
+	}
+	if llmAnthropic(endpoint) {
+		payload["max_tokens"] = llmAnthropicMaxTokens
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -427,7 +440,12 @@ var (
 		"arrearage": true, "allocationquota.freetieronly": true, "budgetlimitexceeded": true,
 		"exceeded_current_quota_error": true, "1113": true,
 		"accountoverdueerror": true, "operationdenied.serviceoverdue": true, "quotaexceeded": true, "setlimitexceeded": true,
+		"enforced_spend_limit_reached": true,
 	}
+	// Anthropic 的余额不足(400 invalid_request_error)、到了自设的用量上限(400)、到了账户等级的月度上限(429,不带
+	// Retry-After,到下个月才恢复)。错误类型跟参数错、限流是同一个,只有正文分得开。
+	llmQuotaMarkers = []string{"credit balance is too low", "reached your api usage limits", "reached your specified api usage limits",
+		"reached your specified workspace api usage limits"}
 	// 这个模型没开通或无权调用:通义千问、豆包回 403,换个模型名或去控制台开通就好,不是 Key 的错。智谱 1211 是 400 的模型不存在,
 	// 正文是中文,下面按英文正文认「模型不存在」的那条认不出。
 	llmModelIDs = map[string]bool{"model.accessdenied": true, "operationdenied.servicenotopen": true, "1211": true}
@@ -435,9 +453,10 @@ var (
 
 // llmStatusFailure 按状态码和错误正文归类。错误正文只取错误码、类型,不进错误文本:有的服务会把请求原样带回来。
 //   - 错误码 / 类型说内容审核拒收 → llmFailRejected;
-//   - 402(OpenRouter、DeepSeek 余额不足)、insufficient_quota(OpenAI 额度用完)、llmQuotaIDs → quota;
+//   - 402(OpenRouter、DeepSeek 余额不足)、insufficient_quota(OpenAI 额度用完)、llmQuotaIDs、llmQuotaMarkers → quota;
 //   - llmModelIDs → model;
-//   - 服务不对所在地区开放(OpenAI 403 unsupported_country_region_territory,Gemini 400 User location is not supported)→ region;
+//   - 服务不对所在地区开放(OpenAI 403 unsupported_country_region_territory,Gemini 400 User location is not supported,
+//     Anthropic 403 Request not allowed)→ region;
 //     要排在密钥判断前面:OpenAI 回的是 403,会被当成密钥错;
 //   - 401 / 403,或者 400 的正文说密钥无效(Gemini 的兼容端点密钥错了回 400)→ auth;
 //   - 其余 429 → rate;
@@ -469,11 +488,11 @@ func llmStatusFailure(status int, body []byte) (kind, code string) {
 	switch {
 	case rejected:
 		return llmFailRejected, code
-	case status == http.StatusPaymentRequired || contains("insufficient_quota", "insufficient balance") || hasID(llmQuotaIDs):
+	case status == http.StatusPaymentRequired || contains("insufficient_quota", "insufficient balance") || contains(llmQuotaMarkers...) || hasID(llmQuotaIDs):
 		return userKeyFailQuota, code
 	case hasID(llmModelIDs):
 		return userKeyFailModel, code
-	case hasID(llmRegionIDs) || contains(llmRegionMarkers...):
+	case hasID(llmRegionIDs) || contains(llmRegionMarkers...) || status == http.StatusForbidden && contains(llmRegionForbiddenMarkers...):
 		return userKeyFailRegion, code
 	case status == http.StatusUnauthorized || status == http.StatusForbidden || badRequest && contains("api key", "api_key"):
 		return userKeyFailAuth, code
@@ -490,8 +509,12 @@ func llmStatusFailure(status int, body []byte) (kind, code string) {
 // llmRegionIDs / llmRegionMarkers:服务不对用户所在的国家或地区开放。
 var (
 	llmRegionIDs     = map[string]bool{"unsupported_country_region_territory": true}
-	llmRegionMarkers = []string{"user location is not supported", "unsupported_country_region_territory", "country, region, or territory not supported"}
-	llmModelMarkers  = []string{"not found", "not exist", "not_found", "unknown model", "invalid model", "invalid_model", "model_not_found",
+	llmRegionMarkers = []string{"user location is not supported", "unsupported_country_region_territory", "country, region, or territory not supported",
+		"unsupported countries, regions, or territories"}
+	// 只在 403 时认:Anthropic 对不开放的地区回 403 {"type":"forbidden","message":"Request not allowed"},Key 没权限是另一种
+	// permission_error。
+	llmRegionForbiddenMarkers = []string{"request not allowed"}
+	llmModelMarkers           = []string{"not found", "not exist", "not_found", "unknown model", "invalid model", "invalid_model", "model_not_found",
 		"not a valid model", "model is invalid", "model name is invalid", "no such model"}
 )
 
@@ -516,6 +539,10 @@ func llmErrorDetail(body []byte) (ids []string, message string) {
 		Type    string `json:"type"`
 		Status  string `json:"status"`
 		Message string `json:"message"`
+		// Anthropic 把同一类型下的具体原因写在这里(enforced_spend_limit_reached)。
+		Details struct {
+			ErrorCode string `json:"error_code"`
+		} `json:"details"`
 	}
 	if len(e.Error) > 0 {
 		if json.Unmarshal(e.Error, &detail) == nil {
@@ -526,7 +553,7 @@ func llmErrorDetail(body []byte) (ids []string, message string) {
 	} else {
 		detail.Code, message = e.Code, e.Message
 	}
-	for _, id := range []string{detailCode(detail.Code), detail.Type, detail.Status} {
+	for _, id := range []string{detailCode(detail.Code), detail.Type, detail.Status, detail.Details.ErrorCode} {
 		if id = strings.ToLower(strings.TrimSpace(id)); id != "" {
 			ids = append(ids, id)
 		}

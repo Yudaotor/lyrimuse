@@ -135,11 +135,19 @@ func fetchLLMModels(ctx context.Context, hc *http.Client, req llmModelsRequest) 
 	if key == "" && !llmEndpointLocal(url) {
 		return llmModelsReply{Kind: userKeyFailAuth}
 	}
+	// Anthropic 的 /v1/models 是原生接口:默认一页只给 20 个,要带版本头(参考页写可选,kiss-translator 注明不带会回 400)。见 10 章决策 116。
+	anthropic := llmAnthropic(req.Endpoint)
+	if anthropic {
+		url += "?limit=1000"
+	}
 	hreq, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return llmModelsReply{Kind: userKeyFailService}
 	}
 	hreq.Header.Set("Accept", "application/json")
+	if anthropic {
+		hreq.Header.Set("anthropic-version", "2023-06-01")
+	}
 	if key != "" {
 		hreq.Header.Set("Authorization", "Bearer "+key)
 	}

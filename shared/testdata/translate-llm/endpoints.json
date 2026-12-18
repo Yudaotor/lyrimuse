@@ -36,6 +36,12 @@
   "keyHost": "openrouter.ai"
  },
  {
+  "endpoint": "https://api.anthropic.com/v1/",
+  "chat": "https://api.anthropic.com/v1/chat/completions",
+  "local": false,
+  "keyHost": "api.anthropic.com"
+ },
+ {
   "endpoint": "https://api.groq.com/openai/v1",
   "chat": "https://api.groq.com/openai/v1/chat/completions",
   "local": false,

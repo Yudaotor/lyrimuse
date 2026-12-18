@@ -238,7 +238,7 @@ Apple Music、Spotify、Kugou Music、Kuwo Music、KKBOX、Amazon Music、LX Mus
 
 ### 翻訳がない場合は自動で翻訳
 
-歌詞ソースが翻訳を提供していない場合は機械翻訳を使用します。macOS 15以降で翻訳の言語をダウンロード済みであれば、macOS標準のApple翻訳がこのMac上で翻訳するため、歌詞がこのMacの外に出ることはありません。このMacで翻訳できない場合は翻訳する歌詞をGoogle翻訳に送信し、それも使えない場合はMyMemoryを使用します。翻訳の言語は同じカードからダウンロードできます。「翻訳ソース」では、それぞれをオン／オフにし、ドラッグで順序を変えられます。APIキーが必要なMicrosoft Translator、DeepL、Niutransと、Firefoxの翻訳モデルを使ってこのMac上で翻訳するBergamotもあります。Google翻訳には自分のGoogle Cloud APIキーも使えます。「AIモデル」は、入力したOpenAI互換のサービス（OpenAI、Gemini、DeepSeek、OpenRouter、Groq、Qwen、Kimi、Zhipu GLM、SiliconFlow、Doubao）に歌詞を送ります。OllamaやLM StudioでこのMac上で動かすモデルも使え、その場合歌詞はこのMacの外に出ません。Apple翻訳とBergamotだけをオンにすると、歌詞はオンライン翻訳に送信されません。
+歌詞ソースが翻訳を提供していない場合は機械翻訳を使用します。macOS 15以降で翻訳の言語をダウンロード済みであれば、macOS標準のApple翻訳がこのMac上で翻訳するため、歌詞がこのMacの外に出ることはありません。このMacで翻訳できない場合は翻訳する歌詞をGoogle翻訳に送信し、それも使えない場合はMyMemoryを使用します。翻訳の言語は同じカードからダウンロードできます。「翻訳ソース」では、それぞれをオン／オフにし、ドラッグで順序を変えられます。APIキーが必要なMicrosoft Translator、DeepL、Niutransと、Firefoxの翻訳モデルを使ってこのMac上で翻訳するBergamotもあります。Google翻訳には自分のGoogle Cloud APIキーも使えます。「AIモデル」は、入力したOpenAI互換のサービス（OpenAI、Gemini、Claude、DeepSeek、OpenRouter、Groq、Qwen、Kimi、Zhipu GLM、SiliconFlow、Doubao）に歌詞を送ります。OllamaやLM StudioでこのMac上で動かすモデルも使え、その場合歌詞はこのMacの外に出ません。Apple翻訳とBergamotだけをオンにすると、歌詞はオンライン翻訳に送信されません。
 
 - 初期設定でオフ
 - 設定の場所：歌詞 › 言語 › 翻訳がない場合に自動で翻訳

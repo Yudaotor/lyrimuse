@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -28,6 +29,7 @@ type llmTestRequest struct {
 	ReasoningEffort *string             `json:"reasoning_effort"`
 	Temperature     *float64            `json:"temperature"`
 	ResponseFormat  any                 `json:"response_format"`
+	MaxTokens       *int                `json:"max_tokens"`
 	auth            string
 	lines           []string
 }
@@ -217,7 +219,7 @@ func TestLLMRequestShape(t *testing.T) {
 	}
 	got := readLLMTestRequest(t, req)
 	if got.Model != "gpt-4o-mini" || got.Stream == nil || *got.Stream || got.Temperature != nil || got.ResponseFormat != nil ||
-		got.ReasoningEffort != nil || !slices.Equal(got.lines, lines) {
+		got.ReasoningEffort != nil || got.MaxTokens != nil || !slices.Equal(got.lines, lines) {
 		t.Errorf("正文不对: %+v", got)
 	}
 	system := got.Messages[0]["content"]
@@ -445,6 +447,22 @@ func TestLLMFailuresClassifyAndCoolDown(t *testing.T) {
 		{"400 模型名无效(只有 message)", 400, "", `{"error":{"message":"invalid model ID"}}`, userKeyFailModel, userKeyRejectCooldown, true},
 		{"OpenAI 地区不支持(403)", 403, "", `{"error":{"code":"unsupported_country_region_territory","message":"Country, region, or territory not supported","param":null,"type":"request_forbidden"}}`, userKeyFailRegion, userKeyRejectCooldown, true},
 		{"Gemini 地区不支持(400、包在数组里)", 400, "", `[{"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}]`, userKeyFailRegion, userKeyRejectCooldown, true},
+		// Anthropic 的 OpenAI 兼容层:错误包成 OpenAI 的样子,原生的错误类型放在 code 里;地区不可用两种包法都要认。见 10 章决策 116。
+		{"Claude 密钥错", 401, "", `{"error":{"code":"authentication_error","message":"Invalid Anthropic API Key","type":"invalid_request_error","param":null}}`, userKeyFailAuth, userKeyRejectCooldown, true},
+		{"Claude Key 没权限", 403, "", `{"error":{"code":"permission_error","message":"Your API key does not have permission to use the specified resource.","type":"invalid_request_error","param":null}}`, userKeyFailAuth, userKeyRejectCooldown, true},
+		{"Claude 地区不可用(原生包法)", 403, "", `{"error":{"type":"forbidden","message":"Request not allowed"}}`, userKeyFailRegion, userKeyRejectCooldown, true},
+		{"Claude 地区不可用(兼容层包法)", 403, "", `{"error":{"code":"forbidden","message":"Request not allowed","type":"invalid_request_error","param":null}}`, userKeyFailRegion, userKeyRejectCooldown, true},
+		{"Claude 余额不足(400)", 400, "", `{"error":{"code":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.","type":"invalid_request_error","param":null}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"Claude 到了自设的用量上限(400)", 400, "", `{"error":{"code":"invalid_request_error","message":"You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.","type":"invalid_request_error","param":null}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"Claude 到了工作区自设的用量上限(400)", 400, "", `{"error":{"code":"invalid_request_error","message":"You have reached your specified workspace API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.","type":"invalid_request_error","param":null}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"Claude 到了月度上限(429,只有正文分得开)", 429, "", `{"error":{"code":"rate_limit_error","message":"You have reached your API usage limits: your organization has crossed its monthly API usage threshold, set based on your organization's API tier. You will regain access on 2027-01-01 at 00:00 UTC.","type":"rate_limit_error","param":null}}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"Claude 到了月度上限(429,原生包法带 details)", 429, "", `{"type":"error","error":{"type":"rate_limit_error","message":"x","details":{"error_code":"enforced_spend_limit_reached"}},"request_id":"req_1"}`, userKeyFailQuota, userKeyRejectCooldown, true},
+		{"Claude 限流", 429, "12", `{"error":{"code":"rate_limit_error","message":"This request would exceed the rate limit for your organization of 50 requests per minute.","type":"rate_limit_error","param":null}}`, userKeyFailRate, 12 * time.Second, false},
+		{"Claude 模型名不对", 404, "", `{"error":{"code":"not_found_error","message":"model: claude-haiku-9","type":"invalid_request_error","param":null}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"Claude 参数不收(不是模型名错)", 400, "", `{"error":{"code":"invalid_request_error","message":"temperature: values below 1 are not supported for this model","type":"invalid_request_error","param":null}}`, userKeyFailService, userKeyCooldown, false},
+		{"Claude 过载(529)", 529, "", `{"error":{"code":"overloaded_error","message":"Overloaded","type":"api_error","param":null}}`, userKeyFailService, userKeyCooldown, false},
+		{"400 正文说 Request not allowed(不是 403,不算地区)", 400, "", `{"error":{"message":"Request not allowed: unsupported parameter"}}`, userKeyFailService, userKeyCooldown, false},
+		{"Bedrock 地区不可用(400)", 400, "", `{"message":"Access to Anthropic models is not allowed from unsupported countries, regions, or territories."}`, userKeyFailRegion, userKeyRejectCooldown, true},
 		{"5xx", 503, "", "", userKeyFailService, userKeyCooldown, false},
 		{"跳转不跟", 307, "", "", userKeyFailService, userKeyCooldown, false},
 		{"返回形状不对", 200, "", "<html>ok</html>", userKeyFailService, userKeyCooldown, false},
@@ -811,5 +829,89 @@ func TestLLMLocalChunkFitsDefaultContext(t *testing.T) {
 	}
 	if llmLocalMaxBytes >= 8000 {
 		t.Errorf("本机一块的上限 %d 字节,没比云端小", llmLocalMaxBytes)
+	}
+}
+
+// llmAnthropicClient:发往任何主机的连接都接到这台 TLS 假服务器上,请求里的主机名照旧是 api.anthropic.com,按主机认的几处分支
+// 走得到。
+func llmAnthropicClient(t *testing.T, handler http.HandlerFunc) *http.Client {
+	t.Helper()
+	srv := httptest.NewTLSServer(handler)
+	t.Cleanup(srv.Close)
+	tr := srv.Client().Transport.(*http.Transport).Clone()
+	tr.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
+	}
+	tr.TLSClientConfig.ServerName = "example.com"
+	return &http.Client{Transport: tr}
+}
+
+// 预设 Claude 走 Anthropic 的 OpenAI 兼容层:请求带足 max_tokens、不带 temperature / reasoning_effort / response_format,
+// 回复按兼容层的形状读;列模型走原生的 /v1/models,带版本头、一次要全。别家地址这几样都不带。
+func TestLLMAnthropicCompatLayer(t *testing.T) {
+	const endpoint = "https://api.anthropic.com/v1/chat/completions"
+	lines := []string{"きみのことがすき", "あいたいよ"}
+	var paths []string
+	hc := llmAnthropicClient(t, func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.Host+" "+r.Method+" "+r.URL.RequestURI()+" v="+r.Header.Get("anthropic-version")+" "+r.Header.Get("Authorization"))
+		switch r.URL.Path {
+		case "/v1/models":
+			_, _ = io.WriteString(w, `{"data":[{"type":"model","id":"claude-sonnet-5-5","display_name":"Claude Sonnet 5.5","created_at":"2026-11-01T00:00:00Z"},`+
+				`{"type":"model","id":"claude-haiku-5-5","display_name":"Claude Haiku 5.5","created_at":"2026-10-01T00:00:00Z"}],"has_more":false,"first_id":"claude-sonnet-5-5","last_id":"claude-haiku-5-5"}`)
+		case "/v1/chat/completions":
+			req := readLLMTestRequest(t, r)
+			if req.Model != "claude-haiku-5-5" || req.MaxTokens == nil || *req.MaxTokens != llmAnthropicMaxTokens || req.Temperature != nil ||
+				req.ReasoningEffort != nil || req.ResponseFormat != nil || req.Stream == nil || *req.Stream {
+				t.Errorf("发往 Anthropic 的正文不对: %+v", req)
+			}
+			out := make([]string, len(req.lines))
+			for i, l := range req.lines {
+				out[i] = fakeTranslated("模:", l)
+			}
+			b, _ := json.Marshal(map[string]any{
+				"id": "msg_01", "object": "chat.completion", "created": 1766000000, "model": "claude-haiku-5-5",
+				"choices": []any{map[string]any{"index": 0, "finish_reason": "stop",
+					"message": map[string]any{"role": "assistant", "content": llmLinesJSON(out)}}},
+				"usage": map[string]any{"prompt_tokens": 210, "completion_tokens": 40, "total_tokens": 250},
+			})
+			_, _ = w.Write(b)
+		default:
+			t.Errorf("没想到的请求: %s", r.URL)
+		}
+	})
+
+	a := userKeyAccount{service: userKeyServiceLLM, key: "sk-ant-test-0000", endpoint: endpoint, model: "claude-haiku-5-5"}
+	prevAccount, prevFeatures := userKeyTranslateAccount, features()
+	userKeyTranslateAccount = func(s string) (userKeyAccount, bool) { return a, s == userKeyServiceLLM }
+	testUserKeyService = userKeyServiceLLM
+	for _, s := range append(slices.Clone(userKeyServices), userKeyServiceLLM) {
+		setTranslationEngine(s, s == userKeyServiceLLM)
+	}
+	resetUserKeyCooldowns()
+	t.Cleanup(func() {
+		userKeyTranslateAccount = prevAccount
+		setFeatures(prevFeatures)
+		testUserKeyService = ""
+		resetUserKeyCooldowns()
+	})
+	got, err := userKeyTranslateLines(context.Background(), hc, userKeyServiceLLM, lines, "zh-CN")
+	if err != nil || len(got) != 2 || got[0] != fakeTranslated("模:", lines[0]) {
+		t.Fatalf("经兼容层翻译: %v %q", err, got)
+	}
+
+	models := listLLMModels(context.Background(), hc, llmModelsRequest{Endpoint: "https://api.anthropic.com/v1", Key: "sk-ant-test-0000"})
+	if !models.OK || !slices.Equal(models.Models, []string{"claude-haiku-5-5", "claude-sonnet-5-5"}) {
+		t.Errorf("列 Claude 的模型: %+v", models)
+	}
+	if other := listLLMModels(context.Background(), hc, llmModelsRequest{Endpoint: "https://api.openai.com/v1", Key: "sk-o"}); !other.OK {
+		t.Errorf("别家列模型: %+v", other)
+	}
+	want := []string{
+		"api.anthropic.com POST /v1/chat/completions v= Bearer sk-ant-test-0000",
+		"api.anthropic.com GET /v1/models?limit=1000 v=2023-06-01 Bearer sk-ant-test-0000",
+		"api.openai.com GET /v1/models v= Bearer sk-o",
+	}
+	if !slices.Equal(paths, want) {
+		t.Errorf("请求:\n%s\n要:\n%s", strings.Join(paths, "\n"), strings.Join(want, "\n"))
 	}
 }
