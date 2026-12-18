@@ -307,7 +307,7 @@ final class LastfmAvatarStore: ObservableObject {
     }
 
     /// 按当前配置决定给谁取头像:连着(有 session key)就是显示名,没连就是空串(清掉)。
-    /// SettingsView.onAppear 调一次;配置一变(见 init)再调。refresh 自己有去重与失败冷却,重复调不花钱。
+    /// 启动时设置窗口的空壳(SettingsSceneRoot)和 SettingsView.onAppear 各调一次;配置一变(见 init)再调。refresh 自己有去重与失败冷却,重复调不花钱。
     func refreshFromConfig() {
         let config = ConfigStore.shared
         let user = config.lastfmScrobbleSessionKey.isEmpty ? "" : lastfmDisplayName(config: config)

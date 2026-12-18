@@ -710,25 +710,8 @@ struct SettingsView: View {
             // macOS 26 把 `.navigation` 这一组居中了 —— 装机截图证明加了没有任何变化,
             // 真正的原因是窗口的 `toolbarStyle`(见 SettingsWindowConfigurator)。
         }
-        // 宽度:NavigationSplitView 比原来的 TabView 多一列侧边栏,整体相应加宽;同样不设
-        // maxWidth/固定高度,各分类继续按内容自动撑高。
-        // 高度这一档是跟着「歌词显示」页定的 —— 六页里它最高,它放得下别的页就都放得下。
-        // 那一页带页内大标题(68pt,见 AppearanceSettingsTab 里 SettingsPage 那处注释):标题栏
-        // 吃掉 32pt,「桌面悬浮歌词」总开关卡的底边落在 605pt、「全部设置」抽屉头的底边在 658pt,
-        // 再加 28pt 下留白 = 686pt —— 690 是"悬浮歌词这一段整段不用滚"的下限,720 再多留一点余量。
-        //
-        // **minHeight 是这两个数里唯一真的能改到已有窗口的那一档。** 这扇窗是 SwiftUI 的
-        // `Settings` 场景,尺寸由 macOS 自动存档,idealHeight 只在没有存档时(首次打开 / 重置)
-        // 说了算 —— 已经存在的窗口只会被 minHeight 顶上来。所以这一档不能按"别比头部还矮"那种
-        // 下限来定,要顶到那张总开关卡整张露出来之上才算数。
-        //
-        // 侧栏比设计宽度(205)宽出来多少(英文),窗口的默认宽度就加多少,右边内容区的宽度不跟着变窄。最窄宽度是侧栏
-        // 拉到最宽再加 540(SettingsSidebarWidth.windowMinWidth):灵动岛编辑台的舞台在窗口最窄时还要有 499;西语、法语这类
-        // 文字长的语言加到 640,整页按正常尺寸排,不靠收窄控件塞进去。
-        // 高度按屏幕可用高度封顶(`SettingsWindowHeight`):最小高度比屏幕还高时,按内容定尺寸的设置窗口跟系统来回拉扯。
-        .frame(minWidth: windowMinWidth, idealWidth: max(860 + sidebarExtraWidth, windowMinWidth),
-               minHeight: SettingsWindowHeight.minimum(visibleHeight: NSScreen.main?.visibleFrame.height),
-               idealHeight: SettingsWindowHeight.ideal(visibleHeight: NSScreen.main?.visibleFrame.height))
+        // 尺寸上下限见 settingsWindowFrame,启动时的空壳(SettingsSceneRoot)用的是同一处。
+        .settingsWindowFrame(sidebarWidth: sidebarWidth)
         // 设置搜索的两路信号只在这扇窗口的子树里有值;别处复用行组件拿到的是默认值,不受影响。
         .environment(\.settingsSearchHighlightedTitles, searchRouter.highlightedTitles)
         .environment(\.settingsSearchPendingDrawer, searchRouter.pendingDrawer)
@@ -849,7 +832,10 @@ struct SettingsView: View {
 
     /// 侧栏宽度:放得下当前语言里每一行的文字,不低于 205(SettingsSidebarWidth)。行的文字跟各行视图用的是同一处;
     /// 身份区的用户名是用户自己的数据,不算在内。「播放器」按带警告徽标算、身份区已连接的副标题按挂着异常提示算,冒出来时宽度不跳。
-    private var sidebarWidth: CGFloat {
+    private var sidebarWidth: CGFloat { Self.fittedSidebarWidth() }
+
+    /// 同 `sidebarWidth`;启动时的空壳(`SettingsSceneRoot`)拿它算同样的窗口尺寸上下限。
+    static func fittedSidebarWidth() -> CGFloat {
         var rows: [SettingsSidebarWidth.Row] = SettingsTab.allCases.map {
             $0 == .player ? .labelWithBadge($0.title) : .label($0.title)
         }
@@ -869,10 +855,6 @@ struct SettingsView: View {
     /// 上一次量出的侧栏宽度和它的输入。切页时 body 重估、这个属性一趟要读四次,文字和档位没变就不再逐行量字
     /// (每次切页约 5ms,见 14 章决策 112);换界面语言、换系统「侧栏图标大小」时输入变了,照常重量。
     private static var sidebarWidthMemo: (rows: [SettingsSidebarWidth.Row], sizeMode: Int, width: CGFloat)?
-
-    /// 侧栏比设计宽度宽出来的部分。
-    private var sidebarExtraWidth: CGFloat { sidebarWidth - SettingsSidebarWidth.designWidth }
-    private var windowMinWidth: CGFloat { SettingsSidebarWidth.windowMinWidth(sidebarWidth, language: L10n.current) }
 
     /// 标题栏「设置」后面那一段。侧栏没有自己那一行的子页带上一级:「关联平台 › ListenBrainz」「实验室 › 网页推送」。
     private var selectedCategoryTitle: String {
@@ -9249,6 +9231,35 @@ private struct AboutSettingsTab: View {
 }
 
 
+extension View {
+    /// 设置窗口的尺寸上下限。宽度算上侧栏那一列;不设 maxWidth / 固定高度,各分类按内容自动撑高。
+    /// 高度这一档是跟着「歌词显示」页定的 —— 六页里它最高,它放得下别的页就都放得下。
+    /// 那一页带页内大标题(68pt,见 AppearanceSettingsTab 里 SettingsPage 那处注释):标题栏
+    /// 吃掉 32pt,「桌面悬浮歌词」总开关卡的底边落在 605pt、「全部设置」抽屉头的底边在 658pt,
+    /// 再加 28pt 下留白 = 686pt —— 690 是"悬浮歌词这一段整段不用滚"的下限,720 再多留一点余量。
+    ///
+    /// **minHeight 是这两个数里唯一真的能改到已有窗口的那一档。** 这扇窗是 SwiftUI 的
+    /// `Settings` 场景,尺寸由 macOS 自动存档,idealHeight 只在没有存档时(首次打开 / 重置)
+    /// 说了算 —— 已经存在的窗口只会被 minHeight 顶上来。所以这一档不能按"别比头部还矮"那种
+    /// 下限来定,要顶到那张总开关卡整张露出来之上才算数。
+    ///
+    /// 侧栏比设计宽度(205)宽出来多少(英文),窗口的默认宽度就加多少,右边内容区的宽度不跟着变窄。最窄宽度是侧栏
+    /// 拉到最宽再加 540(SettingsSidebarWidth.windowMinWidth):灵动岛编辑台的舞台在窗口最窄时还要有 499;西语、法语这类
+    /// 文字长的语言加到 640,整页按正常尺寸排,不靠收窄控件塞进去。
+    /// 高度按屏幕可用高度封顶(`SettingsWindowHeight`):最小高度比屏幕还高时,按内容定尺寸的设置窗口跟系统来回拉扯。
+    ///
+    /// 真内容(`SettingsView`)和启动时的空壳(`SettingsSceneRoot`)都用这一处,别各写一份:两边对不上时,
+    /// 空壳会把窗口推成自己的尺寸,关窗时写进尺寸存档,用户的设置窗口尺寸就被改掉了。
+    func settingsWindowFrame(sidebarWidth: CGFloat) -> some View {
+        // 侧栏比设计宽度宽出来的部分。
+        let sidebarExtraWidth = sidebarWidth - SettingsSidebarWidth.designWidth
+        let windowMinWidth = SettingsSidebarWidth.windowMinWidth(sidebarWidth, language: L10n.current)
+        return frame(minWidth: windowMinWidth, idealWidth: max(860 + sidebarExtraWidth, windowMinWidth),
+                     minHeight: SettingsWindowHeight.minimum(visibleHeight: NSScreen.main?.visibleFrame.height),
+                     idealHeight: SettingsWindowHeight.ideal(visibleHeight: NSScreen.main?.visibleFrame.height))
+    }
+}
+
 /// 设置窗口的 NSWindow 收尾配置:让它能拖边框改大小、能最小化。
 ///
 /// SwiftUI 给 Settings scene 的 styleMask 是 32771(titled | closable | fullSizeContentView),
@@ -9288,21 +9299,6 @@ struct SettingsWindowConfigurator: NSViewRepresentable {
             // `.navigation`,放进 `WindowGroup`(默认样式与 `.expanded` 都试过)本来就落在最左;
             // 离线探针窗口把五种 placement 并排摆过一遍,`.navigation` 确实是最左那一档。
             window.toolbarStyle = .unified
-            // 启动流程里 SwiftUI 按默认开出来的这扇当场关掉。先透明、下一拍再关,不闪一下;
-            // 关完把透明度还原,Settings 场景下次可能还用这扇窗(14 章决策 62)。
-            // 关窗期间不许有窗口动画:开 / 关动画结束时会把透明度还原成动画开始时的 0,盖掉这里设回的 1,
-            // 之后再开设置复用的就是一扇看不见的窗(14 章决策 141)。
-            if LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,
-                                                    requested: LaunchPhase.settingsRequested) {
-                let animation = window.animationBehavior
-                window.animationBehavior = .none
-                window.alphaValue = 0
-                DispatchQueue.main.async {
-                    window.close()
-                    window.alphaValue = 1
-                    window.animationBehavior = animation
-                }
-            }
         }
         return view
     }
