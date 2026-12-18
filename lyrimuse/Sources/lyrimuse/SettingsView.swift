@@ -6841,21 +6841,21 @@ private struct PlayerSettingsTab: View {
         .frame(width: 300)
     }
 
-    /// Firefox 系浏览器点头像的气泡:没有 JS 开关和系统授权,只讲扩展连没连上;没连上给扩展商店的入口。
+    /// Firefox 系浏览器点头像的气泡:没有 JS 开关和系统授权,只讲扩展的状态;没连上过才给扩展商店的入口。
     private func extensionBrowserPopover(bundleID: String, platformID: String) -> some View {
-        let connected = extensionServer.connectedBrowsers.contains(bundleID)
+        let status = extensionServer.status(for: bundleID)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Self.appIconView(bundleID: bundleID, size: 24, fallbackSymbol: "app.dashed")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayNameForTrusted(bundleID)).font(.system(size: 13))
-                    Text(connected ? L10n.t("已连接 Lyrimuse 扩展") : L10n.t("未连接：请在此浏览器中安装 Lyrimuse 扩展"))
+                    Text(Self.extensionStatusText(status))
                         .font(.system(size: 11))
-                        .foregroundStyle(connected ? Color.green : Color.secondary)
+                        .foregroundStyle(status == .connected ? Color.green : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if !connected {
+            if status == .missing {
                 HStack {
                     Spacer()
                     Button(L10n.t("获取扩展…")) { ExternalOpener.open(BrowserExtensionBridge.addonPageURL) }
@@ -6877,6 +6877,14 @@ private struct PlayerSettingsTab: View {
         .buttonBorderShape(.capsule)
         .padding(14)
         .frame(width: 300)
+    }
+
+    private static func extensionStatusText(_ status: BrowserExtensionBridge.ExtensionStatus) -> String {
+        switch status {
+        case .connected: return L10n.t("已连接 Lyrimuse 扩展")
+        case .installed: return L10n.t("已安装 Lyrimuse 扩展，打开 YouTube Music 时自动连接")
+        case .missing: return L10n.t("未连接：请在此浏览器中安装 Lyrimuse 扩展")
+        }
     }
 
     /// 自检结果与"正在检测"标记。 用 @State 而不是塞进某个 model:它是**这次点击的结果**,
@@ -7064,7 +7072,7 @@ private struct PlayerSettingsTab: View {
     /// 代价是这个角标从此没人信。
     private func browserSetupIncomplete(bundleID: String) -> Bool {
         if BrowserExtensionBridge.isExtensionBrowser(bundleID) {
-            return !extensionServer.connectedBrowsers.contains(bundleID)
+            return extensionServer.status(for: bundleID) == .missing
         }
         // 还没查回来先不亮角标:这个函数在每个头像的 overlay 里、每次 body 重算都会跑,第一帧
         // 亮一下再灭是最难看的那种闪烁。后台那一拍几毫秒就回来了。

@@ -23,8 +23,16 @@ final class BrowserExtensionServer: ObservableObject {
     }
 
     @Published private(set) var state: State = .off
-    /// 此刻连着的浏览器(bundle id);设置页据此显示连没连上。
+    /// 此刻连着的浏览器(bundle id)。
     @Published private(set) var connectedBrowsers: Set<String> = []
+    /// 各浏览器最近一次连上的时刻,落盘在 `BrowserExtensionBridge.lastSeenDefaultsKey`。
+    @Published private(set) var lastSeen: [String: Date] =
+        BrowserExtensionBridge.decodeLastSeen(UserDefaults.standard.string(forKey: BrowserExtensionBridge.lastSeenDefaultsKey))
+
+    /// 设置页那一格显示什么、头像挂不挂角标,都按这个判。
+    func status(for bundleID: String) -> BrowserExtensionBridge.ExtensionStatus {
+        BrowserExtensionBridge.status(connected: connectedBrowsers.contains(bundleID), lastSeen: lastSeen[bundleID])
+    }
 
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: BrowserExtensionConnection] = [:]
@@ -111,6 +119,7 @@ final class BrowserExtensionServer: ObservableObject {
 
     fileprivate func identified(_ connection: BrowserExtensionConnection, bundleID: String) {
         BrowserExtensionStore.shared.connectionOpened(bundleID: bundleID)
+        markSeen(bundleID)
         refreshConnected()
     }
 
@@ -118,8 +127,14 @@ final class BrowserExtensionServer: ObservableObject {
         guard connections.removeValue(forKey: ObjectIdentifier(connection)) != nil else { return }
         if let bundleID = connection.bundleID {
             BrowserExtensionStore.shared.connectionClosed(bundleID: bundleID)
+            markSeen(bundleID)
         }
         refreshConnected()
+    }
+
+    private func markSeen(_ bundleID: String) {
+        lastSeen[bundleID] = Date()
+        UserDefaults.standard.set(BrowserExtensionBridge.encodeLastSeen(lastSeen), forKey: BrowserExtensionBridge.lastSeenDefaultsKey)
     }
 
     private func refreshConnected() {

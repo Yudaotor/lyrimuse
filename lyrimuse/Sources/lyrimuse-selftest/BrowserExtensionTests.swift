@@ -30,6 +30,23 @@ func runBrowserExtensionTests() {
     expectEqual(B.isExtensionBrowser("org.mozilla.firefox"), true, "扩展通道: Firefox 走扩展")
     expectEqual(B.isExtensionBrowser("com.google.Chrome"), false, "扩展通道: Chrome 不走扩展")
 
+    // ---- 设置页状态与最近连上的时刻 ----
+    let day: TimeInterval = 24 * 3600
+    expectEqual(B.status(connected: true, lastSeen: nil, now: now), .connected, "扩展状态: 连着就是已连接")
+    expectEqual(B.status(connected: false, lastSeen: now.addingTimeInterval(-40), now: now), .installed,
+                "扩展状态: 刚断开(后台被挂起)算已安装,不报未连接")
+    expectEqual(B.status(connected: false, lastSeen: now.addingTimeInterval(-29 * day), now: now), .installed,
+                "扩展状态: 30 天内连上过算已安装")
+    expectEqual(B.status(connected: false, lastSeen: now.addingTimeInterval(-31 * day), now: now), .missing,
+                "扩展状态: 超过 30 天没连上过算没装")
+    expectEqual(B.status(connected: false, lastSeen: nil, now: now), .missing, "扩展状态: 从没连上过算没装")
+    let seen = [B.firefoxBundleID: now, B.zenBundleID: now.addingTimeInterval(-day)]
+    expectEqual(B.decodeLastSeen(B.encodeLastSeen(seen)), seen, "扩展状态: 最近连上的时刻存取往返一致")
+    expectEqual(B.decodeLastSeen(nil), [:], "扩展状态: 没存过读出空表")
+    expectEqual(B.decodeLastSeen("not json"), [:], "扩展状态: 存坏了读出空表")
+    expectEqual(B.decodeLastSeen(#"{"org.mozilla.firefox":"x","app.zen-browser.zen":1800000000}"#),
+                [B.zenBundleID: now], "扩展状态: 跳过不是数字的项")
+
     // ---- 消息解析 ----
     func decode(_ json: String) -> B.Message? { B.decode(Data(json.utf8)) }
     expectEqual(decode(#"{"type":"hello","v":1,"browser":"Firefox","zen":true,"version":"162.0"}"#),
@@ -146,4 +163,13 @@ func runBrowserExtensionTests() {
     let gecko = ((manifest?["browser_specific_settings"] as? [String: Any])?["gecko"] as? [String: Any])
     expectEqual(gecko?["id"] as? String, "lyrimuse-bridge@yudaotor.me", "扩展契约: 扩展 ID 固定(扩展商店按它认同一个扩展)")
     expectEqual(manifest?["default_locale"] as? String, "en", "扩展契约: 默认语言英文")
+    expectEqual(sourceHas(background, #"if (message.kind === "status") return settledStatus();"#)
+                && sourceHas(sourceBody("function settledStatus()", in: background), "connect();"), true,
+                "扩展契约: 面板问状态时没连着先重连、等一会儿再答(后台刚被叫醒时连接还在建)")
+    let portability = file("lyrimuse/Sources/lyrimuse/Settings/ConfigPortability.swift")
+    let machineLocal = portability.range(of: "private static let machineLocalDefaultsKeys").flatMap { a in
+        portability.range(of: "\n    ]", range: a.upperBound..<portability.endIndex).map { portability[a.upperBound..<$0.lowerBound] }
+    } ?? ""
+    expectEqual(sourceHas(machineLocal, "BrowserExtensionBridge.lastSeenDefaultsKey,"), true,
+                "扩展状态: 最近连上的时刻是这台机器的,不随配置搬家")
 }

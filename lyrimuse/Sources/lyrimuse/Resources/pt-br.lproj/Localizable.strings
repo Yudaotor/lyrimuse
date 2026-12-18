@@ -1447,6 +1447,7 @@
 "已存入导入库 %@ 个文件" = "%@ arquivos salvos na biblioteca de importação";
 "已存入导入库 %@ 个文件#one" = "%@ arquivo salvo na biblioteca de importação";
 "已安装" = "Instalada";
+"已安装 Lyrimuse 扩展，打开 YouTube Music 时自动连接" = "Extensão do Lyrimuse instalada. Conecta quando você abre o YouTube Music";
 "已安装但未运行" = "Instalado, mas parado";
 "已安装但未运行（上次退出码 %d）" = "Instalado, mas parado (último código de saída %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ de %2$@ concluídas";

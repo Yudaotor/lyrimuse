@@ -1515,10 +1515,11 @@ enum DebugDeepLinks {
                 } ?? NSNull(),
                 "snapshotFailure": MediaControlClient.lastSnapshotFailure?.rawValue ?? NSNull(),
             ] as [String: Any],
-            // Firefox 系浏览器扩展通道:监听状态、连着的浏览器、各标签页最近一份报告(见 02 章决策 365)。
+            // Firefox 系浏览器扩展通道:监听状态、连着的浏览器、各浏览器最近一次连上的时刻、各标签页最近一份报告(见 02 章决策 365)。
             "browserExtension": [
                 "server": String(describing: BrowserExtensionServer.shared.state),
                 "connected": BrowserExtensionServer.shared.connectedBrowsers.sorted(),
+                "lastSeen": BrowserExtensionServer.shared.lastSeen.mapValues { ISO8601DateFormatter().string(from: $0) },
                 "reports": BrowserExtensionStore.shared.allReports().mapValues { reports in
                     reports.map { r -> [String: Any] in
                         ["tab": r.tab, "title": r.title, "artist": r.artist, "album": r.album, "probe": r.probe,

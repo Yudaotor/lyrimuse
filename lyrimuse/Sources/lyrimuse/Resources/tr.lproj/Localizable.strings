@@ -1360,6 +1360,7 @@
 "已复制当前歌词" = "Geçerli satır kopyalandı";
 "已存入导入库 %@ 个文件" = "İçe aktarma arşivine %@ dosya kaydedildi";
 "已安装" = "Yüklü";
+"已安装 Lyrimuse 扩展，打开 YouTube Music 时自动连接" = "Lyrimuse uzantısı yüklü. YouTube Music'i açtığınızda bağlanır";
 "已安装但未运行" = "Yüklü ama çalışmıyor";
 "已安装但未运行（上次退出码 %d）" = "Yüklü ama çalışmıyor (son çıkış kodu: %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ / %2$@ parça tamamlandı";

@@ -45,6 +45,44 @@ public enum BrowserExtensionBridge {
     /// 报告最多用多久:扩展播放中每秒推一次,超过这个数就当标签页没了。
     public static let reportMaxAge: TimeInterval = 5
 
+    /// 设置页那一格的状态:此刻连着、近期连上过(装着扩展,只是此刻没连着)、没连上过。
+    public enum ExtensionStatus: Equatable, Sendable {
+        case connected
+        case installed
+        case missing
+    }
+
+    /// 最近一次连上之后多久以内仍算装着扩展。Firefox 会挂起空闲约 30 秒的 MV3 后台、连接随之断开,
+    /// 到浏览器下次启动或打开 YouTube Music 才重连,所以此刻没连着不等于没装。见 02 章决策 371。
+    public static let installedWindow: TimeInterval = 30 * 24 * 3600
+
+    /// 各浏览器最近一次连上的时刻,存 JSON 字符串(bundle id → Unix 秒)。这台机器的状态,不随配置搬家。
+    public static let lastSeenDefaultsKey = "np:browserExtensionLastSeen"
+
+    public static func status(connected: Bool, lastSeen: Date?, now: Date = Date()) -> ExtensionStatus {
+        if connected { return .connected }
+        guard let lastSeen else { return .missing }
+        return now.timeIntervalSince(lastSeen) <= installedWindow ? .installed : .missing
+    }
+
+    public static func encodeLastSeen(_ seen: [String: Date]) -> String {
+        let seconds = seen.mapValues { $0.timeIntervalSince1970.rounded() }
+        guard let data = SafeSerialization.jsonData(seconds, options: [.sortedKeys]),
+              let text = String(data: data, encoding: .utf8) else { return "{}" }
+        return text
+    }
+
+    public static func decodeLastSeen(_ text: String?) -> [String: Date] {
+        guard let data = text?.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        var out: [String: Date] = [:]
+        for (bundleID, value) in object {
+            guard let seconds = (value as? NSNumber)?.doubleValue, seconds.isFinite else { continue }
+            out[bundleID] = Date(timeIntervalSince1970: seconds)
+        }
+        return out
+    }
+
     public struct Hello: Equatable, Sendable {
         public let version: Int
         public let browserName: String

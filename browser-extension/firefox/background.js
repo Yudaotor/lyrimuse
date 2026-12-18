@@ -9,6 +9,8 @@ const PORT = 47317;
 const URL_BRIDGE = `ws://127.0.0.1:${PORT}/bridge`;
 const PROTOCOL_VERSION = 1;
 const RETRY_DELAYS_MS = [1000, 2000, 5000, 10000, 30000];
+// 工具栏面板问状态时最多等多久:Firefox 会挂起空闲约 30 秒的后台,面板打开才把它叫醒,这时连接还在建。
+const STATUS_SETTLE_MS = 1500;
 
 let socket = null;
 let connected = false;
@@ -63,6 +65,19 @@ function scheduleRetry() {
   }, delay);
 }
 
+function settledStatus() {
+  if (connected) return Promise.resolve({ connected: true });
+  connect();
+  const started = Date.now();
+  return new Promise((resolve) => {
+    const poll = () => {
+      if (connected || Date.now() - started >= STATUS_SETTLE_MS) resolve({ connected });
+      else setTimeout(poll, 100);
+    };
+    poll();
+  });
+}
+
 function send(message) {
   if (connected && socket && socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify(message));
@@ -79,7 +94,7 @@ function forget(tab) {
 
 browser.runtime.onMessage.addListener((message, sender) => {
   if (!message || typeof message !== "object") return undefined;
-  if (message.kind === "status") return Promise.resolve({ connected });
+  if (message.kind === "status") return settledStatus();
   // Zen 里 sender.tab 可能是空的,退回内容脚本自己生成的页面编号。
   const tab = sender && sender.tab ? sender.tab.id : message.page;
   if (typeof tab !== "number") return undefined;
