@@ -72,6 +72,7 @@
 "%@ 点" = "%@:00";
 "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ uygulaması bölüm dökümlerini korumalı bir klasörde tutar. İzin verirseniz dökümü olan bölümler kelime kelime gösterilir; izin vermezseniz bölümler gösterilmez";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ uygulaması çalma sırasını korumalı bir klasörde tutar. İzin verirseniz sıradaki parçalar önceden hazırlanır; izin vermezseniz bunun yerine aynı albümdeki diğer parçalar hazırlanır";
+"%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长和歌曲页；未授权时改用歌词提供的时长" = "%@ uygulaması parça önbelleğini korumalı bir klasörde tutar. İzin verirseniz parça süresi ve parça sayfası okunur; izin vermezseniz bunun yerine şarkı sözlerindeki süre kullanılır";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ uygulaması şarkı sözü önbelleğini, çalma sırasını, favorilerini ve kapaklarını korunan klasörlerde tutar. İzin verirseniz bu Mac’teki şarkı sözleri ve kapaklar doğrudan kullanılır, sıradaki parçalar önceden çözümlenir ve favori düğmesi gösterilir; izin vermezseniz şarkı sözleri ve kapaklar yine internette aranır";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "%@ uygulaması şarkı sözü önbelleğini sistem korumalı bir klasörde tutar. Tam Disk Erişimi izni verirseniz bu Mac’teki kelime kelime şarkı sözleri her seferinde çevrimiçi aranmadan doğrudan kullanılabilir";
 "%@ 的歌词缓存和播放队列位于受保护的目录中。授权后可直接使用本机已有的歌词，并预先解析即将播放的歌曲；未授权时仍可联网查找歌词" = "%@ uygulaması şarkı sözü önbelleğini ve çalma sırasını korunan klasörlerde tutar. İzin verirseniz bu Mac’teki şarkı sözleri doğrudan kullanılır ve sıradaki parçalar önceden çözümlenir; izin vermezseniz şarkı sözleri yine internette aranır";
@@ -1165,6 +1166,7 @@
 "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "Tam Disk Erişimi, %@ uygulamasının bu Mac’teki şarkı sözlerinin doğrudan kullanılmasını sağlar; yalnızca uygulamanın şarkı sözü önbelleği ve çalma sırası okunur";
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "Tam Disk Erişimi, %@ uygulamasındaki bölüm dökümlerinin kelime kelime gösterilmesini sağlar; yalnızca döküm önbelleği okunur";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "Tam Disk Erişimi, %@ uygulamasında sıradaki parçaların önceden hazırlanmasını sağlar; yalnızca çalma sırası okunur";
+"完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存" = "Tam Disk Erişimi, %@ uygulamasındaki parça süresinin ve parça sayfasının okunmasını sağlar; yalnızca parça önbelleği okunur";
 "完成" = "Bitti";
 "完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Bitince ListenBrainz dışa aktarma hakkında bir e-posta gönderir; bir şey yapmanız gerekmez";
 "完成调整宽度" = "Genişlik Ayarını Bitir";
@@ -2229,6 +2231,7 @@
 "未获得完全磁盘访问权限，无法读取 %@ 的播放队列" = "Tam Disk Erişimi yok; %@ uygulamasının çalma sırası okunamıyor";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词" = "Tam Disk Erişimi yok; %@ uygulamasının yerel şarkı sözleri okunamıyor";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表" = "Tam Disk Erişimi yok; %@ uygulamasının yerel şarkı sözleri, kapakları ve favorileri okunamıyor";
+"未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页" = "Tam Disk Erişimi yok; %@ uygulamasının parça süresi ve parça sayfası okunamıyor";
 "未获得辅助功能权限，%@ 不显示喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Erişilebilirlik izni yok: %@ için Favori düğmesi gösterilmez, sistem medya odağı kaybedildiğinde duraklatma, sürdürme ve önceki veya sonraki parçaya geçme yapılamaz";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "Erişilebilirlik izni yok; %@ için karıştırma, yineleme ve favori düğmeleri gizli, odak başka yerdeyken çalma denetlenemez";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Erişilebilirlik izni yok; %@ uygulamasında karıştırma, yineleme ve favori düğmeleri gösterilmez, sistem medya odağı yokken duraklatma, sürdürme ve önceki ya da sonraki parçaya geçme yapılamaz";
@@ -3090,6 +3093,7 @@
 "行间距" = "Satır Aralığı";
 "街声" = "StreetVoice";
 "街声大陆版，独立音乐平台" = "Bağımsız müzik platformu StreetVoice’un Çin ana karası sürümü";
+"街声歌曲页" = "StreetVoice parça sayfası";
 "补交" = "Sonradan Gönder";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Sonradan gönderme durdu, %@ dinleme kaldı, daha sonra devam edebilirsiniz";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Duraklatma sırasındaki dinlemeleri sonradan gönderin; ListenBrainz’de olanlar atlanır";

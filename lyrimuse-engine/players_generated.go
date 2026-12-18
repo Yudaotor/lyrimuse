@@ -294,6 +294,7 @@ var playerNeedsFullDiskAccess = map[string]bool{
 	playerKugou:         true,
 	playerKuwo:          true,
 	playerSoda:          true,
+	playerStreetVoiceCN: true,
 	playerVox:           true,
 	playerCog:           true,
 	playerApplePodcasts: true,

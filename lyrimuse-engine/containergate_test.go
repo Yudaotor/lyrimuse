@@ -99,10 +99,10 @@ func TestProbeWithoutFullDiskAccessMarksInstalledDenied(t *testing.T) {
 
 func TestLocalCacheContainerBundlesMatchClientPaths(t *testing.T) {
 	withFullDiskAccess(t, true)
-	// TestMain 把酷我、Cog、iPad 版酷狗、酷狗概念版读的几条都指到了容器外,这里要真实路径。
+	// TestMain 把酷我、Cog、iPad 版酷狗、酷狗概念版、街声读的几条都指到了容器外,这里要真实路径。
 	for _, p := range []*string{&kuwoLocalDirOverride, &kuwoUpcomingOverride, &cogUpcomingOverride, &cogPrefsOverride,
 		&kugouIPadLocalDirOverride, &kugouIPadQueueOverride, &kugouIPadCurrentListOverride, &kugouIPadDynamicArtworkOverride,
-		&kugouLiteLocalDirOverride, &kugouLiteQueueOverride} {
+		&kugouLiteLocalDirOverride, &kugouLiteQueueOverride, &streetVoiceDBOverride} {
 		old := *p
 		*p = ""
 		t.Cleanup(func() { *p = old })

@@ -197,10 +197,13 @@ type enrichEntry struct {
 	// KugouURL:酷狗网页歌曲页(用酷狗放这首时按它报的 mixId 找的,kugousongpage.go)。
 	KugouURL string `json:"kugou_url,omitempty"`
 	// KuwoURL:酷我网页歌曲页,用酷我放这首时它记下的曲目 id 拼的(kuwoSongPageURL),跟 PlayerSongIDs 里酷我那一项一起记。
-	KuwoURL    string   `json:"kuwo_url,omitempty"`
-	SpotifyURL string   `json:"spotify_url,omitempty"`
-	Lyrics     bodyText `json:"lyrics,omitzero"`
-	LyricsTr   bodyText `json:"lyrics_tr,omitzero"` // 中文翻译(逐行 LRC)
+	KuwoURL string `json:"kuwo_url,omitempty"`
+	// StreetVoiceURL:街声网页歌曲页,用街声放这首时按它缓存里的上传者用户名和曲目 id 拼的(streetVoiceSongPageURL),
+	// 跟 PlayerSongIDs 里街声那一项一起记。
+	StreetVoiceURL string   `json:"streetvoice_url,omitempty"`
+	SpotifyURL     string   `json:"spotify_url,omitempty"`
+	Lyrics         bodyText `json:"lyrics,omitzero"`
+	LyricsTr       bodyText `json:"lyrics_tr,omitzero"` // 中文翻译(逐行 LRC)
 	// 罗马音(逐行 LRC)。三条来路,优先级见 maybeGenerateRoma:
 	//   ① 源自带(网易云 romalrc / QQ roma / 酷狗 KRC);
 	//   ② 粤语粤拼,引擎纯查表自算(maybeGenerateJyutpingRoma);
@@ -631,6 +634,7 @@ func (e enrichEntry) fields() map[string]string {
 	put("soda_url", e.SodaURL)
 	put("kugou_url", e.KugouURL)
 	put("kuwo_url", e.KuwoURL)
+	put("streetvoice_url", e.StreetVoiceURL)
 	put("youtube_music_album", e.YouTubeMusicAlbum)
 	put("isrc", e.confidentISRC())
 	// 标了纯音乐就不交歌词,网页和 ListenBrainz 都不显示;歌词还在条目里,撤掉标记就回来。App 读缓存同一口径

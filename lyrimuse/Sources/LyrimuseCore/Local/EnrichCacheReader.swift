@@ -86,6 +86,8 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     let kugouURL: String?
     // 酷我网页歌曲页(引擎的 enrichEntry.KuwoURL,用酷我放这首时按它记下的曲目 id 拼的)。只喂 PlatformLinks.kuwoSong。
     let kuwoURL: String?
+    // 街声网页歌曲页(引擎的 enrichEntry.StreetVoiceURL,用街声放这首时从它的歌曲缓存里认出来的)。只喂 PlatformLinks.streetVoiceSong。
+    let streetVoiceURL: String?
     // 各播放器报的这一首的曲目 id(引擎的 enrichEntry.PlayerSongIDs,键是 bundle id)。只用洛雪那一项,喂
     // PlatformLinks.lxMusicPlatform。
     let playerSongIDs: [String: String]?
@@ -211,6 +213,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         case sodaURL = "soda_url"
         case kugouURL = "kugou_url"
         case kuwoURL = "kuwo_url"
+        case streetVoiceURL = "streetvoice_url"
         case playerSongIDs = "player_song_ids"
         case playerAlbumIDs = "player_album_ids"
         case sodaAlbumID = "soda_album_id"
@@ -303,6 +306,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         sodaURL = try c.decodeIfPresent(String.self, forKey: .sodaURL)
         kugouURL = try? c.decodeIfPresent(String.self, forKey: .kugouURL)
         kuwoURL = try? c.decodeIfPresent(String.self, forKey: .kuwoURL)
+        streetVoiceURL = try? c.decodeIfPresent(String.self, forKey: .streetVoiceURL)
         playerSongIDs = try? c.decodeIfPresent([String: String].self, forKey: .playerSongIDs)
         playerAlbumIDs = try? c.decodeIfPresent([String: String].self, forKey: .playerAlbumIDs)
         sodaAlbumID = try c.decodeIfPresent(String.self, forKey: .sodaAlbumID)
@@ -724,6 +728,7 @@ public enum EnrichCacheReader {
         let so = lender { PlatformLinks.sodaTrackURL($0.sodaURL ?? "") != nil }
         let kg = lender { PlatformLinks.kugouSongURL($0.kugouURL ?? "") != nil }
         let kw = lender { PlatformLinks.kuwoSongURL($0.kuwoURL ?? "") != nil }
+        let sv = lender { PlatformLinks.streetVoiceSongURL($0.streetVoiceURL ?? "") != nil }
         let rawQQ = qq.qqMusicURL ?? ""
         // 搜索兜底链接不当"歌曲页"给出去,理由见 PlatformLinks.isQQSearchFallback
         let qqSong = (!rawQQ.isEmpty && !PlatformLinks.isQQSearchFallback(rawQQ))
@@ -763,7 +768,8 @@ public enum EnrichCacheReader {
                 ?? PlatformLinks.kuwoSongURL(lxSongID: entry.playerSongIDs?[PlaybackPlayer.lxMusic.bundleIdentifier])
                 ?? PlatformLinks.kuwoSongURL(kw.kuwoURL ?? ""),
             kugouSong: PlatformLinks.kugouSongURL(kg.kugouURL ?? ""),
-            kugouAlbum: PlatformLinks.kugouAlbumURL(id: entry.playerAlbumIDs?[PlaybackPlayer.kugou.bundleIdentifier]))
+            kugouAlbum: PlatformLinks.kugouAlbumURL(id: entry.playerAlbumIDs?[PlaybackPlayer.kugou.bundleIdentifier]),
+            streetVoiceSong: PlatformLinks.streetVoiceSongURL(sv.streetVoiceURL ?? ""))
         return links.isEmpty ? nil : links
     }
 

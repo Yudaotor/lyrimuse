@@ -75,6 +75,7 @@ var localCacheContainerBundles = map[string][]string{
 	"qq":             {"com.tencent.QQMusicMac"},
 	"netease":        {"com.netease.163music"},
 	"soda":           {"com.soda.music"},
+	"streetvoice_cn": {"streetvoice.streetvoice.streetvoicecn"},
 	"vox":            {"com.coppertino.Vox"},
 }
 

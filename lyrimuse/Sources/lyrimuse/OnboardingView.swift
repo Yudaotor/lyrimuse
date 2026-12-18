@@ -1024,6 +1024,11 @@ struct OnboardingView: View {
                 lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存"),
                                     fullDiskAccess.playerNames(transcripts)))
             }
+            let songCache = fdaTargets.filter { $0.fullDiskAccessUse == .readsSongCache }
+            if !songCache.isEmpty {
+                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存"),
+                                    fullDiskAccess.playerNames(songCache)))
+            }
         }
         let pendingAccessibility = accessibility.trusted ? [] : axTargets
         let progressTargets = pendingAccessibility.filter { $0.accessibilityUse == .calibratesProgress }

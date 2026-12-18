@@ -1465,7 +1465,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		p.sess.meta.Duration, p.cur.Duration) {
 		p.sess.meta.Duration = p.cur.Duration
 	}
-	// 街声每首都报时长 0:拿已采纳歌词的歌曲时长补进会话 meta,打卡阈值才有分母。
+	// 街声每首都报时长 0:拿它歌曲缓存里的时长(没有就用已采纳歌词的歌曲时长)补进会话 meta,打卡阈值才有分母。
 	if p.sess != nil {
 		if d := streetVoiceSessionDurationSecs(p.sess.key == key, p.sess.meta.Duration, p.cur); d > 0 {
 			p.sess.meta.Duration = d
@@ -2117,12 +2117,16 @@ func needsRadioDurationBackfill(sameTrack, radio bool, sessionDuration, currentD
 }
 
 // streetVoiceSessionDurationSecs:街声会话该补的曲长,0 = 这一拍不补。街声不报时长,会话 meta 没有分母时
-// listenThreshold 退回 240s 上限,4 分钟以内的歌整首放完也记不上。取已采纳歌词判决里的歌曲时长
-// (appliedSongDurationSecs,同 albumHintDurationSecs 给 MV 换歌曲版时长);判决没出来是 0,下一拍再问。
-// 只认街声、只填空缺、播放器自己报了时长就不补,别放宽到别家:别家报的时长才是这一版录音的真长度。见 12 章决策 206。
+// listenThreshold 退回 240s 上限,4 分钟以内的歌整首放完也记不上。先取它歌曲缓存里这一首的时长(streetVoicePlayingSong,
+// 要「完全磁盘访问」),读不到、对不上时取已采纳歌词判决里的歌曲时长(appliedSongDurationSecs,同 albumHintDurationSecs
+// 给 MV 换歌曲版时长);都没有是 0,下一拍再问。
+// 只认街声、只填空缺、播放器自己报了时长就不补,别放宽到别家:别家报的时长才是这一版录音的真长度。见 12 章决策 206、02 章决策 370。
 func streetVoiceSessionDurationSecs(sameTrack bool, sessionDuration float64, cur snapshot) float64 {
 	if !sameTrack || sessionDuration > 0 || cur.Duration > 0 || cur.Bundle != streetVoiceCNBundleID {
 		return 0
+	}
+	if s, ok := streetVoicePlayingSong(cur.Artist, cur.Title); ok && s.lengthSecs() > 0 {
+		return s.lengthSecs()
 	}
 	key, e, ok := resolvedEnrichEntryKey(cur.Artist, cur.Title, cur.Album)
 	if !ok {

@@ -1802,7 +1802,7 @@ func runPlayerIdentityTests() {
                          .learnsAnchorLag, .arrivesWhole]),
             .pinePlayer: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .foobar2000: (nil, [.extendedControls, .repeatOne, .resume, .learnsAnchorLag, .arrivesWhole]),
-            .streetVoiceCN: (nil, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag]),
+            .streetVoiceCN: (.streetVoice, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .catalogMenuRows]),
             .weread: (nil, []),
             .swinsian: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .plexamp: (nil, [.extendedControls, .repeatOne, .gaplessLead, .learnsAnchorLag, .arrivesWhole]),
@@ -1837,7 +1837,7 @@ func runPlayerIdentityTests() {
         let anyURL = URL(string: "https://example.com/song")!
         let allLinks = PlatformLinks(appleMusic: anyURL, qqSong: anyURL, qqAlbum: anyURL, qqArtist: anyURL,
                                      neteaseSong: anyURL, spotifySong: anyURL, kkboxSong: anyURL, amazonSong: anyURL,
-                                     youtubeMusicSong: anyURL, sodaSong: anyURL, kuwoSong: anyURL)
+                                     youtubeMusicSong: anyURL, sodaSong: anyURL, kuwoSong: anyURL, streetVoiceSong: anyURL)
         let spatialCue = LRCParser.SpatialAudioCue(lyricOffsetMs: 1672, stereoDurationMs: 196373)
         for (player, row) in table.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             let b = player.bundleIdentifier
@@ -2056,23 +2056,23 @@ func runPlayerIdentityTests() {
     // 那一项出不出现。每家要不要来自生成字段(shared/players.json,引擎侧
     // TestPlayersNeedFullDiskAccessMatchesClientPaths 按真实路径对账),含 auto 时按超集算。
     do {
-        expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess), [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog, .applePodcasts],
-                    "完全磁盘访问判据: 客户端文件在私有容器里的就这八家(汽水、酷我是沙盒版,VOX、Cog 是播放列表库,「播客」是文字稿缓存)")
-        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingFullDiskAccess, [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog],
+        expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess), [.qqMusic, .netease, .kugou, .kuwo, .soda, .streetVoiceCN, .vox, .cog, .applePodcasts],
+                    "完全磁盘访问判据: 客户端文件在私有容器里的就这九家(汽水、酷我是沙盒版,街声是歌曲缓存库,VOX、Cog 是播放列表库,「播客」是文字稿缓存)")
+        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingFullDiskAccess, [.qqMusic, .netease, .kugou, .kuwo, .soda, .streetVoiceCN, .vox, .cog],
                     "完全磁盘访问判据: 纯 auto 按超集算,「播客」(只读文字稿、系统自带)不算进超集")
         expectEqual([PlaybackPlayerSet([.auto, .applePodcasts]).playersNeedingFullDiskAccess.contains(.applePodcasts),
                      PlaybackPlayerSet([.applePodcasts]).playersNeedingFullDiskAccess == [.applePodcasts]], [true, true],
                     "完全磁盘访问判据: 明确勾了「播客」才替它要")
-        expectEqual(PlaybackPlayer.allCases.compactMap(\.fullDiskAccessUse), [.readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsQueueFavoritesAndCovers, .readsQueue, .readsQueue, .readsQueue, .readsTranscripts],
-                    "完全磁盘访问判据: QQ / 网易云 / 酷狗读歌词缓存和队列,酷我另读喜欢列表和封面,汽水、VOX、Cog 只读队列,「播客」只读文字稿,授权说明和体检提示按这个分开写")
+        expectEqual(PlaybackPlayer.allCases.compactMap(\.fullDiskAccessUse), [.readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsQueueFavoritesAndCovers, .readsQueue, .readsSongCache, .readsQueue, .readsQueue, .readsTranscripts],
+                    "完全磁盘访问判据: QQ / 网易云 / 酷狗读歌词缓存和队列,酷我另读喜欢列表和封面,汽水、VOX、Cog 只读队列,街声只读歌曲缓存,「播客」只读文字稿,授权说明和体检提示按这个分开写")
         expectEqual(PlaybackPlayerSet([.kugou, .spotify]).playersNeedingFullDiskAccess, [.kugou],
                     "完全磁盘访问判据: 多选里只挑出要授权的那几家")
         expectEqual(PlaybackPlayerSet([.spotify, .soda, .appleMusic]).playersNeedingFullDiskAccess, [.soda],
                     "完全磁盘访问判据: Spotify / Apple Music 的文件不在私有容器里,不出现;汽水在")
         // 状态文件里的来源名(localCacheSource)要跟引擎 localCacheClientPaths 的键一致 —— 对不上的话结论永远是「还没确认」。
         expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess).map(\.localCacheSource),
-                    ["qq", "netease", "kugou", "kuwo", "soda", "vox", "cog", "apple_podcasts"],
-                    "完全磁盘访问判据: 要授权的每家都有引擎状态文件里的来源名(有自家歌词源的就是它,VOX、Cog、「播客」是各自的 id)")
+                    ["qq", "netease", "kugou", "kuwo", "soda", "streetvoice_cn", "vox", "cog", "apple_podcasts"],
+                    "完全磁盘访问判据: 要授权的每家都有引擎状态文件里的来源名(有自家歌词源的就是它,街声、VOX、Cog、「播客」是各自的 id)")
     }
 
     // `Set<PlaybackPlayer>.playersNeedingAccessibility` 决定设置页那张卡、引导页那一行、体检清单那一项
@@ -4077,6 +4077,29 @@ private func amazonFavoriteChecks() {
                 false, "只有酷狗歌曲页也不算空")
     expectEqual(PlatformLinks(appleMusic: nil, qqSong: qqPage, qqAlbum: nil, qqArtist: nil, neteaseSong: nil)
                     .songLink(forPlayerBundleID: kgBundle) == nil, true, "酷狗没找到歌曲页不拿 QQ 顶上")
+
+    let svRaw = "https://www.streetvoice.cn/kjtien/songs/605328/"
+    expectEqual([svRaw, "https://www.streetvoice.cn/white_field_zs0/songs/776742/", "https://www.streetvoice.cn/a.b-c/songs/1/"]
+                    .map { PlatformLinks.streetVoiceSongURL($0)?.absoluteString },
+                [svRaw, "https://www.streetvoice.cn/white_field_zs0/songs/776742/", "https://www.streetvoice.cn/a.b-c/songs/1/"],
+                "街声歌曲页: 引擎存的 streetvoice_url 原样给出")
+    expectEqual(["", "https://streetvoice.cn/kjtien/songs/605328/", "http://www.streetvoice.cn/kjtien/songs/605328/",
+                 "https://www.streetvoice.cn/kjtien/songs/605328", "https://www.streetvoice.cn/songs/605328/",
+                 "https://www.streetvoice.cn/kjtien/songs/12a/", "https://www.streetvoice.cn/.x/songs/1/",
+                 "https://www.streetvoice.cn/a%2Fb/songs/1/", "https://www.streetvoice.cn/kjtien/albums/605328/",
+                 "https://www.streetvoice.cn/kjtien/songs/605328/?x=1", "https://www.streetvoice.cn/kjtien/songs/" + String(repeating: "9", count: 21) + "/",
+                 "https://www.streetvoice.cn/" + String(repeating: "a", count: 65) + "/songs/1/"].map { PlatformLinks.streetVoiceSongURL($0) },
+                Array(repeating: nil, count: 12), "街声歌曲页: 不带 www、http、少结尾斜杠、缺用户名、id 带字母、点开头、带转义、别的页、带参数、过长的不给")
+    let svLinks = PlatformLinks(appleMusic: nil, qqSong: qqPage, qqAlbum: nil, qqArtist: nil, neteaseSong: nil,
+                                streetVoiceSong: URL(string: svRaw))
+    let svBundle = PlaybackPlayer.streetVoiceCN.bundleIdentifier
+    expectEqual(svLinks.songLink(forPlayerBundleID: svBundle)?.platform, .streetVoice, "街声在放给街声那页")
+    expectEqual(svLinks.songWebLink(forPlayerBundleID: svBundle), URL(string: svRaw), "街声歌曲页: 给 App 外面(Discord)的也是它")
+    expectEqual(PlatformLinks(appleMusic: nil, qqSong: nil, qqAlbum: nil, qqArtist: nil, neteaseSong: nil, streetVoiceSong: URL(string: svRaw)).isEmpty,
+                false, "只有街声歌曲页也不算空")
+    expectEqual(PlatformLinks(appleMusic: nil, qqSong: qqPage, qqAlbum: nil, qqArtist: nil, neteaseSong: nil)
+                    .songLink(forPlayerBundleID: svBundle) == nil, true, "街声没找到歌曲页不拿 QQ 顶上")
+    expectEqual(svLinks.songLink(forPlayerBundleID: PlaybackPlayer.qqMusic.bundleIdentifier)?.url, qqPage, "街声那页只给街声,别的播放器照旧")
 }
 
 /// 用闸门让 AX 桩停在后台,由主线程的一次事件放行。验证响应与失败契约,不按耗时阈值判断、不操作真实播放器。

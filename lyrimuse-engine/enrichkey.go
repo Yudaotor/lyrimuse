@@ -365,6 +365,10 @@ func mergePeripheralInto(winner, loser enrichEntry) enrichEntry {
 		winner.PlayerSongIDs[kuwoMusicBundleID] == loser.PlayerSongIDs[kuwoMusicBundleID]) {
 		winner.KuwoURL = loser.KuwoURL
 	}
+	if winner.StreetVoiceURL == "" && (winner.PlayerSongIDs[streetVoiceCNBundleID] == "" ||
+		winner.PlayerSongIDs[streetVoiceCNBundleID] == loser.PlayerSongIDs[streetVoiceCNBundleID]) {
+		winner.StreetVoiceURL = loser.StreetVoiceURL
+	}
 	// 两条都放过的播放器合在一起,上面补过来的 id 对应的播放器也记上。
 	winner.Players = slices.Clone(winner.Players)
 	for _, p := range loser.Players {

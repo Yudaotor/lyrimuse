@@ -104,6 +104,7 @@
 "%@ 点" = "%@h";
 "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ guarda as transcrições de episódios em uma pasta protegida. Com acesso, os episódios que têm transcrição a mostram palavra por palavra; sem ele, os episódios não são mostrados";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ guarda a fila de reprodução em uma pasta protegida. Com acesso, a letra das próximas músicas é preparada com antecedência; sem ele, a de outras músicas do mesmo álbum";
+"%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长和歌曲页；未授权时改用歌词提供的时长" = "%@ guarda o cache de músicas em uma pasta protegida. Com acesso, a duração e a página da música são lidas; sem ele, usa-se a duração informada pela letra";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "O %@ guarda o cache de letras, a fila de reprodução, os favoritos e as capas em pastas protegidas. Com acesso, as letras e capas já presentes neste Mac são usadas diretamente, as próximas músicas são resolvidas com antecedência e o botão de favorito aparece; sem ele, letras e capas continuam sendo buscadas online";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "%@ guarda o cache de letras numa pasta protegida pelo sistema. Conceda “Acesso Total ao Disco” e a letra palavra por palavra que já está neste Mac pode ser usada na hora, sem busca online";
 "%@ 的歌词缓存和播放队列位于受保护的目录中。授权后可直接使用本机已有的歌词，并预先解析即将播放的歌曲；未授权时仍可联网查找歌词" = "O %@ guarda o cache de letras e a fila de reprodução em pastas protegidas. Com acesso, as letras já presentes neste Mac são usadas diretamente e as próximas músicas são resolvidas com antecedência; sem ele, as letras continuam sendo buscadas online";
@@ -1240,6 +1241,7 @@
 "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "O Acesso Total ao Disco permite que %@ use letras que já estão neste Mac; só lê o cache de letras e a fila de reprodução";
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "O Acesso Total ao Disco permite mostrar palavra por palavra as transcrições de episódios de %@; só o cache de transcrições é lido";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "O Acesso Total ao Disco permite preparar com antecedência a letra das próximas músicas de %@; só a fila de reprodução é lida";
+"完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存" = "O Acesso Total ao Disco permite ler a duração e a página das músicas de %@; só o cache de músicas é lido";
 "完成" = "OK";
 "完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Ao terminar, o ListenBrainz envia um e-mail sobre a exportação; não é preciso fazer nada";
 "完成调整宽度" = "Concluir ajuste de largura";
@@ -2342,6 +2344,7 @@
 "未获得完全磁盘访问权限，无法读取 %@ 的播放队列" = "Sem Acesso Total ao Disco; não é possível ler a fila de reprodução de %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词" = "Sem Acesso Total ao Disco; não é possível ler as letras locais de %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表" = "Sem Acesso Total ao Disco; não é possível ler as letras locais, as capas e os favoritos de %@";
+"未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页" = "Sem Acesso Total ao Disco; não é possível ler a duração e a página das músicas de %@";
 "未获得辅助功能权限，%@ 不显示喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Falta a permissão de Acessibilidade: %@ fica sem botão de favorito e não é possível pausar, retomar nem pular músicas sem o foco de mídia do sistema";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "Sem permissão de Acessibilidade; os botões de aleatório, repetir e favorito de %@ ficam ocultos e não é possível controlar a reprodução sem o foco";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Falta a permissão de Acessibilidade: %@ fica sem botões de aleatório, repetição e favorito e não é possível pausar, retomar nem trocar de música sem o foco de mídia do sistema";
@@ -3215,6 +3218,7 @@
 "行间距" = "Entrelinhas";
 "街声" = "StreetVoice";
 "街声大陆版，独立音乐平台" = "StreetVoice para a China continental, uma plataforma de música independente";
+"街声歌曲页" = "Página da música no StreetVoice";
 "补交" = "Enviar pendentes";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Envio interrompido; restam %@ audições, continue mais tarde";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Envio interrompido; resta %@ audição, continue mais tarde";

@@ -104,6 +104,7 @@
 "%@ 点" = "%@:00";
 "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ keeps its episode transcripts in a protected folder. With access, episodes that have a transcript show it word by word; without it, episodes are not shown";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ keeps its play queue in a protected folder. With access, upcoming tracks are resolved in advance; without it, other songs from the same album are resolved instead";
+"%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长和歌曲页；未授权时改用歌词提供的时长" = "%@ keeps its song cache in a protected folder. With access, song lengths and song pages can be read; without it, the length from the lyrics is used instead";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ stores its lyrics cache, play queue, favorites and artwork in protected folders. With access, lyrics and artwork already on this Mac are used directly, upcoming tracks are resolved in advance and the Favorite button is shown; without it, lyrics and artwork are still found online";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "%@ keeps its lyrics cache inside a system-protected folder. Grant Full Disk Access and the word-by-word lyrics already on this Mac can be used straight away, with no online search";
 "%@ 的歌词缓存和播放队列位于受保护的目录中。授权后可直接使用本机已有的歌词，并预先解析即将播放的歌曲；未授权时仍可联网查找歌词" = "%@ stores its lyrics cache and play queue in protected folders. With access, lyrics already on this Mac are used directly and upcoming tracks are resolved in advance; without it, lyrics are still found online";
@@ -1240,6 +1241,7 @@
 "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "Full Disk Access lets %@ use lyrics already on this Mac; it only reads their lyrics cache and play queue";
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "Full Disk Access lets %@ episode transcripts show word by word; it only reads their transcript cache";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "Full Disk Access lets upcoming tracks in %@ be resolved in advance; it only reads their play queue";
+"完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存" = "Full Disk Access lets song lengths and song pages be read from %@; it only reads its song cache";
 "完成" = "Done";
 "完成后 ListenBrainz 会发一封导出邮件，无需处理" = "ListenBrainz will email you when the export is done; no action needed";
 "完成调整宽度" = "Done Adjusting Width";
@@ -2342,6 +2344,7 @@
 "未获得完全磁盘访问权限，无法读取 %@ 的播放队列" = "No Full Disk Access; %@’s play queue cannot be read";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词" = "No Full Disk Access; %@’s local lyrics cannot be read";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表" = "No Full Disk Access; %@’s local lyrics, artwork and favorites cannot be read";
+"未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页" = "No Full Disk Access; %@’s song lengths and song pages cannot be read";
 "未获得辅助功能权限，%@ 不显示喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Accessibility permission is missing: %@ has no Favorite button, and can’t pause, resume or skip tracks without system media focus";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "No Accessibility permission; %@’s shuffle, repeat and Favorite buttons are hidden, and playback can’t be controlled while focus is elsewhere";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Accessibility permission is missing: %@ has no shuffle, repeat or Favorite buttons, and can’t pause, resume or skip tracks without system media focus";
@@ -3215,6 +3218,7 @@
 "行间距" = "Line Spacing";
 "街声" = "StreetVoice";
 "街声大陆版，独立音乐平台" = "StreetVoice for mainland China, an independent music platform";
+"街声歌曲页" = "StreetVoice song page";
 "补交" = "Backfill";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Backfill stopped — %@ listens left, continue later";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Backfill stopped — %@ listen left, continue later";

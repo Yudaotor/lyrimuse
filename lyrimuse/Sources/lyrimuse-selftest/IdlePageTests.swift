@@ -715,7 +715,7 @@ func runIdlePageTests() {
                         true, "「⋯」菜单: 用酷狗放时给酷狗专辑页")
             let reader = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent("LyrimuseCore/Local/EnrichCacheReader.swift"), encoding: .utf8)) ?? ""
-            expectEqual(sourceHas(reader, "kugouAlbum: PlatformLinks.kugouAlbumURL(id: entry.playerAlbumIDs?[PlaybackPlayer.kugou.bundleIdentifier]))")
+            expectEqual(sourceHas(reader, "kugouAlbum: PlatformLinks.kugouAlbumURL(id: entry.playerAlbumIDs?[PlaybackPlayer.kugou.bundleIdentifier])")
                         && sourceHas(reader, #"case playerAlbumIDs = "player_album_ids""#), true,
                         "酷狗专辑页: 按缓存里引擎记的 player_album_ids 拼")
         }

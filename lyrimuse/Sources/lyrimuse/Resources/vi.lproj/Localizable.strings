@@ -72,6 +72,7 @@
 "%@ 点" = "%@:00";
 "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ lưu bản ghi lời của các tập trong thư mục được bảo vệ. Khi được cấp quyền, các tập có bản ghi lời sẽ hiện theo từng từ; nếu không, các tập sẽ không hiện";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ lưu hàng đợi phát trong thư mục được bảo vệ. Khi được cấp quyền, các bài sắp phát được xử lý trước; nếu không, sẽ xử lý trước các bài khác cùng album";
+"%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长和歌曲页；未授权时改用歌词提供的时长" = "%@ lưu bộ nhớ đệm bài hát trong thư mục được bảo vệ. Khi được cấp quyền, có thể đọc thời lượng và trang bài hát; nếu không, sẽ dùng thời lượng từ lời bài hát";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ lưu bộ nhớ đệm lời bài hát, hàng đợi phát, danh sách ưa thích và ảnh bìa trong thư mục được bảo vệ. Khi có quyền, Lyrimuse dùng ngay lời và ảnh bìa có sẵn trên máy, xử lý trước các bài sắp phát và hiện nút Ưa thích; khi chưa có quyền, lời bài hát và ảnh bìa vẫn được tìm trực tuyến";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "Bộ nhớ đệm lời của %@ nằm trong thư mục được hệ thống bảo vệ. Sau khi cấp “Quyền truy cập đầy đủ vào ổ đĩa”, có thể dùng ngay lời theo từng chữ có sẵn trên máy Mac này, không cần tìm trực tuyến mỗi lần";
 "%@ 的歌词缓存和播放队列位于受保护的目录中。授权后可直接使用本机已有的歌词，并预先解析即将播放的歌曲；未授权时仍可联网查找歌词" = "%@ lưu bộ nhớ đệm lời bài hát và hàng đợi phát trong thư mục được bảo vệ. Khi có quyền, Lyrimuse dùng ngay lời có sẵn trên máy và xử lý trước các bài sắp phát; khi chưa có quyền, lời bài hát vẫn được tìm trực tuyến";
@@ -1165,6 +1166,7 @@
 "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "Quyền truy cập đầy đủ vào ổ đĩa giúp dùng ngay lời bài hát có sẵn của %@ trên máy Mac này; chỉ đọc bộ nhớ đệm lời bài hát và hàng đợi phát";
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "Quyền truy cập đầy đủ vào ổ đĩa cho phép hiện bản ghi lời của các tập trong %@ theo từng từ, chỉ đọc bộ nhớ đệm bản ghi lời";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "Quyền truy cập đầy đủ vào ổ đĩa cho phép xử lý trước các bài sắp phát trong %@, chỉ đọc hàng đợi phát của nó";
+"完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存" = "Quyền truy cập đầy đủ vào ổ đĩa cho phép đọc thời lượng và trang bài hát của %@, chỉ đọc bộ nhớ đệm bài hát của nó";
 "完成" = "Xong";
 "完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Khi xong, ListenBrainz sẽ gửi một email về bản xuất; bạn không cần làm gì";
 "完成调整宽度" = "Xong chỉnh độ rộng";
@@ -2229,6 +2231,7 @@
 "未获得完全磁盘访问权限，无法读取 %@ 的播放队列" = "Chưa có Quyền truy cập đầy đủ vào ổ đĩa, không đọc được hàng đợi phát của %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词" = "Chưa có quyền truy cập đầy đủ vào ổ đĩa, không thể đọc lời có sẵn trên máy của %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表" = "Chưa có quyền truy cập đầy đủ vào ổ đĩa, không thể đọc lời, ảnh bìa và danh sách ưa thích có sẵn trên máy của %@";
+"未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页" = "Chưa có Quyền truy cập đầy đủ vào ổ đĩa, không đọc được thời lượng và trang bài hát của %@";
 "未获得辅助功能权限，%@ 不显示喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Chưa có quyền Trợ năng: %@ không hiện nút Ưa thích, và không thể tạm dừng, tiếp tục hay chuyển bài khi mất tiêu điểm phương tiện của hệ thống";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "Chưa có quyền Trợ năng: %@ không hiện nút Xáo trộn, Lặp lại và Ưa thích, và không thể điều khiển phát khi mất tiêu điểm";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Chưa có quyền Trợ năng: %@ không có nút xáo trộn, lặp lại và Ưa thích, không thể tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi mất tiêu điểm phương tiện của hệ thống";
@@ -3090,6 +3093,7 @@
 "行间距" = "Giãn dòng";
 "街声" = "StreetVoice";
 "街声大陆版，独立音乐平台" = "StreetVoice phiên bản Trung Quốc đại lục, nền tảng nhạc độc lập";
+"街声歌曲页" = "Trang bài hát StreetVoice";
 "补交" = "Gửi bù";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Đã dừng gửi bù, còn %@ lượt nghe, có thể tiếp tục sau";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Gửi bù lượt nghe trong thời gian tạm dừng, lượt đã có trên ListenBrainz sẽ được bỏ qua";

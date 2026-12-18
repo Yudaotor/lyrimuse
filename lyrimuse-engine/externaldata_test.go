@@ -101,6 +101,7 @@ func TestMain(m *testing.M) {
 	neteaseUpcomingOverride = filepath.Join(missing, "playingList")
 	neteaseFMOverride = filepath.Join(missing, "fmPlay")
 	neteaseIPadKVOverride = filepath.Join(missing, "music_storage_keyValue.sqlite3")
+	streetVoiceDBOverride = filepath.Join(missing, "streetvoice_13.sqlite")
 	kugouUpcomingOverride = filepath.Join(missing, "currentPlayList.sqlite")
 	kugouIPadQueueOverride = filepath.Join(missing, "ipad", "currentPlayList.sqlite")
 	kugouIPadCurrentListOverride = filepath.Join(missing, "ipad", "userCurrentPlayList.plist")

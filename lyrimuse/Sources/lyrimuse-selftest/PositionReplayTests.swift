@@ -1820,6 +1820,16 @@ private func replayStreetVoiceClock() {
         expectEqual(near(shown, 10, 0.05), true, "回放·街声下一首: 第三份 0 帧不再追(\(fmt(shown)))")
     }
     do {
+        let rig = ReplayRig("streetvoice-late-zero")
+        defer { rig.tearDown() }
+        for t in [-20.0, -5, -1] { rig.tick(frame("甲", 0, -39.471, t), at: at(s0 + t)) }
+        rig.tick(frame("乙", 39.273, -0.198, -0.19), at: at(s0 - 0.19))
+        for t in [0.35, 2] { rig.tick(frame("乙", 0, 0.346, t), at: at(s0 + t)) }
+        for t in [3.78, 6] { rig.tick(frame("乙", 0, 3.771, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10, 0.02), true, "回放·街声换歌: 开播 3.8 秒后迟到的 0 帧不采用(\(fmt(shown)))")
+    }
+    do {
         let rig = ReplayRig("streetvoice-prev")
         defer { rig.tearDown() }
         for t in [1.0, 5] { rig.tick(frame("甲", 28.235, 0, t), at: at(s0 + t)) }
@@ -1839,7 +1849,7 @@ private func replayStreetVoiceClock() {
         rig.source.replaySentSeek(toSeconds: 98.5, at: at(s0 + 56.75))
         for t in [57.0, 60] { rig.tick(frame("甲", 0, 0, t), at: at(s0 + t)) }
         let held = rig.shown(at: at(s0 + 60))
-        expectEqual(near(held, 101.75, 0.02), true, "回放·街声自己跳转: 不回帧时从目标接着走(\(fmt(held)))")
+        expectEqual(near(held, 101.57, 0.02), true, "回放·街声自己跳转: 不回帧时从目标接着走、扣落地的 0.18 秒(\(fmt(held)))")
         rig.tick(frame("甲", 131.837, 90.088, 90.1, playing: false), at: at(s0 + 90.1))
         let paused = rig.shown(at: at(s0 + 91))
         expectEqual(near(paused, 131.837, 0.001), true, "回放·街声自己跳转: 暂停帧到了照收(\(fmt(paused)))")

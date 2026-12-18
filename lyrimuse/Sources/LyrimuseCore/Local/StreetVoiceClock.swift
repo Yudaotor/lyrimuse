@@ -9,8 +9,10 @@ struct StreetVoiceClock {
     static let openingRepeatLagSecs = 0.35
     /// 补发那份跟前一份锚点的间隔落在这个区间里才算补发(实测 0.52~0.57 秒)。
     static let openingRepeatGapSecs: ClosedRange<Double> = 0.3...1.0
-    /// 采用过补发那份之后,位置在这以内再来的 `elapsed == 0` 锚点不采用(只会更晚)。
-    static let openingWindowSecs = 3.0
+    /// 采用过补发那份之后,位置在这以内再来的 `elapsed == 0` 锚点不采用(只会更晚,实测迟到到 3.8 秒)。
+    static let openingWindowSecs = 5.0
+    /// 放歌中自己发的跳转,它真落到目标位置比发出晚的量。
+    static let seekLandLagSecs = 0.18
     /// 换歌第一帧的锚点值跟上一首推到同一时刻的位置差在这以内,算带过来的旧进度。
     static let carryToleranceSecs = 1.0
     /// 锚点值差在这以内算同一个值。
@@ -52,7 +54,7 @@ struct StreetVoiceClock {
         if let hold = seekHold {
             let since = hold.at ?? now
             if hold.at == nil { seekHold = (hold.anchor, hold.target, now) }
-            position = hold.target + now.timeIntervalSince(since) * rate
+            position = hold.target + max(0, now.timeIntervalSince(since)) * rate
         } else {
             position = max(0, now.timeIntervalSince(startAt ?? readStart) * rate)
         }
@@ -70,7 +72,7 @@ struct StreetVoiceClock {
             position = 0
         } else if let hold = seekHold, let anchor = hold.anchor, abs(anchor - raw) <= Self.sameElapsedSecs {
             // 放歌中跳的、暂停帧还没到:停在暂停这一刻推到的位置。
-            position = hold.target + (hold.at.map { now.timeIntervalSince($0) * (last?.rate ?? 1) } ?? 0)
+            position = hold.target + (hold.at.map { max(0, now.timeIntervalSince($0)) * (last?.rate ?? 1) } ?? 0)
             seekHold = (anchor, position, nil)
         } else {
             seekHold = nil
@@ -82,7 +84,7 @@ struct StreetVoiceClock {
 
     /// Lyrimuse 自己发出一次跳转。
     mutating func noteOwnSeek(to target: Double, playing: Bool, now: Date) {
-        seekHold = (lastRaw, target, playing ? now : nil)
+        seekHold = (lastRaw, target, playing ? now.addingTimeInterval(Self.seekLandLagSecs) : nil)
         carryElapsed = nil
         last = (target, now, playing, last?.rate ?? 1)
     }

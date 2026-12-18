@@ -255,6 +255,11 @@ struct FullDiskAccessGuide: View {
             lines.append(String(format: L10n.t("%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集"),
                                 model.playerNames(transcripts)))
         }
+        let songCache = players.filter { $0.fullDiskAccessUse == .readsSongCache }
+        if !songCache.isEmpty {
+            lines.append(String(format: L10n.t("%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长和歌曲页；未授权时改用歌词提供的时长"),
+                                model.playerNames(songCache)))
+        }
         return lines.joined(separator: "\n")
     }
 

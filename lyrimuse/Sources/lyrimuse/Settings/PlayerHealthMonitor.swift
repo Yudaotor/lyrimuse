@@ -185,6 +185,10 @@ final class PlayerHealthMonitor: ObservableObject {
             if !transcripts.isEmpty {
                 parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的单集文字稿"), names(transcripts)))
             }
+            let songCache = fullDiskAccessDeniedPlayers.filter { $0.fullDiskAccessUse == .readsSongCache }
+            if !songCache.isEmpty {
+                parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页"), names(songCache)))
+            }
             return parts.joined(separator: L10n.t("；"))
         case .accessibilityMissing:
             // 按用途分开说(`accessibilityUse`):读进度的那几家校准不了,按菜单项的那几家不显示随机、循环、喜欢键,只按喜欢的那几家没有喜欢键,reAMP 没有随机、循环键、失焦时也控制不了。

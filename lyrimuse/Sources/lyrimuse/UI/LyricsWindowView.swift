@@ -4550,6 +4550,7 @@ struct LyricsWindowView: View {
         case .soda: return L10n.t("汽水音乐")
         case .kuwo: return L10n.t("酷我音乐")
         case .kugou: return L10n.t("酷狗音乐")
+        case .streetVoice: return L10n.t("街声")
         }
     }
 
