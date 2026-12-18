@@ -73,11 +73,13 @@ struct NotchMilestonePanel: View {
 }
 
 /// 报喜时从卡片下沿落下的一把碎屑。挂在卡片裁剪的外面(`NotchWindowRoot`),落进窗口下方那片透明区;
-/// 不吃点击、读屏不念,「减弱动态效果」开着时不落。
+/// 不吃点击、读屏不念,「减弱动态效果」开着时不落。彩蛋链接 `lyrimuse://confetti`(`extraBursts` 每变一次)
+/// 落同一把,卡片不变高,不等。
 struct NotchMilestoneConfetti: View {
     let milestone: ListenMilestone?
     let cardWidth: CGFloat
     let cardHeight: CGFloat
+    var extraBursts = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pieces: [Piece] = []
     @State private var falling = false
@@ -127,6 +129,11 @@ struct NotchMilestoneConfetti: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.startDelay) {
                 if generation == round { fire(round: round) }
             }
+        }
+        .onChange(of: extraBursts) {
+            guard !reduceMotion else { return }
+            generation += 1
+            fire(round: generation)
         }
     }
 

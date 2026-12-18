@@ -29,6 +29,7 @@ import LyrimuseCoreLyrics
 ///                                   播放器够不到的档位落到 list)
 ///     x-callback-url/now-playing?x-success=…   把正在播放的信息作为参数打开 x-success(只回给本机 App)
 ///     lastfm-auth-callback          Last.fm 浏览器授权回跳(内部用)
+///     confetti                      彩蛋:灵动岛开着时在它下沿撒一把金色碎屑,3 秒内只认一次(不对外,`easterEggHosts`)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/screen-geometry         各块屏的几何读数、灵动岛几何与窗口层级、屏幕顶边附近别的进程的窗口写成 JSON(只读)
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
@@ -99,6 +100,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     case nowPlayingCallback(success: URL?)
     case debug(DebugCommand)
     case lastfmAuthCallback
+    /// 彩蛋:灵动岛下沿撒一把金色碎屑。不写进对外文档(`easterEggHosts`),见 14 章决策 346。
+    case confetti
 
     /// `debug/update-autoinstall` 的几种动作。
     public enum UpdateAutoInstallDebug: Equatable, Sendable {
@@ -509,11 +512,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `off` 等于哪个节日都不是。只在进程里,重启回到跟日期走。nil = auto。见 14 章决策 291。
         case seasonalChristmas(override: Bool?)
         /// 设置窗口的节日彩蛋当作某个节日 / 哪个都不是,不看日期
-        /// (`debug/seasonal?festival=christmas|newyear|springfestival|valentine|halloween|aprilfools|none|auto`,`auto` = 交还给日期)。
+        /// (`debug/seasonal?festival=christmas|newyear|springfestival|valentine|halloween|aprilfools|midautumn|worldmusicday|none|auto`,`auto` = 交还给日期)。
         /// 只在进程里,重启回到跟日期走。nil = auto。见 14 章决策 294。
         case seasonalFestival(override: SeasonalEasterEgg.Forced?)
         /// 关于页当作连点图标凑够了,来一阵这个节日的粒子(`debug/seasonal?burst=1`)。不在节日里不做事。
         case seasonalBurst
+        /// 同上,这一阵直接是金色版(`debug/seasonal?burst=gold`),不掷那 1/50。见 14 章决策 346。
+        case seasonalGoldenBurst
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
         case screenLock(locked: Bool)
@@ -1037,6 +1042,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         guard !DebugCommand.expectAllows(expect, currentPlayerID: current) else { return nil }
         return "action \(name) refused: the current player is \(current ?? "none"), expect=\(expect)"
     }
+
+    /// 彩蛋链接的 host:不写进 docs/url-scheme*.md,对外文档的守卫跳过它们。
+    public static let easterEggHosts: Set<String> = ["confetti"]
 
     /// `action/` 下不对应快捷键的那几个名字(跟 `LyrimuseAction.linkName` 不能重名,selftest 核对)。
     public static let extraActionNames = ["copy-lyric", "surfaces", "lyrics-offset", "play-mode"]
@@ -2461,6 +2469,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             default: return nil
             }
         case ("debug", "/seasonal"):
+            if value("burst")?.lowercased() == "gold" {
+                self = .debug(.seasonalGoldenBurst)
+                return
+            }
             if value("burst").flatMap(Self.parseBool) == true {
                 self = .debug(.seasonalBurst)
                 return
@@ -2499,6 +2511,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.notchLyricsColor(color: color, hex: hex))
         case ("lastfm-auth-callback", _):
             self = .lastfmAuthCallback
+        case ("confetti", ""), ("confetti", "/"):
+            self = .confetti
         default:
             return nil
         }
@@ -3276,6 +3290,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .seasonalBurst:
                 components.path = "/seasonal"
                 components.queryItems = [URLQueryItem(name: "burst", value: "1")]
+            case .seasonalGoldenBurst:
+                components.path = "/seasonal"
+                components.queryItems = [URLQueryItem(name: "burst", value: "gold")]
             case let .screenLock(locked):
                 components.path = "/screen-lock"
                 components.queryItems = [URLQueryItem(name: "state", value: locked ? "locked" : "unlocked")]
@@ -3524,6 +3541,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             }
         case .lastfmAuthCallback:
             components.host = "lastfm-auth-callback"
+        case .confetti:
+            components.host = "confetti"
         }
         return components.url
     }

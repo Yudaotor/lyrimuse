@@ -125,7 +125,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "bergamot-models", summary: "Bergamot 翻译模型:内置清单 / 一跳两跳 / 下载校验安放 / 坏包与取消不留东西 / 删除 / 默认关与接线", run: runBergamotModelTests),
     TestGroup(name: "deep-links", summary: "lyrimuse:// 路由表:老链接兼容 / 认不出不落进授权回调 / 往返 / 设置二级分段对得上 App 枚举", run: runDeepLinkTests),
     TestGroup(name: "settings-search", summary: "设置搜索:目录 ↔ 源码调用点 ↔ catalog 三方对账 / 匹配排序", run: runSettingsSearchTests),
-    TestGroup(name: "seasonal-easter-egg", summary: "设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节日期边界(跨时区、非公历日历、腊月二十九的除夕)/ 五节不重叠 / 调试覆盖 / 侧栏图标与底部装饰 / 减弱动态效果分支 / 连点计数 / 接线契约", run: runSeasonalEasterEggTests),
+    TestGroup(name: "seasonal-easter-egg", summary: "设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节 / 愚人节 / 中秋 / 世界音乐日日期边界(跨时区、非公历日历、腊月二十九的除夕、闰八月)/ 八节不重叠 / 调试覆盖 / 侧栏图标与底部装饰 / 减弱动态效果分支 / 连点计数 / 金色版两个分支 / 灵动岛彩蛋碎屑限流 / 接线契约", run: runSeasonalEasterEggTests),
     TestGroup(name: "onboarding", summary: "首启引导:步骤序列 / 翻页防越界 / 锁与收尾 / 体检清单 / 收尾页顺序 / 开场时间轴与月桂冠 / 撒花几何", run: runOnboardingTests),
     TestGroup(name: "contracts-core", summary: "跨文件契约(扫源码文本):歌词窗口 / 本地化 / 滑杆 / 封面口径 / Spotify / Last.fm 播放器排除", run: runSourceContractTests),
     TestGroup(name: "contracts-surfaces", summary: "跨文件契约(扫源码文本):灵动岛 / 菜单栏 / 歌词窗口 / 悬浮歌词 / 引导页 / 反馈 / 许可", run: runSourceContractSurfaceTests),

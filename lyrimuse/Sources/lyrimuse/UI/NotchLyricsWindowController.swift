@@ -62,6 +62,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     @Published private(set) var isExpanded: Bool = false
     /// 此刻在报的收听里程碑(`ListenMilestoneCenter.current` 的镜像,见 setMilestone);nil = 没有。
     @Published private(set) var milestone: ListenMilestone?
+    /// 彩蛋链接 `lyrimuse://confetti` 撒过几把(`NotchConfettiCenter`),碎屑视图看它变了就落一把。
+    @Published private(set) var confettiBursts = 0
     /// 换歌翻牌:此刻从刘海里掉出来的那条歌名(见 applyReveal);nil = 没有。
     @Published private(set) var trackDrop: NotchTrackDrop?
     /// 换歌翻牌:最近一次揭晓的曲目(`NotchTrackDropRules.key`,见 applyReveal)。耳朵里的封面换歌后等揭晓了同一首才翻。
@@ -575,6 +577,13 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         }
         .store(in: &subscriptions)
         ListenMilestoneCenter.shared.registerSurface(self) { [weak self] in self?.canShowMilestone ?? false }
+        // 彩蛋链接的碎屑:在不在屏同报喜的判法,不在屏的实例不撒。
+        NotchConfettiCenter.shared.bursts.sink { [weak self] in
+            guard let self, self.canShowMilestone else { return }
+            self.confettiBursts &+= 1
+        }
+        .store(in: &subscriptions)
+        NotchConfettiCenter.shared.registerSurface(self) { [weak self] in self?.canShowMilestone ?? false }
 
         // 换歌翻牌的「掉歌名」:歌名 / 歌手 / 广告 / 在不在等开播去抖 300ms(常常一前一后到)再判。存 sink 参数值,理由同上。
         // 去抖挂主队列、别挂 RunLoop.main:菜单栏菜单开着时主线程在事件跟踪模式里转,RunLoop.main 的计时器要等菜单关了才走(见 05 章决策 67)。
@@ -2509,6 +2518,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     func teardown() {
         cancelPendingHide()
         ListenMilestoneCenter.shared.unregisterSurface(self)
+        NotchConfettiCenter.shared.unregisterSurface(self)
         FullScreenSpaceMonitor.shared.setInterested(self, false)
         pendingShrinkWork?.cancel()
         pendingShrinkWork = nil

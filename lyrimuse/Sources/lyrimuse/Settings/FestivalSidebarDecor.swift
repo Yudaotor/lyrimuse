@@ -3,7 +3,7 @@ import LyrimuseCore
 
 // 设置侧栏里的节日点缀:「关于」那一行的图标换成节日小图标(`FestivalAboutBadge`),侧栏底部空白处一小幅静态装饰
 // (`FestivalSidebarFooter`)。节日判据和别的彩蛋共用 Core `SeasonalEasterEgg`,不在节日里两样都没有。
-// 全部现画或用 SF Symbol,没有贴图资源。见 14 章决策 296、302。
+// 全部现画或用 SF Symbol,没有贴图资源。见 14 章决策 296、302、346。
 
 // MARK: - 「关于」的节日图标
 
@@ -14,7 +14,8 @@ struct FestivalAboutBadge: View {
     var size: CGFloat = 20
     var cornerRadius: CGFloat = 5
 
-    /// 色块的下端和上端。圣诞、元旦保持「关于」原来的蓝(雪花、星星配蓝底);春节红、情人节粉、万圣节南瓜橙、愚人节紫。
+    /// 色块的下端和上端。圣诞、元旦保持「关于」原来的蓝(雪花、星星配蓝底);春节红、情人节粉、万圣节南瓜橙、愚人节紫、
+    /// 中秋夜空深蓝、世界音乐日青绿。
     static func tint(_ festival: SeasonalEasterEgg.Festival) -> (base: Color, top: Color) {
         switch festival {
         case .christmas, .newYear: return (SettingsTab.about.tint, SettingsTab.about.tintTop)
@@ -22,6 +23,8 @@ struct FestivalAboutBadge: View {
         case .valentine: return (settingsHex(0xEE4A7A), settingsHex(0xFA628F))
         case .halloween: return (settingsHex(0xE8670F), settingsHex(0xF57E26))
         case .aprilFools: return (settingsHex(0x8A55D6), settingsHex(0x9D6CE6))
+        case .midAutumn: return (settingsHex(0x263B86), settingsHex(0x3A52A4))
+        case .worldMusicDay: return (settingsHex(0x12A39C), settingsHex(0x22BAB2))
         }
     }
 
@@ -138,7 +141,7 @@ struct FestivalSidebarFooter: View {
 }
 
 /// 每个节日一小幅:圣诞一小堆积雪和两朵雪花,元旦一串小彩旗,春节一串三盏小灯笼,情人节三颗小爱心,万圣节一个小南瓜,
-/// 愚人节一顶歪戴的小丑帽。
+/// 愚人节一顶歪戴的小丑帽,中秋一弯月和一只望月的兔子,世界音乐日一段五线谱上几个彩色音符。
 private struct FestivalSidebarArt: View {
     let festival: SeasonalEasterEgg.Festival
     @Environment(\.colorScheme) private var colorScheme
@@ -152,6 +155,8 @@ private struct FestivalSidebarArt: View {
         case .valentine: HeartsArt().frame(width: 80, height: FestivalSidebarFooter.height)
         case .halloween: PumpkinArt().frame(width: 40, height: FestivalSidebarFooter.height)
         case .aprilFools: JesterArt().frame(width: 48, height: FestivalSidebarFooter.height)
+        case .midAutumn: MoonRabbitArt(dark: dark).frame(width: 96, height: FestivalSidebarFooter.height)
+        case .worldMusicDay: StaffNotesArt(dark: dark).frame(width: 112, height: FestivalSidebarFooter.height)
         }
     }
 }
@@ -365,5 +370,87 @@ private struct JesterArt: View {
             .frame(width: 40, height: 40 * JesterHat.aspect)
             .rotationEffect(.degrees(-8))
             .frame(maxHeight: .infinity, alignment: .bottom)
+    }
+}
+
+/// 左边一弯金色的月牙,右边一只坐着抬头望月的兔子剪影,两颗小星星。浅色外观兔子换成蓝灰,不然在接近白的侧栏上看不见。
+private struct MoonRabbitArt: View {
+    let dark: Bool
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let gold = dark ? Color(red: 1.0, green: 0.84, blue: 0.45) : Color(red: 0.90, green: 0.64, blue: 0.16)
+            let moon = CGRect(x: 0.10 * w, y: 4, width: 24, height: 24)
+            ctx.drawLayer { layer in
+                layer.fill(Path(ellipseIn: moon), with: .color(gold))
+                layer.blendMode = .destinationOut
+                layer.fill(Path(ellipseIn: moon.offsetBy(dx: 8, dy: -4)), with: .color(.black))
+            }
+            BuntingArt.star(in: &ctx, center: CGPoint(x: 0.50 * w, y: 9), radius: 3, color: gold.opacity(0.85))
+            BuntingArt.star(in: &ctx, center: CGPoint(x: 0.40 * w, y: 26), radius: 2.2, color: gold.opacity(0.7))
+            let rabbit = FestivalRabbitShape().path(in: CGRect(x: 0.60 * w, y: h - 30, width: 30, height: 30))
+            let fur = dark ? Color(white: 0.93) : Color(red: 0.55, green: 0.59, blue: 0.74)
+            ctx.fill(rabbit, with: .color(fur))
+        }
+    }
+}
+
+/// 坐着的兔子剪影,朝左上抬头:身子、头、两只竖起的长耳、一小团尾巴。各块并在一起按非零规则填满。
+struct FestivalRabbitShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        func r(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> CGRect {
+            CGRect(x: rect.minX + x * w, y: rect.minY + y * h, width: width * w, height: height * h)
+        }
+        func ear(_ frame: CGRect, tilt: CGFloat) -> Path {
+            let base = CGPoint(x: frame.midX, y: frame.maxY)
+            let turn = CGAffineTransform(translationX: base.x, y: base.y).rotated(by: tilt).translatedBy(x: -base.x, y: -base.y)
+            return Path(ellipseIn: frame).applying(turn)
+        }
+        var path = Path()
+        path.addEllipse(in: r(0.30, 0.48, 0.62, 0.52))
+        path.addEllipse(in: r(0.10, 0.30, 0.38, 0.34))
+        path.addPath(ear(r(0.16, 0.0, 0.12, 0.40), tilt: -0.35))
+        path.addPath(ear(r(0.28, 0.02, 0.12, 0.38), tilt: -0.05))
+        path.addEllipse(in: r(0.86, 0.70, 0.14, 0.14))
+        path.addEllipse(in: r(0.22, 0.86, 0.30, 0.14))
+        return path
+    }
+}
+
+/// 一段微微起伏的三线谱,上面高低错落六个彩色音符(♪ ♫ ♬ 轮着,六色同世界音乐日的配色)。
+private struct StaffNotesArt: View {
+    let dark: Bool
+    /// 每个音符的横向位置(相对宽)和相对谱线中线的高低(pt,往上为负)。
+    private static let notes: [(x: CGFloat, dy: CGFloat)] = [(0.10, 2), (0.26, -6), (0.42, -1), (0.58, -9), (0.74, -3), (0.90, -7)]
+    private static let glyphs = ["♪", "♫", "♬"]
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let mid: CGFloat = 30
+            func wave(_ x: CGFloat) -> CGFloat { 2.5 * sin(x / w * 2 * .pi) }
+            let line = Color(white: dark ? 0.72 : 0.55).opacity(0.55)
+            for offset in [-5, 0, 5] as [CGFloat] {
+                var staff = Path()
+                staff.move(to: CGPoint(x: 0, y: mid + offset + wave(0)))
+                for step in 1...24 {
+                    let x = w * CGFloat(step) / 24
+                    staff.addLine(to: CGPoint(x: x, y: mid + offset + wave(x)))
+                }
+                ctx.stroke(staff, with: .color(line), lineWidth: 0.7)
+            }
+            let colors = WorldMusicPalette.colors
+            for (i, note) in Self.notes.enumerated() {
+                let x = note.x * w
+                let glyph = Text(Self.glyphs[i % Self.glyphs.count])
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(colors[i % colors.count])
+                ctx.draw(glyph, at: CGPoint(x: x, y: mid - 6 + note.dy + wave(x)), anchor: .center)
+            }
+        }
     }
 }

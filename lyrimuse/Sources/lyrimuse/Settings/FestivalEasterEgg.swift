@@ -5,27 +5,33 @@ import QuartzCore
 import SwiftUI
 
 /// 设置窗口的节日彩蛋:圣诞(12 月 20 日到 26 日)、元旦(12 月 31 日和 1 月 1 日)、春节(农历除夕到正月初七)、
-/// 情人节(2 月 14 日)、万圣节(10 月 31 日)、愚人节(4 月 1 日),判据在 Core `SeasonalEasterEgg`,没有用户开关。
-/// 六个节日共用同一套骨架,只换素材:
+/// 情人节(2 月 14 日)、万圣节(10 月 31 日)、愚人节(4 月 1 日)、中秋(农历八月十五)、世界音乐日(6 月 21 日),
+/// 判据在 Core `SeasonalEasterEgg`,没有用户开关。八个节日共用同一套骨架,只换素材:
 /// - 设置各页的底色上飘一层稀疏的粒子(`SettingsPageBackdrop`):圣诞是雪,春节是小红灯笼和金色碎屑,元旦是往上飘的金色光点,
-///   情人节是往上飘的粉红小爱心,万圣节是往上飞的小蝙蝠和橙色光点,愚人节是往上飘的倒立音符和问号;在卡片和控件下面,不吃点击;
+///   情人节是往上飘的粉红小爱心,万圣节是往上飞的小蝙蝠和橙色光点,愚人节是往上飘的倒立音符和问号,中秋是飘落的桂花,
+///   世界音乐日是往上飘的六色正立音符;在卡片和控件下面,不吃点击;
 /// - 关于页的 App 图标上戴 / 挂一样配件(`FestivalIconAccessory`,矢量现画),图标下多一句祝福(`FestivalGreeting`);
 /// - 关于页连点图标 5 次(2 秒内)来一阵(`FestivalBurstOverlay`):圣诞掉雪和彩带,春节撒金红碎屑,元旦放几朵烟花,
-///   情人节从下沿飘上来一阵爱心,万圣节一群蝙蝠横穿页面,愚人节撒问号和彩纸、图标原地转一圈;同时飘一句祝福,界面上不提示有这回事。
+///   情人节从下沿飘上来一阵爱心,万圣节一群蝙蝠横穿页面,愚人节撒问号和彩纸、图标原地转一圈,中秋从下沿升起一轮满月再散成金点,
+///   世界音乐日从四个角同时喷出彩色音符;同时飘一句祝福,界面上不提示有这回事。约 1/50 换成金色版:全金碎屑加一张金唱片
+///   从上沿转着落下(`SeasonalEasterEgg.isGoldenBurst`)。
 ///
 /// 愚人节只开视觉玩笑:不碰歌词、播放、设置值,不弹假提示。
 ///
 /// 动效全交给 Core Animation 的粒子发射器(`CAEmitterLayer`),由渲染服务播,主线程不参与;别换成 `TimelineView` 逐帧算
 /// 粒子位置,那样页面开着就每帧重排整个设置窗口(同 14 章决策 43)。系统「减弱动态效果」开着时背景不飘,连点只出祝福、不带动画;
-/// 设置窗口看不见时整层摘掉。见 14 章决策 291、294、295、302。
+/// 设置窗口看不见时整层摘掉。见 14 章决策 291、294、295、302、346。
 @MainActor
 final class SeasonalEasterEggState: ObservableObject {
     static let shared = SeasonalEasterEggState()
 
     /// `debug/seasonal?festival=…`(或 `christmas=on|off`)强制的节日,nil = 跟日期走。只在进程里,重启回到跟日期走。
     @Published var override: SeasonalEasterEgg.Forced?
-    /// `debug/seasonal?burst=1`:关于页收到后照连点凑够那样来一阵。
-    let burstRequests = PassthroughSubject<Void, Never>()
+    /// `debug/seasonal?burst=1`:关于页收到后照连点凑够那样来一阵。值为 true(`burst=gold`)时这一阵直接是金色版。
+    let burstRequests = PassthroughSubject<Bool, Never>()
+    /// 关于页来过几阵、其中几阵是金色版(本进程里,`debug/state` 读)。只记数,不发布。
+    var bursts = 0
+    var goldenBursts = 0
     /// 侧栏底部装饰放不放得下(`FestivalSidebarFooter`)。放在这里不放进根视图的状态:位置一变只重画装饰。
     let sidebarLayout = FestivalSidebarLayout()
     /// 背景飘落层整层重建过几次(本进程里,`debug/state` 读)。只记数,不发布:界面不跟它重画。
@@ -53,7 +59,9 @@ final class SeasonalEasterEggState: ObservableObject {
                 "festivalByDate": SeasonalEasterEgg.festival(on: now)?.rawValue ?? "none",
                 "sidebarAboutIcon": sidebarAboutIconName(active),
                 "sidebarDecoration": sidebarLayout.debugState,
-                "backdropRebuilds": backdropRebuilds]
+                "backdropRebuilds": backdropRebuilds,
+                "bursts": bursts,
+                "goldenBursts": goldenBursts]
     }
 
     private func sidebarAboutIconName(_ festival: SeasonalEasterEgg.Festival?) -> String {
@@ -135,6 +143,12 @@ struct FestivalGreeting: View {
             Image(systemName: "music.note")
                 .rotationEffect(.degrees(180))
                 .foregroundStyle(Color(red: 0.56, green: 0.36, blue: 0.85))
+        case .midAutumn:
+            Image(systemName: "moon.fill")
+                .foregroundStyle(Color(red: 0.93, green: 0.70, blue: 0.22))
+        case .worldMusicDay:
+            Image(systemName: "music.mic")
+                .foregroundStyle(Color(red: 0.07, green: 0.60, blue: 0.58))
         }
     }
 
@@ -154,6 +168,10 @@ struct FestivalGreeting: View {
             return L10n.t("万圣节快乐，愿今夜有好歌相伴")
         case .aprilFools:
             return L10n.t("愚人节快乐，今天的歌词句句当真")
+        case .midAutumn:
+            return L10n.t("中秋快乐，愿今晚的月色配好歌")
+        case .worldMusicDay:
+            return L10n.t("世界音乐日快乐，愿处处都有歌声")
         }
     }
 }
@@ -198,6 +216,58 @@ private enum ParticleArt {
     /// 发射单元没有初始角度,倒立要画进贴图里。
     static let questionMark: CGImage? = symbol("questionmark", weight: .heavy, upsideDown: false)
     static let upsideDownNote: CGImage? = symbol("music.note", weight: .semibold, upsideDown: true)
+
+    /// 世界音乐日的三种正立音符 ♪ ♫ ♬(约 18pt):白色,颜色由发射单元的 `color` 乘上去。跟愚人节的倒立音符拉开:正立、六色。
+    static let notes: [CGImage?] = ["♪", "♫", "♬"].map { glyph in
+        let renderer = ImageRenderer(content: Text(glyph).font(.system(size: 18, weight: .bold)).foregroundStyle(Color.white))
+        renderer.scale = scale
+        return renderer.cgImage
+    }
+
+    /// 一朵桂花:四片圆瓣的白色小花,14 像素 = 7pt。颜色由发射单元的 `color` 乘上去。
+    static let osmanthus: CGImage? = draw(width: 14, height: 14) { ctx in
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+        for (dx, dy) in [(0, 3.6), (3.6, 0), (0, -3.6), (-3.6, 0)] as [(CGFloat, CGFloat)] {
+            ctx.fillEllipse(in: CGRect(x: 7 + dx - 3.4, y: 7 + dy - 3.4, width: 6.8, height: 6.8))
+        }
+    }
+
+    /// 中秋那一阵升起的满月(80pt),跟关于页图标右上角那轮同一份画法;自带颜色。
+    static let fullMoon: CGImage? = {
+        let renderer = ImageRenderer(content: FestivalFullMoon().frame(width: 80, height: 80))
+        renderer.scale = scale
+        return renderer.cgImage
+    }()
+
+    /// 金色版那一阵落下的金唱片(64pt):金色盘面带几圈纹路和一道高光,中间深金色标签、白色小孔;自带颜色。
+    static let goldRecord: CGImage? = draw(width: 128, height: 128) { ctx in
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        let center = CGPoint(x: 64, y: 64)
+        let disc = [CGColor(srgbRed: 1.0, green: 0.90, blue: 0.56, alpha: 1),
+                    CGColor(srgbRed: 0.93, green: 0.72, blue: 0.26, alpha: 1),
+                    CGColor(srgbRed: 0.72, green: 0.50, blue: 0.12, alpha: 1)] as CFArray
+        if let gradient = CGGradient(colorsSpace: space, colors: disc, locations: [0, 0.55, 1]) {
+            ctx.saveGState()
+            ctx.addEllipse(in: CGRect(x: 2, y: 2, width: 124, height: 124))
+            ctx.clip()
+            ctx.drawRadialGradient(gradient, startCenter: CGPoint(x: 46, y: 82), startRadius: 0, endCenter: center,
+                                   endRadius: 66, options: [.drawsAfterEndLocation])
+            ctx.restoreGState()
+        }
+        ctx.setStrokeColor(CGColor(srgbRed: 0.62, green: 0.42, blue: 0.08, alpha: 0.45))
+        ctx.setLineWidth(1.2)
+        for radius in stride(from: 28.0, through: 58.0, by: 6.0) {
+            ctx.strokeEllipse(in: CGRect(x: 64 - radius, y: 64 - radius, width: 2 * radius, height: 2 * radius))
+        }
+        ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.55))
+        ctx.setLineWidth(5)
+        ctx.addArc(center: center, radius: 46, startAngle: .pi * 0.62, endAngle: .pi * 0.82, clockwise: false)
+        ctx.strokePath()
+        ctx.setFillColor(CGColor(srgbRed: 0.80, green: 0.46, blue: 0.10, alpha: 1))
+        ctx.fillEllipse(in: CGRect(x: 44, y: 44, width: 40, height: 40))
+        ctx.setFillColor(CGColor(srgbRed: 1.0, green: 0.96, blue: 0.86, alpha: 1))
+        ctx.fillEllipse(in: CGRect(x: 60, y: 60, width: 8, height: 8))
+    }
 
     private static func symbol(_ name: String, weight: Font.Weight, upsideDown: Bool) -> CGImage? {
         let renderer = ImageRenderer(content: Image(systemName: name)
@@ -276,6 +346,20 @@ private enum ParticleColor {
         dark ? CGColor(srgbRed: 1.0, green: 0.62, blue: 0.24, alpha: 1)
             : CGColor(srgbRed: 0.92, green: 0.48, blue: 0.10, alpha: 1)
     }
+
+    /// 桂花的橙黄:深色外观亮一档,浅色外观压暗一档。
+    static func osmanthus(dark: Bool) -> CGColor {
+        dark ? CGColor(srgbRed: 1.0, green: 0.76, blue: 0.32, alpha: 1)
+            : CGColor(srgbRed: 0.90, green: 0.56, blue: 0.10, alpha: 1)
+    }
+
+    /// 金色版那一阵的四档金:跟灵动岛里程碑碎屑同一组(`NotchMilestoneConfetti`)。
+    static let goldenFlecks: [CGColor] = [
+        CGColor(srgbRed: 0.93, green: 0.82, blue: 0.56, alpha: 1),
+        CGColor(srgbRed: 1.0, green: 0.95, blue: 0.81, alpha: 1),
+        CGColor(srgbRed: 0.85, green: 0.66, blue: 0.35, alpha: 1),
+        CGColor(srgbRed: 0.96, green: 0.89, blue: 0.69, alpha: 1),
+    ]
 }
 
 // MARK: - 背景飘落
@@ -307,6 +391,8 @@ private struct DriftStyle {
     /// 情人节:粉、红两档小爱心往上飘,每秒共约 0.5 颗,不转。
     /// 万圣节:每四五秒一只小蝙蝠往上飞,加每秒约 0.5 颗橙色光点往上飘。
     /// 愚人节:紫色倒立音符和青色问号往上飘(「颠倒」的玩笑),每秒共约 0.5 个,问号微微晃。
+    /// 中秋:桂花慢慢转着飘落,每秒约 0.8 朵,加每秒约 0.25 颗淡金光点。
+    /// 世界音乐日:六色正立音符(♪ ♫ ♬ 轮着)往上飘,每秒共约 0.54 个,不转。
     @MainActor
     static func of(_ festival: SeasonalEasterEgg.Festival) -> DriftStyle {
         switch festival {
@@ -353,6 +439,19 @@ private struct DriftStyle {
                           color: { ParticleColor.jesterTeal(dark: $0).copy(alpha: 0.6)! },
                           spinRangeForLifetime: SeasonalEasterEgg.driftQuestionSpinRange(lifetime:)),
             ], rises: true)
+        case .midAutumn:
+            return DriftStyle(kinds: [
+                DriftKind(art: ParticleArt.osmanthus, birthRate: 0.8, scale: 0.75, scaleRange: 0.2, velocity: 18,
+                          color: { ParticleColor.osmanthus(dark: $0).copy(alpha: 0.8)! }, spin: 0.5, spinRange: 1.5),
+                DriftKind(art: ParticleArt.glow, birthRate: 0.25, scale: 0.2, scaleRange: 0.06, velocity: 14,
+                          color: { ParticleColor.gold(dark: $0).copy(alpha: 0.6)! }),
+            ], rises: false)
+        case .worldMusicDay:
+            let colors = WorldMusicPalette.cgColors(alpha: 0.6)
+            return DriftStyle(kinds: colors.indices.map { i in
+                DriftKind(art: ParticleArt.notes[i % ParticleArt.notes.count], birthRate: 0.09, scale: 0.7, scaleRange: 0.12,
+                          velocity: 18, color: { _ in colors[i] })
+            }, rises: true)
         }
     }
 }
@@ -497,10 +596,11 @@ private final class FestivalDriftNSView: NSView {
 // MARK: - 连点图标的那一阵
 
 /// 关于页整页上的一层:`trigger` 每变一次来一阵这个节日的粒子,同时浮出一句祝福。平时是空的,不吃点击。
-/// 换节日时外面用 `.id(festival)` 整个换一个。
+/// `golden` 跟 `trigger` 同时改:这一阵是不是金色版。换节日时外面用 `.id(festival)` 整个换一个。
 struct FestivalBurstOverlay: View {
     let festival: SeasonalEasterEgg.Festival
     let trigger: Int
+    var golden = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var greetingShown = false
     /// 祝福收起的失效令牌:几秒内又来一阵时,上一阵的计时到点不把这一阵的祝福提前收掉。
@@ -511,7 +611,7 @@ struct FestivalBurstOverlay: View {
     var body: some View {
         ZStack {
             if SeasonalEasterEgg.burstStyle(reduceMotion: reduceMotion) == .particles {
-                FestivalBurstLayer(festival: festival, trigger: trigger)
+                FestivalBurstLayer(festival: festival, trigger: trigger, golden: golden)
             }
             if greetingShown {
                 Text(L10n.t("愿每一首歌都有歌词相伴"))
@@ -550,18 +650,22 @@ struct FestivalBurstOverlay: View {
 private struct FestivalBurstLayer: NSViewRepresentable {
     let festival: SeasonalEasterEgg.Festival
     let trigger: Int
+    let golden: Bool
 
     func makeNSView(context: Context) -> FestivalBurstNSView { FestivalBurstNSView(festival: festival, trigger: trigger) }
 
     func updateNSView(_ view: FestivalBurstNSView, context: Context) {
-        view.fireIfNeeded(trigger)
+        view.fireIfNeeded(trigger, golden: golden)
     }
 }
 
 /// 一阵:圣诞和春节从上沿之外撒 1 秒(圣诞是雪片加红绿金粉四色彩带,春节是红、金两色碎屑加金色圆点),边掉边转,
 /// 最慢的一颗落出下沿后整层摘掉;情人节反过来,从下沿之外往上飘 1 秒粉红爱心;元旦在页面上半截先后炸开四朵烟花,
 /// 每朵向四周散开、往下坠、渐隐,三四秒后摘掉;万圣节一群蝙蝠从左沿之外飞进来,略往上斜着横穿页面,从右沿飞出去后摘掉;
-/// 愚人节从上沿之外撒 1 秒紫、青、芥黄、珊瑚四色彩纸加同色问号,图标原地转一圈在关于页那一侧做(`burstSpinsIcon`)。
+/// 愚人节从上沿之外撒 1 秒紫、青、芥黄、珊瑚四色彩纸加同色问号,图标原地转一圈在关于页那一侧做(`burstSpinsIcon`);
+/// 中秋一轮满月从下沿之外升到页面中间偏上,停一下后散成一圈金点和几朵桂花,月亮同时放大淡出;世界音乐日四个角同时往页面中间
+/// 喷六色音符(经度同蝙蝠那样按 xy 平面算,y 朝上)。金色版不分节日:从上沿之外撒 1 秒全金碎屑,同时一张金唱片从上沿之外
+/// 转着落出下沿。
 @MainActor
 private final class FestivalBurstNSView: NSView {
     private static let emitSeconds: Double = 1
@@ -610,6 +714,20 @@ private final class FestivalBurstNSView: NSView {
     /// 一朵烟花喷多久、每颗火花活多久。
     private static let shellSparkSeconds: Double = 0.08
     private static let sparkLifetime: Float = 1.6
+    /// 中秋满月:直径(pt)、升起要几秒、停在页面高度的哪里(相对高,从下往上)、停几秒、散开几秒。
+    private static let moonDiameter: CGFloat = 80
+    private static let moonRiseSeconds: Double = 1.5
+    private static let moonRestHeight: CGFloat = 0.62
+    private static let moonHoldSeconds: Double = 0.35
+    private static let moonFadeSeconds: Double = 0.6
+    /// 世界音乐日四角:喷多久、每个角每种颜色每秒几个、每个音符活多久。
+    private static let jamSeconds: Double = 0.8
+    private static let jamBirthRate: Float = 3
+    private static let jamLifetime: Float = 2.6
+    /// 金唱片:直径(pt)、从上沿外落到下沿外要几秒、这期间转几圈。
+    private static let recordDiameter: CGFloat = 64
+    private static let recordFallSeconds: Double = 2.6
+    private static let recordTurns: Double = 2.5
 
     private let festival: SeasonalEasterEgg.Festival
     private var firedTrigger: Int
@@ -626,18 +744,25 @@ private final class FestivalBurstNSView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    func fireIfNeeded(_ trigger: Int) {
+    func fireIfNeeded(_ trigger: Int, golden: Bool) {
         guard trigger != firedTrigger, let layer else { return }
         firedTrigger = trigger
+        if golden {
+            rain(in: layer, rises: false, golden: true)
+            dropRecord(in: layer)
+            return
+        }
         switch festival {
         case .christmas, .springFestival, .aprilFools: rain(in: layer, rises: false)
         case .valentine: rain(in: layer, rises: true)
         case .newYear: fireworks(in: layer)
         case .halloween: batFlock(in: layer)
+        case .midAutumn: moonRise(in: layer)
+        case .worldMusicDay: cornerJam(in: layer)
         }
     }
 
-    private func rainCells(dark: Bool) -> [CAEmitterCell] {
+    private func rainCells(dark: Bool, golden: Bool) -> [CAEmitterCell] {
         let ribbon = ParticleArt.ribbon
         func pieces(_ colors: [CGColor], birthRate: Float, scale: CGFloat, art: CGImage?,
                     spin: CGFloat = 3, spinRange: CGFloat = 6) -> [CAEmitterCell] {
@@ -657,6 +782,13 @@ private final class FestivalBurstNSView: NSView {
         let dots = CAEmitterCell()
         dots.contents = ParticleArt.glow
         dots.contentsScale = ParticleArt.scale
+        if golden {
+            dots.birthRate = 24
+            dots.scale = 0.26
+            dots.scaleRange = 0.1
+            dots.color = ParticleColor.gold(dark: dark).copy(alpha: 0.95)
+            return [dots] + pieces(ParticleColor.goldenFlecks, birthRate: 9, scale: 0.75, art: ribbon)
+        }
         switch festival {
         case .springFestival:
             dots.birthRate = 20
@@ -688,15 +820,15 @@ private final class FestivalBurstNSView: NSView {
         }
     }
 
-    /// `rises` = 从下沿之外往上飘(情人节),否则从上沿之外往下撒。
-    private func rain(in layer: CALayer, rises: Bool) {
+    /// `rises` = 从下沿之外往上飘(情人节),否则从上沿之外往下撒;`golden` = 金色版的全金碎屑。
+    private func rain(in layer: CALayer, rises: Bool, golden: Bool = false) {
         let emitter = CAEmitterLayer()
         emitter.frame = bounds
         emitter.emitterShape = .line
         emitter.emitterMode = .outline
         emitter.emitterPosition = CGPoint(x: bounds.midX, y: rises ? -12 : bounds.height + 12)
         emitter.emitterSize = CGSize(width: bounds.width, height: 1)
-        let cells = rainCells(dark: ParticleArt.isDark(effectiveAppearance))
+        let cells = rainCells(dark: ParticleArt.isDark(effectiveAppearance), golden: golden)
         for cell in cells {
             cell.lifetime = Self.lifetime
             cell.velocity = rises ? 120 : 150
@@ -782,6 +914,158 @@ private final class FestivalBurstNSView: NSView {
                 try? await Task.sleep(nanoseconds: UInt64(Double(Self.sparkLifetime + 0.4) * 1_000_000_000))
                 emitter.removeFromSuperlayer()
             }
+        }
+    }
+
+    /// 中秋:满月从下沿之外升起,停一下,再放大淡出、同时从月心散开一圈金点和几朵桂花。
+    private func moonRise(in layer: CALayer) {
+        let moon = CALayer()
+        moon.contents = ParticleArt.fullMoon
+        moon.contentsScale = ParticleArt.scale
+        moon.bounds = CGRect(x: 0, y: 0, width: Self.moonDiameter, height: Self.moonDiameter)
+        let start = CGPoint(x: bounds.midX, y: -Self.moonDiameter)
+        let rest = CGPoint(x: bounds.midX, y: bounds.height * Self.moonRestHeight)
+        moon.position = rest
+        let rise = CABasicAnimation(keyPath: "position")
+        rise.fromValue = NSValue(point: start)
+        rise.toValue = NSValue(point: rest)
+        rise.duration = Self.moonRiseSeconds
+        rise.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        moon.add(rise, forKey: "rise")
+        layer.addSublayer(moon)
+        Task { @MainActor [weak self, weak layer, weak moon] in
+            try? await Task.sleep(nanoseconds: UInt64((Self.moonRiseSeconds + Self.moonHoldSeconds) * 1_000_000_000))
+            guard let self, let layer, let moon else { return }
+            let fade = CAAnimationGroup()
+            let grow = CABasicAnimation(keyPath: "transform.scale")
+            grow.toValue = 1.5
+            let vanish = CABasicAnimation(keyPath: "opacity")
+            vanish.toValue = 0
+            fade.animations = [grow, vanish]
+            fade.duration = Self.moonFadeSeconds
+            fade.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            moon.opacity = 0
+            moon.add(fade, forKey: "fade")
+            let emitter = CAEmitterLayer()
+            emitter.frame = self.bounds
+            emitter.emitterShape = .circle
+            emitter.emitterMode = .outline
+            emitter.emitterPosition = rest
+            emitter.emitterSize = CGSize(width: Self.moonDiameter * 0.8, height: Self.moonDiameter * 0.8)
+            let dark = ParticleArt.isDark(self.effectiveAppearance)
+            let spark = CAEmitterCell()
+            spark.contents = ParticleArt.glow
+            spark.contentsScale = ParticleArt.scale
+            spark.birthRate = 700
+            spark.lifetime = 2.2
+            spark.lifetimeRange = 0.4
+            spark.velocity = 80
+            spark.velocityRange = 30
+            spark.emissionRange = 2 * .pi
+            spark.yAcceleration = -30
+            spark.scale = 0.24
+            spark.scaleRange = 0.08
+            spark.scaleSpeed = -0.05
+            spark.alphaSpeed = -0.4
+            spark.color = ParticleColor.gold(dark: dark)
+            let petal = CAEmitterCell()
+            petal.contents = ParticleArt.osmanthus
+            petal.contentsScale = ParticleArt.scale
+            petal.birthRate = 160
+            petal.lifetime = 2.6
+            petal.velocity = 60
+            petal.velocityRange = 25
+            petal.emissionRange = 2 * .pi
+            petal.yAcceleration = -40
+            petal.scale = 0.9
+            petal.scaleRange = 0.2
+            petal.spin = 1.5
+            petal.spinRange = 3
+            petal.alphaSpeed = -0.3
+            petal.color = ParticleColor.osmanthus(dark: dark)
+            emitter.emitterCells = [spark, petal]
+            emitter.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil)
+            layer.addSublayer(emitter)
+            try? await Task.sleep(nanoseconds: UInt64(Self.shellSparkSeconds * 1_000_000_000))
+            emitter.birthRate = 0
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            emitter.removeFromSuperlayer()
+            moon.removeFromSuperlayer()
+        }
+    }
+
+    /// 世界音乐日:四个角同时往页面中间喷六色音符,喷 0.8 秒,带一点往下的加速度,活满后整层摘掉。
+    private func cornerJam(in layer: CALayer) {
+        let w = bounds.width
+        let h = bounds.height
+        let corners: [(CGPoint, CGFloat)] = [
+            (CGPoint(x: 0, y: 0), .pi / 4),
+            (CGPoint(x: w, y: 0), .pi * 3 / 4),
+            (CGPoint(x: 0, y: h), -.pi / 4),
+            (CGPoint(x: w, y: h), -.pi * 3 / 4),
+        ]
+        let colors = WorldMusicPalette.cgColors(alpha: 0.95)
+        let reach = hypot(w, h) / 2
+        var emitters: [CAEmitterLayer] = []
+        for (corner, longitude) in corners {
+            let emitter = CAEmitterLayer()
+            emitter.frame = bounds
+            emitter.emitterShape = .point
+            emitter.emitterPosition = corner
+            emitter.emitterCells = colors.indices.map { i in
+                let note = CAEmitterCell()
+                note.contents = ParticleArt.notes[i % ParticleArt.notes.count]
+                note.contentsScale = ParticleArt.scale
+                note.birthRate = Self.jamBirthRate
+                note.lifetime = Self.jamLifetime
+                note.velocity = reach / CGFloat(Self.jamLifetime) * 1.4
+                note.velocityRange = 50
+                note.emissionLongitude = longitude
+                note.emissionRange = 0.5
+                note.yAcceleration = -30
+                note.scale = 1.0
+                note.scaleRange = 0.25
+                note.spinRange = 1.2
+                note.alphaSpeed = -0.25
+                note.color = colors[i]
+                return note
+            }
+            emitter.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil)
+            layer.addSublayer(emitter)
+            emitters.append(emitter)
+        }
+        Task { @MainActor [emitters] in
+            try? await Task.sleep(nanoseconds: UInt64(Self.jamSeconds * 1_000_000_000))
+            for emitter in emitters { emitter.birthRate = 0 }
+            try? await Task.sleep(nanoseconds: UInt64(Double(Self.jamLifetime) * 1_000_000_000))
+            for emitter in emitters { emitter.removeFromSuperlayer() }
+        }
+    }
+
+    /// 金色版:一张金唱片从上沿之外、页面中间偏左一点落下,边落边顺时针转,落出下沿后摘掉。
+    private func dropRecord(in layer: CALayer) {
+        let record = CALayer()
+        record.contents = ParticleArt.goldRecord
+        record.contentsScale = ParticleArt.scale
+        record.bounds = CGRect(x: 0, y: 0, width: Self.recordDiameter, height: Self.recordDiameter)
+        let x = bounds.width * 0.42
+        let end = CGPoint(x: x, y: -Self.recordDiameter)
+        record.position = end
+        let fall = CABasicAnimation(keyPath: "position")
+        fall.fromValue = NSValue(point: CGPoint(x: x, y: bounds.height + Self.recordDiameter))
+        fall.toValue = NSValue(point: end)
+        fall.timingFunction = CAMediaTimingFunction(name: .easeIn)
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = 0
+        spin.toValue = -2 * Double.pi * Self.recordTurns
+        let group = CAAnimationGroup()
+        group.animations = [fall, spin]
+        group.duration = Self.recordFallSeconds
+        record.add(group, forKey: "drop")
+        layer.addSublayer(record)
+        Task { @MainActor [weak record] in
+            try? await Task.sleep(nanoseconds: UInt64((Self.recordFallSeconds + 0.2) * 1_000_000_000))
+            record?.removeFromSuperlayer()
         }
     }
 }

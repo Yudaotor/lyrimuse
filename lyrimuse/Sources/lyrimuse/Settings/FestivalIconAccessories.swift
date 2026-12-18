@@ -1,12 +1,13 @@
 import LyrimuseCore
 import SwiftUI
 
-/// 关于页 App 图标上的节日配件:圣诞帽、春节小红灯笼、元旦派对帽、情人节小爱心、万圣节巫师帽、愚人节小丑帽,都戴 / 挂在图标里那个白色音符上。
+/// 关于页 App 图标上的节日配件:圣诞帽、春节小红灯笼、元旦派对帽、情人节小爱心、万圣节巫师帽、愚人节小丑帽、中秋兔耳朵(右上角一轮满月)、
+/// 世界音乐日小耳机,都戴 / 挂在图标里那个白色音符上。
 /// 全部 Canvas 现画,没有贴图资源;叠在图标上(overlay),位置和大小都按图标边长取比例,图标显示多大都对得上;
 /// 整片盖在图标上,所以每一种都不吃点击,连点图标才点得到。
 ///
 /// 比例按 `AppIcon.icns` 里音符的位置量:杆在边长的 0.35～0.39、杆顶在 0.17,符尾上沿从杆顶斜到 (0.55, 0.33)。换了图标要重量。
-/// 见 14 章决策 291、294、295、302。
+/// 见 14 章决策 291、294、295、302、346。
 struct FestivalIconAccessory: View {
     let festival: SeasonalEasterEgg.Festival
 
@@ -19,6 +20,8 @@ struct FestivalIconAccessory: View {
             case .valentine: HeartOnIcon()
             case .halloween: WitchHatOnIcon()
             case .aprilFools: JesterHatOnIcon()
+            case .midAutumn: RabbitEarsOnIcon()
+            case .worldMusicDay: HeadphonesOnIcon()
             }
         }
         .allowsHitTesting(false)
@@ -473,6 +476,164 @@ struct JesterHatOnIcon: View {
                 .rotationEffect(.degrees(Self.tilt), anchor: JesterHat.bandAnchor)
                 .position(x: side * Self.bandCenter.x,
                           y: side * Self.bandCenter.y + height * (0.5 - JesterHat.bandAnchor.y))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - 中秋兔耳朵与满月
+
+/// 一轮满月:淡金色圆盘,左上亮、右下暗,三处浅浅的月海,外面一圈柔光。全部现画。
+struct FestivalFullMoon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+            var glowing = ctx
+            glowing.addFilter(.shadow(color: Color(red: 1.0, green: 0.86, blue: 0.48).opacity(0.75), radius: 0.12 * w))
+            let disc = Path(ellipseIn: CGRect(x: 0.08 * w, y: 0.08 * h, width: 0.84 * w, height: 0.84 * h))
+            glowing.fill(disc, with: .radialGradient(
+                Gradient(colors: [Color(red: 1.0, green: 0.97, blue: 0.84), Color(red: 1.0, green: 0.88, blue: 0.56),
+                                  Color(red: 0.95, green: 0.74, blue: 0.34)]),
+                center: p(0.38, 0.36), startRadius: 0, endRadius: 0.62 * w))
+            let sea = Color(red: 0.86, green: 0.64, blue: 0.30).opacity(0.28)
+            for (x, y, d) in [(0.52, 0.30, 0.16), (0.30, 0.54, 0.12), (0.58, 0.60, 0.20)] as [(CGFloat, CGFloat, CGFloat)] {
+                ctx.fill(Path(ellipseIn: CGRect(x: x * w, y: y * h, width: d * w, height: d * 0.85 * h)), with: .color(sea))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 一对兔耳朵:白色长耳,里侧一道粉色,两只往外各歪一点。底边是耳根(相对自身的框,纵向 0.95)。
+struct RabbitEars: View {
+    /// 耳根中点(相对自身的框),戴到别处时以它为锚点。
+    static let baseAnchor = UnitPoint(x: 0.5, y: 0.95)
+    /// 高宽比。
+    static let aspect: CGFloat = 1.25
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            var raised = ctx
+            raised.addFilter(.shadow(color: .black.opacity(0.16), radius: 1.2, y: 0.8))
+            for (cx, tilt) in [(0.32, -16.0), (0.68, 14.0)] as [(CGFloat, Double)] {
+                let base = CGPoint(x: cx * w, y: 0.95 * h)
+                let turn = CGAffineTransform(translationX: base.x, y: base.y)
+                    .rotated(by: CGFloat(tilt * .pi / 180))
+                    .translatedBy(x: -base.x, y: -base.y)
+                let outer = Path(ellipseIn: CGRect(x: (cx - 0.17) * w, y: 0.02 * h, width: 0.34 * w, height: 1.0 * h))
+                    .applying(turn)
+                let inner = Path(ellipseIn: CGRect(x: (cx - 0.08) * w, y: 0.16 * h, width: 0.16 * w, height: 0.70 * h))
+                    .applying(turn)
+                raised.fill(outer, with: .linearGradient(Gradient(colors: [.white, Color(white: 0.92)]),
+                                                         startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: 0, y: h)))
+                ctx.fill(inner, with: .linearGradient(
+                    Gradient(colors: [Color(red: 1.0, green: 0.74, blue: 0.80), Color(red: 0.96, green: 0.58, blue: 0.68)]),
+                    startPoint: CGPoint(x: 0, y: 0.16 * h), endPoint: CGPoint(x: 0, y: 0.86 * h)))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 中秋:音符杆顶长出一对兔耳朵(耳根压住杆顶),图标右上角空白处挂一轮满月(在黄色歌词横条上面,不压它)。
+struct RabbitEarsOnIcon: View {
+    /// 耳根中点落在图标里的位置(相对边长)与耳朵宽(相对边长)、往右歪的角度。
+    static let earBase = UnitPoint(x: 0.372, y: 0.19)
+    static let earWidthRatio: CGFloat = 0.15
+    static let earTilt: Double = 8
+    /// 满月中心与直径(相对边长)。
+    static let moonCenter = UnitPoint(x: 0.72, y: 0.20)
+    static let moonDiameterRatio: CGFloat = 0.19
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let moon = side * Self.moonDiameterRatio
+            FestivalFullMoon()
+                .frame(width: moon, height: moon)
+                .position(x: side * Self.moonCenter.x, y: side * Self.moonCenter.y)
+            let width = side * Self.earWidthRatio
+            let height = width * RabbitEars.aspect
+            RabbitEars()
+                .frame(width: width, height: height)
+                .rotationEffect(.degrees(Self.earTilt), anchor: RabbitEars.baseAnchor)
+                .position(x: side * Self.earBase.x, y: side * Self.earBase.y + height * (0.5 - RabbitEars.baseAnchor.y))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - 世界音乐日小耳机
+
+/// 世界音乐日的配色:珊瑚红、橙、金、绿、蓝、紫六色,背景飘的音符、连点那一阵、侧栏装饰共用。
+enum WorldMusicPalette {
+    static let rgb: [(CGFloat, CGFloat, CGFloat)] = [
+        (0.95, 0.40, 0.38), (0.97, 0.58, 0.18), (0.92, 0.72, 0.12),
+        (0.26, 0.70, 0.42), (0.24, 0.54, 0.92), (0.60, 0.40, 0.88),
+    ]
+    static var colors: [Color] { rgb.map { Color(red: $0.0, green: $0.1, blue: $0.2) } }
+    static func cgColors(alpha: CGFloat) -> [CGColor] { rgb.map { CGColor(srgbRed: $0.0, green: $0.1, blue: $0.2, alpha: alpha) } }
+}
+
+/// 一副小耳机:深灰头梁,两只珊瑚红耳罩,耳罩里侧一道深色耳垫。头梁最高处在自身框的纵向 0.2 上下。
+struct Headphones: View {
+    /// 头梁最高处(相对自身的框),戴到别处时以它为锚点。
+    static let bandTopAnchor = UnitPoint(x: 0.5, y: 0.2)
+    /// 高宽比。
+    static let aspect: CGFloat = 0.62
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+            var raised = ctx
+            raised.addFilter(.shadow(color: .black.opacity(0.2), radius: 1.2, y: 0.8))
+            var band = Path()
+            band.move(to: p(0.14, 0.72))
+            band.addCurve(to: p(0.86, 0.72), control1: p(0.08, -0.06), control2: p(0.92, -0.06))
+            raised.stroke(band, with: .color(Color(red: 0.24, green: 0.24, blue: 0.30)),
+                          style: StrokeStyle(lineWidth: 0.075 * w, lineCap: .round))
+            ctx.stroke(band, with: .color(.white.opacity(0.25)), style: StrokeStyle(lineWidth: 0.02 * w, lineCap: .round))
+            let shell = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [Color(red: 1.0, green: 0.52, blue: 0.48), Color(red: 0.86, green: 0.28, blue: 0.30)]),
+                startPoint: p(0.5, 0.5), endPoint: p(0.5, 1.0))
+            for (x, padX) in [(0.03, 0.17), (0.77, 0.75)] as [(CGFloat, CGFloat)] {
+                let cup = Path(roundedRect: CGRect(x: x * w, y: 0.52 * h, width: 0.20 * w, height: 0.46 * h), cornerRadius: 0.08 * w)
+                raised.fill(cup, with: shell)
+                let pad = Path(roundedRect: CGRect(x: padX * w, y: 0.58 * h, width: 0.08 * w, height: 0.34 * h), cornerRadius: 0.04 * w)
+                ctx.fill(pad, with: .color(Color(red: 0.22, green: 0.20, blue: 0.26)))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 世界音乐日:音符戴一副小耳机,头梁搭在杆顶上,左耳罩落在杆左边的空白处,右耳罩压在符尾上。
+struct HeadphonesOnIcon: View {
+    /// 头梁最高处落在图标里的位置(相对边长)、耳机宽(相对边长)、往右歪的角度(顺着符尾)。
+    static let bandTop = UnitPoint(x: 0.38, y: 0.155)
+    static let widthRatio: CGFloat = 0.30
+    static let tilt: Double = 8
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let width = side * Self.widthRatio
+            let height = width * Headphones.aspect
+            Headphones()
+                .frame(width: width, height: height)
+                .rotationEffect(.degrees(Self.tilt), anchor: Headphones.bandTopAnchor)
+                .position(x: side * Self.bandTop.x, y: side * Self.bandTop.y + height * (0.5 - Headphones.bandTopAnchor.y))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

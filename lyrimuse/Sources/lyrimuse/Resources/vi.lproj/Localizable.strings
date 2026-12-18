@@ -462,6 +462,7 @@
 "专辑榜，按「每类列出」的条数，一行一张" = "Album hàng đầu, số lượng theo “Số mục mỗi loại”, mỗi dòng một album";
 "专辑简介" = "Giới thiệu album";
 "专辑：%@" = "Album: %@";
+"世界音乐日快乐，愿处处都有歌声" = "Chúc mừng Ngày Âm nhạc Thế giới, chúc khắp nơi đều vang tiếng hát";
 "丢帧" = "Mất khung";
 "两个数字来自 Last.fm 的两个接口：行上的次数由 track.getInfo（autocorrect）按写法族求和，明细由 user.getTrackScrobbles 按精确写法逐条列出。两者不一致通常是因为某种写法只在其中一边被合并" = "Hai con số đến từ hai API của Last.fm: số lượt trên hàng do track.getInfo (autocorrect) cộng theo nhóm cách viết, còn chi tiết do user.getTrackScrobbles liệt kê theo từng cách viết chính xác. Hai số lệch nhau thường là do một cách viết chỉ được gộp ở một bên";
 "两条独立匹配的歌词一致" = "Lời từ hai lần khớp riêng giống nhau";
@@ -479,6 +480,7 @@
 "中国移动旗下的音乐平台" = "Nền tảng nhạc của China Mobile";
 "中文" = "Tiếng Trung";
 "中文歌词统一成简体或繁体" = "Hiện lời tiếng Trung bằng chữ giản thể hoặc phồn thể";
+"中秋快乐，愿今晚的月色配好歌" = "Trung thu vui vẻ, chúc ánh trăng đêm nay có nhạc hay bầu bạn";
 "中间" = "Ở giữa";
 "临时展开灵动岛" = "Xem nhanh Notch";
 "为其他播放器单独设置" = "Đặt riêng cho trình phát khác";

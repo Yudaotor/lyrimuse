@@ -8914,6 +8914,8 @@ private struct AboutSettingsTab: View {
     @State private var iconTaps = SeasonalEasterEgg.TapStreak()
     /// 每凑够一次加一,`FestivalBurstOverlay` 看它变了就来一阵。
     @State private var festivalBursts = 0
+    /// 最近这一阵是不是金色版(`SeasonalEasterEgg.isGoldenBurst`),跟 `festivalBursts` 同时改。
+    @State private var festivalGolden = false
     /// 愚人节那一阵图标原地转过几圈(`SeasonalEasterEgg.burstSpinsIcon`),只增不减,转角是它乘 360°。
     @State private var iconTurns = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -8946,16 +8948,23 @@ private struct AboutSettingsTab: View {
         // task 连同它的请求一起取消再重来,白发一次(这一页每个 .task 都要守这条)。
         .task { await githubStars.refreshIfStale() }
         .overlay {
-            if let festival { FestivalBurstOverlay(festival: festival, trigger: festivalBursts).id(festival) }
+            if let festival {
+                FestivalBurstOverlay(festival: festival, trigger: festivalBursts, golden: festivalGolden).id(festival)
+            }
         }
-        .onReceive(SeasonalEasterEggState.shared.burstRequests) {
-            if festival != nil { fireFestivalBurst() }
+        .onReceive(SeasonalEasterEggState.shared.burstRequests) { forceGolden in
+            if festival != nil { fireFestivalBurst(forceGolden: forceGolden) }
         }
     }
 
-    /// 来一阵:粒子和祝福交给 `FestivalBurstOverlay`;愚人节另让图标连同配件原地转一圈。
-    private func fireFestivalBurst() {
+    /// 来一阵:粒子和祝福交给 `FestivalBurstOverlay`,约 1/50 是金色版(`forceGolden` 跳过掷骰,只给调试深链用);
+    /// 愚人节另让图标连同配件原地转一圈。见 14 章决策 302、346。
+    private func fireFestivalBurst(forceGolden: Bool = false) {
+        let golden = forceGolden || SeasonalEasterEgg.isGoldenBurst()
+        festivalGolden = golden
         festivalBursts &+= 1
+        SeasonalEasterEggState.shared.bursts += 1
+        if golden { SeasonalEasterEggState.shared.goldenBursts += 1 }
         guard SeasonalEasterEgg.burstSpinsIcon(festival: festival, reduceMotion: reduceMotion) else { return }
         withAnimation(.spring(response: 0.9, dampingFraction: 0.72)) { iconTurns &+= 1 }
     }

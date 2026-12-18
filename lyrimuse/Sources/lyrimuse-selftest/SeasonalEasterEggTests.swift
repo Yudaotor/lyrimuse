@@ -1,9 +1,10 @@
 import Foundation
 import LyrimuseCore
 
-// 设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节 / 愚人节的日期边界(含跨时区、非公历日历、腊月二十九的除夕)、六段不重叠、
-// 调试覆盖、背景飘落与连点反馈在「减弱动态效果」下的分支、连点计数,以及界面那一层的接线契约(动效走粒子发射器、不吃点击、
-// 粒子铺在页面底色里)。见 14 章决策 291、294、295、302。
+// 设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节 / 愚人节 / 中秋 / 世界音乐日的日期边界(含跨时区、非公历日历、
+// 腊月二十九的除夕、闰八月)、八段不重叠、调试覆盖、背景飘落与连点反馈在「减弱动态效果」下的分支、连点计数、金色版的两个分支,
+// 灵动岛彩蛋碎屑的限流,以及界面那一层的接线契约(动效走粒子发射器、不吃点击、粒子铺在页面底色里)。
+// 见 14 章决策 291、294、295、302、346。
 private typealias E = SeasonalEasterEgg
 
 func runSeasonalEasterEggTests() {
@@ -231,7 +232,76 @@ func runSeasonalEasterEggTests() {
                     "愚人节彩蛋: 佛历 / 伊斯兰历 / 农历 / 希伯来历 / 和历 / 波斯历下照公历 04-01 算、04-02 不算")
     }
 
-    // ---- 六段不重叠:逐日看,同一天最多一个节日,每年圣诞 7 天、元旦 2 天、春节 8 天、情人节 / 万圣节 / 愚人节各 1 天 ----
+    // ---- 中秋:农历八月十五当天,前后一天不算,闰八月十五不算,按传入日历的时区换算 ----
+    do {
+        let sh = calendar("Asia/Shanghai")
+        func at(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int, _ s: Int = 0) -> Date {
+            date(y, mo, d, h, mi, s, in: "Asia/Shanghai")
+        }
+        let days: [(Int, Int, Int)] = [(2027, 9, 15), (2028, 10, 3), (2029, 9, 22), (2030, 9, 12), (2031, 10, 1), (2032, 9, 19)]
+        expectEqual(days.map { SeasonalEasterEgg.isMidAutumn(date: at($0.0, $0.1, $0.2, 0, 0), calendar: sh) }
+                        + days.map { SeasonalEasterEgg.isMidAutumn(date: at($0.0, $0.1, $0.2, 23, 59, 59), calendar: sh) },
+                    days.map { _ in true } + days.map { _ in true },
+                    "中秋彩蛋: 2027-09-15、2028-10-03、2029-09-22、2030-09-12、2031-10-01、2032-09-19 当天 0 点到 23:59:59 都算")
+        let neighbours = days.flatMap { day -> [Date] in
+            let noon = at(day.0, day.1, day.2, 12, 0)
+            return [sh.date(byAdding: .day, value: -1, to: noon)!, sh.date(byAdding: .day, value: 1, to: noon)!]
+        }
+        expectEqual(neighbours.filter { SeasonalEasterEgg.isMidAutumn(date: $0, calendar: sh) }, [],
+                    "中秋彩蛋: 八月十四、十六不算,只十五这一天")
+        expectEqual(days.map { SeasonalEasterEgg.festival(on: at($0.0, $0.1, $0.2, 20, 0), calendar: sh) },
+                    days.map { _ in .midAutumn }, "中秋彩蛋: festival(on:) 当天给出中秋")
+        expectEqual(SeasonalEasterEgg.isMidAutumn(date: at(2052, 10, 7, 20, 0), calendar: sh), false,
+                    "中秋彩蛋: 2052-10-07 是闰八月十五,不算")
+        var day = at(2052, 1, 1, 12, 0)
+        var hits2052: [Date] = []
+        while day < at(2053, 1, 1, 12, 0) {
+            if SeasonalEasterEgg.isMidAutumn(date: day, calendar: sh) { hits2052.append(day) }
+            day = sh.date(byAdding: .day, value: 1, to: day)!
+        }
+        expectEqual(hits2052.count, 1, "中秋彩蛋: 有闰八月的 2052 年也只有正八月十五那一天")
+        let edge = at(2027, 9, 15, 0, 30)
+        expectEqual([SeasonalEasterEgg.isMidAutumn(date: edge, calendar: calendar("Asia/Shanghai")),
+                     SeasonalEasterEgg.isMidAutumn(date: edge, calendar: calendar("UTC")),
+                     SeasonalEasterEgg.isMidAutumn(date: edge, calendar: calendar("America/Los_Angeles"))],
+                    [true, false, false], "中秋彩蛋: 上海 09-15 00:30 那一刻,UTC 与洛杉矶还是八月十四")
+        let ids: [Calendar.Identifier] = [.gregorian, .buddhist, .japanese, .persian]
+        expectEqual(ids.map { SeasonalEasterEgg.isMidAutumn(date: at(2027, 9, 15, 12, 0), calendar: calendar("Asia/Shanghai", $0)) },
+                    ids.map { _ in true }, "中秋彩蛋: 系统日历不管是哪种,都按农历换算")
+    }
+
+    // ---- 世界音乐日 06-21:只这一天,跨时区,非公历日历 ----
+    do {
+        let sh = calendar("Asia/Shanghai")
+        func at(_ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int, _ s: Int = 0) -> Date {
+            date(y, mo, d, h, mi, s, in: "Asia/Shanghai")
+        }
+        let cases: [(Date, Bool)] = [
+            (at(2027, 6, 20, 23, 59, 59), false),
+            (at(2027, 6, 21, 0, 0), true),
+            (at(2027, 6, 21, 23, 59, 59), true),
+            (at(2027, 6, 22, 0, 0), false),
+            (at(2027, 7, 21, 12, 0), false),
+            (at(2027, 6, 1, 12, 0), false),
+        ]
+        expectEqual(cases.map { SeasonalEasterEgg.isWorldMusicDay(date: $0.0, calendar: sh) }, cases.map(\.1),
+                    "世界音乐日彩蛋: 06-20 23:59:59 不算、06-21 00:00 起算、23:59:59 仍算、06-22 00:00 结束,别的月的 21 日、6 月别的日子不算")
+        expectEqual(cases.map { SeasonalEasterEgg.festival(on: $0.0, calendar: sh) },
+                    [nil, .worldMusicDay, .worldMusicDay, nil, nil, nil], "世界音乐日彩蛋: festival(on:) 当天给出世界音乐日")
+        let late = date(2027, 6, 21, 23, 30, in: "America/Los_Angeles")
+        expectEqual([SeasonalEasterEgg.isWorldMusicDay(date: late, calendar: calendar("America/Los_Angeles")),
+                     SeasonalEasterEgg.isWorldMusicDay(date: late, calendar: calendar("Asia/Shanghai"))],
+                    [true, false], "世界音乐日彩蛋: 洛杉矶 06-21 23:30 还在,同一刻上海已是 06-22")
+        let ids: [Calendar.Identifier] = [.buddhist, .islamicUmmAlQura, .chinese, .hebrew, .japanese, .persian]
+        let on = date(2027, 6, 21, 12, 0, in: "Asia/Bangkok")
+        let off = date(2027, 6, 22, 12, 0, in: "Asia/Bangkok")
+        expectEqual(ids.map { SeasonalEasterEgg.isWorldMusicDay(date: on, calendar: calendar("Asia/Bangkok", $0)) }
+                        + ids.map { SeasonalEasterEgg.isWorldMusicDay(date: off, calendar: calendar("Asia/Bangkok", $0)) },
+                    ids.map { _ in true } + ids.map { _ in false },
+                    "世界音乐日彩蛋: 佛历 / 伊斯兰历 / 农历 / 希伯来历 / 和历 / 波斯历下照公历 06-21 算、06-22 不算")
+    }
+
+    // ---- 八段不重叠:逐日看,同一天最多一个节日,每年圣诞 7 天、元旦 2 天、春节 8 天、情人节 / 万圣节 / 愚人节 / 中秋 / 世界音乐日各 1 天 ----
     do {
         let sh = calendar("Asia/Shanghai")
         var day = date(2026, 1, 1, 12, 0, in: "Asia/Shanghai")
@@ -245,7 +315,9 @@ func runSeasonalEasterEggTests() {
                         .springFestival: SeasonalEasterEgg.isSpringFestivalSeason(date: day, calendar: sh),
                         .valentine: SeasonalEasterEgg.isValentinesDay(date: day, calendar: sh),
                         .halloween: SeasonalEasterEgg.isHalloween(date: day, calendar: sh),
-                        .aprilFools: SeasonalEasterEgg.isAprilFools(date: day, calendar: sh)]
+                        .aprilFools: SeasonalEasterEgg.isAprilFools(date: day, calendar: sh),
+                        .midAutumn: SeasonalEasterEgg.isMidAutumn(date: day, calendar: sh),
+                        .worldMusicDay: SeasonalEasterEgg.isWorldMusicDay(date: day, calendar: sh)]
                 .filter(\.value).map(\.key)
             if hits.count > 1 { overlaps.append(day) }
             if SeasonalEasterEgg.festival(on: day, calendar: sh) != hits.first { mismatched += 1 }
@@ -253,10 +325,10 @@ func runSeasonalEasterEggTests() {
             day = sh.date(byAdding: .day, value: 1, to: day)!
         }
         expectEqual(overlaps, [], "节日彩蛋: 2026～2050 每一天最多落在一个节日里")
-        expectEqual(mismatched, 0, "节日彩蛋: festival(on:) 跟六个判据一致")
+        expectEqual(mismatched, 0, "节日彩蛋: festival(on:) 跟八个判据一致")
         expectEqual(SeasonalEasterEgg.Festival.allCases.map { counts[$0] },
-                    [25 * 7, 25 * 2, 25 * 8 - 7, 25, 25, 25],
-                    "节日彩蛋: 25 年里圣诞每年 7 天、元旦每年 2 天、情人节 / 万圣节 / 愚人节每年 1 天,春节每年 8 天、02-14 落在里面的 7 年让出那一天")
+                    [25 * 7, 25 * 2, 25 * 8 - 7, 25, 25, 25, 25, 25],
+                    "节日彩蛋: 25 年里圣诞每年 7 天、元旦每年 2 天、情人节 / 万圣节 / 愚人节 / 中秋 / 世界音乐日每年 1 天,春节每年 8 天、02-14 落在里面的 7 年让出那一天")
     }
 
     // ---- 调试覆盖 ----
@@ -268,15 +340,21 @@ func runSeasonalEasterEggTests() {
         let valentineDay = date(2027, 2, 14, 20, 0, in: "Asia/Shanghai")
         let halloweenDay = date(2027, 10, 31, 20, 0, in: "Asia/Shanghai")
         let aprilFoolsDay = date(2027, 4, 1, 20, 0, in: "Asia/Shanghai")
+        let midAutumnDay = date(2027, 9, 15, 20, 0, in: "Asia/Shanghai")
+        let musicDay = date(2027, 6, 21, 20, 0, in: "Asia/Shanghai")
         let forced: [(SeasonalEasterEgg.Forced?, Date)] = [
             (nil, christmasEve), (nil, plainDay), (nil, springDay), (nil, valentineDay), (nil, halloweenDay), (nil, aprilFoolsDay),
+            (nil, midAutumnDay), (nil, musicDay),
             (.festival(.christmas), plainDay), (.festival(.newYear), christmasEve), (.festival(.springFestival), plainDay),
             (.festival(.valentine), halloweenDay), (.festival(.halloween), plainDay), (.festival(.aprilFools), christmasEve),
+            (.festival(.midAutumn), plainDay), (.festival(.worldMusicDay), midAutumnDay),
             (.off, christmasEve), (.off, springDay), (.off, valentineDay), (.off, halloweenDay), (.off, aprilFoolsDay),
+            (.off, midAutumnDay), (.off, musicDay),
         ]
         expectEqual(forced.map { SeasonalEasterEgg.activeFestival(override: $0.0, date: $0.1, calendar: sh) },
-                    [.christmas, nil, .springFestival, .valentine, .halloween, .aprilFools, .christmas, .newYear, .springFestival,
-                     .valentine, .halloween, .aprilFools, nil, nil, nil, nil, nil],
+                    [.christmas, nil, .springFestival, .valentine, .halloween, .aprilFools, .midAutumn, .worldMusicDay,
+                     .christmas, .newYear, .springFestival, .valentine, .halloween, .aprilFools, .midAutumn, .worldMusicDay,
+                     nil, nil, nil, nil, nil, nil, nil],
                     "节日彩蛋: 没有覆盖跟日期走,强制某个节日 / 哪个都不是压过日期")
     }
 
@@ -289,7 +367,7 @@ func runSeasonalEasterEggTests() {
                     [.particles, .greetingOnly], "节日彩蛋: 减弱动态效果时连点只出祝福、不带粒子")
         let spins: [SeasonalEasterEgg.Festival?] = SeasonalEasterEgg.Festival.allCases + [nil]
         expectEqual(spins.map { SeasonalEasterEgg.burstSpinsIcon(festival: $0, reduceMotion: false) },
-                    [false, false, false, false, false, true, false],
+                    [false, false, false, false, false, true, false, false, false],
                     "愚人节彩蛋: 连点那一阵只有愚人节让图标转一圈,别的节日和不在节日里不转")
         expectEqual(SeasonalEasterEgg.burstSpinsIcon(festival: .aprilFools, reduceMotion: true), false,
                     "愚人节彩蛋: 减弱动态效果时图标不转")
@@ -297,10 +375,12 @@ func runSeasonalEasterEggTests() {
 
     // ---- 侧栏:「关于」的节日图标、底部装饰放不放得下 ----
     do {
-        let festivals: [SeasonalEasterEgg.Festival?] = [.christmas, .newYear, .springFestival, .valentine, .halloween, .aprilFools, nil]
+        let festivals: [SeasonalEasterEgg.Festival?] = [.christmas, .newYear, .springFestival, .valentine, .halloween, .aprilFools,
+                                                        .midAutumn, .worldMusicDay, nil]
         expectEqual(festivals.map { SeasonalEasterEgg.sidebarAboutGlyph(for: $0) },
-                    [.symbol("snowflake"), .symbol("sparkles"), .lantern, .symbol("heart.fill"), .bat, .symbol("theatermasks.fill"), nil],
-                    "节日彩蛋: 侧栏「关于」圣诞雪花、元旦星星、春节灯笼、情人节爱心、万圣节蝙蝠、愚人节面具,不在节日里回到原图标")
+                    [.symbol("snowflake"), .symbol("sparkles"), .lantern, .symbol("heart.fill"), .bat, .symbol("theatermasks.fill"),
+                     .symbol("moon.stars.fill"), .symbol("music.mic"), nil],
+                    "节日彩蛋: 侧栏「关于」圣诞雪花、元旦星星、春节灯笼、情人节爱心、万圣节蝙蝠、愚人节面具、中秋月亮星星、世界音乐日话筒,不在节日里回到原图标")
         let sh = calendar("Asia/Shanghai")
         let byOverride: [SeasonalEasterEgg.Forced?] = [.festival(.springFestival), .off, nil]
         expectEqual(byOverride.map {
@@ -345,8 +425,9 @@ func runSeasonalEasterEggTests() {
                      sourceHas(rebuild, "cell.spinRange = kind.spinRangeForLifetime.map { CGFloat($0(lifetime)) } ?? kind.spinRange")],
                     [true, true], "愚人节彩蛋: 背景问号的转速按这一次重建时的寿命(页面高)算")
         expectEqual([E.Forced.queryValue(.festival(.valentine)), E.Forced.queryValue(.festival(.aprilFools)),
+                     E.Forced.queryValue(.festival(.midAutumn)), E.Forced.queryValue(.festival(.worldMusicDay)),
                      E.Forced.queryValue(.off), E.Forced.queryValue(nil)],
-                    ["valentine", "aprilfools", "none", "auto"], "节日彩蛋: 调试覆盖的写法(深链往返和日志共用)")
+                    ["valentine", "aprilfools", "midautumn", "worldmusicday", "none", "auto"], "节日彩蛋: 调试覆盖的写法(深链往返和日志共用)")
     }
 
     // ---- 连点计数:2 秒内 5 下 ----
@@ -364,6 +445,31 @@ func runSeasonalEasterEggTests() {
         expectEqual([10, 10.5, 11, 11.5, 12].map { edge.register(at: $0) }.last, true, "节日彩蛋: 首尾正好 2 秒也算")
     }
 
+    // ---- 金色版:约 1/50,随机源可注入 ----
+    do {
+        var low = GoldenBurstConstantRNG(value: 0)
+        var high = GoldenBurstConstantRNG(value: .max)
+        expectEqual([E.isGoldenBurst(using: &low), E.isGoldenBurst(using: &high)], [true, false],
+                    "金色版彩蛋: 骰子落在 0 是金色版,落在别处照常")
+        var seeded = GoldenBurstSplitMix64(state: 20261218)
+        let golden = (0..<5000).filter { _ in E.isGoldenBurst(using: &seeded) }.count
+        expectEqual(E.goldenBurstOdds, 50, "金色版彩蛋: 五十分之一")
+        expectEqual((60...140).contains(golden), true, "金色版彩蛋: 固定种子掷 5000 次,金色版约 100 次(实得 \(golden))")
+    }
+
+    // ---- 灵动岛彩蛋碎屑:灵动岛看不见时不算,3 秒内只认一次 ----
+    do {
+        var gate = NotchConfettiGate()
+        expectEqual([gate.accept(at: 10, surfaceVisible: true), gate.accept(at: 12.9, surfaceVisible: true),
+                     gate.accept(at: 13, surfaceVisible: true)],
+                    [true, false, true], "灵动岛彩蛋: 第一次就撒,2.9 秒后那次不认,满 3 秒再认")
+        var hidden = NotchConfettiGate()
+        expectEqual([hidden.accept(at: 0, surfaceVisible: false), hidden.accept(at: 1, surfaceVisible: true),
+                     hidden.accept(at: 2, surfaceVisible: true)],
+                    [false, true, false], "灵动岛彩蛋: 灵动岛看不见时什么都不做,也不占 3 秒的额度")
+        expectEqual(NotchConfettiGate.minInterval, 3, "灵动岛彩蛋: 限流 3 秒")
+    }
+
     // ---- 接线契约 ----
     do {
         let appDir = URL(fileURLWithPath: #filePath)
@@ -379,7 +485,8 @@ func runSeasonalEasterEggTests() {
         let accessories = code("Settings/FestivalIconAccessories.swift")
         expectEqual([egg.isEmpty, accessories.isEmpty], [false, false], "节日彩蛋: 读得到 FestivalEasterEgg.swift 与 FestivalIconAccessories.swift")
         expectEqual((egg + accessories + sidebarDecor).contains("TimelineView("), false, "节日彩蛋: 不许用 TimelineView 逐帧驱动粒子")
-        expectEqual(sourceCount(egg, "CAEmitterLayer()"), 4, "节日彩蛋: 背景飘落、撒下来 / 飘上去的那一阵、烟花、蝙蝠群都交给粒子发射器")
+        expectEqual(sourceCount(egg, "CAEmitterLayer()"), 6,
+                    "节日彩蛋: 背景飘落、撒下来 / 飘上去的那一阵、烟花、蝙蝠群、满月散开、四角音符都交给粒子发射器")
         expectEqual(sourceHas(sourceBody("struct SettingsPageBackdrop", in: egg),
                               "SeasonalEasterEgg.backdropAnimating(active: festival != nil, reduceMotion: reduceMotion,\n windowVisible: windowVisible), let festival"),
                     true, "节日彩蛋: 背景飘落看节日、减弱动态效果和窗口可见性")
@@ -395,8 +502,17 @@ func runSeasonalEasterEggTests() {
                      sourceHas(flock, "emitter.emitterPosition = CGPoint(x: -24,")],
                     [true, true, true], "节日彩蛋: 蝙蝠群从左沿之外的竖条里生出、经度 0 朝右横穿页面")
         expectEqual(sourceHas(sourceBody("func fireIfNeeded", in: egg),
-                              "case .christmas, .springFestival, .aprilFools: rain(in: layer, rises: false)\ncase .valentine: rain(in: layer, rises: true)\ncase .newYear: fireworks(in: layer)\ncase .halloween: batFlock(in: layer)"),
-                    true, "节日彩蛋: 圣诞、春节、愚人节往下撒,情人节往上飘、元旦放烟花、万圣节一群蝙蝠")
+                              "case .christmas, .springFestival, .aprilFools: rain(in: layer, rises: false)\ncase .valentine: rain(in: layer, rises: true)\ncase .newYear: fireworks(in: layer)\ncase .halloween: batFlock(in: layer)\ncase .midAutumn: moonRise(in: layer)\ncase .worldMusicDay: cornerJam(in: layer)"),
+                    true, "节日彩蛋: 圣诞、春节、愚人节往下撒,情人节往上飘、元旦放烟花、万圣节一群蝙蝠、中秋升月、世界音乐日四角合奏")
+        expectEqual(sourceHas(sourceBody("func fireIfNeeded", in: egg),
+                              "if golden {\nrain(in: layer, rises: false, golden: true)\ndropRecord(in: layer)\nreturn\n}\nswitch festival {"),
+                    true, "金色版彩蛋: 金色版不分节日,全金碎屑加金唱片,压过这个节日原来那一阵")
+        expectEqual(sourceHas(egg, "static let notes: [CGImage?] = [\"♪\", \"♫\", \"♬\"]"), true,
+                    "世界音乐日彩蛋: 正立的 ♪ ♫ ♬,跟愚人节的倒立音符拉开")
+        let jam = sourceBody("private func cornerJam", in: egg)
+        expectEqual([sourceHas(jam, "emitter.emitterShape = .point"), sourceHas(jam, "(CGPoint(x: 0, y: 0), .pi / 4),"),
+                     sourceHas(jam, "(CGPoint(x: w, y: h), -.pi * 3 / 4),")],
+                    [true, true, true], "世界音乐日彩蛋: 四个角的点发射器,经度按 xy 平面朝页面中间")
         let driftStyles = sourceBody("static func of(_ festival: SeasonalEasterEgg.Festival) -> DriftStyle", in: egg)
         expectEqual([sourceHas(driftStyles, "DriftKind(art: ParticleArt.upsideDownNote,"),
                      sourceHas(driftStyles, "DriftKind(art: ParticleArt.questionMark,"),
@@ -429,12 +545,24 @@ func runSeasonalEasterEggTests() {
                     "节日彩蛋: 只由设置窗口根视图写入节日")
         expectEqual(sourceHas(settings, "guard festival != nil, iconTaps.register(at: ProcessInfo.processInfo.systemUptime) else { return }\nfireFestivalBurst()"),
                     true, "节日彩蛋: 关于页连点图标走 TapStreak,不在节日里不算")
-        let fire = sourceBody("private func fireFestivalBurst()", in: settings)
+        let fire = sourceBody("private func fireFestivalBurst(", in: settings)
         expectEqual([sourceHas(fire, "festivalBursts &+= 1"),
                      sourceHas(fire, "guard SeasonalEasterEgg.burstSpinsIcon(festival: festival, reduceMotion: reduceMotion) else { return }"),
                      sourceHas(settings, "if let festival { FestivalIconAccessory(festival: festival) }\n}\n.rotationEffect(.degrees(Double(iconTurns) * 360))"),
-                     sourceHas(settings, "if festival != nil { fireFestivalBurst() }")],
+                     sourceHas(settings, "if festival != nil { fireFestivalBurst(forceGolden: forceGolden) }")],
                     [true, true, true, true], "愚人节彩蛋: 连点和调试深链走同一个入口,图标连同配件转一圈只看 burstSpinsIcon")
+        expectEqual([sourceHas(fire, "let golden = forceGolden || SeasonalEasterEgg.isGoldenBurst()\nfestivalGolden = golden\nfestivalBursts &+= 1"),
+                     sourceHas(settings, "FestivalBurstOverlay(festival: festival, trigger: festivalBursts, golden: festivalGolden).id(festival)")],
+                    [true, true], "金色版彩蛋: 只在关于页那一阵里掷骰,骰子先定再加一阵(两个一起交给 FestivalBurstOverlay)")
+        let confettiCenter = code("UI/NotchConfettiCenter.swift")
+        expectEqual([confettiCenter.isEmpty, confettiCenter.contains("NotchLyricsWindowController"),
+                     sourceHas(confettiCenter, "let visible = AppSettings.shared.notchOverlayEnabled && surfaces.values.contains { $0() }")],
+                    [false, false, true], "灵动岛彩蛋: 只看已登记的灵动岛实例,不碰 NotchLyricsWindowController.shared(一碰就建窗口)")
+        expectEqual(sourceHas(code("Settings/DeepLinkRouter.swift"), "case .confetti:\nNotchConfettiCenter.shared.request()"), true,
+                    "灵动岛彩蛋: lyrimuse://confetti 只交给 NotchConfettiCenter,不开窗、不激活 App")
+        expectEqual(sourceHas(code("UI/NotchLyricsWindowController.swift"),
+                              "guard let self, self.canShowMilestone else { return }\nself.confettiBursts &+= 1"), true,
+                    "灵动岛彩蛋: 碎屑只撒在此刻看得见的灵动岛上,跟收听里程碑同一个可见判据")
         expectEqual(sourceHas(sourceBody("private func sidebarLabel", in: settings),
                               "if tab == .about, let festival = seasonal.festival { FestivalAboutBadge(festival: festival) } else { iconBadge(tab.icon, tint: tab.tint, top: tab.tintTop) }"),
                     true, "节日彩蛋: 只在侧栏渲染处给「关于」换节日图标,不在节日里用原图标")
@@ -455,11 +583,30 @@ func runSeasonalEasterEggTests() {
         expectEqual(sourceHas(settings, "if let festival { FestivalIconAccessory(festival: festival) }"), true,
                     "节日彩蛋: 关于页图标按节日戴 / 挂配件")
         expectEqual(sourceHas(sourceBody("struct FestivalIconAccessory", in: accessories),
-                              "case .christmas: ChristmasHatOnIcon()\ncase .springFestival: LanternOnIcon()\ncase .newYear: PartyHatOnIcon()\ncase .valentine: HeartOnIcon()\ncase .halloween: WitchHatOnIcon()\ncase .aprilFools: JesterHatOnIcon()"),
-                    true, "节日彩蛋: 圣诞戴帽、春节挂灯笼、元旦戴派对帽、情人节贴一颗心、万圣节戴巫师帽、愚人节戴小丑帽")
+                              "case .christmas: ChristmasHatOnIcon()\ncase .springFestival: LanternOnIcon()\ncase .newYear: PartyHatOnIcon()\ncase .valentine: HeartOnIcon()\ncase .halloween: WitchHatOnIcon()\ncase .aprilFools: JesterHatOnIcon()\ncase .midAutumn: RabbitEarsOnIcon()\ncase .worldMusicDay: HeadphonesOnIcon()"),
+                    true, "节日彩蛋: 圣诞戴帽、春节挂灯笼、元旦戴派对帽、情人节贴一颗心、万圣节戴巫师帽、愚人节戴小丑帽、中秋长兔耳、世界音乐日戴耳机")
         expectEqual(["struct FestivalIconAccessory", "struct ChristmasHatOnIcon", "struct LanternOnIcon", "struct PartyHatOnIcon",
-                     "struct HeartOnIcon", "struct WitchHatOnIcon", "struct JesterHatOnIcon"]
+                     "struct HeartOnIcon", "struct WitchHatOnIcon", "struct JesterHatOnIcon", "struct RabbitEarsOnIcon",
+                     "struct HeadphonesOnIcon"]
                         .filter { !sourceHas(sourceBody($0, in: accessories), ".allowsHitTesting(false)") }, [],
                     "节日彩蛋: 盖在图标上的配件层都不吃点击,连点图标才点得到")
+    }
+}
+
+/// 金色版单测用:每次都吐同一个数。
+private struct GoldenBurstConstantRNG: RandomNumberGenerator {
+    let value: UInt64
+    mutating func next() -> UInt64 { value }
+}
+
+/// 金色版单测用:固定种子的 SplitMix64。
+private struct GoldenBurstSplitMix64: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }

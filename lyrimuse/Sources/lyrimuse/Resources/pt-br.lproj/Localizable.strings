@@ -507,6 +507,7 @@
 "专辑榜，按「每类列出」的条数，一行一张" = "Top álbuns, tantos quanto “Itens por lista”, um por linha";
 "专辑简介" = "Notas do álbum";
 "专辑：%@" = "em %@";
+"世界音乐日快乐，愿处处都有歌声" = "Feliz Dia Mundial da Música, que haja música por toda parte";
 "丢帧" = "Descartados";
 "两个数字来自 Last.fm 的两个接口：行上的次数由 track.getInfo（autocorrect）按写法族求和，明细由 user.getTrackScrobbles 按精确写法逐条列出。两者不一致通常是因为某种写法只在其中一边被合并" = "Os dois números vêm de dois endpoints do Last.fm: a linha soma track.getInfo (com autocorrect) na família de grafias, enquanto os detalhes listam as grafias exatas via user.getTrackScrobbles. Uma diferença costuma indicar que uma grafia foi juntada só de um lado";
 "两条独立匹配的歌词一致" = "As letras buscadas separadamente são idênticas";
@@ -524,6 +525,7 @@
 "中国移动旗下的音乐平台" = "Serviço de música da China Mobile";
 "中文" = "Chinês";
 "中文歌词统一成简体或繁体" = "Mostra a letra em chinês com caracteres simplificados ou tradicionais";
+"中秋快乐，愿今晚的月色配好歌" = "Feliz Festival do Meio do Outono, que o luar desta noite venha com boas músicas";
 "中间" = "Centro";
 "临时展开灵动岛" = "Espiar a letra no notch";
 "为其他播放器单独设置" = "Ajustar para outro player";

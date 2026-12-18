@@ -925,8 +925,11 @@ enum DebugDeepLinks {
             SeasonalEasterEggState.shared.override = override
             logger.notice("debug seasonal festival override=\(SeasonalEasterEgg.Forced.queryValue(override), privacy: .public)")
         case .seasonalBurst:
-            SeasonalEasterEggState.shared.burstRequests.send()
+            SeasonalEasterEggState.shared.burstRequests.send(false)
             logger.notice("debug seasonal burst")
+        case .seasonalGoldenBurst:
+            SeasonalEasterEggState.shared.burstRequests.send(true)
+            logger.notice("debug seasonal golden burst")
         case let .screenLock(locked):
             WindowSurfaceState.setDebugScreenLocked(locked)
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
@@ -1466,6 +1469,8 @@ enum DebugDeepLinks {
             // 设置窗口节日彩蛋:此刻是哪个节日(festival,none = 没有)、调试深链强制的(festivalOverride,auto = 跟日期走)、
             // 按日期是哪个(festivalByDate);christmas* 三项是圣诞那一份:强制的开关(null = 跟日期走)、按日期在不在季节里、此刻开不开。
             "seasonal": SeasonalEasterEggState.shared.debugState,
+            // 彩蛋链接 lyrimuse://confetti:最近一次请求的结果(fired / throttled / hidden)、放过几把、登记了几个灵动岛实例。
+            "confetti": NotchConfettiCenter.shared.debugState,
             // 装着的自定义歌词来源和选的文件夹判成「无法访问」的那几个(后台判完才发布,14 章决策 278)。
             "lyricPlugins": ["installed": LyricPluginStore.shared.installed.map(\.id),
                              "foldersGone": LyricPluginStore.shared.foldersGone.sorted()],

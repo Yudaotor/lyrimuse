@@ -462,6 +462,7 @@
 "专辑榜，按「每类列出」的条数，一行一张" = "Albüm listesi; “Liste Başına Öğe” sayısı kadar, her satırda bir albüm";
 "专辑简介" = "Albüm Notları";
 "专辑：%@" = "Albüm: %@";
+"世界音乐日快乐，愿处处都有歌声" = "Dünya Müzik Günü kutlu olsun, her yerde şarkılar duyulsun";
 "丢帧" = "Düşen";
 "两个数字来自 Last.fm 的两个接口：行上的次数由 track.getInfo（autocorrect）按写法族求和，明细由 user.getTrackScrobbles 按精确写法逐条列出。两者不一致通常是因为某种写法只在其中一边被合并" = "İki sayı Last.fm’in iki ayrı uç noktasından gelir: satırdaki sayı track.getInfo (autocorrect) ile yazım ailesi üzerinden toplanır, döküm ise user.getTrackScrobbles ile tam yazımları tek tek listeler. Fark genellikle bir yazımın yalnızca bir tarafta birleştirilmesinden kaynaklanır";
 "两条独立匹配的歌词一致" = "Ayrı eşleşen iki şarkı sözü aynı";
@@ -479,6 +480,7 @@
 "中国移动旗下的音乐平台" = "China Mobile’a ait müzik hizmeti";
 "中文" = "Çince";
 "中文歌词统一成简体或繁体" = "Çince şarkı sözleri Basitleştirilmiş veya Geleneksel karakterlerle gösterilir";
+"中秋快乐，愿今晚的月色配好歌" = "Ay Festivaliniz kutlu olsun, bu gece ay ışığına güzel şarkılar eşlik etsin";
 "中间" = "Ortada";
 "临时展开灵动岛" = "Çentiği Geçici Olarak Genişlet";
 "为其他播放器单独设置" = "Başka Bir Çalar İçin Ayarla";

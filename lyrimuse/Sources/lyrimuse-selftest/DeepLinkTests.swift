@@ -1210,6 +1210,16 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/seasonal?festival=easter"), link("lyrimuse://debug/seasonal?festival="),
                      link("lyrimuse://debug/seasonal?festival=maybe&christmas=on")],
                     [nil, nil, nil], "debug: 节日彩蛋认不出的节日不认,带了 festival 就不再看 christmas")
+        expectEqual([link("lyrimuse://debug/seasonal?festival=midautumn"), link("lyrimuse://debug/seasonal?festival=WorldMusicDay"),
+                     link("lyrimuse://debug/seasonal?burst=gold"), link("lyrimuse://debug/seasonal?burst=Gold")],
+                    [.debug(.seasonalFestival(override: .festival(.midAutumn))),
+                     .debug(.seasonalFestival(override: .festival(.worldMusicDay))),
+                     .debug(.seasonalGoldenBurst), .debug(.seasonalGoldenBurst)],
+                    "debug: 节日彩蛋强制中秋 / 世界音乐日,直接来一阵金色版(大小写不敏感)")
+        expectEqual([link("lyrimuse://confetti"), link("lyrimuse://confetti/"), link("lyrimuse://Confetti"),
+                     link("lyrimuse://confetti/more")],
+                    [.confetti, .confetti, .confetti, nil], "灵动岛彩蛋: confetti 不带路径才认")
+        expectEqual(LyrimuseDeepLink.easterEggHosts, ["confetti"], "灵动岛彩蛋: 彩蛋链接只有 confetti,不写进对外文档")
         expectEqual([link("lyrimuse://debug/engine-alive?state=absent"), link("lyrimuse://debug/engine-alive?state=Present"),
                      link("lyrimuse://debug/engine-alive?state=auto")],
                     [.debug(.engineAlive(override: false)), .debug(.engineAlive(override: true)),
@@ -2145,7 +2155,7 @@ func runDeepLinkTests() {
             .lyricsManagerSongVersions(key: "方大同|为妳写的歌|橙月", showEvidence: true), .lyricsManagerSongVersions(key: nil, showEvidence: true),
             .lyricsManagerSongVersions(key: "周杰伦|那天下雨了|太阳之子", showEvidence: false, compare: "周杰倫|那天下雨了|"),
             .lyricsWindow, .lyricsWindowSearch, .lyricsSearch, .lyricsShare, .whatsNew,
-            .menuBarPanel(quick: nil), .menuBarPanel(quick: "overlay"), .menuBarMenu, .onboarding, .lastfmAuthCallback,
+            .menuBarPanel(quick: nil), .menuBarPanel(quick: "overlay"), .menuBarMenu, .onboarding, .lastfmAuthCallback, .confetti,
             .action(.toggleOverlay, on: true, stepSeconds: nil), .action(.lyricsAdvanceHotkey, on: nil, stepSeconds: 0.5),
             .copyLyric(includeTranslation: true), .copyLyric(includeTranslation: false),
             .setSurfaces(overlay: true, notch: false, menuBar: nil), .setLyricsOffset(ms: -300),
@@ -2326,7 +2336,8 @@ func runDeepLinkTests() {
             .debug(.managerVisibility(override: true)), .debug(.managerVisibility(override: false)), .debug(.managerVisibility(override: nil)),
             .debug(.settingsVisibility(override: true)), .debug(.settingsVisibility(override: false)), .debug(.settingsVisibility(override: nil)),
             .debug(.seasonalChristmas(override: true)), .debug(.seasonalChristmas(override: false)),
-            .debug(.seasonalChristmas(override: nil)), .debug(.seasonalBurst),
+            .debug(.seasonalChristmas(override: nil)), .debug(.seasonalBurst), .debug(.seasonalGoldenBurst),
+            .debug(.seasonalFestival(override: .festival(.midAutumn))), .debug(.seasonalFestival(override: .festival(.worldMusicDay))),
             .debug(.seasonalFestival(override: .festival(.christmas))), .debug(.seasonalFestival(override: .festival(.newYear))),
             .debug(.seasonalFestival(override: .festival(.springFestival))), .debug(.seasonalFestival(override: .off)),
             .debug(.seasonalFestival(override: nil)),
@@ -2595,9 +2606,10 @@ func runDeepLinkTests() {
         let parser = (try? String(contentsOf: repo.appendingPathComponent("lyrimuse/Sources/LyrimuseCore/Integrations/LyrimuseDeepLink.swift"),
                                   encoding: .utf8)) ?? ""
         let hostPattern = try! NSRegularExpression(pattern: #"case \("([a-z-]+)", ""\)"#)
+        // 彩蛋链接(`easterEggHosts`)不对外,不要求文档写到。
         let hosts = hostPattern.matches(in: parser, range: NSRange(parser.startIndex..., in: parser)).compactMap {
-            Range($0.range(at: 1), in: parser).map { "lyrimuse://" + parser[$0] }
-        }
+            Range($0.range(at: 1), in: parser).map { String(parser[$0]) }
+        }.filter { !LyrimuseDeepLink.easterEggHosts.contains($0) }.map { "lyrimuse://" + $0 }
         expectEqual(hosts.count >= 8, true, "对外文档: 从 LyrimuseDeepLink 的解析里认出不带路径的链接(写法改了就改这里的正则)")
         for file in ["docs/url-scheme.md", "docs/url-scheme.zh-CN.md"] + LyrimuseDeepLink.docsLanguages.map({ "docs/url-scheme.\(UILanguage.localeIdentifier(for: $0)).md" }) {
             let doc = (try? String(contentsOf: repo.appendingPathComponent(file), encoding: .utf8)) ?? ""

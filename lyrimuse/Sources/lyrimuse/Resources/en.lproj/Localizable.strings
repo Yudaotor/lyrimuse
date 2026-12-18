@@ -507,6 +507,7 @@
 "专辑榜，按「每类列出」的条数，一行一张" = "Top albums, as many as “Items per List”, one per line";
 "专辑简介" = "Album Notes";
 "专辑：%@" = "on %@";
+"世界音乐日快乐，愿处处都有歌声" = "Happy World Music Day, may there be songs everywhere";
 "丢帧" = "Dropped";
 "两个数字来自 Last.fm 的两个接口：行上的次数由 track.getInfo（autocorrect）按写法族求和，明细由 user.getTrackScrobbles 按精确写法逐条列出。两者不一致通常是因为某种写法只在其中一边被合并" = "The two numbers come from two Last.fm endpoints: the row sums track.getInfo (with autocorrect) over the spelling family, while the breakdown lists exact spellings via user.getTrackScrobbles. A gap usually means one spelling was merged on only one side";
 "两条独立匹配的歌词一致" = "Independently matched lyrics are identical";
@@ -524,6 +525,7 @@
 "中国移动旗下的音乐平台" = "China Mobile’s music service";
 "中文" = "Chinese";
 "中文歌词统一成简体或繁体" = "Show Chinese lyrics in Simplified or Traditional characters";
+"中秋快乐，愿今晚的月色配好歌" = "Happy Mid-Autumn Festival, may tonight’s moonlight come with good songs";
 "中间" = "Middle";
 "临时展开灵动岛" = "Peek at Notch Lyrics";
 "为其他播放器单独设置" = "Set for Another Player";

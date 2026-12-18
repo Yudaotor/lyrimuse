@@ -383052,6 +383052,208 @@
           }
         }
       }
+    },
+    "中秋快乐，愿今晚的月色配好歌" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frohes Mondfest, möge gute Musik heute Nacht das Mondlicht begleiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Happy Mid-Autumn Festival, may tonight’s moonlight come with good songs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Festival del Medio Otoño, que la luz de la luna de esta noche venga con buena música"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joyeuse fête de la Mi-Automne, que le clair de lune de ce soir s’accompagne de belles chansons"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मध्य-शरद उत्सव की शुभकामनाएँ, आज रात की चाँदनी के साथ अच्छे गाने हों"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buona Festa di Metà Autunno, che la luna di stanotte sia accompagnata da buona musica"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お月見の夜、月明かりにいい音楽が寄り添いますように"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐거운 추석, 오늘 밤 달빛에 좋은 노래가 함께하길"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Festival do Meio do Outono, que o luar desta noite venha com boas músicas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С Праздником середины осени! Пусть сегодня под луной звучит хорошая музыка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุขสันต์วันไหว้พระจันทร์ ขอให้แสงจันทร์คืนนี้มีเพลงดีๆ เคียงข้าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ay Festivaliniz kutlu olsun, bu gece ay ışığına güzel şarkılar eşlik etsin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зі святом середини осені! Нехай сьогодні під місяцем звучить гарна музика"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trung thu vui vẻ, chúc ánh trăng đêm nay có nhạc hay bầu bạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中秋快乐，愿今晚的月色配好歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中秋快樂，願今晚的月色配好歌"
+          }
+        }
+      }
+    },
+    "世界音乐日快乐，愿处处都有歌声" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fröhliche Fête de la Musique, möge überall Musik erklingen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Happy World Music Day, may there be songs everywhere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Día Mundial de la Música, que haya canciones en todas partes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonne Fête de la musique, que les chansons résonnent partout"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विश्व संगीत दिवस की शुभकामनाएँ, हर जगह गीत गूँजते रहें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buona Festa della Musica, che ci siano canzoni ovunque"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は世界音楽の日、どこにいても歌声が聞こえますように"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세계 음악의 날, 어디서나 노랫소리가 들리길"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Dia Mundial da Música, que haja música por toda parte"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со Всемирным днём музыки! Пусть песни звучат повсюду"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุขสันต์วันดนตรีโลก ขอให้มีเสียงเพลงอยู่ทุกหนแห่ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dünya Müzik Günü kutlu olsun, her yerde şarkılar duyulsun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зі Всесвітнім днем музики! Нехай пісні лунають усюди"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chúc mừng Ngày Âm nhạc Thế giới, chúc khắp nơi đều vang tiếng hát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界音乐日快乐，愿处处都有歌声"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界音樂日快樂，願處處都有歌聲"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

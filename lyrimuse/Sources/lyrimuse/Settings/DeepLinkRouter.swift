@@ -92,6 +92,8 @@ enum DeepLinkRouter {
             DebugDeepLinks.handle(command)
         case .lastfmAuthCallback:
             LastfmConnectController.shared.handleAuthCallback()
+        case .confetti:
+            NotchConfettiCenter.shared.request()
         }
     }
 
