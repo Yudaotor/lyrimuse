@@ -3178,6 +3178,7 @@
 "自带读音" = "Mit Umschrift";
 "自由" = "Frei";
 "自适应" = "Adaptiv";
+"至 %@" = "bis %@";
 "至少 %@ 次" = "Mindestens %@";
 "至少两个时长与本地一致的歌词源显示此段为间奏、无歌词，而这份歌词在此处填入了其他段落的歌词，时间轴有误，播放至中段时将错位" = "Mindestens zwei Quellen, deren Länge zu diesem Titel passt, zeigen diesen Abschnitt als Instrumentalteil ohne Text, doch dieser Liedtext setzt hier Zeilen aus einem anderen Abschnitt ein. Das Timing ist falsch, daher ist der Text in der Mitte des Titels versetzt";
 "至少两个曲长与本地一致、时间轴相互吻合的歌词源显示，这份歌词整体提前或延后 2.5 秒以上，可能是基于前奏长度不同的另一个母带制作，与当前播放会整首错位" = "Mindestens zwei Quellen, deren Länge zu diesem Titel passt und deren Timings übereinstimmen, zeigen, dass dieser Text durchgehend mehr als 2,5 Sekunden zu früh oder zu spät läuft. Er wurde wohl zu einem anderen Master mit anderer Intro-Länge synchronisiert und ist hier den ganzen Titel über versetzt";

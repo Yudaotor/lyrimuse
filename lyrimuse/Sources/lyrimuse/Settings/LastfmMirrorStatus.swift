@@ -165,6 +165,17 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     @Published private(set) var connectionDebugHidden = false
     static let builtinProDefaultsKey = "np:lastfmBuiltinPro"
 
+    /// 内置 key 已开通 Pro 时页头写的到期日(镜像上的发布文件,`LastfmBuiltinProTerm`);调试覆盖盖着时是它。nil = 没有。
+    @Published private(set) var builtinProTerm: LastfmBuiltinProTerm.Term?
+    /// 读到的那份,落在偏好里跨启动沿用;上次读(读到或确认没有)的时刻、上次没读成的时刻。
+    private var fetchedBuiltinProTerm: LastfmBuiltinProTerm.Term?
+    private var builtinProTermFetchedAt: Date?
+    private var builtinProTermFailedAt: Date?
+    private var builtinProTermInFlight = false
+    /// `debug/lastfm-builtin-pro?state=pro&until=…` 盖上去的到期日;nil = 没盖。
+    private var builtinProTermDebugOverride: LastfmBuiltinProTerm.Term?
+    static let builtinProTermDefaultsKey = "np:lastfmBuiltinProTerm"
+
     /// 用个人 key 时已连接账号开没开通 Pro,问到的结论(跟内置 key 所属账号那份分开存,`ownProDefaultsKey`);账号卡按
     /// 现在的账号和 key 用 `ownPro(account:ownKey:)` 认。
     @Published private(set) var ownProVerdict: LastfmAccountPro.Verdict?
@@ -188,6 +199,12 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
             builtinProVerdict = try? JSONDecoder().decode(LastfmAccountPro.Verdict.self, from: data)
         }
         publishBuiltinPro()
+        if let data = UserDefaults.standard.data(forKey: Self.builtinProTermDefaultsKey),
+           let term = try? JSONDecoder().decode(LastfmBuiltinProTerm.Term.self, from: data) {
+            fetchedBuiltinProTerm = term
+            builtinProTermFetchedAt = Date(timeIntervalSince1970: term.fetchedAt)
+        }
+        publishBuiltinProTerm()
         if let data = UserDefaults.standard.data(forKey: Self.ownProDefaultsKey) {
             ownProVerdict = try? JSONDecoder().decode(LastfmAccountPro.Verdict.self, from: data)
         }
@@ -294,6 +311,7 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     /// 账号卡标着「内置 API Key」时调:Pro 结论没有、旧过 `LastfmAccountPro.ttl`、或内置 key 的只读请求刚从被拒恢复,
     /// 就问 Last.fm 一次(`LastfmAppKeys.checkBuiltinPro`)。被拒记成未开通 Pro。见 12 章决策 104、110。
     func refreshBuiltinProIfStale() {
+        refreshBuiltinProTermIfStale()
         guard let fp = builtinFingerprint, builtinProDebugOverride == nil, !builtinProInFlight else { return }
         let account = LastfmAppKeys.builtinAccount
         guard LastfmAccountPro.due(cached: builtinProVerdict, fp: fp, account: account, lastFailure: builtinProFailedAt,
@@ -327,13 +345,54 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
             }
             self.publishBuiltinKeyState()
             self.publishBuiltinPro()
+            self.refreshBuiltinProTermIfStale()
         }
     }
 
+    /// 内置 key 已开通 Pro 时读一次镜像上的到期日文件,跟 Pro 查询同频(`LastfmBuiltinProTerm.due`)。只发一个不带任何
+    /// 用户信息的 GET。读到落偏好;文件没有或格式不对清掉旧的;没读成沿用旧的,10 分钟后再试。见 12 章决策 205。
+    private func refreshBuiltinProTermIfStale() {
+        guard builtinPro == true, builtinProTermDebugOverride == nil, !builtinProTermInFlight,
+              LastfmBuiltinProTerm.due(lastFetch: builtinProTermFetchedAt, lastFailure: builtinProTermFailedAt, now: Date())
+        else { return }
+        builtinProTermInFlight = true
+        Task { [weak self] in
+            let answer = await LastfmAppKeys.fetchBuiltinProTerm()
+            guard let self else { return }
+            self.builtinProTermInFlight = false
+            let now = Date()
+            switch answer {
+            case let .published(term):
+                self.builtinProTermFailedAt = nil
+                self.builtinProTermFetchedAt = now
+                self.fetchedBuiltinProTerm = term
+                if let data = try? JSONEncoder().encode(term) {
+                    UserDefaults.standard.set(data, forKey: Self.builtinProTermDefaultsKey)
+                }
+            case .absent:
+                self.builtinProTermFailedAt = nil
+                self.builtinProTermFetchedAt = now
+                self.fetchedBuiltinProTerm = nil
+                UserDefaults.standard.removeObject(forKey: Self.builtinProTermDefaultsKey)
+            case nil:
+                self.builtinProTermFailedAt = now
+            }
+            self.publishBuiltinProTerm()
+        }
+    }
+
+    private func publishBuiltinProTerm() {
+        let shown = builtinProTermDebugOverride ?? fetchedBuiltinProTerm
+        if shown != builtinProTerm { builtinProTerm = shown }
+    }
+
     /// 本机验证用(`debug/lastfm-builtin-pro`):true = 当作已开通 Pro,false = 当作未开通,nil = 撤掉、交还查到的结论。
-    func setBuiltinProDebugOverride(pro: Bool?) {
+    /// `term` 是同一条链接带的到期日(只跟 true 一起来),nil = 用读到的那份。
+    func setBuiltinProDebugOverride(pro: Bool?, term: LastfmBuiltinProTerm.Term? = nil) {
         builtinProDebugOverride = pro
+        builtinProTermDebugOverride = pro == true ? term : nil
         publishBuiltinPro()
+        publishBuiltinProTerm()
     }
 
     /// 用个人 key 时已连接账号开没开通 Pro:调试覆盖优先,其次是跟这个账号、这把 key 对得上的结论;nil = 还没问到。

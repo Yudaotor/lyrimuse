@@ -299,10 +299,11 @@ public enum LastfmKeyBadge: Equatable, Sendable {
             : .own(pro(rejected: ownRejected, ownReadsRejected ? false : ownPro))
     }
 
-    /// 页头 key 那行小字带不带「赞助」:标的是内置 key 且它没开通 Pro(只读被拒或写入 / 登录被拒),统计、榜单两段顶部
-    /// 又没有要 Pro 的说明卡(`statsNeedPro`,赞助入口在卡上)。个人 key 查的是已连接账号自己,不带。见 12 章决策 104、174。
-    public func showsSponsorLink(statsNeedPro: Bool) -> Bool {
-        !statsNeedPro && (self == .builtin(.notPro) || self == .builtin(.rejected))
+    /// 页头 key 那行小字带不带「赞助」:标的是内置 key 且它没开通 Pro(只读被拒或写入 / 登录被拒),或已开通但快到期
+    /// (`proEndsSoon`,`LastfmBuiltinProTerm.Display.sponsors`),统计、榜单两段顶部又没有要 Pro 的说明卡(`statsNeedPro`,
+    /// 赞助入口在卡上)。个人 key 查的是已连接账号自己,不带。见 12 章决策 104、174 和 12 章决策 205。
+    public func showsSponsorLink(statsNeedPro: Bool, proEndsSoon: Bool = false) -> Bool {
+        !statsNeedPro && (self == .builtin(.notPro) || self == .builtin(.rejected) || (self == .builtin(.pro) && proEndsSoon))
     }
 
     private static func pro(rejected: Bool, _ pro: Bool?) -> Pro {

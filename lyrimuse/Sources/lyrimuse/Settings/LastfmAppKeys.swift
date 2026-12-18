@@ -115,6 +115,34 @@ enum LastfmAppKeys {
         return .accepted(pro: pro)
     }
 
+    enum BuiltinProTermAnswer {
+        case published(LastfmBuiltinProTerm.Term)
+        /// 文件不在(404)或格式不对。
+        case absent
+    }
+
+    /// 读一次镜像上的内置 key Pro 到期日文件(`LastfmBuiltinProTerm.url`):普通 GET,不带 cookie、账号或安装 ID,不用本地 URL 缓存。
+    /// nil = 没读成(网络错误、404 以外的错误状态,含镜像边缘拦截的 403)。
+    static func fetchBuiltinProTerm() async -> BuiltinProTermAnswer? {
+        let url = LastfmBuiltinProTerm.url
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        request.httpShouldHandleCookies = false
+        let start = Date()
+        do {
+            let (data, resp) = try await URLSession.shared.data(for: request)
+            let status = (resp as? HTTPURLResponse)?.statusCode ?? -1
+            NetworkAuditLog.record(service: "lastfm", operation: "builtin-pro-term", host: url.host ?? "",
+                                   statusCode: status, durationMs: Date().timeIntervalSince(start) * 1000, error: nil)
+            if status == 404 { return .absent }
+            guard (200..<300).contains(status) else { return nil }
+            return LastfmBuiltinProTerm.parse(data, fetchedAt: Date()).map { .published($0) } ?? .absent
+        } catch {
+            NetworkAuditLog.record(service: "lastfm", operation: "builtin-pro-term", host: url.host ?? "",
+                                   statusCode: nil, durationMs: Date().timeIntervalSince(start) * 1000, error: error)
+            return nil
+        }
+    }
+
     /// 不签名问一次已连接账号的 `user.getInfo`,带回它有没有订阅 Pro。先用只读请求那把(`readKey`,个人 key 没被拒就是它),
     /// 被拒再用能用的内置 key 问一次。nil = 没问成(网络错误、两把都被拒、应答里没有 `subscriber`)。
     static func checkAccountPro(account: String, ownKey: String) async -> Bool? {

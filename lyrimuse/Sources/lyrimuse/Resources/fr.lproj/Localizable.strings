@@ -3178,6 +3178,7 @@
 "自带读音" = "Avec romanisation";
 "自由" = "Libre";
 "自适应" = "Adaptatif";
+"至 %@" = "jusqu’au %@";
 "至少 %@ 次" = "Au moins %@";
 "至少两个时长与本地一致的歌词源显示此段为间奏、无歌词，而这份歌词在此处填入了其他段落的歌词，时间轴有误，播放至中段时将错位" = "Au moins deux sources dont la durée correspond à ce morceau montrent ce passage comme instrumental, sans paroles, mais ces paroles y placent des lignes d’un autre passage. Le minutage est faux : les paroles seront décalées au milieu du morceau";
 "至少两个曲长与本地一致、时间轴相互吻合的歌词源显示，这份歌词整体提前或延后 2.5 秒以上，可能是基于前奏长度不同的另一个母带制作，与当前播放会整首错位" = "Au moins deux sources dont la durée correspond à ce morceau, et dont les minutages concordent, montrent que ces paroles sont en avance ou en retard de plus de 2,5 secondes sur tout le morceau : elles ont sans doute été calées sur un autre master avec une intro de durée différente, et resteront décalées tout du long";

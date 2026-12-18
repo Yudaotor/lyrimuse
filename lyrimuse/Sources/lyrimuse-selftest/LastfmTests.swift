@@ -4018,6 +4018,62 @@ func runLastfmTests() {
                     "页头赞助: 统计、榜单有要 Pro 的说明卡时赞助入口在卡上,页头不带「赞助」")
         expectEqual(unsponsored.contains { $0.showsSponsorLink(statsNeedPro: false) }, false,
                     "页头赞助: 内置 key 已开通 / 还没问到、个人 key 都不带「赞助」")
+        expectEqual([LastfmKeyBadge.builtin(.pro).showsSponsorLink(statsNeedPro: false, proEndsSoon: true),
+                     LastfmKeyBadge.builtin(.pro).showsSponsorLink(statsNeedPro: true, proEndsSoon: true),
+                     LastfmKeyBadge.own(.pro).showsSponsorLink(statsNeedPro: false, proEndsSoon: true),
+                     LastfmKeyBadge.builtin(.unknown).showsSponsorLink(statsNeedPro: false, proEndsSoon: true)],
+                    [true, false, false, false],
+                    "页头赞助: 内置 key 已开通但快到期时带「赞助」;有说明卡、个人 key、还没问到都不带")
+
+        // ---- 内置 key 的 Pro 到期日(镜像上的发布文件,见 LastfmBuiltinProTerm)----
+        do {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+            let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 9))!
+            let parsed = LastfmBuiltinProTerm.parse(Data(#"{"account":"KhalilChan3","pro_until":"2027-01-18","checked_at":"2026-12-18T08:40:00+08:00"}"#.utf8),
+                                                    fetchedAt: now)
+            expectEqual(parsed, LastfmBuiltinProTerm.Term(until: "2027-01-18", checkedAt: now.timeIntervalSince1970 - 20 * 60,
+                                                          account: "KhalilChan3", fetchedAt: now.timeIntervalSince1970),
+                        "Pro 到期日: 读出到期日、核对时刻、账号")
+            let checked = #""checked_at":"2026-12-18T08:40:00Z""#
+            let bad = ["{\"account\":\"KhalilChan3\",\"pro_until\":\"2027-02-30\",\(checked)}",
+                       "{\"account\":\"KhalilChan3\",\"pro_until\":\"18/01/2027\",\(checked)}",
+                       "{\"account\":\"KhalilChan3\",\"pro_until\":\"2027-01-18\"}",
+                       "{\"pro_until\":\"2027-01-18\",\(checked)}",
+                       "{\"account\":\"KhalilChan3\",\"pro_until\":\"2027-01-18\",\"checked_at\":true}",
+                       "<html>404</html>"]
+            expectEqual(bad.map { LastfmBuiltinProTerm.parse(Data($0.utf8), fetchedAt: now) == nil }, Array(repeating: true, count: bad.count),
+                        "Pro 到期日: 不存在的日子、别的日期写法、缺核对时间或账号、不是 JSON 都不认")
+            expectEqual(LastfmBuiltinProTerm.parse(Data(#"{"account":"a","pro_until":"2027-01-18","checked_at":1797000000}"#.utf8), fetchedAt: now)?.checkedAt,
+                        1797000000, "Pro 到期日: 核对时间也认 Unix 秒")
+
+            func show(_ until: String, checkedDaysAgo: Double = 0, account: String = "khalilchan3") -> LastfmBuiltinProTerm.Display {
+                let term = LastfmBuiltinProTerm.Term(until: until, checkedAt: now.timeIntervalSince1970 - checkedDaysAgo * 86400,
+                                                     account: "KhalilChan3", fetchedAt: now.timeIntervalSince1970)
+                return LastfmBuiltinProTerm.display(term, account: account, now: now, calendar: cal)
+            }
+            expectEqual(show("2027-01-18"), .until(year: 2027, month: 1, day: 18, sponsor: false), "Pro 到期日: 还早,写日期不带赞助")
+            expectEqual([show("2027-01-01"), show("2026-12-31"), show("2026-12-18")],
+                        [.until(year: 2027, month: 1, day: 1, sponsor: false), .until(year: 2026, month: 12, day: 31, sponsor: true),
+                         .until(year: 2026, month: 12, day: 18, sponsor: true)],
+                        "Pro 到期日: 剩 14 天不带赞助,13 天起到到期当天都带")
+            expectEqual([show("2026-12-17"), show("2027-01-18", checkedDaysAgo: 7.1), show("2027-01-18", account: "someone")],
+                        [.hidden, .hidden, .hidden], "Pro 到期日: 已过期、核对时间旧过 7 天、账号对不上都不写日期")
+            expectEqual(show("2027-01-18", checkedDaysAgo: 6.9), .until(year: 2027, month: 1, day: 18, sponsor: false),
+                        "Pro 到期日: 核对时间 7 天内照写")
+            expectEqual(LastfmBuiltinProTerm.display(nil, account: "KhalilChan3", now: now, calendar: cal), .hidden, "Pro 到期日: 没读到不写")
+            let t0 = now
+            expectEqual([LastfmBuiltinProTerm.due(lastFetch: nil, lastFailure: nil, now: t0),
+                         LastfmBuiltinProTerm.due(lastFetch: t0.addingTimeInterval(-3600), lastFailure: nil, now: t0),
+                         LastfmBuiltinProTerm.due(lastFetch: t0.addingTimeInterval(-LastfmAccountPro.ttl), lastFailure: nil, now: t0),
+                         LastfmBuiltinProTerm.due(lastFetch: nil, lastFailure: t0.addingTimeInterval(-60), now: t0)],
+                        [true, false, true, false], "Pro 到期日: 跟 Pro 查询同频读,没读成 10 分钟内不重读")
+            expectEqual(LastfmBuiltinProTerm.url.absoluteString.hasPrefix("https://dl.yudaotor.me/lyrimuse/"), true,
+                        "Pro 到期日: 文件在镜像的 /lyrimuse/ 下(WAF 只放行这一段)")
+            expectEqual(LastfmBuiltinProTerm.debugTerm(until: "2027-01-18", checkedDaysAgo: 8, account: "KhalilChan3", now: now)
+                            .map { LastfmBuiltinProTerm.display($0, account: "KhalilChan3", now: now, calendar: cal) }, .hidden,
+                        "Pro 到期日: 调试造的核对时间旧过 7 天同样不写")
+        }
 
         func sourceText(_ path: String) -> String {
             (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -4027,7 +4083,7 @@ func runLastfmTests() {
         let headerLine = sourceBody("private var lastfmHeaderKeyLine: some View", in: tab)
         let subtitle = sourceBody("private struct LastfmHeaderKeyLine: View {", in: tab)
         expectEqual(sourceHas(sourceBody("private var accountHeaderDetail: some View", in: tab), "case .lastfm: if lastfmConnected { lastfmHeaderKeyLine }")
-                    && sourceHas(headerLine, "LastfmHeaderKeyLine(badge: lastfmKeyBadge)")
+                    && sourceHas(headerLine, "LastfmHeaderKeyLine(badge: lastfmKeyBadge, proTerm: lastfmProTerm)")
                     && sourceHas(subtitle, "ViewThatFits(in: .horizontal)")
                     && sourceHas(headerLine, "case .builtin: mirrorStatus.refreshBuiltinProIfStale()")
                     && sourceHas(headerLine, "case .own: mirrorStatus.refreshOwnProIfStale(account: lastfmDisplayName, ownKey: lastfmOwnKey)")
@@ -4062,7 +4118,7 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("static func checkBuiltinPro()", in: keys), #"URLQueryItem(name: "user", value: builtinAccount)"#)
                     && sourceHas(keys, "builtin?.account ?? LastfmBuiltinCredentials.defaultAccount"), true,
                     "账号卡(契约): 查的是内置 key 所属账号,文件里没写账号用常量")
-        expectEqual([sourceHas(subtitle, "let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected)")
+        expectEqual([sourceHas(subtitle, "let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected, proEndsSoon: proTerm.sponsors)")
                         && sourceHas(subtitle, "@ObservedObject private var stats = LastfmStatsService.shared")
                         && sourceCount(subtitle, "if sponsors { sponsorLink") == 2,
                      sourceHas(subtitle, "if showsKey || hasPro || sponsors {"),
@@ -4118,8 +4174,23 @@ func runLastfmTests() {
                     && !lbLocal.contains("runBackfill") && !lbLocal.contains("L10n.t(\"补交\")"), true,
                     "ListenBrainz 账号卡(契约): 没连账号、本机有待补时照 Last.fm 欢迎卡列「本机已记录 N 次收听」胶囊和默认展开的清单,没有「补交」")
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
-                    && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
-                    "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")
+                    && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#)
+                    && sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinProTerm","#)
+                    && sourceHas(watcher, #"static let builtinProTermDefaultsKey = "np:lastfmBuiltinProTerm""#), true,
+                    "账号卡(契约): Pro 缓存、Pro 到期日缓存是机器专属的,不随配置搬家")
+        let termRefresh = sourceBody("private func refreshBuiltinProTermIfStale()", in: watcher)
+        expectEqual([sourceHas(termRefresh, "guard builtinPro == true, builtinProTermDebugOverride == nil"),
+                     sourceHas(termRefresh, "LastfmBuiltinProTerm.due("),
+                     sourceHas(termRefresh, "UserDefaults.standard.set(data, forKey: Self.builtinProTermDefaultsKey)"),
+                     sourceHas(termRefresh, "UserDefaults.standard.removeObject(forKey: Self.builtinProTermDefaultsKey)"),
+                     sourceHas(sourceBody("func refreshBuiltinProIfStale()", in: watcher), "refreshBuiltinProTermIfStale()"),
+                     sourceHas(sourceBody("static func fetchBuiltinProTerm()", in: sourceText("lyrimuse/Settings/LastfmAppKeys.swift")),
+                               "request.httpShouldHandleCookies = false"),
+                     sourceHas(tab, "guard lastfmKeyBadge == .builtin(.pro) else { return .hidden }"),
+                     sourceHas(tab, "LastfmHeaderKeyLine(badge: lastfmKeyBadge, proTerm: lastfmProTerm)"),
+                     sourceHas(sourceBody("private var untilText: String?", in: subtitle), "locale: L10n.locale")],
+                    Array(repeating: true, count: 9),
+                    "页头 Pro 到期日(契约): 只在内置 key 已开通时随 Pro 查询读、不带 cookie,读到落偏好、没有就清掉;个人 key 不写;日期按界面语言")
         // 页头:Last.fm 页跟 ListenBrainz 等页同一种居中页头,连接状态只在胶囊里(12 章决策 156);用户名、主页、key 和账号动作
         // 收在胶囊那一块(12 章决策 159),开关在胶囊那一排、待补交在下面,连着时没有「账号信息」卡(12 章决策 169、170)。
         let pageBody = sourceBody("SettingsPageCustomHeader {", in: tab)

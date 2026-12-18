@@ -3053,6 +3053,7 @@
 "自带读音" = "Telaffuz var";
 "自由" = "Serbest";
 "自适应" = "Uyarlanabilir";
+"至 %@" = "%@ tarihine kadar";
 "至少 %@ 次" = "En az %@ dinleme";
 "至少两个时长与本地一致的歌词源显示此段为间奏、无歌词，而这份歌词在此处填入了其他段落的歌词，时间轴有误，播放至中段时将错位" = "Süresi bu parçayla eşleşen en az iki şarkı sözü kaynağı bu bölümü sözsüz bir enstrümantal ara olarak gösteriyor, ancak bu şarkı sözleri buraya başka bir bölümün satırlarını yerleştiriyor. Zamanlama hatalı olduğundan parçanın ortasında sözler kayar";
 "至少两个曲长与本地一致、时间轴相互吻合的歌词源显示，这份歌词整体提前或延后 2.5 秒以上，可能是基于前奏长度不同的另一个母带制作，与当前播放会整首错位" = "Süresi bu parçayla eşleşen ve zamanlamaları birbiriyle uyuşan en az iki kaynak, bu şarkı sözlerinin baştan sona 2,5 saniyeden fazla erken veya geç olduğunu gösteriyor. Büyük olasılıkla giriş uzunluğu farklı başka bir master kayda göre zamanlanmış; burada parça boyunca kayık kalır";

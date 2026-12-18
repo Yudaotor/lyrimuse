@@ -2428,9 +2428,15 @@ struct AccountLinkingTab: View {
         return "\(kind)|\(lastfmDisplayName)|\(LastfmKeyPolicy.fingerprint(lastfmOwnKey))"
     }
 
+    /// 内置 key 已开通 Pro 时页头写不写到期日(`LastfmBuiltinProTerm.display`);个人 key 一律不写。
+    private var lastfmProTerm: LastfmBuiltinProTerm.Display {
+        guard lastfmKeyBadge == .builtin(.pro) else { return .hidden }
+        return LastfmBuiltinProTerm.display(mirrorStatus.builtinProTerm, account: LastfmAppKeys.builtinAccount, now: Date())
+    }
+
     /// 页头胶囊下面那行小字(`LastfmHeaderKeyLine`),按标的那把 key 问对应账号的 Pro,换账号 / key 马上重问。
     private var lastfmHeaderKeyLine: some View {
-        LastfmHeaderKeyLine(badge: lastfmKeyBadge)
+        LastfmHeaderKeyLine(badge: lastfmKeyBadge, proTerm: lastfmProTerm)
             .task(id: lastfmProQueryID) {
                 while !Task.isCancelled {
                     switch lastfmKeyBadge {
@@ -3994,18 +4000,20 @@ extension AccountDestination {
 
 /// Last.fm 页头胶囊下面那行小字:用的哪把 key 和它的 Pro 状态,「内置 API Key · 未开通 Pro  赞助」/「内置 API Key · [Pro]」/
 /// 「个人 API Key · 未开通 Pro」/「个人 API Key · [Pro]」。个人 key 查的是已连接账号自己,没有「赞助」。
+/// 内置 key 已开通、镜像上有到期日时是「内置 API Key · [Pro] 至 <日期>」,不到 14 天到期再带「赞助」(`proTerm`)。
 /// 这把 key 被拒时胶囊已报状态(内置的「内置 API Key 未开通 Pro」,个人的「需重新登录」/「需要 Last.fm Pro」),这里不写 Pro 状态;
 /// 内置的被拒时 key 也不写,只留「赞助」。统计、榜单两段顶部有要 Pro 的说明卡时(`LastfmStatsService.keyRejected`)赞助入口在卡上,
 /// 这里不带「赞助」(`LastfmKeyBadge.showsSponsorLink`),什么都不剩时整行不画。一行放不下时 Pro 状态和「赞助」换到第二行,字不截断。
 /// 单独成一个视图:只有它看统计服务,统计数据刷新不牵动整个账号页。见 12 章决策 104、159、174。
 private struct LastfmHeaderKeyLine: View {
     let badge: LastfmKeyBadge
+    let proTerm: LastfmBuiltinProTerm.Display
     @ObservedObject private var stats = LastfmStatsService.shared
 
     var body: some View {
         let showsKey = badge != .builtin(.rejected)
         let hasPro = badge.pro == .notPro || badge.pro == .pro
-        let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected)
+        let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected, proEndsSoon: proTerm.sponsors)
         if showsKey || hasPro || sponsors {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
@@ -4044,14 +4052,24 @@ private struct LastfmHeaderKeyLine: View {
         Text(verbatim: "·").foregroundStyle(.tertiary)
     }
 
-    /// 这把 key 的 Pro 状态:未开通是一段字,已开通是「Pro」小标。
+    /// 这把 key 的 Pro 状态:未开通是一段字,已开通是「Pro」小标,有到期日时后面跟「至 <日期>」(按界面语言的日期格式)。
     @ViewBuilder
     private var proStatus: some View {
         switch badge.pro {
         case .notPro: Text(L10n.t("未开通 Pro"))
-        case .pro: SettingsProBadge()
+        case .pro:
+            HStack(spacing: 4) {
+                SettingsProBadge()
+                if let until = untilText { Text(until) }
+            }
         default: EmptyView()
         }
+    }
+
+    private var untilText: String? {
+        guard case let .until(y, m, d, _) = proTerm, let date = LastfmBuiltinProTerm.date(year: y, month: m, day: d) else { return nil }
+        let day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale))
+        return String(format: L10n.t("至 %@"), day)
     }
 
     /// 整行是次要色,链接要自己带强调色才看得出能点。

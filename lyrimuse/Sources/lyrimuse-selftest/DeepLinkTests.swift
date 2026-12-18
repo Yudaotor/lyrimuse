@@ -1516,6 +1516,18 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/lastfm-builtin-pro?state=auto")],
                     [.debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil))],
                     "debug: 内置 key 当作已开通 / 未开通 Pro / 交还")
+        expectEqual([link("lyrimuse://debug/lastfm-builtin-pro?state=pro&until=2027-01-18"),
+                     link("lyrimuse://debug/lastfm-builtin-pro?state=pro&until=2026-12-25&checked-days-ago=8")],
+                    [.debug(.lastfmBuiltinPro(pro: true, until: "2027-01-18")),
+                     .debug(.lastfmBuiltinPro(pro: true, until: "2026-12-25", checkedDaysAgo: 8))],
+                    "debug: 内置 key 当作已开通,带 Pro 到期日和几天前核对的")
+        expectEqual([link("lyrimuse://debug/lastfm-builtin-pro?state=free&until=2027-01-18"),
+                     link("lyrimuse://debug/lastfm-builtin-pro?state=auto&until=2027-01-18"),
+                     link("lyrimuse://debug/lastfm-builtin-pro?state=pro&until=2027-02-30"),
+                     link("lyrimuse://debug/lastfm-builtin-pro?state=pro&until=20270118"),
+                     link("lyrimuse://debug/lastfm-builtin-pro?state=pro&checked-days-ago=3"),
+                     link("lyrimuse://debug/lastfm-builtin-pro?state=pro&until=2027-01-18&checked-days-ago=-1")].allSatisfy { $0 == nil }, true,
+                    "debug: 到期日只跟 state=pro 一起认;日子不存在、写法不对、只带核对天数、天数为负都不认")
         expectEqual([link("lyrimuse://debug/lastfm-own-pro?state=PRO"), link("lyrimuse://debug/lastfm-own-pro?state=free"),
                      link("lyrimuse://debug/lastfm-own-pro?state=auto")],
                     [.debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil))],
@@ -2393,6 +2405,7 @@ func runDeepLinkTests() {
             .debug(.lastfmReads(rejected: true, key: "builtin")), .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil)),
             .debug(.lastfmReads(rejected: false, fallback: true)),
             .debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil)),
+            .debug(.lastfmBuiltinPro(pro: true, until: "2027-01-18")), .debug(.lastfmBuiltinPro(pro: true, until: "2026-12-25", checkedDaysAgo: 8)),
             .debug(.lastfmCredentials(hidden: true)), .debug(.lastfmCredentials(hidden: false)),
             .debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil)),
             .debug(.lastfmUnverifiable(action: "submit")), .debug(.lastfmUnverifiable(action: "dry-run")),

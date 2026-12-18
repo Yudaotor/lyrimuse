@@ -672,8 +672,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// (`debug/lastfm-credentials?state=none|auto`,`auto` = 交还)。只改 App 内存里那一份。true = 当作没有。
         case lastfmCredentials(hidden: Bool)
         /// 账号卡当作内置 Last.fm key 已开通 / 未开通 Pro,不看查到的结论、不去查(`debug/lastfm-builtin-pro?state=pro|free|auto`,
-        /// `auto` = 交还)。只改 App 内存里那一份。true = 已开通,false = 未开通,nil = auto。
-        case lastfmBuiltinPro(pro: Bool?)
+        /// `auto` = 交还)。只改 App 内存里那一份。true = 已开通,false = 未开通,nil = auto。`state=pro` 可再带
+        /// `until=yyyy-MM-dd`(Pro 到期日,当作发布文件读到的)和 `checked-days-ago=N`(核对时间是 N 天前,默认 0),
+        /// 不带 `until` 就用读到的那份;别的 state 带 `until` 不认。
+        case lastfmBuiltinPro(pro: Bool?, until: String? = nil, checkedDaysAgo: Int = 0)
         /// 账号卡当作已连接账号(用个人 key 时)已开通 / 未开通 Pro,不看查到的结论、不去查(`debug/lastfm-own-pro?state=pro|free|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 已开通,false = 未开通,nil = auto。
         case lastfmOwnPro(pro: Bool?)
@@ -2392,10 +2394,21 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             default: return nil
             }
         case ("debug", "/lastfm-builtin-pro"):
+            let until = value("until")
+            let ago = value("checked-days-ago")
+            if let until, LastfmBuiltinProTerm.ymd(until) == nil { return nil }
+            if until == nil, ago != nil { return nil }
+            let days: Int
+            if let ago {
+                guard let n = Int(ago), (0...3650).contains(n) else { return nil }
+                days = n
+            } else {
+                days = 0
+            }
             switch value("state")?.lowercased() {
-            case "pro": self = .debug(.lastfmBuiltinPro(pro: true))
-            case "free": self = .debug(.lastfmBuiltinPro(pro: false))
-            case "auto": self = .debug(.lastfmBuiltinPro(pro: nil))
+            case "pro": self = .debug(.lastfmBuiltinPro(pro: true, until: until, checkedDaysAgo: days))
+            case "free" where until == nil: self = .debug(.lastfmBuiltinPro(pro: false))
+            case "auto" where until == nil: self = .debug(.lastfmBuiltinPro(pro: nil))
             default: return nil
             }
         case ("debug", "/lastfm-unverifiable"):
@@ -3460,9 +3473,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lastfmCredentials(hidden):
                 components.path = "/lastfm-credentials"
                 components.queryItems = [URLQueryItem(name: "state", value: hidden ? "none" : "auto")]
-            case let .lastfmBuiltinPro(pro):
+            case let .lastfmBuiltinPro(pro, until, checkedDaysAgo):
                 components.path = "/lastfm-builtin-pro"
                 components.queryItems = [URLQueryItem(name: "state", value: pro.map { $0 ? "pro" : "free" } ?? "auto")]
+                if pro == true, let until {
+                    components.queryItems?.append(URLQueryItem(name: "until", value: until))
+                    if checkedDaysAgo != 0 {
+                        components.queryItems?.append(URLQueryItem(name: "checked-days-ago", value: String(checkedDaysAgo)))
+                    }
+                }
             case let .lastfmOwnPro(pro):
                 components.path = "/lastfm-own-pro"
                 components.queryItems = [URLQueryItem(name: "state", value: pro.map { $0 ? "pro" : "free" } ?? "auto")]

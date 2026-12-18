@@ -1090,9 +1090,12 @@ enum DebugDeepLinks {
         case let .lastfmCredentials(hidden):
             LastfmStatsService.shared.debugCredentialsHidden = hidden
             logger.notice("debug lastfm credentials hidden=\(hidden, privacy: .public)")
-        case let .lastfmBuiltinPro(pro):
-            LastfmMirrorStatusWatcher.shared.setBuiltinProDebugOverride(pro: pro)
-            logger.notice("debug lastfm builtin pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
+        case let .lastfmBuiltinPro(pro, until, checkedDaysAgo):
+            let term = until.flatMap {
+                LastfmBuiltinProTerm.debugTerm(until: $0, checkedDaysAgo: checkedDaysAgo, account: LastfmAppKeys.builtinAccount, now: Date())
+            }
+            LastfmMirrorStatusWatcher.shared.setBuiltinProDebugOverride(pro: pro, term: term)
+            logger.notice("debug lastfm builtin pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public) until=\(until ?? "-", privacy: .public) checkedDaysAgo=\(checkedDaysAgo, privacy: .public)")
         case let .lastfmUnverifiable(action):
             let backfill = ScrobbleBackfillService.shared
             switch action {
