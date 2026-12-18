@@ -2,14 +2,16 @@
 //
 // 读法逐项照 App 里 AppleScript 那条路的探针(Firefox 没有脚本接口,那条路进不来):
 //   probe    同 YouTubeMusicAdProbe.probeJS 的五段 ad-showing|徽章|裸标题|计数|页面专辑,App 用同一个 parse 解;
-//   duration 同 BrowserPositionProbe.youtubeMusicScript 读进度文字里的总时长;
+//   duration / elapsed 同 BrowserPositionProbe.youtubeMusicScript 读进度文字里的总时长和已播秒数
+//            (App 拿 elapsed 校验 currentTime:电台 / 续播模式下 currentTime 是整个会话的累计时间);
 //   ident    同 youtubeMusicVideoIdentityJS 读 #movie_player.getPlayerResponse() 的视频身份。
 // 判据改动时两边一起改(selftest browser-extension 组按标志串核对)。
 // 页面自己的对象(播放器接口、队列数据)经 wrappedJSObject 读:内容脚本默认看不见页面 JS 挂上去的属性。
 "use strict";
 
 const PLAYING_INTERVAL_MS = 1000;
-const PAUSED_INTERVAL_MS = 3000;
+// 暂停时也要比 App 的 BrowserExtensionBridge.reportMaxAge(5 秒)报得勤,不然暂停中的标签页对不上。
+const PAUSED_INTERVAL_MS = 2000;
 // 这一页的编号:后台拿不到 sender.tab 时(Zen 里会这样)用它区分标签页。
 const PAGE_ID = Math.floor(Math.random() * 2147483647);
 
@@ -102,12 +104,13 @@ function probe() {
   return [adShowing, badge, bare, slot, album.replace(/[\r\n]+/g, " ")].join("|");
 }
 
-function duration() {
+function timeInfo() {
   const el = document.querySelector(".time-info") || document.querySelector("ytmusic-miniplayer .ytMusicMiniPlayerTimeInfo");
   const parts = text(el).split("/");
-  if (parts.length !== 2) return 0;
+  if (parts.length !== 2) return { elapsed: -1, duration: 0 };
+  const cur = toSecs(parts[0]);
   const total = toSecs(parts[1]);
-  return total > 0 ? total : 0;
+  return { elapsed: cur >= 0 && total >= 0 ? cur : -1, duration: total > 0 ? total : 0 };
 }
 
 function ident() {
@@ -127,13 +130,15 @@ function report() {
   const md = metadata();
   const title = pageTitle(md);
   if (!title) return null;
+  const ti = timeInfo();
   return {
     title,
     artist: md ? md.artist : "",
     album: md ? md.album : "",
     probe: probe(),
     position: Number.isFinite(video.currentTime) ? video.currentTime : 0,
-    duration: duration(),
+    elapsed: ti.elapsed,
+    duration: ti.duration,
     paused: !!video.paused,
     at: Date.now(),
     artwork: md && md.artwork.indexOf("http") === 0 ? md.artwork : "",

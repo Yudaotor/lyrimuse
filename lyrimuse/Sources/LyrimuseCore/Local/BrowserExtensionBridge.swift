@@ -25,6 +25,11 @@ public enum BrowserExtensionBridge {
     /// 扩展在 Firefox 扩展商店的页面。
     public static let addonPageURL = URL(string: "https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/")!
 
+    /// 扩展读得了的网站(`content.js` 只注入这些)。别的平台的卡片里不列 Firefox 系浏览器。
+    public static let supportedPlatformIDs: Set<String> = ["youtubeMusic"]
+
+    public static func supports(platformID: String) -> Bool { supportedPlatformIDs.contains(platformID) }
+
     public static func isExtensionBrowser(_ bundleID: String?) -> Bool {
         guard let bundleID else { return false }
         return browserBundleIDs.contains(bundleID)
@@ -104,8 +109,10 @@ public enum BrowserExtensionBridge {
         public let album: String
         /// 跟 `YouTubeMusicAdProbe.probeJS` 同形的五段:ad-showing|徽章|裸标题|计数|页面专辑。
         public let probe: String
-        /// `<video>.currentTime`。
+        /// `<video>.currentTime`。电台 / 续播模式下是整个会话的累计时间,只有跟 `elapsed` 对得上时才算这首的位置。
         public let position: Double
+        /// 页面进度文字里的已播秒数(整秒);读不到是 -1。
+        public let elapsed: Double
         /// 页面进度文字里的总时长(秒);读不到是 0。
         public let duration: Double
         public let paused: Bool
@@ -116,13 +123,14 @@ public enum BrowserExtensionBridge {
         public let ident: String
 
         public init(tab: Int, title: String, artist: String, album: String, probe: String, position: Double,
-                    duration: Double, paused: Bool, at: Double, artwork: String, ident: String) {
+                    elapsed: Double = -1, duration: Double, paused: Bool, at: Double, artwork: String, ident: String) {
             self.tab = tab
             self.title = title
             self.artist = artist
             self.album = album
             self.probe = probe
             self.position = position
+            self.elapsed = elapsed
             self.duration = duration
             self.paused = paused
             self.at = at
@@ -146,22 +154,29 @@ public enum BrowserExtensionBridge {
               let type = object["type"] as? String else { return nil }
         func string(_ key: String) -> String { (object[key] as? String) ?? "" }
         func number(_ key: String) -> Double? { (object[key] as? NSNumber)?.doubleValue }
+        // 整数字段别直接 `Int(Double)`:1e300、NaN 会让转换当场崩溃,本机任何进程都发得出这种消息。
+        func integer(_ key: String) -> Int? {
+            guard let value = number(key), value.isFinite else { return nil }
+            return Int(exactly: value.rounded())
+        }
         switch type {
         case "hello":
-            guard let version = number("v"), !string("browser").isEmpty else { return nil }
-            return .hello(Hello(version: Int(version), browserName: string("browser"), zen: (object["zen"] as? Bool) ?? false))
+            guard let version = integer("v"), !string("browser").isEmpty else { return nil }
+            return .hello(Hello(version: version, browserName: string("browser"), zen: (object["zen"] as? Bool) ?? false))
         case "report":
-            guard let tab = number("tab"), let position = number("position"), let at = number("at"),
+            guard let tab = integer("tab"), let position = number("position"), let at = number("at"),
                   position.isFinite, at.isFinite else { return nil }
             let duration = number("duration") ?? 0
-            return .report(Report(tab: Int(tab), title: string("title"), artist: string("artist"), album: string("album"),
+            let elapsed = number("elapsed") ?? -1
+            return .report(Report(tab: tab, title: string("title"), artist: string("artist"), album: string("album"),
                                   probe: string("probe"), position: max(0, position),
+                                  elapsed: elapsed.isFinite && elapsed >= 0 ? elapsed : -1,
                                   duration: duration.isFinite ? max(0, duration) : 0,
                                   paused: (object["paused"] as? Bool) ?? false, at: at,
                                   artwork: string("artwork"), ident: string("ident")))
         case "gone":
-            guard let tab = number("tab") else { return nil }
-            return .gone(tab: Int(tab))
+            guard let tab = integer("tab") else { return nil }
+            return .gone(tab: tab)
         default:
             return nil
         }
@@ -200,18 +215,24 @@ public enum BrowserExtensionBridge {
         YouTubeMusicAdProbe.parse(report.probe)
     }
 
-    /// 报告当成进度探针的精确读数:页面在放、总时长跟快照对得上(同 `BrowserPositionProbe.pageDurationToleranceSecs`),
-    /// 读数时刻不在将来。拿不准就是 nil。
+    /// 报告当成进度探针的一次读数:页面在放、总时长跟快照对得上(同 `BrowserPositionProbe.pageDurationToleranceSecs`),
+    /// 读数时刻不在将来。精不精确同 `BrowserPositionProbe.youtubeMusicScript`:`currentTime` 比进度文字的秒数多出
+    /// `[0, currentTimeSlackSecs)` 才算这首的精确位置,否则(电台 / 续播的累计时间)退回文字的整秒。
+    /// 读不到进度文字(`elapsed` < 0)就不用。拿不准就是 nil。
     public static func positionReading(_ report: Report, expectedDuration: Double, now: Date)
-        -> (seconds: Double, readAt: Date)? {
-        guard !report.paused else { return nil }
+        -> (seconds: Double, readAt: Date, isPrecise: Bool)? {
+        guard !report.paused, report.elapsed >= 0 else { return nil }
         if expectedDuration > 0, report.duration > 0,
            abs(report.duration - expectedDuration) > BrowserPositionProbe.pageDurationToleranceSecs {
             return nil
         }
         let readAt = report.readAt
         guard readAt <= now.addingTimeInterval(1), now.timeIntervalSince(readAt) <= reportMaxAge else { return nil }
-        return (report.position, min(readAt, now))
+        let lead = report.position - report.elapsed
+        if lead >= 0, lead < BrowserPositionProbe.currentTimeSlackSecs {
+            return (report.position, min(readAt, now), true)
+        }
+        return (report.elapsed, min(readAt, now), false)
     }
 }
 

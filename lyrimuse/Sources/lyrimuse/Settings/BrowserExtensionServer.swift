@@ -14,6 +14,8 @@ import OSLog
 final class BrowserExtensionServer: ObservableObject {
     static let shared = BrowserExtensionServer()
     static let maxConnections = 8
+    /// 监听失败(端口被占,多半是升级重启时旧进程还没放掉)之后隔多久再试。
+    static let listenRetryDelay: TimeInterval = 30
 
     enum State: Equatable {
         case off
@@ -59,6 +61,7 @@ final class BrowserExtensionServer: ObservableObject {
         } catch {
             state = .failed(error.localizedDescription)
             log.error("listener create failed: \(error.localizedDescription, privacy: .public)")
+            scheduleListenRetry()
             return
         }
         listener = made
@@ -78,6 +81,7 @@ final class BrowserExtensionServer: ObservableObject {
                     self.log.error("listener failed: \(error.localizedDescription, privacy: .public)")
                     self.listener?.cancel()
                     self.listener = nil
+                    self.scheduleListenRetry()
                 default:
                     break
                 }
@@ -87,6 +91,16 @@ final class BrowserExtensionServer: ObservableObject {
             MainActor.assumeIsolated { self?.accept(connection) }
         }
         made.start(queue: .main)
+    }
+
+    private func scheduleListenRetry() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.listenRetryDelay) { [weak self] in
+            MainActor.assumeIsolated { self?.startIfNeeded() }
+        }
+    }
+
+    fileprivate func rejectedBrowser(_ name: String) {
+        log.notice("closed a connection from an unrecognized browser \(name, privacy: .public)")
     }
 
     private func accept(_ nw: NWConnection) {
@@ -246,6 +260,7 @@ final class BrowserExtensionConnection {
         case .hello(let hello):
             guard bundleID == nil else { return }
             guard let id = BrowserExtensionBridge.bundleID(forBrowserName: hello.browserName, zen: hello.zen) else {
+                server?.rejectedBrowser(hello.browserName)
                 close()
                 return
             }

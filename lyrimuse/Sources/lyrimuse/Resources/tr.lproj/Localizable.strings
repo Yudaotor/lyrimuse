@@ -341,6 +341,7 @@
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” zaten yerleşik bir çalar. Yukarıdaki “Müzik Uygulamaları” bölümünden seçin";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” şarkı sözü zamanlamasını eşzamanlamak için kullanılamaz. Bu özellik çalma konumunu tarayıcıya küçük bir JavaScript çalıştırtarak okur ve bu uygulama bunun için bir betik komutu sunmuyor";
 "「%@」有未保存的修改" = "“%@” Parçasında Kaydedilmemiş Değişiklikler Var";
+"「%@」目前只能用于 YouTube Music" = "“%@” şimdilik yalnızca YouTube Music ile kullanılabilir";
 "「全部屏幕」在每块屏幕的菜单栏上各显示一份；「自动」优先主屏幕；指定的屏幕断开时按「自动」显示" = "“Tüm Ekranlar” her ekranın menü çubuğunda ayrı bir kopya gösterir; “Otomatik” ana ekranı tercih eder; seçilen ekranın bağlantısı kesilirse “Otomatik” kullanılır";
 "「在播放器上收听」" = "“Çalarda Dinle”";
 "「正在收听」后面显示" = "“Dinliyor” Önünde";

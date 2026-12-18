@@ -6,9 +6,9 @@
     "message": "讓這台 Mac 上的 Lyrimuse 顯示 YouTube Music 正在播放的歌詞，並保持同步"
   },
   "statusConnected": {
-    "message": "已連接 Lyrimuse"
+    "message": "已連線到 Lyrimuse"
   },
   "statusDisconnected": {
-    "message": "未連接，請在這台 Mac 上開啟 Lyrimuse"
+    "message": "未連線，請在這台 Mac 上開啟 Lyrimuse"
   }
 }

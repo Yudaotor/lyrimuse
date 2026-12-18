@@ -14,8 +14,9 @@ func runBrowserExtensionTests() {
     let nowMs = now.timeIntervalSince1970 * 1000
 
     func report(tab: Int = 1, title: String = "Song", probe: String = "0|0|0||Album", position: Double = 42.5,
-                duration: Double = 200, paused: Bool = false, ageMs: Double = 200) -> B.Report {
-        B.Report(tab: tab, title: title, artist: "Artist", album: "", probe: probe, position: position, duration: duration,
+                elapsed: Double = 42, duration: Double = 200, paused: Bool = false, ageMs: Double = 200) -> B.Report {
+        B.Report(tab: tab, title: title, artist: "Artist", album: "", probe: probe, position: position, elapsed: elapsed,
+                 duration: duration,
                  paused: paused, at: nowMs - ageMs, artwork: "https://lh3.googleusercontent.com/x", ident: "#abcdefghijk,MUSIC_VIDEO_TYPE_ATV")
     }
 
@@ -60,6 +61,19 @@ func runBrowserExtensionTests() {
         expectEqual(true, false, "扩展通道: report 解不出来")
     }
     expectEqual(decode(#"{"type":"report","tab":7,"position":"x","at":1}"#), nil, "扩展通道: 进度不是数字不认")
+    expectEqual(decode(#"{"type":"hello","v":1e300,"browser":"Firefox"}"#), nil, "扩展通道: hello 版本号超出整数范围不认、不崩")
+    expectEqual(decode(#"{"type":"report","tab":1e19,"position":1,"at":1}"#), nil, "扩展通道: 标签页号超出整数范围不认、不崩")
+    expectEqual(decode(#"{"type":"gone","tab":-1e300}"#), nil, "扩展通道: gone 的标签页号超出范围不认、不崩")
+    if case .report(let r)? = decode(#"{"type":"report","tab":1,"position":3,"elapsed":2,"at":1}"#) {
+        expectEqual(r.elapsed, 2, "扩展通道: 解进度文字的已播秒数")
+    } else {
+        expectEqual(true, false, "扩展通道: 带 elapsed 的 report 解不出来")
+    }
+    if case .report(let r)? = decode(#"{"type":"report","tab":1,"position":3,"at":1}"#) {
+        expectEqual(r.elapsed, -1, "扩展通道: 老扩展没有 elapsed 记成 -1")
+    }
+    expectEqual(B.supports(platformID: "youtubeMusic"), true, "扩展通道: 支持 YouTube Music")
+    expectEqual(B.supports(platformID: "spotifyWeb"), false, "扩展通道: 不支持 Spotify 网页版")
     expectEqual(decode(#"{"type":"gone","tab":3}"#), .gone(tab: 3), "扩展通道: 解 gone")
     expectEqual(decode(#"{"type":"future"}"#), nil, "扩展通道: 不认识的类型不认、不报错")
     expectEqual(decode("not json"), nil, "扩展通道: 不是 JSON 不认")
@@ -97,6 +111,14 @@ func runBrowserExtensionTests() {
     // ---- 报告当成精确读数 ----
     let reading = B.positionReading(song, expectedDuration: 200, now: now)
     expectEqual(reading?.seconds, 42.5, "扩展通道: 精确读数就是 currentTime")
+    expectEqual(reading?.isPrecise, true, "扩展通道: currentTime 比进度文字多出不到 1.25 秒算精确")
+    let radio = B.positionReading(report(position: 516.3, elapsed: 42), expectedDuration: 200, now: now)
+    expectEqual(radio.map { [$0.seconds, $0.isPrecise ? 1 : 0] }, [42, 0],
+                "扩展通道: 电台 / 续播的累计 currentTime 不用,退回进度文字的整秒")
+    expectEqual(B.positionReading(report(position: 41.5, elapsed: 42), expectedDuration: 200, now: now)?.isPrecise, false,
+                "扩展通道: currentTime 比进度文字还小不算精确")
+    expectEqual(B.positionReading(report(elapsed: -1), expectedDuration: 200, now: now) == nil, true,
+                "扩展通道: 读不到进度文字(老扩展)不给读数")
     expectEqual(reading.map { Int((now.timeIntervalSince($0.readAt) * 1000).rounded()) }, 200, "扩展通道: 读数时刻取扩展的时间戳")
     expectEqual(B.positionReading(report(paused: true), expectedDuration: 200, now: now) == nil, true, "扩展通道: 暂停不给读数")
     expectEqual(B.positionReading(report(ageMs: -5000), expectedDuration: 200, now: now) == nil, true, "扩展通道: 将来的读数不用")
@@ -163,6 +185,28 @@ func runBrowserExtensionTests() {
     let gecko = ((manifest?["browser_specific_settings"] as? [String: Any])?["gecko"] as? [String: Any])
     expectEqual(gecko?["id"] as? String, "lyrimuse-bridge@yudaotor.me", "扩展契约: 扩展 ID 固定(扩展商店按它认同一个扩展)")
     expectEqual(manifest?["default_locale"] as? String, "en", "扩展契约: 默认语言英文")
+    expectEqual(sourceHas(content, "elapsed: ti.elapsed,") && sourceHas(content, "const cur = toSecs(parts[0]);"), true,
+                "扩展契约: 内容脚本报进度文字的已播秒数(App 拿它校验 currentTime)")
+    expectEqual(sourceHas(background, "} else if (!retryTimer) {"), true, "扩展契约: 没连上时等退避计时器,不是每份读数都重连")
+    expectEqual(sourceHas(background, "if (connected && Date.now() - openedAt >= STABLE_CONNECTION_MS) retryIndex = 0;"), true,
+                "扩展契约: 连上不满 10 秒就断的不重置退避")
+    expectEqual(sourceHas(background, "if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;"), true,
+                "扩展契约: 等 hello 期间连接断了不再标成已连接")
+    expectEqual(sourceHas(background, "browser.runtime.onStartup.addListener(() => connect());"), true,
+                "扩展契约: 浏览器启动时连一次")
+    expectEqual(sourceHas(sourceBody("function scheduleRetry()", in: background), "pruneStale();"), true,
+                "扩展契约: 重试前丢掉过期读数(Zen 里关了的标签页收不到 onRemoved)")
+    let probeSource = file("lyrimuse/Sources/LyrimuseCore/Local/BrowserPositionProbe.swift")
+    let fromExtension = sourceBody("private func readFromExtension(", in: probeSource)
+    expectEqual(sourceHas(fromExtension, "if let changed = trackChangedAt, reading.readAt < changed { return }")
+                && sourceHas(fromExtension, "isPrecise: reading.isPrecise)"), true,
+                "扩展接线: 换歌之前的报告不用,精度按读数自己的")
+    expectEqual(sourceHas(fromExtension, "if let art = KasetPlayerInfo.coverArtworkURL(report.artwork) {")
+                && sourceHas(fromExtension, "pageVideoFrameSink?(key, frame)"), true,
+                "扩展接线: 封面同 parseReading,只交曲库专辑图,MV 截图只给 Discord 兜底")
+    let pairing = file("lyrimuse/Sources/lyrimuse/Settings/BrowserPairing.swift")
+    expectEqual(sourceHas(pairing, "let viaExtension = BrowserExtensionBridge.supports(platformID: platformID)"), true,
+                "扩展接线: 扩展读不了的平台卡片里不列 Firefox 系浏览器")
     expectEqual(sourceHas(background, #"if (message.kind === "status") return settledStatus();"#)
                 && sourceHas(sourceBody("function settledStatus()", in: background), "connect();"), true,
                 "扩展契约: 面板问状态时没连着先重连、等一会儿再答(后台刚被叫醒时连接还在建)")

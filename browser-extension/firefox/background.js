@@ -8,14 +8,20 @@
 const PORT = 47317;
 const URL_BRIDGE = `ws://127.0.0.1:${PORT}/bridge`;
 const PROTOCOL_VERSION = 1;
-const RETRY_DELAYS_MS = [1000, 2000, 5000, 10000, 30000];
+// 封顶 5 秒:App 升级重启后要尽快连回来,等着的这段广告复核拿不到读数,这一首会被拦。
+const RETRY_DELAYS_MS = [1000, 2000, 5000];
 // 工具栏面板问状态时最多等多久:Firefox 会挂起空闲约 30 秒的后台,面板打开才把它叫醒,这时连接还在建。
 const STATUS_SETTLE_MS = 1500;
+// 连上不满这么久就断的(App 拒收、认不出浏览器)不算稳定,退避照旧往上走,免得每秒握手一次。
+const STABLE_CONNECTION_MS = 10000;
+// 补发时丢掉多旧的读数:App 本来只用 5 秒内的;Zen 里标签页关了收不到 tabs.onRemoved,旧读数靠这个清。
+const STALE_REPORT_MS = 10000;
 
 let socket = null;
 let connected = false;
 let retryIndex = 0;
 let retryTimer = null;
+let openedAt = 0;
 // 每个标签页最近一份读数:连上(或重连)后先补发一遍,App 不用等下一拍。
 const latest = new Map();
 
@@ -40,14 +46,18 @@ function connect() {
   }
   socket = ws;
   ws.onopen = async () => {
-    ws.send(JSON.stringify(await hello()));
+    const greeting = await hello();
+    if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify(greeting));
     connected = true;
-    retryIndex = 0;
+    openedAt = Date.now();
+    pruneStale();
     for (const [tab, report] of latest) ws.send(JSON.stringify(Object.assign({ type: "report", tab }, report)));
   };
   ws.onclose = () => {
     if (socket === ws) {
       socket = null;
+      if (connected && Date.now() - openedAt >= STABLE_CONNECTION_MS) retryIndex = 0;
       connected = false;
       scheduleRetry();
     }
@@ -55,7 +65,15 @@ function connect() {
   ws.onerror = () => {};
 }
 
+function pruneStale() {
+  const now = Date.now();
+  for (const [tab, report] of latest) {
+    if (!(now - report.at <= STALE_REPORT_MS)) latest.delete(tab);
+  }
+}
+
 function scheduleRetry() {
+  pruneStale();
   if (retryTimer || latest.size === 0) return;
   const delay = RETRY_DELAYS_MS[Math.min(retryIndex, RETRY_DELAYS_MS.length - 1)];
   retryIndex += 1;
@@ -81,7 +99,7 @@ function settledStatus() {
 function send(message) {
   if (connected && socket && socket.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify(message));
-  } else {
+  } else if (!retryTimer) {
     connect();
   }
 }
@@ -108,5 +126,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
 });
 
 browser.tabs.onRemoved.addListener((tab) => forget(tab));
+// 浏览器启动时把后台叫起来连一次,App 那边才知道这个浏览器装着扩展。
+browser.runtime.onStartup.addListener(() => connect());
 
 connect();
