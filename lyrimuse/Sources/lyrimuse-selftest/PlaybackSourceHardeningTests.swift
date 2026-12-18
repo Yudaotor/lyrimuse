@@ -1121,6 +1121,26 @@ private func scriptServerTests() {
     expectEqual(s1.count == 3 && s2.count == 3 && s3.count == 3 && s1[0] == s2[0] && s3[0] != s1[0] && s3[1] == "1"
                 && bySize.launchCount == 2, true, "常驻脚本: 回答累计到字节上限换新进程")
     bySize.stop()
+
+    // 闲置关进程:判法是纯函数;真进程闲够了被关掉,下次问再起一个。
+    let idleT0 = Date(timeIntervalSince1970: 1_000_000)
+    expectEqual(PersistentScriptServer.idleCheck(lastUsed: idleT0, now: idleT0.addingTimeInterval(30), idleStop: 30, running: true), .stop,
+                "常驻脚本闲置: 闲满时长就关")
+    expectEqual(PersistentScriptServer.idleCheck(lastUsed: idleT0, now: idleT0.addingTimeInterval(10), idleStop: 30, running: true),
+                .recheck(after: 20), "常驻脚本闲置: 中途又被问过,按最后一次用的时刻补齐差的那段再查")
+    expectEqual(PersistentScriptServer.idleCheck(lastUsed: idleT0, now: idleT0.addingTimeInterval(99), idleStop: 30, running: false), .done,
+                "常驻脚本闲置: 进程已经没了(换新、超时杀掉)就不再查")
+    expectEqual(PersistentScriptServer.idleCheck(lastUsed: nil, now: idleT0, idleStop: 30, running: true), .done,
+                "常驻脚本闲置: 没问过不查")
+    let idler = PersistentScriptServer(label: "selftest idle", endMarker: marker, recycleAfterRequests: 100, idleStop: 0.1,
+                   disableAfterFailures: 2, launch: { .init(executable: "/usr/bin/perl", arguments: ["-e", fake]) })
+    let firstIdle = fields(idler.request("a", timeout: 5))
+    let idleDeadline = Date().addingTimeInterval(3)
+    while idler.currentPID != nil, Date() < idleDeadline { Thread.sleep(forTimeInterval: 0.02) }
+    let afterIdle = fields(idler.request("b", timeout: 5))
+    expectEqual(firstIdle.count == 3 && afterIdle.count == 3 && afterIdle[0] != firstIdle[0] && afterIdle[1] == "1"
+                && idler.idleStopCount == 1 && idler.launchCount == 2, true, "常驻脚本闲置: 闲够了关掉,下次问再起")
+    idler.stop()
     // 进程被前一个请求占着:等锁也算在 timeout 里,等不到交 nil(调用方起子进程),不排到前一个答完。
     // hold 占着进程直到测试建出放行文件:它照常答完(没超时)就说明下面两次都是在它占着时交回的,没排到它后面。
     // 等钩子报 hold 拿到锁再开第二个调用,别按固定时长猜;5 秒上限只在被测代码真去排队时才等得满。见 15 章决策 151。
@@ -1203,6 +1223,12 @@ private func scriptServerTests() {
                 "常驻取封面(契约): 先问取封面的常驻进程,用不上再起子进程")
     expectEqual(sourceBytes(clientSource, contain: "recycleAfterRequests: artworkServerRecycleAfterRequests, recycleAfterBytes: artworkServerRecycleAfterBytes,"), true,
                 "常驻取封面(契约): 取封面的常驻进程按次数和字节数换新")
+    expectEqual(sourceBytes(clientSource, contain: "idleStop: artworkServerIdleStop, launch: { getServerLaunch() })"), true,
+                "常驻取封面(契约): 取封面的常驻进程闲置就关")
+    let getServerDecl = sourceBody("static let getServer = PersistentScriptServer(", in: clientSource)
+    expectEqual(!getServerDecl.isEmpty && !sourceBytes(getServerDecl, contain: "idleStop"), true,
+                "常驻取数(契约): 每拍轮询那个不闲置关")
+    expectEqual(MediaControlClient.artworkServerIdleStop > 15, true, "常驻取封面: 闲置阈值比取封面重试的最长间隔(15 秒)长")
 
     // 常驻 helper(焦点被占时单问那一份):请求行拼法;本机装着 helper 时真跑一次脚本,问一个没在报的 App 答 null。
     expectEqual(NPC.snapshotServerRequest(bundleID: "com.netease.163music", ratePlaying: false), "com.netease.163music",
@@ -1216,6 +1242,10 @@ private func scriptServerTests() {
         .appendingPathComponent("LyrimuseCore/Local/NowPlayingClientsProbe.swift"), encoding: .utf8)) ?? ""
     expectEqual(sourceHas(probeSource, ".flatMap({ snapshotServer.request($0, timeout: timeout) }) ?? ProcessRunner.run(\"/usr/bin/perl\", arguments, timeout: timeout),"), true,
                 "常驻 helper(契约): 单问那一份先问常驻进程,用不上再起 perl")
+    expectEqual(sourceBytes(probeSource, contain: "recycleAfterRequests: snapshotServerRecycleAfterRequests, idleStop: snapshotServerIdleStop,"),
+                true, "常驻 helper(契约): 常驻 helper 闲置就关")
+    expectEqual(NPC.snapshotServerIdleStop > MediaControlClient.pausedFocusSlowScanInterval, true,
+                "常驻 helper: 闲置阈值比扫全部会话的最慢节拍长,问着时不反复关了又起")
     let installedHelper = "/Applications/Lyrimuse.app/Contents/Resources/nowplaying-clients/libnowplaying-clients.dylib"
     if FileManager.default.isReadableFile(atPath: installedHelper) {
         let npc = PersistentScriptServer(label: "selftest npc", endMarker: "__LYRIMUSE_SCRIPT_END__", recycleAfterRequests: 10,

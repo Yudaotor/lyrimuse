@@ -2061,6 +2061,9 @@ public enum MediaControlClient {
     /// 九张左右换一次);系统一直不给封面、回答很小的歌,答满这么多次也换。见 02 章决策 146。
     static let artworkServerRecycleAfterBytes = 1_500_000
     static let artworkServerRecycleAfterRequests = 60
+    /// 取封面的常驻进程只在换歌后那半分钟里被问(首轮重试加 `artworkConfirmDelays`,相邻两次最多隔 15 秒),
+    /// 这么久没被问就关掉,下一首再起(冷启动多几十毫秒,只落在取封面上)。见 02 章决策 366。
+    public static let artworkServerIdleStop: TimeInterval = 30
     /// 常驻 osascript 每答这么多次换一个:每答一次,进程涨 24~72KB。
     static let appleScriptServerRecycleAfterRequests = 100
     /// 某一家的常驻 osascript 这么久没被问过就关掉(那家退出了、或者一直有别的来源顶着),下次问再起。
@@ -2096,7 +2099,7 @@ public enum MediaControlClient {
     static let artworkServer = PersistentScriptServer(
         label: "media-control artwork server", endMarker: scriptServerEndMarker,
         recycleAfterRequests: artworkServerRecycleAfterRequests, recycleAfterBytes: artworkServerRecycleAfterBytes,
-        launch: { getServerLaunch() })
+        idleStop: artworkServerIdleStop, launch: { getServerLaunch() })
 
     /// 常驻取数进程的起法:`/usr/bin/perl -e getServerScript <适配框架>`。没走 build.sh 打包、找不到适配框架时为 nil。
     private static func getServerLaunch() -> PersistentScriptServer.Launch? {

@@ -15,6 +15,8 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 /// - 一次请求超时:SIGKILL 掉进程,这次按超时交回(`timedOut = true`,同 `ProcessRunner`),下次重开。
 /// - 起不来、半路退出:这次返回 nil,调用方自己退回每次起子进程那条路。连着 `disableAfterFailures` 次就停用
 ///   `disabledInterval`,这段时间一律返回 nil、不起进程。
+/// - 带了 `idleStop` 的,这么久没被问过就关掉进程(关法同换新),下次问再起。计时在本对象里,不靠调用方顺带检查;
+///   正在答的那一次算在用。
 /// - 脚本必须在 stdin 读到 EOF 时自己退出:App 退出(含被杀)时靠这一条不留孤儿。
 /// - 请求串行处理,同一时刻只有一次在飞;等前一次的时间也算在这次的 timeout 里,等不到交 nil(`send` 交 `.busy`)。会阻塞调用线程,别在主线程上调。
 public final class PersistentScriptServer: @unchecked Sendable {
@@ -36,6 +38,8 @@ public final class PersistentScriptServer: @unchecked Sendable {
     public let recycleAfterRequests: Int
     /// 非 nil = 一个进程的回答累计到这么多字节也换新的。
     public let recycleAfterBytes: Int?
+    /// 非 nil = 这么久没被问过就关掉进程。
+    public let idleStop: TimeInterval?
     public let disableAfterFailures: Int
     public let disabledInterval: TimeInterval
     private let launch: @Sendable () -> Launch?
@@ -52,8 +56,13 @@ public final class PersistentScriptServer: @unchecked Sendable {
     private var consecutiveFailures = 0
     private var disabledUntil: Date?
     private var launched = 0
+    private var startedAt: Date?
+    private var lastUsed: Date?
+    private var idleCheckPending = false
+    private var idleStops = 0
 
     public init(label: String, endMarker: String, recycleAfterRequests: Int, recycleAfterBytes: Int? = nil,
+                idleStop: TimeInterval? = nil,
                 disableAfterFailures: Int = 3, disabledInterval: TimeInterval = 600,
                 onAcquired: (@Sendable (String) -> Void)? = nil,
                 launch: @escaping @Sendable () -> Launch?) {
@@ -61,6 +70,7 @@ public final class PersistentScriptServer: @unchecked Sendable {
         self.endMarker = endMarker
         self.recycleAfterRequests = max(1, recycleAfterRequests)
         self.recycleAfterBytes = recycleAfterBytes.map { max(1, $0) }
+        self.idleStop = idleStop.map { max(0.01, $0) }
         self.disableAfterFailures = max(1, disableAfterFailures)
         self.disabledInterval = disabledInterval
         self.launch = launch
@@ -72,6 +82,13 @@ public final class PersistentScriptServer: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return launched
+    }
+
+    /// 因为闲置关过几次进程。
+    public var idleStopCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return idleStops
     }
 
     /// 正在用的那个进程的 pid,没有时为 nil。
@@ -104,6 +121,8 @@ public final class PersistentScriptServer: @unchecked Sendable {
         let deadline = Date().addingTimeInterval(timeout)
         guard lock.lock(before: deadline) else { return .busy }
         defer { lock.unlock() }
+        // 持着锁跑(声明在解锁之后,先执行):不论这次怎么结束,进程还在就从这一刻起算闲置。
+        defer { noteUsedLocked() }
         onAcquired?(line)
         if let until = disabledUntil {
             guard Date() >= until else { return .unavailable }
@@ -117,6 +136,9 @@ public final class PersistentScriptServer: @unchecked Sendable {
         switch readLocked(until: deadline) {
         case .answered(let status, let body):
             consecutiveFailures = 0
+            if answeredByCurrent == 0, let startedAt {
+                logger.notice("\(self.label, privacy: .public) first answer \(Int(Date().timeIntervalSince(startedAt) * 1000)) ms after start")
+            }
             answeredByCurrent += 1
             bytesByCurrent += body.count
             if answeredByCurrent >= recycleAfterRequests || recycleAfterBytes.map({ bytesByCurrent >= $0 }) == true {
@@ -182,6 +204,7 @@ public final class PersistentScriptServer: @unchecked Sendable {
         buffer.removeAll()
         answeredByCurrent = 0
         bytesByCurrent = 0
+        startedAt = Date()
         logger.notice("\(self.label, privacy: .public) started (pid \(process.processIdentifier), launch \(self.launched))")
         return true
     }
@@ -201,6 +224,57 @@ public final class PersistentScriptServer: @unchecked Sendable {
         bytesByCurrent = 0
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.exitGrace) {
             if process.isRunning { Darwin.kill(pid, SIGKILL) }
+        }
+    }
+
+    // MARK: - 闲置关进程
+
+    /// 闲置检查这一次怎么办:没有进程或没问过就不用再查;闲够了关;不够就等差的那段再查。纯函数,selftest 覆盖。
+    public enum IdleCheck: Equatable {
+        case done
+        case stop
+        case recheck(after: TimeInterval)
+    }
+
+    public static func idleCheck(lastUsed: Date?, now: Date, idleStop: TimeInterval, running: Bool) -> IdleCheck {
+        guard running, let lastUsed else { return .done }
+        let idle = now.timeIntervalSince(lastUsed)
+        return idle >= idleStop ? .stop : .recheck(after: idleStop - idle)
+    }
+
+    /// 记下这次用过的时刻;还没排闲置检查就排一个。一段时间里不管问多少次,只排一个检查(到点再按最后一次用的时刻续)。
+    private func noteUsedLocked() {
+        guard let idleStop, process != nil else { return }
+        lastUsed = Date()
+        guard !idleCheckPending else { return }
+        idleCheckPending = true
+        scheduleIdleCheck(after: idleStop)
+    }
+
+    private func scheduleIdleCheck(after delay: TimeInterval) {
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay) { [weak self] in self?.runIdleCheck() }
+    }
+
+    private func runIdleCheck() {
+        guard let idleStop else { return }
+        // 拿不到锁 = 有一次正在答,就是在用:过一个闲置时长再查。
+        guard lock.try() else {
+            scheduleIdleCheck(after: idleStop)
+            return
+        }
+        defer { lock.unlock() }
+        let now = Date()
+        switch Self.idleCheck(lastUsed: lastUsed, now: now, idleStop: idleStop, running: process != nil) {
+        case .done:
+            idleCheckPending = false
+        case .recheck(let after):
+            scheduleIdleCheck(after: after)
+        case .stop:
+            let idle = lastUsed.map { now.timeIntervalSince($0) } ?? 0
+            logger.notice("\(self.label, privacy: .public) stopped after \(idle, format: .fixed(precision: 0))s idle")
+            idleStops += 1
+            idleCheckPending = false
+            stopLocked(force: false)
         }
     }
 
