@@ -177,6 +177,9 @@ enum DebugDeepLinks {
             logger.notice("debug simulate idle")
         case .simulateOff:
             endSimulation()
+        case .openPlayer:
+            PlaybackCoordinator.shared.openResolvedPlayer()
+            logger.notice("debug open player")
         case let .toggleFavorite(expect):
             guard controlAllowed("favorite", expect: expect) else { return }
             PlaybackCoordinator.shared.toggleFavorited()

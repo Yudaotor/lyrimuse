@@ -265,6 +265,10 @@ func runBrowserExtensionTests() {
                 "扩展契约: 浏览器启动时连一次")
     expectEqual(sourceHas(sourceBody("function scheduleRetry()", in: background), "pruneStale();"), true,
                 "扩展契约: 重试前丢掉过期读数(Zen 里关了的标签页收不到 onRemoved)")
+    let axPress = file("lyrimuse/Sources/LyrimuseCore/Local/AccessibilitySkipPress.swift")
+    expectEqual(sourceHas(axPress, "for round in 0 ..< (justActivated ? geckoWarmupRounds : 1) where webArea == nil {")
+                    && sourceHas(axPress, "if round > 0, hasAnyWebArea(appElement) { break }"), true,
+                "AX 按键: 只在刚给 Firefox 系进程打开辅助功能时等建树,标签页不在前台不白等(切页后的重试会被放大)")
     let probeSource = file("lyrimuse/Sources/LyrimuseCore/Local/BrowserPositionProbe.swift")
     let fromExtension = sourceBody("private func readFromExtension(", in: probeSource)
     expectEqual(sourceHas(fromExtension, "if let changed = trackChangedAt, reading.readAt < changed { return }")

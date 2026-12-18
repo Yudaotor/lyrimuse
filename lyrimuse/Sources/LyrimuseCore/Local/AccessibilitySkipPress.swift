@@ -63,6 +63,8 @@ public enum AccessibilitySkipPress {
     public static let skipButtonIDPrefix = "skip-button"
     /// Firefox 系浏览器要先有辅助功能客户端「要求增强界面」才把网页挂进 AX 树:设 `AXEnhancedUserInterface`
     /// (返回「未实现」,但 Firefox 照样打开辅助功能,之后一直开着),设完异步建树,最多等这么多轮 `webAreaRetryDelay`。
+    /// 只在刚设的那一次等,树里出现了别的网页区域(前台标签页)就算建好、不再等:之后找不到就是标签页不在前台,
+    /// 照常只重试一次、交给调用方切标签页。
     static let geckoWarmupRounds = 12
     private static let geckoLock = NSLock()
     nonisolated(unsafe) private static var geckoActivated: Set<pid_t> = []
@@ -115,10 +117,11 @@ public enum AccessibilitySkipPress {
             return .browserNotRunning
         }
         let appElement = AXUIElementCreateApplication(app.processIdentifier)
-        let gecko = BrowserExtensionBridge.isExtensionBrowser(browserBundleID)
-        if gecko { activateGeckoAccessibility(appElement, pid: app.processIdentifier) }
+        let justActivated = BrowserExtensionBridge.isExtensionBrowser(browserBundleID)
+            && activateGeckoAccessibility(appElement, pid: app.processIdentifier)
         var webArea = locateWebArea(appElement, hostMarker: hostMarker)
-        for _ in 0 ..< (gecko ? geckoWarmupRounds : 1) where webArea == nil {
+        for round in 0 ..< (justActivated ? geckoWarmupRounds : 1) where webArea == nil {
+            if round > 0, hasAnyWebArea(appElement) { break }
             // 热身重试,见 webAreaRetryDelay;Firefox 系刚打开辅助功能时要等它建树。
             Thread.sleep(forTimeInterval: webAreaRetryDelay)
             webArea = locateWebArea(appElement, hostMarker: hostMarker)
@@ -212,6 +215,15 @@ public enum AccessibilitySkipPress {
         return nil
     }
 
+    private static func hasAnyWebArea(_ appElement: AXUIElement) -> Bool {
+        var urls: [String] = []
+        for window in children(appElement) where role(window) == "AXWindow" {
+            collectWebAreaURLs(window, depth: 0, into: &urls)
+            if !urls.isEmpty { return true }
+        }
+        return false
+    }
+
     /// 只为诊断:把树里所有 `AXWebArea` 的 URL 收上来(host 部分就够判"是不是那一页",别把整条带参数的
     /// 地址写进日志)。
     private static func collectWebAreaURLs(_ element: AXUIElement, depth: Int, into out: inout [String]) {
@@ -238,14 +250,15 @@ public enum AccessibilitySkipPress {
         return nil
     }
 
-    /// 每个 Firefox 系浏览器进程只设一次(设过之后辅助功能一直开着)。
-    private static func activateGeckoAccessibility(_ appElement: AXUIElement, pid: pid_t) {
+    /// 每个 Firefox 系浏览器进程只设一次(设过之后辅助功能一直开着)。这一次刚设的回 true。
+    private static func activateGeckoAccessibility(_ appElement: AXUIElement, pid: pid_t) -> Bool {
         geckoLock.lock()
         let fresh = geckoActivated.insert(pid).inserted
         geckoLock.unlock()
-        guard fresh else { return }
+        guard fresh else { return false }
         let result = AXUIElementSetAttributeValue(appElement, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
         logger.info("ax: asked gecko pid \(pid) for accessibility (\(result.rawValue))")
+        return true
     }
 
     private static func findSkipButton(_ element: AXUIElement, depth: Int) -> AXUIElement? {

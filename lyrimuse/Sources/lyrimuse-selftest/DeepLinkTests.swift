@@ -1657,6 +1657,7 @@ func runDeepLinkTests() {
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
                     "模拟播放: 音量出了 0…100 当没带")
         expectEqual(link("lyrimuse://debug/favorite"), .debug(.toggleFavorite()), "debug: 翻转喜欢")
+        expectEqual(link("lyrimuse://debug/open-player"), .debug(.openPlayer), "debug: 把正在放的播放器带到台前")
         expectEqual([link("lyrimuse://debug/favorite?expect=vlc"), link("lyrimuse://debug/favorite?expect=")],
                     [.debug(.toggleFavorite(expect: "vlc")), .debug(.toggleFavorite())], "debug: 翻转喜欢带 expect,空值当没带")
         expectEqual([link("lyrimuse://debug/seek?seconds=12&expect=vlc"), link("lyrimuse://debug/volume?percent=100&expect=apple_music")],
@@ -2175,7 +2176,7 @@ func runDeepLinkTests() {
                              localFile: "/tmp/a b.flac", localFilePlayer: "com.apple.Music")),
             .debug(.lyricsWriteback(step: "open")), .debug(.lyricsWriteback(step: "confirm")),
             .debug(.simulateIdle),
-            .debug(.toggleFavorite()), .debug(.toggleFavorite(expect: "vlc")), .debug(.idleResume(expect: "vlc")), .debug(.idleResume(expect: nil)), .debug(.seek(seconds: 99.7)), .debug(.seek(seconds: 0)),
+            .debug(.openPlayer), .debug(.toggleFavorite()), .debug(.toggleFavorite(expect: "vlc")), .debug(.idleResume(expect: "vlc")), .debug(.idleResume(expect: nil)), .debug(.seek(seconds: 99.7)), .debug(.seek(seconds: 0)),
             .debug(.seek(seconds: 61.4, expect: "vlc")), .debug(.volume(percent: 50, expect: "apple_music")),
             .debug(.knockout(leg: .appleMusicScript, on: false)), .debug(.knockout(leg: .spotifyScript, on: true)),
             .debug(.knockout(leg: .kasetScript, on: false)), .debug(.saveConfig), .debug(.releaseClosedWindows), .debug(.menuBarOccupancy(on: true)), .debug(.menuBarOccupancy(on: false)), .debug(.panelLayout(json: nil)), .debug(.panelPin(on: true)), .debug(.panelPin(on: false)), .debug(.panelLook(unavailable: true, appearance: "dark")), .debug(.panelLook(unavailable: false, appearance: nil)), .debug(.panelLook(unavailable: nil, appearance: "auto")), .debug(.holdOpens(on: true)), .debug(.holdOpens(on: false)), .debug(.panelDrag(from: CGPoint(x: 1.5, y: 2), to: CGPoint(x: 300, y: 400))), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), via: [CGPoint(x: 5, y: 6)])), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), inGallery: true)), .debug(.panelClick(at: CGPoint(x: 1, y: 2))), .debug(.panelClick(at: CGPoint(x: 1, y: 2), inGallery: true)), .debug(.windowClick(window: "lyrics-window", at: CGPoint(x: 1.5, y: 2))), .debug(.windowKey(window: "lyrics-search", key: "down", command: false)), .debug(.windowKey(window: "lyrics-search", key: "r", command: true)), .debug(.panelScroll(at: CGPoint(x: 1.5, y: 2), dy: 1)), .debug(.panelScroll(at: CGPoint(x: 1, y: 2), dy: -2.5, trackpad: true, steps: 20)),

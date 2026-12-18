@@ -35,6 +35,7 @@ import LyrimuseCoreLyrics
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
 ///     debug/scrobble-hold-parked[?drop=<bundle id>]   各播放器停着的测试曲:写回执;带 drop 放掉那个播放器的那一首
 ///     debug/force-hover?style=glass-row   这一种玻璃按钮样式的淡底一律画成悬停态,不看指针(`off=1` 收掉)
+///     debug/open-player             把正在放的播放器带到台前,同点来源角标(网页平台翻到正在放歌的标签页)
 ///     debug/push-hold?minutes=60&id=<名字>   推送暂停:这段时间引擎不推听歌报告等消息,关掉后漏的那期照常补推(`off=1` 收掉)
 ///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
 ///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
@@ -284,6 +285,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case simulateOff
         /// 翻转当前曲目的「喜欢」,跟点歌词窗口那颗心走同一条路(`debug/favorite[?expect=<播放器 id>]`)。`expect` 见 `expectAllows`。
         case toggleFavorite(expect: String? = nil)
+        /// 把正在放的播放器带到台前,跟点来源角标 / 「在 XX 中显示」走同一条路(`debug/open-player`)。
+        case openPlayer
         /// 停播页的「继续播放」,跟点那颗键走同一条路、对停播页此刻指的那家播放器(`debug/idle-resume?expect=<播放器 id>`)。
         /// 停播页此刻指的不是 `expect` 那家(或没带 `expect`)就不发:它指的是「上次播放」那家,测试曲不写这个键,
         /// 不核对会把用户自己暂停着的播放器放起来。
@@ -1182,6 +1185,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     volume: value("volume").flatMap(Int.init).flatMap { (0...100).contains($0) ? $0 : nil },
                     playingDuration: seconds("playing-duration").flatMap { $0 > 0 ? $0 : nil }))
             }
+        case ("debug", "/open-player"):
+            self = .debug(.openPlayer)
         case ("debug", "/favorite"):
             self = .debug(.toggleFavorite(expect: value("expect").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/idle-resume"):
@@ -2651,6 +2656,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .simulateOff:
                 components.path = "/simulate"
                 components.queryItems = [URLQueryItem(name: "off", value: "1")]
+            case .openPlayer:
+                components.path = "/open-player"
             case let .toggleFavorite(expect):
                 components.path = "/favorite"
                 if let expect { components.queryItems = [URLQueryItem(name: "expect", value: expect)] }
