@@ -108993,96 +108993,96 @@
         }
       }
     },
-    "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" : {
+    "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ kann nicht zum Synchronisieren des Liedtexts verwendet werden. Diese Funktion liest die Wiedergabeposition, indem der Browser ein kurzes JavaScript ausführt, und diese App bietet dafür keinen Skriptbefehl. Firefox unterstützt das nicht, ebenso wenig Apps, die keine Browser sind"
+            "value" : "„%@“ kann nicht zum Synchronisieren des Liedtexts verwendet werden. Diese Funktion liest die Wiedergabeposition, indem der Browser ein kurzes JavaScript ausführt, und diese App bietet dafür keinen Skriptbefehl"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” can’t be used to sync lyric timing. This feature reads playback position by having the browser run a small piece of JavaScript, and this app provides no scripting command for that. Firefox doesn’t support it, and neither do apps that aren’t browsers"
+            "value" : "“%@” can’t be used to sync lyric timing. This feature reads playback position by having the browser run a small piece of JavaScript, and this app provides no scripting command for that"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» no puede usarse para sincronizar la letra. Esta función lee la posición de reproducción haciendo que el navegador ejecute un poco de JavaScript, y esta app no ofrece ningún comando de scripting para ello. Firefox no lo admite, ni tampoco las apps que no son navegadores"
+            "value" : "«%@» no puede usarse para sincronizar la letra. Esta función lee la posición de reproducción haciendo que el navegador ejecute un poco de JavaScript, y esta app no ofrece ningún comando de scripting para ello"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » ne peut pas synchroniser les paroles. Cette fonction lit la position de lecture en faisant exécuter un peu de JavaScript au navigateur, et cette app n’offre aucune commande de script pour cela. Firefox ne le permet pas, ni les apps qui ne sont pas des navigateurs"
+            "value" : "« %@ » ne peut pas synchroniser les paroles. Cette fonction lit la position de lecture en faisant exécuter un peu de JavaScript au navigateur, et cette app n’offre aucune commande de script pour cela"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” से गीत के बोल की टाइमिंग सिंक नहीं की जा सकती। यह फ़ीचर ब्राउज़र में JavaScript का एक छोटा हिस्सा चलवाकर प्लेबैक की स्थिति पढ़ता है, और इस ऐप में इसके लिए कोई स्क्रिप्टिंग कमांड नहीं है। Firefox इसे सपोर्ट नहीं करता, और ब्राउज़र के अलावा दूसरे ऐप्स भी नहीं करते"
+            "value" : "“%@” से गीत के बोल की टाइमिंग सिंक नहीं की जा सकती। यह फ़ीचर ब्राउज़र में JavaScript का एक छोटा हिस्सा चलवाकर प्लेबैक की स्थिति पढ़ता है, और इस ऐप में इसके लिए कोई स्क्रिप्टिंग कमांड नहीं है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” non può sincronizzare i tempi del testo. Questa funzione legge la posizione di riproduzione facendo eseguire al browser un piccolo JavaScript, e questa app non offre alcun comando di script per farlo. Firefox non lo supporta, né le app che non sono browser"
+            "value" : "“%@” non può sincronizzare i tempi del testo. Questa funzione legge la posizione di riproduzione facendo eseguire al browser un piccolo JavaScript, e questa app non offre alcun comando di script per farlo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」は歌詞のタイミング同期に使用できません。この機能はブラウザにJavaScriptを実行させて再生位置を読み取りますが、このアプリには対応するスクリプトコマンドがありません。Firefoxは現在対応しておらず、ブラウザ以外のアプリも対応していません"
+            "value" : "「%@」は歌詞のタイミング同期に使用できません。この機能はブラウザにJavaScriptを実行させて再生位置を読み取りますが、このアプリには対応するスクリプトコマンドがありません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘%@’은(는) 가사 진행 동기화에 사용할 수 없습니다. 이 기능은 브라우저가 JavaScript를 실행해 재생 위치를 읽어야 하지만, 이 앱은 해당 스크립트 명령을 제공하지 않습니다. Firefox는 현재 지원하지 않으며, 브라우저가 아닌 앱도 지원하지 않습니다"
+            "value" : "‘%@’은(는) 가사 진행 동기화에 사용할 수 없습니다. 이 기능은 브라우저가 JavaScript를 실행해 재생 위치를 읽어야 하지만, 이 앱은 해당 스크립트 명령을 제공하지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” não pode ser usado para sincronizar a letra. Este recurso lê a posição de reprodução fazendo o navegador executar um pequeno trecho de JavaScript, e este app não oferece um comando de script para isso. O Firefox não é compatível, nem apps que não são navegadores"
+            "value" : "“%@” não pode ser usado para sincronizar a letra. Este recurso lê a posição de reprodução fazendo o navegador executar um pequeno trecho de JavaScript, e este app não oferece um comando de script para isso"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«%@» нельзя использовать для синхронизации текста. Чтобы считывать позицию воспроизведения, браузер должен выполнять небольшой фрагмент JavaScript, а у этого приложения нет нужной команды сценария. Firefox пока это не поддерживает, как и приложения, не являющиеся браузерами"
+            "value" : "«%@» нельзя использовать для синхронизации текста. Чтобы считывать позицию воспроизведения, браузер должен выполнять небольшой фрагмент JavaScript, а у этого приложения нет нужной команды сценария"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้ “%@” เพื่อให้เนื้อเพลงตรงกับตำแหน่งการเล่นไม่ได้ คุณสมบัตินี้ต้องให้เบราว์เซอร์เรียกใช้ JavaScript เพื่ออ่านตำแหน่งการเล่น แต่แอปนี้ไม่มีคำสั่งสคริปต์สำหรับการนี้ Firefox ยังไม่รองรับ และแอปที่ไม่ใช่เบราว์เซอร์ก็ไม่รองรับเช่นกัน"
+            "value" : "ใช้ “%@” เพื่อให้เนื้อเพลงตรงกับตำแหน่งการเล่นไม่ได้ คุณสมบัตินี้ต้องให้เบราว์เซอร์เรียกใช้ JavaScript เพื่ออ่านตำแหน่งการเล่น แต่แอปนี้ไม่มีคำสั่งสคริปต์สำหรับการนี้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” şarkı sözü zamanlamasını eşzamanlamak için kullanılamaz. Bu özellik çalma konumunu tarayıcıya küçük bir JavaScript çalıştırtarak okur ve bu uygulama bunun için bir betik komutu sunmuyor. Firefox desteklemiyor, tarayıcı olmayan uygulamalar da desteklemiyor"
+            "value" : "“%@” şarkı sözü zamanlamasını eşzamanlamak için kullanılamaz. Bu özellik çalma konumunu tarayıcıya küçük bir JavaScript çalıştırtarak okur ve bu uygulama bunun için bir betik komutu sunmuyor"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Програму «%@» не можна використати для синхронізації тексту. Ця функція читає позицію відтворення через невеликий JavaScript, який виконує браузер, а ця програма не надає для цього команди сценаріїв. Firefox цього не підтримує, як і програми, що не є браузерами"
+            "value" : "Програму «%@» не можна використати для синхронізації тексту. Ця функція читає позицію відтворення через невеликий JavaScript, який виконує браузер, а ця програма не надає для цього команди сценаріїв"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” không thể dùng để đồng bộ lời theo tiến độ phát. Tính năng này cần trình duyệt chạy một đoạn JavaScript để đọc tiến độ phát, nhưng ứng dụng này không cung cấp lệnh script tương ứng. Firefox hiện không hỗ trợ, các ứng dụng không phải trình duyệt cũng vậy"
+            "value" : "“%@” không thể dùng để đồng bộ lời theo tiến độ phát. Tính năng này cần trình duyệt chạy một đoạn JavaScript để đọc tiến độ phát, nhưng ứng dụng này không cung cấp lệnh script tương ứng"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」無法用於同步歌詞進度。此功能需要瀏覽器執行一段 JavaScript 來讀取播放進度，而該 App 未提供相應的指令碼命令。Firefox 目前不支援，非瀏覽器 App 同樣不支援"
+            "value" : "「%@」無法用於同步歌詞進度。此功能需要瀏覽器執行一段 JavaScript 來讀取播放進度，而該 App 未提供相應的指令碼命令"
           }
         }
       }
@@ -382146,6 +382146,309 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "至 %@"
+          }
+        }
+      }
+    },
+    "已连接 Lyrimuse 扩展" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse-Erweiterung verbunden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse extension connected"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensión de Lyrimuse conectada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension Lyrimuse connectée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse एक्सटेंशन कनेक्ट है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estensione Lyrimuse connessa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse拡張機能に接続済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse 확장 프로그램 연결됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensão do Lyrimuse conectada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расширение Lyrimuse подключено"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อส่วนขยาย Lyrimuse แล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse uzantısı bağlı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розширення Lyrimuse під’єднано"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã kết nối tiện ích Lyrimuse"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接 Lyrimuse 扩展"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已連接 Lyrimuse 擴充功能"
+          }
+        }
+      }
+    },
+    "未连接：请在此浏览器中安装 Lyrimuse 扩展" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verbunden: Installiere die Lyrimuse-Erweiterung in diesem Browser"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not connected: install the Lyrimuse extension in this browser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión: instala la extensión de Lyrimuse en este navegador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non connecté : installez l’extension Lyrimuse dans ce navigateur"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्ट नहीं है: इस ब्राउज़र में Lyrimuse एक्सटेंशन इंस्टॉल करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non connesso: installa l’estensione Lyrimuse in questo browser"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未接続：このブラウザにLyrimuse拡張機能をインストールしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결되지 않음: 이 브라우저에 Lyrimuse 확장 프로그램을 설치하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não conectado: instale a extensão do Lyrimuse neste navegador"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет подключения: установите расширение Lyrimuse в этом браузере"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เชื่อมต่อ: ติดตั้งส่วนขยาย Lyrimuse ในเบราว์เซอร์นี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı değil: Bu tarayıcıya Lyrimuse uzantısını yükleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає з’єднання: установіть розширення Lyrimuse у цьому браузері"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa kết nối: hãy cài tiện ích Lyrimuse trong trình duyệt này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接：请在此浏览器中安装 Lyrimuse 扩展"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未連接：請在此瀏覽器中安裝 Lyrimuse 擴充功能"
+          }
+        }
+      }
+    },
+    "获取扩展…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erweiterung laden…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Extension…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener extensión…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtenir l’extension…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक्सटेंशन पाएँ…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni estensione…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拡張機能を入手…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확장 프로그램 받기…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obter extensão…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить расширение…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รับส่วนขยาย…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uzantıyı Al…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отримати розширення…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tải tiện ích…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取扩展…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取得擴充功能…"
           }
         }
       }

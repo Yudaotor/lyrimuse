@@ -75,6 +75,21 @@ enum BrowserPairing {
         automationDidResolve: @escaping () -> Void = {}
     ) {
         let features = FeatureSettingsStore.shared
+        // Firefox 系浏览器靠扩展送页面读数,没有 JS 开关、不发 Apple 事件:配对、信任、开通道,展开的气泡讲扩展装没装。
+        if BrowserExtensionBridge.isExtensionBrowser(bundleID) {
+            pair(bundleID, platformID: platformID)
+            BrowserExtensionServer.shared.startIfNeeded()
+            Task {
+                if features.trustedPlayers[bundleID] == nil {
+                    await features.trust(bundleID: bundleID)
+                }
+            }
+            Task {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                revealPairing()
+            }
+            return
+        }
         if let family = BrowserAutomationPermission.resolvedFamily(forBundleID: bundleID) {
             rememberManualBrowser(bundleID, family: family)
         }
@@ -159,6 +174,12 @@ enum BrowserPairing {
         guard let bundleID = Bundle(url: url)?.bundleIdentifier else {
             return L10n.t("无法读取该应用的标识，请选择其他应用")
         }
+        if BrowserExtensionBridge.isExtensionBrowser(bundleID) {
+            trustAndPair(bundleID, platformID: platformID,
+                         revealPairing: { revealPairing(bundleID) },
+                         automationDidResolve: automationDidResolve)
+            return nil
+        }
         // 已经认识引擎族的(内置那几个、代码里适配着但不默认展示的 Arc、或者之前加过的)
         // 不必再判一次 —— 但**仍然要登记成"用户自己选的"**:否则像 Arc 这种"适配全在、只是
         // 不进默认名单"的浏览器,选完之后不会出现在候选里,下次想再配一个平台还得重新走一遍
@@ -175,7 +196,7 @@ enum BrowserPairing {
             // 而不是 bundle id 或者文件名。
             let name = FileManager.default.displayName(atPath: url.path)
             return String(
-                format: L10n.t("「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持"),
+                format: L10n.t("「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令"),
                 name)
         }
         rememberManualBrowser(bundleID, family: family)
@@ -233,7 +254,9 @@ enum BrowserPairing {
         let rest = extras.subtracting(known)
             .sorted { (FeatureSettingsStore.appDisplayName(forBundleID: $0) ?? $0)
                         .localizedCaseInsensitiveCompare(FeatureSettingsStore.appDisplayName(forBundleID: $1) ?? $1) == .orderedAscending }
-        return (known + rest)
+        // Firefox 系浏览器排在内置那几个后面:它们走扩展,不靠脚本命令(`BrowserExtensionBridge`)。
+        let viaExtension = BrowserExtensionBridge.browserBundleIDs.filter { !known.contains($0) }
+        return (known + viaExtension + rest.filter { !viaExtension.contains($0) })
             .filter { BrowserAutomationPermission.isInstalled(bundleID: $0) }
     }
 

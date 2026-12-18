@@ -416,6 +416,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DiscordAvatarStore.warmUp()
         // 网页歌词、OBS 输出的本地服务(默认关,设置 › 歌词显示 › 歌词窗口 / 悬浮歌词)。
         WebLyricsServer.startAll()
+        // Firefox 系浏览器的扩展通道:装着 Firefox 或 Zen 才监听(02 章决策 365)。
+        BrowserExtensionServer.shared.startIfNeeded()
         // 捕获 openSettings/openWindow 这两个环境 action 的隐藏锚点窗口(见该文件注释)。
         MenuBarSceneActions.install()
 

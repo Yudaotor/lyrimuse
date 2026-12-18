@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Lyrimuse Bridge"
+  },
+  "extDescription": {
+    "message": "Hiển thị lời bài hát đang phát trên YouTube Music trong Lyrimuse trên máy Mac này, đồng bộ theo bài hát"
+  },
+  "statusConnected": {
+    "message": "Đã kết nối với Lyrimuse"
+  },
+  "statusDisconnected": {
+    "message": "Chưa kết nối. Hãy mở Lyrimuse trên máy Mac này"
+  }
+}

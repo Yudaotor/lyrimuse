@@ -718,6 +718,14 @@ enum DebugDeepLinks {
         case let .playerVariants(open):
             NotificationCenter.default.post(name: playerVariantsNotification, object: open)
             logger.notice("debug player variants open=\(open ?? "off", privacy: .public)")
+        case let .browserPair(bundleID, platformID, on, untrust):
+            if on {
+                BrowserPairing.trustAndPair(bundleID, platformID: platformID)
+            } else {
+                BrowserPairing.unpair(bundleID, platformID: platformID)
+                if untrust { Task { await FeatureSettingsStore.shared.untrust(bundleID: bundleID) } }
+            }
+            logger.notice("debug browser pair \(bundleID, privacy: .public) platform=\(platformID, privacy: .public) on=\(on, privacy: .public) untrust=\(untrust, privacy: .public)")
         case let .playerVariant(bundleID, on):
             FeatureSettingsStore.shared.setPlayerVariant(bundleID, on: on)
             logger.notice("debug player variant \(bundleID, privacy: .public) on=\(on, privacy: .public) off now=\(FeatureSettingsStore.shared.playerVariantsOff.sorted().joined(separator: ","), privacy: .public)")
@@ -1501,6 +1509,18 @@ enum DebugDeepLinks {
                     ["bundleID": d.bundleID, "at": ISO8601DateFormatter().string(from: d.at), "count": d.count]
                 } ?? NSNull(),
                 "snapshotFailure": MediaControlClient.lastSnapshotFailure?.rawValue ?? NSNull(),
+            ] as [String: Any],
+            // Firefox 系浏览器扩展通道:监听状态、连着的浏览器、各标签页最近一份报告(见 02 章决策 365)。
+            "browserExtension": [
+                "server": String(describing: BrowserExtensionServer.shared.state),
+                "connected": BrowserExtensionServer.shared.connectedBrowsers.sorted(),
+                "reports": BrowserExtensionStore.shared.allReports().mapValues { reports in
+                    reports.map { r -> [String: Any] in
+                        ["tab": r.tab, "title": r.title, "artist": r.artist, "album": r.album, "probe": r.probe,
+                         "position": r.position, "duration": r.duration, "paused": r.paused,
+                         "ageSeconds": Date().timeIntervalSince(r.readAt), "ident": r.ident]
+                    }
+                },
             ] as [String: Any],
             "playback": [
                 "title": p.title, "artist": p.artist, "album": p.album, "playing": p.isPlayingNow,

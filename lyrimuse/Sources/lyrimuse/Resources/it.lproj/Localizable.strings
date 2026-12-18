@@ -382,7 +382,7 @@
 "「%@」不接受外部的播放控制" = "“%@” non accetta il controllo della riproduzione da altre app";
 "「%@」已在列表中" = "“%@” è già nell’elenco";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” è già integrato. Selezionalo in “App musicali” qui sopra";
-"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "“%@” non può sincronizzare i tempi del testo. Questa funzione legge la posizione di riproduzione facendo eseguire al browser un piccolo JavaScript, e questa app non offre alcun comando di script per farlo. Firefox non lo supporta, né le app che non sono browser";
+"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” non può sincronizzare i tempi del testo. Questa funzione legge la posizione di riproduzione facendo eseguire al browser un piccolo JavaScript, e questa app non offre alcun comando di script per farlo";
 "「%@」有未保存的修改" = "“%@” ha modifiche non salvate";
 "「全部屏幕」在每块屏幕的菜单栏上各显示一份；「自动」优先主屏幕；指定的屏幕断开时按「自动」显示" = "“Tutti gli schermi” mostra una copia nella barra dei menu di ogni schermo; “Auto” preferisce lo schermo principale; se lo schermo scelto è scollegato si usa “Auto”";
 "「在播放器上收听」" = "“Ascolta sul player”";
@@ -1545,6 +1545,7 @@
 "已返回候选" = "Risultato restituito";
 "已连接" = "Connesso";
 "已连接 Last.fm 账号" = "Account Last.fm collegato";
+"已连接 Lyrimuse 扩展" = "Estensione Lyrimuse connessa";
 "已连接 · %@" = "Collegato · %@";
 "已连接 · %@ · 登录有效期至 %@" = "Connesso · %@ · Accesso valido fino al %@";
 "已连接 · @%@" = "Connesso · @%@";
@@ -2360,6 +2361,7 @@
 "未连接" = "Non connesso";
 "未连接 Last.fm 或 ListenBrainz" = "Last.fm o ListenBrainz non collegato";
 "未连接局域网" = "Non connesso a una rete locale";
+"未连接：请在此浏览器中安装 Lyrimuse 扩展" = "Non connesso: installa l’estensione Lyrimuse in questo browser";
 "未通过安全设置校验（关键词、加签或 IP 地址）" = "Bloccato dalle impostazioni di sicurezza (parola chiave, firma o indirizzo IP)";
 "未配置" = "Non configurato";
 "未配置（可选）" = "Non configurato (facoltativo)";
@@ -3194,6 +3196,7 @@
 "获取 API Key" = "Ottieni una API Key";
 "获取 Lyrimuse" = "Ottieni Lyrimuse";
 "获取 Token →" = "Ottieni un token →";
+"获取扩展…" = "Ottieni estensione…";
 "获取正在播放" = "Ottieni brano in riproduzione";
 "菜单栏" = "Barra dei menu";
 "菜单栏与 Dock" = "Barra dei menu e Dock";

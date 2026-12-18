@@ -382,7 +382,7 @@
 "「%@」不接受外部的播放控制" = "«%@» no acepta control de reproducción desde otras apps";
 "「%@」已在列表中" = "«%@» ya está en la lista";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "«%@» ya está integrado. Selecciónalo arriba, en «Apps de música»";
-"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "«%@» no puede usarse para sincronizar la letra. Esta función lee la posición de reproducción haciendo que el navegador ejecute un poco de JavaScript, y esta app no ofrece ningún comando de scripting para ello. Firefox no lo admite, ni tampoco las apps que no son navegadores";
+"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "«%@» no puede usarse para sincronizar la letra. Esta función lee la posición de reproducción haciendo que el navegador ejecute un poco de JavaScript, y esta app no ofrece ningún comando de scripting para ello";
 "「%@」有未保存的修改" = "«%@» tiene cambios sin guardar";
 "「全部屏幕」在每块屏幕的菜单栏上各显示一份；「自动」优先主屏幕；指定的屏幕断开时按「自动」显示" = "«Todas las pantallas» muestra una copia en la barra de menús de cada pantalla; «Auto» prefiere la pantalla principal; si la pantalla elegida se desconecta, se usa «Auto»";
 "「在播放器上收听」" = "«Escuchar en el reproductor»";
@@ -1545,6 +1545,7 @@
 "已返回候选" = "Devolvió candidata";
 "已连接" = "Conectado";
 "已连接 Last.fm 账号" = "Conectado a la cuenta de Last.fm";
+"已连接 Lyrimuse 扩展" = "Extensión de Lyrimuse conectada";
 "已连接 · %@" = "Conectado · %@";
 "已连接 · %@ · 登录有效期至 %@" = "Conectado · %@ · Sesión válida hasta %@";
 "已连接 · @%@" = "Conectado · @%@";
@@ -2360,6 +2361,7 @@
 "未连接" = "No conectado";
 "未连接 Last.fm 或 ListenBrainz" = "Last.fm o ListenBrainz no conectado";
 "未连接局域网" = "Sin conexión a una red local";
+"未连接：请在此浏览器中安装 Lyrimuse 扩展" = "Sin conexión: instala la extensión de Lyrimuse en este navegador";
 "未通过安全设置校验（关键词、加签或 IP 地址）" = "Bloqueado por los ajustes de seguridad (palabra clave, firma o dirección IP)";
 "未配置" = "Sin configurar";
 "未配置（可选）" = "Sin configurar (opcional)";
@@ -3194,6 +3196,7 @@
 "获取 API Key" = "Obtener una API Key";
 "获取 Lyrimuse" = "Obtener Lyrimuse";
 "获取 Token →" = "Obtener un token →";
+"获取扩展…" = "Obtener extensión…";
 "获取正在播放" = "Obtener reproducción actual";
 "菜单栏" = "Barra de menús";
 "菜单栏与 Dock" = "Barra de menús y Dock";

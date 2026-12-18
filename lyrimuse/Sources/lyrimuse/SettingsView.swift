@@ -5708,6 +5708,8 @@ private struct PlayerSettingsTab: View {
     @ObservedObject private var fullDiskAccess = FullDiskAccessPermission.shared
     // 「辅助功能」同理(替要读界面的播放器要,目前是 Amazon Music)。
     @ObservedObject private var accessibility = AccessibilityPermission.shared
+    /// Firefox 系浏览器的扩展连没连上,点头像的气泡和头像角标据此画。
+    @ObservedObject private var extensionServer = BrowserExtensionServer.shared
     // 引擎常驻服务是否真的在跑——跟自动化权限同样的道理,只在 .onAppear
     // 和每次操作后重新查一次,不是 @Published:这个状态由 launchd 管,App 自己不会主动
     // 收到"进程挂了"这类通知,只能被动查。
@@ -6364,6 +6366,7 @@ private struct PlayerSettingsTab: View {
             return
         }
         let pairedIDs = Set(stores.browserPlatformPairs.values.flatMap { $0 })
+            .filter { !BrowserExtensionBridge.isExtensionBrowser($0) }
         browserLiveStatusInFlight = true
         Task {
             var (fresh, webApps) = await Task.detached(priority: .utility) {
@@ -6478,10 +6481,12 @@ private struct PlayerSettingsTab: View {
     @State private var expandedBrowserPlatformID: String?
 
     /// 跳广告开关在「网页版」卡里出现:YouTube Music 配了(且装着)浏览器,或装了它的网页应用。都没有就没有探针、也就没有广告可跳。
+    /// Firefox 系浏览器不算:跳过要先在页面里看跳过键放出来没有(`YouTubeMusicAdSkipper`),扩展这一期没送这个。
     private var webAdSkipShown: Bool {
         !(stores.browserPlatformPairs["youtubeMusic"] ?? [])
             .union(webAppHosts["youtubeMusic"] ?? [])
-            .filter({ BrowserAutomationPermission.isInstalled(bundleID: $0) }).isEmpty
+            .filter({ BrowserAutomationPermission.isInstalled(bundleID: $0) && !BrowserExtensionBridge.isExtensionBrowser($0) })
+            .isEmpty
     }
 
     /// 同一个开关也管 Pear Desktop 的广告:网页版卡里没有它、又在用 Pear(勾了或自动识别,且装着)时,
@@ -6660,7 +6665,11 @@ private struct PlayerSettingsTab: View {
             get: { expandedBrowserBundleID == bundleID && expandedBrowserPlatformID == platformID },
             set: { if !$0 { expandedBrowserBundleID = nil; expandedBrowserPlatformID = nil } }
         )) {
-            browserPermissionPopover(bundleID: bundleID, platformID: platformID, viaWebApp: viaWebApp)
+            if BrowserExtensionBridge.isExtensionBrowser(bundleID) {
+                extensionBrowserPopover(bundleID: bundleID, platformID: platformID)
+            } else {
+                browserPermissionPopover(bundleID: bundleID, platformID: platformID, viaWebApp: viaWebApp)
+            }
         }
     }
 
@@ -6806,6 +6815,44 @@ private struct PlayerSettingsTab: View {
                     .foregroundStyle(.secondary)
                     Spacer()
                 }
+            }
+        }
+        .settingsGlassButtons()
+        .buttonBorderShape(.capsule)
+        .padding(14)
+        .frame(width: 300)
+    }
+
+    /// Firefox 系浏览器点头像的气泡:没有 JS 开关和系统授权,只讲扩展连没连上;没连上给扩展商店的入口。
+    private func extensionBrowserPopover(bundleID: String, platformID: String) -> some View {
+        let connected = extensionServer.connectedBrowsers.contains(bundleID)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Self.appIconView(bundleID: bundleID, size: 24, fallbackSymbol: "app.dashed")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(displayNameForTrusted(bundleID)).font(.system(size: 13))
+                    Text(connected ? L10n.t("已连接 Lyrimuse 扩展") : L10n.t("未连接：请在此浏览器中安装 Lyrimuse 扩展"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(connected ? Color.green : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if !connected {
+                HStack {
+                    Spacer()
+                    Button(L10n.t("获取扩展…")) { ExternalOpener.open(BrowserExtensionBridge.addonPageURL) }
+                }
+            }
+            Divider()
+            HStack {
+                Button(L10n.t("移除配对")) {
+                    unpairBrowser(bundleID, platformID: platformID)
+                    expandedBrowserBundleID = nil
+                    expandedBrowserPlatformID = nil
+                }
+                .buttonStyle(.glassIcon())
+                .foregroundStyle(.secondary)
+                Spacer()
             }
         }
         .settingsGlassButtons()
@@ -6998,6 +7045,9 @@ private struct PlayerSettingsTab: View {
     /// 而它什么问题都没有。宁可漏报也不误报:漏报的代价是用户点开才发现还差一步,误报的
     /// 代价是这个角标从此没人信。
     private func browserSetupIncomplete(bundleID: String) -> Bool {
+        if BrowserExtensionBridge.isExtensionBrowser(bundleID) {
+            return !extensionServer.connectedBrowsers.contains(bundleID)
+        }
         // 还没查回来先不亮角标:这个函数在每个头像的 overlay 里、每次 body 重算都会跑,第一帧
         // 亮一下再灭是最难看的那种闪烁。后台那一拍几毫秒就回来了。
         guard let live = browserLiveStatus[bundleID] else { return false }

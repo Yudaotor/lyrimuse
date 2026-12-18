@@ -382,7 +382,7 @@
 "「%@」不接受外部的播放控制" = "„%@“ lässt sich nicht von anderen Apps steuern";
 "「%@」已在列表中" = "„%@“ ist bereits in dieser Liste";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "„%@“ ist bereits integriert. Wähle es oben unter „Musik-Apps“ aus";
-"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "„%@“ kann nicht zum Synchronisieren des Liedtexts verwendet werden. Diese Funktion liest die Wiedergabeposition, indem der Browser ein kurzes JavaScript ausführt, und diese App bietet dafür keinen Skriptbefehl. Firefox unterstützt das nicht, ebenso wenig Apps, die keine Browser sind";
+"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "„%@“ kann nicht zum Synchronisieren des Liedtexts verwendet werden. Diese Funktion liest die Wiedergabeposition, indem der Browser ein kurzes JavaScript ausführt, und diese App bietet dafür keinen Skriptbefehl";
 "「%@」有未保存的修改" = "„%@“ hat ungesicherte Änderungen";
 "「全部屏幕」在每块屏幕的菜单栏上各显示一份；「自动」优先主屏幕；指定的屏幕断开时按「自动」显示" = "„Alle Displays“ zeigt eine Kopie in der Menüleiste jedes Displays; „Auto“ bevorzugt das Hauptdisplay; ein gewähltes, getrenntes Display fällt auf „Auto“ zurück";
 "「在播放器上收听」" = "„Auf Player anhören“";
@@ -1545,6 +1545,7 @@
 "已返回候选" = "Treffer geliefert";
 "已连接" = "Verbunden";
 "已连接 Last.fm 账号" = "Mit Last.fm-Account verbunden";
+"已连接 Lyrimuse 扩展" = "Lyrimuse-Erweiterung verbunden";
 "已连接 · %@" = "Verbunden · %@";
 "已连接 · %@ · 登录有效期至 %@" = "Verbunden · %@ · Anmeldung gültig bis %@";
 "已连接 · @%@" = "Verbunden · @%@";
@@ -2360,6 +2361,7 @@
 "未连接" = "Nicht verbunden";
 "未连接 Last.fm 或 ListenBrainz" = "Last.fm oder ListenBrainz nicht verbunden";
 "未连接局域网" = "Nicht mit einem lokalen Netzwerk verbunden";
+"未连接：请在此浏览器中安装 Lyrimuse 扩展" = "Nicht verbunden: Installiere die Lyrimuse-Erweiterung in diesem Browser";
 "未通过安全设置校验（关键词、加签或 IP 地址）" = "Von den Sicherheitseinstellungen blockiert (Schlüsselwort, Signatur oder IP-Adresse)";
 "未配置" = "Nicht eingerichtet";
 "未配置（可选）" = "Nicht konfiguriert (optional)";
@@ -3194,6 +3196,7 @@
 "获取 API Key" = "API Key holen";
 "获取 Lyrimuse" = "Lyrimuse laden";
 "获取 Token →" = "Token holen →";
+"获取扩展…" = "Erweiterung laden…";
 "获取正在播放" = "Aktuelle Wiedergabe abrufen";
 "菜单栏" = "Menüleiste";
 "菜单栏与 Dock" = "Menüleiste & Dock";

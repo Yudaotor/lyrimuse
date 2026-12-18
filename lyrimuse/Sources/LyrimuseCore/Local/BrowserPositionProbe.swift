@@ -874,6 +874,11 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     /// 往返开销。不等这次探测的结果,是刻意的:调用方(轮询循环)本身就是同步、高频跑的,
     /// 不能被一次上百毫秒的 AppleScript 往返卡住。
     public func kickIfNeeded(bundleIdentifier: String?, key: String, expectedDuration: Double) {
+        if let host = Self.probeTargetBundleID(forReported: bundleIdentifier),
+           BrowserExtensionBridge.isExtensionBrowser(host) {
+            readFromExtension(bundleID: host, key: key, expectedDuration: expectedDuration)
+            return
+        }
         // 先把「媒体代理进程」解析成宿主 App:Safari 播网页音频时 MediaRemote 报的是 `com.apple.WebKit.GPU`(解码跑在独立的
         // WebKit GPU 进程里,见 `TrustedPlayers.mediaProxyOwners`),而配对表里存的、AppleScript 要 tell 的都是 `com.apple.Safari`。
         // 不解析的话 `family(...)` 返回 nil、探测一次都不会发起,表现是"配对了 Safari、卡片也在、却永远不同步",而且不报任何错。
@@ -918,6 +923,26 @@ public final class BrowserPositionProbe: @unchecked Sendable {
             self.applyProbeResult(hit, key: key, generation: myGeneration,
                                   bundleID: hostBundleID, startedAt: startedAt)
         }
+    }
+
+    /// Firefox 系浏览器:扩展送来的 `currentTime` 就是精确读数(页面在放、总时长对得上),直接当一次采信的探测结果。
+    /// 不用两拍判钟在走:报告里带着页面自己的暂停状态。挑标签页按在放、总时长对得上,不拆 `key`(歌手、标题都可能带 `|`,
+    /// 还可能是修正过的写法);对得上的不止一个就不用。
+    /// 一首歌同样只交一次(`consumedKey`),拖动之前的读数不用(`seekBarrier`)。
+    private func readFromExtension(bundleID: String, key: String, expectedDuration: Double) {
+        guard isPaired(bundleID: bundleID, platformID: "youtubeMusic") else { return }
+        let now = Date()
+        guard let report = BrowserExtensionStore.shared.playingReport(forBundleID: bundleID, expectedDuration: expectedDuration, now: now),
+              let reading = BrowserExtensionBridge.positionReading(report, expectedDuration: expectedDuration, now: now)
+        else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        guard consumedKey != key else { return }
+        if let barrier = seekBarrier, reading.readAt < barrier { return }
+        cached = CachedResult(key: key, seconds: reading.seconds, capturedAt: reading.readAt, isPrecise: true)
+        lastMatch = (bundleID: bundleID, platformID: "youtubeMusic", at: now)
+        if let art = URL(string: report.artwork), art.scheme?.hasPrefix("http") == true { pageArtworkSink?(key, art) }
+        if let video = Self.parseVideoIdentity(Substring(report.ident)) { videoSink?(key, video) }
     }
 
     /// `lock`/`unlock` 直接写在 `Task.detached` 闭包体里,在 Swift 6 语言模式下是编译

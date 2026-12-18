@@ -338,7 +338,7 @@
 "「%@」不接受外部的播放控制" = "“%@” başka uygulamalardan çalma denetimi kabul etmiyor";
 "「%@」已在列表中" = "“%@” zaten bu listede";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” zaten yerleşik bir çalar. Yukarıdaki “Müzik Uygulamaları” bölümünden seçin";
-"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "“%@” şarkı sözü zamanlamasını eşzamanlamak için kullanılamaz. Bu özellik çalma konumunu tarayıcıya küçük bir JavaScript çalıştırtarak okur ve bu uygulama bunun için bir betik komutu sunmuyor. Firefox desteklemiyor, tarayıcı olmayan uygulamalar da desteklemiyor";
+"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” şarkı sözü zamanlamasını eşzamanlamak için kullanılamaz. Bu özellik çalma konumunu tarayıcıya küçük bir JavaScript çalıştırtarak okur ve bu uygulama bunun için bir betik komutu sunmuyor";
 "「%@」有未保存的修改" = "“%@” Parçasında Kaydedilmemiş Değişiklikler Var";
 "「全部屏幕」在每块屏幕的菜单栏上各显示一份；「自动」优先主屏幕；指定的屏幕断开时按「自动」显示" = "“Tüm Ekranlar” her ekranın menü çubuğunda ayrı bir kopya gösterir; “Otomatik” ana ekranı tercih eder; seçilen ekranın bağlantısı kesilirse “Otomatik” kullanılır";
 "「在播放器上收听」" = "“Çalarda Dinle”";
@@ -1447,6 +1447,7 @@
 "已返回候选" = "Aday döndürüldü";
 "已连接" = "Bağlı";
 "已连接 Last.fm 账号" = "Last.fm Hesabına Bağlandı";
+"已连接 Lyrimuse 扩展" = "Lyrimuse uzantısı bağlı";
 "已连接 · %@" = "Bağlı · %@";
 "已连接 · %@ · 登录有效期至 %@" = "Bağlı · %@ · Oturum %@ tarihine kadar geçerli";
 "已连接 · @%@" = "Bağlı · @%@";
@@ -2247,6 +2248,7 @@
 "未连接" = "Bağlı değil";
 "未连接 Last.fm 或 ListenBrainz" = "Last.fm veya ListenBrainz bağlı değil";
 "未连接局域网" = "Yerel ağa bağlı değil";
+"未连接：请在此浏览器中安装 Lyrimuse 扩展" = "Bağlı değil: Bu tarayıcıya Lyrimuse uzantısını yükleyin";
 "未通过安全设置校验（关键词、加签或 IP 地址）" = "Güvenlik ayarlarına takıldı (anahtar sözcük, imza veya IP adresi)";
 "未配置" = "Ayarlanmadı";
 "未配置（可选）" = "Ayarlanmadı (isteğe bağlı)";
@@ -3069,6 +3071,7 @@
 "获取 API Key" = "API Key Al";
 "获取 Lyrimuse" = "Lyrimuse’u İndir";
 "获取 Token →" = "Jeton Al →";
+"获取扩展…" = "Uzantıyı Al…";
 "获取正在播放" = "Şu An Çalınanı Al";
 "菜单栏" = "Menü Çubuğu";
 "菜单栏与 Dock" = "Menü Çubuğu ve Dock";

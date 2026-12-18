@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Lyrimuse Bridge"
+  },
+  "extDescription": {
+    "message": "이 Mac의 Lyrimuse에서 YouTube Music으로 재생 중인 곡의 가사를 동기화해 표시합니다"
+  },
+  "statusConnected": {
+    "message": "Lyrimuse에 연결됨"
+  },
+  "statusDisconnected": {
+    "message": "연결되지 않음. 이 Mac에서 Lyrimuse를 여세요"
+  }
+}

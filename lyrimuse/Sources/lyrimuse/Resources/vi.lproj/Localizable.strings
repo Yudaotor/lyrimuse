@@ -338,7 +338,7 @@
 "「%@」不接受外部的播放控制" = "“%@” không nhận điều khiển phát từ ứng dụng khác";
 "「%@」已在列表中" = "“%@” đã có trong danh sách";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” đã là trình phát tích hợp, chỉ cần chọn trong “Ứng dụng nhạc” ở trên";
-"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "“%@” không thể dùng để đồng bộ lời theo tiến độ phát. Tính năng này cần trình duyệt chạy một đoạn JavaScript để đọc tiến độ phát, nhưng ứng dụng này không cung cấp lệnh script tương ứng. Firefox hiện không hỗ trợ, các ứng dụng không phải trình duyệt cũng vậy";
+"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” không thể dùng để đồng bộ lời theo tiến độ phát. Tính năng này cần trình duyệt chạy một đoạn JavaScript để đọc tiến độ phát, nhưng ứng dụng này không cung cấp lệnh script tương ứng";
 "「%@」有未保存的修改" = "“%@” có thay đổi chưa lưu";
 "「全部屏幕」在每块屏幕的菜单栏上各显示一份；「自动」优先主屏幕；指定的屏幕断开时按「自动」显示" = "“Tất cả màn hình” hiện một bản trên thanh menu của mỗi màn hình; “Tự động” ưu tiên màn hình chính; khi màn hình đã chọn bị ngắt kết nối, hiển thị theo “Tự động”";
 "「在播放器上收听」" = "“Nghe trên trình phát”";
@@ -1447,6 +1447,7 @@
 "已返回候选" = "Đã trả về kết quả";
 "已连接" = "Đã kết nối";
 "已连接 Last.fm 账号" = "Đã kết nối tài khoản Last.fm";
+"已连接 Lyrimuse 扩展" = "Đã kết nối tiện ích Lyrimuse";
 "已连接 · %@" = "Đã kết nối · %@";
 "已连接 · %@ · 登录有效期至 %@" = "Đã kết nối · %@ · đăng nhập có hiệu lực đến %@";
 "已连接 · @%@" = "Đã kết nối · @%@";
@@ -2247,6 +2248,7 @@
 "未连接" = "Chưa kết nối";
 "未连接 Last.fm 或 ListenBrainz" = "Chưa kết nối Last.fm hoặc ListenBrainz";
 "未连接局域网" = "Chưa kết nối mạng cục bộ";
+"未连接：请在此浏览器中安装 Lyrimuse 扩展" = "Chưa kết nối: hãy cài tiện ích Lyrimuse trong trình duyệt này";
 "未通过安全设置校验（关键词、加签或 IP 地址）" = "Không qua được kiểm tra bảo mật (từ khóa, chữ ký hoặc địa chỉ IP)";
 "未配置" = "Chưa thiết lập";
 "未配置（可选）" = "Chưa thiết lập (tùy chọn)";
@@ -3069,6 +3071,7 @@
 "获取 API Key" = "Lấy API Key";
 "获取 Lyrimuse" = "Tải Lyrimuse";
 "获取 Token →" = "Lấy token →";
+"获取扩展…" = "Tải tiện ích…";
 "获取正在播放" = "Lấy bài đang phát";
 "菜单栏" = "Thanh menu";
 "菜单栏与 Dock" = "Thanh menu & Dock";

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Lyrimuse Bridge"
+  },
+  "extDescription": {
+    "message": "इस Mac पर Lyrimuse में YouTube Music पर चल रहे गाने के बोल सिंक करके दिखाता है"
+  },
+  "statusConnected": {
+    "message": "Lyrimuse से कनेक्ट है"
+  },
+  "statusDisconnected": {
+    "message": "कनेक्ट नहीं है। इस Mac पर Lyrimuse खोलें"
+  }
+}

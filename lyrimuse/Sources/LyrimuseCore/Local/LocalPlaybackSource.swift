@@ -3841,6 +3841,10 @@ public final class LocalPlaybackSource: ObservableObject {
         SpotifyWebAdProbe.shared.setResultSink { [weak self] _ in
             Task { @MainActor [weak self] in self?.poll() }
         }
+        // Firefox 系浏览器的页面读数由扩展送来(`BrowserExtensionStore`):页面状态一变就补查,广告边界、换歌不等下一拍。
+        BrowserExtensionStore.shared.setReportSink { [weak self] in
+            Task { @MainActor [weak self] in self?.poll() }
+        }
         // Kaset 这一条是不是播客单集问出结论了:马上补查一次,开播被按住的这一条不用等下一拍(见 KasetVideoKind)。
         KasetVideoKind.setResultSink { [weak self] in
             Task { @MainActor [weak self] in self?.poll() }

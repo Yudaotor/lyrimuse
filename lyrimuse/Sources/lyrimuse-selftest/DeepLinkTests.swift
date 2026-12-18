@@ -480,6 +480,16 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/player-variant?id=com.kugou.kgyouth"), link("lyrimuse://debug/player-variant?on=1")],
                     [.debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: false)), nil, nil],
                     "debug: 拨一个版本的开关,id 和 on 缺一个都不认")
+        expectEqual([link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic"),
+                     link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic&off=1"),
+                     link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox"), link("lyrimuse://debug/browser-pair?platform=youtubeMusic"),
+                     link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic&off=1&untrust=1"),
+                     link("lyrimuse://debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic&untrust=1")],
+                    [.debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: true)),
+                     .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: false)), nil, nil,
+                     .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: false, untrust: true)),
+                     .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: true))],
+                    "debug: 配对 / 取消配对浏览器(取消时带 untrust=1 连信任一起撤),id 和 platform 缺一个都不认")
         expectEqual(link("lyrimuse://debug/menubar-slot?min-width=900"), .debug(.menuBarSlot(minWidth: 900, room: nil, reset: false)),
                     "debug: 状态栏那一格撑宽")
         expectEqual(link("lyrimuse://debug/menubar-slot?room=600&reset=1"), .debug(.menuBarSlot(minWidth: nil, room: 600, reset: true)),
@@ -2267,6 +2277,9 @@ func runDeepLinkTests() {
             .debug(.playerVariants(open: "kugou_music")), .debug(.playerVariants(open: nil)),
             .debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: false)),
             .debug(.playerVariant(bundleID: "com.kugou.kgyouth", on: true)),
+            .debug(.browserPair(bundleID: "org.mozilla.firefox", platformID: "youtubeMusic", on: true)),
+            .debug(.browserPair(bundleID: "app.zen-browser.zen", platformID: "youtubeMusic", on: false)),
+            .debug(.browserPair(bundleID: "app.zen-browser.zen", platformID: "youtubeMusic", on: false, untrust: true)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
             .debug(.readingPosition(.above)), .debug(.readingPosition(.below)),
             .debug(.overlayKaraoke(false)), .debug(.overlayKaraoke(true)),

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Lyrimuse Bridge"
+  },
+  "extDescription": {
+    "message": "Affiche dans Lyrimuse, sur ce Mac, les paroles synchronisées de ce qui joue sur YouTube Music"
+  },
+  "statusConnected": {
+    "message": "Connecté à Lyrimuse"
+  },
+  "statusDisconnected": {
+    "message": "Non connecté. Ouvrez Lyrimuse sur ce Mac"
+  }
+}

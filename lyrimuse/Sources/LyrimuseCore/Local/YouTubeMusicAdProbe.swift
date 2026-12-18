@@ -533,6 +533,11 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
     /// `title` / `playing` 是这条播放的标题和在不在放:页面上放的不是这个标题的标签页不答(`titleGuardJS`),快照在放时暂停着的
     /// 标签页也不算(`probeJS(title:playing:)`)。
     public func kickIfNeeded(bundleIdentifier: String?, key: String, title: String?, playing: Bool) {
+        if let host = BrowserPositionProbe.probeTargetBundleID(forReported: bundleIdentifier),
+           BrowserExtensionBridge.isExtensionBrowser(host) {
+            readFromExtension(bundleID: host, key: key, title: title, playing: playing)
+            return
+        }
         guard let hostBundleID = BrowserPositionProbe.probeTargetBundleID(forReported: bundleIdentifier),
               let family = BrowserAutomationPermission.family(forBundleID: hostBundleID)
         else { return }
@@ -599,6 +604,26 @@ public final class YouTubeMusicAdProbe: @unchecked Sendable {
             // 读这个探针的缓存(`cachedVerdict`/`cachedReading` 都要拿同一把锁)。
             sink?(key)
         }
+    }
+
+    /// Firefox 系浏览器:读扩展送来的、标题对得上的那份报告(`BrowserExtensionStore`),同步写进缓存,调用方紧接着就读得到。
+    /// 没有对得上的报告不写:判定缺失,`gate` 照旧拒。不唤醒补查:新报告进来时 `BrowserExtensionStore` 自己会唤醒。
+    /// 没在「网页播放器」里配对 YouTube Music 的不读,同 AppleScript 那条路。
+    private func readFromExtension(bundleID: String, key: String, title: String?, playing: Bool) {
+        guard BrowserPositionProbe.shared.isPaired(bundleID: bundleID, platformID: "youtubeMusic"),
+              let report = BrowserExtensionStore.shared.report(forBundleID: bundleID, title: title, playing: playing),
+              let reading = BrowserExtensionBridge.adReading(report)
+        else {
+            lock.lock()
+            noteOutcomeOnce(key: key, reading: nil, notFound: true)
+            lock.unlock()
+            return
+        }
+        lock.lock()
+        cachedKey = key
+        cachedReadingValue = reading
+        cachedAt = Date()
+        lock.unlock()
     }
 
     /// 换歌时清掉 —— 上一首的判定绝不能被当成这一首的用。

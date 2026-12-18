@@ -53,6 +53,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "playback-source", summary: "播放源加固:轮询单飞 / 停播清理 / 焦点宽限归类 / 最近记录计次与拼页 / 广告探针与跳过复核 / 资料库删除 / 缓存读取与退避", run: runPlaybackSourceHardeningTests),
     TestGroup(name: "position-replay", summary: "位置状态机回放:一串快照 + 暂停 / 恢复通知 → 屏上位置 / 暂停残差 / 偏置 / 学习表", run: runPositionReplayTests),
     TestGroup(name: "players", summary: "播放器身份 / 信任列表 / 播放模式 / 多选 / 广告判据 / 健康徽标", run: runPlayerIdentityTests),
+    TestGroup(name: "browser-extension", summary: "Firefox 系浏览器扩展通道:消息解析 / 源判定 / 挑标签页 / 报告当探针读数 / 存取 / 扩展源码契约", run: runBrowserExtensionTests),
     TestGroup(name: "player-variants", summary: "播放器版本角标:版本目录跟别名表对得上 / 排除表 / 拨开关与关掉最后一个 / 空表等价 / 门控 / 读设置 / 接线契约", run: runPlayerVariantsTests),
     TestGroup(name: "amazon-music", summary: "Amazon Music 位置:日志重放 / 自记时 / 开播校准 / 陈旧元数据(样例与引擎共用)", run: runAmazonMusicTests),
     TestGroup(name: "netease-ipad", summary: "iPad 版网易云:按 Mac 版认 / 锁屏歌词占掉的歌名还原 / 换歌那一帧的撕裂 / 🅴 / 接线契约", run: runNetEaseIPadTests),

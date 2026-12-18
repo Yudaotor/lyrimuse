@@ -382,7 +382,7 @@
 "「%@」不接受外部的播放控制" = "“%@” doesn’t accept playback control from other apps";
 "「%@」已在列表中" = "“%@” is already in this list";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” is already built in. Select it under Music Apps above";
-"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "“%@” can’t be used to sync lyric timing. This feature reads playback position by having the browser run a small piece of JavaScript, and this app provides no scripting command for that. Firefox doesn’t support it, and neither do apps that aren’t browsers";
+"「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "“%@” can’t be used to sync lyric timing. This feature reads playback position by having the browser run a small piece of JavaScript, and this app provides no scripting command for that";
 "「%@」有未保存的修改" = "“%@” Has Unsaved Changes";
 "「全部屏幕」在每块屏幕的菜单栏上各显示一份；「自动」优先主屏幕；指定的屏幕断开时按「自动」显示" = "All Displays shows a copy in the menu bar of every display; Auto prefers the main display; a chosen display that is disconnected falls back to Auto";
 "「在播放器上收听」" = "“Listen on Player”";
@@ -1545,6 +1545,7 @@
 "已返回候选" = "Candidate returned";
 "已连接" = "Connected";
 "已连接 Last.fm 账号" = "Connected to Last.fm Account";
+"已连接 Lyrimuse 扩展" = "Lyrimuse extension connected";
 "已连接 · %@" = "Connected · %@";
 "已连接 · %@ · 登录有效期至 %@" = "Connected · %@ · Sign-in valid until %@";
 "已连接 · @%@" = "Connected · @%@";
@@ -2360,6 +2361,7 @@
 "未连接" = "Not connected";
 "未连接 Last.fm 或 ListenBrainz" = "Last.fm or ListenBrainz not connected";
 "未连接局域网" = "Not connected to a local network";
+"未连接：请在此浏览器中安装 Lyrimuse 扩展" = "Not connected: install the Lyrimuse extension in this browser";
 "未通过安全设置校验（关键词、加签或 IP 地址）" = "Blocked by security settings (keyword, signing or IP address)";
 "未配置" = "Not set up";
 "未配置（可选）" = "Not configured (optional)";
@@ -3194,6 +3196,7 @@
 "获取 API Key" = "Get an API Key";
 "获取 Lyrimuse" = "Get Lyrimuse";
 "获取 Token →" = "Get a Token →";
+"获取扩展…" = "Get Extension…";
 "获取正在播放" = "Get Now Playing";
 "菜单栏" = "Menu Bar";
 "菜单栏与 Dock" = "Menu Bar & Dock";
