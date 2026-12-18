@@ -741,7 +741,10 @@
 "内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "API Key tích hợp cần Pro, Scrobble đã tạm dừng";
 "内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "API Key tích hợp chưa có Pro nên báo cáo nghe nhạc không đọc được dữ liệu Last.fm";
+"内置 API Key 的 Pro 订阅靠赞助支付" = "Gói Pro của API Key tích hợp được chi trả nhờ tài trợ";
+"内置 API Key 的 Pro 订阅靠赞助支付，有效期至 %@" = "Gói Pro của API Key tích hợp được chi trả nhờ tài trợ, có hiệu lực đến %@";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "API Key tích hợp chưa có Pro nên Last.fm tạm dừng nhận Scrobble. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân";
+"内置 API Key 还未开通 Pro，订阅费用靠赞助支付" = "API Key tích hợp chưa có Pro, phí gói được chi trả nhờ tài trợ";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Nếu tài khoản nhà phát triển của API Key tích hợp chưa có Pro, thống kê, bảng xếp hạng và các tính năng tương tự sẽ tạm dừng. ";
 "内部数据不是有效的 JSON，已取消保存" = "Dữ liệu nội bộ không phải JSON hợp lệ, đã hủy lưu";
 "写入" = "Ghi";
@@ -815,6 +818,7 @@
 "别名轮：补读音" = "Vòng bí danh: bổ sung phát âm";
 "别名轮：重新查询未应答的歌词源" = "Vòng bí danh: truy vấn lại các nguồn lời chưa phản hồi";
 "到帧" = "Đã nhận";
+"到期未续订时统计类功能暂停" = "Nếu không gia hạn khi hết hạn, các tính năng thống kê sẽ tạm dừng";
 "到第 %@ 次 Scrobble" = "Đến Scrobble thứ %@";
 "到第 %@ 次收听" = "Đến lượt nghe thứ %@";
 "刷新" = "Làm mới";

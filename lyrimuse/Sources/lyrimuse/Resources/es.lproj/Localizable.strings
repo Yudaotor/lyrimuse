@@ -805,7 +805,10 @@
 "内置 API Key 未开通 Pro" = "La API Key integrada requiere Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "La API Key integrada requiere Pro: scrobble en pausa";
 "内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "La API Key integrada no tiene Pro, así que los informes de escucha no pueden leer datos de Last.fm";
+"内置 API Key 的 Pro 订阅靠赞助支付" = "La suscripción Pro de la API Key integrada se paga con patrocinios";
+"内置 API Key 的 Pro 订阅靠赞助支付，有效期至 %@" = "La suscripción Pro de la API Key integrada se paga con patrocinios y es válida hasta el %@";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "La API Key integrada aún no tiene Pro, así que Last.fm ha pausado la recepción de scrobbles. Se reanudará automáticamente cuando lo tenga. Los miembros Pro pueden cambiar a una API Key personal";
+"内置 API Key 还未开通 Pro，订阅费用靠赞助支付" = "La API Key integrada aún no tiene Pro. La suscripción se paga con patrocinios";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Si la cuenta de desarrollador de la API Key integrada no tiene Pro, las estadísticas, las listas y funciones similares se pausan. ";
 "内部数据不是有效的 JSON，已取消保存" = "Los datos no son JSON válido, así que no se ha guardado nada";
 "写入" = "Escribir";
@@ -882,6 +885,7 @@
 "别名轮：补读音" = "Ronda de alias: falta romanización";
 "别名轮：重新查询未应答的歌词源" = "Ronda de alias: se reconsultaron las fuentes sin respuesta";
 "到帧" = "Recibido";
+"到期未续订时统计类功能暂停" = "Si no se renueva al vencer, las funciones de estadísticas se pausan";
 "到第 %@ 次 Scrobble" = "Hasta el scrobble n.º %@";
 "到第 %@ 次收听" = "Hasta la escucha n.º %@";
 "刷新" = "Actualizar";

@@ -741,7 +741,10 @@
 "内置 API Key 未开通 Pro" = "内置 API Key 未开通 Pro";
 "内置 API Key 未开通 Pro，Scrobble 已暂停" = "内置 API Key 未开通 Pro，Scrobble 已暂停";
 "内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据" = "内置 API Key 未开通 Pro，听歌报告读不到 Last.fm 数据";
+"内置 API Key 的 Pro 订阅靠赞助支付" = "内置 API Key 的 Pro 订阅靠赞助支付";
+"内置 API Key 的 Pro 订阅靠赞助支付，有效期至 %@" = "内置 API Key 的 Pro 订阅靠赞助支付，有效期至 %@";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key";
+"内置 API Key 还未开通 Pro，订阅费用靠赞助支付" = "内置 API Key 还未开通 Pro，订阅费用靠赞助支付";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。";
 "内部数据不是有效的 JSON，已取消保存" = "内部数据不是有效的 JSON，已取消保存";
 "写入" = "写入";
@@ -815,6 +818,7 @@
 "别名轮：补读音" = "别名轮：补读音";
 "别名轮：重新查询未应答的歌词源" = "别名轮：重新查询未应答的歌词源";
 "到帧" = "到帧";
+"到期未续订时统计类功能暂停" = "到期未续订时统计类功能暂停";
 "到第 %@ 次 Scrobble" = "到第 %@ 次 Scrobble";
 "到第 %@ 次收听" = "到第 %@ 次收听";
 "刷新" = "刷新";

@@ -531,7 +531,8 @@ enum GlassControlGate {
             }
         }
 
-        /// 自带玻璃的插槽:`@ViewBuilder` 参数在定义体里被调用、紧接着(同一个表达式里)挂了按钮样式的视图 / 函数。
+        /// 自带玻璃的插槽:`@ViewBuilder` 参数在定义体里被调用(`name()`,或带一个不嵌套的尾随闭包 `name { … }`)、
+        /// 紧接着(同一个表达式里)挂了按钮样式的视图 / 函数。
         func collectSlots() {
             let declRe = try! NSRegularExpression(pattern: #"(?:func|struct)\s+(\w+)[^{]*\{"#)
             let paramRe = try! NSRegularExpression(pattern: #"@ViewBuilder\s+(?:(?:let|var)\s+)?(\w+)\s*:"#)
@@ -552,7 +553,7 @@ enum GlassControlGate {
                     for p in paramRe.matches(in: headAndTop, range: NSRange(location: 0, length: hns.length)) {
                         let name = hns.substring(with: p.range(at: 1))
                         let useRe = try! NSRegularExpression(pattern:
-                            #"(?<![\w.])"# + name + #"\s*\(\s*\)(?:(?!\n\s*\n)[\s\S]){0,400}?\.(?:settingsGlassButtons|buttonStyle|settingsProminentGlassButton)\("#)
+                            #"(?<![\w.])"# + name + #"\s*(?:\(\s*\)|\{[^{}\n]*\})(?:(?!\n\s*\n)[\s\S]){0,400}?\.(?:settingsGlassButtons|buttonStyle|settingsProminentGlassButton)\("#)
                         if useRe.firstMatch(in: body, range: NSRange(location: 0, length: (body as NSString).length)) != nil {
                             slots.insert(ns.substring(with: m.range(at: 1)))
                             break

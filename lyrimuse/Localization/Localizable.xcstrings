@@ -383254,6 +383254,410 @@
           }
         }
       }
+    },
+    "内置 API Key 的 Pro 订阅靠赞助支付，有效期至 %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Pro-Abo des integrierten API Key wird durch Unterstützung finanziert und gilt bis %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The built-in API key’s Pro subscription is paid for by sponsors and runs until %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suscripción Pro de la API Key integrada se paga con patrocinios y es válida hasta el %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’abonnement Pro de l’API Key intégrée est financé par les soutiens et reste valable jusqu’au %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिल्ट-इन API Key की Pro सदस्यता का ख़र्च सहयोग से चलता है, यह %@ तक मान्य है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’abbonamento Pro della API Key integrata è finanziato dai sostegni ed è valido fino al %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内蔵API KeyのPro購読は支援でまかなわれており、%@まで有効です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내장 API Key의 Pro 구독은 후원으로 유지되며 %@까지 유효합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A assinatura Pro da API Key integrada é paga com patrocínios e vale até %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подписка Pro для встроенного API Key оплачивается за счёт поддержки и действует до %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การสมัคร Pro ของ API Key ในตัวได้จากการสนับสนุน ใช้ได้ถึง %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşik API Key’in Pro aboneliği desteklerle ödeniyor ve %@ tarihine kadar geçerli"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підписка Pro для вбудованого API Key оплачується завдяки підтримці й діє до %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gói Pro của API Key tích hợp được chi trả nhờ tài trợ, có hiệu lực đến %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 API Key 的 Pro 订阅靠赞助支付，有效期至 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建 API Key 的 Pro 訂閱靠贊助支付，有效期至 %@"
+          }
+        }
+      }
+    },
+    "内置 API Key 的 Pro 订阅靠赞助支付" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Pro-Abo des integrierten API Key wird durch Unterstützung finanziert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The built-in API key’s Pro subscription is paid for by sponsors"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suscripción Pro de la API Key integrada se paga con patrocinios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’abonnement Pro de l’API Key intégrée est financé par les soutiens"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिल्ट-इन API Key की Pro सदस्यता का ख़र्च सहयोग से चलता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’abbonamento Pro della API Key integrata è finanziato dai sostegni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内蔵API KeyのPro購読は支援でまかなわれています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내장 API Key의 Pro 구독은 후원으로 유지됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A assinatura Pro da API Key integrada é paga com patrocínios"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подписка Pro для встроенного API Key оплачивается за счёт поддержки"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การสมัคร Pro ของ API Key ในตัวได้จากการสนับสนุน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşik API Key’in Pro aboneliği desteklerle ödeniyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підписка Pro для вбудованого API Key оплачується завдяки підтримці"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gói Pro của API Key tích hợp được chi trả nhờ tài trợ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 API Key 的 Pro 订阅靠赞助支付"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建 API Key 的 Pro 訂閱靠贊助支付"
+          }
+        }
+      }
+    },
+    "到期未续订时统计类功能暂停" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Verlängerung pausieren die Statistikfunktionen nach Ablauf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If it isn’t renewed, stats features pause when it expires"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si no se renueva al vencer, las funciones de estadísticas se pausan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans renouvellement à l’échéance, les fonctions de statistiques sont suspendues"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समय पर नवीनीकरण न होने पर आँकड़ों वाली सुविधाएँ रुक जाएँगी"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza rinnovo alla scadenza, le funzioni di statistica vengono sospese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期限までに更新されないと、統計機能は停止します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만료 후 갱신되지 않으면 통계 기능이 일시 정지됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem renovação no vencimento, os recursos de estatísticas são pausados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если подписку не продлить, функции статистики приостановятся"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากไม่ต่ออายุเมื่อหมดอายุ ฟีเจอร์สถิติจะหยุดชั่วคราว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Süresi dolduğunda yenilenmezse istatistik özellikleri duraklatılır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо підписку не продовжити, функції статистики призупиняться"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu không gia hạn khi hết hạn, các tính năng thống kê sẽ tạm dừng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到期未续订时统计类功能暂停"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到期未續訂時統計類功能暫停"
+          }
+        }
+      }
+    },
+    "内置 API Key 还未开通 Pro，订阅费用靠赞助支付" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der integrierte API Key hat noch kein Pro. Das Abo wird durch Unterstützung finanziert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The built-in API key doesn’t have Pro yet. Its subscription is paid for by sponsors"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API Key integrada aún no tiene Pro. La suscripción se paga con patrocinios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API Key intégrée n’a pas encore Pro. L’abonnement est financé par les soutiens"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिल्ट-इन API Key को अभी Pro नहीं मिला है, सदस्यता का ख़र्च सहयोग से चलता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API Key integrata non ha ancora Pro. L’abbonamento è finanziato dai sostegni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内蔵API KeyはまだProになっていません。購読費は支援でまかないます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내장 API Key는 아직 Pro로 전환되지 않았으며, 구독료는 후원으로 마련됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A API Key integrada ainda não tem Pro. A assinatura é paga com patrocínios"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встроенный API Key пока не получил Pro. Подписка оплачивается за счёт поддержки"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key ในตัวยังไม่ได้ Pro ค่าสมัครมาจากการสนับสนุน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşik API Key henüz Pro değil. Abonelik desteklerle ödeniyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вбудований API Key ще не має Pro. Підписка оплачується завдяки підтримці"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key tích hợp chưa có Pro, phí gói được chi trả nhờ tài trợ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 API Key 还未开通 Pro，订阅费用靠赞助支付"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建 API Key 還未開通 Pro，訂閱費用靠贊助支付"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

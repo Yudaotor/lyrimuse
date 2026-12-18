@@ -4021,6 +4021,12 @@ func runLastfmTests() {
         expectEqual([LastfmKeyBadge.builtin(.pro).showsSponsorLink(statsNeedPro: false),
                      LastfmKeyBadge.builtin(.pro).showsSponsorLink(statsNeedPro: true)],
                     [true, false], "页头赞助: 内置 key 已开通时一直带「赞助」,有说明卡时不带")
+        expectEqual([LastfmKeyBadge.builtin(.pro), .builtin(.notPro), .builtin(.rejected)].map { $0.sponsorNote(statsNeedPro: false) },
+                    [.pro, .notPro, .rejected], "页头 ⓘ: 已开通、未开通、写入被拒各写各的说明")
+        expectEqual((sponsored + unsponsored + [.builtin(.pro)]).allSatisfy {
+                        ($0.sponsorNote(statsNeedPro: false) != nil) == $0.showsSponsorLink(statsNeedPro: false)
+                            && $0.sponsorNote(statsNeedPro: true) == nil
+                    }, true, "页头 ⓘ: 跟「赞助」同进同出,有锁卡、个人 key、还没问到时都没有")
 
         // ---- 内置 key 的 Pro 到期日(镜像上的发布文件,见 LastfmBuiltinProTerm)----
         do {
@@ -4120,6 +4126,23 @@ func runLastfmTests() {
                      sourceHas(sourceBody("private var sponsorLink: some View", in: subtitle), "Button(L10n.t(\"赞助\")) { openLyrimuseSponsorPage() }")],
                     [true, true, true],
                     "页头 key 那行(契约): 统计读得通时内置 key 已开通 / 未开通都带「赞助」,统计、榜单有要 Pro 的说明卡时不带;什么都不剩时整行不画")
+        let sponsorLinkBody = sourceBody("private var sponsorLink: some View", in: subtitle)
+        let noteText = sourceBody("private func sponsorNoteText(_ note: LastfmKeyBadge.SponsorNote) -> String", in: subtitle)
+        let help = sourceText("lyrimuse/HelpButton.swift")
+        let infoButton = sourceBody("struct GlassInfoButton<Actions: View>: View {", in: help)
+        expectEqual([sourceHas(sponsorLinkBody, "if let note = badge.sponsorNote(statsNeedPro: stats.keyRejected) {"),
+                     sourceHas(sponsorLinkBody, "GlassInfoButton(text: sponsorNoteText(note), diameter: 18, popoverWidth: 300) { close in"),
+                     sourceHas(sponsorLinkBody, #"Button(L10n.t("了解 Last.fm Pro")) { close(); openLastfmPro() }"#),
+                     sourceHas(sponsorLinkBody, #"Button(L10n.t("赞助")) { close(); openLyrimuseSponsorPage() } .settingsProminentGlassButton(tint: .accentColor)"#),
+                     sourceHas(noteText, #"untilDay.map { String(format: L10n.t("内置 API Key 的 Pro 订阅靠赞助支付，有效期至 %@"), $0) } ?? paid"#),
+                     sourceHas(noteText, #"lines = [L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key"), paid]"#),
+                     sourceHas(infoButton, ".onHover { popoverHovered = $0; scheduleHover() }"),
+                     sourceHas(infoButton, ".settingsGlassButtons()"),
+                     sourceHas(infoButton, ".onAppear { applyDebugQuery(DebugDeepLinks.hoverNoteQuery) }")
+                        && sourceHas(infoButton, "publisher(for: DebugDeepLinks.hoverNoteNotification)")],
+                    Array(repeating: true, count: 9),
+                    "页头 ⓘ(契约): 「赞助」前的 ⓘ 浮层写为什么要赞助,到期日跟页头同一格式;底下「了解 Last.fm Pro」「赞助」跟 Pro 卡同样的动作、点了收浮层;"
+                        + "指针移进浮层不收;debug/hover-note?q= 弹得出")
         let lastfmDebug = sourceText("lyrimuse/Settings/DebugDeepLinks.swift") + sourceText("LyrimuseCore/Integrations/LyrimuseDeepLink.swift")
         expectEqual([sourceHas(tab, "lastfmSponsorNote"), sourceHas(tab, "sponsorNoteDismissed"), sourceHas(tab, "info.circle"),
                      sourceHas(tab, "lastfmSponsorNoteRestoreButton"), sourceHas(tab, "unbreakable("),
@@ -4183,7 +4206,7 @@ func runLastfmTests() {
                                "request.httpShouldHandleCookies = false"),
                      sourceHas(tab, "guard lastfmKeyBadge == .builtin(.pro) else { return .hidden }"),
                      sourceHas(tab, "LastfmHeaderKeyLine(badge: lastfmKeyBadge, proTerm: lastfmProTerm)"),
-                     sourceHas(sourceBody("private var untilText: String?", in: subtitle), "locale: L10n.locale")],
+                     sourceHas(sourceBody("private var untilDay: String?", in: subtitle), "locale: L10n.locale")],
                     Array(repeating: true, count: 9),
                     "页头 Pro 到期日(契约): 只在内置 key 已开通时随 Pro 查询读、不带 cookie,读到落偏好、没有就清掉;个人 key 不写;日期按界面语言")
         // 页头:Last.fm 页跟 ListenBrainz 等页同一种居中页头,连接状态只在胶囊里(12 章决策 156);用户名、主页、key 和账号动作

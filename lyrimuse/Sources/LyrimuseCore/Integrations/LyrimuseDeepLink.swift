@@ -303,7 +303,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case settingsSearch(query: String)
         /// 让说明文案里含这段文字的悬停气泡当作被悬停、直接弹出,不看真实指针(`debug/hover-note?q=`);
         /// `off=1` 或没带 q 就全部收回,nil 即收回。设置窗口要先开着、翻到那一页。歌词管理和「搜索歌词…」里点不了的显示档
-        /// 那句说明(`UnavailableModeNote`)也认,那扇窗要先开着、选中那首。见 14 章决策 205。
+        /// 那句说明(`UnavailableModeNote`)也认,那扇窗要先开着、选中那首;行尾 ⓘ 小圆钮(`GlassInfoButton`)认了当作点开的。见 14 章决策 205。
         case hoverNote(query: String?)
         /// 这一种玻璃按钮样式的淡底一律画成悬停态,不看 `onHover` 和指针(`debug/force-hover?style=glass-row`);
         /// `off=1` 收回,nil 即收回。晚于它挂上的按钮也照它画,`debug/restore` 同样收回。验悬停淡底的形状用。见 14 章决策 326。

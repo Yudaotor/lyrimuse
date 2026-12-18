@@ -4004,7 +4004,8 @@ extension AccountDestination {
 /// 这把 key 被拒时胶囊已报状态(内置的「内置 API Key 未开通 Pro」,个人的「需重新登录」/「需要 Last.fm Pro」),这里不写 Pro 状态;
 /// 内置的被拒时 key 也不写,只留「赞助」。统计、榜单两段顶部有要 Pro 的说明卡时(`LastfmStatsService.keyRejected`)赞助入口在卡上,
 /// 这里不带「赞助」(`LastfmKeyBadge.showsSponsorLink`),什么都不剩时整行不画。一行放不下时 Pro 状态和「赞助」换到第二行,字不截断。
-/// 单独成一个视图:只有它看统计服务,统计数据刷新不牵动整个账号页。见 12 章决策 104、159、174。
+/// 「赞助」前一颗小 ⓘ,悬停或点开说明为什么要赞助(`LastfmKeyBadge.sponsorNote`),跟「赞助」同进同出。
+/// 单独成一个视图:只有它看统计服务,统计数据刷新不牵动整个账号页。见 12 章决策 104、159、174、208。
 private struct LastfmHeaderKeyLine: View {
     let badge: LastfmKeyBadge
     let proTerm: LastfmBuiltinProTerm.Display
@@ -4067,15 +4068,46 @@ private struct LastfmHeaderKeyLine: View {
     }
 
     private var untilText: String? {
-        guard case let .until(y, m, d) = proTerm, let date = LastfmBuiltinProTerm.date(year: y, month: m, day: d) else { return nil }
-        let day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale))
-        return String(format: L10n.t("至 %@"), day)
+        untilDay.map { String(format: L10n.t("至 %@"), $0) }
     }
 
-    /// 整行是次要色,链接要自己带强调色才看得出能点。
+    /// 到期日按界面语言的日期格式;页头和 ⓘ 浮层共用。
+    private var untilDay: String? {
+        guard case let .until(y, m, d) = proTerm, let date = LastfmBuiltinProTerm.date(year: y, month: m, day: d) else { return nil }
+        return date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale))
+    }
+
+    /// 整行是次要色,链接要自己带强调色才看得出能点。浮层里两颗按钮跟统计、榜单的 Pro 卡(`LastfmReadsNeedProRow`)同样的动作。
     private var sponsorLink: some View {
-        Button(L10n.t("赞助")) { openLyrimuseSponsorPage() }
-            .buttonStyle(.link)
-            .foregroundStyle(Color.accentColor)
+        HStack(spacing: 4) {
+            if let note = badge.sponsorNote(statsNeedPro: stats.keyRejected) {
+                GlassInfoButton(text: sponsorNoteText(note), diameter: 18, popoverWidth: 300) { close in
+                    Button(L10n.t("了解 Last.fm Pro")) { close(); openLastfmPro() }
+                    Button(L10n.t("赞助")) { close(); openLyrimuseSponsorPage() }
+                        .settingsProminentGlassButton(tint: .accentColor)
+                }
+            }
+            Button(L10n.t("赞助")) { openLyrimuseSponsorPage() }
+                .buttonStyle(.link)
+                .foregroundStyle(Color.accentColor)
+        }
+    }
+
+    /// ⓘ 浮层的说明,一段一行。已开通时写 Last.fm 的要求、赞助付的订阅和到期日、到期没续会怎样;未开通写还没开通;
+    /// 写入被拒时 Scrobble 也停了,不写「Scrobble 照常」那句,换成被拒的说明。
+    private func sponsorNoteText(_ note: LastfmKeyBadge.SponsorNote) -> String {
+        let rule = L10n.t("2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key")
+        let paid = L10n.t("内置 API Key 的 Pro 订阅靠赞助支付")
+        let lines: [String]
+        switch note {
+        case .pro:
+            lines = [rule, untilDay.map { String(format: L10n.t("内置 API Key 的 Pro 订阅靠赞助支付，有效期至 %@"), $0) } ?? paid,
+                     L10n.t("到期未续订时统计类功能暂停")]
+        case .notPro:
+            lines = [rule, L10n.t("内置 API Key 还未开通 Pro，订阅费用靠赞助支付")]
+        case .rejected:
+            lines = [L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key"), paid]
+        }
+        return lines.joined(separator: "\n")
     }
 }

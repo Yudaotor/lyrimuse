@@ -306,6 +306,23 @@ public enum LastfmKeyBadge: Equatable, Sendable {
         !statsNeedPro && (self == .builtin(.notPro) || self == .builtin(.rejected) || self == .builtin(.pro))
     }
 
+    /// 页头「赞助」前那颗 ⓘ 的浮层写哪一种说明:跟「赞助」同进同出(`showsSponsorLink`),不带「赞助」时为 nil。
+    /// 已开通写赞助付的订阅和到期后怎样,未开通写还没开通,写入被拒写 Last.fm 暂停接收。见 12 章决策 208。
+    public func sponsorNote(statsNeedPro: Bool) -> SponsorNote? {
+        guard showsSponsorLink(statsNeedPro: statsNeedPro) else { return nil }
+        switch pro {
+        case .pro: return .pro
+        case .rejected: return .rejected
+        case .notPro, .unknown: return .notPro
+        }
+    }
+
+    public enum SponsorNote: Equatable, Sendable {
+        case pro
+        case notPro
+        case rejected
+    }
+
     private static func pro(rejected: Bool, _ pro: Bool?) -> Pro {
         if rejected { return .rejected }
         switch pro {
