@@ -6,6 +6,25 @@ import LyrimuseCore
 private typealias B = BrowserExtensionBridge
 private typealias G = GeckoBrowsers
 
+/// 在后台线程上跑 `BrowserExtensionStore.run`(主线程上它直接回 nil;`DispatchQueue.sync` 会在调用线程上跑,不能用)。
+private final class OffMainRun: @unchecked Sendable {
+    var value: String?
+    var seconds: TimeInterval = 0
+
+    static func run(_ body: @escaping @Sendable () -> String?) -> OffMainRun {
+        let box = OffMainRun()
+        let done = DispatchSemaphore(value: 0)
+        Thread {
+            let start = Date()
+            box.value = body()
+            box.seconds = Date().timeIntervalSince(start)
+            done.signal()
+        }.start()
+        done.wait()
+        return box
+    }
+}
+
 private final class SinkCounter: @unchecked Sendable {
     var n = 0
 }
@@ -56,12 +75,13 @@ func runBrowserExtensionTests() {
     expectEqual(G.resolve(helloName: "Firefox", zen: false, version: "159.0.1", among: [twin, fx], running: [twin.bundleID, fx.bundleID]),
                 fx.bundleID, "火狐系: 版本撞了时名字也对得上的优先")
     expectEqual(G.resolve(helloName: "Thunderbird", zen: false, version: "", among: all, running: []), nil, "火狐系: 认不出的名字不收")
-    expectEqual(G.browser(forProcessPath: "/Applications/LibreWolf.app/Contents/MacOS/librewolf", among: all)?.bundleID, wolf.bundleID,
-                "火狐系: 按发起连接的进程路径认浏览器")
-    expectEqual(G.browser(forProcessPath: "/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox", among: all)?.bundleID,
-                dev.bundleID, "火狐系: 开发者版和 Firefox 本体按 App 包分开")
-    expectEqual(G.browser(forProcessPath: "/Applications/Firefox.app.old/Contents/MacOS/firefox", among: all) == nil, true,
-                "火狐系: 路径前缀要整段对上")
+    expectEqual(G.appBundlePath(forProcessPath: "/Applications/LibreWolf.app/Contents/MacOS/librewolf"),
+                "/Applications/LibreWolf.app", "火狐系: 按发起连接的进程路径找到 App 包")
+    expectEqual(G.appBundlePath(forProcessPath: "/Applications/Setapp/Floorp.app/Contents/MacOS/plugin-container.app/Contents/MacOS/plugin-container"),
+                "/Applications/Setapp/Floorp.app", "火狐系: 子进程、装在子目录里的都认到最外层那个包")
+    expectEqual(G.appBundlePath(forProcessPath: "/usr/local/bin/fake-firefox"), nil, "火狐系: 不在 App 包里的进程认不出")
+    expectEqual(G.excludedBundleIDs.isSuperset(of: ["org.torproject.torbrowser", "net.mullvad.mullvadbrowser"]), true,
+                "火狐系: Tor Browser、Mullvad Browser 不列")
     expectEqual(fx.matches(version: ""), false, "火狐系: 空版本谁都不对")
     expectEqual(G.ordered(all).map(\.bundleID).prefix(2), [fx.bundleID, zenB.bundleID], "火狐系: Firefox、Zen 排前面")
 
@@ -86,6 +106,29 @@ func runBrowserExtensionTests() {
     func decode(_ json: String) -> B.Message? { B.decode(Data(json.utf8)) }
     expectEqual(decode(#"{"type":"hello","v":1,"browser":"Firefox","zen":true,"version":"162.0"}"#),
                 .hello(B.Hello(version: 1, browserName: "Firefox", zen: true, browserVersion: "162.0")), "扩展通道: 解 hello")
+    expectEqual(B.decode(Data(#"{"type":"hello","v":1,"browser":"Firefox","zen":false,"version":"163.0","ext":"1.0.3"}"#.utf8)),
+                .hello(B.Hello(version: 1, browserName: "Firefox", zen: false, browserVersion: "163.0", extensionVersion: "1.0.3")),
+                "扩展通道: hello 带扩展版本")
+
+    // 命令发给这个浏览器的每条连接(开着两个配置):答 NOTFOUND 的那条不算、别的浏览器回的不收,用答到了的那条。
+    let multi = BrowserExtensionStore()
+    multi.connectionOpened(bundleID: "two.profiles")
+    multi.connectionOpened(bundleID: "two.profiles")
+    multi.setCommandSender { _, payload in
+        guard let object = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
+              let id = (object["id"] as? NSNumber)?.intValue else { return }
+        multi.resolve(id: id, value: "NOTFOUND", bundleID: "two.profiles")
+        multi.resolve(id: id, value: "STATE:FAKE", bundleID: "someone.else")
+        multi.resolve(id: id, value: "STATE:ONE|LIKE|80|0", bundleID: "two.profiles")
+    }
+    let multiRun = OffMainRun.run { multi.run(bundleID: "two.profiles", host: "music.youtube.com", action: "ytmRead", timeout: 0.2) }
+    expectEqual(multiRun.value, "STATE:ONE|LIKE|80|0", "扩展命令: 几条连接里挑答到了的那条,别的浏览器回的不收")
+    // 等结果时连接断了:立刻放手,不等满超时。
+    let dropping = BrowserExtensionStore()
+    dropping.connectionOpened(bundleID: "drops")
+    dropping.setCommandSender { _, _ in DispatchQueue.global().async { dropping.connectionClosed(bundleID: "drops") } }
+    let dropRun = OffMainRun.run { dropping.run(bundleID: "drops", host: "music.youtube.com", action: "ytmRead", timeout: 2) }
+    expectEqual(dropRun.value == nil && dropRun.seconds < 1, true, "扩展命令: 连接断了就放手,不等满超时")
     expectEqual(decode(#"{"type":"hello","v":1}"#), nil, "扩展通道: hello 没有浏览器名不认")
     let parsed = decode(#"{"type":"report","tab":7,"title":"T","artist":"A","album":"","probe":"1|1|1|1/2|","position":3.25,"duration":30,"paused":false,"at":1800000000000,"artwork":"","ident":""}"#)
     if case .report(let r)? = parsed {
@@ -257,8 +300,38 @@ func runBrowserExtensionTests() {
     expectEqual(sourceHas(content, "elapsed: ti.elapsed,") && sourceHas(content, "const cur = toSecs(parts[0]);"), true,
                 "扩展契约: 内容脚本报进度文字的已播秒数(App 拿它校验 currentTime)")
     expectEqual(sourceHas(background, "} else if (!retryTimer) {"), true, "扩展契约: 没连上时等退避计时器,不是每份读数都重连")
-    expectEqual(sourceHas(background, "if (connected && Date.now() - openedAt >= STABLE_CONNECTION_MS) retryIndex = 0;"), true,
+    expectEqual(sourceHas(background, "const stable = connected && Date.now() - openedAt >= STABLE_CONNECTION_MS;")
+                    && sourceHas(background, "if (stable) retryIndex = 0;"), true,
                 "扩展契约: 连上不满 10 秒就断的不重置退避")
+    expectEqual(sourceHas(background, "else if (openedAt && !connected) rejectedCount += 1;")
+                    && sourceHas(background, "const delay = rejectedCount >= REJECTED_LIMIT"), true,
+                "扩展契约: 握完手就被拒收连着几次,改成一分钟才重连")
+    expectEqual(sourceHas(sourceBody("function onSocketMessage(event)", in: background), #"if (message.type === "welcome") {"#)
+                    && !sourceHas(sourceBody("ws.onopen = async () => {", in: background), "connected = true;")
+                    && sourceHas(sourceBody("ws.onopen = async () => {", in: background), "}, WELCOME_FALLBACK_MS);"), true,
+                "扩展契约: App 回 welcome(或发完 hello 3 秒后连接还开着)才算连上,发完 hello 不算")
+    expectEqual(sourceHas(file("lyrimuse/Sources/lyrimuse/Settings/BrowserExtensionServer.swift"),
+                          #"if let welcome = SafeSerialization.jsonData(["type": "welcome"]) { connection.sendText(welcome) }"#), true,
+                "扩展通道: 认出浏览器后回 welcome")
+    expectEqual(sourceHas(sourceBody("async function restoreTab(", in: background),
+                          "if (!sw || sw.windowId !== windowId || sw.previous !== previousTab || sw.ad !== adTab) return \"SKIP\";")
+                    && sourceHas(sourceBody("async function restoreTab(", in: background), "lastSwitch = null;"), true,
+                "扩展契约: 切回标签页只认最近一次切出来的那一组,用一次作废(不让连上来的一方切任意标签页)")
+    expectEqual(sourceHas(background, #"const WRITE_COMMANDS = new Set(["ytmSetLike", "ytmSetMode", "ytmSetVolume"]);"#)
+                    && sourceHas(sourceBody("async function answersInOrder(", in: background),
+                                 "if (!WRITE_COMMANDS.has(action)) return Promise.all("), true,
+                "扩展契约: 只读命令各标签页同时问,写命令一页一页来")
+    expectEqual(!background.contains("\nconnect();") && sourceHas(background, "browser.runtime.onInstalled.addListener(() => connect());")
+                    && sourceHas(sourceBody("function listenForRemovedTabs()", in: background), "browser.tabs.onRemoved.addListener("), true,
+                "扩展契约: 后台被叫醒不主动连,关标签页的监听不写在顶层(不然关任何标签页都叫醒后台)")
+    expectEqual(sourceHas(content, "const fn = Object.hasOwn(COMMANDS, message.action) ? COMMANDS[message.action] : null;")
+                    && sourceHas(file("browser-extension/firefox/content-spotify.js"),
+                                 "const fn = Object.hasOwn(SP_COMMANDS, message.action) ? SP_COMMANDS[message.action] : null;"), true,
+                "扩展契约: 命令表只认自己的名字,不顺着原型链")
+    let consent = ((gecko?["data_collection_permissions"] as? [String: Any])?["required"] as? [String]) ?? []
+    expectEqual(consent, ["websiteContent"], "扩展契约: 数据收集声明「网站内容」(交给本机 App 的同样算传输)")
+    expectEqual(sourceHas(file("browser-extension/firefox/popup.js"), "browser.permissions.contains({ origins: ORIGINS })"), true,
+                "扩展契约: 面板查网站访问权限,被撤了给授权按钮")
     expectEqual(sourceHas(background, "if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;"), true,
                 "扩展契约: 等 hello 期间连接断了不再标成已连接")
     expectEqual(sourceHas(background, "browser.runtime.onStartup.addListener(() => connect());"), true,
@@ -269,6 +342,10 @@ func runBrowserExtensionTests() {
     expectEqual(sourceHas(axPress, "for round in 0 ..< (justActivated ? geckoWarmupRounds : 1) where webArea == nil {")
                     && sourceHas(axPress, "if round > 0, hasAnyWebArea(appElement) { break }"), true,
                 "AX 按键: 只在刚给 Firefox 系进程打开辅助功能时等建树,标签页不在前台不白等(切页后的重试会被放大)")
+    expectEqual(sourceHas(file("lyrimuse/Sources/lyrimuse/UI/YouTubeMusicAdSkipCenter.swift"),
+                          "PearDesktopAdSkip.releaseTree()\n                    AccessibilitySkipPress.releaseGeckoAccessibility()")
+                    && sourceHas(sourceBody("public static func releaseGeckoAccessibility() {", in: axPress), "kCFBooleanFalse"), true,
+                "AX 按键: 广告态结束把给 Firefox 打开的辅助功能关回去(开着拖慢 Firefox、窗口管理工具挪窗口出动画)")
     let probeSource = file("lyrimuse/Sources/LyrimuseCore/Local/BrowserPositionProbe.swift")
     let fromExtension = sourceBody("private func readFromExtension(", in: probeSource)
     expectEqual(sourceHas(fromExtension, "if let changed = trackChangedAt, reading.readAt < changed { return }")
@@ -374,11 +451,16 @@ func runBrowserExtensionTests() {
                     && sourceHas(unknownNotifier, "if category == BrowserExtensionNotifier.categoryID {"), true,
                 "装扩展提醒: 按钮登记在同一张类别表里(整表替换),点通知按类别分流到它")
     let extNotifier = file("lyrimuse/Sources/lyrimuse/Settings/BrowserExtensionNotifier.swift")
-    expectEqual(sourceHas(sourceBody("static func getExtension(for bundleID: String) {", in: extNotifier),
-                          "BrowserPairing.trustAndPair(bundleID, platformID: platformID)")
-                    && sourceHas(sourceBody("static func getExtension(for bundleID: String) {", in: extNotifier),
-                                 "ExternalOpener.open(BrowserExtensionBridge.addonPageURL)"), true,
-                "装扩展提醒: 点了就配对、打开扩展商店,装好不用再去设置")
+    let getBody = sourceBody("static func getExtension(for bundleID: String) {", in: extNotifier)
+    expectEqual(sourceHas(getBody, "BrowserExtensionServer.openAddonPage(in: bundleID)") && !sourceHas(getBody, "trustAndPair"), true,
+                "装扩展提醒: 点了只在那个浏览器里打开商店,不配对不信任(没装的话浏览器会白白留在信任名单里)")
+    let serverSource = file("lyrimuse/Sources/lyrimuse/Settings/BrowserExtensionServer.swift")
+    expectEqual(sourceHas(sourceBody("fileprivate func identified(", in: serverSource), "guard firstTime else { return }")
+                    && sourceHas(sourceBody("fileprivate func identified(", in: serverSource), "BrowserPairing.trustAndPair(bundleID, platformID: platformID)"), true,
+                "扩展通道: 扩展第一次连上时把浏览器配给各网站(装了扩展却没配对时什么都不显示)")
+    expectEqual([file("lyrimuse/Sources/lyrimuse/OnboardingView.swift"), file("lyrimuse/Sources/lyrimuse/SettingsView.swift")]
+                    .allSatisfy { sourceHas($0, "BrowserExtensionServer.openAddonPage(in: bundleID)") && !sourceHas($0, "ExternalOpener.open(BrowserExtensionBridge.addonPageURL)") }, true,
+                "获取扩展: 引导、设置都在目标浏览器里打开商店页(默认浏览器是 Safari 的人装不进 Firefox)")
     expectEqual(sourceHas(file("lyrimuse/Sources/lyrimuse/AppDelegate.swift"), "BrowserExtensionNotifier.shared.start()"), true,
                 "装扩展提醒: 启动时开始盯")
     let onboarding = file("lyrimuse/Sources/lyrimuse/OnboardingView.swift")

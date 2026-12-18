@@ -10,5 +10,14 @@
   },
   "statusDisconnected": {
     "message": "Chưa kết nối. Hãy mở Lyrimuse trên máy Mac này"
+  },
+  "statusChecking": {
+    "message": "Đang kết nối với Lyrimuse…"
+  },
+  "permissionMissing": {
+    "message": "Không đọc được YouTube Music hoặc Spotify. Hãy cho phép tiện ích truy cập các trang này"
+  },
+  "permissionGrant": {
+    "message": "Cho phép truy cập"
   }
 }

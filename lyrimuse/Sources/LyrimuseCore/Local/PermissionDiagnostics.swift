@@ -104,11 +104,13 @@ public enum PermissionDiagnostics {
         public var selfTestPassedAt: Date?
         /// 这次运行里最近一次有页面脚本读到它的标签页。
         public var lastPageRead: (platformID: String, at: Date)?
+        /// Firefox 系浏览器走扩展,不看脚本接口:有这一行就只输出它(扩展状态、通道、最近连上、此刻的报告数)。
+        public var extensionLine: String?
 
         public init(family: BrowserAutomationPermission.Family?, installed: Bool, running: Bool,
                     grant: AutomationAlert.Grant?, jsPref: BrowserAutomationPermission.Status,
                     prefsLocationKnown: Bool, appFullDiskAccess: Bool,
-                    selfTestPassedAt: Date?, lastPageRead: (platformID: String, at: Date)?) {
+                    selfTestPassedAt: Date?, lastPageRead: (platformID: String, at: Date)?, extensionLine: String? = nil) {
             self.family = family
             self.installed = installed
             self.running = running
@@ -118,6 +120,7 @@ public enum PermissionDiagnostics {
             self.appFullDiskAccess = appFullDiskAccess
             self.selfTestPassedAt = selfTestPassedAt
             self.lastPageRead = lastPageRead
+            self.extensionLine = extensionLine
         }
 
         public static func == (a: BrowserFacts, b: BrowserFacts) -> Bool {
@@ -125,6 +128,7 @@ public enum PermissionDiagnostics {
                 && a.jsPref == b.jsPref && a.prefsLocationKnown == b.prefsLocationKnown
                 && a.appFullDiskAccess == b.appFullDiskAccess && a.selfTestPassedAt == b.selfTestPassedAt
                 && a.lastPageRead?.platformID == b.lastPageRead?.platformID && a.lastPageRead?.at == b.lastPageRead?.at
+                && a.extensionLine == b.extensionLine
         }
     }
 
@@ -142,6 +146,10 @@ public enum PermissionDiagnostics {
             let f = facts(bundleID)
             let head = "- \(bundleID) (paired for \(platformsByBrowser[bundleID, default: []].sorted().joined(separator: ", ")))"
             guard f.installed else { lines.append(head + ": not installed"); continue }
+            if let line = f.extensionLine {
+                lines.append(head + ": " + line)
+                continue
+            }
             guard f.family != nil else {
                 lines.append(head + ": not scriptable (no JavaScript command in its scripting dictionary)")
                 continue

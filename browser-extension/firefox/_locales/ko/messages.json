@@ -10,5 +10,14 @@
   },
   "statusDisconnected": {
     "message": "연결되지 않음. 이 Mac에서 Lyrimuse를 여세요"
+  },
+  "statusChecking": {
+    "message": "Lyrimuse에 연결하는 중…"
+  },
+  "permissionMissing": {
+    "message": "YouTube Music이나 Spotify를 읽을 수 없습니다. 이 확장 프로그램이 두 사이트에 접근하도록 허용하세요"
+  },
+  "permissionGrant": {
+    "message": "접근 허용"
   }
 }

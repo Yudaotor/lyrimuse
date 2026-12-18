@@ -10,5 +10,14 @@
   },
   "statusDisconnected": {
     "message": "Bağlı değil. Bu Mac'te Lyrimuse'u açın"
+  },
+  "statusChecking": {
+    "message": "Lyrimuse'a bağlanılıyor…"
+  },
+  "permissionMissing": {
+    "message": "YouTube Music veya Spotify okunamıyor. Uzantının bu sitelere erişmesine izin verin"
+  },
+  "permissionGrant": {
+    "message": "Erişime İzin Ver"
   }
 }

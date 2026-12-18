@@ -800,7 +800,7 @@ struct OnboardingView: View {
             }
             Spacer()
             if status == .missing {
-                Button(L10n.t("获取扩展…")) { ExternalOpener.open(BrowserExtensionBridge.addonPageURL) }
+                Button(L10n.t("获取扩展…")) { BrowserExtensionServer.openAddonPage(in: bundleID) }
                     .settingsGlassButtons()
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)

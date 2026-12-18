@@ -4,8 +4,8 @@ import OSLog
 import UserNotifications
 
 /// Firefox 系浏览器在报正在播放、这台 Mac 上却没见过它的 Lyrimuse 扩展时,弹一次系统通知提示去装,每个浏览器只提一次
-/// (判据 `BrowserExtensionBridge.shouldHintInstall`,提醒过的记在 `installHintedDefaultsKey`)。按钮和正文都走
-/// `getExtension`:把这个浏览器配给扩展读得了的网站、打开扩展商店,装好就能用,不用再去设置里配对。见 02 章决策 374。
+/// (判据 `BrowserExtensionBridge.shouldHintInstall`,提醒过的记在 `installHintedDefaultsKey`;开着自动识别、扩展通道在监听才提)。
+/// 按钮和正文都在那个浏览器里打开扩展商店;装好后扩展第一次连上时 `BrowserExtensionServer` 自动配对。见 02 章决策 374、375。
 @MainActor
 final class BrowserExtensionNotifier {
     static let shared = BrowserExtensionNotifier()
@@ -36,13 +36,18 @@ final class BrowserExtensionNotifier {
     }
 
     private func tick() {
-        guard let seen = MediaControlClient.lastUngatedNowPlaying else { return resetPending() }
+        guard let seen = MediaControlClient.lastUngatedNowPlaying,
+              FeatureSettingsStore.shared.players.contains(.auto),
+              BrowserExtensionServer.shared.state == .running
+        else { return resetPending() }
         let defaults = UserDefaults.standard
         let hinted = Set(defaults.stringArray(forKey: BrowserExtensionBridge.installHintedDefaultsKey) ?? [])
-        guard BrowserExtensionBridge.shouldHintInstall(
-            isExtensionBrowser: BrowserExtensionBridge.isExtensionBrowser(seen.bundleID), artist: seen.artist,
-            observedAt: seen.at, now: Date(), status: BrowserExtensionServer.shared.status(for: seen.bundleID),
-            alreadyHinted: hinted.contains(seen.bundleID))
+        // 便宜的几样先判:已提醒过、扩展见过的不用再问这个 bundle id 是不是 Firefox 系(那一步可能读磁盘)。
+        let status = BrowserExtensionServer.shared.status(for: seen.bundleID)
+        guard !hinted.contains(seen.bundleID), status == .missing,
+              BrowserExtensionBridge.shouldHintInstall(
+                isExtensionBrowser: BrowserExtensionBridge.isExtensionBrowser(seen.bundleID), artist: seen.artist,
+                observedAt: seen.at, now: Date(), status: status, alreadyHinted: false)
         else { return resetPending() }
         guard pendingBundleID == seen.bundleID, let since = pendingSince else {
             pendingBundleID = seen.bundleID
@@ -80,12 +85,8 @@ final class BrowserExtensionNotifier {
         }
     }
 
-    /// 通知上的按钮、点正文:还没配的网站配上这个浏览器,打开扩展商店。
+    /// 通知上的按钮、点正文:在这个浏览器里打开扩展商店。不在这里配对、信任:用户没装的话,浏览器会白白留在信任名单里。
     static func getExtension(for bundleID: String) {
-        for platformID in BrowserExtensionBridge.supportedPlatformIDs
-        where !BrowserPairing.isPaired(bundleID, platformID: platformID) {
-            BrowserPairing.trustAndPair(bundleID, platformID: platformID)
-        }
-        ExternalOpener.open(BrowserExtensionBridge.addonPageURL)
+        BrowserExtensionServer.openAddonPage(in: bundleID)
     }
 }

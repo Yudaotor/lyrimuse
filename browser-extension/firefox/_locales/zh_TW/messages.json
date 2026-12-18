@@ -10,5 +10,14 @@
   },
   "statusDisconnected": {
     "message": "未連線，請在這台 Mac 上開啟 Lyrimuse"
+  },
+  "statusChecking": {
+    "message": "正在連線 Lyrimuse…"
+  },
+  "permissionMissing": {
+    "message": "無法讀取 YouTube Music 或 Spotify，請允許此擴充功能存取這兩個網站"
+  },
+  "permissionGrant": {
+    "message": "允許存取"
   }
 }

@@ -24,8 +24,18 @@ const STALE_REPORT_MS = 10000;
 // 连接卡在「正在连」超过这么久就关掉重连(LibreWolf 刚启动时第一条连接会挂 20 多秒才建起来),最多重连这么多次。
 const CONNECT_WATCHDOG_MS = 2500;
 const CONNECT_WATCHDOG_TRIES = 8;
-// 一个标签页执行一条命令最多等多久(标签页卡住、被冻结时不拖住整条命令)。
-const TAB_COMMAND_TIMEOUT_MS = 3000;
+// 只读命令同时发给各标签页,最多等这么久;要比 App 最短的命令超时(Spotify 进度 3 秒)短。
+const READ_TIMEOUT_MS = 2000;
+// 写命令(点赞、循环、音量)一页一页发,每页最多等这么久:超时的那页过后照样会执行,等太久会跟下一页叠成两次点击。
+const WRITE_TIMEOUT_MS = 1000;
+const WRITE_COMMANDS = new Set(["ytmSetLike", "ytmSetMode", "ytmSetVolume"]);
+// 握完手就被断开(App 认不出这个浏览器)连着这么多次,改成隔这么久才重连。连不上(App 没在跑)不算,照常退避。
+const REJECTED_LIMIT = 5;
+const REJECTED_RETRY_MS = 60000;
+// 发完 hello 这么久连接还开着就算连上:不回 welcome 的 App 认出浏览器后也一直开着,认不出会立刻断开。
+const WELCOME_FALLBACK_MS = 3000;
+// restoreTab 只认最近一次 focusAdTab 切出来的那一组,这么久之内、用一次就作废。
+const RESTORE_WINDOW_MS = 10000;
 // 内容脚本注入的网站,App 发命令时按 host 找标签页。
 const HOSTS = ["music.youtube.com", "open.spotify.com"];
 
@@ -35,6 +45,9 @@ let retryIndex = 0;
 let retryTimer = null;
 let openedAt = 0;
 let watchdogTries = 0;
+let rejectedCount = 0;
+let lastSwitch = null;
+let removedListening = false;
 // 每个标签页最近一份读数:连上(或重连)后先补发一遍,App 不用等下一拍。
 const latest = new Map();
 
@@ -43,7 +56,14 @@ async function hello() {
   try {
     info = await browser.runtime.getBrowserInfo();
   } catch (e) {}
-  return { type: "hello", v: PROTOCOL_VERSION, browser: String(info.name || ""), zen: !!info.zen, version: String(info.version || "") };
+  return {
+    type: "hello",
+    v: PROTOCOL_VERSION,
+    browser: String(info.name || ""),
+    zen: !!info.zen,
+    version: String(info.version || ""),
+    ext: browser.runtime.getManifest().version,
+  };
 }
 
 function connect() {
@@ -66,21 +86,26 @@ function connect() {
     ws.close();
     connect();
   }, CONNECT_WATCHDOG_MS);
+  // App 认出浏览器后回 welcome,收到才算连上、补发各标签页的读数;只握了手就被断开的算被拒收。
   ws.onopen = async () => {
+    openedAt = Date.now();
+    watchdogTries = 0;
     const greeting = await hello();
     if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;
     ws.send(JSON.stringify(greeting));
-    connected = true;
-    openedAt = Date.now();
-    watchdogTries = 0;
-    pruneStale();
-    for (const [tab, report] of latest) ws.send(JSON.stringify(Object.assign({ type: "report", tab }, report)));
+    setTimeout(() => {
+      if (socket === ws && ws.readyState === WebSocket.OPEN) welcomed();
+    }, WELCOME_FALLBACK_MS);
   };
   ws.onclose = () => {
     if (socket === ws) {
       socket = null;
-      if (connected && Date.now() - openedAt >= STABLE_CONNECTION_MS) retryIndex = 0;
+      const stable = connected && Date.now() - openedAt >= STABLE_CONNECTION_MS;
+      if (stable) retryIndex = 0;
+      if (stable) rejectedCount = 0;
+      else if (openedAt && !connected) rejectedCount += 1;
       connected = false;
+      openedAt = 0;
       scheduleRetry();
     }
   };
@@ -98,7 +123,9 @@ function pruneStale() {
 function scheduleRetry() {
   pruneStale();
   if (retryTimer || latest.size === 0) return;
-  const delay = RETRY_DELAYS_MS[Math.min(retryIndex, RETRY_DELAYS_MS.length - 1)];
+  const delay = rejectedCount >= REJECTED_LIMIT
+    ? REJECTED_RETRY_MS
+    : RETRY_DELAYS_MS[Math.min(retryIndex, RETRY_DELAYS_MS.length - 1)];
   retryIndex += 1;
   retryTimer = setTimeout(() => {
     retryTimer = null;
@@ -137,15 +164,25 @@ async function tabsFor(host) {
   return tabs.filter((t) => t.active).concat(tabs.filter((t) => !t.active));
 }
 
+function askTab(tab, action, args, ms) {
+  return withTimeout(browser.tabs.sendMessage(tab.id, { kind: "command", action, args }), ms).catch(() => null);
+}
+
+// 只读命令各标签页同时问、按标签页顺序挑;写命令一页一页来,哪页答了就停。
+async function answersInOrder(tabs, action, args) {
+  if (!WRITE_COMMANDS.has(action)) return Promise.all(tabs.map((tab) => askTab(tab, action, args, READ_TIMEOUT_MS)));
+  const answers = [];
+  for (const tab of tabs) {
+    const r = await askTab(tab, action, args, WRITE_TIMEOUT_MS);
+    answers.push(r);
+    if (typeof r === "string" && r.indexOf("NOTFOUND") < 0 && r.indexOf("PAUSED:") !== 0) break;
+  }
+  return answers;
+}
+
 async function runInTabs(host, action, args) {
   let fallback = "";
-  for (const tab of await tabsFor(host)) {
-    let r = null;
-    try {
-      r = await withTimeout(browser.tabs.sendMessage(tab.id, { kind: "command", action, args }), TAB_COMMAND_TIMEOUT_MS);
-    } catch (e) {
-      r = null;
-    }
+  for (const r of await answersInOrder(await tabsFor(host), action, args)) {
     if (typeof r !== "string" || r.indexOf("NOTFOUND") >= 0) continue;
     if (r.indexOf("PAUSED:") === 0) {
       if (!fallback) fallback = r.slice(7);
@@ -175,29 +212,31 @@ async function reveal(host) {
 // 回 ALREADY(本来就是当前标签页)/ FRONTWINDOW(在用户正看着的那扇窗口里,不切)/ SWITCHED|窗口|原标签页|广告页 / NOTFOUND,
 // 同 BrowserTabFocus.parse 认的那几种。
 async function focusAdTab(avoidFrontWindow) {
-  for (const tab of await tabsFor("music.youtube.com")) {
-    let r = null;
-    try {
-      r = await withTimeout(browser.tabs.sendMessage(tab.id, { kind: "command", action: "ytmAdTab", args: {} }), TAB_COMMAND_TIMEOUT_MS);
-    } catch (e) {
-      r = null;
-    }
-    if (r !== "AD") continue;
-    if (tab.active) return "ALREADY";
-    const win = await browser.windows.get(tab.windowId);
-    if (avoidFrontWindow && win.focused) return "FRONTWINDOW";
-    const current = (await browser.tabs.query({ windowId: tab.windowId, active: true }))[0];
-    if (!current) return "NOTFOUND";
-    await browser.tabs.update(tab.id, { active: true });
-    return `SWITCHED|${tab.windowId}|${current.id}|${tab.id}`;
-  }
-  return "NOTFOUND";
+  const tabs = await tabsFor("music.youtube.com");
+  const answers = await Promise.all(tabs.map((tab) => askTab(tab, "ytmAdTab", {}, READ_TIMEOUT_MS)));
+  const tab = tabs.find((t, i) => answers[i] === "AD");
+  if (!tab) return "NOTFOUND";
+  if (tab.active) return "ALREADY";
+  const win = await browser.windows.get(tab.windowId);
+  if (avoidFrontWindow && win.focused) return "FRONTWINDOW";
+  const current = (await browser.tabs.query({ windowId: tab.windowId, active: true }))[0];
+  if (!current) return "NOTFOUND";
+  await browser.tabs.update(tab.id, { active: true });
+  lastSwitch = { windowId: tab.windowId, previous: current.id, ad: tab.id, at: Date.now() };
+  return `SWITCHED|${tab.windowId}|${current.id}|${tab.id}`;
 }
 
-// 切回原来的标签页;那扇窗口的当前标签页已经不是广告页(用户自己点了别的)就不动。
+// 切回原来的标签页。只认最近一次 focusAdTab 切出来的那一组(RESTORE_WINDOW_MS 内、用一次就作废),
+// 那扇窗口的当前标签页已经不是广告页(用户自己点了别的)、原标签页不在那扇窗口里了都不动。
 async function restoreTab(windowId, previousTab, adTab) {
+  const sw = lastSwitch;
+  lastSwitch = null;
+  if (!sw || sw.windowId !== windowId || sw.previous !== previousTab || sw.ad !== adTab) return "SKIP";
+  if (Date.now() - sw.at > RESTORE_WINDOW_MS) return "SKIP";
   const current = (await browser.tabs.query({ windowId, active: true }))[0];
   if (!current || current.id !== adTab) return "SKIP";
+  const previous = await browser.tabs.get(previousTab).catch(() => null);
+  if (!previous || previous.windowId !== windowId) return "SKIP";
   await browser.tabs.update(previousTab, { active: true });
   return "OK";
 }
@@ -227,14 +266,35 @@ function onSocketMessage(event) {
   } catch (e) {
     return;
   }
-  if (!message || message.type !== "command" || typeof message.id !== "number") return;
+  if (!message) return;
+  if (message.type === "welcome") {
+    welcomed();
+    return;
+  }
+  if (message.type !== "command" || typeof message.id !== "number") return;
   command(message).then((value) => send({ type: "result", id: message.id, value: String(value) }));
 }
 
-function forget(tab) {
-  if (!latest.has(tab)) return;
-  latest.delete(tab);
+// App 收下了这条连接:算连上,补发各标签页的读数。
+function welcomed() {
+  if (connected) return;
+  connected = true;
+  pruneStale();
+  for (const [tab, report] of latest) send(Object.assign({ type: "report", tab }, report));
+}
+
+// 页面自己说走了(pagehide)一律转给 App;标签页关掉(onRemoved)只转报过读数的,别的网站的标签页不管。
+function forget(tab, onlyIfReported) {
+  const had = latest.delete(tab);
+  if (onlyIfReported && !had) return;
   send({ type: "gone", tab });
+}
+
+// 关标签页的监听等第一份读数到了才注册:写在顶层的话,挂起之后关任何网站的标签页都会把后台叫醒、连一次 App。
+function listenForRemovedTabs() {
+  if (removedListening) return;
+  removedListening = true;
+  browser.tabs.onRemoved.addListener((tab) => forget(tab, true));
 }
 
 browser.runtime.onMessage.addListener((message, sender) => {
@@ -244,16 +304,16 @@ browser.runtime.onMessage.addListener((message, sender) => {
   const tab = sender && sender.tab ? sender.tab.id : message.page;
   if (typeof tab !== "number") return undefined;
   if (message.kind === "report" && message.report) {
+    listenForRemovedTabs();
     latest.set(tab, message.report);
     send(Object.assign({ type: "report", tab }, message.report));
   } else if (message.kind === "gone") {
-    forget(tab);
+    forget(tab, false);
   }
   return undefined;
 });
 
-browser.tabs.onRemoved.addListener((tab) => forget(tab));
-// 浏览器启动时把后台叫起来连一次,App 那边才知道这个浏览器装着扩展。
+// 浏览器启动、扩展装好或更新时连一次,App 那边才知道这个浏览器装着扩展(第一次连上时 App 把它配给各网站)。
+// 别的时候后台被叫醒不主动连:有读数要发、面板问状态时才连。
 browser.runtime.onStartup.addListener(() => connect());
-
-connect();
+browser.runtime.onInstalled.addListener(() => connect());

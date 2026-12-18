@@ -439,7 +439,7 @@ const COMMANDS = { ytmRead, ytmSetMode, ytmSetLike, ytmSetVolume, ytmSkipGate, y
 
 browser.runtime.onMessage.addListener((message) => {
   if (!message || message.kind !== "command") return undefined;
-  const fn = COMMANDS[message.action];
+  const fn = Object.hasOwn(COMMANDS, message.action) ? COMMANDS[message.action] : null;
   if (!fn) return Promise.resolve("NOTFOUND");
   try {
     return Promise.resolve(String(fn(message.args || {})));

@@ -4,14 +4,17 @@
 <meta charset="utf-8">
 <style>
   :root { color-scheme: light dark; }
-  body { margin: 0; padding: 12px 14px; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-width: 220px; }
+  body { margin: 0; padding: 12px 14px; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; min-width: 220px; max-width: 300px; }
   .row { display: flex; align-items: center; gap: 8px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #8e8e93; flex: none; }
   .dot.on { background: #34c759; }
+  #perm { margin-top: 10px; }
+  #perm p { margin: 0 0 8px; }
 </style>
 </head>
 <body>
 <div class="row"><span id="dot" class="dot"></span><span id="status"></span></div>
+<div id="perm" hidden><p id="permText"></p><button id="permButton" type="button"></button></div>
 <script src="popup.js"></script>
 </body>
 </html>

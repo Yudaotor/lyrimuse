@@ -154,6 +154,14 @@ enum DiagnosticsExporter {
             }
         }
         let browserSnapshot = (browserRunning, browserGrants)
+        var extensionLines: [String: String] = [:]
+        let server = BrowserExtensionServer.shared
+        for id in Set(browserPairs.values.flatMap { $0 }) where BrowserExtensionBridge.isExtensionBrowser(id) {
+            let seen = server.lastSeen[id].map { ISO8601DateFormatter().string(from: $0) } ?? "never"
+            let reports = BrowserExtensionStore.shared.allReports()[id]?.count ?? 0
+            extensionLines[id] = "Firefox-based, via the Lyrimuse extension | extension: \(server.status(for: id))"
+                + " | channel: \(server.state) | last connected: \(seen) | tab reports now: \(reports)"
+        }
         let accessibilityTrusted = AccessibilitySkipPress.isTrusted
         let accessibilityEver = PermissionGrantMemory.everGranted(PermissionGrantMemory.accessibilityKey)
         let fullDiskEver = PermissionGrantMemory.everGranted(PermissionGrantMemory.fullDiskAccessKey)
@@ -173,7 +181,7 @@ enum DiagnosticsExporter {
                     jsPref: family == nil ? .unsupported : BrowserAutomationPermission.status(forBundleID: id),
                     prefsLocationKnown: BrowserAutomationPermission.hasKnownPrefsLocation(forBundleID: id),
                     appFullDiskAccess: appFullDiskAccess, selfTestPassedAt: selfTestPassedAt[id],
-                    lastPageRead: BrowserPositionProbe.shared.lastPageRead(forBundleID: id))
+                    lastPageRead: BrowserPositionProbe.shared.lastPageRead(forBundleID: id), extensionLine: extensionLines[id])
             }
             let access = PermissionDiagnostics.accessLines(
                 selected: selected,

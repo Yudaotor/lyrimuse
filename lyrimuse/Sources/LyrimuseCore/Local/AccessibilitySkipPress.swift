@@ -62,7 +62,8 @@ public enum AccessibilitySkipPress {
     /// (同 `YouTubeMusicAdSkipper.skipJS` 里的 `button[id^=skip-button]`),按钮上的字在描述里、标题是空的。
     public static let skipButtonIDPrefix = "skip-button"
     /// Firefox 系浏览器要先有辅助功能客户端「要求增强界面」才把网页挂进 AX 树:设 `AXEnhancedUserInterface`
-    /// (返回「未实现」,但 Firefox 照样打开辅助功能,之后一直开着),设完异步建树,最多等这么多轮 `webAreaRetryDelay`。
+    /// (返回「未实现」,但 Firefox 照样打开辅助功能),设完异步建树,最多等这么多轮 `webAreaRetryDelay`。开着会拖慢 Firefox、
+    /// 窗口管理工具挪它的窗口时出动画,所以广告态结束就关回去(`releaseGeckoAccessibility`,同 `PearDesktopAdSkip.releaseTree`)。
     /// 只在刚设的那一次等,树里出现了别的网页区域(前台标签页)就算建好、不再等:之后找不到就是标签页不在前台,
     /// 照常只重试一次、交给调用方切标签页。
     static let geckoWarmupRounds = 12
@@ -250,7 +251,19 @@ public enum AccessibilitySkipPress {
         return nil
     }
 
-    /// 每个 Firefox 系浏览器进程只设一次(设过之后辅助功能一直开着)。这一次刚设的回 true。
+    /// 广告态结束:我们给 Firefox 系浏览器打开的 `AXEnhancedUserInterface` 关回去。没打开过、浏览器已退出都是空操作。
+    public static func releaseGeckoAccessibility() {
+        geckoLock.lock()
+        let pids = geckoActivated
+        geckoActivated = []
+        geckoLock.unlock()
+        for pid in pids where NSRunningApplication(processIdentifier: pid) != nil {
+            AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXEnhancedUserInterface" as CFString, kCFBooleanFalse)
+            logger.info("ax: gecko pid \(pid) accessibility off")
+        }
+    }
+
+    /// 每个 Firefox 系浏览器进程一段广告态里只设一次。这一次刚设的回 true。
     private static func activateGeckoAccessibility(_ appElement: AXUIElement, pid: pid_t) -> Bool {
         geckoLock.lock()
         let fresh = geckoActivated.insert(pid).inserted

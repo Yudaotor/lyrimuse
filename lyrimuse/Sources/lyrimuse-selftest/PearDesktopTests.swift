@@ -372,7 +372,7 @@ func runPearDesktopTests() {
         expectEqual(sourceHas(uiSrc("NotchPlayback.swift"), "|| PearDesktopAdSkip.isPear(LocalPlaybackSource.shared.lastResolvedBundleID))"), true,
                     "Pear 跳广告: 灵动岛那颗键对 Pear 的广告也有对象")
         let center = uiSrc("YouTubeMusicAdSkipCenter.swift")
-        expectEqual(sourceHas(center, "Task.detached(priority: .utility) { PearDesktopAdSkip.releaseTree() }")
+        expectEqual(sourceHas(center, "Task.detached(priority: .utility) {\n                    PearDesktopAdSkip.releaseTree()")
                     && sourceHas(center, "? PearDesktopAdSkip.gateRetryDelay(after: state)"), true,
                     "Pear 跳广告: 广告态结束关回辅助功能树;门槛间隔按 Pear 那一档")
         expectEqual(sourceHas(center, "if Task.isCancelled, PearDesktopAdSkip.isPear(bundleID) {")

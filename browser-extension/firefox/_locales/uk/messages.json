@@ -10,5 +10,14 @@
   },
   "statusDisconnected": {
     "message": "Немає з’єднання. Відкрийте Lyrimuse на цьому Mac"
+  },
+  "statusChecking": {
+    "message": "Підключення до Lyrimuse…"
+  },
+  "permissionMissing": {
+    "message": "Не вдається читати YouTube Music і Spotify. Дозвольте розширенню доступ до цих сайтів"
+  },
+  "permissionGrant": {
+    "message": "Дозволити доступ"
   }
 }

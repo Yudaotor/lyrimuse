@@ -7,9 +7,10 @@ import OSLog
 /// Firefox 系浏览器扩展的本机通道(`BrowserExtensionBridge`):只绑 `127.0.0.1:BrowserExtensionBridge.port`,
 /// 扩展后台连 `/bridge` 升级成 WebSocket,先发 `hello` 再按标签页推报告,报告交给 `BrowserExtensionStore`。
 ///
-/// 只收 `Origin` 是扩展页的连接(`BrowserExtensionBridge.acceptsOrigin`);握手后第一条不是 `hello`、或认不出是哪个浏览器就断开。
-/// 本机装着 Firefox 或 Zen 才监听;端口被占用只记日志,设置页那一格显示「未连接」。HTTP 解析、分帧复用网页歌词那套
-/// (`WebLyricsHTTP`、`WebSocketFrame`)。见 02 章决策 365。
+/// 只收 `Origin` 是扩展页的连接(`BrowserExtensionBridge.acceptsOrigin`);握手后第一条不是 `hello`、或认不出是哪个浏览器
+/// (连接是别的程序开的也算)就断开,认出了回 `welcome`,扩展收到它才算连上。扩展第一次连上某个浏览器时,把它配给扩展读得了的网站
+/// (装扩展本身就是要用)。本机装着 Firefox 系浏览器才监听;端口被占用只记日志。HTTP 解析、分帧复用网页歌词那套
+/// (`WebLyricsHTTP`、`WebSocketFrame`)。见 02 章决策 365、375。
 @MainActor
 final class BrowserExtensionServer: ObservableObject {
     static let shared = BrowserExtensionServer()
@@ -108,9 +109,19 @@ final class BrowserExtensionServer: ObservableObject {
         made.start(queue: .main)
     }
 
-    /// 命令交给这个浏览器的一条连接(开着几个配置时任取一条,扩展那边各自在自己的标签页里找)。
+    /// 命令发给这个浏览器的每条连接(开着几个配置时各一条,扩展各自在自己的标签页里找),结果由 `BrowserExtensionStore` 挑。
     fileprivate func sendCommand(_ payload: Data, to bundleID: String) {
-        connections.values.first(where: { $0.bundleID == bundleID })?.sendText(payload)
+        for connection in connections.values where connection.bundleID == bundleID { connection.sendText(payload) }
+    }
+
+    /// 在这个浏览器里打开扩展商店页(用默认浏览器打开的话,默认是 Safari、Chrome 的人装不进 Firefox)。
+    static func openAddonPage(in bundleID: String) {
+        let url = BrowserExtensionBridge.addonPageURL
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            ExternalOpener.open(url)
+            return
+        }
+        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
     private func scheduleListenRetry() {
@@ -151,10 +162,19 @@ final class BrowserExtensionServer: ObservableObject {
         connection.upgrade(key: key)
     }
 
-    fileprivate func identified(_ connection: BrowserExtensionConnection, bundleID: String) {
+    fileprivate func identified(_ connection: BrowserExtensionConnection, bundleID: String, extensionVersion: String) {
+        let firstTime = lastSeen[bundleID] == nil
         BrowserExtensionStore.shared.connectionOpened(bundleID: bundleID)
         markSeen(bundleID)
         refreshConnected()
+        log.notice("extension \(extensionVersion.isEmpty ? "-" : extensionVersion, privacy: .public) identified as \(bundleID, privacy: .public)")
+        if let welcome = SafeSerialization.jsonData(["type": "welcome"]) { connection.sendText(welcome) }
+        guard firstTime else { return }
+        for platformID in BrowserExtensionBridge.supportedPlatformIDs.sorted()
+        where !BrowserPairing.isPaired(bundleID, platformID: platformID) {
+            BrowserPairing.trustAndPair(bundleID, platformID: platformID)
+            log.notice("paired \(bundleID, privacy: .public) with \(platformID, privacy: .public) on its first extension connection")
+        }
     }
 
     fileprivate func closed(_ connection: BrowserExtensionConnection) {
@@ -285,7 +305,7 @@ final class BrowserExtensionConnection {
                 return
             }
             bundleID = id
-            server?.identified(self, bundleID: id)
+            server?.identified(self, bundleID: id, extensionVersion: hello.extensionVersion)
         case .report(let report):
             guard let bundleID else { return }
             BrowserExtensionStore.shared.ingest(report, bundleID: bundleID)
@@ -293,8 +313,8 @@ final class BrowserExtensionConnection {
             guard let bundleID else { return }
             BrowserExtensionStore.shared.remove(tab: tab, bundleID: bundleID)
         case .result(let id, let value):
-            guard bundleID != nil else { return }
-            BrowserExtensionStore.shared.resolve(id: id, value: value)
+            guard let bundleID else { return }
+            BrowserExtensionStore.shared.resolve(id: id, value: value, bundleID: bundleID)
         }
     }
 

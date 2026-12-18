@@ -186,7 +186,7 @@ const SP_COMMANDS = { spotifyAd, spotifyProbe, spotifyQueue };
 
 browser.runtime.onMessage.addListener((message) => {
   if (!message || message.kind !== "command") return undefined;
-  const fn = SP_COMMANDS[message.action];
+  const fn = Object.hasOwn(SP_COMMANDS, message.action) ? SP_COMMANDS[message.action] : null;
   if (!fn) return Promise.resolve("NOTFOUND");
   try {
     return Promise.resolve(String(fn(message.args || {})));

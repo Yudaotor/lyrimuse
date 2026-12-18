@@ -255,8 +255,12 @@ enum BrowserPairing {
             .sorted { (FeatureSettingsStore.appDisplayName(forBundleID: $0) ?? $0)
                         .localizedCaseInsensitiveCompare(FeatureSettingsStore.appDisplayName(forBundleID: $1) ?? $1) == .orderedAscending }
         // Firefox 系浏览器排在内置那几个后面:它们走扩展,不靠脚本命令(`BrowserExtensionBridge`);扩展读不了的平台不列。
+        // 装在别处(Setapp 之类的子目录)、扫不到却已经配上的也列,不然取消不了。
+        let installedViaExtension = BrowserExtensionBridge.browserBundleIDs()
+        let pairedViaExtension = (settings.browserPlatformPairs[platformID] ?? [])
+            .filter { !installedViaExtension.contains($0) && BrowserExtensionBridge.isExtensionBrowser($0) }.sorted()
         let viaExtension = BrowserExtensionBridge.supports(platformID: platformID)
-            ? BrowserExtensionBridge.browserBundleIDs().filter { !known.contains($0) } : []
+            ? (installedViaExtension + pairedViaExtension).filter { !known.contains($0) } : []
         return (known + viaExtension + rest.filter { !BrowserExtensionBridge.isExtensionBrowser($0) })
             .filter { BrowserAutomationPermission.isInstalled(bundleID: $0) }
     }

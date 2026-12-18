@@ -6859,7 +6859,7 @@ private struct PlayerSettingsTab: View {
             if status == .missing {
                 HStack {
                     Spacer()
-                    Button(L10n.t("获取扩展…")) { ExternalOpener.open(BrowserExtensionBridge.addonPageURL) }
+                    Button(L10n.t("获取扩展…")) { BrowserExtensionServer.openAddonPage(in: bundleID) }
                 }
             }
             Divider()

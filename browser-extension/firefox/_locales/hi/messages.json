@@ -10,5 +10,14 @@
   },
   "statusDisconnected": {
     "message": "कनेक्ट नहीं है। इस Mac पर Lyrimuse खोलें"
+  },
+  "statusChecking": {
+    "message": "Lyrimuse से कनेक्ट हो रहा है…"
+  },
+  "permissionMissing": {
+    "message": "YouTube Music या Spotify नहीं पढ़ा जा सकता। एक्सटेंशन को इन साइटों तक पहुँचने की अनुमति दें"
+  },
+  "permissionGrant": {
+    "message": "पहुँच की अनुमति दें"
   }
 }

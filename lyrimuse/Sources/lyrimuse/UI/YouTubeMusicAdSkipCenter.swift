@@ -78,7 +78,10 @@ final class YouTubeMusicAdSkipCenter: ObservableObject {
         guard wanted else {
             if gateTask != nil {
                 Self.logger.notice("gate: stop")
-                Task.detached(priority: .utility) { PearDesktopAdSkip.releaseTree() }
+                Task.detached(priority: .utility) {
+                    PearDesktopAdSkip.releaseTree()
+                    AccessibilitySkipPress.releaseGeckoAccessibility()
+                }
             }
             gateTask?.cancel()
             gateTask = nil

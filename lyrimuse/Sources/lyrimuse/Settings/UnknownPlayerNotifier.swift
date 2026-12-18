@@ -113,6 +113,10 @@ final class UnknownPlayerNotifier: NSObject {
         guard let seen = MediaControlClient.lastUngatedNowPlaying else {
             resetPending(); prompt.update(offer: nil); return
         }
+        // Firefox 系浏览器不提议信任:该走的是装扩展(`BrowserExtensionNotifier`),只信任不配对、不经扩展,网页播放器照样用不了。
+        guard !BrowserExtensionBridge.isExtensionBrowser(seen.bundleID) else {
+            resetPending(); prompt.update(offer: nil); return
+        }
         let features = FeatureSettingsStore.shared
         // 信任名单用设置仓库里那份(跟文件同步改):这一拍在主线程上,别读 features.json。
         // 第一层判据(跟设置页那张卡共用)。不过就把稳定性计数清零 —— 计数只对

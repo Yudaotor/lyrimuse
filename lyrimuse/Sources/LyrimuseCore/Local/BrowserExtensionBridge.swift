@@ -2,15 +2,15 @@ import Foundation
 import LyrimuseCoreBase
 import os
 
-/// Firefox 系浏览器(Firefox、Zen)里的网页播放器:浏览器没有脚本接口(AppleScript 字典里没有执行 JavaScript 的命令),
+/// Firefox 系浏览器(`GeckoBrowsers`)里的网页播放器:浏览器没有脚本接口(AppleScript 字典里没有执行 JavaScript 的命令),
 /// App 进不了标签页,页面读数改由 Lyrimuse 扩展(仓库 `browser-extension/firefox/`)送过来。
 ///
 /// 通道:App 在 `127.0.0.1:port` 开 WebSocket 服务(`BrowserExtensionServer`),扩展后台连上来、按标签页推报告。
 /// 只收 `Origin` 以 `moz-extension://` 开头的连接:网页发起的 WebSocket 带的是网页自己的源,改不了这个头。
 /// 扩展的源每次安装是随机 UUID,所以不按具体值认。
 ///
-/// 报告进 `BrowserExtensionStore`,广告探针、进度探针遇到这几个浏览器时不跑 AppleScript,改读这里按标题对上的那份
-/// (`YouTubeMusicAdProbe.kickIfNeeded`、`BrowserPositionProbe.kickIfNeeded`),下游的放行、纠偏不变。见 02 章决策 365。
+/// 报告进 `BrowserExtensionStore`,广告探针、进度探针遇到这些浏览器时不跑 AppleScript,改读这里按标题对上的那份;
+/// 别的要在页面上做的事(网页控制、跳广告、队列、切标签页)发命令给扩展(`BrowserExtensionStore.run`)。见 02 章决策 365、373。
 public enum BrowserExtensionBridge {
     /// 扩展写死同一个端口(`browser-extension/firefox/background.js` 的 `PORT`),两处一起改。
     public static let port: UInt16 = 47317
@@ -44,10 +44,16 @@ public enum BrowserExtensionBridge {
         return origin.lowercased().hasPrefix("moz-extension://")
     }
 
-    /// 连上来的是本机装着的哪个浏览器:先按发起连接的进程(`peerPort` 是连接对方的端口,`GeckoBrowsers.bundleID(owningLocalPort:)`),
-    /// 认不出再按 `hello` 自报的名字、版本(`GeckoBrowsers.resolve`)。
+    /// 连上来的是本机哪个 Firefox 系浏览器:先按发起连接的进程(`peerPort` 是连接对方的端口,`GeckoBrowsers.peerOwner`),
+    /// 是别的程序开的就拒(nil);找不到那个进程才按 `hello` 自报的名字、版本(`GeckoBrowsers.resolve`)。
     public static func bundleID(for hello: Hello, peerPort: UInt16?) -> String? {
-        if let peerPort, let id = GeckoBrowsers.bundleID(owningLocalPort: peerPort) { return id }
+        if let peerPort {
+            switch GeckoBrowsers.peerOwner(localPort: peerPort, serverPort: port) {
+            case .browser(let id): return id
+            case .other: return nil
+            case .unknown: break
+            }
+        }
         return GeckoBrowsers.bundleID(helloName: hello.browserName, zen: hello.zen, version: hello.browserVersion)
     }
 
@@ -114,12 +120,15 @@ public enum BrowserExtensionBridge {
         public let zen: Bool
         /// `runtime.getBrowserInfo().version`,同名的几个浏览器(Firefox 和开发者版)靠它分。
         public let browserVersion: String
+        /// 扩展自己的版本(manifest 的 `version`;1.0.3 起才带)。
+        public let extensionVersion: String
 
-        public init(version: Int, browserName: String, zen: Bool, browserVersion: String = "") {
+        public init(version: Int, browserName: String, zen: Bool, browserVersion: String = "", extensionVersion: String = "") {
             self.version = version
             self.browserName = browserName
             self.zen = zen
             self.browserVersion = browserVersion
+            self.extensionVersion = extensionVersion
         }
     }
 
@@ -192,7 +201,7 @@ public enum BrowserExtensionBridge {
         case "hello":
             guard let version = integer("v"), !string("browser").isEmpty else { return nil }
             return .hello(Hello(version: version, browserName: string("browser"), zen: (object["zen"] as? Bool) ?? false,
-                                browserVersion: string("version")))
+                                browserVersion: string("version"), extensionVersion: string("ext")))
         case "report":
             guard let tab = integer("tab"), let position = number("position"), let at = number("at"),
                   position.isFinite, at.isFinite else { return nil }
@@ -296,9 +305,27 @@ public final class BrowserExtensionStore: @unchecked Sendable {
     /// 把一条命令(JSON)交给这个浏览器的连接发出去。App 侧服务端设(`BrowserExtensionServer`),在主线程上发。
     public typealias CommandSender = @Sendable (_ bundleID: String, _ payload: Data) -> Void
 
+    /// 一条在等的命令。发给了这个浏览器的每条连接(开着几个配置时各一条),哪条答了不含 NOTFOUND 的就用它,
+    /// 都答完(或连接断了)还没有就用答过的那条;调用方持锁改。
     private final class Pending: @unchecked Sendable {
         let done = DispatchSemaphore(value: 0)
+        let bundleID: String
+        var expected: Int
+        var answered = 0
         var value: String?
+        var finished = false
+
+        init(bundleID: String, expected: Int) {
+            self.bundleID = bundleID
+            self.expected = expected
+        }
+
+        /// 该收尾了就标上并回 true(只回一次)。
+        func finishIfDone(found: Bool) -> Bool {
+            guard !finished, found || answered >= expected else { return false }
+            finished = true
+            return true
+        }
     }
 
     private var commandSender: CommandSender?
@@ -312,19 +339,19 @@ public final class BrowserExtensionStore: @unchecked Sendable {
     }
 
     /// 在这个浏览器里匹配 `host` 的标签页上执行扩展里的命令 `action`,等结果(扩展按 `BrowserTabProbeScript.build` 同一套规则挑
-    /// 标签页、合并结果)。回的字符串跟 App 那段注入的 JS 同形,没连着、超时是 nil。会阻塞,主线程上调直接 nil
-    /// (结果从主线程上的连接回来)。
+    /// 标签页、合并结果;发给这个浏览器的每条连接,见 `Pending`)。回的字符串跟 App 那段注入的 JS 同形,没连着、超时、连接断了是 nil。
+    /// 会阻塞,主线程上调直接 nil(结果从主线程上的连接回来)。
     public func run(bundleID: String, host: String, action: String, args: [String: Any] = [:],
                     timeout: TimeInterval = 4) -> String? {
         guard !Thread.isMainThread else { return nil }
         lock.lock()
-        guard let sender = commandSender, (connections[bundleID] ?? 0) > 0 else {
+        guard let sender = commandSender, let open = connections[bundleID], open > 0 else {
             lock.unlock()
             return nil
         }
         let id = nextCommandID
         nextCommandID += 1
-        let waiter = Pending()
+        let waiter = Pending(bundleID: bundleID, expected: open)
         pending[id] = waiter
         lock.unlock()
         let message: [String: Any] = ["type": "command", "id": id, "host": host, "action": action, "args": args]
@@ -338,7 +365,8 @@ public final class BrowserExtensionStore: @unchecked Sendable {
         let answered = waiter.done.wait(timeout: .now() + timeout) == .success
         lock.lock()
         pending[id] = nil
-        let value = answered ? waiter.value : nil
+        waiter.finished = true
+        let value = waiter.value
         lock.unlock()
         if !answered { Self.logger.notice("extension command \(action, privacy: .public) timed out (browser=\(bundleID, privacy: .public))") }
         return value
@@ -359,13 +387,29 @@ public final class BrowserExtensionStore: @unchecked Sendable {
         return debugCommand
     }
 
-    /// 命令结果回来了。
-    public func resolve(id: Int, value: String) {
+    /// 命令结果回来了。只收发给了那个浏览器的(`bundleID` 是回结果那条连接认出的浏览器)。
+    public func resolve(id: Int, value: String, bundleID: String) {
         lock.lock()
-        let waiter = pending[id]
-        waiter?.value = value
+        guard let waiter = pending[id], waiter.bundleID == bundleID, !waiter.finished else {
+            lock.unlock()
+            return
+        }
+        waiter.answered += 1
+        let found = !value.contains("NOTFOUND")
+        if found || waiter.value == nil { waiter.value = value }
+        let finish = waiter.finishIfDone(found: found)
         lock.unlock()
-        waiter?.done.signal()
+        if finish { waiter.done.signal() }
+    }
+
+    /// 这个浏览器少了一条连接:在等它回话的命令少等一份,一份都不用等了就放手。调用方持锁。
+    private func releaseWaiters(bundleID: String) -> [DispatchSemaphore] {
+        var released: [DispatchSemaphore] = []
+        for waiter in pending.values where waiter.bundleID == bundleID && !waiter.finished {
+            waiter.expected -= 1
+            if waiter.finishIfDone(found: false) { released.append(waiter.done) }
+        }
+        return released
     }
 
     public func setReportSink(_ sink: @escaping @Sendable () -> Void) {
@@ -387,7 +431,9 @@ public final class BrowserExtensionStore: @unchecked Sendable {
         let left = max(0, (connections[bundleID] ?? 0) - 1)
         connections[bundleID] = left == 0 ? nil : left
         if left == 0 { reports[bundleID] = nil }
+        let released = releaseWaiters(bundleID: bundleID)
         lock.unlock()
+        released.forEach { $0.signal() }
         Self.logger.notice("extension disconnected (browser=\(bundleID, privacy: .public))")
     }
 
