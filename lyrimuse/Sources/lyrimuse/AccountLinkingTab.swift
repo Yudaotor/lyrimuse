@@ -4000,7 +4000,7 @@ extension AccountDestination {
 
 /// Last.fm 页头胶囊下面那行小字:用的哪把 key 和它的 Pro 状态,「内置 API Key · 未开通 Pro  赞助」/「内置 API Key · [Pro]」/
 /// 「个人 API Key · 未开通 Pro」/「个人 API Key · [Pro]」。个人 key 查的是已连接账号自己,没有「赞助」。
-/// 内置 key 已开通、镜像上有到期日时是「内置 API Key · [Pro] 至 <日期>」,不到 14 天到期再带「赞助」(`proTerm`)。
+/// 内置 key 已开通、镜像上有到期日时是「内置 API Key · [Pro] 至 <日期>」,后面一直带「赞助」,日期只在读得到时写(`proTerm`)。
 /// 这把 key 被拒时胶囊已报状态(内置的「内置 API Key 未开通 Pro」,个人的「需重新登录」/「需要 Last.fm Pro」),这里不写 Pro 状态;
 /// 内置的被拒时 key 也不写,只留「赞助」。统计、榜单两段顶部有要 Pro 的说明卡时(`LastfmStatsService.keyRejected`)赞助入口在卡上,
 /// 这里不带「赞助」(`LastfmKeyBadge.showsSponsorLink`),什么都不剩时整行不画。一行放不下时 Pro 状态和「赞助」换到第二行,字不截断。
@@ -4013,7 +4013,7 @@ private struct LastfmHeaderKeyLine: View {
     var body: some View {
         let showsKey = badge != .builtin(.rejected)
         let hasPro = badge.pro == .notPro || badge.pro == .pro
-        let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected, proEndsSoon: proTerm.sponsors)
+        let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected)
         if showsKey || hasPro || sponsors {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
@@ -4067,7 +4067,7 @@ private struct LastfmHeaderKeyLine: View {
     }
 
     private var untilText: String? {
-        guard case let .until(y, m, d, _) = proTerm, let date = LastfmBuiltinProTerm.date(year: y, month: m, day: d) else { return nil }
+        guard case let .until(y, m, d) = proTerm, let date = LastfmBuiltinProTerm.date(year: y, month: m, day: d) else { return nil }
         let day = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: L10n.locale))
         return String(format: L10n.t("至 %@"), day)
     }

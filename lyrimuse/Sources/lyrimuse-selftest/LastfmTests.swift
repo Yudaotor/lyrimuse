@@ -4011,19 +4011,16 @@ func runLastfmTests() {
         expectEqual(badge("builtin", rejected: true, pro: true), .builtin(.rejected), "账号卡: 内置 key 被拒压过查到的 Pro")
         expectEqual(badge("builtin", builtin: nil, pro: false), .builtin(.notPro), "账号卡: 这次构建没有内置 key,session 仍是内置的")
         let sponsored: [LastfmKeyBadge] = [.builtin(.notPro), .builtin(.rejected)]
-        let unsponsored: [LastfmKeyBadge] = [.builtin(.pro), .builtin(.unknown), .own(.notPro), .own(.pro), .own(.unknown), .own(.rejected)]
+        let unsponsored: [LastfmKeyBadge] = [.builtin(.unknown), .own(.notPro), .own(.pro), .own(.unknown), .own(.rejected)]
         expectEqual(sponsored.map { $0.showsSponsorLink(statsNeedPro: false) }, [true, true],
                     "页头赞助: 内置 key 未开通 Pro 或被拒、统计读得通时页头 key 那行带「赞助」")
         expectEqual((sponsored + unsponsored).contains { $0.showsSponsorLink(statsNeedPro: true) }, false,
                     "页头赞助: 统计、榜单有要 Pro 的说明卡时赞助入口在卡上,页头不带「赞助」")
         expectEqual(unsponsored.contains { $0.showsSponsorLink(statsNeedPro: false) }, false,
-                    "页头赞助: 内置 key 已开通 / 还没问到、个人 key 都不带「赞助」")
-        expectEqual([LastfmKeyBadge.builtin(.pro).showsSponsorLink(statsNeedPro: false, proEndsSoon: true),
-                     LastfmKeyBadge.builtin(.pro).showsSponsorLink(statsNeedPro: true, proEndsSoon: true),
-                     LastfmKeyBadge.own(.pro).showsSponsorLink(statsNeedPro: false, proEndsSoon: true),
-                     LastfmKeyBadge.builtin(.unknown).showsSponsorLink(statsNeedPro: false, proEndsSoon: true)],
-                    [true, false, false, false],
-                    "页头赞助: 内置 key 已开通但快到期时带「赞助」;有说明卡、个人 key、还没问到都不带")
+                    "页头赞助: 内置 key 还没问到、个人 key 都不带「赞助」")
+        expectEqual([LastfmKeyBadge.builtin(.pro).showsSponsorLink(statsNeedPro: false),
+                     LastfmKeyBadge.builtin(.pro).showsSponsorLink(statsNeedPro: true)],
+                    [true, false], "页头赞助: 内置 key 已开通时一直带「赞助」,有说明卡时不带")
 
         // ---- 内置 key 的 Pro 到期日(镜像上的发布文件,见 LastfmBuiltinProTerm)----
         do {
@@ -4052,14 +4049,12 @@ func runLastfmTests() {
                                                      account: "KhalilChan3", fetchedAt: now.timeIntervalSince1970)
                 return LastfmBuiltinProTerm.display(term, account: account, now: now, calendar: cal)
             }
-            expectEqual(show("2027-01-18"), .until(year: 2027, month: 1, day: 18, sponsor: false), "Pro 到期日: 还早,写日期不带赞助")
-            expectEqual([show("2027-01-01"), show("2026-12-31"), show("2026-12-18")],
-                        [.until(year: 2027, month: 1, day: 1, sponsor: false), .until(year: 2026, month: 12, day: 31, sponsor: true),
-                         .until(year: 2026, month: 12, day: 18, sponsor: true)],
-                        "Pro 到期日: 剩 14 天不带赞助,13 天起到到期当天都带")
+            expectEqual([show("2027-01-18"), show("2026-12-18")],
+                        [.until(year: 2027, month: 1, day: 18), .until(year: 2026, month: 12, day: 18)],
+                        "Pro 到期日: 到期当天之前都写日期")
             expectEqual([show("2026-12-17"), show("2027-01-18", checkedDaysAgo: 7.1), show("2027-01-18", account: "someone")],
                         [.hidden, .hidden, .hidden], "Pro 到期日: 已过期、核对时间旧过 7 天、账号对不上都不写日期")
-            expectEqual(show("2027-01-18", checkedDaysAgo: 6.9), .until(year: 2027, month: 1, day: 18, sponsor: false),
+            expectEqual(show("2027-01-18", checkedDaysAgo: 6.9), .until(year: 2027, month: 1, day: 18),
                         "Pro 到期日: 核对时间 7 天内照写")
             expectEqual(LastfmBuiltinProTerm.display(nil, account: "KhalilChan3", now: now, calendar: cal), .hidden, "Pro 到期日: 没读到不写")
             let t0 = now
@@ -4118,13 +4113,13 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("static func checkBuiltinPro()", in: keys), #"URLQueryItem(name: "user", value: builtinAccount)"#)
                     && sourceHas(keys, "builtin?.account ?? LastfmBuiltinCredentials.defaultAccount"), true,
                     "账号卡(契约): 查的是内置 key 所属账号,文件里没写账号用常量")
-        expectEqual([sourceHas(subtitle, "let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected, proEndsSoon: proTerm.sponsors)")
+        expectEqual([sourceHas(subtitle, "let sponsors = badge.showsSponsorLink(statsNeedPro: stats.keyRejected)")
                         && sourceHas(subtitle, "@ObservedObject private var stats = LastfmStatsService.shared")
                         && sourceCount(subtitle, "if sponsors { sponsorLink") == 2,
                      sourceHas(subtitle, "if showsKey || hasPro || sponsors {"),
                      sourceHas(sourceBody("private var sponsorLink: some View", in: subtitle), "Button(L10n.t(\"赞助\")) { openLyrimuseSponsorPage() }")],
                     [true, true, true],
-                    "页头 key 那行(契约): 统计读得通时两档都带「赞助」,统计、榜单有要 Pro 的说明卡时不带;什么都不剩时整行不画")
+                    "页头 key 那行(契约): 统计读得通时内置 key 已开通 / 未开通都带「赞助」,统计、榜单有要 Pro 的说明卡时不带;什么都不剩时整行不画")
         let lastfmDebug = sourceText("lyrimuse/Settings/DebugDeepLinks.swift") + sourceText("LyrimuseCore/Integrations/LyrimuseDeepLink.swift")
         expectEqual([sourceHas(tab, "lastfmSponsorNote"), sourceHas(tab, "sponsorNoteDismissed"), sourceHas(tab, "info.circle"),
                      sourceHas(tab, "lastfmSponsorNoteRestoreButton"), sourceHas(tab, "unbreakable("),
