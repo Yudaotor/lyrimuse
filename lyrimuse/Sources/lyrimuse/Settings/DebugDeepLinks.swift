@@ -1453,9 +1453,11 @@ enum DebugDeepLinks {
             "idlePreview": IdlePreviewDebug.state,
             // 停播页「你的常听」此刻能画的几位(当前数据源),没有时空数组。
             "idleWeekArtists": IdleWeekArtistsModel.shared.debugState(ListeningStatsHub.shared.source),
-            // 屏上那扇歌词窗口里的图层歌词列表:行数,定格重套了几行(最近一次、累计)。
+            // 屏上那扇歌词窗口里的图层歌词列表:行数,定格重套了几行(最近一次、累计),悬停哪一行,滚动后重判悬停几次、其中问了 WindowServer 几次。
             "lyricsLayerLists": (visibleLyricsWindow.map(layerLists(in:)) ?? []).map {
-                ["rows": $0.rowCount, "lastRestRepaints": $0.lastRestRepaints, "totalRestRepaints": $0.totalRestRepaints]
+                ["rows": $0.rowCount, "lastRestRepaints": $0.lastRestRepaints, "totalRestRepaints": $0.totalRestRepaints,
+                 "hoveredLine": $0.hoveredLine.map { $0 as Any } ?? NSNull(),
+                 "hoverRechecks": $0.hoverRechecks, "hoverWindowQueries": $0.hoverWindowQueries] as [String: Any]
             },
             // 歌词窗口半透明背景读到的壁纸亮度(后台读,见 `DesktopWallpaperLuma`)。
             "wallpaperLuma": DesktopWallpaperLuma.shared.debugState,

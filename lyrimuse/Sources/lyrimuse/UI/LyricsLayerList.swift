@@ -150,7 +150,7 @@ final class LyricsLayerListView: NSView {
     private var contentHeight: CGFloat = 0
     /// 上一次排版用的输入:内容、宽度、字号这些一变就整张重建。
     private var builtKey: BuildKey?
-    private var hoveredLine: Int?
+    private(set) var hoveredLine: Int?
     private var pressedLine: Int?
     private var pressPoint: NSPoint = .zero
     /// 当前行(们)装动画那一刻的(歌词位置, 媒体时间),对表用:动画此刻推到哪 vs 播放时钟。
@@ -167,6 +167,9 @@ final class LyricsLayerListView: NSView {
     /// 定格重套了几行:最近一次 `updateKaraoke` 那一笔、累计(`debug/state` 的 `lyricsLayerLists`)。
     private(set) var lastRestRepaints = 0
     private(set) var totalRestRepaints = 0
+    /// 滚动后重判悬停的次数、其中问了 WindowServer 的次数(`debug/state` 的 `lyricsLayerLists`)。
+    private(set) var hoverRechecks = 0
+    private(set) var hoverWindowQueries = 0
     var rowCount: Int { rows.count }
     /// 上一次排版时那一排「•••」是哪一段间奏:同一段才跟着别的行一起挪,新出现的只淡入。
     private var laidOutGap: Int?
@@ -867,12 +870,12 @@ final class LyricsLayerListView: NSView {
     @objc private func boundsChanged() {
         updateIndicator(animated: false)
         guard let window else { return }
-        // 滚动时按指针位置重判悬停,但指针下面最上层得是这扇窗:被别的窗口挡着时那里收不到离开,一亮就不灭。
-        if NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0) == window.windowNumber {
-            updateHover(at: convert(window.mouseLocationOutsideOfEventStream, from: nil))
-        } else {
-            setHovered(nil)
-        }
+        hoverRechecks += 1
+        let under = line(at: convert(window.mouseLocationOutsideOfEventStream, from: nil))
+        setHovered(LyricsScrollHover.line(under: under) {
+            hoverWindowQueries += 1
+            return NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0) == window.windowNumber
+        })
     }
 
     /// 自绘指示条(暗轨道 6pt + 滑块 12pt、常显,中心距右缘 59pt,同 SwiftUI 版 `LyricsScrollIndicator`)。不在渐隐遮罩里。

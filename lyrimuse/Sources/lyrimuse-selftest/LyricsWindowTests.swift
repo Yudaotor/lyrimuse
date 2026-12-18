@@ -2389,8 +2389,19 @@ func runLyricsWindowTests() {
 
         expectEqual(sourceBytes(list, contain: "override func acceptsFirstMouse(for event: NSEvent?) -> Bool { window is LyricsMiniPanel }"),
                     true, "图层列表: 迷你面板里认第一下点击,点行能跳")
-        expectEqual(sourceHas(list, "if NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0) == window.windowNumber { updateHover(at:"),
-                    true, "图层列表: 滚动时重判悬停只在指针下面最上层是这扇窗时")
+        expectEqual(sourceHas(list, "let under = line(at: convert(window.mouseLocationOutsideOfEventStream, from: nil)) setHovered(LyricsScrollHover.line(under: under) {")
+                    && sourceHas(list, "return NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0) == window.windowNumber })")
+                    && list.components(separatedBy: "NSWindow.windowNumber(at:").count - 1 == 1,
+                    true, "图层列表: 滚动时重判悬停只在指针下面最上层是这扇窗时,问 WindowServer 只经 LyricsScrollHover")
+        do {
+            var asked = 0
+            let outside = LyricsScrollHover.line(under: nil) { asked += 1; return true }
+            expectEqual(outside == nil && asked == 0, true, "滚动重判悬停: 指针不在任何一行上直接清悬停,不问 WindowServer")
+            let covered = LyricsScrollHover.line(under: 3) { asked += 1; return false }
+            expectEqual(covered == nil && asked == 1, true, "滚动重判悬停: 指针在行上但最上层不是这扇窗,清悬停")
+            let own = LyricsScrollHover.line(under: 3) { asked += 1; return true }
+            expectEqual(own == 3 && asked == 2, true, "滚动重判悬停: 指针在行上且最上层是这扇窗,点亮那一行")
+        }
         expectEqual(sourceBytes(list, contain: "language: songwriters.isEmpty ? \"\" : L10n.current"),
                     true, "图层列表: 有创作者那一行时建表键带界面语言,切语言当场重画")
         expectEqual(sourceHas(list, "if force { pendingRepositionWhileHidden = false")
