@@ -5,7 +5,7 @@ import Foundation
 /// 起点或锚点值变了就是播放器新发了一份锚点;这里挑出该采用的那份,其余的照旧按已采用的起点外推。
 /// 只给 `LocalPlaybackSource` 里街声无时长那一支用,别的播放器不过这里。取值与实测见 02 章决策 369。
 struct StreetVoiceClock {
-    /// 开播那份锚点之后补发的 `elapsed == 0` 锚点比真起点晚的量;紧跟旧进度读数、离换歌帧 `openingWindowSecs` 以内、又不在补发间隔里的那份 0 帧同样按它扣。
+    /// 开播那份锚点之后补发的 `elapsed == 0` 锚点比真起点晚的量;紧跟旧进度读数或换歌后暂停中的 0 帧、离换歌帧 `openingWindowSecs` 以内、又不在补发间隔里的那份 0 帧同样按它扣。
     static let openingRepeatLagSecs = 0.35
     /// 补发那份跟前一份锚点的间隔落在这个区间里才算补发(实测 0.52~0.57 秒)。
     static let openingRepeatGapSecs: ClosedRange<Double> = 0.3...1.0
@@ -43,7 +43,7 @@ struct StreetVoiceClock {
         let anchorAt = now.addingTimeInterval(-(reported - raw) / rate)
         let readStart = now.addingTimeInterval(-reported / rate)
         if key != self.key { switchTrack(to: key, firstElapsed: raw, anchorAt: anchorAt) }
-        let afterCarry = lastRaw.map { isCarry($0) } ?? false
+        let afterCarry = lastRaw.map { isCarry($0) || (carryElapsed != nil && last?.playing == false && $0 < Self.sameElapsedSecs) } ?? false
         lastRaw = raw
         let isNewAnchor = lastAnchor.map {
             abs($0.elapsed - raw) > Self.sameElapsedSecs || abs($0.at.timeIntervalSince(anchorAt)) > Self.sameStartSecs
@@ -97,7 +97,7 @@ struct StreetVoiceClock {
         return abs(raw - carry) <= Self.sameElapsedSecs
     }
 
-    /// `afterCarry`:这一首前一份读数(在放或暂停)还是带过来的旧进度。
+    /// `afterCarry`:这一首前一份读数(在放或暂停)还是带过来的旧进度,或者这一首带过旧进度、前一份是暂停中的 0 帧。
     private mutating func adopt(raw: Double, anchorAt: Date, readStart: Date, rate: Double, now: Date, afterCarry: Bool) {
         if isCarry(raw) {
             startAt = anchorAt
