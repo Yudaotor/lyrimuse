@@ -94,8 +94,8 @@ func runTranslationServiceTests() {
             .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] }
         expectEqual(llmInput, ["service": "llm", "key": "", "region": "", "llm_endpoint": "http://localhost:11434/v1", "llm_model": "qwen3"],
                     "翻译服务测试: 大模型的地址、模型名一起走标准输入")
-        expectEqual([TranslationServiceTester.timeout(for: "llm"), TranslationServiceTester.timeout(for: "deepl")], [75, 20],
-                    "翻译服务测试: 大模型等得比引擎的 60 秒久,别家照旧")
+        expectEqual([TranslationServiceTester.timeout(for: "llm"), TranslationServiceTester.timeout(for: "deepl")], [135, 20],
+                    "翻译服务测试: 大模型等得比引擎的 120 秒(发出去 60 秒 + 排在本机服务后面 60 秒)久,别家照旧")
         expectEqual(TranslationServiceTester.run(.init(service: .deepl, key: "k"), engine: dir.appendingPathComponent("none").path, environment: nil),
                     .service, "翻译服务测试: 引擎起不来当服务出错")
         expectEqual(TranslationService.normalizedRegion(" East Asia\n"), "eastasia", "翻译服务: 区域的门户写法换成代号")

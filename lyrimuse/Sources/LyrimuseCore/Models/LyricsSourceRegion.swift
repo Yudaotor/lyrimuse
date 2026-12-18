@@ -11,11 +11,10 @@ import LyrimuseCoreBase
 public enum LyricsSourceRegion {
     public static let chineseSources: Set<String> = ["kugou", "netease", "qq", "kuwo", "migu", "soda"]
 
-    /// 这位用户算不算中文用户:手动选了界面语言就看它是不是中文,跟随系统时看系统首选语言第一项
-    /// (`UserLanguagePreference.prefersChinese`)。繁体算中文:跟播放器图标的排序
+    /// 这位用户算不算中文用户:界面实际用的是不是中文包(`UserLanguagePreference.prefersChinese`)。繁体算中文:跟播放器图标的排序
     /// (`PlaybackPlayer.displayOrder`,繁体跟英文一档)不同,繁体用户听的中文歌,中文源照样最有用。
-    public static func prefersChineseSources(appLanguageOverride: String?, preferredLanguage: String?) -> Bool {
-        UserLanguagePreference.prefersChinese(appLanguageOverride: appLanguageOverride, preferredLanguage: preferredLanguage)
+    public static func prefersChineseSources(appLanguageOverride: String?, preferredLanguages: [String]) -> Bool {
+        UserLanguagePreference.prefersChinese(appLanguageOverride: appLanguageOverride, preferredLanguages: preferredLanguages)
     }
 
     /// 按用户偏好把来源分成两组排列,组内顺序不变。

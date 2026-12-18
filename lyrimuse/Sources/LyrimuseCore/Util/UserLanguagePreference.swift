@@ -4,7 +4,8 @@ import Foundation
 /// 推送平台的排列、播放器图标网格)。在 App 里手动选了界面语言就按那个语言包判;跟随系统("system"、没设,
 /// 或存的不是现有语言包,同 `L10n.current`)时看系统首选语言。见 14 章决策 344。
 ///
-/// 只在跟随系统时才分「列表里有没有中文」和「第一项是不是中文」:手动选的界面语言只有一个。
+/// 「首选」两项按界面实际用的语言包(`uiPack`,跟 `L10n.current`、小牛翻译收起、大模型预设菜单同一个判法);
+/// 「读不读中文」跟随系统时看整个首选语言列表。
 public enum UserLanguagePreference {
     /// 手动选的界面语言包;跟随系统时为 nil。
     public static func chosenPack(_ appLanguageOverride: String?) -> String? {
@@ -18,17 +19,20 @@ public enum UserLanguagePreference {
         return preferredLanguages.contains(where: UILanguage.isChineseFamilyTag)
     }
 
-    /// 首选的是不是中文。跟随系统时只看系统首选语言第一项。
-    public static func prefersChinese(appLanguageOverride: String?, preferredLanguage: String?) -> Bool {
-        if let pack = chosenPack(appLanguageOverride) { return UILanguage.isChineseFamilyTag(pack) }
-        return UILanguage.isChineseFamilyTag(preferredLanguage ?? "")
+    /// 界面实际用的语言包(同 `L10n.current`):手动选了就是它,跟随系统时按系统首选语言协商(`UILanguage.resolve`,
+    /// 第一项没有语言包就往下找,[阿拉伯语, 简体中文] 是简体中文)。
+    public static func uiPack(appLanguageOverride: String?, preferredLanguages: [String]) -> String {
+        chosenPack(appLanguageOverride) ?? UILanguage.resolve(preferredLanguages: preferredLanguages)
     }
 
-    /// 首选的是不是简体中文(繁体、粤语没写 Hans 的不算)。跟随系统时只看系统首选语言第一项。
-    public static func prefersSimplifiedChinese(appLanguageOverride: String?, preferredLanguage: String?) -> Bool {
-        if let pack = chosenPack(appLanguageOverride) { return pack == "zh-hans" }
-        guard let tag = preferredLanguage, UILanguage.isChineseFamilyTag(tag) else { return false }
-        return !UILanguage.isTraditionalChineseTag(tag)
+    /// 首选的是不是中文:界面实际用的是不是中文包(简繁都算)。
+    public static func prefersChinese(appLanguageOverride: String?, preferredLanguages: [String]) -> Bool {
+        UILanguage.isChineseFamilyTag(uiPack(appLanguageOverride: appLanguageOverride, preferredLanguages: preferredLanguages))
+    }
+
+    /// 首选的是不是简体中文:界面实际用的是不是简体包(繁体、没写 Hans 的粤语归繁体包)。
+    public static func prefersSimplifiedChinese(appLanguageOverride: String?, preferredLanguages: [String]) -> Bool {
+        uiPack(appLanguageOverride: appLanguageOverride, preferredLanguages: preferredLanguages) == "zh-hans"
     }
 
     /// 只看系统首选语言列表里有没有中文、不看界面语言。老用户补存的「显示译文」默认值按它算。

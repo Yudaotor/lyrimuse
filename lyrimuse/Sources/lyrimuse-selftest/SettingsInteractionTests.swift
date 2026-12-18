@@ -327,28 +327,28 @@ func runSettingsInteractionTests() {
         expectEqual(LyricsSourceRegion.displayOrder(all, chineseFirst: false),
                     ["lrclib", "amll", "lyricfind", "deezer", "applemusic", "kugou", "netease", "qq", "kuwo", "migu", "soda"],
                     "来源排列: 其余用户国外源在前")
-        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "en", preferredLanguage: "zh-Hans-CN"), false,
+        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "en", preferredLanguages: ["zh-Hans-CN"]), false,
                     "来源排列: 设置里明确选了英文界面,按非中文")
-        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "zh-hant", preferredLanguage: "en-US"), true,
+        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "zh-hant", preferredLanguages: ["en-US"]), true,
                     "来源排列: 设置里明确选了中文界面,按中文")
-        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "system", preferredLanguage: "zh-Hant-TW"), true,
+        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "system", preferredLanguages: ["zh-Hant-TW"]), true,
                     "来源排列: 跟随系统时,繁体中文系统算中文")
-        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: nil, preferredLanguage: "ja-JP"), false,
-                    "来源排列: 跟随系统时,日语系统算非中文(界面虽退回简体,更用得上国外源)")
-        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: nil, preferredLanguage: "yue-Hant-HK"),
-                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "system", preferredLanguage: "yue-Hans-CN")], [true, true],
+        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: nil, preferredLanguages: ["ja-JP"]), false,
+                    "来源排列: 跟随系统时,日语系统算非中文")
+        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: nil, preferredLanguages: ["yue-Hant-HK"]),
+                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "system", preferredLanguages: ["yue-Hans-CN"])], [true, true],
                     "歌词来源排列: 系统首选是粤语算中文用户")
-        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: nil, preferredLanguage: nil), false,
+        expectEqual(LyricsSourceRegion.prefersChineseSources(appLanguageOverride: nil, preferredLanguages: []), false,
                     "来源排列: 读不到系统语言时按非中文")
     }
 
     // 界面语言优先:手动选了界面语言按它判,跟随系统才看系统首选语言;只管没改过的默认值和自动排列(14 章决策 344)。
     do {
-        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "ja", preferredLanguage: "zh-Hans-CN"),
-                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "ko", preferredLanguage: "zh-Hant-TW")], [false, false],
+        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "ja", preferredLanguages: ["zh-Hans-CN"]),
+                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "ko", preferredLanguages: ["zh-Hant-TW"])], [false, false],
                     "界面语言优先: 来源排列,界面选了日语 / 韩语、系统是中文,按非中文")
-        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "system", preferredLanguage: "zh-Hans-CN"),
-                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "xx", preferredLanguage: "zh-Hans-CN")], [true, true],
+        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "system", preferredLanguages: ["zh-Hans-CN"]),
+                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "xx", preferredLanguages: ["zh-Hans-CN"])], [true, true],
                     "界面语言优先: 来源排列,跟随系统(或存的不是现有语言包)+ 系统中文,按中文")
         expectEqual([UserLanguagePreference.readsChinese(appLanguageOverride: "ja", preferredLanguages: ["zh-Hans-CN"]),
                      UserLanguagePreference.readsChinese(appLanguageOverride: "en", preferredLanguages: ["en-US", "zh-Hans-CN"])], [false, false],
@@ -359,14 +359,33 @@ func runSettingsInteractionTests() {
                     "界面语言优先: 显示译文默认值,跟随系统看整个首选语言列表、界面选了中文按读中文")
         expectEqual(UserLanguagePreference.readsChinese(appLanguageOverride: nil, preferredLanguages: ["en-US", "ja-JP"]), false,
                     "界面语言优先: 显示译文默认值,跟随系统、列表里没中文,按不读中文")
-        expectEqual([UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "ja", preferredLanguage: "zh-Hans-CN"),
-                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "zh-hant", preferredLanguage: "zh-Hans-CN"),
-                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "zh-hans", preferredLanguage: "en-US")], [false, false, true],
+        expectEqual([UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "ja", preferredLanguages: ["zh-Hans-CN"]),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "zh-hant", preferredLanguages: ["zh-Hans-CN"]),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "zh-hans", preferredLanguages: ["en-US"])], [false, false, true],
                     "界面语言优先: 播放器排序,界面选了日语 / 繁体按非简体,选了简体按简体")
-        expectEqual([UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "system", preferredLanguage: "zh-Hans-CN"),
-                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: nil, preferredLanguage: "zh-Hant-TW"),
-                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: nil, preferredLanguage: nil)], [true, false, false],
+        expectEqual([UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "system", preferredLanguages: ["zh-Hans-CN"]),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: nil, preferredLanguages: ["zh-Hant-TW"]),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: nil, preferredLanguages: [])], [true, false, false],
                     "界面语言优先: 播放器排序,跟随系统看系统第一项的简繁")
+        // 第一项没有语言包(阿拉伯语)时界面协商成后面的中文包,排列、播放器排序跟着界面走(同 L10n.current、小牛翻译收起)。
+        expectEqual([UserLanguagePreference.uiPack(appLanguageOverride: nil, preferredLanguages: ["ar-SA", "zh-Hans-CN"]),
+                     UserLanguagePreference.uiPack(appLanguageOverride: "system", preferredLanguages: ["ar", "zh-Hant-TW"]),
+                     UserLanguagePreference.uiPack(appLanguageOverride: "xx", preferredLanguages: ["fa-IR", "he-IL", "zh-Hans"]),
+                     UserLanguagePreference.uiPack(appLanguageOverride: "ja", preferredLanguages: ["ar", "zh-Hans"]),
+                     UserLanguagePreference.uiPack(appLanguageOverride: nil, preferredLanguages: [])],
+                    ["zh-hans", "zh-hant", "zh-hans", "ja", "en"],
+                    "界面语言优先: 界面语言包跟随系统时跳过没有语言包的首选语言,手动选了按它,什么都没有是英文")
+        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: nil, preferredLanguages: ["ar-SA", "zh-Hans-CN"]),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: nil, preferredLanguages: ["ar-SA", "zh-Hans-CN"]),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: "system", preferredLanguages: ["ar", "zh-Hant-TW"]),
+                     LyricsSourceRegion.prefersChineseSources(appLanguageOverride: "system", preferredLanguages: ["ar", "zh-Hant-TW"])],
+                    [true, true, false, true],
+                    "界面语言优先: 系统首选 [阿拉伯语, 中文] 界面是中文,来源排列按中文、播放器排序按简繁")
+        expectEqual([LyricsSourceRegion.prefersChineseSources(appLanguageOverride: nil, preferredLanguages: ["en-US", "zh-Hans-CN"]),
+                     UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: nil, preferredLanguages: ["en-US", "zh-Hans-CN"]),
+                     UserLanguagePreference.readsChinese(appLanguageOverride: nil, preferredLanguages: ["en-US", "zh-Hans-CN"])],
+                    [false, false, true],
+                    "界面语言优先: 系统首选 [英文, 中文] 界面是英文,排列按非中文;显示译文默认值照旧看整个列表")
         expectEqual(UserLanguagePreference.pinnedLegacyDefault(stored: nil, completedOnboarding: true, migrated: false, legacy: true, current: false), true,
                     "界面语言优先: 老用户没碰过显示译文、新旧默认值不同,补存只看系统的那个值")
         expectEqual([UserLanguagePreference.pinnedLegacyDefault(stored: false, completedOnboarding: true, migrated: false, legacy: true, current: false),

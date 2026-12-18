@@ -936,16 +936,16 @@ final class AppSettings: ObservableObject {
                                             preferredLanguages: Locale.preferredLanguages)
     }
 
-    /// 首选的是不是简体中文(播放器图标网格的排序用,见 `PlaybackPlayer.displayOrder`):界面语言手动选了就看它是不是
-    /// 简体包,跟随系统时看系统首选语言**第一项**(`UserLanguagePreference.prefersSimplifiedChinese`)。跟「读不读中文」
+    /// 首选的是不是简体中文(播放器图标网格的排序用,见 `PlaybackPlayer.displayOrder`):界面实际用的是不是简体包
+    /// (`UserLanguagePreference.prefersSimplifiedChinese`,跟随系统时同 `L10n.current` 按首选语言列表协商)。跟「读不读中文」
     /// 不是同一件事:繁体中文(台/港/澳)用户在国内三家播放器上的使用率跟英文用户更接近,不并进简体那一档。
     /// 系统标签的简繁判据在 `UILanguage.isTraditionalChineseTag`:含 hans 一定简体,含 hant 或没写 Hans 的粤语认成繁体,
     /// 都没写才看 -TW / -HK / -MO 地区码。
     nonisolated static var userReadsSimplifiedChinese: Bool {
         UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: L10n.languageOverride,
-                                                        preferredLanguage: systemFirstLanguage)
+                                                        preferredLanguages: systemLanguages)
     }
-    private static let systemFirstLanguage = Locale.preferredLanguages.first
+    private static let systemLanguages = Locale.preferredLanguages
 
     /// 老用户没碰过的「显示译文」开关补存只看系统的旧默认值(`UserLanguagePreference.pinnedLegacyDefault`)。
     private static func pinLegacyTranslationDefault(_ key: String, in defaults: UserDefaults, migrated: Bool, current: Bool) {

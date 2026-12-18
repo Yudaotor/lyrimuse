@@ -17,7 +17,7 @@ public enum NotificationPlatform: String, CaseIterable, Identifiable, Codable {
     /// 添加渠道时的平台排列:不分组,中文用户国内平台在前(规则见 `NotificationPlatformRegion`);通用 Webhook 不在里面。
     static var displayOrder: [NotificationPlatform] {
         let chineseFirst = LyricsSourceRegion.prefersChineseSources(
-            appLanguageOverride: L10n.languageOverride, preferredLanguage: Locale.preferredLanguages.first)
+            appLanguageOverride: L10n.languageOverride, preferredLanguages: Locale.preferredLanguages)
         return NotificationPlatformRegion.displayOrder(chineseFirst: chineseFirst)
             .compactMap(NotificationPlatform.init(rawValue:))
     }

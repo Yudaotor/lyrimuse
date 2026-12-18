@@ -42,10 +42,11 @@ type translationTestReply struct {
 
 const translationTestTimeout = 12 * time.Second
 
-// translationTestTimeoutFor:大模型那一家等得久(llmTestTimeout)。App 那边的等待要比这里长。
+// translationTestTimeoutFor:大模型那一家等得久(llmTestTimeout),另加排在本机服务后面等一次在飞的请求(llmRequestTimeout,
+// 跨进程排队见 llmLocalSlot);发出去以后仍由客户端超时管。App 那边的等待要比这里长。
 func translationTestTimeoutFor(service string) time.Duration {
 	if resolveUserKeyService(service) == userKeyServiceLLM {
-		return llmTestTimeout
+		return llmTestTimeout + llmRequestTimeout
 	}
 	return translationTestTimeout
 }

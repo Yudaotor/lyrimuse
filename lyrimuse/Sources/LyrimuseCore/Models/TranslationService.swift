@@ -105,9 +105,10 @@ public enum TranslationServiceStatus {
 /// 密钥只走标准输入:命令行参数和环境变量别的进程看得到。
 public enum TranslationServiceTester {
     public static let command = "test-translation-service"
-    /// 比引擎自己的等待上限长,超时由引擎报。大模型那一家引擎等 60 秒(本机模型头一次要先载入)。
+    /// 比引擎自己的等待上限长,超时由引擎报。大模型那一家引擎等 120 秒:发出去最多 60 秒(本机模型头一次要先载入),
+    /// 之前排在本机服务后面最多再等一次在飞的请求(引擎 `translationTestTimeoutFor`)。
     public static func timeout(for service: String) -> TimeInterval {
-        service == TranslationService.llm.rawValue ? 75 : 20
+        service == TranslationService.llm.rawValue ? 135 : 20
     }
 
     public struct Request: Encodable, Equatable, Sendable {

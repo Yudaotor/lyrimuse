@@ -11,10 +11,8 @@ import (
 // translateAfterLyricsSwapLocked 接着补。大模型这一级开着时改等 translationRoundTimeout(见 swapTranslationWait)。
 var swapTranslationTimeout = 30 * time.Second
 
-// swapTranslationWait:大模型这一级开着、账号凑齐时跟补翻译一整轮等一样久。大模型一次请求最多等 llmRequestTimeout(60 秒),
-// 按 30 秒掐断的话,这次请求已经算了钱,换上正文之后补翻译又整首发一遍,花两遍钱;等得一样久,预翻译就不会比补翻译更早掐断
-// 大模型。代价是换正文最多晚到 90 秒,这期间旧正文和旧译文照常显示。不跳过大模型:那样换正文时用的是用户排在后面的那一级,
-// 跟用户排的顺序不符。别的翻译源都是几秒内回,仍按 30 秒。见 10 章决策 29。
+// swapTranslationWait:大模型这一级开着、账号凑齐时跟补翻译一整轮等一样久(不能比补翻译更早掐断大模型),别的翻译源仍按
+// swapTranslationTimeout。见 10 章决策 29、114。
 func swapTranslationWait() time.Duration {
 	if features().translationEngineOn(userKeyServiceLLM) {
 		if _, ok := userKeyTranslateAccount(userKeyServiceLLM); ok {

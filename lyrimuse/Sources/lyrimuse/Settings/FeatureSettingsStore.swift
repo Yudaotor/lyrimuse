@@ -33,7 +33,7 @@ public enum LyricsSource: String, CaseIterable, Identifiable, Codable, Hashable 
     /// 只是显示顺序,不影响「顺序优先」的优先级。
     static var settingsDisplayOrder: [LyricsSource] {
         let chineseFirst = LyricsSourceRegion.prefersChineseSources(
-            appLanguageOverride: L10n.languageOverride, preferredLanguage: Locale.preferredLanguages.first)
+            appLanguageOverride: L10n.languageOverride, preferredLanguages: Locale.preferredLanguages)
         return LyricsSourceRegion.displayOrder(allCases.map(\.rawValue), chineseFirst: chineseFirst)
             .compactMap(LyricsSource.init(rawValue:))
     }

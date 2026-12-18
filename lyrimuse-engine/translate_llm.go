@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,10 +12,13 @@ import (
 	"log"
 	"net/http"
 	neturl "net/url"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -270,39 +275,113 @@ func llmPost(ctx context.Context, hc *http.Client, endpoint string, a userKeyAcc
 	return resp, body, nil
 }
 
-// 发往本机地址时一块最多几行、几字节。Ollama 在内存 24 GiB 以下的机器上默认只开 4096 个 token 的上下文,OpenAI 兼容接口又改不了
-// 这个数;整首 8000 字节的日文歌,提示词加译文超过 4096,Ollama 不报错,而是丢掉前一半上下文(连同提示词和歌词)接着生成,
-// 直到 60 秒超时。减半之后一块的提示词加译文在 3000 token 上下,一块也在 60 秒内回得来。见 10 章决策 114。
+// 发往本机地址时一块最多几行、几字节:一块的提示词加译文要装进 Ollama 默认的 4096 token 上下文,超了它不报错、丢掉前文接着生成。
+// 见 10 章决策 114。
 const (
 	llmLocalMaxLines = 80
 	llmLocalMaxBytes = 4000
 )
 
-// llmLocalSlots:发往本机地址的请求按主机排队,一次只发一个。本机服务(Ollama 默认)同一时间只算一个请求,后来的在服务端排队,
-// 排队的时间也算进 llmRequestTimeout:换歌后新歌的请求排在旧歌后面,等满 60 秒就被当成连不上冷却。改在这里排:轮到了才发、
-// 才开始计时;排着队时整轮的时限到了,按上层超时处理,不冷却(userKeyTranslateLines 看 ctx.Err())。见 10 章决策 114。
+// llmLocalSlots:发往本机地址的请求按 llmLocalQueueKey 排队,一次只发一个,轮到了才发、才开始计时;排队时上层时限到了按超时处理、
+// 不冷却。进程内排完再排跨进程那把文件锁(llmLocalFileLock),「测试」是单独的进程。见 10 章决策 114。
 var (
 	llmLocalSlotsMu sync.Mutex
 	llmLocalSlots   = map[string]chan struct{}{}
 )
 
 func llmLocalSlot(ctx context.Context, endpoint string) (release func(), err error) {
-	u, err := neturl.Parse(endpoint)
-	if err != nil || !guardIsLoopback(guardHost(u)) {
+	key, ok := llmLocalQueueKey(endpoint)
+	if !ok {
 		return func() {}, nil
 	}
 	llmLocalSlotsMu.Lock()
-	slot := llmLocalSlots[u.Host]
+	slot := llmLocalSlots[key]
 	if slot == nil {
 		slot = make(chan struct{}, 1)
-		llmLocalSlots[u.Host] = slot
+		llmLocalSlots[key] = slot
 	}
 	llmLocalSlotsMu.Unlock()
 	select {
 	case slot <- struct{}{}:
-		return func() { <-slot }, nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
+	}
+	unlock, err := llmLocalFileLock(ctx, key)
+	if err != nil {
+		<-slot
+		return nil, err
+	}
+	return func() { unlock(); <-slot }, nil
+}
+
+// llmLocalQueueKey:本机服务按哪个键排队。回环地址(localhost、127.0.0.1、::1,大小写、方括号不论)是同一台服务,并成一个
+// 主机名,再加端口(没写按协议补默认端口)。不是本机地址时 ok 为 false。
+func llmLocalQueueKey(endpoint string) (key string, ok bool) {
+	u, err := neturl.Parse(endpoint)
+	if err != nil || !guardIsLoopback(guardHost(u)) {
+		return "", false
+	}
+	port := u.Port()
+	if port == "" {
+		port = "80"
+		if strings.EqualFold(u.Scheme, "https") {
+			port = "443"
+		}
+	}
+	return "loopback:" + port, true
+}
+
+// llmLocalLockPoll:跨进程那把锁拿不到时隔多久再试。
+const llmLocalLockPoll = 50 * time.Millisecond
+
+// llmLocalFileLock 拿缓存目录下按 key 的哈希命名的跨进程锁。先拿闸门(.gate.lock)再拿锁、拿到就放开闸门:等着的那个占着闸门,
+// 刚放开锁的进程要先过闸门,连着几块也不会把等着的饿死。缓存目录建不了、flock 用不了时只在进程内排。
+func llmLocalFileLock(ctx context.Context, key string) (release func(), err error) {
+	dir := cacheDir()
+	if dir == "" || os.MkdirAll(dir, 0o755) != nil {
+		return func() {}, nil
+	}
+	sum := sha256.Sum256([]byte(key))
+	base := filepath.Join(dir, "llm-local-"+hex.EncodeToString(sum[:6]))
+	gate, locked, err := flockFileWait(ctx, base+".gate.lock")
+	if err != nil || !locked {
+		return func() {}, err
+	}
+	defer gate.Close()
+	f, locked, err := flockFileWait(ctx, base+".lock")
+	if err != nil || !locked {
+		return func() {}, err
+	}
+	return func() {
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		f.Close()
+	}, nil
+}
+
+// flockFileWait 打开 path 拿排他 flock,拿不到每 llmLocalLockPoll 再试,直到 ctx 结束。locked 为 false = 文件打不开或这里
+// 不支持 flock,调用方当没有这把锁;拿到时关掉返回的文件就放开。
+func flockFileWait(ctx context.Context, path string) (f *os.File, locked bool, err error) {
+	f, err = os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return nil, false, nil
+	}
+	for {
+		ferr := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		switch {
+		case ferr == nil:
+			return f, true, nil
+		case errors.Is(ferr, syscall.EINTR):
+			continue
+		case !errors.Is(ferr, syscall.EWOULDBLOCK):
+			f.Close()
+			return nil, false, nil
+		}
+		select {
+		case <-ctx.Done():
+			f.Close()
+			return nil, false, ctx.Err()
+		case <-time.After(llmLocalLockPoll):
+		}
 	}
 }
 
@@ -460,7 +539,7 @@ var (
 //     要排在密钥判断前面:OpenAI 回的是 403,会被当成密钥错;
 //   - 401 / 403,或者 400 的正文说密钥无效(Gemini 的兼容端点密钥错了回 400)→ auth;
 //   - 其余 429 → rate;
-//   - 404(地址或模型名不对,Ollama 没拉过的模型也是 404)、400 里说模型不存在 / 模型名无效 → model;
+//   - 404(地址或模型名不对,Ollama 没拉过的模型也是 404)、400 里说模型不存在 / 模型名无效、max_tokens 超了模型的输出上限 → model;
 //   - 其余 → service。
 //
 // 错误码 / 类型 / 状态三个字段都看:Kimi 只写 type,豆包的 type 是 Forbidden 这类泛称、码在 code 里。
@@ -502,6 +581,10 @@ func llmStatusFailure(status int, body []byte) (kind, code string) {
 	// this model」这种是参数问题,改模型名也没用。
 	case status == http.StatusNotFound || badRequest && contains("model") && contains(llmModelMarkers...):
 		return userKeyFailModel, code
+	// 所选模型的输出上限比 llmAnthropicMaxTokens 小(Anthropic 回 400「max_tokens: 16000 > 8192, which is the maximum allowed…」),
+	// 换个模型才行。见 10 章决策 116。
+	case badRequest && contains("max_tokens") && contains(llmOutputCapMarkers...):
+		return userKeyFailModel, code
 	}
 	return userKeyFailService, code
 }
@@ -514,6 +597,7 @@ var (
 	// 只在 403 时认:Anthropic 对不开放的地区回 403 {"type":"forbidden","message":"Request not allowed"},Key 没权限是另一种
 	// permission_error。
 	llmRegionForbiddenMarkers = []string{"request not allowed"}
+	llmOutputCapMarkers       = []string{"maximum allowed number of output tokens"}
 	llmModelMarkers           = []string{"not found", "not exist", "not_found", "unknown model", "invalid model", "invalid_model", "model_not_found",
 		"not a valid model", "model is invalid", "model name is invalid", "no such model"}
 )

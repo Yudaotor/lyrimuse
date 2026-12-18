@@ -450,6 +450,9 @@ func TestLLMFailuresClassifyAndCoolDown(t *testing.T) {
 		// Anthropic 的 OpenAI 兼容层:错误包成 OpenAI 的样子,原生的错误类型放在 code 里;地区不可用两种包法都要认。见 10 章决策 116。
 		{"Claude 密钥错", 401, "", `{"error":{"code":"authentication_error","message":"Invalid Anthropic API Key","type":"invalid_request_error","param":null}}`, userKeyFailAuth, userKeyRejectCooldown, true},
 		{"Claude Key 没权限", 403, "", `{"error":{"code":"permission_error","message":"Your API key does not have permission to use the specified resource.","type":"invalid_request_error","param":null}}`, userKeyFailAuth, userKeyRejectCooldown, true},
+		{"Claude max_tokens 超了模型的输出上限(兼容层包法)", 400, "", `{"error":{"code":"invalid_request_error","message":"max_tokens: 16000 > 8192, which is the maximum allowed number of output tokens for claude-3-5-haiku-20241022","type":"invalid_request_error","param":null}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"Claude max_tokens 超了模型的输出上限(原生包法)", 400, "", `{"type":"error","error":{"type":"invalid_request_error","message":"max_tokens: 16000 > 4096, which is the maximum allowed number of output tokens for claude-3-haiku-20240307"}}`, userKeyFailModel, userKeyRejectCooldown, true},
+		{"别的 max_tokens 参数错仍算服务出错", 400, "", `{"error":{"message":"max_tokens: Input should be a valid integer","type":"invalid_request_error"}}`, userKeyFailService, userKeyCooldown, false},
 		{"Claude 地区不可用(原生包法)", 403, "", `{"error":{"type":"forbidden","message":"Request not allowed"}}`, userKeyFailRegion, userKeyRejectCooldown, true},
 		{"Claude 地区不可用(兼容层包法)", 403, "", `{"error":{"code":"forbidden","message":"Request not allowed","type":"invalid_request_error","param":null}}`, userKeyFailRegion, userKeyRejectCooldown, true},
 		{"Claude 余额不足(400)", 400, "", `{"error":{"code":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.","type":"invalid_request_error","param":null}}`, userKeyFailQuota, userKeyRejectCooldown, true},
@@ -618,8 +621,8 @@ func TestTestTranslationServiceLLM(t *testing.T) {
 	if !got.OK || calls.Load() != before+1 {
 		t.Errorf("调试地址: %+v calls=%d", got, calls.Load())
 	}
-	if translationTestTimeoutFor("llm") != llmTestTimeout || translationTestTimeoutFor("deepl") != translationTestTimeout {
-		t.Error("大模型的「测试」等得久,别家照旧")
+	if translationTestTimeoutFor("llm") != llmTestTimeout+llmRequestTimeout || translationTestTimeoutFor("deepl") != translationTestTimeout {
+		t.Error("大模型的「测试」等得久(含排在本机服务后面那一次),别家照旧")
 	}
 	// 对方在错误码里回显密钥:回给 App 的错误码里换掉。
 	const key = "sk-echo-0123456789"

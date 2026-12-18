@@ -387,6 +387,15 @@ func runSettingsSearchTests() {
     expectEqual(lastfmHits.count == SettingsSearchMatcher.ranked(entries, query: "Last.fm", title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys }).count
                 && lastfmHits.contains { $0.titleKey == "Scrobble 规则" }, true,
                 "目录: 搜「lastfm」跟搜「Last.fm」命中同样多条,含 Last.fm 页的 Scrobble 规则")
+    // 大模型「服务」菜单里的每一家(按预设表取英文名,外加中文名和公司名)都能把「翻译来源」搜出来,新加预设漏了关键词会红。
+    func findsTranslationEngines(_ query: String) -> Bool {
+        SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
+            .contains { $0.titleKey == "翻译来源" }
+    }
+    let vendorQueries = TranslationLLM.presets.map(\.name)
+        + ["通义千问", "智谱", "硅基流动", "豆包", "Anthropic", "Moonshot", "月之暗面", "GLM", "zai", "火山方舟", "byteplus", "claude"]
+    expectEqual(vendorQueries.filter { !findsTranslationEngines($0) }, [],
+                "目录: 大模型的各家服务名(Claude、通义千问、Kimi、智谱 / Z.ai、硅基流动、豆包 / BytePlus 等)都搜得到翻译来源")
     // 两个收听账号的「榜单」「足迹」都搜得到,落到各自那一段;热力图在「足迹」段,不在 ListenBrainz「统计」段的收听历史里。
     func accountHits(_ query: String) -> [String] {
         SettingsSearchMatcher.ranked(entries, query: query, title: { $0.titleKey }, secondary: { $0.keywords + $0.pathKeys })
@@ -658,10 +667,11 @@ func runSettingsSearchTests() {
                     appSettings.range(of: "Self.pinLegacyTranslationDefault(Keys.overlayShowTranslation").map { a.lowerBound < $0.lowerBound } ?? false
                 } ?? false),
                 true, "界面语言优先: 老用户两份显示译文都补存旧默认值,悬浮歌词那份在照抄歌词窗口之后补")
-    expectEqual(sourceHas(appSettings, "UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: L10n.languageOverride,")
+    expectEqual(sourceHas(appSettings, "UserLanguagePreference.prefersSimplifiedChinese(appLanguageOverride: L10n.languageOverride,\npreferredLanguages: systemLanguages)")
+                && sourceHas(appSettings, "private static let systemLanguages = Locale.preferredLanguages")
                 && sourceHas(featureStore, "AppSettings.userReadsSimplifiedChinese ? displayOrderForSimplifiedChinese : displayOrderDefault")
                 && [featureStore, source("Settings/ConfigStore.swift")].allSatisfy {
-                    sourceHas($0, "LyricsSourceRegion.prefersChineseSources(\nappLanguageOverride: L10n.languageOverride, preferredLanguage: Locale.preferredLanguages.first)")
+                    sourceHas($0, "LyricsSourceRegion.prefersChineseSources(\nappLanguageOverride: L10n.languageOverride, preferredLanguages: Locale.preferredLanguages)")
                 },
                 true, "界面语言优先: 播放器图标网格、歌词来源卡、推送平台下拉都把界面语言传进判断")
     expectEqual(sourceHas(featureStore, "case en, zh, zhHant = \"zh-hant\", ja, ko, es, fr, de, pt, it, ru, uk, ar, vi, th, hi, id, nl, pl, tr")
