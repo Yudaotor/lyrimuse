@@ -267,4 +267,14 @@ func checkLyricsWindowLaunchRestore() {
     expectEqual(sourceHas(restorer, "_ = reopenGate.planned(restoring: true)\n        heldReopen = nil")
                     && sourceHas(restorer, "case .finish(let outcome):\n            reopenGate.restoreFinished()"), true,
                 "启动 reopen: 开始重开时登记计划,重开结束时放开")
+    // 有窗口开着时点 Dock 只带回来:只有计数器说开着、却一扇都没找到时才退回开歌词窗口(07 章决策 240)。
+    let handleReopen = sourceBody("private func handleReopen()", in: delegate)
+    expectEqual(sourceHas(handleReopen, "let r = AuxiliaryWindowActivation.bringOpenWindowsForward()\n"
+                            + "            reopenLogger.notice(")
+                    && sourceHas(handleReopen, "guard r.foundNone else { return }"), true,
+                "Dock reopen: 有窗口开着时带回来就返回,只有一扇都没找到才往下开歌词窗口")
+    expectEqual(sourceBytes(handleReopen, contain: "alreadyFront &&")
+                    || sourceBytes(handleReopen, contain: "nothing to bring forward")
+                    || sourceBytes(delegate, contain: "wasAlreadyActiveBeforeReopen"), false,
+                "Dock reopen: 窗口本来就在最前面(这一下什么都没变)也不落回开歌词窗口")
 }

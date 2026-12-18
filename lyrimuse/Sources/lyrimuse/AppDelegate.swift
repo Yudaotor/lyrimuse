@@ -489,36 +489,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // **没有任何普通窗口可见**时还原**一扇**最小化窗口,有一扇可见就什么都不做——设置窗开着、
     // 歌词窗口最小化时,点 Dock 就会没反应。见 AuxiliaryWindowActivation.bringOpenWindowsForward 的注释。
     //
-    // 再补一条兜底,保证**每一下点击都有可见结果**:App **本来就在前台**、开着的窗口也本来就全在
-    // 最前面(比如用户正在设置窗里,又去点了一下 Dock 图标;或者上一下点击已经把窗口带回来了、
-    // 用户再点一下)时,"带回来"什么都改变不了,这时落回开歌词窗口那条路:要防的是"**替代**还原动作
-    // 去抢开歌词窗口",不是"设置开着就永远不准开";歌词窗口本来就在最前面时这一步只是把它再 front 一次。
-    //
-    // "本来就在前台"这个前提**必须**有:从别的 App 点 Dock 切回来的那一下,激活本身就把窗口带到
-    // 前台了(那就是可见结果),这一下不能再多开歌词窗口。判据不能用 NSApp.isActive(reopen 跑的
-    // 时候它已经是 true)、也不能只看 didBecomeActive 有没有到——它跟 reopen 谁先到两种顺序都有
-    // (多数是 didBecomeActive 早 ~100ms,偶尔 reopen 早 1ms),所以两头都记:
-    // didResignActive 把 isActiveForReopen 清掉、didBecomeActive 设上并记时间,reopen 时
-    // 「标记还没设上」或「设上不到 1 秒」都算"这一下是切回来的点击"。
-    private var isActiveForReopen = false
-    private var becameActiveAt = Date.distantPast
+    // 有窗口开着时每一下点击都只"带回来",App 本来就在前台、窗口本来就在最前面(这一下什么都没变)也一样:
+    // 别在这时落回开歌词窗口,不然设置窗开着时连点 Dock 每一下都弹歌词窗口(07 章决策 240)。
     /// 见 applicationShouldHandleReopen —— 延后开歌词窗口的那个任务。
     private var reopenLyricsTask: Task<Void, Never>?
     private let reopenLogger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "reopen")
-
-    func applicationDidBecomeActive(_ notification: Notification) {
-        isActiveForReopen = true
-        becameActiveAt = Date()
-    }
-
-    func applicationDidResignActive(_ notification: Notification) {
-        isActiveForReopen = false
-    }
-
-    /// 这次 reopen 之前 App 是否早已在前台(而不是被这一下点击激活的)。
-    private var wasAlreadyActiveBeforeReopen: Bool {
-        isActiveForReopen && Date().timeIntervalSince(becameActiveAt) > 1.0
-    }
 
     /// 这次 reopen 的发送方,进日志:`<pid> <进程路径>`;发送方已经退出、查不到路径时是 `<pid> (exited)`,不是 Apple Event
     /// 送来的是 `(no apple event)`。发送方读 `keySenderPIDAttr`,别读 `keyAddressAttr`:那是目标地址,LaunchServices 送来的
@@ -556,24 +531,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// reopen 过了通知抑制和启动阶段之后的处理:带回开着的窗口,或开歌词窗口。
     private func handleReopen() {
-        // 设置/歌词管理/歌词窗口/引导四扇里只要还有一扇开着(哪怕被最小化),就把它们带回来——
-        // 还原被最小化的、把最前那扇带到前台;只有一扇都没开、或者 App 本来就在前台且开着的
-        // 窗口本来就全在最前面(这一下什么都没变)时才落到下面开歌词窗口。理由见上面声明前那段注释。
+        // 设置/歌词管理/歌词窗口/引导四扇里只要还有一扇开着(哪怕被最小化),就只把它们带回来——
+        // 还原被最小化的、把最前那扇带到前台,不开歌词窗口;一扇都没开时才落到下面开歌词窗口。
+        // 理由见上面声明前那段注释。
         if AuxiliaryWindowActivation.hasAnyOpen {
-            let wasActive = wasAlreadyActiveBeforeReopen
             let r = AuxiliaryWindowActivation.bringOpenWindowsForward()
-            reopenLogger.notice("reopen: auxiliary window(s) open → restored=\(r.restored, privacy: .public) fronted=\(r.fronted, privacy: .public) alreadyFront=\(r.alreadyFront, privacy: .public) wasActive=\(wasActive, privacy: .public)")
-            if r.foundNone {
-                // 计数器说有窗口开着、枚举却一扇都没找到:按"一扇都没开"处理,别卡在什么都不做上。
-                reopenLogger.notice("reopen: counter says open but no window found, falling through to lyrics window")
-                // 顺手把账对平——这一刻正是"计数器跟现实对不上"的现场。不对的话计数器会永久
-                // 停在 >0,.accessory 再也还原不回去(见 AuxiliaryWindowActivation.reconcile)。
-                AuxiliaryWindowActivation.reconcile(reason: "reopen found no auxiliary window")
-            } else if r.alreadyFront && wasActive {
-                reopenLogger.notice("reopen: app already in front and nothing to bring forward, falling through to lyrics window")
-            } else {
-                return
-            }
+            reopenLogger.notice("reopen: auxiliary window(s) open → restored=\(r.restored, privacy: .public) fronted=\(r.fronted, privacy: .public) alreadyFront=\(r.alreadyFront, privacy: .public)")
+            guard r.foundNone else { return }
+            // 计数器说有窗口开着、枚举却一扇都没找到:按"一扇都没开"处理,别卡在什么都不做上。
+            reopenLogger.notice("reopen: counter says open but no window found, falling through to lyrics window")
+            // 顺手把账对平——这一刻正是"计数器跟现实对不上"的现场。不对的话计数器会永久
+            // 停在 >0,.accessory 再也还原不回去(见 AuxiliaryWindowActivation.reconcile)。
+            AuxiliaryWindowActivation.reconcile(reason: "reopen found no auxiliary window")
         }
         reopenLyricsTask?.cancel()
         reopenLyricsTask = Task { @MainActor in
