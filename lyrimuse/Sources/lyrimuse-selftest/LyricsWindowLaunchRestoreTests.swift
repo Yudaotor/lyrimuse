@@ -201,8 +201,13 @@ func checkLyricsWindowLaunchRestore() {
     expectEqual(sourceHas(actions, "static func presentSettings(fallback: () -> Void) {\n        LaunchPhase.settingsRequested = true\n"),
                 true, "静默启动: 菜单、快捷键、深链要设置窗口时记一笔,那扇不关")
     let sceneRoot = source("lyrimuse/Settings/SettingsSceneRoot.swift")
-    expectEqual(sourceHas(sceneRoot, "guard let window,\n"
-                            + "LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,\n"
+    expectEqual(sourceHas(sceneRoot, "private let styleKeeper = WindowStyleMaskKeeper(required: [.resizable, .miniaturizable])")
+                && sourceHas(sceneRoot, "guard let window else { return }\n"
+                             + "styleKeeper.attach(to: window)\n"
+                             + "guard LaunchWindowPlan.dropsSettingsWindow("),
+                true, "启动时开窗: 空壳一挂进窗口就补上可调大小,SwiftUI 随后按存档摆窗口时连尺寸一起还原;"
+                    + "不补的话只还原位置、尺寸按空壳的理想尺寸来,挂上真内容再关窗就把用户的设置窗口尺寸写成它(14 章决策 345)")
+    expectEqual(sourceHas(sceneRoot, "guard LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,\n"
                             + "requested: LaunchPhase.settingsRequested) else { return }\n"
                             + "// 先透明、下一拍再关,不闪一下;关完把透明度还原,Settings 场景下次开设置还用这扇窗(14 章决策 62)。\n"
                             + "// 关窗期间不许有窗口动画:开 / 关动画结束时会把透明度还原成动画开始时的 0,盖掉这里设回的 1,\n"

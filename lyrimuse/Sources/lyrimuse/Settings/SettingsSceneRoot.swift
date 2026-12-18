@@ -51,17 +51,23 @@ private struct SettingsLaunchShell: View {
 }
 
 /// 启动流程里开出来、没人要过的设置窗口当场关掉。
+///
+/// 挂进窗口时就补上 `.resizable` / `.miniaturizable`(同 `SettingsWindowConfigurator`,14 章决策 193),别只在真内容上补:
+/// SwiftUI 在这之后才给窗口设尺寸存档名、按存档摆窗口,不可调大小的窗口只还原位置、尺寸按空壳的理想尺寸来;
+/// 之后挂上的真内容不再改窗口尺寸,关窗时把这个尺寸写回存档,用户拖出来的设置窗口尺寸就丢了(14 章决策 345)。
 private struct SettingsLaunchDrop: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { HookView() }
     func updateNSView(_ nsView: NSView, context: Context) {}
 
     private final class HookView: NSView {
         private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "settings-window")
+        private let styleKeeper = WindowStyleMaskKeeper(required: [.resizable, .miniaturizable])
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            guard let window,
-                  LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,
+            guard let window else { return }
+            styleKeeper.attach(to: window)
+            guard LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,
                                                        requested: LaunchPhase.settingsRequested) else { return }
             // 先透明、下一拍再关,不闪一下;关完把透明度还原,Settings 场景下次开设置还用这扇窗(14 章决策 62)。
             // 关窗期间不许有窗口动画:开 / 关动画结束时会把透明度还原成动画开始时的 0,盖掉这里设回的 1,
