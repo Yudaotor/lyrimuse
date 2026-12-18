@@ -604,6 +604,7 @@ private struct FixedWidthScrollView<Content: View>: View {
 // 右边那一条被滚动条盖住的只是卡片列 20pt 留白（14 章决策 167）。容器宽比提议宽多出更多时（容器把浮动侧栏
 // 底下那块也算进来），只按提议宽排，不然整页右移、右侧被裁（`SettingsPageContentWidth`，14 章决策 192）。
 // 报给 ScrollView 的宽度始终是提议宽。宽度由这一轮的提议和探针直接算出，不存状态、不回写。
+// 量尺寸、摆位置一进来先给 `SettingsLayoutCounter` 加一：卡顿概况按它报卡住期间这页排了几次（14 章决策 347）。
 private struct SettingsPageColumnLayout: Layout {
     private func contentWidth(visible: CGFloat?, subviews: Subviews) -> CGFloat {
         let container = subviews[0].sizeThatFits(.unspecified).width
@@ -616,12 +617,14 @@ private struct SettingsPageColumnLayout: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        SettingsLayoutCounter.shared.tick()
         let width = contentWidth(visible: proposal.width, subviews: subviews)
         let height = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: proposal.height)).height
         return CGSize(width: proposal.width ?? width, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        SettingsLayoutCounter.shared.tick()
         let width = contentWidth(visible: bounds.width, subviews: subviews)
         subviews[0].place(at: bounds.origin, proposal: .zero)
         subviews[1].place(at: bounds.origin, proposal: ProposedViewSize(width: width, height: bounds.height))

@@ -77,6 +77,23 @@ test("设置页按名单收,名单外的记空;统计按页分,设置窗口没�
   assert.ok(hotspot);
 });
 
+test("设置页布局次数按整数收、超出上限和不是整数的记空,统计分档;设置窗口没开、开着没报的各一档", async () => {
+  const id = randomUUID();
+  const settings = { windows: ["settings"], settings_page: "appearance/notch" };
+  assert.equal((await beat(id, 4, [hang({ ...settings, settings_layouts: 1 }), hang({ ...settings, settings_layouts: 1000000 }),
+                                   hang({ ...settings, settings_layouts: 1000001 }), hang({ ...settings, settings_layouts: "many" })])).status, 200);
+  assert.deepEqual(db.prepare(`SELECT settings_layouts FROM hang_events WHERE install_id = ? ORDER BY seq`).all(id).map((r) => r.settings_layouts),
+                   [1, 1000000, null, null]);
+  const s = await stats();
+  const layouts = Object.fromEntries(s.hangs.context.settings_layouts);
+  assert.equal(layouts["1"], 1);
+  assert.equal(layouts["1000+"], 1);
+  assert.ok(layouts["(not reported)"] >= 2);
+  assert.ok(layouts["(settings closed)"] > 0);
+  assert.equal(Object.values(layouts).reduce((n, v) => n + v, 0), s.hangs.detailed);
+  assert.ok(s.hangs.hotspots.some((h) => h.settings_layouts.some(([k]) => k === "1000+")));
+});
+
 test("卡在哪的表次数相同按最近一次排,截掉的类数随表返回", async () => {
   for (let i = 0; i < 55; i++) {
     assert.equal((await beat(randomUUID(), 1, [hang({ stack: [{ image: "lyrimuse", offset: 900000 + i }] })])).status, 200);

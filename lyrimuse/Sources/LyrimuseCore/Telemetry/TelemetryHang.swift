@@ -17,6 +17,9 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     public var windows: [String]
     /// 卡住时设置窗口停在哪一页(`settingsPages` 里的取值,读 `SettingsPageSnapshot`);设置窗口关着为 nil,编码时不带这个键。
     public var settingsPage: String?
+    /// 停顿期间设置窗口页面列布局跑了几次(`SettingsLayoutCounter` 的差值,不超过 `maxSettingsLayouts`):先记到报卡顿那一刻为止的,
+    /// 恢复时补成整段的。设置窗口关着、这段里又一次都没跑时为 nil,编码时不带这个键。见 14 章决策 347。
+    public var settingsLayouts: Int?
     /// 系统温度状态:nominal / fair / serious / critical。
     public var thermal: String
     /// 采样到的主线程调用栈:最深的几帧,再接最深的几个 Lyrimuse 自己的帧,都按从深到浅排;没采样时为空。
@@ -56,7 +59,8 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
                 windows: [String], thermal: String, stack: [TelemetryCrash.Frame] = [], throttled: [String]? = nil,
                 memoryPressure: String? = nil, pageins: Int? = nil, mainCPUMilliseconds: Int? = nil, appVersion: String? = nil,
                 binaryUUID: String? = nil, simulated: Bool? = nil, settingsPage: String? = nil, appMemory: String? = nil,
-                otherThreads: [OtherThread]? = nil, sinceUnlock: String? = nil, displayAsleep: Bool? = nil) {
+                otherThreads: [OtherThread]? = nil, sinceUnlock: String? = nil, displayAsleep: Bool? = nil,
+                settingsLayouts: Int? = nil) {
         self.duration = duration
         self.sinceLaunch = sinceLaunch
         self.sinceWake = sinceWake
@@ -72,6 +76,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
         self.binaryUUID = binaryUUID
         self.simulated = simulated
         self.settingsPage = settingsPage
+        self.settingsLayouts = settingsLayouts
         self.appMemory = appMemory
         self.otherThreads = otherThreads
         self.sinceUnlock = sinceUnlock
@@ -95,11 +100,22 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case duration, sinceLaunch = "since_launch", sinceWake = "since_wake", player, windows, thermal, stack, throttled
         case memoryPressure = "memory_pressure", pageins, mainCPUMilliseconds = "main_cpu_ms", appVersion = "app_version"
-        case binaryUUID = "binary_uuid", simulated, settingsPage = "settings_page", appMemory = "app_memory"
+        case binaryUUID = "binary_uuid", simulated, settingsPage = "settings_page", settingsLayouts = "settings_layouts", appMemory = "app_memory"
         case otherThreads = "other_threads", sinceUnlock = "since_unlock", displayAsleep = "display_asleep"
     }
 
     public static let unrecovered = "unrecovered"
+    /// `settingsLayouts` 的上限,跟 Worker 的 MAX_HANG_SETTINGS_LAYOUTS 一致。
+    public static let maxSettingsLayouts = 1_000_000
+
+    /// 停顿期间设置页列布局跑了几次:`start` 是投探测时 `SettingsLayoutCounter` 的读数,`now` 是此刻的。
+    /// 设置窗口关着(`settingsOpen` 为 false)且一次都没跑时为 nil;开着时 0 也报(卡在别处、设置页没在排版)。
+    public static func settingsLayouts(from start: UInt64?, to now: UInt64?, settingsOpen: Bool) -> Int? {
+        guard let start, let now, now >= start else { return nil }
+        let passes = now - start
+        guard passes > 0 || settingsOpen else { return nil }
+        return Int(min(passes, UInt64(maxSettingsLayouts)))
+    }
     /// 本进程的 App 版本,看门狗记概况时填进 `appVersion`;不是以 App 身份跑(selftest)时为 nil。
     public static let currentAppVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
     /// 本进程主程序的 Mach-O UUID(dyld 第 0 个映像的 `LC_UUID`),看门狗记概况时填进 `binaryUUID`。

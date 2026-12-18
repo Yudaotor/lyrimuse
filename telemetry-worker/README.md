@@ -87,6 +87,12 @@ When the Settings window is open, a hang summary also says which page it was on 
 npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE hang_events ADD COLUMN settings_page TEXT"
 ```
 
+A hang summary also says how many times the Settings page column was laid out during the stall (`settings_layouts`, capped at `MAX_HANG_SETTINGS_LAYOUTS`): one or two means a single expensive layout, hundreds means layout going round in circles. Left out when Settings was closed and nothing was laid out; older apps don't send it. `/v1/stats` adds a `settings_layouts` distribution (`0`, `1`, `2`, `3-9`, `10-99`, `100-999`, `1000+`, `(settings closed)`, `(not reported)`) to the hang context and each hotspot. Added once before deploying:
+
+```sh
+npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE hang_events ADD COLUMN settings_layouts INTEGER"
+```
+
 `activity.lyric_sources` counts, per day, which lyric source the shown lyrics came from for each word-synced, line-synced or plain-text song (keys like `netease:line`, sources and tiers from a fixed list). `/v1/stats` returns it as `lyric_sources`. Added once before deploying:
 
 ```sh

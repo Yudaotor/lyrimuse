@@ -1236,6 +1236,19 @@ func runTelemetryTests() {
         cpuLedger.recovered(seconds: 8, memoryPressure: nil, pageins: nil, mainCPUMilliseconds: 12)
         expectEqual(memoryActivity.completedDays(before: d2).first?.hangDetails.first?.mainCPUMilliseconds, 12,
                     "CPU 记账: 看门狗的回执把恢复时的 CPU 时间补到那一条")
+        // 设置页列布局次数(14 章决策 347):报卡顿时记到那一刻为止的,恢复时换成整段的;恢复时没有就留着。
+        memoryActivity.clear()
+        var layoutHang = base
+        layoutHang.settingsLayouts = 2
+        var layoutLedger = HangLedger(activity: memoryActivity)
+        _ = layoutLedger.stalled(layoutHang, now: day1)
+        layoutLedger.recovered(seconds: 8, memoryPressure: nil, pageins: nil, settingsLayouts: 4_000)
+        let layoutsWhole = memoryActivity.completedDays(before: d2).first?.hangDetails.first?.settingsLayouts
+        memoryActivity.clear()
+        _ = layoutLedger.stalled(layoutHang, now: day1)
+        layoutLedger.recovered(seconds: 8, memoryPressure: nil, pageins: nil, settingsLayouts: nil)
+        let layoutsKept = memoryActivity.completedDays(before: d2).first?.hangDetails.first?.settingsLayouts
+        expectEqual([layoutsWhole, layoutsKept], [4_000, 2], "布局记账: 恢复时换成整段停顿的设置页布局次数,没有时留着报卡顿时的")
         // 调试造的停顿(14 章决策 240):概况照记、带 simulated,不计进卡顿次数和被压着的次数(后补节流标记也不计)。
         memoryActivity.clear()
         var simulatedHang = base
@@ -1394,6 +1407,24 @@ func runTelemetryTests() {
         }
         expectEqual([MainThreadWatchdog.settingsPageLogNote("account/lastfm/stats"), MainThreadWatchdog.settingsPageLogNote(nil)],
                     [" (settings page account/lastfm/stats)", ""], "设置页: 日志行尾带页名,窗口关着时不带")
+        expectEqual([MainThreadWatchdog.settingsPageLogNote("appearance/notch", layouts: 1),
+                     MainThreadWatchdog.settingsPageLogNote("appearance/notch", layouts: 1_204),
+                     MainThreadWatchdog.settingsPageLogNote(nil, layouts: 3), MainThreadWatchdog.settingsPageLogNote(nil, layouts: nil)],
+                    [" (settings page appearance/notch, 1 layout)", " (settings page appearance/notch, 1204 layouts)", " (settings 3 layouts)", ""],
+                    "设置页布局: 日志行尾带页名和布局次数,都没有时不带")
+
+        // 设置页列布局次数(14 章决策 347):投探测时记起点,报卡顿 / 恢复时取差值;窗口关着又没排过不报,开着时 0 也报。
+        expectEqual([H.settingsLayouts(from: 10, to: 12, settingsOpen: true), H.settingsLayouts(from: 10, to: 10, settingsOpen: true),
+                     H.settingsLayouts(from: 10, to: 10, settingsOpen: false), H.settingsLayouts(from: 10, to: 13, settingsOpen: false),
+                     H.settingsLayouts(from: nil, to: 13, settingsOpen: true), H.settingsLayouts(from: 10, to: nil, settingsOpen: true),
+                     H.settingsLayouts(from: 10, to: 9, settingsOpen: true),
+                     H.settingsLayouts(from: 0, to: UInt64(H.maxSettingsLayouts) * 3, settingsOpen: true)],
+                    [2, 0, nil, 3, nil, nil, nil, H.maxSettingsLayouts],
+                    "设置页布局: 取差值,窗口关着且没排过时不报,读不到或倒退不报,封顶")
+        let counter = SettingsLayoutCounter()
+        let counterStart = counter.count
+        DispatchQueue.concurrentPerform(iterations: 4) { _ in for _ in 0..<250 { counter.tick() } }
+        expectEqual([counterStart, counter.count], [0, 1_000], "设置页布局: 计数器多线程加也不丢")
         let oldHang = #"{"duration":"5-10s","since_launch":"<1m","windows":["settings"],"thermal":"nominal","stack":[]}"#
         expectEqual((try? JSONDecoder().decode(H.self, from: Data(oldHang.utf8))).map { $0.settingsPage == nil }, true,
                     "设置页: 旧版本存下的概况没有设置页")
@@ -1401,6 +1432,10 @@ func runTelemetryTests() {
         withPage.settingsPage = "account/lastfm/stats"
         expectEqual((try? JSONEncoder().encode(withPage)).flatMap { try? JSONDecoder().decode(H.self, from: $0) }, withPage,
                     "设置页: 概况能存能读")
+        withPage.settingsLayouts = 37
+        let layoutJSON = (try? JSONEncoder().encode(withPage)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        expectEqual([layoutJSON?["settings_layouts"] as? Int, (try? JSONDecoder().decode(H.self, from: Data(oldHang.utf8)))?.settingsLayouts],
+                    [37, nil], "设置页布局: 概况编码成 settings_layouts,旧版本存下的没有")
     }
 
     do {
@@ -1720,16 +1755,16 @@ func runTelemetryTests() {
         expectEqual(worker.contains("const MAX_HANG_THREADS = \(TelemetryHang.maxOtherThreads);")
                         && worker.contains("const HANG_THREAD_NAME_RE = /^[A-Za-z0-9._-]{1,\(TelemetryHang.threadNameLimit)}$/;")
                         && sourceHas(worker, "other_threads: duration === \"\(TelemetryHang.unrecovered)\" ? cleanThreads(h.other_threads) : null,")
-                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep)));")
-                        && sourceHas(worker, "app_memory, other_threads,\nsince_unlock, display_asleep FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
+                        && sourceHas(worker, "h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
+                        && sourceHas(worker, "app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1"),
                     true, "Worker: 别的线程的条数上限、名字规则跟 Core 一致,只收没恢复的卡顿带的,入库、统计读得到")
         expectEqual(sourceHas(worker, "settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),")
-                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep)));")
+                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
                         && sourceHas(worker, "settings_page: countBy(parsed, (h) => settingsPageBucket(h)),"),
                     true, "Worker: 设置页按名单收、入库,统计带分布")
         expectEqual(sourceHas(worker, "simulated: h.simulated === true ? 1 : null,")
                         && sourceHas(worker, "FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep)));")
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));")
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
@@ -1738,7 +1773,7 @@ func runTelemetryTests() {
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(h.binary_uuid),")
-                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,\nsince_unlock, display_asleep FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
+                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,\nsince_unlock, display_asleep, settings_layouts FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
                         && sourceHas(sourceBody("function hangSummary(parsed, withCatalog = false) {", in: worker), "...binaryUUIDCounts(list),"),
                     true, "Worker: 卡顿概况收主程序 UUID,卡在哪的表按类列出 UUID 各几次(行为单测在 telemetry-worker/test/hangs.test.mjs)")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
@@ -1774,8 +1809,13 @@ func runTelemetryTests() {
                     true, "Worker: 内存压力档位(从松到紧)、换页次数上限跟 Core 一致")
         expectEqual(worker.contains("const MAX_HANG_MAIN_CPU_MS = \(MainThreadCPU.maxMilliseconds);")
                         && sourceHas(worker, "main_cpu_ms: int(h.main_cpu_ms, 0, MAX_HANG_MAIN_CPU_MS),")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep)));"),
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid, h.app_memory, h.other_threads && JSON.stringify(h.other_threads),\nh.since_unlock, h.display_asleep, h.settings_layouts)));"),
                     true, "Worker: 主线程 CPU 时间按毫秒收 0~上限的整数(上限跟 Core 一致),入库")
+        expectEqual(worker.contains("const MAX_HANG_SETTINGS_LAYOUTS = \(TelemetryHang.maxSettingsLayouts);")
+                        && sourceHas(worker, "settings_layouts: int(h.settings_layouts, 0, MAX_HANG_SETTINGS_LAYOUTS),")
+                        && sourceHas(worker, "h.since_unlock, h.display_asleep, h.settings_layouts)));")
+                        && sourceHas(worker, "settings_layouts: countBy(parsed, (h) => settingsLayoutsBucket(h)),"),
+                    true, "Worker: 设置页布局次数按 0~上限的整数收(上限跟 Core 一致),入库,统计带分布")
         expectEqual(worker.contains("const MAX_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxHangDetailsPerDay);")
                         && worker.contains("const MAX_THROTTLED_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxThrottledHangDetailsPerDay);"),
                     true, "Worker: 卡顿概况每天的条数上限(两类)跟 Core 一致")
@@ -1937,7 +1977,7 @@ func runTelemetryTests() {
         let handleBody = sourceBody("private func handle(", in: watchdog)
         expectEqual(sourceHas(handleBody, "let context = hangContext(at: now, throttle: throttle, probeSentAt: probeSentAt)")
                         && sourceHas(handleBody, "let hang = hangs.stalled(context)")
-                        && sourceHas(handleBody, "hangs.recovered(seconds: seconds, memoryPressure: memory.pressure, pageins: pageins, mainCPUMilliseconds: mainCPU)")
+                        && sourceHas(handleBody, "hangs.recovered(seconds: seconds, memoryPressure: memory.pressure, pageins: pageins, mainCPUMilliseconds: mainCPU, settingsLayouts: settingsLayouts)")
                         && sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody), "if tracker.reportedStill {")
                         && sourceHas(handleBody, "hangs.throttled(throttle.sorted())")
                         && sourceHas(watchdog, "private var hangs = HangLedger(activity: .shared)"),
@@ -1963,7 +2003,7 @@ func runTelemetryTests() {
                         && sourceHas(answerBody, "if answeredAt - sentAt >= tracker.stallThreshold { observeStall(at: answeredAt, probeSentAt: sentAt) }"),
                     true, "接线: 探测过了一拍还没被执行到时先读节流状态再判卡顿,卡过阈值后被执行到时再读一次")
         expectEqual(takeAnswerAt != nil && takeAnswerAt!.lowerBound < checkAt!.lowerBound
-                        && sourceHas(tickBody, "answer.put(ProbeAnswerBox.Answer(sentAt: now, answeredAt: answeredAt, mainCPU: mainCPU, windows: windows))"),
+                        && sourceHas(tickBody, "answer.put(ProbeAnswerBox.Answer(sentAt: now, answeredAt: answeredAt, mainCPU: mainCPU, settingsLayouts: settingsLayouts, windows: windows))"),
                     true, "接线: 主线程执行到探测先记下,定时器那一拍判卡顿前先处理它(差一点卡满 5 秒的不报成卡顿)")
         // 看门狗队列上不同步问 WindowServer(14 章决策 231):锁屏读通知维护的标志位。
         let throttleSource = sourceText("LyrimuseCore/Diagnostics/MainThreadThrottle.swift")
@@ -2005,7 +2045,7 @@ func runTelemetryTests() {
         expectEqual(probeAt != nil && cpuBaselineAt != nil && probeAt!.upperBound <= cpuBaselineAt!.lowerBound
                         && sourceHas(sourceBody("public func start()", in: watchdog), "pthread_mach_thread_np(pthread_self())")
                         && sourceHas(tickBody, "let mainCPU = MainThreadCPU.readMicrosecondsOnCurrentThread()")
-                        && sourceHas(answerBody, "handle(event, at: answeredAt, probeSentAt: sentAt, mainCPUNow: answered.mainCPU)")
+                        && sourceHas(answerBody, "handle(event, at: answeredAt, probeSentAt: sentAt, mainCPUNow: answered.mainCPU, settingsLayoutsNow: answered.settingsLayouts)")
                         && sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody),
                                      "let mainCPU = MainThreadCPU.millisecondsBetween(mainCPUAtStart, mainCPUNow)")
                         && sourceHas(sourceBody("private func hangContext(", in: watchdog),
@@ -2069,8 +2109,20 @@ func runTelemetryTests() {
                         && SettingsDeepLink.Account.allCases.allSatisfy { sourceHas(pathBody, "SettingsDeepLink.Account.\($0.rawValue).rawValue") },
                     true, "接线: 侧栏目的地换成深链路径,每个都在设置页名单里")
         expectEqual(sourceHas(sourceBody("private func hangContext(", in: watchdog), "settingsPage: SettingsPageSnapshot.shared.current, appMemory:")
-                        && sourceHas(handleBody, "+ Self.settingsPageLogNote(context.settingsPage)"),
+                        && sourceHas(handleBody, "+ Self.settingsPageLogNote(context.settingsPage, layouts: context.settingsLayouts)"),
                     true, "接线: 报卡顿时从快照读设置页(不问主线程),unresponsive 那行日志带页名")
+        // 设置页列布局次数(14 章决策 347):两个布局入口都计数;投探测时记起点,报卡顿在看门狗队列上读、恢复时用主线程交回的读数。
+        let columnLayout = sourceBody("private struct SettingsPageColumnLayout: Layout {", in: sourceText("lyrimuse/Settings/SettingsDesignSystem.swift"))
+        let watchdogTick = sourceBody("private func tick()", in: watchdog)
+        expectEqual([sourceHas(sourceBody("func sizeThatFits(", in: columnLayout), "SettingsLayoutCounter.shared.tick()"),
+                     sourceHas(sourceBody("func placeSubviews(", in: columnLayout), "SettingsLayoutCounter.shared.tick()"),
+                     sourceHas(watchdogTick, "settingsLayoutsAtStart = SettingsLayoutCounter.shared.count"),
+                     sourceHas(watchdogTick, "let settingsLayouts = SettingsLayoutCounter.shared.count"),
+                     sourceHas(sourceBody("private func hangContext(", in: watchdog),
+                               "from: settingsLayoutsAtStart, to: SettingsLayoutCounter.shared.count,"),
+                     sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody),
+                               "TelemetryHang.settingsLayouts(from: settingsLayoutsAtStart, to: settingsLayoutsNow,")],
+                    [true, true, true, true, true, true], "接线: 设置页列布局两个入口计数,看门狗记起点、报卡顿和恢复时取差值")
         // 偏好变更的观察者不能让后台线程写偏好时同步等主线程(14 章决策 175、231):全仓只有 UserDefaultsChangeRelay 直接登记。
         var directObservers: [String] = []
         if let files = FileManager.default.enumerator(atPath: root.path) {

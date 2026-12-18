@@ -33,6 +33,7 @@ import LyrimuseCoreLyrics
 ///
 /// 投探测时同样记下主线程累计的 CPU 时间(`MainThreadCPU`,按 `start()` 记下的主线程端口读),报卡顿时取到那一刻的差值,
 /// 恢复时取到主线程执行到探测那一刻的(主线程自己读,跟着回应一起交回来)。见 14 章决策 238。
+/// 设置页列布局跑的次数(`SettingsLayoutCounter`)同样记起点、取差值,恢复时的读数也由主线程跟着回应交回来。见 14 章决策 347。
 ///
 /// 看门狗队列上读的都只问内核(线程优先级、CPU 时间、内存压力、换页次数),锁屏状态读 `ScreenLockState` 的标志位,不同步问
 /// WindowServer:WindowServer 卡住时看门狗不能跟着卡。见 14 章决策 231。
@@ -220,6 +221,7 @@ public final class MainThreadWatchdog: @unchecked Sendable {
     private var memorySentAt: TimeInterval?
     /// 在等的这次探测投出时主线程累计的 CPU 时间(微秒),读不到为 nil。
     private var mainCPUAtStart: UInt64?
+    private var settingsLayoutsAtStart: UInt64?
     private var hangs = HangLedger(activity: .shared)
     private let answer = ProbeAnswerBox()
 
@@ -364,14 +366,17 @@ public final class MainThreadWatchdog: @unchecked Sendable {
         memory = HangMemory.Stall(pageinsAtStart: HangMemory.readPageins())
         memorySentAt = now
         mainCPUAtStart = MainThreadCPU.readMicroseconds(thread: mainThread)
+        settingsLayoutsAtStart = SettingsLayoutCounter.shared.count
         hangs.reset()
         let provider = windowProvider
         let answer = answer
         DispatchQueue.main.async { [weak self] in
             let answeredAt = ProcessInfo.processInfo.systemUptime
             let mainCPU = MainThreadCPU.readMicrosecondsOnCurrentThread()
+            let settingsLayouts = SettingsLayoutCounter.shared.count
             let windows = provider.map { provider in MainActor.assumeIsolated { provider() } }
-            answer.put(ProbeAnswerBox.Answer(sentAt: now, answeredAt: answeredAt, mainCPU: mainCPU, windows: windows))
+            answer.put(ProbeAnswerBox.Answer(sentAt: now, answeredAt: answeredAt, mainCPU: mainCPU, settingsLayouts: settingsLayouts,
+                                             windows: windows))
             self?.queue.async { self?.takeAnswer() }
         }
     }
@@ -385,7 +390,8 @@ public final class MainThreadWatchdog: @unchecked Sendable {
         let answeredAt = answered.answeredAt
         if answeredAt - sentAt >= tracker.stallThreshold { observeStall(at: answeredAt, probeSentAt: sentAt) }
         if let event = tracker.answered(now: answeredAt) {
-            handle(event, at: answeredAt, probeSentAt: sentAt, mainCPUNow: answered.mainCPU)
+            handle(event, at: answeredAt, probeSentAt: sentAt, mainCPUNow: answered.mainCPU,
+                   settingsLayoutsNow: answered.settingsLayouts)
         }
         if let event = tracker.takeDiscardedSample() { handle(event, at: answeredAt, probeSentAt: sentAt) }
     }
@@ -411,8 +417,9 @@ public final class MainThreadWatchdog: @unchecked Sendable {
         MainThreadThrottle.logNote(throttle, priority: lastThrottleReading?.priority)
     }
 
-    /// `mainCPUNow`:恢复时主线程执行到探测那一刻自己读的累计 CPU 时间。
-    private func handle(_ event: Tracker.Event, at now: TimeInterval, probeSentAt: TimeInterval?, mainCPUNow: UInt64? = nil) {
+    /// `mainCPUNow` / `settingsLayoutsNow`:恢复时主线程执行到探测那一刻自己读的累计 CPU 时间、设置页列布局次数。
+    private func handle(_ event: Tracker.Event, at now: TimeInterval, probeSentAt: TimeInterval?, mainCPUNow: UInt64? = nil,
+                        settingsLayoutsNow: UInt64? = nil) {
         if let onEvent {
             onEvent(event)
             return
@@ -433,15 +440,19 @@ public final class MainThreadWatchdog: @unchecked Sendable {
         case .recovered(let seconds, let throttle):
             let pageins = memory.pageinsExcludingSample(now: HangMemory.readPageins())
             let mainCPU = MainThreadCPU.millisecondsBetween(mainCPUAtStart, mainCPUNow)
+            let page = SettingsPageSnapshot.shared.current
+            let settingsLayouts = TelemetryHang.settingsLayouts(from: settingsLayoutsAtStart, to: settingsLayoutsNow,
+                                                                settingsOpen: page != nil)
             let memoryNote = HangMemory.logNote(pressure: memory.pressure, pageins: pageins) + MainThreadCPU.logNote(milliseconds: mainCPU)
-                + Self.simulatedLogNote(isSimulated(probeSentAt: probeSentAt))
+                + Self.settingsPageLogNote(page, layouts: settingsLayouts) + Self.simulatedLogNote(isSimulated(probeSentAt: probeSentAt))
             logger.notice("main thread: stalled for \(String(format: "%.1f", seconds), privacy: .public)s\(self.throttleNote(throttle), privacy: .public)\(memoryNote, privacy: .public)")
             // 报过 unresponsive 的那次才补时长;没卡满 sampleAfter 的不算一次卡顿。
             if tracker.reportedStill {
                 if simulatedStaysUnrecovered && isSimulated(probeSentAt: probeSentAt) {
                     logger.notice("main thread: simulated stall left as unrecovered in telemetry")
                 } else {
-                    hangs.recovered(seconds: seconds, memoryPressure: memory.pressure, pageins: pageins, mainCPUMilliseconds: mainCPU)
+                    hangs.recovered(seconds: seconds, memoryPressure: memory.pressure, pageins: pageins, mainCPUMilliseconds: mainCPU,
+                                    settingsLayouts: settingsLayouts)
                 }
             }
         case .sample(let seconds, let throttle):
@@ -462,7 +473,7 @@ public final class MainThreadWatchdog: @unchecked Sendable {
             let sampleNote = early.map { ", stack sampling started at \(Int($0.startedAt - (probeSentAt ?? $0.startedAt)))s" }
                 ?? (late ? ", sampling its stack" : idle ? ", stack not sampled: throttled and idle" : "")
             let memoryNote = HangMemory.logNote(pressure: context.memoryPressure, pageins: context.pageins)
-                + MainThreadCPU.logNote(milliseconds: context.mainCPUMilliseconds) + Self.settingsPageLogNote(context.settingsPage)
+                + MainThreadCPU.logNote(milliseconds: context.mainCPUMilliseconds) + Self.settingsPageLogNote(context.settingsPage, layouts: context.settingsLayouts)
                 + Self.simulatedLogNote(context.simulated == true)
             logger.error("main thread: unresponsive for \(Int(seconds), privacy: .public)s\(sampleNote, privacy: .public)\(self.throttleNote(throttle), privacy: .public)\(memoryNote, privacy: .public)")
             if let early {
@@ -503,9 +514,15 @@ public final class MainThreadWatchdog: @unchecked Sendable {
         throttle.contains(MainThreadThrottle.locked) && mainCPUMilliseconds.map { $0 <= throttledIdleCPUMilliseconds } ?? false
     }
 
-    /// 日志行尾的设置页说明(设置窗口关着时为空)。
-    public static func settingsPageLogNote(_ page: String?) -> String {
-        page.map { " (settings page \($0))" } ?? ""
+    /// 日志行尾的设置页说明:页名、这段里设置页列布局跑了几次(设置窗口关着、布局也没跑时为空)。
+    public static func settingsPageLogNote(_ page: String?, layouts: Int? = nil) -> String {
+        let passes = layouts.map { "\($0) layout\($0 == 1 ? "" : "s")" }
+        switch (page, passes) {
+        case let (page?, passes?): return " (settings page \(page), \(passes))"
+        case let (page?, nil): return " (settings page \(page))"
+        case let (nil, passes?): return " (settings \(passes))"
+        case (nil, nil): return ""
+        }
     }
 
     /// 日志行尾的模拟停顿说明。
@@ -515,7 +532,7 @@ public final class MainThreadWatchdog: @unchecked Sendable {
 
     /// 卡住这一刻的概况(时长先记成没恢复,恢复时再补)。
     private func hangContext(at now: TimeInterval, throttle: Set<String>, probeSentAt: TimeInterval?) -> TelemetryHang {
-        TelemetryHang(sinceLaunch: TelemetryHang.elapsedBucket(seconds: now - (startedAt ?? now)),
+        var context = TelemetryHang(sinceLaunch: TelemetryHang.elapsedBucket(seconds: now - (startedAt ?? now)),
                       sinceWake: wake.lastWakeUptime.map { TelemetryHang.elapsedBucket(seconds: now - $0) },
                       windows: TelemetryHang.windowTags(identifiers: lastWindows),
                       thermal: TelemetryHang.thermalTag(ProcessInfo.processInfo.thermalState),
@@ -529,6 +546,10 @@ public final class MainThreadWatchdog: @unchecked Sendable {
                       appMemory: TelemetryPerformance.currentFootprint().map(TelemetryPerformance.memoryBucket(bytes:)),
                       sinceUnlock: ScreenLockState.shared.lastUnlockUptime.map { TelemetryHang.elapsedBucket(seconds: now - $0) },
                       displayAsleep: ScreenLockState.shared.isDisplayAsleep ? true : nil)
+        context.settingsLayouts = TelemetryHang.settingsLayouts(
+            from: settingsLayoutsAtStart, to: SettingsLayoutCounter.shared.count,
+            settingsOpen: context.settingsPage != nil || context.windows.contains("settings"))
+        return context
     }
 
     /// 此刻报卡顿的话概况是什么样(单测读):在看门狗队列上算,跟真报卡顿同一条路。
@@ -713,10 +734,11 @@ public struct HangLedger {
         return current
     }
 
-    public mutating func recovered(seconds: TimeInterval, memoryPressure: String?, pageins: Int?, mainCPUMilliseconds: Int? = nil) {
+    public mutating func recovered(seconds: TimeInterval, memoryPressure: String?, pageins: Int?, mainCPUMilliseconds: Int? = nil,
+                                   settingsLayouts: Int? = nil) {
         if let current {
             activity.finishHang(current, seconds: seconds, memoryPressure: memoryPressure, pageins: pageins,
-                                mainCPUMilliseconds: mainCPUMilliseconds)
+                                mainCPUMilliseconds: mainCPUMilliseconds, settingsLayouts: settingsLayouts)
         }
         current = nil
     }
@@ -738,6 +760,8 @@ private final class ProbeAnswerBox: @unchecked Sendable {
         let answeredAt: TimeInterval
         /// 主线程执行到探测时自己读的累计 CPU 时间(微秒)。
         let mainCPU: UInt64?
+        /// 主线程执行到探测时读的设置页列布局累计次数。
+        let settingsLayouts: UInt64?
         let windows: [String]?
     }
 
