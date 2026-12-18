@@ -186,6 +186,7 @@ func runPositionReplayTests() {
     replayQQOwnSeekStartDelay()
     replaySpotifyOwnSeekResyncKeepsLead()
     replayQQUnseenPauseWhileFocusLost()
+    replayStreetVoiceClock()
 }
 
 /// QQ 在别家占着焦点时暂停(qqA2,录到的真实序列,时刻相对这一段开播锚点 25 @ ts):单问每 0.5 秒一次,
@@ -1780,5 +1781,79 @@ private func replayPausedHelperWithResidualRate() {
         rig.tick(paused, at: at(2))
         expectEqual(near(rig.shown(at: at(62)), 20, 0.001), true,
                     "helper 暂停且 rate=1: 一分钟后位置仍冻结在 20 秒(\(bundle))")
+    }
+}
+
+/// 街声不报时长(录到的真实序列,时刻相对真起点 s0 = 暂停帧的锚点时刻 − 锚点值)。见 02 章决策 369。
+///  - 冷启动 cold2:0 @ −2.246(游离帧)、0 @ −0.197、0 @ +0.349;修前采用最后一份,整首慢 0.349。
+///  - 放歌中下一首 next2:新歌名带旧进度 23.534 @ −0.150、0 @ +0.392、0 @ +1.040;修前屏上先跳到 23 秒,再整首慢 1.040。
+///  - 上一首 prev1:旧进度 34.494 @ +6.238 在放、34.496 @ +6.803 加载中暂停,0 @ +11.921、0 @ +12.437,真起点 +12.089。
+///  - Lyrimuse 自己跳转 seek1:+56.75 从 56.75 跳到 98.5,街声不回帧;修前下一拍就被旧锚点拉回 60 附近。
+///  - 暂停中跳到 210:不回帧,恢复那一份锚点才带 210;修前暂停期间一直停在 17.96。
+@MainActor
+private func replayStreetVoiceClock() {
+    let id = PlaybackPlayer.streetVoiceCN.bundleIdentifier
+    let s0 = 1000.0
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    func frame(_ title: String, _ el: Double, _ ts: Double, _ t: Double, playing: Bool = true) -> MediaControlSnapshot {
+        frameAt(id, title, el: el, ts: s0 + ts, t: s0 + t, duration: 0, playing: playing)
+    }
+    do {
+        let rig = ReplayRig("streetvoice-cold")
+        defer { rig.tearDown() }
+        for (ts, ticks) in [(-2.246, [-2.24, -1.5, -0.5]), (-0.197, [-0.19]), (0.349, [0.36, 1, 3])] {
+            for t in ticks { rig.tick(frame("那时候", 0, ts, t), at: at(s0 + t)) }
+        }
+        let shown = rig.shown(at: at(s0 + 5))
+        expectEqual(near(shown, 5, 0.02), true, "回放·街声冷启动: 补发那份 0 帧扣 0.35 秒(\(fmt(shown)))")
+    }
+    do {
+        let rig = ReplayRig("streetvoice-next")
+        defer { rig.tearDown() }
+        for t in [-20.0, -10, -1] { rig.tick(frame("甲", 0, -23.684, t), at: at(s0 + t)) }
+        rig.tick(frame("乙", 23.534, -0.150, -0.14), at: at(s0 - 0.14))
+        let carried = rig.shown(at: at(s0 - 0.1))
+        expectEqual(near(carried, 0.05, 0.02), true, "回放·街声下一首: 换歌帧带的旧进度按位置 0 算(\(fmt(carried)))")
+        for t in [0.40, 0.9] { rig.tick(frame("乙", 0, 0.392, t), at: at(s0 + t)) }
+        for t in [1.05, 2, 5] { rig.tick(frame("乙", 0, 1.040, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 10))
+        expectEqual(near(shown, 10, 0.05), true, "回放·街声下一首: 第三份 0 帧不再追(\(fmt(shown)))")
+    }
+    do {
+        let rig = ReplayRig("streetvoice-prev")
+        defer { rig.tearDown() }
+        for t in [1.0, 5] { rig.tick(frame("甲", 28.235, 0, t), at: at(s0 + t)) }
+        rig.tick(frame("乙", 34.494, 6.238, 6.25), at: at(s0 + 6.25))
+        for t in [6.81, 9] { rig.tick(frame("乙", 34.496, 6.803, t, playing: false), at: at(s0 + t)) }
+        let loading = rig.shown(at: at(s0 + 9))
+        expectEqual(near(loading, 0, 0.001), true, "回放·街声上一首: 加载中带旧进度的暂停帧停在 0(\(fmt(loading)))")
+        rig.tick(frame("乙", 0, 11.921, 11.93), at: at(s0 + 11.93))
+        for t in [12.45, 15] { rig.tick(frame("乙", 0, 12.437, t), at: at(s0 + t)) }
+        let shown = rig.shown(at: at(s0 + 20))
+        expectEqual(near(shown, 20 - 12.089, 0.02), true, "回放·街声上一首: 隔 5 秒的开播帧照收、补发那份扣 0.35(\(fmt(shown)))")
+    }
+    do {
+        let rig = ReplayRig("streetvoice-seek")
+        defer { rig.tearDown() }
+        for t in [50.0, 56] { rig.tick(frame("甲", 0, 0, t), at: at(s0 + t)) }
+        rig.source.replaySentSeek(toSeconds: 98.5, at: at(s0 + 56.75))
+        for t in [57.0, 60] { rig.tick(frame("甲", 0, 0, t), at: at(s0 + t)) }
+        let held = rig.shown(at: at(s0 + 60))
+        expectEqual(near(held, 101.75, 0.02), true, "回放·街声自己跳转: 不回帧时从目标接着走(\(fmt(held)))")
+        rig.tick(frame("甲", 131.837, 90.088, 90.1, playing: false), at: at(s0 + 90.1))
+        let paused = rig.shown(at: at(s0 + 91))
+        expectEqual(near(paused, 131.837, 0.001), true, "回放·街声自己跳转: 暂停帧到了照收(\(fmt(paused)))")
+    }
+    do {
+        let rig = ReplayRig("streetvoice-paused-seek")
+        defer { rig.tearDown() }
+        rig.tick(frame("甲", 17.96, 0, 1, playing: false), at: at(s0 + 1))
+        rig.source.replaySentSeek(toSeconds: 210, at: at(s0 + 2))
+        rig.tick(frame("甲", 17.96, 0, 3, playing: false), at: at(s0 + 3))
+        let held = rig.shown(at: at(s0 + 3))
+        expectEqual(near(held, 210, 0.001), true, "回放·街声暂停中跳转: 停在目标、不被旧暂停帧拉回(\(fmt(held)))")
+        rig.tick(frame("甲", 210, 5, 5.01), at: at(s0 + 5.01))
+        let resumed = rig.shown(at: at(s0 + 6))
+        expectEqual(near(resumed, 211, 0.02), true, "回放·街声暂停中跳转: 恢复那份锚点照收(\(fmt(resumed)))")
     }
 }

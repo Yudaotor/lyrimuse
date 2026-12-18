@@ -2188,6 +2188,8 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 暂停那一拍按屏上位置停住时记下的(那个陈旧锚点的 elapsed, 停住的位置);锚点一变或恢复播放就清掉。
     private var posHeldPause: (anchorElapsed: Double, ms: Int)?
+    /// 街声不报时长时的位置表(开播挑锚点、换歌带过来的旧进度、自己跳转不回帧),见 StreetVoiceClock。
+    private var streetVoiceClock = StreetVoiceClock()
     /// 最近一拍读到在放的时刻和那一拍的锚点值(见 unseenPauseInstant)。
     private var posLastPlayingTickAt: Date?
     private var posLastPlayingAnchorElapsed: Double?
@@ -5443,6 +5445,12 @@ public final class LocalPlaybackSource: ObservableObject {
         if duration != currentDurationMs { currentDurationMs = duration }
     }
 
+    /// 街声这一首没报时长(它多半整首都不报):位置走 `streetVoiceClock`,不过下面那套按锚点学习的修正。
+    static func isStreetVoiceWithoutDuration(_ snapshot: MediaControlSnapshot) -> Bool {
+        snapshot.bundleIdentifier == PlaybackPlayer.streetVoiceCN.bundleIdentifier
+            && (snapshot.duration == nil || snapshot.duration == 0)
+    }
+
     /// 位置状态机:这一拍的快照 → 锚点 / 暂停位置 / 偏置,以及各项学习。`apply` 每拍调一次;
     /// 回放测试经 `replayPosition` 直接调它(外部依赖全走 `env`,见 PlaybackPositionEnvironment)。
     /// - isAdBreak: 这一首此刻是不是广告(`isCurrentTrackAdBreak`),下一次换歌时当"上一首是不是广告"用。
@@ -5471,13 +5479,14 @@ public final class LocalPlaybackSource: ObservableObject {
         // 不记:同一首留着原来的锚点接着外推;换了歌先拿掉上一首的锚点,等有时长的那一拍按换歌处理。
         if playing, snapshot.trackDuration == nil {
             // 街声可能整首都不报时长,但系统提供了可用的已播秒数。只驱动歌词,不伪造进度条分母。
-            if snapshot.bundleIdentifier == PlaybackPlayer.streetVoiceCN.bundleIdentifier,
-               snapshot.duration == nil || snapshot.duration == 0,
+            if Self.isStreetVoiceWithoutDuration(snapshot),
                let elapsed = snapshot.elapsedTime, elapsed.isFinite, elapsed >= 0,
                elapsed < MediaControlSnapshot.endlessDurationSecs {
                 let rawRate = snapshot.playbackRate ?? 1
                 let rate = rawRate.isFinite && rawRate > 0 && rawRate <= 16 ? rawRate : 1
-                let position = Self.reportedSeconds(snapshot, rate: rate, now: now)
+                let position = streetVoiceClock.playingPosition(
+                    key: key, anchorElapsed: snapshot.anchorElapsedTime,
+                    reported: Self.reportedSeconds(snapshot, rate: rate, now: now), rate: rate, now: now)
                 let ms = Int(position * 1000)
                 if trackChanged || anchor?.durationMs != 0 || anchor?.rate != rate
                     || abs((anchor?.extrapolatedPositionMs(now: now) ?? 0) - ms) > 100 {
@@ -5827,6 +5836,11 @@ public final class LocalPlaybackSource: ObservableObject {
             // 冻结的 elapsedTime 带着同一个超前锚点的值——自然切歌偏置在暂停态同样要扣
             // (不扣的话,暂停看歌词那一眼恰恰是偏快 ~0.9s 的)。
             let reported = max(0, (snapshot.elapsedTime ?? 0) - posReportedBiasSecs)
+            if Self.isStreetVoiceWithoutDuration(snapshot) {
+                let position = streetVoiceClock.pausedPosition(
+                    key: key, anchorElapsed: snapshot.anchorElapsedTime, reported: reported, now: now)
+                return Int(position * 1000)
+            }
             if let target = lastSeekTargetSecs, let prev = lastSeekPrevSecs, let at = lastSeekAt,
                Self.shouldRejectStalePositionAfterSeek(
                    reported: reported, target: target, previous: prev, elapsedSinceSeek: now.timeIntervalSince(at)
@@ -6056,6 +6070,9 @@ public final class LocalPlaybackSource: ObservableObject {
                                          client: MediaControlClient.reportingClient(forBundleID: snapshot.bundleIdentifier ?? "")) {
             posOwnSeekWatch = (seconds, now, snapshot.anchorElapsedTime, frame)
         }
+        if let snapshot = lastSnapshot, Self.isStreetVoiceWithoutDuration(snapshot) {
+            streetVoiceClock.noteOwnSeek(to: seconds, playing: anchor != nil, now: now)
+        }
         if let existing = anchor {
             anchor = ProgressAnchor(
                 durationMs: existing.durationMs,
@@ -6066,7 +6083,7 @@ public final class LocalPlaybackSource: ObservableObject {
                 fetchedAt: now,
                 isFrozen: existing.isFrozen
             )
-        } else if currentDurationMs != nil {
+        } else if currentDurationMs != nil || lastSnapshot.map(Self.isStreetVoiceWithoutDuration) == true {
             // 暂停态:显示源是 pausedPositionMs(见 apply() 里那段注释),没有锚点可改。
             pausedPositionMs = clampedMs
             // QQ 回报的是拖到的目标下取整,按屏上位置停住的规则停在目标上(见 pausedReadingReplacesShown)。
