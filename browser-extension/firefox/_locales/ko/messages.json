@@ -3,7 +3,7 @@
     "message": "Lyrimuse Bridge"
   },
   "extDescription": {
-    "message": "이 Mac의 Lyrimuse에서 YouTube Music으로 재생 중인 곡의 가사를 동기화해 표시합니다"
+    "message": "이 Mac의 Lyrimuse에서 YouTube Music이나 Spotify 웹 플레이어로 재생 중인 곡의 가사를 동기화해 표시합니다"
   },
   "statusConnected": {
     "message": "Lyrimuse에 연결됨"

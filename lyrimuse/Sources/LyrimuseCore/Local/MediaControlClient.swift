@@ -2401,6 +2401,7 @@ public enum MediaControlClient {
         BrowserAutomationPermission.family(forBundleID: bundleID) != nil
             || BrowserAutomationPermission.knownBrowserBundleIDs.contains(bundleID)
             || TrustedPlayers.mediaProxyOwner(of: bundleID) != nil
+            || BrowserExtensionBridge.isExtensionBrowser(bundleID)
     }
     /// 此刻是不是正处在回退状态(只为让那条 notice 日志在**状态翻转**时打一次,不是每拍都打)。
     private static var fallbackActive = false

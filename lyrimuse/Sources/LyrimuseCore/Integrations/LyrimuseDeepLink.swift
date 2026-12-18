@@ -42,6 +42,9 @@ import LyrimuseCoreLyrics
 ///     debug/player-variant?id=com.kugou.kgyouth&on=0   拨版本浮层里一个版本的开关(写真设置,规则同点开关,拨不了不动)
 ///     debug/browser-pair?id=org.mozilla.firefox&platform=youtubeMusic   设置「网页版」里给这个平台配对浏览器(写真设置,同点「+」菜单,
 ///                                   一并信任);`off=1` 取消配对(信任不动),再带 `untrust=1` 连信任一起撤(验证收尾用)
+///     debug/browser-ext-command?id=org.mozilla.firefox&host=music.youtube.com&action=ytmRead&args={"title":"x"}
+///                                   让 Firefox 系浏览器的 Lyrimuse 扩展执行一条命令(`BrowserExtensionStore.run`),结果记进
+///                                   `debug/state` 的 `browserExtension.lastCommand`;`args` 是 JSON 对象,可省
 ///     debug/lyrics-mini?on=1        不动歌词窗口另开一扇迷你面板(`on=0` 收掉),验面板自己的行为;带 `invisible=1` 压在墙纸后面
 ///     debug/idle-preview?on=1&w=1288&h=740&appearance=dark&recent=list&artists=0   另开一扇宽窗停播页预览(`on=0` 收掉),
 ///                                   尺寸、深浅色、「最近播放」样式、「你的常听」空着都在这扇窗里定,不写偏好;带 `invisible=1` 压在墙纸后面;
@@ -399,6 +402,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 「网页版」里给一个平台配对浏览器:`debug/browser-pair?id=<bundle id>&platform=<平台 id>`,`off=1` 取消,
         /// 取消时再带 `untrust=1` 连信任一起撤。写的是真设置,同点「+」菜单(`BrowserPairing.trustAndPair` / `unpair`)。
         case browserPair(bundleID: String, platformID: String, on: Bool, untrust: Bool = false)
+        /// 让 Firefox 系浏览器的扩展执行一条命令:`debug/browser-ext-command?id=<bundle id>&host=<网站>&action=<命令>[&args=<JSON 对象>]`,
+        /// 结果记进 `debug/state` 的 `browserExtension.lastCommand`。只读写那一页,不改设置。
+        case browserExtensionCommand(bundleID: String, host: String, action: String, args: String)
         /// `min-width`、`room` 认的范围。
         public static let menuBarSlotLengthRange: ClosedRange<Double> = 0...4000
         /// `debug/menubar-slot?taller=`、`raise=` 收的范围。
@@ -1432,6 +1438,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/player-variant"):
             guard let id = value("id"), !id.isEmpty, let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.playerVariant(bundleID: id, on: on))
+        case ("debug", "/browser-ext-command"):
+            guard let id = value("id"), !id.isEmpty, let host = value("host"), !host.isEmpty,
+                  let action = value("action"), !action.isEmpty else { return nil }
+            self = .debug(.browserExtensionCommand(bundleID: id, host: host, action: action, args: value("args") ?? ""))
         case ("debug", "/browser-pair"):
             guard let id = value("id"), !id.isEmpty, let platform = value("platform"), !platform.isEmpty else { return nil }
             let on = value("off").flatMap(Self.parseBool) != true
@@ -2838,6 +2848,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .playerVariant(bundleID, on):
                 components.path = "/player-variant"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .browserExtensionCommand(bundleID, host, action, args):
+                components.path = "/browser-ext-command"
+                components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "host", value: host),
+                                         URLQueryItem(name: "action", value: action)]
+                    + (args.isEmpty ? [] : [URLQueryItem(name: "args", value: args)])
             case let .browserPair(bundleID, platformID, on, untrust):
                 components.path = "/browser-pair"
                 components.queryItems = [URLQueryItem(name: "id", value: bundleID), URLQueryItem(name: "platform", value: platformID)]

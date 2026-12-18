@@ -19,6 +19,8 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 /// 就不替他切回旧的那个。
 ///
 /// 通道同 `BrowserTabProbeScript`:AppleScript 写进临时文件交给 osascript,JS 里不许出现双引号和反斜杠。
+/// Firefox 系浏览器(`family` 为 nil)由 Lyrimuse 扩展的 `focusAdTab` / `restoreTab` 命令做,回同样的字符串;
+/// 那时 `windowID` 是扩展的窗口编号,`previousIndex` / `tabIndex` 是标签页编号而不是序号。
 public enum BrowserTabFocus {
     public enum Result: Equatable, Sendable {
         /// 那个标签页本来就是它那扇窗口的当前标签页,不用切。
@@ -142,8 +144,15 @@ public enum BrowserTabFocus {
 
     /// 找到正在放广告的 YT Music 标签页,需要就切过去。同步阻塞(一次 AppleEvent 往返),调用方放后台。
     /// nil = 脚本没跑成或返回看不懂。
-    public static func focusAdTab(bundleID: String, family: BrowserAutomationPermission.Family,
+    public static func focusAdTab(bundleID: String, family: BrowserAutomationPermission.Family?,
                                   avoidFrontWindow: Bool) -> Result? {
+        guard let family else {
+            let out = BrowserExtensionStore.shared.run(bundleID: bundleID, host: YouTubeMusicAdProbe.hostMarker, action: "focusAdTab",
+                                                       args: ["avoidFrontWindow": avoidFrontWindow],
+                                                       timeout: YouTubeMusicAdProbe.processTimeout)
+            logger.notice("focus (extension): \(out ?? "nil", privacy: .public) avoidFront=\(avoidFrontWindow, privacy: .public)")
+            return out.flatMap(parse)
+        }
         let source = focusScript(bundleID: bundleID, family: family, hostMarker: YouTubeMusicAdProbe.hostMarker,
                                  avoidFrontWindow: avoidFrontWindow,
                                  eventTimeoutSeconds: YouTubeMusicAdProbe.eventTimeoutSeconds)
@@ -157,8 +166,15 @@ public enum BrowserTabFocus {
     }
 
     /// 切回去(那扇窗口的当前标签页还是 YT Music 那一页时才切)。
-    public static func restore(bundleID: String, family: BrowserAutomationPermission.Family,
+    public static func restore(bundleID: String, family: BrowserAutomationPermission.Family?,
                                windowID: String, previousIndex: Int, tabIndex: Int) {
+        guard let family else {
+            let out = BrowserExtensionStore.shared.run(bundleID: bundleID, host: YouTubeMusicAdProbe.hostMarker, action: "restoreTab",
+                                                       args: ["window": Int(windowID) ?? -1, "previous": previousIndex, "tab": tabIndex],
+                                                       timeout: YouTubeMusicAdProbe.processTimeout)
+            logger.notice("focus (extension): restore window \(windowID, privacy: .public) -> \(out ?? "nil", privacy: .public)")
+            return
+        }
         let source = restoreScript(bundleID: bundleID, family: family, windowID: windowID,
                                    previousIndex: previousIndex, tabIndex: tabIndex)
         let ok = runScript(source, label: "ytmusic-restore") != nil

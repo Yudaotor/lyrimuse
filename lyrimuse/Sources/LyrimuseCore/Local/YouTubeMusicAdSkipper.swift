@@ -35,7 +35,8 @@ private let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: 
 ///
 /// 跟 `YouTubeMusicAdProbe` 同一条通道:`BrowserTabProbeScript.run` 在配对过的浏览器里按域名找到
 /// YT Music 标签页、注入一段 JS、拿回返回值(那段 AppleScript 模板里每一行的来历见那个文件的头注)。
-/// 一次往返 ~0.2s、会阻塞,调用方自己放到后台线程。
+/// 一次往返 ~0.2s、会阻塞,调用方自己放到后台线程。Firefox 系浏览器的门槛、复核由 Lyrimuse 扩展里同名的命令跑
+/// (`ytmSkipGate`、`ytmSkipVerify`,回同样的字符串),按键照旧是辅助功能,切标签页见 `BrowserTabFocus`。
 ///
 /// **JS 里不许出现双引号,也别用反斜杠**(它整段要嵌进 AppleScript 的双引号字符串,双引号的问题见
 /// `BrowserTabProbeScript` 头注;反斜杠会先被 AppleScript 当转义序列吃掉,`\\s` `\\d` 这类正则写不出来 ——
@@ -234,7 +235,7 @@ public enum YouTubeMusicAdSkipper {
         guard let reportedBundleID, !reportedBundleID.isEmpty else { return false }
         if PearDesktopAdSkip.isPear(reportedBundleID) { return false }
         guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), !host.isEmpty else { return true }
-        return BrowserAutomationPermission.family(forBundleID: host) == nil
+        return BrowserAutomationPermission.family(forBundleID: host) == nil && !BrowserExtensionBridge.isExtensionBrowser(host)
     }
 
     /// 跑一次:门槛 → AXPress → 复核。同步、会阻塞(两次 AppleEvent 往返 + 一次 AX 遍历 + `verifyDelay`,正常 ~1.2s,
@@ -247,14 +248,14 @@ public enum YouTubeMusicAdSkipper {
     /// 跟 `YouTubeMusicAdProbe.kickIfNeeded` 同一条路。
     public static func skip(reportedBundleID: String?) -> Outcome? {
         if PearDesktopAdSkip.isPear(reportedBundleID) { return PearDesktopAdSkip.skip() }
-        guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID),
-              !host.isEmpty,
-              let family = BrowserAutomationPermission.family(forBundleID: host)
+        guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), !host.isEmpty,
+              BrowserAutomationPermission.family(forBundleID: host) != nil || BrowserExtensionBridge.isExtensionBrowser(host)
         else {
             logger.notice("skip: no browser family for bundle \(reportedBundleID ?? "nil", privacy: .public)")
             return nil
         }
-        guard let out = run(js: skipJS, host: host, family: family, label: "ytmusic-skip") else {
+        let family = BrowserAutomationPermission.family(forBundleID: host)
+        guard let out = run(js: skipJS, action: "ytmSkipGate", host: host, family: family, label: "ytmusic-skip") else {
             logger.notice("skip: script did not run (osascript failed / timed out)")
             return nil
         }
@@ -295,7 +296,7 @@ public enum YouTubeMusicAdSkipper {
                 return .clickedNoEffect
             case .pressed(let pressedDesc):
                 Thread.sleep(forTimeInterval: verifyDelay)
-                let verifyRaw = run(js: verifyJS, host: host, family: family, label: "ytmusic-skip-verify")
+                let verifyRaw = run(js: verifyJS, action: "ytmSkipVerify", host: host, family: family, label: "ytmusic-skip-verify")
                 let verify = verifyRaw.flatMap(parseVerify)
                 logger.notice("skip: pressed \(pressedDesc, privacy: .public) (dom \(desc, privacy: .public)) badge=\(badge, privacy: .public) t=\(videoTime) → verify=\(verifyRaw ?? "nil", privacy: .public)")
                 if let verify, adAdvanced(afterClick: click, verify: verify) { return .skipped }
@@ -454,18 +455,18 @@ public enum YouTubeMusicAdSkipper {
     /// "键出现没有"不会在"画不画"和"按不按得动"两处各判一次、慢慢长歪。
     public static func probeSkippability(reportedBundleID: String?) -> Skippability? {
         if PearDesktopAdSkip.isPear(reportedBundleID) { return PearDesktopAdSkip.probe() }
-        guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID),
-              !host.isEmpty,
-              let family = BrowserAutomationPermission.family(forBundleID: host)
+        guard let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), !host.isEmpty,
+              BrowserAutomationPermission.family(forBundleID: host) != nil || BrowserExtensionBridge.isExtensionBrowser(host)
         else {
             logger.notice("gate: no browser family for bundle \(reportedBundleID ?? "nil", privacy: .public)")
             return nil
         }
+        let family = BrowserAutomationPermission.family(forBundleID: host)
         gateCacheLock.lock()
         let cached = gateCache.lookup(host: host, now: Date())
         gateCacheLock.unlock()
         if let cached { return cached }
-        guard let out = run(js: skipJS, host: host, family: family, label: "ytmusic-skip-gate") else {
+        guard let out = run(js: skipJS, action: "ytmSkipGate", host: host, family: family, label: "ytmusic-skip-gate") else {
             logger.notice("gate: script did not run (host \(host, privacy: .public))")
             return nil
         }
@@ -483,8 +484,14 @@ public enum YouTubeMusicAdSkipper {
         return state
     }
 
-    private static func run(js: String, host: String, family: BrowserAutomationPermission.Family, label: String) -> String? {
-        BrowserTabProbeScript.run(
+    /// `family` 为 nil(Firefox 系)时发扩展命令 `action`,否则注入 `js`。
+    private static func run(js: String, action: String, host: String, family: BrowserAutomationPermission.Family?,
+                            label: String) -> String? {
+        guard let family else {
+            return BrowserExtensionStore.shared.run(bundleID: host, host: YouTubeMusicAdProbe.hostMarker, action: action,
+                                                    timeout: YouTubeMusicAdProbe.processTimeout)
+        }
+        return BrowserTabProbeScript.run(
             bundleID: host, family: family,
             hostMarker: YouTubeMusicAdProbe.hostMarker, js: js,
             eventTimeoutSeconds: YouTubeMusicAdProbe.eventTimeoutSeconds,

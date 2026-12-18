@@ -3,7 +3,7 @@
     "message": "Lyrimuse Bridge"
   },
   "extDescription": {
-    "message": "Affiche dans Lyrimuse, sur ce Mac, les paroles synchronisées de ce qui joue sur YouTube Music"
+    "message": "Affiche dans Lyrimuse, sur ce Mac, les paroles synchronisées de ce qui joue sur YouTube Music ou le lecteur web de Spotify"
   },
   "statusConnected": {
     "message": "Connecté à Lyrimuse"

@@ -6499,11 +6499,11 @@ private struct PlayerSettingsTab: View {
     @State private var expandedBrowserPlatformID: String?
 
     /// 跳广告开关在「网页版」卡里出现:YouTube Music 配了(且装着)浏览器,或装了它的网页应用。都没有就没有探针、也就没有广告可跳。
-    /// Firefox 系浏览器不算:跳过要先在页面里看跳过键放出来没有(`YouTubeMusicAdSkipper`),扩展这一期没送这个。
+    /// Firefox 系浏览器同样算:跳过键放没放出来由扩展的 `ytmSkipGate` 读(`YouTubeMusicAdSkipper`)。
     private var webAdSkipShown: Bool {
         !(stores.browserPlatformPairs["youtubeMusic"] ?? [])
             .union(webAppHosts["youtubeMusic"] ?? [])
-            .filter({ BrowserAutomationPermission.isInstalled(bundleID: $0) && !BrowserExtensionBridge.isExtensionBrowser($0) })
+            .filter({ BrowserAutomationPermission.isInstalled(bundleID: $0) })
             .isEmpty
     }
 
@@ -6534,6 +6534,7 @@ private struct PlayerSettingsTab: View {
             + Array(stores.manualBrowserFamilies.keys))
             .contains { BrowserAutomationPermission.isInstalled(bundleID: $0)
                         && BrowserAutomationPermission.family(forBundleID: $0) != nil }
+            || !BrowserExtensionBridge.browserBundleIDs().isEmpty
         let showsAdSkip = webAdSkipShown
         let platforms = BrowserPositionProbe.supportedPlatforms
         let columns = PlayerPicker<EmptyView>.compactColumnCount
@@ -6882,7 +6883,7 @@ private struct PlayerSettingsTab: View {
     private static func extensionStatusText(_ status: BrowserExtensionBridge.ExtensionStatus) -> String {
         switch status {
         case .connected: return L10n.t("已连接 Lyrimuse 扩展")
-        case .installed: return L10n.t("已安装 Lyrimuse 扩展，打开 YouTube Music 时自动连接")
+        case .installed: return L10n.t("已安装 Lyrimuse 扩展，打开播放页面时自动连接")
         case .missing: return L10n.t("未连接：请在此浏览器中安装 Lyrimuse 扩展")
         }
     }

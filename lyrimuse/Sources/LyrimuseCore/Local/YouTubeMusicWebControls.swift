@@ -29,6 +29,8 @@ import LyrimuseCoreLyrics
 /// 读和写都只认页面上正放着当前这一首的标签页(`YouTubeMusicAdProbe.titleGuardJS`,标题对不上回 `NOTFOUND`、模板接着找):
 /// 「是哪个网页平台」是配对推断(`BrowserPositionProbe.resolvePlayingPlatformID`),同一浏览器里放着普通 www.youtube.com
 /// 视频、另一个窗口开着暂停的 YouTube Music 页时也会推成 YouTube Music,不比标题就会把赞、音量、循环写到那一页上。
+/// Firefox 系浏览器没有脚本接口,同样的读写由 Lyrimuse 扩展里同名的命令做(`ytmRead`、`ytmSetMode`、`ytmSetLike`、`ytmSetVolume`,
+/// 回的字符串跟这里的 JS 一样,`parseRead` / `parseSet` 照用),`Target.family` 为 nil。见 02 章决策 373。
 /// 见 07 章决策 136、138,02 章决策 150。
 public enum YouTubeMusicWebControls {
     public static let platformID = "youtubeMusic"
@@ -42,11 +44,11 @@ public enum YouTubeMusicWebControls {
     static let eventTimeoutSeconds = 4
     static let processTimeout: TimeInterval = 6
 
-    /// 往哪个浏览器注入:浏览器本体的 bundle id(Safari 报的 `com.apple.WebKit.GPU` 已换成 `com.apple.Safari`)、脚本方言,
-    /// 和当前这一首的标题(只动页面上放着这个标题的标签页)。
+    /// 往哪个浏览器注入:浏览器本体的 bundle id(Safari 报的 `com.apple.WebKit.GPU` 已换成 `com.apple.Safari`)、脚本方言
+    /// (Firefox 系浏览器为 nil,走扩展),和当前这一首的标题(只动页面上放着这个标题的标签页)。
     public struct Target: Equatable, Sendable {
         public let bundleID: String
-        public let family: BrowserAutomationPermission.Family
+        public let family: BrowserAutomationPermission.Family?
         public let title: String
     }
 
@@ -282,21 +284,22 @@ public enum YouTubeMusicWebControls {
         let title = (title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard webPlatformID == platformID, !title.isEmpty, let reportedBundleID,
               let host = BrowserPositionProbe.probeTargetBundleID(forReported: reportedBundleID), !host.isEmpty,
-              let family = BrowserAutomationPermission.family(forBundleID: host),
               isPaired(reportedBundleID) else { return nil }
+        if BrowserExtensionBridge.isExtensionBrowser(host) { return Target(bundleID: host, family: nil, title: title) }
+        guard let family = BrowserAutomationPermission.family(forBundleID: host) else { return nil }
         return Target(bundleID: host, family: family, title: title)
     }
 
     /// 读三样;页面没找到、读不懂为 nil。会阻塞到 osascript 结束,别在主线程调。
     public static func readState(_ target: Target) -> State? {
-        run(target, js: readJS(title: target.title)).flatMap(parseRead)
+        run(target, js: readJS(title: target.title), action: "ytmRead", args: ["title": target.title]).flatMap(parseRead)
     }
 
     /// 切到某一档,隔 `shuffleSettle` 读回随机开关和循环档,合成的档位就是要的那一档才回 true(从列表循环要「列表」时列表循环
     /// 按规则留着,回 false,调用方据此回读纠正显示)。会阻塞,别在主线程调。
     public static func setMode(_ mode: MusicPlaybackController.MusicPlaybackMode, _ target: Target) -> Bool {
         let outcome = stepUntilSet(sleep: { Thread.sleep(forTimeInterval: $0) }) {
-            write(target) { setModeJS(mode, title: target.title, force: $0) }
+            write(target, action: "ytmSetMode", args: ["mode": mode.rawValue]) { setModeJS(mode, title: target.title, force: $0) }
         }
         guard case .set = outcome else { return false }
         Thread.sleep(forTimeInterval: shuffleSettle)
@@ -318,7 +321,8 @@ public enum YouTubeMusicWebControls {
     /// 赞 / 取消赞,返回到没到。会阻塞,别在主线程调。
     /// 回的状态还没跟上(新版播放条点完要等页面重画)时隔 `shuffleSettle` 读回再比。
     public static func setLiked(_ value: Bool, _ target: Target) -> Bool {
-        guard case .set(let status) = write(target, js: { setLikeJS(liked: value, title: target.title, force: $0) }) else { return false }
+        guard case .set(let status) = write(target, action: "ytmSetLike", args: ["liked": value],
+                                            js: { setLikeJS(liked: value, title: target.title, force: $0) }) else { return false }
         if liked(fromStatus: status) == value { return true }
         Thread.sleep(forTimeInterval: shuffleSettle)
         return readState(target)?.liked == value
@@ -326,15 +330,19 @@ public enum YouTubeMusicWebControls {
 
     /// 设音量(0~100),返回写没写进去。会阻塞,别在主线程调。
     public static func setVolume(_ value: Int, _ target: Target) -> Bool {
-        if case .set = write(target, js: { setVolumeJS(value, title: target.title, force: $0) }) { return true }
+        if case .set = write(target, action: "ytmSetVolume", args: ["value": min(100, max(0, value))],
+                             js: { setVolumeJS(value, title: target.title, force: $0) }) { return true }
         return false
     }
 
     /// 先只动在放的那页,一页都没在放再动第一个暂停页;两轮都只认放着 `target.title` 的页面。回动过的结果(`set` / `step`),
     /// 没写成为 `failed`。
-    private static func write(_ target: Target, js: (Bool) -> String) -> SetOutcome {
+    private static func write(_ target: Target, action: String, args: [String: Any], js: (Bool) -> String) -> SetOutcome {
         for force in [false, true] {
-            guard let raw = run(target, js: js(force)) else { return .failed }
+            var withTitle = args
+            withTitle["title"] = target.title
+            withTitle["force"] = force
+            guard let raw = run(target, js: js(force), action: action, args: withTitle) else { return .failed }
             switch parseSet(raw) {
             case .skipped: continue
             case let outcome: return outcome
@@ -343,8 +351,13 @@ public enum YouTubeMusicWebControls {
         return .failed
     }
 
-    private static func run(_ target: Target, js: String) -> String? {
-        BrowserTabProbeScript.run(bundleID: target.bundleID, family: target.family, hostMarker: YouTubeMusicAdProbe.hostMarker,
+    /// `family` 为 nil(Firefox 系)时发扩展命令 `action`,否则注入 `js`。
+    private static func run(_ target: Target, js: String, action: String, args: [String: Any]) -> String? {
+        guard let family = target.family else {
+            return BrowserExtensionStore.shared.run(bundleID: target.bundleID, host: YouTubeMusicAdProbe.hostMarker,
+                                                    action: action, args: args, timeout: processTimeout)
+        }
+        return BrowserTabProbeScript.run(bundleID: target.bundleID, family: family, hostMarker: YouTubeMusicAdProbe.hostMarker,
                                   js: js, eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout,
                                   label: "ytmusic-controls")
     }

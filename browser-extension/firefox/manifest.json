@@ -2,30 +2,63 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "default_locale": "en",
   "homepage_url": "https://github.com/Yudaotor/lyrimuse",
   "browser_specific_settings": {
     "gecko": {
       "id": "lyrimuse-bridge@yudaotor.me",
       "strict_min_version": "142.0",
-      "data_collection_permissions": { "required": ["none"] }
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
     }
   },
-  "icons": { "48": "icons/icon-48.png", "96": "icons/icon-96.png", "128": "icons/icon-128.png" },
-  "background": { "scripts": ["background.js"] },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
   "content_scripts": [
     {
-      "matches": ["https://music.youtube.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://music.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://open.spotify.com/*"
+      ],
+      "js": [
+        "content-spotify.js"
+      ],
       "run_at": "document_idle"
     }
   ],
-  "host_permissions": ["https://music.youtube.com/*"],
+  "host_permissions": [
+    "https://music.youtube.com/*",
+    "https://open.spotify.com/*"
+  ],
   "action": {
     "default_title": "__MSG_extName__",
     "default_popup": "popup.html",
-    "default_icon": { "48": "icons/icon-48.png", "96": "icons/icon-96.png" }
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
+    }
   },
-  "content_security_policy": { "extension_pages": "script-src 'self'" }
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'"
+  }
 }

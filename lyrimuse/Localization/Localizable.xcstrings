@@ -383659,204 +383659,103 @@
         }
       }
     },
-    "已安装 Lyrimuse 扩展，打开 YouTube Music 时自动连接" : {
+    "已安装 Lyrimuse 扩展，打开播放页面时自动连接" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse-Erweiterung installiert. Verbindet sich, sobald du YouTube Music öffnest"
+            "value" : "Lyrimuse-Erweiterung installiert. Verbindet sich, sobald du die Player-Seite öffnest"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse extension installed. Connects when you open YouTube Music"
+            "value" : "Lyrimuse extension installed. Connects when you open the player page"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Extensión de Lyrimuse instalada. Se conecta al abrir YouTube Music"
+            "value" : "Extensión de Lyrimuse instalada. Se conecta al abrir la página del reproductor"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Extension Lyrimuse installée. Elle se connecte à l’ouverture de YouTube Music"
+            "value" : "Extension Lyrimuse installée. Elle se connecte à l’ouverture de la page du lecteur"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse एक्सटेंशन इंस्टॉल है। YouTube Music खोलने पर अपने-आप कनेक्ट हो जाएगा"
+            "value" : "Lyrimuse एक्सटेंशन इंस्टॉल है। प्लेयर पेज खोलने पर अपने-आप कनेक्ट हो जाएगा"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estensione Lyrimuse installata. Si connette quando apri YouTube Music"
+            "value" : "Estensione Lyrimuse installata. Si connette quando apri la pagina del player"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse拡張機能はインストール済み。YouTube Musicを開くと自動で接続します"
+            "value" : "Lyrimuse拡張機能はインストール済み。再生ページを開くと自動で接続します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse 확장 프로그램이 설치되어 있습니다. YouTube Music을 열면 자동으로 연결됩니다"
+            "value" : "Lyrimuse 확장 프로그램이 설치되어 있습니다. 재생 페이지를 열면 자동으로 연결됩니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Extensão do Lyrimuse instalada. Conecta quando você abre o YouTube Music"
+            "value" : "Extensão do Lyrimuse instalada. Conecta quando você abre a página do player"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Расширение Lyrimuse установлено. Подключится, когда вы откроете YouTube Music"
+            "value" : "Расширение Lyrimuse установлено. Подключится, когда вы откроете страницу плеера"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ติดตั้งส่วนขยาย Lyrimuse แล้ว จะเชื่อมต่อเองเมื่อเปิด YouTube Music"
+            "value" : "ติดตั้งส่วนขยาย Lyrimuse แล้ว จะเชื่อมต่อเองเมื่อเปิดหน้าเครื่องเล่น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse uzantısı yüklü. YouTube Music'i açtığınızda bağlanır"
+            "value" : "Lyrimuse uzantısı yüklü. Oynatıcı sayfasını açtığınızda bağlanır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Розширення Lyrimuse встановлено. Під’єднається, коли ви відкриєте YouTube Music"
+            "value" : "Розширення Lyrimuse встановлено. Під’єднається, коли ви відкриєте сторінку плеєра"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã cài tiện ích Lyrimuse. Tự kết nối khi bạn mở YouTube Music"
+            "value" : "Đã cài tiện ích Lyrimuse. Tự kết nối khi bạn mở trang trình phát"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已安装 Lyrimuse 扩展，打开 YouTube Music 时自动连接"
+            "value" : "已安装 Lyrimuse 扩展，打开播放页面时自动连接"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已安裝 Lyrimuse 擴充功能，開啟 YouTube Music 時自動連線"
-          }
-        }
-      }
-    },
-    "「%@」目前只能用于 YouTube Music" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ kann derzeit nur mit YouTube Music verwendet werden"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” can only be used with YouTube Music for now"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por ahora, «%@» solo se puede usar con YouTube Music"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour l’instant, « %@ » ne fonctionne qu’avec YouTube Music"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” अभी केवल YouTube Music के साथ इस्तेमाल किया जा सकता है"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Per ora «%@» si può usare solo con YouTube Music"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」は現在YouTube Musicでのみ使用できます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "‘%@’은(는) 현재 YouTube Music에서만 사용할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Por enquanto, “%@” só pode ser usado com o YouTube Music"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пока «%@» можно использовать только с YouTube Music"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ตอนนี้ใช้ “%@” ได้กับ YouTube Music เท่านั้น"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” şimdilik yalnızca YouTube Music ile kullanılabilir"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поки що «%@» можна використовувати лише з YouTube Music"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiện chỉ có thể dùng “%@” với YouTube Music"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」目前只能用于 YouTube Music"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「%@」目前只能用於 YouTube Music"
+            "value" : "已安裝 Lyrimuse 擴充功能，開啟播放頁面時自動連線"
           }
         }
       }

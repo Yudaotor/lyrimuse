@@ -17,22 +17,25 @@ public enum BrowserExtensionBridge {
     public static let path = "/bridge"
     public static let protocolVersion = 1
 
-    public static let firefoxBundleID = "org.mozilla.firefox"
-    public static let zenBundleID = "app.zen-browser.zen"
-    /// 走扩展的浏览器,按设置页展示顺序。
-    public static let browserBundleIDs = [firefoxBundleID, zenBundleID]
+    public static let firefoxBundleID = GeckoBrowsers.firefoxBundleID
+    public static let zenBundleID = GeckoBrowsers.zenBundleID
+
+    /// 走扩展的浏览器:本机装着的全部 Firefox 系浏览器(`GeckoBrowsers`),按设置页展示顺序。
+    public static func browserBundleIDs() -> [String] {
+        GeckoBrowsers.installed().map(\.bundleID)
+    }
 
     /// 扩展在 Firefox 扩展商店的页面。
     public static let addonPageURL = URL(string: "https://addons.mozilla.org/firefox/addon/lyrimuse-bridge/")!
 
-    /// 扩展读得了的网站(`content.js` 只注入这些)。别的平台的卡片里不列 Firefox 系浏览器。
-    public static let supportedPlatformIDs: Set<String> = ["youtubeMusic"]
+    /// 扩展读得了的网站(`content.js`、`content-spotify.js` 注入的这两个)。别的平台的卡片里不列 Firefox 系浏览器。
+    public static let supportedPlatformIDs: Set<String> = ["youtubeMusic", "spotifyWeb"]
+    public static let youTubeMusicPlatformID = "youtubeMusic"
 
     public static func supports(platformID: String) -> Bool { supportedPlatformIDs.contains(platformID) }
 
     public static func isExtensionBrowser(_ bundleID: String?) -> Bool {
-        guard let bundleID else { return false }
-        return browserBundleIDs.contains(bundleID)
+        GeckoBrowsers.isFirefoxCompatible(bundleID)
     }
 
     /// 网页发起的连接带网页自己的源;只认扩展页的源。
@@ -41,10 +44,11 @@ public enum BrowserExtensionBridge {
         return origin.lowercased().hasPrefix("moz-extension://")
     }
 
-    /// `hello` 里的浏览器认成哪个 bundle id。Zen 的 `runtime.getBrowserInfo()` 名字也是 Firefox,多带一个 `zen` 字段。
-    public static func bundleID(forBrowserName name: String, zen: Bool) -> String? {
-        if zen { return zenBundleID }
-        return name.caseInsensitiveCompare("Firefox") == .orderedSame ? firefoxBundleID : nil
+    /// 连上来的是本机装着的哪个浏览器:先按发起连接的进程(`peerPort` 是连接对方的端口,`GeckoBrowsers.bundleID(owningLocalPort:)`),
+    /// 认不出再按 `hello` 自报的名字、版本(`GeckoBrowsers.resolve`)。
+    public static func bundleID(for hello: Hello, peerPort: UInt16?) -> String? {
+        if let peerPort, let id = GeckoBrowsers.bundleID(owningLocalPort: peerPort) { return id }
+        return GeckoBrowsers.bundleID(helloName: hello.browserName, zen: hello.zen, version: hello.browserVersion)
     }
 
     /// 报告最多用多久:扩展播放中每秒推一次,超过这个数就当标签页没了。
@@ -92,17 +96,22 @@ public enum BrowserExtensionBridge {
         public let version: Int
         public let browserName: String
         public let zen: Bool
+        /// `runtime.getBrowserInfo().version`,同名的几个浏览器(Firefox 和开发者版)靠它分。
+        public let browserVersion: String
 
-        public init(version: Int, browserName: String, zen: Bool) {
+        public init(version: Int, browserName: String, zen: Bool, browserVersion: String = "") {
             self.version = version
             self.browserName = browserName
             self.zen = zen
+            self.browserVersion = browserVersion
         }
     }
 
     /// 一个标签页此刻的读数。字段名跟扩展 `content.js` 的 `report()` 一一对应。
     public struct Report: Equatable, Sendable {
         public let tab: Int
+        /// 哪个网站的页面:`youtubeMusic`(`content.js`)或 `spotifyWeb`(`content-spotify.js`);1.0.2 之前的扩展不带,按 YouTube Music。
+        public let platform: String
         /// 页面经 Media Session 报的标题、歌手、专辑;拿不到标题时同 `YouTubeMusicAdProbe.titleGuardJS` 退回网页标题去后缀。
         public let title: String
         public let artist: String
@@ -122,9 +131,11 @@ public enum BrowserExtensionBridge {
         /// 同 `BrowserPositionProbe.youtubeMusicScript` 第五段:`#视频ID,类型`,读不到是空串。
         public let ident: String
 
-        public init(tab: Int, title: String, artist: String, album: String, probe: String, position: Double,
-                    elapsed: Double = -1, duration: Double, paused: Bool, at: Double, artwork: String, ident: String) {
+        public init(tab: Int, platform: String = BrowserExtensionBridge.youTubeMusicPlatformID, title: String, artist: String,
+                    album: String, probe: String, position: Double, elapsed: Double = -1, duration: Double, paused: Bool,
+                    at: Double, artwork: String, ident: String) {
             self.tab = tab
+            self.platform = platform
             self.title = title
             self.artist = artist
             self.album = album
@@ -144,8 +155,10 @@ public enum BrowserExtensionBridge {
     public enum Message: Equatable, Sendable {
         case hello(Hello)
         case report(Report)
-        /// 标签页关了、离开了 YouTube Music。
+        /// 标签页关了、离开了这个网站。
         case gone(tab: Int)
+        /// App 发的命令(`BrowserExtensionStore.run`)执行完的结果,跟那段注入的 JS 回的同一种字符串。
+        case result(id: Int, value: String)
     }
 
     /// 解一条文本帧。形状不认识就是 nil,连接照留(扩展比 App 新时多出来的消息类型不该断线)。
@@ -162,13 +175,15 @@ public enum BrowserExtensionBridge {
         switch type {
         case "hello":
             guard let version = integer("v"), !string("browser").isEmpty else { return nil }
-            return .hello(Hello(version: version, browserName: string("browser"), zen: (object["zen"] as? Bool) ?? false))
+            return .hello(Hello(version: version, browserName: string("browser"), zen: (object["zen"] as? Bool) ?? false,
+                                browserVersion: string("version")))
         case "report":
             guard let tab = integer("tab"), let position = number("position"), let at = number("at"),
                   position.isFinite, at.isFinite else { return nil }
             let duration = number("duration") ?? 0
             let elapsed = number("elapsed") ?? -1
-            return .report(Report(tab: tab, title: string("title"), artist: string("artist"), album: string("album"),
+            let platform = string("platform")
+            return .report(Report(tab: tab, platform: platform.isEmpty ? youTubeMusicPlatformID : platform, title: string("title"), artist: string("artist"), album: string("album"),
                                   probe: string("probe"), position: max(0, position),
                                   elapsed: elapsed.isFinite && elapsed >= 0 ? elapsed : -1,
                                   duration: duration.isFinite ? max(0, duration) : 0,
@@ -177,6 +192,9 @@ public enum BrowserExtensionBridge {
         case "gone":
             guard let tab = integer("tab") else { return nil }
             return .gone(tab: tab)
+        case "result":
+            guard let id = integer("id") else { return nil }
+            return .result(id: id, value: string("value"))
         default:
             return nil
         }
@@ -187,27 +205,36 @@ public enum BrowserExtensionBridge {
         title.trimmingCharacters(in: .whitespacesAndNewlines).precomposedStringWithCanonicalMapping.lowercased()
     }
 
-    /// 几个标签页里挑放着这一首的那一个:标题对得上、报告够新;快照在放时只认没暂停的(同 `probeJS` 的 `PAUSED:STALE`),
-    /// 快照暂停时暂停的也认。纯函数。
+    /// 几个 YouTube Music 标签页里挑放着这一首的那一个:标题对得上、报告够新;快照在放时只认没暂停的(同 `probeJS` 的
+    /// `PAUSED:STALE`),快照暂停时暂停的也认。纯函数。
     public static func matchingReport(_ reports: [Report], title: String, playing: Bool, now: Date) -> Report? {
         let want = normalizedTitle(title)
         guard !want.isEmpty else { return nil }
         let candidates = reports.filter {
-            normalizedTitle($0.title) == want
+            $0.platform == youTubeMusicPlatformID && normalizedTitle($0.title) == want
                 && abs(now.timeIntervalSince($0.readAt)) <= reportMaxAge
                 && (!playing || !$0.paused)
         }
         return candidates.max { $0.at < $1.at }
     }
 
-    /// 进度探针挑标签页:在放、够新、总时长对得上(两边都读得到时);对得上的不止一个就是 nil。纯函数。
+    /// 进度探针挑 YouTube Music 标签页:在放、够新、总时长对得上(两边都读得到时);对得上的不止一个就是 nil。纯函数。
     public static func playingReport(_ reports: [Report], expectedDuration: Double, now: Date) -> Report? {
         let candidates = reports.filter {
-            !$0.paused && abs(now.timeIntervalSince($0.readAt)) <= reportMaxAge
+            $0.platform == youTubeMusicPlatformID && !$0.paused && abs(now.timeIntervalSince($0.readAt)) <= reportMaxAge
                 && (expectedDuration <= 0 || $0.duration <= 0
                     || abs($0.duration - expectedDuration) <= BrowserPositionProbe.pageDurationToleranceSecs)
         }
         return candidates.count == 1 ? candidates[0] : nil
+    }
+
+    /// 这个浏览器此刻放着这一首的是哪个网站:标题对得上、报告够新的那些里,在放的优先、再取最新的。对不上是 nil。纯函数。
+    public static func platformPlaying(_ reports: [Report], title: String, now: Date) -> String? {
+        let want = normalizedTitle(title)
+        guard !want.isEmpty else { return nil }
+        let fresh = reports.filter { normalizedTitle($0.title) == want && abs(now.timeIntervalSince($0.readAt)) <= reportMaxAge }
+        let pool = fresh.contains(where: { !$0.paused }) ? fresh.filter { !$0.paused } : fresh
+        return pool.max { $0.at < $1.at }?.platform
     }
 
     /// 报告当成广告探针的一次读数。暂停中的读数照样解(快照也是暂停时要用)。
@@ -249,6 +276,81 @@ public final class BrowserExtensionStore: @unchecked Sendable {
     private var reportSink: (@Sendable () -> Void)?
 
     public init() {}
+
+    /// 把一条命令(JSON)交给这个浏览器的连接发出去。App 侧服务端设(`BrowserExtensionServer`),在主线程上发。
+    public typealias CommandSender = @Sendable (_ bundleID: String, _ payload: Data) -> Void
+
+    private final class Pending: @unchecked Sendable {
+        let done = DispatchSemaphore(value: 0)
+        var value: String?
+    }
+
+    private var commandSender: CommandSender?
+    private var nextCommandID = 1
+    private var pending: [Int: Pending] = [:]
+
+    public func setCommandSender(_ sender: @escaping CommandSender) {
+        lock.lock()
+        commandSender = sender
+        lock.unlock()
+    }
+
+    /// 在这个浏览器里匹配 `host` 的标签页上执行扩展里的命令 `action`,等结果(扩展按 `BrowserTabProbeScript.build` 同一套规则挑
+    /// 标签页、合并结果)。回的字符串跟 App 那段注入的 JS 同形,没连着、超时是 nil。会阻塞,主线程上调直接 nil
+    /// (结果从主线程上的连接回来)。
+    public func run(bundleID: String, host: String, action: String, args: [String: Any] = [:],
+                    timeout: TimeInterval = 4) -> String? {
+        guard !Thread.isMainThread else { return nil }
+        lock.lock()
+        guard let sender = commandSender, (connections[bundleID] ?? 0) > 0 else {
+            lock.unlock()
+            return nil
+        }
+        let id = nextCommandID
+        nextCommandID += 1
+        let waiter = Pending()
+        pending[id] = waiter
+        lock.unlock()
+        let message: [String: Any] = ["type": "command", "id": id, "host": host, "action": action, "args": args]
+        guard let payload = SafeSerialization.jsonData(message) else {
+            lock.lock()
+            pending[id] = nil
+            lock.unlock()
+            return nil
+        }
+        sender(bundleID, payload)
+        let answered = waiter.done.wait(timeout: .now() + timeout) == .success
+        lock.lock()
+        pending[id] = nil
+        let value = answered ? waiter.value : nil
+        lock.unlock()
+        if !answered { Self.logger.notice("extension command \(action, privacy: .public) timed out (browser=\(bundleID, privacy: .public))") }
+        return value
+    }
+
+    private var debugCommand: (action: String, value: String?, at: Date)?
+
+    /// `debug/browser-ext-command` 跑完的那一条,`debug/state` 读。
+    public func noteDebugCommand(action: String, value: String?) {
+        lock.lock()
+        debugCommand = (action, value, Date())
+        lock.unlock()
+    }
+
+    public func lastDebugCommand() -> (action: String, value: String?, at: Date)? {
+        lock.lock()
+        defer { lock.unlock() }
+        return debugCommand
+    }
+
+    /// 命令结果回来了。
+    public func resolve(id: Int, value: String) {
+        lock.lock()
+        let waiter = pending[id]
+        waiter?.value = value
+        lock.unlock()
+        waiter?.done.signal()
+    }
 
     public func setReportSink(_ sink: @escaping @Sendable () -> Void) {
         lock.lock()
@@ -312,6 +414,24 @@ public final class BrowserExtensionStore: @unchecked Sendable {
         return BrowserExtensionBridge.playingReport(tabs, expectedDuration: expectedDuration, now: now)
     }
 
+    /// 这个浏览器里有没有这个网站的页面此刻在放(报告够新、没暂停)。
+    public func hasPlayingReport(bundleID: String, platform: String, now: Date = Date()) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return (reports[bundleID] ?? [:]).values.contains {
+            $0.platform == platform && !$0.paused
+                && abs(now.timeIntervalSince($0.readAt)) <= BrowserExtensionBridge.reportMaxAge
+        }
+    }
+
+    /// 这个浏览器此刻放着这一首的是哪个网站(`BrowserExtensionBridge.platformPlaying`)。
+    public func platformPlaying(forBundleID bundleID: String, title: String, now: Date = Date()) -> String? {
+        lock.lock()
+        let tabs = Array((reports[bundleID] ?? [:]).values)
+        lock.unlock()
+        return BrowserExtensionBridge.platformPlaying(tabs, title: title, now: now)
+    }
+
     /// 全部报告,按浏览器分;`debug/state` 用。
     public func allReports() -> [String: [BrowserExtensionBridge.Report]] {
         lock.lock()
@@ -327,7 +447,7 @@ public final class BrowserExtensionStore: @unchecked Sendable {
 
     /// 除了进度、读数时刻,别的都一样。
     static func sameState(_ a: BrowserExtensionBridge.Report, _ b: BrowserExtensionBridge.Report) -> Bool {
-        a.title == b.title && a.artist == b.artist && a.album == b.album && a.probe == b.probe
+        a.platform == b.platform && a.title == b.title && a.artist == b.artist && a.album == b.album && a.probe == b.probe
             && a.paused == b.paused && a.duration == b.duration && a.artwork == b.artwork && a.ident == b.ident
     }
 }

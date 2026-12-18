@@ -385,7 +385,6 @@
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "« %@ » est déjà intégré. Cochez-le dans « Apps de musique » ci-dessus";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令" = "« %@ » ne peut pas synchroniser les paroles. Cette fonction lit la position de lecture en faisant exécuter un peu de JavaScript au navigateur, et cette app n’offre aucune commande de script pour cela";
 "「%@」有未保存的修改" = "« %@ » contient des modifications non enregistrées";
-"「%@」目前只能用于 YouTube Music" = "Pour l’instant, « %@ » ne fonctionne qu’avec YouTube Music";
 "「全部屏幕」在每块屏幕的菜单栏上各显示一份；「自动」优先主屏幕；指定的屏幕断开时按「自动」显示" = "« Tous les écrans » affiche une copie dans la barre des menus de chaque écran ; « Auto » privilégie l’écran principal ; un écran choisi déconnecté repasse sur « Auto »";
 "「在播放器上收听」" = "« Écouter sur le lecteur »";
 "「正在收听」后面显示" = "Après « Écoute »";
@@ -1448,7 +1447,7 @@
 "已存入导入库 %@ 个文件" = "%@ fichiers enregistrés dans la bibliothèque d’importation";
 "已存入导入库 %@ 个文件#one" = "%@ fichier enregistré dans la bibliothèque d’importation";
 "已安装" = "Installée";
-"已安装 Lyrimuse 扩展，打开 YouTube Music 时自动连接" = "Extension Lyrimuse installée. Elle se connecte à l’ouverture de YouTube Music";
+"已安装 Lyrimuse 扩展，打开播放页面时自动连接" = "Extension Lyrimuse installée. Elle se connecte à l’ouverture de la page du lecteur";
 "已安装但未运行" = "Installé mais inactif";
 "已安装但未运行（上次退出码 %d）" = "Installé mais inactif (dernier code de sortie %d)";
 "已完成 %1$@ / %2$@ 首" = "%1$@ sur %2$@ terminés";

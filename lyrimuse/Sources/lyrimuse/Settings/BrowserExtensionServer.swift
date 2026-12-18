@@ -14,6 +14,8 @@ import OSLog
 final class BrowserExtensionServer: ObservableObject {
     static let shared = BrowserExtensionServer()
     static let maxConnections = 8
+    /// 扩展发来的一帧最大多少:命令结果里的待播队列可能上百条。
+    static let maxFramePayload = 1024 * 1024
     /// 监听失败(端口被占,多半是升级重启时旧进程还没放掉)之后隔多久再试。
     static let listenRetryDelay: TimeInterval = 30
 
@@ -45,8 +47,12 @@ final class BrowserExtensionServer: ObservableObject {
     /// 装着走扩展的浏览器才开;已经开着就不动。
     func startIfNeeded() {
         guard listener == nil else { return }
-        guard BrowserExtensionBridge.browserBundleIDs.contains(where: { BrowserAutomationPermission.isInstalled(bundleID: $0) })
-        else { return }
+        guard !BrowserExtensionBridge.browserBundleIDs().isEmpty else { return }
+        BrowserExtensionStore.shared.setCommandSender { bundleID, payload in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { BrowserExtensionServer.shared.sendCommand(payload, to: bundleID) }
+            }
+        }
         startListening()
     }
 
@@ -91,6 +97,11 @@ final class BrowserExtensionServer: ObservableObject {
             MainActor.assumeIsolated { self?.accept(connection) }
         }
         made.start(queue: .main)
+    }
+
+    /// 命令交给这个浏览器的一条连接(开着几个配置时任取一条,扩展那边各自在自己的标签页里找)。
+    fileprivate func sendCommand(_ payload: Data, to bundleID: String) {
+        connections.values.first(where: { $0.bundleID == bundleID })?.sendText(payload)
     }
 
     private func scheduleListenRetry() {
@@ -232,7 +243,7 @@ final class BrowserExtensionConnection {
             return
         }
         while !closed {
-            switch WebSocketFrame.decode(buffer) {
+            switch WebSocketFrame.decode(buffer, maxPayload: BrowserExtensionServer.maxFramePayload) {
             case .needMore: return
             case .invalid:
                 close()
@@ -259,7 +270,7 @@ final class BrowserExtensionConnection {
         switch decoded {
         case .hello(let hello):
             guard bundleID == nil else { return }
-            guard let id = BrowserExtensionBridge.bundleID(forBrowserName: hello.browserName, zen: hello.zen) else {
+            guard let id = BrowserExtensionBridge.bundleID(for: hello, peerPort: peerPort) else {
                 server?.rejectedBrowser(hello.browserName)
                 close()
                 return
@@ -272,7 +283,21 @@ final class BrowserExtensionConnection {
         case .gone(let tab):
             guard let bundleID else { return }
             BrowserExtensionStore.shared.remove(tab: tab, bundleID: bundleID)
+        case .result(let id, let value):
+            guard bundleID != nil else { return }
+            BrowserExtensionStore.shared.resolve(id: id, value: value)
         }
+    }
+
+    func sendText(_ payload: Data) {
+        guard !closed, upgraded, bundleID != nil else { return }
+        send(WebSocketFrame.encode(payload, opcode: .text))
+    }
+
+    /// 连接对方(扩展所在浏览器)的端口,用来按进程认是哪个浏览器。
+    private var peerPort: UInt16? {
+        if case let .hostPort(_, port) = nw.endpoint { return port.rawValue }
+        return nil
     }
 
     func respondAndClose(_ data: Data) {

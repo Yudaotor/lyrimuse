@@ -1,0 +1,202 @@
+// Lyrimuse Bridge 内容脚本(Spotify 网页版):推这一页此刻在放什么,替 App 执行命令。
+//
+// 读法逐项照 App 里 AppleScript 那条路注入的 JS:
+//   spotifyAd    同 SpotifyWebAdProbe.probeJS 的四段 a|b|c|d;
+//   spotifyProbe 同 BrowserPositionProbe.spotifyWebScript 的五段 秒|暂停|封面|@精确,时刻|曲目 URI(核对参数由 App 带来);
+//   spotifyQueue 同 PlayerQueryServer.spotifyWebQueueCoreJS。
+// 判据改动时两边一起改(selftest browser-extension 组按标志串核对)。
+// 播放器组件树(正在播放那块的 __reactFiber…)是页面挂在元素上的属性,经 wrappedJSObject 读。
+"use strict";
+
+const SP_PLAYING_INTERVAL_MS = 1000;
+const SP_PAUSED_INTERVAL_MS = 2000;
+const SP_PAGE_ID = Math.floor(Math.random() * 2147483647);
+const NOW_PLAYING_WIDGET = "[data-testid=now-playing-widget], [data-testid=now-playing-widget-v2]";
+const COVER_SELECTOR = "[data-testid=now-playing-widget] img[data-testid=cover-art-image], [data-testid=now-playing-widget-v2] img[data-testid=cover-art-image]";
+const TITLE_SEPARATOR = " \u2022 ";
+
+function spPage(el) {
+  return el && el.wrappedJSObject ? el.wrappedJSObject : el;
+}
+
+function spToSecs(s) {
+  const f = String(s).trim().split(":");
+  if (f.length < 2 || f.length > 3) return -1;
+  let n = 0;
+  for (const part of f) {
+    const v = parseInt(part, 10);
+    if (isNaN(v)) return -1;
+    n = n * 60 + v;
+  }
+  return n;
+}
+
+// 网页播放器组件树上的 playerAPI(同 spotifyWebPlayerStateJS / spotifyWebQueueCoreJS 的找法)。
+function playerAPI(needs) {
+  const el = document.querySelector(NOW_PLAYING_WIDGET);
+  if (!el) return null;
+  const w = spPage(el);
+  const fk = Object.keys(w).filter((k) => k.indexOf("__reactFiber") === 0)[0];
+  let f = fk ? w[fk] : null;
+  while (f) {
+    const p = f.memoizedProps;
+    if (p && p.playerAPI && needs.some((name) => typeof p.playerAPI[name] === "function")) return p.playerAPI;
+    f = f.return;
+  }
+  return null;
+}
+
+function spotifyAd() {
+  if (!document.querySelector(NOW_PLAYING_WIDGET)) return "NOTFOUND";
+  const h = (id) => (document.querySelector("[data-testid=" + id + "]") ? "1" : "0");
+  return h("ad-controls") + "|" + h("context-item-info-ad-subtitle") + "|" + h("ad-countdown-timer") + "|" + h("ad-link");
+}
+
+function spotifyProbe(args) {
+  const expect = Number(args.expect) || 0;
+  const tol = Number(args.tol) || 0;
+  const spSlack = Number(args.spSlack) || 0;
+  const el = document.querySelector("[data-testid=playback-position]");
+  if (!el) return "NOTFOUND";
+  const cur = spToSecs(el.textContent || "");
+  if (cur < 0) return "NOTFOUND";
+  if (expect > 0) {
+    const dEl = document.querySelector("[data-testid=playback-duration]");
+    const total = dEl ? spToSecs(dEl.textContent || "") : -1;
+    if (total >= 0 && Math.abs(total - expect) > tol) return "NOTFOUND";
+  }
+  const paused = document.title.indexOf(TITLE_SEPARATOR) < 0;
+  const img = document.querySelector(COVER_SELECTOR);
+  let art = img ? img.currentSrc || img.src || "" : "";
+  if (art.indexOf("|") >= 0) art = "";
+  let precise = "";
+  let tid = "";
+  try {
+    const api = playerAPI(["getState"]);
+    const st = api ? api.getState() : null;
+    const rate = st && typeof st.speed === "number" ? st.speed : 1;
+    if (st && !paused && !st.isPaused && !st.isBuffering && rate > 0 &&
+      typeof st.positionAsOfTimestamp === "number" && typeof st.timestamp === "number" &&
+      !(expect > 0 && typeof st.duration === "number" && Math.abs(st.duration / 1000 - expect) > tol)) {
+      const now = Date.now();
+      const pos = (st.positionAsOfTimestamp + (now - st.timestamp) * rate) / 1000;
+      const lead = pos - cur;
+      if (lead >= 0 && lead < spSlack) {
+        precise = "@" + pos.toFixed(3) + "," + now;
+        const uri = String((st.item && st.item.uri) || "");
+        if (uri.indexOf("spotify:track:") === 0) tid = uri;
+      }
+    }
+  } catch (e) {}
+  return cur + "|" + (paused ? "1" : "0") + "|" + art + "|" + precise + "|" + tid;
+}
+
+function spotifyQueue() {
+  const US = String.fromCharCode(31);
+  const RS = String.fromCharCode(30);
+  const api = playerAPI(["getQueue", "getState"]);
+  if (!api) return "NOTFOUND";
+  const s = typeof api.getState === "function" ? api.getState() : null;
+  const live = s && s.item && String(s.item.uri || "").indexOf("spotify:track:") === 0 ? s.item : null;
+  const q = typeof api.getQueue === "function" ? api.getQueue() : null;
+  let cur = null;
+  let rest = [];
+  if (q && q.current && (!live || String(q.current.uri || "") === String(live.uri))) {
+    cur = q.current;
+    rest = Array.from(q.queued || []).concat(Array.from(q.nextUp || []));
+  } else if (live) {
+    cur = live;
+    rest = Array.from(s.nextItems || []);
+  }
+  if (!cur) return "NOTFOUND";
+  const rec = (t) => {
+    const arts = Array.from(t.artists || []).map((a) => String(a.name || "")).join(", ");
+    return [String(t.name || ""), arts, String((t.album && t.album.name) || ""), String((t.duration && t.duration.milliseconds) || 0), String(t.uri || "")].join(US);
+  };
+  const out = [rec(cur)];
+  for (const t of rest) {
+    if (t && String(t.uri || "").indexOf("spotify:track:") === 0) out.push(rec(t));
+  }
+  return out.join(RS);
+}
+
+// 推给 App 的读数:App 拿标题认「这个浏览器此刻在放哪个平台」、挑切过去的标签页。进度给的是页面文字的整秒。
+function spReport() {
+  if (!document.querySelector(NOW_PLAYING_WIDGET)) return null;
+  let title = "";
+  let artist = "";
+  let album = "";
+  try {
+    const m = navigator.mediaSession && navigator.mediaSession.metadata;
+    if (m) {
+      title = String(m.title || "");
+      artist = String(m.artist || "");
+      album = String(m.album || "");
+    }
+  } catch (e) {}
+  const docTitle = document.title || "";
+  const sep = docTitle.indexOf(TITLE_SEPARATOR);
+  if (!title && sep > 0) title = docTitle.slice(0, sep);
+  if (!title) return null;
+  const posEl = document.querySelector("[data-testid=playback-position]");
+  const durEl = document.querySelector("[data-testid=playback-duration]");
+  const cur = posEl ? spToSecs(posEl.textContent || "") : -1;
+  const total = durEl ? spToSecs(durEl.textContent || "") : -1;
+  return {
+    platform: "spotifyWeb",
+    title,
+    artist,
+    album,
+    probe: "",
+    position: cur >= 0 ? cur : 0,
+    elapsed: cur,
+    duration: total > 0 ? total : 0,
+    paused: sep < 0,
+    at: Date.now(),
+    artwork: "",
+    ident: "",
+  };
+}
+
+let spLastKey = "";
+let spLastSentAt = 0;
+let spHadReport = false;
+
+function spTick() {
+  const r = spReport();
+  if (!r) {
+    if (spHadReport) {
+      spHadReport = false;
+      spLastKey = "";
+      browser.runtime.sendMessage({ kind: "gone", page: SP_PAGE_ID }).catch(() => {});
+    }
+    return;
+  }
+  const key = [r.title, r.artist, r.album, r.paused, r.duration].join("\u0001");
+  const now = Date.now();
+  const interval = r.paused ? SP_PAUSED_INTERVAL_MS : SP_PLAYING_INTERVAL_MS;
+  if (key === spLastKey && now - spLastSentAt < interval - 50) return;
+  spLastKey = key;
+  spLastSentAt = now;
+  spHadReport = true;
+  browser.runtime.sendMessage({ kind: "report", report: r, page: SP_PAGE_ID }).catch(() => {});
+}
+
+const SP_COMMANDS = { spotifyAd, spotifyProbe, spotifyQueue };
+
+browser.runtime.onMessage.addListener((message) => {
+  if (!message || message.kind !== "command") return undefined;
+  const fn = SP_COMMANDS[message.action];
+  if (!fn) return Promise.resolve("NOTFOUND");
+  try {
+    return Promise.resolve(String(fn(message.args || {})));
+  } catch (e) {
+    return Promise.resolve("NOTFOUND");
+  }
+});
+
+setInterval(spTick, 500);
+window.addEventListener("pagehide", () => {
+  browser.runtime.sendMessage({ kind: "gone", page: SP_PAGE_ID }).catch(() => {});
+});
+spTick();

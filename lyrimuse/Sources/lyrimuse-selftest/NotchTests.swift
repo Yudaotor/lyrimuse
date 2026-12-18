@@ -1773,6 +1773,8 @@ func runNotchTests() {
                     "AX 认键: 真机抓到的那颗按钮的 class 命中")
         expectEqual(AccessibilitySkipPress.matchesSkipClass(["ytp-skip-ad-button"]), true, "AX 认键: 新版命名命中")
         expectEqual(AccessibilitySkipPress.matchesSkipClass(["ytp-ad-skip-button"]), true, "AX 认键: 旧版命名命中")
+        expectEqual(AccessibilitySkipPress.matchesSkipIdentifier("skip-button:7"), true, "AX 认键: Firefox 按 DOM id 命中")
+        expectEqual(AccessibilitySkipPress.matchesSkipIdentifier("button"), false, "AX 认键: 别的 id 不算")
         for wrapper in [["ytp-ad-skip-button-slot"], ["ytp-ad-skip-button-container", "ytp-ad-skip-button-container-detached"],
                         ["ytp-ad-text", "ytp-ad-skip-button-text"], ["ytp-skip-ad-button__text"], ["style-scope", "yt-icon-button"], []] {
             expectEqual(AccessibilitySkipPress.matchesSkipClass(wrapper), false, "AX 认键: 包裹 / 子元素 / 无关 class 不命中 \(wrapper)")

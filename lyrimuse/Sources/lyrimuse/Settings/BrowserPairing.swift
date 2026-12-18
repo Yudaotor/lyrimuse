@@ -175,9 +175,6 @@ enum BrowserPairing {
             return L10n.t("无法读取该应用的标识，请选择其他应用")
         }
         if BrowserExtensionBridge.isExtensionBrowser(bundleID) {
-            guard BrowserExtensionBridge.supports(platformID: platformID) else {
-                return String(format: L10n.t("「%@」目前只能用于 YouTube Music"), FileManager.default.displayName(atPath: url.path))
-            }
             trustAndPair(bundleID, platformID: platformID,
                          revealPairing: { revealPairing(bundleID) },
                          automationDidResolve: automationDidResolve)
@@ -259,7 +256,7 @@ enum BrowserPairing {
                         .localizedCaseInsensitiveCompare(FeatureSettingsStore.appDisplayName(forBundleID: $1) ?? $1) == .orderedAscending }
         // Firefox 系浏览器排在内置那几个后面:它们走扩展,不靠脚本命令(`BrowserExtensionBridge`);扩展读不了的平台不列。
         let viaExtension = BrowserExtensionBridge.supports(platformID: platformID)
-            ? BrowserExtensionBridge.browserBundleIDs.filter { !known.contains($0) } : []
+            ? BrowserExtensionBridge.browserBundleIDs().filter { !known.contains($0) } : []
         return (known + viaExtension + rest.filter { !BrowserExtensionBridge.isExtensionBrowser($0) })
             .filter { BrowserAutomationPermission.isInstalled(bundleID: $0) }
     }

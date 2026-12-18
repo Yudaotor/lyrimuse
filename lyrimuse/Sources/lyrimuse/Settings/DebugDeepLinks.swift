@@ -718,6 +718,14 @@ enum DebugDeepLinks {
         case let .playerVariants(open):
             NotificationCenter.default.post(name: playerVariantsNotification, object: open)
             logger.notice("debug player variants open=\(open ?? "off", privacy: .public)")
+        case let .browserExtensionCommand(bundleID, host, action, args):
+            let object = args.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+            nonisolated(unsafe) let sendable = object
+            logger.notice("debug browser extension command \(action, privacy: .public) host=\(host, privacy: .public) browser=\(bundleID, privacy: .public)")
+            DispatchQueue.global(qos: .userInitiated).async {
+                let value = BrowserExtensionStore.shared.run(bundleID: bundleID, host: host, action: action, args: sendable)
+                BrowserExtensionStore.shared.noteDebugCommand(action: action, value: value)
+            }
         case let .browserPair(bundleID, platformID, on, untrust):
             if on {
                 BrowserPairing.trustAndPair(bundleID, platformID: platformID)
@@ -1519,6 +1527,9 @@ enum DebugDeepLinks {
             "browserExtension": [
                 "server": String(describing: BrowserExtensionServer.shared.state),
                 "connected": BrowserExtensionServer.shared.connectedBrowsers.sorted(),
+                "lastCommand": BrowserExtensionStore.shared.lastDebugCommand().map { c -> [String: Any] in
+                    ["action": c.action, "value": c.value ?? NSNull(), "at": ISO8601DateFormatter().string(from: c.at)]
+                } ?? NSNull(),
                 "lastSeen": BrowserExtensionServer.shared.lastSeen.mapValues { ISO8601DateFormatter().string(from: $0) },
                 "reports": BrowserExtensionStore.shared.allReports().mapValues { reports in
                     reports.map { r -> [String: Any] in

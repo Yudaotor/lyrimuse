@@ -3,7 +3,7 @@
     "message": "Lyrimuse Bridge"
   },
   "extDescription": {
-    "message": "Bu Mac'teki Lyrimuse'ta, YouTube Music'te çalan şarkının sözlerini senkronize gösterir"
+    "message": "Bu Mac'teki Lyrimuse'ta, YouTube Music'te veya Spotify web oynatıcısında çalan şarkının sözlerini senkronize gösterir"
   },
   "statusConnected": {
     "message": "Lyrimuse'a bağlandı"

@@ -225,6 +225,15 @@ public final class PlayerQueryServer: @unchecked Sendable {
         }
     }
 
+    /// 扩展里读这个平台待播队列的命令。
+    public static func extensionQueueAction(platformID: String) -> String? {
+        switch platformID {
+        case "youtubeMusic": return "ytmQueue"
+        case "spotifyWeb": return "spotifyQueue"
+        default: return nil
+        }
+    }
+
     /// 把一段文字安全地嵌进 AppleScript 双引号字符串字面量:先转义反斜杠,再转义双引号。纯函数,selftest 覆盖。
     public static func appleScriptQuoted(_ text: String) -> String {
         let backslash = String(UnicodeScalar(UInt8(92)))
@@ -484,11 +493,17 @@ public final class PlayerQueryServer: @unchecked Sendable {
                 return makeReply(id: id, output: nil, error: "browser not paired")
             }
             let host = BrowserPositionProbe.probeTargetBundleID(forReported: bundleID) ?? bundleID
-            guard let family = Self.browserFamily(forBundleID: host) else {
-                return makeReply(id: id, output: nil, error: "browser not scriptable")
-            }
             guard let site = Self.browserQueueSite(platformID: platformID) else {
                 return makeReply(id: id, output: nil, error: "unsupported platform")
+            }
+            // Firefox 系浏览器:扩展的 `ytmQueue` / `spotifyQueue` 命令读同一份队列,回同样的记录。
+            if BrowserExtensionBridge.isExtensionBrowser(host), let action = Self.extensionQueueAction(platformID: platformID) {
+                let output = BrowserExtensionStore.shared.run(bundleID: host, host: site.hostMarker, action: action,
+                                                              timeout: Self.scriptTimeout)
+                return makeReply(id: id, output: output.map(site.parse).flatMap { Self.encodedReply($0) }, error: "extension did not answer")
+            }
+            guard let family = Self.browserFamily(forBundleID: host) else {
+                return makeReply(id: id, output: nil, error: "browser not scriptable")
             }
             let output = BrowserTabProbeScript.run(
                 bundleID: host, family: family, hostMarker: site.hostMarker, js: site.js,

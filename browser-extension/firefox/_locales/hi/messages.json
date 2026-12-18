@@ -3,7 +3,7 @@
     "message": "Lyrimuse Bridge"
   },
   "extDescription": {
-    "message": "इस Mac पर Lyrimuse में YouTube Music पर चल रहे गाने के बोल सिंक करके दिखाता है"
+    "message": "इस Mac पर Lyrimuse में YouTube Music या Spotify वेब प्लेयर पर चल रहे गाने के बोल सिंक करके दिखाता है"
   },
   "statusConnected": {
     "message": "Lyrimuse से कनेक्ट है"

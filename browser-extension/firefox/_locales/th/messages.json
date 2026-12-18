@@ -3,7 +3,7 @@
     "message": "Lyrimuse Bridge"
   },
   "extDescription": {
-    "message": "แสดงเนื้อเพลงที่กำลังเล่นใน YouTube Music บน Lyrimuse ใน Mac เครื่องนี้แบบซิงค์"
+    "message": "แสดงเนื้อเพลงที่กำลังเล่นใน YouTube Music หรือ Spotify บนเว็บ บน Lyrimuse ใน Mac เครื่องนี้แบบซิงค์"
   },
   "statusConnected": {
     "message": "เชื่อมต่อกับ Lyrimuse แล้ว"

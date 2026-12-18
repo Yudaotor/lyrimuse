@@ -3,7 +3,7 @@
     "message": "Lyrimuse Bridge"
   },
   "extDescription": {
-    "message": "このMacのLyrimuseで、YouTube Musicで再生中の曲の歌詞を同期して表示します"
+    "message": "このMacのLyrimuseで、YouTube MusicやSpotifyウェブプレイヤーで再生中の曲の歌詞を同期して表示します"
   },
   "statusConnected": {
     "message": "Lyrimuseに接続済み"

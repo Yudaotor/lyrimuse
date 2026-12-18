@@ -3,7 +3,7 @@
     "message": "Lyrimuse Bridge"
   },
   "extDescription": {
-    "message": "Hiển thị lời bài hát đang phát trên YouTube Music trong Lyrimuse trên máy Mac này, đồng bộ theo bài hát"
+    "message": "Hiển thị lời bài hát đang phát trên YouTube Music hoặc trình phát web Spotify trong Lyrimuse trên máy Mac này, đồng bộ theo bài hát"
   },
   "statusConnected": {
     "message": "Đã kết nối với Lyrimuse"

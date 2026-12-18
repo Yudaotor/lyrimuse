@@ -3,7 +3,7 @@
     "message": "Lyrimuse Bridge"
   },
   "extDescription": {
-    "message": "让这台 Mac 上的 Lyrimuse 显示 YouTube Music 正在播放的歌词，并保持同步"
+    "message": "让这台 Mac 上的 Lyrimuse 显示 YouTube Music 或 Spotify 网页版正在播放的歌词，并保持同步"
   },
   "statusConnected": {
     "message": "已连接 Lyrimuse"

@@ -204,10 +204,13 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
     /// 一致,含那步**媒体代理别名解析**(Safari 播网页音频时 MediaRemote 报的是
     /// `com.apple.WebKit.GPU`,要换回宿主 `com.apple.Safari` 才 tell 得动)—— 而 Spotify
     /// 网页版最常见的宿主恰恰就是 Safari,漏了这一步这个探针会**一次都不发起**、且不报错。
+    /// Firefox 系浏览器(`family` 为 nil)由 Lyrimuse 扩展的 `spotifyAd` 命令读,回同样的四段。
     public func kickIfNeeded(bundleIdentifier: String?, key: String) {
         guard let hostBundleID = BrowserPositionProbe.probeTargetBundleID(forReported: bundleIdentifier),
-              let family = BrowserAutomationPermission.family(forBundleID: hostBundleID)
+              BrowserAutomationPermission.family(forBundleID: hostBundleID) != nil
+                || BrowserExtensionBridge.isExtensionBrowser(hostBundleID)
         else { return }
+        let family = BrowserAutomationPermission.family(forBundleID: hostBundleID)
         lock.lock()
         if inFlightKey == key {
             lock.unlock()
@@ -258,7 +261,11 @@ public final class SpotifyWebAdProbe: @unchecked Sendable {
         }
     }
 
-    private static func probeOnce(bundleID: String, family: BrowserAutomationPermission.Family) -> Verdict? {
+    private static func probeOnce(bundleID: String, family: BrowserAutomationPermission.Family?) -> Verdict? {
+        guard let family else {
+            return BrowserExtensionStore.shared.run(bundleID: bundleID, host: hostMarker, action: "spotifyAd",
+                                                    timeout: processTimeout).flatMap(parse)
+        }
         guard let out = BrowserTabProbeScript.run(
             bundleID: bundleID, family: family, hostMarker: hostMarker, js: probeJS,
             eventTimeoutSeconds: eventTimeoutSeconds, processTimeout: processTimeout,
