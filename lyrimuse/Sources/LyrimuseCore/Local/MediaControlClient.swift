@@ -2219,6 +2219,28 @@ public enum MediaControlClient {
         for idleName in idle { appleScriptServers[idleName]?.stop() }
     }
 
+    /// 常驻 osascript 的请求名各是哪个内置播放器的;`appleScriptServerNames` 里每一个都要有。
+    public static let appleScriptServerPlayers: [String: PlaybackPlayer] = [
+        "music": .appleMusic, "spotify": .spotify, "kaset": .kaset, "vox": .vox, "audirvana": .audirvana, "swinsian": .swinsian,
+    ]
+
+    /// 这个播放器(本体 bundle id,`PlayerBundleAliases.canonical` 换过)的常驻 osascript 请求名,没有为 nil。纯函数,selftest 覆盖。
+    public static func appleScriptServerName(forPlayerBundleID bundleID: String) -> String? {
+        appleScriptServerPlayers.first { $0.value.bundleIdentifier == bundleID }?.key
+    }
+
+    /// 播放器进程退出了:它那家的常驻 osascript 当场关掉,不等 `appleScriptServerIdleStop`;同一播放器(含别的版本)还有进程在跑就不关。
+    /// `stop()` 要等正在答的那一次答完,不能在主线程上调。`bundleID` 是本体的。见 02 章决策 367。
+    public static func playerExited(bundleID: String, pid: pid_t) {
+        guard let name = appleScriptServerName(forPlayerBundleID: bundleID), let server = appleScriptServers[name] else { return }
+        DispatchQueue.global(qos: .utility).async {
+            guard server.currentPID != nil, !PlayerProcess.isRunning(bundleID: bundleID, excludingPID: pid) else { return }
+            appleScriptServerLastUse.withLock { $0[name] = nil }
+            server.stop()
+            logger.notice("\(server.label, privacy: .public) stopped: \(bundleID, privacy: .public) exited")
+        }
+    }
+
     // 只认一个 bundle id 的读取:真正跑 media-control 子进程、解析原始输出的逻辑收在 fetchRawMediaControlSnapshot 里,
     // 这里只核对 bundle id 对不对得上。
     private static func fetchMediaControlSnapshot(expectedBundleID: String) -> MediaControlSnapshot? {

@@ -1229,6 +1229,24 @@ private func scriptServerTests() {
     expectEqual(!getServerDecl.isEmpty && !sourceBytes(getServerDecl, contain: "idleStop"), true,
                 "常驻取数(契约): 每拍轮询那个不闲置关")
     expectEqual(MediaControlClient.artworkServerIdleStop > 15, true, "常驻取封面: 闲置阈值比取封面重试的最长间隔(15 秒)长")
+    expectEqual(MediaControlClient.appleScriptServerNames.allSatisfy { MediaControlClient.appleScriptServerPlayers[$0] != nil }, true,
+                "播放器 osascript: 每个请求名都对得上一个播放器")
+    expectEqual(MediaControlClient.appleScriptServerName(forPlayerBundleID: "com.apple.Music"), "music",
+                "播放器 osascript: Apple Music 退出关 music 那个")
+    expectEqual(MediaControlClient.appleScriptServerName(
+        forPlayerBundleID: PlayerBundleAliases.canonical("com.audirvana.Audirvana-Origin")), "audirvana",
+                "播放器 osascript: Audirvana 别的版本按本体认")
+    expectEqual(MediaControlClient.appleScriptServerName(forPlayerBundleID: "com.netease.163music"), nil,
+                "播放器 osascript: 没有常驻 osascript 的播放器不关什么")
+    let playerExitedBody = sourceBody("public static func playerExited(bundleID: String, pid: pid_t) {", in: clientSource)
+    expectEqual(sourceHas(playerExitedBody, "DispatchQueue.global(qos: .utility).async {")
+                && sourceHas(playerExitedBody, "!PlayerProcess.isRunning(bundleID: bundleID, excludingPID: pid)"), true,
+                "播放器 osascript(契约): 退出时在后台队列关,同一播放器还有进程在跑不关")
+    let quitWatcherSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("lyrimuse/Settings/PlayerQuitWatcher.swift"), encoding: .utf8)) ?? ""
+    expectEqual(sourceHas(sourceBody("private func exited(_ bundleID: String, pid: pid_t) {", in: quitWatcherSource),
+                          "MediaControlClient.playerExited(bundleID: bundleID, pid: pid)"), true,
+                "播放器 osascript(契约): 播放器退出的汇合处通知关它的 osascript")
 
     // 常驻 helper(焦点被占时单问那一份):请求行拼法;本机装着 helper 时真跑一次脚本,问一个没在报的 App 答 null。
     expectEqual(NPC.snapshotServerRequest(bundleID: "com.netease.163music", ratePlaying: false), "com.netease.163music",

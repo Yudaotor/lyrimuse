@@ -85,6 +85,7 @@ final class PlayerQuitWatcher {
         guard !reportedExits.contains(pid) else { return }
         reportedExits.append(pid)
         if reportedExits.count > 32 { reportedExits.removeFirst(reportedExits.count - 32) }
+        MediaControlClient.playerExited(bundleID: bundleID, pid: pid)
         playerTerminated(bundleID, pid: pid)
     }
 
