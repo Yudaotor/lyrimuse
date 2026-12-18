@@ -27,9 +27,8 @@ struct LyrimuseApp: App {
         // "Lyrimuse ▸ 设置… ⌘," 那个主菜单项(在 Dock 中显示时才有主菜单),Window(id:)
         // 也白拿了位置/尺寸的自动存档。打开它们需要的环境 action 由一扇隐藏的锚点窗口
         // 捕获,见 MenuBar/MenuBarSceneActions.swift。
-        // 启动时 SwiftUI 默认开的那扇只挂空壳,第一次真开设置才挂 SettingsView(见 SettingsSceneRoot)。
         Settings {
-            SettingsSceneRoot()
+            SettingsView()
         }
         // 主菜单的「关于」「检查更新…」「帮助」跟状态栏菜单对齐,见 AppMainMenuCommands。
         .commands { AppMainMenuCommands() }

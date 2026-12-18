@@ -200,47 +200,19 @@ func checkLyricsWindowLaunchRestore() {
                 true, "静默启动: applicationDidFinishLaunching 末尾的下一拍才算启动流程走完")
     expectEqual(sourceHas(actions, "static func presentSettings(fallback: () -> Void) {\n        LaunchPhase.settingsRequested = true\n"),
                 true, "静默启动: 菜单、快捷键、深链要设置窗口时记一笔,那扇不关")
-    let sceneRoot = source("lyrimuse/Settings/SettingsSceneRoot.swift")
-    expectEqual(sourceHas(sceneRoot, "private let styleKeeper = WindowStyleMaskKeeper(required: [.resizable, .miniaturizable])")
-                && sourceHas(sceneRoot, "guard let window else { return }\n"
-                             + "styleKeeper.attach(to: window)\n"
-                             + "guard LaunchWindowPlan.dropsSettingsWindow("),
-                true, "启动时开窗: 空壳一挂进窗口就补上可调大小,SwiftUI 随后按存档摆窗口时连尺寸一起还原;"
-                    + "不补的话只还原位置、尺寸按空壳的理想尺寸来,挂上真内容再关窗就把用户的设置窗口尺寸写成它(14 章决策 345)")
-    expectEqual(sourceHas(sceneRoot, "guard LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,\n"
-                            + "requested: LaunchPhase.settingsRequested) else { return }\n"
-                            + "// 先透明、下一拍再关,不闪一下;关完把透明度还原,Settings 场景下次开设置还用这扇窗(14 章决策 62)。\n"
-                            + "// 关窗期间不许有窗口动画:开 / 关动画结束时会把透明度还原成动画开始时的 0,盖掉这里设回的 1,\n"
-                            + "// 之后再开设置复用的就是一扇看不见的窗(14 章决策 141)。\n"
-                            + "let animation = window.animationBehavior\n"
-                            + "window.animationBehavior = .none\n"
-                            + "window.alphaValue = 0\n"
-                            + "DispatchQueue.main.async {\n"
-                            + "window.close()\n"
-                            + "window.alphaValue = 1\n"
-                            + "window.animationBehavior = animation\n"),
+    expectEqual(sourceHas(settingsView, "if LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,\n"
+                            + "                                                    requested: LaunchPhase.settingsRequested) {\n"
+                            + "                let animation = window.animationBehavior\n"
+                            + "                window.animationBehavior = .none\n"
+                            + "                window.alphaValue = 0\n"
+                            + "                DispatchQueue.main.async {\n"
+                            + "                    window.close()\n"
+                            + "                    window.alphaValue = 1\n"
+                            + "                    window.animationBehavior = animation\n"
+                            + "                }\n"
+                            + "            }"),
                 true, "启动时开窗: SwiftUI 默认开的设置窗口先透明、下一拍关掉,关完还原透明度;期间关掉窗口动画,"
                     + "不然动画结束时透明度被还原成 0,再开设置是一扇看不见的窗(14 章决策 141)")
-    expectEqual(sourceBytes(settingsView, contain: "LaunchWindowPlan.dropsSettingsWindow"), false,
-                "启动时开窗: 关窗只在空壳上做,真内容挂上时已经不在「启动中、没人要过」")
-    expectEqual(sourceHas(source("lyrimuse/App.swift"), "Settings {\n            SettingsSceneRoot()\n        }"), true,
-                "启动时开窗: Settings 场景的根是 SettingsSceneRoot,启动时那扇只挂空壳(14 章决策 345)")
-    expectEqual(sourceHas(sceneRoot, "if gate.isMounted {\n            SettingsView()\n        } else {\n            SettingsLaunchShell()\n        }"),
-                true, "启动时开窗: 没挂真内容时是空壳,挂上之后才是 SettingsView")
-    expectEqual(sourceHas(actions, "LaunchPhase.settingsRequested = true\n        SettingsContentGate.shared.mount()\n"
-                            + "        ClosedWindowContent.finishPendingReshows()"),
-                true, "启动时开窗: 菜单、快捷键、深链开设置之前先挂真内容,开窗第一帧就是它")
-    expectEqual(sourceHas(sceneRoot, "// 不经 presentSettings 的入口(引导里的 openSettings、用户直接按主菜单「设置…」)开出这扇窗时当场换成真内容。\n"
-                            + "if !LaunchWindowPlan.dropsSettingsWindow(launching: LaunchPhase.isLaunching,\n"
-                            + "requested: LaunchPhase.settingsRequested) {\n"
-                            + "SettingsContentGate.shared.mount()"),
-                true, "启动时开窗: 不经 presentSettings 开出来的设置窗口,空壳一露面就换成真内容")
-    expectEqual(sourceHas(sceneRoot, "Color.clear\n"
-                            + ".settingsWindowFrame(sidebarWidth: SettingsView.fittedSidebarWidth())\n"
-                            + ".navigationTitle(L10n.t(\"设置\"))")
-                && sourceHas(settingsView, ".settingsWindowFrame(sidebarWidth: sidebarWidth)")
-                && sourceHas(settingsView, "private var sidebarWidth: CGFloat { Self.fittedSidebarWidth() }"),
-                true, "启动时开窗: 空壳跟真内容用同一处尺寸上下限、同样的侧栏宽度和标题,窗口尺寸存档不被空壳改掉")
     let settings = source("lyrimuse/Settings/AppSettings.swift")
     expectEqual(sourceHas(settings, "defaults.set(silentLaunch, forKey: Keys.silentLaunch)\n"
                             + "            // 打开时顺带关掉「在 Dock 中显示」,只留菜单栏图标;之后用户再把 Dock 打开不拦(14 章决策 62)。\n"
