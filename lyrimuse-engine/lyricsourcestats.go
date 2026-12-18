@@ -807,7 +807,7 @@ func startLyricSourceStats(ctx context.Context) {
 	s.stopLoop, s.loopDone = cancel, make(chan struct{})
 	go func() {
 		defer close(s.loopDone)
-		t := time.NewTicker(lyricSourceStatsFlushEvery)
+		t := newCadence(lyricSourceStatsFlushEvery)
 		defer t.Stop()
 		for {
 			select {

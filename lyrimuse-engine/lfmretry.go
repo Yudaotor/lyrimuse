@@ -336,7 +336,7 @@ func processLfmRetry(ctx context.Context, now time.Time, user string, submit lfm
 // 没配 Last.fm 写入、或凭据已判死时整轮跳过,重新授权(主循环换了新的写入器)之后自然接着做;
 // 判死的原因是 key 被拒时,隔 lastfmKeyProbeInterval 探一次 key,恢复了就当轮接着重发。
 func startLfmRetryLoop(ctx context.Context) {
-	t := time.NewTicker(lfmRetryInterval)
+	t := newCadence(lfmRetryInterval)
 	defer t.Stop()
 	for {
 		select {

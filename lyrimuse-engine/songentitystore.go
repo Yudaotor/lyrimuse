@@ -117,7 +117,7 @@ func songEntityUserPath() string   { return configFilePath(clientName + "-song-e
 func startSongEntityShadow(ctx context.Context) {
 	timer := newWallTimer(songEntityBuildDelay)
 	defer timer.Stop()
-	check := time.NewTicker(songShareCheckInterval)
+	check := newCadence(songShareCheckInterval)
 	defer check.Stop()
 	started, sharing := false, false
 	var update <-chan time.Time     // 缓存落盘之后攒几秒,到点增量重算一次

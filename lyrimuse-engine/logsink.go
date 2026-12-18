@@ -379,7 +379,7 @@ func releaseLogRotation() {
 // logSinkMaintenanceLoop:每 30 秒结算一次超过窗口的重复计数和到点的审计汇总。只在常驻模式跑;
 // 子命令生命周期短,退出时 flushLogSink 一次性结算就够。
 func logSinkMaintenanceLoop() {
-	t := time.NewTicker(30 * time.Second)
+	t := newCadence(30 * time.Second)
 	defer t.Stop()
 	for range t.C {
 		flushAPICallSummaries(time.Now(), false)

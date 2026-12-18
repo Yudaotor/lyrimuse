@@ -173,7 +173,7 @@ func runNeteaseEpisodesWatcher(ctx context.Context, p *neteaseEpisodesPublisher,
 // (返回 true,调用方换目录重盯)。
 func neteaseEpisodesFollow(ctx context.Context, p *neteaseEpisodesPublisher, writes <-chan struct{}, stopped <-chan struct{},
 	recheck time.Duration, pathFor func() string) bool {
-	ticker := time.NewTicker(recheck)
+	ticker := newCadence(recheck)
 	defer ticker.Stop()
 	for {
 		select {

@@ -2330,7 +2330,7 @@ func run(ctx context.Context, cfg *config, lb *lbClient) error {
 	go startNeteaseNamesSweep(ctx)                    // 歌曲实体阶段 2:网易云歌曲 id 补登记名与别名,见 songentityneteasenames.go
 	go startPlayerCatalogSweep(ctx)                   // 在汽水、Spotify、Amazon、网易云上放过的条目按客户端本机缓存补一次歌曲页、专辑 id,见 playercatalogbackfill.go
 
-	ticker := time.NewTicker(pollInterval)
+	ticker := newCadence(pollInterval) // 跟其他常驻兜底同一拍醒,见 wakebeat.go
 	defer ticker.Stop()
 	// 快速通道:App 一写播放状态就跑一轮,不等主节拍(见 appsource.go)。盯着状态文件所在的目录(见 dirwatch.go);
 	// 盯不了时退回每 appStateCheckInterval 看一次。

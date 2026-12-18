@@ -248,7 +248,7 @@ func lbSubmitDelivered(ctx context.Context, lb *lbClient, listenedAt int64, meta
 // startLBRetryLoop 后台常驻:启动后先等一轮,之后每 lbRetryInterval 重发一次。LB 还在 429 冷却时
 // submit 自己会直接跳过(返回瞬时错误),这里不用另外判断。
 func startLBRetryLoop(ctx context.Context, lb *lbClient) {
-	t := time.NewTicker(lbRetryInterval)
+	t := newCadence(lbRetryInterval)
 	defer t.Stop()
 	for {
 		select {

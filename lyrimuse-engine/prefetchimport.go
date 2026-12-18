@@ -86,7 +86,7 @@ func startPrefetchImporter(ctx context.Context) {
 		return
 	}
 	prefetchImportWait(ctx, prefetchImportStartDelay)
-	ticker := time.NewTicker(prefetchImportCheckInterval)
+	ticker := newCadence(prefetchImportCheckInterval)
 	defer ticker.Stop()
 	for ctx.Err() == nil {
 		runPrefetchImport(ctx)

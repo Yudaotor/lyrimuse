@@ -66,7 +66,7 @@ func startCompanionLaunchWatcher(ctx context.Context, appAvailable func() bool) 
 	writes := make(chan struct{}, 1)
 	watchStopped, watched := startDirWatch(ctx, configDir(), writes)
 	interval := companionCheckInterval
-	ticker := time.NewTicker(interval)
+	ticker := newCadence(interval) // 空闲兜底挂共用节拍,见 wakebeat.go
 	defer ticker.Stop()
 	var w companionWatch
 	for {
@@ -90,7 +90,7 @@ func startCompanionLaunchWatcher(ctx context.Context, appAvailable func() bool) 
 		}
 		if next != interval {
 			interval = next
-			ticker.Reset(interval)
+			ticker.retime(interval)
 		}
 	}
 }
