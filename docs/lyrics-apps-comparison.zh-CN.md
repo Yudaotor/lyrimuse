@@ -27,7 +27,7 @@
 | 许可证 · 价格 | GPL-3.0 · 免费 | MPL-2.0 · 免费 | MIT · 免费 |
 | 最新发布 | v1.11.0（2026-10） | v1.6.3（2022-04） | v3.3（2025-11） |
 | 最低 macOS | 14（Sonoma） | 10.11 | 15（Sequoia） |
-| 支持的播放器 | Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗、酷我、汽水音乐、洛雪音乐、KKBOX、StreetVoice、Amazon Music、Kaset（YouTube Music）、Pear Desktop（YouTube Music）、ytm-rs（YouTube Music）、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、微信读书（听书）、Apple Podcasts（播客单集不当歌，但缓存了文字稿的单集会逐词显示文字稿）——可任意组合 | Apple Music、Spotify、Vox、Audirvana、Swinsian（经其 MusicPlayer 组件） | Spotify、Apple Music |
+| 支持的播放器 | Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗、酷我、汽水音乐、洛雪音乐、KKBOX、街声、Amazon Music、Kaset（YouTube Music）、Pear Desktop（YouTube Music）、ytm-rs（YouTube Music）、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、微信读书（听书）、Apple Podcasts（播客单集不当歌，但缓存了文字稿的单集会逐词显示文字稿）——可任意组合 | Apple Music、Spotify、Vox、Audirvana、Swinsian（经其 MusicPlayer 组件） | Spotify、Apple Music |
 | 浏览器网页播放器 | YouTube Music 与 Spotify 网页版，跟随页面自身进度同步 | — | — |
 | 自动查证的歌词源 | 网易云、QQ 音乐、酷狗、酷我、咪咕、LRCLIB、LyricFind、Deezer、AMLL、汽水音乐、VIBE、Genie、PetitLyrics、Zing MP3、Megalobiz、Better Lyrics、Apple Music（官方源，需连账号） | 多个（经其 LyricsKit 组件） | 3 个：Spotify、LRCLIB、网易云 |
 | 匹配选择 | 所有源的全部候选统一打分（歌名/歌手/专辑/上报时长吻合度 + 逐字时间轴等质量信号）；每首歌都有决策面板，列出各候选得分与胜出原因；手动选定的歌词会被锁定、绝不被自动覆盖 | — | — |
@@ -43,7 +43,7 @@
 
 ## Lyrimuse 的定位
 
-Lyrimuse 面向另外两家没有完全覆盖的听歌方式：你用 **QQ 音乐、网易云音乐、酷狗、酷我、汽水音乐、洛雪音乐、KKBOX、StreetVoice、Amazon Music 或 Kaset** 听歌
+Lyrimuse 面向另外两家没有完全覆盖的听歌方式：你用 **QQ 音乐、网易云音乐、酷狗、酷我、汽水音乐、洛雪音乐、KKBOX、街声、Amazon Music 或 Kaset** 听歌
 （不只是 Apple Music / Spotify）；你在**浏览器里开 YouTube Music 或 Spotify 网页版**、
 也想要跟着页面进度精确同步的桌面歌词；你想在原文旁边看到**普通话拼音、粤拼或韩语罗马音**；或者你想让
 **Last.fm / ListenBrainz 打卡和听歌统计**与歌词在同一个应用里完成——全部免费、开源、

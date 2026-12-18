@@ -22,7 +22,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case soda = "soda_music"
     /// Electron 应用,走 media-control,没有 AppleScript 字典、没有沙盒。播放中约每 1.06 秒重发一次锚点,位置精确到微秒、跟墙钟一致(实测 92 秒累计偏差 0.8 毫秒),归 cleanExtrapolated —— 跟它此前作为信任播放器走的是同一档,内置化不改变位置行为。开播先发一帧只有歌名的(歌手空、时长 0、rate 0),约半秒后才补齐,所以 artistArrivesLate;开播那个 0 锚点没见过原样重发。切歌时会先撤掉 Now Playing(多数 4~5 秒,刚开播一张专辑后的第一次切歌实测有过 19 秒),暂停着点开新列表加载时也撤,所以 dropsSessionBetweenTracks。歌手名取每首歌自己的 artist_roles,同一个歌手也时有时无括号里的译名(`Taylor Swift` / `Taylor Swift (泰勒絲)`、`周杰倫` / `周杰倫 (Jay Chou)`)。nativeLyricSource 填 kkbox:不是歌词源(接入走不通,见 kkboxlyrics.go 头注),是用它放歌时读它自己缓存里的那份歌词,享受同源加权。processName 5 字节。
     case kkbox = "kkbox"
-    /// 街声大陆版 5.14.1（Apple Silicon 上的 iPhone/iPad 应用），进程名 streetvoice。系统提供歌名、歌手和递增的已播秒数，专辑可能为空、总时长可能为 0。沿用原信任播放器的位置档位，不依赖额外权限或专用歌词源。
+    /// 街声大陆版(5.14.1,Apple Silicon 上跑的 iPhone / iPad 应用,没有 AppleScript 字典、带沙盒),走 media-control。系统会话只报歌名和歌手:每首时长都是 0、专辑为空,打卡时长由引擎拿已采纳歌词的曲长补(streetVoiceSessionDurationSecs)。锚点只在开播、暂停、恢复、跳转时发,归 cleanExtrapolated。换歌不撤会话:旧歌先报一份暂停,新歌先发暂停态的 0 秒完整帧、再翻成在放,开播锚点晚约 0.45 秒,按学到的滞后补;冷启动后第一首反而早约 1.2 秒。暂停那一份是真实停住的位置,恢复后出声比锚点晚约 0.1 秒,恢复那一份有时不带位置。暂停中跳转不发事件,恢复时才带新位置。media-control 的播放、暂停都接。退出时先报暂停再撤会话。processName 11 字节。
     case streetVoiceCN = "streetvoice_cn"
     /// 自己有 AppleScript 字典,曲目与播放位置都走它直问 Spotify.app(跟 Apple Music 同一条路);media-control 只负责回答「现在是谁在放」,以及 AppleScript 不可达时兜底。duration 那边是毫秒,Music.app 是秒。
     case spotify = "spotify"

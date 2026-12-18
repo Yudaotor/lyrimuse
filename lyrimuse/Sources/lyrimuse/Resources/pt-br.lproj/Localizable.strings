@@ -3213,6 +3213,7 @@
 "行数" = "Linhas";
 "行时间略有出入" = "tempos de linha um pouco diferentes";
 "行间距" = "Entrelinhas";
+"街声" = "StreetVoice";
 "街声大陆版，独立音乐平台" = "StreetVoice para a China continental, uma plataforma de música independente";
 "补交" = "Enviar pendentes";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Envio interrompido; restam %@ audições, continue mais tarde";

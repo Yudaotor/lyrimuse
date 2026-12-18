@@ -19,7 +19,7 @@ extension PlaybackPlayer {
         case .kuwo: return L10n.t("酷我音乐")
         case .soda: return L10n.t("汽水音乐")
         case .kkbox: return "KKBOX"
-        case .streetVoiceCN: return "StreetVoice"
+        case .streetVoiceCN: return L10n.t("街声")
         case .spotify: return "Spotify"
         case .amazonMusic: return "Amazon Music"
         case .kaset: return "Kaset"

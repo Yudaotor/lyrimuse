@@ -446,6 +446,9 @@ private func checkDiscordActivity() {
     expectEqual([app(.ytmRs).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.ytmRs.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.ytmRs.registeredName], ["ytmRs", "1580803972791533640", "ytm-rs"],
                 "Discord 应用: ytm-rs 归自己的应用")
+    expectEqual([app(.streetVoiceCN).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.streetVoiceCN.bundleIdentifier, webPlatformID: nil),
+                 DiscordPresence.Application.streetVoice.registeredName], ["streetVoice", "1583359584959991941", "街声"],
+                "Discord 应用: 街声归自己的应用")
     expectEqual(DiscordPresence.application(forBundleID: "com.example.player", webPlatformID: nil), .lyrimuse,
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,

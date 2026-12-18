@@ -217,7 +217,7 @@
       "bundleID": "streetvoice.streetvoice.streetvoicecn",
       "goBundleConst": "streetVoiceCNBundleID",
       "processName": "streetvoice",
-      "displayName": {"literal": "StreetVoice"},
+      "displayName": {"l10n": "街声"},
       "scrobbleLabel": "StreetVoice (macOS)",
       "nativeLyricSource": null,
       "positionTier": "cleanExtrapolated",
@@ -236,7 +236,7 @@
       "tint": {"rgb": [0.98, 0.35, 0.37]},
       "fallbackSymbol": "music.note",
       "bundledIcon": "StreetVoiceCNIcon",
-      "note": "街声大陆版 5.14.1（Apple Silicon 上的 iPhone/iPad 应用），进程名 streetvoice。系统提供歌名、歌手和递增的已播秒数，专辑可能为空、总时长可能为 0。沿用原信任播放器的位置档位，不依赖额外权限或专用歌词源。"
+      "note": "街声大陆版(5.14.1,Apple Silicon 上跑的 iPhone / iPad 应用,没有 AppleScript 字典、带沙盒),走 media-control。系统会话只报歌名和歌手:每首时长都是 0、专辑为空,打卡时长由引擎拿已采纳歌词的曲长补(streetVoiceSessionDurationSecs)。锚点只在开播、暂停、恢复、跳转时发,归 cleanExtrapolated。换歌不撤会话:旧歌先报一份暂停,新歌先发暂停态的 0 秒完整帧、再翻成在放,开播锚点晚约 0.45 秒,按学到的滞后补;冷启动后第一首反而早约 1.2 秒。暂停那一份是真实停住的位置,恢复后出声比锚点晚约 0.1 秒,恢复那一份有时不带位置。暂停中跳转不发事件,恢复时才带新位置。media-control 的播放、暂停都接。退出时先报暂停再撤会话。processName 11 字节。"
     },
     {
       "id": "spotify",

@@ -1465,6 +1465,12 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		p.sess.meta.Duration, p.cur.Duration) {
 		p.sess.meta.Duration = p.cur.Duration
 	}
+	// 街声每首都报时长 0:拿已采纳歌词的歌曲时长补进会话 meta,打卡阈值才有分母。
+	if p.sess != nil {
+		if d := streetVoiceSessionDurationSecs(p.sess.key == key, p.sess.meta.Duration, p.cur); d > 0 {
+			p.sess.meta.Duration = d
+		}
+	}
 	// 汽水非会员试听:会话开在试听段还没查到的那一拍,记下的是试听段长度,查到之后补成整首 ——
 	// 否则试听 30 秒就够着「听满一半」,被记成一次收听。判据见 sodaPreviewSessionBackfill。
 	if p.sess != nil && p.sess.key == key &&
@@ -2108,6 +2114,21 @@ func (p *poller) applyBridgeResult(r bridgeFetchResult) {
 // 语义、理由与四个条件各自防什么,见 handle() 里唯一那处调用点上方的注释。
 func needsRadioDurationBackfill(sameTrack, radio bool, sessionDuration, currentDuration float64) bool {
 	return sameTrack && radio && sessionDuration <= 0 && currentDuration > 0
+}
+
+// streetVoiceSessionDurationSecs:街声会话该补的曲长,0 = 这一拍不补。街声不报时长,会话 meta 没有分母时
+// listenThreshold 退回 240s 上限,4 分钟以内的歌整首放完也记不上。取已采纳歌词判决里的歌曲时长
+// (appliedSongDurationSecs,同 albumHintDurationSecs 给 MV 换歌曲版时长);判决没出来是 0,下一拍再问。
+// 只认街声、只填空缺、播放器自己报了时长就不补,别放宽到别家:别家报的时长才是这一版录音的真长度。见 12 章决策 206。
+func streetVoiceSessionDurationSecs(sameTrack bool, sessionDuration float64, cur snapshot) float64 {
+	if !sameTrack || sessionDuration > 0 || cur.Duration > 0 || cur.Bundle != streetVoiceCNBundleID {
+		return 0
+	}
+	key, e, ok := resolvedEnrichEntryKey(cur.Artist, cur.Title, cur.Album)
+	if !ok {
+		return 0
+	}
+	return appliedSongDurationSecs(key, e.LyricsDecisionApplied)
 }
 
 // nullStreakMeansStopped:连续读空到了当停播处理的地步 —— 三拍,而且持续够 nullClearMinWait(见 poller.nullSince)。
