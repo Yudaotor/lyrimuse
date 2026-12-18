@@ -1,4 +1,7 @@
 import Foundation
+import os
+
+private let streetVoiceClockLogger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "local")
 
 /// 街声(StreetVoice 中国版)不报时长时的位置表。它播放中不重发锚点,开播连发好几份锚点(准的只有一份),
 /// 换歌第一帧带着上一首的进度,Lyrimuse 自己发的跳转也不回帧。每份读数按「读数时刻 − 位置」推出起点,
@@ -49,6 +52,9 @@ struct StreetVoiceClock {
             abs($0.elapsed - raw) > Self.sameElapsedSecs || abs($0.at.timeIntervalSince(anchorAt)) > Self.sameStartSecs
         } ?? true
         if isNewAnchor {
+            if let hold = seekHold {
+                streetVoiceClockLogger.notice("streetvoice clock: own seek hold released by anchor \(raw, format: .fixed(precision: 3)) (target \(hold.target, format: .fixed(precision: 3)))")
+            }
             seekHold = nil
             adopt(raw: raw, anchorAt: anchorAt, readStart: readStart, rate: rate, now: now, afterCarry: afterCarry)
             lastAnchor = (raw, anchorAt)
@@ -87,6 +93,7 @@ struct StreetVoiceClock {
 
     /// Lyrimuse 自己发出一次跳转。
     mutating func noteOwnSeek(to target: Double, playing: Bool, now: Date) {
+        streetVoiceClockLogger.notice("streetvoice clock: own seek to \(target, format: .fixed(precision: 3)) held (playing \(playing, privacy: .public))")
         seekHold = (lastRaw, target, playing ? now.addingTimeInterval(Self.seekLandLagSecs) : nil)
         carryElapsed = nil
         last = (target, now, playing, last?.rate ?? 1)
@@ -100,6 +107,7 @@ struct StreetVoiceClock {
     /// `afterCarry`:这一首前一份读数(在放或暂停)还是带过来的旧进度,或者这一首带过旧进度、前一份是暂停中的 0 帧。
     private mutating func adopt(raw: Double, anchorAt: Date, readStart: Date, rate: Double, now: Date, afterCarry: Bool) {
         if isCarry(raw) {
+            streetVoiceClockLogger.notice("streetvoice clock: switch frame carries previous progress \(raw, format: .fixed(precision: 3)), counted from 0")
             startAt = anchorAt
             openingRepeatTaken = false
             openingAfterCarryTaken = false
@@ -110,15 +118,18 @@ struct StreetVoiceClock {
            Self.openingRepeatGapSecs.contains(anchorAt.timeIntervalSince(prev.at)) {
             startAt = readStart.addingTimeInterval(-Self.openingRepeatLagSecs)
             openingRepeatTaken = true
+            streetVoiceClockLogger.notice("streetvoice clock: repeat zero anchor after \(anchorAt.timeIntervalSince(prev.at), format: .fixed(precision: 3))s taken minus \(Self.openingRepeatLagSecs, format: .fixed(precision: 2))s")
             return
         }
         if isZero, openingRepeatTaken || openingAfterCarryTaken, let start = startAt,
            now.timeIntervalSince(start) * rate < Self.openingWindowSecs {
+            streetVoiceClockLogger.notice("streetvoice clock: late zero anchor ignored at \(now.timeIntervalSince(start) * rate, format: .fixed(precision: 3))s into the track")
             return
         }
         if isZero, afterCarry, let start = startAt, now.timeIntervalSince(start) * rate < Self.openingWindowSecs {
             startAt = readStart.addingTimeInterval(-Self.openingRepeatLagSecs)
             openingAfterCarryTaken = true
+            streetVoiceClockLogger.notice("streetvoice clock: zero anchor after carried-over progress taken minus \(Self.openingRepeatLagSecs, format: .fixed(precision: 2))s")
             return
         }
         startAt = readStart

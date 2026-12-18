@@ -236,7 +236,7 @@
       "tint": {"rgb": [0.98, 0.35, 0.37]},
       "fallbackSymbol": "music.note",
       "bundledIcon": "StreetVoiceCNIcon",
-      "note": "街声大陆版(5.14.1,Apple Silicon 上跑的 iPhone / iPad 应用,没有 AppleScript 字典、带沙盒),走 media-control。系统会话只报歌名、歌手和封面:每首时长都是 0、专辑为空。容器里的歌曲缓存库(streetvoice_13.sqlite,换歌那一刻写入这一首)有曲目 id、整秒时长和上传者用户名,引擎按歌名 + 歌手认出这一首,补打卡时长、记曲目 id 和网页歌曲页,所以要完全磁盘访问;没授权时打卡时长退回已采纳歌词的曲长(streetVoiceSessionDurationSecs)。锚点只在开播、暂停、恢复时发,Lyrimuse 发的跳转不回帧,归 cleanExtrapolated,位置由 App 的 StreetVoiceClock 算:换歌第一帧带着上一首的进度,开播帧早于真起点约 0.2 秒,其后 0.5~0.85 秒补发的 0 帧晚约 0.35 秒,偶尔还有更晚的 0 帧(见过 +1.35、+3.8 秒)。暂停中收到暂停命令会放起来。退出时先报暂停再撤会话。processName 11 字节。"
+      "note": "街声大陆版(5.14.1,Apple Silicon 上跑的 iPhone / iPad 应用,没有 AppleScript 字典、带沙盒),走 media-control。系统会话只报歌名、歌手和封面:每首时长都是 0、专辑为空。容器里的歌曲缓存库(streetvoice_13.sqlite,换歌那一刻写入这一首)有曲目 id、整秒时长和上传者用户名,引擎按歌名 + 歌手认出这一首,补打卡时长、记曲目 id 和网页歌曲页,所以要完全磁盘访问;没授权时打卡时长退回已采纳歌词的曲长(streetVoiceSessionDurationSecs)。锚点只在开播、暂停、恢复时发,Lyrimuse 发的跳转不回帧,归 cleanExtrapolated,位置由 App 的 StreetVoiceClock 算:换歌第一帧带着上一首的进度,开播帧早于真起点约 0.2 秒,约 0.5~0.57 秒后补发的 0 帧晚 0.2~0.4 秒,偶尔还有更晚的 0 帧(见过 +1.35、+3.8 秒)。暂停中收到暂停命令会放起来。退出时先报暂停再撤会话。processName 11 字节。"
     },
     {
       "id": "spotify",

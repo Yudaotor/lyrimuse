@@ -1876,6 +1876,7 @@ private func replayStreetVoiceClock() {
         expectEqual(near(shown, 10, 0.03), true, "回放·街声换歌没带旧进度: 暂停中的 0 帧之后来的在放 0 帧原样采用、不按补发扣(\(fmt(shown)))")
     }
     do {
+        // 这条序列下放出来比真起点早约 0.45 秒(02 章决策 369 的已知边界):10.447 钉的是现状,不是理想值。
         let rig = ReplayRig("streetvoice-next-paused-zero")
         defer { rig.tearDown() }
         for t in [-20.0, -10] { rig.tick(frame("甲", 0, -59.986, t), at: at(s0 + t)) }
