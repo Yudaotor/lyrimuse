@@ -304,7 +304,7 @@
 "YouTube Music 使用哪个浏览器？" = "Bạn nghe YouTube Music bằng trình duyệt nào?";
 "YouTube Music 原名" = "Tên gốc trên YouTube Music";
 "YouTube Music 在当前网络所在地区不可用（地区限制，并非网络故障）" = "YouTube Music không khả dụng ở khu vực của mạng hiện tại (giới hạn khu vực, không phải lỗi mạng)";
-"YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），随后在系统授权请求中选择「允许」。之后可在设置的「播放器 › 网页版」中更改" = "YouTube Music phát trong trình duyệt, Lyrimuse đọc vị trí phát qua trình duyệt đó. Chọn các trình duyệt bạn dùng (có thể chọn nhiều), rồi chọn “Cho phép” khi macOS yêu cầu cấp quyền. Có thể thay đổi sau trong Cài đặt › Trình phát › Web";
+"YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），之后可在设置的「播放器 › 网页版」中更改" = "YouTube Music phát trong trình duyệt, Lyrimuse đọc vị trí phát qua trình duyệt đó. Chọn các trình duyệt bạn dùng (có thể chọn nhiều). Có thể thay đổi sau trong Cài đặt › Trình phát › Web";
 "YouTube Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "YouTube Music từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "YouTube Music 歌手页" = "Trang nghệ sĩ YouTube Music";
 "YouTube Music 歌曲页" = "Trang bài hát YouTube Music";
@@ -764,6 +764,7 @@
 "凭据" = "Thông tin đăng nhập";
 "凭据保存在钥匙串中，仅发送至此脚本访问的主机，不交给脚本" = "Lyrimuse lưu thông tin đăng nhập trong Chuỗi khóa và chỉ gửi đến các máy chủ mà tập lệnh này truy cập, không giao cho tập lệnh";
 "出现「跳过」按钮时自动点按，无法跳过的广告照常播放。适用于网页版和 Pear Desktop，需要「辅助功能」权限。网页版位于后台标签页时将短暂切换至该标签页再切回，当前使用的浏览器窗口不受影响。Pear Desktop 的窗口需露在屏幕上，最小化或被其他窗口完全挡住时无法跳过" = "Tự động bấm khi nút “Bỏ qua” xuất hiện; quảng cáo không bỏ qua được vẫn phát như thường. Dùng được với bản web và Pear Desktop, cần quyền Trợ năng. Nếu bản web ở tab nền, Lyrimuse sẽ chuyển nhanh sang tab đó rồi quay lại, không ảnh hưởng đến cửa sổ trình duyệt bạn đang dùng. Cửa sổ Pear Desktop phải hiển thị trên màn hình; khi thu nhỏ hoặc bị che hoàn toàn thì không bỏ qua được";
+"出现系统授权请求时，请选择「允许」" = "Chọn “Cho phép” khi macOS yêu cầu cấp quyền";
 "出生日期" = "Ngày sinh";
 "分享…" = "Chia sẻ…";
 "分享歌词" = "Chia sẻ lời";
@@ -1034,6 +1035,7 @@
 "在 %@ 中搜索" = "Tìm trong %@";
 "在 %@ 中播放" = "Phát trong %@";
 "在 %@ 中显示" = "Hiển thị trong %@";
+"在 %@ 里听 YouTube Music 或 Spotify？" = "Bạn đang nghe YouTube Music hoặc Spotify trong %@?";
 "在 Apple Music 中打开" = "Mở trong Apple Music";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "Trên thanh menu của Arc: View › Developer › Allow JavaScript from Apple Events";
 "在 Brave 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "Trên thanh menu của Brave, chọn Xem › Nhà phát triển › “Cho phép JavaScript từ Apple Events”";
@@ -1163,6 +1165,7 @@
 "存在差异" = "Khác biệt";
 "存在标题更吻合的候选，撤销逐字加分" = "Có kết quả khớp tên bài hát hơn, nên rút lại điểm cộng cho lời theo từng chữ";
 "孟加拉语" = "Tiếng Bangla";
+"安装 Lyrimuse 扩展后就能显示歌词" = "Cài tiện ích Lyrimuse để xem lời bài hát";
 "安装并登录后将自动连接；网页版和手机版不支持连接" = "Sẽ tự động kết nối sau khi cài đặt và đăng nhập; phiên bản web và di động không kết nối được";
 "安装文件不完整，请删除后重新添加" = "Tệp cài đặt không đầy đủ, hãy xóa rồi thêm lại";
 "完全一致" = "Giống hệt";

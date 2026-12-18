@@ -33,6 +33,15 @@ final class BrowserExtensionServer: ObservableObject {
     @Published private(set) var lastSeen: [String: Date] =
         BrowserExtensionBridge.decodeLastSeen(UserDefaults.standard.string(forKey: BrowserExtensionBridge.lastSeenDefaultsKey))
 
+    /// 扩展状态那一句,设置页的浏览器气泡和首启引导共用。
+    static func statusText(_ status: BrowserExtensionBridge.ExtensionStatus) -> String {
+        switch status {
+        case .connected: return L10n.t("已连接 Lyrimuse 扩展")
+        case .installed: return L10n.t("已安装 Lyrimuse 扩展，打开播放页面时自动连接")
+        case .missing: return L10n.t("未连接：请在此浏览器中安装 Lyrimuse 扩展")
+        }
+    }
+
     /// 设置页那一格显示什么、头像挂不挂角标,都按这个判。
     func status(for bundleID: String) -> BrowserExtensionBridge.ExtensionStatus {
         BrowserExtensionBridge.status(connected: connectedBrowsers.contains(bundleID), lastSeen: lastSeen[bundleID])

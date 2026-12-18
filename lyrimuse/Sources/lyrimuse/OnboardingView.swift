@@ -69,6 +69,8 @@ struct OnboardingView: View {
     /// 「从应用程序中选择…」挑到一个驱不动的 App 时的错误文案(本体在
     /// `BrowserPairing.chooseFromApplications`,那边只返回文案、不碰视图状态)。
     @State private var browserPickerError: String?
+    /// 引导里选了 Firefox 系浏览器时那几行扩展状态,装好扩展后跟着变。
+    @ObservedObject private var extensionServer = BrowserExtensionServer.shared
     /// 撒花放过几次 —— 换一个更大的值就重放一阵(见 `ConfettiOverlay.burst`)。
     ///
     /// 跟 `step` / `furthestStep` 同一档**不持久化**:引导本身是一次性流程,存下来只会多一个
@@ -707,11 +709,13 @@ struct OnboardingView: View {
         //
         // 改成一份稳定列表之后,点击的唯一视觉变化就是那张卡自己的选中态,位置不动。
         let candidates = BrowserPairing.candidateBrowsers(platformID: platformID)
+        let paired = candidates.filter { BrowserPairing.isPaired($0, platformID: platformID) }
+        let viaExtension = paired.filter { BrowserExtensionBridge.isExtensionBrowser($0) }
         return VStack(alignment: .leading, spacing: 16) {
             Text(L10n.t("YouTube Music 使用哪个浏览器？"))
                 .font(.title2.bold())
                 .onboardingReveal(0)
-            Text(L10n.t("YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），随后在系统授权请求中选择「允许」。之后可在设置的「播放器 › 网页版」中更改"))
+            Text(L10n.t("YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），之后可在设置的「播放器 › 网页版」中更改"))
                 .foregroundStyle(.secondary)
                 .onboardingReveal(1)
             if candidates.isEmpty {
@@ -741,6 +745,17 @@ struct OnboardingView: View {
                 // 列表不换位置 + 取消勾选不再批量删配对,两条都有 selftest 闸钉着),
                 // 这行小字只是补充说明,不是那个 bug 的修复本体。
             }
+            // 选中的 Firefox 系浏览器靠扩展读页面,不弹系统授权:每个一行扩展状态,没装给商店入口;选了别的才提系统授权。
+            if !viaExtension.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(viaExtension, id: \.self) { extensionRow(bundleID: $0) }
+                }
+            }
+            if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) }) {
+                Text(L10n.t("出现系统授权请求时，请选择「允许」"))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
             // 「从应用程序中选择…」。在此之前引导页只铺得出
             // `knownBrowserBundleIDs` 里装了的那几个(Chrome / Edge / Brave / Arc / Safari),而
             // Vivaldi / Opera / Chromium 各分支都驱得动 ——
@@ -766,6 +781,30 @@ struct OnboardingView: View {
             Button(L10n.t("好"), role: .cancel) { browserPickerError = nil }
         } message: {
             Text(browserPickerError ?? "")
+        }
+    }
+
+    private func extensionRow(bundleID: String) -> some View {
+        let status = extensionServer.status(for: bundleID)
+        return HStack(spacing: 10) {
+            if let icon = AppIconResolver.icon(forBundleID: bundleID) {
+                Image(nsImage: icon).resizable().frame(width: 22, height: 22)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(FeatureSettingsStore.appDisplayName(forBundleID: bundleID) ?? bundleID)
+                    .font(.system(size: 13))
+                Text(BrowserExtensionServer.statusText(status))
+                    .font(.system(size: 11))
+                    .foregroundStyle(status == .connected ? Color.green : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            if status == .missing {
+                Button(L10n.t("获取扩展…")) { ExternalOpener.open(BrowserExtensionBridge.addonPageURL) }
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+            }
         }
     }
 

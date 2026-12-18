@@ -10796,103 +10796,103 @@
         }
       }
     },
-    "YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），随后在系统授权请求中选择「允许」。之后可在设置的「播放器 › 网页版」中更改" : {
+    "YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），之后可在设置的「播放器 › 网页版」中更改" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music läuft im Browser, und Lyrimuse liest die Wiedergabeposition darüber. Wähle die Browser, die du nutzt (mehrere möglich), und wähle „Erlauben“, wenn macOS um Erlaubnis fragt. Du kannst das später unter „Einstellungen › Player › Web“ ändern"
+            "value" : "YouTube Music läuft im Browser, und Lyrimuse liest die Wiedergabeposition darüber. Wähle die Browser, die du nutzt (mehrere möglich). Du kannst das später unter „Einstellungen › Player › Web“ ändern"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music plays in a browser, and Lyrimuse reads the playback position through it. Choose the browsers you use (more than one is allowed), then choose Allow when macOS asks for permission. You can change this later in Settings › Player › Web"
+            "value" : "YouTube Music plays in a browser, and Lyrimuse reads the playback position through it. Choose the browsers you use (more than one is allowed). You can change this later in Settings › Player › Web"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music se reproduce en un navegador y Lyrimuse lee la posición de reproducción a través de él. Elige los navegadores que usas (puedes elegir varios) y selecciona «Permitir» cuando macOS pida permiso. Puedes cambiarlo más tarde en Ajustes › Reproductor › Web"
+            "value" : "YouTube Music se reproduce en un navegador y Lyrimuse lee la posición de reproducción a través de él. Elige los navegadores que usas (puedes elegir varios). Puedes cambiarlo más tarde en Ajustes › Reproductor › Web"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music est lu dans un navigateur, et Lyrimuse lit la position de lecture via celui-ci. Choisissez les navigateurs que vous utilisez (plusieurs possibles), puis choisissez « Autoriser » quand macOS demande l’autorisation. Vous pourrez modifier ce choix dans Réglages › Lecteur › Web"
+            "value" : "YouTube Music est lu dans un navigateur, et Lyrimuse lit la position de lecture via celui-ci. Choisissez les navigateurs que vous utilisez (plusieurs possibles). Vous pourrez modifier ce choix dans Réglages › Lecteur › Web"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music ब्राउज़र में चलता है, इसलिए Lyrimuse प्लेबैक की प्रगति उसी ब्राउज़र से पढ़ता है। अपने इस्तेमाल वाले ब्राउज़र चुनें (एक से ज़्यादा चुने जा सकते हैं), फिर macOS के अनुमति माँगने पर “अनुमति दें” चुनें। बाद में इसे सेटिंग में “प्लेयर › वेब” में बदला जा सकता है"
+            "value" : "YouTube Music ब्राउज़र में चलता है, इसलिए Lyrimuse प्लेबैक की प्रगति उसी ब्राउज़र से पढ़ता है। अपने इस्तेमाल वाले ब्राउज़र चुनें (एक से ज़्यादा चुने जा सकते हैं)। बाद में इसे सेटिंग में “प्लेयर › वेब” में बदला जा सकता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music si riproduce in un browser e Lyrimuse legge la posizione di riproduzione tramite il browser. Scegli i browser che usi (anche più di uno), poi scegli “Consenti” quando macOS chiede il permesso. Puoi cambiare la scelta in seguito in Impostazioni › Player › Web"
+            "value" : "YouTube Music si riproduce in un browser e Lyrimuse legge la posizione di riproduzione tramite il browser. Scegli i browser che usi (anche più di uno). Puoi cambiare la scelta in seguito in Impostazioni › Player › Web"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Musicはブラウザで再生されるため、Lyrimuseはそのブラウザを通じて再生位置を読み取ります。使用するブラウザを選択し（複数選択可）、macOSが許可を求めたら「許可」を選択してください。あとで「設定」›「プレーヤー」›「Web」で変更できます"
+            "value" : "YouTube Musicはブラウザで再生されるため、Lyrimuseはそのブラウザを通じて再生位置を読み取ります。使用するブラウザを選択してください（複数選択可）。あとで「設定」›「プレーヤー」›「Web」で変更できます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music은 브라우저에서 재생되므로 Lyrimuse는 사용 중인 브라우저를 통해 재생 위치를 읽습니다. 자주 사용하는 브라우저를 선택하고(여러 개 선택 가능) macOS가 권한을 요청하면 ‘허용’을 선택하십시오. 나중에 설정 › 플레이어 › 웹에서 변경할 수 있습니다"
+            "value" : "YouTube Music은 브라우저에서 재생되므로 Lyrimuse는 사용 중인 브라우저를 통해 재생 위치를 읽습니다. 자주 사용하는 브라우저를 선택하십시오(여러 개 선택 가능). 나중에 설정 › 플레이어 › 웹에서 변경할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O YouTube Music toca no navegador, e o Lyrimuse lê a posição de reprodução por ele. Escolha os navegadores que você usa (pode ser mais de um) e depois escolha “Permitir” quando o macOS pedir permissão. Você pode mudar isso depois em Ajustes › Player › Web"
+            "value" : "O YouTube Music toca no navegador, e o Lyrimuse lê a posição de reprodução por ele. Escolha os navegadores que você usa (pode ser mais de um). Você pode mudar isso depois em Ajustes › Player › Web"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music играет в браузере, и Lyrimuse считывает позицию воспроизведения через него. Выберите браузеры, которыми пользуетесь (можно несколько), затем нажмите «Разрешить», когда macOS запросит разрешение. Позже это можно изменить в настройках, в разделе «Плеер › Веб»"
+            "value" : "YouTube Music играет в браузере, и Lyrimuse считывает позицию воспроизведения через него. Выберите браузеры, которыми пользуетесь (можно несколько). Позже это можно изменить в настройках, в разделе «Плеер › Веб»"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music เล่นในเบราว์เซอร์ Lyrimuse จึงต้องอ่านตำแหน่งการเล่นผ่านเบราว์เซอร์ที่ใช้ เลือกเบราว์เซอร์ที่ใช้เป็นประจำ (เลือกได้หลายรายการ) แล้วเลือก “อนุญาต” เมื่อระบบขอสิทธิ์ เปลี่ยนได้ภายหลังใน “การตั้งค่า › เครื่องเล่น › เว็บ”"
+            "value" : "YouTube Music เล่นในเบราว์เซอร์ Lyrimuse จึงต้องอ่านตำแหน่งการเล่นผ่านเบราว์เซอร์ที่ใช้ เลือกเบราว์เซอร์ที่ใช้เป็นประจำ (เลือกได้หลายรายการ) เปลี่ยนได้ภายหลังใน “การตั้งค่า › เครื่องเล่น › เว็บ”"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music tarayıcıda çalar ve Lyrimuse çalma konumunu bu tarayıcı üzerinden okur. Kullandığınız tarayıcıları seçin (birden fazla seçilebilir), sonra macOS izin istediğinde “İzin Ver” düğmesini seçin. Bunu daha sonra Ayarlar › Çalar › Web bölümünden değiştirebilirsiniz"
+            "value" : "YouTube Music tarayıcıda çalar ve Lyrimuse çalma konumunu bu tarayıcı üzerinden okur. Kullandığınız tarayıcıları seçin (birden fazla seçilebilir). Bunu daha sonra Ayarlar › Çalar › Web bölümünden değiştirebilirsiniz"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music грає в браузері, і Lyrimuse зчитує позицію відтворення через нього. Виберіть браузери, якими користуєтеся (можна кілька), а коли macOS попросить дозвіл, виберіть «Дозволити». Змінити це можна згодом у розділі «Параметри › Програвач › Веб»"
+            "value" : "YouTube Music грає в браузері, і Lyrimuse зчитує позицію відтворення через нього. Виберіть браузери, якими користуєтеся (можна кілька). Змінити це можна згодом у розділі «Параметри › Програвач › Веб»"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music phát trong trình duyệt, Lyrimuse đọc vị trí phát qua trình duyệt đó. Chọn các trình duyệt bạn dùng (có thể chọn nhiều), rồi chọn “Cho phép” khi macOS yêu cầu cấp quyền. Có thể thay đổi sau trong Cài đặt › Trình phát › Web"
+            "value" : "YouTube Music phát trong trình duyệt, Lyrimuse đọc vị trí phát qua trình duyệt đó. Chọn các trình duyệt bạn dùng (có thể chọn nhiều). Có thể thay đổi sau trong Cài đặt › Trình phát › Web"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），随后在系统授权请求中选择「允许」。之后可在设置的「播放器 › 网页版」中更改"
+            "value" : "YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），之后可在设置的「播放器 › 网页版」中更改"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music 在瀏覽器中播放，Lyrimuse 需透過所用瀏覽器讀取播放進度。請選擇常用的瀏覽器（可多選），隨後在系統授權請求中選擇「允許」。之後可在設定的「播放器 › 網頁版」中更改"
+            "value" : "YouTube Music 在瀏覽器中播放，Lyrimuse 需透過所用瀏覽器讀取播放進度。請選擇常用的瀏覽器（可多選），之後可在設定的「播放器 › 網頁版」中更改"
           }
         }
       }
@@ -383756,6 +383756,309 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已安裝 Lyrimuse 擴充功能，開啟播放頁面時自動連線"
+          }
+        }
+      }
+    },
+    "出现系统授权请求时，请选择「允许」" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle „Erlauben“, wenn macOS um Erlaubnis fragt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Allow when macOS asks for permission"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecciona «Permitir» cuando macOS pida permiso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez « Autoriser » quand macOS demande l’autorisation"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS के अनुमति माँगने पर “अनुमति दें” चुनें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli “Consenti” quando macOS chiede il permesso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSが許可を求めたら「許可」を選択してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS가 권한을 요청하면 ‘허용’을 선택하십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha “Permitir” quando o macOS pedir permissão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Разрешить», когда macOS запросит разрешение"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก “อนุญาต” เมื่อระบบขอสิทธิ์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS izin istediğinde “İzin Ver” düğmesini seçin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли macOS попросить дозвіл, виберіть «Дозволити»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn “Cho phép” khi macOS yêu cầu cấp quyền"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出现系统授权请求时，请选择「允许」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出現系統授權請求時，請選擇「允許」"
+          }
+        }
+      }
+    },
+    "在 %@ 里听 YouTube Music 或 Spotify？" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hörst du YouTube Music oder Spotify in %@?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening to YouTube Music or Spotify in %@?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Escuchas YouTube Music o Spotify en %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous écoutez YouTube Music ou Spotify dans %@ ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या आप %@ में YouTube Music या Spotify सुनते हैं?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolti YouTube Music o Spotify in %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@でYouTube MusicやSpotifyを聴いていますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 YouTube Music이나 Spotify를 듣고 계신가요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvindo YouTube Music ou Spotify no %@?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слушаете YouTube Music или Spotify в %@?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฟัง YouTube Music หรือ Spotify ใน %@ อยู่ใช่ไหม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ içinde YouTube Music veya Spotify mı dinliyorsunuz?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слухаєте YouTube Music або Spotify у %@?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn đang nghe YouTube Music hoặc Spotify trong %@?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 里听 YouTube Music 或 Spotify？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 裡聽 YouTube Music 或 Spotify？"
+          }
+        }
+      }
+    },
+    "安装 Lyrimuse 扩展后就能显示歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installiere die Lyrimuse-Erweiterung, um Songtexte zu sehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install the Lyrimuse extension to see lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala la extensión de Lyrimuse para ver la letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installez l’extension Lyrimuse pour afficher les paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल देखने के लिए Lyrimuse एक्सटेंशन इंस्टॉल करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa l’estensione Lyrimuse per vedere il testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse拡張機能をインストールすると歌詞を表示できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse 확장 프로그램을 설치하면 가사를 볼 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instale a extensão do Lyrimuse para ver a letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установите расширение Lyrimuse, чтобы видеть текст песни"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ติดตั้งส่วนขยาย Lyrimuse เพื่อแสดงเนื้อเพลง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şarkı sözlerini görmek için Lyrimuse uzantısını yükleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установіть розширення Lyrimuse, щоб бачити текст пісні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài tiện ích Lyrimuse để xem lời bài hát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装 Lyrimuse 扩展后就能显示歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安裝 Lyrimuse 擴充功能後就能顯示歌詞"
           }
         }
       }

@@ -395,6 +395,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 那只有一次机会,见 UnknownPlayerNotifier.ensureAuthorized。
         UnknownPlayerNotifier.shared.registerCategory()
         UnknownPlayerNotifier.shared.start()
+        // Firefox 系浏览器在放歌、没装 Lyrimuse 扩展时提醒一次(按钮也在上面那张通知类别表里)。
+        BrowserExtensionNotifier.shared.start()
         // 补搜 / 全量扫库跑完时弹一条结果通知。delegate 由上面 registerCategory 设好(点通知的分流在那边)。
         LyricsSweepNotifier.shared.start()
         // Last.fm 授权失效(打卡停了)时弹一条系统通知,点它打开 Last.fm 设置页。

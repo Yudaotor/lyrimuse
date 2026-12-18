@@ -348,7 +348,7 @@
 "YouTube Music 使用哪个浏览器？" = "Welchen Browser nutzt du für YouTube Music?";
 "YouTube Music 原名" = "Originalname bei YouTube Music";
 "YouTube Music 在当前网络所在地区不可用（地区限制，并非网络故障）" = "YouTube Music ist in der Region dieses Netzwerks nicht verfügbar (regionale Sperre, kein Netzwerkfehler)";
-"YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），随后在系统授权请求中选择「允许」。之后可在设置的「播放器 › 网页版」中更改" = "YouTube Music läuft im Browser, und Lyrimuse liest die Wiedergabeposition darüber. Wähle die Browser, die du nutzt (mehrere möglich), und wähle „Erlauben“, wenn macOS um Erlaubnis fragt. Du kannst das später unter „Einstellungen › Player › Web“ ändern";
+"YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），之后可在设置的「播放器 › 网页版」中更改" = "YouTube Music läuft im Browser, und Lyrimuse liest die Wiedergabeposition darüber. Wähle die Browser, die du nutzt (mehrere möglich). Du kannst das später unter „Einstellungen › Player › Web“ ändern";
 "YouTube Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "YouTube Music hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist";
 "YouTube Music 歌手页" = "Künstlerseite in YouTube Music";
 "YouTube Music 歌曲页" = "Songseite in YouTube Music";
@@ -828,6 +828,7 @@
 "凭据" = "Anmeldedaten";
 "凭据保存在钥匙串中，仅发送至此脚本访问的主机，不交给脚本" = "Anmeldedaten werden im Schlüsselbund gesichert und nur an die Hosts gesendet, auf die dieses Skript zugreift; Lyrimuse übergibt sie nicht an das Skript";
 "出现「跳过」按钮时自动点按，无法跳过的广告照常播放。适用于网页版和 Pear Desktop，需要「辅助功能」权限。网页版位于后台标签页时将短暂切换至该标签页再切回，当前使用的浏览器窗口不受影响。Pear Desktop 的窗口需露在屏幕上，最小化或被其他窗口完全挡住时无法跳过" = "Klickt auf „Überspringen“, sobald es erscheint; nicht überspringbare Werbung läuft normal. Funktioniert mit der Webversion und Pear Desktop und erfordert die Berechtigung „Bedienungshilfen“. Ist die Webversion in einem Hintergrund-Tab, wechselt Lyrimuse kurz dorthin und zurück, ohne dein aktuelles Browserfenster zu berühren. Das Fenster von Pear Desktop muss sichtbar sein; ist es minimiert oder ganz verdeckt, wird nicht übersprungen";
+"出现系统授权请求时，请选择「允许」" = "Wähle „Erlauben“, wenn macOS um Erlaubnis fragt";
 "出生日期" = "Geboren";
 "分享…" = "Teilen …";
 "分享歌词" = "Liedtext teilen";
@@ -1108,6 +1109,7 @@
 "在 %@ 中搜索" = "In %@ suchen";
 "在 %@ 中播放" = "In %@ abspielen";
 "在 %@ 中显示" = "In %@ zeigen";
+"在 %@ 里听 YouTube Music 或 Spotify？" = "Hörst du YouTube Music oder Spotify in %@?";
 "在 Apple Music 中打开" = "In Apple Music öffnen";
 "在 Arc 菜单栏中依次选择「View › Developer › Allow JavaScript from Apple Events」。Arc 的这些菜单项在中文系统下也显示为英文" = "In der Menüleiste von Arc: View › Developer › Allow JavaScript from Apple Events";
 "在 Brave 菜单栏中依次选择「显示 › 开发者 › 允许 Apple 事件中的 JavaScript」" = "In der Menüleiste von Brave: Darstellung › Entwickler › JavaScript von Apple Events erlauben";
@@ -1238,6 +1240,7 @@
 "存在差异" = "Abweichend";
 "存在标题更吻合的候选，撤销逐字加分" = "Ein Treffer passt besser zum Titel, daher entfällt der Wort-Timing-Bonus";
 "孟加拉语" = "Bengalisch";
+"安装 Lyrimuse 扩展后就能显示歌词" = "Installiere die Lyrimuse-Erweiterung, um Songtexte zu sehen";
 "安装并登录后将自动连接；网页版和手机版不支持连接" = "Verbindet sich automatisch, sobald es installiert ist und du angemeldet bist. Web- und Mobil-App können sich nicht verbinden";
 "安装文件不完整，请删除后重新添加" = "Die installierten Dateien sind unvollständig. Lösche die Quelle und füge sie erneut hinzu";
 "完全一致" = "Identisch";

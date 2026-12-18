@@ -6850,7 +6850,7 @@ private struct PlayerSettingsTab: View {
                 Self.appIconView(bundleID: bundleID, size: 24, fallbackSymbol: "app.dashed")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayNameForTrusted(bundleID)).font(.system(size: 13))
-                    Text(Self.extensionStatusText(status))
+                    Text(BrowserExtensionServer.statusText(status))
                         .font(.system(size: 11))
                         .foregroundStyle(status == .connected ? Color.green : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -6878,14 +6878,6 @@ private struct PlayerSettingsTab: View {
         .buttonBorderShape(.capsule)
         .padding(14)
         .frame(width: 300)
-    }
-
-    private static func extensionStatusText(_ status: BrowserExtensionBridge.ExtensionStatus) -> String {
-        switch status {
-        case .connected: return L10n.t("已连接 Lyrimuse 扩展")
-        case .installed: return L10n.t("已安装 Lyrimuse 扩展，打开播放页面时自动连接")
-        case .missing: return L10n.t("未连接：请在此浏览器中安装 Lyrimuse 扩展")
-        }
     }
 
     /// 自检结果与"正在检测"标记。 用 @State 而不是塞进某个 model:它是**这次点击的结果**,

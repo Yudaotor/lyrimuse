@@ -87,7 +87,7 @@ final class UnknownPlayerNotifier: NSObject {
             intentIdentifiers: [], options: [])
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        center.setNotificationCategories([category])
+        center.setNotificationCategories([category, BrowserExtensionNotifier.category])
         // 按钮标题只在注册这一刻按界面语言求值:在 App 里换了语言就重注册一次,不然要重启才换。
         if languageSink == nil {
             languageSink = AppSettings.shared.$appLanguage.dropFirst().removeDuplicates()
@@ -380,6 +380,15 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
                     NSApp.activate(ignoringOtherApps: true)
                     AppActions.shared.openSettings?()
                 }
+            }
+            return
+        }
+        // Firefox 系浏览器没装扩展:按钮和正文都是配对、打开扩展商店。
+        if category == BrowserExtensionNotifier.categoryID {
+            let bundleID = response.notification.request.content.userInfo[BrowserExtensionNotifier.bundleIDKey] as? String
+            if response.actionIdentifier == UNNotificationDefaultActionIdentifier
+                || response.actionIdentifier == BrowserExtensionNotifier.getActionID, let bundleID {
+                await MainActor.run { BrowserExtensionNotifier.getExtension(for: bundleID) }
             }
             return
         }

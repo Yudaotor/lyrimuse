@@ -68,6 +68,22 @@ public enum BrowserExtensionBridge {
     /// 各浏览器最近一次连上的时刻,存 JSON 字符串(bundle id → Unix 秒)。这台机器的状态,不随配置搬家。
     public static let lastSeenDefaultsKey = "np:browserExtensionLastSeen"
 
+    /// 提醒过装扩展的浏览器 bundle id(字符串数组)。这台机器的状态,不随配置搬家。
+    public static let installHintedDefaultsKey = "np:browserExtensionInstallHinted"
+    /// 同一个浏览器连着报正在播放这么久才提醒装扩展。
+    public static let installHintStableSeconds: TimeInterval = 6
+    /// 正在播放的观察超过这么久就算旧了,不据它提醒。
+    public static let installHintFreshWindow: TimeInterval = 30
+
+    /// 要不要提醒给这个浏览器装扩展(`BrowserExtensionNotifier`):Firefox 系浏览器在报正在播放(有歌手、观察够新),
+    /// 这台 Mac 上没见过它的扩展,也还没提醒过。纯函数。
+    public static func shouldHintInstall(isExtensionBrowser: Bool, artist: String, observedAt: Date, now: Date,
+                                         status: ExtensionStatus, alreadyHinted: Bool) -> Bool {
+        guard isExtensionBrowser, !alreadyHinted, status == .missing else { return false }
+        guard !artist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        return abs(now.timeIntervalSince(observedAt)) < installHintFreshWindow
+    }
+
     public static func status(connected: Bool, lastSeen: Date?, now: Date = Date()) -> ExtensionStatus {
         if connected { return .connected }
         guard let lastSeen else { return .missing }

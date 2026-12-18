@@ -351,4 +351,38 @@ func runBrowserExtensionTests() {
     } ?? ""
     expectEqual(sourceHas(machineLocal, "BrowserExtensionBridge.lastSeenDefaultsKey,"), true,
                 "扩展状态: 最近连上的时刻是这台机器的,不随配置搬家")
+    expectEqual(sourceHas(machineLocal, "BrowserExtensionBridge.installHintedDefaultsKey,"), true,
+                "装扩展提醒: 提醒过哪些浏览器是这台机器的,不随配置搬家")
+
+    // 放歌时提醒装扩展:Firefox 系、有歌手、观察够新、没见过扩展、没提醒过,五样都要。
+    let hintNow = Date(timeIntervalSince1970: 2_000_000)
+    func hint(gecko: Bool = true, artist: String = "Taylor Swift", age: TimeInterval = 1,
+              status: B.ExtensionStatus = .missing, hinted: Bool = false) -> Bool {
+        B.shouldHintInstall(isExtensionBrowser: gecko, artist: artist, observedAt: hintNow.addingTimeInterval(-age),
+                            now: hintNow, status: status, alreadyHinted: hinted)
+    }
+    expectEqual(hint(), true, "装扩展提醒: Firefox 系浏览器在放、没见过扩展就提醒")
+    expectEqual(hint(gecko: false), false, "装扩展提醒: 不是 Firefox 系不提醒")
+    expectEqual(hint(artist: "  "), false, "装扩展提醒: 没有歌手(多半不是歌)不提醒")
+    expectEqual(hint(age: B.installHintFreshWindow + 1), false, "装扩展提醒: 观察旧了不提醒")
+    expectEqual(hint(status: .installed), false, "装扩展提醒: 装过(只是挂起)不提醒")
+    expectEqual(hint(status: .connected), false, "装扩展提醒: 连着不提醒")
+    expectEqual(hint(hinted: true), false, "装扩展提醒: 每个浏览器只提一次")
+
+    let unknownNotifier = file("lyrimuse/Sources/lyrimuse/Settings/UnknownPlayerNotifier.swift")
+    expectEqual(sourceHas(unknownNotifier, "center.setNotificationCategories([category, BrowserExtensionNotifier.category])")
+                    && sourceHas(unknownNotifier, "if category == BrowserExtensionNotifier.categoryID {"), true,
+                "装扩展提醒: 按钮登记在同一张类别表里(整表替换),点通知按类别分流到它")
+    let extNotifier = file("lyrimuse/Sources/lyrimuse/Settings/BrowserExtensionNotifier.swift")
+    expectEqual(sourceHas(sourceBody("static func getExtension(for bundleID: String) {", in: extNotifier),
+                          "BrowserPairing.trustAndPair(bundleID, platformID: platformID)")
+                    && sourceHas(sourceBody("static func getExtension(for bundleID: String) {", in: extNotifier),
+                                 "ExternalOpener.open(BrowserExtensionBridge.addonPageURL)"), true,
+                "装扩展提醒: 点了就配对、打开扩展商店,装好不用再去设置")
+    expectEqual(sourceHas(file("lyrimuse/Sources/lyrimuse/AppDelegate.swift"), "BrowserExtensionNotifier.shared.start()"), true,
+                "装扩展提醒: 启动时开始盯")
+    let onboarding = file("lyrimuse/Sources/lyrimuse/OnboardingView.swift")
+    expectEqual(sourceHas(onboarding, "ForEach(viaExtension, id: \\.self) { extensionRow(bundleID: $0) }")
+                    && sourceHas(onboarding, "if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) }) {"), true,
+                "首启引导: 选了 Firefox 系的每个一行扩展状态,选了别的才提系统授权")
 }
