@@ -246,7 +246,7 @@ func sodaPreviewFor(artist, title, album string, mrDuration float64, onSearchFou
 // sodaPreviewSearchKey:搜索结果按歌手、歌名、专辑记。挑哪一条要看专辑(sodaPickPreview),同名的另一个版本得另搜,
 // 不能拿上一个版本搜到的试听段。
 func sodaPreviewSearchKey(artist, title, album string) string {
-	return normLoose(artist) + "|" + normLoose(title) + "|" + normLoose(album)
+	return looseKeyPart(artist) + "|" + looseKeyPart(title) + "|" + looseKeyPart(album)
 }
 
 // sodaSearchPreview 按曲名搜一次,在过了身份闸、preview 又对得上播放器时长的候选里挑一条。过了身份闸的候选的整首时长顺手记进
@@ -271,7 +271,7 @@ var sodaSearchFullLengths = map[string][]int64{}
 const sodaSearchFullLengthsMax = 512
 
 func sodaFullLengthKey(artist, title string) string {
-	return normLoose(artist) + "|" + normLoose(title)
+	return looseKeyPart(artist) + "|" + looseKeyPart(title)
 }
 
 func noteSodaSearchFullLengths(items []sodaSearchItem, artist, title, album string) {

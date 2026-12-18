@@ -134,9 +134,12 @@ func sodaSuggestQueries(artist, title string) []string {
 }
 
 // sodaSuggestCandidates 挑出值得问 seo_track 的曲目:提示里含着去括号的歌名,没问过;提示里也含着歌手的(withArtist)
-// 排前面,其余(rest)保持联想自己的顺序;两组合计最多 limit 条。纯函数。
+// 排前面,其余(rest)保持联想自己的顺序;两组合计最多 limit 条。歌名只有符号(normLoose 后为空)时一条不挑:空串被任何提示包含。纯函数。
 func sodaSuggestCandidates(sugs []sodaSuggestion, artist, title string, seen map[string]bool, limit int) (withArtist, rest []string) {
 	core := normLoose(sodaSuggestTitle(title))
+	if core == "" {
+		return nil, nil
+	}
 	first := normLoose(primaryCreditedArtist(artist))
 	for _, s := range sugs {
 		if seen[s.ID] || slices.Contains(withArtist, s.ID) || slices.Contains(rest, s.ID) {

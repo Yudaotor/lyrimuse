@@ -128,8 +128,10 @@ func appleMusicMatchCachedOnly(artist, title, album string) appleMusicMatch {
 		return appleMusicMatch{}
 	}
 	appleURLMu.Lock()
-	defer appleURLMu.Unlock()
-	return appleURLCache[artist+"|"+title+"|"+album]
+	m := appleURLCache[artist+"|"+title+"|"+album]
+	appleURLMu.Unlock()
+	noteCatalogTitleForm(title, album, m.title)
+	return m
 }
 
 // appleMusicMatchAnsweredLocally:appleMusicMatchCachedReached 问这一首会不会只读本地 —— 没歌名、命中缓存、在负缓存窗口里。
@@ -164,6 +166,7 @@ func appleMusicMatchCachedReached(ctx context.Context, artist, title, album stri
 	appleURLMu.Lock()
 	if v, ok := appleURLCache[key]; ok {
 		appleURLMu.Unlock()
+		noteCatalogTitleForm(title, album, v.title)
 		return v, true
 	}
 	appleURLMu.Unlock()
@@ -179,6 +182,7 @@ func appleMusicMatchCachedReached(ctx context.Context, artist, title, album stri
 		appleURLCache[key] = m
 		delete(appleURLMissUntil, key) // 查到了就把负缓存清掉
 		appleURLMu.Unlock()
+		noteCatalogTitleForm(title, album, m.title)
 		return m, true
 	}
 	noteAppleMatchMiss(key, reached, time.Now())

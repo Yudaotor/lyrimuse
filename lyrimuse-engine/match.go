@@ -615,7 +615,7 @@ const lyricOvershootToleranceSecs = 5.0
 // (按版本号可查,如决策 31/33/36/43/44/49/50/58/64/69/82)——这里不重复。
 const lyricsScoringVersion = 34
 
-const lyricsScoringRevision = 0
+const lyricsScoringRevision = 1
 
 // lyricsScoringStamp 是一条歌词按哪一版打分规则选出来的:主版本号 + 开发修订号。存成两个整数、按这两段比大小,
 // 不存小数:小数比大小时 29.10 会排在 29.9 前面。
@@ -1341,6 +1341,36 @@ func normLooseUncached(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// looseKeyPart:名字在按归一化拼的缓存键、比对里的那一段。一般就是 normLoose;名字的主体只有符号(symbolOnlyName,专辑「?」
+// 「÷ (Deluxe)」「? - Single」)时 normLoose 是空串或只剩后缀词,不同的名字会撞成同一个键,改用原文去掉空白、小写。
+// 全角 ASCII(「？」「！」)折成半角。只有空白时是空串。见 09 章决策 520。
+func looseKeyPart(s string) string {
+	if k := normLoose(s); k != "" && !symbolOnlyName(s) {
+		return k
+	}
+	return strings.ToLower(strings.Join(strings.Fields(foldFullwidthASCII(s)), ""))
+}
+
+// foldFullwidthASCII 把全角 ASCII(U+FF01–U+FF5E)和全角空格折成半角。纯函数。
+func foldFullwidthASCII(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\u3000':
+			return ' '
+		case r >= 0xFF01 && r <= 0xFF5E:
+			return r - 0xFEE0
+		}
+		return r
+	}, s)
+}
+
+// symbolOnlyName:去掉「 - Single」「 - EP」后缀和括号段之后还有字符,但 normLoose 之后是空串(「?」「÷ (Deluxe)」「... - EP」)。
+// 整个名字都在括号里(「(Untitled)」)不算。纯函数。
+func symbolOnlyName(s string) bool {
+	base := stripParens(trimSingleOrEPSuffix(s))
+	return strings.TrimSpace(base) != "" && normLoose(base) == ""
 }
 
 // looseContains reports whether two names refer to the same title/album after
@@ -2460,6 +2490,11 @@ func albumScore(candidate, target string) int {
 	// 为"包含"、拿到 100 分,若跟真正的原版专辑同分,谁先出现在候选里就赢,原版反而可能
 	// 被更晚出现的重发版顶替。
 	nc, nt := normLoose(candidate), normLoose(target)
+	// 只有符号的专辑名 normLoose 之后是空串或只剩后缀词:空串被任何串包含,下面的包含档对哪张专辑都会给分,两边不同的符号
+	// 还会判成相等。
+	if nc == "" || nt == "" || symbolOnlyName(candidate) || symbolOnlyName(target) {
+		return symbolAlbumScore(candidate, target)
+	}
 	if nc == nt {
 		return 200
 	}
@@ -2479,6 +2514,23 @@ func albumScore(candidate, target string) int {
 		}
 	}
 	return n
+}
+
+// symbolAlbumScore:albumScore 里至少一边只有符号(symbolOnlyName)时的打分,按 looseKeyPart 比原文:相等 200;去掉「 - Single」
+// 「 - EP」后缀和括号段后相等 100(「÷ (Deluxe)」对「÷」);否则 0,不走包含和词元档。见 09 章决策 520。
+func symbolAlbumScore(candidate, target string) int {
+	kc, kt := looseKeyPart(candidate), looseKeyPart(target)
+	if kc == "" || kt == "" {
+		return 0
+	}
+	if kc == kt {
+		return 200
+	}
+	bc, bt := looseKeyPart(stripParens(trimSingleOrEPSuffix(candidate))), looseKeyPart(stripParens(trimSingleOrEPSuffix(target)))
+	if bc != "" && bc == bt {
+		return 100
+	}
+	return 0
 }
 
 // stripParens removes (...) / [...] groups (and collapses spaces). Track titles

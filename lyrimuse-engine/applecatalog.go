@@ -610,13 +610,20 @@ var (
 	appleStorefrontArtistDirty bool
 )
 
+// appleStorefrontAlbumKey:署名缓存的键、曲名缓存键的前两段。各段用 looseKeyPart:只有符号的专辑名(「?」)按 normLoose 拼是空段,
+// 跟别的专辑撞键。lastfmcatalogsources.go 的 storefrontArtistAliasesCached 按同一个口径拼前缀,两处要一起改。
+func appleStorefrontAlbumKey(artist, album string) string {
+	return looseKeyPart(artist) + "|" + looseKeyPart(album)
+}
+
 // appleStorefrontArtistCacheVersion:落盘格式版本。v1 是裸 map,里面的署名**没有经过
 // 「这首歌确实在那张专辑里」的核对**(见 appleStorefrontTrackMatches),实测装进过错人(日文 EP 对上了
 // 别国歌手的同名 EP);v2 起整份换成 {"version":2,"entries":{…}},读到 v1 一律丢掉重查 —— 重查每张专辑只花一次,
 // 比逐条甄别哪条是错的划算,也比只删已知那一条彻底。v2 的单曲 / EP 条目没核对署名(专辑名只是曲名时,别人的同名
 // 单曲也对得上),读到 v2 只丢这些(dropSingleOrEPStorefrontEntries),其余照用;见 03 章决策 26。v3 里只靠后缀定位到的
-// 单曲 / EP 可能收进了别人的署名(那时还不核对署名),读到 v3 同样只丢单曲 / EP 条目;见 09 章决策 511。
-const appleStorefrontArtistCacheVersion = 4
+// 单曲 / EP 可能收进了别人的署名(那时还不核对署名),读到 v3 同样只丢单曲 / EP 条目;见 09 章决策 511。v4 的键按 normLoose 拼,
+// 只有符号的专辑名是空段、跟别的专辑撞在一起,读到 v4 丢掉专辑段为空的条目(dropEmptyAlbumStorefrontEntries)和收了同一种文字另一个名字的条目(dropForeignCreditStorefrontEntries);见 09 章决策 520。
+const appleStorefrontArtistCacheVersion = 5
 
 type appleStorefrontArtistFile struct {
 	Version int                 `json:"version"`
@@ -638,13 +645,17 @@ func loadAppleStorefrontArtistCache(path string) {
 		noteCacheLoaded(path, fmt.Sprintf("%d Apple storefront artist entries", len(f.Entries)))
 		return
 	}
-	if err := json.Unmarshal(data, &f); err == nil && (f.Version == 2 || f.Version == 3) && f.Entries != nil {
-		kept, dropped := dropSingleOrEPStorefrontEntries(f.Entries)
+	if err := json.Unmarshal(data, &f); err == nil && f.Version >= 2 && f.Version < appleStorefrontArtistCacheVersion && f.Entries != nil {
+		kept, dropped := f.Entries, 0
+		if f.Version < 4 {
+			kept, dropped = dropSingleOrEPStorefrontEntries(kept)
+		}
+		dropped += dropEmptyAlbumStorefrontEntries(kept) + dropForeignCreditStorefrontEntries(kept)
 		appleStorefrontArtistMu.Lock()
 		appleStorefrontArtistCache = kept
 		appleStorefrontArtistDirty = true
 		appleStorefrontArtistMu.Unlock()
-		log.Printf("cache: loaded %d v%d Apple storefront artist entries from %s, dropped %d single/EP entries (re-derived on demand)", len(kept), f.Version, path, dropped)
+		log.Printf("cache: loaded %d v%d Apple storefront artist entries from %s, dropped %d stale entries (re-derived on demand)", len(kept), f.Version, path, dropped)
 		return
 	}
 	var legacy map[string][]string
@@ -670,6 +681,58 @@ func dropSingleOrEPStorefrontEntries(entries map[string][]string) (map[string][]
 		kept[k] = v
 	}
 	return kept, dropped
+}
+
+// dropEmptyAlbumStorefrontEntries 删掉键里专辑段为空的条目(只有符号的专辑名按 normLoose 拼出来的旧键),返回删了几条。纯函数(就地改)。
+func dropEmptyAlbumStorefrontEntries(entries map[string][]string) int {
+	n := 0
+	for k := range entries {
+		if strings.HasSuffix(k, "|") {
+			delete(entries, k)
+			n++
+		}
+	}
+	return n
+}
+
+// dropForeignCreditStorefrontEntries 删掉署名里有「跟键里的歌手同一种文字、又对不上」的条目(版本 5 之前译名曲名那条路
+// 收进来的别人的署名,见 09 章决策 520),返回删了几条。认宽了只是这张专辑重查一次。纯函数(就地改)。
+func dropForeignCreditStorefrontEntries(entries map[string][]string) int {
+	n := 0
+	for k, names := range entries {
+		artist, _, ok := strings.Cut(k, "|")
+		if !ok || artist == "" {
+			continue
+		}
+		for _, name := range names {
+			if !storefrontCreditFitsKeyArtist(artist, name) {
+				delete(entries, k)
+				n++
+				break
+			}
+		}
+	}
+	return n
+}
+
+// storefrontCreditFitsKeyArtist:署名缓存里的一个署名跟键里的歌手段(looseKeyPart 过的,多人署名连成一串)对不对得上。
+// 按 artistCreditParts 拆开逐个人比:文字系统不同,或归一化后(至少 2 个字)是歌手段的一部分,全部满足才算。纯函数。
+func storefrontCreditFitsKeyArtist(keyArtist, credit string) bool {
+	if appleStorefrontTranslatedCreditOK(keyArtist, credit) {
+		return true
+	}
+	parts := artistCreditParts(credit)
+	if len(parts) == 0 {
+		return false
+	}
+	for _, p := range parts {
+		pk := normLoose(p)
+		if artistScriptDiffers(keyArtist, p) || (len([]rune(pk)) >= 2 && strings.Contains(keyArtist, pk)) {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func saveAppleStorefrontArtistCache() {
@@ -729,7 +792,10 @@ var (
 // 没过这一关,读入时挪进 Legacy 等复核(appleStorefrontTitleLegacy);空结论照旧有效:新规则只会少用曲名。
 // 版本 4:只靠「 - Single」「 - EP」后缀也能在原产地商店定位到换了文字写法的单曲(appleStorefrontAlbumScore)。专辑名带这两种
 // 后缀的空结论可能是定位不到时得出的,读入时丢掉(dropSuffixAlbumEmptyTitles)、用到时重查;别的空结论照旧有效。见 09 章决策 508。
-const appleStorefrontTitleCacheVersion = 4
+// 版本 5:本地歌名带汉字 / 假名 / 谚文、店面曲名没有的(appleStorefrontTranslatedTitle)要核署名,只有符号的专辑名不再给分,
+// 键的各段改用 looseKeyPart。这个方向的曲名结论和专辑段、曲名段为空的旧键读入时丢掉(dropStaleStorefrontTitles)、用到时重查:
+// 这个方向的店面是基线美区,重查拿得回对的那些。见 09 章决策 520。
+const appleStorefrontTitleCacheVersion = 5
 
 type appleStorefrontTitleFile struct {
 	Version int               `json:"version"`
@@ -747,6 +813,23 @@ func dropSuffixAlbumEmptyTitles(entries map[string]string) int {
 			continue
 		}
 		if strings.HasSuffix(parts[1], "single") || strings.HasSuffix(parts[1], "ep") {
+			delete(entries, k)
+			n++
+		}
+	}
+	return n
+}
+
+// dropStaleStorefrontTitles 删掉 entries 里版本 5 不再认的条目:专辑段或曲名段为空的旧键,和曲名段带汉字 / 假名 / 谚文、
+// 结论一个都没有的(appleStorefrontTranslatedTitle 那个方向)。返回删了几条。纯函数(就地改 entries,nil 照常)。
+func dropStaleStorefrontTitles(entries map[string]string) int {
+	n := 0
+	for k, v := range entries {
+		parts := strings.SplitN(k, "|", 3)
+		if len(parts) != 3 {
+			continue
+		}
+		if parts[1] == "" || parts[2] == "" || (v != "" && appleStorefrontTranslatedTitle(parts[2], v)) {
 			delete(entries, k)
 			n++
 		}
@@ -781,7 +864,7 @@ func loadAppleStorefrontTitleCache(path string) {
 	legacy := f.Legacy
 	switch f.Version {
 	case appleStorefrontTitleCacheVersion:
-	case 1, 2, 3:
+	case 1, 2, 3, 4:
 		if f.Version == 1 {
 			for k, v := range f.Entries {
 				if v == "" {
@@ -793,8 +876,13 @@ func loadAppleStorefrontTitleCache(path string) {
 			legacy = splitStorefrontTitleConclusions(f.Entries)
 			log.Printf("cache: %d storefront title conclusions from %s await re-checking", len(legacy), path)
 		}
-		if n := dropSuffixAlbumEmptyTitles(f.Entries); n > 0 {
-			log.Printf("cache: %d empty storefront title conclusions for singles / EPs from %s dropped for re-checking", n, path)
+		if f.Version < 4 {
+			if n := dropSuffixAlbumEmptyTitles(f.Entries); n > 0 {
+				log.Printf("cache: %d empty storefront title conclusions for singles / EPs from %s dropped for re-checking", n, path)
+			}
+		}
+		if n := dropStaleStorefrontTitles(f.Entries) + dropStaleStorefrontTitles(legacy); n > 0 {
+			log.Printf("cache: %d translated or symbol-keyed storefront title conclusions from %s dropped for re-checking", n, path)
 		}
 		migrated = true
 	default:
@@ -872,10 +960,10 @@ func appleStorefrontArtistIdentities(ctx context.Context, artist, title, album s
 // appleStorefrontCachedTitle:区服遍历对这首歌已经下过的规范曲名结论,只读缓存、不打请求。ok = 有结论(可能是空串,
 // 含义同 appleStorefrontTitleCache)。
 func appleStorefrontCachedTitle(artist, album, title string) (string, bool) {
-	if album == "" {
+	if looseKeyPart(album) == "" {
 		return "", false
 	}
-	key := normLoose(artist) + "|" + normLoose(album) + "|" + titleCacheKeyPart(title)
+	key := appleStorefrontAlbumKey(artist, album) + "|" + titleCacheKeyPart(title)
 	appleStorefrontTitleMu.Lock()
 	defer appleStorefrontTitleMu.Unlock()
 	if t, ok := appleStorefrontTitleCache[key]; ok {
@@ -909,13 +997,13 @@ func appleStorefrontCanonicalTitle(ctx context.Context, artist, title, album str
 // appleStorefrontIdentitiesAndTitle 是上面两个函数共用的本体:一次商店遍历,两个产物。complete:每个商店都问成了(搜索真的答了、
 // 定位到的专辑真的取到了曲目表),或者两样都直接取自缓存;false 时没拿到的那部分只说明「没问成」,不是「查过、没有」。
 func appleStorefrontIdentitiesAndTitle(ctx context.Context, artist, title, album string, durationSecs float64, lyricSamples []string) (names []string, canonicalTitle string, complete bool) {
-	if album == "" {
+	if looseKeyPart(album) == "" {
 		return nil, "", true
 	}
 	// 署名的缓存键按 artist+album(不含 title):决定 iTunes 搜索结果和署名的是这两个,同一张
 	// 专辑不同曲目该共用同一次查询结果,不必逐曲重查。第一首通过曲目核对就等于核实了这张专辑。
 	// 曲名则必然是逐曲的,单独一个键(见 appleStorefrontTitleCache 头注)。
-	key := normLoose(artist) + "|" + normLoose(album)
+	key := appleStorefrontAlbumKey(artist, album)
 	titleKey := key + "|" + titleCacheKeyPart(title)
 	appleStorefrontArtistMu.Lock()
 	cachedNames, namesOK := appleStorefrontArtistCache[key]
@@ -993,6 +1081,17 @@ func appleStorefrontIdentitiesAndTitle(ctx context.Context, artist, title, album
 			continue
 		}
 		h := storefrontHit{country: country, hit: *hit, tracks: tracks, cross: normLoose(hit.TrackName) != normLoose(title), titleOK: hit.TrackName != ""}
+		if !h.cross {
+			noteCatalogTitleForm(title, album, hit.TrackName)
+		}
+		// 本地歌名是汉字 / 假名 / 谚文、店面曲名一个都没有(店面的译名),署名又跟本地同一种文字却对不上:多半是别人同名专辑里
+		// 时长凑巧对上的一首,曲名不用、署名不收、不算定位到。见 09 章决策 520。
+		if h.cross && appleStorefrontTranslatedTitle(title, hit.TrackName) && !appleStorefrontTranslatedCreditOK(artist, hit.ArtistName) {
+			rejectedTitles[normLoose(hit.TrackName)] = true
+			rejectedArtists[normLoose(hit.ArtistName)] = true
+			log.Printf("lyrics: storefront %s: %q by %q picked for %q by %q by duration only is a translated title credited to another artist; treated as a different album", country, hit.TrackName, hit.ArtistName, title, artist)
+			continue
+		}
 		if h.cross {
 			// 按时长挑的:有反证就不用。专辑对不上的不算定位到了专辑(后面的中文区商店照问)、署名也不收;版本对不上的只不用曲名。
 			if !localDurationsLoaded {
@@ -1050,22 +1149,31 @@ func appleStorefrontIdentitiesAndTitle(ctx context.Context, artist, title, album
 	}
 	// 复核旧结论:旧曲名这一轮又挑到了、被反证挡下才换成这一轮的结论;别的情况(这一轮没挑到它、店面曲库变了、没问日区)
 	// 原样留着,署名也只去掉这一轮被专辑反证挡下的那几位。
+	// 旧署名被这一轮挡下、去掉后一个不剩(pruned)也要落盘:只记空结果的话盘上那份不变,下个进程照旧读到。
+	pruned := false
 	if legacyOK {
 		if !rejectedTitles[normLoose(legacyTitle)] {
 			canonicalTitle = legacyTitle
 		}
 		if namesOK {
 			out = mergeStorefrontNames(cachedNames, out, rejectedArtists)
+			pruned = len(out) == 0 && len(cachedNames) > 0
+		}
+	}
+	// 这一轮什么都没收、又有旧署名被这一轮挡下:旧署名去掉挡下的那几位记回去。
+	if namesOK && !legacyOK && len(out) == 0 {
+		if kept := mergeStorefrontNames(cachedNames, nil, rejectedArtists); len(kept) < len(cachedNames) {
+			out, pruned = kept, true
 		}
 	}
 
 	appleStorefrontArtistMu.Lock()
 	// 有商店没问成、又什么都没查到时连内存也不记:记下空结果,这个常驻进程余下的时间里就不会再问了。
-	if len(out) > 0 || complete {
+	if len(out) > 0 || complete || pruned {
 		appleStorefrontArtistCache[key] = out
 	}
 	// 查空不算脏 —— 空值不落盘,下一个进程还能再试一次,理由同 mbPrimaryNameCache。
-	if len(out) > 0 {
+	if len(out) > 0 || pruned {
 		appleStorefrontArtistDirty = true
 	}
 	appleStorefrontArtistMu.Unlock()
@@ -1114,13 +1222,25 @@ func appleStorefrontAlbumScore(candidate, local string) int {
 		return sc
 	}
 	bc, bl := trimSingleOrEPSuffix(candidate), trimSingleOrEPSuffix(local)
-	if bc == candidate || bl == local {
+	if bc == candidate || bl == local || symbolOnlyName(candidate) || symbolOnlyName(local) {
 		return 0
 	}
 	if strings.EqualFold(strings.TrimSpace(strings.TrimSpace(candidate)[len(bc):]), strings.TrimSpace(strings.TrimSpace(local)[len(bl):])) {
 		return 1
 	}
 	return 0
+}
+
+// appleStorefrontTranslatedTitle:本地歌名去掉括号段后有汉字 / 假名 / 谚文,店面曲名一个都没有:店面那份是商店的译名或罗马字,
+// 只凭时长认出来,专辑名和曲名都没有共同的字。纯函数。见 09 章决策 520。
+func appleStorefrontTranslatedTitle(local, storefront string) bool {
+	return containsCJKScript(stripParens(local)) && !containsCJKScript(storefront)
+}
+
+// appleStorefrontTranslatedCreditOK:译名那首的署名能不能收作别名:跟本地对得上,或者一个是 CJK 文字、一个不是(中文名对英文名)。
+// 同一种文字的另一个名字(「Beyond」对「Cody Carpenter」)不收。纯函数。
+func appleStorefrontTranslatedCreditOK(local, credit string) bool {
+	return lyricSourceArtistMatches(credit, local) || artistScriptDiffers(local, credit)
 }
 
 // appleStorefrontSuffixPick:一个商店的搜索结果里只有靠「 - Single」「 - EP」后缀对上的专辑时(cands,按搜索结果顺序),
@@ -1377,7 +1497,7 @@ func appleTitleSearchIdentities(ctx context.Context, artist, title, album string
 	if strings.TrimSpace(title) == "" {
 		return nil
 	}
-	key := normLoose(artist) + "|" + normLoose(title) + "|" + normLoose(album) + "|" + fmt.Sprintf("%.0f", durationSecs)
+	key := looseKeyPart(artist) + "|" + looseKeyPart(title) + "|" + looseKeyPart(album) + "|" + fmt.Sprintf("%.0f", durationSecs)
 	appleTitleSearchIdentityMu.Lock()
 	if v, ok := appleTitleSearchIdentityCache[key]; ok {
 		appleTitleSearchIdentityMu.Unlock()
@@ -1401,7 +1521,10 @@ func appleTitleSearchIdentities(ctx context.Context, artist, title, album string
 			}
 			results = append(results, rs...)
 		}
-		if out = pickAppleTitleSearchIdentities(results, artist, title, album, durationSecs, q == title); len(out) > 0 {
+		var form string
+		out, form = pickAppleTitleSearchIdentitiesAndForm(results, artist, title, album, durationSecs, q == title)
+		noteCatalogTitleForm(title, album, form)
+		if len(out) > 0 {
 			break
 		}
 	}
@@ -1435,19 +1558,25 @@ func appleTitleSearchArtistVariant(artist string) string {
 // pickAppleTitleSearchIdentities 是 appleTitleSearchIdentities 的挑选逻辑,纯函数、可单测:
 // 见那边头注里的几道门。titleOnly:这批结果是只拿曲名搜出来的。
 func pickAppleTitleSearchIdentities(results []itunesResult, artist, title, album string, durationSecs float64, titleOnly bool) []string {
+	out, _ := pickAppleTitleSearchIdentitiesAndForm(results, artist, title, album, durationSecs, titleOnly)
+	return out
+}
+
+// pickAppleTitleSearchIdentitiesAndForm 同 pickAppleTitleSearchIdentities,另外交回过了曲名、专辑、时长几道门,署名对得上本地
+// 或跟本地不同文字的那条里,只跟本地差繁简写法的目录歌名(catalogTitleFormWorth,没有是空串)。纯函数。
+func pickAppleTitleSearchIdentitiesAndForm(results []itunesResult, artist, title, album string, durationSecs float64, titleOnly bool) (out []string, form string) {
 	want := normLoose(title)
 	if want == "" {
-		return nil
+		return nil, ""
 	}
 	if titleOnly && album == "" && durationSecs <= 0 {
-		return nil
+		return nil, ""
 	}
 	needAlbum := album != "" && (titleOnly || durationSecs <= 0)
 	if durationSecs > 0 && durationSecs < appleTitleSearchMinDurationSecs {
-		return nil
+		return nil, ""
 	}
 	seen := map[string]bool{normLoose(artist): true}
-	var out []string
 	for _, r := range results {
 		if normLoose(r.TrackName) != want {
 			continue
@@ -1466,6 +1595,9 @@ func pickAppleTitleSearchIdentities(results []itunesResult, artist, title, album
 			// 没有时长可核:只信第一条同名的,再多就是在猜。
 			break
 		}
+		if form == "" && (lyricSourceArtistMatches(r.ArtistName, artist) || artistScriptDiffers(artist, r.ArtistName)) {
+			form = catalogTitleFormWorth(title, r.TrackName)
+		}
 		n := normLoose(r.ArtistName)
 		if r.ArtistName == "" || n == "" || seen[n] {
 			continue
@@ -1479,7 +1611,7 @@ func pickAppleTitleSearchIdentities(results []itunesResult, artist, title, album
 			break
 		}
 	}
-	return out
+	return out, form
 }
 
 // appleTitleSearchAlbumMatches:iTunes 那条的专辑名跟本地专辑名繁简归一后相等或互相包含(「Last Night」

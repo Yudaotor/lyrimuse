@@ -128,20 +128,39 @@ func lrclibCacheKey(artist, title, album string, durationSecs float64) string {
 // 走完整三级,没拿到带时间轴、时长对得上的,再按归一后的写法查一遍(不带专辑的 get + search),两份取好的那份,
 // 同样好时原样写法优先。LRCLIB 是各地用户上传的,繁体与日文汉字的歌按哪种写法收录的都有,只按简体查会漏,
 // 见 09 章决策 137。
+//
+// 两种写法都没拿到带时间轴、时长对得上的,而 Apple 目录里这首是繁体写法(catalogTitleFormFor,本地是简体)时,再按目录写法
+// 问一遍(不带专辑的 get + search),同样取好的那份。见 09 章决策 520。
 func resolveLRCLIBLyricForms(ctx context.Context, artist, title, album string, durationSecs float64) lrclibResult {
+	r, asked := resolveLRCLIBLyricLocalForms(ctx, artist, title, album, durationSecs)
+	if lrclibResultRank(r, durationSecs) == lrclibRankSettled {
+		return r
+	}
+	form := catalogTitleFormFor(title, album)
+	if form == "" || form == asked {
+		return r
+	}
+	if c := resolveLRCLIBLyric(ctx, artist, form, "", durationSecs); lrclibResultRank(c, durationSecs) > lrclibResultRank(r, durationSecs) {
+		return c
+	}
+	return r
+}
+
+// resolveLRCLIBLyricLocalForms 是 resolveLRCLIBLyricForms 里按本地标签那两种写法问的部分;asked 是按原样写法问过的歌名(没问是空串)。
+func resolveLRCLIBLyricLocalForms(ctx context.Context, artist, title, album string, durationSecs float64) (lrclibResult, string) {
 	oa, ot, oal, ok := searchQueryOriginalFrom(ctx)
 	if !ok {
-		return resolveLRCLIBLyric(ctx, artist, title, album, durationSecs)
+		return resolveLRCLIBLyric(ctx, artist, title, album, durationSecs), ""
 	}
 	first := resolveLRCLIBLyric(ctx, oa, ot, oal, durationSecs)
 	if lrclibResultRank(first, durationSecs) == lrclibRankSettled || (oa == artist && ot == title) {
-		return first
+		return first, ot
 	}
 	second := resolveLRCLIBLyric(ctx, artist, title, "", durationSecs)
 	if lrclibResultRank(second, durationSecs) > lrclibResultRank(first, durationSecs) {
-		return second
+		return second, ot
 	}
-	return first
+	return first, ot
 }
 
 // lrclibResultRank 给 resolveLRCLIBLyric 的结果排个高低:带时间轴且时长对得上 > 纯音乐(search 里也没挑出同一版带时间轴的)

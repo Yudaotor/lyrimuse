@@ -34,7 +34,7 @@ var (
 // storefrontArtistAliasesCached 读 Apple 区服署名缓存里这位歌手名下(任意专辑)记过的其他写法。只读缓存、不联网:
 // 缓存键是「归一歌手|归一专辑」,MV 这类没有专辑名的曲目自己查不了,但同一位歌手别的歌查过就能借用。
 func storefrontArtistAliasesCached(artist string) []string {
-	prefix := normLoose(artist) + "|"
+	prefix := looseKeyPart(artist) + "|"
 	if prefix == "|" {
 		return nil
 	}

@@ -25,11 +25,11 @@ func titleMaskCompatible(local, other string) bool {
 	return true
 }
 
-// titleCacheKeyPart:歌名在按 normLoose 拼的缓存键里的那一段。整个打了码的歌名(「****」)normLoose 之后是空串,同一张专辑
-// 两首这样的歌会落到同一个键,改用原样小写。
+// titleCacheKeyPart:歌名在按 normLoose 拼的缓存键里的那一段。整个打了码的歌名(「****」)、只有符号的歌名 normLoose 之后是空串,
+// 同一张专辑两首这样的歌会落到同一个键:打了码的用原样小写,其余用 looseKeyPart。
 func titleCacheKeyPart(title string) string {
-	if k := normLoose(title); k != "" || !strings.Contains(title, "*") {
-		return k
+	if normLoose(title) == "" && strings.Contains(title, "*") {
+		return strings.ToLower(cleanMediaTag(title))
 	}
-	return strings.ToLower(cleanMediaTag(title))
+	return looseKeyPart(title)
 }
