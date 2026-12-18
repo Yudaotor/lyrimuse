@@ -673,9 +673,9 @@ Spotifyで曲にループ動画（Canvas）がある場合、フルサイズの�
 
 <a id="feature-players"></a>
 
-### 28のプレーヤーに対応、複数選択または自動検出
+### 29のプレーヤーに対応、複数選択または自動検出
 
-Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、LX Music、Any Listen、KKBOX、Amazon Music、Winamp風のreAMP、ロスレスやハイレゾ音質に特化したローカルプレーヤーVOX、無料で幅広いフォーマットに対応するローカルプレーヤーPine Player、Windowsから移植された定番のローカルプレーヤーfoobar2000、ゲーム音楽やトラッカー形式まで再生できるオープンソースのローカルプレーヤーCog、大規模ライブラリ向けのローカルプレーヤーSwinsian、自前のサーバーにあるライブラリを再生するPlexの音楽プレーヤーPlexamp、ローカルファイルを再生し、ほかの音源はプラグインで追加できるオープンソースのMyGo Music、オーディオファイル向けのハイレゾプレーヤーAudirvana、プロのDJがよく使うDJソフトSerato DJ、mpvベースのオープンソースのメディアプレーヤーIINA、VideoLANが開発するオープンソースのメディアプレーヤーVLC、YouTube MusicクライアントのKaset、オープンソースのYouTube MusicデスクトップアプリPear Desktop、Rust製のネイティブなYouTube Musicクライアントytm-rs、オーディオブックを聴くためのWeRead、macOSに内蔵のApple Podcasts（エピソードは曲として扱いませんが、Podcastsが文字起こしを保存しているエピソードは単語ごとに表示します）。複数を同時に選択することも、自動検出のままmacOSの「再生中」に表示されるプレーヤーに追従させることもできます。Apple Musicのラジオにも対応し、DJが話している間はステーション名とロゴを表示します。
+Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、LX Music、Any Listen、KKBOX、StreetVoice、Amazon Music、Winamp風のreAMP、ロスレスやハイレゾ音質に特化したローカルプレーヤーVOX、無料で幅広いフォーマットに対応するローカルプレーヤーPine Player、Windowsから移植された定番のローカルプレーヤーfoobar2000、ゲーム音楽やトラッカー形式まで再生できるオープンソースのローカルプレーヤーCog、大規模ライブラリ向けのローカルプレーヤーSwinsian、自前のサーバーにあるライブラリを再生するPlexの音楽プレーヤーPlexamp、ローカルファイルを再生し、ほかの音源はプラグインで追加できるオープンソースのMyGo Music、オーディオファイル向けのハイレゾプレーヤーAudirvana、プロのDJがよく使うDJソフトSerato DJ、mpvベースのオープンソースのメディアプレーヤーIINA、VideoLANが開発するオープンソースのメディアプレーヤーVLC、YouTube MusicクライアントのKaset、オープンソースのYouTube MusicデスクトップアプリPear Desktop、Rust製のネイティブなYouTube Musicクライアントytm-rs、オーディオブックを聴くためのWeRead、macOSに内蔵のApple Podcasts（エピソードは曲として扱いませんが、Podcastsが文字起こしを保存しているエピソードは単語ごとに表示します）。複数を同時に選択することも、自動検出のままmacOSの「再生中」に表示されるプレーヤーに追従させることもできます。Apple Musicのラジオにも対応し、DJが話している間はステーション名とロゴを表示します。
 
 - 設定の場所：プレーヤー › 音楽App
 - 設定の場所：プレーヤー › 音楽App › 検出するバージョンを選択

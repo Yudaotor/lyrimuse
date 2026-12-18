@@ -5470,6 +5470,31 @@ public final class LocalPlaybackSource: ObservableObject {
         // 新曲,下一拍有了时长就被当成「同曲稳定播放」,换歌那一支(锚点滞后预置、自然切歌校正)整首都不跑。这一拍什么都
         // 不记:同一首留着原来的锚点接着外推;换了歌先拿掉上一首的锚点,等有时长的那一拍按换歌处理。
         if playing, snapshot.trackDuration == nil {
+            // 街声可能整首都不报时长,但系统提供了可用的已播秒数。只驱动歌词,不伪造进度条分母。
+            if snapshot.bundleIdentifier == PlaybackPlayer.streetVoiceCN.bundleIdentifier,
+               snapshot.duration == nil || snapshot.duration == 0,
+               let elapsed = snapshot.elapsedTime, elapsed.isFinite, elapsed >= 0,
+               elapsed < MediaControlSnapshot.endlessDurationSecs {
+                let rawRate = snapshot.playbackRate ?? 1
+                let rate = rawRate.isFinite && rawRate > 0 && rawRate <= 16 ? rawRate : 1
+                let position = Self.reportedSeconds(snapshot, rate: rate, now: now)
+                let ms = Int(position * 1000)
+                if trackChanged || anchor?.durationMs != 0 || anchor?.rate != rate
+                    || abs((anchor?.extrapolatedPositionMs(now: now) ?? 0) - ms) > 100 {
+                    anchor = ProgressAnchor(durationMs: 0, progressMs: ms, rate: rate,
+                                            progressTs: nil, baseAgeMs: 0, fetchedAt: now)
+                }
+                if pausedPositionMs != nil { pausedPositionMs = nil }
+                if currentDurationMs != nil { currentDurationMs = nil }
+                if posReportedBiasSecs != 0 { setReportedBias(0, anchorElapsed: nil) }
+                posTrackingKey = key
+                posWasPlaying = true
+                posPrevWall = now
+                posPrevDurationSecs = 0
+                posPrevGaplessLeadBundleID = nil
+                trackPosSeconds = position
+                return
+            }
             if key != posTrackingKey { dropPreviousTrackPosition(snapshot) }
             return
         }

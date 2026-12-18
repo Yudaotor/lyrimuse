@@ -40,6 +40,7 @@ func TestPlayersNeedFullDiskAccessMatchesClientPaths(t *testing.T) {
 		playerSoda:          "soda",
 		playerSpotify:       "spotify",
 		playerKKBOX:         "kkbox",
+		playerStreetVoiceCN: "",
 		playerAmazonMusic:   "amazon",
 		playerKaset:         "",
 		playerReamp:         "",

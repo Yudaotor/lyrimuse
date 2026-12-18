@@ -3213,6 +3213,7 @@
 "行数" = "Lines";
 "行时间略有出入" = "line timing differs slightly";
 "行间距" = "Line Spacing";
+"街声大陆版，独立音乐平台" = "StreetVoice for mainland China, an independent music platform";
 "补交" = "Backfill";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Backfill stopped — %@ listens left, continue later";
 "补交已中断，剩余 %@ 次收听，可稍后继续#one" = "Backfill stopped — %@ listen left, continue later";

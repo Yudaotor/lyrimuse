@@ -3088,6 +3088,7 @@
 "行数" = "Satır Sayısı";
 "行时间略有出入" = "satır zamanlaması biraz farklı";
 "行间距" = "Satır Aralığı";
+"街声大陆版，独立音乐平台" = "Bağımsız müzik platformu StreetVoice’un Çin ana karası sürümü";
 "补交" = "Sonradan Gönder";
 "补交已中断，剩余 %@ 次收听，可稍后继续" = "Sonradan gönderme durdu, %@ dinleme kaldı, daha sonra devam edebilirsiniz";
 "补交暂停期间的收听，已在 ListenBrainz 上的会跳过" = "Duraklatma sırasındaki dinlemeleri sonradan gönderin; ListenBrainz’de olanlar atlanır";
