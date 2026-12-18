@@ -58,7 +58,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "netease-ipad", summary: "iPad 版网易云:按 Mac 版认 / 锁屏歌词占掉的歌名还原 / 换歌那一帧的撕裂 / 🅴 / 接线契约", run: runNetEaseIPadTests),
     TestGroup(name: "qq-ipad", summary: "iPad 版 QQ 音乐:按 Mac 版认 / 「歌名 — 歌手」改写帧还原 / Mac 版位置修正不套 / 两版都开着不按本体菜单 / 接线契约", run: runQQIPadTests),
     TestGroup(name: "kugou-ipad", summary: "iPad 版酷狗:按 Mac 版认 / 「播放」恢复只换时间戳补成在放、晚锚点前挪 / 两个版本单曲循环回绕后挪 / 跳转帧按自己发的指令或界面上点的分别后挪 / 两家暂停时刻取暂停帧 / 事件流逐行回放 / 单问 / 接线契约", run: runKugouIPadTests),
-    TestGroup(name: "own-seek-pause", summary: "同类位置毛病:酷狗 Mac 版、QQ 交回焦点后暂停取暂停帧时刻 / 自己跳转后酷狗 Mac 版跳转帧对齐、QQ 扣起播延迟", run: runOwnSeekPauseTests),
+    TestGroup(name: "own-seek-pause", summary: "同类位置毛病:网易云 / 汽水 / 酷狗 Mac 版、QQ 交回焦点后暂停取暂停帧时刻 / 自己跳转后网易云 / 汽水 / 酷狗 Mac 版跳转帧对齐、QQ 扣起播延迟", run: runOwnSeekPauseTests),
     TestGroup(name: "kugou-lite", summary: "酷狗概念版:按 Mac 版认 / 拆「歌手 - 歌名」/ 换歌晚锚点前挪 / 放着歌跳转后挪 / 静默恢复按输出重开或自己发的指令补成在放 / 接线契约", run: runKugouLiteTests),
     TestGroup(name: "netease-podcast", summary: "网易云播客单集:按引擎写的单集名单认出当前这一条 / 名单缓存 / 接线契约 / App 不读别家容器", run: runNeteasePodcastTests),
     TestGroup(name: "kaset", summary: "Kaset:AppleScript 读数解读 / 广告·加载·卡住 / 署名清理 / 跟系统那份的取舍 / 接线契约", run: runKasetTests),

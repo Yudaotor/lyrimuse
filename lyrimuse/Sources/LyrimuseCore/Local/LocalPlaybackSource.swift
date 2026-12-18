@@ -783,12 +783,16 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// Lyrimuse 自己发跳转那一刻按目标重锚,可声音要过 0.2～0.7 秒才在目标上响起来;播放器回的跳转帧比这准,但跟重锚值差在
     /// 伺服门槛以下,不对齐的话整段快这一截,直到下一次暂停。读到跳转帧就对齐一次(同 iPad 版酷狗,02 章决策 292)。
-    /// 酷狗 Mac 版的跳转帧比真声(暂停帧回推)超前 0.11～0.15(3 次),扣 `kugouMacOwnSeekLeadSecs`。
+    /// 按实测(跳转帧时间戳对暂停帧回推的真声,每家 3 次):
+    ///  - 网易云 +0.05～+0.06、汽水 +0.00～+0.01:帧就是真声,不挪;
+    ///  - 酷狗 Mac 版 +0.11～+0.15:扣 `kugouMacOwnSeekLeadSecs`。
     /// QQ 不在这里:它的跳转帧进度是目标下取整、时间戳离发出时刻 0.2～0.7 秒不等,不能当钟用,见 `ownSeekStartDelay`。
     /// 只认本体报的(iPad 版、概念版借名报的不算,它们各有各的跳转帧处理)。别家 nil。见 02 章决策 364。纯函数,selftest 覆盖。
     public nonisolated static func ownSeekFrame(bundleID: String?, client: String?) -> OwnSeekFrame? {
         guard let bundleID, client == nil || client == bundleID else { return nil }
         switch bundleID {
+        case PlaybackPlayer.netease.bundleIdentifier, PlaybackPlayer.soda.bundleIdentifier:
+            return OwnSeekFrame(leadSecs: 0)
         case PlaybackPlayer.kugou.bundleIdentifier:
             return OwnSeekFrame(leadSecs: kugouMacOwnSeekLeadSecs)
         default:
@@ -807,7 +811,7 @@ public final class LocalPlaybackSource: ObservableObject {
     }
     /// 见 ownSeekStartDelay。
     public nonisolated static let qqOwnSeekStartDelaySecs: Double = 0.33
-    /// 跳转帧最晚这么久之后读到还认,过了就当别的拖动。
+    /// 跳转帧最晚这么久之后读到还认,过了就当别的拖动(网易云的跳转帧实测有晚 9 秒才进事件流的)。
     public nonisolated static let ownSeekFrameWindowSecs: TimeInterval = 12
 
     /// 这一份锚点是不是那次跳转回的跳转帧:锚点换了(不是发跳转时那份),进度落在目标上。纯函数,selftest 覆盖。

@@ -19,6 +19,10 @@ func runOwnSeekPauseTests() {
         func us(_ micros: Int64) -> Date { Date(timeIntervalSince1970: Double(micros) / 1_000_000) }
         // before = 修前按到达时刻外推出的停住位置(毫秒),复现原来多走的那一段。
         let cases = [
+            FocusReturnPauseCase(name: "网易云 neA2", bundle: netease, lastEl: 63.896349, lastTs: 1_797_521_810_257_008,
+                 pauseEl: 77.642562, pauseTs: 1_797_521_824_539_908, arrived: 1_797_521_829_502_000, before: 83_141),
+            FocusReturnPauseCase(name: "汽水 sodaA2", bundle: soda, lastEl: 49.644263, lastTs: 1_797_523_833_813_840,
+                 pauseEl: 70.873107, pauseTs: 1_797_523_855_049_825, arrived: 1_797_523_862_040_000, before: 77_870),
             FocusReturnPauseCase(name: "酷狗 Mac 版 kgmA2", bundle: kugouMac, lastEl: 30.79, lastTs: 1_797_524_368_516_499,
                  pauseEl: 45.682, pauseTs: 1_797_524_383_443_070, arrived: 1_797_524_390_526_000, before: 52_800),
         ]
@@ -35,13 +39,13 @@ func runOwnSeekPauseTests() {
             let instant = MC.pauseInstant(bundleID: c.bundle, observedAt: arrived, playbackRate: 0, anchorTimestamp: frameAt)
             expectEqual(stop(instant), Int((c.pauseEl * 1000).rounded()), "\(c.name) 焦点交回暂停: 暂停时刻取暂停帧时间戳,停在暂停帧的进度")
         }
-        // 反例:Apple Music、Spotify、网易云、汽水不在名单里,仍按到达时刻;QQ 不知道最后一拍在放是哪一刻时也照旧。
+        // 反例:Apple Music、Spotify 不在名单里,仍按到达时刻;QQ 不知道最后一拍在放是哪一刻时也照旧。
         // 时刻取网易云 neA2 录到的那一次(暂停帧 824.54,交回后 829.50 才到)。
         let arrived = us(1_797_521_829_502_000), frameAt = us(1_797_521_824_539_908)
-        expectEqual([appleMusic, spotify, netease, soda, qq].map {
+        expectEqual([appleMusic, spotify, qq].map {
                         MC.pauseInstant(bundleID: $0, observedAt: arrived, playbackRate: 0, anchorTimestamp: frameAt)
-                    }, [arrived, arrived, arrived, arrived, arrived],
-                    "焦点交回暂停(反例): Apple Music、Spotify、网易云、汽水,以及不知道上一拍的 QQ 照旧按到达时刻")
+                    }, [arrived, arrived, arrived],
+                    "焦点交回暂停(反例): Apple Music、Spotify,以及不知道上一拍的 QQ 照旧按到达时刻")
         // QQ qqA1(真机):占焦点时暂停,单问读到的暂停帧 el=38.0、时间戳就是暂停那一刻(速率为空),交回焦点 6.7 秒后
         // 事件流才补来同一帧。出声累计(真值)38.00。上一拍在放取看到暂停前 0.5 秒那次单问(屏上 38.168 − 0.5)。
         do {
@@ -82,8 +86,8 @@ func runOwnSeekPauseTests() {
             expectEqual(stop(instant), 102_000, "QQ qqA4 焦点交回暂停: 合并后速率是旧的 1 也取暂停帧时间戳,停在 102.0")
         }
         expectEqual(MC.pauseFrameTimestampBundleIDs,
-                    [KugouIPadNowPlaying.bundleID, KugouLiteNowPlaying.bundleID, kugouMac],
-                    "焦点交回暂停: 名单只有实测过的三家")
+                    [KugouIPadNowPlaying.bundleID, KugouLiteNowPlaying.bundleID, netease, soda, kugouMac],
+                    "焦点交回暂停: 名单只有实测过的五家")
     }
 
     // ---- A,QQ:焦点在别家时只靠单问看到暂停,按中点估暂停时刻;这段时间单问加快 ----
@@ -117,18 +121,19 @@ func runOwnSeekPauseTests() {
 
     // ---- B:Lyrimuse 自己跳转后的跳转帧怎么用 ----
     do {
-        expectEqual([L.ownSeekFrame(bundleID: kugouMac, client: nil), L.ownSeekFrame(bundleID: kugouMac, client: kugouMac)],
-                    [L.OwnSeekFrame(leadSecs: 0.13), L.OwnSeekFrame(leadSecs: 0.13)],
-                    "自己跳转: 酷狗 Mac 版扣 0.13")
         expectEqual([L.ownSeekFrame(bundleID: netease, client: nil), L.ownSeekFrame(bundleID: soda, client: nil),
-                     L.ownSeekFrame(bundleID: kugouMac, client: KugouLiteNowPlaying.bundleID),
+                     L.ownSeekFrame(bundleID: kugouMac, client: nil), L.ownSeekFrame(bundleID: kugouMac, client: kugouMac)],
+                    [L.OwnSeekFrame(leadSecs: 0), L.OwnSeekFrame(leadSecs: 0),
+                     L.OwnSeekFrame(leadSecs: 0.13), L.OwnSeekFrame(leadSecs: 0.13)],
+                    "自己跳转: 网易云、汽水不挪,酷狗 Mac 版扣 0.13")
+        expectEqual([L.ownSeekFrame(bundleID: kugouMac, client: KugouLiteNowPlaying.bundleID),
                      L.ownSeekFrame(bundleID: kugouMac, client: KugouIPadNowPlaying.bundleID),
                      L.ownSeekFrame(bundleID: qq, client: nil),
                      L.ownSeekFrame(bundleID: spotify, client: nil), L.ownSeekFrame(bundleID: appleMusic, client: nil),
                      L.ownSeekFrame(bundleID: PlaybackPlayer.reamp.bundleIdentifier, client: nil),
                      L.ownSeekFrame(bundleID: nil, client: nil)],
-                    [nil, nil, nil, nil, nil, nil, nil, nil, nil],
-                    "自己跳转(反例): 网易云、汽水,概念版、iPad 版借名报的,QQ(跳转帧不可用,走起播延迟)、Spotify、Apple Music、别家都不等跳转帧")
+                    [nil, nil, nil, nil, nil, nil, nil],
+                    "自己跳转(反例): 概念版、iPad 版借名报的,QQ(跳转帧不可用,走起播延迟)、Spotify、Apple Music、别家都不等跳转帧")
         expectEqual([L.isOwnSeekFrame(anchorElapsed: 180, target: 180, preSeekAnchor: 55.785),
                      L.isOwnSeekFrame(anchorElapsed: 180.2, target: 180, preSeekAnchor: 55.785),
                      L.isOwnSeekFrame(anchorElapsed: 180.4, target: 180, preSeekAnchor: 55.785),

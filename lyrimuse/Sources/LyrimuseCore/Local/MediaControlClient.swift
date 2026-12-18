@@ -3630,14 +3630,15 @@ public enum MediaControlClient {
 
     /// 交给 `pausedPositionSeconds` 的暂停时刻。iPad 版、概念版酷狗的暂停帧(速率 0)时间戳就是声音停的那一刻,取它;
     /// 事件流看到暂停的到达时刻可能晚得多(焦点被别家占着时暂停,交回后才补来这一帧),按到达时刻会把上一拍的位置外推过头。
-    /// 酷狗 Mac 版同样:暂停帧的时间戳实测就是暂停那一刻,焦点交回时才到(晚 5～7 秒),按到达时刻会多走这一段。
+    /// 网易云、汽水、酷狗 Mac 版同样:暂停帧的时间戳实测就是暂停那一刻,焦点交回时才到(晚 5～7 秒),按到达时刻会多走这一段。
     /// QQ Mac 版的暂停增量帧只有 playing:false 和 el / 时间戳、没有速率字段,合并后的速率是暂停前那份(1)或空,不看速率。
     /// 暂停帧有两种:带新锚点、时间戳就是暂停那一刻的(取它),和还是这一段开播时那份旧锚点的
     /// (时间戳早于最后一拍在放的采样,不能当暂停时刻,仍按到达时刻,屏上停在哪由 LocalPlaybackSource.unseenPauseInstant 管)。
     /// 判别靠 `lastPlayingSampledAt`:时间戳不早于它 0.5 秒以上才算新帧。不占焦点时暂停帧随即就到,取哪个时刻结果一样。
     /// 别家、速率不是 0 的原样交回 `observedAt`。纯函数,selftest 覆盖。见 02 章决策 292、361、363。
     public nonisolated static let pauseFrameTimestampBundleIDs: Set<String> = [
-        KugouIPadNowPlaying.bundleID, KugouLiteNowPlaying.bundleID, PlaybackPlayer.kugou.bundleIdentifier,
+        KugouIPadNowPlaying.bundleID, KugouLiteNowPlaying.bundleID,
+        PlaybackPlayer.netease.bundleIdentifier, PlaybackPlayer.soda.bundleIdentifier, PlaybackPlayer.kugou.bundleIdentifier,
     ]
     public nonisolated static func pauseInstant(
         bundleID: String?, observedAt: Date?, playbackRate: Double?, anchorTimestamp: Date?,

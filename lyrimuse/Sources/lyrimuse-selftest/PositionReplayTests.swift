@@ -205,8 +205,8 @@ private struct OwnSeekFrameReplayCase { let name, bundle: String; let pre: (el: 
 /// Lyrimuse 自己发的跳转:读到跳转帧对齐一次(录到的真实序列,时刻相对跳转发出那一刻 S)。
 /// 跳转帧之后到暂停前一直没有新锚点,每 2 秒的轮询读回同一帧;对照真值是暂停帧(焦点在它身上,暂停帧就是真声)。
 ///  - 酷狗 Mac 版 kgmB1:10 @ S+0.240(S+0.314 到),暂停帧 25.312 @ S+15.697;修前 25.738。跳转帧超前真声 0.145,扣 0.13。
-///  - 网易云 neB2:180 @ S+0.221(S+0.229 到),暂停帧 196.342 @ S+16.623;汽水 sodaB1:130 @ S+0.248(S+0.258 到),
-///    暂停帧 142.591 @ S+12.840。这两家不在名单里(反例),照旧从发出那一刻按目标外推(196.62 / 142.84)。
+///  - 网易云 neB2:180 @ S+0.221(S+0.229 到),暂停帧 196.342 @ S+16.623;修前屏上 196.625;
+///  - 汽水 sodaB1:130 @ S+0.248(S+0.258 到),暂停帧 142.591 @ S+12.840;修前 142.845。
 /// 见 02 章决策 364。
 @MainActor
 private func replayOwnSeekFrameAligns() {
@@ -214,10 +214,10 @@ private func replayOwnSeekFrameAligns() {
         OwnSeekFrameReplayCase(name: "酷狗 Mac 版", bundle: PlaybackPlayer.kugou.bundleIdentifier, pre: (71.132, -8.627, -2.808), target: 10,
              frameTs: 0.240, arrive: 0.314, pauseEl: 25.312, pauseTs: 15.697, lead: 0.145 - LocalPlaybackSource.kugouMacOwnSeekLeadSecs,
              aligns: true),
-        OwnSeekFrameReplayCase(name: "网易云(反例)", bundle: PlaybackPlayer.netease.bundleIdentifier, pre: (55.785, -10.344, -3.156), target: 180,
-             frameTs: 0.221, arrive: 0.229, pauseEl: 196.342, pauseTs: 16.623, lead: 0.061, aligns: false),
-        OwnSeekFrameReplayCase(name: "汽水(反例)", bundle: PlaybackPlayer.soda.bundleIdentifier, pre: (98.484, -10.146, -2.727), target: 130,
-             frameTs: 0.248, arrive: 0.258, pauseEl: 142.591, pauseTs: 12.840, lead: 0.001, aligns: false),
+        OwnSeekFrameReplayCase(name: "网易云", bundle: PlaybackPlayer.netease.bundleIdentifier, pre: (55.785, -10.344, -3.156), target: 180,
+             frameTs: 0.221, arrive: 0.229, pauseEl: 196.342, pauseTs: 16.623, lead: 0.061, aligns: true),
+        OwnSeekFrameReplayCase(name: "汽水", bundle: PlaybackPlayer.soda.bundleIdentifier, pre: (98.484, -10.146, -2.727), target: 130,
+             frameTs: 0.248, arrive: 0.258, pauseEl: 142.591, pauseTs: 12.840, lead: 0.001, aligns: true),
     ]
     for c in cases {
         let rig = ReplayRig("own-seek-\(c.bundle)")
