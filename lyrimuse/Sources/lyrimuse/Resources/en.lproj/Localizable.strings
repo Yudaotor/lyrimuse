@@ -3707,6 +3707,7 @@
 "间奏中多出一段歌词" = "Extra lyrics in an instrumental break";
 "间距" = "Spacing";
 "闽南语" = "Hokkien";
+"闽南语歌词需用大模型翻译" = "Hokkien lyrics need an AI model to translate";
 "阿拉伯字母" = "Arabic";
 "阿拉伯语" = "Arabic";
 "附带当前译文语言的可用译文，同等候选中优先" = "Comes with a usable translation in your translation language; preferred among otherwise-equal candidates";

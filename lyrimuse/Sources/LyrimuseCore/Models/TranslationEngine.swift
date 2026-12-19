@@ -99,4 +99,10 @@ public enum TranslationEngineList {
         if engines.allSatisfy(isLocal) { return .localOnly }
         return engines.contains(where: isLocal) ? .mixed : .online
     }
+
+    /// 台语歌译成中文时汉字行只交大模型,跟引擎 translate_dialect.go 的 translationDialectEngines 必须同步改
+    /// (见 10 章决策 118)。大模型没开好时这首拿不到机翻。`target` 是译文的目标语言代码。
+    public static func dialectWaitsForLLM(songLanguage: PreviewSongLanguage, target: String, llmOn: Bool) -> Bool {
+        songLanguage == .hokkien && !llmOn && UILanguage.isChineseFamilyTag(target)
+    }
 }

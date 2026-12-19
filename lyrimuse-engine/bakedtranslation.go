@@ -332,7 +332,7 @@ func kuwoBakedTranslationCovers(lyrics, tr, target, artist, title string) bool {
 	if tr == "" || !strings.HasPrefix(strings.ToLower(target), "zh") {
 		return false
 	}
-	work := selectTranslationWork(lyrics, target, artist, title)
+	work := selectTranslationWork(lyrics, target, artist, title, "")
 	if work.attempted == 0 {
 		return false
 	}

@@ -4127,7 +4127,7 @@ struct LyricsManagerView: View {
                 LyricsManagerModePicker(mode: $displayMode,
                                         shown: effectiveDisplayMode(summary),
                                         isAvailable: { isDisplayModeAvailable($0, summary) },
-                                        unavailableHelp: unavailableModeHelp)
+                                        unavailableHelp: { unavailableModeHelp($0, summary) })
                 if summary.key == nowPlayingKey && editMode == .preview {
                     LyricsManagerFollowButton(follow: $followPlayback)
                 }
@@ -4220,10 +4220,17 @@ struct LyricsManagerView: View {
         }
     }
 
-    private func unavailableModeHelp(_ mode: LyricsManagerDisplayMode) -> String {
+    private func unavailableModeHelp(_ mode: LyricsManagerDisplayMode, _ summary: EnrichCacheStore.Summary) -> String {
         switch mode {
         case .original: return ""
-        case .translation: return L10n.t("这首歌曲无译文")
+        case .translation:
+            let features = FeatureSettingsStore.shared
+            let target = features.lyricsTranslationLanguage == .auto ? features.systemLanguage : features.lyricsTranslationLanguage.rawValue
+            if TranslationEngineList.dialectWaitsForLLM(songLanguage: summary.songLanguage, target: target,
+                                                        llmOn: features.isTranslationEngineOn(.llm)) {
+                return L10n.t("闽南语歌词需用大模型翻译")
+            }
+            return L10n.t("这首歌曲无译文")
         case .romanization:
             if romanizationOffInSettings { return L10n.t("这首歌曲的语言未在设置的「标注读音的语言」中开启") }
             return L10n.t("这首歌曲无读音")

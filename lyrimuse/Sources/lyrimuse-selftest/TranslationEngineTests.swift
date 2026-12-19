@@ -173,4 +173,20 @@ func runTranslationEngineTests() {
                      sourceHas(telemetry, "$0.on && $0.engine?.isLocal(llmEndpoint: endpoint) == false")], [true, true],
                     "遥测(契约): 翻译服务只报要自己填的几家,Google 默认开着不报成 google;本机的大模型不算联网")
     }
+
+    do {
+        print("\n== 翻译来源: 台语歌只交大模型 ==")
+        let waits = { (language: PreviewSongLanguage, target: String, llmOn: Bool) in
+            TranslationEngineList.dialectWaitsForLLM(songLanguage: language, target: target, llmOn: llmOn)
+        }
+        expectEqual([waits(.hokkien, "zh", false), waits(.hokkien, "zh-hant", false), waits(.hokkien, "zh", true),
+                     waits(.hokkien, "en", false), waits(.cantonese, "zh", false), waits(.other, "zh", false)],
+                    [true, true, false, false, false, false], "方言: 台语歌译成中文、大模型没开好时才算等大模型")
+        let engine = text("lyrimuse-engine/translate_dialect.go")
+        let manager = text("lyrimuse/Sources/lyrimuse/LyricsManager/LyricsManagerView.swift")
+        expectEqual([sourceHas(engine, "songLanguageHokkien:   {userKeyServiceLLM},"),
+                     sourceHas(manager, "llmOn: features.isTranslationEngineOn(.llm)) {"),
+                     sourceHas(manager, "return L10n.t(\"闽南语歌词需用大模型翻译\")")], [true, true, true],
+                    "方言(契约): 引擎台语只交大模型,歌词管理按同一条件换「原文 + 译文」灰掉时的说明")
+    }
 }

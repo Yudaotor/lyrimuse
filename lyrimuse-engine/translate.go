@@ -224,6 +224,8 @@ type translationResult struct {
 	engines string
 	// order:按顺序起过的各级(翻译来源列表里的 id),如 "apple google";只给日志用。
 	order string
+	// dialectUnanswered:方言行该翻,接它的那一级却没回话(translate_dialect.go)。
+	dialectUnanswered bool
 }
 
 // engineTally 按出场顺序记每级翻译翻成的行数,零行的不记。
@@ -241,8 +243,9 @@ var translateBaseURL string
 
 // machineTranslateLRC 把主歌词逐行机翻成 target 语言,返回一份跟主歌词同时间戳的译文 LRC。
 // 返回空串表示"这次没有译文"(已经是目标语言/一行都没翻成/配额用尽),不是错误。
-func machineTranslateLRC(ctx context.Context, hc *http.Client, lyrics, target, artist, title string) (translationResult, error) {
-	return machineTranslateLRCWithBase(ctx, hc, translateBaseURL, lyrics, target, artist, title)
+// songLang 是条目记的歌曲语种(SongLanguage),方言歌按它送翻,见 translate_dialect.go。
+func machineTranslateLRC(ctx context.Context, hc *http.Client, lyrics, target, artist, title, songLang string) (translationResult, error) {
+	return machineTranslateLRCWithBase(withTranslationSongLanguage(ctx, songLang), hc, translateBaseURL, lyrics, target, artist, title)
 }
 
 // ── 逐行按文字系统分流 ───────────────────────────────────────────────────────
@@ -512,8 +515,8 @@ func dropUntranslated(texts, got []string, target string) {
 // 常常只有署名行是英文,只看"有没有外文行"会判成要翻,执行时署名行被剔掉、一行不剩,于是记一次
 // 失败、6 小时后再来,三次用光 —— 而重试次数只在译文或目标语言变了才清零,这首歌之后换成一份
 // 真需要翻的歌词也不会再翻。
-func hasTranslatableLines(lyrics, target, artist, title string) bool {
-	return len(selectTranslationWork(lyrics, target, artist, title).uniqueTexts) > 0
+func hasTranslatableLines(lyrics, target, artist, title, songLang string) bool {
+	return len(selectTranslationWork(lyrics, target, artist, title, activeTranslationDialect(songLang, target)).uniqueTexts) > 0
 }
 
 // translatableMemo 记最近一次 hasTranslatableLines 的结论:needsTranslationBackfill 每轮轮询都会为正在放的
@@ -522,20 +525,21 @@ func hasTranslatableLines(lyrics, target, artist, title string) bool {
 // 单 goroutine 直接调)。
 // 结论里有还没识别语种、先算要翻的组(undetected)时,识别缓存一有新结果(gen 变了)就重算。
 var translatableMemo struct {
-	key, lyrics, target string
-	result, undetected  bool
-	gen                 uint64
+	key, lyrics, target, dialect string
+	result, undetected           bool
+	gen                          uint64
 }
 
-func translatableMemoFor(key, lyrics, target string) bool {
+// dialect 是 activeTranslationDialect 的结果:配上、关掉接方言的那一级之后结论跟着变。
+func translatableMemoFor(key, lyrics, target, dialect string) bool {
 	m := &translatableMemo
 	gen := songLangCache.gen.Load()
-	if m.key == key && m.target == target && m.lyrics == lyrics && (!m.undetected || m.gen == gen) {
+	if m.key == key && m.target == target && m.dialect == dialect && m.lyrics == lyrics && (!m.undetected || m.gen == gen) {
 		return m.result
 	}
 	artist, title, _ := splitEnrichKey(key)
-	work := selectTranslationWork(lyrics, target, artist, title)
-	m.key, m.lyrics, m.target, m.gen = key, lyrics, target, gen
+	work := selectTranslationWork(lyrics, target, artist, title, dialect)
+	m.key, m.lyrics, m.target, m.dialect, m.gen = key, lyrics, target, dialect, gen
 	m.result, m.undetected = len(work.uniqueTexts) > 0, work.undetected
 	return m.result
 }
@@ -551,10 +555,12 @@ type translationWork struct {
 	// undetected:有跟目标语言同一套文字、还没识别过语种的组,这次先当要翻选进来了;识别过后结论可能变,见
 	// detectTranslationLanguages。
 	undetected bool
+	// dialect:这首歌的汉字行按哪门方言选进来了(台语、粤语的语种代码),没有时为空串。见 translate_dialect.go。
+	dialect string
 }
 
 // translationSources 是识别出来的源语言:scripts 按文字系统记整组的,lines 记整组不送时逐行找出来的外语段
-// (foreignLineRuns,原文 TrimSpace 后 → 语种),一行两边都有时以 lines 为准。
+// (foreignLineRuns,原文 TrimSpace 后 → 语种)和方言歌的汉字行(→ 方言的语种代码),一行两边都有时以 lines 为准。
 type translationSources struct {
 	scripts map[lyricScript]string
 	lines   map[string]string
@@ -576,7 +582,8 @@ func (s translationSources) of(text string) string {
 // 行,同一套文字、但整组识别出来不是目标语言的行(见 detectTranslationLanguages),以及整组不送的组里成段的外语
 // (foreignLineRuns),再按原文去重。触发判断(hasTranslatableLines)与执行(machineTranslateLRCWithBase)
 // 共用这一份,两边口径一旦分开,就会出现"判成要翻、执行时一行不剩"的白跑。
-func selectTranslationWork(lyrics, target, artist, title string) translationWork {
+// dialect 不为空(translationDialect / activeTranslationDialect 的结果)时,汉字行按这门方言选进来(dialectLine)。
+func selectTranslationWork(lyrics, target, artist, title, dialect string) translationWork {
 	lines, cands := translationCandidatesFor(lyrics, artist, title)
 	if len(lines) == 0 {
 		return translationWork{}
@@ -636,6 +643,20 @@ func selectTranslationWork(lyrics, target, artist, title string) translationWork
 			work.sources.scripts = map[lyricScript]string{}
 		}
 		work.sources.scripts[scriptHan] = "ja"
+	}
+	if dialect != "" && !sendScript[scriptHan] {
+		for _, c := range cands {
+			line := strings.TrimSpace(lines[c.index].text)
+			if c.script != scriptHan || sendLine[line] || !dialectLine(dialect, line) {
+				continue
+			}
+			if work.sources.lines == nil {
+				work.sources.lines = map[string]string{}
+			}
+			work.sources.lines[line] = dialect
+			sendLine[line] = true
+			work.dialect = dialect
+		}
 	}
 	seen := map[string]int{}
 	for _, c := range cands {
@@ -788,7 +809,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		return translationResult{}, nil
 	}
 	detectTranslationLanguages(ctx, lyrics, target, artist, title)
-	work := selectTranslationWork(lyrics, target, artist, title)
+	work := selectTranslationWork(lyrics, target, artist, title, activeTranslationDialect(translationSongLanguage(ctx), target))
 	lines, uniqueTexts, occurrences, totalAttempted := work.lines, work.uniqueTexts, work.occurrences, work.attempted
 	if len(uniqueTexts) == 0 {
 		return translationResult{nothingToTranslate: true}, nil // 整首都已经是目标语言了
@@ -815,6 +836,8 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 	//  - 兜底级(Bergamot、MyMemory):送全部还没翻出来的行,只在前面不够数、有联网服务没回话,或者本机留下了没翻成的行
 	//    而还没有联网级接过手时才起,免得为几行拟声词跑一遍模型、多发一次请求。
 	// Bergamot 同时算本机级。默认顺序下各分支跟这张列表出现之前的固定链一致,见 10 章决策 96。
+	// 方言行(work.dialect)只送给接得住的那几级(engineTakesDialect),别的级别拿到的 pending 里没有它们;它们没翻出来不进
+	// 1/3 门槛的分母,接它们的那一级没回话只记 dialectDown、不记 serviceDown。见 translate_dialect.go。
 	out := make([]string, len(uniqueTexts))
 	var used engineTally
 	var order []string
@@ -834,11 +857,20 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		localRan        bool
 		quotaReached    bool
 		lastErr         error
+		// dialectTried:已经有一级接过方言行;dialectDown:接方言行的那一级没回话,后面也没有哪一级把它们翻出来。
+		dialectTried, dialectDown bool
 	)
 	acceptable := func() (translationResult, bool) {
-		res := assembleTranslationLRC(lines, scatter(out), totalAttempted)
+		left := untranslatedIndexes(uniqueTexts, out)
+		res := assembleTranslationLRC(lines, scatter(out), totalAttempted-work.dialectOccurrences(left))
 		res.engines, res.order = strings.Join(used, " "), strings.Join(order, " ")
+		res.dialectUnanswered = dialectDown && work.dialectOccurrences(left) > 0
 		return res, res.lrc != "" && serviceDown == ""
+	}
+	// acceptableNow:够数、可以不再往后走。方言行还没有哪一级接过时不提前收下。
+	acceptableNow := func() (translationResult, bool) {
+		res, ok := acceptable()
+		return res, ok && (dialectTried || work.dialectOccurrences(untranslatedIndexes(uniqueTexts, out)) == 0)
 	}
 	// userKeyResult 给整条链的最后结果收尾,见 userKeyDown。
 	userKeyResult := func(res translationResult, err error) (translationResult, error) {
@@ -858,15 +890,33 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 		if !features().translationEngineOn(engine) {
 			continue
 		}
+		// held:这一级不接的方言行,不送给它,留在 pending 里给后面;rest 是兜底级要送的全部未翻行,同样不含它们。
+		var held []int
+		rest := untranslatedIndexes(uniqueTexts, out)
+		if !work.engineTakesDialect(engine) {
+			held, pending = work.splitDialect(pending)
+			_, rest = work.splitDialect(rest)
+		}
+		sentDialect, sentOther := work.splitDialect(pending)
 		if engine == translationEngineBergamot || engine == translationEngineMyMemory {
 			fresh := !onlineReached && len(pending) > 0
-			if _, ok := acceptable(); ok && !fresh {
+			if _, ok := acceptable(); ok && !fresh || work.dialect != "" && len(rest) == 0 {
+				pending = mergeIndexes(pending, held)
 				continue
 			}
 		} else if len(pending) == 0 {
+			pending = held
 			continue
 		}
 		order = append(order, engine)
+		dialectTried = dialectTried || len(sentDialect) > 0
+		// down 记这一级该翻的行没回话:别的行按 serviceDown 算,只送了方言行时不拖累整首。
+		down := func() {
+			dialectDown = dialectDown || len(sentDialect) > 0
+			if len(sentOther) > 0 {
+				serviceDown = engine
+			}
+		}
 		before := done()
 		switch engine {
 		case translationEngineApple, translationEngineBergamot:
@@ -875,10 +925,10 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 				p, u = translateOnDeviceFor(ctx, target, uniqueTexts, pending, out, work.sources)
 				used.add("on-device", done()-before)
 			} else {
-				p, u = translateWithBergamot(ctx, target, uniqueTexts, untranslatedIndexes(uniqueTexts, out), out, work.sources)
+				p, u = translateWithBergamot(ctx, target, uniqueTexts, rest, out, work.sources)
 				used.add("bergamot", done()-before)
 			}
-			pending = p
+			pending = mergeIndexes(p, held)
 			if len(p) == 0 {
 				serviceDown = ""
 			}
@@ -889,7 +939,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 			continue
 		case translationEngineMyMemory:
 			onlineReached = true
-			quota, err := myMemoryTranslateRest(ctx, hc, baseURL, uniqueTexts, out, target)
+			quota, err := myMemoryTranslateRest(ctx, hc, baseURL, uniqueTexts, rest, out, target)
 			used.add("mymemory", done()-before)
 			switch {
 			case quota:
@@ -914,7 +964,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 			case keyErr == nil:
 				serviceDown = ""
 				used.add("google-api", done()-before)
-				if res, ok := acceptable(); ok {
+				if res, ok := acceptableNow(); ok {
 					return res, nil
 				}
 			case errors.Is(keyErr, errUserKeySkipped), errors.Is(keyErr, errUserKeyCoolingLanguage):
@@ -950,7 +1000,7 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 			}
 			used.add("google", done()-before)
 			if err == nil {
-				if res, ok := acceptable(); ok {
+				if res, ok := acceptableNow(); ok {
 					return res, nil
 				}
 			}
@@ -961,19 +1011,24 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 			if len(got) == len(texts) {
 				dropUntranslated(texts, got, target)
 				fillTranslations(out, pending, got)
+				work.dropRestatedDialect(sentDialect, out)
 			}
 			var failure *userKeyError
 			switch {
 			case err == nil:
 				serviceDown = ""
+				if len(sentDialect) > 0 {
+					dialectDown = false
+				}
 				used.add(engine, done()-before)
-				if res, ok := acceptable(); ok {
+				if res, ok := acceptableNow(); ok {
 					return res, nil
 				}
 			case errors.Is(err, errUserKeyCoolingLanguage):
 				// 目标语言这家不支持,冷却着也不算服务不可用(同下面那次真请求的判法)。
 			case errors.Is(err, errUserKeyCooling):
-				userKeyDown, serviceDown = true, engine
+				userKeyDown = true
+				down()
 			case errors.Is(err, errLLMReplyUnusable):
 				// 大模型回了话、有的块读不出译文:翻成的照收,没翻成的留给后面各级。不清 serviceDown,也不按门槛提前收下。
 				used.add(engine, done()-before)
@@ -981,12 +1036,13 @@ func machineTranslateLRCWithBase(ctx context.Context, hc *http.Client, baseURL, 
 				used.add(engine, done()-before)
 				// 目标语言这家不支持,等多久都一样,不算服务不可用。
 				if !errors.As(err, &failure) || failure.kind != userKeyFailLanguage {
-					userKeyDown, serviceDown = true, engine
+					userKeyDown = true
+					down()
 				}
 				infoFailf("translate: %s failed, falling back to the next engine: %v", engine, err)
 			}
 		}
-		pending = stillUntranslated(uniqueTexts, out, pending)
+		pending = mergeIndexes(stillUntranslated(uniqueTexts, out, pending), held)
 	}
 	res, ok := acceptable()
 	switch {
@@ -1015,11 +1071,11 @@ var errTranslateTooLong = errors.New("lyrics too long")
 
 // myMemoryTranslateRest 把 texts 里还没翻出来、MyMemory 收得下的行(myMemorySendable)交给 MyMemory,译文写回 out。
 // quota = 额度用完(含暂停中),这时已翻的块也不收。
-func myMemoryTranslateRest(ctx context.Context, hc *http.Client, baseURL string, texts, out []string, target string) (quota bool, err error) {
+func myMemoryTranslateRest(ctx context.Context, hc *http.Client, baseURL string, texts []string, idx []int, out []string, target string) (quota bool, err error) {
 	if myMemoryQuotaPaused(myMemoryEndpoint(baseURL), time.Now()) {
 		return true, nil
 	}
-	rest := myMemorySendable(texts, untranslatedIndexes(texts, out))
+	rest := myMemorySendable(texts, idx)
 	restTexts := pickTranslationTexts(texts, rest)
 	chunks := chunkForTranslation(restTexts)
 	if len(chunks) > translateMaxChunks {
@@ -1499,11 +1555,16 @@ func needsTranslationBackfill(e enrichEntry, key string) bool {
 	if target == "" {
 		return false
 	}
+	// 已有的机翻里缺方言行、现在有服务能翻(dialectTopUpNeeded):照没有译文那样再翻一遍,受下面的次数和节流限制。
+	topUp := false
 	if translationUsable(e, target) {
-		return false
+		if !dialectTopUpNeeded(e, key, target) {
+			return false
+		}
+		topUp = true
 	}
 	// 架子上有这门语言的机翻:回填那一路直接放回、不送翻,不受下面的次数和节流限制。
-	if _, ok := e.LyricsTrShelf[target]; ok {
+	if _, ok := e.LyricsTrShelf[target]; ok && !topUp {
 		return true
 	}
 	// 次数上限和节流只对"同一个目标语言"成立:用户刚把语言从中文改成日语时,之前为中文
@@ -1523,7 +1584,7 @@ func needsTranslationBackfill(e enrichEntry, key string) bool {
 	// 要把整首歌过一遍筛选,而这个函数每轮轮询都在 enrichMu 里跑。
 	//
 	// 别在这之前加"整首已经是目标语言就跳过"的整首判定,理由见文件上方逐行判定那段。
-	return translatableMemoFor(key, e.Lyrics.String(), target)
+	return translatableMemoFor(key, e.Lyrics.String(), target, activeTranslationDialect(e.SongLanguage, target))
 }
 
 // myMemoryLangCode 把 features().LyricsTranslationLanguage 的 ISO 639-1 代码转成 MyMemory
@@ -1564,7 +1625,8 @@ func backfillTranslation(key string) {
 	}()
 	target := myMemoryLangCode(features().LyricsTranslationLanguage)
 	enrichMu.Lock()
-	lyrics := enrichCache[key].Lyrics
+	lyrics, songLang := enrichCache[key].Lyrics, enrichCache[key].SongLanguage
+	// 已有机翻、只差方言行的(dialectTopUpNeeded)这两路都不借(它们只管没有可用译文的条目),直接重翻。
 	borrowed := !lyrics.IsZero() && (restoreShelvedTranslationLocked(key, target) || borrowSongMachineTranslationLocked(key, target))
 	enrichMu.Unlock()
 	if borrowed {
@@ -1582,7 +1644,7 @@ func backfillTranslation(key string) {
 	ctx, roundStat := withNetworkRound(ctx)
 	artist, title, _ := splitEnrichKey(key)
 	started := time.Now()
-	res, err := machineTranslateLRC(ctx, translateClient, lyrics.String(), target, artist, title)
+	res, err := machineTranslateLRC(ctx, translateClient, lyrics.String(), target, artist, title, songLang)
 	took := time.Since(started).Seconds()
 	// 发出去的翻译请求一个都没连上(断网):跟配额用尽一样只节流、不记一次尝试,不然离线听三次这首就再也不翻。
 	attempts, failures := roundStat()
@@ -1651,8 +1713,8 @@ func backfillTranslation(key string) {
 		return
 	}
 	// 期间用户可能刚好手动采纳了一份**用得上的**社区译文;那份优先,别覆盖。用得上是
-	// 关键限定:一份语言对不上的社区译文正是这次翻译要顶替的东西,不能反过来挡住它。
-	if translationUsable(e, target) {
+	// 关键限定:一份语言对不上的社区译文正是这次翻译要顶替的东西,不能反过来挡住它。缺方言行的机翻同样是要顶替的。
+	if translationUsable(e, target) && !dialectTopUpNeeded(e, key, target) {
 		return
 	}
 	e.TranslationTS = time.Now().Unix()
@@ -1683,7 +1745,15 @@ func backfillTranslation(key string) {
 		e.LyricsTrLang = target
 		// 节流与次数只管没翻成的歌。翻成了就清零:之后正文被重打分 / 升级换掉、译文跟着清空时,
 		// 换正文那条路径当场按新正文重翻(translateAfterLyricsSwapLocked),不被节流挡住。
+		// 方言行这次还是一行没翻出来的留着节流:接它的那一级没回话只等下一轮,回了话才记一次尝试,免得每轮轮询都重翻。
+		attempts := e.TranslationRetryCount
 		e.TranslationTS, e.TranslationRetryCount = 0, 0
+		if dialectTopUpNeeded(e, key, target) {
+			e.TranslationTS, e.TranslationRetryCount = time.Now().Unix(), attempts
+			if !res.dialectUnanswered {
+				e.TranslationRetryCount++
+			}
+		}
 		lyricsChanged = true
 		log.Printf("translate: %s got a machine translation (%d lines, engines: %s, order: %s, %.1fs)", key, strings.Count(res.lrc, "\n")+1, res.engines, res.order, took)
 	}

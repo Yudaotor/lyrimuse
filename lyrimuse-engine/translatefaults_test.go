@@ -28,7 +28,7 @@ func translateAll(prefix string, lines []string) []string {
 func TestKanjiOnlyLinesInJapaneseSongTranslateAsJapanese(t *testing.T) {
 	const song = "[00:01.00]君のことが好きだから\n[00:02.00]ずっとそばにいて\n[00:03.00]大丈夫\n" +
 		"[00:04.00]手紙を書いたよ\n[00:05.00]さよならは言わない"
-	work := selectTranslationWork(song, "en", "", "")
+	work := selectTranslationWork(song, "en", "", "", "")
 	if got := work.sources.of("大丈夫"); got != "ja" {
 		t.Fatalf("日文歌里的纯汉字行源语言应为 ja,实际 %q", got)
 	}
@@ -48,7 +48,7 @@ func TestKanjiOnlyLinesInJapaneseSongTranslateAsJapanese(t *testing.T) {
 	}
 
 	const teaching = "[00:01.00]我爱你\n[00:02.00]愛してる\n[00:03.00]谢谢你\n[00:04.00]ありがとう"
-	if got := selectTranslationWork(teaching, "en", "", "").sources.of("我爱你"); got != "" {
+	if got := selectTranslationWork(teaching, "en", "", "", "").sources.of("我爱你"); got != "" {
 		t.Fatalf("中日对照的歌不该给汉字行定成日文: %q", got)
 	}
 }

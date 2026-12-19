@@ -25,7 +25,7 @@ func TestNeedsTranslationBackfillSkipsCreditOnlyForeignLines(t *testing.T) {
 	if needsTranslationBackfill(creditOnly, key) {
 		t.Fatal("外文只有署名行时不该起机翻")
 	}
-	if work := selectTranslationWork(creditOnly.Lyrics.String(), "zh-CN", "方大同", "南音"); len(work.uniqueTexts) != 0 {
+	if work := selectTranslationWork(creditOnly.Lyrics.String(), "zh-CN", "方大同", "南音", ""); len(work.uniqueTexts) != 0 {
 		t.Fatalf("执行侧同样一行不送: %v", work.uniqueTexts)
 	}
 	withLyric := creditOnly

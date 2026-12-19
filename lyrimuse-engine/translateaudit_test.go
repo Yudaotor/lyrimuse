@@ -150,7 +150,7 @@ func TestTranslateKeepsOtherChunksWhenOneHasNoTranslation(t *testing.T) {
 	for i := 0; i < 4; i++ {
 		fmt.Fprintf(&lrc, "%sSecond half line %d\n", formatLRCTime(60000+i*3000), i)
 	}
-	if n := len(chunkForTranslation(selectTranslationWork(lrc.String(), "zh-CN", "", "").uniqueTexts)); n < 2 {
+	if n := len(chunkForTranslation(selectTranslationWork(lrc.String(), "zh-CN", "", "", "").uniqueTexts)); n < 2 {
 		t.Fatalf("样例要分成至少两块,只有 %d 块", n)
 	}
 	res, err := machineTranslateLRCWithBase(context.Background(), srv.Client(), srv.URL, lrc.String(), "zh-CN", "", "")

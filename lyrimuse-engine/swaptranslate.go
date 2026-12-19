@@ -52,16 +52,18 @@ func prepareSwapTranslation(ctx context.Context, key, artist, title string, pick
 	if !needed {
 		return swapTranslation{}
 	}
+	// 换上来的还是同一首歌,语种照条目记的。
+	songLang := e.SongLanguage
 	if translationUsable(enrichEntry{LyricsTr: bt(picked.LyricsTr), LyricsTrLang: picked.LyricsTrLang}, target) {
 		return swapTranslation{}
 	}
-	if !hasTranslatableLines(picked.Lyrics, target, artist, title) {
+	if !hasTranslatableLines(picked.Lyrics, target, artist, title, songLang) {
 		return swapTranslation{}
 	}
 	tctx, cancel := context.WithTimeout(withTranslationSwitch(ctx), swapTranslationWait())
 	defer cancel()
 	started := time.Now()
-	res, err := machineTranslateLRC(tctx, translateClient, picked.Lyrics, target, artist, title)
+	res, err := machineTranslateLRC(tctx, translateClient, picked.Lyrics, target, artist, title, songLang)
 	took := time.Since(started).Seconds()
 	if err == nil && res.nothingToTranslate {
 		return swapTranslation{}

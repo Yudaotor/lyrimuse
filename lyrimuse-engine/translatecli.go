@@ -30,6 +30,8 @@ func runTranslateLyricsCLI(args []string) {
 	llmEndpoint := fs.String("llm-endpoint", "", "base URL of an OpenAI-compatible API for the llm source, e.g. http://localhost:11434/v1 "+
 		"(a local address needs no key)")
 	llmModel := fs.String("llm-model", "", "model name for the llm source")
+	songLang := fs.String("song-language", "", "language the app has on record for the song (nan for Taiwanese Hokkien, yue for Cantonese); "+
+		"defaults to what the lyrics look like")
 	_ = fs.Parse(args)
 	accounts := map[string]userKeyAccount{}
 	if *keyFile != "" {
@@ -144,6 +146,10 @@ func runTranslateLyricsCLI(args []string) {
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
 	started := time.Now()
+	if *songLang == "" {
+		*songLang = entrySongLanguage("", string(lyrics), "", nil)
+	}
+	ctx = withTranslationSongLanguage(ctx, *songLang)
 	res, err := machineTranslateLRCWithBase(ctx, translateClient, myMemory, string(lyrics), myMemoryLangCode(to), "", "")
 	took := time.Since(started).Seconds()
 	switch {

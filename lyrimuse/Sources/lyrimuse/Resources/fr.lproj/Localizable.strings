@@ -3707,6 +3707,7 @@
 "间奏中多出一段歌词" = "Paroles en trop dans un interlude";
 "间距" = "Espacement";
 "闽南语" = "Minnan";
+"闽南语歌词需用大模型翻译" = "Les paroles en minnan nécessitent un modèle d’IA pour être traduites";
 "阿拉伯字母" = "Arabe";
 "阿拉伯语" = "Arabe";
 "附带当前译文语言的可用译文，同等候选中优先" = "Inclut une traduction utilisable dans votre langue de traduction ; préféré à niveau égal";

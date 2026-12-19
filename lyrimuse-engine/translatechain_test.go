@@ -284,11 +284,11 @@ func TestChineseSongWithOnlyNoiseLinesHasNothingToTranslate(t *testing.T) {
 	lrc := "[00:00.00]熊猫 - 江语晨 (Jessie Chiang)\n[00:05.00]母带后期处理工程师：黄文萱@Purring Sound Studio\n" +
 		"[00:06.00]Mastering Engineer: Dale Becker\n" +
 		"[00:10.00]我想要一只熊猫\n[00:15.00]陪我看月亮\n[00:20.00]Woo woo\n"
-	if hasTranslatableLines(lrc, "zh-CN", "江語晨 (Jessie Chiang)", "熊貓") {
-		t.Fatalf("送翻筛选: %q", selectTranslationWork(lrc, "zh-CN", "江語晨 (Jessie Chiang)", "熊貓").uniqueTexts)
+	if hasTranslatableLines(lrc, "zh-CN", "江語晨 (Jessie Chiang)", "熊貓", "") {
+		t.Fatalf("送翻筛选: %q", selectTranslationWork(lrc, "zh-CN", "江語晨 (Jessie Chiang)", "熊貓", "").uniqueTexts)
 	}
 	// 同一首歌真有一行英文歌词,照样要翻。
-	if !hasTranslatableLines(lrc+"[00:25.00]I'll be there for you\n", "zh-CN", "江語晨 (Jessie Chiang)", "熊貓") {
+	if !hasTranslatableLines(lrc+"[00:25.00]I'll be there for you\n", "zh-CN", "江語晨 (Jessie Chiang)", "熊貓", "") {
 		t.Fatal("真英文歌词行被一起跳过了")
 	}
 }

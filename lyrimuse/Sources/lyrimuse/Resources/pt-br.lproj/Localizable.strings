@@ -3707,6 +3707,7 @@
 "间奏中多出一段歌词" = "Letra extra em pausa instrumental";
 "间距" = "Espaçamento";
 "闽南语" = "Min nan";
+"闽南语歌词需用大模型翻译" = "Letras em min nan precisam de um modelo de IA para serem traduzidas";
 "阿拉伯字母" = "Árabe";
 "阿拉伯语" = "Árabe";
 "附带当前译文语言的可用译文，同等候选中优先" = "Inclui uma tradução utilizável no seu idioma de tradução; preferido entre resultados equivalentes";

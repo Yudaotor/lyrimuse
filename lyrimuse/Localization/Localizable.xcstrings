@@ -384264,6 +384264,107 @@
           }
         }
       }
+    },
+    "闽南语歌词需用大模型翻译" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songtexte auf Min Nan brauchen zum Übersetzen ein KI-Modell"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hokkien lyrics need an AI model to translate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las letras en min nan necesitan un modelo de IA para traducirse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les paroles en minnan nécessitent un modèle d’IA pour être traduites"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दक्षिणी मिन गीतों के अनुवाद के लिए AI मॉडल चाहिए"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I testi in min nan richiedono un modello IA per la traduzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閩南語の歌詞の翻訳にはAIモデルが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "민난어 가사를 번역하려면 AI 모델이 필요합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letras em min nan precisam de um modelo de IA para serem traduzidas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для перевода текста на южноминьском нужна ИИ-модель"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเพลงภาษาหมิ่นใต้ต้องใช้โมเดล AI ในการแปล"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güney Min dilindeki sözler yalnızca yapay zekâ modeliyle çevrilebilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для перекладу тексту південномінською потрібна ШІ-модель"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời bài hát tiếng Mân Nam cần mô hình AI để dịch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "闽南语歌词需用大模型翻译"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閩南語歌詞需用 AI 模型翻譯"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

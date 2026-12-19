@@ -54,7 +54,7 @@ func sure(code string) songLangGuess {
 // 识别之后选出的行(去重前的原文)。
 func detectedWork(lyrics, target string) []string {
 	detectTranslationLanguages(context.Background(), lyrics, target, "", "")
-	return selectTranslationWork(lyrics, target, "", "").uniqueTexts
+	return selectTranslationWork(lyrics, target, "", "", "").uniqueTexts
 }
 
 // verse 把几行歌词重复拼长到够识别(songLanguageMinLetters),每行不同。
@@ -142,7 +142,7 @@ func TestTranslationShortSameScriptGroupNotDetected(t *testing.T) {
 	if *calls != 0 {
 		t.Fatalf("词太少的组不该识别: 调了 %d 次", *calls)
 	}
-	if work := selectTranslationWork(short, "en", "", ""); work.undetected {
+	if work := selectTranslationWork(short, "en", "", "", ""); work.undetected {
 		t.Fatal("不识别的组不该算还没识别(不然触发判断一直当要翻)")
 	}
 }
@@ -180,7 +180,7 @@ func TestTranslationSendsForeignRunsInTargetLanguageSong(t *testing.T) {
 	if got := detectedWork(song, "en"); !slices.Equal(got, want) {
 		t.Fatalf("选出 %q,要 %q", got, want)
 	}
-	work := selectTranslationWork(song, "en", "", "")
+	work := selectTranslationWork(song, "en", "", "", "")
 	if src := work.sources.of("Mon cœur est toujours avec toi"); src != "fr" {
 		t.Fatalf("法语段的源语言 = %q,要 fr", src)
 	}
@@ -301,7 +301,7 @@ func TestTranslationTargetArabicSendsPersian(t *testing.T) {
 	if got := detectedWork(arabicSong, "ar"); len(got) != 0 {
 		t.Fatalf("阿拉伯语歌配阿拉伯语目标不该送翻,选出 %q", got)
 	}
-	work := selectTranslationWork(persianSong, "ar", "", "")
+	work := selectTranslationWork(persianSong, "ar", "", "", "")
 	if work.sources.scripts[scriptArabic] != "fa" {
 		t.Fatalf("交给端上翻译的源语言 = %q,要 fa", work.sources.scripts[scriptArabic])
 	}
@@ -345,14 +345,14 @@ func TestTranslationDetectionUnavailableKeepsSameScriptLines(t *testing.T) {
 func TestTranslatableMemoFollowsDetection(t *testing.T) {
 	useFakeSongLanguage(t, latinRules...)
 	key := enrichKey("Someone", "Love Song", "Album")
-	if !translatableMemoFor(key, englishSong, "en") {
+	if !translatableMemoFor(key, englishSong, "en", "") {
 		t.Fatal("还没识别时同文字的组先当要翻")
 	}
 	detectTranslationLanguages(context.Background(), englishSong, "en", "Someone", "Love Song")
-	if translatableMemoFor(key, englishSong, "en") {
+	if translatableMemoFor(key, englishSong, "en", "") {
 		t.Fatal("识别出英语之后同一份歌词该判不用翻")
 	}
-	if !translatableMemoFor(key, germanSong, "en") {
+	if !translatableMemoFor(key, germanSong, "en", "") {
 		t.Fatal("德语歌照旧要翻")
 	}
 }
@@ -521,7 +521,7 @@ func TestTranslationPersianSourceWhenScriptDiffers(t *testing.T) {
 			if got := detectedWork(c.lyrics, target); len(got) != lineCount(c.lyrics) {
 				t.Errorf("%s 配 %s 目标该整首送翻,选出 %q", c.name, target, got)
 			}
-			work := selectTranslationWork(c.lyrics, target, "", "")
+			work := selectTranslationWork(c.lyrics, target, "", "", "")
 			if got := work.sources.of(work.uniqueTexts[0]); got != c.source {
 				t.Errorf("%s 配 %s 目标交给端上翻译的源语言 = %q,要 %q", c.name, target, got, c.source)
 			}
@@ -535,7 +535,7 @@ func TestTranslationPersianSourceWhenScriptDiffers(t *testing.T) {
 // 认不出来(helper 不在、超时)、还没识别时,阿拉伯字母的组照旧整组送、不交源语言。
 func TestTranslationPersianSourceNeedsDetection(t *testing.T) {
 	calls, _ := useFakeSongLanguage(t)
-	if work := selectTranslationWork(persianSong, "en", "", ""); len(work.uniqueTexts) != lineCount(persianSong) ||
+	if work := selectTranslationWork(persianSong, "en", "", "", ""); len(work.uniqueTexts) != lineCount(persianSong) ||
 		work.sources.of(work.uniqueTexts[0]) != "" || work.undetected {
 		t.Fatalf("还没识别时该整首送、不交源语言: %+v", work.sources)
 	}
@@ -545,7 +545,7 @@ func TestTranslationPersianSourceNeedsDetection(t *testing.T) {
 	if *calls != 1 {
 		t.Fatalf("该识别一次: 调了 %d 次", *calls)
 	}
-	if work := selectTranslationWork(persianSong, "en", "", ""); work.sources.of(work.uniqueTexts[0]) != "" {
+	if work := selectTranslationWork(persianSong, "en", "", "", ""); work.sources.of(work.uniqueTexts[0]) != "" {
 		t.Fatalf("认不出来时不该交源语言: %+v", work.sources)
 	}
 }
@@ -586,7 +586,7 @@ func TestPersianSongReachesBergamotAsPersian(t *testing.T) {
 func TestUnrecognizedLanguageSkipsLocalEngines(t *testing.T) {
 	useFakeSongLanguage(t, latinRules...)
 	detectTranslationLanguages(context.Background(), swahiliSong, "en", "", "")
-	work := selectTranslationWork(swahiliSong, "en", "", "")
+	work := selectTranslationWork(swahiliSong, "en", "", "", "")
 	if len(work.uniqueTexts) != lineCount(swahiliSong) {
 		t.Fatalf("斯瓦希里语配英语目标该整首送翻,选出 %q", work.uniqueTexts)
 	}

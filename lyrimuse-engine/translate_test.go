@@ -143,24 +143,24 @@ func TestAnyLineNeedsTranslationMixedSong(t *testing.T) {
 		"[00:29.31]月亮代表我的心\n" +
 		"[01:02.00]It represent my heart!\n" +
 		"[01:06.00]It represent my heart!\n"
-	if !hasTranslatableLines(mixed, "zh-CN", "", "") {
+	if !hasTranslatableLines(mixed, "zh-CN", "", "", "") {
 		t.Error("华语歌夹整行英文副歌:应当放行去翻那几行英文" +
 			"(2026-08-23 之前被 looksLikeTargetLanguage 整首跳过)")
 	}
 	// 反面:整首都是中文,别白起 goroutine 烧配额
 	allZh := "[00:01.00]你问我爱你有多深\n[00:05.00]月亮代表我的心\n"
-	if hasTranslatableLines(allZh, "zh-CN", "", "") {
+	if hasTranslatableLines(allZh, "zh-CN", "", "", "") {
 		t.Error("整首中文不该触发翻译")
 	}
 	// 行内混排、且**汉字仍占多数**时不该触发
 	inline := "[00:01.00]我们的时光 baby 一起走过\n[00:05.00]我的情也真 oh 我的爱也真\n"
-	if hasTranslatableLines(inline, "zh-CN", "", "") {
+	if hasTranslatableLines(inline, "zh-CN", "", "", "") {
 		t.Error("行内混排(每行汉字仍占多数)不该触发翻译")
 	}
 	// 字母比汉字多、词不比汉字多的混排行(「说好不哭 oh yeah」4 个汉字、6 个字母、2 个词)同样不该触发:
 	// 英文按词、汉字按字比,见 10 章决策 38。
 	latinHeavy := "[00:01.00]说好不哭 oh yeah\n[00:05.00]跟着我Flow\n"
-	if hasTranslatableLines(latinHeavy, "zh-CN", "", "") {
+	if hasTranslatableLines(latinHeavy, "zh-CN", "", "", "") {
 		t.Error("英文词不比汉字多的混排行不该触发翻译")
 	}
 }
@@ -208,7 +208,7 @@ func TestTranslationSkipsCreditLinesButKeepsSpeakerLines(t *testing.T) {
 // 演唱者标签不送去翻:先剥掉再判要不要翻、再去重(「v1：」「v2：」后面是同一句就只送一次)。
 func TestSelectTranslationWorkStripsSpeakerLabels(t *testing.T) {
 	lrc := "[00:01.00]v1：Make a little space\n[00:02.00]v2：Make a little space\n[00:03.00]男：Khalil\n[00:04.00]女：你在哪里\n"
-	work := selectTranslationWork(lrc, "zh-CN", "", "")
+	work := selectTranslationWork(lrc, "zh-CN", "", "", "")
 	if got := fmt.Sprintf("%q", work.uniqueTexts); got != `["Make a little space" "Khalil"]` {
 		t.Fatalf("uniqueTexts = %s", got)
 	}

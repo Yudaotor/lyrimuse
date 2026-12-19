@@ -114,12 +114,35 @@ func llmLanguageName(target string) string {
 	return target
 }
 
+// llmSourceNames:方言歌在提示词里写明源语言。汉字写的台语、粤语不说明时,模型当成普通话,换个繁简写法就交回来。
+var llmSourceNames = map[string]string{
+	songLanguageHokkien:   "Taiwanese Hokkien (Min Nan, 台語)",
+	songLanguageCantonese: "Cantonese (粵語)",
+}
+
+// llmSourceName:语种是 songLang 的歌译成 target 时提示词里写的源语言;不用写(不是方言歌、目标就是这门方言)时为空串。
+func llmSourceName(songLang, target string) string {
+	if songLang == translationLangBase(target) {
+		return ""
+	}
+	return llmSourceNames[songLang]
+}
+
 // llmPrompt:系统提示写规矩,用户消息只放那份 JSON。规矩照着歌词翻译写:整首一起看语境、逐行对应、意译、不加说明。
-func llmPrompt(lines []string, target string) (system, user string, err error) {
+// songLang 是歌的语种(translationSongLanguage),方言歌多写一条源语言的规矩,用户消息里也说一遍。
+func llmPrompt(lines []string, target, songLang string) (system, user string, err error) {
 	lang := llmLanguageName(target)
+	source := llmSourceName(songLang, target)
+	sourceRule, sourceWord := "", ""
+	if source != "" {
+		sourceRule = "- The song is sung in " + source + ". Its lines in Chinese characters are " + source + ", not Mandarin, so none of them is already in " +
+			lang + ": read them as " + source + " and translate what they mean. Copying a line back in other character forms " +
+			"(Traditional or Simplified) is not a translation.\n"
+		sourceWord = " of " + source + " lyrics"
+	}
 	system = "You translate song lyrics. The user sends a JSON object whose \"lines\" array holds the lyrics of one song, one line per item. " +
 		"Translate every item into " + lang + ".\n" +
-		"Rules:\n" +
+		"Rules:\n" + sourceRule +
 		"- Reply with exactly " + strconv.Itoa(len(lines)) + " items, in the same order: item N of your reply translates item N of the input. " +
 		"Never merge, split, skip or reorder lines, even when a sentence runs across several lines.\n" +
 		"- Read the whole song for context, then translate each line naturally, the way a human lyric translator would, not word for word.\n" +
@@ -134,7 +157,7 @@ func llmPrompt(lines []string, target string) (system, user string, err error) {
 		return "", "", fmt.Errorf("encode lyrics: %w", err)
 	}
 	// 用户消息里再说一遍译成什么:小模型更看用户消息,只看 system 时常把日文原样抄回来(pot-desktop 也是这么写的)。
-	user = "Translate these " + strconv.Itoa(len(lines)) + " lines into " + lang + ":\n" + strings.TrimSuffix(body.String(), "\n")
+	user = "Translate these " + strconv.Itoa(len(lines)) + " lines" + sourceWord + " into " + lang + ":\n" + strings.TrimSuffix(body.String(), "\n")
 	return system, user, nil
 }
 
@@ -177,7 +200,7 @@ func noteLLMNoReasoning(endpoint, model string) {
 }
 
 func newLLMRequestWith(ctx context.Context, endpoint string, a userKeyAccount, lines []string, target string, reasoning bool) (*http.Request, error) {
-	system, user, err := llmPrompt(lines, target)
+	system, user, err := llmPrompt(lines, target, translationSongLanguage(ctx))
 	if err != nil {
 		return nil, err
 	}
