@@ -611,7 +611,7 @@
 "今日、近 7 天，以及收听最多的歌手和歌曲" = "Hoy, los últimos 7 días y tus artistas y canciones más escuchados";
 "今日已收听 %@ 次" = "%@ reproducciones hoy";
 "今日已收听 %@ 次#one" = "%@ reproducción hoy";
-"今日收听" = "Escuchado hoy";
+"今日收听" = "Escuchas hoy";
 "今日请求额度已用完" = "Límite diario de solicitudes alcanzado";
 "今日请求额度已用完，%@ 恢复" = "Límite diario de solicitudes alcanzado; se reanuda a las %@";
 "仍然补交" = "Enviar de todos modos";
@@ -2766,7 +2766,7 @@
 "沿用同曲条目的人工修正" = "Usa la corrección manual de otra entrada de esta canción";
 "沿用同曲条目的修正" = "De otra entrada";
 "法国的流媒体音乐平台，歌词由 LyricFind 提供" = "Servicio de streaming de música francés con letras de LyricFind";
-"注音位置" = "Posición de la pronunciación";
+"注音位置" = "Posición de la romanización";
 "泰卢固语" = "Telugu";
 "泰米尔语" = "Tamil";
 "泰语" = "Tailandés";

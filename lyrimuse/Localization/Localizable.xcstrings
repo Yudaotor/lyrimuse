@@ -295375,7 +295375,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escuchado hoy"
+            "value" : "Escuchas hoy"
           }
         },
         "fr" : {
@@ -346542,7 +346542,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Posición de la pronunciación"
+            "value" : "Posición de la romanización"
           }
         },
         "fr" : {
@@ -346572,7 +346572,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "발음 표기 위치"
+            "value" : "로마자 표기 위치"
           }
         },
         "pt-BR" : {

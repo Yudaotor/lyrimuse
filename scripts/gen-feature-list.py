@@ -23,11 +23,13 @@
 
 CI 跑 `--check`:生成物没被手改、也没忘记重新生成;引用的设置位置都存在;默认值跟代码一致;
 目录里每一项都有着落(被功能项引用,或列在 feature-list-unclaimed.json);灵动岛快捷操作和面板格子同样;
-文档语言跟 UILanguage.packs 一致,「界面语言」的标题和 about 列全了每种界面语言。
+文档语言跟 UILanguage.packs 一致,「界面语言」的标题和 about 列全了每种界面语言;
+手写译文(feature-list.json 和 CHROME)合各语言的排版规则(跟文案表同一份 TYPOGRAPHY_RULES)。
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import sys
@@ -128,7 +130,7 @@ CHROME = {
         "intro": "Lyrimuse의 모든 기능을 무엇을 하는지, 설정의 어디에 있는지, 설치 직후 켜져 있는지 꺼져 있는지와 함께 정리했습니다. 마지막에는 설정 윈도우의 모든 항목을 실었습니다. 이 목록은 코드와 함께 관리되며 기능이 바뀔 때마다 갱신됩니다.",
         "toc": "목차",
         "off_title": "처음에는 꺼져 있는 기능",
-        "off_intro": "다음 기능은 설치 후 저절로 켜지지 않습니다. 먼저 설정에서 켜 주세요(계정 연결이나 권한이 필요한 기능도 있습니다):",
+        "off_intro": "다음 기능은 설치 후 저절로 켜지지 않습니다. 먼저 설정에서 켜 주십시오(계정 연결이나 권한이 필요한 기능도 있습니다):",
         "col_feature": "기능",
         "col_where": "켜는 위치",
         "default_on": "기본으로 켜짐",
@@ -141,7 +143,7 @@ CHROME = {
         "mini_only": " (미니 크기만)",
         "full_only": " (전체 크기만)",
         "sep": ": ",
-        "generated": "scripts/gen-feature-list.py가 shared/feature-list.json과 shared/settings-catalog.json으로 생성합니다. 목록을 바꾸려면 이 두 파일을 수정하세요.",
+        "generated": "scripts/gen-feature-list.py가 shared/feature-list.json과 shared/settings-catalog.json으로 생성합니다. 목록을 바꾸려면 이 두 파일을 수정하십시오.",
     },
     "es": {
         "title": "Lista de funciones de Lyrimuse",
@@ -659,6 +661,31 @@ def ui_language_problems(root: Path = ROOT) -> list[str]:
     return problems
 
 
+def typography_problems(root: Path = ROOT) -> list[str]:
+    """手写译文(feature-list.json 的 about、分区标题、功能标题与说明,本文件的 CHROME)不合各语言排版规则的地方。
+    规则就是文案表那一份(generate-strings.py 的 TYPOGRAPHY_RULES)。简体原文当键传:成段说明的简体以「。」结尾时,
+    译文句末的句点 / danda 不报;简体里原样出现的拉丁词(品牌名、示例词)不查。见 14 章决策 350"""
+    spec = importlib.util.spec_from_file_location("generate_strings", root / "lyrimuse/Localization/generate-strings.py")
+    strings = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(strings)
+    features = json.loads((root / "shared/feature-list.json").read_text(encoding="utf-8"))
+    texts = [("about", features["about"])]
+    for sec in features["sections"]:
+        texts.append((f"分区 {sec['id']} 标题", sec["title"]))
+        for f in sec["features"]:
+            texts += [(f"{f['id']} 标题", f["title"]), (f"{f['id']} 说明", f["desc"])]
+    for field in CHROME["zh-Hans"]:
+        texts.append((f"CHROME.{field}", {lang: table.get(field, "") for lang, table in CHROME.items()}))
+    problems = []
+    for where, by_lang in texts:
+        for lang, text in by_lang.items():
+            if lang not in strings.TYPOGRAPHY_RULES or not isinstance(text, str):
+                continue
+            for issue in strings.typography_issues(lang, text, by_lang["zh-Hans"]):
+                problems.append(f"功能清单 {where}:{lang} {issue}(条文在 lyrimuse/Localization/{lang}-STYLE.md)")
+    return problems
+
+
 def _anchor(kind: str, ident: str) -> str:
     return f"{kind}-{ident}"
 
@@ -733,7 +760,8 @@ def main(argv: list[str]) -> int:
             path.write_text(text, encoding="utf-8")
             print(f"写入 {path.relative_to(ROOT)}")
     try:
-        problems = coverage_problems(ROOT) + quick_action_problems(ROOT) + ui_language_problems(ROOT)
+        problems = (coverage_problems(ROOT) + quick_action_problems(ROOT) + ui_language_problems(ROOT)
+                    + typography_problems(ROOT))
     except FeatureListError as e:
         print(f"!! {e}", file=sys.stderr)
         return 1

@@ -1011,7 +1011,7 @@ Ricevi in anticipo le versioni preliminari per provare le novità prima degli al
 
 ### Origine aggiornamenti
 
-Ricevi gli aggiornamenti da GitHub o da un mirror su Cloudflare. In Automatico, nella Cina continentale si prova prima Cloudflare e altrove GitHub; se uno non è raggiungibile si controlla l'altro.
+Ricevi gli aggiornamenti da GitHub o da un mirror su Cloudflare. In Automatico, nella Cina continentale si prova prima Cloudflare e altrove GitHub; se uno non è raggiungibile si controlla l’altro.
 
 - Impostazioni: Aggiornamento software › Impostazioni aggiornamenti › Origine aggiornamenti
 

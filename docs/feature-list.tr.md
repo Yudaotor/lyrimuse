@@ -685,7 +685,7 @@ Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX
 
 ### Tarayıcınızda YouTube Music ve Spotify Web
 
-Tarayıcınızı bir kez eşleyin; içinde çalan müzik de sayfanın kendi ilerlemesini izleyerek şarkı sözü alır. Tek tıklamalı bir denetim, o tarayıcının denetlenip denetlenemeyeceğini önceden söyler. Reklamlar sırasında çentik kalan süreyi ve kaçıncı reklam olduğunu gösterir. Chrome, Edge veya Brave'den uygulama olarak yüklenen YouTube Music ve Spotify eşleme olmadan tanınır.
+Tarayıcınızı bir kez eşleyin; içinde çalan müzik de sayfanın kendi ilerlemesini izleyerek şarkı sözü alır. Tek tıklamalı bir denetim, o tarayıcının denetlenip denetlenemeyeceğini önceden söyler. Reklamlar sırasında çentik kalan süreyi ve kaçıncı reklam olduğunu gösterir. Chrome, Edge veya Brave’den uygulama olarak yüklenen YouTube Music ve Spotify eşleme olmadan tanınır.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Çalar › Web
@@ -1011,7 +1011,7 @@ Yeni özellikleri önce denemek için yayın öncesi sürümleri erkenden alın.
 
 ### Güncelleme kaynağı
 
-Güncellemeleri GitHub'dan veya Cloudflare'deki bir yansıdan alın. Otomatik modda Çin anakarasında önce Cloudflare, diğer bölgelerde önce GitHub kullanılır; biri erişilemezse diğeri denetlenir.
+Güncellemeleri GitHub’dan veya Cloudflare’deki bir yansıdan alın. Otomatik modda Çin anakarasında önce Cloudflare, diğer bölgelerde önce GitHub kullanılır; biri erişilemezse diğeri denetlenir.
 
 - Ayarlar: Yazılım Güncelleme › Güncelleme Ayarları › Güncelleme Kaynağı
 

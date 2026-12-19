@@ -255,7 +255,7 @@ Romaji japonés, romanización coreana, pinyin del mandarín, jyutping cantonés
 - Activada por omisión
 - Ajustes: Letra › Idioma › Idiomas de romanización
 - Ajustes: Letra › Idioma › Romanización del japonés
-- Ajustes: Letra › Idioma › Posición de la pronunciación
+- Ajustes: Letra › Idioma › Posición de la romanización
 - Ajustes: Mostrar letra › Letra flotante › Contenido › Romanización
 - Ajustes: Atajos de teclado › Mostrar/ocultar romanización
 
@@ -1058,7 +1058,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 - **Convertir caracteres chinos**
 - **Idiomas de romanización**
 - **Romanización del japonés**: Romaji, o hiragana solo en los kanji
-- **Posición de la pronunciación**: Muestra la romanización encima o debajo del texto
+- **Posición de la romanización**: Muestra la romanización encima o debajo del texto
 
 ### Letra › Tiempos y cortes
 

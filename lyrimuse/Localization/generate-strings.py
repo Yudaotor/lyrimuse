@@ -471,7 +471,7 @@ def _typo_th(t):
 
 
 # 土耳其语词首是无点大写 I 的常用词(其余以 I 开头、后面跟小写的词多半是 İ 写错了)
-TR_DOTLESS_I_WORDS = ("Işık", "Isı", "Ilık", "Irmak", "Ispanak", "Ismarla", "Incoming", "Intel", "Instagram", "Inter")
+TR_DOTLESS_I_WORDS = ("Işık", "Isı", "Ilık", "Irmak", "Ispanak", "Ismarla", "Incoming", "Intel", "Instagram", "Inter", "Island")
 
 
 def _typo_tr(t):
@@ -874,6 +874,7 @@ def selftest() -> int:
                                   "ko": localization("나중에 다시 시도하세요")}},
         "%lld 首": {"localizations": {"fr": localization({"one": f"%lld morceau{nb}?", "other": "%lld morceaux ?"}),
                                      "tr": localization("%lld’den fazla"), "ko": localization("%lld곡이에요")}},
+        "灵动岛样式": {"localizations": {"tr": localization("Dynamic Island tarzı")}},
         "%@ 上没有记录": {"localizations": {"tr": localization("%@’de kayıt yok"), "uk": localization("Немає записів у %@"),
                                      "ko": localization("안녕하세요, 좋아요 %@개")}},
         "外框为示意。": {"localizations": {"hi": localization("फ़्रेम सिर्फ़ उदाहरण के लिए है। "),
