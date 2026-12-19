@@ -10838,7 +10838,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Musicはブラウザで再生されるため、Lyrimuseはそのブラウザを通じて再生位置を読み取ります。使用するブラウザを選択してください（複数選択可）。あとで「設定」›「プレーヤー」›「Web」で変更できます"
+            "value" : "YouTube Musicはブラウザで再生されるため、Lyrimuseはそのブラウザを通じて再生位置を読み取ります。使用するブラウザを選択してください（複数選択可）。あとで「設定」›「プレーヤー」›「Web版」で変更できます"
           }
         },
         "ko" : {
@@ -22902,7 +22902,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm に後から送信しない"
+            "value" : "Last.fmに後から送信しない"
           }
         },
         "ko" : {
@@ -73007,7 +73007,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không thể tải lượt nghe gần đây"
+            "value" : "Không thể tải lượt phát gần đây"
           }
         },
         "zh-Hans" : {
@@ -170104,7 +170104,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "インディーズ音楽プラットフォーム StreetVoice の中国本土版"
+            "value" : "インディーズ音楽プラットフォームStreetVoiceの中国本土版"
           }
         },
         "ko" : {
@@ -278253,13 +278253,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse の改善に使います。バージョン、システム、使用中の機能、パフォーマンス、クラッシュレポート。曲名やアカウントは含みません"
+            "value" : "Lyrimuseの改善に使います：バージョン、システム、使用中の機能、パフォーマンス、クラッシュレポート。曲名やアカウントは含みません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse 개선에 쓰입니다. 버전, 시스템, 사용 중인 기능, 성능과 충돌 기록이며 곡명과 계정은 포함하지 않습니다"
+            "value" : "Lyrimuse 개선에 쓰입니다. 버전, 시스템, 사용 중인 기능, 성능과 충돌 기록을 보내며 곡명과 계정은 포함하지 않습니다"
           }
         },
         "pt-BR" : {
@@ -291805,7 +291805,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ô màu xám không vừa, sẽ hiện khi thẻ mở rộng rộng hơn"
+            "value" : "Ô màu xám không vừa, sẽ hiện khi tăng độ rộng của thẻ mở rộng"
           }
         },
         "zh-Hans" : {
@@ -296510,7 +296510,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tencentの読書・聴く読書App"
+            "value" : "Tencentの電子書籍・オーディオブックApp"
           }
         },
         "ko" : {
@@ -296991,7 +296991,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escalonado: las dos líneas al mismo tamaño, una a la izquierda y otra a la derecha; la que se acaba de cantar pasa a la que va después de la siguiente"
+            "value" : "Escalonado: las dos líneas al mismo tamaño, una a la izquierda y otra a la derecha; la que se acaba de cantar se sustituye por la que viene dos más adelante"
           }
         },
         "fr" : {
@@ -299481,7 +299481,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lời có ký tự lỗi (ô dấu hỏi hoặc chữ bị xáo trộn) do dữ liệu của nguồn bị hỏng; được xếp sau mọi ứng viên bình thường"
+            "value" : "Lời có ký tự lỗi (ô dấu hỏi hoặc chữ bị xáo trộn) do dữ liệu của nguồn bị hỏng; được xếp sau mọi kết quả bình thường"
           }
         },
         "zh-Hans" : {
@@ -304430,7 +304430,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse chỉ đọc âm lượng của trình phát để sóng âm ở notch nhảy theo nhạc. Không lưu âm thanh"
+            "value" : "Lyrimuse chỉ đọc âm lượng của trình phát để sóng âm trên Notch nhảy theo nhạc. Không lưu âm thanh"
           }
         },
         "zh-Hans" : {
@@ -304768,7 +304768,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hay una versión palabra por palabra sincronizada, así que se retira la bonificación de misma plataforma"
+            "value" : "Hay una versión palabra por palabra alineada con esta, así que se retira la bonificación «Misma plataforma»"
           }
         },
         "fr" : {
@@ -305440,7 +305440,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi được cấp quyền, Lyrimuse đọc chế độ phát hiện trên cửa sổ của %@, bấm nút chế độ của nó khi bạn bấm xáo trộn hoặc lặp lại và bấm mục menu yêu thích của nó khi bạn bấm Ưa thích; khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống, vẫn có thể tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau. Không cấp quyền vẫn hiện lời, nhưng không có nút xáo trộn, lặp lại và Ưa thích, không điều khiển được phát khi mất tiêu điểm"
+            "value" : "Khi được cấp quyền, Lyrimuse đọc chế độ phát đang hiển thị trên cửa sổ của %@, bấm nút chế độ của nó khi bạn bấm xáo trộn hoặc lặp lại và bấm mục menu yêu thích của nó khi bạn bấm Ưa thích; khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống, vẫn có thể tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau. Không cấp quyền vẫn hiện lời, nhưng không có nút xáo trộn, lặp lại và Ưa thích, không điều khiển được phát khi mất tiêu điểm"
           }
         },
         "zh-Hans" : {
@@ -307853,7 +307853,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザーが投稿する行単位の歌詞サイト"
+            "value" : "ユーザが投稿する行単位の歌詞サイト"
           }
         },
         "ko" : {
@@ -308055,7 +308055,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可すると、Lyrimuseは%@のプログレスバーを読み取って再生位置を補正し、シャッフルとリピートの状態を読み取り、これらのボタンをクリックしたときにメニューの該当項目を代わりに操作します。音量の読み取りと調整も行い、ネットラジオの再生中はプレイリストを読み取ってアーティストを確認します。システムのメディアフォーカスがほかのAppにあるときも、一時停止、再開、前後の曲への切り替えができます。許可しなくても歌詞は表示できますが、再生開始後に歌詞が1秒未満ずれることがあり、シャッフル、リピートボタン、音量調整は使用できず、フォーカスがないときは再生を操作できません"
+            "value" : "許可すると、Lyrimuseは%@の進行状況バーを読み取って再生位置を補正し、シャッフルとリピートの状態を読み取り、これらのボタンをクリックしたときにメニューの該当項目を代わりに操作します。音量の読み取りと調整も行い、ネットラジオの再生中はプレイリストを読み取ってアーティストを確認します。システムのメディアフォーカスがほかのAppにあるときも、一時停止、再開、前後の曲への切り替えができます。許可しなくても歌詞は表示できますが、再生開始後に歌詞が1秒未満ずれることがあり、シャッフル、リピートボタン、音量調整は使用できず、フォーカスがないときは再生を操作できません"
           }
         },
         "ko" : {
@@ -308762,7 +308762,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "本日のリクエスト上限に達しました。%@に再開"
+            "value" : "本日のリクエスト上限に達しました。%@に再開します"
           }
         },
         "ko" : {
@@ -309531,7 +309531,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "同期サーバの本日の書き込み上限に達しました。%@に送信を再開"
+            "value" : "同期サーバの本日の書き込み上限に達しました。%@に送信を再開します"
           }
         },
         "ko" : {
@@ -309733,7 +309733,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "お使いのAPI KeyはProになっていないため、Last.fmが受け付けを停止しました。Proを購読すると自動的に再開します"
+            "value" : "お使いのAPI KeyはProになっていないため、Last.fmが受け付けを停止しました。Proに登録すると自動的に再開します"
           }
         },
         "ko" : {
@@ -309834,7 +309834,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一時停止中：Last.fm Proが必要です。購読すると未送信分を自動で送信します"
+            "value" : "一時停止中：Last.fm Proが必要です。Proに登録すると未送信分を自動で送信します"
           }
         },
         "ko" : {
@@ -309876,7 +309876,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã tạm dừng: cần Last.fm Pro. Các lượt scrobble đang chờ sẽ được gửi sau khi đăng ký"
+            "value" : "Đã tạm dừng: cần Last.fm Pro. Các lượt Scrobble đang chờ sẽ được gửi sau khi đăng ký"
           }
         },
         "zh-Hans" : {
@@ -310137,7 +310137,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026年12月1日から、API Keyの申請と統計機能の利用にはLast.fm Proの購読が必要です。Scrobbleには影響しません"
+            "value" : "2026年12月1日から、API Keyの申請と統計機能の利用にはLast.fm Proのサブスクリプションが必要です。Scrobbleには影響しません"
           }
         },
         "ko" : {
@@ -310280,7 +310280,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tỉ lệ cỡ chữ"
+            "value" : "Tỷ lệ cỡ chữ"
           }
         },
         "zh-Hans" : {
@@ -310850,7 +310850,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "창 크기에 맞춰 자동 조정되는 글자 크기를 키우거나 줄이며 웹 가사에도 적용됩니다"
+            "value" : "윈도우 크기에 맞춰 자동 조정되는 글자 크기를 키우거나 줄이며 웹 가사에도 적용됩니다"
           }
         },
         "pt-BR" : {
@@ -311325,7 +311325,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fuente romanización"
+            "value" : "Fuente de romanización"
           }
         },
         "fr" : {
@@ -311426,7 +311426,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fuente traducción"
+            "value" : "Fuente de traducción"
           }
         },
         "fr" : {
@@ -311527,7 +311527,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grosor romanización"
+            "value" : "Grosor de romanización"
           }
         },
         "fr" : {
@@ -311628,7 +311628,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grosor traducción"
+            "value" : "Grosor de traducción"
           }
         },
         "fr" : {
@@ -311729,7 +311729,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color romanización"
+            "value" : "Color de romanización"
           }
         },
         "fr" : {
@@ -311830,7 +311830,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Color traducción"
+            "value" : "Color de traducción"
           }
         },
         "fr" : {
@@ -313880,7 +313880,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "귀 안 정렬"
+            "value" : "귀 가사 정렬"
           }
         },
         "pt-BR" : {
@@ -313916,7 +313916,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Căn lời hai bên"
+            "value" : "Căn lời ở hai bên"
           }
         },
         "zh-Hans" : {
@@ -314658,7 +314658,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar la suscripción. Si quieres patrocinarla, las funciones de Last.fm volverán a la normalidad. Gracias"
+            "value" : "Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar la suscripción. Si quieres patrocinarlo, las funciones de Last.fm volverán a la normalidad. Gracias"
           }
         },
         "fr" : {
@@ -314682,7 +314682,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuseは無料のオープンソースで、購読費を払う収入がありません。支援していただければ、Last.fm関連の機能は通常どおり使えるようになります。ありがとうございます"
+            "value" : "Lyrimuseは無料のオープンソースで、サブスクリプション料金を払う収入がありません。支援していただければ、Last.fm関連の機能は通常どおり使えるようになります。ありがとうございます"
           }
         },
         "ko" : {
@@ -315229,7 +315229,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã tạm dừng: API Key tích hợp cần Pro. Các lượt scrobble đang chờ sẽ được gửi sau khi nâng cấp"
+            "value" : "Đã tạm dừng: API Key tích hợp cần Pro. Các lượt Scrobble đang chờ sẽ được gửi sau khi nâng cấp"
           }
         },
         "zh-Hans" : {
@@ -315330,7 +315330,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã tạm dừng scrobble đến khi API Key tích hợp có Pro"
+            "value" : "Đã tạm dừng Scrobble đến khi API Key tích hợp có Pro"
           }
         },
         "zh-Hans" : {
@@ -315633,7 +315633,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm đã từ chối API Key của bạn. Đăng nhập lại để chuyển sang API Key tích hợp, các lượt scrobble đang chờ sẽ được gửi tự động"
+            "value" : "Last.fm đã từ chối API Key của bạn. Đăng nhập lại để chuyển sang API Key tích hợp, các lượt Scrobble đang chờ sẽ được gửi tự động"
           }
         },
         "zh-Hans" : {
@@ -315900,7 +315900,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스크로블을 계속하려면 Last.fm에 다시 로그인하세요"
+            "value" : "스크로블을 계속하려면 Last.fm에 다시 로그인하십시오"
           }
         },
         "pt-BR" : {
@@ -315936,7 +315936,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đăng nhập lại Last.fm để tiếp tục scrobble"
+            "value" : "Đăng nhập lại Last.fm để tiếp tục Scrobble"
           }
         },
         "zh-Hans" : {
@@ -321680,7 +321680,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "제한"
+            "value" : "한도"
           }
         },
         "pt-BR" : {
@@ -326489,7 +326489,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "일치 결과"
+            "value" : "매칭 결과"
           }
         },
         "pt-BR" : {
@@ -333855,7 +333855,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mínimo"
+            "value" : "Minimalista"
           }
         },
         "fr" : {
@@ -334384,7 +334384,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "両耳に曲名とアーティスト、歌詞は次の行付き"
+            "value" : "両耳に曲名とアーティスト、歌詞の下に次の行"
           }
         },
         "ko" : {
@@ -336707,7 +336707,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サーバーがエラーを返しました（%@）"
+            "value" : "サーバがエラーを返しました（%@）"
           }
         },
         "ko" : {
@@ -337420,7 +337420,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "제한 상향: %@"
+            "value" : "한도 상향: %@"
           }
         },
         "pt-BR" : {
@@ -339333,7 +339333,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザー投稿の歌詞で、ほかのソースで裏付けられていません"
+            "value" : "ユーザ投稿の歌詞で、ほかのソースで裏付けられていません"
           }
         },
         "ko" : {
@@ -339434,7 +339434,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザーが投稿した歌詞で、同じ内容を収録している歌詞ソースがほかにありません。この種の歌詞は翻訳、ローマ字表記、または別の曲の歌詞であることがよくあります"
+            "value" : "ユーザが投稿した歌詞で、同じ内容を収録している歌詞ソースがほかにありません。この種の歌詞は翻訳、ローマ字表記、または別の曲の歌詞であることがよくあります"
           }
         },
         "ko" : {
@@ -339838,7 +339838,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "他のソースのID"
+            "value" : "ほかのソースのID"
           }
         },
         "ko" : {
@@ -339939,7 +339939,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "他の歌詞ソースがこの曲について見つけたトラックIDを受け取ります"
+            "value" : "ほかの歌詞ソースがこの曲について見つけたトラックIDを受け取ります"
           }
         },
         "ko" : {
@@ -340040,7 +340040,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "受け取る他のソースのIDの追加：%@"
+            "value" : "受け取るほかのソースのIDの追加：%@"
           }
         },
         "ko" : {
@@ -340545,7 +340545,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可すると、Lyrimuseは%@のウインドウ内のプログレスバーを読み取り、再生開始後の再生位置を補正します。ミュージックモードのウインドウが開いているときは、リピートの切り替えや、システムのメディアフォーカスが他のAppにあるときの一時停止、再開、前後の曲への切り替えもできます。許可しなくても歌詞は表示できますが、再生開始後に歌詞が1秒未満遅れることがあり、リピートボタンは表示されず、フォーカスがないときは再生を操作できません"
+            "value" : "許可すると、Lyrimuseは%@のウインドウ内の進行状況バーを読み取り、再生開始後の再生位置を補正します。ミュージックモードのウインドウが開いているときは、リピートの切り替えや、システムのメディアフォーカスがほかのAppにあるときの一時停止、再開、前後の曲への切り替えもできます。許可しなくても歌詞は表示できますが、再生開始後に歌詞が1秒未満遅れることがあり、リピートボタンは表示されず、フォーカスがないときは再生を操作できません"
           }
         },
         "ko" : {
@@ -344212,7 +344212,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "お使いのAPI KeyがProになっていないため、統計機能を一時停止しています。Scrobbleはこれまでどおり使えます。Proを購読すると自動的に再開します"
+            "value" : "お使いのAPI KeyがProになっていないため、統計機能を一時停止しています。Scrobbleはこれまでどおり使えます。Proに登録すると自動的に再開します"
           }
         },
         "ko" : {
@@ -345466,7 +345466,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sẽ không gửi lượt phát lên ListenBrainz nữa. Các lượt phát chưa gửi được giữ lại trên máy Mac này và có thể gửi bù sau khi kết nối lại"
+            "value" : "Sẽ không gửi lượt phát lên ListenBrainz nữa. Các lượt phát chưa gửi sẽ được giữ lại trên máy Mac này và có thể gửi bù sau khi kết nối lại"
           }
         },
         "zh-Hans" : {
@@ -345531,7 +345531,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "메리 크리스마스, 좋은 노래와 함께하는 겨울 보내세요"
+            "value" : "메리 크리스마스, 좋은 노래와 함께하는 겨울이 되길"
           }
         },
         "pt-BR" : {
@@ -345733,7 +345733,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "즐거운 설날 보내세요, 새해에도 좋은 노래가 끊이지 않길"
+            "value" : "즐거운 설날, 새해에도 좋은 노래가 끊이지 않길"
           }
         },
         "pt-BR" : {
@@ -345935,7 +345935,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "새해 복 많이 받으세요, 올해도 좋은 노래와 함께하길"
+            "value" : "행복한 새해, 올해도 좋은 노래와 함께하길"
           }
         },
         "pt-BR" : {
@@ -346744,7 +346744,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se aplica a la pronunciación por palabra y de línea completa"
+            "value" : "Se aplica a la romanización por palabra y de línea completa"
           }
         },
         "fr" : {
@@ -346774,7 +346774,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "단어별 발음과 줄 단위 발음 모두 이 위치에 표시"
+            "value" : "단어별·줄 단위 로마자 표기 모두 이 위치에 표시"
           }
         },
         "pt-BR" : {
@@ -346845,7 +346845,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra la pronunciación encima o debajo del texto"
+            "value" : "Muestra la romanización encima o debajo del texto"
           }
         },
         "fr" : {
@@ -346875,7 +346875,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "발음을 글자 위 또는 아래에 표시"
+            "value" : "로마자 표기를 글자 위 또는 아래에 표시"
           }
         },
         "pt-BR" : {
@@ -347172,7 +347172,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "お使いのAPI KeyがProになっていません。購読すると自動的に戻ります"
+            "value" : "お使いのAPI KeyがProになっていません。Proに登録すると自動的に戻ります"
           }
         },
         "ko" : {
@@ -347279,7 +347279,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "음량은 Any Listen에서 조절해 주세요"
+            "value" : "음량은 Any Listen에서 조절하십시오"
           }
         },
         "pt-BR" : {
@@ -347481,7 +347481,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "즐거운 만우절, 오늘 가사는 전부 진짜예요"
+            "value" : "즐거운 만우절, 오늘 가사는 전부 진짜입니다"
           }
         },
         "pt-BR" : {
@@ -348188,7 +348188,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사에서 바로 재생과 음량을 제어하려면 이 권한을 켜세요"
+            "value" : "가사에서 바로 재생과 음량을 제어하려면 이 권한을 켜십시오"
           }
         },
         "pt-BR" : {
@@ -350435,7 +350435,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一時停止から折りたたむまでの時間"
+            "value" : "折りたたむまでの時間"
           }
         },
         "ko" : {
@@ -351215,7 +351215,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gửi lượt nghe không thành công, %@ lượt chờ gửi lại"
+            "value" : "Gửi lượt phát không thành công, %@ lượt chờ gửi lại"
           }
         },
         "zh-Hans" : {
@@ -352256,7 +352256,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã đồng bộ %@ lượt nghe"
+            "value" : "Đã đồng bộ %@ lượt phát"
           }
         },
         "zh-Hans" : {
@@ -353022,7 +353022,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "UTC のカレンダー週・月・年で集計"
+            "value" : "UTCのカレンダー週・月・年で集計"
           }
         },
         "ko" : {
@@ -353123,7 +353123,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz はこの期間をまだ再集計していないため、最近の再生が含まれていない可能性があります"
+            "value" : "ListenBrainzはこの期間をまだ再集計していないため、最近の再生が含まれていない可能性があります"
           }
         },
         "ko" : {
@@ -353165,7 +353165,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz chưa tính lại mốc này nên có thể thiếu lượt nghe gần đây"
+            "value" : "ListenBrainz chưa tính lại khoảng thời gian này nên có thể thiếu lượt phát gần đây"
           }
         },
         "zh-Hans" : {
@@ -353266,7 +353266,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đến lượt nghe thứ %@"
+            "value" : "Đến lượt phát thứ %@"
           }
         },
         "zh-Hans" : {
@@ -353527,7 +353527,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「過去の今日」を読み込めませんでした：%@が応答しません"
+            "value" : "「過去のこの日」を読み込めませんでした：%@が応答しません"
           }
         },
         "ko" : {
@@ -353806,7 +353806,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reproductores que se envían"
+            "value" : "Reproductores que envían"
           }
         },
         "fr" : {
@@ -353907,7 +353907,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo los reproductores seleccionados se envían a ListenBrainz; los reproductores web cuentan como su navegador"
+            "value" : "Solo se envían a ListenBrainz las escuchas de los reproductores seleccionados; los reproductores web cuentan como su navegador"
           }
         },
         "fr" : {
@@ -354276,7 +354276,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gửi bù lượt nghe trên máy"
+            "value" : "Gửi bù lượt phát trên máy"
           }
         },
         "zh-Hans" : {
@@ -354711,7 +354711,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã dừng gửi bù, còn %@ lượt nghe, có thể tiếp tục sau"
+            "value" : "Đã dừng gửi bù, còn %@ lượt phát, có thể tiếp tục sau"
           }
         },
         "zh-Hans" : {
@@ -354944,7 +354944,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã gửi bù %@ lượt nghe"
+            "value" : "Đã gửi bù %@ lượt phát"
           }
         },
         "zh-Hans" : {
@@ -355247,7 +355247,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không có lượt nghe cần gửi bù"
+            "value" : "Không có lượt phát cần gửi bù"
           }
         },
         "zh-Hans" : {
@@ -355480,7 +355480,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ lượt nghe cần gửi bù (%2$@ – %3$@)"
+            "value" : "%1$@ lượt phát cần gửi bù (%2$@ – %3$@)"
           }
         },
         "zh-Hans" : {
@@ -355713,7 +355713,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ lượt nghe cần gửi bù"
+            "value" : "%@ lượt phát cần gửi bù"
           }
         },
         "zh-Hans" : {
@@ -356016,7 +356016,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz đã kết nối Spotify và tự nhập lượt nghe; có thể loại trừ Spotify tại đây"
+            "value" : "ListenBrainz đã kết nối Spotify và tự nhập lượt phát; có thể loại trừ Spotify tại đây"
           }
         },
         "zh-Hans" : {
@@ -356081,7 +356081,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz 웹사이트에서 Last.fm 가져오기를 해제하거나 Last.fm으로 스크로블을 끄십시오"
+            "value" : "ListenBrainz 웹사이트에서 Last.fm 가져오기를 해제하거나 ‘Last.fm에 스크로블’을 끄십시오"
           }
         },
         "pt-BR" : {
@@ -356253,7 +356253,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desmarca Spotify en «Reproductores que se envían». ListenBrainz sigue importando las escuchas de Spotify por su cuenta"
+            "value" : "Desmarca Spotify en «Reproductores que envían». ListenBrainz sigue importando las escuchas de Spotify por su cuenta"
           }
         },
         "fr" : {
@@ -356319,7 +356319,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bỏ chọn Spotify trong “Trình phát được gửi”; ListenBrainz vẫn tự nhập lượt nghe Spotify"
+            "value" : "Bỏ chọn Spotify trong “Trình phát được gửi”; ListenBrainz vẫn tự nhập lượt phát Spotify"
           }
         },
         "zh-Hans" : {
@@ -356657,7 +356657,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantener Lyrimuse…"
+            "value" : "Solo Lyrimuse…"
           }
         },
         "fr" : {
@@ -356687,7 +356687,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse만 제출…"
+            "value" : "Lyrimuse로만 전송…"
           }
         },
         "pt-BR" : {
@@ -356758,7 +356758,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre la web de ListenBrainz: elige Disable en Spotify y guarda. Después solo se enviará Spotify en este Mac"
+            "value" : "Abre la web de ListenBrainz: elige Disable en Spotify y guarda. Después solo se enviará lo que reproduzcas en Spotify en este Mac"
           }
         },
         "fr" : {
@@ -356788,7 +356788,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz 웹사이트를 열고 Spotify 항목에서 Disable을 선택해 저장합니다. 이후에는 이 Mac에서 재생한 Spotify만 제출됩니다"
+            "value" : "ListenBrainz 웹사이트를 열고 Spotify 항목에서 Disable을 선택해 저장합니다. 이후에는 이 Mac에서 재생한 Spotify만 전송됩니다"
           }
         },
         "pt-BR" : {
@@ -356925,7 +356925,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe Spotify bị ghi hai lần"
+            "value" : "Lượt phát Spotify bị ghi hai lần"
           }
         },
         "zh-Hans" : {
@@ -357293,7 +357293,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전체 디스크 접근 권한이 없어 %@의 에피소드 대본을 읽을 수 없습니다"
+            "value" : "전체 디스크 접근 권한이 없어 %@의 에피소드 전사문을 읽을 수 없습니다"
           }
         },
         "pt-BR" : {
@@ -357329,7 +357329,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chưa có Quyền truy cập đầy đủ vào ổ đĩa, không đọc được bản ghi lời của các tập trong %@"
+            "value" : "Chưa có Quyền truy cập đầy đủ vào ổ đĩa, không đọc được bản chép lại của các tập trong %@"
           }
         },
         "zh-Hans" : {
@@ -357394,7 +357394,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전체 디스크 접근 권한이 있으면 %@의 에피소드 대본을 단어별로 표시할 수 있으며, 대본 캐시만 읽습니다"
+            "value" : "전체 디스크 접근 권한이 있으면 %@의 에피소드 전사문을 단어별로 표시할 수 있으며, 전사문 캐시만 읽습니다"
           }
         },
         "pt-BR" : {
@@ -357430,7 +357430,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quyền truy cập đầy đủ vào ổ đĩa cho phép hiện bản ghi lời của các tập trong %@ theo từng từ, chỉ đọc bộ nhớ đệm bản ghi lời"
+            "value" : "Quyền truy cập đầy đủ vào ổ đĩa cho phép hiện bản chép lại của các tập trong %@ theo từng từ, chỉ đọc bộ nhớ đệm bản chép lại"
           }
         },
         "zh-Hans" : {
@@ -357495,7 +357495,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@은(는) 에피소드 대본을 보호된 폴더에 보관합니다. 접근을 허용하면 대본이 있는 에피소드를 단어별로 표시하고, 허용하지 않으면 에피소드를 표시하지 않습니다"
+            "value" : "%@은(는) 에피소드 전사문을 보호된 폴더에 보관합니다. 접근을 허용하면 전사문이 있는 에피소드를 단어별로 표시하고, 허용하지 않으면 에피소드를 표시하지 않습니다"
           }
         },
         "pt-BR" : {
@@ -357531,7 +357531,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ lưu bản ghi lời của các tập trong thư mục được bảo vệ. Khi được cấp quyền, các tập có bản ghi lời sẽ hiện theo từng từ; nếu không, các tập sẽ không hiện"
+            "value" : "%@ lưu bản chép lại của các tập trong thư mục được bảo vệ. Khi được cấp quyền, các tập có bản chép lại sẽ hiện theo từng từ; nếu không, các tập sẽ không hiện"
           }
         },
         "zh-Hans" : {
@@ -357733,7 +357733,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Máy này ghi lượt nghe khi chưa kết nối Last.fm và lượt nghe chưa gửi lên ListenBrainz; lượt nghe Last.fm cũ hơn có thể nhập từ tệp trong “Quy tắc”"
+            "value" : "Máy này ghi lượt phát khi chưa kết nối Last.fm và lượt phát chưa gửi lên ListenBrainz; lượt phát Last.fm cũ hơn có thể nhập từ tệp trong “Quy tắc”"
           }
         },
         "zh-Hans" : {
@@ -357834,7 +357834,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gửi lượt nghe lên ListenBrainz"
+            "value" : "Gửi lượt phát lên ListenBrainz"
           }
         },
         "zh-Hans" : {
@@ -357935,7 +357935,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe chỉ được ghi trên máy, có thể gửi bù bất cứ lúc nào"
+            "value" : "Lượt phát chỉ được ghi trên máy, có thể gửi bù bất cứ lúc nào"
           }
         },
         "zh-Hans" : {
@@ -358036,7 +358036,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Gửi lượt nghe lên ListenBrainz” ở trên đang tắt, các cài đặt ở đây tạm thời không có tác dụng"
+            "value" : "“Gửi lượt phát lên ListenBrainz” ở trên đang tắt, các cài đặt ở đây tạm thời không có tác dụng"
           }
         },
         "zh-Hans" : {
@@ -358339,7 +358339,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Phát đến đâu thì gửi một lượt nghe\n50%: phát một nửa hoặc 4 phút, tùy điều kiện nào đến trước (quy tắc chính thức của ListenBrainz)\n75% / 90%: phát đến tỷ lệ tương ứng\nHết bài: chỉ gửi khi phát hết bài, chuyển bài giữa chừng thì không gửi"
+            "value" : "Phát đến đâu thì gửi một lượt phát\n50%: phát một nửa hoặc 4 phút, tùy điều kiện nào đến trước (quy tắc chính thức của ListenBrainz)\n75% / 90%: phát đến tỷ lệ tương ứng\nHết bài: chỉ gửi khi phát hết bài, chuyển bài giữa chừng thì không gửi"
           }
         },
         "zh-Hans" : {
@@ -358642,7 +358642,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xóa lượt nghe này…"
+            "value" : "Xóa lượt phát này…"
           }
         },
         "zh-Hans" : {
@@ -358743,7 +358743,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xóa lượt nghe này?"
+            "value" : "Xóa lượt phát này?"
           }
         },
         "zh-Hans" : {
@@ -358844,7 +358844,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe “%@” này sẽ bị xóa khỏi ListenBrainz vào đầu giờ tới"
+            "value" : "Lượt phát “%@” này sẽ bị xóa khỏi ListenBrainz vào đầu giờ tới"
           }
         },
         "zh-Hans" : {
@@ -359178,7 +359178,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ lượt nghe bị ListenBrainz từ chối"
+            "value" : "%@ lượt phát bị ListenBrainz từ chối"
           }
         },
         "zh-Hans" : {
@@ -359243,7 +359243,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "제출 규칙"
+            "value" : "전송 규칙"
           }
         },
         "pt-BR" : {
@@ -359481,7 +359481,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe Spotify không được ghi"
+            "value" : "Lượt phát Spotify không được ghi"
           }
         },
         "zh-Hans" : {
@@ -360146,7 +360146,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz に追加された再生を取り込み中"
+            "value" : "ListenBrainzに追加された再生を取り込み中"
           }
         },
         "ko" : {
@@ -360188,7 +360188,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang thêm lượt nghe mới từ ListenBrainz"
+            "value" : "Đang thêm lượt phát mới từ ListenBrainz"
           }
         },
         "zh-Hans" : {
@@ -360289,7 +360289,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã tạm dừng: token không còn hợp lệ. Các lượt nghe đang chờ sẽ được gửi sau khi đổi token"
+            "value" : "Đã tạm dừng: token không còn hợp lệ. Các lượt phát đang chờ sẽ được gửi sau khi đổi token"
           }
         },
         "zh-Hans" : {
@@ -362006,7 +362006,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thêm vào ListenBrainz các lượt nghe trong 30 ngày gần nhất chỉ có trên Last.fm; lượt nghe đã có ở cả hai bên sẽ không được thêm lại. Lượt nghe cũ hơn có thể dùng Nhập từ tệp"
+            "value" : "Thêm vào ListenBrainz các lượt phát trong 30 ngày gần nhất chỉ có trên Last.fm; lượt phát đã có ở cả hai bên sẽ không được thêm lại. Lượt phát cũ hơn có thể dùng Nhập từ tệp"
           }
         },
         "zh-Hans" : {
@@ -362107,7 +362107,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thêm vào Last.fm các lượt nghe chỉ có trên ListenBrainz; lượt nghe đã có ở cả hai bên sẽ không được thêm lại"
+            "value" : "Thêm vào Last.fm các lượt phát chỉ có trên ListenBrainz; lượt phát đã có ở cả hai bên sẽ không được thêm lại"
           }
         },
         "zh-Hans" : {
@@ -362340,7 +362340,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ lượt nghe chỉ có trên Last.fm (%2$@ – %3$@)"
+            "value" : "%1$@ lượt phát chỉ có trên Last.fm (%2$@ – %3$@)"
           }
         },
         "zh-Hans" : {
@@ -362573,7 +362573,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ lượt nghe chỉ có trên ListenBrainz (%2$@ – %3$@)"
+            "value" : "%1$@ lượt phát chỉ có trên ListenBrainz (%2$@ – %3$@)"
           }
         },
         "zh-Hans" : {
@@ -362674,7 +362674,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không có lượt nghe cần đồng bộ"
+            "value" : "Không có lượt phát cần đồng bộ"
           }
         },
         "zh-Hans" : {
@@ -362876,7 +362876,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cần Last.fm Pro để đọc lượt nghe trên Last.fm"
+            "value" : "Cần Last.fm Pro để đọc lượt phát trên Last.fm"
           }
         },
         "zh-Hans" : {
@@ -362941,7 +362941,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm 재생 기록을 읽을 수 없습니다. Last.fm에 없는 소스를 선택하세요"
+            "value" : "Last.fm 재생 기록을 읽을 수 없습니다. Last.fm에 없는 소스를 선택하십시오"
           }
         },
         "pt-BR" : {
@@ -362977,7 +362977,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không đọc được lượt nghe trên Last.fm. Hãy chọn các nguồn chưa có trên Last.fm"
+            "value" : "Không đọc được lượt phát trên Last.fm. Hãy chọn các nguồn chưa có trên Last.fm"
           }
         },
         "zh-Hans" : {
@@ -363513,7 +363513,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ lượt nghe bị Last.fm từ chối"
+            "value" : "%@ lượt phát bị Last.fm từ chối"
           }
         },
         "zh-Hans" : {
@@ -363746,7 +363746,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ lượt nghe chưa rõ kết quả, sẽ không gửi lại"
+            "value" : "%@ lượt phát chưa rõ kết quả, sẽ không gửi lại"
           }
         },
         "zh-Hans" : {
@@ -363979,7 +363979,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "còn %@ lượt nghe, có thể tiếp tục sau"
+            "value" : "còn %@ lượt phát, có thể tiếp tục sau"
           }
         },
         "zh-Hans" : {
@@ -364383,7 +364383,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe chỉ có trên Last.fm"
+            "value" : "Lượt phát chỉ có trên Last.fm"
           }
         },
         "zh-Hans" : {
@@ -364484,7 +364484,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe chỉ có trên ListenBrainz"
+            "value" : "Lượt phát chỉ có trên ListenBrainz"
           }
         },
         "zh-Hans" : {
@@ -364621,7 +364621,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "재생 %@회를 Last.fm에 추가할까요?"
+            "value" : "재생 %@회를 Last.fm에 추가하겠습니까?"
           }
         },
         "pt-BR" : {
@@ -364717,7 +364717,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thêm %@ lượt nghe vào Last.fm?"
+            "value" : "Thêm %@ lượt phát vào Last.fm?"
           }
         },
         "zh-Hans" : {
@@ -364818,7 +364818,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không thể xóa lượt nghe đã thêm vào Last.fm"
+            "value" : "Không thể xóa lượt phát đã thêm vào Last.fm"
           }
         },
         "zh-Hans" : {
@@ -365020,7 +365020,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mỗi giờ đồng bộ các lượt nghe kể từ khi bật"
+            "value" : "Mỗi giờ đồng bộ các lượt phát kể từ khi bật"
           }
         },
         "zh-Hans" : {
@@ -365525,7 +365525,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã tạm dừng đồng bộ lượt nghe: %@"
+            "value" : "Đã tạm dừng đồng bộ lượt phát: %@"
           }
         },
         "zh-Hans" : {
@@ -365590,7 +365590,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm에 자동으로 동기화할까요?"
+            "value" : "Last.fm에 자동으로 동기화하겠습니까?"
           }
         },
         "pt-BR" : {
@@ -365727,7 +365727,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Các lượt nghe chỉ có trên ListenBrainz sẽ được tự động thêm vào Last.fm mỗi giờ. Đã thêm thì không thể xóa"
+            "value" : "Các lượt phát chỉ có trên ListenBrainz sẽ được tự động thêm vào Last.fm mỗi giờ. Đã thêm thì không thể xóa"
           }
         },
         "zh-Hans" : {
@@ -365887,7 +365887,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz に後から送信しない"
+            "value" : "ListenBrainzに後から送信しない"
           }
         },
         "ko" : {
@@ -366030,7 +366030,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dấu chân nghe nhạc cần đọc lượt nghe trên Last.fm và sẽ tự hiển thị khi có Pro"
+            "value" : "Dấu chân nghe nhạc cần đọc lượt phát trên Last.fm và sẽ tự hiển thị khi có Pro"
           }
         },
         "zh-Hans" : {
@@ -366291,7 +366291,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub への接続が遅いネットワーク向けの、Cloudflare 上のミラー"
+            "value" : "GitHubへの接続が遅いネットワーク向けの、Cloudflare上のミラー"
           }
         },
         "ko" : {
@@ -366392,7 +366392,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GitHub から直接アップデートを取得します"
+            "value" : "GitHubから直接アップデートを取得します"
           }
         },
         "ko" : {
@@ -366594,7 +366594,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "書き出しサイトで書き出したJSONまたはCSVから、ListenBrainzにない再生を追加します。ファイルはこのMac上でのみ読み込みます"
+            "value" : "書き出し用のサイトで書き出したJSONまたはCSVから、ListenBrainzにない再生を追加します。ファイルはこのMac上でのみ読み込みます"
           }
         },
         "ko" : {
@@ -366636,7 +366636,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng trang xuất dữ liệu; tệp chỉ được đọc trên máy Mac này"
+            "value" : "Thêm các lượt phát chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng trang xuất dữ liệu; tệp chỉ được đọc trên máy Mac này"
           }
         },
         "zh-Hans" : {
@@ -366838,7 +366838,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang đọc lượt nghe trên ListenBrainz (%@)"
+            "value" : "Đang đọc lượt phát trên ListenBrainz (%@)"
           }
         },
         "zh-Hans" : {
@@ -367343,7 +367343,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tệp không có lượt nghe nào"
+            "value" : "Tệp không có lượt phát nào"
           }
         },
         "zh-Hans" : {
@@ -367545,7 +367545,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe chưa có trên ListenBrainz"
+            "value" : "Lượt phát chưa có trên ListenBrainz"
           }
         },
         "zh-Hans" : {
@@ -367646,7 +367646,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không có lượt nghe cần gửi bù"
+            "value" : "Không có lượt phát cần gửi bù"
           }
         },
         "zh-Hans" : {
@@ -367705,13 +367705,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まず書き出しサイトで書き出してから、下でファイルを選択します"
+            "value" : "まず書き出し用のサイトで書き出してから、下でファイルを選択します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "먼저 내보내기 사이트에서 내보낸 뒤 아래에서 파일을 선택하세요"
+            "value" : "먼저 내보내기 사이트에서 내보낸 뒤 아래에서 파일을 선택하십시오"
           }
         },
         "pt-BR" : {
@@ -367809,7 +367809,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "La %@ escucha del archivo ya está en ListenBrainz"
+                  "value" : "El archivo tiene %@ escucha, que ya está en ListenBrainz"
                 }
               },
               "other" : {
@@ -367980,7 +367980,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cả %@ lượt nghe trong tệp đều đã có trên ListenBrainz"
+            "value" : "Cả %@ lượt phát trong tệp đều đã có trên ListenBrainz"
           }
         },
         "zh-Hans" : {
@@ -368213,7 +368213,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ lượt nghe chưa có trên ListenBrainz (%2$@ – %3$@)"
+            "value" : "%1$@ lượt phát chưa có trên ListenBrainz (%2$@ – %3$@)"
           }
         },
         "zh-Hans" : {
@@ -368850,7 +368850,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Các lượt nghe cũ hơn trên Last.fm chưa có trên ListenBrainz"
+            "value" : "Các lượt phát cũ hơn trên Last.fm chưa có trên ListenBrainz"
           }
         },
         "zh-Hans" : {
@@ -368909,7 +368909,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "書き出しサイトでLast.fmのユーザー名を入力し、JSONまたはCSVを書き出します"
+            "value" : "書き出し用のサイトでLast.fmのユーザ名を入力し、JSONまたはCSVを書き出します"
           }
         },
         "ko" : {
@@ -369010,7 +369010,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "書き出しサイトで書き出してから読み込みます。重複して記録されません"
+            "value" : "書き出し用のサイトで書き出してから読み込みます。重複して記録されません"
           }
         },
         "ko" : {
@@ -369111,13 +369111,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fmから同期で補えるのは直近30日分のみです。それ以前の再生は書き出しサイトで書き出してから読み込みます"
+            "value" : "Last.fmから同期で補えるのは直近30日分のみです。それ以前の再生は書き出し用のサイトで書き出してから読み込みます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm에서 동기화는 최근 30일만 채웁니다. 그 이전 기록은 내보내기 사이트에서 내보낸 뒤 가져오세요"
+            "value" : "‘Last.fm에서 동기화’는 최근 30일만 채웁니다. 그 이전 기록은 내보내기 사이트에서 내보낸 뒤 가져오십시오"
           }
         },
         "pt-BR" : {
@@ -369153,7 +369153,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đồng bộ từ Last.fm chỉ bù 30 ngày gần nhất; lượt nghe cũ hơn hãy xuất trên trang xuất dữ liệu rồi nhập"
+            "value" : "Đồng bộ từ Last.fm chỉ bù 30 ngày gần nhất; lượt phát cũ hơn hãy xuất trên trang xuất dữ liệu rồi nhập"
           }
         },
         "zh-Hans" : {
@@ -369414,13 +369414,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まず書き出しサイトで再生履歴を書き出します"
+            "value" : "まず書き出し用のサイトで再生履歴を書き出します"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "먼저 내보내기 사이트에서 재생 기록을 내보내세요"
+            "value" : "먼저 내보내기 사이트에서 재생 기록을 내보내십시오"
           }
         },
         "pt-BR" : {
@@ -369557,7 +369557,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhập lượt nghe từ Last.fm"
+            "value" : "Nhập lượt phát từ Last.fm"
           }
         },
         "zh-Hans" : {
@@ -369592,7 +369592,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El progreso de la sincronización aparece en la cabecera de la página; haz clic derecho en la tarjeta de estadísticas para volver a cargarlo"
+            "value" : "El progreso de la sincronización aparece en la cabecera de la página; haz clic secundario en la tarjeta de estadísticas para volver a cargarlas"
           }
         },
         "fr" : {
@@ -369658,7 +369658,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiến độ đồng bộ hiển thị ở đầu trang; nhấp chuột phải vào thẻ thống kê để đọc lại"
+            "value" : "Tiến độ đồng bộ hiển thị ở đầu trang; bấm chuột phải vào thẻ thống kê để đọc lại"
           }
         },
         "zh-Hans" : {
@@ -369824,7 +369824,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "로딩이 끝난 뒤 다운로드하세요"
+            "value" : "로딩이 끝난 뒤 다운로드하십시오"
           }
         },
         "pt-BR" : {
@@ -369919,7 +369919,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainzのサイトでインポート…"
+            "value" : "ListenBrainzのサイトで読み込む…"
           }
         },
         "ko" : {
@@ -370121,7 +370121,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainzのサイトでインポート：ステップ %@/5"
+            "value" : "ListenBrainzのサイトでの読み込み：ステップ%@/5"
           }
         },
         "ko" : {
@@ -370228,7 +370228,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "먼저 전송을 일시 정지하세요. 재생 기록은 이 Mac에 남고 마지막에 추가 전송합니다"
+            "value" : "먼저 전송을 일시 정지하십시오. 재생 기록은 이 Mac에 남고 마지막에 추가 전송합니다"
           }
         },
         "pt-BR" : {
@@ -370264,7 +370264,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tạm dừng gửi trước. Lượt nghe vẫn được ghi trên máy và gửi bù ở bước cuối"
+            "value" : "Tạm dừng gửi trước. Lượt phát vẫn được ghi trên máy và gửi bù ở bước cuối"
           }
         },
         "zh-Hans" : {
@@ -370329,7 +370329,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "웹사이트에서 Last.fm을 연결하고 “Start import from”은 비워 두세요"
+            "value" : "웹사이트에서 Last.fm을 연결하고 ‘Start import from’은 비워 두십시오"
           }
         },
         "pt-BR" : {
@@ -370424,7 +370424,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイトがインポートを始めるのを待っています。順番待ちになることがあります"
+            "value" : "サイトが読み込みを始めるのを待っています。順番待ちになることがあります"
           }
         },
         "ko" : {
@@ -370597,7 +370597,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@件をインポート済み（%2$@まで）"
+            "value" : "%1$@件を読み込み済み（%2$@まで）"
           }
         },
         "ko" : {
@@ -370699,7 +370699,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã nhập %1$@ lượt nghe, đến %2$@"
+            "value" : "Đã nhập %1$@ lượt phát, đến %2$@"
           }
         },
         "zh-Hans" : {
@@ -370830,7 +370830,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@件をインポート済み"
+            "value" : "%@件を読み込み済み"
           }
         },
         "ko" : {
@@ -370932,7 +370932,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã nhập %@ lượt nghe"
+            "value" : "Đã nhập %@ lượt phát"
           }
         },
         "zh-Hans" : {
@@ -371063,7 +371063,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最新まで完了、計%@件をインポート"
+            "value" : "最新まで完了、計%@件を読み込み"
           }
         },
         "ko" : {
@@ -371165,7 +371165,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đã bắt kịp, nhập tổng cộng %@ lượt nghe"
+            "value" : "Đã bắt kịp, nhập tổng cộng %@ lượt phát"
           }
         },
         "zh-Hans" : {
@@ -371224,7 +371224,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイトでのインポートでエラー：%@"
+            "value" : "サイトでの読み込みでエラー：%@"
           }
         },
         "ko" : {
@@ -371325,7 +371325,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サイトでのインポートでエラー"
+            "value" : "サイトでの読み込みでエラー"
           }
         },
         "ko" : {
@@ -371432,7 +371432,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "웹사이트에서 Last.fm 연결을 해제하세요. 해제하지 않으면 계속 중복 기록됩니다"
+            "value" : "웹사이트에서 Last.fm 연결을 해제하십시오. 해제하지 않으면 계속 중복 기록됩니다"
           }
         },
         "pt-BR" : {
@@ -371468,7 +371468,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ngắt kết nối Last.fm trên trang, nếu không mỗi lượt nghe sẽ tiếp tục bị ghi hai lần"
+            "value" : "Ngắt kết nối Last.fm trên trang, nếu không mỗi lượt phát sẽ tiếp tục bị ghi hai lần"
           }
         },
         "zh-Hans" : {
@@ -371533,7 +371533,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "연결이 해제되었습니다. ListenBrainz로 전송을 다시 시작하세요"
+            "value" : "연결이 해제되었습니다. ListenBrainz로 전송을 다시 시작하십시오"
           }
         },
         "pt-BR" : {
@@ -371670,7 +371670,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gửi bù lượt nghe trong thời gian tạm dừng, lượt đã có trên ListenBrainz sẽ được bỏ qua"
+            "value" : "Gửi bù lượt phát trong thời gian tạm dừng, lượt đã có trên ListenBrainz sẽ được bỏ qua"
           }
         },
         "zh-Hans" : {
@@ -372139,7 +372139,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "웹사이트에 “Synced”가 표시될 때까지 기다리기"
+            "value" : "웹사이트에 ‘Synced’가 표시될 때까지 기다리기"
           }
         },
         "pt-BR" : {
@@ -372377,7 +372377,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tiếp tục gửi và gửi bù lượt nghe trên máy"
+            "value" : "Tiếp tục gửi và gửi bù lượt phát trên máy"
           }
         },
         "zh-Hans" : {
@@ -372579,7 +372579,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Máy này ghi lượt nghe chưa gửi lên Last.fm; Last.fm chỉ nhận lượt phát trong vòng hai tuần"
+            "value" : "Máy này ghi lượt phát chưa gửi lên Last.fm; Last.fm chỉ nhận lượt phát trong vòng hai tuần"
           }
         },
         "zh-Hans" : {
@@ -372781,7 +372781,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lượt nghe gần đây"
+            "value" : "Lượt phát gần đây"
           }
         },
         "zh-Hans" : {
@@ -374423,7 +374423,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "요청이 너무 많습니다. 나중에 다시 시도하세요"
+            "value" : "요청이 너무 많습니다. 나중에 다시 시도하십시오"
           }
         },
         "pt-BR" : {
@@ -377453,7 +377453,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사를 온라인 번역으로 보냅니다"
+            "value" : "가사가 온라인 번역 서비스로 전송됩니다"
           }
         },
         "pt-BR" : {
@@ -380549,7 +380549,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d 個のバージョン：%@"
+            "value" : "%d個のバージョン：%@"
           }
         },
         "ko" : {
@@ -381489,7 +381489,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d 個のバージョン"
+            "value" : "%d個のバージョン"
           }
         },
         "ko" : {
@@ -381722,7 +381722,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$d/%2$d 個のバージョン"
+            "value" : "%1$d/%2$d個のバージョン"
           }
         },
         "ko" : {
@@ -382394,7 +382394,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "연결되지 않음: 이 브라우저에 Lyrimuse 확장 프로그램을 설치하세요"
+            "value" : "연결되지 않음: 이 브라우저에 Lyrimuse 확장 프로그램을 설치하십시오"
           }
         },
         "pt-BR" : {
@@ -383297,7 +383297,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内蔵API KeyのPro購読は支援でまかなわれており、%@まで有効です"
+            "value" : "内蔵API KeyのProサブスクリプションは支援でまかなわれており、%@まで有効です"
           }
         },
         "ko" : {
@@ -383398,7 +383398,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内蔵API KeyのPro購読は支援でまかなわれています"
+            "value" : "内蔵API KeyのProサブスクリプションは支援でまかなわれています"
           }
         },
         "ko" : {
@@ -383600,7 +383600,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内蔵API KeyはまだProになっていません。購読費は支援でまかないます"
+            "value" : "内蔵API KeyはまだProになっていません。サブスクリプション料金は支援でまかないます"
           }
         },
         "ko" : {
@@ -383909,7 +383909,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@에서 YouTube Music이나 Spotify를 듣고 계신가요?"
+            "value" : "%@에서 YouTube Music이나 Spotify를 듣고 계십니까?"
           }
         },
         "pt-BR" : {

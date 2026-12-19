@@ -309,7 +309,7 @@ Letra sobre todas las ventanas, siempre visible, iluminada palabra por palabra. 
 
 ### Letra del notch
 
-Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac sin notch y en pantallas externas. Cada lado puede mostrar título, artista, álbum, ilustración, controles de reproducción, o tiempo transcurrido o restante, junto a una onda de audio que se mueve con la música. La línea actual también puede ir entre los dos lados, con la cápsula a la altura de la barra de menús; en pantallas con notch, la línea sigue de la izquierda del notch a su derecha. Cada lado también puede mostrar la línea actual o la siguiente, también en pantallas con notch. Con la letra en ambos lados, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina. Al pasar el puntero se expande con controles, barra de progreso, calibración de la letra y acciones rápidas que eliges entre más de 30 botones. Mantén pulsada esa fila o haz clic derecho en ella para añadir, quitar y reordenar botones en el propio notch. Haz clic en la onda de audio de la tarjeta expandida para cambiar el dispositivo de salida y ajustar el volumen del sistema y del reproductor. El panel también muestra la frecuencia de muestreo del dispositivo y la insignia de calidad de Apple Music o el formato del archivo local. Durante los anuncios muestra el tiempo restante. Cuatro preajustes incluidos (Predeterminado, Mínimo, Al ras y Completo) cambian todo el aspecto con un clic, y puedes guardar tu propia configuración como preajuste.
+Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac sin notch y en pantallas externas. Cada lado puede mostrar título, artista, álbum, ilustración, controles de reproducción, o tiempo transcurrido o restante, junto a una onda de audio que se mueve con la música. La línea actual también puede ir entre los dos lados, con la cápsula a la altura de la barra de menús; en pantallas con notch, la línea sigue de la izquierda del notch a su derecha. Cada lado también puede mostrar la línea actual o la siguiente, también en pantallas con notch. Con la letra en ambos lados, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina. Al pasar el puntero se expande con controles, barra de progreso, calibración de la letra y acciones rápidas que eliges entre más de 30 botones. Mantén pulsada esa fila o haz clic derecho en ella para añadir, quitar y reordenar botones en el propio notch. Haz clic en la onda de audio de la tarjeta expandida para cambiar el dispositivo de salida y ajustar el volumen del sistema y del reproductor. El panel también muestra la frecuencia de muestreo del dispositivo y la insignia de calidad de Apple Music o el formato del archivo local. Durante los anuncios muestra el tiempo restante. Cuatro preajustes incluidos (Predeterminado, Minimalista, Al ras y Completo) cambian todo el aspecto con un clic, y puedes guardar tu propia configuración como preajuste.
 
 - Desactivada por omisión
 - Ajustes: Mostrar letra › Notch › Letra en el notch
@@ -820,7 +820,7 @@ Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estad
 - Ajustes: ListenBrainz › Reglas › Modo de coincidencia
 - Ajustes: ListenBrainz › Reglas › Momento del envío
 - Ajustes: ListenBrainz › Reglas › Enviar canciones de menos de 30 s
-- Ajustes: ListenBrainz › Reglas › Reproductores que se envían
+- Ajustes: ListenBrainz › Reglas › Reproductores que envían
 - Ajustes: ListenBrainz › Reglas › Sincronizar desde Last.fm
 - Ajustes: Last.fm › Reglas › Sincronizar desde ListenBrainz
 - Ajustes: ListenBrainz › Reglas › Sincronizar automáticamente
@@ -1058,7 +1058,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 - **Convertir caracteres chinos**
 - **Idiomas de romanización**
 - **Romanización del japonés**: Romaji, o hiragana solo en los kanji
-- **Posición de la pronunciación**: Muestra la pronunciación encima o debajo del texto
+- **Posición de la pronunciación**: Muestra la romanización encima o debajo del texto
 
 ### Letra › Tiempos y cortes
 
@@ -1163,7 +1163,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 - **Romanización**
 - **Traducción**
 - **Línea siguiente**
-- **Disposición de la línea siguiente**: Escalonado: las dos líneas al mismo tamaño, una a la izquierda y otra a la derecha; la que se acaba de cantar pasa a la que va después de la siguiente
+- **Disposición de la línea siguiente**: Escalonado: las dos líneas al mismo tamaño, una a la izquierda y otra a la derecha; la que se acaba de cantar se sustituye por la que viene dos más adelante
 
 ### Mostrar letra › Letra flotante › Diseño
 
@@ -1383,10 +1383,10 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 - **Escala del texto** (solo tamaño completo): Amplía o reduce el tamaño de letra que se ajusta a la ventana, también en la letra web
 - **Tamaño romanización** (solo tamaño completo)
 - **Tamaño traducción** (solo tamaño completo)
-- **Fuente romanización** (solo tamaño completo)
-- **Fuente traducción** (solo tamaño completo)
-- **Grosor romanización** (solo tamaño completo): «Como la letra» usa dos grosores menos que la letra
-- **Grosor traducción** (solo tamaño completo): «Como la letra» usa un grosor menos que la letra
+- **Fuente de romanización** (solo tamaño completo)
+- **Fuente de traducción** (solo tamaño completo)
+- **Grosor de romanización** (solo tamaño completo): «Como la letra» usa dos grosores menos que la letra
+- **Grosor de traducción** (solo tamaño completo): «Como la letra» usa un grosor menos que la letra
 
 ### Mostrar letra › Ventana de letra › Diseño
 
@@ -1417,8 +1417,8 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 - **Color personalizado**
 - **Color cantado**
 - **Resaltado HDR** (solo tamaño completo): Ilumina la parte cantada en pantallas HDR. Consume más energía al activarlo
-- **Color romanización** (solo tamaño completo)
-- **Color traducción** (solo tamaño completo)
+- **Color de romanización** (solo tamaño completo)
+- **Color de traducción** (solo tamaño completo)
 
 ### Mostrar letra › Ventana de letra › Profundidad
 
@@ -1561,7 +1561,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 ### ListenBrainz › Estadísticas
 
 - **Escuchas recientes**
-- **Historial de escucha**: El progreso de la sincronización aparece en la cabecera de la página; haz clic derecho en la tarjeta de estadísticas para volver a cargarlo
+- **Historial de escucha**: El progreso de la sincronización aparece en la cabecera de la página; haz clic secundario en la tarjeta de estadísticas para volver a cargarlas
 
 ### ListenBrainz › Listas
 
@@ -1582,7 +1582,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 - **Artista**
 - **Momento del envío**
 - **Enviar canciones de menos de 30 s**: Si está activado, estas canciones se envían al llegar a la mitad
-- **Reproductores que se envían**
+- **Reproductores que envían**
 - **Sincronizar desde Last.fm**
 - **Sincronizar automáticamente**
 - **Importar desde archivo**: Añade las escuchas que no están en ListenBrainz desde un JSON o CSV exportado con un sitio de exportación; el archivo solo se lee en este Mac

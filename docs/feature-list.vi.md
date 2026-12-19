@@ -362,7 +362,7 @@ Khi con trỏ ở trong ô nhập, lời trên Touch Bar có thể tự thu gọ
 
 ### Cửa sổ lời
 
-Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music: nền là ảnh bìa làm mờ, cả bài cuộn tới dòng hiện tại, song ca tách theo người hát, bè phụ trên dòng riêng, nốt ngân dài phóng to và phát sáng. Nền có thể theo ảnh bìa hoặc dùng màu đơn, dải màu hay kính mờ; độ đậm và cỡ chữ, màu phần đã hát, căn lề, giãn dòng cùng độ tối và độ mờ của các dòng khác đều đổi được. Phát âm và bản dịch có thể đặt phông, độ đậm và màu riêng. Mở cửa sổ từ biểu tượng trên thanh menu hoặc bằng phím tắt. Cột bên phải có thể chuyển sang Lịch sử phát: các lượt nghe gần đây trên Last.fm hoặc ListenBrainz khi đã kết nối, hoặc các lượt phát chờ gửi bù khi chưa. Cửa sổ có thể luôn nằm trên cùng hoặc toàn màn hình, và các trình phát được hỗ trợ có nút chỉnh âm lượng ở góc trên bên phải. Khi phát Apple Music, menu ⋯ còn có Thêm vào thư viện và Ẩn bớt gợi ý.
+Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music: nền là ảnh bìa làm mờ, cả bài cuộn tới dòng hiện tại, song ca tách theo người hát, bè phụ trên dòng riêng, nốt ngân dài phóng to và phát sáng. Nền có thể theo ảnh bìa hoặc dùng màu đơn, dải màu hay kính mờ; độ đậm và cỡ chữ, màu phần đã hát, căn lề, giãn dòng cùng độ tối và độ mờ của các dòng khác đều đổi được. Phát âm và bản dịch có thể đặt phông, độ đậm và màu riêng. Mở cửa sổ từ biểu tượng trên thanh menu hoặc bằng phím tắt. Cột bên phải có thể chuyển sang Lịch sử phát: các lượt phát gần đây trên Last.fm hoặc ListenBrainz khi đã kết nối, hoặc các lượt phát chờ gửi bù khi chưa. Cửa sổ có thể luôn nằm trên cùng hoặc toàn màn hình, và các trình phát được hỗ trợ có nút chỉnh âm lượng ở góc trên bên phải. Khi phát Apple Music, menu ⋯ còn có Thêm vào thư viện và Ẩn bớt gợi ý.
 
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Cửa sổ lời
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Nền › Nền
@@ -370,7 +370,7 @@ Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music:
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Bố cục › Căn chỉnh
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Bố cục › Cỡ nút điều khiển
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Bố cục › Cỡ tên bài
-- Cài đặt: Hiển thị lời › Cửa sổ lời › Phông chữ › Tỉ lệ cỡ chữ
+- Cài đặt: Hiển thị lời › Cửa sổ lời › Phông chữ › Tỷ lệ cỡ chữ
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Bố cục › Giãn dòng
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Độ sâu › Làm tối dòng chưa hát
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Độ sâu › Làm tối dòng đã hát
@@ -766,7 +766,7 @@ Bấm vào tên bài hát, nghệ sĩ hoặc album trong cửa sổ lời hoặc
 
 ### Scrobble lên Last.fm và hồ sơ nghe nhạc
 
-Kết nối Last.fm bằng một lần bấm, không cần sao chép token. Xem lượt nghe hôm nay, 7 ngày qua và từ trước đến nay, bảng xếp hạng nghệ sĩ, album và bài hát kèm thay đổi thứ hạng, và “Dấu chân”: bản đồ nhiệt cả năm (bấm vào một ngày để xem các bài phát nhiều nhất hôm đó), khung giờ nghe, nơi các nghệ sĩ bạn nghe đến từ, và “Ngày này năm xưa”. Yêu thích bất kỳ bài nào vừa nghe chỉ bằng một lần bấm. Khi không dùng được thống kê, mục Scrobble gần đây liệt kê các bài đã gửi từ máy Mac này, còn Hôm nay và 7 ngày qua đếm số Scrobble từ máy Mac này.
+Kết nối Last.fm bằng một lần bấm, không cần sao chép token. Xem lượt phát hôm nay, 7 ngày qua và từ trước đến nay, bảng xếp hạng nghệ sĩ, album và bài hát kèm thay đổi thứ hạng, và “Dấu chân”: bản đồ nhiệt cả năm (bấm vào một ngày để xem các bài phát nhiều nhất hôm đó), khung giờ nghe, nơi các nghệ sĩ bạn nghe đến từ, và “Ngày này năm xưa”. Yêu thích bất kỳ bài nào vừa nghe chỉ bằng một lần bấm. Khi không dùng được thống kê, mục Scrobble gần đây liệt kê các bài đã gửi từ máy Mac này, còn Hôm nay và 7 ngày qua đếm số Scrobble từ máy Mac này.
 
 - Tắt theo mặc định
 - Cài đặt: Last.fm › Thông tin tài khoản
@@ -794,7 +794,7 @@ Tính một lượt phát ở mức 50%, 75%, 90% hoặc chỉ khi phát hết; 
 
 ### Mọi lượt phát đều được ghi trên máy trước
 
-Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac của bạn; sau khi kết nối, bấm vào “Gửi bù” trong “Lượt phát chờ gửi bù” trên trang Last.fm. Lượt phát có thể chưa tới được Last.fm trong lúc đã kết nối sẽ được đối chiếu với Last.fm và tự động gửi lại. Khi API đọc của Last.fm không dùng được, các lượt này không thể đối chiếu: chúng được liệt kê trên trang Last.fm và chỉ được gửi khi bấm “Vẫn gửi bù”, có thể tạo bản ghi trùng. Last.fm chỉ nhận lượt phát trong khoảng hai tuần gần nhất. ListenBrainz cũng vậy: khi tạm dừng gửi hoặc chưa nhập token, lượt nghe được giữ trên máy Mac và có thể gửi sau từ “Lượt phát chờ gửi bù” trong trang ListenBrainz.
+Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac của bạn; sau khi kết nối, bấm vào “Gửi bù” trong “Lượt phát chờ gửi bù” trên trang Last.fm. Lượt phát có thể chưa tới được Last.fm trong lúc đã kết nối sẽ được đối chiếu với Last.fm và tự động gửi lại. Khi API đọc của Last.fm không dùng được, các lượt này không thể đối chiếu: chúng được liệt kê trên trang Last.fm và chỉ được gửi khi bấm “Vẫn gửi bù”, có thể tạo bản ghi trùng. Last.fm chỉ nhận lượt phát trong khoảng hai tuần gần nhất. ListenBrainz cũng vậy: khi tạm dừng gửi hoặc chưa nhập token, lượt phát được giữ trên máy Mac và có thể gửi sau từ “Lượt phát chờ gửi bù” trong trang ListenBrainz.
 
 - Cài đặt: Last.fm › Lượt phát chờ gửi bù
 - Cài đặt: ListenBrainz › Lượt phát chờ gửi bù
@@ -803,12 +803,12 @@ Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac c�
 
 ### Scrobble cả lên ListenBrainz
 
-Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng một lần đọc trạng thái, nên hai bên luôn khớp nhau. Khi có Last.fm Pro, lượt phát mà iPhone gửi tới Last.fm cũng có thể sao chép sang ListenBrainz. Trang ListenBrainz còn hiển thị số lượt nghe hôm nay, 7 ngày qua và tổng cộng, cùng các lượt nghe gần đây kèm ảnh bìa. Giống trang Last.fm, bấm một dòng sẽ mở trang bản thu, các lượt nghe liên tiếp cùng một bài được gộp thành một dòng, và nhấp chuột phải để mở hoặc phát bài trong ứng dụng nghe nhạc. Bạn cũng có thể yêu thích bài hát trên ListenBrainz, xem bài đang phát là lần nghe thứ mấy và xem bản đồ nhiệt nghe nhạc dựng từ toàn bộ lịch sử. Trang còn có bảng xếp hạng nghệ sĩ, album và bài hát nghe nhiều nhất trong 7 ngày qua, 30 ngày qua, năm qua hoặc mọi lúc, cùng giờ nghe, khu vực của nghệ sĩ và “Ngày này năm xưa”, giống hệt trang Last.fm; bảng xếp hạng, giờ nghe và khu vực của nghệ sĩ được tính trên máy Mac này từ lịch sử nghe, theo cùng cách đếm với Last.fm. Có thể chọn riêng trình phát nào gửi lên ListenBrainz (tách khỏi Last.fm), gửi bù lượt nghe lưu trên máy này và được cảnh báo khi ListenBrainz đã kết nối Spotify hoặc đang nhập từ Last.fm khiến bài hát bị ghi hai lần. Thời điểm gửi và bài ngắn hơn 30 giây được đặt riêng với Last.fm; chế độ khớp có cùng ba mức như Last.fm (Thông minh, Tùy chỉnh, Nguyên bản), gửi tên nghệ sĩ và tên bài theo cùng cách viết, kèm ID bản thu và nghệ sĩ của MusicBrainz. Có thể tạm dừng gửi; lượt nghe được giữ trên máy Mac này và có thể gửi bù sau. Bấm vào số lần nghe để xem ngày của từng lượt, bấm chuột phải để xóa một lượt nghe. Cũng có nhắc nhở khi ListenBrainz không còn nhập từ Spotify mà Spotify lại đang bị loại trừ tại đây. Khi chưa kết nối, trang liệt kê những gì bạn có sau khi kết nối. Trước khi gửi bù, “Lượt phát chờ gửi bù” liệt kê các lượt nghe sẽ được gửi. Khi đã kết nối cả hai tài khoản, bạn có thể đồng bộ thủ công các lượt nghe chỉ có ở một bên sang bên kia; đồng bộ từ Last.fm cần Last.fm Pro và trước khi đồng bộ lên Last.fm sẽ hỏi xác nhận. Mỗi chiều cũng có thể tự động đồng bộ mỗi giờ, chỉ với các lượt nghe kể từ khi bật; khi dừng, lý do hiện ở dòng đó và ở thanh bên. Cũng có thể nhập tệp lịch sử Last.fm xuất bằng lastfm.ghan.nl hoặc lastfmstats.com (JSON hoặc CSV): sau khi xem trước, chỉ gửi bù các lượt nghe chưa có trên ListenBrainz, và tệp chỉ được đọc trên máy Mac này. Khi Last.fm đang kết nối và chưa nhập lần nào, trang sẽ gợi ý bước này. Khi ListenBrainz còn ít lượt nghe, còn có thể dùng trình nhập Last.fm của chính ListenBrainz, với năm bước hướng dẫn (tạm dừng gửi, liên kết, chờ “Synced”, ngắt kết nối, gửi bù) và tiến độ nhập, để không lượt nào bị ghi hai lần. Nằm trong “Dịch vụ liên kết”.
+Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng một lần đọc trạng thái, nên hai bên luôn khớp nhau. Khi có Last.fm Pro, lượt phát mà iPhone gửi tới Last.fm cũng có thể sao chép sang ListenBrainz. Trang ListenBrainz còn hiển thị số lượt phát hôm nay, 7 ngày qua và tổng cộng, cùng các lượt phát gần đây kèm ảnh bìa. Giống trang Last.fm, bấm một dòng sẽ mở trang bản thu, các lượt phát liên tiếp cùng một bài được gộp thành một dòng, và nhấp chuột phải để mở hoặc phát bài trong ứng dụng nghe nhạc. Bạn cũng có thể yêu thích bài hát trên ListenBrainz, xem bài đang phát là lần nghe thứ mấy và xem bản đồ nhiệt nghe nhạc dựng từ toàn bộ lịch sử. Trang còn có bảng xếp hạng nghệ sĩ, album và bài hát nghe nhiều nhất trong 7 ngày qua, 30 ngày qua, năm qua hoặc mọi lúc, cùng giờ nghe, khu vực của nghệ sĩ và “Ngày này năm xưa”, giống hệt trang Last.fm; bảng xếp hạng, giờ nghe và khu vực của nghệ sĩ được tính trên máy Mac này từ lịch sử nghe, theo cùng cách đếm với Last.fm. Có thể chọn riêng trình phát nào gửi lên ListenBrainz (tách khỏi Last.fm), gửi bù lượt phát lưu trên máy này và được cảnh báo khi ListenBrainz đã kết nối Spotify hoặc đang nhập từ Last.fm khiến bài hát bị ghi hai lần. Thời điểm gửi và bài ngắn hơn 30 giây được đặt riêng với Last.fm; chế độ khớp có cùng ba mức như Last.fm (Thông minh, Tùy chỉnh, Nguyên bản), gửi tên nghệ sĩ và tên bài theo cùng cách viết, kèm ID bản thu và nghệ sĩ của MusicBrainz. Có thể tạm dừng gửi; lượt phát được giữ trên máy Mac này và có thể gửi bù sau. Bấm vào số lần nghe để xem ngày của từng lượt, bấm chuột phải để xóa một lượt phát. Cũng có nhắc nhở khi ListenBrainz không còn nhập từ Spotify mà Spotify lại đang bị loại trừ tại đây. Khi chưa kết nối, trang liệt kê những gì bạn có sau khi kết nối. Trước khi gửi bù, “Lượt phát chờ gửi bù” liệt kê các lượt phát sẽ được gửi. Khi đã kết nối cả hai tài khoản, bạn có thể đồng bộ thủ công các lượt phát chỉ có ở một bên sang bên kia; đồng bộ từ Last.fm cần Last.fm Pro và trước khi đồng bộ lên Last.fm sẽ hỏi xác nhận. Mỗi chiều cũng có thể tự động đồng bộ mỗi giờ, chỉ với các lượt phát kể từ khi bật; khi dừng, lý do hiện ở dòng đó và ở thanh bên. Cũng có thể nhập tệp lịch sử Last.fm xuất bằng lastfm.ghan.nl hoặc lastfmstats.com (JSON hoặc CSV): sau khi xem trước, chỉ gửi bù các lượt phát chưa có trên ListenBrainz, và tệp chỉ được đọc trên máy Mac này. Khi Last.fm đang kết nối và chưa nhập lần nào, trang sẽ gợi ý bước này. Khi ListenBrainz còn ít lượt phát, còn có thể dùng trình nhập Last.fm của chính ListenBrainz, với năm bước hướng dẫn (tạm dừng gửi, liên kết, chờ “Synced”, ngắt kết nối, gửi bù) và tiến độ nhập, để không lượt nào bị ghi hai lần. Nằm trong “Dịch vụ liên kết”.
 
 - Tắt theo mặc định
 - Cài đặt: ListenBrainz › Thông tin tài khoản
-- Cài đặt: ListenBrainz › Gửi lượt nghe lên ListenBrainz
-- Cài đặt: ListenBrainz › Thống kê › Lượt nghe gần đây
+- Cài đặt: ListenBrainz › Gửi lượt phát lên ListenBrainz
+- Cài đặt: ListenBrainz › Thống kê › Lượt phát gần đây
 - Cài đặt: ListenBrainz › Thống kê › Lịch sử nghe
 - Cài đặt: ListenBrainz › Bảng xếp hạng › Nghe nhiều nhất
 - Cài đặt: ListenBrainz › Dấu chân › Dấu chân nghe nhạc
@@ -1221,7 +1221,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393
 ### Hiển thị lời › Notch › Dòng lời
 
 - **Lời hiện ở**
-- **Căn lời hai bên**
+- **Căn lời ở hai bên**
 - **Căn chỉnh**
 - **Màu lời**
 - **Dòng phụ**
@@ -1380,7 +1380,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393
 - **Cỡ** (chỉ Mini): Cỡ chữ lời tối đa ở cỡ Mini
 - **Phông chữ**: Phông chữ lời trong Cửa sổ lời (lời, bản dịch, phát âm)
 - **Độ đậm**
-- **Tỉ lệ cỡ chữ** (chỉ Đầy đủ): Phóng to hoặc thu nhỏ cỡ chữ vốn tự điều chỉnh theo cửa sổ, áp dụng cả cho lời trên web
+- **Tỷ lệ cỡ chữ** (chỉ Đầy đủ): Phóng to hoặc thu nhỏ cỡ chữ vốn tự điều chỉnh theo cửa sổ, áp dụng cả cho lời trên web
 - **Cỡ phát âm** (chỉ Đầy đủ)
 - **Cỡ bản dịch** (chỉ Đầy đủ)
 - **Phông phát âm** (chỉ Đầy đủ)
@@ -1555,13 +1555,13 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393
 ### ListenBrainz
 
 - **Thông tin tài khoản**
-- **Gửi lượt nghe lên ListenBrainz**
+- **Gửi lượt phát lên ListenBrainz**
 - **Lượt phát chờ gửi bù**
 
 ### ListenBrainz › Thống kê
 
-- **Lượt nghe gần đây**
-- **Lịch sử nghe**: Tiến độ đồng bộ hiển thị ở đầu trang; nhấp chuột phải vào thẻ thống kê để đọc lại
+- **Lượt phát gần đây**
+- **Lịch sử nghe**: Tiến độ đồng bộ hiển thị ở đầu trang; bấm chuột phải vào thẻ thống kê để đọc lại
 
 ### ListenBrainz › Bảng xếp hạng
 
@@ -1585,7 +1585,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393
 - **Trình phát được gửi**
 - **Đồng bộ từ Last.fm**
 - **Tự động đồng bộ**
-- **Nhập từ tệp**: Thêm các lượt nghe chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng trang xuất dữ liệu; tệp chỉ được đọc trên máy Mac này
+- **Nhập từ tệp**: Thêm các lượt phát chưa có trên ListenBrainz từ tệp JSON hoặc CSV xuất bằng trang xuất dữ liệu; tệp chỉ được đọc trên máy Mac này
 
 ### Last.fm
 

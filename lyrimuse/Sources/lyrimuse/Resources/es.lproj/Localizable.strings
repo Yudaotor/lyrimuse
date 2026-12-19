@@ -269,7 +269,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: entrega tu letra a la musa";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (buscado a través de YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
-"Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar la suscripción. Si quieres patrocinarla, las funciones de Last.fm volverán a la normalidad. Gracias";
+"Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar la suscripción. Si quieres patrocinarlo, las funciones de Last.fm volverán a la normalidad. Gracias";
 "Lyrimuse 反馈" = "Comentarios sobre Lyrimuse";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse solo lee el volumen del reproductor para que la onda de audio del notch siga la música. No se guarda ningún audio";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Al iniciar Lyrimuse, abre también los reproductores marcados. Los que ya están abiertos no se tocan y nada te quita el foco";
@@ -557,7 +557,7 @@
 "五" = "V";
 "亚马逊的流媒体音乐 App" = "La app de música en streaming de Amazon";
 "交错" = "Escalonado";
-"交错：两句一样大，一左一右轮流唱，唱完的那句换成再下一句" = "Escalonado: las dos líneas al mismo tamaño, una a la izquierda y otra a la derecha; la que se acaba de cantar pasa a la que va después de la siguiente";
+"交错：两句一样大，一左一右轮流唱，唱完的那句换成再下一句" = "Escalonado: las dos líneas al mismo tamaño, una a la izquierda y otra a la derecha; la que se acaba de cantar se sustituye por la que viene dos más adelante";
 "人工修正" = "Editadas manualmente";
 "人工修正 %@ 首" = "%@ editadas manualmente";
 "人工修正过的歌词删除后无法恢复" = "Las letras editadas manualmente no se pueden recuperar una vez eliminadas";
@@ -571,7 +571,7 @@
 "仅列出已勾选的播放器；开启「自动识别」时，还会列出本机已安装的播放器" = "Solo aparecen los reproductores que seleccionaste. Con «Detección automática» activada, también aparecen los instalados en este Mac";
 "仅列出所选播放器所需的权限" = "Solo se muestran los permisos que necesitan tus reproductores";
 "仅勾选的播放器会 Scrobble；网页播放器按浏览器计算" = "Solo los reproductores seleccionados hacen scrobble; los reproductores web cuentan como su navegador";
-"仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算" = "Solo los reproductores seleccionados se envían a ListenBrainz; los reproductores web cuentan como su navegador";
+"仅勾选的播放器会提交到 ListenBrainz；网页播放器按浏览器计算" = "Solo se envían a ListenBrainz las escuchas de los reproductores seleccionados; los reproductores web cuentan como su navegador";
 "仅勾选的播放器会显示在 Discord 上；网页播放器按所在浏览器计算" = "Solo los reproductores marcados se muestran en Discord; los reproductores web cuentan como el navegador en el que suenan";
 "仅含署名行，无正文" = "Solo créditos, sin letra";
 "仅在 Last.fm 上的收听" = "Escuchas solo en Last.fm";
@@ -591,7 +591,7 @@
 "仅用于悬浮歌词、灵动岛、菜单栏和触控栏" = "Solo para letra flotante, notch, barra de menús y Touch Bar";
 "仅用首位歌手" = "Solo el primer artista";
 "仅由 Last.fm 记录" = "Mantener Last.fm";
-"仅由 Lyrimuse 提交…" = "Mantener Lyrimuse…";
+"仅由 Lyrimuse 提交…" = "Solo Lyrimuse…";
 "仅由 Lyrimuse 记录…" = "Mantener Lyrimuse…";
 "仅第一位" = "Solo el primero";
 "仅纯文本" = "Solo texto";
@@ -1059,7 +1059,7 @@
 "同步服务拒绝推送（%d）" = "El servidor de sincronización rechazó el envío (%d)";
 "同步服务持续出错（%d），网页上的状态未更新" = "El servidor de sincronización sigue fallando (%d), así que la página web no se actualiza";
 "同步策略" = "Política de sincronización";
-"同步进度显示在页头，统计卡右键可重新读取" = "El progreso de la sincronización aparece en la cabecera de la página; haz clic derecho en la tarjeta de estadísticas para volver a cargarlo";
+"同步进度显示在页头，统计卡右键可重新读取" = "El progreso de la sincronización aparece en la cabecera de la página; haz clic secundario en la tarjeta de estadísticas para volver a cargarlas";
 "名次与上一期相同" = "Mismo puesto que en el periodo anterior";
 "名称" = "Nombre";
 "后退" = "Atrás";
@@ -1140,7 +1140,7 @@
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Usa la letra de %2$@ al reproducir en %1$@ (%3$@ s antes)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Usa la letra de %2$@ al reproducir en %1$@ (%3$@ s más tarde)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Desmarca Spotify en «Reproductores para scrobble». Lo que escuches en Spotify en otros dispositivos se sigue registrando";
-"在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Desmarca Spotify en «Reproductores que se envían». ListenBrainz sigue importando las escuchas de Spotify por su cuenta";
+"在「提交收听的播放器」中取消勾选 Spotify；Spotify 的收听仍由 ListenBrainz 自行导入" = "Desmarca Spotify en «Reproductores que envían». ListenBrainz sigue importando las escuchas de Spotify por su cuenta";
 "在「歌词 › 来源」中启用或停用" = "Actívalas o desactívalas en Letra › Fuente";
 "在「歌词显示」中选择译文和读音的显示位置" = "Elige dónde aparecen la traducción y la romanización en «Mostrar letra»";
 "在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Activa Lyrimuse en Ajustes del Sistema › Privacidad y seguridad › %@. Si no aparece, usa «+» para añadir el Lyrimuse.app que estás usando. Si ya está activado y no funciona, elimina la entrada antigua, añádela de nuevo y reinicia Lyrimuse";
@@ -1755,7 +1755,7 @@
 "打开 Discord" = "Abrir Discord";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Connect" = "Abre la web de Last.fm: haz clic en Connect junto a «Spotify Scrobbling»";
 "打开 Last.fm 网站，在「Spotify Scrobbling」一栏点按 Disconnect；之后仅记录这台 Mac 上播放的 Spotify" = "Abre la web de Last.fm: haz clic en Disconnect junto a «Spotify Scrobbling». Después solo se registrará Spotify en este Mac";
-"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Abre la web de ListenBrainz: elige Disable en Spotify y guarda. Después solo se enviará Spotify en este Mac";
+"打开 ListenBrainz 网站，在 Spotify 一栏选择 Disable 并保存；之后仅提交这台 Mac 上播放的 Spotify" = "Abre la web de ListenBrainz: elige Disable en Spotify y guarda. Después solo se enviará lo que reproduzcas en Spotify en este Mac";
 "打开 Pear Desktop" = "Abrir Pear Desktop";
 "打开 sct.ftqq.com，使用微信扫码登录，首页将显示 SendKey。完整地址为 https://sctapi.ftqq.com/你的SendKey.send，请将完整地址填入上方" = "Ve a sct.ftqq.com e inicia sesión escaneando el código QR con WeChat; tu SendKey aparecerá en la página de inicio. La URL completa es https://sctapi.ftqq.com/TuSendKey.send; pega esa cadena completa arriba";
 "打开 ytm-rs" = "Abrir ytm-rs";
@@ -1886,7 +1886,7 @@
 "描边粗细" = "Grosor del contorno";
 "描边颜色" = "Color del contorno";
 "提交收听到 ListenBrainz" = "Enviar escuchas a ListenBrainz";
-"提交收听的播放器" = "Reproductores que se envían";
+"提交收听的播放器" = "Reproductores que envían";
 "提交时机" = "Momento del envío";
 "提交短于 30 秒的曲目" = "Enviar canciones de menos de 30 s";
 "提交规则" = "Reglas de envío";
@@ -1992,7 +1992,7 @@
 "文件中已有的歌词将被替换" = "Se reemplazará la letra que ya tiene el archivo";
 "文件中没有收听记录" = "El archivo no tiene escuchas";
 "文件中的 %@ 次收听都已在 ListenBrainz 上" = "Las %@ escuchas del archivo ya están en ListenBrainz";
-"文件中的 %@ 次收听都已在 ListenBrainz 上#one" = "La %@ escucha del archivo ya está en ListenBrainz";
+"文件中的 %@ 次收听都已在 ListenBrainz 上#one" = "El archivo tiene %@ escucha, que ya está en ListenBrainz";
 "文件大小" = "tamaño del archivo";
 "文件大小超过 %@" = "El archivo supera %@";
 "文件夹" = "Carpeta";
@@ -2270,7 +2270,7 @@
 "有 %@ 首歌曲因此开关而锁定。解锁后将恢复自动搜索和评分更新；手动编辑过歌词的歌曲不受影响，将保持锁定" = "%@ canciones están bloqueadas por este ajuste. Al desbloquearlas, la búsqueda automática y las mejoras de puntuación podrán ajustarlas de nuevo; las canciones cuya letra editaste a mano no se ven afectadas y siguen bloqueadas";
 "有 %@ 首歌曲因此开关而锁定。解锁后将恢复自动搜索和评分更新；手动编辑过歌词的歌曲不受影响，将保持锁定#one" = "%@ canción está bloqueada por este ajuste. Al desbloquearla, la búsqueda automática y las mejoras de puntuación podrán ajustarla de nuevo; las canciones cuya letra editaste a mano no se ven afectadas y siguen bloqueadas";
 "有一种写法只在其中一边被合并时会这样" = "Ocurre cuando una grafía se fusiona solo en un lado";
-"有对齐的逐字版，撤销同源加分" = "Hay una versión palabra por palabra sincronizada, así que se retira la bonificación de misma plataforma";
+"有对齐的逐字版，撤销同源加分" = "Hay una versión palabra por palabra alineada con esta, así que se retira la bonificación «Misma plataforma»";
 "有新版本" = "Actualización disponible";
 "有新版本 %@" = "Actualización disponible: %@";
 "有歌词源将这首歌曲标记为纯音乐，无可用的候选歌词" = "Una fuente de letras marca esta canción como instrumental; no hay candidatas utilizables";
@@ -2437,7 +2437,7 @@
 "来自酷我音乐" = "De Kuwo Music";
 "来自酷狗音乐" = "De Kugou Music";
 "松开即可导入歌词文件" = "Suelta para importar el archivo de letra";
-"极简" = "Mínimo";
+"极简" = "Minimalista";
 "查找更优歌词" = "Buscar una letra mejor";
 "查看…" = "Ver…";
 "查看、编辑和重新搜索已缓存的歌词" = "Ver, editar y volver a buscar letras en caché";
@@ -3292,14 +3292,14 @@
 "译文" = "Traducción";
 "译文与读音" = "Traducción y romanización";
 "译文大小" = "Tamaño traducción";
-"译文字体" = "Fuente traducción";
+"译文字体" = "Fuente de traducción";
 "译文接在原文后面，排成一行，「字号」照常生效" = "La traducción sigue al original en la misma línea y «Tamaño» se sigue aplicando";
 "译文由 %@ 提供" = "Traducciones de %@";
-"译文粗细" = "Grosor traducción";
+"译文粗细" = "Grosor de traducción";
 "译文语言" = "Idioma de traducción";
 "译文质量取决于所选模型" = "La calidad de la traducción depende del modelo";
 "译文间距" = "Espaciado de traducción";
-"译文颜色" = "Color traducción";
+"译文颜色" = "Color de traducción";
 "译文（同一行）" = "Traducción (misma línea)";
 "译文（机器翻译）" = "Traducción (automática)";
 "译文（歌词源自带）" = "Traducción (de la fuente)";
@@ -3388,11 +3388,11 @@
 "读取本地记录文件失败" = "No se pudo leer el archivo de registros local";
 "读音" = "Romanización";
 "读音大小" = "Tamaño romanización";
-"读音字体" = "Fuente romanización";
-"读音标在文字上方或下方" = "Muestra la pronunciación encima o debajo del texto";
-"读音粗细" = "Grosor romanización";
+"读音字体" = "Fuente de romanización";
+"读音标在文字上方或下方" = "Muestra la romanización encima o debajo del texto";
+"读音粗细" = "Grosor de romanización";
 "读音间距" = "Espaciado de romanización";
-"读音颜色" = "Color romanización";
+"读音颜色" = "Color de romanización";
 "调低音量" = "Bajar volumen";
 "调整" = "Ajustar";
 "调整宽度" = "Ajustar ancho";
@@ -3610,7 +3610,7 @@
 "逐行" = "Línea por línea";
 "逐行歌词" = "Línea por línea";
 "逐行歌词对比" = "Comparación de letra línea a línea";
-"逐词和整行显示的读音都按这里放" = "Se aplica a la pronunciación por palabra y de línea completa";
+"逐词和整行显示的读音都按这里放" = "Se aplica a la romanización por palabra y de línea completa";
 "逐首联网搜索，每首间隔约 5 秒；跳过纯音乐和人工修正过的歌曲" = "Busca canción por canción, con unos 5 segundos entre cada una. Se omiten las instrumentales y las editadas manualmente";
 "通义千问" = "Qwen";
 "通常为暂时性问题，请稍后重试" = "Suele ser temporal. Inténtalo más tarde";

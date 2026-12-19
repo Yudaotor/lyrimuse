@@ -152,7 +152,7 @@ Cài đặt → Dịch vụ liên kết → ListenBrainz. Bạn kết nối bằ
 
 ### 7a. Nội dung được gửi
 
-Một lượt phát đã xong được gửi dưới dạng lượt nghe `single` kèm thời điểm `listened_at`. `playing_now` chỉ hiện dòng “đang phát” trên hồ sơ của bạn và không lưu gì.
+Một lượt phát đã xong được gửi dưới dạng lượt phát `single` kèm thời điểm `listened_at`. `playing_now` chỉ hiện dòng “đang phát” trên hồ sơ của bạn và không lưu gì.
 
 | Trường | Khi nào |
 |---|---|
@@ -164,7 +164,7 @@ Một lượt phát đã xong được gửi dưới dạng lượt nghe `single
 | `recording_mbid` | khi ISRC đó khớp đúng một bản thu trên MusicBrainz, hoặc khi *Thông minh* / *Tùy chỉnh* tìm thấy bản thu (§7c) |
 | `artist_mbids`, `release_mbid` | khi *Thông minh* / *Tùy chỉnh* tìm thấy (§7c) |
 | `spotify_id`, `origin_url`, `music_service` | chỉ khi lượt phát này diễn ra trên Spotify, trong ứng dụng hoặc trình phát web |
-| `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | khi có trong bộ nhớ đệm: lời bài hát, bản dịch, phiên âm và thời gian từng từ. Mỗi lượt nghe tối đa 10 KB, nên chúng bị bỏ từ cuối danh sách này cho đến khi vừa |
+| `lyrics`, `lyrics_tr`, `lyrics_roma`, `lyrics_yrc` | khi có trong bộ nhớ đệm: lời bài hát, bản dịch, phiên âm và thời gian từng từ. Mỗi lượt phát tối đa 10 KB, nên chúng bị bỏ từ cuối danh sách này cho đến khi vừa |
 | `cover_url`, `accent_color`, liên kết tới bài hát (`apple_music_url`, `spotify_url`, v.v.), `cover_source`, `lyrics_source` | khi biết. Ảnh bìa từ nguồn lời tùy chỉnh không bao giờ được gửi, và tên nguồn tùy chỉnh chỉ được gửi là `plugin` |
 | `progress_ms`, `progress_ts`, `playback_rate` | vị trí phát, cho thanh tiến trình trực tiếp |
 
@@ -174,7 +174,7 @@ Tất cả nằm trên trang ListenBrainz: công tắc đầu tiên ở trên c�
 
 | Cài đặt | Khóa | Mặc định | Tác dụng |
 |---|---|---|---|
-| **Gửi lượt nghe lên ListenBrainz** | `listenbrainz_submit` | bật | Tắt: không gửi gì, kể cả “đang phát”, và hàng đợi gửi lại tạm dừng. Mỗi lượt phát đạt thời điểm gửi được ghi vào nhật ký cục bộ thay vào đó; gửi bất cứ lúc nào bằng **Gửi bù lượt nghe trên máy** (§7e), kể cả khi công tắc đang tắt |
+| **Gửi lượt phát lên ListenBrainz** | `listenbrainz_submit` | bật | Tắt: không gửi gì, kể cả “đang phát”, và hàng đợi gửi lại tạm dừng. Mỗi lượt phát đạt thời điểm gửi được ghi vào nhật ký cục bộ thay vào đó; gửi bất cứ lúc nào bằng **Gửi bù lượt phát trên máy** (§7e), kể cả khi công tắc đang tắt |
 | **Thời điểm gửi** | `listenbrainz_scrobble_point` | 50% | 50% / 75% / 90% / Hết bài, xét như §1b |
 | **Gửi bài ngắn hơn 30 giây** | `listenbrainz_short_tracks` | tắt | như §1a |
 | **Trình phát được gửi** | `listenbrainz_excluded_bundles` | mọi trình phát | Trình phát bị tắt ở đây không gửi gì lên ListenBrainz. Tách riêng với *Trình phát được Scrobble* của Last.fm |
@@ -188,30 +188,30 @@ Khi không có token, lượt phát cũng được ghi vào nhật ký cục b�
 |---|---|---|
 | **Thông minh** (mặc định) | `smart` | Nghệ sĩ, tên bài và album theo cùng cách viết với *Thông minh* của Last.fm (§4): nghệ sĩ và tên bài của mục trong danh mục Last.fm, bỏ ` - Single` / ` - EP` khỏi album; vẫn tra cứu khi chưa kết nối Last.fm. Bản thu mà ListenBrainz tìm được cho thẻ gốc thêm `recording_mbid` và `artist_mbids`, thêm `release_mbid` khi tên album khớp; nếu nghệ sĩ hoặc tên bài đã đổi, chỉ thêm khi bản thu cũng khớp với cách viết mới || Tùy chỉnh | `custom` | Đặt riêng *Tên bài* và *Nghệ sĩ*, cùng lựa chọn và kết quả như *Tùy chỉnh* của Last.fm (§4); ID MusicBrainz được thêm như ở Thông minh || Nguyên bản | `raw` | Đúng như trình phát báo, không tra cứu |
 
-Việc tra cứu dùng chính `GET /1/metadata/lookup/` của ListenBrainz, kèm token của bạn và chờ tối đa 3 giây. Kết quả được lưu đệm 7 ngày, hoặc 1 ngày nếu không tìm thấy gì. Hết thời gian, lỗi, không có kết quả, hoặc kết quả có cả nghệ sĩ lẫn tên bài đều khác thẻ: lượt nghe được gửi như trình phát báo. Nếu ISRC đã trỏ tới một bản thu khác, ISRC được ưu tiên. Chế độ được áp dụng lúc thực sự gửi, nên lượt nghe trong hàng đợi và lượt gửi bù dùng chế độ đang chọn vào lúc đó. Lượt nghe đã gửi không bao giờ bị sửa. Bản cài đặt sẵn có cũng mặc định Thông minh.
+Việc tra cứu dùng chính `GET /1/metadata/lookup/` của ListenBrainz, kèm token của bạn và chờ tối đa 3 giây. Kết quả được lưu đệm 7 ngày, hoặc 1 ngày nếu không tìm thấy gì. Hết thời gian, lỗi, không có kết quả, hoặc kết quả có cả nghệ sĩ lẫn tên bài đều khác thẻ: lượt phát được gửi như trình phát báo. Nếu ISRC đã trỏ tới một bản thu khác, ISRC được ưu tiên. Chế độ được áp dụng lúc thực sự gửi, nên lượt phát trong hàng đợi và lượt gửi bù dùng chế độ đang chọn vào lúc đó. Lượt phát đã gửi không bao giờ bị sửa. Bản cài đặt sẵn có cũng mặc định Thông minh.
 
 ### 7d. Khi gửi thất bại
 
 | Chuyện gì xảy ra | Chúng tôi làm gì |
 |---|---|
 | Bài hát vẫn đang phát | Thử lại sau 15 giây, 30 giây, 1 phút, sau đó mỗi 2 phút |
-| Bài hát đã hết | Lượt nghe vào hàng đợi gửi lại (`lyrimuse-lb-retry.json`), gửi lại theo thứ tự mỗi 5 phút |
+| Bài hát đã hết | Lượt phát vào hàng đợi gửi lại (`lyrimuse-lb-retry.json`), gửi lại theo thứ tự mỗi 5 phút |
 | Hàng đợi quá 1.000 lượt | Lượt cũ nhất chuyển vào kho lưu (`lyrimuse-lb-unsent.jsonl`) và quay lại, mỗi lần 200 lượt, khi hàng đợi trống |
 | ListenBrainz từ chối nội dung (400 / 413) | Không thử lại; dữ liệu gốc được giữ trong kho lưu |
-| Token bị từ chối (401 / 403) | Lượt nghe chờ trong hàng đợi, có thông báo, và dòng ListenBrainz ở thanh bên chuyển đỏ. Token mới sẽ tiếp tục gửi |
+| Token bị từ chối (401 / 403) | Lượt phát chờ trong hàng đợi, có thông báo, và dòng ListenBrainz ở thanh bên chuyển đỏ. Token mới sẽ tiếp tục gửi |
 | Bị giới hạn tần suất (429) | Mọi lần gửi chờ một khoảng nghỉ chung: 30 giây, rồi 1, 2, 4 và 8 phút |
 
-Gửi lại là an toàn vì ListenBrainz chỉ giữ một lượt nghe cho mỗi người dùng, thời điểm và tên bài: nếu lượt nghe đã đến nơi và chỉ mất phản hồi, gửi lại cũng không tạo thêm lượt thứ hai. Dòng ở thanh bên chuyển cam khi lượt cũ nhất trong hàng đợi đã chờ 30 phút.
+Gửi lại là an toàn vì ListenBrainz chỉ giữ một lượt phát cho mỗi người dùng, thời điểm và tên bài: nếu lượt phát đã đến nơi và chỉ mất phản hồi, gửi lại cũng không tạo thêm lượt thứ hai. Dòng ở thanh bên chuyển cam khi lượt cũ nhất trong hàng đợi đã chờ 30 phút.
 
-### 7e. Gửi bù lượt nghe trên máy
+### 7e. Gửi bù lượt phát trên máy
 
-**Gửi bù lượt nghe trên máy** (ở đầu trang, dưới tài khoản) gửi những lượt phát trong nhật ký cục bộ mà ListenBrainz chưa có: lượt ghi lúc tạm dừng gửi hoặc chưa có token, và lượt ghi vì Last.fm chưa kết nối hoặc scrobble thất bại. Bỏ qua bài thử nghiệm, bài ngắn hơn 30 giây (trừ khi bật *Gửi bài ngắn hơn 30 giây*), lượt phát từ trình phát đã tắt trong *Trình phát được gửi*, và lượt còn trong hàng đợi gửi lại hoặc kho lưu. Trước khi gửi, nó đọc các lượt nghe công khai của bạn trong cùng khoảng thời gian; lượt nghe cùng giây, hoặc cách nhau dưới 10 giây với cùng tên bài hoặc nghệ sĩ, được coi là đã có. Phần còn lại được gửi dưới dạng `import`, tối đa 1.000 lượt mỗi yêu cầu. Viên nhộng dưới tài khoản cho biết có bao nhiêu lượt đang chờ; bấm vào sẽ liệt kê các lượt nghe này kèm khoảng ngày (thời điểm, nghệ sĩ, tên bài, trình phát), và có thể xóa lượt không muốn gửi (chỉ là không gửi lên ListenBrainz nữa). Không gửi gì cho đến khi bạn bấm **Gửi bù** bên cạnh.
+**Gửi bù lượt phát trên máy** (ở đầu trang, dưới tài khoản) gửi những lượt phát trong nhật ký cục bộ mà ListenBrainz chưa có: lượt ghi lúc tạm dừng gửi hoặc chưa có token, và lượt ghi vì Last.fm chưa kết nối hoặc scrobble thất bại. Bỏ qua bài thử nghiệm, bài ngắn hơn 30 giây (trừ khi bật *Gửi bài ngắn hơn 30 giây*), lượt phát từ trình phát đã tắt trong *Trình phát được gửi*, và lượt còn trong hàng đợi gửi lại hoặc kho lưu. Trước khi gửi, nó đọc các lượt phát công khai của bạn trong cùng khoảng thời gian; lượt phát cùng giây, hoặc cách nhau dưới 10 giây với cùng tên bài hoặc nghệ sĩ, được coi là đã có. Phần còn lại được gửi dưới dạng `import`, tối đa 1.000 lượt mỗi yêu cầu. Viên nhộng dưới tài khoản cho biết có bao nhiêu lượt đang chờ; bấm vào sẽ liệt kê các lượt phát này kèm khoảng ngày (thời điểm, nghệ sĩ, tên bài, trình phát), và có thể xóa lượt không muốn gửi (chỉ là không gửi lên ListenBrainz nữa). Không gửi gì cho đến khi bạn bấm **Gửi bù** bên cạnh.
 
-**Nhập từ tệp** (trong thẻ *Quy tắc*) làm điều tương tự với lịch sử Last.fm bạn tự xuất ra: chọn tệp JSON hoặc CSV xuất bằng lastfm.ghan.nl hoặc lastfmstats.com (chưa hỗ trợ bản xuất dữ liệu của chính Last.fm). Tệp chỉ được đọc trên máy Mac của bạn. Lyrimuse đọc các lượt nghe công khai của bạn trong khoảng thời gian tệp bao phủ và coi là đã có những lượt khớp theo cùng quy tắc như trên; sau đó dòng này cho biết có bao nhiêu lượt nghe chưa có trên ListenBrainz cùng khoảng ngày, và bạn có thể xem danh sách. Không có gì được gửi cho đến khi bạn bấm **Gửi bù**: chúng được gửi dưới dạng lượt nghe `import`, tối đa 1.000 lượt mỗi yêu cầu; bạn có thể dừng và tiếp tục sau, và lượt nghe đã gửi sẽ không bị gửi lại. Khi tài khoản của bạn đang bật nhập từ Last.fm trên trang web ListenBrainz, dòng này bị vô hiệu hóa, vì các lượt nghe đó sẽ bị ghi hai lần.
+**Nhập từ tệp** (trong thẻ *Quy tắc*) làm điều tương tự với lịch sử Last.fm bạn tự xuất ra: chọn tệp JSON hoặc CSV xuất bằng lastfm.ghan.nl hoặc lastfmstats.com (chưa hỗ trợ bản xuất dữ liệu của chính Last.fm). Tệp chỉ được đọc trên máy Mac của bạn. Lyrimuse đọc các lượt phát công khai của bạn trong khoảng thời gian tệp bao phủ và coi là đã có những lượt khớp theo cùng quy tắc như trên; sau đó dòng này cho biết có bao nhiêu lượt phát chưa có trên ListenBrainz cùng khoảng ngày, và bạn có thể xem danh sách. Không có gì được gửi cho đến khi bạn bấm **Gửi bù**: chúng được gửi dưới dạng lượt phát `import`, tối đa 1.000 lượt mỗi yêu cầu; bạn có thể dừng và tiếp tục sau, và lượt phát đã gửi sẽ không bị gửi lại. Khi tài khoản của bạn đang bật nhập từ Last.fm trên trang web ListenBrainz, dòng này bị vô hiệu hóa, vì các lượt phát đó sẽ bị ghi hai lần.
 
-### 7f. Xóa một lượt nghe
+### 7f. Xóa một lượt phát
 
-Trên trang ListenBrainz, nhấp chuột phải vào một lượt nghe gần đây và chọn **Xóa lượt nghe này…**. Lyrimuse gửi `POST /1/delete-listen` kèm thời điểm của lượt nghe và `recording_msid`, dùng token của bạn. ListenBrainz xóa nó vào đầu giờ tiếp theo; Lyrimuse bỏ nó khỏi số đếm của chính mình ngay lập tức. Last.fm không có API công khai để xóa scrobble, nên trang Last.fm không có mục này.
+Trên trang ListenBrainz, nhấp chuột phải vào một lượt phát gần đây và chọn **Xóa lượt phát này…**. Lyrimuse gửi `POST /1/delete-listen` kèm thời điểm của lượt phát và `recording_msid`, dùng token của bạn. ListenBrainz xóa nó vào đầu giờ tiếp theo; Lyrimuse bỏ nó khỏi số đếm của chính mình ngay lập tức. Last.fm không có API công khai để xóa scrobble, nên trang Last.fm không có mục này.
 
 ### 7g. Chuyển từ Last.fm sang
 
@@ -219,15 +219,15 @@ ListenBrainz lúc mới kết nối là trống: chỉ có những gì được 
 
 1. Kết nối ListenBrainz. Từ đó mỗi lượt phát được gửi tới cả hai dịch vụ.
 2. Xuất lịch sử Last.fm bằng lastfm.ghan.nl hoặc lastfmstats.com dưới dạng JSON hoặc CSV. **Mở trang xuất…** ở dòng *Nhập từ tệp* liệt kê cả hai; đều là công cụ bên thứ ba do cá nhân phát triển. Trên lastfmstats.com, hãy đợi trang tải xong rồi mới tải xuống, nếu không tệp sẽ thiếu.
-3. Chọn tệp ở **Nhập từ tệp** rồi bấm **Gửi bù** (§7e). Các lượt nghe đã có trên ListenBrainz sẽ được bỏ qua.
+3. Chọn tệp ở **Nhập từ tệp** rồi bấm **Gửi bù** (§7e). Các lượt phát đã có trên ListenBrainz sẽ được bỏ qua.
 
 Khi Last.fm đang kết nối và chưa nhập lần nào, mục *Gợi ý* trên trang ListenBrainz sẽ nhắc các bước này; không cần nữa thì ẩn ở đó.
 
-Nếu ListenBrainz có không quá 200 lượt nghe, cùng menu đó còn có **Nhập trên trang ListenBrainz…**: dùng trình nhập Last.fm của chính ListenBrainz, không cần tệp. Trình nhập sẽ tiếp tục lấy mọi scrobble mới trên Last.fm nên mỗi lượt nghe sẽ bị ghi hai lần; vì vậy *Gợi ý* hướng dẫn bạn qua năm bước: tạm dừng gửi lên ListenBrainz (lượt nghe vẫn được ghi trên máy), liên kết Last.fm trên trang và để trống “Start import from”, chờ đến khi hiện “Synced” (dòng đó hiện tiến độ nhập), ngắt kết nối Last.fm trên trang, rồi tiếp tục gửi và gửi bù (§7e). Nếu trang đang nhập từ Last.fm trong khi Lyrimuse vẫn gửi, thông báo trùng lặp có nút **Tạm dừng gửi lên ListenBrainz**.
+Nếu ListenBrainz có không quá 200 lượt phát, cùng menu đó còn có **Nhập trên trang ListenBrainz…**: dùng trình nhập Last.fm của chính ListenBrainz, không cần tệp. Trình nhập sẽ tiếp tục lấy mọi scrobble mới trên Last.fm nên mỗi lượt phát sẽ bị ghi hai lần; vì vậy *Gợi ý* hướng dẫn bạn qua năm bước: tạm dừng gửi lên ListenBrainz (lượt phát vẫn được ghi trên máy), liên kết Last.fm trên trang và để trống “Start import from”, chờ đến khi hiện “Synced” (dòng đó hiện tiến độ nhập), ngắt kết nối Last.fm trên trang, rồi tiếp tục gửi và gửi bù (§7e). Nếu trang đang nhập từ Last.fm trong khi Lyrimuse vẫn gửi, thông báo trùng lặp có nút **Tạm dừng gửi lên ListenBrainz**.
 
-Khi cả hai tài khoản đều kết nối, **Đồng bộ từ Last.fm** trong thẻ *Quy tắc* thêm các lượt nghe trong 30 ngày gần nhất chỉ có trên Last.fm, theo cùng quy tắc ở §7e; lượt nghe cũ hơn hãy dùng Nhập từ tệp. Tính năng này đọc scrobble trên Last.fm nên cần Last.fm Pro; không có Pro thì dòng này chỉ sang Nhập từ tệp. **Tự động đồng bộ** chạy mỗi giờ một lần, chỉ với các lượt nghe sau khi bật.
+Khi cả hai tài khoản đều kết nối, **Đồng bộ từ Last.fm** trong thẻ *Quy tắc* thêm các lượt phát trong 30 ngày gần nhất chỉ có trên Last.fm, theo cùng quy tắc ở §7e; lượt phát cũ hơn hãy dùng Nhập từ tệp. Tính năng này đọc scrobble trên Last.fm nên cần Last.fm Pro; không có Pro thì dòng này chỉ sang Nhập từ tệp. **Tự động đồng bộ** chạy mỗi giờ một lần, chỉ với các lượt phát sau khi bật.
 
-Lyrimuse đọc toàn bộ lịch sử nghe qua một bản xuất của ListenBrainz: lần đầu, và xuất lại (tối đa mỗi ngày một lần) khi ListenBrainz có nhiều lượt nghe Lyrimuse chưa thấy, chẳng hạn ngay sau khi nhập. Mỗi lần xuất xong ListenBrainz sẽ gửi email; bạn không cần làm gì. Trong lúc đó, đầu trang hiện “Đang xuất lịch sử nghe”.
+Lyrimuse đọc toàn bộ lịch sử nghe qua một bản xuất của ListenBrainz: lần đầu, và xuất lại (tối đa mỗi ngày một lần) khi ListenBrainz có nhiều lượt phát Lyrimuse chưa thấy, chẳng hạn ngay sau khi nhập. Mỗi lần xuất xong ListenBrainz sẽ gửi email; bạn không cần làm gì. Trong lúc đó, đầu trang hiện “Đang xuất lịch sử nghe”.
 
 ## 8. Câu hỏi thường gặp
 

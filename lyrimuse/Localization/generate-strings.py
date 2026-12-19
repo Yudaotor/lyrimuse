@@ -541,8 +541,22 @@ def _typo_hi(t):
     return bad
 
 
+def _typo_ko(t):
+    """韩语语尾(ko-STYLE.md 语气一节):说明文字用 합니다체,不用 -세요 / -까요? / -나요? / 해요체。
+    「안녕하세요」「좋아요」这类词本身不算语尾。见 14 章决策 349"""
+    bad = []
+    for m in re.finditer(r"(?<!안녕하)세요", t):
+        bad.append(f"语尾 -세요({t[max(0, m.start() - 6):m.end()]}):请求句改 -십시오(시도하십시오),"
+                   f"或改成名词结尾(다시 시도 필요)")
+    for m in re.finditer(r"[까나]요[?？]", t):
+        bad.append(f"问句语尾 -{m.group(0)}:改 -겠습니까? / -십니까?(추가하겠습니까?)")
+    for m in re.finditer(r"[해돼예에]요(?![가-힣])", t):
+        bad.append(f"해요체语尾 -{m.group(0)}:改 합니다체(-합니다 / -입니다)")
+    return bad
+
+
 TYPOGRAPHY_RULES = {"fr": _typo_fr, "de": _typo_de, "it": _typo_it_pt, "pt-BR": _typo_it_pt, "vi": _typo_it_pt,
-                    "ru": _typo_ru, "uk": _typo_uk, "th": _typo_th, "tr": _typo_tr, "hi": _typo_hi}
+                    "ru": _typo_ru, "uk": _typo_uk, "th": _typo_th, "tr": _typo_tr, "hi": _typo_hi, "ko": _typo_ko}
 
 
 def typography_issues(lang, text, key=""):
@@ -856,16 +870,19 @@ def selftest() -> int:
             "fr": localization("En pause : %@"), "de": localization("Pausiert: %@"), "es": localization("En pausa : %@"),
             "ru": localization("Пауза: %@"), "hi": localization("रुका : %@"), "tr": localization("Duraklatıldı: %@")}},
         "已暂停": {"localizations": {"fr": localization(f"En pause{nb}: «{nb}Réduire{nb}»"), "it": localization("Nell'ordine"),
-                                  "ru": localization("Ещё раз"), "uk": localization("Під’єднано"), "hi": localization("रुका है।")}},
+                                  "ru": localization("Ещё раз"), "uk": localization("Під’єднано"), "hi": localization("रुका है।"),
+                                  "ko": localization("나중에 다시 시도하세요")}},
         "%lld 首": {"localizations": {"fr": localization({"one": f"%lld morceau{nb}?", "other": "%lld morceaux ?"}),
-                                     "tr": localization("%lld’den fazla")}},
-        "%@ 上没有记录": {"localizations": {"tr": localization("%@’de kayıt yok"), "uk": localization("Немає записів у %@")}},
+                                     "tr": localization("%lld’den fazla"), "ko": localization("%lld곡이에요")}},
+        "%@ 上没有记录": {"localizations": {"tr": localization("%@’de kayıt yok"), "uk": localization("Немає записів у %@"),
+                                     "ko": localization("안녕하세요, 좋아요 %@개")}},
         "外框为示意。": {"localizations": {"hi": localization("फ़्रेम सिर्फ़ उदाहरण के लिए है। "),
-                                       "fr": localization("Le cadre est indicatif. ")}},
+                                       "fr": localization("Le cadre est indicatif. "), "ko": localization("추가할까요?")}},
         "如 Ёлка、Прывітанне 和 Don't": {"localizations": {
             "ru": localization("например, Ёлка"), "uk": localization("як-от Прывітанне"), "fr": localization("comme Don't")}},
         "打开 https://example.com:8080 或运行代码": {"localizations": {
-            "fr": localization(f"Ouvrez https://example.com:8080 ou lancez `defaults write a 'b'`{nb}!")}},
+            "fr": localization(f"Ouvrez https://example.com:8080 ou lancez `defaults write a 'b'`{nb}!"),
+            "ko": localization("https://example.com/세요 열기 또는 `echo 세요` 실행")}},
     }
     typo_found = typography_problems(typo, "zh-Hans")
     flagged = sorted({(key, lang + form) for key, entry in typo.items() for lang, loc in entry["localizations"].items()
@@ -873,10 +890,14 @@ def selftest() -> int:
                                           [(" " + f, unit_value(u)) for f, u in loc["variations"]["plural"].items()])
                       if typography_issues(lang, value, key)})
     check("排版规则:各语言违规的拒绝,URL、代码、键里原样出现的词、拼接的前半句放行",
-          flagged == [("%@ 上没有记录", "tr"), ("%lld 首", "fr other"), ("%lld 首", "tr"), ("已暂停", "hi"), ("已暂停", "it"),
-                      ("已暂停", "ru"), ("已暂停", "uk"), ("暂停：%@", "fr")], repr(typo_found))
+          flagged == [("%@ 上没有记录", "tr"), ("%lld 首", "fr other"), ("%lld 首", "ko"), ("%lld 首", "tr"), ("外框为示意。", "ko"),
+                      ("已暂停", "hi"), ("已暂停", "it"), ("已暂停", "ko"), ("已暂停", "ru"), ("已暂停", "uk"), ("暂停：%@", "fr")],
+          repr(typo_found))
     check("排版规则:catalog 检查每条写明键、语言和 plural 类别",
-          len(typo_found) == 8 and any(p.startswith("%lld 首:fr other ") for p in typo_found), repr(typo_found))
+          len(typo_found) == 11 and any(p.startswith("%lld 首:fr other ") for p in typo_found), repr(typo_found))
+    check("排版规则:韩语语尾报错写明改法",
+          any(p.startswith("已暂停:ko ") and "십시오" in p for p in typo_found)
+          and any(p.startswith("外框为示意。:ko ") and "겠습니까?" in p for p in typo_found), repr(typo_found))
     rejects = {
         "格式参数个数不一样": {"另存副本：%@": {"new": "另存了副本", "en": "Saved a copy", "zh-Hant": "另存了副本"}},
         "格式参数类型不一样": {"把逐字歌词改存为 %@？": {"new": "改存为第 %lld 种格式？", "en": "Save as format %lld?",
