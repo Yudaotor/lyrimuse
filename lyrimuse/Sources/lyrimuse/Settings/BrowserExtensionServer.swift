@@ -54,16 +54,38 @@ final class BrowserExtensionServer: ObservableObject {
 
     private init() {}
 
-    /// 装着走扩展的浏览器才开;已经开着就不动。
-    func startIfNeeded() {
+    /// 装着走扩展的浏览器才开;已经开着就不动。`browserLaunched`:刚启动的那个 App 已核实是 Firefox 系浏览器,不再看装着的列表
+    /// (那份列表隔 `GeckoBrowsers.recheckInterval` 才重扫)。
+    func startIfNeeded(browserLaunched: Bool = false) {
         guard listener == nil else { return }
-        guard !BrowserExtensionBridge.browserBundleIDs().isEmpty else { return }
+        guard browserLaunched || !BrowserExtensionBridge.browserBundleIDs().isEmpty else { return }
         BrowserExtensionStore.shared.setCommandSender { bundleID, payload in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { BrowserExtensionServer.shared.sendCommand(payload, to: bundleID) }
             }
         }
         startListening()
+    }
+
+    private var launchObserver: NSObjectProtocol?
+
+    /// 还没在监听时,有 Firefox 系浏览器启动就开始监听:Lyrimuse 开着时才装上的,或装在 /Applications 子目录里、
+    /// 启动那一刻没在跑的浏览器,不用重开 Lyrimuse 扩展才连得上。判是不是 Firefox 系要读它的 App 包,放在后台。见 02 章决策 376。
+    func watchBrowserLaunches() {
+        guard launchObserver == nil else { return }
+        launchObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { note in
+            guard let bundleID = WorkspaceAppNote.bundleID(note) else { return }
+            MainActor.assumeIsolated {
+                guard BrowserExtensionServer.shared.listener == nil else { return }
+                DispatchQueue.global(qos: .utility).async {
+                    guard GeckoBrowsers.isFirefoxCompatible(bundleID) else { return }
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated { BrowserExtensionServer.shared.startIfNeeded(browserLaunched: true) }
+                    }
+                }
+            }
+        }
     }
 
     private func startListening() {

@@ -364,6 +364,15 @@ func runTranslationServiceTests() {
                      TranslationLLM.autoToggle(wasReady: true, ready: false, userOff: false), TranslationLLM.autoToggle(wasReady: true, ready: false, userOff: true),
                      TranslationLLM.autoToggle(wasReady: true, ready: true, userOff: false), TranslationLLM.autoToggle(wasReady: false, ready: false, userOff: true)],
                     [true, nil, false, false, nil, nil], "大模型自动开关: 手动关过就不再自动开,凑不齐照旧关")
+        let fieldsRing = TranslationLLMKeyring(keys: ["api.openai.com": "sk-oa"])
+        let migratedFields = fieldsRing.configFields(migrated: true, legacy: "sk-oa")
+        expectEqual([migratedFields.keys.sorted() == ["translate_llm_key", "translate_llm_key_scope", "translate_llm_keys"],
+                     migratedFields["translate_llm_key_scope"] as? String == "host", migratedFields["translate_llm_key"] as? String == "",
+                     migratedFields["translate_llm_keys"] as? [String: String] == ["api.openai.com": "sk-oa"]],
+                    [true, true, true, true], "大模型密钥: 迁过的存整张表、打标记、旧键写空")
+        let pendingFields = fieldsRing.configFields(migrated: false, legacy: " sk-old ")
+        expectEqual([pendingFields.keys.sorted() == ["translate_llm_key"], pendingFields["translate_llm_key"] as? String == "sk-old"],
+                    [true, true], "大模型密钥: 钥匙串读不出、没迁成时只写单独一把,不打标记(标记一落盘引擎就不读那一把、也不再迁)")
         let summary = TranslationLLMKeyring(keys: ["api.openai.com": "a", "api.deepseek.com": "b", "llm.example.org": "c"]).summary
         expectEqual(summary.presets, ["deepseek", "openai"], "大模型密钥: debug/state 只报存过的预设")
         expectEqual(summary.custom, 1, "大模型密钥: 预设以外的只报个数")
@@ -381,6 +390,9 @@ func runTranslationServiceTests() {
         expectEqual(sourceHas(sourceBody("public func setTranslateLLMEndpoint(_ value: String)", in: store),
                               "translateLLMKey = translateLLMKeyring.switching(from: translateLLMEndpoint, to: value, currentKey: translateLLMKey)"), true,
                     "大模型密钥(契约): 换地址时密钥换成新主机的那一把")
+        expectEqual(sourceHas(sourceBody("private var llmKeyFields: [String: Any] {", in: store),
+                              "llmKeyringToSave.configFields(migrated: !llmKeysNeedMigration || vaultContents != nil, legacy: translateLLMKey)"), true,
+                    "大模型密钥(契约): 存盘时钥匙串读不出、还没迁成就不打标记")
         expectEqual(sourceHas(sourceBody("public func persistFile() throws", in: store), "fields.merge(llmKeyFields) { _, new in new }")
                     && !store.contains("\"translate_llm_key\": t(translateLLMKey)"), true,
                     "大模型密钥(契约): 存盘写整张表,不再写单独一把")

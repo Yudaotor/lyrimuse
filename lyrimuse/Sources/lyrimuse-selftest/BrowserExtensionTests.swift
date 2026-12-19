@@ -463,6 +463,14 @@ func runBrowserExtensionTests() {
                 "获取扩展: 引导、设置都在目标浏览器里打开商店页(默认浏览器是 Safari 的人装不进 Firefox)")
     expectEqual(sourceHas(file("lyrimuse/Sources/lyrimuse/AppDelegate.swift"), "BrowserExtensionNotifier.shared.start()"), true,
                 "装扩展提醒: 启动时开始盯")
+    let watchLaunches = sourceBody("func watchBrowserLaunches() {", in: serverSource)
+    expectEqual(sourceHas(file("lyrimuse/Sources/lyrimuse/AppDelegate.swift"), "BrowserExtensionServer.shared.watchBrowserLaunches()")
+                    && sourceHas(watchLaunches, "NSWorkspace.didLaunchApplicationNotification")
+                    && sourceHas(watchLaunches, "guard GeckoBrowsers.isFirefoxCompatible(bundleID) else { return }")
+                    && sourceHas(watchLaunches, "BrowserExtensionServer.shared.startIfNeeded(browserLaunched: true)")
+                    && sourceHas(sourceBody("func startIfNeeded(browserLaunched: Bool = false) {", in: serverSource),
+                                 "guard browserLaunched || !BrowserExtensionBridge.browserBundleIDs().isEmpty else { return }"), true,
+                "扩展通道: 运行中才装上、启动时没在跑的 Firefox 系浏览器一启动就开始监听,不用重开 Lyrimuse")
     let onboarding = file("lyrimuse/Sources/lyrimuse/OnboardingView.swift")
     expectEqual(sourceHas(onboarding, "ForEach(viaExtension, id: \\.self) { extensionRow(bundleID: $0) }")
                     && sourceHas(onboarding, "if paired.contains(where: { !BrowserExtensionBridge.isExtensionBrowser($0) }) {"), true,

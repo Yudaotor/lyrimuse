@@ -50,7 +50,7 @@ public enum LastfmBuiltinProTerm {
     }
 
     /// 页头写不写日期。不写:没有这份、账号对不上、核对时间旧过 `maxCheckAge`、到期日已过(本机日历的今天晚于它)。
-    public static func display(_ term: Term?, account: String, now: Date, calendar: Calendar = .current) -> Display {
+    public static func display(_ term: Term?, account: String, now: Date, calendar: Calendar = gregorian) -> Display {
         guard let term, term.account.caseInsensitiveCompare(account) == .orderedSame,
               now.timeIntervalSince1970 - term.checkedAt <= maxCheckAge,
               let (y, m, d) = ymd(term.until),
@@ -59,8 +59,15 @@ public enum LastfmBuiltinProTerm {
         return .until(year: y, month: m, day: d)
     }
 
+    /// 到期日是公历年月日,拼日期、比今天都用公历(时区取本机):本机日历是佛历、和历时 `.current` 会拼成别的年份。
+    public static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
     /// 年月日在这个日历里的那一天(取正午,格式化时不会因时区跨到前后一天);不存在的日子返回 nil。
-    public static func date(year: Int, month: Int, day: Int, calendar: Calendar = .current) -> Date? {
+    public static func date(year: Int, month: Int, day: Int, calendar: Calendar = gregorian) -> Date? {
         var c = DateComponents()
         (c.year, c.month, c.day, c.hour) = (year, month, day, 12)
         guard c.isValidDate(in: calendar) else { return nil }

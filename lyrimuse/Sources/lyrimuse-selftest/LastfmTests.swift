@@ -4081,6 +4081,18 @@ func runLastfmTests() {
                 .appendingPathComponent(path), encoding: .utf8)) ?? ""
         }
         let tab = sourceText("lyrimuse/AccountLinkingTab.swift")
+        let proTerm = sourceText("LyrimuseCore/Local/LastfmBuiltinProTerm.swift")
+        expectEqual(LastfmBuiltinProTerm.gregorian.identifier == .gregorian && LastfmBuiltinProTerm.gregorian.timeZone == .current, true,
+                    "Pro 到期日: 默认按公历拼日期、比今天,时区取本机")
+        expectEqual(sourceHas(proTerm, "public static func display(_ term: Term?, account: String, now: Date, calendar: Calendar = gregorian) -> Display {")
+                        && sourceHas(proTerm, "public static func date(year: Int, month: Int, day: Int, calendar: Calendar = gregorian) -> Date? {"), true,
+                    "Pro 到期日(契约): 默认日历不是本机日历(佛历、和历会拼成别的年份)")
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = LastfmBuiltinProTerm.gregorian.timeZone
+        expectEqual(LastfmBuiltinProTerm.date(year: 2027, month: 1, day: 18).map { LastfmBuiltinProTerm.gregorian.component(.year, from: $0) }, 2027,
+                    "Pro 到期日: 拼出来的是公历 2027 年那一天")
+        expectEqual(LastfmBuiltinProTerm.date(year: 2027, month: 1, day: 18, calendar: buddhist).map { LastfmBuiltinProTerm.gregorian.component(.year, from: $0) } == 2027,
+                    false, "Pro 到期日: 换成佛历拼就不是那一天(默认日历不能跟着本机)")
         let headerLine = sourceBody("private var lastfmHeaderKeyLine: some View", in: tab)
         let subtitle = sourceBody("private struct LastfmHeaderKeyLine: View {", in: tab)
         expectEqual(sourceHas(sourceBody("private var accountHeaderDetail: some View", in: tab), "case .lastfm: if lastfmConnected { lastfmHeaderKeyLine }")

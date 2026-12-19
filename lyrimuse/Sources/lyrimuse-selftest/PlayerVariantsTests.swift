@@ -79,6 +79,9 @@ func runPlayerVariantsTests() {
                     "门控: 关掉的版本占着焦点按焦点被占处理,不当成没人在报")
         V.note([mac, ipad, lite])
         expectEqual(V.excluded, [], "门控: 手改出来的整款全关按没关处理")
+        V.note([PlaybackPlayer.audirvana.bundleIdentifier])
+        expectEqual(PlayerBundleAliases.automationBundleID(for: .audirvana), "com.audirvana.Audirvana-Origin",
+                    "门控: 本体关掉、只剩一个版本时自动化权限对准留下的那个,不回落到关掉的本体")
         V.note([])
 
         let json = """

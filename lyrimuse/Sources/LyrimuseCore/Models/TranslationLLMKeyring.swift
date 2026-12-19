@@ -37,6 +37,14 @@ public struct TranslationLLMKeyring: Equatable, Sendable {
         raw[scopeKey] as? String != scopeHost
     }
 
+    /// 存盘时大模型密钥那几项:整张表、迁移标记,单独一把的旧键写空(写空 = 从保险箱里删掉)。还没迁成(`migrated` 为 false:
+    /// 钥匙串读不出,迁移留到下次)时只写单独一把 `legacy`、不打标记:标记一落盘引擎就只认按主机的表,保险箱里那一把没人用,
+    /// 下次启动也不再迁。纯函数,selftest 覆盖。见 10 章决策 117。
+    public func configFields(migrated: Bool, legacy: String) -> [String: Any] {
+        guard migrated else { return [Self.legacyKey: legacy.trimmingCharacters(in: .whitespacesAndNewlines)] }
+        return [Self.configKey: keys, Self.scopeKey: Self.scopeHost, Self.legacyKey: ""]
+    }
+
     /// `endpoint` 所在主机存的那一把;没存过是空串。
     public func key(for endpoint: String) -> String {
         keys[TranslationLLM.keyHost(endpoint) ?? Self.pendingHost] ?? ""

@@ -508,10 +508,9 @@ public final class ConfigStore: ObservableObject {
         translateLLMKeyring.merging(translateLLMKey, for: translateLLMEndpoint)
     }
 
-    /// 存盘时大模型密钥那几项:整张表、迁移标记,单独一把的旧键写空(写空 = 从保险箱里删掉)。
+    /// 存盘时大模型密钥那几项(`TranslationLLMKeyring.configFields`):钥匙串读不出、还没迁成时不打迁移标记。
     private var llmKeyFields: [String: Any] {
-        [TranslationLLMKeyring.configKey: llmKeyringToSave.keys, TranslationLLMKeyring.scopeKey: TranslationLLMKeyring.scopeHost,
-         TranslationLLMKeyring.legacyKey: ""]
+        llmKeyringToSave.configFields(migrated: !llmKeysNeedMigration || vaultContents != nil, legacy: translateLLMKey)
     }
 
     /// 改大模型的地址:界面上那一把密钥记回旧地址的主机,换成新地址的主机存的那一把(没存过就空)。

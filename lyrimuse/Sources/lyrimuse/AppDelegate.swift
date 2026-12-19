@@ -420,6 +420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WebLyricsServer.startAll()
         // Firefox 系浏览器的扩展通道:装着 Firefox 系浏览器才监听(02 章决策 365)。先在后台扫一遍装着哪些,主线程上不碰磁盘。
         GeckoBrowsers.warmUp { MainActor.assumeIsolated { BrowserExtensionServer.shared.startIfNeeded() } }
+        BrowserExtensionServer.shared.watchBrowserLaunches()
         // 捕获 openSettings/openWindow 这两个环境 action 的隐藏锚点窗口(见该文件注释)。
         MenuBarSceneActions.install()
 

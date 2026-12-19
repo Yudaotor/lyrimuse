@@ -387,7 +387,7 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
             }
             return
         }
-        // Firefox 系浏览器没装扩展:按钮和正文都是配对、打开扩展商店。
+        // Firefox 系浏览器没装扩展:按钮和正文都只打开扩展商店。
         if category == BrowserExtensionNotifier.categoryID {
             let bundleID = response.notification.request.content.userInfo[BrowserExtensionNotifier.bundleIDKey] as? String
             if response.actionIdentifier == UNNotificationDefaultActionIdentifier

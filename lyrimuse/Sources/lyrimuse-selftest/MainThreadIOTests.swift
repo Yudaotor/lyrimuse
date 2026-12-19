@@ -792,7 +792,7 @@ func runMainThreadIOTests() {
                               "PlayerBundleAliases.isInstalled(player)"), true, "装没装(契约): 选播放器网格走同一个判断")
         expectEqual(PlayerBundleAliases.isInstalled(.appleMusic), true, "装没装: 系统自带的 Apple Music 算装了")
         expectEqual(sourceHas(sourceBody("public static func automationBundleID(", in: aliases),
-                              "guard ids.count > 1 else { return player.bundleIdentifier }"), true,
+                              "guard ids.count > 1 else { return ids.first ?? player.bundleIdentifier }"), true,
                     "自动化对象(契约): 没有别的版本时不问在不在跑、装没装")
         expectEqual(PlayerBundleAliases.automationBundleID(for: .spotify), PlaybackPlayer.spotify.bundleIdentifier,
                     "自动化对象: 只有本体的就是本体")

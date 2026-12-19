@@ -80,11 +80,12 @@ public enum PlayerBundleAliases {
 
     /// 向这个内置播放器查、要「自动化」权限时对准的 bundle id:在跑的那个版本,其次装着的(本体优先),都没装为本体。
     /// 授权是按 bundle id 记的,只装了别的版本(Audirvana Origin)时问本体永远问不到结论。`otherClients` 不算。见 02 章决策 261。
+    /// 版本浮层里关掉的版本不对准;只剩一个版本时就是它,本体被关掉了也不回落到本体。
     public static func automationBundleID(for player: PlaybackPlayer) -> String {
         guard !player.bundleIdentifier.isEmpty else { return player.bundleIdentifier }
         let ids = enabled(all(for: player.bundleIdentifier, includingOtherClients: false))
-        // 只有本体时三条路都落到它,不用问在不在跑、装没装:设置页每拍都调,问一次在跑的就同步等 launchservicesd 一次。
-        guard ids.count > 1 else { return player.bundleIdentifier }
+        // 只剩一个版本时三条路都落到它,不用问在不在跑、装没装:设置页每拍都调,问一次在跑的就同步等 launchservicesd 一次。
+        guard ids.count > 1 else { return ids.first ?? player.bundleIdentifier }
         return ids.first(where: isRunning)
             ?? ids.first { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
             ?? player.bundleIdentifier
