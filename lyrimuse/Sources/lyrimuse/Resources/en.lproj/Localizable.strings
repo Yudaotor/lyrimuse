@@ -1972,6 +1972,7 @@
 "放大字号" = "Increase Font Size";
 "放大悬浮歌词字号" = "Increase Floating Lyrics Font Size";
 "放大播放控制和其他按钮，网页歌词同样生效" = "Enlarges the playback controls and other buttons, Web Lyrics included";
+"放大歌名和歌手，网页歌词同样生效" = "Enlarges the title and artist, Web Lyrics included";
 "放帧余量" = "Playout buffer";
 "放弃修改" = "Discard Changes";
 "数据文件夹" = "Data Folder";
@@ -2511,6 +2512,7 @@
 "歌名别名" = "Title alias";
 "歌名卡" = "Title Card";
 "歌名和歌手" = "Title & Artist";
+"歌名大小" = "Title Size";
 "歌名始终为「%@」" = "Title was always “%@”";
 "歌名未变" = "Title unchanged";
 "歌手" = "Artist";

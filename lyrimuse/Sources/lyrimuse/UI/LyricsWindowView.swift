@@ -51,6 +51,8 @@ final class WindowPlayback: ObservableObject {
     @Published private(set) var fullAlignment: LyricsRestingAlignment = .automatic
     /// 完整尺寸能点的控件放大的倍数(「控件大小」,07 章决策 195、196)。
     @Published private(set) var fullControlScale: CGFloat = 1
+    /// 完整尺寸左栏歌名、「歌手 — 专辑」两行放大的倍数(「歌名大小」,07 章决策 242)。
+    @Published private(set) var fullTitleScale: CGFloat = 1
     @Published private(set) var fullHDRHighlight = false
     /// 完整尺寸歌词列表的排版与景深(字号缩放、副行大小、三种间距、变暗、模糊,07 章决策 216)。
     @Published private(set) var fullListTuning: LyricsWindowListTuning = .standard
@@ -188,6 +190,8 @@ final class WindowPlayback: ObservableObject {
             s.$lyricsWindowLyricsAlignment.removeDuplicates().sink { [weak self] in self?.fullAlignment = $0 },
             s.$lyricsWindowControlScalePercent.map(LyricsWindowControlScale.factor(percent:)).removeDuplicates()
                 .sink { [weak self] in self?.fullControlScale = $0 },
+            s.$lyricsWindowTitleScalePercent.map(LyricsWindowTitleScale.factor(percent:)).removeDuplicates()
+                .sink { [weak self] in self?.fullTitleScale = $0 },
             s.lyricsWindowListTuningPublisher.removeDuplicates().sink { [weak self] in self?.fullListTuning = $0 },
             Publishers.CombineLatest(s.lyricsWindowSubLinesPublisher, CustomFontStore.shared.$availableFamilies)
                 .map { lines, available in lines.droppingMissingFonts(available: available) }
@@ -3955,10 +3959,12 @@ struct LyricsWindowView: View {
     }
 
     private var trackInfoTexts: some View {
-        // spacing -3(对拍 AM 同区截图):AM 两行视觉空隙 3pt,而两行各是 22pt 定高框
+        // 100% 时 spacing -3(对拍 AM 同区截图):AM 两行视觉空隙 3pt,而两行各是 22pt 定高框
         // (墨高 16pt,上下各余 3pt),3+spacing+3 要等于 3,spacing 只能是 -3。
         // 别去缩 frame 高:跑马灯按框裁,会把超出框的拉丁降部裁掉。
-        VStack(alignment: .leading, spacing: -3) {
+        // 字号、框高、spacing 都从 `titleMetrics` 取(「歌名大小」整组等比放大),别在这里写字面量。
+        let metrics = titleMetrics
+        return VStack(alignment: .leading, spacing: metrics.lineSpacing) {
             // 放不下就滚,不直接截断成 "Automatic (Remastered 20…" —— 这两行是这一栏唯一说明
             // "现在放的是哪一版"的地方,截掉的恰好是版本后缀。
             // 显式给行高:跑马灯纵向取满提案的高度,不定高会把整栏撑开。
@@ -3986,9 +3992,9 @@ struct LyricsWindowView: View {
                                   hint: EditorialCard.Kind.song.openHint) {
                     openEditorialPanel(.song)
                 }
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: metrics.titleFontSize, weight: .semibold))
             }
-            .frame(height: 22)
+            .frame(height: metrics.lineHeight)
             .allowsHitTesting(songNotes)
             // 歌手 / 专辑能点开简介:光标进了这一行就停住滚动,链接落在看到的位置上。
             LayerMarquee(id: displayArtistAlbum,
@@ -3997,12 +4003,12 @@ struct LyricsWindowView: View {
                          isActive: windowController.isSurfaceVisible,
                          pausesOnHover: true) {
                 artistAlbumLine
-                    // 15.5:同一对拍量出 AM 副行墨高 28px、我们(17pt 时)31px,副行比
-                    // 歌名小一号;歌名的 17pt 与 AM 完全一致(32px vs 32px)不动。
-                    .font(.system(size: 15.5))
+                    // 100% 时 15.5:同一对拍量出 AM 副行墨高 28px、我们(17pt 时)31px,副行比
+                    // 歌名小一号;歌名的 17pt 与 AM 完全一致(32px vs 32px)。
+                    .font(.system(size: metrics.subtitleFontSize))
                     .foregroundStyle(secondaryTextColor)
             }
-            .frame(height: 22)
+            .frame(height: metrics.lineHeight)
         }
     }
 
@@ -4668,6 +4674,12 @@ struct LyricsWindowView: View {
     }
     /// 设置页预览里拖「控件大小」滑杆时还没写进设置的倍数;真窗口里恒为 nil。
     @Environment(\.lyricsWindowControlScaleOverride) private var controlScaleOverride
+    /// 歌名、「歌手 — 专辑」两行的尺寸,已乘上「歌名大小」。
+    private var titleMetrics: LyricsWindowTitleScale.Metrics {
+        LyricsWindowTitleScale.Metrics(factor: titleScaleOverride ?? playback.fullTitleScale)
+    }
+    /// 设置页预览里拖「歌名大小」滑杆时还没写进设置的倍数;真窗口里恒为 nil。
+    @Environment(\.lyricsWindowTitleScaleOverride) private var titleScaleOverride
     /// 设置页预览里拖排版 / 景深滑杆时还没写进设置的那几项;真窗口里恒为空。
     @Environment(\.lyricsWindowListTuningOverride) private var listTuningOverride
 

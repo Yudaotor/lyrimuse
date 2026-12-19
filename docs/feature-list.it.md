@@ -369,6 +369,7 @@ Testo a tutta pagina ispirato alla vista del testo di Apple Music: illustrazione
 - Impostazioni: Scorciatoie da tastiera › Apri finestra testo
 - Impostazioni: Visualizzazione testo › Finestra testo › Layout › Allineamento
 - Impostazioni: Visualizzazione testo › Finestra testo › Layout › Dimensioni dei controlli
+- Impostazioni: Visualizzazione testo › Finestra testo › Layout › Dimensioni del titolo
 - Impostazioni: Visualizzazione testo › Finestra testo › Font › Scala del testo
 - Impostazioni: Visualizzazione testo › Finestra testo › Layout › Interlinea
 - Impostazioni: Visualizzazione testo › Finestra testo › Profondità › Attenua non cantato
@@ -1035,7 +1036,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 392 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 393 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1396,6 +1397,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 392 in tutto. 
 - **Traduzione** (solo Completa)
 - **Allineamento** (solo Completa): Allineamento del testo nella dimensione Completa; “Auto” segue le parti del duetto
 - **Dimensioni dei controlli** (solo Completa): Ingrandisce i controlli di riproduzione e gli altri pulsanti, anche nel testo web
+- **Dimensioni del titolo** (solo Completa): Ingrandisce il titolo e l’artista, anche nel testo web
 
 ### Visualizzazione testo › Finestra testo › Comportamento
 

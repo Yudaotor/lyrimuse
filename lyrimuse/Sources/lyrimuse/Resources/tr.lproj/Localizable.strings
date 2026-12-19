@@ -1865,6 +1865,7 @@
 "放大字号" = "Puntoyu Büyüt";
 "放大悬浮歌词字号" = "Yüzen Sözlerin Puntosunu Büyüt";
 "放大播放控制和其他按钮，网页歌词同样生效" = "Çalma denetimlerini ve diğer düğmeleri büyütür; tarayıcıdaki şarkı sözlerinde de geçerlidir";
+"放大歌名和歌手，网页歌词同样生效" = "Parça adını ve sanatçıyı büyütür; tarayıcıdaki şarkı sözlerinde de geçerlidir";
 "放帧余量" = "Oynatma arabelleği";
 "放弃修改" = "Değişikliklerden Vazgeç";
 "数据文件夹" = "Veri Klasörü";
@@ -2395,6 +2396,7 @@
 "歌名别名" = "Parça takma adı";
 "歌名卡" = "Başlık Kartı";
 "歌名和歌手" = "Parça Adı ve Sanatçı";
+"歌名大小" = "Parça Adı Boyutu";
 "歌名始终为「%@」" = "Parça adı hiç değişmedi: “%@”";
 "歌名未变" = "Ad değişmedi";
 "歌手" = "Sanatçı";

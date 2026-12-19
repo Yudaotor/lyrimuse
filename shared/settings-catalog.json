@@ -2215,6 +2215,17 @@
     },
     {
       "dest" : "tab:appearance",
+      "lyricsWindowMini" : false,
+      "path" : [
+        "歌词显示",
+        "歌词窗口",
+        "布局"
+      ],
+      "subtitle" : "放大歌名和歌手，网页歌词同样生效",
+      "title" : "歌名大小"
+    },
+    {
+      "dest" : "tab:appearance",
       "path" : [
         "歌词显示",
         "歌词窗口",

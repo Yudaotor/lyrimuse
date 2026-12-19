@@ -369,6 +369,7 @@ Letra em página inteira inspirada na visualização de letras do Apple Music: c
 - Ajustes: Atalhos de teclado › Abrir janela da letra
 - Ajustes: Exibição da letra › Janela da letra › Layout › Alinhamento
 - Ajustes: Exibição da letra › Janela da letra › Layout › Tamanho dos controles
+- Ajustes: Exibição da letra › Janela da letra › Layout › Tamanho do título
 - Ajustes: Exibição da letra › Janela da letra › Fonte › Escala do texto
 - Ajustes: Exibição da letra › Janela da letra › Layout › Entrelinhas
 - Ajustes: Exibição da letra › Janela da letra › Profundidade › Escurecer não cantado
@@ -1035,7 +1036,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 392 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 393 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1396,6 +1397,7 @@ Todos os ajustes da janela Ajustes, por local: 392 no total. Digite um nome no c
 - **Tradução** (só Completo)
 - **Alinhamento** (só Completo): Alinhamento da letra no tamanho completo; “Auto” segue as vozes do dueto
 - **Tamanho dos controles** (só Completo): Aumenta os controles de reprodução e os outros botões, inclusive na letra na web
+- **Tamanho do título** (só Completo): Aumenta o título e o artista, inclusive na letra na web
 
 ### Exibição da letra › Janela da letra › Comportamento
 

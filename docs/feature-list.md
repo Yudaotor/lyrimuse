@@ -369,6 +369,7 @@ Full-page lyrics modelled on Apple Music's lyrics view: blurred artwork behind, 
 - Settings: Keyboard Shortcuts › Open Lyrics Window
 - Settings: Lyrics Display › Lyrics Window › Layout › Alignment
 - Settings: Lyrics Display › Lyrics Window › Layout › Control Size
+- Settings: Lyrics Display › Lyrics Window › Layout › Title Size
 - Settings: Lyrics Display › Lyrics Window › Font › Font Scale
 - Settings: Lyrics Display › Lyrics Window › Layout › Line Spacing
 - Settings: Lyrics Display › Lyrics Window › Depth › Unsung Dimming
@@ -1035,7 +1036,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 392 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 393 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1396,6 +1397,7 @@ Every setting in the Settings window, by where it lives: 392 in all. Type a name
 - **Translation Spacing** (full size only)
 - **Alignment** (full size only): Lyrics alignment in the full size; Auto follows the duet parts
 - **Control Size** (full size only): Enlarges the playback controls and other buttons, Web Lyrics included
+- **Title Size** (full size only): Enlarges the title and artist, Web Lyrics included
 
 ### Lyrics Display › Lyrics Window › Behavior
 

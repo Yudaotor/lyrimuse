@@ -701,9 +701,13 @@ final class WebLyricsScreenRenderer {
 
     private var width: CGFloat { CGFloat(viewport.width) }
     private var height: CGFloat { CGFloat(viewport.height) }
-    /// 封面边长照歌词窗口按宽度算,另按高度封顶:左栏整组约「封面 + 160」高、居中后再上挪 `paneVerticalOffset`,
-    /// 又宽又矮的画面(手机横放)只按宽度算会把封面上缘挤出画面。歌词窗口有最小高度,碰不到。
-    private var coverWidth: CGFloat { max(80, min(width * 0.279, 460, height - 216)) }
+    /// 封面边长照歌词窗口按宽度算,另按高度封顶:左栏整组约「封面 + 160」高(「歌名大小」放大后再加 `titleExtraHeight`)、
+    /// 居中后再上挪 `paneVerticalOffset`,又宽又矮的画面(手机横放)只按宽度算会把封面上缘挤出画面。歌词窗口有最小高度,碰不到。
+    private var coverWidth: CGFloat { max(80, min(width * 0.279, 460, height - 216 - titleExtraHeight)) }
+    /// 歌名、「歌手 — 专辑」两行比 100% 时多出来的高(「歌名大小」)。
+    private var titleExtraHeight: CGFloat {
+        LyricsWindowTitleScale.Metrics(factor: playback.fullTitleScale).height - LyricsWindowTitleScale.Metrics().height
+    }
     private var arrangement: WebLyricsViewport.Arrangement { viewport.arrangement }
     /// 安全区四边(点):背景铺满整幅,顶上那一块、歌词左右边距、胶囊和右下一排让开这几条边。
     private var safeTop: CGFloat { CGFloat(viewport.safeArea.top) }
@@ -718,7 +722,8 @@ final class WebLyricsScreenRenderer {
     private var phoneStackedPaneRect: CGRect {
         let side = min(width * 0.56, height * 0.3).rounded()
         return CGRect(x: ((width - side) / 2).rounded(), y: 16 + safeTop, width: side,
-                      height: WebLyricsPlayerPane.columnHeight(width: side, controlScale: playback.fullControlScale))
+                      height: WebLyricsPlayerPane.columnHeight(width: side, controlScale: playback.fullControlScale,
+                                                               titleScale: playback.fullTitleScale))
     }
     private var listX: CGFloat { width * 0.111 + coverWidth }
     /// 左栏在画面里的框(左上为原点,y 向下,同指针坐标);设给图层时经 `wrapperFrame` 翻一次。
@@ -753,7 +758,7 @@ final class WebLyricsScreenRenderer {
             let top = phoneStackedPaneRect.maxY + 16
             return CGRect(x: 0, y: top, width: width, height: height - top)
         case .compact:
-            let top = WebLyricsPlayerPane.compactHeaderBottom + safeTop + 12
+            let top = WebLyricsPlayerPane.compactHeaderBottom(titleScale: playback.fullTitleScale) + safeTop + 12
             return CGRect(x: 0, y: top, width: width, height: height - top)
         }
     }
@@ -1045,7 +1050,8 @@ final class WebLyricsScreenRenderer {
                 favorited: playback.isFavorited,
                 countText: countText,
                 onArtwork: onArtwork,
-                controlScale: playback.fullControlScale))
+                controlScale: playback.fullControlScale,
+                titleScale: playback.fullTitleScale))
         }
         syncMoreMenu()
         let primary = onArtwork ? NSColor.white : resolved(.primary)
@@ -1269,7 +1275,7 @@ final class WebLyricsScreenRenderer {
         case .columns:
             break
         case .stacked:
-            let side = min(width * 0.6, height - 216, 520).rounded()
+            let side = min(width * 0.6, height - 216 - titleExtraHeight, 520).rounded()
             paneRect = lyricsPaneVisible
                 ? CGRect(x: stackedSide + safeLeft, y: Self.stackedTop + safeTop,
                          width: width - stackedSide * 2 - safeLeft - safeRight, height: stackedCover)
@@ -1730,7 +1736,11 @@ final class WebLyricsPlayerPane: CALayer {
     static let compactSide: CGFloat = 24
     static let compactTop: CGFloat = 16
     static let compactCover: CGFloat = 44
-    static var compactHeaderBottom: CGFloat { compactTop + compactCover }
+    /// 顶上那一行的高:小封面和歌名两行里高的那个(「歌名大小」放大后两行比封面高,封面在这一行里竖直居中)。
+    static func compactHeaderHeight(titleScale: CGFloat) -> CGFloat {
+        max(compactCover, LyricsWindowTitleScale.Metrics(factor: titleScale).height)
+    }
+    static func compactHeaderBottom(titleScale: CGFloat) -> CGFloat { compactTop + compactHeaderHeight(titleScale: titleScale) }
     /// 底部播放条离画面下缘、左右缘的距离。
     static let compactBarMargin: CGFloat = 12
 
@@ -1760,6 +1770,8 @@ final class WebLyricsPlayerPane: CALayer {
         var onArtwork: Bool
         /// 「控件大小」的倍数(歌词窗口完整尺寸那一档):播放键、标题旁圆钮跟着放大。
         var controlScale: CGFloat
+        /// 「歌名大小」的倍数(歌词窗口完整尺寸那一档):歌名、歌手两行跟着放大。
+        var titleScale: CGFloat
 
         /// 前景色是深色(浅色外观、没有封面背景),底部播放条的底跟着取浅色。
         var isDarkPrimary: Bool {
@@ -1882,8 +1894,9 @@ final class WebLyricsPlayerPane: CALayer {
 
     /// 「封面在上」那一列整组多高:封面 + 歌名两行 + 进度、时间 + 播放键,间距照歌词窗口左栏。`layoutColumn` 和手机竖放时
     /// 顶上那一块的高都按它,两处不各算一遍。
-    static func columnHeight(width w: CGFloat, controlScale: CGFloat) -> CGFloat {
-        w + 19 + 41 + 19 + 6 + 5 + 13 + 17 + controlsHeight(width: w, controlScale: controlScale)
+    static func columnHeight(width w: CGFloat, controlScale: CGFloat, titleScale: CGFloat) -> CGFloat {
+        w + 19 + LyricsWindowTitleScale.Metrics(factor: titleScale).height + 19 + 6 + 5 + 13 + 17
+            + controlsHeight(width: w, controlScale: controlScale)
     }
 
     /// 播放键那一行的高:播放字形的字号 × 1.21。
@@ -1895,12 +1908,12 @@ final class WebLyricsPlayerPane: CALayer {
     private func layoutColumn(_ next: Content, scale: CGFloat) {
         let w = bounds.width
         let controlsHeight = Self.controlsHeight(width: w, controlScale: next.controlScale)
-        let total = Self.columnHeight(width: w, controlScale: next.controlScale)
+        let total = Self.columnHeight(width: w, controlScale: next.controlScale, titleScale: next.titleScale)
         let top = ((next.height - total) / 2 - next.verticalOffset).rounded()
         placeCover(next, side: w, origin: CGPoint(x: 0, y: top), small: false)
         var y = top + w + 19
         layoutTitleRow(next, x: 0, rowTop: y, width: w, scale: scale)
-        y += 22 - 3 + 22 + 19
+        y += LyricsWindowTitleScale.Metrics(factor: next.titleScale).height + 19
         y = layoutProgress(next, x: 0, barTop: y, width: w, scale: scale)
         layoutControls(next, x: 0, width: w, rowTop: y + 13 + 17, rowHeight: controlsHeight, scale: scale)
     }
@@ -1912,22 +1925,25 @@ final class WebLyricsPlayerPane: CALayer {
         let x = side + 24
         let w = bounds.width - x
         let controlsHeight = Self.controlsHeight(width: w, controlScale: next.controlScale)
-        let total = 41 + 18 + 6 + 5 + 13 + 16 + controlsHeight
+        let titleHeight = LyricsWindowTitleScale.Metrics(factor: next.titleScale).height
+        let total = titleHeight + 18 + 6 + 5 + 13 + 16 + controlsHeight
         var y = ((side - total) / 2).rounded()
         layoutTitleRow(next, x: x, rowTop: y, width: w, scale: scale)
-        y += 41 + 18
+        y += titleHeight + 18
         y = layoutProgress(next, x: x, barTop: y, width: w, scale: scale)
         layoutControls(next, x: x, width: w, rowTop: y + 13 + 16, rowHeight: controlsHeight, scale: scale)
     }
 
-    /// 手机:顶上一行小封面 + 歌名(两行跟封面竖直居中);底部一块圆角底装进度、时间、播放键,左右、下缘各留 12,
-    /// 里面左右 14。都从安全区量起,底部横条比 12 高时播放条贴着它上面。
+    /// 手机:顶上一行小封面 + 歌名(两行跟封面竖直居中,这一行的高见 `compactHeaderHeight`);底部一块圆角底装进度、时间、
+    /// 播放键,左右、下缘各留 12,里面左右 14。都从安全区量起,底部横条比 12 高时播放条贴着它上面。
     private func layoutCompact(_ next: Content, scale: CGFloat) {
         let safe = next.safeArea
         let side = Self.compactSide + CGFloat(safe.left), top = Self.compactTop + CGFloat(safe.top), c = Self.compactCover
-        placeCover(next, side: c, origin: CGPoint(x: side, y: top), small: true)
+        let header = Self.compactHeaderHeight(titleScale: next.titleScale)
+        let titleHeight = LyricsWindowTitleScale.Metrics(factor: next.titleScale).height
+        placeCover(next, side: c, origin: CGPoint(x: side, y: (top + (header - c) / 2).rounded()), small: true)
         let x = side + c + 12
-        layoutTitleRow(next, x: x, rowTop: (top + (c - 41) / 2).rounded(),
+        layoutTitleRow(next, x: x, rowTop: (top + (header - titleHeight) / 2).rounded(),
                        width: bounds.width - Self.compactSide - CGFloat(safe.right) - x, scale: scale)
         let margin = Self.compactBarMargin
         let barLeft = margin + CGFloat(safe.left)
@@ -2036,9 +2052,10 @@ final class WebLyricsPlayerPane: CALayer {
         transportGroup.add(a, forKey: "lyrimuse.web-transport-fade")
     }
 
-    /// 标题行(同 `trackInfoRow`):左边歌名、歌手两行跑马灯(各 22 高、叠 −3,左端渐隐 24、右端 32),右边 26 的圆钮
-    /// 星、「…」间隔 8,跟两行字整体竖直居中;字和圆钮之间至少 12 + 8 + 12。圆底有封面背景时白 0.16、否则前景色 0.08,
-    /// 字形 14pt 半粗、前景色 0.9。圆钮和字形按「控件大小」放大,左栏放不下时收小、歌名至少留 80(同歌词窗口,07 章决策 200;19 章决策 48)。
+    /// 标题行(同 `trackInfoRow`):左边歌名、歌手两行跑马灯(100% 时各 22 高、叠 −3,按「歌名大小」放大,尺寸同歌词窗口那一份
+    /// `LyricsWindowTitleScale.Metrics`;左端渐隐 24、右端 32),右边 26 的圆钮星、「…」间隔 8,跟两行字整体竖直居中;
+    /// 字和圆钮之间至少 12 + 8 + 12。圆底有封面背景时白 0.16、否则前景色 0.08,字形 14pt 半粗、前景色 0.9。
+    /// 圆钮和字形按「控件大小」放大,左栏放不下时收小、歌名至少留 80(同歌词窗口,07 章决策 200;19 章决策 48)。
     private func layoutTitleRow(_ next: Content, x: CGFloat, rowTop y: CGFloat, width w: CGFloat, scale: CGFloat) {
         let factor = LyricsWindowControlScale.titleButtonsFactor(
             columnWidth: w, buttons: next.favorited == nil ? 1 : 2, requested: next.controlScale,
@@ -2048,13 +2065,14 @@ final class WebLyricsPlayerPane: CALayer {
         let buttons: CGFloat = next.favorited == nil ? d : d + 8 + d
         let textWidth = max(40, w - buttons - LyricsWindowControlScale.webTitleRowGaps)
         let animating = !next.controls.reduceMotion
-        titleLayer.show(next.title, font: .systemFont(ofSize: 17, weight: .semibold), color: next.primary,
-                        frame: CGRect(x: x, y: y, width: textWidth, height: 22), scale: scale,
+        let text = LyricsWindowTitleScale.Metrics(factor: next.titleScale)
+        titleLayer.show(next.title, font: .systemFont(ofSize: text.titleFontSize, weight: .semibold), color: next.primary,
+                        frame: CGRect(x: x, y: y, width: textWidth, height: text.lineHeight), scale: scale,
                         leadingFade: 24, trailingFade: 32, animating: animating)
-        artistLayer.show(next.artistAlbum, font: .systemFont(ofSize: 15.5), color: next.secondary,
-                         frame: CGRect(x: x, y: y + 19, width: textWidth, height: 22), scale: scale,
+        artistLayer.show(next.artistAlbum, font: .systemFont(ofSize: text.subtitleFontSize), color: next.secondary,
+                         frame: CGRect(x: x, y: y + text.subtitleTop, width: textWidth, height: text.lineHeight), scale: scale,
                          leadingFade: 24, trailingFade: 32, animating: animating)
-        let centerY = y + 41 / 2
+        let centerY = y + text.height / 2
         let fill = (next.onArtwork ? NSColor.white.withAlphaComponent(0.16) : next.primary.withAlphaComponent(0.08)).cgColor
         let ink = next.primary.withAlphaComponent(0.9)
         moreButtonFrame = CGRect(x: x + w - d, y: centerY - d / 2, width: d, height: d)

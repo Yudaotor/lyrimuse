@@ -369,6 +369,7 @@ Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music:
 - Cài đặt: Phím tắt › Mở Cửa sổ lời
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Bố cục › Căn chỉnh
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Bố cục › Cỡ nút điều khiển
+- Cài đặt: Hiển thị lời › Cửa sổ lời › Bố cục › Cỡ tên bài
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Phông chữ › Tỉ lệ cỡ chữ
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Bố cục › Giãn dòng
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Độ sâu › Làm tối dòng chưa hát
@@ -1035,7 +1036,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 392 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1396,6 +1397,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 392
 - **Giãn cách bản dịch** (chỉ Đầy đủ)
 - **Căn chỉnh** (chỉ Đầy đủ): Căn lề lời ở cỡ đầy đủ; “Tự động” căn theo bè song ca
 - **Cỡ nút điều khiển** (chỉ Đầy đủ): Phóng to nút điều khiển phát và các nút khác, áp dụng cả cho lời trên web
+- **Cỡ tên bài** (chỉ Đầy đủ): Phóng to tên bài và nghệ sĩ, áp dụng cả cho lời trên web
 
 ### Hiển thị lời › Cửa sổ lời › Hành vi
 

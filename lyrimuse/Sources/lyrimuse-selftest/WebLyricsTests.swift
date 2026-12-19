@@ -434,9 +434,9 @@ func runWebLyricsTests() {
         let screenSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/WebLyrics/WebLyricsScreen.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(screenSource, "case .phoneStacked: return .column")
-                        && sourceHas(screenSource, "height: WebLyricsPlayerPane.columnHeight(width: side, controlScale: playback.fullControlScale))")
+                        && sourceHas(screenSource, "height: WebLyricsPlayerPane.columnHeight(width: side, controlScale: playback.fullControlScale,\n titleScale: playback.fullTitleScale))")
                         && sourceHas(screenSource, "let top = phoneStackedPaneRect.maxY + 16")
-                        && sourceHas(screenSource, "let total = Self.columnHeight(width: w, controlScale: next.controlScale)")
+                        && sourceHas(screenSource, "let total = Self.columnHeight(width: w, controlScale: next.controlScale, titleScale: next.titleScale)")
                         && sourceHas(screenSource, "showsScrollIndicator: arrangement != .phoneStacked,"), true,
                     "网页歌词: 手机竖放顶上那一块用歌词窗口左栏那一列,块高和那一列整组高同一个函数,歌词从它下面开始、不画滚动指示条")
         expectEqual(sourceHas(screenSource, "centered: false, wordRise: true,")
@@ -531,7 +531,7 @@ func runWebLyricsTests() {
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/WebLyrics/WebLyricsScreen.swift"), encoding: .utf8)) ?? ""
         let sizedChrome = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/WebLyrics/WebLyricsChrome.swift"), encoding: .utf8)) ?? ""
-        expectEqual(sourceBytes(sizedScreen, contain: "controlScale: playback.fullControlScale))")
+        expectEqual(sourceBytes(sizedScreen, contain: "controlScale: playback.fullControlScale,")
                         && sourceHas(sizedScreen, "let layout = WebLyricsControlsLayout(width: w, rowTop: rowTop, rowHeight: rowHeight, skipGlyphWidth: skipWidth,\n                                             factor: next.controlScale)"),
                     true, "网页歌词: 播放键按歌词窗口那一档「控件大小」排")
         expectEqual(sourceHas(sizedScreen, "requested: next.controlScale,") && sourceHas(sizedScreen, "let d = 26 * factor")
@@ -1191,8 +1191,10 @@ func runWebLyricsTests() {
                         && sourceBytes(app("WebLyrics/WebLyricsScreen.swift"), contain: "if !moved, seeks { seekToLine(at: p) }"), true,
                     "网页歌词: 控件收着时点歌词只唤出控件、不跳转(触屏上本想点一下叫出控件,会把歌跳走)")
         expectEqual(sourceBytes(app("WebLyrics/WebLyricsScreen.swift"),
-                                contain: "private var coverWidth: CGFloat { max(80, min(width * 0.279, 460, height - 216)) }"), true,
-                    "网页歌词: 封面边长另按高度封顶(手机横放时左栏整组放不下,封面上缘出画)")
+                                contain: "private var coverWidth: CGFloat { max(80, min(width * 0.279, 460, height - 216 - titleExtraHeight)) }")
+                        && sourceBytes(app("WebLyrics/WebLyricsScreen.swift"),
+                                       contain: "let side = min(width * 0.6, height - 216 - titleExtraHeight, 520).rounded()"), true,
+                    "网页歌词: 封面边长另按高度封顶(手机横放时左栏整组放不下,封面上缘出画),「歌名大小」放大的那截一起让出来")
         let chromeSource = app("WebLyrics/WebLyricsChrome.swift")
         expectEqual(chromeSource.components(separatedBy: "panel.frame = panelFrame(width: width, height: height, anchor: anchor, in: s)").count - 1,
                     4, "网页歌词: 「…」菜单和三种面板都按 panelFrame 摆(竖排时「…」在顶上,上方放不下要挂到下方、右边要收回画面)")
@@ -1205,7 +1207,7 @@ func runWebLyricsTests() {
         let paneSource = app("WebLyrics/WebLyricsScreen.swift")
         expectEqual(sourceBytes(paneSource, contain: "top = Self.compactTop + CGFloat(safe.top)")
                         && sourceBytes(paneSource, contain: "y: bounds.height - max(margin, CGFloat(safe.bottom)) - panelHeight")
-                        && sourceBytes(paneSource, contain: "let top = WebLyricsPlayerPane.compactHeaderBottom + safeTop + 12")
+                        && sourceBytes(paneSource, contain: "let top = WebLyricsPlayerPane.compactHeaderBottom(titleScale: playback.fullTitleScale) + safeTop + 12")
                         && sourceBytes(paneSource, contain: "y: Self.stackedTop + safeTop,"), true,
                     "网页歌词: 手机顶上一行、歌词起点、底部播放条和平板竖放顶上那一块从安全区量起")
         expectEqual(sourceBytes(paneSource, contain: "guard pane.transportInteractive else { return nil }")

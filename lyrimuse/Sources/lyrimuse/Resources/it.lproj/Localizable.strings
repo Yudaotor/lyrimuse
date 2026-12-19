@@ -1972,6 +1972,7 @@
 "放大字号" = "Aumenta dimensione font";
 "放大悬浮歌词字号" = "Ingrandisci testo fluttuante";
 "放大播放控制和其他按钮，网页歌词同样生效" = "Ingrandisce i controlli di riproduzione e gli altri pulsanti, anche nel testo web";
+"放大歌名和歌手，网页歌词同样生效" = "Ingrandisce il titolo e l’artista, anche nel testo web";
 "放帧余量" = "Buffer di riproduzione";
 "放弃修改" = "Scarta modifiche";
 "数据文件夹" = "Cartella dati";
@@ -2511,6 +2512,7 @@
 "歌名别名" = "Alias titolo";
 "歌名卡" = "Scheda titolo";
 "歌名和歌手" = "Titolo e artista";
+"歌名大小" = "Dimensioni del titolo";
 "歌名始终为「%@」" = "Il titolo era sempre “%@”";
 "歌名未变" = "Titolo invariato";
 "歌手" = "Artista";

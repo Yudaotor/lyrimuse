@@ -369,6 +369,7 @@ Des paroles en pleine page inspirées de la vue paroles d’Apple Music : illus
 - Réglages : Raccourcis clavier › Ouvrir la fenêtre des paroles
 - Réglages : Affichage des paroles › Fenêtre des paroles › Disposition › Alignement
 - Réglages : Affichage des paroles › Fenêtre des paroles › Disposition › Taille des commandes
+- Réglages : Affichage des paroles › Fenêtre des paroles › Disposition › Taille du titre
 - Réglages : Affichage des paroles › Fenêtre des paroles › Police › Échelle du texte
 - Réglages : Affichage des paroles › Fenêtre des paroles › Disposition › Interligne
 - Réglages : Affichage des paroles › Fenêtre des paroles › Profondeur › Atténuer non chanté
@@ -1035,7 +1036,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 392 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1396,6 +1397,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 392 au 
 - **Traduction** (taille complète uniquement)
 - **Alignement** (taille complète uniquement) : Alignement des paroles en taille complète ; « Auto » suit les voix du duo
 - **Taille des commandes** (taille complète uniquement) : Agrandit les commandes de lecture et les autres boutons, y compris dans les paroles web
+- **Taille du titre** (taille complète uniquement) : Agrandit le titre et l’artiste, y compris dans les paroles web
 
 ### Affichage des paroles › Fenêtre des paroles › Comportement
 

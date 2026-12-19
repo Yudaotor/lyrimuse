@@ -369,6 +369,7 @@ Letra a página completa inspirada en la vista de letras de Apple Music: la ilus
 - Ajustes: Atajos de teclado › Abrir ventana de letra
 - Ajustes: Mostrar letra › Ventana de letra › Diseño › Alineación
 - Ajustes: Mostrar letra › Ventana de letra › Diseño › Tamaño de los controles
+- Ajustes: Mostrar letra › Ventana de letra › Diseño › Tamaño del título
 - Ajustes: Mostrar letra › Ventana de letra › Fuente › Escala del texto
 - Ajustes: Mostrar letra › Ventana de letra › Diseño › Interlineado
 - Ajustes: Mostrar letra › Ventana de letra › Profundidad › Atenuar sin cantar
@@ -1035,7 +1036,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 392 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1396,6 +1397,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 392 en total. Esc
 - **Espaciado de traducción** (solo tamaño completo)
 - **Alineación** (solo tamaño completo): Alineación de la letra en tamaño completo; «Auto» sigue las voces del dueto
 - **Tamaño de los controles** (solo tamaño completo): Agranda los controles de reproducción y otros botones, también en la letra web
+- **Tamaño del título** (solo tamaño completo): Agranda el título y el artista, también en la letra web
 
 ### Mostrar letra › Ventana de letra › Comportamiento
 

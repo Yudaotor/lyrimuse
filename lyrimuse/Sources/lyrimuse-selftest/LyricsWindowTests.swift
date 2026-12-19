@@ -1619,6 +1619,7 @@ func runLyricsWindowTests() {
                                 + "            s.lyricsWindowKaraokeFillColorHex = AppSettings.defaultLyricsWindowMiniKaraokeFillColorHex\n"
                                 + "            s.lyricsWindowLyricsAlignment = .automatic\n"
                                 + "            s.lyricsWindowControlScalePercent = LyricsWindowControlScale.defaultPercent\n"
+                                + "            s.lyricsWindowTitleScalePercent = LyricsWindowTitleScale.defaultPercent\n"
                                 + "            s.lyricsWindowHDRHighlight = false\n"
                                 + "            s.lyricsWindowListTuning = .standard\n"),
                     true, "完整尺寸: 「重置」恢复这几项,含 HDR 高亮和排版 / 景深九项")
@@ -1725,16 +1726,18 @@ func runLyricsWindowTests() {
                     true, "控件大小: 放大后歌词滚动条停在右下那排上方,100% 时照旧离底 40")
         expectEqual(sourceHas(appSettings, "lyricsWindowControlScalePercent = Self.clamped(\n            (defaults.object(forKey: Keys.lyricsWindowControlScalePercent) as? Double)\n                ?? LyricsWindowControlScale.defaultPercent,\n            to: LyricsWindowControlScale.percentRange)")
                     && sourceBytes(source("lyrimuse/UI/LyricsWindowControlScaleDraft.swift"),
-                                   contain: "in: LyricsWindowControlScale.percentRange, step: LyricsWindowControlScale.percentStep,")
+                                   contain: "range: LyricsWindowControlScale.percentRange, step: LyricsWindowControlScale.percentStep)")
                     && sourceBytes(settingsView, contain: "LyricsWindowControlScaleSlider()")
                     && SettingsSearchCatalog.lyricsWindowFullOnlyTitles.contains("控件大小"),
                     true, "控件大小: 读盘夹回范围、默认 100%,设置页是滑杆,设置搜索只在完整尺寸")
         // 拖动中只写草稿给设置页预览、松手才写设置(07 章决策 198):逐格写设置会连带重排真窗口、整页设置和网页歌词。
         let scaleDraft = source("lyrimuse/UI/LyricsWindowControlScaleDraft.swift")
         let previewStage = source("lyrimuse/UI/LyricsWindowPreviewStage.swift")
-        expectEqual(sourceHas(scaleDraft, "if dragging {\n                        if draft.percent != v { draft.percent = v }\n                    } else {\n                        commit(v)\n                    }")
-                    && sourceHas(scaleDraft, "guard !began else { return }\n                if let v = draft.percent { commit(v) }\n                draft.percent = nil"),
-                    true, "控件大小拖动: 拖动中只写草稿,松手写设置并清草稿,键盘增减直接写")
+        expectEqual(sourceHas(scaleDraft, "if dragging {\n                        if draft[keyPath: draftPercent] != v { draft[keyPath: draftPercent] = v }\n                    } else {\n                        commit(v)\n                    }")
+                    && sourceHas(scaleDraft, "guard !began else { return }\n                if let v = draft[keyPath: draftPercent] { commit(v) }\n                draft[keyPath: draftPercent] = nil")
+                    && sourceHas(scaleDraft, "LyricsWindowDraftPercentSlider(setting: \\.lyricsWindowControlScalePercent, draftPercent: \\.percent,")
+                    && sourceHas(scaleDraft, "LyricsWindowDraftPercentSlider(setting: \\.lyricsWindowTitleScalePercent, draftPercent: \\.titlePercent,"),
+                    true, "控件大小 / 歌名大小拖动: 拖动中只写各自的草稿,松手写设置并清草稿,键盘增减直接写")
         expectEqual(sourceBytes(previewStage, contain: ".environment(\\.lyricsWindowControlScaleOverride, controlScaleDraft.percent.map(LyricsWindowControlScale.factor(percent:)))")
                     && sourceBytes(window, contain: "private var controlFactor: CGFloat { controlScaleOverride ?? playback.fullControlScale }"),
                     true, "控件大小拖动: 草稿只经预览的环境值生效,真窗口照设置")
@@ -1745,6 +1748,57 @@ func runLyricsWindowTests() {
                                                     secondary: { $0.keywords + $0.pathKeys })
         expectEqual(sizeHits.first.map { $0.sectionValue == SettingsSearchCatalog.lyricsWindowSectionValue && $0.lyricsWindowMini == false },
                     true, "控件大小: 设置搜索搜得到,命中时预览切到完整尺寸")
+
+        // 「歌名大小」:100% 跟原来一模一样;放大的只有歌名、「歌手 — 专辑」两行的字和行框(07 章决策 242)。
+        expectEqual(LyricsWindowTitleScale.percentRange == 100...200 && LyricsWindowTitleScale.percentStep == 5 && LyricsWindowTitleScale.defaultPercent == 100, true,
+                    "歌名大小: 滑杆 100%～200%、一格 5%、默认 100%")
+        expectEqual([100, 130, 165, 200].map { LyricsWindowTitleScale.factor(percent: $0) }, [1, 1.3, 1.65, 2], "歌名大小: 百分比按线性换成倍数")
+        expectEqual([40, 250, .nan].map { LyricsWindowTitleScale.factor(percent: $0) }, [1, 2, 1], "歌名大小: 越界的值夹回 100%～200%,坏值按 100%")
+        let titleBase = LyricsWindowTitleScale.Metrics()
+        expectEqual([titleBase.titleFontSize, titleBase.subtitleFontSize, titleBase.lineHeight, titleBase.lineSpacing,
+                     titleBase.subtitleTop, titleBase.height], [17, 15.5, 22, -3, 19, 41],
+                    "歌名大小: 100% 时歌名 17、副行 15.5、行框 22、两行叠 3,整组高 41")
+        let titleDouble = LyricsWindowTitleScale.Metrics(factor: 2)
+        expectEqual([titleDouble.titleFontSize, titleDouble.subtitleFontSize, titleDouble.lineHeight, titleDouble.lineSpacing,
+                     titleDouble.subtitleTop, titleDouble.height], [34, 31, 44, -6, 38, 82],
+                    "歌名大小: 200% 时字、行框、两行的叠量一起翻倍")
+        expectEqual(LyricsWindowTitleScale.Metrics(factor: 0.5), titleBase, "歌名大小: 倍数不小于 1")
+        let titleTexts = sourceBody("private var trackInfoTexts:", in: window)
+        expectEqual(sourceHas(titleTexts, "VStack(alignment: .leading, spacing: metrics.lineSpacing)")
+                    && sourceHas(titleTexts, ".font(.system(size: metrics.titleFontSize, weight: .semibold))")
+                    && sourceHas(titleTexts, ".font(.system(size: metrics.subtitleFontSize))")
+                    && sourceCount(titleTexts, ".frame(height: metrics.lineHeight)") == 2
+                    && !sourceHas(titleTexts, ".frame(height: 22)") && !sourceHas(titleTexts, "size: 17"),
+                    true, "歌名大小(契约): 歌名、副行的字号、行框、间距都取自同一份尺寸,不写字面量")
+        expectEqual(sourceHas(window, "s.$lyricsWindowTitleScalePercent.map(LyricsWindowTitleScale.factor(percent:)).removeDuplicates()\n                .sink { [weak self] in self?.fullTitleScale = $0 }")
+                    && sourceHas(window, "LyricsWindowTitleScale.Metrics(factor: titleScaleOverride ?? playback.fullTitleScale)")
+                    && sourceBytes(previewStage, contain: ".environment(\\.lyricsWindowTitleScaleOverride, controlScaleDraft.titlePercent.map(LyricsWindowTitleScale.factor(percent:)))"),
+                    true, "歌名大小: 真窗口照设置,草稿只经预览的环境值生效")
+        expectEqual(sourceHas(appSettings, "lyricsWindowTitleScalePercent = Self.clamped(\n            (defaults.object(forKey: Keys.lyricsWindowTitleScalePercent) as? Double)\n                ?? LyricsWindowTitleScale.defaultPercent,\n            to: LyricsWindowTitleScale.percentRange)")
+                    && sourceBytes(settingsView, contain: "LyricsWindowTitleScaleSlider()")
+                    && SettingsSearchCatalog.lyricsWindowFullOnlyTitles.contains("歌名大小"),
+                    true, "歌名大小: 读盘夹回范围、默认 100%,设置页是滑杆,设置搜索只在完整尺寸")
+        let titleHits = SettingsSearchMatcher.ranked(SettingsSearchCatalog.entries, query: "歌名大小", title: { $0.titleKey },
+                                                     secondary: { $0.keywords + $0.pathKeys })
+        expectEqual(titleHits.first.map { $0.titleKey == "歌名大小" && $0.sectionValue == SettingsSearchCatalog.lyricsWindowSectionValue
+                                            && $0.lyricsWindowMini == false },
+                    true, "歌名大小: 设置搜索搜得到,命中时预览切到完整尺寸")
+        // 网页歌词照同一份尺寸画,左栏整组的高、手机那一行的高跟着变。
+        let titleWeb = source("lyrimuse/WebLyrics/WebLyricsScreen.swift")
+        let titleRow = sourceBody("private func layoutTitleRow(", in: titleWeb)
+        expectEqual(sourceHas(titleRow, "let text = LyricsWindowTitleScale.Metrics(factor: next.titleScale)")
+                    && sourceHas(titleRow, "font: .systemFont(ofSize: text.titleFontSize, weight: .semibold)")
+                    && sourceHas(titleRow, "font: .systemFont(ofSize: text.subtitleFontSize)")
+                    && sourceHas(titleRow, "y: y + text.subtitleTop, width: textWidth, height: text.lineHeight)")
+                    && sourceHas(titleRow, "let centerY = y + text.height / 2"),
+                    true, "歌名大小(契约): 网页歌词两行的字号、行框、圆钮的竖直中线取自同一份尺寸")
+        expectEqual(sourceHas(titleWeb, "titleScale: playback.fullTitleScale))")
+                    && sourceHas(titleWeb, "w + 19 + LyricsWindowTitleScale.Metrics(factor: titleScale).height + 19 + 6 + 5 + 13 + 17")
+                    && sourceHas(titleWeb, "y += LyricsWindowTitleScale.Metrics(factor: next.titleScale).height + 19")
+                    && sourceHas(titleWeb, "let total = titleHeight + 18 + 6 + 5 + 13 + 16 + controlsHeight")
+                    && sourceHas(titleWeb, "max(compactCover, LyricsWindowTitleScale.Metrics(factor: titleScale).height)")
+                    && sourceHas(titleWeb, "rowTop: (top + (header - titleHeight) / 2).rounded(),"),
+                    true, "歌名大小(契约): 网页歌词左栏整组的高、平板那一块、手机顶上那一行都按放大后的两行算")
     }
 
     // MARK: - 设置页预览照真窗口的外形:系统窗口的圆角、投影和边线(07 章决策 207)

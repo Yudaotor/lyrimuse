@@ -780,6 +780,14 @@ enum DebugDeepLinks {
                 AppSettings.shared.lyricsWindowControlScalePercent = percent
             }
             logger.notice("debug lyrics window controls \(percent, privacy: .public)% draft=\(draft, privacy: .public)")
+        case let .lyricsWindowTitleSize(percent, draft):
+            if draft {
+                LyricsWindowControlScaleDraft.shared.titlePercent = percent
+            } else {
+                LyricsWindowControlScaleDraft.shared.titlePercent = nil
+                AppSettings.shared.lyricsWindowTitleScalePercent = percent
+            }
+            logger.notice("debug lyrics window title size \(percent, privacy: .public)% draft=\(draft, privacy: .public)")
         case let .lyricsWindowTypesetting(values, draft):
             if draft {
                 LyricsWindowListTuningDraft.shared.values.merge(values) { _, new in new }

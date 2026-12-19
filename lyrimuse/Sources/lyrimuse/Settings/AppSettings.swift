@@ -516,6 +516,7 @@ final class AppSettings: ObservableObject {
         static let lyricsWindowHDRHighlight = "np:lyricsWindowHDRHighlight"
         static let lyricsWindowLyricsAlignment = "np:lyricsWindowLyricsAlignment"
         static let lyricsWindowControlScalePercent = "np:lyricsWindowControlScalePercent"
+        static let lyricsWindowTitleScalePercent = "np:lyricsWindowTitleScalePercent"
         static let lyricsWindowFontScalePercent = "np:lyricsWindowFontScalePercent"
         static let lyricsWindowRomanizationSizePercent = "np:lyricsWindowRomanizationSizePercent"
         static let lyricsWindowTranslationSizePercent = "np:lyricsWindowTranslationSizePercent"
@@ -2090,6 +2091,10 @@ final class AppSettings: ObservableObject {
     @Published var lyricsWindowControlScalePercent: Double {
         didSet { defaults.set(lyricsWindowControlScalePercent, forKey: Keys.lyricsWindowControlScalePercent) }
     }
+    /// 完整尺寸左栏歌名、「歌手 — 专辑」两行多大,网页歌词跟着同一档。迷你尺寸没有这一项(它有「顶部信息」的高度)。
+    @Published var lyricsWindowTitleScalePercent: Double {
+        didSet { defaults.set(lyricsWindowTitleScalePercent, forKey: Keys.lyricsWindowTitleScalePercent) }
+    }
     // 完整尺寸歌词列表的排版与景深(「字体」「布局」「景深」里那九根滑杆),各存一个百分数;合起来读写走
     // `lyricsWindowListTuning`。迷你尺寸没有这几项,网页歌词跟完整尺寸同一套。见 07 章决策 216。
     @Published var lyricsWindowFontScalePercent: Double {
@@ -3352,6 +3357,10 @@ final class AppSettings: ObservableObject {
             (defaults.object(forKey: Keys.lyricsWindowControlScalePercent) as? Double)
                 ?? LyricsWindowControlScale.defaultPercent,
             to: LyricsWindowControlScale.percentRange)
+        lyricsWindowTitleScalePercent = Self.clamped(
+            (defaults.object(forKey: Keys.lyricsWindowTitleScalePercent) as? Double)
+                ?? LyricsWindowTitleScale.defaultPercent,
+            to: LyricsWindowTitleScale.percentRange)
         lyricsWindowFontScalePercent = LyricsWindowListTuning.Item.fontScale.clamped(
             (defaults.object(forKey: Keys.lyricsWindowFontScalePercent) as? Double) ?? LyricsWindowListTuning.Item.fontScale.defaultPercent)
         lyricsWindowRomanizationSizePercent = LyricsWindowListTuning.Item.romanizationSize.clamped(

@@ -154,8 +154,9 @@ struct LyricsWindowPreviewStage: View {
         return LyricsWindowView(previewMode: true, previewMini: mini)
             // 玻璃里的内容不吃下面的 scaleEffect 和裁切,会按原尺寸画到预览框外面;预览里一律不用玻璃(07 章决策 156)。
             .environment(\.settingsGlassDisabled, true)
-            // 拖「控件大小」滑杆时还没写进设置的值只在这里生效(LyricsWindowControlScaleDraft)。
+            // 拖「控件大小」「歌名大小」滑杆时还没写进设置的值只在这里生效(LyricsWindowControlScaleDraft)。
             .environment(\.lyricsWindowControlScaleOverride, controlScaleDraft.percent.map(LyricsWindowControlScale.factor(percent:)))
+            .environment(\.lyricsWindowTitleScaleOverride, controlScaleDraft.titlePercent.map(LyricsWindowTitleScale.factor(percent:)))
             // 拖排版 / 景深滑杆时同理(LyricsWindowListTuningDraft)。
             .environment(\.lyricsWindowListTuningOverride, listTuningDraft.values)
             .frame(width: contentSize.width, height: contentSize.height)

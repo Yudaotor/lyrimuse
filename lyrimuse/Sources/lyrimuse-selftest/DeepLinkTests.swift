@@ -884,6 +884,14 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/lyrics-window-controls?percent=90") == nil
                     && link("lyrimuse://debug/lyrics-window-controls?percent=abc") == nil
                     && link("lyrimuse://debug/lyrics-window-controls") == nil, true, "debug: 控件大小越界、不是数、没带都不认")
+        expectEqual([link("lyrimuse://debug/lyrics-window-title-size?percent=135"),
+                     link("lyrimuse://debug/lyrics-window-title-size?percent=150&draft=1")],
+                    [.debug(.lyricsWindowTitleSize(percent: 135)), .debug(.lyricsWindowTitleSize(percent: 150, draft: true))],
+                    "debug: 歌词窗口歌名大小设成 135%;带 draft 只给预览(同拖动途中)")
+        expectEqual(link("lyrimuse://debug/lyrics-window-title-size?percent=90") == nil
+                    && link("lyrimuse://debug/lyrics-window-title-size?percent=205") == nil
+                    && link("lyrimuse://debug/lyrics-window-title-size?percent=abc") == nil
+                    && link("lyrimuse://debug/lyrics-window-title-size") == nil, true, "debug: 歌名大小越界、不是数、没带都不认")
         expectEqual(link("lyrimuse://debug/lyrics-window-typesetting?font-scale=120&line-spacing=-20&blur=0"),
                     .debug(.lyricsWindowTypesetting(values: [.fontScale: 120, .lineSpacing: -20, .blur: 0])),
                     "debug: 歌词窗口排版 / 景深按参数名设对应几项")
@@ -2299,6 +2307,8 @@ func runDeepLinkTests() {
             .debug(.overlayKaraoke(false)), .debug(.overlayKaraoke(true)),
             .debug(.lyricsWindowControls(percent: 100)), .debug(.lyricsWindowControls(percent: 162.5)),
             .debug(.lyricsWindowControls(percent: 140, draft: true)),
+            .debug(.lyricsWindowTitleSize(percent: 100)), .debug(.lyricsWindowTitleSize(percent: 162.5)),
+            .debug(.lyricsWindowTitleSize(percent: 140, draft: true)),
             .debug(.lyricsWindowTypesetting(values: [.fontScale: 100])),
             .debug(.lyricsWindowTypesetting(values: [.lineSpacing: -12.5, .romanizationGap: 3, .blur: 0, .pastDim: 150], draft: true)),
             .debug(.lyricsWindowTypesetting(values: Dictionary(uniqueKeysWithValues: LyricsWindowListTuning.Item.allCases.map { ($0, $0.defaultPercent) }))),

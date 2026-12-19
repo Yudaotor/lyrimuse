@@ -1865,6 +1865,7 @@
 "放大字号" = "Tăng cỡ chữ";
 "放大悬浮歌词字号" = "Tăng cỡ Lời nổi";
 "放大播放控制和其他按钮，网页歌词同样生效" = "Phóng to nút điều khiển phát và các nút khác, áp dụng cả cho lời trên web";
+"放大歌名和歌手，网页歌词同样生效" = "Phóng to tên bài và nghệ sĩ, áp dụng cả cho lời trên web";
 "放帧余量" = "Bộ đệm phát";
 "放弃修改" = "Hủy bỏ thay đổi";
 "数据文件夹" = "Thư mục dữ liệu";
@@ -2395,6 +2396,7 @@
 "歌名别名" = "Tên khác của bài hát";
 "歌名卡" = "Thẻ tên bài";
 "歌名和歌手" = "Tên bài và nghệ sĩ";
+"歌名大小" = "Cỡ tên bài";
 "歌名始终为「%@」" = "Tên bài luôn là “%@”";
 "歌名未变" = "Tên bài không đổi";
 "歌手" = "Nghệ sĩ";

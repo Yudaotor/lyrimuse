@@ -183,6 +183,7 @@ extension AppSettings {
             ("lyricsWindowHDRHighlight", lyricsWindowHDRHighlight),
             ("lyricsWindowLyricsAlignment", lyricsWindowLyricsAlignment),
             ("lyricsWindowControlScalePercent", lyricsWindowControlScalePercent),
+            ("lyricsWindowTitleScalePercent", lyricsWindowTitleScalePercent),
             ("lyricsWindowFontScalePercent", lyricsWindowFontScalePercent),
             ("lyricsWindowRomanizationSizePercent", lyricsWindowRomanizationSizePercent),
             ("lyricsWindowTranslationSizePercent", lyricsWindowTranslationSizePercent),

@@ -4147,7 +4147,7 @@ private struct AppearanceSettingsTab: View {
         }
     }
 
-    /// 完整尺寸「布局」那一组:对齐方式(四档,同灵动岛)、控件大小(100%～200% 滑杆),下面一排三格歌词间距。
+    /// 完整尺寸「布局」那一组:对齐方式(四档,同灵动岛)、控件大小、歌名大小(各一根 100%～200% 滑杆),下面一排三格歌词间距。
     /// 只有完整尺寸有,设置搜索那份名单靠这个函数认它们。
     private func lyricsWindowAlignmentRows(_ alignment: Binding<LyricsRestingAlignment>,
                                            showsControlScale: Bool) -> some View {
@@ -4167,6 +4167,13 @@ private struct AppearanceSettingsTab: View {
                         help: L10n.t("放大播放控制和其他按钮，网页歌词同样生效")
                     ) {
                         LyricsWindowControlScaleSlider()
+                    }
+                    SettingsRow(
+                        icon: "textformat.size",
+                        title: L10n.t("歌名大小"),
+                        help: L10n.t("放大歌名和歌手，网页歌词同样生效")
+                    ) {
+                        LyricsWindowTitleScaleSlider()
                     }
                 }
             }
@@ -5237,6 +5244,7 @@ enum LyricsWindowStyleDefaults {
             s.lyricsWindowKaraokeFillColorHex = AppSettings.defaultLyricsWindowMiniKaraokeFillColorHex
             s.lyricsWindowLyricsAlignment = .automatic
             s.lyricsWindowControlScalePercent = LyricsWindowControlScale.defaultPercent
+            s.lyricsWindowTitleScalePercent = LyricsWindowTitleScale.defaultPercent
             s.lyricsWindowHDRHighlight = false
             s.lyricsWindowListTuning = .standard
             s.lyricsWindowSubLines = .follow

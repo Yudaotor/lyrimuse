@@ -369,6 +369,7 @@ Apple Music’in şarkı sözü görünümünden esinlenen tam sayfa şarkı sö
 - Ayarlar: Klavye Kestirmeleri › Şarkı Sözü Penceresini Aç
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Yerleşim › Hizalama
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Yerleşim › Denetim Boyutu
+- Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Yerleşim › Parça Adı Boyutu
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Font › Yazı Ölçeği
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Yerleşim › Satır Aralığı
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Derinlik › Söylenmemişi Karart
@@ -1035,7 +1036,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 392. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 393. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1396,6 +1397,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 392. Bir ayara 
 - **Çeviri Aralığı** (yalnızca Tam Boyut)
 - **Hizalama** (yalnızca Tam Boyut): Tam Boyut’ta sözlerin hizalaması; “Otomatik” düet seslerine göre hizalar
 - **Denetim Boyutu** (yalnızca Tam Boyut): Çalma denetimlerini ve diğer düğmeleri büyütür; tarayıcıdaki şarkı sözlerinde de geçerlidir
+- **Parça Adı Boyutu** (yalnızca Tam Boyut): Parça adını ve sanatçıyı büyütür; tarayıcıdaki şarkı sözlerinde de geçerlidir
 
 ### Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Davranış
 

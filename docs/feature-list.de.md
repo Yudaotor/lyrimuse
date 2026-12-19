@@ -369,6 +369,7 @@ Ganzseitiger Liedtext nach dem Vorbild der Liedtextansicht von Apple Music: unsc
 - Einstellungen: Tastaturkurzbefehle › Liedtextfenster öffnen
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Layout › Ausrichtung
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Layout › Größe der Bedienelemente
+- Einstellungen: Liedtext-Anzeige › Liedtextfenster › Layout › Titelgröße
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Schrift › Schriftskalierung
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Layout › Zeilenabstand
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Tiefe › Abdunkeln ungesungen
@@ -1035,7 +1036,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 392. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 393. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1396,6 +1397,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 392. Gib einen N
 - **Abstand Übersetzung** (nur Vollgröße)
 - **Ausrichtung** (nur Vollgröße): Ausrichtung des Liedtexts in Vollgröße; „Auto“ folgt den Duettstimmen
 - **Größe der Bedienelemente** (nur Vollgröße): Vergrößert die Wiedergabesteuerung und andere Tasten, auch im Web-Liedtext
+- **Titelgröße** (nur Vollgröße): Vergrößert Titel und Künstler, auch im Web-Liedtext
 
 ### Liedtext-Anzeige › Liedtextfenster › Verhalten
 
