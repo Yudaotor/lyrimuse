@@ -46,7 +46,7 @@ public enum TranslationLLM {
         Preset(id: "groq", name: "Groq", endpoint: "https://api.groq.com/openai/v1", model: "",
                keyPageURL: URL(string: "https://console.groq.com/keys"), otherModels: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]),
         Preset(id: "qwen", name: "Qwen", endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-flash",
-               keyPageURL: URL(string: "https://bailian.console.aliyun.com/model/settings/api-key"), otherModels: ["qwen-plus"],
+               keyPageURL: URL(string: "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key"), otherModels: ["qwen-plus"],
                site: .mainland),
         Preset(id: "qwen-intl", name: "Qwen", endpoint: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", model: "qwen-flash",
                keyPageURL: URL(string: "https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key"),

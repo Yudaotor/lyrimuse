@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"log"
 	"math"
 	"os"
 	"os/exec"
@@ -146,6 +148,35 @@ func TestStreetVoicePlayingSong(t *testing.T) {
 	}
 	if left, err := os.ReadDir(streetVoiceSnapshotRoot); err != nil || len(left) != 0 {
 		t.Fatalf("快照目录没删干净: %v %v", left, err)
+	}
+}
+
+// 对上多首时每一拍都会再问一次(会话没有曲长时 streetVoiceSessionDurationSecs 每拍都问):同一对只记一行日志,换一对再记。
+func TestStreetVoiceAmbiguousMatchLogsOnce(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "streetvoice_13.sqlite")
+	streetVoiceTestDB(t, path, streetVoiceTestSongs)
+	withStreetVoiceDB(t, path)
+	streetVoiceAmbiguousMu.Lock()
+	streetVoiceAmbiguousLogged = ""
+	streetVoiceAmbiguousMu.Unlock()
+	var buf bytes.Buffer
+	prev := log.Writer()
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetOutput(prev) })
+	for range 3 {
+		if _, ok := streetVoicePlayingSong("撞名", "同名"); ok {
+			t.Fatal("同歌手同歌名两首、id 不同:不该认出")
+		}
+	}
+	if got := strings.Count(buf.String(), "matches 2 songs"); got != 1 {
+		t.Fatalf("同一对连问三次只记一行,记了 %d 行:\n%s", got, buf.String())
+	}
+	if _, ok := streetVoicePlayingSong("阿肆", "“世界上的另一个我”"); !ok {
+		t.Fatal("唯一对上的照常认出")
+	}
+	if !streetVoiceFirstAmbiguous("另一对") || streetVoiceFirstAmbiguous("另一对") || !streetVoiceFirstAmbiguous(loosenEnrichKey("撞名|同名")) {
+		t.Fatal("换一对再记一次,同一对第二次不记,换回原来那对再记")
 	}
 }
 

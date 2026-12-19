@@ -254,12 +254,29 @@ func streetVoicePlayingSong(artist, title string) (streetVoiceCachedSong, bool) 
 		found, n = s, n+1
 	}
 	if n != 1 {
-		if n > 1 {
+		if n > 1 && streetVoiceFirstAmbiguous(want) {
 			log.Printf("streetvoice local: %q - %q matches %d songs in the client cache, not using any", artist, title, n)
 		}
 		return streetVoiceCachedSong{}, false
 	}
 	return found, true
+}
+
+var (
+	streetVoiceAmbiguousMu     sync.Mutex
+	streetVoiceAmbiguousLogged string
+)
+
+// streetVoiceFirstAmbiguous:这对歌名歌手对上多首时该不该记日志,同一对连着问只记第一次。会话还没有曲长时每一拍都会问到
+// streetVoicePlayingSong(streetVoiceSessionDurationSecs),不去重的话整首歌每拍一行。
+func streetVoiceFirstAmbiguous(want string) bool {
+	streetVoiceAmbiguousMu.Lock()
+	defer streetVoiceAmbiguousMu.Unlock()
+	if streetVoiceAmbiguousLogged == want {
+		return false
+	}
+	streetVoiceAmbiguousLogged = want
+	return true
 }
 
 // lengthSecs:缓存里这一首的时长;没有、不像一首歌的长度时为 0。

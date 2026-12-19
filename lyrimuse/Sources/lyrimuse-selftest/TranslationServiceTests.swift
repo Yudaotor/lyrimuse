@@ -117,6 +117,11 @@ func runTranslationServiceTests() {
         expectEqual(TranslationLLM.presets.filter { TranslationLLM.chatEndpoint($0.endpoint) == nil }.map(\.id), [], "大模型预设: 地址都合规")
         expectEqual(TranslationLLM.presets.filter(\.isLocal).map(\.id), ["ollama", "lmstudio"], "大模型预设: 本机的是 Ollama、LM Studio")
         expectEqual(TranslationLLM.presets.filter { !$0.isLocal && $0.keyPageURL == nil }.map(\.id), [], "大模型预设: 云端的都有拿密钥的链接")
+        // Key 按地域隔离的两家(通义千问、豆包):拿 Key 的页面钉在跟地址同一个地域,别的地域建的 Key 配这个地址用不了。
+        expectEqual(["qwen", "qwen-intl", "doubao", "doubao-intl"].map { id in TranslationLLM.presets.first { $0.id == id }?.keyPageURL?.path ?? "" }
+                        .map { path in ["/cn-beijing/", "/ap-southeast-1/", "region:cn-beijing/", "region:ap-southeast-1/"].first { path.contains($0) } ?? "" },
+                    ["/cn-beijing/", "/ap-southeast-1/", "region:cn-beijing/", "region:ap-southeast-1/"],
+                    "大模型预设: 通义千问、豆包两站拿 Key 的页面带着地址所在的地域")
         expectEqual(Set(TranslationLLM.presets.map(\.id)).count, TranslationLLM.presets.count, "大模型预设: id 不重复")
         expectEqual(Set(TranslationLLM.presets.compactMap { TranslationLLM.chatEndpoint($0.endpoint) }).count, TranslationLLM.presets.count,
                     "大模型预设: 地址不重复(按地址认回时不串家)")
