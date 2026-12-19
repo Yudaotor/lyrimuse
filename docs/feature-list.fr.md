@@ -1051,7 +1051,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au 
 ### Paroles › Langue
 
 - **Langue de traduction**
-- **Traduire si non fournie** : Traduit dans l'ordre défini
+- **Traduire si non fournie** : Traduit dans l’ordre défini
 - **Sources de traduction** : Essayées dans l’ordre, de haut en bas
 - **Langues de traduction** : Langues système pour la traduction sur l’appareil
 - **Modèles Bergamot** : Utilise les modèles de traduction de Firefox, à télécharger par langue
@@ -1333,7 +1333,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au 
 - **Position des commandes**
 - **Afficher le bouton « Plus »** : Touchez-le pour passer à la position de lecture, au calibrage des paroles, Favori, Aléatoire/Répéter et Volume. Les éléments non pris en charge par le lecteur actuel sont masqués
 - **Masquer la Control Strip une fois déployé** : Les paroles occupent toute la Touch Bar. Pour accéder à la luminosité, au volume et aux autres boutons système, touchez d’abord ✕ à gauche pour les replier
-- **Masquer le bouton Réduire** : Le bouton Réduire n’apparaît plus à gauche des paroles. Réduisez depuis l’extrémité gauche de la page « Plus » ou avec le raccourci
+- **Masquer le bouton Réduire** : Le bouton Réduire n’apparaît plus à gauche des paroles. Réduisez depuis l’extrémité gauche de la page « Plus » ou avec le raccourci
 - **Control Strip** : Ajoutez, supprimez ou réorganisez les boutons de luminosité, de volume et autres à droite de la Touch Bar dans Réglages Système › Clavier › Réglages de la Touch Bar…
 
 ### Affichage des paroles › Touch Bar › Couleur
@@ -1385,8 +1385,8 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au 
 - **Taille traduction** (taille complète uniquement)
 - **Police romanisation** (taille complète uniquement)
 - **Police traduction** (taille complète uniquement)
-- **Graisse romanisation** (taille complète uniquement) : « Comme les paroles » est deux graisses plus fin que les paroles
-- **Graisse traduction** (taille complète uniquement) : « Comme les paroles » est une graisse plus fin que les paroles
+- **Graisse romanisation** (taille complète uniquement) : « Comme les paroles » est deux graisses plus fin que les paroles
+- **Graisse traduction** (taille complète uniquement) : « Comme les paroles » est une graisse plus fin que les paroles
 
 ### Affichage des paroles › Fenêtre des paroles › Disposition
 
@@ -1549,7 +1549,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au 
 - **Exporter le diagnostic** : Journaux, rapports de plantage et état de l’app en un fichier, sans identifiants de compte. Les noms de morceaux et chemins locaux restent : relisez-le avant de le publier
 - **Journal d’activité** : Le journal brut du moteur de paroles, pour vos propres diagnostics
 - **Dossier de données** : Texte brut. Sans identifiants de compte, apparence ni raccourcis ; pour tout migrer, utilisez « Sauvegarde et migration »
-- **Partager des données d’utilisation anonymes** : Aide à améliorer Lyrimuse : version, système, fonctions utilisées, performances et rapports de plantage. Jamais de titres ni de comptes
+- **Partager des données d’utilisation anonymes** : Aide à améliorer Lyrimuse : version, système, fonctions utilisées, performances et rapports de plantage. Jamais de titres ni de comptes
 - **Cache** : Illustrations et recherches récupérables à nouveau
 
 ### ListenBrainz
@@ -1561,7 +1561,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au 
 ### ListenBrainz › Statistiques
 
 - **Écoutes récentes**
-- **Historique d’écoute** : La progression de la synchronisation s’affiche en haut de la page ; faites un clic droit sur la carte des statistiques pour la recharger
+- **Historique d’écoute** : La progression de la synchronisation s’affiche en haut de la page ; faites un clic droit sur la carte des statistiques pour la recharger
 
 ### ListenBrainz › Classements
 
@@ -1585,7 +1585,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au 
 - **Lecteurs à envoyer**
 - **Synchroniser depuis Last.fm**
 - **Synchroniser automatiquement**
-- **Importer depuis un fichier** : Ajoute les écoutes absentes de ListenBrainz depuis un JSON ou CSV exporté avec un site d’export ; le fichier n’est lu que sur ce Mac
+- **Importer depuis un fichier** : Ajoute les écoutes absentes de ListenBrainz depuis un JSON ou CSV exporté avec un site d’export ; le fichier n’est lu que sur ce Mac
 
 ### Last.fm
 

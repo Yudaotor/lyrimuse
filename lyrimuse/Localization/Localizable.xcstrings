@@ -69816,7 +69816,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traduit dans l'ordre défini"
+            "value" : "Traduit dans l’ordre défini"
           }
         },
         "hi" : {
@@ -69828,7 +69828,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traduce nell'ordine impostato"
+            "value" : "Traduce nell’ordine impostato"
           }
         },
         "ja" : {
@@ -124082,7 +124082,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Загружает в фоне и устанавливает, когда вы отойдёте"
+            "value" : "Загружает в фоне и устанавливает, когда вы отойдете"
           }
         },
         "th" : {
@@ -278235,7 +278235,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aide à améliorer Lyrimuse : version, système, fonctions utilisées, performances et rapports de plantage. Jamais de titres ni de comptes"
+            "value" : "Aide à améliorer Lyrimuse : version, système, fonctions utilisées, performances et rapports de plantage. Jamais de titres ni de comptes"
           }
         },
         "hi" : {
@@ -298548,7 +298548,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С длительностью, которую сообщает плеер, подходящих результатов нет, этот найден без её учёта: возможно, это другая версия или плеер сообщает неверную длительность"
+            "value" : "С длительностью, которую сообщает плеер, подходящих результатов нет, этот найден без ее учета: возможно, это другая версия или плеер сообщает неверную длительность"
           }
         },
         "th" : {
@@ -299053,7 +299053,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С разрешением Lyrimuse считывает состояние перемешивания и повтора в окне плеера %@ и при нажатии этих кнопок нажимает соответствующую кнопку в нём, а также считывает и меняет громкость. Без разрешения текст и управление воспроизведением работают, но кнопок перемешивания, повтора и громкости нет"
+            "value" : "С разрешением Lyrimuse считывает состояние перемешивания и повтора в окне плеера %@ и при нажатии этих кнопок нажимает соответствующую кнопку в нем, а также считывает и меняет громкость. Без разрешения текст и управление воспроизведением работают, но кнопок перемешивания, повтора и громкости нет"
           }
         },
         "th" : {
@@ -299861,7 +299861,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Последующий автопоиск или смена оценок ещё может заменить этот текст"
+            "value" : "Последующий автопоиск или смена оценок еще может заменить этот текст"
           }
         },
         "th" : {
@@ -301073,7 +301073,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У этого файла несколько жёстких ссылок, запись разорвёт их"
+            "value" : "У этого файла несколько жестких ссылок, запись разорвет их"
           }
         },
         "th" : {
@@ -301679,7 +301679,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст, который уже есть в файле, будет заменён"
+            "value" : "Текст, который уже есть в файле, будет заменен"
           }
         },
         "th" : {
@@ -302184,7 +302184,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Исходный файл не изменён"
+            "value" : "Исходный файл не изменен"
           }
         },
         "th" : {
@@ -302588,7 +302588,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удаётся прочитать, что играет в QQ Music"
+            "value" : "Не удается прочитать, что играет в QQ Music"
           }
         },
         "th" : {
@@ -302689,7 +302689,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удаётся прочитать, что играет в NetEase Cloud Music"
+            "value" : "Не удается прочитать, что играет в NetEase Cloud Music"
           }
         },
         "th" : {
@@ -302891,7 +302891,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Возможно, в настройках QQ Music для iPad включён параметр «允许多应用同时播放» (воспроизведение вместе с другими приложениями)"
+            "value" : "Возможно, в настройках QQ Music для iPad включен параметр «允许多应用同时播放» (воспроизведение вместе с другими приложениями)"
           }
         },
         "th" : {
@@ -302992,7 +302992,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Возможно, в настройках NetEase Cloud Music для iPad включён параметр «允许与其他应用同时播放» (воспроизведение вместе с другими приложениями)"
+            "value" : "Возможно, в настройках NetEase Cloud Music для iPad включен параметр «允许与其他应用同时播放» (воспроизведение вместе с другими приложениями)"
           }
         },
         "th" : {
@@ -304471,7 +304471,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En pause : « Réduire les animations »"
+            "value" : "En pause : « Réduire les animations »"
           }
         },
         "hi" : {
@@ -304626,7 +304626,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В’єтнамський музичний сервіс VNG"
+            "value" : "Вʼєтнамський музичний сервіс VNG"
           }
         },
         "vi" : {
@@ -304774,7 +304774,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une version mot à mot alignée existe : le bonus de même plateforme est retiré"
+            "value" : "Une version mot à mot alignée existe : le bonus de même plateforme est retiré"
           }
         },
         "hi" : {
@@ -304875,7 +304875,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Celle-ci n’a qu’un minutage par ligne ; une version mot à mot s’aligne sur elle tout du long et contient la fin, elle est donc utilisée"
+            "value" : "Celle-ci n’a qu’un minutage par ligne ; une version mot à mot s’aligne sur elle tout du long et contient la fin, elle est donc utilisée"
           }
         },
         "hi" : {
@@ -305279,7 +305279,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Raccourci : ⌘R"
+            "value" : "Raccourci : ⌘R"
           }
         },
         "hi" : {
@@ -305481,7 +305481,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisation Accessibilité manquante : les boutons Aléatoire, Répéter et Favori de %@ sont masqués, et Lyrimuse ne peut pas mettre en pause, reprendre ou changer de morceau sans le focus multimédia du système"
+            "value" : "Autorisation Accessibilité manquante : les boutons Aléatoire, Répéter et Favori de %@ sont masqués, et Lyrimuse ne peut pas mettre en pause, reprendre ou changer de morceau sans le focus multimédia du système"
           }
         },
         "hi" : {
@@ -306289,7 +306289,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Annulation impossible : le délai d’annulation est dépassé"
+            "value" : "Annulation impossible : le délai d’annulation est dépassé"
           }
         },
         "hi" : {
@@ -306390,7 +306390,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Annulation impossible : les paroles de ce morceau ont été modifiées depuis"
+            "value" : "Annulation impossible : les paroles de ce morceau ont été modifiées depuis"
           }
         },
         "hi" : {
@@ -306426,7 +306426,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось отменить: текст этой песни с тех пор изменён"
+            "value" : "Не удалось отменить: текст этой песни с тех пор изменен"
           }
         },
         "th" : {
@@ -306592,7 +306592,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Annulation impossible : %@"
+            "value" : "Annulation impossible : %@"
           }
         },
         "hi" : {
@@ -306693,7 +306693,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Raccourci : ⌘Z"
+            "value" : "Raccourci : ⌘Z"
           }
         },
         "hi" : {
@@ -306794,7 +306794,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’exécution en arrière-plan est désactivée dans Réglages Système › Général › Ouverture et extensions : le moteur de paroles ne peut pas démarrer"
+            "value" : "L’exécution en arrière-plan est désactivée dans Réglages Système › Général › Ouverture et extensions : le moteur de paroles ne peut pas démarrer"
           }
         },
         "hi" : {
@@ -307128,7 +307128,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Annulation impossible : certains de ces morceaux ont été modifiés depuis"
+            "value" : "Annulation impossible : certains de ces morceaux ont été modifiés depuis"
           }
         },
         "hi" : {
@@ -307229,7 +307229,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ stocke son cache de paroles, sa file d’attente, ses favoris et ses illustrations dans des dossiers protégés. Avec l’accès, les paroles et illustrations déjà présentes sur ce Mac sont utilisées directement, les morceaux à venir sont résolus à l’avance et le bouton Favori s’affiche ; sans lui, paroles et illustrations sont toujours recherchées en ligne"
+            "value" : "%@ stocke son cache de paroles, sa file d’attente, ses favoris et ses illustrations dans des dossiers protégés. Avec l’accès, les paroles et illustrations déjà présentes sur ce Mac sont utilisées directement, les morceaux à venir sont résolus à l’avance et le bouton Favori s’affiche ; sans lui, paroles et illustrations sont toujours recherchées en ligne"
           }
         },
         "hi" : {
@@ -307330,7 +307330,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas d’accès complet au disque ; impossible de lire les paroles locales, les illustrations et les favoris de %@"
+            "value" : "Pas d’accès complet au disque ; impossible de lire les paroles locales, les illustrations et les favoris de %@"
           }
         },
         "hi" : {
@@ -307431,7 +307431,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’accès complet au disque permet à %@ d’utiliser les paroles et illustrations déjà sur ce Mac et d’afficher le bouton Favori ; seuls le cache de paroles, la file d’attente, les favoris et les illustrations sont lus"
+            "value" : "L’accès complet au disque permet à %@ d’utiliser les paroles et illustrations déjà sur ce Mac et d’afficher le bouton Favori ; seuls le cache de paroles, la file d’attente, les favoris et les illustrations sont lus"
           }
         },
         "hi" : {
@@ -307972,7 +307972,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лёгкий плеер локальной музыки с открытым кодом"
+            "value" : "Легкий плеер локальной музыки с открытым кодом"
           }
         },
         "th" : {
@@ -308138,7 +308138,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisation Accessibilité manquante : les paroles de %@ peuvent être décalées de quelques dixièmes de seconde après le début de la lecture, les commandes Aléatoire, Répéter et Volume sont masquées, et Lyrimuse ne peut pas mettre en pause, reprendre ou changer de morceau sans le focus multimédia du système"
+            "value" : "Autorisation Accessibilité manquante : les paroles de %@ peuvent être décalées de quelques dixièmes de seconde après le début de la lecture, les commandes Aléatoire, Répéter et Volume sont masquées, et Lyrimuse ne peut pas mettre en pause, reprendre ou changer de morceau sans le focus multimédia du système"
           }
         },
         "hi" : {
@@ -309751,7 +309751,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваш API Key без Pro, поэтому Last.fm перестал его принимать. После оформления подписки Pro всё возобновится автоматически"
+            "value" : "Ваш API Key без Pro, поэтому Last.fm перестал его принимать. После оформления подписки Pro все возобновится автоматически"
           }
         },
         "th" : {
@@ -310963,7 +310963,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Насколько ещё не спетые строки темнее текущей"
+            "value" : "Насколько еще не спетые строки темнее текущей"
           }
         },
         "th" : {
@@ -311129,7 +311129,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flou des lignes autres que la ligne en cours ; à 0 %, aucun flou"
+            "value" : "Flou des lignes autres que la ligne en cours ; à 0 %, aucun flou"
           }
         },
         "hi" : {
@@ -311937,7 +311937,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Comme les paroles » est deux graisses plus fin que les paroles"
+            "value" : "« Comme les paroles » est deux graisses plus fin que les paroles"
           }
         },
         "hi" : {
@@ -312038,7 +312038,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Comme les paroles » est une graisse plus fin que les paroles"
+            "value" : "« Comme les paroles » est une graisse plus fin que les paroles"
           }
         },
         "hi" : {
@@ -313452,13 +313452,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taille : %@"
+            "value" : "Taille : %@"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आकार: %@"
+            "value" : "आकार : %@"
           }
         },
         "it" : {
@@ -313755,7 +313755,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configuré : cliquez pour voir"
+            "value" : "Configuré : cliquez pour voir"
           }
         },
         "hi" : {
@@ -314260,7 +314260,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » n’accepte pas le contrôle de lecture par d’autres apps"
+            "value" : "« %@ » n’accepte pas le contrôle de lecture par d’autres apps"
           }
         },
         "hi" : {
@@ -314700,7 +314700,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse бесплатный и с открытым исходным кодом, у него нет доходов, чтобы оплатить подписку. Если вы готовы её спонсировать, функции Last.fm снова заработают как обычно. Спасибо"
+            "value" : "Lyrimuse бесплатный и с открытым исходным кодом, у него нет доходов, чтобы оплатить подписку. Если вы готовы ее спонсировать, функции Last.fm снова заработают как обычно. Спасибо"
           }
         },
         "th" : {
@@ -316280,7 +316280,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de QQ Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "L’API de QQ Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -327335,7 +327335,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les URL des requêtes peuvent contenir des jetons ; masquez-les avant de partager une capture"
+            "value" : "Les URL des requêtes peuvent contenir des jetons ; masquez-les avant de partager une capture"
           }
         },
         "hi" : {
@@ -329891,7 +329891,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limites atteintes : %@"
+            "value" : "Limites atteintes : %@"
           }
         },
         "hi" : {
@@ -332079,7 +332079,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст создан автоматически и не подтверждён другими источниками"
+            "value" : "Текст создан автоматически и не подтвержден другими источниками"
           }
         },
         "th" : {
@@ -332649,7 +332649,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kugou Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Kugou Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -332750,7 +332750,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kuwo Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Kuwo Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -333053,7 +333053,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Migu Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Migu Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -333154,7 +333154,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deezer a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Deezer a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -333255,7 +333255,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de recherche de Deezer a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "L’API de recherche de Deezer a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -333356,7 +333356,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YouTube Music a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "YouTube Music a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -333457,7 +333457,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de paroles de YouTube Music a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "L’API de paroles de YouTube Music a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -334972,7 +334972,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dès que vous modifiez un réglage, une carte « Personnalisé » apparaît ici. Cliquez dessus pour les enregistrer comme préréglage"
+            "value" : "Dès que vous modifiez un réglage, une carte « Personnalisé » apparaît ici. Cliquez dessus pour les enregistrer comme préréglage"
           }
         },
         "hi" : {
@@ -335174,7 +335174,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple Music a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Apple Music a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -335275,7 +335275,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de recherche d’Apple Music a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "L’API de recherche d’Apple Music a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -335412,7 +335412,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Установится автоматически, когда вы отойдёте"
+            "value" : "Установится автоматически, когда вы отойдете"
           }
         },
         "th" : {
@@ -335679,7 +335679,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PetitLyrics a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "PetitLyrics a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -335780,7 +335780,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PetitLyrics n’accepte plus les identifiants d’accès intégrés ou a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "PetitLyrics n’accepte plus les identifiants d’accès intégrés ou a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -337194,7 +337194,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accès à d’autres hôtes : %@"
+            "value" : "Accès à d’autres hôtes : %@"
           }
         },
         "hi" : {
@@ -337295,7 +337295,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Types de paroles supplémentaires : %@"
+            "value" : "Types de paroles supplémentaires : %@"
           }
         },
         "hi" : {
@@ -337396,7 +337396,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limites relevées : %@"
+            "value" : "Limites relevées : %@"
           }
         },
         "hi" : {
@@ -337699,7 +337699,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ID de morceaux supplémentaires reçus : %@"
+            "value" : "ID de morceaux supplémentaires reçus : %@"
           }
         },
         "hi" : {
@@ -338103,7 +338103,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VIBE a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "VIBE a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -338204,7 +338204,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de VIBE a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "L’API de VIBE a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -338709,7 +338709,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zing MP3 a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Zing MP3 a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -338810,7 +338810,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de Zing MP3 a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "L’API de Zing MP3 a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -338911,7 +338911,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genie a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Genie a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -339012,7 +339012,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de Genie a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "L’API de Genie a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -339113,7 +339113,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megalobiz a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Megalobiz a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -339214,7 +339214,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de Megalobiz a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "L’API de Megalobiz a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -339351,7 +339351,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст загружен пользователями и не подтверждён другими источниками"
+            "value" : "Текст загружен пользователями и не подтвержден другими источниками"
           }
         },
         "th" : {
@@ -340022,7 +340022,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ID d’autres sources supplémentaires reçus : %@"
+            "value" : "ID d’autres sources supplémentaires reçus : %@"
           }
         },
         "hi" : {
@@ -340527,7 +340527,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec cette autorisation, Lyrimuse lit la barre de progression de la fenêtre de %@ pour corriger la position après le début de la lecture ; quand sa fenêtre du mode musique est ouverte, il peut aussi changer la répétition et mettre en pause, reprendre ou changer de morceau quand une autre app a le focus multimédia du système. Sans elle, les paroles s’affichent toujours, mais peuvent avoir quelques dixièmes de seconde de retard au début, le bouton Répéter est masqué et la lecture ne peut pas être contrôlée sans le focus"
+            "value" : "Avec cette autorisation, Lyrimuse lit la barre de progression de la fenêtre de %@ pour corriger la position après le début de la lecture ; quand sa fenêtre du mode musique est ouverte, il peut aussi changer la répétition et mettre en pause, reprendre ou changer de morceau quand une autre app a le focus multimédia du système. Sans elle, les paroles s’affichent toujours, mais peuvent avoir quelques dixièmes de seconde de retard au début, le bouton Répéter est masqué et la lecture ne peut pas être contrôlée sans le focus"
           }
         },
         "hi" : {
@@ -343285,7 +343285,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisation Accessibilité manquante : la position de %@ ne peut pas être corrigée, le bouton Répéter est masqué et la lecture ne peut pas être contrôlée sans le focus multimédia du système"
+            "value" : "Autorisation Accessibilité manquante : la position de %@ ne peut pas être corrigée, le bouton Répéter est masqué et la lecture ne peut pas être contrôlée sans le focus multimédia du système"
           }
         },
         "hi" : {
@@ -344230,7 +344230,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваш API Key без Pro, поэтому функции статистики приостановлены. Скробблинг работает как прежде. После оформления подписки Pro всё возобновится автоматически"
+            "value" : "Ваш API Key без Pro, поэтому функции статистики приостановлены. Скробблинг работает как прежде. После оформления подписки Pro все возобновится автоматически"
           }
         },
         "th" : {
@@ -344497,7 +344497,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faites glisser pour échanger ; cliquez ailleurs pour terminer"
+            "value" : "Faites glisser pour échanger ; cliquez ailleurs pour terminer"
           }
         },
         "hi" : {
@@ -344533,7 +344533,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перетащите, чтобы поменять местами; щёлкните в другом месте, чтобы закончить"
+            "value" : "Перетащите, чтобы поменять местами; щелкните в другом месте, чтобы закончить"
           }
         },
         "th" : {
@@ -345305,7 +345305,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déconnecter ListenBrainz ?"
+            "value" : "Déconnecter ListenBrainz ?"
           }
         },
         "hi" : {
@@ -346048,7 +346048,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С Днём святого Валентина! Пусть вам встретятся песни, которые вы полюбите"
+            "value" : "С Днем святого Валентина! Пусть вам встретятся песни, которые вы полюбите"
           }
         },
         "th" : {
@@ -346447,7 +346447,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérification impossible auprès de Last.fm ; l’envoi peut créer des doublons"
+            "value" : "Vérification impossible auprès de Last.fm ; l’envoi peut créer des doublons"
           }
         },
         "hi" : {
@@ -346483,7 +346483,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удаётся сверить с Last.fm; при отправке могут появиться дубликаты"
+            "value" : "Не удается сверить с Last.fm; при отправке могут появиться дубликаты"
           }
         },
         "th" : {
@@ -346501,7 +346501,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не вдається звірити з Last.fm; під час надсилання можуть з’явитися дублікати"
+            "value" : "Не вдається звірити з Last.fm; під час надсилання можуть зʼявитися дублікати"
           }
         },
         "vi" : {
@@ -347493,7 +347493,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С Днём смеха! Но тексты песен сегодня — чистая правда"
+            "value" : "С Днем смеха! Но тексты песен сегодня — чистая правда"
           }
         },
         "th" : {
@@ -347594,7 +347594,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Всё равно дослать"
+            "value" : "Все равно дослать"
           }
         },
         "th" : {
@@ -347861,7 +347861,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La vérification auprès de Last.fm est de nouveau possible ; les %@ autres seront vérifiées automatiquement"
+            "value" : "La vérification auprès de Last.fm est de nouveau possible ; les %@ autres seront vérifiées automatiquement"
           }
         },
         "hi" : {
@@ -347998,7 +347998,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Медиаплеер с открытым кодом от VideoLAN, воспроизводящий почти всё"
+            "value" : "Медиаплеер с открытым кодом от VideoLAN, воспроизводящий почти все"
           }
         },
         "th" : {
@@ -348010,7 +348010,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neredeyse her şeyi oynatan, VideoLAN'ın açık kaynaklı medya oynatıcısı"
+            "value" : "Neredeyse her şeyi oynatan, VideoLAN’ın açık kaynaklı medya oynatıcısı"
           }
         },
         "uk" : {
@@ -348366,7 +348366,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm Pro requis : scrobble en pause"
+            "value" : "Last.fm Pro requis : scrobble en pause"
           }
         },
         "hi" : {
@@ -348467,7 +348467,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reconnexion requise : scrobble en pause"
+            "value" : "Reconnexion requise : scrobble en pause"
           }
         },
         "hi" : {
@@ -348568,7 +348568,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API Key intégrée requiert Pro : scrobble en pause"
+            "value" : "L’API Key intégrée requiert Pro : scrobble en pause"
           }
         },
         "hi" : {
@@ -348669,7 +348669,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fonctions de statistiques suspendues : le scrobble fonctionne toujours"
+            "value" : "Fonctions de statistiques suspendues : le scrobble fonctionne toujours"
           }
         },
         "hi" : {
@@ -348809,13 +348809,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Échec du scrobble : %@ écoute en attente de renvoi"
+                  "value" : "Échec du scrobble : %@ écoute en attente de renvoi"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Échec du scrobble : %@ écoutes en attente de renvoi"
+                  "value" : "Échec du scrobble : %@ écoutes en attente de renvoi"
                 }
               }
             }
@@ -348893,7 +348893,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Скробблинг не удался — %@ прослушивание ждёт повторной отправки"
+                  "value" : "Скробблинг не удался — %@ прослушивание ждет повторной отправки"
                 }
               },
               "few" : {
@@ -350619,7 +350619,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Source : ListenBrainz"
+            "value" : "Source : ListenBrainz"
           }
         },
         "hi" : {
@@ -351062,13 +351062,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Échec de l’envoi : %@ écoute en attente de renvoi"
+                  "value" : "Échec de l’envoi : %@ écoute en attente de renvoi"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Échec de l’envoi : %@ écoutes en attente de renvoi"
+                  "value" : "Échec de l’envoi : %@ écoutes en attente de renvoi"
                 }
               }
             }
@@ -351146,7 +351146,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Отправка не удалась — %@ прослушивание ждёт повторной отправки"
+                  "value" : "Отправка не удалась — %@ прослушивание ждет повторной отправки"
                 }
               },
               "few" : {
@@ -352838,7 +352838,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Статистика ещё считается"
+            "value" : "Статистика еще считается"
           }
         },
         "th" : {
@@ -353105,7 +353105,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz n’a pas encore recalculé cette période ; les écoutes récentes peuvent manquer"
+            "value" : "ListenBrainz n’a pas encore recalculé cette période ; les écoutes récentes peuvent manquer"
           }
         },
         "hi" : {
@@ -353141,7 +353141,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz ещё не пересчитал этот период, недавние прослушивания могут не учитываться"
+            "value" : "ListenBrainz еще не пересчитал этот период, недавние прослушивания могут не учитываться"
           }
         },
         "th" : {
@@ -353355,7 +353355,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@’de o güne ait dinleme yok"
+            "value" : "%@ üzerinde o güne ait dinleme yok"
           }
         },
         "uk" : {
@@ -353408,7 +353408,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de charger les écoutes de ce jour : %@ n’a pas répondu"
+            "value" : "Impossible de charger les écoutes de ce jour : %@ n’a pas répondu"
           }
         },
         "hi" : {
@@ -353509,7 +353509,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de charger « Ce jour-là » : %@ n’a pas répondu"
+            "value" : "Impossible de charger « Ce jour-là » : %@ n’a pas répondu"
           }
         },
         "hi" : {
@@ -353610,7 +353610,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de charger l’origine des artistes ; nouvel essai automatique bientôt"
+            "value" : "Impossible de charger l’origine des artistes ; nouvel essai automatique bientôt"
           }
         },
         "hi" : {
@@ -353913,7 +353913,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seuls les lecteurs cochés sont envoyés à ListenBrainz ; les lecteurs web comptent comme leur navigateur"
+            "value" : "Seuls les lecteurs cochés sont envoyés à ListenBrainz ; les lecteurs web comptent comme leur navigateur"
           }
         },
         "hi" : {
@@ -354558,13 +354558,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Rattrapage interrompu : %@ écoute restante, reprise possible plus tard"
+                  "value" : "Rattrapage interrompu : %@ écoute restante, reprise possible plus tard"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Rattrapage interrompu : %@ écoutes restantes, reprise possible plus tard"
+                  "value" : "Rattrapage interrompu : %@ écoutes restantes, reprise possible plus tard"
                 }
               }
             }
@@ -355122,7 +355122,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подсчёт…"
+            "value" : "Подсчет…"
           }
         },
         "th" : {
@@ -355855,7 +355855,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz importe depuis Last.fm : chaque morceau est enregistré deux fois"
+            "value" : "ListenBrainz importe depuis Last.fm : chaque morceau est enregistré deux fois"
           }
         },
         "hi" : {
@@ -355956,7 +355956,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz est connecté à Spotify et importe ses écoutes ; excluez Spotify ici"
+            "value" : "ListenBrainz est connecté à Spotify et importe ses écoutes ; excluez Spotify ici"
           }
         },
         "hi" : {
@@ -355992,7 +355992,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz подключён к Spotify и сам импортирует его прослушивания; исключите Spotify здесь"
+            "value" : "ListenBrainz подключен к Spotify и сам импортирует его прослушивания; исключите Spotify здесь"
           }
         },
         "th" : {
@@ -356259,7 +356259,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Décoche Spotify dans « Lecteurs à envoyer ». ListenBrainz continue d’importer lui-même les écoutes Spotify"
+            "value" : "Décoche Spotify dans « Lecteurs à envoyer ». ListenBrainz continue d’importer lui-même les écoutes Spotify"
           }
         },
         "hi" : {
@@ -356764,7 +356764,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre le site ListenBrainz : choisissez Disable sous Spotify et enregistrez. Ensuite, seul Spotify lu sur ce Mac est envoyé"
+            "value" : "Ouvre le site ListenBrainz : choisissez Disable sous Spotify et enregistrez. Ensuite, seul Spotify lu sur ce Mac est envoyé"
           }
         },
         "hi" : {
@@ -357269,7 +357269,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas d’accès complet au disque ; impossible de lire les transcriptions d’épisodes de %@"
+            "value" : "Pas d’accès complet au disque ; impossible de lire les transcriptions d’épisodes de %@"
           }
         },
         "hi" : {
@@ -357370,7 +357370,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’accès complet au disque permet d’afficher mot à mot les transcriptions d’épisodes de %@ ; seul leur cache de transcriptions est lu"
+            "value" : "L’accès complet au disque permet d’afficher mot à mot les transcriptions d’épisodes de %@ ; seul leur cache de transcriptions est lu"
           }
         },
         "hi" : {
@@ -357471,7 +357471,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ garde les transcriptions d’épisodes dans un dossier protégé. Avec l’accès, les épisodes qui en ont une l’affichent mot à mot ; sinon, les épisodes ne sont pas affichés"
+            "value" : "%@ garde les transcriptions d’épisodes dans un dossier protégé. Avec l’accès, les épisodes qui en ont une l’affichent mot à mot ; sinon, les épisodes ne sont pas affichés"
           }
         },
         "hi" : {
@@ -357673,7 +357673,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce Mac conserve les écoutes faites sans Last.fm connecté et celles non envoyées à ListenBrainz ; importez les écoutes Last.fm plus anciennes depuis un fichier dans « Règles »"
+            "value" : "Ce Mac conserve les écoutes faites sans Last.fm connecté et celles non envoyées à ListenBrainz ; importez les écoutes Last.fm plus anciennes depuis un fichier dans « Règles »"
           }
         },
         "hi" : {
@@ -357709,7 +357709,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Этот Mac сохраняет прослушивания без подключённого Last.fm и те, что не отправлены в ListenBrainz; более ранние прослушивания Last.fm можно импортировать из файла в разделе «Правила»"
+            "value" : "Этот Mac сохраняет прослушивания без подключенного Last.fm и те, что не отправлены в ListenBrainz; более ранние прослушивания Last.fm можно импортировать из файла в разделе «Правила»"
           }
         },
         "th" : {
@@ -357976,7 +357976,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Envoyer les écoutes à ListenBrainz » est désactivé ci-dessus, ces réglages sont donc sans effet pour l’instant"
+            "value" : "« Envoyer les écoutes à ListenBrainz » est désactivé ci-dessus, ces réglages sont donc sans effet pour l’instant"
           }
         },
         "hi" : {
@@ -358279,7 +358279,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quelle part d’un morceau doit être lue pour envoyer l’écoute\n50 % : la moitié ou 4 minutes, selon le premier seuil atteint (règle de ListenBrainz)\n75 % / 90 % : cette part du morceau\nFin du morceau : seulement s’il est lu jusqu’au bout ; les morceaux passés ne sont pas envoyés"
+            "value" : "Quelle part d’un morceau doit être lue pour envoyer l’écoute\n50 % : la moitié ou 4 minutes, selon le premier seuil atteint (règle de ListenBrainz)\n75 % / 90 % : cette part du morceau\nFin du morceau : seulement s’il est lu jusqu’au bout ; les morceaux passés ne sont pas envoyés"
           }
         },
         "hi" : {
@@ -358683,7 +358683,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer cette écoute ?"
+            "value" : "Supprimer cette écoute ?"
           }
         },
         "hi" : {
@@ -358784,7 +358784,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette écoute de « %@ » sera supprimée de ListenBrainz à la prochaine heure pile"
+            "value" : "Cette écoute de « %@ » sera supprimée de ListenBrainz à la prochaine heure pile"
           }
         },
         "hi" : {
@@ -358832,7 +358832,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” şarkısının bu dinlemesi bir sonraki saat başında ListenBrainz'den silinecek"
+            "value" : "“%@” şarkısının bu dinlemesi bir sonraki saat başında ListenBrainz’den silinecek"
           }
         },
         "uk" : {
@@ -359558,7 +359558,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz больше не импортирует из Spotify, а здесь Spotify исключён"
+            "value" : "ListenBrainz больше не импортирует из Spotify, а здесь Spotify исключен"
           }
         },
         "th" : {
@@ -360176,7 +360176,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz'deki yeni dinlemeler ekleniyor"
+            "value" : "ListenBrainz’deki yeni dinlemeler ekleniyor"
           }
         },
         "uk" : {
@@ -360229,7 +360229,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En pause : jeton refusé. Les écoutes en attente seront envoyées après le changement de jeton"
+            "value" : "En pause : jeton refusé. Les écoutes en attente seront envoyées après le changement de jeton"
           }
         },
         "hi" : {
@@ -360431,7 +360431,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le bouton Réduire n’apparaît plus à gauche des paroles. Réduisez depuis l’extrémité gauche de la page « Plus » ou avec le raccourci"
+            "value" : "Le bouton Réduire n’apparaît plus à gauche des paroles. Réduisez depuis l’extrémité gauche de la page « Plus » ou avec le raccourci"
           }
         },
         "hi" : {
@@ -360532,7 +360532,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nécessite le bouton « Plus » ou un raccourci pour développer/réduire"
+            "value" : "Nécessite le bouton « Plus » ou un raccourci pour développer/réduire"
           }
         },
         "hi" : {
@@ -360835,7 +360835,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Better Lyrics a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+            "value" : "Better Lyrics a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
           }
         },
         "hi" : {
@@ -360936,7 +360936,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API de Better Lyrics a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+            "value" : "L’API de Better Lyrics a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
           }
         },
         "hi" : {
@@ -361542,7 +361542,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans « Paramètres » de ytm-rs, trouvez « Connexions » et activez « Stream Deck »"
+            "value" : "Dans « Paramètres » de ytm-rs, trouvez « Connexions » et activez « Stream Deck »"
           }
         },
         "hi" : {
@@ -361946,7 +361946,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoute à ListenBrainz les écoutes des 30 derniers jours présentes uniquement sur Last.fm ; celles présentes des deux côtés ne sont pas ajoutées à nouveau. Pour les plus anciennes, utilisez Importer depuis un fichier"
+            "value" : "Ajoute à ListenBrainz les écoutes des 30 derniers jours présentes uniquement sur Last.fm ; celles présentes des deux côtés ne sont pas ajoutées à nouveau. Pour les plus anciennes, utilisez Importer depuis un fichier"
           }
         },
         "hi" : {
@@ -362047,7 +362047,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoute à Last.fm les écoutes présentes uniquement sur ListenBrainz ; celles présentes des deux côtés ne sont pas ajoutées à nouveau"
+            "value" : "Ajoute à Last.fm les écoutes présentes uniquement sur ListenBrainz ; celles présentes des deux côtés ne sont pas ajoutées à nouveau"
           }
         },
         "hi" : {
@@ -362715,7 +362715,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz importe depuis Last.fm : la synchronisation est en pause"
+            "value" : "ListenBrainz importe depuis Last.fm : la synchronisation est en pause"
           }
         },
         "hi" : {
@@ -362953,7 +362953,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удаётся прочитать прослушивания Last.fm. Выберите источники, которых нет в Last.fm"
+            "value" : "Не удается прочитать прослушивания Last.fm. Выберите источники, которых нет в Last.fm"
           }
         },
         "th" : {
@@ -364564,13 +364564,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ajouter %@ écoute à Last.fm ?"
+                  "value" : "Ajouter %@ écoute à Last.fm ?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ajouter %@ écoutes à Last.fm ?"
+                  "value" : "Ajouter %@ écoutes à Last.fm ?"
                 }
               }
             }
@@ -365061,7 +365061,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dernière synchronisation : %@"
+            "value" : "Dernière synchronisation : %@"
           }
         },
         "hi" : {
@@ -365162,7 +365162,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En pause : %@"
+            "value" : "En pause : %@"
           }
         },
         "hi" : {
@@ -365465,7 +365465,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Synchronisation des écoutes en pause : %@"
+            "value" : "Synchronisation des écoutes en pause : %@"
           }
         },
         "hi" : {
@@ -365566,7 +365566,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Synchroniser automatiquement vers Last.fm ?"
+            "value" : "Synchroniser automatiquement vers Last.fm ?"
           }
         },
         "hi" : {
@@ -366006,7 +366006,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Хроника прослушиваний строится по прослушиваниям Last.fm и появится автоматически, когда будет подключён Pro"
+            "value" : "Хроника прослушиваний строится по прослушиваниям Last.fm и появится автоматически, когда будет подключен Pro"
           }
         },
         "th" : {
@@ -366422,7 +366422,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Güncellemeleri doğrudan GitHub'dan al"
+            "value" : "Güncellemeleri doğrudan GitHub’dan al"
           }
         },
         "uk" : {
@@ -366576,7 +366576,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoute les écoutes absentes de ListenBrainz depuis un JSON ou CSV exporté avec un site d’export ; le fichier n’est lu que sur ce Mac"
+            "value" : "Ajoute les écoutes absentes de ListenBrainz depuis un JSON ou CSV exporté avec un site d’export ; le fichier n’est lu que sur ce Mac"
           }
         },
         "hi" : {
@@ -368725,7 +368725,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скробблинг работает как прежде, а статистика вернётся автоматически, когда благодаря поддержке встроенный API Key получит Pro"
+            "value" : "Скробблинг работает как прежде, а статистика вернется автоматически, когда благодаря поддержке встроенный API Key получит Pro"
           }
         },
         "th" : {
@@ -368945,7 +368945,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введіть ім’я користувача Last.fm на сайті експорту й експортуйте JSON або CSV"
+            "value" : "Введіть імʼя користувача Last.fm на сайті експорту й експортуйте JSON або CSV"
           }
         },
         "vi" : {
@@ -368992,7 +368992,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exportez-les sur un site d’export, puis importez-les ; rien n’est enregistré deux fois"
+            "value" : "Exportez-les sur un site d’export, puis importez-les ; rien n’est enregistré deux fois"
           }
         },
         "hi" : {
@@ -369093,7 +369093,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Synchroniser depuis Last.fm ne couvre que les 30 derniers jours ; exportez les plus anciennes sur un site d’export, puis importez-les"
+            "value" : "Synchroniser depuis Last.fm ne couvre que les 30 derniers jours ; exportez les plus anciennes sur un site d’export, puis importez-les"
           }
         },
         "hi" : {
@@ -369194,7 +369194,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une fois l’export terminé, ListenBrainz vous enverra un e-mail ; aucune action n’est nécessaire"
+            "value" : "Une fois l’export terminé, ListenBrainz vous enverra un e-mail ; aucune action n’est nécessaire"
           }
         },
         "hi" : {
@@ -369598,7 +369598,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La progression de la synchronisation s’affiche en haut de la page ; faites un clic droit sur la carte des statistiques pour la recharger"
+            "value" : "La progression de la synchronisation s’affiche en haut de la page ; faites un clic droit sur la carte des statistiques pour la recharger"
           }
         },
         "hi" : {
@@ -370056,7 +370056,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Без завантаження файлів, у п’ять кроків"
+            "value" : "Без завантаження файлів, у пʼять кроків"
           }
         },
         "vi" : {
@@ -370103,13 +370103,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import sur le site ListenBrainz : étape %@ sur 5"
+            "value" : "Import sur le site ListenBrainz : étape %@ sur 5"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ListenBrainz वेबसाइट पर इंपोर्ट: चरण %@/5"
+            "value" : "ListenBrainz वेबसाइट पर इंपोर्ट : चरण %@/5"
           }
         },
         "it" : {
@@ -370305,7 +370305,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connectez Last.fm sur le site et laissez « Start import from » vide"
+            "value" : "Connectez Last.fm sur le site et laissez « Start import from » vide"
           }
         },
         "hi" : {
@@ -371206,13 +371206,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Échec de l’import sur le site : %@"
+            "value" : "Échec de l’import sur le site : %@"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "वेबसाइट पर इंपोर्ट में गड़बड़ी: %@"
+            "value" : "वेबसाइट पर इंपोर्ट में गड़बड़ी : %@"
           }
         },
         "it" : {
@@ -371610,7 +371610,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rattrapez les écoutes de la pause ; celles déjà sur ListenBrainz sont ignorées"
+            "value" : "Rattrapez les écoutes de la pause ; celles déjà sur ListenBrainz sont ignorées"
           }
         },
         "hi" : {
@@ -372115,7 +372115,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attendez que le site affiche « Synced »"
+            "value" : "Attendez que le site affiche « Synced »"
           }
         },
         "hi" : {
@@ -372169,7 +372169,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дочекайтеся, поки на сайті з’явиться «Synced»"
+            "value" : "Дочекайтеся, поки на сайті зʼявиться «Synced»"
           }
         },
         "vi" : {
@@ -372519,7 +372519,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce Mac conserve les écoutes non envoyées à Last.fm ; Last.fm n’accepte que les écoutes des deux dernières semaines"
+            "value" : "Ce Mac conserve les écoutes non envoyées à Last.fm ; Last.fm n’accepte que les écoutes des deux dernières semaines"
           }
         },
         "hi" : {
@@ -372876,7 +372876,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сторонні сайти, не пов’язані з Last.fm"
+            "value" : "Сторонні сайти, не повʼязані з Last.fm"
           }
         },
         "vi" : {
@@ -374708,7 +374708,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अनुवाद: %@"
+            "value" : "अनुवाद : %@"
           }
         },
         "it" : {
@@ -374940,7 +374940,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не используется, пока ключ не введён"
+            "value" : "Не используется, пока ключ не введен"
           }
         },
         "th" : {
@@ -377566,7 +377566,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пока ключ не введён, используется бесплатный сервис"
+            "value" : "Пока ключ не введен, используется бесплатный сервис"
           }
         },
         "th" : {
@@ -379449,13 +379449,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de récupérer les modèles : %@"
+            "value" : "Impossible de récupérer les modèles : %@"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "मॉडल सूची नहीं मिली: %@"
+            "value" : "मॉडल सूची नहीं मिली : %@"
           }
         },
         "it" : {
@@ -380498,13 +380498,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%d version : %@"
+                  "value" : "%d version : %@"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%d versions : %@"
+                  "value" : "%d versions : %@"
                 }
               }
             }
@@ -380516,13 +380516,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%d संस्करण: %@"
+                  "value" : "%d संस्करण : %@"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%d संस्करण: %@"
+                  "value" : "%d संस्करण : %@"
                 }
               }
             }
@@ -382323,7 +382323,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Розширення Lyrimuse під’єднано"
+            "value" : "Розширення Lyrimuse підʼєднано"
           }
         },
         "vi" : {
@@ -382370,13 +382370,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non connecté : installez l’extension Lyrimuse dans ce navigateur"
+            "value" : "Non connecté : installez l’extension Lyrimuse dans ce navigateur"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कनेक्ट नहीं है: इस ब्राउज़र में Lyrimuse एक्सटेंशन इंस्टॉल करें"
+            "value" : "कनेक्ट नहीं है : इस ब्राउज़र में Lyrimuse एक्सटेंशन इंस्टॉल करें"
           }
         },
         "it" : {
@@ -382424,7 +382424,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Немає з’єднання: установіть розширення Lyrimuse у цьому браузері"
+            "value" : "Немає зʼєднання: установіть розширення Lyrimuse у цьому браузері"
           }
         },
         "vi" : {
@@ -382673,7 +382673,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ garde son cache de morceaux dans un dossier protégé. Avec l’accès, la durée et la page de chaque morceau sont lues ; sinon, la durée indiquée par les paroles est utilisée"
+            "value" : "%@ garde son cache de morceaux dans un dossier protégé. Avec l’accès, la durée et la page de chaque morceau sont lues ; sinon, la durée indiquée par les paroles est utilisée"
           }
         },
         "hi" : {
@@ -382774,7 +382774,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas d’accès complet au disque ; impossible de lire la durée et la page des morceaux de %@"
+            "value" : "Pas d’accès complet au disque ; impossible de lire la durée et la page des morceaux de %@"
           }
         },
         "hi" : {
@@ -382875,7 +382875,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’accès complet au disque permet de lire la durée et la page des morceaux de %@ ; seul son cache de morceaux est lu"
+            "value" : "L’accès complet au disque permet de lire la durée et la page des morceaux de %@ ; seul son cache de morceaux est lu"
           }
         },
         "hi" : {
@@ -383214,7 +383214,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Со Всемирным днём музыки! Пусть песни звучат повсюду"
+            "value" : "Со Всемирным днем музыки! Пусть песни звучат повсюду"
           }
         },
         "th" : {
@@ -383315,7 +383315,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подписка Pro для встроенного API Key оплачивается за счёт поддержки и действует до %@"
+            "value" : "Подписка Pro для встроенного API Key оплачивается за счет поддержки и действует до %@"
           }
         },
         "th" : {
@@ -383416,7 +383416,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подписка Pro для встроенного API Key оплачивается за счёт поддержки"
+            "value" : "Подписка Pro для встроенного API Key оплачивается за счет поддержки"
           }
         },
         "th" : {
@@ -383618,7 +383618,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Встроенный API Key пока не получил Pro. Подписка оплачивается за счёт поддержки"
+            "value" : "Встроенный API Key пока не получил Pro. Подписка оплачивается за счет поддержки"
           }
         },
         "th" : {
@@ -383737,7 +383737,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Розширення Lyrimuse встановлено. Під’єднається, коли ви відкриєте сторінку плеєра"
+            "value" : "Розширення Lyrimuse встановлено. Підʼєднається, коли ви відкриєте сторінку плеєра"
           }
         },
         "vi" : {
@@ -383784,7 +383784,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez « Autoriser » quand macOS demande l’autorisation"
+            "value" : "Choisissez « Autoriser » quand macOS demande l’autorisation"
           }
         },
         "hi" : {
@@ -383885,7 +383885,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous écoutez YouTube Music ou Spotify dans %@ ?"
+            "value" : "Vous écoutez YouTube Music ou Spotify dans %@ ?"
           }
         },
         "hi" : {

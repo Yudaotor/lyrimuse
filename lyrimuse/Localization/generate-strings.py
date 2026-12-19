@@ -36,6 +36,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CATALOG = os.path.join(ROOT, "Localizable.xcstrings")
@@ -356,6 +357,228 @@ def trailing_period_problems(strings, source_lang):
     return out
 
 
+# 各语言的排版规则,条文在 `<语言>-STYLE.md`(没登记的语言不查),见 14 章决策 348。每条规则收一段译文、返回问题说明
+# (写明该怎么改)。查之前先把照原样写的片段换成 U+FFFC:URL、反引号里的代码、键里原样出现的含字母的词(专有名词、
+# 「如 Привет → Privet」这类示例词)。规则只认不换行空格 U+00A0,源码里一律写转义。
+NBSP = "\u00a0"
+VERBATIM_MARK = "\ufffc"
+URL_OR_CODE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+|`[^`]*`")
+KEY_LATIN_RUN = re.compile(r"[^\s\u3000-\u303f\u3400-\u9fff\uff00-\uffef「」『』]+")
+LETTER = re.compile(r"[^\W\d_]")
+
+
+def _typo_fr(t):
+    bad = []
+    if "'" in t:
+        bad.append("直撇号 ' 要写 ’")
+    if re.search(r" [?!;:»]", t) or "« " in t:
+        bad.append("; : ? ! » 前或 « 后是普通空格,换成不换行空格 U+00A0")
+    if re.search(r"[^\s\u00a0\u202f=/?!.%)(…\d]([?!;»])", t) and "://" not in t:
+        bad.append("? ! ; » 前缺不换行空格 U+00A0")
+    if re.search(r"«[^\u00a0]", t):
+        bad.append("« 后缺不换行空格 U+00A0")
+    if re.search(r"[A-Za-zÀ-ÿ%@\])»]:(\s|$)", t):
+        bad.append("冒号前缺不换行空格 U+00A0")
+    return bad
+
+
+def _typo_de(t):
+    bad = []
+    if '"' in t or "«" in t or "»" in t:
+        bad.append("引号要用 „…“")
+    if "„" in t and "“" not in t:
+        bad.append("„ 没有配对的 “")
+    if re.search(r"[ \u00a0][:;?!]", t):
+        bad.append(": ; ? ! 前不留空格")
+    return bad
+
+
+def _typo_it_pt(t):
+    bad = []
+    if "'" in t:
+        bad.append("直撇号 ' 要写 ’")
+    if '"' in t or "«" in t or "»" in t or "„" in t:
+        bad.append("引号要用 “…”")
+    if t.count("“") != t.count("”"):
+        bad.append("“ ” 没配对")
+    if re.search(r"[ \u00a0][:;?!]", t):
+        bad.append(": ; ? ! 前不留空格")
+    if " …" in t:
+        bad.append("… 前不留空格")
+    return bad
+
+
+def _typo_east_slavic(t):
+    bad = []
+    if '"' in t or "“" in t.replace("„", "") and "„" not in t:
+        bad.append("引号要用 «…»(嵌套用 „…“)")
+    if t.count("«") != t.count("»"):
+        bad.append("« » 没配对")
+    if t.count("„") != t.count("“"):
+        bad.append("„ “ 没配对")
+    if re.search(r"[ \u00a0][:;?!…]", t):
+        bad.append(": ; ? ! … 前不留空格")
+    if re.search(r"\S—|—\S", t):
+        bad.append("破折号 — 两边要空格")
+    if NBSP in t:
+        bad.append("别写不换行空格")
+    return bad
+
+
+def _typo_ru(t):
+    bad = _typo_east_slavic(t)
+    if "'" in t:
+        bad.append("直撇号 ' 要写 ’")
+    if "ё" in t or "Ё" in t:
+        bad.append("写 е 不写 ё(同 Apple 俄语)")
+    return bad
+
+
+def _typo_uk(t):
+    bad = _typo_east_slavic(t)
+    if "'" in t or "’" in t:
+        bad.append("撇号要写 ʼ(U+02BC,同 Apple 乌克兰语:памʼять)")
+    if re.search(r"[ыэъёЫЭЪЁ]", t):
+        bad.append("出现俄语字母 ы э ъ ё")
+    for w in re.findall(r"[\w\u02bc]+", t):
+        if re.search(r"[\u0400-\u04ff]", w) and re.search(r"[A-Za-z]", w):
+            bad.append(f"西里尔词里混了拉丁字母:{w}")
+    return bad
+
+
+def _typo_th(t):
+    bad = []
+    if re.search(r"[\u0e50-\u0e59]", t):
+        bad.append("用阿拉伯数字,不用泰文数字 ๐-๙")
+    if re.search(r"[\u200b\u200c\u200d\u2060\ufeff]", t):
+        bad.append("别插零宽字符")
+    if re.search(r"[\"«»„「」]", t):
+        bad.append("引号只用 “…”")
+    if t.count("“") != t.count("”"):
+        bad.append("“ ” 没配对")
+    if "..." in t:
+        bad.append("省略号写 …")
+    if NBSP in t:
+        bad.append("别写不换行空格")
+    # 泰文缩写(พ.ศ.、ม.ค.、น.)以外,泰文后面跟英文句点就是残留的句号
+    rest = re.sub(r"(?:(?<=\s)|^)(?:[\u0e01-\u0e4e]{1,2}\.)+", "", t)
+    if re.search(r"[\u0e01-\u0e4e]\.(?:\s|$)", rest):
+        bad.append("泰文后面不加句点")
+    # ๆ 前面有空格时 CoreText 会把它折到行首
+    if re.search(r"\s\u0e46|\u0e46[\u0e01-\u0e4e]", t):
+        bad.append("ๆ 贴前词、后空一格(ต่างๆ ที่)")
+    return bad
+
+
+# 土耳其语词首是无点大写 I 的常用词(其余以 I 开头、后面跟小写的词多半是 İ 写错了)
+TR_DOTLESS_I_WORDS = ("Işık", "Isı", "Ilık", "Irmak", "Ispanak", "Ismarla", "Incoming", "Intel", "Instagram", "Inter")
+
+
+def _typo_tr(t):
+    bad = []
+    if "'" in t:
+        bad.append("直撇号 ' 要写 ’(同 Apple 土耳其语:Mac’inizde)")
+    if re.search(r"[\"«»„「」]", t):
+        bad.append("引号只用 “…”")
+    if t.count("“") != t.count("”"):
+        bad.append("“ ” 没配对")
+    if "..." in t:
+        bad.append("省略号写 …")
+    if NBSP in t:
+        bad.append("别写不换行空格")
+    if re.search(r" [:;?!…]", t):
+        bad.append(": ; ? ! … 前不留空格")
+    # 插值后的格后缀随被插的值做元音和谐,写死一种必错
+    for m in ARG_SPEC.finditer(t):
+        if m.group(2) == "%":
+            continue
+        if re.match(r"[’'][A-Za-zÇĞİÖŞÜçğıöşü]|[a-zçğıöşü]", t[m.end():m.end() + 2]):
+            bad.append(f"插值 {m.group(0)} 后面直接接了后缀({t[m.start():m.end() + 6]}…),"
+                       f"改成同位名词 / 后置词 / 冒号挪位(tr-STYLE.md 列了几种写法)")
+    for w in re.findall(r"\bI[a-zçğıöşü]+", t):
+        if not w.startswith(TR_DOTLESS_I_WORDS):
+            bad.append(f"{w}:这里多半该是带点的 İ")
+    return bad
+
+
+def _typo_hi(t):
+    bad = []
+    if re.search(r"[\u0966-\u096F]", t):
+        bad.append("用阿拉伯数字,不用天城文数字 ०-९")
+    if re.search(r"[\u0958-\u095F]", t):
+        bad.append("nukta 写组合字符(फ + ़),别写预组合码位")
+    if unicodedata.normalize("NFC", t) != t:
+        bad.append("不是 NFC")
+    if re.search(r"[\u200b\u200c\u200d\u2060\ufeff]", t):
+        bad.append("别插零宽字符")
+    if NBSP in t:
+        bad.append("别写不换行空格")
+    if re.search(r"[\"«»„「」]", t):
+        bad.append("引号只用 “…”")
+    if t.count("“") != t.count("”"):
+        bad.append("“ ” 没配对")
+    if "..." in t:
+        bad.append("省略号写 …")
+    if re.search(r"[\u0964\u0965]\s*$", t):
+        bad.append("结尾不加 danda「।」")
+    if re.search(r"[\u0900-\u0963]\.(?:\s|$)", t):
+        bad.append("天城文句子之间用 danda「।」,不用句点")
+    if re.search(r"\s\u0964", t):
+        bad.append("danda 前不留空格")
+    if re.search(r"\u0964(?=\S)", t):
+        bad.append("danda 后空一格")
+    if re.search(r"[A-Za-z0-9][\u0900-\u0963]|[\u0900-\u0963][A-Za-z]", t):
+        bad.append("拉丁字母和天城文之间要空格(后置词单写:“Spotify में”)")
+    for m in ARG_SPEC.finditer(t):
+        if m.group(2) != "%" and re.match(r"[\u0900-\u0963]", t[m.end():m.end() + 1]):
+            bad.append(f"插值 {m.group(0)} 后面紧贴天城文,后置词前空一格(“%@ में”)")
+    if re.search(r"[\u0900-\u0963\u0970-\u097F]:", t):
+        bad.append("冒号前空一格(“कलाकार : %@”),天城文后紧贴的冒号像 visarga")
+    if re.search(r"\u090F\u0902(?![\u0900-\u097F])", t):
+        bad.append("祈使 / 复数词尾写 chandrabindu -एँ,不写 -एं")
+    if re.search(r"(?:^|\s)(?:तुम|तुम्हारा|तुम्हारी|तुम्हारे|तू|तेरा|तेरी|तेरे)(?=\s|$|[,?!।])", t):
+        bad.append("称呼用 आप,不用 तुम / तू")
+    return bad
+
+
+TYPOGRAPHY_RULES = {"fr": _typo_fr, "de": _typo_de, "it": _typo_it_pt, "pt-BR": _typo_it_pt, "vi": _typo_it_pt,
+                    "ru": _typo_ru, "uk": _typo_uk, "th": _typo_th, "tr": _typo_tr, "hi": _typo_hi}
+
+
+def typography_issues(lang, text, key=""):
+    """一段译文不合 `lang` 排版规则的地方(问题说明的列表)。`key` 是它的简体原文:键里原样出现的含字母的词不查;
+    键以句号结尾(两句拼在一起的前半句)时,译文末尾的句末标点和空白不查。"""
+    rule = TYPOGRAPHY_RULES.get(lang)
+    if rule is None or not text:
+        return []
+    masked = URL_OR_CODE.sub(VERBATIM_MARK, text)
+    for run in sorted(set(KEY_LATIN_RUN.findall(key)), key=len, reverse=True):
+        if "%" in run or len(run) < 2 or not LETTER.search(run):
+            continue
+        masked = re.sub(r"(?<![^\W\d_])" + re.escape(run) + r"(?![^\W\d_])", VERBATIM_MARK, masked)
+    if key.endswith(PERIODS):
+        masked = re.sub(r"[.\u0964\u0965]?\s*$", "", masked)
+    return rule(masked)
+
+
+def typography_problems(strings, source_lang):
+    """catalog 里不合各语言排版规则的译文,每条写明键、语言(plural 变体带类别)、问题和译文开头。"""
+    out = []
+    for key, entry in strings.items():
+        for lang, loc in sorted(((entry or {}).get("localizations") or {}).items()):
+            if lang == source_lang or lang not in TYPOGRAPHY_RULES:
+                continue
+            plural = ((loc or {}).get("variations") or {}).get("plural")
+            if plural is None:
+                values = [("", unit_value(loc))]
+            else:
+                values = [(f" {form}", unit_value(plural.get(form))) for form in plural]
+            for form, value in values:
+                for issue in typography_issues(lang, value or "", key):
+                    out.append(f"{key[:60]}:{lang}{form} {issue}「{value[:60]}」")
+    return out
+
+
 def escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t")
 
@@ -395,7 +618,8 @@ def add_keys(catalog, path) -> int:
                                          catalog["sourceLanguage"]: localization(key)}}
                  for key, langs in new.items()}
         errors = (plural_problems(added, catalog["sourceLanguage"]) + format_arg_problems(added, catalog["sourceLanguage"])
-                  + trailing_period_problems(added, catalog["sourceLanguage"]))
+                  + trailing_period_problems(added, catalog["sourceLanguage"])
+                  + typography_problems(added, catalog["sourceLanguage"]))
     if errors:
         print(f"✗ --add 没有写入,{len(errors)} 处问题:", file=sys.stderr)
         for e in errors:
@@ -464,7 +688,8 @@ def renamed_strings(catalog, mapping):
             if lang in spec:
                 locs[lang] = localization(spec[lang])
         out[spec["new"]] = renamed[spec["new"]] = entry
-    errors = plural_problems(renamed, source) + format_arg_problems(renamed, source) + trailing_period_problems(renamed, source)
+    errors = (plural_problems(renamed, source) + format_arg_problems(renamed, source) + trailing_period_problems(renamed, source)
+              + typography_problems(renamed, source))
     return (None, errors) if errors else (out, [])
 
 
@@ -625,6 +850,33 @@ def selftest() -> int:
     check("结尾句号:译文带句号的拒绝,缩写、省略号、键本身带句号的放行",
           [p.split(":")[1].split(" ")[0] for p in trailing_period_problems(periods, "zh-Hans")] == ["en", "ja", "ru", "en"],
           repr(trailing_period_problems(periods, "zh-Hans")))
+    nb = NBSP
+    typo = {
+        "暂停：%@": {"localizations": {
+            "fr": localization("En pause : %@"), "de": localization("Pausiert: %@"), "es": localization("En pausa : %@"),
+            "ru": localization("Пауза: %@"), "hi": localization("रुका : %@"), "tr": localization("Duraklatıldı: %@")}},
+        "已暂停": {"localizations": {"fr": localization(f"En pause{nb}: «{nb}Réduire{nb}»"), "it": localization("Nell'ordine"),
+                                  "ru": localization("Ещё раз"), "uk": localization("Під’єднано"), "hi": localization("रुका है।")}},
+        "%lld 首": {"localizations": {"fr": localization({"one": f"%lld morceau{nb}?", "other": "%lld morceaux ?"}),
+                                     "tr": localization("%lld’den fazla")}},
+        "%@ 上没有记录": {"localizations": {"tr": localization("%@’de kayıt yok"), "uk": localization("Немає записів у %@")}},
+        "外框为示意。": {"localizations": {"hi": localization("फ़्रेम सिर्फ़ उदाहरण के लिए है। "),
+                                       "fr": localization("Le cadre est indicatif. ")}},
+        "如 Ёлка、Прывітанне 和 Don't": {"localizations": {
+            "ru": localization("например, Ёлка"), "uk": localization("як-от Прывітанне"), "fr": localization("comme Don't")}},
+        "打开 https://example.com:8080 或运行代码": {"localizations": {
+            "fr": localization(f"Ouvrez https://example.com:8080 ou lancez `defaults write a 'b'`{nb}!")}},
+    }
+    typo_found = typography_problems(typo, "zh-Hans")
+    flagged = sorted({(key, lang + form) for key, entry in typo.items() for lang, loc in entry["localizations"].items()
+                      for form, value in ([("", unit_value(loc))] if "stringUnit" in loc else
+                                          [(" " + f, unit_value(u)) for f, u in loc["variations"]["plural"].items()])
+                      if typography_issues(lang, value, key)})
+    check("排版规则:各语言违规的拒绝,URL、代码、键里原样出现的词、拼接的前半句放行",
+          flagged == [("%@ 上没有记录", "tr"), ("%lld 首", "fr other"), ("%lld 首", "tr"), ("已暂停", "hi"), ("已暂停", "it"),
+                      ("已暂停", "ru"), ("已暂停", "uk"), ("暂停：%@", "fr")], repr(typo_found))
+    check("排版规则:catalog 检查每条写明键、语言和 plural 类别",
+          len(typo_found) == 8 and any(p.startswith("%lld 首:fr other ") for p in typo_found), repr(typo_found))
     rejects = {
         "格式参数个数不一样": {"另存副本：%@": {"new": "另存了副本", "en": "Saved a copy", "zh-Hant": "另存了副本"}},
         "格式参数类型不一样": {"把逐字歌词改存为 %@？": {"new": "改存为第 %lld 种格式？", "en": "Save as format %lld?",
@@ -763,6 +1015,15 @@ def main() -> int:
               f"风格指南允许的缩写登记在 TRAILING_PERIOD_ABBREVIATIONS):", file=sys.stderr)
         for p in period_problems[:20]:
             print(f"    {p}", file=sys.stderr)
+        return 1
+    typo_problems = typography_problems(strings, catalog["sourceLanguage"])
+    if typo_problems:
+        print(f"✗ {len(typo_problems)} 处译文不合该语言的排版规则(条文见 Localization/<语言>-STYLE.md,"
+              f"代码在本脚本的 TYPOGRAPHY_RULES):", file=sys.stderr)
+        for p in typo_problems[:20]:
+            print(f"    {p}", file=sys.stderr)
+        if len(typo_problems) > 20:
+            print(f"    …还有 {len(typo_problems) - 20} 处", file=sys.stderr)
         return 1
     for lang, lproj in TARGETS.items():
         lines = [HEADER]

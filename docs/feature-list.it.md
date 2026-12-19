@@ -1051,7 +1051,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 393 in tutto. 
 ### Testo › Lingua
 
 - **Lingua di traduzione**
-- **Traduci se manca**: Traduce nell'ordine impostato
+- **Traduci se manca**: Traduce nell’ordine impostato
 - **Fonti di traduzione**: Provate in ordine, dall’alto in basso
 - **Lingue per la traduzione**: Lingue di sistema usate per la traduzione sul dispositivo
 - **Modelli Bergamot**: Usa i modelli di traduzione di Firefox, da scaricare per ogni lingua

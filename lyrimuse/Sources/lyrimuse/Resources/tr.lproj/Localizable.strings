@@ -33,7 +33,7 @@
 "%1$d/%2$d 个版本" = "%1$d/%2$d sürüm";
 "%@ · 已连接 %lld 台设备" = "%@ · Bağlı aygıt: %lld";
 "%@ · 登录将在 %@ 过期，建议重新连接" = "%@ · Oturumun süresi %@ tarihinde doluyor; yeniden bağlanmanız önerilir";
-"%@ 上无当天的收听记录" = "%@’de o güne ait dinleme yok";
+"%@ 上无当天的收听记录" = "%@ üzerinde o güne ait dinleme yok";
 "%@ 不向系统报告播放进度。授权后，Lyrimuse 将读取其界面上的播放时间进行校准，并在你点按随机或循环按钮时代为操作对应按钮。未授权时仍可使用，但自动连播时进度可能偏差 1～2 秒，且不提供随机和循环按钮" = "%@ uygulaması çalma konumunu sisteme bildirmez. İzin verirseniz Lyrimuse kalibrasyon için onun penceresinde gösterilen süreyi okur ve siz karıştırma ya da yineleme düğmesini tıkladığınızda onun düğmesine basar. İzin vermezseniz yine kullanılabilir, ancak otomatik geçişte konum 1–2 saniye kayabilir ve karıştırma ile yineleme düğmeleri sunulmaz";
 "%@ 个可更新" = "%@ güncellenebilir";
 "%@ 个异常" = "%@ sorunlu";
@@ -298,7 +298,7 @@
 "Token 无效，请重新拷贝" = "Jeton geçersiz, yeniden kopyalayın";
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "VIBE’ın API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
-"VideoLAN 出品的开源全能播放器" = "Neredeyse her şeyi oynatan, VideoLAN'ın açık kaynaklı medya oynatıcısı";
+"VideoLAN 出品的开源全能播放器" = "Neredeyse her şeyi oynatan, VideoLAN’ın açık kaynaklı medya oynatıcısı";
 "Webhook 地址" = "Webhook URL’si";
 "YouTube Music 专辑页" = "YouTube Music albüm sayfası";
 "YouTube Music 使用哪个浏览器？" = "YouTube Music için hangi tarayıcıyı kullanıyorsunuz?";
@@ -1236,7 +1236,7 @@
 "将 %@ 次收听添加到 Last.fm？" = "%@ dinleme Last.fm’e eklensin mi?";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Başvuru sayfasına uygulama adı olarak yapıştırabilmeniz için “Lyrimuse” adını kopyalar";
 "将仅在 ListenBrainz 上的收听添加到 Last.fm，两边都有的收听不会重复添加" = "Yalnızca ListenBrainz’de olan dinlemeleri Last.fm’e ekler; iki tarafta da olan dinlemeler yeniden eklenmez";
-"将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "“%@” şarkısının bu dinlemesi bir sonraki saat başında ListenBrainz'den silinecek";
+"将从 ListenBrainz 删除「%@」的这次收听，整点后生效" = "“%@” şarkısının bu dinlemesi bir sonraki saat başında ListenBrainz’den silinecek";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Yerel %d kaydın tümü silinir; elle düzenlediğiniz veya adaylardan seçtiğiniz şarkı sözleri ve dışa aktarılmış şarkı sözü dosyaları da silinir. Temizlemeden önce otomatik olarak yedek alınır; bu menüdeki “Otomatik Yedekten Geri Yükle” ile geri getirilebilir. Bundan sonra çalınan parçalar için şarkı sözleri yeniden eşleştirilir";
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Hareketli kapaklar ve çevrimiçi sorgu önbelleği silinir, Lyrimuse hemen yeniden başlar; bunlar gerektiğinde yeniden alınır. Ayarlar, şarkı sözleri ve dinleme geçmişi etkilenmez";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Bu Mac’teki tüm hesap kimlik bilgileri, anahtarlar ve ayarlar silinir; sonraki açılışta kurulum kılavuzu yeniden gösterilir. Yedekler ve dışa aktarılan dosyalar etkilenmez. Yedeğiniz yoksa önce yedek alın";
@@ -2554,7 +2554,7 @@
 "正在获取模型列表…" = "Modeller alınıyor…";
 "正在补交…" = "Sonradan gönderiliyor…";
 "正在补交（%1$@/%2$@）" = "Sonradan gönderiliyor (%1$@/%2$@)";
-"正在补入 ListenBrainz 上新增的收听" = "ListenBrainz'deki yeni dinlemeler ekleniyor";
+"正在补入 ListenBrainz 上新增的收听" = "ListenBrainz’deki yeni dinlemeler ekleniyor";
 "正在解析收听次数" = "Dinleme sayısı hâlâ belirleniyor";
 "正在记录" = "Şu an skroplanıyor";
 "正在读取 ListenBrainz 上的收听（%@）" = "ListenBrainz’deki dinlemeler okunuyor (%@)";
@@ -2796,7 +2796,7 @@
 "监视文件夹不能是歌词文件夹，也不能包含它或在它里面" = "İzlenen klasör, şarkı sözü klasörünün kendisi olamaz, onu içeremez veya onun içinde olamaz";
 "监视文件夹与歌词文件夹重叠，已暂停自动导入" = "İzlenen klasör şarkı sözü klasörüyle çakışıyor, otomatik içe aktarma duraklatıldı";
 "监视的文件夹已不存在" = "İzlenen klasör artık yok";
-"直接从 GitHub 获取更新" = "Güncellemeleri doğrudan GitHub'dan al";
+"直接从 GitHub 获取更新" = "Güncellemeleri doğrudan GitHub’dan al";
 "直连失败时，经下方代理服务器重试" = "Doğrudan bağlantı başarısız olursa aşağıdaki vekil sunucu üzerinden yeniden dener";
 "直连失败时，经系统代理或本机检测到的代理重试" = "Doğrudan bağlantı başarısız olursa sistem vekil sunucusu veya bu Mac’te algılanan bir vekil sunucu üzerinden yeniden dener";
 "相邻短句可容纳于一行时合并显示" = "Bitişik kısa satırlar tek satıra sığıyorsa birleştirilir";

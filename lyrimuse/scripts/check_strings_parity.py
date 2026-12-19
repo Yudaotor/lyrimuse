@@ -11,7 +11,8 @@
 2. 源码 → 表:源码里每个 `L10n.t("字面量")` 都在表里登记过。第 1 道查不出两边一起漏的词条(两份表都没有,
    key 集合照样"完全一致"),得靠这一道。
 
-另查 catalog 里各语言值的格式参数跟键一致(规则在 generate-strings.py 的 format_arg_problems,这里导入它)。
+另查 catalog 里各语言值的格式参数跟键一致、结尾不带句号、合各语言的排版规则(规则在 generate-strings.py 的
+format_arg_problems、trailing_period_problems、typography_problems,这里导入它们)。
 英文译文里单词内部的撇号必须是弯撇号 ’。
 
 反方向(表里有、源码没直接引用)刻意不查:那些 key 大多是经变量、String(format:) 或别处的 API 用掉的,还有改过
@@ -134,6 +135,28 @@ def main():
             print(f"    {p}")
         if len(arg_problems) > 20:
             print(f"    …还有 {len(arg_problems) - 20} 处")
+
+    period_problems = generate_strings.trailing_period_problems(catalog.get("strings") or {}, catalog.get("sourceLanguage"))
+    if period_problems:
+        ok = False
+        print(f"\n✗ {len(period_problems)} 处译文结尾带句号(界面文案结尾不加句号;风格指南允许的缩写登记在 generate-strings.py 的"
+              f" TRAILING_PERIOD_ABBREVIATIONS):")
+        for p in period_problems[:20]:
+            print(f"    {p}")
+        if len(period_problems) > 20:
+            print(f"    …还有 {len(period_problems) - 20} 处")
+
+    # 各语言排版(法语标点前的不换行空格、俄语写 е 不写 ё、乌克兰语撇号 ʼ……),条文在各 <语言>-STYLE.md,见 14 章决策 348。
+    typo_problems = generate_strings.typography_problems(catalog.get("strings") or {}, catalog.get("sourceLanguage"))
+    if typo_problems:
+        ok = False
+        print(f"\n✗ {len(typo_problems)} 处译文不合该语言的排版规则 —— 按每条后面的说明改译文(条文见 Localization/<语言>-STYLE.md;"
+              f"不换行空格写 U+00A0,Python 里是 \"\\u00a0\"),再跑 Localization/generate-strings.py。"
+              f"URL、反引号里的代码、简体原文里原样出现的词不查:")
+        for p in typo_problems[:40]:
+            print(f"    {p}")
+        if len(typo_problems) > 40:
+            print(f"    …还有 {len(typo_problems) - 40} 处")
 
     # 英文撇号一律弯撇号 ’:单词内部(含 %@'s)出现直撇号就报。只查 en 的值,键是简体、不受影响。
     straight = re.compile(r"[\w@]'\w")
