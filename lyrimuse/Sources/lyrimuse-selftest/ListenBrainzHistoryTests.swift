@@ -644,7 +644,7 @@ func runListenBrainzHistoryTests() {
         expectEqual([L.trimmed(lines, maxBytes: 400, keepBytes: 100), L.trimmed(lines, maxBytes: 200, keepBytes: 100)],
                     [nil, Data(String(repeating: "0123456789\n", count: 9).utf8)],
                     "事件日志: 没超上限不动;超了只留最后一截,从整行开始")
-        expectEqual(L.url.lastPathComponent == L.fileName && L.url.deletingLastPathComponent() == LogFiles.directory
+        expectEqual(L.url.lastPathComponent == L.fileName && L.url.deletingLastPathComponent().standardizedFileURL.path == LogFiles.directory.standardizedFileURL.path
                     && !StorageLayout.cacheFileNames.contains(L.fileName), true,
                     "事件日志: 放在日志目录,不在缓存目录、不进「清理缓存」")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lb-history-log-\(UUID().uuidString)")

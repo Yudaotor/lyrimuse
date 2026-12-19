@@ -30,8 +30,9 @@ func runWindowBoundTickerTests() {
     ticker.windowIsLive = { _ in shown && !locked }
     ticker.update()
     expectEqual(ticker.running && received == 1, true, "窗口拍子: 上屏那一刻就补一拍")
-    spin(0.3)
-    expectEqual(received >= 3, true, "窗口拍子: 看得见时按间隔走(0.3 秒里 \(received) 拍)")
+    let ticking = Date().addingTimeInterval(5)
+    while received < 3, Date() < ticking { _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
+    expectEqual(received >= 3, true, "窗口拍子: 看得见时按间隔接着走(\(received) 拍)")
 
     NotificationCenter.default.post(name: NSWindow.willCloseNotification, object: window)
     let atClose = received
@@ -95,32 +96,75 @@ func runWindowBoundTickerTests() {
                 "窗口拍子(契约): 引导页挂上窗口、onAppear 重算、onDisappear 停")
     let debugLinks = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
     expectEqual(sourceHas(debugLinks, "\"windowTickers\": WindowBoundTicker.debugState,"), true, "窗口拍子(契约): debug/state 带 windowTickers")
-    runClosedWindowReleaseTimerTests(spin: spin)
+    checkClosedWindowReleaseTimer()
 }
 
 /// 关着的窗口到点拆内容的定时器(Core `ClosedWindowReleaseTimer`,歌词管理关窗后用):到点只触发一次,取消 / 重开不触发,再登记从头计时。
+/// 「到点」由测试手动放行(注入的 `sleep`),不靠真实时长,机器再忙也不会在取消之前就到点。
 @MainActor
-private func runClosedWindowReleaseTimerTests(spin: (TimeInterval) -> Void) {
-    let timer = ClosedWindowReleaseTimer(delay: .milliseconds(60))
+private func checkClosedWindowReleaseTimer() {
+    let clock = ManualReleaseClock()
+    let timer = ClosedWindowReleaseTimer(delay: .milliseconds(60), sleep: clock.sleep)
     var fired = 0
     timer.arm { fired += 1 }
-    expectEqual(timer.isArmed && fired == 0, true, "关窗定时拆: 登记后没到点不拆")
-    spin(0.2)
-    expectEqual(fired == 1 && !timer.isArmed, true, "关窗定时拆: 关满时限拆一次(\(fired) 次)")
-    spin(0.12)
-    expectEqual(fired, 1, "关窗定时拆: 拆过之后不再触发")
+    expectEqual(clock.wait(pending: 1) && timer.isArmed && fired == 0, true, "关窗定时拆: 登记后没到点不拆")
+    expectEqual(clock.delays, [.milliseconds(60)], "关窗定时拆: 按登记的时限等")
+    expectEqual(clock.releaseAll() && fired == 1 && !timer.isArmed, true, "关窗定时拆: 关满时限拆一次(\(fired) 次)")
+    expectEqual(clock.pending.isEmpty && fired == 1, true, "关窗定时拆: 拆过之后不再触发")
 
     timer.arm { fired += 1 }
-    spin(0.02)
+    expectEqual(clock.wait(pending: 1), true, "关窗定时拆: 再登记又开始等")
     timer.cancel()
-    spin(0.15)
-    expectEqual(fired == 1 && !timer.isArmed, true, "关窗定时拆: 没到点就重开(取消)不拆")
+    expectEqual(clock.releaseAll() && fired == 1 && !timer.isArmed, true, "关窗定时拆: 没到点就重开(取消)不拆")
 
     timer.arm { fired += 1 }
-    spin(0.04)
+    _ = clock.wait(pending: 1)
     timer.arm { fired += 1 }
-    spin(0.04)
-    expectEqual(fired, 1, "关窗定时拆: 再登记从头计时(两次加起来过了时限也不拆)")
-    spin(0.12)
-    expectEqual(fired, 2, "关窗定时拆: 再登记只拆一次")
+    _ = clock.wait(pending: 2)
+    expectEqual(clock.releaseFirst() && fired == 1 && timer.isArmed, true, "关窗定时拆: 再登记从头计时(头一次登记到点也不拆)")
+    expectEqual(clock.releaseAll() && fired == 2 && !timer.isArmed, true, "关窗定时拆: 再登记只拆一次")
+
+    let real = ClosedWindowReleaseTimer(delay: .milliseconds(10))
+    var realFired = 0
+    real.arm { realFired += 1 }
+    let deadline = Date().addingTimeInterval(5)
+    while realFired == 0, Date() < deadline { _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
+    expectEqual(realFired == 1 && !real.isArmed, true, "关窗定时拆: 默认用真实时钟,到点拆")
+}
+
+/// 手动放行的等待:`sleep` 挂起直到测试放行;醒来后定时器那一段在同一个主线程作业里判完拆不拆,`woke` 变了即已判完。
+@MainActor
+private final class ManualReleaseClock {
+    private(set) var pending: [CheckedContinuation<Void, Never>] = []
+    private(set) var delays: [Duration] = []
+    private(set) var woke = 0
+
+    var sleep: @MainActor (Duration) async -> Void {
+        { [self] delay in
+            delays.append(delay)
+            await withCheckedContinuation { pending.append($0) }
+            woke += 1
+        }
+    }
+
+    /// 转主循环直到挂着的等待有 `pending` 个;5 秒没到返回 false。
+    func wait(pending count: Int) -> Bool { spin { self.pending.count >= count } }
+
+    func releaseFirst() -> Bool { release(1) }
+
+    func releaseAll() -> Bool { release(pending.count) }
+
+    /// 放行最早挂上的 `count` 个,转主循环直到它们都醒完。
+    private func release(_ count: Int) -> Bool {
+        let target = woke + count
+        pending.prefix(count).forEach { $0.resume() }
+        pending.removeFirst(count)
+        return spin { self.woke >= target }
+    }
+
+    private func spin(until done: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(5)
+        while !done(), Date() < deadline { _ = RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01)) }
+        return done()
+    }
 }
