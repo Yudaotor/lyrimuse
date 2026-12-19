@@ -83,3 +83,18 @@ test("动作: 写入歌曲文件按次数收、按台数统计,陌生动作丢�
   const page = await (await worker.fetch(new Request("http://local/"), env)).text();
   assert.ok(page.includes('lyrics_writeback: "写入歌曲文件"'));
 });
+
+test("统计: engineServiceEnabled 不进改过的设置排行,单列成歌词引擎服务开没开;D1 原样存", async () => {
+  db.exec("DELETE FROM heartbeats; DELETE FROM installs; DELETE FROM activity; DELETE FROM ingest_quota;");
+  const on = randomUUID();
+  await beat(on, { install_method: "direct", settings_changed: ["engineServiceEnabled", "showInDock"] });
+  await beat(randomUUID(), { install_method: "homebrew", settings_changed: ["engineServiceEnabled"] });
+  await beat(randomUUID(), { install_method: "direct", settings_changed: ["showInDock"] });
+  await beat(randomUUID(), {});
+  assert.deepEqual(storedFeatures(on).settings_changed, ["engineServiceEnabled", "showInDock"]);
+  const s = await stats();
+  assert.deepEqual(s.breakdown.settings_changed, [["showInDock", 2]]);
+  assert.deepEqual(Object.fromEntries(s.breakdown.engine_service), { on: 2, off: 1, "(unknown)": 1 });
+  const page = await (await worker.fetch(new Request("http://local/"), env)).text();
+  assert.ok(page.includes('engine_service: "歌词引擎服务'));
+});

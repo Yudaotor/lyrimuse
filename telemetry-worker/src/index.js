@@ -1112,8 +1112,10 @@ function computeStats(raw, { days, now, includeExcluded }) {
       lyrics_source_mode: countBy(rows, (r) => r.features.lyrics_source_mode),
       // 下面三项只算报了这一项的机器(旧版本不发,记成 (unknown) 的也在里面)。
       install_method: countBy(rows, (r) => r.features.install_method),
-      settings_changed: countBy(rows, (r) => r.features.settings_changed || []),
+      settings_changed: countBy(rows, (r) => (r.features.settings_changed || []).filter((k) => !STATE_NOT_PREFERENCE_SETTINGS.has(k))),
       permissions_missing: countBy(rows, (r) => r.features.permissions_missing || []),
+      // 歌词引擎服务开没开:on / off,判不出的旧版本记成 (unknown)。从 settings_changed 里的 engineServiceEnabled 取。
+      engine_service: countBy(rows, engineServiceState),
       // 逐字歌词格式:主格式(旧版本记成 (unknown))与勾选的全部(多选计数)。默认值分两种:1.12.0 起新装的是 TTML,
       // 更早装的老用户是 YRC,所以主格式再按这台是新下载还是老用户升级(installs.origin)各数一份,判不出的不进这两份。
       lyrics_word_format: countBy(rows, primaryWordFormat),
@@ -1537,6 +1539,16 @@ function uiLanguageSource(r) {
   return (r.features.settings_changed || []).includes("appLanguage") ? "manual" : "system";
 }
 
+// 「改过默认值的设置」排行里不列的项:App 里只能往一个方向改、改了说明的是状态而不是偏好。
+// engineServiceEnabled 只有「打开」(引导自动装、设置页只有「启用」),它单独进 engine_service。见 14 章决策 351。
+// D1 里照原样存,只在汇总时剔除。
+const STATE_NOT_PREFERENCE_SETTINGS = new Set(["engineServiceEnabled"]);
+
+function engineServiceState(r) {
+  if (!r.features.install_method) return null;
+  return (r.features.settings_changed || []).includes("engineServiceEnabled") ? "on" : "off";
+}
+
 // 按点分的数字段比较(1.9.0 < 1.12.0),预发布后缀按字符串比。
 function compareVersions(a, b) {
   const pa = a.split(/[.-]/), pb = b.split(/[.-]/);
@@ -1610,7 +1622,8 @@ const LABELS = { app_version: "版本", os_version: "macOS 大版本", arch: "�
   ui_language_source: "界面语言来源(system 跟随系统 / manual 手动选)", ui_language_system: "界面语言 · 跟随系统",
   ui_language_manual: "界面语言 · 手动选", system_language: "系统语言",
   system_region: "地区(系统设置)", hw_model: "机型(hw.model)", country: "出口 IP 所在地区", surfaces: "开着的展示面", players_selected: "勾选的播放器", accounts: "连接的账号", trusted_players: "信任的第三方播放器", web_platforms: "网页版平台", lyrics_source_mode: "匹配算法",
-  flags: "其他开关", install_method: "安装渠道", settings_changed: "改过默认值的设置",
+  flags: "其他开关", install_method: "安装渠道", settings_changed: "改过默认值的设置(不含歌词引擎服务)",
+  engine_service: "歌词引擎服务(on 开着 / off 没开)",
   permissions_missing: "缺的权限", lyrics_word_format: "逐字歌词格式(主格式)", lyrics_word_formats: "逐字歌词格式(勾选的全部)",
   lyrics_word_format_new: "逐字歌词主格式 · 新下载(默认 TTML)", lyrics_word_format_existing: "逐字歌词主格式 · 老用户(默认 YRC)" };
 const ACTION_LABELS = { lyrics_window: "打开歌词窗口", lyrics_picked: "手动采用歌词", offset_adjusted: "调时间偏移", share_card: "分享歌词卡",
