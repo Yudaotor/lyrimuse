@@ -3,7 +3,7 @@ import Combine
 import LyrimuseCore
 import SwiftUI
 
-/// 网页歌词 OBS 那条的数据源(19 章):样式照悬浮歌词(字体、字号、四行字重、已唱 / 未唱色、描边、背景卡、读音 / 译文 /
+/// 网页歌词 OBS 那条的数据源(19 章):样式照悬浮歌词(字体、字号、四行字重、已唱 / 未唱色、译文色、描边、背景卡、读音 / 译文 /
 /// 下一句开关、卡拉OK、对齐方式、换行或滚动、行距、宽度、暂停时隐藏、换句动画,颜色规则同 `OverlayPlayback`),歌词按悬浮歌词断好的整首
 /// (长句拆分 / 短句合并之后;断句跟着悬浮歌词的字号和宽度变,所以悬浮歌词那一面换句时也重组一次,内容没变不重发),位置扣掉设备延迟(见 `WebLyricsObsPayload.obsTimelineMs`)。
 /// 歌名卡用界面上显示的歌名、歌手、专辑,封面优先取高清替代的小图,缩成 JPEG 随 `song` 消息发,同一张图只编一次。
@@ -53,6 +53,7 @@ final class WebLyricsObsFeed {
             p.$artworkAccentColor.map { _ in () }.eraseToAnyPublisher(),
             s.$followsCoverArt.map { _ in () }.eraseToAnyPublisher(),
             s.$foregroundColor.map { _ in () }.eraseToAnyPublisher(),
+            s.$overlayTranslationColorHex.map { _ in () }.eraseToAnyPublisher(),
             s.$karaokeUnsungFollowsCoverArt.map { _ in () }.eraseToAnyPublisher(),
             s.$karaokeUnsungColor.map { _ in () }.eraseToAnyPublisher(),
             s.$overlayRainbow.map { _ in () }.eraseToAnyPublisher(),
@@ -174,6 +175,7 @@ final class WebLyricsObsFeed {
         return WebLyricsObsPayload.style(.init(
             fontFamily: s.fontFamilyName, fontSize: s.fontSize, weights: WebLyricsObsPayload.cssWeights(s.overlayFontWeight),
             sung: css(sung), unsung: css(unsung),
+            translationColor: s.overlayTranslationColorHex.isEmpty ? nil : css(Color(hexWithAlpha: s.overlayTranslationColorHex)),
             stroke: s.textStrokeEnabled ? css(s.textStrokeColor) : nil, strokeWidth: s.textStrokeWidth,
             card: s.backgroundIsVisible ? css(s.backgroundColor) : nil,
             showRomanization: s.overlayShowRomanization, showTranslation: s.overlayShowTranslation,

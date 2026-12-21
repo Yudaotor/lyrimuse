@@ -427,6 +427,7 @@ final class AppSettings: ObservableObject {
         static let notchCornerRadius = "np:notchCornerRadius"
         static let notchExpandedCornerRadius = "np:notchExpandedCornerRadius"
         static let foregroundColorHex = "np:foregroundColorHex"
+        static let overlayTranslationColorHex = "np:overlayTranslationColorHex"
         static let backgroundColorHex = "np:backgroundColorHex"
         // 悬浮歌词的字换成流动彩虹(配色主题的一项,`ColorTheme.rainbow`)。
         static let overlayRainbow = "np:overlayRainbow"
@@ -2702,6 +2703,11 @@ final class AppSettings: ObservableObject {
             foregroundColor = Color(hexWithAlpha: foregroundColorHex, fallback: .white)
         }
     }
+
+    /// 悬浮歌词自己的译文色。空串跟随正文,指定颜色自带不透明度。
+    @Published var overlayTranslationColorHex: String {
+        didSet { defaults.set(overlayTranslationColorHex, forKey: Keys.overlayTranslationColorHex) }
+    }
     // #RRGGBBAA。默认 alpha=0(全透明),保留"没有背景、文字直接浮在桌面上"的原有观感——
     // 没主动去设置面板改过的人,悬浮窗外观应该跟改动前逐像素一致。
     @Published var backgroundColorHex: String {
@@ -3551,6 +3557,7 @@ final class AppSettings: ObservableObject {
         notchCornerRadius = (defaults.object(forKey: Keys.notchCornerRadius) as? Double) ?? Self.defaultNotchCornerRadius
         notchExpandedCornerRadius = (defaults.object(forKey: Keys.notchExpandedCornerRadius) as? Double) ?? Self.defaultNotchExpandedCornerRadius
         foregroundColorHex = defaults.string(forKey: Keys.foregroundColorHex) ?? ColorTheme.defaultTheme.foregroundColorHex
+        overlayTranslationColorHex = ColorTheme.translationHex(defaults.string(forKey: Keys.overlayTranslationColorHex))
         backgroundColorHex = defaults.string(forKey: Keys.backgroundColorHex) ?? ColorTheme.defaultTheme.backgroundColorHex
         followsCoverArt = (defaults.object(forKey: Keys.followsCoverArt) as? Bool) ?? Self.defaultFollowsCoverArt
         // 没存过时:全新安装取默认值;升级上来的老用户(存过未唱色 = 启动过)沿用当时的缺省 false,

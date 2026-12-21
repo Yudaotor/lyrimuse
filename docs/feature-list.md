@@ -1035,7 +1035,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 392 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 393 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1153,6 +1153,7 @@ Every setting in the Settings window, by where it lives: 392 in all. Type a name
 - **Outline Width**
 - **Text Opacity**
 - **Unsung Color**
+- **Translation Color**
 - **Background Color**
 - **Frosted Glass Background**
 - **Glass Density**

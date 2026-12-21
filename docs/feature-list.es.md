@@ -1035,7 +1035,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 392 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1153,6 +1153,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 392 en total. Esc
 - **Grosor del contorno**
 - **Opacidad del texto**
 - **Color sin cantar**
+- **Color traducción**
 - **Color de fondo**
 - **Fondo esmerilado**
 - **Densidad del cristal**

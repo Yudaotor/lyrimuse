@@ -269,6 +269,7 @@ extension AppSettings {
             ("notchCornerRadius", notchCornerRadius),
             ("notchExpandedCornerRadius", notchExpandedCornerRadius),
             ("foregroundColorHex", foregroundColorHex),
+            ("overlayTranslationColorHex", overlayTranslationColorHex),
             ("backgroundColorHex", backgroundColorHex),
             ("overlayRainbow", overlayRainbow),
             ("overlayBackgroundGlass", overlayBackgroundGlass),

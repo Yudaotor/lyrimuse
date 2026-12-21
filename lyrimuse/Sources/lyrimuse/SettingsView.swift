@@ -4235,11 +4235,11 @@ private struct AppearanceSettingsTab: View {
     private var lyricsWindowSubLineColorTiles: some View {
         SettingsTileGrid {
             SettingsControlCell(icon: "textformat.alt", title: L10n.t("读音颜色")) {
-                lyricsWindowSubLineColorPicker($settings.lyricsWindowRomanizationColorHex)
+                SubLineColorPicker(hex: $settings.lyricsWindowRomanizationColorHex) { lyricsWindowSubLineSeedHex }
             }
             .disabled(!settings.showRomanization)
             SettingsControlCell(icon: "text.bubble", title: L10n.t("译文颜色")) {
-                lyricsWindowSubLineColorPicker($settings.lyricsWindowTranslationColorHex)
+                SubLineColorPicker(hex: $settings.lyricsWindowTranslationColorHex) { lyricsWindowSubLineSeedHex }
             }
             .disabled(!settings.showTranslation)
         }
@@ -4254,27 +4254,6 @@ private struct AppearanceSettingsTab: View {
             options: [nil] + OverlayFontWeight.allCases.map { Optional($0) },
             label: { $0?.displayName ?? L10n.t("跟随正文") },
             compact: true)
-    }
-
-    /// 读音 / 译文的颜色:「跟随正文」(存空串)或「自定义」。切到自定义时先填上此刻跟随出来的那个颜色,画面不跳。
-    private func lyricsWindowSubLineColorPicker(_ hex: Binding<String>) -> some View {
-        HStack(spacing: 6) {
-            SettingsGlassMenuPicker(
-                selection: Binding<Bool>(
-                    get: { !hex.wrappedValue.isEmpty },
-                    set: { custom in
-                        guard custom != !hex.wrappedValue.isEmpty else { return }
-                        hex.wrappedValue = custom ? lyricsWindowSubLineSeedHex : ""
-                    }),
-                options: [false, true],
-                label: { $0 ? L10n.t("自定义") : L10n.t("跟随正文") },
-                compact: true)
-            if !hex.wrappedValue.isEmpty {
-                AppColorPicker(selection: Binding(
-                    get: { Color(hexWithAlpha: hex.wrappedValue) },
-                    set: { hex.wrappedValue = $0.hexStringWithAlpha }))
-            }
-        }
     }
 
     /// 读音 / 译文跟随正文时此刻的颜色(按完整尺寸的文字颜色档;「自动」档背景跟随封面时按白字算)。

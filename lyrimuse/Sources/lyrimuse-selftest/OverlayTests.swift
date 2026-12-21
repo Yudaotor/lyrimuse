@@ -1734,6 +1734,22 @@ func runOverlayTests() {
         expectEqual(sourceHas(sourceBody("static var color: String", in: rows),
                               "[text, background, OverlayTextOpacity.summaryText(s.overlayTextOpacity)].compactMap { $0 }.joined(separator: \" · \")"),
                     true, "文字不透明度接线: 「颜色」按钮摘要末尾接上不是 100% 的读数")
+
+        // 译文颜色独立于已唱 / 未唱色,只有跟随时才打折、套彩虹。
+        expectEqual(sourceHas(colorRows, "SubLineColorPicker(hex: $settings.overlayTranslationColorHex)")
+                        && !sourceHas(sourceBody("if pairedKaraokeColors", in: colorRows), "overlayTranslationColorHex")
+                        && sourceHas(rows, "settings.overlayTranslationColorHex = ColorTheme.defaultTheme.translationColorHex"), true,
+                    "译文颜色: 不受卡拉OK和彩虹开关限制,恢复默认时回到跟随")
+        expectEqual(sourceHas(src("lyrimuse/Settings/AppearanceHelpers.swift"), "var overlayTranslation: Color { opacity(0.75) }")
+                        && sourceHas(overlay, "fixedTranslationColor ?? displayForegroundColor.overlayTranslation")
+                        && sourceHas(overlay, "rainbow && (!translation || fixedTranslationColor == nil)"), true,
+                    "译文颜色: 只给跟随的译文降不透明度、套正文的彩虹")
+        expectEqual(sourceCount(sourceBody("private var translationRow: some View", in: overlay), "playback.displayTranslationColor"), 3,
+                    "译文颜色: 当前句的配速、静止和换行同色")
+        let alternate = sourceBody("private func alternateNextSecondaryRow", in: overlay)
+        expectEqual(sourceHas(alternate, "translation ? playback.displayTranslationColor : playback.displayForegroundColor.opacity(0.6)")
+                        && sourceCount(overlay, "rainbow: playback.usesRainbow(translation: translation)") == 3, true,
+                    "译文颜色: 上下交替的下一句同色,读音不变,SwiftUI、配速和下一句图层按同一条件开彩虹")
     }
 
     // ---- 描边粗细:三档,默认档 σ 1.2,两条描边路和按描边预留算的排版读同一档 ----

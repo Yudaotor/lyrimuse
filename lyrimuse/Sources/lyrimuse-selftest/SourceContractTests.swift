@@ -2914,7 +2914,7 @@ func runSourceContractSurfaceTests() {
             }
             // 截断的那一行先撑满再描边,否则描边剪影在另一个宽度上截断、轮廓对不上字。
             if let a = view.range(of: "private func stillUpcomingText"), let b = view.range(of: "/// 按显示时长配速的图层行") {
-                expectEqual(String(view[a.upperBound..<b.lowerBound]).contains("lyricStroke(base.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading))"), true,
+                expectEqual(String(view[a.upperBound..<b.lowerBound]).contains("lyricStroke(base.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading), translation: translation)"), true,
                             "描边: 不滚的那一行截断时先撑满整行再描边")
             } else {
                 expectEqual(true, false, "描边: 找不到 stillUpcomingText(改名了?)")
@@ -6549,6 +6549,12 @@ func runSourceContractIdentityTests() {
         expectEqual(sourceHas(theme, "decodeIfPresent(String.self, forKey: .karaokeUnsungColorHex)\n            ?? AppSettings.dimmedForegroundHex(foregroundColorHex)"), true,
                     "主题: 老 JSON 没有未唱色时按文字色淡化补上,不让整个数组解码失败")
         expectEqual(theme.contains("settings.karaokeUnsungColorHex = karaokeUnsungColorHex"), true, "主题: 套用时一并写未唱色")
+        expectEqual(theme.contains("try? c.decodeIfPresent(String.self, forKey: .translationColorHex)")
+                        && theme.contains("try c.encode(translationColorHex, forKey: .translationColorHex)")
+                        && theme.contains("translationColorHex: settings.overlayTranslationColorHex")
+                        && theme.contains("settings.overlayTranslationColorHex = translationColorHex")
+                        && theme.contains("&& translationColorHex == other.translationColorHex"), true,
+                    "主题: 旧主题不要求译文色,保存、套用和比较都带上译文色(包括彩虹)")
         expectEqual(theme.contains("settings.followsCoverArt = followsCoverArt"), true, "主题: 套用时按主题写文字色的跟随封面")
         expectEqual(theme.contains("settings.karaokeUnsungFollowsCoverArt = karaokeUnsungFollowsCoverArt"), true,
                     "主题: 套用时按主题写未唱色的跟随封面")

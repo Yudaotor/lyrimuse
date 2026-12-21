@@ -107,7 +107,7 @@ struct OverlayTypeSettingsRows: View {
 
 // MARK: - 颜色
 
-/// 「颜色」那一组:卡拉OK效果 / 文字描边 / 毛玻璃背景三个开关一行小块,下面文字颜色 / 未唱颜色 / 描边颜色 /
+/// 「颜色」那一组:卡拉OK效果 / 文字描边 / 毛玻璃背景三个开关一行小块,下面文字颜色 / 未唱颜色 / 译文颜色 / 描边颜色 /
 /// 描边粗细 / 背景颜色几格(两列)。
 ///
 /// - 未唱颜色只在开着卡拉OK时出现:没有卡拉OK就没有"已唱 / 未唱"。那时文字颜色那一格(`foregroundColor`,唱到的那半)
@@ -175,7 +175,13 @@ struct OverlayColorSettingsRows: View {
                         )
                     }
                 }
-                // 整块文字一起淡,跟上面颜色从哪来无关;排在颜色那一对后面,已唱 / 未唱仍并排。
+                SettingsControlCell(icon: "text.bubble", title: L10n.t("译文颜色")) {
+                    SubLineColorPicker(hex: $settings.overlayTranslationColorHex) {
+                        PlaybackCoordinator.shared.displayForegroundColor.overlayTranslation.hexStringWithAlpha
+                    }
+                }
+                .disabled(!settings.overlayShowTranslation)
+                // 整块文字一起淡,也包括自定义颜色的译文。
                 OverlayTextOpacityCell()
                 if settings.textStrokeEnabled {
                     SettingsControlCell(icon: "pencil.tip", title: L10n.t("描边颜色")) {
@@ -740,6 +746,7 @@ enum OverlayStyleDefaults {
         settings.overlayTranslationScale = OverlayRowFontScale.Item.translation.defaultValue
         settings.overlayNextLineScale = OverlayRowFontScale.Item.nextLine.defaultValue
         settings.foregroundColorHex = ColorTheme.defaultTheme.foregroundColorHex
+        settings.overlayTranslationColorHex = ColorTheme.defaultTheme.translationColorHex
         settings.backgroundColorHex = ColorTheme.defaultTheme.backgroundColorHex
         // 毛玻璃是背景那一组的第八个字段,"恢复默认文字与配色"一起带回默认的关。
         settings.overlayBackgroundGlass = false

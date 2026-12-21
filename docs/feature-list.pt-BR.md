@@ -1035,7 +1035,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 392 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 393 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1153,6 +1153,7 @@ Todos os ajustes da janela Ajustes, por local: 392 no total. Digite um nome no c
 - **Espessura do contorno**
 - **Opacidade do texto**
 - **Cor não cantada**
+- **Cor da tradução**
 - **Cor de fundo**
 - **Fundo de vidro fosco**
 - **Densidade do vidro**

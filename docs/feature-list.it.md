@@ -1035,7 +1035,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 392 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 393 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1153,6 +1153,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 392 in tutto. 
 - **Spessore contorno**
 - **Opacità testo**
 - **Colore non cantato**
+- **Colore traduzione**
 - **Colore di sfondo**
 - **Sfondo smerigliato**
 - **Densità vetro**
