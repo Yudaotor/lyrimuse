@@ -2686,6 +2686,7 @@ final class LastfmStatsService: ObservableObject {
         PlayCountFold.setEntityFamilyAliases(tables.entities)
         PlayCountFold.setAliasWithdrawals(tables.withdrawals.mapValues(\.key))
         PlayCountFold.setScrobbleRewriteAliases(tables.rewrites)
+        ScrobbleRewriteDisplay.setTable(tables.rewriteDisplay)
         // 受影响的写法先攒起来,等族建好/重建好再按族索引把它们的次数标过期(见 flushLocalAliasStaleMarks):
         // 歌手别名变了 → 这个歌手键、以及新旧代表写法的键;歌名别名变了 → 英文键 + 新旧中文歌名的折叠键。
         for key in Set(old.artists.keys).union(tables.artists.keys) where old.artists[key] != tables.artists[key] {
@@ -3485,15 +3486,17 @@ final class LastfmStatsService: ObservableObject {
         var verified: [String: URL] = [:]
         for r in rows {
             let key = Self.playCountKey(artist: r.artist, title: r.title)
+            // 上送写法查不到时按改写成它的本机写法再查(ScrobbleRewriteDisplay)
+            let spellings = ScrobbleRewriteDisplay.coverSpellings(artist: r.artist, title: r.title)
             if out[key] == nil,
-               let url = EnrichCacheReader.coverURL(artist: r.artist, title: r.title, album: r.album ?? "") {
+               let url = spellings.lazy.compactMap({ EnrichCacheReader.coverURL(artist: $0.artist, title: $0.title, album: r.album ?? "") }).first {
                 out[key] = url
             }
             // 专辑核实版单独一张表:只有 cover_album 也对上这一行专辑的图才进来 ——
             // 它有资格**纠正** Last.fm 自带图(见 coverURL(for:) 第①级),普通 localCovers
             // 只配当自带图缺失时的兜底。
             if verified[key] == nil, let album = r.album, !album.isEmpty,
-               let url = EnrichCacheReader.albumVerifiedCoverURL(artist: r.artist, title: r.title, album: album) {
+               let url = spellings.lazy.compactMap({ EnrichCacheReader.albumVerifiedCoverURL(artist: $0.artist, title: $0.title, album: album) }).first {
                 verified[key] = url
             }
         }

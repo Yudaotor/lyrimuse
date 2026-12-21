@@ -694,9 +694,12 @@ final class ListenBrainzStatsService: ObservableObject {
         }
     }
 
-    /// Cover Art Archive 那张;没映射上的查本机缓存(这台 Mac 放过的歌引擎存过封面),都没有时 nil、画占位。
+    /// Cover Art Archive 那张;没映射上的查本机缓存(这台 Mac 放过的歌引擎存过封面;上送写法查不到时按改写成它的本机写法再查,
+    /// ScrobbleRewriteDisplay),都没有时 nil、画占位。
     func coverURL(for track: ListeningRecentTrack) -> URL? {
-        track.imageURL ?? EnrichCacheReader.coverURL(artist: track.artist, title: track.title, album: track.album ?? "")
+        track.imageURL ?? ScrobbleRewriteDisplay.coverSpellings(artist: track.artist, title: track.title).lazy.compactMap {
+            EnrichCacheReader.coverURL(artist: $0.artist, title: $0.title, album: track.album ?? "")
+        }.first
     }
 
     // MARK: - 收听历史与「第 N 次」

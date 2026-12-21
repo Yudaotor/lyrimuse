@@ -416,8 +416,8 @@ private struct ListenBrainzRecentRow: View {
     var body: some View {
         HStack(spacing: 10) {
             ListenBrainzRowCover(url: cover, size: coverSize, radius: coverRadius)
-            RecentRowNameColumn(title: track.title, artist: track.artist, repeatCount: repeatCount, expanded: expanded,
-                                onToggle: onToggleRun, onOpen: onOpen)
+            RecentRowNameColumn(shown: ScrobbleRewriteDisplay.display(artist: track.artist, title: track.title),
+                                repeatCount: repeatCount, expanded: expanded, onToggle: onToggleRun, onOpen: onOpen)
             Spacer(minLength: 8)
             PlayCountBadge(artist: track.artist, title: track.title, count: ordinal, unavailable: true,
                            anchorDate: track.date, expectedTotal: nil, service: .listenBrainz)
@@ -478,7 +478,7 @@ private struct ListenBrainzPlayingRow: View {
             } else {
                 HStack(spacing: 10) {
                     ListenBrainzRowCover(url: cover, size: coverSize, radius: coverRadius)
-                    RecentRowNameColumn(title: track.title, artist: track.artist,
+                    RecentRowNameColumn(shown: ScrobbleRewriteDisplay.display(artist: track.artist, title: track.title),
                                         onOpen: stats.trackPageURL(track).map { url in { ExternalOpener.open(url) } })
                     Spacer(minLength: 8)
                     PlayCountBadge(artist: track.artist, title: track.title, count: ordinal, unavailable: true,

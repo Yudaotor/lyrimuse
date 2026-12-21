@@ -389,7 +389,7 @@ func runListenBrainzStatsTests() {
         let groups = sourceBody("private func recentGroups(", in: lbSection)
         expectEqual(sourceHas(groups, "ordinalMemo.result(") && sourceHas(groups, "hidden: rows.map { $0.id == absorbed })")
                     && sourceHas(groups, "result.groups.map {") && sourceHas(groups, "let absorbed = stats.recentPage == 1 ? stats.liveAbsorbedRecentID : nil")
-                    && sourceHas(lbSection, "RecentRowNameColumn(title: track.title, artist: track.artist, repeatCount: repeatCount, expanded: expanded, onToggle: onToggleRun, onOpen: onOpen)")
+                    && sourceHas(lbSection, "RecentRowNameColumn(shown: ScrobbleRewriteDisplay.display(artist: track.artist, title: track.title), repeatCount: repeatCount, expanded: expanded, onToggle: onToggleRun, onOpen: onOpen)")
                     && sourceHas(lbSection, "Text(LastfmStatsSection.relative(date))")
                     && sourceHas(lbSection, "RecentTrailingWidthProbe(times: LastfmStatsSection.relativeSamples(), extra: AnyView(ListenBrainzPlayingLabel()))")
                     && !sourceHas(lbSection, "RelativeDayFormat.timeFormatter"), true,

@@ -26,7 +26,8 @@ public enum RecentAlbumWall {
     }
 
     /// `tracks` 里 `range` 这一段(同一天、按时间从新到旧)并成格子。专辑按 `PlayCountFold.albumFamilyKey` 判同一张
-    /// (同专辑榜),单曲按 `PlayCountFold.familyKey` 判同一首(同「第 N 次」)。
+    /// (同专辑榜;歌手按 `ScrobbleRewriteDisplay.display` 换过的写法,跟格子上显示的一致),单曲按 `PlayCountFold.familyKey`
+    /// 判同一首(同「第 N 次」)。
     public static func tiles(_ tracks: [ListeningRecentTrack], range: Range<Int>) -> [Tile] {
         var order: [String] = []
         var rows: [String: [Int]] = [:]
@@ -36,7 +37,8 @@ public enum RecentAlbumWall {
             let album = (t.album ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let key = album.isEmpty
                 ? "t:" + PlayCountFold.familyKey(artist: t.artist, title: t.title)
-                : "a:" + PlayCountFold.albumFamilyKey(artist: t.artist, album: album)
+                : "a:" + PlayCountFold.albumFamilyKey(artist: ScrobbleRewriteDisplay.display(artist: t.artist, title: t.title).artist,
+                                                      album: album)
             if rows[key] == nil {
                 order.append(key)
                 if !album.isEmpty { albums[key] = album }

@@ -986,6 +986,127 @@ func runLastfmTests() {
                     "上送写法(契约): 灌表,标过期、抄里程碑按合起来的映射比")
     }
 
+    // ---- ScrobbleRewriteDisplay:最近记录里按上送写法记下的行怎么显示、去哪找本机封面(12 章决策 210) ----
+    do {
+        let catalog = Data(#"""
+        {"窦靖童\n狗熊":{"verdict":"keep","artist":"窦靖童","own":{"mbid":"5e95c842","listeners":60}},
+         "卢广仲\n我爱你":{"verdict":"keep","artist":"卢广仲","own":{"listeners":1151}},
+         "某人\n冷门":{"verdict":"keep","artist":"某人","own":{"listeners":42}},
+         "盧廣仲\n大人中":{"verdict":"keep","own":{"listeners":1412}},
+         "Somebody\n歌":{"verdict":"match","artist":"王力宏","track":"歌"},
+         "无人\n歌":{"verdict":"defer","artist":"无人","own":{"mbid":"x","listeners":9000}},
+         "没有换行":{"verdict":"keep","artist":"孤","own":{"mbid":"y"}}}
+        """#.utf8)
+        expectEqual(ScrobbleRewriteDisplay.cataloguedArtists(fromCatalog: catalog, source: URL(fileURLWithPath: "/dev/null")),
+                    ["窦靖童", "卢广仲", "盧廣仲", "王力宏"],
+                    "编目正规歌手名: keep 有 mbid 或听众够数的、match 的上送歌手名;听众不够、defer、键里没有换行的不算")
+        let catalogued: Set<String> = ["窦靖童", "卢广仲", "周杰伦", "宇多田ヒカル", "아이유", "方大同", "王力宏", "竇靖童"]
+        let rw = { (a: String, t: String, sa: String, st: String) in
+            ScrobbleRewriteFamilies.Rewrite(artist: a, title: t, sentArtist: sa, sentTitle: st)
+        }
+        let form = { (a: String, t: String) in ScrobbleRewriteDisplay.Form(artist: a, title: t) }
+        let table = ScrobbleRewriteDisplay.derive([
+            rw("窦靖童", "Monday (feat. Lionman)", "Leah Dou", "Monday"),
+            rw("卢广仲", "无敌铁金刚", "Crowd Lu", "無敵鐵金剛"),
+            rw("周杰伦", "七里香 (Official Audio)", "Jay Chou", "七里香"),
+            rw("宇多田ヒカル", "First Love", "Hikaru Utada", "First Love"),
+            rw("아이유", "Blueming", "IU", "Blueming"),
+            rw("方大同, 吴建豪", "蹦蹦", "Van Ness Wu", "蹦蹦"),
+            rw("莎拉・布莱曼", "Scarborough Fair", "Sarah Brightman", "Scarborough Fair"),
+            rw("卢广仲", "破气球", "盧廣仲", "破氣球"),
+            rw("Wang Leehom", "大城小爱", "王力宏", "大城小爱"),
+            rw("Taylor Swift (泰勒絲)", "Love Story", "Taylor Swift", "Love Story"),
+            rw("竇靖童", "北京！咖啡！", "Leah Dou", "北京!咖啡!"),
+            rw("窦靖童", "北京!咖啡!(Live)", "Leah Dou", "北京!咖啡!"),
+            rw("abel", "Song", " Abel ", "song"),
+        ], catalogued: catalogued)
+        let key = { (a: String, t: String) in ScrobbleRewriteDisplay.key(artist: a, title: t) }
+        expectEqual(table[key("Leah Dou", "Monday")]?.display, form("窦靖童", "Monday (feat. Lionman)"),
+                    "改写显示: 中文署名改成外文署名的按本机写法显示,歌名折叠后相同一起换")
+        expectEqual(table[key("Crowd Lu", "無敵鐵金剛")]?.display, form("卢广仲", "无敌铁金刚"), "改写显示: 歌名只差繁简也一起换")
+        expectEqual(table[key("Jay Chou", "七里香")]?.display, form("周杰伦", "七里香"), "改写显示: 歌名折叠后不同的留上送的歌名,歌手照换")
+        expectEqual(table[key("Hikaru Utada", "First Love")]?.display, form("宇多田ヒカル", "First Love"), "改写显示: 假名署名同样按本机写法")
+        expectEqual(table[key("IU", "Blueming")]?.display, form("아이유", "Blueming"), "改写显示: 谚文署名同样按本机写法")
+        expectEqual(table[key("Van Ness Wu", "蹦蹦")]?.display, form("方大同, 吴建豪", "蹦蹦"),
+                    "改写显示: 合唱串按第一位查编目,逗号空格不算外文")
+        expectEqual(table[key("Sarah Brightman", "Scarborough Fair")]?.display, nil, "改写显示: 编目里没有这个中文名(译名)的不换")
+        let uncatalogued = ScrobbleRewriteDisplay.derive([rw("窦靖童", "Monday (feat. Lionman)", "Leah Dou", "Monday")], catalogued: [])
+        expectEqual(uncatalogued[key("Leah Dou", "Monday")]?.display, nil, "改写显示: 没有编目正规歌手名时一条都不换")
+        expectEqual(table[key("盧廣仲", "破氣球")]?.display, nil, "改写显示: 只差繁简的照旧显示上送写法")
+        expectEqual(table[key("盧廣仲", "破氣球")]?.locals, [form("卢广仲", "破气球")], "改写显示: 不换显示的照样记本机写法")
+        expectEqual(table[key("王力宏", "大城小爱")]?.display, nil, "改写显示: 外文改成中文的照旧显示上送写法")
+        expectEqual(table[key("Taylor Swift", "Love Story")]?.display, nil, "改写显示: 本机署名里有外文字母的不换")
+        expectEqual(table[key("Leah Dou", "北京!咖啡!")]?.display, nil, "改写显示: 两种本机写法改成同一个上送写法时不换")
+        expectEqual(table[key("Leah Dou", "北京!咖啡!")]?.locals, [form("窦靖童", "北京!咖啡!(Live)"), form("竇靖童", "北京！咖啡！")],
+                    "改写显示: 几种本机写法按歌手、歌名排好,都留着查封面")
+        expectEqual(table[key("abel", "song")], nil, "改写显示: 只差大小写和首尾空白的不算改写")
+
+        expectEqual(ScrobbleRewriteDisplay.cjkOnly("窦靖童") && ScrobbleRewriteDisplay.cjkOnly("方大同, 吴建豪")
+                    && !ScrobbleRewriteDisplay.cjkOnly("Taylor Swift (泰勒絲)") && !ScrobbleRewriteDisplay.cjkOnly("2PM")
+                    && !ScrobbleRewriteDisplay.cjkOnly("・") && ScrobbleRewriteDisplay.containsCJK("A 和 B")
+                    && !ScrobbleRewriteDisplay.containsCJK("Beyoncé") && !ScrobbleRewriteDisplay.containsCJK("ＡＢＣ"), true,
+                    "改写显示: 文字判据只看字母,数字、标点、全角拉丁字母不算中日韩")
+
+        ScrobbleRewriteDisplay.setTable(table)
+        expectEqual(ScrobbleRewriteDisplay.display(artist: "leah dou ", title: "MONDAY"), form("窦靖童", "Monday (feat. Lionman)"),
+                    "改写显示: 查表不看大小写和首尾空白")
+        expectEqual(ScrobbleRewriteDisplay.display(artist: "盧廣仲", title: "破氣球"), form("盧廣仲", "破氣球"), "改写显示: 不换显示的原样给回")
+        expectEqual(ScrobbleRewriteDisplay.display(artist: "某人", title: "某歌"), form("某人", "某歌"), "改写显示: 不在表里的原样给回")
+        expectEqual(ScrobbleRewriteDisplay.coverSpellings(artist: "盧廣仲", title: "破氣球"), [form("盧廣仲", "破氣球"), form("卢广仲", "破气球")],
+                    "改写封面: 先查这一行自己的写法,再查改写成它的本机写法")
+        expectEqual(ScrobbleRewriteDisplay.coverSpellings(artist: "某人", title: "某歌"), [form("某人", "某歌")], "改写封面: 不在表里的只查自己")
+
+        // 唱片墙:同一张专辑的两种署名在表里换成同一个歌手后并成一格
+        let day = { (m: Int) in Date(timeIntervalSince1970: 1_796_745_600 + Double(m) * 60) }
+        let wallRows = [ListeningRecentTrack(dup: nil, title: "狗熊", artist: "窦靖童", album: "春游", imageURL: nil, date: day(30)),
+                        ListeningRecentTrack(dup: nil, title: "Monday", artist: "Leah Dou", album: "春游", imageURL: nil, date: day(20)),
+                        ListeningRecentTrack(dup: nil, title: "早上好", artist: "窦靖童", album: "春游", imageURL: nil, date: day(10))]
+        expectEqual(RecentAlbumWall.tiles(wallRows, range: 0..<3).map(\.rows), [[0, 1, 2]], "改写显示: 唱片墙按换过的歌手分专辑格")
+        ScrobbleRewriteDisplay.setTable([:])
+        expectEqual(RecentAlbumWall.tiles(wallRows, range: 0..<3).map(\.rows), [[0, 2], [1]], "改写显示: 前提,不换时两种署名分两格")
+
+        // 别名表推导带上它;盘上旧表没有这一项时照样读得出
+        let tables = EnrichCacheReader.deriveLocalAliasTables(entries: [], caches: .init(),
+                                                               rewrites: [rw("窦靖童", "Monday (feat. Lionman)", "Leah Dou", "Monday")],
+                                                               cataloguedArtists: ["窦靖童"])
+        expectEqual(tables.rewriteDisplay[key("Leah Dou", "Monday")]?.display?.artist, "窦靖童", "改写显示: 别名表推导带上显示写法")
+        let roundTrip = (try? JSONEncoder().encode(tables)).flatMap { try? JSONDecoder().decode(EnrichCacheReader.LocalAliasTables.self, from: $0) }
+        expectEqual(roundTrip, tables, "改写显示: 别名表编码再解码不变")
+        let old = Data(#"{"artists":{"a":"b"},"titles":{},"entities":{},"withdrawals":{},"rewrites":{"x":"y"}}"#.utf8)
+        let decodedOld = try? JSONDecoder().decode(EnrichCacheReader.LocalAliasTables.self, from: old)
+        expectEqual(decodedOld?.artists, ["a": "b"], "改写显示: 没有显示写法的旧表照样读得出")
+        expectEqual(decodedOld?.rewrites, ["x": "y"], "改写显示: 旧表其余几项原样读出")
+        expectEqual(decodedOld?.rewriteDisplay, [:], "改写显示: 旧表的显示写法当空表")
+
+        // 契约:套用别名表时灌表;各处最近记录经它换显示写法、按它查本机封面;链接、次数仍按行自己的写法
+        let sourcesDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ rel: String) -> String {
+            (try? String(contentsOf: sourcesDir.appendingPathComponent(rel), encoding: .utf8)) ?? ""
+        }
+        let stats = code("lyrimuse/Settings/LastfmStatsService.swift")
+        let lfSection = code("lyrimuse/LastfmStatsSection.swift")
+        let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
+        let panel = code("lyrimuse/UI/RecentListensPanel.swift")
+        expectEqual(sourceHas(sourceBody("private func commitLocalAliases(", in: stats), "ScrobbleRewriteDisplay.setTable(tables.rewriteDisplay)")
+                    && sourceHas(sourceBody("private func refreshLocalCovers() -> Bool {", in: stats),
+                                 "let spellings = ScrobbleRewriteDisplay.coverSpellings(artist: r.artist, title: r.title)")
+                    && sourceHas(sourceBody("func coverURL(for track: ListeningRecentTrack) -> URL? {", in: code("lyrimuse/Settings/ListenBrainzStatsService.swift")),
+                                 "ScrobbleRewriteDisplay.coverSpellings(artist: track.artist, title: track.title)"), true,
+                    "改写显示(契约): 套用别名表时灌表,两边最近记录的本机封面按本机写法再查")
+        expectEqual(sourceHas(sourceBody("public static func computeLocalAliasTables() async -> LocalAliasTables? {",
+                                         in: code("LyrimuseCore/Local/EnrichCacheReader.swift")),
+                              "cataloguedArtists: ScrobbleRewriteDisplay.loadCataloguedArtists(),"), true,
+                    "改写显示(契约): 别名表推导读编目里的正规歌手名(编目结论变了别名表本来就作废重算)")
+        expectEqual(sourceCount(lfSection, "RecentRowNameColumn(shown: ScrobbleRewriteDisplay.display(") == 2
+                    && sourceCount(lbSection, "RecentRowNameColumn(shown: ScrobbleRewriteDisplay.display(") == 2
+                    && sourceHas(sourceBody("private func localRow(", in: lfSection),
+                                 "let shown = ScrobbleRewriteDisplay.display(artist: row.artist, title: row.title)")
+                    && sourceCount(panel, "titleArtist(ScrobbleRewriteDisplay.display(") == 2
+                    && sourceHas(panel, "let shown = ScrobbleRewriteDisplay.display(artist: latest.artist, title: latest.title)")
+                    && sourceHas(lfSection, "onOpen: Self.trackURL(artist: t.artist, title: t.title)"), true,
+                    "改写显示(契约): 两页最近记录、本机记录、播放记录面板和唱片墙经它换写法,点开仍按行自己的写法")
+    }
+
     // ---- 旧别名表并起来、录音对不上的写法撤出来(SongEntityFamilies.withdrawals,18 章决策 19) ----
     do {
         let artists = [LocalArtistAliases.artistKey("Khalil Fong"): "方大同", LocalArtistAliases.artistKey("KF"): "方大同"]

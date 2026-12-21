@@ -2004,6 +2004,8 @@ public enum EnrichCacheReader {
         public var withdrawals: [String: SongEntityFamilies.AliasWithdrawal] = [:]
         /// 上送写法别名:到实体那一层为止的族键 → 代表族键(ScrobbleRewriteFamilies.derive,12 章决策 73)。
         public var rewrites: [String: String] = [:]
+        /// 最近记录按上送写法记下的行怎么显示、去哪找本机封面(ScrobbleRewriteDisplay.derive)。不跟实体开关走。
+        public var rewriteDisplay: [String: ScrobbleRewriteDisplay.Entry] = [:]
         public static let empty = LocalAliasTables(artists: [:], titles: [:])
 
         /// 实体那一层和上送写法那一层合起来:族键(baseFamilyKey)→ 最终的族键,不在表里的键代表它自己。标过期、里程碑换键
@@ -2130,6 +2132,7 @@ public enum EnrichCacheReader {
                 readBody(forKey: ref.key, crc: ref.crc, in: dir)?.lyrics
             }
             let tables = deriveLocalAliasTables(entries: inputs, caches: ArtistIdentityCaches.load(), rewrites: ScrobbleRewriteFamilies.load(),
+                                                cataloguedArtists: ScrobbleRewriteDisplay.loadCataloguedArtists(),
                                                 storedBody: { bodies.body(for: $0) })
             return (tables, bodies.used)
         }.value
@@ -2147,6 +2150,7 @@ public enum EnrichCacheReader {
     public nonisolated static func deriveLocalAliasTables(entries: [EnrichTitleAliases.Entry],
                                                          caches: LocalArtistAliases.MusicBrainzCaches,
                                                          rewrites: [ScrobbleRewriteFamilies.Rewrite] = [],
+                                                         cataloguedArtists: Set<String> = [],
                                                          storedBody: (EnrichTitleAliases.LyricsRef) -> String? = { _ in nil })
         -> LocalAliasTables {
         let artists = LocalArtistAliases.derive(caches: caches, entries: entries)
@@ -2172,7 +2176,8 @@ public enum EnrichCacheReader {
             songs[entities[m.familyKey] ?? m.familyKey, default: []].insert(m.song)
         }
         return LocalAliasTables(artists: artists, titles: titles, entities: entities, withdrawals: withdrawals,
-                                rewrites: ScrobbleRewriteFamilies.derive(rewrites, familyKey: entityKey, songs: songs))
+                                rewrites: ScrobbleRewriteFamilies.derive(rewrites, familyKey: entityKey, songs: songs),
+                                rewriteDisplay: ScrobbleRewriteDisplay.derive(rewrites, catalogued: cataloguedArtists))
     }
 
     /// 缓存文件的 mtime。给"要不要重算派生表"这类判断用 —— 调用方自己存一份上次的值,
@@ -2887,5 +2892,19 @@ public enum EnrichCacheReader {
         // 在重建完那一拍(onContentAdopted → poll,封面那条经 enrichContentVersion)会再来。
         if cachedEntries == nil, !releasedUnderMemoryPressure { decodeColdStart() }
         return cachedEntries
+    }
+}
+
+extension EnrichCacheReader.LocalAliasTables {
+    /// 盘上记的旧表(`lyrimuse-lastfm-alias-baseline.json`)没有 `rewriteDisplay`,缺了当空表读:整份解不开会被当成没有记录,
+    /// 启动时几千个写法的次数全被标过期。
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        artists = try c.decode([String: String].self, forKey: .artists)
+        titles = try c.decode([String: [String: String]].self, forKey: .titles)
+        entities = try c.decode([String: String].self, forKey: .entities)
+        withdrawals = try c.decode([String: SongEntityFamilies.AliasWithdrawal].self, forKey: .withdrawals)
+        rewrites = try c.decode([String: String].self, forKey: .rewrites)
+        rewriteDisplay = try c.decodeIfPresent([String: ScrobbleRewriteDisplay.Entry].self, forKey: .rewriteDisplay) ?? [:]
     }
 }

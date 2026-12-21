@@ -94,6 +94,8 @@ struct RecentListensPanel: View {
         let ids: [String]
         let today: Date
         let locale: String
+        /// 别名表换过就重算:格子按族键和 `ScrobbleRewriteDisplay` 的写法分,两者跟别名表一起换。
+        let aliasRevision: Int
     }
 
     private struct WallDay: Identifiable {
@@ -273,7 +275,7 @@ struct RecentListensPanel: View {
             }
             .frame(width: 26, height: 26)
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-            titleArtist(track.title, track.artist)
+            titleArtist(ScrobbleRewriteDisplay.display(artist: track.artist, title: track.title))
             Spacer(minLength: 12)
             if let count {
                 Text(String(format: L10n.t("第 %@ 次"), "\(count)"))
@@ -305,10 +307,10 @@ struct RecentListensPanel: View {
         .accessibilityAction { onOpenTrack(track.title, track.artist) }
     }
 
-    /// 一行的「歌名 · 歌手」:歌名主色、歌手次一级,扫一眼先看到歌名。
-    private func titleArtist(_ title: String, _ artist: String) -> some View {
-        (Text(TrackNameDisplay.cleaned(title)).foregroundStyle(primaryTextColor)
-            + Text(" · " + TrackNameDisplay.cleaned(artist)).foregroundStyle(secondaryTextColor))
+    /// 一行的「歌名 · 歌手」:歌名主色、歌手次一级,扫一眼先看到歌名。写法由调用处经 `ScrobbleRewriteDisplay.display` 换好。
+    private func titleArtist(_ shown: ScrobbleRewriteDisplay.Form) -> some View {
+        (Text(TrackNameDisplay.cleaned(shown.title)).foregroundStyle(primaryTextColor)
+            + Text(" · " + TrackNameDisplay.cleaned(shown.artist)).foregroundStyle(secondaryTextColor))
             .font(.system(size: 12.5))
             .lineLimit(1)
             .truncationMode(.tail)
@@ -427,7 +429,8 @@ struct RecentListensPanel: View {
     }
 
     private func wallDays(_ rows: [ListeningRecentTrack]) -> [WallDay] {
-        let key = WallKey(ids: rows.map(\.id), today: Calendar.current.startOfDay(for: Date()), locale: L10n.locale.identifier)
+        let key = WallKey(ids: rows.map(\.id), today: Calendar.current.startOfDay(for: Date()), locale: L10n.locale.identifier,
+                          aliasRevision: PlayCountFold.aliasRevision)
         return wallMemo.value(for: key) {
             RelativeDayFormat.dayGroups(rows.map { $0.date ?? .distantPast }).map { day in
                 WallDay(id: day.group.id, label: day.label, range: day.group.range,
@@ -443,15 +446,16 @@ struct RecentListensPanel: View {
         let id = "w:" + dayID + ":" + tile.id
         let hovering = hoveredID == id
         let time = { (i: Int) in rows[i].date.map { RelativeDayFormat.timeFormatter.string(from: $0) } ?? "" }
-        let title = tile.album ?? TrackNameDisplay.cleaned(latest.title)
+        let shown = ScrobbleRewriteDisplay.display(artist: latest.artist, title: latest.title)
+        let title = tile.album ?? TrackNameDisplay.cleaned(shown.title)
         let detail: String
         if tile.album != nil {
             detail = tile.plays == 1
-                ? TrackNameDisplay.cleaned(latest.title) + " · " + time(tile.latest)
+                ? TrackNameDisplay.cleaned(shown.title) + " · " + time(tile.latest)
                 : String(format: L10n.plural("%@ 首", count: tile.plays), "\(tile.plays)")
                     + " · " + time(tile.earliest) + "–" + time(tile.latest)
         } else {
-            detail = TrackNameDisplay.cleaned(latest.artist) + " · "
+            detail = TrackNameDisplay.cleaned(shown.artist) + " · "
                 + (tile.plays == 1 ? time(tile.latest) : String(format: L10n.t("%@ 次"), "\(tile.plays)"))
         }
         return VStack(alignment: .leading, spacing: 0) {
@@ -644,7 +648,7 @@ struct RecentListensPanel: View {
             }
             .frame(width: 26, height: 26)
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-            titleArtist(row.title, row.artist)
+            titleArtist(ScrobbleRewriteDisplay.display(artist: row.artist, title: row.title))
             Spacer(minLength: 12)
             if row.status == .pending {
                 Image(systemName: "arrow.triangle.2.circlepath")

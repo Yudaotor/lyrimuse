@@ -712,9 +712,10 @@ struct LastfmStatsSection: View {
             }
             .frame(width: Self.recentCoverSize, height: Self.recentCoverSize)
             .clipShape(RoundedRectangle(cornerRadius: Self.recentCoverRadius))
+            let shown = ScrobbleRewriteDisplay.display(artist: row.artist, title: row.title)
             VStack(alignment: .leading, spacing: 0) {
-                Text(row.title).font(.system(size: 13)).lineLimit(1)
-                Text(row.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
+                Text(shown.title).font(.system(size: 13)).lineLimit(1)
+                Text(shown.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
             if row.status == .pending {
@@ -823,7 +824,8 @@ struct LastfmStatsSection: View {
             }
             .frame(width: Self.recentCoverSize, height: Self.recentCoverSize)
             .clipShape(RoundedRectangle(cornerRadius: Self.recentCoverRadius))
-            RecentRowNameColumn(title: t.title, artist: t.artist, repeatCount: repeatCount, expanded: expanded,
+            RecentRowNameColumn(shown: ScrobbleRewriteDisplay.display(artist: t.artist, title: t.title),
+                                repeatCount: repeatCount, expanded: expanded,
                                 onToggle: onToggle, onOpen: Self.trackURL(artist: t.artist, title: t.title).map { url in
                                     { ExternalOpener.open(url) }
                                 })
@@ -1372,7 +1374,7 @@ private struct LiveScrobbleRow: View {
                     }
                     .frame(width: LastfmStatsSection.recentCoverSize, height: LastfmStatsSection.recentCoverSize)
                     .clipShape(RoundedRectangle(cornerRadius: LastfmStatsSection.recentCoverRadius))
-                    RecentRowNameColumn(title: live.title, artist: live.artist,
+                    RecentRowNameColumn(shown: ScrobbleRewriteDisplay.display(artist: live.artist, title: live.title),
                                         onOpen: LastfmStatsSection.trackURL(artist: live.artist, title: live.title).map { url in
                                             { ExternalOpener.open(url) }
                                         })
@@ -1593,6 +1595,7 @@ extension View {
 /// 最近记录一行的名字列:歌名(连播组组头后面挂「×N」)、歌手。点开详情靠外面整行的点按手势;读屏把歌名当一颗按钮,读出歌名和歌手、
 /// 按下同点整行(`onOpen`,nil 时不可按),「×N」仍是独立按钮。两个详情页的历史行和正在播放行共用。
 /// 动作挂在歌名这一个元素上,别改成整行 `.accessibilityElement(children: .contain)`:macOS 上动作会被丢掉。
+/// 显示的写法由调用处经 `ScrobbleRewriteDisplay.display` 换好再传进来(表换了父视图重画时跟着换);链接、次数、喜欢仍按行自己的写法。
 struct RecentRowNameColumn: View {
     let title: String
     let artist: String
@@ -1600,6 +1603,16 @@ struct RecentRowNameColumn: View {
     var expanded = false
     var onToggle: (() -> Void)?
     let onOpen: (() -> Void)?
+
+    init(shown: ScrobbleRewriteDisplay.Form, repeatCount: Int? = nil, expanded: Bool = false,
+         onToggle: (() -> Void)? = nil, onOpen: (() -> Void)?) {
+        title = shown.title
+        artist = shown.artist
+        self.repeatCount = repeatCount
+        self.expanded = expanded
+        self.onToggle = onToggle
+        self.onOpen = onOpen
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
