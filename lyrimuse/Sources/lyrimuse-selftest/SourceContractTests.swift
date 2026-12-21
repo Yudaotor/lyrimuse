@@ -4226,6 +4226,18 @@ func runSourceContractSettingsTests() {
             let code = text.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
             expectEqual(code.contains { $0.contains("withTaskGroup") || $0.contains("Task.detached") }, false,
                         "AE 权限闸: MusicAutomationPermission 里的超时要靠 BlockingCallGate,别用任务组赛跑(任务组退出要等卡住的子任务)")
+            // 本进程查到拒绝时交给新起的本程序进程复查(长时间运行后本进程的发送方身份可能被系统丢掉);
+            // 子进程只调底层查询、不弹窗,不能再走 check(否则无限递归)。
+            let checkBody = sourceBody("static func check(bundleID: String, askIfNeeded: Bool)", in: text)
+            let childBody = sourceBody("static func runFreshProcessQueryIfRequested(", in: text)
+            expectEqual(sourceHas(checkBody, "guard status == .denied, let fresh = freshProcessStatus(bundleID: bundleID) else { return status }")
+                        && sourceHas(childBody, "query(bundleID: bundleID, askIfNeeded: false)")
+                        && !sourceHas(childBody, "check("), true,
+                        "AE 权限闸: 查到拒绝要用新进程复查,子进程只调 query(askIfNeeded: false)")
+            let entry = (try? String(contentsOf: sourcesDir.appendingPathComponent("StorageMigrationRunner.swift"), encoding: .utf8)) ?? ""
+            expectEqual(sourceHas(sourceBody("static func main()", in: entry),
+                                  "static func main() { MusicAutomationPermission.runFreshProcessQueryIfRequested() DisplayCycleLimit"), true,
+                        "AE 权限闸: 新进程查询模式要在 AppEntry.main 最前面接住,别起 App")
         } else {
             expectEqual(true, false, "AE 权限闸: 读不到 Settings/MusicAutomationPermission.swift(路径挪了?)")
         }

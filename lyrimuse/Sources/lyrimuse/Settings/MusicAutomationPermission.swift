@@ -70,8 +70,63 @@ enum MusicAutomationPermission {
     /// 分支被当成"还没问过"静默返回,**系统弹窗压根不出现**。所以 `.notDetermined` 有两种
     /// 完全不同的含义(真没问过 / 目标没跑),调用方要自己用 `isRunning` 区分,别把后者
     /// 显示成"未授权"——那是假阴性。
+    ///
+    /// 本进程查到「拒绝」时,交给新起的一个本程序进程再查一次,以它的结论为准:App 长时间运行后,
+    /// 系统可能丢掉本进程的发送方身份,声明了脚本权限分组的目标(音乐、Safari、Spotify)就一律回拒绝,
+    /// 授权其实还在(02 章决策 377)。
     @discardableResult
     static func check(bundleID: String, askIfNeeded: Bool) -> MusicAutomationPermissionStatus {
+        let status = query(bundleID: bundleID, askIfNeeded: askIfNeeded)
+        guard status == .denied, let fresh = freshProcessStatus(bundleID: bundleID) else { return status }
+        if fresh != .denied {
+            logger.notice("automation status for \(bundleID, privacy: .public): denied in-process, \(word(fresh), privacy: .public) in a fresh process")
+        }
+        return fresh
+    }
+
+    /// 新进程查询用的启动参数:`<本程序> --automation-status <bundle id>`,只查不弹窗,标准输出一个词就退出。
+    static let freshProcessFlag = "--automation-status"
+    static let freshProcessTimeout: TimeInterval = 1.5
+
+    private static func freshProcessStatus(bundleID: String) -> MusicAutomationPermissionStatus? {
+        guard let executable = Bundle.main.executablePath,
+              let result = ProcessRunner.run(executable, [freshProcessFlag, bundleID], timeout: freshProcessTimeout),
+              !result.timedOut, result.status == 0 else { return nil }
+        return status(fromWord: String(decoding: result.stdout, as: UTF8.self))
+    }
+
+    static func word(_ status: MusicAutomationPermissionStatus) -> String {
+        switch status {
+        case .authorized: return "authorized"
+        case .denied: return "denied"
+        case .notDetermined: return "notDetermined"
+        }
+    }
+
+    static func status(fromWord text: String) -> MusicAutomationPermissionStatus? {
+        switch text.trimmingCharacters(in: .whitespacesAndNewlines) {
+        case "authorized": return .authorized
+        case "denied": return .denied
+        case "notDetermined": return .notDetermined
+        default: return nil
+        }
+    }
+
+    /// `AppEntry.main` 最先调:带 `freshProcessFlag` 启动时查一次、写出结论就退出,不起 App。
+    /// 查询放在别的线程上,主线程等满 `freshProcessTimeout` 还没结果就以非零码退出。
+    static func runFreshProcessQueryIfRequested(arguments: [String] = CommandLine.arguments) {
+        guard let i = arguments.firstIndex(of: freshProcessFlag), i + 1 < arguments.count else { return }
+        let bundleID = arguments[i + 1]
+        Thread.detachNewThread {
+            let status = query(bundleID: bundleID, askIfNeeded: false)
+            FileHandle.standardOutput.write(Data((word(status) + "\n").utf8))
+            exit(0)
+        }
+        Thread.sleep(forTimeInterval: freshProcessTimeout)
+        exit(1)
+    }
+
+    private static func query(bundleID: String, askIfNeeded: Bool) -> MusicAutomationPermissionStatus {
         var target = AEAddressDesc()
         let bundleIDBytes = Array(bundleID.utf8)
         guard AECreateDesc(
