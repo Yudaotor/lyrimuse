@@ -577,10 +577,10 @@ private struct ListenBrainzRowHeart: View {
     }
 }
 
-/// 设置「歌词显示 › 歌词窗口」那张「歌词窗口 [打开]」卡的第二行「统计来源」:停播页收听总览、播放记录、「你的常听」、
+/// 设置「歌词显示 › 歌词窗口」页「全部设置」抽屉「内容」组里的「统计来源」(只在抽屉里,工具栏「内容」浮层不放):停播页收听总览、播放记录、「你的常听」、
 /// 收听次数(还有菜单栏「今日收听」、灵动岛)读哪一边(`AppSettings.listeningStatsSource`)。只在两个账号都连着时有
 /// (`ListeningStatsHub.bothConnected`,只连一个时选哪档都一样),分隔线跟着这一行出没。自己观察 hub,统计数据刷新时
-/// 不让整个设置页跟着重算。见 12 章决策 131、169。
+/// 不让整个设置页跟着重算。见 12 章决策 131、169、211。
 struct ListeningStatsSourceRow: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var hub = ListeningStatsHub.shared

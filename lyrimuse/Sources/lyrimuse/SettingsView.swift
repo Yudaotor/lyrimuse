@@ -3267,7 +3267,7 @@ private struct AppearanceSettingsTab: View {
             }
             // 预览下面那张卡,位置同另外三段的总开关卡。歌词窗口没有"开不开"这件事,这里放的是
             // 打开那扇真窗口(走 `AppActions.openLyricsWindow`,跟菜单栏面板、快捷键同一个入口)。
-            // 第二行「统计来源」:停播页、播放记录读 Last.fm 还是 ListenBrainz,两种尺寸共用、不进工具栏和抽屉(12 章决策 169)。
+            // 「统计来源」(停播页、播放记录读 Last.fm 还是 ListenBrainz)在下面「全部设置」抽屉的「内容」组,两种尺寸共用、不进工具栏(12 章决策 211)。
             // 打开窗口那张卡和抽屉背后垫一层光,玻璃卡才看得出边(同另外几段)。
             VStack(spacing: 14) {
                 SettingsCard(cornerRadius: 18) {
@@ -3280,7 +3280,6 @@ private struct AppearanceSettingsTab: View {
                         }
                         .buttonBorderShape(.capsule)
                     }
-                    ListeningStatsSourceRow()
                 }
                 // 配置分**两套**:上面预览那个「完整 / 迷你」切到哪个,下面就配哪个。
                 //
@@ -3301,7 +3300,12 @@ private struct AppearanceSettingsTab: View {
                     if lyricsWindowPreviewShowsMini {
                         SettingsGroupCard(title: L10n.t("行为")) { lyricsWindowBehaviorRows }
                     }
-                    SettingsGroupCard(title: L10n.t("内容")) { lyricsWindowContentRows }
+                    SettingsGroupCard(title: L10n.t("内容")) {
+                        VStack(spacing: 0) {
+                            lyricsWindowContentRows
+                            ListeningStatsSourceRow()
+                        }
+                    }
                     SettingsGroupCard(title: L10n.t("布局")) { lyricsWindowAppearanceRows(.layout) }
                     if lyricsWindowPreviewShowsMini {
                         SettingsGroupCard(title: L10n.t("顶部信息")) { lyricsWindowMiniHeaderRows }

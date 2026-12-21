@@ -815,7 +815,7 @@ Cada reprodução vai para o Last.fm e para o ListenBrainz a partir da mesma lei
 - Ajustes: ListenBrainz › Pegada › Horários de audição
 - Ajustes: ListenBrainz › Pegada › Regiões dos artistas
 - Ajustes: ListenBrainz › Pegada › Neste dia
-- Ajustes: Exibição da letra › Janela da letra › Origem das estatísticas
+- Ajustes: Exibição da letra › Janela da letra › Conteúdo › Origem das estatísticas
 - Ajustes: ListenBrainz › Regras › Regras de envio
 - Ajustes: ListenBrainz › Regras › Modo de correspondência
 - Ajustes: ListenBrainz › Regras › Momento do envio
@@ -1353,9 +1353,15 @@ Todos os ajustes da janela Ajustes, por local: 393 no total. Digite um nome no c
 ### Exibição da letra › Janela da letra
 
 - **Janela da letra**
-- **Origem das estatísticas**
 - **Letra na web**: Mostrar a janela da letra em um navegador
 - **Restaurar padrões**
+
+### Exibição da letra › Janela da letra › Conteúdo
+
+- **Origem das estatísticas**
+- **Pronúncia**
+- **Tradução**
+- **Barra de progresso** (só Mini): Quando desativada, só aparece junto com os controles de reprodução ao passar o ponteiro
 
 ### Exibição da letra › Janela da letra › Letra na web
 
@@ -1425,12 +1431,6 @@ Todos os ajustes da janela Ajustes, por local: 393 no total. Digite um nome no c
 - **Escurecer não cantado** (só Completo): Quanto as linhas ainda não cantadas ficam mais escuras que a atual
 - **Escurecer cantado** (só Completo): Quanto as linhas já cantadas ficam mais escuras que a atual
 - **Desfoque** (só Completo)
-
-### Exibição da letra › Janela da letra › Conteúdo
-
-- **Pronúncia**
-- **Tradução**
-- **Barra de progresso** (só Mini): Quando desativada, só aparece junto com os controles de reprodução ao passar o ponteiro
 
 ### Exibição da letra › Janela da letra › Cabeçalho
 

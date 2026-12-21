@@ -815,7 +815,7 @@ Ogni ascolto va a Last.fm e a ListenBrainz a partire dalla stessa lettura, così
 - Impostazioni: ListenBrainz › Impronta › Orari di ascolto
 - Impostazioni: ListenBrainz › Impronta › Provenienza artisti
 - Impostazioni: ListenBrainz › Impronta › Accadde oggi
-- Impostazioni: Visualizzazione testo › Finestra testo › Fonte delle statistiche
+- Impostazioni: Visualizzazione testo › Finestra testo › Contenuto › Fonte delle statistiche
 - Impostazioni: ListenBrainz › Regole › Regole di invio
 - Impostazioni: ListenBrainz › Regole › Modalità di associazione
 - Impostazioni: ListenBrainz › Regole › Momento dell’invio
@@ -1353,9 +1353,15 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 393 in tutto. 
 ### Visualizzazione testo › Finestra testo
 
 - **Finestra testo**
-- **Fonte delle statistiche**
 - **Testo web**: Mostra la finestra testo in un browser web
 - **Ripristina default**
+
+### Visualizzazione testo › Finestra testo › Contenuto
+
+- **Fonte delle statistiche**
+- **Pronuncia**
+- **Traduzione**
+- **Barra di avanzamento** (solo Mini): Se disattivata, appare solo quando compaiono i controlli di riproduzione al passaggio del mouse
 
 ### Visualizzazione testo › Finestra testo › Testo web
 
@@ -1425,12 +1431,6 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 393 in tutto. 
 - **Attenua non cantato** (solo Completa): Quanto sono più scure le righe non ancora cantate rispetto a quella attuale
 - **Attenua cantato** (solo Completa): Quanto sono più scure le righe già cantate rispetto a quella attuale
 - **Sfocatura** (solo Completa)
-
-### Visualizzazione testo › Finestra testo › Contenuto
-
-- **Pronuncia**
-- **Traduzione**
-- **Barra di avanzamento** (solo Mini): Se disattivata, appare solo quando compaiono i controlli di riproduzione al passaggio del mouse
 
 ### Visualizzazione testo › Finestra testo › Intestazione
 

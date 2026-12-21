@@ -815,7 +815,7 @@ Chaque écoute part vers Last.fm et ListenBrainz à partir de la même lecture, 
 - Réglages : ListenBrainz › Empreinte › Heures d’écoute
 - Réglages : ListenBrainz › Empreinte › Régions des artistes
 - Réglages : ListenBrainz › Empreinte › Ce jour-là
-- Réglages : Affichage des paroles › Fenêtre des paroles › Source des statistiques
+- Réglages : Affichage des paroles › Fenêtre des paroles › Contenu › Source des statistiques
 - Réglages : ListenBrainz › Règles › Règles d’envoi
 - Réglages : ListenBrainz › Règles › Mode de correspondance
 - Réglages : ListenBrainz › Règles › Moment de l’envoi
@@ -1353,9 +1353,15 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au 
 ### Affichage des paroles › Fenêtre des paroles
 
 - **Fenêtre des paroles**
-- **Source des statistiques**
 - **Paroles web** : Afficher la fenêtre des paroles dans un navigateur web
 - **Par défaut**
+
+### Affichage des paroles › Fenêtre des paroles › Contenu
+
+- **Source des statistiques**
+- **Romanisation**
+- **Traduction**
+- **Barre de progression** (taille mini uniquement) : Si désactivée, n’apparaît qu’avec les commandes de lecture au survol
 
 ### Affichage des paroles › Fenêtre des paroles › Paroles web
 
@@ -1425,12 +1431,6 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 393 au 
 - **Atténuer non chanté** (taille complète uniquement) : À quel point les lignes à venir sont plus sombres que la ligne en cours
 - **Atténuer chanté** (taille complète uniquement) : À quel point les lignes déjà chantées sont plus sombres que la ligne en cours
 - **Flou** (taille complète uniquement)
-
-### Affichage des paroles › Fenêtre des paroles › Contenu
-
-- **Romanisation**
-- **Traduction**
-- **Barre de progression** (taille mini uniquement) : Si désactivée, n’apparaît qu’avec les commandes de lecture au survol
 
 ### Affichage des paroles › Fenêtre des paroles › En-tête
 

@@ -815,7 +815,7 @@ Cada reproducción se envía a Last.fm y a ListenBrainz a partir del mismo estad
 - Ajustes: ListenBrainz › Huella › Horas de escucha
 - Ajustes: ListenBrainz › Huella › Regiones de artistas
 - Ajustes: ListenBrainz › Huella › Un día como hoy
-- Ajustes: Mostrar letra › Ventana de letra › Origen de las estadísticas
+- Ajustes: Mostrar letra › Ventana de letra › Contenido › Origen de las estadísticas
 - Ajustes: ListenBrainz › Reglas › Reglas de envío
 - Ajustes: ListenBrainz › Reglas › Modo de coincidencia
 - Ajustes: ListenBrainz › Reglas › Momento del envío
@@ -1353,9 +1353,15 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 ### Mostrar letra › Ventana de letra
 
 - **Ventana de letra**
-- **Origen de las estadísticas**
 - **Letra web**: Mostrar la ventana de letra en un navegador web
 - **Restaurar valores predeterminados**
+
+### Mostrar letra › Ventana de letra › Contenido
+
+- **Origen de las estadísticas**
+- **Romanización**
+- **Traducción**
+- **Barra de progreso** (solo tamaño mini): Si se desactiva, solo aparece cuando se muestran los controles al pasar el puntero
 
 ### Mostrar letra › Ventana de letra › Letra web
 
@@ -1425,12 +1431,6 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 393 en total. Esc
 - **Atenuar sin cantar** (solo tamaño completo): Cuánto más tenues se ven las líneas aún sin cantar que la actual
 - **Atenuar cantado** (solo tamaño completo): Cuánto más tenues se ven las líneas ya cantadas que la actual
 - **Desenfoque** (solo tamaño completo)
-
-### Mostrar letra › Ventana de letra › Contenido
-
-- **Romanización**
-- **Traducción**
-- **Barra de progreso** (solo tamaño mini): Si se desactiva, solo aparece cuando se muestran los controles al pasar el puntero
 
 ### Mostrar letra › Ventana de letra › Encabezado
 

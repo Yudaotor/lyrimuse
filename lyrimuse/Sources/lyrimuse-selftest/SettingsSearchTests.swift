@@ -295,8 +295,8 @@ func runSettingsSearchTests() {
     }
     expectEqual(contentGroupTitles(LyricsSurface.overlay.appearanceSectionRawValue), ["读音", "译文", "下一句", "下一句排法"],
                 "设置搜索: 悬浮歌词「内容」几行都登记在悬浮歌词那一段")
-    expectEqual(contentGroupTitles(SettingsSearchCatalog.lyricsWindowSectionValue), ["读音", "进度条", "译文"],
-                "设置搜索: 歌词窗口「内容」三行都登记在歌词窗口那一段(进度条只在迷你)")
+    expectEqual(contentGroupTitles(SettingsSearchCatalog.lyricsWindowSectionValue), ["读音", "进度条", "译文", "统计来源"],
+                "设置搜索: 歌词窗口「内容」几行都登记在歌词窗口那一段(进度条只在迷你,统计来源在两个账号都连着时才有)")
     let allowlistedButIndexed = intentionallyUnindexed.filter { indexedTitles.contains($0) }.sorted()
     expectEqual(allowlistedButIndexed, [], "设置搜索: 白名单与目录不重叠")
 
@@ -415,7 +415,7 @@ func runSettingsSearchTests() {
                 "目录: 最近收听(ListenBrainz)和最近记录(Last.fm)两种叫法都落到两个账号页的统计段,标题对上的那页在前")
     expectEqual(accountHits("统计来源"), [], "目录: 「统计来源」不在账号页")
     expectEqual(entries.filter { $0.titleKey == "统计来源" }.map { $0.pathKeys + [$0.sectionValue ?? "-"] },
-                [["歌词显示", "歌词窗口", SettingsSearchCatalog.lyricsWindowSectionValue]], "目录: 「统计来源」在歌词窗口那一段")
+                [["歌词显示", "歌词窗口", "内容", SettingsSearchCatalog.lyricsWindowSectionValue]], "目录: 「统计来源」在歌词窗口那一段「全部设置」抽屉的「内容」组")
     expectEqual(accountHits("补交").contains("listenBrainz/-/待补交的收听") && accountHits("补交").contains("lastfm/-/待补交的收听"), true,
                 "目录: 搜「补交」落到两个账号页页头的待补交")
     // 「补交」作别名标题(各语言的叫法都进搜索,英文 Backfill);常见英文同义词写进关键词。
@@ -570,7 +570,7 @@ func runSettingsSearchTests() {
                      gate(["Last.fm"], "Scrobble 到 Last.fm", false: ["lastfm.linked"]), gate(["Last.fm"], "待补交的收听", false: [])],
                     ["账号信息", "账号信息", "账号信息", nil], "搜索门: 没连账号时两页页头的开关、待补交落到「账号信息」卡")
         expectEqual([gate(["歌词显示", "歌词窗口"], "统计来源", false: ["listening.bothConnected"]), gate(["歌词显示", "歌词窗口"], "统计来源", false: [])],
-                    ["歌词窗口", nil], "搜索门: 只连一个账号时「统计来源」落到「歌词窗口」那张卡")
+                    ["读音", nil], "搜索门: 只连一个账号时「统计来源」落到抽屉「内容」组里的「读音」")
         let searchGates = source("Settings/SettingsSearch.swift")
         expectEqual(sourceHas(searchGates, "case \"listenBrainz.submit\": return features.listenBrainzSubmit")
                     && sourceHas(searchGates, "case \"listenBrainz.linked\": return !ConfigStore.shared.listenbrainzToken.isEmpty")

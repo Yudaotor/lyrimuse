@@ -213,8 +213,8 @@ public enum SettingsSearchCatalog {
         // Last.fm 页头的「Scrobble 到 Last.fm」和待补交只在连着账号时出现,没连时那里是欢迎卡。
         gates.append(RowGate(["Last.fm"], "Scrobble 到 Last.fm", "lastfm.linked", "账号信息"))
         gates.append(RowGate(["Last.fm"], "待补交的收听", "lastfm.linked", "账号信息"))
-        // 歌词窗口那张卡的「统计来源」只在两个账号都连着时出现。
-        gates.append(RowGate(window, "统计来源", "listening.bothConnected", "歌词窗口"))
+        // 抽屉「内容」组里的「统计来源」只在两个账号都连着时出现,否则落到同组的「读音」。
+        gates.append(RowGate(window, "统计来源", "listening.bothConnected", "读音"))
         gates += [
             RowGate(notch, "封面位置", "notch.lyricRowArtwork", "显示封面"),
             RowGate(notch, "展开时预览下一句", "notch.lyricListOff", "多行歌词"),
@@ -669,8 +669,8 @@ public enum SettingsSearchCatalog {
         // ---- 歌词显示 › 歌词窗口 ----
         // 预览下面那张卡「歌词窗口 [打开]」。搜「打开歌词窗口」另有快捷键那一条,各跳各的。
         lyricsWindow("歌词窗口", kw: ["打开", "打开歌词窗口", "窗口"]),
-        // 「歌词窗口」那张卡的第二行,两种尺寸都有;停播页、播放记录、菜单栏「今日收听」读哪个账号。
-        lyricsWindow("统计来源", kw: ["Last.fm", "ListenBrainz", "数据来源", "停播页", "播放记录", "今日收听", "收听次数", "你的常听", "自动", "喜欢"]),
+        // 「全部设置」抽屉「内容」组里的一行,两种尺寸都有;停播页、播放记录、菜单栏「今日收听」读哪个账号。
+        lyricsWindow("统计来源", kw: ["Last.fm", "ListenBrainz", "数据来源", "停播页", "播放记录", "今日收听", "收听次数", "你的常听", "自动", "喜欢"], group: "内容"),
         // 「网页歌词」那一组:编辑台工具栏「网页歌词」浮层和「全部设置」抽屉「网页歌词」组(19 章),两种尺寸都有。
         // 开关那一行跟组同名,不再挂组名,路径停在「歌词窗口」。
         lyricsWindow("网页歌词", sub: "在浏览器中显示歌词窗口",

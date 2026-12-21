@@ -815,7 +815,7 @@ Jede Wiedergabe geht aus derselben Erfassung an Last.fm und ListenBrainz, sodass
 - Einstellungen: ListenBrainz › Spuren › Hörzeiten
 - Einstellungen: ListenBrainz › Spuren › Herkunft der Künstler
 - Einstellungen: ListenBrainz › Spuren › An diesem Tag
-- Einstellungen: Liedtext-Anzeige › Liedtextfenster › Statistikquelle
+- Einstellungen: Liedtext-Anzeige › Liedtextfenster › Inhalt › Statistikquelle
 - Einstellungen: ListenBrainz › Regeln › Regeln zum Senden
 - Einstellungen: ListenBrainz › Regeln › Abgleichmodus
 - Einstellungen: ListenBrainz › Regeln › Senden bei
@@ -1353,9 +1353,15 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 393. Gib einen N
 ### Liedtext-Anzeige › Liedtextfenster
 
 - **Liedtextfenster**
-- **Statistikquelle**
 - **Web-Liedtext**: Liedtextfenster im Webbrowser anzeigen
 - **Standard**
+
+### Liedtext-Anzeige › Liedtextfenster › Inhalt
+
+- **Statistikquelle**
+- **Umschrift**
+- **Übersetzung**
+- **Fortschrittsbalken** (nur Mini): Wenn aus, nur mit der Wiedergabesteuerung beim Darüberfahren sichtbar
 
 ### Liedtext-Anzeige › Liedtextfenster › Web-Liedtext
 
@@ -1425,12 +1431,6 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 393. Gib einen N
 - **Abdunkeln ungesungen** (nur Vollgröße): Wie viel dunkler noch nicht gesungene Zeilen als die aktuelle sind
 - **Abdunkeln gesungen** (nur Vollgröße): Wie viel dunkler bereits gesungene Zeilen als die aktuelle sind
 - **Unschärfe** (nur Vollgröße)
-
-### Liedtext-Anzeige › Liedtextfenster › Inhalt
-
-- **Umschrift**
-- **Übersetzung**
-- **Fortschrittsbalken** (nur Mini): Wenn aus, nur mit der Wiedergabesteuerung beim Darüberfahren sichtbar
 
 ### Liedtext-Anzeige › Liedtextfenster › Kopfzeile
 

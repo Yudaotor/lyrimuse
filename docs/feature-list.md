@@ -815,7 +815,7 @@ Each play goes to Last.fm and ListenBrainz from the same reading, so the two agr
 - Settings: ListenBrainz › Footprint › Listening Hours
 - Settings: ListenBrainz › Footprint › Artist Regions
 - Settings: ListenBrainz › Footprint › On This Day
-- Settings: Lyrics Display › Lyrics Window › Stats Source
+- Settings: Lyrics Display › Lyrics Window › Content › Stats Source
 - Settings: ListenBrainz › Rules › Submission Rules
 - Settings: ListenBrainz › Rules › Matching Mode
 - Settings: ListenBrainz › Rules › Submit At
@@ -1353,9 +1353,15 @@ Every setting in the Settings window, by where it lives: 393 in all. Type a name
 ### Lyrics Display › Lyrics Window
 
 - **Lyrics Window**
-- **Stats Source**
 - **Web Lyrics**: Show the Lyrics Window in a web browser
 - **Reset to Defaults**
+
+### Lyrics Display › Lyrics Window › Content
+
+- **Stats Source**
+- **Romanization**
+- **Translation**
+- **Progress Bar** (mini size only): When off, appears only while the playback controls show on hover
 
 ### Lyrics Display › Lyrics Window › Web Lyrics
 
@@ -1425,12 +1431,6 @@ Every setting in the Settings window, by where it lives: 393 in all. Type a name
 - **Unsung Dimming** (full size only): How much dimmer upcoming lines are than the current line
 - **Sung Dimming** (full size only): How much dimmer sung lines are than the current line
 - **Blur** (full size only)
-
-### Lyrics Display › Lyrics Window › Content
-
-- **Romanization**
-- **Translation**
-- **Progress Bar** (mini size only): When off, appears only while the playback controls show on hover
 
 ### Lyrics Display › Lyrics Window › Header
 

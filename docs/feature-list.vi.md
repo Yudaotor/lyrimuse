@@ -815,7 +815,7 @@ Mỗi lượt phát được gửi tới Last.fm và ListenBrainz từ cùng m�
 - Cài đặt: ListenBrainz › Dấu chân › Giờ nghe nhạc
 - Cài đặt: ListenBrainz › Dấu chân › Nghệ sĩ theo khu vực
 - Cài đặt: ListenBrainz › Dấu chân › Ngày này năm xưa
-- Cài đặt: Hiển thị lời › Cửa sổ lời › Nguồn thống kê
+- Cài đặt: Hiển thị lời › Cửa sổ lời › Nội dung › Nguồn thống kê
 - Cài đặt: ListenBrainz › Quy tắc › Quy tắc gửi
 - Cài đặt: ListenBrainz › Quy tắc › Chế độ khớp
 - Cài đặt: ListenBrainz › Quy tắc › Thời điểm gửi
@@ -1353,9 +1353,15 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393
 ### Hiển thị lời › Cửa sổ lời
 
 - **Cửa sổ lời**
-- **Nguồn thống kê**
 - **Lời trên web**: Hiện cửa sổ lời trong trình duyệt web
 - **Khôi phục mặc định**
+
+### Hiển thị lời › Cửa sổ lời › Nội dung
+
+- **Nguồn thống kê**
+- **Phát âm**
+- **Bản dịch**
+- **Thanh tiến trình** (chỉ Mini): Khi tắt, chỉ hiện cùng điều khiển phát lúc di chuột lên
 
 ### Hiển thị lời › Cửa sổ lời › Lời trên web
 
@@ -1425,12 +1431,6 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 393
 - **Làm tối dòng chưa hát** (chỉ Đầy đủ): Các dòng chưa hát tối hơn dòng hiện tại bao nhiêu
 - **Làm tối dòng đã hát** (chỉ Đầy đủ): Các dòng đã hát tối hơn dòng hiện tại bao nhiêu
 - **Làm mờ** (chỉ Đầy đủ)
-
-### Hiển thị lời › Cửa sổ lời › Nội dung
-
-- **Phát âm**
-- **Bản dịch**
-- **Thanh tiến trình** (chỉ Mini): Khi tắt, chỉ hiện cùng điều khiển phát lúc di chuột lên
 
 ### Hiển thị lời › Cửa sổ lời › Phần đầu
 

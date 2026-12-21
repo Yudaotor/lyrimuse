@@ -815,7 +815,7 @@ Her dinleme aynı okumadan Last.fm’e ve ListenBrainz’e gider, böylece ikisi
 - Ayarlar: ListenBrainz › Geçmişe Bakış › Dinleme Saatleri
 - Ayarlar: ListenBrainz › Geçmişe Bakış › Sanatçı Bölgeleri
 - Ayarlar: ListenBrainz › Geçmişe Bakış › Geçmişte Bugün
-- Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › İstatistik kaynağı
+- Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › İçerik › İstatistik kaynağı
 - Ayarlar: ListenBrainz › Kurallar › Gönderme Kuralları
 - Ayarlar: ListenBrainz › Kurallar › Eşleştirme Modu
 - Ayarlar: ListenBrainz › Kurallar › Gönderme Zamanı
@@ -1353,9 +1353,15 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 393. Bir ayara 
 ### Şarkı Sözü Görünümü › Şarkı Sözü Penceresi
 
 - **Şarkı Sözü Penceresi**
-- **İstatistik kaynağı**
 - **Tarayıcıda Şarkı Sözleri**: Şarkı Sözü Penceresi’ni web tarayıcısında gösterir
 - **Saptanmışlara Dön**
+
+### Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › İçerik
+
+- **İstatistik kaynağı**
+- **Telaffuz**
+- **Çeviri**
+- **İlerleme Çubuğu** (yalnızca Mini): Kapalıyken yalnızca imleç üzerindeyken çalma denetimleriyle birlikte görünür
 
 ### Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Tarayıcıda Şarkı Sözleri
 
@@ -1425,12 +1431,6 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 393. Bir ayara 
 - **Söylenmemişi Karart** (yalnızca Tam Boyut): Henüz söylenmemiş satırların geçerli satırdan ne kadar koyu olacağı
 - **Söyleneni Karart** (yalnızca Tam Boyut): Söylenmiş satırların geçerli satırdan ne kadar koyu olacağı
 - **Bulanıklık** (yalnızca Tam Boyut)
-
-### Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › İçerik
-
-- **Telaffuz**
-- **Çeviri**
-- **İlerleme Çubuğu** (yalnızca Mini): Kapalıyken yalnızca imleç üzerindeyken çalma denetimleriyle birlikte görünür
 
 ### Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Üst Bilgi
 
