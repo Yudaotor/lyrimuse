@@ -42,6 +42,7 @@ var songEntityFieldClasses = map[string]songFieldClass{
 	"plain_lyrics":        songFieldLyricsChoice,
 	"plain_lyrics_source": songFieldLyricsChoice, "lyrics_kana": songFieldLyricsChoice,
 	"lyrics_kana_checked": songFieldLyricsChoice, "lyrics_kana_roma_for": songFieldLyricsChoice,
+	"lyrics_kana_user": songFieldLyricsChoice, "lyrics_roma_user": songFieldLyricsChoice,
 
 	"manual_lyrics": songFieldUserJudgment, "manual_pick_sha": songFieldUserJudgment,
 	"lyrics_source_choice": songFieldUserJudgment, "instrumental": songFieldUserJudgment,

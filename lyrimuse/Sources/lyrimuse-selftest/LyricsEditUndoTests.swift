@@ -78,7 +78,7 @@ func checkLyricsEditUndo() {
     expectEqual(undoableCallers, ["LyricsManager/LyricsExternalEditor.swift": 3, "LyricsManager/LyricsManagerView.swift": 3,
                                   "LyricsManager/LyricsQuickSearchWindow.swift": 2],
                 "采纳撤销: 接了撤销的入口就这几处(再接别的入口,先在 11 章那几条决策里登记)")
-    expectEqual(sourceHas(manager, "store.saveEdit(key: key, lyrics: lyrics, tr: tr, roma: roma, yrc: yrc, trLang: trLang.isEmpty ? nil : trLang, undoable: true)")
+    expectEqual(sourceHas(manager, "store.saveEdit(key: key, lyrics: lyrics, tr: tr, roma: roma, yrc: yrc, trLang: trLang.isEmpty ? nil : trLang, kanaUser: kanaUser, undoable: true)")
                 && sourceHas(manager, "store.setInstrumental(key: key, value, undoable: true)")
                 && !manager.contains("store.setInstrumental(key: summary.key")
                 && sourceHas(store, "func setInstrumental(key: String, _ value: Bool, undoable: Bool) async -> EnrichEditChannel.Result")

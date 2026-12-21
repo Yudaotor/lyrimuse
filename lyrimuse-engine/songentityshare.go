@@ -232,6 +232,7 @@ func songShareLyricsFields(dst *enrichEntry, src enrichEntry) {
 	dst.LyricsScoringVersion, dst.LyricsScoringRevision = src.LyricsScoringVersion, src.LyricsScoringRevision
 	dst.ResolvedDurationSecs = src.ResolvedDurationSecs
 	dst.LyricsKana, dst.LyricsKanaChecked, dst.LyricsKanaRomaFor = src.LyricsKana, src.LyricsKanaChecked, src.LyricsKanaRomaFor
+	dst.LyricsKanaUser, dst.LyricsRomaUser = src.LyricsKanaUser, src.LyricsRomaUser
 	dst.PlainLyrics, dst.PlainLyricsSource = src.PlainLyrics, src.PlainLyricsSource
 	dst.SongLanguage = src.SongLanguage
 	dst.LyricsTrSource, dst.LyricsTrLang = src.LyricsTrSource, src.LyricsTrLang

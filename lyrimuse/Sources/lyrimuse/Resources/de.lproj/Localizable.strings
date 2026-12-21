@@ -2958,6 +2958,7 @@
 "端口须介于 %lld 至 %lld 之间" = "Der Port muss zwischen %lld und %lld liegen";
 "第" = "Seite";
 "第 %1$d 步，共 %2$d 步" = "Schritt %1$d von %2$d";
+"第 %@ 句的振假名写法不对，未保存：读音只写假名，《》外的文字要跟歌词一致" = "Das Furigana in Zeile %@ ist ungültig, daher nicht gesichert. Lesungen nur in Kana schreiben, Text außerhalb von 《》 muss dem Liedtext entsprechen";
 "第 %@ 天" = "Tag %@";
 "第 %@ 次" = "Wiedergabe #%@";
 "第 %@ 次收听" = "Wiedergabe #%@";
@@ -3387,6 +3388,7 @@
 "读取播放状态，获取歌词和封面" = "Liest den Wiedergabestatus und lädt Liedtext und Cover";
 "读取本地记录文件失败" = "Lokale Datensatzdatei nicht lesbar";
 "读音" = "Umschrift";
+"读音写在《》里，如 明日《あした》；要从别的字起标时在开头加 ｜" = "Schreib die Lesung in 《》, etwa 明日《あした》; setz ｜ an den Anfang, wenn sie nicht beim Kanji beginnt";
 "读音大小" = "Größe Umschrift";
 "读音字体" = "Schrift Umschrift";
 "读音标在文字上方或下方" = "Umschrift über oder unter dem Text anzeigen";

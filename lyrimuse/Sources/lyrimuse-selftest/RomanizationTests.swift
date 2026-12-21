@@ -22,6 +22,7 @@ private final class MismatchCount: @unchecked Sendable {
 func runRomanizationTests() {
     runExportRomanizationChecks()
     checkRomanizationPunctuation()
+    checkUserReading()
     // ---- Romanizer: 罗马音客户端兜底(服务端没给 lyrics_roma 时用系统 ICU 音译现算一份) ----
 
     expectEqual(Romanizer.romanize(""), nil, "Romanizer: 空输入返回 nil")

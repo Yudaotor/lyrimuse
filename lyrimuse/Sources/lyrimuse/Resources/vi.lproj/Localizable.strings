@@ -2837,6 +2837,7 @@
 "端口须介于 %lld 至 %lld 之间" = "Cổng phải từ %lld đến %lld";
 "第" = "Trang";
 "第 %1$d 步，共 %2$d 步" = "Bước %1$d/%2$d";
+"第 %@ 句的振假名写法不对，未保存：读音只写假名，《》外的文字要跟歌词一致" = "Furigana ở dòng %@ không hợp lệ nên chưa lưu. Chỉ viết cách đọc bằng kana và giữ chữ ngoài 《》 giống lời bài hát";
 "第 %@ 天" = "Ngày thứ %@";
 "第 %@ 次" = "Lượt phát thứ %@";
 "第 %@ 次收听" = "Lượt phát thứ %@";
@@ -3260,6 +3261,7 @@
 "读取播放状态，获取歌词和封面" = "Đọc trạng thái phát, lấy lời bài hát và ảnh bìa";
 "读取本地记录文件失败" = "Không đọc được tệp bản ghi cục bộ";
 "读音" = "Phát âm";
+"读音写在《》里，如 明日《あした》；要从别的字起标时在开头加 ｜" = "Viết cách đọc trong 《》, ví dụ 明日《あした》; đặt ｜ ở chỗ bắt đầu nếu không bắt đầu từ chữ kanji";
 "读音大小" = "Cỡ phát âm";
 "读音字体" = "Phông phát âm";
 "读音标在文字上方或下方" = "Hiển thị phiên âm phía trên hoặc phía dưới chữ";

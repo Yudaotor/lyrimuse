@@ -6294,6 +6294,9 @@ public final class LocalPlaybackSource: ObservableObject {
         let songwriters: [String]
         // 借来的假名标注同理(存量条目播放时才补问)。
         let kanaDonor: String
+        // 用户手改的假名标注、读音是不是用户写的:歌词管理保存后正文可能没变,只变它们也得重算。
+        let kanaUser: String
+        let romaUserWritten: Bool
         // 认歌词开头抬头用的同曲条目歌名、歌手:引擎在缓存落盘几秒后才给新写法记上实体,正文没变、这一份变了也得重载。
         let headerAliases: [LRCParser.HeaderIdentity]
     }
@@ -6359,6 +6362,8 @@ public final class LocalPlaybackSource: ObservableObject {
             plainLyrics: found?.plainLyrics ?? "",
             songwriters: found?.songwriters ?? [],
             kanaDonor: found?.kanaDonor ?? "",
+            kanaUser: found?.kanaUser ?? "",
+            romaUserWritten: playerVersion == nil && (found?.romaUserWritten ?? false),
             headerAliases: EnrichCacheReader.headerAliases(
                 artist: snapshot.artist ?? "", title: snapshot.title ?? "", album: snapshot.album ?? ""))
         if reloadSnapshot == lastReloadSnapshot {
@@ -6401,6 +6406,9 @@ public final class LocalPlaybackSource: ObservableObject {
             // 借来的假名标注按行文字对上正文,所以跟正文做同样的变换。
             kanaDonor: variant.converted(JapaneseKanjiRepair.repair(
                 HanCompatibility.normalized(found?.kanaDonor ?? ""), japaneseSong: japaneseSong)),
+            kanaUser: variant.converted(JapaneseKanjiRepair.repair(
+                HanCompatibility.normalized(reloadSnapshot.kanaUser), japaneseSong: japaneseSong)),
+            romaUserWritten: reloadSnapshot.romaUserWritten,
             // 用来认出歌词文件开头那行「曲名 - 歌手」抬头,见 looksLikeHeaderLine;同曲条目里别的写法的歌名、歌手也算。
             trackTitle: snapshot.title ?? "",
             trackArtist: snapshot.artist ?? "",

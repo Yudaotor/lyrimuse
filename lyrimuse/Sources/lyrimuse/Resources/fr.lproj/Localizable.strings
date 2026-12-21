@@ -2958,6 +2958,7 @@
 "端口须介于 %lld 至 %lld 之间" = "Le port doit être compris entre %lld et %lld";
 "第" = "Page";
 "第 %1$d 步，共 %2$d 步" = "Étape %1$d sur %2$d";
+"第 %@ 句的振假名写法不对，未保存：读音只写假名，《》外的文字要跟歌词一致" = "Le furigana de la ligne %@ n’est pas valide, rien n’a été enregistré. Utilisez seulement des kana pour les lectures et gardez le texte hors de 《》 identique aux paroles";
 "第 %@ 天" = "Jour %@";
 "第 %@ 次" = "Écoute n° %@";
 "第 %@ 次收听" = "Écoute n° %@";
@@ -3387,6 +3388,7 @@
 "读取播放状态，获取歌词和封面" = "Lit l’état de lecture et récupère paroles et illustrations";
 "读取本地记录文件失败" = "Impossible de lire le fichier des enregistrements locaux";
 "读音" = "Romanisation";
+"读音写在《》里，如 明日《あした》；要从别的字起标时在开头加 ｜" = "Écrivez la lecture entre 《》, comme 明日《あした》 ; placez ｜ là où elle doit commencer si ce n’est pas au kanji";
 "读音大小" = "Taille romanisation";
 "读音字体" = "Police romanisation";
 "读音标在文字上方或下方" = "Affiche la prononciation au-dessus ou au-dessous du texte";

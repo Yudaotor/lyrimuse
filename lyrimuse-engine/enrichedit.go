@@ -103,6 +103,8 @@ type enrichEditRequest struct {
 	// TrFrom:采纳的候选的译文是从哪个源借来的(候选的 lyrics_tr_from);空 = 候选自带的。借来的照自动选中时那样
 	// 记成 borrowed:<源>,不然存下之后被当成自带译文,重新打分时白加分(10 章决策 42)。
 	TrFrom string `json:"tr_from,omitempty"`
+	// KanaUser:用户手改的假名标注(整份,格式同 lyrics_kana)。nil = 没改,不动;正文换了时对到新正文上(refitUserKana)。
+	KanaUser *string `json:"kana_user,omitempty"`
 
 	// save_plain_text
 	PlainLyrics       string `json:"plain_lyrics,omitempty"`
@@ -461,7 +463,8 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 			req.YRC = &yrc
 		}
 	}
-	oldLyrics, oldYRC := e.Lyrics, e.LyricsYRC
+	oldLyrics, oldYRC, oldRoma := e.Lyrics, e.LyricsYRC, e.LyricsRoma
+	oldRomaUser := romaIsUserWritten(*e)
 	// 正文的字改了、机翻原样交回来(用户没动那一格,或只跟着正文挪了时间戳):那份机翻对的是旧正文,清掉留给重翻,
 	// 同 lyrics/ 文件夹导入那条规则(importLyricsFrom,10 章决策 92)。只挪了正文时间戳的不清。
 	if req.Tr != "" && req.TrFrom == "" && e.LyricsTrSource == lyricsTrSourceMachine &&
@@ -519,6 +522,16 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 		if req.FromManualPick {
 			e.LyricsKanaChecked = 0
 		}
+	}
+	if req.KanaUser != nil {
+		e.LyricsKanaUser = *req.KanaUser
+	} else if !oldLyrics.Equal(e.Lyrics) || !oldYRC.Equal(e.LyricsYRC) {
+		e.LyricsKanaUser = refitUserKana(e.LyricsKanaUser, e.Lyrics.String(), e.LyricsYRC.String())
+	}
+	e.LyricsRomaUser = ""
+	if userWroteRoma(req, oldRoma.String(), roma, oldRomaUser) {
+		e.LyricsRomaUser = romaUserDigest(roma)
+		pinExportRoma(req.Key, e)
 	}
 	switch page := verifiedLyricSourcePageURL(req.Source, req.SourceURL); {
 	case page != "":

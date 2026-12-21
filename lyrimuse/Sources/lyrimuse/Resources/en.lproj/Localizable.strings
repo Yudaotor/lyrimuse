@@ -2958,6 +2958,7 @@
 "端口须介于 %lld 至 %lld 之间" = "The port must be between %lld and %lld";
 "第" = "Page";
 "第 %1$d 步，共 %2$d 步" = "Step %1$d of %2$d";
+"第 %@ 句的振假名写法不对，未保存：读音只写假名，《》外的文字要跟歌词一致" = "The furigana on line %@ isn’t valid, so nothing was saved. Use only kana for readings and keep the text outside 《》 the same as the lyrics";
 "第 %@ 天" = "Day %@";
 "第 %@ 次" = "Play #%@";
 "第 %@ 次收听" = "Play #%@";
@@ -3387,6 +3388,7 @@
 "读取播放状态，获取歌词和封面" = "Reads playback state and fetches lyrics and artwork";
 "读取本地记录文件失败" = "Couldn’t read the local records file";
 "读音" = "Romanization";
+"读音写在《》里，如 明日《あした》；要从别的字起标时在开头加 ｜" = "Write the reading in 《》, as in 明日《あした》; put ｜ where it should start if not at the kanji";
 "读音大小" = "Romanization Size";
 "读音字体" = "Romanization Font";
 "读音标在文字上方或下方" = "Show readings above or below the text";

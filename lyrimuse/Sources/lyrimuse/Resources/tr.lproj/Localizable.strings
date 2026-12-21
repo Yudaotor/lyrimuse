@@ -2837,6 +2837,7 @@
 "端口须介于 %lld 至 %lld 之间" = "Kapı %lld ile %lld arasında olmalıdır";
 "第" = "Sayfa";
 "第 %1$d 步，共 %2$d 步" = "Adım %1$d/%2$d";
+"第 %@ 句的振假名写法不对，未保存：读音只写假名，《》外的文字要跟歌词一致" = "%@. satırdaki furigana geçersiz, hiçbir şey kaydedilmedi. Okunuşlarda yalnızca kana kullanın ve 《》 dışındaki metni sözlerle aynı tutun";
 "第 %@ 天" = "%@. gün";
 "第 %@ 次" = "%@. dinleme";
 "第 %@ 次收听" = "%@. dinleme";
@@ -3260,6 +3261,7 @@
 "读取播放状态，获取歌词和封面" = "Oynatma durumunu okur; şarkı sözlerini ve kapağı alır";
 "读取本地记录文件失败" = "Yerel kayıt dosyası okunamadı";
 "读音" = "Telaffuz";
+"读音写在《》里，如 明日《あした》；要从别的字起标时在开头加 ｜" = "Okunuşu 《》 içine yazın, örneğin 明日《あした》; kanjide başlamıyorsa başlayacağı yere ｜ koyun";
 "读音大小" = "Telaffuz Puntosu";
 "读音字体" = "Telaffuz Fontu";
 "读音标在文字上方或下方" = "Telaffuzu metnin üstünde veya altında gösterir";

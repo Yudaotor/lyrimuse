@@ -1422,6 +1422,17 @@ public final class EnrichCacheStore: ObservableObject {
         raw[key]?["lyrics_kana"] as? String ?? ""
     }
 
+    /// 这一条用户手改的假名标注(`lyrics_kana_user`,在索引里),没有时为空。
+    public func kanaUser(for key: String) -> String {
+        raw[key]?["lyrics_kana_user"] as? String ?? ""
+    }
+
+    /// 这一条的读音 `roma` 是不是用户写的那份(`lyrics_roma_user` 指纹对得上)。
+    public func romaUserWritten(for key: String, roma: String) -> Bool {
+        guard let digest = raw[key]?["lyrics_roma_user"] as? String, !digest.isEmpty, !roma.isEmpty else { return false }
+        return digest == EnrichCacheReader.romaUserDigest(roma)
+    }
+
     /// 这一条在哪些播放器里放时改用它自家平台那份(bundle id → 那份,`player_lyrics`,在索引里):只留换了正文、而且是对着
     /// 现在这份主歌词比出来的那几项,跟播放时 `PlayerLyricsVersion.chosen` 同一口径。
     func playerLyricsVersions(for key: String) -> [String: PlayerLyricsVersion] {
@@ -1511,7 +1522,7 @@ public final class EnrichCacheStore: ObservableObject {
                   source: String? = nil, markManual: Bool = true,
                   sourceChoice: String? = nil, fromManualPick: Bool = false,
                   bg: String? = nil, trLang: String? = nil, trFrom: String = "", onDevice: Bool? = nil,
-                  sourceURL: String = "", undoable: Bool) async -> EnrichEditChannel.Result {
+                  sourceURL: String = "", kanaUser: String? = nil, undoable: Bool) async -> EnrichEditChannel.Result {
         // 字段规则(译文换了清译文记录、罗马音描述旧正文就清掉、采纳留内容指纹……)都在引擎的
         // applySaveEdit,这里只把参数原样交过去。nil 的参数不传 = 引擎那边不动这个字段。
         var fields: [String: Any] = [
@@ -1526,6 +1537,7 @@ public final class EnrichCacheStore: ObservableObject {
         if !trFrom.isEmpty { fields["tr_from"] = trFrom }
         if !sourceURL.isEmpty { fields["source_url"] = sourceURL }
         if let onDevice { fields["on_device"] = onDevice }
+        if let kanaUser { fields["kana_user"] = kanaUser }
         if undoable { fields["undoable"] = true }
         return await commit("save_edit", fields)
     }

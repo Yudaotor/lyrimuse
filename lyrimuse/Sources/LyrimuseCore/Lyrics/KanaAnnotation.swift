@@ -39,6 +39,12 @@ public struct KanaAnnotation {
         public let utf16Length: Int
         public let reading: String
         public var utf16End: Int { utf16Start + utf16Length }
+
+        public init(utf16Start: Int, utf16Length: Int, reading: String) {
+            self.utf16Start = utf16Start
+            self.utf16Length = utf16Length
+            self.reading = reading
+        }
     }
 
     /// 行文本 → 这一行的标注。按行文本索引而不是行号:逐字歌词(YRC)的行集合跟 LRC 的
@@ -62,6 +68,17 @@ public struct KanaAnnotation {
     public static func parse(lrc: String, donor: String) -> KanaAnnotation? {
         parse(lrc: lrc) ?? (donor.isEmpty ? nil : parse(lrc: donor))
     }
+
+    /// 同上,再把用户在歌词管理里手改的那份(`lyrics_kana_user`,格式同 donor)逐行盖上去:用户标了的行用用户的。
+    /// 推开按盖完的那份学。user 要跟正文做过同样的文字变换,理由同 donor。
+    public static func parse(lrc: String, donor: String, user: String) -> KanaAnnotation? {
+        let base = parse(lrc: lrc, donor: donor)
+        guard !user.isEmpty, let mine = parse(lrc: user) else { return base }
+        return KanaAnnotation(byLine: (base?.byLine ?? [:]).merging(mine.byLine) { _, new in new })
+    }
+
+    /// 这一份里明确标了的行(不含推开学到的)。
+    public var annotatedLines: [String: [Mark]] { byLine }
 
     /// 需要标注的字符:汉字,以及叠字符号 `々`(它不在 CJK 统一表意文字区里,单独算)。
     public static func needsAnnotation(_ c: Character) -> Bool {

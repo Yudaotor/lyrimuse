@@ -261,6 +261,12 @@ type enrichEntry struct {
 	// LyricsKanaRomaFor:kanabackfill.go 按借来的标注核过罗马音时,那一刻标注、正文、罗马音的指纹(kanaRomaFingerprint)。
 	// 三样都没变就不再起 helper 核一遍。
 	LyricsKanaRomaFor string `json:"lyrics_kana_roma_for,omitempty"`
+	// LyricsKanaUser:用户在歌词管理里手改的假名标注(振假名),格式同 LyricsKana,只含改过的行。App 逐行优先用它,
+	// 再看正文自带的、借来的(见 userkana.go)。
+	LyricsKanaUser string `json:"lyrics_kana_user,omitempty"`
+	// LyricsRomaUser:用户手改罗马音时那份读音的指纹(romaUserDigest)。跟现在的 LyricsRoma 对得上 = 读音是用户写的,App
+	// 照原样显示、日文逐字行按它标逐词读音;别的路径换了读音,指纹自然对不上,不用逐处清。
+	LyricsRomaUser string `json:"lyrics_roma_user,omitempty"`
 	// LyricsRomaExport:导出成 .roma.lrc 的那份读音,按屏上同一套规则算(exportroma.go)。nil = 照 LyricsRoma 原样导出;
 	// 非 nil 时空串表示屏上整首不显示读音、不导出 .roma.lrc。只在跟原样逐行不同时才有值。
 	LyricsRomaExport *string `json:"lyrics_roma_export,omitempty"`

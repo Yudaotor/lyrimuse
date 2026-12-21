@@ -384365,6 +384365,208 @@
           }
         }
       }
+    },
+    "读音写在《》里，如 明日《あした》；要从别的字起标时在开头加 ｜" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib die Lesung in 《》, etwa 明日《あした》; setz ｜ an den Anfang, wenn sie nicht beim Kanji beginnt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write the reading in 《》, as in 明日《あした》; put ｜ where it should start if not at the kanji"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe la lectura entre 《》, como 明日《あした》; pon ｜ donde debe empezar si no es en el kanji"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrivez la lecture entre 《》, comme 明日《あした》 ; placez ｜ là où elle doit commencer si ce n’est pas au kanji"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उच्चारण 《》 में लिखें, जैसे 明日《あした》; अगर कांजी से शुरू न हो तो शुरुआत में ｜ लगाएँ"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi la lettura tra 《》, come 明日《あした》; metti ｜ dove deve iniziare se non è sul kanji"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読みは《》に書きます（例：明日《あした》）。別の文字から振るときは先頭に ｜ を付けます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽는 법은 《》 안에 씁니다(예: 明日《あした》). 다른 글자부터 달 때는 앞에 ｜를 붙입니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escreva a leitura entre 《》, como 明日《あした》; coloque ｜ onde ela deve começar se não for no kanji"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пишите чтение в 《》, например 明日《あした》; ставьте ｜ там, где оно начинается, если не с кандзи"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เขียนคำอ่านใน 《》 เช่น 明日《あした》 ถ้าไม่ได้เริ่มที่คันจิให้ใส่ ｜ ตรงจุดเริ่ม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Okunuşu 《》 içine yazın, örneğin 明日《あした》; kanjide başlamıyorsa başlayacağı yere ｜ koyun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пишіть читання в 《》, наприклад 明日《あした》; ставте ｜ там, де воно починається, якщо не з кандзі"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viết cách đọc trong 《》, ví dụ 明日《あした》; đặt ｜ ở chỗ bắt đầu nếu không bắt đầu từ chữ kanji"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读音写在《》里，如 明日《あした》；要从别的字起标时在开头加 ｜"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀音寫在《》裡，如 明日《あした》；要從別的字起標時在開頭加 ｜"
+          }
+        }
+      }
+    },
+    "第 %@ 句的振假名写法不对，未保存：读音只写假名，《》外的文字要跟歌词一致" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Furigana in Zeile %@ ist ungültig, daher nicht gesichert. Lesungen nur in Kana schreiben, Text außerhalb von 《》 muss dem Liedtext entsprechen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The furigana on line %@ isn’t valid, so nothing was saved. Use only kana for readings and keep the text outside 《》 the same as the lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El furigana de la línea %@ no es válido; no se guardó nada. Usa solo kana en las lecturas y deja el texto fuera de 《》 igual que la letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le furigana de la ligne %@ n’est pas valide, rien n’a été enregistré. Utilisez seulement des kana pour les lectures et gardez le texte hors de 《》 identique aux paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पंक्ति %@ का फ़ुरिगाना सही नहीं है, इसलिए सहेजा नहीं गया। उच्चारण सिर्फ़ काना में लिखें और 《》 के बाहर का टेक्स्ट बोलों जैसा ही रखें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il furigana della riga %@ non è valido, non è stato salvato nulla. Usa solo kana per le letture e lascia il testo fuori da 《》 uguale al testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 行目の振り仮名の書き方が正しくないため、保存しませんでした。読みは仮名だけで書き、《》の外は歌詞と同じにしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@번째 줄의 후리가나 형식이 올바르지 않아 저장하지 않았습니다. 읽는 법은 가나로만 쓰고 《》 밖의 글자는 가사와 같아야 합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O furigana da linha %@ não é válido, nada foi salvo. Use só kana nas leituras e mantenha o texto fora de 《》 igual à letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фуригана в строке %@ записана неверно, ничего не сохранено. Пишите чтения только каной, а текст вне 《》 оставьте как в тексте песни"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฟุริงานะในบรรทัดที่ %@ เขียนไม่ถูกต้อง จึงไม่ได้บันทึก คำอ่านต้องเป็นคานะเท่านั้น และข้อความนอก 《》 ต้องตรงกับเนื้อเพลง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. satırdaki furigana geçersiz, hiçbir şey kaydedilmedi. Okunuşlarda yalnızca kana kullanın ve 《》 dışındaki metni sözlerle aynı tutun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фурігану в рядку %@ записано неправильно, нічого не збережено. Пишіть читання лише каною, а текст поза 《》 залиште як у тексті пісні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Furigana ở dòng %@ không hợp lệ nên chưa lưu. Chỉ viết cách đọc bằng kana và giữ chữ ngoài 《》 giống lời bài hát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %@ 句的振假名写法不对，未保存：读音只写假名，《》外的文字要跟歌词一致"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %@ 句的振假名寫法不對，未儲存：讀音只寫假名，《》外的文字要跟歌詞一致"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

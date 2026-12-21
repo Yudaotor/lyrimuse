@@ -48,8 +48,9 @@ func checkLyricsManagerAudit() {
         let save = sourceBody("private func saveEdits(key: String, summary: EnrichCacheStore.Summary) async -> Bool", in: manager)
         expectEqual(sourceHas(save, "if !LyricsExternalEdit.hasLyricText(edited), LyricsExternalEdit.hasLyricText(original) {")
                     && sourceHas(save, "if !LyricsExternalEdit.hasTimedLines(edited),\n !loadedYRC.isEmpty || LyricsExternalEdit.hasTimedLines(loadedLyrics) {")
-                    && save.components(separatedBy: "store.reportEditRejected(").count - 1 == 2, true,
-                    "歌词管理: 正文改成空的、原来有时间轴改完一行时间戳都没有,保存前拒存,编辑框原样留着")
+                    && save.components(separatedBy: "store.reportEditRejected(").count - 1 == 3
+                    && sourceHas(save, "case .invalid(let line):"), true,
+                    "歌词管理: 正文改成空的、原来有时间轴改完一行时间戳都没有、振假名写法不对,保存前拒存,编辑框原样留着")
         expectEqual(sourceHas(save, "guard !isSavingEdits else { return false }\n isSavingEdits = true\n defer { isSavingEdits = false }")
                     && manager.contains(".disabled(detailIncomplete || !isEditorDirty || isSavingEdits)"), true,
                     "歌词管理: 保存进行中再按保存不另起一轮,保存键置灰")

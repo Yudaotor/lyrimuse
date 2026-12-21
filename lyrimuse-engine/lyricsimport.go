@@ -521,6 +521,7 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 		}
 		if romaFromFile && !e.LyricsRoma.IsZero() {
 			pinExportRoma(key, &e)
+			e.LyricsRomaUser = romaUserDigest(e.LyricsRoma.String())
 		}
 		if changed {
 			enrichCache[key] = e
