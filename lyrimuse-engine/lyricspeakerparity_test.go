@@ -71,19 +71,58 @@ func TestLyricCreditRoleTablesMatchSwift(t *testing.T) {
 	}
 }
 
+// 英文角色词两张表跟 Swift 侧 latinRoleCoreWords / latinRoleModifierWords 逐词一致。
+func TestLyricLatinRoleWordTablesMatchSwift(t *testing.T) {
+	src := readSwiftLyricsSyncEngine(t)
+	for _, c := range []struct {
+		name  string
+		goSet map[string]bool
+	}{{"latinRoleCoreWords", lyricLatinRoleCoreWords}, {"latinRoleModifierWords", lyricLatinRoleModifierWords}} {
+		start := strings.Index(src, "private static let "+c.name+": Set<String> = [")
+		if start < 0 {
+			t.Fatalf("Swift 侧找不到 %s", c.name)
+		}
+		body := src[start : start+strings.Index(src[start:], "\n    ]")]
+		var swiftWords, goWords []string
+		for _, m := range regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(body, -1) {
+			swiftWords = append(swiftWords, m[1])
+		}
+		for w := range c.goSet {
+			goWords = append(goWords, w)
+		}
+		sort.Strings(swiftWords)
+		sort.Strings(goWords)
+		if strings.Join(swiftWords, ",") != strings.Join(goWords, ",") {
+			t.Errorf("%s 两边不一致:\nSwift %v\nGo    %v", c.name, swiftWords, goWords)
+		}
+	}
+}
+
+// 英文角色词标签:每个词都在表里、至少一个核心词才算(同 Swift 侧 isLatinRoleWordLabel)。
+func TestLyricIsLatinRoleWordLabel(t *testing.T) {
+	for label, want := range map[string]bool{
+		"Bass": true, "Background Vocal": true, "Strings Arranged & Conducted": true, "Production Coordination": true,
+		"Drum Case Beater": false, "Lead": false, "Solo": false, "Jimin": false, "Bass 2": false,
+	} {
+		if got := lyricIsLatinRoleWordLabel(label); got != want {
+			t.Errorf("lyricIsLatinRoleWordLabel(%q) = %v, want %v", label, got, want)
+		}
+	}
+}
+
 // 说话人标签:像职员表角色名的不算,真人名照旧算。
 func TestLyricPlausibleSpeakerNameRejectsCreditRoles(t *testing.T) {
 	rejected := []string{
 		"总策划", "版权方", "人声编辑", "封面设计", "翻译", "和声", "唱片公司", "作词/作曲",
 		"制作人 Producer", "鼓 Drums", "Protools编辑", "录音师/录音室", "監製", "封面設計",
-		"詞曲編",
+		"詞曲編", "Bass", "Keyboard", "Drum", "Background Vocal", "Drum Programming",
 	}
 	for _, l := range rejected {
 		if lyricPlausibleSpeakerName(l) {
 			t.Errorf("%q 是职员表角色名,不该算说话人", l)
 		}
 	}
-	accepted := []string{"周杰伦", "费玉清", "曲婉婷", "男", "女", "Jay", "五月天阿信"}
+	accepted := []string{"周杰伦", "费玉清", "曲婉婷", "男", "女", "Jay", "五月天阿信", "Jimin", "Sofia", "Rap"}
 	for _, l := range accepted {
 		if !lyricPlausibleSpeakerName(l) {
 			t.Errorf("%q 是人名,应当算说话人", l)

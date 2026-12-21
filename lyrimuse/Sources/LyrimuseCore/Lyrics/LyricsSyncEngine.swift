@@ -723,18 +723,29 @@ public final class LyricsSyncEngine {
         "recorded", "mixed", "mix", "mastered", "engineered", "edited", "produced", "written", "writer", "writers",
         "composed", "arranged", "programmed", "performed",
         "title", "album", "singer", "artist",
+        "conducted", "conductor", "orchestrated", "orchestration", "orchestrator", "coordination", "coordinator",
+        "arrangements", "choir", "choirs", "whistling", "bells", "wurli", "saxophones", "instrument", "instruments",
+        "mellotron",
     ]
     private static let latinRoleModifierWords: Set<String> = [
         "lead", "background", "backing", "additional", "rhythm", "electric", "acoustic", "upright",
         "digital", "audio", "computer", "solo", "fx", "noise", "assistant", "executive", "co", "by", "slide",
         "for", "in", "dolby", "atmos", "original", "song", "songs",
+        "string", "orchestral", "rhodes", "moog", "pad", "nylon", "grand", "pump", "tubular", "beat", "hand",
+        "studio", "studios", "ep", "lap", "steel", "program", "bv", "tweaks", "live",
     ]
 
     public static func matchesLatinRoleWordLabel(_ text: String) -> Bool {
         guard let colon = text.firstIndex(where: { $0 == ":" || $0 == "：" }) else { return false }
-        let label = text[..<colon].trimmingCharacters(in: .whitespaces)
         let rest = text[text.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-        guard !label.isEmpty, label.count <= 60, !rest.isEmpty,
+        return !rest.isEmpty && isLatinRoleWordLabel(text[..<colon].trimmingCharacters(in: .whitespaces))
+    }
+
+    /// 标签每个词都在 `latinRoleCoreWords` / `latinRoleModifierWords` 里、且至少一个核心词。
+    /// 冒号版(`matchesLatinRoleWordLabel`)、by 版(`matchesLatinRoleWordByCredit`)和
+    /// `LyricDuet.plausibleSpeakerName` 共用。长度上限只防病态输入,精度靠逐词查表。
+    static func isLatinRoleWordLabel(_ label: String) -> Bool {
+        guard !label.isEmpty, label.count <= 120,
               label.allSatisfy({ ($0.isASCII && $0.isLetter) || " &/,-".contains($0) })
         else { return false }
         let words = label.lowercased()
@@ -744,6 +755,31 @@ public final class LyricsSyncEngine {
             && words.allSatisfy { latinRoleCoreWords.contains($0) || latinRoleModifierWords.contains($0) }
             && words.contains { latinRoleCoreWords.contains($0) }
     }
+
+    private static let latinByPattern = try! NSRegularExpression(pattern: #"\s+by\s+"#, options: [.caseInsensitive])
+
+    /// 没有冒号的「英文角色词标签 + by + 名字」(`Strings Arranged & Conducted by 陈珀`、`Mastering by Alex Psaroudakis`、
+    /// `Beat Programming, Synthesizers, Hand Percussion and Drums by James McAlister`)。
+    ///
+    /// 标签按第一个 by 切,判词跟冒号版同一套(`isLatinRoleWordLabel`),不限起头词、不限长度;`matchesEnglishCredit`
+    /// 只认那几个起头词、到 by 不超过 20 个字符。by 右边必须以大写字母或非拉丁字符起头(名字),
+    /// 再过 `latinCreditRestLooksLikeSentence`:「Piano by the window」这类小写起头的介词短语不认。
+    /// 过否决闸前先剥掉括注:地名缩写「(Portland, ME)」「(Cincinnati, OH)」会撞上停用词 me / oh。见 08 章决策 77。
+    public static func matchesLatinRoleWordByCredit(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        let r = NSRange(t.startIndex..., in: t)
+        guard let m = latinByPattern.firstMatch(in: t, range: r),
+              let byRange = Range(m.range, in: t) else { return false }
+        let rest = t[byRange.upperBound...].trimmingCharacters(in: .whitespaces)
+        guard let first = rest.first, !(first.isASCII && first.isLowercase),
+              isLatinRoleWordLabel(String(t[..<byRange.lowerBound]))
+        else { return false }
+        let unparenthesized = latinParenPattern.stringByReplacingMatches(
+            in: rest, range: NSRange(rest.startIndex..., in: rest), withTemplate: " ")
+        return !latinCreditRestLooksLikeSentence(unparenthesized.trimmingCharacters(in: .whitespaces))
+    }
+
+    private static let latinParenPattern = try! NSRegularExpression(pattern: #"[(（][^()（）]*[)）]"#)
 
     private static func matchesLatinCreditPattern(_ text: String) -> Bool {
         let r = NSRange(text.startIndex..., in: text)
@@ -1625,6 +1661,8 @@ public final class LyricsSyncEngine {
             // 纯英文、没有冒号的那类("Mixed by X at Y")。同样逐行生效:它要求整行以角色词
             // 开头且紧跟 by/at,误杀面很小。
             if matchesEnglishCredit(text) { return true }
+            // 同上没有冒号,标签整个由英文角色词组成、起头词和长度不限(「Strings Arranged & Conducted by 陈珀」)。
+            if matchesLatinRoleWordByCredit(text) { return true }
             // 源塞进来的声明行:版权 / 授权 / 译文版权 / 来源说明(「未经著作权人许可不得翻录翻唱或使用」
             // 「本字幕由AI语音对齐技术生成」)。规则跟引擎共用 shared/lyric-notices.json,见 LyricNotices。
             if LyricNotices.matchesBody(text) { return true }

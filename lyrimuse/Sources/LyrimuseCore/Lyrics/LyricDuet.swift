@@ -307,6 +307,9 @@ public enum LyricDuet {
         // 一进去就再也不看别的判据了。表现:一首每句都带人名标记的对唱歌里,`版权方：…` 原样
         // 显示在第一行,而同一条 `matchesRoleWordCredit` 本来判得出它是署名。
         if LyricsSyncEngine.labelLooksLikeCreditRole(label) { return false }
+        // 英文那半边:标签整个由英文角色词组成(「Bass」「Keyboard」「Background Vocal」)。职员表整段重复一遍时
+        // 它们凑得够下面的整份闸,认成演唱者就进了署名过滤的豁免。见 08 章决策 77。
+        if LyricsSyncEngine.isLatinRoleWordLabel(label) { return false }
         if label.contains(where: { nonNameCharacters.contains($0) }) { return false }
         // 纯数字/纯符号不是名字(「2000瓦：」这种)。
         if !label.contains(where: { $0.isLetter || $0.unicodeScalars.first?.properties.isIdeographic == true }) {

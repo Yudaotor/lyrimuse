@@ -544,6 +544,60 @@ func runCreditLineTests() {
         expectEqual(LyricsSyncEngine.matchesLatinRoleWordLabel("Drum Case Beater : Michael Jackson"), false,
                     "拉丁角色词标签(反向): 标签里有一个词不在词表里就不认")
 
+        // ④ 没有冒号的「英文角色词标签 + by + 名字」,标签不限起头词和长度;词表补的统筹 / 指挥 / 管弦编写等角色词。
+        // 真实形态取自陈奕迅《富士山下》(网易云)片尾职员表。
+        let fujisanTail = [
+            "我绝不罕有 往街里绕过一周", "我便化乌有", "你还嫌不够 我把这陈年风褛 送赠你解咒",
+            "Produced by 梁荣骏", "Production Coordination: Stanley Leung",
+            "Keyboards & Programming: 陈珀 / C.Y.Kong (江志仁)", "Drums: Davy Chan (陈匡荣)", "Bass: 细威",
+            "Guitar: Joey Tang (邓建明)", "Percussion: Davy Chan & Kevin (Hardpack)",
+            "Strings Arranged & Conducted by 陈珀", "Recorded at aroom studio & seewisehk,",
+            "Engineered by Davy Chan, Rob Porter & C.Y.Kong", "Vocals Recorded at Avon Studios,",
+            "Engineered by Anthony Leung", "Mixed by Simon Li at nOiz",
+            "OP: Forward Music Publishing Co Ltd / Universal Music Publishing Ltd", "SP: Fujipacific Music (S.E. Asia) Ltd",
+        ]
+        expectEqual(LyricsSyncEngine.creditLineDropDecisions(fujisanTail, trackTitle: "富士山下", trackArtist: "陈奕迅"),
+                    [false, false, false] + Array(repeating: true, count: 15),
+                    "英文角色词 + by: 《富士山下》片尾 15 行职员表全删,真歌词不动")
+        for line in [
+            "Strings Arranged & Conducted by 陈珀", "Mastering by Alex Psaroudakis", "Edited by Chady Yang",
+            "Orchestral arrangement by James Horner (Orchestral Mix only)",
+            "Beat Programming, Synthesizers, Hand Percussion and Drums by James McAlister (Los Angeles, CA)",
+            "Live Drums, Percussion, Programming, Electric Guitars, Keyboards, Organ, Bass, Background Vocals by Jack",
+            "Saxophones, Keyboards by Evan Smith at Pleasure Hill Recording (Portland, ME)",
+        ] {
+            expectEqual(LyricsSyncEngine.matchesLatinRoleWordByCredit(line), true, "英文角色词 + by: \(line)")
+        }
+        // 反例:by 右边小写起头、像一句话、标签里有表外词,都不认。
+        for line in [
+            "Strings by the river", "Piano and Drums by My side I need you", "Standing by Your side",
+            "Written all over by Fate", "Drums by You and me tonight",
+        ] {
+            expectEqual(LyricsSyncEngine.matchesLatinRoleWordByCredit(line), false, "英文角色词 + by(反向): \(line)")
+        }
+        for line in ["Production Coordination: Stanley Leung", "String Arrangement : Jerry Hey",
+                     "Lead Vocals & Whistling : Axl Rose", "Piano/Keyboards/Conductor/Mixed By : Rolf Lovland"] {
+            expectEqual(LyricsSyncEngine.matchesLatinRoleWordLabel(line), true, "拉丁角色词标签(补词): \(line)")
+        }
+
+        // ⑤ 英文角色词标签不算演唱者:职员表整段重复一遍时,Bass / Keyboard 凑得够演唱者的整份闸,
+        // 认成演唱者就进了署名过滤的豁免。真实形态取自 JEON SOYEON《STAR》。
+        let repeatedCredits = [
+            "Keyboard：R.Tee (RTST)", "Guitar：KIM JUN", "Bass：R.Tee (RTST)", "Drum：R.Tee (RTST)/KAMA (RTST)",
+            "Do you want a star", "Baby I'm a star",
+            "Keyboard：R.Tee (RTST)", "Guitar：KIM JUN", "Bass：R.Tee (RTST)", "Drum：R.Tee (RTST)/KAMA (RTST)",
+        ]
+        let creditSpeakers = LyricDuet.speakers(in: repeatedCredits)
+        expectEqual(creditSpeakers, [], "英文角色词标签不进演唱者名单")
+        expectEqual(LyricsSyncEngine.creditLineDropDecisions(repeatedCredits, speakerExemptions: creditSpeakers),
+                    [true, true, true, true, false, false, true, true, true, true],
+                    "英文角色词标签: 重复的职员表全删,真歌词不动")
+        let realDuet = ["Bass: tell ya one time", "Jimin: I wanna slow dance", "Sofia: hold me close",
+                        "Jimin: all night long", "Sofia: never let go"]
+        expectEqual(LyricDuet.speakers(in: realDuet), ["Jimin", "Sofia"], "英文角色词标签(反向): 真人名标签照旧是演唱者")
+        expectEqual(LyricsSyncEngine.creditLineDropDecisions(realDuet, speakerExemptions: LyricDuet.speakers(in: realDuet)),
+                    [false, false, false, false, false], "英文角色词标签(反向): 乐器名标签后面是句子的照旧留下")
+
         // ---- 李佳薇《甲乙丙丁》头部「艺术指导」漏网 ----
         //
         // 用 App 同一条路径(LRC+YRC → load → allLines)验证:64 行里 16 行署名要全删,
