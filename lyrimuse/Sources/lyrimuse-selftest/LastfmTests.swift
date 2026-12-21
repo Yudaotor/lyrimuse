@@ -1047,7 +1047,10 @@ func runLastfmTests() {
                     && !ScrobbleRewriteDisplay.containsCJK("Beyoncé") && !ScrobbleRewriteDisplay.containsCJK("ＡＢＣ"), true,
                     "改写显示: 文字判据只看字母,数字、标点、全角拉丁字母不算中日韩")
 
-        ScrobbleRewriteDisplay.setTable(table)
+        let revision = ScrobbleRewriteDisplay.revision
+        expectEqual(ScrobbleRewriteDisplay.setTable(table), true, "改写显示: 换表报变了")
+        expectEqual(ScrobbleRewriteDisplay.setTable(table) == false && ScrobbleRewriteDisplay.revision == revision &+ 1, true,
+                    "改写显示: 同一份表再灌不算变、不加号")
         expectEqual(ScrobbleRewriteDisplay.display(artist: "leah dou ", title: "MONDAY"), form("窦靖童", "Monday (feat. Lionman)"),
                     "改写显示: 查表不看大小写和首尾空白")
         expectEqual(ScrobbleRewriteDisplay.display(artist: "盧廣仲", title: "破氣球"), form("盧廣仲", "破氣球"), "改写显示: 不换显示的原样给回")
@@ -1087,12 +1090,15 @@ func runLastfmTests() {
         let lfSection = code("lyrimuse/LastfmStatsSection.swift")
         let lbSection = code("lyrimuse/ListenBrainzStatsSection.swift")
         let panel = code("lyrimuse/UI/RecentListensPanel.swift")
-        expectEqual(sourceHas(sourceBody("private func commitLocalAliases(", in: stats), "ScrobbleRewriteDisplay.setTable(tables.rewriteDisplay)")
+        expectEqual(sourceHas(sourceBody("private func commitLocalAliases(", in: stats),
+                              "if ScrobbleRewriteDisplay.setTable(tables.rewriteDisplay) { refreshLocalCovers() }")
+                    && sourceHas(sourceBody("private func refreshLocalCovers() -> Bool {", in: stats),
+                                 #"let keys = ["rewrites\u{1}\(ScrobbleRewriteDisplay.revision)"] + rows.map {"#)
                     && sourceHas(sourceBody("private func refreshLocalCovers() -> Bool {", in: stats),
                                  "let spellings = ScrobbleRewriteDisplay.coverSpellings(artist: r.artist, title: r.title)")
                     && sourceHas(sourceBody("func coverURL(for track: ListeningRecentTrack) -> URL? {", in: code("lyrimuse/Settings/ListenBrainzStatsService.swift")),
                                  "ScrobbleRewriteDisplay.coverSpellings(artist: track.artist, title: track.title)"), true,
-                    "改写显示(契约): 套用别名表时灌表,两边最近记录的本机封面按本机写法再查")
+                    "改写显示(契约): 套用别名表时灌表、表变了重算列表封面(记住的输入带表的版本),两边最近记录的本机封面按本机写法再查")
         expectEqual(sourceHas(sourceBody("public static func computeLocalAliasTables() async -> LocalAliasTables? {",
                                          in: code("LyrimuseCore/Local/EnrichCacheReader.swift")),
                               "cataloguedArtists: ScrobbleRewriteDisplay.loadCataloguedArtists(),"), true,

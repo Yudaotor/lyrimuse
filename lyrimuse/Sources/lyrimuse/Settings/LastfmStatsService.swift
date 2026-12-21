@@ -2686,7 +2686,8 @@ final class LastfmStatsService: ObservableObject {
         PlayCountFold.setEntityFamilyAliases(tables.entities)
         PlayCountFold.setAliasWithdrawals(tables.withdrawals.mapValues(\.key))
         PlayCountFold.setScrobbleRewriteAliases(tables.rewrites)
-        ScrobbleRewriteDisplay.setTable(tables.rewriteDisplay)
+        // 本机封面兜底按这张表查本机写法:表在列表封面算好之后才到时(启动时常见),当场重算一次
+        if ScrobbleRewriteDisplay.setTable(tables.rewriteDisplay) { refreshLocalCovers() }
         // 受影响的写法先攒起来,等族建好/重建好再按族索引把它们的次数标过期(见 flushLocalAliasStaleMarks):
         // 歌手别名变了 → 这个歌手键、以及新旧代表写法的键;歌名别名变了 → 英文键 + 新旧中文歌名的折叠键。
         for key in Set(old.artists.keys).union(tables.artists.keys) where old.artists[key] != tables.artists[key] {
@@ -3471,8 +3472,8 @@ final class LastfmStatsService: ObservableObject {
     @discardableResult
     private func refreshLocalCovers() -> Bool {
         let rows = recent + (onThisDay?.top.map(\.track) ?? [])
-        // 行和缓存都没动 → 算出来跟上次逐字节相同,直接留着(理由见 localCoversInputs)。
-        let keys = rows.map {
+        // 行、缓存和改写显示表都没动 → 算出来跟上次逐字节相同,直接留着(理由见 localCoversInputs)。
+        let keys = ["rewrites\u{1}\(ScrobbleRewriteDisplay.revision)"] + rows.map {
             "\(Self.playCountKey(artist: $0.artist, title: $0.title))\u{1}\($0.album ?? "")"
         }
         let cacheVersion = EnrichCacheReader.decodedContentVersion

@@ -142,12 +142,24 @@ public enum ScrobbleRewriteDisplay {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var table: [String: Entry] = [:]
+    nonisolated(unsafe) private static var revisionValue = 0
 
-    /// 灌入 `derive` 的结果(别名表套用时一起灌,`LastfmStatsService.commitLocalAliases`)。
-    public static func setTable(_ newTable: [String: Entry]) {
+    /// 表换过几次。按它记住的结果(本机封面兜底)拿它判过没过期。
+    public static var revision: Int {
         lock.lock()
+        defer { lock.unlock() }
+        return revisionValue
+    }
+
+    /// 灌入 `derive` 的结果(别名表套用时一起灌,`LastfmStatsService.commitLocalAliases`)。返回表变了没有。
+    @discardableResult
+    public static func setTable(_ newTable: [String: Entry]) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard newTable != table else { return false }
         table = newTable
-        lock.unlock()
+        revisionValue &+= 1
+        return true
     }
 
     public static func entry(artist: String, title: String) -> Entry? {
