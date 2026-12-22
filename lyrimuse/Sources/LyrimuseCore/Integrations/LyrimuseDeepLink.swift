@@ -53,7 +53,7 @@ import LyrimuseCoreLyrics
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 取消 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
 ///     debug/update-source?fail=mirror   更新源:改那一档(写真偏好)/ 开关测试版(写真偏好)/ 让某个源的 appcast 或更新包取不到 /
-///                                   让 appcast 一直连不上 / 当作在某个地区 / 补查间隔 / 把已装版本当成旧版(见 `UpdateSourceDebug`)
+///                                   查不到 Release 列表 / 让 appcast 一直连不上 / 当作在某个地区 / 补查间隔 / 把已装版本当成旧版(见 `UpdateSourceDebug`)
 ///     debug/update-notes?scroll=bottom   「软件更新」页的发版说明:滚到底 / 回到顶,或算出「更新日志」要开的地址(见 `UpdateNotesDebug`)
 ///
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
@@ -169,6 +169,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `stall=mirror|github|both`:这些源的 appcast 换成连不上、也不回错的地址(请求一直挂到超时),验检查中途取消;
         /// `stall=off` 收掉。只在内存里。
         case stall(Set<UpdateSource.Kind>)
+        /// `fail-list=1|0`:查 GitHub 的 Release 列表(测试版开着时挑 appcast 用)换成连不上的地址。只在内存里。
+        case failList(Bool)
         /// `decline-takeover=1|0`:后台下好时不接管安装,Sparkle 让安装器留着等退出,下一次后台检查走计划驱动续装、
         /// 交来已下好的更新(`.reply` 把手)。只在内存里。
         case declineTakeover(Bool)
@@ -1975,6 +1977,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else if let raw = value("stall") {
                 guard let kinds = UpdateSourceDebug.kinds(raw) else { return nil }
                 self = .debug(.updateSource(.stall(kinds)))
+            } else if let raw = value("fail-list") {
+                guard let on = Self.parseBool(raw) else { return nil }
+                self = .debug(.updateSource(.failList(on)))
             } else if let raw = value("decline-takeover") {
                 guard let on = Self.parseBool(raw) else { return nil }
                 self = .debug(.updateSource(.declineTakeover(on)))
@@ -3263,6 +3268,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     components.queryItems = [URLQueryItem(name: "pretend-background", value: on ? "1" : "0")]
                 case let .beta(on): components.queryItems = [URLQueryItem(name: "beta", value: on ? "1" : "0")]
                 case let .stall(kinds): components.queryItems = [URLQueryItem(name: "stall", value: UpdateSourceDebug.kindsValue(kinds))]
+                case let .failList(on): components.queryItems = [URLQueryItem(name: "fail-list", value: on ? "1" : "0")]
                 case let .declineTakeover(on):
                     components.queryItems = [URLQueryItem(name: "decline-takeover", value: on ? "1" : "0")]
                 }

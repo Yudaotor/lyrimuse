@@ -29,6 +29,15 @@ public enum UpdateSource {
         URL(string: mirrorBase + (beta ? "/beta/appcast.xml" : "/latest/appcast.xml"))!
     }
 
+    /// 这一轮让 Sparkle 读哪份 appcast;nil = Info.plist 的默认地址(GitHub 上最新正式版)。
+    /// `cachedBetaFeed` = 上一次查成 GitHub 的 Release 列表时挑出来的那份(`UpdateChannel.betaFeedURL`),没查成过为 nil。
+    public static func feedURLString(for kind: Kind, receiveBeta: Bool, cachedBetaFeed: String?) -> String? {
+        switch kind {
+        case .mirror: return mirrorAppcastURL(beta: receiveBeta).absoluteString
+        case .github: return receiveBeta ? cachedBetaFeed : nil
+        }
+    }
+
     /// 自动档先试镜像的系统地区。
     public static let mirrorFirstRegions: Set<String> = ["CN"]
 
@@ -180,6 +189,9 @@ public enum UpdateSource {
         public var downloadFailed = false
         /// 这一次检查已经因为下载失败换过一次下载源。
         public var downloadFellBack = false
+        /// 这一轮读的是 GitHub 上缓存的测试版地址(或默认地址),而 Release 列表不是最近查成的、又换不了源:
+        /// 读到的可能不是最新那一版,「没有新版」作不得数(`checkResult`)。
+        public var betaListUnconfirmed = false
 
         public init(preference: Preference, regionCode: String?) {
             active = UpdateSource.primary(preference, regionCode: regionCode)
@@ -188,6 +200,22 @@ public enum UpdateSource {
         /// 一次新检查从首选的源开始。
         public mutating func reset(preference: Preference, regionCode: String?) {
             self = CheckState(preference: preference, regionCode: regionCode)
+        }
+
+        /// 一轮检查开始、Sparkle 来问 appcast 地址之前调。测试版开着、要读 GitHub,而 Release 列表不是最近查成的
+        /// (`betaListCurrent` 为假,`UpdateChannel.listIsCurrent`):缓存的地址指着查成那时的最高版,之后发的都看不到。自动档还没换过源就当场换到镜像的 `beta/`,算这次检查的
+        /// 那一次换源,镜像也取不到时不再退回缓存地址;手动选 GitHub 的、镜像先失败才来读 GitHub 的不换,记下这一轮的「没有新版」作不得数。
+        /// 返回 true = 换到了镜像。见 15 章决策 185。
+        public mutating func beginCycle(preference: Preference, receiveBeta: Bool, betaListCurrent: Bool) -> Bool {
+            betaListUnconfirmed = false
+            guard receiveBeta, !betaListCurrent, active == .github else { return false }
+            guard shouldFallBack(preference, alreadyFellBack: fellBack) else {
+                betaListUnconfirmed = true
+                return false
+            }
+            active = .mirror
+            fellBack = true
+            return true
         }
 
         /// 这一轮要换源重查的话换什么;nil = 不换。取 appcast 回落和下载换源各算各的,每次检查各最多一次,只有自动档换。
@@ -216,9 +244,12 @@ public enum UpdateSource {
         }
 
         /// 一轮结束时记下的结果(`TelemetryUpdateStatus.checkResult`),这一轮读没读到 appcast、找没找到新版一起带上。
+        /// 测试版列表作不得数时的「没有新版」记成取 appcast 失败:页面写「无法检查更新」,照网络失败排补查。
         public func checkResult(error: NSError?, sparkleDomain: String, noUpdateReasonKey: String) -> String? {
-            TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: sparkleDomain, noUpdateReasonKey: noUpdateReasonKey,
-                                              appcastLoaded: appcastLoaded, found: found)
+            let result = TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: sparkleDomain, noUpdateReasonKey: noUpdateReasonKey,
+                                                           appcastLoaded: appcastLoaded, found: found)
+            guard betaListUnconfirmed, result == TelemetryUpdateStatus.upToDate || result == TelemetryUpdateStatus.osTooOld else { return result }
+            return TelemetryUpdateStatus.errorAppcast
         }
     }
 

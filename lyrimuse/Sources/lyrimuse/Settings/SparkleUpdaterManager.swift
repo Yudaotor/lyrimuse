@@ -48,7 +48,8 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "update
 // `latest/` 或 `beta/` 那份 appcast(跟着测试版开关),GitHub → 上面那套。一轮检查结束时回到首选的源;自动档取 appcast
 // 失败(Core `UpdateSource.isAppcastFetchFailure`)就换另一个源立刻再查一次,每次检查最多换一次。用户点的检查
 // 出错时驱动先报 `.failed`、我们答完它这一轮才结束,所以在 `.failed` 里就把「要换源重查」接住,页面停在「正在检查」。
-// 见 15 章决策 167。
+// 测试版开着、读 GitHub 时,Release 列表不是最近查成的也算取 appcast 失败:自动档在一轮开始时就换到镜像(`beginCheckCycle`)。
+// 见 15 章决策 167、15 章决策 185。
 //
 // 更新包也分源下:`willDownloadUpdate` 里按 Core `UpdateSource.downloadSource` 改写这次下载请求的地址 —— 自动档上一次
 // 在这个源上没下下来(`failedToDownloadUpdate` 记下)就换另一个源的同名文件。自动档这一轮下载失败、这次检查还没换过下载源,
@@ -338,7 +339,7 @@ final class SparkleUpdaterManager: ObservableObject {
     private var holdingReply: Bool { foundReply != nil || readyReply != nil }
 
     /// 页面发起一次检查:先进「正在检查」,记下之前的进行态,再交给 Sparkle(`sendCheck`)。开着「接收测试版」、这次读 GitHub 时
-    /// 先按 TTL 把 Release 列表刷一遍:地址是它开始检查那一刻同步来问的。刷新最多等 10 秒(URLRequest 超时),失败就用缓存 / 默认地址。
+    /// 先按 TTL 把 Release 列表刷一遍:地址是它开始检查那一刻同步来问的。刷新最多等 10 秒(URLRequest 超时),失败时换不换源见 `beginCheckCycle`。
     private func beginPageCheck(_ intent: PageIntent) {
         flowBeforeCheck = flow
         pageIntent = intent
@@ -591,6 +592,12 @@ final class SparkleUpdaterManager: ObservableObject {
                 "retryPending": fallbackRetry != nil,
                 "retryReason": fallbackRetry == nil ? NSNull() : String(describing: fallbackRetryReason) as Any,
                 "feedURL": currentFeedURLString() ?? NSNull(),
+                "betaList": ["current": betaListCurrent,
+                             "unconfirmed": sourceState.betaListUnconfirmed,
+                             "fetchedAt": betaFeedFetchedAt.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull(),
+                             "retryNotBefore": betaRetryNotBefore.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull(),
+                             "lastCycleFeed": lastCycleFeed ?? NSNull(),
+                             "debugFail": debugFailingBetaList] as [String: Any],
                 "lastCheckSource": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckSource) ?? NSNull(),
                 "download": ["active": downloadSourceThisCycle?.rawValue ?? NSNull(),
                              "failedThisCycle": sourceState.downloadFailed,
@@ -654,6 +661,12 @@ final class SparkleUpdaterManager: ObservableObject {
             AppSettings.shared.receiveBetaUpdates = on
         case let .stall(kinds):
             debugStallingSources = kinds
+        case let .failList(on):
+            // 开、收都让下一次真去查一遍,不等 TTL 和退避。
+            guard on != debugFailingBetaList else { return }
+            debugFailingBetaList = on
+            betaFeedFetchedAt = nil
+            betaRetryNotBefore = nil
         case let .declineTakeover(on):
             debugDeclineTakeover = on
         }
@@ -930,17 +943,19 @@ final class SparkleUpdaterManager: ObservableObject {
     /// 给 AppExit 在 applicationShouldTerminate 里把原因记成 sparkle_install 用。
     private(set) var isInstallingUpdate = false
 
-    /// 「接收测试版更新」开着时 Sparkle 该读的 appcast(见文件头注);nil = 还没查到 / 查失败 / 开关关着,
-    /// 都退回 Info.plist 默认地址。落一份在 UserDefaults:启动后 Sparkle 的首次周期检查可能先于
+    /// 「接收测试版更新」开着时 Sparkle 该读的 appcast(见文件头注);nil = 还没查成过 / 开关关着,
+    /// 退回 Info.plist 默认地址。落一份在 UserDefaults:启动后 Sparkle 的首次周期检查可能先于
     /// Release 列表查回来,用上一次的结果总比退回正式版强。
     @Published private(set) var betaFeedURL: URL?
     private var betaFeedFetchedAt: Date?
-    /// 失败 / 限流后的最早重试时刻。只在内存里:重启本来就该再试一次。
+    /// 失败 / 限流后的最早重试时刻,查成才清掉。只在内存里:重启本来就该再试一次。
     private var betaRetryNotBefore: Date?
+    /// Release 列表是最近查成的;为假时缓存的测试版地址可能已经不是最新那一版。
+    private var betaListCurrent: Bool {
+        UpdateChannel.listIsCurrent(now: Date(), fetchedAt: betaFeedFetchedAt, retryNotBefore: betaRetryNotBefore)
+    }
     private var betaInflight: Task<Void, Never>?
     private static let betaFeedURLKey = "betaFeedURL"
-    /// Sparkle 排好下一轮周期检查时,提前这么久按 TTL 刷新一次测试版地址(`.scheduled`)。
-    private static let betaPrefetchLead: TimeInterval = 120
     private var betaPrefetch: Task<Void, Never>?
 
     /// 这一次检查读的源、换没换过、这一轮读没读到 appcast / 找没找到新版 / 下载失败没有(Core `UpdateSource.CheckState`)。
@@ -1017,10 +1032,15 @@ final class SparkleUpdaterManager: ObservableObject {
     private var debugDeclineTakeover = false
     /// `debug/update-source?stall=`:这些源的 appcast 换成连不上、也不回错的地址。
     private var debugStallingSources: Set<UpdateSource.Kind> = []
+    /// `debug/update-source?fail-list=1`:查 Release 列表换成连不上的地址。
+    private var debugFailingBetaList = false
+    /// 最近一轮检查开始时定下的 appcast 地址(`debug/state` 读)。
+    private var lastCycleFeed: String?
     /// `debug/update-source?region=`:当作在这个地区(两位地区码)。
     private var debugRegion: String?
     /// 取不到的 appcast / 更新包地址:本机回环上没人听的端口,连接当场被拒。
     private static let debugUnreachableFeed = "https://127.0.0.1:9/lyrimuse-debug/appcast.xml"
+    private static let debugUnreachableReleases = URL(string: "https://127.0.0.1:9/lyrimuse-debug/releases")
     private static let debugUnreachableDownload = "https://127.0.0.1:9/lyrimuse-debug/update.tar.xz"
     /// 一直连不上的 appcast 地址:保留的内网段里没人应答的地址,连接挂到超时、不当场报错。
     private static let debugStallingFeed = "https://10.255.255.1/lyrimuse-debug/appcast.xml"
@@ -1036,14 +1056,21 @@ final class SparkleUpdaterManager: ObservableObject {
     private func currentFeedURLString() -> String? {
         if debugFailingSources.contains(sourceState.active) { return Self.debugUnreachableFeed }
         if debugStallingSources.contains(sourceState.active) { return Self.debugStallingFeed }
-        let beta = AppSettings.shared.receiveBetaUpdates
-        switch sourceState.active {
-        case .mirror:
-            return UpdateSource.mirrorAppcastURL(beta: beta).absoluteString
-        case .github:
-            guard beta else { return nil }
-            return UserDefaults.standard.string(forKey: Self.betaFeedURLKey)
+        return UpdateSource.feedURLString(for: sourceState.active, receiveBeta: AppSettings.shared.receiveBetaUpdates,
+                                          cachedBetaFeed: UserDefaults.standard.string(forKey: Self.betaFeedURLKey))
+    }
+
+    /// Sparkle 要开始一轮检查(周期检查和这里发的都经过),还没来问 appcast 地址:Release 列表不是最近查成的就换源或记下
+    /// (Core `UpdateSource.CheckState.beginCycle`)。
+    private func beginCheckCycle() {
+        if sourceState.beginCycle(preference: AppSettings.shared.updateSource, receiveBeta: AppSettings.shared.receiveBetaUpdates,
+                                  betaListCurrent: betaListCurrent) {
+            logger.notice("release list unavailable or stale, checking the mirror beta feed instead")
+        } else if sourceState.betaListUnconfirmed {
+            logger.notice("release list unavailable or stale, checking the cached feed; an up-to-date result will not count")
         }
+        lastCycleFeed = currentFeedURLString()
+        logger.notice("update check starts, feed: \(self.lastCycleFeed ?? "default", privacy: .public)")
     }
 
     /// 测试版开着、而且这次检查可能读 GitHub:要先查 Release 列表挑 appcast。只设了镜像时不查。
@@ -1173,6 +1200,7 @@ final class SparkleUpdaterManager: ObservableObject {
         self.updater = updater
         // updater 推迟到启动阶段之后才 start(`scheduleDeferredStart`),在那之前 Sparkle 不会回调,先建再接线安全。
         resetSourceForNextCheck()
+        bridge.onCheckStart = { [weak self] in self?.beginCheckCycle() }
         bridge.feedURLProvider = { [weak self] in self?.currentFeedURLString() }
         bridge.downloadURLProvider = { [weak self] url in self?.downloadURL(for: url) }
         bridge.pretendOlderProvider = { [weak self] in self?.debugPretendOlder ?? false }
@@ -1373,7 +1401,7 @@ final class SparkleUpdaterManager: ObservableObject {
             guard needsGitHubBetaFeed else { return }
             logger.notice("next update check in \(Int(delay), privacy: .public)s, beta feed refresh scheduled before it")
             betaPrefetch = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(max(0, delay - Self.betaPrefetchLead)))
+                try? await Task.sleep(for: .seconds(max(0, delay - UpdateChannel.prefetchLead)))
                 guard !Task.isCancelled, self?.needsGitHubBetaFeed == true else { return }
                 await self?.refreshBetaFeed(force: false)
             }
@@ -1462,7 +1490,7 @@ final class SparkleUpdaterManager: ObservableObject {
     }
 
     private func fetchReleases() async {
-        let url = UpdateChannel.releasesAPIURL
+        let url = (debugFailingBetaList ? Self.debugUnreachableReleases : nil) ?? UpdateChannel.releasesAPIURL
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -1501,6 +1529,8 @@ final class SparkleUpdaterManager: ObservableObject {
             NetworkAuditLog.record(service: "github", operation: "releases", host: url.host ?? "api.github.com",
                                    statusCode: nil, durationMs: Date().timeIntervalSince(start) * 1000, error: error)
             betaRetryNotBefore = Date().addingTimeInterval(UpdateChannel.failureBackoff)
+            let failure = error as NSError
+            logger.notice("releases: request failed (\(failure.domain, privacy: .public) \(failure.code, privacy: .public)), keeping cached feed")
         }
     }
 }
@@ -1512,6 +1542,7 @@ final class SparkleUpdaterManager: ObservableObject {
 /// 实现的回调分三类:「记状态」五个(found / notFound / downloaded / willInstall / skipped)加「一轮跑完」
 /// (didFinishUpdateCycle)和「排下一轮」(willScheduleUpdateCheckAfterDelay)两个,后两个用来按 TTL 刷新
 /// Release 列表,「一轮跑完」另把这一轮的结果记给遥测;「改决策」两个(feedURLString / allowedChannels),只为「接收测试版更新」那个开关,具体语义见文件头注;
+/// 「一轮要开始」(mayPerform)从不拦下检查,只借它在 Sparkle 来问地址之前定这一轮读哪个源;
 /// 「接管安装」一个(willInstallUpdateOnQuit,答 true 并交出 block,见文件头注「自己挑时机装」);
 /// 「下载」两个:willDownloadUpdate 只改这次请求的地址(换源),failedToDownloadUpdate 只记状态。
 /// 选版(bestValidUpdateInAppcast)、版本比较器和会拦截流程的 shouldProceedWithUpdate 只在 `debug/update-source?pretend-older=1`
@@ -1530,6 +1561,7 @@ private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
     }
 
     var onEvent: (@MainActor (Event) -> Void)?
+    var onCheckStart: (@MainActor () -> Void)?
     /// 返回 nil = 让 Sparkle 用 Info.plist / defaults 里的默认地址。
     var feedURLProvider: (@MainActor () -> String?)?
     var allowedChannelsProvider: (@MainActor () -> Set<String>)?
@@ -1546,6 +1578,10 @@ private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
 
     private func emit(_ event: Event) {
         MainActor.assumeIsolated { onEvent?(event) }
+    }
+
+    func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
+        MainActor.assumeIsolated { onCheckStart?() }
     }
 
     func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {

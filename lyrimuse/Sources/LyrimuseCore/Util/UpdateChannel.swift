@@ -72,6 +72,18 @@ public enum UpdateChannel {
         newestRelease(releases).map { appcastURL(forTag: $0.tag) }
     }
 
+    /// Sparkle 排好下一轮周期检查时,提前这么久按 TTL 刷新一次 Release 列表。
+    public static let prefetchLead: TimeInterval = 120
+
+    /// 挑出来的测试版地址此刻还作不作数:最近一次查列表查成了,而且就在 TTL 加提前量(再宽一分钟)以内。查失败、限流退避期间、
+    /// 从没查成过都不算;查成过但隔了很久的也不算:周期检查按墙钟计时,合盖睡过了点,醒来时它跟提前刷新同时到期,来问地址时
+    /// 列表还没刷新完。
+    public static func listIsCurrent(now: Date, fetchedAt: Date?, retryNotBefore: Date?) -> Bool {
+        guard retryNotBefore == nil, let fetchedAt else { return false }
+        let age = now.timeIntervalSince(fetchedAt)
+        return age >= 0 && age < refreshTTL + prefetchLead + 60
+    }
+
     /// 该不该现在重查一次。判据同 `GitHubStars.shouldRefresh`:退避优先;取数时间在未来(时钟回拨)当过期。
     public static func shouldRefresh(now: Date, fetchedAt: Date?, retryNotBefore: Date?) -> Bool {
         if let retryNotBefore, now < retryNotBefore { return false }

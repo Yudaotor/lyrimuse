@@ -1992,6 +1992,7 @@ enum DebugDeepLinks {
         SparkleUpdaterManager.shared.debugUpdateSource(.fail([]))
         SparkleUpdaterManager.shared.debugUpdateSource(.failDownload([]))
         SparkleUpdaterManager.shared.debugUpdateSource(.stall([]))
+        SparkleUpdaterManager.shared.debugUpdateSource(.failList(false))
         SparkleUpdaterManager.shared.debugUpdateSource(.region(nil))
         SparkleUpdaterManager.shared.debugUpdateSource(.retryAfter(nil))
         SparkleUpdaterManager.shared.debugUpdateSource(.pretendOlder(false))

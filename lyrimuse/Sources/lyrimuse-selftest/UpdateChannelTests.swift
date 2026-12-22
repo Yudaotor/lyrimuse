@@ -10,6 +10,13 @@ private typealias V = ReleaseVersion
 private typealias CS = UpdateSource.CheckState
 private typealias RA = UpdateSource.RetryAction
 private typealias S = UpdateCheckSender
+
+/// 「版本列表」几条里走一遍检查的结果:每一轮读的地址(nil = 默认地址)、最后记下的结果、记给遥测的源。
+private struct Round: Equatable {
+    var feeds: [String?]
+    var result: String?
+    var source: String
+}
 private typealias L = SoftwareUpdateIdleLine
 
 @MainActor
@@ -557,6 +564,102 @@ func runUpdateChannelTests() {
         st.downloadFailed = true
         expectEqual(st.retry(after: e2001, sparkleDomain: sd, preference: .auto, lastFailedDownload: .github), nil,
                     "CheckState: 下载源每次检查最多换一次")
+        // Release 列表没查成(15 章决策 185):一轮检查从开始到记结果走一遍。`feeds` = 各地址上最新那版,取不到的不列;
+        // `settles: false` = 不在一轮开始时判(对照)。返回每一轮读的地址(nil = 默认地址)、最后记下的结果、记给遥测的源。
+        let mirrorBeta = "https://dl.yudaotor.me/lyrimuse/beta/appcast.xml"
+        let cachedOld = "https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.1/appcast.xml"
+        let noUpdate = NSError(domain: sd, code: 1001, userInfo: ["k": 1])
+        func check(_ preference: UpdateSource.Preference, region: String?, beta: Bool = true, listFailed: Bool, cached: String? = cachedOld,
+                   feeds: [String: String], installed: String, settles: Bool = true) -> Round {
+            var state = CS(preference: preference, regionCode: region)
+            var read: [String?] = []
+            while true {
+                if settles { _ = state.beginCycle(preference: preference, receiveBeta: beta, betaListCurrent: !listFailed) }
+                let feed = UpdateSource.feedURLString(for: state.active, receiveBeta: beta, cachedBetaFeed: cached)
+                read.append(feed)
+                let newest = feeds[feed ?? "default"].flatMap { ReleaseVersion(tag: $0) }
+                state.appcastLoaded = newest != nil
+                if let newest, let current = ReleaseVersion(tag: installed) { state.found = current < newest }
+                let error = newest == nil ? e2001 : state.found ? nil : noUpdate
+                if let retry = state.retry(after: error, sparkleDomain: sd, preference: preference, lastFailedDownload: nil) {
+                    state.prepare(retry)
+                    continue
+                }
+                return Round(feeds: read, result: state.checkResult(error: error, sparkleDomain: sd, noUpdateReasonKey: "k"),
+                             source: UpdateSource.telemetryValue(kind: state.active, fellBack: state.fellBack))
+            }
+        }
+        let online = [cachedOld: "1.15.1", "default": "1.15.1", mirrorBeta: "1.16.0-beta.1"]
+        let mirrorDown = [cachedOld: "1.15.1", "default": "1.15.1"]
+        expectEqual([check(.auto, region: "US", listFailed: true, feeds: online, installed: "1.15.1", settles: false),
+                     check(.auto, region: "US", listFailed: true, cached: nil, feeds: online, installed: "1.15.1", settles: false)],
+                    [Round(feeds: [cachedOld], result: "up_to_date", source: "github"), Round(feeds: [nil], result: "up_to_date", source: "github")],
+                    "版本列表(对照): 列表没查成还读缓存地址或默认地址,最新就是已装的正式版,记成已是最新、也不换源")
+        expectEqual([check(.auto, region: "US", listFailed: true, feeds: online, installed: "1.15.1"),
+                     check(.auto, region: "US", listFailed: true, cached: nil, feeds: online, installed: "1.15.1")],
+                    [Round(feeds: [mirrorBeta], result: "available", source: "mirror_fallback"),
+                     Round(feeds: [mirrorBeta], result: "available", source: "mirror_fallback")],
+                    "版本列表: 自动档列表没查成(含从没查成过)这一轮改读镜像的测试版,查到新版")
+        expectEqual(check(.auto, region: "US", listFailed: true, feeds: mirrorDown, installed: "1.15.1"),
+                    Round(feeds: [mirrorBeta], result: "error_appcast", source: "mirror_fallback"),
+                    "版本列表: 镜像也取不到就记取 appcast 失败(照网络失败补查),不退回缓存地址报已是最新")
+        expectEqual([check(.auto, region: "CN", listFailed: true, feeds: online, installed: "1.15.1"),
+                     check(.auto, region: "CN", listFailed: true, feeds: mirrorDown, installed: "1.15.1")],
+                    [Round(feeds: [mirrorBeta], result: "available", source: "mirror"),
+                     Round(feeds: [mirrorBeta, cachedOld], result: "error_appcast", source: "github_fallback")],
+                    "版本列表: 先试镜像的照旧读镜像;镜像先失败才来读 GitHub 的不再换回去,没有新版作不得数")
+        expectEqual([check(.github, region: "US", listFailed: true, feeds: online, installed: "1.15.1"),
+                     check(.github, region: "US", listFailed: true, feeds: [cachedOld: "1.16.0-beta.1"], installed: "1.15.1"),
+                     check(.mirror, region: "US", listFailed: true, feeds: online, installed: "1.15.1")],
+                    [Round(feeds: [cachedOld], result: "error_appcast", source: "github"), Round(feeds: [cachedOld], result: "available", source: "github"),
+                     Round(feeds: [mirrorBeta], result: "available", source: "mirror")],
+                    "版本列表: 手动选 GitHub 的不换源,没有新版记成没检查成;缓存地址上真有新版照样算查到")
+        expectEqual([check(.auto, region: "US", listFailed: true, feeds: online, installed: "1.16.0-beta.2"),
+                     check(.auto, region: "US", listFailed: true, feeds: online, installed: "1.16.0")].map(\.result),
+                    ["up_to_date", "up_to_date"], "版本列表: 已装的比镜像上的测试版新,不当成有新版")
+        let fresh = [cachedOld: "1.16.0-beta.1", mirrorBeta: "1.16.0-beta.1", "default": "1.15.1"]
+        expectEqual([check(.auto, region: "US", listFailed: false, feeds: fresh, installed: "1.15.1"),
+                     check(.auto, region: "US", listFailed: false, feeds: fresh, installed: "1.16.0-beta.1")],
+                    [Round(feeds: [cachedOld], result: "available", source: "github"), Round(feeds: [cachedOld], result: "up_to_date", source: "github")],
+                    "版本列表: 查成了照旧读 GitHub,没有新版照旧记已是最新")
+        for preference in UpdateSource.Preference.allCases {
+            for region in ["US", "CN"] {
+                let on = check(preference, region: region, beta: false, listFailed: true, feeds: online.merging(["https://dl.yudaotor.me/lyrimuse/latest/appcast.xml": "1.15.1"]) { a, _ in a }, installed: "1.15.1")
+                let off = check(preference, region: region, beta: false, listFailed: true, feeds: online.merging(["https://dl.yudaotor.me/lyrimuse/latest/appcast.xml": "1.15.1"]) { a, _ in a }, installed: "1.15.1", settles: false)
+                expectEqual([on == off, on.result == "up_to_date"], [true, true], "版本列表: 没开测试版的不受影响(\(preference.rawValue)、\(region))")
+            }
+        }
+        var systemTooOld = CS(preference: .github, regionCode: nil)
+        _ = systemTooOld.beginCycle(preference: .github, receiveBeta: true, betaListCurrent: false)
+        systemTooOld.appcastLoaded = true
+        let tooOldError = NSError(domain: sd, code: 1001, userInfo: ["k": 3])
+        let unconfirmed = systemTooOld.checkResult(error: tooOldError, sparkleDomain: sd, noUpdateReasonKey: "k")
+        _ = systemTooOld.beginCycle(preference: .github, receiveBeta: true, betaListCurrent: true)
+        expectEqual([unconfirmed, systemTooOld.checkResult(error: tooOldError, sparkleDomain: sd, noUpdateReasonKey: "k"),
+                     CS(preference: .github, regionCode: nil).checkResult(error: nil, sparkleDomain: sd, noUpdateReasonKey: "k")],
+                    ["error_appcast", "os_too_old", nil], "版本列表: 系统太旧同样作不得数;下一轮列表查成了就清掉;用户取消照旧不记")
+        let checkTime = Date(timeIntervalSince1970: 1_798_000_000)
+        func current(_ age: TimeInterval?, backoff: TimeInterval? = nil) -> Bool {
+            UpdateChannel.listIsCurrent(now: checkTime, fetchedAt: age.map { checkTime.addingTimeInterval(-$0) },
+                                        retryNotBefore: backoff.map { checkTime.addingTimeInterval($0) })
+        }
+        expectEqual([current(5), current(UpdateChannel.refreshTTL + UpdateChannel.prefetchLead - 1), current(8 * 3600), current(-10), current(nil),
+                     current(nil, backoff: 600), current(5, backoff: 600), current(5, backoff: -600)],
+                    [true, true, false, false, false, false, false, false],
+                    "版本列表: 最近查成的才作数(提前刷新时离上次不到一小时、没重查的也算);睡过了点醒来还没刷新完的、从没查成过的、限流或失败退避期间和退避过了还没查成的都不算")
+        let beginBody = sourceBody("private func beginCheckCycle()", in: sparkleSource)
+        expectEqual(sourceHas(sparkleSource, "func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws { MainActor.assumeIsolated { onCheckStart?() } }")
+                        && sourceHas(sparkleSource, "bridge.onCheckStart = { [weak self] in self?.beginCheckCycle() }")
+                        && sourceHas(beginBody, "sourceState.beginCycle(preference: AppSettings.shared.updateSource, receiveBeta: AppSettings.shared.receiveBetaUpdates, betaListCurrent: betaListCurrent)")
+                        && sourceHas(sparkleSource, "UpdateChannel.listIsCurrent(now: Date(), fetchedAt: betaFeedFetchedAt, retryNotBefore: betaRetryNotBefore)")
+                        && sourceHas(sourceBody("private func currentFeedURLString() -> String?", in: sparkleSource),
+                                     "return UpdateSource.feedURLString(for: sourceState.active, receiveBeta: AppSettings.shared.receiveBetaUpdates,"),
+                    true, "版本列表(契约): 每一轮检查(含 Sparkle 自己的周期检查)开始前判一次,早于 Sparkle 来问地址")
+        let fetchBody = sourceBody("private func fetchReleases() async", in: sparkleSource)
+        expectEqual([fetchBody.components(separatedBy: "betaRetryNotBefore = ").count - 1, fetchBody.components(separatedBy: "betaRetryNotBefore = nil").count - 1],
+                    [4, 1], "版本列表(契约): 限流、状态码不对或解析不了、连不上三条失败路都记退避,查成才清")
+
+
         var cancelled = CS(preference: .github, regionCode: nil)
         expectEqual(cancelled.checkResult(error: nil, sparkleDomain: sd, noUpdateReasonKey: "k"), nil, "CheckState: 没找到新版就结束(用户取消检查)不记")
         cancelled.found = true
