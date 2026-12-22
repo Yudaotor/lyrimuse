@@ -22,6 +22,8 @@ public struct PlaybackPositionEnvironment {
     public var browserProbeReopenAfterResume: (_ key: String) -> Void
     /// 用户拖了进度条(`LocalPlaybackSource.seek`):探针丢掉拖动之前的读数。
     public var browserProbeSeeked: (_ at: Date) -> Void
+    /// 网页版单集在放时再读一次页面位置(见 `WebEpisodeRereads`)。
+    public var browserProbeReread: (_ key: String) -> Void
 
     public var spotifyProbeTrackChanged: (_ key: String, _ isSpotifyNative: Bool) -> Void
     public var spotifyProbeConsume: (_ key: String, _ rate: Double, _ now: Date) -> Double?
@@ -56,6 +58,7 @@ public struct PlaybackPositionEnvironment {
         spotifyProbeRequestConfirmation: @escaping (String) -> Void,
         latestAnchorPublishedWhilePaused: @escaping () -> Bool,
         browserProbeSeeked: @escaping (Date) -> Void = { _ in },
+        browserProbeReread: @escaping (String) -> Void = { _ in },
         lxMusicPlaybackRate: @escaping () -> LXMusicPlaybackRate.Setting? = { nil },
         anyListenPlaybackRate: @escaping () -> LXMusicPlaybackRate.Setting? = { nil },
         anyListenPlayMode: @escaping () -> MusicPlaybackController.MusicPlaybackMode? = { nil },
@@ -67,6 +70,7 @@ public struct PlaybackPositionEnvironment {
         self.lxMusicOpenAPI = lxMusicOpenAPI
         self.pauseOutputProbe = pauseOutputProbe
         self.browserProbeSeeked = browserProbeSeeked
+        self.browserProbeReread = browserProbeReread
         self.lxMusicPlaybackRate = lxMusicPlaybackRate
         self.anyListenPlaybackRate = anyListenPlaybackRate
         self.anyListenPlayMode = anyListenPlayMode
@@ -99,6 +103,7 @@ public struct PlaybackPositionEnvironment {
             spotifyProbeRequestConfirmation: { SpotifyPositionProbe.shared.requestConfirmation(forKey: $0) },
             latestAnchorPublishedWhilePaused: { MediaControlClient.latestAnchorPublishedWhilePaused() },
             browserProbeSeeked: { BrowserPositionProbe.shared.discardReadings(before: $0) },
+            browserProbeReread: { BrowserPositionProbe.shared.reread(key: $0) },
             lxMusicPlaybackRate: { LXMusicPlaybackRate.shared.cached() },
             anyListenPlaybackRate: { LXMusicPlaybackRate.anyListen.cached() },
             anyListenPlayMode: { AnyListenPlayerInfo.cachedSettings()?.mode },

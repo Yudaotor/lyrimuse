@@ -175,7 +175,13 @@ func appPlaybackTickFor(rec appStateRecord, prev appPlaybackMarks, now time.Time
 	}
 	t := rec.Track
 	s := appStateSnapshot(rec, now)
-	if fixedArtist, fixedTitle, ok := j.fixedTrack(rec.Player, t.Raw.Title, t.Raw.Artist, t.Raw.Album, s.ReportedDuration); ok &&
+	rawTitle, rawArtist := t.Raw.Title, t.Raw.Artist
+	if (t.Ad || (t.Spoken != nil && *t.Spoken)) && trustedLyricArtistEligible(rec.Player) {
+		// 广告和有声节目的歌名里不会有歌词。网页播放器里它们跟别的条目交替时会话时长常慢一拍,喂进去会被认成
+		// 「同一首里歌名在换」;给空标签让判定从头起。见 02 章决策 383。
+		rawTitle, rawArtist = "", ""
+	}
+	if fixedArtist, fixedTitle, ok := j.fixedTrack(rec.Player, rawTitle, rawArtist, t.Raw.Album, s.ReportedDuration); ok &&
 		j.fixRev() > t.AppliedFixRev {
 		s.Title, s.Artist, s.Album = fixedTitle, fixedArtist, t.Raw.Album
 	}

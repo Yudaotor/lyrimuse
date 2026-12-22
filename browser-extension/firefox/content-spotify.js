@@ -3,7 +3,8 @@
 // 读法逐项照 App 里 AppleScript 那条路注入的 JS:
 //   spotifyAd    同 SpotifyWebAdProbe.probeJS 的四段 a|b|c|d;
 //   spotifyProbe 同 BrowserPositionProbe.spotifyWebScript 的五段 秒|暂停|封面|@精确,时刻|曲目 URI(核对参数由 App 带来);
-//   spotifyQueue 同 PlayerQueryServer.spotifyWebQueueCoreJS。
+//   spotifyQueue 同 PlayerQueryServer.spotifyWebQueueCoreJS;
+//   spotifyEpisode、spotifyTranscript 同 SpotifyWebEpisodeProbe.episodeJS / transcriptJS(播客单集和页面自己下载好的文字稿)。
 // 判据改动时两边一起改(selftest browser-extension 组按标志串核对)。
 // 播放器组件树(正在播放那块的 __reactFiber…)是页面挂在元素上的属性,经 wrappedJSObject 读。
 "use strict";
@@ -120,6 +121,89 @@ function spotifyQueue() {
   return out.join(RS);
 }
 
+// 播放器状态、页面的查询缓存、这一集原来的长度(同 SpotifyWebEpisodeProbe.findJS)。缓存只读,不替页面下载任何东西。
+function spEpisodeState() {
+  const el = document.querySelector(NOW_PLAYING_WIDGET);
+  const w = el ? spPage(el) : null;
+  const fk = w ? Object.keys(w).filter((k) => k.indexOf("__reactFiber") === 0)[0] : null;
+  let f = fk ? w[fk] : null;
+  let api = null;
+  let qc = null;
+  while (f && !(api && qc)) {
+    const mp = f.memoizedProps;
+    if (mp) {
+      if (!api && mp.playerAPI && typeof mp.playerAPI.getState === "function") api = mp.playerAPI;
+      if (!qc && mp.client && typeof mp.client.getQueryCache === "function") qc = mp.client.getQueryCache();
+    }
+    f = f.return;
+  }
+  const st = api ? api.getState() : null;
+  const it = st ? st.item : null;
+  const uri = String((it && it.uri) || "");
+  const all = Array.from((qc && qc.getAll()) || []);
+  let len = "";
+  for (const q of all) {
+    const k = q.queryKey;
+    if (!k || k[0] !== "useEpisodeOrChapter") continue;
+    const d = q.state ? q.state.data : null;
+    if (d && d.uri === uri && d.duration && typeof d.duration.milliseconds === "number") len = String(d.duration.milliseconds);
+  }
+  const cur = (!len && api && typeof api.getQueue === "function") ? (api.getQueue() || {}).current : null;
+  if (cur && cur.uri === uri && cur.duration && cur.duration.milliseconds > 0) len = String(cur.duration.milliseconds);
+  return { st, it, uri, all, len };
+}
+
+function spotifyEpisode() {
+  const { st, it, uri, len } = spEpisodeState();
+  if (!uri) return "NOTFOUND";
+  const US = String.fromCharCode(31);
+  const show = (it.show && it.show.name) || (it.album && it.album.name) || "";
+  return (st.isPaused ? "PAUSED:" : "") + [String(it.type || ""), uri, String(it.name || ""), String(show), len, st.isPaused ? "1" : "0"].join(US);
+}
+
+const SP_TRANSCRIPT_MAX_CHARS = 1200000;
+
+function spotifyTranscript() {
+  const { st, uri, all, len } = spEpisodeState();
+  if (uri.indexOf("spotify:episode:") !== 0 || !len) return "NOTFOUND";
+  const US = String.fromCharCode(31);
+  let best = null;
+  let count = 0;
+  for (const q of all) {
+    const k = q.queryKey;
+    if (!k || k[0] !== "transcriptV2" || !k[1] || k[1].episodeUri !== uri) continue;
+    const d = q.state ? q.state.data : null;
+    if (d && d.section && d.section.length > count) {
+      best = d;
+      count = d.section.length;
+    }
+  }
+  if (!best) return "NOTFOUND";
+  // 几万个词逐个经页面对象读太慢,用页面自己的 JSON 转成一个字符串拿过来。
+  const page = window.wrappedJSObject || window;
+  const doc = JSON.parse(String(page.JSON.stringify(best)));
+  const ctl = new RegExp("[" + String.fromCharCode(1) + "-" + US + "]", "g");
+  const out = [uri + US + String(doc.timeSyncedStatus) + US + len];
+  for (const sec of doc.section) {
+    const s = sec && sec.text ? sec.text.sentence : null;
+    if (!s) continue;
+    const x = String(s.text || "");
+    const b = Number(s.startMs) || 0;
+    const ws = [];
+    let at = 0;
+    for (const h of s.highlight || []) {
+      const n = Number(h.numChars) || 0;
+      const blank = !x.substr(at, n).trim();
+      at += n;
+      if (blank && ws.length) ws[ws.length - 1][1] += n;
+      else ws.push([Number(h.startMs) - b, n]);
+    }
+    out.push(b.toString(36) + US + x.replace(ctl, " ").replace(/notfound/gi, "n0tf0und") + US + ws.map((p) => p[0].toString(36) + "," + p[1].toString(36)).join(";"));
+  }
+  const text = out.join(String.fromCharCode(30));
+  return text.length > SP_TRANSCRIPT_MAX_CHARS ? "NOTFOUND" : (st.isPaused ? "PAUSED:" : "") + text;
+}
+
 // 推给 App 的读数:App 拿标题认「这个浏览器此刻在放哪个平台」、挑切过去的标签页。进度给的是页面文字的整秒。
 function spReport() {
   if (!document.querySelector(NOW_PLAYING_WIDGET)) return null;
@@ -182,7 +266,7 @@ function spTick() {
   browser.runtime.sendMessage({ kind: "report", report: r, page: SP_PAGE_ID }).catch(() => {});
 }
 
-const SP_COMMANDS = { spotifyAd, spotifyProbe, spotifyQueue };
+const SP_COMMANDS = { spotifyAd, spotifyProbe, spotifyQueue, spotifyEpisode, spotifyTranscript };
 
 browser.runtime.onMessage.addListener((message) => {
   if (!message || message.kind !== "command") return undefined;

@@ -10,9 +10,12 @@ import LyrimuseCoreLyrics
 ///
 /// Spotify 播客单集的文字稿走同一对文件:请求里的 id 是 Spotify 的 22 位单集 id,引擎改读 Spotify 落在本机的那份
 /// (`lyrimuse-engine/spotifytranscript.go`)。它没有文字稿时照样显示这一集,只是没有歌词。见 `SpotifyEpisodes`、02 章决策 379。
+/// 网页版单集的那份由 App 从页面里读出来写成 `pageFileName`,引擎先看它(`SpotifyWebEpisodeProbe`,02 章决策 383)。
 public enum ApplePodcastTranscripts {
     public static let requestFileName = "lyrimuse-podcast-transcript-request.json"
     public static let replyFileName = "lyrimuse-podcast-transcript.json"
+    /// 从 Spotify 网页里读出来的那一集,只留最近一份;格式同 Spotify 客户端的缓存,单集 id 在文件头。
+    public static let pageFileName = "lyrimuse-podcast-transcript-page.json"
     /// 同一集没找到时隔这么久再请求一次(文字稿可能晚到;引擎每收到一次请求接着找一分钟)。
     public static let rerequestInterval: TimeInterval = 60
     /// 引擎只认这个版本的回复。
@@ -104,6 +107,16 @@ public enum ApplePodcastTranscripts {
                 s.revision &+= 1
             }
             return found
+        }
+    }
+
+    /// 网页里读到了这一集的文字稿:写给引擎,下一拍就重新请求,不等 `rerequestInterval`。
+    static func deliverPageTranscript(_ document: Data, episodeID: String) -> Bool {
+        state.withLock { s in
+            let dir = s.directory ?? LyrimusePaths.configDir
+            guard FileIO.write(document, to: dir.appendingPathComponent(pageFileName)) else { return false }
+            if s.requested == episodeID { s.requested = "" }
+            return true
         }
     }
 

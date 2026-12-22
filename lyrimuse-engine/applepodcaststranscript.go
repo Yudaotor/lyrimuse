@@ -98,6 +98,7 @@ type podcastTranscriptReply struct {
 func setPodcastTranscriptPaths() {
 	podcastTranscriptRequestPath = configFilePath(clientName + "-podcast-transcript-request.json")
 	podcastTranscriptReplyPath = configFilePath(clientName + "-podcast-transcript.json")
+	spotifyPageTranscriptPath = configFilePath(clientName + "-podcast-transcript-page.json")
 }
 
 // startPodcastTranscriptWatcher 由 run() 单开一个 goroutine,ctx 取消时退出。只在读到新请求和到了重试点时找,

@@ -3,13 +3,16 @@ import os
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
 
-/// Spotify 原生客户端放的播客单集(`spotify:episode:`):这一集是谁、多长、放多快。
+/// Spotify 放的播客单集(`spotify:episode:`):这一集是谁、多长、放多快。
 ///
 /// 系统会话里单集没有歌手、专辑栏是节目名,视频单集的歌名还带着节目名后缀,所以屏上统一换成跟「播客」一样的写法:歌名 = 单集名,
 /// 歌手 = 节目名,专辑空。单集 id 和这两个名字来自 Spotify 自己的脚本(`MediaControlClient.fetchSpotifySnapshot`),问不到脚本时来自
 /// 它的通知。会话里只取时长和倍速:脚本给不了倍速,插播广告拉长的时长也以会话为准。
 /// 有同步文字稿的单集逐词显示(引擎读 Spotify 自己下载到本机的那份,见 `ApplePodcastTranscripts`),没有的显示单集名、节目名、封面和进度。
 /// 都按有声内容处理:不记收听、不搜歌词、不推 Discord。见 02 章决策 379。
+///
+/// 网页版的单集也记在这里(`webBundleID` 是浏览器会话报的 bundle id),由 `SpotifyWebEpisodeProbe` 从页面认出来。它的会话歌名就是单集名、
+/// 歌手是发布者、专辑是节目名,时长和倍速会话都报,只换歌手和专辑两栏。见 02 章决策 383。
 public enum SpotifyEpisodes {
     public struct Episode: Equatable, Sendable {
         public let id: String
@@ -21,13 +24,27 @@ public enum SpotifyEpisodes {
         public internal(set) var sessionDuration: Double?
         /// 系统会话在放时最近报的倍速。
         public internal(set) var rate: Double?
+        /// 网页版:浏览器会话报的 bundle id;桌面版为 nil。
+        public internal(set) var webBundleID: String?
+        /// 网页版:会话歌手栏里的发布者名。
+        public internal(set) var webPublisher: String?
+
+        /// 会话报的 bundle id。
+        var bundleID: String { webBundleID ?? PlaybackPlayer.spotify.bundleIdentifier }
 
         /// 换成单集写法之后的曲目身份。
         public var trackKey: String { MediaControlSnapshot.trackKey(artist: show, title: title) }
 
         /// 文字稿的时间轴对得上这一次放的声音:会话时长没有比单集原来的长出一截。文字稿按不带插播广告的声音打时间,
         /// 长出来的部分插在哪儿不知道,对不上就不显示。
+        ///
+        /// 网页版放起来之后页面自己的时长也是连广告一起算的,原来的长度要另外读到(`noteWebOriginalDuration`),没读到就当对不上;
+        /// 会话比原来短的(没登录时的试听片段)也对不上。
         public var timelineMatchesTranscript: Bool {
+            if webBundleID != nil {
+                guard let originalDuration, let sessionDuration else { return false }
+                return abs(sessionDuration - originalDuration) <= SpotifyEpisodes.insertedAudioSlackSecs
+            }
             guard let originalDuration, let sessionDuration else { return true }
             return sessionDuration - originalDuration <= SpotifyEpisodes.insertedAudioSlackSecs
         }
@@ -61,7 +78,7 @@ public enum SpotifyEpisodes {
     @discardableResult
     public static func note(id: String, title: String, show: String, durations: [Double?]) -> Episode {
         state.withLock { s in
-            let old = s.recent.first { $0.id == id }
+            let old = s.recent.first { $0.id == id && $0.webBundleID == nil }
             var episode = Episode(id: id, title: title, show: show.isEmpty ? old?.show ?? "" : show,
                                   originalDuration: old?.originalDuration, sessionDuration: old?.sessionDuration, rate: old?.rate)
             for duration in durations {
@@ -74,6 +91,29 @@ public enum SpotifyEpisodes {
         }
     }
 
+    /// 记下浏览器里放的这一集。`title` 用会话的歌名,`publisher` 是会话的歌手。
+    @discardableResult
+    public static func noteWeb(id: String, title: String, show: String, bundleID: String, publisher: String,
+                               originalDuration: Double?, sessionDuration: Double?) -> Episode {
+        state.withLock { s in
+            let old = s.recent.first { $0.id == id && $0.webBundleID == bundleID }
+            let episode = Episode(id: id, title: title, show: show.isEmpty ? publisher : show,
+                                  originalDuration: originalDuration ?? old?.originalDuration,
+                                  sessionDuration: sessionDuration ?? old?.sessionDuration,
+                                  webBundleID: bundleID, webPublisher: publisher)
+            store(episode, in: &s)
+            return episode
+        }
+    }
+
+    /// 网页版这一集原来的长度后来才读到。
+    static func noteWebOriginalDuration(_ duration: Double, id: String, bundleID: String?) {
+        state.withLock { s in
+            guard bundleID != nil, let i = s.recent.firstIndex(where: { $0.id == id && $0.webBundleID == bundleID }) else { return }
+            s.recent[i].originalDuration = duration
+        }
+    }
+
     /// 此刻放的不是单集了。
     public static func leave() { state.withLock { $0.currentID = nil } }
 
@@ -82,7 +122,7 @@ public enum SpotifyEpisodes {
     @discardableResult
     public static func noteSession(_ session: MediaControlSnapshot, forEpisode id: String) -> Episode? {
         state.withLock { s in
-            guard var episode = s.recent.first(where: { $0.id == id }) else { return nil }
+            guard var episode = s.recent.first(where: { $0.id == id && $0.webBundleID == nil }) else { return nil }
             guard session.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier, (session.artist ?? "").isEmpty,
                   names(session.title, episode: episode.title) else { return episode }
             if let duration = session.trackDuration {
@@ -97,9 +137,9 @@ public enum SpotifyEpisodes {
 
     /// 屏上这一条是不是认出来的单集(按换过写法之后的单集名、节目名对)。
     public static func episode(bundleID: String?, title: String?, artist: String?) -> Episode? {
-        guard bundleID == PlaybackPlayer.spotify.bundleIdentifier else { return nil }
+        guard let bundleID else { return nil }
         let key = MediaControlSnapshot.trackKey(artist: artist, title: title)
-        return state.withLock { s in s.recent.last { $0.trackKey == key } }
+        return state.withLock { s in s.recent.last { $0.bundleID == bundleID && $0.trackKey == key } }
     }
 
     public static func episode(_ snapshot: MediaControlSnapshot?) -> Episode? {
@@ -108,10 +148,17 @@ public enum SpotifyEpisodes {
     }
 
     /// 独立取回的封面载荷(歌手空、歌名是会话的写法)说的是不是此刻这一集:是的话按单集的身份算,跟快照对得上。
+    /// 网页版的载荷歌手是发布者、歌名就是单集名,按这两样对。
     static func currentEpisode(bundleID: String?, rawArtist: String?, rawTitle: String?) -> Episode? {
-        guard bundleID == PlaybackPlayer.spotify.bundleIdentifier, (rawArtist ?? "").isEmpty else { return nil }
+        guard bundleID == PlaybackPlayer.spotify.bundleIdentifier else {
+            guard let bundleID, let rawArtist, let rawTitle else { return nil }
+            return state.withLock { s in
+                s.recent.last { $0.webBundleID == bundleID && $0.webPublisher == rawArtist && $0.title == rawTitle }
+            }
+        }
+        guard (rawArtist ?? "").isEmpty else { return nil }
         return state.withLock { s in
-            s.recent.last { $0.id == s.currentID && names(rawTitle, episode: $0.title) }
+            s.recent.last { $0.id == s.currentID && $0.webBundleID == nil && names(rawTitle, episode: $0.title) }
         }
     }
 
@@ -140,7 +187,7 @@ public enum SpotifyEpisodes {
     }
 
     private static func store(_ episode: Episode, in s: inout State) {
-        s.recent.removeAll { $0.id == episode.id }
+        s.recent.removeAll { $0.id == episode.id && $0.webBundleID == episode.webBundleID }
         s.recent.append(episode)
         if s.recent.count > remembered { s.recent.removeFirst(s.recent.count - remembered) }
     }

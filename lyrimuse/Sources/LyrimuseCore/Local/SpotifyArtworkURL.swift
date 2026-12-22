@@ -33,9 +33,10 @@ public enum SpotifyArtworkURL {
     static let hostSuffix = ".spotifycdn.com"
     /// 路径形状:`/image/ab67616d0000` + 4 位档位 + 十六进制 hash。
     static let pathPrefix = "/image/ab67616d0000"
-    /// 播客单集封面的路径形状,后面同样是 4 位档位 + hash,但档位是另一套:脚本给的 `ba8a` 是 640×640,已经是最大的一档
-    /// (`5f1f` 300、`f68d` 64;专辑图的 `82c1`、`b273` 在这里是 404),所以不换档、照原样下。
+    /// 播客单集封面的路径形状,后面同样是 4 位档位 + hash,但档位是另一套:`ba8a` 是 640×640,已经是最大的一档
+    /// (`5f1f` 300、`f68d` 64;专辑图的 `82c1`、`b273` 在这里是 404)。桌面版脚本给的就是 `ba8a`,网页上给的是小一档的 `955f`。
     static let episodePathPrefix = "/image/ab6765630000"
+    static let episodeLargest = "ba8a"
     /// hash 至少这么长才算(实测 24 位;留余量但别把明显不是 hash 的东西放进来)。
     static let minHashLength = 16
 
@@ -43,7 +44,7 @@ public enum SpotifyArtworkURL {
     /// (本地文件的 `artwork url` 是 `missing value`,同样落到 nil)。
     public static func parse(_ raw: String) -> URL? { parse(raw, pathPrefix: pathPrefix) }
 
-    /// 同 `parse`,认的是播客单集的封面。单独一个入口:只有知道在放的是单集时才认,网页版那条路不走这里。
+    /// 同 `parse`,认的是播客单集的封面。单独一个入口:桌面版只有脚本报的是单集时才认。
     public static func parseEpisodeCover(_ raw: String) -> URL? { parse(raw, pathPrefix: episodePathPrefix) }
 
     private static func parse(_ raw: String, pathPrefix: String) -> URL? {
@@ -86,9 +87,14 @@ public enum SpotifyArtworkURL {
     }
 
     /// 高清替代的下载顺序:原图优先,取不到退 640。地址已经是 640 档时第二项就是它自己;去重后可能只剩一项。
-    /// 单集封面没有更大的档位,只有它自己。
+    /// 单集封面是最大的 640 档,取不到退它自己。
     public static func downloadCandidates(for url: URL) -> [URL] {
-        if parseEpisodeCover(url.absoluteString) != nil { return [url] }
+        if parseEpisodeCover(url.absoluteString) != nil,
+           let parts = components(ofPath: url.path, prefix: episodePathPrefix),
+           var comps = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            comps.path = episodePathPrefix + episodeLargest + parts.hash
+            return [comps.url, url].compactMap { $0 }.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+        }
         var out: [URL] = []
         for v in [Variant.original, .large] {
             if let u = variant(url, v), !out.contains(u) { out.append(u) }

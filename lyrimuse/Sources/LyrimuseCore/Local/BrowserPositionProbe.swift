@@ -875,6 +875,18 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         Self.logger.notice("probe: resumed, reopening per-track probe budget (key=\(key, privacy: .public))")
     }
 
+    /// 网页版单集约好的重读到点(见 `WebEpisodeRereads`):不论上一次交没交出、试了几次,再开放一次探测额度。
+    public func reread(key: String) {
+        lock.lock()
+        if consumedKey == key { consumedKey = nil }
+        cached = nil
+        attemptKey = nil
+        attemptCount = 0
+        lastAttemptEndedAt = nil
+        lock.unlock()
+        Self.logger.notice("probe: web episode moved, reading the page again (key=\(key, privacy: .public))")
+    }
+
     /// 这首歌(`key`)发起过几次探测,换歌清零。发起那一刻同步计数,不等探测跑完。
     public func probeAttempts(forKey key: String) -> Int {
         lock.lock()
@@ -1534,7 +1546,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
 
     /// 解析规则(从 parseSeconds 扩出来):`<seconds>|<pausedFlag>[|<artworkURL>[|@<秒>,<epochMs>[|#<videoId>,<type> 或 spotify:track:<id>]]]`。
     /// 第二段非 "0"(暂停 / "NOTFOUND")整条作废、不猜;第三段可选,只认 Spotify 图床形状的地址
-    /// (`SpotifyArtworkURL.parse`)和 YouTube Music 曲库的方形专辑图(`KasetPlayerInfo.coverArtworkURL`),别的一律 nil(不是专辑图、
+    /// (专辑图 `SpotifyArtworkURL.parse`、单集封面 `parseEpisodeCover`)和 YouTube Music 曲库的方形专辑图(`KasetPlayerInfo.coverArtworkURL`),别的一律 nil(不是专辑图、
     /// 又认出了第五段的视频身份时,另给这支视频的截图 `videoFrameURL`,只给 Discord 状态兜底);第四段可选,是精确读数,形状不对就当没有、
     /// 整秒读数照旧成立;第五段是 YouTube Music 的视频身份或 Spotify 网页版的曲目 URI,形状不对一样当没有。纯函数,selftest 直接覆盖。
     public static func parseReading(fromOsascriptOutput raw: String) -> Reading? {
@@ -1546,7 +1558,8 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         let parts = text.split(separator: "|", omittingEmptySubsequences: false)
         guard parts.count >= 2, parts[1] == "0", let seconds = Double(parts[0]) else { return nil }
         let artwork = parts.count >= 3
-            ? SpotifyArtworkURL.parse(String(parts[2])) ?? KasetPlayerInfo.coverArtworkURL(String(parts[2])) : nil
+            ? SpotifyArtworkURL.parse(String(parts[2])) ?? SpotifyArtworkURL.parseEpisodeCover(String(parts[2]))
+                ?? KasetPlayerInfo.coverArtworkURL(String(parts[2])) : nil
         var precise: PreciseReading?
         if parts.count >= 4, parts[3].hasPrefix("@") {
             let fields = parts[3].dropFirst().split(separator: ",")

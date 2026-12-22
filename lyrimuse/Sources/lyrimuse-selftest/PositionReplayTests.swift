@@ -15,6 +15,9 @@ private final class ReplayRig {
     /// 网页探针下一次交出的读数:从 `readyAt` 起可消费一次,值按消费时刻算。
     var browserCorrection: (key: String, readyAt: Date, isPrecise: Bool, value: (Date) -> Double)?
     var browserReopened: [String] = []
+    /// 网页版单集:丢掉旧读数、约好的重读到点,各在什么时刻。
+    var browserSeeked: [Date] = []
+    var browserRereads = 0
     /// 网页探针收到的「换歌」通知(新 key),见 BrowserPositionProbe.trackChanged。
     var browserTrackChanges: [String] = []
     /// 最近到达的锚点是不是在暂停中发布的(线上由 stream watcher 记,见 MediaControlClient.latestAnchorPublishedWhilePaused)。
@@ -54,6 +57,8 @@ private final class ReplayRig {
             spotifyProbeConsume: { _, _, _ in nil },
             spotifyProbeRequestConfirmation: { _ in },
             latestAnchorPublishedWhilePaused: { [unowned self] in self.anchorPublishedWhilePaused },
+            browserProbeSeeked: { [unowned self] in self.browserSeeked.append($0) },
+            browserProbeReread: { [unowned self] _ in self.browserRereads += 1 },
             lxMusicPlaybackRate: { [unowned self] in self.lxRate },
             anyListenPlaybackRate: { [unowned self] in self.anyListenRate },
             anyListenPlayMode: { [unowned self] in self.anyListenMode },
@@ -103,6 +108,56 @@ private func mediaControl(_ bundle: String, _ title: String, anchor: Double, ela
                capturedAt: capturedAt)
 }
 
+/// 网页版单集变速、拖动:按会话的新锚点重锚、丢掉旧读数,过一会儿再读页面;同样的读数当歌放时照旧。
+@MainActor
+private func replayWebEpisodeRateChange() {
+    func snap(_ title: String, anchor: Double, elapsed: Double, rate: Double) -> MediaControlSnapshot {
+        .forReplay(title: title, artist: "测试节目", album: nil, duration: 3600, elapsedTime: elapsed, playing: true,
+                   playbackRate: rate, bundleIdentifier: safariMediaID, anchorElapsedTime: anchor)
+    }
+    /// 原速从 100 秒放起,8.0 秒时改 1.5 倍,9.6 秒那一拍才看到;之后每 2 秒一拍。
+    func play(_ rig: ReplayRig, _ title: String) {
+        for t in stride(from: 0.0, through: 6, by: 2) { rig.tick(snap(title, anchor: 100, elapsed: 100 + t, rate: 1), at: at(t)) }
+        rig.tick(snap(title, anchor: 108, elapsed: 108 + 1.6 * 1.5, rate: 1.5), at: at(9.6))
+    }
+    SpotifyEpisodes.reset()
+    defer { SpotifyEpisodes.reset() }
+    SpotifyEpisodes.noteWeb(id: "ep", title: "测试单集", show: "测试节目", bundleID: safariMediaID, publisher: "发布者",
+                            originalDuration: 3600, sessionDuration: 3600)
+    do {
+        let rig = ReplayRig("web-episode-rate")
+        defer { rig.tearDown() }
+        play(rig, "测试单集")
+        expectEqual(near(rig.shown(at: at(9.6)), 110.4), true, "网页单集变速: 那一拍按会话的新锚点重锚")
+        expectEqual(near(rig.shown(at: at(11.6)), 113.4), true, "网页单集变速: 之后按新倍速走")
+        expectEqual(rig.browserSeeked, [at(0), at(9.6)], "网页单集变速: 新锚点之前读到的页面位置作废")
+        let before = rig.browserRereads
+        for t in stride(from: 11.6, through: 29.6, by: 2) {
+            rig.tick(snap("测试单集", anchor: 108, elapsed: 108 + (t - 8) * 1.5, rate: 1.5), at: at(t))
+        }
+        expectEqual(rig.browserRereads - before, 2, "网页单集变速: 之后再读两次页面")
+        // 页面说声音其实晚了 0.8 秒:按页面走,不被会话读数拉回去。
+        rig.browserCorrection = (key: snap("测试单集", anchor: 0, elapsed: 0, rate: 1).identityKey, readyAt: at(31), isPrecise: true,
+                                 value: { 108 + ($0.timeIntervalSince(replayT0) - 8) * 1.5 - 0.8 })
+        for t in stride(from: 31.6, through: 47.6, by: 2) {
+            rig.tick(snap("测试单集", anchor: 108, elapsed: 108 + (t - 8) * 1.5, rate: 1.5), at: at(t))
+        }
+        expectEqual(near(rig.shown(at: at(47.6)), 108 + 39.6 * 1.5 - 0.8), true, "网页单集变速: 页面读数留得住")
+        rig.tick(snap("测试单集", anchor: 1000, elapsed: 1000.5, rate: 1.5), at: at(49.6))
+        expectEqual(near(rig.shown(at: at(49.6)), 1000.5), true, "网页单集拖动: 跟到新位置")
+        expectEqual(rig.browserSeeked.last, at(49.6), "网页单集拖动: 拖动前的页面读数作废")
+    }
+    do {
+        let rig = ReplayRig("web-song-rate")
+        defer { rig.tearDown() }
+        play(rig, "测试歌")
+        for t in stride(from: 11.6, through: 29.6, by: 2) {
+            rig.tick(snap("测试歌", anchor: 108, elapsed: 108 + (t - 8) * 1.5, rate: 1.5), at: at(t))
+        }
+        expectEqual([rig.browserSeeked.count, rig.browserRereads], [0, 0], "网页版的歌: 不重读页面")
+    }
+}
+
 @MainActor
 func runPositionReplayTests() {
     do {
@@ -146,6 +201,7 @@ func runPositionReplayTests() {
     replaySpotifyStartLeadMigration()
     replaySpotifyLateResume()
     replaySafariResumeStall()
+    replayWebEpisodeRateChange()
     replaySafariFloorReadingIgnored()
     replaySafariPreciseReadingOverNaturalBias()
     replayCaptureLag()

@@ -302,3 +302,36 @@ func TestArtistlessTrackIsNeverSubmitted(t *testing.T) {
 		t.Fatalf("announcing=%v inflight=%d", p.sess.announcing, len(p.submitsInflight))
 	}
 }
+
+func TestResolveSpotifyTranscriptFromPage(t *testing.T) {
+	useSpotifyCacheDir(t)
+	old := spotifyPageTranscriptPath
+	spotifyPageTranscriptPath = filepath.Join(t.TempDir(), "page.json")
+	t.Cleanup(func() { spotifyPageTranscriptPath = old })
+	write := func(s string) {
+		t.Helper()
+		if err := os.WriteFile(spotifyPageTranscriptPath, []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r := resolvePodcastTranscript(testEpisodeID); r.Found || r.Reason != podcastTranscriptNotCached {
+		t.Fatalf("没有文件: %+v", r)
+	}
+	const sections = `,"section":[{"startMs":1000,"text":{"sentence":{"highlight":[{"numChars":6,"startMs":1000},{"numChars":6,"startMs":1500}],"startMs":1000,"text":"Hello there."}}},{"startMs":2500,"text":{"sentence":{"highlight":[],"startMs":2500,"text":"ok"}}}],"timeSyncedStatus":`
+	doc := `{"episode":"` + testEpisodeID + `"` + sections
+	write(doc + `"SYLLABLE_SYNCED"}`)
+	r := resolvePodcastTranscript(testEpisodeID)
+	if !r.Found || r.Source != "spotify-page" || r.Episode != testEpisodeID || r.Lines != 2 || r.LRC != "[00:01.00]Hello there.\n[00:02.50]ok\n" ||
+		r.YRC != "[1000,1300](1000,500,0)Hello (1500,800,0)there.\n" {
+		t.Fatalf("App 写的那份: %+v", r)
+	}
+	if r := resolvePodcastTranscript(testOtherEpisodeID); r.Found {
+		t.Fatalf("别的单集不能拿到这一份: %+v", r)
+	}
+	for name, bad := range map[string]string{"没有同步": doc + `"UNSYNCED"}`, "没写全": doc[:len(doc)/2]} {
+		write(bad)
+		if r := resolvePodcastTranscript(testEpisodeID); r.Found {
+			t.Fatalf("%s: %+v", name, r)
+		}
+	}
+}

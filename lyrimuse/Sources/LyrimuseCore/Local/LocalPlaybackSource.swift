@@ -180,7 +180,9 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// QQ、酷狗这一首还在等是不是有声节目的结论:等到什么时候;不在等为 nil。Discord 这段时间保持上一份,别先把一集有声节目
     /// 显示出去(见 DiscordPresenceController)。
+    /// Spotify 网页版放的是歌还是播客单集没认出来时同样要等。
     public func spokenAudioPendingUntil(now: Date) -> Date? {
+        if let until = SpotifyWebEpisodeProbe.shared.pendingUntil(bundleID: lastSnapshot?.bundleIdentifier, now: now) { return until }
         guard spokenAudioKey != nil, spokenAudioVerdict == nil, let since = spokenAudioKeySince else { return nil }
         let until = since.addingTimeInterval(Self.spokenAudioPendingSecs)
         return now < until ? until : nil
@@ -544,6 +546,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 洛雪、any-listen 中途改速度(见 configRateCorrected):这一拍按哪次改速度修正过读数,`lxRateAnchoredChange` 是已经按它重锚过的那次。
     private var lxRateChange: Date?
     private var lxRateAnchoredChange: Date?
+    /// 网页版单集约好的页面重读。
+    private var webEpisodeRereads = WebEpisodeRereads()
     /// 这一拍的位置用的是洛雪开放 API 推的(见 lxMusicOpenAPISnapshot);`lxOpenAPILogged` 记上一次日志里说的是哪种,变了才记。
     private var lxOpenAPIActive = false
     private var lxOpenAPILogged: Bool?
@@ -3900,6 +3904,10 @@ public final class LocalPlaybackSource: ObservableObject {
         SpotifyWebAdProbe.shared.setResultSink { [weak self] _ in
             Task { @MainActor [weak self] in self?.poll() }
         }
+        // Spotify 网页版这一条是歌还是播客单集认出来了、文字稿读到了,同样马上补一拍。
+        SpotifyWebEpisodeProbe.shared.setResultSink { [weak self] in
+            Task { @MainActor [weak self] in self?.poll() }
+        }
         // Firefox 系浏览器的页面读数由扩展送来(`BrowserExtensionStore`):页面状态一变就补查,广告边界、换歌不等下一拍。
         BrowserExtensionStore.shared.setReportSink { [weak self] in
             Task { @MainActor [weak self] in self?.poll() }
@@ -4581,6 +4589,8 @@ public final class LocalPlaybackSource: ObservableObject {
             PlaybackStatePublisher.shared.publish(.idle(), now: now)
             return
         }
+        // Spotify 网页版这一条是歌还是播客单集还没认出来:先不告诉引擎(它会当歌搜词、记收听),认出来或等到点再写。
+        guard SpotifyWebEpisodeProbe.shared.pendingUntil(bundleID: snapshot.bundleIdentifier, now: now) == nil else { return }
         let clean = EnrichCacheKeys.cleanTag
         let bundleID = snapshot.bundleIdentifier ?? ""
         let provenance = lastProvenance.flatMap { $0.bundleID == bundleID ? $0 : nil }
@@ -5628,7 +5638,10 @@ public final class LocalPlaybackSource: ObservableObject {
         // 本身是准的(与 biasSurvivesAnchor 同一条理由)。
         // 电台必须排除:电台那份快照的 `anchorElapsedTime` 装的是**整档节目的位置**
         // (`radioPosition ?? raw.elapsedTime`),每拍都在变,"锚点重发"这条判据对它每拍都成立。
-        if !isSpotifyNative, key == posTrackingKey, posAnchorLagSampleValid, snapshot.isRadio != true,
+        // 网页版单集不学:它的锚点是跟着拖动、变速重发的,跟开播滞后无关。
+        let isWebEpisode = SpotifyEpisodes.episode(bundleID: snapshot.bundleIdentifier, title: snapshot.title,
+                                                   artist: snapshot.artist)?.webBundleID != nil
+        if !isSpotifyNative, !isWebEpisode, key == posTrackingKey, posAnchorLagSampleValid, snapshot.isRadio != true,
            Self.positionSourceTier(forBundleID: snapshot.bundleIdentifier) == .cleanExtrapolated,
            let republished = snapshot.anchorElapsedTime, republished > 0,
            let previousAnchor = posPrevAnchorElapsed, abs(republished - previousAnchor) > 0.001 {
@@ -5659,6 +5672,8 @@ public final class LocalPlaybackSource: ObservableObject {
             // 重发之后这一首的位置已经换了基准,后面再量的都不是开播锚点的滞后。
             posAnchorLagSampleValid = false
         }
+        let webEpisodeAnchorMoved = isWebEpisode && playing && (key != posTrackingKey || !posWasPlaying
+            || !MediaControlMicros.sameSeconds(snapshot.anchorElapsedTime, posPrevAnchorElapsed))
         posPrevAnchorElapsed = snapshot.anchorElapsedTime
         let isFirstObservationSinceLaunch = !posBiasRestoreChecked
         posBiasRestoreChecked = true
@@ -5672,6 +5687,7 @@ public final class LocalPlaybackSource: ObservableObject {
             // 对抗审查抓出)。真暂停走的是下面的 else 分支,不经过这里。
             var rate = snapshot.playbackRate ?? 1
             if rate <= 0 { rate = 1 }
+            let webEpisodeRateChanged = webEpisodeAnchorMoved && key == posTrackingKey && posWasPlaying && rate != posLastPlayingRate
             posLastPlayingRate = rate
             // 数据源三档画像(见 PositionSourceTier):Apple Music / Spotify=AppleScript
             // 播放头(precise);酷狗 / 汽水音乐=干净的 media-control 外推
@@ -5695,6 +5711,15 @@ public final class LocalPlaybackSource: ObservableObject {
             // 是不是同一首歌"(见 `BrowserPositionProbe.pageDurationToleranceSecs`),
             // YouTube Music 插播广告、同一浏览器里开着第二个 Spotify 标签页都靠它认出来。
             // 这里的 `duration` 已经被外层 `if playing, let duration = snapshot.trackDuration` 保证是有限的真实曲长。
+            if webEpisodeAnchorMoved {
+                // 新锚点之前读到的页面位置是拖动 / 变速之前的,不能再交出来。
+                env.browserProbeSeeked(now)
+                webEpisodeRereads.anchorMoved(at: now)
+            } else if !isWebEpisode {
+                webEpisodeRereads.cancel()
+            } else if webEpisodeRereads.takeDue(now: now) {
+                env.browserProbeReread(key)
+            }
             env.browserProbeKick(snapshot.bundleIdentifier, key, duration)
             let rawReportedForResolve: Double
             let effectiveTier: PositionSourceTier
@@ -5803,6 +5828,15 @@ public final class LocalPlaybackSource: ObservableObject {
                 trackPosSeconds = started
                 posErrEMA = 0
                 positionSeconds = started
+                didReanchor = true
+            }
+            if webEpisodeRateChanged, !usedBrowserProbe {
+                // 上一拍到现在有一截按旧倍速走,拿新倍速乘整段会多算;变速时会话重发的锚点是准的,按它重锚。
+                setReportedBias(0, anchorElapsed: nil)
+                logger.notice("web episode rate change: \(rate, format: .fixed(precision: 2))x, \(positionSeconds, format: .fixed(precision: 3)) -> \(rawReportedForResolve, format: .fixed(precision: 3))")
+                trackPosSeconds = rawReportedForResolve
+                posErrEMA = 0
+                positionSeconds = rawReportedForResolve
                 didReanchor = true
             }
             if let change = lxRateChange, change != lxRateAnchoredChange {

@@ -16,7 +16,7 @@ final class BrowserExtensionServer: ObservableObject {
     static let shared = BrowserExtensionServer()
     static let maxConnections = 8
     /// 扩展发来的一帧最大多少:命令结果里的待播队列可能上百条。
-    static let maxFramePayload = 1024 * 1024
+    static let maxFramePayload = 4 * 1024 * 1024
     /// 监听失败(端口被占,多半是升级重启时旧进程还没放掉)之后隔多久再试。
     static let listenRetryDelay: TimeInterval = 30
 

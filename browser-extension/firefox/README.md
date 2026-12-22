@@ -13,6 +13,8 @@ the artwork URL and the video ID.
 
 Lyrimuse also asks it to run named commands on the page — read or change like, volume, repeat and shuffle on YouTube Music,
 read the up-next queue, check whether the skip-ad button is out, read the Spotify web player's position, track and ad state,
+read which podcast episode it's playing and the synced transcript if the page has already loaded one (the extension never
+requests it itself),
 bring the playing tab to the front, and switch to the tab showing an ad for a moment and back (only the switch it just made). Each command is a fixed function in the extension; the app never sends code. The skip
 button itself only reacts to real input, so Lyrimuse presses it with macOS Accessibility.
 
@@ -35,7 +37,7 @@ button itself only reacts to real input, so Lyrimuse presses it with macOS Acces
 The port, the path and the protocol version are also in the app (`BrowserExtensionBridge`); change them together.
 The page reading and every command mirror the JavaScript the app injects in Safari and Chromium browsers
 (`YouTubeMusicAdProbe`, `BrowserPositionProbe`, `YouTubeMusicWebControls`, `YouTubeMusicAdSkipper`, `SpotifyWebAdProbe`,
-`PlayerQueryServer`) and return the same strings; the selftest group `browser-extension` checks the shared markers and that
+`SpotifyWebEpisodeProbe`, `PlayerQueryServer`) and return the same strings; the selftest group `browser-extension` checks the shared markers and that
 every command the app sends exists here. Page objects (player API, queue data, React fiber) are read through
 `wrappedJSObject`; copy page arrays with `Array.from` before iterating them.
 

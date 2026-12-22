@@ -570,3 +570,45 @@ func TestTrustedFixedTrackSkipsCatalogForUniqueSplit(t *testing.T) {
 		t.Errorf("只有一种拆法不该问曲库,实际 %d 次", n)
 	}
 }
+
+// 网页播放器里广告跟单集交替、会话时长慢一拍还是广告的 30 秒:标成广告、有声内容的那几拍让判定从头起,不把播放器
+// 认成「歌词写在歌名里」。同一串标签都没标记时照旧认得出。
+func TestAppPlaybackTickAdsAndSpokenStayOutOfTrustedFix(t *testing.T) {
+	run := func(flagged bool) trustedRotField {
+		resetTrustedLyricArtist(t)
+		withTrustedEnrichCache(t, map[string]enrichEntry{})
+		trustPlayers(t, trustedLyricTestBundle)
+		stubCatalog(t, true, nil)
+		j := plainAppJudge()
+		j.fixedTrack = liveAppFixedTrack
+		now := time.Now()
+		tick := func(title, artist string, ad, spoken bool) {
+			rec := appSourceRec(7, 1, 1, title, now)
+			secs := 30.0
+			rec.Player, rec.Track.DurationSecs = trustedLyricTestBundle, &secs
+			rec.Track.Artist, rec.Track.Album = artist, ""
+			rec.Track.Raw = appStateTags{Title: title, Artist: artist}
+			rec.Track.Ad = ad && flagged
+			if flagged {
+				rec.Track.Spoken = &spoken
+			}
+			appPlaybackTickFor(rec, appPlaybackMarks{}, now, j)
+		}
+		tick("Advertisement", "", true, false)
+		tick("Episode One", "Some Network", false, false)
+		tick("Advertisement", "", true, false)
+		tick("Episode One", "Some Network", false, true)
+		tick("Advertisement", "", true, false)
+		tick("Episode Two", "Some Network", false, false)
+		trustedBackground.Wait()
+		trustedLyricArtistMu.Lock()
+		defer trustedLyricArtistMu.Unlock()
+		return trustedLyricArtistConfirmed[trustedLyricTestBundle]
+	}
+	if got := run(true); got != rotNone {
+		t.Fatalf("标成广告、有声内容的几拍不该参与判定,实得 %v", got)
+	}
+	if got := run(false); got != rotTitle {
+		t.Fatalf("没标记的同一串应当照旧判成歌名在换,实得 %v", got)
+	}
+}

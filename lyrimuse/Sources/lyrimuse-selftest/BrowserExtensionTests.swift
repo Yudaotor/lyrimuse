@@ -395,22 +395,28 @@ func runBrowserExtensionTests() {
                 "扩展契约: 不直接遍历页面数组")
     expectEqual(sourceHas(background, "if (socket !== ws || ws.readyState !== WebSocket.CONNECTING || watchdogTries >= CONNECT_WATCHDOG_TRIES) return;"),
                 true, "扩展契约: 连接卡在正在连就关掉重连(LibreWolf 刚启动时第一条连接挂 20 多秒)")
+    expectEqual(spotifyContent.contains("const SP_TRANSCRIPT_MAX_CHARS = \(SpotifyWebEpisodeProbe.maxTranscriptChars);"), true,
+                "扩展契约: Spotify 文字稿两边同一个上限")
+    let framePayload = file("lyrimuse/Sources/lyrimuse/Settings/BrowserExtensionServer.swift")
+        .components(separatedBy: "static let maxFramePayload = ").dropFirst().first?.prefix { $0 != "\n" }
+    expectEqual(framePayload.map(String.init), "4 * 1024 * 1024", "扩展通道: 一帧的上限")
+    expectEqual(SpotifyWebEpisodeProbe.maxTranscriptChars * 3 < 4 * 1024 * 1024, true, "扩展通道: 全是汉字的最长文字稿也装得进一帧")
     // App 发的命令名扩展里都有实现。
     let commandTable = content.components(separatedBy: "const COMMANDS = {").dropFirst().first?.components(separatedBy: "}").first ?? ""
     for name in ["ytmRead", "ytmSetMode", "ytmSetLike", "ytmSetVolume", "ytmSkipGate", "ytmSkipVerify", "ytmAdTab", "ytmQueue"] {
         expectEqual(commandTable.contains(name), true, "扩展契约: YouTube Music 内容脚本有命令 \(name)")
     }
     let spotifyTable = spotifyContent.components(separatedBy: "const SP_COMMANDS = {").dropFirst().first?.components(separatedBy: "}").first ?? ""
-    for name in ["spotifyAd", "spotifyProbe", "spotifyQueue"] {
+    for name in ["spotifyAd", "spotifyProbe", "spotifyQueue", "spotifyEpisode", "spotifyTranscript"] {
         expectEqual(spotifyTable.contains(name), true, "扩展契约: Spotify 内容脚本有命令 \(name)")
     }
     for name in ["reveal", "focusAdTab", "restoreTab"] {
         expectEqual(background.contains("case \"\(name)\":"), true, "扩展契约: 后台自己处理命令 \(name)")
     }
     let appSources = ["YouTubeMusicWebControls", "YouTubeMusicAdSkipper", "BrowserTabFocus", "SpotifyWebAdProbe", "BrowserPositionProbe",
-                      "PlayerQueryServer"].map { file("lyrimuse/Sources/LyrimuseCore/Local/\($0).swift") }.joined()
+                      "SpotifyWebEpisodeProbe", "PlayerQueryServer"].map { file("lyrimuse/Sources/LyrimuseCore/Local/\($0).swift") }.joined()
     for name in ["ytmRead", "ytmSetMode", "ytmSetLike", "ytmSetVolume", "ytmSkipGate", "ytmSkipVerify", "ytmQueue", "spotifyAd", "spotifyProbe",
-                 "spotifyQueue", "reveal", "focusAdTab", "restoreTab"] {
+                 "spotifyQueue", "spotifyEpisode", "spotifyTranscript", "reveal", "focusAdTab", "restoreTab"] {
         expectEqual(appSources.contains("\"\(name)\""), true, "扩展契约: App 发命令 \(name)")
     }
     expectEqual(sourceHas(sourceBody("async function runInTabs(host, action, args)", in: background), #"if (r.indexOf("PAUSED:") === 0) {"#)

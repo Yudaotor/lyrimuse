@@ -750,6 +750,16 @@ public enum MediaControlClient {
         return SpotifyEpisodes.noteSession(session, forEpisode: id).map { shownSpotifyEpisode($0, session) } ?? session
     }
 
+    /// 浏览器的会话是 Spotify 网页版放的播客单集时换成单集的写法;不是、或者页面还没认出来的原样返回。
+    private static func spotifyWebReading(_ session: MediaControlSnapshot, bundleID: String) -> MediaControlSnapshot {
+        guard let page = SpotifyWebEpisodeProbe.shared.episode(bundleID: bundleID, title: session.title, artist: session.artist),
+              let id = page.episodeID else { return session }
+        let episode = SpotifyEpisodes.noteWeb(id: id, title: session.title ?? "", show: page.show, bundleID: bundleID,
+                                              publisher: session.artist ?? "", originalDuration: page.originalDuration,
+                                              sessionDuration: session.duration)
+        return shownSpotifyEpisode(episode, session)
+    }
+
     /// 单集的快照换成单集的写法,顺带问引擎要文字稿;时间轴对不上(中间插了广告)的不要,已经显示着的撤下来。
     private static func shownSpotifyEpisode(_ episode: SpotifyEpisodes.Episode, _ snapshot: MediaControlSnapshot) -> MediaControlSnapshot {
         var transcript: ApplePodcastTranscripts.Transcript?
@@ -758,13 +768,18 @@ public enum MediaControlClient {
         } else {
             ApplePodcastTranscripts.withdraw(title: episode.title, artist: episode.show)
         }
+        // 网页版的文字稿、单集原来的长度都在页面里:还缺的话边放边去读。时长已知、对不上的(插了广告)不读。
+        if episode.webBundleID != nil, transcript == nil, snapshot.playing == true,
+           episode.timelineMatchesTranscript || episode.originalDuration == nil {
+            SpotifyWebEpisodeProbe.shared.pullTranscript(for: episode)
+        }
         let transcriptState = !episode.timelineMatchesTranscript ? "timeline off" : transcript == nil ? "none" : "synced"
         neteasePodcastLogLock.lock()
         let log = spotifyEpisodeLogged != episode.id + transcriptState
         if log { spotifyEpisodeLogged = episode.id + transcriptState }
         neteasePodcastLogLock.unlock()
         if log {
-            logger.notice("spotify: podcast episode shown as spoken audio episode=\(episode.id, privacy: .public) transcript=\(transcriptState, privacy: .public) duration=\(episode.originalDuration ?? 0, format: .fixed(precision: 3))/\(episode.sessionDuration ?? 0, format: .fixed(precision: 3)) track=\(episode.title, privacy: .public)")
+            logger.notice("spotify: podcast episode shown as spoken audio episode=\(episode.id, privacy: .public) player=\(episode.bundleID, privacy: .public) transcript=\(transcriptState, privacy: .public) duration=\(episode.originalDuration ?? 0, format: .fixed(precision: 3))/\(episode.sessionDuration ?? 0, format: .fixed(precision: 3)) track=\(episode.title, privacy: .public)")
         }
         return SpotifyEpisodes.presented(snapshot, as: episode)
     }
@@ -3124,7 +3139,7 @@ public enum MediaControlClient {
             setSnapshotFailure(.targetNotPlayingMusic)
             return nil
         default:
-            return mediaControl
+            return spotifyWebReading(mediaControl, bundleID: bundleID)
         }
     }
 

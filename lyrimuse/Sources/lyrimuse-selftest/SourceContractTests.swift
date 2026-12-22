@@ -1239,7 +1239,8 @@ func runSourceContractTests() {
                 expectEqual(true, false, "署名纠正: 读不到 LyrimuseCore/Local/NowPlayingClientsProbe.swift(路径挪了?)")
             }
             if let src = text("lyrimuse-engine/appsource.go") {
-                expectEqual(src.contains("j.fixedTrack(rec.Player, t.Raw.Title, t.Raw.Artist"), true,
+                expectEqual(src.contains("rawTitle, rawArtist := t.Raw.Title, t.Raw.Artist\n")
+                                && src.contains("j.fixedTrack(rec.Player, rawTitle, rawArtist, t.Raw.Album"), true,
                             "署名纠正: 引擎要拿 App 状态里的原始标签判,纠正后的署名看不见署名在变")
             } else {
                 expectEqual(true, false, "署名纠正: 读不到 lyrimuse-engine/appsource.go(路径挪了?)")

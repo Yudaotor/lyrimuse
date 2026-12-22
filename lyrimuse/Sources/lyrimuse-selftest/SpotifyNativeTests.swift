@@ -48,12 +48,17 @@ func runSpotifyNativeTests() {
         expectEqual(SpotifyArtworkURL.isTrackURI("spotify:local:a:b:c:1"), false, "URI: 本地文件不取封面")
         expectEqual(SpotifyArtworkURL.isTrackURI("spotify:episode:abc"), false, "URI: 播客单集不算曲目")
         let cover = "https://i.scdn.co/image/ab6765630000ba8a00a701f4ce8ce4c87d628216"
-        expectEqual(SpotifyArtworkURL.parse(cover), nil, "图床: 单集封面不当专辑图认(网页版那条路照旧)")
+        expectEqual(SpotifyArtworkURL.parse(cover), nil, "图床: 单集封面不当专辑图认")
         expectEqual([SpotifyArtworkURL.parseEpisodeCover(" \(cover)\n")?.absoluteString, SpotifyArtworkURL.parseEpisodeCover(raw)?.absoluteString,
                      SpotifyArtworkURL.parseEpisodeCover("https://evil.example/image/ab6765630000ba8a00a701f4ce8ce4c87d628216")?.absoluteString],
                     [cover, nil, nil], "图床: 单集封面只认自己的前缀和 Spotify 的主机")
         expectEqual(URL(string: cover).map { SpotifyArtworkURL.downloadCandidates(for: $0).map(\.absoluteString) }, [cover],
-                    "下载顺序: 单集封面没有别的档位,只下它自己")
+                    "下载顺序: 单集封面已经是最大档,只下它自己")
+        let pageCover = cover.replacingOccurrences(of: "ba8a", with: "955f")
+        let onPage = BrowserPositionProbe.parseReading(fromOsascriptOutput: "12|0|\(pageCover)")?.artworkURL
+        expectEqual(onPage?.absoluteString, pageCover, "网页版位置探针: 单集封面也带回来")
+        expectEqual(onPage.map { SpotifyArtworkURL.downloadCandidates(for: $0).map(\.absoluteString) }, [cover, pageCover],
+                    "下载顺序: 网页上给的单集封面先换成最大档,再退它自己")
         expectEqual([P.parseProbeOutput("1000|spotify:episode:abc|\(cover)")?.artworkURL?.absoluteString, P.parseProbeOutput("1000|spotify:track:abc|\(cover)")?.artworkURL?.absoluteString,
                      P.parseProbeOutput("1000|spotify:track:abc|\(raw)")?.artworkURL?.absoluteString, P.parseProbeOutput("1000|spotify:ad:abc|\(cover)")?.artworkURL?.absoluteString],
                     [cover, nil, raw, nil], "位置探针: 单集封面只在放单集时认")
@@ -206,6 +211,37 @@ func runSpotifyNativeTests() {
         expectEqual(E.episode(bundleID: spotify, title: "Ep 1", artist: "Show")?.id, nil, "Spotify 单集: 只记最近几集")
     }
 
+    // ---- Spotify 网页版的播客单集 ----
+    do {
+        E.reset()
+        defer { E.reset() }
+        let spotify = PlaybackPlayer.spotify.bundleIdentifier, safari = "com.apple.WebKit.GPU", firefox = "org.mozilla.firefox", id = "1111111111111111111111"
+        E.note(id: id, title: "Ep 1", show: "Show", durations: [100])
+        let first = E.noteWeb(id: id, title: "Ep 1", show: "Show", bundleID: safari, publisher: "Host", originalDuration: nil, sessionDuration: 100.05)
+        expectEqual([first.originalDuration, first.sessionDuration], [nil, 100.05], "Spotify 网页版单集: 桌面版记下的长度不带过来")
+        expectEqual(first.timelineMatchesTranscript, false, "Spotify 网页版单集: 不知道原长时文字稿先不显示")
+        func matches(original: Double?, session: Double?) -> Bool {
+            E.noteWeb(id: id, title: "Ep 1", show: "Show", bundleID: safari, publisher: "Host", originalDuration: original, sessionDuration: session)
+                .timelineMatchesTranscript
+        }
+        expectEqual([matches(original: 100, session: 100.05), matches(original: nil, session: nil), matches(original: 100, session: 102),
+                     matches(original: 100, session: 30)],
+                    [true, true, false, false], "Spotify 网页版单集: 一样长才显示文字稿,没报的沿用上次;插了广告、试听片段都不显示")
+        expectEqual([E.episode(bundleID: safari, title: "Ep 1", artist: "Show")?.id, E.episode(bundleID: spotify, title: "Ep 1", artist: "Show")?.id,
+                     E.episode(bundleID: firefox, title: "Ep 1", artist: "Show")?.id], [id, id, nil],
+                    "Spotify 网页版单集: 桌面版和各浏览器各记各的")
+        let json = #"{"bundleIdentifier":"\#(safari)","title":"Ep 1","artist":"Host","album":"Show","playing":true,"elapsedTime":12,"duration":100.05,"playbackRate":1.5}"#
+        let shown = (try? JSONDecoder().decode(MediaControlSnapshot.self, from: Data(json.utf8))).map { E.presented($0, as: first) }
+        expectEqual([shown?.title, shown?.artist, shown?.album], ["Ep 1", "Show", ""], "Spotify 网页版单集: 歌手换成节目名,专辑空")
+        expectEqual([shown?.playbackRate, shown?.elapsedTime, shown?.duration], [1.5, 12, 100.05], "Spotify 网页版单集: 倍速、位置、时长都用会话的")
+        expectEqual(PlayerArtistFix.correctedTrackKey(bundle: safari, artist: "Host", title: "Ep 1"), MediaControlSnapshot.trackKey(artist: "Show", title: "Ep 1"),
+                    "Spotify 网页版单集: 封面载荷按单集的身份算")
+        expectEqual(E.isEmbeddedPageSession(bundleID: safari, rawArtist: "Host", rawTitle: "Ep 1"), false, "Spotify 网页版单集: 会话带的就是单集封面,照要")
+        E.leave()
+        expectEqual(E.episode(bundleID: safari, title: "Ep 1", artist: "Show")?.id, id, "Spotify 网页版单集: 桌面版换歌不影响网页版")
+        expectEqual(ApplePodcastTranscripts.lyrics(bundleID: safari, title: "Ep 1", artist: "Show")?.lyrics, "", "Spotify 网页版单集: 没有文字稿时不去歌词缓存里找")
+    }
+
     // ---- Spotify 单集的接线 ----
     do {
         let sourcesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -221,6 +257,13 @@ func runSpotifyNativeTests() {
                     "Spotify 单集接线: 专辑空的单集不判成广告")
         expectEqual(sourceHas(sourceBody("private static func fetchSpotifySnapshot() -> MediaControlSnapshot? {", in: client),
                               "return presentingSpotifyEpisode("), true, "Spotify 单集接线: 脚本那份换成单集的写法")
+        expectEqual(sourceHas(sourceBody("private static func adaptedSnapshot(", in: client), "return spotifyWebReading(mediaControl, bundleID: bundleID)"), true,
+                    "Spotify 网页版单集接线: 浏览器的会话去页面里认单集")
+        let publish = sourceBody("private func publishPlaybackState(", in: source)
+        let hold = "guard SpotifyWebEpisodeProbe.shared.pendingUntil(bundleID: snapshot.bundleIdentifier, now: now) == nil else { return }"
+        expectEqual(sourceHas(publish, hold), true, "Spotify 网页版单集接线: 没认出来之前不写给引擎")
+        expectEqual(sourceHas(sourceBody("public func spokenAudioPendingUntil(", in: source), "SpotifyWebEpisodeProbe.shared.pendingUntil("), true,
+                    "Spotify 网页版单集接线: 没认出来之前不推 Discord")
         expectEqual(client.contains("let mediaControl = spotifyEpisodeFromNotice(mediaControl)"), true,
                     "Spotify 单集接线: 问不到脚本时按通知认单集")
     }

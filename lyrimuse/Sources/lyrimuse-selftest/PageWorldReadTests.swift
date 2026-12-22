@@ -3,6 +3,7 @@ import JavaScriptCore
 import LyrimuseCore
 
 private typealias A = YouTubeMusicAdProbe
+private typealias E = SpotifyWebEpisodeProbe
 private typealias P = BrowserPositionProbe
 private typealias S = PlayerQueryServer
 private typealias Y = YouTubeMusicWebControls
@@ -18,6 +19,7 @@ func pageWorldReadTests() {
     spotifyQueueAcrossWorlds()
     spotifyProbeAcrossWorlds()
     spotifyWidgetV2AcrossWorlds()
+    spotifyEpisodeAcrossWorlds()
     youTubeMusicProbeIdentityAcrossWorlds()
     youTubeMusicControlsAcrossWorlds()
     youTubeMusicMiniplayerAcrossWorlds()
@@ -40,6 +42,8 @@ private func pageWorldGuard() {
         ("网页版点赞", YouTubeMusicWebControls.setLikeJS(liked: true, title: title, force: true)),
         ("YouTube Music 广告探针", YouTubeMusicAdProbe.probeJS(title: title, playing: true)),
         ("Spotify 网页版广告探针", SpotifyWebAdProbe.probeJS),
+        ("Spotify 网页版单集", SpotifyWebEpisodeProbe.episodeJS),
+        ("Spotify 网页版文字稿", SpotifyWebEpisodeProbe.transcriptJS),
         ("跳广告门槛", YouTubeMusicAdSkipper.skipJS),
         ("跳广告复核", YouTubeMusicAdSkipper.verifyJS),
         ("广告标签页", BrowserTabFocus.adTabJS),
@@ -259,6 +263,133 @@ private func spotifyWidgetV2AcrossWorlds() {
         expectEqual(read(ctx)?.spotifyTrackID, "4uLU6hMCjMI75M1A2tKUQC", "Spotify 新版正在播放块隔离环境: 应答器装好后读到曲目 ID")
         expectEqual(str(ctx, PlayerQueryServer.spotifyWebQueueJS).hasPrefix(want), true, "Spotify 新版正在播放块隔离环境: 队列")
     }
+}
+
+/// 正在放的是播客单集、查询缓存里有几份文字稿的页面。`__ep2` 是上一集,它的文字稿还留在缓存里。
+private let spotifyEpisodePage = spotifyPage + #"""
+var __ep1 = 'spotify:episode:1111111111111111111111', __ep2 = 'spotify:episode:2222222222222222222222';
+function __episode(uri, name) {
+    return { type: 'episode', uri: uri, name: name, artists: [{ name: 'Host' }], show: { name: 'Test Show' }, duration: { milliseconds: 99000 } };
+}
+function __sentence(start, text, highlight) { return { startMs: start, text: { sentence: { startMs: start, text: text, highlight: highlight } } }; }
+function __h(start, n) { return { startMs: start, numChars: n }; }
+function __query(key, data) { return { queryKey: key, state: { data: data } }; }
+function __transcript(uri, len, status, section) {
+    return __query(['transcriptV2', { episodeUri: uri, maxSentenceLength: len, excludeCC: false }], { timeSyncedStatus: status, section: section });
+}
+var __full = [
+    { startMs: 0, title: { title: 'Speaker 1' } },
+    __sentence(1000, 'Hello there.', [__h(1000, 5), __h(1400, 1), __h(1500, 6)]),
+    __sentence(2500, 'not' + 'found' + String.fromCharCode(10) + 'ok', [])
+];
+var __queries = [
+    __query(['useEpisodeOrChapter', __ep2], { uri: __ep2, duration: { milliseconds: 50000 } }),
+    __query(['useEpisodeOrChapter', __ep1], { uri: __ep1, duration: { milliseconds: 60000 } }),
+    __query(['useEpisodeOrChapter', 'pending'], undefined),
+    __transcript(__ep2, 100, 2, [__sentence(0, 'old', [__h(0, 3)]), __sentence(1, 'old', []), __sentence(2, 'old', []), __sentence(3, 'old', [])]),
+    __transcript(__ep1, 500, 2, [__sentence(1000, 'short', [])]),
+    __transcript(__ep1, 100, 2, __full)
+];
+__fiber.return.return = { memoizedProps: { client: { getQueryCache: function() { return { getAll: function() { return __queries; } }; } } }, return: null };
+__cur = __episode(__ep1, 'Ep 1');
+"""#
+
+/// Spotify 网页版的播客单集和文字稿:注入的两段 JS 与扩展里的同名命令在同一个假页面上给出同一份结果。
+private func spotifyEpisodeAcrossWorlds() {
+    for (name, js) in [("单集", E.episodeJS), ("文字稿", E.transcriptJS)] {
+        expectEqual(js.contains("\"") || js.contains("\\"), false, "Spotify 网页版\(name) JS: 没有双引号和反斜杠")
+        expectEqual(["fetch(", "XMLHttpRequest", "accessToken", "cookie", "fetchQuery"].filter { js.contains($0) }, [],
+                    "Spotify 网页版\(name) JS: 不发请求,不碰登录信息")
+    }
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let content = (try? String(contentsOf: root.appendingPathComponent("browser-extension/firefox/content-spotify.js"), encoding: .utf8)) ?? ""
+    let extensionKit = """
+    var browser = { runtime: { onMessage: { addListener: function() {} }, sendMessage: function() { return { catch: function() {} }; } } };
+    var setInterval = function() {}; window.addEventListener = function() {}; window.JSON = JSON; var navigator = {};
+    """
+    guard let page = pageWorldContext(page: spotifyEpisodePage, setup: spotifyCSP + "safari = true;" + extensionKit),
+          let chromium = pageWorldContext(page: spotifyEpisodePage, setup: spotifyCSP) else {
+        expectEqual(true, false, "Spotify 网页版单集: 假页面搭不起来")
+        return
+    }
+    page.evaluateScript(content)
+    expectEqual([str(chromium, E.episodeJS), str(chromium, E.transcriptJS)], ["NOTFOUND", "NOTFOUND"], "Spotify 网页版单集 隔离环境: 头一次只装应答器")
+    chromium.evaluateScript("__flushBlobs();")
+
+    /// 改完页面状态之后三条路各读一次,必须一样;返回那一份。
+    func read(_ setup: String, _ what: String) -> (episode: String, transcript: String) {
+        page.evaluateScript(setup)
+        chromium.evaluateScript(setup)
+        let e = str(page, E.episodeJS), t = str(page, E.transcriptJS)
+        expectEqual([str(page, "spotifyEpisode()"), str(page, "spotifyTranscript()")], [e, t], "Spotify 网页版单集 扩展: 跟页面脚本一样(\(what))")
+        expectEqual([str(chromium, E.episodeJS), str(chromium, E.transcriptJS)], [e, t], "Spotify 网页版单集 隔离环境: 跟主环境一样(\(what))")
+        return (e, t)
+    }
+
+    let id1 = "1111111111111111111111", id2 = "2222222222222222222222"
+    let playing = read("", "在放")
+    let reading = E.parseEpisode(playing.episode + "\n")
+    expectEqual(reading, E.Reading(type: "episode", uri: "spotify:episode:\(id1)", name: "Ep 1", show: "Test Show", originalDuration: 60, paused: false),
+                "Spotify 网页版单集: 读出单集名、节目名,原长取单集资料里的,不取播放器状态里连广告一起算的")
+    expectEqual(reading?.episodeID, id1, "Spotify 网页版单集: 单集 id")
+    let transcript = E.parseTranscript(playing.transcript + "\n")
+    expectEqual(transcript, E.Transcript(episodeID: id1, status: 2, originalDuration: 60, sentences: [
+        .init(startMs: 1000, text: "Hello there.", words: [.init(startMs: 1000, numChars: 6), .init(startMs: 1500, numChars: 6)]),
+        .init(startMs: 2500, text: "n0tf0und ok", words: []),
+    ]), "Spotify 网页版文字稿: 取这一集句子最多的那份,空白并进前一个词,说话人标题不要,句子里的 notfound 和控制字符换掉")
+    expectEqual(transcript?.isSynced, true, "Spotify 网页版文字稿: 逐词同步的可用")
+
+    let paused = read("__spState.paused = true;", "暂停")
+    expectEqual([paused.episode.hasPrefix("PAUSED:"), paused.transcript.hasPrefix("PAUSED:")], [true, true], "Spotify 网页版单集: 暂停的页带前缀,只当备选")
+    expectEqual(E.parseEpisode(String(paused.episode.dropFirst("PAUSED:".count)))?.paused, true, "Spotify 网页版单集: 去掉前缀后仍看得出是暂停")
+
+    let other = read("__spState.paused = false; __cur = __episode(__ep2, 'Ep 2');", "换到另一集")
+    expectEqual(E.parseTranscript(other.transcript)?.episodeID, id2, "Spotify 网页版文字稿: 换了一集就取那一集的,不沿用上一集")
+    let missing = read("__queries = __queries.filter(function(q){ return !(q.queryKey[0] === 'transcriptV2' && q.queryKey[1].episodeUri === __ep2); });", "只剩别集的文字稿")
+    expectEqual(missing.transcript, "NOTFOUND", "Spotify 网页版文字稿: 只有别的单集的残留数据时不给")
+    expectEqual(E.parseEpisode(missing.episode)?.episodeID, id2, "Spotify 网页版单集: 没有文字稿照样认得出单集")
+    let bare = read("__queries = [__transcript(__ep2, 100, 2, __full)]; var __getQueue = __api.getQueue; __api.getQueue = function() { return null; };", "没有单集资料")
+    expectEqual([E.parseEpisode(bare.episode)?.originalDuration == nil, bare.transcript == "NOTFOUND"], [true, true],
+                "Spotify 网页版单集: 不知道原长时照样认单集,文字稿先不给")
+    let otherQueued = read("__api.getQueue = function() { return { current: { uri: __ep1, duration: { milliseconds: 70000 } }, queued: [], nextUp: [] }; };", "队列里还是别的一集")
+    expectEqual(E.parseEpisode(otherQueued.episode)?.originalDuration == nil, true, "Spotify 网页版单集: 队列当前那条不是这一集时,不拿它的长度")
+    let queued = read("__api.getQueue = function() { return { current: { uri: __ep2, duration: { milliseconds: 70000 } }, queued: [], nextUp: [] }; };", "原长在队列里")
+    expectEqual([E.parseEpisode(queued.episode)?.originalDuration, E.parseTranscript(queued.transcript)?.originalDuration], [70, 70],
+                "Spotify 网页版单集: 页面没下载单集资料时原长取播放队列里这一集的,文字稿照给")
+    _ = read("__api.getQueue = __getQueue;", "队列还原")
+    let untimed = read("__cur = __episode(__ep1, 'Ep 1'); __queries = [__query(['useEpisodeOrChapter'], { uri: __ep1, duration: { milliseconds: 60000 } }), __transcript(__ep1, 100, 1, __full)];", "没有同步")
+    expectEqual(E.parseTranscript(untimed.transcript)?.isSynced, false, "Spotify 网页版文字稿: 只有文字、没有时间轴的不用")
+
+    let song = read("__cur = __track('4uLU6hMCjMI75M1A2tKUQC', 'Song A', 'Artist A', 'Album A', 215000); __cur.type = 'track';", "歌")
+    expectEqual([E.parseEpisode(song.episode)?.episodeID, song.transcript], [nil, "NOTFOUND"], "Spotify 网页版单集: 歌不是单集,也不读文字稿")
+    let ad = read("__cur = { type: 'ad', uri: 'spotify:ad:abc', name: 'Advertisement' };", "广告")
+    expectEqual([E.parseEpisode(ad.episode)?.episodeID, ad.transcript], [nil, "NOTFOUND"], "Spotify 网页版单集: 广告不是单集")
+    let nothing = read("__cur = null;", "没有曲目")
+    expectEqual([nothing.episode, nothing.transcript], ["NOTFOUND", "NOTFOUND"], "Spotify 网页版单集: 播放器里什么都没有")
+    let huge = read("__cur = __episode(__ep1, 'Ep 1'); __queries[1] = __transcript(__ep1, 100, 2, [__sentence(0, new Array(\(E.maxTranscriptChars + 1)).join('a'), [])]);", "太长")
+    expectEqual(huge.transcript, "NOTFOUND", "Spotify 网页版文字稿: 超过上限的不要")
+    expectEqual(int(chromium, "__attrsLeft()"), 0, "Spotify 网页版单集 隔离环境: 不留属性")
+
+    // 认不认这一条会话。
+    func item(_ type: String, _ uri: String, _ name: String, paused: Bool = false) -> E.Reading {
+        E.Reading(type: type, uri: uri, name: name, show: "Test Show", originalDuration: 60, paused: paused)
+    }
+    let ep = item("episode", "spotify:episode:\(id1)", "Ep 1")
+    expectEqual(E.outcome(ep, sessionTitle: " ep 1"), .verdict(.episode(ep)), "Spotify 网页版单集: 名字对得上会话才认")
+    expectEqual(E.outcome(item("track", "spotify:track:x", "Song"), sessionTitle: "Song"), .verdict(.notEpisode), "Spotify 网页版单集: 名字对得上的歌记成不是单集")
+    expectEqual(E.outcome(ep, sessionTitle: "Song"), .notYet, "Spotify 网页版单集: 页面在放别的,再等等")
+    expectEqual(E.outcome(item("episode", "spotify:episode:\(id1)", "Ep 1", paused: true), sessionTitle: "Song"), .unrelated,
+                "Spotify 网页版单集: 页面停在别的上面,在放的是另一个网站,不等")
+    expectEqual(E.outcome(nil, sessionTitle: "Song"), .unrelated, "Spotify 网页版单集: 读不到不等")
+    expectEqual(["", "a\u{1f}b", "episode\u{1f}\u{1f}n\u{1f}s\u{1f}1\u{1f}0"].map { E.parseEpisode($0) == nil }, [true, true, true], "Spotify 网页版单集: 段数不对、没有地址的不要")
+    expectEqual(["", "spotify:track:x\u{1f}2\u{1f}1000\u{1e}0\u{1f}a\u{1f}", "spotify:episode:\(id1)\u{1f}2\u{1f}1000",
+                 "spotify:episode:\(id1)\u{1f}2\u{1f}1000\u{1e}?\u{1f}a\u{1f}"].map { E.parseTranscript($0) == nil }, [true, true, true, true],
+                "Spotify 网页版文字稿: 不是单集、没有句子、数字坏了的不要")
+
+    // 写给引擎的那份:单集 id 在最前面,字段名照 Spotify 缓存里的。
+    let document = transcript.flatMap(E.document).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    expectEqual(document, #"{"episode":"1111111111111111111111","section":[{"startMs":1000,"text":{"sentence":{"highlight":[{"numChars":6,"startMs":1000},{"numChars":6,"startMs":1500}],"startMs":1000,"text":"Hello there."}}},{"startMs":2500,"text":{"sentence":{"highlight":[],"startMs":2500,"text":"n0tf0und ok"}}}],"timeSyncedStatus":"SYLLABLE_SYNCED"}"#,
+                "Spotify 网页版文字稿: 写给引擎的 JSON")
 }
 
 // ---- YouTube Music:页面 CSP 要 nonce 和 Trusted Types,内联脚本过得去 ----

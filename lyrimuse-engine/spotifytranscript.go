@@ -25,8 +25,10 @@ import (
 // 走的是另一个地址(timesynced-text-distribution),不认。正文是 zstd 压缩的 JSON,`section[]` 里混着四样东西:带时间的句子(`text.sentence`)、
 // 说话人标题(`title`)、音乐提示(`musicClosedCaption`)和它的替代文字(`fallback`),只取第一样。
 //
+// 网页版(open.spotify.com)的那份由 App 从页面里读出来写成 spotifyPageTranscriptPath,句子的写法同上,最外层多一个单集 ID。先看它。
+//
 // 跟「播客」那一份走同一条请求 / 回复(applepodcaststranscript.go),按单集 ID 的写法分:纯数字是「播客」的,22 位的是 Spotify 的。
-// 见 02 章决策 379。
+// 见 02 章决策 379、383。
 
 const (
 	// spotifyTranscriptMaxFileBytes:条目文件的读取上限。实测两小时四十分钟的英文单集 339 KB。
@@ -45,6 +47,32 @@ var (
 	spotifyEpisodeIDPattern = regexp.MustCompile(`^[0-9A-Za-z]{22}$`)
 	spotifyTranscriptKeyRe  = regexp.MustCompile(`https://spclient\.wg\.spotify\.com/transcript-read-along/v2/episode/([0-9A-Za-z]{22})(?:[?/]|$)`)
 )
+
+// spotifyPageTranscriptPath:App 写的那份网页版文字稿,只有最近一集;setPodcastTranscriptPaths 设好,空 = 不看。
+var spotifyPageTranscriptPath string
+
+// resolveSpotifyPageTranscript 读 App 写的那份,是这一集、解析得出才算。
+func resolveSpotifyPageTranscript(episode string) (podcastTranscriptReply, bool) {
+	if spotifyPageTranscriptPath == "" {
+		return podcastTranscriptReply{}, false
+	}
+	// App 先写单集 ID,别的单集的文件只读个头。
+	mark := []byte(`{"episode":"` + episode + `"`)
+	head, err := readFileHead(spotifyPageTranscriptPath, len(mark))
+	if err != nil || !bytes.Equal(head, mark) {
+		return podcastTranscriptReply{}, false
+	}
+	body, err := readFileHead(spotifyPageTranscriptPath, spotifyTranscriptMaxFileBytes)
+	if err != nil {
+		noteFileErr("read", spotifyPageTranscriptPath, err)
+		return podcastTranscriptReply{}, false
+	}
+	lrc, yrc, lines := parseSpotifyTranscript(body)
+	if lines == 0 || !bytes.HasPrefix(body, mark) {
+		return podcastTranscriptReply{}, false
+	}
+	return podcastTranscriptReply{Schema: podcastTranscriptSchema, Episode: episode, Found: true, Source: "spotify-page", Lines: lines, LRC: lrc, YRC: yrc}, true
+}
 
 // spotifyTranscriptIndex 记住缓存目录里看过哪些文件、哪些是文字稿:没有文字稿的单集会一直重找,每次只读新出现的文件的头。
 type spotifyTranscriptIndex struct {
@@ -125,8 +153,11 @@ func (x *spotifyTranscriptIndex) files(dir, episode string) []string {
 	return found
 }
 
-// resolveSpotifyTranscript 按单集 ID 找 Spotify 缓存里的文字稿。条目正在写、还不完整时解不出来,回 unparsable,调用方接着重试。
+// resolveSpotifyTranscript 按单集 ID 找文字稿:先看 App 从网页版读来的那份,再找 Spotify 客户端的缓存。条目正在写、还不完整时解不出来,回 unparsable,调用方接着重试。
 func resolveSpotifyTranscript(episode string) podcastTranscriptReply {
+	if page, ok := resolveSpotifyPageTranscript(episode); ok {
+		return page
+	}
 	reply := podcastTranscriptReply{Schema: podcastTranscriptSchema, Episode: episode, Reason: podcastTranscriptNotCached}
 	dir := spotifyLyricsCacheDir()
 	if dir == "" {
