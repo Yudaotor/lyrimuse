@@ -66,11 +66,15 @@ var playerTrackIDReaders = map[string]func(ctx context.Context, q ProviderQuery,
 		return id
 	},
 	"kuwo": func(_ context.Context, q ProviderQuery, _ RoundEnv) string {
-		if playingPlayer() != playerKuwo {
-			return ""
+		switch playingPlayer() {
+		case playerKuwo:
+			id, _ := kuwoPlayingSongIDs(q.Artist, twoStageSourceTitle(q))
+			return id
+		case playerBodian:
+			s, _ := bodianPlayingSong(q.Artist, twoStageSourceTitle(q), q.DurationSecs)
+			return s.ID
 		}
-		id, _ := kuwoPlayingSongIDs(q.Artist, twoStageSourceTitle(q))
-		return id
+		return ""
 	},
 	"kkbox": func(_ context.Context, q ProviderQuery, _ RoundEnv) string {
 		if playingPlayer() != playerKKBOX {

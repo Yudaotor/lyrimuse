@@ -1602,6 +1602,9 @@ public enum MediaControlClient {
             if target.bundleID == VLCPlayhead.bundleID {
                 snapshot = vlcProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
+            if target.bundleID == BodianPlayhead.bundleID {
+                snapshot = bodianProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
             if target.bundleID == PlaybackPlayer.foobar2000.bundleIdentifier {
                 snapshot = foobarProbedSnapshot(probed.snapshot, now: now)
             }
@@ -2760,6 +2763,9 @@ public enum MediaControlClient {
             if target.bundleID == VLCPlayhead.bundleID {
                 snapshot = vlcProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
+            if target.bundleID == BodianPlayhead.bundleID {
+                snapshot = bodianProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
             if target.bundleID == PlaybackPlayer.foobar2000.bundleIdentifier {
                 snapshot = snapshot.map { foobarProbedSnapshot($0, now: now) }
             }
@@ -3542,6 +3548,26 @@ public enum MediaControlClient {
         snapshot.processIdentifier = pid
         snapshot.nowPlayingItemID = probed.nowPlayingItemID
         if reading.precise { snapshot.positionIsPrecise = true }
+        return snapshot
+    }
+
+    /// 按 bundle id 单问到的波点音乐那份(焦点被别的 App 占着时):清过歌手里的零宽空格,位置过主路径同一块表(`BodianPlayhead`)。
+    /// 报在放、声音还没走起来的按等着出声处理。单问那份没有原始锚点时只清文字。
+    private static func bodianProbedSnapshot(_ probed: MediaControlSnapshot, anchor: NowPlayingClientsProbe.SessionAnchor,
+                                             now: Date) -> MediaControlSnapshot {
+        let clean = BodianPlayerInfo.cleaned(probed)
+        let pid = clean.processIdentifier ?? anchor.processIdentifier.map { Int($0) }
+        guard let reading = BodianPlayhead.reading(
+            track: clean.trackKey, playing: clean.playing == true, rate: clean.playbackRate,
+            anchorElapsed: clean.anchorElapsedTime, anchorAt: anchor.timestamp.map { Date(timeIntervalSince1970: $0) },
+            pauseAt: lastPauseObservedAt(), now: now) else { return clean }
+        var snapshot = reading.waiting
+            ? clean.withLXMusicClock(position: reading.position, playing: true, rate: 1, waiting: true)
+            : clean.withPlayerClock(reading.position, capturedAt: now)
+        snapshot.processIdentifier = pid
+        snapshot.nowPlayingItemID = clean.nowPlayingItemID
+        if reading.precise { snapshot.positionIsPrecise = true }
+        snapshot.republishDueBy = reading.dueBy
         return snapshot
     }
 
@@ -4466,7 +4492,7 @@ public enum MediaControlClient {
 
     /// 这次读到的播放锚点是不是上一个播放锚点的陈旧重发。纯函数,selftest 直接覆盖。
     /// `bundleID` 只用于 elapsed == 0 那条分支的准入(见上面那段);elapsed > 0 的签名是通用的
-    /// MediaRemote 行为,只排除酷我(它同 elapsed 换时间戳是如实报「还没走」)和 iPad 版酷狗挪过的恢复晚锚点
+    /// MediaRemote 行为,只排除酷我(它同 elapsed 换时间戳是如实报「还没走」)、波点音乐(整秒读数每秒报两份)和 iPad 版酷狗挪过的恢复晚锚点
     /// (`lateResumeFrame`,见 `KugouIPadNowPlaying.isLateResumeFrame`;这里拿到的 bundle id 可能已换成 Mac 版)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,
@@ -4477,6 +4503,8 @@ public enum MediaControlClient {
         guard last.elapsed == elapsed else { return false }
         // 酷我同 elapsed 换时间戳是如实报「还没走」(跳转后缓冲、长暂停恢复第一下),按重发判会从旧时刻外推、超前一个暂停长度(见 02 章决策 272)。
         if elapsed > 0, bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
+        // 波点音乐每半秒报一份整秒读数,同一秒会报两份,每份都是真的(见 BodianPlayhead)。
+        if bundleID == BodianPlayhead.bundleID { return false }
         // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
         if elapsed > 0, lateResumeFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp),
            newTS > oldTS, newTS.timeIntervalSince(oldTS) <= KugouIPadNowPlaying.lateResumeFrameWindowSecs {
@@ -4711,6 +4739,8 @@ public enum MediaControlClient {
             raw.artist = CogStream.checkedArtist(bundleID: bundleID, title: raw.title, artist: raw.artist,
                                                  duration: raw.duration, pid: raw.processIdentifier)
         }
+        // 波点音乐的歌手每个字后面夹着零宽空格(见 BodianPlayerInfo),同样排在按歌手认曲目之前清掉。
+        raw.artist = BodianPlayerInfo.cleaned(raw.artist, bundleID: bundleID)
         setNowPlayingIdentifiers(bundleID: bundleID, title: raw.title, artist: raw.artist,
                                  uniqueIdentifier: raw.uniqueIdentifier, trackNumber: raw.trackNumber,
                                  mediaType: raw.mediaType)
@@ -4880,6 +4910,12 @@ public enum MediaControlClient {
                                   rate: raw.playbackRate, anchorElapsed: raw.elapsedTime, anchorAt: timestampDate,
                                   pauseAt: Self.lastPauseObservedAt(), now: sampledAt)
             : nil
+        // 波点音乐的锚点只到整秒、每半秒重报一次,恢复和换歌先报在放、声音还没走起来:位置换成 BodianPlayhead 那块表,理由同 Amazon。
+        let bodian = bundleID == BodianPlayhead.bundleID && !isRadio
+            ? BodianPlayhead.reading(track: trackKey, playing: playing == true, rate: raw.playbackRate,
+                                     anchorElapsed: raw.elapsedTime, anchorAt: timestampDate,
+                                     pauseAt: Self.lastPauseObservedAt(), now: sampledAt)
+            : nil
         // Swinsian 的位置换成 SwinsianPlayhead 那块表:按脚本整秒的跳变对时,理由同 Amazon。
         let swinsian = bundleID == SwinsianPlayerInfo.bundleID && !isRadio
             ? swinsianReading(track: trackKey, title: raw.title, artist: raw.artist, playing: playing == true,
@@ -4898,7 +4934,7 @@ public enum MediaControlClient {
            Self.noteFoobarLoopLogged(trackKey + "|" + String(Int(stretched / duration))) {
             logger.notice("repeat-one loop (\(bundleID ?? "", privacy: .public)): \(raw.title ?? "", privacy: .public) past the end without a new anchor, extrapolated=\(stretched, format: .fixed(precision: 3)) duration=\(duration, format: .fixed(precision: 3)) → \(foobarLoop, format: .fixed(precision: 3))")
         }
-        let held = republish.hold != nil || pine?.waiting == true || webStallHeld
+        let held = republish.hold != nil || pine?.waiting == true || bodian?.waiting == true || webStallHeld
         let reportedElapsed: Double?
         let reportedAnchor: Double?
         if let cogStream {
@@ -4907,12 +4943,12 @@ public enum MediaControlClient {
         } else {
             // 依次取第一个有值的。别写回一条 ?? 长链:类型检查要两秒多(见 15 章决策 149)。
             let positions: [Double?] = [amazonPosition, radioPosition, pine?.position, cog?.position, iina?.position,
-                                        vlc?.position, swinsian?.position, foobarLoop, stretched]
+                                        vlc?.position, bodian?.position, swinsian?.position, foobarLoop, stretched]
             reportedElapsed = positions.lazy.compactMap { $0 }.first
             reportedAnchor = amazonPosition ?? radioPosition ?? foobarLoop ?? raw.elapsedTime
         }
-        // VLC 暂停时照报速率 1,按暂停报 0。
-        if vlc != nil, playing != true { raw.playbackRate = 0 }
+        // VLC、波点音乐暂停时照报速率 1,按暂停报 0。
+        if vlc != nil || bodian != nil, playing != true { raw.playbackRate = 0 }
         var snapshot = MediaControlSnapshot(
             title: raw.title,
             artist: raw.artist,
@@ -4935,7 +4971,7 @@ public enum MediaControlClient {
         // 读到之后主线程可能要等一两百毫秒才处理(换歌那一刻加载封面 / 歌词,实测 0.21s),位置得按读到的时刻
         // 补到处理那一刻(见 MediaControlSnapshot.capturedAt)。只对实测过的播放器开(02 章决策 41)。
         if Self.stampsCaptureTime(bundleID: bundleID) || amazonPosition != nil || pine != nil || cog != nil || cogStream != nil
-            || swinsian != nil || iina != nil || vlc != nil
+            || swinsian != nil || iina != nil || vlc != nil || bodian != nil
             || bundleID == PlaybackPlayer.foobar2000.bundleIdentifier {
             snapshot.capturedAt = sampledAt
         }
@@ -4943,7 +4979,9 @@ public enum MediaControlClient {
         if pine?.precise == true || cog?.precise == true || swinsian?.precise == true { snapshot.positionIsPrecise = true }
         if iina?.precise == true { snapshot.positionIsPrecise = true }
         if vlc?.precise == true { snapshot.positionIsPrecise = true }
-        snapshot.republishDueBy = republish.dueBy ?? pine?.dueBy ?? cog?.dueBy ?? iina?.dueBy ?? swinsian?.dueBy
+        if bodian?.precise == true { snapshot.positionIsPrecise = true }
+        let clockDueBy: Date? = pine?.dueBy ?? cog?.dueBy ?? iina?.dueBy ?? swinsian?.dueBy ?? bodian?.dueBy
+        snapshot.republishDueBy = republish.dueBy ?? clockDueBy
             ?? Self.foobarLoopCheckAt(bundleID: bundleID, playing: playing, position: foobarLoop ?? stretched,
                                       duration: raw.duration, now: sampledAt)
         snapshot.processIdentifier = raw.processIdentifier

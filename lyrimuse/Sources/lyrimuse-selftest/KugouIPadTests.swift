@@ -921,7 +921,7 @@ func runKugouIPadTests() {
                      PlayerBundleAliases.containerReadClients.contains(K.bundleID)],
                     [true, true], "iPad 酷狗接线: 完全磁盘访问那一行算它(引擎读它的容器)")
         let watcher = sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
-        expectEqual([sourceHas(watcher, "let identity = KugouIPadNowPlaying.normalizedFields("),
+        expectEqual([sourceHas(watcher, "let identity = BodianPlayerInfo.normalizedFields(KugouIPadNowPlaying.normalizedFields("),
                      sourceHas(watcher, "let timestamp = identity[\"timestamp\"] as? String"),
                      sourceHas(watcher, "if KugouIPadNowPlaying.normalizes(bundleID: next[\"bundleIdentifier\"] as? String) {")],
                     [true, true, true], "iPad 酷狗接线: 事件流判恢复、算锚点身份用整理过的,两个版本都存速率")

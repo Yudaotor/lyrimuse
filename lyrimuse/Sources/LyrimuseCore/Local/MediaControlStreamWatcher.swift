@@ -273,6 +273,7 @@ public final class MediaControlStreamWatcher {
             }
             if digest.anchorKey != nil || digest.pausedAtArrival || digest.resumedAtArrival {
                 VLCPlayhead.observe(merged: digest.merged, arrivedAt: arrivedAt, pausedAtArrival: digest.pausedAtArrival)
+                BodianPlayhead.observe(merged: digest.merged, arrivedAt: arrivedAt, pausedAtArrival: digest.pausedAtArrival)
             }
             if let changed = digest.trackChangeKey, let at = digest.trackChangeAt {
                 MediaControlClient.noteTrackChangeObserved(key: changed, at: at)
@@ -356,7 +357,7 @@ public final class MediaControlStreamWatcher {
             }
         }
         // 酷狗认恢复、认单曲循环回到开头要看速率(见 KugouIPadNowPlaying),合并状态只为它的两个版本多存速率和在放。
-        // VLC 的位置表要分在放、暂停和倍速(见 VLCPlayhead),同样多存这两项(下面另一段)。
+        // VLC、波点音乐的位置表要分在放、暂停和速率(见 VLCPlayhead、BodianPlayhead),同样多存这两项(下面另一段)。
         if KugouIPadNowPlaying.normalizes(bundleID: next["bundleIdentifier"] as? String) {
             for key in ["playbackRate", "playing"] where payload.keys.contains(key) {
                 if payload[key] is NSNull {
@@ -366,7 +367,7 @@ public final class MediaControlStreamWatcher {
                 }
             }
         }
-        if next["bundleIdentifier"] as? String == VLCPlayhead.bundleID {
+        if [VLCPlayhead.bundleID, BodianPlayhead.bundleID].contains(next["bundleIdentifier"] as? String ?? "") {
             for key in ["playbackRate", "playing"] where payload.keys.contains(key) {
                 if payload[key] is NSNull {
                     next.removeValue(forKey: key)
@@ -393,10 +394,10 @@ public final class MediaControlStreamWatcher {
         if NetEaseIPadNowPlaying.isBareStart(payload: payload, merged: next), let timestamp = next["timestamp"] as? String {
             NetEaseIPadNowPlaying.noteBareStart(timestamp: timestamp, full: payload["elapsedTime"] != nil)
         }
-        let before = KugouIPadNowPlaying.normalizedFields(
-            QQIPadNowPlaying.normalizedFields(NetEaseIPadNowPlaying.normalizedFields(merged)))
-        let identity = KugouIPadNowPlaying.normalizedFields(
-            QQIPadNowPlaying.normalizedFields(NetEaseIPadNowPlaying.normalizedFields(next)))
+        let before = BodianPlayerInfo.normalizedFields(KugouIPadNowPlaying.normalizedFields(
+            QQIPadNowPlaying.normalizedFields(NetEaseIPadNowPlaying.normalizedFields(merged))))
+        let identity = BodianPlayerInfo.normalizedFields(KugouIPadNowPlaying.normalizedFields(
+            QQIPadNowPlaying.normalizedFields(NetEaseIPadNowPlaying.normalizedFields(next))))
         // iPad 版酷狗:只换时间戳的那一行就是它恢复播放的那一刻;补成在放之后,进度变了、速率还是 0 的那一行是暂停,
         // 它这时不再报 `playing:false`(见 KugouIPadNowPlaying)。按 Mac 版的 `playingFromRate` 认 `playbackRate:0`。
         if next["bundleIdentifier"] as? String == KugouIPadNowPlaying.bundleID {

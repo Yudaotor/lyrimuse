@@ -32,7 +32,7 @@ var kuwoParitySource = providerParitySource{
 		case lyricSourceSkipDisabled:
 			return lyricSourceResult{source: "kuwo"}
 		case lyricSourceSkipCooling:
-			if r, ok := kuwoLocalLyric(artist, srcTitle, durationSecs); ok {
+			if r, ok := kuwoOnDeviceLyric(artist, srcTitle, durationSecs); ok {
 				return handwrittenKuwoSourceResult(r)
 			}
 			round.markSkippedBecause("kuwo", sharedLyricSourceBreaker().cooldownReason("kuwo"))

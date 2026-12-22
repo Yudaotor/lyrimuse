@@ -174,7 +174,7 @@ public struct PlatformLinks: Sendable, Equatable {
             return youtubeMusicSong.map { (.youtubeMusic, $0) }
         case PlaybackPlayer.soda.bundleIdentifier: return sodaSong.map { (.soda, $0) }
         case PlaybackPlayer.kugou.bundleIdentifier: return kugouSong.map { (.kugou, $0) }
-        case PlaybackPlayer.kuwo.bundleIdentifier: return kuwoSong.map { (.kuwo, $0) }
+        case PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.bodian.bundleIdentifier: return kuwoSong.map { (.kuwo, $0) }
         case PlaybackPlayer.streetVoiceCN.bundleIdentifier: return streetVoiceSong.map { (.streetVoice, $0) }
         case PlaybackPlayer.lxMusic.bundleIdentifier:
             switch lxMusicPlatform {

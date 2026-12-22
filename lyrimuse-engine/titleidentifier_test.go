@@ -598,7 +598,7 @@ func TestLyricSearchTitleIsWired(t *testing.T) {
 		},
 		"kuwo.go": {
 			"kuwoLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)",
-			"kuwoLocalLyric(q.Artist, q.SourceTitle, q.DurationSecs)",
+			"kuwoOnDeviceLyric(q.Artist, q.SourceTitle, q.DurationSecs)",
 		},
 		"applemusic.go": {"applemusicLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs, appleID, lyricSourceISRC(ctx, q.Artist, q.Title, q.Album))"},
 		"soda.go": {

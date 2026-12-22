@@ -565,8 +565,8 @@ func runVLCTests() {
         expectEqual([sourceHas(client, "let vlc = bundleID == VLCPlayhead.bundleID && !isRadio"),
                      sourceHas(client, "iina?.position, vlc?.position"),
                      sourceHas(client, "if vlc?.precise == true { snapshot.positionIsPrecise = true }"),
-                     sourceHas(client, "|| swinsian != nil || iina != nil || vlc != nil"),
-                     sourceHas(client, "if vlc != nil, playing != true { raw.playbackRate = 0 }"),
+                     sourceHas(client, "|| swinsian != nil || iina != nil || vlc != nil || bodian != nil"),
+                     sourceHas(client, "if vlc != nil || bodian != nil, playing != true { raw.playbackRate = 0 }"),
                      sourceHas(client, "|| VLCPlayerInfo.classify(snapshot) == .loading\n|| IINAPlayerInfo.classify(snapshot) == .loading")],
                     [true, true, true, true, true, true],
                     "VLC 接线: 解码换成 VLCPlayhead 的位置、收窄后标准、暂停报速率 0、文件名那一帧按在加载")
@@ -574,7 +574,7 @@ func runVLCTests() {
                     "VLC 接线: 焦点被占时两处单问都过同一块表")
         let watcher = sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
         expectEqual([sourceHas(watcher, "VLCPlayhead.observe(merged: digest.merged, arrivedAt: arrivedAt, pausedAtArrival: digest.pausedAtArrival)"),
-                     sourceHas(watcher, "if next[\"bundleIdentifier\"] as? String == VLCPlayhead.bundleID {\nfor key in [\"playbackRate\", \"playing\"] where payload.keys.contains(key) {")],
+                     sourceHas(watcher, "if [VLCPlayhead.bundleID, BodianPlayhead.bundleID].contains(next[\"bundleIdentifier\"] as? String ?? \"\") {\nfor key in [\"playbackRate\", \"playing\"] where payload.keys.contains(key) {")],
                     [true, true], "VLC 接线: 事件流每一份读数都收进表里,合并状态给 VLC 存速率和在放")
         let coordinator = sourceText("lyrimuse/PlaybackCoordinator.swift")
         expectEqual([sourceHas(client, "|| [.video, .radio, .podcast].contains(VLCPlayerInfo.classify(snapshot))"),

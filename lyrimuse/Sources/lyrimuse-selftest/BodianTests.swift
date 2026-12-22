@@ -1,0 +1,380 @@
+import Foundation
+import LyrimuseCore
+
+private typealias H = BodianPlayhead
+private typealias I = BodianPlayerInfo
+private typealias MC = MediaControlClient
+private typealias C = BodianControls
+/// 一段真声:从 `from` 到 `to`,真起点 `origin`。
+private typealias Truth = (name: String, from: Double, to: Double, origin: Double)
+
+/// 波点音乐:整秒读数的起点区间与位置那块表(开播、恢复、暂停、跳转、换歌带旧进度、单曲循环)、歌手里的零宽空格、
+/// 事件流回放对真声、伺服回放、登记与接线契约。数照真机录到的读数与只录它声音的互相关真值(16 章波点音乐一节)。
+@MainActor
+func runBodianTests() {
+    let t0 = Date(timeIntervalSince1970: 1_797_900_000)
+    func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
+    func near(_ a: Double, _ b: Double, _ tol: Double = 1e-6) -> Bool { abs(a - b) < tol }
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    func a(_ el: Double, _ t: Double, _ track: String = "甲", playing: Bool = true, rate: Double = 1) -> H.Anchor {
+        H.Anchor(track: track, elapsed: el, at: at(t), playing: playing, rate: rate)
+    }
+
+    // ---- 一份读数框出的区间、起点、准不准 ----
+    do {
+        let span = H.interval(a(5, 10))
+        expectEqual([near(span.lo.timeIntervalSince(t0), 4), near(span.hi.timeIntervalSince(t0), 5)], [true, true],
+                    "波点 表: 整秒 5 在 10 秒报的,起点在 (4, 5]")
+        var c = H.advance(nil, anchor: a(5, 10), now: at(10))
+        expectEqual([c.kind.rawValue, c.phase.rawValue], ["joined", "running"], "波点 表: 放到一半才见到,按区间收窄")
+        expectEqual([near(H.position(c, now: at(10)), 5.5), H.isPrecise(c)], [true, false], "波点 表: 只有一份读数时取中点、不算准")
+        c = H.advance(c, anchor: a(5, 10.55), now: at(10.55))
+        expectEqual([near(c.lo.timeIntervalSince(t0), 4.55), near(c.hi.timeIntervalSince(t0), 5), H.isPrecise(c)], [true, true, true],
+                    "波点 表: 第二份读数把区间收到 0.45 秒,算准")
+        let same = H.advance(c, anchor: a(5, 10.55), now: at(11.4))
+        expectEqual(same, c, "波点 表: 轮询读回同一份读数,表不动")
+        expectEqual(H.advance(c, anchor: a(4, 9.4), now: at(11)), c, "波点 表: 比手里那份还旧的读数不收")
+        let wide = H.advance(H.advance(nil, anchor: a(5, 10), now: at(10)), anchor: a(5, 10.1), now: at(10.1))
+        expectEqual([wide.anchors, H.isPrecise(wide) ? 1 : 0], [2, 0], "波点 表: 两份读数区间还有 0.9 秒宽,不算准")
+        var late = H.advance(H.advance(nil, anchor: a(0, 20), now: at(20)), anchor: a(0, 20.5), now: at(20.5))
+        late.prior = at(19)
+        expectEqual(near(H.start(late).timeIntervalSince(t0), 19.5), true, "波点 表: 推算的起点跑出区间时夹到边上")
+        late.prior = at(21)
+        expectEqual(near(H.start(late).timeIntervalSince(t0), 20), true, "波点 表: 推算的起点比区间晚时同样夹到边上")
+        let touching = H.advance(c, anchor: a(5, 11.03), now: at(11.03))
+        expectEqual([touching.kind.rawValue, String(touching.anchors)], ["joined", "3"], "波点 表: 差不到 0.05 秒的抖动算接得上")
+        expectEqual(near(H.start(touching).timeIntervalSince(t0), 5.015), true, "波点 表: 抖动那截两边各让一半")
+        let jumped = H.advance(c, anchor: a(60, 11.1), now: at(11.1))
+        expectEqual([jumped.kind.rawValue, String(jumped.anchors), String(H.isPrecise(jumped))], ["seek", "1", "false"],
+                    "波点 表: 接不上就是跳转,重新收")
+        expectEqual(near(H.position(jumped, now: at(11.1)), 60.5), true, "波点 表: 跳转后第一份取那一秒的中点")
+        let looped = H.advance(c, anchor: a(0, 11.1), now: at(11.1))
+        expectEqual([looped.kind.rawValue, near(looped.lo.timeIntervalSince(t0), 10.55).description], ["start", "true"],
+                    "波点 表: 同一首回到开头,起点不早于上一份读数")
+    }
+
+    // ---- 停住的位置 ----
+    do {
+        func p(_ e: Double?, _ r: Double, _ spill: Double = 0) -> String {
+            let v = H.pausedPosition(estimated: e, reported: r, spillSecs: spill)
+            return "\(fmt(v.position)) \(v.exact)"
+        }
+        expectEqual([p(6.4, 6), p(5.8, 6), p(7.2, 6), p(5.5, 6), p(7.5, 6), p(nil, 6), p(nil, 0), p(7.3, 6, 0.5)],
+                    ["6.400 true", "6.000 true", "6.990 true", "6.500 false", "6.500 false", "6.500 false", "0.000 false", "7.300 true"],
+                    "波点 停住: 推算的落在那一秒里原样用,差一点夹到边上,差多了、没得推算取中点")
+        expectEqual(H.isPrecise(H.advance(H.advance(nil, anchor: a(5, 10), now: at(10)), anchor: a(5, 11, playing: false), now: at(11))), false,
+                    "波点 停住: 停着的不标准")
+    }
+
+    // ---- 恢复、开播、速率 0 ----
+    do {
+        var c = H.advance(nil, anchor: a(5, 10), now: at(10))
+        for (el, t) in [(5.0, 10.55), (6.0, 11.1)] { c = H.advance(c, anchor: a(el, t), now: at(t)) }
+        let shown = H.position(c, now: at(11.4))
+        c = H.advance(c, anchor: a(6, 11.1, playing: false), pauseAt: at(11.4), now: at(11.6))
+        expectEqual([near(c.held, shown), c.heldIsExact], [true, true], "波点 暂停: 按暂停信号到达那一刻停住")
+        c = H.advance(c, anchor: a(6, 11.1), now: at(20))
+        expectEqual([c.phase.rawValue, fmt(H.position(c, now: at(20.5)))], ["waiting", fmt(shown)],
+                    "波点 恢复: 先到的那份时刻还是旧的,停在原处等")
+        let resumed = H.advance(c, anchor: a(6, 20.6), now: at(20.61))
+        expectEqual([resumed.kind.rawValue, String(H.isPrecise(resumed)), String(near(H.position(resumed, now: at(21.6)), shown + 1))],
+                    ["resume", "true", "true"], "波点 恢复: 新时刻那一份就是出声时刻,从停住的位置接着走")
+        let moved = H.advance(c, anchor: a(40, 20.6), now: at(20.61))
+        expectEqual([moved.kind.rawValue, String(moved.prior == nil), String(H.isPrecise(moved))], ["resume", "true", "false"],
+                    "波点 恢复: 暂停着跳转过,停住的位置对不上就不倒推")
+        let parked = H.advance(c, anchor: a(40, 19, playing: false), now: at(19))
+        expectEqual([fmt(parked.held), String(parked.heldIsExact)], ["40.500", "false"], "波点 暂停中跳转: 换到新位置那一秒的中点")
+        let stalled = H.advance(resumed, anchor: a(7, 21.2, rate: 0), now: at(21.2))
+        expectEqual([stalled.phase.rawValue, String(near(stalled.held, shown + 0.6))], ["waiting", "true"],
+                    "波点 缓冲: 报在放、速率 0,停在走到的地方")
+    }
+    do {
+        var c = H.advance(H.advance(nil, anchor: a(69, 80), now: at(80)), anchor: a(15, 81, "乙", playing: false, rate: 0), now: at(81))
+        expectEqual([c.kind.rawValue, c.phase.rawValue, fmt(H.position(c, now: at(81.5)))], ["start", "paused", "0.000"],
+                    "波点 换歌: 整帧带着上一首的进度也从 0 等着")
+        c = H.advance(c, anchor: a(15, 81, "乙", rate: 0), now: at(81.02))
+        expectEqual([c.phase.rawValue, fmt(H.position(c, now: at(81.5)))], ["waiting", "0.000"], "波点 换歌: 报在放、还没出声,停在 0")
+        c = H.advance(c, anchor: a(0, 81.76, "乙", rate: 0), now: at(81.77))
+        expectEqual([fmt(H.position(c, now: at(82.3))), fmt(H.position(c, now: at(90)))], ["0.500", fmt(H.tentativeSecs)],
+                    "波点 开播: 0 秒那份读数之后 0.04 秒起走,没等到在走的读数最多先走 0.7 秒")
+        c = H.advance(c, anchor: a(0, 82.29, "乙"), now: at(82.3))
+        expectEqual([near(H.position(c, now: at(90)), 8.2), H.isPrecise(c)], [true, true], "波点 开播: 等到在走的读数接着走")
+        let late = H.advance(H.advance(nil, anchor: a(69, 80), now: at(80)), anchor: a(0, 81, "乙", playing: false, rate: 0), now: at(81))
+        let first = H.advance(late, anchor: a(0, 81.56, "乙"), now: at(81.57))
+        expectEqual([near(first.lo.timeIntervalSince(t0), 81), near(first.hi.timeIntervalSince(t0), 81.56)], [true, true],
+                    "波点 开播: 没有速率 0 那份读数时,起点不早于换歌那一帧")
+    }
+
+    // ---- 歌手里的零宽空格 ----
+    do {
+        let raw = "终\u{200B}究\u{200B}会\u{200B}黯\u{200B}然\u{200B}"
+        expectEqual([I.cleaned(raw), I.cleaned(raw, bundleID: I.bundleID), I.cleaned("A B"), I.cleaned(nil)],
+                    ["终究会黯然", "终究会黯然", "A B", nil], "波点 歌手: 去掉零宽空格,别的不动")
+        expectEqual(I.cleaned(raw, bundleID: PlaybackPlayer.kuwo.bundleIdentifier), raw, "波点 歌手: 别的播放器原样交回")
+        expectEqual([I.normalizedFields(["bundleIdentifier": I.bundleID, "artist": raw])["artist"] as? String,
+                     I.normalizedFields(["bundleIdentifier": "com.apple.Music", "artist": raw])["artist"] as? String],
+                    ["终究会黯然", raw], "波点 歌手: 事件流合并状态同样只清波点的")
+        let probed = MediaControlSnapshot.forReplay(title: "红色高跟鞋", artist: raw, album: nil, duration: 152, elapsedTime: 2,
+                                                    playing: true, playbackRate: 1, bundleIdentifier: I.bundleID, anchorElapsedTime: 2)
+        expectEqual([I.cleaned(probed).artist, fmt(I.cleaned(probed).anchorElapsedTime)], ["终究会黯然", "2.000"],
+                    "波点 歌手: 单问那份清过文字、别的字段不丢")
+    }
+
+    do {
+        let line = #"{"type":"data","diff":true,"payload":{"playbackRate":0,"playing":true}}"#
+        func merged(_ bundle: String) -> [String: Any] {
+            MediaControlStreamWatcher.digest(line: Data(line.utf8), merged: ["bundleIdentifier": bundle, "playbackRate": 1], arrivedAt: at(0)).merged
+        }
+        expectEqual((merged(I.bundleID)["playbackRate"] as? NSNumber)?.doubleValue, 0, "波点 事件流: 合并状态跟着速率走")
+    }
+
+    bodianReading()
+    replayBodianStream()
+    bodianContracts()
+    bodianControlRules()
+}
+
+/// 事件流一行:`at` 是读数的时刻(nil = 这一行没带新时刻),`arrives` 是到达时刻(nil = 读数时刻之后 0.01 秒)。
+private struct Line {
+    var at: Double?
+    var el: Double?
+    var rate: Double?
+    var playing: Bool?
+    var title: String?
+    var arrives: Double?
+}
+
+private func p(_ at: Double, _ el: Double? = nil, rate: Double? = nil) -> Line { Line(at: at, el: el, rate: rate) }
+private func flip(_ playing: Bool, _ arrives: Double) -> Line { Line(playing: playing, arrives: arrives) }
+
+/// 真机录到的事件流整段喂 `MediaControlStreamWatcher.digest` → `BodianPlayhead.observe`,每 0.1 秒按轮询那一路读一次,跟只录波点声音
+/// 互相关出的真起点比;同一批读数再过一遍 `LocalPlaybackSource`,比屏上显示的位置。
+@MainActor
+private func replayBodianStream() {
+    let base = 1_797_960_000.0
+    func at(_ s: Double) -> Date { Date(timeIntervalSince1970: base + s) }
+    let artist = "终\u{200B}究\u{200B}"
+
+    func run(_ name: String, _ lines: [Line], truth: [Truth], still: [(from: Double, to: Double, at: Double)],
+             tolerance: Double, settled: Double, poll: Double = 0.1) {
+        H.reset()
+        defer { H.reset() }
+        let rig = BodianRig(name)
+        defer { rig.tearDown() }
+        var merged: [String: Any] = [:]
+        var worst: [String: Double] = [:], worstShown: [String: Double] = [:], stillWorst = 0.0, zero = true
+        var now = 0.0, index = 0
+        let schedule = lines.map { $0.arrives ?? ($0.at! + 0.01) }
+        now = schedule[0]
+        let end = max(truth.map(\.to).max() ?? 0, still.map(\.to).max() ?? 0)
+        var due: Double?
+        var lastPoll = -1.0
+        while now < end {
+            var arrived = false
+            while index < lines.count, schedule[index] <= now + 1e-9 {
+                let l = lines[index]
+                var fields: [String] = []
+                if let title = l.title {
+                    fields += ["\"title\":\"\(title)\"", "\"artist\":\"\(artist)\"", "\"durationMicros\":152000000",
+                               "\"bundleIdentifier\":\"\(H.bundleID)\"", "\"processIdentifier\":67234"]
+                }
+                if let t = l.at { fields.append("\"timestampEpochMicros\":\(Int(((base + t) * 1_000_000).rounded()))") }
+                if let el = l.el { fields.append("\"elapsedTimeMicros\":\(Int(el * 1_000_000))") }
+                if let rate = l.rate { fields.append("\"playbackRate\":\(Int(rate))") }
+                if let playing = l.playing { fields.append("\"playing\":\(playing)") }
+                let json = "{\"type\":\"data\",\"diff\":\(l.title == nil),\"payload\":{\(fields.joined(separator: ","))}}"
+                let d = MediaControlStreamWatcher.digest(line: Data(json.utf8), merged: merged, arrivedAt: at(schedule[index]))
+                merged = d.merged
+                H.observe(merged: merged, arrivedAt: at(schedule[index]), pausedAtArrival: d.pausedAtArrival)
+                index += 1
+                arrived = true
+            }
+            func read() -> H.Reading? {
+                H.reading(track: MediaControlSnapshot.trackKey(artist: I.cleaned(merged["artist"] as? String), title: merged["title"] as? String),
+                          playing: merged["playing"] as? Bool ?? false, rate: (merged["playbackRate"] as? NSNumber)?.doubleValue,
+                          anchorElapsed: (merged["elapsedTime"] as? NSNumber)?.doubleValue,
+                          anchorAt: MediaControlClient.parseTimestamp(merged["timestamp"] as? String), pauseAt: nil, now: at(now))
+            }
+            if let reading = read() {
+                // App 侧的节奏:事件流每一行、约好的补查、2 秒一次的轮询各读一次。
+                if arrived || (due.map { now >= $0 } ?? false) || now - lastPoll >= 2 {
+                    rig.tick(title: merged["title"] as? String ?? "", reading: reading, playing: merged["playing"] as? Bool ?? false, now: at(now))
+                    lastPoll = now
+                    due = reading.dueBy.map { $0.timeIntervalSince1970 - base }
+                }
+                for t in truth where now >= t.from && now <= t.to {
+                    let off = reading.position - (now - t.origin)
+                    if abs(off) > abs(worst[t.name] ?? 0) { worst[t.name] = off }
+                    if now >= t.from + settled, let shown = rig.shown(at: at(now)) {
+                        let off = shown - (now - t.origin)
+                        if abs(off) > abs(worstShown[t.name] ?? 0) { worstShown[t.name] = off }
+                    }
+                }
+                for s in still where now >= s.from && now <= s.to {
+                    stillWorst = max(stillWorst, abs(reading.position - s.at))
+                    if s.at == 0, reading.position > 0.001 { zero = false }
+                }
+            }
+            now += poll
+        }
+        let off = truth.map { "\($0.name) 表\(String(format: "%+.3f", worst[$0.name] ?? 9)) 屏\(String(format: "%+.3f", worstShown[$0.name] ?? 9))" }
+        expectEqual(truth.allSatisfy { abs(worst[$0.name] ?? 9) <= tolerance }, true, "波点 回放·\(name): 每一段的表对真声差不到 \(tolerance) 秒(\(off))")
+        expectEqual(truth.allSatisfy { abs(worstShown[$0.name] ?? 9) <= tolerance }, true, "波点 回放·\(name): 屏上位置同样(\(off))")
+        if !still.isEmpty {
+            expectEqual([stillWorst <= 0.1, zero], [true, true], "波点 回放·\(name): 停着、还没出声的那几段停在原处(\(stillWorst))")
+        }
+    }
+
+    // r5:放到一半接上 → 停 6 / 12 / 18 秒各恢复一次。第二段真起点按停住处连续推出(950.807)。
+    var r5: [Line] = [Line(at: 947.34, el: 2, rate: 1, playing: true, title: "红色高跟鞋")]
+    r5 += [p(947.837), p(948.406, 3), p(948.951, 4), p(949.508), p(950.077, 5), p(950.588), p(951.122, 6), flip(false, 951.295), p(951.722, rate: 0),
+           flip(true, 957.1), p(957.232, rate: 1), p(957.772), p(958.287, 7), p(958.832, 8), p(959.388), p(959.934, 9), p(960.487), p(961.025, 10),
+           flip(false, 961.185), p(961.625, rate: 0), flip(true, 973.05), p(973.174, rate: 1), p(973.704), p(974.238, 11), p(974.748), p(975.26, 12),
+           p(975.828, 13), p(976.375), p(976.895, 14), flip(false, 977.29), p(977.477), flip(true, 995.1), p(995.286), p(995.844, 15), p(996.362),
+           p(996.889, 16), p(997.434), p(997.969, 17), p(998.491), p(998.995, 18), p(999.501), p(1000.035, 19), flip(false, 1000.425), p(1000.617)]
+    run("停 6、12、18 秒恢复", r5,
+        truth: [("停 6 秒", 957.25, 961.1, 950.807), ("停 12 秒", 973.2, 977.2, 962.796), ("停 18 秒", 995.3, 1000.4, 980.781)],
+        still: [(961.3, 973.1, 10.378), (977.4, 995.2, 14.494)], tolerance: 0.15, settled: 0)
+
+    // r4:跳到 60 秒,放到曲尾自然连播。真起点在换歌那一帧之后约 0.8 秒。
+    var r4: [Line] = [Line(at: 834.91, el: 21, rate: 1, playing: true, title: "如今一个人听歌")]
+    r4 += [p(835.438, 22), p(835.987, 23), p(836.524), p(837.05, 60), p(837.566), p(838.133, 61), p(838.683), p(839.224, 62), p(839.748), p(840.269, 63),
+           p(840.815), p(841.361, 64), p(841.895), p(842.424, 65), p(842.929), p(843.444, 66), p(843.996, 67), p(844.53), p(845.043, 68), p(845.577),
+           p(846.086, 69), p(846.643), flip(false, 846.9), Line(at: 847.231, el: 0, rate: 0, playing: false, title: "眼泪是回到过去的时光机"),
+           flip(true, 847.26), flip(false, 847.28), flip(true, 847.3), p(847.973), p(848.489, rate: 1), p(849.053, 1), p(849.6), p(850.15, 2), p(850.7),
+           p(851.25, 3), p(851.8), p(852.35, 4)]
+    run("跳转后自然连播", r4, truth: [("自然连播", 848.05, 852.3, 848.016)], still: [(847.35, 847.9, 0)], tolerance: 0.12, settled: 0)
+
+    // r4:按「下一首」,换歌整帧还带着上一首的 15 秒。真起点 864.771。
+    var next: [Line] = [Line(at: 862.9, el: 14, rate: 1, playing: true, title: "眼泪是回到过去的时光机"), p(863.44, 15)]
+    next += [Line(at: 863.972, el: 15, rate: 0, playing: false, title: "半生雪"), flip(true, 864), flip(false, 864.02), flip(true, 864.05), p(864.726, 0),
+             p(865.253, rate: 1), p(865.805, 1), p(866.316), p(866.826, 2), p(867.348), p(867.893, 3), p(868.44), p(868.95, 4), p(869.503),
+             p(870.018, 5), p(870.57), p(871.115, 6), p(871.672)]
+    run("按下一首", next, truth: [("下一首", 864.8, 871.7, 864.771)], still: [(864.1, 864.7, 0)], tolerance: 0.1, settled: 0)
+
+    // r4:换歌后没有速率 0 的 0 秒读数那一种。真起点 872.562。
+    let bare: [Line] = [Line(at: 871.672, el: 6, rate: 1, playing: true, title: "半生雪"),
+                        Line(at: 872.266, el: 0, rate: 0, playing: false, title: "丙"), flip(true, 872.3), p(872.83, rate: 1), p(873.36), p(873.9, 1),
+                        p(874.45), p(874.98, 2), p(875.52), p(876.05, 3), p(876.59, 4), p(877.1)]
+    run("换歌少一份读数", bare, truth: [("少一份", 872.9, 877.5, 872.562)], still: [(872.4, 872.7, 0)], tolerance: 0.3, settled: 0)
+    H.reset()
+}
+
+/// 屏上那一层:表的读数按快照喂 `LocalPlaybackSource`,取当时显示的位置。
+@MainActor
+private final class BodianRig {
+    let suite: String
+    let defaults: UserDefaults
+    let source: LocalPlaybackSource
+
+    init(_ name: String) {
+        suite = "lyrimuse-selftest.bodian.\(name)"
+        defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        source = LocalPlaybackSource.makeForPositionReplay(environment: PlaybackPositionEnvironment(
+            defaults: defaults, readPositionBias: { nil }, writePositionBias: { _ in }, outputRoute: { nil },
+            browserProbeTrackChanged: { _, _ in }, browserProbeKick: { _, _, _ in }, browserProbeConsume: { _, _, _ in nil },
+            browserProbeReopenAfterResume: { _ in }, spotifyProbeTrackChanged: { _, _ in }, spotifyProbeConsume: { _, _, _ in nil },
+            spotifyProbeRequestConfirmation: { _ in }, latestAnchorPublishedWhilePaused: { false }))
+    }
+
+    func tearDown() { defaults.removePersistentDomain(forName: suite) }
+
+    func tick(title: String, reading: H.Reading, playing: Bool, now: Date) {
+        var s = MediaControlSnapshot.forReplay(title: title, artist: "终究", album: nil, duration: 152, elapsedTime: reading.position,
+                                               playing: playing, playbackRate: playing && !reading.waiting ? 1 : 0,
+                                               bundleIdentifier: H.bundleID, anchorElapsedTime: nil, capturedAt: now)
+        if reading.waiting {
+            s = s.withLXMusicClock(position: reading.position, playing: true, rate: 1, waiting: true)
+        }
+        s.positionIsPrecise = reading.precise
+        source.replayPosition(s, now: now)
+    }
+
+    func shown(at now: Date) -> Double? { source.replayPositionMs(at: now).map { Double($0) / 1000 } }
+}
+
+/// 进表的入口:旧歌晚到的读数不进表、没收够读数时约补读。
+private func bodianReading() {
+    let base = Date(timeIntervalSince1970: 1_797_910_000)
+    func at(_ s: Double) -> Date { base.addingTimeInterval(s) }
+    func read(_ track: String, _ el: Double, _ anchorAt: Double, now: Double) -> H.Reading? {
+        H.reading(track: track, playing: true, rate: 1, anchorElapsed: el, anchorAt: at(anchorAt), pauseAt: nil, now: at(now))
+    }
+    H.reset()
+    let first = read("乙", 0, 10, now: 10)
+    expectEqual(first?.dueBy, at(10 + H.waitingRecheckSecs), "波点 补读: 刚开的一段隔 0.4 秒再读")
+    _ = read("乙", 0, 10.5, now: 10.5)
+    let before = read("乙", 1, 11.05, now: 11.05)
+    _ = read("甲", 200, 9.8, now: 11.1)
+    let after = read("乙", 1, 11.05, now: 11.05)
+    expectEqual(after, before, "波点 表: 换歌之前读的上一首晚到,不冲掉新歌的表")
+    var last = after
+    for (el, t) in [(1.0, 11.6), (2, 12.1), (2, 12.65), (3, 13.2)] { last = read("乙", el, t, now: t) }
+    expectEqual([last?.dueBy == nil, last?.precise == true], [true, true], "波点 补读: 收够 6 份就不再约")
+    expectEqual(H.reading(track: "乙", playing: true, rate: 1, anchorElapsed: nil, anchorAt: at(14), pauseAt: nil, now: at(14)), nil,
+                "波点 表: 没带进度的那一份不算")
+    H.reset()
+}
+
+/// 登记与接线契约。
+@MainActor
+private func bodianContracts() {
+    let bodian = PlaybackPlayer.bodian
+    expectEqual([bodian.bundleIdentifier, H.bundleID, I.bundleID], Array(repeating: "cn.wenyu.bodian.bodianPc", count: 3), "波点 登记: bundle id")
+    let last = MC.PlayingAnchor(track: "a|b", elapsed: 5, timestamp: "T1", instant: Date())
+    expectEqual([bodian, .netease].map { MC.isStaleAnchorRepublish(last: last, track: "a|b", elapsed: 5, timestamp: "T2", duration: 200,
+                                                                   bundleID: $0.bundleIdentifier, now: Date()) },
+                [false, true], "波点 读数: 同一秒报两份都收,别的播放器同样的序列照旧当重发丢掉")
+    expectEqual([LocalPlaybackSource.snapsToReportedPosition(bundleID: H.bundleID),
+                 LocalPlaybackSource.resumeReadingNeverLeads(bundleID: H.bundleID),
+                 LocalPlaybackSource.learnsAnchorLag(bundleID: H.bundleID)],
+                [true, true, false], "波点 位置: 表的位置原样采信,不再学锚点滞后")
+
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func sourceText(_ path: String) -> String {
+        (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+    }
+    let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
+    let watcher = sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
+    expectEqual([sourceHas(client, "raw.artist = BodianPlayerInfo.cleaned(raw.artist, bundleID: bundleID)"),
+                 sourceHas(client, "let bodian = bundleID == BodianPlayhead.bundleID && !isRadio"),
+                 sourceHas(client, "vlc?.position, bodian?.position"),
+                 sourceHas(client, "|| bodian?.waiting == true"),
+                 sourceHas(client, "if bodian?.precise == true { snapshot.positionIsPrecise = true }"),
+                 sourceHas(client, "?? bodian?.dueBy"),
+                 sourceHas(client, "if vlc != nil || bodian != nil, playing != true { raw.playbackRate = 0 }")],
+                Array(repeating: true, count: 7), "波点 接线: 清歌手、位置换成那块表、等出声按没在放、收窄后标准、约补查")
+    expectEqual(["if target.bundleID == BodianPlayhead.bundleID {",
+                 "snapshot = bodianProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)"]
+                    .map { client.components(separatedBy: $0).count - 1 }, [2, 2],
+                "波点 接线: 焦点被占时两处单问都过同一块表")
+    expectEqual([sourceHas(watcher, "BodianPlayhead.observe(merged: digest.merged, arrivedAt: arrivedAt, pausedAtArrival: digest.pausedAtArrival)"),
+                 sourceHas(watcher, "let identity = BodianPlayerInfo.normalizedFields("),
+                 sourceHas(watcher, "let before = BodianPlayerInfo.normalizedFields(")],
+                [true, true, true], "波点 接线: 事件流每一份读数都收进表里,换歌按清过的歌手判")
+    let menu = sourceText("LyrimuseCore/Local/PlaybackMenuControl.swift")
+    let controller = sourceText("LyrimuseCore/Local/MusicPlaybackController.swift")
+    expectEqual([sourceHas(menu, "if player == .bodian { return BodianControls.press(command) }"),
+                 sourceHas(controller, "case .bodian:\nreturn BodianControls.setMode(mode)"),
+                 controller.components(separatedBy: "BodianControls.readMode().map { PlaybackModeState(mode: $0, options: BodianControls.options) }").count - 1 == 2],
+                [true, true, true], "波点 接线: 失焦按播放条上的键,模式读偏好、写按模式键")
+}
+
+/// 播放条上的键怎么认、偏好里的值是哪一档。
+private func bodianControlRules() {
+    // 播放条那一组真机上的样子:封面、歌名、进度滑块、时间,然后八颗键。
+    let roles = ["AXImage", "AXStaticText", "AXSlider", "AXStaticText"] + Array(repeating: "AXImage", count: 8)
+    let pressable = [false, false, true, false] + Array(repeating: true, count: 8)
+    expectEqual(C.keyIndexes(roles: roles, pressable: pressable), Array(4..<12), "波点 播放条: 滑块旁边能按的八颗图片键,从左到右")
+    expectEqual(C.keyIndexes(roles: roles.dropLast(), pressable: pressable.dropLast()), nil, "波点 播放条: 少一颗就不认,不猜哪颗是哪颗")
+    expectEqual(C.keyIndexes(roles: roles + ["AXImage"], pressable: pressable + [true]), nil, "波点 播放条: 多一颗也不认")
+    expectEqual(C.keyIndexes(roles: roles.map { $0 == "AXSlider" ? "AXGroup" : $0 }, pressable: pressable), nil,
+                "波点 播放条: 没有进度滑块的那一组不是(推荐页的卡片)")
+    expectEqual(C.keyIndexes(roles: roles, pressable: []), nil, "波点 播放条: 两份对不上长度不认")
+    expectEqual(C.Key.allCases, [.like, .previous, .playPause, .next, .mode, .volume, .lyrics, .queue], "波点 播放条: 八颗键的顺序")
+    expectEqual([PlaybackMenuControl.Command.previousTrack, .playPause, .nextTrack].map(C.key(for:)), [.previous, .playPause, .next],
+                "波点 播放条: 三项播放控制各按哪颗")
+    expectEqual((-1...3).map(C.mode(raw:)), [nil, .repeatAll, .repeatOne, .shuffle, nil], "波点 模式: 偏好里的值")
+    expectEqual(C.Mode.allCases.map(C.reachable), [.repeatAll, .shuffle, .repeatOne, .repeatAll], "波点 模式: 没有顺序播放,要列表时到列表循环")
+}

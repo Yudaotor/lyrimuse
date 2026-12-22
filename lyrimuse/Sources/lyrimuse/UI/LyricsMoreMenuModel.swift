@@ -155,7 +155,7 @@ final class LyricsMoreMenuModel: ObservableObject {
         } else if bundleID == PlaybackPlayer.kugou.bundleIdentifier {
             if let u = links.kugouSong { out.append(.init(id: "kugou-song", title: L10n.t("酷狗音乐歌曲页"), url: u)) }
             if let u = links.kugouAlbum { out.append(.init(id: "kugou-album", title: L10n.t("酷狗音乐专辑页"), url: u)) }
-        } else if bundleID == PlaybackPlayer.kuwo.bundleIdentifier {
+        } else if bundleID == PlaybackPlayer.kuwo.bundleIdentifier || bundleID == PlaybackPlayer.bodian.bundleIdentifier {
             if let u = links.kuwoSong { out.append(.init(id: "kuwo-song", title: L10n.t("酷我音乐歌曲页"), url: u)) }
         } else if bundleID == PlaybackPlayer.streetVoiceCN.bundleIdentifier {
             if let u = links.streetVoiceSong { out.append(.init(id: "streetvoice-song", title: L10n.t("街声歌曲页"), url: u)) }

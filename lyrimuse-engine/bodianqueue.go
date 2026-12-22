@@ -1,0 +1,219 @@
+package main
+
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// 波点接下来放什么,读它自己的运行日志(~/Library/Caches/cn.wenyu.bodian.bodianPc/bdlog/log_*.log)。播放列表不落盘,日志里有三种行:
+//   - `play: name: <列表名>, index: 2, total: 12, name: <歌名>, id: <曲目 id>, fsig: `:每次开始放一首;
+//   - `Add recommend list: 6: <曲目 id>-<歌名>-<歌手>-`:「推荐」列表逐条,放到末尾前几首会接着往后加,重新取时从 0 开始;
+//   - `play/getPlayInfo […] <曲目 id>:<歌名> quality=…`:取播放地址;放一首之后紧跟着的另一首是它预取的下一首。
+//
+// 在放「推荐」时按列表往后取;别的列表只有预取的那一首,歌手从放过的歌或它预先存好的歌词头里找。单曲循环(`更新播放模式=1`)不预取。
+// 日志里有登录令牌:只认上面几种行,原文不留、不打。见 09 章决策 532。
+
+// bodianLogDirOverride 让单测把日志目录指到临时路径。空 = 用真实路径。
+var bodianLogDirOverride string
+
+func bodianLogDir() string {
+	if bodianLogDirOverride != "" {
+		return bodianLogDirOverride
+	}
+	return homeSubdir("Library/Caches/" + bodianMusicBundleID + "/bdlog")
+}
+
+// bodianLogTailBytes:只看日志末尾这么多(一首约十几 KB)。
+const bodianLogTailBytes = 2 << 20
+
+var (
+	bodianPlayLineRe      = regexp.MustCompile(`\] play: name: (.*), index: (\d+), total: (\d+), name: (.*), id: (\d+), fsig:`)
+	bodianRecommendLineRe = regexp.MustCompile(`\] Add recommend list: (\d+): (\d+)-(.+)-$`)
+	bodianFetchLineRe     = regexp.MustCompile(`\] play/getPlayInfo \[[^\]]*\] (\d+):(.*) quality=`)
+	bodianModeLineRe      = regexp.MustCompile(`\] 更新播放模式=(\d+)`)
+)
+
+type bodianQueueSong struct {
+	id string
+	// named:「歌名-歌手」,两样里都可能带连字符。
+	named string
+	// title:只有预取那一行给单独的歌名。
+	title string
+}
+
+// bodianQueue 是从日志里认出来的此刻状态。
+type bodianQueue struct {
+	list      string
+	index     int
+	current   bodianQueueSong
+	next      bodianQueueSong // 预取的下一首;没有时 id 为空
+	recommend []bodianQueueSong
+	repeatOne bool
+}
+
+// bodianRecommendList 是推荐页那份列表的名字。
+const bodianRecommendList = "推荐"
+
+// bodianRepeatOneMode 是播放模式的取值:0 列表顺序、1 单曲循环。
+const bodianRepeatOneMode = "1"
+
+func parseBodianLog(tail string) (bodianQueue, bool) {
+	var q bodianQueue
+	ok := false
+	for line := range strings.SplitSeq(tail, "\n") {
+		line = strings.TrimRight(line, "\r")
+		if m := bodianRecommendLineRe.FindStringSubmatch(line); m != nil {
+			i, err := strconv.Atoi(m[1])
+			if err != nil || i > len(q.recommend) {
+				q.recommend = nil // 前面几条不在这一段里,接不上
+				continue
+			}
+			q.recommend = append(q.recommend[:i:i], bodianQueueSong{id: m[2], named: m[3]})
+			continue
+		}
+		if m := bodianPlayLineRe.FindStringSubmatch(line); m != nil {
+			i, err := strconv.Atoi(m[2])
+			if err != nil {
+				continue
+			}
+			q.list, q.index, q.current, q.next, ok = m[1], i, bodianQueueSong{id: m[5], title: m[4]}, bodianQueueSong{}, true
+			continue
+		}
+		if m := bodianFetchLineRe.FindStringSubmatch(line); m != nil {
+			if ok && m[1] != q.current.id {
+				q.next = bodianQueueSong{id: m[1], title: m[2]}
+			}
+			continue
+		}
+		if m := bodianModeLineRe.FindStringSubmatch(line); m != nil {
+			q.repeatOne = m[1] == bodianRepeatOneMode
+		}
+	}
+	return q, ok
+}
+
+// upcoming 列出接下来的曲目,最多 n 首。
+func (q bodianQueue) upcoming(n int) []bodianQueueSong {
+	if q.list == bodianRecommendList && q.index < len(q.recommend) && q.recommend[q.index].id == q.current.id {
+		rest := q.recommend[q.index+1:]
+		if len(rest) > 0 {
+			return rest[:min(n, len(rest))]
+		}
+	}
+	if q.next.id == "" || n < 1 {
+		return nil
+	}
+	return []bodianQueueSong{q.next}
+}
+
+// track 认出这一首的歌名和歌手:放过的歌、预先存好的歌词头按曲目 id 认,都没有时把「歌名-歌手」从唯一那个连字符处分开;
+// 分不清的不要。
+func (s bodianQueueSong) track() (upcomingTrack, bool) {
+	for _, h := range bodianSongs() {
+		if h.ID == s.id && h.Title != "" && h.Artist != "" {
+			return upcomingTrack{artist: h.Artist, title: h.Title, duration: h.DurationSecs}, true
+		}
+	}
+	if title, artist, ok := strings.Cut(s.named, "-"); ok && !strings.Contains(artist, "-") {
+		title, artist = strings.TrimSpace(title), strings.TrimSpace(artist)
+		return upcomingTrack{artist: artist, title: title}, title != "" && artist != ""
+	}
+	if e, ok := bodianLyricHeader(s.id); ok {
+		// 歌词头的歌手偶尔是错的:跟日志里那一串对得上才用;只有歌名可核时核歌名。
+		loose := loosenEnrichKey(e.title)
+		if s.named != "" && loosenEnrichKey(s.named) == loosenEnrichKey(e.title+"-"+e.arts) || s.named == "" && loose == loosenEnrichKey(s.title) {
+			return upcomingTrack{artist: e.arts, title: e.title}, true
+		}
+	}
+	return upcomingTrack{}, false
+}
+
+var (
+	bodianQueueMu   sync.Mutex
+	bodianQueuePath string
+	bodianQueueMod  time.Time
+	bodianQueueSize int64
+	bodianQueueSeen bodianQueue
+	bodianQueueOK   bool
+)
+
+// bodianReadQueue 读最新那份日志的末尾;没变时用上一次认出来的。
+func bodianReadQueue() (bodianQueue, bool) {
+	paths, _ := filepath.Glob(filepath.Join(bodianLogDir(), "log_*.log"))
+	var path string
+	var newest os.FileInfo
+	for _, p := range paths {
+		if st, err := os.Lstat(p); err == nil && st.Mode().IsRegular() && (newest == nil || st.ModTime().After(newest.ModTime())) {
+			path, newest = p, st
+		}
+	}
+	if newest == nil {
+		return bodianQueue{}, false
+	}
+	bodianQueueMu.Lock()
+	defer bodianQueueMu.Unlock()
+	if bodianQueuePath == path && bodianQueueMod.Equal(newest.ModTime()) && bodianQueueSize == newest.Size() {
+		return bodianQueueSeen, bodianQueueOK
+	}
+	tail, err := bodianLogTail(path)
+	if err != nil {
+		noteFileErr("read", path, err)
+		return bodianQueue{}, false
+	}
+	bodianQueueSeen, bodianQueueOK = parseBodianLog(tail)
+	bodianQueuePath, bodianQueueMod, bodianQueueSize = path, newest.ModTime(), newest.Size()
+	return bodianQueueSeen, bodianQueueOK
+}
+
+func bodianLogTail(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	size, err := f.Seek(0, io.SeekEnd)
+	if err != nil {
+		return "", err
+	}
+	if _, err := f.Seek(max(0, size-bodianLogTailBytes), io.SeekStart); err != nil {
+		return "", err
+	}
+	b, err := io.ReadAll(io.LimitReader(f, bodianLogTailBytes))
+	return string(b), err
+}
+
+// bodianUpcoming 取波点接下来会放的几首。日志里最近放的不是在放的这一首、认不出下一首时返回 ok=false,退回同专辑预取。
+func bodianUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
+	q, ok := bodianReadQueue()
+	if !ok || loosenEnrichKey(q.current.title) != loosenEnrichKey(title) {
+		return nil, false
+	}
+	if s, ok := bodianPlayingSong(artist, title, 0); ok && s.ID != q.current.id {
+		return nil, false
+	}
+	if q.repeatOne {
+		return nil, true
+	}
+	var out []upcomingTrack
+	for _, s := range q.upcoming(n) {
+		if t, ok := s.track(); ok {
+			out = append(out, t)
+		}
+	}
+	return out, len(out) > 0
+}
+
+// bodianQueueStamp:接下来放什么变没变。日志一直在追加,不按文件时间算,只看认出来的那几样。
+func bodianQueueStamp() string {
+	q, ok := bodianReadQueue()
+	if !ok {
+		return ""
+	}
+	return strings.Join([]string{q.current.id, q.next.id, strconv.Itoa(len(q.recommend)), strconv.FormatBool(q.repeatOne)}, "|")
+}

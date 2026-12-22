@@ -434,8 +434,8 @@ func runPlayerIdentityTests() {
             expectEqual(shown(menuRoute, true, false, true), true, "播放键反馈: 菜单回报前回读已到 → 跟真值,不再翻")
             expectEqual(shown(menuRoute, false, true, false), false, "播放键反馈: 回读先到的是暂停 → 跟真值")
             expectEqual(PlaybackMenuControl.players, [.qqMusic, .netease, .kugou, .kuwo, .soda, .pinePlayer, .reamp, .foobar2000, .mygoMusic, .cog, .iina,
-                                                      .anyListen],
-                        "失焦按界面控制: QQ 音乐、网易云、酷狗、酷我、Pine Player、reAMP、Cog 按菜单,汽水按播放条,IINA 按音乐模式窗口上的键,any-listen 按网页播放条")
+                                                      .anyListen, .bodian],
+                        "失焦按界面控制: QQ 音乐、网易云、酷狗、酷我、Pine Player、reAMP、Cog 按菜单,汽水、波点按播放条,IINA 按音乐模式窗口上的键,any-listen 按网页播放条")
             for (t, command) in [("播放", Command.playPause), ("暂停", .playPause), ("播放/暂停", .playPause),
                                  ("下一首", .nextTrack), ("上一首", .previousTrack)] {
                 expectEqual(PlaybackMenuControl.command(forMenuTitle: t, player: .kuwo), command, "酷我菜单: \(t)")
@@ -881,6 +881,7 @@ func runPlayerIdentityTests() {
             .netease: ("netease_music", "com.netease.163music"),
             .kugou: ("kugou_music", "com.kugou.mac.Music"),
             .kuwo: ("kuwo_music", "com.wenyu.kwplayermac"),
+            .bodian: ("bodian_music", "cn.wenyu.bodian.bodianPc"),
             .soda: ("soda_music", "com.soda.music"),
             .streetVoiceCN: ("streetvoice_cn", "streetvoice.streetvoice.streetvoicecn"),
             .kkbox: ("kkbox", "com.kkbox.electron-app"),
@@ -1788,6 +1789,7 @@ func runPlayerIdentityTests() {
             .kugou: (nil, [.favorite, .resume, .lateAnchorProbe, .resetAnchorCorrection, .stampsCaptureTime, .catalogMenuRows]),
             .kuwo: (.kuwo, [.extendedControls, .repeatOne, .favorite, .resume, .gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
                             .snapsToReportedPosition, .stampsCaptureTime, .systemNeverHasArtwork, .catalogMenuRows]),
+            .bodian: (.kuwo, [.extendedControls, .repeatOne, .snapsToReportedPosition, .arrivesWhole, .catalogMenuRows]),
             .soda: (.soda, [.favorite, .gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .catalogMenuRows]),
             .kkbox: (.kkbox, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
                               .snapsToReportedPosition, .stampsCaptureTime, .catalogMenuRows]),
@@ -2081,21 +2083,21 @@ func runPlayerIdentityTests() {
     // 出不出现。每家要不要来自生成字段(shared/players.json),含 auto 时按超集算。
     do {
         expectEqual(PlaybackPlayer.allCases.filter(\.needsAccessibilityPermission),
-                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina,
+                    [.qqMusic, .netease, .kugou, .kuwo, .bodian, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina,
                      .anyListen],
-                    "辅助功能判据: 读界面的 Amazon Music / Pine Player / Cog / IINA、按菜单控制的 QQ 音乐/网易云/酷狗/酷我/reAMP、按播放条控制的汽水、Audirvana 和 any-listen(改 shared/players.json 的 needsAccessibilityPermission)")
+                    "辅助功能判据: 读界面的 Amazon Music / Pine Player / Cog / IINA、按菜单控制的 QQ 音乐/网易云/酷狗/酷我/reAMP、按播放条控制的汽水、波点、Audirvana 和 any-listen(改 shared/players.json 的 needsAccessibilityPermission)")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.accessibilityUse),
-                    [.switchesPlayMode, .controlsPlayback, .controlsPlayback, .switchesModeAndTransport, .controlsPlayback, .calibratesProgress, .pressesPlayMode,
+                    [.switchesPlayMode, .controlsPlayback, .controlsPlayback, .switchesModeAndTransport, .pressesModeAndTransport, .controlsPlayback, .calibratesProgress, .pressesPlayMode,
                      .refinesProgress, .pressesPlayMode, .controlsTransport, .adjustsModeAndVolume, .calibratesAndPressesPlayMode, .calibratesAndPressesRepeat,
                      .pressesWebPlayBar],
-                    "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、Amazon Music 是读进度加随机循环、reAMP 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 是读滑块校准开播位置加循环和失焦播放、any-listen 是按网页播放条上的播放顺序、收藏和失焦播放键,授权说明和体检提示按这个分开写")
+                    "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、波点是按播放条上的模式键加失焦播放、Amazon Music 是读进度加随机循环、reAMP 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 是读滑块校准开播位置加循环和失焦播放、any-listen 是按网页播放条上的播放顺序、收藏和失焦播放键,授权说明和体检提示按这个分开写")
         expectEqual(PlaybackMenuControl.players.filter { !$0.needsAccessibilityPermission }, [],
                     "辅助功能判据: 失焦时按界面控制播放的每一家都要摆出辅助功能那一行(不然没授权时按播放键会跳到一页没有授权入口的设置)")
         expectEqual(PlaybackPlayerSet([.anyListen]).playersNeedingAccessibility, [.anyListen], "any-listen: 单选也显示 AX 授权入口(收藏、播放顺序、失焦播放控制要它)")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.automationUse),
                     [.refinesProgress, .refinesProgress, .readsTrack, .readsTrack, .refinesProgress, .readsTrack, .controlsPlayback],
                     "自动化判据: Apple Music、Spotify、Swinsian 只让进度更准,Kaset、VOX、Audirvana 的曲目整份靠它,VLC 只管控制和音量,引导页和设置页的说明按这个分开写")
-        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingAccessibility, [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina, .anyListen],
+        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingAccessibility, [.qqMusic, .netease, .kugou, .kuwo, .bodian, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina, .anyListen],
                     "辅助功能判据: 纯 auto 按超集算")
         expectEqual(PlaybackPlayerSet([.kugou]).playersNeedingAccessibility, [.kugou], "酷狗单选也显示 AX 授权入口(喜欢键、失焦播放控制要它)")
         expectEqual(PlaybackPlayerSet([.netease]).playersNeedingAccessibility, [.netease], "网易云单选也显示 AX 授权入口")
@@ -2103,6 +2105,7 @@ func runPlayerIdentityTests() {
         expectEqual(PlaybackPlayerSet([.mygoMusic]).playersNeedingAccessibility, [.mygoMusic], "MyGo: 单选显示 AX 授权入口")
         expectEqual(PlaybackPlayer.mygoMusic.accessibilityUse, .controlsTransport, "MyGo: 权限用途只承诺失焦三项控制")
         expectEqual(PlaybackPlayer.kuwo.accessibilityUse, .switchesModeAndTransport, "酷我: 权限用途是窗口上的模式键、收藏菜单加失焦三项控制(没有音量)")
+        expectEqual(PlaybackPlayer.bodian.accessibilityUse, .pressesModeAndTransport, "波点: 权限用途是播放条上的模式键加失焦三项控制(没有喜欢、音量)")
         expectEqual(PlaybackPlayer.soda.accessibilityUse, .controlsPlayback, "汽水授权用途: 喜欢加失焦时按播放条控制播放")
         expectEqual(PlaybackPlayerSet([.amazonMusic, .spotify]).playersNeedingAccessibility, [.amazonMusic],
                     "辅助功能判据: 多选里只挑出要授权的那一家")

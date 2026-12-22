@@ -17,6 +17,7 @@ extension PlaybackPlayer {
         case .netease: return L10n.t("网易云音乐")
         case .kugou: return L10n.t("酷狗音乐")
         case .kuwo: return L10n.t("酷我音乐")
+        case .bodian: return L10n.t("波点音乐")
         case .soda: return L10n.t("汽水音乐")
         case .kkbox: return "KKBOX"
         case .streetVoiceCN: return L10n.t("街声")
@@ -54,6 +55,7 @@ extension PlaybackPlayer {
         case .netease: return sourceColor("netease")
         case .kugou: return sourceColor("kugou")
         case .kuwo: return sourceColor("kuwo")
+        case .bodian: return Color(red: 0.02, green: 0.76, blue: 0.6)
         case .soda: return Color(red: 0.3, green: 0.85, blue: 0.35)
         case .kkbox: return Color(red: 0.0, green: 0.85, blue: 0.97)
         case .streetVoiceCN: return Color(red: 0.98, green: 0.35, blue: 0.37)
@@ -89,6 +91,7 @@ extension PlaybackPlayer {
         case .netease: return "music.note"
         case .kugou: return "music.note"
         case .kuwo: return "music.note"
+        case .bodian: return "music.note"
         case .soda: return "music.note"
         case .kkbox: return "music.note"
         case .streetVoiceCN: return "music.note"
@@ -126,6 +129,7 @@ extension PlaybackPlayer {
         case .netease: return "NeteaseIcon"
         case .kugou: return "KugouIcon"
         case .kuwo: return "KuwoIcon"
+        case .bodian: return "BodianIcon"
         case .soda: return "SodaMusicIcon"
         case .kkbox: return "KKBOXIcon"
         case .streetVoiceCN: return "StreetVoiceCNIcon"
@@ -154,7 +158,7 @@ extension PlaybackPlayer {
         }
     }
 
-    public static let displayOrderForSimplifiedChinese: [PlaybackPlayer] = [.appleMusic, .qqMusic, .netease, .kugou, .kuwo, .soda, .lxMusic, .kkbox, .streetVoiceCN, .spotify, .amazonMusic, .kaset, .pearDesktop, .ytmRs, .reamp, .vox, .pinePlayer, .foobar2000, .swinsian, .plexamp, .mygoMusic, .audirvana, .cog, .weread, .applePodcasts, .seratoDJ, .iina, .anyListen, .vlc, .auto]
+    public static let displayOrderForSimplifiedChinese: [PlaybackPlayer] = [.appleMusic, .qqMusic, .netease, .kugou, .kuwo, .bodian, .soda, .lxMusic, .kkbox, .streetVoiceCN, .spotify, .amazonMusic, .kaset, .pearDesktop, .ytmRs, .reamp, .vox, .pinePlayer, .foobar2000, .swinsian, .plexamp, .mygoMusic, .audirvana, .cog, .weread, .applePodcasts, .seratoDJ, .iina, .anyListen, .vlc, .auto]
 
-    public static let displayOrderDefault: [PlaybackPlayer] = [.appleMusic, .spotify, .amazonMusic, .kaset, .pearDesktop, .ytmRs, .kkbox, .streetVoiceCN, .qqMusic, .netease, .kugou, .kuwo, .soda, .lxMusic, .reamp, .vox, .pinePlayer, .foobar2000, .swinsian, .plexamp, .mygoMusic, .audirvana, .cog, .weread, .applePodcasts, .seratoDJ, .iina, .anyListen, .vlc, .auto]
+    public static let displayOrderDefault: [PlaybackPlayer] = [.appleMusic, .spotify, .amazonMusic, .kaset, .pearDesktop, .ytmRs, .kkbox, .streetVoiceCN, .qqMusic, .netease, .kugou, .kuwo, .bodian, .soda, .lxMusic, .reamp, .vox, .pinePlayer, .foobar2000, .swinsian, .plexamp, .mygoMusic, .audirvana, .cog, .weread, .applePodcasts, .seratoDJ, .iina, .anyListen, .vlc, .auto]
 }

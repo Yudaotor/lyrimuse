@@ -1040,7 +1040,7 @@ func runPlaybackPositionTests() {
                         "网页卡住接线: 在放时才交停住快照,暂停照常是暂停")
             expectEqual(sourceHas(body, "if playing == true, republish.hold == nil, !webStallHeld, let readingElapsed {"), true,
                         "网页卡住接线: 停住的那几拍不记成播放位置")
-            expectEqual(sourceHas(body, "let held = republish.hold != nil || pine?.waiting == true || webStallHeld"), true,
+            expectEqual(sourceHas(body, "let held = republish.hold != nil || pine?.waiting == true || bodian?.waiting == true || webStallHeld"), true,
                         "网页卡住接线: 停住快照 = 没在走、速率 0、标在等着出声")
             // Safari 卡住时什么都不报,照页面的钟扣(02 章决策 290):只在 Chromium 那条没接手时看,扣完的位置是后面一切的起点。
             expectEqual(sourceHas(body, "let safariClock = webStall == nil ? SafariStallWatch.shared.observe(reportedBundleID: bundleID, trackKey: trackKey, anchorKey: anchorKey, playing: playing == true, rate: raw.playbackRate, live: anchorElapsed, now: sampledAt) : nil"),

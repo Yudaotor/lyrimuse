@@ -361,8 +361,8 @@ func mergePeripheralInto(winner, loser enrichEntry) enrichEntry {
 		winner.PlayerSongIDs[kugouMusicBundleID] == loser.PlayerSongIDs[kugouMusicBundleID]) {
 		winner.KugouURL = loser.KugouURL
 	}
-	if winner.KuwoURL == "" && (winner.PlayerSongIDs[kuwoMusicBundleID] == "" ||
-		winner.PlayerSongIDs[kuwoMusicBundleID] == loser.PlayerSongIDs[kuwoMusicBundleID]) {
+	// 酷我的歌曲页同理;波点音乐报的也是酷我的歌曲 id。
+	if winner.KuwoURL == "" && !playerSongIDsDiffer(winner, loser, kuwoMusicBundleID) && !playerSongIDsDiffer(winner, loser, bodianMusicBundleID) {
 		winner.KuwoURL = loser.KuwoURL
 	}
 	if winner.StreetVoiceURL == "" && (winner.PlayerSongIDs[streetVoiceCNBundleID] == "" ||
@@ -376,6 +376,12 @@ func mergePeripheralInto(winner, loser enrichEntry) enrichEntry {
 	}
 	notePlayersFromRecords(&winner)
 	return winner
+}
+
+// playerSongIDsDiffer:胜者记着 bundle 这个播放器报的歌曲 id,而且跟落选那条的不是同一个。
+func playerSongIDsDiffer(winner, loser enrichEntry, bundle string) bool {
+	id := winner.PlayerSongIDs[bundle]
+	return id != "" && id != loser.PlayerSongIDs[bundle]
 }
 
 // staleExportKeys 列出一组里**导出文件必须删掉**的那些旧 key。只有"本来就叫归一化后这个

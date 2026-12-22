@@ -49,11 +49,11 @@ type kuwoResult struct {
 	// 一次请求——见 kuwoCoverURL。拿不到就留空,交给 enrich.go 的 coverOrFallback
 	// 退到 Apple 封面。
 	cover string
-	// rid:酷我自己的曲目 id(纯数字),只有本地命中时才填(kuwolocal.go)。
+	// rid:酷我自己的曲目 id(纯数字),只有本地命中时才填(kuwolocal.go、bodianlocal.go)。
 	rid string
 	// fromLocalClient:这份来自客户端为在放的这一版落盘的歌词、文件名精确命中,身份可信,见 lyricSourceResult.identityFromLocalClient。
 	fromLocalClient bool
-	// onDevice:正文读自酷我客户端落盘的歌词(kuwoLocalLyric),宽松命中也算。见 lyricSourceResult.onDevice。
+	// onDevice:正文读自酷我、波点客户端落盘的歌词(kuwoOnDeviceLyric),宽松命中也算。见 lyricSourceResult.onDevice。
 	onDevice bool
 	// machineGenerated:原文是机器生成的(kuwoMachineMark)。透传给 lyricSourceResult.machineGenerated。
 	machineGenerated bool
@@ -84,9 +84,9 @@ func (p kuwoProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) 
 	return kuwoSourceResult(kuwoLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs))
 }
 
-// ResolveOffline:熔断冷却时只读客户端落盘的那份歌词(kuwoLocalLyric),不发请求,也不为封面去搜。
+// ResolveOffline:熔断冷却时只读客户端落盘的那份歌词(kuwoOnDeviceLyric),不发请求,也不为封面去搜。
 func (p kuwoProvider) ResolveOffline(q ProviderQuery) (SourceResult, bool) {
-	r, ok := kuwoLocalLyric(q.Artist, q.SourceTitle, q.DurationSecs)
+	r, ok := kuwoOnDeviceLyric(q.Artist, q.SourceTitle, q.DurationSecs)
 	if !ok {
 		return SourceResult{}, false
 	}
@@ -111,12 +111,14 @@ func kuwoLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	none, noneCached := kuwoNoneCache.get(key)
 	noneCached = noneCached && sameAskedDuration(none.askedSecs, durationSecs)
 
-	// 先问酷我客户端自己落盘的歌词(kuwolocal.go):命中就省掉搜索和取词,拿到的是它为在放的这一版写的那一份;
-	// 本地文件不带封面,只为封面再搜一次(kuwoLocalCoverURL)。没命中照常走网络。
+	// 先问酷我、波点客户端自己落盘的歌词(kuwolocal.go、bodianlocal.go):命中就省掉搜索和取词,拿到的是它为在放的这一版写的那一份;
+	// 没带封面的(酷我的都不带)只为封面再搜一次(kuwoLocalCoverURL)。没命中照常走网络。
 	ctx, sub := withLyricSubFetch(ctx)
-	r, ok := kuwoLocalLyric(artist, title, durationSecs)
+	r, ok := kuwoOnDeviceLyric(artist, title, durationSecs)
 	if ok {
-		r.cover = kuwoLocalCoverURL(ctx, artist, title, r.rid)
+		if r.cover == "" {
+			r.cover = kuwoLocalCoverURL(ctx, artist, title, r.rid)
+		}
 	} else if cached {
 		return cachedResult
 	} else if noneCached {

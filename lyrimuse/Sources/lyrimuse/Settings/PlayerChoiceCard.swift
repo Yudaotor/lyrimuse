@@ -79,6 +79,7 @@ struct PlayerChoiceCard: View {
         case .netease: return L10n.t("网易旗下的音乐 App")
         case .kugou: return L10n.t("腾讯音乐旗下的音乐 App")
         case .kuwo: return L10n.t("腾讯音乐旗下的音乐 App")
+        case .bodian: return L10n.t("酷我旗下的音乐 App")
         case .soda: return L10n.t("字节跳动旗下的音乐 App")
         case .streetVoiceCN: return L10n.t("街声大陆版，独立音乐平台")
         case .kkbox: return L10n.t("台湾、香港常用的流媒体音乐 App")

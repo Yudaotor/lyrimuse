@@ -6,11 +6,11 @@ import LyrimuseCoreLyrics
 
 /// QQ / 网易云 / 酷狗 / 酷我 / Pine Player / reAMP / foobar2000 / MyGo Music / Cog 失去系统媒体焦点时,只按目标进程菜单栏里的播放 / 暂停、上一首、下一首;汽水的菜单栏里没有这几项,
 /// 按它底部播放条上的键(`SodaMusicControl.press`);IINA 的这几项在它不在前台时灰着,按它音乐模式窗口上的键(`IINAControls.press`);
-/// any-listen 的菜单栏里没有这几项,按它网页界面播放条上的键(`AnyListenControls.press`)。不激活 App、不模拟按键,不回落到全局媒体控制,没有跳转。
+/// any-listen、波点音乐的菜单栏里没有这几项,按它们播放条上的键(`AnyListenControls.press`、`BodianControls.press`)。不激活 App、不模拟按键,不回落到全局媒体控制,没有跳转。
 public enum PlaybackMenuControl {
     /// 失焦时能这样控制的播放器。路由(`MusicPlaybackController.controlRoute`)和 `press` 都按它,selftest 覆盖。
     public static let players: Set<PlaybackPlayer> = [.qqMusic, .netease, .kugou, .kuwo, .soda, .pinePlayer, .reamp, .foobar2000, .mygoMusic,
-                                                         .cog, .iina, .anyListen]
+                                                         .cog, .iina, .anyListen, .bodian]
 
     public enum Command: String, Equatable, Sendable {
         case playPause = "toggle-play-pause"
@@ -136,6 +136,7 @@ public enum PlaybackMenuControl {
         if player == .soda { return SodaMusicControl.press(command) }
         if player == .iina { return IINAControls.press(command) }
         if player == .anyListen { return AnyListenControls.press(command) }
+        if player == .bodian { return BodianControls.press(command) }
         return withTransportItem(command, for: player) { item, attribute, inBudget in
             var actions: CFArray?
             guard AXUIElementCopyActionNames(item, &actions) == .success,
@@ -197,8 +198,8 @@ public enum PlaybackMenuControl {
         _ command: Command, titled: String? = nil, requireEnabled: Bool = true, for player: PlaybackPlayer,
         body: (AXUIElement, (AXUIElement, String) -> AnyObject?, () -> Bool) -> Outcome
     ) -> Outcome {
-        // `players` 含汽水、IINA、any-listen:它们按窗口上的键,不进菜单遍历。漏掉这句会去翻它们的菜单栏。
-        guard players.contains(player), player != .soda, player != .iina, player != .anyListen else {
+        // `players` 含汽水、IINA、any-listen、波点:它们按窗口上的键,不进菜单遍历。漏掉这句会去翻它们的菜单栏。
+        guard players.contains(player), player != .soda, player != .iina, player != .anyListen, player != .bodian else {
             return .menuUnavailable
         }
         guard AXIsProcessTrusted() else { return .notTrusted }

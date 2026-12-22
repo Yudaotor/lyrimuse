@@ -234,6 +234,10 @@ final class PlayerHealthMonitor: ObservableObject {
             if !modeKey.isEmpty {
                 parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(modeKey)))
             }
+            let modeAndTransport = accessibilityMissingPlayers.filter { $0.accessibilityUse == .pressesModeAndTransport }
+            if !modeAndTransport.isEmpty {
+                parts.append(String(format: L10n.t("未获得辅助功能权限，%@ 不显示随机、循环按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首"), names(modeAndTransport)))
+            }
             return parts.joined(separator: L10n.t("；"))
         }
     }

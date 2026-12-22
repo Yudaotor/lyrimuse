@@ -1492,8 +1492,13 @@ func TestProviderRegistryPrivilegesMatchCode(t *testing.T) {
 		}
 		body = body[start:]
 		body = body[:strings.Index(body, "\n}\n")]
-		if !containsCode(body, "r, ok := "+name+"LocalLyric(q.Artist, q.SourceTitle,") || containsCode(body, name+"Lyric(") {
-			t.Errorf("%s 的 ResolveOffline 应只读它自己的本机那份(%sLocalLyric),不调联网的入口:\n%s", name, name, body)
+		// 酷我这个源有两家客户端(酷我音乐、波点音乐)的本机歌词,经 kuwoOnDeviceLyric 按在放的是谁排先后。
+		local := name + "LocalLyric("
+		if name == "kuwo" {
+			local = "kuwoOnDeviceLyric("
+		}
+		if !containsCode(body, "r, ok := "+local+"q.Artist, q.SourceTitle,") || containsCode(body, name+"Lyric(") {
+			t.Errorf("%s 的 ResolveOffline 应只读客户端落在本机的那份(%s),不调联网的入口:\n%s", name, local, body)
 		}
 	}
 	if len(offlineImpl) == 0 {

@@ -132,6 +132,9 @@ func upcomingFromQueue(artist, title, album, bundleID string, durationSecs float
 	case kuwoMusicBundleID:
 		// 「播放列表」面板那一份在它容器的库里(kuwoqueue.go);电台的歌不在里面,认不出就退回同专辑预取。
 		return kuwoUpcoming(artist, title, n)
+	case bodianMusicBundleID:
+		// 列表不落盘,读它的运行日志(bodianqueue.go):「推荐」有整份,别的列表只有它预取的下一首。
+		return bodianUpcoming(artist, title, n)
 	case myGoMusicBundleID:
 		// 没有对外队列接口,读它的会话快照(mygoqueue.go;最多晚 30 秒,当前这首对不上就退回)。
 		return myGoUpcoming(artist, title, n)
@@ -286,6 +289,7 @@ func prefetchUpcoming(currentArtist, currentTitle, album, bundleID string, durat
 // 不重读的话插进来的歌要等它开播才有人去解析。见 09 章决策 224。洛雪是快放完时预加载下一首写了本地库(lxMusicPreloadedNext)。
 // foobar2000 换了列表要开播后 4~5 秒才把它写进 .fplite,开播那一刻读到的是上一份(foobarQueueStamp)。
 // Serato DJ 的 Prepare 面板多半在这一首放着时才被拖进下一首(seratoPrepareStamp)。any-listen 放到一半往「稍后播放」加歌、改列表(anyListenQueueStamp)。
+// 波点开播后才预取下一首、推荐列表放着放着往后加、切单曲循环都只写进日志(bodianQueueStamp)。
 func upcomingQueueStamp(bundleID string) string {
 	switch bundleID {
 	case neteaseMusicBundleID:
@@ -302,6 +306,8 @@ func upcomingQueueStamp(bundleID string) string {
 		return seratoPrepareStamp()
 	case anyListenBundleID:
 		return anyListenQueueStamp()
+	case bodianMusicBundleID:
+		return bodianQueueStamp()
 	}
 	return ""
 }

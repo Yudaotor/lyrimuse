@@ -2,18 +2,18 @@ package main
 
 import "context"
 
-// 播放器没报专辑的歌(Kaset 放的),搜歌词、给候选打分拿 YouTube Music 登记的专辑当专辑:网易云在同名的几首里按专辑挑,
+// 播放器没报专辑的歌(Kaset、波点放的),搜歌词、给候选打分拿登记的专辑(YouTube Music 的,或波点本机库里的)当专辑:网易云在同名的几首里按专辑挑,
 // 打分给专辑对得上的候选加分。登记专辑只进查询词和打分,不进缓存 key,也不写成 cover_album。见 09 章决策 170。
 
-// lyricsSearchAlbum 返回搜歌词、给候选打分用的专辑,以及其中来自 YouTube Music 登记的那个(播放器报了专辑时为空,
+// lyricsSearchAlbum 返回搜歌词、给候选打分用的专辑,以及其中来自登记专辑的那个(播放器报了专辑时为空,
 // 记进 LyricsListedAlbum)。播放器报了专辑就用它;没报时用登记的专辑:listed 是条目里记着的(youtube_music_album),
-// 空就按 ctx 上的 videoId 现判(判法见 kasetalbum.go,还没问齐是空)。
+// 空就按 ctx 上的 videoId 现判(判法见 kasetalbum.go,还没问齐是空),波点在放时读它的本机库(playerListedAlbum)。
 func lyricsSearchAlbum(ctx context.Context, album, listed string, durationSecs float64, artist, title string) (search, listedUsed string) {
 	if album != "" {
 		return album, ""
 	}
 	if listed == "" {
-		listed = kasetListedAlbumFor(youTubeMusicVideoIDFrom(ctx), durationSecs, artist, title)
+		listed = playerListedAlbum(youTubeMusicVideoIDFrom(ctx), artist, title, durationSecs)
 	}
 	return listed, listed
 }

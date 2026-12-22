@@ -46,10 +46,10 @@ const (
 // songAlbum 是它所在的专辑 id(QQ 音乐、网易云走这里,成对记进 PlayerSongIDs / PlayerAlbumIDs)。qqSong / neteaseSong 是
 // 洛雪给的这一首在 QQ / 网易云的歌曲页。spoken:播放器把这一首记成有声内容(酷狗按本机队列,见 kugouPlayingSongInfo;酷我按
 // 酷我登记的专辑,见 kuwoSpokenVerdict)。albumPending:songAlbum 还在后台问(只有酷狗,见 kugouPlayingAlbumID)。
-// spokenPending:spoken 还在后台问(只有酷我)。
+// spokenPending:spoken 还在后台问(只有酷我)。albumName:播放器本机给这一首登记的专辑名(只有波点)。
 type playerCatalogIDs struct {
-	song, album, artist, songID, songAlbum, qqSong, neteaseSong string
-	spoken, albumPending, spokenPending                         bool
+	song, album, artist, songID, songAlbum, qqSong, neteaseSong, albumName string
+	spoken, albumPending, spokenPending                                    bool
 }
 
 var (
@@ -85,7 +85,7 @@ func forgetPendingPlayerCatalogIDs() {
 func playerCatalogIDsFor(bundleID, artist, title, album string, durationSecs float64) playerCatalogIDs {
 	switch bundleID {
 	case sodaMusicBundleID, kkboxBundleID, amazonMusicBundleID, spotifyBundleID, qqMusicBundleID, neteaseMusicBundleID, kugouMusicBundleID,
-		lxMusicBundleID, kuwoMusicBundleID, streetVoiceCNBundleID:
+		lxMusicBundleID, kuwoMusicBundleID, bodianMusicBundleID, streetVoiceCNBundleID:
 	default:
 		return playerCatalogIDs{}
 	}
@@ -119,6 +119,10 @@ func playerCatalogIDsFor(bundleID, artist, title, album string, durationSecs flo
 	case kuwoMusicBundleID:
 		ids.songID, ids.songAlbum = kuwoPlayingSongIDs(artist, title)
 		ids.spoken, ids.spokenPending = kuwoSpokenVerdict(artist, title, album, durationSecs)
+	case bodianMusicBundleID:
+		if s, ok := bodianPlayingSong(artist, title, durationSecs); ok {
+			ids.songID, ids.songAlbum, ids.albumName = s.ID, s.AlbumID, coverAlbumOrNone(strings.TrimSpace(s.Album))
+		}
 	case streetVoiceCNBundleID:
 		if s, ok := streetVoicePlayingSong(artist, title); ok {
 			ids.songID, ids.song = s.ID, streetVoiceSongPageURL(s.Username, s.ID)
@@ -157,6 +161,15 @@ func applyPlayerCatalogIDsLocked(e *enrichEntry, bundleID string, ids playerCata
 		changed := notePlayerSongLocked(e, bundleID, ids.songID, ids.songAlbum)
 		if ids.spoken && !e.PlayerSpoken {
 			e.PlayerSpoken, changed = true, true
+		}
+		return changed
+	}
+	if bundleID == bodianMusicBundleID {
+		// 会话从不报专辑:它自己登记的那张当登记专辑记下(界面专辑位、搜歌词、找封面都认它),不进缓存 key。
+		changed := notePlayerSongLocked(e, bundleID, ids.songID, ids.songAlbum)
+		// 用 Kaset 放过、按 YouTube Music 判过的(记着界面语言)不动。
+		if ids.albumName != "" && e.YouTubeMusicAlbumLang == "" && e.YouTubeMusicAlbum != ids.albumName {
+			e.YouTubeMusicAlbum, changed = ids.albumName, true
 		}
 		return changed
 	}
@@ -199,13 +212,13 @@ func applyPlayerCatalogIDsLocked(e *enrichEntry, bundleID string, ids playerCata
 	return changed
 }
 
-// playerSongIDOK:QQ 的 songmid 是十几位字母数字,网易云的歌曲 id、酷狗的 mixId、酷我和街声的曲目 id 是一串数字(实测);各家的专辑 id(QQ 的
+// playerSongIDOK:QQ 的 songmid 是十几位字母数字,网易云的歌曲 id、酷狗的 mixId、酷我、波点和街声的曲目 id 是一串数字(实测);各家的专辑 id(QQ 的
 // albumMid、网易云和酷狗的专辑 id)同一个形状,也过这一道。形状不对的不记。
 func playerSongIDOK(bundleID, id string) bool {
 	switch bundleID {
 	case qqMusicBundleID:
 		return catalogIDChars(id, 8, 32, isASCIIAlnumRune)
-	case neteaseMusicBundleID, kugouMusicBundleID, kuwoMusicBundleID, streetVoiceCNBundleID:
+	case neteaseMusicBundleID, kugouMusicBundleID, kuwoMusicBundleID, bodianMusicBundleID, streetVoiceCNBundleID:
 		return catalogIDChars(id, 1, 20, isASCIIDigitRune)
 	case lxMusicBundleID:
 		return catalogIDChars(id, 3, 80, func(r rune) bool { return isASCIIAlnumRune(r) || r == '_' })

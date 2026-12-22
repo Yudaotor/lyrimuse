@@ -1,0 +1,142 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// 波点的运行日志(bodianqueue.go):行的写法照真机日志,曲目是合成的。
+
+const bodianLogPrefix = "2026-12-23 02:57:27.002 [I] "
+
+func bodianLog(lines ...string) string {
+	return bodianLogPrefix + strings.Join(lines, "\n"+bodianLogPrefix) + "\n"
+}
+
+func bodianRecommendLine(rest string) string {
+	return "debugPrint/ [main.<fn>.<fn>:94] Add recommend list: " + rest
+}
+
+var bodianRecommendLog = []string{
+	bodianRecommendLine("0: 101-同名歌-甲-"),
+	bodianRecommendLine("1: 401-第二首-乙-"),
+	bodianRecommendLine("2: 402-第三首-A-Lin-"),
+	"play: name: 推荐, index: 0, total: 3, name: 同名歌, id: 101, fsig: ",
+	"play/getPlayInfo [Song.getPlayInfo:1011] 101:同名歌 quality=2 format=ogg bitrate=300",
+	"play/getPlayInfo [Song.getPlayInfo:1011] 401:第二首 quality=2 format=ogg bitrate=300",
+	"debugPrint/ [main.<fn>.<fn>:94] uri: https://example.com/?uid=1&token=secret&musicId=401",
+	bodianRecommendLine("3: 403-第四首-丙&丁-"),
+}
+
+func withBodianLog(t *testing.T, name, text string) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	saved := bodianLogDirOverride
+	reset := func() {
+		bodianQueueMu.Lock()
+		bodianQueuePath, bodianQueueSeen, bodianQueueOK = "", bodianQueue{}, false
+		bodianQueueMu.Unlock()
+	}
+	bodianLogDirOverride = dir
+	reset()
+	t.Cleanup(func() { bodianLogDirOverride = saved; reset() })
+}
+
+func bodianTitles(tracks []upcomingTrack) string {
+	var out []string
+	for _, tr := range tracks {
+		out = append(out, tr.title+"/"+tr.artist)
+	}
+	return strings.Join(out, " ")
+}
+
+func TestBodianUpcoming(t *testing.T) {
+	songs := append(bodianTestSongs[:1:1], bodianTestSong{501, bodianTestJSON(501, "放过的下一首", "癸", "专辑", "1", "", 90)})
+	lyric := func(ti, ar string) string {
+		return "[ti:" + ti + "]\n[ar:" + ar + "]\n[00:01.000]<0,800>你\n"
+	}
+	withBodianData(t, songs, map[string]string{
+		"402.lrc": lyric("第三首", "A-Lin"),
+		"502.lrc": lyric("预存歌词的", "子"),
+		"503.lrc": lyric("别的歌", "丑"),
+	})
+	single := func(next string) string {
+		return bodianLog(append(bodianRecommendLog[:3:3], "play: name: 某歌单, index: 0, total: 30, name: 同名歌, id: 101, fsig: ",
+			"play/getPlayInfo [Song.getPlayInfo:1011] "+next+" quality=2 format=ogg bitrate=300")...)
+	}
+	for _, c := range []struct {
+		name, log string
+		n         int
+		want      string
+		ok        bool
+	}{
+		{"推荐列表按顺序,后加的也算", bodianLog(bodianRecommendLog...), 5, "第二首/乙 第三首/A-Lin 第四首/丙&丁", true},
+		{"只要两首", bodianLog(bodianRecommendLog...), 2, "第二首/乙 第三首/A-Lin", true},
+		{"单曲循环不预取", bodianLog(append(bodianRecommendLog[:len(bodianRecommendLog):len(bodianRecommendLog)], "更新播放模式=1")...), 5, "", true},
+		{"切回列表", bodianLog(append(bodianRecommendLog[:len(bodianRecommendLog):len(bodianRecommendLog)], "更新播放模式=1", "更新播放模式=0")...), 1, "第二首/乙", true},
+		{"别的列表只有预取的那首,歌手查放过的歌", single("501:放过的下一首"), 5, "放过的下一首/癸", true},
+		{"歌手查预存的歌词头", single("502:预存歌词的"), 5, "预存歌词的/子", true},
+		{"歌词头的歌名对不上", single("503:这一首"), 5, "", false},
+		{"查不到歌手", single("504:没人认识"), 5, "", false},
+		{"预取的就是在放的", single("101:同名歌"), 5, "", false},
+		{"日志停在另一首", strings.Replace(single("501:放过的下一首"), "name: 同名歌, id: 101", "name: 另一首, id: 101", 1), 5, "", false},
+		{"同名但不是放的那一版", strings.Replace(single("501:放过的下一首"), "name: 同名歌, id: 101", "name: 同名歌, id: 999", 1), 5, "", false},
+		{"推荐列表那一格是另一首", bodianLog(append(bodianRecommendLog[:3:3], "play: name: 推荐, index: 1, total: 3, name: 同名歌, id: 101, fsig: ")...), 5, "", false},
+		{"歌手里带连字符、没有别处可查", bodianLog(bodianRecommendLine("0: 101-同名歌-甲-"), bodianRecommendLine("1: 403-第四首-丙-丁-"),
+			"play: name: 推荐, index: 0, total: 2, name: 同名歌, id: 101, fsig: "), 5, "", false},
+		{"推荐列表开头不在这一段里", bodianLog(append(bodianRecommendLog[1:3:3], bodianRecommendLog[3], bodianRecommendLog[5])...), 5, "", false},
+		{"空日志", "\n", 5, "", false},
+	} {
+		withBodianLog(t, "log_0.log", c.log)
+		got, ok := bodianUpcoming("甲", "同名歌", c.n)
+		if bodianTitles(got) != c.want || ok != c.ok {
+			t.Errorf("%s: %q %v,应为 %q %v", c.name, bodianTitles(got), ok, c.want, c.ok)
+		}
+		if got, _ := upcomingFromQueue("甲", "同名歌", "", bodianMusicBundleID, 200, c.n); bodianTitles(got) != c.want {
+			t.Errorf("%s: 预解析入口给的是 %q", c.name, bodianTitles(got))
+		}
+	}
+}
+
+// 换过日志文件时看最近写的那份;只读末尾。
+func TestBodianLogTailAndNewest(t *testing.T) {
+	withBodianData(t, bodianTestSongs[:1], nil)
+	withBodianLog(t, "log_0.log", bodianLog("play: name: 推荐, index: 0, total: 1, name: 旧的, id: 9, fsig: "))
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(bodianLogDirOverride, "log_0.log"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	pad := strings.Repeat(bodianLogPrefix+"stat\n", bodianLogTailBytes/len(bodianLogPrefix+"stat\n")+10)
+	text := bodianLog("play: name: 推荐, index: 7, total: 9, name: 太早, id: 8, fsig: ") + pad + bodianLog(bodianRecommendLog...)
+	if err := os.WriteFile(filepath.Join(bodianLogDirOverride, "log_1.log"), []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	q, ok := bodianReadQueue()
+	if !ok || q.current.id != "101" || q.index != 0 || len(q.recommend) != 4 {
+		t.Fatalf("queue = %+v %v", q, ok)
+	}
+}
+
+// 放到一半预取了下一首、列表往后加、切了循环,戳都要变;别的日志行不算。
+func TestBodianQueueStamp(t *testing.T) {
+	stamp := func(lines ...string) string {
+		withBodianLog(t, "log_0.log", bodianLog(lines...))
+		return upcomingQueueStamp(bodianMusicBundleID)
+	}
+	base := bodianRecommendLog[:4:4]
+	start := stamp(base...)
+	if start == "" || stamp(append(base, "stat BOD_PLAY_MUSIC")...) != start {
+		t.Errorf("无关的行不改戳: %q", start)
+	}
+	for _, line := range []string{bodianRecommendLog[5], bodianRecommendLog[7], "更新播放模式=1"} {
+		if got := stamp(append(base, line)...); got == start || got == "" {
+			t.Errorf("%q 之后戳要变: %q", line, got)
+		}
+	}
+}

@@ -556,7 +556,8 @@ type enrichEntry struct {
 	// 补封面再定。不进 fields()。见 03 章决策 48。
 	CoverSettled string `json:"cover_settled,omitempty"`
 
-	// YouTubeMusicAlbum:用 Kaset 放这首歌时,按 YouTube Music 的登记判出来的专辑(见 kasetalbum.go)。给 App 界面、上送,
+	// YouTubeMusicAlbum:播放器没报专辑时,它登记的那张:用 Kaset 放时按 YouTube Music 的登记判(见 kasetalbum.go),用波点放时
+	// 读它本机库(见 bodianlocal.go,YouTubeMusicAlbumLang 为空)。给 App 界面、上送,
 	// 以及播放器没报专辑时搜歌词用(见 lyricsSearchAlbum;Kaset 报的专辑那一栏放歌单时是歌单名,不用),不进缓存 key。
 	YouTubeMusicAlbum string `json:"youtube_music_album,omitempty"`
 	// YouTubeMusicMV:用 Kaset 放的这一版是 MV 版本(没有专辑,界面写「MV」),见 kasetalbum.go。
@@ -4135,7 +4136,7 @@ func finishTrackEnrichment(ctx context.Context, e enrichEntry, scored []scoredLy
 	// 占位专辑名(「单曲发行」)按没报专辑,见 albumIsPlaceholder。
 	coverAlbum := coverAlbumOrNone(album)
 	if coverAlbum == "" {
-		coverAlbum = kasetListedAlbumFor(youTubeMusicVideoIDFrom(ctx), durationSecs, artist, title)
+		coverAlbum = playerListedAlbum(youTubeMusicVideoIDFrom(ctx), artist, title, durationSecs)
 	}
 	// 给专辑定下的封面按显示的专辑找(entryListedAlbum 那一套):播放器报的,没报时 YouTube Music 登记的;Apple 回填的是猜的,不算。
 	listedAlbum := coverAlbum
@@ -6351,7 +6352,7 @@ func notePlayerSongIDLocked(e *enrichEntry, bundleID, id string) bool {
 
 // notePlayerSongLocked:bundleID 这个播放器报的这一首,歌曲 id 记进 PlayerSongIDs,同一拍读到的专辑 id 记进 PlayerAlbumIDs。
 // 两张表成对:歌曲 id 换了、没给新的专辑 id 时,旧的专辑 id 跟着删;同一首这一拍没读到专辑的,记下的留着。空的歌曲 id 不记。
-// 酷狗的歌曲 id 换了,按旧 id 找的网页歌曲页(KugouURL)跟着删;酷我的歌曲页(KuwoURL)按记下的 id 重拼。
+// 酷狗的歌曲 id 换了,按旧 id 找的网页歌曲页(KugouURL)跟着删;酷我的歌曲页(KuwoURL)按酷我、波点记下的 id 重拼(两家同一套曲目 id)。
 // 返回改没改。换整张表、不原地改:条目是值拷贝,表跟落盘那份快照共用。调用方持 enrichMu。
 func notePlayerSongLocked(e *enrichEntry, bundleID, songID, albumID string) bool {
 	if bundleID == "" || songID == "" {
@@ -6368,7 +6369,7 @@ func notePlayerSongLocked(e *enrichEntry, bundleID, songID, albumID string) bool
 		}
 		changed = true
 	}
-	if bundleID == kuwoMusicBundleID {
+	if bundleID == kuwoMusicBundleID || bundleID == bodianMusicBundleID {
 		if page := kuwoSongPageURL(e.PlayerSongIDs[bundleID]); e.KuwoURL != page {
 			e.KuwoURL, changed = page, true
 		}

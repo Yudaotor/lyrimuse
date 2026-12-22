@@ -20,6 +20,7 @@ func TestPlayersNeedFullDiskAccessMatchesClientPaths(t *testing.T) {
 		&kkboxLocalStorageOverride, &kkboxCacheDirOverride, &lxMusicDataDirOverride, &voxUpcomingOverride,
 		&kuwoLocalDirOverride, &kuwoUpcomingOverride, &cogUpcomingOverride, &cogPrefsOverride, &seratoLibraryOverride,
 		&anyListenDataDirOverride, &anyListenConfigPathOverride, &streetVoiceDBOverride,
+		&bodianDBOverride, &bodianLyricDirOverride, &bodianLogDirOverride,
 	}
 	saved := make([]string, len(overrides))
 	for i, o := range overrides {
@@ -55,6 +56,7 @@ func TestPlayersNeedFullDiskAccessMatchesClientPaths(t *testing.T) {
 		playerWeRead:        "",
 		playerMyGoMusic:     "",
 		playerKuwo:          "kuwo",
+		playerBodian:        "bodian_music",
 		playerCog:           "cog",
 		playerSeratoDJ:      "serato",
 		playerIINA:          "",

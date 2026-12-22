@@ -39,6 +39,7 @@ func localCacheClientPaths() map[string][]string {
 		"anylisten":      {anyListenDBPath(), anyListenConfigPath()},
 		"vox":            {voxUpcomingPath()},
 		"kuwo":           {kuwoLocalLyricDir(), kuwoUpcomingPath()},
+		"bodian_music":   {bodianDBPath(), bodianLyricDir(), bodianLogDir()},
 		"streetvoice_cn": {streetVoiceDBPath()},
 		"cog":            {cogUpcomingPath(), cogPrefsPath()},
 		"serato":         {seratoLibraryPath()},

@@ -417,14 +417,14 @@ public enum MusicPlaybackController {
     /// 窗口里的循环键(`IINAControls`),随机读不出、音量写不进,不接;any-listen 的播放顺序读它的 config.json、按它网页播放条上的
     /// 播放顺序键写(`AnyListenControls`),音量只读(`PlaybackCoordinator` 里灰着的音量胶囊);VLC 的音量走脚本的 `audio volume`,
     /// 随机、两种循环按它菜单栏「播放」里的三项(`VLCMenuControl`,已有辅助功能权限才读得到);ytm-rs 开着遥控接口时有随机、
-    /// 两种循环和音量(`YtmRsRemote`)。网易云、酷狗等没有
+    /// 两种循环和音量(`YtmRsRemote`);波点只有模式,读它的偏好、按它播放条上的模式键(`BodianControls`),音量不接。网易云、酷狗等没有
     /// .sdef(不可脚本化),而
     /// media-control 走的系统级 MediaRemote 只有播放控制 —— 对它们只能不显示这些控件(各家实测见 07 章决策 130)。
     public static func supportsExtendedControls(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .spotify || player == .kaset || player == .qqMusic || player == .amazonMusic
             || player == .reamp || player == .lxMusic || player == .vox || player == .pinePlayer || player == .foobar2000
             || player == .pearDesktop || player == .swinsian || player == .plexamp || player == .audirvana || player == .kuwo
-            || player == .cog || player == .iina || player == .anyListen || player == .vlc || player == .ytmRs
+            || player == .cog || player == .iina || player == .anyListen || player == .vlc || player == .ytmRs || player == .bodian
     }
 
     /// 这个播放器的循环档位里有没有「单曲循环」。见 MusicPlaybackMode.nextRepeat。
@@ -432,7 +432,7 @@ public enum MusicPlaybackController {
         player == .appleMusic || player == .kaset || player == .qqMusic || player == .amazonMusic || player == .vox
             || player == .pinePlayer || player == .foobar2000 || player == .pearDesktop || player == .swinsian || player == .plexamp
             || player == .audirvana || player == .kuwo || player == .cog || player == .iina || player == .anyListen || player == .vlc
-            || player == .ytmRs
+            || player == .ytmRs || player == .bodian
     }
 
     /// 这个播放器有没有「喜欢」:Apple Music(收藏)、Kaset(YouTube Music 的赞)、QQ 音乐、网易云音乐和酷狗音乐(菜单栏「喜欢歌曲」)、
@@ -980,6 +980,10 @@ public enum MusicPlaybackController {
             return ExtendedControlsState(favorited: includeFavorited ? KuwoFavoriteControl.readFavorited() : nil,
                                          mode: KuwoModeControl.readMode().map { PlaybackModeState(mode: $0, options: KuwoModeControl.options) },
                                          volume: nil)
+        case .bodian:
+            return ExtendedControlsState(favorited: nil,
+                                         mode: BodianControls.readMode().map { PlaybackModeState(mode: $0, options: BodianControls.options) },
+                                         volume: nil)
         case .vox:
             guard let c = voxControls() else { return .empty }
             return ExtendedControlsState(favorited: nil,
@@ -1143,6 +1147,8 @@ public enum MusicPlaybackController {
             return AudirvanaControls.readMode().map { PlaybackModeState(mode: $0, options: AudirvanaControls.options) }
         case .kuwo:
             return KuwoModeControl.readMode().map { PlaybackModeState(mode: $0, options: KuwoModeControl.options) }
+        case .bodian:
+            return BodianControls.readMode().map { PlaybackModeState(mode: $0, options: BodianControls.options) }
         case .vox:
             return voxControls().flatMap { voxPlaybackMode(repeatState: $0.repeatState) }
                 .map { PlaybackModeState(mode: $0, options: voxModeOptions) }
@@ -1250,6 +1256,8 @@ public enum MusicPlaybackController {
             return AudirvanaControls.setMode(mode)
         case .kuwo:
             return KuwoModeControl.setMode(mode)
+        case .bodian:
+            return BodianControls.setMode(mode)
         case .vox:
             guard let state = voxRepeatState(for: mode) else { return false }
             return runAppleScriptCapturing(voxRunningGuard + #"tell application "VOX" to set repeat state to "# + String(state)) != nil
@@ -1299,6 +1307,8 @@ public enum MusicPlaybackController {
             return nil
         case .anyListen: // 只读:读数在 `PlaybackCoordinator` 的音量提示里(灰着的胶囊),它的音量滑块按完弹层收不起来。见 02 章决策 327。
             return nil
+        case .bodian: // 它自己的音量只在界面的弹层里,只接模式。见 02 章决策 388。
+            return nil
         case .reamp:
             return ReampVolume.read()
         case .pinePlayer:
@@ -1344,7 +1354,7 @@ public enum MusicPlaybackController {
                 spotifyRunningGuard + #"tell application "Spotify" to set sound volume to \#(v)"#) != nil
         case .kaset:
             return runKasetJXACapturing("        K.setVolume(\(v));\n        return \"ok\";") == "ok"
-        case .qqMusic, .amazonMusic, .kuwo, .iina, .anyListen: // 同 soundVolume(for:):这几家不接音量。
+        case .qqMusic, .amazonMusic, .kuwo, .iina, .anyListen, .bodian: // 同 soundVolume(for:):这几家不接音量。
             return false
         case .reamp:
             return ReampVolume.set(v)

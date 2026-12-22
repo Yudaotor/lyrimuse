@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · 日本語 · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuseは、オープンソース（GPL-3.0）のmacOS用の単語ごとの歌詞Appです。macOS 14以降に対応し、Apple SiliconとIntelのどちらでも動作します。Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、KKBOX、Amazon Music、LX Music、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、そしてブラウザで再生するYouTube MusicとSpotify Web版の歌詞を単語ごとに同期して、デスクトップのフローティング歌詞、ノッチ、メニューバー、Touch Bar、歌詞ウインドウに表示します。翻訳とローマ字表記（ピンイン、粤拼、台羅、日本語のローマ字、韓国語のローマ字）にも対応し、再生履歴をLast.fmとListenBrainzにScrobbleしたり、再生中の曲をDiscordに表示したりできます。インターフェイスは簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語、ヒンディー語に対応しています。
+Lyrimuseは、オープンソース（GPL-3.0）のmacOS用の単語ごとの歌詞Appです。macOS 14以降に対応し、Apple SiliconとIntelのどちらでも動作します。Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian Music、Soda Music、KKBOX、Amazon Music、LX Music、Kaset、Pear Desktop、ytm-rs、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、Any Listen、VLC、そしてブラウザで再生するYouTube MusicとSpotify Web版の歌詞を単語ごとに同期して、デスクトップのフローティング歌詞、ノッチ、メニューバー、Touch Bar、歌詞ウインドウに表示します。翻訳とローマ字表記（ピンイン、粤拼、台羅、日本語のローマ字、韓国語のローマ字）にも対応し、再生履歴をLast.fmとListenBrainzにScrobbleしたり、再生中の曲をDiscordに表示したりできます。インターフェイスは簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語、ヒンディー語に対応しています。
 
 Lyrimuse のすべての機能について、何ができるか、設定のどこにあるか、インストール直後にオンかオフかをまとめています。最後に設定ウインドウの全項目を載せています。この一覧はコードと一緒に管理し、機能が増減するたびに更新します。
 
@@ -129,7 +129,7 @@ NetEase Cloud Music、QQ Music、Kugou、Kuwo、Migu、LRCLIB、LyricFind、Deez
 
 ### プレーヤーがこのMacに保存した歌詞をそのまま使用
 
-Apple Music、Spotify、Kugou Music、Kuwo Music、KKBOX、Amazon Music、LX Music、Any ListenがこのMacに保存した歌詞はそのまま使用でき、プレーヤーに表示されるものと同じバージョンをより速く表示できます（Apple MusicとSpotifyは、プレーヤーで歌詞を表示したことのある曲のみ）。QQ Musicでは、QQクライアントのローカルキャッシュにある単語単位の歌詞を読み取ります。NetEase Cloud Musicでは、ローカルのライブラリから再生中の曲を識別するため、検索せずに同じバージョンの歌詞を取得できます。reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA、VLCで再生するときや、Apple Musicでライブラリ内のローカルファイルを、LX Musicでローカルリストの曲を、Any Listenでローカルファイルを再生するときは、ファイルに埋め込まれた歌詞または同じ名前の.lrcファイルを使用します。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicでは、システム設定でLyrimuseに「フルディスクアクセス」を許可する必要があります。許可しなくてもオンラインで歌詞を検索できます。
+Apple Music、Spotify、Kugou Music、Kuwo Music、Bodian Music、KKBOX、Amazon Music、LX Music、Any ListenがこのMacに保存した歌詞はそのまま使用でき、プレーヤーに表示されるものと同じバージョンをより速く表示できます（Apple MusicとSpotifyは、プレーヤーで歌詞を表示したことのある曲のみ）。QQ Musicでは、QQクライアントのローカルキャッシュにある単語単位の歌詞を読み取ります。NetEase Cloud Musicでは、ローカルのライブラリから再生中の曲を識別するため、検索せずに同じバージョンの歌詞を取得できます。reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA、VLCで再生するときや、Apple Musicでライブラリ内のローカルファイルを、LX Musicでローカルリストの曲を、Any Listenでローカルファイルを再生するときは、ファイルに埋め込まれた歌詞または同じ名前の.lrcファイルを使用します。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicでは、システム設定でLyrimuseに「フルディスクアクセス」を許可する必要があります。許可しなくてもオンラインで歌詞を検索できます。
 
 - 初期設定でオフ
 - 設定の場所：プレーヤー › 権限とサービス › フルディスクアクセス
@@ -674,9 +674,9 @@ Spotifyで曲にループ動画（Canvas）がある場合、フルサイズの�
 
 <a id="feature-players"></a>
 
-### 29のプレーヤーに対応、複数選択または自動検出
+### 30のプレーヤーに対応、複数選択または自動検出
 
-Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、LX Music、Any Listen、KKBOX、StreetVoice、Amazon Music、Winamp風のreAMP、ロスレスやハイレゾ音質に特化したローカルプレーヤーVOX、無料で幅広いフォーマットに対応するローカルプレーヤーPine Player、Windowsから移植された定番のローカルプレーヤーfoobar2000、ゲーム音楽やトラッカー形式まで再生できるオープンソースのローカルプレーヤーCog、大規模ライブラリ向けのローカルプレーヤーSwinsian、自前のサーバーにあるライブラリを再生するPlexの音楽プレーヤーPlexamp、ローカルファイルを再生し、ほかの音源はプラグインで追加できるオープンソースのMyGo Music、オーディオファイル向けのハイレゾプレーヤーAudirvana、プロのDJがよく使うDJソフトSerato DJ、mpvベースのオープンソースのメディアプレーヤーIINA、VideoLANが開発するオープンソースのメディアプレーヤーVLC、YouTube MusicクライアントのKaset、オープンソースのYouTube MusicデスクトップアプリPear Desktop、Rust製のネイティブなYouTube Musicクライアントytm-rs、オーディオブックを聴くためのWeRead、macOSに内蔵のApple Podcasts（エピソードは曲として扱いませんが、Podcastsが文字起こしを保存しているエピソードは単語ごとに表示します）。複数を同時に選択することも、自動検出のままmacOSの「再生中」に表示されるプレーヤーに追従させることもできます。Apple Musicのラジオにも対応し、DJが話している間はステーション名とロゴを表示します。Spotifyのポッドキャストは、エピソード名、番組名、カバーアートを表示し、Spotifyに同期された文字起こしがあるエピソードは単語ごとに表示します。
+Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Bodian Music、Soda Music、LX Music、Any Listen、KKBOX、StreetVoice、Amazon Music、Winamp風のreAMP、ロスレスやハイレゾ音質に特化したローカルプレーヤーVOX、無料で幅広いフォーマットに対応するローカルプレーヤーPine Player、Windowsから移植された定番のローカルプレーヤーfoobar2000、ゲーム音楽やトラッカー形式まで再生できるオープンソースのローカルプレーヤーCog、大規模ライブラリ向けのローカルプレーヤーSwinsian、自前のサーバーにあるライブラリを再生するPlexの音楽プレーヤーPlexamp、ローカルファイルを再生し、ほかの音源はプラグインで追加できるオープンソースのMyGo Music、オーディオファイル向けのハイレゾプレーヤーAudirvana、プロのDJがよく使うDJソフトSerato DJ、mpvベースのオープンソースのメディアプレーヤーIINA、VideoLANが開発するオープンソースのメディアプレーヤーVLC、YouTube MusicクライアントのKaset、オープンソースのYouTube MusicデスクトップアプリPear Desktop、Rust製のネイティブなYouTube Musicクライアントytm-rs、オーディオブックを聴くためのWeRead、macOSに内蔵のApple Podcasts（エピソードは曲として扱いませんが、Podcastsが文字起こしを保存しているエピソードは単語ごとに表示します）。複数を同時に選択することも、自動検出のままmacOSの「再生中」に表示されるプレーヤーに追従させることもできます。Apple Musicのラジオにも対応し、DJが話している間はステーション名とロゴを表示します。Spotifyのポッドキャストは、エピソード名、番組名、カバーアートを表示し、Spotifyに同期された文字起こしがあるエピソードは単語ごとに表示します。
 
 - 設定の場所：プレーヤー › 音楽App
 - 設定の場所：プレーヤー › 音楽App › 検出するバージョンを選択
@@ -714,7 +714,7 @@ Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Mus
 
 ### 必要なときだけ権限を要求
 
-Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を読み取るために「オートメーション」の権限が必要です。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicは、ローカルの歌詞と再生キューを使うために「フルディスクアクセス」が必要で、Soda Music、VOX、Cogは再生キューを読み取るためにこの権限が必要です。Kuwo Musicのお気に入りとローカルのアートワークにもこの権限を使います。Apple Podcastsはエピソードの文字起こしを単語ごとに表示するためにこの権限が必要です。StreetVoiceは曲の長さ、歌詞、曲ページの読み取りにこの権限を使います。Amazon Music、Pine Player、Cog、IINAの再生位置の補正、Pine Playerのプレイリスト、QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Music、Soda Music、Amazon Music、reAMP、Pine Player、foobar2000、Cog、IINA、Any Listenのシャッフル、リピート、お気に入りボタン、foobar2000とCogの音量、およびほかのAppが「再生中」を占有しているときのQQ Music、Kuwo Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生ボタンには、「アクセシビリティ」の権限が必要です。ブラウザのWebプレーヤーには、ブラウザに対する「オートメーション」の権限と、ブラウザで「AppleイベントからのJavaScriptを許可」をオンにすることが必要です。Serato DJは初回に「ローカルネットワーク」へのアクセスを許可する必要があります。Pear DesktopでAPIサーバを有効にして「許可」をクリックすると、ミュージックビデオやポッドキャストを判別し、この先の数曲の歌詞を前もって用意できます。ytm-rsの設定の「連携」でStream Deckをオンにすると、シャッフル、リピート、お気に入り、音量を読み書きでき、再生位置もより正確になります。そのほかのプレーヤーには権限は不要です。設定には各項目の現在の許可状態が表示されます。VLCの「オートメーション」権限は、音量と、ほかのアプリが「再生中」を占めているときの再生ボタンにだけ使います。VLCのシャッフルとリピートのボタン、プレイリストを読んで次の歌詞を先に用意する機能は、Lyrimuseにすでに「アクセシビリティ」の権限があるときだけ使えます。
+Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を読み取るために「オートメーション」の権限が必要です。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicは、ローカルの歌詞と再生キューを使うために「フルディスクアクセス」が必要で、Soda Music、VOX、Cogは再生キューを読み取るためにこの権限が必要です。Kuwo Musicのお気に入りとローカルのアートワークにもこの権限を使います。Apple Podcastsはエピソードの文字起こしを単語ごとに表示するためにこの権限が必要です。StreetVoiceは曲の長さ、歌詞、曲ページの読み取りにこの権限を使います。Amazon Music、Pine Player、Cog、IINAの再生位置の補正、Pine Playerのプレイリスト、QQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Kugou Music、Soda Music、Amazon Music、reAMP、Pine Player、foobar2000、Cog、IINA、Any Listenのシャッフル、リピート、お気に入りボタン、foobar2000とCogの音量、およびほかのAppが「再生中」を占有しているときのQQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生ボタンには、「アクセシビリティ」の権限が必要です。ブラウザのWebプレーヤーには、ブラウザに対する「オートメーション」の権限と、ブラウザで「AppleイベントからのJavaScriptを許可」をオンにすることが必要です。Serato DJは初回に「ローカルネットワーク」へのアクセスを許可する必要があります。Pear DesktopでAPIサーバを有効にして「許可」をクリックすると、ミュージックビデオやポッドキャストを判別し、この先の数曲の歌詞を前もって用意できます。ytm-rsの設定の「連携」でStream Deckをオンにすると、シャッフル、リピート、お気に入り、音量を読み書きでき、再生位置もより正確になります。そのほかのプレーヤーには権限は不要です。設定には各項目の現在の許可状態が表示されます。VLCの「オートメーション」権限は、音量と、ほかのアプリが「再生中」を占めているときの再生ボタンにだけ使います。VLCのシャッフルとリピートのボタン、プレイリストを読んで次の歌詞を先に用意する機能は、Lyrimuseにすでに「アクセシビリティ」の権限があるときだけ使えます。
 
 - 設定の場所：プレーヤー › 権限とサービス › オートメーション権限
 - 設定の場所：プレーヤー › 権限とサービス › フルディスクアクセス
@@ -726,7 +726,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を�
 
 ### 再生コントロールとシーク
 
-歌詞ウインドウや展開したノッチで、再生、一時停止、曲の切り替えができ、進行状況バーをドラッグしてシークできます。シャッフル、リピート、お気に入り、音量はプレーヤーの対応状況によります。Apple Music、Spotify、Kaset、QQ Music、Kuwo Music、Amazon Music、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、Pear Desktop、ytm-rs、IINA、Any Listen、VLC、ブラウザのYouTube Musicはその一部またはすべてに対応し、NetEase Cloud Music、Kugou Music、Soda Music、LX Music、MyGo Musicはお気に入りに対応します。LX Musicは、その設定でOpen APIをオンにすると音量も調整できます。再生、一時停止、曲の切り替え、お気に入りには、グローバルなキーボードショートカットも割り当てられます。ブラウザの動画などのAppがシステムの「再生中」を占有している間は、QQ Music、Kuwo Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生、一時停止、曲の切り替えは各Appのメニューや再生バーを通じて操作するため、シークはできません。VLCはその代わりにVLC自身のAppleScriptで操作します。
+歌詞ウインドウや展開したノッチで、再生、一時停止、曲の切り替えができ、進行状況バーをドラッグしてシークできます。シャッフル、リピート、お気に入り、音量はプレーヤーの対応状況によります。Apple Music、Spotify、Kaset、QQ Music、Kuwo Music、Bodian Music、Amazon Music、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、Pear Desktop、ytm-rs、IINA、Any Listen、VLC、ブラウザのYouTube Musicはその一部またはすべてに対応し、NetEase Cloud Music、Kugou Music、Soda Music、LX Music、MyGo Musicはお気に入りに対応します。LX Musicは、その設定でOpen APIをオンにすると音量も調整できます。再生、一時停止、曲の切り替え、お気に入りには、グローバルなキーボードショートカットも割り当てられます。ブラウザの動画などのAppがシステムの「再生中」を占有している間は、QQ Music、Kuwo Music、Bodian Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生、一時停止、曲の切り替えは各Appのメニューや再生バーを通じて操作するため、シークはできません。VLCはその代わりにVLC自身のAppleScriptで操作します。
 
 - 設定の場所：歌詞の表示 › ノッチ › 展開時 › 再生コントロールを表示
 - 設定の場所：キーボードショートカット › 再生/一時停止
@@ -739,7 +739,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を�
 
 ### ワンクリックで曲のページを開く
 
-「⋯」メニューでクリックすると、現在の曲、そのアルバム、アーティストの、そのプラットフォーム上のページを開けます。Apple MusicとKKBOXはそれぞれのAppで開き、Spotifyの曲はSpotifyのAppで開きます。それ以外はWebページで開きます：Spotifyのアルバムとアーティスト、QQ Music、Soda Music、Amazon Music、YouTube Music。Kuwo Music、NetEase Cloud MusicとKugou Musicは曲のページのみです。
+「⋯」メニューでクリックすると、現在の曲、そのアルバム、アーティストの、そのプラットフォーム上のページを開けます。Apple MusicとKKBOXはそれぞれのAppで開き、Spotifyの曲はSpotifyのAppで開きます。それ以外はWebページで開きます：Spotifyのアルバムとアーティスト、QQ Music、Soda Music、Amazon Music、YouTube Music。Kuwo Music、Bodian Music、NetEase Cloud MusicとKugou Musicは曲のページのみです。
 
 <a id="feature-about-panels"></a>
 

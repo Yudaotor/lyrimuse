@@ -1065,6 +1065,10 @@ func (p *poller) albumHintFor(s snapshot) string {
 	if album := kasetListedAlbumFor(kasetVideoIDFor(s.Bundle, s.Artist, s.Title), s.Duration, s.Artist, s.Title); album != "" {
 		return album
 	}
+	// 波点的会话不报专辑,用它本机库里给这一首登记的,界面显示的也是它。
+	if album := bodianListedAlbum(s.Bundle, s.Artist, s.Title, s.Duration); album != "" {
+		return album
+	}
 	return appleAlbumHint(p.ctx, s.Artist, s.Title, albumHintDurationSecs(s), lyricResolvedArtists(s.Artist, s.Title, s.Album))
 }
 

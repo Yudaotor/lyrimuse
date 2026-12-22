@@ -20,7 +20,8 @@ import (
 //   - KKBOX:客户端缓存的单曲详情里的专辑图 600 档(kkboxPlayingInfo.cover);
 //   - Amazon Music:目录缓存里这首(按 ASIN)的 album.image,换成同尺寸的 JPEG;
 //   - 洛雪音乐:列表里这一首的 meta.picUrl(放过才有),换成 https(lxMusicCoverURL);
-//   - 酷狗:推荐流时 sqlite 那份队列里当前这首的 albumImgUrl,填上尺寸、换成 https(kugouPlayingCoverURL)。
+//   - 酷狗:推荐流时 sqlite 那份队列里当前这首的 albumImgUrl,填上尺寸、换成 https(kugouPlayingCoverURL);
+//   - 波点:放过的歌里这一首的 albumPic,换成同一路径的原图(bodianPlayingCoverURL)。
 // Spotify、Kaset、YouTube Music 网页版的封面地址 App 自己读得到,不经这里。
 
 // 同一首多久再读一次:trackEnrichment 在同一首歌的播放期间每几秒进来一次,本机数据(sqlite、plist、LevelDB)
@@ -47,7 +48,7 @@ func playerCoverTTL(cover string) time.Duration {
 	return playerCoverHitTTL
 }
 
-// playerCoverURLFor:当前播放器给这首记下的封面地址;不是上面五家、本机数据里没有都返回 ""。要读别的 App 的
+// playerCoverURLFor:当前播放器给这首记下的封面地址;不是上面几家、本机数据里没有都返回 ""。要读别的 App 的
 // 本机文件,调用方不能持着 enrichMu(Amazon 那条经 amazonASINFor 会取它)。kkbox 是同一拍已经取好的那份
 // (kkboxPlayingInfoFor 自己记 30 秒)。
 func playerCoverURLFor(bundleID, artist, title, album string, durationSecs float64, kkbox kkboxPlayingInfo) string {
@@ -58,7 +59,7 @@ func playerCoverURLFor(bundleID, artist, title, album string, durationSecs float
 	switch bundleID {
 	case kkboxBundleID:
 		return kkbox.cover
-	case neteaseMusicBundleID, qqMusicBundleID, amazonMusicBundleID, lxMusicBundleID, kugouMusicBundleID:
+	case neteaseMusicBundleID, qqMusicBundleID, amazonMusicBundleID, lxMusicBundleID, kugouMusicBundleID, bodianMusicBundleID:
 	default:
 		return ""
 	}
@@ -85,6 +86,8 @@ func playerCoverURLFor(bundleID, artist, title, album string, durationSecs float
 		cover = qqPlayingCoverURL(artist, title)
 	case amazonMusicBundleID:
 		cover = amazonPlayingCoverURL(artist, title, album)
+	case bodianMusicBundleID:
+		cover = bodianPlayingCoverURL(artist, title, durationSecs)
 	case lxMusicBundleID:
 		cover = lxMusicCoverURL(artist, title, durationSecs)
 	}

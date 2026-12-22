@@ -297,6 +297,9 @@ extension PlaybackPlayer {
         /// 按它网页播放条上的键(any-listen `AnyListenControls`):播放顺序键、收藏键,失焦时的播放 / 暂停、上一首、下一首。
         /// 播放顺序、喜欢的状态读它的 config.json 和库,不读界面;没有音量写入。
         case pressesWebPlayBar
+        /// 按窗口播放条上的键(波点音乐 `BodianControls`):播放模式键,失焦时的播放 / 暂停、上一首、下一首。当前模式读它的偏好;
+        /// 没有喜欢、音量。
+        case pressesModeAndTransport
     }
 
     /// 不要这项权限的播放器为 nil(`needsAccessibilityPermission`,源头 shared/players.json)。
@@ -314,6 +317,7 @@ extension PlaybackPlayer {
         case .iina: return .calibratesAndPressesRepeat
         case .audirvana: return .adjustsModeAndVolume
         case .anyListen: return .pressesWebPlayBar
+        case .bodian: return .pressesModeAndTransport
         default: return nil
         }
     }
@@ -345,9 +349,9 @@ extension PlaybackPlayer {
     }
 
     /// 引擎本机数据访问状态里这家的来源名(`localcacheprobe.go` `localCacheClientPaths` 的键):有自家歌词源的就是歌词源的名字,
-    /// 没有自家歌词源的用各自的 id(`vox`、`cog`、`apple_podcasts`、`streetvoice_cn`)。
+    /// 没有自家歌词源的用各自的 id(`vox`、`cog`、`apple_podcasts`、`streetvoice_cn`)。波点音乐的歌词按酷我的认,读的却是它自己的目录,也用各自的 id。
     public var localCacheSource: String? {
-        self == .vox || self == .cog || self == .applePodcasts || self == .streetVoiceCN ? rawValue : nativeLyricSource
+        self == .vox || self == .cog || self == .applePodcasts || self == .streetVoiceCN || self == .bodian ? rawValue : nativeLyricSource
     }
 
     /// 「自动化」权限替这个播放器做什么。引导页、设置页那张卡的说明按它分开写。

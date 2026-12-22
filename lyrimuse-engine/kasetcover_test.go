@@ -37,7 +37,7 @@ func TestCoverAlbumUsesKasetListedAlbum(t *testing.T) {
 	for _, want := range []string{
 		"coverAlbum := coverAlbumForTrack(withYouTubeMusicVideoID(context.Background(), kasetVideoID), artist, title, album, durationSecs)",
 		"\tctx = withCachedYouTubeMusicVideoIDLocked(ctx, key)\n\tenrichMu.Unlock()\n",
-		"\t\tcoverAlbum = kasetListedAlbumFor(youTubeMusicVideoIDFrom(ctx), durationSecs, artist, title)\n",
+		"\t\tcoverAlbum = playerListedAlbum(youTubeMusicVideoIDFrom(ctx), artist, title, durationSecs)\n",
 	} {
 		if !containsCode(string(src), want) {
 			t.Errorf("enrich.go 缺 %q:选封面的三处都要先看登记的专辑", want)
