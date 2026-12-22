@@ -2,6 +2,32 @@ import AppKit
 import SwiftUI
 import LyrimuseCore
 
+/// 读音 / 译文共用的「跟随正文 / 自定义」取色器。切到自定义时才取当前的跟随色。
+struct SubLineColorPicker: View {
+    @Binding var hex: String
+    let seedHex: () -> String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            SettingsGlassMenuPicker(
+                selection: Binding<Bool>(
+                    get: { !hex.isEmpty },
+                    set: { custom in
+                        guard custom != !hex.isEmpty else { return }
+                        hex = custom ? seedHex() : ""
+                    }),
+                options: [false, true],
+                label: { $0 ? L10n.t("自定义") : L10n.t("跟随正文") },
+                compact: true)
+            if !hex.isEmpty {
+                AppColorPicker(selection: Binding(
+                    get: { Color(hexWithAlpha: hex) },
+                    set: { hex = $0.hexStringWithAlpha }))
+            }
+        }
+    }
+}
+
 /// 自制的轻量取色器,取代系统 `ColorPicker` 弹出的 `NSColorPanel`。
 ///
 /// 为什么不用系统的:`NSColorPanel` 是全系统共用的那一个(Preview / Keynote / Xcode 点开都是它),

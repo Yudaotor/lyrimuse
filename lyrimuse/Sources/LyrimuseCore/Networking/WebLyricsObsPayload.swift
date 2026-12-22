@@ -23,6 +23,8 @@ public enum WebLyricsObsPayload {
         public var weights: [Int]
         public var sung: String
         public var unsung: String
+        /// 自定义译文色(含不透明度)。nil 时跟随正文,彩虹也跟着走。
+        public var translationColor: String?
         public var stroke: String?
         /// 描边粗细档,同悬浮歌词(`OverlayTextStrokeWidth`);只在 `stroke` 非 nil 时发出去。
         public var strokeWidth: OverlayTextStrokeWidth
@@ -49,7 +51,7 @@ public enum WebLyricsObsPayload {
         public var readingPosition: PerWordReadingPosition
 
         public init(fontFamily: String, fontSize: Double, weights: [Int], sung: String, unsung: String,
-                    stroke: String?, strokeWidth: OverlayTextStrokeWidth = .default, card: String?,
+                    translationColor: String? = nil, stroke: String?, strokeWidth: OverlayTextStrokeWidth = .default, card: String?,
                     showRomanization: Bool, showTranslation: Bool, showNextLine: Bool,
                     karaoke: Bool, alignment: OverlayDuetAlignmentOverride, overflow: OverlayLineOverflow,
                     spacing: OverlayRowSpacing.Values, scale: OverlayRowFontScale.Values = .standard, width: Double, hideWhenPaused: Bool, lineChangeAnimation: Bool,
@@ -60,6 +62,7 @@ public enum WebLyricsObsPayload {
             self.weights = weights
             self.sung = sung
             self.unsung = unsung
+            self.translationColor = translationColor
             self.stroke = stroke
             self.strokeWidth = strokeWidth
             self.card = card
@@ -96,6 +99,7 @@ public enum WebLyricsObsPayload {
             "width": s.width, "hidePaused": s.hideWhenPaused, "anim": s.lineChangeAnimation,
             "duet": [s.duetStageInset, s.duetCenterInset], "songCard": s.songCard.rawValue,
         ]
+        if let color = s.translationColor { o["trColor"] = color }
         if let stroke = s.stroke {
             o["stroke"] = stroke
             o["strokeWidth"] = Double(s.strokeWidth.points)

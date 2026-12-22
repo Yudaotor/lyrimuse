@@ -1036,7 +1036,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 393. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 394. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1154,6 +1154,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 393. Bir ayara 
 - **Kontur Kalınlığı**
 - **Metin Opaklığı**
 - **Söylenmemiş Kısım Rengi**
+- **Çeviri Rengi**
 - **Arka Plan Rengi**
 - **Buzlu Cam Arka Plan**
 - **Cam Yoğunluğu**

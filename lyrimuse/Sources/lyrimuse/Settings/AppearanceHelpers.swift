@@ -46,6 +46,9 @@ extension Color {
     }
 
     var hexStringWithAlpha: String { NSColor(self).hexStringWithAlpha }
+
+    /// 悬浮歌词的译文跟随正文时,取色器的初值和实际画出来的颜色要一样。
+    var overlayTranslation: Color { opacity(0.75) }
 }
 
 extension LyricsWindowSubLineColor.RGBA {

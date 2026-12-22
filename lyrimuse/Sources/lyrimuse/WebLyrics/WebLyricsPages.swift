@@ -1076,10 +1076,11 @@ enum WebLyricsPages {
           // 彩虹时字是透明的(颜色由流动渐变给),副行打的折改用整行不透明度(`pct`)。渐变只铺在没有逐字片段的行上(`rb`):
           // 铺在含逐字片段的行上会从半透明的未唱字底下透上来,逐字的已唱 / 未唱就看不出了;那种行由每个逐字片段自己铺。
           function row(inner, o) {
-            const fade = style.rainbow && o.pct ? `opacity:${o.pct / 100};` : '';
-            const rb = /class="w[ "]/.test(inner) ? '' : ' rb';
+            // 自定义译文色自带不透明度,不参与彩虹蒙版和整行淡化。
+            const rb = o.fixedColor || /class="w[ "]/.test(inner) ? '' : ' rb';
+            const fade = style.rainbow && !o.fixedColor && o.pct ? `opacity:${o.pct / 100};` : '';
             return `<div class="row tx${rb}${o.cls ? ' ' + o.cls : ''}" data-side="${o.side || ''}"${o.rtl ? ' data-rtl="1"' : ''} style="font-size:${o.em}em;font-weight:${o.weight};${o.fit ? `--fit:${o.fit};` : ''}` +
-              `color:${o.color};${fade}margin-top:${(o.top || 0) * unit()}px"><span class="in${o.cols ? ' cols' : ''}"${dirAttr(o.rtl)}>${inner}</span></div>`;
+              `color:${o.fixedColor || o.color};${fade}margin-top:${(o.top || 0) * unit()}px"><span class="in${o.cols ? ' cols' : ''}"${dirAttr(o.rtl)}>${inner}</span></div>`;
           }
           function perWord(line) { return !!(style.karaoke && style.roma && line.w && line.g); }
           function wordSpans(ws, fill, lineRtl) {
@@ -1137,8 +1138,8 @@ enum WebLyricsPages {
             // 读音标在字上方(rubyUp,整行或逐词)时译文上面是字,跟没有读音的行一样(同 `OverlayRowSpacing.spacing`)。
             const afterReading = !style.rubyUp && (wholeReading(line) || perWord(line));
             const trTop = afterReading ? Math.max(0, style.spacing[1]) : style.spacing[1];
-            if (style.tr && line.tr) html += row(esc(line.tr), { em: rowEm(1), weight: style.weights[2], color: color(75), pct: 75, top: trTop, side, cls,
-                                                                 rtl: rtlText(line.tr) });
+            if (style.tr && line.tr) html += row(esc(line.tr), { em: rowEm(1), weight: style.weights[2], color: color(75), pct: 75,
+                                                                 fixedColor: style.trColor, top: trTop, side, cls, rtl: rtlText(line.tr) });
             return html;
           }
           // 这一句下面最后一行是读音带:没有译文那一行,读音在字下方,最后是整行读音那一行或逐词读音。

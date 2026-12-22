@@ -3,7 +3,7 @@ import AppKit
 import Foundation
 
 // 经典悬浮窗"配色主题"——内置预设一键套用 + 自定义主题另存复用。只打包配色字段:文字色
-// (= 逐字的已唱色)与它的「跟随封面」、未唱色与它的「跟随封面」、背景色、毛玻璃开关与浓淡、
+// (= 逐字的已唱色)与它的「跟随封面」、未唱色与它的「跟随封面」、译文色、背景色、毛玻璃开关与浓淡、
 // 描边开关与描边色;不含字体/字号(那是排版,不该被同一个"主题"捆在一起改动)。
 // 毛玻璃浓淡只在主题开着毛玻璃时才套用、才参与判等:不开毛玻璃的主题不该改掉用户自己选的浓淡。
 // 「跟随封面」进主题,是为了让全新安装的那套配置(文字色跟随封面 + 白描边)本身就是一套可以
@@ -18,6 +18,8 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
     public var name: String
     public var foregroundColorHex: String
     public var karaokeUnsungColorHex: String
+    /// 空串跟随正文。自定义时即使开着彩虹,译文仍用指定色。
+    public var translationColorHex: String
     public var backgroundColorHex: String
     /// 背景底下垫毛玻璃(`AppSettings.overlayBackgroundGlass`),背景色当玻璃上的着色。
     public var backgroundGlass: Bool
@@ -36,7 +38,8 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
     /// 内置预设都走这条,未唱色永远跟自己的文字色成对。
     init(
         id: String = UUID().uuidString, name: String,
-        foregroundColorHex: String, karaokeUnsungColorHex: String? = nil, backgroundColorHex: String,
+        foregroundColorHex: String, karaokeUnsungColorHex: String? = nil, translationColorHex: String = "",
+        backgroundColorHex: String,
         backgroundGlass: Bool = false, glassIntensity: OverlayGlassIntensity = .default,
         textStrokeEnabled: Bool, textStrokeColorHex: String,
         followsCoverArt: Bool = false, karaokeUnsungFollowsCoverArt: Bool = false, rainbow: Bool = false
@@ -45,6 +48,7 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
         self.name = name
         self.foregroundColorHex = foregroundColorHex
         self.karaokeUnsungColorHex = karaokeUnsungColorHex ?? AppSettings.dimmedForegroundHex(foregroundColorHex)
+        self.translationColorHex = translationColorHex
         self.backgroundColorHex = backgroundColorHex
         self.backgroundGlass = backgroundGlass
         self.glassIntensity = glassIntensity
@@ -53,6 +57,12 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
         self.followsCoverArt = followsCoverArt
         self.karaokeUnsungFollowsCoverArt = karaokeUnsungFollowsCoverArt
         self.rainbow = rainbow
+    }
+
+    /// 旧主题没有这一项,读不出颜色也按跟随处理,不让一项坏值挡住整组主题。
+    static func translationHex(_ stored: String?) -> String {
+        guard let stored, !stored.isEmpty else { return "" }
+        return NSColor(hexStringWithAlpha: stored)?.hexStringWithAlpha ?? ""
     }
 
     // 手写解码,兼容两类老 JSON:
@@ -82,6 +92,7 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
         foregroundColorHex = try c.decode(String.self, forKey: .foregroundColorHex)
         karaokeUnsungColorHex = try c.decodeIfPresent(String.self, forKey: .karaokeUnsungColorHex)
             ?? AppSettings.dimmedForegroundHex(foregroundColorHex)
+        translationColorHex = Self.translationHex(try? c.decodeIfPresent(String.self, forKey: .translationColorHex))
         backgroundColorHex = try c.decode(String.self, forKey: .backgroundColorHex)
         backgroundGlass = try c.decodeIfPresent(Bool.self, forKey: .backgroundGlass) ?? false
         glassIntensity = (try? c.decodeIfPresent(OverlayGlassIntensity.self, forKey: .glassIntensity)) ?? .default
@@ -104,6 +115,7 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
         try c.encode(name, forKey: .name)
         try c.encode(foregroundColorHex, forKey: .foregroundColorHex)
         try c.encode(karaokeUnsungColorHex, forKey: .karaokeUnsungColorHex)
+        try c.encode(translationColorHex, forKey: .translationColorHex)
         try c.encode(backgroundColorHex, forKey: .backgroundColorHex)
         try c.encode(backgroundGlass, forKey: .backgroundGlass)
         try c.encode(glassIntensity, forKey: .glassIntensity)
@@ -115,7 +127,8 @@ public struct ColorTheme: Codable, Identifiable, Hashable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, foregroundColorHex, karaokeUnsungColorHex, backgroundColorHex, backgroundGlass, glassIntensity
+        case id, name, foregroundColorHex, karaokeUnsungColorHex, translationColorHex
+        case backgroundColorHex, backgroundGlass, glassIntensity
         case textStrokeEnabled, textStrokeColorHex, followsCoverArt, karaokeUnsungFollowsCoverArt, rainbow
         case legacyTextShadowEnabled = "textShadowEnabled"
         case legacyTextShadowColorHex = "textShadowColorHex"
@@ -249,6 +262,7 @@ extension ColorTheme {
     public func hasSameColors(as other: ColorTheme) -> Bool {
         rainbow == other.rainbow
             && (rainbow || textColorsMatch(other))
+            && translationColorHex == other.translationColorHex
             && backgroundColorHex == other.backgroundColorHex
             && backgroundGlass == other.backgroundGlass
             && (!backgroundGlass || glassIntensity == other.glassIntensity)
@@ -270,6 +284,7 @@ extension ColorTheme {
             name: name,
             foregroundColorHex: settings.foregroundColorHex,
             karaokeUnsungColorHex: settings.karaokeUnsungColorHex,
+            translationColorHex: settings.overlayTranslationColorHex,
             backgroundColorHex: settings.backgroundColorHex,
             backgroundGlass: settings.overlayBackgroundGlass,
             glassIntensity: settings.overlayGlassIntensity,
@@ -291,6 +306,7 @@ extension ColorTheme {
         settings.karaokeUnsungFollowsCoverArt = karaokeUnsungFollowsCoverArt
         settings.foregroundColorHex = foregroundColorHex
         settings.karaokeUnsungColorHex = karaokeUnsungColorHex
+        settings.overlayTranslationColorHex = translationColorHex
         settings.backgroundColorHex = backgroundColorHex
         settings.overlayBackgroundGlass = backgroundGlass
         if backgroundGlass { settings.overlayGlassIntensity = glassIntensity }

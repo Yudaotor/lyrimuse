@@ -83,6 +83,14 @@ private final class OverlayPlayback: ObservableObject {
     /// (那份保留给设置页预览等别处),这里预组合成单个去重值:三个输入(动态高亮色/
     /// "跟随封面"开关/手选前景色)任何一个变了才发一次。
     @Published private(set) var displayForegroundColor: Color = .white
+    @Published private(set) var fixedTranslationColor: Color?
+    var displayTranslationColor: Color { fixedTranslationColor ?? displayForegroundColor.overlayTranslation }
+
+    /// 自定义的译文用自己的颜色和不透明度,不能再拿它当彩虹的蒙版。
+    func usesRainbow(translation: Bool) -> Bool {
+        rainbow && (!translation || fixedTranslationColor == nil)
+    }
+
     /// 字换成流动彩虹(`AppSettings.overlayRainbow`)。只管歌词:图层行带 `Spec.rainbow`(字用 `LyricsOverlayView.karaokeFillInk` /
     /// `karaokeUnsungInk` 画),SwiftUI 画歌词的地方套 `LyricStrokeRainbow`(只看透明度)。上下两个显示色不变,状态文案、提示、
     /// 间奏三点照旧用它们。
@@ -258,6 +266,8 @@ private final class OverlayPlayback: ObservableObject {
                 .map { accent, follows, fg in (follows ? accent : nil) ?? fg }
                 .removeDuplicates()
                 .sink { [weak self] in self?.displayForegroundColor = $0 },
+            s.$overlayTranslationColorHex.removeDuplicates()
+                .sink { [weak self] in self?.fixedTranslationColor = $0.isEmpty ? nil : Color(hexWithAlpha: $0) },
             s.$overlayRainbow.removeDuplicates().sink { [weak self] in self?.rainbow = $0 },
             s.$overlayTextOpacity.map { OverlayTextOpacity.clamped($0) }.removeDuplicates()
                 .sink { [weak self] in self?.textOpacity = $0 },
@@ -1237,15 +1247,15 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             .truncationMode(.tail)
             .lyricTypesetting(text, translation: translation)
         return ViewThatFits(in: .horizontal) {
-            lyricStroke(base)
-            lyricStroke(base.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading))
+            lyricStroke(base, translation: translation)
+            lyricStroke(base.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading), translation: translation)
         }
     }
 
     /// SwiftUI 画歌词的那几条路(整行主行、读音、译文、下一句)套描边;选了彩虹时字当蒙版、颜色换成流动彩虹
     /// (`LyricStrokeRainbow`)。状态文案、提示不走这里,彩虹时照旧白字。
-    private func lyricStroke<V: View>(_ text: V) -> some View {
-        text.modifier(LyricStrokeRainbow(rainbow: playback.rainbow, flowing: rainbowFlowing,
+    private func lyricStroke<V: View>(_ text: V, translation: Bool = false) -> some View {
+        text.modifier(LyricStrokeRainbow(rainbow: playback.usesRainbow(translation: translation), flowing: rainbowFlowing,
                                          strokeEnabled: playback.textStrokeEnabled, strokeWidth: playback.textStrokeWidth,
                                          strokeColor: playback.textStrokeColor))
     }
@@ -1283,7 +1293,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 timingEpoch: playback.timingEpoch,
                 rate: playback.playbackRate,
                 translation: translation,
-                rainbow: playback.rainbow),
+                rainbow: playback.usesRainbow(translation: translation)),
             nowMs: Self.lyricsNowMs,
             contentRectSink: sink,
             sinkOwner: sinkOwner)
@@ -1488,7 +1498,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// 上下交替时下一句的整行读音 / 译文,字号和颜色同当前句那两行。滚动模式用开唱后那一行同一种图层行(静止):
     /// 开唱时换成配速图层行,字不挪(同下一句那一行,见 04 章决策 97);换行模式跟当前句那两行同一种折行的字。
     @ViewBuilder private func alternateNextSecondaryRow(_ text: String, translation: Bool) -> some View {
-        let color = playback.displayForegroundColor.opacity(translation ? 0.75 : 0.6)
+        let color = translation ? playback.displayTranslationColor : playback.displayForegroundColor.opacity(0.6)
         if playback.lineOverflow == .scroll {
             let ns = NSColor(color)
             OverlayScrollingLyricRow(
@@ -1504,7 +1514,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                     paused: true,
                     translation: translation,
                     still: true,
-                    rainbow: playback.rainbow),
+                    rainbow: playback.usesRainbow(translation: translation)),
                 nowMs: Self.lyricsNowMs)
             .frame(maxWidth: .infinity)
             .frame(height: alternateSecondaryRowHeight(translation: translation))
@@ -1513,7 +1523,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 .font(translation ? playback.translationFont : playback.romanizationFont)
                 .foregroundStyle(color)
                 .lyricTypesetting(text, translation: translation)
-                .overlayLineFit(playback.lineOverflow))
+                .overlayLineFit(playback.lineOverflow), translation: translation)
                 .frame(maxWidth: .infinity, alignment: frameAlignment(for: nextLineDuetSide))
                 .multilineTextAlignment(textAlignment(for: nextLineDuetSide))
         }
@@ -1805,26 +1815,26 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         }
     }
 
-    /// 译文那一行,同上——抽出来只为了换序,内容/样式一个字没变。
+    /// 译文这一行。配速滚动、静止和换行都跟上下交替时的下一句用同一份译文色。
     @ViewBuilder private var translationRow: some View {
         if let tr = translationRowText, rowPlan.translation?.motion == .paced, let window = pacedWindow {
             reportingSinkRect(
                 pacedLayerRow(key: tr, text: tr, font: playback.overlayNSFonts.translation,
-                              color: playback.displayForegroundColor.opacity(0.75), alignment: duetSide,
+                              color: playback.displayTranslationColor, alignment: duetSide,
                               height: playback.scrollRowHeight(playback.overlayNSFonts.translation),
                               window: window, translation: true, sink: translationRowSink, sinkOwner: AnyHashable(tr)),
                 sink: translationRowSink, owner: AnyHashable(tr))
         } else if let tr = translationRowText, rowPlan.translation?.motion == .still {
             reportingTextRect(stillUpcomingText(tr, font: playback.translationFont,
-                                                color: playback.displayForegroundColor.opacity(0.75),
+                                                color: playback.displayTranslationColor,
                                                 translation: true))
         } else if let tr = translationRowText {
             reportingTextRect(
                 lyricStroke(Text(tr)
                     .font(playback.translationFont)
-                    .foregroundStyle(playback.displayForegroundColor.opacity(0.75))
+                    .foregroundStyle(playback.displayTranslationColor)
                     .lyricTypesetting(tr, translation: true)
-                    .overlayLineFit(playback.lineOverflow))
+                    .overlayLineFit(playback.lineOverflow), translation: true)
                     .overlayScroll(playback.lineOverflow == .scroll, id: tr, alignment: marqueeRestingAlignment,
                                    height: playback.scrollRowHeight(playback.overlayNSFonts.translation)))
         }

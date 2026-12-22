@@ -1036,7 +1036,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 393. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 394. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1154,6 +1154,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 393. Gib einen N
 - **Konturstärke**
 - **Textdeckkraft**
 - **Farbe ungesungen**
+- **Farbe Übersetzung**
 - **Hintergrundfarbe**
 - **Milchglas-Hintergrund**
 - **Glasdichte**

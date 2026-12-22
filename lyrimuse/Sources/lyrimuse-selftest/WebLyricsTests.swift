@@ -589,12 +589,15 @@ func runWebLyricsTests() {
         expectEqual(styleObject?["anim"] as? Bool, true, "网页歌词: style 带换句动画")
         expectEqual(styleObject?["rainbow"] == nil, true, "网页歌词: 没选彩虹时 style 不带彩虹")
         expectEqual(styleObject?["strokeWidth"] == nil, true, "网页歌词: 不描边时 style 不带描边粗细")
+        expectEqual(styleObject?["trColor"] == nil, true, "网页歌词: 译文跟随正文时不带单独的颜色")
         let rainbowJSON = WebLyricsObsPayload.style(.init(
             fontFamily: "", fontSize: 31, weights: [600, 400, 300, 400], sung: "rgba(255,255,255,1.0)", unsung: "rgba(255,255,255,0.45)",
-            stroke: "rgba(0,0,0,0.9)", card: nil, showRomanization: true, showTranslation: false, showNextLine: true, karaoke: true,
+            translationColor: "rgba(224,240,255,0.8)", stroke: "rgba(0,0,0,0.9)", card: nil,
+            showRomanization: true, showTranslation: true, showNextLine: true, karaoke: true,
             alignment: .leading, overflow: .scroll, spacing: .init(romanization: 4, translation: 6, nextLine: 99),
             width: 640, hideWhenPaused: true, lineChangeAnimation: true, duetStageInset: 76, duetCenterInset: 84, rainbow: true))
         let rainbowObject = (try? JSONSerialization.jsonObject(with: Data(rainbowJSON.utf8))) as? [String: Any]
+        expectEqual(rainbowObject?["trColor"] as? String, "rgba(224,240,255,0.8)", "网页歌词: 彩虹下也保留译文自己的颜色和不透明度")
         expectEqual(rainbowObject?["strokeWidth"] as? Double, 1.2, "网页歌词: 描边时 style 带描边粗细,默认档 1.2")
         let thinJSON = WebLyricsObsPayload.style(.init(
             fontFamily: "", fontSize: 31, weights: [600, 400, 300, 400], sung: "rgba(0,0,0,1.0)", unsung: "rgba(0,0,0,0.55)",
@@ -795,9 +798,9 @@ func runWebLyricsTests() {
         // App 那边两色照旧发(歌名卡、三点用),彩虹开关一变就重发样式。
         expectEqual(sourceBytes(pagesSource, contain: "background-image: var(--rb); background-size: var(--rbw) 100%; background-repeat: repeat-x; background-attachment: fixed;")
                         && sourceBytes(pagesSource, contain: "rgba(0,0,0,var(--rbu)) var(--p, 0%)")
-                        && sourceBytes(pagesSource, contain: "const fade = style.rainbow && o.pct ? `opacity:${o.pct / 100};` : '';")
+                        && sourceBytes(pagesSource, contain: "const fade = style.rainbow && !o.fixedColor && o.pct ? `opacity:${o.pct / 100};` : '';")
                         && sourceBytes(pagesSource, contain: "#card.rainbow .rb, #card.rainbow .w { -webkit-background-clip: text; background-clip: text; color: transparent !important;")
-                        && sourceBytes(pagesSource, contain: "const rb = /class=\"w[ \"]/.test(inner) ? '' : ' rb';")
+                        && sourceBytes(pagesSource, contain: "const rb = o.fixedColor || /class=\"w[ \"]/.test(inner) ? '' : ' rb';")
                         && sourceBytes(pagesSource, contain: "@media (prefers-reduced-motion: reduce) { #card.rainbow .rb, #card.rainbow .w { animation: none; } }")
                         && sourceBytes(pagesSource, contain: "card.classList.toggle('paused', !playing);")
                         && sourceBytes(pagesSource, contain: "card.classList.toggle('rainbow', !!style.rainbow);"), true,
@@ -808,6 +811,10 @@ func runWebLyricsTests() {
                         && sourceBytes(pagesSource, contain: "return -((performance.now() / 1000) % style.rainbow.seconds) + 's';"), true,
                     "网页歌词: OBS 彩虹换句重建的行和淡出的旧句都按整页同一个时钟接着流,不从起点重来")
         let obsFeed = app("WebLyrics/WebLyricsObsFeed.swift")
+        expectEqual(sourceBytes(obsFeed, contain: "s.$overlayTranslationColorHex.map")
+                        && sourceBytes(pagesSource, contain: "fixedColor: style.trColor")
+                        && sourceBytes(pagesSource, contain: "color:${o.fixedColor || o.color}"), true,
+                    "网页歌词: 改译文色重发样式,仅译文用指定色、不套彩虹和副行折扣")
         expectEqual(sourceBytes(obsFeed, contain: "let sung = (s.followsCoverArt ? p.artworkAccentColor : nil) ?? s.foregroundColor")
                         && sourceBytes(obsFeed, contain: "rainbow: s.overlayRainbow))")
                         && sourceBytes(obsFeed, contain: "s.$overlayRainbow.map { _ in () }.eraseToAnyPublisher(),"), true,
