@@ -46,7 +46,17 @@ func runSpotifyNativeTests() {
         expectEqual(SpotifyArtworkURL.isTrackURI("spotify:track:0H5iEzn4EWoevLeB60ZJfj"), true, "URI: 真曲目")
         expectEqual(SpotifyArtworkURL.isTrackURI("spotify:ad:abc"), false, "URI: 广告不取封面")
         expectEqual(SpotifyArtworkURL.isTrackURI("spotify:local:a:b:c:1"), false, "URI: 本地文件不取封面")
-        expectEqual(SpotifyArtworkURL.isTrackURI("spotify:episode:abc"), false, "URI: 播客节目不取封面")
+        expectEqual(SpotifyArtworkURL.isTrackURI("spotify:episode:abc"), false, "URI: 播客单集不算曲目")
+        let cover = "https://i.scdn.co/image/ab6765630000ba8a00a701f4ce8ce4c87d628216"
+        expectEqual(SpotifyArtworkURL.parse(cover), nil, "图床: 单集封面不当专辑图认(网页版那条路照旧)")
+        expectEqual([SpotifyArtworkURL.parseEpisodeCover(" \(cover)\n")?.absoluteString, SpotifyArtworkURL.parseEpisodeCover(raw)?.absoluteString,
+                     SpotifyArtworkURL.parseEpisodeCover("https://evil.example/image/ab6765630000ba8a00a701f4ce8ce4c87d628216")?.absoluteString],
+                    [cover, nil, nil], "图床: 单集封面只认自己的前缀和 Spotify 的主机")
+        expectEqual(URL(string: cover).map { SpotifyArtworkURL.downloadCandidates(for: $0).map(\.absoluteString) }, [cover],
+                    "下载顺序: 单集封面没有别的档位,只下它自己")
+        expectEqual([P.parseProbeOutput("1000|spotify:episode:abc|\(cover)")?.artworkURL?.absoluteString, P.parseProbeOutput("1000|spotify:track:abc|\(cover)")?.artworkURL?.absoluteString,
+                     P.parseProbeOutput("1000|spotify:track:abc|\(raw)")?.artworkURL?.absoluteString, P.parseProbeOutput("1000|spotify:ad:abc|\(cover)")?.artworkURL?.absoluteString],
+                    [cover, nil, raw, nil], "位置探针: 单集封面只在放单集时认")
     }
 
     // ---- SpotifyNotificationHint:构造 / 分类 / 与快照核对 ----
@@ -172,11 +182,26 @@ func runSpotifyNativeTests() {
         let episodeKey = MediaControlSnapshot.trackKey(artist: "Show", title: "Ep 1")
         expectEqual([artKey("Ep 1 • Show", ""), artKey("Ep 1", "")], [episodeKey, episodeKey], "Spotify 单集: 封面载荷按单集的身份算")
         expectEqual(artKey("Other | Listen to the Podcast on Spotify", "") == episodeKey, false, "Spotify 单集: 别的节目页的封面不挂到这一集上")
+        func embedded(_ title: String, _ artist: String = "", bundle: String = spotify) -> Bool {
+            E.isEmbeddedPageSession(bundleID: bundle, rawArtist: artist, rawTitle: title)
+        }
+        expectEqual([embedded("Ep 1 • Show"), embedded("Ep 1"), embedded("Ep 1 • Show", "Singer"), embedded("Other • Show"),
+                     embedded("Ep 1 • Show", bundle: PlaybackPlayer.applePodcasts.bundleIdentifier)],
+                    [true, false, false, false, false], "Spotify 单集: 只有内嵌网页那份会话的图不要")
         let empty = ApplePodcastTranscripts.lyrics(bundleID: spotify, title: "Ep 1", artist: "Show")
         expectEqual([empty?.lyrics, empty?.lyricsYRC], ["", ""], "Spotify 单集: 没有文字稿时是空的,不去歌词缓存里找")
         expectEqual(ApplePodcastTranscripts.lyrics(bundleID: spotify, title: "Song", artist: "Singer") == nil, true, "Spotify 单集: 歌照常查歌词缓存")
         E.leave()
         expectEqual(artKey("Ep 1", "") == episodeKey, false, "Spotify 单集: 放完之后封面不再按单集算")
+        expectEqual(embedded("Ep 1 • Show"), false, "Spotify 单集: 放完之后不再按内嵌网页判")
+        // 名字里本来就带「 • 」的单集:音频那份会话的歌名就是单集名,图照要。
+        E.note(id: "dot", title: "A • B", show: "Show", durations: [])
+        expectEqual([embedded("A • B"), embedded("A • B • Show")], [false, true], "Spotify 单集: 单集名自己带间隔点时不误判")
+        let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let client = (try? String(contentsOf: core.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? ""
+        expectEqual(["public static func fetchArtworkExplained(", "private static func focusTargetArtwork("].map {
+            sourceHas(sourceBody($0, in: client), "if SpotifyEpisodes.isEmbeddedPageSession(bundleID:")
+        }, [true, true], "Spotify 单集 接线: 焦点在手和焦点被占两条取封面的路都不要内嵌网页那份的图")
         for n in 0..<9 { E.note(id: "id\(n)", title: "T\(n)", show: "S", durations: []) }
         expectEqual(E.episode(bundleID: spotify, title: "Ep 1", artist: "Show")?.id, nil, "Spotify 单集: 只记最近几集")
     }

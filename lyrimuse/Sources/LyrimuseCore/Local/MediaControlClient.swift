@@ -3221,6 +3221,9 @@ public enum MediaControlClient {
             let identity = PinePlayerInfo.artworkIdentity(title: raw.title, artist: raw.artist)
             (keyTitle, keyArtist, adapterPath) = (identity.title, identity.artist, .some(identity.path))
         }
+        if SpotifyEpisodes.isEmbeddedPageSession(bundleID: bundleID, rawArtist: raw.artist, rawTitle: raw.title) {
+            return (nil, prefix + "Spotify's embedded video page reports only the browser icon")
+        }
         // 只在要退回文件时才找(会问播放器开着哪些文件)。
         func filePath() -> String? {
             adapterPath ?? localFilePath(bundleID: bundleID, rawTitle: raw.title, rawArtist: raw.artist)
@@ -3279,6 +3282,9 @@ public enum MediaControlClient {
     /// 自带的封面(同主路径)。
     private static func focusTargetArtwork(_ target: FocusFallbackTarget) -> (data: Data, mimeType: String, trackKey: String)? {
         let report = SourceKnockout.isOut(.systemArtwork) ? nil : NowPlayingClientsProbe.artworkReport(forBundleID: target.bundleID)
+        if SpotifyEpisodes.isEmbeddedPageSession(bundleID: target.bundleID, rawArtist: report?.rawArtist, rawTitle: report?.rawTitle) {
+            return nil
+        }
         if target.bundleID == AnyListenPlayerInfo.bundleID, let title = report?.rawTitle,
            let path = AnyListenPlayerInfo.currentFilePath(artist: report?.rawArtist ?? "", title: title) {
             return anyListenFileArtwork(path: path, keyArtist: report?.rawArtist, keyTitle: title, prefix: "").artwork

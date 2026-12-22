@@ -195,8 +195,9 @@ public final class SpotifyPositionProbe: @unchecked Sendable {
             let resultSink = self.resultSink
             self.lock.unlock()
             if stillScheduled { resultSink?(key) }
-            // 封面地址:开播那次才交(还是这首、且是真曲目;广告物料图 / 本地文件的 missing value 都不要)。
-            if deliverArtwork, stillScheduled, let art = parsed.artworkURL, let uri = parsed.uri, SpotifyArtworkURL.isTrackURI(uri) {
+            // 封面地址:开播那次才交(还是这首、且是真曲目或播客单集;广告物料图 / 本地文件的 missing value 都不要)。
+            if deliverArtwork, stillScheduled, let art = parsed.artworkURL, let uri = parsed.uri,
+               SpotifyArtworkURL.isTrackURI(uri) || SpotifyEpisodes.episodeID(ofURI: uri) != nil {
                 sink?(key, art)
             }
             Self.logger.notice("spotify position probe (\(reason, privacy: .public)): key=\(key, privacy: .public) position=\(position, format: .fixed(precision: 3)) (first \(first.position, format: .fixed(precision: 3)) over \(wallGap, format: .fixed(precision: 3))s) rtt=\(second.rtt, format: .fixed(precision: 3))")
@@ -252,7 +253,8 @@ public final class SpotifyPositionProbe: @unchecked Sendable {
             position = Double(ms) / 1000
         }
         let uriRaw = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : ""
-        let art = parts.count > 2 ? SpotifyArtworkURL.parse(parts[2]) : nil
+        let isEpisode = SpotifyEpisodes.episodeID(ofURI: uriRaw) != nil
+        let art = parts.count > 2 ? (isEpisode ? SpotifyArtworkURL.parseEpisodeCover(parts[2]) : SpotifyArtworkURL.parse(parts[2])) : nil
         return (position, uriRaw.isEmpty ? nil : uriRaw, art)
     }
 

@@ -33,17 +33,25 @@ public enum SpotifyArtworkURL {
     static let hostSuffix = ".spotifycdn.com"
     /// 路径形状:`/image/ab67616d0000` + 4 位档位 + 十六进制 hash。
     static let pathPrefix = "/image/ab67616d0000"
+    /// 播客单集封面的路径形状,后面同样是 4 位档位 + hash,但档位是另一套:脚本给的 `ba8a` 是 640×640,已经是最大的一档
+    /// (`5f1f` 300、`f68d` 64;专辑图的 `82c1`、`b273` 在这里是 404),所以不换档、照原样下。
+    static let episodePathPrefix = "/image/ab6765630000"
     /// hash 至少这么长才算(实测 24 位;留余量但别把明显不是 hash 的东西放进来)。
     static let minHashLength = 16
 
     /// 解析 AppleScript 回来的字符串。不是 https / 主机不对 / 路径形状不对 → nil
     /// (本地文件的 `artwork url` 是 `missing value`,同样落到 nil)。
-    public static func parse(_ raw: String) -> URL? {
+    public static func parse(_ raw: String) -> URL? { parse(raw, pathPrefix: pathPrefix) }
+
+    /// 同 `parse`,认的是播客单集的封面。单独一个入口:只有知道在放的是单集时才认,网页版那条路不走这里。
+    public static func parseEpisodeCover(_ raw: String) -> URL? { parse(raw, pathPrefix: episodePathPrefix) }
+
+    private static func parse(_ raw: String, pathPrefix: String) -> URL? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty, let url = URL(string: s),
               url.scheme?.lowercased() == "https",
               let host = url.host?.lowercased(), isSpotifyImageHost(host),
-              components(ofPath: url.path) != nil
+              components(ofPath: url.path, prefix: pathPrefix) != nil
         else { return nil }
         return url
     }
@@ -53,9 +61,9 @@ public enum SpotifyArtworkURL {
     }
 
     /// 把路径拆成 (档位, hash)。形状不对 → nil。
-    static func components(ofPath path: String) -> (variant: String, hash: String)? {
-        guard path.hasPrefix(pathPrefix) else { return nil }
-        let rest = path.dropFirst(pathPrefix.count)
+    static func components(ofPath path: String, prefix: String = pathPrefix) -> (variant: String, hash: String)? {
+        guard path.hasPrefix(prefix) else { return nil }
+        let rest = path.dropFirst(prefix.count)
         guard rest.count >= 4 + minHashLength else { return nil }
         let variant = String(rest.prefix(4))
         let hash = String(rest.dropFirst(4))
@@ -78,7 +86,9 @@ public enum SpotifyArtworkURL {
     }
 
     /// 高清替代的下载顺序:原图优先,取不到退 640。地址已经是 640 档时第二项就是它自己;去重后可能只剩一项。
+    /// 单集封面没有更大的档位,只有它自己。
     public static func downloadCandidates(for url: URL) -> [URL] {
+        if parseEpisodeCover(url.absoluteString) != nil { return [url] }
         var out: [URL] = []
         for v in [Variant.original, .large] {
             if let u = variant(url, v), !out.contains(u) { out.append(u) }
@@ -87,7 +97,7 @@ public enum SpotifyArtworkURL {
     }
 
     /// `spotify url` / `id` 的前缀分类:只有真曲目才值得去取封面 —— 广告的 `artwork url` 是广告物料图,
-    /// 本地文件没有图床图,播客节目拿到的是节目图。
+    /// 本地文件没有图床图;单集另走 `parseEpisodeCover`。
     public static func isTrackURI(_ uri: String) -> Bool {
         uri.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("spotify:track:")
     }

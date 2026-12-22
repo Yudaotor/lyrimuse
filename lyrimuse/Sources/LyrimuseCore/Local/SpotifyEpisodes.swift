@@ -115,6 +115,13 @@ public enum SpotifyEpisodes {
         }
     }
 
+    /// 这份会话是不是视频单集内嵌网页的那一份(歌名是「单集名 • 节目名」,不是单集名本身)。它带的图是内嵌浏览器的图标,不是节目封面,
+    /// 所以取封面的两条路都不要它;这一集的封面由音频那份会话或 Spotify 脚本给的图床地址来。见 02 章决策 380。
+    public static func isEmbeddedPageSession(bundleID: String?, rawArtist: String?, rawTitle: String?) -> Bool {
+        guard let episode = currentEpisode(bundleID: bundleID, rawArtist: rawArtist, rawTitle: rawTitle) else { return false }
+        return SpotifyNotificationHint.fold(rawTitle ?? "") != SpotifyNotificationHint.fold(episode.title)
+    }
+
     /// 会话的歌名说的是这一集:就是单集名,或者视频单集的「单集名 • 节目名」。
     static func names(_ sessionTitle: String?, episode title: String) -> Bool {
         let session = SpotifyNotificationHint.fold(sessionTitle ?? ""), title = SpotifyNotificationHint.fold(title)
