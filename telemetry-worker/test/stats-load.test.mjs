@@ -1,5 +1,5 @@
 // 直接 import index.js,用 node:sqlite 当 D1,验统计读数据的方式(14 章决策 322):窗口内的心跳只取四列、整行只取每台最近一条;
-// 心跳与同一天的活动挂上后卡顿、性能分档仍按那天心跳的版本归;合并接口里起点早于全部数据的窗口共用一份、跟单份接口一致。
+// 心跳与同一天的活动挂上后卡顿仍按那天心跳的版本归;合并接口里起点早于全部数据的窗口共用一份、跟单份接口一致。
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -63,7 +63,7 @@ test("统计只按每台最近一条心跳的设置算;窗口内的心跳不整�
   for (const q of beatReads) assert.doesNotMatch(q, /\*|features/, q);
 });
 
-test("卡顿与性能分档按那天心跳的版本归,歌词来源按源、档位、来处拆开数", async () => {
+test("卡顿按那天心跳的版本归,升级当天的性能分档归报得了它的那一版,歌词来源按源、档位、来处拆开数", async () => {
   const s = await get("/v1/stats?days=30");
   const v114 = s.hang_days.by_version.find((r) => r.version === "1.14.0");
   assert.equal(v114.days, 1);
@@ -71,7 +71,7 @@ test("卡顿与性能分档按那天心跳的版本归,歌词来源按源、档�
   assert.equal(v114.hangs, 2);
   assert.deepEqual(s.hang_days.by_version.map((r) => r.version), ["1.14.0"]);
   assert.equal(s.performance.days, 1);
-  assert.deepEqual(s.performance.by_version.map((r) => [r.version, r.days]), [["1.14.0", 1]]);
+  assert.deepEqual(s.performance.by_version.map((r) => [r.version, r.days]), [["1.16.0", 1]]);
   const netease = s.lyric_sources.sources.find((r) => r.source === "netease");
   assert.equal(netease.line, 3);
   assert.equal(netease.net, 2);

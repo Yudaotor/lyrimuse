@@ -143,3 +143,37 @@ test("性能分档:/v1/stats 按机器日数各档,整体、按版本、按芯�
   assert.deepEqual(s.hangs.context.app_memory, [["800+", 1]]);
   assert.deepEqual(s.hangs.hotspots[0].app_memory, [["800+", 1]]);
 });
+
+test("性能分档按版本归:活动不带版本,升级当天不算到旧版头上,各版之和等于总数", async () => {
+  const day = (n) => new Date(Date.now() - n * 86400e3).toISOString().slice(0, 10);
+  const perf = (n, app_memory) => ({ day: day(n), hangs: 0, performance: { app_memory } });
+  const byVersion = async (days = 30) => {
+    const p = (await stats(days)).performance;
+    assert.equal(p.by_version.reduce((n, v) => n + v.days, 0), p.days, "各版之和等于总数");
+    return p.by_version.map((v) => [v.version, v.days, v.app_memory.filter(([, n]) => n).map(([k]) => k).join()]);
+  };
+  const run = async (steps) => {
+    db.exec("DELETE FROM activity; DELETE FROM heartbeats; DELETE FROM installs");
+    const id = randomUUID();
+    for (const [n, version, activity] of steps) assert.equal((await beat(id, day(n), activity, version, "arm64")).status, 200);
+    return byVersion();
+  };
+  assert.deepEqual(await run([[2, "1.16.0", []], [1, "1.16.0", [perf(2, "<100")]], [0, "1.16.0", [perf(1, "<100")]]]),
+                   [["1.16.0", 2, "<100"]], "没升级的机器照旧");
+  assert.deepEqual(await run([[2, "1.15.1", []], [1, "1.16.0-beta.1", [perf(2, "800+")]], [0, "1.16.0-beta.1", [perf(1, "<100")]]]),
+                   [["1.16.0-beta.1", 2, "<100,800+"]], "旧版不报,升级当天归下一条心跳的版本");
+  assert.deepEqual(await run([[2, "1.15.1", []], [0, "1.16.0", [perf(2, "800+")]]]),
+                   [["1.16.0", 1, "800+"]], "隔了几天才再来也按下一条心跳");
+  assert.deepEqual(await run([[2, "1.16.0", []], [1, "1.17.0", [perf(2, "800+")]], [0, "1.17.0", [perf(1, "<100")]]]),
+                   [["1.17.0", 1, "<100"], ["(upgrade day)", 1, "800+"]], "两版都报,升级当天单独一行");
+  assert.deepEqual(await run([[2, "1.15.1", []], [1, "1.15.1", [perf(2, "<100")]], [0, "1.16.0-beta.1", [perf(1, "200-400")]]]),
+                   [["1.16.0-beta.1", 1, "200-400"], ["(unknown)", 1, "<100"]], "版本号没改的自编包归未知");
+  // 活动总是跟着后一天的心跳来,没有下一条只会是库里缺了行:报得了的归当天的版本,报不了的归未知。
+  const lone = async (version) => {
+    await run([[1, version, []], [0, version, [perf(1, "<100")]]]);
+    db.prepare("DELETE FROM heartbeats WHERE day = ?").run(day(0));
+    return byVersion();
+  };
+  assert.deepEqual(await lone("1.15.1"), [["(unknown)", 1, "<100"]]);
+  assert.deepEqual(await lone("1.16.0"), [["1.16.0", 1, "<100"]]);
+});

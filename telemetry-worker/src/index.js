@@ -196,6 +196,8 @@ const PERF_CPU = ["<30", "30-60", "60-120", "120-240", "240-480", "480-960", "96
 const PERF_FIELDS = { app_memory: PERF_MEMORY, app_cpu: PERF_CPU, engine_memory: PERF_MEMORY, engine_cpu: PERF_CPU,
                       app_memory_median: PERF_MEMORY, engine_memory_median: PERF_MEMORY };
 // 新装机器装机当天的小结(/v1/first-day,每个安装 ID 只收第一份)。名单跟 Core TelemetryFirstDay 同一份,两处一起改。
+// 从这一版起 App 才报性能分档;这份活动该归哪一版见 performanceVersion。
+const PERF_MIN_VERSION = "1.16.0-beta.1";
 const FIRST_DAY_STEPS = ["welcome", "players", "browser", "background", "display", "notch-style", "done"];
 const FIRST_DAY_TRIGGERS = ["30m", "quit", "later"];
 const FIRST_DAY_PERMISSION_STATES = ["granted", "denied", "skipped"];
@@ -887,7 +889,7 @@ function earliestDay(now, list) {
 // 联表写 CROSS JOIN:固定先扫 installs、按主键找心跳;写成 JOIN 时 SQLite 改从心跳表按 day 扫整个窗口,D1 读取行数翻几倍。
 async function loadStatsRows(db, since) {
   const [heartbeats, latestBeats, installs, activity, crashes, hangEvents, excluded, firstDays] = await Promise.all([
-    db.prepare(`SELECT day, install_id, app_version, arch FROM heartbeats WHERE day >= ?1`).bind(since).all(),
+    db.prepare(`SELECT day, install_id, app_version, arch FROM heartbeats WHERE day >= ?1 ORDER BY day`).bind(since).all(),
     db.prepare(`SELECT h.* FROM installs i CROSS JOIN heartbeats h ON h.day = i.last_day AND h.install_id = i.install_id
                 WHERE i.last_day >= ?1`).bind(since).all(),
     db.prepare(`SELECT install_id, first_day, last_day, origin FROM installs`).all(),
@@ -938,6 +940,7 @@ async function loadStatsRows(db, since) {
     performance: a.performance == null ? null : safeJSON(a.performance, null),
     lyrics_offsets: a.lyrics_offsets == null ? null : safeJSON(a.lyrics_offsets, {}),
     writeback: a.writeback == null ? null : safeJSON(a.writeback, {}),
+    perf_version: null,
   }));
   // 同一台同一天的心跳与活动互相挂上(h.act / a.beat),卡顿与性能分档每份统计不再按字符串键建表去找。
   const beatOf = new Map(heartbeats.results.map((h) => [h.ix + "|" + h.day, h]));
@@ -946,6 +949,7 @@ async function loadStatsRows(db, since) {
     a.beat = h || null;
     if (h) h.act = a;
   }
+  markPerformanceVersions(heartbeats.results, index.size);
   const parsedHangs = hangEvents.results.map(mark).map((h) => ({ ...h, windows: safeJSON(h.windows, []), stack: safeJSON(h.stack, []),
                                                                     throttled: safeJSON(h.throttled, []) }));
   const lastDayByIx = new Map(installs.results.map((r) => [r.ix, r.last_day ?? null]));
@@ -1306,8 +1310,33 @@ function hangDayStats(beats, lastBeatDay) {
   };
 }
 
+// 给带性能分档的活动定版本,写进 a.perf_version。heartbeats 要按 day 升序:从后往前走一遍,next 里就是每台的下一条心跳版本。
+function markPerformanceVersions(heartbeats, size) {
+  const known = new Map();
+  const reports = (v) => {
+    if (!v) return false;
+    let r = known.get(v);
+    if (r === undefined) known.set(v, (r = compareVersions(v, PERF_MIN_VERSION) >= 0));
+    return r;
+  };
+  const next = new Array(size);
+  for (let i = heartbeats.length - 1; i >= 0; i--) {
+    const h = heartbeats[i];
+    if (h.act && h.act.performance) h.act.perf_version = performanceVersion(h.app_version, next[h.ix], reports);
+    next[h.ix] = h.app_version;
+  }
+}
+
+// 活动不带版本,只知道当天那条心跳(own)和之后把它带上来的那条(next)各是哪一版;reports(v) 是这一版报不报性能分档。
+// 两条同一版,或没有下一条:归 own。own 还不报、next 报:是当天升级后的新版记的,归 next。两版都报:一天的峰值和 CPU 是两版
+// 合在一起的,拆不开,归 (upgrade day)。own 不报、next 也不报(版本号没改的自编包)或没有 next:归 (unknown)。见 14 章决策 354。
+function performanceVersion(own, next, reports) {
+  if (!reports(own)) return reports(next) ? next : "(unknown)";
+  return next && next !== own ? "(upgrade day)" : own;
+}
+
 // 性能分档(14 章决策 310):窗口内报了 performance 的机器日,每项按名单顺序列出各档的机器日数(0 也列),
-// 整体、按那天心跳的版本、按芯片各一份。days 是报了这一项的机器日数(旧版 App 不报,不算进来;某一项还没有,如当天醒着
+// 整体、按版本(performanceVersion)、按那天心跳的芯片各一份。days 是报了这一项的机器日数(旧版 App 不报,不算进来;某一项还没有,如当天醒着
 // 不到 10 分钟没有 CPU 分档,那一项不计)。
 function performanceStats(activity) {
   const group = () => ({ days: 0, ...Object.fromEntries(Object.entries(PERF_FIELDS).map(([k, list]) => [k, new Map(list.map((b) => [b, 0]))])) });
@@ -1316,7 +1345,7 @@ function performanceStats(activity) {
     const p = a.performance;
     if (!p || typeof p !== "object") continue;
     const h = a.beat;
-    const version = (h && h.app_version) || "(unknown)", arch = (h && h.arch) || "(unknown)";
+    const version = a.perf_version || "(unknown)", arch = (h && h.arch) || "(unknown)";
     if (!versions.has(version)) versions.set(version, group());
     if (!arches.has(arch)) arches.set(arch, group());
     for (const g of [total, versions.get(version), arches.get(arch)]) {
