@@ -1422,7 +1422,8 @@ func resolveApplemusicLyric(ctx context.Context, artist, title, album string, du
 	return plain
 }
 
-// applemusicNameCandidates 按名字搜候选:用户所在区搜一次,挑不出、也没认出本地这一录音时按 applemusicFallbackSearches 再搜。
+// applemusicNameCandidates 按名字搜候选:用户所在区搜一次,挑不出、也没认出本地这一录音时先换去掉括号的歌名在同一个区再搜
+// 一次(applemusicBareTitle),还没有再按 applemusicFallbackSearches 换语言、换区搜。候选一律拿本地原样歌名去比。
 // playing:按目录 id 直取到的在播那一条(没有为 nil),见 applemusicPickCandidates。搜索没问成或挑不出返回 nil。
 func applemusicNameCandidates(ctx context.Context, storefront, artist, title, album string, durationSecs float64, devToken string, playing *applemusicSong) []applemusicSong {
 	songs, err := applemusicSearch(ctx, storefront, "", artist, title, devToken)
@@ -1432,6 +1433,14 @@ func applemusicNameCandidates(ctx context.Context, storefront, artist, title, al
 	}
 	if candidates, found := applemusicPickCandidates(songs, artist, title, album, durationSecs, playing); len(candidates) > 0 || found {
 		return candidates
+	}
+	if bare := applemusicBareTitle(title); bare != "" {
+		songs, err := applemusicSearch(ctx, storefront, "", artist, bare, devToken)
+		if err != nil {
+			noteLyricSubFetchFailure(ctx)
+		} else if candidates, found := applemusicPickCandidates(songs, artist, title, album, durationSecs, playing); len(candidates) > 0 || found {
+			return candidates
+		}
 	}
 	for _, v := range applemusicFallbackSearches(ctx, storefront, artist, title, devToken) {
 		songs, err := applemusicSearch(ctx, v.storefront, v.lang, artist, title, devToken)
@@ -1444,6 +1453,21 @@ func applemusicNameCandidates(ctx context.Context, storefront, artist, title, al
 		}
 	}
 	return nil
+}
+
+// applemusicBareTitle:原样歌名搜不出时,在用户所在区再搜一次用的歌名:去掉括号,结尾「 - 2012 Remaster」这类说明一起去掉。没有可去的
+// 返回空串。「(2019 Remaster)」「(Album Version)」这类说明进了搜索词,Apple 常常一条都不回、或者回的全是别的歌。歌名写着另一次录音
+// (现场、混音、伴奏)的不去:去掉之后搜回来的是别的录音,过不了版本闸,白发一次请求。跟搜过的词(lyricQueryTitle)一样的不重复搜。
+// 只给一种写法,这一轮最多多发一次搜索请求。见 09 章决策 527。
+func applemusicBareTitle(title string) string {
+	if len(titleVersionTags(title)) > 0 {
+		return ""
+	}
+	bare := stripParens(dashVersionTailAsBracket(title))
+	if bare == title || bare == lyricQueryTitle(title) {
+		return ""
+	}
+	return bare
 }
 
 // applemusicSameRecording:这条搜索结果就是本地这一录音:在播的那个目录 id,或者歌名过闸、专辑对得上(albumScore >= 100)、

@@ -647,7 +647,8 @@ func TestLyricSearchTitleIsWired(t *testing.T) {
 			t.Errorf("%s 用 lyricTitleSameName / lyricTitleSameNumber 比歌名:%d / %d 处,want %d / %d", name, n, m, want[0], want[1])
 		}
 	}
-	for name, want := range map[string]int{"deezer.go": 2, "applemusic.go": 1, "kuwo.go": 1, "soda.go": 1, "migu.go": 1, "ytmusic.go": 1, "kugou.go": 2} {
+	// applemusic.go 两处:拼搜索词,和去括号再搜时跟搜过的词去重(applemusicBareTitle)。
+	for name, want := range map[string]int{"deezer.go": 2, "applemusic.go": 2, "kuwo.go": 1, "soda.go": 1, "migu.go": 1, "ytmusic.go": 1, "kugou.go": 2} {
 		if n := strings.Count(read(name), "lyricQueryTitle(title)"); n != want {
 			t.Errorf("%s 拼搜索词要过 lyricQueryTitle:%d 处,want %d", name, n, want)
 		}
