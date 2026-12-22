@@ -1,11 +1,13 @@
+import CryptoKit
 import Foundation
+import LyrimuseCoreBase
 
 /// 用户在歌词管理里手改的读音(10 章决策 119)。
 ///
 /// - 振假名用青空文库那种写法编辑:`明日《あした》の空《そら》`,读音写在《》里,标在紧挨着的那段汉字上;要从别处起标
 ///   (标注里夹着假名)时在起点写 `｜`:`｜取り扱《とりあつか》い`。存成跟借来的标注同一种格式(`[kana:]` 加改过的那些行,
 ///   条目缓存字段 `lyrics_kana_user`),播放时逐行盖在歌词源自带的、借来的标注上。
-/// - 罗马音:条目的读音是用户写的(`lyrics_roma_user` 指纹对得上)时,日文逐字行的逐词读音按用户写的那行标
+/// - 罗马音:按句认,`lyrics_roma_user` 里指纹对得上的那几句(`userLines`)是用户写的,日文逐字行的逐词读音按它标
 ///   (`segments(_:adoptingReading:)`),对不上就退回整行显示。
 public enum UserReading {
     // MARK: - 振假名标注
@@ -33,7 +35,8 @@ public enum UserReading {
 
     /// 标注文本 → 去掉标注的正文和各段读音。写法不对时返回 nil:《》没配对、读音不是假名、标注起止不在汉字上、
     /// 一段标注盖了超过 9 个字(`[kana:]` 每条只有一位数字)。读音留空(`明日《》`)= 这段交给分词器。
-    public static func parseFuriganaMarkup(_ markup: String) -> (text: String, marks: [KanaAnnotation.Mark])? {
+    /// `asciiBar`:半角 `|` 也当起点记号;正文里本来就有 `|` 的行传 false。
+    public static func parseFuriganaMarkup(_ markup: String, asciiBar: Bool = false) -> (text: String, marks: [KanaAnnotation.Mark])? {
         var text = ""
         var marks: [KanaAnnotation.Mark] = []
         var explicitStart: Int?
@@ -53,7 +56,9 @@ public enum UserReading {
                 continue
             }
             switch ch {
-            case "｜", "|":
+            case "｜":
+                explicitStart = text.utf16.count
+            case "|" where asciiBar:
                 explicitStart = text.utf16.count
             case "《":
                 reading = ""
@@ -111,6 +116,21 @@ public enum UserReading {
         return out
     }
 
+    /// 编辑振假名时这一句的底稿:有汉字的句子写成标注文本,读音是现在显示的那份;标注写不进去的那一段(「B級」这种起点不在汉字
+    /// 上的)不标。没有汉字、或者正文自己就带《》｜、写出来解析不回去的,给空串。
+    public static func furiganaDraft(_ line: String, annotation: KanaAnnotation?) -> String {
+        guard line.contains(where: KanaAnnotation.needsAnnotation) else { return "" }
+        let units = KanaAnnotation.annotationUnits(in: line)
+        let marks = effectiveMarks(line, annotation: annotation).filter { mark in
+            let covered = units.filter { $0.start >= mark.utf16Start && $0.end <= mark.utf16End }
+            return covered.first?.start == mark.utf16Start && covered.last?.end == mark.utf16End && covered.count <= 9
+                && mark.reading.allSatisfy(isKana)
+        }
+        let markup = furiganaMarkup(line, marks: marks)
+        guard let parsed = parseFuriganaMarkup(markup), parsed.text == line, parsed.marks == marks else { return "" }
+        return markup
+    }
+
     /// `Romanizer.furigana` 剥掉的首尾假名各占几个 UTF-16 单位(假名都在基本平面,一个字一个单位)。
     static func furiganaSpan(_ text: String, reading: String) -> (head: Int, tail: Int, core: String)? {
         guard let core = Romanizer.furigana(text, reading: reading) else { return nil }
@@ -164,66 +184,83 @@ public enum UserReading {
                               japaneseLine: true)
     }
 
-    // MARK: - 用户写的罗马音逐词对回
+    // MARK: - 用户写的罗马音
 
-    /// 用户写的整行罗马音换进日文分词片段,逐词读音按它标。先把片段拼成整行读音(`Romanizer.readingFromSegments`)的每个词
-    /// 对回片段:按字母比,标点不算,连着的同一个字母当一个(促音并词「to~tsu」「ta」→「totta」);再按词的先后换成用户写的。
-    /// 跟拼出来的一样时原样返回;词数不同、对不上、或者改了的词横跨几个片段时返回 nil(调用方退回整行显示)。
-    public static func segments(_ segs: [Romanizer.JapaneseSegment], adoptingReading written: String, line: String)
+    /// 一句读音(去掉时间戳和首尾空白)的指纹。引擎 userkana.go 的 romaLineDigest 是它的镜像,两边要同步改。
+    public static func romaLineDigest(_ text: String) -> String {
+        SHA256.hash(data: Data(text.trimmingCharacters(in: .whitespacesAndNewlines).utf8)).prefix(4)
+            .map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// 读音 `roma` 里哪几句是用户手改过的:`digests` 是条目的 `lyrics_roma_user`(空格隔开的指纹)。
+    public static func userLines(roma: String, digests: String) -> [String] {
+        let known = Set(digests.split(separator: " ").map(String.init))
+        guard !known.isEmpty else { return [] }
+        return LRCParser.parse(roma).map(\.text).filter { known.contains(romaLineDigest($0)) }
+    }
+
+    /// 用户写的一行罗马音按字母切开,换进日文分词片段,逐词读音按它标。用户和歌词源的断词常跟分词器不同(「boku ga」/
+    /// 「bokuga」、「wo」/「o」),所以不比词:找一种切法,让每段跟那个片段原来的读音改动最少,差不多时切在用户写的空格上。
+    /// 标点片段照旧,单独的促音片段并进后一段。整行差得太多(改动超过六成字母)时返回 nil,调用方退回整行显示。
+    public static func segments(_ segs: [Romanizer.JapaneseSegment], adoptingReading written: String)
         -> [Romanizer.JapaneseSegment]?
     {
-        guard let computed = Romanizer.readingFromSegments(segs, original: line) else { return nil }
-        let wanted = words(written), have = words(computed)
-        if wanted == have { return segs }
-        guard wanted.count == have.count, !have.isEmpty else { return nil }
-        // 每个片段的词按先后归到整行读音的第几个词。
-        var owner: [[Int]] = Array(repeating: [], count: have.count)
-        var index = 0
-        var acc = ""
-        for (s, seg) in segs.enumerated() {
-            for token in words(seg.latin) {
-                let letters = squeezed(token.replacingOccurrences(of: "~tsu", with: ""))
-                guard !letters.isEmpty else { continue }
-                while index < have.count, squeezed(have[index]).isEmpty { index += 1 }
-                guard index < have.count else { return nil }
-                acc = squeezed(acc + letters)
-                let target = squeezed(have[index])
-                if !owner[index].contains(s) { owner[index].append(s) }
-                if acc == target {
-                    index += 1
-                    acc = ""
-                } else if !target.hasPrefix(acc) {
-                    return nil
+        let chars = Array(written)
+        let at = chars.indices.filter { chars[$0].isLetter || chars[$0].isNumber }
+        let letters = at.map { folded(chars[$0]) }
+        let voiced: [(index: Int, letters: [String])] = segs.enumerated().compactMap { i, seg in
+            let own = seg.latin.replacingOccurrences(of: "~tsu", with: "").filter { $0.isLetter || $0.isNumber }.map(folded)
+            return own.isEmpty ? nil : (i, own)
+        }
+        let n = letters.count
+        guard !voiced.isEmpty, n >= voiced.count else { return nil }
+        // best[j]:前几个片段正好用掉前 j 个字母的最少改动;from[片段][j]:这一段从第几个字母起。
+        let far = Double.infinity
+        var best = [Double](repeating: far, count: n + 1)
+        best[0] = 0
+        var from: [[Int]] = []
+        for (_, own) in voiced {
+            var next = [Double](repeating: far, count: n + 1)
+            var start = [Int](repeating: 0, count: n + 1)
+            for k in 0 ..< n where best[k] < far {
+                var row = Array(0 ... own.count)
+                for j in k + 1 ... min(n, k + own.count * 3 + 6) {
+                    var diagonal = row[0]
+                    row[0] = j - k
+                    for m in 1 ... own.count {
+                        let swap = diagonal + (own[m - 1] == letters[j - 1] ? 0 : 1)
+                        diagonal = row[m]
+                        row[m] = min(swap, row[m] + 1, row[m - 1] + 1)
+                    }
+                    let onGap = j == n || at[j] > at[j - 1] + 1
+                    let cost = best[k] + Double(row[own.count]) + (onGap ? 0 : 0.25)
+                    if cost < next[j] {
+                        next[j] = cost
+                        start[j] = k
+                    }
                 }
             }
+            best = next
+            from.append(start)
         }
-        guard acc.isEmpty else { return nil }
-        var latin: [Int: [String]] = [:]
-        for (i, owners) in owner.enumerated() where !owners.isEmpty {
-            if owners.count > 1 {
-                guard wanted[i] == have[i] else { return nil }
-                continue
-            }
-            latin[owners[0], default: []].append(wanted[i])
+        let size = max(n, voiced.reduce(0) { $0 + $1.letters.count })
+        guard best[n] <= Double(size) * 0.6 else { return nil }
+        var pieces: [Int: String] = [:]
+        var end = n
+        for i in voiced.indices.reversed() {
+            let begin = from[i][end]
+            pieces[voiced[i].index] = String(chars[at[begin] ... at[end - 1]])
+            end = begin
         }
-        return segs.enumerated().map { s, seg in
-            guard let replaced = latin[s], owner.allSatisfy({ !$0.contains(s) || $0.count == 1 }) else { return seg }
-            return Romanizer.JapaneseSegment(utf16Start: seg.utf16Start, utf16Length: seg.utf16Length,
-                                             latin: replaced.joined(separator: " "), kana: seg.kana)
+        return segs.enumerated().compactMap { i, seg in
+            guard let piece = pieces[i] else { return seg.latin.contains("~tsu") ? nil : seg }
+            return Romanizer.JapaneseSegment(utf16Start: seg.utf16Start, utf16Length: seg.utf16Length, latin: piece, kana: seg.kana)
         }
     }
 
-    private static func words(_ s: String) -> [String] {
-        s.split(whereSeparator: \.isWhitespace).map(String.init)
-    }
-
-    /// 只留字母数字、小写,连着的同一个字母并成一个。
-    private static func squeezed(_ s: String) -> String {
-        var out = ""
-        for ch in s.lowercased() where ch.isLetter || ch.isNumber {
-            if out.last != ch { out.append(ch) }
-        }
-        return out
+    /// 比字母用:不分大小写、不分长音符号。
+    private static func folded(_ c: Character) -> String {
+        String(c).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 }
 
@@ -243,38 +280,41 @@ public enum LyricsKanaEdit {
     /// 改过的句子清空 = 去掉这一句的手改,回到原来的读音。
     public static func resolve(kana: LyricsEditableLines, kanaBase: LyricsEditableLines, main: LyricsEditableLines,
                                storedUser: String, roma: String?, romaBase: String) -> Outcome {
+        // 存着的行、标注都按去掉首尾空白的文字认(同 KanaAnnotation.bodyLines)。
+        func key(_ line: LyricsEditableLines.Line) -> String { line.text.trimmingCharacters(in: .whitespaces) }
         var user = KanaAnnotation.parse(lrc: storedUser)?.annotatedLines ?? [:]
         var owner: [Int: Int] = [:]
         for (m, k) in kana.pairing(to: main) { owner[k] = m }
         var fresh: [String: [KanaAnnotation.Mark]] = [:]
-        for k in kana.changedIndices(from: kanaBase) {
+        for k in kana.textChangedIndices(from: kanaBase) {
             let markup = kana.lines[k].text.trimmingCharacters(in: .whitespaces)
             guard let m = owner[k] else {
                 if markup.isEmpty { continue }
                 return .invalid(line: lineNumber(of: nil, in: main, fallback: k))
             }
-            let text = main.lines[m].text
+            let text = key(main.lines[m])
             if markup.isEmpty {
                 user[text] = nil
                 continue
             }
-            guard let parsed = UserReading.parseFuriganaMarkup(markup), parsed.text == text else {
+            guard let parsed = UserReading.parseFuriganaMarkup(markup, asciiBar: !text.contains("|")),
+                  parsed.text == text else {
                 return .invalid(line: lineNumber(of: m, in: main, fallback: k))
             }
             user[text] = parsed.marks.isEmpty ? nil : parsed.marks
             fresh[text] = parsed.marks
         }
         var seen = Set<String>()
-        let ordered = main.lines.map(\.text).filter { user[$0] != nil && seen.insert($0).inserted }
+        let ordered = main.lines.map(key).filter { user[$0] != nil && seen.insert($0).inserted }
         let lrc = UserReading.userKanaLRC(ordered.map { ($0, user[$0] ?? []) })
         guard let roma, !roma.isEmpty, !fresh.isEmpty else { return .resolved(user: lrc, romaBody: nil) }
         let original = LyricsEditableLines(body: roma)
         var lines = original
-        let handEdited = Set(original.changedIndices(from: LyricsEditableLines(body: romaBase)))
+        let handEdited = Set(original.textChangedIndices(from: LyricsEditableLines(body: romaBase)))
         let pairs = original.pairing(to: main)
         for (m, line) in main.lines.enumerated() {
-            guard let marks = fresh[line.text], let r = pairs[m], !handEdited.contains(r),
-                  let reading = UserReading.romaji(line.text, marks: marks) else { continue }
+            guard let marks = fresh[key(line)], let r = pairs[m], !handEdited.contains(r),
+                  let reading = UserReading.romaji(key(line), marks: marks) else { continue }
             lines = lines.replacing(r, text: reading)
         }
         return .resolved(user: lrc, romaBody: lines == original ? nil : lines.joined)

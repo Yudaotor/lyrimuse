@@ -5,70 +5,67 @@ import (
 	"testing"
 )
 
-func TestRomaUserDigestMatchesApp(t *testing.T) {
-	// App 的 EnrichCacheReader.romaUserDigest 用同一个值做 selftest,两边对得上才认得出用户写的读音。
-	if got := romaUserDigest("[00:01.00]watashi"); got != "ae60948a7111b8dc" {
+func TestRomaLineDigestMatchesApp(t *testing.T) {
+	// App 的 UserReading.romaLineDigest 用同一个值做 selftest,两边对得上才认得出用户写的那几句。
+	if got := romaLineDigest("watashi"); got != "bc04493d" {
 		t.Fatalf("got %s", got)
 	}
 }
 
-func TestUserWroteRoma(t *testing.T) {
-	manual := enrichEditRequest{MarkManual: true}
-	old := "[00:01.00]watakushi no\n[00:03.00]ashita"
-	cases := []struct {
-		name    string
-		req     enrichEditRequest
-		oldRoma string
-		newRoma string
-		oldUser bool
-		want    bool
-	}{
-		{"改了一行", manual, old, "[00:01.00]watashi no\n[00:03.00]ashita", false, true},
-		{"原样交回", manual, old, old, false, false},
-		{"只挪时间戳、原来不是用户写的", manual, old, "[00:02.00]watakushi no\n[00:03.00]ashita", false, false},
-		{"只挪时间戳、原来是用户写的", manual, old, "[00:02.00]watakushi no\n[00:03.00]ashita", true, true},
-		{"原样交回、原来是用户写的", manual, old, old, true, true},
-		{"采纳候选不算", enrichEditRequest{MarkManual: true, FromManualPick: true}, old, "[00:01.00]x", false, false},
-		{"不标手改不算", enrichEditRequest{}, old, "[00:01.00]x", false, false},
-		{"读音清空了", manual, old, "", true, false},
+func TestUserRomaLines(t *testing.T) {
+	old := "[00:01.00]watakushi no\n[00:03.00]ashita\n[00:05.00]kimi"
+	d := func(texts ...string) string {
+		var out []string
+		for _, s := range texts {
+			out = append(out, romaLineDigest(s))
+		}
+		return strings.Join(out, " ")
+	}
+	cases := []struct{ name, roma, oldUser, want string }{
+		{"只记改过的那一句", "[00:01.00]watashi no\n[00:03.00]ashita\n[00:05.00]kimi", "", d("watashi no")},
+		{"原样交回", old, "", ""},
+		{"只挪时间戳不算", "[00:01.50]watakushi no\n[00:03.00]ashita\n[00:05.00]kimi", "", ""},
+		{"改成跟别的句子一样也算", "[00:01.00]ashita\n[00:03.00]ashita\n[00:05.00]kimi", "", d("ashita")},
+		{"原来手改过的照留", old, d("ashita"), d("ashita")},
+		{"原来手改过、现在没有了的去掉", "[00:01.00]watakushi no\n[00:03.00]asu", d("ashita"), d("asu")},
+		{"新加的句子", old + "\n[00:07.00]sora", "", d("sora")},
+		{"清空", "", d("ashita"), ""},
 	}
 	for _, c := range cases {
-		if got := userWroteRoma(c.req, c.oldRoma, c.newRoma, c.oldUser); got != c.want {
-			t.Errorf("%s: got %v want %v", c.name, got, c.want)
+		if got := userRomaLines(c.roma, c.oldUser, old); got != c.want {
+			t.Errorf("%s: got %q want %q", c.name, got, c.want)
 		}
+	}
+	// 歌词文件夹里的文件可能是导出的那份:跟哪一份一样都算没改。
+	if got := userRomaLines("[00:01.00]boku\n[00:03.00]asu", "", "[00:01.00]BOKU\n[00:03.00]ashita", "[00:01.00]boku\n[00:03.00]ashita"); got != d("asu") {
+		t.Errorf("导出的那份: got %q", got)
 	}
 }
 
 func TestApplySaveEditMarksUserRomaAndPinsExport(t *testing.T) {
 	e := enrichEntry{Lyrics: bt("[00:01.00]私の\n[00:03.00]明日"), LyricsRoma: bt("[00:01.00]watakushi no\n[00:03.00]ashita")}
 	roma := "[00:01.00]watashi no\n[00:03.00]ashita"
-	if err := applySaveEdit(&e, enrichEditRequest{Key: "k", Lyrics: e.Lyrics.String(), Roma: roma, MarkManual: true}); err != nil {
-		t.Fatal(err)
+	want := romaLineDigest("watashi no")
+	save := func(req enrichEditRequest) {
+		t.Helper()
+		req.Key, req.Lyrics = "k", e.Lyrics.String()
+		if err := applySaveEdit(&e, req); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if !romaIsUserWritten(e) || e.LyricsRomaUser != romaUserDigest(roma) {
-		t.Fatalf("手改的读音要记指纹: %q", e.LyricsRomaUser)
+	save(enrichEditRequest{Roma: roma, MarkManual: true})
+	if e.LyricsRomaUser != want {
+		t.Fatalf("只记改过的那一句: %q", e.LyricsRomaUser)
 	}
 	if e.LyricsRomaExportRules != exportRomaPinned || e.LyricsRomaExport != nil {
 		t.Fatalf("手改的读音照原样导出: rules=%d", e.LyricsRomaExportRules)
 	}
-	// 只改译文、读音原样交回:还是用户写的。
-	if err := applySaveEdit(&e, enrichEditRequest{Key: "k", Lyrics: e.Lyrics.String(), Tr: "[00:01.00]我的", Roma: roma, MarkManual: true}); err != nil {
-		t.Fatal(err)
+	save(enrichEditRequest{Tr: "[00:01.00]我的", Roma: roma, MarkManual: true})
+	if e.LyricsRomaUser != want {
+		t.Fatal("读音没动,标记要留着")
 	}
-	if !romaIsUserWritten(e) {
-		t.Fatal("读音没动,用户写的标记要留着")
-	}
-	// 别的路径换了读音:指纹对不上,不再算用户写的。
-	e.LyricsRoma = bt("[00:01.00]watakushi no")
-	if romaIsUserWritten(e) {
-		t.Fatal("读音被换掉后不算用户写的")
-	}
-	// 采纳候选:不记。
-	f := enrichEntry{Lyrics: bt("[00:01.00]私")}
-	if err := applySaveEdit(&f, enrichEditRequest{Key: "k", Lyrics: "[00:01.00]私", Roma: "[00:01.00]watashi", MarkManual: true, FromManualPick: true}); err != nil {
-		t.Fatal(err)
-	}
-	if f.LyricsRomaUser != "" {
+	save(enrichEditRequest{Roma: "[00:01.00]x", MarkManual: true, FromManualPick: true})
+	if e.LyricsRomaUser != "" {
 		t.Fatal("采纳候选的读音不算用户写的")
 	}
 }

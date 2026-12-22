@@ -1805,7 +1805,7 @@ public final class LyricsSyncEngine {
     /// 状态),快照相等 到 解析/过滤/派生状态必然相等 到 可以整段跳过。
     private struct LoadFingerprint: Equatable {
         let lyrics, lyricsTr, lyricsRoma, lyricsYRC, lyricsBG, kanaDonor, kanaUser: String
-        let romaUserWritten: Bool
+        let romaUser: String
         let trackTitle, trackArtist: String
         let headerAliases: [LRCParser.HeaderIdentity]
         let romanizationScripts: RomanizationScripts
@@ -1825,7 +1825,7 @@ public final class LyricsSyncEngine {
     @discardableResult
     public func load(
         lyrics: String, lyricsTr: String, lyricsRoma: String, lyricsYRC: String, lyricsBG: String = "",
-        kanaDonor: String = "", kanaUser: String = "", romaUserWritten: Bool = false,
+        kanaDonor: String = "", kanaUser: String = "", romaUser: String = "",
         trackTitle: String = "", trackArtist: String = "", headerAliases: [LRCParser.HeaderIdentity] = [],
         romanizationScripts: RomanizationScripts = .default, japaneseReading: JapaneseReadingStyle = .romaji,
         songIsCantonese: Bool = false,
@@ -1833,7 +1833,7 @@ public final class LyricsSyncEngine {
     ) -> Bool {
         let fingerprint = LoadFingerprint(
             lyrics: lyrics, lyricsTr: lyricsTr, lyricsRoma: lyricsRoma, lyricsYRC: lyricsYRC, lyricsBG: lyricsBG,
-            kanaDonor: kanaDonor, kanaUser: kanaUser, romaUserWritten: romaUserWritten,
+            kanaDonor: kanaDonor, kanaUser: kanaUser, romaUser: romaUser,
             trackTitle: trackTitle, trackArtist: trackArtist, headerAliases: headerAliases,
             romanizationScripts: romanizationScripts, japaneseReading: japaneseReading, songIsCantonese: songIsCantonese,
             songIsHokkien: songIsHokkien, lineBreaks: lineBreaks)
@@ -1843,7 +1843,6 @@ public final class LyricsSyncEngine {
         self.japaneseReading = japaneseReading
         self.songIsHokkien = songIsHokkien
         self.lineBreaks = lineBreaks
-        self.romaUserWritten = romaUserWritten && !lyricsRoma.isEmpty
         // 逐字时间轴先过一遍合法性归一化(LyricTimelineNormalizer):字起点早于行首 /
         // 落在下一行开始之后的小偏差夹回来,乱序或偏差太大的行退化成均匀扫过。放在署名过滤之前——
         // 归一化要看相邻行的时间戳,得在完整的行列表上做。每次加载只记一行汇总日志。
@@ -1960,6 +1959,8 @@ public final class LyricsSyncEngine {
         // 署名行被删掉的那几行主句,它们的背景人声按行头挂不上任何一行,自然就不显示。
         bgLines = LyricWordClusters.merging(YRCParser.parse(lyricsBG))
         overlapHoldEndMs = overlapHoldEnds()
+        userRomaTexts = Set(UserReading.userLines(roma: lyricsRoma, digests: romaUser)
+            .map { LyricDuet.strippingKnownLabel($0, speakers: allSpeakers) })
         romaLines = LRCParser.parse(lyricsRoma).filter { !creditTimesMs.contains($0.timeMs) }.map {
             LyricLine(timeMs: $0.timeMs, text: LyricDuet.strippingKnownLabel($0.text, speakers: allSpeakers))
         }
@@ -2015,7 +2016,7 @@ public final class LyricsSyncEngine {
             // 源自带的罗马音给到的行不够多(romaSourceMinCoverage)时整首不用它、全部现算:缺的行不补是为了不混两种写法(见
             // romanizationText),可缺得多了整段副歌都没有读音,还不如统一换成现算的那份(10 章决策 41)。
             // 台语歌、粤语歌不清:客户端没有台罗和粤拼,清掉之后现算出来的是普通话拼音。
-            if !songIsHokkien, !songIsCantonese, !self.romaUserWritten, !romaLines.isEmpty {
+            if !songIsHokkien, !songIsCantonese, !romaLines.isEmpty {
                 let displayTexts = usingWords
                     ? wordLines.map { ($0.timeMs, $0.words.map(\.text).joined()) }
                     : baseLines.map { ($0.timeMs, $0.text) }
@@ -2030,10 +2031,12 @@ public final class LyricsSyncEngine {
                         return Self.nearestLine(romaSource, timeMs) != nil
                     })
                 if let coverage, coverage < Self.romaSourceMinCoverage {
+                    // 用户手改过的那几句留着。
+                    let mine = userRomaTexts
                     romaLines = []
-                    romaTextByPlainText = [:]
-                    romaVariantsByKey = [:]
-                    romaFallback = SecondaryLineFallback()
+                    romaTextByPlainText = romaTextByPlainText.filter { mine.contains($0.value) }
+                    romaVariantsByKey = romaVariantsByKey.filter { romaTextByPlainText[$0.key] != nil }
+                    romaFallback = romaFallback.keepingAdopted(mine.contains)
                 }
             }
         }
@@ -2162,9 +2165,9 @@ public final class LyricsSyncEngine {
         return songIsHokkien || !romanizationScripts.contains(songScript == .cantonese ? .cantonese : .chinese)
     }
     private var kanaAnnotation: KanaAnnotation?
-    /// 缓存里的读音是用户在歌词管理 / 歌词文件夹里写的(`lyrics_roma_user` 指纹对得上):各行照原样显示,不套源读音那几道修正,
-    /// 覆盖不够也不整份弃用;日文逐字行的逐词读音按它标。见 10 章决策 119。
-    private var romaUserWritten = false
+    /// 用户在歌词管理 / 歌词文件夹里手改过的那几句读音(`lyrics_roma_user` 指纹对得上的):照原样显示,不套源读音那几道修正,
+    /// 整份因覆盖不够弃用时也留着;日文逐字行的逐词读音按它标。没改的句子照旧。见 10 章决策 119。
+    private var userRomaTexts: Set<String> = []
 
     public var hasContent: Bool { usingWords ? !wordLines.isEmpty : !baseLines.isEmpty }
     /// 现在显示的是逐字时间轴。
@@ -2475,7 +2478,7 @@ public final class LyricsSyncEngine {
         guard lineNeedsRomanization(plainText) else { return nil }
         // 读音样式选了假名:日文行一律现算假名,源自带 / 预生成的那份是罗马字,不用。
         if readsAsKana(plainText) { return computedReading(plainText) }
-        if romaUserWritten, case .line(let written) = storedRoma(timeMs: timeMs, plainText: plainText) { return written }
+        if let written = userRoma(timeMs: timeMs, plainText: plainText) { return written }
         // 混排行要把中文片段换回原文时,源自带/预生成那份整行罗马音用不了:它是**完整版**
         // (生成侧一律按拼音渲染中文片段、不看开关 —— 开关随时能改,按开关生成的话用户
         // 一打开拼音,存量几千首就得全部回补),而且是拼好的一整个字符串,事后切不出
@@ -2494,8 +2497,7 @@ public final class LyricsSyncEngine {
             let foreignLine = (songScript == .cantonese || songScript == .chinese)
                 && (Romanizer.looksJapanese(plainText) || Romanizer.containsHangul(plainText)
                     || (!Romanizer.containsHan(plainText) && WorldRomanization.dominantFamily(plainText) != nil))
-            // 用户写的读音没覆盖到的行照常现算:用户只改了几行,别的行不该因此没有读音。
-            guard romaLines.isEmpty || foreignLine || romaUserWritten else { return nil }
+            guard romaLines.isEmpty || foreignLine else { return nil }
         }
         // 不在这里替用户决定"中文不要拼音":那是用户自己的开关(上面的 romanizationAllowed,中文默认关)。绝大多数中文歌没有
         // 服务端 lyrics_roma,用户打开中文罗马音时,能出拼音的唯一途径就是这里的客户端兜底。
@@ -2514,6 +2516,13 @@ public final class LyricsSyncEngine {
         if let adopted = romaFallback.adopted[timeMs], adopted.key == key { return .line(adopted.text) }
         if romaFallback.suppressed[timeMs] == key { return .suppressed }
         return nearestText(romaLines, timeMs).map(StoredRoma.line) ?? .none
+    }
+
+    /// 挂在这一行上的读音是用户手改过的那句时给它,不是给 nil。
+    private func userRoma(timeMs: Int, plainText: String) -> String? {
+        guard !userRomaTexts.isEmpty, case .line(let stored) = storedRoma(timeMs: timeMs, plainText: plainText),
+              userRomaTexts.contains(stored) else { return nil }
+        return stored
     }
 
     /// 源给这一行的读音:照源给的,补上没转的原文片段。没有中文成分的日文、韩文行(没有汉字;带假名的行在日文歌里
@@ -2669,11 +2678,10 @@ public final class LyricsSyncEngine {
         // 分词结果与 romanizationText 共用 segmentsCache;门先于分词,门不开就不白分。
         var segments: [Romanizer.JapaneseSegment]? =
             (allowed && japaneseLine) ? cachedJapaneseSegments(for: line) : nil
-        // 读音是用户写的:逐词按用户写的那行标,对不上就不分组、整行显示用户写的。
-        if let segs = segments, romaUserWritten, !readsAsKana(line),
-           case .line(let written) = storedRoma(timeMs: lookupMs, plainText: line)
+        // 这一句读音是用户写的:逐词按它标,对不上就不分组、整行显示用户写的。
+        if let segs = segments, !readsAsKana(line), let written = userRoma(timeMs: lookupMs, plainText: line)
         {
-            guard let adopted = UserReading.segments(segs, adoptingReading: written, line: line) else {
+            guard let adopted = UserReading.segments(segs, adoptingReading: written) else {
                 wordGroupCache[key] = .some(nil)
                 return nil
             }

@@ -24,6 +24,13 @@ public struct SecondaryLineFallback: Equatable {
     /// 补上的行:行起点 → 这一行的内容键与补上的那一条。
     public private(set) var adopted: [Int: Adoption] = [:]
 
+    /// 只留补上的里面 `keep` 认的那几条,不挂的清空。
+    public func keepingAdopted(_ keep: (String) -> Bool) -> SecondaryLineFallback {
+        var out = SecondaryLineFallback()
+        out.adopted = adopted.filter { keep($0.value.text) }
+        return out
+    }
+
     public static let unrelatedBelow = 0.5
     public static let adoptAtLeast = 0.8
     public static let adoptWindowMs = 5000

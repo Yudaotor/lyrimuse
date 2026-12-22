@@ -88,7 +88,20 @@ enum MusicAutomationPermission {
     static let freshProcessFlag = "--automation-status"
     static let freshProcessTimeout: TimeInterval = 1.5
 
+    /// 刚复查过的结论留这么久:设置页开着时每 2 秒查一次,真被拒绝的那几家别每次都起一个进程。
+    private static let freshProcessReuse: TimeInterval = 10
+    private static let freshProcessCache = OSAllocatedUnfairLock<[String: (at: Date, status: MusicAutomationPermissionStatus)]>(initialState: [:])
+
     private static func freshProcessStatus(bundleID: String) -> MusicAutomationPermissionStatus? {
+        if let hit = freshProcessCache.withLock({ $0[bundleID] }), abs(hit.at.timeIntervalSinceNow) < freshProcessReuse {
+            return hit.status
+        }
+        guard let status = queryInFreshProcess(bundleID: bundleID) else { return nil }
+        freshProcessCache.withLock { $0[bundleID] = (Date(), status) }
+        return status
+    }
+
+    private static func queryInFreshProcess(bundleID: String) -> MusicAutomationPermissionStatus? {
         guard let executable = Bundle.main.executablePath,
               let result = ProcessRunner.run(executable, [freshProcessFlag, bundleID], timeout: freshProcessTimeout),
               !result.timedOut, result.status == 0 else { return nil }

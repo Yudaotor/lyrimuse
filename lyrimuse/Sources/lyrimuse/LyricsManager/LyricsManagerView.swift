@@ -4283,9 +4283,9 @@ struct LyricsManagerView: View {
         let reading = pushedReading ?? LocalPlaybackSource.shared.japaneseReading
         let kana = store.kanaDonor(for: key)
         let kanaUser = store.kanaUser(for: key)
-        let romaUser = store.romaUserWritten(for: key, roma: roma)
+        let romaUser = store.romaUser(for: key)
         let language = summary.songLanguage
-        let inputs = [key, lyrics, tr, roma, String(scripts.rawValue), reading.rawValue, kana, kanaUser, "\(romaUser)",
+        let inputs = [key, lyrics, tr, roma, String(scripts.rawValue), reading.rawValue, kana, kanaUser, romaUser,
                       "\(language)"]
         guard inputs != previewInputs else { return }
         previewInputs = inputs
@@ -4294,7 +4294,7 @@ struct LyricsManagerView: View {
             || LyricsPreviewText.mayHaveRomanization(lyrics, scripts: scripts, songLanguage: language)
         romanizedRows = mayRomanize
             ? LyricsPreviewText.rows(lyrics: lyrics, translation: tr, romanization: roma, romanizationScripts: scripts,
-                                     kanaDonor: kana, kanaUser: kanaUser, romaUserWritten: romaUser,
+                                     kanaDonor: kana, kanaUser: kanaUser, romaUser: romaUser,
                                      japaneseReading: reading, songLanguage: language,
                                      title: summary.title, artist: summary.artist)
             : []
@@ -4349,12 +4349,8 @@ struct LyricsManagerView: View {
     /// 没标的用分词器的读音),别的句子留空。
     private func kanaMarkupBody(main: String, key: String) -> String {
         let annotation = KanaAnnotation.parse(lrc: loadedLyrics, donor: store.kanaDonor(for: key), user: store.kanaUser(for: key))
-        let lines = LyricsEditableLines(body: main).lines.map { line -> LyricsEditableLines.Line in
-            guard line.text.contains(where: KanaAnnotation.needsAnnotation) else {
-                return LyricsEditableLines.Line(stamps: line.stamps, text: "")
-            }
-            let marks = UserReading.effectiveMarks(line.text, annotation: annotation)
-            return LyricsEditableLines.Line(stamps: line.stamps, text: UserReading.furiganaMarkup(line.text, marks: marks))
+        let lines = LyricsEditableLines(body: main).lines.map { line in
+            LyricsEditableLines.Line(stamps: line.stamps, text: UserReading.furiganaDraft(line.text, annotation: annotation))
         }
         return LyricsEditableLines(lines: lines).joined
     }
@@ -4696,7 +4692,7 @@ struct LyricsManagerView: View {
             .changeCount(from: LyricsEditableLines(body: base.main))
         let tr = LyricsEditableLines(body: editedTrBody).changeCount(from: LyricsEditableLines(body: base.tr))
         let roma = LyricsEditableLines(body: editedRomaBody).changeCount(from: LyricsEditableLines(body: base.roma))
-        let kana = LyricsEditableLines(body: editedKanaBody).changeCount(from: LyricsEditableLines(body: base.kana))
+        let kana = LyricsEditableLines(body: editedKanaBody).textChangedIndices(from: LyricsEditableLines(body: base.kana)).count
         return main + tr + roma + kana
     }
 
@@ -4717,7 +4713,7 @@ struct LyricsManagerView: View {
         if let base = editBase, editedKanaBody != base.kana {
             let mainNow = LyricsEditableLines(body: loadedYRC.isEmpty ? editedLyricsBody : editedWordBody)
             switch LyricsKanaEdit.resolve(
-                kana: LyricsEditableLines(body: editedKanaBody), kanaBase: LyricsEditableLines(body: base.kana), main: mainNow,
+                kana: LyricsEditableLines(body: editedKanaBody).restamped(from: LyricsEditableLines(body: base.main), to: mainNow), kanaBase: LyricsEditableLines(body: base.kana), main: mainNow,
                 storedUser: store.kanaUser(for: key),
                 roma: romaBodyEdit.reassembled(body: editedRomaBody) == followed.roma ? editedRomaBody : nil,
                 romaBase: base.roma)

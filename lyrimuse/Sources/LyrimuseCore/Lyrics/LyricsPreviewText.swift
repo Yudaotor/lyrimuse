@@ -251,13 +251,13 @@ extension LyricsPreviewText {
     /// 和这首歌是不是粤语 / 台语(`songLanguage`,引擎记的语种)跟播放时一样传,读音才对得上歌词窗口。
     public static func rows(lyrics: String, translation: String, romanization: String = "",
                             romanizationScripts: RomanizationScripts = [],
-                            kanaDonor: String = "", kanaUser: String = "", romaUserWritten: Bool = false,
+                            kanaDonor: String = "", kanaUser: String = "", romaUser: String = "",
                             japaneseReading: JapaneseReadingStyle = .romaji,
                             songLanguage: PreviewSongLanguage = .other,
                             title: String = "", artist: String = "") -> [LyricsPreviewRow] {
         let engine = LyricsSyncEngine()
         engine.load(lyrics: lyrics, lyricsTr: translation, lyricsRoma: romanization, lyricsYRC: "", kanaDonor: kanaDonor,
-                    kanaUser: kanaUser, romaUserWritten: romaUserWritten,
+                    kanaUser: kanaUser, romaUser: romaUser,
                     trackTitle: title, trackArtist: artist, romanizationScripts: romanizationScripts,
                     japaneseReading: japaneseReading, songIsCantonese: songLanguage == .cantonese,
                     songIsHokkien: songLanguage == .hokkien)

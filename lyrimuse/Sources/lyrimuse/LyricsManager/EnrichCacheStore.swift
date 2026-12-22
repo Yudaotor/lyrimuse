@@ -1427,10 +1427,9 @@ public final class EnrichCacheStore: ObservableObject {
         raw[key]?["lyrics_kana_user"] as? String ?? ""
     }
 
-    /// 这一条的读音 `roma` 是不是用户写的那份(`lyrics_roma_user` 指纹对得上)。
-    public func romaUserWritten(for key: String, roma: String) -> Bool {
-        guard let digest = raw[key]?["lyrics_roma_user"] as? String, !digest.isEmpty, !roma.isEmpty else { return false }
-        return digest == EnrichCacheReader.romaUserDigest(roma)
+    /// 这一条用户手改过的那几句罗马音的指纹(`lyrics_roma_user`,在索引里),没有时为空。
+    public func romaUser(for key: String) -> String {
+        raw[key]?["lyrics_roma_user"] as? String ?? ""
     }
 
     /// 这一条在哪些播放器里放时改用它自家平台那份(bundle id → 那份,`player_lyrics`,在索引里):只留换了正文、而且是对着

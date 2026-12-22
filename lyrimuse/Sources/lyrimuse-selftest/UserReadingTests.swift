@@ -71,41 +71,60 @@ func checkUserReading() {
                 .resolved(user: "[kana:2あす1くん]\n[00:00.00]明日へ\n[00:00.00]君と", romaBody: nil),
                 "存盘: 原来改过的句子照留,正文里没有了的去掉")
 
+    // 只跟着正文挪了时间戳的句子不算改过;正文同时改了字也不能报写法不对。
+    let movedMain = main.replacing(0, stamps: "[00:01.50]")
+    let movedKana = kanaBase.restamped(from: main, to: movedMain)
+    for body in [movedMain, movedMain.replacing(0, text: "今日へ")] {
+        expectEqual(LyricsKanaEdit.resolve(kana: movedKana, kanaBase: kanaBase, main: body, storedUser: "", roma: nil, romaBase: ""),
+                    .resolved(user: "", romaBody: nil), "存盘: 只挪了时间戳不算改过振假名")
+    }
+    let spaced = LyricsEditableLines(body: "[00:01.00] 明日へ\n[00:03.00]君と")
+    expectEqual(LyricsKanaEdit.resolve(kana: kanaBase.replacing(1, text: "|君《くん》と"), kanaBase: kanaBase, main: spaced,
+                                       storedUser: "[kana:2あす]\n[00:00.00]明日へ", roma: nil, romaBase: ""),
+                .resolved(user: "[kana:2あす1くん]\n[00:00.00]明日へ\n[00:00.00]君と", romaBody: nil),
+                "存盘: 行首有空格的句子原来的手改照留,半角 | 也认")
+    expectEqual(UserReading.furiganaDraft("少女《しょうじょ》へ", annotation: nil), "", "预填: 正文自己带《》的不给底稿")
+    expectEqual(UserReading.furiganaDraft("新録|夢", annotation: nil).contains("|"), true, "预填: 正文里的半角 | 原样留着")
+
     // ---- 用户写的罗马音 ----
-    expectEqual(EnrichCacheReader.romaUserDigest("[00:01.00]watashi"), "ae60948a7111b8dc",
-                "用户读音指纹: 跟引擎 romaUserDigest 同一个值")
-    let lyrics = "[00:01.00]明日が僕らを呼んだって\n[kana:2あした1ぼく1よ]"
-    let yrc = "[1000,3000](1000,300,0)明日(1300,200,0)が(1500,300,0)僕(1800,200,0)ら(2000,200,0)を(2200,300,0)呼ん(2500,500,0)だって"
-    let auto = LyricsSyncEngine()
-    auto.load(lyrics: lyrics, lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc, romanizationScripts: [.japanese])
-    let computed = auto.activeLine(atMs: 1500)?.romanization ?? ""
-    expectEqual(computed.hasPrefix("ashita ga "), true, "用户读音: 现算的那份以 ashita 开头 \(computed)")
-    let written = computed.replacingOccurrences(of: "ashita", with: "asu")
-    let user = LyricsSyncEngine()
-    user.load(lyrics: lyrics, lyricsTr: "", lyricsRoma: "[00:01.00]" + written, lyricsYRC: yrc, romaUserWritten: true,
-              romanizationScripts: [.japanese])
-    let userLine = user.activeLine(atMs: 1500)
-    expectEqual(userLine?.romanization, written, "用户读音: 整行照原样")
-    expectEqual(userLine?.wordGroups?.first?.romanization, "asu", "用户读音: 逐词按用户写的标")
-    let notUser = LyricsSyncEngine()
-    notUser.load(lyrics: lyrics, lyricsTr: "", lyricsRoma: "[00:01.00]" + written, lyricsYRC: yrc,
-                 romanizationScripts: [.japanese])
-    expectEqual(notUser.activeLine(atMs: 1500)?.wordGroups?.first?.romanization, "ashita", "用户读音: 不是用户写的照旧按分词器标")
-    let merged = LyricsSyncEngine()
-    merged.load(lyrics: lyrics, lyricsTr: "", lyricsRoma: "[00:01.00]asugabokura wo yon datte", lyricsYRC: yrc,
-                romaUserWritten: true, romanizationScripts: [.japanese])
-    let mergedLine = merged.activeLine(atMs: 1500)
-    expectEqual(mergedLine?.wordGroups, nil, "用户读音: 词数对不上不分组")
-    expectEqual(mergedLine?.romanization, "asugabokura wo yon datte", "用户读音: 不分组时整行显示用户写的")
+    expectEqual(UserReading.romaLineDigest("watashi "), "bc04493d", "用户读音指纹: 跟引擎 romaLineDigest 同一个值")
+    let lyrics = "[00:01.00]明日が僕らを呼んだって\n[00:05.00]君が僕らを呼んだって\n[kana:2あした1ぼく1よ1きみ1ぼく1よ]"
+    func timed(_ at: Int, _ head: String) -> String {
+        "[\(at),3000](\(at),300,0)\(head)(\(at + 300),200,0)が(\(at + 500),300,0)僕(\(at + 800),200,0)ら(\(at + 1000),200,0)を"
+            + "(\(at + 1200),300,0)呼ん(\(at + 1500),500,0)だって"
+    }
+    let yrc = timed(1000, "明日") + "\n" + timed(5000, "君")
+    func loaded(_ first: String, digests: String) -> LyricsSyncEngine {
+        let engine = LyricsSyncEngine()
+        engine.load(lyrics: lyrics, lyricsTr: "", lyricsRoma: "[00:01.00]\(first)\n[00:05.00]kimiga bokurao yondatte", lyricsYRC: yrc,
+                    romaUser: digests, romanizationScripts: [.japanese])
+        return engine
+    }
+    func groups(_ engine: LyricsSyncEngine, _ ms: Int) -> [String]? {
+        engine.activeLine(atMs: ms)?.wordGroups?.compactMap(\.romanization)
+    }
+    let auto = loaded("asuga bokurao yondatte", digests: "")
+    expectEqual(groups(auto, 1500)?.first, "ashita", "用户读音: 不是用户写的照旧按标注标")
+    let mine = loaded("asuga bokurao yondatte", digests: UserReading.romaLineDigest("asuga bokurao yondatte"))
+    expectEqual(mine.activeLine(atMs: 1500)?.romanization, "asuga bokurao yondatte", "用户读音: 整行照原样")
+    expectEqual(Array((groups(mine, 1500) ?? []).prefix(2)), ["asu", "ga"], "用户读音: 断词跟分词器不同也逐词标上")
+    expectEqual(groups(mine, 5500), groups(auto, 5500), "用户读音: 没改的句子逐词读音不受影响")
+    expectEqual(mine.activeLine(atMs: 5500)?.romanization, auto.activeLine(atMs: 5500)?.romanization, "用户读音: 没改的句子整行不受影响")
+    let other = loaded("la la la la la la", digests: UserReading.romaLineDigest("la la la la la la"))
+    expectEqual(groups(other, 1500), nil, "用户读音: 差得太多不分组")
+    expectEqual(other.activeLine(atMs: 1500)?.romanization, "la la la la la la", "用户读音: 不分组时整行显示用户写的")
     let partial = LyricsSyncEngine()
     partial.load(lyrics: "[00:01.00]明日へ\n[00:03.00]君と\n[00:05.00]空へ\n[00:07.00]海へ\n[00:09.00]星へ",
-                 lyricsTr: "", lyricsRoma: "[00:01.00]asu e", lyricsYRC: "", romaUserWritten: true, romanizationScripts: [.japanese])
-    expectEqual(partial.activeLine(atMs: 1500)?.romanization, "asu e", "用户读音: 覆盖不到八成也不整份弃用")
-    expectEqual(partial.activeLine(atMs: 3500)?.romanization?.isEmpty, false, "用户读音: 没写到的行照常现算")
+                 lyricsTr: "", lyricsRoma: "[00:01.00]asu e", lyricsYRC: "", romaUser: UserReading.romaLineDigest("asu e"),
+                 romanizationScripts: [.japanese])
+    expectEqual(partial.activeLine(atMs: 1500)?.romanization, "asu e", "用户读音: 整份覆盖不够弃用时手改的那句留着")
+    expectEqual(partial.activeLine(atMs: 3500)?.romanization?.isEmpty, false, "用户读音: 别的句子照常现算")
     let segs: [Romanizer.JapaneseSegment] = [.init(utf16Start: 0, utf16Length: 1, latin: "to~tsu"),
-                                             .init(utf16Start: 1, utf16Length: 1, latin: "ta")]
-    expectEqual(UserReading.segments(segs, adoptingReading: "totta", line: "取った").map { $0.map(\.latin) }, ["to~tsu", "ta"],
-                "用户读音: 跟拼出来的一样原样返回")
-    expectEqual(UserReading.segments(segs, adoptingReading: "tokka", line: "取った"), nil,
-                "用户读音: 改了的词横跨两个片段时不分")
+                                             .init(utf16Start: 1, utf16Length: 1, latin: "ta"),
+                                             .init(utf16Start: 2, utf16Length: 1, latin: ","),
+                                             .init(utf16Start: 3, utf16Length: 1, latin: "wo")]
+    let cut = UserReading.segments(segs, adoptingReading: "totta, o")
+    expectEqual(cut?.map(\.utf16Start), [0, 1, 2, 3], "用户读音: 标点片段照旧")
+    expectEqual(cut?.last?.latin, "o", "用户读音: wo 写成 o 也对得上")
+    expectEqual(UserReading.segments(segs, adoptingReading: "a"), nil, "用户读音: 字母不够分时不分")
 }

@@ -464,7 +464,7 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 		}
 	}
 	oldLyrics, oldYRC, oldRoma := e.Lyrics, e.LyricsYRC, e.LyricsRoma
-	oldRomaUser := romaIsUserWritten(*e)
+	oldRomaUser := e.LyricsRomaUser
 	// 正文的字改了、机翻原样交回来(用户没动那一格,或只跟着正文挪了时间戳):那份机翻对的是旧正文,清掉留给重翻,
 	// 同 lyrics/ 文件夹导入那条规则(importLyricsFrom,10 章决策 92)。只挪了正文时间戳的不清。
 	if req.Tr != "" && req.TrFrom == "" && e.LyricsTrSource == lyricsTrSourceMachine &&
@@ -529,8 +529,10 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 		e.LyricsKanaUser = refitUserKana(e.LyricsKanaUser, e.Lyrics.String(), e.LyricsYRC.String())
 	}
 	e.LyricsRomaUser = ""
-	if userWroteRoma(req, oldRoma.String(), roma, oldRomaUser) {
-		e.LyricsRomaUser = romaUserDigest(roma)
+	if req.MarkManual && !req.FromManualPick {
+		e.LyricsRomaUser = userRomaLines(roma, oldRomaUser, oldRoma.String())
+	}
+	if e.LyricsRomaUser != "" {
 		pinExportRoma(req.Key, e)
 	}
 	switch page := verifiedLyricSourcePageURL(req.Source, req.SourceURL); {

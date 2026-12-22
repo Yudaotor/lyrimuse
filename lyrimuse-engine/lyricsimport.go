@@ -458,6 +458,7 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 		// 文件是这边写出去的那份(原样,或屏上规则算出的导出读音)就是没改;别的是在文件夹里手改的,读进来,照原样导出。
 		romaFromFile := false
 		if v, ok := variantBody(".roma.lrc"); ok && !slices.Contains(exportRomaFileForms(e), v) {
+			e.LyricsRomaUser = userRomaLines(v, e.LyricsRomaUser, exportRomaFileForms(e)...)
 			e.LyricsRoma, changed, romaFromFile = bt(v), true, true
 		}
 		if lrcReplacedParenBG && !hasWordFile && fileYRC != "" && !e.LyricsYRC.EqualString(fileYRC) {
@@ -521,7 +522,6 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 		}
 		if romaFromFile && !e.LyricsRoma.IsZero() {
 			pinExportRoma(key, &e)
-			e.LyricsRomaUser = romaUserDigest(e.LyricsRoma.String())
 		}
 		if changed {
 			enrichCache[key] = e

@@ -126,6 +126,12 @@ public struct LyricsEditableLines: Equatable, Sendable {
         return lines.indices.filter { index in map[index].map { base.lines[$0] != lines[index] } ?? true }
     }
 
+    /// 同 `changedIndices`,只认文字改了的和新加的行:跟着正文挪了时间戳的不算。
+    public func textChangedIndices(from base: LyricsEditableLines) -> [Int] {
+        let map = alignment(to: base)
+        return lines.indices.filter { index in map[index].map { base.lines[$0].text != lines[index].text } ?? true }
+    }
+
     /// 跟 `base` 比改了几句:改过的、新加的、删掉的各算一句。
     public func changeCount(from base: LyricsEditableLines) -> Int {
         let map = alignment(to: base)

@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import LyrimuseCoreBase
 import LyrimuseCoreLyrics
@@ -33,7 +32,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     let lyricsKana: String?
     /// 用户在歌词管理里手改的假名标注(引擎 enrichEntry.LyricsKanaUser),逐行盖在 lyricsKana / 正文自带的上面。不在正文小文件里。
     let lyricsKanaUser: String?
-    /// 用户手改罗马音时那份读音的指纹(引擎 enrichEntry.LyricsRomaUser),跟现在的读音对上才算用户写的(`romaUserWritten`)。
+    /// 用户手改过的那几句罗马音的指纹(引擎 enrichEntry.LyricsRomaUser),见 `UserReading.userLines`。
     let lyricsRomaUser: String?
     let lyricsSource: String?
     /// 这份歌词在源网站上的页面(引擎 `lyrics_source_url`,只有 Megalobiz、AMLL 给),来源处的链接用,见 `LyricsSourceLink`。
@@ -421,8 +420,8 @@ public struct EnrichCacheLyrics {
     public let kanaDonor: String
     /// 用户手改的假名标注(见 EnrichCacheEntry.lyricsKanaUser),没有时为空串。
     public var kanaUser: String = ""
-    /// 罗马音是用户写的(见 EnrichCacheReader.romaUserWritten)。
-    public var romaUserWritten = false
+    /// 用户手改过的那几句罗马音的指纹(见 EnrichCacheEntry.lyricsRomaUser),没有时为空串。
+    public var romaUser: String = ""
     public let instrumental: Bool
     /// 这首歌已经被完整解析过一轮了吗(见 EnrichCacheEntry.ts)。
     /// 它为 true 而 lyrics 为空,就是"搜过了,确实没有"——UI 靠这个区别把
@@ -990,17 +989,6 @@ public enum EnrichCacheReader {
         return makeLyrics(entry, lyrics: lyrics, tr: tr, roma: roma, yrc: yrc, plain: plain, bg: bg)
     }
 
-    /// 读音全文的指纹:SHA-256 前 8 字节,十六进制。引擎 userkana.go 的 romaUserDigest 是它的镜像,两边要同步改。
-    public nonisolated static func romaUserDigest(_ roma: String) -> String {
-        SHA256.hash(data: Data(roma.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
-    }
-
-    /// 条目现在的读音是不是用户写的那份(引擎 romaIsUserWritten 的镜像)。
-    nonisolated static func romaUserWritten(_ entry: EnrichCacheEntry, roma: String) -> Bool {
-        guard let digest = entry.lyricsRomaUser, !digest.isEmpty, !roma.isEmpty else { return false }
-        return digest == romaUserDigest(roma)
-    }
-
     /// 条目 + 取出来的歌词正文 → 交给显示层的那一份。标了纯音乐就按没有歌词交出去,各处显示成纯音乐;
     /// 歌词还在缓存里,撤掉标记就回来。引擎导出给网页 / ListenBrainz 的字段同一口径(enrichEntry.fields)。
     public static func makeLyrics(_ entry: EnrichCacheEntry, lyrics: String, tr: String, roma: String,
@@ -1017,7 +1005,7 @@ public enum EnrichCacheReader {
             playerVersions: instrumental ? [:] : entry.playerLyrics ?? [:],
             kanaDonor: shown(entry.lyricsKana ?? ""),
             kanaUser: shown(entry.lyricsKanaUser ?? ""),
-            romaUserWritten: !instrumental && romaUserWritten(entry, roma: roma),
+            romaUser: shown(entry.lyricsRomaUser ?? ""),
             instrumental: instrumental,
             resolved: (entry.ts ?? 0) > 0,
             isCantonese: entry.songLanguage == songLanguageCantonese,
@@ -1046,10 +1034,6 @@ public enum EnrichCacheReader {
         public let plainLyrics: String
         /// 借来的假名标注(`lyrics_kana`),判引擎预生成的读音时要带上。
         public let lyricsKana: String
-        /// 用户手改的假名标注(`lyrics_kana_user`)。
-        public var lyricsKanaUser: String = ""
-        /// 读音是用户写的(`lyrics_roma_user` 指纹对得上)。
-        public var romaUserWritten = false
         public let instrumental: Bool
         public let manualLyrics: Bool
         /// 歌词是哪个源给的(条目的 `lyrics_source`)。
@@ -1107,9 +1091,7 @@ public enum EnrichCacheReader {
             }
         }
         return StoredEntry(key: key, lyrics: lyrics, lyricsTr: tr, lyricsRoma: roma, lyricsYRC: yrc, plainLyrics: plain,
-                           lyricsKana: entry.lyricsKana ?? "", lyricsKanaUser: entry.lyricsKanaUser ?? "",
-                           romaUserWritten: romaUserWritten(entry, roma: roma),
-                           instrumental: entry.instrumental ?? false, manualLyrics: entry.manualLyrics ?? false,
+                           lyricsKana: entry.lyricsKana ?? "", instrumental: entry.instrumental ?? false, manualLyrics: entry.manualLyrics ?? false,
                            lyricsSource: entry.lyricsSource, complete: complete, manualPickSHA: entry.manualPickSHA ?? "",
                            lyricsSourceURL: entry.lyricsSourceURL ?? "", songLanguage: entry.songLanguage ?? "")
     }
