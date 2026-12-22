@@ -260,8 +260,10 @@ func runSpotifyNativeTests() {
         expectEqual(sourceHas(sourceBody("private static func adaptedSnapshot(", in: client), "return spotifyWebReading(mediaControl, bundleID: bundleID)"), true,
                     "Spotify 网页版单集接线: 浏览器的会话去页面里认单集")
         let publish = sourceBody("private func publishPlaybackState(", in: source)
-        let hold = "guard SpotifyWebEpisodeProbe.shared.pendingUntil(bundleID: snapshot.bundleIdentifier, now: now) == nil else { return }"
-        expectEqual(sourceHas(publish, hold), true, "Spotify 网页版单集接线: 没认出来之前不写给引擎")
+        expectEqual(publish.contains("pendingUntil("), false, "Spotify 网页版单集接线: 没认出来也立刻写给引擎,歌不多等")
+        expectEqual(sourceHas(publish, "let spokenPending = !spotifyEpisode && spotifyTrackID == nil\n&& SpotifyWebEpisodeProbe.shared.undecided("), true,
+                    "Spotify 网页版单集接线: 没认出来时标给引擎,有曲目 ID 的是歌不标")
+        expectEqual(sourceHas(publish, "spokenPending: spokenPending ? true : nil,"), true, "Spotify 网页版单集接线: 标记交给播放状态")
         expectEqual(sourceHas(sourceBody("public func spokenAudioPendingUntil(", in: source), "SpotifyWebEpisodeProbe.shared.pendingUntil("), true,
                     "Spotify 网页版单集接线: 没认出来之前不推 Discord")
         expectEqual(client.contains("let mediaControl = spotifyEpisodeFromNotice(mediaControl)"), true,

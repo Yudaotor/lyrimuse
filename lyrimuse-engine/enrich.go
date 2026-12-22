@@ -1321,6 +1321,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 		if c, ok := appleCatalogCandidateFor(bundleID, hintKey); ok {
 			cancelCtx = withAppleCatalogCandidate(cancelCtx, c)
 		}
+		cancelCtx = withEnrichHoldLocked(cancelCtx, playKey, cancel)
 		enrichCancelFuncs[key] = cancel
 		go resolveEnrichAsync(cancelCtx, key, artist, title, album, bundleID, durationSecs, isNewTrack)
 	}
@@ -3275,6 +3276,12 @@ func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID
 	stamp := enrichEditStampLocked()
 	noteEnrichCreatedLocked(key)
 	enrichMu.Unlock()
+	// 这一轮的每次写缓存都走它:还没认出是歌还是播客单集时先等结论,是单集就不写(enrichhold.go)。
+	commit := func(e enrichEntry) {
+		if enrichHoldAllows(ctx) {
+			commitEnrichEntrySince(key, e, stamp)
+		}
+	}
 	defer func() {
 		enrichMu.Lock()
 		delete(enrichInflight, key)
@@ -3326,7 +3333,7 @@ func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID
 		enrichMu.Unlock()
 		p.TS = time.Now().Unix()
 		p.PeripheralPending = true
-		commitEnrichEntrySince(key, p, stamp)
+		commit(p)
 		earlyLog.note(key, p.LyricsSource)
 	}
 	// Amazon Music 开播前就把这首的歌词拉进了本机缓存(按 ASIN 认,见 amazonlibrary.go):先把这份上屏,不等各歌词源 ——
@@ -3339,7 +3346,7 @@ func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID
 		enrichMu.Unlock()
 		p.TS = time.Now().Unix()
 		p.PeripheralPending = true
-		commitEnrichEntrySince(key, p, stamp)
+		commit(p)
 		log.Printf("lyrics: showing Amazon Music's cached lyrics for %q while the sources resolve", key)
 	}
 	// 放的是空间音频版、报的时长比目录里这一首长出几秒:按目录时长搜,记下的时长也是它(见 firstResolveCatalogDuration)。
@@ -3373,7 +3380,7 @@ func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID
 		//
 		// 拿到了歌词的才记外围待补:没词的照旧按 needsLyricsFirstFill 的退避重搜,别让取消变成立刻重来。
 		e.PeripheralPending = !e.Lyrics.IsZero() || !e.PlainLyrics.IsZero()
-		commitEnrichEntrySince(key, e, stamp)
+		commit(e)
 		return
 	}
 
@@ -3399,11 +3406,11 @@ func resolveEnrichAsync(ctx context.Context, key, artist, title, album, bundleID
 		// 判据用 attempts/failures 这一对而不是"全部源都应答":20 秒截止时差一两个源没回来是常态,要求全应答等于把最常见的
 		// 情况留在无限转圈里。边界(整轮零请求、只发了一两个请求且全挂)由 lyricsRoundConfirmsNoResult 挡掉,见它的头注。
 		if lyricsRoundConfirmsNoResult(attempts, failures) {
-			commitEnrichEntrySince(key, e, stamp)
+			commit(e)
 		}
 		return
 	}
-	commitEnrichEntrySince(key, e, stamp)
+	commit(e)
 }
 
 // enrichRoundFoundNothing:一轮解析什么都没拿到(resolveEnrichAsync 的「全空不写入」)。纯文本歌词算拿到了:

@@ -91,8 +91,10 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         public var isSynced: Bool { status == 2 || status == 3 }
     }
 
-    /// 新的一条最多等这么久的结论;这段时间里先不写给引擎、不推 Discord,免得把单集当歌搜词。
+    /// 新的一条最多等这么久的结论:这段时间 Discord 保持上一份,页面也只读到这时候。
     public static let pendingSecs: TimeInterval = 2
+    /// 写给引擎的「还没认出来」最多标这么久(`undecided`)。
+    static let undecidedSecs: TimeInterval = 4
     static let rereadDelay: TimeInterval = 0.3
     /// 同一条最多问几轮。
     static let maxRounds = 3
@@ -286,8 +288,21 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         return nil
     }
 
-    /// 这个浏览器此刻这一条还在等结论:等到什么时候;不在等为 nil。刚听出它在放 YouTube Music 时不等。
+    /// 这个浏览器此刻这一条还在等结论:Discord 等到什么时候;不在等为 nil。
     public func pendingUntil(bundleID: String?, now: Date = Date()) -> Date? {
+        guard let since = askingSince(bundleID: bundleID, now: now) else { return nil }
+        let until = since.addingTimeInterval(Self.pendingSecs)
+        return now < until ? until : nil
+    }
+
+    /// 这个浏览器此刻这一条是歌还是单集还没认出来(写给引擎的那个标记)。读页面慢时比 `pendingUntil` 等得久:这段时间歌词、封面
+    /// 照常出,晚的只有「正在播放」。上限同引擎的 `spokenVerdictWait`。
+    public func undecided(bundleID: String?, now: Date = Date()) -> Bool {
+        askingSince(bundleID: bundleID, now: now).map { now < $0.addingTimeInterval(Self.undecidedSecs) } ?? false
+    }
+
+    /// 正在问的这一条从什么时候开始问的;有结论、问不到为 nil。刚听出这个浏览器在放 YouTube Music 时也为 nil。
+    private func askingSince(bundleID: String?, now: Date) -> Date? {
         guard let bundleID else { return nil }
         lock.lock()
         let state = current
@@ -295,8 +310,7 @@ public final class SpotifyWebEpisodeProbe: @unchecked Sendable {
         guard let state, state.key.hasPrefix(bundleID + "\u{0}"), !state.settled,
               BrowserPositionProbe.shared.playingPlatformID(forBundleID: bundleID, now: now) != BrowserExtensionBridge.youTubeMusicPlatformID
         else { return nil }
-        let until = state.since.addingTimeInterval(Self.pendingSecs)
-        return now < until ? until : nil
+        return state.since
     }
 
     private func kick(bundleID: String, key: String, title: String) {

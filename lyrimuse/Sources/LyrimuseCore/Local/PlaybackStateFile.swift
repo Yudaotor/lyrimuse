@@ -103,6 +103,9 @@ public enum PlaybackStateFile {
         /// QQ 音乐、酷狗、酷我这一条是不是有声书 / 有声节目(`LocalPlaybackSource.isCurrentTrackSpokenAudio`)。还没判出来、不是这几家为
         /// nil(不写这个键;QQ 的引擎按「还在判」等一会,酷狗、酷我的引擎自己判)。
         public var spoken: Bool? = nil
+        /// Spotify 网页版这一条是歌还是播客单集还没认出来(`SpotifyWebEpisodeProbe.undecided`):引擎先不报正在播放、歌词搜了先不存。
+        /// 有结论、不用等时为 nil(不写这个键)。
+        public var spokenPending: Bool? = nil
         /// Apple Music 从资料库放的这首是它目录里的音频(订阅 / 购买,`AppleMusicLocalFile`),引擎据此按锚点认目录 ID。
         /// 别的播放器、带目录 ID、还没问出来、不是目录音频时为 nil(不写这个键)。
         public var appleCatalogStream: Bool? = nil
@@ -125,6 +128,7 @@ public enum PlaybackStateFile {
             case youtubeMusicVideoID = "youtube_music_video_id"
             case localFile = "local_file"
             case spoken
+            case spokenPending = "spoken_pending"
             case appleCatalogStream = "apple_catalog_stream"
             case stream
         }
@@ -257,6 +261,7 @@ public enum PlaybackStateFile {
         public var youtubeMusicVideoID: String?
         public var localFile: String?
         public var spoken: Bool?
+        public var spokenPending: Bool?
         public var appleCatalogStream: Bool?
         public var stream: Bool?
 
@@ -265,8 +270,8 @@ public enum PlaybackStateFile {
                     catalogTrackID: Int64? = nil, trackNumber: Int? = nil, mediaType: String? = nil,
                     musicVideo: Bool = false, radio: Radio? = nil, ad: Bool = false, positionSecs: Double?,
                     spotifyTrackID: String? = nil, amazonTrackID: String? = nil, youtubeMusicVideoID: String? = nil,
-                    localFile: String? = nil, spoken: Bool? = nil, appleCatalogStream: Bool? = nil, stream: Bool? = nil,
-                    rate: Double? = nil) {
+                    localFile: String? = nil, spoken: Bool? = nil, spokenPending: Bool? = nil,
+                    appleCatalogStream: Bool? = nil, stream: Bool? = nil, rate: Double? = nil) {
             self.player = player
             self.title = title
             self.artist = artist
@@ -287,6 +292,7 @@ public enum PlaybackStateFile {
             self.youtubeMusicVideoID = youtubeMusicVideoID
             self.localFile = localFile
             self.spoken = spoken
+            self.spokenPending = spokenPending
             self.appleCatalogStream = appleCatalogStream
             self.stream = stream
             self.rate = rate
@@ -364,8 +370,8 @@ public enum PlaybackStateFile {
                 catalogTrackID: input.catalogTrackID, trackNumber: input.trackNumber, mediaType: input.mediaType,
                 musicVideo: input.musicVideo, radio: input.radio, ad: input.ad, spotifyTrackID: input.spotifyTrackID,
                 amazonTrackID: input.amazonTrackID, youtubeMusicVideoID: input.youtubeMusicVideoID,
-                localFile: input.localFile, spoken: input.spoken, appleCatalogStream: input.appleCatalogStream,
-                stream: input.stream)
+                localFile: input.localFile, spoken: input.spoken, spokenPending: input.spokenPending,
+                appleCatalogStream: input.appleCatalogStream, stream: input.stream)
             return Content(state: input.playing ? .playing : .paused, player: input.player, track: track,
                            position: published, artwork: artwork)
         }

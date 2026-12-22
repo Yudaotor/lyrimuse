@@ -6,13 +6,25 @@ import "time"
 // 这一首的 QQ 歌曲页、再问一次歌曲详情,一秒左右;酷我是引擎问两次酷我的接口。
 const spokenVerdictWait = 4 * time.Second
 
-// awaitsSpokenVerdict:这一拍是 QQ 音乐、App 还没给出这一条是不是有声节目的结论,或者是酷我、引擎还在问(playerSpokenPending),
-// 而且离开播还不到 spokenVerdictWait。这期间正在播放和待播预取先等;歌词照常解析。见 02 章决策 118、268。
+// awaitsSpokenVerdict:这一拍是 QQ 音乐、Spotify 网页版,App 还没给出这一条是不是有声节目的结论,或者是酷我、引擎还在问
+// (playerSpokenPending),而且离开播还不到 spokenVerdictWait。这期间正在播放和待播预取先等;歌词照常解析,Spotify 网页版的结果
+// 先扣着不写缓存(enrichhold.go)。见 02 章决策 118、268、384。
 func awaitsSpokenVerdict(s snapshot, startedAt, now time.Time) bool {
 	if now.Sub(startedAt) >= spokenVerdictWait {
 		return false
 	}
 	return s.SpokenPending || playerSpokenPending(s)
+}
+
+// spotifyEpisode:这一条是 Spotify 的播客单集。桌面版按 bundle 认;网页版挂在浏览器名下,而浏览器的会话里 App 只给 Spotify 单集
+// 写 spoken,别的写 spoken 的都是登记过的播放器。
+func (s snapshot) spotifyEpisode() bool {
+	return s.Spoken && (s.Bundle == spotifyBundleID || !isKnownPlayerBundleID(s.Bundle))
+}
+
+// episodeUndecided:Spotify 网页版这一条是歌还是单集还没认出来。QQ 音乐的「还在判」不算:有声节目的字幕也要搜、要存。
+func (s snapshot) episodeUndecided() bool {
+	return s.SpokenPending && !isKnownPlayerBundleID(s.Bundle)
 }
 
 // playerMarksSpoken:播放器把这一首记成有声内容(酷狗:sqlite 那份队列里它是听书条目,见 kugouPlayingSongInfo;酷我:会话没报专辑、

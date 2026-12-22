@@ -335,15 +335,17 @@ func runPlayerIdentityTests() {
         do {
             var tracker = PlaybackStateFile.Tracker()
             let tags = PlaybackStateFile.Tags(title: "通史-000引言", artist: "茂桐笙花", album: "通史")
-            func encoded(_ spoken: Bool?) -> String {
+            func encoded(_ spoken: Bool?, pending: Bool? = nil) -> String {
                 let input = PlaybackStateFile.Input(player: PlaybackPlayer.qqMusic.bundleIdentifier, title: tags.title, artist: tags.artist,
                                                     album: tags.album, raw: tags, appliedFixRev: 0, playing: true, durationSecs: 261,
-                                                    positionSecs: 1, spoken: spoken)
+                                                    positionSecs: 1, spoken: spoken, spokenPending: pending)
                 let content = tracker.advance(input, now: Date())
                 return (content.track.flatMap { try? JSONEncoder().encode($0) }).map { String(decoding: $0, as: UTF8.self) } ?? ""
             }
             expectEqual(encoded(true).contains(#""spoken":true"#), true, "播放状态: 有声节目写 spoken:true")
             expectEqual(encoded(nil).contains(#""spoken""#), false, "播放状态: 还没判出来不写这个键(引擎按「还在判」等)")
+            expectEqual(encoded(nil, pending: true).contains(#""spoken_pending":true"#), true, "播放状态: Spotify 网页版没认出来时写 spoken_pending")
+            expectEqual(encoded(nil).contains("spoken_pending"), false, "播放状态: 不用等时不写 spoken_pending")
         }
         // 酷狗听书:引擎读它的队列判,记进条目的 player_spoken;App 拿条目下结论(02 章决策 195)。
         expectEqual(EnrichCacheReader.spokenVerdict(playerSpoken: true, playerSongID: "780459243"), true, "酷狗有声: 条目记了有声")

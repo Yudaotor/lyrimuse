@@ -42,7 +42,7 @@ type snapshot struct {
 	// Spoken:App 认出这一条是 QQ 音乐、酷狗的有声书 / 有声节目(appStateTrack.Spoken)。字幕照常解析显示,
 	// 正在播放、收听提交、待播预取、网页中继都不做,见 playSession.isSpoken。
 	Spoken bool
-	// SpokenPending:QQ 音乐的这一条,App 还没给出是不是有声节目的结论(见 awaitsSpokenVerdict)。
+	// SpokenPending:QQ 音乐、Spotify 网页版的这一条,App 还没给出是不是有声节目 / 播客单集的结论(见 awaitsSpokenVerdict)。
 	SpokenPending bool
 	// SpotifyTrackID:这一首在 Spotify 上放(原生客户端或网页版)时 App 核对过的曲目 ID(appStateTrack.SpotifyTrackID);
 	// 别的播放器为空。网页版开播几秒后才有,会话 meta 在 handle 里补。

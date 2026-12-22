@@ -66,7 +66,9 @@ type playSession struct {
 	// sodaPreviewPending:汽水试听段到这一拍还没有结论(snapshot.SodaPreviewPending,每拍跟着更新)。没结论时会话时长是
 	// 试听段长度,不提交收听;查到之后会话时长补成整首(sodaPreviewSessionBackfill),照常按整首算。见 09 章决策 240。
 	sodaPreviewPending bool
-	// prefetchDeferred:开播那一拍 QQ、酷我这一条是不是有声节目的结论还没到(awaitsSpokenVerdict),待播预取挪到结论到了再做。
+	// enrichHold:这一条还没认出是歌还是播客单集时扣着的写缓存(enrichhold.go);不用扣、已有结论为 nil。
+	enrichHold *enrichHold
+	// prefetchDeferred:开播那一拍 QQ、酷我、Spotify 网页版这一条是不是有声节目的结论还没到(awaitsSpokenVerdict),待播预取挪到结论到了再做。
 	prefetchDeferred bool
 	// 会话级「不 scrobble 到 Last.fm」标记:开播时按 features().LastfmExcludedBundles
 	// 算一次(lastfmExcluded,见 lastfmexclude.go 头注)。**只管 Last.fm**:recordLastfmListen 不挂起也不镜像、
@@ -731,7 +733,7 @@ func (p *poller) pushRelayState(now time.Time, reanchored bool) {
 		return
 	}
 	p.takeRelayQuotaHit()
-	// QQ、酷我这一条是不是有声节目还没判出来:先不推,网页留着上一份(见 awaitsSpokenVerdict)。
+	// QQ、酷我、Spotify 网页版这一条是不是有声节目还没判出来:先不推,网页留着上一份(见 awaitsSpokenVerdict)。
 	if p.sess != nil && p.sess.key == p.cur.key() && awaitsSpokenVerdict(p.cur, p.sess.startedAt, now) {
 		return
 	}
@@ -1494,6 +1496,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 			if !p.sess.lastSeenHasPos {
 				p.sess.lastSeen = time.Time{}
 			}
+			p.dropUndecidedEpisode()
 			p.finalize(now)
 		}
 		return
@@ -1501,6 +1504,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 
 	// New track: finalize previous, open a session, announce playing_now.
 	if p.sess == nil || p.sess.key != key {
+		p.dropUndecidedEpisode()
 		p.finalize(now)
 		// 这个播放器换成了别的歌:它停着的测试曲放掉(见 parkedTestTracks)。
 		p.parked.moveOn(p.cur.Bundle, p.cur.Artist, p.cur.Title)
@@ -1530,7 +1534,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 			p.sess.isSpoken = true
 			log.Printf("spoken audio: %q - %q marked by the player, showing subtitles without now playing, listens or prefetch", p.cur.Artist, p.cur.Title)
 		}
-		// QQ、酷我这一条是不是有声节目还没判出来:正在播放和待播预取先等,见 awaitsSpokenVerdict。
+		// QQ、酷我、Spotify 网页版这一条是不是有声节目还没判出来:正在播放和待播预取先等,见 awaitsSpokenVerdict。
 		waiting := awaitsSpokenVerdict(p.cur, p.sess.startedAt, now)
 		if waiting {
 			p.sess.prefetchDeferred = true
@@ -1543,6 +1547,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		// 记下正在播的这首:它的提交当场写单条快照、整份落盘最多节流 2 秒,别的歌的落盘攒着(见 enrichsave.go)。
 		// 只能在这里记 —— trackEnrichment 也会被「上一首」调到(切歌后给上一首提交收听、空闲时中继推上一首)。
 		noteEnrichPlayingKey(playingEnrichKey(p.cur.Artist, p.cur.Title, p.cur.Album))
+		p.holdUndecidedEpisode(waiting)
 		// 顺手把接下来会播的那几首也丢到后台解析,提前解析好等真播到时大概率不用现等。
 		// 优先读播放器自己的队列,读不到才退回"同一张专辑里的其它曲目"——两层的理由见
 		// upcoming.go 头注。
@@ -1572,10 +1577,11 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 	// recentFinalized 续接逻辑——那是给 null-glitch 假死恢复用的,key 没变的话会被
 	// 误判成同一次收听的假死恢复,反而抵消掉这里想要的效果,所以显式清空、不复用。
 	if loopRestart {
+		held := p.sess.enrichHold
 		p.finalize(now)
 		p.recentFinalized = nil
 		p.sess = &playSession{key: key, meta: p.cur, startedAt: now, lastPlaying: p.cur.Playing,
-			sodaPreviewPending: p.cur.SodaPreviewPending}
+			sodaPreviewPending: p.cur.SodaPreviewPending, enrichHold: held}
 		p.noteListeningTick(now)
 		p.sess.isAd = p.detectAdAtSessionStart()
 		p.sess.isSpoken = p.cur.Spoken || playerMarksSpoken(p.cur)
@@ -1604,7 +1610,10 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		p.sess.isSpoken = true
 		log.Printf("spoken audio: %q - %q marked by the player, showing subtitles without now playing, listens or prefetch", p.cur.Artist, p.cur.Title)
 	}
-	// 开播时在等 QQ、酷我的结论而挪后的待播预取:结论到了(或等到了上限)再做,是有声节目就不做。
+	if p.sess.enrichHold != nil && !awaitsSpokenVerdict(p.cur, p.sess.startedAt, now) {
+		p.releaseUndecidedEpisode()
+	}
+	// 开播时在等 QQ、酷我、Spotify 网页版的结论而挪后的待播预取:结论到了(或等到了上限)再做,是有声节目就不做。
 	if p.sess.prefetchDeferred && !awaitsSpokenVerdict(p.cur, p.sess.startedAt, now) {
 		p.sess.prefetchDeferred = false
 		if features().AlbumPrefetch && !p.sess.isAd && !p.sess.isSpoken &&

@@ -4589,8 +4589,6 @@ public final class LocalPlaybackSource: ObservableObject {
             PlaybackStatePublisher.shared.publish(.idle(), now: now)
             return
         }
-        // Spotify 网页版这一条是歌还是播客单集还没认出来:先不告诉引擎(它会当歌搜词、记收听),认出来或等到点再写。
-        guard SpotifyWebEpisodeProbe.shared.pendingUntil(bundleID: snapshot.bundleIdentifier, now: now) == nil else { return }
         let clean = EnrichCacheKeys.cleanTag
         let bundleID = snapshot.bundleIdentifier ?? ""
         let provenance = lastProvenance.flatMap { $0.bundleID == bundleID ? $0 : nil }
@@ -4614,6 +4612,9 @@ public final class LocalPlaybackSource: ObservableObject {
         } ?? webSpotifyTrackID.flatMap { web -> String? in
             web.key == snapshot.identityKey && web.bundleID == bundleID ? web.id : nil
         }
+        // Spotify 网页版这一条是歌还是播客单集还没认出来:照常立刻写给引擎,只标上「还没认出来」。拿到曲目 ID 就一定是歌。
+        let spokenPending = !spotifyEpisode && spotifyTrackID == nil
+            && SpotifyWebEpisodeProbe.shared.undecided(bundleID: snapshot.bundleIdentifier, now: now)
         let appleLibraryTrack = bundleID == PlaybackPlayer.appleMusic.bundleIdentifier
             ? AppleMusicLocalFile.current(artist: snapshot.artist ?? "", title: snapshot.title ?? "",
                                           catalogTrackID: provenance?.identifiers?.catalogTrackID)
@@ -4657,6 +4658,7 @@ public final class LocalPlaybackSource: ObservableObject {
             spoken: spotifyEpisode
                 ? true : Self.spokenAudioPlayers.contains(bundleID) && spokenAudioKey == snapshot.identityKey
                 ? spokenAudioVerdict : nil,
+            spokenPending: spokenPending ? true : nil,
             appleCatalogStream: appleLibraryTrack?.catalogStream == true ? true : nil,
             stream: lastSnapshotReportsStream ? true : nil,
             rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate, spotifyEpisode: spotifyEpisode))
