@@ -89,9 +89,27 @@ test("首日小结:/v1/stats 按后来有没有再来分组", async () => {
   assert.deepEqual(f.all.step.map(([k]) => k), ["welcome", "players", "browser", "background", "display", "notch-style", "done", "(none)"]);
   const flag = (g, k) => g.flags.find(([x]) => x === k)[1];
   assert.deepEqual([flag(f.all, "player_detected"), flag(f.all, "played"), flag(f.all, "onboarding_completed")], [2, 1, 1]);
-  assert.deepEqual(f.all.permissions.automation, [["granted", 1], ["denied", 2], ["skipped", 0]]);
-  assert.deepEqual(f.all.permissions["full-disk"], [["granted", 0], ["denied", 0], ["skipped", 2]]);
+  assert.deepEqual(f.all.permissions.automation, [["granted", 1], ["denied", 2], ["asked", 0], ["skipped", 0]]);
+  assert.deepEqual(f.all.permissions["full-disk"], [["granted", 0], ["denied", 0], ["asked", 0], ["skipped", 2]]);
   assert.deepEqual(f.one_day.trigger, [["30m", 0], ["quit", 1], ["later", 0]]);
+});
+
+test("首日小结:放了几首、几首没找到歌词按分档收,权限收「问过没结论」;旧版不报的照收、不进这两项", async () => {
+  db.exec("DELETE FROM first_day");
+  const add = async (extra) => { const id = randomUUID(); assert.equal((await post("/v1/first-day", summary(id, extra))).status, 200); return row(id); };
+  const full = await add({ songs_played: "5-9", songs_not_found: "2-4", permissions: { automation: "asked", accessibility: "asked" } });
+  assert.deepEqual([full.songs_played, full.songs_not_found, full.automation, full.accessibility], ["5-9", "2-4", "asked", "asked"]);
+  await add({ songs_played: "1", songs_not_found: "0" });
+  await add({ songs_played: "0", songs_not_found: "0" });
+  const old = await add({});
+  assert.deepEqual([old.songs_played, old.songs_not_found, old.automation], [null, null, "denied"]);
+  const bad = await add({ songs_played: 7, songs_not_found: "2-3" });
+  assert.deepEqual([bad.songs_played, bad.songs_not_found], [null, null], "名单外的存空");
+  const f = (await stats()).first_day.all;
+  assert.equal(f.n, 5);
+  assert.deepEqual(f.songs_played, [["0", 1], ["1", 1], ["2-4", 0], ["5-9", 1], ["10-29", 0], ["30+", 0]]);
+  assert.deepEqual(f.songs_not_found, [["0", 1], ["1", 0], ["2-4", 1], ["5-9", 0], ["10-29", 0], ["30+", 0]], "一首没放的不算进「没找到 0 首」");
+  assert.deepEqual(f.permissions.automation, [["granted", 0], ["denied", 4], ["asked", 1], ["skipped", 0]]);
 });
 
 test("性能分档:新字段可选,旧格式心跳照收;按名单存", async () => {

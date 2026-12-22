@@ -182,17 +182,20 @@ public final class TelemetryActivity: @unchecked Sendable {
     /// `origin` 是那份正文从哪来(`TelemetryLyricSource.origins`,别的值和 nil 都当不知道)。
     /// 同一首一天只算一次;结果或来源变了(补出了逐字、手动换了一份)就把这首那一笔挪到新的那一档。
     /// App 重启后内存里的记录没了,同一天再放到会再算一次。
+    /// 返回记完之后那天各档的首数(`lyrics`),装机当天小结拿它算首数;遥测关着、那天不再记时为 nil。
+    @discardableResult
     public func noteLyricsResult(track: String, result: TelemetryLyricsResult, source: String?, origin: String? = nil,
-                                 language: TelemetrySongLanguage?, now: Date = Date()) {
+                                 language: TelemetrySongLanguage?, now: Date = Date()) -> [String: Int]? {
         let day = Telemetry.day(now)
         let note = LyricsNote(result: result, language: language,
                               sourceKey: TelemetryLyricSource.key(source: source, result: result),
                               originKey: TelemetryLyricSource.originKey(source: source, result: result, origin: origin))
-        lock.withLock {
-            guard recording == .on else { return }
+        return lock.withLock {
+            guard recording == .on else { return nil }
+            func counts() -> [String: Int]? { load().first { $0.day == day }?.lyrics }
             if lyricsNoted.day != day { lyricsNoted = (day, [:]) }
             let previous = lyricsNoted.songs[track]
-            guard previous != note else { return }
+            guard previous != note else { return counts() }
             lyricsNoted.songs[track] = note
             update(day: day) { d in
                 if let previous {
@@ -206,6 +209,7 @@ public final class TelemetryActivity: @unchecked Sendable {
                 if let key = note.sourceKey { Self.increment(&d.lyricSources, key) }
                 if let key = note.originKey { Self.increment(&d.lyricSources, key) }
             }
+            return counts()
         }
     }
 

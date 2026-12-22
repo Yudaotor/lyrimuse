@@ -6638,8 +6638,9 @@ public final class LocalPlaybackSource: ObservableObject {
             } else {
                 language = sample.map { TelemetrySongLanguage(script: $0.script, text: $0.text) }
             }
-            TelemetryActivity.shared.noteLyricsResult(track: trackKey, result: result, source: shown, origin: shownOrigin,
-                                                      language: language, now: now)
+            let counts = TelemetryActivity.shared.noteLyricsResult(track: trackKey, result: result, source: shown, origin: shownOrigin,
+                                                                   language: language, now: now)
+            if let counts { TelemetryFirstDay.shared.noteSongs(day: Telemetry.day(now), lyrics: counts) }
             if TelemetryLyricSource.results.contains(result) { TelemetryFirstDay.shared.noteLyricsShown() }
         }
     }

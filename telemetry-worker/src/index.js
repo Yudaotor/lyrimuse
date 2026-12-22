@@ -10,6 +10,7 @@
 // 字段与 App 侧 Core Telemetry.swift 的 CodingKeys 一一对应,selftest telemetry 组核对。
 
 import { quotaIPKey } from "./ip.js";
+import { countSettingValues, packSettingValues } from "./setting-base.js";
 import { compareVersions } from "./versions.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -56,7 +57,7 @@ const WRITEBACK_REASONS = ["unsupported_format", "unsupported_tag", "not_found",
 const WRITEBACK_KEYS = [...WRITEBACK_OUTCOMES, ...WRITEBACK_REASON_OUTCOMES.flatMap((o) => WRITEBACK_REASONS.map((r) => o + ":" + r))];
 // 多选一设置此刻的取值(心跳功能快照的 setting_values,属性名 → 取值):只收名单里的设置、名单里的取值。名单跟 Core
 // TelemetrySettingChoices.values 逐字一致(同样的顺序:先 App 的设置,再引擎读的功能设置),selftest telemetry 组核对。
-// 见 14 章决策 245、247。
+// 见 14 章决策 245、247。这里加设置、App 改默认值时,setting-base.js 的底表也要加一号。
 const SETTING_CHOICES = {
   lyricsChineseVariant: ["off", "simplified", "traditional"],
   japaneseReadingStyle: ["romaji", "kana"],
@@ -203,8 +204,12 @@ const PERF_FIELDS = { app_memory: PERF_MEMORY, app_cpu: PERF_CPU, engine_memory:
 const PERF_MIN_VERSION = "1.16.0-beta.1";
 const FIRST_DAY_STEPS = ["welcome", "players", "browser", "background", "display", "notch-style", "done"];
 const FIRST_DAY_TRIGGERS = ["30m", "quit", "later"];
-const FIRST_DAY_PERMISSION_STATES = ["granted", "denied", "skipped"];
+// asked = 去开过、到发的时候还没给,也没有明确拒绝。1.16.0-beta.1 没有这一档,把它也报成 denied。
+const FIRST_DAY_PERMISSION_STATES = ["granted", "denied", "asked", "skipped"];
 const FIRST_DAY_PERMISSIONS = ["automation", "full-disk", "accessibility"];
+// 到冻结那一刻为止歌词落定的首数、其中没找到歌词的首数,两项同一份分档;跟活动 lyrics 各档之和、none 那一档同一个数。
+// 旧版 App 不报,列为空。见 14 章决策 358。
+const FIRST_DAY_SONGS = ["0", "1", "2-4", "5-9", "10-29", "30+"];
 const FIRST_DAY_FLAGS = ["onboarding_completed", "player_detected", "played", "lyrics_shown", "lyrics_window"];
 // 收装机那天之后多少天以内的小结(App 发不出去会留着下次再发)。
 const FIRST_DAY_MAX_DAYS_BACK = 30;
@@ -486,8 +491,9 @@ function cleanFeatures(f) {
     // 逐字歌词格式:保持 App 给的顺序(第一个是主格式),只收名单里的、去重。旧版 App 不发,记成空。
     lyrics_word_formats: Array.isArray(f.lyrics_word_formats)
       ? [...new Set(f.lyrics_word_formats.filter((v) => LYRICS_WORD_FORMATS.includes(v)))] : [],
-    // 多选一设置的取值。旧版 App 不发时不带这个键(JSON 里没有),跟「报了、一项都不在名单里」的 {} 分开。
-    setting_values: f.setting_values === undefined ? undefined : settingChoices(f.setting_values),
+    // 多选一设置的取值,只存跟底表 setting_base 不一样的项(setting-base.js)。旧版 App 不发时两个键都不带(JSON 里没有),
+    // 跟「报了、一项都不在名单里」的 {} 分开。
+    ...(f.setting_values === undefined ? {} : packSettingValues(settingChoices(f.setting_values))),
     // 软件更新的现状。旧版 App 不发时不带这个键。
     update: cleanUpdate(f.update),
   };
@@ -721,12 +727,14 @@ async function firstDay(request, env) {
   const flag = (k) => (typeof body[k] === "boolean" ? (body[k] ? 1 : 0) : null);
   await env.DB.prepare(
     `INSERT INTO first_day (install_id, day, received_at, app_version, trigger, onboarding_step, onboarding_completed,
-                            player_detected, played, lyrics_shown, lyrics_window, automation, full_disk, accessibility)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                            player_detected, played, lyrics_shown, lyrics_window, automation, full_disk, accessibility,
+                            songs_played, songs_not_found)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
      ON CONFLICT (install_id) DO NOTHING`
   ).bind(installID, body.day, now, str(body.app_version, 32), trigger, oneOf(body.onboarding_step, FIRST_DAY_STEPS),
          flag("onboarding_completed"), flag("player_detected"), flag("played"), flag("lyrics_shown"), flag("lyrics_window"),
-         permission("automation"), permission("full-disk"), permission("accessibility")).run();
+         permission("automation"), permission("full-disk"), permission("accessibility"),
+         oneOf(body.songs_played, FIRST_DAY_SONGS), oneOf(body.songs_not_found, FIRST_DAY_SONGS)).run();
   return json({ ok: true });
 }
 
@@ -1238,17 +1246,12 @@ function notchByModel(rows) {
 }
 
 function settingValueStats(rows) {
-  const reported = rows.map((r) => r.features.setting_values).filter((v) => v && typeof v === "object");
-  const settings = Object.entries(SETTING_CHOICES).map(([setting, values]) => {
-    const counts = new Map((setting === "menuBarIconStyle" ? [...values, ICON_ARTWORK] : values).map((v) => [v, 0]));
-    for (const sv of reported) {
-      const v = setting === "menuBarIconStyle" && sv.menuBarIconShowsArtwork === "true" ? ICON_ARTWORK : sv[setting];
-      if (counts.has(v)) counts.set(v, counts.get(v) + 1);
-    }
-    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-    return { setting, n: sorted.reduce((n, [, c]) => n + c, 0), values: sorted };
+  const { reports, counts } = countSettingValues(rows.map((r) => r.features), SETTING_CHOICES, ICON_ARTWORK);
+  const settings = [...counts].map(([setting, c]) => {
+    const values = [...c.entries()].sort((a, b) => b[1] - a[1]);
+    return { setting, n: values.reduce((n, [, k]) => n + k, 0), values };
   });
-  return { reports: reported.length, settings };
+  return { reports, settings };
 }
 
 // 一台机器停在升级的哪一步(先判先得):装在磁盘映像 / 被系统隔离转移的位置;已下好、等着装;没开自动检查;上次检查出错;
@@ -1463,13 +1466,15 @@ function writebackStats(activity) {
 
 // 装机当天小结(14 章决策 310):窗口内(按装机那天)收到的,分三组:returned = 后来又来过心跳(installs.last_day 晚于装机那天),
 // one_day = 装机满 FIRST_DAY_SETTLE_DAYS 天还没再来,recent = 装机不久、还没再来(可能还会回来)。每组:n 台;step 走到的最远一步
-// (按引导顺序,没开过引导记 (none));flags 各项为真的台数;permissions 每项权限三档各几台(那一页没要这一项的不计);trigger 怎么发出来的。
+// (按引导顺序,没开过引导记 (none));flags 各项为真的台数;permissions 每项权限各档几台(那一页没要这一项的不计);trigger 怎么发出来的;
+// songs_played 放了几首(报了这一项的台数),songs_not_found 其中几首没找到歌词,只数报了、而且放过至少一首的。
 function firstDayStats(rows, now) {
   const settled = bjDay(now - FIRST_DAY_SETTLE_DAYS * DAY_MS);
   const group = () => ({
     n: 0, step: new Map([...FIRST_DAY_STEPS, "(none)"].map((s) => [s, 0])), flags: new Map(FIRST_DAY_FLAGS.map((f) => [f, 0])),
     permissions: Object.fromEntries(FIRST_DAY_PERMISSIONS.map((k) => [k, new Map(FIRST_DAY_PERMISSION_STATES.map((s) => [s, 0]))])),
     trigger: new Map(FIRST_DAY_TRIGGERS.map((t) => [t, 0])),
+    songs_played: new Map(FIRST_DAY_SONGS.map((s) => [s, 0])), songs_not_found: new Map(FIRST_DAY_SONGS.map((s) => [s, 0])),
   });
   const groups = { all: group(), returned: group(), one_day: group(), recent: group() };
   const column = { "full-disk": "full_disk" };
@@ -1485,11 +1490,16 @@ function firstDayStats(rows, now) {
         if (g.permissions[k].has(v)) g.permissions[k].set(v, g.permissions[k].get(v) + 1);
       }
       if (g.trigger.has(r.trigger)) g.trigger.set(r.trigger, g.trigger.get(r.trigger) + 1);
+      for (const k of ["songs_played", "songs_not_found"]) {
+        if (k === "songs_not_found" && (r.songs_played == null || r.songs_played === "0")) continue;
+        if (g[k].has(r[k])) g[k].set(r[k], g[k].get(r[k]) + 1);
+      }
     }
   }
   const out = (g) => ({ n: g.n, step: [...g.step.entries()], flags: [...g.flags.entries()],
                         permissions: Object.fromEntries(Object.entries(g.permissions).map(([k, m]) => [k, [...m.entries()]])),
-                        trigger: [...g.trigger.entries()] });
+                        trigger: [...g.trigger.entries()],
+                        songs_played: [...g.songs_played.entries()], songs_not_found: [...g.songs_not_found.entries()] });
   return { settle_days: FIRST_DAY_SETTLE_DAYS, ...Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, out(g)])) };
 }
 

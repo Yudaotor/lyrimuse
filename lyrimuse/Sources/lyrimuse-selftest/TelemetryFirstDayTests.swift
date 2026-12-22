@@ -103,6 +103,73 @@ private func windowTimeChecks() {
     expectEqual([json.contains(#""lyrics_window_time":"none""#), json.contains(#""settings_window_time":"1-3h""#)], [true, true], "负载: 窗口时长的键名")
 }
 
+/// 首日小结的首数:跟当天活动 `lyrics` 的计数同一口径,存在首日记账里,第二天活动随心跳删掉之后才冻结也照样有。
+private func songCountChecks(key: String) {
+    let clock = FirstDayClock()
+    let day = Telemetry.day(clock.now)
+    let activityKey = key + ".songs.activity", stateKey = key + ".songs"
+    let activity = TelemetryActivity(defaults: .standard, key: activityKey, recording: .on, clock: { clock.now })
+    let tracker = F(defaults: .standard, key: stateKey, clock: { clock.now })
+    defer {
+        activity.waitForPendingWrites()
+        tracker.waitForPendingWrites()
+        for k in [activityKey, stateKey, stateKey + ".quit"] { UserDefaults.standard.removeObject(forKey: k) }
+    }
+    func note(_ track: String, _ result: TelemetryLyricsResult, _ into: F) {
+        guard let counts = activity.noteLyricsResult(track: track, result: result, source: "qq", language: nil, now: clock.now) else { return }
+        into.noteSongs(day: Telemetry.day(clock.now), lyrics: counts)
+    }
+    func songs(_ t: F) -> [String?] {
+        let s = t.state.map { F.summary(of: $0, installID: "i", appVersion: "1", trigger: F.later) }
+        return [s?.songsPlayed, s?.songsNotFound]
+    }
+    tracker.begin(day: day)
+    note("a", .word, tracker)
+    note("b", .none, tracker)
+    note("c", .none, tracker)
+    note("b", .none, tracker)
+    note("d", .instrumental, tracker)
+    note("e", .plain, tracker)
+    expectEqual([tracker.state?.songsPlayed, tracker.state?.songsNotFound], [5, 2], "首数: 同一首只算一次,纯音乐算放过、不算没找到")
+    expectEqual(songs(tracker), ["5-9", "2-4"], "首数: 小结里只有分档")
+    note("b", .line, tracker)
+    expectEqual([tracker.state?.songsPlayed, tracker.state?.songsNotFound], [5, 1], "首数: 后来补到歌词的从没找到里挪出去,总数不变")
+    let today = activity.completedDays(before: "9999-12-31").first { $0.day == day }?.lyrics ?? [:]
+    expectEqual([today.values.reduce(0, +), today["none"] ?? 0], [tracker.state?.songsPlayed ?? -1, tracker.state?.songsNotFound ?? -1],
+                "首数: 跟当天活动 lyrics 各档之和、none 那一档相等")
+
+    // 没满就退出:按退出那一刻冻结,没发出去的第二天发的还是那份。
+    let quit = F(defaults: .standard, key: stateKey + ".quit", clock: { clock.now })
+    quit.begin(day: day)
+    note("f", .none, quit)
+    _ = quit.freeze(installID: "i", appVersion: "1", trigger: F.atQuit)
+    note("g", .none, quit)
+    quit.waitForPendingWrites()
+    tracker.waitForPendingWrites()
+
+    // 第二天:活动先随心跳发出、删掉,小结后冻结;第二天放的歌不算进去。
+    clock.now = clock.now.addingTimeInterval(86_400)
+    activity.remove(days: [day])
+    note("h", .none, tracker)
+    let reopened = F(defaults: .standard, key: stateKey, clock: { clock.now })
+    let late = reopened.freeze(installID: "i", appVersion: "1", trigger: reopened.dueTrigger(now: clock.now) ?? "?")
+    expectEqual([late?.trigger, late?.songsPlayed, late?.songsNotFound], ["later", "5-9", "1"],
+                "首数: 第二天才冻结的,活动删掉、重启之后照样是装机那天的数")
+    let resent = F(defaults: .standard, key: stateKey + ".quit", clock: { clock.now }).sendable(today: Telemetry.day(clock.now))
+    expectEqual([resent?.trigger, resent?.songsPlayed, resent?.songsNotFound], ["quit", "5-9", "2-4"], "首数: 退出时冻结、第二天补发的是退出那一刻的数")
+
+    // 旧版存下的记账没有首数:读得出,不冒充 0;同一天升级上来后记到的是活动里那一整天的数。
+    var old = F.State(day: day)
+    old.songsPlayed = nil
+    old.songsNotFound = nil
+    let data = (try? JSONEncoder().encode(old)) ?? Data()
+    let decoded = try? JSONDecoder().decode(F.State.self, from: data)
+    let oldSummary = decoded.map { F.summary(of: $0, installID: "i", appVersion: "1", trigger: F.later) }
+    let oldJSON = oldSummary.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) } ?? "songs"
+    expectEqual([String(decoding: data, as: UTF8.self).contains("songs"), decoded == old, oldJSON.contains("songs")], [false, true, false],
+                "兼容: 没有首数的旧记账读得出,小结不带这两个键")
+}
+
 /// 性能分档(内存峰值、每小时 CPU 秒数)与装机当天小结,由 `runTelemetryTests` 末尾接着跑。见 14 章决策 310。
 func telemetryFirstDayChecks() {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -276,14 +343,26 @@ func telemetryFirstDayChecks() {
         expectEqual(summary, TelemetryFirstDaySummary(installID: "i", day: day, appVersion: "1.16.0", trigger: "quit",
                                                       onboardingStep: "background", onboardingCompleted: false, playerDetected: true,
                                                       played: true, lyricsShown: false, lyricsWindow: false,
-                                                      permissions: ["automation": "denied", "full-disk": "granted", "accessibility": "skipped"]),
-                    "首日: 走到最远的一步(退回去不算);去开过没给记拒了,给了记给了,没去开记跳过")
+                                                      permissions: ["automation": "asked", "full-disk": "granted", "accessibility": "skipped"],
+                                                      songsPlayed: "0", songsNotFound: "0"),
+                    "首日: 走到最远的一步(退回去不算);去开过没结论记问过,给了记给了,没去开记跳过;一首没放记 0")
         expectEqual(F.summary(of: { var s = F.State(day: day); s.permissionsSeen = ["automation": .denied]; return s }(),
                               installID: "i", appVersion: "1", trigger: F.later).permissions,
                     ["automation": "denied"], "首日: 系统框点了不允许(没在引导里点)也记拒了")
+        expectEqual(F.summary(of: {
+            var s = F.State(day: day)
+            s.permissionsAsked = ["automation", "full-disk", "accessibility"]
+            s.permissionsSeen = ["automation": .denied, "accessibility": .missing]
+            return s
+        }(), installID: "i", appVersion: "1", trigger: F.later).permissions,
+                    ["automation": "denied", "full-disk": "asked", "accessibility": "asked"],
+                    "首日: 问过之后明确拒绝的才记拒了,还没结论、没再看到结果的记问过")
+        expectEqual([0, 1, 2, 4, 5, 9, 10, 29, 30, 500].map(F.songBucket), ["0", "1", "2-4", "2-4", "5-9", "5-9", "10-29", "10-29", "30+", "30+"],
+                    "首日: 首数分档的边界")
+        songCountChecks(key: key)
         let json = summary.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) } ?? ""
         expectEqual(["\"install_id\"", "\"onboarding_step\"", "\"player_detected\"", "\"lyrics_shown\"", "\"lyrics_window\"",
-                     "\"onboarding_completed\"", "\"permissions\""].filter { !json.contains($0) }, [], "负载: 键名跟 Worker 一致")
+                     "\"onboarding_completed\"", "\"permissions\"", "\"songs_played\"", "\"songs_not_found\""].filter { !json.contains($0) }, [], "负载: 键名跟 Worker 一致")
 
         expectEqual(tracker.dueTrigger(now: clock.now), nil, "时机: 引导还没结束、还在装机那天不发")
         tracker.noteOnboardingEnded(completed: true)
@@ -370,7 +449,7 @@ func telemetryFirstDayChecks() {
         }
         expectEqual([jsList("PERF_MEMORY", P.memoryBuckets), jsList("PERF_CPU", P.cpuBuckets), jsList("PERF_WINDOW", TelemetryWindowTime.buckets),
                      jsList("FIRST_DAY_STEPS", F.stepNames.map(\.name)), jsList("FIRST_DAY_TRIGGERS", F.triggers),
-                     jsList("FIRST_DAY_PERMISSION_STATES", F.permissionStates),
+                     jsList("FIRST_DAY_PERMISSION_STATES", F.permissionStates), jsList("FIRST_DAY_SONGS", F.songBuckets),
                      jsList("FIRST_DAY_PERMISSIONS", TelemetryPermissionKind.allCases.map(\.rawValue))].filter { !worker.contains($0) }, [],
                     "Worker: 性能分档、首日小结的名单跟 Core 逐字一致(含顺序)")
         expectEqual(F.stepNames.map(\.name), F.stepNames.map { s in LyrimuseDeepLink.onboardingStepNames.first { $0.value == s.step }?.key ?? "?" },
@@ -405,6 +484,9 @@ func telemetryFirstDayChecks() {
                     "接线: 两扇窗用自己停不停画的那个可见性报时长,没上屏的、隐身开的验证窗口不算,不另起定时器")
         expectEqual([sourceBody("private func startPerformanceSampling()", in: service), sourceBody("func samplePerformanceAtQuit()", in: service)].map {
                         sourceHas($0, "WindowTimeObserver.reconcile()") }, [true, true], "接线: 每次性能读数前重核一遍窗口还看不看得见")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"),
+                              "if let counts { TelemetryFirstDay.shared.noteSongs(day: Telemetry.day(now), lyrics: counts) }"),
+                    true, "接线: 歌词落定记完活动,把当天各档首数交给首日小结")
         let onboarding = sourceText("lyrimuse/OnboardingView.swift")
         expectEqual(sourceHas(sourceBody("func start()", in: service),
                               "if decideInstallOrigin() == .new { TelemetryFirstDay.shared.begin(day: Telemetry.day(Date())) }")

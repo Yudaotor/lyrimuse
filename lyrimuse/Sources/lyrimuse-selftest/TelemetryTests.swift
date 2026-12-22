@@ -2512,7 +2512,7 @@ func runTelemetryTests() {
         }.joined(separator: " ") + " };"
         expectEqual(sourceHas(worker, workerList), true, "Worker: SETTING_CHOICES 跟 Core TelemetrySettingChoices.values 逐字一致(含顺序)")
         expectEqual(worker.contains("const MAX_SETTING_CHOICES = \(TelemetrySettingChoices.maxSettings);")
-                        && sourceHas(worker, "setting_values: f.setting_values === undefined ? undefined : settingChoices(f.setting_values),")
+                        && sourceHas(worker, "...(f.setting_values === undefined ? {} : packSettingValues(settingChoices(f.setting_values))),")
                         && sourceHas(worker, "setting_values: settingValueStats(rows),"),
                     true, "Worker: 上限跟 Core 一致,按名单收(旧版不发时不带),统计带分布")
 
@@ -2552,9 +2552,9 @@ func runTelemetryTests() {
                 }
             }
         }
-        func enumRawValues(_ body: String) -> [String] {
+        func enumCases(_ body: String) -> [(name: String, raw: String)] {
             var depth = 0
-            var out: [String] = []
+            var out: [(name: String, raw: String)] = []
             for line in body.components(separatedBy: "\n") {
                 let code = (line.components(separatedBy: "//").first ?? "").trimmingCharacters(in: .whitespaces)
                 if depth == 1, code.hasPrefix("case ") {
@@ -2562,13 +2562,14 @@ func runTelemetryTests() {
                         let pieces = item.components(separatedBy: "=")
                         let name = pieces[0].trimmingCharacters(in: CharacterSet(charactersIn: " `"))
                         guard !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) else { continue }
-                        out.append(pieces.count == 2 ? pieces[1].trimmingCharacters(in: CharacterSet(charactersIn: " \"")) : name)
+                        out.append((name, pieces.count == 2 ? pieces[1].trimmingCharacters(in: CharacterSet(charactersIn: " \"")) : name))
                     }
                 }
                 depth += code.filter { $0 == "{" }.count - code.filter { $0 == "}" }.count
             }
             return out
         }
+        func enumRawValues(_ body: String) -> [String] { enumCases(body).map(\.raw) }
         func enumName(_ type: String) -> String {
             String(type.trimmingCharacters(in: CharacterSet(charactersIn: "?")).split(separator: ".").last ?? "")
         }
@@ -2608,6 +2609,52 @@ func runTelemetryTests() {
         expectEqual(mismatched, [], "名单: 每个设置的取值跟它的枚举 allCases(可选值前加 inherit)或写明的取值逐字一致")
         expectEqual(TelemetrySettingChoices.values.first { $0.setting == "menuBarIconStyle" }?.values.count, 12,
                     "名单: 菜单栏图标 12 种样式都在")
+
+        // 接收端入库只存跟底表不一样的取值(telemetry-worker/src/setting-base.js,14 章决策 357)。最新一号底表要跟 App 的默认值一致:
+        // App 的设置类 selftest 拿不到,默认值按源码读(属性初值、init 里的兜底值,常量追到枚举的 rawValue)。
+        let baseSource = sourceText("../../telemetry-worker/src/setting-base.js")
+        let baseTables = baseSource.range(of: "const BASE_1 = {").flatMap { from in
+            baseSource.range(of: "\n// ", range: from.upperBound..<baseSource.endIndex).map { String(baseSource[from.upperBound..<$0.lowerBound]) }
+        } ?? ""
+        var baseDefaults: [String: String] = [:]
+        let basePair = #"([A-Za-z0-9]+): "([^"]*)""#
+        for (setting, value) in zip(orderedCaptures(basePair, in: baseTables), orderedCaptures(basePair, in: baseTables, group: 2)) {
+            baseDefaults[setting] = value
+        }
+        let settingsCode = settings.replacingOccurrences(of: "`", with: "")
+        let featureCode = featureStore.replacingOccurrences(of: "`", with: "")
+        func constant(_ name: String, in text: String) -> String? {
+            orderedCaptures("static let \(name)(?:: [A-Za-z0-9_.?]+)? = ([^\\n]+?) *(?://.*)?\\n", in: text).first
+        }
+        func defaultValue(_ expression: String, _ body: String, depth: Int = 0) -> String? {
+            guard depth < 6 else { return nil }
+            if expression == "\"\"" || expression == "nil" { return inherit }
+            if ["true", "false"].contains(expression) || Int(expression) != nil { return expression }
+            let parts = expression.components(separatedBy: ".")
+            guard parts.count == 2 else { return nil }
+            let owner = parts[0], name = parts[1]
+            if owner == "Self" || owner == "FeatureSettingsStore" {
+                return (constant(name, in: settingsCode) ?? constant(name, in: featureCode)).flatMap { defaultValue($0, body, depth: depth + 1) }
+            }
+            if let hit = enumCases(body).first(where: { $0.name == name }) { return hit.raw }
+            return constant(name, in: body).flatMap { defaultValue($0, body, depth: depth + 1) }
+        }
+        // 兜底写在 Core 函数里的,直接问 Core;翻译服务是从来源列表算出来的,全新的一份一家都没开。
+        let coreDefaults = ["perWordReadingPosition": PerWordReadingPosition.stored(nil).rawValue,
+                            "notchExpandedLyricListLines": String(NotchExpandedMetrics.defaultLyricListLineCount),
+                            "lyricsTranslationService": sourceHas(featureSnapshot, "?.id ?? \"off\"") ? "off" : ""]
+        let sourceDefaults = allowedSettings.map { setting -> String in
+            if let value = coreDefaults[setting] { return value }
+            let body = (enumBodies[enumName(types[setting] ?? "")] ?? "").replacingOccurrences(of: "`", with: "")
+            let statement = orderedCaptures("\\n {8}\(setting) = ((?:[^\\n]|\\n {9,})*)", in: settingsCode).first
+            let expression = statement.map { orderedCaptures(#"(?:\?\?|fallback:) ([^\s,)]+)"#, in: $0).last ?? "" }
+                ?? orderedCaptures("pristine\\.\(setting) = ([^\\s]+)", in: featureSnapshot).first
+                ?? orderedCaptures("@Published public var \(setting)(?:: [A-Za-z0-9_.?]+)? = ([^\\s]+)", in: featureCode).first ?? ""
+            return defaultValue(expression, body) ?? "(读不出:\(expression))"
+        }
+        expectEqual(zip(allowedSettings, sourceDefaults).filter { baseDefaults[$0] != $1 }.map { "\($0) 源码 \($1) 底表 \(baseDefaults[$0] ?? "没有")" }, [],
+                    "Worker: 最新一号底表跟 App 的默认值一致(改了默认值、加了多选一设置要在 SETTING_BASES 末尾加一号,别改旧的)")
+        expectEqual(Set(baseDefaults.keys), Set(allowedSettings), "Worker: 底表里的设置就是名单里的设置")
 
         expectEqual(sourceHas(featureStore, "public static let lyricsSweepGapChoices = [1, 2, 3, 5, 10]")
                         && sourceHas(sourceText("lyrimuse/AccountLinkingTab.swift"), "case \"lastfm\": if lastfmOK { return \"lastfm\" }\ncase \"listenbrainz\": if lbOK { return \"listenbrainz\" }"),

@@ -2,8 +2,9 @@ import Foundation
 import LyrimuseCoreBase
 
 /// 新装机器装机当天的一份小结(`/v1/first-day`,每个安装 ID 只发一次):引导走到哪一步、走没走完,当天有没有检测到播放器、
-/// 放过歌、显示过歌词、开过歌词窗口,引导要的几项权限是给了、拒了还是没去开。只有步骤名、是否和这三档,不带歌名、路径。
-/// 只活一天的新装机器第二天不再来,活动随下一条心跳才报,这份小结是它们唯一报得上来的东西。见 14 章决策 310。
+/// 放过歌、显示过歌词、开过歌词窗口,放了几首、几首没找到歌词(分档),引导要的几项权限是给了、拒了、问过没结论还是没去开。
+/// 只有步骤名、是否和分档,不带歌名、路径。
+/// 只活一天的新装机器第二天不再来,活动随下一条心跳才报,这份小结是它们唯一报得上来的东西。见 14 章决策 310、358。
 public struct TelemetryFirstDaySummary: Codable, Equatable, Sendable {
     public var v = Telemetry.schemaVersion
     public var installID: String
@@ -23,10 +24,13 @@ public struct TelemetryFirstDaySummary: Codable, Equatable, Sendable {
     /// 引导「启用歌词引擎与权限」那一页要的权限(`TelemetryPermissionKind` 的 rawValue)→ `TelemetryFirstDay.permissionStates` 之一;
     /// 没走到那一页、或那一页没要这一项的不带。
     public var permissions: [String: String]
+    /// 到冻结那一刻为止歌词落定的首数、其中没找到歌词的首数(`TelemetryFirstDay.songBuckets` 之一);没记过首数的旧记账为 nil,不带这个键。
+    public var songsPlayed: String?
+    public var songsNotFound: String?
 
     public init(installID: String, day: String, appVersion: String, trigger: String, onboardingStep: String?,
                 onboardingCompleted: Bool, playerDetected: Bool, played: Bool, lyricsShown: Bool, lyricsWindow: Bool,
-                permissions: [String: String]) {
+                permissions: [String: String], songsPlayed: String? = nil, songsNotFound: String? = nil) {
         self.installID = installID
         self.day = day
         self.appVersion = appVersion
@@ -38,12 +42,15 @@ public struct TelemetryFirstDaySummary: Codable, Equatable, Sendable {
         self.lyricsShown = lyricsShown
         self.lyricsWindow = lyricsWindow
         self.permissions = permissions
+        self.songsPlayed = songsPlayed
+        self.songsNotFound = songsNotFound
     }
 
     enum CodingKeys: String, CodingKey {
         case v, installID = "install_id", day, appVersion = "app_version", trigger, onboardingStep = "onboarding_step"
         case onboardingCompleted = "onboarding_completed", playerDetected = "player_detected", played
         case lyricsShown = "lyrics_shown", lyricsWindow = "lyrics_window", permissions
+        case songsPlayed = "songs_played", songsNotFound = "songs_not_found"
     }
 }
 
@@ -60,9 +67,15 @@ public final class TelemetryFirstDay: @unchecked Sendable {
     /// 小结怎么发出来的。Worker 的 FIRST_DAY_TRIGGERS 同一份,两处一起改。
     public static let afterOnboarding = "30m", atQuit = "quit", later = "later"
     public static let triggers = [afterOnboarding, atQuit, later]
-    /// 权限的三档:给了;拒了(系统框点了不允许,或去开过、还是没给);没去开。Worker 的 FIRST_DAY_PERMISSION_STATES 同一份。
-    public static let granted = "granted", denied = "denied", skipped = "skipped"
-    public static let permissionStates = [granted, denied, skipped]
+    /// 权限的四档:给了;拒了(系统框点了不允许);去开过、还没给也没明确拒绝;没去开。Worker 的 FIRST_DAY_PERMISSION_STATES 同一份。
+    /// 完全磁盘访问和辅助功能系统不给「拒绝」的结论,没给只会是后两档。
+    public static let granted = "granted", denied = "denied", asked = "asked", skipped = "skipped"
+    public static let permissionStates = [granted, denied, asked, skipped]
+    /// 首数的分档,放了几首和几首没找到歌词共用。Worker 的 FIRST_DAY_SONGS 同一份,边界只加不改。
+    public static let songBuckets = ["0", "1", "2-4", "5-9", "10-29", "30+"]
+    /// `songBuckets` 第二档起每档的下沿。
+    static let songEdges = [1, 2, 5, 10, 30]
+    public static func songBucket(_ count: Int) -> String { songBuckets[songEdges.filter { count >= $0 }.count] }
     /// 引导各步的名字,按引导里的先后排(跟 `debug/onboarding-step` 的步骤名一致)。Worker 的 FIRST_DAY_STEPS 同一份。
     public static let stepNames: [(step: OnboardingStep, name: String)] = [
         (.welcome, "welcome"), (.playerChoice, "players"), (.browserPairing, "browser"), (.background, "background"),
@@ -88,6 +101,9 @@ public final class TelemetryFirstDay: @unchecked Sendable {
         /// 在引导里点过去开的权限(`TelemetryPermissionKind` 的 rawValue)。
         public var permissionsAsked: [String] = []
         public var permissionsSeen: [String: PermissionSeen] = [:]
+        /// 装机那天活动里 `lyrics` 各档之和、`none` 那一档(`noteSongs`)。存盘里没有这两个键的旧记账读出来是 nil。
+        public var songsPlayed: Int?
+        public var songsNotFound: Int?
         /// 已冻结、等着发的小结。
         public var pending: TelemetryFirstDaySummary?
         /// 发出去了、被拒收了,或遥测关掉作废了:之后什么都不记、不发。
@@ -96,11 +112,13 @@ public final class TelemetryFirstDay: @unchecked Sendable {
         public init(day: String, rehearsal: Bool = false) {
             self.day = day
             self.rehearsal = rehearsal
+            songsPlayed = 0
+            songsNotFound = 0
         }
 
         enum CodingKeys: String, CodingKey {
             case day, rehearsal, step, onboardingCompleted, onboardingEndedAt, playerDetected, played, lyricsShown, lyricsWindow
-            case permissionsAsked, permissionsSeen, pending, done
+            case permissionsAsked, permissionsSeen, songsPlayed, songsNotFound, pending, done
         }
     }
 
@@ -194,6 +212,16 @@ public final class TelemetryFirstDay: @unchecked Sendable {
     public func noteLyricsShown() { change { $0.lyricsShown = true } }
     public func noteLyricsWindow() { change { $0.lyricsWindow = true } }
 
+    /// `day` 那天活动里歌词各档的首数(`TelemetryActivity.noteLyricsResult` 返回的那份)。首数存在这里、不在冻结时去读活动:
+    /// 第二天才冻结时,装机那天的活动已经随心跳发出、删掉了。
+    public func noteSongs(day: String, lyrics: [String: Int]) {
+        change { state in
+            guard day == state.day else { return }
+            state.songsPlayed = lyrics.values.reduce(0, +)
+            state.songsNotFound = lyrics[TelemetryLyricsResult.none.rawValue] ?? 0
+        }
+    }
+
     public func notePermissionAsked(_ kind: TelemetryPermissionKind) {
         change { state in
             if !state.permissionsAsked.contains(kind.rawValue) { state.permissionsAsked.append(kind.rawValue) }
@@ -263,20 +291,21 @@ public final class TelemetryFirstDay: @unchecked Sendable {
         writeQueue.sync {}
     }
 
-    /// 按记下的事生成小结。权限:看到给了是 `granted`;看到拒了、或在引导里去开过还没给是 `denied`;其余 `skipped`。
+    /// 按记下的事生成小结。权限:看到给了是 `granted`;看到拒了是 `denied`;在引导里去开过、还没给是 `asked`;其余 `skipped`。
     public static func summary(of state: State, installID: String, appVersion: String, trigger: String) -> TelemetryFirstDaySummary {
         var permissions: [String: String] = [:]
         for kind in Set(state.permissionsSeen.keys).union(state.permissionsAsked) {
             switch state.permissionsSeen[kind] {
             case .granted: permissions[kind] = granted
             case .denied: permissions[kind] = denied
-            case .missing, nil: permissions[kind] = state.permissionsAsked.contains(kind) ? denied : skipped
+            case .missing, nil: permissions[kind] = state.permissionsAsked.contains(kind) ? asked : skipped
             }
         }
         return TelemetryFirstDaySummary(installID: installID, day: state.day, appVersion: appVersion, trigger: trigger,
                                         onboardingStep: state.step, onboardingCompleted: state.onboardingCompleted,
                                         playerDetected: state.playerDetected, played: state.played, lyricsShown: state.lyricsShown,
-                                        lyricsWindow: state.lyricsWindow, permissions: permissions)
+                                        lyricsWindow: state.lyricsWindow, permissions: permissions,
+                                        songsPlayed: state.songsPlayed.map(songBucket), songsNotFound: state.songsNotFound.map(songBucket))
     }
 
     static func rank(_ step: OnboardingStep) -> Int? { stepNames.firstIndex { $0.step == step } }

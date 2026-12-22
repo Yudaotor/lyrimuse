@@ -130,7 +130,7 @@ CREATE INDEX IF NOT EXISTS hang_events_day ON hang_events(day);
 
 -- 不进统计的安装(作者自己的机器、测试机):/v1/stats 的每条查询都跳过它们,原始数据照存;删掉一行即恢复统计。
 -- 新装机器装机当天的小结(/v1/first-day),每个安装 ID 一行、只收第一份。是否类的列 1 / 0,没报为空;
--- 权限三列是 granted / denied / skipped,引导那一页没要这一项为空。名单见 index.js 的 FIRST_DAY_*。
+-- 权限三列是 granted / denied / asked / skipped,引导那一页没要这一项为空。名单见 index.js 的 FIRST_DAY_*。
 CREATE TABLE IF NOT EXISTS first_day (
   install_id           TEXT PRIMARY KEY,
   day                  TEXT NOT NULL,     -- 装机那天(App 的本地自然日)
@@ -145,7 +145,9 @@ CREATE TABLE IF NOT EXISTS first_day (
   lyrics_window        INTEGER,
   automation           TEXT,
   full_disk            TEXT,
-  accessibility        TEXT
+  accessibility        TEXT,
+  songs_played         TEXT,              -- 放了几首(歌词落定的)的分档,旧版 App 为空;旧库:ALTER TABLE first_day ADD COLUMN songs_played TEXT
+  songs_not_found      TEXT               -- 其中几首没找到歌词的分档,同上;旧库:ALTER TABLE first_day ADD COLUMN songs_not_found TEXT
 );
 CREATE INDEX IF NOT EXISTS first_day_day ON first_day(day);
 
