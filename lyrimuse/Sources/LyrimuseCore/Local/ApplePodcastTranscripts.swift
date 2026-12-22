@@ -7,6 +7,9 @@ import LyrimuseCoreLyrics
 /// (`lyrimuse-engine/applepodcaststranscript.go`,要「完全磁盘访问」);这里按单集商店 id(系统会话的 `uniqueIdentifier`)
 /// 发请求、读回复。有文字稿的单集当有声内容显示(`MediaControlClient.applePodcastsContent` 放行,
 /// `LocalPlaybackSource.reloadCurrentLyrics` 拿它当歌词),没有的整个不报。见 02 章决策 350。
+///
+/// Spotify 播客单集的文字稿走同一对文件:请求里的 id 是 Spotify 的 22 位单集 id,引擎改读 Spotify 落在本机的那份
+/// (`lyrimuse-engine/spotifytranscript.go`)。它没有文字稿时照样显示这一集,只是没有歌词。见 `SpotifyEpisodes`、02 章决策 379。
 public enum ApplePodcastTranscripts {
     public static let requestFileName = "lyrimuse-podcast-transcript-request.json"
     public static let replyFileName = "lyrimuse-podcast-transcript.json"
@@ -78,8 +81,12 @@ public enum ApplePodcastTranscripts {
     /// 「播客」这一集的文字稿;还没有就按需发请求、返回 nil。在轮询的后台线程上调,每拍一次。
     public static func transcript(episode: Int64?, title: String?, artist: String?, now: Date = Date()) -> Transcript? {
         guard let episode, episode > 0 else { return nil }
-        let id = String(episode)
-        return state.withLock { s in
+        return transcript(episodeID: String(episode), title: title, artist: artist, now: now)
+    }
+
+    /// 同上,单集 id 直接给字符串(Spotify 的单集)。
+    public static func transcript(episodeID id: String, title: String?, artist: String?, now: Date = Date()) -> Transcript? {
+        state.withLock { s in
             let dir = s.directory ?? LyrimusePaths.configDir
             refreshReply(&s, dir: dir)
             let found = s.reply?.episode == id ? s.reply : nil
@@ -100,13 +107,30 @@ public enum ApplePodcastTranscripts {
         }
     }
 
-    /// 放行的那一集的歌词;不是「播客」或不是放行的那一集为 nil。
+    /// 这一集的文字稿不再显示(时间轴对不上了);本来就没在显示的不动。
+    public static func withdraw(title: String?, artist: String?) {
+        state.withLock { s in
+            guard let shown = s.shown, shown.title == (title ?? ""), shown.artist == (artist ?? "") else { return }
+            s.shown = nil
+            s.revision &+= 1
+        }
+    }
+
+    /// 放行的那一集的歌词;不是「播客」、Spotify 播客单集,或不是放行的那一集为 nil。Spotify 单集没有文字稿时回一份空的(已查完),
+    /// 不去歌词缓存里找。
     public static func lyrics(bundleID: String?, title: String?, artist: String?) -> EnrichCacheLyrics? {
-        guard bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier,
-              let shown = state.withLock({ $0.shown }),
-              shown.title == (title ?? ""), shown.artist == (artist ?? "") else { return nil }
-        return EnrichCacheLyrics(
-            lyrics: shown.transcript.lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: shown.transcript.yrc, lyricsBG: "",
+        let spotify = SpotifyEpisodes.episode(bundleID: bundleID, title: title, artist: artist) != nil
+        guard spotify || bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier else { return nil }
+        let shown = state.withLock { $0.shown }
+        guard let shown, shown.title == (title ?? ""), shown.artist == (artist ?? "") else {
+            return spotify ? spokenLyrics(Transcript(episode: "", lrc: "", yrc: "")) : nil
+        }
+        return spokenLyrics(shown.transcript)
+    }
+
+    private static func spokenLyrics(_ transcript: Transcript) -> EnrichCacheLyrics {
+        EnrichCacheLyrics(
+            lyrics: transcript.lrc, lyricsTr: "", lyricsRoma: "", lyricsYRC: transcript.yrc, lyricsBG: "",
             songwriters: [], playerVersions: [:], kanaDonor: "",
             instrumental: false, resolved: true, isCantonese: false, isHokkien: false,
             plainLyrics: "", searchIncomplete: false, storedLyrics: "", lyricsSource: TelemetryLyricSource.subtitles,

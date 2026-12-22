@@ -264,7 +264,7 @@
       "tint": {"rgb": [0.11, 0.73, 0.33]},
       "fallbackSymbol": "music.note",
       "bundledIcon": "SpotifyIcon",
-      "note": "自己有 AppleScript 字典,曲目与播放位置都走它直问 Spotify.app(跟 Apple Music 同一条路);media-control 只负责回答「现在是谁在放」,以及 AppleScript 不可达时兜底。duration 那边是毫秒,Music.app 是秒。"
+      "note": "自己有 AppleScript 字典,曲目与播放位置都走它直问 Spotify.app(跟 Apple Music 同一条路);media-control 只负责回答「现在是谁在放」,以及 AppleScript 不可达时兜底。duration 那边是毫秒,Music.app 是秒。播客单集(spotify:episode:)当有声内容:脚本报单集名、节目名(在 album)和单集 id,本机缓存里有 Spotify 自己下载的同步文字稿时逐词显示,没有的只显示单集名、节目名、封面和进度;DJ 口播、有声书不当歌。"
     },
     {
       "id": "amazon_music",

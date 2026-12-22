@@ -30,6 +30,8 @@ import (
 //
 // 不向 Apple 取文字稿,不写「播客」的任何文件:URL 缓存的库复制到临时目录再查。两处都在别的 App 的容器里,没「完全磁盘访问」
 // 一律不碰(otherAppContainer)。App 按单集商店 id 发请求,结果写回复文件。见 02 章决策 350。
+//
+// Spotify 播客单集的文字稿走同一条请求 / 回复,取法在 spotifytranscript.go。
 
 const (
 	applePodcastsGroupContainerID = "243LU875E5.groups.com.apple.podcasts"
@@ -56,6 +58,7 @@ var (
 	podcastTranscriptReplyPath         string
 )
 
+// podcastEpisodeIDPattern 是「播客」的单集商店 id;Spotify 的单集 ID 是 22 位(spotifyEpisodeIDPattern),两种长度不重叠。
 var podcastEpisodeIDPattern = regexp.MustCompile(`^[0-9]{1,20}$`)
 
 // applePodcastsTranscriptDir 是「播客」放文字稿资源的目录;没授权时为 ""。
@@ -153,15 +156,18 @@ func readPodcastTranscriptRequest() (podcastTranscriptRequest, bool) {
 		return podcastTranscriptRequest{}, false
 	}
 	var req podcastTranscriptRequest
-	if err := json.Unmarshal(data, &req); err != nil || !podcastEpisodeIDPattern.MatchString(req.Episode) {
+	if err := json.Unmarshal(data, &req); err != nil || !podcastEpisodeIDPattern.MatchString(req.Episode) && !spotifyEpisodeIDPattern.MatchString(req.Episode) {
 		log.Printf("podcast transcript: ignoring malformed request: %v", err)
 		return podcastTranscriptRequest{}, false
 	}
 	return req, true
 }
 
-// resolvePodcastTranscript 按单集商店 id 找文字稿:先找资源目录,再找 URL 缓存。
+// resolvePodcastTranscript 按单集 id 找文字稿:Spotify 的单集找 Spotify 的缓存,「播客」的先找资源目录,再找 URL 缓存。
 func resolvePodcastTranscript(episode string) podcastTranscriptReply {
+	if spotifyEpisodeIDPattern.MatchString(episode) {
+		return resolveSpotifyTranscript(episode)
+	}
 	reply := podcastTranscriptReply{Schema: podcastTranscriptSchema, Episode: episode}
 	assets, urlCache := applePodcastsTranscriptDir(), applePodcastsURLCacheDir()
 	if assets == "" && urlCache == "" {

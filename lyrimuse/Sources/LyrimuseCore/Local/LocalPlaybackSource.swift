@@ -166,7 +166,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// kuwoSpokenVerdict):字幕照常显示,Discord 不显示,引擎不当歌。
     @Published public private(set) var isCurrentTrackSpokenAudio: Bool = false
     /// 会判有声内容的播放器。歌手栏装字幕的听书播放器(`PlayerSubtitles`)放的都是有声内容,「播客」报过来的只有带本机文字稿的单集
-    /// (`ApplePodcastTranscripts`),都不用等结论。
+    /// (`ApplePodcastTranscripts`),都不用等结论。Spotify 不在这里:它只有播客单集算,按 `SpotifyEpisodes` 认。
     static let spokenAudioPlayers: Set<String> = [PlaybackPlayer.qqMusic.bundleIdentifier, PlaybackPlayer.kugou.bundleIdentifier,
                                                   PlaybackPlayer.kuwo.bundleIdentifier, PlaybackPlayer.weread.bundleIdentifier,
                                                   PlaybackPlayer.applePodcasts.bundleIdentifier]
@@ -2424,7 +2424,7 @@ public final class LocalPlaybackSource: ObservableObject {
     ///   - YouTube Music 探针判成广告 → 广告(`showsAdBadge`:只有 `.ad` 算,nil 不算);
     ///   - Spotify **网页版**:只认 `SpotifyWebAdProbe` 的正向证据 `.ad`,nil / `.song` 都不算 ——
     ///     配对关系不等于此刻在放 Spotify,不能按配对套下面那套启发式;
-    ///   - Spotify **原生**客户端:字段启发式(album 空 / artist 空 / 标题「—」),另有 AppleScript `spotify url`
+    ///   - Spotify **原生**客户端:字段启发式(album 空 / artist 空 / 标题「—」;已经认出是播客单集的不套),另有 AppleScript `spotify url`
     ///     异步复核兜底;引擎不另判,只认写进播放状态的结论;
     ///   - 播放器自己给了广告结论的(Kaset,`MediaControlSnapshot.isAd`):说是广告就是;
     ///   - 其它播放器一律不是广告。
@@ -2784,11 +2784,12 @@ public final class LocalPlaybackSource: ObservableObject {
         logger.notice("spotify ad confirmed late; last-played track reverted")
     }
 
-    /// 问一次 `spotify url`,按 URI 类型处置这一条:广告 → 置「广告中」并撤回「上次在听」;不是音乐(播客单集、DJ 口播)→
-    /// 按通知的格式补记一条给 `MediaControlClient`(它只认通知),再补查一次,这一条就当没在放。歌不动。
+    /// 问一次 `spotify url`,按 URI 类型处置这一条:广告 → 置「广告中」并撤回「上次在听」;播客单集、
+    /// DJ 口播这类 → 按通知的格式补记一条给 `MediaControlClient`(它只认通知),再补查一次:单集照有声内容显示,别的当没在放。歌不动。
     /// 权威广告判据:AppleScript 的 `spotify url` 对广告返回 "spotify:ad:…"。每次换曲最多一次、后台异步,失败静默退回字段启发式。
     /// 结果回来时先核对还是不是同一首:广告只有二三十秒,晚到的 true 不能扣在下一首真歌头上。
     private func classifySpotifyViaAppleScript(forKey key: String, title: String?, artist: String?) {
+        let album = lastSnapshot?.album ?? ""
         Task.detached(priority: .utility) {
             guard let r = ProcessRunner.run(
                 "/usr/bin/osascript",
@@ -2807,7 +2808,7 @@ public final class LocalPlaybackSource: ObservableObject {
                     return
                 }
                 MediaControlClient.noteSpotifyNotice(
-                    SpotifyNotificationHint(trackID: uri, name: title ?? "", artist: artist ?? ""))
+                    SpotifyNotificationHint(trackID: uri, name: title ?? "", artist: artist ?? "", album: album))
                 self.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: false)
             }
         }
@@ -4535,6 +4536,8 @@ public final class LocalPlaybackSource: ObservableObject {
                                       talkBreak: isRadioTalkBreak, stationCard: radioStationCardActive)
             : nil
         let tags = PlaybackStateFile.Tags(title: clean(title), artist: clean(artist), album: clean(album))
+        // 单集换到的那一拍就写明是有声内容,不等收尾那次判定:引擎看到没有这一位的先当歌去搜词。
+        let spotifyEpisode = SpotifyEpisodes.episode(snapshot) != nil
         let trackPrefix = "spotify:track:"
         let spotifyTrackID = spotifyNotificationHint.flatMap { hint -> String? in
             guard bundleID == PlaybackPlayer.spotify.bundleIdentifier,
@@ -4585,11 +4588,12 @@ public final class LocalPlaybackSource: ObservableObject {
                                                       title: snapshot.title ?? "")
                     ?? (bundleID == SwinsianPlayerInfo.bundleID
                         ? SwinsianPlayerInfo.currentFilePath(rawTitle: snapshot.title) : nil),
-            spoken: Self.spokenAudioPlayers.contains(bundleID) && spokenAudioKey == snapshot.identityKey
+            spoken: spotifyEpisode
+                ? true : Self.spokenAudioPlayers.contains(bundleID) && spokenAudioKey == snapshot.identityKey
                 ? spokenAudioVerdict : nil,
             appleCatalogStream: appleLibraryTrack?.catalogStream == true ? true : nil,
             stream: lastSnapshotReportsStream ? true : nil,
-            rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate))
+            rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate, spotifyEpisode: spotifyEpisode))
         NowPlayingLocalFileModel.shared.update(input.localFile.map { NowPlayingLocalFile(player: bundleID, path: $0) })
         followLocalFileArtwork(path: input.localFile, snapshot: snapshot)
         PlaybackStatePublisher.shared.publish(input, now: now)
@@ -4729,8 +4733,9 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// QQ 音乐这一首是不是有声节目:每拍轮询收尾看一次。缓存里有了这首的 QQ 歌曲页才问得了;判出来就当场重写一次播放状态。
     private func refreshSpokenAudio() {
+        let spotifyEpisode = SpotifyEpisodes.episode(lastSnapshot) != nil
         guard !title.isEmpty, let snapshot = lastSnapshot,
-              Self.spokenAudioPlayers.contains(snapshot.bundleIdentifier ?? "") else {
+              spotifyEpisode || Self.spokenAudioPlayers.contains(snapshot.bundleIdentifier ?? "") else {
             spokenAudioKey = nil
             spokenAudioVerdict = nil
             if isCurrentTrackSpokenAudio { isCurrentTrackSpokenAudio = false }
@@ -4744,7 +4749,7 @@ public final class LocalPlaybackSource: ObservableObject {
             if isCurrentTrackSpokenAudio { isCurrentTrackSpokenAudio = false }
         }
         guard spokenAudioVerdict == nil else { return }
-        if PlayerSubtitles.carriesSubtitles(bundleID: snapshot.bundleIdentifier)
+        if spotifyEpisode || PlayerSubtitles.carriesSubtitles(bundleID: snapshot.bundleIdentifier)
             || snapshot.bundleIdentifier == PlaybackPlayer.applePodcasts.bundleIdentifier {
             applySpokenAudio(true, mid: "subtitles")
             publishPlaybackState()
@@ -4776,7 +4781,7 @@ public final class LocalPlaybackSource: ObservableObject {
         }
     }
 
-    /// 听书播放器又来了一句字幕(`PlayerSubtitles.revision` 变了)、「播客」放行的单集换了文字稿(`ApplePodcastTranscripts.revision`):
+    /// 听书播放器又来了一句字幕(`PlayerSubtitles.revision` 变了)、「播客」放行的单集、Spotify 的播客单集换了文字稿(`ApplePodcastTranscripts.revision`):
     /// 按新的重载这一集的歌词。
     private var playerSubtitlesRevision = -1
     private func refreshPlayerSubtitles() {
@@ -4784,7 +4789,7 @@ public final class LocalPlaybackSource: ObservableObject {
         let revision: Int
         if PlayerSubtitles.carriesSubtitles(bundleID: bundleID) {
             revision = PlayerSubtitles.revision
-        } else if bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier {
+        } else if bundleID == PlaybackPlayer.applePodcasts.bundleIdentifier || SpotifyEpisodes.episode(lastSnapshot) != nil {
             revision = ApplePodcastTranscripts.revision
         } else {
             return
@@ -5142,6 +5147,8 @@ public final class LocalPlaybackSource: ObservableObject {
         // YT Music 的广告会走到这里(为了让 UI 能显示「广告中」,见 YouTubeMusicAdProbe.Gate.acceptAsAd),所以这道保护要在这里做。
         // 判定语义见下面 isCurrentTrackAdBreak 那一段。
         let isSpotifyNative = snapshot.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier
+        // 播客单集认出来时就知道不是广告,也没有专辑名:不套字段启发式,换曲那一拍也不用再问 URI。
+        let isSpotifyEpisode = isSpotifyNative && SpotifyEpisodes.episode(snapshot) != nil
         let isSpotifyWeb = BrowserPositionProbe.shared.isPaired(bundleID: snapshot.bundleIdentifier, platformID: "spotifyWeb")
         // YouTube Music 网页版的广告:它的字段形状跟"真歌但没报专辑名"分不开
         // (广告的 artist 是**广告主频道名**、非空,album 空),所以下面那套 adByFields 启发式
@@ -5165,7 +5172,7 @@ public final class LocalPlaybackSource: ObservableObject {
                 forKey: SpotifyWebAdProbe.trackKey(artist: snapshot.artist, title: snapshot.title))
             : nil
         let adByFields = Self.adBreakByFields(
-            isSpotifyNative: isSpotifyNative, title: newTitle, artist: newArtist, album: newAlbum,
+            isSpotifyNative: isSpotifyNative && !isSpotifyEpisode, title: newTitle, artist: newArtist, album: newAlbum,
             youTubeMusicVerdict: youTubeMusicVerdict, spotifyWebVerdict: spotifyWebVerdict,
             playerSaysAd: snapshot.isAd)
         // 原生 Spotify 的广告常常伪装成正常歌曲字段,字段启发式认不出:Spotify 刚广播的通知(同步,换曲那一拍就在)
@@ -5280,11 +5287,11 @@ public final class LocalPlaybackSource: ObservableObject {
         // 权威复核只对原生客户端有意义(`spotify url` 与通知里的 Track ID 都是原生 App 才有,网页版没有这
         // 两个接口)——网页版只吃字段启发式本身的结果。先问 Spotify 自己刚广播的通知、对不上
         // 才退回 osascript,见 spotifyNativeAdCheckForNewTrack。
-        if snapshot.identityKey != lastKey, isSpotifyNative {
+        if snapshot.identityKey != lastKey, isSpotifyNative, !isSpotifyEpisode {
             if !adByFields {
                 spotifyNativeAdCheckForNewTrack(snapshot: snapshot)
             } else if !(spotifyNotificationHint?.matches(title: snapshot.title, artist: snapshot.artist) ?? false) {
-                // 字段启发式判中、又没有这一条的通知(App 启动时它已经在放):播客单集 / DJ 口播也长这样(歌手空),
+                // 字段启发式判中、又没有这一条的通知(App 启动时它已经在放):没认出来的播客单集 / DJ 口播也长这样(歌手空),
                 // 问一次 URI 才分得清,见 classifySpotifyViaAppleScript。
                 classifySpotifyViaAppleScript(forKey: snapshot.trackKey, title: snapshot.title, artist: snapshot.artist)
             }
@@ -6304,7 +6311,7 @@ public final class LocalPlaybackSource: ObservableObject {
 
     private func reloadCurrentLyrics() {
         guard let snapshot = lastSnapshot else { return }
-        // 听书播放器的歌词是它推过来的字幕(见 PlayerSubtitles),「播客」的是本机文字稿(见 ApplePodcastTranscripts),不查缓存。
+        // 听书播放器的歌词是它推过来的字幕(见 PlayerSubtitles),「播客」和 Spotify 播客单集的是本机文字稿(见 ApplePodcastTranscripts),不查缓存。
         let found = PlayerSubtitles.lyrics(bundleID: snapshot.bundleIdentifier, album: snapshot.album, title: snapshot.title)
             ?? ApplePodcastTranscripts.lyrics(bundleID: snapshot.bundleIdentifier, title: snapshot.title, artist: snapshot.artist)
             ?? EnrichCacheReader.lookup(

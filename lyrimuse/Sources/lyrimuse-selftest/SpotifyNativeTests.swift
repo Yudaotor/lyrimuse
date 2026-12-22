@@ -5,6 +5,7 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计数不中断)。
 
 private typealias B = BrowserPositionProbe
+private typealias E = SpotifyEpisodes
 private typealias H = SpotifyNotificationHint
 private typealias M = MusicPlaybackController
 private typealias Mode = MusicPlaybackController.MusicPlaybackMode
@@ -81,13 +82,13 @@ func runSpotifyNativeTests() {
         expectEqual(H.contentKind(ofURI: "spotify:track:5jQI2r1RdgtuT8S3iG8zFC"), .music, "URI 分类: 曲目是歌")
         expectEqual(H.contentKind(ofURI: "spotify:local:Artist:Album:Title:215"), .music, "URI 分类: 本地文件是歌")
         expectEqual(H.contentKind(ofURI: "spotify:ad:1234"), .ad, "URI 分类: 广告")
-        expectEqual(H.contentKind(ofURI: "spotify:episode:3Qa2KSZIsGqP5rQ7oMTrEL"), .notMusic, "URI 分类: 播客单集不是音乐")
+        expectEqual(H.contentKind(ofURI: "spotify:episode:3Qa2KSZIsGqP5rQ7oMTrEL"), .episode, "URI 分类: 播客单集自成一类")
         expectEqual(H.contentKind(ofURI: "spotify:media:abc"), .notMusic, "URI 分类: DJ 口播(media)不是音乐")
         expectEqual(H.contentKind(ofURI: "spotify:chapter:abc"), .notMusic, "URI 分类: 别的类型段一律不是音乐")
-        expectEqual(H.contentKind(ofURI: " spotify:episode:x\n"), .notMusic, "URI 分类: 首尾空白与换行剔掉")
+        expectEqual(H.contentKind(ofURI: " spotify:episode:x\n"), .episode, "URI 分类: 首尾空白与换行剔掉")
         expectEqual(H.contentKind(ofURI: ""), .music, "URI 分类: 空串认不出类型,不拦")
         expectEqual(H.contentKind(ofURI: "missing value"), .music, "URI 分类: 不是 spotify: 开头的不拦")
-        expectEqual(H(trackID: "spotify:episode:x", name: "n", artist: "").contentKind, .notMusic, "URI 分类: 通知提示按 Track ID 分")
+        expectEqual(H(trackID: "spotify:episode:x", name: "n", artist: "").contentKind, .episode, "URI 分类: 通知提示按 Track ID 分")
     }
 
     // ---- MediaControlClient.spotifyNoticeSaysNotMusic ----
@@ -102,16 +103,16 @@ func runSpotifyNativeTests() {
         func says(_ s: MediaControlSnapshot, _ n: SpotifyNotificationHint?) -> Bool {
             MediaControlClient.spotifyNoticeSaysNotMusic(bundleID: s.bundleIdentifier ?? "", snapshot: s, notice: n)
         }
-        expectEqual(says(snap(title, artist: "", bundle: spotify), episode), true, "Spotify 非音乐: 播客单集(快照歌手空)当没在放")
+        expectEqual(says(snap(title, artist: "", bundle: spotify), episode), false, "Spotify 非音乐: 播客单集照有声内容显示,不当没在放")
         let dj = SpotifyNotificationHint(trackID: "spotify:media:abc", name: "Up next", artist: "DJ X")
         expectEqual(says(snap("Up next", artist: "DJ X", bundle: spotify), dj), true, "Spotify 非音乐: DJ 口播当没在放")
-        expectEqual(says(snap("\(title) • The Vic Mensa Show", artist: "", bundle: spotify), episode), true,
-                    "Spotify 非音乐: 视频单集的会话歌名带着节目名后缀,照样认得出")
-        expectEqual(says(snap("Another Episode | Listen to the Podcast on Spotify", artist: "", bundle: spotify), episode), true,
-                    "Spotify 非音乐: 翻别的节目页时会话歌名是网页标题,放的还是这一集")
-        expectEqual(says(snap(title, artist: "Durand Bernarr", bundle: spotify), episode), false, "Spotify 非音乐: 会话带着别的歌手,不是这一集")
-        expectEqual(says(snap("Never", artist: "Durand Bernarr", bundle: spotify), episode), false, "Spotify 非音乐: 会话还是一首歌,不跟着单集的通知走")
-        expectEqual(says(snap("", artist: "", bundle: spotify), episode), false, "Spotify 非音乐: 会话没有歌名不算")
+        expectEqual(episode.describesEpisode(title: "\(title) • The Vic Mensa Show", artist: ""), true,
+                    "Spotify 单集: 视频单集的会话歌名带着节目名后缀,照样认得出")
+        expectEqual(episode.describesEpisode(title: "Another Episode | Listen to the Podcast on Spotify", artist: ""), true,
+                    "Spotify 单集: 翻别的节目页时会话歌名是网页标题,放的还是这一集")
+        expectEqual(episode.describesEpisode(title: title, artist: "Durand Bernarr"), false, "Spotify 单集: 会话带着别的歌手,不是这一集")
+        expectEqual(episode.describesEpisode(title: "Never", artist: "Durand Bernarr"), false, "Spotify 单集: 会话还是一首歌,不跟着单集的通知走")
+        expectEqual(episode.describesEpisode(title: "", artist: ""), false, "Spotify 单集: 会话没有歌名不算")
         expectEqual(says(snap("Up next • DJ X", artist: "", bundle: spotify), dj), false, "Spotify 非音乐: 不是单集的照旧要歌名逐字相等")
         let local = SpotifyNotificationHint(trackID: "spotify:local:::Track+01:215", name: "Track 01", artist: "")
         expectEqual(says(snap("Track 01", artist: "", bundle: spotify), local), false, "Spotify 非音乐: 没有歌手的本地文件是歌")
@@ -120,7 +121,83 @@ func runSpotifyNativeTests() {
         expectEqual(says(snap("Soulboy", artist: "方大同", bundle: spotify), song), false, "Spotify 非音乐: 歌照常报")
         let ad = SpotifyNotificationHint(trackID: "spotify:ad:1", name: "Spotify", artist: "")
         expectEqual(says(snap("Spotify", artist: "", bundle: spotify), ad), false, "Spotify 非音乐: 广告不归这道闸,仍显示「广告中」")
-        expectEqual(says(snap(title, artist: "", bundle: "com.kkbox.desktop"), episode), false, "Spotify 非音乐: 别的播放器不看 Spotify 的通知")
+        expectEqual(says(snap("Up next", artist: "DJ X", bundle: "com.kkbox.desktop"), dj), false, "Spotify 非音乐: 别的播放器不看 Spotify 的通知")
+    }
+
+    // ---- SpotifyEpisodes:播客单集换成单集名 + 节目名,时长和倍速以系统会话为准 ----
+    do {
+        let spotify = PlaybackPlayer.spotify.bundleIdentifier
+        let id = "3Qa2KSZIsGqP5rQ7oMTrEL"
+        func session(_ title: String, artist: String = "", duration: Double = 100, playing: Bool = true, rate: Double = 1,
+                     bundle: String = PlaybackPlayer.spotify.bundleIdentifier) -> MediaControlSnapshot {
+            .forReplay(title: title, artist: artist, album: "Show", duration: duration, elapsedTime: 12, playing: playing,
+                       playbackRate: rate, bundleIdentifier: bundle, anchorElapsedTime: 0)
+        }
+        E.reset()
+        defer { E.reset() }
+        expectEqual(E.episodeID(ofURI: " spotify:episode:\(id)\n"), id, "Spotify 单集: 从 URI 取 id")
+        expectEqual([E.episodeID(ofURI: "spotify:track:\(id)"), E.episodeID(ofURI: "spotify:media:x"), E.episodeID(ofURI: "spotify:ad:1"),
+                     E.episodeID(ofURI: "spotify:episode:"), E.episodeID(ofURI: "")], [nil, nil, nil, nil, nil], "Spotify 单集: 别的 URI 都不是单集")
+        let notice = SpotifyNotificationHint(userInfo: ["Track ID": "spotify:episode:\(id)", "Name": "Ep 1", "Album": "Show", "Duration": 100_000])
+        expectEqual([notice?.album, notice?.contentKind == .episode ? "episode" : ""], ["Show", "episode"], "Spotify 单集: 通知带回节目名")
+        expectEqual(notice?.duration, 100, "Spotify 单集: 通知的时长是毫秒,换成秒")
+
+        E.note(id: id, title: "Ep 1", show: "Show", durations: [nil, 100])
+        let known = E.episode(bundleID: spotify, title: "Ep 1", artist: "Show")
+        expectEqual(known?.id, id, "Spotify 单集: 按单集名 + 节目名认得出屏上这一条")
+        expectEqual(E.episode(bundleID: spotify, title: "Ep 1", artist: "Someone")?.id, nil, "Spotify 单集: 同名的歌不是这一集")
+        expectEqual(E.episode(bundleID: PlaybackPlayer.applePodcasts.bundleIdentifier, title: "Ep 1", artist: "Show")?.id, nil,
+                    "Spotify 单集: 别的播放器的播客不归这里")
+
+        let video = E.noteSession(session("Ep 1 • Show", duration: 100.4, rate: 1.5), forEpisode: id)
+        expectEqual([video?.sessionDuration, video?.rate, video?.originalDuration], [100.4, 1.5, 100], "Spotify 单集: 视频单集的会话取时长和倍速")
+        expectEqual(video?.timelineMatchesTranscript, true, "Spotify 单集: 两边时长只差零点几秒,时间轴对得上")
+        expectEqual(E.noteSession(session("Ep 1", rate: 0), forEpisode: id)?.rate, 1.5, "Spotify 单集: 开播头一两份报的 0 倍不取")
+        expectEqual(E.noteSession(session("Ep 1", playing: false, rate: 1), forEpisode: id)?.rate, 1.5, "Spotify 单集: 暂停时的倍速不取")
+        expectEqual(E.noteSession(session("Other | Listen to the Podcast on Spotify", duration: 300, rate: 2), forEpisode: id)?.sessionDuration, 100,
+                    "Spotify 单集: 会话歌名是别的节目页时不取")
+        expectEqual(E.noteSession(session("Ep 1", artist: "Singer", duration: 300), forEpisode: id)?.sessionDuration, 100,
+                    "Spotify 单集: 会话还是上一首歌时不取")
+        expectEqual(E.noteSession(session("Ep 1", duration: 225.7, rate: 1.5), forEpisode: id)?.timelineMatchesTranscript, false,
+                    "Spotify 单集: 会话时长比原来长出一截(插了广告),时间轴对不上")
+        expectEqual(E.noteSession(session("Ep 1", duration: 100), forEpisode: "unknown")?.id, nil, "Spotify 单集: 没记过的单集不认")
+
+        let shown = E.episode(bundleID: spotify, title: "Ep 1", artist: "Show").map { E.presented(session("Ep 1 • Show", duration: 100), as: $0) }
+        expectEqual([shown?.title, shown?.artist, shown?.album], ["Ep 1", "Show", ""], "Spotify 单集: 换成单集名、节目名,专辑空")
+        expectEqual([shown?.duration, shown?.playbackRate, shown?.elapsedTime], [225.7, 1.5, 12], "Spotify 单集: 时长、倍速取会话的,位置不动")
+
+        func artKey(_ title: String, _ artist: String) -> String {
+            PlayerArtistFix.correctedTrackKey(bundle: spotify, artist: artist, title: title)
+        }
+        let episodeKey = MediaControlSnapshot.trackKey(artist: "Show", title: "Ep 1")
+        expectEqual([artKey("Ep 1 • Show", ""), artKey("Ep 1", "")], [episodeKey, episodeKey], "Spotify 单集: 封面载荷按单集的身份算")
+        expectEqual(artKey("Other | Listen to the Podcast on Spotify", "") == episodeKey, false, "Spotify 单集: 别的节目页的封面不挂到这一集上")
+        let empty = ApplePodcastTranscripts.lyrics(bundleID: spotify, title: "Ep 1", artist: "Show")
+        expectEqual([empty?.lyrics, empty?.lyricsYRC], ["", ""], "Spotify 单集: 没有文字稿时是空的,不去歌词缓存里找")
+        expectEqual(ApplePodcastTranscripts.lyrics(bundleID: spotify, title: "Song", artist: "Singer") == nil, true, "Spotify 单集: 歌照常查歌词缓存")
+        E.leave()
+        expectEqual(artKey("Ep 1", "") == episodeKey, false, "Spotify 单集: 放完之后封面不再按单集算")
+        for n in 0..<9 { E.note(id: "id\(n)", title: "T\(n)", show: "S", durations: []) }
+        expectEqual(E.episode(bundleID: spotify, title: "Ep 1", artist: "Show")?.id, nil, "Spotify 单集: 只记最近几集")
+    }
+
+    // ---- Spotify 单集的接线 ----
+    do {
+        let sourcesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ path: String) -> String {
+            guard let text = try? String(contentsOfFile: sourcesRoot.appendingPathComponent(path).path, encoding: .utf8) else { return "" }
+            return strippingCommentLines(text)
+        }
+        let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift"), client = code("LyrimuseCore/Local/MediaControlClient.swift")
+        expectEqual(sourceHas(sourceBody("private func publishPlaybackState(", in: source), "spoken: spotifyEpisode\n? true :"), true,
+                    "Spotify 单集接线: 换到单集那一拍就写明是有声内容,引擎不先当歌搜词")
+        expectEqual(sourceHas(sourceBody("private func apply(_ rawSnapshot: MediaControlSnapshot) {", in: source),
+                              "isSpotifyNative: isSpotifyNative && !isSpotifyEpisode,"), true,
+                    "Spotify 单集接线: 专辑空的单集不判成广告")
+        expectEqual(sourceHas(sourceBody("private static func fetchSpotifySnapshot() -> MediaControlSnapshot? {", in: client),
+                              "return presentingSpotifyEpisode("), true, "Spotify 单集接线: 脚本那份换成单集的写法")
+        expectEqual(client.contains("let mediaControl = spotifyEpisodeFromNotice(mediaControl)"), true,
+                    "Spotify 单集接线: 问不到脚本时按通知认单集")
     }
 
     // ---- SpotifyPositionProbe.parseProbeOutput ----

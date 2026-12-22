@@ -182,7 +182,7 @@ public enum MediaControlClient {
     // MARK: - 切歌间隙保持(见 PlayerGapHold)
 
     /// 这一拍是「播放器在放、但不是音乐」(KKBOX / Amazon 的播客单集,见 `TrustedPlayers.artistlessContent`;网易云的
-    /// 播客单集,见 `NeteasePodcastQueue`;Spotify 的播客单集与 DJ 口播,见 `spotifyNoticeSaysNotMusic`;reAMP 电台流连上、攒缓冲
+    /// 播客单集,见 `NeteasePodcastQueue`;Spotify 的 DJ 口播,见 `spotifyNoticeSaysNotMusic`;reAMP 电台流连上、攒缓冲
     /// 那几拍,见 `PlayerTitleSplit.streamPlaceholder`;Pine 放网络电台、放视频,见 `PinePlayerInfo.isNetworkRadio` / `isVideo`;
     /// Swinsian 的播客单集,见 `SwinsianPlayerInfo.isPodcastEpisode`;IINA、VLC 放视频(VLC 还有网络电台、播客单集),见 `IINAPlayerInfo`、`VLCPlayerInfo`;
     /// macOS 自带的「播客」放的一切,见 `applePodcastsContent`;ytm-rs 的播客单集,见 `YtmRsRemote.withholds`;
@@ -309,16 +309,14 @@ public enum MediaControlClient {
         return true
     }
 
-    /// Spotify 原生客户端这一拍放的是不是播客单集、DJ 口播这类不是音乐的内容:最近一条通知(或 AppleScript 补记的同形记录,
-    /// 见 `LocalPlaybackSource.classifySpotifyViaAppleScript`)的 URI 类型说不是音乐,而且说的就是这一条(歌名对得上;单集另按
-    /// `SpotifyNotificationHint.describesEpisode` 认)。
-    /// 不看在不在放:暂停着的单集同样不报。见 02 章决策 117。纯函数,selftest 覆盖。
+    /// Spotify 原生客户端这一拍放的是不是 DJ 口播这类不是音乐的内容:最近一条通知(或 AppleScript 补记的同形记录,
+    /// 见 `LocalPlaybackSource.classifySpotifyViaAppleScript`)的 URI 类型说不是音乐,而且说的就是这一条(歌名对得上)。
+    /// 不看在不在放:暂停着的同样不报。播客单集不归这里,照有声内容显示(`SpotifyEpisodes`)。见 02 章决策 117、379。纯函数,selftest 覆盖。
     public nonisolated static func spotifyNoticeSaysNotMusic(bundleID: String, snapshot: MediaControlSnapshot,
                                                              notice: SpotifyNotificationHint?) -> Bool {
         guard bundleID == PlaybackPlayer.spotify.bundleIdentifier, let notice,
               notice.contentKind == .notMusic else { return false }
         return notice.matches(title: snapshot.title, artist: snapshot.artist)
-            || notice.describesEpisode(title: snapshot.title, artist: snapshot.artist)
     }
 
     /// `artistArrivesLate` 的播放器(KKBOX)开播先发一帧没有歌手的(约半秒后补齐):它在加载这一首,焦点没被别人占着。按
@@ -688,7 +686,10 @@ public enum MediaControlClient {
         if (state === "stopped") return JSON.stringify(null);
         try {
             const t = S.currentTrack;
+            let uri = null;
+            try { uri = t.spotifyUrl(); } catch (e) {}
             return JSON.stringify({
+                spotifyURI: uri,
                 title: t.name(),
                 artist: t.artist(),
                 album: t.album(),
@@ -718,8 +719,58 @@ public enum MediaControlClient {
         }
         // 位置是在脚本快结束时读的(实测慢调用的读数跟着调用结束时刻走,±0.05s),就按这一刻记。
         decoded.capturedAt = Date()
-        return decoded
+        return presentingSpotifyEpisode(decoded, uri: (try? JSONDecoder().decode(SpotifyScriptURI.self, from: r.stdout))?.spotifyURI)
     }
+
+    private struct SpotifyScriptURI: Decodable { let spotifyURI: String? }
+
+    /// 脚本那份说的是播客单集时换成单集的写法(见 `SpotifyEpisodes`);是别的(歌、广告、DJ 口播)就记下单集放完了。
+    private static func presentingSpotifyEpisode(_ snapshot: MediaControlSnapshot, uri: String?) -> MediaControlSnapshot {
+        guard let uri, !uri.isEmpty else { return snapshot }
+        guard let id = SpotifyEpisodes.episodeID(ofURI: uri) else {
+            SpotifyEpisodes.leave()
+            return snapshot
+        }
+        let notice = currentSpotifyNotice().flatMap { $0.trackID == uri ? $0 : nil }
+        let show = [snapshot.album, notice?.album, snapshot.artist].compactMap { $0 }.first { !$0.isEmpty } ?? ""
+        let episode = SpotifyEpisodes.note(id: id, title: snapshot.title ?? "", show: show,
+                                           durations: [snapshot.trackDuration, notice?.duration])
+        return shownSpotifyEpisode(episode, snapshot)
+    }
+
+    /// 问不到脚本时按最近那条通知认单集,系统会话那份换成单集的写法;不是单集原样返回。
+    private static func spotifyEpisodeFromNotice(_ session: MediaControlSnapshot) -> MediaControlSnapshot {
+        guard session.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier, let notice = currentSpotifyNotice() else { return session }
+        guard notice.describesEpisode(title: session.title, artist: session.artist),
+              let id = SpotifyEpisodes.episodeID(ofURI: notice.trackID) else {
+            if !notice.isEpisode { SpotifyEpisodes.leave() }
+            return session
+        }
+        SpotifyEpisodes.note(id: id, title: notice.name, show: notice.album, durations: [notice.duration])
+        return SpotifyEpisodes.noteSession(session, forEpisode: id).map { shownSpotifyEpisode($0, session) } ?? session
+    }
+
+    /// 单集的快照换成单集的写法,顺带问引擎要文字稿;时间轴对不上(中间插了广告)的不要,已经显示着的撤下来。
+    private static func shownSpotifyEpisode(_ episode: SpotifyEpisodes.Episode, _ snapshot: MediaControlSnapshot) -> MediaControlSnapshot {
+        var transcript: ApplePodcastTranscripts.Transcript?
+        if episode.timelineMatchesTranscript {
+            transcript = ApplePodcastTranscripts.transcript(episodeID: episode.id, title: episode.title, artist: episode.show)
+        } else {
+            ApplePodcastTranscripts.withdraw(title: episode.title, artist: episode.show)
+        }
+        let transcriptState = !episode.timelineMatchesTranscript ? "timeline off" : transcript == nil ? "none" : "synced"
+        neteasePodcastLogLock.lock()
+        let log = spotifyEpisodeLogged != episode.id + transcriptState
+        if log { spotifyEpisodeLogged = episode.id + transcriptState }
+        neteasePodcastLogLock.unlock()
+        if log {
+            logger.notice("spotify: podcast episode shown as spoken audio episode=\(episode.id, privacy: .public) transcript=\(transcriptState, privacy: .public) duration=\(episode.originalDuration ?? 0, format: .fixed(precision: 3))/\(episode.sessionDuration ?? 0, format: .fixed(precision: 3)) track=\(episode.title, privacy: .public)")
+        }
+        return SpotifyEpisodes.presented(snapshot, as: episode)
+    }
+
+    /// 上一条 Spotify 单集日志说的那一集和文字稿状态,变了才再打;锁同 `neteasePodcastLogLock`。
+    private static var spotifyEpisodeLogged: String?
 
     /// Spotify 此刻放的是不是视频版。设置里「视频和 Canvas → MV」开着时带 MV 的歌能切到视频,系统会话类型跟着从 Audio
     /// 换成 Video,歌名歌手不变,脚本那份是另一首曲目、时长按视频报。视频 true、音频 false(明说不是 MV,切回音频那一拍就作废)、
@@ -2678,6 +2729,9 @@ public enum MediaControlClient {
             if target.bundleID == PlaybackPlayer.foobar2000.bundleIdentifier {
                 snapshot = snapshot.map { foobarProbedSnapshot($0, now: now) }
             }
+            if target.bundleID == PlaybackPlayer.spotify.bundleIdentifier {
+                snapshot = snapshot.map(spotifyEpisodeFromNotice)
+            }
             if target.bundleID == SwinsianPlayerInfo.bundleID {
                 snapshot = swinsianProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
@@ -2996,8 +3050,14 @@ public enum MediaControlClient {
         // 链路的领先量。播放中显示后者、暂停那一拍换成前者,就是一次肉眼可见的回跳;从头到尾
         // 只用一个钟才没有接缝。
         let asked = Date()
-        if let spotify = fetchSpotifySnapshot() { return spotify }
+        if let spotify = fetchSpotifySnapshot() {
+            // 单集的倍速和连插播广告的时长只有系统会话有。
+            guard let known = SpotifyEpisodes.episode(spotify),
+                  let episode = SpotifyEpisodes.noteSession(mediaControl, forEpisode: known.id) else { return spotify }
+            return shownSpotifyEpisode(episode, spotify)
+        }
         let now = Date()
+        let mediaControl = spotifyEpisodeFromNotice(mediaControl)
         if let fromNotice = spotifyNoticeReading(mediaControl, notice: currentSpotifyNotice(),
                                                  sampledAt: asked, now: now) {
             return fromNotice

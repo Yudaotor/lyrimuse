@@ -24,7 +24,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case kkbox = "kkbox"
     /// 街声大陆版(5.14.1,Apple Silicon 上跑的 iPhone / iPad 应用,没有 AppleScript 字典、带沙盒),走 media-control。系统会话只报歌名、歌手和封面:每首时长都是 0、专辑为空。容器里的歌曲缓存库(streetvoice_13.sqlite,换歌那一刻写入这一首)有曲目 id、整秒时长和上传者用户名,引擎按歌名 + 歌手认出这一首,补打卡时长、记曲目 id 和网页歌曲页,所以要完全磁盘访问;没授权时打卡时长退回已采纳歌词的曲长(streetVoiceSessionDurationSecs)。锚点只在开播、暂停、恢复时发,Lyrimuse 发的跳转不回帧,归 cleanExtrapolated,位置由 App 的 StreetVoiceClock 算:换歌第一帧带着上一首的进度,开播帧早于真起点约 0.2 秒,约 0.5~0.57 秒后补发的 0 帧晚 0.2~0.4 秒,偶尔还有更晚的 0 帧(见过 +1.35、+3.8 秒)。暂停中收到暂停命令会放起来。退出时先报暂停再撤会话。processName 11 字节。
     case streetVoiceCN = "streetvoice_cn"
-    /// 自己有 AppleScript 字典,曲目与播放位置都走它直问 Spotify.app(跟 Apple Music 同一条路);media-control 只负责回答「现在是谁在放」,以及 AppleScript 不可达时兜底。duration 那边是毫秒,Music.app 是秒。
+    /// 自己有 AppleScript 字典,曲目与播放位置都走它直问 Spotify.app(跟 Apple Music 同一条路);media-control 只负责回答「现在是谁在放」,以及 AppleScript 不可达时兜底。duration 那边是毫秒,Music.app 是秒。播客单集(spotify:episode:)当有声内容:脚本报单集名、节目名(在 album)和单集 id,本机缓存里有 Spotify 自己下载的同步文字稿时逐词显示,没有的只显示单集名、节目名、封面和进度;DJ 口播、有声书不当歌。
     case spotify = "spotify"
     /// CEF 桌面客户端(x86_64,在 Apple 芯片上走 Rosetta),走 media-control,没有 AppleScript 字典、没有沙盒。系统 Now Playing 里**没有 elapsedTime**:时间戳是这首真正出声(缓冲完)的时刻,暂停只翻 playing、playbackRate 恒为 1、时间戳不动,拖动进度什么都不报,media-control 的 seek 命令它也不响应。所以位置不取系统值,由 AmazonMusicPlayhead 按它自己的日志(开播 / 暂停 / 恢复 / 拖动 / 缓冲卡顿)重放,读不到日志时退回按开播时刻加暂停记时;换上去的是干净锚点,归 cleanExtrapolated。切歌不撤会话,开播的 0 锚点不重发,歌手不晚到。刚开播时偶尔先发一帧上一次会话的旧曲目(旧时间戳、playing 为真),约 3 秒后才换成真的。播客歌手、专辑为空、时长大于 0。多个歌手用 ` & ` 连,专辑名常带 ` [Explicit]`。nativeLyricSource 填 amazon:不是歌词源,是用它放歌时读它自己缓存里的那份歌词(逐行、毫秒,按 ASIN 认身份,见 amazonlibrary.go),享受同源加权。processName 12 字节。
     case amazonMusic = "amazon_music"

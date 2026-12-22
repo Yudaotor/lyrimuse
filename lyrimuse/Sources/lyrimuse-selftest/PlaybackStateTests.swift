@@ -355,6 +355,9 @@ func runPlaybackStateTests() {
                         "播放速度: 没核过的播放器(\(other.rawValue))一律不写")
         }
         expectEqual(F.playbackRate(bundleID: "", anchorRate: 1.5), nil, "播放速度: 没有 bundle id 不写")
+        let spotifyID = PlaybackPlayer.spotify.bundleIdentifier
+        expectEqual([F.playbackRate(bundleID: spotifyID, anchorRate: 1.5, spotifyEpisode: true),
+                     F.playbackRate(bundleID: spotifyID, anchorRate: 1, spotifyEpisode: true)], [1.5, nil], "播放速度: Spotify 只有播客单集照写")
         var tracker = F.Tracker()
         var input = F.Input(player: ytm, title: "Song", artist: "Band", album: "", raw: .init(title: "Song", artist: "Band", album: ""),
                             appliedFixRev: 0, playing: true, durationSecs: 180, positionSecs: 10)

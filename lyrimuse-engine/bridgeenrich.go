@@ -24,7 +24,16 @@ func enrichmentFor(s snapshot) map[string]string {
 	}
 	// isNewTrack 传 false:这里只是再查一次已经解析好的缓存(或触发首次解析),不是
 	// poller.go handle() 那种"刚确认是新曲目"的现场时刻。
-	return trackEnrichment(s.Artist, s.Title, s.Album, s.Bundle, s.lyricsDurationSecs(), false, s.Radio)
+	return enrichPlaying(s, false)
+}
+
+// enrichPlaying 按正在放的这一条取(或起一轮解析)封面 / 链接 / 歌词。Spotify 的播客单集不是歌:不搜歌词、不写缓存,文字稿由 App
+// 显示(spotifytranscript.go)。App 把节目名放在歌手位,光看字段跟歌一样,按它写的 spoken 认。
+func enrichPlaying(s snapshot, isNewTrack bool) map[string]string {
+	if s.Bundle == spotifyBundleID && s.Spoken {
+		return nil
+	}
+	return trackEnrichment(s.Artist, s.Title, s.Album, s.Bundle, s.lyricsDurationSecs(), isNewTrack, s.Radio)
 }
 
 // cachedTrackEnrichment 只查缓存:key 解析跟 trackEnrichment 一致(精确 key,再退到宽松等价的

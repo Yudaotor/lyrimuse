@@ -83,7 +83,7 @@ func runWeReadTests() {
         expectEqual(sourceHas(source, "refreshSpokenAudio()\nrefreshPlayerSubtitles()")
                     && sourceHas(source, "guard revision != playerSubtitlesRevision else { return }\nplayerSubtitlesRevision = revision\nreloadCurrentLyrics()"),
                     true, "微信读书字幕: 每拍收尾见到新字幕就重载歌词")
-        expectEqual(sourceHas(source, "if PlayerSubtitles.carriesSubtitles(bundleID: snapshot.bundleIdentifier)\n|| snapshot.bundleIdentifier == PlaybackPlayer.applePodcasts.bundleIdentifier {\napplySpokenAudio(true, mid: \"subtitles\")"),
+        expectEqual(sourceHas(source, "if spotifyEpisode || PlayerSubtitles.carriesSubtitles(bundleID: snapshot.bundleIdentifier)\n|| snapshot.bundleIdentifier == PlaybackPlayer.applePodcasts.bundleIdentifier {\napplySpokenAudio(true, mid: \"subtitles\")"),
                     true, "微信读书字幕: 一开播就按有声内容处理(不推 Discord、播放状态写有声)")
         let quitWatcher = src("lyrimuse/Settings/PlayerQuitWatcher.swift")
         expectEqual(sourceHas(quitWatcher, "DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)")

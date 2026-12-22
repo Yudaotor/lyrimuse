@@ -311,9 +311,9 @@ public enum PlaybackStateFile {
     ]
 
     /// 写给引擎的播放速度:`playbackRatePlayers` 里的播放器照锚点速率写,引擎和网页按它外推;别的一律 nil(按 1 倍)。
-    /// 见 02 章决策 356、358。纯函数,selftest 覆盖。
-    public static func playbackRate(bundleID: String, anchorRate: Double?) -> Double? {
-        guard playbackRatePlayers.contains(bundleID), let anchorRate, anchorRate > 0, anchorRate != 1 else { return nil }
+    /// Spotify 只有播客单集照写(`spotifyEpisode`,速率是系统会话报的,见 `SpotifyEpisodes`)。见 02 章决策 356、358。纯函数,selftest 覆盖。
+    public static func playbackRate(bundleID: String, anchorRate: Double?, spotifyEpisode: Bool = false) -> Double? {
+        guard playbackRatePlayers.contains(bundleID) || spotifyEpisode, let anchorRate, anchorRate > 0, anchorRate != 1 else { return nil }
         return anchorRate
     }
 

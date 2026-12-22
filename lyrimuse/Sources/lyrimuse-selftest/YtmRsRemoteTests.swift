@@ -751,7 +751,7 @@ func checkYtmRsRemote() {
                         && sourceHas(sourceBody("private func resetLocked()", in: remote), "overdueToken &+= 1"), true,
                     "ytm-rs 接线: 每帧重排逾期检查,到点没有新帧才落到最慢一档;断开连接时作废")
         expectEqual(sourceHas(sourceBody("private func publishPlaybackState(", in: source),
-                              "rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate)"), true,
+                              "rate: PlaybackStateFile.playbackRate(bundleID: bundleID, anchorRate: anchor?.rate, spotifyEpisode: spotifyEpisode)"), true,
                     "ytm-rs 接线: 量出来的速度写进播放状态带给引擎")
         let controller = src("LyrimuseCore/Local/MusicPlaybackController.swift")
         for call in ["case .ytmRs: return YtmRsRemote.shared.liked()", "return YtmRsRemote.shared.setLiked(value)",

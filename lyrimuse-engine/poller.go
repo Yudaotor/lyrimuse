@@ -1557,7 +1557,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		// (enrichNotify 触发)或超时再发。仅影响 KV 兜底路径,KV 主路径不受此延迟。
 		// 汽水试听段还没有结论:这一拍的时长可能是试听段长度,先不解析歌词,挂起等下一拍(见 SodaPreviewPending)。
 		if !p.cur.SodaPreviewPending &&
-			len(trackEnrichment(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.lyricsDurationSecs(), true, p.cur.Radio)) > 0 &&
+			len(enrichPlaying(p.cur, true)) > 0 &&
 			!waiting {
 			p.announce(now, "new")
 		} else {
@@ -1582,7 +1582,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		p.sess.lastfmExcluded = lastfmExcluded(p.cur.Bundle)
 		p.sess.lbExcluded = lbExcluded(p.cur.Bundle)
 		log.Printf("loop restart: %s - %s", p.cur.Artist, p.cur.Title)
-		if len(trackEnrichment(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.lyricsDurationSecs(), true, p.cur.Radio)) > 0 {
+		if len(enrichPlaying(p.cur, true)) > 0 {
 			p.announce(now, "loop restart")
 		} else {
 			p.sess.pnPending = true
@@ -1628,7 +1628,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		// isNewTrack 传 false:这是同一个 session 里等 enrich 完成的轮询重试,不是新曲目
 		// 开始播放的那一刻,不该再取一次设备封面(那一刻已经在上面 "New track" 分支取过了)。
 		resolved := !p.cur.SodaPreviewPending &&
-			len(trackEnrichment(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.lyricsDurationSecs(), false, p.cur.Radio)) > 0
+			len(enrichPlaying(p.cur, false)) > 0
 		resolved = resolved && !awaitsSpokenVerdict(p.cur, p.sess.startedAt, now)
 		if (resolved || now.Sub(p.sess.startedAt) >= pnPendingMax) && now.Sub(p.sess.pnTriedAt) >= playingNowRefresh {
 			p.announce(now, "first") // pnPending 在结果异步返回后由 applyAnnounceOutcome 清除
@@ -1637,7 +1637,7 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 	}
 	// 同一首换了一个本地文件在放、歌词取自本地文件:调一次 trackEnrichment,按新文件核歌词(localFileLyricsFollowPending)。
 	if !p.sess.pnPending && localFileLyricsFollowPending() {
-		trackEnrichment(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.lyricsDurationSecs(), false, p.cur.Radio)
+		enrichPlaying(p.cur, false)
 	}
 	// 计时始终维护(即便挂起中):否则挂起窗口内的暂停不会停表,恢复时会把暂停时长误计入 playedSecs。
 	// 只把"状态切换的 playing_now 提交"挡在挂起之后。

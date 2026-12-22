@@ -363,7 +363,7 @@ func runPlayerIdentityTests() {
                         && reader.contains("playerSongID: entry.playerSongIDs?[PlaybackPlayer.kugou.bundleIdentifier])"), true,
                         "酷狗有声: 读引擎的 player_spoken 和酷狗那一项歌曲 id")
             expectEqual(source.contains("static let spokenAudioPlayers: Set<String> = [PlaybackPlayer.qqMusic.bundleIdentifier, PlaybackPlayer.kugou.bundleIdentifier,\n")
-                        && source.contains("spoken: Self.spokenAudioPlayers.contains(bundleID) && spokenAudioKey == snapshot.identityKey")
+                        && sourceHas(source, "? true : Self.spokenAudioPlayers.contains(bundleID) && spokenAudioKey == snapshot.identityKey")
                         && sourceHas(source, "guard let verdict = EnrichCacheReader.kugouSpokenVerdict(artist: artist, title: title, album: album) else { return }\n"
                                      + "applySpokenAudio(verdict, mid: \"kugou\")\nif verdict { publishPlaybackState() }"), true,
                         "酷狗有声: 结论进 Discord 那份判定、写回播放状态")

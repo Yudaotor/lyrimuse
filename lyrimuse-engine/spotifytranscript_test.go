@@ -1,0 +1,304 @@
+package main
+
+import (
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/klauspost/compress/zstd"
+)
+
+const (
+	testEpisodeID      = "1AbCdEfGhIjKlMnOpQrStU"
+	testOtherEpisodeID = "2ZyXwVuTsRqPoNmLkJiHgF"
+)
+
+func spotifyTranscriptURL(episode string) string {
+	return "https://spclient.wg.spotify.com/transcript-read-along/v2/episode/" + episode + "?format=json&maxSentenceLength=100&excludeCC=false"
+}
+
+func zstdBytes(t *testing.T, b []byte) []byte {
+	t.Helper()
+	w, err := zstd.NewWriter(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	return w.EncodeAll(b, nil)
+}
+
+// spotifyTranscriptCacheEntry 拼一个缓存条目:文件头 + key + 正文 + 缓存自己的尾部数据。
+func spotifyTranscriptCacheEntry(url string, body []byte) []byte {
+	key := "1/0/_dk_https://spotify.com https://spotify.com " + url
+	head := make([]byte, 24)
+	binary.LittleEndian.PutUint64(head, spotifySimpleCacheMagic)
+	binary.LittleEndian.PutUint32(head[8:], 5)
+	binary.LittleEndian.PutUint32(head[12:], uint32(len(key)))
+	out := append(head, key...)
+	out = append(out, body...)
+	return append(out, 0xd8, 0x41, 0x0d, 0x97, 0x45, 0x6f, 0xfa, 0xf4, 1, 0, 0, 0)
+}
+
+// transcriptSentence 拼一段带时间的句子,chunks 是 (起点, 文字)。
+func transcriptSentence(chunks ...any) string {
+	var text strings.Builder
+	var hl []string
+	for i := 0; i < len(chunks); i += 2 {
+		s := chunks[i+1].(string)
+		text.WriteString(s)
+		hl = append(hl, fmt.Sprintf(`{"startMs":%d,"numChars":%d}`, chunks[i], len([]rune(s))))
+	}
+	quoted, _ := json.Marshal(text.String())
+	return fmt.Sprintf(`{"startMs":%d,"text":{"sentence":{"startMs":%d,"text":%s,"highlight":[%s]}}}`,
+		chunks[0], chunks[0], quoted, strings.Join(hl, ","))
+}
+
+func transcriptDoc(sections ...string) []byte {
+	return []byte(`{"version":"1.0","timeSyncedStatus":"SYLLABLE_SYNCED","section":[` + strings.Join(sections, ",") + `]}`)
+}
+
+func useSpotifyCacheDir(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	old := spotifyLyricsCacheDirOverride
+	spotifyLyricsCacheDirOverride = dir
+	t.Cleanup(func() { spotifyLyricsCacheDirOverride = old })
+	return dir
+}
+
+func writeSpotifyCacheEntry(t *testing.T, dir, name string, entry []byte) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, name), entry, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestParseSpotifyTranscriptEnglish(t *testing.T) {
+	lrc, yrc, lines := parseSpotifyTranscript(transcriptDoc(
+		`{"startMs":0,"fallback":{"sentence":{"startMs":0,"text":"Music playing","highlight":[{"startMs":0,"numChars":13}]}},"musicClosedCaption":{"endMs":900,"text":"Music playing"}}`,
+		`{"startMs":1000,"title":{"title":"Speaker 3"}}`,
+		transcriptSentence(1000, "Hello,", 1300, " ", 1350, "Sam."),
+		`{"startMs":2000,"title":{}}`,
+		transcriptSentence(2000, "Hi."),
+		transcriptSentence(9000, "Bye."),
+	))
+	wantLRC := "[00:01.00]Hello, Sam.\n[00:02.00]Hi.\n[00:09.00]Bye.\n"
+	wantYRC := "[1000,1000](1000,350,0)Hello, (1350,650,0)Sam.\n[2000,800](2000,800,0)Hi.\n[9000,800](9000,800,0)Bye.\n"
+	if lines != 3 || lrc != wantLRC || yrc != wantYRC {
+		t.Fatalf("lines=%d\nlrc=%q\nyrc=%q", lines, lrc, yrc)
+	}
+}
+
+func TestParseSpotifyTranscriptDropsSpacesBetweenCJK(t *testing.T) {
+	for _, c := range []struct{ name, want, sentence string }{
+		{"中文逐字空格", "今天，大家好。", transcriptSentence(0, "今", 100, " ", 100, "天", 200, "，", 200, " ", 200, "大", 300, " ", 300, "家", 400, " ", 400, "好", 500, "。")},
+		{"夹着英文", "把它 Patch 起来。", transcriptSentence(0, "把", 100, " ", 100, "它", 200, " ", 200, "Patch", 300, " ", 300, "起", 400, " ", 400, "来。")},
+		{"日文", "こんにちは。", transcriptSentence(0, "こ", 1, " ", 1, "ん", 2, " ", 2, "に", 3, " ", 3, "ち", 4, " ", 4, "は。")},
+		{"字之间本来没空格", "你好 世界", transcriptSentence(0, "你好", 100, " ", 100, "世界")},
+		{"韩文的空格是分词", "오늘 날씨 좋다", transcriptSentence(0, "오늘", 100, " ", 100, "날씨", 200, " ", 200, "좋다")},
+	} {
+		lrc, yrc, lines := parseSpotifyTranscript(transcriptDoc(c.sentence))
+		if lines != 1 || lrc != "[00:00.00]"+c.want+"\n" {
+			t.Errorf("%s: lines=%d lrc=%q", c.name, lines, lrc)
+		}
+		if !strings.HasPrefix(yrc, "[0,") {
+			t.Errorf("%s: yrc=%q", c.name, yrc)
+		}
+	}
+}
+
+func TestParseSpotifyTranscriptSplitsLongSentences(t *testing.T) {
+	var en, zh []any
+	for i := range 24 {
+		word := "word"
+		if i == 11 {
+			word = "stop,"
+		}
+		en = append(en, i*100, word, i*100+50, " ")
+	}
+	for i := range 50 {
+		zh = append(zh, i*100, "字", i*100+50, " ")
+	}
+	lrc, yrc, lines := parseSpotifyTranscript(transcriptDoc(transcriptSentence(en...)))
+	got := strings.Split(strings.TrimSpace(lrc), "\n")
+	if lines != 2 || len(got) != 2 || !strings.HasSuffix(got[0], "stop,") || got[1][:10] != "[00:01.20]" ||
+		strings.Count(yrc, "\n") != 2 || !strings.HasPrefix(strings.Split(yrc, "\n")[1], "[1200,") {
+		t.Fatalf("英文在标点后面断、第二行带自己的起点: lines=%d lrc=%q", lines, lrc)
+	}
+	lrc, _, lines = parseSpotifyTranscript(transcriptDoc(transcriptSentence(zh...)))
+	if want := strings.Repeat("字", 25); lines != 2 || lrc != "[00:00.00]"+want+"\n[00:02.50]"+want+"\n" {
+		t.Fatalf("没有标点的中文从中间断: lines=%d lrc=%q", lines, lrc)
+	}
+	// 一个断不开的长词:原样留着,不死循环。
+	if _, _, lines = parseSpotifyTranscript(transcriptDoc(transcriptSentence(0, strings.Repeat("a", 200)))); lines != 1 {
+		t.Fatalf("断不开的长词: lines=%d", lines)
+	}
+}
+
+func TestParseSpotifyTranscriptCountsUTF16(t *testing.T) {
+	doc := `{"startMs":0,"text":{"sentence":{"startMs":0,"text":"🌧️ ok","highlight":[{"startMs":0,"numChars":3},{"startMs":100,"numChars":1},{"startMs":100,"numChars":2}]}}}`
+	if lrc, yrc, lines := parseSpotifyTranscript(transcriptDoc(doc)); lines != 1 || lrc != "[00:00.00]🌧️ ok\n" || yrc != "[0,900](0,100,0)🌧️ (100,800,0)ok\n" {
+		t.Fatalf("lines=%d lrc=%q yrc=%q", lines, lrc, yrc)
+	}
+	// 字数对不上:只按整句显示,不给逐词。
+	doc = `{"startMs":5,"text":{"sentence":{"startMs":5,"text":"hello there","highlight":[{"startMs":5,"numChars":4}]}}}`
+	if lrc, yrc, lines := parseSpotifyTranscript(transcriptDoc(doc)); lines != 1 || lrc != "[00:00.00]hello there\n" || yrc != "" {
+		t.Fatalf("字数对不上: lines=%d lrc=%q yrc=%q", lines, lrc, yrc)
+	}
+}
+
+func TestParseSpotifyTranscriptRejectsUntimed(t *testing.T) {
+	for name, raw := range map[string]string{
+		"不是 JSON":  "nope",
+		"断在半路":     string(transcriptDoc(transcriptSentence(0, "a"), transcriptSentence(100, "b")))[:120],
+		"没有句子":     string(transcriptDoc(`{"startMs":0,"title":{"title":"Speaker 1"}}`)),
+		"明说没有时间轴":  `{"timeSyncedStatus":"UNSYNCED","section":[` + transcriptSentence(100, "a") + `]}`,
+		"都在同一刻":    string(transcriptDoc(transcriptSentence(0, "a"), transcriptSentence(0, "b"))),
+		"首页预览那种正文": `{"words":[{"word":"a","offsets":{"start":"1s","end":"2s"}}],"speakers":{},"next":""}`,
+	} {
+		if lrc, yrc, lines := parseSpotifyTranscript([]byte(raw)); lines != 0 || lrc != "" || yrc != "" {
+			t.Errorf("%s: lines=%d lrc=%q", name, lines, lrc)
+		}
+	}
+}
+
+func TestResolveSpotifyTranscript(t *testing.T) {
+	dir := useSpotifyCacheDir(t)
+	doc := transcriptDoc(transcriptSentence(0, "Hello."), transcriptSentence(1000, "World."))
+	writeSpotifyCacheEntry(t, dir, "0000000000000001_0", spotifyTranscriptCacheEntry(
+		"https://spclient.wg.spotify.com/timesynced-text-distribution/v0/get-timesynced-text/spotify:episode:"+testEpisodeID+"?start_time_ms=0", zstdBytes(t, doc)))
+	writeSpotifyCacheEntry(t, dir, "0000000000000002_0", []byte("not a cache entry, long enough to hold a header"))
+	if r := resolvePodcastTranscript(testEpisodeID); r.Found || r.Reason != podcastTranscriptNotCached {
+		t.Fatalf("只有首页预览片段: %+v", r)
+	}
+	writeSpotifyCacheEntry(t, dir, "0000000000000003_0", spotifyTranscriptCacheEntry(spotifyTranscriptURL(testEpisodeID), zstdBytes(t, doc)))
+	r := resolvePodcastTranscript(testEpisodeID)
+	if !r.Found || r.Episode != testEpisodeID || r.Lines != 2 || r.Source != "spotify-cache" || r.Reason != "" || r.LRC != "[00:00.00]Hello.\n[00:01.00]World.\n" {
+		t.Fatalf("新落下的条目要认出来: %+v", r)
+	}
+	if r := resolvePodcastTranscript(testOtherEpisodeID); r.Found || r.Reason != podcastTranscriptNotCached || r.LRC != "" {
+		t.Fatalf("别的单集不能拿到这一份: %+v", r)
+	}
+	if err := os.Remove(filepath.Join(dir, "0000000000000003_0")); err != nil {
+		t.Fatal(err)
+	}
+	if r := resolvePodcastTranscript(testEpisodeID); r.Found {
+		t.Fatalf("文件没了: %+v", r)
+	}
+}
+
+func TestResolveSpotifyTranscriptIncompleteEntry(t *testing.T) {
+	dir := useSpotifyCacheDir(t)
+	var sections []string
+	for i := range 400 {
+		sections = append(sections, transcriptSentence(i*1000, fmt.Sprintf("line %d %x", i, i*7919)))
+	}
+	body := zstdBytes(t, transcriptDoc(sections...))
+	name := "0000000000000004_0"
+	entry := spotifyTranscriptCacheEntry(spotifyTranscriptURL(testEpisodeID), body[:len(body)/2])
+	writeSpotifyCacheEntry(t, dir, name, entry)
+	if r := resolvePodcastTranscript(testEpisodeID); r.Found || r.Reason != podcastTranscriptUnparsable {
+		t.Fatalf("还没写全: %+v", r.Reason)
+	}
+	garbled := append([]byte{}, body...)
+	for i := 12; i < len(garbled); i += 7 {
+		garbled[i] ^= 0x5a
+	}
+	writeSpotifyCacheEntry(t, dir, name, spotifyTranscriptCacheEntry(spotifyTranscriptURL(testEpisodeID), garbled))
+	if r := resolvePodcastTranscript(testEpisodeID); r.Found {
+		t.Fatal("坏的 zstd 不该给出文字稿")
+	}
+	writeSpotifyCacheEntry(t, dir, name, spotifyTranscriptCacheEntry(spotifyTranscriptURL(testEpisodeID), body))
+	if r := resolvePodcastTranscript(testEpisodeID); !r.Found || r.Lines != 400 {
+		t.Fatalf("写全之后要认出来: lines=%d reason=%q", r.Lines, r.Reason)
+	}
+}
+
+func TestResolveSpotifyTranscriptPrefersNewestEntry(t *testing.T) {
+	dir := useSpotifyCacheDir(t)
+	for i, text := range []string{"old", "new"} {
+		name := fmt.Sprintf("000000000000000%d_0", 9-i)
+		writeSpotifyCacheEntry(t, dir, name, spotifyTranscriptCacheEntry(spotifyTranscriptURL(testEpisodeID)+fmt.Sprintf("&v=%d", i),
+			zstdBytes(t, transcriptDoc(transcriptSentence(0, text)))))
+		at := time.Unix(1_700_000_000+int64(i)*60, 0)
+		if err := os.Chtimes(filepath.Join(dir, name), at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r := resolvePodcastTranscript(testEpisodeID); r.LRC != "[00:00.00]new\n" {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestZstdPrefixLimitsOutput(t *testing.T) {
+	packed := zstdBytes(t, make([]byte, 1<<20))
+	if len(packed) > 4096 {
+		t.Fatalf("样本应当压得很小: %d", len(packed))
+	}
+	if _, ok := zstdPrefix(packed, 1<<19); ok {
+		t.Fatal("解压后超过上限的不要")
+	}
+	if out, ok := zstdPrefix(append(packed, "trailer"...), 1<<20); !ok || len(out) != 1<<20 {
+		t.Fatalf("后面跟着别的数据也要解得开: ok=%v len=%d", ok, len(out))
+	}
+	if _, ok := zstdPrefix([]byte{0x28, 0xb5, 0x2f, 0xfd}, 1<<20); ok {
+		t.Fatal("只有魔数")
+	}
+}
+
+func TestPodcastTranscriptRequestAcceptsSpotifyEpisodeID(t *testing.T) {
+	old := podcastTranscriptRequestPath
+	podcastTranscriptRequestPath = filepath.Join(t.TempDir(), "request.json")
+	t.Cleanup(func() { podcastTranscriptRequestPath = old })
+	for id, want := range map[string]bool{testEpisodeID: true, "1000712345678": true, "../../etc/passwd0000000": false, testEpisodeID + "x": false} {
+		if err := os.WriteFile(podcastTranscriptRequestPath, []byte(`{"episode":"`+id+`"}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if req, ok := readPodcastTranscriptRequest(); ok != want || ok && req.Episode != id {
+			t.Errorf("%s: ok=%v", id, ok)
+		}
+	}
+}
+
+// Spotify 播客单集:节目名在歌手位、字段齐全得像一首歌。不搜歌词、不宣布正在播放、过线不提交。
+func TestSpotifyEpisodeIsNotASong(t *testing.T) {
+	at := handleClock()
+	tick := func(pos float64, now time.Time) snapshot {
+		s := qqSpokenTick("Episode One", pos, now, nil)
+		s.Bundle, s.Artist, s.Album, s.Spoken, s.SpokenPending = spotifyBundleID, "Some Show", "", true, false
+		return s
+	}
+	a := tick(0, at(0))
+	if enrichPlaying(a, true) != nil || enrichmentFor(a) != nil {
+		t.Fatal("单集不搜歌词")
+	}
+	p := handleTestPoller(t, a)
+	for s := 0; s <= 200; s += 10 {
+		handleTick(p, at(s), tick(float64(s), at(s)))
+	}
+	if !p.sess.isSpoken || p.sess.announcing || !p.sess.listenSent || len(p.submitsInflight) != 0 {
+		t.Fatalf("spoken=%v announcing=%v sent=%v inflight=%d", p.sess.isSpoken, p.sess.announcing, p.sess.listenSent, len(p.submitsInflight))
+	}
+}
+
+// 没认出是单集、歌手空着报过来的(视频单集曾经这样漏过来):两边的收听、正在播放都不发。
+func TestArtistlessTrackIsNeverSubmitted(t *testing.T) {
+	at := handleClock()
+	tick := func(pos float64, now time.Time) snapshot {
+		s := qqSpokenTick("#1 - Someone • Some Show", pos, now, nil)
+		s.Bundle, s.Artist, s.Album, s.SpokenPending = spotifyBundleID, "", "Some Show", false
+		return s
+	}
+	p := handleTestPoller(t, tick(0, at(0)))
+	for s := 0; s <= 200; s += 10 {
+		handleTick(p, at(s), tick(float64(s), at(s)))
+	}
+	if p.sess.announcing || len(p.submitsInflight) != 0 {
+		t.Fatalf("announcing=%v inflight=%d", p.sess.announcing, len(p.submitsInflight))
+	}
+}

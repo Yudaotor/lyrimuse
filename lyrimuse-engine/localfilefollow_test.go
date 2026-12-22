@@ -179,7 +179,7 @@ func TestPollerAsksLocalFileLyricsFollowOnTheSameTrack(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !containsCode(string(src), "if !p.sess.pnPending && localFileLyricsFollowPending() {\n"+
-		"trackEnrichment(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.lyricsDurationSecs(), false, p.cur.Radio)") {
+		"enrichPlaying(p.cur, false)") {
 		t.Error("poller 同一首那段要问 localFileLyricsFollowPending,是就调一次 trackEnrichment")
 	}
 }

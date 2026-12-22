@@ -181,6 +181,10 @@ public enum PlayerArtistFix {
     public static func correctedTrackKey(
         bundle: String?, artist rawArtist: String?, title: String?, state: State? = current
     ) -> String {
+        // Spotify 的播客单集:载荷没有歌手,快照那边换成了节目名(见 SpotifyEpisodes)。
+        if let episode = SpotifyEpisodes.currentEpisode(bundleID: bundle, rawArtist: rawArtist, rawTitle: title) {
+            return episode.trackKey
+        }
         // 放本机文件时换成标签的播放器、标题里拼着歌手的播放器:独立取回的载荷还没换,先换成跟快照一样的歌手和歌名
         // (见 PlayerOpenFile、PlayerTitleSplit)。
         if let file = PlayerOpenFile.identity(bundleID: bundle, rawArtist: rawArtist, rawTitle: title) {
