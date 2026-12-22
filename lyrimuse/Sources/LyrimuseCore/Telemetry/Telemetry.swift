@@ -70,11 +70,13 @@ public enum Telemetry {
     }
 
     /// 播放器在负载里的写法:内置播放器用目录里的 id,用户信任的第三方播放器 / 浏览器用 bundle id,其余一律 `other`
-    /// (没信任过的 App 不发出去)。
+    /// (没信任过的 App 不发出去)。Safari 的媒体进程、浏览器网页应用的壳先换回宿主再比信任名单(`TrustedPlayers.mediaProxyOwner`),
+    /// 宿主没信任的照旧 `other`。Kaset 内嵌网页那份在读快照时已认回 Kaset(`MediaControlClient.reportingPlayerBundleID`)。
     public static func playerTag(forBundleID bundleID: String?, trusted: Set<String> = []) -> String? {
         guard let bundleID, !bundleID.isEmpty else { return nil }
         if let builtin = PlaybackPlayer.builtin(forBundleID: bundleID) { return builtin.rawValue }
         if trusted.contains(bundleID), let id = bundleIDTag(bundleID) { return id }
+        if let owner = TrustedPlayers.mediaProxyOwner(of: bundleID), trusted.contains(owner), let id = bundleIDTag(owner) { return id }
         return "other"
     }
 

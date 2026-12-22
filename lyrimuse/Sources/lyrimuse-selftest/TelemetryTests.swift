@@ -66,6 +66,20 @@ func runTelemetryTests() {
                     PlaybackPlayer.appleMusic.rawValue, "播放器: 内置的照旧用目录 id")
         expectEqual(Telemetry.playerTag(forBundleID: "weird id/with space", trusted: ["weird id/with space"]), "other",
                     "播放器: 不像 bundle id 的写法不发")
+        let webKit = MediaControlClient.safariMediaProcessBundleID, safari = "com.apple.Safari"
+        let kaset = PlaybackPlayer.kaset.bundleIdentifier
+        expectEqual([Telemetry.playerTag(forBundleID: webKit, trusted: [safari]), Telemetry.playerTag(forBundleID: safari, trusted: [safari]),
+                     Telemetry.playerTag(forBundleID: webKit, trusted: []), Telemetry.playerTag(forBundleID: webKit, trusted: ["com.google.Chrome"])],
+                    [safari, safari, "other", "other"], "播放器: Safari 放网页音频时报的是它的媒体进程,记成 Safari;没信任 Safari 的记 other")
+        expectEqual([Telemetry.playerTag(forBundleID: MediaControlClient.reportingPlayerBundleID(webKit, owner: kaset), trusted: [safari]),
+                     Telemetry.playerTag(forBundleID: MediaControlClient.reportingPlayerBundleID(webKit, owner: kaset), trusted: []),
+                     Telemetry.playerTag(forBundleID: MediaControlClient.reportingPlayerBundleID(webKit, owner: safari), trusted: [safari])],
+                    [PlaybackPlayer.kaset.rawValue, PlaybackPlayer.kaset.rawValue, safari],
+                    "播放器: Kaset 内嵌网页那份同样经媒体进程上报,信任了 Safari 也记 Kaset")
+        let webApp = "com.google.Chrome.app.cinhimbnkkaeohfgghhklpknlkffjgod"
+        expectEqual([Telemetry.playerTag(forBundleID: webApp, trusted: ["com.google.Chrome"]), Telemetry.playerTag(forBundleID: webApp, trusted: []),
+                     Telemetry.playerTag(forBundleID: "com.google.Chrome.app.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", trusted: ["com.google.Chrome"])],
+                    ["com.google.Chrome", "other", "other"], "播放器: 登记过平台的浏览器网页应用记宿主浏览器,没信任宿主、没登记的记 other")
         func features(trusted: [String]) -> TelemetryFeatures {
             TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
                               translation: false, romanization: false, machineTranslation: false, accounts: [],
@@ -370,6 +384,16 @@ func runTelemetryTests() {
         expectEqual(activity.completedDays(before: "9999-12-31").count, TelemetryActivity.maxStoredDays, "记账: 最多留几天")
         activity.clear()
         expectEqual(activity.completedDays(before: "9999-12-31"), [], "记账: 关掉遥测时清空")
+        activity.trustedBundleIDs = ["com.apple.Safari"]
+        activity.notePlayer(bundleID: MediaControlClient.safariMediaProcessBundleID, now: day1)
+        activity.noteLyricsOffset(track: "s", bundleID: MediaControlClient.safariMediaProcessBundleID, songMs: 0, radio: false, userChanged: false,
+                                  baseMs: 0, playerBase: false, now: day1)
+        activity.noteHang(TelemetryHang(sinceLaunch: "<1m", sinceWake: nil, windows: [], thermal: "nominal"), now: day1)
+        let safariDay = activity.completedDays(before: d2).first
+        expectEqual([safariDay?.playersPlayed, safariDay.map { Array($0.lyricsOffsets.keys) }, safariDay?.hangDetails.map { $0.player ?? "-" }],
+                    [["com.apple.Safari"], ["com.apple.Safari"], ["com.apple.Safari"]], "记账: Safari 放歌时播放器、偏移、卡顿带的播放器都记 Safari")
+        activity.clear()
+        activity.trustedBundleIDs = ["io.mpv"]
 
         activity.isRecording = false
         activity.noteAction(.shareCard, now: day1)
