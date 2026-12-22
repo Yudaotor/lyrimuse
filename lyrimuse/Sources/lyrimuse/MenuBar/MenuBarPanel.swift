@@ -262,6 +262,7 @@ final class MenuBarPanelController {
 
     private func open(quick: PanelQuickTarget?, editing: Bool, anchorWindow: NSWindow?) {
         isInvisible = invisibleRequest
+        OpenWindowsObserver.expect("menubar-panel")
         let window = MenuBarPanelWindow()
         window.appearance = MenuBarPanelDebugState.nsAppearance
         window.onCancel = { [weak self] in self?.close() }

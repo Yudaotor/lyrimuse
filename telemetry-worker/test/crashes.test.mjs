@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import worker from "../src/index.js";
+import { compareVersions } from "../src/versions.js";
 
 const db = new DatabaseSync(":memory:");
 db.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
@@ -63,6 +64,37 @@ test("模拟崩溃照存(simulated = 1),统计不算;同一归并键下列出各
   assert.equal(group.n, 5, "模拟的那份不算");
   assert.deepEqual(group.binary_uuids, [[OFFICIAL, 2], [forked, 2]]);
   assert.equal(group.no_uuid, 1);
+});
+
+test("开着的窗口和设置页按名单收:未知值丢掉、去重排序;不带的存空,一扇没开存 [];统计按归并键列次数", async () => {
+  const id = randomUUID();
+  const app = { process: "app", termination_indicator: "windows test" };
+  for (const extra of [{ open_windows: ["settings", "notch", "settings", "/Users/me/歌.mp3", 7], settings_page: "appearance/notch" },
+                       { open_windows: ["settings"], settings_page: "/Users/me" }, { open_windows: [] }, {},
+                       { open_windows: "settings", settings_page: ["about"] }, { open_windows: ["某首歌"] }]) {
+    assert.equal((await send(id, { ...app, ...extra })).status, 200);
+  }
+  const rows = db.prepare(`SELECT open_windows, settings_page FROM crashes WHERE install_id = ? ORDER BY report_id`).all(id)
+    .map((r) => [r.open_windows, r.settings_page]);
+  assert.deepEqual(rows, [['["notch","settings"]', "appearance/notch"], ['["settings"]', null], ["[]", null], [null, null], [null, null], ["[]", null]]);
+  const group = (await stats()).crashes.find((c) => c.termination_indicator === "windows test");
+  assert.equal(group.n, 6);
+  assert.deepEqual(Object.fromEntries(group.open_windows), { settings: 2, notch: 1, "(none)": 2, "(not reported)": 2 });
+  assert.deepEqual(Object.fromEntries(group.settings_page), { "appearance/notch": 1, "(settings closed)": 2, "(not reported)": 3 });
+});
+
+test("版本排序:测试版排在同号正式版之前、按序号从小到大;正式版之间按数字段", async () => {
+  const ordered = ["1.9.0", "1.12.0", "1.15.0", "1.15.1", "1.16.0-alpha.1", "1.16.0-beta.1", "1.16.0-beta.2", "1.16.0-beta.10", "1.16.0", "1.16.1", "2.0.0"];
+  assert.deepEqual([...ordered].reverse().sort(compareVersions), ordered);
+  for (const a of ordered) for (const b of ordered) {
+    assert.equal(Math.sign(compareVersions(a, b)), Math.sign(ordered.indexOf(a) - ordered.indexOf(b)), `${a} 对 ${b}`);
+  }
+  const id = randomUUID();
+  for (const v of ["1.16.0", "1.16.0-beta.2", "1.16.0-beta.1"]) {
+    assert.equal((await send(id, { termination_indicator: "order test", app_version: v, env: { app_version: v } })).status, 200);
+  }
+  const group = (await stats()).crashes.find((c) => c.termination_indicator === "order test");
+  assert.deepEqual([group.min_version, group.max_version], ["1.16.0-beta.1", "1.16.0"]);
 });
 
 test("崩溃表最多列 50 类,截掉的类数随表返回;次数相同的最近一次在前", async () => {

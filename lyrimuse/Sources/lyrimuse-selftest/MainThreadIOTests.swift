@@ -573,9 +573,10 @@ func runMainThreadIOTests() {
         let scan = app("Settings/DiagnosticsExporter.swift")
         expectEqual(sourceHas(scan, "SimulatedCrash.attach(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)\n"
                                   + "WindowFrameLimit.attachNote(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)\n"
+                                  + "CrashOpenWindows.attach(to: &annotated, in: LogFiles.crashNotes)\n"
                                   + "scan.reports.append((annotated, modified))")
                         && sourceHas(scan, "WindowFrameLimit.pruneNotes(in: LogFiles.crashNotes)"), true,
-                    "帧越界(契约): 扫崩溃报告时标上模拟崩溃、补上说明(诊断导出和遥测共用)")
+                    "帧越界(契约): 扫崩溃报告时标上模拟崩溃、补上说明和开着的窗口(诊断导出和遥测共用)")
     }
 
     do {

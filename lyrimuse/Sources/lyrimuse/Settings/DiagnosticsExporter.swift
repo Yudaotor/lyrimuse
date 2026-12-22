@@ -533,6 +533,7 @@ enum DiagnosticsExporter {
             var annotated = summary
             SimulatedCrash.attach(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)
             WindowFrameLimit.attachNote(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)
+            CrashOpenWindows.attach(to: &annotated, in: LogFiles.crashNotes)
             scan.reports.append((annotated, modified))
         }
         WindowFrameLimit.pruneNotes(in: LogFiles.crashNotes)

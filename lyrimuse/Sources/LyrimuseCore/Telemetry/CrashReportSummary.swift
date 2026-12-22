@@ -42,6 +42,8 @@ public struct CrashReportSummary: Equatable {
     public var processPath: String?
     /// 崩溃进程的进程号(正文的 `pid`),对上 App 自己留的说明(`WindowFrameLimit`)用。
     public var pid: Int?
+    /// 崩溃进程的启动时刻(正文的 `procLaunch`),跟进程号一起认出是哪个进程(`CrashOpenWindows`)。
+    public var processLaunched: Date?
     public var bundleIdentifier: String?
     public var version: String?
     public var buildVersion: String?
@@ -81,6 +83,10 @@ public struct CrashReportSummary: Equatable {
     public var mainImageUUID: String?
     /// 调试深链 `debug/crash` 故意造的崩溃(`SimulatedCrash.attach`),遥测照发、接收端统计不算。
     public var simulated = false
+    /// 崩溃时开着的窗口种类(`CrashOpenWindows.attach`):一扇没开是空数组,没有对得上的记录为 nil。
+    public var openWindows: [String]?
+    /// 崩溃时设置窗口停在哪一页;设置窗口关着、没有记录为 nil。
+    public var settingsPage: String?
     /// 哪一段没解出来("header unreadable" / "body unreadable"),写进报告让读的人知道信息不全。
     public var parseNotes: [String] = []
 
@@ -126,6 +132,7 @@ public struct CrashReportSummary: Equatable {
             summary.processName = (body["procName"] as? String) ?? summary.processName
             summary.processPath = body["procPath"] as? String
             summary.pid = intish(body["pid"])
+            summary.processLaunched = (body["procLaunch"] as? String).flatMap(reportDate)
             if let info = body["bundleInfo"] as? [String: Any] {
                 summary.bundleIdentifier = (info["CFBundleIdentifier"] as? String) ?? summary.bundleIdentifier
                 summary.version = (info["CFBundleShortVersionString"] as? String) ?? summary.version
@@ -233,6 +240,16 @@ public struct CrashReportSummary: Equatable {
         return frame
     }
 
+    /// 正文里的时刻,形如「年-月-日 时:分:秒.小数 +0800」;小数位数不定,只取到秒。
+    static func reportDate(_ text: String) -> Date? {
+        let parts = text.split(separator: " ")
+        guard parts.count == 3, let clock = parts[1].split(separator: ".").first else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        return formatter.date(from: "\(parts[0]) \(clock) \(parts[2])")
+    }
+
     private static func looksLikeBody(_ object: [String: Any]) -> Bool {
         object["procName"] != nil || object["threads"] != nil || object["termination"] != nil
     }
@@ -313,6 +330,10 @@ public struct CrashReportSummary: Equatable {
         if let bundleIdentifier { out.append("  bundle: \(bundleIdentifier)") }
         if let mainImageUUID { out.append("  uuid: \(mainImageUUID)") }
         if simulated { out.append("  simulated: \(SimulatedCrash.noteLine)") }
+        if let openWindows {
+            out.append("  open windows: " + (openWindows.isEmpty ? "none" : openWindows.joined(separator: ", "))
+                + (settingsPage.map { " (settings page \($0))" } ?? ""))
+        }
         if exceptionType != nil || exceptionSignal != nil {
             out.append("  exception: " + [exceptionType, exceptionSignal].compactMap { $0 }.joined(separator: " · "))
         }

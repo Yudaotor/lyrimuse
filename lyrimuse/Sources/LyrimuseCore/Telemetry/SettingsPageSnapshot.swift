@@ -8,13 +8,24 @@ public final class SettingsPageSnapshot: @unchecked Sendable {
 
     private let lock = NSLock()
     private var page: String?
+    private var onChange: (@Sendable (String?) -> Void)?
 
     public init() {}
+
+    /// 页变了时在 `set` 的那个线程上当场调(根视图求值途中),别在里面做慢的事。崩溃记录跟着换页用(`OpenWindowsRecorder`)。
+    public func setOnChange(_ handler: (@Sendable (String?) -> Void)?) {
+        lock.withLock { onChange = handler }
+    }
 
     /// 不在 `TelemetryHang.settingsPages` 里的记成 nil。
     public func set(_ page: String?) {
         let known = page.flatMap { TelemetryHang.settingsPages.contains($0) ? $0 : nil }
-        lock.withLock { self.page = known }
+        let handler = lock.withLock { () -> (@Sendable (String?) -> Void)? in
+            guard self.page != known else { return nil }
+            self.page = known
+            return onChange
+        }
+        handler?(known)
     }
 
     public var current: String? {

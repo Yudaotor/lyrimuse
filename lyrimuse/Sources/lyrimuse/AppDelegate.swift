@@ -40,6 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppExit.request(.unregisterLoginItemHelper)
             return
         }
+        // 开着哪几种窗口从这里记起,崩了下次启动补进那份报告(见 CrashOpenWindows)。
+        OpenWindowsObserver.start(notesDirectory: LogFiles.crashNotes)
         // 从磁盘映像 / 临时位置启动时先问要不要移走;必须在请走旧实例之前:移走就从新位置重开,不该先把在跑的那份关掉。
         AppLocationPrompt.runAtLaunch()
         terminateOlderInstances()
@@ -148,7 +150,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 排在启动的头一件:下面的启动步骤卡住也要报得上来。遥测记不记先按偏好定下,这时记下的卡顿当场落盘。
         TelemetryService.decideRecordingAtLaunch()
         MainThreadWatchdog.shared.setWindowProvider {
-            NSApp.windows.filter(\.isVisible).compactMap { $0.identifier?.rawValue }
+            OpenWindowsObserver.refresh()
+            return NSApp.windows.filter(\.isVisible).compactMap { $0.identifier?.rawValue }
                 + (MenuBarStatusItem.shared.isPanelOpen ? ["menubar-panel"] : [])
         }
         MainThreadWatchdog.shared.start()

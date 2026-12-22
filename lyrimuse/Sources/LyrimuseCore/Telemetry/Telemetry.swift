@@ -735,6 +735,10 @@ public struct TelemetryCrash: Codable, Equatable, Sendable {
     public var binaryUUID: String?
     /// 调试深链 `debug/crash` 故意造的为 true,真崩溃不发这个键。
     public var simulated: Bool?
+    /// 崩溃时开着的窗口种类(`CrashOpenWindows.kinds` 里的取值,一扇没开是空数组);没有对得上的记录不发这个键。
+    public var openWindows: [String]?
+    /// 崩溃时设置窗口停在哪一页(`TelemetryHang.settingsPages` 里的取值);设置窗口关着、没有记录不发这个键。
+    public var settingsPage: String?
     public var env: TelemetryEnvironment
 
     enum CodingKeys: String, CodingKey {
@@ -742,7 +746,8 @@ public struct TelemetryCrash: Codable, Equatable, Sendable {
         case osVersion = "os_version", occurredAt = "occurred_at", exceptionType = "exception_type"
         case exceptionSignal = "exception_signal", terminationNamespace = "termination_namespace"
         case terminationIndicator = "termination_indicator", terminationReasons = "termination_reasons"
-        case frames, exceptionFrames = "exception_frames", binaryUUID = "binary_uuid", simulated, env
+        case frames, exceptionFrames = "exception_frames", binaryUUID = "binary_uuid", simulated
+        case openWindows = "open_windows", settingsPage = "settings_page", env
     }
 
     /// 由崩溃报告摘要组出要发的那份:路径换成 `<path>`,源码文件与行号不带,帧数截到 `Telemetry.maxCrashFrames`。
@@ -785,6 +790,8 @@ public struct TelemetryCrash: Codable, Equatable, Sendable {
                                        entryStart: summary.exceptionEntryFrameStart)
         binaryUUID = summary.mainImageUUID
         simulated = summary.simulated ? true : nil
+        openWindows = summary.openWindows
+        settingsPage = summary.settingsPage
         self.env = env
     }
 }

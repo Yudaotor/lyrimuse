@@ -98,6 +98,7 @@ enum WindowActivation {
     /// 处理深链的那一拍里这一下会让窗口服务器把 App 切到前台,不经过 `NSApp.activate`(见 14 章决策 197)。
     static func openScene(_ identifier: String, open: () -> Void) {
         ClosedWindowContent.finishPendingReshows()
+        OpenWindowsObserver.expect(identifier)
         prepareOpen(identifier)
         if surfaceIfOnScreen(identifier) { return }
         activateApp()

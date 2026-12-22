@@ -73,6 +73,10 @@ CREATE TABLE IF NOT EXISTS crashes (
                                   -- 旧库:ALTER TABLE crashes ADD COLUMN binary_uuid TEXT
   simulated             INTEGER,  -- 调试深链 debug/crash 故意造的为 1,统计不算;真崩溃、旧版 App 为空。
                                   -- 旧库:ALTER TABLE crashes ADD COLUMN simulated INTEGER
+  open_windows          TEXT,     -- 崩溃时开着的窗口种类 ["notch","settings"],取值见 index.js 的 CRASH_WINDOWS;一扇没开为 [],
+                                  -- 没有记录、旧版 App 为空。旧库:ALTER TABLE crashes ADD COLUMN open_windows TEXT
+  settings_page         TEXT,     -- 崩溃时设置窗口停在哪一页(同 hang_events.settings_page);设置窗口关着、旧版 App 为空。
+                                  -- 旧库:ALTER TABLE crashes ADD COLUMN settings_page TEXT
   PRIMARY KEY (install_id, report_id)
 );
 CREATE INDEX IF NOT EXISTS crashes_day ON crashes(day);

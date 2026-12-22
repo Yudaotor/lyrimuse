@@ -212,6 +212,133 @@ func runTelemetryTests() {
     }
 
     do {
+        print("\n== 遥测:崩溃时开着的窗口(14 章决策 353) ==")
+        expectEqual(Set(CrashOpenWindows.kinds).count, CrashOpenWindows.kinds.count, "窗口种类: 名单不重复")
+        func kind(_ identifier: String?, _ className: String, sheet: Bool = false, titled: Bool = false) -> String? {
+            CrashOpenWindows.kind(identifier: identifier, className: className, isSheet: sheet, isTitled: titled)
+        }
+        expectEqual([kind("com_apple_SwiftUI_Settings_window", "SwiftUI.AppKitWindow", titled: true),
+                     kind("lyrics-window-1", "SwiftUI.AppKitWindow", titled: true),
+                     kind(nil, "lyrimuse.LyricsMiniPanel", titled: true),
+                     kind(nil, "_TtC8lyrimuseP33_0123456789ABCDEF0123456789ABCDEF18MenuBarPanelWindow"),
+                     kind(nil, "lyrimuse.LyricsOverlayWindow"), kind(nil, "lyrimuse.NotchLyricsWindow"),
+                     kind(nil, "lyrimuse.ScreenClampedPanel"), kind("menubar-center-lyrics", "NSPanel"),
+                     kind("apple-music-login", "NSWindow", titled: true), kind(nil, "_NSPopoverWindow"),
+                     kind("lyrics-manager", "SwiftUI.SheetPresentationWindow", sheet: true, titled: true),
+                     kind("歌名", "NSWindow", titled: true)],
+                    ["settings", "lyrics-window", "lyrics-mini", "menubar-panel", "overlay", "notch", "notch-panel", "menubar-lyrics",
+                     "apple-music-login", "popover", "sheet", "other"], "窗口种类: 按标识、类名、是不是表单认,认不出但有标题栏的报 other")
+        expectEqual([kind(nil, "NSStatusBarWindow"), kind(nil, "NSToolTipPanel"), kind("某首歌", "NSPanel")], [nil, nil, nil],
+                    "窗口种类: 状态栏图标、提示条这类系统小窗不报")
+        expectEqual(CrashOpenWindows.known(["settings", "某首歌.mp3", "notch", "settings"]), ["notch", "settings"], "窗口种类: 只留名单里的,去重排序")
+
+        let notes = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-open-windows-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: notes) }
+        func noteOnDisk(_ pid: Int) -> CrashOpenWindows.Note? { FileIO.decodeJSON(CrashOpenWindows.Note.self, from: CrashOpenWindows.noteURL(pid: pid, in: notes)) }
+        let launched: TimeInterval = 1_766_335_282.73
+        let now = Date(timeIntervalSince1970: launched + 100)
+        let recorder = OpenWindowsRecorder()
+        recorder.expect("overlay", now: now)
+        expectEqual(recorder.flushedWriteCount(), 0, "记录: 没定目录之前不写盘")
+        recorder.start(directory: notes, pid: 4242, processStarted: launched)
+        recorder.setOpen(["overlay"], now: now)
+        _ = recorder.flushedWriteCount()
+        expectEqual(noteOnDisk(4242), CrashOpenWindows.Note(started: launched, windows: ["overlay"], settingsPage: nil), "记录: 开着的窗口写进本进程的文件")
+        recorder.expect("settings", now: now)
+        recorder.setSettingsPage("appearance/notch")
+        _ = recorder.flushedWriteCount()
+        expectEqual(noteOnDisk(4242), CrashOpenWindows.Note(started: launched, windows: ["overlay", "settings"], settingsPage: "appearance/notch"),
+                    "记录: 开窗之前就记上,连同设置页")
+        recorder.setOpen(["overlay"], now: now.addingTimeInterval(1))
+        _ = recorder.flushedWriteCount()
+        expectEqual(noteOnDisk(4242)?.windows, ["overlay", "settings"], "记录: 马上要开的窗口还没看到时先留着")
+        let before = recorder.flushedWriteCount()
+        for _ in 0..<50 { recorder.setOpen(["settings", "overlay"], now: now.addingTimeInterval(2)) }
+        recorder.setSettingsPage("appearance/notch")
+        expectEqual(recorder.flushedWriteCount(), before, "记录: 没变就不写盘")
+        recorder.setOpen(["overlay"], now: now.addingTimeInterval(3))
+        _ = recorder.flushedWriteCount()
+        expectEqual(noteOnDisk(4242), CrashOpenWindows.Note(started: launched, windows: ["overlay"], settingsPage: nil), "记录: 关窗后移除,设置页一起去掉")
+        recorder.expect("lyrics-share", now: now)
+        recorder.setOpen(["overlay"], now: now.addingTimeInterval(OpenWindowsRecorder.expectationLifetime + 1))
+        _ = recorder.flushedWriteCount()
+        expectEqual(noteOnDisk(4242)?.windows, ["overlay"], "记录: 说要开却一直没开出来的,过了时限去掉")
+        recorder.expect("settings", now: now)
+        _ = recorder.flushedWriteCount()
+
+        func report(pid: Int, launch: String?) -> CrashReportSummary {
+            var body: [String: Any] = ["procName": "lyrimuse", "pid": pid, "exception": ["type": "EXC_BAD_ACCESS", "signal": "SIGSEGV"]]
+            body["procLaunch"] = launch
+            let data = Data("{\"app_name\":\"lyrimuse\",\"bug_type\":\"309\"}\n".utf8) + ((try? JSONSerialization.data(withJSONObject: body)) ?? Data())
+            return CrashReportSummary.parse(fileName: "lyrimuse-a.ips", data: data) ?? CrashReportSummary(fileName: "unparsed")
+        }
+        func attached(pid: Int, launch: String?) -> CrashReportSummary {
+            var summary = report(pid: pid, launch: launch)
+            CrashOpenWindows.attach(to: &summary, in: notes)
+            return summary
+        }
+        func payload(_ summary: CrashReportSummary) -> [String: Any] {
+            let crash = TelemetryCrash(summary: summary, reportID: "r", executableName: "lyrimuse", installID: "i",
+                                       env: TelemetryEnvironment(appVersion: "1", build: "1", osVersion: "26.1", arch: "arm64",
+                                                                 uiLanguage: "en", systemLanguage: "en"))
+            return ((try? JSONEncoder().encode(crash)).flatMap { try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any] ?? [:]
+        }
+        expectEqual(report(pid: 1, launch: "2025-12-22 00:41:22.7275 +0800").processLaunched?.timeIntervalSince1970, 1_766_335_282,
+                    "崩溃报告: 读出进程启动时刻")
+        let crashed = attached(pid: 4242, launch: "2025-12-22 00:41:22.7275 +0800")
+        expectEqual([crashed.openWindows, crashed.settingsPage.map { [$0] }], [["overlay", "settings"], ["appearance/notch"]],
+                    "崩溃报告: 同一进程留的记录补进去")
+        let sent = payload(crashed)
+        expectEqual([sent["open_windows"] as? [String], (sent["settings_page"] as? String).map { [$0] }],
+                    [["overlay", "settings"], ["appearance/notch"]], "崩溃负载: 键名 open_windows、settings_page")
+        expectEqual(crashed.renderLines().contains("  open windows: overlay, settings (settings page appearance/notch)"), true,
+                    "诊断导出: 列出开着的窗口")
+
+        // 下次启动是另一个进程,写的是另一份文件;补进报告的仍是崩掉那个进程留的。
+        let next = OpenWindowsRecorder()
+        next.start(directory: notes, pid: 5151, processStarted: launched + 900)
+        next.setOpen(["whats-new"], now: now)
+        _ = next.flushedWriteCount()
+        expectEqual(attached(pid: 4242, launch: "2025-12-22 00:41:22.7275 +0800").openWindows, ["overlay", "settings"],
+                    "崩溃报告: 带的是崩掉那次的窗口,不是这次启动的")
+        // 进程号被这次启动复用:记录已经是这次的,启动时刻对不上,不带。
+        let reused = OpenWindowsRecorder()
+        reused.start(directory: notes, pid: 4242, processStarted: launched + 900)
+        _ = reused.flushedWriteCount()
+        let bare = [attached(pid: 4242, launch: "2025-12-22 00:41:22.7275 +0800"), attached(pid: 4243, launch: "2025-12-22 00:41:22.7275 +0800"),
+                    attached(pid: 5151, launch: nil), attached(pid: 5151, launch: "看不懂")]
+        expectEqual(bare.map { $0.openWindows == nil && $0.settingsPage == nil }, [true, true, true, true],
+                    "崩溃报告: 启动时刻对不上、没有记录、报告没写启动时刻时不带")
+        expectEqual(bare.map { payload($0)["open_windows"] == nil && payload($0)["settings_page"] == nil && payload($0)["process"] != nil },
+                    [true, true, true, true], "崩溃负载: 没有记录时不带这两个键")
+        CrashOpenWindows.write(CrashOpenWindows.Note(started: launched, windows: [], settingsPage: "about"), pid: 6, in: notes)
+        CrashOpenWindows.write(CrashOpenWindows.Note(started: launched, windows: ["settings", "某首歌"], settingsPage: "/Users/me"), pid: 7, in: notes)
+        let none = attached(pid: 6, launch: "2025-12-22 00:41:22.7 +0800"), odd = attached(pid: 7, launch: "2025-12-22 00:41:22 +0800")
+        expectEqual([none.openWindows, none.settingsPage.map { [$0] }, odd.openWindows, odd.settingsPage.map { [$0] }],
+                    [[], nil, ["settings"], nil], "崩溃报告: 一扇没开是空数组,名单外的取值不带")
+        WindowFrameLimit.pruneNotes(in: notes, now: Date().addingTimeInterval(WindowFrameLimit.noteMaxAge + 60))
+        expectEqual((try? FileManager.default.contentsOfDirectory(atPath: notes.path))?.count, 0, "记录: 过期的跟别的崩溃说明一起删")
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let observer = sourceText("lyrimuse/Settings/OpenWindowsObserver.swift")
+        let delegate = sourceText("lyrimuse/AppDelegate.swift")
+        let willLaunch = sourceBody("func applicationWillFinishLaunching(_ notification: Notification)", in: delegate)
+        expectEqual([sourceHas(willLaunch, "OpenWindowsObserver.start(notesDirectory: LogFiles.crashNotes)"),
+                     sourceHas(sourceBody("MainThreadWatchdog.shared.setWindowProvider {", in: delegate), "OpenWindowsObserver.refresh()"),
+                     sourceHas(sourceBody("static func start(notesDirectory: URL)", in: observer),
+                               "SettingsPageSnapshot.shared.setOnChange { OpenWindowsRecorder.shared.setSettingsPage($0) }"),
+                     sourceHas(sourceBody("static func openScene(_ identifier: String, open: () -> Void)", in: sourceText("lyrimuse/Settings/WindowActivation.swift")),
+                               "OpenWindowsObserver.expect(identifier)\nprepareOpen(identifier)"),
+                     sourceHas(sourceBody("static func presentSettings(fallback: () -> Void)", in: sourceText("lyrimuse/MenuBar/MenuBarSceneActions.swift")),
+                               "OpenWindowsObserver.expect(\"settings\")")],
+                    [true, true, true, true, true], "接线: 启动时开始记、看门狗兜底、换设置页跟着记、场景窗和设置窗开窗之前先记")
+        expectEqual(["title", "frame", "screen"].filter { observer.contains("window.\($0)") }, [], "接线: 不读窗口标题、尺寸、屏幕")
+    }
+
+    do {
         print("\n== 遥测:每日活动记账 ==")
         // 用本进程自己的偏好域、带 pid 的键:另开 suite 会在 ~/Library/Preferences 留下一个文件。
         let key = "selftest.telemetryActivity.\(getpid())"
@@ -1768,7 +1895,7 @@ func runTelemetryTests() {
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
-                        && sourceHas(worker, "exception_frames, binary_uuid FROM crashes WHERE day >= ?1 AND simulated IS NOT 1"),
+                        && sourceHas(worker, "exception_frames, binary_uuid, open_windows, settings_page FROM crashes WHERE day >= ?1 AND simulated IS NOT 1"),
                     true, "Worker: 崩溃收主程序 UUID;故意造的崩溃照存(simulated = 1),统计跳过")
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
@@ -1781,7 +1908,7 @@ func runTelemetryTests() {
                     && !worker.contains("limit({ key: ip })"), true,
                     "Worker: 入口限流和按 IP 的硬限额都按 quotaIPKey 计(IPv6 取前缀),行为单测在 telemetry-worker/test")
         let fields = keys(regional) + keys(features) + keys(features.update!) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang) + keys(threadedHang) + keys(lockedHang) + keys(otherThread)
-            + ["install_id", "origin", "report_id", "exception_type", "termination_indicator", "frames", "exception_frames", "binary_uuid"]
+            + ["install_id", "origin", "report_id", "exception_type", "termination_indicator", "frames", "exception_frames", "binary_uuid", "open_windows", "settings_page"]
             + TelemetryAction.allCases.map(\.rawValue)
         expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values", "update"]
                         .allSatisfy(keys(features).contains),
@@ -1804,6 +1931,8 @@ func runTelemetryTests() {
         expectEqual(workerList("HANG_THROTTLE"), MainThreadThrottle.reasons.sorted(), "Worker: 节流标记的取值名单跟 Core 一致")
         expectEqual(workerList("HANG_SETTINGS_PAGES"), TelemetryHang.settingsPages.sorted(),
                     "Worker: 设置页的取值名单跟 Core TelemetryHang.settingsPages 一致(加了页两处一起改)")
+        expectEqual(workerList("CRASH_WINDOWS"), CrashOpenWindows.kinds.sorted(),
+                    "Worker: 崩溃时开着的窗口的取值名单跟 Core CrashOpenWindows.kinds 一致(加了种类两处一起改)")
         expectEqual(sourceHas(worker, "const HANG_MEMORY_PRESSURE = [" + HangMemory.pressureLevels.map { "\"\($0)\"" }.joined(separator: ", ") + "];")
                         && worker.contains("const MAX_HANG_PAGEINS = \(HangMemory.maxPageins);"),
                     true, "Worker: 内存压力档位(从松到紧)、换页次数上限跟 Core 一致")

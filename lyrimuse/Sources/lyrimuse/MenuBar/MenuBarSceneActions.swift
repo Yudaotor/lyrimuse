@@ -65,6 +65,7 @@ enum MenuBarSceneActions {
         WindowActivation.prepareOpen("settings")
         if WindowActivation.surfaceIfOnScreen("settings") { return }
         WindowActivation.activateApp()
+        OpenWindowsObserver.expect("settings")
         if let item = mainMenuSettingsItem(), let action = item.action,
            NSApp.sendAction(action, to: item.target, from: item) {
             WindowActivation.hideNewWindows()

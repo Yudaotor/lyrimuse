@@ -384,7 +384,10 @@ enum LyricsWindowSession {
     /// `orderFrontRegardless()` 摆到最前、不当 key(07 章决策 123)。
     @MainActor private static var restoringAtLaunch = false
 
-    @MainActor static func markRestoringAtLaunch() { restoringAtLaunch = true }
+    @MainActor static func markRestoringAtLaunch() {
+        restoringAtLaunch = true
+        OpenWindowsObserver.expect("lyrics-window")
+    }
 
     /// 取一次就清掉。
     @MainActor static func takeRestoringAtLaunch() -> Bool {

@@ -194,6 +194,7 @@ final class AppleMusicLoginWindowController: NSWindowController, WKNavigationDel
             backing: .buffered, defer: false
         )
         window.title = L10n.t("连接 Apple Music")
+        window.identifier = NSUserInterfaceItemIdentifier("apple-music-login")
         window.contentView = web
         window.center()
         window.isReleasedWhenClosed = false

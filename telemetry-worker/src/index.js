@@ -10,6 +10,7 @@
 // 字段与 App 侧 Core Telemetry.swift 的 CodingKeys 一一对应,selftest telemetry 组核对。
 
 import { quotaIPKey } from "./ip.js";
+import { compareVersions } from "./versions.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -160,6 +161,9 @@ const HANG_WINDOWS = ["settings", "lyrics-manager", "lyrics-window", "lyrics-qui
 // 卡住时设置窗口停在哪一页(深链 settings/<路径>[/<分段>] 的路径),跟 Core TelemetryHang.settingsPages 一致;名单外的、旧版 App 记空
 // (14 章决策 241)。
 const HANG_SETTINGS_PAGES = ["lyrics", "lyrics/fetch", "lyrics/translation", "lyrics/display", "lyrics/manage", "player", "player/players", "player/linkage", "player/permissions", "appearance", "appearance/overlay", "appearance/notch", "appearance/menu-bar", "appearance/touch-bar", "appearance/lyrics-window", "shortcuts", "general", "about", "account/listenbrainz", "account/listenbrainz/stats", "account/listenbrainz/chart", "account/listenbrainz/footprint", "account/listenbrainz/settings", "account/relay", "account/bark", "account/lastfm", "account/lastfm/stats", "account/lastfm/chart", "account/lastfm/on-this-day", "account/lastfm/settings", "account/discord", "account/discord/display", "account/discord/buttons", "account/discord/privacy", "software-update", "lastfm-suggestions", "labs", "labs/lyric-plugins"];
+// 崩溃时开着的窗口种类,跟 Core CrashOpenWindows.kinds 一致,selftest telemetry 组核对;名单外的丢掉。旧版 App、没有对得上的
+// 记录时不带,列为空;一扇没开存 []。设置页名认 HANG_SETTINGS_PAGES(14 章决策 353)。
+const CRASH_WINDOWS = ["settings", "lyrics-manager", "lyrics-window", "lyrics-quick-search", "lyrics-share", "whats-new", "onboarding", "menubar-panel", "lyrics-mini", "overlay", "notch", "notch-panel", "menubar-lyrics", "apple-music-login", "popover", "sheet", "other"];
 // 停顿期间主线程被系统压着(锁屏、App Nap 把优先级压到后台档)的标记,跟 Core MainThreadThrottle.reasons 一致。
 // 这类卡顿照收,统计默认不算(hangs),hangs_all 连它们一起算(14 章决策 202)。
 const HANG_THROTTLE = ["locked", "low_priority"];
@@ -797,16 +801,19 @@ async function crash(request, env) {
     exception_frames: cleanFrames(body.exception_frames),
     // 调试深链 debug/crash 故意造的照存,统计不读(同 hang_events.simulated)。
     binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,
+    open_windows: Array.isArray(body.open_windows)
+      ? [...new Set(body.open_windows.filter((w) => CRASH_WINDOWS.includes(w)))].sort() : null,
+    settings_page: oneOf(body.settings_page, HANG_SETTINGS_PAGES),
   };
   await env.DB.prepare(
     `INSERT OR IGNORE INTO crashes (install_id, report_id, received_at, day, process, app_version, os_version, occurred_at,
        exception_type, exception_signal, termination_namespace, termination_indicator, termination_reasons, frames,
-       exception_frames, signature, env, binary_uuid, simulated)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)`
+       exception_frames, signature, env, binary_uuid, simulated, open_windows, settings_page)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)`
   ).bind(installID, body.report_id, now, day, c.process, c.app_version, c.os_version, c.occurred_at, c.exception_type,
          c.exception_signal, c.termination_namespace, c.termination_indicator, JSON.stringify(c.termination_reasons),
          JSON.stringify(c.frames), JSON.stringify(c.exception_frames), crashSignature(c), JSON.stringify(crashEnv),
-         c.binary_uuid, c.simulated).run();
+         c.binary_uuid, c.simulated, c.open_windows && JSON.stringify(c.open_windows), c.settings_page).run();
   return json({ ok: true });
 }
 
@@ -890,7 +897,7 @@ async function loadStatsRows(db, since) {
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, received_at, signature, process, exception_type, termination_indicator,
                        COALESCE(app_version, json_extract(env, '$.app_version')) AS app_version, frames,
-                       termination_reasons, exception_frames, binary_uuid FROM crashes WHERE day >= ?1 AND simulated IS NOT 1`)
+                       termination_reasons, exception_frames, binary_uuid, open_windows, settings_page FROM crashes WHERE day >= ?1 AND simulated IS NOT 1`)
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, app_version, duration, since_launch, since_wake, player, windows, thermal, stack, signature, received_at,
                        throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid, app_memory, other_threads,
@@ -985,8 +992,18 @@ function crashGroups(crashes) {
     signature, process: g.last.process, exception_type: g.last.exception_type, termination_indicator: g.last.termination_indicator,
     n: g.n, installs: g.ids.size, versions: [...g.versions].join(","), last_at: g.last.received_at,
     frames: g.last.frames, reasons: g.last.termination_reasons, exception_frames: g.last.exception_frames,
-    ...binaryUUIDCounts(g.list),
+    ...binaryUUIDCounts(g.list), ...crashWindowCounts(g.list),
   })).sort((a, b) => b.n - a.n || b.last_at - a.last_at);
+}
+
+// 一类崩溃发生时开着哪几种窗口、设置窗口停在哪一页,各几次(一次崩溃开着几种就各算一次)。没带的(旧版 App、没有记录)
+// 归 (not reported),一扇没开归 (none),设置窗口没开归 (settings closed)。
+function crashWindowCounts(list) {
+  const rows = list.map((c) => ({ page: c.settings_page, windows: c.open_windows == null ? null : safeJSON(c.open_windows, null) }));
+  return {
+    open_windows: countBy(rows, (c) => (!c.windows ? "(not reported)" : c.windows.length ? c.windows : "(none)")),
+    settings_page: countBy(rows, (c) => c.page || (c.windows && !c.windows.includes("settings") ? "(settings closed)" : "(not reported)")),
+  };
 }
 
 // 一类崩溃 / 卡顿里主程序 UUID 各几次(最多 10 种,多的在前)与没带 UUID 的次数(1.15 之前的 App 不报):
@@ -1549,18 +1566,6 @@ function engineServiceState(r) {
   return (r.features.settings_changed || []).includes("engineServiceEnabled") ? "on" : "off";
 }
 
-// 按点分的数字段比较(1.9.0 < 1.12.0),预发布后缀按字符串比。
-function compareVersions(a, b) {
-  const pa = a.split(/[.-]/), pb = b.split(/[.-]/);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const x = pa[i] ?? "", y = pb[i] ?? "";
-    const nx = /^\d+$/.test(x) ? Number(x) : NaN, ny = /^\d+$/.test(y) ? Number(y) : NaN;
-    if (!Number.isNaN(nx) && !Number.isNaN(ny)) { if (nx !== ny) return nx - ny; continue; }
-    if (x !== y) return x < y ? -1 : 1;
-  }
-  return 0;
-}
-
 function safeJSON(text, fallback) {
   try { return text ? JSON.parse(text) : fallback; } catch { return fallback; }
 }
@@ -1709,6 +1714,8 @@ function render(s) {
     esc([...(c.reasons || []),
          ...((c.exception_frames || []).length ? ["抛出异常处:", ...c.exception_frames.map(frameLine), "故障线程:"] : []),
          ...(c.frames || []).map(frameLine),
+         "开着的窗口: " + (c.open_windows || []).map(([k, v]) => k + " " + v).join(" · "),
+         "设置页: " + (c.settings_page || []).map(([k, v]) => k + " " + v).join(" · "),
          ...uuidLines(c)].join("\\n")) +
     "</pre></details>").join("") + omitted(s.crashes_omitted) : '<p class="muted">窗口内没有崩溃</p>') + "</div>";
   $("out").innerHTML = html;

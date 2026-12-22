@@ -106,6 +106,13 @@ npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE crash
 npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE crashes ADD COLUMN simulated INTEGER"
 ```
 
+App crashes also carry which kinds of Lyrimuse windows were open (`open_windows`, values from the fixed `CRASH_WINDOWS` list, `[]` when none was open) and, with Settings open, the page it was on (`settings_page`, same list as hangs). The app keeps this in a small per-process note while it runs and matches it to the crash report on the next launch by process ID and start time; older apps and crashes without a matching note leave both out. Values outside the lists are dropped. `/v1/stats` lists both with counts for each crash group. Added once before deploying:
+
+```sh
+npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE crashes ADD COLUMN open_windows TEXT"
+npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE crashes ADD COLUMN settings_page TEXT"
+```
+
 Each hang summary carries the UUID of the main binary of the process that recorded it (`binary_uuid`), fixed when the hang is recorded like its `app_version`, so a hang recorded by an older build and sent after an update still names that build. `/v1/stats` lists each hang hotspot's UUIDs the same way as crashes (`binary_uuids`, `no_uuid`). Added once before deploying:
 
 ```sh

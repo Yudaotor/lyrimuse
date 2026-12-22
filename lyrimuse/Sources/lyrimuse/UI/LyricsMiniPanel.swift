@@ -56,6 +56,7 @@ enum LyricsMiniPanelHost {
             panel.setFrame(frame, display: false)
             return panel
         }
+        OpenWindowsObserver.expect("lyrics-mini")
         let panel = LyricsMiniPanel(frame: frame)
         let host = LyricsMiniHostingView(rootView: LyricsWindowView(hostsMiniPanel: true))
         // 尺寸全由我们自己管(摆位、恢复、换屏都是 setFrame),最小尺寸也自己设:让 SwiftUI 按内容推最小尺寸的话,
