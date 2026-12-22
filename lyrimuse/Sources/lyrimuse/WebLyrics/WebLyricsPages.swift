@@ -868,14 +868,17 @@ enum WebLyricsPages {
         .w.r { --dir: 270deg; }
         .w > .e { color: #000; -webkit-text-fill-color: currentColor; }
         #card.rainbow .w > .e { color: #000 !important; }
-        #card.rainbow .rb, #card.rainbow .w { -webkit-background-clip: text; background-clip: text; color: transparent !important;
-             background-image: var(--rb); background-size: var(--rbw) 100%; background-repeat: repeat-x; background-attachment: fixed;
+        #card.rainbow .rb > .in, #card.rainbow .w { -webkit-background-clip: text; background-clip: text; color: transparent !important;
+             background-image: var(--rb); background-size: var(--rbw) 100%; background-repeat: repeat-x;
+             background-position-x: calc(0px - var(--rbx, 0px));
              animation: lmRainbow var(--rbs) linear infinite; animation-delay: var(--rbd, 0s); }
+        #card.rainbow .w.split { background-attachment: fixed; }
+        #card.rainbow .in.bleed { border: solid transparent; border-width: 0 2em; margin: 0 -2em; }
         #card.rainbow .w { -webkit-mask-image: linear-gradient(var(--dir, 90deg), #000 0, #000 var(--p, 0%), rgba(0,0,0,var(--rbu)) var(--p, 0%), rgba(0,0,0,var(--rbu)) 100%);
              mask-image: linear-gradient(var(--dir, 90deg), #000 0, #000 var(--p, 0%), rgba(0,0,0,var(--rbu)) var(--p, 0%), rgba(0,0,0,var(--rbu)) 100%); }
-        #card.rainbow.paused .rb, #card.rainbow.paused .w { animation-play-state: paused; }
-        @media (prefers-reduced-motion: reduce) { #card.rainbow .rb, #card.rainbow .w { animation: none; } }
-        @keyframes lmRainbow { from { background-position-x: 0; } to { background-position-x: var(--rbw); } }
+        #card.rainbow.paused .rb > .in, #card.rainbow.paused .w { animation-play-state: paused; }
+        @media (prefers-reduced-motion: reduce) { #card.rainbow .rb > .in, #card.rainbow .w { animation: none; } }
+        @keyframes lmRainbow { from { background-position-x: calc(0px - var(--rbx, 0px)); } to { background-position-x: calc(var(--rbw) - var(--rbx, 0px)); } }
         .dots { display: flex; gap: .3em; padding-top: .25em; }
         .dots > i { width: .32em; height: .32em; border-radius: 50%; background: var(--sung); }
         .ghost { position: absolute; left: 0; right: 0; pointer-events: none; }
@@ -1033,7 +1036,7 @@ enum WebLyricsPages {
             card.style.setProperty('--sung', style.sung);
             card.style.setProperty('--unsung', style.unsung);
             card.style.setProperty('--sung-reading', `color-mix(in srgb, ${style.sung} 75%, transparent)`);
-            // 彩虹(同悬浮歌词):一圈 = 卡片内容宽,按整页坐标铺,逐字分段的颜色连得上;未唱打 `RainbowLyrics.unsungOpacity` 的折。
+            // 彩虹(同悬浮歌词):一圈 = 卡片内容宽,按各片段在页面里的左沿错开(`anchorRainbow`),逐字分段的颜色连得上;未唱打 `RainbowLyrics.unsungOpacity` 的折。
             card.classList.toggle('rainbow', !!style.rainbow);
             if (style.rainbow) {
               const stops = style.rainbow.stops;
@@ -1073,7 +1076,7 @@ enum WebLyricsPages {
             return { key: 'l' + idx, line: idx, next: idx + 1 < lines.length ? idx + 1 : -1 };
           }
           function color(pct) { return `color-mix(in srgb, var(--sung) ${pct}%, transparent)`; }
-          // 彩虹时字是透明的(颜色由流动渐变给),副行打的折改用整行不透明度(`pct`)。渐变只铺在没有逐字片段的行上(`rb`):
+          // 彩虹时字是透明的(颜色由流动渐变给),副行打的折改用整行不透明度(`pct`)。渐变只铺在没有逐字片段的行的 `.in` 上(`rb`):
           // 铺在含逐字片段的行上会从半透明的未唱字底下透上来,逐字的已唱 / 未唱就看不出了;那种行由每个逐字片段自己铺。
           function row(inner, o) {
             // 自定义译文色自带不透明度,不参与彩虹蒙版和整行淡化。
@@ -1227,6 +1230,22 @@ enum WebLyricsPages {
               const flex = FLEX[overflows ? 'leading' : sideOf(raw)];
               if (inner.classList.contains('cols')) inner.style.justifyContent = r.dataset.rtl === '1' ? (FLEX_MIRROR[flex] || flex) : flex;
               r.dataset.over = overflows ? '1' : '';
+            }
+            if (style.rainbow) anchorRainbow();
+          }
+          // 每个铺渐变的元素记下自己在页面里的左沿(`--rbx`),渐变往回挪这么多,同一行各片段的颜色就连成一条;滚动、换句动画
+          // 挪动时颜色跟着字走(同原生滚动行)。渐变要铺在 `.in` 和它里面的片段上,别铺在 `.row` 上,也别改回整页都用
+          // `background-attachment: fixed`:`.in` 带 `will-change` / `transform`,那两种写法字会画错位置或整行不见(19 章决策 50)。
+          // 换行模式里自己折成两行的片段(`split`)没有唯一的左沿,这种仍按整页坐标铺。
+          // 裁字的范围到边框为止,手写体的首尾字母会伸出 `.in`:量完再给它左右补一段透明边框(`bleed`),负外边距抵掉,
+          // 排版不变。要用边框、别用内边距:`tickScroll` 按 `scrollWidth` 算滚动量,边框不算在里面。
+          function anchorRainbow() {
+            const spans = [...card.querySelectorAll('.rb > .in, .w')].map((el) => [el, el.getClientRects()]);
+            for (const [el, rects] of spans) {
+              const split = style.overflow !== 'scroll' && el.classList.contains('w') && rects.length > 1;
+              el.classList.toggle('split', split);
+              el.style.setProperty('--rbx', (split || !rects.length ? 0 : rects[0].left) + 'px');
+              if (el.classList.contains('in')) el.classList.add('bleed');
             }
           }
           // 换句动画:上一拍的下一句那一格量好位置,新的一句(连同读音、译文)从那里、按那一格的字号和亮度起步走到终点;

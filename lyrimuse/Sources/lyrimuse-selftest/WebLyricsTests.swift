@@ -794,22 +794,59 @@ func runWebLyricsTests() {
         expectEqual(sourceBytes(gapDots, contain: "guard c.running, window != nil || rendersDetached else { return }"), true,
                     "网页歌词: 间奏点离屏时也装动画")
         let pagesSource = app("WebLyrics/WebLyricsPages.swift")
-        // 彩虹(04 章决策 78):按整页坐标铺(逐字分段颜色连得上)、未唱按透明度打折、副行整行打折、暂停时停住;
+        // 彩虹(04 章决策 78):各片段按自己的左沿错开(逐字分段颜色连得上,19 章决策 50)、未唱按透明度打折、副行整行打折、暂停时停住;
         // App 那边两色照旧发(歌名卡、三点用),彩虹开关一变就重发样式。
-        expectEqual(sourceBytes(pagesSource, contain: "background-image: var(--rb); background-size: var(--rbw) 100%; background-repeat: repeat-x; background-attachment: fixed;")
+        expectEqual(sourceBytes(pagesSource, contain: "background-image: var(--rb); background-size: var(--rbw) 100%; background-repeat: repeat-x;\n")
                         && sourceBytes(pagesSource, contain: "rgba(0,0,0,var(--rbu)) var(--p, 0%)")
                         && sourceBytes(pagesSource, contain: "const fade = style.rainbow && !o.fixedColor && o.pct ? `opacity:${o.pct / 100};` : '';")
-                        && sourceBytes(pagesSource, contain: "#card.rainbow .rb, #card.rainbow .w { -webkit-background-clip: text; background-clip: text; color: transparent !important;")
+                        && sourceBytes(pagesSource, contain: "#card.rainbow .rb > .in, #card.rainbow .w { -webkit-background-clip: text; background-clip: text; color: transparent !important;")
                         && sourceBytes(pagesSource, contain: "const rb = o.fixedColor || /class=\"w[ \"]/.test(inner) ? '' : ' rb';")
-                        && sourceBytes(pagesSource, contain: "@media (prefers-reduced-motion: reduce) { #card.rainbow .rb, #card.rainbow .w { animation: none; } }")
+                        && sourceBytes(pagesSource, contain: "@media (prefers-reduced-motion: reduce) { #card.rainbow .rb > .in, #card.rainbow .w { animation: none; } }")
                         && sourceBytes(pagesSource, contain: "card.classList.toggle('paused', !playing);")
                         && sourceBytes(pagesSource, contain: "card.classList.toggle('rainbow', !!style.rainbow);"), true,
-                    "网页歌词: OBS 彩虹按整页坐标铺、只铺在没有逐字片段的行和逐字片段上、强制字透明、未唱和副行按透明度打折、暂停和减弱动态效果时停住")
+                    "网页歌词: OBS 彩虹各片段按左沿错开、只铺在没有逐字片段的行和逐字片段上、强制字透明、未唱和副行按透明度打折、暂停和减弱动态效果时停住")
         expectEqual(sourceBytes(pagesSource, contain: "animation: lmRainbow var(--rbs) linear infinite; animation-delay: var(--rbd, 0s); }")
                         && sourceBytes(pagesSource, contain: "if (style.rainbow) card.style.setProperty('--rbd', rainbowDelay());")
                         && sourceBytes(pagesSource, contain: "if (style.rainbow) before.ghost.style.setProperty('--rbd', rainbowDelay());")
                         && sourceBytes(pagesSource, contain: "return -((performance.now() / 1000) % style.rainbow.seconds) + 's';"), true,
                     "网页歌词: OBS 彩虹换句重建的行和淡出的旧句都按整页同一个时钟接着流,不从起点重来")
+        // 滚动模式的行内容带 will-change / transform:渐变铺在行上、或整页都用 fixed 时,浏览器把字画错位置或整行不画(19 章决策 50)。
+        // fixed 只许留给换行模式里自己折成两行的片段。
+        expectEqual([sourceCount(pagesSource, "background-attachment: fixed;"),
+                     sourceCount(pagesSource, "#card.rainbow .w.split { background-attachment: fixed; }")], [1, 1],
+                    "网页歌词: OBS 彩虹只有自己折行的片段按整页坐标铺")
+        expectEqual([sourceHas(pagesSource, "from { background-position-x: calc(0px - var(--rbx, 0px)); } to { background-position-x: calc(var(--rbw) - var(--rbx, 0px)); }"),
+                     sourceHas(pagesSource, "background-position-x: calc(0px - var(--rbx, 0px));\n             animation:"),
+                     sourceHas(pagesSource, "#card.rainbow .in.bleed { border: solid transparent; border-width: 0 2em; margin: 0 -2em; }"),
+                     sourceHas(sourceBody("function layoutRows() {", in: pagesSource), "if (style.rainbow) anchorRainbow();"),
+                     sourceHas(pagesSource, "#card.scroll .row > .in { max-width: none; will-change: transform; }")],
+                    [true, true, true, true, true],
+                    "网页歌词: OBS 彩虹流动和停住都扣掉左沿、首尾字母留出框、排完行再量,滚动照旧走 transform")
+        do {
+            let ctx = JSContext()
+            ctx?.evaluateScript("""
+                var style = {}, els = [];
+                function el(cls, lefts) {
+                  const set = new Set(cls.split(' ')), props = {};
+                  return { props, set, getClientRects: () => lefts.map((left) => ({ left })),
+                           classList: { contains: (c) => set.has(c), add: (c) => set.add(c), toggle: (c, on) => on ? set.add(c) : set.delete(c) },
+                           style: { setProperty: (k, v) => { props[k] = v; } } };
+                }
+                var card = { querySelectorAll: (q) => q === '.rb > .in, .w' ? els : [] };
+                function anchored(overflow) {
+                  style = { overflow }; els = [el('in', [348]), el('w', [240.5]), el('w', [600, 240]), el('w', [])];
+                  anchorRainbow();
+                  return els.map((e) => [...e.set].join('.') + ' ' + e.props['--rbx']).join(', ');
+                }
+                """)
+            let body = sourceBody("function anchorRainbow() {", in: pagesSource)
+            ctx?.evaluateScript(body.hasPrefix("function") ? body : "function anchorRainbow() {" + body + "}")
+            func anchored(_ mode: String) -> String { ctx?.evaluateScript("anchored('\(mode)')")?.toString() ?? "nil" }
+            expectEqual(anchored("wrap"), "in.bleed 348px, w 240.5px, w.split 0px, w 0px",
+                        "网页歌词: OBS 彩虹换行模式记各片段左沿,自己折行的片段改按整页坐标铺")
+            expectEqual(anchored("scroll"), "in.bleed 348px, w 240.5px, w 600px, w 0px",
+                        "网页歌词: OBS 彩虹滚动模式一律按左沿错开,不用整页坐标")
+        }
         let obsFeed = app("WebLyrics/WebLyricsObsFeed.swift")
         expectEqual(sourceBytes(obsFeed, contain: "s.$overlayTranslationColorHex.map")
                         && sourceBytes(obsFeed, contain: "translationColor: s.overlayTranslationColorHex.isEmpty ? nil : css(Color(hexWithAlpha: s.overlayTranslationColorHex))")
