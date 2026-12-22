@@ -109,7 +109,13 @@ final class TelemetryService {
     private func startPerformanceSampling() {
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
         timer.schedule(deadline: .now() + Self.performanceFirstSample, repeating: Self.performanceInterval, leeway: .seconds(60))
-        timer.setEventHandler { Self.samplePerformanceNow() }
+        timer.setEventHandler {
+            // 先在主线程上核一遍两扇窗还看不看得见,再读数。
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { WindowTimeObserver.reconcile() }
+                DispatchQueue.global(qos: .utility).async { Self.samplePerformanceNow() }
+            }
+        }
         timer.resume()
         performanceTimer = timer
     }
@@ -124,6 +130,7 @@ final class TelemetryService {
     /// 不联网。引擎常驻进程不在就只折 App 的。见 14 章决策 310。
     func samplePerformanceAtQuit() {
         guard started else { return }
+        WindowTimeObserver.reconcile()
         Self.samplePerformanceNow()
     }
 

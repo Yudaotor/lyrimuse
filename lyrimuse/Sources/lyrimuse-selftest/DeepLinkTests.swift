@@ -224,6 +224,10 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/telemetry-first-day?off=1")],
                     [.debug(.telemetryFirstDay(rehearsal: nil)), .debug(.telemetryFirstDay(rehearsal: true)),
                      .debug(.telemetryFirstDay(rehearsal: false))], "debug: 装机当天小结预览、开 / 去演练记账")
+        expectEqual([link("lyrimuse://debug/window-time"), link("lyrimuse://debug/window-time?hidden=1"),
+                     link("lyrimuse://debug/window-time?hidden=0"), link("lyrimuse://debug/window-time?hidden=maybe")],
+                    [.debug(.windowTime(countHidden: nil)), .debug(.windowTime(countHidden: true)), .debug(.windowTime(countHidden: false)), nil],
+                    "debug: 当场结算窗口可见时长,可让隐身窗口也计时,认不出的不认")
         expectEqual(link("lyrimuse://debug/crash"), .debug(.crash), "debug: 故意崩一次")
         expectEqual(link("lyrimuse://debug/app-move"), .debug(.appMove(source: nil, destination: nil, answer: nil)), "debug: 移到应用程序文件夹那一问")
         expectEqual(link("lyrimuse://debug/app-move?source=/Volumes/Lyrimuse/Lyrimuse.app&dest=/tmp/a%20b&answer=move"),
@@ -2174,7 +2178,8 @@ func runDeepLinkTests() {
             .setSurfaces(overlay: true, notch: false, menuBar: nil), .setLyricsOffset(ms: -300),
             .nowPlayingCallback(success: URL(string: "shortcuts://x-callback-url/ic-success")),
             .debug(.state), .debug(.screenGeometry), .debug(.telemetryPreview()), .debug(.telemetryPreview(today: true)), .debug(.telemetryFirstDay(rehearsal: nil)),
-            .debug(.telemetryFirstDay(rehearsal: true)), .debug(.telemetryFirstDay(rehearsal: false)), .debug(.crash), .debug(.appMove(source: nil, destination: nil, answer: nil)),
+            .debug(.telemetryFirstDay(rehearsal: true)), .debug(.telemetryFirstDay(rehearsal: false)),
+            .debug(.windowTime(countHidden: nil)), .debug(.windowTime(countHidden: true)), .debug(.windowTime(countHidden: false)), .debug(.crash), .debug(.appMove(source: nil, destination: nil, answer: nil)),
             .debug(.playCountFamily(artist: "張震嶽", title: "愛我別走", counts: false)),
             .debug(.playCountFamily(artist: "陶喆", title: "今天妳要嫁給我 & more", counts: true)),
             .debug(.appMove(source: "/Volumes/X Y/Lyrimuse.app", destination: "/tmp/t", answer: false)), .debug(.diagnostics), .debug(.checkpoint), .debug(.restore), .debug(.snapshot(window: "panel")),

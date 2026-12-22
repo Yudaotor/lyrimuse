@@ -2276,7 +2276,7 @@ func runLyricsWindowTests() {
                     && actions.contains("static var visible: Bool { !visibleOwners.allObjects.isEmpty }"), true,
                     "快捷键回声面(契约): 按 controller 记谁看得见,controller 放掉了自动不算")
         expectEqual(window.contains("LyricsWindowHintSurface.report(visible, from: self)")
-                    && window.contains("if let self { LyricsWindowHintSurface.report(false, from: self) }")
+                    && window.contains("LyricsWindowHintSurface.report(false, from: self)")
                     && !window.contains("LyricsWindowHintSurface.visible ="), true,
                     "快捷键回声面(契约): 可见性变化报自己那一条、关窗只撤自己那一条")
     }

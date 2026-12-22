@@ -43,6 +43,7 @@ public final class TelemetryActivity: @unchecked Sendable {
     /// 性能累计的内存副本;nil = 还没从磁盘读过。
     private var tallies: [TelemetryPerformanceTally]?
     private var sampler = TelemetryPerformanceSampler()
+    private var windowClock = TelemetryWindowTime.Clock()
     private let lock = NSLock()
     /// 写盘走这条串行队列,不持 `lock`:UserDefaults 写入会同步等主线程上的观察者处理完,持着 `lock` 写的话,主线程这时来拿
     /// `lock`(读 `isRecording`)就互相等死,主线程看门狗记卡顿时就是这样卡死的(14 章决策 175)。别把写盘挪回锁里。
@@ -303,19 +304,30 @@ public final class TelemetryActivity: @unchecked Sendable {
 
     /// App 与引擎各一次读数(`TelemetryPerformance.read`;引擎没在跑为 nil),折进读数那一天的累计,当天活动的 `performance`
     /// 换成新的分档。累计照写盘(App 重启后接着加),活动只在分档变了时写盘。遥测关着不记。见 14 章决策 310。
+    /// 两扇窗到此刻为止的可见时长(`noteWindow`)一起折进去,跨过零点的那段归前一天的累计。
     public func notePerformance(app: TelemetryPerformance.Reading?, engine: TelemetryPerformance.Reading?, now: Date = Date()) {
         let day = Telemetry.day(now)
         lock.withLock {
+            var windows = windowClock.drain(ticks: app?.nowTicks ?? mach_absolute_time(), date: now)
             guard recording == .on, acceptsDay()(day) else { return }
             var all = loadTallies()
-            var tally = all.first { $0.day == day } ?? TelemetryPerformanceTally(day: day)
+            var tally = all.first { $0.day == day } ?? TelemetryPerformanceTally(day: day, windowSeconds: [:])
             sampler.fold(app: app, engine: engine, into: &tally)
+            tally.add(windows.removeValue(forKey: day) ?? [:])
             all.removeAll { $0.day == day }
             all.append(tally)
+            // 剩下的是跨过零点的那段;前一天没有累计(没读过数、已随心跳发出)就不为它新开一天。
+            let earlier = all.indices.filter { windows[all[$0].day] != nil }
+            for i in earlier { all[i].add(windows[all[i].day] ?? [:]) }
             storeTallies(all)
-            let report = tally.report
-            update(day: day) { $0.performance = report }
+            for changed in earlier.map({ all[$0] }) + [tally] { update(day: changed.day) { $0.performance = changed.report } }
         }
+    }
+
+    /// 歌词窗口 / 设置窗口露出来了、看不见了各记一次(`ticks` 是 `mach_absolute_time`)。只改内存,写盘跟着下一次
+    /// `notePerformance`(每 10 分钟、退出时):中途被强杀最多丢这一截,跟 CPU 的读数一样。见 14 章决策 356。
+    public func noteWindow(_ kind: TelemetryWindowTime.Kind, visible: Bool, ticks: UInt64 = mach_absolute_time(), now: Date = Date()) {
+        lock.withLock { windowClock.set(kind, visible: visible, ticks: ticks, date: now) }
     }
 
     /// 本机存着的性能累计(selftest、`debug/telemetry-first-day` 之外别处不读)。
@@ -421,6 +433,7 @@ public final class TelemetryActivity: @unchecked Sendable {
             lyricsNoted = ("", [:])
             offsetsNoted = ("", [:], [:])
             sampler = TelemetryPerformanceSampler()
+            windowClock.restart(ticks: mach_absolute_time())
             storeTallies([])
             store([])
         }
@@ -453,6 +466,7 @@ public final class TelemetryActivity: @unchecked Sendable {
     private func decide(_ on: Bool) {
         let was = recording
         recording = on ? .on : .off
+        if on, was == .off { windowClock.restart(ticks: mach_absolute_time()) }
         guard was == .undecided else { return }
         let held = heldWhileUndecided
         heldWhileUndecided = false

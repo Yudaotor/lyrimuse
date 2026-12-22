@@ -144,6 +144,10 @@ enum DebugDeepLinks {
         case .screenGeometry: writeScreenGeometry()
         case let .telemetryPreview(today): writeTelemetryPreview(includingToday: today)
         case let .telemetryFirstDay(rehearsal): writeTelemetryFirstDay(rehearsal: rehearsal)
+        case let .windowTime(countHidden):
+            if let countHidden { WindowTimeObserver.countsHidden = countHidden }
+            TelemetryService.shared.samplePerformanceAtQuit()
+            logger.notice("debug window-time sampled, countsHidden=\(WindowTimeObserver.countsHidden, privacy: .public)")
         case .crash:
             logger.notice("debug crash: terminating on purpose")
             SimulatedCrash.record(in: LogFiles.crashNotes)
@@ -1470,6 +1474,7 @@ enum DebugDeepLinks {
             // 歌词窗口半透明背景读到的壁纸亮度(后台读,见 `DesktopWallpaperLuma`)。
             "wallpaperLuma": DesktopWallpaperLuma.shared.debugState,
             "discord": DiscordPresenceController.shared.debugState,
+            "windowTime": WindowTimeObserver.debugState,
             // 悬浮歌词关着时不碰 `.shared`:读一下就会建出窗口。
             "overlay": AppSettings.shared.classicOverlayEnabled ? LyricsOverlayWindowController.shared.debugState as Any : NSNull(),
             "menuBarPanel": ["open": MenuBarStatusItem.shared.isPanelOpen,

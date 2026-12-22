@@ -1,4 +1,5 @@
 import AppKit
+import LyrimuseCore
 import SwiftUI
 
 // 设置页里那几块预览(悬浮歌词 / 灵动岛 / 歌词窗口)跑的都是真视图,逐字填色、音浪、进度条
@@ -36,9 +37,15 @@ final class SettingsWindowSurface: ObservableObject {
     private var observer: NSObjectProtocol?
     private var coverageMonitor: WindowCoverageMonitor?
     private(set) weak var window: NSWindow?
+    /// 这扇窗的可见时长记进遥测的哪一项(`WindowTimeObserver`);nil 不记。
+    private let timeKind: TelemetryWindowTime.Kind?
     /// `debug/manager-visibility` / `debug/settings-visibility` 设的:非 nil 时不看遮挡状态,按它算看不看得见。
     var debugOverride: Bool? {
         didSet { refresh() }
+    }
+
+    init(timeKind: TelemetryWindowTime.Kind? = nil) {
+        self.timeKind = timeKind
     }
 
     /// 同一扇窗口重复接是空操作(`updateNSView` 每次重新求值都会调)。
@@ -71,6 +78,7 @@ final class SettingsWindowSurface: ObservableObject {
         if let window, window.isVisible { occlusionVisible = WindowSurfaceState.occlusionVisible(window) }
         let visible = debugOverride ?? (occlusionVisible && !coveredByOthers)
         if isVisible != visible { isVisible = visible }
+        if let timeKind { WindowTimeObserver.report(timeKind, visible: visible, window: window, from: self) }
     }
 
     deinit {

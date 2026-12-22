@@ -253,6 +253,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// (`debug/telemetry-first-day`)。`rehearsal` 为 true(`begin=1`)时先开一份演练记账:照样记、照样到点冻结,但从不发出去,
         /// 本机已经有真的那份时不动;false(`off=1`)去掉演练份。见 14 章决策 310。
         case telemetryFirstDay(rehearsal: Bool?)
+        /// 当场补一次性能读数,把两扇窗到此刻为止的可见时长折进当天(`debug/window-time`),不用等 10 分钟那一拍;结果看
+        /// `debug/telemetry-first-day`、`debug/telemetry-preview?today=1`。`hidden=1` 起隐身开的验证窗口(`invisible=1`)也计时,
+        /// `hidden=0` 恢复不计;不写盘,重启 App 即恢复。见 14 章决策 356。
+        case windowTime(countHidden: Bool?)
         /// 让 App 当场崩一次(`debug/crash`):崩之前记下这是故意的(`SimulatedCrash`),下次启动这份崩溃报告照常走诊断导出和
         /// 遥测上报,带 `simulated`,接收端统计不算。验崩溃上报整条链(主程序 UUID 等)用。
         case crash
@@ -1149,6 +1153,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let begin = value("begin").flatMap(Self.parseBool) == true
             let off = value("off").flatMap(Self.parseBool) == true
             self = .debug(.telemetryFirstDay(rehearsal: begin ? true : off ? false : nil))
+        case ("debug", "/window-time"):
+            var hidden: Bool?
+            if let raw = value("hidden") {
+                guard let parsed = Self.parseBool(raw) else { return nil }
+                hidden = parsed
+            }
+            self = .debug(.windowTime(countHidden: hidden))
         case ("debug", "/crash"):
             self = .debug(.crash)
         case ("debug", "/playcount-family"):
@@ -2630,6 +2641,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .telemetryFirstDay(rehearsal):
                 components.path = "/telemetry-first-day"
                 if let rehearsal { components.queryItems = [URLQueryItem(name: rehearsal ? "begin" : "off", value: "1")] }
+            case let .windowTime(hidden):
+                components.path = "/window-time"
+                if let hidden { components.queryItems = [URLQueryItem(name: "hidden", value: hidden ? "1" : "0")] }
             case .crash: components.path = "/crash"
             case let .playCountFamily(artist, title, counts):
                 components.path = "/playcount-family"

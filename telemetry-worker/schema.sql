@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS activity (
                             -- 旧库:ALTER TABLE activity ADD COLUMN throttled_hangs INTEGER
   lyric_sources  TEXT,  -- {"netease:line": 47, "qq:word": 12, …},逐字 / 逐行 / 纯文本的歌显示的那份各来自哪个源,见 index.js 的 lyricSourceCounts;
                         -- 旧版 App 不报为空。旧库:ALTER TABLE activity ADD COLUMN lyric_sources TEXT
-  performance    TEXT,  -- {"app_memory": "200-400", "app_cpu": "30-60", "engine_memory": "<100", "engine_cpu": "<30"},当天的性能分档,
+  performance    TEXT,  -- {"app_memory": "200-400", "app_cpu": "30-60", "engine_memory": "<100", "engine_cpu": "<30", "lyrics_window_time": "1-3h", …},当天的性能分档,
                         -- 见 index.js 的 PERF_FIELDS;旧版 App 不报为空。旧库:ALTER TABLE activity ADD COLUMN performance TEXT
   lyrics_offsets TEXT,  -- {"kugou_music": {"songs": 40, "manual:earlier:0.3-1": 3, "auto:later:lt0.3": 1, "player_base:earlier:1-3": 1}},
                         -- 各播放器上歌词时间轴偏移的分档,见 index.js 的 OFFSET_KEYS;旧版 App 不报为空。

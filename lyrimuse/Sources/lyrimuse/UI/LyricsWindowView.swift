@@ -551,6 +551,7 @@ private final class LyricsWindowController: ObservableObject {
         let visible = occlusionVisible && !coveredByOthers
         if isSurfaceVisible != visible { isSurfaceVisible = visible }
         LyricsWindowHintSurface.report(visible, from: self)
+        WindowTimeObserver.report(.lyrics, visible: visible, window: window, from: self)
     }
 
     /// 设置页预览用:预览这份 controller 从不 attach 窗口,可见性改由宿主(设置窗口)推进来,
@@ -1397,7 +1398,10 @@ private final class LyricsWindowController: ObservableObject {
         ) { [weak self] note in
             MainActor.assumeIsolated {
                 self?.flushPendingPersistFrame()
-                if let self { LyricsWindowHintSurface.report(false, from: self) }
+                if let self {
+                    LyricsWindowHintSurface.report(false, from: self)
+                    WindowTimeObserver.report(.lyrics, visible: false, window: nil, from: self)
+                }
                 let handoff = self?.handingOff ?? false
                 self?.handingOff = false
                 if !AppExit.isTerminating, !handoff { LyricsWindowSession.forgetOpen() }

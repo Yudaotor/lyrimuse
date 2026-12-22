@@ -3,8 +3,105 @@ import LyrimuseCore
 
 private typealias P = TelemetryPerformance
 private typealias F = TelemetryFirstDay
+private typealias W = TelemetryWindowTime
 
 private final class FirstDayClock: @unchecked Sendable { var now = Date(timeIntervalSince1970: 1_796_457_600) }
+
+/// 歌词窗口、设置窗口当天可见多久。见 14 章决策 356。
+private func windowTimeChecks() {
+    print("\n== 遥测:窗口可见时长 ==")
+    expectEqual([0, 0.5, 599, 600, 3_599, 3_600, 10_799, 10_800, 21_599, 21_600, 86_400].map(W.bucket(seconds:)),
+                ["none", "<10m", "<10m", "10m-1h", "10m-1h", "1-3h", "1-3h", "3-6h", "3-6h", "6h+", "6h+"], "窗口时长分档: 没开过单列一档,上沿归上一档")
+    expectEqual(W.edges.count + 2, W.buckets.count, "窗口时长分档: 名单和边界条数对得上")
+
+    let midnight = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_796_457_600))
+    let base = P.ticks(seconds: 100_000)
+    /// 零点之后 `seconds` 秒那一刻(负数是前一天),刻度和日期一起走。
+    func at(_ seconds: Double) -> (ticks: UInt64, date: Date) {
+        (seconds < 0 ? base - P.ticks(seconds: -seconds) : base + P.ticks(seconds: seconds), midnight.addingTimeInterval(seconds))
+    }
+    let today = Telemetry.day(midnight), yesterday = Telemetry.day(midnight.addingTimeInterval(-1))
+    func rounded(_ drained: [String: [W.Kind: Double]]) -> [String: [String: Int]] {
+        drained.mapValues { Dictionary(uniqueKeysWithValues: $0.map { ($0.key.rawValue, Int($0.value.rounded())) }) }
+    }
+    func set(_ clock: inout W.Clock, _ kind: W.Kind, _ visible: Bool, _ seconds: Double) {
+        clock.set(kind, visible: visible, ticks: at(seconds).ticks, date: at(seconds).date)
+    }
+    func drain(_ clock: inout W.Clock, _ seconds: Double) -> [String: [String: Int]] {
+        rounded(clock.drain(ticks: at(seconds).ticks, date: at(seconds).date))
+    }
+    var clock = W.Clock()
+    set(&clock, .lyrics, true, 1_000)
+    set(&clock, .lyrics, true, 1_100)
+    set(&clock, .settings, true, 1_200)
+    set(&clock, .lyrics, false, 1_300)
+    set(&clock, .lyrics, false, 1_350)
+    expectEqual(drain(&clock, 1_400), [today: ["lyrics": 300, "settings": 200]], "计时: 被盖住 / 收起就停,重复报同一状态不重计,还开着的结算到此刻")
+    set(&clock, .lyrics, true, 1_500)
+    expectEqual(drain(&clock, 1_600), [today: ["lyrics": 100, "settings": 200]], "计时: 交出去的不重算,重新露出来接着计")
+    set(&clock, .lyrics, false, 1_600)
+    set(&clock, .settings, false, 1_600)
+    expectEqual(drain(&clock, 9_000), [:], "计时: 都看不见时不走")
+    var night = W.Clock()
+    set(&night, .lyrics, true, -300)
+    expectEqual(drain(&night, 200), [yesterday: ["lyrics": 300], today: ["lyrics": 200]], "计时: 跨过零点按零点切开")
+    night.restart(ticks: at(500).ticks)
+    expectEqual(drain(&night, 560), [today: ["lyrics": 60]], "计时: 重新计时丢掉之前没交出去的")
+
+    // 记账:折进当天性能累计,跨天、重启、旧版留下的累计、遥测关着。
+    let key = "selftest.telemetryWindowTime.\(getpid())"
+    defer { for k in [key, key + ".performance"] { UserDefaults.standard.removeObject(forKey: k) } }
+    let now = FirstDayClock()
+    func open(_ seconds: Double) -> TelemetryActivity {
+        now.now = at(seconds).date
+        return TelemetryActivity(defaults: .standard, key: key, recording: .on, clock: { now.now })
+    }
+    func sample(_ activity: TelemetryActivity, _ seconds: Double) {
+        now.now = at(seconds).date
+        activity.notePerformance(app: P.Reading(pid: 10, startTicks: base - P.ticks(seconds: 50_000), nowTicks: at(seconds).ticks, cpuTicks: 0,
+                                                footprint: 1, lifetimeMaxFootprint: 1), engine: nil, now: now.now)
+    }
+    func show(_ activity: TelemetryActivity, _ kind: W.Kind, _ visible: Bool, _ seconds: Double) {
+        activity.noteWindow(kind, visible: visible, ticks: at(seconds).ticks, now: at(seconds).date)
+    }
+    func buckets(_ activity: TelemetryActivity) -> [String] {
+        activity.completedDays(before: "9999-12-31").map { "\($0.day) \($0.performance?.lyricsWindowTime ?? "-") \($0.performance?.settingsWindowTime ?? "-")" }
+    }
+    let first = open(-7_200)
+    sample(first, -7_200)
+    expectEqual(buckets(first), ["\(yesterday) none none"], "窗口记账: 没开过也报,是 none")
+    show(first, .lyrics, true, -3_700)
+    sample(first, -100)
+    expectEqual(buckets(first), ["\(yesterday) 1-3h none"], "窗口记账: 还开着的窗口,读数时结算到此刻")
+    sample(first, 500)
+    expectEqual(first.performanceTallies.map { ($0.windowSeconds?["lyrics"] ?? -1).rounded() }, [3_700, 500], "窗口记账: 跨零点那段前一天、当天各算各的")
+    show(first, .lyrics, false, 700)
+    show(first, .settings, true, 700)
+    sample(first, 1_000)
+    first.waitForPendingWrites()
+    let second = open(5_000)
+    sample(second, 5_000)
+    show(second, .settings, true, 5_100)
+    sample(second, 5_500)
+    expectEqual(second.performanceTallies.last?.windowSeconds?.mapValues { $0.rounded() }, ["lyrics": 700, "settings": 700],
+                "窗口记账: App 重启后接着当天的加,重启之间不算开着")
+    expectEqual(buckets(second), ["\(yesterday) 1-3h none", "\(today) 10m-1h 10m-1h"], "窗口记账: 活动里是两天各自的分档")
+    second.isRecording = false
+    second.clear()
+    show(second, .lyrics, true, 6_000)
+    sample(second, 7_000)
+    expectEqual([buckets(second).count, second.performanceTallies.count], [0, 0], "窗口记账: 遥测关着不记")
+    second.waitForPendingWrites()
+    let oldTally = #"[{"day":"\#(today)","app":{"peak":1,"cpu":2,"run":3},"engine":{"peak":0,"cpu":0,"run":0}}]"#
+    UserDefaults.standard.set(Data(oldTally.utf8), forKey: key + ".performance")
+    let upgraded = open(8_000)
+    show(upgraded, .lyrics, true, 8_000)
+    sample(upgraded, 9_000)
+    expectEqual(buckets(upgraded), ["\(today) - -"], "窗口记账: 当天早些时候是不记这一项的旧版,这一天不报,不冒充没开过")
+    let json = (try? JSONEncoder().encode(TelemetryPerformanceDay(appCPU: "<30", lyricsWindowTime: "none", settingsWindowTime: "1-3h")))
+        .map { String(decoding: $0, as: UTF8.self) } ?? ""
+    expectEqual([json.contains(#""lyrics_window_time":"none""#), json.contains(#""settings_window_time":"1-3h""#)], [true, true], "负载: 窗口时长的键名")
+}
 
 /// 性能分档(内存峰值、每小时 CPU 秒数)与装机当天小结,由 `runTelemetryTests` 末尾接着跑。见 14 章决策 310。
 func telemetryFirstDayChecks() {
@@ -112,6 +209,8 @@ func telemetryFirstDayChecks() {
         expectEqual([medianJSON.contains(#""app_memory_median":"100-200""#), medianJSON.contains(#""engine_memory_median":"<100""#)],
                     [true, true], "负载: 常驻分档的键名")
 
+        windowTimeChecks()
+
         // 记账:原始读数只存在另一个键,活动(随心跳发出)里只有分档;关着不记;清空连累计一起清。
         let key = "selftest.telemetryPerformance.\(getpid())"
         let clock = FirstDayClock()
@@ -125,8 +224,9 @@ func telemetryFirstDayChecks() {
         activity.waitForPendingWrites()
         let stored = TelemetryActivity(defaults: .standard, key: key).completedDays(before: "9999-12-31")
         expectEqual(stored.first?.performance,
-                    TelemetryPerformanceDay(appMemory: "200-400", appCPU: "120-240", engineMemory: "<100", engineCPU: "<30"),
-                    "记账: 当天活动带四项分档,写盘后新实例读得回")
+                    TelemetryPerformanceDay(appMemory: "200-400", appCPU: "120-240", engineMemory: "<100", engineCPU: "<30",
+                                            lyricsWindowTime: "none", settingsWindowTime: "none"),
+                    "记账: 当天活动带各项分档,写盘后新实例读得回")
         let sentJSON = (try? JSONEncoder().encode(stored)).map { String(decoding: $0, as: UTF8.self) } ?? ""
         expectEqual([sentJSON.contains(#""performance":{"#), sentJSON.contains(#""app_memory":"200-400""#), sentJSON.contains("peak"),
                      sentJSON.contains("\"cpu\""), sentJSON.contains("\"run\"")], [true, true, false, false, false],
@@ -268,7 +368,7 @@ func telemetryFirstDayChecks() {
         func jsList(_ name: String, _ values: [String]) -> String {
             "const \(name) = [" + values.map { "\"\($0)\"" }.joined(separator: ", ") + "];"
         }
-        expectEqual([jsList("PERF_MEMORY", P.memoryBuckets), jsList("PERF_CPU", P.cpuBuckets),
+        expectEqual([jsList("PERF_MEMORY", P.memoryBuckets), jsList("PERF_CPU", P.cpuBuckets), jsList("PERF_WINDOW", TelemetryWindowTime.buckets),
                      jsList("FIRST_DAY_STEPS", F.stepNames.map(\.name)), jsList("FIRST_DAY_TRIGGERS", F.triggers),
                      jsList("FIRST_DAY_PERMISSION_STATES", F.permissionStates),
                      jsList("FIRST_DAY_PERMISSIONS", TelemetryPermissionKind.allCases.map(\.rawValue))].filter { !worker.contains($0) }, [],
@@ -285,6 +385,26 @@ func telemetryFirstDayChecks() {
         expectEqual(sourceHas(portability, "TelemetryActivity.performanceKey, TelemetryFirstDay.storageKey,")
                         && stopAt != nil && loopAt != nil && forgetAt != nil && stopAt! < loopAt! && loopAt! < forgetAt!, true,
                     "接线: 性能累计和首日记账是机器专属的、不随配置搬家;清除所有设置先停记、删完键再丢内存那份")
+        let performanceKeys = ((try? JSONEncoder().encode(TelemetryPerformanceDay(
+            appMemory: "", appCPU: "", engineMemory: "", engineCPU: "", appMemoryMedian: "", engineMemoryMedian: "",
+            lyricsWindowTime: "", settingsWindowTime: ""))).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] } ?? [:]).keys.sorted()
+        let workerFields = worker.range(of: "const PERF_FIELDS = {").map { String(worker[$0.upperBound...].prefix { $0 != "}" }) } ?? ""
+        expectEqual([performanceKeys.count, performanceKeys.filter { workerFields.contains("\($0): PERF_") }.count], [8, 8],
+                    "Worker: 性能分档的每个键都在 PERF_FIELDS 里收")
+        let observer = sourceText("lyrimuse/Settings/WindowTimeObserver.swift")
+        let lyricsWindow = sourceText("lyrimuse/UI/LyricsWindowView.swift")
+        expectEqual([sourceHas(sourceBody("private func refreshSurfaceVisible()", in: lyricsWindow),
+                               "WindowTimeObserver.report(.lyrics, visible: visible, window: window, from: self)"),
+                     sourceHas(lyricsWindow, "WindowTimeObserver.report(.lyrics, visible: false, window: nil, from: self)"),
+                     sourceHas(sourceText("lyrimuse/UI/PreviewHostVisibility.swift"),
+                               "if let timeKind { WindowTimeObserver.report(timeKind, visible: visible, window: window, from: self) }"),
+                     sourceHas(sourceText("lyrimuse/SettingsView.swift"), "SettingsWindowSurface(timeKind: .settings)"),
+                     sourceHas(observer, "guard let window = entry.window, window.isVisible else { return false }\nreturn countsHidden || !WindowActivation.isHidden(window)"),
+                     sourceHas(observer, "static var countsHidden = false"), !observer.contains("Timer")],
+                    Array(repeating: true, count: 7),
+                    "接线: 两扇窗用自己停不停画的那个可见性报时长,没上屏的、隐身开的验证窗口不算,不另起定时器")
+        expectEqual([sourceBody("private func startPerformanceSampling()", in: service), sourceBody("func samplePerformanceAtQuit()", in: service)].map {
+                        sourceHas($0, "WindowTimeObserver.reconcile()") }, [true, true], "接线: 每次性能读数前重核一遍窗口还看不看得见")
         let onboarding = sourceText("lyrimuse/OnboardingView.swift")
         expectEqual(sourceHas(sourceBody("func start()", in: service),
                               "if decideInstallOrigin() == .new { TelemetryFirstDay.shared.begin(day: Telemetry.day(Date())) }")

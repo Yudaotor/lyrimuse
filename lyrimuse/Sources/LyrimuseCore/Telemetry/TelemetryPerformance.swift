@@ -133,23 +133,41 @@ public struct TelemetryProcessTally: Codable, Equatable, Sendable {
     }
 }
 
-/// 某一天 App 与引擎的累计读数(只在本机,存在 `TelemetryActivity.performanceKey`)。
+/// 某一天 App 与引擎的累计读数、两扇窗的可见时长(只在本机,存在 `TelemetryActivity.performanceKey`)。
 public struct TelemetryPerformanceTally: Codable, Equatable, Sendable {
     public var day: String
     public var app = TelemetryProcessTally()
     public var engine = TelemetryProcessTally()
+    /// `TelemetryWindowTime.Kind` → 当天可见的秒数,没露过面的不在里面。nil 是当天早些时候由不记这一项的旧版存下的:
+    /// 那几小时开没开过不知道,这一天就不报。
+    public var windowSeconds: [String: Double]?
 
-    public init(day: String, app: TelemetryProcessTally = .init(), engine: TelemetryProcessTally = .init()) {
+    public init(day: String, app: TelemetryProcessTally = .init(), engine: TelemetryProcessTally = .init(),
+                windowSeconds: [String: Double]? = nil) {
         self.day = day
         self.app = app
         self.engine = engine
+        self.windowSeconds = windowSeconds
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case day, app, engine, windowSeconds = "windows"
+    }
+
+    mutating func add(_ seconds: [TelemetryWindowTime.Kind: Double]) {
+        for (kind, value) in seconds { windowSeconds?[kind.rawValue, default: 0] += value }
+    }
+
+    private func windowBucket(_ kind: TelemetryWindowTime.Kind) -> String? {
+        windowSeconds.map { TelemetryWindowTime.bucket(seconds: $0[kind.rawValue] ?? 0) }
     }
 
     /// 随心跳发出的那份:只有分档,哪一项还没有就不带。
     public var report: TelemetryPerformanceDay? {
         let day = TelemetryPerformanceDay(appMemory: app.memoryBucket, appCPU: app.cpuBucket,
                                           engineMemory: engine.memoryBucket, engineCPU: engine.cpuBucket,
-                                          appMemoryMedian: app.residentBucket, engineMemoryMedian: engine.residentBucket)
+                                          appMemoryMedian: app.residentBucket, engineMemoryMedian: engine.residentBucket,
+                                          lyricsWindowTime: windowBucket(.lyrics), settingsWindowTime: windowBucket(.settings))
         return day == TelemetryPerformanceDay() ? nil : day
     }
 }
@@ -163,20 +181,27 @@ public struct TelemetryPerformanceDay: Codable, Equatable, Sendable {
     /// 平时常驻(当天定时读数的中位数)的内存分档。
     public var appMemoryMedian: String?
     public var engineMemoryMedian: String?
+    /// 歌词窗口、设置窗口当天对用户可见多久的分档(`TelemetryWindowTime.buckets`),没露过面是 `none`。
+    public var lyricsWindowTime: String?
+    public var settingsWindowTime: String?
 
     public init(appMemory: String? = nil, appCPU: String? = nil, engineMemory: String? = nil, engineCPU: String? = nil,
-                appMemoryMedian: String? = nil, engineMemoryMedian: String? = nil) {
+                appMemoryMedian: String? = nil, engineMemoryMedian: String? = nil,
+                lyricsWindowTime: String? = nil, settingsWindowTime: String? = nil) {
         self.appMemory = appMemory
         self.appCPU = appCPU
         self.engineMemory = engineMemory
         self.engineCPU = engineCPU
         self.appMemoryMedian = appMemoryMedian
         self.engineMemoryMedian = engineMemoryMedian
+        self.lyricsWindowTime = lyricsWindowTime
+        self.settingsWindowTime = settingsWindowTime
     }
 
     enum CodingKeys: String, CodingKey {
         case appMemory = "app_memory", appCPU = "app_cpu", engineMemory = "engine_memory", engineCPU = "engine_cpu"
         case appMemoryMedian = "app_memory_median", engineMemoryMedian = "engine_memory_median"
+        case lyricsWindowTime = "lyrics_window_time", settingsWindowTime = "settings_window_time"
     }
 }
 

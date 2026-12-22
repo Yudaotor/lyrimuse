@@ -117,6 +117,37 @@ test("性能分档:新字段可选,旧格式心跳照收;按名单存", async ()
                                                                        engine_memory_median: "<100", app_cpu_median: "30-60" } }]);
   assert.deepEqual(JSON.parse(perf(median)), { app_memory: "200-400", app_memory_median: "100-200", engine_memory_median: "<100" },
                    "平时常驻的两项按内存分档收,名单外的键丢掉");
+  const windows = randomUUID();
+  await beat(windows, today, [{ day: yesterday, hangs: 0, performance: { app_cpu: "30-60", lyrics_window_time: "1-3h", settings_window_time: "none" } }]);
+  assert.deepEqual(JSON.parse(perf(windows)), { app_cpu: "30-60", lyrics_window_time: "1-3h", settings_window_time: "none" }, "窗口可见时长:没开过也存");
+  const raw = randomUUID();
+  await beat(raw, today, [{ day: yesterday, hangs: 0, performance: { app_cpu: "30-60", lyrics_window_time: 5400, settings_window_time: "2h" } }]);
+  assert.deepEqual(JSON.parse(perf(raw)), { app_cpu: "30-60" }, "窗口可见时长:不是名单里的档位丢掉");
+});
+
+test("性能分档:窗口可见时长 × App CPU 的机器日数,整体和按芯片", async () => {
+  db.exec("DELETE FROM activity; DELETE FROM heartbeats; DELETE FROM hang_events");
+  const add = async (arch, performance) => {
+    const id = randomUUID();
+    await beat(id, yesterday, [], "1.16.0", arch);
+    await beat(id, today, [{ day: yesterday, hangs: 0, performance }], "1.16.0", arch);
+  };
+  await add("arm64", { app_cpu: "480-960", lyrics_window_time: "6h+", settings_window_time: "none" });
+  await add("arm64", { app_cpu: "480-960", lyrics_window_time: "6h+", settings_window_time: "<10m" });
+  await add("x86_64", { app_cpu: "<30", lyrics_window_time: "none", settings_window_time: "none" });
+  await add("arm64", { lyrics_window_time: "1-3h", settings_window_time: "none" });
+  await add("arm64", { app_cpu: "960+" });
+  const p = (await stats()).performance;
+  const cells = (rows) => rows.flatMap(([b, counts]) => counts.map((n, i) => [b, p.app_cpu[i][0], n])).filter(([, , n]) => n);
+  assert.deepEqual(p.cpu_by_window.lyrics_window_time.map(([b, counts]) => [b, counts.length]),
+                   ["none", "<10m", "10m-1h", "1-3h", "3-6h", "6h+"].map((b) => [b, 7]), "六档时长 × 七档 CPU,0 也列");
+  assert.deepEqual(cells(p.cpu_by_window.lyrics_window_time), [["none", "<30", 1], ["6h+", "480-960", 2]], "两项都报了的机器日才计");
+  assert.deepEqual(cells(p.cpu_by_window.settings_window_time), [["none", "<30", 1], ["none", "480-960", 1], ["<10m", "480-960", 1]]);
+  const arch = (name) => p.by_arch.find((v) => v.arch === name).cpu_by_window;
+  assert.deepEqual(cells(arch("arm64").lyrics_window_time), [["6h+", "480-960", 2]]);
+  assert.deepEqual(cells(arch("x86_64").lyrics_window_time), [["none", "<30", 1]]);
+  assert.deepEqual(p.lyrics_window_time, [["none", 1], ["<10m", 0], ["10m-1h", 0], ["1-3h", 1], ["3-6h", 0], ["6h+", 2]], "单独的分布照样列");
+  assert.equal("cpu_by_window" in p.by_version[0], false, "按版本不拆交叉表");
 });
 
 test("性能分档:/v1/stats 按机器日数各档,整体、按版本、按芯片", async () => {

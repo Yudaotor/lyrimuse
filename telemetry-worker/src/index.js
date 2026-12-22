@@ -190,11 +190,14 @@ const LAYOUT_CLASS_RE = /^[A-Za-z0-9_.$]{1,80}$/;
 const MAX_LAYOUT_LIMITS_PER_DAY = 5;
 // 每天的性能分档:App 与引擎各自的内存峰值(MB)、平时常驻(当天定时读数的中位数,*_memory_median)、每醒着运行一小时的
 // CPU 秒数。跟 Core TelemetryPerformance 的 memoryBuckets / cpuBuckets 同一份,两处一起改(14 章决策 310、343)。
-// 卡顿概况的 app_memory 用同一份内存分档。
+// 卡顿概况的 app_memory 用同一份内存分档。歌词窗口、设置窗口当天对用户可见多久(*_window_time)是 Core TelemetryWindowTime
+// 的 buckets,没开过也报(none),旧版 App 不报(14 章决策 356)。
 const PERF_MEMORY = ["<100", "100-200", "200-400", "400-800", "800+"];
 const PERF_CPU = ["<30", "30-60", "60-120", "120-240", "240-480", "480-960", "960+"];
+const PERF_WINDOW = ["none", "<10m", "10m-1h", "1-3h", "3-6h", "6h+"];
 const PERF_FIELDS = { app_memory: PERF_MEMORY, app_cpu: PERF_CPU, engine_memory: PERF_MEMORY, engine_cpu: PERF_CPU,
-                      app_memory_median: PERF_MEMORY, engine_memory_median: PERF_MEMORY };
+                      app_memory_median: PERF_MEMORY, engine_memory_median: PERF_MEMORY,
+                      lyrics_window_time: PERF_WINDOW, settings_window_time: PERF_WINDOW };
 // 新装机器装机当天的小结(/v1/first-day,每个安装 ID 只收第一份)。名单跟 Core TelemetryFirstDay 同一份,两处一起改。
 // 从这一版起 App 才报性能分档;这份活动该归哪一版见 performanceVersion。
 const PERF_MIN_VERSION = "1.16.0-beta.1";
@@ -941,6 +944,7 @@ async function loadStatsRows(db, since) {
     lyrics_offsets: a.lyrics_offsets == null ? null : safeJSON(a.lyrics_offsets, {}),
     writeback: a.writeback == null ? null : safeJSON(a.writeback, {}),
     perf_version: null,
+    perf_slots: null,
   }));
   // 同一台同一天的心跳与活动互相挂上(h.act / a.beat),卡顿与性能分档每份统计不再按字符串键建表去找。
   const beatOf = new Map(heartbeats.results.map((h) => [h.ix + "|" + h.day, h]));
@@ -1337,28 +1341,58 @@ function performanceVersion(own, next, reports) {
 
 // 性能分档(14 章决策 310):窗口内报了 performance 的机器日,每项按名单顺序列出各档的机器日数(0 也列),
 // 整体、按版本(performanceVersion)、按那天心跳的芯片各一份。days 是报了这一项的机器日数(旧版 App 不报,不算进来;某一项还没有,如当天醒着
-// 不到 10 分钟没有 CPU 分档,那一项不计)。
+// 不到 10 分钟没有 CPU 分档,那一项不计)。整体和按芯片另有 cpu_by_window:窗口可见时长的档 × App CPU 的档,
+// 每格是机器日数,两项都报了的才计。
 function performanceStats(activity) {
-  const group = () => ({ days: 0, ...Object.fromEntries(Object.entries(PERF_FIELDS).map(([k, list]) => [k, new Map(list.map((b) => [b, 0]))])) });
-  const total = group(), versions = new Map(), arches = new Map();
+  // 版本 → 芯片 → 一排计数(PERF_LAYOUT 的格子),整体、按版本、按芯片都从它加出来。
+  const groups = new Map();
   for (const a of activity) {
-    const p = a.performance;
-    if (!p || typeof p !== "object") continue;
-    const h = a.beat;
-    const version = a.perf_version || "(unknown)", arch = (h && h.arch) || "(unknown)";
-    if (!versions.has(version)) versions.set(version, group());
-    if (!arches.has(arch)) arches.set(arch, group());
-    for (const g of [total, versions.get(version), arches.get(arch)]) {
-      g.days += 1;
-      for (const k of Object.keys(PERF_FIELDS)) if (g[k].has(p[k])) g[k].set(p[k], g[k].get(p[k]) + 1);
-    }
+    if (!a.performance || typeof a.performance !== "object") continue;
+    const version = a.perf_version || "(unknown)", arch = (a.beat && a.beat.arch) || "(unknown)";
+    let arches = groups.get(version);
+    if (!arches) groups.set(version, (arches = new Map()));
+    let counts = arches.get(arch);
+    if (!counts) arches.set(arch, (counts = new Int32Array(PERF_LAYOUT.size)));
+    for (const slot of (a.perf_slots ??= perfSlots(a.performance))) counts[slot] += 1;
   }
-  const row = ({ days, ...fields }) => ({ days, ...Object.fromEntries(Object.entries(fields).map(([k, m]) => [k, [...m.entries()]])) });
+  const sum = (list) => list.reduce((t, c) => { for (let i = 0; i < t.length; i++) t[i] += c[i]; return t; }, new Int32Array(PERF_LAYOUT.size));
+  const row = (c) => ({ days: c[0], ...Object.fromEntries(Object.entries(PERF_FIELDS).map(([k, list]) => [k, list.map((b, i) => [b, c[PERF_LAYOUT.field[k] + i]])])) });
+  const crossed = (c) => ({ ...row(c), cpu_by_window: Object.fromEntries(Object.entries(PERF_LAYOUT.cross).map(([k, at]) =>
+    [k, PERF_WINDOW.map((b, w) => [b, PERF_CPU.map((_, i) => c[at + w * PERF_CPU.length + i])])])) });
+  const versions = [...groups].map(([version, arches]) => [version, sum([...arches.values()])]);
+  const arches = [...new Set([...groups.values()].flatMap((m) => [...m.keys()]))]
+    .map((arch) => [arch, sum([...groups.values()].filter((m) => m.has(arch)).map((m) => m.get(arch)))]);
   return {
-    ...row(total),
-    by_version: [...versions].sort((x, y) => compareVersions(y[0], x[0])).map(([version, g]) => ({ version, ...row(g) })),
-    by_arch: [...arches].sort((x, y) => y[1].days - x[1].days || byText(x[0], y[0])).map(([arch, g]) => ({ arch, ...row(g) })),
+    ...crossed(sum(versions.map(([, c]) => c))),
+    by_version: versions.sort((x, y) => compareVersions(y[0], x[0])).map(([version, c]) => ({ version, ...row(c) })),
+    by_arch: arches.sort((x, y) => y[1][0] - x[1][0] || byText(x[0], y[0])).map(([arch, c]) => ({ arch, ...crossed(c) })),
   };
+}
+
+// performanceStats 的计数排成一排:第 0 格是机器日数,接着每个字段各档一格(field 是起点),再是每扇窗的「可见时长 × App CPU」
+// (cross 是起点,按时长一行、行里按 PERF_CPU 的顺序)。
+const PERF_LAYOUT = (() => {
+  const layout = { field: {}, cross: {}, size: 1 };
+  for (const [k, list] of Object.entries(PERF_FIELDS)) { layout.field[k] = layout.size; layout.size += list.length; }
+  for (const k of Object.keys(PERF_FIELDS).filter((k) => PERF_FIELDS[k] === PERF_WINDOW)) {
+    layout.cross[k] = layout.size;
+    layout.size += PERF_WINDOW.length * PERF_CPU.length;
+  }
+  return layout;
+})();
+
+// 一份性能分档各记在哪几格。同一条活动在合并接口的几个窗口里都要算,只解析一次、记在 a.perf_slots 上:每台每天都带这一项时,
+// 逐窗口按键查表要好几百毫秒。时长和 CPU 两项都有的才进交叉表。
+function perfSlots(p) {
+  const slots = [0], at = {};
+  for (const [k, list] of Object.entries(PERF_FIELDS)) {
+    at[k] = list.indexOf(p[k]);
+    if (at[k] >= 0) slots.push(PERF_LAYOUT.field[k] + at[k]);
+  }
+  if (at.app_cpu >= 0) for (const [k, start] of Object.entries(PERF_LAYOUT.cross)) {
+    if (at[k] >= 0) slots.push(start + at[k] * PERF_CPU.length + at.app_cpu);
+  }
+  return slots;
 }
 
 // 歌词时间轴偏移(14 章决策 311):窗口内报了 lyrics_offsets 的机器日(reports,旧版 App 不报、不算进来),按播放器各一行:days 是记到这个

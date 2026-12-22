@@ -301,7 +301,7 @@ struct SettingsView: View {
     @StateObject private var playerHealth = PlayerHealthMonitor()
     /// 这扇窗口看不看得见。「歌词显示」页的几块预览靠它在被遮住 / 最小化时停表,
     /// 见 PreviewHostVisibility.swift。
-    @StateObject private var windowSurface = SettingsWindowSurface()
+    @StateObject private var windowSurface = SettingsWindowSurface(timeKind: .settings)
     /// 窗口关着时详情页换成占位,放下那一页的整棵视图树(见 ClosedWindowContent)。停在哪一页、前进后退记录在根视图上,留着。
     @StateObject private var closedContent = ClosedWindowContent()
     /// 此刻是哪个节日的彩蛋(日期或调试深链),见 Settings/FestivalEasterEgg.swift。
