@@ -11,8 +11,8 @@ import (
 // `[by:]` 写着「天琴实验室AI生成v1.0」「天琴实验室生成」「天琴实验室AI识别v1.0」,或者正文首行是「AI语音识别」的字幕声明。
 // 纯音乐、伴奏被配上别的歌的词就是这一类。
 //
-// 打分层对所有源一视同仁:这一轮有别家正文跟它一致(contentConsensusPeers,现有的互证口径)就照常打分,没有就判
-// scoreRejectMachineGenerated。存量里冠军是这种、又没有互证的条目由 resetMachineGeneratedLyrics 清掉、重新自动匹配。
+// 打分层对所有源一视同仁:这一轮有别家正文跟它一致(contentConsensusPeers,现有的互证口径),或者有一份人工词替它作证
+// (machinewitness.go)就照常打分,都没有就判 scoreRejectMachineGenerated。存量里冠军是这种、又没有互证的条目由 resetMachineGeneratedLyrics 清掉、重新自动匹配。
 // 见 09 章决策 430。
 
 // machineLyricsCredit:`[by:]` 以它开头就是机器生成的。
@@ -38,14 +38,14 @@ const (
 )
 
 // lyricsWinnerUncorroborated:产生这条现在这份歌词的那一轮判决(d,要带明细,见 withDecisionDetails)里,冠军就是它现在的来源、
-// 冠军那条没有别家正文互证。判决里找不到冠军那一条的不算:说不清有没有互证。
+// 冠军那条没有别家正文互证,也没有人工词作证。判决里找不到冠军那一条的不算:说不清有没有互证。
 func lyricsWinnerUncorroborated(e enrichEntry, d *lyricsDecision) bool {
 	if d == nil || d.Winner == "" || d.Winner != e.LyricsSource {
 		return false
 	}
 	for _, c := range d.Candidates {
 		if c.Source == d.Winner && !c.Instrumental && !c.TrackFoundNoLyrics {
-			return !slices.ContainsFunc(c.ConsensusPeers, archivedSourceVouches)
+			return c.MachineWitness == "" && !slices.ContainsFunc(c.ConsensusPeers, archivedSourceVouches)
 		}
 	}
 	return false

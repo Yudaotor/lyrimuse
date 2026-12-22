@@ -50,14 +50,17 @@ func lowConfidencePlainText(scored []scoredLyricCandidateResult, sourceChoice st
 	return "", ""
 }
 
-// autoPlainTextFallback:没有能当冠军的候选时自动收下的纯文本。先是被低可信拦下的那条(lowConfidencePlainText),没有再按
-// plainTextFallbackFromScored 挑只有纯文本的候选。首次解析、升级重试 / 补空两个写入点共用,调用方的前提同
-// plainTextFallbackFromScored。
-func autoPlainTextFallback(scored []scoredLyricCandidateResult, sourceChoice string) (lyrics, source string) {
+// autoPlainTextFallback:没有能当冠军的候选时自动收下的纯文本。先是被低可信拦下的那条(lowConfidencePlainText),它是另一段
+// 录音的词,这一轮有本录音自己的纯文本(ownRecordingPlainText)时用本录音的;没有被拦下的再按 plainTextFallbackFor 挑只有
+// 纯文本的候选。首次解析、升级重试 / 补空两个写入点共用,调用方的前提同 plainTextFallbackFor。
+func autoPlainTextFallback(scored []scoredLyricCandidateResult, sourceChoice string, q plainTextQuery) (lyrics, source string) {
 	if lyrics, source = lowConfidencePlainText(scored, sourceChoice); lyrics != "" {
+		if own, ownSource := ownRecordingPlainText(scored, sourceChoice, q); own != "" {
+			return own, ownSource
+		}
 		return lyrics, source
 	}
-	return plainTextFallbackFromScored(scored)
+	return plainTextFallbackFor(scored, q)
 }
 
 const (

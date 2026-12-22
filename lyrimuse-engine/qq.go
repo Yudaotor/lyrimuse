@@ -1129,12 +1129,12 @@ const qqAlbumDurationMaxDiffSecs = 1.0
 // 见 09 章决策 144、452。
 func qqFallbackCandidates(items []qqSearchItem, artist, title, album string, durationSecs float64, alias func() string) []qqCand {
 	byArtist := func(singer string) bool { return qqArtistOK(true, singer, artist) || qqArtistOK(false, singer, artist) }
-	if cs := qqDashTailCandidates(items, title, album, durationSecs, byArtist, false); len(cs) > 0 {
+	if cs := qqDashTailCandidates(items, artist, title, album, durationSecs, byArtist, false); len(cs) > 0 {
 		return cs
 	}
 	if a := alias(); a != "" {
 		byAlias := func(singer string) bool { return qqArtistOK(true, singer, a) }
-		if cs := qqDashTailCandidates(items, title, album, durationSecs, byAlias, true); len(cs) > 0 {
+		if cs := qqDashTailCandidates(items, artist, title, album, durationSecs, byAlias, true); len(cs) > 0 {
 			return cs
 		}
 	}
@@ -1142,11 +1142,11 @@ func qqFallbackCandidates(items []qqSearchItem, artist, title, album string, dur
 }
 
 // qqDashTailCandidates 是 qqFallbackCandidates 的 ①(viaAlias=false)和 ②(viaAlias=true)。
-func qqDashTailCandidates(items []qqSearchItem, title, album string, durationSecs float64, artistOK func(singer string) bool, viaAlias bool) []qqCand {
+func qqDashTailCandidates(items []qqSearchItem, artist, title, album string, durationSecs float64, artistOK func(singer string) bool, viaAlias bool) []qqCand {
 	local := dashTailAsBracket(title)
 	var cs []qqCand
 	for _, it := range items {
-		if it.Mid == "" || !artistOK(it.Singer) || versionTagsRejected(title, album, durationSecs, it.Name, it.Album, it.Interval) {
+		if it.Mid == "" || !artistOK(it.Singer) || versionTagsRejected(artist, title, album, durationSecs, it.Singer, it.Name, it.Album, it.Interval) {
 			continue
 		}
 		name := dashTailAsBracket(it.Name)
@@ -1180,7 +1180,7 @@ func qqAlbumDurationCandidates(items []qqSearchItem, artist, title, album string
 			d = -d
 		}
 		if it.Mid == "" || it.Interval <= 0 || d > qqAlbumDurationMaxDiffSecs || !qqArtistOK(true, it.Singer, artist) ||
-			albumScore(it.Album, album) < 100 || versionTagsRejected(title, album, durationSecs, it.Name, it.Album, it.Interval) {
+			albumScore(it.Album, album) < 100 || versionTagsRejected(artist, title, album, durationSecs, it.Singer, it.Name, it.Album, it.Interval) {
 			continue
 		}
 		hit = append(hit, qqCand{mid: it.Mid, title: it.Name, artist: it.Singer, album: it.Album, interval: it.Interval})

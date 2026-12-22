@@ -160,6 +160,8 @@ type lyricsDecisionCandidate struct {
 	// 中位 23 分、55.9% 是"分差<=40 且双方都有共识分")。名单由 contentConsensusPeers
 	// 算好、经 scoredLyricCandidateResult.ConsensusPeers 抄进来,服从"只写不读"铁律。
 	ConsensusPeers []string `json:"consensus_peers,omitempty"`
+	// MachineWitness:见 lyricCandidate.machineWitness:这份机器转写是谁的人工词作的证。
+	MachineWitness string `json:"machine_witness,omitempty"`
 }
 
 // 决策存档的 path 取值全集。
@@ -251,6 +253,7 @@ func newLyricsDecision(
 			PlayerInstrumental:         c.PlayerInstrumental,
 			BakedTranslationLines:      c.BakedTranslationLines,
 			ConsensusPeers:             c.ConsensusPeers,
+			MachineWitness:             c.MachineWitness,
 		})
 	}
 	d.WinnerArtist = decisionWinnerArtist(d)

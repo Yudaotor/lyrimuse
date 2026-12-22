@@ -705,7 +705,7 @@ func TestVersionTagsForeignLiveAndAcoustic(t *testing.T) {
 	// 真实数据:Airbag 现场版对录音室版那条,检索闸拒;对现场专辑那条不拒;「(Live)」跟「(En Vivo)」是同一个版本声明。
 	songs := amFixSongs(t, "search-airbag-stripped.json")
 	for _, s := range songs {
-		rej := versionTagsRejected("Intoxicarme (En Vivo)", "Airbag (En Vivo, Estadio Vélez)", 196.3, s.Attributes.Name, s.Attributes.AlbumName, float64(s.Attributes.DurationInMillis)/1000)
+		rej := versionTagsRejected("", "Intoxicarme (En Vivo)", "Airbag (En Vivo, Estadio Vélez)", 196.3, "", s.Attributes.Name, s.Attributes.AlbumName, float64(s.Attributes.DurationInMillis)/1000)
 		if rej != (s.ID == "1586878475") {
 			t.Errorf("%s %s:检索闸 %v", s.ID, s.Attributes.Name, rej)
 		}

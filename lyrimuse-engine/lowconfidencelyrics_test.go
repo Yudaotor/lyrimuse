@@ -62,22 +62,22 @@ func TestLowConfidenceOtherRecordingOnlyPlainText(t *testing.T) {
 		if picked != nil {
 			continue
 		}
-		lyrics, source := autoPlainTextFallback(c.scored, "")
+		lyrics, source := autoPlainTextFallback(c.scored, "", plainTextQuery{})
 		if lyrics != c.wantPlain || source != c.wantSource {
 			t.Errorf("%s: 纯文本兜底 %q/%q,期望 %q/%q", c.name, source, lyrics, c.wantSource, c.wantPlain)
 		}
 	}
 	// 本该赢的那条不是低可信的(调用方的前提不成立):不拿它的正文,照旧挑只有纯文本的候选。
 	normal := []scoredLyricCandidateResult{lowConfidenceCandidate("lrclib", 300), {Source: "qq", Lyrics: "x\ny\nz", Score: -1, PlainTextOnly: true}}
-	if lyrics, source := autoPlainTextFallback(normal, ""); lyrics != "x\ny\nz" || source != "qq" {
+	if lyrics, source := autoPlainTextFallback(normal, "", plainTextQuery{}); lyrics != "x\ny\nz" || source != "qq" {
 		t.Errorf("本该赢的不是低可信的,不该取它的正文,得到 %q/%q", source, lyrics)
 	}
 	// 用户选定过来源:只看那个源的。
 	scored := []scoredLyricCandidateResult{lowConfidenceCandidate("deezer", 1, overshoot), lowConfidenceCandidate("qq", 1, overshoot)}
-	if _, source := autoPlainTextFallback(scored, "qq"); source != "qq" {
+	if _, source := autoPlainTextFallback(scored, "qq", plainTextQuery{}); source != "qq" {
 		t.Errorf("选定了 qq,纯文本应取 qq 那条,得到 %q", source)
 	}
-	if lyrics, _ := autoPlainTextFallback(scored, "lrclib"); lyrics != "" {
+	if lyrics, _ := autoPlainTextFallback(scored, "lrclib", plainTextQuery{}); lyrics != "" {
 		t.Errorf("选定的源没有候选,不该取别家的,得到 %q", lyrics)
 	}
 }
@@ -97,7 +97,7 @@ func TestLowConfidenceOtherRecordingPriorityMode(t *testing.T) {
 	if p := pickLyricCandidate([]scoredLyricCandidateResult{low}); p != nil {
 		t.Errorf("只有低可信的那条时不该有冠军,得到 %s", p.Source)
 	}
-	if _, source := autoPlainTextFallback([]scoredLyricCandidateResult{low}, ""); source != "deezer" {
+	if _, source := autoPlainTextFallback([]scoredLyricCandidateResult{low}, "", plainTextQuery{}); source != "deezer" {
 		t.Errorf("顺序优先下同样当纯文本,得到 %q", source)
 	}
 }

@@ -41,22 +41,22 @@ func TestPlainTextWithoutLyrics(t *testing.T) {
 func TestPlainTextFallbackSkipsTextWithoutLyrics(t *testing.T) {
 	beibei := scoredLyricCandidateResult{Source: lyricSourceLRCLIB, Score: -1, PlainTextOnly: true, Lyrics: "贝贝", Title: "贝贝"}
 	credits := scoredLyricCandidateResult{Source: lyricSourceNetease, Score: -1, Lyrics: "[00:00.00]贝贝 - 李荣浩\n[00:01.00]词：李荣浩\n[00:02.00]曲：李荣浩", Title: "贝贝"}
-	if lyrics, source := plainTextFallbackFromScored([]scoredLyricCandidateResult{credits, beibei}); lyrics != "" || source != "" {
+	if lyrics, source := plainTextFallbackFor([]scoredLyricCandidateResult{credits, beibei}, plainTextQuery{}); lyrics != "" || source != "" {
 		t.Fatalf("只有一行歌名的纯文本不该收:%q from %q", lyrics, source)
 	}
-	if lyrics, source := autoPlainTextFallback([]scoredLyricCandidateResult{credits, beibei}, ""); lyrics != "" || source != "" {
+	if lyrics, source := autoPlainTextFallback([]scoredLyricCandidateResult{credits, beibei}, "", plainTextQuery{}); lyrics != "" || source != "" {
 		t.Fatalf("自动兜底同样不该收:%q from %q", lyrics, source)
 	}
 	real := scoredLyricCandidateResult{Source: lyricSourceQQ, Score: -1, PlainTextOnly: true, Lyrics: "第一句\n第二句\n第三句", Title: "贝贝"}
-	if lyrics, source := plainTextFallbackFromScored([]scoredLyricCandidateResult{beibei, real}); source != lyricSourceQQ || lyrics != real.Lyrics {
+	if lyrics, source := plainTextFallbackFor([]scoredLyricCandidateResult{beibei, real}, plainTextQuery{}); source != lyricSourceQQ || lyrics != real.Lyrics {
 		t.Fatalf("别家有真纯文本时用别家的,得到 %q from %q", lyrics, source)
 	}
 	local := scoredLyricCandidateResult{Source: "localfile", Score: -1, PlainTextOnly: true, Lyrics: "贝贝", Title: "贝贝"}
-	if lyrics, source := plainTextFallbackFromScored([]scoredLyricCandidateResult{local, real}); source != lyricSourceQQ || lyrics != real.Lyrics {
+	if lyrics, source := plainTextFallbackFor([]scoredLyricCandidateResult{local, real}, plainTextQuery{}); source != lyricSourceQQ || lyrics != real.Lyrics {
 		t.Fatalf("本地文件那一档里没有歌词的同样跳过,得到 %q from %q", lyrics, source)
 	}
 	short := scoredLyricCandidateResult{Source: lyricSourceLRCLIB, Score: -1, PlainTextOnly: true, Lyrics: "Gate gate paragate\nParasamgate bodhi svaha", Title: "The Heart Sutra"}
-	if lyrics, _ := plainTextFallbackFromScored([]scoredLyricCandidateResult{short}); lyrics != short.Lyrics {
+	if lyrics, _ := plainTextFallbackFor([]scoredLyricCandidateResult{short}, plainTextQuery{}); lyrics != short.Lyrics {
 		t.Fatalf("两句的真歌词照收,得到 %q", lyrics)
 	}
 }

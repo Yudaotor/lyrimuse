@@ -304,7 +304,7 @@ const (
 	bakedCustom
 )
 
-// PlainTextOrder:没有带时间轴的候选、退到纯文本时这个源排在哪一档(plainTextFallbackFromScored)。
+// PlainTextOrder:没有带时间轴的候选、退到纯文本时这个源排在哪一档(plainTextFallbackFor)。
 type PlainTextOrder int
 
 const (
@@ -469,6 +469,9 @@ type ProviderDescriptor struct {
 	ConsensusWeight ConsensusWeight
 	// HandTypedTimeline:时间轴是上传者手打的。它那份跟正文共识的另一家整体错开时扣分(applyHandTypedTimelinePenalty)。
 	HandTypedTimeline bool
+	// MachineTranscripts:交的词里会有天琴实验室的机器转写(腾讯系的几家,和存下它们歌词的本机来源)。它的纯文本不能替别家的机器
+	// 转写作证(vouchMachineTranscripts):多半是同一份转写。
+	MachineTranscripts bool
 	// YieldsToPeerNoLyrics:这一轮别家明说这首是纯音乐或没有歌词、它的候选又没有别家正文互证时判废(applyPeerNoLyricsYield)。
 	// 给曲库里常有人在纯音乐上填词、贴别的歌的词的源。
 	YieldsToPeerNoLyrics bool
@@ -891,6 +894,12 @@ func (r *lyricProviderRegistry) sourceTimelineHandTyped(source string) bool {
 func (r *lyricProviderRegistry) sourceYieldsToPeerNoLyrics(source string) bool {
 	d := r.descriptor(source)
 	return d != nil && d.YieldsToPeerNoLyrics
+}
+
+// sourceCarriesMachineTranscripts:source 交的词里会有天琴机器转写(描述符的 MachineTranscripts)。没登记的名字不会。
+func (r *lyricProviderRegistry) sourceCarriesMachineTranscripts(source string) bool {
+	d := r.descriptor(source)
+	return d != nil && d.MachineTranscripts
 }
 
 // sourceRequiresPeerConsensus:source 的候选要有别家正文互证才能用(描述符的 RequiresPeerConsensus)。没登记的名字不要求。

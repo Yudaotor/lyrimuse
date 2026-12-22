@@ -309,7 +309,7 @@ func TestLanguageVersionAbbreviations(t *testing.T) {
 	if versionTagsMismatch("RINGA LINGA (JPN Ver.)", "RISE", "RINGA LINGA (Japanese Ver.)", "RISE") {
 		t.Error("JPN Ver. 跟 Japanese Ver. 是同一个声明")
 	}
-	if !versionTagsRejected("Ringa Linga", "Rise", 227.0, "RINGA LINGA (JPN Ver.)", "RISE", 228.572) {
+	if !versionTagsRejected("", "Ringa Linga", "Rise", 227.0, "", "RINGA LINGA (JPN Ver.)", "RISE", 228.572) {
 		t.Error("同专辑、时长差 0.7% 也证明不了是同一次录音:语种版本不在豁免里")
 	}
 }

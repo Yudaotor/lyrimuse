@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	neturl "net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -42,6 +43,8 @@ type lrclibResult struct {
 	// 钉死在 -1**——绝不能让它被 pickLyricCandidate/自动路径当成可用候选选中,只有"搜索
 	// 候选歌词"弹窗里用户自己明确点选"采用此候选"才能用它。
 	plainOnly bool
+	// ownPlain:交出去的那份带时间轴、时长却不是本地这条录音的,而这条录音自己有一份纯文本(lrclibKeepOwnPlain)。
+	ownPlain recordingPlainText
 }
 
 var (
@@ -77,7 +80,7 @@ func (p lrclibProvider) QueryIndependentFailure() string { return lrclibLastFail
 
 func (p lrclibProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) SourceResult {
 	r := lrclibLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
-	return SourceResult{lyr: r.lyrics, yrc: r.yrc, roma: r.roma, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, srcDur: r.durationSecs, instrumental: r.instrumental, plainOnly: r.plainOnly}
+	return SourceResult{lyr: r.lyrics, yrc: r.yrc, roma: r.roma, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, srcDur: r.durationSecs, instrumental: r.instrumental, plainOnly: r.plainOnly, ownPlain: r.ownPlain}
 }
 
 // lrclibLyric 是网易云/QQ 音乐都没能给出逐行歌词时的第三档兜底。LRCLIB(lrclib.net)
@@ -119,7 +122,7 @@ func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs 
 	}
 	if !settled(r) && form != (lrclibForm{}) {
 		if c := resolveLRCLIBForm(ctx, form, durationSecs); lrclibResultRank(c, durationSecs) > lrclibResultRank(r, durationSecs) {
-			r = c
+			r = lrclibKeepOwnPlain(c, r, durationSecs)
 		}
 	}
 	complete := sub.complete(ctx)
@@ -136,6 +139,18 @@ func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs 
 		lrclibNoneCache.put(key, lrclibCached{asked: durationSecs, form: form})
 	}
 	return r
+}
+
+// lrclibAnswered:这首刚问过 LRCLIB、而且问成了(有结论,含查无)。没问成(限流、连不上)的不进缓存。
+func lrclibAnswered(artist, title, album string, durationSecs float64) bool {
+	key := lrclibCacheKey(artist, title, album, durationSecs)
+	lrclibMu.Lock()
+	known, ok := lrclibCache.get(key)
+	lrclibMu.Unlock()
+	if !ok || !sameAskedDuration(known.asked, durationSecs) {
+		known, ok = lrclibNoneCache.get(key)
+	}
+	return ok && sameAskedDuration(known.asked, durationSecs)
 }
 
 // lrclibCacheKey:artist|title|album 再加一位「本地时长知不知道」。不知道时 get 不带 duration,服务端交最早入库的那条,search
@@ -203,9 +218,9 @@ func resolveLRCLIBLyricLocalForms(ctx context.Context, artist, title, album stri
 	}
 	second := resolveLRCLIBLyric(ctx, artist, title, "", durationSecs)
 	if lrclibResultRank(second, durationSecs) > lrclibResultRank(first, durationSecs) {
-		return second
+		return lrclibKeepOwnPlain(second, first, durationSecs)
 	}
-	return first
+	return lrclibKeepOwnPlain(first, second, durationSecs)
 }
 
 // lrclibResultRank 给 resolveLRCLIBLyric 的结果排个高低:带时间轴且时长对得上 > 纯音乐(search 里也没挑出同一版带时间轴的)
@@ -287,9 +302,24 @@ func resolveLRCLIBLyric(ctx context.Context, artist, title, album string, durati
 	}
 	s := lrclibSearch(ctx, artist, title, album, durationSecs, 5*time.Second)
 	if s.instrumental || (s.lyrics != "" && !s.plainOnly) || fallback.lyrics == "" {
-		return s
+		return lrclibKeepOwnPlain(s, fallback, durationSecs)
 	}
 	return fallback
+}
+
+// lrclibKeepOwnPlain:r 带时间轴、自报时长却不是本地这条录音的,other(同一次查询里的另一份)有本录音的纯文本时,记在
+// r.ownPlain 上:时间轴那份照旧交出去打分,都不能滚动显示时纯文本兜底用本录音这份(autoPlainTextFallback)。见 09 章决策 528。
+func lrclibKeepOwnPlain(r, other lrclibResult, durationSecs float64) lrclibResult {
+	if r.lyrics == "" || r.plainOnly || r.ownPlain.lyrics != "" || recordingLengthMatches(r.durationSecs, durationSecs) {
+		return r
+	}
+	switch {
+	case other.ownPlain.lyrics != "":
+		r.ownPlain = other.ownPlain
+	case other.plainOnly && other.lyrics != "" && recordingLengthMatches(other.durationSecs, durationSecs):
+		r.ownPlain = recordingPlainText{lyrics: other.lyrics, title: other.title, artist: other.artist, album: other.album, durationSecs: other.durationSecs}
+	}
+	return r
 }
 
 // lrclibRequest 是三级共用的请求执行 + JSON 解码,out 传指针。
@@ -493,10 +523,12 @@ func lrclibItemExtras(it lrclibSearchItem) lyricsfileExtras {
 	return lyricsfileExtrasFrom(it.Lyricsfile, it.SyncedLyrics)
 }
 
-// lrclibSearchItems 只取一次 /api/search 的候选数组,不做挑选。
+// lrclibSearchItems 只取一次 /api/search 的候选数组,不做挑选。artist 为空时只按歌名搜。
 func lrclibSearchItems(ctx context.Context, artist, title string, timeout time.Duration) []lrclibSearchItem {
-	u := "https://lrclib.net/api/search?artist_name=" + neturl.QueryEscape(artist) +
-		"&track_name=" + neturl.QueryEscape(title)
+	u := "https://lrclib.net/api/search?track_name=" + neturl.QueryEscape(title)
+	if artist != "" {
+		u += "&artist_name=" + neturl.QueryEscape(artist)
+	}
 	var items []lrclibSearchItem
 	if !lrclibRequest(ctx, u, timeout, &items) {
 		return nil
@@ -523,7 +555,18 @@ func lrclibPickResult(items []lrclibSearchItem, artist, title, album string, dur
 	if plainOnly {
 		return lrclibResult{lyrics: best.PlainLyrics, plainOnly: true, durationSecs: best.Duration, title: best.TrackName, artist: best.ArtistName, album: best.AlbumName}
 	}
-	return lrclibTimedResult(*best)
+	r := lrclibTimedResult(*best)
+	if !recordingLengthMatches(r.durationSecs, durationSecs) {
+		if p, _ := pickLRCLIBSearchResultDetailed(lrclibUntimedItems(items), artist, title, album, durationSecs, true); p != nil {
+			r = lrclibKeepOwnPlain(r, lrclibResult{lyrics: p.PlainLyrics, plainOnly: true, durationSecs: p.Duration, title: p.TrackName, artist: p.ArtistName, album: p.AlbumName}, durationSecs)
+		}
+	}
+	return r
+}
+
+// lrclibUntimedItems:items 里没有带时间轴的正文、只有纯文本的那几条。
+func lrclibUntimedItems(items []lrclibSearchItem) []lrclibSearchItem {
+	return slices.DeleteFunc(slices.Clone(items), func(it lrclibSearchItem) bool { return isTimedLRC(it.SyncedLyrics) || it.PlainLyrics == "" })
 }
 
 // lrclibInstrumentalSameCutSecs:get 说纯音乐时,search 里带时间轴的条目自报时长跟本地时长、跟 get 那条的时长都得差在这么多秒
@@ -676,7 +719,7 @@ func pickLRCLIBSearchResultDetailed(items []lrclibSearchItem, artist, title, alb
 		// 组合:本地专辑《My Space 演唱會紀念盤》(专辑名推导出 live)对上 lrclib 的截短
 		// 拼法 "My Space"(推导不出)会误判 mismatch,而这里有 it.Duration 可查,豁免的
 		// 四道门查得动——不加的话同场对版在召回层就被扔掉,连进打分的机会都没有。
-		if versionTagsRejected(title, album, durationSecs, it.TrackName, it.AlbumName, it.Duration) {
+		if versionTagsRejected(artist, title, album, durationSecs, it.ArtistName, it.TrackName, it.AlbumName, it.Duration) {
 			continue
 		}
 		if durationSecs <= 0 {

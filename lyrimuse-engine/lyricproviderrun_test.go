@@ -305,6 +305,8 @@ var localLyricSources = []struct{ name, file, entry, call string }{
 		"artist, title, _ := env.IdentityFields()\n\tr, _ := anyListenLocalLyricsFor(ctx, artist, title, q.DurationSecs)\n\treturn r"},
 	{ytmRsLocalLyricsSource, "ytmrslyrics.go", "ytmRsLocalLyricsFor",
 		"artist, title, _ := env.IdentityFields()\n\tr, _ := ytmRsLocalLyricsFor(artist, title)\n\treturn r"},
+	{streetVoiceLocalLyricsSource, "streetvoicelyrics.go", "streetVoiceLocalLyricsFor",
+		"artist, title, _ := env.IdentityFields()\n\tr, _ := streetVoiceLocalLyricsFor(artist, title, q.DurationSecs)\n\treturn r"},
 	{importLyricsSource, "importstore.go", "importedLyricsFor",
 		"artist, title, album := env.IdentityFields()\n\tr, _ := importedLyricsFor(artist, title, album, q.DurationSecs)\n\treturn r"},
 }

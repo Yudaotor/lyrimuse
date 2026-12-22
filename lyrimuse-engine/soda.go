@@ -771,7 +771,7 @@ func sodaCandidateScore(item sodaSearchItem, artist, title, album string, durati
 		}
 		score = 0
 	}
-	if versionTagsRejected(title, album, durationSecs, item.Name, item.Album, item.Duration) {
+	if versionTagsRejected(artist, title, album, durationSecs, item.Artist, item.Name, item.Album, item.Duration) {
 		return -1
 	}
 	if sodaNoVocalsElsewhere(item, title, album) && durationSecs > 0 && item.Duration > 0 &&

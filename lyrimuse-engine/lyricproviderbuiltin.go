@@ -6,9 +6,9 @@ const (
 	peerGroupGlobal  = "global"
 )
 
-// builtinLyricProviderList 交编在核心里的十六个联网歌词源和六路本机来源,各一份描述符、一份实现,每调一次是新的一组。
+// builtinLyricProviderList 交编在核心里的十六个联网歌词源和九路本机来源,各一份描述符、一份实现,每调一次是新的一组。
 // 联网源的登记顺序不带语义,先后看各自的 Order / TieRank / DefaultPriorityRank;本机类源调度按登记的先后同步问
-// (runLocalLyricProviders):KKBOX、Spotify、Amazon Music、文件旁的歌词、洛雪、导入库。
+// (runLocalLyricProviders):KKBOX、Spotify、Amazon Music、文件旁的歌词、洛雪、Any Listen、ytm-rs、街声、导入库。
 func builtinLyricProviderList() []LyricProvider {
 	r := &builtinLyricSources{}
 
@@ -32,6 +32,7 @@ func builtinLyricProviderList() []LyricProvider {
 		Name: lyricSourceQQ, Order: 2, TieRank: 2, DefaultPriorityRank: 3,
 		Hosts: []HostRule{{"qq.com", hostWithSubdomains}}, MaxInflight: 4,
 		Baked: bakedAdopt, ParenBackground: true, CarriesKana: true, InstrumentalRank: 2, PlainText: plainTextLast,
+		MachineTranscripts: true,
 		Assembly: &CandidateAssembly{
 			Reads: fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldAlbum | fieldCover | fieldLanguage |
 				fieldLocalIdentity | fieldPlainText,
@@ -45,6 +46,7 @@ func builtinLyricProviderList() []LyricProvider {
 		Name: lyricSourceKugou, Order: 3, TieRank: 3, DefaultPriorityRank: 1,
 		Hosts: []HostRule{{"kugou.com", hostWithSubdomains}},
 		Baked: bakedAdopt, ParenBackground: true, CarriesKana: true, InstrumentalRank: 5,
+		MachineTranscripts: true,
 		Assembly: &CandidateAssembly{
 			Reads: fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldAlbum | fieldCover | fieldLanguage |
 				fieldLocalIdentity,
@@ -69,7 +71,7 @@ func builtinLyricProviderList() []LyricProvider {
 	}, 0)})
 
 	r.implement(amllProvider{desc: r.registerBuiltin(&ProviderDescriptor{
-		Name: lyricSourceAMLL, Order: 5, TieRank: 25, DefaultPriorityRank: 5,
+		Name: lyricSourceAMLL, Order: 5, TieRank: 26, DefaultPriorityRank: 5,
 		// raw.githubusercontent.com 和 jsDelivr 两个是 amll-ttml-db 的镜像(sourcefallback.go 的 amllBases),api.amll.dev 是 AMLL
 		// 官方接口(amllttml.go 的 amllAPIBase),全仓只有 amll 请求它们。
 		Hosts: []HostRule{
@@ -104,6 +106,7 @@ func builtinLyricProviderList() []LyricProvider {
 		Name: lyricSourceKuwo, Order: 7, TieRank: 6, DefaultPriorityRank: 7,
 		Hosts: []HostRule{{"kuwo.cn", hostWithSubdomains}},
 		Baked: bakedCustom, BakedSplit: adoptKuwoBakedTranslation, ParenBackground: true,
+		MachineTranscripts: true,
 		// 译文只有从正文里摘出来的那份(BakedSplit),固定中文;中文歌里那段外文被它译全了的,打分那道「可用」不认也照收。
 		Assembly: &CandidateAssembly{
 			Reads:       fieldWordTiming | fieldSourceDuration | fieldAlbum | fieldCover | fieldLocalIdentity,
@@ -275,7 +278,7 @@ func builtinLyricProviderList() []LyricProvider {
 	}, privLocalClientIdentity)})
 	r.implement(lxMusicLocalProvider{desc: r.registerBuiltin(&ProviderDescriptor{
 		Name: lxMusicLocalLyricsSource, Kind: providerKindPlayerLocal, TieRank: 19, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityWithPlayerLocal,
-		ParenBackground: true,
+		ParenBackground: true, MachineTranscripts: true,
 		// 存下的是国内平台原版的译文 / 音译轨,译文固定中文。
 		Assembly: &CandidateAssembly{
 			Reads:       fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldAlbum | fieldLocalIdentity,
@@ -284,7 +287,7 @@ func builtinLyricProviderList() []LyricProvider {
 	}, privLocalClientIdentity)})
 	r.implement(anyListenLocalProvider{desc: r.registerBuiltin(&ProviderDescriptor{
 		Name: anyListenLocalLyricsSource, Kind: providerKindPlayerLocal, TieRank: 20, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityWithPlayerLocal,
-		ParenBackground: true,
+		ParenBackground: true, MachineTranscripts: true,
 		// 存下的是国内平台原版的译文 / 音译轨,译文固定中文。
 		Assembly: &CandidateAssembly{
 			Reads:       fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldLocalIdentity,
@@ -298,6 +301,11 @@ func builtinLyricProviderList() []LyricProvider {
 			Reads:       fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldLocalIdentity | fieldPlainText | fieldBackground,
 			Translation: translationDeclared,
 		},
+	}, privLocalClientIdentity)})
+	r.implement(streetVoiceLocalProvider{desc: r.registerBuiltin(&ProviderDescriptor{
+		Name: streetVoiceLocalLyricsSource, Kind: providerKindPlayerLocal, TieRank: 25, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityWithPlayerLocal,
+		PlainText: plainTextFirst,
+		Assembly:  &CandidateAssembly{Reads: fieldSourceDuration | fieldLocalIdentity | fieldPlainText},
 	}, privLocalClientIdentity)})
 	r.implement(importLibraryProvider{desc: r.registerBuiltin(&ProviderDescriptor{
 		Name: importLyricsSource, Kind: providerKindUserLibrary, TieRank: 22, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityAboveAll,

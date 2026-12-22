@@ -890,7 +890,7 @@ const kugouAlbumDurationMaxDiffSecs = 1.0
 // ①～③ 有几条放行时按 kugouRankSongs 排。见 09 章决策 148。
 func kugouFallbackSong(pool []kugouSong, artist, title, album string, durationSecs float64) *kugouSong {
 	versionOK := func(s *kugouSong) bool {
-		return !versionTagsRejected(title, album, durationSecs, s.SongName, s.AlbumName, s.Duration)
+		return !versionTagsRejected(artist, title, album, durationSecs, s.SingerName, s.SongName, s.AlbumName, s.Duration)
 	}
 	near := func(s *kugouSong) bool {
 		return durationsWithin(s.Duration, durationSecs, kugouFallbackDurationTolerance)
@@ -941,7 +941,7 @@ func kugouAlbumDurationSong(pool []kugouSong, artist, title, album string, durat
 		s := &pool[i]
 		if s.Hash == "" || s.Duration <= 0 || math.Abs(s.Duration-durationSecs) > kugouAlbumDurationMaxDiffSecs ||
 			!lyricSourceArtistMatches(s.SingerName, artist) || albumScore(s.AlbumName, album) < 100 ||
-			versionTagsRejected(title, album, durationSecs, s.SongName, s.AlbumName, s.Duration) {
+			versionTagsRejected(artist, title, album, durationSecs, s.SingerName, s.SongName, s.AlbumName, s.Duration) {
 			continue
 		}
 		if hit != nil {

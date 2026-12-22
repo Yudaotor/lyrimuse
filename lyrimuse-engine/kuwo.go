@@ -396,7 +396,7 @@ func kuwoCandidateScore(item kuwoSearchItem, artist, title, album string, durati
 		!lyricRecordingTriangleMatchesGuarded(name, item.Album, item.Artist, kuwoDurationSecs(item.Duration), title, album, artist, durationSecs) {
 		return -1
 	}
-	if versionTagsRejected(title, album, durationSecs, name, item.Album, kuwoDurationSecs(item.Duration)) {
+	if versionTagsRejected(artist, title, album, durationSecs, item.Artist, name, item.Album, kuwoDurationSecs(item.Duration)) {
 		return -1
 	}
 	score := 100

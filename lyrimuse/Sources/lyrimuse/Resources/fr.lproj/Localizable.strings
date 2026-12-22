@@ -104,7 +104,7 @@
 "%@ 点" = "%@ h";
 "%@ 的单集文字稿缓存位于受保护的目录中。授权后可逐词显示有文字稿的单集；未授权时不显示单集" = "%@ garde les transcriptions d’épisodes dans un dossier protégé. Avec l’accès, les épisodes qui en ont une l’affichent mot à mot ; sinon, les épisodes ne sont pas affichés";
 "%@ 的播放队列位于受保护的目录中。授权后可预先解析即将播放的歌曲；未授权时改为预先解析同一专辑中的其他歌曲" = "%@ garde sa file d’attente dans un dossier protégé. Avec l’accès, les morceaux à venir sont préparés à l’avance ; sinon, ce sont d’autres morceaux du même album";
-"%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长和歌曲页；未授权时改用歌词提供的时长" = "%@ garde son cache de morceaux dans un dossier protégé. Avec l’accès, la durée et la page de chaque morceau sont lues ; sinon, la durée indiquée par les paroles est utilisée";
+"%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长、歌词和歌曲页；未授权时改用歌词提供的时长" = "%@ garde son cache de morceaux dans un dossier protégé. Avec l’accès, la durée, les paroles et la page de chaque morceau sont lues ; sinon, la durée indiquée par les paroles est utilisée";
 "%@ 的歌词缓存、播放队列、喜欢列表和封面位于受保护的目录中。授权后可直接使用本机已有的歌词和封面、预先解析即将播放的歌曲并显示喜欢按钮；未授权时仍可联网查找歌词和封面" = "%@ stocke son cache de paroles, sa file d’attente, ses favoris et ses illustrations dans des dossiers protégés. Avec l’accès, les paroles et illustrations déjà présentes sur ce Mac sont utilisées directement, les morceaux à venir sont résolus à l’avance et le bouton Favori s’affiche ; sans lui, paroles et illustrations sont toujours recherchées en ligne";
 "%@ 的歌词缓存位于受系统保护的目录中。授予「完全磁盘访问权限」后，可直接使用本机已有的逐字歌词，无需每次联网搜索" = "%@ stocke son cache de paroles dans un dossier protégé par le système. Accordez l’accès complet au disque pour utiliser directement les paroles mot à mot déjà sur ce Mac, sans recherche en ligne";
 "%@ 的歌词缓存和播放队列位于受保护的目录中。授权后可直接使用本机已有的歌词，并预先解析即将播放的歌曲；未授权时仍可联网查找歌词" = "%@ stocke son cache de paroles et sa file d’attente dans des dossiers protégés. Avec l’accès, les paroles déjà présentes sur ce Mac sont utilisées directement et les morceaux à venir sont résolus à l’avance ; sans lui, les paroles sont toujours recherchées en ligne";
@@ -1250,7 +1250,7 @@
 "完全磁盘访问权限可让%@直接使用本机已有的歌词，仅读取其歌词缓存和播放队列" = "L’accès complet au disque permet à %@ d’utiliser les paroles déjà sur ce Mac ; seuls le cache de paroles et la file d’attente sont lus";
 "完全磁盘访问权限可让%@逐词显示单集文字稿，仅读取其文字稿缓存" = "L’accès complet au disque permet d’afficher mot à mot les transcriptions d’épisodes de %@ ; seul leur cache de transcriptions est lu";
 "完全磁盘访问权限可让%@预先解析即将播放的歌曲，仅读取其播放队列" = "L’accès complet au disque permet de préparer à l’avance les morceaux à venir dans %@ ; seule sa file d’attente est lue";
-"完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存" = "L’accès complet au disque permet de lire la durée et la page des morceaux de %@ ; seul son cache de morceaux est lu";
+"完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存" = "L’accès complet au disque permet de lire la durée, les paroles et la page des morceaux de %@ ; seul son cache de morceaux est lu";
 "完成" = "Terminé";
 "完成后 ListenBrainz 会发一封导出邮件，无需处理" = "Une fois l’export terminé, ListenBrainz vous enverra un e-mail ; aucune action n’est nécessaire";
 "完成调整宽度" = "Terminer l’ajustement";
@@ -2355,7 +2355,7 @@
 "未获得完全磁盘访问权限，无法读取 %@ 的播放队列" = "Pas d’accès complet au disque ; impossible de lire la file d’attente de %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词" = "Pas d’accès complet au disque ; impossible de lire les paroles locales de %@";
 "未获得完全磁盘访问权限，无法读取 %@ 的本机歌词、封面和喜欢列表" = "Pas d’accès complet au disque ; impossible de lire les paroles locales, les illustrations et les favoris de %@";
-"未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页" = "Pas d’accès complet au disque ; impossible de lire la durée et la page des morceaux de %@";
+"未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长、歌词和歌曲页" = "Pas d’accès complet au disque ; impossible de lire la durée, les paroles et la page des morceaux de %@";
 "未获得辅助功能权限，%@ 不显示喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Autorisation Accessibilité manquante : %@ n’a pas de bouton Favori et ne peut pas mettre en pause, reprendre ni changer de morceau sans le focus multimédia du système";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "Pas d’autorisation Accessibilité ; les boutons Aléatoire, Répéter et Favori de %@ sont masqués et la lecture ne peut pas être contrôlée sans le focus";
 "未获得辅助功能权限，%@ 不显示随机、循环与喜欢按钮，失去系统媒体焦点时也无法控制暂停、恢复和切换上一首或下一首" = "Autorisation Accessibilité manquante : les boutons Aléatoire, Répéter et Favori de %@ sont masqués, et Lyrimuse ne peut pas mettre en pause, reprendre ou changer de morceau sans le focus multimédia du système";

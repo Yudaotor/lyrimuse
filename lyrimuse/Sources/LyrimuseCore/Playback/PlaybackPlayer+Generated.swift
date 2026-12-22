@@ -22,7 +22,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case soda = "soda_music"
     /// Electron 应用,走 media-control,没有 AppleScript 字典、没有沙盒。播放中约每 1.06 秒重发一次锚点,位置精确到微秒、跟墙钟一致(实测 92 秒累计偏差 0.8 毫秒),归 cleanExtrapolated —— 跟它此前作为信任播放器走的是同一档,内置化不改变位置行为。开播先发一帧只有歌名的(歌手空、时长 0、rate 0),约半秒后才补齐,所以 artistArrivesLate;开播那个 0 锚点没见过原样重发。切歌时会先撤掉 Now Playing(多数 4~5 秒,刚开播一张专辑后的第一次切歌实测有过 19 秒),暂停着点开新列表加载时也撤,所以 dropsSessionBetweenTracks。歌手名取每首歌自己的 artist_roles,同一个歌手也时有时无括号里的译名(`Taylor Swift` / `Taylor Swift (泰勒絲)`、`周杰倫` / `周杰倫 (Jay Chou)`)。nativeLyricSource 填 kkbox:不是歌词源(接入走不通,见 kkboxlyrics.go 头注),是用它放歌时读它自己缓存里的那份歌词,享受同源加权。processName 5 字节。
     case kkbox = "kkbox"
-    /// 街声大陆版(5.14.1,Apple Silicon 上跑的 iPhone / iPad 应用,没有 AppleScript 字典、带沙盒),走 media-control。系统会话只报歌名、歌手和封面:每首时长都是 0、专辑为空。容器里的歌曲缓存库(streetvoice_13.sqlite,换歌那一刻写入这一首)有曲目 id、整秒时长和上传者用户名,引擎按歌名 + 歌手认出这一首,补打卡时长、记曲目 id 和网页歌曲页,所以要完全磁盘访问;没授权时打卡时长退回已采纳歌词的曲长(streetVoiceSessionDurationSecs)。锚点只在开播、暂停、恢复时发,Lyrimuse 发的跳转不回帧,归 cleanExtrapolated,位置由 App 的 StreetVoiceClock 算:换歌第一帧带着上一首的进度,开播帧早于真起点约 0.2 秒,约 0.5~0.57 秒后补发的 0 帧晚 0.2~0.4 秒,偶尔还有更晚的 0 帧(见过 +1.35、+3.8 秒)。暂停中收到暂停命令会放起来。退出时先报暂停再撤会话。processName 11 字节。
+    /// 街声大陆版(5.14.1,Apple Silicon 上跑的 iPhone / iPad 应用,没有 AppleScript 字典、带沙盒),走 media-control。系统会话只报歌名、歌手和封面:每首时长都是 0、专辑为空。容器里的歌曲缓存库(streetvoice_13.sqlite,换歌那一刻写入这一首)有曲目 id、整秒时长和上传者用户名,引擎按歌名 + 歌手认出这一首,补打卡时长、记曲目 id 和网页歌曲页,上传者登的歌词当本机歌词(nativeLyricSource 填 streetvoice,不是歌词源,见 streetvoicelyrics.go),所以要完全磁盘访问;没授权时打卡时长退回已采纳歌词的曲长(streetVoiceSessionDurationSecs)。锚点只在开播、暂停、恢复时发,Lyrimuse 发的跳转不回帧,归 cleanExtrapolated,位置由 App 的 StreetVoiceClock 算:换歌第一帧带着上一首的进度,开播帧早于真起点约 0.2 秒,约 0.5~0.57 秒后补发的 0 帧晚 0.2~0.4 秒,偶尔还有更晚的 0 帧(见过 +1.35、+3.8 秒)。暂停中收到暂停命令会放起来。退出时先报暂停再撤会话。processName 11 字节。
     case streetVoiceCN = "streetvoice_cn"
     /// 自己有 AppleScript 字典,曲目与播放位置都走它直问 Spotify.app(跟 Apple Music 同一条路);media-control 只负责回答「现在是谁在放」,以及 AppleScript 不可达时兜底。duration 那边是毫秒,Music.app 是秒。播客单集(spotify:episode:)当有声内容:脚本报单集名、节目名(在 album)和单集 id,本机缓存里有 Spotify 自己下载的同步文字稿时逐词显示,没有的只显示单集名、节目名、封面和进度;DJ 口播、有声书不当歌。
     case spotify = "spotify"
@@ -118,6 +118,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .kuwo: return "kuwo"
         case .soda: return "soda"
         case .kkbox: return "kkbox"
+        case .streetVoiceCN: return "streetvoice"
         case .amazonMusic: return "amazon"
         case .kaset: return "lyricfind"
         case .pearDesktop: return "lyricfind"

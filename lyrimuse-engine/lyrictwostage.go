@@ -321,7 +321,7 @@ func twoStageGate(local twoStageTrack, item TrackItem) (accepted bool, reason st
 			!lyricRecordingTriangleMatchesGuarded(item.Title, item.Album, item.Artist, item.DurationSecs, local.Title, local.Album, local.Artist, local.DurationSecs) {
 			return false, gateReasonArtist
 		}
-		if versionTagsRejected(local.Title, local.Album, local.DurationSecs, item.Title, item.Album, item.DurationSecs) {
+		if versionTagsRejected(local.Artist, local.Title, local.Album, local.DurationSecs, item.Artist, item.Title, item.Album, item.DurationSecs) {
 			return false, gateReasonVersion
 		}
 	}

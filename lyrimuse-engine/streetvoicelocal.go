@@ -21,7 +21,8 @@ import (
 // (WAL 模式;换歌那一刻把这一首写进 -wal,播放、暂停不写)。ManagedSong 一行有平台曲目 id(ZID)、歌名(ZNAME,
 // 跟它报给系统会话的一字不差)、整秒时长(ZLENGTH),上传者经 ZMANAGEDUSER 关联,昵称(报给系统会话的歌手)在
 // ZNONIDENTIFIABLEMANAGEDPROFILE、用户名(拼歌曲页用)在 ZMANAGEDUSER。系统会话不报时长,引擎按歌名 + 歌手
-// 认出这一首,拿它补打卡时长、记平台曲目 id 和网页歌曲页 www.streetvoice.cn/<用户名>/songs/<id>/。
+// 认出这一首,拿它补打卡时长、记平台曲目 id 和网页歌曲页 www.streetvoice.cn/<用户名>/songs/<id>/;歌词列(ZLYRICS)当本机歌词
+// (streetvoicelyrics.go)。
 //
 // 只读快照:主库和 -wal 拷进自己的临时目录再查,不对它的库开连接(不占读锁、不建 -shm,跟它的写入和检查点都不抢);
 // 拷之前、之后各取一次修改时间和大小,中间变了这次作废、下一拍再拷。没有「完全磁盘访问」、读不到、对不上都当没有,
@@ -84,6 +85,8 @@ type streetVoiceCachedSong struct {
 	LengthSecs float64 `json:"length"`
 	Artist     string  `json:"artist"`
 	Username   string  `json:"username"`
+	// lyrics:上传者给这首登的歌词,原样;没有时为空。取用见 streetvoicelyrics.go。
+	lyrics string
 }
 
 // streetVoiceSongsSQL 只取这几列;ZMANAGEDUSER 里另有邮箱等账号字段,别改成 select *。
@@ -94,6 +97,10 @@ JOIN Z_PRIMARYKEY k ON k.Z_ENT = s.Z_ENT AND k.Z_NAME = 'ManagedSong'
 LEFT JOIN ZMANAGEDUSER u ON u.Z_PK = s.ZUSER
 LEFT JOIN ZNONIDENTIFIABLEMANAGEDPROFILE p ON p.Z_PK = u.ZPROFILE
 WHERE s.ZID IS NOT NULL AND s.ZNAME IS NOT NULL;`
+
+// streetVoiceLyricsSQL 单独查一次:库里没有歌词列(别的版本的街声)时只是没有歌词,时长、曲目 id 照样读得到。
+const streetVoiceLyricsSQL = `SELECT CAST(ZID AS TEXT) AS id, ZLYRICS AS lyrics FROM ZMANAGEDPLAYABLEITEM
+WHERE ZID IS NOT NULL AND length(ZLYRICS) BETWEEN 1 AND 65536;`
 
 // streetVoiceStamp:主库和 -wal 的修改时间、大小,两份都没变就是缓存没变。
 type streetVoiceStamp struct {
@@ -182,28 +189,49 @@ func streetVoiceQuerySnapshot(path string, stamp streetVoiceStamp) ([]streetVoic
 	if after, err := streetVoiceStampOf(path); err != nil || after != stamp {
 		return nil, errStreetVoiceDBChanged
 	}
+	songs, err := streetVoiceQueryRows[streetVoiceCachedSong](copyPath, streetVoiceSongsSQL, "streetvoice-songs")
+	if err != nil {
+		return nil, err
+	}
+	type lyricsRow struct {
+		ID     string `json:"id"`
+		Lyrics string `json:"lyrics"`
+	}
+	rows, _ := streetVoiceQueryRows[lyricsRow](copyPath, streetVoiceLyricsSQL, "streetvoice-lyrics")
+	byID := make(map[string]string, len(rows))
+	for _, r := range rows {
+		byID[r.ID] = r.Lyrics
+	}
+	for i := range songs {
+		songs[i].lyrics = byID[songs[i].ID]
+	}
+	return songs, nil
+}
+
+// streetVoiceQueryRows 在快照上跑一条查询。parser 是认不出列、解不开时记账用的名字(parserdrift.go)。
+func streetVoiceQueryRows[T any](copyPath, query, parser string) ([]T, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), neteaseLocalQueryTimeout)
 	defer cancel()
 	uri := (&neturl.URL{Scheme: "file", Path: copyPath}).String()
-	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, streetVoiceSongsSQL).Output()
+	out, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
 	if err != nil {
 		if sqliteSchemaMismatch(err) {
-			noteParserUnrecognized("streetvoice-songs", sqliteErrorDetail(err))
+			noteParserUnrecognized(parser, sqliteErrorDetail(err))
 		}
 		return nil, err
 	}
-	noteParserRecognized("streetvoice-songs")
+	noteParserRecognized(parser)
 	trimmed := bytes.TrimSpace(out)
 	// sqlite3 -json 对零行输出空串,不是 "[]"。
 	if len(trimmed) == 0 {
 		return nil, nil
 	}
-	var songs []streetVoiceCachedSong
-	if err := json.Unmarshal(trimmed, &songs); err != nil {
-		noteParserUnrecognized("streetvoice-songs", "song rows")
+	var rows []T
+	if err := json.Unmarshal(trimmed, &rows); err != nil {
+		noteParserUnrecognized(parser, "rows")
 		return nil, err
 	}
-	return songs, nil
+	return rows, nil
 }
 
 // copyFileNoFollow:src 是普通文件(不跟符号链接)才拷。

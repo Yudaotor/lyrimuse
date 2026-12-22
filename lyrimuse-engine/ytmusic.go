@@ -519,7 +519,7 @@ func ytmusicPickSearchItem(items []ytmusicParsedSearchItem, artist, title, album
 		if !lyricTitleAccepted(it.title, title) || !lyricSourceArtistMatches(it.artist, artist) {
 			continue
 		}
-		if versionTagsRejected(title, album, durationSecs, it.title, it.album, it.durationSecs) {
+		if versionTagsRejected(artist, title, album, durationSecs, it.artist, it.title, it.album, it.durationSecs) {
 			continue
 		}
 		if !sourceDurationFits(durationSecs, it.durationSecs) {

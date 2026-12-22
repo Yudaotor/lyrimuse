@@ -437,8 +437,15 @@ type lyricCandidate struct {
 	// 的理由——但分数依旧钉死在 -1,不会被 pickLyricCandidate/自动路径当成可用候选。
 	plainTextOnly bool
 	// machineGenerated:正文是机器生成的(lyricMachineGenerated,或源从原件里认出的 lyricSourceResult.machineGenerated)。
-	// 没有别家正文互证时打分判 scoreRejectMachineGenerated。
+	// 没有别家正文互证、也没有人工词作证(machineWitness)时打分判 scoreRejectMachineGenerated。
 	machineGenerated bool
+	// machineWitness:替这份机器转写作证的那份人工词是谁(vouchMachineTranscripts 批级算好,或 LRCLIB 同名词核对过的那一条),
+	// 没有时为空。有它就不判 scoreRejectMachineGenerated;不加分。
+	machineWitness string
+	// saidNoVocals:这份是机器转写,而那一轮有源说这首没有人声(markSaidNoVocals)。不许有人工词替它作证。
+	saidNoVocals bool
+	// ownPlain:这个源另有一份本录音的纯文本(lyricSourceResult.ownPlain)。不参与打分。
+	ownPlain recordingPlainText
 	// identityFromLocalClient:这条候选的**身份**(是哪首歌)由播放器客户端自己的本地数据
 	// 给定,不是拿歌名去搜索猜出来的。这几条路径置位,各自给的东西不同:
 	//   - kugou / applemusic:歌词正文就在本地(KRC / TTML),零网络;applemusic 另有一条:Music.app 报的目录 id
@@ -1032,7 +1039,7 @@ func scoreLyricCandidateDetailed(
 	if isCreditOnlyLRC(c.lyrics) {
 		return reject(scoreRejectCreditOnly)
 	}
-	if c.machineGenerated && consensusPeers < 1 {
+	if c.machineGenerated && consensusPeers < 1 && c.machineWitness == "" {
 		return reject(scoreRejectMachineGenerated)
 	}
 	if localIsInstrumentalVersion(localTitle, localAlbum) {
@@ -1160,16 +1167,23 @@ func scoreLyricCandidateDetailed(
 	// agrees 时把语种标签从两边集合里拿掉再比(它只是平台消歧用的标注,不是另一个版本);
 	// 两者都不成立退回 v14 原样。v27 再加一条:歌词自己的 [ti:] 带出本地没有的版本限定词(见
 	// lyricHeaderClaimsOtherVersion)。几条路只可能落一次 -600,不叠加。
+	// DJ 自己发的歌只多一个 DJ 版名(djOwnVersionNaming)的不扣;[ti:] 那一条这时拿候选的歌名、专辑名比,同一个版名不算多出来的。
+	versionsDiffer := versionTagsMismatchIgnoringLanguage(localTitle, localAlbum, c.title, c.album, c.languageVersionAgrees) &&
+		!sameRecordingDespiteVersionTagsIgnoringLanguage(localTitle, localAlbum, durationSecs,
+			c.title, c.album, c.sourceReportedDurationSecs, c.languageVersionAgrees)
+	headerTitle, headerAlbum := localTitle, localAlbum
+	if versionsDiffer && djOwnVersionNaming(localArtist, localTitle, localAlbum, durationSecs, c.artist, c.title, c.album, c.sourceReportedDurationSecs) {
+		versionsDiffer = false
+		headerTitle, headerAlbum = c.title, c.album
+	}
 	switch {
 	case c.languageVersionMismatch:
 		add(scoreTermVersionTags, -versionMismatchPenalty)
 	// 标题和歌词头的版本限定词都跟反查坐实的正式歌名对得上(applyVerifiedTitleVersion):本地标签只是没写,下面两条都不扣。
 	case c.verifiedTitleVersionAgrees:
-	case versionTagsMismatchIgnoringLanguage(localTitle, localAlbum, c.title, c.album, c.languageVersionAgrees) &&
-		!sameRecordingDespiteVersionTagsIgnoringLanguage(localTitle, localAlbum, durationSecs,
-			c.title, c.album, c.sourceReportedDurationSecs, c.languageVersionAgrees):
+	case versionsDiffer:
 		add(scoreTermVersionTags, -versionMismatchPenalty)
-	case lyricHeaderClaimsOtherVersion(localTitle, localAlbum, durationSecs, c.lyrics, c.album, c.sourceReportedDurationSecs):
+	case lyricHeaderClaimsOtherVersion(headerTitle, headerAlbum, durationSecs, c.lyrics, c.album, c.sourceReportedDurationSecs):
 		add(scoreTermVersionTags, -versionMismatchPenalty)
 	}
 	// v7:两场不同命名的演出 → 同级重扣。versionTagsMismatch 在「两边都是 Live」时限定词
@@ -3644,14 +3658,15 @@ func sameRecordingDespiteVersionTags(
 
 // versionTagsRejected 是检索层的版本闸:版本限定词对不上(versionTagsMismatch),而且 sameRecordingDespiteVersionTags 的四道门
 // 证明不了是同一次录音,才把这条候选扔掉。跟打分层 versionTags 那道 -600 同一对组合,不然打分层会豁免的同一录音在检索层就被
-// 扔掉、进不了打分。拿得到候选时长的检索闸都用它;拿不到时长或专辑的照旧直接调 versionTagsMismatch,名单和理由在
+// 扔掉、进不了打分。DJ 自己发的歌只多一个 DJ 版名的(djOwnVersionNaming)同样放行。拿得到候选时长的检索闸都用它;拿不到时长或专辑的照旧直接调 versionTagsMismatch,名单和理由在
 // TestRetrievalVersionGatesUseSameRecordingExemption 里。见 09 章决策 458。
 func versionTagsRejected(
-	localTitle, localAlbum string, localDurationSecs float64,
-	candTitle, candAlbum string, candDurationSecs float64,
+	localArtist, localTitle, localAlbum string, localDurationSecs float64,
+	candArtist, candTitle, candAlbum string, candDurationSecs float64,
 ) bool {
 	return versionTagsMismatch(localTitle, localAlbum, candTitle, candAlbum) &&
-		!sameRecordingDespiteVersionTags(localTitle, localAlbum, localDurationSecs, candTitle, candAlbum, candDurationSecs)
+		!sameRecordingDespiteVersionTags(localTitle, localAlbum, localDurationSecs, candTitle, candAlbum, candDurationSecs) &&
+		!djOwnVersionNaming(localArtist, localTitle, localAlbum, localDurationSecs, candArtist, candTitle, candAlbum, candDurationSecs)
 }
 
 // sameRecordingDespiteVersionTagsIgnoringLanguage 是 sameRecordingDespiteVersionTags 的 v15 实体,

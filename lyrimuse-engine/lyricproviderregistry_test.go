@@ -1194,7 +1194,7 @@ func TestProviderRegistrySongwritersRankMatches(t *testing.T) {
 	}
 }
 
-// 纯文本回退的档位:登记表的 PlainText、plainTextFallbackFromScored 的实际表现、迁移前按源名写的那一版
+// 纯文本回退的档位:登记表的 PlainText、plainTextFallbackFor 的实际表现、迁移前按源名写的那一版
 // (expectedPlainTextFallbackFromScored)的表现三样一致;没登记的名字是普通那一档。
 func TestProviderRegistryPlainTextOrderMatches(t *testing.T) {
 	const ref = "registry-guard-ref"
@@ -1203,10 +1203,10 @@ func TestProviderRegistryPlainTextOrderMatches(t *testing.T) {
 	}
 	picked := 0
 	for i, p := range registryGuardScoredPools(3000) {
-		al, as := plainTextFallbackFromScored(p)
+		al, as := plainTextFallbackFor(p, plainTextQuery{})
 		bl, bs := expectedPlainTextFallbackFromScored(p)
 		if al != bl || as != bs {
-			t.Fatalf("第 %d 组候选池:plainTextFallbackFromScored=%q/%q,迁移前=%q/%q\n%+v", i, as, al, bs, bl, p)
+			t.Fatalf("第 %d 组候选池:plainTextFallbackFor=%q/%q,迁移前=%q/%q\n%+v", i, as, al, bs, bl, p)
 		}
 		if as != "" {
 			picked++
@@ -1222,8 +1222,8 @@ func TestProviderRegistryPlainTextOrderMatches(t *testing.T) {
 	}
 	seen := map[PlainTextOrder]bool{}
 	for _, d := range registryDescriptors() {
-		_, behind := plainTextFallbackFromScored([]scoredLyricCandidateResult{plain(ref), plain(d.Name)})
-		_, ahead := plainTextFallbackFromScored([]scoredLyricCandidateResult{plain(d.Name), plain(ref)})
+		_, behind := plainTextFallbackFor([]scoredLyricCandidateResult{plain(ref), plain(d.Name)}, plainTextQuery{})
+		_, ahead := plainTextFallbackFor([]scoredLyricCandidateResult{plain(d.Name), plain(ref)}, plainTextQuery{})
 		_, wasBehind := expectedPlainTextFallbackFromScored([]scoredLyricCandidateResult{plain(ref), plain(d.Name)})
 		_, wasAhead := expectedPlainTextFallbackFromScored([]scoredLyricCandidateResult{plain(d.Name), plain(ref)})
 		if behind != wasBehind || ahead != wasAhead {
@@ -1239,7 +1239,7 @@ func TestProviderRegistryPlainTextOrderMatches(t *testing.T) {
 			t.Fatalf("%s:排在后面时选了 %q、排在前面时选了 %q,不是三档里的任何一档", d.Name, behind, ahead)
 		}
 		if d.PlainText != want {
-			t.Errorf("%s:登记表 PlainText=%v,plainTextFallbackFromScored 表现为 %v", d.Name, d.PlainText, want)
+			t.Errorf("%s:登记表 PlainText=%v,plainTextFallbackFor 表现为 %v", d.Name, d.PlainText, want)
 		}
 		seen[want] = true
 	}
@@ -1359,31 +1359,32 @@ func TestProviderRegistryPageURLMatches(t *testing.T) {
 // 特权位跟这张期望表逐项相等:给一个源加减特权要改这张表。
 func TestProviderRegistryPrivilegesMatchExpected(t *testing.T) {
 	want := map[string]builtinPrivileges{
-		lyricSourceNetease:         privLocalClientIdentity | privTrackIDPublish | privPeripheral | privPlayerNoVocals,
-		lyricSourceQQ:              privLocalClientIdentity | privTrackIDPublish | privPlayerNoVocals,
-		lyricSourceKugou:           privLocalClientIdentity | privOfflineLeg,
-		lyricSourceLRCLIB:          0,
-		lyricSourceAMLL:            privPlaybackTrackIDs | privTrackIDConsume | privBorrowFromPeers | privRefetchByID,
-		lyricSourceLyricFind:       privLocalClientIdentity | privPlaybackTrackIDs,
-		lyricSourceKuwo:            privLocalClientIdentity | privOfflineLeg,
-		lyricSourceMigu:            0,
-		lyricSourceDeezer:          0,
-		lyricSourceAppleMusic:      privLocalClientIdentity | privPlaybackTrackIDs | privPlayerNoVocals | privRefetchByID,
-		lyricSourceSoda:            privLocalClientIdentity | privPlaybackTrackIDs,
-		lyricSourceVibe:            0,
-		lyricSourceGenie:           0,
-		lyricSourcePetitLyrics:     0,
-		lyricSourceZing:            privBreakerControl,
-		lyricSourceMegalobiz:       0,
-		lyricSourceBetterLyrics:    0,
-		kkboxLocalLyricsSource:     privLocalClientIdentity,
-		amazonLocalLyricsSource:    privLocalClientIdentity,
-		lxMusicLocalLyricsSource:   privLocalClientIdentity,
-		anyListenLocalLyricsSource: privLocalClientIdentity,
-		ytmRsLocalLyricsSource:     privLocalClientIdentity,
-		localFileLyricsSource:      privLocalClientIdentity,
-		importLyricsSource:         privLocalClientIdentity,
-		spotifyLocalLyricsSource:   privLocalClientIdentity | privPlayerNoVocals,
+		lyricSourceNetease:           privLocalClientIdentity | privTrackIDPublish | privPeripheral | privPlayerNoVocals,
+		lyricSourceQQ:                privLocalClientIdentity | privTrackIDPublish | privPlayerNoVocals,
+		lyricSourceKugou:             privLocalClientIdentity | privOfflineLeg,
+		lyricSourceLRCLIB:            0,
+		lyricSourceAMLL:              privPlaybackTrackIDs | privTrackIDConsume | privBorrowFromPeers | privRefetchByID,
+		lyricSourceLyricFind:         privLocalClientIdentity | privPlaybackTrackIDs,
+		lyricSourceKuwo:              privLocalClientIdentity | privOfflineLeg,
+		lyricSourceMigu:              0,
+		lyricSourceDeezer:            0,
+		lyricSourceAppleMusic:        privLocalClientIdentity | privPlaybackTrackIDs | privPlayerNoVocals | privRefetchByID,
+		lyricSourceSoda:              privLocalClientIdentity | privPlaybackTrackIDs,
+		lyricSourceVibe:              0,
+		lyricSourceGenie:             0,
+		lyricSourcePetitLyrics:       0,
+		lyricSourceZing:              privBreakerControl,
+		lyricSourceMegalobiz:         0,
+		lyricSourceBetterLyrics:      0,
+		kkboxLocalLyricsSource:       privLocalClientIdentity,
+		amazonLocalLyricsSource:      privLocalClientIdentity,
+		lxMusicLocalLyricsSource:     privLocalClientIdentity,
+		anyListenLocalLyricsSource:   privLocalClientIdentity,
+		ytmRsLocalLyricsSource:       privLocalClientIdentity,
+		streetVoiceLocalLyricsSource: privLocalClientIdentity,
+		localFileLyricsSource:        privLocalClientIdentity,
+		importLyricsSource:           privLocalClientIdentity,
+		spotifyLocalLyricsSource:     privLocalClientIdentity | privPlayerNoVocals,
 	}
 	got := map[string]builtinPrivileges{}
 	for _, d := range registryDescriptors() {

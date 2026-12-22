@@ -425,7 +425,7 @@ func miguCandidateScore(item miguSearchItem, artist, title, album string, durati
 		!lyricRecordingTriangleMatchesGuarded(item.Name, item.albumName(), item.artistName(), item.durationSecs(), title, album, artist, durationSecs) {
 		return -1
 	}
-	if versionTagsRejected(title, album, durationSecs, item.Name, item.albumName(), item.durationSecs()) {
+	if versionTagsRejected(artist, title, album, durationSecs, item.artistName(), item.Name, item.albumName(), item.durationSecs()) {
 		return -1
 	}
 	if !sourceDurationFits(durationSecs, item.durationSecs()) {
@@ -445,7 +445,7 @@ func miguAliasCandidate(item miguSearchItem, artist, title, album string, durati
 		return false
 	}
 	if !lyricSourceArtistMatches(item.artistName(), artist) ||
-		versionTagsRejected(title, album, durationSecs, item.Name, item.albumName(), item.durationSecs()) {
+		versionTagsRejected(artist, title, album, durationSecs, item.artistName(), item.Name, item.albumName(), item.durationSecs()) {
 		return false
 	}
 	for _, a := range item.aliasNames() {

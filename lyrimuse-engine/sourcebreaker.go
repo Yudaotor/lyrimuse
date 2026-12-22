@@ -601,7 +601,7 @@ func lyricSourcesSkippedForRetry(skipped []string) []string {
 	return out
 }
 
-// coolingDown 只读地回答某个源现在是不是在冷却中(反爬暂停也算),给诊断/测试用。
+// coolingDown 只读地回答某个源现在是不是在冷却中(反爬暂停也算)。
 func (b *lyricSourceBreaker) coolingDown(source string) (time.Duration, bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()

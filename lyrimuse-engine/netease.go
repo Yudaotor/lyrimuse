@@ -723,6 +723,17 @@ func neteaseArtistMatches(name, artist string) bool {
 	return h != "" && artistMatches(h, artist)
 }
 
+// neteaseArtistCredit:一首歌的几位歌手拼成一条署名。
+func neteaseArtistCredit(artists []struct {
+	Name string `json:"name"`
+}) string {
+	names := make([]string, 0, len(artists))
+	for _, a := range artists {
+		names = append(names, a.Name)
+	}
+	return strings.Join(names, "/")
+}
+
 // neteaseLyricOnlyPick:neteasePickSong 挑不出(同名候选都对不上专辑、身份有歧义,或歌手写法对不上)时,给歌词用的
 // 候选。只放行歌词:调用方不拿它给封面、链接、歌手名、专辑 id,那几样判的是身份,照旧宁缺毋滥。判据:歌名闸 +
 // (歌手对得上,或收紧版三角验证 lyricRecordingTriangleMatchesGuarded)+ 版本闸 + 自报时长差在
@@ -744,7 +755,7 @@ func neteaseLyricOnlyPick(songs []neSearchSong, artist, title, album string, dur
 		s := &songs[i]
 		d := s.Duration / 1000
 		titleOK := lyricTitleAccepted(s.Name, title) || (head != title && lyricTitleAccepted(s.Name, head))
-		if d <= 0 || !titleOK || versionTagsRejected(title, album, durationSecs, s.Name, s.Album.Name, d) {
+		if d <= 0 || !titleOK || versionTagsRejected(artist, title, album, durationSecs, neteaseArtistCredit(s.Artists), s.Name, s.Album.Name, d) {
 			continue
 		}
 		diff := math.Abs(d-durationSecs) / durationSecs
@@ -795,7 +806,7 @@ func neteaseLyricSiblings(songs []neSearchSong, chosen *neSearchSong, artist, ti
 		}
 		diff := math.Abs(s.Duration - chosen.Duration)
 		if diff > neteaseLyricSiblingMaxDiffMs || s.Mark&neteaseMarkNoVocals != 0 || !lyricTitleSameName(s.Name, chosen.Name) ||
-			versionTagsRejected(title, album, durationSecs, s.Name, s.Album.Name, s.Duration/1000) {
+			versionTagsRejected(artist, title, album, durationSecs, neteaseArtistCredit(s.Artists), s.Name, s.Album.Name, s.Duration/1000) {
 			continue
 		}
 		matched := false

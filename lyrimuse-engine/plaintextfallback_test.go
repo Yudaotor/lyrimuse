@@ -14,7 +14,7 @@ func TestEnrichRoundFoundNothing(t *testing.T) {
 	}
 }
 
-// plainTextFallbackFromScored 的判据(加,"自动解析流程试遍
+// plainTextFallbackFor 的判据(加,"自动解析流程试遍
 // 所有源、真的找不到任何带时间戳版本时,才把纯文本兜底自动采纳进去"——在此之前这类候选
 // 只能靠用户在"搜索候选歌词"弹窗里手动点"采纳为静态文本",见 PlainLyrics 字段定义处的
 // 完整说明)。
@@ -94,9 +94,9 @@ func TestPlainTextFallbackFromScored(t *testing.T) {
 		},
 	}
 	for _, c := range cases {
-		lyrics, source := plainTextFallbackFromScored(c.in)
+		lyrics, source := plainTextFallbackFor(c.in, plainTextQuery{})
 		if lyrics != c.wantLyrics || source != c.wantSource {
-			t.Errorf("%s: plainTextFallbackFromScored(...) = (%q, %q), want (%q, %q)",
+			t.Errorf("%s: plainTextFallbackFor(...) = (%q, %q), want (%q, %q)",
 				c.name, lyrics, source, c.wantLyrics, c.wantSource)
 		}
 	}

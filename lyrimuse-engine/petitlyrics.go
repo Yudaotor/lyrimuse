@@ -588,7 +588,7 @@ func petitCandidateScore(s petitSong, artist, title, album string, durationSecs 
 		!petitTriangleMatch(s, artist, title, album, durationSecs, artistKeyed) {
 		return -1
 	}
-	if versionTagsRejected(title, album, durationSecs, s.Title, s.Album, d) {
+	if versionTagsRejected(artist, title, album, durationSecs, s.Artist, s.Title, s.Album, d) {
 		return -1
 	}
 	score := 100

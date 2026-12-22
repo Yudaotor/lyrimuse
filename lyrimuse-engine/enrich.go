@@ -2570,7 +2570,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	// 某个源两者都给,这里的顺序(先纯音乐、后纯文本)也天然让纯音乐结论优先,不会两条
 	// 都命中打架。
 	if picked == nil && !e.Instrumental && e.PlainLyrics.IsZero() && e.Lyrics.IsZero() {
-		if lyrics, source := autoPlainTextFallback(scored, sourceChoice); lyrics != "" {
+		if lyrics, source := autoPlainTextFallback(scored, sourceChoice, plainTextQuery{artist, title, album, durationSecs}); lyrics != "" {
 			e.PlainLyrics, e.PlainLyricsSource = bt(lyrics), source
 			log.Printf("lyrics: %s auto-adopted plain-text fallback from %s (no timed version from any source)", key, source)
 		}
@@ -2596,40 +2596,8 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	opts.finishUndoLocked(undo)
 }
 
-// plainTextFallbackFromScored 从打分结果里挑一条可以自动兜底采纳的纯文本(无时间戳)
-// 候选——纯函数,拆出来给 rescoreLyrics/resolveEnrichAsync 两个写入点共用+单测。调用方
-// 已经确认了 picked==nil(没有分数>=0 的候选)、!e.Instrumental、e.PlainLyrics==""
-// 这三个前提,这里只负责"scored 里有没有能用的 PlainTextOnly 候选、选哪一条"——按
-// scored 原有顺序(打分环节已按固定源序排过)取第一条。各源排在哪一档是描述符的 PlainText:正在放的文件标签里自带的
-// (localfile,plainTextFirst)排在最前,它就是这个文件的歌词;网易云 / QQ 的纯文本(plainTextLast)排在别家后面,只在别家
-// 都没有纯文本时才用(QQ 的正文常带「歌名 - 歌手」那一行标题),有别家的时候取到的跟它们不交纯文本时一样。
-func plainTextFallbackFromScored(scored []scoredLyricCandidateResult) (lyrics, source string) {
-	usable := func(c scoredLyricCandidateResult) bool {
-		return c.PlainTextOnly && c.Lyrics != "" && !plainTextWithoutLyrics(c.Lyrics, c.Title)
-	}
-	for _, c := range scored {
-		if usable(c) && lyricSourcePlainTextOrder(c.Source) == plainTextFirst {
-			return c.Lyrics, c.Source
-		}
-	}
-	var last scoredLyricCandidateResult
-	for _, c := range scored {
-		if !usable(c) {
-			continue
-		}
-		if lyricSourcePlainTextOrder(c.Source) == plainTextLast {
-			if last.Lyrics == "" {
-				last = c
-			}
-			continue
-		}
-		return c.Lyrics, c.Source
-	}
-	return last.Lyrics, last.Source
-}
-
 // instrumentalFromScored 回答"这一轮有没有依据说这首歌是纯音乐",给 retryLyricsUpgrade
-// 和 resolveTrackEnrichment 两个写入点共用(同 plainTextFallbackFromScored 那条的模式:
+// 和 resolveTrackEnrichment 两个写入点共用(同 plainTextFallbackFor 那条的模式:
 // 共享挑选逻辑,各自决定何时调用)。调用方已经确认了"没选出歌词"这个前提 —— 选出了
 // 歌词还标纯音乐是自相矛盾。
 //
@@ -4068,10 +4036,10 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 		}
 		// 纯文本(无时间戳)兜底自动采纳——跟 rescoreLyrics 里那段同一个理由/同一条
 		// "只在为空时写、绝不覆盖"规矩(见 PlainLyrics 字段定义处的完整说明和
-		// plainTextFallbackFromScored 头注)。first-resolve 和 rescore 是两个独立
+		// plainTextFallbackFor 头注)。first-resolve 和 rescore 是两个独立
 		// 写入点,共享挑选逻辑但各自决定何时调用。
 		if !e.Instrumental && e.PlainLyrics.IsZero() {
-			if lyrics, source := autoPlainTextFallback(scored, ""); lyrics != "" {
+			if lyrics, source := autoPlainTextFallback(scored, "", plainTextQuery{artist, title, searchAlbum, durationSecs}); lyrics != "" {
 				e.PlainLyrics, e.PlainLyricsSource = bt(lyrics), source
 			}
 		}
@@ -4745,6 +4713,14 @@ type scoredLyricCandidateResult struct {
 	instrumentalSeconded bool
 	// machineGenerated:见 lyricCandidate 同名字段。不落盘;合并几轮时由 lyricCandidateFromScored 带回候选。
 	machineGenerated bool
+	// MachineWitness:见 lyricCandidate.machineWitness。写进决策留痕(lyricsDecisionCandidate.MachineWitness),合并几轮时带回候选。
+	MachineWitness string `json:"machine_witness,omitempty"`
+	// witnessedByName:作证的是 LRCLIB 同名歌的词(witnessMachineTranscripts),合并几轮时照它带回;本轮纯文本作的证每轮重算。
+	witnessedByName string
+	// saidNoVocals:见 lyricCandidate.saidNoVocals。合并几轮时带回候选。
+	saidNoVocals bool
+	// ownPlain:见 lyricCandidate.ownPlain。纯文本兜底时用(autoPlainTextFallback),不进 JSON。
+	ownPlain recordingPlainText
 	// NoVocalsFallback:只在有曲无词的伪候选上:这个源(描述符带 instrumentalFallbackNoVocals)按播放器本机数据给的身份说这一条
 	// 没有人声。不算纯音乐标记,不影响哪条候选能用;没选出歌词、也没有别的纯音乐说法时 instrumentalFromScored 才采用。
 	NoVocalsFallback bool `json:"no_vocals_fallback,omitempty"`
@@ -5234,7 +5210,9 @@ func scoredLyricCandidatesStreaming(ctx context.Context, artist, title, album st
 		}
 		results = merged
 	}
-	return ne, results
+	// 能用的一条都没有、只剩没人印证的机器转写时,拿 LRCLIB 上同名歌的人工词核对一次。排在最后:别家说这首是纯音乐、没有
+	// 歌词的话到这里都收齐了。
+	return ne, witnessMachineTranscripts(ctx, artist, title, album, durationSecs, results)
 }
 
 // hasUsableLyricCandidate:这批候选里有没有至少一条没被判废的。
@@ -5388,6 +5366,9 @@ func lyricCandidateFromScored(r scoredLyricCandidateResult) lyricCandidate {
 		onDevice:                   r.OnDevice,
 		parenBG:                    r.LyricsBG,
 		machineGenerated:           r.machineGenerated || lyricMachineGenerated(r.Lyrics),
+		machineWitness:             r.witnessedByName,
+		saidNoVocals:               r.saidNoVocals,
+		ownPlain:                   r.ownPlain,
 	}
 }
 
@@ -5500,6 +5481,7 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 	consensusPeers, familyPeers := contentConsensusPeers(reg, artist, title, cands, durationSecs)
 	inheritIdentityTerms(title, album, cands, familyPeers)
 	applyLineScoreReference(reg, cands)
+	vouchMachineTranscripts(reg, cands, instrumental != nil || len(noLyrics) > 0)
 	out := make([]scoredLyricCandidateResult, 0, len(ordered)+1)
 	// "合并后有没有**标记那个源自己**的真候选"。按标记的 Source 判,别写死 lrclib ——
 	// 纯音乐标记也可能来自网易云(见 scoreAndSort 里的 instrumentalMarker),写死会让
@@ -5516,6 +5498,7 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 		r.Score, r.ScoreTerms = scoreLyricCandidateDetailed(
 			artist, title, album, durationSecs, cands[i], corroborated[s], reg.consensusPeerCount(s, consensusPeers[s]))
 		r.ConsensusPeers = consensusPeers[s]
+		r.MachineWitness = cands[i].machineWitness
 		if instrumental != nil && s == instrumental.Source && r.Score >= 0 {
 			hasRealFromMarkerSource = true
 		}
@@ -5683,6 +5666,8 @@ type lyricSourceResult struct {
 	// machineGenerated:源从歌词原件里认出这份是机器生成的(酷狗看 KRC、酷我看逐字原文,正文里可能没留 `[by:]`)。装候选时跟正文本身的判断
 	// (lyricMachineGenerated)合起来,见 lyricCandidate.machineGenerated。
 	machineGenerated bool
+	// ownPlain:lyr 不是本地这条录音的词,而这条录音自己有一份纯文本(目前只有 lrclib 交,lrclibKeepOwnPlain)。见 lyricCandidate.ownPlain。
+	ownPlain recordingPlainText
 }
 
 // lyricSourceResultTap 只给测试用(默认 nil,生产永远不设):fetchScoredLyricCandidatesStreaming
@@ -5797,6 +5782,8 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	if instrumentalMarker != nil {
 		instrumentalMarker.instrumentalSeconded = claims > 1
 	}
+	markSaidNoVocals(reg, candidates, raw)
+	vouchMachineTranscripts(reg, candidates, instrumentalMarker != nil || slices.ContainsFunc(reg.networkNames, func(s string) bool { return raw[s].trackFoundNoLyrics }))
 
 	results := make([]scoredLyricCandidateResult, 0, len(candidates))
 	for _, c := range candidates {
@@ -5820,6 +5807,9 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 			OnDevice:                   c.onDevice,
 			BakedTranslationLines:      assembled[c.source].bakedLines,
 			machineGenerated:           c.machineGenerated,
+			MachineWitness:             c.machineWitness,
+			saidNoVocals:               c.saidNoVocals,
+			ownPlain:                   c.ownPlain,
 		}
 		r.Score, r.ScoreTerms = scoreLyricCandidateDetailed(
 			artist, title, album, durationSecs, c, corroborated[c.source], reg.consensusPeerCount(c.source, consensusPeers[c.source]))

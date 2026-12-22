@@ -14,7 +14,7 @@ func TestStreetVoiceCNBuiltin(t *testing.T) {
 	if playerProcessNameFor(playerStreetVoiceCN) != "streetvoice" || mediaPlayerLabel(bundle) != "StreetVoice (macOS)" {
 		t.Fatal("StreetVoice CN process or scrobble label mismatch")
 	}
-	if playerNativeLyricSource(playerStreetVoiceCN) != "" {
-		t.Fatal("StreetVoice has no native lyrics provider")
+	if playerNativeLyricSource(playerStreetVoiceCN) != streetVoiceLocalLyricsSource {
+		t.Fatal("StreetVoice's own lyrics are the ones in its song cache")
 	}
 }

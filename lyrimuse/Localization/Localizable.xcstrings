@@ -382649,305 +382649,305 @@
         }
       }
     },
-    "%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长和歌曲页；未授权时改用歌词提供的时长" : {
+    "%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长、歌词和歌曲页；未授权时改用歌词提供的时长" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ speichert seinen Titel-Cache in einem geschützten Ordner. Mit Zugriff werden Titeldauer und Songseite gelesen, ohne Zugriff wird die Dauer aus dem Liedtext verwendet"
+            "value" : "%@ speichert seinen Titel-Cache in einem geschützten Ordner. Mit Zugriff werden Titeldauer, Liedtext und Songseite gelesen, ohne Zugriff wird die Dauer aus dem Liedtext verwendet"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ keeps its song cache in a protected folder. With access, song lengths and song pages can be read; without it, the length from the lyrics is used instead"
+            "value" : "%@ keeps its song cache in a protected folder. With access, song lengths, lyrics, and song pages can be read; without it, the length from the lyrics is used instead"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ guarda su caché de canciones en una carpeta protegida. Con acceso, se leen la duración y la página de cada canción; sin él, se usa la duración que indica la letra"
+            "value" : "%@ guarda su caché de canciones en una carpeta protegida. Con acceso, se leen la duración, la letra y la página de cada canción; sin él, se usa la duración que indica la letra"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ garde son cache de morceaux dans un dossier protégé. Avec l’accès, la durée et la page de chaque morceau sont lues ; sinon, la durée indiquée par les paroles est utilisée"
+            "value" : "%@ garde son cache de morceaux dans un dossier protégé. Avec l’accès, la durée, les paroles et la page de chaque morceau sont lues ; sinon, la durée indiquée par les paroles est utilisée"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ प्लेयर का गीत कैश सुरक्षित फ़ोल्डर में रहता है। ऐक्सेस देने पर गीत की अवधि और गीत पेज पढ़े जाते हैं; ऐक्सेस न देने पर बोल में दी गई अवधि इस्तेमाल होती है"
+            "value" : "%@ प्लेयर का गीत कैश सुरक्षित फ़ोल्डर में रहता है। ऐक्सेस देने पर गीत की अवधि, बोल और गीत पेज पढ़े जाते हैं; ऐक्सेस न देने पर बोल में दी गई अवधि इस्तेमाल होती है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ tiene la cache dei brani in una cartella protetta. Con l’accesso, vengono lette la durata e la pagina del brano; senza, si usa la durata indicata dal testo"
+            "value" : "%@ tiene la cache dei brani in una cartella protetta. Con l’accesso, vengono lette la durata, il testo e la pagina del brano; senza, si usa la durata indicata dal testo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@の曲キャッシュは保護されたフォルダにあります。アクセスを許可すると、曲の長さと曲ページを読み取れます。許可しない場合は、歌詞に含まれる長さを使います"
+            "value" : "%@の曲キャッシュは保護されたフォルダにあります。アクセスを許可すると、曲の長さ、歌詞、曲ページを読み取れます。許可しない場合は、歌詞に含まれる長さを使います"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@은(는) 노래 캐시를 보호된 폴더에 보관합니다. 접근을 허용하면 노래 길이와 노래 페이지를 읽고, 허용하지 않으면 가사에 포함된 길이를 대신 사용합니다"
+            "value" : "%@은(는) 노래 캐시를 보호된 폴더에 보관합니다. 접근을 허용하면 노래 길이, 가사, 노래 페이지를 읽고, 허용하지 않으면 가사에 포함된 길이를 대신 사용합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ guarda o cache de músicas em uma pasta protegida. Com acesso, a duração e a página da música são lidas; sem ele, usa-se a duração informada pela letra"
+            "value" : "%@ guarda o cache de músicas em uma pasta protegida. Com acesso, a duração, a letra e a página da música são lidas; sem ele, usa-se a duração informada pela letra"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Плеер %@ хранит кэш треков в защищенной папке. С доступом читаются длительность и страница трека, без него используется длительность из текста песни"
+            "value" : "Плеер %@ хранит кэш треков в защищенной папке. С доступом читаются длительность, текст и страница трека, без него используется длительность из текста песни"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ เก็บแคชเพลงไว้ในโฟลเดอร์ที่ได้รับการป้องกัน เมื่อให้สิทธิ์ จะอ่านความยาวเพลงและหน้าเพลงได้ หากไม่ได้ให้สิทธิ์ จะใช้ความยาวจากเนื้อเพลงแทน"
+            "value" : "%@ เก็บแคชเพลงไว้ในโฟลเดอร์ที่ได้รับการป้องกัน เมื่อให้สิทธิ์ จะอ่านความยาวเพลง เนื้อเพลง และหน้าเพลงได้ หากไม่ได้ให้สิทธิ์ จะใช้ความยาวจากเนื้อเพลงแทน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ uygulaması parça önbelleğini korumalı bir klasörde tutar. İzin verirseniz parça süresi ve parça sayfası okunur; izin vermezseniz bunun yerine şarkı sözlerindeki süre kullanılır"
+            "value" : "%@ uygulaması parça önbelleğini korumalı bir klasörde tutar. İzin verirseniz parça süresi, şarkı sözleri ve parça sayfası okunur; izin vermezseniz bunun yerine şarkı sözlerindeki süre kullanılır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Програма %@ зберігає кеш пісень у захищеній папці. З доступом читаються тривалість і сторінка пісні; без нього — тривалість із тексту пісні"
+            "value" : "Програма %@ зберігає кеш пісень у захищеній папці. З доступом читаються тривалість, текст і сторінка пісні; без нього — тривалість із тексту пісні"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ lưu bộ nhớ đệm bài hát trong thư mục được bảo vệ. Khi được cấp quyền, có thể đọc thời lượng và trang bài hát; nếu không, sẽ dùng thời lượng từ lời bài hát"
+            "value" : "%@ lưu bộ nhớ đệm bài hát trong thư mục được bảo vệ. Khi được cấp quyền, có thể đọc thời lượng, lời và trang bài hát; nếu không, sẽ dùng thời lượng từ lời bài hát"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长和歌曲页；未授权时改用歌词提供的时长"
+            "value" : "%@ 的歌曲缓存位于受保护的目录中。授权后可读取歌曲时长、歌词和歌曲页；未授权时改用歌词提供的时长"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 的歌曲快取位於受保護的目錄中。授權後可讀取歌曲時長和歌曲頁；未授權時改用歌詞提供的時長"
+            "value" : "%@ 的歌曲快取位於受保護的目錄中。授權後可讀取歌曲時長、歌詞和歌曲頁；未授權時改用歌詞提供的時長"
           }
         }
       }
     },
-    "未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页" : {
+    "未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长、歌词和歌曲页" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kein Festplattenvollzugriff; Titeldauer und Songseite von %@ können nicht gelesen werden"
+            "value" : "Kein Festplattenvollzugriff; Titeldauer, Liedtext und Songseite von %@ können nicht gelesen werden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Full Disk Access; %@’s song lengths and song pages cannot be read"
+            "value" : "No Full Disk Access; %@’s song lengths, lyrics, and song pages cannot be read"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin acceso total al disco; no se pueden leer la duración ni la página de las canciones de %@"
+            "value" : "Sin acceso total al disco; no se pueden leer la duración, la letra ni la página de las canciones de %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas d’accès complet au disque ; impossible de lire la durée et la page des morceaux de %@"
+            "value" : "Pas d’accès complet au disque ; impossible de lire la durée, les paroles et la page des morceaux de %@"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पूर्ण डिस्क ऐक्सेस नहीं है; %@ प्लेयर के गीत की अवधि और गीत पेज पढ़े नहीं जा सकते"
+            "value" : "पूर्ण डिस्क ऐक्सेस नहीं है; %@ प्लेयर के गीत की अवधि, बोल और गीत पेज पढ़े नहीं जा सकते"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun accesso completo al disco; impossibile leggere la durata e la pagina dei brani di %@"
+            "value" : "Nessun accesso completo al disco; impossibile leggere la durata, il testo e la pagina dei brani di %@"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フルディスクアクセス権限がないため、%@の曲の長さと曲ページを読み取れません"
+            "value" : "フルディスクアクセス権限がないため、%@の曲の長さ、歌詞、曲ページを読み取れません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전체 디스크 접근 권한이 없어 %@의 노래 길이와 노래 페이지를 읽을 수 없습니다"
+            "value" : "전체 디스크 접근 권한이 없어 %@의 노래 길이, 가사, 노래 페이지를 읽을 수 없습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sem Acesso Total ao Disco; não é possível ler a duração e a página das músicas de %@"
+            "value" : "Sem Acesso Total ao Disco; não é possível ler a duração, a letra e a página das músicas de %@"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нет доступа к диску, длительность и страница трека в плеере %@ недоступны"
+            "value" : "Нет доступа к диску, длительность, текст и страница трека в плеере %@ недоступны"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไม่มีสิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” จึงอ่านความยาวเพลงและหน้าเพลงของ %@ ไม่ได้"
+            "value" : "ไม่มีสิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” จึงอ่านความยาวเพลง เนื้อเพลง และหน้าเพลงของ %@ ไม่ได้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tam Disk Erişimi yok; %@ uygulamasının parça süresi ve parça sayfası okunamıyor"
+            "value" : "Tam Disk Erişimi yok; %@ uygulamasının parça süresi, şarkı sözleri ve parça sayfası okunamıyor"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Немає повного доступу до диска; не вдається прочитати тривалість і сторінку пісні програми %@"
+            "value" : "Немає повного доступу до диска; не вдається прочитати тривалість, текст і сторінку пісні програми %@"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chưa có Quyền truy cập đầy đủ vào ổ đĩa, không đọc được thời lượng và trang bài hát của %@"
+            "value" : "Chưa có Quyền truy cập đầy đủ vào ổ đĩa, không đọc được thời lượng, lời và trang bài hát của %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页"
+            "value" : "未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长、歌词和歌曲页"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未取得完整磁碟取用權限，無法讀取 %@ 的歌曲時長和歌曲頁"
+            "value" : "未取得完整磁碟取用權限，無法讀取 %@ 的歌曲時長、歌詞和歌曲頁"
           }
         }
       }
     },
-    "完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存" : {
+    "完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit Festplattenvollzugriff werden Titeldauer und Songseite aus %@ gelesen; gelesen wird nur der Titel-Cache"
+            "value" : "Mit Festplattenvollzugriff werden Titeldauer, Liedtext und Songseite aus %@ gelesen; gelesen wird nur der Titel-Cache"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Full Disk Access lets song lengths and song pages be read from %@; it only reads its song cache"
+            "value" : "Full Disk Access lets song lengths, lyrics, and song pages be read from %@; it only reads its song cache"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El acceso total al disco permite leer la duración y la página de las canciones de %@; solo se lee su caché de canciones"
+            "value" : "El acceso total al disco permite leer la duración, la letra y la página de las canciones de %@; solo se lee su caché de canciones"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’accès complet au disque permet de lire la durée et la page des morceaux de %@ ; seul son cache de morceaux est lu"
+            "value" : "L’accès complet au disque permet de lire la durée, les paroles et la page des morceaux de %@ ; seul son cache de morceaux est lu"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पूर्ण डिस्क ऐक्सेस से %@ प्लेयर के गीत की अवधि और गीत पेज पढ़े जाते हैं। सिर्फ़ उसका गीत कैश पढ़ा जाता है"
+            "value" : "पूर्ण डिस्क ऐक्सेस से %@ प्लेयर के गीत की अवधि, बोल और गीत पेज पढ़े जाते हैं। सिर्फ़ उसका गीत कैश पढ़ा जाता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’accesso completo al disco permette di leggere la durata e la pagina dei brani di %@; legge solo la sua cache dei brani"
+            "value" : "L’accesso completo al disco permette di leggere la durata, il testo e la pagina dei brani di %@; legge solo la sua cache dei brani"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フルディスクアクセス権限があると、%@の曲の長さと曲ページを読み取れます。読み取るのは曲キャッシュのみです"
+            "value" : "フルディスクアクセス権限があると、%@の曲の長さ、歌詞、曲ページを読み取れます。読み取るのは曲キャッシュのみです"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전체 디스크 접근 권한이 있으면 %@의 노래 길이와 노래 페이지를 읽을 수 있으며, 노래 캐시만 읽습니다"
+            "value" : "전체 디스크 접근 권한이 있으면 %@의 노래 길이, 가사, 노래 페이지를 읽을 수 있으며, 노래 캐시만 읽습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Acesso Total ao Disco permite ler a duração e a página das músicas de %@; só o cache de músicas é lido"
+            "value" : "O Acesso Total ao Disco permite ler a duração, a letra e a página das músicas de %@; só o cache de músicas é lido"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Доступ к диску позволяет читать длительность и страницу трека в плеере %@; читается только его кэш треков"
+            "value" : "Доступ к диску позволяет читать длительность, текст и страницу трека в плеере %@; читается только его кэш треков"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” ช่วยให้อ่านความยาวเพลงและหน้าเพลงของ %@ ได้ โดยอ่านเฉพาะแคชเพลง"
+            "value" : "สิทธิ์ “การเข้าถึงดิสก์ทั้งหมด” ช่วยให้อ่านความยาวเพลง เนื้อเพลง และหน้าเพลงของ %@ ได้ โดยอ่านเฉพาะแคชเพลง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tam Disk Erişimi, %@ uygulamasındaki parça süresinin ve parça sayfasının okunmasını sağlar; yalnızca parça önbelleği okunur"
+            "value" : "Tam Disk Erişimi, %@ uygulamasındaki parça süresinin, şarkı sözlerinin ve parça sayfasının okunmasını sağlar; yalnızca parça önbelleği okunur"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Повний доступ до диска дає змогу читати тривалість і сторінку пісні в програмі %@; читається лише її кеш пісень"
+            "value" : "Повний доступ до диска дає змогу читати тривалість, текст і сторінку пісні в програмі %@; читається лише її кеш пісень"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quyền truy cập đầy đủ vào ổ đĩa cho phép đọc thời lượng và trang bài hát của %@, chỉ đọc bộ nhớ đệm bài hát của nó"
+            "value" : "Quyền truy cập đầy đủ vào ổ đĩa cho phép đọc thời lượng, lời và trang bài hát của %@, chỉ đọc bộ nhớ đệm bài hát của nó"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存"
+            "value" : "完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完整磁碟取用權限可讀取%@的歌曲時長和歌曲頁，僅讀取其歌曲快取"
+            "value" : "完整磁碟取用權限可讀取%@的歌曲時長、歌詞和歌曲頁，僅讀取其歌曲快取"
           }
         }
       }

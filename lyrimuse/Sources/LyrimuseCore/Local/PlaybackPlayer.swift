@@ -328,7 +328,7 @@ extension PlaybackPlayer {
         case readsQueue
         /// 读单集的本机文字稿(「播客」,见 `ApplePodcastTranscripts`)。
         case readsTranscripts
-        /// 读它的歌曲缓存,补系统会话没报的歌曲时长和歌曲页(街声)。
+        /// 读它的歌曲缓存,补系统会话没报的歌曲时长和歌曲页、读上传者登的歌词(街声)。
         case readsSongCache
     }
 

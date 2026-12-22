@@ -286,8 +286,8 @@ public enum PermissionDiagnostics {
             return ("engine reads the episode transcripts it caches in its containers",
                     "episodes are not shown, transcripts or not")
         case .readsSongCache:
-            return ("engine reads its song cache in its private container for song lengths and song pages",
-                    "song lengths come from the lyrics instead and no song page is shown")
+            return ("engine reads its song cache in its private container for song lengths, lyrics and song pages",
+                    "song lengths come from the lyrics instead, its own lyrics are skipped and no song page is shown")
         }
     }
 }

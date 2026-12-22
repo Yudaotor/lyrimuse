@@ -188,7 +188,7 @@ final class PlayerHealthMonitor: ObservableObject {
             }
             let songCache = fullDiskAccessDeniedPlayers.filter { $0.fullDiskAccessUse == .readsSongCache }
             if !songCache.isEmpty {
-                parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长和歌曲页"), names(songCache)))
+                parts.append(String(format: L10n.t("未获得完全磁盘访问权限，无法读取 %@ 的歌曲时长、歌词和歌曲页"), names(songCache)))
             }
             return parts.joined(separator: L10n.t("；"))
         case .accessibilityMissing:

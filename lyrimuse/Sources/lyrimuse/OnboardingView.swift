@@ -1065,7 +1065,7 @@ struct OnboardingView: View {
             }
             let songCache = fdaTargets.filter { $0.fullDiskAccessUse == .readsSongCache }
             if !songCache.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可读取%@的歌曲时长和歌曲页，仅读取其歌曲缓存"),
+                lines.append(L10n.formatNames(L10n.t("完全磁盘访问权限可读取%@的歌曲时长、歌词和歌曲页，仅读取其歌曲缓存"),
                                     fullDiskAccess.playerNames(songCache)))
             }
         }

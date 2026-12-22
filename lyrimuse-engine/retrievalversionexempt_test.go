@@ -160,7 +160,7 @@ func TestRetrievalVersionGatesExemptSameRecording(t *testing.T) {
 		},
 		"qq-dash-tail": func(c cand) bool {
 			items := []qqSearchItem{{Mid: "m", Name: c.title, Singer: a, Album: c.album, Interval: c.secs}}
-			return len(qqDashTailCandidates(items, "Beat It - Single Version", album, local, func(string) bool { return true }, false)) > 0
+			return len(qqDashTailCandidates(items, "", "Beat It - Single Version", album, local, func(string) bool { return true }, false)) > 0
 		},
 		"qq-album-duration": func(c cand) bool {
 			items := []qqSearchItem{{Mid: "m", Name: c.title, Singer: a, Album: c.album, Interval: c.secs}}

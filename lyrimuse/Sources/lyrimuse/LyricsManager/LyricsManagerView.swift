@@ -337,6 +337,9 @@ func sourceColor(_ source: String) -> Color {
     // ytm-rs 本地歌词(不是歌词源:用它放歌时读它给下载过的歌存下的那份,见 lyrimuse-engine/ytmrslyrics.go)。品牌红跟网易云的
     // .red 分不开,取比暗玫红(Better Lyrics)偏黄、比 .brown(酷我)更红更暗的栗色。
     case "ytmrs": return Color(hue: 0.0, saturation: 0.8, brightness: 0.48)
+    // 街声本地歌词(不是歌词源:读它歌曲缓存库里上传者登的那份,见 lyrimuse-engine/streetvoicelyrics.go)。品牌珊瑚红跟网易云的
+    // .red 分不开,取更浅的鲑鱼色。
+    case "streetvoice": return Color(hue: 0.02, saturation: 0.45, brightness: 0.98)
     // 用户导入的歌词文件(不是歌词源,见 lyrimuse-engine/importlyrics.go)。系统色都被占了,取偏蓝的石板灰,跟 localfile 的紫灰分得开。
     case "import": return Color(hue: 0.6, saturation: 0.3, brightness: 0.62)
     default: return .secondary
@@ -407,6 +410,8 @@ func sourceDisplayName(_ source: String) -> String {
     case "anylisten": return "Any Listen"
     // ytm-rs 本地歌词——应用名,各语言都写 ytm-rs。同 KKBOX,只在这份词确实来自它存下的那份时显示。
     case "ytmrs": return "ytm-rs"
+    // 街声本地歌词——复用播放器名那条键。同 KKBOX,只在这份词确实来自它的歌曲缓存库时显示。
+    case "streetvoice": return L10n.t("街声")
     // 用户在「搜索候选歌词」里导入的文件。
     case "import": return L10n.t("导入的文件")
     case "": return L10n.t("无来源")

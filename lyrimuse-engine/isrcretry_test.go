@@ -119,8 +119,9 @@ func TestISRCRetryIsWired(t *testing.T) {
 	i := strings.Index(src, "func scoredLyricCandidatesStreaming(")
 	body := src[i:]
 	body = body[:strings.Index(body, "\n}\n")]
-	if !strings.HasSuffix(strings.TrimSpace(body), "results = merged\n\t}\n\treturn ne, results") {
-		t.Error("按 ISRC 补取要排在 scoredLyricCandidatesStreaming 所有轮次之后、紧挨着 return")
+	if !strings.HasSuffix(strings.TrimSpace(body), "return ne, witnessMachineTranscripts(ctx, artist, title, album, durationSecs, results)") ||
+		!containsCode(body, "results = merged }\n// 能用的一条都没有") {
+		t.Error("按 ISRC 补取要排在 scoredLyricCandidatesStreaming 所有轮次之后,只有机器转写的核对在它后面")
 	}
 	a, err := os.ReadFile("applemusic.go")
 	if err != nil {
