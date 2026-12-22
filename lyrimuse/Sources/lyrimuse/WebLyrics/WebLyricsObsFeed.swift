@@ -220,8 +220,9 @@ final class WebLyricsObsFeed {
             state = p.lyricsClockRunning ? .playing : .paused
         }
         let timeline = WebLyricsObsPayload.obsTimelineMs(
-            timelineMs: p.lyricsTimelineMs(), bundleID: LocalPlaybackSource.shared.lastResolvedBundleID,
-            playerOffsets: offsets.playerOffsets, globalOffsetMs: offsets.globalOffsetMs)
+            timelineMs: p.lyricsTimelineMs(),
+            hasPlayerOffset: offsets.hasPlayerOffset(forBundleID: LocalPlaybackSource.shared.lastResolvedBundleID),
+            globalOffsetMs: offsets.globalOffsetMs)
         return WebLyricsObsPayload.position(timelineMs: timeline, rate: p.anchor?.rate ?? 1, state: state)
     }
 }

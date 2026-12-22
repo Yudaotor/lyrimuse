@@ -564,13 +564,10 @@ func runWebLyricsTests() {
 
     // ---- OBS 消息 ----
     do {
-        expectEqual(WebLyricsObsPayload.obsTimelineMs(timelineMs: 10_000, bundleID: "com.apple.Music", playerOffsets: [:], globalOffsetMs: 180),
+        expectEqual(WebLyricsObsPayload.obsTimelineMs(timelineMs: 10_000, hasPlayerOffset: false, globalOffsetMs: 180),
                     9_820, "网页歌词: OBS 扣掉「全部播放器」那档(耳机延迟)")
-        expectEqual(WebLyricsObsPayload.obsTimelineMs(timelineMs: 10_000, bundleID: "com.google.Chrome",
-                                                      playerOffsets: ["com.google.Chrome": 400], globalOffsetMs: 180),
+        expectEqual(WebLyricsObsPayload.obsTimelineMs(timelineMs: 10_000, hasPlayerOffset: true, globalOffsetMs: 180),
                     10_000, "网页歌词: 这个播放器单独配过偏移时照常算")
-        expectEqual(WebLyricsObsPayload.obsTimelineMs(timelineMs: 10_000, bundleID: nil, playerOffsets: ["x": 1], globalOffsetMs: 180),
-                    9_820, "网页歌词: 不知道是哪个播放器时按「全部」那档扣")
         expectEqual(WebLyricsObsPayload.cssColor(red: 1, green: 0.5, blue: 0, alpha: 0.35), "rgba(255,128,0,0.35)", "网页歌词: CSS 颜色")
         expectEqual(WebLyricsObsPayload.cssColor(red: 2, green: -1, blue: 0, alpha: 3), "rgba(255,0,0,1.0)", "网页歌词: CSS 颜色夹值")
         expectEqual(OverlayFontWeight.allCases.map(WebLyricsObsPayload.cssWeight), [300, 400, 500, 600, 700, 800], "网页歌词: 字重映射")

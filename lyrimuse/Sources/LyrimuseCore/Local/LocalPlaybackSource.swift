@@ -6150,15 +6150,21 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 这一档是用户显式配置的(见 LyricsOffsetStore.playerOffsets)。
     public func setPlayerLyricsOffset(_ ms: Int, forBundleID bundleID: String) {
         LyricsOffsetStore.shared.setPlayerOffset(ms, forBundleID: bundleID)
-        guard lastSnapshot?.bundleIdentifier == bundleID else { return }
+        guard playsUnder(bundleID) else { return }
         applyOffsets()
     }
 
     /// 撤掉某个播放器单独那档、改回跟随「全部播放器」(设置页那颗 ×)。重算的条件同上。
     public func clearPlayerLyricsOffset(forBundleID bundleID: String) {
         LyricsOffsetStore.shared.removePlayerOffset(forBundleID: bundleID)
-        guard lastSnapshot?.bundleIdentifier == bundleID else { return }
+        guard playsUnder(bundleID) else { return }
         applyOffsets()
+    }
+
+    /// 正在播的是不是这个 App,两边都换成宿主再比:设置页改的是 Safari 那一行,快照报的是它的媒体进程。
+    private func playsUnder(_ bundleID: String) -> Bool {
+        guard let playing = lastSnapshot?.bundleIdentifier else { return false }
+        return (TrustedPlayers.mediaProxyOwner(of: playing) ?? playing) == (TrustedPlayers.mediaProxyOwner(of: bundleID) ?? bundleID)
     }
 
     /// 把「全局基准 + 这个播放器那档 + 这首歌的微调」算出来灌进引擎,并把两个对外属性刷成一致。
@@ -6221,7 +6227,7 @@ public final class LocalPlaybackSource: ObservableObject {
         let store = LyricsOffsetStore.shared
         TelemetryActivity.shared.noteLyricsOffset(
             track: snapshot.trackKey, bundleID: bundleID, songMs: songMs, radio: radio, userChanged: userChanged,
-            baseMs: store.baseOffsetMs(forBundleID: bundleID), playerBase: bundleID.map { store.playerOffsets[$0] != nil } ?? false)
+            baseMs: store.baseOffsetMs(forBundleID: bundleID), playerBase: store.hasPlayerOffset(forBundleID: bundleID))
     }
 
     // 供"歌词管理"窗口的偏移输入框用——那边直接写 LyricsOffsetStore(不经过

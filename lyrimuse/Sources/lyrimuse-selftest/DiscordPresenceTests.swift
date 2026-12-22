@@ -1661,6 +1661,6 @@ private func checkDiscordWiring() {
                             contain: "case .found(let match) where anchoredAlbumMatches(playing: request.album, catalog: match.matchedAlbum)"),
                 true, "Discord(接线): 按专辑 ID 取到的先核对专辑,对不上接着搜")
     expectEqual(sourceBytes(controller, contain: "link.disconnect(clearing: true)"), true, "Discord(接线): 关掉时清空并断开")
-    expectEqual(sourceBytes(controller, contain: "discordExcludedBundles.contains(host)"), true,
-                "Discord(接线): 排除的播放器按宿主 App 判")
+    expectEqual(sourceBytes(controller, contain: "excluded.contains(host) || reported.map(excluded.contains) == true"), true,
+                "Discord(接线): 排除的播放器按宿主 App 或报上来的 bundle id 判")
 }

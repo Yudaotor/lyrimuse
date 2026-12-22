@@ -1102,12 +1102,13 @@ private struct LyricsSettingsTab: View {
     @State private var addedOffsetPlayers: [String] = []
     /// 标「正在播放」用。**必须拿播放态兜一道**:LocalPlaybackSource 从不清 lastSnapshot,
     /// 停播之后 lastResolvedBundleID 是"陈旧但非 nil"的,直接用会一直指着最后那个播放器说
-    /// 它正在放。
+    /// 它正在放。存的是那一行的 id(`LyricsOffsetStore.playerSettingKey`):Safari 在放时是 Safari,不是它的媒体进程。
     @State private var nowPlayingBundleID: String?
 
     private func refreshNowPlayingPlayer() {
         let coordinator = PlaybackCoordinator.shared
-        nowPlayingBundleID = coordinator.isPlayingSmoothed ? coordinator.resolvedPlayerBundleID : nil
+        nowPlayingBundleID = coordinator.isPlayingSmoothed
+            ? coordinator.resolvedPlayerBundleID.map(offsets.playerSettingKey(for:)) : nil
     }
 
     /// 能单独设偏移的播放器,四组并集(顺序即展示顺序):
@@ -1157,7 +1158,7 @@ private struct LyricsSettingsTab: View {
 
     /// 这个播放器没有单独配过:生效的是「全部播放器」那档(二选一,见 LyricsOffsetStore.baseOffsetMs)。
     private func offsetFollowsGlobal(_ scope: String) -> Bool {
-        !scope.isEmpty && offsets.playerOffsets[scope] == nil
+        !scope.isEmpty && !offsets.hasPlayerOffset(forBundleID: scope)
     }
 
     private func setOffset(_ ms: Int, scope: String) {

@@ -1565,6 +1565,9 @@ enum DebugDeepLinks {
                 "line": p.currentLine?.plainText ?? "",
                 "lineRomanization": p.currentLine?.romanization ?? "",
                 "trackLyricsOffsetMs": p.trackLyricsOffsetMs,
+                // 报上来的 bundle id,和歌词时间轴此刻实际加的总偏移(基准 + 单曲 + 歌词自带的)。
+                "bundleID": LocalPlaybackSource.shared.lastResolvedBundleID ?? "",
+                "lyricsOffsetMs": p.currentLyricsOffsetMs,
                 "playMode": p.playbackMode.map { $0.rawValue as Any } ?? NSNull(),
                 // 播放控制此刻被拦下时三键画灰、悬停说的那句;没拦下是 null。
                 "controlsWithheldReason": p.playbackControlsWithheldReason ?? NSNull(),

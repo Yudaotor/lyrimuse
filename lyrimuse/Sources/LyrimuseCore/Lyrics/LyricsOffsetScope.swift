@@ -12,7 +12,16 @@ public enum LyricsOffsetScope {
     /// 它在存储层没有对应物 —— 选中它时改的是既有的 `globalOffsetMs`。
     public static let allPlayersTag = ""
 
-    /// 候选 bundle id,顺序即展示顺序。
+    /// 报上来的 bundle id 按哪个 bundle id 存取偏移:它自己单独配过就是它自己,否则媒体代理进程、浏览器网页应用换成宿主
+    /// (`TrustedPlayers.mediaProxyOwner`:Safari 播网页报的是 `com.apple.WebKit.GPU`,设置里列的是 Safari),别的原样。
+    /// 自己那份优先:设置里可能直接存着媒体进程、网页应用名下的值,那份照旧生效。Kaset 内嵌网页那份会话在取快照时已经记成
+    /// Kaset,走不到换宿主这一步。见 08 章决策 78。
+    public static func settingKey(for bundleID: String, isConfigured: (String) -> Bool) -> String {
+        if isConfigured(bundleID) { return bundleID }
+        return TrustedPlayers.mediaProxyOwner(of: bundleID) ?? bundleID
+    }
+
+    /// 候选 bundle id,顺序即展示顺序。媒体代理进程、浏览器网页应用没单独配过的并进宿主那一项(`settingKey`)。
     ///
     /// - `builtInOrder`: 第 1 组内置播放器要按哪个顺序摆——默认是 `PlaybackPlayer.allCases`
     ///   的枚举声明顺序(纯 LyrimuseCore 类型,这个默认值不越层)。设置页
@@ -39,8 +48,10 @@ public enum LyricsOffsetScope {
                               nowPlaying: String?) -> [String] {
         var ids: [String] = []
         func append(_ id: String) {
-            guard !id.isEmpty, !ids.contains(id) else { return }
-            ids.append(id)
+            guard !id.isEmpty else { return }
+            let key = settingKey(for: id, isConfigured: configured.contains)
+            guard !ids.contains(key) else { return }
+            ids.append(key)
         }
         for player in builtInOrder where player != .auto {
             append(player.bundleIdentifier)

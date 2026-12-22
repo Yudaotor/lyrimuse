@@ -258,6 +258,93 @@ func runLyricsOffsetTests() {
         for id in store.playerOffsets.keys { store.removePlayerOffset(forBundleID: id) }
     }
 
+    // ---- 按播放器那层:报上来的 bundle id 换成宿主再查(08 章决策 78)----
+    MainActor.assumeIsolated {
+        let store = LyricsOffsetStore.shared
+        for id in store.playerOffsets.keys { store.removePlayerOffset(forBundleID: id) }
+        store.setGlobalOffset(100)
+        let safari = "com.apple.Safari"
+        let webkit = "com.apple.WebKit.GPU"
+        let chrome = "com.example.lyrimuse-selftest-offset-\(ProcessInfo.processInfo.processIdentifier)"
+        let ytmApp = "\(chrome).app.cinhimbnkkaeohfgghhklpknlkffjgod"
+        let otherApp = "\(chrome).app.\(String(repeating: "a", count: 32))"
+        let kaset = PlaybackPlayer.kaset.bundleIdentifier
+
+        // 都没设过:一律跟「全部播放器」。
+        for id in [safari, webkit, chrome, ytmApp, otherApp, kaset] {
+            expectEqual(store.baseOffsetMs(forBundleID: id), 100, "偏移宿主: 没设过的跟「全部播放器」(\(id))")
+            expectEqual(store.hasPlayerOffset(forBundleID: id), false, "偏移宿主: 没设过的不算单独配过(\(id))")
+        }
+
+        // 给 Safari 设的,播放时按媒体进程的 id 查也要拿到;别家不沾。
+        store.setPlayerOffset(800, forBundleID: safari)
+        expectEqual(store.baseOffsetMs(forBundleID: webkit), 800, "偏移宿主: Safari 设的偏移对它的媒体进程生效")
+        expectEqual(store.effectiveOffset(forKey: "||", bundleID: webkit, siblings: .none), 800, "偏移宿主: 生效值也是 Safari 那档")
+        expectEqual(store.hasPlayerOffset(forBundleID: webkit), true, "偏移宿主: 媒体进程算单独配过")
+        expectEqual(store.playerSettingKey(for: webkit), safari, "偏移宿主: 设置页把媒体进程标在 Safari 那一行")
+        for id in [chrome, ytmApp, kaset, PlaybackPlayer.appleMusic.bundleIdentifier] {
+            expectEqual(store.baseOffsetMs(forBundleID: id), 100, "偏移宿主: 不吃 Safari 那档(\(id))")
+        }
+        // Kaset 内嵌网页那份会话取快照时就记成 Kaset(负责进程认得出),不经 Safari。
+        expectEqual(store.baseOffsetMs(forBundleID: MediaControlClient.reportingPlayerBundleID(webkit, owner: kaset)), 100,
+                    "偏移宿主: Kaset 内嵌网页不吃 Safari 那档")
+        store.setPlayerOffset(-300, forBundleID: kaset)
+        expectEqual([store.baseOffsetMs(forBundleID: kaset), store.baseOffsetMs(forBundleID: webkit)], [-300, 800],
+                    "偏移宿主: Kaset 按自己那档")
+
+        // 按媒体进程的 id 写:落在 Safari 名下,不多出一条。
+        store.setPlayerOffset(0, forBundleID: webkit)
+        expectEqual([store.playerOffsets[safari], store.playerOffsets[webkit]], [0, nil], "偏移宿主: 写也落在宿主名下")
+        expectEqual(store.baseOffsetMs(forBundleID: webkit), 0, "偏移宿主: Safari 单独设成 0 就是 0")
+        store.removePlayerOffset(forBundleID: safari)
+        expectEqual(store.baseOffsetMs(forBundleID: webkit), 100, "偏移宿主: 撤掉 Safari 那档后跟回「全部」")
+
+        // 登记过的网页应用跟宿主浏览器;没登记的不换。
+        store.setPlayerOffset(250, forBundleID: chrome)
+        expectEqual(store.baseOffsetMs(forBundleID: ytmApp), 250, "偏移宿主: 装成 App 的网页播放器跟宿主浏览器")
+        expectEqual(store.baseOffsetMs(forBundleID: otherApp), 100, "偏移宿主: 没登记的网页应用按自己算")
+        store.removePlayerOffset(forBundleID: ytmApp)
+        expectEqual(store.baseOffsetMs(forBundleID: chrome), 250, "偏移宿主: 撤网页应用的不会撤掉宿主那档")
+        for id in store.playerOffsets.keys { store.removePlayerOffset(forBundleID: id) }
+
+        // 媒体进程名下存着的值照旧生效,宿主那档不盖过它;撤掉之后才轮到宿主。
+        store.setPlayerOffset(-450, forBundleID: safari)
+        let own = LyricsOffsetScope.settingKey(for: webkit) { [webkit, safari].contains($0) }
+        expectEqual(own, webkit, "偏移宿主: 媒体进程自己配过时用自己那份")
+        expectEqual(LyricsOffsetScope.settingKey(for: webkit) { $0 == safari }, safari, "偏移宿主: 自己没配过才换宿主")
+        store.removePlayerOffset(forBundleID: safari)
+
+        // 设置页的候选:正在放、信任名单里的媒体进程都并进 Safari 那一项,单独配过的照列。
+        let playing = LyricsOffsetScope.options(trusted: [safari: "Safari"], configured: [], nowPlaying: webkit)
+        expectEqual([playing.contains(webkit), playing.filter { $0 == safari }.count == 1], [false, true], "偏移宿主: 候选里只有 Safari 一项")
+        expectEqual(LyricsOffsetScope.options(trusted: [:], configured: [], nowPlaying: ytmApp).last, chrome, "偏移宿主: 网页应用列成宿主浏览器")
+        expectEqual(LyricsOffsetScope.options(trusted: [safari: "Safari"], configured: [webkit], nowPlaying: webkit).contains(webkit), true,
+                    "偏移宿主: 媒体进程名下存着值时照样列出来,改得动")
+        store.setGlobalOffset(0)
+    }
+
+    // ---- 按播放器存的设置(源码契约):按报上来的 id 查时都先换宿主 ----
+    // `playerOffsets` 只在存储和候选里按下标取;别处一律经 playerOffset / hasPlayerOffset / baseOffsetMs。
+    do {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var offenders: [String] = []
+        for dir in ["LyrimuseCore", "lyrimuse"] {
+            let root = sources.appendingPathComponent(dir)
+            for case let rel as String in FileManager.default.enumerator(atPath: root.path) ?? FileManager.DirectoryEnumerator()
+            where rel.hasSuffix(".swift") && !rel.hasSuffix("LyricsOffsetStore.swift") {
+                guard let text = try? String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8) else { continue }
+                if sourceBytes(text, contain: "playerOffsets[") { offenders.append(rel) }
+            }
+        }
+        expectEqual(offenders, [], "偏移宿主(契约): 别处不按下标直接查 playerOffsets")
+        let feed = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/WebLyrics/WebLyricsObsFeed.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceBytes(feed, contain: "offsets.hasPlayerOffset(forBundleID: LocalPlaybackSource.shared.lastResolvedBundleID)"), true,
+                    "偏移宿主(契约): OBS 用同一个判法")
+        let settings = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/SettingsView.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceBytes(settings, contain: "coordinator.resolvedPlayerBundleID.map(offsets.playerSettingKey(for:))"), true,
+                    "偏移宿主(契约): 设置页「正在播放」标在存偏移的那一行")
+    }
+
     // ---- 下拉框「作用于哪个播放器」的候选集(LyricsOffsetScope)----
     //
     // 三条不变量各自只在特定用户状态下才暴露,所以必须钉:

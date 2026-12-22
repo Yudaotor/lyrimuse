@@ -623,7 +623,9 @@ final class DiscordPresenceController: ObservableObject {
             return nil
         }
         let host = BrowserPositionProbe.probeTargetBundleID(forReported: reported)
-        if let host, AppSettings.shared.discordExcludedBundles.contains(host) { return nil }
+        // 名单里可能是宿主,也可能是报上来的那个(直接信任过媒体进程、网页应用时芯片用的就是它),同引擎的 bundleInExclusion。
+        let excluded = AppSettings.shared.discordExcludedBundles
+        if let host, excluded.contains(host) || reported.map(excluded.contains) == true { return nil }
         let extras = trackExtras(reportedBundleID: reported)
         let anchor = playback.anchor
         let applicationID = DiscordPresence.applicationID(forBundleID: reported, webPlatformID: playback.resolvedWebPlatformID)

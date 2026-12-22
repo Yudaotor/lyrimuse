@@ -168,9 +168,9 @@ public enum WebLyricsObsPayload {
 
     /// OBS 用的时间轴:扣掉「全部播放器」那档偏移。那一档是蓝牙耳机这类设备侧的固定延迟,OBS 录的是进耳机之前的
     /// 声音,扣了才对得上;这个播放器单独配过偏移时,那一档是播放器自己的偏差,照常算。单曲、电台两层不动。
-    public static func obsTimelineMs(timelineMs: Int, bundleID: String?, playerOffsets: [String: Int], globalOffsetMs: Int) -> Int {
-        if let bundleID, !bundleID.isEmpty, playerOffsets[bundleID] != nil { return timelineMs }
-        return timelineMs - globalOffsetMs
+    /// `hasPlayerOffset` 由 `LyricsOffsetStore.hasPlayerOffset(forBundleID:)` 给,跟生效的那一档同一个判法。
+    public static func obsTimelineMs(timelineMs: Int, hasPlayerOffset: Bool, globalOffsetMs: Int) -> Int {
+        hasPlayerOffset ? timelineMs : timelineMs - globalOffsetMs
     }
 
     /// CSS 颜色(sRGB 0...1 分量)。

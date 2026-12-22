@@ -110,7 +110,21 @@ public final class LyricsOffsetStore: ObservableObject {
     ///
     /// 字典里留着的就是"用户单独配过的播放器"(含配成 0 的),设置页据此把它们全列出来 —— 哪怕这个 App
     /// 已经不在受信任名单里了,也不能让一个单独设置变成看不见、改不动的隐形值。
+    ///
+    /// 按报上来的 bundle id 查时别直接下标取:Safari 播网页报的是媒体进程的 id,一律走 `playerSettingKey(for:)`。
     @Published public private(set) var playerOffsets: [String: Int]
+
+    /// 这个 bundle id 的偏移存在哪个键下(`LyricsOffsetScope.settingKey`)。下面的读和写都先过它,调用方传
+    /// 报上来的 id 或设置页那一行的 id 都行。
+    public func playerSettingKey(for bundleID: String) -> String {
+        LyricsOffsetScope.settingKey(for: bundleID) { playerOffsets[$0] != nil }
+    }
+
+    /// 这个播放器单独配过没有(含配成 0)。
+    public func hasPlayerOffset(forBundleID bundleID: String?) -> Bool {
+        guard let bundleID, !bundleID.isEmpty else { return false }
+        return playerOffsets[playerSettingKey(for: bundleID)] != nil
+    }
 
     /// 这个播放器**自己那一档的原始值**(设置页显示/编辑的就是它),没配过是 0。
     ///
@@ -118,17 +132,19 @@ public final class LyricsOffsetStore: ObservableObject {
     /// "没配过"这种情况上:这里返回 0,而生效基准会退回「全部播放器」那档。
     public func playerOffset(forBundleID bundleID: String?) -> Int {
         guard let bundleID, !bundleID.isEmpty else { return 0 }
-        return playerOffsets[bundleID] ?? 0
+        return playerOffsets[playerSettingKey(for: bundleID)] ?? 0
     }
 
     /// 给这个播放器单独设一档,0 也存(存了就不再跟随「全部」)。
     public func setPlayerOffset(_ ms: Int, forBundleID bundleID: String) {
-        guard !bundleID.isEmpty, playerOffsets[bundleID] != ms else { return }
-        playerOffsets[bundleID] = ms
+        guard !bundleID.isEmpty else { return }
+        let key = playerSettingKey(for: bundleID)
+        guard playerOffsets[key] != ms else { return }
+        playerOffsets[key] = ms
         persistPlayerOffsets()
     }
 
-    /// 撤掉这个播放器的单独设置,重新跟随「全部播放器」。
+    /// 撤掉这个播放器的单独设置,重新跟随「全部播放器」。只删这个键自己的,不换宿主:设置页哪一行的 × 就只撤哪一行。
     public func removePlayerOffset(forBundleID bundleID: String) {
         guard playerOffsets.removeValue(forKey: bundleID) != nil else { return }
         persistPlayerOffsets()
@@ -143,7 +159,7 @@ public final class LyricsOffsetStore: ObservableObject {
     /// 「全部」那档 —— 那是唯一有意义的兜底:绝不能"猜一个播放器",把浏览器的补偿套到
     /// Apple Music 上去。
     public func baseOffsetMs(forBundleID bundleID: String?) -> Int {
-        if let bundleID, !bundleID.isEmpty, let own = playerOffsets[bundleID] { return own }
+        if let bundleID, !bundleID.isEmpty, let own = playerOffsets[playerSettingKey(for: bundleID)] { return own }
         return globalOffsetMs
     }
 
