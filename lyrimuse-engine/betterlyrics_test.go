@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -407,5 +409,78 @@ func TestBetterLyricsCacheLifetimes(t *testing.T) {
 	reqs := f.requests()
 	if len(reqs) != 3 || reqs[2].URL.Query().Get("s") != "Miss" {
 		t.Errorf("只重问答了没有的那首: %d 次", len(reqs))
+	}
+}
+
+func TestBetterLyricsQueries(t *testing.T) {
+	type q = betterLyricsQuery
+	for _, c := range []struct {
+		name                 string
+		artist, title, album string
+		dur                  float64
+		want                 []q
+	}{
+		{"没什么可清理的只问一次", "Prince", "Kiss", "Parade", 200, []q{{"Prince", "Kiss", "Parade"}}},
+		{"单曲后缀", "Prince", "Kiss", "Kiss - Single", 200, []q{{"Prince", "Kiss", "Kiss - Single"}, {"Prince", "Kiss", "Kiss"}}},
+		{"合作歌手只留第一位", "Prince & The Revolution", "Take Me With U", "Purple Rain", 200,
+			[]q{{"Prince & The Revolution", "Take Me With U", "Purple Rain"}, {"Prince", "Take Me With U", "Purple Rain"}}},
+		{"歌名、专辑的括号和后缀一起清理,最多三种", "fun.", "Some Nights (feat. X)", "Some Nights (Deluxe) - EP", 200,
+			[]q{{"fun.", "Some Nights (feat. X)", "Some Nights (Deluxe) - EP"}, {"fun.", "Some Nights (feat. X)", "Some Nights (Deluxe)"}, {"fun.", "Some Nights", "Some Nights"}}},
+		{"歌名写着另一版的不清理", "Prince & The Revolution", "Kiss (Live)", "Parade", 200, []q{{"Prince & The Revolution", "Kiss (Live)", "Parade"}}},
+		{"专辑写着另一版的不清理", "Prince & The Revolution", "Kiss", "Parade (Live)", 200, []q{{"Prince & The Revolution", "Kiss", "Parade (Live)"}}},
+		{"时长不知道的不清理", "Prince & The Revolution", "Kiss", "Parade (Deluxe)", 0, []q{{"Prince & The Revolution", "Kiss", "Parade (Deluxe)"}}},
+		{"整个歌名都在括号里,照原样", "Prince", "(Untitled)", "[X]", 200, []q{{"Prince", "(Untitled)", "[X]"}}},
+	} {
+		if got := betterLyricsQueries(c.artist, c.title, c.album, c.dur); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q,要 %q", c.name, got, c.want)
+		}
+	}
+}
+
+// 原样没命中、清理过的写法命中;命中之后不再往下问。
+func TestResolveBetterLyricsCleanedForm(t *testing.T) {
+	f := withBetterLyricsFake(t, func(r *http.Request) betterLyricsFakeAnswer {
+		if q := r.URL.Query(); q.Get("a") == "Prince" && q.Get("s") == "Take Me With U" && q.Get("al") == "Purple Rain" {
+			return betterLyricsFakeAnswer{http.StatusOK, nil, betterLyricsTestBody(betterLyricsTestLineTTML)}
+		}
+		return betterLyricsFakeAnswer{http.StatusUnauthorized, map[string]string{"X-Cache-Status": "MISS"}, ""}
+	})
+	if r := betterLyricsLyric(qqRoundCtx(), "Prince & The Revolution", "Take Me With U", "Purple Rain (Deluxe)", 234); r.lyrics == "" || len(f.requests()) != 2 {
+		t.Errorf("清理过的写法该命中: %+v,请求 %d 次", r, len(f.requests()))
+	}
+	if r := betterLyricsLyric(qqRoundCtx(), "Prince", "Take Me With U", "Purple Rain", 234); r.lyrics == "" || len(f.requests()) != 2 {
+		t.Errorf("同一地址用存下的答复: 请求 %d 次", len(f.requests()))
+	}
+}
+
+// 401 带 MISS 是「没缓存」,日志不记 WARN、汇总计 notfound;不带的 401(收紧了不带 key 的访问)和别家的 401 照旧记失败。
+func TestBetterLyricsNotCachedIsNotLoggedAsFailure(t *testing.T) {
+	header := map[string]string{"X-Cache-Status": "MISS"}
+	withBetterLyricsFake(t, func(r *http.Request) betterLyricsFakeAnswer {
+		return betterLyricsFakeAnswer{http.StatusUnauthorized, header, ""}
+	})
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	ask := func(u string) string {
+		buf.Reset()
+		req, _ := http.NewRequestWithContext(qqRoundCtx(), http.MethodGet, u, nil)
+		resp, err := doHTTPTracked(lyricHTTPClient(time.Second), req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return buf.String()
+	}
+	if out := ask(betterLyricsAPIBase + "/getLyrics?s=1"); strings.Contains(out, "WARN") {
+		t.Errorf("没缓存不该记 WARN: %s", out)
+	}
+	if out := ask("https://lrclib.net/api/get?x=1"); !strings.Contains(out, "WARN") {
+		t.Errorf("别家的 401 照旧记: %q", out)
+	}
+	header = nil
+	if out := ask(betterLyricsAPIBase + "/getLyrics?s=2"); !strings.Contains(out, "WARN") {
+		t.Errorf("不带 MISS 的 401 照旧记: %q", out)
 	}
 }

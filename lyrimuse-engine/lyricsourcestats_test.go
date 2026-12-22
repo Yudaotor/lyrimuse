@@ -994,3 +994,236 @@ func TestPruneLyricSourceStatsDropsOldArtistRounds(t *testing.T) {
 		t.Errorf("今天留着、昨天清掉: today=%v yesterday=%v", days[today].ArtistRounds, days[yesterday].ArtistRounds)
 	}
 }
+
+// 分母只数这一轮真的问了的源:按规矩没问的(批量轮次的 Megalobiz、「只查这些源」名单外的)不记;被熔断跳过的照记跳过;给了候选的
+// 一定算问了;不是从一轮现查里来的决策退回按开关算。
+func TestLyricSourceOutcomeCountsOnlyAskedSources(t *testing.T) {
+	d := &lyricsDecision{
+		SourcesResponded: []string{"netease", "vibe"},
+		statsSkips:       map[string]string{"kugou": lyricSourceCooldownReasonNetwork, "deezer": lyricSourceSkipReasonQueued},
+		statsAsked:       []string{"netease", "qq", "deezer"},
+	}
+	o := lyricSourceOutcomeFromDecision(d, allLyricSourcesOn, allLyricSourcesOn, nil)
+	if got := slices.Sorted(slices.Values(o.enabled)); !slices.Equal(got, []string{"kugou", "netease", "qq", "vibe"}) {
+		t.Errorf("enabled = %v", got)
+	}
+	d.statsAsked = []string{}
+	if o := lyricSourceOutcomeFromDecision(d, allLyricSourcesOn, allLyricSourcesOn, nil); slices.Contains(o.enabled, "qq") {
+		t.Errorf("一个都没问的一轮不该算问了 qq: %v", o.enabled)
+	}
+	d.statsAsked = nil
+	if o := lyricSourceOutcomeFromDecision(d, allLyricSourcesOn, allLyricSourcesOn, nil); !slices.Contains(o.enabled, lyricSourceMegalobiz) {
+		t.Errorf("没有名单时按开关算: %v", o.enabled)
+	}
+}
+
+// 调度记下问了谁:照常问的记,不许问的轮次、名单外、冷却中的不记;没有 round 时是空操作。
+func TestLyricSourceRoundRecordsAsked(t *testing.T) {
+	saved := features()
+	t.Cleanup(func() { setFeatures(saved) })
+	featuresRef().LyricsSources = map[string]bool{"stub": true, "stub-ondemand": true, "stub-cooling": true}
+	ctx, round := withLyricSourceRound(context.Background())
+	if got := round.askedSources(); got == nil || len(got) != 0 {
+		t.Fatalf("还没问时是空名单、不是 nil: %#v", got)
+	}
+	plan := newLyricRoundPlan(ctx, lyricSourceRoundPlan{"stub-cooling": time.Minute})
+	for _, d := range []*ProviderDescriptor{{Name: "stub"}, {Name: "stub-ondemand", Rounds: roundsOnDemand}, {Name: "stub-cooling"},
+		{Name: "stub-local", Kind: providerKindPlayerLocal}} {
+		runLyricProvider(ctx, askedStubProvider{d}, ProviderQuery{}, RoundEnv{}, plan)
+	}
+	if got := round.askedSources(); !slices.Equal(got, []string{"stub"}) {
+		t.Errorf("问了的 = %v", got)
+	}
+	var none *lyricSourceRound
+	none.markAsked("x")
+	if none.askedSources() != nil {
+		t.Error("没有 round 时是 nil")
+	}
+}
+
+type askedStubProvider struct{ d *ProviderDescriptor }
+
+func (p askedStubProvider) Descriptor() *ProviderDescriptor { return p.d }
+func (p askedStubProvider) Resolve(context.Context, ProviderQuery, RoundEnv) SourceResult {
+	return SourceResult{}
+}
+
+// 几处写决策的地方都把问了谁带给统计。
+func TestStatsAskedWiredIntoDecisions(t *testing.T) {
+	for file, want := range map[string]int{"enrich.go": 3, "songentityshare.go": 0} {
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := countCode(string(raw), "e.LyricsDecision.statsAsked = round.askedSources()"); n != want {
+			t.Errorf("%s 里有 %d 处,期望 %d", file, n, want)
+		}
+		if skips := countCode(string(raw), "e.LyricsDecision.statsSkips = round.statsSkips()"); skips != want {
+			t.Errorf("%s:带 statsSkips 的 %d 处,跟 statsAsked 对不上", file, skips)
+		}
+	}
+	raw, _ := os.ReadFile("songentityshare.go")
+	if !containsCode(string(raw), "d.SourcesSkipped, d.statsSkips, d.statsAsked, d.QueriesTried = round.skipped, round.statsSkips, round.statsAsked, round.queries") {
+		t.Error("按组重搜那条路没带 statsAsked")
+	}
+}
+
+// 同组别的源大半哑着、除自己外只剩一家时,那一家给了就算同类条件成立;三家以上正常时仍要两家。
+func TestLyricSourcePeerRoundWithSilentPeers(t *testing.T) {
+	o := lyricSourceRoundOutcome{
+		enabled:   []string{"lrclib", "lyricfind", "deezer", "applemusic"},
+		responded: map[string]bool{"applemusic": true},
+	}
+	if lyricSourcePeerRound(o, "lrclib") {
+		t.Error("只有一家给了、别家没哑:不算")
+	}
+	o.silent = map[string]bool{"deezer": true}
+	if lyricSourcePeerRound(o, "lrclib") {
+		t.Error("哑了一家,还剩两家:仍要两家都给")
+	}
+	o.silent["lyricfind"] = true
+	if !lyricSourcePeerRound(o, "lrclib") {
+		t.Error("只剩 Apple Music 一家还给得出,它给了就算")
+	}
+	if lyricSourcePeerRound(o, "applemusic") {
+		t.Error("剩下那家(LRCLIB)没给,不算 Apple Music 的")
+	}
+	o.silent["applemusic"], o.responded = true, map[string]bool{}
+	if lyricSourcePeerRound(o, "lrclib") {
+		t.Error("一家都没给不算")
+	}
+	day := &lyricSourceStatsDay{}
+	addLyricSourceRound(day, lyricSourceRoundOutcome{enabled: o.enabled, responded: map[string]bool{"applemusic": true},
+		silent: map[string]bool{"deezer": true, "lyricfind": true}})
+	recent := map[string][]lyricSourceRecentRound{}
+	addLyricSourceRecent(recent, lyricSourceRoundOutcome{enabled: o.enabled, responded: map[string]bool{"applemusic": true},
+		silent: map[string]bool{"deezer": true, "lyricfind": true}}, lyricSourceStatsTestToday)
+	if day.Sources["lrclib"].PeerRounds != 1 || len(recent["lrclib"]) != 1 {
+		t.Errorf("计数和逐轮记录都按放宽后的算: %+v %v", *day.Sources["lrclib"], recent["lrclib"])
+	}
+}
+
+func TestSilentLyricSources(t *testing.T) {
+	days := lyricSourceTestDays(map[int]map[string]lyricSourceDayCounts{
+		0: {"deezer": {Asked: 12}, "lyricfind": {Asked: 12}, "lrclib": {Asked: 12}, "applemusic": {Asked: 5}},
+		1: {"deezer": {Asked: 8}, "lyricfind": {Asked: 7}, "lrclib": {Asked: 80, Responded: 1}, "applemusic": {Asked: 5}},
+		2: {"deezer": {Asked: 90, Responded: 90}, "applemusic": {Asked: 90}},
+	})
+	got := silentLyricSources(days, lyricSourceStatsTestToday)
+	if len(got) != 1 || !got["deezer"] {
+		t.Errorf("silent = %v,只该有 deezer(两天问满 20 次、一次没给;大前天的不看)", got)
+	}
+}
+
+// 不在同类组里的源也看质量:PetitLyrics 一天只有几份样本,用 14 天合起来的比例当平时;同类组里的源不用合起来的。
+func TestLyricSourceDegradedWithoutPeerGroup(t *testing.T) {
+	spec := func(src string) map[int]map[string]lyricSourceDayCounts {
+		m := map[int]map[string]lyricSourceDayCounts{}
+		lyricSourceTestRange(m, 3, 16, src, lyricSourceDayCounts{Asked: 30, Responded: 10, Usable: 8, Word: 6})
+		lyricSourceTestRange(m, 0, 2, src, lyricSourceDayCounts{Asked: 40, Responded: 16, Usable: 14})
+		return m
+	}
+	s := lyricSourceQualitySummary(t, lyricSourceTestWordDays(spec(lyricSourcePetitLyrics)), lyricSourcePetitLyrics)
+	if s.Alert != lyricSourceAlertDegraded || s.Degraded != lyricSourceDegradedWord || s.PeerRounds != 42 || s.PeerRate != 0 || s.UsualRate != 0.75 {
+		t.Fatalf("逐字归零该报 degraded/word: %+v", s)
+	}
+	if d := lyricSourceAlertDetail(s); !strings.Contains(d, "42 份可用歌词里 0% 带逐字时间,平时约 75%") {
+		t.Errorf("文案: %s", d)
+	}
+	if s := lyricSourceQualitySummary(t, lyricSourceTestWordDays(spec("deezer")), "deezer"); s.Alert != "" {
+		t.Errorf("同类组里的源不用合起来的基线: %+v", s)
+	}
+
+	few := spec(lyricSourcePetitLyrics)
+	for ago := 9; ago <= 16; ago++ {
+		delete(few, ago)
+	}
+	lyricSourceTestRange(few, 3, 8, lyricSourcePetitLyrics, lyricSourceDayCounts{Asked: 30, Responded: 19, Usable: 18, Word: 16})
+	if s := lyricSourceQualitySummary(t, lyricSourceTestWordDays(few), lyricSourcePetitLyrics); s.Alert != "" {
+		t.Errorf("有样本的天数不够 7 天,不判: %+v", s)
+	}
+	thin := map[int]map[string]lyricSourceDayCounts{}
+	lyricSourceTestRange(thin, 3, 16, lyricSourcePetitLyrics, lyricSourceDayCounts{Asked: 30, Responded: 5, Usable: 4, Word: 4})
+	lyricSourceTestRange(thin, 0, 2, lyricSourcePetitLyrics, lyricSourceDayCounts{Asked: 40, Responded: 16, Usable: 14})
+	if s := lyricSourceQualitySummary(t, lyricSourceTestWordDays(thin), lyricSourcePetitLyrics); s.Alert != "" {
+		t.Errorf("样本合计不到 60,不判: %+v", s)
+	}
+	steady := spec(lyricSourcePetitLyrics)
+	lyricSourceTestRange(steady, 0, 2, lyricSourcePetitLyrics, lyricSourceDayCounts{Asked: 40, Responded: 16, Usable: 14, Word: 10})
+	if s := lyricSourceQualitySummary(t, lyricSourceTestWordDays(steady), lyricSourcePetitLyrics); s.Alert != "" {
+		t.Errorf("没掉的不报: %+v", s)
+	}
+	// 给没给那几档仍只判同类组里的源。
+	gone := map[int]map[string]lyricSourceDayCounts{}
+	lyricSourceTestRange(gone, 0, 16, lyricSourcePetitLyrics, lyricSourceDayCounts{Skipped: 50})
+	if s := lyricSourceQualitySummary(t, lyricSourceTestWordDays(gone), lyricSourcePetitLyrics); s.Alert != "" {
+		t.Errorf("冷却那一档不判没有同类组的源: %+v", s)
+	}
+}
+
+func TestLyricSourceAlertDetailReasons(t *testing.T) {
+	summary := []lyricSourceStatsSummary{
+		{Source: "lyricfind", Alert: lyricSourceAlertBarely, PeerRounds: 60},
+		{Source: "deezer", Alert: lyricSourceAlertBarely, PeerRounds: 60},
+		{Source: "qq", Alert: lyricSourceAlertCooling, SkipRate: 0.6},
+		{Source: "kuwo", Alert: lyricSourceAlertStopped, Streak: 30, ExpectedHits: 15},
+		{Source: "netease"},
+	}
+	noteLyricSourceAlertReasons(summary, map[string]string{"lyricfind": lyricFailureReasonLyricFindRegionRestricted, "deezer": "",
+		"qq": lyricFailureReasonQQRejected, "kuwo": lyricFailureReasonKuwoRejected, "netease": lyricFailureReasonNeteaseRateLimited})
+	for i, c := range []struct{ has, hasNot string }{
+		{"地区限制", "接口可能变了"}, {"接口可能变了,或者请求被拦了", "地区限制"}, {"熔断跳过", "拒绝"}, {"酷我音乐拒绝了请求", "接口可能变了"},
+	} {
+		if d := lyricSourceAlertDetail(summary[i]); !strings.Contains(d, c.has) || strings.Contains(d, c.hasNot) {
+			t.Errorf("%s: %s", summary[i].Source, d)
+		}
+	}
+	if summary[4].Reason != "" || lyricSourceAlertDetail(summary[4]) != "" {
+		t.Errorf("没有判定的源不带原因: %+v", summary[4])
+	}
+	usable := lyricSourceStatsSummary{Alert: lyricSourceAlertDegraded, Degraded: lyricSourceDegradedUsable, PeerRounds: 40, PeerRate: 0.2, UsualRate: 0.8}
+	if d := lyricSourceAlertDetail(usable); !strings.Contains(d, "40 份歌词里 20% 可用,平时约 80%") || !strings.Contains(d, "没有时间轴") {
+		t.Errorf("可用率那一项: %s", d)
+	}
+}
+
+// 落盘时带上此刻认得出的失败原因;重启之后还没查过歌时沿用文件里那份,查过之后按现在的。合成测试曲不进统计。
+func TestLyricSourceStatsSavesReason(t *testing.T) {
+	saved := ytmusicLastFailureReasonNow()
+	t.Cleanup(func() { ytmusicSetLastFailureReason(saved) })
+	spec := map[int]map[string]lyricSourceDayCounts{}
+	lyricSourceTestRange(spec, 0, 2, "lyricfind", lyricSourceTestPeers(30, 0, 0, 0))
+	path := filepath.Join(t.TempDir(), lyricSourceStatsFileName)
+	now := func() time.Time { return lyricSourceStatsTestToday }
+	reasonOf := func(s *lyricSourceStats) string {
+		t.Helper()
+		s.save()
+		sum := lyricSourceSummaryOf(t, s.data.Summary, "lyricfind")
+		if sum.Alert != lyricSourceAlertBarely {
+			t.Fatalf("该是 barely: %+v", sum)
+		}
+		return sum.Reason
+	}
+	s := loadLyricSourceStats(path, now)
+	s.data.Days = lyricSourceTestClassDays(spec)
+	ytmusicSetLastFailureReason(lyricFailureReasonLyricFindRegionRestricted)
+	if got := reasonOf(s); got != lyricFailureReasonLyricFindRegionRestricted {
+		t.Fatalf("reason = %q", got)
+	}
+	ytmusicSetLastFailureReason("")
+	s = loadLyricSourceStats(path, now)
+	if got := reasonOf(s); got != lyricFailureReasonLyricFindRegionRestricted {
+		t.Errorf("重启后还没查过歌,沿用上次认出的: %q", got)
+	}
+	lyricSourceStatsShared.Store(s)
+	t.Cleanup(func() { lyricSourceStatsShared.Store(nil) })
+	before := s.today().Rounds
+	noteLyricSourceDecision(&lyricsDecision{Path: lyricsDecisionPathFirstResolve, QueryArtist: "Lyrimuse测试 甲", QueryTitle: "x", statsAsked: []string{"qq"}})
+	if s.today().Rounds != before || s.noted {
+		t.Error("合成测试曲不进统计")
+	}
+	noteLyricSourceDecision(&lyricsDecision{Path: lyricsDecisionPathFirstResolve, QueryArtist: "Prince", QueryTitle: "Kiss", statsAsked: []string{"qq"}})
+	if got := reasonOf(s); got != "" || s.today().Rounds != before+1 {
+		t.Errorf("查过之后按现在认得出的: %q", got)
+	}
+}

@@ -173,7 +173,7 @@ func doHTTPTrackedOnce(cli *http.Client, req *http.Request) (*http.Response, err
 	//
 	// 只影响日志与汇总口径:熔断器那边 404 走哪条分支由它自己判(上面 observeTraced 已经
 	// 把原始状态码给它了),不受这里影响。
-	notFound := resp.StatusCode == http.StatusNotFound
+	notFound := resp.StatusCode == http.StatusNotFound || betterLyricsNotCached(req, resp)
 	// 限速应答由收到它的一方停手(rateLimitAnswerPaused):逐次只到 Debug,汇总单列 throttled、不进 failed。
 	throttled := rateLimitAnswerPaused(req, resp.StatusCode)
 	failed := resp.StatusCode >= 400 && !notFound && !throttled

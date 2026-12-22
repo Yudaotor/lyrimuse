@@ -53,7 +53,7 @@ var lyricSourcePeerGroups = [][]string{
 // lyricSourceOwnProbeTracks:配了专用探测曲的源和各自那一首(ProviderDescriptor.Probe)。
 var lyricSourceOwnProbeTracks = map[string]ProbeTrack{
 	lyricSourceZing:         {Artist: "Sơn Tùng M-TP", Title: "Lạc Trôi"},
-	lyricSourceSoda:         {Artist: "陈奕迅", Title: "十年"},
+	lyricSourceSoda:         {Artist: "Michael Jackson", Title: "Billie Jean"},
 	lyricSourceBetterLyrics: {Artist: "The Weeknd", Title: "Blinding Lights", Album: "After Hours", DurationSecs: 200},
 }
 

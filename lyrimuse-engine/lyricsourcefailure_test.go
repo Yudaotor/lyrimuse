@@ -285,3 +285,35 @@ func diffCodes(a, b map[string]bool) []string {
 	sort.Strings(out)
 	return out
 }
+
+// 健康检查写的中文(lyricSourceFailureTexts)跟 Swift 侧的简体原文逐字相同,代码一个不漏(只用在设置页「测试」的两个和自定义来源的除外)。
+func TestLyricSourceFailureTextsMatchSwiftSide(t *testing.T) {
+	raw, err := os.ReadFile(swiftFailureReasonPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(raw)
+	src = src[strings.Index(src, "static func text(forCode code: String) -> String"):]
+	want := map[string]string{}
+	for _, m := range regexp.MustCompile(`case "([a-z0-9_]+)":(?:\s*//[^\n]*\n|\s)*return L10n\.t\("([^"]+)"\)`).FindAllStringSubmatch(src, -1) {
+		if m[1] != lyricTestReasonNoResponse && m[1] != lyricTestReasonNetworkDown && !strings.HasPrefix(m[1], "plugin_") {
+			want[m[1]] = m[2]
+		}
+	}
+	if len(want) < 30 {
+		t.Fatalf("Swift 侧只抓到 %d 条,正则该跟着改了", len(want))
+	}
+	for code, text := range want {
+		if got := lyricSourceFailureText(code); got != text {
+			t.Errorf("%s:\n引擎 %q\nSwift %q", code, got, text)
+		}
+	}
+	for code := range lyricSourceFailureTexts {
+		if _, ok := want[code]; !ok {
+			t.Errorf("%s 在 Swift 侧没有", code)
+		}
+	}
+	if lyricSourceFailureText("") != "" || lyricSourceFailureText("nope") != "" {
+		t.Error("空代码、不认识的代码是空串")
+	}
+}

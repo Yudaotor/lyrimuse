@@ -170,22 +170,24 @@ func TestLyricsMigrationFlagsCoverNewerSources(t *testing.T) {
 	}
 }
 
-// 源特有的失败原因代码必须在**两处**消费面都接上:搜索弹窗的
-// `lyricSourceFailureReasons`(searchcli.go)和设置页测试按钮(testlyricsourcescli.go)。
+// 源特有的失败原因代码必须在每处消费面都接上:搜索弹窗的
+// `lyricSourceFailureReasons`(searchcli.go)、设置页测试按钮(testlyricsourcescli.go)、健康检查的探测和近况提醒。
 //
-// 漏接一处的表现:设置页那颗「测试」按钮把"换票这一步失败"说成"这个源没反应"。两处问的是同一个接口
-// (FailureDiagnoser),一个源实现了它两处就都接上;这里钉两处都经这个接口问、谁也不绕过它直接读某个源的失败原因。
+// 漏接一处的表现:设置页那颗「测试」按钮把"换票这一步失败"说成"这个源没反应"。问的是同一个接口
+// (FailureDiagnoser),一个源实现了它就处处接上;这里钉几处都经这个接口问、谁也不绕过它直接读某个源的失败原因。
 // 哪几个源有专属原因、各自答什么,由 TestProviderRegistryFailureDiagnosersMatchExpected 按行为钉。
-func TestLyricSourceFailureReasonWiredInBothConsumers(t *testing.T) {
+func TestLyricSourceFailureReasonWiredInConsumers(t *testing.T) {
 	wires := map[string][]string{
 		"searchcli.go": {
 			"diagnoser, ok := lyricProviders().provider(source).(FailureDiagnoser)",
 			"if r := diagnoser.DiagnosedFailure(); r != \"\" {\n\t\t\treasons[source] = r",
 		},
 		"testlyricsourcescli.go": {
-			"if diagnoser, ok := lyricProviders().provider(src).(FailureDiagnoser); ok {",
-			"if reason := diagnoser.DiagnosedFailure(); reason != \"\" {\n\t\t\t\t\treasonCode = reason",
+			"if reason := diagnosedLyricSourceFailure(src); reason != \"\" {\n\t\t\t\treasonCode = reason",
 		},
+		"healthcheckcli.go":         {"} else if reason := diagnosedLyricSourceFailure(src); reason != \"\" {\n\t\t\tout[src] = reason"},
+		"lyricsourcestats.go":       {"reasons[src] = diagnosedLyricSourceFailure(src)"},
+		"lyricsourcefailuretext.go": {"if d, ok := lyricProviders().provider(source).(FailureDiagnoser); ok {\n\t\treturn d.DiagnosedFailure()"},
 	}
 	for name, needles := range wires {
 		raw, err := os.ReadFile(name)
@@ -195,7 +197,7 @@ func TestLyricSourceFailureReasonWiredInBothConsumers(t *testing.T) {
 		body := string(raw)
 		for _, needle := range needles {
 			if !containsCode(body, needle) {
-				t.Errorf("%s 里没有 %q —— 两处消费面都要经 FailureDiagnoser 问源", name, needle)
+				t.Errorf("%s 里没有 %q —— 消费面都要经 FailureDiagnoser 问源", name, needle)
 			}
 		}
 		if m := regexp.MustCompile(`\b\w+LastFailureReasonNow\(`).FindString(body); m != "" {

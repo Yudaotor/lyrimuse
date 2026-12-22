@@ -259,6 +259,7 @@ func TestLyricSourceQuotaWiredIntoSubcommands(t *testing.T) {
 	for file, fn := range map[string]string{
 		"searchcli.go":           "func runSearchLyricsCLI(",
 		"testlyricsourcescli.go": "func runTestLyricSourcesCLI(",
+		"healthcheckcli.go":      "func runHealthcheckCLI(",
 		"lyricsfillsweep.go":     "func setLyricsFillPaths(",
 	} {
 		raw, err := os.ReadFile(file)

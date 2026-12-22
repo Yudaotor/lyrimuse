@@ -632,8 +632,11 @@ type lyricSourceRound struct {
 	// reached:这一轮拿到过正常应答(状态码 < 500 且不是 429,404 也算)的源,由 doHTTPTracked 记。
 	// 一个都没有 = 这一轮没连上任何歌词源(断网、DNS 抽风、全被熔断),结论不作数,见 reachedAny。
 	reached map[string]bool
+	// asked:这一轮真的问了的联网源(runLyricProvider 起了它的取词,或读了它客户端下在本机的那份)。按规矩不问的(只在播放那一侧问的源
+	// 碰上批量轮次、「只查这些源」名单外的)不在里面,给各源近况统计算分母。
+	asked map[string]bool
 	// parent:外层的 round(补空扫描套在 retryLyricsUpgrade / rescoreLyrics 外面那一层)。
-	// reached 往上传,外层才看得见里层这一轮连没连上;skipped 不传,那是写缓存的那一层自己的账。
+	// reached 往上传,外层才看得见里层这一轮连没连上;skipped、asked 不传,那是写缓存的那一层自己的账。
 	parent *lyricSourceRound
 	// enabled:开搜那一刻开着的联网歌词源。在开搜时取、不在写缓存时取:一轮要搜十几秒,用户在这期间新开的源
 	// 这一轮没问到,记进名单就不会再按它补搜。
@@ -654,7 +657,7 @@ func withLyricSourceRound(ctx context.Context) (context.Context, *lyricSourceRou
 			enabled = append(enabled, s)
 		}
 	}
-	r := &lyricSourceRound{skipped: map[string]bool{}, skipReason: map[string]string{}, reached: map[string]bool{},
+	r := &lyricSourceRound{skipped: map[string]bool{}, skipReason: map[string]string{}, reached: map[string]bool{}, asked: map[string]bool{},
 		parent: lyricSourceRoundFrom(ctx), enabled: enabled, pluginMajors: pluginMajorsOf(enabled), lookup: lyricLookupSeq.Add(1)}
 	return context.WithValue(ctx, lyricSourceRoundKey{}, r), r
 }
@@ -743,6 +746,30 @@ func (r *lyricSourceRound) statsSkips() map[string]string {
 			out[s] = r.skipReason[s]
 		}
 	}
+	return out
+}
+
+// markAsked / askedSources 同样对 nil 接收者安全。askedSources 没有 round 时返回 nil;有 round 而一个都没问是空切片。
+func (r *lyricSourceRound) markAsked(source string) {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	r.asked[source] = true
+	r.mu.Unlock()
+}
+
+func (r *lyricSourceRound) askedSources() []string {
+	if r == nil {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make([]string, 0, len(r.asked))
+	for s := range r.asked {
+		out = append(out, s)
+	}
+	sort.Strings(out)
 	return out
 }
 

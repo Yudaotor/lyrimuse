@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -10,13 +11,14 @@ import (
 	"math"
 	"net/http"
 	neturl "net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// betterLyricsLyric 是 Better Lyrics 这一路:只读它公开缓存里已有的 TTML,不带 key;一首歌一次请求,专辑带「 - Single」
-// 「 - EP」后缀且没命中时再去掉后缀问一次。
+// betterLyricsLyric 是 Better Lyrics 这一路:只读它公开缓存里已有的 TTML,不带 key;一首歌一次请求,没命中时按
+// betterLyricsQueries 换写法再问,最多一共 3 次。
 // 接口是 `api.betterlyrics.org/getLyrics`(说明 https://docs.betterlyrics.org),按歌名 / 歌手 / 专辑 / 整秒时长查;
 // 缓存键是这四样小写去空白后拼成的串,时长差 2 秒以内也算同一条。缓存里的是 Better Lyrics 扩展取回过的 Apple 格式 TTML
 // (`itunes:` 和 `lrc:` 两种命名空间,结构相同),逐字或逐行、带背景人声和词曲作者,不带歌名、歌手、曲长、封面。
@@ -39,7 +41,10 @@ type betterLyricsResult struct {
 
 func (r betterLyricsResult) empty() bool { return r.lyrics == "" && r.yrc == "" }
 
-const betterLyricsAPIBase = "https://api.betterlyrics.org"
+const (
+	betterLyricsHost    = "api.betterlyrics.org"
+	betterLyricsAPIBase = "https://" + betterLyricsHost
+)
 
 var (
 	// betterLyricsCache:查询 → 取到的词,同一首歌别名轮、重排时不重发。
@@ -92,16 +97,36 @@ func betterLyricsLyric(ctx context.Context, artist, title, album string, duratio
 	return r
 }
 
-// resolveBetterLyrics:按原样的歌名、歌手、专辑、时长查一次,命中就解析。答了没有、专辑带 Apple 的「 - Single」「 - EP」
-// 后缀时,去掉后缀再问一次:缓存是 YouTube Music 那边按它的专辑名存的,单曲没有这个后缀。没问成记一次
-// noteLyricSubFetchFailure,不再问第二次。
-func resolveBetterLyrics(ctx context.Context, artist, title, album string, durationSecs float64) betterLyricsResult {
-	albums := []string{album}
-	if bare := trimSingleOrEPSuffix(album); bare != album {
-		albums = append(albums, bare)
+// betterLyricsQuery 是问一次用的歌手、歌名、专辑。
+type betterLyricsQuery struct{ artist, title, album string }
+
+// betterLyricsQueries 依次要问的写法,去重,最多 3 种。缓存是扩展用户在 YouTube Music 上放歌时按那边的标签存的:
+//  1. 本地原样。
+//  2. 专辑去掉 Apple 的「 - Single」「 - EP」后缀(那边的单曲没有这个后缀)。
+//  3. 清理过的:歌手只留第一位,歌名、专辑去掉括号段和上面那个后缀(「(feat. …)」「(Deluxe Edition)」)。歌名或专辑的括号里写着
+//     另一次录音的版本(现场、伴奏……,titleVersionTags)时不问:去掉就成了另一版。时长不知道时也不问:缓存键少了时长,没有别的能
+//     核对是不是同一次录音。
+//
+// 纯函数。见 09 章决策 516、525。
+func betterLyricsQueries(artist, title, album string, durationSecs float64) []betterLyricsQuery {
+	out := []betterLyricsQuery{{artist, title, album}}
+	add := func(q betterLyricsQuery) {
+		if !slices.Contains(out, q) {
+			out = append(out, q)
+		}
 	}
-	for _, al := range albums {
-		ttml, err := betterLyricsGetCached(ctx, betterLyricsURL(title, artist, al, durationSecs))
+	bareAlbum := trimSingleOrEPSuffix(album)
+	add(betterLyricsQuery{artist, title, bareAlbum})
+	if durationSecs > 0 && len(titleVersionTags(title)) == 0 && len(titleVersionTags(album)) == 0 {
+		add(betterLyricsQuery{cmp.Or(firstCreditedArtist(artist), artist), cmp.Or(stripParens(title), title), cmp.Or(stripParens(bareAlbum), bareAlbum)})
+	}
+	return out
+}
+
+// resolveBetterLyrics:按 betterLyricsQueries 依次问,命中就解析。没问成记一次 noteLyricSubFetchFailure,不再往下问。
+func resolveBetterLyrics(ctx context.Context, artist, title, album string, durationSecs float64) betterLyricsResult {
+	for _, q := range betterLyricsQueries(artist, title, album, durationSecs) {
+		ttml, err := betterLyricsGetCached(ctx, betterLyricsURL(q.title, q.artist, q.album, durationSecs))
 		if err == nil {
 			return betterLyricsParse(ttml)
 		}
@@ -165,6 +190,13 @@ func betterLyricsAnsweredNone(err error) bool {
 	var se betterLyricsStatusError
 	return errors.As(err, &se) &&
 		(se == http.StatusUnauthorized || se == http.StatusNotFound || se == http.StatusUnprocessableEntity)
+}
+
+// betterLyricsNotCached:这次应答是 Better Lyrics 说缓存里没有这首(401 带 `X-Cache-Status: MISS`),跟别家的 404 一样是正常应答:
+// 日志不记 WARN、汇总计 notfound(doHTTPTracked)。不带这个头的 401 照旧算失败:那是对方收紧了不带 key 的访问。
+func betterLyricsNotCached(req *http.Request, resp *http.Response) bool {
+	return resp.StatusCode == http.StatusUnauthorized && strings.EqualFold(resp.Header.Get("X-Cache-Status"), "MISS") &&
+		guardHost(req.URL) == betterLyricsHost
 }
 
 // betterLyricsGetCached:betterLyricsAnswerTTL 内同一地址用存下的答复;只存问成了的(取到的、答了没有的)。

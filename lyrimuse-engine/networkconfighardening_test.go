@@ -713,3 +713,55 @@ func TestAppleLocaleLanguageMatchesApp(t *testing.T) {
 		}
 	}
 }
+
+// 清理软件把整个日志目录删掉:下一次核对就把目录和文件一起建回来;轮转那条路撞上同一情形也一样。
+func TestRotatingLogFileRecreatesRemovedDirectory(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Logs", "Lyrimuse")
+	path := filepath.Join(dir, "lyrimuse.log")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r := openRotatingLogFile(path, 1<<20)
+	if r == nil {
+		t.Fatal("打不开")
+	}
+	defer func() { r.f.Close() }()
+	if err := os.RemoveAll(filepath.Dir(dir)); err != nil {
+		t.Fatal(err)
+	}
+	r.checkedAt = time.Time{}
+	if _, err := r.Write([]byte("after wipe\n")); err != nil {
+		t.Fatal(err)
+	}
+	if cur, err := os.ReadFile(path); err != nil || !strings.Contains(string(cur), "after wipe") {
+		t.Fatalf("目录没了之后应当重建并接着写: %q %v", cur, err)
+	}
+
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	f, ok := archiveAndReopen(path)
+	if !ok || f == nil {
+		t.Fatal("轮转时目录没了:应当建回目录、新开一份")
+	}
+	f.Close()
+
+	// 上一层建不出来(占着同名文件)时不换:继续写手里这个,不丢句柄。
+	blocked := filepath.Join(t.TempDir(), "Lyrimuse")
+	if err := os.MkdirAll(blocked, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	b := openRotatingLogFile(filepath.Join(blocked, "lyrimuse.log"), 1<<20)
+	defer func() { b.f.Close() }()
+	if err := os.RemoveAll(blocked); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(blocked, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := b.f
+	b.checkedAt = time.Time{}
+	if _, err := b.Write([]byte("x\n")); err != nil || b.f != before {
+		t.Errorf("建不出目录时继续写手里这个: err=%v 换了=%v", err, b.f != before)
+	}
+}

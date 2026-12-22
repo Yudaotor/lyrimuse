@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -374,10 +375,10 @@ func writeEnrichSnapshot(w io.Writer, snapshot map[string]enrichEntry) error {
 	return bw.Flush()
 }
 
-// staleEnrichTempAge:主缓存保存用的临时文件(`<缓存名>.tmp.<随机>`)超过这么久还在,就是保存中途被打断
+// staleSaveTempAge:保存用的临时文件(`<文件名>.tmp.<随机>`)超过这么久还在,就是保存中途被打断
 // (被强杀 / 断电 / 磁盘满)的残骸 —— 正常保存几秒内就改名成正式文件。一天远大于任何一次正常保存,
 // 不会误删另一个进程(命令行子命令)正在写的那一份。
-const staleEnrichTempAge = 24 * time.Hour
+const staleSaveTempAge = 24 * time.Hour
 
 // migrationBackupAge:一次性迁移留在主缓存旁边的备份过了这么久就删(removeOldMigrationBackups)。
 const migrationBackupAge = 30 * 24 * time.Hour
@@ -438,14 +439,41 @@ func removeOldMigrationBackups() {
 	}
 }
 
-// removeStaleEnrichTemps 删掉超过 staleEnrichTempAge 的保存残骸。实测本机攒过 9 份、555 MB,
-// 从来没人清过。只认 os.CreateTemp 在 saveEnrichCache 里起的那种名字,别的文件(各次迁移前的备份
-// `backup-*` / `*.bak*`)一概不碰。常驻进程启动时调一次。
-func removeStaleEnrichTemps() {
+// staleSaveTempName:引擎保存自己的数据文件时起的临时文件名:`lyrimuse-….tmp.<数字>`(writeFileAtomic、主缓存)和
+// `lyrimuse-….tmp<数字>`(sharedcooldown.go)。
+var staleSaveTempName = regexp.MustCompile(`^` + clientName + `-.+\.tmp\.?[0-9]+$`)
+
+// removeStaleSaveTemps 删掉数据目录、缓存目录里超过 staleSaveTempAge 的保存残骸:进程在改名之前没了,临时文件就一直留着,主缓存的
+// 一份几十 MB。只看这两个目录自己这一层、只认 staleSaveTempName,别的文件(各次迁移前的备份 `backup-*` / `*.bak*`、用户的歌词)
+// 一概不碰。常驻进程启动时调一次。
+func removeStaleSaveTemps() {
 	if enrichPath == "" {
 		return
 	}
-	if removed, freed := removeStaleWriteTemps(enrichPath, staleEnrichTempAge); removed > 0 {
-		log.Printf("enrich cache: removed %d stale save temp file(s), %d MB freed", removed, freed>>20)
+	dirs := []string{filepath.Dir(enrichPath)}
+	if c := cacheDir(); c != "" && filepath.Clean(c) != filepath.Clean(dirs[0]) {
+		dirs = append(dirs, c)
+	}
+	removed, freed := 0, int64(0)
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			noteFileErr("read", dir, err)
+			continue
+		}
+		for _, e := range entries {
+			if !e.Type().IsRegular() || !staleSaveTempName.MatchString(e.Name()) {
+				continue
+			}
+			info, err := e.Info()
+			if err != nil || time.Since(info.ModTime()) < staleSaveTempAge || os.Remove(filepath.Join(dir, e.Name())) != nil {
+				continue
+			}
+			removed++
+			freed += info.Size()
+		}
+	}
+	if removed > 0 {
+		log.Printf("cache: removed %d stale save temp file(s), %d KB freed", removed, freed>>10)
 	}
 }

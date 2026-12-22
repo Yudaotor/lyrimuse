@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	_ "image/jpeg" // 注册 JPEG 解码器
 	_ "image/png"  // 网易云取色缩略图有时是 PNG(content-type 却谎报 jpg)
@@ -46,15 +47,20 @@ type lrclibResult struct {
 var (
 	lrclibMu    sync.Mutex
 	lrclibCache = newLyricResultCache[lrclibCached]() // lrclibCacheKey -> result
-	// lrclibNoneCache:请求都问成了、查无此歌的结论(lrclibCacheKey -> 问的时候带的本地时长),同 QQ 的 qqLyricNoneCache。
-	lrclibNoneCache = newTTLCache[float64](lrclibNoneTTL, 1024)
+	// lrclibNoneCache:请求都问成了、查无此歌的结论(lrclibCacheKey -> 空结果),同 QQ 的 qqLyricNoneCache。
+	lrclibNoneCache = newTTLCache[lrclibCached](lrclibNoneTTL, 1024)
 )
 
-// lrclibCached:缓存的结果和问的时候带的本地时长(命中条件见 sameAskedDuration)。
+// lrclibCached:缓存的结果、问的时候带的本地时长(命中条件见 sameAskedDuration)和繁体写法(lrclibForm,没问过是零值)。没拿到
+// 带时间轴、时长对得上的,之后又有了没问过的繁体写法时只补问那一种(目录常比首轮晚回来),见 lrclibLyric。
 type lrclibCached struct {
 	r     lrclibResult
 	asked float64
+	form  lrclibForm
 }
+
+// lrclibForm:按繁体收录时要问的歌手和歌名(lrclibTraditionalForm);零值 = 没有要多问的写法。
+type lrclibForm struct{ artist, title string }
 
 // lrclibNoneTTL:查无的结论留多久。LRCLIB 是社区库,这段时间里刚好有人上传这一首的概率可以忽略。
 const lrclibNoneTTL = 30 * time.Minute
@@ -86,29 +92,48 @@ func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs 
 	}
 	key := lrclibCacheKey(artist, title, album, durationSecs)
 	lrclibMu.Lock()
-	if v, ok := lrclibCache.get(key); ok && sameAskedDuration(v.asked, durationSecs) {
-		lrclibMu.Unlock()
-		return v.r
-	}
+	known, ok := lrclibCache.get(key)
 	lrclibMu.Unlock()
-	if asked, ok := lrclibNoneCache.get(key); ok && sameAskedDuration(asked, durationSecs) {
-		return lrclibResult{}
+	ok = ok && sameAskedDuration(known.asked, durationSecs)
+	if !ok {
+		known, ok = lrclibNoneCache.get(key)
+		ok = ok && sameAskedDuration(known.asked, durationSecs)
+	}
+	settled := func(r lrclibResult) bool { return lrclibResultRank(r, durationSecs) == lrclibRankSettled }
+	if ok && settled(known.r) {
+		return known.r
+	}
+	form := lrclibTraditionalForm(ctx, artist, title, album)
+	if ok && (form == lrclibForm{} || form == known.form) {
+		return known.r
 	}
 
 	ctx, sub := withLyricSubFetch(ctx)
-	r := resolveLRCLIBLyricForms(ctx, artist, title, album, durationSecs)
+	r := known.r
+	if !ok {
+		r = resolveLRCLIBLyricLocalForms(ctx, artist, title, album, durationSecs)
+		// 本地写法问的这段时间里目录可能刚查到。
+		if !settled(r) {
+			form = lrclibTraditionalForm(ctx, artist, title, album)
+		}
+	}
+	if !settled(r) && form != (lrclibForm{}) {
+		if c := resolveLRCLIBForm(ctx, form, durationSecs); lrclibResultRank(c, durationSecs) > lrclibResultRank(r, durationSecs) {
+			r = c
+		}
+	}
 	complete := sub.complete(ctx)
 	switch {
 	case r.lyrics != "" || r.instrumental:
 		// 兜底结果是在有请求没问成时退下来的就不缓存:search 那一级被 503 打掉、只剩 get 的纯文本或纯音乐时,缓存下来之后的
 		// 升级重试就再也不问 search 了。
-		if lrclibResultRank(r, durationSecs) == lrclibRankSettled || complete {
+		if settled(r) || complete {
 			lrclibMu.Lock()
-			lrclibCache.put(key, lrclibCached{r: r, asked: durationSecs})
+			lrclibCache.put(key, lrclibCached{r: r, asked: durationSecs, form: form})
 			lrclibMu.Unlock()
 		}
 	case complete:
-		lrclibNoneCache.put(key, durationSecs)
+		lrclibNoneCache.put(key, lrclibCached{asked: durationSecs, form: form})
 	}
 	return r
 }
@@ -124,43 +149,63 @@ func lrclibCacheKey(artist, title, album string, durationSecs float64) string {
 	return artist + "|" + title + "|" + album + "|" + known
 }
 
-// resolveLRCLIBLyricForms:查询词被 searchQueryFields 改过写法(繁体转简体)时,先按原样写法(searchQueryOriginalFrom)
+// lrclibTraditionalForm:本地标签是简体、LRCLIB 按繁体收录时,本地写法都没拿到带时间轴且时长对得上的之后要多问的那一种写法。
+// LRCLIB 的歌手、歌名都按字形比,「孙燕姿 + 我懷念的」一条都搜不到,两栏要一起换。每一栏先用 Apple 目录里的繁体写法
+// (catalogFormFor),没有时按字表猜(guessTraditionalArtist / guessTraditionalTitle)。
+//
+// 猜的只在首轮用:别名轮换的是歌手,歌名还是那一个,每个别名都按猜的写法再问一遍,一首歌就不止多 2 个请求;别名轮只用目录里记下的。
+// 本地标签本来就有繁体字时(原样写法已经问过)、带假名或谚文时(日文汉字不是繁体中文)也不猜。跟本地或原样写法相同时没有要多问的。
+// 见 09 章决策 520、522。
+func lrclibTraditionalForm(ctx context.Context, artist, title, album string) lrclibForm {
+	oa, ot, _, hasOriginal := searchQueryOriginalFrom(ctx)
+	fa, ft := catalogFormFor(artist, title, album)
+	guess := lyricQueryReasonFrom(ctx) == lyricQueryReasonPrimary &&
+		!(hasOriginal && (toSimplified(oa) != oa || toSimplified(ot) != ot)) && !containsKana(artist+title+album) && !containsHangul(artist+title+album)
+	if fa == "" && guess {
+		fa = guessTraditionalArtist(artist)
+	}
+	if ft == "" && guess {
+		ft = guessTraditionalTitle(title)
+	}
+	f := lrclibForm{artist: cmp.Or(fa, artist), title: cmp.Or(ft, title)}
+	if f == (lrclibForm{artist, title}) || hasOriginal && f == (lrclibForm{oa, ot}) {
+		return lrclibForm{}
+	}
+	return f
+}
+
+// lrclibFormSearchMax:按繁体写法问时 search 最多用几种歌名写法。
+const lrclibFormSearchMax = 2
+
+// resolveLRCLIBForm 按 f 那种写法问一遍,不带专辑,最多 2 个请求:歌名没有括号时 get 一次、没拿到再 search 一次
+// (resolveLRCLIBLyric);带括号的 search 要按原样和去括号两种写法各搜一次(searchTitleVariants),就不再 get。
+func resolveLRCLIBForm(ctx context.Context, f lrclibForm, durationSecs float64) lrclibResult {
+	queries := searchTitleVariants(f.title)
+	if len(queries) == 1 {
+		return resolveLRCLIBLyric(ctx, f.artist, f.title, "", durationSecs)
+	}
+	items := lrclibSearchCandidatesBy(ctx, queries[:min(len(queries), lrclibFormSearchMax)], f.artist, f.title, "", durationSecs, 5*time.Second)
+	return lrclibPickResult(items, f.artist, f.title, "", durationSecs)
+}
+
+// resolveLRCLIBLyricLocalForms:查询词被 searchQueryFields 改过写法(繁体转简体)时,先按原样写法(searchQueryOriginalFrom)
 // 走完整三级,没拿到带时间轴、时长对得上的,再按归一后的写法查一遍(不带专辑的 get + search),两份取好的那份,
 // 同样好时原样写法优先。LRCLIB 是各地用户上传的,繁体与日文汉字的歌按哪种写法收录的都有,只按简体查会漏,
 // 见 09 章决策 137。
-//
-// 两种写法都没拿到带时间轴、时长对得上的,而 Apple 目录里这首是繁体写法(catalogTitleFormFor,本地是简体)时,再按目录写法
-// 问一遍(不带专辑的 get + search),同样取好的那份。见 09 章决策 520。
-func resolveLRCLIBLyricForms(ctx context.Context, artist, title, album string, durationSecs float64) lrclibResult {
-	r, asked := resolveLRCLIBLyricLocalForms(ctx, artist, title, album, durationSecs)
-	if lrclibResultRank(r, durationSecs) == lrclibRankSettled {
-		return r
-	}
-	form := catalogTitleFormFor(title, album)
-	if form == "" || form == asked {
-		return r
-	}
-	if c := resolveLRCLIBLyric(ctx, artist, form, "", durationSecs); lrclibResultRank(c, durationSecs) > lrclibResultRank(r, durationSecs) {
-		return c
-	}
-	return r
-}
-
-// resolveLRCLIBLyricLocalForms 是 resolveLRCLIBLyricForms 里按本地标签那两种写法问的部分;asked 是按原样写法问过的歌名(没问是空串)。
-func resolveLRCLIBLyricLocalForms(ctx context.Context, artist, title, album string, durationSecs float64) (lrclibResult, string) {
+func resolveLRCLIBLyricLocalForms(ctx context.Context, artist, title, album string, durationSecs float64) lrclibResult {
 	oa, ot, oal, ok := searchQueryOriginalFrom(ctx)
 	if !ok {
-		return resolveLRCLIBLyric(ctx, artist, title, album, durationSecs), ""
+		return resolveLRCLIBLyric(ctx, artist, title, album, durationSecs)
 	}
 	first := resolveLRCLIBLyric(ctx, oa, ot, oal, durationSecs)
 	if lrclibResultRank(first, durationSecs) == lrclibRankSettled || (oa == artist && ot == title) {
-		return first, ot
+		return first
 	}
 	second := resolveLRCLIBLyric(ctx, artist, title, "", durationSecs)
 	if lrclibResultRank(second, durationSecs) > lrclibResultRank(first, durationSecs) {
-		return second, ot
+		return second
 	}
-	return first, ot
+	return first
 }
 
 // lrclibResultRank 给 resolveLRCLIBLyric 的结果排个高低:带时间轴且时长对得上 > 纯音乐(search 里也没挑出同一版带时间轴的)
@@ -207,8 +252,8 @@ const lrclibRankSettled = 4
 // 之后就不再读 resultsCh、也不再调 onUpdate,晚到的结果整轮丢弃。所以三级串行的总预算必须
 // 塞进 20s 里——超出去等于这一源白跑,前两级的收益也一起没了。(第一级从 10s 收到 8s 是为了
 // 给后两级腾时间;lrclib.net 慢,但 8s 仍然远超它的正常响应。)
-// 503 重试(lrclibRequest)与第二种写法那一遍(resolveLRCLIBLyricForms)不在这份预算里,同样受 20s 截止约束:
-// 503 当场就回(约 0.6s),重试只多 1～2s;第二种写法只在查询词被繁转简改过时才查。
+// 503 重试(lrclibRequest)与别的写法那几遍(resolveLRCLIBLyricLocalForms、resolveLRCLIBForm)不在这份预算里,同样受 20s 截止约束:
+// 503 当场就回(约 0.6s),重试只多 1～2s;别的写法只在查询词被繁转简改过、或本地是简体时才查。
 //
 // get 层只在拿到**带时间轴、时长也对得上**(sourceDurationFits;本地或它自报的时长未知时不看)的版本时提前收工。
 // 只有纯文本、或者时长明显不对的,先记下来当兜底、照常往下走:search 层可能有同名的
@@ -460,7 +505,11 @@ func lrclibSearchItems(ctx context.Context, artist, title string, timeout time.D
 }
 
 func lrclibSearch(ctx context.Context, artist, title, album string, durationSecs float64, timeout time.Duration) lrclibResult {
-	items := lrclibSearchCandidates(ctx, artist, title, album, durationSecs, timeout)
+	return lrclibPickResult(lrclibSearchCandidates(ctx, artist, title, album, durationSecs, timeout), artist, title, album, durationSecs)
+}
+
+// lrclibPickResult 从 search 的候选里挑一条交成结果。
+func lrclibPickResult(items []lrclibSearchItem, artist, title, album string, durationSecs float64) lrclibResult {
 	// 带时间戳的候选优先(allowPlainOnly=false,跟旧行为一致);一条都挑不出来才退一步
 	// 认纯文本兜底——不是"两档一起扫、纯文本也能跟带时间戳的候选抢"，是"带时间戳的确实
 	// 一条都没有,才轮到纯文本"(见 lrclibResult.plainOnly 头注)。
@@ -534,7 +583,11 @@ func lrclibSearchCandidates(ctx context.Context, artist, title, album string, du
 	// 为什么两条都要、不能只留裸标题:实测搜 "Automatic (Remastered 2014)" 回的两条
 	// 都是同名重制版(严格档下唯一可能被接受的候选),搜 "Automatic" 回的 20 条则全是
 	// 普通版。丢掉任何一条都会漏一类歌。
-	queries := searchTitleVariants(title)
+	return lrclibSearchCandidatesBy(ctx, searchTitleVariants(title), artist, title, album, durationSecs, timeout)
+}
+
+// lrclibSearchCandidatesBy 按 queries 的几种歌名写法并发搜,合并候选。title 是本地原样标题,只给取样钩子用。
+func lrclibSearchCandidatesBy(ctx context.Context, queries []string, artist, title, album string, durationSecs float64, timeout time.Duration) []lrclibSearchItem {
 	lists := make([][]lrclibSearchItem, len(queries))
 	var wg sync.WaitGroup
 	for i, q := range queries {

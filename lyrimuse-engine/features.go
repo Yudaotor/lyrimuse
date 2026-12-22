@@ -867,7 +867,7 @@ func lyricSourceAllowedForRound(ctx context.Context, source string) bool {
 type onDemandLyricRoundKey struct{}
 
 // withOnDemandLyricRound 标记这一轮是为用户此刻在听的那首问的:正在放的那首(trackEnrichment 起的各路)、设置页的「测试」
-// (testlyricsourcescli.go)。
+// (testlyricsourcescli.go)、健康检查的联网探测(healthcheckcli.go 的 healthProbeContext)。
 func withOnDemandLyricRound(ctx context.Context) context.Context {
 	return context.WithValue(ctx, onDemandLyricRoundKey{}, true)
 }

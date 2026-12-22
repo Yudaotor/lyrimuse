@@ -1082,7 +1082,7 @@ func appleStorefrontIdentitiesAndTitle(ctx context.Context, artist, title, album
 		}
 		h := storefrontHit{country: country, hit: *hit, tracks: tracks, cross: normLoose(hit.TrackName) != normLoose(title), titleOK: hit.TrackName != ""}
 		if !h.cross {
-			noteCatalogTitleForm(title, album, hit.TrackName)
+			noteCatalogTitleForm(title, album, hit.TrackName, hit.ArtistName)
 		}
 		// 本地歌名是汉字 / 假名 / 谚文、店面曲名一个都没有(店面的译名),署名又跟本地同一种文字却对不上:多半是别人同名专辑里
 		// 时长凑巧对上的一首,曲名不用、署名不收、不算定位到。见 09 章决策 520。
@@ -1521,9 +1521,9 @@ func appleTitleSearchIdentities(ctx context.Context, artist, title, album string
 			}
 			results = append(results, rs...)
 		}
-		var form string
+		var form catalogForm
 		out, form = pickAppleTitleSearchIdentitiesAndForm(results, artist, title, album, durationSecs, q == title)
-		noteCatalogTitleForm(title, album, form)
+		noteCatalogTitleForm(title, album, form.title, form.artist)
 		if len(out) > 0 {
 			break
 		}
@@ -1563,18 +1563,19 @@ func pickAppleTitleSearchIdentities(results []itunesResult, artist, title, album
 }
 
 // pickAppleTitleSearchIdentitiesAndForm 同 pickAppleTitleSearchIdentities,另外交回过了曲名、专辑、时长几道门,署名对得上本地
-// 或跟本地不同文字的那条里,只跟本地差繁简写法的目录歌名(catalogTitleFormWorth,没有是空串)。纯函数。
-func pickAppleTitleSearchIdentitiesAndForm(results []itunesResult, artist, title, album string, durationSecs float64, titleOnly bool) (out []string, form string) {
+// 或跟本地不同文字的那几条里,第一条跟本地只差繁简写法(catalogTitleFormWorth)的歌名,和第一条跟本地只差繁简写法的署名;
+// 没有的那一栏是空串,只有署名时歌名填本地那份。纯函数。
+func pickAppleTitleSearchIdentitiesAndForm(results []itunesResult, artist, title, album string, durationSecs float64, titleOnly bool) (out []string, form catalogForm) {
 	want := normLoose(title)
 	if want == "" {
-		return nil, ""
+		return nil, form
 	}
 	if titleOnly && album == "" && durationSecs <= 0 {
-		return nil, ""
+		return nil, form
 	}
 	needAlbum := album != "" && (titleOnly || durationSecs <= 0)
 	if durationSecs > 0 && durationSecs < appleTitleSearchMinDurationSecs {
-		return nil, ""
+		return nil, form
 	}
 	seen := map[string]bool{normLoose(artist): true}
 	for _, r := range results {
@@ -1595,8 +1596,13 @@ func pickAppleTitleSearchIdentitiesAndForm(results []itunesResult, artist, title
 			// 没有时长可核:只信第一条同名的,再多就是在猜。
 			break
 		}
-		if form == "" && (lyricSourceArtistMatches(r.ArtistName, artist) || artistScriptDiffers(artist, r.ArtistName)) {
-			form = catalogTitleFormWorth(title, r.TrackName)
+		if lyricSourceArtistMatches(r.ArtistName, artist) || artistScriptDiffers(artist, r.ArtistName) {
+			if form.title == "" {
+				form.title = catalogTitleFormWorth(title, r.TrackName)
+			}
+			if form.artist == "" {
+				form.artist = catalogTitleFormWorth(artist, r.ArtistName)
+			}
 		}
 		n := normLoose(r.ArtistName)
 		if r.ArtistName == "" || n == "" || seen[n] {
@@ -1610,6 +1616,9 @@ func pickAppleTitleSearchIdentitiesAndForm(results []itunesResult, artist, title
 		if len(out) >= appleTitleSearchMaxIdentities {
 			break
 		}
+	}
+	if form.title == "" && form.artist != "" {
+		form.title = title
 	}
 	return out, form
 }

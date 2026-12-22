@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	neturl "net/url"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -674,6 +675,44 @@ func TestResolvePetitLyricTriesNextLineSync(t *testing.T) {
 		}
 		if c.goodID == "" && !r.plainOnly {
 			t.Errorf("%s: 退成纯文本: %+v", c.name, r)
+		}
+	}
+}
+
+// 带时长搜、差出几秒时服务端把结果降成纯文本,availableLyricsType 仍写着收录的那一档:按 id 取逐行,搜索自带的纯文本正文不当成
+// 逐行的时间。收录的就是纯文本、没写收录档的照旧只取纯文本。
+func TestResolvePetitLyricReadsAvailableType(t *testing.T) {
+	plain := base64.StdEncoding.EncodeToString([]byte("一行目\r\n二行目\r\n三行目\r\n四行目"))
+	song := func(id, given, available, data string) string {
+		s := petitTestSong(id, "GOD_i", "Number_i", "GOD_i", 215000, given, "1", data)
+		if available != "" {
+			s = strings.Replace(s, "<isOfficial>", "<availableLyricsType>"+available+"</availableLyricsType><isOfficial>", 1)
+		}
+		return s
+	}
+	for _, c := range []struct {
+		name, available string
+		timed           bool
+	}{{"收录逐行", "2", true}, {"收录逐字", "3", true}, {"收录纯文本", "1", false}, {"没写", "", false}} {
+		var fetched []string
+		withPetitFake(t, func(r *http.Request, target string) (int, string) {
+			_ = r.ParseForm()
+			if id := r.Form.Get("key_lyricsId"); id != "" {
+				lt := r.Form.Get("lyricsType")
+				fetched = append(fetched, lt)
+				if lt == petitTypeLine && c.timed {
+					return http.StatusOK, petitTestResponse(song(id, "2", c.available, petitTestLineSync([]int{135, 545, 787, 1084}, 0xa4ce, true, 64)))
+				}
+				return http.StatusOK, petitTestResponse(song(id, "1", c.available, plain))
+			}
+			return http.StatusOK, petitTestResponse(song("21", "1", c.available, plain))
+		})
+		r := resolvePetitLyric(qqRoundCtx(), "Number_i", "GOD_i", "GOD_i - Single", 219)
+		if c.timed != (!r.plainOnly && strings.HasPrefix(r.lyrics, "[00:01.35]一行目\n")) || !c.timed && r.lyrics == "" {
+			t.Errorf("%s: %+v(取了 %v)", c.name, r, fetched)
+		}
+		if !c.timed && slices.Contains(fetched, petitTypeLine) {
+			t.Errorf("%s: 不该去取逐行: %v", c.name, fetched)
 		}
 	}
 }

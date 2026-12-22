@@ -256,17 +256,68 @@ func TestZingOwnProbeAsksItsProbeTrack(t *testing.T) {
 	}
 }
 
-// 汽水的专用探测曲走搜索那条路:整页搜索被拒时从联想问到《十年》、取得到词就算答了;联想里没有就不算。
+// 汽水的专用探测曲走搜索那条路:整页搜索被拒时从联想问到《Billie Jean》、取得到词就算答了;联想里没有就不算。
 func TestSodaOwnProbeUsesSearchPath(t *testing.T) {
-	sug := `{"status_info":{},"sugs":[{"suggestion":"十年 陈奕迅","content_type":"track","entity":{"track":{"id":"91"}}}]}`
+	sug := `{"status_info":{},"sugs":[{"suggestion":"Billie Jean Michael Jackson","content_type":"track","entity":{"track":{"id":"91"}}}]}`
 	sodaSuggestFake(t, http.StatusOK, "", sug, map[string]sodaSeoTrackResponse{
-		"91": sodaTestSeoFor("91", "十年", "陈奕迅", 205000, sodaTestLyricContent),
+		"91": sodaTestSeoFor("91", "Billie Jean", "Michael Jackson", 294000, sodaTestLyricContent),
 	})
 	if !ownLyricSourceProbe(lyricSourceSoda)(qqRoundCtx()) {
-		t.Error("联想问到《十年》并取到词,该算答了")
+		t.Error("联想问到《Billie Jean》并取到词,该算答了")
 	}
 	sodaSuggestFake(t, http.StatusOK, "", `{"status_info":{}}`, nil)
 	if ownLyricSourceProbe(lyricSourceSoda)(qqRoundCtx()) {
 		t.Error("联想里没有,不该算答了")
+	}
+}
+
+// 联网探测打着「用户在找歌词」的标记:共用探测曲和专用探测曲都是,不打的话 Megalobiz、Better Lyrics 一个请求都不发。
+func TestHealthProbesAreOnDemandRounds(t *testing.T) {
+	seen := make(chan bool, 4)
+	stubHealthProbeSearch(t, func(ctx context.Context, _ healthProbeTrack) []scoredLyricCandidateResult {
+		seen <- isOnDemandLyricRound(ctx)
+		return nil
+	})
+	stubOwnLyricSourceProbes(t, map[string]func(context.Context) bool{
+		"soda": func(ctx context.Context) bool { seen <- isOnDemandLyricRound(ctx); return true },
+	})
+	probeLyricSourcesWithin(testHealthProbes, time.Second, time.Second)
+	startOwnLyricSourceProbes([]string{"soda"}, time.Second)(time.Second)
+	for range 3 {
+		if !<-seen {
+			t.Fatal("探测该算用户在找歌词的轮次")
+		}
+	}
+}
+
+// 认得出原因的写原因:地区限制、每日额度用完;给了候选的不受影响,认不出的照旧写「可能不可用」。
+func TestHealthProbeFailures(t *testing.T) {
+	saved := ytmusicLastFailureReasonNow()
+	t.Cleanup(func() { ytmusicSetLastFailureReason(saved) })
+	resetSourceDayQuotaForTest(t)
+	ytmusicSetLastFailureReason(lyricFailureReasonLyricFindRegionRestricted)
+	now := time.Now()
+	resumeAt := now.Add(time.Hour).Unix()
+	sourceDayQuotaMu.Lock()
+	sourceDayQuota[lyricSourceMegalobiz] = sourceDayQuotaRecord{ResetAt: resumeAt, SeenAt: now.Unix(), PausedUntil: resumeAt}
+	sourceDayQuotaMu.Unlock()
+
+	enabled := []string{"lyricfind", lyricSourceMegalobiz, "zzz"}
+	failures := healthProbeFailures(enabled, now)
+	if len(failures) != 2 || failures["lyricfind"] != lyricFailureReasonLyricFindRegionRestricted || failures[lyricSourceMegalobiz] != lyricTestReasonDailyQuotaExhausted {
+		t.Fatalf("failures = %v", failures)
+	}
+	got := healthItemsByName(healthProbeItems(enabled, 2, healthProbeOutcome{answered: map[string]int{}, failures: failures, truncated: true}, time.Second, false))
+	if it := got["源 lyricfind"]; it.Status != healthWarn || !strings.Contains(it.Detail, "地区限制") {
+		t.Errorf("地区限制要写出来,截断时也一样: %+v", it)
+	}
+	if it := got["源 "+lyricSourceMegalobiz]; !strings.Contains(it.Detail, "额度已用完") {
+		t.Errorf("额度用完要写出来: %+v", it)
+	}
+	if it := got["源 zzz"]; !strings.Contains(it.Detail, "不一定坏了") {
+		t.Errorf("认不出原因的照旧: %+v", it)
+	}
+	if it := healthItemsByName(healthProbeItems(enabled, 2, healthProbeOutcome{answered: map[string]int{"lyricfind": 1}, failures: failures}, time.Second, false))["源 lyricfind"]; it.Status != healthOK {
+		t.Errorf("给了候选的照报 ok: %+v", it)
 	}
 }

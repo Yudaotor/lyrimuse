@@ -165,7 +165,9 @@ func runHealthcheckCLI(args []string) {
 	} else {
 		add("上游客户端参数", healthOK, "%s", text)
 	}
-	report.Items = append(report.Items, lyricSourceStatsHealthItems(readLyricSourceStatsFile(), time.Now())...)
+	stats, statsAt := readLyricSourceStatsFile(), len(report.Items)
+	report.Items = append(report.Items, lyricSourceStatsHealthItems(stats, time.Now())...)
+	statsEnd := len(report.Items)
 
 	// 歌词导出目录:写不进去的话"歌词文件夹作为权威源"整条链路是坏的,而它不会有任何
 	// 显式报错 —— 只是每次导出都静默失败。
@@ -210,6 +212,8 @@ func runHealthcheckCLI(args []string) {
 
 	// ---- 网络:拿真实搜索路径探两首 ----
 	if !*skipNetwork {
+		// 小时 / 每日额度跟常驻引擎共用:探测照样花 Megalobiz 的额度(sourcedayquota.go)。
+		useSharedLyricSourceQuota()
 		// 中文探测曲从《晴天》(周杰伦)换成《少年》(梦然):酷我(kuwo)接入后
 		// 暴露出一个跟"能不能连通"无关的结构性问题——酷我搜索对**越红越被翻唱/改编到
 		// 泛滥**的歌命中率反而越低(前排全是 DJ 改编/伴奏/演唱会现场,原唱裸版本挤不进去),
@@ -228,7 +232,13 @@ func runHealthcheckCLI(args []string) {
 		own := startOwnLyricSourceProbes(enabled, *probeTimeout)
 		outcome := probeLyricSourcesWithin(probes, *probeTimeout, healthProbeGrace)
 		outcome.ownAnswered = own(healthProbeGrace)
+		outcome.failures = healthProbeFailures(enabled, time.Now())
 		report.NetworkLooksDown = networkLooksDown()
+		// 近况提醒也用上刚认出的原因:常驻引擎重启后还没查过歌时,统计里没有。
+		if stats != nil {
+			noteLyricSourceAlertReasons(stats.Summary, outcome.failures)
+			report.Items = slices.Replace(report.Items, statsAt, statsEnd, lyricSourceStatsHealthItems(stats, time.Now())...)
+		}
 		report.Items = append(report.Items,
 			healthProbeItems(enabled, len(probes), outcome, *probeTimeout, report.NetworkLooksDown)...)
 	}
@@ -285,8 +295,9 @@ var healthProbeSearch = func(ctx context.Context, p healthProbeTrack) []scoredLy
 }
 
 type healthProbeOutcome struct {
-	answered    map[string]int  // 源 → 给出过候选的探测曲数,不看分数(跟 test-lyric-sources 同一口径)
-	ownAnswered map[string]bool // 源 → 专用探测曲(ownLyricSourceProbe)问出了歌词
+	answered    map[string]int    // 源 → 给出过候选的探测曲数,不看分数(跟 test-lyric-sources 同一口径)
+	ownAnswered map[string]bool   // 源 → 专用探测曲(ownLyricSourceProbe)问出了歌词
+	failures    map[string]string // 源 → 认出的失败原因(healthProbeFailures)
 	elapsed     time.Duration
 	truncated   bool // 时限到了还没跑完
 }
@@ -303,10 +314,27 @@ var ownLyricSourceProbe = func(source string) func(ctx context.Context) bool {
 	return p.ProbeOwnTrack
 }
 
+// healthProbeContext:健康检查的探测跟设置页「测试」同一口径,算用户在找歌词的轮次(withOnDemandLyricRound)。不打这个标记,只在播放那一侧
+// 问的源(Megalobiz、Better Lyrics)一个请求都不发,必然报「可能不可用」。
+func healthProbeContext() context.Context { return withOnDemandLyricRound(context.Background()) }
+
+// healthProbeFailures:探测跑完之后各源认得出的失败原因(稳定代码):用完每日额度、停到重置时刻的,和 diagnosedLyricSourceFailure。
+func healthProbeFailures(enabled []string, now time.Time) map[string]string {
+	out := map[string]string{}
+	for _, src := range enabled {
+		if _, paused := sourceDayQuotaPausedFor(src, now); paused {
+			out[src] = lyricTestReasonDailyQuotaExhausted
+		} else if reason := diagnosedLyricSourceFailure(src); reason != "" {
+			out[src] = reason
+		}
+	}
+	return out
+}
+
 // startOwnLyricSourceProbes 在后台对启用的、配了专用探测曲的源各问一次,跟共用探测曲同时起跑、同一个时限
 // (到点 cancel,理由同 probeLyricSourcesWithin)。返回的函数最多再等 grace 收结果,没回来的算没答。
 func startOwnLyricSourceProbes(enabled []string, budget time.Duration) func(grace time.Duration) map[string]bool {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(healthProbeContext())
 	stop := time.AfterFunc(budget, cancel)
 	type answer struct {
 		src string
@@ -345,7 +373,7 @@ func startOwnLyricSourceProbes(enabled []string, budget time.Duration) func(grac
 // 到点的请求会报 DeadlineExceeded,被记成网络失败、喂进熔断,全部卡住时还会被 networkLooksDown 判成网络不通;
 // 主动取消(context.Canceled)这几处都不算(见 doHTTPTracked)。
 func probeLyricSourcesWithin(probes []healthProbeTrack, budget, grace time.Duration) healthProbeOutcome {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(healthProbeContext())
 	defer cancel()
 	start := time.Now()
 	search := healthProbeSearch
@@ -407,6 +435,9 @@ func healthProbeItems(enabled []string, probes int, o healthProbeOutcome, budget
 		case n > 0:
 			// 一半命中是正常的：中文源查不到英文歌，反之亦然。
 			add("源 "+src, healthOK, "%d/%d 首(另一首不在它的曲库里属正常)", n, probes)
+		case lyricSourceFailureText(o.failures[src]) != "":
+			dead++
+			add("源 "+src, healthWarn, "没有候选:%s", lyricSourceFailureText(o.failures[src]))
 		case o.truncated:
 			dead++
 			add("源 "+src, healthWarn, "%s 内没给出候选(探测被截断,不一定坏了)", budget)

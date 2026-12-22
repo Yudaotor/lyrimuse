@@ -209,10 +209,8 @@ func runTestLyricSourcesCLI(args []string) {
 		} else {
 			// 接了失败诊断的源(FailureDiagnoser)报它的专属原因,跟 searchcli.go 的 lyricSourceFailureReasonsWith 问的是
 			// 同一个方法。没接的源、接了但没认出原因的,退回上面的通用代码,不编一个没核实过的理由。
-			if diagnoser, ok := lyricProviders().provider(src).(FailureDiagnoser); ok {
-				if reason := diagnoser.DiagnosedFailure(); reason != "" {
-					reasonCode = reason
-				}
+			if reason := diagnosedLyricSourceFailure(src); reason != "" {
+				reasonCode = reason
 			}
 		}
 		emitResult(src, status, reasonCode)

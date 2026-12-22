@@ -2,8 +2,8 @@ package main
 
 // 几个歌词源(netease/lyricfind/deezer/soda/zing/qq/lrclib)已经接了具体失败原因诊断(
 // 分别见各自源文件头注),
-// 两处消费:设置页"歌词来源"卡片的测试按钮(testlyricsourcescli.go)、"联网搜索候选歌词"
-// 弹窗的"歌词源可用情况"明细(searchcli.go 的 lyricSourceFailureReasons)。
+// 三处消费:设置页"歌词来源"卡片的测试按钮(testlyricsourcescli.go)、"联网搜索候选歌词"
+// 弹窗的"歌词源可用情况"明细(searchcli.go 的 lyricSourceFailureReasons)、健康检查(lyricsourcefailuretext.go,中文报告)。
 //
 // 从**自然语言文案**改成**稳定代码**:xxxSetLastFailureReason 原来写的是硬编码
 // 中文句子,经共享 JSON 原样传到 Swift 侧直接显示,绕开了这个仓库其它地方统一走的

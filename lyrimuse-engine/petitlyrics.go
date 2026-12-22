@@ -149,15 +149,18 @@ func petitCacheKey(artist, title, album string, durationSecs float64) string {
 
 // petitSong 是应答里一条歌词的元数据。数字字段按字符串收:没有值时是空串。
 type petitSong struct {
-	LyricsID   string `xml:"lyricsId"`
-	Title      string `xml:"title"`
-	Artist     string `xml:"artist"`
-	Album      string `xml:"album"`
-	Duration   string `xml:"duration"` // 毫秒
-	LyricsType string `xml:"lyricsType"`
-	IsOfficial string `xml:"isOfficial"`
-	ISRC       string `xml:"isrc"`
-	LyricsData string `xml:"lyricsData"`
+	LyricsID string `xml:"lyricsId"`
+	Title    string `xml:"title"`
+	Artist   string `xml:"artist"`
+	Album    string `xml:"album"`
+	Duration string `xml:"duration"` // 毫秒
+	// LyricsType:这次应答给的是哪一档。AvailableLyricsType:这一份收录的最好的一档。带着时长搜、两边差出约 3 秒时服务端把结果
+	// 一律降成纯文本,收录的仍是逐行或逐字;给的档比收录的低时按 id 能单取逐行。
+	LyricsType          string `xml:"lyricsType"`
+	AvailableLyricsType string `xml:"availableLyricsType"`
+	IsOfficial          string `xml:"isOfficial"`
+	ISRC                string `xml:"isrc"`
+	LyricsData          string `xml:"lyricsData"`
 }
 
 func (s petitSong) durationSecs() float64 {
@@ -166,6 +169,12 @@ func (s petitSong) durationSecs() float64 {
 		return 0
 	}
 	return float64(ms) / 1000
+}
+
+// hasLineSync:取得到逐行时间:这次给的就是逐行,或给的是纯文本而收录的是逐行、逐字。
+func (s petitSong) hasLineSync() bool {
+	return s.LyricsType == petitTypeLine ||
+		s.LyricsType == petitTypePlain && (s.AvailableLyricsType == petitTypeLine || s.AvailableLyricsType == petitTypeWord)
 }
 
 type petitResponse struct {
@@ -722,13 +731,13 @@ func resolvePetitLyric(ctx context.Context, artist, title, album string, duratio
 			return finish(r)
 		}
 	}
-	// 都没有能用的逐字:逐行的按名次取前几份,每份时间和纯文本两趟并发取,逐行配上,配上第一份就停。配不上时总分第一的那份
+	// 都没有能用的逐字:取得到逐行的(hasLineSync)按名次取前几份,每份时间和纯文本两趟并发取,逐行配上,配上第一份就停。配不上时总分第一的那份
 	// 取到的纯文本留着,下面不再取一次。
 	top := candidates[0].song
 	var topText string
 	lineTried := 0
 	for _, c := range candidates {
-		if c.song.LyricsType != petitTypeLine || lineTried == petitMaxCandidatesToFetch {
+		if !c.song.hasLineSync() || lineTried == petitMaxCandidatesToFetch {
 			continue
 		}
 		lineTried++
@@ -831,7 +840,7 @@ func petitFetchPlain(ctx context.Context, id string) (string, bool) {
 	return text, text != ""
 }
 
-// petitFetchLineSync 取一份逐行:时间那一档(搜索结果自带正文时不再取)和纯文本那一档并发取,配成 LRC。配不上时 lrc 为空,
+// petitFetchLineSync 取一份逐行:时间那一档(搜索结果自带逐行正文时不再取)和纯文本那一档并发取,配成 LRC。配不上时 lrc 为空,
 // text 是取到的纯文本(没取到时为空)。
 func petitFetchLineSync(ctx context.Context, song petitSong) (lrc, text string) {
 	var (
@@ -844,7 +853,7 @@ func petitFetchLineSync(ctx context.Context, song petitSong) (lrc, text string) 
 	go func() {
 		defer wg.Done()
 		data := song.LyricsData
-		if data == "" {
+		if data == "" || song.LyricsType != petitTypeLine {
 			s, ok, err := petitFetch(ctx, song.LyricsID, petitTypeLine)
 			if err != nil {
 				noteLyricSubFetchFailure(ctx)

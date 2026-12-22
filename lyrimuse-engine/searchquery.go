@@ -54,7 +54,7 @@ func originalScriptQueryFields(ctx context.Context, artist, title, album string)
 type searchQueryOriginalKey struct{}
 
 // withSearchQueryOriginal 记下 searchQueryFields 归一化之前的写法(NFC 组合后),给按原样收录的源多试一种写法(lrclib.go
-// resolveLRCLIBLyricForms)。归一化没改动任何一栏时原样返回 ctx。调用方传的是归一化之前的三栏。
+// resolveLRCLIBLyricLocalForms)。归一化没改动任何一栏时原样返回 ctx。调用方传的是归一化之前的三栏。
 func withSearchQueryOriginal(ctx context.Context, artist, title, album string) context.Context {
 	oa, ot, oal := composeNFC(artist), composeNFC(title), composeNFC(album)
 	qa, qt, qal := searchQueryFields(artist, title, album)

@@ -78,7 +78,7 @@ func archiveAndReopen(path string) (*os.File, bool) {
 		// 路径上已经没有文件了(被外部删掉):没有可归档的,直接在原路径开一份新的。不然每写一行都再试一次
 		// 改名、每次都失败,进程一直写着那个已经删掉的文件。
 		if errors.Is(err, fs.ErrNotExist) {
-			if f, oerr := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); oerr == nil {
+			if f, oerr := createLogFile(path); oerr == nil {
 				return f, true
 			}
 		}

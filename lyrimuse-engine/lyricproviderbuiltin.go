@@ -173,7 +173,8 @@ func builtinLyricProviderList() []LyricProvider {
 			Instrumental: instrumentalFallbackNoVocals,
 		},
 		PeerGroup: peerGroupChinese,
-		Probe:     &ProbeTrack{Artist: "陈奕迅", Title: "十年"},
+		// 联想的提示里原唱要稳排在前面:翻唱多的华语热歌(《十年》)联想会被翻唱挤满,一首原唱都不剩。见 09 章决策 524。
+		Probe: &ProbeTrack{Artist: "Michael Jackson", Title: "Billie Jean"},
 	}, privLocalClientIdentity|privPlaybackTrackIDs)})
 
 	r.implement(vibeProvider{desc: r.registerBuiltin(&ProviderDescriptor{

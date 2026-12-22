@@ -291,7 +291,15 @@ func (r *rotatingLogFile) rotateLocked() {
 	r.size += int64(n)
 }
 
-// reopenIfReplacedLocked:路径上的文件被删了、或者换成了另一个文件(用户手动删日志、清理软件清掉用户日志)时,
+// createLogFile 打开 path 追加写,上一层目录没了先建:清理软件会把整个日志目录删掉,只开文件的话每次都失败。
+func createLogFile(path string) (*os.File, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	return os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+}
+
+// reopenIfReplacedLocked:路径上的文件被删了(连目录一起删的也算)、或者换成了另一个文件(用户手动删日志、清理软件清掉用户日志)时,
 // 在原路径重新开一份接着写。不这么做的话进程会一直写那个已经删掉的文件:路径上没有日志,诊断导出拿不到,
 // 而那个看不见的文件照样一天十来 MB 地涨、占着磁盘,直到进程重启 —— 轮转救不了它,轮转第一步就是改名这个路径。
 func (r *rotatingLogFile) reopenIfReplacedLocked() {
@@ -303,7 +311,7 @@ func (r *rotatingLogFile) reopenIfReplacedLocked() {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return // 读不到路径的状态(权限等):不猜,继续写手里这个
 	}
-	f, err := os.OpenFile(r.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	f, err := createLogFile(r.path)
 	if err != nil {
 		return
 	}

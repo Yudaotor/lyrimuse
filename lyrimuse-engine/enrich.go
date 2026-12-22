@@ -2478,6 +2478,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		e.LyricsDecision = buildLyricsDecision(
 			path, artist, title, searchAlbum, durationSecs, scored, picked, upgraded, opts.logAttrs()...)
 		e.LyricsDecision.SourcesSkipped = roundSkipped
+		e.LyricsDecision.statsAsked = round.askedSources()
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.QueriesTried = queries.queries()
 		e.LyricsDecision.BorrowsOff = queries.borrowsOffList()
@@ -2935,6 +2936,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			opts.decisionPath(lyricsDecisionPathRescore), artist, title, searchAlbum, durationSecs, scored, picked,
 			picked != nil && !keep && (!e.Lyrics.EqualString(picked.Lyrics) || gainsWordTiming(e, picked)))
 		e.LyricsDecision.SourcesSkipped = skipped
+		e.LyricsDecision.statsAsked = round.askedSources()
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.QueriesTried = queries.queries()
 		e.LyricsDecision.BorrowsOff = queries.borrowsOffList()
@@ -4042,6 +4044,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 	if e.LyricsDecision != nil {
 		// 跟重试、重评那几条路径同一个口径(statsSkips):排队、额度、后台暂停跳过的不算这个源的这一轮,原名那一轮问到过的
 		// 不算跳过。不带的话导入清单、首次解析里被额度挡下的几千轮全记成跳过,设置页报这个源「连续出错」。
+		e.LyricsDecision.statsAsked = round.askedSources()
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.skipStats = roundCtx.Err() != nil || lyricSourceStatsOff(roundCtx)
 		e.LyricsDecision.BorrowsOff = queries.borrowsOffList()

@@ -492,9 +492,9 @@ func TestMegalobizNewSourceNoFill(t *testing.T) {
 // 里调,各源的 Resolve 只由 runLyricProvider 调,runLyricProvider 先按描述符的 Rounds 判这种轮次问不问。
 func TestOnDemandLyricRoundMarkedOnlyAtWhitelist(t *testing.T) {
 	allowed := map[string]map[string]bool{
-		"withOnDemandLyricRound(": {"trackEnrichment": true, "runTestLyricSourcesCLI": true}, // 正在放的那首、设置页的「测试」
-		"withPlayerQueueTrack(":   {"queueUpcomingEnrich": true},                             // 待播队列
-		"withManualLyricSearch(":  {"runSearchLyricsCLI": true, "runLyricsRematchOne": true}, // 手动搜索、重新匹配
+		"withOnDemandLyricRound(": {"trackEnrichment": true, "runTestLyricSourcesCLI": true, "healthProbeContext": true}, // 正在放的那首、设置页的「测试」、健康检查
+		"withPlayerQueueTrack(":   {"queueUpcomingEnrich": true},                                                         // 待播队列
+		"withManualLyricSearch(":  {"runSearchLyricsCLI": true, "runLyricsRematchOne": true},                             // 手动搜索、重新匹配
 	}
 	files, err := filepath.Glob("*.go")
 	if err != nil {
@@ -563,7 +563,7 @@ func TestOnDemandLyricRoundMarkedOnlyAtWhitelist(t *testing.T) {
 		"only: lyricSourceOnlyFrom(ctx), onDemand: isOnDemandLyricRound(ctx), enabled: lyricSourceEnabled,",
 		"if d.Rounds == roundsOnDemand && !p.onDemand {\n\t\treturn providerRoundSkipSilent\n\t}",
 		"d := p.Descriptor()\n\tswitch plan.decide(d) {\n\tcase providerRoundSkipSilent:\n\t\treturn SourceResult{source: d.Name}\n\tcase providerRoundSkipCooling:",
-		"return SourceResult{source: d.Name}\n\t}\n\tr := p.Resolve(ctx, q, env.grantedTo(d))",
+		"return SourceResult{source: d.Name}\n\t}\n\tif d.Kind == providerKindNetwork {\n\t\tplan.round.markAsked(d.Name)\n\t}\n\tr := p.Resolve(ctx, q, env.grantedTo(d))",
 	} {
 		if !containsCode(sources["lyricproviderrun.go"], n) {
 			t.Errorf("lyricproviderrun.go 缺 %q:调度得先按描述符的 Rounds 判轮次、不问的不调 Resolve", n)

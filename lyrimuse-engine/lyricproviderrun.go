@@ -85,11 +85,15 @@ func runLyricProvider(ctx context.Context, p LyricProvider, q ProviderQuery, env
 		return SourceResult{source: d.Name}
 	case providerRoundSkipCooling:
 		if r, ok := offlineLegResult(p, d, q); ok {
+			plan.round.markAsked(d.Name)
 			return r
 		}
 		plan.round.markSkippedBecause(d.Name, sharedLyricSourceBreaker().cooldownReason(d.Name))
 		log.Printf("lyrics: source %s skipped this round, cooling down for another %s", d.Name, plan.cooling[d.Name].Round(time.Second))
 		return SourceResult{source: d.Name}
+	}
+	if d.Kind == providerKindNetwork {
+		plan.round.markAsked(d.Name)
 	}
 	r := p.Resolve(ctx, q, env.grantedTo(d))
 	return sealProviderResult(d, r)

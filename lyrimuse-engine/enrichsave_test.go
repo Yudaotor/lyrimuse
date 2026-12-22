@@ -145,34 +145,53 @@ func TestRequestEnrichSaveThrottle(t *testing.T) {
 	}
 }
 
-// 保存残骸:超过一天的删、刚写的留(可能是别的进程正在写)、旁边的备份文件一概不碰。
-func TestRemoveStaleEnrichTemps(t *testing.T) {
-	dir := t.TempDir()
+// 保存残骸:数据目录、缓存目录里超过一天的删,刚写的留(可能是别的进程正在写),名字不是引擎起的临时文件、不在这一层的一概不碰。
+func TestRemoveStaleSaveTemps(t *testing.T) {
+	data, cache := t.TempDir(), t.TempDir()
+	t.Setenv("LYRIMUSE_CACHE_DIR", cache)
 	savedPath := enrichPath
 	t.Cleanup(func() { enrichPath = savedPath })
-	enrichPath = filepath.Join(dir, "lyrimuse-enrich-cache.json")
-	old := enrichPath + ".tmp.111"
-	fresh := enrichPath + ".tmp.222"
-	backup := filepath.Join(dir, "backup-before-x.json")
-	bak := enrichPath + ".bak-before-y"
-	for _, p := range []string{old, fresh, backup, bak, enrichPath} {
-		if err := os.WriteFile(p, []byte("{}"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
+	enrichPath = filepath.Join(data, "lyrimuse-enrich-cache.json")
 	past := time.Now().Add(-25 * time.Hour)
-	for _, p := range []string{old, backup, bak} {
-		if err := os.Chtimes(p, past, past); err != nil {
+	write := func(path string, stale bool) string {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		if err := os.WriteFile(path, []byte("{}"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if stale {
+			if err := os.Chtimes(path, past, past); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return path
 	}
-	removeStaleEnrichTemps()
-	if _, err := os.Stat(old); !os.IsNotExist(err) {
-		t.Fatal("stale temp must be removed")
+	gone := []string{
+		write(enrichPath+".tmp.111", true),
+		write(filepath.Join(data, "lyrimuse-lyrics-fill-status.json.tmp.3181325520"), true),
+		write(filepath.Join(data, "lyrimuse-outbound-cooldowns.json.tmp32806466"), true),
+		write(filepath.Join(cache, "lyrimuse-mb-recordings.json.tmp.3140602392"), true),
 	}
-	for _, p := range []string{fresh, backup, bak, enrichPath} {
+	kept := []string{
+		write(enrichPath, true),
+		write(enrichPath+".tmp.222", false),
+		write(enrichPath+".bak-before-y", true),
+		write(enrichPath+".tmp.bak", true),
+		write(filepath.Join(data, "backup-before-x.json"), true),
+		write(filepath.Join(data, "notes.tmp.123"), true),
+		write(filepath.Join(data, "lyrics", "lyrimuse-a.tmp.1"), true),
+	}
+	removeStaleSaveTemps()
+	for _, p := range gone {
+		if _, err := os.Stat(p); !os.IsNotExist(err) {
+			t.Errorf("%s 该清掉: %v", filepath.Base(p), err)
+		}
+	}
+	for _, p := range kept {
 		if _, err := os.Stat(p); err != nil {
-			t.Fatalf("%s must be kept: %v", filepath.Base(p), err)
+			t.Errorf("%s 不该动: %v", filepath.Base(p), err)
 		}
 	}
 }

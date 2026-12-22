@@ -130,7 +130,7 @@ func appleMusicMatchCachedOnly(artist, title, album string) appleMusicMatch {
 	appleURLMu.Lock()
 	m := appleURLCache[artist+"|"+title+"|"+album]
 	appleURLMu.Unlock()
-	noteCatalogTitleForm(title, album, m.title)
+	noteCatalogTitleForm(title, album, m.title, m.artist)
 	return m
 }
 
@@ -166,7 +166,7 @@ func appleMusicMatchCachedReached(ctx context.Context, artist, title, album stri
 	appleURLMu.Lock()
 	if v, ok := appleURLCache[key]; ok {
 		appleURLMu.Unlock()
-		noteCatalogTitleForm(title, album, v.title)
+		noteCatalogTitleForm(title, album, v.title, v.artist)
 		return v, true
 	}
 	appleURLMu.Unlock()
@@ -182,7 +182,7 @@ func appleMusicMatchCachedReached(ctx context.Context, artist, title, album stri
 		appleURLCache[key] = m
 		delete(appleURLMissUntil, key) // 查到了就把负缓存清掉
 		appleURLMu.Unlock()
-		noteCatalogTitleForm(title, album, m.title)
+		noteCatalogTitleForm(title, album, m.title, m.artist)
 		return m, true
 	}
 	noteAppleMatchMiss(key, reached, time.Now())

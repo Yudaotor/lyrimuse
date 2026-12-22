@@ -514,7 +514,7 @@ func main() {
 	startupStep("exportLyricsFiles", exportLyricsFiles)
 	// 判决记录的候选明细挪到旁路目录(decisionstore.go)。
 	startupStep("externalizeDecisions", externalizeDecisionsAtStartup)
-	startupStep("removeStaleEnrichTemps", removeStaleEnrichTemps)
+	startupStep("removeStaleSaveTemps", removeStaleSaveTemps)
 	startupStep("removeOldMigrationBackups", removeOldMigrationBackups)
 	// 给 App 的精简索引 + 正文小文件(enrichindex.go):缺失或比主缓存旧就重新生成。排在所有会改缓存的
 	// 启动迁移之后。
