@@ -1750,6 +1750,16 @@ func runOverlayTests() {
         expectEqual(sourceHas(alternate, "translation ? playback.displayTranslationColor : playback.displayForegroundColor.opacity(0.6)")
                         && sourceCount(overlay, "rainbow: playback.usesRainbow(translation: translation)") == 3, true,
                     "译文颜色: 上下交替的下一句同色,读音不变,SwiftUI、配速和下一句图层按同一条件开彩虹")
+        // `lyricStroke` 的 translation 默认 false,漏传照样编译,彩虹会盖掉自定义的译文色。
+        let still = sourceBody("private func stillUpcomingText", in: overlay)
+        expectEqual(sourceHas(sourceBody("private var translationRow: some View", in: overlay), ".overlayLineFit(playback.lineOverflow), translation: true)")
+                        && sourceHas(alternate, ".overlayLineFit(playback.lineOverflow), translation: translation)")
+                        && sourceHas(still, "lyricStroke(base, translation: translation)")
+                        && sourceHas(still, "alignment: .leading), translation: translation)"), true,
+                    "译文颜色: SwiftUI 画译文的四处描边都带上译文标记,彩虹不盖自定义色")
+        expectEqual(sourceHas(colorRows, "PlaybackCoordinator.shared.displayForegroundColor.overlayTranslation.hexStringWithAlpha")
+                        && sourceHas(colorRows, ".disabled(!settings.overlayShowTranslation)"), true,
+                    "译文颜色: 切到自定义先填此刻跟随出来的颜色,关着译文时这一格置灰")
     }
 
     // ---- 描边粗细:三档,默认档 σ 1.2,两条描边路和按描边预留算的排版读同一档 ----

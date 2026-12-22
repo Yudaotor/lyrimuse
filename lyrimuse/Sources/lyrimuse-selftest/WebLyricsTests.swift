@@ -812,6 +812,7 @@ func runWebLyricsTests() {
                     "网页歌词: OBS 彩虹换句重建的行和淡出的旧句都按整页同一个时钟接着流,不从起点重来")
         let obsFeed = app("WebLyrics/WebLyricsObsFeed.swift")
         expectEqual(sourceBytes(obsFeed, contain: "s.$overlayTranslationColorHex.map")
+                        && sourceBytes(obsFeed, contain: "translationColor: s.overlayTranslationColorHex.isEmpty ? nil : css(Color(hexWithAlpha: s.overlayTranslationColorHex))")
                         && sourceBytes(pagesSource, contain: "fixedColor: style.trColor")
                         && sourceBytes(pagesSource, contain: "color:${o.fixedColor || o.color}"), true,
                     "网页歌词: 改译文色重发样式,仅译文用指定色、不套彩虹和副行折扣")
