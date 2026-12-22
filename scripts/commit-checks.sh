@@ -139,6 +139,21 @@ else
   /usr/bin/python3 -B scripts/check-comment-hygiene.py
 fi
 
+# 没填号的决策占位(两个问号)和「已知坑」写法的指针:跟 pre-commit 闸 3 同一道检查,verify 时就报,别等提交时才被拦、
+# 改完再整轮重跑。校验目录里没有 docs/features 时脚本只查这两样,指针指没指对留给 pre-commit。
+step "决策号占位"
+if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ]; then
+  decision_files=()
+  while IFS= read -r f; do
+    if [ -f "$f" ]; then decision_files+=("$f"); fi
+  done < "$PRIVATE_COMMIT_CHANGED"
+  if [ "${#decision_files[@]}" -gt 0 ]; then
+    /usr/bin/python3 -B scripts/decision-number.py check "${decision_files[@]}"
+  fi
+else
+  /usr/bin/python3 -B scripts/decision-number.py check
+fi
+
 # 新声明插进原有文档注释和它的声明之间(注释挂到新声明上):只看这次新增的行,规则见脚本头注。
 step "文档注释挂错声明"
 /usr/bin/python3 -B scripts/check-doc-orphans.py

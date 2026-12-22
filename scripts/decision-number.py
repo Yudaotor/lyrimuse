@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """docs/features 决策日志的编号:分配新号 + 核对代码里的决策指针。
 
-    python3 scripts/decision-number.py append <章> <正文文件|-> [--fill <文件…>]   # 记一条新决策,打印分到的号
+    python3 scripts/decision-number.py append <章> <正文文件|-> [--fill <文件…> [--tag <标签>]]   # 记一条新决策,打印分到的号
     python3 scripts/decision-number.py check [文件…]              # 核对指针(不带参数 = 全仓)
     python3 scripts/decision-number.py show <章> <号…>            # 打印这几条决策的正文
     python3 scripts/decision-number.py which <章> <行号>          # 决策文件这一行属于哪条决策
@@ -22,7 +22,13 @@
 代码要在分号之前写指针时,号写成两个问号:「见 NN 章决策 ??」,跟在已有号后面列也行
 (「见 NN 章决策 246、??」)。`append` 带 `--fill <文件…>` 在同一把锁里把这些文件里同一章的占位换成
 分到的号;列出的文件里有一个找不到这一章的占位就整条不写(文档也不动)。一次 `--fill` 只填一个号,
-同一章要记两条新决策时,先 append 第一条再写第二条的占位。`check` 见到占位一律拒收,忘了填号提交不了。
+同一章要记两条新决策时,先 append 第一条再写第二条的占位;代码已经先写好、同一个文件里有同一章好几条新决策的
+指针时,给每条占位带个标签(「见 NN 章决策 ??E1」「??E2」,标签是字母数字),分号时加 `--tag E1`,只填这个标签的;
+不带 `--tag` 只填不带标签的 `??`。`check` 见到占位(带不带标签、以及手写的 `?E1?` 这类临时标记)一律拒收,
+忘了填号提交不了。
+列进 `--fill` 的是这一章自己的章文档或决策文件(`docs/features/NN-*.md`、`decisions/NN-*.md`)时,
+不带章号的同章短占位「见决策 ??」也一并填上(带别的章号的「MM 章决策 ??」不动)。`check` 不扫
+docs/features,文档里漏填的占位它发现不了,填完用 grep 对一眼。
 
 # check
 
@@ -71,14 +77,21 @@ LOCK = os.path.join(DOCS, '.decision-number.lock')
 SECTION = re.compile(r'^## 设计决策与已知坑[ \t]*$', re.M)
 NEXT_SECTION = re.compile(r'^## ', re.M)
 ITEM = re.compile(r'^(\d{1,3})\. ', re.M)
-CODE_EXT = ('.swift', '.go', '.py', '.sh', '.js', '.mjs', '.ts')
+CODE_EXT = ('.swift', '.go', '.py', '.sh', '.js', '.mjs', '.ts', '.yml', '.yaml')
 # 「09 章决策 69」「第 09 章决策 67」「02 章决策 #25」后面可跟「、49」「/82」继续列号。
 REF = re.compile(r'(?:第\s*)?(\d{2})\s*章(?:的)?决策\s*#?(\d{1,3})((?:\s*[、/,]\s*#?\d{1,3}(?!\d|\s*章))*)')
 # 还没分到号的指针「15 章决策 ??」,也可以接在已有号后面列「15 章决策 39、??」:
 # group(1) 是问号前的部分(连同前面列的号),group(2) 是章号。
-PLACEHOLDER = re.compile(r'((?:第\s*)?(\d{2})\s*章(?:的)?决策\s*#?(?:\d{1,3}\s*[、/,]\s*#?)*)\?\?')
-# check 用:不管带不带章号、前面列没列号,留下的 ?? 都算没填。
-ANY_PLACEHOLDER = re.compile(r'决策\s*#?(?:\d{1,3}\s*[、/,]\s*#?)*\?\?')
+# 三条占位正则只写问号之前那一段(前面列着的别的带标签占位「??E1」也算在内),结尾由 placeholder() 按标签接上。
+PLACEHOLDER = re.compile(r'((?:第\s*)?(\d{2})\s*章(?:的)?决策\s*#?(?:(?:\d{1,3}|\?\?[A-Za-z0-9]+)\s*[、/,]\s*#?)*)')
+# check 用:不管带不带章号、前面列没列号,留下的 ?? 都算没填;手写的临时标记「决策 ?E1?」同样算。
+ANY_PLACEHOLDER = re.compile(r'(?:决策|\b[Dd]ecisions?)\s*#?(?:\d{1,3}\s*[、/,]\s*#?)*(?:\?\?|\?[A-Za-z0-9]{1,8}\?)')
+# 英文注释文件(release.yml 等)的写法「docs/features chapter 15, decision 169」「chapter 15, decision ??」:
+# 分组跟 REF / PLACEHOLDER 一一对应,check 和 --fill 一并处理。
+EN_REF = re.compile(r'\b[Cc]hapter\s*(\d{2}),?\s*[Dd]ecisions?\s*#?(\d{1,3})((?:\s*[/,]\s*#?\d{1,3}(?!\d))*)')
+EN_PLACEHOLDER = re.compile(r'(\b[Cc]hapter\s*(\d{2}),?\s*[Dd]ecisions?\s*#?(?:(?:\d{1,3}|\?\?[A-Za-z0-9]+)\s*[/,]\s*#?)*)')
+# 章文档里的同章短占位「见决策 ??」:前面不带「NN 章」「NN 章的」。只在填本章自己的文档时用。
+SHORT_PLACEHOLDER = re.compile(r'(?<!章)(?<!章的)(决策\s*#?(?:(?:\d{1,3}|\?\?[A-Za-z0-9]+)\s*[、/,]\s*#?)*)')
 # 带章号的「已知坑」写法:「09 章已知坑 12」「第 11 章的已知坑 7」「docs/features/09 的已知坑 12」
 # 「docs/features/11-lyrics-manager.md 已知坑 7」。
 KNOWN_ISSUE_REF = re.compile(r'(?:(?:第\s*)?\d{2}\s*章|docs/features/\d{2}[\w.-]*)\s*(?:的)?\s*已知坑\s*#?\d{1,3}')
@@ -157,8 +170,21 @@ def write_atomic(path, text):
     os.replace(tmp, path)
 
 
-def fill_placeholders(text, chapter, num):
-    """把 text 里第 chapter 章的占位换成 num,返回 (新文本, 换了几处)。"""
+def own_chapter_doc(path, chapter):
+    """path 是不是第 chapter 章自己的章文档或决策文件。"""
+    d, name = os.path.split(os.path.abspath(path))
+    return d in (DOCS, DECISIONS) and name.startswith(chapter + '-') and name.endswith('.md')
+
+
+def placeholder(head, tag):
+    """占位的完整正则:head 后面接「??<标签>」;tag 为空时只认不带标签的「??」。"""
+    return re.compile(head.pattern + r'\?\?' + re.escape(tag) + r'(?![A-Za-z0-9])')
+
+
+def fill_placeholders(text, chapter, num, short=False, tag=''):
+    """把 text 里第 chapter 章的占位换成 num,返回 (新文本, 换了几处)。
+    short=True(本章自己的文档)时,不带章号的「决策 ??」也算本章的占位。
+    tag:只填标签等于它的占位,空串只填不带标签的。"""
     count = 0
 
     def sub(m):
@@ -168,10 +194,19 @@ def fill_placeholders(text, chapter, num):
         count += 1
         return m.group(1) + str(num)
 
-    return PLACEHOLDER.sub(sub, text), count
+    def sub_short(m):
+        nonlocal count
+        count += 1
+        return m.group(1) + str(num)
+
+    text = placeholder(PLACEHOLDER, tag).sub(sub, text)
+    text = placeholder(EN_PLACEHOLDER, tag).sub(sub, text)
+    if short:
+        text = placeholder(SHORT_PLACEHOLDER, tag).sub(sub_short, text)
+    return text, count
 
 
-def append(chapter, body_src, fill=()):
+def append(chapter, body_src, fill=(), tag=''):
     path = decisions_file(chapter)
     if not path:
         sys.exit(f'找不到第 {chapter} 章的文档')
@@ -182,8 +217,8 @@ def append(chapter, body_src, fill=()):
     for f in fill:
         if not os.path.isfile(f):
             sys.exit(f'--fill 的文件不存在:{f}')
-        if fill_placeholders(open(f, encoding='utf-8').read(), chap, 0)[1] == 0:
-            sys.exit(f'{f} 里没有「{chap} 章决策 ??」占位,整条没写')
+        if fill_placeholders(open(f, encoding='utf-8').read(), chap, 0, own_chapter_doc(f, chap), tag)[1] == 0:
+            sys.exit(f'{f} 里没有「{chap} 章决策 ??{tag}」占位,整条没写')
     with open(LOCK, 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         text = open(path, encoding='utf-8').read()
@@ -195,7 +230,7 @@ def append(chapter, body_src, fill=()):
         write_atomic(path, head + '\n\n' + f'{num}. ' + body + '\n' + ('\n' + tail if tail else ''))
         filled = []
         for f in fill:
-            new, count = fill_placeholders(open(f, encoding='utf-8').read(), chap, num)
+            new, count = fill_placeholders(open(f, encoding='utf-8').read(), chap, num, own_chapter_doc(f, chap), tag)
             write_atomic(f, new)
             filled.append((f, count))
     print(f'{chap} 章决策 {num}')
@@ -257,9 +292,11 @@ def code_files(args):
 
 
 def check(args):
-    if not os.path.isdir(DOCS):
-        print('docs/features 不在(干净 clone),跳过决策指针核对')
-        return 0
+    # 占位和「已知坑」写法不用文档就能判:docs/features 不在(干净 clone、独立工作树、verify 的校验目录)
+    # 也照扫,只跳过要读文档的指针核对。
+    have_docs = os.path.isdir(DOCS)
+    if not have_docs:
+        print('docs/features 不在(干净 clone),只查占位和「已知坑」写法,跳过决策指针核对')
     cache, bad, seen = {}, [], 0
     for path in code_files(args):
         try:
@@ -273,7 +310,9 @@ def check(args):
                 bad.append(f'{rel}:{lineno}: 决策号还是占位 ??,用 append <章> <正文文件> --fill <文件…> 分号并填上')
             if os.path.abspath(path) != SELF and KNOWN_ISSUE_REF.search(line):
                 bad.append(f'{rel}:{lineno}: 指针写成了「已知坑」,核对不到;改成「NN 章决策 MM」,号用 show <章> <号> 对一眼内容')
-            for m in REF.finditer(line):
+            if not have_docs:
+                continue
+            for m in list(REF.finditer(line)) + list(EN_REF.finditer(line)):
                 chapter = m.group(1)
                 if chapter not in cache:
                     f = decisions_file(chapter)
@@ -306,7 +345,17 @@ def main():
         append(sys.argv[2], sys.argv[3])
         return 0
     if len(sys.argv) >= 6 and sys.argv[1] == 'append' and sys.argv[4] == '--fill':
-        append(sys.argv[2], sys.argv[3], sys.argv[5:])
+        fill, tag = sys.argv[5:], ''
+        if '--tag' in fill:
+            i = fill.index('--tag')
+            if i != len(fill) - 2 or not re.fullmatch(r'[A-Za-z0-9]+', fill[-1]):
+                print('--tag 写在最后,后面跟一个字母数字标签:--fill <文件…> --tag E1', file=sys.stderr)
+                return 2
+            fill, tag = fill[:i], fill[-1]
+        if not fill:
+            print('--fill 后面没有文件', file=sys.stderr)
+            return 2
+        append(sys.argv[2], sys.argv[3], fill, tag)
         return 0
     print(__doc__.split('\n\n')[1], file=sys.stderr)
     return 2

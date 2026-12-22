@@ -23,11 +23,13 @@
 
 --full-on-survive  没抓到的变异再拿整套测试跑一遍(不重编,同一份二进制),看是别的测试能抓到、还是真没盖住。
 --classic          每个变异各编一次(慢,每个约 20 秒),核对开关做法的判定时用。
---keep             跑完留下克隆、编译缓存和二进制(接着改测试再跑时省掉冷编);默认跑完删掉,只留报告和日志。
+--keep             跑完留下克隆、编译缓存和二进制(接着改测试再跑时省掉冷编);默认跑完删掉,只留报告和日志;
+                   中途出错、Ctrl-C 或 kill(TERM / HUP)停掉同样会删,只有 kill -9 才会留在原地要手工删。
 
 退出码:0 全部抓到;1 有没抓到或编译不过的;2 清单、基线或工具本身出错。
 """
 import argparse
+import atexit
 import json
 import os
 import re
@@ -71,6 +73,22 @@ def make_clone(repo, dest):
                     subprocess.run(['cp', '-c', '-R', os.path.join(src, sub), os.path.join(dest, name, sub)], check=True)
             continue
         subprocess.run(['cp', '-c', '-R', src, os.path.join(dest, name)], check=True)
+
+
+def cleanup(work, own_clone):
+    """删掉这一轮在 <工作目录> 里建的克隆、编译缓存、二进制和生成的源码,留下报告和日志。
+    挂在 atexit 上:正常跑完、die、Ctrl-C、TERM 都走这里。刚被杀的编译进程可能还在往缓存里写,删不干净就等一下再删。"""
+    names = ['bin', 'gen'] + (['clone'] if own_clone else []) + [n for n in os.listdir(work) if n == 'gocache' or n.startswith('gocache-')]
+    paths = [os.path.join(work, n) for n in names]
+    for _ in range(5):
+        for path in paths:
+            shutil.rmtree(path, ignore_errors=True)
+        left = [path for path in paths if os.path.exists(path)]
+        if not left:
+            log('已删掉%s编译缓存和二进制(加 --keep 保留)' % ('克隆、' if own_clone else ''))
+            return
+        time.sleep(1)
+    log('没删干净,确认没有进程在用后按路径删: ' + ' '.join(left))
 
 
 def module_file(package_dir):
@@ -248,7 +266,8 @@ def main():
     ap.add_argument('--keep', action='store_true')
     ap.add_argument('--helper', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'go-mutate-ast.go'))
     args = ap.parse_args()
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(2))
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, lambda *_: sys.exit(2))
 
     t_start = time.time()
     mutants, run_regex = load_spec(args.spec, args.run)
@@ -258,8 +277,9 @@ def main():
         die('%s 已经有别的东西,换一个空目录' % work)
     os.makedirs(work, exist_ok=True)
     open(os.path.join(work, MARKER), 'w').close()
+    if not args.keep:
+        atexit.register(cleanup, work, not args.clone)
 
-    made_clone = None
     if args.clone:
         root = os.path.realpath(args.clone)
     else:
@@ -268,7 +288,6 @@ def main():
             shutil.rmtree(root)
         t0 = time.time()
         make_clone(repo, root)
-        made_clone = root
         log('克隆 %s → %s(%.1f 秒)' % (repo, root, time.time() - t0))
     if root == repo or root.startswith(repo + os.sep):
         die('不能直接在工作区里跑变异(别的会话随时可能开编),给 --clone 一份克隆或者别传 --clone')
@@ -390,11 +409,6 @@ def main():
         fh.write(report)
     log('\n' + report + '报告 %s,日志 %s' % (os.path.join(work, 'report.txt'), rn.logs))
 
-    if not args.keep:
-        for path in (made_clone, os.path.join(work, 'gocache'), rn.bin, rn.gen):
-            if path and os.path.exists(path):
-                shutil.rmtree(path)
-        log('已删掉克隆、编译缓存和二进制(加 --keep 保留)')
     bad = counts.get('没抓到', 0) + counts.get('编译不过', 0)
     sys.exit(1 if bad else 0)
 
