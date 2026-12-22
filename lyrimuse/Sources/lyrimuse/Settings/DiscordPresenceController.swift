@@ -577,7 +577,8 @@ final class DiscordPresenceController: ObservableObject {
     }
 
     nonisolated private static func desktopWaiting() -> DiscordPresence.Waiting {
-        let running = DiscordPresence.desktopBundleIDs.contains { PlayerProcess.isRunning(bundleID: $0) }
+        let table = PlayerProcess.ProcessTable()
+        let running = DiscordPresence.desktopBundleIDs.contains { PlayerProcess.isRunning(bundleID: $0, table: table) }
         let installed = running
             || DiscordPresence.desktopBundleIDs.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
         return DiscordPresence.waiting(installed: installed, running: running)

@@ -78,10 +78,10 @@ public enum PlayerHealth {
 
     /// 一家的自动化权限算不算没开:被拒算;还没授权过(`notDetermined`)只在它正在运行时算 ——
     /// 没在运行时查询拿不到结论,授权过的也报 notDetermined。查询超时(nil)不算。
-    public static func automationIsMissing(_ status: AutomationAlert.Grant?, isRunning: Bool) -> Bool {
+    public static func automationIsMissing(_ status: AutomationAlert.Grant?, isRunning: @autoclosure () -> Bool) -> Bool {
         switch status {
         case .denied: return true
-        case .undetermined: return isRunning
+        case .undetermined: return isRunning()
         case .authorized, nil: return false
         }
     }

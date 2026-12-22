@@ -274,9 +274,9 @@ enum MusicAutomationPermission {
         await ensureAppRunning(bundleID: musicBundleID, guardsFocus: false)
     }
 
-    /// 这个 bundle id 在跑没跑。`.notDetermined` 的两种含义要靠它区分(见 `check(bundleID:)`)。
-    static func isRunning(bundleID: String) -> Bool {
-        PlayerProcess.isRunning(bundleID: bundleID, includingAliases: false)
+    /// 这个 bundle id 在跑没跑。`.notDetermined` 的两种含义要靠它区分(见 `check(bundleID:)`)。一轮里判好几个时传同一份 `table`。
+    static func isRunning(bundleID: String, table: PlayerProcess.ProcessTable? = nil) -> Bool {
+        PlayerProcess.isRunning(bundleID: bundleID, includingAliases: false, table: table)
     }
 
     /// 同 `ensureMusicAppRunning`,目标任意。

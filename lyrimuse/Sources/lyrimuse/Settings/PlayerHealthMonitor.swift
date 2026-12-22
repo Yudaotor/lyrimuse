@@ -66,9 +66,10 @@ final class PlayerHealthMonitor: ObservableObject {
     }
 
     /// 这几家里自动化权限缺着的(查询不弹窗,超时当没被拒)。不在主线程上跑:挑查哪个版本、判在不在跑都可能要问
-    /// launchservicesd,`refresh` 每 2 秒一拍。见 02 章决策 262。
+    /// launchservicesd,`refresh` 每 2 秒一拍。见 02 章决策 262。只有问不出结论的那几家才判在不在跑,整轮最多翻一遍进程表(02 章决策 382)。
     nonisolated static func automationMissing(_ targets: [PlaybackPlayer]) async -> Set<PlaybackPlayer> {
         var missing: Set<PlaybackPlayer> = []
+        let table = PlayerProcess.ProcessTable()
         for player in targets {
             let bundleID = PlayerBundleAliases.automationBundleID(for: player)
             let status = await MusicAutomationPermission.status(bundleID: bundleID, askIfNeeded: false)
@@ -79,7 +80,7 @@ final class PlayerHealthMonitor: ObservableObject {
             case nil: nil
             }
             if PlayerHealth.automationIsMissing(
-                grant, isRunning: MusicAutomationPermission.isRunning(bundleID: bundleID)) {
+                grant, isRunning: MusicAutomationPermission.isRunning(bundleID: bundleID, table: table)) {
                 missing.insert(player)
             }
         }

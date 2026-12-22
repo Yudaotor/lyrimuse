@@ -33,9 +33,10 @@ public enum PlayerProcess {
     }
 
     /// 这个 bundle id 有没有活着的进程。`includingAliases` 为 false 时只认这一个 bundle id(查自动化权限这类按 bundle id
-    /// 记账的场合)。
-    public static func isRunning(bundleID: String, includingAliases: Bool = true, excludingPID gone: pid_t? = nil) -> Bool {
-        firstPID(ids: includingAliases ? PlayerBundleAliases.all(for: bundleID) : [bundleID], excludingPID: gone) != nil
+    /// 记账的场合)。一次要判好几个 App 时传同一份 `table`:要翻进程表的那几个共用一遍扫描。
+    public static func isRunning(bundleID: String, includingAliases: Bool = true, excludingPID gone: pid_t? = nil,
+                                 table: ProcessTable? = nil) -> Bool {
+        firstPID(ids: includingAliases ? PlayerBundleAliases.all(for: bundleID) : [bundleID], excludingPID: gone, table: table) != nil
     }
 
     /// 只认这一个 bundle id(不展开别的版本、不看会话是谁报的)的进程号,没在跑为 nil。诊断包列各版本各自在不在跑用。
@@ -55,7 +56,7 @@ public enum PlayerProcess {
         candidates.first { !$0.isTerminated && $0.pid != gone && isAlive($0.pid) }?.pid
     }
 
-    private static func firstPID(ids: [String], excludingPID gone: pid_t?) -> pid_t? {
+    private static func firstPID(ids: [String], excludingPID gone: pid_t?, table: ProcessTable? = nil) -> pid_t? {
         for id in ids {
             if let pid = knownPID(bundleID: id, excludingPID: gone) { return pid }
             let apps = NSRunningApplication.runningApplications(withBundleIdentifier: id)
@@ -66,7 +67,7 @@ public enum PlayerProcess {
         }
         for id in ids {
             guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { continue }
-            if let pid = appPIDs(bundleURL: url).first(where: { $0 != gone }) {
+            if let pid = appPIDs(bundleURL: url, in: table).first(where: { $0 != gone }) {
                 remember(pid, bundleID: id)
                 return pid
             }
@@ -127,12 +128,36 @@ public enum PlayerProcess {
 
     /// 这个 App 的进程:可执行文件是它的主程序(`Info.plist` 的 `CFBundleExecutable`);读不出主程序时退回 `Contents/MacOS/`
     /// 底下的任何一个。同目录里的别的程序不算:Serato DJ 带着 `crashpad_handler`,主程序退出后它还活着,算进来就一直当播放器没退。
-    /// 见 02 章决策 299。
-    public static func appPIDs(bundleURL: URL) -> [pid_t] {
+    /// 见 02 章决策 299。`table`:在这份进程表里找,nil 为当场翻一遍。
+    public static func appPIDs(bundleURL: URL, in table: ProcessTable? = nil) -> [pid_t] {
         let root = bundleURL.resolvingSymlinksInPath()
         let main = Bundle(url: root)?.executableURL?.resolvingSymlinksInPath().path
         let prefix = root.path + "/Contents/MacOS/"
-        return pids { isAppExecutable($0, mainExecutable: main, macOSDirectory: prefix) }
+        let matches = { (path: String) in isAppExecutable(path, mainExecutable: main, macOSDirectory: prefix) }
+        return table?.pids(where: matches) ?? pids(where: matches)
+    }
+
+    /// 一轮查询共用的进程表:第一次用到时翻一遍(每个进程读一次可执行文件路径),之后都查这一份;没用到就不翻。
+    /// 只在一轮里用、用完就丢,别存起来跨轮用:之后才启动的 App 不在里面。见 02 章决策 382。
+    public final class ProcessTable: @unchecked Sendable {
+        private let lock = NSLock()
+        private let scan: () -> [(pid: pid_t, path: String)]
+        private var entries: [(pid: pid_t, path: String)]?
+
+        /// `scan` 只给 selftest 换掉。
+        public init(scan: @escaping () -> [(pid: pid_t, path: String)] = PlayerProcess.allProcesses) {
+            self.scan = scan
+        }
+
+        func pids(where matches: (String) -> Bool) -> [pid_t] {
+            let all = lock.withLock { () -> [(pid: pid_t, path: String)] in
+                if let entries { return entries }
+                let fresh = scan()
+                entries = fresh
+                return fresh
+            }
+            return all.filter { matches($0.path) }.map(\.pid)
+        }
     }
 
     /// 进程的可执行文件 `path` 算不算这个 App 本身:知道主程序时只认它,不知道时 `macOSDirectory` 底下的都算。纯函数,selftest 覆盖。
@@ -148,14 +173,20 @@ public enum PlayerProcess {
 
     /// 可执行文件路径满足 `matches` 的进程,按内核进程表的顺序。
     private static func pids(where matches: (String) -> Bool) -> [pid_t] {
+        allProcesses().filter { matches($0.path) }.map(\.pid)
+    }
+
+    /// 此刻读得出可执行文件路径的全部进程,按内核进程表的顺序。约一千个进程时几毫秒。
+    public static func allProcesses() -> [(pid: pid_t, path: String)] {
         let count = proc_listallpids(nil, 0)
         guard count > 0 else { return [] }
         var all = [pid_t](repeating: 0, count: Int(count) + 64)
         let n = proc_listallpids(&all, Int32(all.count * MemoryLayout<pid_t>.stride))
         guard n > 0 else { return [] }
         var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        return all.prefix(Int(n)).filter { pid in
-            pid > 0 && proc_pidpath(pid, &path, UInt32(path.count)) > 0 && matches(String(cString: path))
+        return all.prefix(Int(n)).compactMap { pid in
+            guard pid > 0, proc_pidpath(pid, &path, UInt32(path.count)) > 0 else { return nil }
+            return (pid, String(cString: path))
         }
     }
 }

@@ -6383,10 +6383,11 @@ private struct PlayerSettingsTab: View {
                 () -> ([String: BrowserLiveStatus], [String: Set<String>]) in
                 let webApps = BrowserWebApp.hostsByPlatform(BrowserWebApp.installed())
                 var out: [String: BrowserLiveStatus] = [:]
+                let table = PlayerProcess.ProcessTable()
                 for id in pairedIDs.union(webApps.values.flatMap { $0 }) {
                     out[id] = BrowserLiveStatus(
                         jsSwitch: BrowserAutomationPermission.status(forBundleID: id),
-                        running: MusicAutomationPermission.isRunning(bundleID: id),
+                        running: MusicAutomationPermission.isRunning(bundleID: id, table: table),
                         automation: nil)
                 }
                 return (out, webApps)

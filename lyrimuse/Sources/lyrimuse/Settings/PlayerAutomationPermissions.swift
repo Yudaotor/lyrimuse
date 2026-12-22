@@ -72,10 +72,11 @@ final class PlayerAutomationPermissions: ObservableObject {
     /// `clearRequestUI` 给"切去系统设置手动开完又切回来"那条路用:状态已经不是
     /// `.notDetermined` 了就把转圈/超时提示一起清掉,不然文字变了、下面还卡着。
     func refresh(_ players: [PlaybackPlayer], clearRequestUI: Bool = false) {
+        let table = PlayerProcess.ProcessTable()
         for player in players {
             let bundleID = PlayerBundleAliases.automationBundleID(for: player)
             guard !bundleID.isEmpty else { continue }
-            let runningBefore = MusicAutomationPermission.isRunning(bundleID: bundleID)
+            let runningBefore = MusicAutomationPermission.isRunning(bundleID: bundleID, table: table)
             Task { [weak self] in
                 guard let latest = await MusicAutomationPermission.status(bundleID: bundleID, askIfNeeded: false),
                       let self else { return }

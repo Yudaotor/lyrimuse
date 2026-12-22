@@ -753,6 +753,47 @@ func runMainThreadIOTests() {
                               "for id in ids {\nif let pid = knownPID(bundleID: id, excludingPID: gone) { return pid }\nlet apps = NSRunningApplication.runningApplications(withBundleIdentifier: id)"),
                     true, "进程缓存(契约): 先核记下的进程号,对不上才问 LaunchServices,本体优先的次序不变")
 
+        // 一轮共用一份进程表:没用到不翻,判多少个 App 都只翻一遍;下一轮重新翻,刚启动的认得出来。
+        let bundles = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-table-\(me)")
+        defer { try? FileManager.default.removeItem(at: bundles) }
+        let players = (1...7).map { n -> (url: URL, executable: String) in
+            let url = bundles.appendingPathComponent("Player\(n).app")
+            let macOS = url.appendingPathComponent("Contents/MacOS")
+            try? FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
+            try? Data().write(to: macOS.appendingPathComponent("Player\(n)"))
+            let info = ["CFBundleExecutable": "Player\(n)", "CFBundleIdentifier": "me.yudaotor.selftest.player\(n)", "CFBundlePackageType": "APPL"]
+            try? PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+                .write(to: url.appendingPathComponent("Contents/Info.plist"))
+            return (url, macOS.appendingPathComponent("Player\(n)").resolvingSymlinksInPath().path)
+        }
+        var scans = 0
+        var processes: [(pid: pid_t, path: String)] = [(501, "/usr/bin/other"), (502, players[2].executable), (503, players[2].executable + "-helper")]
+        func round() -> [[pid_t]] {
+            let table = PlayerProcess.ProcessTable { scans += 1; return processes }
+            return players.map { PlayerProcess.appPIDs(bundleURL: $0.url, in: table) }
+        }
+        _ = PlayerProcess.ProcessTable { scans += 1; return processes }
+        expectEqual(scans, 0, "进程表: 建了没用到就不翻")
+        expectEqual(round(), [[], [], [502], [], [], [], []], "进程表: 七个播放器各认各的主程序,同目录的助手程序不算")
+        expectEqual(scans, 1, "进程表: 一轮判七个播放器只翻一遍")
+        processes.append((504, players[5].executable))
+        expectEqual([round()[5], [pid_t(scans)]], [[504], [2]], "进程表: 刚启动的播放器下一轮就认得出来,每轮重新翻一遍")
+        // 真的走 isRunning:装着、没在跑的系统 App 每个都要翻进程表。
+        let idle = ["com.apple.Chess", "com.apple.grapher", "com.apple.FontBook", "com.apple.ScriptEditor2", "com.apple.Dictionary"].filter {
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil && NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
+        }
+        var systemScans = 0
+        let systemTable = PlayerProcess.ProcessTable { systemScans += 1; return PlayerProcess.allProcesses() }
+        expectEqual(idle.map { PlayerProcess.isRunning(bundleID: $0, includingAliases: false, table: systemTable) }, idle.map { _ in false },
+                    "进程表: 没在跑的系统 App 判为没在跑")
+        expectEqual(systemScans, idle.isEmpty ? 0 : 1, "进程表: isRunning 挨个判 \(idle.count) 个没在跑的 App 只翻一遍")
+        expectEqual(PlayerProcess.allProcesses().contains { $0.pid == me && $0.path == myPath }, true, "进程表: 列得出自己的进程号和路径")
+        var asked = 0
+        func running() -> Bool { asked += 1; return true }
+        let grants: [AutomationAlert.Grant?] = [.authorized, .denied, nil]
+        expectEqual([grants.map { PlayerHealth.automationIsMissing($0, isRunning: running()) }, [asked == 0]], [[false, true, false], [true]],
+                    "健康检查: 权限已有结论或查询超时,不去判在不在跑")
+
         let note = Notification(name: NSWorkspace.didLaunchApplicationNotification, object: nil,
                                 userInfo: ["NSApplicationBundleIdentifier": "com.example.player", "NSApplicationProcessIdentifier": NSNumber(value: 4321)])
         expectEqual([WorkspaceAppNote.bundleID(note), WorkspaceAppNote.pid(note).map(String.init)], ["com.example.player", "4321"],
@@ -800,8 +841,22 @@ func runMainThreadIOTests() {
 
         expectEqual(sourceHas(app("Settings/PlayerHealthMonitor.swift"), "nonisolated static func automationMissing("), true,
                     "设置侧栏健康(契约): 每拍的自动化查询(挑版本、判在跑)不在主线程上跑")
+        let missingBody = sourceBody("nonisolated static func automationMissing(", in: app("Settings/PlayerHealthMonitor.swift"))
         let browser = sourceBody("private func refreshBrowserLiveStatus()", in: app("SettingsView.swift"))
-        expectEqual(sourceHas(browser, "Task.detached(priority: .utility)") && sourceHas(browser, "running: MusicAutomationPermission.isRunning(bundleID: id),")
+        let permissionRefresh = sourceBody("func refresh(_ players: [PlaybackPlayer], clearRequestUI: Bool = false)",
+                                           in: app("Settings/PlayerAutomationPermissions.swift"))
+        let discordWaiting = sourceBody("nonisolated private static func desktopWaiting()", in: discordController)
+        func sharesTable(_ body: String, loop: String, _ use: String) -> Bool {
+            guard let made = body.range(of: "let table = PlayerProcess.ProcessTable()"), let start = body.range(of: loop),
+                  body.components(separatedBy: "ProcessTable()").count == 2 else { return false }
+            return made.lowerBound < start.lowerBound && sourceHas(body, use)
+        }
+        expectEqual([sharesTable(missingBody, loop: "for player in targets", "isRunning: MusicAutomationPermission.isRunning(bundleID: bundleID, table: table)"),
+                     sharesTable(browser, loop: "for id in pairedIDs", "MusicAutomationPermission.isRunning(bundleID: id, table: table)"),
+                     sharesTable(permissionRefresh, loop: "for player in players", "let runningBefore = MusicAutomationPermission.isRunning(bundleID: bundleID, table: table)"),
+                     sharesTable(discordWaiting, loop: "desktopBundleIDs.contains", "PlayerProcess.isRunning(bundleID: $0, table: table)")],
+                    [true, true, true, true], "进程表(契约): 一轮里挨个判在不在跑的几处,进循环之前建一份进程表共用")
+        expectEqual(sourceHas(browser, "Task.detached(priority: .utility)") && sourceHas(browser, "running: MusicAutomationPermission.isRunning(bundleID: id, table: table),")
                         && !sourceHas(browser, "let running = Dictionary("), true,
                     "浏览器实时状态(契约): 判在不在跑挪进后台那一段")
         let pear = sourceBody("public func canControl()", in: core("Local/PearDesktopAPI.swift"))

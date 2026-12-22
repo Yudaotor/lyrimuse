@@ -4222,7 +4222,7 @@ private func menuControlDispatchTests() {
                      PlayerProcess.isAppExecutable("/Applications/Other.app/Contents/MacOS/x", mainExecutable: nil, macOSDirectory: macOS)],
                     [true, false, true, false],
                     "按主程序认 App 进程: 知道主程序时同目录的 crashpad_handler 不算,不知道时退回整个目录")
-        expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "if let pid = appPIDs(bundleURL: url).first(where: { $0 != gone })"), true,
+        expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "if let pid = appPIDs(bundleURL: url, in: table).first(where: { $0 != gone })"), true,
                     "播放器进程(契约): 按内核进程表兜底时只认主程序")
         expectEqual(PlayerProcess.pid(bundleID: "me.yudaotor.lyrimuse.no-such-player"), nil, "没装的 bundle id 找不到进程")
     }
