@@ -318,12 +318,15 @@ var ownLyricSourceProbe = func(source string) func(ctx context.Context) bool {
 // 问的源(Megalobiz、Better Lyrics)一个请求都不发,必然报「可能不可用」。
 func healthProbeContext() context.Context { return withOnDemandLyricRound(context.Background()) }
 
-// healthProbeFailures:探测跑完之后各源认得出的失败原因(稳定代码):用完每日额度、停到重置时刻的,和 diagnosedLyricSourceFailure。
+// healthProbeFailures:探测跑完之后各源认得出的失败原因(稳定代码):用完每日额度、停到重置时刻的,没连账号的 Apple Music(还没配置,不是
+// 源坏了;跟设置页「测试」同样单独判,DiagnosedFailure 不报这一条),和 diagnosedLyricSourceFailure。
 func healthProbeFailures(enabled []string, now time.Time) map[string]string {
 	out := map[string]string{}
 	for _, src := range enabled {
 		if _, paused := sourceDayQuotaPausedFor(src, now); paused {
 			out[src] = lyricTestReasonDailyQuotaExhausted
+		} else if src == lyricSourceAppleMusic && !applemusicConnected() {
+			out[src] = lyricFailureReasonAppleMusicNotConnected
 		} else if reason := diagnosedLyricSourceFailure(src); reason != "" {
 			out[src] = reason
 		}

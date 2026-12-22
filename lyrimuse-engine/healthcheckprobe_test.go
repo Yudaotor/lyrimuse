@@ -321,3 +321,23 @@ func TestHealthProbeFailures(t *testing.T) {
 		t.Errorf("给了候选的照报 ok: %+v", it)
 	}
 }
+
+// 没连账号的 Apple Music 写「尚未连接」,跟设置页「测试」一致,不写成源可能坏了;连着的认不出原因时照旧。
+func TestHealthProbeFailuresAppleMusicNotConnected(t *testing.T) {
+	saved := applemusicLastFailureReasonNow()
+	t.Cleanup(func() { applemusicSetLastFailureReason(saved) })
+	applemusicSetLastFailureReason("")
+	enabled := []string{lyricSourceAppleMusic}
+	detail := func() string {
+		failures := healthProbeFailures(enabled, time.Now())
+		return healthItemsByName(healthProbeItems(enabled, 2, healthProbeOutcome{answered: map[string]int{}, failures: failures}, time.Second, false))["源 applemusic"].Detail
+	}
+	t.Setenv("LYRIMUSE_CONFIG_DIR", t.TempDir())
+	if got := detail(); !strings.Contains(got, "尚未连接 Apple Music") {
+		t.Errorf("没连账号: %q", got)
+	}
+	withApplemusicCreds(t, "cn")
+	if got := detail(); !strings.Contains(got, "可能不可用") {
+		t.Errorf("连着、认不出原因: %q", got)
+	}
+}
