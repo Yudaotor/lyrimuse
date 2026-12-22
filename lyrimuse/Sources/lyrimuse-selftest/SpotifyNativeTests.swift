@@ -105,7 +105,16 @@ func runSpotifyNativeTests() {
         expectEqual(says(snap(title, artist: "", bundle: spotify), episode), true, "Spotify 非音乐: 播客单集(快照歌手空)当没在放")
         let dj = SpotifyNotificationHint(trackID: "spotify:media:abc", name: "Up next", artist: "DJ X")
         expectEqual(says(snap("Up next", artist: "DJ X", bundle: spotify), dj), true, "Spotify 非音乐: DJ 口播当没在放")
-        expectEqual(says(snap("Another Episode", artist: "", bundle: spotify), episode), false, "Spotify 非音乐: 通知说的不是这一条不算")
+        expectEqual(says(snap("\(title) • The Vic Mensa Show", artist: "", bundle: spotify), episode), true,
+                    "Spotify 非音乐: 视频单集的会话歌名带着节目名后缀,照样认得出")
+        expectEqual(says(snap("Another Episode | Listen to the Podcast on Spotify", artist: "", bundle: spotify), episode), true,
+                    "Spotify 非音乐: 翻别的节目页时会话歌名是网页标题,放的还是这一集")
+        expectEqual(says(snap(title, artist: "Durand Bernarr", bundle: spotify), episode), false, "Spotify 非音乐: 会话带着别的歌手,不是这一集")
+        expectEqual(says(snap("Never", artist: "Durand Bernarr", bundle: spotify), episode), false, "Spotify 非音乐: 会话还是一首歌,不跟着单集的通知走")
+        expectEqual(says(snap("", artist: "", bundle: spotify), episode), false, "Spotify 非音乐: 会话没有歌名不算")
+        expectEqual(says(snap("Up next • DJ X", artist: "", bundle: spotify), dj), false, "Spotify 非音乐: 不是单集的照旧要歌名逐字相等")
+        let local = SpotifyNotificationHint(trackID: "spotify:local:::Track+01:215", name: "Track 01", artist: "")
+        expectEqual(says(snap("Track 01", artist: "", bundle: spotify), local), false, "Spotify 非音乐: 没有歌手的本地文件是歌")
         expectEqual(says(snap(title, artist: "", bundle: spotify), nil), false, "Spotify 非音乐: 没有通知不拦")
         let song = SpotifyNotificationHint(trackID: "spotify:track:x", name: "Soulboy", artist: "方大同")
         expectEqual(says(snap("Soulboy", artist: "方大同", bundle: spotify), song), false, "Spotify 非音乐: 歌照常报")

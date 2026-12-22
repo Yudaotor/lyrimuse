@@ -310,13 +310,15 @@ public enum MediaControlClient {
     }
 
     /// Spotify 原生客户端这一拍放的是不是播客单集、DJ 口播这类不是音乐的内容:最近一条通知(或 AppleScript 补记的同形记录,
-    /// 见 `LocalPlaybackSource.classifySpotifyViaAppleScript`)的 URI 类型说不是音乐,而且说的就是这一条(歌名对得上)。
+    /// 见 `LocalPlaybackSource.classifySpotifyViaAppleScript`)的 URI 类型说不是音乐,而且说的就是这一条(歌名对得上;单集另按
+    /// `SpotifyNotificationHint.describesEpisode` 认)。
     /// 不看在不在放:暂停着的单集同样不报。见 02 章决策 117。纯函数,selftest 覆盖。
     public nonisolated static func spotifyNoticeSaysNotMusic(bundleID: String, snapshot: MediaControlSnapshot,
                                                              notice: SpotifyNotificationHint?) -> Bool {
         guard bundleID == PlaybackPlayer.spotify.bundleIdentifier, let notice,
               notice.contentKind == .notMusic else { return false }
         return notice.matches(title: snapshot.title, artist: snapshot.artist)
+            || notice.describesEpisode(title: snapshot.title, artist: snapshot.artist)
     }
 
     /// `artistArrivesLate` 的播放器(KKBOX)开播先发一帧没有歌手的(约半秒后补齐):它在加载这一首,焦点没被别人占着。按

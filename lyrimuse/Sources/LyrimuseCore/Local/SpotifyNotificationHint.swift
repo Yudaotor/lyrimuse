@@ -80,6 +80,16 @@ public struct SpotifyNotificationHint: Equatable, Sendable {
         return x.isEmpty || y.isEmpty || x == y || x.hasPrefix(y) || y.hasPrefix(x)
     }
 
+    /// 这一条是播客单集。
+    public var isEpisode: Bool { trackID.hasPrefix("spotify:episode:") }
+
+    /// 系统会话这一拍说的是不是这条通知里的单集。单集的会话没有歌手,歌名却不总是单集名:视频单集起播后写成
+    /// 「单集名 • 节目名」,在 Spotify 里翻别的节目页时换成那一页的网页标题。通知在换到下一条时先到,所以通知还是单集、
+    /// 会话又没有歌手,就是它,不看歌名;会话带着歌手的(歌、上一首还没换掉)一律不算。见 02 章决策 378。
+    public func describesEpisode(title: String?, artist snapshotArtist: String?) -> Bool {
+        isEpisode && !Self.fold(title ?? "").isEmpty && Self.fold(snapshotArtist ?? "").isEmpty
+    }
+
     static func fold(_ s: String) -> String {
         s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
