@@ -1179,7 +1179,7 @@ final class WebLyricsScreenRenderer {
     /// 「显示简介」各行,同歌词窗口 `trackInfoPanel`:歌名、歌手、专辑、时长、播放器、歌词形态、来源(要链回的源是链接)、本平台的网页,
     /// 连着 Last.fm 时再加累计次数与首次 / 上次收听。
     private func infoRows() -> [WebLyricsInfoRow] {
-        let track = "\(playback.title)|\(playback.artist)|\(playback.album)"
+        let track = "\(playback.title)|\(playback.artist)|\(playback.album)|\(ListeningStatsHub.shared.nowPlayingIsSpoken)"
         // 来源和链接是引擎换歌后几秒才写进缓存的,解码上来之前读到的是空的:内容版本变了也重读,计数只在换歌时刷新。
         let version = LocalPlaybackSource.shared.enrichContentVersion
         if infoDetails?.track != track || infoDetails?.version != version {
@@ -1187,7 +1187,7 @@ final class WebLyricsScreenRenderer {
             let sourceInfo = EnrichCacheReader.sourceInfo(artist: playback.artist, title: playback.title, album: playback.album)
             infoDetails = (track, version, sourceInfo?.lyricsSource, sourceInfo?.lyricsSourceLink,
                            EnrichCacheReader.platformLinks(artist: playback.artist, title: playback.title, album: playback.album))
-            if trackChanged, !playback.title.isEmpty, let stats = ListeningStatsHub.shared.source {
+            if trackChanged, !playback.title.isEmpty, let stats = ListeningStatsHub.shared.nowPlayingSource {
                 stats.refreshNowPlayingCount(title: playback.title, artist: playback.artist)
                 stats.refreshNowPlayingSpan(title: playback.title, artist: playback.artist)
             }
@@ -1223,7 +1223,7 @@ final class WebLyricsScreenRenderer {
                                                    webPlatformID: PlaybackCoordinator.shared.resolvedWebPlatformID) {
             rows.append(.init(label: L10n.t("网页"), value: LyricsWindowView.platformDisplayName(link.platform), link: link.url))
         }
-        if let stats = ListeningStatsHub.shared.source {
+        if let stats = ListeningStatsHub.shared.nowPlayingSource {
             if let n = stats.nowPlayingCount {
                 rows.append(.init(label: L10n.t("累计"), value: String(format: L10n.t("第 %@ 次收听"), "\(n)")))
             }
@@ -1316,16 +1316,16 @@ final class WebLyricsScreenRenderer {
 
     /// 时间行正中的「收听次数」(统计来源那一边有数时才有),同歌词窗口 `NowPlayingCountBadge`;换歌、换了数据源时请它取一次数。
     private var countText: String? {
-        guard !playback.title.isEmpty, let n = ListeningStatsHub.shared.source?.nowPlayingCount else { return nil }
+        guard !playback.title.isEmpty, let n = ListeningStatsHub.shared.nowPlayingSource?.nowPlayingCount else { return nil }
         return String(format: L10n.t("收听次数：%@"), "\(n)")
     }
 
     private func refreshCount() {
         let hub = ListeningStatsHub.shared
-        let key = "\(playback.artist)|\(playback.title)|\(hub.currentService?.rawValue ?? "")"
+        let key = "\(playback.artist)|\(playback.title)|\(hub.currentService?.rawValue ?? "")|\(hub.nowPlayingIsSpoken)"
         guard key != countKey else { return }
         countKey = key
-        guard !playback.title.isEmpty, let stats = hub.source else { return }
+        guard !playback.title.isEmpty, let stats = hub.nowPlayingSource else { return }
         stats.refreshNowPlayingCount(title: playback.title, artist: playback.artist)
     }
 

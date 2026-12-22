@@ -426,7 +426,7 @@ func runListenBrainzStatsTests() {
                     "ListenBrainz 跳页: 前一页没取过时按本机收听历史估 max_ts,估不出时翻到能翻到的最远一页")
         let playingRow = sourceBody("private struct ListenBrainzPlayingRow: View {", in: lbSection)
         expectEqual(sourceHas(playingRow, "RecentLivePlay.kind(rowTitle: track.title, localTitle: playback.title,")
-                    && sourceHas(playingRow, "localPlaying: playback.isPlayingNow && !playback.isAdBreak)")
+                    && sourceHas(playingRow, "localPlaying: playback.isPlayingNow && !playback.isAdBreak && !playback.isSpokenAudio)")
                     && sourceHas(playingRow, "case .local: return stats.nowPlayingCount")
                     && sourceHas(playingRow, "case .remote: return stats.remotePlayingOrdinal(artist: track.artist, title: track.title)")
                     && sourceHas(playingRow, "if kind == .staleLocal {\nColor.clear.frame(height: 0)")

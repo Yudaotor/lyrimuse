@@ -1097,6 +1097,8 @@ final class LiveRowPlayback: ObservableObject {
     @Published private(set) var youtubeMusicAlbum = ""
     @Published private(set) var isPlayingNow = false
     @Published private(set) var isAdBreak = false
+    /// 有声内容(`LocalPlaybackSource.isCurrentTrackSpokenAudio`):不记收听,实时行不显示。
+    @Published private(set) var isSpokenAudio = false
     @Published private(set) var artworkImage: NSImage?
     /// 高清替代(见 `PlaybackCoordinator.highResArtworkImage`)。这一行只画到 26pt、分辨率
     /// 无所谓,但**画的是不是同一张图**有所谓:Chrome 里放 YouTube Music 时系统给的可能是
@@ -1116,6 +1118,7 @@ final class LiveRowPlayback: ObservableObject {
             p.$youtubeMusicAlbum.removeDuplicates().sink { [weak self] in self?.youtubeMusicAlbum = $0 },
             p.$isPlayingNow.removeDuplicates().sink { [weak self] in self?.isPlayingNow = $0 },
             p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isAdBreak = $0 },
+            LocalPlaybackSource.shared.$isCurrentTrackSpokenAudio.removeDuplicates().sink { [weak self] in self?.isSpokenAudio = $0 },
             p.$artworkImage.removeDuplicates(by: { $0 === $1 })
                 .sink { [weak self] in self?.artworkImage = $0 },
             // 高清替代是换歌后异步下载的,不订阅的话这一行会一直停在系统原图上。
@@ -1239,9 +1242,9 @@ private struct LiveScrobbleRow: View {
         // 本机实时行,不是 Last.fm 数据 —— 空心圆=服务器从未确认,引擎侧其实拦住了):
         // 广告不会被记录,这一行的语义是"正在被 Last.fm 记录的歌",广告不配出现。
         // 判定来自 LocalPlaybackSource(字段启发式+棘轮+AppleScript 权威),SwiftUI 观察
-        // 该标记,异步确认晚到几百毫秒也会即时把行收掉。
+        // 该标记,异步确认晚到几百毫秒也会即时把行收掉。有声内容同样不会被记录,同样不显示。
         if features.lastfmMirrorScrobble, playback.isPlayingNow, !playback.title.isEmpty,
-           !playback.isAdBreak {
+           !playback.isAdBreak, !playback.isSpokenAudio {
             // 封面优先跟列表里这首歌/这张专辑的历史行用同一张,本机位图只在列表给不出时兜底(第一次听这首歌 /
             // 这张专辑的第一首)。别直接用 poller.artworkImage:那是 Now Playing 会话里的图,跟历史行走的
             // coverURL(for:)(第一级是 Last.fm scrobble 自带的图)常常不是同一张,同一首歌会在同一张卡里显示两张不同的图。

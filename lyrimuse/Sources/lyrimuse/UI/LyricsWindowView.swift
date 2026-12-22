@@ -8082,7 +8082,7 @@ private struct NowPlayingCountBadge: View {
         // 容器必须永远在场:onAppear/onChange 是取数的唯一触发点,挂在条件内容上会
         // 陷入"没数字→不渲染→永远不取数"的死锁。别换成 Group:它的修饰符分给子视图,没有子视图时一个也不触发。
         ZStack {
-            if let stats = hub.source, !title.isEmpty, let n = stats.nowPlayingCount {
+            if let stats = hub.nowPlayingSource, !title.isEmpty, let n = stats.nowPlayingCount {
                 // 点这行字直接跳设置里这个数字来自的那个服务的详情页。跳转机制跟 OnboardingView 的"现在去设置里
                 // 连接"同一套:请求信箱/subject 两条路都要发(见 AppActions.requestSettings 注释),
                 // 窗口未建/已开着都能对;这颗视图不在 Settings 场景里,openSettings 走 AppActions
@@ -8105,10 +8105,11 @@ private struct NowPlayingCountBadge: View {
         .onAppear { refresh() }
         .onChange(of: "\(artist)|\(title)") { refresh() }
         .onChange(of: hub.currentService) { refresh() }
+        .onChange(of: hub.nowPlayingIsSpoken) { refresh() }
     }
 
     private func refresh() {
-        guard !title.isEmpty, let stats = hub.source else { return }
+        guard !title.isEmpty, let stats = hub.nowPlayingSource else { return }
         stats.refreshNowPlayingCount(title: title, artist: artist)
     }
 }
@@ -8123,7 +8124,7 @@ private struct InfoPanelListeningRows: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let stats = hub.source {
+            if let stats = hub.nowPlayingSource {
                 if let n = stats.nowPlayingCount {
                     InfoPanelRow(label: L10n.t("累计"),
                                  value: String(format: L10n.t("第 %@ 次收听"), "\(n)"), onArtwork: onArtwork)
@@ -8148,10 +8149,11 @@ private struct InfoPanelListeningRows: View {
         // 歌名混排。
         .onChange(of: "\(artist)|\(title)") { refresh() }
         .onChange(of: hub.currentService) { refresh() }
+        .onChange(of: hub.nowPlayingIsSpoken) { refresh() }
     }
 
     private func refresh() {
-        guard !title.isEmpty, let stats = hub.source else { return }
+        guard !title.isEmpty, let stats = hub.nowPlayingSource else { return }
         stats.refreshNowPlayingCount(title: title, artist: artist)
         stats.refreshNowPlayingSpan(title: title, artist: artist)
     }

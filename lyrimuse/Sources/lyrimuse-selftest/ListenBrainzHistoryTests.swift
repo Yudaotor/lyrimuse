@@ -728,8 +728,38 @@ func runListenBrainzHistoryTests() {
                         "接线: \(rel) 的喜欢经协调器")
         }
         let web = code("lyrimuse/WebLyrics/WebLyricsScreen.swift")
-        expectEqual(!sourceBytes(web, contain: "LastfmStatsService.shared.nowPlayingCount") && sourceHas(web, "ListeningStatsHub.shared.source?.nowPlayingCount"), true,
+        expectEqual(!sourceBytes(web, contain: "LastfmStatsService.shared.nowPlayingCount") && sourceHas(web, "ListeningStatsHub.shared.nowPlayingSource?.nowPlayingCount"), true,
                     "接线: 网页歌词收听次数经数据源")
+        // 有声内容不记收听:正在放的这一首的次数只经 `nowPlayingSource` 读,它在有声内容时是 nil。两个详情页的实时行自己判。
+        let hub = code("lyrimuse/Settings/ListeningStatsHub.swift")
+        expectEqual(sourceHas(hub, "var nowPlayingSource: (any ListeningStatsSource)? { nowPlayingIsSpoken ? nil : source }")
+                    && sourceHas(hub, "LocalPlaybackSource.shared.$isCurrentTrackSpokenAudio\n.removeDuplicates()\n.sink { [weak self] in self?.nowPlayingIsSpoken = $0 }"), true,
+                    "有声内容不显示收听次数: 数据源协调器跟着有声内容标记把这一首的次数收掉")
+        expectEqual(sourceHas(badge, "if let stats = hub.nowPlayingSource, !title.isEmpty, let n = stats.nowPlayingCount {")
+                    && sourceHas(info, "if let stats = hub.nowPlayingSource {\nif let n = stats.nowPlayingCount {"), true,
+                    "有声内容不显示收听次数: 歌词窗口时间行、「显示简介」收听档案")
+        let countReaders: Set<String> = ["ListeningStatsHub.swift", "LastfmStatsService.swift", "ListenBrainzStatsService.swift",
+                                         "LastfmStatsSection.swift", "ListenBrainzStatsSection.swift"]
+        var viaSpokenGate: Set<String> = []
+        var bypassing: [String] = []
+        let appRoot = root.appendingPathComponent("lyrimuse")
+        for case let file as URL in FileManager.default.enumerator(at: appRoot, includingPropertiesForKeys: nil) ?? .init()
+        where file.pathExtension == "swift" && !countReaders.contains(file.lastPathComponent) {
+            guard let raw = try? String(contentsOf: file, encoding: .utf8), sourceBytes(raw, contain: "owPlayingCount") else { continue }
+            let text = strippingCommentLines(raw)
+            guard sourceBytes(text, contain: ".nowPlayingCount") || sourceBytes(text, contain: ".refreshNowPlayingCount(") else { continue }
+            viaSpokenGate.insert(file.lastPathComponent)
+            if !sourceBytes(text, contain: "nowPlayingSource") || sourceBytes(text, contain: "source?.nowPlayingCount")
+                || !sourceBytes(text, contain: "nowPlayingIsSpoken") {
+                bypassing.append(file.lastPathComponent)
+            }
+        }
+        expectEqual(viaSpokenGate, ["LyricsWindowView.swift", "NotchEarExtras.swift", "ListenMilestoneCenter.swift", "WebLyricsScreen.swift"],
+                    "有声内容不显示收听次数: 读这一首次数的展示面(多了一处就照 nowPlayingSource 接,再加进来)")
+        expectEqual(bypassing, [], "有声内容不显示收听次数: 这几处都经 nowPlayingSource,标记变了重新取数")
+        expectEqual(sourceHas(code("lyrimuse/LastfmStatsSection.swift"),
+                              "if features.lastfmMirrorScrobble, playback.isPlayingNow, !playback.title.isEmpty,\n!playback.isAdBreak, !playback.isSpokenAudio {"), true,
+                    "有声内容不显示收听次数: Last.fm 详情页的「正在播放」行不出现")
         let love = code("lyrimuse/Settings/ListenBrainzLoveModel.swift")
         expectEqual(sourceHas(love, "let next = ListeningLoveRouting.service(statsSource: ListeningStatsHub.shared.currentService,")
                     && sourceHas(love, "guard !(await Self.testPlaybackHeld(artist: target.artist, title: target.title)) else {")

@@ -191,6 +191,8 @@ final class ListeningStatsHub: ObservableObject {
 
     /// 此刻共用展示面读哪一边。
     @Published private(set) var currentService: ListeningService?
+    /// 正在放的是有声内容(`LocalPlaybackSource.isCurrentTrackSpokenAudio`)。
+    @Published private(set) var nowPlayingIsSpoken = false
 
     /// `debug/listening-source` 盖上去的偏好、两边连没连;nil = 照真的。
     private(set) var debugPreference: ListeningStatsSourcePreference?
@@ -214,6 +216,10 @@ final class ListeningStatsHub: ObservableObject {
         AppSettings.shared.$listeningStatsSource
             .sink { [weak self] _ in self?.scheduleRecompute() }
             .store(in: &subscriptions)
+        LocalPlaybackSource.shared.$isCurrentTrackSpokenAudio
+            .removeDuplicates()
+            .sink { [weak self] in self?.nowPlayingIsSpoken = $0 }
+            .store(in: &subscriptions)
         startCacheTimer()
     }
 
@@ -231,6 +237,11 @@ final class ListeningStatsHub: ObservableObject {
         case nil: return nil
         }
     }
+
+    /// 正在放的这一首的收听次数、首次 / 上次收听读哪一份。有声内容不记收听,没有这几个数:nil,展示面留白、也不去取。
+    /// 歌词窗口、「显示简介」、灵动岛耳朵、里程碑、网页歌词都经它,别直接用 `source` 读 `nowPlayingCount`。
+    /// 换歌时歌名先到、是不是有声内容随后才定,取数的触发条件里要带上 `nowPlayingIsSpoken`。见 12 章决策 212。
+    var nowPlayingSource: (any ListeningStatsSource)? { nowPlayingIsSpoken ? nil : source }
 
     var preference: ListeningStatsSourcePreference { debugPreference ?? AppSettings.shared.listeningStatsSource }
     var lastfmConnected: Bool { debugLastfmConnected ?? lastfm.isConnected }
@@ -312,7 +323,8 @@ final class ListeningStatsHub: ObservableObject {
             "lastfm": sourceState(lastfm, connected: lastfmConnected),
             "listenBrainz": lb,
             "love": ListeningLoveCoordinator.shared.debugState,
-            "nowPlayingCount": source?.nowPlayingCount.map { $0 as Any } ?? NSNull(),
+            "nowPlayingIsSpoken": nowPlayingIsSpoken,
+            "nowPlayingCount": nowPlayingSource?.nowPlayingCount.map { $0 as Any } ?? NSNull(),
         ]
         var overrides: [String: Any] = [:]
         if let p = debugPreference { overrides["preference"] = p.rawValue }

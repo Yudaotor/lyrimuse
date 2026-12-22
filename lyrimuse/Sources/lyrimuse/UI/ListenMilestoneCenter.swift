@@ -6,7 +6,7 @@ import LyrimuseCore
 ///
 /// 次数都来自统计来源那一边(`ListeningStatsHub`,12 章 §10):单曲用「第 N 次听」那个数(`nowPlayingCount`,写法族合并、已把
 /// 正在放的这一次算进去),累计用统计卡的总数(`overview.total`,+1 = 正在放的这一次;累计按服务分开记,换了统计来源只记下、不报)。
-/// 两个账号都没连不报。
+/// 两个账号都没连不报;有声内容不记收听,也不报。
 /// 报不报还要过 `ListenMilestoneLedger` 那几道:一档只报一次、单曲每天最多两次、跨过太久的累计档不补。
 ///
 /// 只由灵动岛控制器订阅(`NotchLyricsWindowController` init 里那条订阅),灵动岛没开过就不会被建出来;
@@ -48,10 +48,10 @@ final class ListenMilestoneCenter: ObservableObject {
         let playback = PlaybackCoordinator.shared
         // 换歌时歌名、歌手先后各发一次,攒一下再看,别拿「新歌名 + 旧歌手」去取一次次数。
         // 去抖挂主队列、别挂 RunLoop.main:菜单开着时它不走(见 01 章决策 11)。
-        trackObserver = Publishers.CombineLatest(playback.$title, playback.$artist)
+        trackObserver = Publishers.CombineLatest3(playback.$title, playback.$artist, ListeningStatsHub.shared.$nowPlayingIsSpoken)
             .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
             .removeDuplicates { $0 == $1 }
-            .sink { [weak self] title, artist in self?.trackChanged(title: title, artist: artist) }
+            .sink { [weak self] title, artist, _ in self?.trackChanged(title: title, artist: artist) }
     }
 
     private var enabled: Bool {
@@ -62,7 +62,7 @@ final class ListenMilestoneCenter: ObservableObject {
     private func trackChanged(title: String, artist: String) {
         checkTask?.cancel()
         guard !title.isEmpty, enabled else { return }
-        guard let stats = ListeningStatsHub.shared.source else { return }
+        guard let stats = ListeningStatsHub.shared.nowPlayingSource else { return }
         // 先把这首的「第 N 次听」取起来,到判的时候多半已经落定。
         stats.refreshNowPlayingCount(title: title, artist: artist)
         checkTask = Task { [weak self] in
@@ -79,7 +79,7 @@ final class ListenMilestoneCenter: ObservableObject {
         // 灵动岛此刻哪块屏上都不在(全屏时隐藏、锁屏、熄屏):不判、不记账,留到下一首再判 —— 先记账再显示的话,
         // 这一档白白记掉、以后再也不报。
         guard surfaces.values.contains(where: { $0() }) else { return }
-        guard let stats = ListeningStatsHub.shared.source else { return }
+        guard let stats = ListeningStatsHub.shared.nowPlayingSource else { return }
         var ledger = loadLedger()
         // 累计先判:很稀,也不占单曲的每日名额。
         if let total = stats.overview?.total {

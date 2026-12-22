@@ -450,7 +450,7 @@ private struct ListenBrainzPlayingRow: View {
 
     private var kind: RecentLivePlay.Kind {
         RecentLivePlay.kind(rowTitle: track.title, localTitle: playback.title,
-                            localPlaying: playback.isPlayingNow && !playback.isAdBreak)
+                            localPlaying: playback.isPlayingNow && !playback.isAdBreak && !playback.isSpokenAudio)
     }
 
     private var absorbedID: String? {

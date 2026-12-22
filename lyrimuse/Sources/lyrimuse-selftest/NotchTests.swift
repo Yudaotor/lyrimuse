@@ -2588,8 +2588,10 @@ func runNotchTests() {
             expectEqual(stageSrc.contains("var milestone: ListenMilestone? { nil }"), true, "里程碑契约: 预览不报里程碑")
             expectEqual(centerSrc.contains("settings.notchOverlayEnabled && settings.notchListenMilestones")
                         && centerSrc.contains("!playback.isCurrentTrackAdBreak")
-                        && centerSrc.contains("guard let stats = ListeningStatsHub.shared.source else { return }"), true,
-                        "里程碑契约: 灵动岛开着、开关开着、有统计来源(Last.fm 或 ListenBrainz 连着)、不在广告里才报")
+                        && centerSrc.contains("guard let stats = ListeningStatsHub.shared.nowPlayingSource else { return }")
+                        && !centerSrc.contains("ListeningStatsHub.shared.source")
+                        && centerSrc.contains("CombineLatest3(playback.$title, playback.$artist, ListeningStatsHub.shared.$nowPlayingIsSpoken)"), true,
+                        "里程碑契约: 灵动岛开着、开关开着、有统计来源(Last.fm 或 ListenBrainz 连着)、不在广告里、放的不是有声内容才报")
             expectEqual(centerSrc.contains("NotchLyricsWindowController.shared"), false,
                         "里程碑契约: 里程碑中心不碰灵动岛控制器的 .shared(碰一下就会建窗口)")
             expectEqual(centerSrc.contains("guard surfaces.values.contains(where: { $0() }) else { return }")
@@ -4261,7 +4263,7 @@ func runNotchTests() {
                     && volume.contains("adjustBurst = (device, next, now)"), true,
                     "灵动岛五项: 一次滑动里音量在上一次写下的目标上累加,不每次重读设备(粗分档设备慢滑会不动)")
         let ears = app("UI/NotchEarExtras.swift")
-        expectEqual(ears.contains(".task(id: \"\\(artist)|\\(title)|\\(hub.currentService?.rawValue ?? \"\")\") {\n            try? await Task.sleep(for: .milliseconds(300))"), true,
+        expectEqual(ears.contains(".task(id: \"\\(artist)|\\(title)|\\(hub.currentService?.rawValue ?? \"\")|\\(hub.nowPlayingIsSpoken)\") {\n            try? await Task.sleep(for: .milliseconds(300))"), true,
                     "灵动岛五项: 收听次数耳朵换歌放稳 0.3 秒再取数")
         expectEqual(ears.contains(".id(\"\\(trackKey)|\\(sourceKey ?? \"\")\")"), true,
                     "灵动岛五项: 播放器耳朵按来源刷新,不只按曲目")

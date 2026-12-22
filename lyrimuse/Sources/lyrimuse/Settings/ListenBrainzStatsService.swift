@@ -1057,7 +1057,8 @@ final class ListenBrainzStatsService: ObservableObject {
         guard let playing = nowPlaying else { return NSNull() }
         let pc = PlaybackCoordinator.shared
         let kind = RecentLivePlay.kind(rowTitle: playing.title, localTitle: pc.title,
-                                       localPlaying: pc.isPlayingNow && !pc.isCurrentTrackAdBreak)
+                                       localPlaying: pc.isPlayingNow && !pc.isCurrentTrackAdBreak
+                                           && !ListeningStatsHub.shared.nowPlayingIsSpoken)
         let ordinal: Int? = kind == .local ? nowPlayingCount
             : kind == .remote ? remotePlayingOrdinal(artist: playing.artist, title: playing.title) : nil
         return ["kind": kind.rawValue, "ordinal": (ordinal as Any?) ?? NSNull(), "row": "\(playing.artist) - \(playing.title)"]
