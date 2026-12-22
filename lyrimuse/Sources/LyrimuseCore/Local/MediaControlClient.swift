@@ -674,6 +674,9 @@ public enum MediaControlClient {
     /// (`SpotifyStartKind`),别当它是真值直接用。
     ///
     /// duration 是毫秒(296533 = 4:56),Music.app 那份是秒:这里除 1000,别照抄上面。
+    ///
+    /// 每个属性是单独一次 Apple Event,读到一半 Spotify 可能正好换了一条,前几项是上一条的、后几项是下一条的。所以读完再问一次 URI,
+    /// 跟开头那次不一样就重读;位置在核对之后才读。读三遍还对不上交 null,当没问到。见 02 章决策 385。
     private static let spotifyScript = """
     (() => {
         \(JXARunningApp.attach("S", player: .spotify, notRunning: "JSON.stringify(null)"))
@@ -686,14 +689,22 @@ public enum MediaControlClient {
         if (state === "stopped") return JSON.stringify(null);
         try {
             const t = S.currentTrack;
-            let uri = null;
-            try { uri = t.spotifyUrl(); } catch (e) {}
+            const currentURI = () => { try { return t.spotifyUrl(); } catch (e) { return null; } };
+            let uri = currentURI();
+            let track = null;
+            for (let i = 0; i < 3 && !track; i++) {
+                const read = { title: t.name(), artist: t.artist(), album: t.album(), duration: t.duration() / 1000 };
+                const after = currentURI();
+                if (after === uri) track = read;
+                uri = after;
+            }
+            if (!track) return JSON.stringify(null);
             return JSON.stringify({
                 spotifyURI: uri,
-                title: t.name(),
-                artist: t.artist(),
-                album: t.album(),
-                duration: t.duration() / 1000,
+                title: track.title,
+                artist: track.artist,
+                album: track.album,
+                duration: track.duration,
                 elapsedTime: S.playerPosition(),
                 playing: state === "playing",
                 playbackRate: state === "playing" ? 1 : 0,
@@ -713,7 +724,7 @@ public enum MediaControlClient {
             return nil
         }
         guard var decoded = try? JSONDecoder().decode(MediaControlSnapshot.self, from: r.stdout) else {
-            // 脚本自己 return 了 null(Spotify 没在跑 / stopped / 没有曲目)。
+            // 脚本自己 return 了 null(Spotify 没在跑 / stopped / 没有曲目 / 一直在换)。
             setSnapshotFailure(.appleScriptUnavailable)
             return nil
         }

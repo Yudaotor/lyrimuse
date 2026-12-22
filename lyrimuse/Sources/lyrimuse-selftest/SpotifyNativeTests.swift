@@ -1,5 +1,6 @@
 import LyrimuseCore
 import Foundation
+import JavaScriptCore
 
 // Spotify 原生客户端本机数据面:图床地址识别与换档、通知里的广告分类提示、位置探针输出解析。
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计数不中断)。
@@ -242,6 +243,30 @@ func runSpotifyNativeTests() {
         expectEqual(ApplePodcastTranscripts.lyrics(bundleID: safari, title: "Ep 1", artist: "Show")?.lyrics, "", "Spotify 网页版单集: 没有文字稿时不去歌词缓存里找")
     }
 
+    // ---- 快照脚本读到一半 Spotify 换了一条 ----
+    // 常驻 osascript 那份脚本原文在 JavaScriptCore 里跑,Spotify 换成桩:每读一个属性算一次 Apple Event,第 n 次之前换到下一条。
+    // 不管断在哪一步,交出来的歌名、歌手、专辑、时长、URI 都得是同一条的,不能拼成「上一首的歌名 + 节目名」。
+    do {
+        let song = SpotifyStub(uri: "spotify:track:A", title: "Song", artist: "Singer", album: "Album", duration: 180)
+        let next = SpotifyStub(uri: "spotify:track:B", title: "Next", artist: "Singer", album: "Other", duration: 200)
+        let episode = SpotifyStub(uri: "spotify:episode:1111111111111111111111", title: "Ep 1", artist: "", album: "Show", duration: 3200)
+        // 歌手、专辑都跟节目同名的歌。
+        let sameName = SpotifyStub(uri: "spotify:track:C", title: "Theme", artist: "Show", album: "Show", duration: 90)
+        let steady = spotifyScriptReading(from: song, to: next, switchBefore: nil)
+        expectEqual(steady.item, song, "Spotify 快照: 没换歌时原样交出")
+        expectEqual(steady.events, 8, "Spotify 快照: 没换歌时只比逐项读一遍多问一次 URI")
+        for (from, to, name) in [(song, episode, "歌 → 单集"), (episode, song, "单集 → 歌"), (song, next, "歌 → 歌"),
+                                 (sameName, episode, "跟节目同名的歌 → 单集"), (episode, sameName, "单集 → 跟节目同名的歌")] {
+            let readings = (0...steady.events).map { spotifyScriptReading(from: from, to: to, switchBefore: $0) }
+            expectEqual(readings.indices.filter { readings[$0].item != from && readings[$0].item != to }, [],
+                        "Spotify 快照: \(name),断在哪一步都不拼成混合的一条")
+            expectEqual(readings.first?.item, to, "Spotify 快照: \(name),换完了读到的是新的一条")
+            expectEqual(readings.map(\.events).max() ?? 0 <= steady.events + 5, true, "Spotify 快照: \(name),换到一半最多重读一遍")
+        }
+        expectEqual(spotifyScriptReading(from: song, to: next, switchBefore: nil, flapping: true).item, nil,
+                    "Spotify 快照: 一直对不上就当没问到,不交拼起来的")
+    }
+
     // ---- Spotify 单集的接线 ----
     do {
         let sourcesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -392,4 +417,58 @@ func runSpotifyWebProbeReadingTests() {
                     "https://i.scdn.co/image/ab67616d000082c1189e41798cd255d340b21be9",
                     "网页探针: 300 档 webp 地址同样能换到 82c1 原图(实测 2000×2000)")
     }
+}
+
+/// 桩 Spotify 里的一条。
+private struct SpotifyStub: Codable, Equatable {
+    let uri: String?
+    let title: String
+    let artist: String
+    let album: String
+    let duration: Double
+}
+
+/// 快照脚本交出的那份 JSON 里要核对的几项。
+private struct SpotifyScriptReading: Decodable {
+    let spotifyURI: String?
+    let title: String
+    let artist: String
+    let album: String
+    let duration: Double
+}
+
+/// 在 JavaScriptCore 里跑一次常驻 osascript 的 `spotify` 请求。`switchBefore`:第几次 Apple Event(从 0 数)之前换到 `to`;
+/// `flapping`:每次 Apple Event 都换。返回脚本交出的那一条(回 null 或跑不起来为 nil)和一共发了几次 Apple Event。
+private func spotifyScriptReading(from: SpotifyStub, to: SpotifyStub, switchBefore: Int?, flapping: Bool = false) -> (item: SpotifyStub?, events: Int) {
+    guard let ctx = JSContext(), let items = try? JSONEncoder().encode([from, to]) else { return (nil, 0) }
+    ctx.evaluateScript("""
+    var items = \(String(decoding: items, as: UTF8.self)), events = 0, written = '', asked = false;
+    var ask = pick => () => {
+        const n = events++;
+        const i = \(flapping) ? n % 2 : \(switchBefore.map(String.init) ?? "Infinity") <= n ? 1 : 0;
+        return pick(items[i]);
+    };
+    var ObjC = { import: () => {} };
+    var Application = () => ({
+        playerState: ask(() => 'playing'), playerPosition: ask(() => 1),
+        currentTrack: { spotifyUrl: ask(i => i.uri), name: ask(i => i.title), artist: ask(i => i.artist),
+                        album: ask(i => i.album), duration: ask(i => i.duration * 1000) }
+    });
+    var $ = text => ({ dataUsingEncoding: () => text });
+    $.NSUTF8StringEncoding = 4;
+    $.NSString = { alloc: { initWithDataEncoding: data => ({ js: data.text }) } };
+    $.NSRunningApplication = { runningApplicationsWithBundleIdentifier: () => ({ count: 1, objectAtIndex: () => ({ processIdentifier: 1 }) }) };
+    $.NSFileHandle = {
+        fileHandleWithStandardInput: {
+            get availableData() { const text = asked ? '' : 'spotify\\n'; asked = true; return { length: String(text.length), text }; }
+        },
+        fileHandleWithStandardOutput: { writeData: text => { written += text; } }
+    };
+    """)
+    ctx.evaluateScript(MediaControlClient.appleScriptServerScript)
+    let line = (ctx.evaluateScript("written")?.toString() ?? "").split(separator: "\n").first.map(String.init) ?? ""
+    let item = (try? JSONDecoder().decode(SpotifyScriptReading.self, from: Data(line.utf8))).map {
+        SpotifyStub(uri: $0.spotifyURI, title: $0.title, artist: $0.artist, album: $0.album, duration: $0.duration)
+    }
+    return (item, Int(ctx.evaluateScript("events")?.toInt32() ?? 0))
 }
