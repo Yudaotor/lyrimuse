@@ -83,6 +83,9 @@ func startInProcess(t *testing.T, adjust func(*serverOptions)) *testHost {
 	}
 	// 堆看门狗看的是整个进程的堆:进程内起的 server 默认不设内存上限,免得别的测试占的内存算到它头上。
 	opts.limits.heapSoftBytes, opts.limits.heapHardBytes = 1<<40, 1<<40
+	// 执行时间按墙钟计,默认给得远大于脚本实际用量:机器忙时的停顿不能把别的结局截成 jsTime。
+	// 要看执行时间耗尽的用例加载完再用 setJSTimeBudget 收紧。见 09 章决策 521。
+	opts.limits.jsTimePerCall = 10 * time.Second
 	if adjust != nil {
 		adjust(&opts)
 	}
@@ -452,18 +455,34 @@ func (h *testHost) nextLineAfterSync() (string, bool) {
 	return string(line), ok
 }
 
-// pendingTimers 在事件循环里数还挂着的脚本定时器。
-func (h *testHost) pendingTimers() int {
+// onLoop 在事件循环里跑 f 并等它跑完。在它之前开始的那一段脚本这时已经结束、记完账。
+func (h *testHost) onLoop(f func()) {
 	h.t.Helper()
-	count := make(chan int, 1)
-	h.server.loop.post(func() { count <- len(h.server.js.timers) })
+	done := make(chan struct{})
+	h.server.loop.post(func() {
+		f()
+		close(done)
+	})
 	select {
-	case n := <-count:
-		return n
+	case <-done:
 	case <-time.After(testWait):
 		h.fatalf("the event loop did not answer within %v", testWait)
-		return -1
 	}
+}
+
+// setJSTimeBudget 改执行时间上限,从下一段脚本起生效。
+func (h *testHost) setJSTimeBudget(d time.Duration) {
+	h.t.Helper()
+	h.onLoop(func() { h.server.lim.jsTimePerCall = d })
+}
+
+// pendingTimers 在事件循环里数还挂着的脚本定时器。调用留下的定时器由应答发出之后才投递的任务清掉:
+// 先等应答那一段脚本结束(那时任务已经投进去),再排在它后面数。
+func (h *testHost) pendingTimers() (n int) {
+	h.t.Helper()
+	h.onLoop(func() {})
+	h.onLoop(func() { n = len(h.server.js.timers) })
+	return n
 }
 
 // sync 发一个不认识的方法并等它的 -32601:确认在这之前 plugin-host 没有别的话要说,不用等一段时间来证明「没发」。
