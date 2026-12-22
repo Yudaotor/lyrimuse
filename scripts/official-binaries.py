@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """官方发版包里主程序和引擎的 Mach-O UUID 清单:拿遥测崩溃上报的 binary_uuid 比它,分出官方构建和同 bundle id 的
-自编 / 分叉构建(14 章决策 250)。
+自编 / 分叉构建(14 章决策 250)。测试版(vX.Y.Z-beta.N 等预发布)也是官方包,一并收(14 章决策 352)。
 
-清单从 GitHub Release 资产现算,不在发版时手记:每个已发布的 Release 下两个 tar.xz(arm64 与 Intel 包),解出
+清单从 GitHub Release 资产现算,不在发版时手记:每个已发布的 Release(含预发布)下两个 tar.xz(arm64 与 Intel 包),解出
 Contents/MacOS/lyrimuse 和 Contents/Resources/lyrimuse-engine,`dwarfdump --uuid` 读每个架构的 UUID。tar.xz、zip、dmg、
 Sparkle 更新包是同一次构建打出来的,UUID 相同。
 
@@ -11,12 +11,13 @@ Sparkle 更新包是同一次构建打出来的,UUID 相同。
     python3 scripts/official-binaries.py check --binary <路径> …    # 先读本机二进制的 UUID 再比
 
 清单默认在 ~/.config/lyrimuse-telemetry/official-binaries.json(`--manifest` 可换),格式
-{"versions": {"1.14.0": [{"uuid", "process": "app" | "engine", "arch", "asset"}]}};遥测核对脚本和面板稳定性页读它。
+{"versions": {"1.14.0" 或 "1.16.0-beta.1": [{"uuid", "process": "app" | "engine", "arch", "asset"}]}};遥测核对脚本和面板稳定性页读它。
 check 的退出码:全是官方 0,有不是的 1,用法或清单出错 2。不是官方的,再到本机 build.sh 的 dSYM 留存目录
 (lyrimuse/scripts/dsym-archive.sh,默认 ~/Library/Caches/lyrimuse-dsym,`--dsym-archive` 可换)里找,找到就列出那份 dSYM,
 本机开发构建的偏移拿它 atos 还原(15 章决策 133)。
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -25,17 +26,22 @@ import sys
 import tempfile
 
 DEFAULT_MANIFEST = os.path.expanduser("~/.config/lyrimuse-telemetry/official-binaries.json")
+# R2 镜像的 v<版本>/ 下有同一份 tar.xz(docs/releasing.md「R2 镜像」),只留最近几版
+MIRROR = "https://dl.yudaotor.me/lyrimuse"
 DEFAULT_DSYM_ARCHIVE = os.environ.get("LYRIMUSE_DSYM_ARCHIVE") or os.path.expanduser("~/Library/Caches/lyrimuse-dsym")
 DSYM_ENTRY = re.compile(r"^\d{8}-\d{6}-[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BINARIES = {"Contents/MacOS/lyrimuse": "app", "Contents/Resources/lyrimuse-engine": "engine"}
 UUID_LINE = re.compile(r"^UUID: ([0-9A-F-]{36}) \(([^)]+)\) ")
-TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+# 形态同 lyrimuse/scripts/build-version.sh
+TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.([1-9]\d{0,2}))?$")
+STAGES = {"alpha": 0, "beta": 1, "rc": 2, None: 3}
 
 
 def version_key(text):
+    """排序键:1.15.1 < 1.16.0-alpha.1 < 1.16.0-beta.1 < 1.16.0-rc.1 < 1.16.0;别的形态为 None。"""
     m = TAG.match("v" + text.lstrip("v"))
-    return tuple(int(x) for x in m.groups()) if m else None
+    return (*(int(x) for x in m.group(1, 2, 3)), STAGES[m.group(4)], int(m.group(5) or 0)) if m else None
 
 
 def read_uuids(path):
@@ -60,33 +66,52 @@ def save(manifest, data):
 
 
 def published_tags():
-    out = subprocess.run(["gh", "release", "list", "--limit", "100", "--json", "tagName,isDraft,isPrerelease"],
+    out = subprocess.run(["gh", "release", "list", "--limit", "100", "--json", "tagName,isDraft"],
                          capture_output=True, text=True, check=True, cwd=REPO).stdout
-    return [r["tagName"] for r in json.loads(out) if not r["isDraft"] and not r["isPrerelease"] and TAG.match(r["tagName"])]
+    return [r["tagName"] for r in json.loads(out) if not r["isDraft"] and TAG.match(r["tagName"])]
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def download(tag, asset, digest, dl):
+    """先从 R2 镜像取(GitHub 直连慢的时候两个包要下十几分钟),sha256 跟 GitHub 上登记的一致才用;取不到或对不上再从 GitHub 取。"""
+    path = os.path.join(dl, asset)
+    if (digest or "").startswith("sha256:"):
+        r = subprocess.run(["curl", "-fsSL", "--max-time", "300", "-o", path, f"{MIRROR}/{tag}/{asset}"], capture_output=True)
+        if r.returncode == 0 and sha256(path) == digest[len("sha256:"):]:
+            return path
+        if os.path.exists(path):
+            os.remove(path)
+    subprocess.run(["gh", "release", "download", tag, "-p", asset, "-D", dl], check=True, cwd=REPO, capture_output=True)
+    return path
 
 
 def entries_for(tag):
     """下载这一版的两个 tar.xz,只解出主程序和引擎,读 UUID。下载放在各自新建的空目录里,只读不执行。"""
-    names = json.loads(subprocess.run(["gh", "release", "view", tag, "--json", "assets"], capture_output=True, text=True,
-                                      check=True, cwd=REPO).stdout)["assets"]
-    assets = sorted(a["name"] for a in names if a["name"].endswith(".tar.xz"))
+    listed = json.loads(subprocess.run(["gh", "release", "view", tag, "--json", "assets"], capture_output=True, text=True,
+                                       check=True, cwd=REPO).stdout)["assets"]
+    assets = {a["name"]: a.get("digest") for a in listed if a["name"].endswith(".tar.xz")}
     if not assets:
         raise RuntimeError(f"{tag}: Release 里没有 tar.xz")
     entries = []
-    for asset in assets:
+    for asset, digest in sorted(assets.items()):
         with tempfile.TemporaryDirectory(prefix="lyrimuse-official-") as work:
             dl = os.path.join(work, "dl")
             x = os.path.join(work, "x")
             os.mkdir(dl)
             os.mkdir(x)
-            subprocess.run(["gh", "release", "download", tag, "-p", asset, "-D", dl], check=True, cwd=REPO,
-                           capture_output=True)
-            members = subprocess.run(["tar", "-tJf", os.path.join(dl, asset)], capture_output=True, text=True,
-                                     check=True).stdout.splitlines()
+            tar = download(tag, asset, digest, dl)
+            members = subprocess.run(["tar", "-tJf", tar], capture_output=True, text=True, check=True).stdout.splitlines()
             wanted = [m for m in members if any(m.endswith(".app/" + suffix) for suffix in BINARIES)]
             if len(wanted) != len(BINARIES):
                 raise RuntimeError(f"{asset}: 找到 {wanted},应各有一个主程序和引擎")
-            subprocess.run(["tar", "-xJf", os.path.join(dl, asset), "-C", x, *wanted], check=True)
+            subprocess.run(["tar", "-xJf", tar, "-C", x, *wanted], check=True)
             for member in wanted:
                 process = next(p for suffix, p in BINARIES.items() if member.endswith(".app/" + suffix))
                 for uuid, arch in read_uuids(os.path.join(x, member)):
@@ -169,7 +194,7 @@ def main():
     parser.add_argument("--manifest", default=DEFAULT_MANIFEST)
     sub = parser.add_subparsers(dest="cmd", required=True)
     sync = sub.add_parser("sync")
-    sync.add_argument("--since", default="1.12.0", help="只补这一版及之后的(遥测从 1.12 起)")
+    sync.add_argument("--since", default="1.12.0", help="只补这一版及之后的(遥测从 1.12 起),含测试版")
     check = sub.add_parser("check")
     check.add_argument("--binary", action="store_true", help="参数是二进制路径,先读 UUID")
     check.add_argument("--dsym-archive", default=DEFAULT_DSYM_ARCHIVE, help="build.sh 的 dSYM 留存目录")
