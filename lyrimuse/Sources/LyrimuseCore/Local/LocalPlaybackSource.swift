@@ -1588,6 +1588,54 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 反推出的领先量比 0 还低这么多就不学(多半是暂停前拖过)。
     public nonisolated static let leadNegativeSlackSecs = 0.1
 
+    /// Spotify 的暂停冻结值比声音停下的地方早这么多:它是收到暂停那一刻的读数,声音淡完才停,恢复后从停下的地方接着放。
+    public nonisolated static let spotifyPauseTailSecs = 0.27
+
+    /// 屏上位置要不要补上淡出那一截(`spotifyPauseTailSecs`)。不补时整套位置以冻结值为准、比送出的声音晚这么多:
+    /// 蓝牙耳机自己的延迟差不多抵掉它,内建输出(延迟约 0.01 秒)抵不掉。只在内建输出、原速时补,别的输出和倍速照冻结值那套钟;
+    /// 学习表(np:spotifyStartLeadByKind)各种输出共用,一律按冻结值那套钟存。纯函数,selftest 直接覆盖。见 02 章决策 381。
+    public nonisolated static func spotifyPauseTail(transport: AudioOutputRoute.Transport?, rate: Double) -> Double {
+        transport == .builtIn && abs(rate - 1) < 0.01 ? spotifyPauseTailSecs : 0
+    }
+
+    private var spotifyPauseTailNow: Double {
+        Self.spotifyPauseTail(transport: currentOutputRoute?.transport, rate: posLastPlayingRate)
+    }
+
+    /// 这次暂停补上的淡出量,只对这一个冻结值有效:暂停中拖动之后声音就从新读数起放,不补。没看到播放翻暂停的(启动时已经停着)为 nil。
+    private var posSpotifyPauseTail: (key: String, frozen: Double, tail: Double)?
+
+    private func spotifyPauseTail(key: String, raw: Double) -> Double {
+        guard let held = posSpotifyPauseTail, held.key == key, abs(held.frozen - raw) < 0.05 else { return 0 }
+        return held.tail
+    }
+
+    /// 默认输出换了、该不该补淡出量跟着变:正在放的把偏置和屏上位置一起挪过去,停着的改冻结位置。只挪偏置的话,
+    /// 下一拍读数落后一截,会被当成钟已对齐把偏置清掉(playerClockResynced)。
+    private func refoldSpotifyPauseTail(from old: Double, to new: Double) {
+        guard old != new, lastSnapshot?.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier,
+              lastSnapshot?.anchorElapsedTime == nil else { return }
+        if let held = posSpotifyPauseTail {
+            posSpotifyPauseTail?.tail = new
+            pausedPositionMs = pausedPositionMs.map { $0 + Int(((new - held.tail) * 1000).rounded()) }
+        }
+        guard posWasPlaying, let current = anchor else { return }
+        let bias = max(posReportedBiasSecs + old - new, posBiasStartKind == nil ? 0 : Self.spotifyStartLeadFloorSecs)
+        let shift = bias - posReportedBiasSecs
+        guard shift != 0 else { return }
+        logger.notice("spotify pause tail \(old, format: .fixed(precision: 3)) -> \(new, format: .fixed(precision: 3)): bias \(self.posReportedBiasSecs, format: .fixed(precision: 3)) -> \(bias, format: .fixed(precision: 3))")
+        setReportedBias(bias, anchorElapsed: nil, startKind: posBiasStartKind)
+        trackPosSeconds = max(0, trackPosSeconds - shift)
+        lastPublishedBias = nil
+        // 在走的锚点挪它的起点时刻:从曲首起的锚点进度接近 0,挪进度会被 0 截住。
+        let running = current.rate > 0
+        anchor = ProgressAnchor(durationMs: current.durationMs,
+                                progressMs: running ? current.progressMs : max(0, current.progressMs - Int((shift * 1000).rounded())),
+                                rate: current.rate, progressTs: current.progressTs, baseAgeMs: current.baseAgeMs,
+                                fetchedAt: running ? current.fetchedAt.addingTimeInterval(shift / current.rate) : current.fetchedAt,
+                                isFrozen: current.isFrozen)
+    }
+
     /// 学到的领先量怎么更新:EMA,这一档学过的样本不到 `startLeadFastSamples` 个时 α=0.5,之后 α=0.3。
     /// 先验只在一台机器上量过几次,离这台机器的真值可以差出 0.3~0.4s,而样本只在暂停时才有一个;全程 α=0.3
     /// 要暂停五六次才收敛,之前每首都偏(见 02 章决策 65)。收敛之后回到 0.3,别让一次异常样本把整档拽走。
@@ -1705,8 +1753,11 @@ public final class LocalPlaybackSource: ObservableObject {
         return migrated
     }
 
+    /// 这一档此刻要从读数里扣多少:表里的值,补淡出量时减掉那一截(见 spotifyPauseTail)。
     private func spotifyStartLead(_ kind: SpotifyStartKind) -> Double {
-        loadStartLeadTable()[kind.rawValue] ?? Self.spotifyStartLeadPrior(kind)
+        let lead = loadStartLeadTable()[kind.rawValue] ?? Self.spotifyStartLeadPrior(kind)
+        let tail = spotifyPauseTailNow
+        return tail == 0 ? lead : max(lead - tail, Self.spotifyStartLeadFloorSecs)
     }
 
     private func learnSpotifyStartLead(kind: SpotifyStartKind, sample: Double) {
@@ -2289,11 +2340,13 @@ public final class LocalPlaybackSource: ObservableObject {
     private func outputRouteChanged(to route: AudioOutputRoute.Current?) {
         guard route != currentOutputRoute else { return }
         let before = probeLeadSecs
+        let tailBefore = spotifyPauseTailNow
         currentOutputRoute = route
         if pendingPauseLearn != nil {
             pendingPauseLearn = nil
             logger.notice("pause samples dropped: output route changed before playback resumed")
         }
+        refoldSpotifyPauseTail(from: tailBefore, to: spotifyPauseTailNow)
         logger.notice("output route changed: \(route?.name ?? "-", privacy: .private) (\(route?.transport.rawValue ?? "-", privacy: .public)) probe lead \(before, format: .fixed(precision: 3)) -> \(self.probeLeadSecs, format: .fixed(precision: 3))")
         if posBiasFromProbe, posWasPlaying,
            lastSnapshot?.bundleIdentifier == PlaybackPlayer.spotify.bundleIdentifier {
@@ -3522,6 +3575,9 @@ public final class LocalPlaybackSource: ObservableObject {
     public static func makeForPositionReplay(environment: PlaybackPositionEnvironment) -> LocalPlaybackSource {
         LocalPlaybackSource(environment: environment)
     }
+
+    /// 回放:默认输出设备换了。
+    public func replayOutputRoute(_ route: AudioOutputRoute.Current?) { outputRouteChanged(to: route) }
 
     /// 回放一拍快照:key 与换歌的算法同 `apply`,只跑位置状态机。
     public func replayPosition(_ snapshot: MediaControlSnapshot, now: Date, isAdBreak: Bool = false) {
@@ -5794,6 +5850,10 @@ public final class LocalPlaybackSource: ObservableObject {
                 // 之前的恢复信号作废:恢复那一拍只认这次暂停之后到的(见 resumeSignalAge)。
                 posResumeSignalAt = nil
                 self.anchor = nil
+                if isSpotifyNative, snapshot.anchorElapsedTime == nil, posWasPlaying, key == posTrackingKey,
+                   let frozen = snapshot.elapsedTime {
+                    posSpotifyPauseTail = (key, frozen, spotifyPauseTailNow)
+                }
                 if let shown = pauseShownMs, let stale = snapshot.anchorElapsedTime,
                    Self.pauseAnchorIsStale(bundleID: snapshot.bundleIdentifier, frozenByEvent: pauseAnchorWasFrozenByEvent,
                                            latestAnchorPublishedWhilePaused: env.latestAnchorPublishedWhilePaused())
@@ -5843,6 +5903,7 @@ public final class LocalPlaybackSource: ObservableObject {
             // 冻结的 elapsedTime 带着同一个超前锚点的值——自然切歌偏置在暂停态同样要扣
             // (不扣的话,暂停看歌词那一眼恰恰是偏快 ~0.9s 的)。
             let reported = max(0, (snapshot.elapsedTime ?? 0) - posReportedBiasSecs)
+                + spotifyPauseTail(key: key, raw: snapshot.elapsedTime ?? 0)
             if Self.isStreetVoiceWithoutDuration(snapshot) {
                 let position = streetVoiceClock.pausedPosition(
                     key: key, anchorElapsed: snapshot.anchorElapsedTime, reported: reported, now: now)
@@ -5876,7 +5937,9 @@ public final class LocalPlaybackSource: ObservableObject {
             }
             // 屏上位置得是被暂停事件当场冻住的那一刻(frozenByEvent),跟冻结值比才有意义。
             if pauseAnchorWasFrozenByEvent, let learn = pauseLearnStart,
-               let sample = Self.pauseResidualLead(bias: learn.bias, pauseDelta: Double(paused - shown) / 1000) {
+               let sample = Self.pauseResidualLead(
+                   bias: learn.bias,
+                   pauseDelta: Double(paused - shown) / 1000 - spotifyPauseTail(key: key, raw: snapshot.elapsedTime ?? 0)) {
                 queuePauseLearn(startLead: (learn.kind, sample))
             }
         }
@@ -5896,6 +5959,7 @@ public final class LocalPlaybackSource: ObservableObject {
             tier: Self.positionSourceTier(forBundleID: snapshot.bundleIdentifier),
             bundleID: snapshot.bundleIdentifier) ? snapshot.bundleIdentifier : nil
         if playing, posPausedRawSecs != nil { posPausedRawSecs = nil }
+        if playing, posSpotifyPauseTail != nil { posSpotifyPauseTail = nil }
     }
 
     // 供外部(EnrichCacheStore 保存/删除歌词后)强制重新读取当前曲目的歌词——正常情况
@@ -6093,6 +6157,7 @@ public final class LocalPlaybackSource: ObservableObject {
         } else if currentDurationMs != nil || lastSnapshot.map(Self.isStreetVoiceWithoutDuration) == true {
             // 暂停态:显示源是 pausedPositionMs(见 apply() 里那段注释),没有锚点可改。
             pausedPositionMs = clampedMs
+            posSpotifyPauseTail = nil
             // QQ 回报的是拖到的目标下取整,按屏上位置停住的规则停在目标上(见 pausedReadingReplacesShown)。
             if Self.holdsShownPositionAtPause(bundleID: qqMacQuirkBundleID, frozenByEvent: true) {
                 posHeldPause = (lastSnapshot?.anchorElapsedTime ?? -1, clampedMs)

@@ -32,7 +32,8 @@ private final class ReplayRig {
     var gapHoldEnd: (bundleID: String, at: Date)?
     private(set) var source: LocalPlaybackSource!
 
-    init(_ name: String) {
+    init(_ name: String, route: AudioOutputRoute.Current? = nil) {
+        self.route = route
         suite = "lyrimuse-selftest.position-replay.\(name)"
         defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
@@ -185,6 +186,7 @@ func runPositionReplayTests() {
     replayOwnSeekFrameOthersUnchanged()
     replayQQOwnSeekStartDelay()
     replaySpotifyOwnSeekResyncKeepsLead()
+    replaySpotifyPauseTail()
     replayQQUnseenPauseWhileFocusLost()
     replayStreetVoiceClock()
 }
@@ -377,6 +379,101 @@ private func replaySpotifyOwnSeekResyncKeepsLead() {
                  LocalPlaybackSource.resyncKeepsOwnSeekBias(startKind: nil, sinceSeek: 0.45)],
                 [true, true, false, false, false, false, false],
                 "Spotify 钟退回: 只有自己跳转后 3 秒内、ownSeek 档那次留偏置")
+}
+
+/// Spotify 的冻结值比声音停下的地方早约 0.27 秒。模型照真声实测(02 章决策 381):停声在暂停命令后 0.264 秒,恢复从停声处接着放,
+/// 自己的钟恢复后领先真声 0.035、跳转后落后 0.08。内建输出时在放、暂停、恢复都贴着真声;蓝牙照冻结值那套钟。
+@MainActor
+private func replaySpotifyPauseTail() {
+    let builtIn = AudioOutputRoute.Current(uid: "BuiltInSpeakerDevice", name: "", transport: .builtIn)
+    let bluetooth = AudioOutputRoute.Current(uid: "90-62:output", name: "", transport: .bluetooth)
+    let tail = LocalPlaybackSource.spotifyPauseTailSecs
+    func humble(_ raw: Double, playing: Bool = true) -> MediaControlSnapshot {
+        spotify("HUMBLE.", artist: "Kendrick Lamar", raw: raw, duration: 177, playing: playing)
+    }
+    func text(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    /// 放到 10 秒暂停、20 秒恢复、30 秒 Lyrimuse 自己跳到 62.6、40 秒再暂停,各时刻屏上位置减真声。
+    func errors(_ rig: ReplayRig) -> [String: Double] {
+        var out: [String: Double] = [:]
+        func note(_ name: String, _ t: Double, _ sound: Double) { out[name] = (rig.shown(at: at(t)) ?? -99) - sound }
+        for t in stride(from: 0.0, through: 8, by: 2) { rig.tick(humble(t + 0.1), at: at(t)) }
+        rig.source.replayPlayerStateEvent(at: at(10.264), freeze: true)
+        rig.tick(humble(10.1, playing: false), at: at(10.3))
+        rig.tick(humble(10.1, playing: false), at: at(12.3))
+        note("暂停", 12.3, 10.364)
+        rig.source.replayResumeSignal(at: at(20))
+        rig.tick(humble(10.364 + 0.36 + 0.035), at: at(20.36))
+        for t in stride(from: 22.36, through: 28.36, by: 2) { rig.tick(humble(10.364 + (t - 20) + 0.035), at: at(t)) }
+        note("恢复后", 28.36, 10.364 + 8.36)
+        rig.source.replaySentSeek(toSeconds: 62.6, at: at(30))
+        for t in [30.45, 32.45, 34.45, 36.45, 38.45] { rig.tick(humble(62.6 + (t - 30.396)), at: at(t)) }
+        note("自己跳转后", 38.45, 62.6 + (38.45 - 30.396) + 0.08)
+        rig.source.replayPlayerStateEvent(at: at(40.264), freeze: true)
+        rig.tick(humble(62.6 + 9.604, playing: false), at: at(40.3))
+        rig.source.replayResumeSignal(at: at(50))
+        rig.tick(humble(62.6 + 9.604 + 0.264 + 0.36 + 0.035), at: at(50.36))
+        return out
+    }
+    let speaker = ReplayRig("spotify-tail-builtin", route: builtIn)
+    defer { speaker.tearDown() }
+    let onSpeaker = errors(speaker)
+    expectEqual(onSpeaker.values.allSatisfy { abs($0) <= 0.11 }, true,
+                "回放·Spotify 内建输出: 暂停、恢复后、自己跳转后都贴着真声(\(onSpeaker.mapValues { text($0) }))")
+    expectEqual(near(speaker.startLeadTable[SpotifyStartKindKey.ownSeek], 0.23, 0.02), true,
+                "回放·Spotify 内建输出: 暂停样本照旧按冻结值那套钟学进共用的表(\(speaker.startLeadTable))")
+
+    let earbuds = ReplayRig("spotify-tail-bluetooth", route: bluetooth)
+    defer { earbuds.tearDown() }
+    let onEarbuds = errors(earbuds)
+    expectEqual(onEarbuds.values.allSatisfy { $0 <= -0.2 && $0 >= -0.32 }, true,
+                "回放·Spotify 蓝牙输出: 照旧停在冻结值、恢复后从冻结值接着走(\(onEarbuds.mapValues { text($0) }))")
+    expectEqual(near(earbuds.startLeadTable[SpotifyStartKindKey.ownSeek], speaker.startLeadTable[SpotifyStartKindKey.ownSeek] ?? -1, 0.02), true,
+                "回放·Spotify 蓝牙输出: 同一次暂停学到的值跟内建输出一样(\(earbuds.startLeadTable))")
+
+    // 暂停中拖到别处:恢复时声音从新位置起放,没有淡出那一截。
+    let dragged = ReplayRig("spotify-tail-paused-seek", route: builtIn)
+    defer { dragged.tearDown() }
+    dragged.tick(humble(5.1), at: at(0))
+    dragged.tick(humble(7.1), at: at(2))
+    dragged.source.replayPlayerStateEvent(at: at(3), freeze: true)
+    dragged.tick(humble(7.84, playing: false), at: at(3.1))
+    expectEqual(near(dragged.shown(at: at(3.1)), 7.84 + tail, 0.002), true, "回放·Spotify 内建输出: 暂停停在声音停下的地方")
+    dragged.tick(humble(90, playing: false), at: at(5))
+    expectEqual(near(dragged.shown(at: at(5)), 90, 0.002), true, "回放·Spotify 内建输出: 暂停中拖过,停在新读数上不补")
+
+    // 放着时换输出:当场换口径,之后几拍不当成钟对齐、不来回跳。
+    let switched = ReplayRig("spotify-tail-route-change", route: builtIn)
+    defer { switched.tearDown() }
+    for t in stride(from: 0.0, through: 8, by: 2) { switched.tick(humble(t + 0.1), at: at(t)) }
+    let before = switched.shown(at: at(9)) ?? -1
+    switched.source.replayOutputRoute(bluetooth)
+    expectEqual(near(switched.shown(at: at(9)), before - tail, 0.002), true, "回放·Spotify 换到蓝牙: 当场退回冻结值那套钟")
+    for t in stride(from: 10.0, through: 14, by: 2) { switched.tick(humble(t + 0.1), at: at(t)) }
+    expectEqual(near(switched.shown(at: at(15)), before + 6 - tail, 0.005), true, "回放·Spotify 换到蓝牙: 之后接着走,偏置没被清掉")
+    switched.source.replayOutputRoute(builtIn)
+    expectEqual(near(switched.shown(at: at(15)), before + 6, 0.005), true, "回放·Spotify 换回内建: 位置回到原来那套")
+    switched.source.replayPlayerStateEvent(at: at(16), freeze: true)
+    switched.tick(humble(15.84, playing: false), at: at(16.1))
+    switched.source.replayOutputRoute(bluetooth)
+    expectEqual(near(switched.shown(at: at(17)), 15.84, 0.002), true, "回放·Spotify 停着时换到蓝牙: 退回冻结值")
+
+    // 反例:别的播放器在内建输出上照旧停在冻结值。
+    let other = ReplayRig("spotify-tail-other-player", route: builtIn)
+    defer { other.tearDown() }
+    func music(_ raw: Double, playing: Bool = true) -> MediaControlSnapshot {
+        .forReplay(title: "HUMBLE.", artist: "Kendrick Lamar", duration: 177, elapsedTime: raw, playing: playing,
+                   bundleIdentifier: PlaybackPlayer.appleMusic.bundleIdentifier, anchorElapsedTime: nil)
+    }
+    other.tick(music(5), at: at(0))
+    other.tick(music(7), at: at(2))
+    other.source.replayPlayerStateEvent(at: at(3), freeze: true)
+    other.tick(music(7.9, playing: false), at: at(3.1))
+    expectEqual(near(other.shown(at: at(3.1)), 7.9, 0.002), true, "回放·Apple Music 内建输出: 停在它报的冻结值")
+    expectEqual([LocalPlaybackSource.spotifyPauseTail(transport: .builtIn, rate: 1), LocalPlaybackSource.spotifyPauseTail(transport: .builtIn, rate: 1.5),
+                 LocalPlaybackSource.spotifyPauseTail(transport: .bluetooth, rate: 1), LocalPlaybackSource.spotifyPauseTail(transport: .airPlay, rate: 1),
+                 LocalPlaybackSource.spotifyPauseTail(transport: .usb, rate: 1), LocalPlaybackSource.spotifyPauseTail(transport: .display, rate: 1),
+                 LocalPlaybackSource.spotifyPauseTail(transport: nil, rate: 1)],
+                [tail, 0, 0, 0, 0, 0, 0], "Spotify 淡出量: 只在内建输出、原速时补")
 }
 
 private enum SpotifyStartKindKey {
